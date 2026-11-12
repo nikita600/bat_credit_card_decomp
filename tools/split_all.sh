@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 PY=.venv/Scripts/python
 [ -x "$PY" ] || PY=.venv/bin/python
 mkdir -p build
-for m in main ovl1 ovl2 ovl5 ovl6; do
+for m in main ovl1 ovl2 ovl3 ovl4 ovl5 ovl6; do
   echo "== $m"
   "$PY" -m splat split config/$m.yaml 2>&1 | grep -v 'it/s' | grep -v 'overlaps\|^$\|WARNING: The user declared' || true
 done

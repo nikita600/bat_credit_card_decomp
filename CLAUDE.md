@@ -43,10 +43,10 @@ Never break these:
 ## Current status
 - [x] Repository skeleton, `.gitignore`, README, documentation.
 - [x] Main EXE: `SLUS_003.93`, loaded at `0x80010000` (header 0x800), PC `0x80061868`, gp `0x80069D58`.
-- [x] splat configs: `config/main.yaml` (EXE) and `config/ovl{1,2,5,6}.yaml` (overlays, bases from the author's notes). Run `tools/split_all.sh`.
-- [x] Toolchain for the matching asm build: `mipsel-linux-gnu-{as,ld,objcopy}` in WSL, `make check`. EXE and OVERLAY1/2/5/6 rebuild byte-for-byte.
+- [x] splat configs: `config/main.yaml` (EXE) and `config/ovl{1..6}.yaml` (overlays; bases for 1/2/5/6 are from the author's notes, OVL4 = 0x8001E000 is our estimate, OVL3 is a 20-byte stub with a placeholder base). Run `tools/split_all.sh`.
+- [x] Toolchain for the matching asm build: `mipsel-linux-gnu-{as,ld,objcopy}` in WSL, `make check`. EXE and OVERLAY1-6 all rebuild byte-for-byte.
 - [x] Imported Ghidra function names (`docs/ghidra_exports/*.csv`) via `tools/import_ghidra_funcs.py` into `symbol_addrs*.txt`. Names must be unique across modules (one link namespace).
-- [ ] OVERLAY3 (20 bytes) and OVERLAY4 (load address unknown) are not covered yet.
+- [ ] Confirm OVERLAY4 base (0x8001E000, unconfirmed) and OVERLAY3's purpose. The German demo disc (SCED-01739) has an earlier build without OVL3/4/6, so it cannot answer either.
 - [ ] Refine code/data boundaries (jump tables, strings, per-source-file segments); current bounds are heuristic.
 - [ ] Choose a C compiler flow for `src/reimpl/` (asm byte-matching comes first; C need not match).
 - [ ] Create the separate `bat_credit_card_tools` repository.

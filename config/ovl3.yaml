@@ -1,0 +1,52 @@
+# splat config for OVERLAY3.OVL (20-byte stub; load address unknown, 0x80010000 is a placeholder. Probably stripped developer cheats).
+# Layout: [data head][code][data tail]. Code bounds come from Ghidra function lists and
+# prologue/jr-ra scans; TODO: refine (jump tables and strings may sit inside the code range).
+name: OVERLAY3.OVL
+sha1: 827d8736b6113787d08285df3c9a00e30192852c
+
+options:
+  basename: ovl3
+  target_path: disc/file_system/MISC/OVERLAY3.OVL
+  elf_path: build/ovl3.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl3
+  asset_path: assets/ovl3
+  src_path: src/ovl3
+  build_path: build
+
+  ld_script_path: build/ovl3.ld
+  ld_dependencies: True
+
+  find_file_boundaries: False
+  gp_value: 0x80069D58
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - symbol_addrs_ovl3.txt
+  undefined_funcs_auto_path: build/ovl3_undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/ovl3_undefined_syms_auto.txt
+
+  subalign: 2
+
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: ovl3_code
+    type: code
+    start: 0x0
+    vram: 0x80010000
+    subsegments:
+      - [0x0, asm]
+
+  - [0x14]

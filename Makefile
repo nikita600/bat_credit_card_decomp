@@ -12,10 +12,12 @@ OBJCOPY  := $(CROSS)objcopy
 
 ASFLAGS  := -EL -march=r3000 -mabi=32 -no-pad-sections -G0 -Iinclude -I.
 
-MODULES  := main ovl1 ovl2 ovl5 ovl6
+MODULES  := main ovl1 ovl2 ovl3 ovl4 ovl5 ovl6
 ORIG_main := disc/file_system/SLUS_003.93
 ORIG_ovl1 := disc/file_system/MISC/OVERLAY1.OVL
 ORIG_ovl2 := disc/file_system/MISC/OVERLAY2.OVL
+ORIG_ovl3 := disc/file_system/MISC/OVERLAY3.OVL
+ORIG_ovl4 := disc/file_system/MISC/OVERLAY4.OVL
 ORIG_ovl5 := disc/file_system/MISC/OVERLAY5.OVL
 ORIG_ovl6 := disc/file_system/MISC/OVERLAY6.OVL
 

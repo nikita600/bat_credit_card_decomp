@@ -1,0 +1,66 @@
+# splat config for OVERLAY4.OVL (base 0x8001E000 found by scoring jal targets against function prologues, 9/13 hits vs <=4 for any other base in the overlay area; unconfirmed).
+# Layout: [data head][code][data tail]. Code bounds come from Ghidra function lists and
+# prologue/jr-ra scans; TODO: refine (jump tables and strings may sit inside the code range).
+name: OVERLAY4.OVL
+sha1: 481c110d10c2d7a0ab0ad4fa290a9f0221107cac
+
+options:
+  basename: ovl4
+  target_path: disc/file_system/MISC/OVERLAY4.OVL
+  elf_path: build/ovl4.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl4
+  asset_path: assets/ovl4
+  src_path: src/ovl4
+  build_path: build
+
+  ld_script_path: build/ovl4.ld
+  ld_dependencies: True
+
+  find_file_boundaries: False
+  gp_value: 0x80069D58
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - symbol_addrs_ovl4.txt
+  undefined_funcs_auto_path: build/ovl4_undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/ovl4_undefined_syms_auto.txt
+
+  subalign: 2
+
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: ovl4_head
+    type: code
+    start: 0x0
+    vram: 0x8001E000
+    subsegments:
+      - [0x0, data]
+
+  - name: ovl4_code
+    type: code
+    start: 0x1C4
+    vram: 0x8001E1C4
+    subsegments:
+      - [0x1C4, asm]
+
+  - name: ovl4_tail
+    type: code
+    start: 0x173C
+    vram: 0x8001F73C
+    subsegments:
+      - [0x173C, data]
+
+  - [0x174C]
