@@ -47,14 +47,14 @@ segments:
     start: 0x0
     vram: 0x80017000
     subsegments:
-      - [0x0, data]
+      - [0x0, rodata, ovl6_head]
 
   - name: ovl6_code
     type: code
     start: 0x1E4
     vram: 0x800171E4
     subsegments:
-      - [0x1E4, asm]
+      - [0x1E4, asm, ovl6_saveload]
 
   - name: ovl6_tail
     type: code

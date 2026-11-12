@@ -47,14 +47,14 @@ segments:
     start: 0x0
     vram: 0x80010000
     subsegments:
-      - [0x0, data]
+      - [0x0, rodata, ovl5_head]
 
   - name: ovl5_code
     type: code
     start: 0x214
     vram: 0x80010214
     subsegments:
-      - [0x214, asm]
+      - [0x214, asm, ovl5_batcomp2]
 
   - name: ovl5_tail
     type: code

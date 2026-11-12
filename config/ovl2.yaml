@@ -47,14 +47,28 @@ segments:
     start: 0x0
     vram: 0x8008CC90
     subsegments:
-      - [0x0, data]
+      - [0x0, rodata, ovl2_head]
 
   - name: ovl2_code
     type: code
     start: 0x3214
     vram: 0x8008FEA4
     subsegments:
-      - [0x3214, asm]
+      - [0x3214, asm, text_8008FEA4]
+      - [0x5D1C, asm, ovl2_player]
+      - [0xE990, asm, text_8009B620]
+      - [0x17774, asm, ovl2_gamep1]
+      - [0x196F8, asm, text_800A6388]
+      - [0x1A600, asm, ovl2_cameras]
+      - [0x1A738, asm, text_800A73C8]
+      - [0x1FAF0, asm, ovl2_vehicle]
+      - [0x262BC, asm, text_800B2F4C]
+      - [0x31AF0, asm, ovl2_clues]
+      - [0x320CC, asm, text_800BED5C]
+      - [0x333EC, asm, ovl2_batcomp]
+      - [0x338A0, asm, text_800C0530]
+      - [0x34C84, asm, ovl2_enemies]
+      - [0x393BC, asm, text_800C604C]
 
   - name: ovl2_tail
     type: code

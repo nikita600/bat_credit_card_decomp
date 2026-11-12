@@ -47,14 +47,14 @@ segments:
     start: 0x0
     vram: 0x8001E000
     subsegments:
-      - [0x0, data]
+      - [0x0, rodata, ovl4_head]
 
   - name: ovl4_code
     type: code
     start: 0x1C4
     vram: 0x8001E1C4
     subsegments:
-      - [0x1C4, asm]
+      - [0x1C4, asm, ovl4_nostalga]
 
   - name: ovl4_tail
     type: code

@@ -47,7 +47,12 @@ Never break these:
 - [x] Toolchain for the matching asm build: `mipsel-linux-gnu-{as,ld,objcopy}` in WSL, `make check`. EXE and OVERLAY1-6 all rebuild byte-for-byte.
 - [x] Imported Ghidra function names (`docs/ghidra_exports/*.csv`) via `tools/import_ghidra_funcs.py` into `symbol_addrs*.txt`. Names must be unique across modules (one link namespace).
 - [ ] Confirm OVERLAY4 base (0x8001E000, unconfirmed) and OVERLAY3's purpose. The German demo disc (SCED-01739) has an earlier build without OVL3/4/6, so it cannot answer either.
-- [ ] Refine code/data boundaries (jump tables, strings, per-source-file segments); current bounds are heuristic.
+- [x] EXE is split into 49 segments: rodata (strings, jump tables) typed, data holes separated, `psyq_libs` (0x8005030C-0x800619F4, SDK code), and 20 `source/*.c` files located by their assert strings (`tools/find_source_anchors.py`); their extents are minimal, the rest is `text_<addr>`.
+- [x] `psyq_libs` matched against PsyQ 4.0 LIB modules with `tools/psyq_match.py EXE <PSX/LIB dir>`: 97% of 0x8005030C-0x800619F4 (69244 of 71400 bytes) is byte-identical (relocations masked), so the game was linked with the same SDK version. Segment is split into 26 per-library runs (`psyq_<lib>_<addr>`; names are approximate where tiny stubs exist in several libs). The first 0x8005030C-0x80050AF4 (2 KB) is not PsyQ, probably game code.
+- [ ] Use that match: name every PsyQ function from the LIB symbols, optionally link real PsyQ objects instead of asm.
+- [ ] Refine file extents (unattributed `text_<addr>` gaps), split `rodata_a` per file, split `psyq_libs` per PsyQ library and try linking real PsyQ objects.
+- [x] Overlays split structurally: head is typed `rodata` (strings, jump tables), code is cut per `source/overlayN/*.c` via `tools/find_overlay_files.py` (OVL1: frontend, logos; OVL2: player, gamep1, cameras, vehicle, clues, batcomp, enemies; OVL4/5/6 have one source file each, whole code range assigned to it; gaps are `text_<addr>`). Extents are minimal, as in the EXE. `make check` passes for all 7 modules.
+- [ ] Per-file split of overlay rodata (head) and data (tail).
 - [ ] Choose a C compiler flow for `src/reimpl/` (asm byte-matching comes first; C need not match).
 - [ ] Create the separate `bat_credit_card_tools` repository.
 

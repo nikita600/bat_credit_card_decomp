@@ -47,14 +47,20 @@ segments:
     start: 0x0
     vram: 0x8008CC90
     subsegments:
-      - [0x0, data]
+      - [0x0, rodata, ovl1_head]
 
   - name: ovl1_code
     type: code
     start: 0x1380
     vram: 0x8008E010
     subsegments:
-      - [0x1380, asm]
+      - [0x1380, asm, text_8008E010]
+      - [0x1980, asm, ovl1_frontend]
+      - [0x6D74, asm, text_80093A04]
+      - [0x8078, asm, ovl1_logos]
+      - [0x8198, asm, text_80094E28]
+      - [0x929C, asm, ovl1_plasma2]
+      - [0x9410, asm, text_800960A0]
 
   - name: ovl1_tail
     type: code
