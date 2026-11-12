@@ -6,14 +6,17 @@ compiled, linked at the address of the asm function with the same name (symbols 
 build/main.elf) and written over that function in a copy of the binary. All other addresses stay
 unchanged, so overlays and pointer tables keep working. A function must fit in the original slot.
 
-Usage: tools/reimpl_build.py [--module main]
+Per-file compiler flags: put `/* cflags: -fno-shrink-wrap ... */` in the first 400 bytes of the C file
+(used to make a function fit into the size of the original).
+
+Usage: tools/reimpl_build.py
 Output: build/main_reimpl.bin
 """
 import glob, os, re, subprocess, sys, shutil
 
 CROSS = 'mipsel-linux-gnu-'
 CFLAGS = ['-EL', '-march=r3000', '-mabi=32', '-mfp32', '-msoft-float', '-mno-abicalls', '-fno-pic',
-          '-G0', '-Os', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
+          '-G0', '-Os', '-fno-move-loop-invariants', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
           '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-mno-check-zero-division',
           '-Wall', '-Wextra', '-Wno-unused-parameter', '-Iinclude']
 BASE, HDR = 0x80010000, 0x800
@@ -41,7 +44,8 @@ def main():
     funcs = {}   # name -> source object
     for c in sorted(glob.glob('src/reimpl/*.c')):
         o = 'build/reimpl/' + os.path.basename(c)[:-2] + '.o'
-        run([CROSS + 'gcc'] + CFLAGS + ['-c', '-o', o, c])
+        extra = re.search(r'cflags:\s*([^*\n]*)', open(c, encoding='utf8').read(400))
+        run([CROSS + 'gcc'] + CFLAGS + (extra[1].split() if extra else []) + ['-c', '-o', o, c])
         objs.append(o)
         for line in run([CROSS + 'objdump', '-h', o]).splitlines():
             m = re.match(r'\s*\d+\s+(\.\S+)\s+([0-9a-f]+)', line)

@@ -22,6 +22,22 @@ void Debug_Exception(u32 ctx);
 void Debug_Exception_2(u32 ctx, int a, const char *file, int line, int b);
 void Core_HaltProgram(void);
 
+
+/* source/core/ilist.c */
+extern char D_800249D8[];       /* "source/core/ilist.c" */
+
+/* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
+typedef struct IList {
+    u8 b0;
+    u8 b1;
+    u8 count;                   /* ids go from 1 to count */
+    u8 cursor;
+    u8 *slots;
+} IList;
+
+/* Returns non-zero (low 16 bits) when `id` is acceptable. */
+typedef u32 (*ModelsTestFn)(IList *list, int id, int arg);
+
 /* Report a fatal error the way the original asserts do, then halt. */
 #define CORE_FAIL(file, line)                                  \
     do {                                                       \

@@ -55,7 +55,7 @@ Never break these:
 - [ ] Refine file extents (unattributed `text_<addr>` gaps), split `rodata_a` per file, split `psyq_libs` per PsyQ library and try linking real PsyQ objects.
 - [x] Overlays split structurally: head is typed `rodata` (strings, jump tables), code is cut per `source/overlayN/*.c` via `tools/find_overlay_files.py` (OVL1: frontend, logos; OVL2: player, gamep1, cameras, vehicle, clues, batcomp, enemies; OVL4/5/6 have one source file each, whole code range assigned to it; gaps are `text_<addr>`). Extents are minimal, as in the EXE. `make check` passes for all 7 modules.
 - [ ] Per-file split of overlay rodata (head) and data (tail).
-- [x] C flow for `src/reimpl/`: MIPS GCC `-Os`, `make reimpl` writes each C function over its asm slot (`tools/reimpl_build.py`, output `build/main_reimpl.bin`); `tools/difftest.py` compares original vs C in Unicorn on random inputs. First functions done: `Strings_FindFreeSlot`, `Strings_Func` (core_strings.c). See docs/workflow.md.
+- [x] C flow for `src/reimpl/`: MIPS GCC `-Os`, `make reimpl` writes each C function over its asm slot (`tools/reimpl_build.py`, output `build/main_reimpl.bin`); `tools/difftest.py` compares original vs C in Unicorn on random inputs. Functions done: `Strings_FindFreeSlot`, `Strings_Func` (core_strings.c), `Models_AddEntry` (core_ilist.c). See docs/workflow.md.
 - [ ] Create the separate `bat_credit_card_tools` repository.
 
 ## Notes for Claude Code

@@ -58,7 +58,8 @@ C code lives in `src/reimpl/*.c` and only has to behave like the original, not m
   the asm function with the same name and writes it over that function in `build/main_reimpl.bin`.
   Every other address stays the same, so overlays and pointer tables keep working. A function must fit
   into the size of the original (the build says how many bytes are used). New static data is not
-  supported yet: use the existing data symbols.
+  supported yet: use the existing data symbols. If a function is a few bytes too big, tune the compiler per file
+  with `/* cflags: -fno-shrink-wrap -fno-reorder-blocks */` at the top of the C file (see `core_ilist.c`).
 * `make check` still builds the pure asm version and compares it with the disc.
 * `python3 tools/difftest.py` (needs `pip3 install unicorn`) runs the original and the C version of each
   reimplemented function in an emulator on the same random inputs (arguments, stack, game data). Callees

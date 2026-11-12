@@ -42,6 +42,11 @@ def load_protos():
                 t = re.sub(r'\b\w+\s*(\[\])?$', '', p).strip() if re.search(r'\w+\s*(\[\])?$', p) and ' ' in p.strip() or '*' in p else p
                 types.append(t.replace(' ', ''))
             protos[name] = (ret.replace(' ', ''), types)
+    for f in files:
+        for m in re.finditer(r'typedef\s+([\w\s\*]+?)\(\s*\*\s*(\w+)\s*\)\s*\(([^)]*)\)\s*;', open(f, encoding='utf8').read()):
+            ps = [] if m[3].strip() in ('', 'void') else [x.strip() for x in m[3].split(',')]
+            types = [re.sub(r'\w+$', '', x).strip().replace(' ', '') if ' ' in x or '*' in x else x for x in ps]
+            protos['@' + m[2]] = (m[1].strip().replace(' ', ''), types)
     return protos
 
 
@@ -103,6 +108,39 @@ def arg_value(rng):
     return rng.getrandbits(32)
 
 
+CB_BASE = 0x80010100            # one stub per function-pointer typedef, in the (zeroed) overlay load area
+
+
+def cb_addr(protos, typ):
+    names = sorted(k for k in protos if k.startswith('@'))
+    return CB_BASE + 0x10 * names.index('@' + typ)
+
+
+def init_ilist(ram, ptr, rng):
+    """IList: u8 b0,b1,count,cursor; u8 *slots"""
+    o = ptr - RAM_BASE
+    count = rng.choice([0, 1, 2, 3, 4, 5, 8, 20, 255])
+    ram[o:o + 4] = bytes([rng.getrandbits(8), rng.getrandbits(8), count, rng.choice([0, 1, 2, count, (count + 1) & 0xff, 254, 255, rng.getrandbits(8)])])
+    ram[o + 4:o + 8] = struct.pack('<I', 0x80062000 + (rng.randrange(0, 0x1000) & ~3))
+
+
+POINTEE_INIT = {'IList*': init_ilist}
+
+
+def make_args(proto, ram, rng, protos):
+    args = []
+    for t in proto[1]:
+        if ('@' + t) in protos:
+            args.append(cb_addr(protos, t))
+        elif t.endswith('*'):
+            ptr = 0 if rng.random() < 0.08 else 0x80062000 + (rng.randrange(0, 0x1c000) & ~3)
+            if ptr and t in POINTEE_INIT: POINTEE_INIT[t](ram, ptr, rng)
+            args.append(ptr)
+        else:
+            args.append(arg_value(rng))
+    return args
+
+
 def run_once(image, stubs, protos, fn_addr, seed, proto):
     rng = random.Random(seed)
     ram = bytearray(RAM_SIZE)
@@ -112,7 +150,7 @@ def run_once(image, stubs, protos, fn_addr, seed, proto):
     sp = STACK_TOP - 0x100
     for a in range(sp - 0x400 - RAM_BASE, STACK_TOP - RAM_BASE, 4):
         ram[a:a + 4] = struct.pack('<I', rng.getrandbits(32))
-    args = [arg_value(rng) for _ in proto[1]]
+    args = make_args(proto, ram, rng, protos)
     saved = [rng.getrandbits(32) for _ in range(12)]   # s0-s7, (gp), fp
     saved[8] = GP
     m = Machine(image, stubs, protos, seed, bytes(ram))
@@ -161,6 +199,10 @@ def main():
             print('%-28s no prototype found in include/*.h or src/reimpl/*.c' % n); bad += 1; continue
         addr = byname[n]
         stubs = {}
+        for k in list(protos):
+            if k.startswith('@'):
+                stubs[cb_addr(protos, k[1:])] = k[1:]
+                protos[k[1:]] = protos[k]
         for ad, (sn, sz) in syms.items():
             if ad == addr or sn in ('start',): continue
             if sn not in protos:
