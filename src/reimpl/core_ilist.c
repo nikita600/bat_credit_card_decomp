@@ -2,10 +2,10 @@
 /* cflags: -fno-shrink-wrap -fno-reorder-blocks */
 #include "game.h"
 
-/* 0x80045FE0
- * Looks for an id for which `test` succeeds, starting at the list's cursor and wrapping from `count`
+/* Looks for an id for which `test` succeeds, starting at the list's cursor and wrapping from `count`
  * back to 1; at most count-1 ids are tried. On success the id is stored in slots[index] and becomes
  * the new cursor. If every try fails the game halts. */
+// 0x80045FE0
 void Models_AddEntry(IList *list, int index, int arg, ModelsTestFn test)
 {
     int tries = list->count - 1;
