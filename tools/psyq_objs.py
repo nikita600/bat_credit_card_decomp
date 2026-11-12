@@ -319,9 +319,24 @@ def main():
                 gsyms[n] = a - a0
         undef -= set(gsyms)
         open('build/asm/main/%s.o' % name, 'wb').write(elf_object(text, relocs, gsyms, undef))
+    # data symbols: names referenced by relocations, plus data symbols defined in sections whose base we derived
+    data = {}
+    for n, a in ext.items():
+        if n not in textdefs and not re.fullmatch(r'lib\w+_[0-9A-F]{8}_\w+', n): data[n] = a
+    for m in final:
+        o = m['obj']
+        for sid, sname in o['names'].items():
+            base = ext.get('%s_%08X%s' % (m['lib'].lower(), m['addr'], sname.replace('.', '_')))
+            if base is None or sname == '.text': continue
+            for sy in o['syms'].values():
+                if sy[0] == 'def' and sy[1] == sid and sy[2] >= 0 and sy[3] not in textdefs:
+                    data.setdefault(sy[3], base + sy[2])
+    with open('build/psyq_data_syms.txt', 'w') as f:
+        for n, a in sorted(data.items(), key=lambda x: x[1]):
+            f.write('%s = 0x%08X;\n' % (n, a))
     with open('build/psyq_syms.ld', 'w') as f:
         for n, a in sorted(ext.items()):
-            if n not in textdefs and n not in labels:
+            if n not in textdefs and n not in labels and n not in known:
                 f.write('%s = 0x%08X;\n' % (n, a))
     sys.stderr.write('wrote %d objects, %d external symbols\n' % (len(runs), len(ext)))
 
