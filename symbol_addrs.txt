@@ -1,0 +1,5 @@
+// Address -> name map. This is our own work and it IS committed.
+// Format (splat): name = 0xADDRESS; // type:func  (or type:data, etc.)
+//
+// Example:
+// Player_Update = 0x80012345; // type:func

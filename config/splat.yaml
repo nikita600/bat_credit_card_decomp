@@ -1,0 +1,26 @@
+# splat config TEMPLATE. Every TODO value must be filled in from your own image.
+# Do not guess: file name, sha1, addresses and sizes come from the real EXE.
+# Check the splat64 docs for the exact set of keys in your version.
+
+options:
+  basename: bnr                      # TODO: confirm/replace
+  target_path: disc/TODO_MAIN.EXE    # TODO: name of the main executable
+  base_path: .
+  platform: psx
+  compiler: GCC                      # TODO: confirm after choosing a toolchain
+  asm_path: asm                      # generated asm (not committed to git)
+  src_path: src
+  build_path: build
+  symbol_addrs_path: symbol_addrs.txt
+  # TODO: ld_script_path, undefined_funcs_auto_path, etc. as needed
+
+sha1: TODO                           # checksum of your EXE
+
+segments:
+  - name: main
+    type: code
+    start: 0x0                       # TODO: offset in the file
+    vram: 0x80000000                 # TODO: real load address
+    subsegments:
+      - [0x0, asm]                   # TODO: split into real sections
+  - [0x0]                            # TODO: end of file

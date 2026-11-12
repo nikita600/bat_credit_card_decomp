@@ -1,0 +1,53 @@
+# --- Never commit game data or anything derived from it ---
+# Disc images
+disc/*
+!disc/.gitkeep
+*.iso
+*.bin
+*.cue
+*.img
+*.chd
+*.mdf
+*.mds
+*.ccd
+*.sub
+
+# Original executables and pieces of them
+*.exe
+*.EXE
+SLUS_*
+SLES_*
+SCUS_*
+SCES_*
+*.psexe
+
+# Extracted assets
+assets/*
+!assets/.gitkeep
+extracted/
+
+# Generated assembly (created from the user's own disc at setup time)
+asm/*
+!asm/.gitkeep
+
+# Build output
+build/*
+!build/.gitkeep
+*.o
+*.elf
+*.map
+
+# Toolchain and third-party SDKs (PsyQ etc.), not redistributed
+tools/psyq/
+tools/sdk/
+PSX/
+psyq/
+
+# Python / editors / OS
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
