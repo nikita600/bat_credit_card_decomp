@@ -45,3 +45,22 @@ copy `PSX/LIB/*.LIB` to `psyq/lib/` (git-ignored, never commit it). `make` then 
 ELF object per `psyq_*` segment with real relocations (bytes of modules it could not match are taken
 from the EXE) and `build/psyq_syms.ld` with the addresses of the data symbols they reference.
 `tools/psyq_match.py` is the read-only report version of the same matching.
+
+## C reimplementation
+
+C code lives in `src/reimpl/*.c` and only has to behave like the original, not match it byte for byte.
+
+* One function per original function, with the original address in a comment (`// 0x8002CA7C`) and the
+  name from `symbol_addrs.txt` (rename it there once the purpose is clear).
+* Declare what the function uses in `include/game.h` (prototypes of callees, `extern` for game data).
+  Data and code that are not understood yet are referred to by their `D_<addr>` / `func_<addr>` names.
+* `make reimpl` (WSL) compiles the C files with the MIPS GCC (`-Os`), links each function at the address of
+  the asm function with the same name and writes it over that function in `build/main_reimpl.bin`.
+  Every other address stays the same, so overlays and pointer tables keep working. A function must fit
+  into the size of the original (the build says how many bytes are used). New static data is not
+  supported yet: use the existing data symbols.
+* `make check` still builds the pure asm version and compares it with the disc.
+* `python3 tools/difftest.py` (needs `pip3 install unicorn`) runs the original and the C version of each
+  reimplemented function in an emulator on the same random inputs (arguments, stack, game data). Callees
+  are stubbed and their calls compared, together with the return value, memory writes and callee-saved
+  registers. A reimplementation is accepted when it passes; then verify in the emulator as usual.

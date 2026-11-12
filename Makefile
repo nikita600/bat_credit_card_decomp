@@ -65,3 +65,9 @@ check-$(1): build/$(1).bin
 	@cmp $$< $$(ORIG_$(1)) && echo "OK   $(1): matches the original byte for byte" || (echo "FAIL $(1)"; false)
 endef
 $(foreach m,$(MODULES),$(eval $(call MODULE_RULES,$(m))))
+
+# Behaviour-equivalent C reimplementation (src/reimpl/*.c) written over the matching asm build.
+# Not byte-identical to the original; see tools/reimpl_build.py.
+.PHONY: reimpl
+reimpl: build/main.bin
+	python3 tools/reimpl_build.py

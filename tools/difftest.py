@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Differential test: original asm function vs. its C reimplementation, both run in Unicorn.
+
+For every function in src/reimpl (the files build/reimpl/<name>.bin written by tools/reimpl_build.py)
+the same random inputs (arguments, stack, data memory) are fed to the function from build/main.bin
+(original asm) and from build/main_reimpl.bin. Every other function of the game is replaced by a stub
+that records its call (name and arguments, using the prototypes from include/*.h and src/reimpl/*.c)
+and returns a scripted random value, so only the body of the function under test is compared.
+
+Compared: return value, sequence of calls with arguments, bytes written to memory (outside the stack),
+callee-saved registers, and whether the run halted / faulted.
+
+Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-n 3000] [-s SEED] [function ...]
+Needs: pip3 install unicorn
+"""
+import argparse, glob, os, random, re, struct, subprocess, sys
+from unicorn import *
+from unicorn.mips_const import *
+
+BASE, HDR = 0x80010000, 0x800
+RAM_BASE, RAM_SIZE = 0x80000000, 0x200000
+SENTINEL = 0x80010000
+GP = 0x80069D58
+STACK_TOP = 0x801F0000
+DATA_LO, DATA_HI = 0x800619F4, 0x80090000     # randomised each test (game .data/.sdata/.bss)
+NORETURN = {'Core_HaltProgram'}
+MASK = {'u8': 0xff, 's8': 0xff, 'u16': 0xffff, 's16': 0xffff}
+REG = lambda n: getattr(sys.modules['unicorn.mips_const'], 'UC_MIPS_REG_%d' % n)
+
+
+def load_protos():
+    protos = {}
+    files = glob.glob('include/*.h') + glob.glob('src/reimpl/*.c')
+    pat = re.compile(r'^(?:extern\s+)?([A-Za-z_][\w \t\*]*?)[ \t\*]\**\s*([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*[;{]', re.M)
+    for f in files:
+        for m in pat.finditer(open(f, encoding='utf8').read()):
+            ret, name, params = m[1].strip(), m[2], m[3].strip()
+            if ret in ('return', 'else', 'if', 'while', 'for', 'define'): continue
+            ps = [] if params in ('', 'void') else [p.strip() for p in params.split(',')]
+            types = []
+            for p in ps:
+                t = re.sub(r'\b\w+\s*(\[\])?$', '', p).strip() if re.search(r'\w+\s*(\[\])?$', p) and ' ' in p.strip() or '*' in p else p
+                types.append(t.replace(' ', ''))
+            protos[name] = (ret.replace(' ', ''), types)
+    return protos
+
+
+def load_symbols():
+    syms = {}
+    out = subprocess.run(['mipsel-linux-gnu-nm', '-S', 'build/main.elf'], capture_output=True, text=True, check=True).stdout
+    for line in out.splitlines():
+        p = line.split()
+        if len(p) == 4 and p[2] in 'Tt':
+            a = int(p[0], 16) & 0xffffffff
+            if '.' in p[3] and a in syms: continue
+            if a not in syms or '.' in syms[a][0]: syms[a] = (p[3], int(p[1], 16))
+    return syms
+
+
+class Machine:
+    def __init__(self, image, stubs, protos, seed, ram_init):
+        self.uc = Uc(UC_ARCH_MIPS, UC_MODE_MIPS32 + UC_MODE_LITTLE_ENDIAN)
+        self.uc.mem_map(0, RAM_SIZE)
+        self.uc.mem_write(0, ram_init)
+        self.trace, self.halted, self.fault = [], False, None
+        self.stubs, self.protos = stubs, protos
+        self.rng = random.Random(seed ^ 0x5eed)
+        for a in stubs:
+            self.uc.mem_write(a & 0x1fffffff, struct.pack('<II', 0x03e00008, 0))   # jr ra ; nop
+        self.uc.hook_add(UC_HOOK_CODE, self.on_code)
+
+    def reg(self, n): return self.uc.reg_read(REG(n))
+
+    def on_code(self, uc, addr, size, _):
+        if addr == SENTINEL:
+            uc.emu_stop(); return
+        name = self.stubs.get(addr)
+        if name is None: return
+        ret, types = self.protos[name]
+        sp = self.reg(29)
+        args = []
+        for i, t in enumerate(types):
+            v = self.reg(4 + i) if i < 4 else struct.unpack('<I', uc.mem_read((sp + 16 + 4 * (i - 4)) & 0x1fffffff, 4))[0]
+            args.append(v & MASK.get(t, 0xffffffff))
+        self.trace.append((name, tuple(args)))
+        if name in NORETURN:
+            self.halted = True; uc.emu_stop(); return
+        r = self.rng.random()
+        uc.reg_write(REG(2), 0 if r < 0.35 else self.rng.choice([1, 2, 0xff, 0x100]) if r < 0.6 else self.rng.getrandbits(32))
+
+
+def mixed_word(rng):
+    r = rng.random()
+    if r < 0.40: return 0
+    if r < 0.60: return rng.randrange(0, 256)
+    if r < 0.80: return (0x80061000 + rng.randrange(0, 0x28000)) & ~3
+    return rng.getrandbits(32)
+
+
+def arg_value(rng):
+    r = rng.random()
+    if r < 0.5: return rng.choice([0, 1, 2, 3, 4, 0x7f, 0x80, 0xff, 0x100, 0xffff, 0x10000, 0x7fffffff, 0x80000000, 0xffffffff, 0xffffff80])
+    return rng.getrandbits(32)
+
+
+def run_once(image, stubs, protos, fn_addr, seed, proto):
+    rng = random.Random(seed)
+    ram = bytearray(RAM_SIZE)
+    ram[BASE - RAM_BASE:BASE - RAM_BASE + len(image) - HDR] = image[HDR:]
+    for a in range(DATA_LO - RAM_BASE, DATA_HI - RAM_BASE, 4):
+        ram[a:a + 4] = struct.pack('<I', mixed_word(rng))
+    sp = STACK_TOP - 0x100
+    for a in range(sp - 0x400 - RAM_BASE, STACK_TOP - RAM_BASE, 4):
+        ram[a:a + 4] = struct.pack('<I', rng.getrandbits(32))
+    args = [arg_value(rng) for _ in proto[1]]
+    saved = [rng.getrandbits(32) for _ in range(12)]   # s0-s7, (gp), fp
+    saved[8] = GP
+    m = Machine(image, stubs, protos, seed, bytes(ram))
+    uc = m.uc
+    for i, v in enumerate(args):
+        if i < 4: uc.reg_write(REG(4 + i), v)
+        else: uc.mem_write((sp + 16 + 4 * (i - 4)) & 0x1fffffff, struct.pack('<I', v))
+    uc.reg_write(REG(29), sp)
+    uc.reg_write(REG(31), SENTINEL)
+    for i, r in enumerate([16, 17, 18, 19, 20, 21, 22, 23, 28, 30]):
+        uc.reg_write(REG(r), saved[i])
+    try:
+        uc.emu_start(fn_addr, 0, count=200000)
+    except UcError as e:
+        m.fault = str(e)
+    before = bytes(ram)
+    after = bytes(uc.mem_read(0, RAM_SIZE))
+    lo, hi = sp - 0x1000 - RAM_BASE, STACK_TOP - RAM_BASE
+    diff = {}
+    for off in range(0, RAM_SIZE, 4096):
+        if before[off:off + 4096] != after[off:off + 4096]:
+            for i in range(off, off + 4096):
+                if before[i] != after[i] and not (lo <= i < hi): diff[RAM_BASE + i] = after[i]
+    keep = tuple(m.reg(r) for r in [16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30])
+    rmask = MASK.get(proto[0], 0xffffffff)
+    result = None if proto[0] == 'void' or m.halted or m.fault else m.reg(2) & rmask
+    return dict(args=args, ret=result, trace=m.trace, halted=m.halted, fault=bool(m.fault), diff=diff, regs=keep,
+                regs_ok=keep == tuple(saved[:8] + [saved[8], sp, saved[9]]) or m.halted or bool(m.fault))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('functions', nargs='*')
+    ap.add_argument('-n', type=int, default=3000)
+    ap.add_argument('-s', type=int, default=1)
+    a = ap.parse_args()
+    protos = load_protos()
+    syms = load_symbols()
+    byname = {n: ad for ad, (n, sz) in syms.items()}
+    names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
+    orig = open('build/main.bin', 'rb').read()
+    new = open('build/main_reimpl.bin', 'rb').read()
+    bad = 0
+    for n in names:
+        if n not in protos:
+            print('%-28s no prototype found in include/*.h or src/reimpl/*.c' % n); bad += 1; continue
+        addr = byname[n]
+        stubs = {}
+        for ad, (sn, sz) in syms.items():
+            if ad == addr or sn in ('start',): continue
+            if sn not in protos:
+                continue
+            stubs[ad] = sn
+        # a stub must have a prototype; calling an unknown function would be an unstubbed real call
+        fails = 0; halted = faults = 0
+        for t in range(a.n):
+            seed = a.s * 1000003 + t
+            ra = run_once(orig, stubs, protos, addr, seed, protos[n])
+            rb = run_once(new, stubs, protos, addr, seed, protos[n])
+            halted += ra['halted']; faults += ra['fault']
+            probs = [k for k in ('ret', 'trace', 'halted', 'fault', 'diff', 'regs_ok') if ra[k] != rb[k]]
+            if rb['regs_ok'] is False and 'regs_ok' not in probs: probs.append('regs_ok(new)')
+            if probs:
+                fails += 1
+                if fails <= 3:
+                    print('  MISMATCH %s seed=%d fields=%s args=%s' % (n, seed, probs, [hex(x) for x in ra['args']]))
+                    for k in probs[:2]:
+                        print('    orig %s: %s' % (k, str(ra.get(k.split('(')[0]))[:300]))
+                        print('    new  %s: %s' % (k, str(rb.get(k.split('(')[0]))[:300]))
+        print('%-28s %s  (%d runs, %d halted, %d faults)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, a.n, halted, faults))
+        bad += bool(fails)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

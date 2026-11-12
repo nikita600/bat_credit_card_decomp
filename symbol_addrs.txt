@@ -629,3 +629,6 @@ next_frameid = 0x80086F2C;
 tpage = 0x8008B338;
 clut = 0x8008B33C;
 ctlbuf = 0x8008B384;
+
+Strings_FindFreeSlot = 0x8002C844; // type:func size:0x38
+Strings_SlotTable = 0x80071C68;
