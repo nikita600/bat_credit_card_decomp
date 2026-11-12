@@ -57,6 +57,7 @@ Never break these:
 - [ ] Per-file split of overlay rodata (head) and data (tail).
 - [x] C flow for `src/reimpl/`: MIPS GCC `-Os`, `make reimpl` writes each C function over its asm slot (`tools/reimpl_build.py`, output `build/main_reimpl.bin`); `tools/difftest.py` compares original vs C in Unicorn on random inputs. Functions done: `Strings_FindFreeSlot`, `Strings_Func` (core_strings.c), `Models_AddEntry` (core_ilist.c). See docs/workflow.md. Porting is done in small batches, see docs/porting_plan.md (`tools/port_status.py` shows progress and the next batch).
 - [ ] Create the separate `bat_credit_card_tools` repository.
+- Decisions: port the EXE first, overlays after (docs/porting_plan.md). A port to another platform may be needed later, so ported C must follow the "Keeping the code portable" rules in that plan (platform boundary = PsyQ SDK calls, exact-width fields, no memory-map assumptions).
 
 ## Notes for Claude Code
 - Do not invent addresses, file names, or values: if unknown, mark them `TODO` and ask the user or check against the image.

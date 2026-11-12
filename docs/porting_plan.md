@@ -19,6 +19,14 @@ The plan is deliberately cut into small parts ("batches"): we never take a large
 Whole code base: 1918 functions, ~494 KB. 38 functions are 8-byte stubs (`jr ra; nop`), 91 contain a
 `switch` (jump table), 10 use the GTE.
 
+## Decisions
+
+* **Order: the EXE first, overlays after.** The EXE holds the shared engine (memory, assets, files, models,
+  map, input); once it is understood the overlays (game modes that sit on top of it) are much easier to read.
+  The small overlays (phase 3) can move earlier only if a visible milestone is wanted, and only after T2.
+* **A port to another platform may be needed later.** This changes how the C is written, see
+  "Keeping the code portable" below. It is a standing requirement from the first batch, not a late cleanup.
+
 ## What a batch is
 
 * up to **8 functions or ~1.5 KB of asm**, whichever comes first, taken from the **same original file / the same
@@ -84,8 +92,33 @@ another in address order (the Ghidra order follows the original file order, so e
 anything left that was parked with a note.
 
 **Phase 7. Leave the slots**: when whole regions are ported, build the C code with its own layout
-(no asm, no slot limit), link the SDK objects, run it in the emulator end to end. This is the point where
-"working reimplementation" is judged; platform ports are a separate decision.
+(no asm, no slot limit), link the SDK objects, run it in the emulator end to end. This is the first point
+where "working reimplementation on PS1" is judged.
+
+**Phase 8. Platform layer and port** (decided later, prepared from the start): replace the PsyQ SDK calls and
+hardware access with a platform layer (`include/platform.h`) and build the game logic for a PC-class target.
+The ported code must already be written so that this is a matter of implementing the layer, not rewriting
+the game.
+
+## Keeping the code portable (applies to every batch)
+
+* **Platform boundary = SDK calls.** The game talks to the machine only through PsyQ functions (Gs*/Gpu*,
+  Cd*, Spu*/Ss*, Pad*, Card*, VSync, DMA, events). Keep a list of the ones the ported code uses in
+  `include/platform.h` (prototypes only, same names). Game code never touches hardware registers or
+  scratchpad/GTE directly; where the original does, wrap it in a small named function.
+* **No pointer-size assumptions in data.** Structures that are read from or written to disk, memory cards, or
+  shared with the SDK keep exact-width fields (`u32`, not `void *`). Where the original stores a 32-bit
+  address in a structure we keep `u32` (and convert in one helper) once the structure is understood; until
+  then `include/` comments mark such fields. (`IList.slots` is one of them.)
+* **Fixed-width types and explicit endianness** for anything parsed from game files; no struct overlays
+  that depend on padding without a size check (`_Static_assert(sizeof(...))`).
+* **No dependence on the memory map.** Hard-coded RAM addresses are allowed only as the `D_<addr>` names of
+  the existing data for now; every such name is a future allocation in the port. Do not compute addresses
+  from magic numbers in C.
+* **Timing and frame logic stay separate from rendering**: keep the per-frame update functions free of GPU
+  calls where the original allows it.
+* **Undefined behaviour stays out**: signedness and shifts exactly as the asm does, with casts written
+  explicitly (as in `Strings_Func`'s `s8` argument), so the C means the same on any compiler.
 
 ## Rules that keep it safe
 
