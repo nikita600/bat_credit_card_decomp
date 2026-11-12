@@ -37,13 +37,26 @@ build/%.o: %.bin
 build/%_nopad.ld: build/%.ld
 	sed -e '/= ALIGN(/d' $< > $@
 
+# Optional: real PsyQ objects built from your own copy of the libraries in psyq/lib/*.LIB.
+# Without them the psyq_* segments of the main EXE are built from the splat asm.
+ifneq ($(wildcard psyq/lib/*.LIB),)
+PSYQ_SKIP_main := build/asm/main/psyq_%.o
+PSYQ_DEP_main  := build/psyq.stamp
+PSYQ_LD_main   := -T build/psyq_syms.ld
+endif
+
+build/psyq.stamp: tools/psyq_objs.py config/main.yaml $(wildcard psyq/lib/*.LIB) $(ORIG_main)
+	@mkdir -p build
+	python3 tools/psyq_objs.py $(ORIG_main) psyq/lib
+	@touch $@
+
 # $(1) = module name
 define MODULE_RULES
-$(1)_OBJS := $$(patsubst %.s,build/%.o,$$(shell find asm/$(1) -name '*.s')) \
+$(1)_OBJS := $$(filter-out $$(PSYQ_SKIP_$(1)),$$(patsubst %.s,build/%.o,$$(shell find asm/$(1) -name '*.s'))) \
              $$(patsubst %.bin,build/%.o,$$(shell find assets/$(1) -name '*.bin' 2>/dev/null))
 
-build/$(1).elf: $$($(1)_OBJS) build/$(1)_nopad.ld
-	$(LD) -EL -T build/$(1)_nopad.ld -T build/$(1)_undefined_syms_auto.txt -T build/$(1)_undefined_funcs_auto.txt -Map build/$(1).map -o $$@
+build/$(1).elf: $$($(1)_OBJS) build/$(1)_nopad.ld $$(PSYQ_DEP_$(1))
+	$(LD) -EL -T build/$(1)_nopad.ld $$(PSYQ_LD_$(1)) -T build/$(1)_undefined_syms_auto.txt -T build/$(1)_undefined_funcs_auto.txt -Map build/$(1).map -o $$@
 
 build/$(1).bin: build/$(1).elf
 	$(OBJCOPY) -O binary $$< $$@

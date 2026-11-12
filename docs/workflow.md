@@ -36,3 +36,12 @@ See `.gitignore`. Before committing: run `git status` and make sure there are no
 
 ## 6. File formats
 Write format descriptions (structure, not data) in `docs/formats.md`.
+
+## Real PsyQ objects (optional)
+
+The SDK part of the main EXE (`psyq_*` segments) was linked from PsyQ 4.0 libraries. If you own them,
+copy `PSX/LIB/*.LIB` to `psyq/lib/` (git-ignored, never commit it). `make` then calls
+`tools/psyq_objs.py`, which finds each library module in the EXE (relocated words masked), writes an
+ELF object per `psyq_*` segment with real relocations (bytes of modules it could not match are taken
+from the EXE) and `build/psyq_syms.ld` with the addresses of the data symbols they reference.
+`tools/psyq_match.py` is the read-only report version of the same matching.
