@@ -82,7 +82,13 @@ segments:
     start: 0x12EE8
     vram: 0x800226E8
     subsegments:
-      - [0x12EE8, rodata, rodata_a]  # rodata for the game code: strings (source/*.c asserts) and jump tables
+      - [0x12EE8, rodata, rodata_game]  # game rodata: strings (source/*.c asserts) and jump tables
+      - [0x156C0, rodata, psyq_libspu_rodata]
+      - [0x15788, rodata, psyq_libcd_rodata]
+      - [0x15CF8, rodata, psyq_libetc_rodata]
+      - [0x15DA0, rodata, psyq_libgpu_rodata]
+      - [0x16140, rodata, psyq_libpress_rodata]
+      - [0x161EC, rodata, psyq_libc_rodata]
 
   - name: text_80025AD4
     type: code
@@ -419,6 +425,15 @@ segments:
     start: 0x521F4
     vram: 0x800619F4
     subsegments:
-      - [0x521F4, data, data_c]  # libs rodata (0x80061C1C jump tables), .data, .sdata (gp = 0x80069D58)
+      - [0x521F4, data, data_game]  # game .data
+      - [0x55A18, data, psyq_libspu_data]
+      - [0x561EC, data, psyq_libapi_data]
+      - [0x56220, data, psyq_libcd_data]
+      - [0x5686C, data, psyq_libetc_data]
+      - [0x579CC, data, psyq_libgpu_data]
+      - [0x586CC, data, psyq_libgte_data]
+      - [0x59540, data, psyq_libpress_data]
+      - [0x5A520, data, psyq_libc_data]
+      - [0x5A52C, data, data_sdata]  # game .sdata (gp = 0x80069D58); TODO: may include unmatched SDK data
 
   - [0x5B000]                        # end of file

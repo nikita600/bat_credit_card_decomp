@@ -9,10 +9,12 @@ for l in open('symbol_addrs.txt', encoding='utf8'):
     m = re.match(r'(\w+)\s*=\s*(0x[0-9A-Fa-f]+)', l)
     if m: names.add(m[1]); addrs.add(int(m[2], 16))
 add = []
-for l in open('build/psyq_data_syms.txt'):
-    m = re.match(r'(\w+) = (0x[0-9A-F]+);', l)
+lines = [(l, False) for l in open('build/psyq_data_syms.txt')] + [(l, True) for l in open('build/psyq_local_syms.txt')]
+for l, local in lines:
+    m = re.match(r'([A-Za-z_]\w*) = (0x[0-9A-F]+);', l)
+    if not m: continue   # e.g. names with dots from static data
     n, a = m[1], int(m[2], 16)
-    if a < DATA_LO or n in names or a in addrs: continue
+    if (a < DATA_LO and 'type:func' not in l) or n in names or a in addrs: continue
     add.append(l.rstrip()); names.add(n); addrs.add(a)
 with open('symbol_addrs.txt', 'a', encoding='utf8') as f:
     f.write('\n// SDK data (PsyQ), from tools/merge_psyq_data.py\n' + '\n'.join(add) + '\n')

@@ -50,7 +50,7 @@ def parse_obj(d, p):
     assert d[p:p + 4] == b'LNK\x02'
     p += 4
     sec = None; lastrec = {}
-    o = dict(names={}, code={}, relocs=collections.defaultdict(list), syms={}, end=0)
+    o = dict(names={}, code={}, relocs=collections.defaultdict(list), syms={}, locals=[], end=0)
     while True:
         t = d[p]; p += 1
         if t == 0: break
@@ -77,7 +77,10 @@ def parse_obj(d, p):
             p += 3
             l = d[p]; p += 1
             o['names'][sid] = d[p:p + l].decode('latin1'); p += l
-        elif t == 18: p += 6; l = d[p]; p += 1 + l
+        elif t == 18:
+            s_, off = struct.unpack_from('<HI', d, p); p += 6
+            l = d[p]; p += 1
+            o['locals'].append((s_, off, d[p:p + l].decode('latin1'))); p += l
         elif t == 28: p += 2; l = d[p]; p += 1 + l
         elif t == 46: p += 1
         elif t == 48:
@@ -319,18 +322,51 @@ def main():
                 gsyms[n] = a - a0
         undef -= set(gsyms)
         open('build/asm/main/%s.o' % name, 'wb').write(elf_object(text, relocs, gsyms, undef))
-    # data symbols: names referenced by relocations, plus data symbols defined in sections whose base we derived
+    # base address of every non-text section of every used module; unknown ones are inferred from the
+    # neighbours (library data sections are laid out back to back in module order)
+    secs = []   # [module, sid, name, size, base, inferred]
+    for m in final:
+        o = m['obj']
+        for sid, sname in sorted(o['names'].items()):
+            if sname == '.text': continue
+            size = len(o['code'].get(sid, b''))
+            base = ext.get('%s_%08X%s' % (m['lib'].lower(), m['addr'], sname.replace('.', '_')))
+            secs.append([m, sid, sname, size, base, False])
+    for sname in ('.data', '.rdata'):
+        lst = [x for x in secs if x[2] == sname and x[3] > 0]
+        for k in range(len(lst) - 1, -1, -1):
+            if lst[k][4] is None and k + 1 < len(lst) and lst[k + 1][4] is not None:
+                lst[k][4] = (lst[k + 1][4] - lst[k][3]) & ~3; lst[k][5] = True
+    # data symbols: names referenced by relocations, plus data symbols defined in sections with a known base
     data = {}
     for n, a in ext.items():
         if n not in textdefs and not re.fullmatch(r'lib\w+_[0-9A-F]{8}_\w+', n): data[n] = a
+    for m, sid, sname, size, base, inf in secs:
+        if base is None: continue
+        for sy in m['obj']['syms'].values():
+            if sy[0] == 'def' and sy[1] == sid and sy[2] >= 0 and sy[3] not in textdefs:
+                data.setdefault(sy[3], base + sy[2])
+    # local (static) symbols: names for module-private data and functions
+    ldata, lfunc = {}, {}
     for m in final:
-        o = m['obj']
-        for sid, sname in o['names'].items():
-            base = ext.get('%s_%08X%s' % (m['lib'].lower(), m['addr'], sname.replace('.', '_')))
-            if base is None or sname == '.text': continue
-            for sy in o['syms'].values():
-                if sy[0] == 'def' and sy[1] == sid and sy[2] >= 0 and sy[3] not in textdefs:
-                    data.setdefault(sy[3], base + sy[2])
+        for s_, off, n in m['obj']['locals']:
+            if s_ == m['sid']: lfunc.setdefault(n, []).append(m['addr'] + off)
+    for m, sid, sname, size, base, inf in secs:
+        if base is None: continue
+        for s_, off, n in m['obj']['locals']:
+            if s_ == sid: ldata.setdefault(n, []).append(base + off)
+    def uniq(d):
+        out = {}
+        for n, al in d.items():
+            for a in sorted(set(al)):
+                out[n if len(set(al)) == 1 else '%s_%08X' % (n, a)] = a
+        return out
+    with open('build/psyq_local_syms.txt', 'w') as f:
+        for n, a in sorted(uniq(lfunc).items(), key=lambda x: x[1]): f.write('%s = 0x%08X; // type:func' % (n, a) + chr(10))
+        for n, a in sorted(uniq(ldata).items(), key=lambda x: x[1]): f.write('%s = 0x%08X;' % (n, a) + chr(10))
+    with open('build/psyq_sections.txt', 'w') as f:
+        for m, sid, sname, size, base, inf in secs:
+            f.write('%s %08X %s %s %d %s' % (m['lib'], m['addr'], sname, '%08X' % base if base is not None else '-', size, 'inferred' if inf else '') + chr(10))
     with open('build/psyq_data_syms.txt', 'w') as f:
         for n, a in sorted(data.items(), key=lambda x: x[1]):
             f.write('%s = 0x%08X;\n' % (n, a))

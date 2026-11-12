@@ -610,3 +610,22 @@ StRingSize = 0x80084964;
 StMode = 0x8008498C;
 _que = 0x8008B488;
 GlobalCallback = 0x8008CC88;
+
+// SDK data (PsyQ), from tools/merge_psyq_data.py
+SetPatchPad = 0x80054488; // type:func
+RemovePatchPad = 0x80054508; // type:func
+_Pad1 = 0x80054540; // type:func
+_IsVSync = 0x800545A8; // type:func
+getintr = 0x800550D4; // type:func
+callback = 0x800567C8; // type:func
+v_wait = 0x80059268; // type:func
+patch0 = 0x80084908;
+Result = 0x80084968;
+Alarm = 0x80084980;
+loc = 0x80086D90;
+ntoc = 0x80086F20;
+previous_frame_location = 0x80086F28;
+next_frameid = 0x80086F2C;
+tpage = 0x8008B338;
+clut = 0x8008B33C;
+ctlbuf = 0x8008B384;
