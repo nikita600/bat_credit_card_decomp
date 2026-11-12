@@ -1,26 +1,84 @@
-# splat config TEMPLATE. Every TODO value must be filled in from your own image.
-# Do not guess: file name, sha1, addresses and sizes come from the real EXE.
-# Check the splat64 docs for the exact set of keys in your version.
+# splat config for the main executable SLUS_003.93 (NTSC-U).
+# Values come from the PS-X EXE header and splat's create_config analysis of the real file.
+# The EXE is expected at disc/file_system/SLUS_003.93 (extracted from your own disc image).
+# Overlays (disc/file_system/MISC/OVERLAY*.OVL) are NOT handled yet: TODO, load addresses unknown.
+
+name: SLUS_003.93
+sha1: adc6208ec6c27aeac243595eac6559a1472d553c
 
 options:
-  basename: bnr                      # TODO: confirm/replace
-  target_path: disc/TODO_MAIN.EXE    # TODO: name of the main executable
-  base_path: .
+  basename: bnr
+  target_path: disc/file_system/SLUS_003.93
+  elf_path: build/bnr.elf
+  base_path: ..                      # config/ is one level below the repo root
   platform: psx
-  compiler: GCC                      # TODO: confirm after choosing a toolchain
+  compiler: PSYQ                     # TODO: confirm after choosing a toolchain
+
   asm_path: asm                      # generated asm (not committed to git)
   src_path: src
   build_path: build
-  symbol_addrs_path: symbol_addrs.txt
-  # TODO: ld_script_path, undefined_funcs_auto_path, etc. as needed
 
-sha1: TODO                           # checksum of your EXE
+  ld_script_path: build/bnr.ld
+  ld_dependencies: True
+
+  find_file_boundaries: False
+  gp_value: 0x80069D58               # detected by splat create_config (header gp is 0)
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+  undefined_funcs_auto_path: build/undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/undefined_syms_auto.txt
+
+  subalign: 2
+
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
 
 segments:
-  - name: main
+  - name: header
+    type: header
+    start: 0x0
+
+  # Segments are listed in file order, each at its own vram, so the generated linker
+  # script keeps code and data interleaved exactly as in the original image.
+  - name: zero_area                  # 0x80010000-0x80020000: all zeros (overlay load area)
+    type: bin
+    start: 0x800
+    vram: 0x80010000
+
+  - name: code_a                     # 0x80020000: code (first non-zero word at 0x80020004)
     type: code
-    start: 0x0                       # TODO: offset in the file
-    vram: 0x80000000                 # TODO: real load address
+    start: 0x10800
+    vram: 0x80020000
     subsegments:
-      - [0x0, asm]                   # TODO: split into real sections
-  - [0x0]                            # TODO: end of file
+      - [0x10800, asm]
+
+  - name: data_a                     # 0x800461E4-0x8004A0C8: data block (heuristic bounds, TODO: refine)
+    type: code
+    start: 0x369E4
+    vram: 0x800461E4
+    subsegments:
+      - [0x369E4, data]
+
+  - name: code_b                     # 0x8004A0C8: code again; entry point 0x80061868 is inside
+    type: code
+    start: 0x3A8C8
+    vram: 0x8004A0C8
+    subsegments:
+      - [0x3A8C8, asm]
+
+  - name: data_b                     # 0x80062000-end: mostly data. TODO: refine (heuristic bounds)
+    type: code
+    start: 0x52800
+    vram: 0x80062000
+    subsegments:
+      - [0x52800, data]
+
+  - [0x5B000]                        # end of file
