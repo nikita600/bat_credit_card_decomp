@@ -632,3 +632,24 @@ ctlbuf = 0x8008B384;
 
 Strings_FindFreeSlot = 0x8002C844; // type:func size:0x38
 Strings_SlotTable = 0x80071C68;
+
+// Debug text pointers (point to constant strings), menus, overlay state
+Debug_FmtLine = 0x80069F7C; // string, percent s and newline
+Debug_TitleAssert = 0x80069F84; // pointer to the Assert failed title
+Debug_TitleFatal = 0x80069F88; // pointer to the Fatal Error title
+Debug_FmtMessage = 0x80069F8C; // pointer to the Fail format
+Debug_FmtFileLine = 0x80069F90; // pointer to the file and line format
+Menus_Push = 0x8003EB34; // type:func size:0x98
+Menus_Pop = 0x8003EBCC; // type:func size:0x94
+Menus_Depth = 0x80069F10;
+Menus_Current = 0x80069F14;
+Menus_Stack = 0x800805B8;
+Overlay_Current = 0x80069F78;
+
+CdLoad_State = 0x8006A160;
+CdLoad_Dest = 0x8006A164;
+CdLoad_Sectors = 0x8006A168;
+CdLoad_Pos = 0x8006A16C;
+Sfx_Handles = 0x800805D0;
+Sfx_Flags = 0x80082880;
+SFX_AllocSpuMemory = 0x8003FD20; // type:func size:0x84
