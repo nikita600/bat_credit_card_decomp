@@ -1,0 +1,66 @@
+# splat config for OVERLAY2.OVL (overlay loaded at 0x8008CC90; base from the user's research notes).
+# Layout: [data head][code][data tail]. Code bounds come from Ghidra function lists and
+# prologue/jr-ra scans; TODO: refine (jump tables and strings may sit inside the code range).
+name: OVERLAY2.OVL
+sha1: 255922d0d085ec14329bafe8a50b2316a8289a71
+
+options:
+  basename: ovl2
+  target_path: disc/file_system/MISC/OVERLAY2.OVL
+  elf_path: build/ovl2.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl2
+  asset_path: assets/ovl2
+  src_path: src/ovl2
+  build_path: build
+
+  ld_script_path: build/ovl2.ld
+  ld_dependencies: True
+
+  find_file_boundaries: False
+  gp_value: 0x80069D58
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - symbol_addrs_ovl2.txt
+  undefined_funcs_auto_path: build/ovl2_undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/ovl2_undefined_syms_auto.txt
+
+  subalign: 2
+
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: ovl2_head
+    type: code
+    start: 0x0
+    vram: 0x8008CC90
+    subsegments:
+      - [0x0, data]
+
+  - name: ovl2_code
+    type: code
+    start: 0x3214
+    vram: 0x8008FEA4
+    subsegments:
+      - [0x3214, asm]
+
+  - name: ovl2_tail
+    type: code
+    start: 0x4240C
+    vram: 0x800CF09C
+    subsegments:
+      - [0x4240C, data]
+
+  - [0x487B0]

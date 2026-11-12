@@ -7,18 +7,19 @@ name: SLUS_003.93
 sha1: adc6208ec6c27aeac243595eac6559a1472d553c
 
 options:
-  basename: bnr
+  basename: main
   target_path: disc/file_system/SLUS_003.93
-  elf_path: build/bnr.elf
+  elf_path: build/main.elf
   base_path: ..                      # config/ is one level below the repo root
   platform: psx
   compiler: PSYQ                     # TODO: confirm after choosing a toolchain
 
-  asm_path: asm                      # generated asm (not committed to git)
-  src_path: src
+  asm_path: asm/main
+  src_path: src/main
+  asset_path: assets/main
   build_path: build
 
-  ld_script_path: build/bnr.ld
+  ld_script_path: build/main.ld
   ld_dependencies: True
 
   find_file_boundaries: False
@@ -31,8 +32,8 @@ options:
 
   symbol_addrs_path:
     - symbol_addrs.txt
-  undefined_funcs_auto_path: build/undefined_funcs_auto.txt
-  undefined_syms_auto_path: build/undefined_syms_auto.txt
+  undefined_funcs_auto_path: build/main_undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/main_undefined_syms_auto.txt
 
   subalign: 2
 

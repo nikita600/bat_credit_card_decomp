@@ -1,0 +1,66 @@
+# splat config for OVERLAY6.OVL (overlay loaded at 0x80017000; base from the user's research notes).
+# Layout: [data head][code][data tail]. Code bounds come from Ghidra function lists and
+# prologue/jr-ra scans; TODO: refine (jump tables and strings may sit inside the code range).
+name: OVERLAY6.OVL
+sha1: eb734304253e31a75f5e5f23404447069c72b1d5
+
+options:
+  basename: ovl6
+  target_path: disc/file_system/MISC/OVERLAY6.OVL
+  elf_path: build/ovl6.elf
+  base_path: ..
+  platform: psx
+  compiler: PSYQ
+
+  asm_path: asm/ovl6
+  asset_path: assets/ovl6
+  src_path: src/ovl6
+  build_path: build
+
+  ld_script_path: build/ovl6.ld
+  ld_dependencies: True
+
+  find_file_boundaries: False
+  gp_value: 0x80069D58
+
+  o_as_suffix: True
+  use_legacy_include_asm: False
+
+  section_order: [".rodata", ".text", ".data", ".bss"]
+
+  symbol_addrs_path:
+    - symbol_addrs.txt
+    - symbol_addrs_ovl6.txt
+  undefined_funcs_auto_path: build/ovl6_undefined_funcs_auto.txt
+  undefined_syms_auto_path: build/ovl6_undefined_syms_auto.txt
+
+  subalign: 2
+
+  string_encoding: ASCII
+  data_string_encoding: ASCII
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+
+segments:
+  - name: ovl6_head
+    type: code
+    start: 0x0
+    vram: 0x80017000
+    subsegments:
+      - [0x0, data]
+
+  - name: ovl6_code
+    type: code
+    start: 0x1E4
+    vram: 0x800171E4
+    subsegments:
+      - [0x1E4, asm]
+
+  - name: ovl6_tail
+    type: code
+    start: 0x1AE8
+    vram: 0x80018AE8
+    subsegments:
+      - [0x1AE8, data]
+
+  - [0x1C9C]

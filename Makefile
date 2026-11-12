@@ -1,27 +1,27 @@
-# Build the main executable from splat-generated asm (byte-matching target).
+# Byte-matching build of the main EXE and the overlays from splat-generated asm.
 # Run from WSL / Linux. Needs: sudo apt install binutils-mipsel-linux-gnu
-# The original EXE (disc/file_system/SLUS_003.93) is only used by splat and `make check`.
+# Generate asm first with tools/split_all.sh (needs your own disc files, see README).
+#
+#   make check          build everything and compare with the originals
+#   make check-ovl2     one module only (main, ovl1, ovl2, ovl5, ovl6)
 
 CROSS    := mipsel-linux-gnu-
 AS       := $(CROSS)as
 LD       := $(CROSS)ld
 OBJCOPY  := $(CROSS)objcopy
 
-BASENAME := bnr
-TARGET   := build/$(BASENAME).exe
-ELF      := build/$(BASENAME).elf
-LDSCRIPT := build/$(BASENAME)_nopad.ld
-ORIG     := disc/file_system/SLUS_003.93
-
 ASFLAGS  := -EL -march=r3000 -mabi=32 -no-pad-sections -G0 -Iinclude -I.
 
-ASM_SRCS := $(shell find asm -name '*.s')
-ASM_OBJS := $(ASM_SRCS:%.s=build/%.o)
-BIN_SRCS := $(shell find assets -name '*.bin')
-BIN_OBJS := $(BIN_SRCS:%.bin=build/%.o)
+MODULES  := main ovl1 ovl2 ovl5 ovl6
+ORIG_main := disc/file_system/SLUS_003.93
+ORIG_ovl1 := disc/file_system/MISC/OVERLAY1.OVL
+ORIG_ovl2 := disc/file_system/MISC/OVERLAY2.OVL
+ORIG_ovl5 := disc/file_system/MISC/OVERLAY5.OVL
+ORIG_ovl6 := disc/file_system/MISC/OVERLAY6.OVL
 
-.PHONY: all check clean
-all: $(TARGET)
+.PHONY: all check $(MODULES:%=check-%)
+all: $(MODULES:%=build/%.bin)
+check: $(MODULES:%=check-%)
 
 build/%.o: %.s
 	@mkdir -p $(dir $@)
@@ -31,18 +31,22 @@ build/%.o: %.bin
 	@mkdir -p $(dir $@)
 	$(LD) -r -b binary -EL -o $@ $<
 
-$(ELF): $(ASM_OBJS) $(BIN_OBJS) $(LDSCRIPT)
-	$(LD) -EL -T $(LDSCRIPT) -T build/undefined_syms_auto.txt -T build/undefined_funcs_auto.txt -Map $(ELF:.elf=.map) -o $@
-
-$(TARGET): $(ELF)
-	$(OBJCOPY) -O binary $< $@
-
-check: $(TARGET)
-	@cmp $(TARGET) $(ORIG) && echo "OK: $(TARGET) matches the original byte for byte" || (echo MISMATCH; sha1sum $(TARGET) $(ORIG); false)
-
-clean:
-	rm -rf build/asm build/assets $(ELF) $(TARGET)
-
 # splat pads every segment to 16 bytes; our segments are not 16-byte aligned, so strip the padding.
-$(LDSCRIPT): build/$(BASENAME).ld
+build/%_nopad.ld: build/%.ld
 	sed -e '/= ALIGN(/d' $< > $@
+
+# $(1) = module name
+define MODULE_RULES
+$(1)_OBJS := $$(patsubst %.s,build/%.o,$$(shell find asm/$(1) -name '*.s')) \
+             $$(patsubst %.bin,build/%.o,$$(shell find assets/$(1) -name '*.bin' 2>/dev/null))
+
+build/$(1).elf: $$($(1)_OBJS) build/$(1)_nopad.ld
+	$(LD) -EL -T build/$(1)_nopad.ld -T build/$(1)_undefined_syms_auto.txt -T build/$(1)_undefined_funcs_auto.txt -Map build/$(1).map -o $$@
+
+build/$(1).bin: build/$(1).elf
+	$(OBJCOPY) -O binary $$< $$@
+
+check-$(1): build/$(1).bin
+	@cmp $$< $$(ORIG_$(1)) && echo "OK   $(1): matches the original byte for byte" || (echo "FAIL $(1)"; false)
+endef
+$(foreach m,$(MODULES),$(eval $(call MODULE_RULES,$(m))))

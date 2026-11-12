@@ -1,0 +1,27 @@
+// Imported from Ghidra exports by tools/import_ghidra_funcs.py (OVERLAY2).
+Debug_Info_ovl2 = 0x80090400; // type:func size:0x48
+Actor_MoveActor = 0x80090A18; // type:func size:0x3D0
+MoveActorSimpleNonRotNonCollide = 0x80090F1C; // type:func size:0xF0
+Actor_MovePlayerActor = 0x80091088; // type:func size:0x340
+PlayerHandler = 0x800929AC; // type:func size:0x20C
+Player_Setup = 0x80093A08; // type:func size:0x5EC
+__builtin_delete_ovl2 = 0x80094DD4; // type:func size:0x2E8
+__builtin_vec_delete_ovl2 = 0x80095364; // type:func size:0x20
+Start_player_combo = 0x8009A210; // type:func size:0x10C
+_SsVmDamperOff_ovl2 = 0x8009AFE8; // type:func size:0x10
+GsSetNearClip_ovl2 = 0x8009B694; // type:func size:0x10
+HandleGameCommands = 0x800A1CAC; // type:func size:0x244
+GamePlayHandler = 0x800A4CF0; // type:func size:0x154
+GamePlayHandler2 = 0x800A4E44; // type:func size:0xB4
+SsUtVibrateOn_ovl2 = 0x800A6BC4; // type:func size:0x8
+SsUtVibrateOff = 0x800A6BCC; // type:func size:0x8
+GsGetWorkBase_ovl2 = 0x800A73D8; // type:func size:0x10
+VehicleHandler = 0x800B26A0; // type:func size:0x18C
+Cheat_OnOff = 0x800B83F4; // type:func size:0x104
+SsSetAutoKeyOffMode = 0x800B91C0; // type:func size:0x10
+CluesHandler = 0x800BE780; // type:func size:0x3FC
+OVERLAY5_Run = 0x800C0D68; // type:func size:0x60
+OVERLAY5_Clear = 0x800C0DC8; // type:func size:0x68
+SpuGetNoiseClock_ovl2 = 0x800C3B64; // type:func size:0x7C
+SsGetNck_ovl2 = 0x800C468C; // type:func size:0x24
+Asset_Load_Enemies = 0x800C5728; // type:func size:0x52C

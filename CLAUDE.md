@@ -42,11 +42,13 @@ Never break these:
 
 ## Current status
 - [x] Repository skeleton, `.gitignore`, README, documentation.
-- [ ] Determine the exact name and load address of the main EXE from the user's image.
-- [ ] Fill `config/splat.yaml` with real values (currently a template with placeholders).
-- [ ] Run splat and get the first asm.
-- [ ] Choose a build toolchain (gcc mipsel / PsyQ via wine / something else).
-- [ ] First named functions in `symbol_addrs.txt`.
+- [x] Main EXE: `SLUS_003.93`, loaded at `0x80010000` (header 0x800), PC `0x80061868`, gp `0x80069D58`.
+- [x] splat configs: `config/main.yaml` (EXE) and `config/ovl{1,2,5,6}.yaml` (overlays, bases from the author's notes). Run `tools/split_all.sh`.
+- [x] Toolchain for the matching asm build: `mipsel-linux-gnu-{as,ld,objcopy}` in WSL, `make check`. EXE and OVERLAY1/2/5/6 rebuild byte-for-byte.
+- [x] Imported Ghidra function names (`docs/ghidra_exports/*.csv`) via `tools/import_ghidra_funcs.py` into `symbol_addrs*.txt`. Names must be unique across modules (one link namespace).
+- [ ] OVERLAY3 (20 bytes) and OVERLAY4 (load address unknown) are not covered yet.
+- [ ] Refine code/data boundaries (jump tables, strings, per-source-file segments); current bounds are heuristic.
+- [ ] Choose a C compiler flow for `src/reimpl/` (asm byte-matching comes first; C need not match).
 - [ ] Create the separate `bat_credit_card_tools` repository.
 
 ## Notes for Claude Code
