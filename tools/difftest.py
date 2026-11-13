@@ -10,10 +10,10 @@ and returns a scripted random value, so only the body of the function under test
 Compared: return value, sequence of calls with arguments, bytes written to memory (outside the stack),
 callee-saved registers, and whether the run halted / faulted.
 
-Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-n 3000] [-s SEED] [function ...]
+Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-n 3000] [-s SEED] [-j JOBS] [function ...]
 Needs: pip3 install unicorn
 """
-import argparse, glob, os, random, re, struct, subprocess, sys
+import argparse, glob, multiprocessing, os, random, re, struct, subprocess, sys
 from unicorn import *
 from unicorn.mips_const import *
 
@@ -60,13 +60,17 @@ def load_protos():
     return protos
 
 
+LINKER_LABEL = re.compile(r'_(RODATA|TEXT|DATA|BSS|ROM)_(START|END)$|_VRAM(_END)?$|_SIZE$')
+
+
 def load_symbols():
     syms = {}
     out = subprocess.run(['mipsel-linux-gnu-nm', '-S', 'build/main.elf'], capture_output=True, text=True, check=True).stdout
     for line in out.splitlines():
         p = line.split()
         if len(p) == 3: p = [p[0], '0', p[1], p[2]]       # symbols from SDK objects have no size
-        if len(p) == 4 and p[2] in 'Tt':
+        if len(p) == 4 and LINKER_LABEL.search(p[3]): continue
+        if len(p) == 4 and (p[2] in 'Tt' or (p[2] == 'A' and int(p[0], 16) >= BASE)):   # 'A': overlay functions known only by address
             a = int(p[0], 16) & 0xffffffff
             if '.' in p[3] and a in syms: continue
             if a not in syms or '.' in syms[a][0]: syms[a] = (p[3], int(p[1], 16))
@@ -129,7 +133,8 @@ class Ctx:
 
 
 class Machine:
-    def __init__(self, image, stubs, protos, seed, ram_init, rets=None):
+    def __init__(self, ram_init, stubs, protos, seed, rets=None):
+        """ram_init must already contain the stubs (see build_base)."""
         self.rets = rets or {}
         self.uc = Uc(UC_ARCH_MIPS, UC_MODE_MIPS32 + UC_MODE_LITTLE_ENDIAN)
         self.uc.mem_map(0, RAM_SIZE)
@@ -137,8 +142,6 @@ class Machine:
         self.trace, self.halted, self.fault = [], False, None
         self.stubs, self.protos = stubs, protos
         self.rng = random.Random(seed ^ 0x5eed)
-        for a in stubs:
-            self.uc.mem_write(a & 0x1fffffff, struct.pack('<II', 0x03e00008, 0))   # jr ra ; nop
         self.uc.hook_add(UC_HOOK_CODE, self.on_code)
 
     def reg(self, n): return self.uc.reg_read(REG(n))
@@ -177,6 +180,27 @@ class Machine:
             uc.reg_write(REG(2), self.rets[name](self) & 0xffffffff)
             return
         uc.reg_write(REG(2), 0 if r < 0.35 else self.rng.choice([1, 2, 0xff, 0x100]) if r < 0.6 else self.rng.getrandbits(32))
+
+
+def _lane(zero, small, ptr, rnd):
+    """Translation table: class byte (0..255) -> mask byte of one byte lane of a 32-bit word."""
+    return bytes([zero if c < 102 else small if c < 153 else ptr if c < 204 else rnd for c in range(256)])
+
+
+# word classes as in mixed_word(): 40% zero, 20% small (0..255), 20% pointer into the game data, 20% fully random
+_LANES = [_lane(0, 0xff, 0xfc, 0xff), _lane(0, 0, 0xff, 0xff), _lane(0, 0, 0x01, 0xff), _lane(0, 0, 0, 0xff)]
+_PTR_BASE = [_lane(0, 0, 0x00, 0), _lane(0, 0, 0x10, 0), _lane(0, 0, 0x06, 0), _lane(0, 0, 0x80, 0)]
+
+
+def mixed_words(rng, n):
+    """n random 32-bit words of the mixed_word() distribution, as little-endian bytes (batch version, ~100x faster)."""
+    cls = rng.randbytes(n)
+    rnd = int.from_bytes(rng.randbytes(4 * n), 'little')
+    mask, base = bytearray(4 * n), bytearray(4 * n)
+    for lane in range(4):
+        mask[lane::4] = cls.translate(_LANES[lane])
+        base[lane::4] = cls.translate(_PTR_BASE[lane])
+    return ((rnd & int.from_bytes(mask, 'little')) + int.from_bytes(base, 'little')).to_bytes(4 * n, 'little')
 
 
 def mixed_word(rng):
@@ -226,22 +250,62 @@ def make_args(proto, ram, rng, protos):
     return args
 
 
-def run_once(image, stubs, protos, fn_addr, seed, proto, name=None, sym=None):
-    rng = random.Random(seed)
+def build_base(image, stubs):
+    """RAM with the game image loaded and a `jr ra; nop` stub at every stubbed address."""
     ram = bytearray(RAM_SIZE)
     ram[BASE - RAM_BASE:BASE - RAM_BASE + len(image) - HDR] = image[HDR:]
-    for a in range(DATA_LO - RAM_BASE, DATA_HI - RAM_BASE, 4):
-        ram[a:a + 4] = struct.pack('<I', mixed_word(rng))
+    for a in stubs:
+        struct.pack_into('<II', ram, a & 0x1fffffff, 0x03e00008, 0)
+    return ram
+
+
+def diff_ranges(orig, new):
+    """Physical-address ranges where the two images differ (the reimplemented functions)."""
+    o, w = orig[HDR:], new[HDR:]
+    n = min(len(o), len(w))
+    out, i = [], 0
+    while i < n:
+        if o[i:i + 64] == w[i:i + 64]:
+            i += 64
+            continue
+        j = i
+        while o[j] == w[j]: j += 1
+        k = min(j + 4, n)
+        while k < n and o[k:k + 64] != w[k:k + 64]: k += 4
+        out.append((j, k)); i = k
+    merged = []
+    for st, en in out:
+        if merged and st <= merged[-1][1] + 8: merged[-1] = (merged[-1][0], max(en, merged[-1][1]))
+        else: merged.append((st, en))
+    base = BASE - RAM_BASE
+    return [(base + st, base + en) for st, en in merged]
+
+
+def prepare(base, stubs, seed, proto, name, sym, protos):
+    """Random initial state, shared by the original and the C run (the same seed gives the same state)."""
+    rng = random.Random(seed)
+    ram = bytearray(base)
+    n = (DATA_HI - DATA_LO) // 4
+    ram[DATA_LO - RAM_BASE:DATA_LO - RAM_BASE + 4 * n] = mixed_words(rng, n)
+    for a in stubs:                                 # the random area may cover stubs of overlay functions
+        if DATA_LO <= a < DATA_HI: struct.pack_into('<II', ram, a & 0x1fffffff, 0x03e00008, 0)
     sp = STACK_TOP - 0x100
-    for a in range(sp - 0x400 - RAM_BASE, STACK_TOP - RAM_BASE, 4):
-        ram[a:a + 4] = struct.pack('<I', rng.getrandbits(32))
+    lo = sp - 0x400 - RAM_BASE
+    m = (STACK_TOP - RAM_BASE - lo) // 4
+    ram[lo:lo + 4 * m] = rng.randbytes(4 * m)
     args = make_args(proto, ram, rng, protos)
     ctx = Ctx(ram, rng, args, sym, protos)
     if name in SETUPS:
         SETUPS[name](ctx)
     saved = [rng.getrandbits(32) for _ in range(12)]   # s0-s7, (gp), fp
     saved[8] = GP
-    m = Machine(image, stubs, protos, seed, bytes(ram), ctx.rets)
+    return ram, args, ctx.rets, saved
+
+
+def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto):
+    sp = STACK_TOP - 0x100
+    lo, hi = sp - 0x1000 - RAM_BASE, STACK_TOP - RAM_BASE
+    m = Machine(bytes(ram), stubs, protos, seed, rets)
     uc = m.uc
     for i, v in enumerate(args):
         if i < 4: uc.reg_write(REG(4 + i), v)
@@ -250,18 +314,20 @@ def run_once(image, stubs, protos, fn_addr, seed, proto, name=None, sym=None):
     uc.reg_write(REG(31), SENTINEL)
     for i, r in enumerate([16, 17, 18, 19, 20, 21, 22, 23, 28, 30]):
         uc.reg_write(REG(r), saved[i])
-    before = bytes(uc.mem_read(0, RAM_SIZE))     # after the stubs were written into the code
+    before = bytes(uc.mem_read(0, RAM_SIZE))
     try:
         uc.emu_start(fn_addr, 0, count=200000)
     except UcError as e:
         m.fault = str(e)
     after = bytes(uc.mem_read(0, RAM_SIZE))
-    lo, hi = sp - 0x1000 - RAM_BASE, STACK_TOP - RAM_BASE
     diff = {}
-    for off in range(0, RAM_SIZE, 4096):
-        if before[off:off + 4096] != after[off:off + 4096]:
-            for i in range(off, off + 4096):
-                if before[i] != after[i] and not (lo <= i < hi): diff[RAM_BASE + i] = after[i]
+    CH = 65536
+    for c in range(0, RAM_SIZE, CH):
+        if before[c:c + CH] == after[c:c + CH]: continue
+        for off in range(c, c + CH, 4096):
+            if before[off:off + 4096] != after[off:off + 4096]:
+                for i in range(off, off + 4096):
+                    if before[i] != after[i] and not (lo <= i < hi): diff[RAM_BASE + i] = after[i]
     keep = tuple(m.reg(r) for r in [16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30])
     rmask = MASK.get(proto[0], 0xffffffff)
     result = None if proto[0] == 'void' or m.halted or m.fault else m.reg(2) & rmask
@@ -269,63 +335,91 @@ def run_once(image, stubs, protos, fn_addr, seed, proto, name=None, sym=None):
                 regs_ok=keep == tuple(saved[:8] + [saved[8], sp, saved[9]]) or m.halted or bool(m.fault))
 
 
+G = {}      # shared with the worker processes (set before they are forked)
+
+
+def test_function(n):
+    """Run the differential test for one function; returns (text, failed)."""
+    protos, syms, sym, ranges, new = G['protos'], G['syms'], G['sym'], G['ranges'], G['new']
+    out = []
+    if n not in protos:
+        return '%-28s no prototype found in include/*.h or src/reimpl/*.c' % n, True
+    addr = G['byname'][n]
+    stubs = {}
+    for k in list(protos):
+        if k.startswith('@'):
+            stubs[cb_addr(protos, k[1:])] = k[1:]
+            protos[k[1:]] = protos[k]
+    for ad, (sn, sz) in syms.items():
+        if ad == addr or sn in ('start',) or sn in REAL_FUNCS: continue
+        if sn not in protos:
+            continue
+        stubs[ad] = sn
+    # a stub must have a prototype; calling an unknown function would be an unstubbed real call
+    base = build_base(G['orig'], stubs)
+    hdr_off = HDR - (BASE - RAM_BASE)
+    fails = 0; halted = faults = 0; fault_kinds = {}
+    for t in range(G['n']):
+        seed = G['s'] * 1000003 + t
+        ram_o, args, rets, saved = prepare(base, stubs, seed, protos[n], n, sym, protos)
+        ram_n = bytearray(ram_o)
+        for st, en in ranges:                       # swap in the C code, then restore the stubs inside those ranges
+            ram_n[st:en] = new[st + hdr_off:en + hdr_off]
+        for ad in stubs:
+            if any(st <= (ad & 0x1fffffff) < en for st, en in ranges):
+                struct.pack_into('<II', ram_n, ad & 0x1fffffff, 0x03e00008, 0)
+        ra = execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n])
+        rb = execute(ram_n, stubs, protos, addr, seed, args, rets, saved, protos[n])
+        halted += ra['halted']; faults += ra['fault']
+        if ra['fault']:
+            kk = '%s @%08X' % (ra['faultmsg'][:40], ra['last_pc'])
+            fault_kinds[kk] = fault_kinds.get(kk, 0) + 1
+        probs = [k for k in ('ret', 'trace', 'halted', 'fault', 'diff', 'regs_ok') if ra[k] != rb[k]]
+        if rb['regs_ok'] is False and 'regs_ok' not in probs: probs.append('regs_ok(new)')
+        if probs:
+            fails += 1
+            if fails <= 3:
+                out.append('  MISMATCH %s seed=%d fields=%s args=%s' % (n, seed, probs, [hex(x) for x in ra['args']]))
+                for k in probs[:2]:
+                    ka = k.split('(')[0]
+                    if ka == 'diff':
+                        keys = sorted(set(ra['diff']) | set(rb['diff']))
+                        bad_keys = [x for x in keys if ra['diff'].get(x) != rb['diff'].get(x)][:12]
+                        for x in bad_keys:
+                            out.append('    mem 0x%08X: orig %s new %s' % (x, ra['diff'].get(x), rb['diff'].get(x)))
+                        continue
+                    out.append('    orig %s: %s' % (k, str(ra.get(ka))[:300]))
+                    out.append('    new  %s: %s' % (k, str(rb.get(ka))[:300]))
+    out.append('%-28s %s  (%d runs, %d halted, %d faults)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, G['n'], halted, faults))
+    if fault_kinds: out.append('    fault kinds (original): %s' % fault_kinds)
+    return '\n'.join(out), bool(fails)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('functions', nargs='*')
     ap.add_argument('-n', type=int, default=3000)
     ap.add_argument('-s', type=int, default=1)
+    ap.add_argument('-j', type=int, default=os.cpu_count() or 1, help='worker processes (default: all cores)')
     a = ap.parse_args()
     protos = load_protos()
     syms = load_symbols()
-    byname = {n: ad for ad, (n, sz) in syms.items()}
-    sym = load_all_symbols()
+    G.update(protos=protos, syms=syms, byname={n: ad for ad, (n, sz) in syms.items()}, sym=load_all_symbols(), n=a.n, s=a.s)
     names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
-    orig = open('build/main.bin', 'rb').read()
-    new = open('build/main_reimpl.bin', 'rb').read()
+    G['orig'] = open('build/main.bin', 'rb').read()
+    G['new'] = open('build/main_reimpl.bin', 'rb').read()
+    G['ranges'] = diff_ranges(G['orig'], G['new'])
     bad = 0
-    for n in names:
-        if n not in protos:
-            print('%-28s no prototype found in include/*.h or src/reimpl/*.c' % n); bad += 1; continue
-        addr = byname[n]
-        stubs = {}
-        for k in list(protos):
-            if k.startswith('@'):
-                stubs[cb_addr(protos, k[1:])] = k[1:]
-                protos[k[1:]] = protos[k]
-        for ad, (sn, sz) in syms.items():
-            if ad == addr or sn in ('start',) or sn in REAL_FUNCS: continue
-            if sn not in protos:
-                continue
-            stubs[ad] = sn
-        # a stub must have a prototype; calling an unknown function would be an unstubbed real call
-        fails = 0; halted = faults = 0; fault_kinds = {}
-        for t in range(a.n):
-            seed = a.s * 1000003 + t
-            ra = run_once(orig, stubs, protos, addr, seed, protos[n], n, sym)
-            rb = run_once(new, stubs, protos, addr, seed, protos[n], n, sym)
-            halted += ra['halted']; faults += ra['fault']
-            if ra['fault']:
-                kk = '%s @%08X' % (ra['faultmsg'][:40], ra['last_pc'])
-                fault_kinds[kk] = fault_kinds.get(kk, 0) + 1
-            probs = [k for k in ('ret', 'trace', 'halted', 'fault', 'diff', 'regs_ok') if ra[k] != rb[k]]
-            if rb['regs_ok'] is False and 'regs_ok' not in probs: probs.append('regs_ok(new)')
-            if probs:
-                fails += 1
-                if fails <= 3:
-                    print('  MISMATCH %s seed=%d fields=%s args=%s' % (n, seed, probs, [hex(x) for x in ra['args']]))
-                    for k in probs[:2]:
-                        ka = k.split('(')[0]
-                        if ka == 'diff':
-                            keys = sorted(set(ra['diff']) | set(rb['diff']))
-                            bad_keys = [x for x in keys if ra['diff'].get(x) != rb['diff'].get(x)][:12]
-                            for x in bad_keys:
-                                print('    mem 0x%08X: orig %s new %s' % (x, ra['diff'].get(x), rb['diff'].get(x)))
-                            continue
-                        print('    orig %s: %s' % (k, str(ra.get(ka))[:300]))
-                        print('    new  %s: %s' % (k, str(rb.get(ka))[:300]))
-        print('%-28s %s  (%d runs, %d halted, %d faults)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, a.n, halted, faults))
-        if fault_kinds: print('    fault kinds (original):', fault_kinds)
-        bad += bool(fails)
+    if a.j > 1 and len(names) > 1:
+        with multiprocessing.get_context('fork').Pool(min(a.j, len(names))) as pool:
+            for text, failed in pool.imap(test_function, names):
+                print(text, flush=True)
+                bad += failed
+    else:
+        for n in names:
+            text, failed = test_function(n)
+            print(text, flush=True)
+            bad += failed
     sys.exit(1 if bad else 0)
 
 

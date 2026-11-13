@@ -116,7 +116,57 @@ def sfx_setup(ctx):
     ctx.w16(ctx.sym['Sfx_Flags'], rng.getrandbits(16))
 
 
+def _poke(m, addr, fmt, val):
+    import struct
+    m.uc.mem_write(addr & 0x1fffffff, struct.pack(fmt, val & (0xffff if fmt == '<H' else 0xffffffff)))
+
+
+def main_scene_wait(ctx):
+    """func_8002BC98: the scene object (sometimes missing) whose progress counter the wait loop watches."""
+    import struct
+    rng = ctx.rng
+    ptr = 0 if rng.random() < 0.12 else ctx.scratch(0x40)
+    ctx.w32(ctx.sym['D_800D26F8'], ptr)
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    if ptr:
+        ctx.w16(ptr + 0x32, rng.choice([0, 1, 3, 4, 5, 6, 0xffff]))
+        ctx.w32(ptr + 0x38, rng.getrandbits(32))
+
+        def feed(m):                     # the loader makes progress while the loop feeds it
+            cur = struct.unpack('<H', bytes(m.uc.mem_read((ptr + 0x32) & 0x1fffffff, 2)))[0]
+            _poke(m, ptr + 0x32, '<H', cur + m.rng.choice([0, 1, 1, 2, 5]))
+            return 0
+        ctx.rets['func_800509EC'] = feed
+
+
+def main_loop(ctx):
+    """Core_MainLoop: VSync and the overlay entry points change Core_State the way the game would, so that
+    every state class and the inner checks (7, 8, 0x11) are reached, and the loop finally sees state 1."""
+    rng = ctx.rng
+    state = ctx.sym['Core_State']
+    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 1, 2]))
+    ctx.w16(ctx.sym['D_80069D86'], rng.choice([0, 0, 1, 0x100]))
+    ctx.rets['Asset_Frontend_Load'] = lambda m: 0 if m.rng.random() < 0.85 else m.rng.choice([1, 0xffffffff])
+
+    def pick(m):
+        if m.rng.random() < 0.4:           # sometimes the state set by the loop itself is what the next pass sees
+            return 0
+        _poke(m, state, '<I', m.rng.choice([1, 1, 1, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 0x40, 0xffffffff]))
+        return 0
+
+    def late(m):                         # the overlay run may end in the special states
+        if m.rng.random() < 0.6:
+            _poke(m, state, '<I', m.rng.choice([6, 7, 8, 0x11, 12, 1]))
+        return 0
+    ctx.rets['VSync'] = pick
+    ctx.rets['func_800A5204'] = late
+    ctx.rets['func_800A524C'] = late
+
+
 SETUPS = {
+    'func_8002BC98': main_scene_wait,
+    'Core_MainLoop': main_loop,
     'Menus_Push': menus_depth,
     'Menus_Pop': menus_depth,
     'Overlay_Load': overlay_load,
