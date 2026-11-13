@@ -3,8 +3,8 @@
 #include "game.h"
 
 #define MUL(a, b) ((s32)((u32)(a) * (u32)(b)))
-#define WAVE(angle) ((int)D_80062C50[(angle) & 0xFFF])     /* sine of a 12-bit angle, 12-bit fixed point */
-#define COS(angle) WAVE((angle) + 0x400)
+#define WAVE(angle) ((int)D_80062C50[(angle) & (ANGLE_FULL - 1)])     /* sine of a 12-bit angle, result scaled by ONE */
+#define COS(angle) WAVE((angle) + ANGLE_QUARTER)
 
 /* Returns the flag in D_8006A038 and clears it. */
 // 0x80028E08
@@ -30,19 +30,19 @@ int func_800293C0(void)
     return n > 0 ? 3 : 1;
 }
 
-/* Identity matrix (1.0 = 0x1000), no translation. */
+/* Identity matrix (1.0 = ONE), no translation. */
 // 0x8002940C
 void func_8002940C(Matrix *m)
 {
-    m->m[0][0] = 0x1000;
+    m->m[0][0] = ONE;
     m->m[0][1] = 0;
     m->m[0][2] = 0;
     m->m[1][0] = 0;
-    m->m[1][1] = 0x1000;
+    m->m[1][1] = ONE;
     m->m[1][2] = 0;
     m->m[2][0] = 0;
     m->m[2][1] = 0;
-    m->m[2][2] = 0x1000;
+    m->m[2][2] = ONE;
     m->pad = 0;
     m->t[0] = 0;
     m->t[1] = 0;
@@ -56,7 +56,7 @@ void func_80029448(int angle, Matrix *m)
     int c = COS(angle);
     int s = WAVE(angle);
 
-    m->m[0][0] = 0x1000;
+    m->m[0][0] = ONE;
     m->m[0][1] = 0;
     m->m[0][2] = 0;
     m->m[1][0] = 0;
@@ -80,7 +80,7 @@ void func_800294C0(int angle, Matrix *m)
 
     m->m[0][1] = 0;
     m->m[1][0] = 0;
-    m->m[1][1] = 0x1000;
+    m->m[1][1] = ONE;
     m->m[1][2] = 0;
     m->m[2][1] = 0;
     m->pad = 0;
@@ -104,7 +104,7 @@ void func_80029538(int angle, Matrix *m)
     m->m[1][2] = 0;
     m->m[2][0] = 0;
     m->m[2][1] = 0;
-    m->m[2][2] = 0x1000;
+    m->m[2][2] = ONE;
     m->pad = 0;
     m->t[0] = 0;
     m->t[1] = 0;
@@ -148,12 +148,12 @@ void func_800295B0(int a, int b, int c, Matrix *m)
     m->m[1][2] = (csb - asc) >> 12;
 }
 
-/* Symmetric matrix 1 + k * p * p^T for a vector p of three 16-bit values, scaled by value - 0x1000. */
+/* Symmetric matrix 1 + k * p * p^T for a vector p of three 16-bit values, scaled by value - ONE. */
 // 0x80029750
 void func_80029750(int value, void *extra, Matrix *m)
 {
     const s16 *p = (const s16 *)extra;
-    int k = value - 0x1000;
+    int k = value - ONE;
     int e0 = MUL(p[0], k) >> 12;
     int e1 = MUL(p[1], k) >> 12;
     int e2 = MUL(p[2], k) >> 12;
@@ -171,9 +171,9 @@ void func_80029750(int value, void *extra, Matrix *m)
     m->m[0][1] = (u32)p01 >> 12;
     m->m[2][0] = (u32)p02 >> 12;
     m->m[0][2] = (u32)p02 >> 12;
-    m->m[0][0] = (p00 >> 12) + 0x1000;
-    m->m[1][1] = (p11 >> 12) + 0x1000;
+    m->m[0][0] = (p00 >> 12) + ONE;
+    m->m[1][1] = (p11 >> 12) + ONE;
     m->m[2][1] = (u32)p12 >> 12;
     m->m[1][2] = (u32)p12 >> 12;
-    m->m[2][2] = (p22 >> 12) + 0x1000;
+    m->m[2][2] = (p22 >> 12) + ONE;
 }

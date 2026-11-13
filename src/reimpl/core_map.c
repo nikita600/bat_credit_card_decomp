@@ -2,31 +2,27 @@
 /* cflags: -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 #include "game.h"
 
-/* TODO(integrate): this file was written without touching other files. Remove this block when done.
+/* Verified: all functions pass tools/difftest.py (-n 1500, under 10% aborted runs) and a mutation check (a changed
+ * constant or operator makes the test fail). The setups are in tools/difftest_setups.py (_map_world and friends).
+ * What to keep in mind when changing this file:
+ *  - func_800303F8 and func_8003178C take `int` and cast to s16 inside: the original sign-extends the halfword
+ *    itself, and its callers do not always pass an extended value. With an `s16` parameter GCC drops the extension.
+ *  - The fatal paths (Debug_Exception + Core_HaltProgram, stubs in the tests) report their line numbers
+ *    (MAP_FAIL); the trace compares them, so a changed line number fails the test.
+ *  - Callbacks are passed as addresses (FileIoHandler arguments, func_80050364's first argument, slot->callback)
+ *    and compared by the function they name.
+ *  - D_80010000 is the cell array (u32 per cell). The tests keep the cell indices negative so that the array lies
+ *    in the unused low RAM and not on the code that is being compared.
+ *  - func_80043240 takes no arguments: the original builds a 4 character name on its stack right before the call,
+ *    which is dead code and is not reproduced. func_8002F574 forwards its argument to 8 overlay functions.
+ *
+ * TODO(integrate): this file was written without touching other files. Remove this block when done.
  *  - include/game.h: move the declarations from the "local to core_map.c" section below into game.h
  *    (section "source/core/map.c") and delete them here. Mcd_SetupEntry is defined in core_mcdfile.c but not
  *    declared in game.h; FileIoHandler (core_fileio.c) neither. Asset_LoadFromCD is declared `void` in game.h
  *    but returns a value that Map_Textures_Setup/Map_Setup_2 test (low 16 bits non-zero = still busy): change the
  *    prototype to `u16` (core_fileiocd.c ignores the result) and delete the alias Asset_LoadFromCD_r.
  *    D_800236AC is the rodata string "source/core/map.c" (name stays as it is).
- *  - tools/difftest_setups.py: setups for all 35 functions. Notes for the setups:
- *      * Fatal paths (Debug_Exception, Core_HaltProgram) are stubs: both versions must report the same line
- *        (0x33F 0x398 0x457 0x530 0x656 0x6EA 0x842 0x8F1 0xB5F 0xC6C 0xCDB 0xCEB 0xCFF 0xD04 0xD12 0xD1C
- *        0xD68 0xD6F 0xD81 0xD89 0xD92 0xDAA 0xE79 0xED2 0xEF4).
- *      * Chunk handlers (IffHandler signature, `arg` = a MapArg/MapLoadReq): MBX_Handler, MCL_Handler,
- *        Map_Handler, LevelData_Setup. MCL_Handler writes the data in place (compare the buffer).
- *      * File slot callbacks (MapLoadSlot*, state machines on slot->state): func_8002EDE8, func_8002F074,
- *        Map_Textures_Setup (3,5,6,7), func_8002F990, func_8002FDEC, Map_Setup (3,5), Map_Setup_2 (3,5,6,7).
- *        Their callees func_80050364/func_800507C8/FileIoHandler are stubs; pass slot->req as a real buffer.
- *      * Callbacks are passed as addresses (FileIoHandler args, func_80050364 first arg, slot->callback):
- *        compare them as the address of the function with the same name in both builds.
- *      * Tables in the setups: D_80072428 (6 MapCtx, 0x1248 bytes), D_800722A8 (5 MapUnit, 0x4C),
- *        D_800791D8 (8 objects, 0x6A8), D_80010000 (cell array of u32, up to 0x4000 entries; func_8002EDBC
- *        writes all of it), D_800D29A8 (bit set), D_8007C770 (16 x 4 u16), D_8007C718, D_8007C724..D_8007C75E.
- *      * func_8002EDBC / CMAP_func / func_8003141C touch D_80010000: check memory content, not just the stack.
- *      * func_80043240 takes no arguments (the original builds a 4 character name on its stack right before
- *        the call, dead code, not reproduced). func_8002F574 forwards its argument to 8 overlay functions.
- *  - Mutation checks: change a constant in each function, difftest must fail.
  */
 
 /* ---- local to core_map.c (move to game.h, see above) ---- */

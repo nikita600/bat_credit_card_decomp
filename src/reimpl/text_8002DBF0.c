@@ -2,34 +2,18 @@
 /* cflags: -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 #include "game.h"
 
-/* TODO(verify): mechanical conversion, NOT run through difftest yet. Remove this whole block when done.
- *  1. `make reimpl` (WSL): every function must fit into its original slot (sizes are in the // comments).
- *  2. tools/difftest_setups.py: add setups, then `python3 tools/difftest.py -n 1500 <functions>`; run a mutation
- *     check (change a constant, the test must fail) for each function. Notes for the setups:
- *      * Pure integer helpers (func_8002DDE8, func_8002DE2C, func_8002DE88, func_8002E134, func_8002E3EC,
- *        func_8002E6AC, func_8002E6E8): random s32 / Vec3 inputs are enough. func_8002E134 must see both
- *        the "too far" path (a component > 0x4000, returns 0x4000, `delta` untouched) and `delta == NULL`.
- *      * Table users: D_80062C50 (4096 x s16, sine; cosine is the same table shifted by 0x400) and
- *        D_80064C50 (arctangent table, at least 725 x s16; func_8002E210 indexes it with 724 * a / b, so the
- *        tester must keep a <= b and b != 0). func_8002E274 (angle of a 2D vector, 4096 per turn) needs
- *        x == 0, z == 0, both signs of each, |x| < |z|, |x| > |z|, |x| == |z|. func_8002E494 (Euler angles
- *        -> MATRIX) writes only the 9 halfwords of m[3][3], compare those (the pad at 0x12 and t[] stay).
- *      * SquareRoot0, VectorNormal, ApplyMatrix are stubs or run natively (they are SDK code); func_8002DF6C,
- *        func_8002DFE4 and func_8002E7E0/func_8002E73C compare the trace of those calls and the results.
- *        func_8002E73C: VectorNormal normalises in place, so make the stub write 0x1000-scaled values that
- *        exceed the clamp range of +-0x1000 to reach the clamp. func_8002E7E0: needs len == 0 (returns 0, vector
- *        untouched) and a large vector (clamp).
- *      * func_8002E080: |dx| + |dz| above 0xFFFF so the shift loop runs 1..n times.
- *      * Handlers (IffHandler signature, `arg` = request block): func_8002DD94 / func_8002DDA0 store the data
- *        pointer at arg + 4 / arg + 0, MTP_Handler passes the Rect at *(arg + 0x18) and the data to LoadImage
- *        (stub). UnkHandler lives in exe_stubs.c. func_8002DDAC / func_8002DD58 call Asset_Load / Core_CopyTo (stubs);
- *        func_8002DD58 swaps the two buffers when the last argument is non-zero (low 16 bits).
- *      * func_8002DBF0 frees 2 x 8 pointers at D_8007210C / D_8007210C + 0xB8 (Asset_Clean_Data stub, the slot is
- *        cleared only when non-zero) and calls func_8004E60C for D_800720E8 and D_800720E8 + 0xB8.
- *      * func_8002DC98 is a straight list of SDK calls with constants (the trace is the test).
- *  3. include/game.h: move the declarations from the "local to text_8002DBF0.c" section into game.h and delete
+/* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
+ * or operator makes the test fail). The setups are in tools/difftest_setups.py. What the tests rely on:
+ *  - func_8002E210 is called with 0 <= a <= b and b != 0 (the original traps on a zero divisor, this code does not).
+ *  - func_8002E274 compares the magnitudes unsigned, as the original does (sltu); this only matters for INT_MIN.
+ *  - func_8002E494 writes only the 9 halfwords of the matrix; the pad and t[] stay as they were.
+ *  - func_8002DF6C / func_8002DFE4 are tested through the trace of func_8002E494 and ApplyMatrix (stubs that fill
+ *    the matrix and the result vector).
+ *
+ * TODO(integrate):
+ *  1. include/game.h: move the declarations from the "local to text_8002DBF0.c" section into game.h and delete
  *     them here (func_8002E494 is already declared there; keep that prototype).
- *  4. symbol_addrs.txt: the purposes below are guesses from the code, rename only when sure, then re-run splat:
+ *  2. symbol_addrs.txt: the purposes below are guesses from the code, rename only when sure, then re-run splat:
  *      func_8002DBF0 free the pointers of both display buffers   func_8002DC98 GPU/GTE initialisation
  *      func_8002DDE8 2D octagonal distance of two numbers        func_8002DE2C 2D (x, z) distance of two Vec3
  *      func_8002DE88 3D distance approximation                   func_8002E080 exact (x, z) distance, scaled

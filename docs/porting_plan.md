@@ -117,6 +117,13 @@ the game.
   from magic numbers in C.
 * **Timing and frame logic stay separate from rendering**: keep the per-frame update functions free of GPU
   calls where the original allows it.
+* **Fixed point is written the PsyQ way, not in hex.** 1.0 is `ONE` (4096, as in `libgte.h`), halves and
+  fractions are `ONE / 2`, `ONE >> 2`, and so on; angles use `ANGLE_FULL` (360 degrees) and `ANGLE_QUARTER`
+  (see `include/types.h`). Do not write `0x1000` for "1.0" or `0x400` for "90 degrees". The types stay plain
+  integers (`s16`/`s32`, `SVECTOR`/`VECTOR`/`MATRIX` layouts), no wrapper structs and no `float` (the ABI and
+  the GTE layout must not change). Hex stays for bit masks and offsets. If a constant is ambiguous (could be a
+  scale or a plain number), keep the hex and add a comment. A port to another platform then only has to
+  redefine these macros.
 * **Undefined behaviour stays out**: signedness and shifts exactly as the asm does, with casts written
   explicitly (as in `Strings_Func`'s `s8` argument), so the C means the same on any compiler.
 
