@@ -202,6 +202,55 @@ int Core_NumStrToInt(const char *s);
 s32 func_8003F7D4(int number, const u8 *data, s32 current);
 int Asset_Setup_2(AssetEntry *entry, void *buffer, const u8 *sub);
 s32 SpuMalloc(s32 size);
+/* source/core/main.c */
+extern char D_80022B14[];        /* "source/core/main.c" */
+extern s32 Core_State;           /* state of the main loop (0..17, 1 = leave the loop) */
+extern u32 Core_Flags;           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
+extern u16 D_80069D86;
+extern u8 D_80010000[];          /* start of the overlay load area, handed to the overlay init calls */
+extern u8 D_800968B0[];
+extern u8 D_800D0FD0[];
+extern u8 D_800D0FF4[];
+extern u8 D_800D1018[];
+/* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
+extern u8 D_800D28C3[];
+extern u8 D_800D28C8[];
+extern u32 D_800D2AA8[];
+
+/* Object that D_800D26F8 points to: only the fields used by the main loop are known. */
+typedef struct MainScene {
+    u8 pad0[0x32];
+    u16 progress;                /* the loading wait loop runs while this is below 5 */
+    u8 pad34[4];
+    u32 field38;
+} MainScene;
+extern MainScene *D_800D26F8[];   /* [0]: current scene object (outside gp range, see above) */
+
+int VSync(int mode);
+int Asset_Frontend_Load(int a, AssetEntry *entry, int b);
+void Overlay_LoadByIdx(int idx);
+int func_8004FC48(void);
+void func_8002CD80(int a);
+void func_80040130(int a);
+void func_80043C18(void);
+void func_800509EC(u32 a);
+void func_8002EDBC(void);
+void func_8002BC98(void);
+void func_800926A0(u32 a, int b);
+void func_8009AE70(void *a);
+void func_800A3E10(void *a);
+void func_800AB118(void *a);
+void func_800A6388(void *a);
+void func_800BFFAC(void *a);
+void func_8008E6CC(void);
+void func_8008E988(void);
+void func_8008EBF0(void);
+void func_80094E28(void);
+void func_80094CA8(void *a, int b);
+void func_800A5204(void);
+void func_800A524C(void);
+void func_800A5B0C(void);
+void func_800A4404(void *a);
 
 
 #endif

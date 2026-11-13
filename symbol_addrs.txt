@@ -652,4 +652,6 @@ CdLoad_Sectors = 0x8006A168;
 CdLoad_Pos = 0x8006A16C;
 Sfx_Handles = 0x800805D0;
 Sfx_Flags = 0x80082880;
+Core_State = 0x8006A070;
+Core_Flags = 0x80069D7C;
 SFX_AllocSpuMemory = 0x8003FD20; // type:func size:0x84
