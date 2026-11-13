@@ -26,6 +26,7 @@ SENTINEL = 0x80010000
 GP = 0x80069D58
 STACK_TOP = 0x801F0000
 STACK_LO = STACK_TOP - 0x2000
+TRAMP = 0x801FC000                              # stub trampolines (see Stubs); free RAM above the stack
 DATA_LO, DATA_HI = 0x8006A800, 0x80090000     # randomised each test: .bss only; globals in the initialised data are set by the function's setup
 NORETURN = {'Core_HaltProgram'}
 MASK = {'u8': 0xff, 's8': 0xff, 'u16': 0xffff, 's16': 0xffff}
@@ -160,6 +161,23 @@ class Ctx:
         return a
 
 
+class Stubs(dict):
+    """address -> name of the functions that are replaced by a stub.
+
+    Unicorn checks every registered code hook on every executed instruction, so hundreds of single-address hooks make
+    emulation ~70x slower. Instead each stub is `j <trampoline>; nop` and all trampolines (`jr ra; nop`) lie in one
+    contiguous block, which needs only one hook."""
+    def finish(self):
+        self.slot = {a: TRAMP + 8 * i for i, a in enumerate(sorted(self))}
+        self.byslot = {sl: self[a] for a, sl in self.slot.items()}
+        return self
+
+    def install(self, ram, a):
+        """Write the stub for address `a` into `ram`."""
+        struct.pack_into('<II', ram, a & 0x1fffffff, 0x08000000 | ((self.slot[a] & 0x0fffffff) >> 2), 0)
+        struct.pack_into('<II', ram, self.slot[a] & 0x1fffffff, 0x03e00008, 0)
+
+
 class Machine:
     def __init__(self, ram_init, stubs, protos, seed, rets=None):
         """ram_init must already contain the stubs (see build_base)."""
@@ -170,7 +188,9 @@ class Machine:
         self.trace, self.halted, self.fault = [], False, None
         self.stubs, self.protos = stubs, protos
         self.rng = random.Random(seed ^ 0x5eed)
-        self.uc.hook_add(UC_HOOK_CODE, self.on_code)
+        # Python callbacks are slow: hook only the stub entry points and the sentinel, not every instruction
+        if stubs: self.uc.hook_add(UC_HOOK_CODE, self.on_code, begin=TRAMP, end=TRAMP + 8 * len(stubs) - 1)
+        self.uc.hook_add(UC_HOOK_CODE, self.on_code, begin=SENTINEL, end=SENTINEL)
 
     def reg(self, n): return self.uc.reg_read(REG(n))
 
@@ -178,7 +198,7 @@ class Machine:
         self.last_pc = addr
         if addr == SENTINEL:
             uc.emu_stop(); return
-        name = self.stubs.get(addr)
+        name = self.stubs.byslot.get(addr)
         if name is None: return
         ret, types = self.protos[name]
         sp = self.reg(29)
@@ -289,7 +309,7 @@ def build_base(image, stubs):
     ram = bytearray(RAM_SIZE)
     ram[BASE - RAM_BASE:BASE - RAM_BASE + len(image) - HDR] = image[HDR:]
     for a in stubs:
-        struct.pack_into('<II', ram, a & 0x1fffffff, 0x03e00008, 0)
+        stubs.install(ram, a)
     return ram
 
 
@@ -322,7 +342,7 @@ def prepare(base, stubs, seed, proto, name, sym, protos):
     n = (DATA_HI - DATA_LO) // 4
     ram[DATA_LO - RAM_BASE:DATA_LO - RAM_BASE + 4 * n] = mixed_words(rng, n)
     for a in stubs:                                 # the random area may cover stubs of overlay functions
-        if DATA_LO <= a < DATA_HI: struct.pack_into('<II', ram, a & 0x1fffffff, 0x03e00008, 0)
+        if DATA_LO <= a < DATA_HI: stubs.install(ram, a)
     sp = STACK_TOP - 0x100
     lo = sp - 0x400 - RAM_BASE
     m = (STACK_TOP - RAM_BASE - lo) // 4
@@ -348,11 +368,12 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto):
     uc.reg_write(REG(31), SENTINEL)
     for i, r in enumerate([16, 17, 18, 19, 20, 21, 22, 23, 28, 30]):
         uc.reg_write(REG(r), saved[i])
-    before = bytes(uc.mem_read(0, RAM_SIZE))
+    before = ram        # the initial RAM; register setup and stack-argument writes lie in the excluded stack window
     try:
         uc.emu_start(fn_addr, 0, count=200000)
     except UcError as e:
         m.fault = str(e)
+        m.last_pc = uc.reg_read(UC_MIPS_REG_PC)
     after = bytes(uc.mem_read(0, RAM_SIZE))
     diff = {}
     CH = 65536
@@ -379,7 +400,7 @@ def test_function(n):
     if n not in protos:
         return '%-28s no prototype found in include/*.h or src/reimpl/*.c' % n, True
     addr = G['byname'][n]
-    stubs = {}
+    stubs = Stubs()
     for k in list(protos):
         if k.startswith('@'):
             stubs[cb_addr(protos, k[1:])] = k[1:]
@@ -390,8 +411,10 @@ def test_function(n):
             continue
         stubs[ad] = sn
     # a stub must have a prototype; calling an unknown function would be an unstubbed real call
+    stubs.finish()
     base = build_base(G['orig'], stubs)
     hdr_off = HDR - (BASE - RAM_BASE)
+    in_ranges = [ad for ad in stubs if any(st < (ad & 0x1fffffff) + 8 and (ad & 0x1fffffff) < en for st, en in ranges)]     # a stub is 8 bytes
     fails = 0; halted = faults = 0; fault_kinds = {}
     for t in range(G['n']):
         seed = G['s'] * 1000003 + t
@@ -399,9 +422,8 @@ def test_function(n):
         ram_n = bytearray(ram_o)
         for st, en in ranges:                       # swap in the C code, then restore the stubs inside those ranges
             ram_n[st:en] = new[st + hdr_off:en + hdr_off]
-        for ad in stubs:
-            if any(st < (ad & 0x1fffffff) + 8 and (ad & 0x1fffffff) < en for st, en in ranges):     # the stub is 8 bytes
-                struct.pack_into('<II', ram_n, ad & 0x1fffffff, 0x03e00008, 0)
+        for ad in in_ranges:
+            stubs.install(ram_n, ad)
         ra = execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n])
         rb = execute(ram_n, stubs, protos, addr, seed, args, rets, saved, protos[n])
         halted += ra['halted']; faults += ra['fault']
