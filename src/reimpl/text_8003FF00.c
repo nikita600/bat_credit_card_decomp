@@ -1,4 +1,4 @@
-/* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const */
+/* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const -fno-ipa-icf */
 /* Unattributed code 0x8003FF00-... (segment text_8003FF00): the sound system above the SPU voice layer
  * (text_8003EC60.c): channels, volume and the envelope emulation. First part only.
  * Reimplementation (behaviour-equivalent, not byte-matching). */
@@ -1795,4 +1795,690 @@ void func_8004328C(int n)
 void func_80043390(void)
 {
     func_800429FC();
+}
+
+/* ---- pad input ---- */
+
+/* One controller port (0xE4 bytes, two of them at 0x80082AB0). */
+typedef struct PadPort {
+    u32 state;                   /* 0x00: 0 = none, 1 = unsupported pad, 2 = after init, 3 = replay, 4 = recording */
+    s16 type;                    /* 0x04: pad type (high nibble of the id byte), 0xFF = none */
+    u16 f06;                     /* 0x06: 0x40 */
+    u16 missing;                 /* 0x08: frames without a pad */
+    u16 repeat;                  /* 0x0A: remaining repeats of the current recorded entry */
+    u16 recLast;                 /* 0x0C: last recorded buttons, 0xFFFF = none */
+    u16 recIndex;                /* 0x0E */
+    u32 f10;
+    struct { u16 value; u8 state; u8 count; } f14[30];    /* 0x14: script slots: current command, state, repeat counter */
+    u16 f8C, f8E;
+    u16 buttons;                 /* 0x90: raw buttons (active low) */
+    u16 f92, f94;
+    u16 prev;                    /* 0x96 */
+    u16 pressed;                 /* 0x98 */
+    u16 released;                /* 0x9A */
+    u16 held;                    /* 0x9C: frames since the last release */
+    u8 stick[4];                 /* 0x9E */
+    u16 pad0A2;
+    u16 maskA[16];               /* 0xA4 */
+    u16 maskB[16];               /* 0xC4 */
+} PadPort;
+typedef char PadPort_size_check[sizeof(PadPort) == 0xE4 ? 1 : -1];
+typedef struct PadRec { u16 value; u16 count; } PadRec;
+typedef struct PadOut { u16 buttons; u8 stick[4]; } PadOut;
+
+extern PadPort D_80082AB0[2];
+extern u8 D_80082A68[];                  /* two raw pad buffers of 0x22 bytes */
+extern PadRec *D_80082A60[];             /* [0]: recorded input */
+extern u32 D_80082A64[];                 /* [0]: its capacity */
+extern u16 D_80024804[];                 /* default button masks */
+extern u16 D_800629F6, D_800629F8, D_800629FA, D_80069D8A;
+void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2);
+int StartPAD(void);
+void func_80043484(u8 *obj);
+
+// 0x800433EC
+void func_800433EC(u32 a)
+{
+    int i, k;
+
+    for (i = 0; i < 2; i++) {
+        D_80082AB0[i].f10 = a;
+        D_80082AB0[i].f8C = 0;
+        D_80082AB0[i].f8E = 0;
+        for (k = 0; k < 30; k++) {
+            D_80082AB0[i].f14[k].value = 0;
+            D_80082AB0[i].f14[k].state = 7;
+        }
+    }
+}
+
+// 0x800434B4
+void func_800434B4(u16 idx)
+{
+    func_80043484((u8 *)&D_80082AB0[idx]);
+}
+
+// 0x800434F4
+void func_800434F4(void)
+{
+    int i, k;
+    PadPort *p;
+    u8 *raw;
+
+    for (i = 0; i < 2; i++) {
+        p = &D_80082AB0[i];
+        for (k = 0; k < 16; k++) {
+            p->maskA[k] = D_80024804[k];
+            p->maskB[k] = D_80024804[k];
+        }
+        p->state = 2;
+        p->recLast = 0xFFFF;
+        p->repeat = 1;
+        p->stick[0] = 0x80;
+        p->stick[1] = 0x80;
+        p->stick[2] = 0x80;
+        p->stick[3] = 0x80;
+        p->missing = 0;
+        p->recIndex = 0;
+        p->held = 0;
+        p->f06 = 0x40;
+    }
+    InitPAD(D_80082A68, 0x22, D_80082A68 + 0x22, 0x22);
+    StartPAD();
+    VSync(0);
+    D_80082A60[0] = 0;
+    D_80082A64[0] = 0;
+    for (i = 0; i < 2; i++) {
+        raw = D_80082A68 + 0x22 * i;
+        p = &D_80082AB0[i];
+        if (raw[0] != 0xFF) {
+            p->type = raw[1] >> 4;
+        } else {
+            p->type = 0xFF;
+            p->state = 0;
+        }
+    }
+    func_800433EC(0);
+    D_800629FA = 1;
+}
+
+// 0x800436DC
+void func_800436DC(s16 i)
+{
+    PadPort *p = &D_80082AB0[i];
+
+    p->recIndex = 0;
+    p->recLast = 0xFFFF;
+    p->repeat = 1;
+    p->prev = 0xFFFF;
+    p->pressed = 0xFFFF;
+    p->released = 0xFFFF;
+    p->f92 = 0xFFFF;
+    p->f94 = 0xFFFF;
+    p->buttons = 0xFFFF;
+}
+
+/* Decodes a raw pad buffer (digital pad 4, analog 7) into buttons and sticks. */
+// 0x80043738
+void func_80043738(PadPort *p, const u8 *raw, PadOut *out)
+{
+    u32 type = raw[1] >> 4;
+
+    p->type = type;
+    if (type == 4) {
+        out->buttons = *(const u16 *)(raw + 2);
+        out->stick[0] = 0x80;
+        out->stick[1] = 0x80;
+        out->stick[2] = 0x80;
+        out->stick[3] = 0x80;
+    } else if (type == 7) {
+        out->buttons = *(const u16 *)(raw + 2);
+        out->stick[0] = raw[6];
+        out->stick[1] = raw[7];
+        out->stick[2] = raw[4];
+        out->stick[3] = raw[5];
+        if (~out->buttons & 2) {
+            out->buttons = out->buttons & ~p->maskA[5];
+        }
+        if (~out->buttons & 4) {
+            out->buttons = out->buttons & ~p->maskA[6];
+        }
+    } else {
+        if (p->state != 3) {
+            p->state = 1;
+        }
+        out->buttons = 0xFFFF;
+        out->stick[0] = 0x80;
+        out->stick[1] = 0x80;
+        out->stick[2] = 0x80;
+        out->stick[3] = 0x80;
+    }
+}
+
+/* Per frame update of one port: pad presence, the stick as d-pad (D_800629F8), recording and replay of input. */
+// 0x80043848
+void func_80043848(s16 idx)
+{
+    PadPort *p = &D_80082AB0[idx];
+    u32 a2;
+    PadRec *rec;
+
+    D_800629F6 = 1;
+    if (D_80082A68[34 * idx] == 0xFF) {
+        p->missing = p->missing + 1;
+        if (p->state == 3) {
+            p->missing = 0;
+        } else if (p->missing >= 6) {
+            p->type = 0xFF;
+            p->state = 0;
+            return;
+        }
+    }
+    if (p->pressed != 0xFFFF) {
+        p->held = 0;
+    }
+    if (p->released == 0xFFFF) {
+        p->held = p->held + 1;
+    }
+    a2 = p->buttons;
+    if (D_800629F8 == 1) {
+        if (p->stick[0] >= 0xB1) {
+            a2 &= 0xFFDF;
+        } else if (p->stick[0] < 0x50) {
+            a2 &= 0xFF7F;
+        }
+        if (p->stick[1] < 0x50) {
+            a2 &= 0xFFEF;
+        } else if (p->stick[1] >= 0xB1) {
+            a2 &= 0xFFBF;
+        }
+    }
+    if (idx == 0) {
+        if (p->state == 4) {
+            if (p->recIndex < D_80082A64[0]) {
+                if (p->recLast == a2) {
+                    D_80082A60[0][p->recIndex].count++;
+                } else {
+                    p->recIndex = p->recIndex + 1;
+                    D_80082A60[0][p->recIndex].count = 1;
+                    D_80082A60[0][p->recIndex].value = a2;
+                    p->recLast = a2;
+                }
+            }
+        }
+        if (p->state == 3 && D_80069D8A != 0) {
+            if (a2 == 0xFFFF) {
+                rec = D_80082A60[0];
+                if (p->repeat == 0) {
+                    if (p->recIndex < D_80082A64[0]) {
+                        p->recIndex = p->recIndex + 1;
+                        p->repeat = rec[p->recIndex].count;
+                        a2 = rec[p->recIndex].value;
+                    }
+                } else {
+                    a2 = rec[p->recIndex].value;
+                }
+                p->repeat = p->repeat - 1;
+            } else {
+                a2 = 0xFFF7;
+            }
+        }
+    }
+    p->pressed = ~p->prev | a2;
+    p->released = ~a2 | p->prev;
+    p->prev = a2;
+}
+
+/* Reads the raw pad buffer of port `idx` into the port; returns the first byte (0xFF = no pad). */
+// 0x80043B30
+u8 func_80043B30(s16 idx)
+{
+    PadPort *p = &D_80082AB0[idx];
+    u8 *raw = D_80082A68 + 34 * idx;
+    u8 first = raw[0];
+    PadOut out;
+
+    if (first != 0xFF) {
+        func_80043738(p, raw, &out);
+        p->stick[0] = out.stick[0];
+        p->stick[1] = out.stick[1];
+        p->stick[2] = out.stick[2];
+        p->stick[3] = out.stick[3];
+        p->f92 = ~p->buttons | out.buttons;
+        p->f94 = ~out.buttons | p->buttons;
+        p->buttons = out.buttons;
+    }
+    return first;
+}
+
+/* Per frame: updates both ports according to their state. */
+// 0x80043C18
+void func_80043C18(void)
+{
+    u16 i;
+    PadPort *p;
+
+    for (i = 0; i < 2; i++) {
+        p = &D_80082AB0[i];
+        if (p->state == 1) {
+            if ((u16)func_800433CC((u16)p->type) != 0) {
+                p->state = 2;
+            }
+            func_80043848(i);
+            func_80043484((u8 *)p);
+        } else if (p->state == 2) {
+            func_80043848(i);
+        } else if (p->state == 3 || p->state == 4) {
+            func_80043848(i);
+            D_80082AB0[i].stick[0] = 0x80;
+            D_80082AB0[i].stick[1] = 0x80;
+            D_80082AB0[i].stick[2] = 0x80;
+            D_80082AB0[i].stick[3] = 0x80;
+        } else if (p->state == 0) {
+            if (D_80082A68[34 * i] == 0xFF) {
+                p->missing = 5;
+            } else if (p->missing != 0) {
+                p->missing = p->missing - 1;
+            } else if (p->state != 3) {
+                p->state = 2;
+            }
+            func_80043484((u8 *)p);
+        }
+    }
+}
+
+/* Sets the recording buffer (`size` bytes, 4 per entry, the first entry is spare); returns 0 if unusable. */
+// 0x80043DA4
+int func_80043DA4(PadRec *buf, u32 size)
+{
+    u32 cap;
+
+    if (buf == 0) {
+        return 0;
+    }
+    D_80082A60[0] = buf;
+    cap = (size >> 2) - 1;
+    D_80082A64[0] = cap;
+    if (cap == 0) {
+        D_80082A64[0] = 0;
+        return 0;
+    }
+    return 1;
+}
+
+/* Starts recording the input of port `idx` into `buf`. */
+// 0x80043DE0
+void func_80043DE0(s16 idx, PadRec *buf, u32 size)
+{
+    u32 i;
+
+    if ((u16)func_80043DA4(buf, size) != 0) {
+        for (i = 0; i < D_80082A64[0]; i++) {
+            D_80082A60[0][i].value = 0xFFFF;
+            D_80082A60[0][i].count = 0;
+        }
+        func_800436DC(idx);
+        D_80082AB0[idx].state = 4;
+    }
+}
+
+// 0x80043E9C
+void func_80043E9C(s16 idx)
+{
+    func_800436DC(idx);
+    D_80082AB0[idx].state = 2;
+}
+
+/* Starts replaying the recording `buf` on port `idx`. */
+// 0x80043EF0
+void func_80043EF0(s16 idx, PadRec *buf, u32 size)
+{
+    PadPort *p;
+
+    if ((u16)func_80043DA4(buf, size) != 0) {
+        func_800436DC(idx);
+        p = &D_80082AB0[idx];
+        p->state = 3;
+        p->recIndex = 0;
+        p->repeat = D_80082A60[0][0].count;
+    }
+}
+
+// 0x80043F78
+void func_80043F78(s16 idx)
+{
+    func_800436DC(idx);
+    D_80082AB0[idx].state = 2;
+}
+
+/* ---- pad scripts (button sequences / combos) ---- */
+
+/* A command of a pad script (6 bytes; the commands overlap on purpose: command +1 is read for look-ahead). */
+typedef struct PadCmd {
+    u8 kind;                     /* state the slot gets */
+    u8 count;                    /* repeat count the slot gets */
+    u16 value;                   /* buttons that must match... */
+    u16 mask;                    /* ...under this mask */
+} PadCmd;
+/* An entry of a pad script table (8 bytes; the table ends with cmds == NULL). */
+typedef struct PadScript {
+    PadCmd *cmds;
+    u16 f4;
+    u16 f6;
+} PadScript;
+
+extern u16 D_800629F4;
+extern u8 D_8006A078;
+extern u16 D_80024880[];                 /* rows of 16 indices into D_80024804 */
+
+/* Runs the script table of port `p` (p->f10) against the current buttons: up to 30 slots, each a small state machine. */
+// 0x80043FCC
+void func_80043FCC(PadPort *p)
+{
+    u16 cur = ((u32)(Core_State - 0xC) < 2) ? p->prev : p->buttons;
+    PadScript *s = (PadScript *)p->f10;
+    PadCmd *rec;
+    int k = 0;
+    int a, res;
+    u16 v;
+
+    if (s == 0 || s->cmds == 0) {
+        return;
+    }
+    while (30 - k > 0) {
+        rec = s->cmds + (s16)p->f14[k].value;
+        a = 4;
+        res = 4;
+        switch ((u8)p->f14[k].state < 9 ? p->f14[k].state : 99) {
+        case 0:
+            if (((cur ^ rec->value) & rec->mask) == 0) {
+                res = 0;
+            }
+            break;
+        case 1:
+            res = (((cur ^ rec->value) & rec->mask) == 0) ? 4 : 2;
+            break;
+        case 2:
+            if (((cur ^ rec->value) & rec->mask) == 0) {
+                goto dec_count;
+            }
+            res = 2;
+            break;
+        case 3:
+            if (((cur ^ rec->value) & rec->mask) == 0) {
+                goto dec_count;
+            }
+            goto advance;
+        case 4:
+            if (((cur ^ rec[1].value) & rec[1].mask) == 0) {
+                v = p->f14[k].value;
+                a = 0;
+                goto set_value;
+            }
+            if (((cur ^ rec->value) & rec->mask) != 0) {
+                goto advance;
+            }
+            goto dec_count;
+        case 5:
+            if (((cur ^ rec->value) & rec->mask) != 0) {
+                goto advance;
+            }
+            p->f14[k].count = p->f14[k].count - 1;
+            res = (p->f14[k].count != 0) ? 4 : 3;
+            break;
+        case 6:
+            res = 2;
+            p->f8E = 0x64;
+            p->f8C = s->f4;
+            break;
+        case 7:
+            res = 2;
+            break;
+        case 8:
+            if (((cur ^ (u16)~p->maskA[rec->value]) & rec->mask) == 0) {
+                goto dec_count;
+            }
+            goto advance;
+        default:
+            break;
+        }
+        goto stage2;
+
+    dec_count:
+        p->f14[k].count = p->f14[k].count - 1;
+        if (p->f14[k].count != 0) {
+            res = a;
+            goto stage2;
+        }
+    advance:
+        v = p->f14[k].value;
+        a = 1;
+    set_value:
+        p->f14[k].value = v + 1;
+        res = a;
+
+    stage2:
+        switch (res) {
+        case 0:
+            rec = s->cmds + (s16)p->f14[k].value;
+            p->f14[k].state = rec->kind;
+            p->f14[k].count = rec->count;
+            break;
+        case 1:
+            rec = s->cmds + (s16)p->f14[k].value;
+            if (rec->kind == 8) {
+                if (((cur ^ (u16)~p->maskA[rec->value]) & rec->mask) != 0) {
+                    p->f14[k].state = 0;
+                    p->f14[k].value = 0;
+                    break;
+                }
+            } else if (((cur ^ rec->value) & rec->mask) != 0) {
+                p->f14[k].state = 0;
+                p->f14[k].value = 0;
+                break;
+            }
+            p->f14[k].state = rec->kind;
+            p->f14[k].count = rec->count;
+            break;
+        case 2:
+            p->f14[k].state = 0;
+            p->f14[k].value = 0;
+            break;
+        case 3:
+            p->f14[k].state = 1;
+            break;
+        default:
+            break;
+        }
+        k++;
+        s++;
+        if (s->cmds == 0) {
+            return;
+        }
+    }
+}
+
+/* Reads the ports (stick as d-pad bits in D_800629F4 for port 0) and runs the scripts. */
+// 0x800442FC
+void func_800442FC(void)
+{
+    int i;
+    u8 sx, sy;
+    u16 bits;
+
+    if (D_800629FA == 0) {
+        return;
+    }
+    for (i = 0; i < 2; i++) {
+        if (i == 0 && D_800629F6 != 0) {
+            sx = D_80082AB0[0].stick[0];
+            sy = D_80082AB0[0].stick[1];
+            bits = (sx < 0x50) << 2;
+            if (!(sx < 0xB1)) {
+                bits |= 8;
+            }
+            if (sy < 0x50) {
+                bits |= 1;
+            }
+            if (!(sy < 0xB1)) {
+                bits |= 2;
+            }
+            D_800629F4 = bits;
+            D_800629F6 = 0;
+        }
+        if (func_80043B30(i) != 0xFF && i == 0) {
+            if (D_80082AB0[0].f8E != 0) {
+                D_80082AB0[0].f8E = D_80082AB0[0].f8E - 1;
+                if (D_80082AB0[0].f8E == 0) {
+                    D_80082AB0[0].f8C = 0;
+                }
+            }
+            if (D_80082AB0[0].f06 & 0x40) {
+                func_80043FCC(&D_80082AB0[0]);
+            }
+        }
+    }
+}
+
+/* Selects button layout `a` for port 0 (rows of D_80024880). */
+// 0x80044484
+void func_80044484(u16 a)
+{
+    int k;
+
+    D_8006A078 = a;
+    for (k = 0; k < 16; k++) {
+        D_80082AB0[0].maskA[k] = D_80024804[D_80024880[a * 16 + k]];
+    }
+}
+
+/* Reads a variable-length number (7 bits per byte, high bit = more) and advances *pp. */
+// 0x800444F8
+u32 func_800444F8(const u8 **pp)
+{
+    const u8 *q = *pp;
+    u32 v = *q & 0x7F;
+    u32 b;
+
+    if (*q & 0x80) {
+        do {
+            v <<= 7;
+            *pp = q + 1;
+            b = q[1];
+            q++;
+            v += b & 0x7F;
+        } while (b & 0x80);
+    }
+    *pp = *pp + 1;
+    return v;
+}
+
+/* Reads a big-endian word and advances *pp by 4. */
+// 0x80044588
+u32 func_80044588(const u8 **pp)
+{
+    const u8 *q = *pp;
+    u32 v;
+
+    *pp = q + 1;
+    v = (u32)q[0] << 24;
+    *pp = q + 2;
+    v |= (u32)q[1] << 16;
+    *pp = q + 3;
+    v |= (u32)q[2] << 8;
+    *pp = q + 4;
+    return v | q[3];
+}
+
+/* ---- active notes (voices started by the music scripts) ---- */
+
+/* One of 24 notes at 0x80082EA8 (0x10 bytes). */
+typedef struct NoteSlot {
+    u8 note;                     /* 0x00: note number */
+    u8 chan;                     /* 0x01: script channel, 0xFF = free */
+    u8 pad[2];
+    s32 handle;                  /* 0x04: voice handle, -1 = none */
+    s32 owner;                   /* 0x08: owner id (D_8006A10C of the song), -1 = none */
+    s32 timer;                   /* 0x0C: remaining ticks, -1 = until released */
+} NoteSlot;
+extern NoteSlot D_80082EA8[24];
+extern s32 D_8006A10C;
+extern u8 D_80082C84[];          /* songs, 560 bytes each, the first word is the tick */
+extern s16 D_80062AC8[];         /* pitch table, 0x3C entries */
+
+/* Releases the voice of a note slot and marks the slot free. */
+#define NOTE_FREE(n)     do {         func_8003F55C((n)->handle);         (n)->handle = -1;         (n)->owner = -1;         (n)->timer = -1;         (n)->chan = 0xFF;     } while (0)
+
+/* Pitch of table entry `idx`, moved by `percent` towards its next (percent > 0) or previous neighbour. */
+// 0x800445FC
+int func_800445FC(int idx, int percent)
+{
+    int pitch = D_80062AC8[idx];
+    int other, diff;
+
+    if (percent == 0) {
+        return pitch;
+    }
+    if (percent > 0) {
+        other = (idx == 0x3B) ? pitch : D_80062AC8[idx + 1];
+    } else {
+        other = (idx != 0) ? D_80062AC8[idx - 1] : pitch;
+    }
+    diff = other - pitch;
+    if (diff < 0) {
+        diff = -diff;
+    }
+    pitch += (percent * ((int)((u32)diff << 16) / 100)) >> 16;
+    if (pitch < D_80062AC8[0]) {
+        pitch = D_80062AC8[0];
+    } else if (D_80062AC8[0x3B] < pitch) {
+        pitch = D_80062AC8[0x3B];
+    }
+    return pitch;
+}
+
+/* Releases the notes `note` of channel `chan` that belong to the current song. */
+// 0x800446CC
+void func_800446CC(u8 chan, u8 note)
+{
+    int i;
+
+    for (i = 0; i < 24; i++) {
+        if (D_80082EA8[i].note == note && D_80082EA8[i].chan == chan && D_80082EA8[i].owner == D_8006A10C &&
+            D_80082EA8[i].handle != -1) {
+            NOTE_FREE(&D_80082EA8[i]);
+        }
+    }
+}
+
+/* Counts the timers of the notes of song `owner` down by its tick (D_80082C84 table) and frees those that ran out. */
+// 0x800447A4
+void func_800447A4(int owner)
+{
+    s32 tick = *(s32 *)((u8 *)D_80082C84 + 560 * owner);
+    int i;
+
+    for (i = 0; i < 24; i++) {
+        NoteSlot *n = &D_80082EA8[i];
+
+        if (n->owner == owner && n->handle != -1 && n->timer != -1) {
+            n->timer = n->timer - tick;
+            if (n->timer <= 0) {
+                NOTE_FREE(n);
+            }
+        }
+    }
+}
+
+/* Frees all notes of song `owner`. */
+// 0x80044888
+void func_80044888(int owner)
+{
+    int i;
+
+    for (i = 0; i < 24; i++) {
+        if (D_80082EA8[i].owner == owner && D_80082EA8[i].handle != -1) {
+            NOTE_FREE(&D_80082EA8[i]);
+        }
+    }
 }

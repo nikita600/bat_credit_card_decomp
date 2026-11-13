@@ -821,6 +821,7 @@ int CdPosToInt(const u8 *loc);
 u8 *CdIntToPos(int i, u8 *loc);
 void *CdReadyCallback(void (*cb)(int));
 void func_80042710(int a);
+int func_800433CC(int a);
 void func_8003F420(s16 volume);
 void func_80042754(u16 track);
 void func_800427CC(void);
