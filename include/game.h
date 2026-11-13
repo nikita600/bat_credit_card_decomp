@@ -126,7 +126,7 @@ void Debug_Pause(void);
 void Debug_PrintMemoryStats(void);
 int Asset_ReadHeader(AssetEntry *entry, u32 buffer, int a, int b);
 int Asset_Search(AssetEntry *entry);
-void Asset_LoadFromCD(void);
+u16 Asset_LoadFromCD(void);       /* low 16 bits non-zero = still busy */
 
 extern char D_80024C1C[];        /* format printed when a memory card buffer cannot be allocated */
 extern char D_80024C3C[];        /* "source/core/mcdfile.c" */
@@ -809,4 +809,41 @@ extern u8 D_8006A038;
 extern u8 D_8006A1F0[];          /* six objects 0x11CC bytes apart, a u16 flag word at the start of each */
 u8 func_80028E08(void);
 int func_800293C0(void);
+
+/* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
+int CdControl(u8 com, const u8 *param, u8 *result);
+int CdControlB(u8 com, const u8 *param, u8 *result);
+int CdMode(void);
+int CdPlay(int mode, const int *tracks, int offset);
+int CdPosToInt(const u8 *loc);
+u8 *CdIntToPos(int i, u8 *loc);
+void *CdReadyCallback(void (*cb)(int));
+void func_80042710(int a);
+void func_8003F420(s16 volume);
+void func_80042754(u16 track);
+void func_800427CC(void);
+void func_80042818(void);
+void func_8004286C(AssetEntry *entry, int a1);
+void func_800429FC(void);
+void func_80042A80(void);
+void func_80042AC8(void);
+void func_80042BA4(u32 flags);
+void func_80042C10(u32 flags);
+void func_80042D34(void);
+void func_80042DB0(void);
+void func_80042E54(void);
+int func_80042EAC(const u8 *p);
+void func_80042ED0(void);
+void func_80042F38(u16 volume);
+void func_80042F70(u16 volume);
+void func_80043080(int a);
+void func_80043144(void);
+void func_80043240(void);
+void func_800456D4(int handle);
+void func_8004574C(void);
+int func_80045560(int handle, int a1, int a2, int a3);
+void func_8004578C(int handle, int a1, int a2);
+int func_80045CC4(const void *data, int size);
+void func_80045EF4(void);
+
 #endif

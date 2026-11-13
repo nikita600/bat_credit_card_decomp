@@ -1400,3 +1400,286 @@ void func_8004076C(void)
     }
     music->resume = 0;
 }
+
+/* ---- CD audio layer (XA / CDDA music and the streaming state around it) ---- */
+
+/* Two CD audio streams: a handle (-1 = none) and the data it was created from. */
+typedef struct CdStream {
+    s32 handle;
+    const void *data;
+} CdStream;
+extern CdStream D_80082A50[2];
+extern u8 D_800461E4[];
+extern AssetEntry D_800625FC;            /* the XA file */
+extern AssetEntry D_80061CB0[];          /* asset table, 0x14 bytes per entry */
+extern struct { u16 index, value; } D_800629A8[13];    /* asset index -> XA channel + 1 */
+
+extern s32 D_80069F20;                   /* CDDA track list for CdPlay */
+extern void *D_80069F18;                 /* previous CdReadyCallback */
+extern u16 D_80069F1C;                   /* 1 while our callback is installed */
+extern s32 D_8006A0F4, D_8006A0F8;       /* current / end sector of the XA stream, -1 = none */
+extern s16 D_8006A0FC;                   /* XA channel + 1 */
+extern u16 D_8006A0E8, D_8006A0EA, D_8006A0EC;    /* volume set / wanted / current */
+extern u16 D_8006A0EE;                   /* what plays: 0x4000 = CDDA, 0x2000 = XA, 0x8000 = streams; low byte = id */
+
+/* Plays CDDA track 0..2 (2 = the first of the game tracks, plus the caller's offset). */
+// 0x80042754
+void func_80042754(u16 track)
+{
+    u8 mode;
+
+    if (track < 3 && (u16)func_8004FC48() != 0) {
+        mode = CdMode() & 0x7F;
+        CdControl(0xE, &mode, 0);
+        D_80069F20 = track;
+        CdPlay(2, &D_80069F20, 0);
+    }
+}
+
+// 0x800427CC
+void func_800427CC(void)
+{
+    if ((u16)func_8004FC48() != 0) {
+        if ((u16)Asset_LoadFromCD() == 0) {
+            CdControl(9, 0, 0);          /* CdlPause */
+        }
+    }
+}
+
+// 0x80042818
+void func_80042818(void)
+{
+    if ((u16)func_8004FC48() != 0) {
+        if ((u16)Asset_LoadFromCD() == 0) {
+            CdPlay(0, 0, 0);
+            func_800427CC();
+        }
+    }
+}
+
+/* Starts the XA file `entry` on channel `a1`, if it is one of the known XA assets. */
+// 0x8004286C
+void func_8004286C(AssetEntry *entry, int a1)
+{
+    u8 loc[4], loc2[4], result[8], param[2], param2[2];
+    int i, start;
+
+    if ((u16)Asset_Search(entry) == 0) {
+        return;
+    }
+    if ((u16)func_8004FC48() == 0) {
+        return;
+    }
+    D_8006A0FC = -1;
+    for (i = 0; i < 13; i++) {
+        if (entry == &D_80061CB0[D_800629A8[i].index]) {
+            D_8006A0FC = D_800629A8[i].value + 1;
+        }
+    }
+    if (D_8006A0FC == -1) {
+        return;
+    }
+    loc[0] = entry->pos[0];
+    loc[1] = entry->pos[1];
+    loc[2] = entry->pos[2];
+    loc[3] = entry->pos[3];
+    start = CdPosToInt(loc);
+    D_8006A0F4 = start;
+    D_8006A0F8 = start + (entry->size >> 5) / 73;
+    CdIntToPos(start, loc2);
+    D_80069F18 = CdReadyCallback(func_80042710);
+    D_80069F1C = 1;
+    param[0] = 0xC8;
+    CdControlB(0xE, param, result);      /* CdlSetmode */
+    param2[0] = 1;
+    param2[1] = a1;
+    CdControlB(0xD, param2, result);     /* CdlSetfilter */
+    CdControl(0x1B, loc2, result);       /* CdlReadS */
+}
+
+/* Stops the XA stream. */
+// 0x800429FC
+void func_800429FC(void)
+{
+    if ((u16)func_8004FC48() != 0) {
+        func_80042F38(0);
+        D_8006A0EA = 0;
+        D_8006A0EC = 0;
+        if (D_8006A0F4 != -1) {
+            if (D_80069F1C != 0) {
+                CdReadyCallback((void (*)(int))D_80069F18);
+                D_80069F18 = 0;
+                D_80069F1C = 0;
+            }
+            func_800427CC();
+        }
+    }
+    D_8006A0F4 = -1;
+    D_8006A0F8 = -1;
+}
+
+// 0x80042A80
+void func_80042A80(void)
+{
+    if ((u16)func_8004FC48() != 0 && D_8006A0F4 != -1) {
+        func_800429FC();
+        D_8006A0EE = 0;
+    }
+}
+
+/* Per frame: moves the XA volume towards the wanted one and ends the stream at its end sector. */
+// 0x80042AC8
+void func_80042AC8(void)
+{
+    if (D_8006A0F4 == -1) {
+        return;
+    }
+    if ((s16)D_8006A0EA < (s16)D_8006A0EC) {
+        D_8006A0EC = D_8006A0EC - 0x80;
+        if (!((s16)D_8006A0EA < (s16)D_8006A0EC)) {
+            D_8006A0EC = D_8006A0EA;
+        }
+        func_80042F38(D_8006A0EC);
+    }
+    if ((s16)D_8006A0EC < (s16)D_8006A0EA) {
+        D_8006A0EC = D_8006A0EC + 0x80;
+        if (!((s16)D_8006A0EC < (s16)D_8006A0EA)) {
+            D_8006A0EC = D_8006A0EA;
+        }
+        func_80042F38(D_8006A0EC);
+    }
+    if (!(D_8006A0F4 < D_8006A0F8)) {
+        func_80042A80();
+        func_80043080(D_800D28C7[0]);
+    }
+}
+
+/* Stops what `flags` says is playing (CDDA / XA) or the stream with that id. */
+// 0x80042BA4
+void func_80042BA4(u32 flags)
+{
+    if ((flags & 0x4000) || (flags & 0x2000)) {
+        func_80042A80();
+        func_80042818();
+    } else {
+        func_800456D4(D_80082A50[flags & 0xFF].handle);
+        func_8004574C();
+    }
+    D_8006A0EE = 0;
+}
+
+/* Starts music: bit 0x4000 = CDDA track (id + 2), 0x2000 = XA, 0x8000 = stream `id`. */
+// 0x80042C10
+void func_80042C10(u32 flags)
+{
+    u32 id = flags & 0xFF;
+    int vol;
+    CdStream *s;
+
+    if (flags & 0x4000) {
+        func_80042A80();
+        func_80042818();
+        if (id == 0) {
+            func_80042F38(func_80043030());
+            func_80042754(id + 2);
+        }
+    } else if (flags & 0x2000) {
+        func_80042F38(func_80043030());
+        func_8004286C(&D_800625FC, id);
+    } else if (flags & 0x8000) {
+        vol = (func_80043030() * 127) / 4096;
+        s = &D_80082A50[id];
+        if (func_80045560(s->handle, 1, 1, (u8)vol) != -1) {
+            func_8004578C(s->handle, (u8)vol, 0x40);
+        }
+    }
+    D_8006A0EE = flags;
+}
+
+// 0x80042D34
+void func_80042D34(void)
+{
+    int i;
+
+    func_80042818();
+    func_80042A80();
+    for (i = 0; i < 2; i++) {
+        if (D_80082A50[i].handle != -1) {
+            func_800456D4(D_80082A50[i].handle);
+            func_8004574C();
+        }
+    }
+    D_8006A0EE = 0;
+}
+
+// 0x80042DB0
+void func_80042DB0(void)
+{
+    int i;
+
+    Sfx_Flags[0] |= 4;
+    func_80043240();
+    if (D_8006A0EE & 0x6000) {
+        func_80042BA4(D_8006A0EE);
+    } else {
+        for (i = 0; i < 2; i++) {
+            if (D_80082A50[i].handle != -1) {
+                func_800456D4(D_80082A50[i].handle);
+            }
+        }
+    }
+}
+
+// 0x80042E54
+void func_80042E54(void)
+{
+    if (Sfx_Flags[0] & 4) {
+        func_80043080(D_800D28C7[0]);
+        func_80043144();
+        Sfx_Flags[0] &= 0xFFFB;
+    }
+}
+
+// 0x80042EAC
+int func_80042EAC(const u8 *p)
+{
+    func_80042C10(p[1] | 0x2000);
+    return 3;
+}
+
+// 0x80042ED0
+void func_80042ED0(void)
+{
+    int i;
+
+    func_80045EF4();
+    for (i = 0; i < 2; i++) {
+        D_80082A50[i].handle = -1;
+        D_80082A50[i].data = 0;
+    }
+    D_80082A50[0].data = D_800461E4;
+    D_80082A50[0].handle = func_80045CC4(D_800461E4, 0xC0);
+}
+
+// 0x80042F38
+void func_80042F38(u16 volume)
+{
+    func_8003F420(volume ? volume * 4 - 1 : 0);
+}
+
+/* Sets the music volume (also for the streams). */
+// 0x80042F70
+void func_80042F70(u16 volume)
+{
+    int i;
+
+    D_8006A0E8 = volume;
+    if (D_8006A0EE & 0x6000) {
+        func_80042F38(volume);
+    }
+    for (i = 0; i < 2; i++) {
+        if (D_80082A50[i].handle != -1) {
+            func_8004578C(D_80082A50[i].handle, volume ? (u8)((volume - 1) / 32) : 0, 0x40);
+        }
+    }
+}

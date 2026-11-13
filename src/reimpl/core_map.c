@@ -19,9 +19,7 @@
  * TODO(integrate): this file was written without touching other files. Remove this block when done.
  *  - include/game.h: move the declarations from the "local to core_map.c" section below into game.h
  *    (section "source/core/map.c") and delete them here. Mcd_SetupEntry is defined in core_mcdfile.c but not
- *    declared in game.h; FileIoHandler (core_fileio.c) neither. Asset_LoadFromCD is declared `void` in game.h
- *    but returns a value that Map_Textures_Setup/Map_Setup_2 test (low 16 bits non-zero = still busy): change the
- *    prototype to `u16` (core_fileiocd.c ignores the result) and delete the alias Asset_LoadFromCD_r.
+ *    declared in game.h; FileIoHandler (core_fileio.c) neither.
  *    D_800236AC is the rodata string "source/core/map.c" (name stays as it is).
  */
 
@@ -165,8 +163,6 @@ extern u32 D_8007C758[];         /* [0]: size of the map data buffer */
 extern u8 D_800234E4[];          /* hex digit table */
 extern IffChunkDef D_80062794[]; /* chunk handlers of a map file */
 extern u32 D_80083FC8[];         /* [0] = time of the last GetRCnt, [1] cleared (see also RayCone) */
-u16 Asset_LoadFromCD_r(void) __asm__("Asset_LoadFromCD");
-void func_80043240(void);
 void func_8004EF78(AssetEntry *entry, u8 *buffer, const u8 *sub);
 
 extern u32 D_8007C724[];         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
@@ -662,7 +658,7 @@ int Map_Textures_Setup(MapLoadSlot *slot)
         slot->state = 6;
         /* fall through */
     case 6:
-        if (Asset_LoadFromCD_r() != 0) {
+        if (Asset_LoadFromCD() != 0) {
             return 1;
         }
         func_80043240();
@@ -670,7 +666,7 @@ int Map_Textures_Setup(MapLoadSlot *slot)
         slot->state = 5;
         return 1;
     case 5:
-        if (Asset_LoadFromCD_r() == 0) {
+        if (Asset_LoadFromCD() == 0) {
             slot->state = 7;
         }
         return 1;
@@ -1068,7 +1064,7 @@ int Map_Setup_2(MapLoadSlot *slot)
     }
         /* fall through */
     case 6:
-        if (Asset_LoadFromCD_r() != 0) {
+        if (Asset_LoadFromCD() != 0) {
             return 1;
         }
         func_80043240();
@@ -1078,7 +1074,7 @@ int Map_Setup_2(MapLoadSlot *slot)
     case 7:
         D_80083FC8[0] = GetRCnt(0xF2000001);
         D_80083FC8[1] = 0;
-        if (Asset_LoadFromCD_r() != 0) {
+        if (Asset_LoadFromCD() != 0) {
             return 1;
         }
         slot->state = 8;

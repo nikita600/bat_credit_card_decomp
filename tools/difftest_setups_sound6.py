@@ -47,3 +47,8 @@ def music_player(ctx):
 
 SETUPS = {'func_8004076C': music_player}
 STACK_ARGS = {}
+
+
+from difftest_setups_sound7 import SETUPS as _S7, STACK_ARGS as _A7    # noqa: E402
+SETUPS.update(_S7)
+STACK_ARGS.update(_A7)
