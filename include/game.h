@@ -519,4 +519,97 @@ u16 GetClut(int x, int y);
 int func_8004E494(void *entry, int x, int y);
 int func_8004E43C(void *entry, int x, int y);
 int func_8004E678(void *entry);
+
+/* source/core/RayCone.c */
+extern char D_80022A70[];        /* "source/core/RayCone.c" */
+
+typedef struct Vec3 { s32 x, y, z, pad; } Vec3;     /* PsyQ VECTOR */
+
+/* A world object (0x6A8 bytes, eight of them at D_800791D8); only the fields used here are known. */
+typedef struct RayObj {
+    u8 pad0[8];
+    s16 visible;                 /* 0x008: cleared at the start of every pass, set for objects with a visible cell */
+    u8 pad0A[2];
+    u8 data[0x210];              /* 0x00C: handed to the renderer */
+    u16 posX;                    /* 0x21C */
+    u16 posZ;                    /* 0x21E */
+    u8 pad220[8];
+    u32 *params;                 /* 0x228: table, words 10..15 go to the renderer, must not be NULL */
+    u8 pad22C[4];
+    u32 f230;
+    u8 *models;                  /* 0x234: table of 12 byte model records */
+    u8 pad238[4];
+    u32 f23C;
+    u32 f240;
+    u8 pad244[0x660 - 0x244];
+    u32 f660;
+    u8 pad664[4];
+    u32 f668;
+    u8 pad66C[0x6A8 - 0x66C];
+} RayObj;
+extern RayObj D_800791D8[];      /* [8] */
+
+/* One of the 3x3 map cells around the camera (0x28 bytes, table D_800619F8, index 4 is the middle one). */
+typedef struct RayCell {
+    u16 mapOffset;               /* 0x00: index into the map at D_80010000, added to D_8006A01E */
+    u16 pad2;
+    s32 x;                       /* 0x04: offset of the cell */
+    s32 z;                       /* 0x08 */
+    u16 *listStart;              /* 0x0C: model indices to draw, filled by the ray walker */
+    u16 *listEnd;                /* 0x10 */
+    u32 f14;
+    RayObj *obj;                 /* 0x18: object of the cell, valid when `present` */
+    s16 xLo, xHi, zLo, zHi;      /* 0x1C: visible part of the cell in 1/32ths (0..0x1F) */
+    u16 present;                 /* 0x24: the map has an object for this cell */
+    u16 visible;                 /* 0x26: a corner of the view lies in this cell */
+} RayCell;
+extern RayCell D_800619F8[];     /* [9] */
+
+/* Argument block of Core_Render (only the words set by the ray cone are known). */
+typedef struct RenderReq {
+    u32 params[6];               /* 0x00: from RayObj.params */
+    u32 f18;
+    u8 *data;                    /* 0x1C: RayObj.data */
+    u32 f660;                    /* 0x20 */
+    u32 f668;                    /* 0x24 */
+    u32 f23C;                    /* 0x28 */
+    u32 f240;                    /* 0x2C */
+    u8 *model;                   /* 0x30: the model record to draw */
+    u32 v34;                     /* 0x34: copy of D_8006A098 */
+    u32 v38;                     /* 0x38: D_8006A09C - 0xA00 */
+    s16 s3C;
+    s16 s3E;                     /* copy of D_80069FC8 */
+    u32 f40;
+    s16 s44;                     /* 0 or 0x40 */
+    s16 pad46;
+    u32 f48;                     /* 0xFFFF0480 */
+} RenderReq;
+
+extern s16 D_8006A0A8[];         /* camera rotation (SVECTOR), [1] = yaw */
+extern s16 D_8006A0B0[];         /* camera position x, y, z (s16 each) */
+extern s16 D_8006A0B8[];         /* second rotation */
+extern u16 *D_8006A018;          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
+extern u16 D_8006A01C;           /* ray length scale */
+extern u16 D_8006A01E;           /* base index into the map */
+extern s16 D_8006A028;           /* half of the view angle */
+extern s32 D_8006A02C;           /* view distance */
+extern u8 *D_80069D5C;           /* 9 * 0x800 bytes of model index lists */
+extern s32 D_8006A1D0[4];        /* x of the 4 corners of the bounding box of the view */
+extern s32 D_8006A1E0[4];        /* z of the corners */
+extern u8 D_800721F8[], D_80072218[], D_80061B60[];     /* MATRIX, VECTOR (translation result), scale VECTOR */
+extern u32 D_80083FC8[];         /* [0x16] = time of the last render call, [0x17] = their sum */
+extern u32 D_80084020[], D_80084024[];
+extern u8 *D_800D2AD4[];         /* [0]: object with a u16 at 0x88 */
+
+void func_80025CCC(int angle, Vec3 *pos, int scale);     /* walks one ray over the map, adds model indices to the cells' lists */
+void func_8002E494(const void *rot, void *matrix);
+void Core_Render(RenderReq *req);
+int GetRCnt(u32 spec);
+void MulMatrix2(void *m0, void *m1);
+void ScaleMatrix(void *m, void *scale);
+void SetRotMatrix(void *m);
+void SetTransMatrix(void *m);
+void TransMatrix(void *m, void *t);
+void ApplyMatrixLV(void *m, Vec3 *in, void *out);
+void func_8002634C(void);
 #endif

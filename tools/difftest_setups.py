@@ -524,6 +524,78 @@ def tex_setup_set(ctx):
         ctx.rets[fn] = lambda m: 0 if m.rng.random() < 0.12 else m.rng.choice([1, 0x10000 + 1, 5])
 
 
+def ray_cone(ctx):
+    """Camera, the 3x3 cells with a map, the eight objects and an angle table; the ray walker stub fills lists."""
+    import struct
+    rng = ctx.rng
+    sym = ctx.sym
+    cam = sym['D_8006A0B0']
+    for k in range(3):
+        ctx.w16(cam + 2 * k, rng.choice([0x1000, 0x4000, 0x6fff, rng.randrange(0x1000, 0x7000), rng.randrange(0x1000, 0x7000)]))   # keeps the view inside the 3x3 cells
+    ctx.w16(sym['D_8006A0AA'], rng.getrandbits(16))
+    ctx.w16(sym['D_8006A028'], rng.choice([0, 0x100, 0x155, 0x200, 0x7ff, rng.getrandbits(12)]))
+    ctx.w16(sym['D_8006A01C'], rng.choice([0, 1, 4, 8, 16, 16]))
+    ctx.w32(sym['D_8006A02C'], rng.choice([0, 0x1000, 0x3000, 0x6000, rng.randrange(0, 0x6000)]))
+    # the map: tile words (low nibble 0xF = no object) at 0x80010000 + 4 * index, in the unused low RAM
+    base = rng.choice([0xff00, 0xff00, 0xff00, 0xe000])
+    ctx.w16(sym['D_8006A01E'], base)
+    objs = sym['D_800791D8']
+    cells = sym['D_800619F8']
+    for i in range(9):
+        c = cells + 0x28 * i
+        off = rng.randrange(0, 0x40)
+        ctx.w16(c, off)
+        ctx.w32(c + 4, ((i % 3) - 1) * 0x8000 + rng.choice([0, 0, 0x123, -0x400, 0x3ff]))
+        ctx.w32(c + 8, ((i // 3) - 1) * 0x8000 + rng.choice([0, 0, 0x123, -0x400, 0x3ff]))
+        ctx.w32(c + 0x18, objs + 0x6A8 * rng.randrange(0, 8))      # stale object pointer of cells without a tile
+        ctx.w32(c + 0x14, rng.getrandbits(32))
+        idx = (base + off) & 0xffff
+        idx = idx - 0x10000 if idx & 0x8000 else idx
+        tile = rng.choice([0xF, 0xF, 0, 1, 2, 3, 4, 5, 6, 7])
+        ctx.w32(0x80010000 + 4 * idx, (rng.getrandbits(28) << 4) | tile)
+    # eight objects: parameter table (or none), model table
+    for o in range(8):
+        a = objs + 0x6A8 * o
+        tab = ctx.scratch(0x40)
+        for k in range(16): ctx.w32(tab + 4 * k, rng.getrandbits(32))
+        ctx.w32(a + 0x228, 0 if rng.random() < 0.06 else tab)
+        ctx.w32(a + 0x234, rng.getrandbits(32) & ~3)
+    # buffers of the lists
+    buf = 0x800a0000
+    ctx.w32(sym['D_80069D5C'], buf)
+    # angle table: (angle, scale) pairs while the angle is positive, a terminator <= 0 and one more scale
+    n = rng.choice([0, 1, 2, 4, 6])
+    angles = [rng.choice([1, 1, 0x7fff, rng.randrange(1, 0x7fff)]) for _ in range(n)]
+    ends = [rng.choice([0, 0xfff0, 0x8000, 0xff00])]
+    scales = [rng.getrandbits(16) for _ in range(n + 1)]
+    seq = [angles[0] if n else ends[0]]
+    for k in range(n):
+        seq.append(scales[k])
+        seq.append(angles[k + 1] if k + 1 < n else ends[0])
+    seq.append(scales[n])
+    t = ctx.scratch(2 * len(seq))
+    for k, w in enumerate(seq): ctx.w16(t + 2 * k, w)
+    ctx.w32(sym['D_8006A018'], t)
+    # the object with the flag word
+    o = ctx.scratch(0x90)
+    ctx.w16(o + 0x88, rng.choice([0x4E, 0x4B, 0x40, rng.getrandbits(16)]))
+    ctx.w32(sym['D_800D2AD4'], o)
+
+    def walker(m):
+        # the real walker appends model indices to the list of a cell it crosses
+        c = cells + 0x28 * m.rng.randrange(0, 9)
+        mem = m.uc.mem_read
+        if struct.unpack('<H', bytes(mem((c + 0x26) & 0x1fffffff, 2)))[0] == 1:
+            end = struct.unpack('<I', bytes(mem((c + 0x10) & 0x1fffffff, 4)))[0]
+            if 0x800a0000 <= end < 0x800a4800 - 0x20:
+                for _ in range(m.rng.randrange(0, 4)):
+                    m.uc.mem_write(end & 0x1fffffff, struct.pack('<h', m.rng.randrange(-3, 40)))
+                    end += 2
+                m.uc.mem_write((c + 0x10) & 0x1fffffff, struct.pack('<I', end))
+        return 0
+    ctx.rets['func_80025CCC'] = walker
+
+
 SETUPS = {
     'func_8003C23C': tex_setup_set,
     'Texture_Bounds_Handler': tex_bounds,
@@ -550,6 +622,7 @@ SETUPS = {
     'func_8003ADEC': model_detach_32,
     'Models_Setup': models_setup,
     'func_8004AA24': screen_fx,
+    'func_8002634C': ray_cone,
     'func_8002D7B0': display_init,
     'func_8004B7B4': movie_play,
     'func_8004C5B0': draw_buffers,
@@ -572,6 +645,10 @@ SETUPS = {
 # Number of bytes at a stack address passed to a stubbed function that are meaningful (instead of a string).
 # {callee: {argument index: byte count}}
 STACK_ARGS = {
+    'func_80025CCC': {1: [(0, 4), (8, 4)]},      # VECTOR: x and z (y is not set for the outer edge rays)
+    'ApplyMatrixLV': {1: 12},
+    'Core_Render': {0: [(0, 0x18), (0x1C, 0x24), (0x44, 2), (0x48, 4)]},     # the words RenderReq is filled with
+    'MulMatrix2': {0: 0}, 'func_8002E494': {1: 0},      # a matrix on the stack that the stubs do not fill
     'IFF_Setup': {2: 2},
     'Models_AddEntry': {2: 4},                   # pointer to a local pointer variable
     'CdSearchFile': {0: 0}, 'func_8004C114': {0: 0}, 'func_8004C3D4': {0: 2},     # CdlFILE not filled by the stubs / the stop code
