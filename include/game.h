@@ -437,7 +437,7 @@ typedef struct ModelHeader {
 } ModelHeader;
 
 int Textures_GetTexPage(int index);
-int Texture_GetUnkOffset(int page);
+void *Texture_GetUnkOffset(int page);
 void func_80027278(ModelEntry *entry);
 void func_80046190(IList *list, u32 index, ModelsTestFn fn);
 u32 func_80039750(IList *list, int id, int arg);
@@ -454,4 +454,69 @@ ModelEntry *Model_Handler(ModelHeader *hdr, const char *id, u32 size, u32 arg);
 int Model_Handler_2(ModelHeader *hdr, const char *id, u32 size, u32 arg);
 int func_8003AFF4(ModelHeader *hdr, const char *id, u32 size, u32 arg);
 void *Models_Setup(int file, const u8 *sub);
+
+/* source/core/textures.c */
+extern char D_80024300[];        /* "source/core/textures.c" */
+extern char D_80024318[], D_80024330[];   /* messages of the bad texture letter assert */
+
+/* One texture set (0x4E0 bytes, ten of them at D_8007D498). */
+typedef struct TexSlot {
+    void *data;                  /* 0x000: loaded texture data, NULL = empty */
+    void *data2;                 /* 0x004: copy of data */
+    u8 entriesA[7][0x24];        /* 0x008 */
+    u8 entriesB[14][0x24];       /* 0x104 */
+    u8 *curA;                    /* 0x2FC: next free entry of entriesA */
+    u8 *curB;                    /* 0x300: next free entry of entriesB */
+    u16 clut[14][16];            /* 0x304: CLUT ids, 16 per palette */
+    u16 mode;                    /* 0x4C4: 4 or 8 bit */
+    u16 count;                   /* 0x4C6 */
+    u16 limit;                   /* 0x4C8 */
+    s16 tex[10];                 /* 0x4CA: offset (in 16 byte units) of texture n in data, -1 = none */
+    u16 pad4DE;
+} TexSlot;
+extern TexSlot D_8007D498[];     /* outside gp range */
+
+int tolower(int c);
+int func_8003C134(int a);
+void func_8004E60C(void *entry);
+void func_8004E59C(void *entry);
+int Textures_GetTexPage(int c);
+int func_8003CB78(const u8 *p);
+int func_8003CB9C(const u8 *p);
+void func_8003C7EC(int id);
+void func_8003C87C(int a, int mode);
+void *func_8003C940(int a);
+void *func_8003C994(int a);
+
+/* Texture loading (continued) */
+typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends with type == 0 */
+    u32 x;
+    u32 y;
+    u32 type;                    /* 4 or 8 bit */
+    u32 kind;
+} TexRecord;
+extern char D_80069EFC[];        /* "TPG%d" */
+extern char D_80069F04[];        /* 4 chars + a 5th byte at D_80069F08: default texture page name */
+extern u8 D_80069F08;
+extern u16 D_80024370[];         /* kinds of texture lists handled by TextureHandler */
+extern u16 D_8007C770[];         /* 16 entries of 4 u16 (x, y, type, kind) */
+extern u32 D_8007C750[];         /* file id of the texture file (outside gp range, use [0]) */
+extern u16 D_8007C762[], D_8007C764[], D_8007C766[], D_8007C768[];   /* number of textures per kind */
+extern u8 D_80062954[];          /* IFF handler table of a texture file */
+
+void func_8003C23C(int kind, int count, TexRecord *recs);
+void func_8003C654(int id);
+int Texture_Image_Handler(void *data, const u8 *name);
+void TextureHandler(void);
+
+extern char D_80024344[];        /* texture overflow message: name, count, used, limit */
+int Texture_Bounds_Handler(const u8 *list, const u8 *name);
+int Texture_CLUT_Handler(u8 *data, const u8 *name);
+int func_8004E864(void *data);
+void func_8003D514(void *colour);
+
+u16 GetClut(int x, int y);
+int func_8004E494(void *entry, int x, int y);
+int func_8004E43C(void *entry, int x, int y);
+int func_8004E678(void *entry);
 #endif

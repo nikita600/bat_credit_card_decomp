@@ -38,7 +38,7 @@ VARIADIC = {}                 # name -> index of the format string argument
 def load_protos():
     protos = {}
     files = glob.glob('include/*.h') + glob.glob('src/reimpl/*.c')
-    pat = re.compile(r'^(?:extern\s+)?([A-Za-z_][\w \t\*]*?)[ \t\*]\**\s*([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*[;{]', re.M)
+    pat = re.compile(r'^(?:extern\s+)?([A-Za-z_][\w \t\*]*?[ \t\*])([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*[;{]', re.M)     # group 1 keeps the stars of a pointer return type
     for f in files:
         for m in pat.finditer(open(f, encoding='utf8').read()):
             ret, name, params = m[1].strip(), m[2], m[3].strip()
@@ -121,7 +121,12 @@ def _sprintf(m, a):
 
 
 # libc functions that the game reaches through BIOS calls cannot run in the emulator: done natively.
-NATIVE = {'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+def _tolower(m, a):
+    c = a[0] if a[0] < 0x80000000 else a[0] - (1 << 32)
+    m.uc.reg_write(REG(2), (c + 32 if 65 <= c <= 90 else c) & 0xffffffff)
+
+
+NATIVE = {'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint'}
 
@@ -194,6 +199,7 @@ class Machine:
         def stack_arg(i, v):
             n = nbytes.get(i)
             if n is None: return ('stk', cstr(uc, v, 8))
+            if callable(n): return ('stk', n(uc, v))      # content decided by a function of the memory
             segs = n if isinstance(n, list) else [n if isinstance(n, tuple) else (0, n)]    # (skip, count) pieces that are meaningful
             return ('stk', b''.join(bytes(uc.mem_read((v + sk) & 0x1fffffff, c)) for sk, c in segs))
         args = [stack_arg(i, v) if STACK_LO <= v < STACK_TOP else v for i, v in enumerate(args)]

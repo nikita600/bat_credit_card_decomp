@@ -386,7 +386,159 @@ def models_setup(ctx):
     ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.85 else 1
 
 
+def tex_shared(ctx):
+    """Texture id lookups: the shared set 3 gets a mix of placed and unplaced textures."""
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([0, 1, 2, 5, 9, 0xff, 0x80, 0x81, 0x85, 0x89, 0x8a, 0x7f, 0x3, 0x100])
+    shared = ctx.sym['D_8007D498'] + 3 * 0x4E0
+    for k in range(10):
+        ctx.w16(shared + 0x4CA + 2 * k, rng.choice([0xffff, 0xffff, 0, 1, 5, 0x7fff, 0x8000]))
+
+
+def tex_reset(ctx):
+    ctx.args[0] = ctx.rng.choice([0, 1, 5, 9, 0xff, 3])
+
+
+def tex_current(ctx):
+    ctx.rets['func_8003C134'] = lambda m: m.rng.choice([0, 1, 4, 9, 0xff])
+
+
+def tex_letter(ctx):
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([ord(c) for c in '0123456789ocpevlgfrwCOPEVLGFRWabdxyzAZ_ ~'] + [0x80, 0xb0, 0xff, 0xffffff30, 0x130, rng.getrandbits(32)])
+
+
+def tex_name_ptr(ctx):
+    ctx.args[0] = ctx.scratch(16)
+    ctx.wbytes(ctx.args[0], bytes(ctx.rng.choice([ord(c) for c in 'abcdeopvlgfrw0123456789xyz_']) for _ in range(8)))
+
+
+def _tex_records(uc, ptr):
+    """Records of 16 bytes up to the terminator (type == 0); the terminator's x/y are not set by the code."""
+    out = b''
+    for i in range(17):
+        rec = bytes(uc.mem_read((ptr + 16 * i) & 0x1fffffff, 16))
+        if int.from_bytes(rec[8:12], 'little') == 0:
+            return out + rec[8:16]
+        out += rec
+    return out
+
+
+def tex_free(ctx):
+    ctx.args[0] = ctx.rng.choice([0, 1, 3, 9, 0xff])
+
+
+def tex_image(ctx):
+    rng = ctx.rng
+    slot, n = rng.choice([0, 1, 3, 9]), rng.choice([0, 1, 6])
+    ctx.args[1] = ctx.scratch(16)
+    ctx.rets['func_8003C134'] = lambda m: slot
+    ctx.rets['func_8003CB9C'] = lambda m: n
+    ctx.rets['func_8003CB78'] = lambda m: m.rng.getrandbits(8)
+    ctx.w32(ctx.sym['D_8007D498'] + slot * 0x4E0 + 8 + n * 0x24 + 0x20, rng.choice([6, 6, 0, 4, 8]))
+
+
+def tex_handler(ctx):
+    import struct
+    rng = ctx.rng
+    kinds = list(struct.unpack_from('<4H', ctx.ram, ctx.sym['D_80024370'] - 0x80000000))
+    base = ctx.sym['D_8007C770']
+    matches = 0
+    for i in range(16):
+        kind = rng.choice(kinds + [0, 0, 7])
+        if kind in kinds and matches >= 15: kind = 0
+        matches += kind in kinds and kinds.count(kind) > 0 and 0
+        for k, v in enumerate((rng.getrandbits(10), rng.getrandbits(10), rng.choice([4, 8, 0x10]), kind)):
+            ctx.w16(base + 8 * i + 2 * k, v)
+    for sym in ('D_8007C762', 'D_8007C764', 'D_8007C766', 'D_8007C768'):
+        ctx.w16(ctx.sym[sym], rng.choice([0, 1, 5, 20]))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 9, 0xff]))
+    ctx.w32(ctx.sym['D_8007C750'], rng.choice([0, 3, 17]))
+    buf = ctx.scratch(0x40)
+    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0, 0x100, 0x20000])
+    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else buf
+    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.85 else 1
+
+
+def tex_bounds(ctx):
+    rng = ctx.rng
+    base = ctx.sym['D_8007D498']
+    slot, n = rng.choice([0, 1, 3, 9]), rng.choice([0, 1, 3])
+    page = rng.choice([slot, 0x80 + rng.randrange(10), 0x85, 2])
+    lst = ctx.scratch(0x80)
+    cnt = rng.choice([0, 1, 2, 3, 5, -1, -3])
+    ctx.w16(lst, cnt)
+    for k in range(0, 0x70):
+        ctx.w8(lst + 2 + k, rng.getrandbits(8))
+    name = ctx.scratch(8)
+    ctx.wbytes(name, bytes([rng.choice(b'ocpevlgfrw'), rng.choice(b'48x'), rng.choice(b'abc'), rng.choice(b'0123')]))
+    ctx.args[0], ctx.args[1] = lst, name
+    dst = 0 if rng.random() < 0.1 else ctx.scratch(0x100)
+    s = base + slot * 0x4E0
+    ctx.w32(s + 4, dst)
+    ctx.w16(s + 0x4C6, rng.choice([0, 3, 10, 0xfffe]))
+    ctx.w16(s + 0x4C8, rng.choice([5, 10, 40, 0xffff, 0]))
+    for k in range(10):
+        ctx.w16(s + 0x4CA + 2 * k, rng.choice([0xffff, 0xffff, 1, 7]))
+    ctx.rets['func_8003CB78'] = lambda m: page
+    ctx.rets['func_8003C134'] = lambda m: slot
+    ctx.rets['func_8003CB9C'] = lambda m: n
+
+
+def tex_clut(ctx):
+    rng = ctx.rng
+    base = ctx.sym['D_8007D498']
+    slot, n = rng.choice([0, 1, 3]), rng.choice([0, 1, 2])
+    data = ctx.scratch(0x440)
+    for k in range(0, 0x440, 2):
+        ctx.w16(data + k, rng.choice([0, 0, 1, 0x8000, 0x0421, rng.getrandbits(16)]))
+    name = ctx.scratch(8)
+    ctx.wbytes(name, bytes([rng.choice(b'ocpevlgfrw'), rng.choice(b'48x'), 97, 48]))
+    ctx.args[0], ctx.args[1] = data, name
+    s = base + slot * 0x4E0
+    ctx.w16(s + 0x4C4, rng.choice([0, 1, 5, 15, 255]))
+    for b in range(4):
+        ctx.w16(s + 0x104 + (n + b) * 0x24, rng.getrandbits(10))
+        ctx.w16(s + 0x106 + (n + b) * 0x24, rng.getrandbits(9))
+    ctx.w32(s + 0x124 + n * 0x24, rng.choice([6, 0, 0, 4, 8]))
+    ctx.rets['func_8003CB78'] = lambda m: slot
+    ctx.rets['func_8003C134'] = lambda m: slot
+    ctx.rets['func_8003CB9C'] = lambda m: n
+    ctx.rets['func_8004E864'] = lambda m: m.rng.choice([0, 1, 2, 3, 5, 15, 16, 17, 32, 33, 256, 0xfffffffe])
+
+
+def tex_setup_set(ctx):
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([0, 1, 5, 9, 9, 10, 0x80, 0x85, 0x89, 0x8a, 0xff])
+    ctx.args[1] = rng.choice([0, 1, 3, 40])
+    recs = ctx.scratch(16 * 9)
+    n = rng.choice([0, 1, 2, 5, 8])
+    for i in range(n):
+        for k, v in enumerate((rng.getrandbits(10), rng.getrandbits(9), rng.choice([4, 4, 8, 8, 2, 16]), rng.choice([0, 1, 4]))):
+            ctx.w32(recs + 16 * i + 4 * k, v)
+    ctx.w32(recs + 16 * n + 8, 0)                           # terminator
+    ctx.args[2] = 0 if rng.random() < 0.1 else recs
+    buf = ctx.scratch(0x40)
+    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else buf
+    for fn in ('func_8004E494', 'func_8004E43C', 'func_8004E678'):
+        ctx.rets[fn] = lambda m: 0 if m.rng.random() < 0.12 else m.rng.choice([1, 0x10000 + 1, 5])
+
+
 SETUPS = {
+    'func_8003C23C': tex_setup_set,
+    'Texture_Bounds_Handler': tex_bounds,
+    'Texture_CLUT_Handler': tex_clut,
+    'func_8003C654': tex_free,
+    'Texture_Image_Handler': tex_image,
+    'TextureHandler': tex_handler,
+    'Texture_GetUnkOffset': tex_shared,
+    'func_8003C7EC': tex_reset,
+    'func_8003C87C': tex_current,
+    'func_8003C940': tex_current,
+    'func_8003C994': tex_current,
+    'Textures_GetTexPage': tex_letter,
+    'func_8003CB78': tex_name_ptr,
+    'func_8003CB9C': tex_name_ptr,
     'func_8003ABC4': models_gen,
     'Model_Handler_2': model_handler_2,
     'func_8003AFF4': model_handler_wrap,
@@ -424,6 +576,8 @@ STACK_ARGS = {
     'Models_AddEntry': {2: 4},                   # pointer to a local pointer variable
     'CdSearchFile': {0: 0}, 'func_8004C114': {0: 0}, 'func_8004C3D4': {0: 2},     # CdlFILE not filled by the stubs / the stop code
     'func_8002B8A8': {0: 8, 1: [(0, 3), (4, 3), (8, 3), (12, 3)]},     # rect, rgb of the 4 corners (pad bytes are not set)
+    'func_8003C23C': {2: _tex_records},
+    'sprintf': {0: 0},                           # destination buffer is not initialised yet
     'DrawPrim': {0: (4, 20)},                    # POLY_F4 without its tag (the tag address field is not set)
     'LoadImage': {0: 8},                         # RECT
     'func_8004C6E8': {0: 8, 1: 3},               # RECT, rgb

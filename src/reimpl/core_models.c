@@ -188,7 +188,7 @@ ModelEntry *Model_Handler(ModelHeader *hdr, const char *id, u32 size, u32 arg)
         arr6 = (u8 *)verts + (hdr->count & 0xFFF) * 6;
     }
     Model_Setup((u16)num, *(u16 *)((u8 *)hdr + 0x12), data, verts, arrB, arr6,
-                (void *)Texture_GetUnkOffset(Textures_GetTexPage(hdr->texture)), hdr);
+                Texture_GetUnkOffset(Textures_GetTexPage(hdr->texture)), hdr);
     return D_8007D490[0][D_8007D488[0].slots[(s16)num]];     /* signed index, unlike MODEL() */
 }
 
