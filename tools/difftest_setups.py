@@ -655,6 +655,90 @@ def mocap_skeleton(ctx):
         ctx.rets[fn] = fill(arg)
 
 
+def _ray_tiles(rng, wall=0.12):
+    """A 32 x 32 tile grid: seen flag, model index (0x1FFF = none) and wall bits."""
+    out = bytearray()
+    for _ in range(1024):
+        w = (0x80000000 if rng.random() < 0.25 else 0) | ((0x1FFF if rng.random() < 0.1 else rng.getrandbits(13)) << 4)
+        for bit in (1, 2, 4, 8):
+            if rng.random() < wall: w |= bit
+        out += w.to_bytes(4, 'little')
+    return bytes(out)
+
+
+def _ray_cells(ctx, present=0.92, visible=0.8, wall=None):
+    """The 3x3 cells with tile grids at 0x800a0000 and empty model lists at 0x800b0000; padding cells are empty."""
+    rng, cells = ctx.rng, ctx.sym['D_800619F8']
+    ctx.wbytes(cells - 3 * 0x28, bytes(3 * 0x28))
+    ctx.wbytes(cells + 9 * 0x28, bytes(3 * 0x28))
+    for i in range(9):
+        c = cells + 0x28 * i
+        tiles = 0x800a0000 + 0x1000 * i
+        ctx.wbytes(tiles, _ray_tiles(rng, rng.choice([0.0, 0.02, 0.12]) if wall is None else wall))
+        ctx.w32(c + 0x14, tiles)
+        ctx.w32(c + 0x10, 0x800b0000 + 0x800 * i)
+        ctx.w16(c + 0x24, 1 if rng.random() < present else 0)
+        ctx.w16(c + 0x26, 1 if rng.random() < visible else 0)
+        x0, z0 = rng.randrange(0, 32), rng.randrange(0, 32)
+        for off, v in ((0x1C, x0), (0x1E, rng.choice([x0 + rng.randrange(-1, 8), 31, x0])), (0x20, z0), (0x22, rng.choice([z0 + rng.randrange(-1, 8), 31, z0]))):
+            ctx.w16(c + off, v & 0xffff)
+
+
+def ray_walk(ctx):
+    """func_80025CCC: a ray from a point in the 3x3 cells in any direction."""
+    rng = ctx.rng
+    _ray_cells(ctx)
+    pos = ctx.scratch(16)
+    ctx.w32(pos, rng.randrange(-0x8000, 0x18000))
+    ctx.w32(pos + 4, rng.getrandbits(32))
+    ctx.w32(pos + 8, rng.randrange(-0x8000, 0x18000))
+    ctx.args[0] = rng.choice([0, 0x400, 0x800, 0xc00, 0x1000, 0x200, 0x600, 0xa00, 0xe00, rng.getrandbits(16), rng.getrandbits(16), rng.getrandbits(32)])
+    ctx.args[1] = pos
+    ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 5, 8, 16, 32, 0x100, 0x400, 0x1000, rng.randrange(0, 0x3000), rng.randrange(0, 0x800)])
+
+
+def ray_seen(ctx):
+    """func_80025AE8 / func_80025BC8: a point near the middle cell of the map, the map position of that cell."""
+    rng = ctx.rng
+    _ray_cells(ctx, visible=0.7)
+    pos = ctx.scratch(16)
+    x = rng.randrange(-0x10000, 0x20000) if rng.random() < 0.8 else rng.getrandbits(32)
+    z = rng.randrange(-0x10000, 0x20000) if rng.random() < 0.8 else rng.getrandbits(32)
+    ctx.w32(pos, x); ctx.w32(pos + 8, z)
+    ctx.args[0] = pos
+    sx, sz = x - (1 << 32) if x & 0x80000000 else x, z - (1 << 32) if z & 0x80000000 else z
+    idx = ((sx >> 15) + ((sz >> 15) << 7)) & 0xffff
+    idx = idx - 0x10000 if idx & 0x8000 else idx
+    row = int(idx / 128)
+    col = idx - (row << 7)
+    ctx.w16(ctx.sym['D_8006A022'], (row - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
+    ctx.w16(ctx.sym['D_8006A020'], (col - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
+    ctx.rets['func_80025AE8'] = lambda m: m.rng.getrandbits(32)
+
+
+def ray_clear(ctx):
+    """func_80025BE8: cells that are present and visible, with the covered part of their tiles."""
+    _ray_cells(ctx, present=0.85, visible=0.85)
+
+
+def flag_byte(ctx):
+    ctx.w8(ctx.sym['D_8006A038'], ctx.rng.choice([0, 1, 5, 0xff, ctx.rng.getrandbits(8)]))
+
+
+def six_objects(ctx):
+    for i in range(6):
+        ctx.w16(ctx.sym['D_8006A1F0'] + 0x11CC * i, ctx.rng.choice([0, 0, 0, 1, 2, 3, ctx.rng.getrandbits(16)]))
+
+
+def axis_vector(ctx):
+    """func_80029750: a vector of three s16 and a result matrix apart from each other."""
+    rng = ctx.rng
+    v = ctx.scratch(8)
+    for k in range(3): ctx.w16(v + 2 * k, rng.choice([0, 0x1000, -0x1000, 0x7fff, -0x8000, rng.getrandbits(16), rng.randrange(-4096, 4096)]))
+    ctx.args[1] = v
+    ctx.args[2] = ctx.scratch(0x20)
+
+
 SETUPS = {
     'func_8003C23C': tex_setup_set,
     'Texture_Bounds_Handler': tex_bounds,
@@ -682,6 +766,13 @@ SETUPS = {
     'Models_Setup': models_setup,
     'func_8004AA24': screen_fx,
     'func_8002634C': ray_cone,
+    'func_80028E08': flag_byte,
+    'func_800293C0': six_objects,
+    'func_80029750': axis_vector,
+    'func_80025CCC': ray_walk,
+    'func_80025AE8': ray_seen,
+    'func_80025BC8': ray_seen,
+    'func_80025BE8': ray_clear,
     'func_80028B88': mocap_draw,
     'func_80029ABC': mocap_skeleton,
     'func_8002D7B0': display_init,

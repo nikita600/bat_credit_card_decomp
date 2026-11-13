@@ -222,3 +222,214 @@ void func_8002634C(void)
     D_8006A098 = req.v34;
     D_80069FC8 = req.s3E;
 }
+
+/* The tiles of a cell are 32 x 32 words: bit 31 = already seen, bits 4..16 = model to draw (0x1FFF = none),
+ * bits 0..3 = walls (1 = -z, 2 = +x, 4 = +z, 8 = -x). */
+#define TILE_SEEN 0x80000000
+#define NO_MODEL 0x1FFF
+
+/* Marks a tile as seen and the first time adds its model to the list of the cell. Returns the wall bits. */
+static u32 ray_visit(RayCell *cell, u32 *tile)
+{
+    u32 w = *tile;
+
+    if (!(w & TILE_SEEN)) {
+        u32 model;
+
+        w |= TILE_SEEN;
+        *tile = w;
+        model = (w >> 4) & NO_MODEL;
+        if (model != NO_MODEL) {
+            *cell->listEnd++ = model;
+        }
+    }
+    return w & 0xF;
+}
+
+/* 0x80025AD4 */
+u32 *func_80025AD4(u32 *p)
+{
+    *p = 0;
+    return p;
+}
+
+/* Whether the tile at a point has been seen in the current pass (0 for points outside the 3x3 cells). */
+// 0x80025AE8
+u32 func_80025AE8(Vec3 *p)
+{
+    s32 x = p->x;
+    s32 z = p->z;
+    int idx = (s16)((x >> 15) + ((z >> 15) << 7));
+    int row = idx / 128;
+    u32 rowOff = (u16)(row - D_8006A022 + 1);     /* 0..2 for the three rows around the middle one */
+    u32 colOff;
+    RayCell *cell;
+
+    if (rowOff >= 3) {
+        return 0;
+    }
+    colOff = (u16)(idx - (row << 7) - D_8006A020 + 1);
+    if (colOff >= 3) {
+        return 0;
+    }
+    cell = &D_800619F8[3 * rowOff + colOff];
+    if (cell->visible == 0) {
+        return 0;
+    }
+    return ((u32 *)cell->f14)[((x >> 10) & 0x1F) | ((z >> 5) & 0x3E0)] >> 31;
+}
+
+/* 0x80025BC8 */
+u16 func_80025BC8(Vec3 *p)
+{
+    return func_80025AE8(p);
+}
+
+/* Clears the "seen" bit of all tiles in the covered part of every visible cell. */
+// 0x80025BE8
+void func_80025BE8(void)
+{
+    int i;
+
+    for (i = 0; i < 9; i++) {
+        RayCell *cell = &D_800619F8[i];
+        u32 *row;
+        int rows, cols;
+
+        if (cell->present != 1 || cell->visible != 1) {
+            continue;
+        }
+        row = (u32 *)cell->f14 + (cell->zLo << 5) + cell->xLo;
+        rows = (s16)(cell->zHi - cell->zLo + 1);
+        cols = (s16)(cell->xHi - cell->xLo + 1);
+        if (rows <= 0) {
+            continue;
+        }
+        do {
+            if (cols > 0) {
+                int c = cols;
+                u32 *t = row;
+
+                do {
+                    *t++ &= ~TILE_SEEN;
+                } while ((s16)--c > 0);
+            }
+            row += 32;
+            rows--;
+        } while ((s16)rows > 0);
+    }
+}
+
+/* Walks a ray from `pos` in direction `angle` over the 32 x 32 tiles of the cells (1024 units each),
+ * `len` units long (scaled by the major axis), and adds the model of every tile it crosses to the list of
+ * the cell it is in. Stops at a wall or when the next cell is not present. */
+// 0x80025CCC
+void func_80025CCC(int angle, Vec3 *pos, int len)
+{
+    int sinA = WAVE(angle);
+    int cosA = WAVE((s16)angle + 0x400);
+    int zMajor = (sinA < 0 ? -sinA : sinA) < (cosA < 0 ? -cosA : cosA);
+    int mj, mn, a, b, absA, steps, dist, step, slope;
+    int majFlag, minFlag, majCell, minCell, majI, minI, prev;
+    int x, z;
+    RayCell *cell;
+    u32 *tiles;
+    u32 w, model;
+
+    if (zMajor) {
+        mj = pos->z;
+        mn = pos->x;
+        a = cosA;
+        b = sinA;
+    } else {
+        mj = pos->x;
+        mn = pos->z;
+        a = sinA;
+        b = cosA;
+    }
+    absA = a < 0 ? -a : a;
+    steps = (s16)((MUL(len, absA) >> 12) - 1);
+
+    if (a >= 0) {
+        dist = ~mj & 0x3FF;
+        step = 1;
+        mj |= 0x3FF;
+        majFlag = zMajor ? 4 : 2;
+        majCell = zMajor ? 3 : 1;
+        slope = a == 0 ? 0 : (b << 10) / a;
+    } else {
+        dist = mj & 0x3FF;
+        step = -1;
+        mj &= ~0x3FF;
+        majFlag = zMajor ? 1 : 8;
+        majCell = zMajor ? -3 : -1;
+        slope = -(b << 10) / a;
+    }
+    mn += MUL(slope, dist) >> 10;
+    if (slope >= 0) {
+        minFlag = zMajor ? 2 : 4;
+        minCell = zMajor ? 1 : 3;
+    } else {
+        minFlag = zMajor ? 8 : 1;
+        minCell = zMajor ? -1 : -3;
+    }
+
+    x = zMajor ? mn : mj;
+    z = zMajor ? mj : mn;
+    cell = &D_800619F8[4 + (x >> 15) + 3 * (z >> 15)];
+    if (cell->present == 0) {
+        return;
+    }
+    tiles = (u32 *)cell->f14;
+    majI = ((zMajor ? z : x) >> 10) & 0x1F;
+    minI = ((zMajor ? x : z) >> 10) & 0x1F;
+
+#define TILE_AT() (zMajor ? (majI << 5) + minI : (minI << 5) + majI)
+    if (steps > 0) {
+        do {
+            if (ray_visit(cell, &tiles[TILE_AT()]) & majFlag) {
+                return;
+            }
+            majI += step;
+            prev = mn;
+            if (majI & 0x20) {
+                RayCell *next = cell + majCell;
+
+                if (next->present == 0) {
+                    return;
+                }
+                cell = next;
+                tiles = (u32 *)cell->f14;
+                majI &= 0x1F;
+            }
+            mn += slope;
+            if ((mn ^ prev) & 0x400) {
+                if (ray_visit(cell, &tiles[TILE_AT()]) & minFlag) {
+                    return;
+                }
+                if ((mn ^ prev) & 0x8000) {
+                    RayCell *next = cell + minCell;
+
+                    if (next->present == 0) {
+                        return;
+                    }
+                    cell = next;
+                    tiles = (u32 *)cell->f14;
+                }
+                minI = (mn >> 10) & 0x1F;
+            }
+        } while (--steps > 0);
+    }
+
+    /* the tile where the ray ends: only marked, walls do not matter */
+    w = tiles[TILE_AT()];
+    if ((s32)w < 0) {
+        return;
+    }
+    tiles[TILE_AT()] = w | TILE_SEEN;
+    model = (w >> 4) & NO_MODEL;
+    if (model != NO_MODEL) {
+        *cell->listEnd++ = model;
+    }
+#undef TILE_AT
+}

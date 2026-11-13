@@ -672,4 +672,16 @@ void func_80029538(int angle, Matrix *m);
 void func_800295B0(int a, int b, int c, Matrix *m);
 void func_80029750(int value, void *extra, Matrix *m);
 void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones);
+/* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
+extern u16 D_8006A020, D_8006A022;     /* column / row of the middle cell in the map */
+u32 *func_80025AD4(u32 *p);
+void func_80025AE0(void);
+u32 func_80025AE8(Vec3 *p);
+u16 func_80025BC8(Vec3 *p);
+void func_80025BE8(void);
+/* text_80028E08: small math and state helpers */
+extern u8 D_8006A038;
+extern u8 D_8006A1F0[];          /* six objects 0x11CC bytes apart, a u16 flag word at the start of each */
+u8 func_80028E08(void);
+int func_800293C0(void);
 #endif
