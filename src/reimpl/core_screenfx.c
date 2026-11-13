@@ -1,0 +1,107 @@
+/* source/core/screenfx.c: reimplementation (behaviour-equivalent, not byte-matching). */
+#include "game.h"
+
+#define FX_FAIL(line) CORE_ASSERT_FAIL(D_80069F44, D_80024A04, D_800249EC, line)
+
+/* Colour of one gradient corner: a wave table entry scaled by `scale` (fixed point, 12 bits). */
+static u8 fx_shade(u32 phase, int scale)
+{
+    int level = (D_80062C50[phase & 0xFFF] / 300 + 0x5A) & 0xFF;
+
+    return (u8)(level * scale / 4096);
+}
+
+/* One step of the screen effect: while the state is 0x1B..0x1C the value popped from the stack moves by
+ * the delta below it, bounded by the limit of the level; then two gradient bars are drawn from the
+ * value and the (animated) random phases, and value and delta are pushed back.
+ * Returns 2 when the value ran below zero (effect finished), 0 otherwise. */
+// 0x8004AA24
+int func_8004AA24(ScreenFx *fx)
+{
+    u32 *noise = fx->noise;
+    LevelInfo *level = (LevelInfo *)D_800D26F8[0]->field38;
+    int levelIdx = 3;
+    int value, delta, mult, i;
+    Rect rect;
+    u8 colors[16];
+
+    if (D_800D28C7[0] != 0x12) {
+        levelIdx = func_80032CCC(level->f28);
+    }
+
+    if (fx->state == 3) {
+        for (i = 0; i < 4; i++) {
+            noise[i] = func_8004F924() & 0xFFF;
+        }
+        fx->state = 0x1B;
+        if (fx->sp >= 8) {
+            FX_FAIL(0x216);
+        }
+        fx->stack[fx->sp++] = 0;
+        if (fx->sp >= 8) {
+            FX_FAIL(0x217);
+        }
+        fx->stack[fx->sp++] = 0x28;
+    }
+
+    fx->sp--;
+    delta = fx->stack[fx->sp];
+    fx->sp--;
+    value = fx->stack[fx->sp];
+
+    if (fx->state >= 0x1B && fx->state < 0x1D) {
+        value += delta;
+        if (delta < 0) {
+            if (value < (int)D_80062B58[(u8)levelIdx]) {
+                if (value < 0) {
+                    D_80069F40 &= 0xFFFD;
+                    return 2;
+                }
+                value = D_80062B58[(u8)levelIdx];
+                fx->state = 0x1D;
+            }
+        } else if ((int)D_80062B58[(u8)levelIdx] < value) {
+            value = D_80062B58[(u8)levelIdx];
+            fx->state = 0x1D;
+        }
+    }
+
+    delta = 0;
+    if (value < (int)D_80062B58[(u8)levelIdx]) {
+        delta = 0x23;
+        fx->state = 0x1B;
+    }
+    if ((int)D_80062B58[(u8)levelIdx] < value) {
+        delta = -0x50;
+        fx->state = 0x1C;
+    }
+
+    for (i = 0, mult = 0x9A; i < 4; i += 2, noise += 2, mult += 0x14) {
+        int height = mult * value / 4096;
+
+        height -= func_800AA348();
+        rect.x = 0;
+        rect.y = 0;
+        rect.w = 0x140;
+        rect.h = height;
+
+        noise[0] = (noise[0] + 0x28 + (func_8004F924() & 7)) & 0xFFF;
+        noise[1] = (noise[1] + 0x28 + (func_8004F924() & 7)) & 0xFFF;
+        colors[0] = colors[1] = colors[2] = fx_shade(noise[0], value);
+        colors[4] = colors[5] = colors[6] = fx_shade(noise[1], value);
+        colors[3] = colors[7] = 0;
+        colors[8] = colors[9] = colors[10] = colors[11] = 0;
+        colors[12] = colors[13] = colors[14] = colors[15] = 0;
+        func_8002B8A8(&rect, colors, 0x800);
+    }
+
+    if (fx->sp >= 8) {
+        FX_FAIL(0x281);
+    }
+    fx->stack[fx->sp++] = value;
+    if (fx->sp >= 8) {
+        FX_FAIL(0x282);
+    }
+    fx->stack[fx->sp++] = delta;
+    return 0;
+}

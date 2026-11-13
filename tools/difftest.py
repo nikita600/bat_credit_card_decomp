@@ -32,7 +32,7 @@ MASK = {'u8': 0xff, 's8': 0xff, 'u16': 0xffff, 's16': 0xffff}
 REG = lambda n: getattr(sys.modules['unicorn.mips_const'], 'UC_MIPS_REG_%d' % n)
 
 
-VARIADIC = set()
+VARIADIC = {}                 # name -> index of the format string argument
 
 
 def load_protos():
@@ -49,8 +49,8 @@ def load_protos():
                 t = re.sub(r'\b\w+\s*(\[\])?$', '', p).strip() if re.search(r'\w+\s*(\[\])?$', p) and ' ' in p.strip() or '*' in p else p
                 types.append(t.replace(' ', ''))
             if types and types[-1] == '...':          # variadic: the format string decides how many arguments count
+                VARIADIC[name] = len(types) - 2
                 types = types[:-1] + ['int'] * (4 - len(types) + 1)
-                VARIADIC.add(name)
             protos[name] = (ret.replace(' ', ''), types)
     for f in files:
         for m in re.finditer(r'typedef\s+([\w\s\*]+?)\(\s*\*\s*(\w+)\s*\)\s*\(([^)]*)\)\s*;', open(f, encoding='utf8').read()):
@@ -106,10 +106,33 @@ def _strcpy(m, a):
     m.uc.reg_write(REG(2), a[0])
 
 
+def _sprintf(m, a):
+    fmt, vals = cstr(m.uc, a[1], 80), list(a[2:])
+    def one(mt):
+        v = vals.pop(0) if vals else 0
+        conv = mt[2]
+        if conv == b'c': return bytes([v & 0xff])
+        if conv == b's': return cstr(m.uc, v, 40)
+        v = v - (1 << 32) if conv == b'd' and v & 0x80000000 else v
+        return (b'%' + mt[1] + b'd') % v
+    out = re.sub(rb'%([-0-9]*)([cdsu])', one, fmt) + bytes([0])
+    m.uc.mem_write(a[0] & 0x1fffffff, out)
+    m.uc.reg_write(REG(2), len(out) - 1)
+
+
 # libc functions that the game reaches through BIOS calls cannot run in the emulator: done natively.
-NATIVE = {'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+NATIVE = {'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint'}
+
+
+def fit_ret(ret, val):
+    """A real callee returns a value that fits its return type (the caller may rely on it being extended)."""
+    val &= 0xffffffff
+    if ret == 's16': val = val & 0xffff; return (val - 0x10000 if val & 0x8000 else val) & 0xffffffff
+    if ret == 's8': val = val & 0xff; return (val - 0x100 if val & 0x80 else val) & 0xffffffff
+    if ret in ('u16', 'u8'): return val & MASK[ret]
+    return val
 
 
 class Ctx:
@@ -159,16 +182,21 @@ class Machine:
             v = self.reg(4 + i) if i < 4 else struct.unpack('<I', uc.mem_read((sp + 16 + 4 * (i - 4)) & 0x1fffffff, 4))[0]
             args.append(v & MASK.get(t, 0xffffffff))
         if name in VARIADIC and args:
+            fi = VARIADIC[name]
             try:
-                f = bytes(uc.mem_read(self.reg(4) & 0x1fffffff, 80)).split(bytes([0]))[0]
-                n = 1 + len(re.findall(rb'%[^%]', f.replace(b'%%', b'')))
-                args = args[:max(1, min(n, 4))]
+                f = bytes(uc.mem_read(self.reg(4 + fi) & 0x1fffffff, 80)).split(bytes([0]))[0]
+                n = fi + 1 + len(re.findall(rb'%[^%]', f.replace(b'%%', b'')))
+                args = args[:max(fi + 1, min(n, 4))]
             except UcError:
                 pass
         raw = [self.reg(4 + i) for i in range(4)]
         nbytes = STACK_ARGS.get(name, {})
-        args = [(('stk', bytes(uc.mem_read(v & 0x1fffffff, nbytes[i])) if i in nbytes else ('stk', cstr(uc, v, 8)))
-                 if STACK_LO <= v < STACK_TOP else v) for i, v in enumerate(args)]
+        def stack_arg(i, v):
+            n = nbytes.get(i)
+            if n is None: return ('stk', cstr(uc, v, 8))
+            segs = n if isinstance(n, list) else [n if isinstance(n, tuple) else (0, n)]    # (skip, count) pieces that are meaningful
+            return ('stk', b''.join(bytes(uc.mem_read((v + sk) & 0x1fffffff, c)) for sk, c in segs))
+        args = [stack_arg(i, v) if STACK_LO <= v < STACK_TOP else v for i, v in enumerate(args)]
         self.trace.append((name, tuple(args)))
         if name in NATIVE:
             NATIVE[name](self, raw)
@@ -177,9 +205,9 @@ class Machine:
             self.halted = True; uc.emu_stop(); return
         r = self.rng.random()
         if name in self.rets:
-            uc.reg_write(REG(2), self.rets[name](self) & 0xffffffff)
+            uc.reg_write(REG(2), fit_ret(ret, self.rets[name](self)))
             return
-        uc.reg_write(REG(2), 0 if r < 0.35 else self.rng.choice([1, 2, 0xff, 0x100]) if r < 0.6 else self.rng.getrandbits(32))
+        uc.reg_write(REG(2), fit_ret(ret, 0 if r < 0.35 else self.rng.choice([1, 2, 0xff, 0x100]) if r < 0.6 else self.rng.getrandbits(32)))
 
 
 def _lane(zero, small, ptr, rnd):
@@ -366,7 +394,7 @@ def test_function(n):
         for st, en in ranges:                       # swap in the C code, then restore the stubs inside those ranges
             ram_n[st:en] = new[st + hdr_off:en + hdr_off]
         for ad in stubs:
-            if any(st <= (ad & 0x1fffffff) < en for st, en in ranges):
+            if any(st < (ad & 0x1fffffff) + 8 and (ad & 0x1fffffff) < en for st, en in ranges):     # the stub is 8 bytes
                 struct.pack_into('<II', ram_n, ad & 0x1fffffff, 0x03e00008, 0)
         ra = execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n])
         rb = execute(ram_n, stubs, protos, addr, seed, args, rets, saved, protos[n])

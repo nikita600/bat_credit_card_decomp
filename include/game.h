@@ -252,5 +252,206 @@ void func_800A524C(void);
 void func_800A5B0C(void);
 void func_800A4404(void *a);
 
+/* PsyQ calls used by the loading screen (the SDK itself is not part of this repository). */
+typedef struct Rect { s16 x, y, w, h; } Rect;      /* PsyQ RECT */
+int sprintf(char *dst, const char *fmt, ...);
+void DrawPrim(void *prim);
+void SetDispMask(int mask);
+void LoadImage(Rect *rect, void *data);
+void SetDefDispEnv(void *env, int x, int y, int w, int h);
+void SetDefDrawEnv(void *env, int x, int y, int w, int h);
+void PutDispEnv(void *env);
+void PutDrawEnv(void *env);
 
+/* PsyQ POLY_F4: flat shaded quad; `len` is the number of words after the tag. */
+typedef struct PolyF4 {
+    u8 tagPad[3];
+    u8 len;
+    u8 r, g, b, code;
+    s16 x0, y0, x1, y1, x2, y2, x3, y3;
+} PolyF4;
+
+/* source/core/loadscr.c */
+extern char D_80024A70[];        /* "source/core/loadscr.c" */
+extern Rect D_800720E8[];        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
+extern u16 D_80069F58[];         /* file id of the loading screen, by D_800D28C3 / by the id's high nibble */
+extern char D_80069F60[];        /* "LE%c%d" */
+extern char D_80069F68[];        /* "LOD0" */
+extern char D_80069F70[];        /* "PAP%d" */
+extern u16 D_80062B74[];         /* loading screen description by id: low byte = number, bits 8..11 = file */
+extern u16 D_80061C86[];         /* both lie outside gp range: array form, use [0] */
+extern u16 D_80061C88[];
+extern u16 D_8007C76C[];
+extern u16 D_8007C76E[];
+extern u32 D_800D2A94[];
+extern u8 D_800D28DB[];
+char *func_8002C56C(void);
+int func_8004F924(void);
+int func_8004FA00(void *a);
+void func_8004F99C(void *src, void *dst);
+void func_8004F558(void);
+void Asset_Setup(AssetEntry *entry);
+void func_8004C6E8(Rect *rect, const u8 *rgb);
+int func_8004C5B0(void);
+void LoadScreenHandler(u32 flags, u16 id);
+
+/* source/core/movie.c */
+extern char D_80024A5C[];        /* "source/core/movie.c" */
+extern void *D_80069F4C;         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
+extern u16 D_80083038[];         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
+
+typedef struct MovieDesc {
+    u32 unk0;
+    const char *path;            /* name of the movie file on the disc */
+} MovieDesc;
+
+/* State shared with the decoder interrupts. */
+typedef struct MovieState {
+    u16 abort;                   /* set from outside to stop playback */
+    u16 pad2;
+    s16 shown;                   /* index of the display environment on screen */
+    s16 inIdx;                   /* which of inBuf is fed to the decoder */
+    s16 outIdx;
+    u16 pad0A;
+    u32 inBuf[2];
+    u32 outBuf[2];
+    u8 disp[2][20];              /* DISPENV x 2 */
+} MovieState;
+extern MovieState D_80083058;
+
+typedef s16 (*MovieCb)(void);    /* returns non-zero to stop playback */
+
+int DecDCTvlcBuild(void *buf);
+int CdSearchFile(void *file, const char *name);
+void DecDCTin(void *data, int mode);
+void DecDCTout(void *data, int size);
+void func_8004BC24(MovieDesc *movie, int a, int b);
+s16 func_8004C114(void *file);
+int func_8004C1C8(void);
+void func_8004C2B0(void);
+int func_8004C484(void);
+int func_8004C3DC(void);
+void func_8004C320(void);
+int func_8004C3D4(s16 *flag);
+void func_8004BFF8(int a, int b);
+s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout);
+
+/* source/core/psx.c */
+extern char D_800234B8[];        /* "source/core/psx.c" */
+
+/* Ordering table + primitive buffer descriptor handed out by func_8002D6A0. */
+typedef struct OtBuf {
+    u32 *ot;
+    u32 length;
+    u32 f08;
+    u32 f0C;
+    u32 f10;
+} OtBuf;
+
+/* One of the two display buffers (0xB8 bytes each, at D_80072078). */
+typedef struct DrawBuf {
+    u8 disp[0x14];               /* DISPENV */
+    s16 clipX, clipY, clipW, clipH;   /* DRAWENV.clip, the DRAWENV (0x5C bytes) starts here */
+    u8 drawPad[0x2A - 0x1C];
+    u8 dtd, dfe, isbg, r0, g0, b0;
+    u8 drawRest[0x70 - 0x30];
+    Rect view;                   /* D_800720E8 for buffer 0 */
+    Rect area;                   /* D_800720F0 for buffer 0 */
+    u8 pad80[0x94 - 0x80];
+    u32 slots[8];                /* [4] = primitive buffer (OtBuf), [7] = second OtBuf, all zeroed at init */
+    struct DrawBuf *next;        /* the other buffer */
+} DrawBuf;
+extern DrawBuf D_80072078[2];
+extern DrawBuf *D_8006A090;      /* buffer on screen */
+extern DrawBuf *D_8006A0A0;      /* buffer drawn into */
+extern u32 D_8006A08C, D_8006A094, D_8006A098, D_8006A09C, D_80069FC8, D_80069FCC;
+
+void ClearOTagR(u32 *ot, int length);
+OtBuf *func_8002D6A0(int a, int size);
+void func_8004DB24(Rect *rect);
+void func_8004E4EC(Rect *rect, int w, int h);
+void func_8002D7B0(void);
+
+/* source/core/screenfx.c */
+extern char D_800249EC[];        /* "source/core/screenfx.c" */
+extern char D_80024A04[];        /* "%s" nl "%s, %ld" nl nl */
+extern char D_80069F44[];        /* "%s" nl */
+extern s16 D_80062C50[];         /* 4096 entries, a wave (sine-like) table */
+extern u16 D_80062B58[];         /* limit by level */
+extern u16 D_80069F40;           /* flags, bit 1 is cleared when the effect hits its lower end */
+extern u8 D_800D28C7[];          /* outside gp range, use [0] */
+
+/* Effect object: a tiny stack machine (stack of 8 values at +0x0C, depth in sp) plus its state. */
+typedef struct ScreenFx {
+    u8 pad0[0x0C];
+    s32 stack[8];
+    u32 pad2C;
+    u16 sp;                      /* depth of the stack */
+    u16 state;                   /* 3 = start, 0x1B..0x1D = running */
+    u8 pad34[4];
+    u32 *noise;                  /* 4 words of per-effect random phase */
+} ScreenFx;
+typedef struct LevelInfo {
+    u8 pad0[0x28];
+    s16 f28;
+} LevelInfo;
+
+int func_80032CCC(int a);
+s16 func_800AA348(void);
+void func_8002B8A8(Rect *rect, const u8 *colors, int z);
+int func_8004AA24(ScreenFx *fx);
+
+/* source/core/models.c */
+extern char D_80024290[];        /* "source/core/models.c" */
+extern IList D_8007D488[];       /* model list; [0].slots maps a model number to an index into D_8007D490 (outside gp range, use [0]) */
+extern struct ModelEntry **D_8007D490[];   /* entries by index, [0] */
+extern struct ModelEntry *D_80069E9C;      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
+extern u16 D_8006A0C8;           /* generation counter written to new entries */
+extern u8 D_80062920[], D_80061BDC[];      /* IFF handler tables */
+u32 Model_AddEntryFunc(IList *list, int id, int arg);
+
+/* One loaded model (0x28 bytes). */
+typedef struct ModelEntry {
+    u8 flags;                    /* bit 1 = allocated from the heap, 0x1C copied from the header, 0x40 small model */
+    u8 level;                    /* generation, see D_8006A0C8 */
+    u16 link;                    /* 0xFFFF = none */
+    u8 pad4;
+    u8 tag;
+    u8 f6, f7;                   /* 0xFF */
+    void *data;                  /* 8: header data of the model, 0 = not in use */
+    void *unk;                   /* 0xC */
+    void *verts;                 /* 0x10: vertex data, 0 = not in use */
+    void *arr5;                  /* 0x14 */
+    void *arr6;                  /* 0x18 */
+    s16 bound[6];                /* 0x1C: header values, the last three negated */
+} ModelEntry;
+
+/* Header of a model chunk (0x14 bytes, the data follows). */
+typedef struct ModelHeader {
+    u16 count;                   /* low 12 bits: number of vertices, high 4 bits: flags */
+    s16 size;
+    u8 texture;                  /* texture page index */
+    u8 pad5;
+    u16 b[6];                    /* 6: bounds */
+    u8 pad12[2];                 /* 0x12 as u16: flag, see Model_Handler */
+} ModelHeader;
+
+int Textures_GetTexPage(int index);
+int Texture_GetUnkOffset(int page);
+void func_80027278(ModelEntry *entry);
+void func_80046190(IList *list, u32 index, ModelsTestFn fn);
+u32 func_80039750(IList *list, int id, int arg);
+void func_8004F1F8(int a);
+void func_8004F620(void);
+void Actors_Empty(void);
+int func_8003ABC4(void);
+void func_8003AB28(u32 num);
+void func_8003ABDC(u32 level);
+void func_8003AC80(void);
+void func_8003ADEC(void);
+void Model_Setup(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6, void *unk, ModelHeader *hdr);
+ModelEntry *Model_Handler(ModelHeader *hdr, const char *id, u32 size, u32 arg);
+int Model_Handler_2(ModelHeader *hdr, const char *id, u32 size, u32 arg);
+int func_8003AFF4(ModelHeader *hdr, const char *id, u32 size, u32 arg);
+void *Models_Setup(int file, const u8 *sub);
 #endif

@@ -164,7 +164,244 @@ def main_loop(ctx):
     ctx.rets['func_800A524C'] = late
 
 
+def draw_buffers(ctx):
+    """func_8004C5B0: two draw buffers side by side (the valid case), swapped, or damaged."""
+    rng = ctx.rng
+    base = ctx.sym['D_800720E8']
+    w = rng.choice([256, 320, 640])
+    x0, y = rng.choice([0, 0, 16, 320]), rng.choice([0, 240, 100])
+    x1 = x0 + w
+    if rng.random() < 0.5:
+        x0, x1 = x1, x0
+    rects = [[x0, y, w, 240], [x1, y, w, 240]]
+    r = rng.random()
+    if r < 0.15: rects[1][1] += rng.choice([1, -1, 240])      # different y
+    elif r < 0.30: rects[rng.randrange(2)][0] += rng.choice([1, -1, 7])     # not adjacent
+    elif r < 0.35: rects[0][0] = rects[1][0]
+    for i, (x, yy, ww, hh) in enumerate(rects):
+        for k, v in enumerate((x, yy, ww, hh)):
+            ctx.w16(base + 0xB8 * i + 2 * k, v)
+
+
+def load_screen(ctx):
+    """LoadScreenHandler: screen selection state, strings and allocations behind the stubs."""
+    rng = ctx.rng
+    ctx.args[0] = rng.getrandbits(32) if rng.random() < 0.3 else rng.choice([0, 4, 5, 0xc, 1])
+    ctx.args[1] = rng.choice([0, 1, 2, 3, 5, 9, 10, 11, 25, 40, 0xffff])
+    # the description of the chosen screen: low byte = number (9, 10 and 99 are the edges of the digit logic)
+    ctx.w16(ctx.sym['D_80062B74'] + 2 * ctx.args[1], rng.choice([0xffff, rng.getrandbits(16), (rng.randrange(16) << 8) | rng.choice([0, 1, 9, 10, 11, 99, 255])]))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 3, 0xff]))
+    ctx.w32(ctx.sym['Core_State'], rng.choice([0, 6, 11, 12, 13, 14, 17]))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x4000, 0xffffffff, 0x3fff]))
+    ctx.w8(ctx.sym['D_800D28DB'], rng.choice([0, 0x80, 0x81, 0xff]))
+    ctx.w16(ctx.sym['D_8007C76C'], rng.choice([0xffff, 0, 3, 9, 10, 11, 25, 99, 0x8000]))
+    ctx.w16(ctx.sym['D_8007C76E'], rng.choice([0xffff, 0, 1, 12, 100]))
+    names = [ctx.scratch(16) for _ in range(4)]
+    for a in names:
+        ctx.wbytes(a, rng.choice([b'', b'A', b'LV01', b'XYZ12345', b'ABCDEFG'])[:7] + b'\x00')
+    pool = [ctx.scratch(32) for _ in range(6)]
+    ctx.rets['func_8002C56C'] = lambda m: m.rng.choice(names)
+    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.08 else m.rng.choice(pool)
+    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.9 else 1
+    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
+    ctx.rets['func_8004FA00'] = lambda m: m.rng.choice([0, 0x40, 0x12000])
+    ctx.rets['func_8004C5B0'] = lambda m: m.rng.choice([0, 1])
+
+
+def movie_play(ctx):
+    """func_8004B7B4: decoder state, timing and the stubs that steer the playback loop."""
+    rng = ctx.rng
+    st = ctx.sym['D_80083058']
+    ctx.w16(st, rng.choice([0, 0, 0, 1, 0xffff]))                 # abort flag
+    ctx.w16(st + 4, rng.choice([0, 1, 1, 2, 0xffff]))             # display env shown
+    ctx.w16(st + 6, rng.choice([0, 1, 0xffff]))                   # in / out buffer indices
+    ctx.w16(st + 8, rng.choice([0, 1, 0xffff]))
+    ctx.w16(ctx.sym['D_80083038'], rng.choice([0, 1, 5, 0xffff]))
+    ctx.args[4] = rng.choice([0, 10, 0xfffffff0, 0x7fffffff, 100, rng.getrandbits(32)])
+    ctx.rets['VSync'] = lambda m: m.rng.choice([0, 5, 50, 1000, 0xfffffff0, m.rng.getrandbits(32)])
+    ctx.rets['CdSearchFile'] = lambda m: 0 if m.rng.random() < 0.15 else 1
+    ctx.rets['func_8004C114'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice([1, 0x10000, 0x10001])
+    ctx.rets['func_8004C1C8'] = lambda m: 0 if m.rng.random() < 0.35 else 1
+    ctx.rets['func_8004C3D4'] = lambda m: m.rng.choice([0, 0, 0, 1, 2, 3, 0x10000])
+
+
+def display_init(ctx):
+    """func_8002D7B0: the buffer allocator (func_8002D6A0) hands out descriptors, sometimes nothing."""
+    rng = ctx.rng
+    pool = []
+    for _ in range(6):
+        a = ctx.scratch(0x14)
+        for k in range(5):
+            ctx.w32(a + 4 * k, rng.getrandbits(32))
+        pool.append(a)
+    ctx.rets['func_8002D6A0'] = lambda m: 0 if m.rng.random() < 0.12 else m.rng.choice(pool)
+
+
+def screen_fx(ctx):
+    """func_8004AA24: effect object near its limits, level selection and the stack depth edges."""
+    import struct
+    rng = ctx.rng
+    fx = ctx.scratch(0x40)
+    ctx.args[0] = fx
+    noise = ctx.scratch(0x20)
+    for k in range(4): ctx.w32(noise + 4 * k, rng.getrandbits(32))
+    ctx.w32(fx + 0x38, noise)
+    scene, level = ctx.scratch(0x40), ctx.scratch(0x40)
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(scene + 0x38, level)
+    ctx.w16(level + 0x28, rng.getrandbits(16))
+    idx = rng.choice([0, 1, 3, 5, 12, 255])
+    fixed = rng.choice([0x12, 0x12, 0, 5])
+    ctx.w8(ctx.sym['D_800D28C7'], fixed)
+    ctx.w16(ctx.sym['D_80069F40'], rng.getrandbits(16))
+    ctx.rets['func_80032CCC'] = lambda m: idx
+    limit = struct.unpack_from('<H', ctx.ram, ctx.sym['D_80062B58'] - 0x80000000 + 2 * (3 if fixed == 0x12 else idx))[0]
+    state = rng.choice([3, 3, 0x1B, 0x1B, 0x1C, 0x1D, 0, 0x20, 0xffff])
+    sp = rng.choice([2, 2, 3, 4, 7, 8, 9, 0, 1]) if state != 3 else rng.choice([0, 1, 5, 6, 7, 8, 10])
+    ctx.w16(fx + 0x30, sp)
+    ctx.w16(fx + 0x32, state)
+    delta = rng.choice([0x23, -0x50, 0x23, -0x50, 5, -5, 0, 1, -1, rng.randrange(-300, 300)])
+    value = rng.choice([limit - 1, limit, limit + 1, limit - delta, limit - delta - 1, limit - delta + 1, 0, -1, 100, 0x7fffffff, rng.randrange(-100, 5000)])
+    for k in range(8): ctx.w32(fx + 0x0C + 4 * k, rng.randrange(-1000, 5000))
+    # the state is 3: two values are pushed first, so the pair read afterwards is (0, 0x28) or what lies below
+    if state != 3 and 2 <= sp <= 9:
+        ctx.w32(fx + 0x0C + 4 * (sp - 1), delta)
+        ctx.w32(fx + 0x0C + 4 * (sp - 2), value)
+    elif state == 3 and sp >= 2:
+        ctx.w32(fx + 0x0C + 4 * (sp - 1), delta)         # not read: overwritten by the pushes, kept for the in-between cases
+
+
+def _model_world(ctx, with_entries=True, null_chance=0.15):
+    """Model list as the models code sees it: slot table (0x260 bytes), entry pointers and a few entries."""
+    rng = ctx.rng
+    slots = ctx.scratch(0x260 + 16)
+    table = ctx.scratch(4 * 40)
+    entries = [ctx.scratch(0x30) for _ in range(6)]
+    ctx.w32(ctx.sym['D_8007D488'] + 4, slots)             # IList.slots (D_8007D48C)
+    ctx.w32(ctx.sym['D_8007D490'], table)
+    ctx.w8(ctx.sym['D_8007D488'] + 2, rng.choice([5, 40, 255]))   # count
+    ctx.w8(ctx.sym['D_8007D488'] + 3, rng.choice([0, 1, 4]))      # cursor
+    for i in range(0x260 + 16):
+        ctx.w8(slots + i, rng.choice([0, 0, 1, 2, 3, 4, 5, 6, 7, 20, 39]))
+    for i in range(40):
+        ptr = 0 if rng.random() < null_chance else rng.choice(entries)
+        ctx.w32(table + 4 * i, ptr)
+    for e in entries:
+        ctx.w8(e, rng.getrandbits(8))
+        ctx.w8(e + 1, rng.choice([0, 1, 2, 5, 9, 0xff]))
+        ctx.w32(e + 8, rng.choice([0, 0, rng.getrandbits(32)]))
+        ctx.w32(e + 0x10, rng.choice([0, 0, rng.getrandbits(32)]))
+    return entries
+
+
+def models_gen(ctx):
+    ctx.w16(ctx.sym['D_8006A0C8'], ctx.rng.choice([0, 1, 0xfffe, 0xffff, 0x1234]))
+
+
+def model_handler_2(ctx):
+    pass
+
+
+def model_handler(ctx):
+    rng = ctx.rng
+    _model_world(ctx)
+    hdr = ctx.scratch(0x40)
+    ctx.args[0] = hdr
+    ctx.args[1] = ctx.scratch(16)
+    ctx.wbytes(ctx.args[1], bytes([77, 49, 50, 0]))
+    ctx.w16(hdr, rng.choice([0, 1, 5, 0x8003, 0xf0ff, 0x1000]))        # count/flags
+    ctx.w16(hdr + 2, rng.choice([0, 1, 3, 0xffff, 0x8000]))             # size (s16)
+    ctx.w8(hdr + 4, rng.getrandbits(8))
+    ctx.w16(hdr + 0x12, rng.choice([0, 0, 1, 0xffff]))
+    ctx.rets['Core_NumStrToInt'] = lambda m: m.rng.choice([0, 1, 2, 5, 0x1f, 0x20, 0x2f, 0x30, 0x25f, 0xffff, 0x10001, 0xfffffffd])
+    ctx.rets['Textures_GetTexPage'] = lambda m: m.rng.choice([0, 1, 4, 4, 7])
+
+
+def model_handler_wrap(ctx):
+    ents = _model_world(ctx)
+    ctx.rets['Model_Handler'] = lambda m: ents[m.rng.randrange(len(ents))]
+
+
+def model_setup(ctx):
+    rng = ctx.rng
+    ents = _model_world(ctx)
+    hdr = ctx.scratch(0x40)
+    ctx.args[7] = hdr
+    ctx.args[0] = rng.choice([0, 1, 5, 0x20, 0x25, 0x2f, 0x30, 0x1f, 0x10000, 0x10020, 7, 0x100])
+    ctx.args[1] = rng.getrandbits(16)
+    data, verts, arrb = ctx.scratch(0x80), ctx.scratch(0x80), ctx.scratch(0x80)
+    ctx.args[2], ctx.args[3], ctx.args[4] = data, verts, arrb
+    ctx.args[5] = rng.choice([0, ctx.scratch(0x20)])
+    ctx.args[6] = rng.getrandbits(32)
+    ctx.w16(hdr, rng.choice([0, 1, 2, 3, 0x8003, 0xf002]))
+    ctx.w16(hdr + 2, rng.choice([0, 1, 0x17, 0x18, 0x19, 0xffff, 0x8000]))
+    ctx.w8(hdr + 4, rng.getrandbits(8))
+    for k in range(6): ctx.w16(hdr + 6 + 2 * k, rng.choice([0, 1, 5, 0xfffc, 0x8000, 0x7fff, rng.getrandbits(16)]))
+    for k in range(0, 0x80, 2):
+        for base in (verts, arrb): ctx.w16(base + k, rng.choice([0, 1, 3, 4, 7, 0xfffd, 0xfffc, 0x8000, 0x7fff, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['Core_Flags'], rng.choice([0, 0x40, 0x40, 0xffffffff, 0x3f]))
+    pool = ctx.scratch(0x28 * 3)
+    ctx.w32(ctx.sym['D_80069E9C'], rng.choice([0, 0, pool]))
+    ctx.w16(ctx.sym['D_8006A0C8'], rng.getrandbits(16))
+    alloc = ctx.scratch(0x40)
+    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else alloc
+    ctx.rets['Textures_GetTexPage'] = lambda m: m.rng.choice([0, 1, 4, 4, 7])
+
+
+def model_release(ctx):
+    rng = ctx.rng
+    _model_world(ctx)
+    ctx.args[0] = rng.choice([0, 1, 5, 0x30, 0x25f, 0x10003, 7])
+    ctx.w16(ctx.sym['D_8006A0C8'], rng.getrandbits(16))
+
+
+def model_release_all(ctx):
+    rng = ctx.rng
+    _model_world(ctx, null_chance=0.0)
+    ctx.args[0] = rng.choice([0, 1, 2, 5, 9, 0xff, 0x101, 0xffff])
+    ctx.w16(ctx.sym['D_8006A0C8'], rng.getrandbits(16))
+
+
+def model_create_32(ctx):
+    rng = ctx.rng
+    _model_world(ctx, null_chance=rng.choice([0.0, 0.5, 1.0]))
+    ctx.w16(ctx.sym['D_8006A0C8'], rng.choice([0, 7, 0xffff]))
+    alloc = ctx.scratch(0x40)
+    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.03 else alloc
+
+
+def model_detach_32(ctx):
+    rng = ctx.rng
+    _model_world(ctx, null_chance=rng.choice([0.0, 0.0, 0.3]))
+
+
+def models_setup(ctx):
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([0, 1, 5, 20, 100])
+    ctx.args[1] = ctx.scratch(16)
+    buf = ctx.scratch(0x40)
+    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0, 0x100, 0x20000])
+    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else buf
+    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.85 else 1
+
+
 SETUPS = {
+    'func_8003ABC4': models_gen,
+    'Model_Handler_2': model_handler_2,
+    'func_8003AFF4': model_handler_wrap,
+    'Model_Handler': model_handler,
+    'Model_Setup': model_setup,
+    'func_8003AB28': model_release,
+    'func_8003ABDC': model_release_all,
+    'func_8003AC80': model_create_32,
+    'func_8003ADEC': model_detach_32,
+    'Models_Setup': models_setup,
+    'func_8004AA24': screen_fx,
+    'func_8002D7B0': display_init,
+    'func_8004B7B4': movie_play,
+    'func_8004C5B0': draw_buffers,
+    'LoadScreenHandler': load_screen,
     'func_8002BC98': main_scene_wait,
     'Core_MainLoop': main_loop,
     'Menus_Push': menus_depth,
@@ -184,4 +421,11 @@ SETUPS = {
 # {callee: {argument index: byte count}}
 STACK_ARGS = {
     'IFF_Setup': {2: 2},
+    'Models_AddEntry': {2: 4},                   # pointer to a local pointer variable
+    'CdSearchFile': {0: 0}, 'func_8004C114': {0: 0}, 'func_8004C3D4': {0: 2},     # CdlFILE not filled by the stubs / the stop code
+    'func_8002B8A8': {0: 8, 1: [(0, 3), (4, 3), (8, 3), (12, 3)]},     # rect, rgb of the 4 corners (pad bytes are not set)
+    'DrawPrim': {0: (4, 20)},                    # POLY_F4 without its tag (the tag address field is not set)
+    'LoadImage': {0: 8},                         # RECT
+    'func_8004C6E8': {0: 8, 1: 3},               # RECT, rgb
+    'SetDefDispEnv': {0: 0}, 'SetDefDrawEnv': {0: 0}, 'PutDispEnv': {0: 0}, 'PutDrawEnv': {0: 0},   # uninitialised env on the stack
 }

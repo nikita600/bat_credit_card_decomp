@@ -1,0 +1,165 @@
+/* source/core/loadscr.c: reimplementation (behaviour-equivalent, not byte-matching). */
+#include "game.h"
+
+/* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
+#define DRAWBUF(i) ((Rect *)((u8 *)D_800720E8 + (i) * 0xB8))
+
+/* Returns which of the two draw buffers D_800720E8[] is the one to draw into: the two display rectangles
+ * must share their y and lie side by side, anything else is fatal. */
+// 0x8004C5B0
+int func_8004C5B0(void)
+{
+    int back = !(DRAWBUF(0)->x < DRAWBUF(1)->x);
+    Rect *cur = DRAWBUF(back);
+    Rect *other = DRAWBUF(1 - back);
+
+    if (DRAWBUF(0)->y != DRAWBUF(1)->y) {
+        CORE_FAIL(D_80024A70, 0x94);
+    }
+    if (cur->x + cur->w != other->x) {
+        CORE_FAIL(D_80024A70, 0x9B);
+    }
+    return back;
+}
+
+/* Fills the rectangle `rect` with the colour `rgb` (3 bytes) using a flat quad and waits for the GPU. */
+// 0x8004C6E8
+void func_8004C6E8(Rect *rect, const u8 *rgb)
+{
+    PolyF4 poly;
+
+    poly.x0 = rect->x;
+    poly.y0 = rect->y;
+    poly.x1 = rect->x + rect->w;
+    poly.y1 = rect->y;
+    poly.x2 = rect->x;
+    poly.y2 = rect->y + rect->h;
+    poly.x3 = rect->x + rect->w;
+    poly.y3 = rect->y + rect->h;
+    poly.r = rgb[0];
+    poly.g = rgb[1];
+    poly.b = rgb[2];
+    poly.len = 5;
+    poly.code = 0x28;
+    DrawPrim(&poly);
+    DrawSync(0);
+}
+
+/* Shows a loading screen: picks the screen image (one or two compressed pictures in the file of the
+ * current level) by `flags` and `id`, decompresses them, puts the first one on the free draw buffer,
+ * draws a progress bar frame and releases everything again. */
+// 0x8004C7BC
+void LoadScreenHandler(u32 flags, u16 id)
+{
+    char name[8];                /* name of the main picture in the file */
+    char name2[8];               /* name of the second (overlay) picture, empty = none */
+    u8 disp[20];                 /* DISPENV */
+    u8 draw[92];                 /* DRAWENV */
+    Rect bar, area, image;
+    u8 color[3];
+    void *packed, *unpacked, *packed2 = NULL, *unpacked2 = NULL;
+    AssetEntry *entry;
+    s16 pick = -1;
+    int back;
+
+    name2[0] = 0;
+    name[0] = 0;
+    entry = &D_80061CB0[D_80069F58[D_800D28C3[0]]];
+    D_80061C88[0] = 0;
+    D_80061C86[0] = 0;
+
+    if ((u32)(Core_State - 12) >= 2) {
+        if (!(D_800D2A94[0] & 0x4000) && (flags & 4)) {
+            pick = (D_800D28DB[0] < 0x81) ? D_8007C76C[0] : D_8007C76E[0];
+        }
+    }
+
+    if (pick == -1) {
+        s16 info = D_80062B74[id];
+        u16 number;
+
+        if (info == pick) {
+            sprintf(name, D_80069F68);
+            name2[0] = 0;
+        } else {
+            number = info & 0xFF;
+            entry = &D_80061CB0[D_80069F58[(info >> 8) & 0xF]];
+            sprintf(name, D_80069F60, number < 10 ? 'V' : number / 10 + '0', number % 10);
+        }
+    } else {
+        u16 v;
+
+        strcpy(name2, func_8002C56C());
+        v = func_8004F924();
+        sprintf(name, D_80069F70, v % 3);
+        if (pick >= 10) {
+            name2[2] = pick / 10 + '0';
+        }
+        name2[3] = pick % 10 + '0';
+    }
+
+    back = (u16)func_8004C5B0();
+    image.x = DRAWBUF(back)->x;
+    image.y = DRAWBUF(back)->y;
+    image.w = 0x280;
+    image.h = 0xF0;
+
+    if (name[0] == 0) {
+        CORE_FAIL(D_80024A70, 0x126);
+    }
+    packed = Memory_Alloc(Mcd_GetSubFileSize((u32)entry, (const u8 *)name));
+    if (Asset_Setup_2(entry, packed, (const u8 *)name) != 0) {
+        CORE_FAIL(D_80024A70, 0x12B);
+    }
+    unpacked = Memory_Alloc(func_8004FA00(packed));
+    if (unpacked == NULL) {
+        CORE_FAIL(D_80024A70, 0x130);
+    }
+    func_8004F99C(packed, unpacked);
+
+    if (name2[0] != 0) {
+        packed2 = Memory_Alloc(Mcd_GetSubFileSize((u32)entry, (const u8 *)name2));
+        if (Asset_Setup_2(entry, packed2, (const u8 *)name2) != 0) {
+            CORE_FAIL(D_80024A70, 0x13C);
+        }
+        unpacked2 = Memory_Alloc(func_8004FA00(packed2));
+        if (unpacked2 == NULL) {
+            CORE_FAIL(D_80024A70, 0x141);
+        }
+        func_8004F99C(packed2, unpacked2);
+    }
+
+    SetDispMask(0);
+    area.x = image.x;
+    area.y = image.y + 0x45;
+    area.w = 0x280;
+    area.h = 0x64;
+    LoadImage(&image, unpacked);
+    if (name2[0] != 0) {
+        LoadImage(&area, unpacked2);
+    }
+
+    SetDefDispEnv(disp, image.x, image.y, image.w, image.h);
+    SetDefDrawEnv(draw, image.x, image.y, image.w, image.h);
+    DrawSync(0);
+    VSync(0);
+    PutDispEnv(disp);
+    PutDrawEnv(draw);
+
+    bar.x = 0x76;
+    bar.y = 0xD6;
+    bar.w = 0x194;
+    bar.h = 7;
+    color[0] = color[1] = color[2] = 0x1E;
+    func_8004C6E8(&bar, color);
+    SetDispMask(1);
+
+    if (name2[0] != 0) {
+        Asset_Clean_Data(packed2);
+        Asset_Clean_Data(unpacked2);
+    }
+    Asset_Clean_Data(packed);
+    Asset_Clean_Data(unpacked);
+    Asset_Setup(entry);
+    func_8004F558();
+}

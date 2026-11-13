@@ -59,7 +59,7 @@ void func_8003E5BC(void)
 }
 
 // 0x8004C3D4
-int func_8004C3D4(void)
+int func_8004C3D4(s16 *flag)
 {
     return 2;
 }
