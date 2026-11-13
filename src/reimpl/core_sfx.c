@@ -45,7 +45,7 @@ void SFX_Setup(int file, const u8 *sub, int slot)
 
     entry = &D_80061CB0[file];
     size = Mcd_GetSubFileSize((u32)entry, sub);
-    if (!(Sfx_Flags & 1)) {
+    if (!(Sfx_Flags[0] & 1)) {
         return;
     }
     if (size <= 0) {

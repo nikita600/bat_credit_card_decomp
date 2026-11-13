@@ -196,7 +196,7 @@ int IFF_Setup(const u8 *data, const IffChunkDef *table, u32 arg);
 /* source/core/sfx.c */
 extern char D_80024708[];        /* "source/core/sfx.c" */
 extern s32 Sfx_Handles[];        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
-extern u16 Sfx_Flags;            /* bit 0 = sound loading enabled */
+extern u16 Sfx_Flags[];          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
 extern IffChunkDef D_80062994[]; /* chunk handlers of a sound bank (SFX_Handler is one of them) */
 int Core_NumStrToInt(const char *s);
 s32 func_8003F7D4(int number, const u8 *data, s32 current);
