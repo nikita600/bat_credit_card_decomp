@@ -50,10 +50,13 @@ typedef struct IList {
     u8 count;                   /* ids go from 1 to count */
     u8 cursor;
     u8 *slots;
+    void **entries;             /* 0x08: entry pointers by index; only the model list (D_8007D488) has it */
 } IList;
 
 /* Returns non-zero (low 16 bits) when `id` is acceptable. */
 typedef u32 (*ModelsTestFn)(IList *list, int id, int arg);
+/* Called by func_80046190 with the list and the id that is being released; the result is ignored. */
+typedef void (*ModelsFreeFn)(IList *list, int id);
 
 /* Debug text: these words hold pointers to constant strings. */
 extern char Debug_FmtLine[];     /* "%s" + newline */
@@ -458,9 +461,9 @@ typedef struct ModelHeader {
 int Textures_GetTexPage(int index);
 void *Texture_GetUnkOffset(int page);
 void func_80027278(ModelEntry *entry);
-void func_80046190(IList *list, u32 index, ModelsTestFn fn);
-u32 func_80039750(IList *list, int id, int arg);
-void func_8004F1F8(int a);
+void func_80046190(IList *list, u32 index, ModelsFreeFn fn);
+void func_80039750(IList *list, int id);
+u16 func_8004F1F8(int a);
 void func_8004F620(void);
 void Actors_Empty(void);
 int func_8003ABC4(void);

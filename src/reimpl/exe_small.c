@@ -1,0 +1,598 @@
+/* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const */
+/* Small leaf functions of the main EXE (getters, setters, byte helpers) from many segments.
+ * Reimplementation (behaviour-equivalent, not byte-matching).
+ * Left in asm because the C does not fit the slot with GCC 10 (the original compiler folded the high half of an
+ * array address into the index add, GCC emits an extra addiu; a load-use nop is not filled either):
+ * nAsset_Exist, func_80032CCC, func_8003FBF8, func_8003FC1C, func_8003FC38, func_800433B0, Asset_Clean_Data,
+ * func_8002C81C (loop shape), func_80031FF4 (falls through into _SsVmDamperOff).
+ * Not here: func_80020000 / func_80032214 / func_80050300 (fragments without a return, they run into the next
+ * function), func_800201C4 (hand-written, uses the caller's s1) and RenderPolys_2 (see exe_stubs.c). */
+#include "game.h"
+
+/* ---- globals local to this file (scalars outside the gp range are declared as arrays, see game.h) ---- */
+extern u16 D_8006A0C0;           /* a counter/state, 0xFF is never stored */
+extern u16 D_80069E84;
+extern u8 D_80069EC0;            /* packed: (value >> 1) + 0x60 */
+extern u32 D_8006A0D0;
+extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
+extern u32 D_8006A0E0;
+extern u16 D_80069F0C;
+extern u16 D_800629A4, D_800629A6, D_800629F8;
+extern u32 D_800629FC[];         /* indexed by a signed halfword */
+extern u32 D_800626EC[];         /* names, indexed by D_8006A080 */
+extern u32 D_8006A0F4, D_8006A0F8;
+extern s16 D_8006A0FC;
+extern u16 D_8006A0E8, D_8006A0EA, D_8006A0EC;
+extern u16 D_80069F3C, D_80069F3E, D_80069F40;
+extern u32 D_80069F48;
+extern u32 D_8006A120, D_8006A12C, D_8006A130, D_8006A134, D_8006A138;
+extern u16 D_8006A128, D_80069F94, D_80069FAA, D_80069FAC, D_80069FE4, D_8006A154;
+extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
+extern u32 D_8007C878[], D_8007C87C[];       /* outside gp range: array form, use [0] */
+extern u16 D_8007C880[];
+extern u16 D_80080870[], D_80080872[];
+extern u16 D_80083028[];
+extern u32 D_80084890[];         /* 6 words */
+extern u32 D_800848B4[];
+
+/* Four pointer hops from an object to a table size, see func_80038FBC. */
+typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
+typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
+typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
+typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
+
+/* Singly linked list node and a cursor over it (head at +0, current at +8). */
+typedef struct LNode { struct LNode *next; } LNode;
+typedef struct LCursor {
+    LNode *head;
+    u32 unk4;
+    LNode *cur;
+    u32 unkC;
+} LCursor;
+
+/* Swaps the first two bytes. */
+// 0x800273F0
+void nAsset_nEntrySetup(u8 *p)
+{
+    u8 t = p[0];
+
+    p[0] = p[1];
+    p[1] = t;
+}
+
+/* Name of the current message, NULL for the 0xFF "none" id. */
+// 0x8002C56C
+char *func_8002C56C(void)
+{
+    if (D_8006A080 == 0xFF) {
+        return NULL;
+    }
+    return (char *)D_800626EC[D_8006A080];
+}
+
+// 0x8002C59C
+u16 func_8002C59C(void)
+{
+    return ++D_8006A082;
+}
+
+// 0x80032004
+void _SsVmDamperOff(void)
+{
+    D_8007C880[0] = 0;
+}
+
+// 0x80032014
+void func_80032014(u32 a, u32 b, int c)
+{
+    D_8007C878[0] = a;
+    D_8007C87C[0] = b;
+    D_8007C880[0] = c;
+}
+
+/* Stores the value unless it is 0xFF. */
+// 0x800321B0
+void func_800321B0(int a)
+{
+    if ((u16)a != 0xFF) {
+        D_8006A0C0 = a;
+    }
+}
+
+// 0x800321CC
+u16 func_800321CC(void)
+{
+    return D_8006A0C0;
+}
+
+// 0x800376C4
+void func_800376C4(int a)
+{
+    D_80069E84 = a;
+}
+
+// 0x800376D0
+u16 func_800376D0(void)
+{
+    return D_80069E84;
+}
+
+/* Is `index` below the size of the table that hangs four pointers deep off `obj`? (`unused` is not read.) */
+// 0x80038FBC
+int func_80038FBC(void *unused, HostObj *obj, int index)
+{
+    return (u16)index < obj->mid->holder->table->count;
+}
+
+// 0x8003970C
+int func_8003970C(int a)
+{
+    return (u16)(a - 0x5A) < 10;
+}
+
+/* Clears entry `id` of the entry pointers of a model list (the free callback of func_80046190). */
+// 0x80039750
+void func_80039750(IList *list, int id)
+{
+    list->entries[(u16)id] = NULL;
+}
+
+// 0x800397C0
+void func_800397C0(struct ModelEntry *pool)
+{
+    D_80069E9C = pool;
+}
+
+/* Entry of model number `id` in the model list. */
+// 0x8003A704
+struct ModelEntry *Models_GetEntry(int id)
+{
+    return D_8007D490[0][D_8007D488[0].slots[(u16)id]];
+}
+
+/* Slots 0x80..0x89 all map to slot 3, anything else is unchanged. */
+// 0x8003C134
+int func_8003C134(int a)
+{
+    if ((u32)(a - 0x80) < 10) {
+        return 3;
+    }
+    return a;
+}
+
+// 0x8003D4D8
+void func_8003D4D8(int a)
+{
+    D_80069EC0 = ((a & 0xFF) >> 1) + 0x60;
+}
+
+// 0x8003D4F0
+int func_8003D4F0(void)
+{
+    return ((D_80069EC0 - 0x60) << 1) & 0xFE;
+}
+
+// 0x8003D508
+u8 func_8003D508(void)
+{
+    return D_80069EC0;
+}
+
+// 0x8003D724
+void func_8003D724(u32 a)
+{
+    D_8006A0D0 = a;
+}
+
+// 0x8003D730
+void func_8003D730(int a, int b, int c, int d)
+{
+    D_8006A0D8 = a;
+    D_8006A0DA = b;
+    D_8006A0DC = c;
+    D_8006A0DE = d;
+}
+
+/* Replaces D_8006A0E0 only while D_80069F0C is non-zero; returns the previous value. */
+// 0x8003D780
+u32 func_8003D780(u32 a)
+{
+    u32 old = D_8006A0E0;
+
+    if (D_80069F0C != 0) {
+        D_8006A0E0 = a;
+    }
+    return old;
+}
+
+/* Bit 0 set, bits 3 and 4 clear. */
+// 0x8003E8E8
+int func_8003E8E8(const u16 *flags)
+{
+    u32 v = *flags;
+
+    if ((v & 1) == 0 || (v & 8) != 0) {
+        return 0;
+    }
+    return (v & 0x10) == 0;
+}
+
+// 0x8003EC60
+void func_8003EC60(void)
+{
+    Menus_Depth = 0;
+}
+
+/* Toggles bit 1. */
+// 0x8003EC6C
+void func_8003EC6C(u16 *p)
+{
+    *p ^= 2;
+}
+
+/* Makes `menu` the only entry of the menu stack. */
+// 0x8003EC80
+void func_8003EC80(u32 menu)
+{
+    Menus_Current = menu;
+    Menus_Stack[0] = menu;
+    Menus_Depth = 1;
+}
+
+// 0x8003EC9C
+u32 func_8003EC9C(void)
+{
+    return Menus_Current;
+}
+
+/* Stores a new value, returns the old one. */
+// 0x8003FBE4
+u16 func_8003FBE4(int a)
+{
+    u16 old = D_800629A4;
+
+    D_800629A4 = a;
+    return old;
+}
+
+// 0x80040120
+u16 func_80040120(void)
+{
+    return D_80080870[0];
+}
+
+// 0x80040160
+u16 func_80040160(void)
+{
+    return D_80080872[0];
+}
+
+// 0x80040368
+int func_80040368(int a)
+{
+    return ((u16)a >> 2) + 0x320;
+}
+
+// 0x80041178
+u16 func_80041178(void)
+{
+    return D_800629A6;
+}
+
+// 0x80041188
+void func_80041188(int a)
+{
+    D_800629A6 = a;
+}
+
+// 0x80041CDC
+void func_80041CDC(u16 *p)
+{
+    *p = 0xFFFF;
+}
+
+/* Adds D_8006A0FC to D_8006A0F4 when `a` is 1. */
+// 0x80042710
+void func_80042710(int a)
+{
+    if (a == 1) {
+        D_8006A0F4 += D_8006A0FC;
+    }
+}
+
+// 0x80042738
+void func_80042738(void)
+{
+    D_8006A0F4 = -1;
+    D_8006A0F8 = -1;
+    D_8006A0EA = 0;
+    D_8006A0EC = 0;
+}
+
+// 0x80043030
+u16 func_80043030(void)
+{
+    return D_8006A0E8;
+}
+
+// 0x800433CC
+int func_800433CC(int a)
+{
+    return a == 4 || a == 7;
+}
+
+/* Resets the "none" markers of an object. */
+// 0x80043484
+void func_80043484(u8 *obj)
+{
+    *(u16 *)(obj + 0x98) = 0xFFFF;
+    *(u16 *)(obj + 0x9A) = 0xFFFF;
+    *(u16 *)(obj + 0x96) = 0xFFFF;
+    *(u16 *)(obj + 0x0C) = 0xFFFF;
+    obj[0x9E] = 0x80;
+    obj[0x9F] = 0x80;
+    obj[0xA0] = 0x80;
+    obj[0xA1] = 0x80;
+}
+
+// 0x80044460
+void func_80044460(void)
+{
+    D_800629F8 = 0;
+}
+
+// 0x80044470
+void func_80044470(void)
+{
+    D_800629F8 = 1;
+}
+
+/* Default values of a 5 byte record. */
+// 0x800445DC
+void func_800445DC(u8 *p)
+{
+    p[1] = 0x7F;
+    p[0] = 0;
+    p[2] = 0x40;
+    p[3] = 0;
+    p[4] = 0;
+}
+
+// 0x8004A720
+int func_8004A720(void)
+{
+    return D_80069F3E >= 2;
+}
+
+// 0x8004A734
+u16 func_8004A734(void)
+{
+    return D_80069F3C;
+}
+
+// 0x8004B604
+void func_8004B604(u32 a)
+{
+    D_80069F48 = a;
+}
+
+// 0x8004B610
+void func_8004B610(void)
+{
+    D_80069F40 = 0;
+}
+
+// 0x8004C484
+int func_8004C484(void)
+{
+    return D_80083028[0] ? 3 : 2;
+}
+
+// 0x8004CE78
+void func_8004CE78(int a)
+{
+    D_80061C86[0] = a;
+}
+
+// 0x8004D034
+void Asset_SetLoadFunc(u32 fn)
+{
+    D_8006A120 = fn;
+}
+
+// 0x8004D040
+void func_8004D040(u32 a)
+{
+    D_8006A12C = a;
+}
+
+// 0x8004D04C
+void func_8004D04C(u32 a)
+{
+    D_8006A130 = a;
+}
+
+// 0x8004D058
+void func_8004D058(u32 a)
+{
+    D_8006A134 = a;
+}
+
+// 0x8004D190
+void func_8004D190(int a)
+{
+    D_8006A128 = a & 0x3F;
+}
+
+// 0x8004D1A0
+int func_8004D1A0(void)
+{
+    return D_80069F94 & 0x3F;
+}
+
+// 0x8004DB24
+void func_8004DB24(Rect *rect)
+{
+    *(u32 *)((u8 *)rect + 0x20) = 6;
+}
+
+/* Post-increment counter. */
+// 0x8004E0F4
+u32 func_8004E0F4(void)
+{
+    return D_8006A138++;
+}
+
+// 0x8004E10C
+void func_8004E10C(u32 a)
+{
+    D_8006A138 = a;
+}
+
+// 0x8004E7B4
+u16 func_8004E7B4(int a)
+{
+    u16 old = D_80069FAA;
+
+    D_80069FAA = a;
+    return old;
+}
+
+// 0x8004E7C4
+u16 func_8004E7C4(int a)
+{
+    u16 old = D_80069FAC;
+
+    D_80069FAC = a;
+    return old;
+}
+
+/* Little-endian 32-bit value (bytes are read one by one, no alignment needed). */
+// 0x8004E864
+int func_8004E864(void *data)
+{
+    const u8 *p = (const u8 *)data;
+
+    return p[0] + (p[1] << 8) + (p[2] << 16) + (p[3] << 24);
+}
+
+/* Big-endian 32-bit value. */
+// 0x8004E890
+u32 Core_SwapUint(const u8 *p)
+{
+    return (p[0] << 24) + (p[1] << 16) + (p[2] << 8) + p[3];
+}
+
+/* Byte copy, forwards. */
+// 0x8004F190
+void Core_CopyTo(u8 *dst, const u8 *src, u32 n)
+{
+    while (n != 0) {
+        *dst++ = *src++;
+        n--;
+    }
+}
+
+/* memset */
+// 0x8004F1B8
+void func_8004F1B8(u8 *dst, u32 n, int value)
+{
+    while (n != 0) {
+        *dst++ = value;
+        n--;
+    }
+}
+
+// 0x8004F1D8
+void func_8004F1D8(u8 *dst, u32 n)
+{
+    while (n != 0) {
+        *dst++ = 0;
+        n--;
+    }
+}
+
+// 0x8004F1F8
+u16 func_8004F1F8(int a)
+{
+    u16 old = D_80069FE4;
+
+    D_80069FE4 = a;
+    return old;
+}
+
+/* Sets each of the three words unless its argument is -1. */
+// 0x8004F2E8
+void func_8004F2E8(int a, int b, int c)
+{
+    if (a != -1) {
+        D_80069FD8 = a;
+    }
+    if (b != -1) {
+        D_80069FDC = b;
+    }
+    if (c != -1) {
+        D_80069FE0 = c;
+    }
+}
+
+// 0x8004F854
+u16 func_8004F854(void)
+{
+    return ++D_8006A154;
+}
+
+// 0x8004F8CC
+void func_8004F8CC(const u32 *src)
+{
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        D_80084890[i] = src[i];
+    }
+}
+
+// 0x80050094
+int func_80050094(void)
+{
+    return 0;
+}
+
+// 0x800502F0
+void func_800502F0(void)
+{
+}
+
+// 0x8005030C
+void GsSetNearClip(u32 z)
+{
+    D_800848B4[0] = z;
+}
+
+// 0x800506D0
+void func_800506D0(LCursor *c)
+{
+    c->head = NULL;
+    c->unk4 = 0;
+    c->cur = NULL;
+    c->unkC = 0;
+}
+
+/* Rewinds the cursor to the head; returns the head. */
+// 0x80050740
+LNode *func_80050740(LCursor *c)
+{
+    c->cur = c->head;
+    return c->head;
+}
+
+/* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
+// 0x80050758
+LNode *func_80050758(LCursor *c)
+{
+    if (c->cur != NULL) {
+        c->cur = c->cur->next;
+        return c->cur;
+    }
+    return NULL;
+}

@@ -30,3 +30,4 @@ func_8002CDB8
 func_8002CE7C
 @core_map
 @text_8002DBF0
+@exe_small

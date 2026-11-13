@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 142 | 41892 |
+| verified | 217 | 44772 |
 | converted, untested | 0 | 0 |
-| todo | 1776 | 451904 |
+| todo | 1701 | 449024 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -26,7 +26,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | core_ilist | verified | 1 | 1 |  |
 | core_loadscr | verified | 3 | 3 |  |
 | core_main | verified | 2 | 2 |  |
-| core_map | verified | 33 | 33 |  |
+| core_map | verified | 35 | 35 |  |
 | core_mcdfile | verified | 1 | 1 |  |
 | core_menus | verified | 2 | 2 |  |
 | core_models | verified | 10 | 10 |  |
@@ -37,6 +37,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | core_sfx | verified | 3 | 3 |  |
 | core_strings | verified | 2 | 2 |  |
 | core_textures | verified | 14 | 14 |  |
+| exe_small | verified | 73 | 73 |  |
 | exe_stubs | verified | 16 | 16 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
@@ -48,8 +49,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | module | file | todo funcs | todo bytes | done funcs |
 |---|---|---:|---:|---:|
-| main | text_* | 621 | 125528 | 62 |
-| main | core_map | 2 | 1196 | 33 |
+| main | text_* | 548 | 123844 | 135 |
 | ovl1 | text_* | 39 | 11508 | 0 |
 | ovl1 | ovl1_frontend | 49 | 21492 | 0 |
 | ovl1 | ovl1_logos | 1 | 288 | 0 |

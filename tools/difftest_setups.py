@@ -1037,7 +1037,26 @@ def chunk_request(ctx):
     ctx.args[3] = arg
 
 
+def copy_small(ctx):
+    """Core_CopyTo / memset-like helpers: a small length (0 included) and non-overlapping buffers."""
+    rng = ctx.rng
+    n = rng.choice([0, 1, 2, 3, 7, 16, 33, rng.randrange(64)])
+    a, b = ctx.scratch(64), ctx.scratch(64)
+    ctx.args[0], ctx.args[1], ctx.args[2] = a, b, n
+
+
+def list_free(ctx):
+    """func_80039750: a model list whose entry pointers live in scratch RAM (random pointers hit code)."""
+    rng = ctx.rng
+    lst, tab = ctx.scratch(16), ctx.scratch(0x400)
+    ctx.w32(lst + 8, tab)
+    ctx.args[0] = lst
+    ctx.args[1] = rng.choice([0, 1, 5, 0xFF, 0x100, 0x1FF, rng.getrandbits(8), rng.getrandbits(12)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
+
+
 SETUPS = {
+    'func_80039750': list_free,
+    'Core_CopyTo': copy_small,
     'func_8003C23C': tex_setup_set,
     'Texture_Bounds_Handler': tex_bounds,
     'Texture_CLUT_Handler': tex_clut,
