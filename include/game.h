@@ -519,6 +519,8 @@ typedef struct ScreenFx {
 typedef struct LevelInfo {
     u8 pad0[0x28];
     s16 f28;
+    u8 pad2A[0x22];
+    u32 f4C;                     /* non-zero while the level has the game paused or running a cutscene (music stays) */
 } LevelInfo;
 
 int func_80032CCC(int a);
@@ -836,7 +838,13 @@ int func_80042EAC(const u8 *p);
 void func_80042ED0(void);
 void func_80042F38(u16 volume);
 void func_80042F70(u16 volume);
-void func_80043080(int a);
+void func_80043080(u16 a);
+void func_8004303C(void);
+void func_80043390(void);
+void func_80042738(void);
+void func_800430C0(int a);
+void func_8004328C(int n);
+u16 func_80040160(void);
 void func_80043144(void);
 void func_80043240(void);
 void func_800456D4(int handle);

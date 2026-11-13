@@ -98,9 +98,40 @@ def _one_byte(uc, v):
     return raw[:2] if raw[0] == 1 else raw[:1]
 
 
+
+def cd_music(ctx):
+    """func_8004303C .. func_80043390: level kind, level object and queue object, music id."""
+    cd_common(ctx)
+    rng = ctx.rng
+    s = ctx.sym
+    ctx.w8(s['D_800D28C7'], rng.choice([0, 0x10, 0x11, 0x12, 1, 9, rng.getrandbits(8)]))
+    ctx.w16(s['D_8007C76A'], rng.choice([0xFFFF, 0, 1, 0x2005, 0x4000, rng.getrandbits(16)]))
+    ctx.w16(s['D_80080872'], rng.choice([0, 0x1000, 0x800, rng.getrandbits(16)]))
+    level = ctx.scratch(0x60)
+    ctx.w16(level + 0x28, rng.getrandbits(16))
+    ctx.w32(level + 0x4C, rng.choice([0, 0, 1]))
+    scene = ctx.scratch(0x40)
+    ctx.w32(scene + 0x38, level)
+    ctx.w32(s['D_800D26F8'], scene)
+    queue = ctx.scratch(0x20)
+    ctx.w32(queue + 0xC, rng.choice([0, 0, 1]))
+    ctx.w32(s['D_800D2AB0'], queue)
+    ctx.w32(s['D_8006A0F4'], rng.choice([-1, -1, 5]))
+    if ctx.args:
+        ctx.args[0] = rng.choice([0, 0xFF, 1, 50, 100, 0xFFFF, 14, 15, 16, 17, rng.getrandbits(8), rng.getrandbits(32)])
+    ctx.rets['func_8002CD74'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x10000, m.rng.getrandbits(16)])
+    ctx.rets['func_80040160'] = lambda m: m.rng.choice([0, 0x1000, 0xFFFF, m.rng.getrandbits(16)])
+    ctx.rets['func_80032CCC'] = lambda m: m.rng.choice([0, 1, 2, 3, 0xFF, m.rng.getrandbits(32)])
+    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 0x40, 1, 0x3F, 0x41, 0x20, 0x1F, m.rng.getrandbits(32)])
+    if ctx.rng.random() < 0.5:
+        ctx.w32(s['D_8006A0F4'], -1)
+
+
 SETUPS = {name: cd_common for name in (
     'func_800427CC', 'func_80042818', 'func_800429FC', 'func_80042A80', 'func_80042AC8', 'func_80042D34',
     'func_80042DB0', 'func_80042E54', 'func_80042ED0')}
+SETUPS.update({name: cd_music for name in (
+    'func_8004303C', 'func_80043080', 'func_800430C0', 'func_80043144', 'func_80043240', 'func_8004328C', 'func_80043390')})
 SETUPS.update({'func_80042754': cd_track, 'func_8004286C': cd_xa, 'func_80042BA4': cd_flags,
                'func_80042C10': cd_flags, 'func_80042EAC': cd_bytes, 'func_80042F38': cd_volume,
                'func_80042F70': cd_volume})

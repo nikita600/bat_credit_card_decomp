@@ -1683,3 +1683,116 @@ void func_80042F70(u16 volume)
         }
     }
 }
+
+/* ---- music control around the CD layer ---- */
+
+extern u16 D_8007C76A[];                   /* music id (flags word for func_80042C10) of the current level, 0xFFFF = none */
+extern s8 D_8006A0F0;
+extern struct { u16 index, value; } D_800629DC[];    /* per level kind: XA asset + first channel */
+typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
+extern QueueObj *D_800D2AB0[];
+
+/* Resets the CD layer and sets the default volumes. */
+// 0x8004303C
+void func_8004303C(void)
+{
+    func_80042738();
+    func_80042ED0();
+    D_8006A0EE = 0;
+    D_8006A0F0 = -1;
+    func_80042F38(0);
+    func_80042F70(ONE);
+}
+
+/* Starts the level's music, unless `a` is 0xFF. */
+// 0x80043080
+void func_80043080(u16 a)
+{
+    if (a != 0xFF && D_8007C76A[0] != 0xFFFF) {
+        func_80042C10(D_8007C76A[0]);
+    }
+}
+
+/* Sets the wanted XA volume to a percentage `a` of the music volume, in the levels that use XA. */
+// 0x800430C0
+void func_800430C0(int a)
+{
+    u32 kind = D_800D28C7[0];
+
+    if (kind == 0 || kind - 0x10 < 2) {
+        if (D_8006A0F4 != -1) {
+            D_8006A0EA = (func_80040160() * a) / 100;
+        }
+    }
+}
+
+/* Starts a random XA ambience (one of two channels) when the level is idle and nothing plays. */
+// 0x80043144
+void func_80043144(void)
+{
+    LevelInfo *level = (LevelInfo *)D_800D26F8[0]->field38;
+    u32 kind = D_800D28C7[0];
+    int idx, r;
+
+    if (kind == 0 || kind == 0x10) {
+        if (level->f4C == 0 && D_800D2AB0[0]->field0C == 0 && D_8006A0F4 == -1 &&
+            (func_8004F924() & 0x3F) == 0) {
+            idx = (u8)func_80032CCC(level->f28);
+            func_80042F38(0);
+            D_8006A0EA = 0;
+            D_8006A0EC = 0;
+            r = func_8004F924();
+            func_8004286C(&D_80061CB0[D_800629DC[idx].index], (u16)(D_800629DC[idx].value + (r & 1)));
+        }
+    }
+}
+
+// 0x80043240
+void func_80043240(void)
+{
+    u32 kind = D_800D28C7[0];
+
+    if (kind == 0 || kind - 0x10 < 2) {
+        func_800429FC();
+        func_80042F38(func_80043030());
+    }
+}
+
+/* Plays XA channel `n` (1-based; 1..15 of the first file, then the second) chosen by the current scene. */
+// 0x8004328C
+void func_8004328C(int n)
+{
+    u16 first, second, ch;
+    int s0 = n - 1;
+
+    u16 scene = func_8002CD74();
+
+    /* if-chain: a switch would make GCC emit lookup tables in .sdata */
+    if (scene == 1) {
+        first = 0x6F; second = 0x70;
+    } else if (scene == 2) {
+        first = 0x73; second = 0x74;
+    } else if (scene == 3) {
+        first = 0x75; second = 0x76;
+    } else if (scene == 4) {
+        first = 0x71; second = 0x72;
+    } else {
+        first = 0x6D; second = 0x6E;
+    }
+    func_80042A80();
+    D_8006A0EA = func_80040160();
+    D_8006A0EC = D_8006A0EA;
+    func_80042F38(D_8006A0EA);
+    ch = (u16)s0;
+    if (ch < 0xF) {
+        func_8004286C(&D_80061CB0[first], ch);
+    } else {
+        func_8004286C(&D_80061CB0[second], (u16)(s0 - 0xF));
+    }
+}
+
+// 0x80043390
+void func_80043390(void)
+{
+    func_800429FC();
+}
