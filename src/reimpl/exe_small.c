@@ -1,13 +1,6 @@
 /* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 /* Small leaf functions of the main EXE (getters, setters, byte helpers) from many segments.
  * Reimplementation (behaviour-equivalent, not byte-matching).
- * Left in asm because the C does not fit the slot with GCC 10 (the original compiler folded the high half of an
- * array address into the index add, GCC emits an extra addiu; a load-use nop is not filled either):
- * nAsset_Exist, func_80032CCC, func_8003FBF8, func_8003FC1C, func_8003FC38, func_800433B0, Asset_Clean_Data,
- * func_8002C81C (loop shape), func_80031FF4 (falls through into _SsVmDamperOff), func_80026FD0 (falls through
- * into the empty SsUtVibrateOn),
- * func_8003F3F0 / func_8003F420 (one extra register move; the C is simple: fill a SpuCommonAttr, call SpuSetCommonAttr:
- * mask 3 + mvol.left/right, or mask 0xC0 + cd.volume.left/right, set to the same s16 volume).
  * Not here: func_80020000 / func_80032214 / func_80050300 (fragments without a return, they run into the next
  * function), func_800201C4 (hand-written, uses the caller's s1) and RenderPolys_2 (see exe_stubs.c). */
 #include "game.h"
@@ -36,7 +29,16 @@ extern u16 D_8007C880[];
 extern u16 D_80080870[], D_80080872[];
 extern u16 D_80083028[];
 extern u32 D_80084890[];         /* 6 words */
+extern u32 *D_8006A150;
+extern u8 D_800234D8[];
 extern u32 D_800848B4[];
+
+/* 8 byte records at D_80070D20, the first word is non-zero when the asset exists. */
+typedef struct AssetRec8 {
+    u32 data;
+    u32 unk4;
+} AssetRec8;
+extern AssetRec8 D_80070D20[];
 
 /* Four pointer hops from an object to a table size, see func_80038FBC. */
 typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
@@ -714,4 +716,112 @@ void func_8004FC18(void)
 s16 SsGetNck(void)
 {
     return SpuGetNoiseClock();
+}
+
+/* ---- functions that do not fit their slot with this GCC (linked into the overflow area, see reimpl_build.py) ---- */
+
+// 0x80027784
+int nAsset_Exist(int id)
+{
+    return D_80070D20[(u16)id].data != 0;
+}
+
+/* Sets all 8 message usage counters to 3. */
+// 0x8002C81C
+void func_8002C81C(void)
+{
+    int i;
+
+    for (i = 7; i >= 0; i--) {
+        D_80069D94[i] = 3;
+    }
+}
+
+/* Clears the three words that func_80032014 sets. (The original only clears two and falls through into
+ * _SsVmDamperOff, which clears the third.) */
+// 0x80031FF4
+void func_80031FF4(void)
+{
+    D_8007C878[0] = 0;
+    D_8007C87C[0] = 0;
+    D_8007C880[0] = 0;
+}
+
+/* Maps bits 12..15 of a map cell to a byte through a table. */
+// 0x80032CCC
+int func_80032CCC(int cellArg)
+{
+    u32 cell = ((u32 *)D_80010000)[(s16)cellArg];
+
+    return D_800234D8[(cell >> 12) & 0xF];
+}
+
+// 0x8003FBF8
+int func_8003FBF8(int i)
+{
+    return (D_80080880[(u16)i].flags >> 2) & 1;
+}
+
+// 0x8003FC1C
+s16 func_8003FC1C(int i)
+{
+    return D_80080880[(u16)i].vol;
+}
+
+// 0x8003FC38
+s16 func_8003FC38(int i)
+{
+    return D_80080880[(u16)i].pitch;
+}
+
+// 0x800433B0
+u32 func_800433B0(int a)
+{
+    return D_800629FC[(s16)a];
+}
+
+/* Marks the 12 byte header in front of `data` as cleaned (bit 0 of its first word) and remembers it. */
+// 0x8004F5FC
+void Asset_Clean_Data(void *data)
+{
+    u32 *header;
+
+    if (data == NULL) {
+        return;
+    }
+    header = (u32 *)((u8 *)data - 0xC);
+    *(u16 *)((u8 *)data - 8) = 0;
+    D_8006A150 = header;
+    header[0] |= 1;
+}
+
+// 0x80026FD0
+void func_80026FD0(void)
+{
+    Asset_Clean_Data(D_80069D5C);
+    D_80069D5C = NULL;
+}
+
+/* Master volume (both channels) of the SPU. */
+// 0x8003F3F0
+void func_8003F3F0(s16 volume)
+{
+    SpuCommonAttr attr;
+
+    attr.mvol.left = volume;
+    attr.mvol.right = volume;
+    attr.mask = 3;
+    SpuSetCommonAttr(&attr);
+}
+
+/* CD audio volume (both channels) of the SPU. */
+// 0x8003F420
+void func_8003F420(s16 volume)
+{
+    SpuCommonAttr attr;
+
+    attr.cd.volume.left = volume;
+    attr.cd.volume.right = volume;
+    attr.mask = 0xC0;
+    SpuSetCommonAttr(&attr);
 }

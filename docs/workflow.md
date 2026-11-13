@@ -56,10 +56,13 @@ C code lives in `src/reimpl/*.c` and only has to behave like the original, not m
   Data and code that are not understood yet are referred to by their `D_<addr>` / `func_<addr>` names.
 * `make reimpl` (WSL) compiles the C files with the MIPS GCC (`-Os`), links each function at the address of
   the asm function with the same name and writes it over that function in `build/main_reimpl.bin`.
-  Every other address stays the same, so overlays and pointer tables keep working. A function must fit
-  into the size of the original (the build says how many bytes are used). New static data is not
-  supported yet: use the existing data symbols. If a function is a few bytes too big, tune the compiler per file
-  with `/* cflags: -fno-shrink-wrap -fno-reorder-blocks */` at the top of the C file (see `core_ilist.c`).
+  Every other address stays the same, so overlays and pointer tables keep working. A function that is
+  bigger than the original is linked into an overflow area (`0x80180000`, written to `build/main_reimpl.ovf`
+  with `build/main_reimpl.ovf.json`) and its slot gets `j <overflow>; nop`, so a slot needs at least 8 bytes.
+  The build prints `-> overflow` for such functions. New static data is not supported yet: use the existing
+  data symbols. Staying in the slot is still nicer (byte-identical output is skipped by difftest as
+  "identical"), so a few bytes too much can be tuned away per file with
+  `/* cflags: -fno-shrink-wrap -fno-reorder-blocks */` at the top of the C file (see `core_ilist.c`).
 * `make check` still builds the pure asm version and compares it with the disc.
 * `python3 tools/difftest.py` (needs `pip3 install unicorn`) runs the original and the C version of each
   reimplemented function in an emulator on the same random inputs (arguments, stack, game data). Callees

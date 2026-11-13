@@ -43,7 +43,8 @@ Order inside a batch: callees first, so that the types of what a function calls 
 1. Pick the batch (`port_status.py --next`), read the asm, write the C (first draft by hand; m2c can be
    added later). Original address in a `// 0xADDR` comment line right above the function.
 2. Give names: functions and data in `symbol_addrs.txt` once the purpose is clear, types in `include/`.
-3. `make reimpl` — each function must fit into the original slot (tune with the per-file `cflags` comment).
+3. `make reimpl` — a function that does not fit into the original slot goes to the overflow area (the slot gets a jump);
+   a small overshoot can still be tuned away with the per-file `cflags` comment.
 4. `python3 tools/difftest.py -n 3000 <functions>` — zero mismatches, and the interesting paths
    (errors, wrap-around, empty input) must show up in the run. If the tester cannot reach a path, extend the
    tester (pointee generators, stub behaviour), do not skip it.

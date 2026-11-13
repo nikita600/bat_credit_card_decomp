@@ -13,7 +13,7 @@ callee-saved registers, and whether the run halted / faulted.
 Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-n 3000] [-s SEED] [-j JOBS] [function ...]
 Needs: pip3 install unicorn
 """
-import argparse, glob, multiprocessing, os, random, re, struct, subprocess, sys
+import argparse, glob, json, multiprocessing, os, random, re, struct, subprocess, sys
 from unicorn import *
 from unicorn.mips_const import *
 
@@ -129,7 +129,7 @@ def _tolower(m, a):
 
 NATIVE = {'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint'}
+REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
 def fit_ret(ret, val):
@@ -419,11 +419,16 @@ def test_function(n):
         if sn not in protos:
             continue
         stubs[ad] = sn
+    for sn, info in G['ovf_funcs'].items():         # C functions in the overflow area are also called by their overflow address
+        if sn != n and sn in protos and sn not in REAL_FUNCS:
+            stubs[info['addr']] = sn
     # a stub must have a prototype; calling an unknown function would be an unstubbed real call
     stubs.finish()
     base = build_base(G['orig'], stubs)
     hdr_off = HDR - (BASE - RAM_BASE)
-    in_ranges = [ad for ad in stubs if any(st < (ad & 0x1fffffff) + 8 and (ad & 0x1fffffff) < en for st, en in ranges)]     # a stub is 8 bytes
+    ovf = G['ovf']
+    ovf_range = [(G['ovf_base'] - RAM_BASE, G['ovf_base'] - RAM_BASE + len(ovf))] if ovf else []
+    in_ranges = [ad for ad in stubs if any(st < (ad & 0x1fffffff) + 8 and (ad & 0x1fffffff) < en for st, en in ranges + ovf_range)]     # a stub is 8 bytes
     fails = 0; halted = faults = 0; fault_kinds = {}
     for t in range(G['n']):
         seed = G['s'] * 1000003 + t
@@ -431,6 +436,8 @@ def test_function(n):
         ram_n = bytearray(ram_o)
         for st, en in ranges:                       # swap in the C code, then restore the stubs inside those ranges
             ram_n[st:en] = new[st + hdr_off:en + hdr_off]
+        if ovf:
+            ram_n[ovf_range[0][0]:ovf_range[0][1]] = ovf
         for ad in in_ranges:
             stubs.install(ram_n, ad)
         ra = execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n])
@@ -473,6 +480,10 @@ def main():
     names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
     G['orig'] = open('build/main.bin', 'rb').read()
     G['new'] = open('build/main_reimpl.bin', 'rb').read()
+    G['ovf'], G['ovf_base'], G['ovf_funcs'] = b'', 0, {}
+    if os.path.exists('build/main_reimpl.ovf.json'):         # functions larger than their slot, see reimpl_build.py
+        info = json.load(open('build/main_reimpl.ovf.json'))
+        G['ovf'], G['ovf_base'], G['ovf_funcs'] = open('build/main_reimpl.ovf', 'rb').read(), info['base'], info['funcs']
     G['ranges'] = diff_ranges(G['orig'], G['new'])
     bad = 0
     if a.j > 1 and len(names) > 1:

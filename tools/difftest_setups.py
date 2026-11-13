@@ -1066,7 +1066,31 @@ def list_add(ctx):
     ctx.args[1] = ident | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
 
 
+def cell_negative(ctx):
+    """func_80032CCC: the cell index is negative so that the cell lies in unused low RAM, not on the code."""
+    rng = ctx.rng
+    idx = -rng.randrange(1, 0x3000)
+    ctx.w32(0x80010000 + 4 * idx, rng.getrandbits(32))      # the cell itself (the low RAM is all zeros otherwise)
+    ctx.args[0] = idx & 0xFFFF | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
+
+
+def rec_index(ctx):
+    """Record tables at 0x80080888 / word table at 0x800629FC: small indices that stay in the data area."""
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([0, 1, 2, 0x7F, 0x80, rng.randrange(0x300)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
+
+
+def word_index(ctx):
+    """func_800433B0: signed halfword index into the table at 0x800629FC, kept inside the data area."""
+    rng = ctx.rng
+    v = rng.choice([0, 1, -1, 0x3F, -0x40, rng.randrange(-0x180, 0x400)])
+    ctx.args[0] = (v & 0xFFFF) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
+
+
 SETUPS = {
+    'func_80032CCC': cell_negative,
+    'func_8003FBF8': rec_index, 'func_8003FC1C': rec_index, 'func_8003FC38': rec_index,
+    'func_800433B0': word_index,
     'Model_AddEntryFunc': list_add,
     'func_80039750': list_free,
     'Core_CopyTo': copy_small,
@@ -1170,3 +1194,8 @@ STACK_ARGS = {
     'func_8004C6E8': {0: 8, 1: 3},               # RECT, rgb
     'SetDefDispEnv': {0: 0}, 'SetDefDrawEnv': {0: 0}, 'PutDispEnv': {0: 0}, 'PutDrawEnv': {0: 0},   # uninitialised env on the stack
 }
+
+
+from difftest_setups_sound import SETUPS as _SOUND_SETUPS, STACK_ARGS as _SOUND_STACK_ARGS    # noqa: E402
+SETUPS.update(_SOUND_SETUPS)
+STACK_ARGS.update(_SOUND_STACK_ARGS)

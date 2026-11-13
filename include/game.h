@@ -225,6 +225,13 @@ s32 func_8003F7D4(int number, const u8 *data, s32 current);
 int Asset_Setup_2(AssetEntry *entry, void *buffer, const u8 *sub);
 s32 SpuMalloc(s32 size);
 s32 SpuFree(u32 addr);
+/* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
+u16 func_8003FBE4(int a);
+s32 func_8003F9F8(u32 addr);
+void func_8003F3F0(s16 volume);
+int func_8003F450(int handle, int vol, int pan);
+int func_8003F4F8(int handle, int pitch);
+void func_80041188(int a);
 s32 SpuGetNoiseClock(void);
 void SetGeomOffset(s32 x, s32 y);
 int CdInit(void);
@@ -241,6 +248,63 @@ typedef struct SpuCommonAttr {
     struct { SpuVolume volume; s32 reverb; s32 mix; } ext;    /* 0x1C */
 } SpuCommonAttr;
 void SpuSetCommonAttr(SpuCommonAttr *attr);
+/* PsyQ SpuVoiceAttr (0x3A bytes); `mask` says which fields the call applies. */
+typedef struct SpuVoiceAttr {
+    u32 voice;                   /* 0x00: bit mask of voices */
+    u32 mask;                    /* 0x04 */
+    SpuVolume volume;            /* 0x08 */
+    SpuVolume volmode;           /* 0x0C */
+    SpuVolume volumex;           /* 0x10 */
+    u16 pitch;                   /* 0x14 */
+    u16 note;                    /* 0x16 */
+    u16 sampleNote;              /* 0x18 */
+    s16 envx;                    /* 0x1A */
+    u32 addr;                    /* 0x1C: SPU memory address of the sample */
+    u32 loopAddr;                /* 0x20 */
+    s32 aMode;                   /* 0x24 */
+    s32 sMode;                   /* 0x28 */
+    s32 rMode;                   /* 0x2C */
+    u16 ar, dr, sr, rr, sl;      /* 0x30 */
+} SpuVoiceAttr;
+/* PsyQ SpuReverbAttr (0x14 bytes). */
+typedef struct SpuReverbAttr {
+    u32 mask;
+    s32 mode;
+    SpuVolume depth;
+    s32 delay;
+    s32 feedback;
+} SpuReverbAttr;
+void SpuInit(void);
+void SpuStart(void);
+void SpuInitMalloc(s32 num, char *top);
+void SpuSetTransferMode(s32 mode);
+s32 SpuSetReverb(s32 on);
+s32 SpuReserveReverbWorkArea(s32 on);
+void SpuSetReverbModeParam(SpuReverbAttr *attr);
+void SpuClearReverbWorkArea(s32 mode);
+void SpuSetVoiceAttr(SpuVoiceAttr *attr);
+void SpuSetKey(s32 onOff, u32 mask);
+void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
+s32 SpuGetKeyStatus(u32 mask);
+void SpuSetReverbVoice(s32 onOff, u32 mask);
+void SpuSetVoiceVolume(int voice, s16 left, s16 right);
+u32 SpuSetTransferStartAddr(u32 addr);
+u32 SpuWrite(u8 *data, u32 size);
+s32 SpuIsTransferCompleted(s32 mode);
+
+/* One sound of the loaded sound banks, 32 bytes each, 256 of them at D_80080880 (filled by func_8003F7D4). */
+typedef struct SoundRec {
+    u32 addr;                    /* 0x00: SPU address of the sample */
+    u16 prio;                    /* 0x04 */
+    u16 len;                     /* 0x06: length in ticks (or the numerator for a pitch dependent length) */
+    s16 vol;                     /* 0x08: default volume */
+    s16 pitch;                   /* 0x0A: default pitch */
+    u16 flags;                   /* 0x0C: 1 = keep the voice, 2 = fixed length, 4 = endless */
+    u16 voice;                   /* 0x0E: voice used last */
+    u16 aMode, sMode, rMode;     /* 0x10 */
+    u16 ar, dr, sr, rr, sl;      /* 0x16 */
+} SoundRec;
+extern SoundRec D_80080880[];
 int Core_Load_Config(const char *name, char *buf);
 /* source/core/main.c */
 extern char D_80022B14[];        /* "source/core/main.c" */
