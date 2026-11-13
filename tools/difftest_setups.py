@@ -596,6 +596,65 @@ def ray_cone(ctx):
     ctx.rets['func_80025CCC'] = walker
 
 
+def mocap_draw(ctx):
+    """func_80028B88: character object, selector bytes, optional pose; callees that matter return scripted values."""
+    rng = ctx.rng
+    obj = ctx.scratch(0x10E0)
+    ctx.args[0] = obj
+    ctx.w32(obj + 0x8CC, rng.choice([0, 1, 5, 0x80061000]))
+    ctx.w32(obj + 0x10D4, rng.choice([0xFFFF, 0xFFFF, 0, 7, 0x1FFFF, rng.getrandbits(32)]))
+    ctx.w8(obj + 0xA, rng.choice([0, 1, 2, 7, 0x20, 255]))
+    desc = ctx.scratch(8)
+    ctx.wbytes(desc, bytes(rng.choice([0, 1, 255, rng.getrandbits(8)]) for _ in range(8)))
+    ctx.w8(desc + 6, rng.choice([0xFF, 0, 1, 3, 9, rng.getrandbits(8)]))
+    ctx.w8(desc + 7, rng.choice([0xFF, 0, 2, 4, 9, rng.getrandbits(8)]))
+    ctx.args[1] = 0 if rng.random() < 0.08 else desc
+    pose = ctx.scratch(0x20)
+    ctx.wbytes(pose, rng.randbytes(0x20))
+    ctx.args[3] = 0 if rng.random() < 0.4 else pose
+    ctx.w16(ctx.sym['D_8006A03C'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_8006A03A'], rng.getrandbits(16))
+    ctx.rets['func_8002880C'] = lambda m: 0 if m.rng.random() < 0.3 else m.rng.choice([0x80062000, 0x12345678])
+    ctx.rets['func_8002940C'] = lambda m: (m.uc.mem_write(m.reg(4) & 0x1fffffff, bytes(0x20)), 0)[1]
+
+
+def mocap_skeleton(ctx):
+    """func_80029ABC: skeleton header with bones, a stream of tracks, an output array; matrix callees fill their result."""
+    rng = ctx.rng
+    count = rng.choice([0, 1, 2, 3, 4, 7, 12, 31, 31, 32, 40]) if rng.random() < 0.9 else rng.choice([0, 1, 2])
+    hdr = ctx.scratch(0x50 * (min(count, 33) + 1) + 16)
+    ctx.wbytes(hdr, rng.randbytes(0x50 * (min(count, 33) + 1)))
+    ctx.w16(hdr + 4, count)
+    ctx.w8(hdr + 8, rng.choice([1, 1, 2, 3, 4, 9]))
+    for k in range(0x47): ctx.w8(hdr + 9 + k, rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+    for i in range(1, min(count, 33) + 1):
+        b = hdr + 0x50 * i
+        ctx.w16(b, rng.randrange(-1, max(i - 1, 1)) & 0xffff)
+        ctx.w8(b + 3, rng.choice([0, 0, 1, 2, 3, 4]))
+        for k in range(4): ctx.w8(b + 4 + k, rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+    track = 0x800a0000
+    h1 = rng.choice([0, 1, 5, 20])
+    ctx.w16(track, rng.choice([h1, h1, h1 + 1, 3]))
+    ctx.w16(track + 2, h1)
+    start = 8 + (0 if ctx.r32(track) & 0xffff == h1 else 4 * h1)
+    for r in range(600):
+        a = track + start + 16 * r
+        ctx.wbytes(a, rng.randbytes(16))
+        ctx.w16(a, rng.choice([16, 16, 16, 16, 32, 0]))
+    ctx.args[:] = [hdr, track, rng.choice([0, 1, 2, 3, 7]), ctx.scratch(0x20), 0x800a5000]
+    ctx.wbytes(ctx.args[3], rng.randbytes(0x20))
+    ctx.wbytes(0x800a5000, rng.randbytes(0x20 * 34))
+    ctx.w16(ctx.sym['D_80069D76'], rng.choice([1, 1, 0, 2]))
+    ctx.w32(ctx.sym['D_8006A040'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8006A044'], rng.getrandbits(32))
+
+    def fill(arg):
+        return lambda m: (m.uc.mem_write(m.reg(4 + arg) & 0x1fffffff, m.rng.randbytes(0x20)), 0)[1]
+    for fn, arg in (('func_8002940C', 0), ('func_80029448', 1), ('func_800294C0', 1), ('func_80029538', 1),
+                    ('func_800295B0', 3), ('func_80029750', 2), ('func_8002E494', 1), ('func_80029830', 2)):
+        ctx.rets[fn] = fill(arg)
+
+
 SETUPS = {
     'func_8003C23C': tex_setup_set,
     'Texture_Bounds_Handler': tex_bounds,
@@ -623,6 +682,8 @@ SETUPS = {
     'Models_Setup': models_setup,
     'func_8004AA24': screen_fx,
     'func_8002634C': ray_cone,
+    'func_80028B88': mocap_draw,
+    'func_80029ABC': mocap_skeleton,
     'func_8002D7B0': display_init,
     'func_8004B7B4': movie_play,
     'func_8004C5B0': draw_buffers,
@@ -645,10 +706,12 @@ SETUPS = {
 # Number of bytes at a stack address passed to a stubbed function that are meaningful (instead of a string).
 # {callee: {argument index: byte count}}
 STACK_ARGS = {
+    'func_80029830': {0: [(0, 18), (20, 12)], 1: [(0, 18), (20, 12)], 2: 0}, 'func_80029448': {1: 0}, 'func_800294C0': {1: 0}, 'func_80029538': {1: 0}, 'func_800295B0': {3: 0}, 'func_80029750': {2: 0},      # MATRIX results are filled by the stubs
+    'func_8002880C': {1: [(0, 18), (20, 12)]}, 'ScaleMatrixL': {0: [(0, 18), (20, 12)]}, 'func_8002940C': {0: 0},      # MATRIX without its pad
     'func_80025CCC': {1: [(0, 4), (8, 4)]},      # VECTOR: x and z (y is not set for the outer edge rays)
     'ApplyMatrixLV': {1: 12},
     'Core_Render': {0: [(0, 0x18), (0x1C, 0x24), (0x44, 2), (0x48, 4)]},     # the words RenderReq is filled with
-    'MulMatrix2': {0: 0}, 'func_8002E494': {1: 0},      # a matrix on the stack that the stubs do not fill
+    'MulMatrix2': {0: 0}, 'func_8002E494': {0: 6, 1: 0},      # a matrix on the stack that the stubs do not fill
     'IFF_Setup': {2: 2},
     'Models_AddEntry': {2: 4},                   # pointer to a local pointer variable
     'CdSearchFile': {0: 0}, 'func_8004C114': {0: 0}, 'func_8004C3D4': {0: 2},     # CdlFILE not filled by the stubs / the stop code

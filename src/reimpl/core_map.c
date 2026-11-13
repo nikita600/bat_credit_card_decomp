@@ -1,4 +1,4 @@
-/* source/core/map.c: reimplementation (behaviour-equivalent, not byte-matching). Batch 1 of core_map. */
+/* source/core/map.c: reimplementation (behaviour-equivalent, not byte-matching). Batches 1-2 of core_map. */
 /* cflags: -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 #include "game.h"
 
@@ -14,6 +14,13 @@
  *      Map_MapEntrySetup, LevelData_Setup, MAP_LevelDataBND_Setup (calls Asset_Load, IFF_Setup, Asset_Setup).
  *    Fatal paths (Debug_Exception, Core_HaltProgram) are stubs in difftest: check that both versions call
  *    them with the same line number (0x33F, 0x398, 0x457, 0xC6C).
+ *  - Batch 2 (func_8002EDE8, func_8002EED4, func_8002F074, func_8002F0A8, func_8002F170, func_8002F190,
+ *    Map_UnkSetup, func_8002F574): declarations in the same local section. Globals D_80069E18/1C/1E/20 are
+ *    gp-relative scalars (declared as scalars, not arrays). func_8002EDE8 and func_8002F074 are file-load
+ *    callbacks (FileSlot* -> int, passed to FileIoHandler as u32 addresses). func_8002F0A8 calls FileIoHandler
+ *    with name bytes "NME" + digit; func_8002F574 only forwards its argument to 8 overlay functions
+ *    (stub them in difftest, declare in game.h with the other overlay functions).
+ *    Memory_Alloc(0x11980) in func_8002EED4 can fail: the fatal path must be stubbed (line 0x530).
  *  - Mutation checks: change a constant in each function, difftest must fail.
  */
 
@@ -73,6 +80,34 @@ extern IffChunkDef D_8006276C[]; /* chunk handlers of the level data file */
 extern u8 D_8007C718[];
 
 void Core_CopyTo(void *dst, const void *src, u32 size);
+
+/* Tail of the FileSlot request used by the map loaders (FileRequest only describes the first 0x20 bytes). */
+typedef struct MapFileReq {
+    u8 pad0[0x30];
+    s32 f30;                     /* 0x30: bit number to mark as used in D_800D29A8, 0 = none */
+    u32 f34;                     /* 0x34: map id (0..5), read as a halfword */
+} MapFileReq;
+
+extern u8 *D_80069E18;           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
+extern u8 D_80069E1C;            /* id of the map that is loaded */
+extern s16 D_80069E1E;           /* bit number set in D_800D29A8 for it, -1 = none */
+extern s16 D_80069E20;           /* result of func_8003ABC4 when it was loaded, -1 = none */
+extern u32 D_800D29A8[];         /* bit set, 32 per word (outside gp range) */
+
+FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c);
+void func_800397C0(void *a, int b);
+void func_8002773C(int a, int b);
+void func_800506D0(void *a);
+void func_800A2264(void *a);
+void func_800C61D0(void *a);
+void func_800AABA4(void *a);
+void func_80038F44(void *a);
+void func_800B7C9C(void *a);
+void func_800B560C(void *a);
+void func_800A21C4(void *a);
+void func_800C5DE4(void *a);
+int func_8002EDE8(FileSlot *slot);
+int func_8002F074(FileSlot *slot);
 /* ---- end of local declarations ---- */
 
 #define MAP_TYPE_4 '4'          /* chunk id "MBX4"/"MCL4": the variant with a remap table / several palette blocks */
@@ -296,4 +331,149 @@ void MAP_LevelDataBND_Setup(u8 level)
     }
     IFF_Setup((const u8 *)D_80061D64[0].buffer, D_8006276C, (u32)D_8007C718);
     Asset_Setup(&D_80061D64[0]);
+}
+
+/* Callback of the map file load: marks the bit the request carries as used, sets up the file's chunks and
+ * clears the actors. Does nothing when the request's map id is out of range. */
+// 0x8002EDE8
+int func_8002EDE8(FileSlot *slot)
+{
+    MapFileReq *req = (MapFileReq *)slot->request;
+
+    if ((u16)req->f34 < 6) {
+        s32 bit = req->f30;
+
+        if (bit != 0) {
+            s16 idx = bit;
+
+            D_80069E1E = idx;
+            D_800D29A8[idx / 32] |= 1 << (bit & 0x1F);
+        }
+        D_80069E20 = func_8003ABC4();
+        func_800397C0(D_80069E18 + 0x9000, 0x800);
+        IFF_Setup(D_80069E18, (const IffChunkDef *)D_80062920, 0);
+        IFF_Setup(D_80069E18, (const IffChunkDef *)D_80061BDC, 0);
+        Actors_Empty();
+        func_800397C0(NULL, 0);
+    }
+    return 2;
+}
+
+/* Switches the loaded map to `id`: releases what the previous one held (its bit, its model set) and prepares
+ * the buffer. Ids 0..5 are maps (returns 0, they are loaded afterwards), 0xFC allocates the map buffer, 0xFD
+ * frees it, everything else just records the id. Returns 1 when `id` is already current. */
+// 0x8002EED4
+int func_8002EED4(u32 id)
+{
+    int result = 1;
+
+    id &= 0xFFFF;
+    if (D_80069E1C == id) {
+        return 1;
+    }
+    if (D_80069E1E != -1) {
+        s16 bit = D_80069E1E;
+
+        D_800D29A8[bit / 32] &= ~(1 << (bit & 0x1F));
+    }
+    if (D_80069E20 != -1) {
+        func_8003ABDC((u16)D_80069E20);
+        func_8002773C(0x70, 0x10);
+        Actors_Empty();
+    }
+    if (id == 0xFC) {
+        if (D_80069E18 == NULL) {
+            D_80069E18 = Memory_Alloc(0x11980);
+            if (D_80069E18 == NULL) {
+                MAP_FAIL(0x530);
+            }
+        }
+    } else if (id == 0xFD) {
+        if (D_80069E18 != NULL) {
+            Asset_Clean_Data(D_80069E18);
+            D_80069E18 = NULL;
+        }
+    } else if (id < 6) {
+        result = 0;
+    }
+    D_80069E1C = id;
+    D_80069E1E = -1;
+    D_80069E20 = -1;
+    return result;
+}
+
+/* Callback after a map file was found: returns 2 when switching to the request's map needs a load, else 0. */
+// 0x8002F074
+int func_8002F074(FileSlot *slot)
+{
+    return (u16)func_8002EED4((u16)((MapFileReq *)slot->request)->f34) != 0 ? 2 : 0;
+}
+
+/* Starts loading map `id` (0..5) from the file "NME<id>"; ids 0xFC and above are only passed to
+ * func_8002EED4 (0xFE does nothing). Returns the file slot of the load, NULL when none was started. */
+// 0x8002F0A8
+FileSlot *func_8002F0A8(u32 arg)
+{
+    u32 id = arg & 0xFFFF;
+    FileSlot *slot = NULL;
+    u8 *buffer = D_80069E18;
+
+    if (id < 0xFE) {
+        if (id < 0xFC && id < 6) {
+            u8 name[4];
+
+            name[0] = 'N';
+            name[1] = 'M';
+            name[2] = 'E';
+            name[3] = arg + '0';
+            slot = FileIoHandler((s16)D_8007C750[0], name, (u32)buffer, (u32)func_8002EDE8, (u32)func_8002F074);
+            if (slot != NULL) {
+                ((MapFileReq *)slot->request)->f34 = id;
+            }
+            return slot;
+        }
+    } else if (id == 0xFE) {
+        return NULL;
+    }
+    func_8002EED4(id);
+    return NULL;
+}
+
+// 0x8002F170
+FileSlot *func_8002F170(void)
+{
+    return func_8002F0A8(0xFF);
+}
+
+// 0x8002F190
+FileSlot *func_8002F190(void)
+{
+    return func_8002F0A8(0xFD);
+}
+
+/* Resets the first fields of a map object (scale 0x800, 0xFFF, 1, ...) and clears the table pointer at 0x228. */
+// 0x8002F1B0
+void Map_UnkSetup(u8 *obj)
+{
+    *(s16 *)(obj + 0x0) = 0x800;
+    *(s16 *)(obj + 0x2) = 0xFFF;
+    *(s16 *)(obj + 0x4) = 1;
+    *(s16 *)(obj + 0x6) = 0;
+    *(s16 *)(obj + 0x8) = 0;
+    *(u32 *)(obj + 0x228) = 0;
+    func_800506D0(obj + 0x670);
+}
+
+/* Runs the per-map setup of eight overlay modules in a fixed order. */
+// 0x8002F574
+void func_8002F574(void *map)
+{
+    func_800A2264(map);
+    func_800C61D0(map);
+    func_800AABA4(map);
+    func_80038F44(map);
+    func_800B7C9C(map);
+    func_800B560C(map);
+    func_800A21C4(map);
+    func_800C5DE4(map);
 }

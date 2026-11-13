@@ -612,4 +612,64 @@ void SetTransMatrix(void *m);
 void TransMatrix(void *m, void *t);
 void ApplyMatrixLV(void *m, Vec3 *in, void *out);
 void func_8002634C(void);
+/* source/mocap/mocap.c */
+extern char D_80022AB8[];        /* "source/mocap/mocap.c" */
+
+typedef struct Matrix { s16 m[3][3]; s16 pad; s32 t[3]; } Matrix;     /* PsyQ MATRIX */
+
+/* A character that is drawn with motion capture data (0x10D8+ bytes); only the fields used here are known. */
+typedef struct MocapObj {
+    u8 pad0[0xA];
+    u8 scaleIdx;                 /* 0x00A: index into the table of scale vectors D_80061B70 */
+    u8 pad0B[0x18 - 0x0B];
+    u32 f18;                     /* 0x018: from D_80070CF0 by the first selector */
+    u32 f1C;                     /* 0x01C: from D_80070CC0 by the second selector */
+    u8 pad20[0x8CC - 0x20];
+    u32 f8CC;                    /* 0x8CC: no drawing while 0 */
+    u8 pad8D0[0x10D4 - 0x8D0];
+    u32 f10D4;                   /* 0x10D4: 0xFFFF = not set up (fatal) */
+} MocapObj;
+
+extern u32 D_80070CF0[], D_80070CC0[];     /* values by selector byte */
+extern s32 D_80061B70[];         /* scale vectors, 3 words each */
+extern u16 D_8006A03C, D_8006A03A;         /* time counters */
+
+void PushMatrix(void);
+void PopMatrix(void);
+void ScaleMatrixL(Matrix *m, void *scale);
+void func_8002940C(Matrix *m);
+void *func_8002880C(MocapObj *obj, Matrix *m);
+void func_80022500(void *a, MocapObj *obj, const u8 *desc);
+void func_80028B88(MocapObj *obj, const u8 *desc, int unused, const u16 *pose);
+/* source/mocap/bsf_bmc.c */
+extern char D_80022AD0[];        /* "source/mocap/bsf_bmc.c" */
+
+/* Skeleton data: the header describes bone 0, bones 1..count follow, 0x50 bytes each. */
+typedef struct MocapHeader {
+    u8 pad0[4];
+    u16 count;                   /* index of the last bone, below 0x20 */
+    u8 pad6[2];
+    u8 ncmd;                     /* number of commands of bone 0 */
+    u8 cmds[0x47];
+} MocapHeader;
+
+typedef struct MocapBone {
+    s16 parent;                  /* index of the parent's matrix minus one */
+    u8 pad2;
+    u8 ncmd;                     /* number of commands, 0 = the bone is a copy of its parent */
+    u8 cmds[4];
+    Matrix local;                /* 0x08 */
+    Matrix after;                /* 0x28: multiplied after the animated matrix */
+    u8 extra[8];                 /* 0x48 */
+} MocapBone;
+
+extern s16 D_80069D76;
+extern u32 D_8006A040, D_8006A044;
+void func_80029830(const Matrix *a, const Matrix *b, Matrix *out);     /* out = a * b */
+void func_80029448(int angle, Matrix *m);
+void func_800294C0(int angle, Matrix *m);
+void func_80029538(int angle, Matrix *m);
+void func_800295B0(int a, int b, int c, Matrix *m);
+void func_80029750(int value, void *extra, Matrix *m);
+void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones);
 #endif
