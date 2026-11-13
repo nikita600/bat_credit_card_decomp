@@ -1054,7 +1054,20 @@ def list_free(ctx):
     ctx.args[1] = rng.choice([0, 1, 5, 0xFF, 0x100, 0x1FF, rng.getrandbits(8), rng.getrandbits(12)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
 
 
+def list_add(ctx):
+    """Model_AddEntryFunc: entry pointers in scratch RAM, half of the entries already taken, arg -> a value word."""
+    rng = ctx.rng
+    lst, tab, val = ctx.scratch(16), ctx.scratch(0x400), ctx.scratch(16)
+    ctx.w32(lst + 8, tab)
+    ctx.w32(val, rng.getrandbits(32))
+    ident = rng.choice([0, 1, 5, 0xFF, 0x100, rng.getrandbits(8)])
+    ctx.w32(tab + ident * 4, rng.choice([0, 0, rng.getrandbits(32)]))
+    ctx.args[0], ctx.args[2] = lst, val
+    ctx.args[1] = ident | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
+
+
 SETUPS = {
+    'Model_AddEntryFunc': list_add,
     'func_80039750': list_free,
     'Core_CopyTo': copy_small,
     'func_8003C23C': tex_setup_set,

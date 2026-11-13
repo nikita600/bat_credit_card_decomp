@@ -4,7 +4,10 @@
  * Left in asm because the C does not fit the slot with GCC 10 (the original compiler folded the high half of an
  * array address into the index add, GCC emits an extra addiu; a load-use nop is not filled either):
  * nAsset_Exist, func_80032CCC, func_8003FBF8, func_8003FC1C, func_8003FC38, func_800433B0, Asset_Clean_Data,
- * func_8002C81C (loop shape), func_80031FF4 (falls through into _SsVmDamperOff).
+ * func_8002C81C (loop shape), func_80031FF4 (falls through into _SsVmDamperOff), func_80026FD0 (falls through
+ * into the empty SsUtVibrateOn),
+ * func_8003F3F0 / func_8003F420 (one extra register move; the C is simple: fill a SpuCommonAttr, call SpuSetCommonAttr:
+ * mask 3 + mvol.left/right, or mask 0xC0 + cd.volume.left/right, set to the same s16 volume).
  * Not here: func_80020000 / func_80032214 / func_80050300 (fragments without a return, they run into the next
  * function), func_800201C4 (hand-written, uses the caller's s1) and RenderPolys_2 (see exe_stubs.c). */
 #include "game.h"
@@ -595,4 +598,120 @@ LNode *func_80050758(LCursor *c)
         return c->cur;
     }
     return NULL;
+}
+
+/* ---- thin wrappers and a few more small functions ---- */
+extern char D_80022B28[];        /* config file name */
+extern const u32 D_80062C38[];   /* 6 words, see func_8004F8FC */
+
+/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
+typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
+typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
+
+// 0x800278FC
+void func_800278FC(ScrollObj *obj, ScrollOut *out)
+{
+    s32 whole = obj->pos / 256;
+
+    out->delta = whole;
+    obj->pos = obj->pos - ((s16)whole << 8);
+}
+
+// 0x80026FAC
+void func_80026FAC(void)
+{
+    D_80069D5C = Memory_Alloc(0x2000);
+}
+
+// 0x8002C10C
+int Debug_Load_Config(void)
+{
+    char buf[0x800];
+
+    buf[0] = 0;
+    Core_Load_Config(D_80022B28, buf);
+    return buf[0] != 0;
+}
+
+// 0x8002D650
+void _SsSndPlay(int x, int y)
+{
+    SetGeomOffset((s16)x, (s16)y);
+}
+
+// 0x8002D67C
+void func_8002D67C(void)
+{
+    SetGeomOffset(0xA0, 0x78);
+}
+
+// 0x80032218
+void __builtin_vec_delete(void *p)
+{
+    __builtin_delete(p);
+}
+
+/* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
+// 0x8003971C
+u32 Model_AddEntryFunc(IList *list, int id, int arg)
+{
+    void **entry = &list->entries[(u16)id];
+
+    if (*entry != NULL) {
+        return 0;
+    }
+    *entry = *(void **)arg;
+    return 1;
+}
+
+// 0x8003F9F8
+s32 func_8003F9F8(u32 addr)
+{
+    return SpuFree(addr);
+}
+
+/* Reads a big-endian signed halfword through a byte cursor and advances it by 2. */
+// 0x80044554
+s16 func_80044554(const u8 **cursor)
+{
+    const u8 *p = *cursor;
+
+    *cursor = p + 2;
+    return (s16)((p[0] << 8) + p[1]);
+}
+
+// 0x8004C4A8
+void *func_8004C4A8(u32 size)
+{
+    return Memory_Alloc(size);
+}
+
+// 0x8004E8BC
+void Core_CopyUint(const u8 *src, char *dst)
+{
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[4] = 0;
+    dst[3] = src[3];
+}
+
+// 0x8004F8FC
+void func_8004F8FC(void)
+{
+    func_8004F8CC(D_80062C38);
+}
+
+// 0x8004FC18
+void func_8004FC18(void)
+{
+    CdLoad_State = 4;
+    CdInit();
+    CdSetDebug(0);
+}
+
+// 0x80035D5C
+s16 SsGetNck(void)
+{
+    return SpuGetNoiseClock();
 }

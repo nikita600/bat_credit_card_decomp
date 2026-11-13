@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 217 | 44772 |
+| verified | 231 | 45364 |
 | converted, untested | 0 | 0 |
-| todo | 1701 | 449024 |
+| todo | 1687 | 448432 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -37,7 +37,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | core_sfx | verified | 3 | 3 |  |
 | core_strings | verified | 2 | 2 |  |
 | core_textures | verified | 14 | 14 |  |
-| exe_small | verified | 73 | 73 |  |
+| exe_small | verified | 87 | 87 |  |
 | exe_stubs | verified | 16 | 16 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
@@ -49,7 +49,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | module | file | todo funcs | todo bytes | done funcs |
 |---|---|---:|---:|---:|
-| main | text_* | 548 | 123844 | 135 |
+| main | text_* | 534 | 123252 | 149 |
 | ovl1 | text_* | 39 | 11508 | 0 |
 | ovl1 | ovl1_frontend | 49 | 21492 | 0 |
 | ovl1 | ovl1_logos | 1 | 288 | 0 |

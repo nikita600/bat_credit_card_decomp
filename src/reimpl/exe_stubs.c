@@ -88,7 +88,7 @@ int func_800502E0(void)
 }
 
 // 0x800502E8
-int Core_Load_Config(void)
+int Core_Load_Config(const char *name, char *buf)
 {
     return 0;
 }

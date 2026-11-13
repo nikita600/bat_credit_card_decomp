@@ -224,6 +224,24 @@ int Core_NumStrToInt(const char *s);
 s32 func_8003F7D4(int number, const u8 *data, s32 current);
 int Asset_Setup_2(AssetEntry *entry, void *buffer, const u8 *sub);
 s32 SpuMalloc(s32 size);
+s32 SpuFree(u32 addr);
+s32 SpuGetNoiseClock(void);
+void SetGeomOffset(s32 x, s32 y);
+int CdInit(void);
+void CdSetDebug(int level);
+void __builtin_delete(void *p);
+/* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
+typedef struct SpuVolume { s16 left, right; } SpuVolume;
+typedef struct SpuCommonAttr {
+    u32 mask;
+    SpuVolume mvol;              /* 0x04: master volume */
+    s32 mvolmode;
+    SpuVolume mvolx;
+    struct { SpuVolume volume; s32 reverb; s32 mix; } cd;     /* 0x10 */
+    struct { SpuVolume volume; s32 reverb; s32 mix; } ext;    /* 0x1C */
+} SpuCommonAttr;
+void SpuSetCommonAttr(SpuCommonAttr *attr);
+int Core_Load_Config(const char *name, char *buf);
 /* source/core/main.c */
 extern char D_80022B14[];        /* "source/core/main.c" */
 extern s32 Core_State;           /* state of the main loop (0..17, 1 = leave the loop) */
