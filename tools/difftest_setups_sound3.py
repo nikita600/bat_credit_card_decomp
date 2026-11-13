@@ -85,7 +85,8 @@ def _play_cmd_content(uc, v):
     """SndCmd handed to func_80041220 by the callers in this file: the fields they set (pan only for the flat ops)."""
     raw = bytes(uc.mem_read(v & 0x1fffffff, 0x18))
     op = int.from_bytes(raw[0:4], 'little')
-    return raw[0:0xC] + raw[0xE:0x14] + (raw[0xC:0xE] if op not in (2, 3, 4, 5, 10) else b'')
+    positioned = op in (2, 3, 4, 5, 10)          # the position is only read by these ops, the pan only by the others
+    return raw[0:4] + (raw[4:8] if positioned else b'') + raw[8:0xC] + (b'' if positioned else raw[0xC:0xE]) + raw[0xE:0x14]
 
 
 SETUPS = {
@@ -98,3 +99,8 @@ STACK_ARGS = {
     'func_80041220': {0: _play_cmd_content},
     'func_800420E4': {0: 12},
 }
+
+
+from difftest_setups_sound4 import SETUPS as _S4, STACK_ARGS as _A4    # noqa: E402
+SETUPS.update(_S4)
+STACK_ARGS.update(_A4)

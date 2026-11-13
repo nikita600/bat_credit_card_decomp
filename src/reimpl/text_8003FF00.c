@@ -44,7 +44,9 @@ typedef struct SndCmd {
 typedef struct MusicState {
     u8 unk00[8];
     s32 state;                   /* 0x08: 0 = stopped */
-    u8 unk0C[8];
+    u8 unk0C[2];
+    u16 resume;                  /* 0x0E: set to 1 when the pause ends */
+    u8 unk10[4];
     s16 chan14;                  /* 0x14: SoundChan indices of its sounds, -1 = none */
     s16 chan16;
     s16 chan18;
@@ -811,4 +813,358 @@ int func_80041C1C(const u8 *request, SoundHolder *holder)
     pos[2] = trigger->pos[2];
     func_800420E4(pos, request[1]);
     return 3;
+}
+
+/* ---- sound requests of the game objects ---- */
+extern u16 D_800247D8[], D_800247E0[];    /* three sound numbers each (random picks) */
+int func_8002DDE8(int dx, int dz);        /* distance in the x/z plane */
+u32 func_800B282C(void *obj);             /* overlay: non-zero low byte = the object is visible */
+
+/* The parts of game objects that the sound code reads. */
+typedef struct SoundObjType {
+    u8 unk00[8];
+    u8 kind;                     /* 0x08: 0x5A..0x63 = has object sounds */
+} SoundObjType;
+typedef struct SoundThing {      /* what func_800423C4 is given */
+    u8 unk00[0x34];
+    const SoundObjType *type;    /* 0x34 */
+    const u8 *info;              /* 0x38: bits 2..5 = sound set (0 = none) */
+} SoundThing;
+typedef struct SoundObj {        /* what func_80042508 / func_800425C0 are given */
+    s32 pos[3];                  /* 0x00 */
+    u8 unk0C[0x28];
+    const u8 *info;              /* 0x34: bits 2..5 = sound set */
+    u8 unk38[0x0E];
+    s16 slot;                    /* 0x46: SoundChan index of its looping sound, -1 = none */
+    u8 unk48[0xCE];
+    u16 flags;                   /* 0x116: bit 6 = special sound set */
+    u8 unk118[0x0C];
+    s32 f124;                    /* 0x124: pitch offset in 1/4096 */
+} SoundObj;
+typedef struct SceneInfo {
+    u8 unk00[0x4C];
+    u32 f4C;
+} SceneInfo;
+
+/* Stops the sounds of the source `pos`: either those in channels flagged 4 (3D) that it started (all of them if
+ * sound is -1, else only `sound`), when `all` is set, or the single channel kept in *slot. */
+// 0x80041CE8
+void func_80041CE8(const void *pos, int sound, s16 *slot, int all)
+{
+    SndCmd cmd;
+    int i;
+
+    cmd.op = 6;
+    if (slot == NULL) {
+        s16 want = sound;
+
+        for (i = 0; i < 24; i++) {
+            SoundChan *chan = &D_80080630[i];
+
+            if (chan->active != 0 && chan->pos == (u32)pos && (u16)all != 0 && (chan->flags & 4) &&
+                (want == -1 || chan->sound == want)) {
+                cmd.chan = i;
+                func_80041510(&cmd);
+            }
+        }
+    } else if (*slot != -1) {
+        cmd.chan = *slot;
+        func_80041510(&cmd);
+        *slot = -1;
+    }
+}
+
+// 0x80041DF8
+void func_80041DF8(const void *pos, int sound, s16 *slot)
+{
+    func_80041CE8(pos, (s16)sound, slot, 0);
+}
+
+// 0x80041E20
+void func_80041E20(const void *pos, int sound)
+{
+    func_80041CE8(pos, (s16)sound, NULL, 1);
+}
+
+// 0x80041E4C
+void func_80041E4C(const void *pos)
+{
+    func_80041CE8(pos, -1, NULL, 1);
+}
+
+/* Plays sound (flags & 0x3FF) at `pos` (bit 0x400: with reverb as set by the option), looping if its record says
+ * so (ops 5/4, else 3/2; `plain` picks the pan-less one). The channel goes to *slot (the previous one there is
+ * stopped first). */
+// 0x80041E74
+void func_80041E74(const void *pos, int flags, s16 *slot, int plain)
+{
+    SndCmd cmd;
+    int sound = flags & 0x3FF;
+
+    cmd.pos = (u32)pos;
+    cmd.time = (flags & 0x400) ? 1 : 2;
+    cmd.vol = -1;
+    cmd.pitch = -1;
+    cmd.prio = 2;
+    cmd.pan = 0;
+    cmd.sound = sound;
+    if (slot != NULL && *slot != -1) {
+        cmd.op = 6;
+        cmd.chan = *slot;
+        func_80041510(&cmd);
+        *slot = -1;
+    }
+    if (func_8003FBF8(sound) & 0xFFFF) {
+        cmd.op = (u16)plain != 0 ? 5 : 4;
+        func_80041220(&cmd);
+        if (slot != NULL) {
+            *slot = cmd.chan;
+        }
+    } else {
+        cmd.op = (u16)plain != 0 ? 3 : 2;
+        func_80041220(&cmd);
+        if (slot != NULL) {
+            *slot = -1;
+        }
+    }
+}
+
+/* Pauses the sound: silences every active channel and marks it. */
+// 0x80041F98
+void func_80041F98(void)
+{
+    int i;
+
+    if (!(Sfx_Flags[0] & 1)) {
+        return;
+    }
+    Sfx_Flags[0] = Sfx_Flags[0] | 2;
+    for (i = 0; i < 24; i++) {
+        if (D_80080630[i].active != 0) {
+            func_8003F450(D_80080630[i].handle, 0, 0);
+            D_80080630[i].flags |= 8;
+        }
+    }
+}
+
+/* Ends the pause: clears the marks (func_800401C4 restores the volumes) and tells the music to go on. */
+// 0x80042028
+void func_80042028(void)
+{
+    MusicState *music;
+    int i;
+
+    if (Sfx_Flags[0] & 2) {
+        Sfx_Flags[0] = Sfx_Flags[0] & 0xFFFD;
+        for (i = 0; i < 24; i++) {
+            if (D_80080630[i].flags & 8) {
+                D_80080630[i].flags &= 0xFFF7;
+            }
+        }
+    }
+    music = (MusicState *)D_80080878[0];
+    if (music != NULL) {
+        music->resume = 1;
+    }
+}
+
+/* Plays sound `sound` flat. */
+// 0x8004209C
+void func_8004209C(int sound)
+{
+    SndCmd cmd;
+
+    cmd.op = 1;
+    cmd.vol = -1;
+    cmd.pitch = -1;
+    cmd.sound = sound;
+    cmd.time = 0;
+    cmd.pan = 0;
+    cmd.prio = 1;
+    func_80041220(&cmd);
+}
+
+/* Plays sound (sound & 0x3FF) at `pos` (bit 0x400: reverb as set by the option); op 4 if its record says
+ * "looping", else 2. */
+// 0x800420E4
+void func_800420E4(const s32 *pos, int sound)
+{
+    SndCmd cmd;
+    int number;
+
+    cmd.pos = (u32)pos;
+    cmd.time = (sound & 0x400) ? 1 : 2;
+    number = sound & 0x3FF;
+    cmd.vol = -1;
+    cmd.pitch = -1;
+    cmd.prio = 1;
+    cmd.sound = number;
+    cmd.op = (func_8003FBF8(number) & 0xFFFF) ? 4 : 2;
+    func_80041220(&cmd);
+}
+
+/* Plays sound (sound & 0x3FF) at `pos` with its pitch shifted by `pitch` plus a random +-`spread`. */
+// 0x8004215C
+void func_8004215C(const void *pos, int sound, int pitch, int spread)
+{
+    SndCmd cmd;
+    int number;
+    int jitter;
+
+    if ((u16)spread != 0) {
+        int r = (u16)func_8004F924();
+
+        jitter = r % ((u16)spread * 2) - spread;
+    } else {
+        jitter = 0;
+    }
+    jitter += pitch;
+    cmd.pos = (u32)pos;
+    cmd.time = (sound & 0x400) ? 1 : 2;
+    number = (u16)(sound & 0x3FF);
+    cmd.sound = number;
+    cmd.vol = -1;
+    cmd.prio = 1;
+    cmd.op = (func_8003FBF8(number) & 0xFFFF) ? 4 : 2;
+    cmd.pitch = jitter + func_8003FC38(number);
+    func_80041220(&cmd);
+}
+
+// 0x8004226C
+void func_8004226C(const void *pos)
+{
+    func_8004215C(pos, 0x3B, 0, 0x64);
+}
+
+// 0x80042294
+void func_80042294(const void *pos)
+{
+    func_8004215C(pos, 0x3A, 0, 0x64);
+}
+
+// 0x800422BC
+void func_800422BC(const void *pos)
+{
+    func_8004215C(pos, 0x3C, 0, 0x64);
+}
+
+/* One of three sounds, at random. */
+// 0x800422E4
+void func_800422E4(const void *pos)
+{
+    u32 r = (u16)func_8004F924();
+
+    func_8004215C(pos, D_800247D8[r % 3], 0, 0xC8);
+}
+
+// 0x80042354
+void func_80042354(const void *pos)
+{
+    u32 r = (u16)func_8004F924();
+
+    func_8004215C(pos, D_800247E0[r % 3], 0, 0xC8);
+}
+
+/* Object sound by kind: 0 = once, 1 = looping (into *slot of func_80041E74 with no slot), 2 = stop and play once. */
+// 0x800423C4
+void func_800423C4(const void *pos, SoundThing *obj, int kind)
+{
+    int set;
+    int sound;
+
+    if ((u32)(obj->type->kind - 0x5A) >= 10) {
+        return;
+    }
+    if (obj->info == NULL) {
+        return;
+    }
+    set = (obj->info[0] >> 2) & 0xF;
+    if (set == 0) {
+        return;
+    }
+    sound = kind + (set - 1) * 3 + 0x58;
+    switch ((u16)kind) {
+    case 1:
+        func_80041E74(pos, (s16)sound, NULL, 0);
+        break;
+    case 2:
+        func_80041DF8(pos, -1, NULL);
+        /* fall through */
+    case 0:
+        func_800420E4(pos, (sound | 0x400) & 0xFFFF);
+        break;
+    default:
+        break;
+    }
+}
+
+// 0x800424BC
+void func_800424BC(const void *pos, int pitch)
+{
+    func_8004215C(pos, 0x13, (s16)pitch, 0);
+}
+
+// 0x800424E8
+void func_800424E8(void)
+{
+    func_8004209C(0x14);
+}
+
+/* Starts the looping sound of an object (kind 0..3); returns the channel or -1. */
+// 0x80042508
+s16 func_80042508(SoundObj *obj, int kind)
+{
+    s16 slot = -1;
+    int sound;
+
+    if (!(obj->flags & 0x40)) {
+        int set = obj->info != NULL ? (obj->info[0] >> 2) & 0xF : 0;
+
+        sound = (s16)(kind + set * 4 + 0xE0);
+    } else {
+        sound = (u16)kind;
+        if (sound < 3) {
+            if (sound != 0) {
+                return slot;
+            }
+            sound = 0x37;
+        } else if (sound != 3) {
+            return slot;
+        } else {
+            sound = 0x3D;
+        }
+    }
+    func_80041E74(obj, sound, &slot, 0);
+    return slot;
+}
+
+/* Per frame sound of an object: starts, retunes and stops its looping sound by the distance to the listener. */
+// 0x800425C0
+void func_800425C0(SoundObj *obj)
+{
+    SceneInfo *scene = (SceneInfo *)D_800D26F8[0]->field38;
+    int dist = func_8002DDE8(D_800721E8[0] - obj->pos[0], D_800721E8[2] - obj->pos[2]);
+
+    if ((func_800B282C(obj) & 0xFF) == 0) {
+        if (scene->f4C == 0) {
+            dist = 0x2C01;
+        }
+    } else if (dist < 0x1C00) {
+        if ((func_8004F924() & 0x3F) == 0) {
+            func_80042508(obj, 2);
+        }
+    }
+
+    if (obj->slot == -1) {
+        if (dist < 0x2C00) {
+            obj->slot = func_80042508(obj, 0);
+        }
+    } else if (dist > 0x2C00) {
+        func_80041E4C(obj);
+        obj->slot = -1;
+    } else {
+        SoundChan *chan = &D_80080630[obj->slot];
+
+        func_8003F4F8(chan->handle, (func_8003FC38((u16)obj->slot) & 0xFFFF) + (obj->f124 >> 12) - 0xC8);
+    }
 }
