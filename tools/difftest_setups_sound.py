@@ -303,3 +303,8 @@ STACK_ARGS = {
     'SpuSetCommonAttr': {0: _common_attr_content}, 'SpuSetReverbModeParam': {0: _reverb_attr_content},
     'MenuItemDrawFn': {0: 2, 1: 2},      # the x / y shorts on the caller's stack
 }
+
+
+from difftest_setups_sound2 import SETUPS as _S2, STACK_ARGS as _A2    # noqa: E402
+SETUPS.update(_S2)
+STACK_ARGS.update(_A2)

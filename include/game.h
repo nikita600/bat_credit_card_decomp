@@ -226,6 +226,27 @@ int Asset_Setup_2(AssetEntry *entry, void *buffer, const u8 *sub);
 s32 SpuMalloc(s32 size);
 s32 SpuFree(u32 addr);
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
+/* What the play functions are given: a sound and how to play it (-1 = use the default of the sound). */
+typedef struct VoiceCtx {
+    u32 sound;                   /* 0x00 */
+    s32 vol;                     /* 0x04 */
+    s32 pan;                     /* 0x08: > 0 quieter on the left, < 0 quieter on the right (1/16384 per unit) */
+    s32 pitch;                   /* 0x0C */
+    s32 reverb;                  /* 0x10: non-zero = send the voice to the reverb */
+} VoiceCtx;
+int func_8003F33C(VoiceCtx *ctx, int prio);
+int func_8003F55C(int handle);
+void func_8003F660(void);
+s16 func_8003FC1C(int i);
+u16 func_80041178(void);
+s32 SquareRoot0(s32 v);
+void SFX_Setup(int file, const u8 *sub, int slot);
+u16 func_80043030(void);
+void func_8003EE5C(void);
+int Debug_Load_SoundCfg(void);
+void func_8003FA64(void);
+void func_8003FA18(void);
+extern u32 D_8008289C[];         /* ticks that passed since the last func_8003EE5C */
 u16 func_8003FBE4(int a);
 s32 func_8003F9F8(u32 addr);
 void func_8003F3F0(s16 volume);

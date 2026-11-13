@@ -25,15 +25,6 @@ extern u16 D_800828A0[];         /* next generation number */
 extern char D_800829C8[];        /* SPU memory management table */
 extern char D_800246FC[];        /* config file name */
 
-/* What the play functions are given: a sound and how to play it (-1 = use the default of the sound). */
-typedef struct VoiceCtx {
-    u32 sound;                   /* 0x00 */
-    s32 vol;                     /* 0x04 */
-    s32 pan;                     /* 0x08: > 0 quieter on the left, < 0 quieter on the right (1/16384 per unit) */
-    s32 pitch;                   /* 0x0C */
-    s32 reverb;                  /* 0x10: non-zero = send the voice to the reverb */
-} VoiceCtx;
-
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {
     u32 prio;                    /* 0x00 */

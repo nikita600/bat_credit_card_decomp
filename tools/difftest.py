@@ -407,7 +407,9 @@ def test_function(n):
     if n not in protos:
         return '%-28s no prototype found in include/*.h or src/reimpl/*.c' % n, True
     addr = G['byname'][n]
-    if not any(st <= (addr & 0x1fffffff) < en for st, en in G['ranges']):
+    fsize = max(syms.get(addr, (n, 4))[1], 4)
+    lo = addr & 0x1fffffff
+    if not any(st < lo + fsize and lo < en for st, en in G['ranges']):      # the whole slot, not only its first byte
         return '%-28s SKIP (not reimplemented: original and C are identical here)' % n, False
     stubs = Stubs()
     for k in list(protos):
