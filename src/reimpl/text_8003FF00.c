@@ -40,13 +40,15 @@ typedef struct SndCmd {
     s16 slot18;                  /* 0x18 */
 } SndCmd;
 
-/* State of the music player (D_80080878 points to it); only what func_80040D68 / func_80040E6C touch. */
+/* State of the music player (D_80080878 points to it). The first 0x14 bytes are an EnvState. */
 typedef struct MusicState {
-    u8 unk00[8];
-    s32 state;                   /* 0x08: 0 = stopped */
-    u8 unk0C[2];
-    u16 resume;                  /* 0x0E: set to 1 when the pause ends */
-    u8 unk10[4];
+    u32 flags;                   /* 0x00: envelope phase bits, 2 = started, 8 and 0x20 = special rise/fall */
+    u32 index;                   /* 0x04: row of D_800246C0 */
+    s32 state;                   /* 0x08: 0 = stopped, see func_8004076C */
+    u16 shift;                   /* 0x0C */
+    u16 resume;                  /* 0x0E: set when the volumes have to be redone (pause ended) */
+    u16 frac;                    /* 0x10 */
+    u16 level;                   /* 0x12 */
     s16 chan14;                  /* 0x14: SoundChan indices of its sounds, -1 = none */
     s16 chan16;
     s16 chan18;
@@ -69,10 +71,13 @@ typedef struct EnvState {
     u16 frac;                    /* 0x10 */
     u16 level;                   /* 0x12 */
 } EnvState;
-/* Envelope parameters (the fields that are read; all u16). */
+/* Envelope parameters: rows of 0x14 bytes (D_800246C0 for the music). */
+typedef int (*MusicPitchFn)(int level);      /* maps the envelope level to a channel pitch */
 typedef struct EnvParams {
-    u16 unk00;
+    u16 unk00;                   /* 0 = a plain rise/fall by func_800405B4 */
     u16 f2, f4, f6, f8, fA, fC;
+    u16 unk0E;
+    MusicPitchFn pitchFn;        /* 0x10 */
 } EnvParams;
 
 #define ENV_ACC(e) (((u32)(e)->level << 16) | (e)->frac)
@@ -1167,4 +1172,231 @@ void func_800425C0(SoundObj *obj)
 
         func_8003F4F8(chan->handle, (func_8003FC38((u16)obj->slot) & 0xFFFF) + (obj->f124 >> 12) - 0xC8);
     }
+}
+
+/* Per frame: looks after every sound channel. Ops 1..3 end with their voice, 4/5 (positioned) follow the listener
+ * (volume, and pan for op 4), 10 is a reservation that is dropped at once; ops 4, 5 and 9 keep the reverb in step
+ * with the option when the command asked for that (time bit 1). Channels flagged 8 (paused) are skipped. */
+// 0x80041630
+void func_80041630(void)
+{
+    int i;
+
+    if (!(Sfx_Flags[0] & 1)) {
+        return;
+    }
+    for (i = 23; i >= 0; i--) {
+        SoundChan *chan = &D_80080630[i];
+        u16 distVolume;
+        s16 distPan;
+        int release = 0;
+
+        if (chan->flags & 8) {
+            continue;
+        }
+        switch (chan->active) {
+        case 1:
+        case 2:
+        case 3:
+            release = func_8003F5C0(chan->handle) == 0;
+            break;
+        case 4:
+        case 5:
+            func_80041024((const s32 *)chan->pos, &distVolume, &distPan);
+            func_8003F450(chan->handle,
+                          (((((u32)distVolume * chan->vol) >> 12) * D_80080872[0]) >> 12) << 2,
+                          chan->active == 4 ? distPan << 2 : 0);
+            /* fall through */
+        case 9:
+            if (chan->time & 2) {
+                u16 reverb = func_80041178();
+
+                if ((chan->flags & 1) ? reverb != 1 : reverb != 0) {
+                    func_8003F6C8(chan->handle, reverb);
+                    if (reverb != 0) {
+                        chan->flags |= 1;
+                    } else {
+                        chan->flags &= 0xFFFE;
+                    }
+                }
+            }
+            break;
+        case 10:
+            release = 1;
+            break;
+        default:
+            break;
+        }
+        if (release) {
+            chan->active = 0;
+            chan->flags = 0;
+            chan->handle = -1;
+        }
+    }
+}
+
+/* ---- the music player ---- */
+extern EnvParams D_800246C0[];   /* rows of 0x14 bytes, indexed by MusicState.index */
+
+/* Ends one tick for a channel of the music: sets pitch only (nothing changed) or volume and pitch (resume). */
+static inline __attribute__((always_inline)) void music_apply(MusicState *music, SoundChan *chan)
+{
+    if (music->resume == 0) {
+        func_800402DC(chan);
+    } else {
+        func_80040278(chan);
+    }
+}
+
+/* Volume of a music sound: from the sound record, shifted left by `shift`, for the two kinds of level (2, 9) that use
+ * the recorded volume; -1 (the default of the sound) otherwise. */
+static inline __attribute__((always_inline)) int music_volume(int sound, int shift)
+{
+    int kind = D_800D28C7[0];
+
+    if (kind == 2 || kind == 9) {
+        return (func_8003FC1C(sound) & 0xFFFF) << shift;
+    }
+    return -1;
+}
+
+/* Starts a music sound as a flat op 9 command; returns the channel it got. */
+static inline __attribute__((always_inline)) s16 music_start(int sound, int vol, int prio)
+{
+    SndCmd cmd;
+
+    cmd.op = 9;
+    cmd.sound = sound;
+    cmd.time = 2;
+    cmd.vol = vol;
+    cmd.pan = 0;
+    cmd.pitch = -1;
+    cmd.prio = prio;
+    func_80041220(&cmd);
+    return cmd.chan;
+}
+
+/* The state machine of the music (D_80080878): 1 = start, 2/3 = start with a changed set of sounds, 5 = playing
+ * (the envelope drives the pitch of the channels), 4 = pitch rising, 6 = fading out, 0 = nothing. */
+// 0x8004076C
+void func_8004076C(void)
+{
+    MusicState *music;
+    EnvParams *params;
+    SoundChan *chan;
+    SoundChan *chan2;
+    SndCmd cmd;
+    int pitch;
+
+    if (!(Sfx_Flags[0] & 1)) {
+        return;
+    }
+    music = (MusicState *)D_80080878[0];
+    params = &D_800246C0[music->index];
+
+    switch (music->state) {
+    case 0:
+        break;
+
+    case 1:
+        music->frac = 0;
+        music->level = 0;
+        music->state = 5;
+        music->chan18 = -1;
+        music->chan16 = music_start(0x38, music_volume(0x38, 1), 5);
+        music->chan14 = music_start(0x37, music_volume(0x37, 2), 5);
+        cmd.op = 1;
+        cmd.sound = 0x39;
+        cmd.time = 0;
+        cmd.vol = -1;
+        cmd.pan = 0;
+        cmd.pitch = -1;
+        cmd.prio = 5;
+        func_80041220(&cmd);
+        music->frac = 0;
+        music->level = 0x37C;
+        music->flags |= 2;
+        break;
+
+    case 2:
+    case 3:
+        if (music->state == 2) {
+            s16 slot = music_start(0x38, music_volume(0x38, 2), 5);
+
+            music->state = 5;
+            music->chan16 = slot;
+        } else {
+            music->state = 5;
+            music->chan16 = -1;
+        }
+        music->frac = 0;
+        music->level = 0;
+        music->chan14 = music_start(0x37, music_volume(0x37, 2), 5);
+        music->chan18 = -1;
+        break;
+
+    case 5:
+        if (params->unk00 == 0) {
+            func_800405B4((EnvState *)music, params);
+        } else {
+            if (music->flags & 8) {
+                music->level = params->f2;
+                music->shift = 0;
+            } else if (music->flags & 0x20) {
+                if (music->shift != 0) {
+                    music->shift--;
+                }
+                music->level = music->level >> 1;
+            } else {
+                func_800406A8((EnvState *)music, params);
+            }
+            if (music->level < params->f2) {
+                music->level = params->f2;
+            } else if (params->f8 < music->level) {
+                music->level = params->f8;
+            }
+        }
+        chan = &D_80080630[music->chan14];
+        pitch = params->pitchFn(music->level);
+        chan->pitch = pitch;
+        if (Core_Flags & 0x40) {
+            chan->pitch = (s16)pitch * 3;
+        }
+        music_apply(music, chan);
+        if (music->chan16 != -1) {
+            chan2 = &D_80080630[music->chan16];
+            pitch = (s16)(((s16)chan->pitch - 0x400) / 2 + 0x400);
+            chan2->pitch = pitch;
+            if (Core_Flags & 0x40) {
+                chan2->pitch = (s16)pitch * 3;
+            }
+            music_apply(music, chan2);
+        }
+        break;
+
+    case 6:
+        chan = &D_80080630[music->chan14];
+        chan->pitch = chan->pitch - 0x1E;
+        chan->vol = chan->vol - 0x1E;
+        if (chan->pitch < 0x65 || chan->vol < 0x64) {
+            func_80040D68();
+        } else {
+            func_80040278(chan);
+        }
+        break;
+
+    default:                     /* 4 and anything unknown: the pitch rises until 0x2000, then plays on */
+        if (music->level < 0x2000) {
+            chan = &D_80080630[music->chan14];
+            music->level = music->level + 0x20;
+            chan->pitch = music->level;
+            music_apply(music, chan);
+        } else {
+            music->state = 5;
+            music->frac = 0;
+            music->level = 0;
+        }
+        break;
+    }
+    music->resume = 0;
 }

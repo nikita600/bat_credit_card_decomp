@@ -160,3 +160,8 @@ SETUPS = {
 STACK_ARGS = {
     'func_80041E74': {2: 0},             # the slot (on the caller's stack) is written by the stub
 }
+
+
+from difftest_setups_sound5 import SETUPS as _S5, STACK_ARGS as _A5    # noqa: E402
+SETUPS.update(_S5)
+STACK_ARGS.update(_A5)
