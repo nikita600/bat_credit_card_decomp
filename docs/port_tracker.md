@@ -11,8 +11,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 118 | 38388 |
-| converted, untested | 24 | 3504 |
+| verified | 142 | 41892 |
+| converted, untested | 0 | 0 |
 | todo | 1776 | 451904 |
 
 ## Converted C files (`src/reimpl/`)
@@ -42,7 +42,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | mocap_mocap | verified | 1 | 1 |  |
 | text_80028E08 | verified | 8 | 8 |  |
 | text_8002CBE0 | verified | 8 | 8 |  |
-| text_8002DBF0 | converted | 24 | 0 | MTP_Handler, func_8002DBF0, func_8002DC98, func_8002DD58, func_8002DD94, func_8002DDA0 ... (24) |
+| text_8002DBF0 | verified | 24 | 24 |  |
 
 ## Remaining work (asm source files)
 

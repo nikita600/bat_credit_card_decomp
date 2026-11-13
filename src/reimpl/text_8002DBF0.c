@@ -317,8 +317,9 @@ s32 func_8002E210(s32 a, s32 b)
 // 0x8002E274
 s16 func_8002E274(int x, int z)
 {
-    s32 ax = ABS(x);
-    s32 az = ABS(z);
+    /* unsigned: the original compares the magnitudes with sltu (matters only for INT_MIN) */
+    u32 ax = x < 0 ? -(u32)x : (u32)x;
+    u32 az = z < 0 ? -(u32)z : (u32)z;
     s32 t;
 
     if (z == 0) {

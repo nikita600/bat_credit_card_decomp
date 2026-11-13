@@ -1007,6 +1007,36 @@ def map_file_slot_bits(ctx):
     ctx.args[0] = slot
 
 
+def rotate_stubs(ctx):
+    """func_8002DF6C / func_8002DFE4: the stubs fill what the function reads back. func_8002E494 writes the 9
+    halfwords of the matrix, ApplyMatrix the result vector; both are on the function's stack."""
+    def fill(arg, n):
+        return lambda m: (m.uc.mem_write(m.reg(4 + arg) & 0x1fffffff, m.rng.randbytes(n)), 0)[1]
+    ctx.rets['func_8002E494'] = fill(1, 18)
+    ctx.rets['ApplyMatrix'] = fill(2, 12)
+
+
+def atan_args(ctx):
+    """func_8002E210(a, b): table lookup D_80064C50[724 * a / b]; callers guarantee 0 <= a <= b and b != 0 (a zero
+    divisor traps in the original), and a * 724 must not overflow."""
+    rng = ctx.rng
+    b = rng.choice([1, 2, 3, 100, 0x1000, 0x2D0000, rng.randrange(1, 0x2D0000), rng.randrange(1, 0x7fffffff)])
+    a = rng.choice([0, b, b // 2, rng.randrange(0, min(b, 0x2D0000) + 1)])
+    ctx.args[0], ctx.args[1] = a, b
+
+
+def chunk_request(ctx):
+    """IffHandler(data, id, size, arg) of func_8002DD94 / func_8002DDA0 / MTP_Handler: `arg` is a request block that
+    stores the data pointer (+0 / +4) or holds a Rect pointer (+0x18)."""
+    rng = ctx.rng
+    arg = ctx.scratch(0x40)
+    rect = ctx.scratch(8)
+    for k in range(4):
+        ctx.w16(rect + 2 * k, rng.getrandbits(16))
+    ctx.w32(arg + 0x18, rect)
+    ctx.args[3] = arg
+
+
 SETUPS = {
     'func_8003C23C': tex_setup_set,
     'Texture_Bounds_Handler': tex_bounds,
@@ -1019,6 +1049,12 @@ SETUPS = {
     'func_8003C87C': tex_current,
     'func_8003C940': tex_current,
     'func_800303F8': map_cell_arg,
+    'func_8002DF6C': rotate_stubs,
+    'func_8002E210': atan_args,
+    'MTP_Handler': chunk_request,
+    'func_8002DD94': chunk_request,
+    'func_8002DDA0': chunk_request,
+    'func_8002DFE4': rotate_stubs,
     'func_8003027C': map_id_world,
     'func_8002F0A8': map_start_load,
     'MCL_Handler': map_mcl,
@@ -1088,6 +1124,7 @@ STACK_ARGS = {
     'func_8002880C': {1: [(0, 18), (20, 12)]}, 'ScaleMatrixL': {0: [(0, 18), (20, 12)]}, 'func_8002940C': {0: 0},      # MATRIX without its pad
     'func_80025CCC': {1: [(0, 4), (8, 4)]},      # VECTOR: x and z (y is not set for the outer edge rays)
     'ApplyMatrixLV': {1: 12},
+    'ApplyMatrix': {0: 18, 2: 0},      # the matrix (9 halfwords) the function built; the result vector is filled by the stub
     'Core_Render': {0: [(0, 0x18), (0x1C, 0x24), (0x44, 2), (0x48, 4)]},     # the words RenderReq is filled with
     'MulMatrix2': {0: 0}, 'func_8002E494': {0: 6, 1: 0},      # a matrix on the stack that the stubs do not fill
     'IFF_Setup': {2: 2},
