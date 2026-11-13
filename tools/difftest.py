@@ -400,6 +400,8 @@ def test_function(n):
     if n not in protos:
         return '%-28s no prototype found in include/*.h or src/reimpl/*.c' % n, True
     addr = G['byname'][n]
+    if not any(st <= (addr & 0x1fffffff) < en for st, en in G['ranges']):
+        return '%-28s SKIP (not reimplemented: original and C are identical here)' % n, False
     stubs = Stubs()
     for k in list(protos):
         if k.startswith('@'):
