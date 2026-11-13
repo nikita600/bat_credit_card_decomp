@@ -1,0 +1,22 @@
+# Functions whose C passes tools/difftest.py (plus a mutation check). Per CLAUDE.md all of these passed -n 1500 before core_map.
+@core_RayCone
+@core_fileio
+@core_fileiocd
+@core_ifffile
+@core_ilist
+@core_loadscr
+@core_main
+@core_mcdfile
+@core_menus
+@core_models
+@core_movie
+@core_overlay
+@core_psx
+@core_screenfx
+@core_sfx
+@core_strings
+@core_textures
+@mocap_bsf_bmc
+@mocap_mocap
+@text_80028E08
+@exe_stubs
