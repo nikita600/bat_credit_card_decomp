@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 77 | 25996 |
+| verified | 85 | 26712 |
 | converted, untested | 59 | 16376 |
-| todo | 1782 | 451424 |
+| todo | 1774 | 450708 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -41,13 +41,14 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
 | text_80028E08 | verified | 8 | 8 |  |
+| text_8002CBE0 | verified | 8 | 8 |  |
 | text_8002DBF0 | converted | 24 | 0 | MTP_Handler, func_8002DBF0, func_8002DC98, func_8002DD58, func_8002DD94, func_8002DDA0 ... (24) |
 
 ## Remaining work (asm source files)
 
 | module | file | todo funcs | todo bytes | done funcs |
 |---|---|---:|---:|---:|
-| main | text_* | 629 | 126244 | 54 |
+| main | text_* | 621 | 125528 | 62 |
 | ovl1 | text_* | 39 | 11508 | 0 |
 | ovl1 | ovl1_frontend | 49 | 21492 | 0 |
 | ovl1 | ovl1_logos | 1 | 288 | 0 |

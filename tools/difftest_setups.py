@@ -40,6 +40,26 @@ def overlay_load(ctx):
         ctx.w32(ctx.sym['Overlay_Current'], cur)
 
 
+def message_clear(ctx):
+    """func_8002CE7C: the id is the current message, the 0xFE wildcard, or something else."""
+    rng = ctx.rng
+    cur = rng.choice([-1, 0, 3, 7, 0xFE, 0xFF, rng.getrandbits(16) - 0x8000])
+    ctx.w16(ctx.sym['D_80069DA6'], cur)
+    ctx.args[0] = rng.choice([cur & 0xFFFF, cur & 0xFFFF, 0xFE, 0xFE, 1, rng.getrandbits(16)])
+    if rng.random() < 0.3:
+        ctx.args[0] |= rng.getrandbits(16) << 16      # only the low 16 bits count
+
+
+def message_set(ctx):
+    """func_8002CDB8: message ids 0xFF, 0..7 (with usage counters 0, 1, 2, 0xFE, 0xFF) and >= 8."""
+    rng = ctx.rng
+    base = ctx.sym['D_80069D94']
+    for i in range(8):
+        ctx.w8(base + i, rng.choice([0, 1, 2, 0xFE, 0xFF]))
+    ident = rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 20, rng.getrandbits(16)])
+    ctx.args[0] = ident | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
+
+
 def fileio_handler(ctx):
     """A slot object with a request record behind it; the slot allocator sometimes fails."""
     slot = ctx.scratch(0x40)
@@ -787,6 +807,8 @@ SETUPS = {
     'FileIoHandler': fileio_handler,
     'IFF_Setup': iff_setup,
     'Strings_Func': strings_func,
+    'func_8002CE7C': message_clear,
+    'func_8002CDB8': message_set,
     'Mcd_SetupEntry': mcd_setup_entry,
     'SFX_Handler': sfx_handler,
     'SFX_AllocSpuMemory': sfx_alloc,

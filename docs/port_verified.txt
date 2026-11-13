@@ -20,3 +20,11 @@
 @mocap_mocap
 @text_80028E08
 @exe_stubs
+Asset_Frontend_Load
+func_8002CC0C
+func_8002CC40
+func_8002CCCC
+func_8002CD74
+func_8002CD80
+func_8002CDB8
+func_8002CE7C

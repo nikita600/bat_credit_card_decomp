@@ -1,8 +1,6 @@
 /* source/core/strings.c: reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-int func_8002C944(u32 *slot, void *buf, int id, int kind, u16 a, u16 b, u16 c);
-
 #define SLOT_COUNT 4
 #define SLOT_WORDS 5
 

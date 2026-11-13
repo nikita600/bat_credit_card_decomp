@@ -14,6 +14,25 @@ extern u32 D_8006A084;
 extern u32 Strings_SlotTable[]; /* 4 entries of 5 words; first word 0 = free */
 
 int GetMcdAssetPtr(int id, int kind);
+int Strings_Func(int a, int id, int kind_raw, u32 value);   /* `id` is really an AssetEntry address in some callers */
+int func_8002C944(u32 *slot, void *buf, int id, int kind, u16 a, u16 b, u16 c);
+u16 func_8002C59C(void);
+
+/* source/core/strings.c: message state, small data */
+extern u16 D_80069D9C;           /* frames left to show the current message (0 = none) */
+extern u32 D_80069DA0;           /* the message string (a 32-bit address) */
+extern u16 D_80069DA4;           /* value of func_8002C59C() taken by func_8002CC40 */
+extern s16 D_80069DA6;           /* id of the current message, -1 = none */
+/* Outside gp range: array form. */
+extern u8 D_80069D94[];          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
+extern u32 D_80071CB8[];         /* message strings by id (addresses); also the buffer func_8002CC40 loads */
+extern u32 D_80071DF0[];         /* [0]: the string of message 0xFF */
+int func_8002CC0C(int id, int kind, u32 value);
+int func_8002CC40(int which);
+int func_8002CCCC(int arg);
+u16 func_8002CD74(void);
+void func_8002CDB8(int id, int count);
+void func_8002CE7C(int id);
 void *Memory_Alloc(u32 size);
 void Asset_Clean_Data(void *ptr);
 void Debug_Exception(u32 ctx);
