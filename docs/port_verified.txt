@@ -28,3 +28,4 @@ func_8002CD74
 func_8002CD80
 func_8002CDB8
 func_8002CE7C
+@core_map

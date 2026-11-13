@@ -929,9 +929,11 @@ void func_8003027C(u32 id, u32 flag)
 
 /* If the cell holds an object, releases it. */
 // 0x800303F8
-void func_800303F8(s16 cell, u32 flag)
+/* cellArg is int: the original sign-extends the s16 itself (its callers may not) */
+void func_800303F8(int cellArg, u32 flag)
 {
     u32 *cells = (u32 *)D_80010000;
+    s16 cell = cellArg;
     u32 obj = cells[cell] & 0xF;
 
     if (obj != 0xF) {
@@ -1360,9 +1362,11 @@ void func_800316B8(void)
  * waiting for one (a Map_Setup_2 slot starts its load), links object, unit and cell, and marks the cell.
  * Returns the file slot, NULL when there was nothing to do. */
 // 0x8003178C
-FileSlot *func_8003178C(s16 cellIdx)
+/* cellArg is int: the original sign-extends the s16 itself */
+FileSlot *func_8003178C(int cellArg)
 {
     u32 *cells = (u32 *)D_80010000;
+    s16 cellIdx = cellArg;
     u32 cell = cells[cellIdx];
     u32 tile = (cell & 0xFFF0) >> 4;
     MapLoadSlot *slot;

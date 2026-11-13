@@ -160,6 +160,13 @@ class Ctx:
         self._next = getattr(self, '_next', 0) + ((n + 15) & ~15)
         return a
 
+    def hscratch(self, n):
+        """Like scratch(), but in free RAM above every symbol (0x800E0000...): for big structures that must not
+        overlap the game tables that lie in the scratch area (the map objects and contexts)."""
+        a = 0x800E0000 + getattr(self, '_hnext', 0)
+        self._hnext = getattr(self, '_hnext', 0) + ((n + 15) & ~15)
+        return a
+
 
 class Stubs(dict):
     """address -> name of the functions that are replaced by a stub.

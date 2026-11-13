@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 85 | 26712 |
-| converted, untested | 59 | 16376 |
-| todo | 1774 | 450708 |
+| verified | 118 | 38388 |
+| converted, untested | 24 | 3504 |
+| todo | 1776 | 451904 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -26,7 +26,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | core_ilist | verified | 1 | 1 |  |
 | core_loadscr | verified | 3 | 3 |  |
 | core_main | verified | 2 | 2 |  |
-| core_map | converted | 35 | 0 | CMAP_func, LevelData_Setup, MAP_LevelDataBND_Setup, MBX_Handler, MCL_Handler, Map_FindMbxCtx ... (35) |
+| core_map | verified | 33 | 33 |  |
 | core_mcdfile | verified | 1 | 1 |  |
 | core_menus | verified | 2 | 2 |  |
 | core_models | verified | 10 | 10 |  |
@@ -49,6 +49,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | module | file | todo funcs | todo bytes | done funcs |
 |---|---|---:|---:|---:|
 | main | text_* | 621 | 125528 | 62 |
+| main | core_map | 2 | 1196 | 33 |
 | ovl1 | text_* | 39 | 11508 | 0 |
 | ovl1 | ovl1_frontend | 49 | 21492 | 0 |
 | ovl1 | ovl1_logos | 1 | 288 | 0 |
