@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const -fno-delete-null-pointer-checks */
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-delete-null-pointer-checks -fno-jump-tables -fno-ipa-icf */
 /* Unattributed code 0x80031BF0-0x8003A71C (segment text_80031BF0): the world code that follows source/core/map.c
  * (map objects, units and their loading, start positions).
  * Reimplementation (behaviour-equivalent, not byte-matching). */
@@ -583,4 +583,1900 @@ void func_80033454(int cell, u32 queue)
         func_800507C8(queue, slot);
     }
     func_80031D1C();
+}
+
+extern u32 D_800627EC[];         /* [4]: offsets per quarter of the cell */
+extern u32 D_800627FC[];         /* [4] */
+extern u8 D_800D28B8[];
+int func_800AA468(void);         /* overlay functions, TODO: names */
+int func_800AA4FC(void);
+FileSlot *func_800C9730(void *pos, void *list, int a, int b);
+
+/* Picks the vertical offset of a message object (msg[4] * 32 plus an adjustment) from the kind that
+ * func_80033864 reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
+ * offset tables or add/subtract the position. Messages with bit 2 set in byte 2 are handled by the overlay. */
+// 0x800338DC
+int func_800338DC(const u8 *msg, int x, int z)
+{
+    u32 px, pz, base;
+    u32 kind;
+
+    if (msg == NULL) {
+        return 0;
+    }
+    if (msg[2] & 4) {
+        return func_800AA468();
+    }
+    px = x & 0x1FF;
+    pz = z & 0x1FF;
+    base = msg[4] << 5;
+    kind = func_80033864(msg, x, z) & 0xFF;
+    switch (kind) {
+    case 0x0E: return base + D_800627EC[3 - (pz >> 7)];
+    case 0x8E: return base + D_800627EC[pz >> 7];
+    case 0x4E: return base + D_800627EC[px >> 7];
+    case 0xCE: return base + D_800627EC[3 - (px >> 7)];
+    case 0x0F: return base + D_800627FC[3 - (pz >> 7)];
+    case 0x8F: return base + D_800627FC[pz >> 7];
+    case 0x4F: return base + D_800627FC[px >> 7];
+    case 0xCF: return base + D_800627FC[3 - (px >> 7)];
+    case 0x0D: return pz < 0x101 ? base + 0x100 : base + 0x80;
+    case 0x8D: return pz < 0x101 ? base + 0x80 : base + 0x100;
+    case 0x4D: return px < 0x101 ? base + 0x80 : base + 0x100;
+    case 0xCD: return px < 0x101 ? base + 0x100 : base + 0x80;
+    case 0x85:
+    case 0x87: return base - 0x1FF + pz;
+    case 0x05:
+    case 0x07: return base - pz;
+    case 0xC5:
+    case 0xC7: return base - px;
+    case 0x45:
+    case 0x47: return base - 0x1FF + px;
+    case 0x84:
+    case 0x88: return base - ((0x1FF - pz) >> 1);
+    case 0x04:
+    case 0x08: return base - (pz >> 1);
+    case 0xC4:
+    case 0xC8: return base - (px >> 1);
+    case 0x44:
+    case 0x48: return base - ((0x1FF - px) >> 1);
+    case 0x0A: case 0x10: case 0x11:
+    case 0x2A: case 0x30: case 0x4A: case 0x50: case 0x51:
+    case 0x6A: case 0x70: case 0x86: case 0x8A: case 0x90: case 0x91:
+    case 0xAA: case 0xB0: case 0xCA: case 0xD0: case 0xD1: case 0xEA: case 0xF0:
+        return base + D_800D28B8[0] - 0x100;
+    default:
+        return base;
+    }
+}
+
+/* func_800338DC plus the height of the object that the message points at, when message bit 0 is set and the
+ * overlay finds a slot for it. */
+// 0x80033ACC
+int func_80033ACC(const u8 *msg, int x, int z)
+{
+    int y = func_800338DC(msg, x, z);
+
+    if (msg != NULL && (msg[2] & 1)) {
+        s32 pos[3];
+        MapObj *obj;
+        FileSlot *slot;
+
+        pos[0] = x;
+        pos[1] = y;
+        pos[2] = z;
+        obj = func_80033758(x, z);
+        if (obj != NULL) {
+            slot = func_800C9730(pos, obj->req670, 2, 0x400);
+            if (slot != NULL) {
+                if ((slot->flags & 0xFF00) == 0x1A00) {
+                    return y;
+                }
+                y += *(s16 *)((u8 *)((u32 *)slot->request)[0x38 / 4] + 0x1E);
+            }
+        }
+    }
+    return y;
+}
+
+/* Offset (byte 5 * 32) of a message, 0x8000 when it is zero or there is no message. */
+// 0x80033B94
+int func_80033B94(const u8 *msg)
+{
+    int v;
+
+    if (msg == NULL) {
+        return 0x8000;
+    }
+    if (msg[2] & 8) {
+        return func_800AA4FC();
+    }
+    v = msg[5] << 5;
+    return v != 0 ? v : 0x8000;
+}
+
+#define CLAMP_CELL(t) ((t) >= 0x200 ? 0x1FF : (t) < 0 ? 0 : (t))
+
+/* Slope of the ground in the cell at (x, z): the cell's record gives a kind, and the height inside the cell
+ * (0..0x1FF along x) is limited by a line over z. Kinds 2/3/0x22/0x23/0x42/0x43/0x62/0x63 raise x to the line
+ * (max), the same kinds xor 0xC0 and the kinds 0x81/0xC1 lower it (min); 1 and 0x41 are the diagonals. Returns x
+ * with its position inside the cell replaced. Other kinds leave x as it is. `rec` NULL = look it up. */
+// 0x80033BEC
+int func_80033BEC(const u8 *rec, int x, int z)
+{
+    int px = x & 0x1FF;
+    int pz = z & 0x1FF;
+    int s0 = px;
+    int t;
+    int lo;                      /* 1 = the result is the minimum of x and the line */
+
+    if (rec == NULL) {
+        rec = func_800337C8(x, z);
+    }
+    switch (func_80033864(rec, x, z) & 0xFF) {
+    case 0x01:
+        t = 0x1FF - pz;
+        s0 = px < t ? t : px;
+        break;
+    case 0x41:
+        s0 = px < pz ? pz : px;
+        break;
+    case 0x81:
+        s0 = pz < px ? pz : px;
+        break;
+    case 0xC1:
+        t = 0x1FF - pz;
+        s0 = t < px ? t : px;
+        break;
+    case 0x02: t = 0x3FE - pz * 2; lo = 0; goto line;
+    case 0x03: t = 0x1FF - (pz >> 1); lo = 0; goto line;
+    case 0x22: t = 0x1FF - pz * 2; lo = 0; goto line;
+    case 0x23: t = 0xFF - (pz >> 1); lo = 0; goto line;
+    case 0x42: t = pz * 2; lo = 0; goto line;
+    case 0x43: t = pz >> 1; lo = 0; goto line;
+    case 0x62: t = pz * 2 - 0x1FF; lo = 0; goto line;
+    case 0x63: t = (pz >> 1) + 0xFF; lo = 0; goto line;
+    case 0xC2: t = 0x3FE - pz * 2; lo = 1; goto line;
+    case 0xC3: t = 0x1FF - (pz >> 1); lo = 1; goto line;
+    case 0xE2: t = 0x1FF - pz * 2; lo = 1; goto line;
+    case 0xE3: t = 0xFF - (pz >> 1); lo = 1; goto line;
+    case 0x82: t = pz * 2; lo = 1; goto line;
+    case 0x83: t = pz >> 1; lo = 1; goto line;
+    case 0xA2: t = pz * 2 - 0x1FF; lo = 1; goto line;
+    case 0xA3: t = (pz >> 1) + 0xFF; lo = 1; goto line;
+    default:
+        break;
+    line:
+        s0 = CLAMP_CELL(t);
+        if (lo) {
+            s0 = s0 < px ? s0 : px;
+        } else {
+            s0 = px < s0 ? s0 : px;
+        }
+        break;
+    }
+    return (x & -0x200) | s0;
+}
+
+/* Like func_80033BEC, but the limiting line runs over the first coordinate and the result keeps the high bits of
+ * the second one: the kinds 2/0x22/0x82/0xA2/3/0x23/0x83/0xA3 raise the position inside the cell (second
+ * coordinate) to the line (max), 0x42/0x62/0xC2/0xE2/0x43/0x63/0xC3/0xE3 lower it (min); 1/0xC1 and 0x41/0x81 are
+ * the diagonals. */
+// 0x80034050
+int func_80034050(const u8 *rec, int a, int b)
+{
+    int l = a & 0x1FF;
+    int c = b & 0x1FF;
+    int s0 = b;
+    int t;
+    int lo;                      /* 1 = the result is the minimum of c and the line */
+
+    if (rec == NULL) {
+        rec = func_800337C8(a, b);
+    }
+    switch (func_80033864(rec, a, b) & 0xFF) {
+    case 0x01:
+        t = 0x1FF - l;
+        s0 = c < t ? t : c;
+        break;
+    case 0x41:
+        s0 = l < c ? l : c;
+        break;
+    case 0x81:
+        s0 = c < l ? l : c;
+        break;
+    case 0xC1:
+        t = 0x1FF - l;
+        s0 = t < c ? t : c;
+        break;
+    case 0x02: t = 0x1FF - (l >> 1); lo = 0; goto line;
+    case 0x22: t = 0xFF - (l >> 1); lo = 0; goto line;
+    case 0x82: t = l >> 1; lo = 0; goto line;
+    case 0xA2: t = (l >> 1) + 0xFF; lo = 0; goto line;
+    case 0x03: t = 0x3FE - l * 2; lo = 0; goto line;
+    case 0x23: t = 0x1FF - l * 2; lo = 0; goto line;
+    case 0x83: t = l * 2; lo = 0; goto line;
+    case 0xA3: t = l * 2 - 0x1FF; lo = 0; goto line;
+    case 0x42: t = l >> 1; lo = 1; goto line;
+    case 0x62: t = (l >> 1) + 0xFF; lo = 1; goto line;
+    case 0xC2: t = 0x1FF - (l >> 1); lo = 1; goto line;
+    case 0xE2: t = 0xFF - (l >> 1); lo = 1; goto line;
+    case 0x43: t = l * 2; lo = 1; goto line;
+    case 0x63: t = l * 2 - 0x1FF; lo = 1; goto line;
+    case 0xC3: t = 0x3FE - l * 2; lo = 1; goto line;
+    case 0xE3: t = 0x1FF - l * 2; lo = 1; goto line;
+    default:
+        break;
+    line:
+        s0 = CLAMP_CELL(t);
+        if (lo) {
+            s0 = s0 < c ? s0 : c;
+        } else {
+            s0 = c < s0 ? s0 : c;
+        }
+        break;
+    }
+    return (b & -0x200) | s0;
+}
+
+extern u16 D_8002375C[];         /* [0]: step length of a slope */
+int func_800CC980(void *pos, int a);                  /* overlay function, TODO: name */
+int func_8002DE88(const void *obj, void *pos);
+
+/* Step vector of a slope cell: the length (D_8002375C, or half of it, depending on the kind of the cell) is
+ * stored with signs chosen by the top three bits of the kind into out[0] / out[2]. */
+// 0x80034B74
+void func_80034B74(const u8 *rec, const s32 *pos, s16 *out)
+{
+    u32 kind = func_80033864(rec, pos[0], pos[2]);
+    int step;
+
+    if ((kind & 0x1F) == 0x0A) {
+        step = D_8002375C[0] >> 1;
+    } else if ((kind & 0x3E) == 0x10) {
+        step = D_8002375C[0];
+    } else {
+        step = 0;
+    }
+    if (step == 0) {
+        return;
+    }
+    switch (kind & 0xE0) {
+    case 0x00: out[2] = -step; break;
+    case 0x20: out[0] = step; out[2] = -step; break;
+    case 0x40: out[0] = step; break;
+    case 0x60: out[0] = step; out[2] = step; break;
+    case 0x80: out[2] = step; break;
+    case 0xA0: out[0] = -step; out[2] = step; break;
+    case 0xC0: out[0] = -step; break;
+    case 0xE0: out[0] = -step; out[2] = -step; break;
+    }
+}
+
+/* Looks for the model records (vertex pairs) of the cell under obj whose kind is 0x38/0x3A, and when the object
+ * is closer than `range` to the middle of such an edge, counts a hit, changes the kind to 0x30/0x32 and plays
+ * the effect at that point. */
+// 0x80034D9C
+void func_80034D9C(const s32 *obj, int range)
+{
+    MapObj *o = func_80033758(obj[0], obj[2]);
+    s32 x, z;
+    s32 baseX, baseZ;
+    s16 limit = range;
+    u8 *rec;
+
+    if (o == NULL) {
+        return;
+    }
+    x = obj[0];
+    z = obj[2];
+    baseX = ((x >> 15) << 15) + 0x4000;
+    baseZ = ((z >> 15) << 15) + 0x4000;
+    rec = o->models + ((*(u32 *)(o->f230 + ((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)) >> 4) & 0x1FFF) * 12;
+    for (;;) {
+        u8 kind = rec[0xB];
+
+        if (kind == 0x38 || kind == 0x3A) {
+            s16 *a = o->vertices + *(u16 *)rec * 2;
+            s16 *b = o->vertices + *(u16 *)(rec + 4) * 2;
+            s32 pos[3];
+
+            pos[0] = ((a[0] + b[0]) >> 1) + baseX;
+            pos[1] = (a[1] + b[1]) >> 1;
+            pos[2] = o->heights[*(u16 *)rec] + baseZ;
+            if (func_8002DE88(obj, pos) < limit) {
+                (*(u16 *)(rec + 8))++;
+                rec[0xB] = kind == 0x3A ? 0x32 : 0x30;
+                func_800CC980(pos, 0x52);
+            }
+        }
+        if (rec[0x16] & 0x80) {
+            break;
+        }
+        rec += 0x18;
+    }
+}
+
+// 0x80034F74
+int func_80034F74(const void *obj)
+{
+    return (u16)func_80034FB4(obj, 0);
+}
+
+// 0x80034F94
+int func_80034F94(const void *obj)
+{
+    return (u16)func_80034FB4(obj, 1);
+}
+
+/* Whether the object stands on a cell whose kind is one of the slope kinds 0x0A, 0x11, 0x2A, 0x4A, 0x51, 0x6A,
+ * 0x86, 0x8A, 0x8C, 0x91, 0xAA, 0xCA, 0xD1, 0xEA; 0 when it has no cell record or (flag 1) is lying lower than the
+ * ground height (obj word 1 unsigned-above it). */
+// 0x80034FB4
+int func_80034FB4(const void *obj, int flag)
+{
+    const s32 *o = (const s32 *)obj;
+    const u8 *rec = (const u8 *)o[0x30 / 4];
+    u32 kind;
+    u32 height;
+
+    if (rec == NULL) {
+        return 0;
+    }
+    kind = func_80033864(rec, o[0], o[2]);
+    height = func_800338DC(rec, o[0], o[2]);
+    if (o[1] >= 0 && height < (u32)o[1] && (u16)flag == 1) {
+        return 0;
+    }
+    switch (kind & 0xFF) {
+    case 0x0A: case 0x11: case 0x2A: case 0x4A: case 0x51: case 0x6A: case 0x86:
+    case 0x8A: case 0x8C: case 0x91: case 0xAA: case 0xCA: case 0xD1: case 0xEA:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+/* Plays the effect at the position, raised by 0x200. */
+// 0x8003513C
+int func_8003513C(const s32 *pos, int a)
+{
+    s32 p[3];
+
+    p[0] = pos[0];
+    p[1] = pos[1] + 0x200;
+    p[2] = pos[2];
+    return func_800CC980(p, (u16)a);
+}
+
+/* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
+// 0x80035184
+void func_80035184(const s32 *pos, const void *obj)
+{
+    const u8 *rec = (const u8 *)((const u32 *)obj)[0x38 / 4];
+
+    if (rec != NULL) {
+        func_800420E4(pos, ((rec[0] >> 2) & 0xF) + 0x3E);
+    }
+}
+
+/* Fsm, FsmParams and StateStack are in game.h. */
+extern u32 D_8006280C[];         /* per reaction: state to switch to, 0 = none */
+extern u32 D_800D29A8[];
+extern u32 D_800D2AA0[];
+void func_800A2130(void *pos, u32 a);              /* overlay function, TODO: name */
+
+#define FSM_SWITCH(f, obj, s3, s2)                                   \
+    do {                                                             \
+        if ((obj)[0x4C / 4] == 0) {                                  \
+            *(u16 *)((u8 *)(obj) + 0x50) = (s3);                     \
+            (obj)[0x4C / 4] = (f)->w08;                              \
+        }                                                            \
+        (f)->state = 0xF;                                            \
+        (f)->w08 = D_8006280C[s2];                                   \
+    } while (0)
+
+/* One step of the reaction state machine: pops the last two states, handles the damage that the first one
+ * carries (limit from the parameter block, lower energy), plays the effect and switches to the reaction state
+ * of the table. Returns 1 when it switched. */
+// 0x800351C4
+int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p)
+{
+    u32 a1, s3, lim, s0;
+    u32 s2;
+
+    f->sp--;
+    a1 = f->stack[f->sp].value;
+    f->sp--;
+    s3 = f->stack[f->sp].value;
+    if (s3 == 0x19 || s3 == 0x23) {
+        f->state = s3;
+        return 0;
+    }
+    s0 = 0;
+    if (f->state == 0xD) {
+        s0 = 3;
+    } else {
+        u32 amount;
+
+        lim = ((p->b9 & 0x20) || (D_800D29A8[0] & 2)) ? p->h16 : p->h18;
+        amount = (u16)a1;
+        if (amount < (lim >> 1)) {
+            if (!(p->b9 & 0x10)) {
+                s0 = p->bD;
+            }
+        } else if ((int)amount < (int)(lim * 3) / 4) {
+            if (!(p->b9 & 0x10)) {
+                s0 = p->bE;
+            }
+        } else {
+            s0 = p->bF;
+        }
+        if (s0 & 0x40) {
+            if (p->h16 < a1) {
+                p->h16 = 0;
+            } else {
+                p->h16 = p->h16 - a1;
+            }
+        }
+        if (p->b9 & 0x80) {
+            u8 c = p->bC;
+
+            if (c != 0 && c < 0x80) {
+                func_800A2130(pos, D_800D2AA0[0]);
+            }
+        }
+    }
+    if (s0 & 0x80) {
+        func_80035184((const s32 *)pos, obj);
+    }
+    s2 = s0 & 0x3F;
+    if (s2 == 0) {
+        f->state = s3;
+        return 0;
+    }
+    if (D_8006280C[s2] == 0) {
+        return 0;
+    }
+    FSM_SWITCH(f, obj, s3, s2);
+    return 1;
+}
+
+/* Reaction of the actor of the state machine to a hit of strength `amount` with the flags `flags`. */
+// 0x80035430
+void func_80035430(Fsm *f, u32 amount, u32 flags)
+{
+    u32 *obj = (u32 *)f->obj;
+    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    u32 s2;
+
+    if (f->state == 0x19 || f->state == 0x23 || (u32)(f->state - 0xF) < 5) {
+        return;
+    }
+    if ((u16)amount != 0) {
+        if (p->h16 < (u16)amount) {
+            p->h16 = 0;
+        } else {
+            p->h16 = p->h16 - amount;
+        }
+    }
+    s2 = flags & 0x3F;
+    if (flags & 0x80) {
+        func_80035184((s32 *)obj, obj);
+    }
+    if (D_8006280C[s2] != 0) {
+        FSM_SWITCH(f, obj, f->state, s2);
+    }
+}
+
+void func_8003B9F0(Fsm *f, u32 *obj, u32 *obj2, s16 *offset);
+int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag);
+int func_8002DDE8(int dx, int dz);
+void func_80041E74(u32 *obj, int a, s16 *slot, int flag);
+void func_80041DF8(u32 *obj, int a, s16 *slot);
+void func_800CD2A8(u32 *obj, u32 a);                 /* overlay function, TODO: name */
+extern u32 D_800721E8[], D_800721F0[];               /* position of the player */
+
+/* Applies the offsets `y1` / `y2` to the object's height word, plays the effect for each (unless its id is -1),
+ * and returns the machine to the state that the object stored (clearing the stored one). Returns 0. */
+// 0x80035534
+int func_80035534(Fsm *f, int y1, int id1, int y2, int id2)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    if ((s16)id1 != -1) {
+        obj[1] += (s16)y1;
+        func_8003513C((s32 *)obj, (u16)id1);
+        obj[1] -= (s16)y1;
+    }
+    if ((s16)id2 != -1) {
+        obj[1] += (s16)y2;
+        func_8003513C((s32 *)obj, (u16)id2);
+        obj[1] -= (s16)y2;
+    }
+    f->state = *(u16 *)((u8 *)obj + 0x50);
+    f->w08 = obj[0x4C / 4];
+    obj[0x4C / 4] = 0;
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* Walks the machine of a moving object: reacts to the distance to the player (D_800721E8/F0) with the
+ * states 3, 0x19..0x1B, 0x22 and 0x23, plays the sound effects. Returns 2 when the object's cell is empty. */
+// 0x80035654
+int func_80035654(Fsm *f)
+{
+    u8 *obj = f->obj;
+    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+    int e = p->bA == 0xB;
+    int dist = func_8002DDE8(D_800721E8[0] - ((u32 *)obj)[0], D_800721F0[0] - ((u32 *)obj)[2]);
+
+    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+        return 2;
+    }
+    switch (f->state) {
+    case 0x03:
+        *(s16 *)(obj + 0x3E) = -1;
+        f->state = p->b13 < 0x80 ? 0x22 : 0x1A;
+        break;
+    case 0x1A:
+        if (dist < 0x2C00) {
+            func_80041E74((u32 *)obj, p->h1A, (s16 *)(obj + 0x3E), e);
+            f->state = 0x1B;
+        }
+        break;
+    case 0x19:
+    case 0x23:
+        func_80041DF8((u32 *)obj, -1, (s16 *)(obj + 0x3E));
+        f->state = 0x22;
+        break;
+    case 0x22:
+        if (p->b13 >= 0x80) {
+            f->state = 0x1A;
+        }
+        break;
+    case 0x1B:
+        if (dist > 0x2C00) {
+            func_80041DF8((u32 *)obj, -1, (s16 *)(obj + 0x3E));
+            f->state = 0x1A;
+        }
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
+/* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
+ * and sets byte 0x13 to 0x7F. Returns 2. */
+// 0x800357D8
+s32 SpuGetNoiseClock(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+
+    if (p->bC != 0 && p->bC < 0x80) {
+        func_800A2130(obj, D_800D2AA0[0]);
+    }
+    p->w0 = 0;
+    p->b13 = 0x7F;
+    return 2;
+}
+
+/* Once the machine is in state 0xF, plays the effect of byte 0xC and marks it used (0xFF); then runs
+ * func_80036010. */
+// 0x80035844
+int func_80035844(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+
+    if (f->state == 0xF && p->bC != 0 && p->bC < 0x80) {
+        func_800A2130(obj, D_800D2AA0[0]);
+        p->bC = 0xFF;
+    }
+    return (s16)func_80036010(f, obj, p, obj, 5, 1);
+}
+
+// 0x800358F8
+int func_800358F8(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+// 0x80035940
+int func_80035940(Fsm *f)
+{
+    FsmParams *p = (FsmParams *)((u32 *)f->obj)[0x34 / 4];
+
+    p->bC = 0xFF;
+    return (s16)func_80035844(f);
+}
+
+void func_800C9120(Fsm *f, u32 *obj, int a, int b, int c);      /* overlay functions, TODO: names */
+void func_800C8E50(void *who, Fsm *f, int a, int b);
+
+/* The reaction handlers below play an effect for the object of the machine, hand the object to the overlay and
+ * return the new state of the machine (func at 0x800357D8). */
+
+// 0x80035974
+int func_80035974(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_8003513C((s32 *)obj, 0x41);
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    func_800C9120(f, obj, 0x600, 0xA, 0);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+// 0x800359E4
+int func_800359E4(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_8003513C((s32 *)obj, 0x17);
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    func_800C9120(f, obj, 0x600, 0xA, 0);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+// 0x80035A54
+int func_80035A54(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+// 0x80035A9C
+int func_80035A9C(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    func_8003513C((s32 *)obj, 0x40);
+    func_8003513C((s32 *)obj, 0x42);
+    func_800C9120(f, obj, 0xA00, 0x14, 0);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+/* Like func_80035A9C, but hands the level (scene object) to the overlay together with a duration taken from the
+ * level (half of byte 0x26 of its record at 0x64, or half of the halfword 0xF6 of the record behind word 0x4C), at
+ * least 1. */
+// 0x80035B1C
+int func_80035B1C(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    u32 *level = (u32 *)D_800D26F8[0]->field38;
+    u32 who;
+    u32 time;
+
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    func_8003513C((s32 *)obj, 0x40);
+    func_8003513C((s32 *)obj, 0x42);
+    if (level[0x4C / 4] == 0) {
+        time = *(u8 *)(level[0x64 / 4] + 0x26) >> 1;
+        who = (u32)D_800D26F8[0];
+    } else {
+        time = *(u16 *)(((u32 *)level[0x4C / 4])[0x38 / 4] + 0xF6) >> 1;
+        who = level[0x4C / 4];
+    }
+    if (time == 0) {
+        time = 1;
+    }
+    func_800C8E50((void *)who, f, time, 5);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+// 0x80035C04
+int func_80035C04(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    ((FsmParams *)obj[0x34 / 4])->bC = 0xFF;
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    func_8003513C((s32 *)obj, 0x41);
+    func_800C9120(f, obj, 0x600, 0xA, 0);
+    return (s16)SpuGetNoiseClock(f);
+}
+
+u32 func_800C2E30(u32 *obj, u32 *level);                   /* overlay function, TODO: name */
+void func_80041E20(const void *pos, int sound);
+
+#define FSM_RESTORE(f, obj)                                          \
+    do {                                                             \
+        (f)->state = *(u16 *)((u8 *)(obj) + 0x50);                   \
+        (f)->w08 = (obj)[0x4C / 4];                                  \
+        (obj)[0x4C / 4] = 0;                                         \
+        func_8003B9F0((f), (obj), (obj), 0);                         \
+    } while (0)
+
+/* When the object is within 0xA00 of the level's focus, asks the overlay for the effect (duration depends on the
+ * pause bit of D_800D29A8), then returns the machine to the state that the object stored. */
+// 0x80035C8C
+int func_80035C8C(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    u32 *level = (u32 *)D_800D26F8[0]->field38;
+
+    if (func_800C2E30(obj, level) < 0xA00) {
+        if (!(D_800D29A8[0] & 2)) {
+            func_800C8E50((void *)D_800D26F8[0], NULL, 5, 0xC);
+        } else {
+            func_800C8E50((void *)level[0x4C / 4], NULL, 5, 5);
+        }
+    }
+    FSM_RESTORE(f, obj);
+    return 0;
+}
+
+/* Burst of effects around the object: the sound 0x1A and the effect 0x19 at the four sides (x +-0x400, z +-0x400). */
+// 0x80035D80
+int func_80035D80(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_80041E20(obj, -1);
+    func_800CD2A8(obj, obj[0x38 / 4]);
+    func_8003513C((s32 *)obj, 0x40);
+    func_8003513C((s32 *)obj, 0x42);
+    func_8003513C((s32 *)obj, 0x1A);
+    obj[0] += 0x400;
+    func_8003513C((s32 *)obj, 0x19);
+    obj[0] -= 0x800;
+    func_8003513C((s32 *)obj, 0x19);
+    obj[0] += 0x400;
+    obj[2] += 0x400;
+    func_8003513C((s32 *)obj, 0x19);
+    obj[2] -= 0x800;
+    func_8003513C((s32 *)obj, 0x19);
+    obj[2] += 0x400;
+    return (s16)SpuGetNoiseClock(f);
+}
+
+/* State 0xF: picks a random delay (0x14..0x53) and waits in state 0x11; when it has run down, plays the effect
+ * and hands the object to the overlay. Otherwise just runs func_8003B9F0. */
+// 0x80035E74
+int func_80035E74(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    s16 *timer = (s16 *)((u8 *)obj + 0x3E);
+
+    if (f->state == 0xF) {
+        *timer = (func_8004F924() & 0x3F) + 0x14;
+        f->state = 0x11;
+    } else if (f->state == 0x11) {
+        (*(u16 *)timer)--;
+        if (*timer <= 0) {
+            func_800CD2A8(obj, obj[0x38 / 4]);
+            func_8003513C((s32 *)obj, 0x41);
+            func_800C9120(f, obj, 0x600, 0xA, 0);
+            return (s16)SpuGetNoiseClock(f);
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* State 0xF: sets the timer to 0x1000 and goes to 0x10; there it counts the timer down by 0x40, and when it is
+ * used up clears bit 4 of byte 9 of the parameters and restores the stored state. */
+// 0x80035F6C
+int func_80035F6C(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    s16 *timer = (s16 *)((u8 *)obj + 0x3E);
+
+    if (f->state == 0xF) {
+        *timer = 0x1000;
+        f->state = 0x10;
+    }
+    if (f->state == 0x10) {
+        *(u16 *)timer -= 0x40;
+        if (*timer <= 0) {
+            p->b9 &= 0xEF;
+            f->state = *(u16 *)((u8 *)obj + 0x50);
+            f->w08 = obj[0x4C / 4];
+            obj[0x4C / 4] = 0;
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+
+/* Countdown state of a reaction: state 0xF loads the timer (obj+0x3E) with `timer` and goes to 0x11; while the
+ * timer runs it jitters the object by up to +-0x20 in x and z (the offset vector goes to func_8003B9F0). When it
+ * runs out, `flag` set = hand obj2 to the overlay and run the state function, else restore the stored state. */
+// 0x80036010
+int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag)
+{
+    s16 offset[3];
+    u16 *t = (u16 *)((u8 *)obj + 0x3E);
+
+    offset[0] = 0;
+    offset[1] = 0;
+    offset[2] = 0;
+    if (f->state == 0xF) {
+        *t = (u16)timer;
+        f->state = 0x11;
+    }
+    if (f->state == 0x11) {
+        (*t)--;
+        if ((s16)*t > 0) {
+            offset[0] = (func_8004F924() & 0x3F) - 0x20;
+            offset[2] = (func_8004F924() & 0x3F) - 0x20;
+        } else if ((u16)flag != 0) {
+            func_800CD2A8(obj2, obj[0x38 / 4]);
+            return (s16)SpuGetNoiseClock(f);
+        } else {
+            f->state = *(u16 *)((u8 *)obj + 0x50);
+            f->w08 = obj[0x4C / 4];
+            obj[0x4C / 4] = 0;
+        }
+    }
+    func_8003B9F0(f, obj, obj2, offset);
+    return 0;
+}
+
+// 0x8003612C
+int func_8003612C(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    return (s16)func_80036010(f, obj, (FsmParams *)obj[0x34 / 4], obj, 0xF, 0);
+}
+
+// 0x80036164
+int func_80036164(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_80035534(f, 0, 0x12, 0, -1);
+    func_800C9120(f, obj, 0xA00, 0x14, 0);
+    return (s16)func_800358F8(f);
+}
+
+// 0x800361D4
+int func_800361D4(Fsm *f)
+{
+    return (s16)func_80035534(f, 0, 0x13, 0, -1);
+}
+
+// 0x80036208
+int func_80036208(Fsm *f)
+{
+    return (s16)func_80035534(f, 0, 0x11, 0x300, 4);
+}
+
+// 0x8003623C
+int func_8003623C(Fsm *f)
+{
+    return (s16)func_80035534(f, 0, 5, 0, -1);
+}
+
+// 0x80036270
+int func_80036270(Fsm *f)
+{
+    return (s16)func_80035534(f, 0x300, 0x4C, 0, -1);
+}
+
+/* Sets the wait time (0x40) of the machine from the parameter byte 0x13: 0x3C plus a random part below
+ * (b13 * 60 - 128) / 3, nothing random for 0xFF. */
+// 0x80036578
+void func_80036578(Fsm *f, FsmParams *p)
+{
+    int range = (p->b13 * 60 - 0x80) / 3;
+    int extra = 0;
+
+    if (p->b13 != 0xFF && (s16)range > 0) {
+        extra = (u16)func_8004F924() % (u16)range;
+    }
+    *(u16 *)((u8 *)f + 0x40) = 0x3C + extra;
+}
+
+// 0x80036A68
+int func_80036A68(Fsm *f)
+{
+    func_80035534(f, 0, 0x1B, 0, -1);
+    return (s16)func_800358F8(f);
+}
+
+// 0x80036F70
+int func_80036F70(Fsm *f, const u16 *v, int timer)
+{
+    u8 *obj = f->obj;
+
+    *(u16 *)(obj + 0x3E) = timer;
+    *(u16 *)(obj + 0x18) = v[0];
+    *(u16 *)(obj + 0x1A) = v[1];
+    *(u16 *)(obj + 0x1C) = v[2];
+    f->w08 = (u32)func_80036C64;
+    return (s16)func_80036C64(f);
+}
+
+// 0x80037068
+int func_80037068(Fsm *f)
+{
+    return (s16)func_80036FCC(f, -0x400, -0x3C);
+}
+
+void func_800423C4(const void *pos, void *obj, int kind);
+void func_800424E8(void);
+int func_8003970C(int a);
+void func_80091FC0(Fsm *f, u32 *obj, u32 *obj2, u16 *out);           /* overlay function, TODO: name */
+extern u16 D_80082B48[], D_80082B7E[];
+
+/* Two-phase state function: state 0xF starts the sounds and goes to 0x11; in 0x11 asks the overlay (which fills
+ * `out`) and, while it reports nothing, counts the timer (obj+0x3E) down; when it has run out restores the stored
+ * state and plays the last sound. Then runs func_8003B9F0. Returns 0. */
+// 0x80036C64
+int func_80036C64(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    u16 out[2];
+    u16 *timer = (u16 *)((u8 *)obj + 0x3E);
+
+    if (f->state == 0xF) {
+        f->state = 0x11;
+        func_800423C4(obj, obj, 0);
+        func_800423C4(obj, obj, 1);
+    }
+    if (f->state == 0x11) {
+        func_80091FC0(f, obj, obj, out);
+        if (out[0] == 0) {
+            (*timer)--;
+            if ((s16)*timer <= 0) {
+                f->state = *(u16 *)((u8 *)obj + 0x50);
+                f->w08 = obj[0x4C / 4];
+                obj[0x4C / 4] = 0;
+                func_800423C4(obj, obj, 2);
+            }
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* Starts the rolling state: stores the wait time, turns the object's direction (halfword 0x12) by `turn`, sets
+ * func_80036D68 as the state function and starts the sound; marks the slot as class 0x1A when the parameters name
+ * a used effect. Returns the result of func_80036D68. */
+// 0x80036FCC
+int func_80036FCC(Fsm *f, int turn, int wait)
+{
+    u8 *obj = f->obj;
+    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+
+    *(u16 *)(obj + 0x40) = wait;
+    *(u16 *)(obj + 0x3E) = (*(u16 *)(obj + 0x12) + turn) & 0xFFF;
+    f->w08 = (u32)func_80036D68;
+    func_800423C4(obj, obj, 0);
+    if ((u16)func_8003970C(p->b8)) {
+        ((FileSlot *)f)->flags = (u8)((FileSlot *)f)->flags | 0x1A00;
+    }
+    return (s16)func_80036D68(f);
+}
+
+// 0x800371A8
+void func_800371A8(void)
+{
+    u8 scene = D_800D28C7[0];
+
+    if (scene == 2 || scene == 9) {
+        if (!(D_80082B48[0] & D_80082B7E[0])) {
+            func_800424E8();
+            func_80032DDC(0);
+        }
+    }
+}
+
+/* State function of a rolling object: runs func_800371A8, in state 0xF starts func_80036FCC and remembers `next`
+ * as the pending argument, in 0xF/0x11 follows the ground (height word) and runs func_80036D68; in other states
+ * only func_8003B9F0. Returns 0. */
+// 0x80037210
+int func_80037210(Fsm *f, u32 next)
+{
+    u32 *obj = (u32 *)f->obj;
+
+    func_800371A8();
+    if (f->state == 0xF) {
+        func_80036FCC(f, 0x1000, 0x14);
+        f->w08 = next;
+    } else if (f->state != 0x11) {
+        func_8003B9F0(f, obj, obj, 0);
+        return 0;
+    }
+    obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+    func_80036D68(f);
+    return 0;
+}
+
+// 0x800372D0
+int func_800372D0(Fsm *f)
+{
+    return (s16)func_80037210(f, (u32)func_800372D0);
+}
+
+int func_800CA34C(u32 *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
+void func_80091F50(Fsm *f, u32 *obj, u32 *obj2, u16 *out);
+extern u32 D_800D2AAC[];
+
+/* Rolling object: state 0xF picks the turn direction from the sign of the wait value (+-4) and starts the
+ * sounds; state 0x11 turns the object by obj+0x40 per frame until it points at the target direction (obj+0x3E),
+ * then goes to 0x12 for class 0x1A slots or restores the stored state; state 0x12 asks the overlay twice with a
+ * limit of 0x600 and restores the state (class 0x19) when neither finds anything. Returns 0. */
+// 0x80036D68
+int func_80036D68(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    u16 *dir = (u16 *)((u8 *)obj + 0x12);
+    s16 step = *(s16 *)((u8 *)obj + 0x40);
+    s32 limit[3];
+
+    if (f->state == 0xF || f->state == 0x11) {
+        if (f->state == 0xF) {
+            int d = *(s16 *)dir;
+
+            f->state = 0x11;
+            if (step != 0) {
+                d += step > 0 ? 4 : -4;
+            }
+            *dir = d;
+            *dir &= 0xFFF;
+            func_800423C4(obj, obj, 0);
+            func_800423C4(obj, obj, 1);
+        }
+        {
+            int diff, absstep;
+
+            *dir = (*dir + *(u16 *)((u8 *)obj + 0x40)) & 0xFFF;
+            diff = *dir - *(s16 *)((u8 *)obj + 0x3E);
+            if (diff < 0) {
+                diff = -diff;
+            }
+            absstep = step < 0 ? -step : step;
+            if (!(absstep < diff)) {
+                func_800423C4(obj, obj, 2);
+                *dir = *(u16 *)((u8 *)obj + 0x3E);
+                if ((((FileSlot *)f)->flags & 0xFF00) == 0x1A00) {
+                    f->state = 0x12;
+                } else {
+                    f->state = *(u16 *)((u8 *)obj + 0x50);
+                    f->w08 = obj[0x4C / 4];
+                    obj[0x4C / 4] = 0;
+                }
+            }
+        }
+    } else if (f->state == 0x12) {
+        limit[0] = 0x600;
+        limit[1] = 0x600;
+        limit[2] = 0x600;
+        if (func_800CA34C(obj, D_800D2AA8[0], limit) == 0 && func_800CA34C(obj, D_800D2AAC[0], limit) == 0) {
+            f->state = *(u16 *)((u8 *)obj + 0x50);
+            f->w08 = obj[0x4C / 4];
+            obj[0x4C / 4] = 0;
+            ((FileSlot *)f)->flags = (u8)((FileSlot *)f)->flags | 0x1900;
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* Falling object: state 0xF starts the fall (vertical speed word 0x22 = 0xC0, 6 frames); each frame the overlay
+ * reports in `out` whether it hit something; the object turns by 0x5A, and when it reaches the ground (height of
+ * the cell not below it) or the overlay says 2, it stops and goes to state 0x12; otherwise the speed decreases
+ * (limit -0x180) and a counter runs out into an effect. State 0x12 restores the stored state. */
+// 0x80036AB4
+int func_80036AB4(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    u16 out[2];
+    int ground = 0;
+    u16 *speed = (u16 *)((u8 *)obj + 0x22);
+    u16 *timer = (u16 *)((u8 *)obj + 0x3E);
+
+    if (f->state == 0xF) {
+        *speed = 0xC0;
+        f->state = 0x11;
+        *timer = 6;
+    } else if (f->state == 0x12) {
+        f->state = *(u16 *)((u8 *)obj + 0x50);
+        f->w08 = obj[0x4C / 4];
+        obj[0x4C / 4] = 0;
+        func_8003B9F0(f, obj, obj, 0);
+        return 0;
+    } else if (f->state != 0x11) {
+        func_8003B9F0(f, obj, obj, 0);
+        return 0;
+    }
+    func_80091F50(f, obj, obj, out);
+    if (obj[0x30 / 4] != 0) {
+        ground = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        if (!(ground < (s32)obj[1])) {
+            out[0] = 2;
+        }
+    }
+    *(u16 *)((u8 *)obj + 0x12) = (*(u16 *)((u8 *)obj + 0x12) + 0x5A) & 0xFFF;
+    if (out[0] == 2) {
+        *speed = 0;
+        obj[1] = ground;
+        f->state = 0x12;
+    } else {
+        *speed -= 0x2A;
+        if ((s16)*speed < -0x180) {
+            *speed = -0x180;
+        }
+    }
+    (*timer)--;
+    if ((s16)*timer <= 0) {
+        func_800CD2A8(obj, obj[0x38 / 4]);
+        func_8003513C((s32 *)obj, 0x41);
+        return (s16)SpuGetNoiseClock(f);
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* Rolling object that sinks 0x66 below its height and rises again: state 0xF stores the target (obj+0x3E) and
+ * drops the object by 0x600; in 0x11 it rises by 0x11 per frame until the target is reached, then restores the
+ * stored state. */
+// 0x800372FC
+int func_800372FC(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    s16 *target = (s16 *)((u8 *)obj + 0x3E);
+
+    func_800371A8();
+    if (f->state == 0xF) {
+        s32 y = obj[1];
+
+        *target = y - 0x66;
+        f->state = 0x11;
+        obj[1] = y - 0x600;
+    } else if (f->state == 0x11) {
+        obj[1] += 0x11;
+        if (!((s32)obj[1] < *target)) {
+            f->state = *(u16 *)((u8 *)obj + 0x50);
+            f->w08 = obj[0x4C / 4];
+            obj[0x4C / 4] = 0;
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* The opposite: state 0xF goes to 0x12 with the target 0x66 above; in 0x12 the speed (halfword 0x10) drops by 10 and the
+ * object rises 0x11 while it is below the target; below -0x238 the stored state is restored. */
+// 0x800373D4
+int func_800373D4(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    u16 *speed = (u16 *)((u8 *)obj + 0x10);
+
+    func_800371A8();
+    if (f->state == 0xF) {
+        f->state = 0x12;
+        *(u16 *)((u8 *)obj + 0x3E) = obj[1] + 0x66;
+    } else if (f->state == 0x12) {
+        *speed -= 0xA;
+        if (!(*(s16 *)((u8 *)obj + 0x3E) < (s32)obj[1])) {
+            obj[1] += 0x11;
+        }
+        if ((s16)*speed < -0x238) {
+            f->state = *(u16 *)((u8 *)obj + 0x50);
+            f->w08 = obj[0x4C / 4];
+            obj[0x4C / 4] = 0;
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* Start of a move by (x, y, z) over `timer` frames. */
+// 0x800374C0
+int func_800374C0(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = 0;
+    v[1] = 0;
+    v[2] = -16;
+    return (s16)func_80036F70(f, v, 0x20);
+}
+
+// 0x800374F8
+int func_800374F8(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = 0;
+    v[1] = 0;
+    v[2] = 16;
+    return (s16)func_80036F70(f, v, 0x20);
+}
+
+// 0x80037530
+int func_80037530(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = 16;
+    v[1] = 0;
+    v[2] = 0;
+    return (s16)func_80036F70(f, v, 0x20);
+}
+
+// 0x80037568
+int func_80037568(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = -16;
+    v[1] = 0;
+    v[2] = 0;
+    return (s16)func_80036F70(f, v, 0x20);
+}
+
+// 0x800375A0
+int func_800375A0(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = 0;
+    v[1] = 0;
+    v[2] = -16;
+    return (s16)func_80036F70(f, v, 0x40);
+}
+
+// 0x800375D8
+int func_800375D8(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = 0;
+    v[1] = 0;
+    v[2] = 16;
+    return (s16)func_80036F70(f, v, 0x40);
+}
+
+// 0x80037610
+int func_80037610(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = 16;
+    v[1] = 0;
+    v[2] = 0;
+    return (s16)func_80036F70(f, v, 0x40);
+}
+
+// 0x80037648
+int func_80037648(Fsm *f)
+{
+    u16 v[3];
+
+    v[0] = -16;
+    v[1] = 0;
+    v[2] = 0;
+    return (s16)func_80036F70(f, v, 0x40);
+}
+
+/* Start of a turn by the angle over the given time. */
+// 0x80037090
+int func_80037090(Fsm *f)
+{
+    return (s16)func_80036FCC(f, 0x400, 0x3C);
+}
+
+// 0x800370B8
+int func_800370B8(Fsm *f)
+{
+    return (s16)func_80036FCC(f, -0x400, -0x12);
+}
+
+// 0x800370E0
+int func_800370E0(Fsm *f)
+{
+    return (s16)func_80036FCC(f, 0x400, 0x12);
+}
+
+// 0x80037108
+int func_80037108(Fsm *f)
+{
+    return (s16)func_80036FCC(f, 0x800, 0x12);
+}
+
+// 0x80037130
+int func_80037130(Fsm *f)
+{
+    return (s16)func_80036FCC(f, 0x800, 0x3C);
+}
+
+// 0x80037158
+int func_80037158(Fsm *f)
+{
+    return (s16)func_80036FCC(f, -0x800, -0x12);
+}
+
+// 0x80037180
+int func_80037180(Fsm *f)
+{
+    return (s16)func_80036FCC(f, -0x800, -0x3C);
+}
+
+/* Whether the mode bits D_800D28C8 allow the effect: 0 = never, 2 = unless the area variant is 2, else always. */
+// 0x80037680
+int func_80037680(void)
+{
+    u32 mode = D_800D28C8[0] & 3;
+
+    if (mode == 0) {
+        return 0;
+    }
+    if (mode == 2) {
+        return D_800D28C3[0] != 2;
+    }
+    return 1;
+}
+
+FileSlot *func_80050740(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
+void func_80040CB0(int mode, void *music);
+void func_800376C4(int a);
+void func_800B3804(u32 *obj);                              /* overlay functions, TODO: names */
+void func_800B38A4(void);
+void func_800B3858(void);
+void func_800CDF24(u32 *obj, int a);
+void func_800CDFCC(u32 *obj);
+extern u32 D_800D2ABC[];
+extern u32 D_800D2DB0[];
+extern u32 D_800D29B4[];
+extern u16 D_80069E82;
+extern u16 D_80069E84;
+
+/* Main state function of the player's special moves (state 0xF starts, 0x11 runs, 0x12 waits for the end):
+ * flagA = the move may be cancelled by the ground, flagB = the reverse variant. Returns 2 when the move has ended
+ * (the machine is done), 0 otherwise. `next` is the state function to continue with (kept in word 8). */
+// 0x800376DC
+int func_800376DC(Fsm *f, u32 flagA, u32 flagB, u32 next)
+{
+    u32 *obj = (u32 *)f->obj;
+    u16 *h1C = (u16 *)((u8 *)obj + 0x1C);
+    u16 *timer = (u16 *)((u8 *)obj + 0x3E);
+    u16 a = flagA;
+    u16 b = flagB;
+    u16 out[2];
+    int dy, limit;
+
+    func_800371A8();
+    if (f->state == 0x11) {
+        goto run;
+    }
+    if (f->state == 0xF) {
+        u16 *flags;
+        u32 *scene;
+        FileSlot *slot;
+
+        f->w08 = next;
+        if (b == 1) {
+            func_800376C4(0);
+        }
+        flags = (u16 *)(obj[0x38 / 4] + 2);
+        *flags |= 0x100;
+        flags = (u16 *)(obj[0x38 / 4] + 2);
+        *flags &= 0xFDFF;
+        scene = (u32 *)D_800D26F8[0]->field38;
+        scene[0x58 / 4] &= 0xFFEFFFFF;
+        if ((u16)func_80037680() == 1) {
+            func_800B3804(obj);
+        }
+        if ((D_800D28C8[0] & 3) != 0 && a != 0) {
+            *timer = 0x28;
+            f->state = 0x12;
+            goto call;
+        }
+        slot = func_80050740(D_800D2ABC[0]);
+        if (slot != NULL) {
+            slot->state = 0x1F;
+        }
+        goto begin;
+    } else if (f->state == 0x12) {
+        obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        if ((u16)func_80037680() == 1) {
+            func_800B38A4();
+        }
+        (*timer)--;
+        if ((s16)*timer > 0) {
+            goto call;
+        }
+        goto begin;
+    } else {
+        goto call;
+    }
+
+begin:
+    func_800CDF24(obj, 1);
+    *timer = 0x3C;
+    f->state = 0x11;
+    {
+        int mode = D_800D28C8[0] & 3;
+
+        func_80040CB0(mode == 1 ? 2 : mode == 2 ? 1 : 0, D_800D2DB0);
+    }
+run:
+    dy = 0x12;
+    limit = 0x199;
+    D_800D2DB0[0] = 4;
+    if (b != 0) {
+        dy = -0x12;
+    }
+    if (a == 0 && b == 0) {
+        limit = 0x200;
+    }
+    *h1C += dy;
+    if ((s16)*h1C > limit) {
+        *h1C = limit;
+    } else if ((s16)*h1C < -limit) {
+        *h1C = -limit;
+    }
+    D_80069E82 = *h1C;
+    func_80091FC0(f, obj, obj, out);
+    if ((u16)func_80037680() == 1) {
+        func_800B38A4();
+    }
+    if ((s16)*timer > 0) {
+        (*timer)--;
+    }
+    if (a == 0 && (s16)*timer <= 0) {
+        goto finish;
+    }
+    if (obj[0x30 / 4] != 0) {
+        obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        goto call;
+    }
+finish:
+    func_800CDFCC(obj);
+    if ((u16)func_80037680() == 1) {
+        func_800B3858();
+    }
+    if (a != 0) {
+        func_80032DDC(0);
+    } else if (b == 0) {
+        FileSlot *slot = func_80050740(D_800D2ABC[0]);
+
+        if (slot != NULL) {
+            u32 *dst;
+
+            slot->state = 0x1B;
+            dst = (u32 *)slot->request;
+            dst[0] = obj[0];
+            dst[1] = obj[1];
+            dst[2] = obj[2];
+        }
+    }
+    func_8003B9F0(f, obj, obj, 0);
+    return 2;
+call:
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+// 0x80037AE4
+int func_80037AE4(Fsm *f)
+{
+    return (s16)func_800376DC(f, 1, 0, (u32)func_80037AE4);
+}
+
+// 0x80037B14
+int func_80037B14(Fsm *f)
+{
+    return (s16)func_800376DC(f, 0, (D_800D29B4[0] & 0x10) ? 0 : 1, (u32)func_80037B14);
+}
+
+/* Wandering state function: random wait (0x46..0x85, either sign) in state 0xF, then in 0x15 (and 5/0xE) turns
+ * the object by half the counter per frame while the counter runs to zero (random jitter below 0x100 when it
+ * returns from the stack states 5/0xE), and restores the stored state when it reaches 0. Returns 0. */
+// 0x80037B64
+int func_80037B64(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    s16 *counter = (s16 *)((u8 *)obj + 0x3E);
+
+    switch (f->state) {
+    case 0xE:
+    case 5:
+        goto pop;
+    case 0xF: {
+        u32 r = func_8004F924();
+        s16 v = (r & 0x3F) + 0x46;
+
+        *counter = v;
+        if (r & 1) {
+            *counter = -v;
+        }
+        f->state = 0x15;
+        goto turn;
+    }
+    case 0x15:
+        goto turn;
+    default:
+        goto call;
+    }
+pop:
+    f->sp -= 2;
+    f->state = f->stack[f->sp].value;
+    {
+        int t = *counter;
+
+        if ((t < 0 ? -t : t) < 0x100) {
+            u32 r = func_8004F924();
+
+            t = *counter;
+            if (t == 0) {
+                *counter = 0;
+            } else if (t > 0) {
+                *counter = t + (r & 0xF);
+            } else {
+                *counter = t - (r & 0xF);
+            }
+        }
+    }
+turn:
+    *(u16 *)((u8 *)obj + 0x12) = (*(u16 *)((u8 *)obj + 0x12) + (*counter / 2)) & 0xFFF;
+    if (*counter != 0) {
+        if (*counter < 0) {
+            (*counter)++;
+            if (*counter > 0) {
+                *counter = 0;
+            }
+        } else {
+            (*counter)--;
+            if (*counter < 0) {
+                *counter = 0;
+            }
+        }
+        if (*counter != 0) {
+            goto call;
+        }
+    }
+    f->state = *(u16 *)((u8 *)obj + 0x50);
+    f->w08 = obj[0x4C / 4];
+    obj[0x4C / 4] = 0;
+call:
+    func_8003B9F0(f, obj, obj, 0);
+    return 0;
+}
+
+/* Reaction of a standing object: depending on the state (3, 5, 0xD, 0xE, 0x19, 0x1A, 0x23) goes on to
+ * the state function func_800351C4 or to the states 0x19/0x1A/0x1B/0x23 by the energy byte (0x13, >= 0x80 = dead)
+ * and the parameter bit 2 of byte 9; keeps the object on the ground when `ground` is set. Returns 2 for an empty
+ * cell, 0 otherwise. */
+// 0x80037D74
+int func_80037D74(Fsm *f, u32 ground, u32 unused)
+{
+    u32 *obj = (u32 *)f->obj;
+    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    u16 run = 1;
+
+    if ((((u32 *)D_80010000)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF) == 0xF) {
+        return 2;
+    }
+    switch (f->state) {
+    case 3:
+        if (p->b13 < 0x80) {
+            run = 0;
+            f->state = (p->b9 & 4) ? 0x23 : 0x19;
+            ground = 0;
+        } else {
+            f->state = 0x1B;
+        }
+        break;
+    case 0x19:
+        run = 0;
+        /* fall through */
+    case 0x23:
+        ground = 0;
+        if (p->b13 >= 0x80) {
+            f->state = 0x1B;
+        }
+        break;
+    case 0x1A:
+        f->state = 0x1B;
+        break;
+    case 5:
+    case 0xD:
+    case 0xE:
+        func_800351C4(f, obj, obj, p);
+        break;
+    default:
+        break;
+    }
+    if ((u16)ground != 0 && obj[0x30 / 4] != 0) {
+        obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+    }
+    if (run) {
+        func_8003B9F0(f, obj, obj, 0);
+    }
+    return 0;
+}
+
+// 0x80037EEC
+int func_80037EEC(Fsm *f)
+{
+    return (s16)func_80037D74(f, 0, 0);
+}
+
+// 0x80037F14
+int func_80037F14(Fsm *f)
+{
+    return (s16)func_80037D74(f, 1, 0);
+}
+
+// 0x80037F3C
+int func_80037F3C(Fsm *f)
+{
+    return (s16)func_80037D74(f, 1, 1);
+}
+
+extern u32 D_800D2A9C[], D_800D2AB4[];
+extern u32 D_80069E88;
+
+// 0x800384BC
+int func_800384BC(Fsm *f)
+{
+    u32 *obj = (u32 *)f->obj;
+    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+
+    if (f->state == 5) {
+        if ((u16)func_800351C4(f, obj, obj, p) != 0) {
+            p->b13 = 0x7F;
+            *(u16 *)((u8 *)obj + 0x50) = 0x19;
+        }
+    }
+    return (s16)func_80037EEC(f);
+}
+
+/* Puts every slot of class 0x300 of the queue whose object's effect byte is 0x66/0x67 and which is dead (byte 0x13
+ * >= 0x80) into state 0x1C, keeping the old state on its stack. */
+// 0x800387B8
+void func_800387B8(SlotQueue *q)
+{
+    FileSlot *node = q->head;
+
+    q->cur = node;
+    while (node != NULL) {
+        if ((node->flags & 0xFF00) == 0x300) {
+            FsmParams *p = (FsmParams *)((u32 *)node->request)[0x34 / 4];
+
+            if ((u8)(p->b8 - 0x66) < 2 && p->b13 >= 0x80 && node->state != 0x1C) {
+                Fsm *m = (Fsm *)node;
+
+                *(u32 *)&m->stack[m->sp] = m->state;
+                m->sp++;
+                node->state = 0x1C;
+            }
+        }
+        if (q->cur != NULL) {
+            q->cur = q->cur->next;
+        }
+        node = q->cur;
+    }
+}
+
+// 0x80038888
+void func_80038888(void)
+{
+    u16 i;
+
+    for (i = 0; i < D_8007C75C[0]; i++) {
+        func_800387B8((SlotQueue *)MAP_OBJ(i)->req670);
+    }
+    func_800387B8((SlotQueue *)D_800D2A9C[0]);
+    func_800387B8((SlotQueue *)D_800D2AB4[0]);
+}
+
+/* Empty debug function of the original: the arguments are not used, only two countdown loops of the original
+ * remain (they delay by a few iterations). */
+// 0x80038930
+void func_80038930(int a0, int a1, int a2, int a3, int a4)
+{
+    volatile int n;
+
+    n = a4;
+    while ((s16)n > 0) {
+        n--;
+    }
+    n = a3;
+    while ((s16)n > 0) {
+        n--;
+    }
+}
+
+// 0x80038974
+void func_80038974(u8 *obj, int a1)
+{
+    u8 *rec = *(u8 **)(*(u8 **)(obj + 0x228) + 4);
+
+    D_80069E88 = 0;
+    func_80038930(a1, *(s32 *)(obj + 0x248), *(s32 *)(obj + 0x24C), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
+}
+
+// 0x800389C4
+void func_800389C4(u8 *who, int a1)
+{
+    if (who != NULL) {
+        D_80069E88 = (u32)who;
+    } else {
+        who = (u8 *)D_80069E88;
+    }
+    if (who != NULL) {
+        u8 *rec = *(u8 **)(who + 4);
+        u8 *base = rec + *(u32 *)rec;
+
+        func_80038930(a1, (s32)(base + *(u32 *)(rec + 0x28)), (s32)(base + *(u32 *)(rec + 0x2C)), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
+    }
+}
+
+int func_80038FBC(void *host, void *obj, int index, const void *table);
+void func_80038A30(u32 queue, void *host, u32 index);
+void func_800A3190(void *obj);                              /* overlay function, TODO: name */
+extern char D_80023F44[], D_80023F50[], D_80023F68[];
+
+#define MSG_HOST(holder) ((u32 *)((u32 *)((u32 *)(holder))[0x38 / 4])[0x10 / 4])
+#define HOST_REC(host, idx) ((u8 *)((u32 *)(host))[0x24C / 4] + (idx) * 28)
+
+// 0x80038F44
+void func_80038F44(void *a)
+{
+    u8 *obj = a;
+    s16 n;
+    u16 i;
+
+    func_800A3190(obj);
+    n = *(s16 *)(*(u8 **)(*(u8 **)(obj + 0x228) + 4) + 0x5C);
+    if (n > 0) {
+        i = n - 1;
+        for (;;) {
+            s16 prev;
+
+            func_80038A30(D_800D2AB4[0], obj, i);
+            prev = i;
+            i = prev - 1;
+            if (!(prev > 0)) {
+                break;
+            }
+        }
+    }
+}
+
+/* Message: adds msg[2] to the energy byte (13) of record msg[1] of the host; when that brings a live record
+ * (< 0x80) over the limit... i.e. kills it: a record with an actor gets state 0x1A, one without is cleared via
+ * func_80038A30. Always returns 3. */
+// 0x80038FE4
+int func_80038FE4(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+    u8 *rec;
+    u8 old;
+    FileSlot *actor;
+
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F44)) {
+        return 3;
+    }
+    rec = HOST_REC(host, msg[1]);
+    old = rec[0x13];
+    rec[0x13] = old + msg[2];
+    actor = *(FileSlot **)rec;
+    if (rec[0x13] < 0x80) {
+        return 3;
+    }
+    if (old < 0x80) {
+        if (actor == NULL) {
+            func_80038A30(D_800D2AB4[0], host, msg[1]);
+            return 3;
+        }
+        actor->state = 0x1A;
+    }
+    return 3;
+}
+
+/* The opposite message: subtracts; a dead record that gets back to life (< 0x80) gets the state 0x19, or 0x23
+ * when bit 2 of byte 9 is set. Always returns 3. */
+// 0x800390B8
+int func_800390B8(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+    u8 *rec;
+    u8 old;
+    FileSlot *actor;
+
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F50)) {
+        return 3;
+    }
+    rec = HOST_REC(host, msg[1]);
+    old = rec[0x13];
+    actor = *(FileSlot **)rec;
+    rec[0x13] = old - msg[2];
+    if (actor == NULL || rec[0x13] >= 0x80 || old < 0x80) {
+        return 3;
+    }
+    actor->state = (rec[9] & 4) ? 0x23 : 0x19;
+    return 3;
+}
+
+/* 2 when the record does not exist, 3 when it exists and is dead (>= 0x80), else 2. */
+// 0x80039270
+int func_80039270(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F68)) {
+        return 2;
+    }
+    if (HOST_REC(host, msg[1])[0x13] < 0x80) {
+        return 2;
+    }
+    return 3;
+}
+
+extern char D_80023F74[], D_80069E8C[];
+
+/* Message: copies the three position words (0x14..0x1C) of the sender's object to the object of the actor of
+ * record msg[1] of the host. Always returns 3. */
+// 0x800392F8
+int func_800392F8(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+    u32 *actor;
+
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F74)) {
+        return 3;
+    }
+    actor = *(u32 **)HOST_REC(host, msg[1]);
+    if (actor != NULL) {
+        u32 *src = (u32 *)((u32 *)holder)[0x38 / 4];
+        u32 *dst = (u32 *)actor[0x38 / 4];
+
+        dst[0] = src[0x14 / 4];
+        dst[1] = src[0x18 / 4];
+        dst[2] = src[0x1C / 4];
+    }
+    return 3;
+}
+
+extern u8 D_8007D228[], D_8007CF68[];
+extern u16 D_8006A0C8, D_8006A0CA;
+
+// 0x80039768
+void func_80039768(void)
+{
+    D_8006A0C8 = 0;
+    D_8006A0CA = 0;
+    D_80069E9C = NULL;
+    func_800460DC(D_8007D488, 0x260, 0xAF, D_8007D228, (void **)D_8007CF68, (IListInitFn)func_80039750);
+}
+
+/* Message: tells the actor of record msg[1] (when it is alive and not busy: state outside 0xF..0x18) to react to
+ * a hit of strength msg[3] with the flags msg[2]. Always returns 3. */
+// 0x800394E0
+int func_800394E0(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+    u8 *rec;
+    Fsm *actor;
+
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80069E8C)) {
+        return 3;
+    }
+    rec = HOST_REC(host, msg[1]);
+    actor = *(Fsm **)rec;
+    if (actor == NULL || (u32)(actor->state - 0xF) < 0xA || rec[0x13] < 0x80) {
+        return 3;
+    }
+    func_80035430(actor, msg[3], msg[2]);
+    return 3;
 }

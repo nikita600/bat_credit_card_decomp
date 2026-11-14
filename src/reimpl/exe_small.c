@@ -711,9 +711,9 @@ void func_8004FC18(void)
 }
 
 // 0x80035D5C
-s16 SsGetNck(void)
+s16 SsGetNck(Fsm *f)
 {
-    return SpuGetNoiseClock();
+    return SpuGetNoiseClock(f);
 }
 
 /* ---- functions that do not fit their slot with this GCC (linked into the overflow area, see reimpl_build.py) ---- */

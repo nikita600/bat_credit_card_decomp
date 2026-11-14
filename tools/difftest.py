@@ -167,7 +167,12 @@ def _slot_find(m, a):
     m.uc.reg_write(REG(2), (0x80078000 + 0x40 * n) if hit else 0)
 
 
-NATIVE = {'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+def _fill_u16(m, a):
+    """func_80091FC0 / func_80091F50(f, obj, obj2, &out): the overlay reports a halfword through *out."""
+    m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 0, 0, 1, 2, 2, 0x8000, m.rng.getrandbits(16)])))
+
+
+NATIVE = {'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
@@ -484,6 +489,8 @@ def test_function(n):
             stubs.install(ram_n, ad)
         ra = execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n])
         rb = execute(ram_n, stubs, protos, addr, seed, args, rets, saved, protos[n])
+        if os.environ.get('DIFFTEST_TRACE') and t < int(os.environ['DIFFTEST_TRACE']):      # what the runs call, to check a setup
+            out.append('  trace seed=%d args=%s: %s' % (seed, [hex(x) for x in ra['args']], [c[0] for c in ra['trace']]))
         halted += ra['halted']; faults += ra['fault']
         if ra['fault']:
             kk = '%s @%08X' % (ra['faultmsg'][:40], ra['last_pc'])
@@ -494,6 +501,10 @@ def test_function(n):
             fails += 1
             if fails <= 3:
                 out.append('  MISMATCH %s seed=%d fields=%s args=%s' % (n, seed, probs, [hex(x) for x in ra['args']]))
+                if os.environ.get('DIFFTEST_DUMP'):         # initial bytes behind pointer arguments, to debug a mismatch
+                    for i, av in enumerate(ra['args']):
+                        if 0x80000000 <= av < 0x80200000 - 0x80:
+                            out.append('    arg%d @%08X: %s' % (i, av, bytes(ram_o[av - RAM_BASE:av - RAM_BASE + 0x60]).hex()))
                 for k in probs[:2]:
                     ka = k.split('(')[0]
                     if ka == 'diff':

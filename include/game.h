@@ -270,7 +270,6 @@ void func_8003F3F0(s16 volume);
 int func_8003F450(int handle, int vol, int pan);
 int func_8003F4F8(int handle, int pitch);
 void func_80041188(int a);
-s32 SpuGetNoiseClock(void);
 void SetGeomOffset(s32 x, s32 y);
 int CdInit(void);
 void CdSetDebug(int level);
@@ -1059,7 +1058,12 @@ typedef struct MapObj {
     u8 pad21A[0x228 - 0x21A];
     MapUnit *unit;               /* 0x228 (RayObj.params) */
     u8 *table;                   /* 0x22C: 8 byte records */
-    u8 pad230[0x66C - 0x230];
+    u8 *f230;                    /* 0x230: table of words indexed by cell position */
+    u8 *models;                  /* 0x234: table of 12 byte records */
+    u8 pad238[4];
+    s16 *vertices;               /* 0x23C: (x, y) pairs */
+    s16 *heights;                /* 0x240: z values */
+    u8 pad244[0x66C - 0x244];
     u8 *buffer;                  /* 0x66C: Memory_Alloc'ed work buffer */
     u8 req670[0xC];             /* 0x670: handed to func_800509EC */
     u32 f67C;                    /* 0x67C */
@@ -1110,5 +1114,140 @@ void func_80033454(int cell, u32 queue);
 MapObj *func_80033758(int x, int z);
 u8 *func_800337C8(int x, int z);
 int func_80033864(const u8 *msg, int x, int z);
+
+int func_800338DC(const u8 *msg, int x, int z);
+int func_80033ACC(const u8 *msg, int x, int z);
+int func_80033B94(const u8 *msg);
+
+int func_80033BEC(const u8 *rec, int x, int z);
+
+int func_80034050(const u8 *rec, int a, int b);
+
+void func_80034B74(const u8 *rec, const s32 *pos, s16 *out);
+int func_80034F74(const void *obj);
+int func_80034F94(const void *obj);
+int func_80034FB4(const void *obj, int flag);
+void func_80034D9C(const s32 *obj, int range);
+int func_8003513C(const s32 *pos, int a);
+void func_80035184(const s32 *pos, const void *obj);
+void func_800420E4(const s32 *pos, int sound);
+
+
+/* State machine of an actor (stack of states, current state at 0x32, parameter block of the object). */
+typedef struct StateStack {
+    u16 value;
+    u16 pad;
+} StateStack;
+typedef struct Fsm {
+    u8 pad0[8];
+    u32 w08;                     /* 0x08: pending argument */
+    StateStack stack[9];         /* 0x0C */
+    u16 sp;                      /* 0x30 */
+    u16 state;                   /* 0x32 */
+    u8 pad34[4];
+    u8 *obj;                     /* 0x38 */
+} Fsm;
+typedef struct FsmParams {
+    u32 w0;                      /* 0x00 */
+    u8 pad4[4];
+    u8 b8;                       /* 0x08: effect id */
+    u8 b9;                       /* bit 4/5/7 select the behaviour */
+    u8 bA, bB;
+    u8 bC, bD, bE, bF;
+    u8 pad10[3];
+    u8 b13;
+    u8 pad14[2];
+    u16 h16;                     /* 0x16: energy */
+    u16 h18;
+    s16 h1A;
+} FsmParams;
+int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p);
+void func_80035430(Fsm *f, u32 amount, u32 flags);
+int func_80035534(Fsm *f, int y1, int id1, int y2, int id2);
+int func_80035654(Fsm *f);
+s32 SpuGetNoiseClock(Fsm *f);
+int func_80035844(Fsm *f);
+int func_800358F8(Fsm *f);
+int func_80035940(Fsm *f);
+
+int func_80035974(Fsm *f);
+int func_800359E4(Fsm *f);
+int func_80035A54(Fsm *f);
+int func_80035A9C(Fsm *f);
+int func_80035B1C(Fsm *f);
+int func_80035C04(Fsm *f);
+
+int func_80035C8C(Fsm *f);
+int func_80035D80(Fsm *f);
+int func_80035E74(Fsm *f);
+int func_80035F6C(Fsm *f);
+
+int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag);
+int func_8003612C(Fsm *f);
+int func_80036164(Fsm *f);
+int func_800361D4(Fsm *f);
+int func_80036208(Fsm *f);
+int func_8003623C(Fsm *f);
+int func_80036270(Fsm *f);
+void func_80036578(Fsm *f, FsmParams *p);
+int func_80036A68(Fsm *f);
+int func_80036F70(Fsm *f, const u16 *v, int timer);
+int func_80037068(Fsm *f);
+
+int func_80036C64(Fsm *f);
+int func_80036FCC(Fsm *f, int turn, int wait);
+void func_800371A8(void);
+int func_80037210(Fsm *f, u32 next);
+int func_800372D0(Fsm *f);
+
+int func_80036D68(Fsm *f);
+int func_80036AB4(Fsm *f);
+
+int func_800374C0(Fsm *f);
+int func_800374F8(Fsm *f);
+int func_80037530(Fsm *f);
+int func_80037568(Fsm *f);
+int func_800375A0(Fsm *f);
+int func_800375D8(Fsm *f);
+int func_80037610(Fsm *f);
+int func_80037648(Fsm *f);
+int func_80037090(Fsm *f);
+int func_800370B8(Fsm *f);
+int func_800370E0(Fsm *f);
+int func_80037108(Fsm *f);
+int func_80037130(Fsm *f);
+int func_80037158(Fsm *f);
+int func_80037180(Fsm *f);
+int func_800372FC(Fsm *f);
+int func_800373D4(Fsm *f);
+int func_80037680(void);
+
+int func_800376DC(Fsm *f, u32 flagA, u32 flagB, u32 next);
+int func_80037AE4(Fsm *f);
+int func_80037B14(Fsm *f);
+
+int func_80037B64(Fsm *f);
+int func_80037D74(Fsm *f, u32 ground, u32 unused);
+int func_80037EEC(Fsm *f);
+int func_80037F14(Fsm *f);
+int func_80037F3C(Fsm *f);
+
+int func_800384BC(Fsm *f);
+void func_800387B8(SlotQueue *q);
+void func_80038888(void);
+void func_80038930(int a0, int a1, int a2, int a3, int a4);
+void func_80038974(u8 *obj, int a1);
+void func_800389C4(u8 *who, int a1);
+
+void func_80038F44(void *a);
+int func_80038FE4(const u8 *msg, void *holder);
+int func_800390B8(const u8 *msg, void *holder);
+int func_80039270(const u8 *msg, void *holder);
+
+int func_800392F8(const u8 *msg, void *holder);
+void func_80039768(void);
+int func_800394E0(const u8 *msg, void *holder);
+
+void func_80031FF4(void);
 
 #endif
