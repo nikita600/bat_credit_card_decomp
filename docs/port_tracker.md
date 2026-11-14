@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 447 | 86788 |
+| verified | 448 | 87756 |
 | converted, untested | 0 | 0 |
-| todo | 1471 | 407008 |
+| todo | 1470 | 406040 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -52,28 +52,97 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8004B170 | verified | 8 | 8 |  |
 | text_8004BAE4 | verified | 11 | 11 |  |
 | text_8004CDCC | verified | 1 | 1 |  |
-| text_8004CFC8 | verified | 31 | 31 |  |
+| text_8004CFC8 | verified | 32 | 32 |  |
 | text_8004EB68 | verified | 1 | 1 |  |
 | text_80050244 | verified | 1 | 1 |  |
 
+## Progress per module
+
+| module | ported | total | todo funcs | todo bytes | done |
+|---|---:|---:|---:|---:|---:|
+| main | 448 | 765 | 317 | 80860 | 58.6% |
+| ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
+| ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
+| ovl3 | 0 | 2 | 2 | 20 | 0.0% |
+| ovl4 | 0 | 14 | 14 | 5496 | 0.0% |
+| ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
+| ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
+| **all** | 448 | 1918 | 1470 | 406040 | 23.4% |
+
 ## Remaining work (asm source files)
 
-| module | file | todo funcs | todo bytes | done funcs |
-|---|---|---:|---:|---:|
-| main | text_* | 318 | 81828 | 365 |
-| ovl1 | text_* | 39 | 11508 | 0 |
-| ovl1 | ovl1_frontend | 49 | 21492 | 0 |
-| ovl1 | ovl1_logos | 1 | 288 | 0 |
-| ovl1 | ovl1_plasma2 | 1 | 372 | 0 |
-| ovl2 | text_* | 636 | 166708 | 0 |
-| ovl2 | ovl2_player | 117 | 35956 | 0 |
-| ovl2 | ovl2_gamep1 | 14 | 8068 | 0 |
-| ovl2 | ovl2_cameras | 1 | 312 | 0 |
-| ovl2 | ovl2_vehicle | 58 | 26572 | 0 |
-| ovl2 | ovl2_clues | 2 | 1500 | 0 |
-| ovl2 | ovl2_batcomp | 1 | 1204 | 0 |
-| ovl2 | ovl2_enemies | 109 | 18232 | 0 |
-| ovl3 | 0 | 2 | 20 | 0 |
-| ovl4 | ovl4_nostalga | 14 | 5496 | 0 |
-| ovl5 | ovl5_batcomp2 | 73 | 21048 | 0 |
-| ovl6 | ovl6_saveload | 36 | 6404 | 0 |
+One row per asm source file, in address order (todo funcs = 0 means the file is fully ported). Percent is by function count.
+
+| module | file | ported | total | todo funcs | todo bytes | done |
+|---|---|---:|---:|---:|---:|---:|
+| main | text_a1 | 1 | 22 | 21 | 4392 | 4.5% |
+| main | text_a2 | 0 | 4 | 4 | 4156 | 0.0% |
+| main | text_80025AD4 | 6 | 6 | 0 | 0 | 100.0% |
+| main | core_RayCone | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_80026DAC | 10 | 41 | 31 | 7436 | 24.4% |
+| main | mocap_mocap | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_80028E08 | 8 | 11 | 3 | 2100 | 72.7% |
+| main | mocap_bsf_bmc | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8002A160 | 0 | 17 | 17 | 6968 | 0.0% |
+| main | core_main | 2 | 2 | 0 | 0 | 100.0% |
+| main | text_8002BFC0 | 5 | 21 | 16 | 2532 | 23.8% |
+| main | core_strings | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8002CBE0 | 10 | 19 | 9 | 2228 | 52.6% |
+| main | core_psx | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8002DBF0 | 25 | 25 | 0 | 0 | 100.0% |
+| main | core_map | 35 | 35 | 0 | 0 | 100.0% |
+| main | text_80031BF0 | 17 | 149 | 132 | 35208 | 11.4% |
+| main | core_models | 10 | 10 | 0 | 0 | 100.0% |
+| main | text_8003B1C0 | 0 | 17 | 17 | 3572 | 0.0% |
+| main | core_fileio | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8003C134 | 2 | 2 | 0 | 0 | 100.0% |
+| main | core_textures | 14 | 14 | 0 | 0 | 100.0% |
+| main | text_8003D458 | 8 | 33 | 25 | 5672 | 24.2% |
+| main | core_menus | 2 | 2 | 0 | 0 | 100.0% |
+| main | text_8003EC60 | 28 | 28 | 0 | 0 | 100.0% |
+| main | core_sfx | 3 | 3 | 0 | 0 | 100.0% |
+| main | text_8003FF00 | 142 | 142 | 0 | 0 | 100.0% |
+| main | core_ilist | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_800460DC | 2 | 2 | 0 | 0 | 100.0% |
+| main | text_8004A0C8 | 7 | 7 | 0 | 0 | 100.0% |
+| main | core_screenfx | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8004B170 | 10 | 10 | 0 | 0 | 100.0% |
+| main | core_movie | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8004BAE4 | 14 | 14 | 0 | 0 | 100.0% |
+| main | core_loadscr | 3 | 3 | 0 | 0 | 100.0% |
+| main | text_8004CDCC | 2 | 2 | 0 | 0 | 100.0% |
+| main | core_overlay | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8004CFC8 | 47 | 47 | 0 | 0 | 100.0% |
+| main | core_ifffile | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8004EB68 | 1 | 1 | 0 | 0 | 100.0% |
+| main | core_mcdfile | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_8004ED40 | 12 | 38 | 26 | 4660 | 31.6% |
+| main | core_fileiocd | 1 | 1 | 0 | 0 | 100.0% |
+| main | text_80050244 | 5 | 6 | 1 | 12 | 83.3% |
+| main | text_8005030C | 4 | 19 | 15 | 1924 | 21.1% |
+| ovl1 | text_8008E010 | 0 | 7 | 7 | 1536 | 0.0% |
+| ovl1 | ovl1_frontend | 0 | 49 | 49 | 21492 | 0.0% |
+| ovl1 | text_80093A04 | 0 | 14 | 14 | 4868 | 0.0% |
+| ovl1 | ovl1_logos | 0 | 1 | 1 | 288 | 0.0% |
+| ovl1 | text_80094E28 | 0 | 14 | 14 | 4356 | 0.0% |
+| ovl1 | ovl1_plasma2 | 0 | 1 | 1 | 372 | 0.0% |
+| ovl1 | text_800960A0 | 0 | 4 | 4 | 748 | 0.0% |
+| ovl2 | text_8008FEA4 | 0 | 36 | 36 | 11016 | 0.0% |
+| ovl2 | ovl2_player | 0 | 117 | 117 | 35956 | 0.0% |
+| ovl2 | text_8009B620 | 0 | 164 | 164 | 36324 | 0.0% |
+| ovl2 | ovl2_gamep1 | 0 | 14 | 14 | 8068 | 0.0% |
+| ovl2 | text_800A6388 | 0 | 23 | 23 | 3848 | 0.0% |
+| ovl2 | ovl2_cameras | 0 | 1 | 1 | 312 | 0.0% |
+| ovl2 | text_800A73C8 | 0 | 70 | 70 | 21432 | 0.0% |
+| ovl2 | ovl2_vehicle | 0 | 58 | 58 | 26572 | 0.0% |
+| ovl2 | text_800B2F4C | 0 | 139 | 139 | 47156 | 0.0% |
+| ovl2 | ovl2_clues | 0 | 2 | 2 | 1500 | 0.0% |
+| ovl2 | text_800BED5C | 0 | 33 | 33 | 4896 | 0.0% |
+| ovl2 | ovl2_batcomp | 0 | 1 | 1 | 1204 | 0.0% |
+| ovl2 | text_800C0530 | 0 | 36 | 36 | 5092 | 0.0% |
+| ovl2 | ovl2_enemies | 0 | 109 | 109 | 18232 | 0.0% |
+| ovl2 | text_800C604C | 0 | 135 | 135 | 36944 | 0.0% |
+| ovl3 | 0 | 0 | 2 | 2 | 20 | 0.0% |
+| ovl4 | ovl4_nostalga | 0 | 14 | 14 | 5496 | 0.0% |
+| ovl5 | ovl5_batcomp2 | 0 | 73 | 73 | 21048 | 0.0% |
+| ovl6 | ovl6_saveload | 0 | 36 | 36 | 6404 | 0.0% |

@@ -98,19 +98,35 @@ def write_tracker(funcs):
         st = 'verified' if not u else ('converted' if not v else 'partial')
         lst = ', '.join(u) if len(u) <= 6 else '%s ... (%d)' % (', '.join(u[:6]), len(u))
         out.append('| %s | %s | %d | %d | %s |' % (c, st, len(cf[c]), len(v), lst))
-    out += ['', '## Remaining work (asm source files)', '',
-            '| module | file | todo funcs | todo bytes | done funcs |', '|---|---|---:|---:|---:|']
     agg = collections.OrderedDict()
     for (mod, name), f in sorted(funcs.items(), key=lambda kv: (kv[0][0], kv[1]['addr'])):
-        k = (mod, f['file'] if not f['file'].startswith('text_') else 'text_*')
-        a = agg.setdefault(k, [0, 0, 0])
+        a = agg.setdefault((mod, f['file']), [0, 0, 0, 0])   # ported, total, todo bytes, total bytes
+        a[1] += 1
+        a[3] += f['size']
         if name in pm:
-            a[2] += 1
+            a[0] += 1
         else:
-            a[0] += 1; a[1] += f['size']
-    for (mod, fn), (n, b, d) in agg.items():
-        if n:
-            out.append('| %s | %s | %d | %d | %d |' % (mod, fn, n, b, d))
+            a[2] += f['size']
+
+    def pct(d, t):
+        return '%.1f%%' % (100.0 * d / t) if t else '-'
+
+    mods = collections.OrderedDict()
+    for (mod, fn), (d, t, b, tb) in agg.items():
+        m = mods.setdefault(mod, [0, 0, 0, 0])
+        m[0] += d; m[1] += t; m[2] += b; m[3] += tb
+    out += ['', '## Progress per module', '',
+            '| module | ported | total | todo funcs | todo bytes | done |', '|---|---:|---:|---:|---:|---:|']
+    for mod, (d, t, b, tb) in mods.items():
+        out.append('| %s | %d | %d | %d | %d | %s |' % (mod, d, t, t - d, b, pct(d, t)))
+    sd = sum(m[0] for m in mods.values()); st = sum(m[1] for m in mods.values())
+    sb = sum(m[2] for m in mods.values())
+    out.append('| **all** | %d | %d | %d | %d | %s |' % (sd, st, st - sd, sb, pct(sd, st)))
+    out += ['', '## Remaining work (asm source files)', '',
+            'One row per asm source file, in address order (todo funcs = 0 means the file is fully ported). Percent is by function count.', '',
+            '| module | file | ported | total | todo funcs | todo bytes | done |', '|---|---|---:|---:|---:|---:|---:|']
+    for (mod, fn), (d, t, b, tb) in agg.items():
+        out.append('| %s | %s | %d | %d | %d | %d | %s |' % (mod, fn, d, t, t - d, b, pct(d, t)))
     open('docs/port_tracker.md', 'w', encoding='utf8').write('\n'.join(out) + '\n')
     print('wrote docs/port_tracker.md')
 
