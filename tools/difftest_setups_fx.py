@@ -97,14 +97,67 @@ def gradient(ctx):
     ctx.args[0] = fx
 
 
+def ctl_setup(ctx, wait_loop=False):
+    """func_8004B61C(mask) / func_8004B6DC(mask, wait): the four controller callbacks (some missing) and the idle hook."""
+    rng = ctx.rng
+    table = ctx.sym['D_80062B64']
+    ctrl = ctx.cb('SoundCtlFn')
+    slots = [rng.choice([0, ctrl, ctrl]) for _ in range(4)]
+    for i, v in enumerate(slots):
+        ctx.w32(table + 4 * i, v)
+    ctx.w32(ctx.sym['D_80069F48'], rng.choice([0, ctx.cb('OverlayFn')]))
+    ctx.rets['SoundCtlFn'] = lambda m: m.rng.choice([0, 0, 1, 5, 0x10000, 0x10001, m.rng.getrandbits(32)])
+    mask = rng.choice([0, 1, 2, 4, 8, 3, 5, 0xF, rng.getrandbits(4), rng.getrandbits(32)])
+    if wait_loop:
+        live = [i for i in range(4) if slots[i]]
+        livemask = sum(1 << i for i in live)      # the function does not check the table for empty entries
+        mask &= livemask | ~0xF
+        mask &= livemask if live else 0
+        if mask == 0 and live and rng.random() < 0.8:
+            mask = livemask
+    ctx.args[0] = mask
+    if len(ctx.args) > 1:
+        ctx.args[1] = rng.choice([0, 1, 0x10000, 0xFFFF, rng.getrandbits(32)])
+
+
+def pad_word(ctx):
+    """func_8004B45C / func_8004B4A4: first word of the pad port table."""
+    ctx.w32(ctx.sym['D_80082AB0'], ctx.rng.choice([0, 1, 2, 3, 0x100, 0xFFFFFFFF, ctx.rng.getrandbits(32)]))
+
+
+def fx_frame(ctx):
+    """func_8004B170(): transition mode, effect flags, level object and the scene byte."""
+    rng = ctx.rng
+    ctx.w16(ctx.sym['D_80069F3C'], rng.choice([0, 1, 2, 3, 4, 5, 6, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_80069F40'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x0F, 0x10, 0x11, 0x12, 0x13, rng.getrandbits(8)]))
+    scene, level = ctx.scratch(0x40), ctx.scratch(0x80)
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(scene + 0x38, level)
+    ctx.w32(level + 0x58, rng.choice([0, 2, 3, 1, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.w16(level + 0x28, rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_800D2AC4'], ctx.scratch(0x20))
+    slot = ctx.scratch(0x40)
+    ctx.rets['func_80050364'] = lambda m: m.rng.choice([0, slot, slot])
+    ctx.rets['func_8004A178'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['func_8004A66C'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['func_80032CCC'] = lambda m: m.rng.choice([0, 3, 5, 0x103, 0x105, 4, m.rng.getrandbits(32)])
+
+
 SETUPS = {
     'func_8004A0C8': black_rect,
     'func_8004A178': trans_step,
     'func_8004A66C': trans_full,
     'func_8004A740': trans_start,
     'func_8004A784': gradient,
+    'func_8004B45C': pad_word,
+    'func_8004B4A4': pad_word,
+    'func_8004B170': fx_frame,
+    'func_8004B61C': lambda ctx: ctl_setup(ctx, True),
+    'func_8004B6DC': ctl_setup,
 }
 
 STACK_ARGS = {
+    'func_8003DD44': {2: (0, 0)},                 # the text size record, filled by the native stub
     'func_8002AE54': {0: 0, 1: 8, 3: 3},     # result pointer (filled by the native stub), RECT, rgb
 }

@@ -5,16 +5,6 @@
  * Reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-/* ---- state of the transition ---- */
-typedef void (*FxCallbackFn)(u32 a, u32 b);
-extern FxCallbackFn D_80069F38;  /* run once when the transition is started, then cleared */
-extern u32 D_80062B40, D_80062B44;   /* the arguments for it */
-extern s32 D_80062B48;           /* zoom: 512 = picture at full size */
-extern s32 D_80062B4C;           /* zoom direction: <0 shrinking, >0 growing */
-extern s32 D_80062B50;           /* frames to wait before the transition starts to move */
-extern u16 D_80069F3C;           /* non-zero while the transition runs */
-extern u16 D_80069F3E;           /* 1 = started */
-
 /* The texture the picture is read from (found by Texture_GetUnkOffset(6)): the UV corners are at +0x30. */
 typedef struct TransTex {
     u8 pad00[0x30];
@@ -26,12 +16,6 @@ typedef struct TransTex {
     u16 tpage;
     u8 u3, v3;
 } TransTex;
-
-/* Takes the next primitive of the given type from the primitive buffer. */
-#define PRIM_TAKE(p, type)     do {         (p) = (type *)D_8006A098;         D_8006A098 += sizeof(type);         D_80069FC8++;     } while (0)
-
-/* Hooks the primitive into the first slot of the ordering table at D_8006A08C (same as PsyQ addPrim). */
-#define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)D_8006A08C;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
 
 /* Draws a black rectangle from (x0, y0) to (x1, y1), both corners included. */
 // 0x8004A0C8

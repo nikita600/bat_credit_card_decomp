@@ -895,4 +895,31 @@ int func_8004578C(int song, u8 vol, u8 pan);
 int func_80045CC4(const u8 *data, u16 id);
 void func_80045EF4(void);
 
+
+/* ---- state of the transition ---- */
+typedef void (*FxCallbackFn)(u32 a, u32 b);
+extern FxCallbackFn D_80069F38;  /* run once when the transition is started, then cleared */
+extern u32 D_80062B40, D_80062B44;   /* the arguments for it */
+extern s32 D_80062B48;           /* zoom: 512 = picture at full size */
+extern s32 D_80062B4C;           /* zoom direction: <0 shrinking, >0 growing */
+extern s32 D_80062B50;           /* frames to wait before the transition starts to move */
+extern u16 D_80069F3C;           /* non-zero while the transition runs */
+extern u16 D_80069F3E;           /* 1 = started */
+
+/* Takes the next primitive of the given type from the primitive buffer. */
+#define PRIM_TAKE(p, type)     do {         (p) = (type *)D_8006A098;         D_8006A098 += sizeof(type);         D_80069FC8++;     } while (0)
+
+/* Hooks the primitive into the first slot of the ordering table at D_8006A08C (same as PsyQ addPrim). */
+#define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)D_8006A08C;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+
+int func_8003DD44(int font, const void *str, Rect *out);
+int Text_Draw(int font, int x, int y, const void *str);
+void func_80050780(void *list, void *node);
+extern void *D_800D2AC4[];       /* [0]: list the file slots are appended to */
+typedef int (*SoundCtlFn)(int a);
+extern SoundCtlFn D_80062B64[4];
+extern void (*D_80069F48)(void);
+extern char D_80024A14[];
+void SetPolyG4(void *prim);
+
 #endif

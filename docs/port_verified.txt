@@ -39,3 +39,4 @@ func_8002CE7C
 @text_8004CDCC
 @text_8003C134
 @text_80050244
+@text_8004B170
