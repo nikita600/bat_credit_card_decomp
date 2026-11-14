@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 386 | 73952 |
+| verified | 393 | 76580 |
 | converted, untested | 0 | 0 |
-| todo | 1532 | 419844 |
+| todo | 1525 | 417216 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -46,12 +46,14 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8002DBF0 | verified | 24 | 24 |  |
 | text_8003EC60 | verified | 17 | 17 |  |
 | text_8003FF00 | verified | 126 | 126 |  |
+| text_800460DC | verified | 2 | 2 |  |
+| text_8004A0C8 | verified | 5 | 5 |  |
 
 ## Remaining work (asm source files)
 
 | module | file | todo funcs | todo bytes | done funcs |
 |---|---|---:|---:|---:|
-| main | text_* | 379 | 94664 | 304 |
+| main | text_* | 372 | 92036 | 311 |
 | ovl1 | text_* | 39 | 11508 | 0 |
 | ovl1 | ovl1_frontend | 49 | 21492 | 0 |
 | ovl1 | ovl1_logos | 1 | 288 | 0 |

@@ -1045,6 +1045,35 @@ def copy_small(ctx):
     ctx.args[0], ctx.args[1], ctx.args[2] = a, b, n
 
 
+def ilist_init(ctx):
+    """func_800460DC(list, size, count, slots, entries, init): the slot table is filled with garbage first."""
+    rng = ctx.rng
+    size = rng.choice([0, 1, 2, 7, 64, 0x120, rng.randrange(0x200)])
+    count = rng.choice([0, 1, 2, 5, 40, 255, 256, 257, rng.randrange(300)])
+    slots = ctx.scratch(0x220)
+    for i in range(0x220):
+        ctx.w8(slots + i, rng.getrandbits(8))
+    ctx.args[0] = ctx.scratch(16)
+    ctx.args[1] = size | (rng.getrandbits(16) << 16 if rng.random() < 0.4 else 0)
+    ctx.args[2] = count | (rng.getrandbits(16) << 16 if rng.random() < 0.4 else 0)
+    ctx.args[3] = slots
+    ctx.args[4] = rng.choice([0, ctx.scratch(0x40), rng.getrandbits(32)])
+    ctx.args[5] = ctx.cb('IListInitFn')
+
+
+def ilist_release(ctx):
+    """func_80046190(list, index, fn): the callback is a stub; the slot table is in scratch RAM."""
+    rng = ctx.rng
+    slots = ctx.scratch(0x220)
+    for i in range(0x220):
+        ctx.w8(slots + i, rng.getrandbits(8))
+    lst = ctx.scratch(16)
+    ctx.w32(lst + 4, slots)
+    ctx.args[0] = lst
+    ctx.args[1] = rng.choice([0, 1, 7, 0x100, 0x1FF, rng.randrange(0x200)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.4 else 0)
+    ctx.args[2] = ctx.cb('ModelsFreeFn')
+
+
 def list_free(ctx):
     """func_80039750: a model list whose entry pointers live in scratch RAM (random pointers hit code)."""
     rng = ctx.rng
@@ -1093,6 +1122,8 @@ SETUPS = {
     'func_800433B0': word_index,
     'Model_AddEntryFunc': list_add,
     'func_80039750': list_free,
+    'func_800460DC': ilist_init,
+    'func_80046190': ilist_release,
     'Core_CopyTo': copy_small,
     'func_8003C23C': tex_setup_set,
     'Texture_Bounds_Handler': tex_bounds,
@@ -1199,3 +1230,6 @@ STACK_ARGS = {
 from difftest_setups_sound import SETUPS as _SOUND_SETUPS, STACK_ARGS as _SOUND_STACK_ARGS    # noqa: E402
 SETUPS.update(_SOUND_SETUPS)
 STACK_ARGS.update(_SOUND_STACK_ARGS)
+from difftest_setups_fx import SETUPS as _FX_SETUPS, STACK_ARGS as _FX_STACK_ARGS    # noqa: E402
+SETUPS.update(_FX_SETUPS)
+STACK_ARGS.update(_FX_STACK_ARGS)

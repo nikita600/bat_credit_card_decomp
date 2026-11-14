@@ -127,7 +127,12 @@ def _tolower(m, a):
     m.uc.reg_write(REG(2), (c + 32 if 65 <= c <= 90 else c) & 0xffffffff)
 
 
-NATIVE = {'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+def _quad_out(m, a):
+    """func_8002AE54(&out, ...): stores a primitive pointer (or NULL) into *out, as the real function does."""
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', m.rng.choice([0, 0x800F0000])))
+
+
+NATIVE = {'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 

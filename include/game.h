@@ -45,8 +45,7 @@ extern char D_800249D8[];       /* "source/core/ilist.c" */
 
 /* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
 typedef struct IList {
-    u8 b0;
-    u8 b1;
+    u16 size;                   /* bytes in `slots` */
     u8 count;                   /* ids go from 1 to count */
     u8 cursor;
     u8 *slots;
@@ -57,6 +56,8 @@ typedef struct IList {
 typedef u32 (*ModelsTestFn)(IList *list, int id, int arg);
 /* Called by func_80046190 with the list and the id that is being released; the result is ignored. */
 typedef void (*ModelsFreeFn)(IList *list, int id);
+/* Called by func_800460DC once for every index 0..count-1. */
+typedef void (*IListInitFn)(IList *list, u32 index);
 
 /* Debug text: these words hold pointers to constant strings. */
 extern char Debug_FmtLine[];     /* "%s" + newline */
@@ -521,12 +522,44 @@ typedef struct LevelInfo {
     s16 f28;
     u8 pad2A[0x22];
     u32 f4C;                     /* non-zero while the level has the game paused or running a cutscene (music stays) */
+    u8 pad50[8];
+    u32 f58;                     /* bit 1 = the gradient background effect is allowed */
 } LevelInfo;
 
 int func_80032CCC(int a);
 s16 func_800AA348(void);
 void func_8002B8A8(Rect *rect, const u8 *colors, int z);
 int func_8004AA24(ScreenFx *fx);
+int func_800B1D18(void);                         /* overlay function */
+
+/* PsyQ POLY_FT4: textured quad. */
+typedef struct PolyFT4 {
+    u8 tagPad[3];
+    u8 len;
+    u8 r, g, b, code;
+    s16 x0, y0;
+    u8 u0, v0;
+    u16 clut;
+    s16 x1, y1;
+    u8 u1, v1;
+    u16 tpage;
+    s16 x2, y2;
+    u8 u2, v2;
+    u16 pad1E;
+    s16 x3, y3;
+    u8 u3, v3;
+    u16 pad26;
+} PolyFT4;
+void SetPolyFT4(void *prim);
+void SetSemiTrans(void *prim, int on);
+void AddPrim(void *ot, void *prim);
+void func_8002AE54(void **out, Rect *rect, void *tex, const u8 *rgb, u32 flags);
+void func_80040170(int percent);
+void func_8004A0C8(int x0, int y0, int x1, int y1);
+int func_8004A178(void);
+int func_8004A66C(void);
+void func_8004A740(void);
+int func_8004A784(ScreenFx *fx);
 
 /* source/core/models.c */
 extern char D_80024290[];        /* "source/core/models.c" */
@@ -566,6 +599,7 @@ typedef struct ModelHeader {
 int Textures_GetTexPage(int index);
 void *Texture_GetUnkOffset(int page);
 void func_80027278(ModelEntry *entry);
+void func_800460DC(IList *list, u32 size, u32 count, u8 *slots, void **entries, IListInitFn init);
 void func_80046190(IList *list, u32 index, ModelsFreeFn fn);
 void func_80039750(IList *list, int id);
 u16 func_8004F1F8(int a);

@@ -33,3 +33,5 @@ func_8002CE7C
 @exe_small
 @text_8003EC60
 @text_8003FF00
+@text_800460DC
+@text_8004A0C8
