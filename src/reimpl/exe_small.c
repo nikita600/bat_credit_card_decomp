@@ -648,7 +648,7 @@ void func_8002D67C(void)
 // 0x80032218
 void __builtin_vec_delete(void *p)
 {
-    __builtin_delete(p);
+    __builtin_delete((int)p);
 }
 
 /* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */

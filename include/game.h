@@ -202,7 +202,11 @@ typedef struct FileRequest {
 } FileRequest;
 
 typedef struct FileSlot {
-    u8 unk0[0x38];
+    struct FileSlot *next;       /* 0x00: queue link */
+    u8 unk4[0x2E];
+    u16 state;                   /* 0x32 */
+    u8 unk34[2];
+    u16 flags;                   /* 0x36: low byte kept, high byte = priority class */
     FileRequest *request;
 } FileSlot;
 
@@ -270,7 +274,7 @@ s32 SpuGetNoiseClock(void);
 void SetGeomOffset(s32 x, s32 y);
 int CdInit(void);
 void CdSetDebug(int level);
-void __builtin_delete(void *p);
+u32 __builtin_delete(int id);   /* looks up a word of the current level's data; see text_80031BF0.c */
 /* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
 typedef struct SpuVolume { s16 left, right; } SpuVolume;
 typedef struct SpuCommonAttr {
@@ -582,8 +586,11 @@ typedef struct ScreenFx {
     u32 *noise;                  /* 4 words of per-effect random phase */
 } ScreenFx;
 typedef struct LevelInfo {
-    u8 pad0[0x28];
-    s16 f28;
+    s32 x;                       /* 0x00 */
+    u32 pad4;
+    s32 z;                       /* 0x08 */
+    u8 padC[0x1C];
+    s16 f28;                     /* 0x28: map cell index */
     u8 pad2A[0x22];
     u32 f4C;                     /* non-zero while the level has the game paused or running a cutscene (music stays) */
     u8 pad50[8];
@@ -979,5 +986,129 @@ extern SoundCtlFn D_80062B64[4];
 extern void (*D_80069F48)(void);
 extern char D_80024A14[];
 void SetPolyG4(void *prim);
+
+
+/* ---- map objects and units (source/core/map.c and the world code after it) ---- */
+/* One 16 byte record of a map context (only the two halfwords that are written are known). */
+typedef struct MapEntry {
+    u16 pad0;
+    u16 a;                       /* 0x02 */
+    u16 pad4;
+    u16 b;                       /* 0x06 */
+    u8 pad8[8];
+} MapEntry;
+
+/* Destination of a palette block in video memory: 0x24 byte records, x/y at +8/+0xA (a Rect-like prefix). */
+typedef struct MapClutDst {
+    u8 pad0[8];
+    u16 x;                       /* 0x08 */
+    u16 y;                       /* 0x0A */
+    u8 pad0C[0x10];
+    u16 f1C;                     /* 0x1C: only meaningful for record 0, MBX_Handler reads it as ctx->f44 */
+    u8 pad1E[6];
+} MapClutDst;
+
+/* Map loading context, six of them at D_80072428 (0x1248 bytes each). */
+typedef struct MapCtx {
+    u16 f00;                     /* 0x00: priority, func_8002F86C picks the highest */
+    u8 pad02[0x16];
+    u16 f18;                     /* 0x18 */
+    u8 pad1A[0x0E];
+    MapClutDst clut[4];          /* 0x28: ends at 0xB8; clut[0].f1C is the word at 0x44 */
+    u16 busy;                    /* 0xB8: non-zero = in use */
+    u16 key;                     /* 0xBA: Map_FindMbxCtx looks the context up by this */
+    u16 index;                   /* 0xBC: own index in D_80072428 (set by func_80030AA4) */
+    u16 count;                   /* 0xBE: number of entries */
+    u16 kind;                    /* 0xC0: 4 or 8 */
+    u16 padC2;
+    u16 *table;                  /* 0xC4: remap table for chunk type '4' */
+    MapEntry entries[0x118];     /* 0xC8 */
+} MapCtx;
+extern MapCtx D_80072428[];      /* [6] */
+
+/* One loaded map block ("unit", 0x4C bytes, five of them at D_800722A8). RayObj.params of an object points to
+ * the unit the object shows. */
+typedef struct MapUnit {
+    u8 *data;                    /* 0x00: buffer the block was loaded into (Memory_Alloc'ed), NULL = none */
+    const u8 *base;              /* 0x04: header of the block, set by the chunk handlers; keys of the six contexts
+                                  *       are halfwords at base + 0x6C + 4 * n (0xFFFF = none) */
+    s16 id;                      /* 0x08: tile id the block holds, 0 = none */
+    u16 f0A;                     /* 0x0A: 0x800 when free, else a priority */
+    u8 users;                    /* 0x0C: number of objects that show it */
+    u8 pad0D[3];
+    MapCtx *ctx[6];              /* 0x10: contexts of the block, NULL = none */
+    MapCtx *ctx2[6];             /* 0x28: second table (handed to the renderer with the object's params) */
+    u8 objs[8];                  /* 0x40: indices of the objects that use it, 0xF = free entry */
+    u8 flags;                    /* 0x48: 1 = free, 2 = loading, 4 = in use */
+    u8 pad49[3];
+} MapUnit;
+extern MapUnit D_800722A8[];     /* [5] */
+
+/* A world object of the map (the RayObj of RayCone, 0x6A8 bytes, eight of them at D_800791D8); only the fields
+ * this file uses. Index it through MAP_OBJ so the stride does not depend on the RayObj declaration. */
+typedef struct MapObj {
+    s16 f00;                     /* 0x00: 0x800 when idle, else 0 or 2 */
+    s16 f02;                     /* 0x02: index of the map cell it stands on (0xFFF = none) */
+    u16 f04;                     /* 0x04 */
+    u16 f06;                     /* 0x06: 1 = being set up */
+    s16 f08;
+    u8 pad0A[0x20C - 0x0A];
+    u32 f20C;                    /* 0x20C: -> D_80072228 colour table entry */
+    u8 pad210[8];
+    u16 f218;                    /* 0x218: row length of the table */
+    u8 pad21A[0x228 - 0x21A];
+    MapUnit *unit;               /* 0x228 (RayObj.params) */
+    u8 *table;                   /* 0x22C: 8 byte records */
+    u8 pad230[0x66C - 0x230];
+    u8 *buffer;                  /* 0x66C: Memory_Alloc'ed work buffer */
+    u8 req670[0xC];             /* 0x670: handed to func_800509EC */
+    u32 f67C;                    /* 0x67C */
+    u8 f680[8];                  /* 0x680 */
+    u8 pad688[0x6A8 - 0x688];
+} MapObj;
+#define MAP_OBJ(i) (((MapObj *)D_800791D8) + (i))
+#define MAP_UNIT_OF_OBJ(i) (MAP_OBJ(i)->unit)
+
+/* ---- source/core/map.c continued: text_80031BF0 ---- */
+typedef struct StartPos { s32 x, z; u16 rot; } StartPos;      /* start position of a level */
+FileSlot *func_8003178C(int cellArg);
+void func_800507C8(u32 queue, void *slot);
+void func_80031BF0(void);
+void func_80031D1C(void);
+void func_80031D64(int x, u32 queue, int y, int z);
+void func_80031E7C(void);
+void func_80031F40(int type, StartPos *out);
+void func_80032034(int type, void *obj);
+u32 func_800320F4(void);
+void func_80032238(int id, Vec3 *out);
+void func_80032288(Vec3 *out);
+
+typedef struct SlotQueue {
+    FileSlot *head;              /* 0x00 */
+    u32 pad4;
+    FileSlot *cur;               /* 0x08: cursor of the walkers */
+    u32 count;                   /* 0x0C */
+} SlotQueue;
+void func_80050814(u32 queue, void *slot);
+FileSlot *func_8002F0A8(u32 arg);
+void func_8003027C(u32 id, u32 flag);
+void func_8002CEAC(int a);
+u16 func_8004A734(void);
+void func_8004B328(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1);
+u16 func_80032CFC(int type);
+void func_80032DB4(int type);
+void func_80032DDC(int type);
+int func_80032E28(const u8 *msg, FileSlot *slot);
+int func_80032E68(const u8 *msg);
+int func_80032EE0(void);
+void func_80032F4C(LevelInfo *level);
+void func_800330EC(LevelInfo *level);
+void func_800331D0(void);
+FileSlot *func_80033224(int key, int cls, int *out);
+void func_80033300(FileSlot **keep);
+void func_80033454(int cell, u32 queue);
+MapObj *func_80033758(int x, int z);
+u8 *func_800337C8(int x, int z);
+int func_80033864(const u8 *msg, int x, int z);
 
 #endif

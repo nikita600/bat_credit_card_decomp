@@ -1239,3 +1239,6 @@ STACK_ARGS.update(_MOVIE_STACK_ARGS)
 from difftest_setups_console import SETUPS as _CON_SETUPS, STACK_ARGS as _CON_STACK_ARGS    # noqa: E402
 SETUPS.update(_CON_SETUPS)
 STACK_ARGS.update(_CON_STACK_ARGS)
+from difftest_setups_world import SETUPS as _WORLD_SETUPS, STACK_ARGS as _WORLD_STACK_ARGS    # noqa: E402
+SETUPS.update(_WORLD_SETUPS)
+STACK_ARGS.update(_WORLD_STACK_ARGS)

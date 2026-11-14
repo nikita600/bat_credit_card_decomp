@@ -156,7 +156,18 @@ def _st_get_next(m, a):
     m.uc.reg_write(REG(2), 0)
 
 
-NATIVE = {'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+def _slot_find(m, a):
+    """func_80033224(key, class, &out): finds a queued slot (at most 5 per run, as the callers' key array holds)
+    and stores the object index into *out."""
+    n = getattr(m, 'n_slot_find', 0)
+    hit = n < 5 and m.rng.random() < 0.5
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<I', m.rng.randrange(8) if hit else 0xF))
+    if hit:
+        m.n_slot_find = n + 1
+    m.uc.reg_write(REG(2), (0x80078000 + 0x40 * n) if hit else 0)
+
+
+NATIVE = {'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
