@@ -61,3 +61,14 @@ func_8004DDE4
 func_8004DEE8
 func_8004DFD8
 func_8004E098
+func_8004E118
+func_8004E43C
+func_8004E494
+func_8004E4EC
+func_8004E544
+atof
+func_8004E59C
+func_8004E60C
+func_8004E678
+Asset_Setup
+func_8004D9F4

@@ -106,11 +106,86 @@ def align_test(ctx):
         ctx.args[2] = 1
 
 
+def vram_place(ctx):
+    """func_8004E118(x, y, entry, mode, w, h, alignX, alignY): the search loop with stubbed tests."""
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([0, 0, 16, 0x3F0, 0x400, 0x500, 0xFFF0, rng.randrange(0, 1100)])
+    ctx.args[1] = rng.choice([0, 0, 16, 0x1F0, 0x200, 0x300, 0xFFF0, rng.randrange(0, 560)])
+    ctx.args[2] = ctx.scratch(0x24)
+    ctx.args[3] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0xFFFFFFFF])
+    ctx.args[4] = rng.choice([0, 1, 4, 16, 64, 100, 255, 256, 1000, 0xFFFF, 0x10010, rng.getrandbits(32)])
+    ctx.args[5] = rng.choice([0, 1, 16, 64, 240, 256, 511, 512, 0xFFFF, rng.getrandbits(32)])
+    ctx.args[6] = rng.getrandbits(32)
+    ctx.args[7] = rng.getrandbits(32)
+    p_ok = rng.choice([0.05, 0.3, 0.9])
+    ctx.rets['func_8004DEE8'] = lambda m: m.rng.choice([0x10000, 0, 1, 1, 1]) if m.rng.random() < 0.9 else 0
+    ctx.rets['func_8004DDE4'] = lambda m: (m.rng.choice([1, 0x10001]) if m.rng.random() < p_ok else m.rng.choice([0, 0x10000]))
+
+
+def place_wrap(ctx):
+    """func_8004E43C / E494 / E4EC / E544(entry, w, h)"""
+    ctx.rets['func_8004E118'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
+
+
+def slot_table(ctx):
+    rng = ctx.rng
+    n = rng.choice([0, 1, 4, 8, 64, 0x10001, 0xFFFF, 0x8000])
+    ctx.w16(ctx.sym['D_8006A144'], n)
+    tbl = ctx.scratch(0x200)
+    ctx.w32(ctx.sym['D_8006A140'], tbl)
+    for i in range(0x100):
+        ctx.w16(tbl + 2 * i, rng.choice([0xFFFF, 0xFFFF, 0, i, rng.getrandbits(16)]))
+    return tbl
+
+
+def entry_state(ctx):
+    """func_8004E59C / E60C(entry) / E678: entry in a state, with its slot number."""
+    rng = ctx.rng
+    e = ctx.scratch(0x24)
+    for i in range(9):
+        ctx.w32(e + 4 * i, rng.getrandbits(32))
+    ctx.w32(e + 0x20, rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0xFFFFFFFF]))
+    ctx.w16(e + 0x1E, rng.randrange(0, 0x100))
+    slot_table(ctx)
+    ctx.args[0] = e
+
+
+def asset_entry(ctx):
+    rng = ctx.rng
+    e = ctx.scratch(0x20)
+    ctx.w32(e, rng.getrandbits(32))
+    ctx.w32(e + 4, rng.getrandbits(32))
+    ctx.w32(e + 8, rng.choice([0, 0x80100000]))
+    ctx.w16(e + 0x10, rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_80069FAA'], rng.getrandbits(16))
+    ctx.args[0] = e
+
+
+def slot_init(ctx):
+    """func_8004D9F4(size)"""
+    rng = ctx.rng
+    ctx.w32(ctx.sym['D_8006A140'], rng.choice([0, ctx.scratch(0x200)]))
+    ctx.args[0] = rng.choice([0, 1, 15, 16, 17, 100, 0x100, 0x3FF, 0x10000, 0x10005, 0x1000F, rng.randrange(0, 0x3F0)])
+    buf = ctx.hscratch(0x1000)
+    ctx.rets['Memory_Alloc'] = lambda m: m.rng.choice([0, buf, buf])
+    ctx.rets['func_8004E118'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+
+
 def grid_dump(ctx):
     _grid(ctx)
 
 
 SETUPS = {
+    'func_8004E118': vram_place,
+    'func_8004E43C': place_wrap,
+    'func_8004E494': place_wrap,
+    'func_8004E4EC': place_wrap,
+    'func_8004E544': place_wrap,
+    'func_8004E59C': entry_state,
+    'func_8004E60C': entry_state,
+    'func_8004E678': entry_state,
+    'Asset_Setup': asset_entry,
+    'func_8004D9F4': slot_init,
     'func_8004DB30': cells_out,
     'func_8004DBF8': grid_dump,
     'func_8004DCE8': grid_dump,

@@ -559,7 +559,7 @@ extern u32 D_8006A08C, D_8006A094, D_8006A098, D_8006A09C, D_80069FC8, D_80069FC
 void ClearOTagR(u32 *ot, int length);
 OtBuf *func_8002D6A0(int a, int size);
 void func_8004DB24(Rect *rect);
-void func_8004E4EC(Rect *rect, int w, int h);
+int func_8004E4EC(Rect *rect, int w, int h);
 void func_8002D7B0(void);
 
 /* source/core/screenfx.c */
