@@ -72,3 +72,4 @@ func_8004E60C
 func_8004E678
 Asset_Setup
 func_8004D9F4
+@text_8004CFC8

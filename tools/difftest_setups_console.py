@@ -171,11 +171,37 @@ def slot_init(ctx):
     ctx.rets['func_8004E118'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
 
 
+def debug_printf(ctx):
+    """Debug_Info(fmt, a, b, c): random formats from the supported conversions and the odd ones."""
+    rng = ctx.rng
+    ctx.w32(ctx.sym['D_8006A120'], rng.choice([0, ctx.cb('ConCharFn'), ctx.cb('ConCharFn'), ctx.cb('ConCharFn')]))
+    toks = [b'ab', b'x', b'%c', b'%s', b'%d', b'%i', b'%u', b'%x', b'%ld', b'%li', b'%lu', b'%lx', b'%l', b'%lz',
+            b'%%', b'%q', b'%', b'%5d', b'!']
+    fmt = b''.join(rng.choice(toks) for _ in range(rng.randrange(0, 5)))
+    f = ctx.scratch(0x40)
+    for i, ch in enumerate(fmt):
+        ctx.w8(f + i, ch)
+    ctx.w8(f + len(fmt), 0)
+    s1, s2 = ctx.scratch(0x20), ctx.scratch(0x20)
+    for sp in (s1, s2):
+        txt = bytes(rng.randrange(0x20, 0x7F) for _ in range(rng.choice([0, 1, 4, 9])))
+        for i, ch in enumerate(txt):
+            ctx.w8(sp + i, ch)
+        ctx.w8(sp + len(txt), 0)
+    nums = [0, 1, 7, 9, 10, 99, 100, 255, 0x7FFF, 0x8000, 0x8001, 0xFFFF, 0x10000, 12345, 99999, 100000, 0x7FFFFFFF,
+            0x80000000, 0xFFFFFFFF, 0xFFFF8000, 1000000000, 999999999]
+    ctx.args[0] = f
+    for i in (1, 2, 3):
+        ctx.args[i] = rng.choice(nums + [s1, s2, rng.getrandbits(32), rng.randrange(0, 0x30000)])
+    ctx.rets['ConCharFn'] = lambda m: (m.reg(4) + m.rng.choice([1, 1, 1, 0, 2])) & 0xFFFFFFFF
+
+
 def grid_dump(ctx):
     _grid(ctx)
 
 
 SETUPS = {
+    'Debug_Info': debug_printf,
     'func_8004E118': vram_place,
     'func_8004E43C': place_wrap,
     'func_8004E494': place_wrap,

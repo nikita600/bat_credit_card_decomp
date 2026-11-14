@@ -668,3 +668,136 @@ int func_8004D9F4(u32 size)
     D_8006A144 = rows;
     return 1;
 }
+
+/* ---- the printf of the debug console ---- */
+extern u8 D_80062BB8[][4];       /* digit characters, one per 4 byte entry (low byte) */
+
+/* printf-like output through the character hook D_8006A120 (col, ch -> new col); the hook gets a final 0 byte.
+ * Conversions: %c, %s, %d / %i, %u, %x and the long forms %ld %li %lu %lx (every argument is one 32 bit word). The
+ * converter is simple and keeps the quirks of the original: plain %d prints a '-' when bit 15 of the value is set
+ * (and then the magnitude of the 32 bit value), long forms never print a sign, the first digit is not taken from
+ * the digit table and %x divides with 10000 / 16 steps. Does nothing when no hook is installed. */
+// 0x8004D590
+void Debug_Info(u32 fmt, ...)
+{
+    __builtin_va_list ap;
+    const u8 *p = (const u8 *)fmt;
+    u32 col = 0;
+    u32 digit = 0;
+
+    if (D_8006A120 == 0) {
+        return;
+    }
+    __builtin_va_start(ap, fmt);
+
+    while (*p != 0) {
+        if (*p != '%') {
+            col = D_8006A120(col, *p);
+            p++;
+            continue;
+        }
+        p++;
+        switch (*p) {
+        case 'c': {
+            u32 a = __builtin_va_arg(ap, u32);
+
+            p++;
+            col = D_8006A120(col, (u8)a);
+            break;
+        }
+        case 's': {
+            const u8 *s = (const u8 *)__builtin_va_arg(ap, u32);
+            u32 ch;
+
+            p++;
+            ch = *s;
+            while (ch != 0) {
+                col = D_8006A120(col, ch);
+                s++;
+                ch = *s;
+            }
+            break;
+        }
+        case 'd':
+        case 'i':
+        case 'l':
+        case 'u':
+        case 'x': {
+            u32 base = 10;
+            u32 div;
+            u32 arg;
+            u32 neg = 0;
+            int doAbs = 1;
+
+            if (*p == 'l') {
+                u8 n = p[1];
+
+                div = 1000000000;
+                arg = __builtin_va_arg(ap, u32);
+                if (n == 'i' || n == 'd') {
+                    p++;
+                } else if (n == 'u') {
+                    p++;
+                    doAbs = 0;
+                } else if (n == 'x') {
+                    p++;
+                    base = 16;
+                    doAbs = 0;
+                }
+            } else {
+                u8 spec = *p;
+
+                div = 10000;
+                arg = __builtin_va_arg(ap, u32);
+                if (spec == 'u') {
+                    doAbs = 0;
+                } else if (spec == 'x') {
+                    base = 16;
+                    doAbs = 0;
+                } else {
+                    neg = arg & 0x8000;
+                }
+            }
+            if (doAbs) {
+                arg = (int)arg < 0 ? -arg : arg;
+            }
+            p++;
+
+            if (neg) {
+                col = D_8006A120(col, '-');
+            }
+            /* skip the leading zeros: find the first non-zero digit (a zero value prints one '0') */
+            for (;;) {
+                digit = arg / div;
+                if ((u16)digit != 0) {
+                    arg -= (u16)digit * div;
+                    div /= base;
+                    break;
+                }
+                div /= base;
+                if (div == 0) {
+                    break;
+                }
+            }
+            col = D_8006A120(col, (digit + '0') & 0xFF);
+            if (div != 0) {
+                do {
+                    u32 idx;
+
+                    digit = arg / div;
+                    idx = (u16)digit;
+                    col = D_8006A120(col, D_80062BB8[idx][0]);
+                    arg -= idx * div;
+                    div /= base;
+                } while (div != 0);
+            }
+            break;
+        }
+        default:
+            col = D_8006A120(col, '%');
+            break;
+        }
+    }
+    __builtin_va_end(ap);
+    D_8006A120(col, 0);
+}
