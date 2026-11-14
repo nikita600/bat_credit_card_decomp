@@ -731,7 +731,283 @@ def host_all(ctx):
     ctx.args[0] = obj
 
 
+def shape_points(ctx):
+    """func_8003998C(pos, obj, rec): up to 12 vertices picked by a halfword list."""
+    rng = ctx.rng
+    pos, obj, rec, lst = ctx.scratch(16), ctx.hscratch(0x1200), ctx.scratch(0x20), ctx.hscratch(0x40)
+    for i in range(3):
+        ctx.w32(pos + 4 * i, rng.getrandbits(32))
+    for off in range(0x20, 0x100, 4):
+        ctx.w32(obj + off, rng.getrandbits(32))
+    for off in range(0x5E8, 0x700, 2):
+        ctx.w16(obj + off, rng.getrandbits(16))
+    for off in range(0x10F8, 0x11C0, 4):
+        ctx.w32(obj + off, rng.getrandbits(32))
+    for i in range(16):
+        ctx.w16(lst + 2 * i, rng.randrange(0, 0x30))
+    ctx.w8(rec + 5, rng.choice([0, 1, 2, 5, 11, 12, 13, 14, 0xFF, rng.getrandbits(8)]))
+    ctx.w32(rec + 0x18, lst)
+    ctx.args[0], ctx.args[1], ctx.args[2] = pos, obj, rec
+
+
+def host_cond(ctx):
+    """func_800393B4(msg, holder): the condition kind msg[2] is 0..7."""
+    host_msg(ctx)
+    msg = ctx.args[0]
+    ctx.w8(msg + 2, ctx.rng.randrange(0, 8))
+    host = ctx.r32(ctx.r32(ctx.args[1] + 0x38) + 0x10)
+    table = ctx.r32(host + 0x24C)
+    for i in range(4):
+        ctx.w8(table + 28 * i + 0x13, ctx.rng.choice([0, 0x3F, 0x40, 0x7F, 0x80, 0x81, 0xFF]))
+
+
+def fsm_attacked(ctx):
+    """func_8003853C(f): state 0x1C with the player (level object) near or far in front of the actor."""
+    rng = ctx.rng
+    fsm_only(ctx)
+    f = ctx.args[0]
+    obj = ctx.r32(f + 0x38)
+    par = ctx.r32(obj + 0x34)
+    ctx.w16(obj + 0x2A, (-rng.randrange(0x10, 0x400)) & 0xFFFF)
+    for i in range(0x700):
+        ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, (rng.getrandbits(28) << 4) | rng.choice([0xF, 0, 1, 2, rng.getrandbits(4)]))
+    ctx.w16(f + 0x32, rng.choice([0x1C, 0x1C, 0x1C, 0x1B, rng.getrandbits(16)]))
+    ctx.w16(f + 0x30, rng.randrange(2, 10))
+    ctx.w16(par + 0x1A, rng.choice([0, 0xFF, 0xFFFF, 1, 5, rng.getrandbits(16)]))
+    ctx.w8(par + 8, rng.choice([0x66, 0x66, 0x67, 0x00]))
+    ctx.w8(par + 0x13, rng.choice([0, 1, 0x7F, 0x80, 0x81, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(par + 9, rng.getrandbits(8))
+    scene, lvl = ctx.scratch(0x40), ctx.scratch(0x80)
+    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene, scene]))
+    ctx.w32(scene + 0x38, lvl)
+    ctx.w16(lvl + 0x12, rng.getrandbits(16))
+    ctx.w16(obj + 0x12, rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_800D2AA0'], rng.getrandbits(32))
+    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0x23F, 0x240, 0x3FF, 0x400, 0x1000, -5 & 0xFFFFFFFF])
+    ctx.rets['func_8002E3B4'] = lambda m: m.rng.choice([0, 0x100, 0x800, 0xFFF, 0x1234, m.rng.getrandbits(32)])
+    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 0xA9, 0xAA, 0x1FF, 0x200, -0x50 & 0xFFFF, -0xAA & 0xFFFF, -0x200 & 0xFFFF, m.rng.getrandbits(16)])
+    ctx.rets['func_80037EEC'] = lambda m: m.rng.getrandbits(32)
+
+
+def spawn_effect(ctx):
+    """func_800397CC(who, kind): model table, scene kind and the cost of the object."""
+    rng = ctx.rng
+    who, w2c, models = ctx.scratch(0x40), ctx.scratch(0x10), ctx.hscratch(0x40)
+    slots, table = ctx.sym['D_8007D488'], ctx.sym['D_8007D490']
+    ctx.w16(ctx.sym['D_8006A0CA'], rng.choice([0, 1, 0x26, 0x27, 0x28, 0x29, rng.getrandbits(16) & 0x3F]))
+    model_list = [ctx.hscratch(0x20) for _ in range(3)] + [0]
+    for m in model_list:
+        if m:
+            for off in range(0, 0x20, 4):
+                ctx.w32(m + off, rng.choice([0, rng.getrandbits(32)]))
+            ctx.w32(m + 8, rng.choice([0, 0, rng.getrandbits(32)]))
+    tbl = ctx.hscratch(0x20)
+    for i, m in enumerate(model_list):
+        ctx.w32(tbl + 4 * i, m)
+    ctx.w32(table, tbl)
+    sl = ctx.hscratch(0x40)
+    for i in range(0x40):
+        ctx.w8(sl + i, rng.randrange(0, 4))
+    ctx.w32(slots + 4, sl)
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 2, 0, 1, rng.getrandbits(8)]))
+    ctx.w32(who + 0x2C, rng.choice([0, w2c]))
+    ctx.w16(w2c + 8, rng.choice([0, 1, 100, rng.getrandbits(16)]))
+    ctx.w16(who + 0x10, rng.choice([0, 1, rng.getrandbits(16)]))
+    ctx.args[0], ctx.args[1] = who, rng.choice([0, 1, 2, 3, 0x10001, 0x105, 0x203, rng.getrandbits(8)])
+    ctx.rets['func_80025BC8'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x10000, m.rng.getrandbits(32)])
+
+
+def draw_effect(ctx):
+    """func_80039D64 / func_80039ED4(req, rec): an effect entry whose object is near or far from the camera."""
+    rng = ctx.rng
+    req, rec, who = ctx.scratch(0x80), ctx.scratch(0x30), ctx.scratch(0x40)
+    cam = [rng.choice([0, 0x1000, -0x1000 & 0xFFFFFFFF, rng.getrandbits(32)]) for _ in range(3)]
+    for name, v in zip(('D_800721E8', 'D_800721EC', 'D_800721F0'), cam):
+        ctx.w32(ctx.sym[name], v)
+    near = lambda c: (c + rng.choice([0, 0x100, -0x100, 0x3FFF, 0x4000, -0x3FFF, -0x4000, 0x3FF, 0x400, -0x3FF, -0x400, rng.randrange(-0x5000, 0x5000)])) & 0xFFFFFFFF
+    ctx.w32(who, near(cam[0]))
+    ctx.w32(who + 4, rng.getrandbits(32))
+    ctx.w32(who + 8, near(cam[2]))
+    ctx.w16(who + 0x10, rng.getrandbits(16))
+    ctx.w16(who + 0x12, rng.getrandbits(16))
+    ctx.w32(rec, who)
+    ctx.w32(rec + 0xC, rng.getrandbits(32))
+    ctx.w32(rec + 0x10, rng.getrandbits(32))
+    for off in (0x18, 0x1A, 0x1C):
+        ctx.w16(rec + off, rng.choice([0, 0x100, -0x100 & 0xFFFF, 0x40, rng.getrandbits(16)]))
+    ctx.args[0], ctx.args[1] = req, rec
+
+
+def draw_shape(ctx):
+    """func_8003A088(req, rec): an effect entry with a shape (word 0x14), optional extra angles (word 0x20)."""
+    rng = ctx.rng
+    draw_effect(ctx)
+    req, rec = ctx.args[0], ctx.args[1]
+    shape, extra = ctx.hscratch(0x700), ctx.hscratch(0x100)
+    ctx.w16(shape + 2, rng.choice([0, 1, 0xFFFF, 0xFFFE, rng.getrandbits(16)]))
+    ctx.w32(rec + 0x14, rng.choice([0, shape, shape, shape]))
+    ctx.w32(rec + 0x20, rng.choice([0, extra, extra]))
+    ctx.w32(rec + 4, rng.getrandbits(32))
+    ctx.w32(req + 0x34, rng.getrandbits(32))
+    ctx.w16(req + 0x3E, rng.getrandbits(16))
+    ctx.w32(req + 0x48, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8006A098'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
+    ctx.rets['func_8009AFF8'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
+
+
+def draw_part(ctx):
+    """func_8003A2E8 / func_8003A4F4(req, rec): an effect entry with the shape in word 0x20."""
+    rng = ctx.rng
+    draw_effect(ctx)
+    req, rec = ctx.args[0], ctx.args[1]
+    shape = ctx.hscratch(0x700)
+    for off in range(0, 0x700, 4):
+        ctx.w32(shape + off, rng.getrandbits(32))
+    ctx.w32(rec + 0x20, shape)
+    ctx.w32(ctx.sym['D_8006A0AA'], rng.getrandbits(16))
+    ctx.rets['func_800B3E90'] = lambda m: m.rng.choice([0, 0x100, 0x7FF, 0xFFF, 0x1234, m.rng.getrandbits(32)])
+    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 0x3FF, 0x400, 0x401, -0x3FF & 0xFFFF, -0x400 & 0xFFFF, -0x401 & 0xFFFF, m.rng.getrandbits(16)])
+
+
+def draw_all(ctx):
+    """func_80039AB4(): the table of running effects with its draw functions."""
+    rng = ctx.rng
+    base = ctx.sym['D_8007C888']
+    n = rng.choice([0, 1, 2, 3, 5, rng.randrange(0, 8)])
+    ctx.w16(ctx.sym['D_8006A0CA'], n)
+    fns = [ctx.sym[x] for x in ('func_80039D64', 'func_80039ED4', 'func_8003A088', 'func_8003A2E8', 'func_8003A4F4')]
+    for i in range(n):
+        r = base + 0x2C * i
+        who, wobj, wparams, a2, model, model_w = ctx.hscratch(0x40), ctx.hscratch(0x700), ctx.hscratch(0x80), ctx.hscratch(0x20), ctx.hscratch(0x20), ctx.hscratch(0x20)
+        ctx.w32(who + 0x2C, rng.choice([0, wobj, wobj]))
+        ctx.w32(who + 0x30, rng.choice([0, a2]))
+        ctx.w8(a2 + 6, rng.getrandbits(8))
+        ctx.w32(wobj + 0x228, wparams)
+        for off in range(0x28, 0x40, 4):
+            ctx.w32(wparams + off, rng.getrandbits(32))
+        ctx.w32(wobj + 0x660, rng.getrandbits(32))
+        ctx.w32(wobj + 0x668, rng.getrandbits(32))
+        ctx.w32(r, who)
+        ctx.w32(r + 4, model)
+        ctx.w8(model, rng.getrandbits(8))
+        ctx.w32(model + 8, model_w)
+        ctx.w32(r + 8, rng.choice([0, 0, rng.getrandbits(32)]))
+        ctx.w16(r + 0x24, rng.choice([0, 0x8000, 0x7FFF, 0x1234, 0xFFFF, 0x0800, 0x4000, 0xC000, rng.getrandbits(16)]))
+        ctx.w16(r + 0x26, rng.getrandbits(16))
+        ctx.w32(r + 0x28, rng.choice(fns))
+    ctx.w32(ctx.sym['D_8006A098'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8006A09C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5, 0x8000, 0xFFFF, rng.getrandbits(32)]))
+    ctx.rets['func_800B6040'] = lambda m: m.rng.choice([0, 0x80078000, m.rng.getrandbits(32)])
+
+
+def fsm_roll_move(ctx):
+    """func_80037F64(f): the player's roll: level object, parameter bytes, state 3 / 0x1E / 0x20 / 0x22."""
+    rng = ctx.rng
+    fsm_only(ctx)
+    f = ctx.args[0]
+    obj = ctx.r32(f + 0x38)
+    par = ctx.r32(obj + 0x34)
+    ctx.w16(obj + 0x2A, (-rng.randrange(0x10, 0x400)) & 0xFFFF)
+    for i in range(0x700):
+        ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, (rng.getrandbits(28) << 4) | rng.choice([0xF, 0, 1, 2, rng.getrandbits(4)]))
+    scene, lvl, keep = ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(8)
+    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene, scene, scene]))
+    ctx.w32(scene + 0x38, lvl)
+    ctx.w32(lvl + 0x30, rng.choice([0, keep]))
+    ctx.w8(keep, rng.choice([0, 1, 0xFF, rng.getrandbits(8)]))
+    ctx.w32(lvl + 0x58, rng.getrandbits(32))
+    for off in (0xB, 0xC, 0xD, 0x14):
+        ctx.w8(par + off, rng.choice([0, 1, 2, 5, 0x7F, 0x80, 0xFF, rng.getrandbits(8)]))
+    ctx.w16(obj + 0x3E, rng.choice([0, 1, 2, 3, 7, 0x10, -1 & 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(obj + 0x3C, rng.getrandbits(16))
+    ctx.w16(obj + 0x40, rng.getrandbits(16))
+    ctx.w16(obj + 0x12, rng.getrandbits(16))
+    state = rng.choice([3, 0x20, 0x1E, 0x22, 0x1E, 0x20, 0x1D, 4, 0x23, rng.getrandbits(16)])
+    # the stack holds 9 entries: state 0x20 pushes 6, state 0x22 pops 6 (deeper ones would alias the fields behind it)
+    ctx.w16(f + 0x30, rng.randrange(0, 4) if state == 0x20 else rng.randrange(6, 10) if state == 0x22 else rng.randrange(1, 10))
+    ctx.w16(f + 0x32, state)
+    ctx.w16(ctx.sym['D_80082B48'], rng.choice([0, 1, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_80082B5E'], rng.choice([0, 1, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2AD0'], rng.getrandbits(32))
+    ctx.rets['func_8002DF6C'] = lambda m: 0
+
+
+def host_roll_msg(ctx):
+    """func_800395A0(msg, holder): host records whose actors are in the states 0x19..0x23."""
+    rng = ctx.rng
+    host_msg(ctx)
+    msg, holder = ctx.args[0], ctx.args[1]
+    host = ctx.r32(ctx.r32(holder + 0x38) + 0x10)
+    table = ctx.r32(host + 0x24C)
+    for i in range(4):
+        r = table + 28 * i
+        actor = ctx.r32(r)
+        if actor:
+            ctx.w16(actor + 0x32, rng.choice([0x1C, 0x1D, 0x19, 0x23, 0x1A, 0x20, 0x22, 0x18, 0x24, rng.getrandbits(16)]))
+            obj = ctx.hscratch(0x60)
+            ctx.w32(actor + 0x38, obj)
+        ctx.w8(r + 0xA, rng.choice([4, 4, 4, 3, rng.getrandbits(8)]))
+    scene, level = ctx.scratch(0x40), ctx.scratch(0x80)
+    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene, scene]))
+    ctx.w32(scene + 0x38, level)
+    ctx.w32(level + 0x58, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2AD4'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.rets['func_80037F64'] = lambda m: 0
+
+
+def spawn_actor(ctx):
+    """func_80038A30(queue, host, index): a host with records of the kinds 0x58 / 0x59 / 0x65 / 0x68 and others."""
+    rng = ctx.rng
+    host, t1, rec2, table, slot, req, cell = ctx.hscratch(0x700), ctx.hscratch(0x20), ctx.hscratch(0x80), ctx.hscratch(0x200), ctx.hscratch(0x40), ctx.hscratch(0x100), ctx.hscratch(0x40)
+    ctx.w32(host + 0x228, t1)
+    ctx.w32(t1 + 4, rec2)
+    n = rng.randrange(1, 5)
+    ctx.w16(rec2 + 0x5C, n)
+    ctx.w32(host + 0x24C, table)
+    ctx.w16(host + 2, rng.choice([0, 1, 127, 128, 129, -1 & 0xFFFF, -129 & 0xFFFF, 0x1234, rng.getrandbits(16)]))
+    for i in range(4):
+        r = table + 28 * i
+        for off in range(0, 28):
+            ctx.w8(r + off, rng.getrandbits(8))
+        ctx.w8(r + 8, rng.choice([0x65, 0x59, 0x68, 0x58, 0x66, 0x10, 0x65, 0x59, rng.getrandbits(8)]))
+        ctx.w8(r + 9, rng.getrandbits(8))
+        ctx.w8(r + 0xA, rng.choice([0, 1, 4, 5, 0xB, 0xC, 0xD, 0xFF, rng.randrange(0, 13)]))
+        ctx.w8(r + 0x13, rng.choice([0, 0x7F, 0x80, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x11, 0x12, 0x10, rng.getrandbits(8)]))
+    ctx.w32(slot + 0x38, req)
+    ctx.args[0] = rng.choice([0, 0, ctx.hscratch(0x20)])
+    ctx.args[1] = host
+    ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 0x10001, rng.getrandbits(16)])
+    ctx.rets['func_80050364'] = lambda m: 0 if m.rng.random() < 0.15 else slot
+    ctx.rets['func_800AC780'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['func_800A31C0'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['func_8003970C'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.15 else cell
+    ctx.rets['func_80033B94'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['func_800338DC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['Models_GetEntry'] = lambda m: m.rng.getrandbits(32)
+
+
 SETUPS = {
+    'func_80038A30': spawn_actor,
+    'func_800395A0': host_roll_msg,
+    'func_80037F64': fsm_roll_move,
+    'func_80039AB4': draw_all,
+    'func_8003A2E8': draw_part,
+    'func_8003A4F4': draw_part,
+    'func_8003A088': draw_shape,
+    'func_80039D64': draw_effect,
+    'func_80039ED4': draw_effect,
+    'func_800397CC': spawn_effect,
+    'func_8003853C': fsm_attacked,
+    'func_800393B4': host_cond,
+    'func_8003917C': host_msg,
+    'func_8003998C': shape_points,
     'func_800392F8': host_msg,
     'func_800394E0': host_msg,
     'func_80039768': lambda ctx: None,
@@ -836,4 +1112,4 @@ SETUPS = {
     'func_80033864': pos_lookup,
 }
 
-STACK_ARGS = {'func_80035430': {0: 8}, 'func_800387B8': {0: 12}, 'func_80040CB0': {1: 0}, 'func_80036F70': {1: 6}, 'func_800CA34C': {2: 12}, 'func_80091F50': {3: 0}, 'func_80091FC0': {3: 0}, 'func_8003B9F0': {3: 6}, 'func_80041E20': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'func_80041DF8': {2: 2}, 'func_80041E74': {2: 2}, 'func_8003513C': {0: 12}, 'func_800A2130': {0: 12}, 'func_80035184': {0: 12}, 'func_800CC980': {0: 12}, 'func_800420E4': {0: 12}, 'func_8002DE88': {1: 12}, 'func_800C9730': {0: 12}, 'func_80033300': {0: 20}, 'func_80033224': {2: 0}}
+STACK_ARGS = {'func_8003BC64': {1: 0, 2: 8}, 'func_8003BE30': {1: 8}, 'func_80090400': {0: 0, 1: 8, 2: 0}, 'func_80090448': {0: 8}, 'func_80037F64': {0: 8}, 'func_8002DF6C': {0: 6, 1: 6, 2: 0}, 'func_80090400': {2: 0, 1: 8}, 'func_800A7834': {2: 6, 3: 6}, 'func_80039D64': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_80039ED4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A088': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A2E8': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A4F4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003998C': {0: 12}, 'func_8002A4A8': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'func_80035430': {0: 8}, 'func_800387B8': {0: 12}, 'func_80040CB0': {1: 0}, 'func_80036F70': {1: 6}, 'func_800CA34C': {2: 12}, 'func_80091F50': {3: 0}, 'func_80091FC0': {3: 0}, 'func_8003B9F0': {3: 6}, 'func_80041E20': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'func_80041DF8': {2: 2}, 'func_80041E74': {2: 2}, 'func_8003513C': {0: 12}, 'func_800A2130': {0: 12}, 'func_80035184': {0: 12}, 'func_800CC980': {0: 12}, 'func_800420E4': {0: 12}, 'func_8002DE88': {1: 12}, 'func_800C9730': {0: 12}, 'func_80033300': {0: 20}, 'func_80033224': {2: 0}}

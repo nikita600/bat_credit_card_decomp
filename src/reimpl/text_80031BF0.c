@@ -964,7 +964,7 @@ void func_80035184(const s32 *pos, const void *obj)
 extern u32 D_8006280C[];         /* per reaction: state to switch to, 0 = none */
 extern u32 D_800D29A8[];
 extern u32 D_800D2AA0[];
-void func_800A2130(void *pos, u32 a);              /* overlay function, TODO: name */
+void func_800A2130(void *pos, u32 a, int b);              /* overlay function, TODO: name */
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
@@ -1023,7 +1023,7 @@ int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p)
             u8 c = p->bC;
 
             if (c != 0 && c < 0x80) {
-                func_800A2130(pos, D_800D2AA0[0]);
+                func_800A2130(pos, D_800D2AA0[0], c);
             }
         }
     }
@@ -1156,7 +1156,7 @@ s32 SpuGetNoiseClock(Fsm *f)
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (p->bC != 0 && p->bC < 0x80) {
-        func_800A2130(obj, D_800D2AA0[0]);
+        func_800A2130(obj, D_800D2AA0[0], p->bC);
     }
     p->w0 = 0;
     p->b13 = 0x7F;
@@ -1172,7 +1172,7 @@ int func_80035844(Fsm *f)
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (f->state == 0xF && p->bC != 0 && p->bC < 0x80) {
-        func_800A2130(obj, D_800D2AA0[0]);
+        func_800A2130(obj, D_800D2AA0[0], p->bC);
         p->bC = 0xFF;
     }
     return (s16)func_80036010(f, obj, p, obj, 5, 1);
@@ -2322,7 +2322,6 @@ void func_800389C4(u8 *who, int a1)
 }
 
 int func_80038FBC(void *host, void *obj, int index, const void *table);
-void func_80038A30(u32 queue, void *host, u32 index);
 void func_800A3190(void *obj);                              /* overlay function, TODO: name */
 extern char D_80023F44[], D_80023F50[], D_80023F68[];
 
@@ -2376,7 +2375,7 @@ int func_80038FE4(const u8 *msg, void *holder)
     }
     if (old < 0x80) {
         if (actor == NULL) {
-            func_80038A30(D_800D2AB4[0], host, msg[1]);
+            func_80038A30(D_800D2AB4[0], (u8 *)host, msg[1]);
             return 3;
         }
         actor->state = 0x1A;
@@ -2479,4 +2478,936 @@ int func_800394E0(const u8 *msg, void *holder)
     }
     func_80035430(actor, msg[3], msg[2]);
     return 3;
+}
+
+extern char D_80023F5C[], D_80023F84[];
+
+/* Message: sets the energy byte of record msg[1] to msg[2]: a record that dies (>= 0x80) gets state 0x1A (or is
+ * cleared via func_80038A30 when it has no actor), one that comes back to life gets 0x19 / 0x23 (bit 2 of byte 9).
+ * Always returns 3. */
+// 0x8003917C
+int func_8003917C(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+    u8 *rec;
+    u8 old;
+    FileSlot *actor;
+
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F5C)) {
+        return 3;
+    }
+    rec = HOST_REC(host, msg[1]);
+    old = rec[0x13];
+    actor = *(FileSlot **)rec;
+    rec[0x13] = msg[2];
+    if (rec[0x13] >= 0x80) {
+        if (old >= 0x80) {
+            return 3;
+        }
+        if (actor == NULL) {
+            func_80038A30(D_800D2AB4[0], (u8 *)host, msg[1]);
+            return 3;
+        }
+        actor->state = 0x1A;
+    } else {
+        if (old < 0x80) {
+            return 3;
+        }
+        if (actor == NULL) {
+            return 3;
+        }
+        actor->state = (rec[9] & 4) ? 0x23 : 0x19;
+    }
+    return 3;
+}
+
+/* Condition message: asks something about record msg[1] depending on msg[2] (0 has an actor, 1 has none, 2 dead,
+ * 3 alive, 4 actor busy, 5 actor not busy; others true); returns 3 when the condition holds, else 1. */
+// 0x800393B4
+int func_800393B4(const u8 *msg, void *holder)
+{
+    u32 *host = MSG_HOST(holder);
+    u16 cond = 1;
+
+    if ((u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F84)) {
+        u8 *rec = HOST_REC(host, msg[1]);
+        Fsm *actor = *(Fsm **)rec;
+
+        switch (msg[2]) {
+        case 0: cond = actor != NULL; break;
+        case 1: cond = actor == NULL; break;
+        case 2: cond = rec[0x13] >> 7; break;
+        case 3: cond = rec[0x13] < 0x80; break;
+        case 4:
+            cond = 0;
+            if (actor != NULL) {
+                cond = (u32)(actor->state - 0xF) < 0xA;
+            }
+            break;
+        case 5:
+            cond = 1;
+            if (actor != NULL) {
+                cond = !((u32)(actor->state - 0xF) < 0xA);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return cond ? 3 : 1;
+}
+
+void ApplyRotMatrix(s16 *v, s32 *out);                  /* PsyQ: rotates the vector by the GTE rotation matrix */
+
+/* Places the (up to 12) rotated points of the shape `rec` around the position `pos`: each point is a vertex of
+ * the object (x, y at 0x20 + 4*i, z at 0x5E8 + 2*i), rotated into the 16 byte slot i at 0x10F8 and moved by pos. */
+// 0x8003998C
+void func_8003998C(const s32 *pos, u8 *obj, u8 *rec)
+{
+    int n = rec[5];
+    const u16 *list = *(const u16 **)(rec + 0x18);
+    int i;
+
+    if (n >= 0xD) {
+        n = 0xC;
+    }
+    for (i = 0; i < n; i++) {
+        s16 v[3];
+        s32 *out = (s32 *)(obj + 0x10F8 + 0x10 * i);
+
+        v[0] = *(u16 *)(obj + 0x20 + list[i] * 4);
+        v[1] = *(u16 *)(obj + 0x22 + list[i] * 4);
+        v[2] = *(u16 *)(obj + 0x5E8 + list[i] * 2);
+        ApplyRotMatrix(v, out);
+        out[0] += pos[0];
+        out[1] += pos[1];
+        out[2] += pos[2];
+    }
+}
+
+s32 func_8002DE2C(const Vec3 *a, const Vec3 *b);
+s32 func_8002E3B4(const Vec3 *a, const Vec3 *b);
+s16 func_8002E3EC(int from, int to);
+
+/* State 0x1C (hit by the player's attack): returns to the saved state, and when the player (the level object)
+ * is in front of the actor within the reach (0x400, 0x240 for effect 0x66; the angle differences must be below
+ * 0x200 / 0xAA) plays the effect, lowers the energy and kills the actor (state 0x19/0x23 when the energy falls
+ * under 0x80). Then runs func_80037EEC. Returns 2 for an empty cell. */
+// 0x8003853C
+int func_8003853C(Fsm *f)
+{
+    u8 *obj = f->obj;
+    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+
+    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+        return 2;
+    }
+    if (f->state == 0x1C) {
+        f->sp--;
+        f->state = f->stack[f->sp].value;
+        if (p->h1A != 0 && p->h1A != 0xFF && D_800D26F8[0] != NULL) {
+            u8 *lvl = (u8 *)D_800D26F8[0]->field38;
+            s32 reach = func_8002DE2C((const Vec3 *)lvl, (const Vec3 *)obj);
+            s32 dir = func_8002E3B4((const Vec3 *)lvl, (const Vec3 *)obj);
+            int ahead = (s16)(dir + 0x800);
+            int dBack;
+            int dFront;
+            int limit, maxReach, quiet;
+
+            if (func_8002E3EC(*(u16 *)(obj + 0x12) & 0xFFF, ahead) < 0) {
+                dBack = -func_8002E3EC(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
+            } else {
+                dBack = func_8002E3EC(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
+            }
+            if (func_8002E3EC(*(s16 *)(lvl + 0x12), (s16)dir) < 0) {
+                dFront = -func_8002E3EC(*(s16 *)(lvl + 0x12), (s16)dir);
+            } else {
+                dFront = func_8002E3EC(*(s16 *)(lvl + 0x12), (s16)dir);
+            }
+            if (p->b8 == 0x66) {
+                maxReach = 0x240;
+                limit = 0xAA;
+                quiet = 1;
+            } else {
+                maxReach = 0x400;
+                limit = 0x200;
+                quiet = 0;
+            }
+            if ((s16)dFront < limit && (s16)dBack < limit && reach < maxReach) {
+                func_800A2130(obj, D_800D2AA0[0], p->h1A);
+                if (!quiet) {
+                    func_800420E4((const s32 *)obj, 4);
+                }
+                if (p->b13 != 0xFF) {
+                    p->b13 = p->b13 - 1;
+                }
+                if (p->b13 < 0x80) {
+                    f->state = (p->b9 & 4) ? 0x23 : 0x19;
+                }
+            }
+        }
+    }
+    return (s16)func_80037EEC(f);
+}
+
+/* One entry of the table of running effects (0x2C bytes, D_8007C888, at most 0x28 of them). */
+typedef struct SpawnRec {
+    u8 *who;                     /* 0x00: the object that spawned it */
+    u32 *model;                  /* 0x04 */
+    u32 w08;
+    u32 wC;
+    u32 w10;
+    u32 w14;
+    u16 sub[3];                  /* 0x18 */
+    u16 pad1E;
+    u32 w20;                     /* 0x20: extra angles (offset 0xAE) of the effect */
+    u16 h24;
+    u16 h26;
+    u32 fn;                      /* 0x28: state function of the effect */
+} SpawnRec;
+extern SpawnRec D_8007C888[];
+
+/* Starts the effect with the model `kind` for the object `who`: finds the model, checks that it has a record
+ * and that the table is not full, takes the cost from the object (a halfword of its word 0x2C in areas 2 and 9,
+ * func_80025BC8 otherwise; nothing without cost) and fills the next table entry. Returns it, or NULL. */
+// 0x800397CC
+SpawnRec *func_800397CC(u8 *who, int kind)
+{
+    u32 *model = (u32 *)D_8007D490[0][D_8007D488[0].slots[(u16)kind]];
+    u16 cost;
+    u16 n;
+    SpawnRec *r;
+
+    if (model == NULL) {
+        return NULL;
+    }
+    if (model[8 / 4] == 0) {
+        return NULL;
+    }
+    if (D_8006A0CA >= 0x28) {
+        return NULL;
+    }
+    if (D_800D28C7[0] == 2 || D_800D28C7[0] == 9) {
+        u32 w = ((u32 *)who)[0x2C / 4];
+
+        cost = w ? *(u16 *)(w + 8) : 0;
+    } else {
+        cost = func_80025BC8((Vec3 *)who);
+    }
+    if (cost == 0) {
+        return NULL;
+    }
+    n = D_8006A0CA;
+    r = &D_8007C888[n];
+    r->model = model;
+    r->who = who;
+    r->wC = model[0x10 / 4];
+    r->w10 = model[0x14 / 4];
+    r->w14 = 0;
+    r->sub[0] = 0;
+    r->sub[1] = 0;
+    r->sub[2] = 0;
+    r->fn = *(s16 *)(who + 0x10) ? (u32)func_80039ED4 : (u32)func_80039D64;
+    r->h24 = 0;
+    D_8006A0CA = n + 1;
+    r->w08 = model[0xC / 4];
+    r->h26 = *(u16 *)((u8 *)model + 2);
+    return r;
+}
+
+extern u32 D_800721EC[];                                    /* camera position (x = D_800721E8, y, z = D_800721F0) */
+
+/* Draws the effect of a table entry as a model at the position of its object, shifted by the entry's offsets
+ * (halfwords 0x18..0x1C), when it lies within 0x4000 of the camera in x and z and in front of it (or within
+ * 0x400 of it); the model is turned like the object (matrix from the object's angles at 0x10). */
+// 0x80039D64
+void func_80039D64(RenderReq *req, SpawnRec *rec)
+{
+    u8 *who = rec->who;
+    s32 view[4];
+    s32 pos[3];
+    u8 m[0x20];
+    u32 ax, az;
+    s32 dx = ((s32 *)who)[0] - D_800721E8[0] + *(s16 *)((u8 *)rec + 0x18);
+    s32 dz;
+    s32 dy;
+
+    ax = dx < 0 ? -dx : dx;
+    pos[0] = dx;
+    if (!(ax < 0x4000)) {
+        return;
+    }
+    dz = ((s32 *)who)[2] - D_800721F0[0] + *(s16 *)((u8 *)rec + 0x1C);
+    az = dz < 0 ? -dz : dz;
+    pos[2] = dz;
+    if (!(az < 0x4000)) {
+        return;
+    }
+    dy = ((s32 *)who)[1] - D_800721EC[0] + *(s16 *)((u8 *)rec + 0x1A);
+    pos[1] = dy;
+    PushMatrix();
+    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    if (view[2] > 0 || (az < 0x400 && ax < 0x400)) {
+        func_8002E494(who + 0x10, m);
+        MulMatrix2(D_800721F8, m);
+        SetRotMatrix(m);
+        TransMatrix(m, view);
+        SetTransMatrix(m);
+        ((u32 *)req)[0x28 / 4] = rec->wC;
+        ((u32 *)req)[0x2C / 4] = rec->w10;
+        Core_Render(req);
+    }
+    PopMatrix();
+}
+
+/* The same without offsets, drawn only in front of the camera, and the turn is built from the angles at 0x12 (around
+ * y) and 0x10 (around x) separately. */
+// 0x80039ED4
+void func_80039ED4(RenderReq *req, SpawnRec *rec)
+{
+    u8 *who = rec->who;
+    s32 view[4];
+    s32 pos[3];
+    u8 m1[0x20], m2[0x20];
+    s16 r[3];
+    s32 dx = ((s32 *)who)[0] - D_800721E8[0];
+    s32 dz;
+    s32 dy;
+
+    pos[0] = dx;
+    if (!((dx < 0 ? -dx : dx) < 0x4000)) {
+        return;
+    }
+    dz = ((s32 *)who)[2] - D_800721F0[0];
+    pos[2] = dz;
+    if (!((dz < 0 ? -dz : dz) < 0x4000)) {
+        return;
+    }
+    dy = ((s32 *)who)[1] - D_800721EC[0];
+    pos[1] = dy;
+    PushMatrix();
+    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    if (view[2] > 0) {
+        r[0] = 0;
+        r[2] = 0;
+        r[1] = *(u16 *)(who + 0x12);
+        func_8002E494(r, m1);
+        r[1] = 0;
+        r[2] = 0;
+        r[0] = *(u16 *)(who + 0x10);
+        func_8002E494(r, m2);
+        MulMatrix2(m1, m2);
+        MulMatrix2(D_800721F8, m2);
+        SetRotMatrix(m2);
+        TransMatrix(m1, view);
+        SetTransMatrix(m1);
+        ((u32 *)req)[0x28 / 4] = rec->wC;
+        ((u32 *)req)[0x2C / 4] = rec->w10;
+        Core_Render(req);
+    }
+    PopMatrix();
+}
+
+u16 func_8009AFF8(void);                                     /* overlay function, TODO: name */
+void func_8002A4A8(u8 *who, u32 *shape);
+
+/* Draws a moving shape of the effect table (a list of points, see func_8003998C): when the object is within 0x4000
+ * of the camera in x and z and in front of it, builds the matrix from the object's angles (and the effect's own
+ * angles at +0xAE when it has some), renders the shape, places its points and, unless the effect says otherwise,
+ * draws its shadow (func_8002A4A8). */
+// 0x8003A088
+void func_8003A088(RenderReq *req, SpawnRec *rec)
+{
+    u8 *who = rec->who;
+    u32 *shape = (u32 *)rec->w14;
+    u32 *model = rec->model;
+    s32 view[4];
+    s32 pos[3];
+    u8 m1[0x20], m2[0x20];
+    u8 *rot;
+    int shadow = 1;
+    s32 dx, dz;
+
+    if (rec->w20 == 0) {
+        shadow = func_8009AFF8() != 0;
+    }
+    if (shape == NULL || *(u16 *)((u8 *)shape + 2) == 0xFFFF) {
+        return;
+    }
+    dx = ((s32 *)who)[0] - D_800721E8[0];
+    pos[0] = dx;
+    if (!((dx < 0 ? -dx : dx) < 0x4000)) {
+        return;
+    }
+    dz = ((s32 *)who)[2] - D_800721F0[0];
+    pos[2] = dz;
+    if (!((dz < 0 ? -dz : dz) < 0x4000)) {
+        return;
+    }
+    pos[1] = ((s32 *)who)[1] - D_800721EC[0];
+    PushMatrix();
+    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    if (view[2] > 0) {
+        u8 *rotm = m1;
+
+        func_8002E494(who + 0x10, m1);
+        if (rec->w20 != 0) {
+            func_8002E494((u8 *)rec->w20 + 0xAE, m2);
+            MulMatrix2(m1, m2);
+            rotm = m2;
+        }
+        SetRotMatrix(rotm);
+        PushMatrix();
+        MulMatrix2(D_800721F8, rotm);
+        TransMatrix(m1, view);
+        SetRotMatrix(rotm);
+        SetTransMatrix(m1);
+        ((u32 *)req)[0x28 / 4] = (u32)shape + 0x20;
+        ((u32 *)req)[0x2C / 4] = (u32)shape + 0x5E8;
+        ((u32 *)req)[0x48 / 4] |= 0x40;
+        Core_Render(req);
+        PopMatrix();
+        func_8003998C((const s32 *)who, (u8 *)shape, (u8 *)model);
+        D_8006A098 = req->v34;
+        D_80069FC8 = req->s3E;
+        if ((u16)shadow == 1) {
+            func_8002A4A8(who, shape);
+        }
+        req->v34 = D_8006A098;
+        req->s3E = D_80069FC8;
+        (void)rot;
+    }
+    PopMatrix();
+}
+
+s16 func_800B3E90(u8 *shape);                                /* overlay function, TODO: name */
+extern s16 D_8006A0AA;
+
+/* Draws a rotating part of the effect: like func_80039D64 (position offsets 0x18..0x1C), but the turn is built
+ * from the angles at 0x38..0x3C of the shape word 0x20 (the first one negated), and the vertical frame count
+ * (halfword 0x40 of the request) comes from the shape's byte 0xDC halved. */
+// 0x8003A2E8
+void func_8003A2E8(RenderReq *req, SpawnRec *rec)
+{
+    u8 *who = rec->who;
+    u8 *shape = (u8 *)rec->w20;
+    s32 p[3];
+    s32 pos[3];
+    s32 view[4];
+    s16 ang[3];
+    u8 m1[0x20], m2[0x20];
+    s32 dx, dz;
+
+    p[0] = ((s32 *)who)[0];
+    p[1] = ((s32 *)who)[1];
+    p[2] = ((s32 *)who)[2];
+    p[0] += *(s16 *)((u8 *)rec + 0x18);
+    p[1] += *(s16 *)((u8 *)rec + 0x1A);
+    p[2] += *(s16 *)((u8 *)rec + 0x1C);
+    dx = p[0] - D_800721E8[0];
+    pos[0] = dx;
+    if (!((dx < 0 ? -dx : dx) < 0x4000)) {
+        return;
+    }
+    dz = p[2] - D_800721F0[0];
+    pos[2] = dz;
+    if (!((dz < 0 ? -dz : dz) < 0x4000)) {
+        return;
+    }
+    pos[1] = p[1] - D_800721EC[0];
+    PushMatrix();
+    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    ang[0] = -*(u16 *)(shape + 0x38) & 0xFFF;
+    ang[1] = *(u16 *)(shape + 0x3A);
+    ang[2] = *(u16 *)(shape + 0x3C);
+    if (view[2] > 0) {
+        func_8002E494(who + 0x10, m1);
+        func_8002E494(ang, m2);
+        MulMatrix2(m1, m2);
+        MulMatrix2(D_800721F8, m2);
+        SetRotMatrix(m2);
+        TransMatrix(m1, view);
+        SetTransMatrix(m1);
+        ((u32 *)req)[0x28 / 4] = rec->wC;
+        ((u32 *)req)[0x2C / 4] = rec->w10;
+        *(s16 *)((u8 *)req + 0x40) = (s8)shape[0xDC] >> 1;
+        Core_Render(req);
+    }
+    PopMatrix();
+}
+
+/* Draws the 0x38 points of a shape as a polygon list: packs the (x, y) and z halfwords of its 8 byte entries at
+ * 0x38 into the two arrays at +0x508 and +0x5E8 and hands them to the renderer with a shift (halfword 0x3C of
+ * the request) of -0xE8 when the angle to D_8006A0AA is within 0x400, else 0. */
+// 0x8003A4F4
+void func_8003A4F4(RenderReq *req, SpawnRec *rec)
+{
+    u8 *who = rec->who;
+    u8 *shape = (u8 *)rec->w20;
+    s32 pos[3];
+    s32 view[4];
+    u8 m[0x20];
+    s32 dx, dz;
+    int d;
+
+    ((u32 *)req)[0x48 / 4] = 0xFFFF0440;
+    req->f18 = (u32)(shape + 0x38);
+    ((u32 *)req)[0x30 / 4] = (u32)(shape + 0x1F8);
+    dx = ((s32 *)who)[0] - D_800721E8[0];
+    pos[0] = dx;
+    if (!((dx < 0 ? -dx : dx) < 0x4000)) {
+        return;
+    }
+    dz = ((s32 *)who)[2] - D_800721F0[0];
+    pos[2] = dz;
+    if (!((dz < 0 ? -dz : dz) < 0x4000)) {
+        return;
+    }
+    pos[1] = ((s32 *)who)[1] - D_800721EC[0];
+    PushMatrix();
+    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    if (view[2] > 0) {
+        u16 *xy;
+        u16 *z;
+        u8 *src;
+        int i;
+
+        func_8002E494(who + 0x10, m);
+        MulMatrix2(D_800721F8, m);
+        SetRotMatrix(m);
+        TransMatrix(m, view);
+        SetTransMatrix(m);
+        d = (s16)func_8002E3EC(func_800B3E90(shape), D_8006A0AA);
+        if ((d < 0 ? -d : d) < 0x400) {
+            *(s16 *)((u8 *)req + 0x3C) = -0xE8;
+        } else {
+            *(s16 *)((u8 *)req + 0x3C) = 0;
+        }
+        xy = (u16 *)(shape + 0x508);
+        z = (u16 *)(shape + 0x5E8);
+        ((u32 *)req)[0x28 / 4] = (u32)xy;
+        ((u32 *)req)[0x2C / 4] = (u32)z;
+        src = shape;
+        for (i = 0; i < 0x38; i++) {
+            *xy++ = *(u16 *)(src + 0x38);
+            *xy++ = *(u16 *)(src + 0x3A);
+            *z++ = *(u16 *)(src + 0x3C);
+            src += 8;
+        }
+        Core_Render(req);
+    }
+    PopMatrix();
+}
+
+u8 *func_800B6040(const u8 *src, u32 n);                     /* overlay function, TODO: name */
+extern u8 D_80062938[], D_800D2E38[];
+
+/* Draws all running effects (table D_8007C888): for each entry whose object has a world object (word 0x2C) builds
+ * the render request on the stack (parameters from the entry or the world object, flags from the entry, the data
+ * block from a table or the world object) and calls the entry's draw function; then empties the table and restores
+ * the primitive pool pointer and count. */
+// 0x80039AB4
+void func_80039AB4(void)
+{
+    RenderReq req;
+    u32 savedPool = D_8006A098;
+    s16 savedCount = D_80069FC8;
+    u16 i;
+
+    req.params[0] = 0x01010101;
+    req.params[1] = 0x01010101;
+    req.params[2] = 0x01010101;
+    req.params[3] = 0x01010101;
+    req.params[4] = 0x01010101;
+    req.data = D_800D2E38;
+    req.s44 = 8;
+    req.v34 = D_8006A098;
+    req.v38 = D_8006A09C - 0xA00;
+    req.s3E = D_80069FC8;
+    for (i = 0; i < D_8006A0CA; i++) {
+        SpawnRec *rec = &D_8007C888[i];
+        u8 *obj = (u8 *)((u32 *)rec->who)[0x2C / 4];
+        u32 a0;
+        u16 h24;
+        u8 *a2;
+
+        if (obj == NULL) {
+            continue;
+        }
+        if (rec->w08 != 0) {
+            req.params[0] = rec->w08;
+        } else {
+            u16 k;
+
+            for (k = 0; k < 6; k++) {
+                req.params[k] = ((u32 *)*(u32 *)(obj + 0x228))[0x28 / 4 + k];
+            }
+        }
+        h24 = rec->h24;
+        a2 = (u8 *)((u32 *)rec->who)[0x30 / 4];
+        a0 = (u32)rec->h26 << 16;
+        a0 |= (h24 & 0x8000) ? 0xC00 : 0x400;
+        req.f48 = a0;
+        if (!(*(u8 *)rec->model & 0x40)) {
+            req.f48 = a0 | 0x40;
+        }
+        if ((h24 & 0x7FFF) != 0) {
+            req.data = func_800B6040(D_80062938 + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
+        } else if (a2 != NULL) {
+            req.data = func_800B6040(obj + a2[6] * 4 + 0xC, 0xC00);
+        } else {
+            req.data = D_800D2E38;
+        }
+        req.s3C = 0;
+        *(s16 *)((u8 *)&req + 0x40) = 0;
+        req.f660 = ((u32 *)obj)[0x660 / 4];
+        req.f668 = ((u32 *)obj)[0x668 / 4];
+        req.model = (u8 *)rec->model[8 / 4];
+        ((void (*)(RenderReq *, SpawnRec *))rec->fn)(&req, rec);
+    }
+    D_8006A0CA = 0;
+    D_8006A098 = savedPool;
+    D_80069FC8 = savedCount;
+}
+
+void func_8002DF6C(const void *rot, const s16 *in, s16 *out);
+void func_80090400(Fsm *f, u8 *obj, const void *table);       /* overlay functions, TODO: names */
+void func_80090448(u8 *obj, int a);
+void func_800A7834(u32 a, u8 *obj, s16 *rot, s16 *pos);
+void func_800A73C8(u32 a);
+extern char D_80023EB4[], D_80023ED0[];
+extern u32 D_800D2AD0[];
+extern u16 D_80082B5E[];
+
+#define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
+
+/* The player's roll/dodge: state 3 starts (state 0x1C); 0x20 saves the position, angles and the "keep" byte of the
+ * level on the stack and goes to 0x1E; 0x1E moves the object with the speed of the parameters while a counter
+ * runs (and leaves to 0x22 when it ends); 0x22 restores everything from the stack and goes to 0x1D. Returns 2 for an
+ * empty cell, 0 otherwise. */
+// 0x80037F64
+int func_80037F64(Fsm *f)
+{
+    u8 *lvl;
+    u8 *obj;
+    FsmParams *p;
+    int first = 1;
+    int s6;
+    s16 *timer;
+    u16 *flags3C;
+
+    if (D_800D26F8[0] == NULL) {
+        return 0;
+    }
+    lvl = (u8 *)D_800D26F8[0]->field38;
+    obj = f->obj;
+    p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+        return 2;
+    }
+    s6 = p->bD * 2;
+    timer = (s16 *)(obj + 0x3E);
+    flags3C = (u16 *)(obj + 0x3C);
+    switch (f->state) {
+    case 3:
+        f->state = 0x1C;
+        return 0;
+    case 0x20:
+        *(u16 *)timer += s6 + 1;
+        PUSHW(f, *(s16 *)(obj + 0x40));
+        PUSHW(f, *(s16 *)(obj + 0x12));
+        PUSHW(f, ((u32 *)obj)[2]);
+        PUSHW(f, ((u32 *)obj)[1]);
+        PUSHW(f, ((u32 *)obj)[0]);
+        if (((u32 *)lvl)[0x30 / 4] != 0) {
+            PUSHW(f, *(u8 *)((u32 *)lvl)[0x30 / 4]);
+        } else {
+            PUSHW(f, 0xFF);
+        }
+        if (!(*flags3C & 1)) {
+            ((u32 *)lvl)[0x58 / 4] |= 0x80;
+        }
+        f->state = 0x1E;
+        first = 0;
+        goto run;
+    case 0x1E:
+    run:
+        if (first && !(*flags3C & 2) && !(D_80082B48[0] & D_80082B5E[0])) {
+            func_800424E8();
+            *timer = 1;
+        }
+        if (*timer > 0) {
+            (*timer)--;
+            if (*timer > 0) {
+                goto move;
+            }
+        }
+        if (*flags3C & 4) {
+            u32 top;
+
+            f->sp--;
+            top = *(u8 *)&f->stack[f->sp].value;
+            if (((u32 *)lvl)[0x30 / 4] != 0 && top == *(u8 *)((u32 *)lvl)[0x30 / 4]) {
+                *timer = 1;
+            }
+            PUSHW(f, top);
+        }
+        if (*timer <= 0) {
+            f->state = 0x22;
+        }
+    move:
+        if (s6 < *timer) {
+            s16 delta[3];
+
+            *(u16 *)(obj + 0x40) = (*(u16 *)(obj + 0x40) - (s8)p->b14) & 0xFFF;
+            *(u16 *)(obj + 0x12) = (*(u16 *)(obj + 0x12) - (s8)p->bB) & 0xFFF;
+            func_8002DF6C(obj + 0x10, (const s16 *)(obj + 0x18), delta);
+            ((s32 *)obj)[0] += delta[0];
+            ((s32 *)obj)[1] += delta[1];
+            ((s32 *)obj)[2] += delta[2];
+        } else if (*flags3C & 8) {
+            ((u32 *)lvl)[0x58 / 4] &= ~0x80u;
+        }
+        {
+            s16 rot[3];
+            s16 pos[3];
+
+            func_80090400(f, obj, D_80023EB4);
+            func_80090448(obj, 0);
+            pos[0] = 0;
+            pos[1] = 0;
+            pos[2] = p->bC << 8;
+            rot[0] = *(u16 *)(obj + 0x40);
+            rot[1] = 0;
+            rot[2] = 0;
+            func_800A7834(D_800D2AD0[0], obj, rot, pos);
+            func_800A73C8(D_800D2AD0[0]);
+        }
+        if (!(*flags3C & 0x10)) {
+            D_800D2A94[0] &= ~4u;
+        }
+        return 0;
+    case 0x22:
+        f->sp -= 2;
+        ((u32 *)obj)[0] = *(u32 *)&f->stack[f->sp];
+        f->sp--;
+        ((u32 *)obj)[1] = *(u32 *)&f->stack[f->sp];
+        f->sp--;
+        ((u32 *)obj)[2] = *(u32 *)&f->stack[f->sp];
+        f->sp--;
+        *(u16 *)(obj + 0x12) = *(u32 *)&f->stack[f->sp];
+        f->sp--;
+        *(u16 *)(obj + 0x40) = *(u32 *)&f->stack[f->sp];
+        func_80090400(f, obj, D_80023ED0);
+        func_80090448(obj, 0);
+        f->state = 0x1D;
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+void func_800B1D28(u8 *obj);                                  /* overlay functions, TODO: names */
+void func_800AA2EC(u32 a);
+extern char D_80069E94[];
+
+/* Message: starts the roll (state 0x1C -> 0x20, counter msg[2] * 2, flags msg[3]) or the stop of it (state 0x1D ->
+ * 0x1C) of the actor of record msg[1] when its type byte (0xA) is 4. Returns 1 when the roll was started or the state
+ * is not one of those handled, else 3. */
+// 0x800395A0
+int func_800395A0(const u8 *msg, void *holder)
+{
+    u32 *host;
+    u8 *rec;
+    Fsm *actor;
+    u8 *obj;
+    u32 *level;
+
+    if (D_800D26F8[0] == NULL) {
+        return 3;
+    }
+    host = MSG_HOST(holder);
+    level = (u32 *)D_800D26F8[0]->field38;
+    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80069E94)) {
+        return 3;
+    }
+    rec = HOST_REC(host, msg[1]);
+    actor = *(Fsm **)rec;
+    if (actor == NULL) {
+        return 3;
+    }
+    obj = actor->obj;
+    if (rec[0xA] != 4) {
+        return 3;
+    }
+    switch (actor->state) {
+    case 0x1C:
+        *(u16 *)(obj + 0x3E) = msg[2] << 1;
+        actor->state = 0x20;
+        func_800B1D28(obj);
+        *(u16 *)(obj + 0x3C) = msg[3];
+        func_80037F64(actor);
+        return 1;
+    case 0x1D:
+        actor->state = 0x1C;
+        func_800B1D28(NULL);
+        func_800A73C8((u32)D_800D2AD4[0]);
+        D_800D2A94[0] |= 4;
+        func_800AA2EC((u32)D_800D2AD4[0]);
+        level[0x58 / 4] &= ~0x80u;
+        return 3;
+    case 0x19:
+    case 0x23:
+        return 3;
+    default:
+        return 1;
+    }
+}
+
+FileSlot *func_800AC780(u16 a, int x, int z, int angle);     /* overlay functions, TODO: names */
+u16 func_800A31C0(u8 a, u8 b);
+extern u32 D_800628E0[];
+extern char D_80023EE8[], D_80023F08[], D_80023F24[];
+void func_8003BE30(int model, u8 *obj);
+void func_8003BC64(int model, u8 *cell, u8 *obj, int a);
+void func_80050780(void *list, void *node);
+
+/* Creates the actor for record `index` of the host (see the record layout in func_80038FE4): checks that the record
+ * is alive or hidden (bit 2 of byte 9), picks the state function by the kind byte (0x58, 0x59, 0x65, 0x68, others
+ * by table D_800628E0 of the type byte 0xA), fills the new object (cell, position from the host's half-word 2,
+ * angle from byte 0x12, height from the cell, model and sound set-up) and queues it. Returns the new slot or NULL. */
+// 0x80038A30
+FileSlot *func_80038A30(u32 queue, u8 *host, u32 index)
+{
+    u8 *rec;
+    int angle;
+    u8 kind;
+    FileSlot *slot;
+    u8 *obj;
+    int s0;
+    int a, row;
+    u8 *cell;
+
+    if (!((u16)index < *(u16 *)(*(u8 **)(*(u8 **)(host + 0x228) + 4) + 0x5C))) {
+        return NULL;
+    }
+    rec = (u8 *)((u32 *)host)[0x24C / 4] + (u16)index * 28;
+    angle = ((0x30 - rec[0x12]) & 0x1F) << 7;
+    if (!(rec[9] & 4) && rec[0x13] < 0x80) {
+        return NULL;
+    }
+    kind = rec[8];
+    a = *(s16 *)(host + 2);
+    row = a / 128;
+    if (kind == 0x65 || kind == 0x59) {
+        goto create;
+    }
+    if (kind == 0x68) {
+        slot = func_800AC780(*(u16 *)(rec + 0x1A),
+                             (int)((u32)(a - (row << 7)) << 16) / 2 + *(u16 *)(rec + 4),
+                             (row << 15) + *(u16 *)(rec + 6), angle);
+        if (slot == NULL) {
+            return NULL;
+        }
+        *(u16 *)((u8 *)slot->request + 0xF6) = *(u16 *)(rec + 0x16);
+        return NULL;
+    }
+    if (!(u16)func_800A31C0(rec[0x14], rec[0xB])) {
+        return NULL;
+    }
+    if (rec[0xA] == 0xC) {
+        if (D_800D28C3[0] != 2 && D_800D28C7[0] != 0x12) {
+            return NULL;
+        }
+    }
+create:
+    if (!(rec[0xA] < 0xD)) {
+        return NULL;
+    }
+    slot = func_80050364((FileCb)D_800628E0[rec[0xA]], -1);
+    if (slot == NULL) {
+        return NULL;
+    }
+    obj = (u8 *)slot->request;
+    ((u32 *)obj)[0x34 / 4] = (u32)rec;
+    *(FileSlot **)rec = slot;
+    slot->flags = (u16)(index | 0x300);
+    s0 = rec[0x11] + 0xA0;
+    if ((u16)func_8003970C(rec[8])) {
+        s0 = rec[0x11] + 0x1E0;
+        slot->flags = (u8)slot->flags | 0x1900;
+    } else if (rec[8] == 0x58) {
+        s0 = rec[0x11];
+    }
+    ((u32 *)obj)[0x2C / 4] = (u32)host;
+    *(u16 *)(obj + 0x2A) = *(u16 *)(host + 2);
+    *(u16 *)(obj + 0x28) = *(u16 *)(host + 2);
+    ((s32 *)obj)[0] = (int)((u32)(*(s16 *)(host + 2) - (row << 7)) << 16) / 2 + *(u16 *)(rec + 4);
+    ((s32 *)obj)[2] = (row << 15) + *(u16 *)(rec + 6);
+    if (rec[9] & 1) {
+        ((s32 *)obj)[0] = (((s32 *)obj)[0] & -0x200) + 0x100;
+        ((s32 *)obj)[2] = (((s32 *)obj)[2] & -0x200) + 0x100;
+    }
+    *(u16 *)(obj + 0x10) = 0;
+    *(u16 *)(obj + 0x12) = 0;
+    *(u16 *)(obj + 0x14) = 0;
+    *(u16 *)(obj + 0x12) = angle;
+    cell = func_800337C8(((s32 *)obj)[0], ((s32 *)obj)[2]);
+    ((u8 **)obj)[0x30 / 4] = cell;
+    if (cell == NULL) {
+        func_80050494(slot);
+        return NULL;
+    }
+    if (rec[9] & 0x40) {
+        ((s32 *)obj)[1] = func_80033B94(cell);
+    } else {
+        ((s32 *)obj)[1] = func_800338DC(cell, ((s32 *)obj)[0], ((s32 *)obj)[2]);
+    }
+    if (D_800D28C7[0] == 0x11) {
+        rec[9] |= 0x10;
+    }
+    if (rec[8] == 0x59) {
+        ((s32 *)obj)[1] = rec[0x11] << 5;
+        func_80090400(NULL, obj, D_80023F08);
+        func_80090448(obj, *(u16 *)(obj + 0x3C));
+        *(u16 *)(obj + 0x20) = 0;
+        *(u16 *)(obj + 0x22) = 0;
+        *(u16 *)(obj + 0x24) = 0;
+        *(u16 *)(obj + 0x18) = 0;
+        *(u16 *)(obj + 0x1A) = 0;
+        *(u16 *)(obj + 0x1C) = 0;
+        ((u32 *)obj)[0x44 / 4] = 0;
+        ((u32 *)obj)[0x48 / 4] = 0;
+        ((u32 *)obj)[0x38 / 4] = 0x01010101;
+    } else if (rec[8] == 0x65) {
+        ((s32 *)obj)[1] = rec[0x11] << 5;
+        func_80090400(NULL, obj, D_80023EE8);
+        func_80090448(obj, 0);
+        *(u16 *)(obj + 0x20) = 0;
+        *(u16 *)(obj + 0x22) = 0;
+        *(u16 *)(obj + 0x24) = 0;
+        *(u16 *)(obj + 0x1C) = *(u16 *)(rec + 0x16);
+        *(u16 *)(obj + 0x18) = 0;
+        *(u16 *)(obj + 0x1A) = *(u16 *)(rec + 0x1A);
+        *(u16 *)(obj + 0x40) = (s8)rec[0x10] - (s8)rec[0x10] * 12;
+    } else {
+        *(u16 *)(obj + 0x50) = 3;
+        ((u32 *)obj)[0x4C / 4] = 0;
+        *(u16 *)(obj + 0x3C) = rec[0x10];
+        ((u32 *)obj)[0x38 / 4] = Models_GetEntry((u16)s0);
+        func_8003BE30((u16)s0, obj);
+        func_80090400(NULL, obj, D_80023F24);
+        func_80090448(obj, *(u16 *)(obj + 0x3C));
+        *(u16 *)(obj + 0x20) = 0;
+        *(u16 *)(obj + 0x22) = 0;
+        *(u16 *)(obj + 0x24) = 0;
+        *(u16 *)(obj + 0x18) = 0;
+        *(u16 *)(obj + 0x1A) = 0;
+        *(u16 *)(obj + 0x1C) = 0;
+        func_8003BC64((u16)s0, ((u8 **)obj)[0x30 / 4], obj, 0);
+    }
+    if (queue != 0) {
+        func_80050780((rec[9] & 2) ? (void *)(host + 0x670) : (void *)queue, slot);
+    }
+    return slot;
 }

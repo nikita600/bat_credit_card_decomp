@@ -172,7 +172,23 @@ def _fill_u16(m, a):
     m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 0, 0, 1, 2, 2, 0x8000, m.rng.getrandbits(16)])))
 
 
-NATIVE = {'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+def _apply_matrix_lv(m, a):
+    """ApplyMatrixLV(&matrix, &in, &out): the GTE result is a vector that the callers branch on (z in front of the camera)."""
+    vals = [m.rng.choice([0, 1, -1, 0x100, 0x7FFF, -0x8000, m.rng.randrange(-3000, 3000), m.rng.getrandbits(32)]) & 0xffffffff for _ in range(3)]
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<III', *vals))
+
+
+def _fill_matrix(m, a):
+    """func_8002E494(&angles, &matrix): builds a matrix the callers pass on (defined contents instead of stack garbage)."""
+    m.uc.mem_write(a[1] & 0x1fffffff, bytes(m.rng.getrandbits(8) for _ in range(0x20)))
+
+
+def _fill_s16x3(m, a):
+    """func_8002DF6C(&rot, &in, &out): out is a vector of three halfwords the callers add to a position."""
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 50, -50, m.rng.randrange(-300, 300)]) for _ in range(3)]))
+
+
+NATIVE = {'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 

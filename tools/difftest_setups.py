@@ -1210,7 +1210,7 @@ STACK_ARGS = {
     'func_80029830': {0: [(0, 18), (20, 12)], 1: [(0, 18), (20, 12)], 2: 0}, 'func_80029448': {1: 0}, 'func_800294C0': {1: 0}, 'func_80029538': {1: 0}, 'func_800295B0': {3: 0}, 'func_80029750': {2: 0},      # MATRIX results are filled by the stubs
     'func_8002880C': {1: [(0, 18), (20, 12)]}, 'ScaleMatrixL': {0: [(0, 18), (20, 12)]}, 'func_8002940C': {0: 0},      # MATRIX without its pad
     'func_80025CCC': {1: [(0, 4), (8, 4)]},      # VECTOR: x and z (y is not set for the outer edge rays)
-    'ApplyMatrixLV': {1: 12},
+    'ApplyMatrixLV': {1: 12, 2: 0},      # the result vector is written by the stub (native)
     'ApplyMatrix': {0: 18, 2: 0},      # the matrix (9 halfwords) the function built; the result vector is filled by the stub
     'Core_Render': {0: [(0, 0x18), (0x1C, 0x24), (0x44, 2), (0x48, 4)]},     # the words RenderReq is filled with
     'MulMatrix2': {0: 0}, 'func_8002E494': {0: 6, 1: 0},      # a matrix on the stack that the stubs do not fill

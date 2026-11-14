@@ -1156,7 +1156,8 @@ typedef struct FsmParams {
     u8 bC, bD, bE, bF;
     u8 pad10[3];
     u8 b13;
-    u8 pad14[2];
+    u8 b14;
+    u8 pad15;
     u16 h16;                     /* 0x16: energy */
     u16 h18;
     s16 h1A;
@@ -1249,5 +1250,30 @@ void func_80039768(void);
 int func_800394E0(const u8 *msg, void *holder);
 
 void func_80031FF4(void);
+
+int func_8003917C(const u8 *msg, void *holder);
+int func_800393B4(const u8 *msg, void *holder);
+void func_8003998C(const s32 *pos, u8 *obj, u8 *rec);
+
+int func_8003853C(Fsm *f);
+
+struct SpawnRec;
+struct SpawnRec *func_800397CC(u8 *who, int kind);
+
+void func_80039D64(RenderReq *req, struct SpawnRec *rec);
+void func_80039ED4(RenderReq *req, struct SpawnRec *rec);
+
+void func_8003A088(RenderReq *req, struct SpawnRec *rec);
+
+void func_8003A2E8(RenderReq *req, struct SpawnRec *rec);
+void func_8003A4F4(RenderReq *req, struct SpawnRec *rec);
+
+void func_80039AB4(void);
+
+int func_80037F64(Fsm *f);
+
+int func_800395A0(const u8 *msg, void *holder);
+
+FileSlot *func_80038A30(u32 queue, u8 *host, u32 index);
 
 #endif
