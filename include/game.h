@@ -836,6 +836,24 @@ void func_80025CCC(int angle, Vec3 *pos, int scale);     /* walks one ray over t
 void func_8002E494(const void *rot, void *matrix);
 void Core_Render(RenderReq *req);
 int GetRCnt(u32 spec);
+int SetRCnt(u32 spec, u16 target, int mode);
+int StartRCnt(u32 spec);
+void *DrawSyncCallback(void (*cb)(void));
+
+/* source/core/memory: heap block header. The blocks form a circular list that starts at the sentinel D_80084880. */
+typedef struct MemBlk {
+    u32 flags;                   /* size in bytes (multiple of 4) | 1 = free */
+    u16 age;                     /* cleared when the block is taken, see func_8004F86C */
+    u16 pad06;
+    struct MemBlk *next;         /* 0x08 */
+    u8 unk0C;                    /* read by func_8004F29C */
+} MemBlk;
+extern MemBlk D_80084880;
+void Memory_GetStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount);
+void Debug_ShowDebugInfo(void);
+int LoadMdtFile(u32 key, u32 buffer, int a, int b);
+s16 *Mcd_GetSubFileEntry(u32 key, const u8 *sub);
+int func_80050094(void);
 void MulMatrix2(void *m0, void *m1);
 void ScaleMatrix(void *m, void *scale);
 void SetRotMatrix(void *m);

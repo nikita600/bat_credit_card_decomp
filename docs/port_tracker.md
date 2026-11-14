@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 579 | 122960 |
+| verified | 623 | 127472 |
 | converted, untested | 0 | 0 |
-| todo | 1339 | 370836 |
+| todo | 1295 | 366324 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -41,11 +41,13 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | exe_stubs | verified | 16 | 16 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
+| text_80026DAC | verified | 15 | 15 |  |
 | text_80028E08 | verified | 8 | 8 |  |
 | text_8002CBE0 | verified | 8 | 8 |  |
 | text_8002DBF0 | verified | 24 | 24 |  |
 | text_80031BF0 | verified | 131 | 131 |  |
 | text_8003C134 | verified | 1 | 1 |  |
+| text_8003D458 | verified | 15 | 15 |  |
 | text_8003EC60 | verified | 17 | 17 |  |
 | text_8003FF00 | verified | 126 | 126 |  |
 | text_800460DC | verified | 2 | 2 |  |
@@ -55,20 +57,21 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8004CDCC | verified | 1 | 1 |  |
 | text_8004CFC8 | verified | 32 | 32 |  |
 | text_8004EB68 | verified | 1 | 1 |  |
+| text_8004ED40 | verified | 14 | 14 |  |
 | text_80050244 | verified | 1 | 1 |  |
 
 ## Progress per module
 
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
-| main | 579 | 765 | 186 | 45656 | 75.7% |
+| main | 623 | 765 | 142 | 41144 | 81.4% |
 | ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
 | ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 0 | 14 | 14 | 5496 | 0.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 579 | 1918 | 1339 | 370836 | 30.2% |
+| **all** | 623 | 1918 | 1295 | 366324 | 32.5% |
 
 ## Remaining work (asm source files)
 
@@ -80,7 +83,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | text_a2 | 0 | 4 | 4 | 4156 | 0.0% |
 | main | text_80025AD4 | 6 | 6 | 0 | 0 | 100.0% |
 | main | core_RayCone | 1 | 1 | 0 | 0 | 100.0% |
-| main | text_80026DAC | 10 | 41 | 31 | 7436 | 24.4% |
+| main | text_80026DAC | 25 | 41 | 16 | 5864 | 61.0% |
 | main | mocap_mocap | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80028E08 | 8 | 11 | 3 | 2100 | 72.7% |
 | main | mocap_bsf_bmc | 1 | 1 | 0 | 0 | 100.0% |
@@ -98,7 +101,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_fileio | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_8003C134 | 2 | 2 | 0 | 0 | 100.0% |
 | main | core_textures | 14 | 14 | 0 | 0 | 100.0% |
-| main | text_8003D458 | 8 | 33 | 25 | 5672 | 24.2% |
+| main | text_8003D458 | 23 | 33 | 10 | 4128 | 69.7% |
 | main | core_menus | 2 | 2 | 0 | 0 | 100.0% |
 | main | text_8003EC60 | 28 | 28 | 0 | 0 | 100.0% |
 | main | core_sfx | 3 | 3 | 0 | 0 | 100.0% |
@@ -117,7 +120,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_ifffile | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_8004EB68 | 1 | 1 | 0 | 0 | 100.0% |
 | main | core_mcdfile | 1 | 1 | 0 | 0 | 100.0% |
-| main | text_8004ED40 | 12 | 38 | 26 | 4660 | 31.6% |
+| main | text_8004ED40 | 26 | 38 | 12 | 3264 | 68.4% |
 | main | core_fileiocd | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80050244 | 5 | 6 | 1 | 12 | 83.3% |
 | main | text_8005030C | 4 | 19 | 15 | 1924 | 21.1% |

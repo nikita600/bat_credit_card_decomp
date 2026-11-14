@@ -107,6 +107,10 @@ def _strcpy(m, a):
     m.uc.reg_write(REG(2), a[0])
 
 
+def _strlen(m, a):
+    m.uc.reg_write(REG(2), len(cstr(m.uc, a[0], 0x400)))
+
+
 def _sprintf(m, a):
     fmt, vals = cstr(m.uc, a[1], 80), list(a[2:])
     def one(mt):
@@ -193,9 +197,9 @@ def _start_pos(m, a):
     m.uc.mem_write(a[0] & 0x1fffffff, bytes(m.uc.mem_read(0x80077FF0 & 0x1fffffff, 12)))
 
 
-NATIVE = {'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+NATIVE = {'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
+REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30', 'Memory_GetStats'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
 def fit_ret(ret, val):

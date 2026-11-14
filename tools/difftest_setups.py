@@ -1242,3 +1242,12 @@ STACK_ARGS.update(_CON_STACK_ARGS)
 from difftest_setups_world import SETUPS as _WORLD_SETUPS, STACK_ARGS as _WORLD_STACK_ARGS    # noqa: E402
 SETUPS.update(_WORLD_SETUPS)
 STACK_ARGS.update(_WORLD_STACK_ARGS)
+from difftest_setups_mem import SETUPS as _MEM_SETUPS, STACK_ARGS as _MEM_STACK_ARGS    # noqa: E402
+SETUPS.update(_MEM_SETUPS)
+STACK_ARGS.update(_MEM_STACK_ARGS)
+from difftest_setups_actor import SETUPS as _ACTOR_SETUPS, STACK_ARGS as _ACTOR_STACK_ARGS    # noqa: E402
+SETUPS.update(_ACTOR_SETUPS)
+STACK_ARGS.update(_ACTOR_STACK_ARGS)
+from difftest_setups_font import SETUPS as _FONT_SETUPS, STACK_ARGS as _FONT_STACK_ARGS    # noqa: E402
+SETUPS.update(_FONT_SETUPS)
+STACK_ARGS.update(_FONT_STACK_ARGS)
