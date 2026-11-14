@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const -fno-delete-null-pointer-checks -fno-jump-tables -fno-ipa-icf */
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-delete-null-pointer-checks -fno-jump-tables -fno-ipa-icf -fno-tree-switch-conversion */
 /* Unattributed code 0x80031BF0-0x8003A71C (segment text_80031BF0): the world code that follows source/core/map.c
  * (map objects, units and their loading, start positions).
  * Reimplementation (behaviour-equivalent, not byte-matching). */
@@ -3410,4 +3410,480 @@ create:
         func_80050780((rec[9] & 2) ? (void *)(host + 0x670) : (void *)queue, slot);
     }
     return slot;
+}
+
+u32 func_800C2DD0(u8 *obj, u8 *level, s32 *out);
+u16 func_800B8EA8(void);
+FileSlot *func_800BDDD4(u8 *obj, int a, s32 *pos, int kind);
+extern u32 D_800D2A9C[];
+
+/* State function of the big enemy (types 9/10/12): by the state 3 (alive/dead dispatch), 0x1A/0x24 (wait until the
+ * player is close, then the attack 0x25), 0x25/0x26 (attack and effect, drop of the object), 0x27 (death
+ * fade, spawns the drop), 5/0xD/0xE (hit reactions through func_800351C4). Returns 2 for an empty cell or a dead
+ * type-0xC object, else 0. */
+// 0x8003662C
+int func_8003662C(Fsm *f)
+{
+    u8 *obj = f->obj;
+    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+    u8 *level = (u8 *)D_800D26F8[0]->field38;
+    int big;
+    int d;
+    s32 tmp[3];
+
+    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+        return 2;
+    }
+    big = (u8)(((u8 *)p)[0xA] - 9) < 2;
+    d = func_800C2E30((u32 *)obj, (u32 *)level);
+    if (d < 0x5000) {
+        d = func_800C2DD0(obj, level, tmp);
+    }
+    if (D_800D28C3[0] != 2 && ((u8 *)p)[0xA] == 0xC && p->b13 != 0xFF) {
+        return 2;
+    }
+    switch (f->state) {
+    case 3:
+        if (p->b13 < 0x80) {
+            f->state = (p->b9 & 4) ? 0x23 : 0x19;
+            goto done;
+        }
+        if (((u8 *)p)[0xA] == 0xC) {
+            goto big12;
+        }
+        f->state = 0x24;
+        goto done;
+    case 0x1A:
+        if (((u8 *)p)[0xA] == 0xC) {
+            goto big12;
+        }
+        f->state = 0x24;
+        /* fall through */
+    case 0x24:
+        if (d < ((u8 *)p)[0x10] << 9) {
+            *(s16 *)(obj + 0x40) = p->h1A * 20;
+            f->state = 0x25;
+            goto done;
+        }
+        goto done;
+    case 0x25: {
+        s16 *t = (s16 *)(obj + 0x40);
+
+        if (*t > 0) {
+            *t -= 1;
+            if (*t > 0) {
+                goto done;
+            }
+        }
+        if (((u8 *)p)[0xA] == 9) {
+            ((s32 *)obj)[1] -= 0x200;
+            func_80035430(f, 0xA, 0x29);
+            goto done;
+        }
+        func_800CC980(obj, 0x16);
+        *t = 0x78;
+        f->state = 0x26;
+        ((FileSlot *)f)->flags = (u8)((FileSlot *)f)->flags | 0x4000;
+        goto done;
+    }
+    case 0x26: {
+        s16 *t = (s16 *)(obj + 0x40);
+
+        if (*t > 0) {
+            *t -= 1;
+        }
+        ((s32 *)obj)[1] -= 1;
+        if (*t <= 0) {
+            func_800CD2A8((u32 *)obj, ((u32 *)obj)[0x38 / 4]);
+            return (s16)SpuGetNoiseClock(f);
+        }
+        if (d < 0x300 && !(*(u32 *)(((u32 *)level)[0x64 / 4] + 0x30) & 1)) {
+            ((u32 *)level)[0x58 / 4] |= 0x200000;
+            goto done;
+        }
+        goto done;
+    }
+    case 5:
+    case 0xD:
+    case 0xE:
+        func_800351C4(f, obj, (u32 *)obj, p);
+        goto done;
+    case 0x27: {
+        s16 *t = (s16 *)(obj + 0x40);
+
+        if (*t > 0) {
+            *t -= 1;
+            goto done;
+        }
+        if (func_800B8EA8() != 1) {
+            *t = (u16)func_8004F924() % 40;
+            goto done;
+        }
+        func_80036578((Fsm *)obj, p);
+        {
+            s32 pos[3];
+            FileSlot *spawned;
+
+            pos[0] = ((s32 *)obj)[0];
+            pos[1] = ((s32 *)obj)[1] + 0x3200;
+            pos[2] = ((s32 *)obj)[2];
+            spawned = func_800BDDD4(obj, 0, pos, 0x21);
+            if (spawned != NULL) {
+                u16 *w = (u16 *)(((u32 *)spawned->request)[0x44 / 4] + 0xC);
+
+                if (p->b13 == 0xFF) {
+                    *w |= 0x80;
+                } else {
+                    *w &= 0xFF7F;
+                }
+                func_80050780((void *)D_800D2A9C[0], spawned);
+            }
+            if (p->b13 != 0xFF) {
+                goto done;
+            }
+            return 2;
+        }
+    }
+    case 0x23:
+        goto done;
+    default:
+        big = 0;
+        goto done;
+    }
+big12:
+    func_80036578((Fsm *)obj, p);
+    f->state = 0x27;
+done:
+    if ((u16)big) {
+        func_8003B9F0(f, (u32 *)obj, (u32 *)obj, 0);
+    }
+    return 0;
+}
+
+extern u8 D_800D2924[], D_800D28B0[];
+extern u16 D_80062914[];
+extern u16 D_800D1A00[];
+extern u16 D_80069E7E, D_80069E80;
+
+/* State function of the swinging object: state 3 picks 0x19/0x23 (alive) or the hit reaction (dead), 0x1A starts
+ * the dead state 0x24 with a sound, 5/0xD/0xE are hit reactions (func_800351C4), 0x24 swings the angle with the
+ * triangle wave D_80069E7E/E80 (amplitude 0x96) and every few ticks throws a shot ahead of the object, 0x23 and
+ * all other states play the idle sound (func_80041E20) and, except the others, run func_8003B9F0. Returns 0. */
+// 0x800362A4
+int func_800362A4(Fsm *f)
+{
+    u8 *obj = f->obj;
+    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+    int run = 1;
+
+    if ((u32)(f->state - 3) >= 0x22) {
+        goto idle;
+    }
+    switch (f->state) {
+    case 3:
+        if (p->b13 >= 0x80) {
+            goto dead;
+        }
+        f->state = (p->b9 & 4) ? 0x23 : 0x19;
+        break;
+    case 0x1A:
+    dead:
+        f->state = 0x24;
+        *(u16 *)(obj + 0x12) = 0;
+        func_800420E4((const s32 *)obj, 0x55);
+        break;
+    case 5:
+    case 0xD:
+    case 0xE:
+        func_800351C4(f, obj, (u32 *)obj, p);
+        break;
+    case 0x23:
+        func_80041E20(obj, -1);
+        break;
+    case 0x24: {
+        u16 a0 = D_80069E80;
+        int hit = D_800D28B0[0] % D_80062914[D_800D2924[0]] == 0;
+        s16 sum;
+        u16 angle;
+
+        D_80069E7E += a0;
+        sum = D_80069E7E;
+        if (sum >= 0x97) {
+            D_80069E7E = 0x96;
+            D_80069E80 = -a0;
+        } else if (sum < -0x96) {
+            D_80069E7E = -0x96;
+            D_80069E80 = -a0;
+        }
+        angle = (*(u16 *)(obj + 0x12) + D_80069E7E) & 0xFFF;
+        *(u16 *)(obj + 0x12) = angle;
+        if (hit) {
+            s32 vec[3];
+            int half;
+            u16 saved;
+            FileSlot *spawned;
+
+            half = *(s16 *)(((u32 *)obj)[0x38 / 4] + 0x20);
+            half = (half + ((u16)half >> 15)) >> 1;
+            half += 1;
+            vec[0] = ((s32 *)obj)[0] + ((half * D_80062C50[*(u16 *)(obj + 0x12) & 0xFFF]) >> 12);
+            vec[2] = ((s32 *)obj)[2] + ((half * D_80062C50[(*(s16 *)(obj + 0x12) + 0x400) & 0xFFF]) >> 12);
+            vec[1] = ((s32 *)obj)[1] + 0x200;
+            saved = D_800D1A00[0];
+            D_800D1A00[0] = saved | 8;
+            spawned = func_800BDDD4(obj, 0, vec, 0x1D);
+            D_800D1A00[0] = saved;
+            if (spawned != NULL) {
+                func_80050780((void *)D_800D2A9C[0], spawned);
+                func_800420E4((const s32 *)obj, 0x54);
+            }
+        }
+        break;
+    }
+    default:
+        goto idle;
+    }
+    goto tail;
+idle:
+    run = 0;
+    func_80041E20(obj, -1);
+tail:
+    if (run) {
+        func_8003B9F0(f, (u32 *)obj, (u32 *)obj, 0);
+    }
+    return 0;
+}
+
+u16 func_800A28EC(void);                                      /* overlay function, TODO: name */
+int func_8002E6AC(int angle);
+extern u8 D_800D28AE[], D_800D28AD[], D_800D28C2[];
+extern char D_800234FC[], D_800234FE[];
+
+/* A rectangle of the screen as the minimap functions use it (x, y, w, h). */
+typedef struct MapRect { u16 x, y, w, h; } MapRect;
+
+/* Draws the overview markers into the rectangle `r` (with the map position (x, z) given in `px` / `pz`): one marker
+ * for each of the 0x37 places of the level table D_800234F4, one for the player (index 0x38, direction
+ * from func_8002E6AC) and one for the start (index 0x37), all picked from the tile sheet of texture page 6; the marker
+ * nearest to the middle of the rectangle (and within 0x240 squared) is remembered. Finally draws the frame. Returns
+ * the index of the nearest marker, 0xFF for none. */
+// 0x800322B0
+u16 func_800322B0(MapRect *r, int px, int pz)
+{
+    s32 start[3];
+    u8 rgb[3];
+    s32 best = 0x13880;
+    u16 nearest = 0xFF;
+    u16 current;
+    u8 *tex;
+    u8 *level = (u8 *)D_800D26F8[0]->field38;
+    int halfX = (s16)px / 2;
+    int halfZ = (s16)pz / 2;
+    int s2;
+    s16 dummy;
+
+    (void)dummy;
+    func_80032288((Vec3 *)start);
+    current = func_800A28EC();
+    tex = (u8 *)Texture_GetUnkOffset(6);
+    for (s2 = 0x38; s2 >= 0; s2--) {
+        int cx, cz;
+        int flags = 0x800;
+        int tile;
+        int sw, sh;
+        int sx, sz;
+        int draw;
+
+        if (s2 == 0x37) {
+            rgb[0] = D_800D28AE[0] <= 0x20 ? 0x8C : 0xF0;
+            rgb[1] = 0;
+            rgb[2] = 0x50;
+            tile = 0x4C;
+            sw = sh = 0xD;
+            cx = (u32)start[0] >> 15;
+            cz = (u32)start[2] >> 15;
+        } else if (s2 == 0x38) {
+            rgb[0] = 0x64;
+            rgb[1] = 0x64;
+            rgb[2] = D_800D28AE[0] <= 0x20 ? 0xFF : 0xC8;
+            switch (D_800D28C7[0]) {
+            case 2: case 9: case 0x1A: case 0x1D: case 0x1E:
+                if (D_8007C878[0] != 0 || D_8007C87C[0] != 0) {
+                    cx = D_8007C878[0] >> 6;
+                    cz = D_8007C87C[0] >> 6;
+                } else {
+                    int a = *(u16 *)D_800234FC;
+                    int b = *(u16 *)D_800234FE;
+
+                    cx = (u32)(a - 0x20 < 0 ? a + 0x1F : a - 0x20) >> 6;
+                    cz = (u32)(b - 0x20 < 0 ? b + 0x1F : b - 0x20) >> 6;
+                }
+                break;
+            default:
+                cx = ((u32 *)level)[0] >> 15;
+                cz = ((u32 *)level)[2] >> 15;
+                break;
+            }
+            switch (func_8002E6AC(*(s16 *)(level + 0x12)) & 0xFF) {
+            case 0: flags = 0x2800; break;
+            case 2: flags = 0x801; break;
+            case 6: flags = 0x4801; break;
+            default: break;
+            }
+            {
+                int v = D_800D28AD[0] >> 1;
+
+                tile = 0x4A;
+                sw = v - 7 >= 0 ? v - 5 : 9 - v;
+                sw &= 0xFFFE;
+                sh = sw;
+            }
+        } else {
+            u16 a = *(u16 *)((u8 *)D_800234F4 + s2 * 8);
+            u16 b = *(u16 *)((u8 *)D_800234F4 + s2 * 8 + 2);
+
+            rgb[0] = 0x96;
+            rgb[1] = 0x96;
+            rgb[2] = 0x64;
+            cx = (u32)(a - 0x20 < 0 ? a + 0x1F : a - 0x20) >> 6;
+            cz = (u32)(b - 0x20 < 0 ? b + 0x1F : b - 0x20) >> 6;
+            tile = 0x11;
+            sw = sh = 0xA;
+        }
+        {
+            int offX = (s16)px < 0 ? (px & 1) << 2 : (1 - (px & 1)) << 2;
+            int offY = (s16)pz < 0 ? (pz & 1) : 1 - (pz & 1);
+
+            sx = (u16)r->x + (((s16)cx - halfX) << 3) + offX;
+            sz = (u16)r->y + (((s16)cz - halfZ) << 3) + (offY << 2);
+        }
+        if ((s16)sx < (s16)r->x - 8 || (s16)sz < (s16)r->y - 8 || (s16)r->x + (s16)r->w + 0x10 < (s16)sx ||
+            (s16)r->y + (s16)r->h + 0x10 < (s16)sz) {
+            continue;
+        }
+        if (s2 < 0x37) {
+            int dx = (s16)sx - ((s16)r->x + (s16)r->w / 2);
+            int dz = (s16)sz - ((s16)r->y + (s16)r->h / 2);
+            int d = dx * dx + dz * dz;
+
+            if (d < 0x240 && d < best) {
+                nearest = s2;
+                best = d;
+            }
+        }
+        draw = D_800D28C2[0] < 7 || current != s2 || D_800D28AE[0] < 0x20;
+        if (draw) {
+            Rect rect;
+            void *out;
+
+            rect.x = sx - sw / 2 - 2;
+            rect.y = sz - sh / 2 - 2;
+            rect.w = sw;
+            rect.h = sh;
+            func_8002AE54(&out, &rect, tex + tile * 16, rgb, flags);
+        }
+    }
+    {
+        Rect rect;
+        void *out;
+
+        rgb[0] = rgb[1] = rgb[2] = 0x3C;
+        rect.x = r->x + (s16)r->w / 2 - 0xA;
+        rect.w = 0x18;
+        rect.h = 0x18;
+        rect.y = r->y + (s16)r->h / 2 - 9;
+        func_8002AE54(&out, &rect, tex + 0x500, rgb, 0x800);
+    }
+    return nearest;
+}
+
+void SetDrawArea(void *p, Rect *r);                           /* PsyQ */
+void func_8002AD14(const u8 *rgb, int x, int y, u8 *tex, const u32 *table);
+extern u32 D_800627D4[];
+extern u8 D_800234D8[];
+
+#define LINK_TAG(p, slot) do {                                                    \
+        *(u32 *)(p) = (*(u32 *)(p) & 0xFF000000) | ((slot)[0] & 0xFFFFFF);       \
+        (slot)[0] = ((slot)[0] & 0xFF000000) | ((u32)(p) & 0xFFFFFF);            \
+    } while (0)
+
+/* Draws the overview map of the level cells into the rectangle `r` at the map position (x, z): sets the draw area to
+ * the rectangle for the markers (func_800322B0) and the cell tiles, then restores it. Returns the nearest marker's
+ * index (0xFF when the rectangle is below the screen). */
+// 0x800328C0
+u16 func_800328C0(int x, int z, MapRect *r, u32 *cells)
+{
+    Rect area;
+    u8 rgb[3];
+    u16 nearest;
+    u32 *ot;
+    u32 *saveOt;
+    u8 *prim;
+    u8 *tex;
+    int col, row;
+    int px = (s16)x;
+    int halfX, halfZ;
+    u8 *buf = (u8 *)D_8006A090;
+
+    if ((s16)r->y >= 0xF0) {
+        return 0xFF;
+    }
+    saveOt = (u32 *)D_8006A08C;
+    area.x = *(u16 *)(buf + 0x14) + r->x;
+    area.y = *(u16 *)(buf + 0x16) + r->y;
+    area.w = r->w;
+    area.h = r->h;
+    prim = (u8 *)D_8006A098;
+    D_8006A08C = (u32)(saveOt + 0x10);
+    D_80069FC8 += 1;
+    D_8006A098 += 0xC;
+    SetDrawArea(prim, &area);
+    ot = (u32 *)D_8006A08C;
+    *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[1] & 0xFFFFFF);
+    ot[1] = (ot[1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+    prim = (u8 *)D_8006A098;
+    D_80069FC8 += 1;
+    D_8006A098 += 0xC;
+    SetDrawArea(prim, (Rect *)(buf + 0x14));
+    ot = (u32 *)D_8006A08C;
+    *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[-1] & 0xFFFFFF);
+    ot[-1] = (ot[-1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+    nearest = func_800322B0(r, px, (s16)z);
+    tex = (u8 *)Texture_GetUnkOffset(2) + 0x920;
+    halfX = (px + ((u16)x >> 15)) >> 1;
+    halfZ = ((s16)z + ((u16)z >> 15)) >> 1;
+    for (row = 0; row <= (s16)r->h / 8; row++) {
+        for (col = 0; col <= (s16)r->w / 8; col++) {
+            int cx = col + halfX;
+            int cz = row + halfZ;
+            u32 cell;
+
+            if (!((u16)cx < 0x80 && (u16)cz < 0x80)) {
+                continue;
+            }
+            cell = cells[(s16)(cx + ((s16)cz << 7))];
+            if ((cell & 0xFFF0) == 0) {
+                continue;
+            }
+            {
+                u8 group = D_800234D8[(cell & 0xFFF0) >> 12];
+                int offX = (px < 0 ? (u16)x & 1 : ~(u16)x & 1) << 2;
+                int offY = ((s16)z < 0 ? z & 1 : ~z & 1) << 2;
+                u32 id = (cell >> 22) & 0x3F;
+                s16 sx = r->x + (col << 3) + offX;
+                s16 sy = r->y + (row << 3) + offY;
+
+                if (id == 0x28) {
+                    id = 0x61;
+                } else if (id == 0x27) {
+                    id = 0x60;
+                } else if (id == 0x29) {
+                    id = 0x62;
+                }
+                func_8002AD14(rgb, (s16)(sx - 6), (s16)(sy - 6), tex + id * 16, D_800627D4 + group);
+            }
+        }
+    }
+    D_8006A08C = (u32)saveOt;
+    return nearest;
 }

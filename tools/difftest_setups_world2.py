@@ -993,7 +993,153 @@ def spawn_actor(ctx):
     ctx.rets['Models_GetEntry'] = lambda m: m.rng.getrandbits(32)
 
 
+def big_enemy(ctx):
+    """func_8003662C(f): state machine of the big enemy; distances come from the overlay stubs."""
+    rng = ctx.rng
+    fsm_only(ctx)
+    f = ctx.args[0]
+    obj = ctx.r32(f + 0x38)
+    par = ctx.r32(obj + 0x34)
+    ctx.w16(obj + 0x2A, (-rng.randrange(0x10, 0x400)) & 0xFFFF)
+    for i in range(0x700):
+        ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, (rng.getrandbits(28) << 4) | rng.choice([0xF, 0, 1, 2, rng.getrandbits(4)]))
+    scene, level, lvl64 = ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(0x40)
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(scene + 0x38, level)
+    ctx.w32(level + 0x64, lvl64)
+    ctx.w32(lvl64 + 0x30, rng.getrandbits(32))
+    ctx.w32(level + 0x58, rng.getrandbits(32))
+    ctx.w8(par + 0xA, rng.choice([9, 0xA, 0xC, 0xC, 9, 8, 0xB, rng.getrandbits(8)]))
+    ctx.w8(par + 0x13, rng.choice([0, 0x7F, 0x80, 0xFF, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(par + 9, rng.getrandbits(8))
+    ctx.w8(par + 0x10, rng.choice([0, 1, 2, 5, rng.getrandbits(8)]))
+    ctx.w16(par + 0x1A, rng.choice([0, 1, 5, 100, rng.getrandbits(16)]))
+    ctx.w16(obj + 0x40, rng.choice([0, 1, 2, -1 & 0xFFFF, 0x78, 0x7FFF, rng.getrandbits(16)]))
+    ctx.w32(obj + 4, rng.getrandbits(32))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
+    ctx.w16(f + 0x32, rng.choice([3, 0x1A, 0x24, 0x25, 0x26, 0x27, 5, 0xD, 0xE, 0x23, 0x19, 4, 0x10, 0x25, 0x26, 0x27, rng.getrandbits(16)]))
+    ctx.w16(f + 0x36, rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    slot, req, ptr44 = ctx.scratch(0x40), ctx.scratch(0x40), ctx.scratch(0x40)
+    ctx.w32(slot + 0x38, req)
+    ctx.w32(req + 0x44, ptr44)
+    ctx.w16(ptr44 + 0xC, rng.getrandbits(16))
+    ctx.rets['func_800C2E30'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x4FFF, 0x5000, 0x10000, m.rng.randrange(0, 0x6000)])
+    ctx.rets['func_800C2DD0'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x1FF, 0x200, 0x201, 0x5000, m.rng.randrange(0, 0x6000)])
+    ctx.rets['func_800B8EA8'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
+    ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['func_800351C4'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['SpuGetNoiseClock'] = lambda m: m.rng.getrandbits(32)
+
+
+def swing_object(ctx):
+    """func_800362A4(f): the swinging object, triangle wave state and a model record with the size at 0x20."""
+    rng = ctx.rng
+    fsm_only(ctx)
+    f = ctx.args[0]
+    obj = ctx.r32(f + 0x38)
+    par = ctx.r32(obj + 0x34)
+    model = ctx.scratch(0x40)
+    ctx.w32(obj + 0x38, model)
+    ctx.w16(model + 0x20, rng.choice([0, 1, 2, 100, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(obj + 0x12, rng.getrandbits(16))
+    for off in (0, 4, 8):
+        ctx.w32(obj + off, rng.getrandbits(32))
+    ctx.w8(par + 0x13, rng.choice([0, 0x7F, 0x80, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(par + 9, rng.getrandbits(8))
+    ctx.w16(f + 0x32, rng.choice([3, 0x1A, 0x24, 0x24, 0x24, 5, 0xD, 0xE, 0x23, 0x19, 4, 0x10, 0x25, 2, rng.getrandbits(16)]))
+    ctx.w8(ctx.sym['D_800D2924'], rng.randrange(0, 4))
+    ctx.w8(ctx.sym['D_800D28B0'], rng.choice([0, 1, 2, 3, 4, 6, 8, 12, 24, 60, rng.getrandbits(8)]))
+    ctx.w16(ctx.sym['D_80069E7E'], rng.choice([0, 0x90, 0x96, 0x97, -0x96 & 0xFFFF, -0x97 & 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_80069E80'], rng.choice([0, 1, 5, 0x10, -5 & 0xFFFF, 0x96, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_800D1A00'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    slot = ctx.scratch(0x40)
+    ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['func_800351C4'] = lambda m: m.rng.getrandbits(32)
+
+
+def minimap_markers(ctx):
+    """func_800322B0(rect, px, pz): place the map window over one of the markers of the real table D_800234F4, the
+    level object and the start position near it."""
+    rng = ctx.rng
+    r, scene, level = ctx.scratch(8), ctx.scratch(0x40), ctx.scratch(0x80)
+    table = ctx.sym['D_800234F4']
+
+    def cell(v):
+        v -= 0x20
+        return (v + 63 if v < 0 else v) >> 6
+
+    t = rng.randrange(0, 0x37)
+    cx = cell(ctx.r32(table + 8 * t) & 0xFFFF)
+    cz = cell((ctx.r32(table + 8 * t) >> 16) & 0xFFFF)
+    px = (2 * cx + rng.randrange(-8, 9)) & 0xFFFF
+    pz = (2 * cz + rng.randrange(-8, 9)) & 0xFFFF
+    if rng.random() < 0.2:
+        px, pz = rng.getrandbits(32), rng.getrandbits(32)
+    ctx.w16(r, rng.choice([0, 10, 100, rng.randrange(0, 200)]))
+    ctx.w16(r + 2, rng.choice([0, 10, 100, rng.randrange(0, 200)]))
+    ctx.w16(r + 4, rng.choice([8, 16, 64, 128, rng.randrange(8, 300)]))
+    ctx.w16(r + 6, rng.choice([8, 16, 64, 128, rng.randrange(8, 300)]))
+    half = ((px & 0xFFFF) - (0x10000 if px & 0x8000 else 0)) // 2
+    half_z = ((pz & 0xFFFF) - (0x10000 if pz & 0x8000 else 0)) // 2
+    near = lambda h: ((h + rng.randrange(0, 20)) & 0x1FFFF) << 15 | rng.getrandbits(15)
+    ctx.w32(0x80077FF0, near(half))
+    ctx.w32(0x80077FF4, 0)
+    ctx.w32(0x80077FF8, near(half_z))
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(scene + 0x38, level)
+    ctx.w32(level, near(half))
+    ctx.w32(level + 8, near(half_z))
+    ctx.w16(level + 0x12, rng.getrandbits(16))
+    ctx.w8(ctx.sym['D_800D28AE'], rng.choice([0, 0x1F, 0x20, 0x21, 0x40, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28AD'], rng.choice([0, 6, 7, 8, 14, 20, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 6, 7, 8, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 0x1A, 0x1D, 0x1E, 0, 3, 0x20, rng.getrandbits(8)]))
+    for name in ('D_8007C878', 'D_8007C87C'):
+        ctx.w32(ctx.sym[name], rng.choice([0, 0, 5, 100, (half + rng.randrange(0, 20)) << 6, rng.getrandbits(32)]) & 0xFFFFFFFF)
+    ctx.args[0] = r
+    ctx.args[1] = px
+    ctx.args[2] = pz
+    ctx.rets['func_800A28EC'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x37, 0x38, m.rng.randrange(0, 0x3A), m.rng.getrandbits(16)])
+    ctx.rets['func_8002E6AC'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x102])
+    ctx.rets['Texture_GetUnkOffset'] = lambda m: 0x80078800
+
+
+def minimap_cells(ctx):
+    """func_800328C0(x, z, rect, cells): the draw environment, the ordering table and a block of cells in low RAM."""
+    rng = ctx.rng
+    r = ctx.scratch(8)
+    ctx.w16(r, rng.choice([0, 10, 100, rng.getrandbits(8)]))
+    ctx.w16(r + 2, rng.choice([0, 10, 0xEF, 0xF0, 0xF1, 0x100, rng.getrandbits(16)]))
+    ctx.w16(r + 4, rng.choice([8, 16, 24, 64, rng.randrange(0, 64)]))
+    ctx.w16(r + 6, rng.choice([8, 16, 24, 64, rng.randrange(0, 64)]))
+    env, ot = ctx.hscratch(0x100), ctx.hscratch(0x400)
+    ctx.w16(env + 0x14, rng.getrandbits(8))
+    ctx.w16(env + 0x16, rng.getrandbits(8))
+    ctx.w32(ctx.sym['D_8006A090'], env)
+    ctx.w32(ctx.sym['D_8006A08C'], ot + 0x100)
+    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
+    for off in range(0x100, 0x180, 4):
+        ctx.w32(ot + off, rng.getrandbits(32))
+    cells = 0x80010000 - 4 * 0x4000
+    for i in range(0x4000):
+        ctx.w32(cells + 4 * i, rng.choice([0, 0x10, rng.getrandbits(32), (rng.getrandbits(32) & ~0xFFF0) | (rng.randrange(1, 16) << 4)]))
+    ctx.args[0] = rng.choice([0, 1, 0x20, 0x7F, 0x80, -1 & 0xFFFFFFFF, 0x10001, rng.getrandbits(8)])
+    ctx.args[1] = rng.choice([0, 1, 0x20, 0x7F, 0x80, -1 & 0xFFFFFFFF, 0x10001, rng.getrandbits(8)])
+    ctx.args[2] = r
+    ctx.args[3] = cells
+    ctx.rets['func_800322B0'] = lambda m: m.rng.choice([0, 0x37, 0xFF, 0x1234, m.rng.getrandbits(32)])
+    ctx.rets['Texture_GetUnkOffset'] = lambda m: 0x80078800
+
+
 SETUPS = {
+    'func_800322B0': minimap_markers,
+    'func_800328C0': minimap_cells,
+    'func_800362A4': swing_object,
+    'func_8003662C': big_enemy,
     'func_80038A30': spawn_actor,
     'func_800395A0': host_roll_msg,
     'func_80037F64': fsm_roll_move,
@@ -1112,4 +1258,4 @@ SETUPS = {
     'func_80033864': pos_lookup,
 }
 
-STACK_ARGS = {'func_8003BC64': {1: 0, 2: 8}, 'func_8003BE30': {1: 8}, 'func_80090400': {0: 0, 1: 8, 2: 0}, 'func_80090448': {0: 8}, 'func_80037F64': {0: 8}, 'func_8002DF6C': {0: 6, 1: 6, 2: 0}, 'func_80090400': {2: 0, 1: 8}, 'func_800A7834': {2: 6, 3: 6}, 'func_80039D64': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_80039ED4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A088': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A2E8': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A4F4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003998C': {0: 12}, 'func_8002A4A8': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'func_80035430': {0: 8}, 'func_800387B8': {0: 12}, 'func_80040CB0': {1: 0}, 'func_80036F70': {1: 6}, 'func_800CA34C': {2: 12}, 'func_80091F50': {3: 0}, 'func_80091FC0': {3: 0}, 'func_8003B9F0': {3: 6}, 'func_80041E20': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'func_80041DF8': {2: 2}, 'func_80041E74': {2: 2}, 'func_8003513C': {0: 12}, 'func_800A2130': {0: 12}, 'func_80035184': {0: 12}, 'func_800CC980': {0: 12}, 'func_800420E4': {0: 12}, 'func_8002DE88': {1: 12}, 'func_800C9730': {0: 12}, 'func_80033300': {0: 20}, 'func_80033224': {2: 0}}
+STACK_ARGS = {'func_8002AE54': {0: 0, 1: 8, 3: 3}, 'func_8002AD14': {0: 0}, 'SetDrawArea': {1: 8}, 'func_800BDDD4': {2: 12}, 'func_800C2DD0': {2: 0}, 'func_8003BC64': {1: 0, 2: 8}, 'func_8003BE30': {1: 8}, 'func_80090400': {0: 0, 1: 8, 2: 0}, 'func_80090448': {0: 8}, 'func_80037F64': {0: 8}, 'func_8002DF6C': {0: 6, 1: 6, 2: 0}, 'func_80090400': {2: 0, 1: 8}, 'func_800A7834': {2: 6, 3: 6}, 'func_80039D64': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_80039ED4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A088': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A2E8': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A4F4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003998C': {0: 12}, 'func_8002A4A8': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'func_80035430': {0: 8}, 'func_800387B8': {0: 12}, 'func_80040CB0': {1: 0}, 'func_80036F70': {1: 6}, 'func_800CA34C': {2: 12}, 'func_80091F50': {3: 0}, 'func_80091FC0': {3: 0}, 'func_8003B9F0': {3: 6}, 'func_80041E20': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'func_80041DF8': {2: 2}, 'func_80041E74': {2: 2}, 'func_8003513C': {0: 12}, 'func_800A2130': {0: 12}, 'func_80035184': {0: 12}, 'func_800CC980': {0: 12}, 'func_800420E4': {0: 12}, 'func_8002DE88': {1: 12}, 'func_800C9730': {0: 12}, 'func_80033300': {0: 20}, 'func_80033224': {2: 0}}

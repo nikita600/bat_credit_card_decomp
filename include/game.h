@@ -1276,4 +1276,12 @@ int func_800395A0(const u8 *msg, void *holder);
 
 FileSlot *func_80038A30(u32 queue, u8 *host, u32 index);
 
+int func_8003662C(Fsm *f);
+
+int func_800362A4(Fsm *f);
+
+struct MapRect;
+u16 func_800322B0(struct MapRect *r, int px, int pz);
+u16 func_800328C0(int x, int z, struct MapRect *r, u32 *cells);
+
 #endif
