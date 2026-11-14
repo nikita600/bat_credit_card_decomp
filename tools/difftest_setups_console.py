@@ -60,11 +60,64 @@ def exception_fmt(ctx):
     ctx.args[3] = rng.choice([2, 0x34, rng.getrandbits(32)])
 
 
-def font_open(ctx):
-    _flags(ctx)
+def _vram_rect(ctx):
+    rng = ctx.rng
+    r = ctx.scratch(8)
+    ctx.w16(r, rng.choice([0, 16, 100, 512, 1000, 1008, 1023, 1024, rng.randrange(0, 1100)]))
+    ctx.w16(r + 2, rng.choice([0, 16, 240, 496, 500, 511, 512, rng.randrange(0, 560)]))
+    ctx.w16(r + 4, rng.choice([0, 1, 15, 16, 17, 32, 64, 256, 1024, 1100, rng.randrange(0, 1100)]))
+    ctx.w16(r + 6, rng.choice([0, 1, 15, 16, 17, 32, 240, 512, 600, rng.randrange(0, 600)]))
+    return r
+
+
+def _grid(ctx):
+    """The VRAM cell map with some used cells."""
+    rng = ctx.rng
+    base = ctx.sym['D_80084080']
+    dens = rng.choice([0, 0.02, 0.2])
+    for i in range(64 * 32):
+        ctx.w8(base + i, rng.randrange(0x80, 0x100) if rng.random() < dens else 0)
+
+
+def vram_rect(ctx):
+    """func_8004DDE4 / func_8004DFD8 / func_8004E098 (rect, value)."""
+    _grid(ctx)
+    ctx.args[0] = _vram_rect(ctx)
+    if len(ctx.args) > 1:
+        ctx.args[1] = ctx.rng.getrandbits(32)
+    ctx.w32(ctx.sym['D_8006A138'], ctx.rng.choice([0, 1, 0x7F, 0x80, ctx.rng.getrandbits(32)]))
+
+
+def cells_out(ctx):
+    """func_8004DB30(in, out)"""
+    ctx.args[0] = _vram_rect(ctx)
+    ctx.args[1] = ctx.scratch(8)
+
+
+def align_test(ctx):
+    """func_8004DEE8(rect, cols, rows): the divisors must not be zero (the original traps)."""
+    rng = ctx.rng
+    ctx.args[0] = _vram_rect(ctx)
+    ctx.args[1] = rng.choice([1, 2, 16, 64, 0x3FF, 0x400, 0x401, 0x8000, 0xFFFF, rng.randrange(1, 70000)])
+    ctx.args[2] = rng.choice([1, 2, 16, 32, 64, 0xFFFF, rng.randrange(1, 70000)])
+    if (ctx.args[1] & 0xFFFF) == 0:
+        ctx.args[1] = 1
+    if (ctx.args[2] & 0xFFFF) == 0:
+        ctx.args[2] = 1
+
+
+def grid_dump(ctx):
+    _grid(ctx)
 
 
 SETUPS = {
+    'func_8004DB30': cells_out,
+    'func_8004DBF8': grid_dump,
+    'func_8004DCE8': grid_dump,
+    'func_8004DDE4': vram_rect,
+    'func_8004DEE8': align_test,
+    'func_8004DFD8': vram_rect,
+    'func_8004E098': vram_rect,
     'func_8004D0F8': con_flush,
     'func_8004D40C': with_hooks,
     'Core_HaltProgram': with_hooks,

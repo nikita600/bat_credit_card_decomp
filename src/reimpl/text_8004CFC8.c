@@ -242,3 +242,147 @@ int Core_NumStrToInt(const char *s)
     }
     return v;
 }
+
+/* ---- VRAM allocation map: 64 x 32 cells of 16 x 16 pixels (1024 x 512), one byte per cell: 0 = free, bit 7 = used
+ * and the low 7 bits the owner number. ---- */
+extern char D_80069F9C[], D_80069FA0[], D_80069FA4[];
+
+/* Converts a pixel rectangle `in` (x, y, w, h) to cells: `out` gets the first cell in x/y and the cell after the
+ * last one in w/h (so the fields hold end positions, not sizes). Sizes are rounded down but at least one cell;
+ * the end is clamped to the map. */
+// 0x8004DB30
+void func_8004DB30(Rect *in, Rect *out)
+{
+    int w = in->w / 16;
+    int h = in->h / 16;
+
+    if (w == 0) {
+        w = 1;
+    }
+    if (h == 0) {
+        h = 1;
+    }
+    out->x = in->x / 16;
+    out->y = in->y / 16;
+    out->w = out->x + w;
+    out->h = out->y + h;
+    if (out->w > 0x40) {
+        out->w = 0x40;
+    }
+    if (out->h > 0x20) {
+        out->h = 0x20;
+    }
+}
+
+/* Prints the map: one text line per row of cells, '.' or letter ('A' + owner) for each cell. */
+// 0x8004DBF8
+void func_8004DBF8(void)
+{
+    s16 r, c;
+
+    printf(D_80069F9C);
+    for (r = 0; r < 32; r++) {
+        for (c = 0; c < 64; c++) {
+            u8 v = D_80084080[c][r];
+
+            if (!(v & 0x80)) {
+                printf(D_80069FA0);
+            } else {
+                printf(D_80069FA4, (v & 0x7F) + 0x41);
+            }
+        }
+        printf(D_80069F9C);
+    }
+}
+
+/* Same as a compact debug print: every second column of each row as one text line (32 characters). */
+// 0x8004DCE8
+void func_8004DCE8(void)
+{
+    char line[0x40];
+    s16 r, c;
+    u16 n;
+
+    for (r = 0; r < 32; r++) {
+        n = 0;
+        for (c = 0; c < 64; c++) {
+            if (!(c & 1)) {
+                u8 v = D_80084080[c][r];
+
+                if (v & 0x80) {
+                    line[n] = (v & 0x7F) + 0x41;
+                } else {
+                    line[n] = '.';
+                }
+                n++;
+            }
+        }
+        line[n] = 0;
+        Debug_Info((u32)line);
+    }
+}
+
+/* Returns 1 when the pixel rectangle lies inside VRAM (1024 x 512) and all cells it covers are free. */
+// 0x8004DDE4
+int func_8004DDE4(Rect *r)
+{
+    Rect cell;
+    s16 x, y;
+
+    if (r->x + r->w > 0x400) {
+        return 0;
+    }
+    if (r->y + r->h > 0x200) {
+        return 0;
+    }
+    func_8004DB30(r, &cell);
+    for (y = cell.y; y < cell.h; y++) {
+        for (x = cell.x; x < cell.w; x++) {
+            if (D_80084080[x][y] & 0x80) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+/* Alignment test for a rectangle: it must not cross a boundary of `rows` pixels vertically and, when `cols` is below
+ * 0x400, its x must be a multiple of `cols`. */
+// 0x8004DEE8
+int func_8004DEE8(Rect *r, u32 cols, u32 rows)
+{
+    s16 d = rows;
+    s16 first = r->y;
+    s16 last = r->y + r->h - 1;
+
+    if (first / d != last / d) {
+        return 0;
+    }
+    if ((s16)cols >= 0x400) {
+        return 1;
+    }
+    return ((s16)r->x % (s16)cols) == 0;
+}
+
+/* Marks all cells covered by the rectangle with `value`. */
+// 0x8004DFD8
+void func_8004DFD8(Rect *r, u32 value)
+{
+    Rect cell;
+    s16 x, y;
+
+    func_8004DB30(r, &cell);
+    for (y = cell.y; y < cell.h; y++) {
+        for (x = cell.x; x < cell.w; x++) {
+            D_80084080[x][y] = value;
+        }
+    }
+}
+
+/* Reserves the rectangle for the next owner number (1..127 wrapping to 0) and returns nothing. */
+// 0x8004E098
+void func_8004E098(Rect *r)
+{
+    func_8004DFD8(r, (D_8006A138 | 0x80) & 0xFF);
+    D_8006A138 = (D_8006A138 + 1) & 0x7F;
+}

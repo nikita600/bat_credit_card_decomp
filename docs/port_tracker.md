@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 429 | 83172 |
+| verified | 436 | 84616 |
 | converted, untested | 0 | 0 |
-| todo | 1489 | 410624 |
+| todo | 1482 | 409180 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -52,7 +52,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8004B170 | verified | 8 | 8 |  |
 | text_8004BAE4 | verified | 11 | 11 |  |
 | text_8004CDCC | verified | 1 | 1 |  |
-| text_8004CFC8 | verified | 13 | 13 |  |
+| text_8004CFC8 | verified | 20 | 20 |  |
 | text_8004EB68 | verified | 1 | 1 |  |
 | text_80050244 | verified | 1 | 1 |  |
 
@@ -60,7 +60,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | module | file | todo funcs | todo bytes | done funcs |
 |---|---|---:|---:|---:|
-| main | text_* | 336 | 85444 | 347 |
+| main | text_* | 329 | 84000 | 354 |
 | ovl1 | text_* | 39 | 11508 | 0 |
 | ovl1 | ovl1_frontend | 49 | 21492 | 0 |
 | ovl1 | ovl1_logos | 1 | 288 | 0 |
