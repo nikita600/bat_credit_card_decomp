@@ -7,13 +7,14 @@
  * outside, 0 = played to the end). `timeout` is the time (in VSync counts) after which `abortCb`
  * starts being asked. */
 // 0x8004B7B4
-s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout)
+s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
 {
     u8 file[24];                 /* CdlFILE */
     s16 stop = 0;                /* code from the abort callback (sp+0x30 in the original) */
     s16 failures = 0;
     s16 result = 0;
     int start;
+    u32 *frame;                  /* stream frame found by func_8004C1C8 */
 
     start = VSync(-1);
     D_80069F4C = Memory_Alloc(0x11000);
@@ -32,7 +33,8 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout)
     }
     /* wait for the first data, at most 5 tries */
     for (;;) {
-        if (func_8004C1C8() != 0) {
+        frame = func_8004C1C8();
+        if (frame != 0) {
             break;
         }
         failures++;
@@ -42,7 +44,7 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout)
         }
     }
 
-    func_8004C2B0();
+    func_8004C2B0(frame);
     failures = 0;
     if (D_80083058.abort == 0) {
         for (;;) {
@@ -53,7 +55,8 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout)
             size = func_8004C3DC();
             DecDCTout((void *)D_80083058.outBuf[D_80083058.outIdx], size);
 
-            if (func_8004C1C8() == 0) {
+            frame = func_8004C1C8();
+            if (frame == 0) {
                 failures++;
                 if (failures == 5) {
                     result = 3;
@@ -61,7 +64,7 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout)
             } else {
                 failures = 0;
             }
-            func_8004C2B0();
+            func_8004C2B0(frame);
 
             if ((s32)(timeout + start) < VSync(-1)) {
                 if (stop == 0 && abortCb() != 0) {

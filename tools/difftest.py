@@ -137,7 +137,26 @@ def _text_size(m, a):
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<4h', *[m.rng.choice([0, 1, 8, 100, 320, 321, -3, m.rng.randrange(-400, 400)]) for _ in range(4)]))
 
 
-NATIVE = {'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
+def _st_get_next(m, a):
+    """StGetNext(&data, &header): on success (usually) hands out a stream frame whose header matches the movie
+    parameters most of the time."""
+    rng = m.rng
+    rd = lambda ad, n: int.from_bytes(bytes(m.uc.mem_read(ad & 0x1fffffff, n)), 'little')
+    if rng.random() < 0.25:
+        m.uc.reg_write(REG(2), rng.choice([1, 0xFFFFFFFF]))
+        return
+    hdr = 0x80079000
+    last, frame = rd(0x80083034, 4), rd(0x8008303C, 4)
+    num = rng.choice([frame, frame + 1, frame - 1, last, last + 1, last - 1, rng.getrandbits(32)]) & 0xffffffff
+    w = rd(0x80083030, 2) if rng.random() < 0.8 else rng.getrandbits(16)
+    h = rd(0x80083032, 2) if rng.random() < 0.8 else rng.getrandbits(16)
+    m.uc.mem_write(hdr & 0x1fffffff, struct.pack('<IIIIHH', rng.getrandbits(32), rng.getrandbits(32), num, rng.getrandbits(32), w, h))
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', 0x80078400 + 4 * rng.randrange(8)))
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<I', hdr))
+    m.uc.reg_write(REG(2), 0)
+
+
+NATIVE = {'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 

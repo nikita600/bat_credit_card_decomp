@@ -1233,3 +1233,6 @@ STACK_ARGS.update(_SOUND_STACK_ARGS)
 from difftest_setups_fx import SETUPS as _FX_SETUPS, STACK_ARGS as _FX_STACK_ARGS    # noqa: E402
 SETUPS.update(_FX_SETUPS)
 STACK_ARGS.update(_FX_STACK_ARGS)
+from difftest_setups_movie import SETUPS as _MOVIE_SETUPS, STACK_ARGS as _MOVIE_STACK_ARGS    # noqa: E402
+SETUPS.update(_MOVIE_SETUPS)
+STACK_ARGS.update(_MOVIE_STACK_ARGS)

@@ -26,7 +26,6 @@ extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
 extern u32 D_8007C878[], D_8007C87C[];       /* outside gp range: array form, use [0] */
 extern u16 D_8007C880[];
 extern u16 D_80080870[], D_80080872[];
-extern u16 D_80083028[];
 extern u32 D_80084890[];         /* 6 words */
 extern u32 *D_8006A150;
 extern u8 D_800234D8[];
@@ -389,7 +388,7 @@ void func_8004B610(void)
 // 0x8004C484
 int func_8004C484(void)
 {
-    return D_80083028[0] ? 3 : 2;
+    return D_80083028.depth ? 3 : 2;
 }
 
 // 0x8004CE78

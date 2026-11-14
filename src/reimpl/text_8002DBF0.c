@@ -45,7 +45,6 @@ int SetVideoMode(int mode);
 void SetFarColor(int r, int g, int b);
 void SetBackColor(int r, int g, int b);
 void SetFogNearFar(int near, int far, int scr);
-int ClearImage(Rect *rect, u8 r, u8 g, u8 b);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 #define SIN(a) D_80062C50[(a) & 0xFFF]

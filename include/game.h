@@ -433,14 +433,26 @@ extern void *D_80069F4C;         /* work buffer of the movie player (0x11000 byt
 extern u16 D_80083038[];         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
 
 typedef struct MovieDesc {
-    u32 unk0;
+    u16 fileId;                  /* index into D_80061CB0 (func_8004C4C8 builds the path from it) */
+    u16 pad02;
     const char *path;            /* name of the movie file on the disc */
+    s16 depth;                   /* 0x08: 1 = 24 bit pictures */
+    s16 clearBars;               /* 0x0A: non-zero = clear the unused screen area */
+    u16 width;                   /* 0x0C: width of the frame in pixels */
+    u16 areaW;                   /* 0x0E: width of the picture area */
+    u16 offsetY;                 /* 0x10 */
+    u16 frameW;                  /* 0x12: frame size the stream headers must report */
+    u16 frameH;                  /* 0x14 */
+    u16 pad16;
+    u32 lastFrame;               /* 0x18: highest frame number allowed in the stream */
+    u32 inSize;                  /* 0x1C: size of the decoder input buffers (0 = 0x20400) */
+    u16 stopCode;                /* 0x20 */
 } MovieDesc;
 
 /* State shared with the decoder interrupts. */
 typedef struct MovieState {
     u16 abort;                   /* set from outside to stop playback */
-    u16 pad2;
+    u16 ready;                   /* set by the decoder callback when a slice is decoded */
     s16 shown;                   /* index of the display environment on screen */
     s16 inIdx;                   /* which of inBuf is fed to the decoder */
     s16 outIdx;
@@ -451,22 +463,62 @@ typedef struct MovieState {
 } MovieState;
 extern MovieState D_80083058;
 
+/* Movie parameters copied from the MovieDesc (0x30 bytes in front of D_80083058). */
+typedef struct MovieCtx {
+    u16 depth;                   /* 0x00: 1 = 24 bit */
+    u16 width;                   /* 0x02 */
+    u16 areaW;                   /* 0x04 */
+    u16 offsetY;                 /* 0x06 */
+    u16 frameW;                  /* 0x08 */
+    u16 frameH;                  /* 0x0A */
+    u32 lastFrame;               /* 0x0C */
+    u16 stopCode;                /* 0x10 */
+    u16 pad12;
+    u32 frame;                   /* 0x14: stream frame counter */
+    Rect dest[2];                /* 0x18: where the decoded slices go, by buffer */
+    Rect cur;                    /* 0x28: slice being uploaded */
+} MovieCtx;
+extern MovieCtx D_80083028;
+
 typedef s16 (*MovieCb)(void);    /* returns non-zero to stop playback */
 
 int DecDCTvlcBuild(void *buf);
 int CdSearchFile(void *file, const char *name);
 void DecDCTin(void *data, int mode);
 void DecDCTout(void *data, int size);
-void func_8004BC24(MovieDesc *movie, int a, int b);
+void func_8004BC24(MovieDesc *movie, Rect *a, Rect *b);
 s16 func_8004C114(void *file);
-int func_8004C1C8(void);
-void func_8004C2B0(void);
+u32 *func_8004C1C8(void);
+void func_8004C2B0(u32 *stream);
 int func_8004C484(void);
-int func_8004C3DC(void);
+u32 func_8004C3DC(void);
 void func_8004C320(void);
 int func_8004C3D4(s16 *flag);
-void func_8004BFF8(int a, int b);
-s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, int a, int b, int timeout);
+void func_8004BFF8(Rect *a, Rect *b);
+s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout);
+void func_8004BAE4(void);
+void *func_8004C4A8(u32 size);
+void func_8004C064(Rect *a, Rect *b);
+u32 func_8004C44C(u32 w);
+void func_8004C4C8(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int timeout);
+extern char D_80069F50[];         /* movie path format */
+extern Rect D_800721A0[];        /* second draw buffer */
+u16 func_8004F854(void);
+void func_8004F86C(u32 a);
+void StUnSetRing(void);
+typedef void (*DecoderCb)(void);
+void DecDCToutCallback(DecoderCb cb);
+int ClearImage(Rect *rect, u8 r, u8 g, u8 b);
+int CdRead2(int mode);
+int StGetNext(u32 **addr, u32 **header);
+void DecDCTvlc2(u32 *bs, u32 *out, void *table);
+void StFreeRing(u32 *addr);
+void DecDCTReset(int mode);
+void DecDCTvlcSize2(int size);
+void StSetRing(void *ring, int size);
+void StSetStream(int is24, u32 start, u32 end, void *f1, void *f2);
+void StCdInterrupt(void);
+extern u32 StCdIntrFlag[];       /* outside gp range, use [0] */
 
 /* source/core/psx.c */
 extern char D_800234B8[];        /* "source/core/psx.c" */
