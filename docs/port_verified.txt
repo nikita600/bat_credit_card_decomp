@@ -41,3 +41,16 @@ func_8002CE7C
 @text_80050244
 @text_8004B170
 @text_8004BAE4
+func_8004CFC8
+func_8004D064
+func_8004D0F8
+func_8004D40C
+Core_HaltProgram
+Debug_Pause
+Asset_Loading_Func
+func_8004D554
+Debug_Exception
+func_8004D278
+Debug_Exception_2
+func_8004D958
+Core_NumStrToInt

@@ -28,7 +28,7 @@ STACK_TOP = 0x801F0000
 STACK_LO = STACK_TOP - 0x2000
 TRAMP = 0x801FC000                              # stub trampolines (see Stubs); free RAM above the stack
 DATA_LO, DATA_HI = 0x8006A800, 0x80090000     # randomised each test: .bss only; globals in the initialised data are set by the function's setup
-NORETURN = {'Core_HaltProgram'}
+NORETURN = {'Core_HaltProgram', 'HaltHookFn'}
 MASK = {'u8': 0xff, 's8': 0xff, 'u16': 0xffff, 's16': 0xffff}
 REG = lambda n: getattr(sys.modules['unicorn.mips_const'], 'UC_MIPS_REG_%d' % n)
 

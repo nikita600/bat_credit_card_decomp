@@ -175,6 +175,12 @@ extern u8 CdLoad_Pos[4];
 int strcmp(const char *a, const char *b);
 int strncmp(const char *a, const char *b, int n);
 char *strcpy(char *dst, const char *src);
+u32 strlen(const char *s);
+char *strncpy(char *dst, const char *src, u32 n);
+int putchar(int c);
+int FntLoad(int x, int y);
+int FntOpen(int x, int y, int w, int h, int isbg, int n);
+void SetDumpFnt(int id);
 u32 Core_SwapUint(const u8 *p);                   /* reads a big-endian 32-bit value */
 void Core_CopyUint(const u8 *src, char *dst);     /* copies 4 bytes and appends a NUL */
 int Mcd_GetSubFileSize(u32 key, const u8 *sub);
