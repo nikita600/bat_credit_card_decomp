@@ -819,6 +819,167 @@ int func_80034050(const u8 *rec, int a, int b)
     return (b & -0x200) | s0;
 }
 
+extern u16 D_80023748[];         /* slope push strength per step of 10 of the speed */
+int func_800C85B4(int a);        /* overlay function, TODO: name */
+
+/* Ground interaction of an actor: looks at the cell under it and decides the slide (obj+0x20/0x24 halfwords: the
+ * push along the cell's slope) and the result code (0: nothing, 5/10/15: edge kinds, -1: too deep below), which is
+ * also flagged in the player's flags (bit 0x10000000). `flags` selects the player mode when its high byte is 1. */
+// 0x800344E4
+int func_800344E4(u8 *obj, int flags, int speed, int a3)
+{
+    s16 saved[3];
+    s16 out[4];
+    u8 *pl;
+    u8 tile;
+    int h;
+    int plr = (flags & 0xFF00) == 0x100;
+    int hurt = 0;                /* player flags 0x800002 */
+    int air;                     /* more than 0x28 above the ground */
+    int fp = 0;
+    int s1 = 0;                  /* push strength */
+    int res = 0;
+    int a0;
+    int v;
+
+    if ((speed & 0xFF) >= 0x97) {
+        speed = 0x96;
+    }
+    saved[0] = *(s16 *)(obj + 0x20);
+    saved[1] = *(s16 *)(obj + 0x22);
+    saved[2] = *(s16 *)(obj + 0x24);
+    *(s16 *)(obj + 0x22) = 0;
+    if (*(u32 *)(obj + 0x30) == 0) {
+        return 0;
+    }
+    pl = (u8 *)D_800D26F8[0]->field38;
+    if (plr) {
+        hurt = (*(u32 *)(pl + 0x58) & 0x800002) != 0;
+    }
+    tile = func_80033864(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
+    h = func_800338DC(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
+    air = (u32)(*(s32 *)(obj + 4) - h) >= 0x29;
+    if (!plr && (u16)func_800C85B4(a3) == 1) {
+        switch (tile) {
+        case 0x4E: case 0x0E: case 0x8E: case 0xCE:
+            s1 = -0xC6;
+            break;
+        case 0x0D: case 0x4D: case 0x8D: case 0xCD:
+            s1 = -0x5B;
+            break;
+        }
+    }
+    if (!(air && !hurt && (s16)s1 == 0)) {
+        switch (tile) {
+        case 230:
+            if (!plr) {
+                break;
+            }
+            /* fall through */
+        case 18: case 134: case 140: case 198:
+            func_8002DF6C(obj + 0x10, (const s16 *)(obj + 0x18), out);
+            *(s16 *)(obj + 0x20) = -(out[0] / 2);
+            *(s16 *)(obj + 0x24) = -(out[2] / 2);
+            break;
+        case 10: case 42: case 74: case 106: case 138: case 170: case 202: case 234:
+            s1 = D_80023748[(speed & 0xFF) / 10] >> 1;
+            break;
+        case 16: case 17: case 80: case 81: case 144: case 145: case 208: case 209:
+            s1 = D_80023748[(speed & 0xFF) / 10];
+            break;
+        case 7: case 39: case 71: case 103: case 135: case 167: case 199: case 231:
+            s1 = -0x84;
+            break;
+        case 8: case 72: case 136: case 200:
+            s1 = -0x3D;
+            break;
+        case 11: case 75: case 139: case 203:
+            s1 = 0x35;
+            break;
+        case 6:
+            fp = 1;
+            break;
+        default:
+            if (plr && D_800D28C7[0] == 0x11 && !air) {
+                fp = 1;
+            } else {
+                *(s16 *)(obj + 0x20) = saved[0];
+                *(s16 *)(obj + 0x22) = saved[1];
+                *(s16 *)(obj + 0x24) = saved[2];
+            }
+            break;
+        }
+    }
+    if (plr && fp && !(*(u32 *)(*(u8 **)(pl + 0x64) + 0x30) & 0x10)) {
+        *(s16 *)(obj + 0x20) = saved[0];
+        *(s16 *)(obj + 0x22) = saved[1];
+        *(s16 *)(obj + 0x24) = saved[2];
+    }
+    if ((s16)s1 != 0) {
+        switch (tile & 0xE0) {
+        case 0x00:
+            *(s16 *)(obj + 0x24) = -s1;
+            break;
+        case 0x20:
+            *(s16 *)(obj + 0x20) = s1;
+            *(s16 *)(obj + 0x24) = -s1;
+            break;
+        case 0x40:
+            *(s16 *)(obj + 0x20) = s1;
+            break;
+        case 0x60:
+            *(s16 *)(obj + 0x20) = s1;
+            *(s16 *)(obj + 0x24) = s1;
+            break;
+        case 0x80:
+            *(s16 *)(obj + 0x24) = s1;
+            break;
+        case 0xA0:
+            *(s16 *)(obj + 0x20) = -s1;
+            *(s16 *)(obj + 0x24) = s1;
+            break;
+        case 0xC0:
+            *(s16 *)(obj + 0x20) = -s1;
+            break;
+        case 0xE0:
+            *(s16 *)(obj + 0x20) = -s1;
+            *(s16 *)(obj + 0x24) = -s1;
+            break;
+        }
+    }
+    a0 = 0;
+    if (plr) {
+        a0 = (*(u32 *)(*(u8 **)(pl + 0x64) + 0x30) & 0xA) != 0;
+    }
+    v = air && !hurt;            /* the player does not stand on it */
+    switch (tile) {
+    case 0x0C: case 0x11: case 0x51: case 0x8C: case 0x91: case 0xD1:
+        if (!(v || a0)) {
+            res = 5;
+        }
+        break;
+    case 0x2C:
+        if (!(v || a0)) {
+            res = 10;
+        }
+        break;
+    case 0x4C:
+        if (!(v || a0)) {
+            res = 15;
+        }
+        break;
+    case 0x6C:
+        if (!((u32)(h + 0x200) < *(u32 *)(obj + 4) && !hurt)) {
+            res = -1;
+        }
+        break;
+    }
+    if (res != 0) {
+        *(u32 *)(pl + 0x58) |= 0x10000000;
+    }
+    return res;
+}
+
 extern u16 D_8002375C[];         /* [0]: step length of a slope */
 int func_800CC980(void *pos, int a);                  /* overlay function, TODO: name */
 int func_8002DE88(const void *obj, void *pos);

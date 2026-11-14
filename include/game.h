@@ -1122,6 +1122,7 @@ int func_80033B94(const u8 *msg);
 int func_80033BEC(const u8 *rec, int x, int z);
 
 int func_80034050(const u8 *rec, int a, int b);
+int func_800344E4(u8 *obj, int flags, int speed, int a3);
 
 void func_80034B74(const u8 *rec, const s32 *pos, s16 *out);
 int func_80034F74(const void *obj);

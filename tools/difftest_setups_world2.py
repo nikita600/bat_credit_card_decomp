@@ -1135,6 +1135,36 @@ def minimap_cells(ctx):
     ctx.rets['Texture_GetUnkOffset'] = lambda m: 0x80078800
 
 
+GROUND_TILES = [6, 7, 8, 10, 11, 16, 17, 18, 39, 42, 72, 75, 80, 81, 134, 140, 198, 230, 234, 0x0C, 0x0D, 0x0E, 0x11, 0x2C, 0x4C,
+                0x4D, 0x4E, 0x51, 0x6C, 0x8C, 0x8D, 0x8E, 0x91, 0xCD, 0xCE, 0xD1, 0x09, 0x05, 0x5A, 235, 0xFF, 0x00]
+
+
+def ground(ctx):
+    """func_800344E4(obj, flags, speed, a3): tile kinds from func_80033864, height from func_800338DC."""
+    rng = ctx.rng
+    obj, scene, pl, prec = ctx.scratch(0x50), ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(0x40)
+    h = rng.choice([0, 5, 0x100, 0x1000, -0x300 & 0xFFFFFFFF, rng.getrandbits(32)])
+    ctx.w32(obj, rng.getrandbits(32))
+    ctx.w32(obj + 4, (h + rng.choice([0, 0x28, 0x29, 0x2A, 0x100, -5, 0x1FF, 0x200, 0x201, rng.getrandbits(32)])) & 0xFFFFFFFF)
+    ctx.w32(obj + 8, rng.getrandbits(32))
+    for off in (0x10, 0x12, 0x14, 0x18, 0x1A, 0x1C, 0x20, 0x22, 0x24):
+        ctx.w16(obj + off, rng.getrandbits(16))
+    ctx.w32(obj + 0x30, rng.choice([ctx.scratch(8), ctx.scratch(8), ctx.scratch(8), 0]))
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(scene + 0x38, pl)
+    ctx.w32(pl + 0x58, rng.choice([0, 2, 0x800000, 0x800002, 0x10, rng.getrandbits(32)]))
+    ctx.w32(pl + 0x64, prec)
+    ctx.w32(prec + 0x30, rng.choice([0, 2, 8, 0xA, 0x10, 0x1A, rng.getrandbits(32)]))
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0x11, 0x11, 0x12, 0, rng.getrandbits(8)]))
+    ctx.args[0] = obj
+    ctx.args[1] = rng.choice([0x100, 0x100, 0x1FF, 0, 1, 0x200, 0x101, rng.getrandbits(16)])
+    ctx.args[2] = rng.choice([0, 9, 10, 0x95, 0x96, 0x97, 0xFF, 0x1234, rng.getrandbits(8), rng.getrandbits(32)])
+    ctx.args[3] = rng.getrandbits(32)
+    ctx.rets['func_80033864'] = lambda m: m.rng.choice(GROUND_TILES) if m.rng.random() < 0.85 else m.rng.getrandbits(32)
+    ctx.rets['func_800338DC'] = lambda m: h
+    ctx.rets['func_800C85B4'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, m.rng.getrandbits(32)])
+
+
 SETUPS = {
     'func_800322B0': minimap_markers,
     'func_800328C0': minimap_cells,
@@ -1230,6 +1260,7 @@ SETUPS = {
     'func_800351C4': fsm_step,
     'func_80035430': fsm_hit,
     'func_80034B74': slope_step,
+    'func_800344E4': ground,
     'func_80034D9C': edge_hit,
     'func_80034F74': on_slope,
     'func_80034F94': on_slope,
