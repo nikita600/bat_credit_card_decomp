@@ -1,0 +1,91 @@
+---
+name: port-block
+description: Port a whole block of the game's asm to C in src/reimpl, function by function, verifying each with difftest and mutation checks, without stopping between batches. Use when the user says "port <block>", "port next", "давай портируем ...". Never commits.
+---
+
+# port-block: autonomous porting of one asm block to C
+
+Argument: a block name (`text_8004B170`, a `text_*` / overlay file name), `next` (take the first block
+from `python tools/port_status.py --next 10`), or `next N` (N blocks in a row). If empty, treat as `next`.
+
+Run to the END of the block without asking the user between functions or batches. Re-read the
+project rules first: `CLAUDE.md` imports (legal rules, naming, portability in `docs/porting_plan.md`
+section "Keeping the code portable", notes_for_claude). They all apply here.
+
+## Hard constraints
+
+- **Never `git commit` / `git push`.** The user reviews the code first. At the very end, only suggest a
+  commit title (English, 8-10 words, imperative, capital letter, full stop at the end).
+- Never `git add` either, and never put disc data, asm/, PsyQ files or binaries anywhere tracked.
+- Do not invent addresses, names or values. Unknown stays `func_<addr>` / `D_<addr>`; rename only when the
+  behaviour is understood, and then in `symbol_addrs.txt`, not in asm.
+- Comments in code in English; talk to the user in Russian.
+- Do not weaken difftest to make a case pass. A mismatch is a C bug or a missing environment model
+  (gp, stub arity, struct layout); find out which.
+
+## Environment
+
+- Edit and run Python from Windows tools; `make`, `make reimpl`, `tools/difftest.py` run in WSL:
+  `wsl -e bash -c "cd /mnt/d/Repositories/bat_credit_card_decomp && make reimpl"`.
+- After renaming symbols or adding data symbols to `symbol_addrs.txt`, re-run splat from Windows
+  (`.venv\Scripts\python.exe -m splat split config/main.yaml`) before `make reimpl`.
+- Mutation helper (local, not in git, may be missing): `build/mutate.sh file function 'sed-expr'`.
+  If it is missing, do the same by hand: change one constant in the C, `make reimpl`, difftest must FAIL,
+  then revert.
+
+## Loop (per block)
+
+1. **Pick and read.** `python tools/port_status.py --next 10` (or `--module M --file F`) to locate the
+   block and its functions. For each function: `python tools/dump_func.py <name>` for the asm. Look at the
+   neighbouring already ported files in `src/reimpl/` for style, `include/game.h` for existing types
+   and prototypes, and `docs/ghidra_exports/*.csv` for hints.
+2. **Write C** into `src/reimpl/<block>.c`, one function after another, bottom-up (callees first when
+   possible). Per function:
+   - `// 0xADDRESS` comment right above it.
+   - Real names from `symbol_addrs.txt`; keep `func_<addr>` where purpose is unknown.
+   - PsyQ-style fixed point (`ONE`, `ANGLE_FULL`, ...) never hex for 1.0 / angles; plain integer types;
+     explicit casts for signedness/shifts as the asm does.
+   - No `static` helper functions (every function must be a symbol of build/main.elf): use macros.
+   - Many small helpers in one file: add `/* cflags: -fno-inline -fno-ipa-pure-const */`.
+   - A struct copy becomes a memcpy call: write the fields out.
+   - A function larger than its slot goes to the overflow area automatically; a `switch` without a jump table
+     may not fit the slot, use the structure that fits (see Core_MainLoop).
+   - New prototypes/types go into `include/game.h`; overlay functions known only by address are declared there too.
+3. **Build.** `make reimpl` in WSL. Fix compile errors. Size too big and no overflow possible -> restructure.
+   Also make sure `make check` still passes at the end (byte-identical asm build).
+4. **Setups.** Add difftest setups for the functions in the matching `tools/difftest_setups_*.py` (create
+   a new file and merge it in `difftest_setups.py` if the topic is new). Copy the pattern from the
+   neighbouring setups: randomise the globals/structs the function reads, point callbacks via `ctx.cb(...)`,
+   `STACK_ARGS` for stack pointers compared by content, `NATIVE` / `REAL_FUNCS` in difftest.py only when the
+   stub must write results or the callers need the real result.
+5. **Difftest.** `python3 tools/difftest.py -n 1500 <function ...>`. All must pass (SKIP (identical)
+   on a function that matches only in the first bytes is not OK: the whole slot is checked). If it fails:
+   diagnose C vs. environment, fix, repeat. A function faulting in ~10-15% of runs at the same pc in both
+   original and C is known (BIOS call); anything else is not acceptable.
+6. **Mutation check** for every new function: change a constant/condition in the C, difftest must fail,
+   revert. If it still passes, the setup is too weak: strengthen it.
+7. **Bookkeeping** once the function(s) pass both: add `@<cfile>` (or function names) to
+   `docs/port_verified.txt`, run `python tools/port_status.py --tracker`.
+8. **Next function / next block.** Continue immediately.
+
+When the block is done, run the full `python3 tools/difftest.py -n 1500` once (2-3 min, `-j N` for cores)
+to catch regressions in already ported functions, then `make check`.
+
+## When to stop and ask the user
+
+Only these cases:
+- A function cannot be made to pass after two real attempts at different causes; report the diff.
+- A decision outside this block is needed (new shared struct layout, renaming across modules, change of difftest semantics).
+- A needed address/value is not in the asm, symbols or docs (do not guess; mark `TODO`).
+- The environment is broken (WSL, toolchain, splat output missing).
+
+Otherwise do not stop. A skipped function (left as `INCLUDE_ASM`/asm slot) is allowed if it blocks, but
+must be listed in the final report with the reason.
+
+## Final report (Russian, short)
+
+- Block name, functions ported / skipped (with reasons), difftest result, mutation checks done.
+- Files changed (`git status` summary; confirm nothing that must not be tracked appears).
+- Update `docs/claude/status_reimpl.md` with a one-sentence note about the block (and any new
+  tooling lessons learned), unless nothing noteworthy.
+- Suggested commit title, as specified above. Do not run git commit.
