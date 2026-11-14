@@ -14,9 +14,11 @@ section "Keeping the code portable", notes_for_claude). They all apply here.
 
 ## Hard constraints
 
-- **Never `git commit` / `git push`.** The user reviews the code first. At the very end, only suggest a
-  commit title (English, 8-10 words, imperative, capital letter, full stop at the end).
-- Never `git add` either, and never put disc data, asm/, PsyQ files or binaries anywhere tracked.
+- **Never `git commit` / `git push`.** The user reviews the code first. Only when the whole block is finished
+  (no code left to port in it) suggest a commit title (English, 8-10 words, imperative, capital letter, full stop).
+- `git add` (stage, never commit) only the files that belong to a finished iteration (a batch of functions that
+  passed difftest + mutation checks, with its setups, headers, tracker/doc files): staged = ready, unstaged = still
+  in progress. Never stage disc data, asm/, PsyQ files or binaries; check `git status` before staging.
 - Do not invent addresses, names or values. Unknown stays `func_<addr>` / `D_<addr>`; rename only when the
   behaviour is understood, and then in `symbol_addrs.txt`, not in asm.
 - Comments in code in English; talk to the user in Russian.
@@ -66,7 +68,8 @@ section "Keeping the code portable", notes_for_claude). They all apply here.
    revert. If it still passes, the setup is too weak: strengthen it.
 7. **Bookkeeping** once the function(s) pass both: add `@<cfile>` (or function names) to
    `docs/port_verified.txt`, run `python tools/port_status.py --tracker`.
-8. **Next function / next block.** Continue immediately.
+8. **Stage the finished iteration** (`git add` the files of the batch that passed, see Hard constraints), then
+   **continue immediately** with the next batch. No report and no commit title between batches.
 
 When the block is done, run the full `python3 tools/difftest.py -n 1500` once (2-3 min, `-j N` for cores)
 to catch regressions in already ported functions, then `make check`.
@@ -82,10 +85,12 @@ Only these cases:
 Otherwise do not stop. A skipped function (left as `INCLUDE_ASM`/asm slot) is allowed if it blocks, but
 must be listed in the final report with the reason.
 
-## Final report (Russian, short)
+## Final report (Russian, short) - only when the block has no code left to port
+
+Do not write a report or a commit title after an intermediate batch; just stage it and go on.
 
 - Block name, functions ported / skipped (with reasons), difftest result, mutation checks done.
 - Files changed (`git status` summary; confirm nothing that must not be tracked appears).
 - Update `docs/claude/status_reimpl.md` with a one-sentence note about the block (and any new
   tooling lessons learned), unless nothing noteworthy.
-- Suggested commit title, as specified above. Do not run git commit.
+- Suggested commit title, as specified above. Do not run git commit. Everything of the block should be staged.
