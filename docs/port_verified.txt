@@ -35,3 +35,7 @@ func_8002CE7C
 @text_8003FF00
 @text_800460DC
 @text_8004A0C8
+@text_8004EB68
+@text_8004CDCC
+@text_8003C134
+@text_80050244

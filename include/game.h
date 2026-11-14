@@ -134,6 +134,12 @@ extern char D_80024C3C[];        /* "source/core/mcdfile.c" */
 extern char D_80024C54[];        /* "%s" nl "%s, %ld" nl nl */
 extern char D_80069FC4[];        /* "%s" + newline (own copy of mcdfile.c) */
 extern u16 D_80069FAA;           /* debug flags, bit 1 = print memory statistics */
+int Asset_Load_Blocking(AssetEntry *entry);
+extern const char *D_80069FFC;   /* format of the load message (gp) */
+extern char D_80024E68[];        /* "%s ... " debug print of a loaded asset */
+extern u16 D_80062BF8[];         /* character value table of the memory card file names */
+int Mcd_NameToIdx(const u8 *name);
+void Core_Render_2(void);
 extern char D_80024E40[];        /* "source/core/fileiocd.c" */
 extern char D_80024E58[];        /* "%s" nl "%s, %ld" nl nl */
 extern char D_8006A008[];        /* "%s" + newline (own copy of fileiocd.c) */
