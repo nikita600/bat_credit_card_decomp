@@ -348,7 +348,9 @@ def reverb_preset(ctx):
 def reverb_depth(ctx):
     """func_80044BF4(vol, right)."""
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_8006A118'], ctx.sym['D_80062A20'] + 12 * rng.randrange(14))
+    ent = ctx.sym['D_80062A20'] + 12 * rng.randrange(14)
+    ctx.w32(ctx.sym['D_8006A118'], ent)
+    ctx.w32(ent + 4, rng.getrandbits(32))   # left/right differ here, unlike the real table
     ctx.args[0] = rng.choice([0, 1, 0x7F, 0xFF, rng.getrandbits(8)])
     ctx.args[1] = rng.choice([0, 1, 7, 0xFFFFFFFF])
 
@@ -375,5 +377,10 @@ SETUPS.update({'func_80042754': cd_track, 'func_8004286C': cd_xa, 'func_80042BA4
 STACK_ARGS = {
     'CdControl': {1: _one_byte, 2: 0}, 'CdControlB': {1: _one_byte, 2: 0},
     'CdPosToInt': {0: 4}, 'CdIntToPos': {1: 0}, 'func_80043738': {2: 0},
-    'func_8003F33C': {0: 20}, 'func_8003F728': {0: [(4, 16)]},
+    'func_8003F728': {0: [(4, 16)]},
 }
+
+
+from difftest_setups_sound8 import SETUPS as _S8, STACK_ARGS as _A8    # noqa: E402
+SETUPS.update(_S8)
+STACK_ARGS.update(_A8)

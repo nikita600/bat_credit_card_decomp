@@ -848,11 +848,11 @@ void func_8004328C(int n);
 u16 func_80040160(void);
 void func_80043144(void);
 void func_80043240(void);
-void func_800456D4(int handle);
+int func_800456D4(int song);
 void func_8004574C(void);
-int func_80045560(int handle, int a1, int a2, int a3);
-void func_8004578C(int handle, int a1, int a2);
-int func_80045CC4(const void *data, int size);
+int func_80045560(int song, int mode, int flag, u8 vol);
+int func_8004578C(int song, u8 vol, u8 pan);
+int func_80045CC4(const u8 *data, u16 id);
 void func_80045EF4(void);
 
 #endif
