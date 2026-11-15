@@ -13,7 +13,7 @@ callee-saved registers, and whether the run halted / faulted.
 Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-n 3000] [-s SEED] [-j JOBS] [function ...]
 Needs: pip3 install unicorn
 """
-import argparse, glob, json, multiprocessing, os, random, re, struct, subprocess, sys
+import argparse, glob, hashlib, inspect, json, multiprocessing, os, random, re, struct, subprocess, sys
 from unicorn import *
 from unicorn.mips_const import *
 
@@ -549,19 +549,56 @@ NOT_TESTABLE = {'Core_Render': 'render state in s0..s7, handlers through a table
                 'func_800201C4': 'takes the render context in s1'}
 
 
+CACHE_FILE = 'build/difftest_cache.json'
+
+
+def _h(*parts):
+    h = hashlib.sha256()
+    for p in parts:
+        h.update(p if isinstance(p, bytes) else str(p).encode())
+        h.update(b'|')
+    return h.hexdigest()[:24]
+
+
+def cache_key(n, addr, fsize):
+    """Hash of everything that decides the result of a test of `n` except the callee prototypes (stored as deps):
+    original and C bytes of the slot (and the overflow copy), real callees, the setup, difftest.py and the run parameters."""
+    off = (addr & 0x1fffffff) + HDR - (BASE - RAM_BASE)
+    parts = [G['orig'][off:off + fsize], G['new'][off:off + fsize]]
+    info = G['ovf_funcs'].get(n)
+    if info:
+        o = info['addr'] - G['ovf_base']
+        parts.append(G['ovf'][o:o + info['size']])
+    for rn in sorted(REAL_FUNCS):                   # real callees run their bytes in both images
+        ra_ = G['byname'].get(rn)
+        if ra_ is None: continue
+        sz = max(G['syms'].get(ra_, (rn, 4))[1], 4)
+        o2 = (ra_ & 0x1fffffff) + HDR - (BASE - RAM_BASE)
+        parts += [rn, G['orig'][o2:o2 + sz], G['new'][o2:o2 + sz]]
+    try: setup = inspect.getsource(SETUPS[n]) if n in SETUPS else ''
+    except (OSError, TypeError): setup = '?'
+    parts += [setup, STACK_ARGS.get(n, ''), repr(G['protos'].get(n)), G['self_hash'], G['s']]
+    return _h(*parts)
+
+
 def test_function(n):
     """Run the differential test for one function; returns (text, failed)."""
     if n in NOT_TESTABLE:
-        return '%-28s SKIP (not testable: %s)' % (n, NOT_TESTABLE[n]), False
+        return '%-28s SKIP (not testable: %s)' % (n, NOT_TESTABLE[n]), False, None
     protos, syms, sym, ranges, new = G['protos'], G['syms'], G['sym'], G['ranges'], G['new']
     out = []
     if n not in protos:
-        return '%-28s no prototype found in include/*.h or src/reimpl/*.c' % n, True
+        return '%-28s no prototype found in include/*.h or src/reimpl/*.c' % n, True, None
     addr = G['byname'][n]
     fsize = max(syms.get(addr, (n, 4))[1], 4)
     lo = addr & 0x1fffffff
     if not any(st < lo + fsize and lo < en for st, en in G['ranges']):      # the whole slot, not only its first byte
-        return '%-28s SKIP (not reimplemented: original and C are identical here)' % n, False
+        return '%-28s SKIP (not reimplemented: original and C are identical here)' % n, False, None
+    key = cache_key(n, addr, fsize)
+    hit = G['cache'].get(n)
+    if hit and hit['key'] == key and hit['n'] >= G['n']             and all(repr(protos.get(c)) == d for c, d in hit['deps'].items()):
+        return '%-28s OK (cached: %d runs)' % (n, hit['n']), False, None
+    callees = set()
     stubs = Stubs()
     for k in list(protos):
         if k.startswith('@'):
@@ -597,6 +634,7 @@ def test_function(n):
         rb = execute(ram_n, stubs, protos, addr, seed, args, rets, saved, protos[n])
         if os.environ.get('DIFFTEST_TRACE') and t < int(os.environ['DIFFTEST_TRACE']):      # what the runs call, to check a setup
             out.append('  trace seed=%d args=%s: %s' % (seed, [hex(x) for x in ra['args']], [c[0] for c in ra['trace']]))
+        callees.update(c[0] for c in ra['trace'] if isinstance(c[0], str))
         halted += ra['halted']; faults += ra['fault']
         if ra['fault']:
             kk = '%s @%08X' % (ra['faultmsg'][:40], ra['last_pc'])
@@ -623,7 +661,10 @@ def test_function(n):
                     out.append('    new  %s: %s' % (k, str(rb.get(ka))[:300]))
     out.append('%-28s %s  (%d runs, %d halted, %d faults)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, G['n'], halted, faults))
     if fault_kinds: out.append('    fault kinds (original): %s' % fault_kinds)
-    return '\n'.join(out), bool(fails)
+    entry = None
+    if not fails:                                   # only passes are cached: a failure is always re-run
+        entry = dict(key=key, n=G['n'], deps={c: repr(protos.get(c)) for c in sorted(callees)})
+    return '\n'.join(out), bool(fails), entry
 
 
 def main():
@@ -632,10 +673,15 @@ def main():
     ap.add_argument('-n', type=int, default=3000)
     ap.add_argument('-s', type=int, default=1)
     ap.add_argument('-j', type=int, default=os.cpu_count() or 1, help='worker processes (default: all cores)')
+    ap.add_argument('--no-cache', action='store_true', help='ignore and do not update build/difftest_cache.json (passes are cached per function)')
     a = ap.parse_args()
     protos = load_protos()
     syms = load_symbols()
-    G.update(protos=protos, syms=syms, byname={n: ad for ad, (n, sz) in syms.items()}, sym=load_all_symbols(), n=a.n, s=a.s)
+    G.update(protos=protos, syms=syms, byname={n: ad for ad, (n, sz) in syms.items()}, sym=load_all_symbols(), n=a.n, s=a.s,
+             self_hash=_h(open(__file__, 'rb').read()), cache={})
+    if os.path.exists(CACHE_FILE) and not a.no_cache:
+        try: G['cache'] = json.load(open(CACHE_FILE))
+        except (OSError, ValueError): pass
     names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
     G['orig'] = open('build/main.bin', 'rb').read()
     G['new'] = open('build/main_reimpl.bin', 'rb').read()
@@ -647,14 +693,18 @@ def main():
     bad = 0
     if a.j > 1 and len(names) > 1:
         with multiprocessing.get_context('fork').Pool(min(a.j, len(names))) as pool:
-            for text, failed in pool.imap(test_function, names):
+            for nm, (text, failed, entry) in zip(names, pool.imap(test_function, names)):
                 print(text, flush=True)
                 bad += failed
+                if entry: G['cache'][nm] = entry
     else:
         for n in names:
-            text, failed = test_function(n)
+            text, failed, entry = test_function(n)
             print(text, flush=True)
             bad += failed
+            if entry: G['cache'][n] = entry
+    if not a.no_cache:
+        json.dump(G['cache'], open(CACHE_FILE, 'w'), indent=0)
     sys.exit(1 if bad else 0)
 
 
