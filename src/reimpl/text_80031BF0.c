@@ -2811,21 +2811,6 @@ int func_8003853C(Fsm *f)
     return (s16)func_80037EEC(f);
 }
 
-/* One entry of the table of running effects (0x2C bytes, D_8007C888, at most 0x28 of them). */
-typedef struct SpawnRec {
-    u8 *who;                     /* 0x00: the object that spawned it */
-    u32 *model;                  /* 0x04 */
-    u32 w08;
-    u32 wC;
-    u32 w10;
-    u32 w14;
-    u16 sub[3];                  /* 0x18 */
-    u16 pad1E;
-    u32 w20;                     /* 0x20: extra angles (offset 0xAE) of the effect */
-    u16 h24;
-    u16 h26;
-    u32 fn;                      /* 0x28: state function of the effect */
-} SpawnRec;
 extern SpawnRec D_8007C888[];
 
 /* Starts the effect with the model `kind` for the object `who`: finds the model, checks that it has a record

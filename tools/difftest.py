@@ -178,7 +178,7 @@ def _fill_u16(m, a):
 
 def _apply_matrix_lv(m, a):
     """ApplyMatrixLV(&matrix, &in, &out): the GTE result is a vector that the callers branch on (z in front of the camera)."""
-    vals = [m.rng.choice([0, 1, -1, 0x100, 0x7FFF, -0x8000, m.rng.randrange(-3000, 3000), m.rng.getrandbits(32)]) & 0xffffffff for _ in range(3)]
+    vals = [m.rng.choice([0, 1, -1, 0x100, 0x7FFF, -0x8000, 0x1500, 0x1501, 0x14FF, 0x2A00, 0x2A01, 0x29FF, m.rng.randrange(-3000, 3000), m.rng.getrandbits(32)]) & 0xffffffff for _ in range(3)]
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<III', *vals))
 
 
@@ -199,7 +199,7 @@ def _start_pos(m, a):
 
 NATIVE = {'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30', 'Memory_GetStats'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
+REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
 def fit_ret(ret, val):

@@ -10,7 +10,7 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
     FileSlot *slot;
     FileRequest *req;
 
-    slot = func_80050364(func_8003BEC4, -1);
+    slot = func_80050364((FileCb)func_8003BEC4, -1);
     if (slot == NULL) {
         return slot;
     }

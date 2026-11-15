@@ -1254,3 +1254,6 @@ STACK_ARGS.update(_FONT_STACK_ARGS)
 from difftest_setups_slots import SETUPS as _SLOTS_SETUPS, STACK_ARGS as _SLOTS_STACK_ARGS    # noqa: E402
 SETUPS.update(_SLOTS_SETUPS)
 STACK_ARGS.update(_SLOTS_STACK_ARGS)
+from difftest_setups_models import SETUPS as _MODELS_SETUPS, STACK_ARGS as _MODELS_STACK_ARGS    # noqa: E402
+SETUPS.update(_MODELS_SETUPS)
+STACK_ARGS.update(_MODELS_STACK_ARGS)

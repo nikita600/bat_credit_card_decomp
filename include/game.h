@@ -215,7 +215,8 @@ typedef struct FileSlot {
 } FileSlot;
 
 typedef void (*FileCb)(void);
-void func_8003BEC4(void);
+int func_8003BEC4(FileSlot *slot);
+typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by func_8003BEC4 */
 FileSlot *func_80050364(FileCb cb, int arg);
 void func_80050494(FileSlot *slot);
 
@@ -1280,8 +1281,40 @@ void func_8003998C(const s32 *pos, u8 *obj, u8 *rec);
 
 int func_8003853C(Fsm *f);
 
-struct SpawnRec;
+/* One entry of the table of running effects (0x2C bytes, D_8007C888, at most 0x28 of them). */
+typedef struct SpawnRec {
+    u8 *who;                     /* 0x00: the object that spawned it */
+    u32 *model;                  /* 0x04 */
+    u32 w08;
+    u32 wC;
+    u32 w10;
+    u32 w14;
+    u16 sub[3];                  /* 0x18 */
+    u16 pad1E;
+    u32 w20;                     /* 0x20: extra angles (offset 0xAE) of the effect */
+    u16 h24;
+    u16 h26;
+    u32 fn;                      /* 0x28: state function of the effect */
+} SpawnRec;
 struct SpawnRec *func_800397CC(u8 *who, int kind);
+/* source/core/models.c neighbours: model records, spawn helpers (text_8003B1C0.c) */
+void LoadMcdModels(u32 mode);
+void func_8003B2AC(u32 mode);
+void *func_8003B36C(u32 id);
+u16 func_8003B3B4(u32 id, u32 clear, u32 set);
+struct SpawnRec *func_8003B404(u8 *who, u32 kind, u32 arg);
+void func_8003B424(struct SpawnRec *rec, u8 *obj);
+void func_8003B4AC(u8 *who, u8 *obj, u32 kind, u32 unused, u32 arg5);
+struct SpawnRec *func_8003B598(u32 unused, u8 *who, u32 kind, u32 arg);
+void func_8003B5C0(int x, int y, u32 id, void *matrix, u8 *buf, int flag);
+void func_8003B7B4(u8 *who, u32 arg);
+void func_8003B818(struct MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u32 a5);
+void func_8003B9F0(Fsm *f, u32 *obj, u32 *obj2, s16 *offset);
+void func_8003BAFC(const u8 *a, const u8 *obj, s16 *out16, s32 *out32);
+void func_8003BC64(int model, u8 *cell, u8 *obj, int a);
+void func_8003BD80(struct ModelEntry *entry, u8 *obj);
+void func_8003BE30(int model, u8 *obj);
+
 
 void func_80039D64(RenderReq *req, struct SpawnRec *rec);
 void func_80039ED4(RenderReq *req, struct SpawnRec *rec);
