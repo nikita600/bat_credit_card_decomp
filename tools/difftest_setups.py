@@ -1269,3 +1269,6 @@ STACK_ARGS.update(_PRIMS_STACK_ARGS)
 from difftest_setups_queue import SETUPS as _QUEUE_SETUPS, STACK_ARGS as _QUEUE_STACK_ARGS    # noqa: E402
 SETUPS.update(_QUEUE_SETUPS)
 STACK_ARGS.update(_QUEUE_STACK_ARGS)
+from difftest_setups_ovl4 import SETUPS as _OVL4_SETUPS, STACK_ARGS as _OVL4_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL4_SETUPS)
+STACK_ARGS.update(_OVL4_STACK_ARGS)

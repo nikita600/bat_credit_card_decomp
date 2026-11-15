@@ -6,8 +6,8 @@
  *   1 = enemy (UFO), 2 = enemy bullet, 3 = player bullet, 4 = player, 5 = explosion, 0 = star.
  * Positions are in 1/16 pixel units (the screen is 320 x 240).
  *
- * NOT VERIFIED YET: builds with `make reimpl-ovl4` and several functions are proved by symeq / pass difftest -m ovl4,
- * but the rest needs setups (D_8001F73C, the NostGame) first; the base 0x8001E000 of OVERLAY4 is unconfirmed too. */
+ * Verified: `make reimpl-ovl4`, `difftest.py -m ovl4 -n 1500` (setups: tools/difftest_setups_ovl4.py) and a mutation check
+ * of every function. The base 0x8001E000 of OVERLAY4 is unconfirmed. */
 #include "game.h"
 
 typedef struct NostObj {
@@ -73,7 +73,13 @@ extern u16 D_80082B48[];
 #define SLOT_NEW(cb)            ((NostSlot *)func_80050364((FileCb)(cb), -1))
 
 /* Hooks the primitive into the ordering table slot `n` of the current table. */
-#define PRIM_LINK_AT(p, n)      AddPrim((u32 *)D_8006A08C + (n), (p))
+#define PRIM_LINK_AT(p, n) \
+    do { \
+        u32 *ot_ = (u32 *)D_8006A08C + (n); \
+        u32 *tag_ = (u32 *)(p); \
+        *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF); \
+    } while (0)
 
 extern u32 D_800D1D5C FAR_DATA;           /* high score, kept in the EXE */
 extern const char D_8001E1A8[];  /* "source/overlay4/nostalga.c" */
