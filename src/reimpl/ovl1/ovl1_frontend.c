@@ -74,8 +74,8 @@ void func_8008E220(void)
     D_800965CA = RD16(D_80096E78, 2);
     D_800965DC = RD16(D_80096EA8, 0);
     D_800965DE = RD16(D_80096EA8, 2);
-    func_800960D4(D_800965BC);
-    func_800960D4(D_800965D0);
+    func_800960D4((Ovl1Grad *)D_800965BC);
+    func_800960D4((Ovl1Grad *)D_800965D0);
     func_800960A0(0, 0);
     func_800960C4(0);
     func_80096350();

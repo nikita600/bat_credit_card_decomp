@@ -101,8 +101,6 @@ extern u16 D_800965C8 FAR_DATA, D_800965CA FAR_DATA, D_800965DC FAR_DATA, D_8009
 extern u8 D_800965BC[] FAR_DATA, D_800965D0[] FAR_DATA;
 extern char *D_80071E2C FAR_DATA;
 
-void func_800960D4(void *a);
-void func_80095BFC(void *a);
 void func_8008E220(void);
 void func_80041630(void);
 extern u16 D_80096EE6 FAR_DATA, D_80096ECC FAR_DATA, D_80096456 FAR_DATA;
@@ -267,6 +265,61 @@ extern u8 D_800966D4[] FAR_DATA;        /* rotation angles (SVECTOR) of the menu
 extern u8 D_8008CFDC[] FAR_DATA;
 long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 void func_800934D0(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex, const u8 *rgb, int scale, u16 mode);
+
+extern char *D_80096704[] FAR_DATA;      /* 0x6B credits lines */
+void func_80094E28(void);
+extern char D_8008D618[] FAR_DATA;
+void func_80094D08(void *movie, int timeout);
+int func_8004E544(void *entry, int w, int h);
+extern u16 D_800A80F0[] FAR_DATA;       /* 256 colour palette being animated */
+extern u16 D_800A80DA FAR_DATA, D_800A80DC FAR_DATA;
+extern char D_8008D640[] FAR_DATA;
+typedef struct Ovl1Grad {        /* request of func_800960D4: a looping colour gradient to a palette */
+    s32 n;                       /* 0x00: number of key colours (a power of two) */
+    const u8 *keys;              /* 0x04: n key colours, 4 bytes each (r, g, b, unused) */
+    u16 *dst;                    /* 0x08: copy of the palette (NULL = none) */
+    u16 x, y;                    /* 0x0C, 0x0E: CLUT position in VRAM */
+    u16 flag;                    /* 0x10: set bit 15 (semi transparent) on every colour */
+} Ovl1Grad;
+extern u16 D_800A82F0 FAR_DATA, D_800A82F2 FAR_DATA;
+void func_800960D4(Ovl1Grad *g);
+void func_80095BFC(Ovl1Blit *b);
+int func_80095DA0(u16 *obj);
+void func_80095F2C(u8 *obj, int n);
+int LoadClut(const u16 *clut, int x, int y);
+void func_800960A0(u16 a, u16 b);
+void func_800960C4(u16 a);
+void func_80096350(void);
+extern u8 D_80061BFC[] FAR_DATA;        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */
+int func_80021C38(void *prim, u32 ot, int flag);
+void SetPolyFT4(void *prim);
+void func_80095028(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex, int scale, int z);
+int func_80095298(void *slot);
+void func_80095480(void);
+typedef struct Ovl1Spin {        /* data block of a spinning logo object (FileSlot::request) */
+    u8 pad00[0x10];
+    u16 rot[3];                  /* 0x10: rotation angles */
+    u8 pad16[0x26];
+    s32 pos;                     /* 0x3C: distance (0x1000 - pos is the depth) */
+    s32 bright;                  /* 0x40: brightness / ramp counter */
+    s32 spin;                    /* 0x44: spin speed */
+    s32 wobble;                  /* 0x48 */
+    u8 *tex;                     /* 0x4C: texture record */
+} Ovl1Spin;
+typedef struct Ovl1List { u32 a, b, c; s32 count; } Ovl1List;
+extern u8 D_8009691C[] FAR_DATA, D_8008D630[] FAR_DATA, D_8008D638[] FAR_DATA;
+void *func_80050690(void);
+void func_800506E4(void *list);
+extern u8 D_800A80E0[4] FAR_DATA;       /* plasma: edge midpoint colours: top, right, bottom, left */
+extern u8 D_800A80E4 FAR_DATA, D_800A80E6 FAR_DATA, D_800A80E7 FAR_DATA, D_800A80EC FAR_DATA;
+extern s32 D_800A80E8 FAR_DATA;
+extern u16 D_80096944 FAR_DATA;
+u8 func_80095658(u16 x, u16 y);
+void func_80095684(u16 x, u16 y, u8 v);
+int func_800956AC(u8 a, u8 b);
+int func_8009563C(int x0, int y0, int x1, int y1);
+void func_800957B4(int x0, int y0, int x1, int y1);
+void func_8003D730(int x, int y, int w, int h);
 
 void func_8004B3E4(int x, char *s);
 void func_80093088(int a);

@@ -3,11 +3,11 @@
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 
-STACK_ARGS = {'TransMatrix': {0: 0, 1: 12}, 'SetTransMatrix': {0: 0}, 'SetRotMatrix': {0: 18}, 'RotTransPers4': {8: 0, 9: 0},
+STACK_ARGS = {'func_80095028': {0: 0, 2: 3}, 'TransMatrix': {0: 0, 1: 12}, 'SetTransMatrix': {0: 0}, 'SetRotMatrix': {0: 18}, 'RotTransPers4': {8: 0, 9: 0},
               'func_800934D0': {0: 0, 4: 4}, 'func_800932D8': {0: 0}, 'func_8004C4C8': {2: 8, 3: 8}, 'LoadAverageCol': {0: 3, 1: 3, 4: 0}, 'LoadAverage12': {0: 12, 1: 12, 4: 0},
               'func_8003B5C0': {3: [(0, 18), (20, 12)], 4: 3}}          # two RECTs on the stack
 
-DEEP_ARGS = {'RotTransPers4': {0: 8, 1: 8, 2: 8, 3: 8}, 'func_800934D0': {1: 6, 4: 4}, 'func_80095BFC': {0: 0x24}, 'func_800960D4': {0: 0x10}}        # the blit request block D_80096DE8 (compared at every call)
+DEEP_ARGS = {'func_80095028': {1: 6}, 'RotTransPers4': {0: 8, 1: 8, 2: 8, 3: 8}, 'func_800934D0': {1: 6, 4: 4}, 'func_80095BFC': {0: 0x24}, 'func_800960D4': {0: 0x10}}        # the blit request block D_80096DE8 (compared at every call)
 
 
 def _char(ctx):
@@ -740,7 +740,192 @@ def _fly_out(ctx):
     ctx.w16(e + 0xA, rng.choice([0, 0x10, 0x20, 0x100, 0xFFFF, 2 * d, 2 * d + 1, 2 * d - 1, rng.randrange(0, 0x400)]) & 0xFFFF)
 
 
+def _credits(ctx):
+    """func_80094E28(): the loop ends when the pad word D_80082B48[0] has a pressed exit button; the setup presses one (or both) of them at
+    the N-th pad poll. Long runs (N up to 220 frames) let the scroll position reach the last credit lines and the speed limits."""
+    rng = ctx.rng
+    n = rng.choice([1, 2, 3, 5, 9, 30, 60, 60, 220, 220])
+    ctx.rets['@pad_exit_after'] = n
+    ctx.rets['@insn_limit'] = 8000000
+    m1, m2 = 1 << rng.randrange(16), 1 << rng.randrange(16)
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 27, m1)
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 35, m2)
+    ctx.rets['@pad_exit_value'] = rng.choice([~m1 & 0xFFFF, ~m2 & 0xFFFF, ~(m1 | m2) & 0xFFFF])
+    ctx.w16(ctx.sym['D_80082B48'], 0xFFFF)
+    k1, k2 = 1 << rng.randrange(16), 1 << rng.randrange(16)
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 30, k1)
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 31, k2)
+    ctx.w16(ctx.sym['D_80082B48'] - 2, rng.choice([0xFFFF, ~k1 & 0xFFFF, ~k2 & 0xFFFF, ~k1 & ~k2 & 0xFFFF, rng.getrandbits(16)]))
+
+
+def _plasma(ctx):
+    """func_800957B4(x0, y0, x1, y1): small rectangles (the recursion makes 4^levels calls); pixel reads / noise come from stubs."""
+    rng = ctx.rng
+    x0 = rng.randrange(0, 20)
+    ctx.args[0] = x0
+    ctx.args[1] = rng.randrange(0, 20)
+    ctx.args[2] = x0 + rng.choice([0, 1, 2, 3, 4, 5, 8, 9, 12])
+    ctx.args[3] = ctx.args[1] + rng.choice([0, 1, 2, 3, 4, 8, 12])
+    ctx.w16(ctx.sym['D_80096944'], rng.choice([0, 1]))
+    ctx.rets['func_80095658'] = lambda m: 0 if m.rng.random() < 0.5 else m.rng.getrandbits(8)
+    ctx.rets['func_800956AC'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['func_8009563C'] = lambda m: m.rng.randrange(-5, 40) & 0xFFFFFFFF
+    ctx.rets['func_8009571C'] = lambda m: m.rng.getrandbits(8)
+
+
+def _logo_draw(ctx):
+    """func_80095028(out, rot, rgb, tex, scale, z)."""
+    rng = ctx.rng
+    _quad_env(ctx)
+    ctx.rets['func_80021C38'] = lambda m: m.rng.choice([0, 0, 1, 2, 5])
+    rot = ctx.scratch(8)
+    ctx.wbytes(rot, bytes(rng.getrandbits(8) for _ in range(8)))
+    tex = ctx.scratch(16)
+    ctx.wbytes(tex, bytes(rng.getrandbits(8) for _ in range(16)))
+    rgb = ctx.scratch(8)
+    ctx.wbytes(rgb, bytes(rng.getrandbits(8) for _ in range(4)))
+    ctx.args[:6] = [ctx.scratch(8), rot, rgb, tex, rng.choice([0, 1, 0x800, 0x1000, 0x7FFF, 0xFFFF, 0x8000, rng.getrandbits(16)]),
+                    rng.choice([0, 0x800, 0x1000, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)])]
+
+
+def _logo_spin(ctx):
+    """func_80095298(slot): slot state and the logo object (Ovl1Spin)."""
+    rng = ctx.rng
+    _quad_env(ctx)
+    ctx.rets['func_80021C38'] = lambda m: 0
+    o = ctx.hscratch(0x60)
+    for off in range(0, 0x60, 4):
+        ctx.w32(o + off, rng.choice([0, 1, rng.getrandbits(16)]))
+    ctx.w16(o + 0x10, rng.getrandbits(16))
+    ctx.w16(o + 0x12, rng.getrandbits(16))
+    ctx.w16(o + 0x14, rng.choice([0, 0, 0, 0x10, 0xFFF, 0x1000, 0xFFF0, rng.getrandbits(16)]))
+    ctx.w32(o + 0x3C, rng.choice([0, 0x12B, 0x12C, 0x13F, 0x140, 0x141, 0xE60, 0xE61, 0xE74, 0xE75, 0x1000, 0x7FFFFFFF, rng.randrange(0, 0x1000)]))
+    ctx.w32(o + 0x40, rng.choice([0, 9, 0xA, 0xB, 0xC7, 0xC8, 0xC9, rng.randrange(0, 0xE0)]))
+    ctx.w32(o + 0x44, rng.choice([0, 0, 0x40, -0x40, 0x7FF, 5, rng.getrandbits(12)]) & 0xFFFFFFFF)
+    ctx.w32(o + 0x48, rng.choice([0, 1, 0x1FDE, 0x1FDF, 0x1FE0, 0x1FFF, 0x2000, 0x2001, rng.randrange(0, 0x2200)]))
+    ctx.w32(o + 0x4C, ctx.hscratch(0x20))
+    s = ctx.hscratch(0x40)
+    ctx.w16(s + 0x32, rng.choice([3, 0x1B, 0x1B, 0x1C, 0x1D, 0, 2, 0x1E]))
+    ctx.w32(s + 0x38, o)
+    ctx.args[0] = s
+
+
+def _logo_scene(ctx):
+    """func_80095480(): the logo scene loop; slots and the list come from stubs, the list empties at the N-th func_800509EC."""
+    rng = ctx.rng
+    lst = ctx.hscratch(0x10)
+    ctx.w32(lst + 0xC, rng.choice([0, 1, 2]))
+    ctx.rets['func_80050690'] = lambda m: lst
+    slots = []
+    for _ in range(2):
+        o = ctx.hscratch(0x60)
+        s = ctx.hscratch(0x40)
+        ctx.w32(s + 0x38, o)
+        slots.append(s)
+    state = {'i': 0}
+    def next_slot(m):
+        v = slots[m.slot_i % 2] if hasattr(m, 'slot_i') else slots[0]
+        m.slot_i = getattr(m, 'slot_i', 0) + 1
+        return v
+    ctx.rets['func_80050364'] = next_slot
+    tex = ctx.hscratch(0x40)
+    ctx.rets['Texture_GetUnkOffset'] = lambda m: tex
+    ctx.rets['@list_done_after'] = rng.choice([1, 2, 3, 6])
+    ctx.rets['@pad_exit_after'] = rng.choice([1, 2, 3, 5])
+    m1, m2, m3 = [1 << k for k in rng.sample(range(16), 3)]
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 27, m1)
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 35, m2)
+    ctx.w16(ctx.sym['D_80082B48'] + 2 * 26, m3)
+    ctx.w16(ctx.sym['D_80082B48'], rng.choice([0xFFFF, ~m1 & 0xFFFF, ~m2 & 0xFFFF, ~m3 & 0xFFFF, rng.getrandbits(16)]))
+    ctx.rets['@pad_exit_value'] = ctx.r32(ctx.sym['D_80082B48']) & 0xFFFF
+
+
+def _plasma_gen(ctx):
+    """func_80095BFC(b): request block of 0x24 bytes (corner rectangle as words, four corner colours, noise words, VRAM position)."""
+    rng = ctx.rng
+    _fill_map(ctx)
+    b = ctx.scratch(0x28)
+    for off in range(0, 0x28, 4):
+        ctx.w32(b + off, rng.getrandbits(32))
+    for off in (0, 4, 8, 0xC):
+        ctx.w32(b + off, rng.choice([0, 1, 0x80, 0xFF, 0x100, rng.getrandbits(16), rng.getrandbits(32)]))
+    ctx.args[0] = b
+    ctx.rets['@insn_limit'] = 2000000       # the byte loop of the C version needs ~330000 instructions
+
+
+def _pal_step(ctx):
+    """func_80095DA0(obj): obj = (src pointer, _, step, pos) with u16 step / pos."""
+    rng = ctx.rng
+    obj = ctx.scratch(8)
+    src = ctx.hscratch(0x400)
+    ctx.wbytes(src, bytes(rng.getrandbits(8) for _ in range(0x400)))
+    ctx.w32(obj, src)
+    ctx.w16(obj + 4, rng.choice([0, 1, 2, 0x10, 0x80, 0xFF, 0x100, 0x101]))
+    ctx.w16(obj + 6, rng.choice([0, 1, 0x7F, 0xF0, 0xFF, 0x100, 0x101, 0xFFFF, rng.randrange(0, 0x100)]))
+    ctx.wbytes(ctx.sym['D_800A80F0'], bytes(rng.getrandbits(8) for _ in range(0x300)))
+    ctx.w16(ctx.sym['D_80096946'], rng.choice([0, 1]))
+    ctx.w16(ctx.sym['D_800A80DA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_800A80DC'], rng.getrandbits(16))
+    ctx.args[0] = obj
+
+
+def _pal_rotate(ctx):
+    rng = ctx.rng
+    obj = ctx.scratch(0x10)
+    pal = ctx.hscratch(0x200)
+    ctx.wbytes(pal, bytes(rng.getrandbits(8) for _ in range(0x200)))
+    ctx.w32(obj + 8, pal)
+    ctx.w16(obj + 0xC, rng.getrandbits(16))
+    ctx.w16(obj + 0xE, rng.getrandbits(16))
+    ctx.args[0] = obj
+    ctx.args[1] = rng.choice([1, 2, 0x10, 0x7E, 0x7F, rng.randrange(1, 0x80), 0, 0x80, 0xFFFF, -1 & 0xFFFFFFFF])
+
+
+def _gradient(ctx):
+    """func_800960D4(g): n key colours (n != 0, steps = 0x100 / n != 0), destination palette or none."""
+    rng = ctx.rng
+    n = rng.choice([1, 2, 4, 8, 16, 32, 64, 128, 256, 3, 5, 6, 7, 100])
+    g = ctx.scratch(0x18)
+    keys = ctx.hscratch(0x400)
+    ctx.wbytes(keys, bytes(rng.choice([0, 0xFF, 0x80, rng.getrandbits(8)]) for _ in range(4 * 256)))
+    dst = ctx.hscratch(0x600) if rng.random() < 0.7 else 0
+    ctx.w32(g, n)
+    ctx.w32(g + 4, keys)
+    ctx.w32(g + 8, dst)
+    ctx.w16(g + 0xC, rng.getrandbits(16))
+    ctx.w16(g + 0xE, rng.getrandbits(16))
+    ctx.w16(g + 0x10, rng.choice([0, 0, 1, 0xFFFF]))
+    ctx.w16(ctx.sym['D_80096946'], rng.choice([0, 1]) if dst else 0)
+    ctx.w16(ctx.sym['D_80096948'], rng.choice([0, 1]))
+    ctx.w16(ctx.sym['D_8009694A'], rng.getrandbits(16))
+    ctx.wbytes(ctx.sym['D_800A80F0'], bytes(rng.getrandbits(8) for _ in range(0x400)))
+    ctx.args[0] = g
+    ctx.rets['@insn_limit'] = 1000000
+
+
+def _movie_screen(ctx):
+    rng = ctx.rng
+    ctx.args[0] = ctx.scratch(0x40)
+    ctx.args[1] = rng.choice([0, 60, 0xFFFFFFFF, rng.getrandbits(32)])
+    ctx.rets['func_8004C5B0'] = lambda m: m.rng.choice([0, 1, 0xFFFF0001 & 0xFFFFFFFF])
+    ctx.rets['func_8004E544'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
+    for k in range(2):
+        b = ctx.sym['D_80072078'] + 0xB8 * k
+        for off in (0x70, 0x72):
+            ctx.w16(b + off, rng.getrandbits(16))
+
+
 SETUPS = {
+    'func_80094D08': _movie_screen,
+    'func_800960D4': _gradient,
+    'func_80095BFC': _plasma_gen,
+    'func_80095DA0': _pal_step,
+    'func_80095F2C': _pal_rotate,
+    'func_80095028': _logo_draw,
+    'func_80095298': _logo_spin,
+    'func_80095480': _logo_scene,
+    'func_800957B4': _plasma,
+    'func_80094E28': _credits,
     'func_800934D0': _sprite3d,
     'func_8009248C': _fly_out,
     'func_80092E14': _list_update,

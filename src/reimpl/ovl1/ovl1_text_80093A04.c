@@ -429,3 +429,29 @@ void func_80094CA8(void *movie, int timeout)
     r[1].h = 256;
     func_8004C4C8(func_80094C54, (MovieDesc *)movie, &r[0], &r[0], timeout);
 }
+
+// 0x80094D08
+/* Play a movie at the top of the screen with a temporary 320 x 256 VRAM area: allocate the area (fatal error when it does not fit),
+ * play the movie `movie` with the standard abort callback (func_80094C54), the source rectangle being the allocated area and the
+ * target the current display buffer's view, then release the area. `timeout` is passed through. */
+void func_80094D08(void *movie, int timeout)
+{
+    u8 entry[0x28];
+    Rect src, dst;
+    int buf = func_8004C5B0();
+
+    func_8004DB24((Rect *)entry);
+    if ((u16)func_8004E544(entry, 0x140, 0x100) == 0) {
+        CORE_FAIL(D_8008D618, 0x183);
+    }
+    src.x = ((Rect *)entry)->x;
+    src.y = ((Rect *)entry)->y;
+    src.w = 0x140;
+    src.h = 0x100;
+    dst.x = D_80072078[(s16)buf].view.x;
+    dst.y = D_80072078[(s16)buf].view.y;
+    dst.w = 0x140;
+    dst.h = 0x100;
+    func_8004C4C8(func_80094C54, (MovieDesc *)movie, &src, &dst, timeout);
+    func_8004E60C(entry);
+}

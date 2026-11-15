@@ -218,6 +218,30 @@ def _dev_info(m, a):
     m.uc.reg_write(REG(2), m.rng.choice([0, 1, 1, 1, 1, 0x10000, 0x10001]))
 
 
+def _pad_poll(m, a):
+    """func_80043C18() (read the pads): does nothing, unless a setup asks for '@pad_exit_after' = N: then the N-th call presses every
+    button of pad word D_80082B48[0] (so loops that wait for a button end)."""
+    n = m.rets.get('@pad_exit_after')
+    if n:
+        m.polls = getattr(m, 'polls', 0) + 1
+        if m.polls >= n:
+            m.uc.mem_write(0x80082B48 & 0x1fffffff, struct.pack('<H', m.rets.get('@pad_exit_value', 0)))
+
+
+def _list_update(m, a):
+    """func_800509EC(list): runs the slots of a list; a setup may ask ('@list_done_after' = N) that the list becomes empty at the N-th call."""
+    n = m.rets.get('@list_done_after')
+    if n:
+        m.lcalls = getattr(m, 'lcalls', 0) + 1
+        if m.lcalls >= n:
+            m.uc.mem_write((a[0] + 0xC) & 0x1fffffff, struct.pack('<I', 0))
+
+
+def _vram_entry_init(m, a):
+    """func_8004DB24(&entry): initialises a VRAM area record; its RECT (x, y, w, h) gets defined contents."""
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<4H', *[m.rng.choice([0, 0x140, 0x200, m.rng.getrandbits(10)]) for _ in range(4)]))
+
+
 def _stack5(m):
     return struct.unpack('<I', m.uc.mem_read((m.reg(29) + 16) & 0x1fffffff, 4))[0]
 
@@ -279,7 +303,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
+NATIVE = {'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
