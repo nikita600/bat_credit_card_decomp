@@ -209,6 +209,15 @@ def _frontend_step(m, a):
     m.uc.mem_write(0x80096574 & 0x1fffffff, struct.pack('<I', m.rng.choice([0xE, 0xE, 0xE, 5, 0])))
 
 
+def _dev_info(m, a):
+    """DevInfoFn(a, &buf): the device writes a text (spaces, newlines, a literal backslash-n) into buf and returns non-zero."""
+    texts = [b'', b'HELLO WORLD', b'A VERY LONG LINE OF TEXT THAT WRAPS ' * 4, b'LINE ONE' + bytes([92]) + b'nLINE TWO', b'A B C D E F G H I J K L M N O P',
+             b'X' + bytes([10]) + b'Y' + bytes([10]) * 3 + b'Z', bytes([92]) + b'n' * 3, b' ' * 20 + b'END', b'NO' + bytes([92]) + b'x' + bytes([92])]
+    t = m.rng.choice(texts)[:0x80] + bytes([0])
+    m.uc.mem_write(a[1] & 0x1fffffff, t)
+    m.uc.reg_write(REG(2), m.rng.choice([0, 1, 1, 1, 1, 0x10000, 0x10001]))
+
+
 def _stack5(m):
     return struct.unpack('<I', m.uc.mem_read((m.reg(29) + 16) & 0x1fffffff, 4))[0]
 
@@ -270,7 +279,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
+NATIVE = {'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that

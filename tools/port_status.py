@@ -52,7 +52,7 @@ def ported_map():
     for c in sorted(glob.glob('src/reimpl/**/*.c', recursive=True)):
         t = open(c, encoding='utf8').read()
         base = os.path.basename(c)[:-2]
-        for m in re.finditer(r'//\s*0x[0-9A-Fa-f]+[^\n]*\n(?:\s*(?://[^\n]*|/\*(?:(?!\*/).)*\*/)\s*\n)*[^\n(]*?\b(\w+)\s*\(', t):
+        for m in re.finditer(r'//\s*0x[0-9A-Fa-f]+[^\n]*\n(?:\s*(?://[^\n]*|/\*(?:(?!\*/)[\s\S])*\*/)\s*\n)*[^\n(]*?\b(\w+)\s*\(', t):
             names[m[1]] = base
         for m in re.finditer(r'/\*\s*0x[0-9A-Fa-f]+[^*]*\*/\s*\n[^\n(]*?\b(\w+)\s*\(', t):
             names[m[1]] = base

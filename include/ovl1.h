@@ -61,14 +61,19 @@ extern char *D_80071F64 FAR_DATA, *D_80071F68 FAR_DATA, *D_80071F6C FAR_DATA, *D
 extern char *D_80071DE4 FAR_DATA, *D_80071DE8 FAR_DATA, *D_80071DEC FAR_DATA;
 
 typedef void (*DevCloseFn)(void);
+typedef int (*DevInfoFn)(int a, char *out);
+typedef char *(*DevTextFn)(int id);
 typedef int (*DevStatusFn)(int port);
 typedef int (*DevReadFn)(int port, u32 arg);
 typedef struct DevOps {          /* function table of the memory card / controller device D_800965E4 points to */
     u8 pad00[4];
     DevCloseFn close;            /* 0x04 */
-    u8 pad08[0x14];
+    DevTextFn getText;           /* 0x08 */
+    u8 pad0C[0x10];
     DevStatusFn status;          /* 0x1C */
-    u8 pad20[0x14];
+    u8 pad20[8];
+    DevInfoFn info;              /* 0x28 */
+    u8 pad2C[8];
     DevReadFn read;              /* 0x34 */
 } DevOps;
 extern DevOps *D_800965E4 FAR_DATA;
@@ -91,14 +96,41 @@ extern char *D_80071E2C FAR_DATA;
 
 void func_800960D4(void *a);
 void func_80095BFC(void *a);
-void func_8009196C(void);
 void func_8008E220(void);
 void func_80041630(void);
 extern u16 D_80096EE6 FAR_DATA, D_80096ECC FAR_DATA, D_80096456 FAR_DATA;
 extern s32 D_80096EE0 FAR_DATA, D_800974B8 FAR_DATA;
 extern u8 D_80096EE4 FAR_DATA;
 extern u16 D_80082B46[];
-typedef struct Ovl1Cursor { u8 pad00[0xE]; u16 angle; u8 pad10[8]; } Ovl1Cursor;     /* 0x18 bytes each */
+typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by func_80093088) */
+    char *text;                  /* 0x00 */
+    u8 len;                      /* 0x04: text length */
+    u8 pad05;
+    s16 f06;                     /* 0x06 */
+    s16 f08, f0A;                /* 0x08, 0x0A: position */
+    u8 pad0C[2];
+    u16 angle;                   /* 0x0E */
+    s16 f10, f12;                /* 0x10, 0x12 */
+    u8 pad14[2];
+    u16 f16;                     /* 0x16 */
+} Ovl1Cursor;
+typedef struct Ovl1Screen {      /* screen table entry, 0x10 bytes (D_80096404, 5 entries) */
+    u16 id, pad02;
+    const u16 *items;            /* 0x04: text ids, bit 15 = special text */
+    u16 count;                   /* 0x08 */
+    u16 spacing;                 /* 0x0A */
+    u16 xbase;                   /* 0x0C */
+    u16 pad0E;
+} Ovl1Screen;
+extern Ovl1Screen D_80096404[5] FAR_DATA;
+extern u8 D_80096BB0[] FAR_DATA;
+extern s16 D_80096454 FAR_DATA;
+extern u16 D_80096EEA FAR_DATA;
+PolyFT4 **func_800932D8(PolyFT4 **out, int x, int y, const u8 *tex, const u8 *rgb, int depth);
+void func_80093088(int screen);
+
+/* Hooks the primitive into the ordering table slot `n` of the current table (PsyQ addPrim, no bounds check). */
+#define OVL1_PRIM_LINK_AT(p, n)     do {         u32 *ot_ = (u32 *)D_8006A08C + (n);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
 extern Ovl1Cursor D_80096EF0[] FAR_DATA;
 
 void func_80044460(void);
@@ -129,6 +161,51 @@ void func_80094734(void);
 void func_8008F87C(void);
 void func_8008F98C(void);
 void func_8008FB54(void);
+
+/* Pad state words of the EXE (active low: a pressed button clears its bit) and the button masks of the controls. */
+extern u16 D_80082C2A FAR_DATA, D_80082C2C FAR_DATA;
+extern u16 D_80082C5A FAR_DATA, D_80082C5E FAR_DATA, D_80082C60 FAR_DATA, D_80082C64 FAR_DATA, D_80082C66 FAR_DATA;
+extern u16 D_80082C68 FAR_DATA, D_80082C6A FAR_DATA, D_80082C6C FAR_DATA, D_80082C6E FAR_DATA;
+extern u16 D_800966C8 FAR_DATA, D_800966CA FAR_DATA, D_800966CC FAR_DATA, D_800966CE FAR_DATA, D_800966D0 FAR_DATA, D_800966D2 FAR_DATA;
+void func_80090318(void);
+
+/* PsyQ LINE_G3: gouraud shaded line strip of three points (0x20 bytes). */
+typedef struct LineG3 {
+    u8 tagPad[3];
+    u8 len;
+    u8 r0, g0, b0, code;
+    s16 x0, y0;
+    u8 r1, g1, b1, pad1;
+    s16 x1, y1;
+    u8 r2, g2, b2, pad2;
+    s16 x2, y2;
+    u32 pad;
+} LineG3;
+void SetLineG3(void *prim);
+extern char D_8008CF90[] FAR_DATA;
+void func_800905BC(void);
+
+extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA;
+extern u8 D_80069DEC[] FAR_DATA;
+extern char *D_800974BC FAR_DATA;
+void func_80092CF0(void);
+int func_8009235C(int i);
+void func_800913F4(int pos);
+void func_80091794(void);
+
+extern u16 D_80082B88 FAR_DATA, D_80082B8A FAR_DATA;
+void func_80091810(void);
+
+void func_8008EEDC(void);
+void func_8009196C(void);
+
+extern char D_80096FB0[] FAR_DATA;      /* 6 lines of 128 characters */
+extern u16 D_80082B84 FAR_DATA, D_80082B86 FAR_DATA;
+int func_8008F520(int a);
+void func_80041A7C(void);
+void func_8008E610(void);
+void func_80093054(int a);
+void func_8008F688(int lo, int hi);
 
 void func_8004B3E4(int x, char *s);
 void func_80093088(int a);
