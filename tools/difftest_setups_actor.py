@@ -292,6 +292,140 @@ def actor_release(ctx):
     _dirty_actors(ctx, [0, 1, 2, 3, 0x8001])
 
 
+
+def _list(ctx, ids, end=True):
+    """A list of (id, speed) pairs ended by 0xFFFF; returns its address."""
+    rng = ctx.rng
+    p = ctx.scratch(4 * (len(ids) + 2))
+    for i, v in enumerate(ids):
+        ctx.w16(p + 4 * i, v)
+        ctx.w16(p + 4 * i + 2, rng.getrandbits(16))
+    if end:
+        ctx.w16(p + 4 * len(ids), 0xFFFF)
+        ctx.w16(p + 4 * len(ids) + 2, rng.getrandbits(16))
+    return p
+
+
+def anim_list(ctx):
+    rng = ctx.rng
+    a = ctx.hscratch(0x1300)
+    n = rng.randrange(0, 5)
+    ids = [rng.choice([1, 2, 3, 4, 5]) for _ in range(n)]
+    new = _list(ctx, ids)
+    cur_ids = ids[:] if rng.random() < 0.7 else [rng.choice([1, 2, 3, 4, 5]) for _ in range(rng.randrange(0, 5))]
+    if rng.random() < 0.3 and cur_ids:
+        cur_ids[rng.randrange(len(cur_ids))] = 9
+    cur = _list(ctx, cur_ids)
+    ctx.w32(a + 0x14, cur)
+    ctx.w16(a + 8, rng.choice([0, 1, 2, 3, 4, 7]))
+    ctx.w16(a + 2, rng.choice([ids[0] if ids else 1, 1, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(a, rng.choice([0, 0x200, 0x300, 0x100, rng.getrandbits(16)]))
+    ctx.args[0] = a
+    ctx.args[1] = rng.choice([new, new, new, 0])
+    ctx.rets['func_80027BE4'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
+
+
+def anim_step(ctx):
+    rng = ctx.rng
+    a = ctx.hscratch(0x1300)
+    rec = ctx.scratch(0x20)
+    total = rng.choice([0, 1, 5, 0x10, 0x40, 0x100])
+    ctx.w16(rec, total)
+    ctx.w16(rec + 4, rng.choice([100, 200, 0x400, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
+    cur_ids = [rng.choice([1, 2, 3]) for _ in range(rng.randrange(0, 4))]
+    lst = _list(ctx, cur_ids)
+    flags = rng.getrandbits(16) & ~0x0A3E
+    for bit in (0x20, 0x20, 0x100, 0x2, 0x10, 0x2000, 0x40, 0x800, 0x8, 0x4, 0x10):
+        if rng.random() < 0.5:
+            flags |= bit
+    ctx.w16(a, flags)
+    ctx.w16(a + 2, rng.choice([1, 1, 2, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(a + 4, rng.choice([ONE, ONE, 0x800, rng.getrandbits(16)]))
+    ctx.w16(a + 6, rng.choice([ONE, ONE, 0x800, rng.getrandbits(16)]))
+    ctx.w32(a + 0x8CC, rng.choice([rec, rec, rec, 0]))
+    ctx.w32(a + 0x14, rng.choice([lst, lst, 0]))
+    ctx.w16(a + 8, rng.choice([0, 1, 2, 3, 4, 5]))
+    ctx.w16(a + 0x11C4, rng.choice([0, 1, 2, 5, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(a + 0x11C0, rng.choice([0, 0, 1, 300, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w32(a + 0x10D4, rng.choice([0, 0x100, 0x1000, total << 8, (total << 8) - 1, rng.getrandbits(20)]))
+    for off in (0x10D0, 0x10D2):
+        ctx.w16(a + off, rng.choice([0xFFFE, 0xFFFF, 0, 1]))
+    for off in (0x10D8, 0x10DC, 0x10E0, 0x10E8, 0x10EC, 0x10F0, 0x11C8):
+        ctx.w32(a + off, rng.getrandbits(32))
+    scene = ctx.scratch(0x60)
+    buf = ctx.scratch(0x20)
+    ctx.w32(scene + 0x38, buf)
+    ctx.w16(buf + 0x12, rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.args[0] = a
+    ctx.rets['func_80027BE4'] = lambda m: m.rng.choice([0, 1, 0x10000, m.rng.getrandbits(32)])
+    ctx.rets['func_800271EC'] = lambda m: m.rng.getrandbits(32)
+
+
+def anim_events(ctx):
+    rng = ctx.rng
+    a = ctx.hscratch(0x1300)
+    ev = [0x90 | rng.randrange(16), 0xB0 | rng.randrange(16), 0x41, 0x42, 0x1D, 0x15, 0x1E, 0xFC, 0xFD, 0xFE,
+          rng.getrandbits(8), 0x00]
+    cmds = 0
+    for i in range(3):
+        cmds |= rng.choice(ev) << (8 * i)
+    ctx.args[0] = a
+    ctx.args[1] = cmds
+    ctx.w16(a, rng.getrandbits(16))
+    ctx.w16(a + 2, rng.choice([0xE5, 0xE5, rng.getrandbits(16)]))
+    ctx.w16(a + 0x11B8, rng.getrandbits(16))
+    ctx.w16(a + 0x11C4, rng.getrandbits(16))
+    ctx.w32(a + 0x11BC, rng.getrandbits(32))
+    ctx.w8(ctx.sym['D_8006A038'], rng.getrandbits(8))
+    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+
+
+def anim_keys(ctx):
+    rng = ctx.rng
+    a = ctx.hscratch(0x1300)
+    rec = ctx.scratch(0x60)
+    nkeys = rng.randrange(1, 8)
+    times = sorted(rng.randrange(0, 0xFE) for _ in range(nkeys))
+    times[-1] = 0xFF
+    ctx.w16(rec, rng.choice([0, 5, 9]))
+    ctx.w16(rec + 2, rng.choice([5, 9, 9, 0]) if rng.random() < 0.2 else rng.randrange(10, 20))
+    for i, t in enumerate(times):
+        ctx.w8(rec + 8 + 4 * i, t)
+        for j in range(1, 4):
+            ctx.w8(rec + 8 + 4 * i + j, rng.getrandbits(8))
+    ctx.w32(a + 0x8CC, rec)
+    ctx.w32(a + 0x10D4, rng.choice([0, 0x100, 0x7FF, rng.randrange(0, 0xFD) << 8 | rng.getrandbits(8)]))
+    ctx.w16(a + 0x11C0, rng.choice([0, 0, 0, 1, 0x7FFF, 0x8000, 0xFFFF]))
+    outs = ctx.scratch(0x20)
+    for i in range(4):
+        ctx.w16(outs + 2 * i, rng.getrandbits(16))
+    ctx.args[0] = a
+    ctx.args[1] = outs
+    ctx.args[2] = outs + 2
+    ctx.args[3] = outs + 4
+    ctx.args[4] = outs + 6
+
+
+def anim_pose(ctx):
+    rng = ctx.rng
+    a = ctx.hscratch(0x1300)
+    rec = ctx.scratch(0x20)
+    total = rng.choice([0x10, 0x40, 0x100])
+    ctx.w16(rec, total)
+    ctx.w32(a + 0x8CC, rec)
+    ctx.w32(a + 0x18, rng.getrandbits(32))
+    ctx.w32(a + 0x10D4, rng.choice([0, 0x100, total << 8, rng.randrange(0, total + 20) << 8 | rng.getrandbits(8)]))
+    ctx.w16(a + 0x11C0, rng.choice([0, 0, 0, 1, 0x40, 0x7F, 0xC0, 0xFF, 0x100, 0x300, 0x7FFF, 0xFFFF, 0x8000]))
+    ctx.w16(a + 0x11C2, rng.choice([0, 0x400, 0x2000, 0x7FFF, 0xF000, 0xFC00, rng.randrange(0, 0x3000)]))
+    ctx.w16(a + 0x11BA, rng.getrandbits(16))
+    ctx.w16(a + 0x10D0, rng.choice([0xFFFE, 0xFFFF, 0, 1, 2, rng.getrandbits(16)]))
+    ctx.w16(a + 0x10D2, rng.choice([0xFFFE, 0xFFFF, 0, 1, 2, rng.getrandbits(16)]))
+    ctx.w8(a + 0x11BF, rng.getrandbits(8))
+    ctx.args[0] = a
+    ctx.args[1] = ctx.scratch(0x20)
+    ctx.rets['func_8002847C'] = lambda m: 0
+
 SETUPS = {
     'func_80027688': actor_set,
     'func_800276C0': lambda ctx: None,
@@ -309,6 +443,11 @@ SETUPS = {
     'func_80027F4C': start_move,
     'func_800287B4': follow,
     'func_80026DAC': view_setup,
+    'func_80027E2C': anim_list,
+    'func_80027F9C': anim_step,
+    'func_8002847C': anim_events,
+    'func_800286A4': anim_keys,
+    'func_8002880C': anim_pose,
     'func_80027000': actors_all_reset,
     'func_8002747C': actor_release,
     'func_80026E80': angle_table,
@@ -320,4 +459,5 @@ SETUPS = {
     'func_80027DC4': anim_start,
 }
 
-STACK_ARGS = {}
+# the four output halfwords of func_800286A4 lie on the caller's stack: no content to compare before the call
+STACK_ARGS = {'func_800286A4': {1: 0, 2: 0, 3: 0, 4: 0}}

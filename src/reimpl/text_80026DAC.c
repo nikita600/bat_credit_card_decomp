@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const */
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-jump-tables */
 /* Unattributed code 0x80026DAC-0x80028800: small helpers of the mocap actors (selector tables, IFF handlers that
  * register actor data, pose bookkeeping).
  * Reimplementation (behaviour-equivalent, not byte-matching). */
@@ -535,4 +535,396 @@ u8 *func_8002747C(void)
         }
     }
     return 0;
+}
+
+/* ---- animation lists and the blend step ------------------------------------------------------------------------- */
+
+void func_8009B030(void);
+void func_800282F0(Matrix *a, Matrix *b, Matrix *out, int weight);
+u32 func_800286A4(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4);
+int func_800271EC(MocapObj *obj);
+void func_800287B4(u8 *a);
+
+/* Starts a list of (animation, speed) pairs (4 bytes each, ended by 0xFFFF). When the list begins with the running
+ * animation and goes on, the "continue" flag 0x100 replaces 0x200. The position in the list is kept in +8 / +0x14:
+ * as far as the new list agrees with the old one up to the old position, the position stays. Returns the result of
+ * func_80027BE4 for the first entry (0 if refused or empty). */
+// 0x80027E2C
+int func_80027E2C(u8 *a, const u16 *list)
+{
+    const u16 *cur;
+    const u16 *l;
+    u16 first;
+    int pos, idx, r;
+
+    if (list == 0) {
+        return 0;
+    }
+    first = list[0];
+    if (first == 0xFFFF) {
+        return 0;
+    }
+    if (list[2] != 0xFFFF && first == FLD(a, 2, u16)) {
+        u16 flags = FLD(a, 0, u16);
+
+        if (flags & 0x200) {
+            FLD(a, 0, u16) = (flags & 0xFDFF) | 0x100;
+        }
+    }
+    cur = FLD(a, 0x14, const u16 *);
+    pos = 0;
+    if (*cur != 0xFFFF && *cur == first) {
+        idx = FLD(a, 8, u16);
+        l = list;
+        while (pos < idx) {
+            l += 2;
+            cur += 2;
+            pos++;
+            if (*cur == 0xFFFF || *cur != *l) {
+                break;
+            }
+        }
+    }
+    FLD(a, 8, u16) = pos;
+    FLD(a, 0x14, const u16 *) = list;
+    r = func_80027BE4((MocapObj *)a, list[0], list[1]);
+    if ((u16)r == 0) {
+        return 0;
+    }
+    FLD(a, 8, u16)++;
+    return (u16)r;
+}
+
+/* One step of an actor's animation: counts down the timers, advances the animation time by the step length and follows
+ * the animation list (flags 0x100 / 0x10 / 0x2) at the end of an animation. Returns 1 when the actor has no
+ * animation or was released at the end of its list, else 0 (also when the next entry was started and accepted). */
+// 0x80027F9C
+int func_80027F9C(MocapObj *obj)
+{
+    u8 *a = (u8 *)obj;
+    int started = 0;
+    int step, t;
+    u32 flags;
+
+    if (obj->f8CC == 0) {
+        return 1;
+    }
+    if (!(FLD(a, 0, u16) & 0x20)) {
+        return 1;
+    }
+    if (FLD(a, 0x11C4, s16) > 0) {
+        FLD(a, 0x11C4, u16) = FLD(a, 0x11C4, s16) - 1;
+        if ((s16)FLD(a, 0x11C4, u16) == 0) {
+            FLD(a, 0, u16) &= 0xF7B7;
+        }
+    }
+    if ((FLD(a, 0, u32) & 0xFFFF0840) == 0x10840) {
+        FLD(a, 0, u16) &= 0xF7FF;
+    }
+    if (FLD(a, 0, u32) & 0x48) {
+        return 0;
+    }
+    step = (((s16)FLD(obj->f8CC, 4, u16) / 20 * FLD(a, 4, u16)) / ONE * FLD(a, 6, u16)) / ONE;
+    if (FLD(a, 0x11C0, s16) > 0) {
+        FLD(a, 0x11C0, u16) = FLD(a, 0x11C0, s16) - step;
+        if ((s16)FLD(a, 0x11C0, u16) < 0) {
+            FLD(a, 0x11C0, u16) = 0;
+            if (FLD(a, 0x10D0, u16) == 0xFFFE) {
+                FLD(a, 0x10D0, u16) = 0xFFFF;
+            }
+            if (FLD(a, 0x10D2, u16) == 0xFFFE) {
+                FLD(a, 0x10D2, u16) = 0xFFFF;
+            }
+        }
+    } else {
+        FLD(a, 0x10D4, s32) += step;
+        if (FLD(a, 0, u16) & 0x2000) {
+            FLD(FLD(D_800D26F8[0], 0x38, u8 *), 0x12, u16) += FLD(a, 0x10DC, s32);
+        } else {
+            FLD(a, 0x10E8, s32) += FLD(a, 0x10D8, s32);
+            FLD(a, 0x10EC, s32) += FLD(a, 0x10DC, s32);
+            FLD(a, 0x10F0, s32) += FLD(a, 0x10E0, s32);
+        }
+        FLD(a, 0x11C8, s32) += FLD(a, 0x10E0, s32);
+    }
+    t = FLD(a, 0x10D4, u32) >> 8;
+    flags = FLD(a, 0, u16);
+    if (flags & 0x100) {
+        u16 next = FLD(FLD(a, 0x14, u8 *) + FLD(a, 8, u16) * 4, 0, u16);
+
+        if (next != 0xFFFF) {
+            t = FLD(obj->f8CC, 0, u16);
+            started = 1;
+        }
+        FLD(a, 0, u16) = flags & 0xFEFF;
+    }
+    if (t < (s32)FLD(obj->f8CC, 0, u16)) {
+        return 0;
+    }
+    flags = FLD(a, 0, u16);
+    if (flags & 2) {
+        FLD(a, 0x10D4, u32) = 0;
+        return 0;
+    }
+    if (flags & 0x10) {
+        FLD(a, 0, u16) = flags | 8;
+        FLD(a, 0x10D4, u32) = (FLD(obj->f8CC, 0, u16) - 1) << 8;
+        return 0;
+    }
+    if (FLD(a, 0x14, u32) != 0) {
+        u16 pos = FLD(a, 8, u16);
+        u8 *e = FLD(a, 0x14, u8 *) + pos * 4;
+        u16 id = FLD(e, 0, u16), speed = FLD(e, 2, u16);
+
+        if (id == 0xFFFF) {
+            FLD(a, 8, u16) = 0;
+            FLD(a, 0x14, u32) = 0;
+            FLD(a, 2, u16) = 0xFFFF;
+            FLD(a, 0, u16) = flags & 0xFFDF;
+            return 1;
+        }
+        FLD(a, 8, u16) = pos + 1;
+        t = func_80027BE4(obj, id, speed);
+        if ((u16)started) {
+            FLD(a, 0x10D4, u32) = func_800271EC(obj);
+        }
+        return (u16)t == 0;
+    }
+    FLD(a, 2, u16) = 0xFFFF;
+    FLD(a, 0, u16) = flags & 0xFFDF;
+    return 1;
+}
+
+/* Executes up to three event bytes packed in `cmds` (low byte first): 0x9n / 0xBn set / clear bit n of the actor's
+ * mask (+0x11B8; 0xB also sets D_8006A038 = 3), 0xFC / 0xFD set D_8006A038 = 1 / 2, 0xFE calls func_8009B030 and sets
+ * flag 0x100, 0x41 / 0x42 set / clear flag 0x400, 0x15 / 0x1D / 0x1E set the flags 0x8 / 0x8 (+ a timer) / 0x40 and any other
+ * byte is stored in the actor's three byte event slots (+0x11BC). */
+// 0x8002847C
+void func_8002847C(u8 *a, u32 cmds)
+{
+    u16 n;
+
+    D_8006A038 = 0;
+    for (n = 0; n < 3; n++) {
+        u32 cur = cmds;
+        u32 bit = cur & 0xF;
+        u32 b = cur & 0xFF;
+
+        cmds >>= 8;
+        if ((cur & 0xF0) == 0x90) {
+            FLD(a, 0x11B8, u16) |= 1 << bit;
+        } else if ((cur & 0xF0) == 0xB0) {
+            D_8006A038 = 3;
+            FLD(a, 0x11B8, u16) &= ~(1 << bit);
+        } else if (b == 0x41) {
+            FLD(a, 0, u16) |= 0x400;
+        } else if (b == 0x42) {
+            FLD(a, 0, u16) &= 0xFBFF;
+        } else if (b == 0x1D) {
+            if (FLD(a, 2, u16) == 0xE5) {
+                FLD(a, 0x11C4, u16) = (u16)func_8004F924() % 40 + 0x14;
+            } else {
+                FLD(a, 0x11C4, u16) = 0x14;
+            }
+            FLD(a, 0, u16) |= 8;
+        } else if (b == 0x15) {
+            FLD(a, 0, u16) |= 8;
+        } else if (b == 0x1E) {
+            FLD(a, 0, u16) |= 0x40;
+        } else if (b == 0xFC) {
+            D_8006A038 = 1;
+        } else if (b == 0xFD) {
+            D_8006A038 = 2;
+        } else if (b == 0xFE) {
+            func_8009B030();
+            FLD(a, 0, u16) |= 0x100;
+        } else {
+            FLD(a, 0x11BC + n, u8) = b;
+        }
+    }
+}
+
+/* Looks up the keyframe segment for the animation time (+0x10D4 / 256) in the animation record (3 bytes per key from
+ * +9, the key times at +8 + 4 * i): *out3 gets the previous key index, *out4 the time of the key found, *out2 and *out1
+ * the index of the segment (and index - 1). While the actor blends (+0x11C0 > 0) the outputs are 0, 0, 0 and 0xFFFE; a
+ * record without keys (first two halfwords equal) reports the time in all four. Returns the previous key's 3 packed bytes. */
+// 0x800286A4
+u32 func_800286A4(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4)
+{
+    u32 time = FLD(a, 0x10D4, u32) >> 8;
+    u8 *rec;
+    u8 *key, *tm;
+    u32 cur, prev = 0, t2 = 0, v;
+    u16 n, n1;
+
+    if (FLD(a, 0x11C0, s16) > 0) {
+        *out2 = 0;
+        *out4 = 0;
+        *out1 = 0;
+        *out3 = 0xFFFE;
+        return 0;
+    }
+    rec = FLD(a, 0x8CC, u8 *);
+    if (FLD(rec, 0, u16) == FLD(rec, 2, u16)) {
+        *out2 = time;
+        *out1 = time;
+        *out4 = time;
+        *out3 = time;
+        return 0;
+    }
+    tm = rec + 8;
+    key = rec + 0xB;
+    cur = rec[9] | (rec[10] << 8) | (rec[0xB] << 16);
+    *out1 = 0;
+    *out2 = 0;
+    *out4 = 0;
+    *out3 = 0;
+    do {
+        *out3 = t2;
+        v = key[-2] | (key[-1] << 8) | ((key[0] << 16) & 0xFF0000);
+        key += 4;
+        t2 = *tm;
+        tm += 4;
+        prev = cur;
+        cur = v;
+        *out4 = t2;
+        n = *out2;
+        n1 = n + 1;
+        *out2 = n1;
+    } while (!((time & 0xFFFF) < t2));
+    if (n1 != 0) {
+        *out2 = n;
+        *out1 = n - 1;
+    }
+    return prev;
+}
+
+extern u8 D_80071840[];          /* the blended pose: 32 matrices of 32 bytes */
+
+/* Builds the pose of the actor for the current animation time: runs the event bytes when a new key was reached, keeps
+ * the two pose caches (+0x8D0 and +0xCD0, 1 KB each, slots named in +0x10D0 / +0x10D2) up to date through
+ * func_80029ABC, and blends the two (func_800282F0 per matrix, weights from the time inside the blend span) or
+ * returns the single cached pose. `out` is the matrix list handed to func_80029ABC. Returns the pose + 0x20. */
+// 0x8002880C
+void *func_8002880C(MocapObj *obj, Matrix *out)
+{
+    u8 *a = (u8 *)obj;
+    u16 r1, r2, r3, r4;
+    u32 cmds, time = obj->f10D4 >> 8;
+    u16 total = FLD(obj->f8CC, 0, u16);
+    int s2, s4, i, a1, d, blend;
+    s16 slot;
+    u8 *p;
+
+    cmds = func_800286A4(a, &r1, &r2, &r3, &r4);
+    s4 = -1;
+    if (FLD(a, 0x11BA, u16) != r3) {
+        FLD(a, 0x11BA, u16) = r3;
+        if (cmds != 0) {
+            func_8002847C(a, cmds);
+        }
+    }
+    s2 = -1;
+    for (i = 0; (u16)i < 2; i++) {
+        u16 held = FLD(a, 0x10D0 + (u16)i * 2, u16);
+
+        if (r3 == held) {
+            s2 = i;
+        }
+        if (r4 == held) {
+            s4 = i;
+        }
+    }
+    if ((s16)s2 == -1) {
+        s2 = ((s16)s4 == (s16)s2) ? 0 : 1 - s4;
+        if (r3 != 0xFFFE) {
+            func_80029ABC(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r1, out,
+                          (Matrix *)(a + 0x8D0 + ((s16)s2 << 10)));
+        }
+        FLD(a, 0x10D0 + (s16)s2 * 2, u16) = r3;
+    }
+    if ((s16)s4 == -1) {
+        s4 = 1 - s2;
+        if (r4 != 0xFFFE) {
+            func_80029ABC(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r2, out,
+                          (Matrix *)(a + 0x8D0 + ((s16)s4 << 10)));
+        }
+        FLD(a, 0x10D0 + (s16)s4 * 2, u16) = r4;
+    }
+    slot = FLD(a, 0x11C0, u16);
+    if (slot > 0) {
+        d = FLD(a, 0x11C2, s16) - slot;
+        a1 = (u32)(d >= 0 ? d : d + 0xFF) >> 8;
+        r3 = 0;
+        d = FLD(a, 0x11C2, s16);
+        r4 = (d >= 0 ? d : d + 0xFF) >> 8;
+        d = slot >> 8;
+    } else {
+        if (r4 < r3) {
+            r4 = r4 + total;
+        }
+        a1 = time - r3;
+        d = r4 - time;
+    }
+    if ((u16)d == 0) {
+        FLD(a, 0x11BF, u8) = s4;
+        p = a + 0x8D0 + ((s16)s4 << 10);
+        func_800287B4(a);
+        return p + 0x20;
+    }
+    if ((s16)a1 == 0) {
+        FLD(a, 0x11BF, u8) = s2;
+        p = a + 0x8D0 + ((s16)s2 << 10);
+        func_800287B4(a);
+        return p + 0x20;
+    }
+    blend = (u16)(ONE / (r4 - r3 + 1)) * (s16)a1;
+    if ((u16)blend < 0x801) {
+        FLD(a, 0x11BF, u8) = s2;
+    } else {
+        FLD(a, 0x11BF, u8) = s4;
+    }
+    for (i = 0; (u16)i < 0x20; i++) {
+        func_800282F0((Matrix *)(a + 0x8D0 + ((s16)s2 << 10)) + (u16)i, (Matrix *)(a + 0x8D0 + ((s16)s4 << 10)) + (u16)i,
+                      (Matrix *)D_80071840 + (u16)i, (s16)blend);
+    }
+    func_800287B4(a);
+    return D_80071840 + 0x20;
+}
+
+/* GTE access, as in text_a1.c (volatile asm keeps the GTE state in program order). */
+#define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
+#define GTE_SWC2(n, p)   __asm__ volatile("swc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
+#define GTE_MTC2(n, v)   __asm__ volatile("mtc2 %0, $" #n : : "r"(v))
+#define GTE_MFC2(n)      ({ u32 v_; __asm__ volatile("mfc2 %0, $" #n : "=r"(v_)); v_; })
+#define GTE_GPF()        __asm__ volatile("nop\n\tnop\n\t.word 0x4B98003D")   /* gpf sf=1 */
+#define GTE_GPL()        __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")   /* gpl sf=1 */
+
+/* Three halfwords at byte offset `off` of out = a * (1 - w) + b * w (gpf, then gpl on top of it). */
+#define BLEND_HALVES(off)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, *(u16 *)((u8 *)a + (off))); GTE_MTC2(10, *(u16 *)((u8 *)a + (off) + 2));         GTE_MTC2(11, *(u16 *)((u8 *)a + (off) + 4));         GTE_GPF();         GTE_MTC2(8, weight);         GTE_MTC2(9, *(u16 *)((u8 *)b + (off))); GTE_MTC2(10, *(u16 *)((u8 *)b + (off) + 2));         GTE_MTC2(11, *(u16 *)((u8 *)b + (off) + 4));         GTE_GPL();         *(u16 *)((u8 *)out + (off)) = GTE_MFC2(9); *(u16 *)((u8 *)out + (off) + 2) = GTE_MFC2(10);         *(u16 *)((u8 *)out + (off) + 4) = GTE_MFC2(11);     } while (0)
+
+/* Interpolates between the matrices `a` and `b` (weight in 1/4096 for b): the nine rotation halfwords (three at a time)
+ * and the three translation words are blended with the GTE's gpf / gpl. */
+// UNVERIFIED: not verified by difftest (GTE code, Unicorn has no COP2).
+// 0x800282F0
+void func_800282F0(Matrix *a, Matrix *b, Matrix *out, int weight)
+{
+    int inv = ONE - weight;
+
+    BLEND_HALVES(0);
+    BLEND_HALVES(6);
+    BLEND_HALVES(0xC);
+    GTE_MTC2(8, inv);
+    GTE_LWC2(9, (u8 *)a + 0x14);
+    GTE_LWC2(10, (u8 *)a + 0x18);
+    GTE_LWC2(11, (u8 *)a + 0x1C);
+    GTE_GPF();
+    GTE_MTC2(8, weight);
+    GTE_LWC2(9, (u8 *)b + 0x14);
+    GTE_LWC2(10, (u8 *)b + 0x18);
+    GTE_LWC2(11, (u8 *)b + 0x1C);
+    GTE_GPL();
+    GTE_SWC2(9, (u8 *)out + 0x14);
+    GTE_SWC2(10, (u8 *)out + 0x18);
+    GTE_SWC2(11, (u8 *)out + 0x1C);
 }

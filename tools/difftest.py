@@ -205,6 +205,45 @@ def _prim_out(m, a):
 
 NATIVE = {'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
+def _anim_keys(m, a):
+    """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
+    the callers find the cached pose slots (+0x10D0 / +0x10D2 of the actor) often and never divide by zero."""
+    rd32 = lambda ad: struct.unpack('<I', bytes(m.uc.mem_read(ad & 0x1fffffff, 4)))[0]
+    o4 = rd32(m.reg(29) + 16)
+    act = a[0]
+    held = [struct.unpack('<H', bytes(m.uc.mem_read((act + 0x10D0 + 2 * i) & 0x1fffffff, 2)))[0] for i in range(2)]
+    pick = lambda: m.rng.choice([0xFFFE, 0xFFFF, held[0], held[1], held[0], held[1], m.rng.randrange(0, 4), m.rng.getrandbits(16)])
+    r3 = pick()
+    r4 = pick()
+    for _ in range(50):
+        if (r4 - r3 + 1) != 0:
+            break
+        r4 = pick()
+    if m.rng.random() < 0.2:      # blend exactly half way: 0x1000 / 4 * 2 == 0x800
+        t = (rd32(act + 0x10D4) >> 8) & 0xFFFF
+        r3 = (t - 2) & 0xFFFF
+        r4 = (r3 + 3) & 0xFFFF
+        if m.rng.random() < 0.5:
+            r3 = (t - 1) & 0xFFFF
+            r4 = (r3 + 1) & 0xFFFF
+    vals = [m.rng.choice([0, 1, 3, 0x100, m.rng.getrandbits(16)]), m.rng.choice([0, 2, m.rng.getrandbits(16)]), r3, r4]
+    for ad, v in zip((a[1], a[2], a[3], o4), vals):
+        m.uc.mem_write(ad & 0x1fffffff, struct.pack('<H', v))
+    m.uc.reg_write(REG(2), m.rng.choice([0, 0, 0x41, m.rng.getrandbits(24)]))
+
+
+def _pose_cache(m, a):
+    """func_80029ABC(hdr, track, chan, out, &cache on the stack): only the fifth argument needs a trace entry."""
+    m.trace.append(('func_80029ABC.arg5', (rd32_stack(m),)))
+
+
+def rd32_stack(m):
+    return struct.unpack('<I', bytes(m.uc.mem_read((m.reg(29) + 16) & 0x1fffffff, 4)))[0]
+
+
+NATIVE['func_800286A4'] = _anim_keys
+NATIVE['func_80029ABC'] = _pose_cache
+
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
@@ -495,8 +534,16 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto):
 G = {}      # shared with the worker processes (set before they are forked)
 
 
+# Functions that cannot be compared with a plain call: they run on registers the original passes in non-ABI ways
+# (the render core of text_a1.c keeps its state in s0..s7 and calls handlers through a table).
+NOT_TESTABLE = {'Core_Render': 'render state in s0..s7, handlers through a table',
+                'func_800201C4': 'takes the render context in s1'}
+
+
 def test_function(n):
     """Run the differential test for one function; returns (text, failed)."""
+    if n in NOT_TESTABLE:
+        return '%-28s SKIP (not testable: %s)' % (n, NOT_TESTABLE[n]), False
     protos, syms, sym, ranges, new = G['protos'], G['syms'], G['sym'], G['ranges'], G['new']
     out = []
     if n not in protos:
