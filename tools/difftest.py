@@ -10,8 +10,12 @@ and returns a scripted random value, so only the body of the function under test
 Compared: return value, sequence of calls with arguments, bytes written to memory (outside the stack),
 callee-saved registers, and whether the run halted / faulted.
 
-Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-n 3000] [-s SEED] [-j JOBS] [function ...]
+Usage (WSL, after `make reimpl`):  python3 tools/difftest.py [-m MODULE] [-n 3000] [-s SEED] [-j JOBS] [function ...]
 Needs: pip3 install unicorn
+
+Overlays (-m ovl1 ... ovl6, after `make reimpl-ovlN`): the RAM holds the original EXE with the overlay loaded at its
+base on top; the function under test comes from the overlay image (build/ovlN.bin or build/ovlN_reimpl.bin), every
+other function (EXE and overlay) is stubbed. The random data area stops below an overlay that is loaded inside it.
 """
 import argparse, glob, hashlib, inspect, json, multiprocessing, os, random, re, struct, subprocess, sys
 from unicorn import *
@@ -19,8 +23,10 @@ from unicorn.mips_const import *
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from difftest_setups import SETUPS, STACK_ARGS
+from modules import Module, MAIN_BASE, MAIN_HDR
 
-BASE, HDR = 0x80010000, 0x800
+BASE, HDR = MAIN_BASE, MAIN_HDR                # of the module under test, see set_module()
+MOD = None
 RAM_BASE, RAM_SIZE = 0x80000000, 0x200000
 SENTINEL = 0x80010000
 GP = 0x80069D58
@@ -28,6 +34,7 @@ STACK_TOP = 0x801F0000
 STACK_LO = STACK_TOP - 0x2000
 TRAMP = 0x801FC000                              # stub trampolines (see Stubs); free RAM above the stack
 DATA_LO, DATA_HI = 0x8006A800, 0x80090000     # randomised each test: .bss only; globals in the initialised data are set by the function's setup
+DATA_HI_MAIN = DATA_HI
 NORETURN = {'Core_HaltProgram', 'HaltHookFn'}
 MASK = {'u8': 0xff, 's8': 0xff, 'u16': 0xffff, 's16': 0xffff}
 REG = lambda n: getattr(sys.modules['unicorn.mips_const'], 'UC_MIPS_REG_%d' % n)
@@ -38,7 +45,7 @@ VARIADIC = {}                 # name -> index of the format string argument
 
 def load_protos():
     protos = {}
-    files = glob.glob('include/*.h') + glob.glob('src/reimpl/*.c')
+    files = glob.glob('include/*.h') + glob.glob('src/reimpl/**/*.c', recursive=True)
     pat = re.compile(r'^(?:extern\s+)?([A-Za-z_][\w \t\*]*?[ \t\*])([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*[;{]', re.M)     # group 1 keeps the stars of a pointer return type
     for f in files:
         for m in pat.finditer(open(f, encoding='utf8').read()):
@@ -64,28 +71,54 @@ def load_protos():
 LINKER_LABEL = re.compile(r'_(RODATA|TEXT|DATA|BSS|ROM)_(START|END)$|_VRAM(_END)?$|_SIZE$')
 
 
-def load_symbols():
+def nm_functions(elf):
     syms = {}
-    out = subprocess.run(['mipsel-linux-gnu-nm', '-S', 'build/main.elf'], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(['mipsel-linux-gnu-nm', '-S', elf], capture_output=True, text=True, check=True).stdout
     for line in out.splitlines():
         p = line.split()
         if len(p) == 3: p = [p[0], '0', p[1], p[2]]       # symbols from SDK objects have no size
         if len(p) == 4 and LINKER_LABEL.search(p[3]): continue
-        if len(p) == 4 and (p[2] in 'Tt' or (p[2] == 'A' and int(p[0], 16) >= BASE)):   # 'A': overlay functions known only by address
+        if len(p) == 4 and (p[2] in 'Tt' or (p[2] == 'A' and int(p[0], 16) >= MAIN_BASE)):   # 'A': overlay functions known only by address
             a = int(p[0], 16) & 0xffffffff
             if '.' in p[3] and a in syms: continue
             if a not in syms or '.' in syms[a][0]: syms[a] = (p[3], int(p[1], 16))
     return syms
 
 
+def load_symbols():
+    """address -> (name, size) of every function the emulation can call. For an overlay: the EXE functions outside
+    the overlay image (the overlay replaces whatever the EXE has there) plus the overlay's own functions."""
+    syms = nm_functions('build/main.elf')
+    if MOD.is_main:
+        return syms
+    lo, hi = MOD.base, MOD.base + os.path.getsize(MOD.orig) - MOD.hdr
+    syms = {a: v for a, v in syms.items() if not lo <= a < hi}
+    for a, v in nm_functions(MOD.elf).items():       # also knows the EXE names the overlay refers to
+        if lo <= a < hi or a not in syms: syms[a] = v
+    return syms
+
+
 def load_all_symbols():
-    out = subprocess.run(['mipsel-linux-gnu-nm', 'build/main.elf'], capture_output=True, text=True, check=True).stdout
     sym = {}
-    for line in out.splitlines():
-        p = line.split()
-        if len(p) == 3 and '.' not in p[2]:
-            sym[p[2]] = int(p[0], 16) & 0xffffffff
+    for elf in ['build/main.elf'] + ([] if MOD.is_main else [MOD.elf]):
+        out = subprocess.run(['mipsel-linux-gnu-nm', elf], capture_output=True, text=True, check=True).stdout
+        for line in out.splitlines():
+            p = line.split()
+            if len(p) == 3 and '.' not in p[2]:
+                sym.setdefault(p[2], int(p[0], 16) & 0xffffffff)
     return sym
+
+
+def set_module(name):
+    """Select the module under test (main / ovlN): load address, header size and the free RAM spots around it."""
+    global MOD, BASE, HDR, CB_BASE, DATA_HI
+    MOD = Module(name)
+    BASE, HDR = MOD.base, MOD.hdr
+    if not MOD.is_main:
+        CB_BASE = 0x801F8000                        # the overlay area is not free any more (below the trampolines at TRAMP)
+        if DATA_LO < BASE < DATA_HI_MAIN:           # an overlay inside the random data area: keep its image intact
+            DATA_HI = BASE
+    return MOD
 
 
 def cstr(uc, addr, limit=256):
@@ -435,10 +468,17 @@ def make_args(proto, ram, rng, protos):
     return args
 
 
+def load_images(ram, main_image, image):
+    """The EXE at its base, then (for an overlay) the overlay image on top of it."""
+    ram[MAIN_BASE - RAM_BASE:MAIN_BASE - RAM_BASE + len(main_image) - MAIN_HDR] = main_image[MAIN_HDR:]
+    if not MOD.is_main:
+        ram[BASE - RAM_BASE:BASE - RAM_BASE + len(image) - HDR] = image[HDR:]
+
+
 def build_base(image, stubs):
     """RAM with the game image loaded and a `jr ra; nop` stub at every stubbed address."""
     ram = bytearray(RAM_SIZE)
-    ram[BASE - RAM_BASE:BASE - RAM_BASE + len(image) - HDR] = image[HDR:]
+    load_images(ram, G['main_orig'], image)
     for a in stubs:
         stubs.install(ram, a)
     return ram
@@ -573,11 +613,11 @@ def cache_key(n, addr, fsize):
         ra_ = G['byname'].get(rn)
         if ra_ is None: continue
         sz = max(G['syms'].get(ra_, (rn, 4))[1], 4)
-        o2 = (ra_ & 0x1fffffff) + HDR - (BASE - RAM_BASE)
-        parts += [rn, G['orig'][o2:o2 + sz], G['new'][o2:o2 + sz]]
+        o2 = (ra_ & 0x1fffffff) + MAIN_HDR - (MAIN_BASE - RAM_BASE)
+        parts += [rn, G['main_orig'][o2:o2 + sz], G['main_orig' if not MOD.is_main else 'new'][o2:o2 + sz]]
     try: setup = inspect.getsource(SETUPS[n]) if n in SETUPS else ''
     except (OSError, TypeError): setup = '?'
-    parts += [setup, STACK_ARGS.get(n, ''), repr(G['protos'].get(n)), G['self_hash'], G['s']]
+    parts += [setup, STACK_ARGS.get(n, ''), repr(G['protos'].get(n)), G['self_hash'], G['s'], MOD.name]
     return _h(*parts)
 
 
@@ -585,7 +625,7 @@ def try_symbolic(n, addr, fsize):
     """Symbolic equivalence (tools/symeq.py, z3) of the original and the C code. Returns the result tag
     ('proved' / 'bounded' / 'unknown' / None when unavailable) and a text."""
     if not G['symok']: return None, ''
-    f = 'build/reimpl/%s.bin' % n
+    f = '%s/%s.bin' % (MOD.objdir, n)
     if not os.path.exists(f): return None, ''
     import symeq
     off = (addr & 0x1fffffff) + HDR - (BASE - RAM_BASE)
@@ -596,9 +636,12 @@ def try_symbolic(n, addr, fsize):
     def nargs_of(t):
         nm = syms.get(t, (None,))[0]
         return len(protos[nm][1]) if nm in protos else 4
-    def word_at(a):
+    def word_at(a):                                  # code and rodata of the original images (jump tables)
         o = (a & 0x1fffffff) + HDR - (BASE - RAM_BASE)
-        return int.from_bytes(G['orig'][o:o + 4], 'little') if 0 <= o <= len(G['orig']) - 4 and a & 3 == 0 else None
+        if 0 <= o <= len(G['orig']) - 4 and a & 3 == 0: return int.from_bytes(G['orig'][o:o + 4], 'little')
+        o = (a & 0x1fffffff) + MAIN_HDR - (MAIN_BASE - RAM_BASE)
+        if 0 <= o <= len(G['main_orig']) - 4 and a & 3 == 0: return int.from_bytes(G['main_orig'][o:o + 4], 'little')
+        return None
     try:
         return symeq.prove(n, G['orig'][off:off + fsize], addr, open(f, 'rb').read(), info['addr'] if info else addr,
                            MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of, False, word_at)
@@ -699,6 +742,7 @@ def test_function(n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('functions', nargs='*')
+    ap.add_argument('-m', '--module', default='main', help='main (default) or ovl1 ... ovl6')
     ap.add_argument('-n', type=int, default=3000)
     ap.add_argument('-s', type=int, default=1)
     ap.add_argument('-j', type=int, default=os.cpu_count() or 1, help='worker processes (default: all cores)')
@@ -706,6 +750,7 @@ def main():
     ap.add_argument('--loose-sym', action='store_true', help='also accept symbolic results with loops unrolled a few times (weak: mutation tests show they miss changes in the loop body)')
     ap.add_argument('--no-cache', action='store_true', help='ignore and do not update build/difftest_cache.json (passes are cached per function)')
     a = ap.parse_args()
+    set_module(a.module)
     protos = load_protos()
     syms = load_symbols()
     G.update(protos=protos, syms=syms, byname={n: ad for ad, (n, sz) in syms.items()}, sym=load_all_symbols(), n=a.n, s=a.s,
@@ -719,13 +764,14 @@ def main():
     if os.path.exists(CACHE_FILE) and not a.no_cache:
         try: G['cache'] = json.load(open(CACHE_FILE))
         except (OSError, ValueError): pass
-    names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
-    G['orig'] = open('build/main.bin', 'rb').read()
-    G['new'] = open('build/main_reimpl.bin', 'rb').read()
+    names = a.functions or MOD.func_bins()
+    G['main_orig'] = open('build/main.bin', 'rb').read()
+    G['orig'] = open(MOD.orig, 'rb').read()
+    G['new'] = open(MOD.out + '.bin', 'rb').read()
     G['ovf'], G['ovf_base'], G['ovf_funcs'] = b'', 0, {}
-    if os.path.exists('build/main_reimpl.ovf.json'):         # functions larger than their slot, see reimpl_build.py
-        info = json.load(open('build/main_reimpl.ovf.json'))
-        G['ovf'], G['ovf_base'], G['ovf_funcs'] = open('build/main_reimpl.ovf', 'rb').read(), info['base'], info['funcs']
+    if os.path.exists(MOD.out + '.ovf.json'):               # functions larger than their slot, see reimpl_build.py
+        info = json.load(open(MOD.out + '.ovf.json'))
+        G['ovf'], G['ovf_base'], G['ovf_funcs'] = open(MOD.out + '.ovf', 'rb').read(), info['base'], info['funcs']
     G['ranges'] = refine_ranges(G['orig'], G['new'], diff_ranges(G['orig'], G['new']))
     bad = 0
     if a.j > 1 and len(names) > 1:

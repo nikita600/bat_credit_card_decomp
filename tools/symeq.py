@@ -33,7 +33,7 @@ BOUNDED = True            # loops are unrolled LOOPMAX times, longer runs are dr
 TOTAL = 60                # seconds per function in all
 BUDGET = 10               # seconds of exploration per side
 LOOPMAX = 4
-HAVOC = 4                 # of them are replaced after the call (the rest stays: spill slots and saved registers lie close)
+HAVOC = 16                # bytes behind a pointer to a local that a callee may write (saved-register spill slots are skipped)
 LPCMP = 4                 # only the first word behind such a pointer is compared: what lies behind it differs between frame layouts
 LPSIZE = 16               # bytes behind a pointer to a local that a callee may write / read
 TIMEOUT = 5000            # ms per solver query
@@ -49,11 +49,12 @@ class Unsupported(Exception):
 
 
 class St:
-    __slots__ = ('ldaddr', 'regs', 'pc', 'heap', 'epoch', 'priv', 'S', 'cond', 'events', 'visits', 'steps')
+    __slots__ = ('prot', 'ldaddr', 'regs', 'pc', 'heap', 'epoch', 'priv', 'S', 'cond', 'events', 'visits', 'steps')
 
     def copy(self):
         n = St()
         n.ldaddr = dict(self.ldaddr)
+        n.prot = set(self.prot)
         n.regs, n.pc, n.heap, n.epoch, n.priv, n.S = list(self.regs), self.pc, dict(self.heap), self.epoch, dict(self.priv), self.S
         n.cond, n.events, n.visits, n.steps = list(self.cond), list(self.events), dict(self.visits), self.steps
         return n
@@ -71,6 +72,10 @@ def _gte_fn(cmd):
     return _gte_fns[cmd]
 
 
+def conj(cs):
+    return And(*cs) if len(cs) > 1 else cs[0] if cs else z3.BoolVal(True)
+
+
 def sx16(x):
     x &= 0xffff
     return x - 0x10000 if x & 0x8000 else x
@@ -83,6 +88,7 @@ class Machine:
         self.side, self.code, self.base, self.nargs_of, self.word_at = side, code, base, nargs_of, word_at
         self.n = 0
         self.pcache = {}
+        self.saved_names = {'r%d_0' % r for r in (16, 17, 18, 19, 20, 21, 22, 23, 30, 31)}
         self.dropped = []
         self.bounded = False
         self.sp0 = BitVec('r29_0', 32)
@@ -99,6 +105,7 @@ class Machine:
         s.pc = self.base
         s.heap, s.epoch = {}, 0
         s.ldaddr = {}
+        s.prot = set()
         s.priv = {}
         s.S = z3.Array('S0', z3.BitVecSort(8), z3.BitVecSort(32))
         s.cond, s.events, s.visits, s.steps = [], [], {}, 0
@@ -124,7 +131,16 @@ class Machine:
         a = z3.simplify(addr)
         if z3.is_bv_value(a): return 'g'
         if a.get_id() not in self.pcache:
-            self.pcache[a.get_id()] = '+'.join(sorted(v.decl().name() for v in z3.z3util.get_vars(a)))
+            names, seen, todo = set(), set(), [a]
+            while todo:                                 # variables of the value, not of the conditions of merged states
+                e = todo.pop()
+                if e.get_id() in seen: continue
+                seen.add(e.get_id())
+                if z3.is_const(e) and not z3.is_bv_value(e): names.add(e.decl().name())
+                elif z3.is_app(e):
+                    ch = e.children()
+                    todo.extend(ch[1:] if e.decl().kind() == z3.Z3_OP_ITE else ch)
+            self.pcache[a.get_id()] = '+'.join(sorted(names))
         return self.pcache[a.get_id()]
 
     def load(self, s, addr, n):
@@ -144,6 +160,8 @@ class Machine:
     def store(self, s, addr, val, n):
         off = self.private(addr)
         key = self.part(addr) if off is None else None
+        if off is not None and n == 4 and z3.is_const(val) and str(val) in self.saved_names:
+            s.prot.update(range(off, off + 4))      # a spilled callee-saved register / ra: a callee does not write there
         for i in range(n):
             b = Extract(8 * i + 7, 8 * i, val)
             if off is not None: s.priv[off + i] = b
@@ -246,80 +264,139 @@ class Machine:
         s.events.append(('call', t, args, (dict(s.heap), s.epoch), {j: c for j, (o_, c) in lps.items()}))
         s.heap, s.epoch = {}, k + 1
         s.S = z3.Array('Sc%d' % k, z3.BitVecSort(8), z3.BitVecSort(32))
-        for lo_, hi_ in ((0, HAVOC),):         # the callee may have written the pointed-to locals
+        for lo_, hi_ in ((4, HAVOC), (0, 4)):          # the callee may have written the pointed-to locals
             for j, (off, _c) in lps.items():
-                for i in range(lo_, hi_): s.priv[off + i] = BitVec('lpm_%d_%d_%d' % (k, j, i), 8)
+                for i in range(lo_, hi_):
+                    if off + i not in s.prot: s.priv[off + i] = BitVec('lpm_%d_%d_%d' % (k, j, i), 8)
         for r in CALLER_SAVED + [32, 33]: s.regs[r] = BitVec('clob%d_%d' % (k, r), 32)      # garbage after a call: the same on both sides
         s.regs[2], s.regs[3] = BitVec('ret%d_v0' % k, 32), BitVec('ret%d_v1' % k, 32)
 
     # ---- exploration --------------------------------------------------------------------------------
     def explore(self):
-        stack, done = [self.initial()], []
+        """States wait in `pending` by pc; the lowest pc runs first, so the arms of an if/else meet again at the join
+        and are merged into one state (values become If(path, a, b)) instead of doubling the number of paths."""
+        pending, done = {}, []
         t_end = time.time() + BUDGET
-        while stack:
+
+        def push(s):
+            pending.setdefault(s.pc, []).append(s)
+
+        push(self.initial())
+        while pending:
             if time.time() > t_end: raise Unsupported('exploration budget exceeded')
-            s = stack.pop()
-            while True:
-                s.steps += 1
-                if s.steps > MAXSTEPS: raise Unsupported('too many steps')
-                pc = s.pc
-                ins = self.w(pc)
-                op, rs, rt, fn = ins >> 26, (ins >> 21) & 31, (ins >> 16) & 31, ins & 63
-                R = s.regs
-                cond = None
-                if op == 0 and fn == 8:                          # jr
-                    if rs != 31:
-                        self.jump_table(s, pc, rs, stack); break
-                    ra = R[31]
-                    self.slot(s, pc)
-                    done.append((s, ra)); break
-                if op == 0 and fn == 9:                          # jalr
-                    t = R[rs]
-                    self.slot(s, pc)
-                    self.call(s, t); s.regs[31] = V(pc + 8); s.pc = pc + 8; continue
-                if op == 0 and fn == 0xd:                        # break: dropped (trap)
-                    self.dropped.append(And(*s.cond)); break
-                if op == 3:                                      # jal
-                    t = V(((pc + 4) & 0xf0000000) | ((ins & 0x3ffffff) << 2))
-                    self.slot(s, pc)
-                    self.call(s, t); s.regs[31] = V(pc + 8); s.pc = pc + 8; continue
-                if op == 2:                                      # j
-                    tgt = ((pc + 4) & 0xf0000000) | ((ins & 0x3ffffff) << 2)
-                    self.slot(s, pc)
-                    if not self.base <= tgt < self.base + len(self.code):      # tail call: a call whose result is returned
-                        ra = s.regs[31]
-                        self.call(s, V(tgt)); s.regs[31] = ra
-                        done.append((s, ra)); break
-                    s.pc = tgt; continue
-                if op in (4, 5, 6, 7) or (op == 1 and rt in (0, 1)):
-                    a, b = R[rs], R[rt]
-                    if op == 4: cond = a == b
-                    elif op == 5: cond = a != b
-                    elif op == 6: cond = a <= 0
-                    elif op == 7: cond = a > 0
-                    else: cond = a < 0 if rt == 0 else a >= 0
-                    tgt = pc + 4 + 4 * sx16(ins)
-                    s.visits[pc] = s.visits.get(pc, 0) + 1
-                    if s.visits[pc] > LOOPMAX:
-                        if not BOUNDED: raise Unsupported('loop at 0x%08X' % pc)
-                        self.bounded = True                      # inputs that iterate more often are not covered
-                        self.dropped.append(And(*s.cond) if s.cond else z3.BoolVal(True)); break
-                    self.slot(s, pc)
-                    c = z3.simplify(cond)
-                    if z3.is_true(c): s.pc = tgt; continue
-                    if z3.is_false(c): s.pc = pc + 8; continue
-                    t = s.copy(); t.pc = tgt; t.cond.append(c)
-                    s.cond.append(Not(c)); s.pc = pc + 8
-                    if len(stack) + len(done) > MAXPATHS: raise Unsupported('too many paths')
-                    if self.feasible(t.cond): stack.append(t)
-                    if not self.feasible(s.cond): break
-                    continue
-                if op == 1: raise Unsupported('regimm %d at 0x%08X' % (rt, pc))
-                self.simple(s, ins, pc)
-                s.pc = pc + 4
+            pc = min(pending)
+            group = self.merge_group(pending.pop(pc))
+            if sum(len(v) for v in pending.values()) + len(group) + len(done) > MAXPATHS: raise Unsupported('too many paths')
+            for s in group: self.step(s, push, done)
         return done
 
-    def jump_table(self, s, pc, rs, stack):
+    def step(self, s, push, done):
+        s.steps += 1
+        if s.steps > MAXSTEPS: raise Unsupported('too many steps')
+        pc = s.pc
+        ins = self.w(pc)
+        op, rs, rt, fn = ins >> 26, (ins >> 21) & 31, (ins >> 16) & 31, ins & 63
+        R = s.regs
+        if op == 0 and fn == 8:                          # jr
+            if rs != 31:
+                self.jump_table(s, pc, rs, push); return
+            ra = R[31]
+            self.slot(s, pc)
+            done.append((s, ra)); return
+        if op == 0 and fn == 9:                          # jalr
+            t = R[rs]
+            self.slot(s, pc)
+            self.call(s, t); s.regs[31] = V(pc + 8); s.pc = pc + 8; push(s); return
+        if op == 0 and fn == 0xd:                        # break: dropped (trap)
+            self.dropped.append(conj(s.cond)); return
+        if op == 3:                                      # jal
+            t = V(((pc + 4) & 0xf0000000) | ((ins & 0x3ffffff) << 2))
+            self.slot(s, pc)
+            self.call(s, t); s.regs[31] = V(pc + 8); s.pc = pc + 8; push(s); return
+        if op == 2:                                      # j
+            tgt = ((pc + 4) & 0xf0000000) | ((ins & 0x3ffffff) << 2)
+            self.slot(s, pc)
+            if not self.base <= tgt < self.base + len(self.code):      # tail call: a call whose result is returned
+                ra = s.regs[31]
+                self.call(s, V(tgt)); s.regs[31] = ra
+                done.append((s, ra)); return
+            s.pc = tgt; push(s); return
+        if op in (4, 5, 6, 7) or (op == 1 and rt in (0, 1)):
+            a, b = R[rs], R[rt]
+            if op == 4: cond = a == b
+            elif op == 5: cond = a != b
+            elif op == 6: cond = a <= 0
+            elif op == 7: cond = a > 0
+            else: cond = a < 0 if rt == 0 else a >= 0
+            tgt = pc + 4 + 4 * sx16(ins)
+            s.visits[pc] = s.visits.get(pc, 0) + (1 if tgt <= pc else 0)      # only backward branches count as loops
+            if s.visits[pc] > LOOPMAX:
+                if not BOUNDED: raise Unsupported('loop at 0x%08X' % pc)
+                self.bounded = True                      # inputs that iterate more often are not covered
+                self.dropped.append(conj(s.cond)); return
+            self.slot(s, pc)
+            c = z3.simplify(cond)
+            if z3.is_true(c): s.pc = tgt; push(s); return
+            if z3.is_false(c): s.pc = pc + 8; push(s); return
+            t = s.copy(); t.pc = tgt; t.cond.append(c)
+            s.cond.append(Not(c)); s.pc = pc + 8
+            if self.feasible(t.cond): push(t)
+            if self.feasible(s.cond): push(s)
+            return
+        if op == 1: raise Unsupported('regimm %d at 0x%08X' % (rt, pc))
+        self.simple(s, ins, pc)
+        s.pc = pc + 4
+        push(s)
+
+    # ---- merging of states that meet at the same pc ----------------------------------------------------
+    def mergeable(self, a, b):
+        if len(a.events) != len(b.events) or a.epoch != b.epoch: return False
+        for ea, eb in zip(a.events, b.events):
+            if len(ea[2]) != len(eb[2]) or set(ea[4]) != set(eb[4]): return False
+        return True
+
+    def merge_group(self, states):
+        if len(states) < 2 or os.environ.get("SYMEQ_NOMERGE"): return states
+        out = []
+        for s in states:
+            for i, o in enumerate(out):
+                if self.mergeable(o, s):
+                    out[i] = self.merge2(o, s); break
+            else:
+                out.append(s)
+        return out
+
+    def merge2(self, a, b):
+        k = 0
+        while k < len(a.cond) and k < len(b.cond) and a.cond[k].eq(b.cond[k]): k += 1
+        ca, cb = conj(a.cond[k:]), conj(b.cond[k:])        # given the common prefix, exactly one of them holds
+        ite = lambda x, y: x if x.eq(y) else If(ca, x, y)
+        m = St()
+        m.pc, m.epoch, m.steps = a.pc, a.epoch, max(a.steps, b.steps)
+        m.prot = a.prot | b.prot
+        m.cond = a.cond[:k] + [Or(ca, cb)]
+        m.regs = [ite(x, y) for x, y in zip(a.regs, b.regs)]
+        m.S = ite(a.S, b.S)
+        m.ldaddr = {r: v for r, v in a.ldaddr.items() if r in b.ldaddr and v.eq(b.ldaddr[r])}
+        m.visits = {p: max(a.visits.get(p, 0), b.visits.get(p, 0)) for p in set(a.visits) | set(b.visits)}
+        m.heap = {}
+        for key in set(a.heap) | set(b.heap):
+            m.heap[key] = ite(arr(a.heap, a.epoch, key), arr(b.heap, b.epoch, key))
+        m.priv = {}
+        for off in set(a.priv) | set(b.priv):
+            x, y = a.priv.get(off), b.priv.get(off)
+            m.priv[off] = y if x is None else x if y is None else ite(x, y)
+        m.events = []
+        for ea, eb in zip(a.events, b.events):
+            hk = set(ea[3][0]) | set(eb[3][0])
+            heap = {key: ite(arr(ea[3][0], ea[3][1], key), arr(eb[3][0], eb[3][1], key)) for key in hk}
+            lps = {}
+            for j in ea[4]:
+                lps[j] = [y if x is None else x if y is None else ite(x, y) for x, y in zip(ea[4][j], eb[4][j])]
+            m.events.append(('call', ite(ea[1], eb[1]), [ite(x, y) for x, y in zip(ea[2], eb[2])], (heap, ea[3][1]), lps))
+        return m
+
+    def jump_table(self, s, pc, rs, push):
         """`jr rs` where rs was loaded from a table: every feasible table slot becomes a path (the table is read from the image)."""
         addr = s.ldaddr.get(rs)
         if addr is None or self.word_at is None: raise Unsupported('indirect jump at 0x%08X' % pc)
@@ -338,8 +415,7 @@ class Machine:
             if target is None or not self.base <= target < self.base + len(self.code):
                 raise Unsupported('jump table entry 0x%08X outside the function at 0x%08X' % (a, pc))
             t = s.copy(); t.cond.append(addr == V(a)); t.pc = target
-            stack.append(t)
-        if len(stack) > MAXPATHS * 4: raise Unsupported('too many paths')
+            push(t)
 
     def slot(self, s, pc):
         ins = self.w(pc + 4)
@@ -420,7 +496,11 @@ def _prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose=Fals
                 for j, (x, y) in enumerate(zip(ea[2], eb[2])): bad['call%d.arg%d' % (k, j)] = x != y
                 bad['call%d.mem' % k] = heap_ne(ea[3], eb[3])
                 for j in set(ea[4]) & set(eb[4]):
-                    for i, (x, y) in enumerate(zip(ea[4][j][:LPCMP], eb[4][j][:LPCMP])):
+                    for i, (x, y) in enumerate(zip(ea[4][j], eb[4][j])):
+                        if x is None or y is None:
+                            if i >= LPCMP: continue            # beyond the first word only bytes initialised on both sides are compared
+                            if (x is None) != (y is None): bad['call%d.local%d+%d' % (k, j, i)] = z3.BoolVal(True)     # initialised on one side only
+                            continue
                         if x is not None and y is not None: bad['call%d.local%d+%d' % (k, j, i)] = x != y
                 if set(ea[4]) != set(eb[4]): return 'unknown', 'call %d: pointer to a local in different arguments' % k
             if not void: bad['ret'] = (a.regs[2] & V(ret_mask)) != (b.regs[2] & V(ret_mask))
@@ -452,28 +532,33 @@ def main():
     ap.add_argument('functions', nargs='*')
     ap.add_argument('--orig-vs-orig', action='store_true', help='self test: compare the original with itself')
     ap.add_argument('-v', action='store_true')
+    ap.add_argument('-m', '--module', default='main', help='main (default) or ovl1 ... ovl6')
     ap.add_argument('--mutate', type=int, default=0, help='mutation test: flip a bit in N instructions of each proved function, count survivors')
     a = ap.parse_args()
+    mod = D.set_module(a.module)
     protos, syms = D.load_protos(), D.load_symbols()
     byname = {n: ad for ad, (n, sz) in syms.items()}
-    orig = open('build/main.bin', 'rb').read()
+    orig = open(mod.orig, 'rb').read()
+    main_orig = open('build/main.bin', 'rb').read()
     ovf_funcs = {}
-    if os.path.exists('build/main_reimpl.ovf.json'): ovf_funcs = json.load(open('build/main_reimpl.ovf.json'))['funcs']
-    names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
-    def word_at(a):                                  # code and rodata of the original image (jump tables)
-        o = (a & 0x1fffffff) + D.HDR - (D.BASE - D.RAM_BASE)
-        return int.from_bytes(orig[o:o + 4], 'little') if 0 <= o <= len(orig) - 4 and a & 3 == 0 else None
+    if os.path.exists(mod.out + '.ovf.json'): ovf_funcs = json.load(open(mod.out + '.ovf.json'))['funcs']
+    names = a.functions or mod.func_bins()
+    def word_at(a):                                  # code and rodata of the original images (jump tables)
+        for img, hdr, base in ((orig, D.HDR, D.BASE), (main_orig, D.MAIN_HDR, D.MAIN_BASE)):
+            o = (a & 0x1fffffff) + hdr - (base - D.RAM_BASE)
+            if 0 <= o <= len(img) - 4 and a & 3 == 0: return int.from_bytes(img[o:o + 4], 'little')
+        return None
     res = {}
     for n in names:
         if n not in byname:
-            print('%-28s skipped (no symbol: stale build/reimpl/%s.bin)' % (n, n)); continue
+            print('%-28s skipped (no symbol: stale %s/%s.bin)' % (n, mod.objdir, n)); continue
         addr = byname[n]
         fsize = max(syms[addr][1], 4)
         o = (addr & 0x1fffffff) + D.HDR - (D.BASE - D.RAM_BASE)
         code_o = orig[o:o + fsize]
         if a.orig_vs_orig: code_c, nbase = code_o, addr
         else:
-            code_c = open('build/reimpl/%s.bin' % n, 'rb').read()
+            code_c = open('%s/%s.bin' % (mod.objdir, n), 'rb').read()
             nbase = ovf_funcs[n]['addr'] if n in ovf_funcs else addr
         proto = protos.get(n, ('int', []))
 
