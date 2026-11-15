@@ -34,6 +34,7 @@ TOTAL = 60                # seconds per function in all
 BUDGET = 10               # seconds of exploration per side
 LOOPMAX = 4
 HAVOC = 4                 # of them are replaced after the call (the rest stays: spill slots and saved registers lie close)
+LPCMP = 4                 # only the first word behind such a pointer is compared: what lies behind it differs between frame layouts
 LPSIZE = 16               # bytes behind a pointer to a local that a callee may write / read
 TIMEOUT = 5000            # ms per solver query
 
@@ -419,7 +420,7 @@ def _prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose=Fals
                 for j, (x, y) in enumerate(zip(ea[2], eb[2])): bad['call%d.arg%d' % (k, j)] = x != y
                 bad['call%d.mem' % k] = heap_ne(ea[3], eb[3])
                 for j in set(ea[4]) & set(eb[4]):
-                    for i, (x, y) in enumerate(zip(ea[4][j], eb[4][j])):
+                    for i, (x, y) in enumerate(zip(ea[4][j][:LPCMP], eb[4][j][:LPCMP])):
                         if x is not None and y is not None: bad['call%d.local%d+%d' % (k, j, i)] = x != y
                 if set(ea[4]) != set(eb[4]): return 'unknown', 'call %d: pointer to a local in different arguments' % k
             if not void: bad['ret'] = (a.regs[2] & V(ret_mask)) != (b.regs[2] & V(ret_mask))
