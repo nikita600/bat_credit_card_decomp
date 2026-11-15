@@ -182,6 +182,62 @@ void func_8008E668(void)
     func_8004209C(D_80096608[(u16)(v % 6)]);
 }
 
+// 0x8008E6CC
+/* Front end initialisation: apply a pending saved selection (D_80069D84 -> D_80096EE4 and func_80044484), reset the item order, remember
+ * the heap mark, check that 0x20 bytes of VRAM bookkeeping can be allocated, reset the palette cache, start the front end music
+ * (SFX_Setup), load the main assets (file 0x30 / texture sets 7, 8, 6, 1 with their model files), upload the font textures, build the
+ * backdrop, load the memory card / pad device table (func_8002DDAC at 0x80017000) and call its init function, and finally start the
+ * entry animation (D_80096ED0 = 1) and a random sound (func_8008E668). */
+void func_8008E6CC(void)
+{
+    int saved = D_80069D84;
+    u8 *tex;
+
+    if (saved != -1) {
+        D_80096EE4 = saved;
+        func_80044484((u16)saved);
+        D_80069D84 = -1;
+    }
+    func_80093B68();
+    D_800974B0 = func_8004F854();
+    if ((u16)func_8004D9F4(0x20) == 0) {
+        CORE_FAIL(D_8008CE88, 0x734);
+    }
+    D_80096464 = 0;
+    func_8002D7B0();
+    func_80041A7C();
+    SFX_Setup(1, D_8008CEA4, 3);
+    func_80040130(0x1000);
+    D_8006A070 = 3;
+    D_800974C2 = func_8003ABC4();
+    D_80096EE8 = func_8002C59C();
+    if (Asset_Frontend_Load(0x30, &D_80061CB0[1], 0x45) != 0) {
+        CORE_FAIL(D_8008CE88, 0x74A);
+    }
+    func_8003C23C(7, 0x1F4, (TexRecord *)D_80096614);
+    func_8008EA78(&D_80061CB0[0], D_8008CEAC, D_8008CEB4);
+    tex = (u8 *)Texture_GetUnkOffset(7);
+    func_8003D6AC(0, tex, 0, 0x21);
+    func_8003D6AC(1, tex + 0xD60, 0, 0x21);
+    func_8003D724((u32)D_8002ACA4);
+    func_8008E098();
+    func_8003D780(0);
+    func_8003C23C(8, 0x200, (TexRecord *)D_80096634);
+    func_8003C23C(6, 0x100, (TexRecord *)D_80096674);
+    func_8003C23C(1, 0x100, (TexRecord *)D_80096694);
+    func_8008EA78(&D_80061CB0[1], D_8008CEBC, D_8008CEBC);
+    Models_Setup(1, D_8008CEC4);
+    func_8008E560();
+    D_800965E4 = (DevOps *)func_8002DDAC((AssetEntry *)D_80062340, 0x80017000);
+    D_800965E4->init();
+    func_800433EC(D_8008DF20);
+    func_80044470();
+    D_80096ED0 = 1;
+    D_80096ED2 = 0;
+    D_80069D82 = 0;
+    func_8008E668();
+}
+
 // 0x8008EBE8
 /* Stub that always returns 0 (a disabled debug hook). */
 int func_8008EBE8(void)

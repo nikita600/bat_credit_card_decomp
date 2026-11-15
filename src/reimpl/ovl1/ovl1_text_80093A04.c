@@ -108,7 +108,7 @@ u16 func_80093C64(u16 i)
 
 // 0x80093CC8
 /* Draw one 3D menu item: build the rotation matrix and the shading colours from its position (a0), draw the model, and for the selected item (flag, state 3) remember it and print its name centred at y = 0xC0. */
-void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, int flag)
+void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 flag)
 {
     u8 col[3];          /* 0x78 */
     u8 colA[3], colB[3];

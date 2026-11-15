@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 828 | 188436 |
+| verified | 836 | 196624 |
 | converted, untested | 29 | 12532 |
-| todo | 1056 | 294084 |
+| todo | 1048 | 285896 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -41,8 +41,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | exe_stubs | verified | 15 | 15 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
-| ovl1_frontend | verified | 10 | 10 |  |
-| ovl1_frontend_b | verified | 36 | 36 |  |
+| ovl1_frontend | verified | 11 | 11 |  |
+| ovl1_frontend_b | verified | 43 | 43 |  |
 | ovl1_text_80093A04 | verified | 17 | 17 |  |
 | ovl1_text_80094E28 | verified | 15 | 15 |  |
 | ovl1_text_800960A0 | verified | 4 | 4 |  |
@@ -77,13 +77,13 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
-| ovl1 | 82 | 90 | 8 | 8188 | 91.1% |
+| ovl1 | 90 | 90 | 0 | 0 | 100.0% |
 | ovl2 | 1 | 938 | 937 | 258424 | 0.1% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 858 | 1914 | 1056 | 294084 | 44.8% |
+| **all** | 866 | 1914 | 1048 | 285896 | 45.2% |
 
 ## Remaining work (asm source files)
 
@@ -137,7 +137,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | text_80050244 | 5 | 5 | 0 | 0 | 100.0% |
 | main | text_8005030C | 19 | 19 | 0 | 0 | 100.0% |
 | ovl1 | text_8008E010 | 7 | 7 | 0 | 0 | 100.0% |
-| ovl1 | ovl1_frontend | 41 | 49 | 8 | 8188 | 83.7% |
+| ovl1 | ovl1_frontend | 49 | 49 | 0 | 0 | 100.0% |
 | ovl1 | text_80093A04 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl1 | ovl1_logos | 1 | 1 | 0 | 0 | 100.0% |
 | ovl1 | text_80094E28 | 14 | 14 | 0 | 0 | 100.0% |

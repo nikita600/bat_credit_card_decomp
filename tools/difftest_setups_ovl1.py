@@ -3,11 +3,12 @@
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 
-STACK_ARGS = {'func_80095028': {0: 0, 2: 3}, 'TransMatrix': {0: 0, 1: 12}, 'SetTransMatrix': {0: 0}, 'SetRotMatrix': {0: 18}, 'RotTransPers4': {8: 0, 9: 0},
-              'func_800934D0': {0: 0, 4: 4}, 'func_800932D8': {0: 0}, 'func_8004C4C8': {2: 8, 3: 8}, 'LoadAverageCol': {0: 3, 1: 3, 4: 0}, 'LoadAverage12': {0: 12, 1: 12, 4: 0},
+STACK_ARGS = {'func_8008FD48': {0: 2}, 'func_80090AF4': {2: 8}, 'func_80090CFC': {0: 8}, 'RotTransPers': {0: 6, 1: 0, 2: 0, 3: 0}, 'func_80091AE0': {0: [(0, 12), (0x10, 6), (0x34, 4)]}, 'ApplyMatrixSV': {0: 18, 1: 6, 2: 0}, 'func_80091BA8': {0: [(0, 4), (0x1C, 4), (0x28, 12), (0x48, 4)]}, 'RotTransSV': {0: 6, 1: 0, 2: 0}, 'RotNclip4': {0: 6, 1: 6, 2: 6, 3: 6, 8: 0, 9: 0, 10: 0}, 'RotNclip3': {0: 6, 1: 6, 2: 6, 6: 0, 7: 0, 8: 0},
+              'OuterProduct0': {0: 12, 1: 12, 2: 0}, 'VectorNormal': {0: 12, 1: 0}, 'func_80095028': {0: 0, 2: 3}, 'TransMatrix': {0: 0, 1: 12}, 'SetTransMatrix': {0: 0}, 'SetRotMatrix': {0: 18}, 'RotTransPers4': {8: 0, 9: 0},
+              'func_800934D0': {0: 0, 1: 6, 4: 4}, 'func_800932D8': {0: 0}, 'func_8004C4C8': {2: 8, 3: 8}, 'LoadAverageCol': {0: 3, 1: 3, 4: 0}, 'LoadAverage12': {0: 12, 1: 12, 4: 0},
               'func_8003B5C0': {3: [(0, 18), (20, 12)], 4: 3}}          # two RECTs on the stack
 
-DEEP_ARGS = {'func_80095028': {1: 6}, 'RotTransPers4': {0: 8, 1: 8, 2: 8, 3: 8}, 'func_800934D0': {1: 6, 4: 4}, 'func_80095BFC': {0: 0x24}, 'func_800960D4': {0: 0x10}}        # the blit request block D_80096DE8 (compared at every call)
+DEEP_ARGS = {'TransMatrix': {1: 12}, 'func_8002E494': {0: 6}, 'func_80095028': {1: 6}, 'RotTransPers4': {0: 8, 1: 8, 2: 8, 3: 8}, 'func_800934D0': {1: 6, 4: 4}, 'func_80095BFC': {0: 0x24}, 'func_800960D4': {0: 0x10}}        # the blit request block D_80096DE8 (compared at every call)
 
 
 def _char(ctx):
@@ -915,7 +916,248 @@ def _movie_screen(ctx):
             ctx.w16(b + off, rng.getrandbits(16))
 
 
+def _model_draw(ctx):
+    """func_80091BA8(model): 1..4 faces (the last one has bit 7 of flagA), triangles and quads, vertex tables, colours."""
+    rng = ctx.rng
+    area = ctx.hscratch(0x3000)
+    ot = area + 0x1000
+    for k in range(0x420):
+        ctx.w32(ot - 0x800 + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x300))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5]))
+    nv = 8
+    xy = ctx.hscratch(4 * nv)
+    zt = ctx.hscratch(2 * nv)
+    for k in range(nv):
+        ctx.w16(xy + 4 * k, rng.getrandbits(16))
+        ctx.w16(xy + 4 * k + 2, rng.getrandbits(16))
+        ctx.w16(zt + 2 * k, rng.getrandbits(16))
+    tex = ctx.hscratch(0x1000)
+    ctx.wbytes(tex, bytes(rng.getrandbits(8) for _ in range(0x1000)))
+    nf = rng.randrange(1, 5)
+    faces = ctx.hscratch(12 * nf + 12)
+    for f in range(nf):
+        o = faces + 12 * f
+        for k in range(4):
+            ctx.w16(o + 2 * k, rng.randrange(0, nv))
+        ctx.w16(o + 8, rng.choice([0, 1, 5, 0x2003, 0x1003, rng.randrange(0, 0x100)]))
+        ctx.w8(o + 0xA, 0x80 if f == nf - 1 else rng.choice([0, 0x7F]))
+        ctx.w8(o + 0xB, rng.choice([0, 1, 0, 1, 0xFE, 0xFF]))
+    col = ctx.hscratch(8)
+    ctx.wbytes(col, bytes(rng.choice([0, 0x20, 0x80, 0xFF, rng.getrandbits(8)]) for _ in range(4)))
+    if rng.random() < 0.5:
+        ctx.w8(col, 0)
+    m = ctx.hscratch(0x60)
+    for off in range(0, 0x60, 4):
+        ctx.w32(m + off, 0)
+    ctx.w32(m, tex)
+    ctx.w32(m + 0x1C, col)
+    ctx.w32(m + 0x28, xy)
+    ctx.w32(m + 0x2C, zt)
+    ctx.w32(m + 0x30, faces)
+    ctx.w32(m + 0x48, rng.choice([0, 1, 2, 3]))
+    for n in ('D_8009638C', 'D_80096390', 'D_80096394', 'D_80096398', 'D_8009639C', 'D_800963A0', 'D_800963A4', 'D_800963A8', 'D_800963AC',
+              'D_800963B0', 'D_800963B4', 'D_800963B8'):
+        ctx.w32(ctx.sym[n], rng.choice([0, 0x10, 0x40, 0x80, 0x100, 0x1000, rng.randrange(0, 0x2000)]))
+    if rng.random() < 0.4:                           # constant colours: hit the clamp limits (0x100 / 0x50) exactly
+        for n in ('D_80096398', 'D_8009639C', 'D_800963A0', 'D_800963A4', 'D_800963A8', 'D_800963AC'):
+            ctx.w32(ctx.sym[n], 0)
+        base = [rng.choice([0x80, 0xB0, 0xFF, 0x50]) for _ in range(3)]
+        for n, v in zip(('D_8009638C', 'D_80096390', 'D_80096394'), base):
+            ctx.w32(ctx.sym[n], v)
+        ctx.w32(ctx.sym['D_800963B0'], rng.choice([0x100 - base[0], base[0] - 0x50, 0x101 - base[0], base[0] - 0x4F, 5]))
+        ctx.w32(ctx.sym['D_800963B4'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
+        ctx.w32(ctx.sym['D_800963B8'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
+        ctx.w8(col, 0)
+    for n in ('D_80096ED8', 'D_80096EDA', 'D_80096EDC'):
+        ctx.w16(ctx.sym[n], rng.getrandbits(16))
+    ctx.args[0] = m
+    ctx.rets['@insn_limit'] = 1000000
+
+
+def _draw_object(ctx):
+    """func_80091AE0(obj, bright, dark, colour)."""
+    rng = ctx.rng
+    obj = ctx.hscratch(0x40)
+    for off in range(0, 0x40, 4):
+        ctx.w32(obj + off, rng.getrandbits(32))
+    ctx.w32(obj + 8, rng.choice([0, 0x100, 0x101, 0xFF, 0x1000, -1 & 0xFFFFFFFF, rng.randrange(-0x200, 0x2000) & 0xFFFFFFFF]))
+    hdr = ctx.hscratch(0x20)
+    for off in range(0, 0x20, 4):
+        ctx.w32(hdr + off, rng.getrandbits(32))
+    ctx.w32(obj + 0x34, hdr)
+    ctx.args[:4] = [obj, rng.choice([0, 1, 0x10000 & 0xFFFF, 0xFFFF]), rng.choice([0, 0, 1, 0xFFFF]), rng.getrandbits(32)]
+
+
+def _backdrop(ctx):
+    """func_8008EEDC(): flags D_80096ECC / ECE / ED0 / ED2; the quads D_80096988 / D_800969B8 are linked into OT slots 0x3FE / 0x3FF."""
+    rng = ctx.rng
+    area = ctx.hscratch(0x2000)
+    ot = area + 0x100
+    for k in range(0x400):
+        ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w16(ctx.sym['D_80096ECC'], rng.choice([0, 1, 1, 1]))
+    ctx.w16(ctx.sym['D_80096ECE'], rng.choice([0, 1, 1, 1]))
+    ctx.w16(ctx.sym['D_80096ED0'], rng.choice([0, 1, 1, 1]))
+    ed2 = rng.choice([0, 0, 1])
+    ctx.w16(ctx.sym['D_80096ED2'], ed2)
+    if not ed2 and ctx.r32(ctx.sym['D_80096ECE']) & 0xFFFF == 0:
+        ctx.w16(ctx.sym['D_80096ECE'], 1)            # the original reads uninitialised stack positions otherwise
+    for n in ('D_800966B4', 'D_800966B8'):
+        ctx.w16(ctx.sym[n], rng.getrandbits(16))
+        ctx.w16(ctx.sym[n] + 2, rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80096454'], rng.getrandbits(16))
+    tex = ctx.hscratch(0x200)
+    ctx.rets['Texture_GetUnkOffset'] = lambda m: tex
+    for n in ('D_80096988', 'D_800969B8'):
+        ctx.w32(ctx.sym[n], rng.getrandbits(32))
+
+
+def _screen_step(ctx):
+    """func_8008F244(): state D_80096574 (0..15, sometimes 16+), counters and the language count D_80096458."""
+    rng = ctx.rng
+    ctx.w32(ctx.sym['D_80096574'], rng.choice(list(range(16)) + [16, 17, 0xFFFFFFFF]))
+    ctx.w32(ctx.sym['D_80096458'], rng.choice([0, 1, 2, 3, 0xFFFFFFFF]))
+    ctx.w16(ctx.sym['D_80069D88'], rng.choice([0, 1, 7]))
+    ctx.w32(ctx.sym['D_800966C0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800966C4'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_80096454'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_80096418'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_8009641C'], rng.getrandbits(16))
+    for n in ('D_80096ECC', 'D_80096ECE', 'D_8009645C'):
+        ctx.w16(ctx.sym[n], rng.getrandbits(16))
+
+
+def _menu_text(ctx):
+    """func_80092800(): draws the text of cursor entry D_800974C0 as 3D letters."""
+    rng = ctx.rng
+    cur = rng.randrange(0, 4)
+    ctx.w16(ctx.sym['D_800974C0'], cur)
+    ctx.w16(ctx.sym['D_80096EEA'], rng.choice([cur, cur, (cur + 1) & 3, 0xFFFF]))
+    e = ctx.sym['D_80096EF0'] + 0x18 * cur
+    txt = ctx.scratch(48)
+    text = rng.choice([b'HELLO WORLD', b'abc Def', b'  X ', b'A', b'', b'Q' * 20, b'M1 2'])
+    ctx.wbytes(txt, text + bytes([0]))
+    ctx.w32(e, txt)
+    ctx.w8(e + 4, rng.choice([len(text), len(text), len(text), 0, 1, 3, 5, 0x80, 0xFF, rng.randrange(0, 12)]))
+    for off in (6, 8, 0xA, 0xE, 0x10, 0x12, 0x16):
+        ctx.w16(e + off, rng.getrandbits(16))
+    if rng.random() < 0.5:
+        ctx.w16(ctx.sym['D_800974B4'], rng.choice([1, 2, 3]))
+        ctx.w16(ctx.sym['D_800974B6'], 1)
+    else:
+        ctx.w16(ctx.sym['D_800974B4'], rng.choice([0, 1, 3, 0x10, 0xFFFF, rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['D_800974B6'], rng.choice([0, 1, 5, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['D_80096574'], rng.choice([0xA, 3, 9, 3, 9]))
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([5, 6, 5, 6, 4, 7, 0, 0xFFFF]))
+    ctx.w32(ctx.sym['D_80096EEC'], rng.getrandbits(32))
+    ctx.wbytes(ctx.sym['D_80096470'], bytes(rng.getrandbits(8) for _ in range(0x100)))
+    ctx.rets['func_8002CD74'] = lambda m: m.rng.choice([0, 1, 2, 3, 2, 3])
+    ctx.rets['Models_GetEntry'] = lambda m: m.rng.choice([0, 0x80100000, 0x80100010])
+    for n in ('D_800966E8', 'D_800966E9', 'D_800966EA', 'D_800966EC', 'D_800966ED', 'D_800966EE'):
+        ctx.w8(ctx.sym[n], rng.getrandbits(8))
+    ctx.w16(ctx.sym['D_80069F0C'], rng.getrandbits(16))
+
+
+def _options_draw(ctx):
+    """func_80090F70(draw, progress): the options page; progress is a s16 (ONE = fully moved in)."""
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([0, 1, 0xFFFF, 0x10000])
+    ctx.args[1] = rng.choice([0, 4096, 2048, 0x7FFF, 0xFFFF8000 & 0xFFFFFFFF, rng.randrange(0, 0x1800)]) & 0xFFFFFFFF
+    model = ctx.hscratch(0x40)
+    xy = ctx.hscratch(0x100)
+    zt = ctx.hscratch(0x80)
+    vi = ctx.hscratch(0x80)
+    for k in range(0x40):
+        ctx.w16(xy + 2 * k, rng.getrandbits(16))
+    for k in range(0x20):
+        ctx.w16(zt + 2 * k, rng.getrandbits(16))
+        ctx.w16(vi + 2 * k, rng.randrange(0, 0x40))
+    ctx.w32(model + 0x10, xy)
+    ctx.w32(model + 0x14, zt)
+    ctx.w32(model + 0x18, vi)
+    ctx.rets['Models_GetEntry'] = lambda m: model
+    texts = []
+    for t in (b'ON', b'OFF', b'SOUND', b'X'):
+        p = ctx.scratch(16)
+        ctx.wbytes(p, t + bytes([0]))
+        texts.append(p)
+    for k in range(0x300):
+        ctx.w32(ctx.sym['D_80071DB8'] + 4 * k, rng.choice(texts))
+    for n in ('D_80071F60', 'D_80071F18', 'D_80071F5C'):
+        ctx.w32(ctx.sym[n], rng.choice(texts))
+    ctx.w16(ctx.sym['D_80096EE6'], rng.choice([0, 1, 2, 3, 4]))
+    ctx.w8(ctx.sym['D_80096EE4'], rng.choice([0, 1, 2, 3, 4, 5, 0xFF, rng.getrandbits(8)]))
+    ctx.w16(ctx.sym['D_800966CE'], rng.getrandbits(16))
+    for k in range(5):                               # option numbers that match the direction
+        ctx.w16(ctx.sym['D_800965E8'] + 2 * k, rng.randrange(0, 5))
+    if rng.random() < 0.5:                           # random option boxes (the real ones all move horizontally)
+        for r in range(12):
+            rec = ctx.sym['D_8008CD88'] + 16 * r
+            for off in (0, 2, 4, 6):
+                ctx.w16(rec + off, rng.getrandbits(9))
+            ctx.w16(rec + 8, rng.randrange(0, 0x20))
+            ctx.w32(rec + 0xC, rng.choice([0, 1, 2, 3, 0xFFFFFFFF]))
+        for r in range(2):                           # the option rows: put the box number i at index 15 sometimes
+            for k in range(16):
+                ctx.w16(ctx.sym['D_80024880'] + 32 * r + 2 * k, rng.choice([k % 12, rng.randrange(0, 14), 15 if k == 15 else 0]))
+    ctx.rets['@insn_limit'] = 600000
+
+
+def _settings(ctx):
+    """func_8008FE0C(): settings screen: state D_80096456, selection D_80096EEA, entry count D_8009641C, buttons 7E / 8E (select), 7C (back)."""
+    rng = ctx.rng
+    masks = [1 << k for k in rng.sample(range(16), 3)]
+    for n, m in zip(('D_80082B7E', 'D_80082B8E', 'D_80082B7C'), masks):
+        ctx.w16(ctx.sym[n], m)
+    pad = 0xFFFF
+    for m in masks:
+        if rng.random() < 0.3:
+            pad &= ~m & 0xFFFF
+    ctx.w16(ctx.sym['D_80082B48'], pad)
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 0, 5, 5, 4, 7, 1, 0xFFFF]))
+    ctx.w16(ctx.sym['D_80096EEA'], rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8009641C'], rng.choice([6, 7, 7, 8, 1, 2]))
+    ctx.w16(ctx.sym['D_800974B4'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_800974B6'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80069D82'], rng.getrandbits(16))
+    for n in ('D_80071E8C', 'D_80071E88', 'D_80071E94', 'D_80096570', 'D_800974BC'):
+        ctx.w32(ctx.sym[n], rng.getrandbits(32))
+    ctx.rets['func_80040160'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['func_80043030'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['func_8003D4F0'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['func_8008FD48'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+
+
+def _front_init(ctx):
+    """func_8008E6CC(): the front end initialisation; the device table comes from func_8002DDAC (a block whose first word is the init callback)."""
+    rng = ctx.rng
+    ctx.w8(ctx.sym['D_80069D84'], rng.choice([0xFF, 0xFF, 0, 1, 5, 0x80, rng.getrandbits(8)]))
+    d = ctx.hscratch(0x40)
+    ctx.w32(d, ctx.cb('DevCloseFn'))
+    ctx.rets['func_8002DDAC'] = lambda m: d
+    tex = ctx.hscratch(0x100)
+    ctx.rets['Texture_GetUnkOffset'] = lambda m: tex
+    ctx.rets['func_8004D9F4'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000])
+    ctx.rets['Asset_Frontend_Load'] = lambda m: m.rng.choice([0, 0, 0, 1])
+    ctx.w8(ctx.sym['D_80096EE4'], rng.getrandbits(8))
+    for n in ('D_80096464',):
+        ctx.w8(ctx.sym[n], rng.getrandbits(8))
+    for n in ('D_80096ED0', 'D_80096ED2', 'D_80069D82', 'D_80096EE8', 'D_800974C2'):
+        ctx.w16(ctx.sym[n], rng.getrandbits(16))
+
+
 SETUPS = {
+    'func_8008E6CC': _front_init,
+    'func_8008FE0C': _settings,
+    'func_80090F70': _options_draw,
+    'func_80092800': _menu_text,
+    'func_8008F244': _screen_step,
+    'func_8008EEDC': _backdrop,
+    'func_80091AE0': _draw_object,
+    'func_80091BA8': _model_draw,
     'func_80094D08': _movie_screen,
     'func_800960D4': _gradient,
     'func_80095BFC': _plasma_gen,

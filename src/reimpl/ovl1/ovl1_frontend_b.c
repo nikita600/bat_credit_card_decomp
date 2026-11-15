@@ -150,6 +150,141 @@ void func_8008EC80(void)
     }
 }
 
+// 0x8008EEDC
+/* Per frame drawing of the front end backdrop (while D_80096ECC is set): optionally rotate the two palettes (D_800965BC / D0 by 1 and 2
+ * colours) when D_80096ECE is set, link the two full screen backdrop quads D_80096988 / D_800969B8 into the last two ordering table
+ * slots, and, when the screen is shown (D_80096ED0) and not hidden (D_80096ED2 == 0), draw the two orbiting sprites (positions from
+ * the sine table, moving by 0x28 / 0x32 and 0x37 / -0x23 per frame) in semi transparent mode, then the title text and the scroll
+ * marker. */
+void func_8008EEDC(void)
+{
+    u8 *tex = (u8 *)Texture_GetUnkOffset(8);
+    s16 posA[3], posB[3];
+    PolyFT4 *out;
+    int a, b;
+
+    if (D_80096ECC == 0) {
+        return;
+    }
+    if (D_80096ECE != 0) {
+        func_80095F2C(D_800965BC, 1);
+        func_80095F2C(D_800965D0, 2);
+    }
+    OVL1_PRIM_LINK_AT((u32 *)D_800969B8, 0x3FE);
+    OVL1_PRIM_LINK_AT((u32 *)D_80096988, 0x3FF);
+    D_80096ECC = 0;
+    if (D_80096ED0 == 0) {
+        return;
+    }
+    if (D_80096ED2 == 0) {
+        if (D_80096ECE != 0) {
+            D_800966B4[0] = D_800966B4[0] + 0x28;
+            D_800966B4[1] = D_800966B4[1] + 0x32;
+            a = D_800966B4[0] & 0xFFF;
+            b = ((s16)D_800966B4[1] + ANGLE_QUARTER) & 0xFFF;
+            posA[0] = D_80062C50[a] >> 3;
+            posA[1] = (D_80062C50[b] >> 3) + 0xC8;
+            posA[2] = D_80096454 + (D_80062C50[b] >> 3) + 0x400;
+        }
+        func_800934D0(&out, posA, D_80096468, tex + 0x100, D_800966BC, 0x3000, 0);
+        ((u8 *)out)[7] |= 2;
+        if (D_80096ECE != 0) {
+            D_800966B8[0] = D_800966B8[0] + 0x37;
+            D_800966B8[1] = D_800966B8[1] - 0x23;
+            a = ((s16)D_800966B8[0] + ANGLE_QUARTER) & 0xFFF;
+            b = D_800966B8[1] & 0xFFF;
+            posB[0] = D_80062C50[a] >> 3;
+            posB[1] = (D_80062C50[b] >> 3) + 0xC8;
+            posB[2] = D_80096454 + (D_80062C50[b] >> 3) + 0x400;
+        }
+        func_800934D0(&out, posB, D_80096468, tex + 0xF0, D_800966BC, 0x3000, 0);
+        ((u8 *)out)[7] |= 2;
+    }
+    Text_Draw(0xFF, 0x40, 0xDA, D_8008CF0C);
+    func_800932D8(&out, 0x62, 0x1E, tex + 0x110, D_80069DEC, (s16)D_80096454);
+}
+
+// 0x8008F244
+/* Per frame update of the front end: advance the two wobble phases (D_800966C4 += 0x30, D_800966C0 += 0x40) and derive the light point
+ * D_80096ED8 / DA / DC from the sine table, then run the screen selected by D_80096574: 0 = start screen (enters the language / card
+ * list, depending on D_80096458 and D_80069D88), 2 / 3 / 9 / 10 / 12 = menu lists (func_80092E14 with their tables), 4 = scroll
+ * animation, 11 = carousel, 13 = card status, 8 = backdrop only, 14 = nothing, others = leave (func_8008E098, state 0xE).
+ * Fatal error for a state >= 0x10. */
+void func_8008F244(void)
+{
+    D_800966C4 += 0x30;
+    D_80096EDA = ((s16)D_80062C50[D_800966C4 & 0xFFF] >> 5) + 0x80;
+    D_800966C0 += 0x40;
+    D_80096EDC = D_80096454 - 0x8C;
+    D_80096ED8 = (s16)D_80062C50[D_800966C0 & 0xFFF] >> 4;
+    switch (D_80096574) {
+    case 0:
+        D_80096ECE = 1;
+        if (D_80096458 < 2) {
+            D_8009641C = 6;
+            D_80096418 = (u32)D_800963D4;
+            D_80096574 = 0xD;
+            D_80069D88 = 1;
+        } else {
+            D_8009641C = 7;
+            D_80096418 = (u32)D_800963C4;
+            func_80093088(D_80069D88 != 0 ? 2 : 0xB);
+            D_8009645C = 0;
+            D_80069D88 = 1;
+        }
+        break;
+    case 2:
+        D_80096ECE = 1;
+        func_80092E14((u32)D_800963BC, 3, 1);
+        break;
+    case 3:
+        D_80096ECE = 1;
+        func_80092E14(D_80096418, D_8009641C, 1);
+        break;
+    case 4:
+        D_80096ECE = 1;
+        func_800914B4();
+        func_80093020();
+        break;
+    case 8:
+        D_80096ECC = 1;
+        func_80093020();
+        break;
+    case 9:
+        func_80092E14((u32)D_800963E8, 4, 1);
+        break;
+    case 10:
+        D_80096ECC = 1;
+        func_80092E14((u32)D_800963F0, 3, 1);
+        break;
+    case 11:
+        D_80096ECE = 1;
+        D_80096ECC = 1;
+        func_800944DC();
+        func_80093020();
+        break;
+    case 12:
+        func_80092E14((u32)D_800963F8, 6, 1);
+        break;
+    case 13:
+        func_80094854();
+        func_80093020();
+        break;
+    case 14:
+        break;
+    case 1:
+    case 5:
+    case 6:
+    case 7:
+    case 15:
+        func_8008E098();
+        D_80096574 = 0xE;
+        break;
+    default:
+        CORE_FAIL(D_8008CE88, 0xA57);
+    }
+}
+
 // 0x8008F520
 /* Fetch a text from the device (D_800965E4->info(a, buf)) and word-wrap it into the six 128 character lines of D_80096FB0: a space
  * starts a new line when the current one is already 14 or more characters long, a literal "\n" (backslash + n) or a newline
@@ -386,6 +521,131 @@ int func_8008FD48(u16 *value, int step, int max)
         func_8004209C(0x56);
     }
     return 1;
+}
+
+// 0x8008FE0C
+/* Settings screen (options list D_8009641C entries): move the selection (func_8008F688), in the adjust state 5 change the value of
+ * the selected entry with the direction buttons (0 = music volume, 1 = sound volume, 3 = a 0..0xFF value; each step plays / stores
+ * through the sound functions and sets a changed bit in D_80069D82); a select button then acts on the entry: 0 / 1 / 3 open or
+ * confirm the value (state 4 / 7 with the text of the entry and the start value for the slider D_800974B4 / B6), 2 = back to
+ * the main options (func_80093054(4)), 4 = run the movie (credits) with the screen rebuilt afterwards, 5 = leave, others = back;
+ * the back button always leaves to the previous screen. */
+void func_8008FE0C(void)
+{
+    int is7 = (D_8009641C == 7);
+    int state, sel;
+    u16 v;
+    int next;
+
+    func_8008F688(0, (s16)(D_8009641C - 1));
+    state = D_80096456;
+    if (state == 0 || state == 5) {
+        if (state == 5) {
+            sel = D_80096EEA;
+            if (sel == 1) {
+                v = func_80040160();
+                if ((u16)func_8008FD48(&v, 0x100, 0x1000) != 0) {
+                    func_800401C4(v);
+                    D_80069D82 |= 8;
+                    func_8004209C(0x56);
+                }
+            } else if (sel == 0) {
+                v = func_80043030();
+                if ((u16)func_8008FD48(&v, 0x100, 0x1000) != 0) {
+                    func_80042F70(v);
+                    D_80069D82 |= 4;
+                }
+            } else if (sel == 3) {
+                v = func_8003D4F0();
+                if ((u16)func_8008FD48(&v, 0xF, 0xFF) != 0) {
+                    func_8003D4D8((u8)v);
+                    D_80069D82 |= 2;
+                    func_80093A04(7);
+                    func_80093A04(8);
+                }
+            }
+        }
+        if ((D_80082B7E & D_80082B48[0]) == 0 || (D_80082B8E & D_80082B48[0]) == 0) {
+            sel = D_80096EEA;
+            switch (sel) {
+            case 0:
+            case 1:
+            case 3:
+                if (D_80096456 == 5) {
+                    D_80096456 = 4;
+                    if (D_80096EEA == 1) {
+                        D_800974BC = D_80071E8C;
+                    } else if (D_80096EEA == 0) {
+                        D_800974BC = D_80071E88;
+                    } else if (D_80096EEA == 3) {
+                        D_800974BC = D_80071E94;
+                    } else {
+                        break;
+                    }
+                    func_8004209C(0x56);
+                } else {
+                    D_80096456 = 7;
+                    D_800974BC = D_80096570;
+                    if (D_80096EEA == 1) {
+                        D_800974B6 = func_80040160();
+                        D_800974B4 = 0x1000;
+                    } else if (D_80096EEA == 0) {
+                        D_800974B6 = func_80043030();
+                        D_800974B4 = 0x1000;
+                    } else if (D_80096EEA == 3) {
+                        D_800974B6 = func_8003D4F0();
+                        D_800974B4 = 0xFF;
+                    } else {
+                        break;
+                    }
+                    func_8004209C(0x56);
+                }
+                break;
+            case 2:
+                func_800907A0();
+                func_80093054(4);
+                func_8004209C(0x56);
+                break;
+            case 4:
+                func_8008E610();
+                func_8004F558();
+                Debug_ShowDebugInfo();
+                func_80094D08(D_800968D4, 0);
+                SetDispMask(0);
+                DrawSync(0);
+                func_8002D3E8();
+                VSync(0);
+                func_8009196C();
+                func_8009196C();
+                func_8004F558();
+                func_8008E560();
+                Debug_ShowDebugInfo();
+                SetDispMask(1);
+                func_80042C10(0x4000);
+                break;
+            case 5:
+                next = 0xB;
+                if (!is7) {
+                    D_80096EEA = D_8009641C - 1;
+                    next = 2;
+                }
+                func_80093054(next);
+                break;
+            default:
+                func_80093054(2);
+                break;
+            }
+        }
+        if ((D_80082B7C & D_80082B48[0]) == 0) {
+            func_80093054(2);
+            D_80096EEA = D_8009641C - 1;
+        }
+    }
+    if (D_80096456 == 0 && (D_80082B7C & D_80082B48[0]) == 0) {
+        func_80093054(2);
+        D_80096EEA = 6;
+        D_80096EEA = D_8009641C - 1;
+    }
 }
 
 // 0x80090318
@@ -685,6 +945,96 @@ void func_80090CFC(const u16 *e, int x1, int y2, int mode)
     OVL1_PRIM_LINK_AT(p, 2);
 }
 
+// 0x80090F70
+/* Draw the options screen: the page title "<n>" (D_8008CF9C with the page D_80096EE4 + 1) with its frame at the top, then the 12 option
+ * boxes (records D_8008CD88): the text of every option (picked by the d-pad direction D_80096EE6 and the page from the tables
+ * D_8008CCA8 / D_80024880) is placed between the start and end point of its record, scaled by `progress` (ONE = at the end), aligned
+ * by the record's mode, framed (func_80090AF4, highlighted for the current option) and printed; with `draw` set the leader line to
+ * the option's vertex of the model 0x136 is drawn too (func_80090CFC). Finally the footer text and the restored screen offset. */
+void func_80090F70(int draw, int progress)
+{
+    const u32 *model = (const u32 *)Models_GetEntry(0x136);
+    const s16 *vtxIdx = (const s16 *)model[6];
+    const u8 *xy = (const u8 *)model[4];
+    const u8 *zt = (const u8 *)model[5];
+    s16 rot[3];
+    u8 mat[0x20];
+    char buf[0x20];
+    Rect rect;
+    Ovl1SVec sv;
+    s32 sxy, pp;
+    const char *text;
+    int i, k, x, y, flag;
+    const Ovl1Slot16 *rec;
+
+    rot[0] = -ANGLE_QUARTER;
+    rot[1] = 0;
+    rot[2] = 0;
+    func_8002E494(rot, mat);
+    ((s32 *)(mat + 0x14))[0] = 0;
+    ((s32 *)(mat + 0x14))[1] = 0;
+    ((s32 *)(mat + 0x14))[2] = (s16)D_800966CE;
+    PushMatrix();
+    SetGeomOffset(0xA0, 0x8C);
+    SetRotMatrix(mat);
+    SetTransMatrix(mat);
+    sprintf(buf, D_8008CF9C, D_80071F60, (s8)D_80096EE4 + 1);
+    func_8003DD44(0xFF, buf, &rect);
+    rect.x = rect.x + 0x88;
+    rect.y = rect.y + 0x1E - (((s16)progress * 15 * 2 + 0xA) >> 12);
+    func_80090AF4((int)buf, 0xFF, &rect, 0);
+    Text_Draw(0xFF, rect.x, rect.y, buf);
+    text = D_80071F18;
+    for (i = 0; (s16)i < 12; i++) {
+        switch (D_80096EE6) {
+        case 1:
+        case 2:
+            text = (const char *)D_80071DB8[D_8008CCA8[D_80096EE6 * 16 + i]];
+            break;
+        default:
+            for (k = 0; (s16)k < 16; k++) {
+                if ((s16)i == D_80024880[(s8)D_80096EE4 * 16 + k]) {
+                    text = (const char *)D_80071DB8[D_8008CCA8[D_80096EE6 * 16 + k]];
+                    break;
+                }
+            }
+            break;
+        }
+        func_8003DD44(1, text, &rect);
+        rec = &D_8008CD88[(s16)i];
+        x = rec->x0 + (((s16)progress * (s16)(rec->x1 - rec->x0)) >> 12);
+        y = rec->y0 + (((s16)progress * (s16)(rec->y1 - rec->y0)) >> 12);
+        flag = 0;
+        if (rec->mode == 1) {
+            flag = 0;
+        } else if (rec->mode == 0) {
+            x = x - (s16)rect.w / 2;
+            y = y - (s16)rect.h / 2;
+        } else if (rec->mode == 2) {
+            x = x - (u16)rect.w;
+        }
+        rect.x = x;
+        rect.y = y;
+        if ((s16)i < 5) {
+            flag = (D_80096EE6 == D_800965E8[(s16)i]);
+        }
+        func_80090AF4((int)text, 1, &rect, flag);
+        Text_Draw(1, (s16)x, (s16)y, text);
+        if ((u16)draw != 0) {
+            rec = &D_8008CD88[(s16)i];
+            k = vtxIdx[rec->vtx];
+            sv.x = *(const u16 *)(xy + k * 4);
+            sv.y = *(const u16 *)(xy + k * 4 + 2);
+            sv.z = *(const u16 *)(zt + k * 2);
+            RotTransPers(&sv, &sxy, &pp, &pp);
+            func_80090CFC((const u16 *)&rect, (s16)sxy, (s16)(sxy >> 16), rec->mode);
+        }
+    }
+    Text_Draw(1, 0x24, 0xD4, D_80071F5C);
+    SetGeomOffset(0xA0, 0x78);
+    PopMatrix();
+}
+
 // 0x800913F4
 /* Draw the scroll bar marker: map the position `pos` between D_800966CE and 0xCE4 onto the bar (ONE based fraction) and draw the
  * marker sprite of texture page 8 at x = 0x62 (func_800932D8). */
@@ -855,6 +1205,183 @@ void func_8009196C(void)
     D_8006A09C = ob->f10;
 }
 
+// 0x80091AE0
+/* Draw the 3D object `obj` (position VECTOR at +0, rotation at +0x10, model header pointer at +0x34) when it is far enough in front
+ * (z > 0x100): build the draw request from the model header (texture rectangles, vertex tables, faces) and the flags
+ * (bit 0 = `bright` != 0, bit 1 = `dark` != 0), set the rotation / translation matrices and render it with func_80091BA8. */
+void func_80091AE0(u8 *obj, u16 bright, u16 dark, const u8 *colour)
+{
+    Ovl1Model req;
+    u8 mat[0x20];
+    const u32 *hdr = *(const u32 **)(obj + 0x34);
+    u32 flags = (bright != 0);
+
+    if (dark != 0) {
+        flags |= 2;
+    }
+    req.tex = (const u8 *)hdr[3];
+    req.colour = colour;
+    req.xy = (const u16 *)hdr[4];
+    req.z = (const u16 *)hdr[5];
+    req.faces = (const Ovl1Face *)hdr[2];
+    req.flags = flags;
+    PushMatrix();
+    if (*(s32 *)(obj + 8) > 0x100) {
+        func_8002E494(obj + 0x10, mat);
+        TransMatrix(mat, obj);
+        SetRotMatrix(mat);
+        SetTransMatrix(mat);
+        func_80091BA8(&req);
+    }
+    PopMatrix();
+}
+
+// 0x80091BA8
+/* Draw a model: for every face of the list (12 byte records, until one with bit 7 of flagA) transform its three or four vertices
+ * (RotTransSV into camera space for the shading, RotNclip3 / 4 for the screen coordinates and the back face test); visible
+ * faces get a flat shaded POLY_FT3 / FT4 (code 0x24 / 0x2C) whose colour comes from the angle between the face normal and the
+ * direction to the light point D_80096ED8..DC: with a base colour (r->colour[0] != 0) the colour is lightened by the squared
+ * and fourth power of the lighting factor, without one it is taken from the colour table D_8009638C.., optionally brightened /
+ * darkened by r->flags. The primitive is linked into the ordering table at depth / 8. */
+void func_80091BA8(Ovl1Model *r)
+{
+    const Ovl1Face *face = r->faces;
+    Ovl1SVec in[4];
+    Ovl1SVec out[4];
+    Vec3 e1, e2, cross, nrm, lnrm;
+    s32 nclipP, otz, flag;
+    long nclip;
+    u8 col[4];
+    int n, i, t, sq, sq2, sq4, dot, R, G, B;
+    const u8 *tex;
+    u32 *prim;
+
+    do {
+        n = (face->flagB & 1) ? 3 : 4;
+        for (i = 0; i < n; i++) {
+            in[i].x = *(const u16 *)((const u8 *)r->xy + face->idx[i] * 4);
+            in[i].y = *(const u16 *)((const u8 *)r->xy + face->idx[i] * 4 + 2) - 0x18;
+            in[i].z = *(const u16 *)((const u8 *)r->z + face->idx[i] * 2);
+            RotTransSV(&in[i], &out[i], &flag);
+        }
+        if (n == 4) {
+            PolyFT4 *p;
+            PRIM_TAKE(p, PolyFT4);
+            prim = (u32 *)p;
+            nclip = RotNclip4(&in[1], &in[0], &in[2], &in[3], (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x2, (s32 *)&p->x3, &nclipP,
+                              &otz, &flag);
+        } else {
+            Ovl1PolyFT3 *p;
+            PRIM_TAKE(p, Ovl1PolyFT3);
+            prim = (u32 *)p;
+            nclip = RotNclip3(&in[1], &in[0], &in[2], (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x2, &nclipP, &otz, &flag);
+        }
+        if (nclip > 0) {
+            e1.x = out[0].x - out[1].x;
+            e1.y = out[0].y - out[1].y;
+            e1.z = out[0].z - out[1].z;
+            e2.x = out[2].x - out[1].x;
+            e2.y = out[2].y - out[1].y;
+            e2.z = out[2].z - out[1].z;
+            OuterProduct0(&e2, &e1, &cross);
+            VectorNormal(&cross, &nrm);
+            e1.x = D_80096ED8 - out[0].x;
+            e1.y = D_80096EDA - out[0].y;
+            e1.z = D_80096EDC - out[0].z;
+            VectorNormal(&e1, &lnrm);
+            dot = ((nrm.x * lnrm.x) >> 12) + ((nrm.y * lnrm.y) >> 12) + ((nrm.z * lnrm.z) >> 12);
+            t = (dot + ONE) >> 1;
+            if (t > ONE) {
+                t = ONE;
+            } else if (t < 0) {
+                t = 0;
+            }
+            sq = (t * t) >> 12;
+            if (r->colour[0] != 0) {
+                int c0 = r->colour[0], c1 = r->colour[1], c2 = r->colour[2];
+
+                col[0] = c0 + ((c0 * sq) >> 12);
+                col[1] = c1 + ((c1 * sq) >> 12);
+                col[2] = c2 + ((c2 * sq) >> 12);
+                sq2 = (sq * sq) >> 12;
+                sq4 = (sq2 * sq2) >> 12;
+                R = col[0] + ((c0 * sq4) >> 12);
+                if (R >= 0x100) {
+                    R = 0xFF;
+                }
+                col[0] = R;
+                G = col[1] + ((c1 * sq4) >> 12);
+                if (G >= 0x100) {
+                    G = 0xFF;
+                }
+                col[1] = G;
+                B = col[2] + ((c2 * sq4) >> 12);
+                if (B >= 0x100) {
+                    B = 0xFF;
+                }
+                col[2] = B;
+            } else {
+                sq2 = (sq * sq) >> 12;
+                sq4 = (sq2 * sq2) >> 12;
+                col[0] = D_8009638C + ((u32)(D_80096398 * sq) >> 12);
+                col[1] = D_80096390 + ((u32)(D_8009639C * sq) >> 12);
+                col[2] = D_80096394 + ((u32)(D_800963A0 * sq) >> 12);
+                col[0] = col[0] + ((u32)(D_800963A4 * sq4) >> 12);
+                col[1] = col[1] + ((u32)(D_800963A8 * sq4) >> 12);
+                col[2] = col[2] + ((u32)(D_800963AC * sq4) >> 12);
+                if (r->flags & 1) {
+                    R = col[0] + D_800963B0;
+                    if (R >= 0x100) {
+                        R = 0xFF;
+                    }
+                    col[0] = R;
+                    G = col[1] + D_800963B4;
+                    if (G >= 0x100) {
+                        G = 0xFF;
+                    }
+                    col[1] = G;
+                    B = col[1] + D_800963B8;
+                    if (B >= 0x100) {
+                        B = 0xFF;
+                    }
+                    col[2] = B;
+                }
+                if (r->flags & 2) {
+                    R = col[0] - D_800963B0;
+                    if (R < 0x50) {
+                        R = 0x50;
+                    }
+                    col[0] = R;
+                    G = col[1] - D_800963B4;
+                    if (G < 0x50) {
+                        G = 0x50;
+                    }
+                    col[1] = G;
+                    B = col[1] - D_800963B8;
+                    if (B < 0x50) {
+                        B = 0x50;
+                    }
+                    col[2] = B;
+                }
+            }
+            tex = r->tex + (face->tex & 0x1FFF) * 16;
+            prim[1] = *(u32 *)col;
+            prim[3] = *(const u32 *)tex;
+            prim[5] = *(const u32 *)(tex + 4);
+            prim[7] = *(const u16 *)(tex + 8);
+            if (n == 4) {
+                prim[9] = *(const u16 *)(tex + 0xC);
+                ((u8 *)prim)[3] = 9;
+                ((u8 *)prim)[7] = 0x2C;
+            } else {
+                ((u8 *)prim)[3] = 7;
+                ((u8 *)prim)[7] = 0x24;
+            }
+            OVL1_PRIM_LINK_AT(prim, otz / 8);
+        }
+    } while (!((face++)->flagA & 0x80));
+}
+
 // 0x8009235C
 /* Move menu entry i one step towards its resting place: slide f06 to 0 in steps of 10, grow f0A by a quarter of the spacing until it
  * reaches the spacing, then spin f10 away (+-0x100 depending on the entry parity, with a click sound when it wraps). Returns 1 when
@@ -970,6 +1497,86 @@ void func_800927C4(void)
     D_8008289C[0] += 2;
     func_8003EE5C();
     func_80041630();
+}
+
+// 0x80092800
+/* Draw the text of the current menu entry D_800974C0 as 3D letters: the width of the text (sum of the letter widths D_80096470, a
+ * space is 0x1E, plus 4 per letter) centres it on the entry's position; every letter model (Models_GetEntry) is rotated with the
+ * entry's rotation and drawn with func_80091AE0 (the selected entry is drawn bright, in the select states 5 / 6 with the blinking
+ * colour tables). For the selected entry in state 0xA with some device results (func_8002CD74 == 2 / 3) the flat text is
+ * printed instead (func_8004B3E4) and the cursor advances by 0xE. */
+void func_80092800(void)
+{
+    Ovl1Cursor *cur = &D_80096EF0[D_800974C0];
+    int selected = (D_800974C0 == D_80096EEA);
+    int blink = 0;
+    int width = 0;
+    int i, len;
+    Ovl1SVec vec, outv;
+    u8 mat[0x20];
+    Ovl1Obj obj;
+    u8 c;
+    const u8 *colour;
+
+    if (D_800974B4 != 0) {
+        blink = ((s8)cur->len * (s16)D_800974B6) / D_800974B4;
+    }
+    len = (s8)cur->len;
+    for (i = 0; i < len; i++) {
+        c = func_8008E070(D_80096EF0[D_800974C0].text[i]);
+        if (c == ' ') {
+            width += 0x1E;
+        } else {
+            width = D_80096470[c] + width + 4;
+        }
+        len = (s8)D_80096EF0[D_800974C0].len;
+    }
+    cur = &D_80096EF0[D_800974C0];
+    obj.rot[0] = cur->angle;
+    obj.rot[1] = cur->f10;
+    obj.rot[2] = cur->f12;
+    func_8002E494(&cur->angle, mat);
+    vec.x = -((u16)width >> 1);
+    vec.y = 0;
+    vec.z = 0;
+    if ((func_8002CD74() == 2 || func_8002CD74() == 3) && D_80096574 == 0xA) {
+        if (selected) {
+            func_8003D748(0xFF, D_800966EC, D_800966ED, D_800966EE);
+        } else {
+            func_8003D748(0xFF, D_800966E8, D_800966E9, D_800966EA);
+        }
+        D_80069F0C = 0;
+        func_8004B3E4((s16)D_80096EEC, D_80096EF0[D_800974C0].text);
+        D_80069F0C = 1;
+        func_8003D748(0xFF, 0x80, 0x80, 0x80);
+        D_80096EEC += 0xE;
+        return;
+    }
+    len = (s8)D_80096EF0[D_800974C0].len;
+    for (i = 0; i < len; i++) {
+        c = func_8008E070(D_80096EF0[D_800974C0].text[i]);
+        if (c == ' ') {
+            vec.x += 0x1E;
+        } else {
+            ApplyMatrixSV(mat, &vec, &outv);
+            cur = &D_80096EF0[D_800974C0];
+            obj.pos[0] = cur->f06 + outv.x;
+            obj.pos[1] = cur->f08 + outv.y;
+            obj.pos[2] = cur->f0A + outv.z;
+            vec.x = vec.x + D_80096470[c] + 4;
+            obj.model = Models_GetEntry(c);
+            if (selected && (u16)(D_80096456 - 5) < 2) {
+                colour = (blink > 0) ? D_800966DC : D_800966E0;
+                blink--;
+            } else {
+                colour = D_800966E4;
+            }
+            if (obj.model != 0) {
+                func_80091AE0((u8 *)&obj, selected, D_80096EF0[D_800974C0].f16, colour);
+            }
+        }
+        len = (s8)D_80096EF0[D_800974C0].len;
+    }
 }
 
 // 0x80092CF0

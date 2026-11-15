@@ -15,7 +15,7 @@ extern u16 D_80096948 FAR_DATA;
 extern u16 D_8009694A FAR_DATA;
 extern u8 D_80097ED8[] FAR_DATA;        /* 256 rows of 257 bytes (a 256 x 256 map with one spare byte per row) */
 
-extern s32 D_80096458 FAR_DATA;         /* number of entries of D_80096968 */
+
 extern s32 D_80096460 FAR_DATA;
 extern s16 D_800966F0 FAR_DATA;
 extern u16 D_80096ED0 FAR_DATA;
@@ -45,7 +45,7 @@ void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
 void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out);
 u8 func_80093878(u16 clut);
 u8 func_800938E0(u16 clut, u16 *pal);
-void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, int flag);
+void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 flag);
 
 extern s16 D_800966F4 FAR_DATA;
 extern s16 D_800966F6 FAR_DATA;
@@ -69,7 +69,7 @@ typedef char *(*DevTextFn)(int id);
 typedef int (*DevStatusFn)(int port);
 typedef int (*DevReadFn)(int port, u32 arg);
 typedef struct DevOps {          /* function table of the memory card / controller device D_800965E4 points to */
-    u8 pad00[4];
+    DevCloseFn init;             /* 0x00 */
     DevCloseFn close;            /* 0x04 */
     DevTextFn getText;           /* 0x08 */
     u8 pad0C[4];
@@ -154,11 +154,22 @@ void func_8008F244(void);
 int func_8008EBE8(void);
 void func_8008EA78(AssetEntry *entry, const u8 *subA, const u8 *subB);
 
-void func_80044484(int a);
+void func_80044484(u16 a);
 extern u16 D_80069D80;
 extern s8 D_80069D84;
 void func_8008F7A8(void);
 void func_8008FE0C(void);
+int func_8004D9F4(u32 size);
+void func_8003D6AC(int index, u8 *font, u16 a, u8 first);
+void func_8003D724(u32 a);
+u32 func_8003D780(u32 a);
+u32 func_8002DDAC(AssetEntry *entry, u32 buffer);
+void func_80044470(void);
+extern u8 D_8008CEA4[] FAR_DATA, D_8008CEAC[] FAR_DATA, D_8008CEB4[] FAR_DATA, D_8008CEBC[] FAR_DATA, D_8008CEC4[] FAR_DATA, D_8008DF20[] FAR_DATA;
+extern u8 D_80096614[] FAR_DATA, D_80096634[] FAR_DATA, D_80096674[] FAR_DATA, D_80096694[] FAR_DATA;
+extern u8 D_8002ACA4[] FAR_DATA;
+void func_8008E6CC(void);
+void func_80093B68(void);
 void func_80090838(void);
 void func_80091810(void);
 void func_80091794(void);
@@ -250,7 +261,6 @@ void func_80090CFC(const u16 *e, int x1, int y2, int mode);
 void func_80090AF4(int unused0, int unused1, const Rect *box, int shadow);
 
 extern u16 D_80096958 FAR_DATA;
-void func_80090F70(int a, int b);
 void func_800914B4(void);
 
 extern u16 D_800974C0 FAR_DATA;
@@ -268,6 +278,105 @@ void func_800934D0(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex
 
 extern char *D_80096704[] FAR_DATA;      /* 0x6B credits lines */
 void func_80094E28(void);
+/* PsyQ SVECTOR / POLY_FT3 and the data of func_80091BA8. */
+typedef struct Ovl1SVec { s16 x, y, z, pad; } Ovl1SVec;
+typedef struct Ovl1PolyFT3 {
+    u8 tagPad[3];
+    u8 len;
+    u8 r, g, b, code;
+    s16 x0, y0;
+    u8 u0, v0;
+    u16 clut;
+    s16 x1, y1;
+    u8 u1, v1;
+    u16 tpage;
+    s16 x2, y2;
+    u8 u2, v2;
+    u16 pad1E;
+} Ovl1PolyFT3;
+typedef struct Ovl1Face {        /* one 12 byte face of a model */
+    u16 idx[4];                  /* 0x00: vertex numbers */
+    u16 tex;                     /* 0x08: texture rectangle number (low 13 bits) */
+    u8 flagA;                    /* 0x0A: bit 7 = last face */
+    u8 flagB;                    /* 0x0B: bit 0 = triangle, else quad */
+} Ovl1Face;
+typedef struct Ovl1Model {       /* draw request of func_80091BA8, built by func_80091AE0 */
+    const u8 *tex;               /* 0x00: texture rectangles, 16 bytes each */
+    u8 pad04[0x18];
+    const u8 *colour;            /* 0x1C: base colour (r, g, b) or 0 */
+    u8 pad20[8];
+    const u16 *xy;               /* 0x28: vertex x / y pairs */
+    const u16 *z;                /* 0x2C: vertex z */
+    const Ovl1Face *faces;       /* 0x30 */
+    u8 pad34[0x14];
+    u32 flags;                   /* 0x48: bit 0 = brighten, bit 1 = darken */
+} Ovl1Model;
+extern s32 D_8009638C FAR_DATA, D_80096390 FAR_DATA, D_80096394 FAR_DATA, D_80096398 FAR_DATA, D_8009639C FAR_DATA, D_800963A0 FAR_DATA;
+extern s32 D_800963A4 FAR_DATA, D_800963A8 FAR_DATA, D_800963AC FAR_DATA, D_800963B0 FAR_DATA, D_800963B4 FAR_DATA, D_800963B8 FAR_DATA;
+extern s16 D_80096ED8 FAR_DATA, D_80096EDA FAR_DATA, D_80096EDC FAR_DATA;
+long RotTransSV(Ovl1SVec *v0, Ovl1SVec *v1, s32 *flag);
+long RotNclip4(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, Ovl1SVec *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag);
+long RotNclip3(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *p, s32 *otz, s32 *flag);
+void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
+void VectorNormal(Vec3 *v0, Vec3 *v1);
+void func_80091BA8(Ovl1Model *r);
+void func_800401C4(u16 volume);
+u8 func_8003D4F0(void);
+void func_8003D4D8(u8 v);
+extern char *D_80071E8C FAR_DATA, *D_80071E88 FAR_DATA, *D_80071E94 FAR_DATA, *D_80096570 FAR_DATA;
+extern u8 D_800968D4[] FAR_DATA;
+void func_80093A04(int set);
+void func_8008FE0C(void);
+int func_8004D9F4(u32 size);
+void func_8003D6AC(int index, u8 *font, u16 a, u8 first);
+void func_8003D724(u32 a);
+u32 func_8003D780(u32 a);
+u32 func_8002DDAC(AssetEntry *entry, u32 buffer);
+void func_80044470(void);
+extern u8 D_8008CEA4[] FAR_DATA, D_8008CEAC[] FAR_DATA, D_8008CEB4[] FAR_DATA, D_8008CEBC[] FAR_DATA, D_8008CEC4[] FAR_DATA, D_8008DF20[] FAR_DATA;
+extern u8 D_80096614[] FAR_DATA, D_80096634[] FAR_DATA, D_80096674[] FAR_DATA, D_80096694[] FAR_DATA;
+extern u8 D_8002ACA4[] FAR_DATA;
+void func_8008E6CC(void);
+void func_80093B68(void);
+typedef struct Ovl1Slot16 {      /* 16 byte record of D_8008CD88: an option's box and the model vertex of its pointer line */
+    u16 x0, y0, x1, y1;
+    s16 vtx;                     /* 0x08: vertex of the model the leader line starts from */
+    u16 pad0A;
+    s32 mode;                    /* 0x0C: 0 = centred, 1 = at the point, 2 = right aligned (mode of func_80090CFC) */
+} Ovl1Slot16;
+extern Ovl1Slot16 D_8008CD88[] FAR_DATA;
+extern u16 D_8008CCA8[] FAR_DATA;       /* rows of 16 text ids: by direction / selection */
+extern u16 D_80024880[] FAR_DATA;       /* rows of 16 option numbers: which options each selection can reach */
+extern u16 D_800965E8[] FAR_DATA;
+extern char D_8008CF9C[] FAR_DATA;
+extern char *D_80071F60 FAR_DATA, *D_80071F18 FAR_DATA, *D_80071F5C FAR_DATA;
+void SetGeomOffset(int x, int y);
+long RotTransPers(Ovl1SVec *v0, s32 *sxy, s32 *p, s32 *flag);
+void func_80090F70(int draw, int progress);
+extern s16 D_800974B4 FAR_DATA;
+extern u8 D_80096470[] FAR_DATA;        /* width of each letter model */
+extern u8 D_800966DC[] FAR_DATA, D_800966E0[] FAR_DATA, D_800966E4[] FAR_DATA;
+extern u8 D_800966E8 FAR_DATA, D_800966E9 FAR_DATA, D_800966EA FAR_DATA, D_800966EC FAR_DATA, D_800966ED FAR_DATA, D_800966EE FAR_DATA;
+extern u16 D_80069F0C;
+void ApplyMatrixSV(void *m, void *in, void *out);
+typedef struct Ovl1Obj {         /* a 3D object as func_80091AE0 expects it */
+    s32 pos[3];                  /* 0x00 */
+    s32 pad0C;
+    s16 rot[3];                  /* 0x10 */
+    u8 pad16[0x1E];
+    void *model;                 /* 0x34 */
+} Ovl1Obj;
+void func_80092800(void);
+extern s32 D_800966C0 FAR_DATA, D_800966C4 FAR_DATA;
+extern u8 D_800963BC[] FAR_DATA, D_800963C4[] FAR_DATA, D_800963D4[] FAR_DATA, D_800963E8[] FAR_DATA, D_800963F0[] FAR_DATA, D_800963F8[] FAR_DATA;
+extern u32 D_80096418 FAR_DATA;
+extern u16 D_8009641C FAR_DATA, D_80069D88;
+extern s32 D_80096458 FAR_DATA;         /* number of entries of D_80096968 */
+extern u16 D_800966B4[2] FAR_DATA, D_800966B8[2] FAR_DATA;     /* two orbit angles each (D_800966B6 / BA have no symbol of their own) */
+extern u8 D_80096468[] FAR_DATA, D_800966BC[] FAR_DATA, D_80096988[] FAR_DATA, D_800969B8[] FAR_DATA;
+extern char D_8008CF0C[] FAR_DATA;
+void func_80095F2C(u8 *obj, int n);
+void func_80091AE0(u8 *obj, u16 bright, u16 dark, const u8 *colour);
 extern char D_8008D618[] FAR_DATA;
 void func_80094D08(void *movie, int timeout);
 int func_8004E544(void *entry, int w, int h);

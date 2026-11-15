@@ -242,6 +242,71 @@ def _vram_entry_init(m, a):
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<4H', *[m.rng.choice([0, 0x140, 0x200, m.rng.getrandbits(10)]) for _ in range(4)]))
 
 
+def _stack_arg(m, a, i):
+    """Argument i (>= 4) of the current call: it lies on the caller's stack at sp + 16 + 4 * (i - 4)."""
+    return struct.unpack('<I', m.uc.mem_read((m.reg(29) + 16 + 4 * (i - 4)) & 0x1fffffff, 4))[0]
+
+
+def _gte_rot_trans_sv(m, a):
+    """RotTransSV(&sv_in, &sv_out, &flag): the camera space vector (a random short vector) and the GTE flag."""
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<3h', *[m.rng.randrange(-0x600, 0x600) for _ in range(3)]))
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<I', m.rng.choice([0, 0, 0x80000000, m.rng.getrandbits(32)])))
+    m.uc.reg_write(REG(2), m.rng.randrange(0, 0x1000))
+
+
+def _gte_nclip(n):
+    def f(m, a):
+        """RotNclip3 / 4: the screen coordinates of the vertices (words sxy0..), p, otz and the flag; returns the nclip value (> 0 = visible)."""
+        regs = [a[0], a[1], a[2], a[3]]
+        args = regs + [_stack_arg(m, a, i) for i in range(4, 2 * n + 3)]
+        for ptr in args[n:2 * n]:
+            m.uc.mem_write(ptr & 0x1fffffff, struct.pack('<hh', m.rng.randrange(-200, 520), m.rng.randrange(-200, 440)))
+        p, otz, flag = args[2 * n:2 * n + 3]
+        m.uc.mem_write(p & 0x1fffffff, struct.pack('<I', m.rng.getrandbits(32)))
+        m.uc.mem_write(otz & 0x1fffffff, struct.pack('<i', m.rng.choice([0, 7, 8, 9, 100, 0x3FF * 8, 0x400 * 8 + 5, -1, -9, m.rng.randrange(-100, 0x2000)])))
+        m.uc.mem_write(flag & 0x1fffffff, struct.pack('<I', m.rng.getrandbits(32)))
+        m.uc.reg_write(REG(2), m.rng.choice([-3, -1, 0, 1, 1, 2, 5, 100]) & 0xffffffff)
+    return f
+
+
+def _gte_outer(m, a):
+    """OuterProduct0(&a, &b, &out): out = a x b (word vectors)."""
+    u = struct.unpack('<3i', m.uc.mem_read(a[0] & 0x1fffffff, 12))
+    v = struct.unpack('<3i', m.uc.mem_read(a[1] & 0x1fffffff, 12))
+    c = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3I', *[x & 0xffffffff for x in c]))
+
+
+def _gte_normal(m, a):
+    """VectorNormal(&v, &out): out = v scaled to length ONE (random vector of about that length when v is zero)."""
+    v = struct.unpack('<3i', m.uc.mem_read(a[0] & 0x1fffffff, 12))
+    ln = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) ** 0.5
+    if ln == 0:
+        o = [m.rng.choice([-4096, 0, 4096]), 0, 0]
+    else:
+        o = [int(x * 4096 / ln) for x in v]
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<3I', *[x & 0xffffffff for x in o]))
+    m.uc.reg_write(REG(2), int(ln) & 0xffffffff)
+
+
+def _sprite_out(m, a):
+    """func_800934D0 / func_800932D8(&out, ...): the sprite drawers store the primitive they built in *out (a valid primitive address)."""
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', 0x800F0000 + 0x40 * m.rng.randrange(0, 4)))
+    m.uc.reg_write(REG(2), a[0])
+
+
+def _apply_matrix_sv(m, a):
+    """ApplyMatrixSV(&matrix, &in, &out): out is the rotated short vector (three halfwords the callers add to a position)."""
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 0x30, -0x30, m.rng.randrange(-300, 300)]) for _ in range(3)]))
+
+
+def _gte_rot_trans_pers(m, a):
+    """RotTransPers(&sv, &sxy, &p, &flag): the screen position (two halfwords), p and the flag word."""
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<2h', m.rng.randrange(-200, 520), m.rng.randrange(-200, 440)))
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<I', m.rng.getrandbits(32)))
+    m.uc.reg_write(REG(2), m.rng.randrange(0, 0x1000))
+
+
 def _stack5(m):
     return struct.unpack('<I', m.uc.mem_read((m.reg(29) + 16) & 0x1fffffff, 4))[0]
 
@@ -303,7 +368,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
+NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
@@ -345,7 +410,7 @@ NATIVE['CdSearchFile'] = _cd_search_file
 NATIVE['func_800286A4'] = _anim_keys
 NATIVE['func_80029ABC'] = _pose_cache
 
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
+REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
 def fit_ret(ret, val):
@@ -792,8 +857,8 @@ def test_function(n):
                         for x in bad_keys:
                             out.append('    mem 0x%08X: orig %s new %s' % (x, ra['diff'].get(x), rb['diff'].get(x)))
                         continue
-                    out.append('    orig %s: %s' % (k, str(ra.get(ka))[:300]))
-                    out.append('    new  %s: %s' % (k, str(rb.get(ka))[:300]))
+                    out.append('    orig %s: %s' % (k, str(ra.get(ka))[:int(os.environ.get('DIFFTEST_WIDE', 300))]))
+                    out.append('    new  %s: %s' % (k, str(rb.get(ka))[:int(os.environ.get('DIFFTEST_WIDE', 300))]))
     out.append('%-28s %s  (%d runs, %d halted, %d faults)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, G['n'], halted, faults))
     if fault_kinds: out.append('    fault kinds (original): %s' % fault_kinds)
     entry = None
