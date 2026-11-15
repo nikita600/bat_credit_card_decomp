@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 623 | 127472 |
+| verified | 638 | 129396 |
 | converted, untested | 0 | 0 |
-| todo | 1295 | 366324 |
+| todo | 1280 | 364400 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -59,19 +59,20 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8004EB68 | verified | 1 | 1 |  |
 | text_8004ED40 | verified | 14 | 14 |  |
 | text_80050244 | verified | 1 | 1 |  |
+| text_8005030C | verified | 15 | 15 |  |
 
 ## Progress per module
 
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
-| main | 623 | 765 | 142 | 41144 | 81.4% |
+| main | 638 | 765 | 127 | 39220 | 83.4% |
 | ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
 | ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 0 | 14 | 14 | 5496 | 0.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 623 | 1918 | 1295 | 366324 | 32.5% |
+| **all** | 638 | 1918 | 1280 | 364400 | 33.3% |
 
 ## Remaining work (asm source files)
 
@@ -123,7 +124,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | text_8004ED40 | 26 | 38 | 12 | 3264 | 68.4% |
 | main | core_fileiocd | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80050244 | 5 | 6 | 1 | 12 | 83.3% |
-| main | text_8005030C | 4 | 19 | 15 | 1924 | 21.1% |
+| main | text_8005030C | 19 | 19 | 0 | 0 | 100.0% |
 | ovl1 | text_8008E010 | 0 | 7 | 7 | 1536 | 0.0% |
 | ovl1 | ovl1_frontend | 0 | 49 | 49 | 21492 | 0.0% |
 | ovl1 | text_80093A04 | 0 | 14 | 14 | 4868 | 0.0% |

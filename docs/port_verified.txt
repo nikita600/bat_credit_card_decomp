@@ -209,3 +209,4 @@ func_800344E4
 @text_8004ED40
 @text_80026DAC
 @text_8003D458
+@text_8005030C

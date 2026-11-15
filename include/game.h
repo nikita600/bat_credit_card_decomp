@@ -203,9 +203,13 @@ typedef struct FileRequest {
 
 typedef struct FileSlot {
     struct FileSlot *next;       /* 0x00: queue link */
-    u8 unk4[0x2E];
+    struct FileSlot *prev;       /* 0x04 */
+    int (*callback)(struct FileSlot *); /* 0x08: state function, see func_80050908 */
+    u8 unkC[0x20];
+    s32 size;                    /* 0x2C: size of the data block behind the slot (0 = none) */
+    u16 unk30;
     u16 state;                   /* 0x32 */
-    u8 unk34[2];
+    u16 pool;                    /* 0x34: 0x10 | pool index when the slot belongs to a pool (func_80050364) */
     u16 flags;                   /* 0x36: low byte kept, high byte = priority class */
     FileRequest *request;
 } FileSlot;
