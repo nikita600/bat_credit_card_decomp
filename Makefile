@@ -71,3 +71,8 @@ $(foreach m,$(MODULES),$(eval $(call MODULE_RULES,$(m))))
 .PHONY: reimpl
 reimpl: build/main.bin
 	python3 tools/reimpl_build.py
+
+# Same for one overlay (ovl1 ... ovl6): src/reimpl/<ovl>/*.c over build/<ovl>.bin -> build/<ovl>_reimpl.bin.
+.PHONY: $(MODULES:%=reimpl-%)
+$(filter-out reimpl-main,$(MODULES:%=reimpl-%)): reimpl-%: build/%.bin
+	python3 tools/reimpl_build.py $*

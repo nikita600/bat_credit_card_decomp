@@ -32,6 +32,11 @@ section "Keeping the code portable", notes_for_claude). They all apply here.
   `wsl -e bash -c "cd /mnt/d/Repositories/bat_credit_card_decomp && make reimpl"`.
 - After renaming symbols or adding data symbols to `symbol_addrs.txt`, re-run splat from Windows
   (`.venv\Scripts\python.exe -m splat split config/main.yaml`) before `make reimpl`.
+- Overlays (ovl1..6, once allowed): the module is the first argument everywhere: `make reimpl-ovl4` (= `python3 tools/reimpl_build.py ovl4`,
+  C in `src/reimpl/ovl4/*.c`, output `build/ovl4_reimpl.bin`), `python3 tools/difftest.py -m ovl4 ...`, `python3 tools/symeq.py -m ovl4 ...`,
+  `python tools/port_status.py --next 10 --module ovl4`. Variables outside the gp window (all overlay data, far EXE data) are declared
+  `extern T x FAR_DATA;` (include/types.h), otherwise GCC addresses them through gp and the link fails. No own data in C (strings included):
+  use the existing `D_<addr>` symbols of the overlay.
 - Mutation helper (local, not in git, may be missing): `build/mutate.sh file function 'sed-expr'`.
   If it is missing, do the same by hand: change one constant in the C, `make reimpl`, difftest must FAIL,
   then revert.

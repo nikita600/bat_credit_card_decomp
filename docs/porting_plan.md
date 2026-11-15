@@ -60,7 +60,7 @@ A function is done when it has a name, an address comment, a prototype in `inclu
 | # | Gap | Needed by |
 |---|---|---|
 | T1 | `-fno-jump-tables` (a `switch` must not create new rodata for now) | 91 functions with switches |
-| T2 | overlay support in `reimpl_build.py` and `difftest.py` (EXE + overlay images, overlay symbols) | everything in ovl1-ovl6 |
+| T2 | **done (2026-11-15)**: overlay support, see `tools/modules.py`; `make reimpl-ovlN`, `difftest.py -m ovlN`, `symeq.py -m ovlN` | everything in ovl1-ovl6 |
 | T3 | own static data in C (tables, strings): for now only existing data symbols can be used | functions with local tables |
 | T4 | stub modes in `difftest.py`: "fail N times then succeed", configurable return values, struct generators taken from headers | loops, retry logic, parsers |
 | T5 | GTE access from C (inline asm macros) | the 10 GTE functions, last |

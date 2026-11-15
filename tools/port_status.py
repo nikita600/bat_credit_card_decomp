@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Porting progress and the next batch of functions to reimplement in C.
 
-Reads the local splat output (asm/<module>/*.s, not in git) and src/reimpl/*.c (functions with a
+Reads the local splat output (asm/<module>/*.s, not in git) and src/reimpl/**/*.c (functions with a
 `// 0xADDR` comment above them count as ported).
 
   python tools/port_status.py                 progress per module / source file
@@ -49,7 +49,7 @@ def load_functions():
 def ported_map():
     """function name -> C file basename (without .c)."""
     names = {}
-    for c in sorted(glob.glob('src/reimpl/*.c')):
+    for c in sorted(glob.glob('src/reimpl/**/*.c', recursive=True)):
         t = open(c, encoding='utf8').read()
         base = os.path.basename(c)[:-2]
         for m in re.finditer(r'//\s*0x[0-9A-Fa-f]+[^\n]*\n(?:\s*(?://[^\n]*|/\*(?:(?!\*/).)*\*/)\s*\n)*[^\n(]*?\b(\w+)\s*\(', t):

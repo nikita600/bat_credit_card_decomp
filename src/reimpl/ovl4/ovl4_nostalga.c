@@ -6,8 +6,8 @@
  *   1 = enemy (UFO), 2 = enemy bullet, 3 = player bullet, 4 = player, 5 = explosion, 0 = star.
  * Positions are in 1/16 pixel units (the screen is 320 x 240).
  *
- * UNVERIFIED: not verified by difftest (overlay support T2 is not implemented in tools/reimpl_build.py and
- * tools/difftest.py yet; the base 0x8001E000 of OVERLAY4 is unconfirmed too). Written by reading the asm only. */
+ * NOT VERIFIED YET: builds with `make reimpl-ovl4` and several functions are proved by symeq / pass difftest -m ovl4,
+ * but the rest needs setups (D_8001F73C, the NostGame) first; the base 0x8001E000 of OVERLAY4 is unconfirmed too. */
 #include "game.h"
 
 typedef struct NostObj {
@@ -75,11 +75,13 @@ extern u16 D_80082B48[];
 /* Hooks the primitive into the ordering table slot `n` of the current table. */
 #define PRIM_LINK_AT(p, n)      AddPrim((u32 *)D_8006A08C + (n), (p))
 
-extern u32 D_800D1D5C;           /* high score, kept in the EXE */
+extern u32 D_800D1D5C FAR_DATA;           /* high score, kept in the EXE */
 extern const char D_8001E1A8[];  /* "source/overlay4/nostalga.c" */
+extern const char D_8001E198[];  /* "1UP %ld" */
+extern const char D_8001E1A0[];  /* "HI %ld" */
 
-NostGame *D_8001F73C;
-const char *D_8001F740[3] = { "READY !!", "GAME OVER", "STAGE CLEAR" };
+extern NostGame *D_8001F73C FAR_DATA;
+extern const char *D_8001F740[3];       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
 
 int func_8001E744(NostSlot *slot);
 int func_8001E9E0(NostSlot *slot);
@@ -523,8 +525,8 @@ void func_8001F314(void)
         D_800D1D5C = g->score;
     }
     g->shownScore = g->score;
-    func_8003DE98(0xFF, 0x18, 0x18, NULL, "1UP %ld", g->score);
-    sprintf(buf, "HI %ld", D_800D1D5C);
+    func_8003DE98(0xFF, 0x18, 0x18, NULL, D_8001E198, g->score);
+    sprintf(buf, D_8001E1A0, D_800D1D5C);
     func_8003DD44(0xFF, buf, &r);
     Text_Draw(0xFF, 0xA0 - r.w / 2, 0x18, buf);
 }

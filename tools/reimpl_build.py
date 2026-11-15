@@ -15,17 +15,24 @@ free RAM only as far as the emulator test is concerned, nothing in a real PS-EXE
 Per-file compiler flags: put `/* cflags: -fno-shrink-wrap ... */` in the first 400 bytes of the C file
 (used to make a function fit into the size of the original).
 
-Usage: tools/reimpl_build.py
-Output: build/main_reimpl.bin (+ build/main_reimpl.ovf, .ovf.json when something overflows)
+Usage: tools/reimpl_build.py [module]      module = main (default), ovl1 ... ovl6 (see tools/modules.py)
+Output: build/<module>_reimpl.bin (+ .ovf, .ovf.json when something overflows)
+
+Overlays: the C files of an overlay live in src/reimpl/<module>/*.c and are linked at the addresses of the overlay's
+own asm functions (symbols of build/<module>.elf, which also knows the EXE functions the overlay calls). An overlay
+image has no file header and is loaded at the base given in config/<module>.yaml. Names that only the EXE
+(symbol_addrs.txt) or the overlay (symbol_addrs_<module>.txt) define without any asm reference are added to the link.
 """
 import glob, json, os, re, struct, subprocess, sys, shutil
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modules import Module
 
 CROSS = 'mipsel-linux-gnu-'
 CFLAGS = ['-EL', '-march=r3000', '-mabi=32', '-mfp32', '-msoft-float', '-mno-abicalls', '-fno-pic',
           '-G8', '-Os', '-fno-move-loop-invariants', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
           '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-mno-check-zero-division',
           '-Wall', '-Wextra', '-Wno-unused-parameter', '-Iinclude']
-BASE, HDR = 0x80010000, 0x800
 OVF_BASE = 0x80180000          # overflow area for functions larger than their slot (free RAM in the emulator test)
 OVF_MAX = 0x40000
 OK_SECTIONS = ('.text.', '.reginfo', '.MIPS.abiflags', '.pdr', '.mdebug', '.comment', '.gnu.attributes',
@@ -41,8 +48,12 @@ def run(cmd, **kw):
 
 
 def main():
-    os.makedirs('build/reimpl', exist_ok=True)
-    elf, binfile = 'build/main.elf', 'build/main.bin'
+    mod = Module(sys.argv[1] if len(sys.argv) > 1 else 'main')
+    os.makedirs(mod.objdir, exist_ok=True)
+    elf, binfile = mod.elf, mod.orig
+    # stale per-function files of removed functions would be picked up by difftest
+    for f in glob.glob(mod.objdir + '/*.bin'):
+        os.remove(f)
     syms = {}
     for line in run([CROSS + 'nm', '-S', elf]).splitlines():
         p = line.split()
@@ -51,8 +62,8 @@ def main():
     objs = []
     funcs = {}   # name -> source object
     sizes = {}
-    for c in sorted(glob.glob('src/reimpl/*.c')):
-        o = 'build/reimpl/' + os.path.basename(c)[:-2] + '.o'
+    for c in mod.sources():
+        o = mod.objdir + '/' + os.path.basename(c)[:-2] + '.o'
         extra = re.search(r'cflags:\s*([^*\n]*)', open(c, encoding='utf8').read(400))
         run([CROSS + 'gcc'] + CFLAGS + (extra[1].split() if extra else []) + ['-c', '-o', o, c])
         objs.append(o)
@@ -68,8 +79,11 @@ def main():
                     sys.exit('%s: section %s (%d bytes): reimplemented code may not own data yet; '
                              'use extern symbols for existing data' % (o, sec, size))
     if not funcs:
-        sys.exit('no functions found in src/reimpl/*.c')
+        sys.exit('no functions found in ' + mod.src_glob)
+    lo, hi = mod.base, mod.base + len(open(binfile, 'rb').read()) - mod.hdr
     for n in funcs:
+        if n in syms and not lo <= syms[n][0] < hi:
+            sys.exit('function %s is at 0x%08X, outside the image of %s (0x%08X-0x%08X): it belongs to another module' % (n, syms[n][0], mod.name, lo, hi))
         if n not in syms:
             sys.exit('function %s is not a symbol of %s (add it to symbol_addrs.txt)' % (n, elf))
     # functions that do not fit their slot go to the overflow area (16 byte aligned, in address order)
@@ -88,22 +102,25 @@ def main():
     for n in sorted(funcs, key=lambda n: syms[n][0]):
         ld.append('  .text.%s 0xFFFFFFFF%08X : { *(.text.%s) }' % (n, ovf.get(n, syms[n][0]) & 0xffffffff, n))
     # data symbols of symbol_addrs.txt that no asm refers to are missing in main.elf: define them for the link
-    for line in open('symbol_addrs.txt', encoding='utf8'):
-        m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
-        if m and m[1] not in syms:
-            ld.append('  %s = 0xFFFFFFFF%08X;' % (m[1], int(m[2], 16)))
+    defined = set(syms)
+    for sf in mod.symbol_files:
+        for line in open(sf, encoding='utf8'):
+            m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
+            if m and m[1] not in defined:
+                defined.add(m[1])
+                ld.append('  %s = 0xFFFFFFFF%08X;' % (m[1], int(m[2], 16)))
     ld.append('  /DISCARD/ : { *(*) }\n}')
-    open('build/reimpl/reimpl.ld', 'w').write('\n'.join(ld))
-    run([CROSS + 'ld', '-EL', '-T', 'build/reimpl/reimpl.ld', '--just-symbols=' + elf, '-o', 'build/reimpl/reimpl.elf'] + objs)
+    open(mod.objdir + '/reimpl.ld', 'w').write('\n'.join(ld))
+    run([CROSS + 'ld', '-EL', '-T', mod.objdir + '/reimpl.ld', '--just-symbols=' + elf, '-o', mod.objdir + '/reimpl.elf'] + objs)
     data = bytearray(open(binfile, 'rb').read())
     ovf_data = bytearray(pos)
     ovf_info = {}
     for n in sorted(funcs, key=lambda n: syms[n][0]):
         addr, slot = syms[n]
-        out = 'build/reimpl/%s.bin' % n
-        run([CROSS + 'objcopy', '-O', 'binary', '--only-section=.text.' + n, 'build/reimpl/reimpl.elf', out])
+        out = '%s/%s.bin' % (mod.objdir, n)
+        run([CROSS + 'objcopy', '-O', 'binary', '--only-section=.text.' + n, mod.objdir + '/reimpl.elf', out])
         code = open(out, 'rb').read()
-        off = addr - BASE + HDR
+        off = mod.offset(addr)
         if n in ovf:
             ovf_data[ovf[n] - OVF_BASE:ovf[n] - OVF_BASE + len(code)] = code
             jump = struct.pack('<II', 0x08000000 | ((ovf[n] & 0x0fffffff) >> 2), 0)
@@ -114,13 +131,13 @@ def main():
             print('%-28s 0x%08X  %4d / %4d bytes' % (n, addr, len(code), slot))
         data[off:off + slot] = code + b'\x00' * (slot - len(code))
     if ovf:
-        open('build/main_reimpl.ovf', 'wb').write(ovf_data)
-        json.dump(dict(base=OVF_BASE, funcs=ovf_info), open('build/main_reimpl.ovf.json', 'w'), indent=1)
+        open(mod.out + '.ovf', 'wb').write(ovf_data)
+        json.dump(dict(base=OVF_BASE, funcs=ovf_info), open(mod.out + '.ovf.json', 'w'), indent=1)
     else:
-        for f in ('build/main_reimpl.ovf', 'build/main_reimpl.ovf.json'):
+        for f in (mod.out + '.ovf', mod.out + '.ovf.json'):
             if os.path.exists(f): os.remove(f)
-    open('build/main_reimpl.bin', 'wb').write(data)
-    print('wrote build/main_reimpl.bin')
+    open(mod.out + '.bin', 'wb').write(data)
+    print('wrote ' + mod.out + '.bin')
 
 
 if __name__ == '__main__':
