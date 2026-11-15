@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 769 | 164608 |
+| verified | 792 | 172148 |
 | converted, untested | 29 | 12532 |
-| todo | 1115 | 317912 |
+| todo | 1092 | 310372 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -41,8 +41,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | exe_stubs | verified | 15 | 15 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
-| ovl1_frontend | verified | 6 | 6 |  |
-| ovl1_text_80093A04 | verified | 8 | 8 |  |
+| ovl1_frontend | verified | 10 | 10 |  |
+| ovl1_frontend_b | verified | 11 | 11 |  |
+| ovl1_text_80093A04 | verified | 16 | 16 |  |
 | ovl1_text_80094E28 | verified | 6 | 6 |  |
 | ovl1_text_800960A0 | verified | 3 | 3 |  |
 | ovl4_nostalga | verified | 14 | 14 |  |
@@ -76,13 +77,13 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
-| ovl1 | 23 | 90 | 67 | 32016 | 25.6% |
+| ovl1 | 46 | 90 | 44 | 24476 | 51.1% |
 | ovl2 | 1 | 938 | 937 | 258424 | 0.1% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 799 | 1914 | 1115 | 317912 | 41.7% |
+| **all** | 822 | 1914 | 1092 | 310372 | 42.9% |
 
 ## Remaining work (asm source files)
 
@@ -135,9 +136,9 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_fileiocd | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80050244 | 5 | 5 | 0 | 0 | 100.0% |
 | main | text_8005030C | 19 | 19 | 0 | 0 | 100.0% |
-| ovl1 | text_8008E010 | 3 | 7 | 4 | 1400 | 42.9% |
-| ovl1 | ovl1_frontend | 3 | 49 | 46 | 21296 | 6.1% |
-| ovl1 | text_80093A04 | 8 | 14 | 6 | 3892 | 57.1% |
+| ovl1 | text_8008E010 | 7 | 7 | 0 | 0 | 100.0% |
+| ovl1 | ovl1_frontend | 16 | 49 | 33 | 19048 | 32.7% |
+| ovl1 | text_80093A04 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl1 | ovl1_logos | 0 | 1 | 1 | 288 | 0.0% |
 | ovl1 | text_80094E28 | 6 | 14 | 8 | 4132 | 42.9% |
 | ovl1 | ovl1_plasma2 | 0 | 1 | 1 | 372 | 0.0% |

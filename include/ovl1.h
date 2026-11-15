@@ -32,6 +32,104 @@ extern char *D_80071F80 FAR_DATA;
 extern char *D_80071F84 FAR_DATA;
 extern char *D_80071F8C FAR_DATA;
 
+extern u16 D_800972B0[] FAR_DATA;       /* 256 entry palette buffer */
+extern u16 D_800974C8[] FAR_DATA;       /* palette cache: 4 rows of 257 u16 (clut id, 256 colours) */
+extern char D_8008CE88[] FAR_DATA;      /* "source/overlay1/frontend.c"-like file name for asserts */
+extern u8 D_80096464 FAR_DATA;          /* rows used in D_800974C8 */
+extern u16 D_8009645C FAR_DATA;
+extern u16 D_800966F2 FAR_DATA;
+extern u16 D_8008D044[] FAR_DATA;       /* 4 halfwords, an SVECTOR */
+
+int StoreImage(Rect *rect, void *data);
+void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
+void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out);
+u8 func_80093878(u16 clut);
+u8 func_800938E0(u16 clut, u16 *pal);
+void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, int flag);
+
+extern s16 D_800966F4 FAR_DATA;
+extern s16 D_800966F6 FAR_DATA;
+extern s32 D_800966F8 FAR_DATA;
+extern s32 D_800966FC FAR_DATA;
+extern u16 D_80096700 FAR_DATA;
+extern s32 D_80096574 FAR_DATA;
+extern u16 D_80096578 FAR_DATA;
+extern s16 D_8009695C[2] FAR_DATA;
+extern s32 D_800963E4 FAR_DATA;         /* frame counter of the device polling */
+extern u16 D_800963E0 FAR_DATA;         /* bit 0 / 1: device in port 0 / 1 */
+extern char *D_80071F64 FAR_DATA, *D_80071F68 FAR_DATA, *D_80071F6C FAR_DATA, *D_80071F70 FAR_DATA, *D_80071F74 FAR_DATA, *D_80071F88 FAR_DATA;
+extern char *D_80071DE4 FAR_DATA, *D_80071DE8 FAR_DATA, *D_80071DEC FAR_DATA;
+
+typedef void (*DevCloseFn)(void);
+typedef int (*DevStatusFn)(int port);
+typedef int (*DevReadFn)(int port, u32 arg);
+typedef struct DevOps {          /* function table of the memory card / controller device D_800965E4 points to */
+    u8 pad00[4];
+    DevCloseFn close;            /* 0x04 */
+    u8 pad08[0x14];
+    DevStatusFn status;          /* 0x1C */
+    u8 pad20[0x14];
+    DevReadFn read;              /* 0x34 */
+} DevOps;
+extern DevOps *D_800965E4 FAR_DATA;
+
+s16 func_8002E3EC(int a, int b);
+void func_8008E0F8(int a);
+
+/* Argument block of func_80095BFC (a screen fill / blit request). */
+typedef struct Ovl1Blit {
+    s32 f00, f04, f08, f0C;
+    u8 f10, col[3];
+    u32 f14, f18;
+    u16 x, y, f20;
+} Ovl1Blit;
+extern Ovl1Blit D_80096DE8 FAR_DATA;
+extern u8 D_80096990[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see func_8008E220: prims at D_80096988 and D_800969B8 */
+extern u16 D_800965C8 FAR_DATA, D_800965CA FAR_DATA, D_800965DC FAR_DATA, D_800965DE FAR_DATA;
+extern u8 D_800965BC[] FAR_DATA, D_800965D0[] FAR_DATA;
+extern char *D_80071E2C FAR_DATA;
+
+void func_800960D4(void *a);
+void func_80095BFC(void *a);
+void func_8009196C(void);
+void func_8008E220(void);
+void func_80041630(void);
+extern u16 D_80096EE6 FAR_DATA, D_80096ECC FAR_DATA, D_80096456 FAR_DATA;
+extern s32 D_80096EE0 FAR_DATA, D_800974B8 FAR_DATA;
+extern u8 D_80096EE4 FAR_DATA;
+extern u16 D_80082B46[];
+typedef struct Ovl1Cursor { u8 pad00[0xE]; u16 angle; u8 pad10[8]; } Ovl1Cursor;     /* 0x18 bytes each */
+extern Ovl1Cursor D_80096EF0[] FAR_DATA;
+
+void func_80044460(void);
+void func_800433EC(const void *a);
+void func_80040100(void);
+void func_8003D49C(void);
+void func_8002DBF0(void);
+extern u8 D_80062340[] FAR_DATA;
+extern u32 D_80062348 FAR_DATA;
+extern s32 D_80096EEC FAR_DATA;
+extern u8 D_800242E0[] FAR_DATA;
+extern u16 D_80096EE8 FAR_DATA, D_800974C2 FAR_DATA;
+extern s32 D_800974B0 FAR_DATA;
+void func_8008EC80(void);
+void func_8008F244(void);
+int func_8008EBE8(void);
+void func_8008EA78(AssetEntry *entry, const u8 *subA, const u8 *subB);
+
+void func_80044484(int a);
+extern u16 D_80069D80;
+extern s8 D_80069D84;
+void func_8008F7A8(void);
+void func_8008FE0C(void);
+void func_80090838(void);
+void func_80091810(void);
+void func_80091794(void);
+void func_80094734(void);
+void func_8008F87C(void);
+void func_8008F98C(void);
+void func_8008FB54(void);
+
 void func_8004B3E4(int x, char *s);
 void func_80093088(int a);
 s16 func_80094C54(void);

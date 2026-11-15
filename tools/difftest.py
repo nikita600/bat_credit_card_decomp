@@ -22,7 +22,7 @@ from unicorn import *
 from unicorn.mips_const import *
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from difftest_setups import SETUPS, STACK_ARGS
+from difftest_setups import SETUPS, STACK_ARGS, DEEP_ARGS
 from modules import Module, MAIN_BASE, MAIN_HDR
 
 BASE, HDR = MAIN_BASE, MAIN_HDR                # of the module under test, see set_module()
@@ -204,6 +204,32 @@ def _slot_find(m, a):
     m.uc.reg_write(REG(2), (0x80078000 + 0x40 * n) if hit else 0)
 
 
+def _frontend_step(m, a):
+    """func_8008F244() (front end screen step): finishes the screen (state 0xE) most of the time, so func_8008EBF0 ends."""
+    m.uc.mem_write(0x80096574 & 0x1fffffff, struct.pack('<I', m.rng.choice([0xE, 0xE, 0xE, 5, 0])))
+
+
+def _stack5(m):
+    return struct.unpack('<I', m.uc.mem_read((m.reg(29) + 16) & 0x1fffffff, 4))[0]
+
+
+def _load_average_col(m, a):
+    """LoadAverageCol(&c0, &c1, p0, p1, &out): out[i] = (c0[i] * p0 + c1[i] * p1) >> 12 (bytes)."""
+    c0, c1 = bytes(m.uc.mem_read(a[0] & 0x1fffffff, 3)), bytes(m.uc.mem_read(a[1] & 0x1fffffff, 3))
+    sg = lambda v: v - (1 << 32) if v & 0x80000000 else v
+    out = bytes(((c0[i] * sg(a[2]) + c1[i] * sg(a[3])) >> 12) & 0xff for i in range(3))
+    m.uc.mem_write(_stack5(m) & 0x1fffffff, out)
+
+
+def _load_average_12(m, a):
+    """LoadAverage12(&v0, &v1, p0, p1, &out): out[i] = (v0[i] * p0 + v1[i] * p1) >> 12 (words)."""
+    v0 = struct.unpack('<3i', m.uc.mem_read(a[0] & 0x1fffffff, 12))
+    v1 = struct.unpack('<3i', m.uc.mem_read(a[1] & 0x1fffffff, 12))
+    sg = lambda v: v - (1 << 32) if v & 0x80000000 else v
+    out = struct.pack('<3I', *[((v0[i] * sg(a[2]) + v1[i] * sg(a[3])) >> 12) & 0xffffffff for i in range(3)])
+    m.uc.mem_write(_stack5(m) & 0x1fffffff, out)
+
+
 def _fill_u16(m, a):
     """func_80091FC0 / func_80091F50(f, obj, obj2, &out): the overlay reports a halfword through *out."""
     m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 0, 0, 1, 2, 2, 0x8000, m.rng.getrandbits(16)])))
@@ -244,7 +270,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
+NATIVE = {'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
@@ -286,7 +312,7 @@ NATIVE['CdSearchFile'] = _cd_search_file
 NATIVE['func_800286A4'] = _anim_keys
 NATIVE['func_80029ABC'] = _pose_cache
 
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
+REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
 def fit_ret(ret, val):
@@ -387,6 +413,10 @@ class Machine:
             segs = n if isinstance(n, list) else [n if isinstance(n, tuple) else (0, n)]    # (skip, count) pieces that are meaningful
             return ('stk', b''.join(bytes(uc.mem_read((v + sk) & 0x1fffffff, c)) for sk, c in segs))
         args = [stack_arg(i, v) if STACK_LO <= v < STACK_TOP else v for i, v in enumerate(args)]
+        for i, n in DEEP_ARGS.get(name, {}).items():      # a block of memory behind a pointer into game data, compared at the call
+            if i < len(args) and isinstance(args[i], int):
+                try: args[i] = ('mem', bytes(uc.mem_read(args[i] & 0x1fffffff, n)))
+                except UcError: pass
         self.trace.append((name, tuple(args)))
         if name in NATIVE:
             NATIVE[name](self, raw)
