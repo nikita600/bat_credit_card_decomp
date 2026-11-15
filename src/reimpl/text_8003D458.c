@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const */
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-jump-tables -fno-tree-switch-conversion */
 /* Unattributed code 0x8003D458-0x8003E9A0: bitmap font windows (8 records with a font table, first character and
  * colour), character widths, word copying and list cursor helpers.
  * Reimplementation (behaviour-equivalent, not byte-matching). */
@@ -275,5 +275,64 @@ void func_8003EAAC(u8 *l)
         left--;
         FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) + 0x100;
         func_8003E918(l);
+    }
+}
+
+extern u8 D_80069EC0;            /* brightness factor, 0x80 = unchanged (see exe_small.c) */
+
+/* Scales the three 5 bit colour components of the 15 bit colour `*color` by D_80069EC0 / 0x80. A component that
+ * is not 0 stays within 1..31. */
+// 0x8003D514
+void func_8003D514(void *colour)
+{
+    u16 *color = colour;
+    int c, v;
+
+    c = *color & 0x1F;
+    if (c != 0) {
+        v = (D_80069EC0 * c) >> 7;
+        if (v <= 0) {
+            v = 1;
+        } else if (v >= 0x20) {
+            v = 0x1F;
+        }
+        *color = (*color & 0xFFE0) | v;
+    }
+    c = (*color & 0x3E0) >> 5;
+    if (c != 0) {
+        v = (D_80069EC0 * c) >> 7;
+        if (v <= 0) {
+            v = 1;
+        } else if (v >= 0x20) {
+            v = 0x1F;
+        }
+        *color = (*color & 0xFC1F) | (v << 5);
+    }
+    c = (*color & 0x7C00) >> 10;
+    if (c != 0) {
+        v = (D_80069EC0 * c) >> 7;
+        if (v <= 0) {
+            v = 1;
+        } else if (v >= 0x20) {
+            v = 0x1F;
+        }
+        *color = (*color & 0x83FF) | (v << 10);
+    }
+}
+
+/* Maps the upper case letters D, L, O, R, S, T and U to the codes 0xD4, 0xD5, 0xD0, 0xD3, 0xCF, 0xD1 and 0xD2
+ * (for the control characters that the text drawer handles); everything else gives 0xCE. */
+// 0x8003D88C
+int func_8003D88C(int unused, int ch)
+{
+    switch ((u8)ch) {
+    case 'D': return 0xD4;
+    case 'L': return 0xD5;
+    case 'O': return 0xD0;
+    case 'R': return 0xD3;
+    case 'S': return 0xCF;
+    case 'T': return 0xD1;
+    case 'U': return 0xD2;
+    default: return 0xCE;
     }
 }

@@ -125,6 +125,21 @@ def list_walk1(ctx):
     ctx.args[0] = _list(ctx)
 
 
+def scale_colour(ctx):
+    rng = ctx.rng
+    c = ctx.scratch(8)
+    comp = lambda: rng.choice([0, 1, 2, 15, 16, 30, 31, rng.randrange(0, 32)])
+    ctx.w16(c, comp() | (comp() << 5) | (comp() << 10) | (rng.getrandbits(1) << 15))
+    ctx.w8(ctx.sym['D_80069EC0'], rng.choice([0, 1, 0x40, 0x7F, 0x80, 0xA0, 0xFF, rng.getrandbits(8)]))
+    ctx.args[0] = c
+
+
+def letter_code(ctx):
+    rng = ctx.rng
+    ctx.args[0] = rng.getrandbits(32)
+    ctx.args[1] = rng.choice([ord(ch) for ch in 'DLORSTUEFXC'] + [0x43, 0x44, 0x55, 0x56, 0, 0xC4, 0x144, rng.getrandbits(8), rng.getrandbits(32)])
+
+
 SETUPS = {
     'func_8003E994': list_walk,
     'func_8003EA20': list_walk,
@@ -139,6 +154,8 @@ SETUPS = {
     'func_8003E838': cursor,
     'func_8003E890': cursor,
     'func_8003E918': selection,
+    'func_8003D514': scale_colour,
+    'func_8003D88C': letter_code,
 }
 
 STACK_ARGS = {}

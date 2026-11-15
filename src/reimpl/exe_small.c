@@ -1,7 +1,7 @@
 /* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 /* Small leaf functions of the main EXE (getters, setters, byte helpers) from many segments.
  * Reimplementation (behaviour-equivalent, not byte-matching).
- * Not here: func_80020000 / func_80032214 / func_80050300 (fragments without a return, they run into the next
+ * Not here: func_80020000 / func_80050300 (fragments without a return, they run into the next
  * function), func_800201C4 (hand-written, uses the caller's s1) and RenderPolys_2 (see exe_stubs.c). */
 #include "game.h"
 
@@ -645,10 +645,11 @@ void func_8002D67C(void)
     SetGeomOffset(0xA0, 0x78);
 }
 
-// 0x80032218
-void __builtin_vec_delete(void *p)
+/* Data word of the current level (its first instruction, the load of D_8006A0C0, used to show up as a separate 4 byte symbol). */
+// 0x80032214
+u32 Level_GetCurrentDataWord(void)
 {
-    __builtin_delete((int)p);
+    return Level_GetDataWord(D_8006A0C0);
 }
 
 /* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */

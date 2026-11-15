@@ -71,7 +71,7 @@ def start_pos_set(ctx):
 
 
 def level_index(ctx):
-    """__builtin_delete(id) / func_80032238(id, out) / func_80032288(out): the level index in D_8006A0C0."""
+    """Level_GetDataWord(id) / func_80032238(id, out) / func_80032288(out): the level index in D_8006A0C0."""
     rng = ctx.rng
     ctx.w16(ctx.sym['D_8006A0C0'], rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([0, 1, 2, 3, 4, 5, 0xFF, 0xFF, rng.randrange(0, 0x40)])      # larger ids read the code that is being compared
@@ -79,6 +79,20 @@ def level_index(ctx):
         ctx.args[0] = (ctx.args[0] & 0xFFFF) | (rng.getrandbits(16) << 16)
     if len(ctx.args) > 1:
         ctx.args[1] = ctx.scratch(16)
+
+
+def level_data(ctx):
+    """Level_GetDataWord(id): ids of the real level table (0x38 places); larger ids read memory behind the table."""
+    rng = ctx.rng
+    ctx.w16(ctx.sym['D_8006A0C0'], rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, rng.getrandbits(16)]))
+    ctx.args[0] = rng.randrange(0, 0x38)
+    if rng.random() < 0.5:
+        ctx.args[0] = (ctx.args[0] & 0xFFFF) | (rng.getrandbits(16) << 16)
+
+
+def level_current(ctx):
+    """Level_GetCurrentDataWord(): only D_8006A0C0 matters."""
+    ctx.w16(ctx.sym['D_8006A0C0'], ctx.rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, ctx.rng.getrandbits(16)]))
 
 
 def level_index_out(ctx):
@@ -94,7 +108,8 @@ SETUPS = {
     'func_80031F40': start_pos,
     'func_80032034': start_pos_set,
     'func_800320F4': world_plain,
-    '__builtin_delete': level_index,
+    'Level_GetDataWord': level_data,
+    'Level_GetCurrentDataWord': level_current,
     'func_80032238': level_index,
     'func_80032288': level_index_out,
 }

@@ -349,7 +349,8 @@ void func_80041188(int a);
 void SetGeomOffset(s32 x, s32 y);
 int CdInit(void);
 void CdSetDebug(int level);
-u32 __builtin_delete(int id);   /* looks up a word of the current level's data; see text_80031BF0.c */
+u32 Level_GetDataWord(int id);   /* first word of the data of level `id`, 0 when no level is loaded; see text_80031BF0.c */
+u32 Level_GetCurrentDataWord(void);   /* the same for the level number in D_8006A0C0 */
 /* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
 typedef struct SpuVolume { s16 left, right; } SpuVolume;
 typedef struct SpuCommonAttr {

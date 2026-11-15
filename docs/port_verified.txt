@@ -80,7 +80,7 @@ func_80031E7C
 func_80031F40
 func_80032034
 func_800320F4
-__builtin_delete
+Level_GetDataWord
 func_80032238
 func_80032288
 func_80032CFC

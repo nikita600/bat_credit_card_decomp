@@ -13,6 +13,17 @@ import argparse, collections, glob, os, re
 
 PSYQ = re.compile(r'^(psyq_|text_8005|text_8006)')
 
+# Symbols the splitter shows as functions that are not functions of their own: they are not counted as work to do.
+# fragment = code without a return, the tail of a neighbour or the head of the next function (cannot be written in C);
+# data = words or tables inside the code area, the C code reads them through an extern declaration.
+NOT_CODE = {
+    'func_80050300': 'fragment: rounds a size up to 4, runs into GsSetNearClip',
+    'func_80020000': 'data: command counters in the code area (extern in text_a1.c)',
+    'D_80020224': 'data: table of the four subdivision routines (extern in text_a1.c)',
+    'D_80020EC8': 'data: 8 byte rectangle, zero',
+    'func_8002BB00': 'data: overlay address pairs (extern in text_8002CBE0.c)',
+}
+
 
 def load_functions():
     funcs = {}
@@ -23,6 +34,8 @@ def load_functions():
         t = open(f, encoding='utf8').read()
         for m in re.finditer(r'nonmatching (\w+), (0x[0-9A-F]+)\n\nglabel \1\n(.*?)endlabel \1', t, re.S):
             name, size, body = m[1], int(m[2], 16), m[3]
+            if name in NOT_CODE:
+                continue
             ins = re.findall(r'\*/\s+(\w+)', body)
             addr = re.search(r'/\* [0-9A-F]+ ([0-9A-F]{8}) ', body)
             funcs[(mod, name)] = dict(

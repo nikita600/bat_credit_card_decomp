@@ -183,7 +183,7 @@ u32 func_800320F4(void)
 
 /* First word of the data of the current level, 0 when there is none. */
 // 0x800321D8
-u32 __builtin_delete(int id)
+u32 Level_GetDataWord(int id)
 {
     if (D_8006A0C0 == 0xFF) {
         return 0;
