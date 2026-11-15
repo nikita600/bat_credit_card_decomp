@@ -596,9 +596,12 @@ def try_symbolic(n, addr, fsize):
     def nargs_of(t):
         nm = syms.get(t, (None,))[0]
         return len(protos[nm][1]) if nm in protos else 4
+    def word_at(a):
+        o = (a & 0x1fffffff) + HDR - (BASE - RAM_BASE)
+        return int.from_bytes(G['orig'][o:o + 4], 'little') if 0 <= o <= len(G['orig']) - 4 and a & 3 == 0 else None
     try:
         return symeq.prove(n, G['orig'][off:off + fsize], addr, open(f, 'rb').read(), info['addr'] if info else addr,
-                           MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of)
+                           MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of, False, word_at)
     except Exception as e:                          # a bug of the prover must never hide a real result
         return 'unknown', 'symeq error: %r' % (e,)
 

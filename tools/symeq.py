@@ -27,7 +27,7 @@ import z3
 import z3.z3util
 from z3 import BitVec, BitVecVal, Extract, Concat, ZeroExt, SignExt, If, Not, And, Or, LShR, UDiv, URem, ULT, UGE, ULE, UGT
 
-MAXPATHS = 48
+MAXPATHS = 96
 MAXSTEPS = 4000
 BOUNDED = True            # loops are unrolled LOOPMAX times, longer runs are dropped (result 'bounded')
 TOTAL = 60                # seconds per function in all
@@ -48,10 +48,11 @@ class Unsupported(Exception):
 
 
 class St:
-    __slots__ = ('regs', 'pc', 'heap', 'epoch', 'priv', 'S', 'cond', 'events', 'visits', 'steps')
+    __slots__ = ('ldaddr', 'regs', 'pc', 'heap', 'epoch', 'priv', 'S', 'cond', 'events', 'visits', 'steps')
 
     def copy(self):
         n = St()
+        n.ldaddr = dict(self.ldaddr)
         n.regs, n.pc, n.heap, n.epoch, n.priv, n.S = list(self.regs), self.pc, dict(self.heap), self.epoch, dict(self.priv), self.S
         n.cond, n.events, n.visits, n.steps = list(self.cond), list(self.events), dict(self.visits), self.steps
         return n
@@ -77,8 +78,8 @@ def sx16(x):
 class Machine:
     """One side (side = 'o' or 'c') of the comparison."""
 
-    def __init__(self, side, code, base, nargs_of):
-        self.side, self.code, self.base, self.nargs_of = side, code, base, nargs_of
+    def __init__(self, side, code, base, nargs_of, word_at=None):
+        self.side, self.code, self.base, self.nargs_of, self.word_at = side, code, base, nargs_of, word_at
         self.n = 0
         self.pcache = {}
         self.dropped = []
@@ -96,6 +97,7 @@ class Machine:
         s.regs[28] = V(GP)
         s.pc = self.base
         s.heap, s.epoch = {}, 0
+        s.ldaddr = {}
         s.priv = {}
         s.S = z3.Array('S0', z3.BitVecSort(8), z3.BitVecSort(32))
         s.cond, s.events, s.visits, s.steps = [], [], {}, 0
@@ -147,6 +149,7 @@ class Machine:
             else: s.heap[key] = z3.Store(arr(s.heap, s.epoch, key), addr + i, b)
 
     def setr(self, s, r, v):
+        s.ldaddr.pop(r, None)
         if r: s.regs[r] = v
 
     def feasible(self, conds):
@@ -202,7 +205,9 @@ class Machine:
             n = {0x20: 1, 0x24: 1, 0x21: 2, 0x25: 2, 0x23: 4}[op]
             v = self.load(s, addr, n)
             if n < 4: v = (SignExt if op in (0x20, 0x21) else ZeroExt)(32 - 8 * n, v)
-            self.setr(s, rt, z3.simplify(v)); return
+            self.setr(s, rt, z3.simplify(v))
+            if n == 4: s.ldaddr[rt] = addr          # for jump tables
+            return
         if op in (0x28, 0x29, 0x2b):
             addr = z3.simplify(R[rs] + V(sx16(imm)))
             self.store(s, addr, R[rt], {0x28: 1, 0x29: 2, 0x2b: 4}[op]); return
@@ -262,7 +267,8 @@ class Machine:
                 R = s.regs
                 cond = None
                 if op == 0 and fn == 8:                          # jr
-                    if rs != 31: raise Unsupported('indirect jump (jump table?) at 0x%08X' % pc)
+                    if rs != 31:
+                        self.jump_table(s, pc, rs, stack); break
                     ra = R[31]
                     self.slot(s, pc)
                     done.append((s, ra)); break
@@ -312,6 +318,28 @@ class Machine:
                 s.pc = pc + 4
         return done
 
+    def jump_table(self, s, pc, rs, stack):
+        """`jr rs` where rs was loaded from a table: every feasible table slot becomes a path (the table is read from the image)."""
+        addr = s.ldaddr.get(rs)
+        if addr is None or self.word_at is None: raise Unsupported('indirect jump at 0x%08X' % pc)
+        self.slot(s, pc)
+        sol = z3.Solver(); sol.set('timeout', TIMEOUT)
+        sol.add(*s.cond)
+        found = []
+        while True:
+            r = sol.check()
+            if r == z3.unsat: break
+            if r != z3.sat or len(found) >= 300: raise Unsupported('jump table too large or undecidable at 0x%08X' % pc)
+            a = sol.model().eval(addr, model_completion=True).as_long()
+            found.append(a)
+            sol.add(addr != V(a))
+            target = self.word_at(a)
+            if target is None or not self.base <= target < self.base + len(self.code):
+                raise Unsupported('jump table entry 0x%08X outside the function at 0x%08X' % (a, pc))
+            t = s.copy(); t.cond.append(addr == V(a)); t.pc = target
+            stack.append(t)
+        if len(stack) > MAXPATHS * 4: raise Unsupported('too many paths')
+
     def slot(self, s, pc):
         ins = self.w(pc + 4)
         op, fn = ins >> 26, ins & 63
@@ -335,22 +363,22 @@ def _alarm(sig, frm):
     raise Unsupported('time limit')
 
 
-def prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose=False):
+def prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose=False, word_at=None):
     import signal
     old = signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(TOTAL)
     try:
-        return _prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose)
+        return _prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose, word_at)
     except Unsupported as e:
         return 'unknown', str(e)
     finally:
         signal.alarm(0); signal.signal(signal.SIGALRM, old)
 
 
-def _prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose=False):
+def _prove(name, orig, obase, new, nbase, ret_mask, void, nargs_of, verbose=False, word_at=None):
     """orig/new: bytes of the two functions (linked at obase / nbase). Returns ('proved', info) or ('unknown', reason)."""
     try:
-        mo, mc = Machine('o', orig, obase, nargs_of), Machine('c', new, nbase, nargs_of)
+        mo, mc = Machine('o', orig, obase, nargs_of, word_at), Machine('c', new, nbase, nargs_of, word_at)
         P, Q = mo.explore(), mc.explore()
     except Unsupported as e:
         return 'unknown', str(e)
@@ -431,6 +459,9 @@ def main():
     ovf_funcs = {}
     if os.path.exists('build/main_reimpl.ovf.json'): ovf_funcs = json.load(open('build/main_reimpl.ovf.json'))['funcs']
     names = a.functions or sorted(os.path.basename(f)[:-4] for f in glob.glob('build/reimpl/*.bin') if not f.endswith('main_reimpl.bin'))
+    def word_at(a):                                  # code and rodata of the original image (jump tables)
+        o = (a & 0x1fffffff) + D.HDR - (D.BASE - D.RAM_BASE)
+        return int.from_bytes(orig[o:o + 4], 'little') if 0 <= o <= len(orig) - 4 and a & 3 == 0 else None
     res = {}
     for n in names:
         if n not in byname:
@@ -449,7 +480,7 @@ def main():
             nm = syms.get(t, (None,))[0]
             return len(protos[nm][1]) if nm in protos else 4
         t0 = time.time()
-        r, info = prove(n, code_o, addr, code_c, nbase, D.MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of, a.v)
+        r, info = prove(n, code_o, addr, code_c, nbase, D.MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of, a.v, word_at)
         res[r] = res.get(r, 0) + 1
         if a.mutate and r in ('proved', 'bounded'):
             import random
@@ -460,7 +491,7 @@ def main():
                 w = int.from_bytes(code_c[4 * i:4 * i + 4], 'little')
                 bit = rng.choice([0, 1, 2, 3, 4, 5]) if (w >> 26) not in (4, 5, 6, 7, 1) else rng.choice([0, 1, 2])   # immediate bits, branch offsets
                 m = bytearray(code_c); m[4 * i:4 * i + 4] = (w ^ (1 << bit)).to_bytes(4, 'little')
-                r2, i2 = prove(n, code_o, addr, bytes(m), nbase, D.MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of)
+                r2, i2 = prove(n, code_o, addr, bytes(m), nbase, D.MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of, False, word_at)
                 if r2 in ('proved', 'bounded'):
                     print('   SURVIVOR %s insn %d (0x%08X -> 0x%08X)' % (n, i, w, w ^ (1 << bit)))
                     res['survivors'] = res.get('survivors', 0) + 1
