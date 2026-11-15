@@ -177,3 +177,131 @@ void func_80029750(int value, void *extra, Matrix *m)
     m->m[1][2] = (u32)p12 >> 12;
     m->m[2][2] = (p22 >> 12) + ONE;
 }
+
+/* Command byte queues of the units (three bytes at 0x11BC of the state block) and their interpreters. */
+extern const u16 D_80022A88[], D_80022A98[];       /* sound ids by command nibble */
+extern u32 D_800D2A9C[];
+void func_8004215C(const s32 *pos, int sound, int a, int b);
+void *func_800BDDD4(const s32 *pos, void *obj, void *queue, int id);       /* overlay function, TODO: name */
+void func_80094D6C(void *obj);                                             /* overlay function, TODO: name */
+void func_800965E8(void *obj, const s32 *pos);                             /* overlay function, TODO: name */
+void func_80041B14(void *obj, int sound);
+void func_800C1798(void *obj);                                             /* overlay function, TODO: name */
+int func_800C8630(void *obj);                                              /* overlay function, TODO: name */
+
+#define QBYTE(state, i) (((u8 *)(state))[0x11BC + (i)])
+
+/* Runs the three queued command bytes of the player's state block (obj + 0x68), clearing each one. */
+// 0x80028E18
+void func_80028E18(int unused, u8 *obj, s32 *pos)
+{
+    u8 *info = *(u8 **)(obj + 0x64);
+    u8 *state = *(u8 **)(obj + 0x68);
+    u16 i;
+
+    for (i = 0; i < 3; i++) {
+        int cmd = QBYTE(state, i);
+        int low = cmd & 0xF;
+
+        if (cmd >= 0xD8) {
+            if (cmd >= 0xF0) {
+                if (cmd == 0xF9) {
+                    ((s16 *)pos)[9] = (((u16 *)pos)[9] - ANGLE_QUARTER) & (ANGLE_FULL - 1);
+                } else if (cmd == 0xF8) {
+                    ((s16 *)pos)[9] = (((u16 *)pos)[9] + ANGLE_QUARTER) & (ANGLE_FULL - 1);
+                } else if (cmd == 0xFA) {
+                    ((s16 *)pos)[9] = (((u16 *)pos)[9] + (ANGLE_FULL / 2)) & (ANGLE_FULL - 1);
+                }
+            } else if (cmd >= 0xE8) {
+                ModelEntry *e = Models_GetEntry(6);
+                e->link &= ~(1 << (cmd & 7));
+            } else if (cmd >= 0xE0) {
+                ModelEntry *e = Models_GetEntry(6);
+                e->link |= 1 << (low & 7);
+            } else {
+                func_800420E4(pos, D_80022A88[low]);
+            }
+        } else if (cmd >= 0xD2) {
+            func_800420E4(pos, D_80022A88[low]);
+        } else if (cmd == 0x20 || (cmd >= 0x10 && cmd < 0x13)) {
+            if (info[0x38 + info[0x27]] != 0) {
+                u32 *q = (u32 *)(state + 0x1108);
+
+                if (q[0] != 0 || q[1] != 0 || q[2] != 0) {
+                    void *r = func_800BDDD4(pos, obj, q, info[0x27]);
+
+                    if (r != NULL) {
+                        func_80050780((void *)D_800D2A9C[0], r);
+                        func_80094D6C(info);
+                    }
+                }
+            }
+        } else if (cmd == 0x1F) {
+            func_80038888();
+        } else if (cmd == 0x44) {
+            func_800965E8(obj, pos);
+        } else if (cmd >= 0xD0 && cmd < 0xD2) {
+            if (!(*(u32 *)(obj + 0x58) & 0x200)) {
+                *(u16 *)state |= 0x1000;
+                func_8004215C(pos, (*(u32 *)(obj + 0x58) & 1) ? 0x24 : D_80022A88[low], 0, 0x96);
+            }
+        }
+        QBYTE(state, i) = 0;
+    }
+}
+
+/* Same for an enemy/actor: the queue is at obj + 0x38, results go to the flags u16 at 0x86. */
+// 0x8002914C
+void func_8002914C(int unused, u8 *obj, s32 *pos)
+{
+    u8 *state = *(u8 **)(obj + 0x38);
+    u16 i;
+
+    for (i = 0; i < 3; i++) {
+        int cmd = QBYTE(state, i);
+        int low = cmd & 0xF;
+        int attack = 0;
+
+        if (cmd >= 0xD8) {
+            if (cmd >= 0xF0) {
+                if (cmd == 0xFB) {
+                    func_800C1798(obj);
+                }
+            } else if (cmd >= 0xE8) {
+                *(u16 *)(obj + 0x86) &= ~(1 << (low - 8));
+            } else if (cmd >= 0xE0) {
+                *(u16 *)(obj + 0x86) |= 1 << low;
+            } else {
+                func_80041B14(obj, D_80022A98[low]);
+            }
+        } else if (cmd >= 0xD0) {
+            func_800420E4(pos, D_80022A88[low]);
+        } else if (cmd == 0x14 || cmd == 0x40 || (cmd >= 0x10 && cmd < 0x13)) {
+            attack = 1;
+        } else if (cmd == 0x18) {
+            *(u16 *)(obj + 0x86) = 0xFFFF;
+        } else if (cmd == 0x17) {
+            *(u16 *)(obj + 0x86) = 0;
+        }
+        if (attack) {
+            u16 id = 0x19;
+
+            if (QBYTE(state, i) != 0x14) {
+                id = func_800C8630(obj);
+            }
+            if (id != 0xFF) {
+                u32 *q = (u32 *)(state + (QBYTE(state, i) == 0x40 ? 0x1148 : 0x1108));
+
+                if (q[0] != 0 || q[1] != 0 || q[2] != 0) {
+                    void *r = func_800BDDD4(pos, NULL, q, id);
+
+                    if (r != NULL) {
+                        func_80050780((void *)D_800D2A9C[0], r);
+                    }
+                }
+                obj[0x65] = 0x3C;
+            }
+        }
+        QBYTE(state, i) = 0;
+    }
+}
