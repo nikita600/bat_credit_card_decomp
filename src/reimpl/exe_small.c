@@ -79,12 +79,6 @@ u16 func_8002C59C(void)
     return ++D_8006A082;
 }
 
-// 0x80032004
-void _SsVmDamperOff(void)
-{
-    D_8007C880[0] = 0;
-}
-
 // 0x80032014
 void func_80032014(u32 a, u32 b, int c)
 {
@@ -634,7 +628,7 @@ int Debug_Load_Config(void)
 }
 
 // 0x8002D650
-void _SsSndPlay(int x, int y)
+void Gte_SetScreenOffset(int x, int y)
 {
     SetGeomOffset((s16)x, (s16)y);
 }
@@ -712,9 +706,9 @@ void func_8004FC18(void)
 }
 
 // 0x80035D5C
-s16 SsGetNck(Fsm *f)
+s16 Fsm_EffectDoneState(Fsm *f)
 {
-    return SpuGetNoiseClock(f);
+    return Fsm_EffectDone(f);
 }
 
 /* ---- functions that do not fit their slot with this GCC (linked into the overflow area, see reimpl_build.py) ---- */
@@ -736,10 +730,9 @@ void func_8002C81C(void)
     }
 }
 
-/* Clears the three words that func_80032014 sets. (The original only clears two and falls through into
- * _SsVmDamperOff, which clears the third.) */
+/* Clears the three words that func_80032014 sets (start position and rotation of the level). */
 // 0x80031FF4
-void func_80031FF4(void)
+void Level_ClearStartPos(void)
 {
     D_8007C878[0] = 0;
     D_8007C87C[0] = 0;
@@ -794,8 +787,9 @@ void Asset_Clean_Data(void *data)
     header[0] |= 1;
 }
 
+/* Frees the model index lists allocated by func_80026FAC. */
 // 0x80026FD0
-void func_80026FD0(void)
+void ModelLists_Free(void)
 {
     Asset_Clean_Data(D_80069D5C);
     D_80069D5C = NULL;

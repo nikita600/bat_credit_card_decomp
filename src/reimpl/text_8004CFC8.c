@@ -524,7 +524,7 @@ int func_8004E544(Rect *entry, int w, int h)
 
 /* Frees the cells of an entry in the map (marks them 0). */
 // 0x8004E0D4
-void atof(VramEntry *entry)
+void Vram_FreeCells(VramEntry *entry)
 {
     func_8004DFD8((Rect *)entry, 0);
 }
@@ -563,7 +563,7 @@ void func_8004E60C(void *entryPtr)
     case 1:
     case 2:
     case 3:
-        atof(entry);
+        Vram_FreeCells(entry);
         entry->state = 6;
         break;
     case 4:

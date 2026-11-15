@@ -14,11 +14,6 @@ void func_80025AE0(void)
 {
 }
 
-// 0x80026FF0
-void SsUtVibrateOn(void)
-{
-}
-
 // 0x80026FF8
 void Actors_Empty(void)
 {

@@ -66,7 +66,7 @@ func_8004E43C
 func_8004E494
 func_8004E4EC
 func_8004E544
-atof
+Vram_FreeCells
 func_8004E59C
 func_8004E60C
 func_8004E678
@@ -114,8 +114,8 @@ func_800351C4
 func_80035430
 func_80035534
 func_80035654
-SpuGetNoiseClock
-SsGetNck
+Fsm_EffectDone
+Fsm_EffectDoneState
 func_80035844
 func_800358F8
 func_80035940

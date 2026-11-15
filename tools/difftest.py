@@ -253,7 +253,7 @@ NATIVE['CdSearchFile'] = _cd_search_file
 NATIVE['func_800286A4'] = _anim_keys
 NATIVE['func_80029ABC'] = _pose_cache
 
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
+REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
 def fit_ret(ret, val):

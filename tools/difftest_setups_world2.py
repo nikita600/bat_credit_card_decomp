@@ -346,7 +346,7 @@ def fsm_hit(ctx):
 
 
 def fsm_only(ctx):
-    """SpuGetNoiseClock / func_80035844 / func_800358F8 / func_80035940(f)."""
+    """Fsm_EffectDone / func_80035844 / func_800358F8 / func_80035940(f)."""
     rng = ctx.rng
     f, obj, par = _fsm(ctx)
     ctx.w16(f + 0x32, rng.choice([0xF, 0xF, 0xD, 0x10, rng.getrandbits(16)]))
@@ -355,7 +355,7 @@ def fsm_only(ctx):
     ctx.args[0] = f
     ctx.rets['func_80036010'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, m.rng.getrandbits(32)])
     ctx.rets['func_80035844'] = ctx.rets['func_80036010']
-    ctx.rets['SpuGetNoiseClock'] = ctx.rets['func_80036010']
+    ctx.rets['Fsm_EffectDone'] = ctx.rets['func_80036010']
 
 
 def fsm_effects(ctx):
@@ -518,7 +518,7 @@ def fsm_turn(ctx):
     ctx.w16(f + 0x36, rng.choice([0x1A00, 0x1900, 0x1400, 0x1A00]) | rng.getrandbits(8))
     ctx.w32(ctx.sym['D_800D2AA8'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2AAC'], rng.getrandbits(32))
-    _wide_rets(ctx, 'func_800CA34C', 'func_800338DC', 'func_8003513C', 'SpuGetNoiseClock')
+    _wide_rets(ctx, 'func_800CA34C', 'func_800338DC', 'func_8003513C', 'Fsm_EffectDone')
     ctx.rets['func_800CA34C'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
 
 
@@ -1030,7 +1030,7 @@ def big_enemy(ctx):
     ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
     ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
     ctx.rets['func_800351C4'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['SpuGetNoiseClock'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['Fsm_EffectDone'] = lambda m: m.rng.getrandbits(32)
 
 
 def swing_object(ctx):
@@ -1253,7 +1253,7 @@ SETUPS = {
     'func_80035B1C': fsm_level,
     'func_80035534': fsm_effects,
     'func_80035654': fsm_walk,
-    'SpuGetNoiseClock': fsm_only,
+    'Fsm_EffectDone': fsm_only,
     'func_80035844': fsm_only,
     'func_800358F8': fsm_only,
     'func_80035940': fsm_only,

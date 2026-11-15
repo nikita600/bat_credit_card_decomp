@@ -111,7 +111,7 @@ void func_8002CEAC(int a);
 void func_8002CE7C(int a);
 void func_800508AC(void *a);
 void func_800507C8(u32 queue, void *slot);
-void func_80031FF4(void);
+void Level_ClearStartPos(void);
 int func_8002F990(MapLoadSlot *slot);
 
 FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c);
@@ -1067,7 +1067,7 @@ void func_80030AA4(void)
             func_8004DB24((Rect *)&ctx->clut[k]);
         }
     }
-    func_80031FF4();
+    Level_ClearStartPos();
     D_8006A0C0 = 1;
 }
 

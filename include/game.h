@@ -1118,6 +1118,12 @@ extern u16 D_80069F3E;           /* 1 = started */
 
 int func_8003DD44(int font, const void *str, Rect *out);
 int Text_Draw(int font, int x, int y, const void *str);
+u32 func_8003D8FC(int font, int x, int y, const void *str, Rect *out);   /* text drawer; `out` (or NULL) gets the extent */
+void func_8003DD84(char *dst, int value, u32 flags);
+int func_8003E4CC(int font, const Rect *box, const char *src, char *dst);
+typedef void (*MenuInputFn)(void *item, void *menu);
+void func_8003E5C4(u32 menu);
+void func_8003E814(void);
 void func_80050780(void *list, void *node);
 extern void *D_800D2AC4[];       /* [0]: list the file slots are appended to */
 typedef int (*SoundCtlFn)(int a);
@@ -1307,7 +1313,7 @@ int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p);
 void func_80035430(Fsm *f, u32 amount, u32 flags);
 int func_80035534(Fsm *f, int y1, int id1, int y2, int id2);
 int func_80035654(Fsm *f);
-s32 SpuGetNoiseClock(Fsm *f);
+s32 Fsm_EffectDone(Fsm *f);
 int func_80035844(Fsm *f);
 int func_800358F8(Fsm *f);
 int func_80035940(Fsm *f);
@@ -1390,7 +1396,7 @@ int func_800392F8(const u8 *msg, void *holder);
 void func_80039768(void);
 int func_800394E0(const u8 *msg, void *holder);
 
-void func_80031FF4(void);
+void Level_ClearStartPos(void);
 
 int func_8003917C(const u8 *msg, void *holder);
 int func_800393B4(const u8 *msg, void *holder);

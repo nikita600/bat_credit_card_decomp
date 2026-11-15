@@ -149,7 +149,7 @@ void func_80032034(int type, void *obj)
     PosRec *rec = ((PosObj *)obj)->rec;
 
     if ((rec->x >> 15) == 0x43 && (u32)((rec->z >> 15) - 0x32) < 2) {
-        func_80031FF4();
+        Level_ClearStartPos();
         return;
     }
     if (obj == NULL) {
@@ -1311,7 +1311,7 @@ int func_80035654(Fsm *f)
 /* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
  * and sets byte 0x13 to 0x7F. Returns 2. */
 // 0x800357D8
-s32 SpuGetNoiseClock(Fsm *f)
+s32 Fsm_EffectDone(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
@@ -1345,7 +1345,7 @@ int func_800358F8(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     func_800CD2A8(obj, obj[0x38 / 4]);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 // 0x80035940
@@ -1371,7 +1371,7 @@ int func_80035974(Fsm *f)
     func_8003513C((s32 *)obj, 0x41);
     func_800CD2A8(obj, obj[0x38 / 4]);
     func_800C9120(f, obj, 0x600, 0xA, 0);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 // 0x800359E4
@@ -1382,7 +1382,7 @@ int func_800359E4(Fsm *f)
     func_8003513C((s32 *)obj, 0x17);
     func_800CD2A8(obj, obj[0x38 / 4]);
     func_800C9120(f, obj, 0x600, 0xA, 0);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 // 0x80035A54
@@ -1391,7 +1391,7 @@ int func_80035A54(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     func_800CD2A8(obj, obj[0x38 / 4]);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 // 0x80035A9C
@@ -1403,7 +1403,7 @@ int func_80035A9C(Fsm *f)
     func_8003513C((s32 *)obj, 0x40);
     func_8003513C((s32 *)obj, 0x42);
     func_800C9120(f, obj, 0xA00, 0x14, 0);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 /* Like func_80035A9C, but hands the level (scene object) to the overlay together with a duration taken from the
@@ -1431,7 +1431,7 @@ int func_80035B1C(Fsm *f)
         time = 1;
     }
     func_800C8E50((void *)who, f, time, 5);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 // 0x80035C04
@@ -1443,7 +1443,7 @@ int func_80035C04(Fsm *f)
     func_800CD2A8(obj, obj[0x38 / 4]);
     func_8003513C((s32 *)obj, 0x41);
     func_800C9120(f, obj, 0x600, 0xA, 0);
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 u32 func_800C2E30(u32 *obj, u32 *level);                   /* overlay function, TODO: name */
@@ -1497,7 +1497,7 @@ int func_80035D80(Fsm *f)
     obj[2] -= 0x800;
     func_8003513C((s32 *)obj, 0x19);
     obj[2] += 0x400;
-    return (s16)SpuGetNoiseClock(f);
+    return (s16)Fsm_EffectDone(f);
 }
 
 /* State 0xF: picks a random delay (0x14..0x53) and waits in state 0x11; when it has run down, plays the effect
@@ -1517,7 +1517,7 @@ int func_80035E74(Fsm *f)
             func_800CD2A8(obj, obj[0x38 / 4]);
             func_8003513C((s32 *)obj, 0x41);
             func_800C9120(f, obj, 0x600, 0xA, 0);
-            return (s16)SpuGetNoiseClock(f);
+            return (s16)Fsm_EffectDone(f);
         }
     }
     func_8003B9F0(f, obj, obj, 0);
@@ -1574,7 +1574,7 @@ int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag
             offset[2] = (func_8004F924() & 0x3F) - 0x20;
         } else if ((u16)flag != 0) {
             func_800CD2A8(obj2, obj[0x38 / 4]);
-            return (s16)SpuGetNoiseClock(f);
+            return (s16)Fsm_EffectDone(f);
         } else {
             f->state = *(u16 *)((u8 *)obj + 0x50);
             f->w08 = obj[0x4C / 4];
@@ -1877,7 +1877,7 @@ int func_80036AB4(Fsm *f)
     if ((s16)*timer <= 0) {
         func_800CD2A8(obj, obj[0x38 / 4]);
         func_8003513C((s32 *)obj, 0x41);
-        return (s16)SpuGetNoiseClock(f);
+        return (s16)Fsm_EffectDone(f);
     }
     func_8003B9F0(f, obj, obj, 0);
     return 0;
@@ -3641,7 +3641,7 @@ int func_8003662C(Fsm *f)
         ((s32 *)obj)[1] -= 1;
         if (*t <= 0) {
             func_800CD2A8((u32 *)obj, ((u32 *)obj)[0x38 / 4]);
-            return (s16)SpuGetNoiseClock(f);
+            return (s16)Fsm_EffectDone(f);
         }
         if (d < 0x300 && !(*(u32 *)(((u32 *)level)[0x64 / 4] + 0x30) & 1)) {
             ((u32 *)level)[0x58 / 4] |= 0x200000;

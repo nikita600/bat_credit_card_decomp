@@ -38,7 +38,13 @@ def _objects(ctx):
     ctx.rets['func_800C8630'] = lambda m: m.rng.choice([0xFF, 0x19, 0x1A, 0x1234, 0, 5])
 
 
+def model_lists(ctx):
+    """ModelLists_Free(): D_80069D5C (the model index lists) is handed to Asset_Clean_Data and cleared."""
+    ctx.w32(ctx.sym['D_80069D5C'], ctx.rng.choice([0x800A0000, ctx.rng.getrandbits(32) | 0x80000000, 0]))
+
+
 SETUPS = {
+    'ModelLists_Free': model_lists,
     'func_80028E18': _objects,
     'func_8002914C': _objects,
 }

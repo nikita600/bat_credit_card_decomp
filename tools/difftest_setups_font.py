@@ -140,6 +140,96 @@ def letter_code(ctx):
     ctx.args[1] = rng.choice([ord(ch) for ch in 'DLORSTUEFXC'] + [0x43, 0x44, 0x55, 0x56, 0, 0xC4, 0x144, rng.getrandbits(8), rng.getrandbits(32)])
 
 
+def text_draw(ctx):
+    rng = ctx.rng
+    ctx.args[0] = rng.getrandbits(32)
+    ctx.args[1] = rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345, rng.getrandbits(32)])
+    ctx.args[2] = rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345, rng.getrandbits(32)])
+    ctx.args[3] = ctx.scratch(8)
+    ctx.rets['func_8003D8FC'] = lambda m: m.rng.getrandbits(32)
+
+
+def text_size(ctx):
+    rng = ctx.rng
+    ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, 1, 5, rng.getrandbits(32)]))
+    ctx.args[0] = rng.getrandbits(32)
+    ctx.args[1] = ctx.scratch(8)
+    ctx.args[2] = ctx.scratch(8)
+    d0 = ctx.sym['D_8006A0D0']
+    # the result shows the value of D_8006A0D0 while the drawer runs (it has to be 0)
+    ctx.rets['func_8003D8FC'] = lambda m: int.from_bytes(bytes(m.uc.mem_read(d0 & 0x1fffffff, 4)), 'little') | 0x100
+
+
+def number_text(ctx):
+    rng = ctx.rng
+    ctx.args[0] = ctx.scratch(0x30)
+    ctx.args[1] = rng.choice([0, 1, 9, 10, 99, 100, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, 0x12345678,
+                              0xFFFF8000, 0xFFFFFFFE, 0xA, 0xF, 0x1000, 0x9999999, 0x98967F, 0x989680,
+                              rng.getrandbits(16), rng.getrandbits(32), rng.getrandbits(32)])
+    ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, rng.getrandbits(3), rng.getrandbits(32)])
+
+
+def word_wrap(ctx):
+    rng = ctx.rng
+    words = [b'a', b'hello', b'x' * 9, b'ab', b'cd', b'word', b'', b'longerword']
+    s = b' '.join(rng.choice(words) for _ in range(rng.randrange(0, 7)))
+    s += rng.choice([b'', b' ', b'  '])
+    src = ctx.scratch(0x80)
+    ctx.wbytes(src, s + b'\0')
+    dst = ctx.scratch(0x100)
+    ctx.wbytes(dst, rng.choice([b'', b'old', b'x']) + b'\0')
+    box = ctx.scratch(8)
+    for i in range(4):
+        ctx.w16(box + 2 * i, rng.choice([0, 1, 8, 100, 320, 321, 0xFFFD, rng.getrandbits(16)]))
+    ctx.args[0] = rng.getrandbits(32)
+    ctx.args[1] = box
+    ctx.args[2] = src
+    ctx.args[3] = dst
+
+
+def _menu(ctx):
+    """A menu whose current item has a table of input entries (8 bytes: code, handler) that ends with a 0 handler."""
+    rng = ctx.rng
+    m = ctx.hscratch(0x40)
+    items = ctx.hscratch(28 * 4)
+    nitems = 4
+    idx = rng.randrange(0, nitems)
+    ctx.w32(m + 4, items)
+    ctx.w16(m + 0xA, (idx << 8) | rng.getrandbits(8))
+    ctx.w16(m + 0x14, rng.getrandbits(16))
+    ctx.w16(m + 0x1E, rng.getrandbits(16))
+    for i in range(nitems):
+        n = rng.choice([0, 1, 2, 3, 5])
+        tab = ctx.hscratch(8 * (n + 2))
+        ctx.w16(items + 28 * i, rng.getrandbits(16))
+        ctx.w32(items + 28 * i + 8, tab)
+        for e in range(n):
+            kind = rng.choice([0x0000, 0x0100, 0x0300, 0x0400, 0x0A00, 0x0200, 0x0500, 0x0B00, rng.getrandbits(16) & 0xFF00])
+            ctx.w16(tab + 8 * e, kind | rng.getrandbits(8))
+            ctx.w32(tab + 8 * e + 4, ctx.cb('MenuInputFn'))
+        ctx.w32(tab + 8 * n + 4, 0)
+        ctx.w16(tab + 8 * n, rng.getrandbits(16))
+    base = ctx.sym['D_80082B48']
+    for off in range(-2, 12 * 4, 2):
+        ctx.w16(base + off, rng.choice([0, 0xFFFF, rng.getrandbits(16), 1 << rng.randrange(0, 16)]))
+    return m
+
+
+def menu_input(ctx):
+    m = _menu(ctx)
+    ctx.w32(ctx.sym['Menus_Current'], m)
+    ctx.args[0] = ctx.rng.choice([0, 0, m, m])
+    if ctx.rng.random() < 0.1:
+        ctx.w32(ctx.sym['Menus_Current'], 0)
+        ctx.args[0] = m if ctx.rng.random() < 0.5 else 0
+        if ctx.args[0] == m:
+            ctx.w32(ctx.sym['Menus_Current'], m)     # (the original reads the field of Menus_Current as well)
+
+
+def menu_input_cur(ctx):
+    ctx.w32(ctx.sym['Menus_Current'], ctx.rng.choice([0, ctx.scratch(8), ctx.rng.getrandbits(32)]))
+
+
 SETUPS = {
     'func_8003E994': list_walk,
     'func_8003EA20': list_walk,
@@ -155,6 +245,12 @@ SETUPS = {
     'func_8003E890': cursor,
     'func_8003E918': selection,
     'func_8003D514': scale_colour,
+    'Text_Draw': text_draw,
+    'func_8003DD44': text_size,
+    'func_8003DD84': number_text,
+    'func_8003E4CC': word_wrap,
+    'func_8003E5C4': menu_input,
+    'func_8003E814': menu_input_cur,
     'func_8003D88C': letter_code,
 }
 
