@@ -7,6 +7,7 @@ description: Port a whole block of the game's asm to C in src/reimpl, function b
 
 Argument: a block name (`text_8004B170`, a `text_*` / overlay file name), `next` (take the first block
 from `python tools/port_status.py --next 10`), or `next N` (N blocks in a row). If empty, treat as `next`.
+**`next` takes only main-EXE blocks (module `main`). Overlay modules (ovl1..6) are off limits until the main EXE is 100% ported (user rule, 2026-11-15); if only overlay blocks are left, stop and ask.**
 
 Run to the END of the block without asking the user between functions or batches. Re-read the
 project rules first: `CLAUDE.md` imports (legal rules, naming, portability in `docs/porting_plan.md`
@@ -82,7 +83,8 @@ Only these cases:
 - A needed address/value is not in the asm, symbols or docs (do not guess; mark `TODO`).
 - The environment is broken (WSL, toolchain, splat output missing).
 
-Otherwise do not stop. A skipped function (left as `INCLUDE_ASM`/asm slot) is allowed if it blocks, but
+Otherwise do not stop. **Rule (user, 2026-11-15): if difftest/Unicorn cannot verify a function (COP2/GTE, unsupported hardware), port it as well as possible anyway and put a comment right above it: `// UNVERIFIED: not verified by difftest (<reason>).` Do not add it to docs/port_verified.txt; it stays listed as converted-untested in the tracker. This is not a blocker and not a reason to stop.**
+A skipped function (left as `INCLUDE_ASM`/asm slot) is allowed if it blocks, but
 must be listed in the final report with the reason.
 
 ## Final report (Russian, short) - only when the block has no code left to port

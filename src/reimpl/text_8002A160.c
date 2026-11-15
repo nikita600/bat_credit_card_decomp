@@ -2,7 +2,7 @@
 /* Unattributed code 0x8002A160-0x8002BB18 (segment text_8002A160): sprite / quad primitive builders (flat, textured,
  * gouraud), the ground shadow effects and the memory card event setup.
  * Reimplementation (behaviour-equivalent, not byte-matching). func_8002A160 (the perspective sprite, inline GTE
- * macros) is written but NOT verified: difftest cannot run COP2 code. */
+ * macros) is written but UNVERIFIED: difftest cannot run COP2 code. */
 #include "game.h"
 
 extern u8 D_80069D78[];          /* default colour of func_8002ACD8 */
@@ -525,7 +525,7 @@ void DpqColor(const u8 *v, s32 p, u8 *out);
 /* PsyQ gte_SetRotMatrix(m): loads the rotation matrix (five words at m) into the GTE control registers 0..4. */
 #define GTE_SET_ROT(m)      __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tctc2 $12, $0\n\tctc2 $13, $1\n\t"                          "lw $12, 8(%0)\n\tlw $13, 12(%0)\n\tlw $14, 16(%0)\n\tctc2 $12, $2\n\tctc2 $13, $3\n\tctc2 $14, $4"                          : : "r"(m) : "$12", "$13", "$14", "memory")
 
-/* UNVERIFIED: written from the asm without a difftest (Unicorn has no COP2, so the GTE macros cannot run there).
+/* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so the GTE macros cannot run there); written from the asm.
  * Builds a camera-facing textured quad of half size (w, h) at the world position `pos` (the sprite for shadows and
  * the like): the position relative to the camera (further than 0x4000 in x or z: nothing), the corners of
  * D_80071C40 (+-w, +-h) are rotated by `mat` (the default camera matrix D_800721F8 when 0) combined with the
