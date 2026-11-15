@@ -4,12 +4,14 @@
 #include "ovl1.h"
 
 // 0x8008E010
+/* Remember the current heap mark (func_8004F854) in D_80096950 so the front end can release everything it allocates later. */
 void func_8008E010(void)
 {
     D_80096950 = func_8004F854();
 }
 
 // 0x8008E038
+/* Release the front end's allocations: drop back to the heap mark saved by func_8008E010. */
 void func_8008E038(void)
 {
     func_80050558();
@@ -18,6 +20,7 @@ void func_8008E038(void)
 }
 
 // 0x8008E070
+/* Convert a lower case ASCII letter to upper case (other characters unchanged). */
 s8 func_8008E070(int c)
 {
     if ((u8)(c - 'a') < 26) {
@@ -27,6 +30,7 @@ s8 func_8008E070(int c)
 }
 
 // 0x8008E098
+/* Draw the same centred text twice (title screen text, once per display buffer) and run func_8009196C after each. */
 void func_8008E098(void)
 {
     Text_Draw(0xFF, 0x80, 0x64, D_80071E2C);
@@ -36,6 +40,7 @@ void func_8008E098(void)
 }
 
 // 0x8008E0F8
+/* Poll the two controller / memory card ports (selected by the frame counter D_800963E4) and update the presence bits of D_800963E0 (bit 0 = port 0, bit 1 = port 1). */
 void func_8008E0F8(int second)
 {
     int mask = second ? 7 : 0x1F;
@@ -59,6 +64,7 @@ void func_8008E0F8(int second)
 #define RD16(sym, off) (*(u16 *)((u8 *)(sym) + (off)))
 
 // 0x8008E220
+/* Set up the front end backdrop: copy the sprite positions, fill the two background blits (D_80096DE8 request) and build the two full screen POLY_FT4 quads (320 x 240) at D_80096988 / D_800969B8. */
 void func_8008E220(void)
 {
     PolyFT4 *a = (PolyFT4 *)(D_80096990 - 8);       /* 0x80096988 */
@@ -144,6 +150,7 @@ void func_8008E220(void)
 }
 
 // 0x8008E560
+/* Allocate and upload the four front end VRAM images (D_80096E18 / E48 / E78 / EA8), then build the backdrop (func_8008E220). */
 void func_8008E560(void)
 {
     func_8004DB24((Rect *)D_80096E18);
@@ -158,6 +165,7 @@ void func_8008E560(void)
 }
 
 // 0x8008E610
+/* Unload the four front end VRAM images (the two framebuffer ones and the two texture ones). */
 void func_8008E610(void)
 {
     func_8004E60C(D_80096E18);
@@ -167,6 +175,7 @@ void func_8008E610(void)
 }
 
 // 0x8008E668
+/* Start a random one of six front end sound effects / songs (D_80096608 table). */
 void func_8008E668(void)
 {
     u16 v = func_8004F924();
@@ -174,6 +183,7 @@ void func_8008E668(void)
 }
 
 // 0x8008EBE8
+/* Stub that always returns 0 (a disabled debug hook). */
 int func_8008EBE8(void)
 {
     return 0;

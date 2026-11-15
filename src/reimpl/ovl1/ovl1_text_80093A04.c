@@ -3,6 +3,7 @@
 #include "ovl1.h"
 
 // 0x80093878
+/* Search the palette cache D_800974C8 for the CLUT id; returns its row index or 0xFF when it is not cached. */
 u8 func_80093878(u16 clut)
 {
     u8 i;
@@ -15,6 +16,7 @@ u8 func_80093878(u16 clut)
 }
 
 // 0x800938E0
+/* Return the cache row of a CLUT id; when it is not cached yet, store its id and the 256 colours of `pal` in a new row (fatal error when all 4 rows are used). */
 u8 func_800938E0(u16 clut, u16 *pal)
 {
     u8 idx = func_80093878(clut);
@@ -34,6 +36,7 @@ u8 func_800938E0(u16 clut, u16 *pal)
 }
 
 // 0x80093A04
+/* Re-upload every used palette of texture set `set` to VRAM, passing each colour through func_8003D514 (colour adjustment, e.g. fade / tint). */
 void func_80093A04(int set)
 {
     TexSlot *ts = &D_8007D498[set];
@@ -58,6 +61,7 @@ void func_80093A04(int set)
 }
 
 // 0x80093B68
+/* Reset the item order table D_80096968 (7 entries) and count the enabled items (mask 0x20 -> item 5) into D_80096458. */
 void func_80093B68(void)
 {
     int i;
@@ -73,6 +77,7 @@ void func_80093B68(void)
 }
 
 // 0x80093BEC
+/* Return the text pointer (D_80071DB8 table) of menu item i, translated through the local item order table D_8008D024. */
 u32 func_80093BEC(u16 i)
 {
     u16 tab[7];
@@ -87,6 +92,7 @@ u32 func_80093BEC(u16 i)
 }
 
 // 0x80093C64
+/* Return the icon / model id of menu item i from the local table D_8008D034. */
 u16 func_80093C64(u16 i)
 {
     u16 tab[7];
@@ -101,6 +107,7 @@ u16 func_80093C64(u16 i)
 }
 
 // 0x80093CC8
+/* Draw one 3D menu item: build the rotation matrix and the shading colours from its position (a0), draw the model, and for the selected item (flag, state 3) remember it and print its name centred at y = 0xC0. */
 void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, int flag)
 {
     u8 col[3];          /* 0x78 */
@@ -149,6 +156,7 @@ void func_80093CC8(int a0, u16 a1, int a2, int a3, int unused, u16 ang, int flag
 }
 
 // 0x80093F18
+/* Place menu item `a1` on the rotating carousel: compute its angle from the scroll offset a2 and the item spacing, derive screen x / y with the sine table, then draw it (func_80093CC8). */
 void func_80093F18(int unused, u16 a1, int a2, int a3)
 {
     int t2, per, t3, ang, sn, cs, x, y;
@@ -168,6 +176,7 @@ void func_80093F18(int unused, u16 a1, int a2, int a3)
 }
 
 // 0x80094080
+/* Carousel scrolling: from the current scroll position a0 and the requested step a1 find the item that will be at the front and return the (negated) distance to snap to; stores the new front item in D_8009645C. */
 s16 func_80094080(int a0, int a1)
 {
     int step = ONE / D_80096458;
@@ -207,6 +216,7 @@ s16 func_80094080(int a0, int a1)
 }
 
 // 0x80094440
+/* Move the carousel one animation step (direction D_80096460: 1 = right, 2 = left, +-0x10 per frame) and wrap the position; switches to state 3 when an item boundary is reached. */
 s16 func_80094440(int a)
 {
     int d;
@@ -232,6 +242,7 @@ s16 func_80094440(int a)
 }
 
 // 0x800944DC
+/* Carousel state machine: state 0 picks the start item, 4 = slide in, 5 = slide out, 1/2 = turning; then draws every item. */
 void func_800944DC(void)
 {
     u16 i = 0;
@@ -281,6 +292,7 @@ void func_800944DC(void)
 }
 
 // 0x80094734
+/* If no button of the mask is pressed: play sound 0x56, enter the memory card screen and set the 'card screen active' flags. */
 void func_80094734(void)
 {
     if ((D_80082B8E & D_80082B48[0]) == 0) {
@@ -292,6 +304,7 @@ void func_80094734(void)
 }
 
 // 0x80094794
+/* Print the status text of one memory card slot at line x (no card, not formatted, ... depending on the result code `a3`). */
 void func_80094794(int x, u16 kind, int a2, int a3)
 {
     char buf[0x68];
@@ -310,6 +323,7 @@ void func_80094794(int x, u16 kind, int a2, int a3)
 }
 
 // 0x80094854
+/* Memory card status screen: poll both ports, read their results, leave to the error screen on a card error, otherwise print the status of both slots and the screen labels. */
 void func_80094854(void)
 {
     char buf[0x90];
@@ -389,6 +403,7 @@ void func_80094854(void)
 }
 
 // 0x80094C54
+/* Movie abort callback: returns 1 and requests game state 14 as soon as a button of the mask is pressed. */
 s16 func_80094C54(void)
 {
     func_80043C18();
@@ -400,6 +415,7 @@ s16 func_80094C54(void)
 }
 
 // 0x80094CA8
+/* Play the movie `a` with the standard 480 x 256 target rectangle and abort callback func_80094C54. */
 void func_80094CA8(void *movie, int timeout)
 {
     Rect r[2];

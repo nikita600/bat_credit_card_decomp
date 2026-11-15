@@ -50,6 +50,7 @@ section "Keeping the code portable", notes_for_claude). They all apply here.
 2. **Write C** into `src/reimpl/<block>.c`, one function after another, bottom-up (callees first when
    possible). Per function:
    - `// 0xADDRESS` comment right above it.
+   - Right under it a `/* ... */` description of what the function does (mandatory for every function, say "probably" when inferred).
    - Real names from `symbol_addrs.txt`; keep `func_<addr>` where purpose is unknown.
    - PsyQ-style fixed point (`ONE`, `ANGLE_FULL`, ...) never hex for 1.0 / angles; plain integer types;
      explicit casts for signedness/shifts as the asm does.

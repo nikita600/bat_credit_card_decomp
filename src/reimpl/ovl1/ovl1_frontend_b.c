@@ -3,6 +3,7 @@
 #include "ovl1.h"
 
 // 0x8008E988
+/* Front end shutdown: stop sound and music, close the device table, free the asset files and release the heap back to the saved mark. */
 void func_8008E988(void)
 {
     func_80044460();
@@ -28,6 +29,7 @@ void func_8008E988(void)
 }
 
 // 0x8008EA78
+/* Load the two sub files (a, b) of a front end asset file: allocate a buffer for each, read it, parse its IFF chunks and free the temporary data. */
 void func_8008EA78(AssetEntry *entry, const u8 *subA, const u8 *subB)
 {
     u32 size;
@@ -56,6 +58,7 @@ void func_8008EA78(AssetEntry *entry, const u8 *subA, const u8 *subB)
 }
 
 // 0x8008EBF0
+/* Front end main loop: update the screen dispatcher and the current screen until a screen sets the exit state (D_80096574 == 0xE); waits 30 vblanks when func_8008EBE8 asks for it. */
 void func_8008EBF0(void)
 {
     D_80096574 = 0;
@@ -72,6 +75,7 @@ void func_8008EBF0(void)
 }
 
 // 0x8008EC80
+/* Front end screen dispatcher: counts idle frames (after ~900 idle frames it switches to the attract mode screens) and calls the update function of the current screen D_80096574 (0..15), or sets the next game state in D_8006A070. */
 void func_8008EC80(void)
 {
     func_80043C18();
@@ -147,6 +151,7 @@ void func_8008EC80(void)
 }
 
 // 0x800907A0
+/* Reset the menu cursor state (D_80096EE0 = 1, D_80096EE6 = 0) and remember the saved selection D_8006A078. */
 void func_800907A0(void)
 {
     D_80096EE6 = 0;
@@ -155,6 +160,7 @@ void func_800907A0(void)
 }
 
 // 0x800907CC
+/* Decode the controller d-pad into a direction: 1 = up, 2 = left, 3 = right, 4 = down, 0 = none. */
 int func_800907CC(void)
 {
     switch (~D_80082B46[0] & 0xF00) {
@@ -172,6 +178,7 @@ int func_800907CC(void)
 }
 
 // 0x80092710
+/* Advance the rotation angle of menu entry i by 1/16 turn; returns non-zero while it is in the upper half-turn window (0xB01..0xCFF). */
 int func_80092710(int i)
 {
     D_80096EF0[i].angle += ONE / 16;
@@ -179,6 +186,7 @@ int func_80092710(int i)
 }
 
 // 0x80092748
+/* Step the rotation of menu entry i: when it reaches the 0x701..0x8FF window snap it to 0x800, play sound 0x58 and return 1; otherwise advance by 1/16 turn and return 0. */
 int func_80092748(int i)
 {
     u16 a = D_80096EF0[i].angle;
@@ -192,6 +200,7 @@ int func_80092748(int i)
 }
 
 // 0x800927C4
+/* Advance the frame tick counter by 2, flush the sound queue and update the screen timer. */
 void func_800927C4(void)
 {
     D_8008289C[0] += 2;
@@ -200,6 +209,7 @@ void func_800927C4(void)
 }
 
 // 0x80093020
+/* Mark the screen as entered (D_80096ECC = 1), run func_8009196C and advance the tick counter (func_800927C4). */
 void func_80093020(void)
 {
     D_80096ECC = 1;
@@ -208,6 +218,7 @@ void func_80093020(void)
 }
 
 // 0x80093054
+/* Open a sub menu: store the selection a, play sound 0x59 and switch the screen state D_80096456 to 2. */
 void func_80093054(int a)
 {
     D_800974B8 = a;
