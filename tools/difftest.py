@@ -581,6 +581,28 @@ def cache_key(n, addr, fsize):
     return _h(*parts)
 
 
+def try_symbolic(n, addr, fsize):
+    """Symbolic equivalence (tools/symeq.py, z3) of the original and the C code. Returns the result tag
+    ('proved' / 'bounded' / 'unknown' / None when unavailable) and a text."""
+    if not G['symok']: return None, ''
+    f = 'build/reimpl/%s.bin' % n
+    if not os.path.exists(f): return None, ''
+    import symeq
+    off = (addr & 0x1fffffff) + HDR - (BASE - RAM_BASE)
+    info = G['ovf_funcs'].get(n)
+    proto = G['protos'][n]
+    protos, syms = G['protos'], G['syms']
+
+    def nargs_of(t):
+        nm = syms.get(t, (None,))[0]
+        return len(protos[nm][1]) if nm in protos else 4
+    try:
+        return symeq.prove(n, G['orig'][off:off + fsize], addr, open(f, 'rb').read(), info['addr'] if info else addr,
+                           MASK.get(proto[0], 0xffffffff), proto[0] == 'void', nargs_of)
+    except Exception as e:                          # a bug of the prover must never hide a real result
+        return 'unknown', 'symeq error: %r' % (e,)
+
+
 def test_function(n):
     """Run the differential test for one function; returns (text, failed)."""
     if n in NOT_TESTABLE:
@@ -596,8 +618,12 @@ def test_function(n):
         return '%-28s SKIP (not reimplemented: original and C are identical here)' % n, False, None
     key = cache_key(n, addr, fsize)
     hit = G['cache'].get(n)
-    if hit and hit['key'] == key and hit['n'] >= G['n']             and all(repr(protos.get(c)) == d for c, d in hit['deps'].items()):
-        return '%-28s OK (cached: %d runs)' % (n, hit['n']), False, None
+    if hit and hit['key'] == key and hit['n'] >= G['n']             and (hit.get('how', 'run') == 'run' or (G['symok'] and hit.get('symv') == G['symv']))             and all(repr(protos.get(c)) == d for c, d in hit['deps'].items()):
+        return '%-28s OK (cached: %s)' % (n, 'symbolic' if hit.get('how') == 'sym' else '%d runs' % hit['n']), False, None
+    tag, info = try_symbolic(n, addr, fsize)
+    if tag == 'proved' or (tag == 'bounded' and G['loose_sym']):
+        deps = {}                                    # callee prototypes matter only through the call sites, which symeq compares by address
+        return '%-28s OK (symbolic %s: %s)' % (n, tag, info), False, dict(key=key, n=10**9, how='sym', symv=G['symv'], deps=deps)
     callees = set()
     stubs = Stubs()
     for k in list(protos):
@@ -673,12 +699,20 @@ def main():
     ap.add_argument('-n', type=int, default=3000)
     ap.add_argument('-s', type=int, default=1)
     ap.add_argument('-j', type=int, default=os.cpu_count() or 1, help='worker processes (default: all cores)')
+    ap.add_argument('--no-sym', action='store_true', help='skip the symbolic equivalence check (tools/symeq.py) and always run the random test')
+    ap.add_argument('--loose-sym', action='store_true', help='also accept symbolic results with loops unrolled a few times (weak: mutation tests show they miss changes in the loop body)')
     ap.add_argument('--no-cache', action='store_true', help='ignore and do not update build/difftest_cache.json (passes are cached per function)')
     a = ap.parse_args()
     protos = load_protos()
     syms = load_symbols()
     G.update(protos=protos, syms=syms, byname={n: ad for ad, (n, sz) in syms.items()}, sym=load_all_symbols(), n=a.n, s=a.s,
-             self_hash=_h(open(__file__, 'rb').read()), cache={})
+             self_hash=_h(open(__file__, 'rb').read()), cache={}, symok=False, loose_sym=a.loose_sym, symv='')
+    if not a.no_sym:
+        try:
+            import symeq
+            G['symok'], G['symv'] = True, _h(open(symeq.__file__, 'rb').read())
+        except ImportError:
+            print('z3 not installed (pip3 install z3-solver): symbolic check disabled')
     if os.path.exists(CACHE_FILE) and not a.no_cache:
         try: G['cache'] = json.load(open(CACHE_FILE))
         except (OSError, ValueError): pass
