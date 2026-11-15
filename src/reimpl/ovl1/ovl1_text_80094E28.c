@@ -52,3 +52,23 @@ u32 func_800956E0(void)
     }
     return D_8009693C;
 }
+
+// 0x8009571C
+/* Plasma noise: a random value in 0 .. n - 1 (func_800956E0 modulo n) scaled by D_80096940, its upper 16 bits added to (or, when
+ * D_8009693C is negative, subtracted from) the low byte of `base`; the result is a byte, at least 1 when the 'no black' flag
+ * D_80096946 is set. */
+int func_8009571C(u32 n, int base)
+{
+    u32 r = func_800956E0() % n;
+    u32 high = (r * D_80096940) >> 16;
+    int v;
+
+    if ((s32)D_8009693C < 0) {
+        high = -high;
+    }
+    v = ((base & 0xFF) + high) & 0xFF;
+    if (D_80096946 != 0 && v == 0) {
+        v = 1;
+    }
+    return v;
+}

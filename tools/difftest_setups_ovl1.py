@@ -3,10 +3,11 @@
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 
-STACK_ARGS = {'func_800932D8': {0: 0}, 'func_8004C4C8': {2: 8, 3: 8}, 'LoadAverageCol': {0: 3, 1: 3, 4: 0}, 'LoadAverage12': {0: 12, 1: 12, 4: 0},
+STACK_ARGS = {'TransMatrix': {0: 0, 1: 12}, 'SetTransMatrix': {0: 0}, 'SetRotMatrix': {0: 18}, 'RotTransPers4': {8: 0, 9: 0},
+              'func_800934D0': {0: 0, 4: 4}, 'func_800932D8': {0: 0}, 'func_8004C4C8': {2: 8, 3: 8}, 'LoadAverageCol': {0: 3, 1: 3, 4: 0}, 'LoadAverage12': {0: 12, 1: 12, 4: 0},
               'func_8003B5C0': {3: [(0, 18), (20, 12)], 4: 3}}          # two RECTs on the stack
 
-DEEP_ARGS = {'func_80095BFC': {0: 0x24}, 'func_800960D4': {0: 0x10}}        # the blit request block D_80096DE8 (compared at every call)
+DEEP_ARGS = {'RotTransPers4': {0: 8, 1: 8, 2: 8, 3: 8}, 'func_800934D0': {1: 6, 4: 4}, 'func_80095BFC': {0: 0x24}, 'func_800960D4': {0: 0x10}}        # the blit request block D_80096DE8 (compared at every call)
 
 
 def _char(ctx):
@@ -515,7 +516,245 @@ def _select_range(ctx):
     ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 1, 2, 3, 0xFFFF, 0x8002]))
 
 
+def _noise(ctx):
+    rng = ctx.rng
+    ctx.args[0] = rng.choice([1, 2, 3, 7, 0x100, 0xFFFFFFFF, rng.getrandbits(32) | 1])
+    ctx.args[1] = rng.choice([0, 1, 0xFF, 0x100, 0x1FF, rng.getrandbits(16)])
+    ctx.w32(ctx.sym['D_8009693C'], rng.choice([0, 1, 0x80000000, 0x40000000, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_80096940'], rng.choice([0, 1, 0x10000, 0xFFFF, 0x7FFFFFFF, rng.getrandbits(32)]))
+    ctx.w16(ctx.sym['D_80096946'], rng.choice([0, 1]))
+
+
+def _marker(ctx):
+    rng = ctx.rng
+    sh = lambda: rng.choice([0, 1, -1, 160, 0x7FFF, -0x8000, rng.randrange(-400, 400)]) & 0xFFFFFFFF
+    ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = sh(), sh(), rng.getrandbits(32), sh()
+    ctx.w8(ctx.sym['D_80096EE4'], rng.choice([0, 1, 2, 3, 0xFF, rng.getrandbits(8)]))
+
+
+def _stepper(ctx):
+    rng = ctx.rng
+    names = ('D_80082B88', 'D_80082B8A')
+    masks = [1 << k for k in rng.sample(range(16), 2)]
+    pad = 0xFFFF
+    for n, m in zip(names, masks):
+        ctx.w16(ctx.sym[n], m)
+        if rng.random() < 0.4:
+            pad &= ~m & 0xFFFF
+    ctx.w16(ctx.sym['D_80082B48'], pad)
+    p = ctx.scratch(8)
+    mx = rng.choice([0, 10, 100, 0xFFFF, rng.getrandbits(16)])
+    ctx.w16(p, rng.choice([0, 1, 5, 9, 10, 11, mx, mx - 1, 0xFFFF, rng.getrandbits(16)]) & 0xFFFF)
+    ctx.args[0] = p
+    ctx.args[1] = rng.choice([0, 1, 5, 10, 0xFFFF, rng.getrandbits(16)])
+    ctx.args[2] = mx
+    ctx.w16(ctx.sym['D_800974B6'], rng.getrandbits(16))
+
+
+def _main_menu(ctx):
+    rng = ctx.rng
+    masks = [1 << k for k in rng.sample(range(16), 2)]
+    for n, m in zip(('D_80082B7E', 'D_80082B8E'), masks):
+        ctx.w16(ctx.sym[n], m)
+    pad = 0xFFFF
+    for m in masks:
+        if rng.random() < 0.4:
+            pad &= ~m & 0xFFFF
+    ctx.w16(ctx.sym['D_80082B48'], pad)
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 0, 0, 1, 2, 0x8000]))
+    ctx.w16(ctx.sym['D_80096EEA'], rng.choice([0, 1, 2, 3, 0xFFFF, rng.getrandbits(16)]))
+
+
+def _card_screen(ctx):
+    rng = ctx.rng
+    d = ctx.hscratch(0x40)
+    ctx.w32(d + 0x1C, ctx.cb('DevStatusFn'))
+    ctx.w32(d + 0x14, ctx.cb('DevPortFn'))
+    ctx.w32(ctx.sym['D_800965E4'], d)
+    ctx.rets['DevStatusFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
+    ctx.rets['DevPortFn'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 0, 0, 1, 2]))
+    ctx.w16(ctx.sym['D_80096ECE'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80096ED2'], rng.getrandbits(16))
+
+
+def _card_select(ctx):
+    """func_8008F98C / func_8008FB54: three buttons (back, select, select2), the device with status / find / check / io callbacks."""
+    rng = ctx.rng
+    masks = [1 << k for k in rng.sample(range(16), 3)]
+    for n, m in zip(('D_80082B7C', 'D_80082B7E', 'D_80082B8E'), masks):
+        ctx.w16(ctx.sym[n], m)
+    pad = 0xFFFF
+    for m in masks:
+        if rng.random() < 0.3:
+            pad &= ~m & 0xFFFF
+    ctx.w16(ctx.sym['D_80082B48'], pad)
+    d = ctx.hscratch(0x40)
+    ctx.w32(d + 0x1C, ctx.cb('DevStatusFn'))
+    ctx.w32(d + 0x14, ctx.cb('DevPortFn'))
+    ctx.w32(d + 0x10, ctx.cb('DevIoFn'))
+    ctx.w32(d + 0x24, ctx.cb('DevCheckFn'))
+    ctx.w32(ctx.sym['D_800965E4'], d)
+    ctx.rets['DevStatusFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
+    ctx.rets['DevPortFn'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
+    ctx.rets['DevCheckFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
+    ctx.rets['func_8008F520'] = lambda m: m.rng.choice([0x2, 0xC, 9])
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 0, 0, 1, 2]))
+    ctx.w16(ctx.sym['D_80096EEA'], rng.choice([0, 1, 2, 3, 4, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_800963E0'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['D_800963E4'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_80096F06'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80096F1E'], rng.getrandbits(16))
+
+
+def _options(ctx):
+    """func_80090838(): options screen. Buttons: down / up (D_80082B88 / 8A), confirm (8E), 8C and back (7C)."""
+    rng = ctx.rng
+    names = ('D_80082B88', 'D_80082B8A', 'D_80082B8E', 'D_80082B8C', 'D_80082B7C')
+    masks = [1 << k for k in rng.sample(range(16), 5)]
+    pad = 0xFFFF
+    for n, m in zip(names, masks):
+        ctx.w16(ctx.sym[n], m)
+        if rng.random() < 0.25:
+            pad &= ~m & 0xFFFF
+    ctx.w16(ctx.sym['D_80082B48'], pad)
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 0, 0, 1]))
+    ctx.w32(ctx.sym['D_80096EE0'], rng.choice([0, 0, 0, 3, 6, 7, 7]))
+    ctx.w8(ctx.sym['D_80096EE4'], rng.choice([0, 1, 4, 5, 6, 0xFF, 0x80, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
+    ctx.w16(ctx.sym['D_80096EE6'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80069D82'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80096EEA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
+
+
+def _shade(ctx):
+    """func_80090AF4(_, _, box, shadow): primitive buffer + ordering table (slot 3 is used)."""
+    rng = ctx.rng
+    ot = ctx.hscratch(0x1000)
+    for k in range(8):
+        ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 9, 0xFFFFFFFF]))
+    box = ctx.scratch(8)
+    ctx.wbytes(box, bytes(rng.getrandbits(8) for _ in range(8)))
+    ctx.args[2] = box
+    ctx.args[3] = rng.choice([0, 0, 1, 2, 0x10000, 0xFFFF])
+
+
+def _leader(ctx):
+    """func_80090CFC(entry, x1, y2, mode): entry = x, y, w, h (u16 each); x1 / y2 are u16 passed extended."""
+    rng = ctx.rng
+    ot = ctx.hscratch(0x1000)
+    for k in range(8):
+        ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 9, 0xFFFFFFFF]))
+    e = ctx.scratch(8)
+    for k in range(4):
+        ctx.w16(e + 2 * k, rng.choice([0, 1, 2, 40, 100, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
+    ctx.args[0] = e
+    ctx.args[1] = rng.choice([0, 100, 0x7FFF, rng.getrandbits(16), (ctx.r32(e) & 0xFFFF) + 20,
+                              ((ctx.r32(e) & 0xFFFF) - 2 + ((ctx.r32(e + 4) & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFF])
+    ctx.args[2] = rng.getrandbits(16)
+    ctx.args[3] = rng.choice([0, 1, 2, 3, 0xFFFFFFFF])
+
+
+def _scroll_anim(ctx):
+    """func_800914B4(): state D_80096EE0 (0..8), position D_80096958, base D_800966CE (never 0xCE4: the original divides by the difference)."""
+    rng = ctx.rng
+    base = rng.choice([0, 0x10, 0x100, 0x7F0, 0xC00, 0xCE3, -0x40, rng.randrange(-0x400, 0xCE0)])
+    ctx.w16(ctx.sym['D_800966CE'], base & 0xFFFF)
+    ctx.w32(ctx.sym['D_80096EE0'], rng.choice(list(range(9))))
+    pos = rng.choice([base, base + 0xE6, base + 0xE7, 0xCE4, 0xCE4 - 0xE6, 0xCE4 - 0xE7, 0xCE4 + 0xE6, rng.randrange(-0x400, 0xE00)])
+    ctx.w16(ctx.sym['D_80096958'], pos & 0xFFFF)
+    ctx.w8(ctx.sym['D_80096EE4'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
+    ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
+
+
+def _list_update(ctx):
+    """func_80092E14(_, count, flag): the entries of D_80096EF0 (0x18 bytes each) are updated by the (real) per entry functions."""
+    rng = ctx.rng
+    ctx.args[1] = rng.choice([0, 1, 2, 3, 5, 0x10000, 0xFFFF & rng.getrandbits(3)])
+    ctx.args[2] = rng.getrandbits(16)
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_80096EEA'], rng.choice([0, 1, 2, 0xFFFF]))
+    ctx.w32(ctx.sym['D_800974B8'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_80096454'], rng.choice([0, 0x10, 0x20, 0x7FFF]))
+    for i in range(6):
+        e = ctx.sym['D_80096EF0'] + 0x18 * i
+        for off in (6, 8, 0xA, 0xE, 0x10):
+            ctx.w16(e + off, rng.choice([0, 0xA, 0xFFF6, 0x100, 0x701, 0xB01, rng.getrandbits(16)]))
+    ctx.rets['func_8009248C'] = lambda m: m.rng.choice([0, 1, 2, 0x10000])
+
+
+def _quad_env(ctx):
+    rng = ctx.rng
+    ot = ctx.hscratch(0x1000)
+    for k in range(0x200):
+        ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 9, 0xFFFFFFFF]))
+    ctx.rets['RotTransPers4'] = lambda m: m.rng.choice([0, 1, 7, 8, 9, 100, 0x400, -1, -8, -9, m.rng.randrange(-0x400, 0x600)]) & 0xFFFFFFFF
+
+
+def _sprite3d(ctx):
+    """func_800934D0(out, pos, rot, tex, rgb, scale, mode)."""
+    rng = ctx.rng
+    _quad_env(ctx)
+    pos = ctx.scratch(8)
+    for k in range(3):
+        ctx.w16(pos + 2 * k, rng.choice([0, 1, -1, 0x100, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    rot = ctx.scratch(8)
+    ctx.wbytes(rot, bytes(rng.getrandbits(8) for _ in range(8)))
+    tex = ctx.scratch(16)
+    ctx.wbytes(tex, bytes(rng.getrandbits(8) for _ in range(16)))
+    rgb = ctx.scratch(8)
+    ctx.wbytes(rgb, bytes(rng.getrandbits(8) for _ in range(4)))
+    mode = rng.choice([0, 0, 1, 2, 0xFFFF])
+    scale = rng.choice([1, 2, 0x100, 0x800, 0x1000, 0x2000, 0x7FFF, rng.randrange(1, 0x4000)])
+    if mode == 0 and rng.random() < 0.3:
+        scale = rng.choice([0, 0x8000, 0xFFFF])
+    ctx.args[:7] = [ctx.scratch(8), pos, rot, tex, rgb, scale, mode]
+
+
+def _fly_out(ctx):
+    """func_8009248C(i): the entry spins until 0xC00, then drifts; D_80096454 (spacing) never in 0 .. 11 (a division by d)."""
+    rng = ctx.rng
+    _quad_env(ctx)
+    ctx.args[0] = rng.randrange(0, 4)
+    ctx.w16(ctx.sym['D_80096456'], rng.choice([2, 2, 2, 2, 1, 3]))
+    ctx.w16(ctx.sym['D_80096454'], rng.choice([12, 24, 0x100, 0x7FFF, 0xFFF4, 0x8000, rng.randrange(12, 0x400)]))
+    tex = ctx.hscratch(0x200)
+    ctx.rets['Texture_GetUnkOffset'] = lambda m: tex
+    e = ctx.sym['D_80096EF0'] + 0x18 * ctx.args[0]
+    ctx.w16(e + 0xE, rng.choice([0, 0x600, 0x601, 0x700, 0x701, 0x7FF, 0x800, 0xAFF, 0xB01, 0xBFF, 0xC00, 0xCFF, 0xD00, 0xFFFF, rng.getrandbits(16)]))
+    for off in (6, 8, 0xA):
+        ctx.w16(e + off, rng.choice([0, 1, 5, 0x40, 0xFFF0, 0x7FFF, rng.getrandbits(16)]))
+    sp = ctx.r32(ctx.sym['D_80096454']) & 0xFFFF
+    d = (sp - 0x10000 if sp & 0x8000 else sp) // 12
+    ctx.w16(e + 0xA, rng.choice([0, 0x10, 0x20, 0x100, 0xFFFF, 2 * d, 2 * d + 1, 2 * d - 1, rng.randrange(0, 0x400)]) & 0xFFFF)
+
+
 SETUPS = {
+    'func_800934D0': _sprite3d,
+    'func_8009248C': _fly_out,
+    'func_80092E14': _list_update,
+    'func_800914B4': _scroll_anim,
+    'func_80090CFC': _leader,
+    'func_80090AF4': _shade,
+    'func_80090838': _options,
+    'func_8008F98C': _card_select,
+    'func_8008FB54': _card_select,
+    'func_8008F7A8': _main_menu,
+    'func_8008F87C': _card_screen,
+    'func_8009571C': _noise,
+    'func_80090A3C': _marker,
+    'func_8008FD48': _stepper,
     'func_8008F520': _wrap_text,
     'func_8008F688': _select_range,
     'func_8009196C': _frame_end,

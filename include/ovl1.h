@@ -61,6 +61,9 @@ extern char *D_80071F64 FAR_DATA, *D_80071F68 FAR_DATA, *D_80071F6C FAR_DATA, *D
 extern char *D_80071DE4 FAR_DATA, *D_80071DE8 FAR_DATA, *D_80071DEC FAR_DATA;
 
 typedef void (*DevCloseFn)(void);
+typedef int (*DevPortFn)(int a, int b);
+typedef int (*DevIoFn)(int port, void *buf);
+typedef int (*DevCheckFn)(int port);
 typedef int (*DevInfoFn)(int a, char *out);
 typedef char *(*DevTextFn)(int id);
 typedef int (*DevStatusFn)(int port);
@@ -69,9 +72,13 @@ typedef struct DevOps {          /* function table of the memory card / controll
     u8 pad00[4];
     DevCloseFn close;            /* 0x04 */
     DevTextFn getText;           /* 0x08 */
-    u8 pad0C[0x10];
+    u8 pad0C[4];
+    DevIoFn io;                  /* 0x10 */
+    DevPortFn find;              /* 0x14 */
+    u8 pad18[4];
     DevStatusFn status;          /* 0x1C */
-    u8 pad20[8];
+    u8 pad20[4];
+    DevCheckFn check;            /* 0x24 */
     DevInfoFn info;              /* 0x28 */
     u8 pad2C[8];
     DevReadFn read;              /* 0x34 */
@@ -160,6 +167,7 @@ void func_80091794(void);
 void func_80094734(void);
 void func_8008F87C(void);
 void func_8008F98C(void);
+void func_80093020(void);
 void func_8008FB54(void);
 
 /* Pad state words of the EXE (active low: a pressed button clears its bit) and the button masks of the controls. */
@@ -206,6 +214,59 @@ void func_80041A7C(void);
 void func_8008E610(void);
 void func_80093054(int a);
 void func_8008F688(int lo, int hi);
+
+extern u32 D_80096940 FAR_DATA;
+extern u32 D_800965F0[] FAR_DATA;
+extern u16 D_800974B6 FAR_DATA;
+int func_8009571C(u32 n, int base);
+void func_80090A3C(int x, int y, int z, int angle);
+int func_8008FD48(u16 *value, int step, int max);
+
+extern u16 D_80096ECE FAR_DATA, D_80096ED2 FAR_DATA;
+void func_8008F7A8(void);
+void func_8008F87C(void);
+
+extern u8 D_80010000[];
+extern u16 D_80096F06 FAR_DATA, D_80096F1E FAR_DATA;
+void func_8008F98C(void);
+void func_80093020(void);
+void func_8008FB54(void);
+
+extern u8 D_80096EE5 FAR_DATA;
+extern u16 D_80069D82;
+extern u16 D_80082B8C FAR_DATA;
+extern u16 D_80096ED0 FAR_DATA;
+void func_80090838(void);
+
+/* PsyQ TILE (flat rectangle, 0x10 bytes) and DR_MODE (draw mode change, 0xC bytes). */
+typedef struct Ovl1Tile {
+    u8 tagPad[3];
+    u8 len;
+    u8 r, g, b, code;
+    s16 x, y, w, h;
+} Ovl1Tile;
+int GetTPage(int tp, int abr, int x, int y);
+void SetTile(void *prim);
+void SetDrawMode(void *prim, int dfe, int dtd, int tpage, void *tw);
+void func_80090CFC(const u16 *e, int x1, int y2, int mode);
+void func_80090AF4(int unused0, int unused1, const Rect *box, int shadow);
+
+extern u16 D_80096958 FAR_DATA;
+void func_80090F70(int a, int b);
+void func_800914B4(void);
+
+extern u16 D_800974C0 FAR_DATA;
+extern u32 D_8006A088 FAR_DATA;
+u32 SetSp(u32 sp);
+int func_8009248C(int i);
+void func_80092800(void);
+void func_80092E14(int unused, int count, int flag);
+
+extern s16 D_80071C40[16] FAR_DATA;     /* four SVECTORs: the corners of the sprite quad */
+extern u8 D_800966D4[] FAR_DATA;        /* rotation angles (SVECTOR) of the menu models */
+extern u8 D_8008CFDC[] FAR_DATA;
+long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
+void func_800934D0(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex, const u8 *rgb, int scale, u16 mode);
 
 void func_8004B3E4(int x, char *s);
 void func_80093088(int a);
