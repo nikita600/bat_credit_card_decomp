@@ -560,7 +560,7 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto):
         uc.reg_write(REG(r), saved[i])
     before = ram        # the initial RAM; register setup and stack-argument writes lie in the excluded stack window
     try:
-        uc.emu_start(fn_addr, 0, count=200000)
+        uc.emu_start(fn_addr, 0, count=rets.get('@insn_limit', 200000))   # a setup may raise the limit for long loops
     except UcError as e:
         m.fault = str(e)
         m.last_pc = uc.reg_read(UC_MIPS_REG_PC)

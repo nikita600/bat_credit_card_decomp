@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 746 | 162888 |
+| verified | 769 | 164608 |
 | converted, untested | 29 | 12532 |
-| todo | 1139 | 319684 |
+| todo | 1115 | 317912 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -41,6 +41,10 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | exe_stubs | verified | 15 | 15 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
+| ovl1_frontend | verified | 6 | 6 |  |
+| ovl1_text_80093A04 | verified | 8 | 8 |  |
+| ovl1_text_80094E28 | verified | 6 | 6 |  |
+| ovl1_text_800960A0 | verified | 3 | 3 |  |
 | ovl4_nostalga | verified | 14 | 14 |  |
 | text_80026DAC | partial | 31 | 30 | func_800282F0 |
 | text_80028E08 | partial | 11 | 10 | func_80029830 |
@@ -72,13 +76,13 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
-| ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
-| ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
+| ovl1 | 23 | 90 | 67 | 32016 | 25.6% |
+| ovl2 | 1 | 938 | 937 | 258424 | 0.1% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 775 | 1914 | 1139 | 319684 | 40.5% |
+| **all** | 799 | 1914 | 1115 | 317912 | 41.7% |
 
 ## Remaining work (asm source files)
 
@@ -131,15 +135,15 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_fileiocd | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80050244 | 5 | 5 | 0 | 0 | 100.0% |
 | main | text_8005030C | 19 | 19 | 0 | 0 | 100.0% |
-| ovl1 | text_8008E010 | 0 | 7 | 7 | 1536 | 0.0% |
-| ovl1 | ovl1_frontend | 0 | 49 | 49 | 21492 | 0.0% |
-| ovl1 | text_80093A04 | 0 | 14 | 14 | 4868 | 0.0% |
+| ovl1 | text_8008E010 | 3 | 7 | 4 | 1400 | 42.9% |
+| ovl1 | ovl1_frontend | 3 | 49 | 46 | 21296 | 6.1% |
+| ovl1 | text_80093A04 | 8 | 14 | 6 | 3892 | 57.1% |
 | ovl1 | ovl1_logos | 0 | 1 | 1 | 288 | 0.0% |
-| ovl1 | text_80094E28 | 0 | 14 | 14 | 4356 | 0.0% |
+| ovl1 | text_80094E28 | 6 | 14 | 8 | 4132 | 42.9% |
 | ovl1 | ovl1_plasma2 | 0 | 1 | 1 | 372 | 0.0% |
-| ovl1 | text_800960A0 | 0 | 4 | 4 | 748 | 0.0% |
+| ovl1 | text_800960A0 | 3 | 4 | 1 | 636 | 75.0% |
 | ovl2 | text_8008FEA4 | 0 | 36 | 36 | 11016 | 0.0% |
-| ovl2 | ovl2_player | 0 | 117 | 117 | 35956 | 0.0% |
+| ovl2 | ovl2_player | 1 | 117 | 116 | 35828 | 0.9% |
 | ovl2 | text_8009B620 | 0 | 164 | 164 | 36324 | 0.0% |
 | ovl2 | ovl2_gamep1 | 0 | 14 | 14 | 8068 | 0.0% |
 | ovl2 | text_800A6388 | 0 | 23 | 23 | 3848 | 0.0% |
