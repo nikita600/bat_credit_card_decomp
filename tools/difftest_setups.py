@@ -1257,3 +1257,9 @@ STACK_ARGS.update(_SLOTS_STACK_ARGS)
 from difftest_setups_models import SETUPS as _MODELS_SETUPS, STACK_ARGS as _MODELS_STACK_ARGS    # noqa: E402
 SETUPS.update(_MODELS_SETUPS)
 STACK_ARGS.update(_MODELS_STACK_ARGS)
+from difftest_setups_screen import SETUPS as _SCREEN_SETUPS, STACK_ARGS as _SCREEN_STACK_ARGS    # noqa: E402
+SETUPS.update(_SCREEN_SETUPS)
+STACK_ARGS.update(_SCREEN_STACK_ARGS)
+from difftest_setups_entry import SETUPS as _ENTRY_SETUPS, STACK_ARGS as _ENTRY_STACK_ARGS    # noqa: E402
+SETUPS.update(_ENTRY_SETUPS)
+STACK_ARGS.update(_ENTRY_STACK_ARGS)

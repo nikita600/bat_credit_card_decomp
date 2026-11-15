@@ -13,6 +13,63 @@ extern u16 D_8006A082;
 extern u32 D_8006A084;
 extern u32 Strings_SlotTable[]; /* 4 entries of 5 words; first word 0 = free */
 
+/* A text slot of Strings_SlotTable (20 bytes). */
+typedef struct StringSlot {
+    u32 buffer;                   /* 0 = free */
+    u32 unk4;
+    u32 id;
+    u16 c;
+    u16 a;
+    u16 unk10;
+    s8 kind;
+    u8 pad13;
+} StringSlot;
+void func_8004D958(void);
+void func_8002DC98(void);
+void func_8004F2E8(int a, int b, int c);
+void func_8004CFC8(void);
+void Asset_SetLoadFunc(u32 fn);
+void func_8004D040(u32 a);
+void func_8004D04C(u32 a);
+void func_8004D058(u32 a);
+void func_8003E5BC(void);
+void func_800434F4(void);
+void func_8004FC18(void);
+u16 func_8004E7B4(int a);
+int Debug_Load_Config(void);
+u32 Asset_Loading_Func(u32 col, u32 ch);
+void func_80050A8C(void);
+void func_80050300(u32 size);
+void func_8005031C(u32 size);
+void func_800419F0(void);
+void func_8003C150(void);
+void func_8003D638(void);
+void func_8004F8FC(void);
+void Core_MainLoop(void);
+void func_800442FC(void);
+void func_8004187C(void);
+void main(void);
+void __main(void);
+extern u8 D_8006A078;
+void func_800A662C(int a);       /* overlay function, TODO: name */
+void func_80027000(void);
+void func_8002BB18(void);        /* code behind the three overlay address pairs func_8002BB00 */
+u32 OpenEvent(u32 desc, int spec, int mode, void *func);
+int EnableEvent(u32 ev);
+int DisableEvent(u32 ev);
+void func_8002BFC0(void);
+void func_8002C000(void);
+void func_8002C0CC(int x, int line, const void *str);
+void func_8002C2D0(void);
+int func_8002C3C4(void);
+void func_8002C408(void);
+void func_8002C490(void);
+void func_8002C504(void);
+void func_8002C5B4(u32 gen);
+void func_8002C6C0(u32 gen);
+void func_8002C6E0(u32 gen);
+void func_8002C700(u32 which);
+void func_8002C730(void);
 int GetMcdAssetPtr(int id, int kind);
 int Strings_Func(int a, int id, int kind_raw, u32 value);   /* `id` is really an AssetEntry address in some callers */
 int func_8002C944(u32 *slot, void *buf, int id, int kind, u16 a, u16 b, u16 c);
@@ -544,6 +601,7 @@ typedef struct OtBuf {
     u32 f08;
     u32 f0C;
     u32 f10;
+    u32 flags;                   /* 0x14: 4 = has a table, 2 = has a primitive area */
 } OtBuf;
 
 /* One of the two display buffers (0xB8 bytes each, at D_80072078). */
@@ -565,6 +623,15 @@ extern DrawBuf *D_8006A0A0;      /* buffer drawn into */
 extern u32 D_8006A08C, D_8006A094, D_8006A098, D_8006A09C, D_80069FC8, D_80069FCC;
 
 void ClearOTagR(u32 *ot, int length);
+void DrawOTag(u32 *ot);
+void ResetRCnt(u32 arg);
+extern u16 D_8006A034;           /* primitive count of the last frame */
+void func_8002CEAC(int flag);
+int func_8002D1A8(const u8 *p);
+void func_8002D3E8(void);
+void Overlay_Setup(void);
+void func_8002D590(void);
+void func_8002D760(const u8 *rgb);
 OtBuf *func_8002D6A0(int a, int size);
 void func_8004DB24(Rect *rect);
 int func_8004E4EC(Rect *rect, int w, int h);

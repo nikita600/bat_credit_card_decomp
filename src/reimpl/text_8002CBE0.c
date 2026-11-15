@@ -2,18 +2,6 @@
 /* cflags: -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 #include "game.h"
 
-/* A text slot of Strings_SlotTable (20 bytes). */
-typedef struct StringSlot {
-    u32 buffer;                   /* 0 = free */
-    u32 unk4;
-    u32 id;
-    u16 c;
-    u16 a;
-    u16 unk10;
-    s8 kind;
-    u8 pad13;
-} StringSlot;
-
 /* 0x8002CBE0 */
 int Asset_Frontend_Load(int a, AssetEntry *entry, int b)
 {
@@ -120,4 +108,275 @@ void func_8002CE7C(int id)
         D_80069D9C = 0;
         D_80069DA6 = -1;
     }
+}
+
+extern u8 D_80069DE0[];          /* [0..2]: colour of the message box */
+extern u16 D_800D0F86[];         /* [0]: selects whether the second message line (D_80071E80) is shown */
+extern u32 D_80071E80[];         /* [0]: the second message line */
+void func_8002AC6C(void);        /* hooks of func_8003D724 (draw modes), text_8002A160 */
+void func_8002ACA4(void);
+void *func_8002B258(void *out, const Rect *r, const u8 *rgb, int flag);
+
+/* Shows the current message (D_80069DA0, counted down by D_80069D9C): centred horizontally, in the lower part
+ * of the screen for `flag` 0 (with an outline box and, for D_800D0F86 < 3, the line D_80071E80 above it), at
+ * y 0xAA for `flag` != 0 (on a filled box, drawing the frame into the buffer, not the screen). */
+// 0x8002CEAC
+void func_8002CEAC(int flag)
+{
+    Rect r;
+    PolyF4 p;
+    u32 f = (u16)flag;
+
+    if (D_80069D9C == 0 || D_80069DA0 == 0) {
+        return;
+    }
+    D_80069D9C--;
+    func_8003DD44(0xFF, (const void *)D_80069DA0, &r);
+    r.x = 0xA0 - r.w / 2;
+    if (f != 0) {
+        r.y = 0xAA - r.h;
+    } else {
+        r.y = 0xD0 - r.h;
+    }
+    if (f != 0) {
+        func_8003D724((u32)func_8002AC6C);
+        D_8006A090->isbg = 0;
+        D_8006A0A0->isbg = 0;
+        PutDrawEnv(&D_8006A090->clipX);
+        p.len = 5;
+        p.code = 0x28;
+        p.x0 = r.x - 4;
+        p.y0 = r.y - 4;
+        p.x1 = r.x + r.w + 4;
+        p.y1 = r.y - 4;
+        p.x2 = r.x - 4;
+        p.y2 = r.y + r.h + 4;
+        p.x3 = r.x + r.w + 4;
+        p.y3 = r.y + r.h + 4;
+        p.r = D_80069DE0[0];
+        p.g = D_80069DE0[1];
+        p.b = D_80069DE0[2];
+        DrawPrim(&p);
+        DrawSync(0);
+    }
+    Text_Draw(0xFF, r.x, r.y, (const void *)D_80069DA0);
+    if (f != 0) {
+        PutDrawEnv(&D_8006A090->next->clipX);
+        D_8006A090->isbg = 1;
+        D_8006A0A0->isbg = 1;
+        func_8003D724((u32)func_8002ACA4);
+        return;
+    }
+    {
+        u8 box1[8], box2[8];
+
+        r.x -= 4;
+        r.y -= 3;
+        r.h += 6;
+        r.w += 8;
+        func_8002B258(box1, &r, D_80069DE0, 0);
+        if (D_800D0F86[0] < 3) {
+            s16 y = r.y - 0x20;
+
+            func_8003DD44(1, (const void *)D_80071E80[0], &r);
+            r.y = y;
+            r.x = 0xA0 - r.w / 2;
+            func_8003D748(1, 0x8C, 0x8C, 0);
+            Text_Draw(1, r.x, r.y, (const void *)D_80071E80[0]);
+            func_8003D748(1, 0x80, 0x80, 0x80);
+            r.x -= 4;
+            r.y -= 2;
+            r.h += 4;
+            r.w += 8;
+            func_8002B258(box2, &r, D_80069DE0, 0);
+        }
+    }
+}
+
+/* Handles a message request (p[1] = message number - 8, p[2] = how long it stays, 0 = until the player
+ * accepts it): returns 1 when it is not taken yet and 3 when it was handled. */
+// 0x8002D1A8
+int func_8002D1A8(const u8 *p)
+{
+    if (p[2] == 0) {
+        if ((u16)func_8004A734() == 1) {
+            return 1;
+        }
+        if (Core_State != 6) {
+            return 1;
+        }
+        if (D_800D2A94[0] & 0x800) {
+            return 1;
+        }
+    }
+    if (Core_State == 0xC) {
+        return 3;
+    }
+    func_8002CDB8(p[1] + 8, p[2]);
+    if (p[2] == 0) {
+        D_80069D9C = 0x64;
+        D_800D2A94[0] |= 0x800;
+    }
+    return 3;
+}
+
+/* Ends the frame: waits for the drawing, shows the buffer that was drawn into, draws its ordering tables, clears
+ * the ones of the other buffer, swaps the two and starts the next frame in the new draw buffer (primitive pool
+ * of its slot 4); keeps the highest primitive count of a frame in D_80069FCC and the last one in D_8006A034. */
+// 0x8002D27C
+void Core_Render_2(void)
+{
+    int i;
+    OtBuf *b;
+    OtBuf *b2;
+    DrawBuf *draw, *show;
+    u32 count;
+
+    DrawSync(0);
+    ResetRCnt(0xF2000001);
+    PutDispEnv(D_8006A090);
+    PutDrawEnv(&D_8006A090->clipX);
+    for (i = 0; i < 8; i++) {
+        b = (OtBuf *)D_8006A0A0->slots[i];
+        if (b != NULL) {
+            DrawOTag(b->ot + b->length - 1);
+        }
+        b2 = (OtBuf *)D_8006A090->slots[i];
+        if (b2 != NULL) {
+            ClearOTagR(b2->ot, ((OtBuf *)D_8006A0A0->slots[i])->length);
+            b2 = (OtBuf *)D_8006A090->slots[i];
+            b2->f0C = b2->f08;
+        }
+    }
+    draw = D_8006A0A0->next;
+    show = D_8006A090->next;
+    count = D_80069FC8;
+    D_8006A090 = show;
+    D_8006A0A0 = draw;
+    b = (OtBuf *)draw->slots[4];
+    D_8006A098 = b->f0C;
+    D_8006A08C = (u32)b->ot;
+    D_8006A094 = 4;
+    D_8006A09C = ((OtBuf *)draw->slots[4])->f10;
+    if ((s32)D_80069FCC < (s32)count) {
+        D_80069FCC = count;
+    }
+    D_8006A034 = count;
+    D_80069FC8 = 0;
+}
+
+/* Clears the ordering tables of both buffers (swapping them twice) and restarts the primitive pool of the draw buffer. */
+// 0x8002D3E8
+void func_8002D3E8(void)
+{
+    int k, i;
+    OtBuf *b;
+
+    for (k = 0; k < 2; k++) {
+        for (i = 0; i < 8; i++) {
+            b = (OtBuf *)D_8006A090->slots[i];
+            if (b != NULL) {
+                ClearOTagR(b->ot, ((OtBuf *)D_8006A0A0->slots[i])->length);
+                b = (OtBuf *)D_8006A090->slots[i];
+                b->f0C = b->f08;
+            }
+        }
+        D_8006A090 = D_8006A090->next;
+        D_8006A0A0 = D_8006A0A0->next;
+    }
+    b = (OtBuf *)D_8006A0A0->slots[4];
+    D_8006A098 = b->f0C;
+    D_8006A08C = (u32)b->ot;
+    D_8006A094 = 4;
+    D_8006A09C = ((OtBuf *)D_8006A0A0->slots[4])->f10;
+}
+
+/* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
+ * the function func_8002BB00 (TODO: name, it is a table). */
+extern u32 func_8002BB00[];
+extern OverlayDesc D_80062708[];     /* [3], 20 bytes each */
+extern s16 D_80069DFE;               /* number of the loaded overlay, -1 = none */
+extern u32 D_80069DE4, D_80069DE8;
+
+// 0x8002D4E0
+void Overlay_Setup(void)
+{
+    u16 i = 0;
+
+    do {
+        D_80062708[i].address = func_8002BB00[i * 2];
+        i++;
+    } while (i < 3);
+}
+
+/* Loads overlay `idx`; D_80069DFE is -1 while it loads and holds the number once it succeeded. */
+// 0x8002D534
+void Overlay_LoadByIdx(int idx)
+{
+    D_80069DFE = -1;
+    if (Overlay_Load(&D_80062708[(s16)idx]) == 0) {
+        D_80069DFE = idx;
+    }
+}
+
+/* Gives all three overlay areas the size of the largest one (rounded up to 0x800) and hands what lies behind the
+ * largest area, up to D_80069DE8 - D_80069DE4 (with bit 31), to func_8004F208. */
+// 0x8002D590
+void func_8002D590(void)
+{
+    u32 biggest = 0;
+    u32 which = 0;
+    u32 i, size;
+
+    for (i = 0; i < 3; i++) {
+        size = (func_8002BB00[i * 2 + 1] - func_8002BB00[i * 2] + 0x7FF) & -0x800;
+        if (biggest < size) {
+            biggest = size;
+            which = i;
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        func_8002BB00[i * 2 + 1] = func_8002BB00[i * 2] + biggest;
+    }
+    func_8004F208((u8 *)func_8002BB00[which * 2 + 1],
+                  ((D_80069DE8 - D_80069DE4) | 0x80000000) - func_8002BB00[which * 2 + 1]);
+}
+
+/* Allocates an ordering table of `count` words and a primitive area of `size` bytes in one block (header 0x18
+ * bytes: table, count, area, area cursor, area end, flags 4 = has table, 2 = has area). NULL when out of memory. */
+// 0x8002D6A0
+OtBuf *func_8002D6A0(int count, int size)
+{
+    OtBuf *b = (OtBuf *)Memory_Alloc(count * 4 + (size + 0x18));
+
+    if (b == NULL) {
+        return NULL;
+    }
+    b->f08 = 0;
+    b->ot = NULL;
+    b->length = count;
+    b->flags = 0;
+    if (count != 0) {
+        b->ot = (u32 *)((u8 *)b + 0x18);
+        b->flags |= 4;
+    }
+    if (size != 0) {
+        b->f08 = (u32)((u8 *)b + count * 4 + 0x18);
+        b->flags |= 2;
+    }
+    b->f0C = b->f08;
+    b->f10 = b->f08 + size;
+    return b;
+}
+
+/* Sets the background colour of both display buffers to the three bytes at `rgb`. */
+// 0x8002D760
+void func_8002D760(const u8 *rgb)
+{
+    D_80072078[0].r0 = rgb[0];
+    D_80072078[0].g0 = rgb[1];
+    D_80072078[0].b0 = rgb[2];
+    D_80072078[1].r0 = rgb[0];
+    D_80072078[1].g0 = rgb[1];
+    D_80072078[1].b0 = rgb[2];
 }

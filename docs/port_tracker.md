@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 655 | 132968 |
+| verified | 680 | 137728 |
 | converted, untested | 0 | 0 |
-| todo | 1263 | 360828 |
+| todo | 1238 | 356068 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -43,7 +43,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | mocap_mocap | verified | 1 | 1 |  |
 | text_80026DAC | verified | 15 | 15 |  |
 | text_80028E08 | verified | 8 | 8 |  |
-| text_8002CBE0 | verified | 8 | 8 |  |
+| text_8002BFC0 | verified | 16 | 16 |  |
+| text_8002CBE0 | verified | 17 | 17 |  |
 | text_8002DBF0 | verified | 24 | 24 |  |
 | text_80031BF0 | verified | 131 | 131 |  |
 | text_8003B1C0 | verified | 17 | 17 |  |
@@ -66,14 +67,14 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
-| main | 655 | 765 | 110 | 35648 | 85.6% |
+| main | 680 | 765 | 85 | 30888 | 88.9% |
 | ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
 | ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 0 | 14 | 14 | 5496 | 0.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 655 | 1918 | 1263 | 360828 | 34.2% |
+| **all** | 680 | 1918 | 1238 | 356068 | 35.5% |
 
 ## Remaining work (asm source files)
 
@@ -91,9 +92,9 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | mocap_bsf_bmc | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_8002A160 | 0 | 17 | 17 | 6968 | 0.0% |
 | main | core_main | 2 | 2 | 0 | 0 | 100.0% |
-| main | text_8002BFC0 | 5 | 21 | 16 | 2532 | 23.8% |
+| main | text_8002BFC0 | 21 | 21 | 0 | 0 | 100.0% |
 | main | core_strings | 1 | 1 | 0 | 0 | 100.0% |
-| main | text_8002CBE0 | 10 | 19 | 9 | 2228 | 52.6% |
+| main | text_8002CBE0 | 19 | 19 | 0 | 0 | 100.0% |
 | main | core_psx | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_8002DBF0 | 25 | 25 | 0 | 0 | 100.0% |
 | main | core_map | 35 | 35 | 0 | 0 | 100.0% |
