@@ -14,3 +14,4 @@
 - [ ] Refine file extents (unattributed `text_<addr>` gaps), split `rodata_a` per file, split `psyq_libs` per PsyQ library and try linking real PsyQ objects.
 - [x] Overlays split structurally: head is typed `rodata` (strings, jump tables), code is cut per `source/overlayN/*.c` via `tools/find_overlay_files.py` (OVL1: frontend, logos; OVL2: player, gamep1, cameras, vehicle, clues, batcomp, enemies; OVL4/5/6 have one source file each, whole code range assigned to it; gaps are `text_<addr>`). Extents are minimal, as in the EXE. `make check` passes for all 7 modules.
 - [ ] Per-file split of overlay rodata (head) and data (tail).
+- [x] Fixed the text_a1 split: `data_a1` was code (second half of func_800211D8), so text_a1 now runs to 0x800216AC; inner symbols D_80020224, func_80020234, D_80020D60, func_80020D7C, D_80020EC8 added to `symbol_addrs.txt`.

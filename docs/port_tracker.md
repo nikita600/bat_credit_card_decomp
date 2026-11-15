@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 695 | 143080 |
-| converted, untested | 0 | 0 |
-| todo | 1224 | 350716 |
+| verified | 694 | 143072 |
+| converted, untested | 27 | 10740 |
+| todo | 1201 | 341356 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -38,12 +38,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | core_strings | verified | 2 | 2 |  |
 | core_textures | verified | 14 | 14 |  |
 | exe_small | verified | 99 | 99 |  |
-| exe_stubs | verified | 16 | 16 |  |
+| exe_stubs | verified | 15 | 15 |  |
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
 | text_80026DAC | verified | 15 | 15 |  |
 | text_80028E08 | verified | 8 | 8 |  |
-| text_8002A160 | verified | 15 | 15 |  |
+| text_8002A160 | partial | 16 | 15 | func_8002A160 |
 | text_8002BFC0 | verified | 16 | 16 |  |
 | text_8002CBE0 | verified | 17 | 17 |  |
 | text_8002DBF0 | verified | 24 | 24 |  |
@@ -63,19 +63,21 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8004ED40 | verified | 14 | 14 |  |
 | text_80050244 | verified | 1 | 1 |  |
 | text_8005030C | verified | 15 | 15 |  |
+| text_a1 | converted | 22 | 0 | Core_Render, RenderPolys, RenderPolys_2, Render_GetUv, func_80020004, func_80020188 ... (22) |
+| text_a2 | converted | 4 | 0 | func_800216AC, func_80021C38, func_80022060, func_80022500 |
 
 ## Progress per module
 
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
-| main | 695 | 766 | 71 | 25536 | 90.7% |
+| main | 721 | 769 | 48 | 16176 | 93.8% |
 | ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
 | ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 0 | 14 | 14 | 5496 | 0.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 695 | 1919 | 1224 | 350716 | 36.2% |
+| **all** | 721 | 1922 | 1201 | 341356 | 37.5% |
 
 ## Remaining work (asm source files)
 
@@ -83,15 +85,15 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 
 | module | file | ported | total | todo funcs | todo bytes | done |
 |---|---|---:|---:|---:|---:|---:|
-| main | text_a1 | 1 | 22 | 21 | 4392 | 4.5% |
-| main | text_a2 | 0 | 4 | 4 | 4156 | 0.0% |
+| main | text_a1 | 22 | 25 | 3 | 28 | 88.0% |
+| main | text_a2 | 4 | 4 | 0 | 0 | 100.0% |
 | main | text_80025AD4 | 6 | 6 | 0 | 0 | 100.0% |
 | main | core_RayCone | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80026DAC | 25 | 41 | 16 | 5864 | 61.0% |
 | main | mocap_mocap | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80028E08 | 8 | 11 | 3 | 2100 | 72.7% |
 | main | mocap_bsf_bmc | 1 | 1 | 0 | 0 | 100.0% |
-| main | text_8002A160 | 15 | 18 | 3 | 1616 | 83.3% |
+| main | text_8002A160 | 16 | 18 | 2 | 776 | 88.9% |
 | main | core_main | 2 | 2 | 0 | 0 | 100.0% |
 | main | text_8002BFC0 | 21 | 21 | 0 | 0 | 100.0% |
 | main | core_strings | 1 | 1 | 0 | 0 | 100.0% |

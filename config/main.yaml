@@ -61,14 +61,7 @@ segments:
     start: 0x10800
     vram: 0x80020000
     subsegments:
-      - [0x10800, asm, text_a1]  # first code block (GTE/render helpers)
-
-  - name: data_a1
-    type: code
-    start: 0x11AA4
-    vram: 0x800212A4
-    subsegments:
-      - [0x11AA4, data, data_a1]  # 1 KB data hole inside the first code block
+      - [0x10800, asm, text_a1]  # first code block (GTE/render helpers), up to the start of text_a2
 
   - name: text_a2
     type: code

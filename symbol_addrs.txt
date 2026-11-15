@@ -659,3 +659,11 @@ D_80082888 = 0x80082888; // reverb attributes last applied (SpuReverbAttr)
 D_80080630 = 0x80080630; // sound channels, 24 entries of 0x18 bytes (SoundChan)
 func_8002BB00 = 0x8002BB00; // type:func size:0x18
 func_8002BB18 = 0x8002BB18; // type:func size:0x180
+D_80020224 = 0x80020224; // size:0x10
+func_80020234 = 0x80020234; // type:func size:0x7C
+D_80020D60 = 0x80020D60; // size:0x1C
+func_80020D7C = 0x80020D7C; // type:func size:0x14C
+D_80020EC8 = 0x80020EC8; // size:0x8
+D_80069D58 = 0x80069D58; // pointer to the render command table (8 bytes per command: handler, flags)
+D_800D28A0 = 0x800D28A0; // render animation values (byte 0xD: scroll phase of func_80020F78)
+D_800D2ED8 = 0x800D2ED8; // dynamic render colour table (4 bytes per entry, byte 3 bit 7 = changed)

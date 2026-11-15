@@ -87,6 +87,11 @@ def main():
     ld = ['SECTIONS {']
     for n in sorted(funcs, key=lambda n: syms[n][0]):
         ld.append('  .text.%s 0xFFFFFFFF%08X : { *(.text.%s) }' % (n, ovf.get(n, syms[n][0]) & 0xffffffff, n))
+    # data symbols of symbol_addrs.txt that no asm refers to are missing in main.elf: define them for the link
+    for line in open('symbol_addrs.txt', encoding='utf8'):
+        m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
+        if m and m[1] not in syms:
+            ld.append('  %s = 0xFFFFFFFF%08X;' % (m[1], int(m[2], 16)))
     ld.append('  /DISCARD/ : { *(*) }\n}')
     open('build/reimpl/reimpl.ld', 'w').write('\n'.join(ld))
     run([CROSS + 'ld', '-EL', '-T', 'build/reimpl/reimpl.ld', '--just-symbols=' + elf, '-o', 'build/reimpl/reimpl.elf'] + objs)
