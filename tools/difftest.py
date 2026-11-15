@@ -203,6 +203,14 @@ def _prim_out(m, a):
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', prim))
 
 
+def _cd_search_file(m, a):
+    """CdSearchFile(&file, name): fills the CdlFILE (position bytes, size) and returns what the setup's rets say
+    (default: found most of the time)."""
+    m.uc.mem_write(a[0] & 0x1fffffff, bytes(m.rng.getrandbits(8) for _ in range(8)))
+    r = m.rets['CdSearchFile'](m) if 'CdSearchFile' in m.rets else (0 if m.rng.random() < 0.3 else 1)
+    m.uc.reg_write(REG(2), r & 0xffffffff)
+
+
 NATIVE = {'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
@@ -241,6 +249,7 @@ def rd32_stack(m):
     return struct.unpack('<I', bytes(m.uc.mem_read((m.reg(29) + 16) & 0x1fffffff, 4)))[0]
 
 
+NATIVE['CdSearchFile'] = _cd_search_file
 NATIVE['func_800286A4'] = _anim_keys
 NATIVE['func_80029ABC'] = _pose_cache
 

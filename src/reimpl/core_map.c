@@ -91,7 +91,6 @@ extern u32 D_8007C758[];         /* [0]: size of the map data buffer */
 extern u8 D_800234E4[];          /* hex digit table */
 extern IffChunkDef D_80062794[]; /* chunk handlers of a map file */
 extern u32 D_80083FC8[];         /* [0] = time of the last GetRCnt, [1] cleared (see also RayCone) */
-void func_8004EF78(AssetEntry *entry, u8 *buffer, const u8 *sub);
 
 extern u32 D_8007C724[];         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
 extern u16 D_8007C75C[];         /* [0]: number of map objects in use */
@@ -107,7 +106,6 @@ extern IffChunkDef D_80062784[]; /* chunk handlers of a map unit file */
 extern s16 D_8006A0C0;           /* gp-relative flag */
 extern u16 D_8007C770[];         /* 16 records of 4 halfwords (x, y, type, kind), see textures */
 
-int Mcd_SetupEntry(AssetEntry *entry);
 void func_8002CDB8(int a, int b);
 void func_8002CEAC(int a);
 void func_8002CE7C(int a);

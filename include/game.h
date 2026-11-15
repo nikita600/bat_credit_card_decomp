@@ -314,6 +314,8 @@ extern IffChunkDef D_80062994[]; /* chunk handlers of a sound bank (SFX_Handler 
 int Core_NumStrToInt(const char *s);
 s32 func_8003F7D4(int number, const u8 *data, s32 current);
 int Asset_Setup_2(AssetEntry *entry, void *buffer, const u8 *sub);
+int func_8004EF78(AssetEntry *entry, u8 *buffer, const u8 *sub);
+int Mcd_SetupEntry(AssetEntry *entry);
 s32 SpuMalloc(s32 size);
 s32 SpuFree(u32 addr);
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
@@ -504,6 +506,8 @@ char *func_8002C56C(void);
 int func_8004F924(void);
 int func_8004FA00(void *a);
 void func_8004F99C(void *src, void *dst);
+void func_8004FA94(const u8 *src, u8 *dst);
+u32 func_8004FB64(const u8 *src);
 void func_8004F558(void);
 void Asset_Setup(AssetEntry *entry);
 void func_8004C6E8(Rect *rect, const u8 *rgb);
@@ -1052,6 +1056,10 @@ int CdControl(u8 com, const u8 *param, u8 *result);
 int CdControlB(u8 com, const u8 *param, u8 *result);
 int CdMode(void);
 int CdPlay(int mode, const int *tracks, int offset);
+int CdSync(int mode, u8 *result);
+int CdReadSync(int mode, u8 *result);
+int CdFlush(void);
+int CdRead(int sectors, u32 dest, int mode);   /* dest is a memory address */
 int CdPosToInt(const u8 *loc);
 u8 *CdIntToPos(int i, u8 *loc);
 void *CdReadyCallback(void (*cb)(int));
