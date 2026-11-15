@@ -113,10 +113,6 @@ void func_8002CE7C(int id)
 extern u8 D_80069DE0[];          /* [0..2]: colour of the message box */
 extern u16 D_800D0F86[];         /* [0]: selects whether the second message line (D_80071E80) is shown */
 extern u32 D_80071E80[];         /* [0]: the second message line */
-void func_8002AC6C(void);        /* hooks of func_8003D724 (draw modes), text_8002A160 */
-void func_8002ACA4(void);
-void *func_8002B258(void *out, const Rect *r, const u8 *rgb, int flag);
-
 /* Shows the current message (D_80069DA0, counted down by D_80069D9C): centred horizontally, in the lower part
  * of the screen for `flag` 0 (with an outline box and, for D_800D0F86 < 3, the line D_80071E80 above it), at
  * y 0xAA for `flag` != 0 (on a filled box, drawing the frame into the buffer, not the screen). */
@@ -174,7 +170,7 @@ void func_8002CEAC(int flag)
         r.y -= 3;
         r.h += 6;
         r.w += 8;
-        func_8002B258(box1, &r, D_80069DE0, 0);
+        func_8002B258((void **)box1, &r, D_80069DE0, 0);
         if (D_800D0F86[0] < 3) {
             s16 y = r.y - 0x20;
 
@@ -188,7 +184,7 @@ void func_8002CEAC(int flag)
             r.y -= 2;
             r.h += 4;
             r.w += 8;
-            func_8002B258(box2, &r, D_80069DE0, 0);
+            func_8002B258((void **)box2, &r, D_80069DE0, 0);
         }
     }
 }

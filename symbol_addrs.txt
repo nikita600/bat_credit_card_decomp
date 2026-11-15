@@ -657,3 +657,5 @@ Core_Flags = 0x80069D7C;
 SFX_AllocSpuMemory = 0x8003FD20; // type:func size:0x84
 D_80082888 = 0x80082888; // reverb attributes last applied (SpuReverbAttr)
 D_80080630 = 0x80080630; // sound channels, 24 entries of 0x18 bytes (SoundChan)
+func_8002BB00 = 0x8002BB00; // type:func size:0x18
+func_8002BB18 = 0x8002BB18; // type:func size:0x180

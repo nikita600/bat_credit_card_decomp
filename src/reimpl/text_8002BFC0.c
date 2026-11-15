@@ -11,18 +11,6 @@ extern u32 D_80071DB8[];         /* [0..0xAF]: message strings (addresses) of th
 extern u8 *D_800626EC[];         /* [7]: sub-file selectors (3 bytes each) of the message text files */
 
 /* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter D_80061C88. */
-typedef struct PolyG4 {
-    u8 tagPad[3];
-    u8 len;
-    u8 r0, g0, b0, code;
-    s16 x0, y0;
-    u8 r1, g1, b1, pad1;
-    s16 x1, y1;
-    u8 r2, g2, b2, pad2;
-    s16 x2, y2;
-    u8 r3, g3, b3, pad3;
-    s16 x3, y3;
-} PolyG4;
 extern PolyG4 D_80061C8C;
 
 /* Never returns: draws and shows frames forever (the screen hook of func_8004D04C). */

@@ -3944,7 +3944,6 @@ u16 func_800322B0(MapRect *r, int px, int pz)
 }
 
 void SetDrawArea(void *p, Rect *r);                           /* PsyQ */
-void func_8002AD14(const u8 *rgb, int x, int y, u8 *tex, const u32 *table);
 extern u32 D_800627D4[];
 extern u8 D_800234D8[];
 
@@ -4026,7 +4025,7 @@ u16 func_800328C0(int x, int z, MapRect *r, u32 *cells)
                 } else if (id == 0x29) {
                     id = 0x62;
                 }
-                func_8002AD14(rgb, (s16)(sx - 6), (s16)(sy - 6), tex + id * 16, D_800627D4 + group);
+                func_8002AD14((void **)rgb, (s16)(sx - 6), (s16)(sy - 6), (const TexRect *)(tex + id * 16), (const u8 *)(D_800627D4 + group));
             }
         }
     }

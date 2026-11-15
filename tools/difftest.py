@@ -197,7 +197,13 @@ def _start_pos(m, a):
     m.uc.mem_write(a[0] & 0x1fffffff, bytes(m.uc.mem_read(0x80077FF0 & 0x1fffffff, 12)))
 
 
-NATIVE = {'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
+def _prim_out(m, a):
+    """func_8002A160(&out, ...): the perspective sprite builder stores the address of its primitive (or 0) in *out."""
+    prim = 0 if m.rng.random() < 0.3 else 0x80100000
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', prim))
+
+
+NATIVE = {'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
 # small pure game functions that are executed for real instead of being stubbed
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'SsUtVibrateOn', '_SsVmDamperOff', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC'}      # the last two: the asm of func_80026FD0 / func_80031FF4 falls through into them
 
@@ -390,6 +396,25 @@ def build_base(image, stubs):
     return ram
 
 
+def refine_ranges(orig, new, ranges, gap=16):
+    """Splits the coarse ranges of diff_ranges() into runs of really different bytes (runs closer than `gap` bytes
+    are joined): the identical data lying between ported functions must keep what a setup wrote there."""
+    base = BASE - RAM_BASE
+    out = []
+    for st, en in ranges:
+        i0, i1 = st - base + HDR, en - base + HDR
+        run = None
+        for i in range(i0, min(i1, len(orig), len(new))):
+            if orig[i] != new[i]:
+                if run is None or i - run[1] > gap:
+                    if run is not None: out.append(run)
+                    run = [i, i + 1]
+                else:
+                    run[1] = i + 1
+        if run is not None: out.append(run)
+    return [(base + a - HDR, base + b - HDR) for a, b in out]
+
+
 def diff_ranges(orig, new):
     """Physical-address ranges where the two images differ (the reimplemented functions)."""
     o, w = orig[HDR:], new[HDR:]
@@ -562,7 +587,7 @@ def main():
     if os.path.exists('build/main_reimpl.ovf.json'):         # functions larger than their slot, see reimpl_build.py
         info = json.load(open('build/main_reimpl.ovf.json'))
         G['ovf'], G['ovf_base'], G['ovf_funcs'] = open('build/main_reimpl.ovf', 'rb').read(), info['base'], info['funcs']
-    G['ranges'] = diff_ranges(G['orig'], G['new'])
+    G['ranges'] = refine_ranges(G['orig'], G['new'], diff_ranges(G['orig'], G['new']))
     bad = 0
     if a.j > 1 and len(names) > 1:
         with multiprocessing.get_context('fork').Pool(min(a.j, len(names))) as pool:
