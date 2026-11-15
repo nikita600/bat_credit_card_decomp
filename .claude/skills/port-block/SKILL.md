@@ -7,7 +7,7 @@ description: Port a whole block of the game's asm to C in src/reimpl, function b
 
 Argument: a block name (`text_8004B170`, a `text_*` / overlay file name), `next` (take the first block
 from `python tools/port_status.py --next 10`), or `next N` (N blocks in a row). If empty, treat as `next`.
-**`next` takes only main-EXE blocks (module `main`). Overlay modules (ovl1..6) are off limits until the main EXE is 100% ported (user rule, 2026-11-15); if only overlay blocks are left, stop and ask.**
+**`next` takes the first unported block of any module: the main EXE is 100% ported (2026-11-15), so it moves on to the overlays (ovl1..6; check `python tools/port_status.py --next 10` for the order).**
 
 Run to the END of the block without asking the user between functions or batches. Re-read the
 project rules first: `CLAUDE.md` imports (legal rules, naming, portability in `docs/porting_plan.md`
@@ -32,7 +32,7 @@ section "Keeping the code portable", notes_for_claude). They all apply here.
   `wsl -e bash -c "cd /mnt/d/Repositories/bat_credit_card_decomp && make reimpl"`.
 - After renaming symbols or adding data symbols to `symbol_addrs.txt`, re-run splat from Windows
   (`.venv\Scripts\python.exe -m splat split config/main.yaml`) before `make reimpl`.
-- Overlays (ovl1..6, once allowed): the module is the first argument everywhere: `make reimpl-ovl4` (= `python3 tools/reimpl_build.py ovl4`,
+- Overlays (ovl1..6): the module is the first argument everywhere: `make reimpl-ovl4` (= `python3 tools/reimpl_build.py ovl4`,
   C in `src/reimpl/ovl4/*.c`, output `build/ovl4_reimpl.bin`), `python3 tools/difftest.py -m ovl4 ...`, `python3 tools/symeq.py -m ovl4 ...`,
   `python tools/port_status.py --next 10 --module ovl4`. Variables outside the gp window (all overlay data, far EXE data) are declared
   `extern T x FAR_DATA;` (include/types.h), otherwise GCC addresses them through gp and the link fails. No own data in C (strings included):
