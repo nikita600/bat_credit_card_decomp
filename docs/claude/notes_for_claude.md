@@ -5,3 +5,4 @@
 - Fixed-point values and angles in C are written PsyQ-style (`ONE`, `ONE / 2`, `ANGLE_FULL`, `ANGLE_QUARTER` from `include/types.h`), never as hex like `0x1000`; types stay plain integers (details in docs/porting_plan.md, "Keeping the code portable").
 - Commit and push only when the user asks.
 - At the end of every work iteration (a finished batch of functions, a tooling change) give the author a suggested commit title in English, 8-10 words, imperative, written as a proper sentence: capital first letter and a full stop at the end, correct punctuation throughout, e.g. `Convert more core modules to C.` Only suggest it; do not run git commit unless asked.
+- When porting, as soon as one module/block is finished, restart the `port-block` skill with `next` and take the next block (no waiting for the user).

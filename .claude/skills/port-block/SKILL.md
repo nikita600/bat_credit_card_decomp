@@ -94,3 +94,8 @@ Do not write a report or a commit title after an intermediate batch; just stage 
 - Update `docs/claude/status_reimpl.md` with a one-sentence note about the block (and any new
   tooling lessons learned), unless nothing noteworthy.
 - Suggested commit title, as specified above. Do not run git commit. Everything of the block should be staged.
+
+## Next module rule
+
+As soon as a block is finished (final report given, everything staged), do not wait for the user: re-run this skill
+with `next` and take the next block. Stop only in the cases of "When to stop and ask the user".
