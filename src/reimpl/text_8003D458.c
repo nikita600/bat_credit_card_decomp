@@ -20,7 +20,8 @@ typedef struct FontWin {
 
 extern FontWin D_80080558[8];
 extern u32 D_8006A0D0, D_8006A0E0;
-extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE, D_8006A0E4;
+extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
+extern u16 D_8006A0E4;
 
 /* Calls func_8003C654 for four fixed ids unless `a` is 0xFF. */
 // 0x8003D458
@@ -498,4 +499,261 @@ void func_8003E5C4(u32 menu)
 void func_8003E814(void)
 {
     func_8003E5C4(Menus_Current);
+}
+
+extern u16 D_80069F0C;
+int func_8003D88C(int unused, int ch);
+
+/* Text drawer. Walks the string and draws it glyph by glyph with the callback D_8006A0D0 (0 = only measure), at
+ * x/y with the font window `font` (0xFF = the current one). Codes: '\n' and backslash-n start a new line, ' '
+ * skips the width of the first glyph, '\t' advances to the next tab stop (D_8006A0E4 characters), "|<letter>"
+ * draws a special glyph (func_8003D88C) and "|0".."|3" switch the font window (if D_80069F0C is set). Glyphs that
+ * are not completely inside the clip rectangle (D_8006A0D8..D_8006A0DE) are not drawn; the result collects the
+ * sides that were hit (1 = left, 2 = top, 4 = right, 8 = bottom). `out` (or NULL) receives the rectangle that the
+ * text covers. */
+// 0x8003D8FC
+u16 func_8003D8FC(int font, int x, int y, const void *str, Rect *out)
+{
+    const u8 *s = str;
+    FontWin *w;
+    u8 *glyph;
+    int curX = x, curY = y, lineH, bottom;
+    int cmd, c, code, width, height, v, draw;
+    u16 maxX = x, clip = 0;
+
+    if (font == 0xFF) {
+        font = D_8006A0E0;
+    }
+    w = &D_80080558[font];
+    lineH = w->font[9] - w->font[1];
+    bottom = y + lineH;
+    if (out != 0) {
+        out->x = x;
+        out->y = y;
+    }
+    while (*s != 0) {
+        cmd = *s++;
+        draw = 0;
+        code = 0;
+        switch (cmd) {
+        case '\\':
+            c = (s8)*s++;
+            if (c != 'n') {
+                break;
+            }
+            /* fall through */
+        case '\n':
+            curX = x;
+            curY += lineH;
+            bottom += lineH;
+            break;
+        case ' ':
+            curX += w->range;
+            break;
+        case '\t':
+            curX = x + D_8006A0E4 * (u16)((((s16)curX - (s16)x) / w->range) / D_8006A0E4 + 1) * w->range;
+            break;
+        case '|':
+            c = (s8)*s++ & 0xFFFF;
+            if ((u32)(c - '0') > 0x28) {
+                break;
+            }
+            switch (c) {
+            case 'D': case 'L': case 'O': case 'R': case 'S': case 'T': case 'U': case 'X':
+                code = func_8003D88C(font, c & 0xFF);
+                draw = 1;
+                break;
+            case '0': case '1': case '2': case '3':
+                if (D_80069F0C != 0) {
+                    font = c - '0';
+                    w = &D_80080558[font];
+                }
+                break;
+            }
+            break;
+        default:
+            code = cmd - w->first;
+            draw = 1;
+            break;
+        }
+        if (draw && (s16)code >= 0) {
+            glyph = w->font + ((code & 0xFFFF) << 4);
+            width = glyph[4] - glyph[0];
+            height = glyph[9] - glyph[1];
+            if (D_8006A0D0 != 0) {
+                v = (s16)curX < D_8006A0D8;
+                if ((s16)curY < D_8006A0DA) {
+                    v |= 2;
+                }
+                if (!((s16)curX + (width & 0xFF) < D_8006A0DC + D_8006A0D8)) {
+                    v |= 4;
+                }
+                if (!((s16)curY + (height & 0xFF) < D_8006A0DE + D_8006A0DA)) {
+                    v |= 8;
+                }
+                clip |= v;
+                if (v == 0) {
+                    ((TextDrawFn)D_8006A0D0)((s16)curX, (s16)curY, glyph, &w->r);
+                }
+            }
+            curX += width & 0xFF;
+        }
+        if (maxX < (s16)curX) {
+            maxX = curX;
+        }
+        if ((u16)bottom < (s16)curY) {
+            bottom = curY;
+        }
+    }
+    if (out != 0) {
+        out->w = maxX - (u16)out->x;
+        out->h = bottom - (u16)out->y;
+    }
+    return clip;
+}
+
+/* Formatted variant of the text drawer func_8003D8FC: `fmt` is a format string whose conversions take their
+ * values from the following arguments. Supported: %d / %x (16 bit value), %ld / %lx (32 bit value), %s, %c and %%
+ * (numbers are formatted by func_8003DD84); the layout codes are the same as in func_8003D8FC (newline, space,
+ * tab, "|<letter>" glyphs and "|0".."|3" font switches; an unknown "|x" code swallows one more character).
+ * Differences: a new line does not extend the covered height by itself, and the line start is x as a 16 bit
+ * value. Returns the clip sides like func_8003D8FC; `out` (or NULL) receives the covered rectangle. */
+// 0x8003DE98
+u16 func_8003DE98(int font, int x, int y, Rect *out, const char *fmt, ...)
+{
+    __builtin_va_list ap;
+    FontWin *w;
+    u8 tmp[0x20];
+    const u8 *p;
+    const u8 *glyph;
+    int curX = x, curY = y;
+    int cmd, c, conv, flags, value, code, width, height, v;
+    u16 maxX = x, clip = 0, bottom;
+    const u8 *f = (const u8 *)fmt;
+
+    __builtin_va_start(ap, fmt);
+    if (font == 0xFF) {
+        font = D_8006A0E0;
+    }
+    w = &D_80080558[font];
+    bottom = y + (w->font[9] - w->font[1]);
+    if (out != 0) {
+        out->x = x;
+        out->y = y;
+    }
+    while ((s8)*f != 0) {
+        cmd = *f++;
+        tmp[0] = 0;
+        tmp[1] = 0;
+        p = tmp;
+        switch (cmd) {
+        case '%':
+            c = (s8)*f++;
+            switch (c & 0xFFFF) {
+            case 'l': case 'd': case 'x':
+                flags = 1;
+                if ((c & 0xFFFF) == 'l') {
+                    flags = 2;
+                    value = __builtin_va_arg(ap, int);
+                    conv = (s8)*f++;
+                } else {
+                    value = (s16)__builtin_va_arg(ap, int);
+                    conv = c;
+                }
+                if ((conv & 0xFFFF) == 'x') {
+                    flags |= 4;
+                }
+                func_8003DD84((char *)tmp, value, flags & 0xFFFF);
+                break;
+            case 's':
+                p = (const u8 *)__builtin_va_arg(ap, int);
+                break;
+            case 'c':
+                tmp[0] = __builtin_va_arg(ap, int);
+                break;
+            case '%':
+                tmp[0] = '%';
+                break;
+            }
+            break;
+        case '\\':
+            c = (s8)*f++;
+            if (c != 'n') {
+                break;
+            }
+            /* fall through */
+        case '\n':
+            curX = (u16)x;
+            curY += w->font[9] - w->font[1];
+            break;
+        case ' ':
+            curX += w->range;
+            break;
+        case '\t':
+            curX = (u16)x + D_8006A0E4 * (u16)((((s16)curX - (s16)(u16)x) / w->range) / D_8006A0E4 + 1) * w->range;
+            break;
+        case '|':
+            c = (s8)*f++ & 0xFFFF;
+            if ((u32)(c - '0') <= 0x28) {
+                switch (c) {
+                case 'D': case 'L': case 'O': case 'R': case 'S': case 'T': case 'U': case 'X':
+                    tmp[0] = func_8003D88C(font, c & 0xFF);
+                    break;
+                case '0': case '1': case '2': case '3':
+                    if (D_80069F0C != 0) {
+                        font = c - '0';
+                        w = &D_80080558[font];
+                    }
+                    break;
+                default:
+                    f++;
+                    break;
+                }
+            } else {
+                f++;
+            }
+            break;
+        default:
+            tmp[0] = cmd;
+            break;
+        }
+        for (; *p != 0; p++) {
+            code = *p - w->first;
+            if (code < 0) {
+                continue;
+            }
+            glyph = w->font + ((code & 0xFFFF) << 4);
+            width = glyph[4] - glyph[0];
+            height = glyph[9] - glyph[1];
+            if (D_8006A0D0 != 0) {
+                v = (s16)curX < D_8006A0D8;
+                if ((s16)curY < D_8006A0DA) {
+                    v |= 2;
+                }
+                if (!((s16)curX + (width & 0xFF) < D_8006A0DC + D_8006A0D8)) {
+                    v |= 4;
+                }
+                if (!((s16)curY + (height & 0xFF) < D_8006A0DE + D_8006A0DA)) {
+                    v |= 8;
+                }
+                clip |= v;
+                if (v == 0) {
+                    ((TextDrawFn)D_8006A0D0)((s16)curX, (s16)curY, glyph, &w->r);
+                }
+            }
+            curX += width & 0xFF;
+        }
+        if (maxX < (s16)curX) {
+            maxX = curX;
+        }
+        if (bottom < (s16)curY) {
+            bottom = curY;
+        }
+    }
+    __builtin_va_end(ap);
+    if (out != 0) {
+        out->w = maxX - (u16)out->x;
+        out->h = bottom - (u16)out->y;
+    }
+    return clip;
 }

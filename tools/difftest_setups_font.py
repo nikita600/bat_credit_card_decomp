@@ -230,6 +230,101 @@ def menu_input_cur(ctx):
     ctx.w32(ctx.sym['Menus_Current'], ctx.rng.choice([0, ctx.scratch(8), ctx.rng.getrandbits(32)]))
 
 
+def text_drawer(ctx):
+    rng = ctx.rng
+    _wins(ctx)
+    base = ctx.sym['D_80080558']
+    for i in range(8):
+        ctx.w8(base + 12 * i + 7, rng.choice([1, 4, 8, 8, 0x10, rng.randrange(1, 0x20)]))     # `range` is a divisor
+        if rng.random() < 0.5:
+            # small glyph boxes so that the clip rectangle is hit in all ways
+            font = ctx.r32(base + 12 * i)
+            for j in range(40):
+                ctx.w8(font + 16 * j, rng.randrange(0, 8))
+                ctx.w8(font + 16 * j + 4, rng.randrange(0, 20))
+                ctx.w8(font + 16 * j + 1, rng.randrange(0, 4))
+                ctx.w8(font + 16 * j + 9, rng.randrange(0, 20))
+    alphabet = [b'a', b'b', b'A', b' ', b' ', b'\n', b'\t', b'\\n', b'\\x', b'|D', b'|L', b'|O', b'|R', b'|S', b'|T',
+                b'|U', b'|X', b'|0', b'|1', b'|2', b'|3', b'|7', b'|', b'~', b'\x80', b'\x1f', b'!']
+    s = b''.join(rng.choice(alphabet) for _ in range(rng.randrange(0, 14)))
+    if rng.random() < 0.1:
+        s += b'|'
+    src = ctx.scratch(0x100)
+    ctx.wbytes(src, s + b'\0' + bytes(rng.getrandbits(8) for _ in range(8)))
+    out = ctx.scratch(8)
+    ctx.w16(ctx.sym['D_8006A0D8'], rng.choice([0, 0, 10, 0xFFF0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0DA'], rng.choice([0, 0, 10, 0xFFF0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0DC'], rng.choice([320, 40, 100, 0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0DE'], rng.choice([240, 40, 100, 0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0E4'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
+    ctx.w16(ctx.sym['D_80069F0C'], rng.choice([0, 1, 1, 0xFFFF]))
+    ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
+    ctx.w32(ctx.sym['D_8006A0E0'], rng.randrange(0, 8))
+    ctx.rets['func_8003D88C'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFFFF, 0x8000])
+    ctx.args[0] = rng.choice([0xFF, 0xFF, rng.randrange(0, 8)])
+    ctx.args[1] = rng.choice([0, 5, 100, 0xFFFB, 0x7FFF, 0x8000, 0x12345, rng.getrandbits(32)])
+    ctx.args[2] = rng.choice([0, 5, 100, 0xFFFB, 0x7FFF, 0x8000, 0x12345, rng.getrandbits(32)])
+    ctx.args[3] = src
+    ctx.args[4] = rng.choice([out, out, 0])
+
+
+def _drawer_env(ctx):
+    """Font windows, clip rectangle and callback shared by the drawer setups."""
+    rng = ctx.rng
+    _wins(ctx)
+    base = ctx.sym['D_80080558']
+    for i in range(8):
+        ctx.w8(base + 12 * i + 7, rng.choice([1, 4, 8, 8, 0x10, rng.randrange(1, 0x20)]))     # `range` is a divisor
+        if rng.random() < 0.5:
+            font = ctx.r32(base + 12 * i)
+            for j in range(40):
+                ctx.w8(font + 16 * j, rng.randrange(0, 8))
+                ctx.w8(font + 16 * j + 4, rng.randrange(0, 20))
+                ctx.w8(font + 16 * j + 1, rng.randrange(0, 4))
+                ctx.w8(font + 16 * j + 9, rng.randrange(0, 20))
+    ctx.w16(ctx.sym['D_8006A0D8'], rng.choice([0, 0, 10, 0xFFF0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0DA'], rng.choice([0, 0, 10, 0xFFF0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0DC'], rng.choice([320, 40, 100, 0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0DE'], rng.choice([240, 40, 100, 0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_8006A0E4'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
+    ctx.w16(ctx.sym['D_80069F0C'], rng.choice([0, 1, 1, 0xFFFF]))
+    ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
+    ctx.w32(ctx.sym['D_8006A0E0'], rng.randrange(0, 8))
+    ctx.rets['func_8003D88C'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFF, 0x80])
+
+
+def format_drawer(ctx):
+    rng = ctx.rng
+    _drawer_env(ctx)
+    # (text, kind of the argument it consumes)
+    pieces = [(b'a', None), (b'B', None), (b' ', None), (b' ', None), (b'\n', None), (b'\t', None), (b'\\n', None),
+              (b'\\x', None), (b'|D', None), (b'|L', None), (b'|O', None), (b'|R', None), (b'|S', None), (b'|T', None),
+              (b'|U', None), (b'|X', None), (b'|0', None), (b'|1', None), (b'|2', None), (b'|3', None), (b'|7', None),
+              (b'|Z', None), (b'|~', None), (b'~', None), (b'\x80', None), (b'!', None), (b'%%', None), (b'%q', None),
+              (b'%d', 'i'), (b'%x', 'i'), (b'%ld', 'i'), (b'%lx', 'i'), (b'%lq', 'i'), (b'%s', 's'), (b'%c', 'c'),
+              (b'%d', 'i'), (b'%s', 's')]
+    text, vals = b'', []
+    for _ in range(rng.randrange(0, 9)):
+        t, kind = rng.choice(pieces)
+        text += t
+        if kind == 'i':
+            vals.append(rng.choice([0, 1, 9, 10, 99, 100, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, 0x12345678,
+                                    0xFFFF8000, 0xFFFFFFFE, 0xF, 0x1000, 0x98967F, 0x989680, rng.getrandbits(16), rng.getrandbits(32)]))
+        elif kind == 's':
+            sp = ctx.scratch(0x20)
+            ctx.wbytes(sp, rng.choice([b'', b'ab', b'Hello', b'x y', b'\x1f\x80z']) + bytes([0]))
+            vals.append(sp)
+        elif kind == 'c':
+            vals.append(rng.choice([0x41, 0x20, 0x0A, 0x7F, 0x80, 0xFF, 0, 0x1234, rng.getrandbits(32)]))
+    fmt = ctx.scratch(0x80)
+    ctx.wbytes(fmt, text + bytes([0]) + bytes(rng.getrandbits(8) for _ in range(8)))
+    ctx.args[:] = [rng.choice([0xFF, 0xFF, rng.randrange(0, 8)]),
+                   rng.choice([0, 5, 100, 0xFFFB, 0x7FFF, 0x8000, 0x12345, rng.getrandbits(32)]),
+                   rng.choice([0, 5, 100, 0xFFFB, 0x7FFF, 0x8000, 0x12345, rng.getrandbits(32)]),
+                   rng.choice([ctx.scratch(8), ctx.scratch(8), 0]),
+                   fmt] + vals
+
+
 SETUPS = {
     'func_8003E994': list_walk,
     'func_8003EA20': list_walk,
@@ -246,6 +341,8 @@ SETUPS = {
     'func_8003E918': selection,
     'func_8003D514': scale_colour,
     'Text_Draw': text_draw,
+    'func_8003D8FC': text_drawer,
+    'func_8003DE98': format_drawer,
     'func_8003DD44': text_size,
     'func_8003DD84': number_text,
     'func_8003E4CC': word_wrap,

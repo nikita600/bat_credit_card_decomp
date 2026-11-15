@@ -1118,7 +1118,9 @@ extern u16 D_80069F3E;           /* 1 = started */
 
 int func_8003DD44(int font, const void *str, Rect *out);
 int Text_Draw(int font, int x, int y, const void *str);
-u32 func_8003D8FC(int font, int x, int y, const void *str, Rect *out);   /* text drawer; `out` (or NULL) gets the extent */
+typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* D_8006A0D0: draws one glyph */
+u16 func_8003D8FC(int font, int x, int y, const void *str, Rect *out);   /* text drawer; `out` (or NULL) gets the extent */
+u16 func_8003DE98(int font, int x, int y, Rect *out, const char *fmt, ...);   /* formatted variant of func_8003D8FC */
 void func_8003DD84(char *dst, int value, u32 flags);
 int func_8003E4CC(int font, const Rect *box, const char *src, char *dst);
 typedef void (*MenuInputFn)(void *item, void *menu);
