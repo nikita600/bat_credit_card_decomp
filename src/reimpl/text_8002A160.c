@@ -2,7 +2,7 @@
 /* Unattributed code 0x8002A160-0x8002BB18 (segment text_8002A160): sprite / quad primitive builders (flat, textured,
  * gouraud), the ground shadow effects and the memory card event setup.
  * Reimplementation (behaviour-equivalent, not byte-matching). func_8002A160 (the perspective sprite, inline GTE
- * macros) stays in the asm. */
+ * macros) is written but NOT verified: difftest cannot run COP2 code. */
 #include "game.h"
 
 extern u8 D_80069D78[];          /* default colour of func_8002ACD8 */
@@ -514,4 +514,88 @@ void func_8002A704(u8 *o, const s32 *pos, u32 size, const u8 *rgb)
         SetSemiTrans(prim, 1);
         *(u16 *)((u8 *)prim + 0x16) = *(u16 *)(slot + 0x16A);
     }
+}
+
+extern u32 D_800721E8[], D_800721EC[], D_800721F0[];     /* camera position */
+extern s16 D_80071C40[];                                 /* four SVECTORs (8 bytes each): the corners of the sprite */
+void MulRotMatrix(Matrix *m);
+s32 RotTransPers4(s16 *v0, s16 *v1, s16 *v2, s16 *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
+void DpqColor(const u8 *v, s32 p, u8 *out);
+
+/* PsyQ gte_SetRotMatrix(m): loads the rotation matrix (five words at m) into the GTE control registers 0..4. */
+#define GTE_SET_ROT(m)      __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tctc2 $12, $0\n\tctc2 $13, $1\n\t"                          "lw $12, 8(%0)\n\tlw $13, 12(%0)\n\tlw $14, 16(%0)\n\tctc2 $12, $2\n\tctc2 $13, $3\n\tctc2 $14, $4"                          : : "r"(m) : "$12", "$13", "$14", "memory")
+
+/* UNVERIFIED: written from the asm without a difftest (Unicorn has no COP2, so the GTE macros cannot run there).
+ * Builds a camera-facing textured quad of half size (w, h) at the world position `pos` (the sprite for shadows and
+ * the like): the position relative to the camera (further than 0x4000 in x or z: nothing), the corners of
+ * D_80071C40 (+-w, +-h) are rotated by `mat` (the default camera matrix D_800721F8 when 0) combined with the
+ * rotation from the angles `ang`, shifted to the position and projected (RotTransPers4); the quad is queued in the
+ * ordering table by depth / 8 (depth - 0x40 unless pos[3] is 0xF0F0F0F0; nothing nearer than 0x65), its colour is
+ * `rgb` depth cued (DpqColor), code 0x2E. The primitive's address (or 0) goes to *out, which is returned. */
+// 0x8002A160
+void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, int w, int h, const u8 *mat, const s16 *ang)
+{
+    PolyFT4 *p = NULL;
+    const TexRect *t = (const TexRect *)tex;
+    Vec3 in, off;
+    Matrix m;
+    s32 prio, flag;
+    s32 depth;
+    s32 dx, dz;
+    u32 *ot;
+
+    dx = pos[0] - D_800721E8[0];
+    in.x = dx;
+    if ((dx < 0 ? -dx : dx) <= 0x4000) {
+        dz = pos[2] - D_800721F0[0];
+        in.z = dz;
+        if ((dz < 0 ? -dz : dz) <= 0x4000) {
+            in.y = pos[1] - D_800721EC[0];
+            if (mat == NULL) {
+                mat = D_800721F8;
+            }
+            if (D_8006A098 + 0xA8 < D_8006A09C) {
+                PushMatrix();
+                ApplyMatrixLV(D_800721F8, &in, &off);
+                if (off.z > 0) {
+                    D_80071C40[0] = -(u16)w;
+                    D_80071C40[8] = -(u16)w;
+                    D_80071C40[4] = (u16)w;
+                    D_80071C40[12] = (u16)w;
+                    D_80071C40[1] = -(u16)h;
+                    D_80071C40[5] = -(u16)h;
+                    D_80071C40[9] = (u16)h;
+                    D_80071C40[13] = (u16)h;
+                    GTE_SET_ROT(mat);
+                    func_8002E494(ang, &m);
+                    MulRotMatrix(&m);
+                    GTE_SET_ROT(&m);
+                    TransMatrix(&m, &off);
+                    SetTransMatrix(&m);
+                    p = (PolyFT4 *)D_8006A098;
+                    D_80069FC8++;
+                    D_8006A098 += 0x28;
+                    depth = RotTransPers4(&D_80071C40[0], &D_80071C40[4], &D_80071C40[12], &D_80071C40[8],
+                                          (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x3, (s32 *)&p->x2, &prio, &flag);
+                    if (depth > 0x64) {
+                        if (pos[3] != (s32)0xF0F0F0F0) {
+                            depth -= 0x40;
+                        }
+                        p->u0 = t->u0; p->v0 = t->v0; p->clut = t->clut;
+                        p->u1 = t->u1; p->v1 = t->v1; p->tpage = t->tpage;
+                        p->u2 = t->u2; p->v2 = t->v2; p->pad1E = 0;
+                        p->u3 = t->u3; p->v3 = t->v3; p->pad26 = 0;
+                        DpqColor(rgb, prio, (u8 *)p + 4);
+                        p->len = 9;
+                        p->code = 0x2E;
+                        ot = (u32 *)D_8006A08C + depth / 8;
+                        PRIM_LINK_AT(p, ot);
+                    }
+                }
+                PopMatrix();
+            }
+        }
+    }
+    *out = p;
+    return out;
 }
