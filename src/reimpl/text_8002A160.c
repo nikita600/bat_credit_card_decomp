@@ -599,3 +599,64 @@ void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, in
     *out = p;
     return out;
 }
+
+extern u8 D_80061BFC[];                                  /* the matrix the sprite's rotation is multiplied into */
+
+/* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so RotTransPers4 and the rotation set-up cannot run there);
+ * written from the asm.
+ * Queues a textured quad that is the texture rectangle `tex` scaled by `scale` / ONE (centred on the origin), rotated by
+ * the angles `ang` and moved by (0, 0, z), projected by RotTransPers4 (code 0x2C, colour `rgb`, linked at the first slot
+ * of the ordering table). The primitive's address (or 0 when the pool is full) goes to *out, which is returned. */
+// 0x8002A81C
+void *func_8002A81C(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z)
+{
+    PolyFT4 *p = NULL;
+    const TexRect *t = (const TexRect *)tex;
+    Matrix m;
+    s32 trans[3];
+    s32 prio, flag;
+    int hw, hh;
+
+    if (D_8006A098 + 0xA8 < D_8006A09C) {
+        trans[0] = 0;
+        trans[1] = 0;
+        trans[2] = (s16)z;
+        hw = ((int)tex[4] - (int)tex[0]) * (s16)scale / ONE;
+        hh = ((int)tex[9] - (int)tex[1]) * (s16)scale / ONE;
+        PushMatrix();
+        func_8002E494(ang, &m);
+        D_80071C40[0] = -hw;
+        D_80071C40[8] = -hw;
+        D_80071C40[4] = hw;
+        D_80071C40[12] = hw;
+        D_80071C40[1] = -hh;
+        D_80071C40[5] = -hh;
+        D_80071C40[9] = hh;
+        D_80071C40[13] = hh;
+        D_80071C40[2] = 0;
+        D_80071C40[6] = 0;
+        D_80071C40[10] = 0;
+        D_80071C40[14] = 0;
+        MulMatrix2(D_80061BFC, &m);
+        GTE_SET_ROT(&m);
+        TransMatrix(&m, trans);
+        SetTransMatrix(&m);
+        p = (PolyFT4 *)D_8006A098;
+        D_80069FC8++;
+        D_8006A098 += 0x28;
+        RotTransPers4(&D_80071C40[0], &D_80071C40[4], &D_80071C40[12], &D_80071C40[8],
+                      (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x3, (s32 *)&p->x2, &prio, &flag);
+        FT4_RGB(p, rgb);
+        FT4_TEX(p, t);
+        p->len = 9;
+        p->code = 0x2C;
+        PRIM_LINK(p);
+        PopMatrix();
+        D_80071C40[2] = 0;
+        D_80071C40[6] = 0;
+        D_80071C40[10] = 0;
+        D_80071C40[14] = 0;
+    }
+    *out = p;
+    return out;
+}

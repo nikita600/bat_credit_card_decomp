@@ -18,7 +18,17 @@
 @core_textures
 @mocap_bsf_bmc
 @mocap_mocap
-@text_80028E08
+# text_80028E08: verified functions (func_80029830 is GTE and UNVERIFIED)
+func_80028E08
+func_800293C0
+func_8002940C
+func_80029448
+func_800294C0
+func_80029538
+func_800295B0
+func_80029750
+func_80028E18
+func_8002914C
 @exe_stubs
 Asset_Frontend_Load
 func_8002CC0C

@@ -178,6 +178,57 @@ void func_80029750(int value, void *extra, Matrix *m)
     m->m[2][2] = (p22 >> 12) + ONE;
 }
 
+/* UNVERIFIED: not verified by difftest (the original runs on the GTE and Unicorn has no COP2; this is plain integer
+ * arithmetic with the same rounding and saturation, written from the asm).
+ * out = a * b for two rotation + translation matrices: the rotation is a.rot * b.rot (every column goes through the
+ * GTE as IR = (a.rot * v) >> 12, saturated to 16 bits); the translation is a.rot * b.t + a.t. The 32 bit translation
+ * of b is split into a 15 bit low part and a high part (both with the sign of b.t) because a GTE vector holds only
+ * 16 bits: a.rot * hi * 8 + (a.rot * lo >> 12). `out` may be `a` or `b`. */
+// 0x80029830
+void func_80029830(const Matrix *a, const Matrix *b, Matrix *out)
+{
+    s16 r[3][3];
+    s32 at[3], hi[3], lo[3], col[3];
+    int i, j, k;
+
+    for (i = 0; i < 3; i++) {
+        at[i] = a->t[i];
+        for (j = 0; j < 3; j++) {
+            r[i][j] = a->m[i][j];
+        }
+    }
+    for (j = 0; j < 3; j++) {
+        for (k = 0; k < 3; k++) {
+            col[k] = b->m[k][j];
+        }
+        for (i = 0; i < 3; i++) {
+            long long sum = 0;
+
+            for (k = 0; k < 3; k++) {
+                sum += (long long)r[i][k] * col[k];
+            }
+            sum >>= 12;
+            out->m[i][j] = sum > 32767 ? 32767 : (sum < -32768 ? -32768 : (s16)sum);
+        }
+    }
+    for (k = 0; k < 3; k++) {
+        s32 v = b->t[k];
+        u32 mag = v < 0 ? -(u32)v : (u32)v;
+
+        hi[k] = (s16)(v < 0 ? -(s32)(mag >> 15) : (s32)(mag >> 15));
+        lo[k] = v < 0 ? -(s32)(mag & 0x7FFF) : (s32)(mag & 0x7FFF);
+    }
+    for (i = 0; i < 3; i++) {
+        long long h = 0, l = 0;
+
+        for (k = 0; k < 3; k++) {
+            h += (long long)r[i][k] * hi[k];
+            l += (long long)r[i][k] * lo[k];
+        }
+        out->t[i] = (s32)(l >> 12) + (s32)h * 8 + at[i];
+    }
+}
+
 /* Command byte queues of the units (three bytes at 0x11BC of the state block) and their interpreters. */
 extern const u16 D_80022A88[], D_80022A98[];       /* sound ids by command nibble */
 extern u32 D_800D2A9C[];

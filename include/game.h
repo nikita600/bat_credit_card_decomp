@@ -729,6 +729,7 @@ void InitCARD(int val);
 void StartCARD(void);
 void _bu_init(void);
 void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, int w, int h, const u8 *mat, const s16 *ang);
+void *func_8002A81C(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z);
 void func_8002A4A8(u8 *who, u32 *shape);
 void func_8002A704(u8 *o, const s32 *pos, u32 size, const u8 *rgb);
 int func_8002AB0C(int x, int y, const TexRect *t, const u8 *rgb, u16 now);

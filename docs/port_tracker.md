@@ -12,8 +12,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | | functions | bytes |
 |---|---:|---:|
 | verified | 732 | 157392 |
-| converted, untested | 27 | 11128 |
-| todo | 1155 | 326584 |
+| converted, untested | 29 | 12532 |
+| todo | 1153 | 325180 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -42,8 +42,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | mocap_bsf_bmc | verified | 1 | 1 |  |
 | mocap_mocap | verified | 1 | 1 |  |
 | text_80026DAC | partial | 31 | 30 | func_800282F0 |
-| text_80028E08 | verified | 10 | 10 |  |
-| text_8002A160 | partial | 16 | 15 | func_8002A160 |
+| text_80028E08 | partial | 11 | 10 | func_80029830 |
+| text_8002A160 | partial | 17 | 15 | func_8002A160, func_8002A81C |
 | text_8002BFC0 | verified | 16 | 16 |  |
 | text_8002CBE0 | verified | 17 | 17 |  |
 | text_8002DBF0 | verified | 24 | 24 |  |
@@ -70,14 +70,14 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
-| main | 759 | 761 | 2 | 1404 | 99.7% |
+| main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 0 | 90 | 90 | 33660 | 0.0% |
 | ovl2 | 0 | 938 | 938 | 258552 | 0.0% |
 | ovl3 | 0 | 2 | 2 | 20 | 0.0% |
 | ovl4 | 0 | 14 | 14 | 5496 | 0.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 0 | 36 | 36 | 6404 | 0.0% |
-| **all** | 759 | 1914 | 1155 | 326584 | 39.7% |
+| **all** | 761 | 1914 | 1153 | 325180 | 39.8% |
 
 ## Remaining work (asm source files)
 
@@ -91,9 +91,9 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_RayCone | 1 | 1 | 0 | 0 | 100.0% |
 | main | text_80026DAC | 40 | 40 | 0 | 0 | 100.0% |
 | main | mocap_mocap | 1 | 1 | 0 | 0 | 100.0% |
-| main | text_80028E08 | 10 | 11 | 1 | 652 | 90.9% |
+| main | text_80028E08 | 11 | 11 | 0 | 0 | 100.0% |
 | main | mocap_bsf_bmc | 1 | 1 | 0 | 0 | 100.0% |
-| main | text_8002A160 | 16 | 17 | 1 | 752 | 94.1% |
+| main | text_8002A160 | 17 | 17 | 0 | 0 | 100.0% |
 | main | core_main | 2 | 2 | 0 | 0 | 100.0% |
 | main | text_8002BFC0 | 21 | 21 | 0 | 0 | 100.0% |
 | main | core_strings | 1 | 1 | 0 | 0 | 100.0% |
