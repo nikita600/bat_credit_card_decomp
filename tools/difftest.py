@@ -376,6 +376,71 @@ def _fill_s16x3(m, a):
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 50, -50, m.rng.randrange(-300, 300)]) for _ in range(3)]))
 
 
+def _unit_s16x3(m, a):
+    """VectorNormalSS(&in, &out): out is a vector of three halfwords with unit length 4096 or a mix (callers take dot products)."""
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 0x1000, -0x1000, 0xB50, -0xB50, m.rng.randrange(-0x1000, 0x1000)]) for _ in range(3)]))
+
+
+def _fill_points(m, a):
+    """func_800B02A4(&veh, &out, count): out receives count records of 16 bytes (random words) that the callers copy / transform."""
+    n = a[2] & 0xFFFF
+    if n in (2, 4):
+        m.uc.mem_write(a[1] & 0x1fffffff, bytes(m.rng.getrandbits(8) for _ in range(16 * n)))
+
+
+def _probe_step(m, a):
+    """func_800AF06C(&flag, &code, &pos, &vec, &o1, &o2): the six output words of a probe step (flag, direction code, two
+    offset pairs); the result comes from the setup (`rets`), by default 1 (hit) or not about half of the time."""
+    o1, o2 = _stack_arg(m, a, 4), _stack_arg(m, a, 5)
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 0, 1, 7, m.rng.getrandbits(16)])))
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<B', m.rng.choice([0, 1, 2, 3, 8, 8, 4, 5, 0x103 & 0xFF, m.rng.getrandbits(8)])))
+    for p in (o1, o2):
+        m.uc.mem_write(p & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 5, -5, 0x1FF, m.rng.randrange(-1000, 1000)]) for _ in range(3)]))
+    r = m.rets['func_800AF06C'](m) if 'func_800AF06C' in m.rets else (1 if m.rng.random() < 0.5 else m.rng.choice([0, 2]))
+    m.uc.reg_write(REG(2), r & 0xFFFFFFFF)
+
+
+def _pick_spawn(m, a):
+    """func_800B292C(&pos, &aux, mode): the spawn point (x, y, z words) and an angle word, written for the callers."""
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x4000, -0x4000, m.rng.randrange(-100000, 100000)]) for _ in range(3)]))
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0x400, 0x800, 0xC00, 0x1000, -0x400, m.rng.randrange(-0x8000, 0x8000)])))
+
+
+def _neighbours(m, a):
+    """func_800B3094(slot, &other): writes the pointer of the object the vehicle bumps into (setup: rets['@other']) to *other and
+    returns the one in front of it (setup: rets['func_800B3094'])."""
+    o = m.rets['@other'](m) if '@other' in m.rets else 0
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<I', o & 0xffffffff))
+    r = m.rets['func_800B3094'](m) if 'func_800B3094' in m.rets else 0
+    m.uc.reg_write(REG(2), r & 0xffffffff)
+
+
+def _veh_move(m, a):
+    """func_800B0A28(veh, x, &rot, &vec): two halfword triples (angle, move vector) for the callers."""
+    for p in (a[2], a[3]):
+        m.uc.mem_write(p & 0x1fffffff, struct.pack('<3H', *[m.rng.choice([0, 1, 0xFFFF, 100, 0x400, m.rng.getrandbits(16)]) for _ in range(3)]))
+
+
+def _veh_dirs(m, a):
+    """func_800B0AEC(obj, b, &rot, &vec, &dir): the direction halfword goes to *dir; the result comes from the setup."""
+    d = _stack_arg(m, a, 4)
+    m.uc.mem_write(d & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 2, 3, 0xFFFF, m.rng.getrandbits(16)])))
+    r = m.rets['func_800B0AEC'](m) if 'func_800B0AEC' in m.rets else m.rng.choice([0, 1, 2])
+    m.uc.reg_write(REG(2), r & 0xFFFFFFFF)
+
+
+def _veh_hit(m, a):
+    """func_80091CD0(veh, act, slot, &out): out = {flag halfword, ..., target pointer at +8}."""
+    o = a[3]
+    m.uc.mem_write(o & 0x1fffffff, struct.pack('<HHII', m.rng.choice([0, 0, 1, 5]), 0, m.rng.getrandbits(32), m.rets['@target'](m) if '@target' in m.rets else 0))
+
+
+def _normalize3(m, a):
+    """func_8002E7E0(&v): the vector is normalised in place (x, z within +-0x1000), the length comes from the setup."""
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<3i', m.rng.choice([0, 0x1000, -0x1000, m.rng.randrange(-0x1000, 0x1000)]), 0, m.rng.choice([0, 0x1000, -0x1000, m.rng.randrange(-0x1000, 0x1000)])))
+    m.uc.reg_write(REG(2), m.rets['func_8002E7E0'](m) & 0xffffffff if 'func_8002E7E0' in m.rets else 100)
+
+
 def _fill_s32x3(m, a):
     """func_8002DFE4(&rot, &in, &pos, &out): out is a position vector of three words (the camera target)."""
     m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x1000, -0x1000, m.rng.randrange(-0x8000, 0x8000)]) for _ in range(3)]))
@@ -410,7 +475,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'func_8002DFE4': _fill_s32x3, 'func_800A8A4C': _fill_pos0, 'func_800A9684': _fill_pos0, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'Core_Load_Config': _core_load_config}
+NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'VectorNormalSS': _unit_s16x3, 'func_800B02A4': _fill_points, 'func_800AF06C': _probe_step, 'func_800B292C': _pick_spawn, 'func_800B3094': _neighbours, 'func_800B0A28': _veh_move, 'func_8002E7E0': _normalize3, 'func_800B0AEC': _veh_dirs, 'func_80091CD0': _veh_hit, 'func_8002DFE4': _fill_s32x3, 'func_800A8A4C': _fill_pos0, 'func_800A9684': _fill_pos0, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'Core_Load_Config': _core_load_config}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
@@ -588,6 +653,9 @@ def _ovl2_hit_point(m, a):
     if m.rng.random() < 0.5:
         old = struct.unpack('<i', bytes(m.uc.mem_read(lim & 0x1fffffff, 4)))[0]
         m.uc.mem_write(lim & 0x1fffffff, struct.pack('<i', m.rng.choice([old // 2, max(0, old - m.rng.choice([1, 0x100, 0x1000, m.rng.randrange(0, 0x10000)]))])))
+    if m.rng.random() < 0.5:        # a closer pair: the two points are reported through the out pointers
+        m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<I', a[0] & 0xffffffff))
+        m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<I', a[1] & 0xffffffff))
     m.uc.reg_write(REG(2), 1 if m.rng.random() < 0.4 else m.rng.choice([0, 0, 2, 0x10001]))
 
 

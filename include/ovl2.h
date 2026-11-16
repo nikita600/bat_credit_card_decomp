@@ -667,10 +667,139 @@ void func_800ABDB4(FileSlot *s);
 int func_800ABDEC(FileSlot *slot, int stop);
 int func_800ABF60(void);
 void func_80090448_2(Actor *a, int b) __asm__("func_80090448");
-void func_800B1D38(void);
+int func_800B1D38(FileSlot *slot);
 void func_800AEADC(void *a, void *b);
 extern u8 D_800D2B28[] FAR_DATA;
 extern u8 D_800D1300[] FAR_DATA;
 extern char D_8008EAE4[] FAR_DATA;
+
+/* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
+typedef struct VehSub {          /* the block behind Veh.f34 (dimensions of the vehicle?) */
+    u8 pad00[0x1C];
+    s16 f1C;                     /* 0x1C */
+    u16 pad1E;
+    s16 f20;                     /* 0x20 */
+} VehSub;
+typedef struct Veh {
+    s32 x, y, z;                 /* 0x00: position */
+    u8 pad0C[0x12 - 0x0C];
+    s16 f12;                     /* 0x12 */
+    u8 pad14[0x20 - 0x14];
+    s16 f20;                     /* 0x20 */
+    s16 f22;                     /* 0x22: vertical speed */
+    s16 f24;                     /* 0x24 */
+    u8 pad26[0x28 - 0x26];
+    s16 f28;                     /* 0x28: map cell index */
+    u16 pad2A;
+    void *f2C;                   /* 0x2C: world object of the cell */
+    const u8 *f30;               /* 0x30: map block record under the vehicle */
+    VehSub *f34;                 /* 0x34 */
+    s16 f38;                     /* 0x38: pitch */
+    u16 pad3A;
+    s16 f3C;                     /* 0x3C: roll */
+    s16 f3E;                     /* 0x3E */
+    u16 f40, f42, f44;           /* 0x40 */
+    s16 f46;                     /* 0x46 */
+    u8 pad48[0x4C - 0x48];
+    u32 f4C;                     /* 0x4C */
+    u8 pad50[0x54 - 0x50];
+    s16 f54;                     /* 0x54 */
+    s16 f56;                     /* 0x56 */
+    u8 pad58[0xD8 - 0x58];
+    u32 fD8;                     /* 0xD8: the other object last bumped into */
+    s8 bDC;                      /* 0xDC: frame counter 0..5 */
+    u8 bDD;                      /* 0xDD: kind (ObjVisible, speed tables) */
+    s16 fDE;                     /* 0xDE */
+    s32 fE0;                     /* 0xE0: lateral speed limit */
+    u16 fE4;                     /* 0xE4 */
+    s16 fE6;                     /* 0xE6 */
+    s32 fE8;                     /* 0xE8 */
+    u8 padEC[0xEE - 0xEC];
+    s16 fEE;                     /* 0xEE */
+    s16 fF0;                     /* 0xF0 */
+    s16 fF2;                     /* 0xF2 */
+    s16 fF4;                     /* 0xF4 */
+    s16 fF6;                     /* 0xF6: hit points? */
+    s32 fF8, fFC;                /* 0xF8: the two values for fE0 */
+    s16 f100, f102;              /* 0x100: friction factors */
+    u8 b104;                     /* 0x104: state */
+    u8 b105;                     /* 0x105 */
+    s16 f106;                    /* 0x106 */
+    u8 b108;                     /* 0x108 */
+    u8 b109, b10A;               /* 0x109 */
+    u8 b10B;                     /* 0x10B: counter */
+    s32 w10C, w110;              /* 0x10C: block coordinates of a target */
+    u16 f114lo;                  /* 0x114: also read as a word (f114lo + f116) */
+    u16 f116;                    /* 0x116: flag bits */
+    u16 f118;                    /* 0x118 */
+    s16 f11A;                    /* 0x11A: steering */
+    u16 f11C;                    /* 0x11C */
+    s16 f11E;                    /* 0x11E */
+    u16 f120;                    /* 0x120 */
+    u16 f122;                    /* 0x122 */
+    s32 f124;                    /* 0x124: speed (ONE = 1.0) */
+} Veh;
+#define VEH_F114(v) (*(u32 *)&(v)->f114lo)
+extern u32 D_800D12EC FAR_DATA;
+extern u16 D_80010002[] FAR_DATA;        /* cell table words at 0x80010000, this is the upper halfword of word 0 */
+extern u8 D_800D2B38[] FAR_DATA;
+
+extern char D_8008EAF8[] FAR_DATA;        /* source file name of the vehicle code (assert strings) */
+extern u8 D_8008EC94[] FAR_DATA;
+extern const s16 D_8008EBB8[] FAR_DATA;  /* 8 bytes: an offset vector (3 halfwords) for func_800B1BFC */
+extern u32 D_800D2DB0 FAR_DATA;          /* bit mask of the input directions seen by func_800AFFD8 */
+int func_800B2C38(FileSlot *slot);
+int func_800B292C(s32 *pos, s16 *aux, int mode);
+int func_800B32D4(int code, s32 *pos, int flag);
+u8 func_800B2EA8(u8 idx);
+void func_800AF900(Veh *o, Veh *v);
+void func_800B19B0(Veh *v);
+void func_800B3018(void *obj);
+int func_800C2E30_2(const void *a, const void *b) __asm__("func_800C2E30");
+s16 func_80042508(void *obj, int kind);
+void func_8004226C(const void *pos);
+void func_80042294(const void *pos);
+void func_800422BC(const void *pos);
+void func_800425C0(void *obj);
+void func_800B3740(void *rec, int a);
+void func_800B48AC(void *obj);
+void func_800A1F50(void *map, void *a, int b, int c, int d);
+void func_800B5054(FileSlot *slot, int a, int b, void *tile, void *p1, void *p2);
+extern s16 D_800D2DA8 FAR_DATA;
+extern u32 D_800D29B0 FAR_DATA;
+FileSlot *func_800B3094(FileSlot *slot, FileSlot **out);
+void func_800ACC6C(FileSlot *slot, FileSlot *b);
+s32 func_8002E7E0(Vec3 *v);
+int func_800B1CD4(void *obj);
+int SquareRoot0(int a);
+void func_800CD2A8(void *a, void *b);
+void func_800CC980(void *a, int b);
+int func_80098B18(FileSlot *slot);
+void func_800CE958(void *dst, const void *src);
+typedef struct SVec { s16 vx, vy, vz, pad; } SVec;     /* PsyQ SVECTOR */
+extern u8 D_800D2AE8[] FAR_DATA;         /* 4 records of 16 bytes: the corner points of the vehicle */
+extern s16 D_800D2DCC FAR_DATA;
+void VectorNormalSS(const void *v0, void *v1);
+int ratan2(int y, int x);
+int func_800AF6BC(void *a, void *b, void *c, s16 *d, u16 e);
+int func_800AF06C(u16 *flag, u8 *code, s32 *pos, s16 *vec, s16 *o1, s16 *o2);
+s16 func_8002E3EC(int a, int b);
+int catan(int v);
+void func_800AE894(int mode, s32 *out, Veh *v, const s32 *base, int yaw);
+int func_800AD8AC(int cell, int dir);
+u8 func_800AD978(int cell, int row);
+u8 func_8002E6E8(u32 index);
+FileSlot *func_800BDDD4(Veh *v, int a, s32 *pos, int type);
+void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
+void VectorNormal(Vec3 *v0, Vec3 *v1);
+extern Vec3 D_800D134C FAR_DATA;         /* a constant direction vector (up?) */
+typedef struct VehSpawn {                /* rows of D_800D1320 (4 bytes) */
+    u16 kind;
+    u8 mode;
+    u8 pad3;
+} VehSpawn;
+extern VehSpawn D_800D1320[] FAR_DATA;
+int func_800B7D14(void *obj, Veh *v);
+void func_800B1838(Veh *v, int a);
 
 #endif
