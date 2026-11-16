@@ -89,4 +89,147 @@ void func_80090448(Actor *a);
 int MsgOffset3(const u8 *msg, int x, int z) __asm__("func_80033B94");
 struct ModelEntry *Models_GetEntry(int id);
 
+/* ---- ovl2_gamep1: game play handlers ---- */
+extern char D_8008DF64[] FAR_DATA;       /* file name for asserts of the game play code */
+extern u8 D_800D0F88[] FAR_DATA;         /* movie descriptors */
+extern u8 D_800D0FAC[] FAR_DATA;
+extern u8 D_800D103C[] FAR_DATA;
+extern u16 D_800D2A98 FAR_DATA;
+extern void *D_800D2A9C FAR_DATA, *D_800D2AA0 FAR_DATA, *D_800D2AA4 FAR_DATA;
+extern void *D_800D2AAC FAR_DATA, *D_800D2AB0 FAR_DATA, *D_800D2AB4 FAR_DATA, *D_800D2AB8 FAR_DATA;
+extern void *D_800D2ABC FAR_DATA, *D_800D2AC0 FAR_DATA;
+extern u16 D_80069D8A FAR_DATA;
+extern u8 D_800242E0[] FAR_DATA;
+void func_800506E4(void *list);
+int func_8004E544(void *entry, int w, int h);
+void func_8003D49C(void);
+void func_80041A7C(void);
+void func_800418E4(void);
+void func_80026FAC(void);
+void func_80041510(void *cmd);
+void func_8003141C(u32 level);
+FileSlot *func_8002F190(void);
+void func_800277A8(u16 which);
+void func_80092BB8(void (*cb)(void), u32 arg);
+void func_80098F88(void);
+void func_800A7290(void);
+void func_800A25A8(void);
+void func_800A2D10(int a);
+void func_800A4EF8(void);
+void func_800A43C8(void);
+extern u16 D_800D0F84 FAR_DATA;          /* id of the current level / scene */
+void func_80098190(void *a, void *b, void *c, int d);
+void func_800A3804(u16 a);
+void func_800B1D28(int a);
+void OVERLAY5_Clear(void);
+void func_800CE91C(void);
+void func_800C569C(void);
+void func_80040100(void);
+void func_8003D458(u16 a);
+void func_8004B610(void);
+void func_800508AC(void *list);
+extern u16 D_80082B46[] FAR_DATA;        /* pad state words: [0] = this frame's held buttons, [0x1C] = mask */
+extern u16 D_80082B48[] FAR_DATA;
+extern u16 D_80082B7E FAR_DATA;
+extern u16 D_80082B3C FAR_DATA;
+extern u16 D_800D0F86 FAR_DATA;          /* pause countdown */
+void func_8004209C(u32 a);
+void func_800434B4(int a);
+extern u8 D_8008DF80[] FAR_DATA, D_8008DF88[] FAR_DATA, D_8008DF90[] FAR_DATA, D_8008DF98[] FAR_DATA, D_8008DFA0[] FAR_DATA;
+extern u8 D_8002ACA4[] FAR_DATA;
+extern TexRecord D_800D10A8[] FAR_DATA, D_800D10C8[] FAR_DATA, D_800D10E8[] FAR_DATA;
+int func_8004D9F4(u32 size);
+void *func_80050690(void);
+void func_80030AA4(void);
+void func_8002C81C(void);
+void func_800A33D4(void);
+void PlayerHandler(void);
+void VehicleHandler(void);
+/* ---- level loading (func_800A4880) ---- */
+extern u32 D_8007C724[] FAR_DATA;        /* map flags */
+extern u16 D_80069E22 FAR_DATA;
+int func_800A23E4(u32 level);
+void func_800B3858(void);
+void func_800376C4(int a);
+void func_80032014(u32 a, u32 b, int c);
+void func_8004CE78(int step);            /* progress marker of the load screen */
+void func_80031098(u32 level);
+void func_8003FF00(int id);
+void func_800A35E4(u32 level);
+void func_80030A10(void);
+void func_800BEB7C(u32 level);
+void func_800277A0(u32 level);
+void func_800CA5D8(void);
+void func_800B8F28(void);
+void Asset_Load_Enemies(u32 level);
+void func_800316B8(u32 level);
+void GsSetNearClip_ovl2(u32 a);
+void func_8009CA30(int a);
+void func_80092E4C(u32 level, void *pos);
+void func_800AB3D0(u32 level);
+void func_8009B978(void);
+void func_800A73C8(void *a);
+void func_800B5EFC(void);
+void OVERLAY5_Run(u32 level);
+void func_80026E80(u32 level);
+void func_800CE8E4(void);
+void func_8004CDCC(void);
+/* The callee ignores or takes more arguments than its (older) prototype says; same functions, wider prototypes. */
+void LoadScreenHandler3(u32 flags, u32 id, u32 level) __asm__("LoadScreenHandler");
+void MAP_LevelDataBND_Setup32(u32 level) __asm__("MAP_LevelDataBND_Setup");
+void CMAP_func1(u32 level) __asm__("CMAP_func");
+void TextureHandler1(u32 level) __asm__("TextureHandler");
+/* ---- frame (func_800A557C) ---- */
+extern u32 D_80083FC8[] FAR_DATA;        /* profiling counters: pairs (time, total) of the frame sections */
+extern u32 D_80083FD0 FAR_DATA, D_80083FD4 FAR_DATA, D_80083FD8 FAR_DATA, D_80083FDC FAR_DATA;
+extern u32 D_80083FF0 FAR_DATA, D_80083FF4 FAR_DATA;
+extern u32 D_80084000 FAR_DATA, D_80084004 FAR_DATA, D_80084008 FAR_DATA, D_8008400C FAR_DATA;
+extern u32 D_80084010 FAR_DATA, D_80084014 FAR_DATA, D_80084018 FAR_DATA, D_8008401C FAR_DATA;
+extern u32 D_8006A088 FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
+extern u16 D_800D2A9A FAR_DATA;
+extern u8 D_800D1108 FAR_DATA;
+u32 SetSp(u32 sp);
+Actor *GsGetWorkBase_ovl2(void);
+void func_800A73E8(Actor *a);
+void func_800A6BEC(void);
+void func_800C1C10(void);
+void func_800B5DAC(void);
+void func_800B5E50(void);
+void func_800A4334(void);
+void func_800CEA8C(void);
+void func_8002CEAC(int flag);
+void func_80026DAC(s16 sel);
+/* ---- main loop of the game (func_800A5B0C) ---- */
+extern u8 D_80061C48[] FAR_DATA;         /* 5 byte records per scene index: start values, byte 3 = file index */
+extern u8 D_80069D8C FAR_DATA;           /* scene index 0..11 */
+extern u8 D_800D28B1 FAR_DATA;
+extern u16 D_800D2136 FAR_DATA;
+extern u32 D_800D0F80 FAR_DATA;          /* VSync mode of the main loop */
+extern const char *D_80071E28 FAR_DATA;  /* text shown while the demo runs */
+extern u16 D_80082B78 FAR_DATA;
+extern u16 D_80082B8E FAR_DATA;
+extern u32 D_80020000[] FAR_DATA;        /* word 0 of the render core: command counter */
+void func_800A6D38(void);
+void func_800A014C(void);
+void func_800A69A0(void);
+void func_800A6BBC(void);
+void func_800A010C(void);
+void func_8009FD84(void);
+void func_800C0E30(void);
+u32 func_8004B6DC(u32 mask, u32 wait);
+void func_8004B61C(u32 mask);
+void func_80027184(void);
+int func_800502D8_3(AssetEntry *e, void *buf, u32 size) __asm__("func_800502D8");
+extern u8 D_800D28A0[] FAR_DATA;
+void func_8003D724(u32 a);
+void func_8003D6AC(int index, u8 *font, u16 a, u8 first);
+u32 func_8003D780(u32 a);
+void func_8004B170(void);
+void func_80043EF0(s16 idx, void *buf, u32 size);
+void func_80043DE0(s16 idx, void *buf, u32 size);
+void func_80043E9C(s16 idx);
+void func_80043F78(s16 idx);
+void ModelLists_Free(void);
+void Player_Setup(void *scene, int mode);
+
 #endif
