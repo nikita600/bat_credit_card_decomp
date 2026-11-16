@@ -496,23 +496,27 @@ void func_800A7290(void);
 /* Camera block (request of the camera file slots, 0x8C bytes); only the fields used so far. */
 typedef struct CamBlk {
     s32 x, y, z;                 /* 0x00 */
-    u8 pad0C[0x18 - 0x0C];
+    u8 pad0C[4];
+    u16 f10, f12, f14;           /* 0x10: rotation */
+    u16 pad16;
     s16 f18, f1A, f1C;           /* 0x18 */
     u8 pad1E[0x28 - 0x1E];
     s16 f28, f2A;                /* 0x28: -1 at reset */
     s32 f2C, f30, f34;           /* 0x2C */
     const u8 *f38;               /* 0x38: record whose byte 4 holds three flags (0x80, 0x40, 0x20) */
-    u8 pad3C[0x44 - 0x3C];
+    u16 f3C, f3E, f40;           /* 0x3C: second rotation */
+    u16 pad42;
     s32 f44, f48, f4C;           /* 0x44 */
     u8 pad50[4];
     s32 f54, f58, f5C;           /* 0x54 */
     u32 f60;                     /* 0x60: flag bits */
-    u8 pad64[4];
+    u32 f64;                     /* 0x64 */
     s16 f68, f6A, f6C;           /* 0x68 */
-    u8 pad6E[0x7A - 0x6E];
+    s16 f6E, f70, f72;           /* 0x6E: rotation speed */
+    u8 pad74[6];
     s16 f7A, f7C, f7E;           /* 0x7A */
     s16 f80, f82;                /* 0x80 */
-    u16 pad84;
+    u16 f84;                     /* 0x84: 0x100 at reset */
     u16 f86, f88;                /* 0x86: current mode (0x40 at reset), 0x88: override (0 = none) */
 } CamBlk;
 
@@ -564,5 +568,109 @@ void func_800A6548(const char *s, int idx);
 void func_800A66E4(void);
 int func_800A6BF4(char *s);
 void func_800A6DF8(void);
+
+/* ---- ovl2_text_800A73C8: camera code ---- */
+extern void *D_800D12E4 FAR_DATA;        /* the current camera block */
+extern s32 D_800721E8[] FAR_DATA;        /* render camera position x, y, z */
+extern char D_8008E50C[] FAR_DATA, D_8008E548[] FAR_DATA, D_8008E554[] FAR_DATA, D_8008E570[] FAR_DATA, D_8008E58C[] FAR_DATA;
+extern u8 D_800D28B8 FAR_DATA;
+void func_8002DFE4(const void *rot, const void *in, const void *pos, void *out);
+int func_800A860C(s32 *pos);
+void func_800A9E60(CamBlk *c);
+void func_800A751C(s32 *out, CamBlk *c, Actor *a, const s32 *pos, u32 yawStep, int pitchStep, u16 set);
+void func_800A75D8(CamBlk *c, Actor *a);
+void func_800A7740(CamBlk *c, Actor *src, const u16 *rot, const void *m);
+void func_800A7834(CamBlk *c, Actor *src, const u16 *rot, const void *m);
+int func_800A78C0(int a, int b);
+u16 func_800A7A94(CamBlk *c);
+s16 func_800A7C84(CamBlk *c);
+void func_800A7D5C(CamBlk *c, CamBlk *d);
+u8 func_800A82CC(const u8 *rec, const Vec3 *pos);
+u16 func_800A8330(const u8 *rec, const Vec3 *pos);
+extern u16 D_800D12E0 FAR_DATA;          /* the camera mode that the game asked for (0x40 = automatic) */
+extern s32 D_8006275C[] FAR_DATA;        /* zero vector */
+s16 func_8002E3B4(const void *a, const void *b);
+int func_8002DE2C(const void *a, const void *b);
+int func_8002E080(const void *a, const void *b);
+u8 *func_800C82C8(void);
+void func_80041CDC(u8 *p);
+void func_80041E74(const s32 *pos, int a, u8 *b, int c);
+void func_80041DF8(const s32 *pos, int a, u8 *b);
+int func_800A83B4(s32 *pos, s16 *v);
+void func_800A877C(s32 *pos, int lo, int hi);
+u16 func_800A886C(Actor *a, CamBlk *c);
+void func_800A895C(Actor *a, s32 *pos, int n, const u16 *dir);
+void func_800A8A4C(s32 *pos, Actor *a, const s32 *cur, CamBlk *c, u16 mode);
+void func_800A9684(s32 *pos, u32 len, Actor *a, void *unused, CamBlk *c, u16 mode);
+void func_800A9D98(s32 a);
+int func_800A9DA8(CamBlk *c, int from, int to);
+void func_800AA250(CamBlk *c, int mode);
+void func_800AA2EC(CamBlk *c);
+int func_800AA308(const u8 *rec, void *obj);
+s16 func_800AA348(void);
+void func_800AA3D0(int val, u8 *base, int cnt, int rows, int flag);
+int func_800AA468(const u8 *rec, int x, int z);
+int func_800AA4FC(const u8 *rec, int x, int z);
+int func_800AA59C(FileSlot *slot);
+extern char D_8008EA44[] FAR_DATA;
+extern s32 D_8008EA04[] FAR_DATA;        /* platform speeds */
+extern const u8 D_8008EA50[] FAR_DATA;   /* 7 byte rows of cumulative percentages */
+extern const s16 D_8008EAB4[] FAR_DATA;  /* base angles of the direction codes */
+extern const s32 D_8008EAC4[] FAR_DATA, D_8008EAD4[] FAR_DATA;
+extern u32 D_800D12F0 FAR_DATA, D_800D12F4 FAR_DATA, D_800D12F8 FAR_DATA;
+extern u16 D_800D12FC FAR_DATA, D_800D12E8 FAR_DATA;
+extern s32 D_800D2AD8 FAR_DATA;
+extern s16 D_800D2ADC FAR_DATA, D_800D2ADE FAR_DATA;
+extern u8 D_800D2AE0 FAR_DATA, D_800D2AE1 FAR_DATA, D_800D2AE2 FAR_DATA;
+extern const s16 D_800D2B44[] FAR_DATA;
+extern u32 D_800D29B4 FAR_DATA;
+extern u8 D_800D28FA FAR_DATA;
+u32 ObjVisible(void *obj) __asm__("func_800B282C");
+u8 func_8002E6AC(int a);
+int func_8002DDE8(int dx, int dz);
+FileSlot *func_800B2898(void *p);
+void func_80041E4C(void *p);
+void func_800B2F4C(void *p);
+void func_80097EC8(void *a, void *b, void *c, int d);
+FileSlot *func_800AC034(int kind, void *P, int mode, int x, int z, int yaw);
+FileSlot *func_800AA9A8(u8 *L, int idx);
+void func_800AABA4(u8 *L);
+int func_800AAC24(const u8 *rec, void *obj);
+int func_800AAC88(const u8 *rec, void *obj);
+int func_800AACEC(const u8 *rec, void *obj);
+int func_800AAD44(const u8 *rec, void *obj);
+int func_800AADAC(const u8 *rec, void *obj);
+int func_800AAE2C(int kind, const u8 *ent, FileSlot *plat, u8 *def);
+int func_800AAEB4(const u8 *rec, void *obj);
+int func_800AAFB8(const u8 *rec, void *obj);
+int func_800AB088(const u8 *rec, void *obj);
+void func_800AB150(void *a);
+int func_800AB18C(int a, int b, int step);
+int func_800AB1EC(int a, int b, int step);
+void func_800AB214(Actor *a);
+int func_800AB2C8(int row);
+s16 func_800AB384(u8 *obj);
+void func_800AB3A4(void);
+int func_800AB75C(FileSlot *slot);
+int func_800AB7E0(const s32 *a, const s32 *b);
+void func_800AB814(u8 *who, u8 *obj, int kind, int unused, int arg5);
+int func_800AB840(int i, int base);
+s16 func_800AB850(int idx);
+int func_800AB8BC(int d);
+u32 func_800AB8FC(int kind, s32 *obj);
+void func_800ABA94(int a, int b, u8 *obj, int t1, int t2, int unused);
+u8 func_800ABBBC(void);
+void func_800ABBCC(int a, int b, u8 *obj, u8 *pos, int w);
+void func_800ABC50(int kind, int unused, u8 *obj, u8 *src, int w);
+u8 func_800ABD58(void);
+void func_800ABDB4(FileSlot *s);
+int func_800ABDEC(FileSlot *slot, int stop);
+int func_800ABF60(void);
+void func_80090448_2(Actor *a, int b) __asm__("func_80090448");
+void func_800B1D38(void);
+void func_800AEADC(void *a, void *b);
+extern u8 D_800D2B28[] FAR_DATA;
+extern u8 D_800D1300[] FAR_DATA;
+extern char D_8008EAE4[] FAR_DATA;
 
 #endif

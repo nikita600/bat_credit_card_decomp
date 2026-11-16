@@ -396,3 +396,4 @@ func_800A5B0C
 @ovl2_clues
 @ovl2_batcomp
 @ovl2_text_800A6388
+@ovl2_text_800A73C8

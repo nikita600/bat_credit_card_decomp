@@ -376,6 +376,16 @@ def _fill_s16x3(m, a):
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 50, -50, m.rng.randrange(-300, 300)]) for _ in range(3)]))
 
 
+def _fill_s32x3(m, a):
+    """func_8002DFE4(&rot, &in, &pos, &out): out is a position vector of three words (the camera target)."""
+    m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x1000, -0x1000, m.rng.randrange(-0x8000, 0x8000)]) for _ in range(3)]))
+
+
+def _fill_pos0(m, a):
+    """func_800A8A4C / func_800A9684(&pos, ...): the camera position vector (three words) is written through the first argument."""
+    m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x400, -0x400, m.rng.randrange(-0x20000, 0x20000)]) for _ in range(3)]))
+
+
 def _start_pos(m, a):
     """func_80032288(&out): the level start position (x, 0, z); the setup leaves the wanted words at 0x80077FF0."""
     m.uc.mem_write(a[0] & 0x1fffffff, bytes(m.uc.mem_read(0x80077FF0 & 0x1fffffff, 12)))
@@ -400,7 +410,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'Core_Load_Config': _core_load_config}
+NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'func_8002DFE4': _fill_s32x3, 'func_800A8A4C': _fill_pos0, 'func_800A9684': _fill_pos0, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'Core_Load_Config': _core_load_config}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
@@ -600,6 +610,8 @@ def _ovl2_dir_out(m, a):
     """func_800C2DD0(a, b, &dir): a direction vector goes to *dir, a length to v0."""
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, 0x100, -0x100, m.rng.randrange(-5000, 5000)]) for _ in range(3)]))
     m.uc.reg_write(REG(2), m.rng.choice([0, 0x40, 0x300, m.rng.randrange(0, 2000)]))
+    if '@c2dd0_len' in m.rets:                      # a setup can force the returned length
+        m.uc.reg_write(REG(2), m.rets['@c2dd0_len'](m) & 0xffffffff)
 
 NATIVE.update({'func_800ACA60': _ovl2_hit_point, 'func_80091500': _ovl2_hit_out, 'func_800C2DD0': _ovl2_dir_out})
 
@@ -1067,6 +1079,7 @@ def test_function(n):
             fault_kinds[kk] = fault_kinds.get(kk, 0) + 1
         probs = [k for k in ('ret', 'trace', 'halted', 'fault', 'diff', 'regs_ok') if ra[k] != rb[k]]
         if rb['regs_ok'] is False and 'regs_ok' not in probs: probs.append('regs_ok(new)')
+        if rb['fault'] and probs: out.append('    new fault: %s @%08X' % (rb['faultmsg'], rb['last_pc']))
         if probs:
             fails += 1
             if fails <= 3:
