@@ -374,3 +374,4 @@ func_800107A4
 func_800107E4
 func_8001086C
 @ovl5_batcomp2
+@ovl2_text_8008FEA4
