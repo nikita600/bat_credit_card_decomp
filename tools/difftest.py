@@ -604,7 +604,22 @@ def _ovl2_move_actor(m, a):
 
 NATIVE.update({'func_800907BC': _ovl2_two_step, 'Actor_MoveActor': _ovl2_move_actor})
 
+def _ovl2_node_of(m, a):
+    """func_800C34E4(index, graph, &outGraph, &outNode): reports a graph (the argument, or one of the setup's '@graphs') and a node of it."""
+    gs = m.rets.get('@graphs') or [a[1]]
+    g = m.rng.choice([a[1], a[1]] + list(gs))
+    cnt = struct.unpack('<H', bytes(m.uc.mem_read((g + 0x210) & 0x1fffffff, 2)))[0]
+    nodes = struct.unpack('<I', bytes(m.uc.mem_read((g + 0x244) & 0x1fffffff, 4)))[0]
+    node = nodes + 16 * m.rng.randrange(0, max(cnt, 1))
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<I', g))
+    m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<I', node))
+
+
+NATIVE.update({'func_800C34E4': _ovl2_node_of, 'func_80032238': _start_pos_b})
+
+
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
+REAL_FUNCS.add('func_800C1070')      # func_800C1110 reads the list that func_800C1070 builds
 
 
 def fit_ret(ret, val):

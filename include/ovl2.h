@@ -366,4 +366,117 @@ void func_800BFD78(void *unused, u8 *obj);
 void func_800BFEDC(void);
 void func_800BFF28(u8 *dst);
 
+/* ---- text_800C0530: info screen (cursor, hint text) and the path node graph ---- */
+/* A hint record (54 bytes, table D_800D1BAC): a text index and two sprite entries. */
+typedef struct HintRec {
+    u16 f00;                     /* 0x00: text index into D_80071DB8, 0 = none */
+    u8 pad02[0x16 - 0x02];
+    struct HintEnt {
+        u16 id;                  /* 0x16: sprite id, 0 = none */
+        s16 x, y;                /* 0x18 */
+        u16 w;                   /* 0x1C */
+    } ent[2];
+    u8 pad26[0x36 - 0x26];
+} HintRec;
+extern HintRec D_800D1BAC[] FAR_DATA;
+/* A menu with a cursor (D_800D1DCC): only the cursor position and the picked entry are known. */
+typedef struct MenuCursor {
+    u8 pad00[0x1A];
+    s16 x, y;                    /* 0x1A */
+    u8 pad1E[4];
+    s16 sel;                     /* 0x22: id of the entry under the cursor, 0xFF = none */
+} MenuCursor;
+extern MenuCursor D_800D1DCC FAR_DATA;
+/* The table the loaded overlay-5 code returns (D_800D3DC0). */
+typedef void (*Ovl5Fn00)(u16 level);
+typedef void (*Ovl5Fn04)(void);
+typedef void (*Ovl5Fn08)(void);
+typedef u32 *(*Ovl5Fn0C)(void);
+typedef void (*Ovl5Fn10)(int a);
+typedef struct Ovl5Vtbl {
+    Ovl5Fn00 run;                /* 0x00 */
+    Ovl5Fn04 clear;              /* 0x04 */
+    Ovl5Fn08 f08;                /* 0x08 */
+    Ovl5Fn0C f0C;                /* 0x0C: returns the cell table handed to func_800328C0 */
+    Ovl5Fn10 f10;                /* 0x10 */
+} Ovl5Vtbl;
+extern Ovl5Vtbl *D_800D3DC0 FAR_DATA;
+extern AssetEntry D_80062304 FAR_DATA;
+extern u8 D_800D1D1E[] FAR_DATA;
+extern s16 D_800D1D16 FAR_DATA, D_800D1D18 FAR_DATA;
+extern s16 D_800D275E FAR_DATA;
+extern u32 D_8007C878 FAR_DATA, D_8007C87C FAR_DATA;
+extern const char *D_80071DB8[] FAR_DATA;
+extern const char *D_80071EA8 FAR_DATA, *D_80071EAC FAR_DATA, *D_80071EB0 FAR_DATA, *D_80071EB4 FAR_DATA;
+extern const char D_8008F624[] FAR_DATA, D_8008F62C[] FAR_DATA, D_8008F634[] FAR_DATA, D_8008F63C[] FAR_DATA;
+extern u16 D_80082B7A FAR_DATA, D_80082B76 FAR_DATA, D_80082B74 FAR_DATA;
+extern u32 D_80083FF8 FAR_DATA, D_80083FFC FAR_DATA;
+extern u8 D_800D3DE4 FAR_DATA, D_800D3DE5 FAR_DATA, D_800D3E04 FAR_DATA, D_800D2122 FAR_DATA;
+extern void *D_800D3DE8[] FAR_DATA;
+extern u32 D_800D3E08[] FAR_DATA;
+extern FileSlot *D_800D2108 FAR_DATA;
+extern void *D_800D210C FAR_DATA;
+/* 12 byte record per kind of a map object (D_800D1FB8). */
+typedef struct KindRec {
+    u8 b00;
+    u8 pad01[3];
+    u32 w04;
+    u32 w08;
+} KindRec;
+extern KindRec D_800D1FB8[] FAR_DATA;
+/* A node of a path graph (16 bytes): four links to other nodes (0xFF = none), a mark byte and a visit counter. */
+typedef struct PathNode {
+    u8 pad00[0x0A];
+    u8 link[4];                  /* 0x0A */
+    u8 b0E;                      /* 0x0E: 0xFF = unused */
+    u8 b0F;                      /* 0x0F: bit 7 = side, low bits = step number */
+} PathNode;
+typedef struct PathGraph {
+    u8 pad00[0x210];
+    u16 count;                   /* 0x210: number of nodes */
+    u8 pad212[0x244 - 0x212];
+    PathNode *nodes;             /* 0x244 */
+} PathGraph;
+void func_800C007C(int a, int b, int c, int d);
+void func_8003D748(u32 index, u8 r, u8 g, u8 b);
+u32 func_8003ECA8(void *menu);
+void Menus_Push(int unused, u32 menu);
+u32 func_8002DDAC(AssetEntry *entry, u32 buffer);
+void func_800321B0(int a);
+void func_800A71E4(void);
+void func_800C34E4(u32 index, PathGraph *g, PathGraph **outGraph, PathNode **outNode);
+u32 func_800C26F0(void *obj);
+u16 func_800C8604(FileSlot *s);
+void func_800C0530(u16 id);
+void func_800C0640(int unused, MenuCursor *c);
+void func_800C075C(int unused, MenuCursor *c);
+void func_800C0814(int unused, MenuCursor *c);
+void func_800C0844(int a, u32 b);
+void func_800C0894(int unused, MenuCursor *c);
+void func_800C08C0(int unused, MenuCursor *c);
+void func_800C08EC(int unused, MenuCursor *c);
+void func_800C0918(int unused, MenuCursor *c);
+void func_800C0944(void);
+void func_800C0AB8(int a0, int a1, int a2, MenuCursor *c);
+int func_800C0C80(int a, u32 b);
+void func_800C0EC0(u8 v);
+int func_800C0ED0(u16 a);
+int func_800C0F28(void *obj);
+void func_800C0F9C(PathGraph *g);
+u16 func_800C0FEC(const void *g);
+void func_800C1070(void *g);
+void func_800C1110(PathGraph *g);
+void func_800C1238(PathNode *n, u32 mask);
+void func_800C126C(PathGraph *g, u32 start);
+void func_800C13D4(PathGraph *g);
+u32 func_800C1548(FileSlot *s);
+FileSlot *func_800C15E8(void);
+FileSlot *func_800C15F8(void);
+void func_800C1608(FileSlot *s);
+void func_800C1618(void *p);
+int func_800C1628(void);
+void func_800C166C(u32 limit, Actor *a);
+void func_800C1798(Actor *a);
+void func_800C18D8(u32 v);
+
 #endif
