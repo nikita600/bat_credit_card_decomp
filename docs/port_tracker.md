@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 1067 | 253480 |
+| verified | 1070 | 256184 |
 | converted, untested | 29 | 12532 |
-| todo | 817 | 229040 |
+| todo | 814 | 226336 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -46,7 +46,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl1_text_80093A04 | verified | 17 | 17 |  |
 | ovl1_text_80094E28 | verified | 15 | 15 |  |
 | ovl1_text_800960A0 | verified | 4 | 4 |  |
+| ovl2_batcomp | verified | 1 | 1 |  |
 | ovl2_cameras | verified | 1 | 1 |  |
+| ovl2_clues | verified | 2 | 2 |  |
 | ovl2_gamep1 | verified | 14 | 14 |  |
 | ovl2_text_8008FEA4 | verified | 36 | 36 |  |
 | ovl2_text_800BED5C | verified | 33 | 33 |  |
@@ -86,12 +88,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
-| ovl2 | 121 | 938 | 817 | 229040 | 12.9% |
+| ovl2 | 124 | 938 | 814 | 226336 | 13.2% |
 | ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 73 | 73 | 0 | 0 | 100.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 1097 | 1914 | 817 | 229040 | 57.3% |
+| **all** | 1100 | 1914 | 814 | 226336 | 57.5% |
 
 ## Remaining work (asm source files)
 
@@ -160,9 +162,9 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl2 | text_800A73C8 | 0 | 70 | 70 | 21432 | 0.0% |
 | ovl2 | ovl2_vehicle | 0 | 58 | 58 | 26572 | 0.0% |
 | ovl2 | text_800B2F4C | 0 | 139 | 139 | 47156 | 0.0% |
-| ovl2 | ovl2_clues | 0 | 2 | 2 | 1500 | 0.0% |
+| ovl2 | ovl2_clues | 2 | 2 | 0 | 0 | 100.0% |
 | ovl2 | text_800BED5C | 33 | 33 | 0 | 0 | 100.0% |
-| ovl2 | ovl2_batcomp | 0 | 1 | 1 | 1204 | 0.0% |
+| ovl2 | ovl2_batcomp | 1 | 1 | 0 | 0 | 100.0% |
 | ovl2 | text_800C0530 | 36 | 36 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_enemies | 0 | 109 | 109 | 18232 | 0.0% |
 | ovl2 | text_800C604C | 0 | 135 | 135 | 36944 | 0.0% |

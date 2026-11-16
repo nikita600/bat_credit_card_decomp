@@ -328,6 +328,9 @@ extern u8 D_800D291B FAR_DATA;
 extern u16 D_800D1B94 FAR_DATA;
 extern AssetEntry D_80061CD8 FAR_DATA;
 u16 func_800BE754(EvRec *r, int dir);
+extern char D_8008F4F8[] FAR_DATA;   /* source file name of the clue loader (assert strings) */
+extern char D_8008F510[] FAR_DATA;   /* sprintf format of the clue sub file name */
+int CluesHandler(u32 key, const u8 *sub);
 u16 func_800BE5E0(u16 id);
 u16 func_800BE61C(u16 id, int a, int b);
 u16 func_800A286C(void);
@@ -437,6 +440,8 @@ typedef struct PathGraph {
     u8 pad212[0x244 - 0x212];
     PathNode *nodes;             /* 0x244 */
 } PathGraph;
+extern u32 D_800D1BA4 FAR_DATA;       /* saved ordering table pointer while a quad picture is drawn */
+extern char D_8008F518[] FAR_DATA;    /* source file name of the picture drawer (assert strings) */
 void func_800C007C(int a, int b, int c, int d);
 void func_8003D748(u32 index, u8 r, u8 g, u8 b);
 u32 func_8003ECA8(void *menu);
