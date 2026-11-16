@@ -361,3 +361,15 @@ func_8008FE0C
 func_8008E6CC
 @ovl6_saveload
 @ovl3_stub
+func_80010214
+func_80010264
+func_80010348
+func_80010364
+func_80010380
+func_80010398
+func_800103B0
+func_80010734
+func_8001076C
+func_800107A4
+func_800107E4
+func_8001086C
