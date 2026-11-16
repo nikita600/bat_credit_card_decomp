@@ -479,4 +479,12 @@ void func_800C166C(u32 limit, Actor *a);
 void func_800C1798(Actor *a);
 void func_800C18D8(u32 v);
 
+/* ---- ovl2_cameras ---- */
+extern char D_8008E4F0[] FAR_DATA;       /* file name for asserts of the camera code */
+extern u32 D_800D2AD0 FAR_DATA;          /* request of the second camera slot */
+int func_800A7FC0(FileSlot *slot);       /* camera state functions (not ported yet) */
+int func_800A7918(FileSlot *slot);
+void func_800A71F8(void *req, FileSlot *slot);
+void func_800A7290(void);
+
 #endif

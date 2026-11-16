@@ -749,6 +749,26 @@ def point_hit(ctx):
     ctx.args[:2] = [_vec(ctx), sl]
 
 
+def camera_setup(ctx):
+    """func_800A7290: two slot allocations (each may fail), the slot requests are handed to func_800A71F8 and stored in
+    D_800D2AD4[0] / D_800D2AD0; the slot list pointer D_800D2AA8[0] is random."""
+    rng = ctx.rng
+    slots = []
+    for _ in range(2):
+        s = ctx.hscratch(0x40)
+        ctx.w32(s + 0x38, ctx.hscratch(0x90))
+        slots.append(s)
+    fail = rng.choice([None, None, None, 0, 1])
+    def alloc(m):
+        i = getattr(m, 'slot_i', 0)
+        m.slot_i = i + 1
+        return 0 if i == fail else slots[i % 2]
+    ctx.rets['func_80050364'] = alloc
+    ctx.w32(ctx.sym['D_800D2AA8'], ctx.hscratch(0x20))
+    ctx.w32(ctx.sym['D_800D2AD0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2AD4'], rng.getrandbits(32))
+
+
 SETUPS = {
     'func_800919E8': point_hit,
     'Actor_MoveActor': actor_move_full,
@@ -787,4 +807,5 @@ SETUPS = {
     'func_80091A40': same_cell,
     'func_80090448': cell_lookup,
     'func_80091E60': edge_push,
+    'func_800A7290': camera_setup,
 }

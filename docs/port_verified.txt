@@ -392,3 +392,4 @@ func_800A5B0C
 @ovl2_gamep1
 @ovl2_text_800BED5C
 @ovl2_text_800C0530
+@ovl2_cameras
