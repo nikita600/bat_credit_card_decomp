@@ -226,6 +226,11 @@ def _pad_poll(m, a):
         m.polls = getattr(m, 'polls', 0) + 1
         if m.polls >= n:
             m.uc.mem_write(0x80082B48 & 0x1fffffff, struct.pack('<H', m.rets.get('@pad_exit_value', 0)))
+    n = m.rets.get('@held_free_after')                  # D_80082B46 (held buttons, 0xFFFF = none) becomes 0xFFFF at the N-th poll
+    if n:
+        m.hpolls = getattr(m, 'hpolls', 0) + 1
+        if m.hpolls >= n:
+            m.uc.mem_write(0x80082B46 & 0x1fffffff, struct.pack('<H', 0xFFFF))
 
 
 def _list_update(m, a):
@@ -508,6 +513,19 @@ def _card_sums(m, a):
 
 NATIVE.update({'firstfile': _first_file, 'nextfile': _next_file, 'write': _card_write, 'read': _card_read,
                'func_80017B84': _card_path, 'func_80017EB8': _card_list, 'func_800180E4': _card_sums})
+
+def _ovl5_point(m, a):
+    """func_800BEDC4(id, &x, &y): reports a point through two halfwords."""
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0x60, 0x90, 0x91, 0x5F, -0x60, m.rng.randrange(-300, 300)])))
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0x30, 0x60, 0x61, 0x2F, -0x30, m.rng.randrange(-300, 300)])))
+
+
+def _ovl5_out_u16(m, a):
+    """func_800BF4B0(&list, &out): reports a halfword through *out."""
+    m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 0xFF, 0xFF, 5, m.rng.getrandbits(16)])))
+
+
+NATIVE.update({'func_800BEDC4': _ovl5_point, 'func_800BF4B0': _ovl5_out_u16})
 
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 

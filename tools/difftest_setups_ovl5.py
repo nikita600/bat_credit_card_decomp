@@ -4,7 +4,7 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py. The screen state is a 0x1
 the data records are 0x1C byte BcEntry structs at D_800158A4.
 """
 
-STACK_ARGS = {}
+STACK_ARGS = {'func_8002B258': {0: 0, 1: 8, 2: 3}}
 
 BC = 'D_800159A0'
 
@@ -83,3 +83,12 @@ SETUPS = {
     'func_800107E4': _bc,
     'func_8001086C': _bc,
 }
+
+from difftest_setups_ovl5_b import SETUPS as _B_SETUPS    # noqa: E402
+SETUPS.update(_B_SETUPS)
+from difftest_setups_ovl5_c import SETUPS as _C_SETUPS, STACK_ARGS as _C_STACK_ARGS    # noqa: E402
+SETUPS.update(_C_SETUPS)
+STACK_ARGS.update(_C_STACK_ARGS)
+from difftest_setups_ovl5_d import SETUPS as _D_SETUPS, STACK_ARGS as _D_STACK_ARGS    # noqa: E402
+SETUPS.update(_D_SETUPS)
+STACK_ARGS.update(_D_STACK_ARGS)
