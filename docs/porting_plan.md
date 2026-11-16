@@ -128,6 +128,41 @@ the game.
 * **Undefined behaviour stays out**: signedness and shifts exactly as the asm does, with casts written
   explicitly (as in `Strings_Func`'s `s8` argument), so the C means the same on any compiler.
 
+## Platform abstraction layer (idea, 2026-11-16; target: PC first, Sega Saturn later)
+
+Goal: a later port to PC (or Saturn) replaces only a thin platform layer; the game logic in `src/reimpl` stays.
+Defines alone are not enough: types and constants can be macros, but rendering, GTE and memory need a real
+interface. This is a plan, not started. It must not break `make check` or difftest on the PS1 backend.
+
+Findings (2026-11-16): SDK calls (GTE/GPU/CD/SPU/MDEC/pad/card) appear in 19 of 71 C files; GTE inline asm or
+global register variables in 6 (text_a1, text_a2, func_8002A160, render code); PS1 types (POLY_*, SVECTOR,
+MATRIX, DISPENV, DRAWENV, CdlFILE) ~40 uses. `include/platform.h`, required by the portability rules above,
+does not exist yet.
+
+Layout:
+* `include/platform.h`: the one interface (`Gfx_*`, `Gte_*`, `Cd_*`, `Snd_*`, `Pad_*`, `Mem_*`).
+* `platform/ps1/`: thin wrapper over PsyQ; must build to the same bytes as now.
+* `platform/pc/`: own implementations (SDL2 + a GPU API of choice).
+* Backend chosen by `PLATFORM_PS1` / `PLATFORM_PC` only when selecting files to build, never inside game logic.
+
+Hard parts (not solvable by defines):
+1. **Rendering**: the game builds GPU packets (POLY_*) in an ordering table. Keep the OT, add a `Prim_*` layer;
+   PS1 writes real packets, PC collects vertices and walks the OT at frame end.
+2. **GTE**: now `.word` inline asm. Needs named `Gte_*` functions in C (fixed-point-exact, SIMD later); keep
+   MATRIX/SVECTOR layouts. These blocks are UNVERIFIED by difftest today.
+3. **Addresses and pointers**: absolute `D_<addr>` data and 32-bit pointers stored as `u32` (e.g. `IList.slots`)
+   break on a 64-bit host. Needs helpers (`PTR(x)` / `ADDR(p)`) and, later, real variables instead of `D_<addr>`.
+4. **Saturn** is a separate project (2 SH-2, VDP1/VDP2 quads, no GTE, less RAM, SCSP, asset conversion): do it
+   only after `platform.h` is stable on PC.
+
+Order of work:
+1. Generate `platform.h` from the SDK calls/types actually used in `src/reimpl` (script in `tools/`).
+2. Move direct GTE inline asm out of game code into named `Gte_*` functions.
+3. Wrap `u32` addresses in helpers.
+4. Replace `D_<addr>` by real variables where the code is understood.
+5. Empty PC backend that links with stubs; fill it subsystem by subsystem.
+Steps 1-3 are safe for the matching build (the PS1 backend gives the same bytes; difftest confirms).
+
 ## Rules that keep it safe
 
 * One batch = one commit; `make check` (byte-identical asm) must keep passing at every commit.
