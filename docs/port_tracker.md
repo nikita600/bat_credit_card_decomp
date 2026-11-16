@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 1070 | 256184 |
+| verified | 1093 | 260032 |
 | converted, untested | 29 | 12532 |
-| todo | 814 | 226336 |
+| todo | 791 | 222488 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -51,6 +51,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl2_clues | verified | 2 | 2 |  |
 | ovl2_gamep1 | verified | 14 | 14 |  |
 | ovl2_text_8008FEA4 | verified | 36 | 36 |  |
+| ovl2_text_800A6388 | verified | 23 | 23 |  |
 | ovl2_text_800BED5C | verified | 33 | 33 |  |
 | ovl2_text_800C0530 | verified | 36 | 36 |  |
 | ovl3_stub | verified | 2 | 2 |  |
@@ -88,12 +89,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
-| ovl2 | 124 | 938 | 814 | 226336 | 13.2% |
+| ovl2 | 147 | 938 | 791 | 222488 | 15.7% |
 | ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 73 | 73 | 0 | 0 | 100.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 1100 | 1914 | 814 | 226336 | 57.5% |
+| **all** | 1123 | 1914 | 791 | 222488 | 58.7% |
 
 ## Remaining work (asm source files)
 
@@ -157,7 +158,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl2 | ovl2_player | 1 | 117 | 116 | 35828 | 0.9% |
 | ovl2 | text_8009B620 | 0 | 164 | 164 | 36324 | 0.0% |
 | ovl2 | ovl2_gamep1 | 14 | 14 | 0 | 0 | 100.0% |
-| ovl2 | text_800A6388 | 0 | 23 | 23 | 3848 | 0.0% |
+| ovl2 | text_800A6388 | 23 | 23 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_cameras | 1 | 1 | 0 | 0 | 100.0% |
 | ovl2 | text_800A73C8 | 0 | 70 | 70 | 21432 | 0.0% |
 | ovl2 | ovl2_vehicle | 0 | 58 | 58 | 26572 | 0.0% |

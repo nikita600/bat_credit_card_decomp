@@ -395,3 +395,4 @@ func_800A5B0C
 @ovl2_cameras
 @ovl2_clues
 @ovl2_batcomp
+@ovl2_text_800A6388

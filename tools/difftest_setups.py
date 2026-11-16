@@ -1300,3 +1300,6 @@ STACK_ARGS.update(_OVL2CL_STACK_ARGS)
 from difftest_setups_ovl2_batcomp import SETUPS as _OVL2BC_SETUPS, STACK_ARGS as _OVL2BC_STACK_ARGS    # noqa: E402
 SETUPS.update(_OVL2BC_SETUPS)
 STACK_ARGS.update(_OVL2BC_STACK_ARGS)
+from difftest_setups_ovl2_menu import SETUPS as _OVL2MN_SETUPS, STACK_ARGS as _OVL2MN_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2MN_SETUPS)
+STACK_ARGS.update(_OVL2MN_STACK_ARGS)

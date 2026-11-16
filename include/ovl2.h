@@ -492,4 +492,77 @@ int func_800A7918(FileSlot *slot);
 void func_800A71F8(void *req, FileSlot *slot);
 void func_800A7290(void);
 
+/* ---- ovl2_text_800A6388: option / debug menu, saved settings, camera block ---- */
+/* Camera block (request of the camera file slots, 0x8C bytes); only the fields used so far. */
+typedef struct CamBlk {
+    s32 x, y, z;                 /* 0x00 */
+    u8 pad0C[0x18 - 0x0C];
+    s16 f18, f1A, f1C;           /* 0x18 */
+    u8 pad1E[0x28 - 0x1E];
+    s16 f28, f2A;                /* 0x28: -1 at reset */
+    s32 f2C, f30, f34;           /* 0x2C */
+    const u8 *f38;               /* 0x38: record whose byte 4 holds three flags (0x80, 0x40, 0x20) */
+    u8 pad3C[0x44 - 0x3C];
+    s32 f44, f48, f4C;           /* 0x44 */
+    u8 pad50[4];
+    s32 f54, f58, f5C;           /* 0x54 */
+    u32 f60;                     /* 0x60: flag bits */
+    u8 pad64[4];
+    s16 f68, f6A, f6C;           /* 0x68 */
+    u8 pad6E[0x7A - 0x6E];
+    s16 f7A, f7C, f7E;           /* 0x7A */
+    s16 f80, f82;                /* 0x80 */
+    u16 pad84;
+    u16 f86, f88;                /* 0x86: current mode (0x40 at reset), 0x88: override (0 = none) */
+} CamBlk;
+
+typedef void (*PauseDrawFn)(u32 a, s32 b);
+typedef s32 (*PauseInitFn)(void);
+/* One line of the debug menu (0x1C bytes, table D_800D1220, 4 entries). */
+typedef struct PauseEnt {
+    u32 *obj;                    /* 0x00: pointer to the value shown */
+    PauseDrawFn draw;            /* 0x04 */
+    PauseInitFn init;            /* 0x08: called when cur differs from prev; returns the new value */
+    s32 cur;                     /* 0x0C */
+    s32 prev;                    /* 0x10 */
+    s32 min, max;                /* 0x14, 0x18 */
+} PauseEnt;
+extern PauseEnt D_800D1220[] FAR_DATA;
+extern s16 D_800D1118 FAR_DATA;          /* y of the line being drawn */
+extern s16 D_800D1290 FAR_DATA, D_800D1292 FAR_DATA;
+extern s16 D_800D110C FAR_DATA;
+extern u8 D_800D1294[] FAR_DATA;         /* 0x11 enable flags of the menu pages */
+extern const char *D_800D1158[] FAR_DATA;
+extern u16 D_800D111C[] FAR_DATA;
+extern u16 D_800D2ACA FAR_DATA, D_800D2ACC FAR_DATA, D_800D2AC8 FAR_DATA;
+extern u32 D_800D12D4 FAR_DATA;
+extern char *D_800D12DC FAR_DATA;        /* cursor of the number reader func_800A6BF4 */
+extern u8 D_80069C9D[];                  /* character class table, bit 4 = digit */
+extern u16 D_80082B84 FAR_DATA, D_80082B86 FAR_DATA, D_80082B88 FAR_DATA, D_80082B8A FAR_DATA;
+extern u16 D_80082B7E FAR_DATA;
+extern u16 D_80069D82;
+extern char D_8008E328[] FAR_DATA, D_8008E330[] FAR_DATA, D_8008E33C[] FAR_DATA, D_8008E344[] FAR_DATA;
+extern char D_8008E350[] FAR_DATA, D_8008E354[] FAR_DATA;
+extern char D_8008E498[] FAR_DATA, D_8008E4E0[] FAR_DATA;
+extern char D_8008E4AC[] FAR_DATA, D_8008E4B4[] FAR_DATA, D_8008E4BC[] FAR_DATA, D_8008E4C4[] FAR_DATA;
+extern char D_8008E4CC[] FAR_DATA, D_8008E4D4[] FAR_DATA, D_8008E4D8[] FAR_DATA;
+extern char D_8008E360[] FAR_DATA, D_8008E368[] FAR_DATA, D_8008E378[] FAR_DATA, D_8008E388[] FAR_DATA, D_8008E398[] FAR_DATA, D_8008E3A0[] FAR_DATA, D_8008E3AC[] FAR_DATA, D_8008E3BC[] FAR_DATA, D_8008E3C8[] FAR_DATA, D_8008E3D4[] FAR_DATA, D_8008E3E4[] FAR_DATA, D_8008E3F0[] FAR_DATA, D_8008E400[] FAR_DATA, D_8008E414[] FAR_DATA, D_8008E428[] FAR_DATA, D_8008E438[] FAR_DATA, D_8008E448[] FAR_DATA, D_8008E454[] FAR_DATA, D_8008E464[] FAR_DATA, D_8008E470[] FAR_DATA, D_8008E478[] FAR_DATA, D_8008E480[] FAR_DATA, D_8008E488[] FAR_DATA, D_8008E490[] FAR_DATA;
+void func_80042F70(u16 volume);
+void func_800401C4(u16 volume);
+void func_80044484(u16 a);
+void func_8003D4D8(u8 v);
+u8 func_8003D4F0(void);
+void func_8004D190(int a);
+void func_8004D0F8(u32 count);
+void func_8004DCE8(void);
+int atol(const char *s);
+void func_800A3A20(int a);
+void func_800A6474(u8 *slot);
+void func_800A64C4(const char *s);
+void func_800A64F4(const char *s, int idx);
+void func_800A6548(const char *s, int idx);
+void func_800A66E4(void);
+int func_800A6BF4(char *s);
+void func_800A6DF8(void);
+
 #endif

@@ -233,6 +233,23 @@ def _pad_poll(m, a):
             m.uc.mem_write(0x80082B46 & 0x1fffffff, struct.pack('<H', 0xFFFF))
 
 
+def _atol(m, a):
+    """atol(str): leading blanks, an optional sign and decimal digits (the BIOS routine runs natively)."""
+    t = cstr(m.uc, a[0], 64)
+    mt = re.match(rb'[ \t\n]*([-+]?[0-9]*)', t)
+    try:
+        v = int(mt.group(1) or b'0')
+    except ValueError:
+        v = 0
+    m.uc.reg_write(REG(2), v & 0xffffffff)
+
+
+def _core_load_config(m, a):
+    """Core_Load_Config(name, buf): copies the text a setup put in rets['@cfg_text'] (default empty) into buf."""
+    m.uc.mem_write(a[1] & 0x1fffffff, m.rets.get('@cfg_text', b'') + bytes([0]))
+    m.uc.reg_write(REG(2), 1)
+
+
 def _list_update(m, a):
     """func_800509EC(list): runs the slots of a list; a setup may ask ('@list_done_after' = N) that the list becomes empty at the N-th call."""
     poke = m.rets.get('@list_poke')                     # (n, addr, bytes): at the n-th call the bytes are written to addr
@@ -383,7 +400,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen}
+NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'Core_Load_Config': _core_load_config}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
