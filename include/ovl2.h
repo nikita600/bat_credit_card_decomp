@@ -40,17 +40,24 @@ typedef struct Actor {
     u16 f3E;                     /* 0x3E: flags */
     u8 pad40[2];
     u16 f42;                     /* 0x42 */
-    u8 pad44[0x58 - 0x44];
+    u8 pad44[2];
+    u16 f46;                     /* 0x46 */
+    u8 pad48[4];
+    u32 f4C;                     /* 0x4C */
+    u8 pad50[0x58 - 0x50];
     u32 f58;                     /* 0x58: flag bits */
     u8 b5C, b5D, b5E, b5F;       /* 0x5C */
     u32 f60;                     /* 0x60 */
     ActorDef *def;               /* 0x64 */
     u16 *f68;                    /* 0x68: halfword of flags, bit 4 is cleared at reset */
-    u8 pad6C[0x8C - 0x6C];
+    u8 pad6C[0x88 - 0x6C];
+    u8 b88, b89;                 /* 0x88: cleared / 0xFF at reset */
+    u8 pad8A[2];
     s16 f8C;                     /* 0x8C */
     s16 f8E;                     /* 0x8E: 0x7530 at reset */
     s16 f90;                     /* 0x90 */
     s16 f92;                     /* 0x92 */
+    s16 f94;                     /* 0x94 */
 } Actor;
 
 /* Request / result blocks of MoveActorSimpleNonRotNonCollide (0x24 and 0x18 bytes). */
@@ -61,13 +68,15 @@ typedef struct MoveReq {
     s16 f10, f12, f14;
     u16 pad16;
     s32 f18;
-    void *f1C;
-    s32 f20;
+    void *f1C;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
+    const u8 *f20;               /* 0x20: block record the mover itself stands on */
 } MoveReq;
 typedef struct MoveOut {
     u16 h0;
     u16 pad2;
-    s32 f04, f08, f0C, f10, f14;
+    const u8 *f04;               /* 0x04: block record that stopped the move */
+    void *f08;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
+    s32 f0C, f10, f14;           /* 0x0C: new position */
 } MoveOut;
 
 extern u32 D_800D2688 FAR_DATA;          /* frame state saved by func_8008FEA4 (func_8004F854) */
@@ -229,6 +238,62 @@ void func_80043EF0(s16 idx, void *buf, u32 size);
 void func_80043DE0(s16 idx, void *buf, u32 size);
 void func_80043E9C(s16 idx);
 void func_80043F78(s16 idx);
+void *func_800C9730(void *pos, void *list, int a, u32 b);
+int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out);
+int func_80090994(int value);
+extern const u8 D_8008D048[] FAR_DATA;
+extern u16 D_80082B64 FAR_DATA, D_80082B66 FAR_DATA, D_80082B5E FAR_DATA;
+extern u8 D_80082B51 FAR_DATA, D_80082B4F FAR_DATA;
+extern void *D_800CF09C FAR_DATA;
+void func_8002DF6C(const void *rot, const s16 *in, s16 *out);
+u32 Debug_Info_ovl2(void *unused, Actor *a, const void *unused2);
+u8 *func_8009053C(int x, int z);
+int func_8009091C(MoveReq *req, const Actor *a, MoveOut *out);
+u16 func_80090DE8(MoveReq *req, Actor *a, MoveOut *out, u32 flag);
+void func_800925EC(Actor *a);
+extern s32 D_800D26A0 FAR_DATA, D_800D26A4 FAR_DATA, D_800D26A8 FAR_DATA;     /* distance moved by func_800913C8 */
+u32 func_800C8834(void);
+u32 func_8009AFD8(void);
+void func_800C17EC(Actor *a);
+int func_800905CC(MoveReq *req, int x, int z, u32 dir, MoveOut *out);
+int func_800906C4(MoveReq *req, int x, int z, u32 dir, MoveOut *out);
+/* An object with a model pointer and three hit points (enemies, vehicles); only what the hit tests read. */
+typedef struct HitObj {
+    u8 pad00[0x34];
+    const u8 *model;             /* 0x34: model data (halfword 0x1C = width, 0x1E = height) */
+    u8 pad38[0x48 - 0x38];
+    Vec3 pts[9];                 /* 0x48: nine points (stride 0x10); the last three (0xA8) are the hit points */
+} HitObj;
+FileSlot *func_80050740(void *cursor);
+FileSlot *func_80050758(void *cursor);
+int func_800C2E30(const Vec3 *pos);
+int func_800C2DD0(const Vec3 *a, const Vec3 *b, Vec3 *out);
+u32 func_800ACA60(const Vec3 *p, const Vec3 *pos, s32 *o1, s32 *o2, int *lim);
+void func_800C8E50(FileSlot *target, FileSlot *src, int a, int b);
+void func_8009AF20(void);
+int func_80091500(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, const Vec3 *pos, Vec3 *out);
+int func_800916F8(FileSlot *slot);
+void func_80091920(Vec3 *v, int len, int sub);
+#define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
+#define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
+#define FLD8(p, off) (*(u8 *)((u8 *)(p) + (off)))
+#define FLDP(p, off) (*(void **)((u8 *)(p) + (off)))
+extern const u8 D_8008D03C[] FAR_DATA, D_8008D078[] FAR_DATA, D_8008D090[] FAR_DATA, D_8008D0A0[] FAR_DATA;
+u16 Actor_MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag);
+u16 Actor_MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out);
+int func_80091A40(void *unused, const Vec3 *src, Vec3 *dst);
+int func_80091AA8(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out);
+u32 func_800907BC(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *ref, MoveOut *out);
+int func_8009100C(int v, Actor *a);
+FileSlot *func_800CA34C(Actor *a, void *list, Vec3 *q);
+FileSlot *func_800CA48C(Actor *a, Vec3 *q, FileSlot *owner);
+u32 func_800C85B4(FileSlot *s);
+u32 func_800C88F8(FileSlot *s);
+int func_800C0F6C(void *p);
+int func_800C2D54(const Vec3 *a, const void *obj, int c);
+void func_800AA86C(void *p, Actor *a);
+void func_80098F08(void);
+void func_800B282C(void);
 void ModelLists_Free(void);
 void Player_Setup(void *scene, int mode);
 

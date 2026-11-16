@@ -537,6 +537,56 @@ def _ovl5_out_u16(m, a):
 
 NATIVE.update({'func_800BEDC4': _ovl5_point, 'func_800BF4B0': _ovl5_out_u16})
 
+
+def _ovl2_hit_point(m, a):
+    """func_800ACA60(point, pos, &o1, &o2, &lim): reports a hit (1) or not and lowers the limit *lim of the stack argument sometimes."""
+    lim = _stack_arg(m, a, 4)
+    if m.rng.random() < 0.5:
+        old = struct.unpack('<i', bytes(m.uc.mem_read(lim & 0x1fffffff, 4)))[0]
+        m.uc.mem_write(lim & 0x1fffffff, struct.pack('<i', m.rng.choice([old // 2, max(0, old - m.rng.choice([1, 0x100, 0x1000, m.rng.randrange(0, 0x10000)]))])))
+    m.uc.reg_write(REG(2), 1 if m.rng.random() < 0.4 else m.rng.choice([0, 0, 2, 0x10001]))
+
+
+def _ovl2_hit_out(m, a):
+    """func_80091500(..., &out on the stack as the 7th argument): the hit position goes to *out, the depth to v0."""
+    out = _stack_arg(m, a, 6)
+    pos = _stack_arg(m, a, 5)
+    v = [m.rng.choice([0, 1, 0x100, -0x100, m.rng.randrange(-5000, 5000)]) for _ in range(3)]
+    mode = m.rng.random()
+    if mode < 0.4:                                        # the hit position equals the ball position (both, or only x or z)
+        pv = struct.unpack('<3i', bytes(m.uc.mem_read(pos & 0x1fffffff, 12)))
+        keep = m.rng.choice([(0, 1, 2), (0, 1), (1, 2)])
+        for k in keep:
+            v[k] = pv[k]
+    m.uc.mem_write(out & 0x1fffffff, struct.pack('<3i', *v))
+    m.uc.reg_write(REG(2), m.rng.choice([0, -5, 1, 0x40, 0x300, m.rng.randrange(-100, 1000)]) & 0xFFFFFFFF)
+
+
+def _ovl2_dir_out(m, a):
+    """func_800C2DD0(a, b, &dir): a direction vector goes to *dir, a length to v0."""
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, 0x100, -0x100, m.rng.randrange(-5000, 5000)]) for _ in range(3)]))
+    m.uc.reg_write(REG(2), m.rng.choice([0, 0x40, 0x300, m.rng.randrange(0, 2000)]))
+
+NATIVE.update({'func_800ACA60': _ovl2_hit_point, 'func_80091500': _ovl2_hit_out, 'func_800C2DD0': _ovl2_dir_out})
+
+
+def _ovl2_two_step(m, a):
+    """func_800907BC(req, from, to, ref, &out): the move walker stores req->f04 = ref->y (the callers read it back)."""
+    ry = bytes(m.uc.mem_read((a[3] + 4) & 0x1fffffff, 4))
+    m.uc.mem_write((a[0] + 4) & 0x1fffffff, ry)
+    m.uc.reg_write(REG(2), m.rng.choice([0, 0, 2, 3, 7]))
+
+
+def _ovl2_move_actor(m, a):
+    """Actor_MoveActor(req, actor, &out, flag): req->f04 = actor y, out->h0 = a result block type (also returned)."""
+    ry = bytes(m.uc.mem_read((a[1] + 4) & 0x1fffffff, 4))
+    m.uc.mem_write((a[0] + 4) & 0x1fffffff, ry)
+    h0 = m.rng.choice([0, 0, 0, 2, 3, 0xA, 7, 6])
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<H', h0))
+    m.uc.reg_write(REG(2), h0)
+
+NATIVE.update({'func_800907BC': _ovl2_two_step, 'Actor_MoveActor': _ovl2_move_actor})
+
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
