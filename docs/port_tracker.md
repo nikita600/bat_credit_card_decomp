@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 872 | 203028 |
+| verified | 874 | 203048 |
 | converted, untested | 29 | 12532 |
-| todo | 1012 | 279492 |
+| todo | 1010 | 279472 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -46,6 +46,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl1_text_80093A04 | verified | 17 | 17 |  |
 | ovl1_text_80094E28 | verified | 15 | 15 |  |
 | ovl1_text_800960A0 | verified | 4 | 4 |  |
+| ovl3_stub | verified | 2 | 2 |  |
 | ovl4_nostalga | verified | 14 | 14 |  |
 | ovl6_saveload | verified | 36 | 36 |  |
 | text_80026DAC | partial | 31 | 30 | func_800282F0 |
@@ -80,11 +81,11 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
 | ovl2 | 1 | 938 | 937 | 258424 | 0.1% |
-| ovl3 | 0 | 2 | 2 | 20 | 0.0% |
+| ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 902 | 1914 | 1012 | 279492 | 47.1% |
+| **all** | 904 | 1914 | 1010 | 279472 | 47.2% |
 
 ## Remaining work (asm source files)
 
@@ -159,7 +160,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl2 | text_800C0530 | 0 | 36 | 36 | 5092 | 0.0% |
 | ovl2 | ovl2_enemies | 0 | 109 | 109 | 18232 | 0.0% |
 | ovl2 | text_800C604C | 0 | 135 | 135 | 36944 | 0.0% |
-| ovl3 | 0 | 0 | 2 | 2 | 20 | 0.0% |
+| ovl3 | 0 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | ovl4_nostalga | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | ovl5_batcomp2 | 0 | 73 | 73 | 21048 | 0.0% |
 | ovl6 | ovl6_saveload | 36 | 36 | 0 | 0 | 100.0% |

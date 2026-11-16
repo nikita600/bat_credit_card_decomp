@@ -360,3 +360,4 @@ func_80090F70
 func_8008FE0C
 func_8008E6CC
 @ovl6_saveload
+@ovl3_stub
