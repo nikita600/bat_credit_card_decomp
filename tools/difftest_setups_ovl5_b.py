@@ -40,6 +40,7 @@ def message(ctx):
 def box_line(ctx):
     """func_80010C5C(str, flag)."""
     rng = ctx.rng
+    ctx.wbytes(0x801F0000 - 0x500, bytes(0x500))                 # zero stack: the primitive tag is not initialised
     st = _state(ctx)
     ctx.w16(st + 0x0C, rng.choice([0, 0x36, 0x7FFF, rng.getrandbits(16)]))
     ctx.w16(st + 0x0E, rng.choice([0, 0x12, rng.getrandbits(16)]))

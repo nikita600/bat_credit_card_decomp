@@ -780,8 +780,8 @@ void func_80011EB8(u8 *a)
     if ((*(u16 *)rec & 7) == 2) {
         hit = 1;
     } else {
-        cx = BC->f540 + 0x60;
-        cy = BC->f542 + 0x30;
+        cx = (s16)BC->f540 + 0x60;
+        cy = (s16)BC->f542 + 0x30;
         func_800BEDC4(rec[0xC], &pt[0], &pt[1]);
         dx = pt[0] - cx;
         if (dx < 0) {
