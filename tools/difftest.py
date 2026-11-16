@@ -537,6 +537,23 @@ def _ovl5_out_u16(m, a):
 
 NATIVE.update({'func_800BEDC4': _ovl5_point, 'func_800BF4B0': _ovl5_out_u16})
 
+def _ovl2_ev_list(m, a):
+    """func_800BF5FC / func_800BF6F8 / func_800BF734(list, max, ...): fills the list with up to `max` record indices, returns their number."""
+    mx = a[1] & 0xFFFF
+    n = min(mx, m.rng.choice([0, 0, 1, 1, 2, 3, 5, 0x20, m.rng.randrange(0, 40)]))
+    m.uc.mem_write(a[0] & 0x1fffffff, b''.join(struct.pack('<H', m.rng.randrange(0, 200)) for _ in range(n)))
+    m.uc.reg_write(REG(2), n)
+
+
+def _ovl2_ev_group(m, a):
+    """func_800BF328(rec, arr, &out): *out = a match count, returns 0xFF or a group result."""
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 1, 2, 3, 4, 5, m.rng.getrandbits(16)])))
+    m.uc.reg_write(REG(2), m.rng.choice([0xFF, 0xFF, 0, 1, 0x6001, 0x2000, m.rng.getrandbits(16)]))
+
+
+NATIVE_OVL2_EV = {'func_800BF5FC': _ovl2_ev_list, 'func_800BF6F8': _ovl2_ev_list, 'func_800BF734': _ovl2_ev_list, 'func_800BF328': _ovl2_ev_group}
+NATIVE.update(NATIVE_OVL2_EV)
+
 
 def _ovl2_hit_point(m, a):
     """func_800ACA60(point, pos, &o1, &o2, &lim): reports a hit (1) or not and lowers the limit *lim of the stack argument sometimes."""

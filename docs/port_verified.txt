@@ -390,3 +390,4 @@ func_800A4880
 func_800A557C
 func_800A5B0C
 @ovl2_gamep1
+@ovl2_text_800BED5C

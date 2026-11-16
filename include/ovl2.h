@@ -297,4 +297,73 @@ void func_800B282C(void);
 void ModelLists_Free(void);
 void Player_Setup(void *scene, int mode);
 
+/* ---- event / trigger records (text_800BED5C) ---- */
+/* One event record (14 bytes, 200 in D_800D2FE0). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,
+ * 0x8000 = disabled. */
+typedef struct EvRec {
+    u16 flags;                   /* 0x00 */
+    u8 b02;                      /* 0x02: sub type / selector */
+    u8 b03;                      /* 0x03: selector (matched by the search functions) */
+    u8 pad04;
+    u8 group;                    /* 0x05: index into D_800D3AD0, 0xFF = none */
+    u8 pad06[4];
+    u8 b0A;                      /* 0x0A */
+    u8 b0B;                      /* 0x0B: bit 7 set when fired */
+    u8 b0C;                      /* 0x0C: 0xFF = no condition */
+    u8 pad0D;
+} EvRec;
+/* A group of up to four events (12 bytes, 50 in D_800D3AD0). The low byte of an entry is the event id (0xFF = empty). */
+typedef struct EvGroup {
+    u16 f00;
+    u16 ent[4];                  /* 0x02 */
+    u16 flags;                   /* 0x0A: bits 0..2 = number of matches needed, 0x10 = skip, 0x20 = complete, 0x40 = done */
+} EvGroup;
+typedef struct EvPos { u8 x, y; u16 w; } EvPos;   /* 4 byte records of D_800D3D30 */
+extern EvRec D_800D2FE0[] FAR_DATA;
+extern EvGroup D_800D3AD0[] FAR_DATA;
+extern EvPos D_800D3D30[] FAR_DATA;
+extern u8 D_800D1B9C[] FAR_DATA, D_800D1BA0[] FAR_DATA, D_800D1B9F[] FAR_DATA;
+extern u8 D_800D1B96 FAR_DATA, D_800D1B97 FAR_DATA, D_800D1B98 FAR_DATA, D_800D1B99 FAR_DATA, D_800D3DB0 FAR_DATA;
+extern u8 D_800D291B FAR_DATA;
+extern u16 D_800D1B94 FAR_DATA;
+extern AssetEntry D_80061CD8 FAR_DATA;
+u16 func_800BE754(EvRec *r, int dir);
+u16 func_800BE5E0(u16 id);
+u16 func_800BE61C(u16 id, int a, int b);
+u16 func_800A286C(void);
+u16 func_800A2930(u8 a, u16 *x, u16 *y);
+void Core_CopyTo(void *dst, const void *src, u32 n);
+EvRec *func_800BED5C(u16 id);
+EvGroup *func_800BED90(u16 id);
+void func_800BEDC4(u16 id, s16 *x, s16 *y);
+u16 func_800BEE14(u16 id);
+void func_800BEE44(void);
+u16 func_800BEEF8(u16 id);
+void func_800BEF94(u16 id);
+u16 func_800BF044(u16 id);
+u16 func_800BF0D4(u16 id);
+u16 func_800BF16C(u16 id);
+void func_800BF208(void);
+u16 func_800BF328(const EvRec *rec, const u16 *arr, u16 *out);
+void func_800BF410(const EvRec *rec);
+u16 func_800BF4B0(const u16 *arr, u16 *out);
+u16 func_800BF5FC(u16 *list, u16 max, u16 b03, s16 b02, u16 kind, u16 mode);
+u16 func_800BF6F8(u16 *list, u16 max, u16 b03, s16 b02, u16 kind);
+u16 func_800BF734(u16 *list, u16 max, u16 b03, s16 b02, u16 kind);
+u16 func_800BF76C(u16 b03, u16 b02, u16 kind);
+u16 func_800BF7F4(void);
+u16 func_800BF8B8(void);
+u16 func_800BF900(u16 kind, s16 b02);
+u16 func_800BF954(void);
+u16 func_800BF9D8(void);
+u16 func_800BFAC8(u16 id);
+u16 func_800BFB5C(s16 b02);
+u16 func_800BFBB0(void);
+u16 func_800BFBDC(void);
+u16 func_800BFC08(void);
+u16 func_800BFCEC(void);
+void func_800BFD78(void *unused, u8 *obj);
+void func_800BFEDC(void);
+void func_800BFF28(u8 *dst);
+
 #endif
