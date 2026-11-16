@@ -410,6 +410,105 @@ NATIVE['CdSearchFile'] = _cd_search_file
 NATIVE['func_800286A4'] = _anim_keys
 NATIVE['func_80029ABC'] = _pose_cache
 
+
+# OVERLAY6 (memory card save / load): the file level SDK calls and the helpers whose results land in the caller's buffers.
+_CARD_NAMES = [b'BASLUS-00393', b'BASLUS-00393A', b'XYZ', b'BASLUS-00393B', b'A']
+
+
+def _card_entry(m, ad):
+    """One DIRENTRY at ad: a name from a small pool, the size in bytes."""
+    name = m.rng.choice(_CARD_NAMES)
+    size = m.rng.choice([0, 1, 0x1FFF, 0x2000, 0x2001, 0x4000, 0x3900 + 0x300, 0x8000, m.rng.randrange(0, 0x10000)])
+    m.uc.mem_write(ad & 0x1fffffff, name.ljust(20, b'\0') + struct.pack('<ii', 0, size))
+
+
+def _first_file(m, a):
+    """firstfile(pattern, &dir): fills the first entry (or finds none); at most 14 entries follow in total."""
+    m.fmax = m.rng.choice([0, 1, 2, 3, 5, 14])
+    m.fcount = 0
+    if m.fmax == 0:
+        m.uc.reg_write(REG(2), 0); return
+    _card_entry(m, a[1])
+    m.uc.reg_write(REG(2), a[1])
+
+
+def _next_file(m, a):
+    m.fcount = getattr(m, 'fcount', 0) + 1
+    if m.fcount >= getattr(m, 'fmax', 0):
+        m.uc.reg_write(REG(2), 0); return
+    _card_entry(m, a[0])
+    m.uc.reg_write(REG(2), a[0])
+
+
+def _card_write(m, a):
+    """write(fd, buf, n): usually writes everything."""
+    n = a[2]
+    m.uc.reg_write(REG(2), m.rng.choice([n, n, n, n, n, 0, (n - 1) & 0xffffffff, 0xffffffff]) & 0xffffffff)
+
+
+def _checksums(data, n):
+    out = []
+    for i in range(0, n, 0x400):
+        s = 5
+        for b in data[i:min(i + 0x400, n)]:
+            s = (s + b + 1) & 0xff
+        out.append(s)
+    return out
+
+
+def _card_read(m, a):
+    """read(fd, buf, n): fills the buffer. The 0x100 byte info block (on the stack) gets a size, the next read (the data)
+    fills the checksums of the info block with the right values most of the time."""
+    buf, n = a[1], a[2]
+    ok = m.rng.random() < 0.9
+    if n == 0x100 and STACK_LO <= buf < STACK_TOP:
+        size = m.rng.choice([0x3900, 0x3900, 0x400, 0x401, 0x1000, 0, 0x7FF, 0x800, 0x3000])
+        m.uc.mem_write(buf & 0x1fffffff, struct.pack('<I', size) + m.rng.randbytes(0xFC))
+        m.info_ptr = buf
+    elif 0 < n <= 0x4000:
+        data = m.rng.randbytes(n)
+        m.uc.mem_write(buf & 0x1fffffff, data)
+        ip = getattr(m, 'info_ptr', None)
+        if ip is not None:
+            sums = _checksums(data, n)
+            if m.rng.random() < 0.3 and sums:
+                k = m.rng.randrange(len(sums)); sums[k] = (sums[k] + 1) & 0xff
+            m.uc.mem_write((ip + 4) & 0x1fffffff, bytes(sums))
+            m.info_ptr = None
+    m.uc.reg_write(REG(2), n if ok else m.rng.choice([0, (n - 1) & 0xffffffff, 0xffffffff]))
+
+
+def _card_path(m, a):
+    """func_80017B84(card, name, out): out = device name of the card + name."""
+    dev = bytes(m.uc.mem_read((0x80018AF0 + 16 * (a[0] & 0xffff)) & 0x1fffffff, 8)).split(b'\0')[0]
+    s = dev + cstr(m.uc, a[1], 0x40)
+    m.uc.mem_write(a[2] & 0x1fffffff, s + b'\0')
+    m.uc.reg_write(REG(2), len(s))
+
+
+def _card_list(m, a):
+    """func_80017EB8(out, name, card, &blocks): up to 15 entries of 0x28 bytes and the block count."""
+    n = m.rng.choice([0, 1, 2, 3, 3, 7, 15])
+    for i in range(n):
+        name = m.rng.choice(_CARD_NAMES)
+        size = m.rng.choice([0x2000, 0x4000, 0x2001, 0x6000])
+        m.uc.mem_write((a[0] + 0x28 * i) & 0x1fffffff, name.ljust(0x18, b'\0') + struct.pack('<i', size))
+    m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 2, 5, 0xF, 0x10, 0xFFFF])))
+    m.uc.reg_write(REG(2), n)
+
+
+def _card_sums(m, a):
+    """func_800180E4(data, n, out): the real checksum bytes, returns their number."""
+    n = a[1] if a[1] < 0x80000000 else 0
+    data = bytes(m.uc.mem_read(a[0] & 0x1fffffff, min(n, 0x4000)))
+    sums = _checksums(data, len(data)) if n <= 0x4000 else []
+    m.uc.mem_write(a[2] & 0x1fffffff, bytes(sums))
+    m.uc.reg_write(REG(2), len(sums))
+
+
+NATIVE.update({'firstfile': _first_file, 'nextfile': _next_file, 'write': _card_write, 'read': _card_read,
+               'func_80017B84': _card_path, 'func_80017EB8': _card_list, 'func_800180E4': _card_sums})
+
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 
 
