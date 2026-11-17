@@ -28,7 +28,7 @@ Offsets are in the chunk; the global in the third column is where the byte lands
 | 0x0C | u16 | D_8007C730 | startYaw | Start direction, 12-bit angle (0..4095; e.g. 0, 1024, 2048) **[code][disc]** |
 | 0x0E | u16 | - | - | Padding, 0 |
 | 0x10 | u32 | D_8007C734 | tpage file | File id (index of the table at 0x80061CB0) of the tile page archive `*_TPAGE.MCD` of the level, `0xFFFF` = none. Example: level 1 -> 14 = `SECT0\IB_TPAGE.MCD` **[disc]** |
-| 0x14 | 6 x u32 | D_8007C738 | chunk files | File ids of up to six `*_CHUNK.MCD` archives that hold the map pieces; a tile group of the world grid selects one (table at 0x800234D8). Level 0: `EA, EC, EI, EP, ER, ES`; all other levels use one file, the remaining five are `0xFFFF` **[code][disc]** |
+| 0x14 | 6 x u32 | D_8007C738 | chunk files | File ids of up to six `*_CHUNK.MCD` archives that hold the map pieces; the group of a tile id of the [world grid](world_grid.md) selects one (table at 0x800234D8). Level 0: `EA, EC, EI, EP, ER, ES`; all other levels use one file, the remaining five are `0xFFFF` **[code][disc]** |
 | 0x2C | u32 | D_8007C750 | main file | File id of the district archive `X.MCD` that holds the models (`MODL`), the texture page (`TPGE`) and the message text of the level (level 1 -> 15 = `IB.MCD`; levels 0/16/17 -> `E1/E2/E3.MCD`) **[code][disc]** |
 | 0x30 | u32 | D_8007C754 | max chunk | Largest allowed `MAP0` chunk (plus 8) in bytes: 0x16800 .. 0x24800; `Map_Handler` stops with an error if a chunk is bigger **[code]** |
 | 0x34 | u32 | D_8007C758 | max body | Largest allowed body (header `H[0x48]`) of a map piece: 0x1644 .. 0x61A8 **[code]** |
@@ -55,5 +55,5 @@ the ids at 0x10 name `*_TPAGE.MCD` files, those at 0x14 name `*_CHUNK.MCD` files
 
 ## Open
 - Meaning of the flag bits 3-6 and of the u16 at 0x3C.
-- How the world grid (the 128 x 128 table of cell words at 0x80010000: object number, 12-bit tile id, flags, colour index) is filled: it is not
-  in this file.
+- The world grid (the 128 x 128 table of cell words at 0x80010000) is not in this file: it is the sub file `CMAP` of the main district
+  archive, see [world_grid.md](world_grid.md).

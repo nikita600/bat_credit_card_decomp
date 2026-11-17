@@ -19,6 +19,7 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 | [iff_container.md](iff_container.md) | `FORM`/IFF container and the chunk handler tables |
 | [map_records.md](map_records.md) | Records of the map body: enemies, 3D objects, lights, lifts, enemy type file `NMES` |
 | [level_data.md](level_data.md) | `LEVDATA.BND`: per-level descriptor (files, start, fog, music) |
+| [world_grid.md](world_grid.md) | `CMAP`: the 128 x 128 grid of map pieces, `TINT` colours |
 | [lznp.md](lznp.md) | LZNP compression |
 | [textures.md](textures.md) | Texture pages (`_GFX`: `B`/`T`/`C` chunks) |
 | [models.md](models.md) | Models, skeletons, animation tracks (`MODL`) |

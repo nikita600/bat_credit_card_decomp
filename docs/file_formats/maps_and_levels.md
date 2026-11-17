@@ -4,7 +4,7 @@
 
 A **map** is one square piece of the world: 32768 x 32768 world units, divided into 64 x 64 cells of 512 units. The
 world is a grid of such pieces (the cell word of the world grid keeps a 12-bit tile id, the sub file is found by the low
-8 bits of it). A piece is loaded on demand from the district's `*_CHUNK.MCD`; its textures come from `*_TPAGE.MCD`.
+8 bits of it). A piece is loaded on demand from the district's `*_CHUNK.MCD` (which piece lies where: [world_grid.md](world_grid.md)); its textures come from `*_TPAGE.MCD`.
 Game code: `Map_Setup_2` (0x80030718, loads the sub file), `Map_Handler` (0x8002ED50), `Map_MapAssetSetup` (0x8002F27C,
 the only place that reads the header), `Map_Textures_Setup` (0x8002F5D4).
 Evidence: **[code]** = read in the code, **[disc]** = verified on all 683 maps of the disc.
