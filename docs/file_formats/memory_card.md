@@ -49,30 +49,10 @@ Standard PS1 memory card save header; the game builds it from constants of OVL6 
 
 ## Save slots (the data)
 The data is `0x3900` bytes: three slots of **0x12E0** bytes (`0x38C0`) and 0x40 unused bytes at the end. The slot buffer is one heap block
-(`Memory_Alloc(0x3900)`, `D_80018AE8`). A slot is used when its first halfword is non-zero. Slot fields known from the code (see also
-`docs/raw_offsets_structs.md`, the `SaveSlot` draft) **[code]**:
-
-| Offset | Size | Content |
-|--------|------|---------|
-| 0x0000 | u16 | Used flag (1 after a save) |
-| 0x0004 | 3 x 0x40 | Actor definition records (per the `SaveSlot` draft; `func_8009AEC8` packs the actors) |
-| 0x00C4 | 0xAF0 | Event / trigger records (`func_800BFF28`) |
-| 0x0BB4 | 0x258 | Event groups |
-| 0x0E0C | 3 x u16 | Event counters |
-| 0x0E14 | 4 | Event order |
-| 0x0E3B..0x0E3E | 4 x u8 | Play time: day (shown as `day + 1`), hour (shown as `(hour + 19) % 24`, the game starts at 19:00), minute, second |
-| 0x12C8 | 3 x u32 + u16 | Saved position (x, y, z, angle) (`func_800AB150` / `func_800AB118`) |
-| 0x12D8 | u16 | Sound effect option (volume? [guess], `func_80043030`) |
-| 0x12DA | u16 | Music option (volume? [guess], `func_80040160`) |
-| 0x12DC | u16 | Option (`func_8002CD74`) |
-| 0x12DE | s8 | Option (`D_8006A078`) |
-| 0x12DF | u8 | Option |
-
-The unlisted ranges (`0xC4`..`0xBB4` inner layout, `0xE18`..`0xE3B`, `0xE3F`..`0x12C8`) are written by `func_800A3E30` and `func_8009AEC8` and are
-not mapped yet. **TODO**
-Saving packs the game state into the slot with five functions of the game overlay (`func_8009AEC8`, `func_800A3E30`, `func_800BFF28`,
-`func_800AB150`, `func_800A6474`) and then writes the whole 0x3900 byte buffer, so every save rewrites all three slots. The slot labels in the
-menu are "Day %d, %2.2d:%2.2d:%2.2d" built from the play time (empty slots show the text "Empty").
+(`Memory_Alloc(0x3900)`, `D_80018AE8`). A slot is used when its first halfword is non-zero. Saving packs the game state into the slot with five
+functions of the game overlay and then writes the whole 0x3900 byte buffer, so every save rewrites all three slots. The slot labels in the
+menu are "Day %d, %2.2d:%2.2d:%2.2d" built from the play time (empty slots show the text "Empty"). The layout of a slot is in
+[save_slot.md](save_slot.md).
 
 ## Operations **[code]**
 - **Load** (`func_800177EC`): up to 4 attempts to read the file; success rebuilds the labels. Error 5 (no file) clears the three slots.
