@@ -117,3 +117,32 @@ commands `Light(n).Power +=/-=/=` (`func_800B56FC` and its relatives) change the
 | 0x10 | u8 | b10 | 0..7 [unknown] |
 | 0x11 | u8 | flags | Bit 7 / bit 6: apply `colourB` / `colourA` to the map object's colour table entry. Values 0x03 (71 %), 0x43, 0x83, 0xC3 **[asm][disc]** |
 | 0x12 | u16 | power | **Power**, `>= 0x80` = light on (10 750 records have `0x80`). Changed by the scripts; going from below to `>= 0x80` calls `func_800B540C(n)` (switch on), the per-map setup calls `func_800B5540` for the lights below `0x80` **[asm]** |
+
+## Lift record (20 bytes, `H+0x30`, count `u16[0x60]`)
+
+386 records in 54 of the 683 maps **[disc]**. A lift is a platform that moves between a lower and an upper height; it can
+also be a ceiling (crusher). Creation: `func_800AA9A8` (0x800AA9A8), all lifts of a piece are created by `func_800AABA4` when the
+piece is set up. The record index is the lift number in the script commands `Lift(n).Power +=/-=/=` (power byte),
+`Force Lift(n) to p, spd(s)`, `Lift(n) goes to hgt(h), spd(s)`, `Kill if lift(n) not powered`, `Wait until Lift(n) stops` and
+`Change lift model to m` (`func_800AAC24` .. `func_800AB088`). All in `ovl2_text_800A73C8.c`.
+
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | u32 | slot | Run time: pointer to the file slot of the running lift (0 in all files) **[code][disc]** |
+| 0x04 | u16 | x | Position of the **middle** of the lift inside the piece, 256 .. 32512, always a multiple of 256 **[code][disc]** |
+| 0x06 | u16 | z | Same for z **[code][disc]** |
+| 0x08 | u16 | lower | Lower stop height (world units, 0..6656, multiples of 32) **[code][disc]** |
+| 0x0A | u16 | upper | Upper stop height (1024..8160); `lower <= upper` in all 386 records **[code][disc]** |
+| 0x0C | u8 | width | Width of the footprint in cells (1..15). The footprint starts at `middle - width * 256` **[code]** |
+| 0x0D | u8 | depth | Depth of the footprint in cells (1..15) **[code]** |
+| 0x0E | u8 | push | Argument of `func_800C8E50(player, lift, b, 0xC)` that runs while the lift's flag bit 0 is set (the lift pressed against the player); 0 in 81 %, 0x0A, 0x23, 0x80 ... (probably the damage of being crushed [guess]) **[code]** |
+| 0x0F | u8 | flags | Bit 2 (`0x04`) is set in all records [unknown]. **Bit 5 (`0x20`) = ceiling lift** (187 records): its footprint cells get cell flag bit 3 and the lift number in cell byte 5; otherwise (199 records) cell flag bit 2 and the number in byte 4. Run time bits: bit 0 = pressing on the player, bit 6 (`0x40`) = the player stands on it (carried along); both are cleared every frame (`&= 0xBE`) **[code]** |
+| 0x10 | u8 | power | **Power**, `>= 0x80` = the lift is powered (357 records `0x80`, 19 `0x7F`) **[code][disc]** |
+| 0x11 | u8 | model | Model number `b + 0x160` of the lift (its animations), `0xFF` = none (76 records) **[code]** |
+| 0x12 | u8 | speed | Default speed index: with the speed kind 0 in a script command, the speed is `D_8008EA04[b]` per frame (table of 16 `s32`: 6, 12, 19, 25, 31, 38, 44, 51, 57, 63, 70, 76, 82, 89, 95, 102). Seen: 8 (197), 4 (122), 2, 0x80, 0xFF ... **[code]** |
+| 0x13 | u8 | start | Start height `b << 5` (0..8160) **[code]** |
+
+The speed kind `k` of the script commands: `0` = the record's speed byte, `1..16` = `D_8008EA04[k - 1]`, `0xFF` = jump to the target at once.
+`Force Lift` targets: `0` = the lower height, `1` = the upper height, `0xFF` = toggle. `Lift goes to hgt` uses the point `rec[2] / 256` of the
+way between lower and upper. State machine (`func_800AA59C`): 3 = init, `0x1B` = at rest, `0x1D` = start of a move (plays the model's
+start animation), `0x1C` = moving; `func_800AA86C` adjusts the target height of the lift that is above or below an actor and sets its flag bit 0 / 6.

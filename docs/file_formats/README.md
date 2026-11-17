@@ -17,7 +17,7 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 |------|---------|
 | [mcd_archive.md](mcd_archive.md) | MCD archive: hash-table directory, which archive holds what |
 | [iff_container.md](iff_container.md) | `FORM`/IFF container and the chunk handler tables |
-| [map_records.md](map_records.md) | Records of the map body: enemies, 3D objects, lights, enemy type file `NMES` |
+| [map_records.md](map_records.md) | Records of the map body: enemies, 3D objects, lights, lifts, enemy type file `NMES` |
 | [lznp.md](lznp.md) | LZNP compression |
 | [textures.md](textures.md) | Texture pages (`_GFX`: `B`/`T`/`C` chunks) |
 | [models.md](models.md) | Models, skeletons, animation tracks (`MODL`) |
@@ -47,6 +47,6 @@ The type is detected from the first four bytes (and for text from the sub-file n
 
 ## Open items
 - [ ] `LD` record fields; `W` chunk; meaning of `prio`/`len`/`flags` of sound entries; N chunk word at +0x06 and the exact use of the track count.
-- [ ] `MAP0`: the 20-byte tables at H+0x28 and H+0x30, the 12 and 4-byte tables, unknown bytes of the 3D object record, the 210-byte enemy type record, unknown fields of the enemy record, bytes 6 and 7 of the cell record and the names of the kind values, the 20-byte tables at H+0x28 / H+0x3C, the 12-byte table at H+0x40, the 4-byte table at H+0x44, the `extra` halfword of the texture keys, the block at H+0x20.
+- [ ] `MAP0`: the 20-byte table at H+0x28, the 12 and 4-byte tables, unknown bytes of the 3D object record, the 210-byte enemy type record, unknown fields of the enemy record, bytes 6 and 7 of the cell record and the names of the kind values, the 20-byte tables at H+0x28 / H+0x3C, the 12-byte table at H+0x40, the 4-byte table at H+0x44, the `extra` halfword of the texture keys, the block at H+0x20.
 - [ ] Verify the DEMO format in the demo playback code of OVL2.
 - [ ] Memory card file layout.
