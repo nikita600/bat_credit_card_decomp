@@ -3,7 +3,7 @@
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 
-STACK_ARGS = {'func_80032288': {0: 0}, 'func_8002A81C': {0: 0, 1: 6, 2: 3}}
+STACK_ARGS = {'func_8004B3E4': {1: 0}, 'func_8002B258': {0: 0, 1: 8, 2: 3}, 'func_80032288': {0: 0}, 'func_8002A81C': {0: 0, 1: 6, 2: 3}}
 
 
 def _flash_table(ctx, n=4):
@@ -462,7 +462,321 @@ def minimap_scroll(ctx):
     ctx.w32(ctx.sym['D_800D0730'], rng.choice([0, ctx.cb('MapScrollCb')]))
 
 
+def _menu_at(ctx, addr, n, keys=8):
+    """A HudMenu object at a fixed address: n entries with random flags and keys."""
+    rng = ctx.rng
+    items = ctx.hscratch(0x1C * 8 + 16)
+    for off in range(0, 0x1C * 8, 4):
+        ctx.w32(items + off, rng.getrandbits(32))
+    for i in range(n):
+        ctx.w16(items + 0x1C * i + 0x14, rng.randrange(-2, keys))
+        ctx.w16(items + 0x1C * i, rng.choice([0, 0x4000, 0x2000, 0x6000, 0x4001, 0x2003, rng.getrandbits(16)]))
+    ctx.w32(addr + 4, items)
+    ctx.w16(addr + 8, n)
+    return items
+
+
+def item_find(ctx):
+    """func_8009EC08(menu, mask, key): entries with matching / non matching masks and keys."""
+    rng = ctx.rng
+    m = ctx.hscratch(16)
+    n = rng.choice([0, 1, 2, 5, 8])
+    _menu_at(ctx, m, n)
+    ctx.args[:3] = [m, rng.choice([0x4000, 0x2000, 0x6000, 1, 3, 0, 0xFFFF, rng.getrandbits(16)]),
+                    rng.choice([-2, -1, 0, 1, 2, 3, 7]) & 0xFFFFFFFF]
+
+
+def item_lookup(ctx):
+    """func_8009EC6C(mask, key): the first lookup finds an entry or not, the second likewise (per machine counter)."""
+    rng = ctx.rng
+    vals = [rng.choice([0, 0x80123450, 0x80123470]), rng.choice([0, 0x80123490])]
+
+    def find(m, v=vals):
+        k = getattr(m, 'find_calls', 0)
+        m.find_calls = k + 1
+        return v[k % 2]
+    ctx.rets['func_8009EC08'] = find
+    ctx.args[:2] = [rng.choice([0x4000, 0x2000, 1, 0xFFFF, rng.getrandbits(16)]), rng.choice([0, 3, -1 & 0xFFFFFFFF, 7])]
+
+
+def item_set(ctx):
+    """func_8009ECCC(item, a1, a2, tbl): item may be NULL, key 0..31, masks with the key bit set or clear."""
+    rng = ctx.rng
+    it = ctx.hscratch(0x1C)
+    for off in range(0, 0x1C, 4):
+        ctx.w32(it + off, rng.getrandbits(32))
+    key = rng.randrange(0, 32)
+    ctx.w16(it + 0x14, key)
+    tbl = ctx.hscratch(0x40)
+    for off in range(0, 0x40, 4):
+        ctx.w32(tbl + off, rng.getrandbits(32))
+    bit = 1 << key
+    a1 = rng.getrandbits(32) & ~bit | (bit if rng.random() < 0.5 else 0)
+    a2 = rng.getrandbits(32) & ~bit | (bit if rng.random() < 0.5 else 0)
+    ctx.args[:4] = [it if rng.random() < 0.9 else 0, a1, a2, tbl]
+
+
+def item_refresh(ctx):
+    """func_8009ED34(): the inventory block behind the scene object (+0x38 -> +0x64); item lookups alternate between NULL and entries."""
+    rng = ctx.rng
+    obj = ctx.hscratch(0x40)
+    blk = ctx.hscratch(0x80)
+    for off in range(0, 0x80, 4):
+        ctx.w32(blk + off, rng.getrandbits(32))
+    ctx.w8(blk + 0x27, rng.randrange(0, 32))
+    ctx.w16(blk + 0x24, rng.choice([0, 1, 5]))
+    holder = ctx.hscratch(0x70)
+    ctx.w32(holder + 0x64, blk)
+    ctx.w32(obj + 0x38, holder)
+    ctx.w32(ctx.sym['D_800D26F8'], obj)
+    pat = [rng.choice([0, 0x80123450, 0x80123470]) for _ in range(5)]
+
+    def find(m, v=pat):
+        k = getattr(m, 'find_calls', 0)
+        m.find_calls = k + 1
+        return v[k % 5]
+    ctx.rets['func_8009EC6C'] = find
+
+
+def pane_reset(ctx):
+    """func_8009EE1C(pane): halfword at +0x22 and D_800D2752 get cleared."""
+    rng = ctx.rng
+    a = ctx.hscratch(0x40)
+    for off in range(0, 0x40, 4):
+        ctx.w32(a + off, rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_800D2752'], rng.getrandbits(16))
+    ctx.args[0] = a
+
+
+def panel_text(ctx):
+    """func_8009EE50(sel): sel -1 or an index into the 6 byte rows of D_800D0918; panel phase D_800D275E signed."""
+    rng = ctx.rng
+    _hud_texts(ctx)
+    _tex_block(ctx, 0x400)
+    for i in range(7):
+        for k in range(3):
+            ctx.w16(ctx.sym['D_800D0918'] + 6 * i + 2 * k, rng.randrange(0, 8))
+    for off in range(0, 8, 4):
+        ctx.w32(ctx.sym['D_800D0930'] + off, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D0938'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, -1 & 0xFFFF, 0x1000, 0xFFF, 0x7FFF, 0x8000, 0xF000, rng.getrandbits(16)]))
+    ctx.args[0] = rng.choice([-1 & 0xFFFFFFFF, -1 & 0xFFFFFFFF, 0, 1, 2, 3, 6])
+
+
+def _inventory(ctx):
+    """Scene object -> +0x38 -> +0x64 inventory block with random bytes; returns the block."""
+    rng = ctx.rng
+    obj = ctx.hscratch(0x40)
+    blk = ctx.hscratch(0x80)
+    for off in range(0, 0x80, 4):
+        ctx.w32(blk + off, rng.getrandbits(32))
+    holder = ctx.hscratch(0x70)
+    ctx.w32(holder + 0x64, blk)
+    ctx.w32(obj + 0x38, holder)
+    ctx.w32(ctx.sym['D_800D26F8'], obj)
+    return blk
+
+
+def gadget_screen(ctx):
+    """func_8009F03C(): inventory bytes 0x1C..0x21, three line records, panel phase."""
+    rng = ctx.rng
+    _hud_texts(ctx)
+    _tex_block(ctx, 0x400)
+    _inventory(ctx)
+    for i in range(3):
+        ctx.w16(ctx.sym['D_800D093C'] + 8 * i, rng.randrange(0, 8))
+        ctx.w32(ctx.sym['D_800D093C'] + 8 * i + 4, ctx.hscratch(8))
+    ctx.w32(ctx.sym['D_80071FD8'], ctx.hscratch(8))
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, -1 & 0xFFFF, 0x1000, 0xFFF, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+
+
+def _pane(ctx, n=4):
+    rng = ctx.rng
+    pane = ctx.hscratch(0x30)
+    for off in range(0, 0x30, 4):
+        ctx.w32(pane + off, rng.getrandbits(32))
+    items = ctx.hscratch(0x1C * 8 + 16)
+    for off in range(0, 0x1C * 8, 4):
+        ctx.w32(items + off, rng.getrandbits(32))
+    ctx.w32(pane + 4, items)
+    ctx.w16(pane + 8, n)
+    ctx.w16(pane + 0xA, rng.randrange(0, n) << 8 | rng.choice([0, 0x55, rng.getrandbits(8)]))
+    return pane, items
+
+
+def key_repeat(ctx):
+    """func_8009F348(a0, pane): delay f20 around zero; D_800D2A90 bit 4; the wait call changes D_800D28C5 at the N-th call."""
+    rng = ctx.rng
+    pane, _ = _pane(ctx)
+    ctx.w16(pane + 0x20, rng.choice([0, 1, 2, 15, 0xFFFF, 0xFFFE, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['D_800D2A90'], rng.choice([0, 0x10, 0xFFFFFFEF, rng.getrandbits(32)]))
+    ctx.w8(ctx.sym['D_800D28C5'], rng.getrandbits(8))
+    after = rng.choice([1, 1, 2, 3])
+    addr = ctx.sym['D_800D28C5'] & 0x1fffffff
+
+    def wait(m, after=after, addr=addr):
+        k = getattr(m, 'wait_calls', 0) + 1
+        m.wait_calls = k
+        if k >= after:
+            cur = bytes(m.uc.mem_read(addr, 1))[0]
+            m.uc.mem_write(addr, bytes([(cur + 1) & 0xFF]))
+        return 0
+    ctx.rets['func_800A2A68'] = wait
+    ctx.args[:2] = [rng.getrandbits(32), pane]
+
+
+def pane_clear(ctx):
+    """func_8009F3CC(a0, pane)."""
+    pane, _ = _pane(ctx)
+    ctx.args[:2] = [ctx.rng.getrandbits(32), pane]
+
+
+def pane_update(ctx):
+    """func_8009F3D4(pane): the steps D_800D2750 / D_800D2752 and the position f22 build the +-0x100 boundary."""
+    rng = ctx.rng
+    pane, items = _pane(ctx)
+    step = rng.choice([0, 0, 1, -1, 0x10, -0x10, 0x100, -0x100, 0x7FFF, -0x8000, rng.randrange(-300, 300)])
+    pos_target = rng.choice([0xFF, 0x100, 0x101, 0xFEFF, 0xFF00, 0xFF01, 0, 0x80, 0xFFFF, rng.getrandbits(16)])
+    ctx.w16(ctx.sym['D_800D2752'], step & 0xFFFF)
+    ctx.w16(ctx.sym['D_800D2750'], rng.choice([0, 1, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(pane + 0x22, (pos_target - step) & 0xFFFF)
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, 0xFFFF, 0x1000, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['D_8006A08C'], rng.getrandbits(32))
+    ctx.args[0] = pane
+
+
+def title_pair(ctx):
+    """func_8009F548 / func_8009F580(): the two title strings."""
+    ctx.w32(ctx.sym['D_80071FDC'], ctx.hscratch(8))
+    ctx.w32(ctx.sym['D_80071FE0'], ctx.hscratch(8))
+
+
+def pane_step(ctx):
+    """func_8009F5B8 / func_8009F5E4(a0, pane): the pane position f22 is passed on; the step result is a halfword."""
+    rng = ctx.rng
+    pane, _ = _pane(ctx)
+    ctx.w16(ctx.sym['D_800D2752'], rng.getrandbits(16))
+    ctx.rets['func_800C0C80'] = lambda m, v=rng.choice([0, 1, -1 & 0xFFFFFFFF, 0x10, 0x7FFF, 0x8000]): v
+    ctx.args[:2] = [rng.getrandbits(32), pane]
+
+
+def item_select(ctx):
+    """func_8009F610(item): both lists with flag bits 0x4000 / 0x0002 mixed; the item sits in a list; key halfword at +0x14."""
+    rng = ctx.rng
+    inv = _inventory(ctx)
+    a = _menu_at(ctx, ctx.sym['D_800D0238'], rng.choice([0, 1, 3, 6]))
+    b = _menu_at(ctx, ctx.sym['D_800D041C'], rng.choice([0, 1, 3, 6]))
+    for base in (a, b):
+        for i in range(6):
+            ctx.w16(base + 0x1C * i, rng.choice([0x4000, 0x4002, 0x4003, 0x0002, 0xFFFF, 0, rng.getrandbits(16)]))
+    it = a if rng.random() < 0.5 else b
+    ctx.args[0] = it + 0x1C * rng.randrange(0, 3)
+
+
+def item_toggle(ctx):
+    """func_8009F6A8(item): selection masks at inventory +0x30 / +0x34, halfword +0x24 picks one, key 0..31."""
+    rng = ctx.rng
+    blk = _inventory(ctx)
+    ctx.w16(blk + 0x24, rng.choice([0, 1, 5, 0x8000]))
+    it = ctx.hscratch(0x1C)
+    ctx.w16(it + 0x14, rng.randrange(0, 32))
+    ctx.args[0] = it
+
+
+def level_state(ctx):
+    """func_8009F728 / F768 / F7B4: level byte D_800D28C7 around 0x1A, 0x1D, 0x1E; saved states."""
+    rng = ctx.rng
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0x1A, 0x1D, 0x1E, 0x19, 0x1B, 0x1C, 0x1F, 0, 0xFF, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['D_8006A074'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2760'], rng.getrandbits(32))
+
+
+def tiled_bg(ctx):
+    """func_8009F94C(cx, cy, scale, idx): tile records of 60..255 x 60..255 pixels (few tiles), a primitive buffer for a limited number of quads."""
+    rng = ctx.rng
+    blk = ctx.hscratch(0x200)
+    for off in range(0, 0x200, 4):
+        ctx.w32(blk + off, rng.getrandbits(32))
+    for i in range(8):
+        w = rng.choice([64, 80, 160, 106, 107, 29, 29, rng.randrange(60, 128)])
+        h = rng.choice([60, 80, 120, 79, 81, 239, 239, rng.randrange(60, 128)])
+        u0, v0 = rng.randrange(0, 256 - w), rng.randrange(0, 256 - h)
+        ctx.w8(blk + 16 * i, u0)
+        ctx.w8(blk + 16 * i + 1, v0)
+        ctx.w8(blk + 16 * i + 4, u0 + w)
+        ctx.w8(blk + 16 * i + 9, v0 + h)
+    ctx.rets['Texture_GetUnkOffset'] = lambda m, v=blk: v
+    buf = ctx.hscratch(0x34 * 40 + 0x100)
+    for off in range(0, 0x34 * 40, 4):
+        ctx.w32(buf + off, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8006A098'], buf)
+    q = rng.choice([0, 1, 3, 8, 30, 38, 38, 38])
+    ctx.w32(ctx.sym['D_8006A09C'], buf + 0xB4 + rng.choice([0, 1, 0x34 * q, 0x34 * q + 1, 0x34 * q - 1 if q else 5]))
+    ot = ctx.hscratch(0x900)
+    for off in range(0, 0x900, 4):
+        ctx.w32(ot + off, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
+    ctx.args[:4] = [rng.choice([0, 160, 319, 320, 400, rng.randrange(0, 400)]), rng.choice([0, 120, 239, 240, 300, rng.randrange(0, 300)]),
+                    rng.choice([0x1000, 0x800, 0x2000, 0, -0x1000 & 0xFFFFFFFF, 0x7FFF, -1 & 0xFFFFFFFF, rng.randrange(-0x2000, 0x2000) & 0xFFFFFFFF]),
+                    rng.randrange(0, 8)]
+
+
+def light_path(ctx):
+    """func_8009FCB4(): the two phases, the panel phase (u16) around 0 / ONE."""
+    rng = ctx.rng
+    ctx.w16(ctx.sym['D_800D0958'], rng.choice([0, 0xFFF6, 0x1000 - 10, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_800D0958'] + 2, rng.choice([0, 0xFFF4, 0x7FF4, 0x7FF3, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, 0x1000, 0x1001, 0xFFFF, 0x8000, rng.getrandbits(16)]))
+
+
+def screen_open(ctx):
+    """func_8009FDE4(): current menu pointer D_800D0728 unset or set, any main loop state."""
+    rng = ctx.rng
+    ctx.w32(ctx.sym['D_800D0728'], rng.choice([0, 0, ctx.sym['D_800D0238'], 0x800D0000]))
+    ctx.w32(ctx.sym['Core_State'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8006A074'], rng.getrandbits(32))
+    ctx.rets['func_8009EBB8'] = lambda m, v=rng.choice([0, 3, 0x7FFF, -5]): v & 0xFFFFFFFF
+
+
+def info_window(ctx):
+    """func_8009FEC8(pane): selected item 0..3 (kind bits 4..5 of halfword 4 incl. the unused kind 3), HUD values small."""
+    rng = ctx.rng
+    pane, items = _pane(ctx)
+    for i in range(4):
+        ctx.w16(items + 0x1C * i + 4, rng.getrandbits(16))
+    ctx.w16(pane + 0xA, rng.randrange(0, 4) << 8 | rng.getrandbits(8))
+    for nm in ('D_80071ED0', 'D_80071ED4', 'D_80071ED8', 'D_80072010', 'D_80071DD8', 'D_80071DDC', 'D_80071EBC'):
+        ctx.w32(ctx.sym[nm], rng.choice([0, 1, 99, 0xFFFFFFFF, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['D_80071E7C'], ctx.hscratch(8))
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, 0xFFFF, 0x1000, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.args[0] = pane
+
+
 SETUPS = {
+    'func_8009FEC8': info_window,
+    'func_8009FCB4': light_path,
+    'func_8009FDE4': screen_open,
+    'func_8009F94C': tiled_bg,
+    'func_8009F6A8': item_toggle,
+    'func_8009F728': level_state,
+    'func_8009F768': level_state,
+    'func_8009F7B4': level_state,
+    'func_8009F03C': gadget_screen,
+    'func_8009F348': key_repeat,
+    'func_8009F3CC': pane_clear,
+    'func_8009F3D4': pane_update,
+    'func_8009F548': title_pair,
+    'func_8009F580': title_pair,
+    'func_8009F5B8': pane_step,
+    'func_8009F5E4': pane_step,
+    'func_8009F610': item_select,
+    'func_8009EC08': item_find,
+    'func_8009EC6C': item_lookup,
+    'func_8009ECCC': item_set,
+    'func_8009ED34': item_refresh,
+    'func_8009EE1C': pane_reset,
+    'func_8009EE50': panel_text,
     'func_8009EA08': hud_item_text,
     'func_8009EAB4': hud_item_text,
     'func_8009EB78': hud_menu_walk,

@@ -1178,7 +1178,9 @@ void func_8009D9CC(u8 *pics, int x, int y, u16 scale);
 typedef struct HudItem {
     u16 flags;                   /* 0x00: bit 0 = shown, bit 1 = has value, bit 2 = selected */
     u16 text;                    /* 0x02: index into the text table D_80071DB8 */
-    u8 pad04[0x12];
+    u16 f04;                     /* 0x04: bits 4..5 = kind */
+    u8 pad06[0xE];
+    s16 f14;                     /* 0x14: key / bit index */
     s16 f16;                     /* 0x16 */
     u16 f18;                     /* 0x18: frame counter */
     u8 pad1A[2];
@@ -1194,3 +1196,88 @@ void func_8009EA08(int a, int b, HudItem *it);
 void func_8009EAB4(int a, int b, HudItem *it);
 void func_8009EB78(HudMenu *m);
 int func_8009EBB8(HudMenu *m);
+
+/* ---- text_8009B620 part 2: HUD item lists ---- */
+extern HudMenu D_800D041C FAR_DATA, D_800D0238 FAR_DATA;
+extern s16 D_800D0918[] FAR_DATA;                         /* 3 text indices per entry */
+extern Rect D_800D0930 FAR_DATA;
+extern u8 D_800D0938[] FAR_DATA;
+extern s16 D_800D2752 FAR_DATA;
+HudItem *func_8009EC08(HudMenu *m, u16 mask, s16 key);
+HudItem *func_8009EC6C(u16 mask, s16 key);
+void func_8009ECCC(HudItem *it, u32 a1, u32 a2, const u8 *tbl);
+void func_8009ED34(void);
+void func_8009EE1C(u8 *a);
+void func_8009EE50(int sel);
+void func_8003EAAC(void *a);
+
+/* HUD pane (inventory / gadget list window): item array at +4, selection in the high byte of halfword 0x0A. */
+typedef struct HudPane {
+    u8 pad00[4];
+    HudItem *items;              /* 0x04 */
+    u16 count;                   /* 0x08 */
+    u16 selw;                    /* 0x0A: selected item << 8 */
+    u8 pad0C[0xE];
+    u16 f1A, f1C;                /* 0x1A, 0x1C: running sums of the scroll steps */
+    u8 pad1E[2];
+    s16 f20;                     /* 0x20: repeat delay */
+    u16 f22;                     /* 0x22: scroll position */
+} HudPane;
+typedef struct HudLine { u16 text; u16 pad; const u8 *rgb; } HudLine;
+extern HudLine D_800D093C[] FAR_DATA;
+extern const char *D_80071FD8 FAR_DATA, *D_80071FDC FAR_DATA, *D_80071FE0 FAR_DATA;
+extern u16 D_800D2750 FAR_DATA;
+extern u32 D_800D2A90 FAR_DATA;
+void func_8009F03C(void);
+void func_8009F348(void *a0, HudPane *pane);
+void func_8009F3CC(void *a0, HudPane *pane);
+void func_8009F3D4(HudPane *pane);
+void func_8009F548(void);
+void func_8009F580(void);
+void func_8009F5B8(void *a0, HudPane *pane);
+void func_8009F5E4(void *a0, HudPane *pane);
+void func_8009F610(HudItem *it);
+void func_8009E4D8(HudPane *pane);
+void func_8003EA20(HudItem *it, HudPane *pane);
+void func_8003E994(HudItem *it, HudPane *pane);
+void func_800A2A68(int a);
+void func_800424E8(void);
+
+/* ---- text_8009B620 part 3: pane callbacks ---- */
+extern s32 D_8006A074 FAR_DATA, D_800D2760 FAR_DATA;
+extern HudMenu D_800D048C FAR_DATA;
+void func_80044460(void);
+void func_8003EC60(void);
+void func_8003EC6C(void);
+void Menus_Pop(int a, int b);
+void func_80042028(void);
+void func_8009F6A8(HudItem *it);
+void func_8009F728(void);
+void func_8009F768(void);
+void func_8009F7B4(void);
+void func_8009F834(void);
+void func_8009F85C(void);
+void func_8009F884(void);
+void func_8009F8AC(void);
+void func_8009F8D4(void);
+void func_8009F8FC(void);
+void func_8009F924(void);
+void func_8009F94C(u16 cx, u16 cy, s16 scale, u16 idx);
+extern u16 D_800D0958[2] FAR_DATA;
+extern s16 D_800D0954 FAR_DATA, D_800D0956 FAR_DATA, D_800D043C FAR_DATA, D_800D0258 FAR_DATA;
+extern HudMenu *D_800D0728 FAR_DATA;
+extern s16 D_80062C50[];
+HudMenu *func_8003EC9C(void);
+void func_8003EC80(HudMenu *m);
+void func_8003ECF4(void *menu, int x, int y);
+void func_8003E814(void);
+void func_8009FCB4(void);
+void func_8009FD84(void);
+void func_8009FDE4(void);
+extern u32 D_80071ED0 FAR_DATA, D_80071ED4 FAR_DATA, D_80071ED8 FAR_DATA, D_80072010 FAR_DATA, D_80071DD8 FAR_DATA, D_80071DDC FAR_DATA, D_80071EBC FAR_DATA;
+extern const char D_8008D40C[] FAR_DATA, D_8008D420[] FAR_DATA, D_8008D438[] FAR_DATA;
+extern const char *D_80071E7C FAR_DATA;
+void func_8004B3E4(int x, char *s);
+void func_80042DB0(void);
+void func_80042E54(void);
+void func_8009FEC8(HudPane *pane);

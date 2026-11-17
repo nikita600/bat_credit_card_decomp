@@ -986,3 +986,544 @@ int func_8009EBB8(HudMenu *m)
     }
     return n;
 }
+
+// 0x8009EC08
+/* Finds the entry of the menu whose flags contain all bits of `mask` and whose key (field 0x14) equals `key`; 0 when none. */
+HudItem *func_8009EC08(HudMenu *m, u16 mask, s16 key)
+{
+    HudItem *it = m->items;
+    u16 n = m->count;
+    u16 i;
+
+    if (n != 0) {
+        for (i = 0; i < n; i++, it++) {
+            if ((mask & it->flags) == mask && it->f14 == key) {
+                return it;
+            }
+        }
+    }
+    return 0;
+}
+
+// 0x8009EC6C
+/* Looks the entry up in menu D_800D041C, then (when not found) in D_800D0238. */
+HudItem *func_8009EC6C(u16 mask, s16 key)
+{
+    HudItem *r = func_8009EC08(&D_800D041C, mask, key);
+
+    if (r == 0) {
+        r = func_8009EC08(&D_800D0238, mask, key);
+    }
+    return r;
+}
+
+// 0x8009ECCC
+/* Sets the value of an entry from the byte table `tbl[key]` and marks it shown (bit 0) when bit `key` is set in a1 and
+ * selected-with-value (bit 1) when it is set in a2. */
+void func_8009ECCC(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
+{
+    if (it != 0) {
+        s16 k = it->f14;
+        u32 bit;
+
+        it->f16 = tbl[k];
+        bit = 1 << k;
+        if (a1 & bit) {
+            it->flags |= 1;
+        }
+        if (a2 & bit) {
+            it->flags |= 2;
+        }
+    }
+}
+
+// 0x8009ED34
+/* Refreshes the HUD item lists from the player's inventory block (scene object + 0x64): 22 entries of kind 0x4000 and 16 of
+ * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
+void func_8009ED34(void)
+{
+    u8 *p = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    u16 i = 0;
+    u32 sel = 1 << p[0x27];
+
+    do {
+        func_8009ECCC(func_8009EC6C(0x4000, i), *(u32 *)(p + 0x28), sel, p + 0x38);
+        i++;
+    } while (i < 0x16);
+    if (*(s16 *)(p + 0x24) == 0) {
+        sel = *(u32 *)(p + 0x34);
+    } else {
+        sel = *(u32 *)(p + 0x30);
+    }
+    i = 0;
+    do {
+        func_8009ECCC(func_8009EC6C(0x2000, i), *(u32 *)(p + 0x2C), sel, p + 0x4E);
+        i++;
+    } while (i < 0x10);
+}
+
+// 0x8009EE1C
+/* Calls func_8003EAAC on the pane, clears D_800D2752 and the halfword at +0x22 of the pane. */
+void func_8009EE1C(u8 *a)
+{
+    func_8003EAAC(a);
+    D_800D2752 = 0;
+    *(u16 *)(a + 0x22) = 0;
+}
+
+// 0x8009EE50
+/* Draws the three description lines (texts D_800D0918[sel * 3 + 0..2] at x = 0x26 / 0x7D / 0xD4) with their sprites
+ * on the sliding HUD panel (offset D_800D275E * 250 / ONE) unless sel is -1, then the panel frame sprite. */
+void func_8009EE50(int sel_)
+{
+    s16 sel = sel_;
+    u8 *tex = Texture_GetUnkOffset(7);
+    int ofs = (D_800D275E * 250) / ONE;
+    void *o[6];
+    s16 *e;
+
+    if (sel != -1) {
+        e = D_800D0918 + sel * 3;
+        func_8002B3A4(&o[0], 0x16, ofs + 0xD8, (const TexRect *)(tex + 0xD20), D_80069DEC, 0);
+        Text_Draw(0xFF, 0x26, ofs + 0xD9, D_80071DB8[e[0]]);
+        func_8002B3A4(&o[2], 0x6D, ofs + 0xD8, (const TexRect *)(tex + 0xD40), D_80069DEC, 0);
+        Text_Draw(0xFF, 0x7D, ofs + 0xD9, D_80071DB8[e[1]]);
+        func_8002B3A4(&o[4], 0xC4, ofs + 0xD8, (const TexRect *)(tex + 0xCE0), D_80069DEC, 0);
+        Text_Draw(0xFF, 0xD4, ofs + 0xD9, D_80071DB8[e[2]]);
+    }
+    D_800D0930.y = (D_800D275E * 250) / ONE + 0xD6;
+    func_8002AE54(&o[2], &D_800D0930, (u8 *)Texture_GetUnkOffset(6) + 0x170, D_800D0938, 0x800);
+}
+
+// 0x8009F03C
+/* Draws the gadget selection screen: three columns of gauges (colours from D_800D093C, values from the inventory block
+ * bytes 0x1C..0x21) with their names and values, then the panel frame, the panel text and the right hand sprites;
+ * everything slides with the panel phase D_800D275E. */
+void func_8009F03C(void)
+{
+    u8 *inv = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    int x = 0x28;
+    int y = 0x36;
+    u16 i = 0;
+    u8 *pics;
+
+    func_8009CD04(D_80071FD8);
+    func_8009CDA0();
+    pics = Texture_GetUnkOffset(5);
+    do {
+        u16 a, b;
+        HudLine *ln;
+        s16 sx;
+
+        if (i == 1) {
+            b = inv[0x21];
+            a = inv[0x1E];
+        } else if (i == 2) {
+            b = inv[0x20];
+            a = inv[0x1D];
+        } else {
+            b = inv[0x1F];
+            a = inv[0x1C];
+        }
+        sx = x;
+        ln = &D_800D093C[i];
+        func_8009D0E8(pics, ln->rgb, a, b, sx, (s16)(y + (D_800D275E * 250) / ONE));
+        func_8009D0E8(pics, ln->rgb, a, b, sx, (s16)(y + (D_800D275E * 250) / ONE));
+        Text_Draw(0xFF, (s16)(x - ((D_800D275E * 250) / ONE - 0x14)), (s16)(y + 0xD), D_80071DB8[ln->text]);
+        func_8003DE98(1, (s16)(x - (D_800D275E * 250) / ONE), (s16)(y + 0x66), 0, D_8008D3DC, b);
+        x += 0x3E;
+        i++;
+        y += 0x10;
+    } while (i < 3);
+    func_8009CBC0(pics, 0xF9, 0x16 - (D_800D275E * 250) / ONE);
+    func_8009EE50(2);
+    func_8009D9CC(pics, 0x12, 0x16 - (D_800D275E * 250) / ONE, 0x999);
+    func_8009CEC0(Texture_GetUnkOffset(6));
+}
+
+// 0x8009F348
+/* Key repeat step of a pane: counts the delay in f20 down; at 0 the delay is reloaded with 15 and, unless bit 4 of
+ * D_800D2A90 is set, func_800A2A68(0x3C) is called until D_800D28C5 changes, then func_800424E8. */
+void func_8009F348(void *a0, HudPane *pane)
+{
+    if (pane->f20 > 0) {
+        pane->f20--;
+    } else {
+        u8 old;
+
+        pane->f20 = 0xF;
+        old = D_800D28C5;
+        if ((D_800D2A90 & 0x10) == 0) {
+            do {
+                func_800A2A68(0x3C);
+            } while (old == D_800D28C5);
+            func_800424E8();
+        }
+    }
+}
+
+// 0x8009F3CC
+/* Clears the repeat delay of the pane. */
+void func_8009F3CC(void *a0, HudPane *pane)
+{
+    pane->f20 = 0;
+}
+
+// 0x8009F3D4
+/* Per frame update of a pane: adds the scroll steps D_800D2750 / D_800D2752 to the sums, moves the scroll position and, when it
+ * leaves the +-0x100 range, passes the selection to the previous / next item (func_8003EA20 / func_8003E994) and clears the
+ * step; then draws the panel (func_800C007C at the slid position) and the pane contents. */
+void func_8009F3D4(HudPane *pane)
+{
+    Texture_GetUnkOffset(6);
+    pane->f1A += D_800D2750;
+    pane->f1C += D_800D2752;
+    if (D_800D2752 != 0) {
+        HudItem *it = pane->items + (pane->selw >> 8);
+
+        pane->f22 += D_800D2752;
+        if ((u16)(pane->f22 + 0xFF) >= 0x1FF) {
+            pane->f22 = 0;
+            if (D_800D2752 < 0) {
+                func_8003EA20(it, pane);
+            } else {
+                func_8003E994(it, pane);
+            }
+            D_800D2752 = 0;
+            pane->items[pane->selw >> 8].f18 = 0;
+        }
+    }
+    D_8006A08C += 0x28;
+    func_800C007C(0x9E, 0x55, (D_800D275E * 250) / ONE + 0x16, 0);
+    D_8006A08C -= 0x28;
+    func_8009E4D8(pane);
+}
+
+// 0x8009F548
+/* Pane update, panel text 1, then the title string D_80071FDC. */
+void func_8009F548(void)
+{
+    func_8009F3D4(0);
+    func_8009EE50(1);
+    func_8009CD04(D_80071FDC);
+}
+
+// 0x8009F580
+/* Pane update, panel text 0, then the title string D_80071FE0. */
+void func_8009F580(void)
+{
+    func_8009F3D4(0);
+    func_8009EE50(0);
+    func_8009CD04(D_80071FE0);
+}
+
+// 0x8009F5B8
+/* Asks func_800C0C80 for a scroll step towards the previous item from the pane's position and stores it in D_800D2752. */
+void func_8009F5B8(void *a0, HudPane *pane)
+{
+    D_800D2752 = func_800C0C80(-1, pane->f22);
+}
+
+// 0x8009F5E4
+/* Same towards the next item. */
+void func_8009F5E4(void *a0, HudPane *pane)
+{
+    D_800D2752 = func_800C0C80(1, pane->f22);
+}
+
+// 0x8009F610
+/* Drops the "selected" bit (1) from every entry of kind 0x4000 in both lists, marks the given entry selected and stores its key in
+ * byte 0x27 of the inventory block. */
+void func_8009F610(HudItem *it)
+{
+    u8 *inv = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    HudMenu *m = &D_800D0238;
+    u16 k = 0;
+
+    do {
+        HudItem *e = m->items;
+        u16 i;
+
+        for (i = 0; i < m->count; i++, e++) {
+            if (e->flags & 0x4000) {
+                e->flags &= 0xFFFD;
+            }
+        }
+        m = &D_800D041C;
+        k++;
+    } while (k < 2);
+    it->flags |= 2;
+    inv[0x27] = it->f14;
+}
+
+// 0x8009F6A8
+/* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
+void func_8009F6A8(HudItem *it)
+{
+    u8 *inv = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+
+    func_8003EC6C();
+    if (*(s16 *)(inv + 0x24) == 0) {
+        *(u32 *)(inv + 0x34) ^= 1 << it->f14;
+    } else {
+        *(u32 *)(inv + 0x30) ^= 1 << it->f14;
+    }
+}
+
+// 0x8009F728
+/* Leaves the gadget screen: closes the pane, restores the main loop state from D_8006A074 and calls func_80031D1C. */
+void func_8009F728(void)
+{
+    func_80044460();
+    func_8003EC60();
+    Core_State = D_8006A074;
+    func_80031D1C();
+}
+
+// 0x8009F768
+/* Starts the panel slide-out with func_8009F728 as the finish callback, except on the levels 0x1A, 0x1D and 0x1E. */
+void func_8009F768(void)
+{
+    u8 lvl = D_800D28C7[0];
+
+    if (lvl != 0x1A && (u8)(lvl - 0x1D) >= 2) {
+        func_8009BCB4(func_8009F728);
+    }
+}
+
+// 0x8009F7B4
+/* Finish callback of the other panel: pops the menu, restores the state from D_800D2760 and, on the levels 0x1A, 0x1D, 0x1E,
+ * calls func_8004209C(0x64), otherwise func_80044460. */
+void func_8009F7B4(void)
+{
+    u8 lvl;
+
+    Menus_Pop(0, 0);
+    Core_State = D_800D2760;
+    func_80042028();
+    func_80042E54();
+    lvl = D_800D28C7[0];
+    if (lvl == 0x1A || (u8)(lvl - 0x1D) < 2) {
+        func_8004209C(0x64);
+    } else {
+        func_80044460();
+    }
+}
+
+// 0x8009F834
+/* Starts the panel slide with func_8009F7B4 as the callback. */
+void func_8009F834(void)
+{
+    func_8009BCB4(func_8009F7B4);
+}
+
+// 0x8009F85C
+/* Calls func_8003ECA8 on the menu D_800D0238. */
+void func_8009F85C(void)
+{
+    func_8003ECA8(&D_800D0238);
+}
+
+// 0x8009F884
+/* Starts the panel slide with func_8009F85C as the callback. */
+void func_8009F884(void)
+{
+    func_8009BCB4(func_8009F85C);
+}
+
+// 0x8009F8AC
+/* Calls func_8003ECA8 on the menu D_800D041C. */
+void func_8009F8AC(void)
+{
+    func_8003ECA8(&D_800D041C);
+}
+
+// 0x8009F8D4
+/* Starts the panel slide with func_8009F8AC as the callback. */
+void func_8009F8D4(void)
+{
+    func_8009BCB4(func_8009F8AC);
+}
+
+// 0x8009F8FC
+/* Calls func_8003ECA8 on the menu D_800D048C. */
+void func_8009F8FC(void)
+{
+    func_8003ECA8(&D_800D048C);
+}
+
+// 0x8009F924
+/* Starts the panel slide with func_8009F8FC as the callback. */
+void func_8009F924(void)
+{
+    func_8009BCB4(func_8009F8FC);
+}
+
+// 0x8009F94C
+/* Tiles the screen (320 x 240) with Gouraud textured quads of the sprite `idx` from texture page 2; the brightness of each
+ * corner falls off with its distance from the point (cx, cy): (0x80 - distance, at least 0) + 0x40, times scale / ONE.
+ * The quads go into the ordering table at an offset of 0x800 bytes from the current one. */
+void func_8009F94C(u16 cx, u16 cy, s16 scale, u16 idx)
+{
+    u32 saved = D_8006A08C;
+    u8 *rec;
+    int w, h, x, y;
+
+    D_8006A08C = saved + 0x800;
+    rec = (u8 *)Texture_GetUnkOffset(2) + (idx << 4);
+    w = rec[4] - rec[0];
+    h = rec[9] - rec[1];
+    x = 0;
+    do {
+        y = 0;
+        do {
+            if (D_8006A098 + 0xB4 < D_8006A09C) {
+                u8 *p = (u8 *)D_8006A098;
+                int dx0 = cx - x;
+                int dx1 = cx - (x + w);
+                int dy0 = cy - y;
+                int dy1 = cy - (y + h);
+                int k;
+
+                D_8006A098 = (u32)(p + 0x34);
+                D_80069FC8++;
+                for (k = 0; k < 4; k++) {
+                    int dx = (k & 1) ? dx1 : dx0;
+                    int dy = (k < 2) ? dy0 : dy1;
+                    int v = 0x80 - SquareRoot0((s16)dx * (s16)dx + (s16)dy * (s16)dy);
+                    u8 *c = p + 4 + k * 12;
+
+                    if (v < 0) {
+                        v = 0;
+                    }
+                    v = ((v + 0x40) * scale) / ONE;
+                    c[0] = v;
+                    c[1] = v;
+                    c[2] = v;
+                }
+                p[0xC] = rec[0];
+                p[0xD] = rec[1];
+                p[0x18] = rec[0] + w;
+                p[0x19] = rec[1];
+                p[0x24] = rec[0];
+                p[0x25] = rec[1] + h;
+                p[0x30] = rec[0] + w;
+                p[0x31] = rec[1] + h;
+                *(u16 *)(p + 0x8) = x;
+                *(u16 *)(p + 0xA) = y;
+                *(u16 *)(p + 0x14) = x + w;
+                *(u16 *)(p + 0x16) = y;
+                *(u16 *)(p + 0x20) = x;
+                *(u16 *)(p + 0x22) = y + h;
+                *(u16 *)(p + 0x2C) = x + w;
+                *(u16 *)(p + 0x2E) = y + h;
+                *(u16 *)(p + 0xE) = *(u16 *)(rec + 2);
+                p[3] = 0xC;
+                p[7] = 0x3C;
+                *(u16 *)(p + 0x1A) = *(u16 *)(rec + 6);
+                PRIM_LINK(p);
+            }
+            y += h;
+        } while ((s16)y < 0xF0);
+        x += w;
+    } while ((s16)x < 0x140);
+    D_8006A08C = saved;
+}
+
+// 0x8009FCB4
+/* Moves the background light of the gadget screen on a Lissajous path (two phases advanced by 10 and 12 per call, stored in
+ * D_800D0958; position in D_800D0954 / D_800D0956 around the centre 160, 120) and draws the tiled backdrop there, fading
+ * with the panel phase D_800D275E. */
+void func_8009FCB4(void)
+{
+    int a, b;
+
+    D_800D0958[0] += 0xA;
+    D_800D0958[1] += 0xC;
+    a = D_800D0958[0];
+    b = (s16)D_800D0958[1];
+    D_800D0954 = ((D_80062C50[a & 0xFFF] * 106) >> 12) + 0xA0;
+    D_800D0956 = ((D_80062C50[(b + 0x400) & 0xFFF] * 5) >> 8) + 0x78;
+    func_8009F94C(D_800D0954, D_800D0956, (s16)(ONE - D_800D275E), 0x90);
+}
+
+// 0x8009FD84
+/* Sets up a frame of the gadget screen: func_80044470, func_800A2D10(1), func_8003E814, the backdrop, the menu cursor at (160, 120)
+ * (func_8003ECF4), remembers the current menu in D_800D0728 and advances the panel animation. */
+void func_8009FD84(void)
+{
+    func_80044470();
+    func_800A2D10(1);
+    func_8003E814();
+    func_8009FCB4();
+    func_8003ECF4(0, 0xA0, 0x78);
+    D_800D0728 = func_8003EC9C();
+    func_8009BC20();
+}
+
+// 0x8009FDE4
+/* Opens the gadget screen: resets the lists, refreshes them from the inventory, counts the shown entries of both lists
+ * (D_800D043C / D_800D0258), activates the current menu, switches the main loop to state 9 (remembering the old one in
+ * D_8006A074) and starts the panel slide-in. */
+void func_8009FDE4(void)
+{
+    s32 old;
+
+    func_8004209C(0x15);
+    func_8003EC80(&D_800D041C);
+    if (D_800D0728 == 0) {
+        D_800D0728 = &D_800D041C;
+    }
+    func_8009EB78(&D_800D041C);
+    func_8009EB78(&D_800D0238);
+    func_8009ED34();
+    D_800D043C = func_8009EBB8(&D_800D041C);
+    D_800D0258 = func_8009EBB8(&D_800D0238);
+    func_8003ECA8(D_800D0728);
+    old = Core_State;
+    Core_State = 9;
+    D_800D275E = ONE;
+    D_800D275C = -0x100;
+    D_8006A074 = old;
+}
+
+// 0x8009FEC8
+/* Draws the info window of the selected gadget: the panel (func_800C007C), the description line, then a text built from the
+ * item kind (bits 4..5 of its halfword 4: 0, 1 or 2 pick one of three formats over the HUD values) and a shaded 240 x 120
+ * box at x = 40 under it; the whole window slides with the panel phase D_800D275E. */
+void func_8009FEC8(HudPane *pane)
+{
+    char buf[0x40];
+    u8 col[3];
+    Rect rect;
+    void *out[2];
+
+    func_800C007C(0x76, 0x64, (D_800D275E * 250) / ONE + 0x16, 5);
+    func_8009EE50(-1);
+    if ((pane->selw >> 8) == 1) {
+        func_80042E54();
+    } else {
+        func_80042DB0();
+    }
+    switch ((pane->items[pane->selw >> 8].f04 >> 4) & 3) {
+    case 1:
+        sprintf(buf, D_8008D420, D_80071ED4, D_80071ED8, D_80072010);
+        break;
+    case 0:
+        sprintf(buf, D_8008D40C, D_80071ED4, D_80071ED8, D_80071ED0);
+        break;
+    case 2:
+        sprintf(buf, D_8008D438, D_80071DD8, D_80071DDC, D_80071ED0, D_80071EBC);
+        break;
+    }
+    func_8004B3E4((D_800D275E * 250) / ONE + 0xD8, buf);
+    func_8009CD04(D_80071E7C);
+    col[0] = 0x28;
+    col[1] = 0x28;
+    col[2] = 0x3C;
+    rect.x = 0x28;
+    rect.y = (D_800D275E * 250) / ONE + 0x3C;
+    rect.w = 0xF0;
+    rect.h = 0x78;
+    func_8002B258(out, &rect, col, 0x800);
+}
