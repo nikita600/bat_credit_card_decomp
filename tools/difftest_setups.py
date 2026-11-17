@@ -1321,3 +1321,12 @@ STACK_ARGS.update(_OVL2PL3_STACK_ARGS)
 from difftest_setups_ovl2_player4 import SETUPS as _OVL2PL4_SETUPS, STACK_ARGS as _OVL2PL4_STACK_ARGS    # noqa: E402
 SETUPS.update(_OVL2PL4_SETUPS)
 STACK_ARGS.update(_OVL2PL4_STACK_ARGS)
+from difftest_setups_ovl2_enemies import SETUPS as _OVL2EN_SETUPS, STACK_ARGS as _OVL2EN_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2EN_SETUPS)
+STACK_ARGS.update(_OVL2EN_STACK_ARGS)
+from difftest_setups_ovl2_enemies2 import SETUPS as _OVL2EN2_SETUPS, STACK_ARGS as _OVL2EN2_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2EN2_SETUPS)
+STACK_ARGS.update(_OVL2EN2_STACK_ARGS)
+from difftest_setups_ovl2_enemies3 import SETUPS as _OVL2EN3_SETUPS, STACK_ARGS as _OVL2EN3_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2EN3_SETUPS)
+STACK_ARGS.update(_OVL2EN3_STACK_ARGS)

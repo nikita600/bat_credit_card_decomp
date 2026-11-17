@@ -370,7 +370,7 @@ u16 func_800BFC08(void);
 u16 func_800BFCEC(void);
 void func_800BFD78(void *unused, u8 *obj);
 void func_800BFEDC(void);
-void func_800BFF28(SaveSlot *dst);
+void func_800BFF28(u8 *dst);
 
 /* ---- text_800C0530: info screen (cursor, hint text) and the path node graph ---- */
 /* A hint record (54 bytes, table D_800D1BAC): a text index and two sprite entries. */
@@ -438,7 +438,9 @@ typedef struct PathNode {
     u8 b0F;                      /* 0x0F: bit 7 = side, low bits = step number */
 } PathNode;
 typedef struct PathGraph {
-    u8 pad00[0x210];
+    u8 pad00[2];
+    s16 cell;             /* 0x02: index of the map cell of the graph (MapObj.f02) */
+    u8 pad04[0x210 - 4];
     u16 count;                   /* 0x210: number of nodes */
     u8 pad212[0x244 - 0x212];
     PathNode *nodes;             /* 0x244 */
@@ -452,7 +454,7 @@ void Menus_Push(int unused, u32 menu);
 u32 func_8002DDAC(AssetEntry *entry, u32 buffer);
 void func_800321B0(int a);
 void func_800A71E4(void);
-void func_800C34E4(u32 index, PathGraph *g, PathGraph **outGraph, PathNode **outNode);
+int func_800C34E4(u32 index, PathGraph *g, PathGraph **outGraph, PathNode **outNode);
 u32 func_800C26F0(void *obj);
 u16 func_800C8604(FileSlot *s);
 void func_800C0530(u16 id);
@@ -564,7 +566,7 @@ void func_8004D0F8(u32 count);
 void func_8004DCE8(void);
 int atol(const char *s);
 void func_800A3A20(int a);
-void func_800A6474(SaveSlot *slot);
+void func_800A6474(u8 *slot);
 void func_800A64C4(const char *s);
 void func_800A64F4(const char *s, int idx);
 void func_800A6548(const char *s, int idx);
@@ -819,7 +821,7 @@ void func_8002760C(u8 *a);
 u32 func_800B38FC(Actor *a);
 void func_800B4268(void *a);
 void func_800A0314(void);
-void func_800C3688(void);
+int func_800C3688(void);
 void func_8009291C(Actor *a);
 void func_80092DBC(Actor *a, StartPos *pos);
 u16 func_80092D70(void);
@@ -866,7 +868,7 @@ int func_80027DC4(u8 *a, u32 id, u32 speed);
 int func_800279EC(u8 *a, u32 id, u32 speed);
 void func_80042354(const void *pos);
 void func_800B52C0(int a, u32 b, u32 c, const u8 *tile, void *map);
-void func_800C1E74(int a, int b, int c);
+int func_800C1E74(int a, int b, int c);
 void func_800BD4EC(void);
 u32 func_80092760(Actor *a);
 void func_80096048(Actor *a);
@@ -1027,3 +1029,73 @@ void func_80032DDC(int type);
 void func_80091E60(s16 *out, const Vec3 *pos);
 
 #endif
+
+/* ---- ovl2_enemies: enemies (list of scene objects, sorting, per kind tables) ---- */
+extern char D_8008F664[] FAR_DATA;       /* source file name of the enemy code (assert strings) */
+extern u8 *D_800D2114 FAR_DATA;          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
+extern u16 D_800D1F70[] FAR_DATA;        /* default values of the halfwords at 0x8C of a D_800D2114 record */
+void func_800C1914(u32 *arr, int from, int to, int count);
+typedef s8 (*EnemyCmp)(u32 a, u32 b);
+void func_800C1A7C(u32 *arr, u16 count, EnemyCmp cmp);
+s8 func_800C1B78(FileSlot *a, FileSlot *b);
+u32 func_800C1D30(u32 v);
+void func_800C1D78(void *obj);
+s16 func_800C1D9C(u8 a, u8 b);
+int func_800C1E04(s32 *p);
+u8 func_800C1F28(void *obj, s16 *out, u8 mode);
+u8 func_800C2204(void *obj, u16 noBack, s16 *out);
+void func_800C24F8(s32 *x, s32 *z, s16 a, s16 b);
+int func_800C256C(void *obj, u8 idx, s16 *outA, s16 *outB, void *other);
+int func_800C2E84(const s32 *p);
+int func_800C2EDC(const s32 *a, const s32 *b);
+u32 func_800C2FD8(void *obj, const void *pos);
+int func_800C3010(const s32 *a, const s32 *b, int limit);
+void func_800C33A4(u8 idx, u8 val, PathGraph *g);
+u32 func_800C33D0(const PathNode *n);
+void func_800C33DC(u8 id, u8 depth, PathGraph *g);
+void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);
+int func_8002E3B4_2(const void *a, const void *b) __asm__("func_8002E3B4");
+int func_800B1D18_a(void *obj) __asm__("func_800B1D18");
+extern PathGraph *D_800D2124 FAR_DATA;   /* the path graph whose numbering func_800C3688 built last */
+u32 func_800C303C(FileSlot *s, s16 id, u16 mode);
+void func_800C34B4(void *obj, s16 cell, u8 node);
+void func_800C34D0(void *obj);
+extern u32 D_800D29BC FAR_DATA;
+extern u8 D_800D15D8[] FAR_DATA;         /* table of 40 byte records (halfword 0 = distance) */
+extern u16 D_800D2118[] FAR_DATA;        /* four neighbour cell offsets */
+extern u16 D_800D3DD8 FAR_DATA;
+extern void *D_80069E18 FAR_DATA;        /* level data base (enemy file goes 0x9800 behind it) */
+extern u16 D_8007C75C FAR_DATA;          /* number of world objects */
+extern u8 D_8008F720[] FAR_DATA, D_8008F6CC[] FAR_DATA, D_8008F708[] FAR_DATA;
+u32 func_800C8630(void *obj);
+u32 func_800C8854(void *obj);
+u32 func_800C8B74(void *obj);
+u32 func_800C8BB8(void *obj);
+void func_800C890C(s32 *dist, s16 *ang, void *obj, u16 *flag);
+int func_80092684(FileSlot *slot);
+void func_80041B14(void *obj, int a);
+int func_800A2130(void *obj, void *p, u32 c);
+u32 func_800A31C0(u8 a, u16 b);
+int func_800C76C8(FileSlot *s);
+void func_800C75A4(int a);
+void func_800C7594(int a);
+void func_800C75C4(int a);
+int func_800C3780(void *obj, u8 dirIn, u8 mode);
+int func_800C3A48(void *obj, u8 anim, u16 unused);
+int func_800C3AB0(void *obj, s16 anim, u16 flag);
+int func_800C3B08(void *obj, s16 anim, u16 flag);
+s16 SpuGetNoiseClock_ovl2(void *obj);
+s16 func_800C3C40(void *obj);
+int func_800C41EC(void *obj, u8 anim);
+s16 func_800C4FDC(void *obj);
+int func_800C5000(void *obj, u8 anim);
+extern u8 D_800D2110 FAR_DATA;
+u32 func_800C5C54(u8 col, u8 row, PathGraph *g);
+void func_800C5CE0(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u8 col, u8 row);
+u32 func_800C5644(u8 v, u8 *list, u8 count);
+u32 func_800C56E0(u8 v, const u8 *list, u8 count);
+u32 func_800C8B50(FileSlot *s);
+u32 func_800C8BD4(FileSlot *s);
+u32 func_800C88AC(FileSlot *s);
+void func_800C67BC(void *rec);
+void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power);
