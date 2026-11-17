@@ -22,7 +22,7 @@ Offsets are in the chunk; the global in the third column is where the byte lands
 
 | Offset | Size | Global | Field | Description |
 |--------|------|--------|-------|-------------|
-| 0x00 | u32 | D_8007C724 | flags | Level option bits. Bit 0: use the full-load path for the start (`func_80031D64`) instead of loading the neighbours of the start cell (`func_80033454`); bit 1: passes `8` to that function. Bit 2: map objects are set up by the per-frame map update. Bit 7 (`0x80`): sound state option: the bit itself is passed to `func_80041188` when the sound engine starts, and the player code calls `func_80041188(drop)` per frame only while it is set. Bits 3-6 are set in some levels (`0x38`, `0x48`, `0x4D`) and are not read by the ported code. Values seen: `0x00`, `0x05`, `0x38`, `0x48`, `0x4D`, `0x80`, `0x85`, `0x87`, `0xCD` **[code][disc]** |
+| 0x00 | u32 | D_8007C724 | flags | Level option bits. Bit 0: use the full-load path for the start (`func_80031D64`) instead of loading the neighbours of the start cell (`func_80033454`); bit 1: passes `8` to that function. Bit 2: map objects are set up by the per-frame map update. Bit 7 (`0x80`): sound state option: the bit itself is passed to `func_80041188` when the sound engine starts, and the player code calls `func_80041188(drop)` per frame only while it is set. Bits 3-6 select the **background layers** drawn every frame by `func_800A4334` (OVL2, called from the game loop `func_800A5B0C`) **[asm]**, all positioned from the camera yaw (`GsGetWorkBase+0x10`): bit 3 (`0x08`) `func_800A3E50`: a ring of 7 sprites around the horizon (texture set 6); bit 4 (`0x10`) `func_800A40AC`: a 4 x 3 grid of sky tiles scrolled by yaw and pitch (texture set 9, so these levels also have `textures kind 9` = 32); bit 5 (`0x20`) `func_800A4270`: one backdrop sprite pair (offset `0x3C` minus a camera-dependent value); bit 6 (`0x40`, only checked when bit 5 is clear) `func_800A42B8`: a backdrop sprite whose vertical offset follows the yaw (clamped to 0..0xF0). The exteriors (levels 0, 16, 17) have `0x38` (bits 3, 4, 5); level 18 has `0x48` (bits 3, 6) although it also has kind 9 textures; the interiors with `0x4D` / `0xCD` (levels 8, 10, 11, 13) have bits 3 and 6. Values seen: `0x00`, `0x05`, `0x38`, `0x48`, `0x4D`, `0x80`, `0x85`, `0x87`, `0xCD` **[code][disc]** |
 | 0x04 | u32 | D_8007C728 | startX | Default start position, in **cells of 512 units** of the whole world: `x = (value << 9) + 0x100` **[code]** |
 | 0x08 | u32 | D_8007C72C | startZ | Same for z **[code]** |
 | 0x0C | u16 | D_8007C730 | startYaw | Start direction, 12-bit angle (0..4095; e.g. 0, 1024, 2048) **[code][disc]** |
@@ -54,6 +54,6 @@ the ids at 0x10 name `*_TPAGE.MCD` files, those at 0x14 name `*_CHUNK.MCD` files
 `Map_Textures_Setup` and the second for the map pieces.)
 
 ## Open
-- Meaning of the flag bits 3-6 and of the u16 at 0x3C.
+- Meaning of the u16 at 0x3C.
 - The world grid (the 128 x 128 table of cell words at 0x80010000) is not in this file: it is the sub file `CMAP` of the main district
   archive, see [world_grid.md](world_grid.md).

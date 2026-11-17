@@ -5,7 +5,7 @@
 - Where: `MODL`/`MOD1`/`MOD2` sub files of the district archives and `CLUE.MCD`. 74 forms **[disc]**.
   Game code: `Models_Setup` (0x8003B090), `Model_Handler` (0x8003AEC8), `Model_Setup` (0x8003A734).
 - Chunks: `M<nnn>` model number nnn (decimal, via `Core_NumStrToInt`); `O<nnn>` same layout, bounds scaled by 14 on
-  load (big models); `S<nnn>` skeleton and `W<nnn>` ("WEI", extra per-model data used when drawing [guess]) belong to the model with the same
+  load (big models); `S<nnn>` skeleton and `W<nnn>` ("WEI", skin weights, see below) belong to the model with the same
   number (stored in the 10-slot tables 0x80070CF0 / 0x80070CC0 and linked from the model entry); `N<nnn>` is an
   **animation**, `nnn` is the animation id (0 .. 0x163, table of 0x164 records at 0x80070D20), not a model number. Counts in the scan: M 987, O 148, S 148, W 148, N 1769.
 - `M`/`O` chunk **[code]** (equals the C# notes by the author):
@@ -30,6 +30,30 @@
   Bone commands 0-10 pick how the animation track values (translation along an axis, rotation about X/Y/Z, three
   rotations, a 3-translation, ...) are turned into a matrix. Track format: see below.
 
+## Skin chunk `W<nnn>` ("WEI") **[code][disc]**
+
+Handler `Actor_WEI_Handler` (0x800272C8) keeps the pointer in the 10-slot table `D_80070CC0` (slot number in the model entry); it is used when
+a mocap model is drawn, `func_80028B88` -> `func_80022500` (skinning, `text_a2.c`). Checked on all 148 chunks: the record chain ends exactly at the
+end of the chunk, and the vertex runs partition the vertices of the `M<nnn>` chunk of the same number without gaps or overlaps.
+
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | 6 | magic | `"WEI"`, `0x05`, `0x00` (the same in all chunks; not read by the code) |
+| 0x06 | u16 | bones | Number of bone records (26 or 27 in the game; one matrix per bone is passed by the animation code) |
+| 0x08 | ... | bone records | one per bone, in bone order |
+
+Bone record (8 bytes + 4 bytes per blended vertex):
+
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | u16 | count | Number of vertices that belong rigidly to this bone |
+| 0x02 | u16 | blends | Number of blended vertices that follow |
+| 0x04 | u16 | index | Bone index 0, 1, 2, ... (not read by the code) |
+| 0x06 | u16 | first | Index of the first vertex of the run: vertices `first .. first+count-1` are transformed by this bone's matrix (the runs are not in ascending order of bones) |
+| 0x08 | blends x 4 | blended | `{u16 vertex, u16 weight}`: the vertex (already transformed by its own bone) is transformed again by this bone's matrix and mixed: `out = old * (1 - w) + new * w` with `w = weight >> 4` in 1/4096 (`ONE`). 1008 of 1013 weights are `0x8000`, i.e. one half |
+
+Vertex numbers are those of the model's vertex arrays (`M` chunk); the result goes to the XY list at actor + 0x20 and the Z list at actor + 0x5E8.
+
 ## Animation chunk `N<nnn>` **[code][disc]**
 
 Game code: `Actor_N_Handler` (0x80027404) registers the chunk in the animation table; users `func_800279EC`,
@@ -38,11 +62,11 @@ Game code: `Actor_N_Handler` (0x80027404) registers the chunk in the animation t
 
 | Offset | Size | Field | Description |
 |--------|------|-------|-------------|
-| 0x00 | 4 x u16 **BE** | motion | Stored big endian: the loader swaps the two bytes of each halfword in place. `[0]` and `[1]` are two angles from which the ground speeds of the animation are derived (`func_8002796C`, `func_800279EC`); the word at +4 is cleared by the loader and used as runtime data; `[3]` unknown |
+| 0x00 | 4 x u16 **BE** | motion | Stored big endian: the loader swaps the two bytes of each halfword in place. `[0]` and `[1]` are two angles from which the ground speeds of the animation are derived (`func_8002796C`, `func_800279EC`); `[2]` (+4) is an attack timing in frames (0 in 1127 of 1769 chunks, otherwise 7..20 and at most the frame count in all but 11): the enemy code `func_800C8250` (OVL2) returns it scaled by a percentage byte of the enemy (`value * pct / 100`, default 100) **[asm]**; `[3]` (+6) is 0 in all 1769 chunks and is never read. (The loader's `nAsset_nEntrySetup` swaps all four halfwords and clears a field of the *table record* (`D_80070D20[n]`, 8 bytes: data pointer, u16 at +4), not of the chunk.) |
 | 0x08 | 2 | frames | Length of the animation in frames (the actor's time is a 24.8 fixed number, `time >> 8` = frame) |
 | 0x0A | 2 | keys | Number of key records. **If `keys == frames` there is no key list** |
 | 0x0C | 2 | speed | Step length: advance per tick is `(speed / 20) * scale` (seen: 7680, 9984, 11520, 13056, 15360 = multiples of 256, 30.0, 45.0, 60.0 in 8.8 [guess: frames per second]) |
-| 0x0E | 2 | tracks | Number of tracks, 67 in 1745 chunks, 84 in 24 (equals the number of bone commands of the skeleton + 1 [guess]) |
+| 0x0E | 2 | tracks | Number of tracks in the chain: 67 in 1745 chunks, 84 in 24. This does **not** equal the number of bone commands of the skeletons (29 for the 27-bone skeletons, 28 for the 26-bone ones, 148 checked), so the skeleton walker `func_80029ABC` uses only the first tracks of the chain; what the rest holds is not known **[disc]** |
 | 0x10 | keys x 4 | key list | Absent when `keys == frames`. Record: `u8 frame` (time of the key, ascending), then 3 event bytes |
 | next | ... | tracks | Chain of tracks, see below |
 

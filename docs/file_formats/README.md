@@ -50,7 +50,6 @@ Inside an MCD archive every sub file is one of:
 The type is detected from the first four bytes (and for text from the sub-file name).
 
 ## Open items
-- [ ] meaning of the `LD` flag bits 3-6; `W` chunk; meaning of `prio`/`len`/`flags` of sound entries; N chunk word at +0x06 and the exact use of the track count.
+- [ ] N chunk: what the tracks beyond the skeleton's bone commands (67/84 tracks vs 28/29 commands) hold.
 - [ ] `MAP0`: the 20-byte table at H+0x28, the 12 and 4-byte tables, unknown bytes of the 3D object record, the meaning of the action numbers of the NMES tables, unknown fields of the enemy record, bytes 6 and 7 of the cell record and the names of the kind values, the 20-byte tables at H+0x28 / H+0x3C, the 12-byte table at H+0x40, the 4-byte table at H+0x44, the `extra` halfword of the texture keys, the block at H+0x20.
-- [ ] Verify the DEMO format in the demo playback code of OVL2.
 - [ ] Save slot: meaning of the character record bytes, of most `Var` indices and of the level order flags.
