@@ -8,7 +8,7 @@
  * func_80017978, func_800179B8, func_80017A64, func_80017B74, func_80017E44 and func_80017FE4. */
 #include "ovl6.h"
 
-#define SLOT_SIZE ((int)sizeof(SaveSlot))   /* 0x12E0 */
+#define SLOT_SIZE 0x12E0
 
 // 0x800171E4
 /* Frees the save slot buffer (if there is one) and clears the pointer. */
@@ -66,12 +66,12 @@ void func_8001734C(void)
     char *label = D_80018C9C;
 
     for (i = 0; i < 3; i++) {
-        SaveSlot *slot = (SaveSlot *)(D_80018AE8 + i * SLOT_SIZE);
+        u8 *slot = D_80018AE8 + i * SLOT_SIZE;
 
-        if (slot->used != 0) {
-            int t = slot->playHour + 0x13;
+        if (*(u16 *)slot != 0) {
+            int t = slot[0xE3C] + 0x13;
 
-            sprintf(label, D_80017054, slot->playDay + 1, t % 24, slot->playMin, slot->playSec);
+            sprintf(label, D_80017054, slot[0xE3B] + 1, t % 24, slot[0xE3D], slot[0xE3E]);
         } else {
             strcpy(label, D_80071DE0);
         }
@@ -115,10 +115,10 @@ int func_800174A4(u16 idx, u8 *hdr)
     off = idx * SLOT_SIZE;
     func_8009AEC8(D_80018AE8 + off);
     func_800A3E30(D_80018AE8 + off);
-    func_800BFF28((SaveSlot *)(D_80018AE8 + off));
+    func_800BFF28(D_80018AE8 + off);
     func_800AB150(D_80018AE8 + off);
-    func_800A6474((SaveSlot *)(D_80018AE8 + off));
-    ((SaveSlot *)(D_80018AE8 + off))->used = 1;
+    func_800A6474(D_80018AE8 + off);
+    *(u16 *)(D_80018AE8 + off) = 1;
     func_8002C504();
     tries = 0;
     do {
@@ -235,7 +235,7 @@ u16 func_800179B8(u16 idx)
         CORE_FAIL(D_80017038, 0x21D);
     }
     if (D_80018AEC != -1) {
-        r = ((SaveSlot *)(D_80018AE8 + idx * SLOT_SIZE))->used;
+        r = *(u16 *)(D_80018AE8 + idx * SLOT_SIZE);
     }
     return r;
 }

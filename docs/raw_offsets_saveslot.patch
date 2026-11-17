@@ -1,0 +1,260 @@
+diff --git b/include/game.h a/include/game.h
+index f2d7d01..bb65740 100644
+--- b/include/game.h
++++ a/include/game.h
+@@ -452,6 +452,36 @@ void func_8002CD80(int a);
+ void func_80040130(int a);
+ void func_80043C18(void);
+ void func_800509EC(u32 a);
++/* One save slot / saved game state (0x12E0 bytes). Three of them lie in the card buffer of OVERLAY6 (D_80018AE8);
++ * the same layout is what the loader hands to func_800A6388 / func_800BFFAC / func_8009AE70 (D_80010000).
++ * Sections are written by different overlays (OVL2 player, events, camera, options); the gaps are not mapped yet. */
++typedef struct SaveSlot {
++    u16 used;                    /* 0x00: non-zero when the slot holds a game */
++    u8 pad02[2];
++    u8 actorDefs[3][0x40];       /* 0x04: kind records 0 / 2 / 1 (func_8009AD7C / func_8009AC88) */
++    u8 evRecords[0xBB4 - 0x0C4]; /* 0x0C4: event records (0xAF0 bytes, D_800D2FE0, func_800BFF28); rest not mapped */
++    u8 evGroups[0x258];          /* 0xBB4: event groups (D_800D3AD0) */
++    u16 evCount0;                /* 0xE0C: D_800D1B98 */
++    u16 evCount1;                /* 0xE0E: D_800D1B99 */
++    u16 evCount2;                /* 0xE10: D_800D1B97 */
++    u8 pad0E12[2];
++    u8 evOrder[4];               /* 0xE14: D_800D1B9C */
++    u8 pad0E18[0xE3B - 0xE18];
++    u8 playDay;                  /* 0xE3B: shown as day + 1 */
++    u8 playHour;                 /* 0xE3C: shown as (hour + 19) % 24 */
++    u8 playMin;                  /* 0xE3D */
++    u8 playSec;                  /* 0xE3E */
++    u8 pad0E3F[0x12C8 - 0xE3F];
++    u32 pos12C8, pos12CC, pos12D0;   /* 0x12C8: three words kept in D_800D12F0..F8 (func_800AB118/150) */
++    u16 pos12D4;                 /* 0x12D4: D_800D12FC */
++    u8 pad12D6[2];
++    u16 optSfx;                  /* 0x12D8: func_80043030 (volume?) */
++    u16 optMusic;                /* 0x12DA: func_80040160 (volume?) */
++    u16 opt12DC;                 /* 0x12DC: func_8002CD74 */
++    s8 opt12DE;                  /* 0x12DE: D_8006A078 */
++    u8 opt12DF;                  /* 0x12DF: func_8003D4F0 */
++} SaveSlot;                      /* 0x12E0 */
++
+ void func_8002EDBC(void);
+ void func_8002BC98(void);
+ void func_800926A0(u32 a, int b);
+diff --git b/include/ovl6.h a/include/ovl6.h
+index 93565d0..cf19270 100644
+--- b/include/ovl6.h
++++ a/include/ovl6.h
+@@ -67,9 +67,9 @@ extern u32 D_8006A060 FAR_DATA, D_8006A064 FAR_DATA, D_8006A068 FAR_DATA, D_8006
+ /* Functions of other overlays that pack / reset the game state of a save slot. */
+ void func_8009AEC8(u8 *slot);
+ void func_800A3E30(u8 *slot);
+-void func_800BFF28(u8 *slot);
++void func_800BFF28(SaveSlot *slot);
+ void func_800AB150(u8 *slot);
+-void func_800A6474(u8 *slot);
++void func_800A6474(SaveSlot *slot);
+ 
+ /* This overlay. */
+ void func_80017228(u8 *slot);
+diff --git b/src/reimpl/ovl2/ovl2_text_800A6388.c a/src/reimpl/ovl2/ovl2_text_800A6388.c
+index 72b5b9e..17c323a 100644
+--- b/src/reimpl/ovl2/ovl2_text_800A6388.c
++++ a/src/reimpl/ovl2/ovl2_text_800A6388.c
+@@ -9,35 +9,35 @@
+  * calls Asset_Setup on the second file entry. */
+ void func_800A6388(void *a)
+ {
+-    u8 *p = (u8 *)a;
++    SaveSlot *p = (SaveSlot *)a;
+ 
+     if (!(D_80069D82 & 4)) {
+-        func_80042F70(*(u16 *)(p + 0x12D8));
++        func_80042F70(p->optSfx);
+     }
+     if (!(D_80069D82 & 8)) {
+-        func_800401C4(*(u16 *)(p + 0x12DA));
++        func_800401C4(p->optMusic);
+     }
+     if (!(D_80069D82 & 1)) {
+-        func_80044484((u16)(s8)p[0x12DE]);
++        func_80044484((u16)p->opt12DE);
+     }
+     if (!(D_80069D82 & 2)) {
+-        func_8003D4D8(p[0x12DF]);
++        func_8003D4D8(p->opt12DF);
+     }
+     if (!(D_80069D82 & 0x10)) {
+-        func_8002CD80(*(u16 *)(p + 0x12DC));
++        func_8002CD80(p->opt12DC);
+         Asset_Setup(&D_80061CB0[1]);
+     }
+ }
+ 
+ // 0x800A6474
+ /* Saves the current sound / video settings into the block `slot` (the counterpart of func_800A6388). */
+-void func_800A6474(u8 *slot)
++void func_800A6474(SaveSlot *slot)
+ {
+-    *(u16 *)(slot + 0x12D8) = func_80043030();
+-    *(u16 *)(slot + 0x12DA) = func_80040160();
+-    slot[0x12DE] = D_8006A078;
+-    slot[0x12DF] = func_8003D4F0();
+-    *(u16 *)(slot + 0x12DC) = func_8002CD74();
++    slot->optSfx = func_80043030();
++    slot->optMusic = func_80040160();
++    slot->opt12DE = D_8006A078;
++    slot->opt12DF = func_8003D4F0();
++    slot->opt12DC = func_8002CD74();
+ }
+ 
+ // 0x800A64C4
+diff --git b/src/reimpl/ovl2/ovl2_text_800A73C8.c a/src/reimpl/ovl2/ovl2_text_800A73C8.c
+index e2f2848..e3cdfec 100644
+--- b/src/reimpl/ovl2/ovl2_text_800A73C8.c
++++ a/src/reimpl/ovl2/ovl2_text_800A73C8.c
+@@ -1897,20 +1897,24 @@ int func_800AB088(const u8 *rec, void *obj)
+ /* Copies the five saved words of a save block `a` (0x12C8.. 0x12D4) into the globals D_800D12F0.. . */
+ void func_800AB118(void *a)
+ {
+-    D_800D12F0 = FLD32(a, 0x12C8);
+-    D_800D12F4 = FLD32(a, 0x12CC);
+-    D_800D12F8 = FLD32(a, 0x12D0);
+-    D_800D12FC = FLD16(a, 0x12D4);
++    SaveSlot *s = (SaveSlot *)a;
++
++    D_800D12F0 = s->pos12C8;
++    D_800D12F4 = s->pos12CC;
++    D_800D12F8 = s->pos12D0;
++    D_800D12FC = s->pos12D4;
+ }
+ 
+ // 0x800AB150
+ /* The reverse of func_800AB118: stores the globals D_800D12F0.. into the save block `a`. */
+ void func_800AB150(void *a)
+ {
+-    FLD32(a, 0x12C8) = D_800D12F0;
+-    FLD32(a, 0x12CC) = D_800D12F4;
+-    FLD16(a, 0x12D4) = D_800D12FC;
+-    FLD32(a, 0x12D0) = D_800D12F8;
++    SaveSlot *s = (SaveSlot *)a;
++
++    s->pos12C8 = D_800D12F0;
++    s->pos12CC = D_800D12F4;
++    s->pos12D4 = D_800D12FC;
++    s->pos12D0 = D_800D12F8;
+ }
+ 
+ // 0x800AB18C
+diff --git b/src/reimpl/ovl2/ovl2_text_800BED5C.c a/src/reimpl/ovl2/ovl2_text_800BED5C.c
+index ab90418..dc70229 100644
+--- b/src/reimpl/ovl2/ovl2_text_800BED5C.c
++++ a/src/reimpl/ovl2/ovl2_text_800BED5C.c
+@@ -607,14 +607,14 @@ void func_800BFEDC(void)
+ // 0x800BFF28
+ /* Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three
+  * counters D_800D1B98 / D_800D1B99 / D_800D1B97 as halfwords (+0xE0C / +0xE0E / +0xE10). */
+-void func_800BFF28(u8 *dst)
++void func_800BFF28(SaveSlot *dst)
+ {
+-    Core_CopyTo(dst + 0xC4, D_800D2FE0, 0xAF0);
+-    Core_CopyTo(dst + 0xBB4, D_800D3AD0, 0x258);
+-    Core_CopyTo(dst + 0xE14, D_800D1B9C, 4);
+-    *(u16 *)(dst + 0xE0C) = D_800D1B98;
+-    *(u16 *)(dst + 0xE0E) = D_800D1B99;
+-    *(u16 *)(dst + 0xE10) = D_800D1B97;
++    Core_CopyTo(dst->evRecords, D_800D2FE0, 0xAF0);
++    Core_CopyTo(dst->evGroups, D_800D3AD0, 0x258);
++    Core_CopyTo(dst->evOrder, D_800D1B9C, 4);
++    dst->evCount0 = D_800D1B98;
++    dst->evCount1 = D_800D1B99;
++    dst->evCount2 = D_800D1B97;
+ }
+ 
+ // 0x800BFFAC
+@@ -622,18 +622,18 @@ void func_800BFF28(u8 *dst)
+  * records, groups, order bytes and counters, clears D_800D3DB0 and starts Asset_Setup on D_80061CD8. */
+ void func_800BFFAC(void *buf)
+ {
+-    u8 *src = (u8 *)buf;
++    SaveSlot *src = (SaveSlot *)buf;
+     u8 level;
+     u16 a, b, c;
+ 
+     D_800D1B94 = 0xFF;
+     func_800BEB7C(D_800D28C3[0]);
+-    Core_CopyTo(D_800D2FE0, src + 0xC4, 0xAF0);
+-    Core_CopyTo(D_800D3AD0, src + 0xBB4, 0x258);
+-    Core_CopyTo(D_800D1B9C, src + 0xE14, 4);
+-    a = *(u16 *)(src + 0xE0C);
+-    b = *(u16 *)(src + 0xE0E);
+-    c = *(u16 *)(src + 0xE10);
++    Core_CopyTo(D_800D2FE0, src->evRecords, 0xAF0);
++    Core_CopyTo(D_800D3AD0, src->evGroups, 0x258);
++    Core_CopyTo(D_800D1B9C, src->evOrder, 4);
++    a = src->evCount0;
++    b = src->evCount1;
++    c = src->evCount2;
+     level = D_800D28C3[0];
+     D_800D3DB0 = 0;
+     D_800D1B98 = a;
+diff --git b/src/reimpl/ovl6/ovl6_saveload.c a/src/reimpl/ovl6/ovl6_saveload.c
+index 0957efa..740ad76 100644
+--- b/src/reimpl/ovl6/ovl6_saveload.c
++++ a/src/reimpl/ovl6/ovl6_saveload.c
+@@ -8,7 +8,7 @@
+  * func_80017978, func_800179B8, func_80017A64, func_80017B74, func_80017E44 and func_80017FE4. */
+ #include "ovl6.h"
+ 
+-#define SLOT_SIZE 0x12E0
++#define SLOT_SIZE ((int)sizeof(SaveSlot))   /* 0x12E0 */
+ 
+ // 0x800171E4
+ /* Frees the save slot buffer (if there is one) and clears the pointer. */
+@@ -66,12 +66,12 @@ void func_8001734C(void)
+     char *label = D_80018C9C;
+ 
+     for (i = 0; i < 3; i++) {
+-        u8 *slot = D_80018AE8 + i * SLOT_SIZE;
++        SaveSlot *slot = (SaveSlot *)(D_80018AE8 + i * SLOT_SIZE);
+ 
+-        if (*(u16 *)slot != 0) {
+-            int t = slot[0xE3C] + 0x13;
++        if (slot->used != 0) {
++            int t = slot->playHour + 0x13;
+ 
+-            sprintf(label, D_80017054, slot[0xE3B] + 1, t % 24, slot[0xE3D], slot[0xE3E]);
++            sprintf(label, D_80017054, slot->playDay + 1, t % 24, slot->playMin, slot->playSec);
+         } else {
+             strcpy(label, D_80071DE0);
+         }
+@@ -115,10 +115,10 @@ int func_800174A4(u16 idx, u8 *hdr)
+     off = idx * SLOT_SIZE;
+     func_8009AEC8(D_80018AE8 + off);
+     func_800A3E30(D_80018AE8 + off);
+-    func_800BFF28(D_80018AE8 + off);
++    func_800BFF28((SaveSlot *)(D_80018AE8 + off));
+     func_800AB150(D_80018AE8 + off);
+-    func_800A6474(D_80018AE8 + off);
+-    *(u16 *)(D_80018AE8 + off) = 1;
++    func_800A6474((SaveSlot *)(D_80018AE8 + off));
++    ((SaveSlot *)(D_80018AE8 + off))->used = 1;
+     func_8002C504();
+     tries = 0;
+     do {
+@@ -235,7 +235,7 @@ u16 func_800179B8(u16 idx)
+         CORE_FAIL(D_80017038, 0x21D);
+     }
+     if (D_80018AEC != -1) {
+-        r = *(u16 *)(D_80018AE8 + idx * SLOT_SIZE);
++        r = ((SaveSlot *)(D_80018AE8 + idx * SLOT_SIZE))->used;
+     }
+     return r;
+ }
+diff --git a/include/ovl2.h b/include/ovl2.h
+--- a/include/ovl2.h
++++ b/include/ovl2.h
+@@ -373 +373 @@
+-void func_800BFF28(u8 *dst);
++void func_800BFF28(SaveSlot *dst);
+@@ -569 +569 @@
+-void func_800A6474(u8 *slot);
++void func_800A6474(SaveSlot *slot);

@@ -9,12 +9,8 @@ How to convert a cluster: add/extend the struct (pad fields keep the offsets, `_
 replace the accesses, compare machine code (a struct access must compile to the same bytes: HEAD vs working tree
 `objdump -d`, or `difftest` SKIP identical), then run difftest for the touched functions.
 
-## Done
-- `SaveSlot` (include/game.h, 0x12E0 bytes): slot of the card buffer / saved game state. Sections: used flag, 3 actor
-  kind records (0x04/0x44/0x84), event records 0xC4, groups 0xBB4, counters 0xE0C.., order bytes 0xE14, play time
-  0xE3B..0xE3E, words 0x12C8.., options 0x12D8..0x12DF. Used in ovl6_saveload, ovl2 menu, ovl2 events, ovl2 camera save.
-  Machine code identical for all four files. Not mapped: 0xC4..0xBB4 inner layout, 0xE18..0xE3B, 0xE3F..0x12C8
-  (written by func_800A3E30 / func_8009AEC8; check them next).
+## Drafted (not in the headers)
+- `SaveSlot`: see `docs/raw_offsets_structs.md`; patch `docs/raw_offsets_saveslot.patch` applies it when the headers are free.
 
 ## Candidates, by number of hits (file `base` -> what it is -> struct)
 | hits | where | base | what | plan |
