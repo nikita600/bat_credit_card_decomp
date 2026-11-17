@@ -35,7 +35,7 @@ The output goes into `asm/` and is not committed to git.
 See `.gitignore`. Before committing: run `git status` and make sure there are no images, EXEs, assets, `.s` files, or SDK files.
 
 ## 6. File formats
-Write format descriptions (structure, not data) in `docs/formats.md`.
+Write format descriptions (structure, not data) in `docs/file_formats/`.
 
 ## Real PsyQ objects (optional)
 

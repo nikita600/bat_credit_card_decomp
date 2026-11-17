@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan the MCD archives of an extracted disc and print what docs/formats.md describes.
+"""Scan the MCD archives of an extracted disc and print what docs/file_formats/ describes.
 
 Usage: python tools/scan_formats.py [disc/file_system] [--forms] [--lznp]
 

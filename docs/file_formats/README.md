@@ -1,0 +1,50 @@
+# File formats
+
+Structure only (headers, offsets, fields), never the game data itself.
+
+Sources, in order of trust:
+1. **[code]** read from the ported C in `src/reimpl` (function addresses are given);
+2. **[disc]** checked by scanning the author's own disc image (`tools/scan_formats.py`; counts below are from the
+   NTSC-U disc, `SLUS_003.93`);
+3. **[notes]** taken from the author's older notes/C# toolkit (`BatmanAndRobin_PSX`), not re-derived from code;
+4. **[guess]** inferred, mark as such until checked.
+
+All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF are BE.
+
+## Index
+
+| File | Content |
+|------|---------|
+| [mcd_archive.md](mcd_archive.md) | MCD archive: hash-table directory, which archive holds what |
+| [iff_container.md](iff_container.md) | `FORM`/IFF container and the chunk handler tables |
+| [lznp.md](lznp.md) | LZNP compression |
+| [textures.md](textures.md) | Texture pages (`_GFX`: `B`/`T`/`C` chunks) |
+| [models.md](models.md) | Models, skeletons, animation tracks (`MODL`) |
+| [maps_and_levels.md](maps_and_levels.md) | `MAP0`, tile pages, `LEVDATA.BND` |
+| [text_and_sound.md](text_and_sound.md) | Localisation text, sound banks (`SFX0`) |
+| [misc_forms_and_raw.md](misc_forms_and_raw.md) | `GFXC`, `ZOOM`, demos, STR/XA |
+| [executables_and_saves.md](executables_and_saves.md) | EXE, overlays, save data |
+
+Scanner for the disc: `python tools/scan_formats.py [--forms] [--lznp]`.
+
+## Overview
+
+```
+CD file system (ISO9660)            what it holds
+  SLUS_003.93                       PS-X EXE (main program, see "Executables")
+  MISC/OVERLAY1..6.OVL              code overlays, loaded at runtime
+  MISC/DEMOn.BIN                    attract-mode recordings (1 KB each)
+  GFX0/*.MCD  SECT0/*.MCD ...       MCD archives: named sub files (the main container)
+  SECT0/LEVDATA.BND                 one IFF form with per-level records
+  STR/*.STR  XA/*.XA                streams (movies / audio), standard PS1 formats
+```
+
+Inside an MCD archive every sub file is one of:
+`FORM` (IFF container) | `LZNP` (compressed blob, usually raw pixels) | plain text (localisation) | raw data.
+The type is detected from the first four bytes (and for text from the sub-file name).
+
+## Open items
+- [ ] `GFXC` and `ZOOM` chunk formats; `SFX0` chunk header; `N` animation chunk; `LD` record fields.
+- [ ] Confirm the `MAP0` header and the 28/12/6-byte tables against `core_map.c` and the OVL2 code.
+- [ ] Verify the DEMO format in the demo playback code of OVL2.
+- [ ] Memory card file layout.
