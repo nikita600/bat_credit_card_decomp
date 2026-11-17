@@ -8,7 +8,38 @@
 
 ## Sound banks (`FORM SFX0`) **[code][disc]**
 
-- `FRONTEND.MCD`, `INGAME.MCD`. Chunks `X<nnn>` (sound number nnn, decimal). `SFX_Setup` (0x8003FDA4) reads the sub file,
-  `IFF_Setup`s it with table 0x80062994, `SFX_Handler` (0x8003FC54) passes each chunk to `func_8003F7D4`, which
-  uploads it into SPU memory and returns the handle stored in `Sfx_Handles`. The chunk payload starts with a small
-  header (e.g. `0c 00 00 00 00 ea 02 00 ...`) followed by SPU ADPCM data. **TODO**: header fields.
+- `FRONTEND.MCD`, `INGAME.MCD`; 40 forms **[disc]**. Chunks `X<nnn>`: `nnn` (decimal) is the number of the **first sound** of
+  the bank; a bank with `count` entries defines sounds `nnn` .. `nnn+count-1` (the sum must stay below 0x100).
+  `SFX_Setup` (0x8003FDA4) reads the sub file and walks it with table 0x80062994; `SFX_Handler` (0x8003FC54) passes each
+  chunk to `func_8003F7D4` (0x8003F7D4), which uploads the samples to SPU memory (allocated with `SpuMalloc` on the first
+  bank of a slot, the handle is kept in `Sfx_Handles`) and fills the sound table `D_80080880`.
+- Chunk payload **[code][disc]** (for all 40 banks `8 + count * 0x38 + size` equals the chunk size exactly):
+
+  | Offset | Size | Field | Description |
+  |--------|------|-------|-------------|
+  | 0x00 | 4 | count | Number of sounds in the bank |
+  | 0x04 | 4 | size | Bytes of sample data (the upload rounds it up to a multiple of 64) |
+  | 0x08 | count x 0x38 | entries | One record per sound, below |
+  | 0x08 + count x 0x38 | size | samples | SPU ADPCM, uploaded as one block (starts with a 16-byte silent block) |
+
+  Entry (14 x u32, names from `SfxEntry` in `text_8003EC60.c`):
+
+  | Offset | Field | Meaning in the loader |
+  |--------|-------|------------------------|
+  | 0x00 | prio | Voice priority |
+  | 0x04 | len | Length value kept in the sound record (seen: 2, 12, 15, 32, ... [guess: duration in frames]) |
+  | 0x08 | offset | Start of the sample inside the block; the SPU address is `offset + bank address` |
+  | 0x0C | flags | Copied as is |
+  | 0x10 | vol | Volume (seen: 3608, 2000) |
+  | 0x14 | pitch | Pitch (seen: 500, 700, 1024) |
+  | 0x18 | ar | ADSR attack rate |
+  | 0x1C | aMode | Attack mode; 0 is replaced by 1 |
+  | 0x20 | dr | Decay rate |
+  | 0x24 | sr | Sustain rate |
+  | 0x28 | sMode | Sustain mode; 0 is replaced by 1 |
+  | 0x2C | sl | Sustain level (seen: 15) |
+  | 0x30 | rr | Release rate |
+  | 0x34 | rMode | Release mode; 0 is replaced by 3 |
+
+  (The ADSR fields are the SDK `SpuVoiceAttr` values; the exact meaning of `prio`/`len`/`flags` is decided by the sound
+  engine in `text_8003FF00.c`, not yet written down here.)

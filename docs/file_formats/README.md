@@ -45,7 +45,7 @@ Inside an MCD archive every sub file is one of:
 The type is detected from the first four bytes (and for text from the sub-file name).
 
 ## Open items
-- [ ] `SFX0` chunk header; `N` animation chunk; `LD` record fields.
+- [ ] `LD` record fields; `W` chunk; meaning of `prio`/`len`/`flags` of sound entries; N chunk word at +0x06 and the exact use of the track count.
 - [ ] Confirm the `MAP0` header and the 28/12/6-byte tables against `core_map.c` and the OVL2 code.
 - [ ] Verify the DEMO format in the demo playback code of OVL2.
 - [ ] Memory card file layout.
