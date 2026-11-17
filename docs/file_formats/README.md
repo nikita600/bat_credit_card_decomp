@@ -17,7 +17,8 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 |------|---------|
 | [mcd_archive.md](mcd_archive.md) | MCD archive: hash-table directory, which archive holds what |
 | [iff_container.md](iff_container.md) | `FORM`/IFF container and the chunk handler tables |
-| [map_records.md](map_records.md) | Records of the map body: enemies, 3D objects, lights, lifts, enemy type file `NMES` |
+| [map_records.md](map_records.md) | Records of the map body: enemies, pickups, 3D objects, lifts, lights, texture animations, colour quads, enemy type file `NMES` |
+| [map_scripts.md](map_scripts.md) | Map scripts: layout, interpreter, the 130 script commands |
 | [level_data.md](level_data.md) | `LEVDATA.BND`: per-level descriptor (files, start, fog, music) |
 | [world_grid.md](world_grid.md) | `CMAP`: the 128 x 128 grid of map pieces, `TINT` colours |
 | [memory_card.md](memory_card.md) | Save file on the memory card: header, checksums |
@@ -50,6 +51,8 @@ Inside an MCD archive every sub file is one of:
 The type is detected from the first four bytes (and for text from the sub-file name).
 
 ## Open items
-- [ ] N chunk: what the tracks beyond the skeleton's bone commands (67/84 tracks vs 28/29 commands) hold.
-- [ ] `MAP0`: the 20-byte table at H+0x28, the 12 and 4-byte tables, unknown bytes of the 3D object record, the meaning of the action numbers of the NMES tables, unknown fields of the enemy record, bytes 6 and 7 of the cell record and the names of the kind values, the 20-byte tables at H+0x28 / H+0x3C, the 12-byte table at H+0x40, the 4-byte table at H+0x44, the `extra` halfword of the texture keys, the block at H+0x20.
-- [ ] Save slot: meaning of the character record bytes, of most `Var` indices and of the level order flags.
+Everything the code reads is decoded. What is left has no reader in the EXE or in any overlay (asm scanned), or is a name rather than a format:
+- [ ] `MAP0` cell record byte 6 (0..63, no reader; probably editor data); the meaning of the cell kind values beyond the collision shapes
+  (which kinds are water, ladders, damage ... is behaviour, not layout).
+- [ ] Enemy record bytes 0x0E / 0x0F and flag bit 3; pickup byte 8 (follows the kind, probably an editor template).
+- [ ] Names of the three abilities and of the gadgets (save slot character record, pickup kinds), and of the 16 `TINT` colours.

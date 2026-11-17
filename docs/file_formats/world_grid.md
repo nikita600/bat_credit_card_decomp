@@ -14,8 +14,11 @@ Evidence: **[code]** = read in the ported code, **[disc]** = verified on the 24 
 | `TINT` | same archives | 2048 bytes (one sector) | Colour table: the **first 0x80 bytes** = 32 entries of 4 bytes `{u8 r, u8 g, u8 b, 0}`; `0x80,0x80,0x80` is neutral. The rest is padding |
 
 `CMAP_func` (0x80030D3C, `core_map.c`) loads `CMAP` straight to `0x80010000` (after filling the array with `0xF` words,
-`func_8002EDBC`) and `TINT` into a 0x80 byte table at `0x80072228`. The `CMAP` of the exterior archives `E1`, `E2`, `E3` and of `IU` are byte-identical (checked); each interior has only a few pieces. `INGAME.MCD` has one more `CMAP` (LZNP-packed, 65 536 bytes unpacked); the code that
-loads it was not found. **TODO**
+`func_8002EDBC`) and `TINT` into a 0x80 byte table at `0x80072228`. The `CMAP` of the exterior archives `E1`, `E2`, `E3` and of `IU` are byte-identical (checked); each interior has only a few pieces.
+The Batcomputer overlay (OVERLAY5, `func_80015370`, the fourth entry of its header table) loads the `CMAP` of `SECT1\E1.MCD` (asset entry 48)
+into its work buffer for the city map screen **[code]**.
+`INGAME.MCD` has one more `CMAP` (LZNP-packed): unpacked it is **byte-identical to the `CMAP` of `E1`**. No code loads it from `INGAME.MCD`
+(the only loaders take the district archive or entry 48); it is a spare copy **[disc][code]**.
 
 ## Cell word
 Index of a cell: `x_piece + (z_piece << 7)` where `x_piece = world_x >> 15`, `z_piece = world_z >> 15`
@@ -29,8 +32,8 @@ Index of a cell: `x_piece + (z_piece << 7)` where `x_piece = world_x >> 15`, `z_
 | 16-19 | `0x000F0000` | **Side mask**: bit 0 = west neighbour, bit 1 = east, bit 2 = north, bit 3 = south. When the player enters the cell, `func_80033454` also loads the neighbours whose bit is set (plus the cell itself); the same bits tell the path graph code (`func_800C5DE4`) which sides have a graph to join with the neighbour, and the vehicle code (`func_800AD8AC`) which directions are open. In the exterior most cells have `3` (east-west street), `12` (north-south street) or `0` |
 | 20 | `0x00100000` | Run time flag: the piece of this cell is being loaded (set by `func_8003178C`, cleared when the object is set up). Never set in the files |
 | 21 | - | Unused (0 everywhere) |
-| 22-27 | `0x0FC00000` | 6-bit value 0..41; frequent: 0 (309 cells), 14, 15, 33, 34 (E1). Not read by the ported code. [unknown] **[disc]** |
-| 28-31 | `0xF0000000` | **Colour index**: entry of the `TINT` table (only the first 16 of the 32 entries can be reached) used as the tint of the piece (`obj->f20C = &TINT[word >> 28]`, `Map_Setup`) |
+| 22-27 | `0x0FC00000` | **Minimap symbol**: 6-bit sprite number 0..41 drawn for the cell by the minimap (`func_800328C0`, `text_80031BF0.c`): sprite `n` of texture set 2 at offset `0x920 + n * 16`, numbers 0x27 / 0x28 / 0x29 are drawn as 0x60 / 0x61 / 0x62; tinted with the colour of the cell's group (`D_800627D4`). Frequent: 0 (309 cells), 14, 15, 33, 34 (E1) **[code][disc]** |
+| 28-31 | `0xF0000000` | **Colour index**: entry of the `TINT` table (only the first 16 of the 32 entries can be reached) used as the tint of the piece (`obj->f20C = &TINT[word >> 28]`, `Map_Setup`). The lights of the piece blend their colours with it at set-up (light flags bit 6 / 7, [map_records.md](map_records.md)) |
 
 ## Last cell
 The word of cell 16383 (x = 127, z = 127) is `0x544F4F46`, the ASCII text **`FOOT`**, a footer marker of the file, not a real cell: its object nibble
@@ -43,5 +46,5 @@ is `6` instead of `F` in every `CMAP` on the disc **[disc]**. No piece can be pl
   sub file in the chunk file chosen by the table above **[disc]**.
 
 ## Open
-- Bits 22-27 of the cell word and the second `CMAP` in `INGAME.MCD`.
-- Meaning of the 16 colour entries of a level (they are plain RGB multipliers of the lighting of a piece).
+- Meaning of the 16 colour entries of a level beyond "tint of a piece" (they are plain RGB multipliers; which colour goes with which
+  kind of place is level design, not format).

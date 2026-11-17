@@ -34,7 +34,7 @@ Offsets are in the chunk; the global in the third column is where the byte lands
 | 0x34 | u32 | D_8007C758 | max body | Largest allowed body (header `H[0x48]`) of a map piece: 0x1644 .. 0x61A8 **[code]** |
 | 0x38 | u16 | D_8007C75C | objects | Number of map objects (pieces kept ready at once): 8 in the exterior, 1-4 in the interiors **[code]** |
 | 0x3A | u16 | D_8007C75E | units | Number of map units (load buffers): 5, 4, 3, 2 or 1 **[code]** |
-| 0x3C | u16 | D_8007C760 | - | 6 (exterior), 5, or 4 (the empty levels). [unknown; probably the number of tile page contexts] |
+| 0x3C | u16 | D_8007C760 | tpage contexts | Number of tile page contexts of the level: equal to the number of texture records with kind `0xFF` below in every level that has maps (6 in the exterior, 5 in the interiors), i.e. the most texture keys a piece may use (header `H+0x6A`); 4 in the empty levels, which have none. Not read by the code **[disc]** |
 | 0x3E | u16 | D_8007C762 | textures kind 1 | Number of sprite records for texture set 1 (`TextureHandler`): 200 or 0 (360 in the empty levels) **[code]** |
 | 0x40 | u16 | D_8007C764 | textures kind 4 | Same for set 4: 200 (exterior) or 0 **[code]** |
 | 0x42 | u16 | D_8007C766 | textures kind 3 | Same for set 3: 200 .. 650 **[code]** |
@@ -53,7 +53,6 @@ Offsets are in the chunk; the global in the third column is where the byte lands
 the ids at 0x10 name `*_TPAGE.MCD` files, those at 0x14 name `*_CHUNK.MCD` files **[disc]**. The code uses the first for the texture loader
 `Map_Textures_Setup` and the second for the map pieces.)
 
-## Open
-- Meaning of the u16 at 0x3C.
+## Notes
 - The world grid (the 128 x 128 table of cell words at 0x80010000) is not in this file: it is the sub file `CMAP` of the main district
   archive, see [world_grid.md](world_grid.md).

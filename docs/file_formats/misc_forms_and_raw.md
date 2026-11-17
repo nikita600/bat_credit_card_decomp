@@ -23,7 +23,7 @@
   Each entry is replayed for `count` frames, then the next one is taken. The attract mode stops after 0x12C1 frames at the latest.
   The build also names `DEMO1E..DEMO12E.BIN` (asset table entries 97..108; not on this disc, and the code reads only the first set).
 - Demo scene table `D_80061C48` (EXE, 12 records of 5 bytes, indexed by `D_80069D8C`, which advances modulo 12 after each demo):
-  `[0]` level type bits (to `D_800D28C8`), `[1]` day (to `D_800D28C3`), `[2]` level number (to `D_800D28C7`), `[3]` index of `DEMOn.BIN`
+  `[0]` the character (to `D_800D28C8` = `Var(0x28)`, 0 Batman, 1 Batgirl, 2 Robin), `[1]` day (to `D_800D28C3`), `[2]` level number (to `D_800D28C7`), `[3]` index of `DEMOn.BIN`
   in the asset table `D_80061CB0` (85..96), `[4]` index of the matching `DEMOnE.BIN` entry (unused by the code). Scenes: (type, day, level)
   = (0,0,2) (2,0,7) (0,0,0) (0,0,32) (1,1,1) (2,1,10) (0,1,25) (1,1,5) (0,2,27) (1,2,14) (2,0,15) (0,2,8). The demo also sets `D_800D28A0[0x22] = 1` and
   `[0x57] = 0xA`.

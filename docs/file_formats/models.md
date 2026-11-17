@@ -66,7 +66,7 @@ Game code: `Actor_N_Handler` (0x80027404) registers the chunk in the animation t
 | 0x08 | 2 | frames | Length of the animation in frames (the actor's time is a 24.8 fixed number, `time >> 8` = frame) |
 | 0x0A | 2 | keys | Number of key records. **If `keys == frames` there is no key list** |
 | 0x0C | 2 | speed | Step length: advance per tick is `(speed / 20) * scale` (seen: 7680, 9984, 11520, 13056, 15360 = multiples of 256, 30.0, 45.0, 60.0 in 8.8 [guess: frames per second]) |
-| 0x0E | 2 | tracks | Number of tracks in the chain: 67 in 1745 chunks, 84 in 24. This does **not** equal the number of bone commands of the skeletons (29 for the 27-bone skeletons, 28 for the 26-bone ones, 148 checked), so the skeleton walker `func_80029ABC` uses only the first tracks of the chain; what the rest holds is not known **[disc]** |
+| 0x0E | 2 | tracks | Number of tracks in the chain: 67 in 1745 chunks, 84 in 24. It equals the number of tracks the skeleton's commands consume: the commands 7, 8, 9 and 10 (3-translation and the rotation triples) take **three** tracks each, all others one (`func_80029ABC`). On the disc the 142 skeletons of 28 bones / 29 commands consume exactly 67 tracks, the 6 skeletons of 27 bones / 28 commands exactly 84 **[code][disc]** |
 | 0x10 | keys x 4 | key list | Absent when `keys == frames`. Record: `u8 frame` (time of the key, ascending), then 3 event bytes |
 | next | ... | tracks | Chain of tracks, see below |
 
@@ -75,7 +75,7 @@ Game code: `Actor_N_Handler` (0x80027404) registers the chunk in the animation t
   set actor flags (0x08, 0x08 + timer, 0x40); `0xFC` / `0xFD` set a global mode value (1 / 2); `0xFE` calls `func_8009B030` and
   sets flag 0x100; any other byte is stored in one of three event slots of the actor. The letter `'C'` in a key's bytes is
   looked up by `func_800271EC` (the animation "contact" frame) [guess for the name].
-- **Track** (one per bone command, consumed in the order of the skeleton's commands, see the skeleton `S` chunk above):
+- **Track** (consumed in the order of the skeleton's commands, one per command or three for the commands 7-10, see the skeleton `S` chunk above):
 
   | Offset | Size | Field | Description |
   |--------|------|-------|-------------|
