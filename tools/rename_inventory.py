@@ -41,11 +41,23 @@ COLS = ['module', 'address', 'kind', 'old_name', 'new_name', 'status', 'size', '
 PLACEHOLDER = re.compile(r'^(func|D|jtbl)_([0-9A-Fa-f]{8})(_\w+)?$')
 ADDR_ID = re.compile(r'\b(func|D|jtbl)_([0-9A-Fa-f]{8})\b')
 SYM_LINE = re.compile(r'^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;(?:\s*//\s*(.*))?')
-# "// 0x80090400" then optional comment block(s), then the function header line
+# Address marker line "// 0x80090400" or "/* 0x80090400 */"; the description comment stands either right after it
+# (newer files) or right before it (older files); then the function header line.
 FUNC_DEF = re.compile(
-    r'^//\s*(0x[0-9A-Fa-f]{8})[^\n]*\n((?:\s*/\*.*?\*/[ \t]*\n)*)'
+    r'^(?://|/\*)[ \t]*(0x[0-9A-Fa-f]{8})[^\n]*\n((?:\s*/\*.*?\*/[ \t]*\n)*)'
     r'[ \t]*(?:static\s+|inline\s+|extern\s+)*[\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*(?:__attribute__\(\([^)]*\)\)\s*)?\{',
     re.M | re.S)
+def comment_before(txt, pos):
+    """The /* ... */ block that ends right before position pos (only blank space between), or ''."""
+    head = txt[:pos].rstrip()
+    if not head.endswith('*/'):
+        return ''
+    blk = head[head.rfind('/*'):]
+    if blk.count('/*') != 1 or re.match(r'/\*\s*(cflags|0x[0-9A-Fa-f]{8})', blk):
+        return ''
+    return blk
+
+
 TYPE_DEF = re.compile(r'^\s*(?:typedef\s+(?:struct|union|enum)\s*(?:\w+)?\s*\{|typedef\s+[^;{]+?\b(\w+)\s*;|'
                       r'(?:struct|union|enum)\s+(\w+)\s*\{)', re.M)
 TYPEDEF_CLOSE = re.compile(r'^\}\s*(\w+)\s*;', re.M)
@@ -117,8 +129,9 @@ def main():
             r['kind'] = 'func'
             r['defined_in'] = rel
             r['cname'] = name
-            if d.group(2).strip():
-                r['desc'] = first_sentence(d.group(2))
+            blk = comment_before(txt, d.start()) or d.group(2).strip()
+            if blk:
+                r['desc'] = first_sentence(blk)
 
     # 3. every placeholder mentioned anywhere (data, jump tables, callees)
     files = []
@@ -149,6 +162,11 @@ def main():
             else:
                 cands = by_addr.get(addr, [])
                 mod = cands[0] if len(cands) == 1 else ('main' if 'main' in cands or not cands else cands[0])
+                if not cands and kindp == 'func' and int(hexa, 16) >= 0x8008CC90:
+                    mod = 'ovl?'      # overlay code declared in a main header, overlay not known yet
+            if mod == 'main' and kindp == 'func' and int(hexa, 16) >= 0x8008CC90 and ('main', addr) not in rows:
+                oc = [m for m in by_addr.get(addr, []) if m != 'main']      # EXE code naming an overlay function
+                mod = oc[0] if len(oc) == 1 else 'ovl?'
             r = row(mod, addr, a.group(0))
             if not r['kind']:
                 r['kind'] = {'func': 'func', 'D': 'data', 'jtbl': 'jtbl'}[kindp]
@@ -218,10 +236,12 @@ def main():
         if p:
             for c in ('new_name', 'evidence'):
                 r[c] = p.get(c, '')
+            if p.get('new_name') and p.get('kind') in ('data', 'func', 'jtbl'):
+                r['kind'] = p['kind']      # a decided row keeps the kind that was set by hand
             if p.get('status') in ('proposed', 'confirmed'):
                 r['status'] = p['status']
 
-    order = {m: i for i, m in enumerate(modules.NAMES + ['types'])}
+    order = {m: i for i, m in enumerate(modules.NAMES + ['ovl?', 'types'])}
     out.sort(key=lambda r: (order.get(r['module'], 99), r['address'], r['old_name']))
 
     # statistics
