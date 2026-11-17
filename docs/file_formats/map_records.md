@@ -229,7 +229,9 @@ reference from the record named by the polygon's uv ref instead (`Render_GetUv`,
 
 31 265 records, at most 128 per map **[disc]**. Used by the Gouraud quad handler `func_80020CCC` (`text_a1.c`): the low 7 bits of the
 command's opcode byte select the record, and its four bytes are indices into the colour table of the piece (`obj+0x0C`, the light colours):
-byte 0 is the colour of vertex ref 1, byte 1 of ref 0, byte 2 of ref 2, byte 3 of ref 3 of the command (values 0..120 seen) **[code][disc]**.
+byte `k` is the colour of the command's vertex `v[k]` (values 0..120 seen) **[code][asm][disc]**. (Byte 0 goes to GPU vertex 2, byte 1 to 3,
+byte 2 to 1, byte 3 to 0; the quad's GPU vertices are `v[3], v[2], v[0], v[1]`, see the primitive records in [models.md](models.md#primitive-records-render-commands).
+An earlier version of this line had the order wrong.)
 
 ## Light record (20 bytes, `H+0x3C`, count `u16[0x56]`)
 

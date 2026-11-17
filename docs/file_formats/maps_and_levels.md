@@ -29,7 +29,7 @@ first absolute table (vertices) starts exactly behind the body **[disc]**. All n
 | 0x00 | u32 | body | Offset of the body = 0x84 (**[code][disc]**) |
 | 0x04 | u32 | verts | Vertex X/Y pairs: `s16 x, s16 y`, count `u16[0x4C]` -> `obj+0x23C` |
 | 0x08 | u32 | heights | `s16` heights, one per vertex (`u16[0x4C]` entries) -> `obj+0x240` |
-| 0x0C | u32 | prims | 12-byte primitive records, count `u16[0x4E]` -> `obj+0x234`. Same record as in a model, vertex indices at +0 and +4 |
+| 0x0C | u32 | prims | 12-byte primitive records, count `u16[0x4E]` -> `obj+0x234`. Same record as in a model (render commands, layout in [models.md](models.md#primitive-records-render-commands)); grouped into lists that end with bit 7 of byte 0x0A, the coarse grid points to the start of each list |
 | 0x10 | u32 | cells | **Cell table**: 64 x 64 records of 8 bytes (always 0x8000 bytes) -> `obj+0x22C`. Index: `row * 64 + column` with `column = (x >> 9) & 63`, `row = (z & 0x7FFF) >> 9` |
 | 0x14 | u32 | coarse | **Coarse mesh grid**: 32 x 32 `u32` (always 0x1000 bytes) -> `obj+0x230`. Index `((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)` bytes; `(word >> 4) & 0x1FFF` is the index of a primitive record in `prims`, `0x1FFF` = none (`0x1FFFFFF0` in empty cells) |
 | 0x18 | u32 | nodes | **Path nodes**: 16-byte records, count `u16[0x54]` -> `obj+0x244`. `s32 x, s32 z` (relative to the piece), up to 4 neighbour node indices at +0x0A..+0x0D (0xFF = none). Only the camera mode 0x54 uses it: the cell's byte 1 (when not 0xFF) is the node number (`ovl2_text_800A73C8.c`). In the data byte 1 is often larger than the node count, so it is a general zone number first, see the cell record |

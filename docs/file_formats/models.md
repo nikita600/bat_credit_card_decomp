@@ -17,7 +17,7 @@
   | 0x04 | 1 | texture | Texture set letter (same codes as above); selects the page of the model |
   | 0x06 | 12 | bounds | 6 x s16 bounding values; the game keeps the first three as they are and the last three negated [guess: max/min corners] |
   | 0x12 | 2 | flag | Non-zero: an extra 6-byte-per-vertex array exists (`arr6`) |
-  | 0x14 | size x 12 | primitives | 12-byte records (polygons) |
+  | 0x14 | size x 12 | primitives | 12-byte render commands, see "Primitive records" below |
   | next | count x 4 | vertices XY | pairs of s16 |
   | next | count x 2 | vertices Z | s16 |
   | next | count x 6 | extra array | present only if `flag != 0`; the formula in the code is `verts + count*6` |
@@ -29,6 +29,62 @@
   `s16 parent`, `u8 ncmd` at +3, `u8 cmds[4]` at +4, two 4x3 matrices (`local` at +8, `after` at +0x28), 8 extra bytes at +0x48.
   Bone commands 0-10 pick how the animation track values (translation along an axis, rotation about X/Y/Z, three
   rotations, a 3-translation, ...) are turned into a matrix. Track format: see below.
+
+## Primitive records (render commands) **[code][asm][disc]**
+
+The 12-byte records of an `M`/`O` chunk and of the `MAP0` table `H+0x0C` are the same thing: commands of the render core
+`Core_Render` (0x80020010, `text_a1.c`). Checked on the 1135 `M`/`O` chunks (45 363 records) and the 683 maps (1 885 211 records) of the disc.
+
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | 4 x u16 | v[0..3] | Vertex indices into the vertex arrays (XY list and Z list). Triangles use `v[0..2]`; `v[3]` is 0 in all triangles. Bit 15 of `v[3]` switches the colour source to the global table `D_800D2ED8` (masked off before the vertex lookup; never set on the disc) |
+| 0x08 | u16 | uv | uv reference: `page = uv >> 13`, `index = uv & 0x1FFF`; the record is entry `index` (16 bytes) of uv table `page` (see below). With handler flag `0x1000` the value is instead the number of a 12-byte texture animation record of the map (`H+0x40`, [map_records.md](map_records.md)) and that record's `cur` field (+6) is used as the uv reference (`Render_GetUv`) |
+| 0x0A | u8 | op | Low 7 bits: colour index, `colours + index * 4` is handed to the handler (for maps the light colour table of the piece, `obj+0x0C`, values 0..120; for models a per-draw block, values 0..20). For the Gouraud handlers `0x18` / `0x22` it is the number of a 4-byte colour index record (`H+0x44`) instead (all 74 172 below the map's count). **Bit 7 = last command**: `Core_Render` stops after it |
+| 0x0B | u8 | handler | Index of an 8-byte entry `{handler, flags}` of the command table at 0x800226E8 (pointer at `D_80069D58`, 0x71 entries); a value of 0x71 or more is drawn as entry 0x2C |
+
+- **Lists.** A model is one list: in all 1135 chunks only the last record has bit 7. A map is many short lists (346 773 on the disc):
+  every non-empty word of the coarse grid (`H+0x14`) points to the first record of a list (all 346 090 checked), and the ray walker
+  (`core_RayCone.c`) draws one list per entry it collects. The last record of every map has handler `0x11` and uv page 7, a terminator
+  that is never drawn (its vertex indices are not valid).
+- **uv record** (16 bytes): halfwords `uv0, clut, uv1, tpage, uv2, -, uv3, -` (`u` low byte, `v` high byte); `func_80020ED0` reads the
+  same record as a box `u0, v0 .. u1, v2`. uv table `page` is `RenderReq.params[page]`: for maps the `MBX` records of the tile page of
+  texture key `page` (`H+0x6C`, pages 0..5; every index is below the key's MBX count, 1 857 079 records checked); models use page 0 only,
+  the uv table of the model entry (`params[0]`, [guess: the sprite records of the model's texture set built from the `B` chunk, see
+  [textures.md](textures.md)]). 516 of the 517 map records with flag `0x1000` whose number is not below the map's animation count are
+  in maps with no animation records at all; a viewer can fall back to the plain uv reference there.
+- **Handler flags** (low half of the table entry, ORed with the request mask `RenderReq+0x48`: `0x0040` for models, `0x0480` for map
+  pieces; the high half of the entry must share a bit with the high half of the mask or the command is skipped, both callers use `0xFFFF`):
+
+  | Bit | Meaning |
+  |-----|---------|
+  | `0x0007` | Triangles: rotation of the uv corners (`func_800207D0`); scrolling quad: shift of the scroll speed; flicker quad: row of the vertex order table |
+  | `0x0040` | Never subdivide (set for every model draw by the mask) |
+  | `0x0080` | Triangles: the mirrored uv corner table (set for every map triangle by the mask) |
+  | `0x0200` | Always subdivide by one level |
+  | `0x0800` | Semi-transparent (GPU code bit 1) |
+  | `0x1000` | uv reference through the texture animation record |
+  | `0x4000` | Quads: swap the uv of corners 0/1 and 2/3 (horizontal mirror); triangles: take the other three corners of the uv quad |
+  | `0x8000` | Backface cull (drop when `NCLIP < 0`); without it a primitive in depth slot 0 is dropped |
+
+- **Handlers** (address, primitive):
+
+  | Entries | Handler | Primitive |
+  |---------|---------|-----------|
+  | even `0x00`-`0x0E`, even `0x30`-`0x42`, even `0x48`-`0x5A` and `0x5E`-`0x70`, `0x20` | `RenderPolys` 0x8002060C (`0x20` through `RenderPolys_2`) | Textured quad `POLY_FT4`, one colour |
+  | odd `0x01`-`0x0F`, odd `0x31`-`0x3B`, odd `0x47`-`0x5D` | `func_80020934` | Textured triangle `POLY_FT3` |
+  | `0x18`, `0x22` | `func_80020CCC` | Gouraud textured quad `POLY_GT4`, four colours from the colour index record `op & 0x7F` |
+  | even `0x10`-`0x16`, even `0x24`-`0x2A` | `func_80020D7C` | Gouraud quad with random brightness and the vertex y moved by a wave table (flicker / water) |
+  | `0x1E`, `0x2C`, `0x2E` | `func_80020F78` | Textured quad whose v scrolls, wrapped in a texture window |
+  | `0x44` | `func_80020AA0` | Textured quad, uv reference moved by the request's uv offset |
+  | `0x1A` | 0x80025AC8 | Draws nothing (stores one word to the handler's scratch block) |
+  | `0x11`, `0x1C` and the other entries with flags 0 | `func_80025AD4` / 0 | Never called (high half 0). `0x11` also occurs inside 202 model lists |
+
+  The high halves `0x0001`..`0x0200` of the entries `0x48`-`0x70` would let a caller switch groups of polygons off with the mask; no
+  known caller does.
+- **Vertex order.** Quads: GPU vertices 0, 1, 2, 3 = `v[3], v[2], v[0], v[1]` with the uv corners `uv0, uv1, uv2, uv3` of the uv record
+  (before the `0x4000` swap), so `v[3]-v[2]` and `v[0]-v[1]` are opposite edges. Triangles: GPU vertices `v[2], v[1], v[0]`, uv corners
+  picked by the flags `0x7` / `0x80` / `0x4000` (table in `func_800207D0`). Byte `k` of a colour index record is the colour of vertex `v[k]`.
+- Near the camera a quad is split into 2 x 2 (depth below 0x600) or 4 x 4 (below 0x300) quads (`text_a2.c`) unless flag `0x40` is set.
 
 ## Skin chunk `W<nnn>` ("WEI") **[code][disc]**
 
