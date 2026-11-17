@@ -20,6 +20,7 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 | [map_records.md](map_records.md) | Records of the map body: enemies, 3D objects, lights, lifts, enemy type file `NMES` |
 | [level_data.md](level_data.md) | `LEVDATA.BND`: per-level descriptor (files, start, fog, music) |
 | [world_grid.md](world_grid.md) | `CMAP`: the 128 x 128 grid of map pieces, `TINT` colours |
+| [memory_card.md](memory_card.md) | Save file on the memory card: header, checksums, save slots |
 | [lznp.md](lznp.md) | LZNP compression |
 | [textures.md](textures.md) | Texture pages (`_GFX`: `B`/`T`/`C` chunks) |
 | [models.md](models.md) | Models, skeletons, animation tracks (`MODL`) |
@@ -51,4 +52,4 @@ The type is detected from the first four bytes (and for text from the sub-file n
 - [ ] meaning of the `LD` flag bits 3-6; `W` chunk; meaning of `prio`/`len`/`flags` of sound entries; N chunk word at +0x06 and the exact use of the track count.
 - [ ] `MAP0`: the 20-byte table at H+0x28, the 12 and 4-byte tables, unknown bytes of the 3D object record, the meaning of the action numbers of the NMES tables, unknown fields of the enemy record, bytes 6 and 7 of the cell record and the names of the kind values, the 20-byte tables at H+0x28 / H+0x3C, the 12-byte table at H+0x40, the 4-byte table at H+0x44, the `extra` halfword of the texture keys, the block at H+0x20.
 - [ ] Verify the DEMO format in the demo playback code of OVL2.
-- [ ] Memory card file layout.
+- [ ] Memory card: the unmapped ranges inside a save slot (`0xC4`..`0xBB4` inner layout, `0xE18`..`0xE3B`, `0xE3F`..`0x12C8`).

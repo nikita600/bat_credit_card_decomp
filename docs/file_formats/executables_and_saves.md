@@ -9,5 +9,4 @@
 
 ## Save data (memory card)
 
-- Slot structure: see `docs/raw_offsets_structs.md` (`SaveSlot`, 0x12E0 bytes; three slots in the OVL6 card buffer).
-  File-level layout of the card (header, icon, block use): **TODO**, `ovl6_saveload.c`.
+See [memory_card.md](memory_card.md).
