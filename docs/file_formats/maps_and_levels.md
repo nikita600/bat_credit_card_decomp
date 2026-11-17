@@ -35,7 +35,7 @@ first absolute table (vertices) starts exactly behind the body **[disc]**. All n
 | 0x18 | u32 | nodes | **Path nodes**: 16-byte records, count `u16[0x54]` -> `obj+0x244`. `s32 x, s32 z` (relative to the piece), up to 4 neighbour node indices at +0x0A..+0x0D (0xFF = none). Only the camera mode 0x54 uses it: the cell's byte 1 (when not 0xFF) is the node number (`ovl2_text_800A73C8.c`). In the data byte 1 is often larger than the node count, so it is a general zone number first, see the cell record |
 | 0x1C | u32 | end | Size of the chunk (equal to the chunk size in all maps **[disc]**) |
 | 0x20 | u32 | points | Record block of unknown size (128-1100 bytes) -> `obj+0x258`; starts with a 0x80-byte part, then 6-byte records `{u8 x(*128), u8 z(*128), u8 y(*32), ?, u8 flags (0x20 = active), u8 event}` as walked by `func_800BFD78` (clue/pick-up points) **[code, partly]** |
-| 0x24 | u32 | enemies | (body) 36-byte **enemy records**, count `u16[0x58]` -> `obj+0x238` (`ovl2_enemies.c`, creates enemy `idx` from record `idx`) |
+| 0x24 | u32 | enemies | (body) 36-byte **enemy records** (layout in [map_records.md](map_records.md)), count `u16[0x58]` -> `obj+0x238` (`ovl2_enemies.c`, creates enemy `idx` from record `idx`) |
 | 0x28 | u32 | objrec | (body) 20-byte records, count `u16[0x5A]` -> `obj+0x248` (handed to `func_80038930` together with the objects below; contents unknown) |
 | 0x2C | u32 | objects | (body) 28-byte **3D object records**, count `u16[0x5C]` -> `obj+0x24C` (`HOST_REC` in `text_80031BF0.c`) |
 | 0x30 | u32 | lifts | (body) 20-byte **lift / platform records**, count `u16[0x60]` -> `obj+0x250` (`PLAT_ENT` in `ovl2_text_800A73C8.c`; first word is a pointer) |
