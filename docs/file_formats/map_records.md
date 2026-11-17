@@ -47,10 +47,49 @@ Spawning: `func_800C53B4` (0x800C53B4, `ovl2_enemies.c`) creates the enemy `idx`
 unported part of OVERLAY2 may use them.)
 
 ### Enemy type file `NMES`
-- `INGAME.MCD` sub file `NMES`, 10240 bytes (the loader refuses a file larger than 0x2800), raw data, no IFF.
-- Records of **210 bytes** (0xD2); `Asset_Load_Enemies` copies `list[i] * 210` for every used type. The records 26..35 (offset
-  0x1554, 10 x 210 = 0x834 bytes) are the fixed set for the levels 0 and 0x10 / 0x11 (screens / bonus levels).
-- The layout inside a type record is not documented yet. **TODO** (`func_800C1D9C`, `func_800C67BC`, `func_800C5644` read it).
+The behaviour of an enemy type: which animations it uses and how it chooses its next action. The enemy record's `type` field
+(`+0x1A`) selects the record. Game code: `Asset_Load_Enemies` (0x800C5728, loads and copies), `func_800C1D9C` (animation lookup),
+`func_800C303C` (random action), `func_800C67BC` (reset) in `ovl2_enemies.c`; the helpers `func_800C5644` / `func_800C56E0` keep the
+list of types used by the level. Evidence: **[code]**, **[disc]** (all 47 records parsed), **[guess]**.
+
+- `GFX0/INGAME.MCD`, sub file `NMES`, raw (no IFF), 10240 bytes = **48 records of 210 bytes (0xD2)** + 160 unused bytes. Records 0..46 are
+  filled (47 records); the loader refuses a larger file (`> 0x2800`).
+- Record index = enemy type. Type 0 is a neutral dummy (every table is `{9, 255}`, nearly all animations `-1`). The types that occur in the map files
+  are 1..46 (e.g. the exterior city pieces use 26..34, `IB` 6/9/15/16/19) **[disc]**.
+- **Loading**: for normal levels only the records of the types that occur in the level's enemy records are copied (in order of first
+  appearance) into a table `D_800D2114`, and the `type` field of every enemy record of the level is replaced by the index in that table.
+  For the levels 0, 16 and 17 (the exterior city) the loader instead copies the **10 records 26..35** (offset `0x1554` = 26 x 210, size
+  `0x834`) to the start of the table and does not rewrite the type field, although the exterior enemy records carry the types 26..34
+  and the lookups use `table + type * 210`. How these two fit together is not clear (an index beyond the 10 copied records, or an adjustment
+  I did not find) **[unknown]**.
+
+### Type record (210 bytes)
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | 4 | tint | `{80 80 80 00}` in 13 of the 47 records, others `60 80 A0`, `C0 C0 80`, ...: the same pattern as the `TINT` colours, probably an RGB colour factor of the enemy [guess]. Not read by the ported code |
+| 0x04 | 8 | table 0x1D | **Weighted action table** (4 pairs), see below |
+| 0x0C | 18 | table 0x1E | 9 pairs |
+| 0x1E | 16 | table 0x1F | 8 pairs |
+| 0x2E | 16 | table 0x20 | 8 pairs |
+| 0x3E | 14 | table 0x21 | 7 pairs |
+| 0x4C | 12 | table 0x22 | 6 pairs |
+| 0x58 | 8 | table 0x23 | 4 pairs |
+| 0x60 | 12 | table 0x24 | 6 pairs |
+| 0x6C | 12 | table 0x25 | 6 pairs |
+| 0x78 | 6 | table 0x26 | 3 pairs |
+| 0x7E | 6 | table 0x27 | 3 pairs |
+| 0x84 | 8 | table 0x28 | 4 pairs |
+| 0x8C | 35 x s16 | anims | **Animation numbers** by action number `a` (0..34); `-1` = use the default `D_800D1F70[a]` of the overlay. The numbers are ids of animation chunks `N<nnn>` (see [models.md](models.md)), up to 350. `func_800C1D9C(a, type)` returns the value |
+
+**Weighted action table** (`func_800C303C`): the table id (0x1D .. 0x28) is passed in by the enemy's state function. A table is a list of pairs
+`{u8 value, u8 limit}` with ascending cumulative limits, the last real pair has the limit `255`; unused pairs at the end are `{255, 0}`.
+The function takes `r = random % 255 + 1` (1..255) and returns the `value` of the first pair whose limit is at least `r`, sets the
+enemy's state to `0x1C` (or, in mode 1, returns the first value and sets state `0x29`). The value is the next action of the enemy. Example
+(type 1): table 0x1E = `{51 until 1, 14 until 60, 16 until 100, 15 until 140, 21 until 160, 19 until 200, 16 until 255}`, i.e. action 14 with
+probability 59/255, action 16 with 40/255 + 55/255 ... Example of a type without behaviour (type 0): `{9, 255}` = always action 9.
+When the enemy has been hit (object flag `0x4000000`) `func_800C67BC` resets the four tables at `0x04`, `0x3E`, `0x4C` and `0x84` to
+`{0, 1}, {9, 255}` (action 0 with probability 1/255, otherwise action 9) **[code]**.
+The meaning of the individual action numbers (14 .. 21, 30 .. 51 ...) is not documented yet. **TODO**
 
 ## 3D object record (28 bytes, `H+0x2C`, count `u16[0x5C]`)
 
