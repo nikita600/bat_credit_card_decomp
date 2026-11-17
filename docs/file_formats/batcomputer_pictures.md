@@ -31,8 +31,8 @@ Compression of every chunk: the plain LZSS stream of [lznp.md](lznp.md) **withou
 ## `FORM GFXC`: clue photograph **[code][disc]**
 
 - Where: `GFX0/CLUE.MCD`, sub files `SML1`, `SML2`, `SML3` (name `"SML%c"`; `func_80014114` 0x80014114 passes `district + 0x31`, i.e. the character `'1'`, `'2'`, `'3'`). 3 forms, 76 / 95 / 104 chunks **[disc]**.
-  The counts equal the number of `ZOOM` forms of the district, so chunk `Gnnn` is very likely the thumbnail of
-  the clue location whose `ZOOM` form has the same index **[guess, counts match]**.
+  Chunk `Gnnn` is the photo of the clue location whose `ZOOM` form has the same number: the clue records
+  ([clue_records.md](clue_records.md)) always show photo n together with map n **[code][disc]**.
 - Chunks named `G000`, `G001`, ... : first character `G`, then a decimal number.
 - Handler: table `D_80015450` pattern `G???` -> `func_800140CC` (0x800140CC): stores the pointer to the packed chunk in
   a table of 256 slots (`BC + 0x554 + n*4`, `n` = number after the first character). Unpacked when drawn

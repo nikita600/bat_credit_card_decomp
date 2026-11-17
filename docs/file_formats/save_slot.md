@@ -55,7 +55,7 @@ assembly of functions that are not ported yet (`func_800A3CB0`, `func_800A33D4`,
 | 0x12DA | u16 | `func_80040160` / `func_800401C4` | **Sound effect volume** (channel volume scale) **[code]** |
 | 0x12DC | u16 | `func_8002CD74` / `func_8002CD80` | **Language**: index into the language table at 0x800626EC: 0 `ENG`, 1 `GER`, 2 `SPA`, 3 `ITA`, 4 `FRE`, 5 `AME`, 6 `JAP`. It decides which `<lang>?` text files are loaded and therefore the name of the save file **[code][data]** |
 | 0x12DE | s8 | `D_8006A078` / `func_80044484` | **Controller button layout** of port 0 **[code]** |
-| 0x12DF | u8 | `D_80069EC0` (`func_8003D4D8` / `func_8003D4F0`) | A display option stored as `((D_80069EC0 - 0x60) << 1) & 0xFE` [unknown purpose] **[code]** |
+| 0x12DF | u8 | `D_80069EC0` (`func_8003D4D8` / `func_8003D4F0`) | **Brightness**: the option value `v` (even, `((factor - 0x60) << 1) & 0xFE`); the game keeps `factor = (v >> 1) + 0x60` in `D_80069EC0` and scales every 5-bit colour component by `factor / 0x80` when colours are prepared (`func_8003D514`, a non-zero component stays in 1..31). `v = 0x40` is neutral **[code]** |
 
 On load each option part is skipped when its bit of `D_80069D82` is set (music volume 4, sound effect volume 8, controller layout 1, display option 2,
 language 0x10; used when a setting is forced from outside); the language part also frees the front end file so that the texts are loaded again **[code]**.

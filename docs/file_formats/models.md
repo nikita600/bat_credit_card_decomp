@@ -12,23 +12,39 @@
 
   | Offset | Size | Field | Description |
   |--------|------|-------|-------------|
-  | 0x00 | 2 | count | Low 12 bits: vertex count. High 4 bits: flags (`(count >> 10) & 0x1C` goes to the entry flags) |
+  | 0x00 | 2 | count | Low 12 bits: vertex count. Bits 12-14 go to the model entry flags as `0x04 / 0x08 / 0x10` (`(count >> 10) & 0x1C`); bit 15 is dropped. All 16 values of the top nibble occur (0 in 576 of 1135 chunks). No reader of the three entry flags found in the ported code **TODO** |
   | 0x02 | 2 | size | Number of 12-byte primitive records; `size < 0x18` also sets entry flag 0x40 |
   | 0x04 | 1 | texture | Texture set letter (same codes as above); selects the page of the model |
-  | 0x06 | 12 | bounds | 6 x s16 bounding values; the game keeps the first three as they are and the last three negated [guess: max/min corners] |
-  | 0x12 | 2 | flag | Non-zero: an extra 6-byte-per-vertex array exists (`arr6`) |
+  | 0x06 | 12 | bounds | 6 x s16. `b[0..2]` = size of the box in X, Y, Z (`max - min` within 1 unit in 944 of 987 `M` chunks); `b[3..5]` = `(-max x, max y, -max z)` of the vertices (exact in 971 of 987 `M` chunks, within 1 in 981). The game keeps `b[0..2]` and negates `b[3..5]`, so the entry holds the corner `(max x, -max y, max z)`; `bound[1]` is the height used for collision (`* 197 / 256`, `ovl2_text_8008FEA4.c`), `bound[3..4]` place the model on the Batcomputer map. For `O` chunks the bounds are on the scale of the load (x 14) and do not match the vertex units **[code][disc]** |
+  | 0x12 | 2 | points | Number `n` of the extra array below (0 in 980 chunks) |
   | 0x14 | size x 12 | primitives | 12-byte render commands, see "Primitive records" below |
   | next | count x 4 | vertices XY | pairs of s16 |
   | next | count x 2 | vertices Z | s16 |
-  | next | count x 6 | extra array | present only if `flag != 0`; the formula in the code is `verts + count*6` |
+  | next | n x 2 | points | Present when `points != 0` (`arr6`, starts at `verts + count * 6`): `n` u16 **vertex numbers** that mark attachment points (the player's effect particles take vertex `arr6[6]` of model 6, `ovl2_player.c`). e.g. n = 4, 12, 14, 32 |
+  | next | 0 or 2 | padding | 0 or 2 zero bytes follow the last array in all 1135 chunks **[disc]** |
 
   When the global flag 0x40 is set and the model is a "small" one (model number 0, texture set 4, or numbers 0x20-0x2F), all
   vertices and bounds are divided by 4 in place.
 - Skeleton `S` chunk **[code]** (`func_80029ABC` 0x80029ABC): header describes bone 0: `u16 count` at +4 (index of the
   last bone, below 0x20), `u8 ncmd` at +8, command bytes from +9; bones 1..count follow at `0x50` bytes each:
-  `s16 parent`, `u8 ncmd` at +3, `u8 cmds[4]` at +4, two 4x3 matrices (`local` at +8, `after` at +0x28), 8 extra bytes at +0x48.
-  Bone commands 0-10 pick how the animation track values (translation along an axis, rotation about X/Y/Z, three
-  rotations, a 3-translation, ...) are turned into a matrix. Track format: see below.
+  `s16 parent`, `u8 ncmd` at +3, `u8 cmds[4]` at +4, two matrices of 0x20 bytes (3x3 s16 rotation in 1/4096, pad, 3 x s32
+  translation; `local` at +8 is applied after the parent's matrix, `after` at +0x28 after the commands), and at +0x48 the axis of
+  command 6 (3 x s16, then 2 bytes). A bone with no commands copies its parent's matrix.
+  **Bone commands** (`func_80029ABC`, `mocap_bsf_bmc.c`), each consumes the next track(s) of the `N` chunk; `move` is a plain
+  s16 key value `<< 6`, `angle` is `(base + sample * scale >> 8) >> 4` (12 bit), see the tracks below **[code]**:
+
+  | Cmd | Tracks | Matrix |
+  |-----|--------|--------|
+  | 0 / 1 / 2 | 1 | Translation along X / Y / Z by `move` |
+  | 3 / 4 / 5 | 1 | Rotation about X / Y / Z by `angle` |
+  | 6 | 1 | Stretch along the bone's axis `p` (+0x48): `I + (move - 4096) * p * p^T` (scale factor `move / 4096`) |
+  | 7 | 3 | Translation X, Y, Z |
+  | 8 | 3 | Translation Z, Y, X (tracks in that order) |
+  | 9 | 3 | Rotation from three angles `(base + sample * scale >> 8) >> 4` as signed values, X, Y, Z (`func_8002E494`, the `RotMatrix` style order) |
+  | 10 | 3 | Rotation from three angles; `func_800295B0(third, second, first)` |
+
+  For bone 0 the translations (commands 0, 1, 2, 7, 8) do not go into the bone matrix but into a separate root matrix (the
+  motion of the whole actor; with `D_80069D76 == 1` its X and Z are taken out as the ground motion). Track format: see below.
 
 ## Primitive records (render commands) **[code][asm][disc]**
 
@@ -49,9 +65,14 @@ The 12-byte records of an `M`/`O` chunk and of the `MAP0` table `H+0x0C` are the
 - **uv record** (16 bytes): halfwords `uv0, clut, uv1, tpage, uv2, -, uv3, -` (`u` low byte, `v` high byte); `func_80020ED0` reads the
   same record as a box `u0, v0 .. u1, v2`. uv table `page` is `RenderReq.params[page]`: for maps the `MBX` records of the tile page of
   texture key `page` (`H+0x6C`, pages 0..5; every index is below the key's MBX count, 1 857 079 records checked); models use page 0 only,
-  the uv table of the model entry (`params[0]`, [guess: the sprite records of the model's texture set built from the `B` chunk, see
-  [textures.md](textures.md)]). 516 of the 517 map records with flag `0x1000` whose number is not below the map's animation count are
-  in maps with no animation records at all; a viewer can fall back to the plain uv reference there.
+  the uv table of the model entry (`params[0]`): `Model_Handler` passes `Texture_GetUnkOffset(Textures_GetTexPage(M+0x04))`, i.e. the
+  16-byte sprite records that `Texture_Bounds_Handler` builds from the `B` chunks of the model's texture set ([textures.md](textures.md));
+  for a shared set (digit letter, ids 0x80..0x89) the table starts at the first record of that set inside set 3 (`tex[n] * 16`) **[code]**.
+  A sprite record is `{u, v}`, clut, `{u+w, v}`, tpage, `{u, v+h}`, `?`, `{u+w, v+h}`, `?` (the two `?` halfwords come from the VRAM
+  rectangle entry of the set and are not read by the render core). 516 of the 517 map records with flag `0x1000` whose number is not below the map's animation count are
+  in maps with no animation records at all; the last one (`ID_CHUNK.MCD` piece `0002`, record 1948, handler `0x08`, value `0x6000` with 93
+  animation records) carries a plain uv reference (page 3, index 0): a data error, the game would read past the animation table.
+  A viewer should fall back to the plain uv reference in these cases.
 - **Handler flags** (low half of the table entry, ORed with the request mask `RenderReq+0x48`: `0x0040` for models, `0x0480` for map
   pieces; the high half of the entry must share a bit with the high half of the mask or the command is skipped, both callers use `0xFFFF`):
 

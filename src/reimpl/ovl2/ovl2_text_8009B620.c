@@ -756,6 +756,21 @@ void func_8009D0E8(u8 *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y)
     }
 }
 
+// 0x8009D3FC
+/* Selects the HUD message colour set 1..4 (pointer D_800D0714 -> D_800D0704 / 08 / 0C / 10), stores the id in
+ * D_800D071D and the value 0x50 in D_800D071C. */
+void func_8009D3FC(u16 id)
+{
+    D_800D071D = id;
+    D_800D071C = 0x50;
+    switch (id) {
+    case 1: D_800D0714 = D_800D0704; break;
+    case 2: D_800D0714 = D_800D0708; break;
+    case 3: D_800D0714 = D_800D070C; break;
+    case 4: D_800D0714 = D_800D0710; break;
+    }
+}
+
 // 0x8009D494
 /* Updates and draws the player's HUD gauge: selects the colour set (1..4 by the actor's state) and restarts the display
  * timer D_800D071C (80 frames) when a state is active; while the timer runs the shown value D_800D071A follows the
@@ -904,21 +919,6 @@ void func_8009D9CC(u8 *pics, int x, int y, u16 scale)
         }
     }
     func_8002AE54(out1, &r, tex, D_80069DEC, 0);
-}
-
-// 0x8009D3FC
-/* Selects the HUD message colour set 1..4 (pointer D_800D0714 -> D_800D0704 / 08 / 0C / 10), stores the id in
- * D_800D071D and the value 0x50 in D_800D071C. */
-void func_8009D3FC(u16 id)
-{
-    D_800D071D = id;
-    D_800D071C = 0x50;
-    switch (id) {
-    case 1: D_800D0714 = D_800D0704; break;
-    case 2: D_800D0714 = D_800D0708; break;
-    case 3: D_800D0714 = D_800D070C; break;
-    case 4: D_800D0714 = D_800D0710; break;
-    }
 }
 
 // 0x8009EA08
@@ -1526,4 +1526,871 @@ void func_8009FEC8(HudPane *pane)
     rect.w = 0xF0;
     rect.h = 0x78;
     func_8002B258(out, &rect, col, 0x800);
+}
+
+// 0x800A0BE0
+/* Compares two bytes with the script operator op: 0 =, 1 <>, 2 >, 3 <; returns 1 when the relation holds (0 for other
+ * operators). */
+u16 func_800A0BE0(u32 a, u32 op, u32 b)
+{
+    switch ((u8)op) {
+    case 0:
+        return (u8)a == (u8)b;
+    case 1:
+        return (u8)a != (u8)b;
+    case 2:
+        return (u8)b < (u8)a;
+    case 3:
+        return (u8)a < (u8)b;
+    }
+    return 0;
+}
+
+// 0x800A0C5C
+/* Script command handler of the illegal opcodes: does nothing, goes on with the next command (3). */
+int func_800A0C5C(const u8 *cmd, Fsm *f)
+{
+    return 3;
+}
+
+// 0x800A0C64
+/* Script command "Debug Marker (a)": does nothing, returns 3. */
+int func_800A0C64(const u8 *cmd, Fsm *f)
+{
+    return 3;
+}
+
+// 0x800A0C6C
+/* Script command "Press a key...": calls func_8002C000 (probably waits for a key), returns 3. */
+int func_800A0C6C(const u8 *cmd, Fsm *f)
+{
+    func_8002C000();
+    return 3;
+}
+
+// 0x800A0C8C
+/* Script command "Wait until Var(a) [b] c": 3 (go on) when the relation holds, else 1 (run again next frame). */
+int func_800A0C8C(const u8 *cmd, Fsm *f)
+{
+    return func_800A0BE0(D_800D28A0[cmd[1]], cmd[2], cmd[3]) ? 3 : 1;
+}
+
+// 0x800A0CD8
+/* Script command "Terminate if Var(a) [b] c": 2 (terminate) when the relation holds, else 3. */
+int func_800A0CD8(const u8 *cmd, Fsm *f)
+{
+    return func_800A0BE0(D_800D28A0[cmd[1]], cmd[2], cmd[3]) ? 2 : 3;
+}
+
+// 0x800A0D24
+/* Script command "Terminate if Var(a) [b] Var(c)": 2 when the relation holds, else 3. */
+int func_800A0D24(const u8 *cmd, Fsm *f)
+{
+    return func_800A0BE0(D_800D28A0[cmd[1]], cmd[2], D_800D28A0[cmd[3]]) ? 2 : 3;
+}
+
+#define EV_FLAG(n) ((D_800D29A8[(n) >> 5] & (1 << ((n) & 0x1F))) != 0)
+#define STK(f, i) (*(u32 *)&(f)->stack[i])
+
+// 0x800A0D8C
+/* Script command "Wait until Flag(a) = b": 3 when flag a has the state b (b = 1: set, else clear), else 1. */
+int func_800A0D8C(const u8 *cmd, Fsm *f)
+{
+    u16 set = EV_FLAG(cmd[1]);
+
+    if (cmd[2] == 1) {
+        return set ? 3 : 1;
+    }
+    return set ? 1 : 3;
+}
+
+// 0x800A0DF4
+/* Script command "Terminate if Flag(a) = b": 2 when flag a has the state b, else 3. */
+int func_800A0DF4(const u8 *cmd, Fsm *f)
+{
+    u16 set = EV_FLAG(cmd[1]);
+
+    if (cmd[2] == 1) {
+        return set ? 2 : 3;
+    }
+    return set ? 3 : 2;
+}
+
+// 0x800A0E5C
+/* Script command "Loop (a) {": pushes the line after the command and the loop count a on the slot stack; returns 3. */
+int func_800A0E5C(const u8 *cmd, Fsm *f)
+{
+    PUSHW(f, EVS(f)->line + 1);
+    PUSHW(f, cmd[1]);
+    return 3;
+}
+
+// 0x800A0EAC
+/* Script command "} EndLoop": pops count and line; a count of 0xFF loops forever, otherwise it is decremented. While it
+ * is not 0 the script jumps back to the line (returns 0) and both are pushed again; at 0 the loop ends (3). */
+int func_800A0EAC(const u8 *cmd, Fsm *f)
+{
+    EvScript *s = EVS(f);
+    u32 cnt, line, n;
+
+    f->sp--;
+    cnt = STK(f, f->sp);
+    f->sp--;
+    line = STK(f, f->sp);
+    n = cnt;
+    if ((u8)cnt != 0xFF) {
+        n = cnt - 1;
+    }
+    n &= 0xFF;
+    if (n == 0) {
+        return 3;
+    }
+    s->line = line;
+    s->pc = (u8 *)s->base + (s16)line * 4 + 4;
+    PUSHW(f, (s16)line);
+    PUSHW(f, n);
+    return 0;
+}
+
+/* Puts the slot into the wait state 0x1B for `frames` frames (the old state is pushed below the counter). */
+#define EV_WAIT(f, frames) do { PUSHW(f, (f)->state); (f)->state = 0x1B; PUSHW(f, frames); } while (0)
+
+// 0x800A0F6C
+/* Script command "Wait (a * 1/10 sec)": waits 2 * a frames; returns 4 (next command in the next frame). */
+int func_800A0F6C(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+
+    EV_WAIT(f, n * 2);
+    return 4;
+}
+
+// 0x800A0FB8
+/* Script command "Wait (a seconds)": waits 20 * a frames; returns 4. */
+int func_800A0FB8(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+
+    EV_WAIT(f, n * 20);
+    return 4;
+}
+
+// 0x800A100C
+/* Script command "Wait (a frames)"; returns 4. */
+int func_800A100C(const u8 *cmd, Fsm *f)
+{
+    EV_WAIT(f, cmd[1]);
+    return 4;
+}
+
+// 0x800A1058
+/* Script command "Var(a) += b"; returns 3. */
+int func_800A1058(const u8 *cmd, Fsm *f)
+{
+    D_800D28A0[cmd[1]] += cmd[2];
+    return 3;
+}
+
+// 0x800A1084
+/* Script command "Var(c) = Var(a) + Var(b)"; returns 3. */
+int func_800A1084(const u8 *cmd, Fsm *f)
+{
+    D_800D28A0[cmd[3]] = D_800D28A0[cmd[1]] + D_800D28A0[cmd[2]];
+    return 3;
+}
+
+// 0x800A10BC
+/* Script command "Var(a) = Random(0 -> b)"; returns 3. */
+int func_800A10BC(const u8 *cmd, Fsm *f)
+{
+    u16 r = func_8004F924();
+
+    D_800D28A0[cmd[1]] = r % (u32)(cmd[2] + 1);
+    return 3;
+}
+
+// 0x800A1118
+/* Script command "Var(a) -= b"; returns 3. */
+int func_800A1118(const u8 *cmd, Fsm *f)
+{
+    D_800D28A0[cmd[1]] -= cmd[2];
+    return 3;
+}
+
+// 0x800A1144
+/* Script command "Var(a) = b"; returns 3. */
+int func_800A1144(const u8 *cmd, Fsm *f)
+{
+    D_800D28A0[cmd[1]] = cmd[2];
+    return 3;
+}
+
+// 0x800A1160
+/* Script command "Var(a) -> Var(b)" (copies Var(a) into Var(b)); returns 3. */
+int func_800A1160(const u8 *cmd, Fsm *f)
+{
+    D_800D28A0[cmd[2]] = D_800D28A0[cmd[1]];
+    return 3;
+}
+
+// 0x800A1188
+/* Script command "Set Flag(a)"; returns 3. */
+int func_800A1188(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+
+    D_800D29A8[n >> 5] |= 1 << (n & 0x1F);
+    return 3;
+}
+
+// 0x800A11C0
+/* Script command "Clear Flag(a)"; returns 3. */
+int func_800A11C0(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+
+    D_800D29A8[n >> 5] &= ~(1 << (n & 0x1F));
+    return 3;
+}
+
+// 0x800A11FC
+/* Script command "Toggle Flag(a)"; returns 3. */
+int func_800A11FC(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+    u32 bit = 1 << (n & 0x1F);
+
+    if (D_800D29A8[n >> 5] & bit) {
+        D_800D29A8[n >> 5] &= ~bit;
+    } else {
+        D_800D29A8[n >> 5] |= bit;
+    }
+    return 3;
+}
+
+// 0x800A1278
+/* Script command "Start event (a)": starts script a of the piece in a new slot of the list D_800D2AA0; returns 3. */
+int func_800A1278(const u8 *cmd, Fsm *f)
+{
+    func_800A1F50(EVS(f)->piece, D_800D2AA0, cmd[1], 0, 0);
+    return 3;
+}
+
+// 0x800A12B0
+/* Script command "Never run event (a)": sets the command count of script a of the piece to 0; returns 3. */
+int func_800A12B0(const u8 *cmd, Fsm *f)
+{
+    PIECE_SCRIPT(EVS(f)->piece, cmd[1])[0] = 0;
+    return 3;
+}
+
+// 0x800A12D8
+/* Script command "Stop event (a)": removes every slot of the list D_800D2AA0 that runs event script a (flags 0x0Caa) of
+ * the same map cell. Returns 2 when a is 0xFF or the calling slot itself is one of them, else 3. */
+int func_800A12D8(const u8 *cmd, Fsm *f)
+{
+    SlotQueue *q;
+    EvScript *s;
+    FileSlot *it;
+    int r;
+
+    if (cmd[1] == 0xFF) {
+        return 2;
+    }
+    q = D_800D2AA0;
+    s = EVS(f);
+    r = 3;
+    it = q->head;
+    q->cur = it;
+    while (it != NULL) {
+        u16 fl = it->flags;
+
+        if ((fl & 0xFF00) == 0xC00 && (fl & 0xFF) == cmd[1] && ((EvScript *)it->request)->cell == s->cell) {
+            if (it == (FileSlot *)f) {
+                r = 2;
+            } else {
+                func_80050814((u32)D_800D2AA0, it);
+            }
+        }
+        q = D_800D2AA0;
+        if (q->cur != NULL) {
+            q->cur = q->cur->next;
+        }
+        it = ((SlotQueue *)D_800D2AA0)->cur;
+    }
+    return r;
+}
+
+// 0x800A13F0
+/* Makes the slot run script n of its piece from command `line`. Returns 2 when the line is past the end, else 0. */
+int func_800A13F0(const u8 *cmd, Fsm *f, int n, int line)
+{
+    EvScript *s = EVS(f);
+    u16 *scr = PIECE_SCRIPT(s->piece, (u16)n);
+
+    if ((u16)line >= scr[0]) {
+        return 2;
+    }
+    s->base = scr;
+    s->pc = (u8 *)scr + (u16)line * 4 + 4;
+    s->line = line;
+    s->num = n;
+    return 0;
+}
+
+// 0x800A144C
+/* Script command "Goto event (a)": continues with script a from its first command. */
+int func_800A144C(const u8 *cmd, Fsm *f)
+{
+    return func_800A13F0(cmd, f, cmd[1], 0);
+}
+
+/* Jump to `line` of the running script: 3 (no jump) when the line is past the end of the script, else 0. */
+#define EV_GOTO_LINE(s, ln)                                              \
+    do {                                                                 \
+        if (PIECE_SCRIPT((s)->piece, (s)->num)[0] < (u16)(ln)) {         \
+            return 3;                                                    \
+        }                                                                \
+        (s)->line = (ln);                                                \
+        (s)->pc = (u8 *)(s)->base + (u16)(ln) * 4 + 4;                   \
+        return 0;                                                        \
+    } while (0)
+
+// 0x800A1470
+/* Script command "if Var(a) = b, goto line c". */
+int func_800A1470(const u8 *cmd, Fsm *f)
+{
+    u32 line = cmd[3];
+    EvScript *s = EVS(f);
+
+    if (D_800D28A0[cmd[1]] == cmd[2]) {
+        EV_GOTO_LINE(s, line);
+    }
+    return 3;
+}
+
+// 0x800A14E8
+/* Script command "if Var(a) <> b, goto line c". */
+int func_800A14E8(const u8 *cmd, Fsm *f)
+{
+    u32 line = cmd[3];
+    EvScript *s = EVS(f);
+
+    if (D_800D28A0[cmd[1]] != cmd[2]) {
+        EV_GOTO_LINE(s, line);
+    }
+    return 3;
+}
+
+// 0x800A1568
+/* Script command "if Flag(a) = SET, goto line b". */
+int func_800A1568(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+    EvScript *s = EVS(f);
+    u32 line = cmd[2];
+
+    if (EV_FLAG(n)) {
+        EV_GOTO_LINE(s, line);
+    }
+    return 3;
+}
+
+// 0x800A15FC
+/* Script command "if Flag(a) = CLEAR, goto line b". */
+int func_800A15FC(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+    EvScript *s = EVS(f);
+    u32 line = cmd[2];
+
+    if (!EV_FLAG(n)) {
+        EV_GOTO_LINE(s, line);
+    }
+    return 3;
+}
+
+// 0x800A1688
+/* Script command "Goto if Flag(a) = b, event c": continues with script c when flag a has the state b, else returns 3. */
+int func_800A1688(const u8 *cmd, Fsm *f)
+{
+    u16 set = EV_FLAG(cmd[1]);
+    u16 hit;
+
+    if (cmd[2] == 1) {
+        hit = set;
+    } else {
+        hit = !set;
+    }
+    if (!hit) {
+        return 3;
+    }
+    return func_800A13F0(cmd, f, cmd[3], 0);
+}
+
+// 0x800A1718
+/* Script command "Start Anim a": starts the loop script of animation a when it is powered (>= 0x80); returns 3. */
+int func_800A1718(const u8 *cmd, Fsm *f)
+{
+    u32 n = cmd[1];
+    u8 *piece = EVS(f)->piece;
+
+    if (PIECE_ANIMS(piece)[n].power >= 0x80) {
+        func_800A20B8(piece, D_800D2AA0, n);
+    }
+    return 3;
+}
+
+// 0x800A1774
+/* Script command "Force Anim a": powers animation a (0x80) and starts its loop script; returns 3. */
+int func_800A1774(const u8 *cmd, Fsm *f)
+{
+    EvScript *s = EVS(f);
+
+    PIECE_ANIMS(s->piece)[cmd[1]].power = 0x80;
+    func_800A20B8(s->piece, D_800D2AA0, cmd[1]);
+    return 3;
+}
+
+// 0x800A17D0
+/* Script command "Frame L:a, H:b, wait(c)": sets the uv reference of the slot's animation to a | b << 8 and waits c
+ * frames; returns 4. */
+int func_800A17D0(const u8 *cmd, Fsm *f)
+{
+    EVS(f)->anim->uv = cmd[1] + (cmd[2] << 8);
+    EV_WAIT(f, cmd[3]);
+    return 4;
+}
+
+/* Stops the loop slot of an animation that lost its power: drops a pending wait and parks the slot in state 0x19. */
+#define ANIM_PARK(r)                                                     \
+    do {                                                                 \
+        Fsm *sl_ = (r)->slot;                                            \
+        if (sl_->state == 0x1B) {                                        \
+            sl_->sp--;                                                   \
+            sl_ = (r)->slot;                                             \
+            sl_->sp--;                                                   \
+            sl_->state = STK(sl_, sl_->sp);                              \
+        }                                                                \
+        (r)->slot->state = 0x19;                                         \
+    } while (0)
+
+// 0x800A1838
+/* Script command "Anim(a).Power += b": when the power crosses 0x80 upwards the loop is resumed (state 0x1A) or
+ * started; returns 4. */
+int func_800A1838(const u8 *cmd, Fsm *f)
+{
+    EvScript *s = EVS(f);
+    AnimRec *r = &PIECE_ANIMS(s->piece)[cmd[1]];
+    u16 old = r->power;
+    u16 v = old + cmd[2];
+
+    r->power = v;
+    if (old < 0x80 && v >= 0x80) {
+        if (r->slot != NULL) {
+            r->slot->state = 0x1A;
+        } else {
+            func_800A20B8(s->piece, D_800D2AA0, cmd[1]);
+        }
+    }
+    return 4;
+}
+
+// 0x800A18D4
+/* Script command "Anim(a).Power -= b": when the power crosses 0x80 downwards the loop slot is parked; returns 4. */
+int func_800A18D4(const u8 *cmd, Fsm *f)
+{
+    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd[1]];
+    u16 old = r->power;
+    u16 v = old - cmd[2];
+
+    r->power = v;
+    if (old >= 0x80 && v < 0x80 && r->slot != NULL) {
+        ANIM_PARK(r);
+    }
+    return 4;
+}
+
+// 0x800A1994
+/* Power value with a chance: a value below 100 is a percentage, it becomes 0x80 (on) with that probability and stays
+ * as it is otherwise; values of 100 and more are returned unchanged. */
+u16 func_800A1994(u32 v)
+{
+    u16 x = v;
+
+    if (x < 100) {
+        if (x < (s16)((u16)func_8004F924() % 100 + 1)) {
+            return x;
+        }
+        x = 0x80;
+    }
+    return x;
+}
+
+// 0x800A1A24
+/* Script command "Anim(a).Power = b" (a = 0xFF: the slot's own animation; b < 100 is a chance, see func_800A1994):
+ * parks the loop when the power drops below 0x80, resumes or starts it when it rises to 0x80; returns 4. */
+int func_800A1A24(const u8 *cmd, Fsm *f)
+{
+    EvScript *s = EVS(f);
+    AnimRec *r;
+    u32 wasOff;
+    u16 v;
+
+    if (cmd[1] == 0xFF) {
+        r = s->anim;
+        if (r == NULL) {
+            return 4;
+        }
+    } else {
+        r = &PIECE_ANIMS(s->piece)[cmd[1]];
+    }
+    wasOff = r->power < 0x80;
+    v = func_800A1994(cmd[2]);
+    r->power = v;
+    if (!wasOff) {
+        if (v < 0x80 && r->slot != NULL) {
+            ANIM_PARK(r);
+        }
+    } else if (v >= 0x80) {
+        if (r->slot != NULL) {
+            r->slot->state = 0x1A;
+        } else {
+            func_800A20B8(s->piece, D_800D2AA0, cmd[1]);
+        }
+    }
+    return 4;
+}
+
+// 0x800A1B80
+/* Script command "Frame L:a, H:b, wait(Random(c))": sets the uv reference like 0x6A and waits 1 + one of the random
+ * bytes Var(0..3) (c = 3, 7, 15, other); returns 4. */
+int func_800A1B80(const u8 *cmd, Fsm *f)
+{
+    u32 v;
+
+    EVS(f)->anim->uv = cmd[1] + (cmd[2] << 8);
+    switch (cmd[3]) {
+    case 3:
+        v = D_800D28A0[0];
+        break;
+    case 7:
+        v = D_800D28A0[1];
+        break;
+    case 15:
+        v = D_800D28A0[2];
+        break;
+    default:
+        v = D_800D28A0[3];
+        break;
+    }
+    EV_WAIT(f, v + 1);
+    return 4;
+}
+
+// 0x800A1C64
+/* Script command "Reset Animation a": copies the base uv reference of animation a back; returns 4. */
+int func_800A1C64(const u8 *cmd, Fsm *f)
+{
+    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd[1]];
+
+    r->uv = r->uvBase;
+    return 4;
+}
+
+// 0x800A1C98
+/* Script command "Turn on full debugging": sets the debug word of the script; returns 3. */
+int func_800A1C98(const u8 *cmd, Fsm *f)
+{
+    EVS(f)->debug = 1;
+    return 3;
+}
+
+// 0x800A1CAC
+/* State function of a script slot. State 0x19: a parked loop waits until its animation is powered again (then 3).
+ * State 0x1B: counts down the wait pushed by the wait commands, then pops the old state. States 3 / 0x1A run commands
+ * through the handler table D_800D0D78 (at most 0x100 per frame) until one waits (1, 4) or ends the script (2).
+ * Returns 0 while running, 2 when the slot is done (the animation's slot link is cleared then). */
+s16 HandleGameCommands(Fsm *f)
+{
+    EvScript *s = EVS(f);
+    s16 budget = 0x100;
+    int r;
+
+    switch (f->state) {
+    case 0x19:
+        if (s->anim == NULL || s->anim->power < 0x80) {
+            return 0;
+        }
+        f->state = 3;
+        return 0;
+    case 3:
+    case 0x1A:
+        break;
+    case 0x1B: {
+        u16 sp = f->sp;
+        u16 v;
+
+        f->sp = sp - 1;
+        v = STK(f, (u16)(sp - 1)) - 1;
+        if (v == 0) {
+            f->sp = sp - 2;
+            f->state = STK(f, (u16)(sp - 2));
+        } else {
+            f->sp = sp;
+            STK(f, (u16)(sp - 1)) = v;
+        }
+        return 0;
+    }
+    default:
+        goto done;
+    }
+    while (s->line < s->base[0]) {
+        u8 *cmd = s->pc;
+        u32 op = cmd[0];
+
+        if (op >= 0x82) {
+            sprintf(D_800D29C8, D_8008DE58, s->num, s->line, op, s->pc[1], s->pc[2], s->pc[3]);
+            r = 3;
+        } else {
+            r = D_800D0D78[op](cmd, f);
+        }
+        if (--budget < 0) {
+            return 2;
+        }
+        switch (r & 0xF) {
+        case 1:
+            return 0;
+        case 2:
+            goto done;
+        case 3:
+            s->pc += 4;
+            s->line++;
+            break;
+        case 4:
+            s->pc += 4;
+            s->line++;
+            return 0;
+        }
+    }
+done:
+    if (s->anim != NULL) {
+        s->anim->slot = NULL;
+    }
+    return 2;
+}
+
+// 0x800A1EF0
+/* Slot callback of a script: returns 2 (done) when the map cell of its piece is gone (low nibble 0xF), else runs the
+ * script with HandleGameCommands. */
+int func_800A1EF0(Fsm *f)
+{
+    if ((((u32 *)D_80010000)[EVS(f)->cell] & 0xF) == 0xF) {
+        return 2;
+    }
+    return HandleGameCommands(f);
+}
+
+// 0x800A1F50
+/* Starts script n of a map piece in a new slot (state 3, flags 0x0Cnn, 0x0Dnn for an animation loop) of the slot list
+ * `queue`, with the position `pos` (3 words, NULL = 0) and the animation record `anim` (it gets the slot link).
+ * Returns 1 when the piece has no such script (n = 0xFF, NULL or empty), 2 when no slot is free, else 0. */
+s16 func_800A1F50(void *map, void *queue, int n, const void *pos, AnimRec *anim)
+{
+    u8 *p = map;
+    s16 k = n;
+    FileSlot *slot;
+    EvScript *s;
+    u16 *scr;
+
+    if (k == 0xFF || PIECE_SCRIPT(p, k) == NULL || PIECE_SCRIPT(p, k)[0] == 0) {
+        return 1;
+    }
+    slot = func_80050364((FileCb)func_800A1EF0, -1);
+    if (slot == NULL) {
+        return 2;
+    }
+    slot->state = 3;
+    if (anim == NULL) {
+        slot->flags = k | 0xC00;
+    } else {
+        slot->flags = k | 0xD00;
+    }
+    s = (EvScript *)slot->request;
+    scr = PIECE_SCRIPT(p, k);
+    s->base = scr;
+    s->pc = (u8 *)scr + 4;
+    s->line = 0;
+    s->num = n;
+    s->piece = p;
+    s->anim = anim;
+    s->cell = ((MapObj *)p)->f02;
+    if (anim != NULL) {
+        anim->slot = (Fsm *)slot;
+    }
+    if (pos == NULL) {
+        s->pos[0] = 0;
+        s->pos[1] = 0;
+        s->pos[2] = 0;
+    } else {
+        s->pos[0] = ((const s32 *)pos)[0];
+        s->pos[1] = ((const s32 *)pos)[1];
+        s->pos[2] = ((const s32 *)pos)[2];
+    }
+    s->debug = 0;
+    func_800507C8((u32)queue, slot);
+    return 0;
+}
+
+// 0x800A20B8
+/* Starts the loop script of animation idx of a piece unless it already runs (3); 1 when it has none (>= 0x100). */
+s16 func_800A20B8(void *piece, void *queue, int idx)
+{
+    AnimRec *r = &PIECE_ANIMS(piece)[(s16)idx];
+
+    if (r->slot != NULL) {
+        return 3;
+    }
+    if (r->script >= 0x100) {
+        return 1;
+    }
+    return func_800A1F50(piece, queue, (s16)r->script, 0, r);
+}
+
+// 0x800A2130
+/* Starts event script c for an object (enemy, 3D object, ...): the piece is the one of the map cell in halfword 0x2A of
+ * the object, the object's first 3 words are the position. Returns 1 for c = 0xFF or no piece, else func_800A1F50's
+ * result. */
+int func_800A2130(void *obj, void *p, u32 c)
+{
+    s16 n = c;
+    u32 k;
+
+    if (n == 0xFF) {
+        return 1;
+    }
+    k = ((u32 *)D_80010000)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF;
+    if (k == 0xF) {
+        return 1;
+    }
+    return func_800A1F50(MAP_OBJ(k), p, n, obj, 0);
+}
+
+// 0x800A21C4
+/* Resolves the start power of every animation of a piece (func_800A1994) and starts the loops that are powered. */
+void func_800A21C4(void *piece)
+{
+    AnimRec *r = PIECE_ANIMS(piece);
+    s16 i;
+
+    for (i = 0; i < PIECE_ANIM_COUNT(piece); i++, r++) {
+        u16 v = func_800A1994(r->power);
+
+        r->power = v;
+        if (v >= 0x80) {
+            func_800A20B8(piece, D_800D2AA0, i);
+        }
+    }
+}
+
+// 0x800A2264
+/* Starts the scripts of a newly loaded piece: script 0 always, then 1 / 3 / 5 by the mission state bits 1 / 4 / 2 of
+ * the level D_800D28C7. */
+void func_800A2264(void *piece)
+{
+    int m;
+
+    func_800A1F50(piece, D_800D2AA0, 0, 0, 0);
+    m = func_800A23E4(D_800D28C7[0]);
+    if (m & 1) {
+        func_800A1F50(piece, D_800D2AA0, 1, 0, 0);
+    }
+    if (m & 4) {
+        func_800A1F50(piece, D_800D2AA0, 3, 0, 0);
+    }
+    if (m & 2) {
+        func_800A1F50(piece, D_800D2AA0, 5, 0, 0);
+    }
+}
+
+// 0x800A2328
+/* Starts script n in every loaded world object (word 4 == 0). */
+void func_800A2328(int n)
+{
+    u16 i;
+
+    for (i = 0; i < D_8007C75C; i++) {
+        MapObj *o = MAP_OBJ(i);
+
+        if (o != NULL && *(u32 *)&o->f04 == 0) {
+            func_800A1F50(o, D_800D2AA0, (s16)n, 0, 0);
+        }
+    }
+}
+
+// 0x800A23E4
+/* Mission state bits of a level: 1 / 2 = not done / done (bit 0x1000 of its entry in D_800D0AEC), 0x20 = no mission
+ * running (D_800D28C2 == 0), 0x10 = a mission runs, 8 instead of 0x10 when it is overdue (D_800D28F7 < D_800D28C2) and
+ * the level is not the current one, 0x40 = current level, 4 instead of 1 / 2 when the current level has a mission.
+ * During the attract replay states (Core_State 12, 13) always 0x54. */
+int func_800A23E4(u32 level)
+{
+    u16 found = 0;
+    u32 fl = 0;
+    u16 i;
+    u32 cur;
+
+    for (i = 0; i < 0x18; i++) {
+        u16 e = D_800D0AEC[i * 2];
+
+        if ((u16)level == (e & 0xFF)) {
+            found = e;
+        }
+    }
+    cur = (u16)level == D_800D2768[0];
+    if (D_800D28C2 == 0) {
+        fl |= 0x20;
+    } else {
+        fl |= 0x10;
+        if (D_800D28F7 < D_800D28C2 && !cur) {
+            fl = (fl & ~0x10) | 8;
+        }
+    }
+    if (found & 0x1000) {
+        fl |= 2;
+    } else {
+        fl |= 1;
+    }
+    if (cur) {
+        fl |= 0x40;
+        if (D_800D28C2 != 0) {
+            fl = (fl & ~3) | 4;
+        }
+    }
+    if ((u32)(Core_State - 12) < 2) {
+        fl = 0x54;
+    }
+    return fl;
+}
+
+// 0x800A2508
+/* Clears the script variables Var(lo..hi). */
+void func_800A2508(u32 lo, u32 hi)
+{
+    u16 i;
+
+    for (i = lo; i <= (u16)hi; i++) {
+        D_800D28A0[i] = 0;
+    }
+}
+
+// 0x800A2548
+/* Clears the script flags Flag(lo..hi). */
+void func_800A2548(u32 lo, u32 hi)
+{
+    u16 i;
+
+    for (i = lo; i <= (u16)hi; i++) {
+        D_800D29A8[i >> 5] &= ~(1 << (i & 0x1F));
+    }
 }

@@ -1,10 +1,32 @@
 [Index](README.md)
 
-# Localisation text **[notes][disc]**
+# Localisation text **[code][disc]**
 
-- Sub files named `<LANG><n>`: `ENG AME GER FRE ITA SPA JAP` plus a digit, and the short forms `EN GE FR IT SP JA AM`
-  followed by two characters (one per level / screen). No magic number.
-- Content: ASCII strings terminated by `0x00`; a literal backslash + `n` (two characters) is a line break.
+- Sub files named `<LANG><kind>`: the first three characters of the language name (`ENG GER SPA ITA FRE AME JAP`, table `D_800626EC`,
+  index = language number) plus one kind character: a digit in the district archives and `CLUE.MCD` (messages of the level), `E` / `F` in
+  `FRONTEND.MCD`, `G` in `INGAME.MCD`. No magic number. 119 files on the disc. (The `<LANG>n` and `<LA>nn` sub files of `D?_LOAD.MCD` are
+  **pictures**, not text: see [lznp.md](lznp.md).)
+- Loader `func_8002C944` (0x8002C944, reached through `Strings_Func`): loads the sub file and walks it: every string ends with `0x00`; the
+  address of string `k` goes to entry `first + k` of the caller's text table (`D_8006A084`, e.g. `D_80071DB8`); **an empty string (two
+  zero bytes in a row, or the zero padding of the sector) ends the file**. The count is kept in the text slot (+0x10). There is no offset table.
+- Content seen **[disc]**: 10 133 strings; `%d` / `%s` style formats in 27 files (some strings are `sprintf` formats); tab `0x09` 103 times;
+  bytes from `0x80` 4179 times.
+
+### Characters (text drawer `func_8003D8FC`, `text_8003D458.c`) **[code]**
+There is no character encoding table: a byte is a **glyph number**. The font is texture set 7 (letter `f`: the `B?F?` chunks of the
+`_GFX` texture forms, [textures.md](textures.md)); its 16-byte sprite records are the glyphs. Both fonts are set up by the front end and the
+game overlay (`func_8003D6AC`): font 0 starts at sprite 0, font 1 at sprite 214 (`+0xD60`), both with first character `0x21`.
+
+| Bytes | Meaning |
+|-------|---------|
+| `0x00` | End of the string |
+| `0x0A`, or `\` followed by `n` | New line (line height from the first glyph of the font) |
+| `\` followed by anything else | Both bytes are skipped |
+| `0x09` | Tab: next multiple of 8 character widths |
+| `0x20` | Space: the width of the font's first glyph |
+| `|` + `0`..`3` | Switch to font window 0..3 (only while `D_80069F0C` is set) |
+| `|` + `D L O R S T U X` | Special glyph: sprite `0xD4 0xD5 0xD0 0xD3 0xCF 0xD1 0xD2 0xCE` (any other letter gives `0xCE`), the last eight sprites before font 1 [guess: the pad buttons down, left, circle, right, square, triangle, up, cross] |
+| any other byte `b` | Glyph `b - 0x21` of the current font (bytes below `0x21` draw nothing). So bytes from `0x80` are simply further glyphs of the same font (accented letters); which picture each one shows is in the font texture, not in a table |
 
 ## Sound banks (`FORM SFX0`) **[code][disc]**
 

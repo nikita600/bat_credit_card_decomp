@@ -20,10 +20,21 @@
   toolkit does) gets the same set.
 - Sizes are whole sectors; the real size of the content is inside the sub file (IFF/LZNP header), the tail is padding.
 - The directory is read first (0x800 bytes, `Mcd_SetupEntry` 0x8004EC00), then a sub file is read from its start sector.
-- Sub-file names seen **[disc]** (digits = `9`, hex digit = `x`): `9999` (710, numbered forms: maps, zoom frames,
-  tile pages), `GER9 JAP9 AME9 ITA9 SPA9 FRE9 ENG9` (localisation text), `MODL`/`MOD9` (models), `TPGE`/`TITG`
-  (texture pages), `CMAP`, `TINT`, `MNME`, `SFX9`, `NME9`, `PAP9`, `LEV9 LE99 LOD0 FR99` (loading screens), `WARN`,
-  `SML9` (small GFX sets).
+- Sub-file names seen **[disc]** (digits = `9`; complete list, every name below is documented):
+
+  | Names | Type | Where documented |
+  |-------|------|------------------|
+  | `9999` | `FORM 0000` (maps, tile pages), `FORM ZOOM` | [maps_and_levels.md](maps_and_levels.md), [batcomputer_pictures.md](batcomputer_pictures.md) |
+  | `<LANG>9`, `<LANG>E/F/G` | text | [text_and_sound.md](text_and_sound.md) |
+  | `<LANG>9`, `<LA>99` in `D?_LOAD`; `LEV9 LE99 LOD0 PAP9`; `WARN`, `SOON` | `LZNP` pictures | [lznp.md](lznp.md) |
+  | `MODL`, `MOD9`, `MNME`, `NME9`, `PIKM`, `GR3M GRLM MA3M MANM RO3M ROBM` | `FORM MODL` | [models.md](models.md) |
+  | `TPGE`, `TPG9`, `TITG`, `ASCT`, `STRT`, `GR3T GRLT MA3T MANT RO3T ROBT` | `FORM _GFX` | [textures.md](textures.md) |
+  | `SFX0`, `GR3X GRLX MA3X MANX RO3X ROBX` | `FORM SFX0` | [text_and_sound.md](text_and_sound.md) |
+  | `SML9` | `FORM GFXC` | [batcomputer_pictures.md](batcomputer_pictures.md) |
+  | `CMAP` (raw, or `LZNP` in `INGAME`), `TINT` | raw | [world_grid.md](world_grid.md) |
+  | `NMES` | raw | [map_records.md](map_records.md) |
+  | `CLU9` | raw | [clue_records.md](clue_records.md) |
+  | `VCFG` | raw | [misc_forms_and_raw.md](misc_forms_and_raw.md) |
 
 ### Which archive holds what **[disc]**
 | File pattern | Content |
@@ -33,4 +44,4 @@
 | `SECT0/I?_TPAGE.MCD` | Map tile pages: sub files `0000`...: each is a `FORM 0000` with `MTP8`/`MCL8`/`MBX8` (or the 4-bit `MTP4`/`MCL4`/`MBX4`) |
 | `GFX0/FRONTEND.MCD`, `INGAME.MCD` | Menu / in-game graphics (`_GFX` forms), sound banks (`SFX0`), `WARN`, `CMAP` |
 | `GFX0/D?_LOAD.MCD`, `D?_ZOOM.MCD`, `D1.MCD` | Loading screens (`LZNP`), Batcomputer map pictures (`FORM ZOOM`, see [batcomputer_pictures.md](batcomputer_pictures.md)) |
-| `GFX0/CLUE.MCD` | Clue models (`MODL`), clue photos (`FORM GFXC`), clue texts in 7 languages |
+| `GFX0/CLUE.MCD` | Clue models (`MODL`), clue photos (`FORM GFXC`), clue / event records (`CLU1..3`), clue texts in 7 languages |

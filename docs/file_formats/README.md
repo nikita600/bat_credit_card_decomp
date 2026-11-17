@@ -29,8 +29,9 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 | [maps_and_levels.md](maps_and_levels.md) | `MAP0`, cells, tile pages |
 | [text_and_sound.md](text_and_sound.md) | Localisation text, sound banks (`SFX0`) |
 | [batcomputer_pictures.md](batcomputer_pictures.md) | `ZOOM` map tiles, `GFXC` clue photos |
-| [misc_forms_and_raw.md](misc_forms_and_raw.md) | demos, STR/XA |
-| [executables_and_saves.md](executables_and_saves.md) | EXE, overlays, save data |
+| [clue_records.md](clue_records.md) | `CLU1..3`: event / clue records, groups, positions (what the Batcomputer shows) |
+| [misc_forms_and_raw.md](misc_forms_and_raw.md) | demos, vehicle table `VCFG`, STR/XA |
+| [executables_and_saves.md](executables_and_saves.md) | EXE, overlays, the asset table (how files are found on the disc) |
 
 Scanner for the disc: `python tools/scan_formats.py [--forms] [--lznp]`.
 
@@ -51,8 +52,20 @@ Inside an MCD archive every sub file is one of:
 The type is detected from the first four bytes (and for text from the sub-file name).
 
 ## Open items
-Everything the code reads is decoded. What is left has no reader in the EXE or in any overlay (asm scanned), or is a name rather than a format:
-- [ ] `MAP0` cell record byte 6 (0..63, no reader; probably editor data); the meaning of the cell kind values beyond the collision shapes
-  (which kinds are water, ladders, damage ... is behaviour, not layout).
-- [ ] Enemy record bytes 0x0E / 0x0F and flag bit 3; pickup byte 8 (follows the kind, probably an editor template).
-- [ ] Names of the three abilities and of the gadgets (save slot character record, pickup kinds), and of the 16 `TINT` colours.
+Every sub file and every disc file has a documented layout (complete list of sub-file names in [mcd_archive.md](mcd_archive.md)). Left:
+
+Bytes with no reader in the EXE or any overlay (asm scanned), kept as raw values:
+- [ ] `MAP0` cell record byte 6 (0..63; probably editor data); enemy record bytes 0x0E / 0x0F and flag bit 3; pickup byte 8 (follows the
+  kind, probably an editor template); lift flag bit 2 (set in all records); event record byte 4; coarse grid bits 17-28 (a copy of 4-15).
+
+Readers exist but are not traced to a meaning (layout is known, values can be edited blindly):
+- [ ] Model entry flags 0x04 / 0x08 / 0x10 from bits 12-14 of the `M` chunk's vertex count.
+- [ ] `VCFG` fields copied to the vehicle object (+0x00..+0x0C, +0x14..+0x1C); event position records (`CLU`, `{x, y, w}`).
+- [ ] Day bits `0x4000` / `0x8000` of the level order table (the mission code that would read them is not ported).
+
+Behaviour and names rather than layout:
+- [ ] Meaning of the cell kind values beyond the collision shapes (water, ladders, damage ...).
+- [ ] Names of the three abilities and of the gadgets, of the 16 `TINT` colours; which picture each font glyph shows (it is in the font
+  texture, set `f`).
+- [ ] Animation `speed` in 8.8 is probably frames per second (the formula is exact, the unit is a guess).
+- [ ] Limits of the libcd `CdSearchFile` of this build for a rebuilt disc (directory count / size).

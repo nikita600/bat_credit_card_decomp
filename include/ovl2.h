@@ -768,7 +768,8 @@ void func_800422BC(const void *pos);
 void func_800425C0(void *obj);
 void func_800B3740(void *rec, int a);
 void func_800B48AC(void *obj);
-void func_800A1F50(void *map, void *a, int b, int c, int d);
+struct AnimRec;
+s16 func_800A1F50(void *map, void *queue, int n, const void *pos, struct AnimRec *anim);
 void func_800B5054(FileSlot *slot, int a, int b, void *tile, void *p1, void *p2);
 extern s16 D_800D2DA8 FAR_DATA;
 extern u32 D_800D29B0 FAR_DATA;
@@ -1281,3 +1282,89 @@ void func_8004B3E4(int x, char *s);
 void func_80042DB0(void);
 void func_80042E54(void);
 void func_8009FEC8(HudPane *pane);
+
+/* ---- text_8009B620 part 4: map script interpreter (see docs/file_formats/map_scripts.md) ---- */
+/* Texture animation record of a map piece (12 bytes, table at piece + 0x660, count at piece + 0x220). */
+typedef struct AnimRec {
+    u16 script;                  /* 0x00: script number of its loop (>= 0x100 = none) */
+    u16 power;                   /* 0x02: >= 0x80 = running */
+    u16 uvBase;                  /* 0x04: base uv reference */
+    u16 uv;                      /* 0x06: current uv reference */
+    Fsm *slot;                   /* 0x08: slot running the loop script, NULL = none */
+} AnimRec;
+/* Running script, the parameter block (Fsm.obj) of a script slot. */
+typedef struct EvScript {
+    u16 *base;                   /* 0x00: script: u16 count, u16 reserved, count x 4 byte commands */
+    u8 *pc;                      /* 0x04: current command */
+    s16 line;                    /* 0x08: index of the current command */
+    s16 cell;                    /* 0x0A: map cell of the piece when started */
+    s16 num;                     /* 0x0C: script number */
+    u16 pad0E;
+    u8 *piece;                   /* 0x10: map piece (MapObj) that owns the script */
+    s32 pos[3];                  /* 0x14: position handed to the start call */
+    u32 debug;                   /* 0x20: "Turn on full debugging" */
+    AnimRec *anim;               /* 0x24: animation record of a loop script */
+} EvScript;
+#define PIECE_SCRIPT(p, n) (((u16 **)((u8 *)(p) + 0x25C))[n])
+#define PIECE_ANIMS(p) (*(AnimRec **)((u8 *)(p) + 0x660))
+#define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
+#define EVS(f) ((EvScript *)(f)->obj)
+typedef int (*GameCmdFn)(const u8 *cmd, Fsm *f);
+extern GameCmdFn D_800D0D78[] FAR_DATA;  /* handler per opcode 0x00..0x81 */
+extern char D_800D29C8[] FAR_DATA;       /* debug text buffer */
+extern const char D_8008DE58[] FAR_DATA; /* "%d:%d (%d,%d,%d,%d)..." */
+extern u32 D_800D29A8[] FAR_DATA;
+extern u16 D_800D0AEC[] FAR_DATA;        /* 24 level entries of 4 bytes, low byte = level */
+extern u8 *D_800D2768 FAR_DATA;          /* current level record, byte 0 = level */
+u16 func_800A0BE0(u32 a, u32 op, u32 b);
+int func_800A0C5C(const u8 *cmd, Fsm *f);
+int func_800A0C64(const u8 *cmd, Fsm *f);
+int func_800A0C6C(const u8 *cmd, Fsm *f);
+int func_800A0C8C(const u8 *cmd, Fsm *f);
+int func_800A0CD8(const u8 *cmd, Fsm *f);
+int func_800A0D24(const u8 *cmd, Fsm *f);
+int func_800A0D8C(const u8 *cmd, Fsm *f);
+int func_800A0DF4(const u8 *cmd, Fsm *f);
+int func_800A0E5C(const u8 *cmd, Fsm *f);
+int func_800A0EAC(const u8 *cmd, Fsm *f);
+int func_800A0F6C(const u8 *cmd, Fsm *f);
+int func_800A0FB8(const u8 *cmd, Fsm *f);
+int func_800A100C(const u8 *cmd, Fsm *f);
+int func_800A1058(const u8 *cmd, Fsm *f);
+int func_800A1084(const u8 *cmd, Fsm *f);
+int func_800A10BC(const u8 *cmd, Fsm *f);
+int func_800A1118(const u8 *cmd, Fsm *f);
+int func_800A1144(const u8 *cmd, Fsm *f);
+int func_800A1160(const u8 *cmd, Fsm *f);
+int func_800A1188(const u8 *cmd, Fsm *f);
+int func_800A11C0(const u8 *cmd, Fsm *f);
+int func_800A11FC(const u8 *cmd, Fsm *f);
+int func_800A1278(const u8 *cmd, Fsm *f);
+int func_800A12B0(const u8 *cmd, Fsm *f);
+int func_800A12D8(const u8 *cmd, Fsm *f);
+int func_800A13F0(const u8 *cmd, Fsm *f, int n, int line);
+int func_800A144C(const u8 *cmd, Fsm *f);
+int func_800A1470(const u8 *cmd, Fsm *f);
+int func_800A14E8(const u8 *cmd, Fsm *f);
+int func_800A1568(const u8 *cmd, Fsm *f);
+int func_800A15FC(const u8 *cmd, Fsm *f);
+int func_800A1688(const u8 *cmd, Fsm *f);
+int func_800A1718(const u8 *cmd, Fsm *f);
+int func_800A1774(const u8 *cmd, Fsm *f);
+int func_800A17D0(const u8 *cmd, Fsm *f);
+int func_800A1838(const u8 *cmd, Fsm *f);
+int func_800A18D4(const u8 *cmd, Fsm *f);
+u16 func_800A1994(u32 v);
+int func_800A1A24(const u8 *cmd, Fsm *f);
+int func_800A1B80(const u8 *cmd, Fsm *f);
+int func_800A1C64(const u8 *cmd, Fsm *f);
+int func_800A1C98(const u8 *cmd, Fsm *f);
+s16 HandleGameCommands(Fsm *f);
+int func_800A1EF0(Fsm *f);
+s16 func_800A20B8(void *piece, void *queue, int idx);
+void func_800A21C4(void *piece);
+void func_800A2264(void *piece);
+void func_800A2328(int n);
+void func_800A2508(u32 lo, u32 hi);
+void func_800A2548(u32 lo, u32 hi);
+extern u8 D_800D28F7 FAR_DATA;

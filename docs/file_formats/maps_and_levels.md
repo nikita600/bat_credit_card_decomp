@@ -31,7 +31,7 @@ first absolute table (vertices) starts exactly behind the body **[disc]**. All n
 | 0x08 | u32 | heights | `s16` heights, one per vertex (`u16[0x4C]` entries) -> `obj+0x240` |
 | 0x0C | u32 | prims | 12-byte primitive records, count `u16[0x4E]` -> `obj+0x234`. Same record as in a model (render commands, layout in [models.md](models.md#primitive-records-render-commands)); grouped into lists that end with bit 7 of byte 0x0A, the coarse grid points to the start of each list |
 | 0x10 | u32 | cells | **Cell table**: 64 x 64 records of 8 bytes (always 0x8000 bytes) -> `obj+0x22C`. Index: `row * 64 + column` with `column = (x >> 9) & 63`, `row = (z & 0x7FFF) >> 9` |
-| 0x14 | u32 | coarse | **Coarse mesh grid**: 32 x 32 `u32` (always 0x1000 bytes) -> `obj+0x230`. Index `((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)` bytes; `(word >> 4) & 0x1FFF` is the index of a primitive record in `prims`, `0x1FFF` = none (`0x1FFFFFF0` in empty cells) |
+| 0x14 | u32 | coarse | **Coarse mesh grid**: 32 x 32 `u32` (always 0x1000 bytes) -> `obj+0x230`. Index `((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)` bytes; one word per 1024 x 1024 unit tile, see "Coarse grid word" below |
 | 0x18 | u32 | nodes | **Path nodes**: 16-byte records, count `u16[0x54]` -> `obj+0x244`. `s32 x, s32 z` (relative to the piece), up to 4 neighbour node indices at +0x0A..+0x0D (0xFF = none). Only the camera mode 0x54 uses it: the cell's byte 1 (when not 0xFF) is the node number (`ovl2_text_800A73C8.c`). In the data byte 1 is often larger than the node count, so it is a general zone number first, see the cell record |
 | 0x1C | u32 | end | Size of the chunk (equal to the chunk size in all maps **[disc]**) |
 | 0x20 | u32 | views | **Camera view block** -> `obj+0x258`, the last block of the chunk (`0x80 + 6 * N` bytes, padded to 4). See "Camera views" below **[code][disc]** |
@@ -74,6 +74,21 @@ table at `H+0x28` (pickups, 20 bytes, `u16[0x5A]`) and `H+0x3C` (lights, 20 byte
 The world object of a piece also has a **colour table** of 132 words at `obj+0x0C` (`RayObj.data`, handed to the renderer as
 `RenderReq.data`): entry `n` (0..127) is the colour of light `n` (see the light record), the polygons' colour index points into it, and the
 word at `obj+0x20C` (entry 0x80) is a pointer to the piece's `TINT` colour ([world_grid.md](world_grid.md)) **[code][asm]**.
+
+### Coarse grid word (table `H+0x14`) **[code][disc]**
+Read only by the ray walker of the renderer (`core_RayCone.c`: `func_80025CCC` walks rays across the view cone (angles from the level's view table) over the tiles of the 3 x 3
+pieces around the camera, `ray_visit` collects the lists to draw; `func_80025AE8` asks whether a tile was seen in this frame, used by the
+clue scanner). Checked on all 683 maps (346 090 used words, 353 302 empty ones):
+
+| Bits | Meaning |
+|------|---------|
+| 0-3 | **Visibility walls** of the tile: 1 = side towards -z, 2 = +x, 4 = +z, 8 = -x. A ray that leaves the tile through a side with its bit set stops there (the tile itself is still drawn). Usually paired with the opposite bit of the neighbour (231 496 of 245 303 `+x` walls and 231 819 of 246 333 `+z` walls that have a neighbour inside the piece); the rest are one-sided |
+| 4-16 | Index of the first primitive record of the tile's list (`0x1FFF` = nothing to draw); all point to the start of a list |
+| 17-28 | Copy of bits 4-15 (equal in every used word; `0xFFF` in empty words). Not read |
+| 29-30 | 0 |
+| 31 | Run time: tile already visited in this frame (set by the walker, cleared by `func_80025BE8`); 0 in the files |
+
+An empty word is `0x1FFFFFF0` plus possible wall bits.
 
 ### Cell record (8 bytes, table `H+0x10`)
 One record per 512 x 512 unit cell of the piece: `record = cells + ((z & 0x7FFF) >> 9) * 64 * 8 + ((x >> 9) & 63) * 8`
