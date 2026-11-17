@@ -51,3 +51,69 @@ unported part of OVERLAY2 may use them.)
 - Records of **210 bytes** (0xD2); `Asset_Load_Enemies` copies `list[i] * 210` for every used type. The records 26..35 (offset
   0x1554, 10 x 210 = 0x834 bytes) are the fixed set for the levels 0 and 0x10 / 0x11 (screens / bonus levels).
 - The layout inside a type record is not documented yet. **TODO** (`func_800C1D9C`, `func_800C67BC`, `func_800C5644` read it).
+
+## 3D object record (28 bytes, `H+0x2C`, count `u16[0x5C]`)
+
+10 920 records in the disc **[disc]**. The record index is the number in the script commands `3DObject(n).Power +=/-=/=`,
+`Give world position To 3DObject (n)`, `Is Object n Powered up`, `Damage object n`, `Wait until object n has property p`
+(handlers `func_80038FE4`, `func_800390B8`, `func_8003917C`, `func_800392F8`, `func_80039270`, `func_800394E0`,
+`func_800393B4`, all in `text_80031BF0.c`). These are the objects of the map that are not plain enemies (the content depends on `kind`
+and `type`, big enemies are among them). Spawning: `func_80038A30` (0x80038A30) when the map piece is set up and when a script powers the
+object up. At run time the object's state machine (`Fsm`, `FsmParams` in `include/game.h`) keeps a pointer to the record
+(`obj+0x34`) and the record points back to the file slot of the object (first word).
+
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | u32 | slot | Run time: pointer to the running object's slot (0 in all files) **[code][disc]** |
+| 0x04 | u16 | x | Position inside the piece, 0..32767, added to `(cell % 128) << 15`. With flag bit 0 the result is snapped to the middle of a 512 unit cell **[code]** |
+| 0x06 | u16 | z | Same for z, origin `(cell / 128) << 15` **[code]** |
+| 0x08 | u8 | kind | What the object is, 26..105 (48 values). Special kinds in the spawn code: `0x58`, `0x59`, `0x65` (effect-like objects placed at a fixed height `byte11 << 5`) and `0x68` (created by the overlay function `func_800AC780`, no state machine here); `0x66` / `0x67` are handled specially by the state functions, and the kinds accepted by `func_8003970C` use another model range. The most frequent kind is `0x64` (4116 records) **[code][disc]** |
+| 0x09 | u8 | flags | Bit 0: snap to the cell middle. Bit 1: queue in the world object's own list (`host+0x670`) instead of the global one. Bit 2: the object can be destroyed and brought back: it is created even when its power is below `0x80`, and destruction goes to state `0x23` instead of `0x19`. Bit 4 (`0x10`): a hit uses no light / medium reaction (only `bF`); set at run time in level `0x11`. Bit 5 (`0x20`): the energy limit for the damage tiers is `h16` (otherwise `h18`). Bit 6 (`0x40`): the height comes from the ceiling of the cell instead of the floor. Bit 7 (`0x80`): on a hit the script `bC` is started. Bit 3 (`0x08`) is set in 32 % of the records and is not read by the ported code **[code]** |
+| 0x0A | u8 | type | **Behaviour**, 0..12. Selects the state function from the table at 0x800628E0 (see below). 0 in 59 %, 12 in 21 % **[code][disc]** |
+| 0x0B | u8 | cond | Second argument of the filter `func_800A31C0(b14, b0B)`; 0xFF in 44 % **[code]** (meaning of the filter: [unknown]) |
+| 0x0C | u8 | script | Script / event number started by the object when it is hit (flag bit 7), when the effect ends (`Fsm_EffectDone`) or at the first call of the state; valid when `0 < b < 0x80`, afterwards set to 0xFF when it was used. The type 4 state function (`func_80037F64`) also passes `b << 8` to `func_800A7834` (attached camera object). 0 in 80 % **[code]** |
+| 0x0D | u8 | react1 | Reaction code for a **light hit** (damage below half of the energy limit) **[code]** |
+| 0x0E | u8 | react2 | Reaction code for a **medium hit** (below 3/4 of the limit) **[code]** |
+| 0x0F | u8 | react3 | Reaction code for a **heavy hit** **[code]** |
+| 0x10 | u8 | arg10 | Type dependent: stored in the object (`obj+0x3C`, a model variant / flags word) at spawn; in the big enemy types `arg * 512` is a distance **[code]** |
+| 0x11 | u8 | model | Model: `0xA0 + b` (the usual case), `0x1E0 + b` for the kinds accepted by `func_8003970C`, `b` for kind `0x58`. For the kinds `0x59` / `0x65` it is the height `b << 5`. 0xFF in 33 % **[code]** |
+| 0x12 | u8 | facing | Facing in 32 steps: yaw = `((0x30 - b) & 0x1F) << 7` **[code]** |
+| 0x13 | u8 | power | **Power**, `>= 0x80` = the object is present/powered. The scripts add to it, subtract from it or set it; crossing up creates the object (or sets state `0x1A` if it exists), going below `0x80` destroys it (state `0x19` / `0x23`). Initial values `0x80` (59 %), `0x7F` (26 %), `0x85`, `0x8A`; `0xFF` is not counted down by the state function that decrements the power per hit **[code][disc]** |
+| 0x14 | u8 | cond2 | First argument of `func_800A31C0`; 0 in 99 % **[code]** |
+| 0x15 | u8 | - | 0 in all records |
+| 0x16 | u16 | energy | Current energy (hit points); decreased by hits (`p->h16 - amount`, floor 0) **[code]** |
+| 0x18 | u16 | energy2 | Energy at the start / limit for the reaction tiers; identical to `h16` in all 10 920 records **[code][disc]** |
+| 0x1A | s16 | arg1A | Type dependent: sound id (`func_80041E74`), script number started with `func_800A2130` by one state function, turn speed `x * 20` of the big enemy, `0xFF` / 0 = none; 0x29A (= 666) in 25 % of the records [unknown] **[code]** |
+
+**Reaction code** (`react1/2/3`, `func_800351C4`): bits 0-5 = reaction state (index into the table at 0x8006280C; 0 = none), bit 6
+(`0x40`) = the hit also lowers the energy, bit 7 (`0x80`) = play the hit effect (`func_80035184`). Frequent values in the data: `0xC4`,
+`0xC0`, `0xC1`, `0xC2`, `0x84`, `0x91`, `0x8A`.
+
+**Type -> state function** (table at 0x800628E0, 13 entries; names are not decided yet, addresses of the EXE functions):
+`0` 0x80037EEC, `1` 0x8003853C, `2` 0x80035654 (moves with the distance to the player: wakes up closer than 0x2C00 units),
+`3` 0x80037F14, `4` 0x80037F64 (timed movement object: runs for `2*bD+1` ticks per step, scripts and camera), `5` 0x800384BC,
+`6` 0x800CB540 (overlay), `7` 0x80037F3C, `8` 0x800362A4, `9` / `10` / `12` 0x8003662C (big enemy with attack and drop),
+`11` 0x80035654. Type 12 is only created in district 2 and in level 0x12 (`func_80038A30`).
+
+### The 20-byte table at `H+0x28` (count `u16[0x5A]`)
+5600 records; the debug function `func_80038930` receives it together with the 3D objects (it does nothing in the retail
+build), so it belongs to them in some way, but no ported code reads it and the counts differ (equal in only 21 of 683 maps).
+Bytes 0-3 are 0; bytes 4-7 look like two `(u8, u8)` coordinate pairs; byte 8 0..60, byte 9 0..3, byte 0x0A 0x7F / 0x80, byte 0x0C
+0xFF in 97 %, byte 0x10 3..197, byte 0x12 0..162. **TODO** (probably read by the unported part of OVERLAY2).
+
+## Light record (20 bytes, `H+0x3C`, count `u16[0x56]`)
+
+12 666 records **[disc]**. Per-map setup `func_800B560C` (OVL2 asm, called from `func_8002F574`) walks the table; the script
+commands `Light(n).Power +=/-=/=` (`func_800B56FC` and its relatives) change the power of record `n` **[asm]**.
+
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | 3 x u8 | colourA | RGB colour (byte 3 is 0). Used when flag `0x40` of `+0x11` is set (`LoadAverageCol`, 0x800 weights) **[asm]** |
+| 0x04 | 3 x u8 | colourB | RGB colour (byte 7 is 0), used when flag `0x80` of `+0x11` is set **[asm]** |
+| 0x08 | u8 | b08 | 0..200, 0 in 63 % [unknown] |
+| 0x0A | u8 | b0A | 0 in 99 % [unknown] |
+| 0x0C | u8 | b0C | 0..90 [unknown] |
+| 0x0E | u8 | b0E | 0..150 [unknown] |
+| 0x10 | u8 | b10 | 0..7 [unknown] |
+| 0x11 | u8 | flags | Bit 7 / bit 6: apply `colourB` / `colourA` to the map object's colour table entry. Values 0x03 (71 %), 0x43, 0x83, 0xC3 **[asm][disc]** |
+| 0x12 | u16 | power | **Power**, `>= 0x80` = light on (10 750 records have `0x80`). Changed by the scripts; going from below to `>= 0x80` calls `func_800B540C(n)` (switch on), the per-map setup calls `func_800B5540` for the lights below `0x80` **[asm]** |

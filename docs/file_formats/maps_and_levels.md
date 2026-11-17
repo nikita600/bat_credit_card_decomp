@@ -37,11 +37,11 @@ first absolute table (vertices) starts exactly behind the body **[disc]**. All n
 | 0x20 | u32 | points | Record block of unknown size (128-1100 bytes) -> `obj+0x258`; starts with a 0x80-byte part, then 6-byte records `{u8 x(*128), u8 z(*128), u8 y(*32), ?, u8 flags (0x20 = active), u8 event}` as walked by `func_800BFD78` (clue/pick-up points) **[code, partly]** |
 | 0x24 | u32 | enemies | (body) 36-byte **enemy records** (layout in [map_records.md](map_records.md)), count `u16[0x58]` -> `obj+0x238` (`ovl2_enemies.c`, creates enemy `idx` from record `idx`) |
 | 0x28 | u32 | objrec | (body) 20-byte records, count `u16[0x5A]` -> `obj+0x248` (handed to `func_80038930` together with the objects below; contents unknown) |
-| 0x2C | u32 | objects | (body) 28-byte **3D object records**, count `u16[0x5C]` -> `obj+0x24C` (`HOST_REC` in `text_80031BF0.c`) |
+| 0x2C | u32 | objects | (body) 28-byte **3D object records**, count `u16[0x5C]` -> `obj+0x24C` (layout in [map_records.md](map_records.md)) |
 | 0x30 | u32 | lifts | (body) 20-byte **lift / platform records**, count `u16[0x60]` -> `obj+0x250` (`PLAT_ENT` in `ovl2_text_800A73C8.c`; first word is a pointer) |
 | 0x34 | u32 | classes | (body) **interaction class table**, 256 records of 6 bytes (`u16[0x64]` is 256, or 0 in a few maps) -> `obj+0x254` |
 | 0x38 | u32 | scripts | (body) **script section**, `u16[0x66]` scripts -> pointer table at `obj+0x25C`, see below |
-| 0x3C | u32 | tbl3C | (body) 20-byte records, count `u16[0x56]` -> `obj+0x664` (contents unknown) |
+| 0x3C | u32 | lights | (body) 20-byte **light records**, count `u16[0x56]` -> `obj+0x664` ([map_records.md](map_records.md)) |
 | 0x40 | u32 | anims | (body) 12-byte records, count `u16[0x62]` -> `obj+0x660` (object animation table; per the author's notes the first `u16` is the script number, 128+) |
 | 0x44 | u32 | tbl44 | (body) 4-byte records, count `u16[0x68]` -> `obj+0x668` (contents unknown) |
 | 0x48 | u32 | bodylen | Length of the body (copied by the loader) |
@@ -50,7 +50,7 @@ first absolute table (vertices) starts exactly behind the body **[disc]**. All n
 | 0x50 | u16 | gridW | 64 in all maps; row length of the cell table (`obj+0x218`) |
 | 0x52 | u16 | gridH | 64 in all maps (`obj+0x21A`) |
 | 0x54 | u16 | nnodes | Number of path nodes (`obj+0x210`) |
-| 0x56 | u16 | n3C | Records of table 0x3C (`obj+0x224`) |
+| 0x56 | u16 | nlights | Light records (`obj+0x224`) |
 | 0x58 | u16 | nenemies | Enemy records (`obj+0x212`) |
 | 0x5A | u16 | nobjrec | Records of table 0x28 |
 | 0x5C | u16 | nobjects | 3D object records |
