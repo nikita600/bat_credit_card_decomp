@@ -11,5 +11,6 @@ Read this file first when resuming work. The details live in `docs/claude/`
 @docs/claude/status_splitting.md
 @docs/claude/status_reimpl.md
 @docs/claude/status_tracker.md
+@docs/claude/status_layout.md
 @docs/claude/symeq_todo.md
 @docs/claude/notes_for_claude.md

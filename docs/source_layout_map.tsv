@@ -1,0 +1,68 @@
+# Hypothetical original source layout (seed). One row = one contiguous address range = one original source file.
+# Columns (tab separated): module, start (inclusive), end (exclusive), file, conf, evidence
+#   file  = path in the style of the assert strings (source/<dir>/<name>); only the part after "source/" is written here.
+#         names that are NOT in an assert string are guesses and start with "unk_" or end with "?".
+#   conf  = A anchored (assert string of this file is referenced by code in the range),
+#           L likely (neighbour of an anchored file, same domain, rodata/data evidence),
+#           G guess (domain only; the range is a block that still needs boundary work).
+# Rows of the same file in one module may repeat (different confidence for different parts). Ranges must ascend without overlaps.
+# Gaps are allowed (SDK code, data, hand-written asm not placed yet). Check with: python tools/layout_map.py
+main	0x80020000	0x80022500	core/render?	G	hand-written polygon render core (text_a1/text_a2 asm), probably one .s file
+main	0x80022500	0x800226E8	mocap/skin?	G	SkinMocapVertices, hand-written, after the render core
+main	0x80025AD4	0x80026DAC	core/RayCone.c	L	ray walker + small neighbours; assert source/core/RayCone.c referenced at 0x8002634C
+main	0x80026DAC	0x80028B88	mocap/mocap.c	G	actor control, WEI/Skeleton/N chunk handlers, animation; start of the file unknown
+main	0x80028B88	0x80029ABC	mocap/mocap.c	A	assert at 0x80028B88; script interpreters + matrix builders use a string that sits before the mocap assert string
+main	0x80029ABC	0x8002A160	mocap/bsf_bmc.c	A	assert source/mocap/bsf_bmc.c
+main	0x8002A160	0x8002BC98	core/prims?	G	sprite/primitive builders, shadows, memory card event setup (func_8002BB18)
+main	0x8002BC98	0x8002C56C	core/main.c	A	assert source/core/main.c; main(), loading bar, frame timer
+main	0x8002C56C	0x8002D27C	core/strings.c	L	assert at 0x8002CA7C; message slots and message loading around it
+main	0x8002D27C	0x8002DD94	core/psx.c	L	assert at 0x8002D7B0 (InitDoubleBuffer); frame end, ordering tables, overlay table, screen offset
+main	0x8002DD94	0x8002E978	core/maths?	G	distance, arctan, rotation helpers (no strings)
+main	0x8002E978	0x80033758	core/map.c	L	assert at 0x8002E9A8; code up to 0x80033454 uses the map.c string pool (0x800234CC-0x800236C0)
+main	0x80033758	0x8003513C	core/mapquery?	G	object lookup at position, message height, slopes, actor ground interaction (jump table jtbl_80023B20)
+main	0x8003513C	0x80038A30	core/objstate?	G	map object state machines (reaction, rolling, falling, moving, wandering)
+main	0x80038A30	0x8003971C	core/actorrec?	G	CreateActorFromRecord, record message handlers
+main	0x8003971C	0x8003A734	core/effects?	G	model list entries, effect table, effect drawing
+main	0x8003A734	0x8003BFB4	core/models.c	A	assert at 0x8003A734; also LoadMcdModels, effect spawn helpers (L)
+main	0x8003BFB4	0x8003C134	core/fileio.c	A	assert source/core/fileio.c
+main	0x8003C134	0x8003D4D8	core/textures.c	A	assert at 0x8003C23C; texture sets, handlers, fixed slot loading
+main	0x8003D4D8	0x8003E5BC	core/font?	G	colour scale, font windows, text drawing and wrapping
+main	0x8003E5BC	0x8003ECF4	core/menus.c	L	assert at 0x8003EB34; RunMenuInput, list cursors, menu stack
+main	0x8003ECF4	0x8003FC54	core/spu?	G	DrawMenu (probably menus.c), SPU voice layer, sound bank loading
+main	0x8003FC54	0x8003FF00	core/sfx.c	A	assert source/core/sfx.c
+main	0x8003FF00	0x80042710	core/sound?	G	sound levels, envelopes, music state machine, channels, sound commands, object loop sounds
+main	0x80042710	0x800433B0	core/cdaudio?	G	CDDA/XA streaming, music by flags
+main	0x800433B0	0x800444F8	core/pad?	G	pad ports, pad recording/replay, pad scripts
+main	0x800444F8	0x80045FE0	core/music?	G	MIDI-like song player (var length numbers, tracks, notes)
+main	0x80045FE0	0x800461E4	core/ilist.c	A	assert source/core/ilist.c; followed by the 16 KB MIDI data block (data_b)
+main	0x8004A0C8	0x8004B7B4	core/screenfx.c	A	assert at 0x8004AA24; zoom transition, gradient effect, controller polling (L)
+main	0x8004B7B4	0x8004C5B0	core/movie.c	A	assert at 0x8004B7B4; MDEC/STR playback helpers
+main	0x8004C5B0	0x8004CE88	core/loadscr.c	A	assert source/core/loadscr.c
+main	0x8004CE88	0x8004CFC8	core/overlay.c	A	assert source/core/overlay.c (LoadOverlay)
+main	0x8004CFC8	0x8004D958	core/debug?	G	debug console, printf, halt/pause
+main	0x8004D958	0x8004E7B4	core/vram?	G	VRAM cell map and allocator
+main	0x8004E7B4	0x8004E930	core/asset?	G	asset unload, byte readers, ParseDecimal
+main	0x8004E930	0x8004EB68	core/ifffile.c	A	assert source/core/ifffile.c
+main	0x8004EB68	0x8004F190	core/mcdfile.c	A	assert at 0x8004EC00; sub file lookup/load, frame timer callbacks (L)
+main	0x8004F190	0x8004F924	core/memory?	G	byte fill/copy, heap allocator, memory stats
+main	0x8004F924	0x8004FC18	core/unpack?	G	random numbers, LZSS-style unpacker
+main	0x8004FC18	0x800502D8	core/fileiocd.c	A	assert at 0x800500FC; CD loader state machine, Asset_Load
+main	0x800502D8	0x8005030C	core/misc?	G	tiny stubs
+main	0x8005030C	0x80050AF4	core/slots?	G	slot pools and slot lists (game code in front of the SDK)
+ovl1	0x8008E010	0x80094C54	overlay1/frontend.c	L	asserts at 0x8008E750..; front end, menus, carousel, card screens
+ovl1	0x80094C54	0x8009563C	overlay1/logos.c	A	assert referenced at 0x80094D68 (PlayMovieAtTop); credits, logo scene
+ovl1	0x8009563C	0x8009638C	overlay1/plasma2.c	A	assert referenced at 0x80095F74; plasma texture, palette animation
+ovl2	0x8008FEA4	0x8009B620	overlay2/player.c	L	assert at 0x800929AC; MoveActor strings sit in the same pool (straddle the assert string)
+ovl2	0x8009B620	0x800A4404	overlay2/unk_8009B620	G	95 functions, script command interpreter (debug texts of the script commands lie between player.c and gamep1.c strings)
+ovl2	0x800A4404	0x800A7290	overlay2/gamep1.c	A	assert at 0x800A445C; game loop, option/debug menu (L)
+ovl2	0x800A7290	0x800AA59C	overlay2/cameras.c	A	assert at 0x800A72D8; camera block, view modes, camera collision
+ovl2	0x800AA59C	0x800B2F4C	overlay2/vehicle.c	A	assert at 0x800AC7D0; CreateLift/CreateNewVehicle labels sit just before its assert string, so moving platforms belong here (L)
+ovl2	0x800B2F4C	0x800BED5C	overlay2/clues.c	L	assert at 0x800BE8B8; cheat code strings (Cheat_OnOff at 0x800B83F4) share its pool
+ovl2	0x800BED5C	0x800C007C	overlay2/events?	G	event / trigger records
+ovl2	0x800C007C	0x800C1914	overlay2/batcomp.c	A	assert at 0x800C0100; info screen cursor, overlay-5 hooks, path graph (L)
+ovl2	0x800C1914	0x800C604C	overlay2/enemies.c	A	assert at 0x800C195C
+ovl2	0x800C604C	0x800CF09C	overlay2/unk_800C604C	G	36 KB after enemies.c, not studied
+ovl4	0x8001E1C4	0x8001F73C	overlay4/nostalga.c	A	assert source/overlay4/nostalga.c
+ovl5	0x80010214	0x8001544C	overlay5/batcomp2?	L	only source file of the overlay; name from our config
+ovl6	0x800171E4	0x80018AE8	overlay6/saveload?	L	only source file of the overlay; name from our config
+ovl3	0x80010000	0x80010014	overlay3/stub?	L	20 byte stub overlay, base is a placeholder
