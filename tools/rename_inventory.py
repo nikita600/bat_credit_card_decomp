@@ -138,6 +138,10 @@ def main():
     for pat in ('src/**/*.c', 'include/*.h', 'tools/*.py'):
         files += glob.glob(os.path.join(ROOT, pat), recursive=True)
     known_mods = list(mods)
+    ovl_range = {}      # overlay image + 0x1000 bytes of bss; anything outside belongs to the EXE
+    for n_, m_ in mods.items():
+        if n_ != 'main' and os.path.exists(m_.orig):
+            ovl_range[n_] = (m_.base, m_.base + os.path.getsize(m_.orig) - m_.hdr + 0x1000)
     by_addr = defaultdict(list)
     for (mod, addr), r in rows.items():
         by_addr[addr].append(mod)
@@ -164,6 +168,10 @@ def main():
                 mod = cands[0] if len(cands) == 1 else ('main' if 'main' in cands or not cands else cands[0])
                 if not cands and kindp == 'func' and int(hexa, 16) >= 0x8008CC90:
                     mod = 'ovl?'      # overlay code declared in a main header, overlay not known yet
+            if mod in ovl_range and mod != 'main' and (mod, addr) not in rows:
+                lo, hi = ovl_range[mod]
+                if not lo <= int(hexa, 16) < hi:
+                    mod = 'main'      # an EXE symbol (code, data or bss) seen from overlay code
             if mod == 'main' and kindp == 'func' and int(hexa, 16) >= 0x8008CC90 and ('main', addr) not in rows:
                 oc = [m for m in by_addr.get(addr, []) if m != 'main']      # EXE code naming an overlay function
                 mod = oc[0] if len(oc) == 1 else 'ovl?'
@@ -231,8 +239,21 @@ def main():
         with open(MAP, encoding='utf8', newline='') as f:
             for r in csv.DictReader(f, delimiter='\t'):
                 old_rows[(r['module'], r['address'], r['old_name'])] = r
+    by_addr_old = {}
+    for (m_, a_, o_), pr in old_rows.items():
+        if pr.get('new_name') and a_:
+            by_addr_old.setdefault((m_, a_), []).append(pr)
     for r in out:
         p = old_rows.get((r['module'], r['address'], r['old_name']))
+        if p is None and r['address']:
+            # the placeholder picked as old_name changed (func_X <-> D_X): follow the decided row by its address
+            for cand in by_addr_old.get((r['module'], r['address']), []):
+                names_here = [r['old_name']] + r['aliases'].split()
+                if cand['old_name'] in names_here:
+                    r['aliases'] = ' '.join([n_ for n_ in names_here if n_ != cand['old_name']])
+                    r['old_name'] = cand['old_name']
+                    p = cand
+                    break
         if p:
             for c in ('new_name', 'evidence'):
                 r[c] = p.get(c, '')

@@ -1,5 +1,6 @@
 module	address	kind	old_name	new_name	status	size	defined_in	refs	aliases	evidence	desc
-main	0x80010000	data	D_80010000	OverlayLoadArea	proposed			47		guess; C comment: start of the overlay load area (original name unknown, original style)	
+main	0x80010000	data	D_80010000	OverlayLoadArea	proposed		include/ovl1.h	49		guess; C comment: start of the overlay load area (original name unknown, original style)	
+main	0x80010002	data	D_80010002		unnamed		include/ovl2.h	3			
 main	0x80010020	data	D_80010020		unnamed			1			
 main	0x8001544C	data	D_8001544C		unnamed			2			
 main	0x800155B4	data	D_800155B4		unnamed			1			
@@ -28,7 +29,7 @@ main	0x80018AE8	data	D_80018AE8		unnamed			1
 main	0x80018AEC	data	D_80018AEC		unnamed			1			
 main	0x80018C9C	data	D_80018C9C		unnamed			2			
 main	0x8001F73C	data	D_8001F73C		unnamed			2			
-main	0x80020000	func	func_80020000	RenderCommandStats	proposed			7	D_80020000	guess; words of the code area used as variables by the render core: [0] counts commands, [3] last bad command number	
+main	0x80020000	data	D_80020000	RenderCommandStats	proposed		include/ovl2.h	10	func_80020000	guess; words of the code area used as variables by the render core: [0] counts commands, [3] last bad command number	
 main	0x80020004	func	func_80020004	EmptyRenderFunc	proposed		src/reimpl/exe_stubs.c	2		guess; empty function (original name unknown, original style)	
 main	0x80020010	func	Core_Render	RenderPolyCommands	proposed	0x178	src/reimpl/text_a1.c	14		guess from behaviour (original name unknown), original style; hand-written polygon render core	
 main	0x80020188	func	func_80020188	LinkPrimToOt	proposed		src/reimpl/text_a1.c	6		guess; from code (original name unknown, original style)	
@@ -90,6 +91,7 @@ main	0x80023F74	data	D_80023F74		unnamed			2
 main	0x80023F84	data	D_80023F84		unnamed			2			
 main	0x80024290	data	D_80024290		unnamed		include/game.h	2			
 main	0x800242C8	data	D_800242C8		unnamed		include/game.h	2			
+main	0x800242E0	data	D_800242E0		unnamed		include/ovl1.h	5			
 main	0x80024300	data	D_80024300		unnamed		include/game.h	4			
 main	0x80024318	data	D_80024318		unnamed		include/game.h	2			
 main	0x80024330	data	D_80024330		unnamed		include/game.h	2			
@@ -109,7 +111,7 @@ main	0x80024734	data	D_80024734		unnamed			6
 main	0x800247D8	data	D_800247D8		unnamed			2			
 main	0x800247E0	data	D_800247E0		unnamed			2			
 main	0x80024804	data	D_80024804		unnamed			5			
-main	0x80024880	data	D_80024880		unnamed			4			
+main	0x80024880	data	D_80024880		unnamed		include/ovl1.h	7			
 main	0x800249D8	data	D_800249D8		unnamed		include/game.h	2			
 main	0x800249EC	data	D_800249EC		unnamed		include/game.h	2			
 main	0x80024A04	data	D_80024A04		unnamed		include/game.h	2			
@@ -234,7 +236,7 @@ main	0x8002BFC0	func	func_8002BFC0	FrameLoopForever	proposed		src/reimpl/text_80
 main	0x8002C000	func	func_8002C000	WaitForButtons	proposed		src/reimpl/text_8002BFC0.c	5		guess; from description (original name unknown, original style)	Waits until the buttons D_80082B48 & [0x3C] are pressed, then (while the buttons & [0x46] are held) keeps drawing frames.
 main	0x8002C0CC	func	func_8002C0CC	DrawTextLine	proposed		src/reimpl/text_8002BFC0.c	3		guess; from description (original name unknown, original style)	Draws the text `str` at x, in the line `line` (8 pixels each, from y 0x18).
 main	0x8002C10C	func	Debug_Load_Config	LoadDebugConfig	proposed	0x30	src/reimpl/exe_small.c	3		guess from behaviour (original name unknown), original style	
-main	0x8002C13C	func	main	main	confirmed	0x194	src/reimpl/text_8002BFC0.c	103		C entry point name	Program entry: initialises the libraries, the memory pools and the game's tables, then runs the main loop.
+main	0x8002C13C	func	main	main	confirmed	0x194	src/reimpl/text_8002BFC0.c	106		C entry point name	Program entry: initialises the libraries, the memory pools and the game's tables, then runs the main loop.
 main	0x8002C2D0	func	func_8002C2D0	UpdateLoadingBar	proposed		src/reimpl/text_8002BFC0.c	5		guess; from description (original name unknown, original style)	Moves the loading bar: draws it (x of the right edge = counter / 4 + 0x78) and advances the counter D_80061C88 towards 16 * D_80061C86 by 1..3 per call depending on the distance (4 when the target is 
 main	0x8002C3C4	func	func_8002C3C4	FrameTimerEvent	proposed		src/reimpl/text_8002BFC0.c	5		guess; from description (original name unknown, original style)	Frame timer event handler (runs every frame while the event is enabled): updates the sound and the controllers and, while a load target is set, the loading bar.
 main	0x8002C408	func	func_8002C408	StartFrameTimerEvent	proposed		src/reimpl/text_8002BFC0.c	4		guess; from description (original name unknown, original style)	Creates and starts the root counter event that calls func_8002C3C4 and clears its disable counter.
@@ -1333,19 +1335,25 @@ main	0x80061A1C	data	D_80061A1C		unnamed			4
 main	0x80061B60	data	D_80061B60		unnamed		include/game.h	2			
 main	0x80061B70	data	D_80061B70		unnamed		include/game.h	3			
 main	0x80061BDC	data	D_80061BDC		unnamed		include/game.h	4			
-main	0x80061BFC	data	D_80061BFC		unnamed			2			
+main	0x80061BFC	data	D_80061BFC		unnamed		include/ovl1.h	5			
+main	0x80061C48	data	D_80061C48		unnamed		include/ovl2.h	5			
 main	0x80061C84	data	D_80061C84	FrameTimerDisableCount	proposed			8		guess; C comment: how often the frame timer event is switched off (original name unknown, original style)	
 main	0x80061C86	data	D_80061C86	LoadingTarget	proposed		include/game.h	13		guess; loading bar target (see UpdateLoadingBar) (original name unknown, original style)	
 main	0x80061C88	data	D_80061C88	LoadingBarCounter	proposed		include/game.h	15		guess; loading bar counter (original name unknown, original style)	
 main	0x80061C8C	data	D_80061C8C	LoadingBarPrim	proposed			12		guess; PolyG4 of the loading bar (original name unknown, original style)	
 main	0x80061CB0	data	D_80061CB0	AssetTable	proposed		include/game.h	62		guess; C comment: table indexed by file id, 20 byte entries (original name unknown, original style)	
+main	0x80061CD8	data	D_80061CD8		unnamed		include/ovl2.h	5			
 main	0x80061D64	data	D_80061D64		unnamed			4			
 main	0x80061D6C	data	D_80061D6C		unnamed			1			
+main	0x80062304	data	D_80062304		unnamed		include/ovl2.h	5			
 main	0x8006230C	data	D_8006230C		unnamed			1			
-main	0x80062348	data	D_80062348		unnamed			1			
+main	0x8006232C	data	D_8006232C		unnamed		include/ovl5.h	7			
+main	0x80062340	data	D_80062340		unnamed		include/ovl1.h	3			
+main	0x80062348	data	D_80062348		unnamed		include/ovl1.h	3			
 main	0x800625FC	data	D_800625FC		unnamed			3			
 main	0x800626EC	data	D_800626EC	MessageFileNames	proposed			10		guess; C comment: names indexed by the current message id (original name unknown, original style)	
 main	0x80062708	data	D_80062708		unnamed			3			
+main	0x8006275C	data	D_8006275C		unnamed		include/ovl2.h	2			
 main	0x8006276C	data	D_8006276C		unnamed			2			
 main	0x80062784	data	D_80062784		unnamed			2			
 main	0x80062794	data	D_80062794		unnamed			2			
@@ -1364,7 +1372,7 @@ main	0x800629A4	data	D_800629A4		unnamed			8
 main	0x800629A6	data	D_800629A6		unnamed			3			
 main	0x800629A8	data	D_800629A8		unnamed			4			
 main	0x800629DC	data	D_800629DC		unnamed			3			
-main	0x800629F4	data	D_800629F4		unnamed			4			
+main	0x800629F4	data	D_800629F4		unnamed		include/ovl2.h	9			
 main	0x800629F6	data	D_800629F6		unnamed			5			
 main	0x800629F8	data	D_800629F8		unnamed			7			
 main	0x800629FA	data	D_800629FA		unnamed			4			
@@ -1437,18 +1445,19 @@ main	0x80067EB4	data	_qout	_qout	confirmed			0		PsyQ SDK name (LIB symbol), must
 main	0x80067ECC	data	K_cor_tbl	K_cor_tbl	confirmed			0		PsyQ SDK name (LIB symbol), must stay	
 main	0x80067F0C	data	SQRT	SQRT	confirmed			0		PsyQ SDK name (LIB symbol), must stay	
 main	0x8006853C	data	ratan_tbl	ratan_tbl	confirmed			0		PsyQ SDK name (LIB symbol), must stay	
+main	0x80069C9D	data	D_80069C9D		unnamed		include/ovl2.h	3			
 main	0x80069D58	data	D_80069D58		unnamed			2			
 main	0x80069D5C	data	D_80069D5C	ModelIndexLists	proposed		include/game.h	8		guess; C comment: 9 * 0x800 bytes of model index lists (original name unknown, original style)	
 main	0x80069D76	data	D_80069D76		unnamed		include/game.h	6			
 main	0x80069D78	data	D_80069D78		unnamed			2			
 main	0x80069D7C	data	Core_Flags	GameFlags	proposed		include/ovl5.h	61	D_80069D7C	guess from behaviour (original name unknown), original style	
-main	0x80069D80	data	D_80069D80		unnamed			1			
-main	0x80069D82	data	D_80069D82		unnamed			5			
-main	0x80069D84	data	D_80069D84		unnamed			1			
+main	0x80069D80	data	D_80069D80		unnamed		include/ovl1.h	5			
+main	0x80069D82	data	D_80069D82		unnamed		include/ovl1.h	20			
+main	0x80069D84	data	D_80069D84		unnamed		include/ovl1.h	6			
 main	0x80069D86	data	D_80069D86		unnamed		include/game.h	9			
-main	0x80069D88	data	D_80069D88		unnamed			1			
-main	0x80069D8A	data	D_80069D8A		unnamed			3			
-main	0x80069D8C	data	D_80069D8C		unnamed			1			
+main	0x80069D88	data	D_80069D88		unnamed		include/ovl1.h	6			
+main	0x80069D8A	data	D_80069D8A		unnamed		include/ovl2.h	8			
+main	0x80069D8C	data	D_80069D8C		unnamed		include/ovl2.h	8			
 main	0x80069D94	data	D_80069D94		unnamed		include/game.h	5			
 main	0x80069D9C	data	D_80069D9C	MessageFramesLeft	proposed		include/game.h	12		guess; C comment: frames left to show the current message (original name unknown, original style)	
 main	0x80069DA0	data	D_80069DA0	CurrentMessageString	proposed		include/game.h	11		guess; C comment: the message string (original name unknown, original style)	
@@ -1457,18 +1466,19 @@ main	0x80069DA6	data	D_80069DA6		unnamed		include/game.h	7
 main	0x80069DE0	data	D_80069DE0		unnamed			7			
 main	0x80069DE4	data	D_80069DE4		unnamed			4			
 main	0x80069DE8	data	D_80069DE8		unnamed			4			
-main	0x80069DEC	data	D_80069DEC		unnamed			3			
+main	0x80069DEC	data	D_80069DEC		unnamed		include/ovl1.h	16			
 main	0x80069DFE	data	D_80069DFE		unnamed			4			
 main	0x80069E00	data	D_80069E00		unnamed			3			
-main	0x80069E18	data	D_80069E18	LevelDataBase	proposed			14		guess; C comment: level data base (original name unknown, original style)	
+main	0x80069E18	data	D_80069E18	LevelDataBase	proposed		include/ovl2.h	17		guess; C comment: level data base (original name unknown, original style)	
 main	0x80069E1C	data	D_80069E1C		unnamed			4			
 main	0x80069E1E	data	D_80069E1E		unnamed			5			
 main	0x80069E20	data	D_80069E20		unnamed			5			
+main	0x80069E22	data	D_80069E22		unnamed		include/ovl2.h	3			
 main	0x80069E64	data	D_80069E64		unnamed			2			
 main	0x80069E6C	data	D_80069E6C		unnamed			3			
 main	0x80069E7E	data	D_80069E7E		unnamed			8			
 main	0x80069E80	data	D_80069E80		unnamed			5			
-main	0x80069E82	data	D_80069E82		unnamed			3			
+main	0x80069E82	data	D_80069E82		unnamed		include/ovl2.h	6			
 main	0x80069E84	data	D_80069E84		unnamed			4			
 main	0x80069E88	data	D_80069E88		unnamed			6			
 main	0x80069E8C	data	D_80069E8C		unnamed			2			
@@ -1480,7 +1490,7 @@ main	0x80069EC0	data	D_80069EC0	ColourScale	proposed			10		guess; C comment: pac
 main	0x80069EFC	data	D_80069EFC		unnamed		include/game.h	2			
 main	0x80069F04	data	D_80069F04		unnamed		include/game.h	2			
 main	0x80069F08	data	D_80069F08		unnamed		include/game.h	3			
-main	0x80069F0C	data	D_80069F0C		unnamed			10			
+main	0x80069F0C	data	D_80069F0C		unnamed		include/ovl1.h	13			
 main	0x80069F10	data	Menus_Depth	MenuDepth	proposed			11		guess from behaviour (original name unknown), original style	
 main	0x80069F14	data	Menus_Current	CurrentMenu	proposed			17		guess from behaviour (original name unknown), original style	
 main	0x80069F18	data	D_80069F18		unnamed			5			
@@ -1554,20 +1564,20 @@ main	0x8006A040	data	D_8006A040		unnamed		include/game.h	6
 main	0x8006A044	data	D_8006A044		unnamed		include/game.h	6			
 main	0x8006A048	data	D_8006A048		unnamed			5			
 main	0x8006A04A	data	D_8006A04A		unnamed			5			
-main	0x8006A050	data	D_8006A050		unnamed			4			
-main	0x8006A054	data	D_8006A054		unnamed			4			
-main	0x8006A058	data	D_8006A058		unnamed			4			
-main	0x8006A05C	data	D_8006A05C		unnamed			4			
-main	0x8006A060	data	D_8006A060		unnamed			4			
-main	0x8006A064	data	D_8006A064		unnamed			4			
-main	0x8006A068	data	D_8006A068		unnamed			4			
-main	0x8006A06C	data	D_8006A06C		unnamed			4			
+main	0x8006A050	data	D_8006A050		unnamed		include/ovl6.h	7			
+main	0x8006A054	data	D_8006A054		unnamed		include/ovl6.h	7			
+main	0x8006A058	data	D_8006A058		unnamed		include/ovl6.h	7			
+main	0x8006A05C	data	D_8006A05C		unnamed		include/ovl6.h	7			
+main	0x8006A060	data	D_8006A060		unnamed		include/ovl6.h	7			
+main	0x8006A064	data	D_8006A064		unnamed		include/ovl6.h	7			
+main	0x8006A068	data	D_8006A068		unnamed		include/ovl6.h	7			
+main	0x8006A06C	data	D_8006A06C		unnamed		include/ovl6.h	7			
 main	0x8006A070	data	Core_State	GameState	proposed		include/ovl1.h	80	D_8006A070	guess from behaviour (original name unknown), original style	
 main	0x8006A078	data	D_8006A078		unnamed		include/game.h	9			
 main	0x8006A080	data	D_8006A080	CurrentMessageId	proposed		include/game.h	9		guess; index into MessageFileNames, 0xFF = none (original name unknown, original style)	
 main	0x8006A082	data	D_8006A082		unnamed		include/game.h	7			
 main	0x8006A084	data	D_8006A084		unnamed		include/game.h	10			
-main	0x8006A088	data	D_8006A088		unnamed			3			
+main	0x8006A088	data	D_8006A088		unnamed		include/ovl1.h	26			
 main	0x8006A08C	data	D_8006A08C	CurrentOrderingTable	proposed		include/game.h	74		guess; ordering table base of the draw buffer (original name unknown, original style)	
 main	0x8006A090	data	D_8006A090	DisplayedBuffer	proposed		include/game.h	45		guess; C comment: buffer on screen (original name unknown, original style)	
 main	0x8006A094	data	D_8006A094		unnamed		include/game.h	10			
@@ -1629,47 +1639,49 @@ main	0x80070CC0	data	D_80070CC0	WeiTable	proposed		include/game.h	12		guess; WEI
 main	0x80070CF0	data	D_80070CF0	SkeletonTable	proposed		include/game.h	12		guess; skeleton chunk table, 10 slots (original name unknown, original style)	
 main	0x80070D20	data	D_80070D20	NChunkTable	proposed			18		guess; C comment: 8 byte records of N chunks (original name unknown, original style)	
 main	0x80071840	data	D_80071840		unnamed			3			
-main	0x80071C40	data	D_80071C40	SpriteCorners	proposed			34		guess; C comment: four SVECTORs, the corners of the sprite (original name unknown, original style)	
+main	0x80071C40	data	D_80071C40	SpriteCorners	proposed		include/ovl1.h	68		guess; C comment: four SVECTORs, the corners of the sprite (original name unknown, original style)	
 main	0x80071C60	data	D_80071C60		unnamed			5			
 main	0x80071C68	data	Strings_SlotTable	MessageSlotTable	proposed			7		guess from behaviour (original name unknown), original style	
 main	0x80071CB8	data	D_80071CB8		unnamed		include/game.h	4			
-main	0x80071DB8	data	D_80071DB8		unnamed			9			
-main	0x80071DE4	data	D_80071DE4		unnamed			1			
-main	0x80071DE8	data	D_80071DE8		unnamed			1			
-main	0x80071DEC	data	D_80071DEC		unnamed			2			
+main	0x80071DB8	data	D_80071DB8		unnamed		include/ovl1.h	34			
+main	0x80071DE0	data	D_80071DE0		unnamed		include/ovl6.h	3			
+main	0x80071DE4	data	D_80071DE4		unnamed		include/ovl1.h	3			
+main	0x80071DE8	data	D_80071DE8		unnamed		include/ovl1.h	3			
+main	0x80071DEC	data	D_80071DEC		unnamed		include/ovl1.h	7			
 main	0x80071DF0	data	D_80071DF0		unnamed		include/game.h	7			
-main	0x80071E24	data	D_80071E24		unnamed			1			
-main	0x80071E28	data	D_80071E28		unnamed			1			
-main	0x80071E2C	data	D_80071E2C		unnamed			1			
+main	0x80071E20	data	D_80071E20		unnamed		include/ovl6.h	3			
+main	0x80071E24	data	D_80071E24		unnamed		include/ovl5.h	4			
+main	0x80071E28	data	D_80071E28		unnamed		include/ovl2.h	4			
+main	0x80071E2C	data	D_80071E2C		unnamed		include/ovl1.h	4			
 main	0x80071E80	data	D_80071E80		unnamed			6			
-main	0x80071E88	data	D_80071E88		unnamed			1			
-main	0x80071E8C	data	D_80071E8C		unnamed			1			
-main	0x80071E94	data	D_80071E94		unnamed			1			
-main	0x80071EA8	data	D_80071EA8		unnamed			2			
-main	0x80071EAC	data	D_80071EAC		unnamed			1			
-main	0x80071EB0	data	D_80071EB0		unnamed			1			
-main	0x80071EB4	data	D_80071EB4		unnamed			1			
-main	0x80071F18	data	D_80071F18		unnamed			1			
-main	0x80071F5C	data	D_80071F5C		unnamed			1			
-main	0x80071F60	data	D_80071F60		unnamed			1			
-main	0x80071F64	data	D_80071F64		unnamed			1			
-main	0x80071F68	data	D_80071F68		unnamed			1			
-main	0x80071F6C	data	D_80071F6C		unnamed			1			
-main	0x80071F70	data	D_80071F70		unnamed			1			
-main	0x80071F74	data	D_80071F74		unnamed			1			
-main	0x80071F78	data	D_80071F78		unnamed			3			
-main	0x80071F7C	data	D_80071F7C		unnamed			2			
-main	0x80071F80	data	D_80071F80		unnamed			2			
-main	0x80071F84	data	D_80071F84		unnamed			2			
-main	0x80071F88	data	D_80071F88		unnamed			1			
-main	0x80071F8C	data	D_80071F8C		unnamed			2			
-main	0x80071FC4	data	D_80071FC4		unnamed			1			
+main	0x80071E88	data	D_80071E88		unnamed		include/ovl1.h	3			
+main	0x80071E8C	data	D_80071E8C		unnamed		include/ovl1.h	3			
+main	0x80071E94	data	D_80071E94		unnamed		include/ovl1.h	3			
+main	0x80071EA8	data	D_80071EA8		unnamed		include/ovl2.h	4			
+main	0x80071EAC	data	D_80071EAC		unnamed		include/ovl2.h	3			
+main	0x80071EB0	data	D_80071EB0		unnamed		include/ovl2.h	3			
+main	0x80071EB4	data	D_80071EB4		unnamed		include/ovl2.h	3			
+main	0x80071F18	data	D_80071F18		unnamed		include/ovl1.h	3			
+main	0x80071F5C	data	D_80071F5C		unnamed		include/ovl1.h	3			
+main	0x80071F60	data	D_80071F60		unnamed		include/ovl1.h	3			
+main	0x80071F64	data	D_80071F64		unnamed		include/ovl1.h	3			
+main	0x80071F68	data	D_80071F68		unnamed		include/ovl1.h	3			
+main	0x80071F6C	data	D_80071F6C		unnamed		include/ovl1.h	3			
+main	0x80071F70	data	D_80071F70		unnamed		include/ovl1.h	3			
+main	0x80071F74	data	D_80071F74		unnamed		include/ovl1.h	3			
+main	0x80071F78	data	D_80071F78		unnamed		include/ovl1.h	5			
+main	0x80071F7C	data	D_80071F7C		unnamed		include/ovl1.h	4			
+main	0x80071F80	data	D_80071F80		unnamed		include/ovl1.h	4			
+main	0x80071F84	data	D_80071F84		unnamed		include/ovl1.h	4			
+main	0x80071F88	data	D_80071F88		unnamed		include/ovl1.h	3			
+main	0x80071F8C	data	D_80071F8C		unnamed		include/ovl1.h	4			
+main	0x80071FC4	data	D_80071FC4		unnamed		include/ovl5.h	3			
 main	0x80072078	data	D_80072078	DisplayBuffers	proposed		include/game.h	15		guess; C comment: the two display buffers, 0xB8 bytes each (original name unknown, original style)	
 main	0x800720E8	data	D_800720E8	DrawBufferRects	proposed		include/game.h	8		guess; C comment: 2 draw buffers 0xB8 bytes apart (original name unknown, original style)	
 main	0x800720F0	data	D_800720F0		unnamed		include/game.h	1			
 main	0x8007210C	data	D_8007210C		unnamed			5			
 main	0x800721A0	data	D_800721A0		unnamed		include/game.h	2			
-main	0x800721E8	data	D_800721E8	RenderCameraPosition	proposed			23		guess; C comment: render camera position x, y, z (original name unknown, original style)	
+main	0x800721E8	data	D_800721E8	RenderCameraPosition	proposed		include/ovl2.h	26		guess; C comment: render camera position x, y, z (original name unknown, original style)	
 main	0x800721EC	data	D_800721EC	RenderCameraPositionY	proposed			11		guess; second word of RenderCameraPosition (original name unknown, original style)	
 main	0x800721F0	data	D_800721F0	RenderCameraPositionZ	proposed			17		guess; third word of RenderCameraPosition (original name unknown, original style)	
 main	0x800721F8	data	D_800721F8	DefaultCameraMatrix	proposed		include/game.h	22		guess; C comment: default camera matrix (original name unknown, original style)	
@@ -1681,7 +1693,7 @@ main	0x800791D8	data	D_800791D8	WorldObjects	proposed		include/game.h	20		guess;
 main	0x8007C718	data	D_8007C718		unnamed			7			
 main	0x8007C71C	data	D_8007C71C		unnamed			6			
 main	0x8007C720	data	D_8007C720		unnamed			6			
-main	0x8007C724	data	D_8007C724	MapFlags	proposed			11		guess; C comment: map flags (original name unknown, original style)	
+main	0x8007C724	data	D_8007C724	MapFlags	proposed		include/ovl2.h	14		guess; C comment: map flags (original name unknown, original style)	
 main	0x8007C728	data	D_8007C728		unnamed			3			
 main	0x8007C72C	data	D_8007C72C		unnamed			3			
 main	0x8007C730	data	D_8007C730		unnamed			3			
@@ -1690,7 +1702,7 @@ main	0x8007C738	data	D_8007C738	MapTextureFileIds	proposed			8		guess; C comment
 main	0x8007C750	data	D_8007C750	TextureFileId	proposed		include/game.h	12		guess; C comment: file id of the texture file (original name unknown, original style)	
 main	0x8007C754	data	D_8007C754		unnamed			4			
 main	0x8007C758	data	D_8007C758		unnamed			5			
-main	0x8007C75C	data	D_8007C75C	WorldObjectCount	proposed			13		guess; C comment: number of world objects (original name unknown, original style)	
+main	0x8007C75C	data	D_8007C75C	WorldObjectCount	proposed		include/ovl2.h	17		guess; C comment: number of world objects (original name unknown, original style)	
 main	0x8007C75E	data	D_8007C75E	MapUnitsInUse	proposed			12		guess; C comment: number of map units in use (original name unknown, original style)	
 main	0x8007C762	data	D_8007C762		unnamed		include/game.h	3			
 main	0x8007C764	data	D_8007C764		unnamed		include/game.h	3			
@@ -1704,8 +1716,8 @@ main	0x8007C7F0	data	D_8007C7F0		unnamed			4
 main	0x8007C7F2	data	D_8007C7F2		unnamed			4			
 main	0x8007C7F4	data	D_8007C7F4		unnamed			3			
 main	0x8007C7F8	data	D_8007C7F8		unnamed			4			
-main	0x8007C878	data	D_8007C878		unnamed			14			
-main	0x8007C87C	data	D_8007C87C		unnamed			14			
+main	0x8007C878	data	D_8007C878		unnamed		include/ovl2.h	19			
+main	0x8007C87C	data	D_8007C87C		unnamed		include/ovl2.h	20			
 main	0x8007C880	data	D_8007C880		unnamed			8			
 main	0x8007C888	data	D_8007C888		unnamed		include/game.h	6			
 main	0x8007CF68	data	D_8007CF68		unnamed			2			
@@ -1734,38 +1746,40 @@ main	0x80082A60	data	D_80082A60	PadRecordBuffers	proposed			11		guess; C comment
 main	0x80082A64	data	D_80082A64	PadRecordCapacities	proposed			8		guess; C comment: [0] its capacity (original name unknown, original style)	
 main	0x80082A68	data	D_80082A68	RawPadBuffers	proposed			9		guess; C comment: two raw pad buffers of 0x22 bytes (original name unknown, original style)	
 main	0x80082AB0	data	D_80082AB0	PadPorts	proposed			40		guess; two controller ports (original name unknown, original style)	
-main	0x80082B3C	data	D_80082B3C		unnamed			1			
-main	0x80082B46	data	D_80082B46		unnamed			24			
-main	0x80082B48	data	D_80082B48	PadButtons	proposed			50		guess; C comment: pad state, [0] = buttons now (original name unknown, original style)	
-main	0x80082B4E	data	D_80082B4E		unnamed			3			
-main	0x80082B4F	data	D_80082B4F		unnamed			4			
-main	0x80082B51	data	D_80082B51		unnamed			3			
-main	0x80082B5E	data	D_80082B5E		unnamed			4			
-main	0x80082B64	data	D_80082B64		unnamed			1			
-main	0x80082B66	data	D_80082B66		unnamed			2			
-main	0x80082B74	data	D_80082B74		unnamed			1			
-main	0x80082B76	data	D_80082B76		unnamed			2			
-main	0x80082B78	data	D_80082B78		unnamed			2			
-main	0x80082B7A	data	D_80082B7A		unnamed			4			
-main	0x80082B7C	data	D_80082B7C		unnamed			7			
-main	0x80082B7E	data	D_80082B7E		unnamed			12			
-main	0x80082B84	data	D_80082B84		unnamed			3			
-main	0x80082B86	data	D_80082B86		unnamed			2			
-main	0x80082B88	data	D_80082B88		unnamed			4			
-main	0x80082B8A	data	D_80082B8A		unnamed			3			
-main	0x80082B8C	data	D_80082B8C		unnamed			2			
-main	0x80082B8E	data	D_80082B8E		unnamed			9			
-main	0x80082C2A	data	D_80082C2A		unnamed			2			
-main	0x80082C2C	data	D_80082C2C		unnamed			2			
-main	0x80082C5A	data	D_80082C5A		unnamed			1			
-main	0x80082C5E	data	D_80082C5E		unnamed			1			
-main	0x80082C60	data	D_80082C60		unnamed			1			
-main	0x80082C64	data	D_80082C64		unnamed			1			
-main	0x80082C66	data	D_80082C66		unnamed			1			
-main	0x80082C68	data	D_80082C68		unnamed			1			
-main	0x80082C6A	data	D_80082C6A		unnamed			1			
-main	0x80082C6C	data	D_80082C6C		unnamed			1			
-main	0x80082C6E	data	D_80082C6E		unnamed			1			
+main	0x80082B3C	data	D_80082B3C		unnamed		include/ovl2.h	11			
+main	0x80082B46	data	D_80082B46		unnamed		include/ovl1.h	56			
+main	0x80082B48	data	D_80082B48	PadButtons	proposed		include/ovl1.h	119		guess; C comment: pad state, [0] = buttons now (original name unknown, original style)	
+main	0x80082B4C	data	D_80082B4C		unnamed		include/ovl2.h	3			
+main	0x80082B4E	data	D_80082B4E		unnamed		include/ovl2.h	10			
+main	0x80082B4F	data	D_80082B4F		unnamed		include/ovl2.h	9			
+main	0x80082B51	data	D_80082B51		unnamed		include/ovl2.h	6			
+main	0x80082B58	data	D_80082B58		unnamed		include/ovl2.h	3			
+main	0x80082B5E	data	D_80082B5E		unnamed		include/ovl2.h	7			
+main	0x80082B64	data	D_80082B64		unnamed		include/ovl2.h	4			
+main	0x80082B66	data	D_80082B66		unnamed		include/ovl2.h	8			
+main	0x80082B74	data	D_80082B74		unnamed		include/ovl2.h	3			
+main	0x80082B76	data	D_80082B76		unnamed		include/ovl2.h	5			
+main	0x80082B78	data	D_80082B78		unnamed		include/ovl2.h	5			
+main	0x80082B7A	data	D_80082B7A		unnamed		include/ovl2.h	12			
+main	0x80082B7C	data	D_80082B7C		unnamed		include/ovl1.h	19			
+main	0x80082B7E	data	D_80082B7E		unnamed		include/ovl1.h	27			
+main	0x80082B84	data	D_80082B84		unnamed		include/ovl1.h	12			
+main	0x80082B86	data	D_80082B86		unnamed		include/ovl1.h	11			
+main	0x80082B88	data	D_80082B88		unnamed		include/ovl1.h	12			
+main	0x80082B8A	data	D_80082B8A		unnamed		include/ovl1.h	11			
+main	0x80082B8C	data	D_80082B8C		unnamed		include/ovl1.h	4			
+main	0x80082B8E	data	D_80082B8E		unnamed		include/ovl1.h	25			
+main	0x80082C2A	data	D_80082C2A		unnamed		include/ovl1.h	11			
+main	0x80082C2C	data	D_80082C2C		unnamed		include/ovl1.h	4			
+main	0x80082C5A	data	D_80082C5A		unnamed		include/ovl1.h	3			
+main	0x80082C5E	data	D_80082C5E		unnamed		include/ovl1.h	3			
+main	0x80082C60	data	D_80082C60		unnamed		include/ovl1.h	3			
+main	0x80082C64	data	D_80082C64		unnamed		include/ovl1.h	3			
+main	0x80082C66	data	D_80082C66		unnamed		include/ovl1.h	3			
+main	0x80082C68	data	D_80082C68		unnamed		include/ovl1.h	3			
+main	0x80082C6A	data	D_80082C6A		unnamed		include/ovl1.h	3			
+main	0x80082C6C	data	D_80082C6C		unnamed		include/ovl1.h	3			
+main	0x80082C6E	data	D_80082C6E		unnamed		include/ovl1.h	3			
 main	0x80082C78	data	D_80082C78	SongSlots	proposed			14		guess; C comment: the song slots (original name unknown, original style)	
 main	0x80082C80	data	D_80082C80		unnamed			3			
 main	0x80082C84	data	D_80082C84		unnamed			5			
@@ -1777,7 +1791,22 @@ main	0x80083058	data	D_80083058	CurrentMovieState	proposed		include/game.h	52		g
 main	0x800830A0	data	D_800830A0		unnamed			4			
 main	0x800830C8	data	D_800830C8		unnamed			7			
 main	0x80083FC8	data	D_80083FC8	RootCounterSamples	proposed		include/game.h	39		guess; C comment: times of the last root counter reads (original name unknown, original style)	
-main	0x8008400C	data	D_8008400C		unnamed			1			
+main	0x80083FD0	data	D_80083FD0		unnamed		include/ovl2.h	3			
+main	0x80083FD4	data	D_80083FD4		unnamed		include/ovl2.h	3			
+main	0x80083FD8	data	D_80083FD8		unnamed		include/ovl2.h	3			
+main	0x80083FDC	data	D_80083FDC		unnamed		include/ovl2.h	3			
+main	0x80083FF0	data	D_80083FF0		unnamed		include/ovl2.h	3			
+main	0x80083FF4	data	D_80083FF4		unnamed		include/ovl2.h	3			
+main	0x80083FF8	data	D_80083FF8		unnamed		include/ovl2.h	5			
+main	0x80083FFC	data	D_80083FFC		unnamed		include/ovl2.h	5			
+main	0x80084000	data	D_80084000		unnamed		include/ovl2.h	3			
+main	0x80084004	data	D_80084004		unnamed		include/ovl2.h	3			
+main	0x80084008	data	D_80084008		unnamed		include/ovl2.h	3			
+main	0x8008400C	data	D_8008400C		unnamed		include/ovl2.h	7			
+main	0x80084010	data	D_80084010		unnamed		include/ovl2.h	3			
+main	0x80084014	data	D_80084014		unnamed		include/ovl2.h	3			
+main	0x80084018	data	D_80084018		unnamed		include/ovl2.h	3			
+main	0x8008401C	data	D_8008401C		unnamed		include/ovl2.h	4			
 main	0x80084020	data	D_80084020		unnamed		include/game.h	4			
 main	0x80084024	data	D_80084024		unnamed		include/game.h	3			
 main	0x80084058	data	D_80084058		unnamed			5			
@@ -1980,13 +2009,18 @@ main	0x800D1B98	data	D_800D1B98		unnamed			1
 main	0x800D1B99	data	D_800D1B99		unnamed			1			
 main	0x800D1B9C	data	D_800D1B9C		unnamed			1			
 main	0x800D1BA0	data	D_800D1BA0		unnamed			2			
-main	0x800D1BA4	data	D_800D1BA4		unnamed			3			
-main	0x800D1BA8	data	D_800D1BA8		unnamed			2			
-main	0x800D1BAC	data	D_800D1BAC		unnamed			7			
-main	0x800D1BFA	data	D_800D1BFA		unnamed			1			
-main	0x800D1BFC	data	D_800D1BFC		unnamed			1			
+main	0x800D1BA4	data	D_800D1BA4		unnamed		include/ovl5.h	49			
+main	0x800D1BA8	data	D_800D1BA8		unnamed		include/ovl5.h	8			
+main	0x800D1BAC	data	D_800D1BAC		unnamed		include/ovl5.h	16			
+main	0x800D1BFA	data	D_800D1BFA		unnamed		include/ovl5.h	3			
+main	0x800D1BFC	data	D_800D1BFC		unnamed		include/ovl5.h	3			
+main	0x800D1C20	data	D_800D1C20		unnamed		include/ovl5.h	3			
+main	0x800D1C22	data	D_800D1C22		unnamed		include/ovl5.h	3			
+main	0x800D1C56	data	D_800D1C56		unnamed		include/ovl5.h	3			
+main	0x800D1C58	data	D_800D1C58		unnamed		include/ovl5.h	3			
 main	0x800D1D16	data	D_800D1D16		unnamed			1			
 main	0x800D1D18	data	D_800D1D18		unnamed			1			
+main	0x800D1D5C	data	D_800D1D5C	NostalgiaHighScore	proposed			4		guess; C comment: high score kept in the EXE (original name unknown, original style)	
 main	0x800D1DE6	data	D_800D1DE6		unnamed			1			
 main	0x800D1F70	data	D_800D1F70		unnamed			2			
 main	0x800D1FB8	data	D_800D1FB8		unnamed			2			
@@ -2013,15 +2047,15 @@ main	0x800D2700	data	D_800D2700		unnamed			1
 main	0x800D275E	data	D_800D275E		unnamed			2			
 main	0x800D28A0	data	D_800D28A0		unnamed		include/ovl2.h	18			
 main	0x800D28AD	data	D_800D28AD		unnamed			3			
-main	0x800D28AE	data	D_800D28AE		unnamed			10			
+main	0x800D28AE	data	D_800D28AE		unnamed		include/ovl5.h	12			
 main	0x800D28B0	data	D_800D28B0		unnamed			3			
-main	0x800D28B1	data	D_800D28B1		unnamed			6			
+main	0x800D28B1	data	D_800D28B1		unnamed		include/ovl5.h	9			
 main	0x800D28B8	data	D_800D28B8		unnamed			5			
-main	0x800D28C2	data	D_800D28C2		unnamed			4			
+main	0x800D28C2	data	D_800D28C2		unnamed		include/ovl5.h	6			
 main	0x800D28C3	data	D_800D28C3	AreaVariant	proposed		include/game.h	64		guess; C comment: selects an area variant (1 or 2) (original name unknown, original style)	
-main	0x800D28C4	data	D_800D28C4		unnamed			1			
-main	0x800D28C5	data	D_800D28C5		unnamed			1			
-main	0x800D28C6	data	D_800D28C6		unnamed			3			
+main	0x800D28C4	data	D_800D28C4		unnamed		include/ovl5.h	3			
+main	0x800D28C5	data	D_800D28C5		unnamed		include/ovl5.h	3			
+main	0x800D28C6	data	D_800D28C6		unnamed		include/ovl5.h	5			
 main	0x800D28C7	data	D_800D28C7	CurrentLevelNumber	proposed		include/game.h	83		guess; compared with the level digits of file names (original name unknown, original style)	
 main	0x800D28C8	data	D_800D28C8	EffectModeBits	proposed		include/game.h	55		guess; C comment: mode bits that allow the effect (original name unknown, original style)	
 main	0x800D28DB	data	D_800D28DB		unnamed		include/game.h	3			
@@ -2063,77 +2097,21 @@ main	0x800D2FE0	data	D_800D2FE0		unnamed			7
 main	0x800D3AD0	data	D_800D3AD0		unnamed			3			
 main	0x800D3D30	data	D_800D3D30		unnamed			1			
 main	0x800D3DB0	data	D_800D3DB0		unnamed			2			
-main	0x800D3DB8	data	D_800D3DB8		unnamed			2			
-main	0x800D3DBA	data	D_800D3DBA		unnamed			1			
+main	0x800D3DB8	data	D_800D3DB8		unnamed		include/ovl5.h	11			
+main	0x800D3DBA	data	D_800D3DBA		unnamed		include/ovl5.h	7			
+main	0x800D3DBC	data	D_800D3DBC		unnamed		include/ovl5.h	2			
 main	0x800D3DC0	data	D_800D3DC0		unnamed			1			
-main	0x800D3DC8	data	D_800D3DC8		unnamed			1			
-main	0x800D3DCC	data	D_800D3DCC		unnamed			1			
-main	0x800D3DD0	data	D_800D3DD0		unnamed			1			
+main	0x800D3DC8	data	D_800D3DC8		unnamed		include/ovl5.h	3			
+main	0x800D3DCC	data	D_800D3DCC		unnamed		include/ovl5.h	3			
+main	0x800D3DD0	data	D_800D3DD0		unnamed		include/ovl5.h	3			
 main	0x800D3DD8	data	D_800D3DD8		unnamed			1			
 main	0x800D3DE4	data	D_800D3DE4		unnamed			1			
 main	0x800D3DE5	data	D_800D3DE5		unnamed			3			
 main	0x800D3DE8	data	D_800D3DE8		unnamed			3			
 main	0x800D3E04	data	D_800D3E04		unnamed			4			
 main	0x800D3E08	data	D_800D3E08		unnamed			3			
-ovl1	0x80010000	data	D_80010000		unnamed		include/ovl1.h	2			
-ovl1	0x800242E0	data	D_800242E0		unnamed		include/ovl1.h	2			
-ovl1	0x80024880	data	D_80024880		unnamed		include/ovl1.h	3			
-ovl1	0x80061BFC	data	D_80061BFC		unnamed		include/ovl1.h	3			
-ovl1	0x80062340	data	D_80062340		unnamed		include/ovl1.h	3			
-ovl1	0x80062348	data	D_80062348		unnamed		include/ovl1.h	2			
-ovl1	0x80069D80	data	D_80069D80		unnamed		include/ovl1.h	4			
-ovl1	0x80069D82	data	D_80069D82		unnamed		include/ovl1.h	8			
-ovl1	0x80069D84	data	D_80069D84		unnamed		include/ovl1.h	5			
-ovl1	0x80069D88	data	D_80069D88		unnamed		include/ovl1.h	5			
-ovl1	0x80069DEC	data	D_80069DEC		unnamed		include/ovl1.h	5			
-ovl1	0x80069F0C	data	D_80069F0C		unnamed		include/ovl1.h	3			
-ovl1	0x8006A088	data	D_8006A088		unnamed		include/ovl1.h	3			
-ovl1	0x80071C40	data	D_80071C40		unnamed		include/ovl1.h	34			
-ovl1	0x80071DB8	data	D_80071DB8		unnamed		include/ovl1.h	11			
-ovl1	0x80071DE4	data	D_80071DE4		unnamed		include/ovl1.h	2			
-ovl1	0x80071DE8	data	D_80071DE8		unnamed		include/ovl1.h	2			
-ovl1	0x80071DEC	data	D_80071DEC		unnamed		include/ovl1.h	3			
-ovl1	0x80071E2C	data	D_80071E2C		unnamed		include/ovl1.h	3			
-ovl1	0x80071E88	data	D_80071E88		unnamed		include/ovl1.h	2			
-ovl1	0x80071E8C	data	D_80071E8C		unnamed		include/ovl1.h	2			
-ovl1	0x80071E94	data	D_80071E94		unnamed		include/ovl1.h	2			
-ovl1	0x80071F18	data	D_80071F18		unnamed		include/ovl1.h	2			
-ovl1	0x80071F5C	data	D_80071F5C		unnamed		include/ovl1.h	2			
-ovl1	0x80071F60	data	D_80071F60		unnamed		include/ovl1.h	2			
-ovl1	0x80071F64	data	D_80071F64		unnamed		include/ovl1.h	2			
-ovl1	0x80071F68	data	D_80071F68		unnamed		include/ovl1.h	2			
-ovl1	0x80071F6C	data	D_80071F6C		unnamed		include/ovl1.h	2			
-ovl1	0x80071F70	data	D_80071F70		unnamed		include/ovl1.h	2			
-ovl1	0x80071F74	data	D_80071F74		unnamed		include/ovl1.h	2			
-ovl1	0x80071F78	data	D_80071F78		unnamed		include/ovl1.h	2			
-ovl1	0x80071F7C	data	D_80071F7C		unnamed		include/ovl1.h	2			
-ovl1	0x80071F80	data	D_80071F80		unnamed		include/ovl1.h	2			
-ovl1	0x80071F84	data	D_80071F84		unnamed		include/ovl1.h	2			
-ovl1	0x80071F88	data	D_80071F88		unnamed		include/ovl1.h	2			
-ovl1	0x80071F8C	data	D_80071F8C		unnamed		include/ovl1.h	2			
-ovl1	0x80082B46	data	D_80082B46		unnamed		include/ovl1.h	3			
-ovl1	0x80082B48	data	D_80082B48		unnamed		include/ovl1.h	46			
-ovl1	0x80082B7C	data	D_80082B7C		unnamed		include/ovl1.h	10			
-ovl1	0x80082B7E	data	D_80082B7E		unnamed		include/ovl1.h	9			
-ovl1	0x80082B84	data	D_80082B84		unnamed		include/ovl1.h	3			
-ovl1	0x80082B86	data	D_80082B86		unnamed		include/ovl1.h	3			
-ovl1	0x80082B88	data	D_80082B88		unnamed		include/ovl1.h	6			
-ovl1	0x80082B8A	data	D_80082B8A		unnamed		include/ovl1.h	6			
-ovl1	0x80082B8C	data	D_80082B8C		unnamed		include/ovl1.h	2			
-ovl1	0x80082B8E	data	D_80082B8E		unnamed		include/ovl1.h	14			
-ovl1	0x80082C2A	data	D_80082C2A		unnamed		include/ovl1.h	9			
-ovl1	0x80082C2C	data	D_80082C2C		unnamed		include/ovl1.h	2			
-ovl1	0x80082C5A	data	D_80082C5A		unnamed		include/ovl1.h	2			
-ovl1	0x80082C5E	data	D_80082C5E		unnamed		include/ovl1.h	2			
-ovl1	0x80082C60	data	D_80082C60		unnamed		include/ovl1.h	2			
-ovl1	0x80082C64	data	D_80082C64		unnamed		include/ovl1.h	2			
-ovl1	0x80082C66	data	D_80082C66		unnamed		include/ovl1.h	2			
-ovl1	0x80082C68	data	D_80082C68		unnamed		include/ovl1.h	2			
-ovl1	0x80082C6A	data	D_80082C6A		unnamed		include/ovl1.h	2			
-ovl1	0x80082C6C	data	D_80082C6C		unnamed		include/ovl1.h	2			
-ovl1	0x80082C6E	data	D_80082C6E		unnamed		include/ovl1.h	2			
-ovl1	0x8008CCA8	data	D_8008CCA8		unnamed		include/ovl1.h	4			
-ovl1	0x8008CD88	data	D_8008CD88		unnamed		include/ovl1.h	5			
+ovl1	0x8008CCA8	data	D_8008CCA8	MenuTextIdRows	proposed		include/ovl1.h	4		guess; C comment: rows of 16 text ids (original name unknown, original style)	
+ovl1	0x8008CD88	data	D_8008CD88	OptionBoxRecords	proposed		include/ovl1.h	5		guess; C comment: 16 byte records, an option's box (original name unknown, original style)	
 ovl1	0x8008CE88	data	D_8008CE88		unnamed		include/ovl1.h	10			
 ovl1	0x8008CEA4	data	D_8008CEA4		unnamed		include/ovl1.h	3			
 ovl1	0x8008CEAC	data	D_8008CEAC		unnamed		include/ovl1.h	3			
@@ -2144,104 +2122,104 @@ ovl1	0x8008CF0C	data	D_8008CF0C		unnamed		include/ovl1.h	2
 ovl1	0x8008CF90	data	D_8008CF90		unnamed		include/ovl1.h	2			
 ovl1	0x8008CF9C	data	D_8008CF9C		unnamed		include/ovl1.h	3			
 ovl1	0x8008CFDC	data	D_8008CFDC		unnamed		include/ovl1.h	6			
-ovl1	0x8008D024	data	D_8008D024		unnamed		include/ovl1.h	9			
-ovl1	0x8008D034	data	D_8008D034		unnamed		include/ovl1.h	9			
+ovl1	0x8008D024	data	D_8008D024	ItemOrderTable	proposed		include/ovl1.h	9		guess; local item order table (original name unknown, original style)	
+ovl1	0x8008D034	data	D_8008D034	ItemIconTable	proposed		include/ovl1.h	9		guess; local icon table (original name unknown, original style)	
 ovl1	0x8008D044	data	D_8008D044		unnamed		include/ovl1.h	5			
 ovl1	0x8008D618	data	D_8008D618		unnamed		include/ovl1.h	2			
 ovl1	0x8008D630	data	D_8008D630		unnamed		include/ovl1.h	2			
 ovl1	0x8008D638	data	D_8008D638		unnamed		include/ovl1.h	2			
 ovl1	0x8008D640	data	D_8008D640		unnamed		include/ovl1.h	2			
 ovl1	0x8008DF20	data	D_8008DF20		unnamed		include/ovl1.h	3			
-ovl1	0x8008E010	func	func_8008E010		unnamed		src/reimpl/ovl1/ovl1_frontend.c	2			Remember the current heap mark (func_8004F854) in D_80096950 so the front end can release everything it allocates later.
-ovl1	0x8008E038	func	func_8008E038		unnamed		src/reimpl/ovl1/ovl1_frontend.c	3			Release the front end's allocations: drop back to the heap mark saved by func_8008E010.
-ovl1	0x8008E070	func	func_8008E070		unnamed		src/reimpl/ovl1/ovl1_frontend.c	5			Convert a lower case ASCII letter to upper case (other characters unchanged).
-ovl1	0x8008E098	func	func_8008E098		unnamed		src/reimpl/ovl1/ovl1_frontend.c	5			Draw the same centred text twice (title screen text, once per display buffer) and run func_8009196C after each.
-ovl1	0x8008E0F8	func	func_8008E0F8		unnamed		src/reimpl/ovl1/ovl1_frontend.c	7			Poll the two controller / memory card ports (selected by the frame counter D_800963E4) and update the presence bits of D_800963E0 (bit 0 = port 0, bit 1 = port 1).
-ovl1	0x8008E220	func	func_8008E220		unnamed		src/reimpl/ovl1/ovl1_frontend.c	6			Set up the front end backdrop: copy the sprite positions, fill the two background blits (D_80096DE8 request) and build the two full screen POLY_FT4 quads (320 x 240) at D_80096988 / D_800969B8.
-ovl1	0x8008E560	func	func_8008E560		unnamed		src/reimpl/ovl1/ovl1_frontend.c	4			Allocate and upload the four front end VRAM images (D_80096E18 / E48 / E78 / EA8), then build the backdrop (func_8008E220).
-ovl1	0x8008E610	func	func_8008E610		unnamed		src/reimpl/ovl1/ovl1_frontend.c	4			Unload the four front end VRAM images (the two framebuffer ones and the two texture ones).
-ovl1	0x8008E668	func	func_8008E668		unnamed		src/reimpl/ovl1/ovl1_frontend.c	3			Start a random one of six front end sound effects / songs (D_80096608 table).
-ovl1	0x8008E6CC	func	func_8008E6CC		unnamed		src/reimpl/ovl1/ovl1_frontend.c	8			Front end initialisation: apply a pending saved selection (D_80069D84 -> D_80096EE4 and func_80044484), reset the item order, remember the heap mark, check that 0x20 bytes of VRAM bookkeeping can be a
-ovl1	0x8008E988	func	func_8008E988		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Front end shutdown: stop sound and music, close the device table, free the asset files and release the heap back to the saved mark.
-ovl1	0x8008EA78	func	func_8008EA78		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	7			Load the two sub files (a, b) of a front end asset file: allocate a buffer for each, read it, parse its IFF chunks and free the temporary data.
-ovl1	0x8008EBE8	func	func_8008EBE8		unnamed		src/reimpl/ovl1/ovl1_frontend.c	4			Stub that always returns 0 (a disabled debug hook).
-ovl1	0x8008EBF0	func	func_8008EBF0		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Front end main loop: update the screen dispatcher and the current screen until a screen sets the exit state (D_80096574 == 0xE);
-ovl1	0x8008EC80	func	func_8008EC80		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Front end screen dispatcher: counts idle frames (after ~900 idle frames it switches to the attract mode screens) and calls the update function of the current screen D_80096574 (0..15), or sets the nex
-ovl1	0x8008EEDC	func	func_8008EEDC		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	6			Per frame drawing of the front end backdrop (while D_80096ECC is set): optionally rotate the two palettes (D_800965BC / D0 by 1 and 2 colours) when D_80096ECE is set, link the two full screen backdrop
-ovl1	0x8008F244	func	func_8008F244		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	7			Per frame update of the front end: advance the two wobble phases (D_800966C4 += 0x30, D_800966C0 += 0x40) and derive the light point D_80096ED8 / DA / DC from the sine table, then run the screen selec
-ovl1	0x8008F520	func	func_8008F520		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	10			Fetch a text from the device (D_800965E4->info(a, buf)) and word-wrap it into the six 128 character lines of D_80096FB0: a space starts a new line when the current one is already 14 or more characters
-ovl1	0x8008F688	func	func_8008F688		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	10			Move the menu selection D_80096EEA with the two direction buttons (masks D_80082B84 = previous, D_80082B86 = next) while the screen is in state 0..2: plays sound 0x56 and wraps between `lo` and `hi`.
-ovl1	0x8008F7A8	func	func_8008F7A8		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Screen 2 (main menu): move the selection between 0 and 2 (func_8008F688) and, when a select button is pressed in the idle state, open the screen belonging to the selected entry: 0 -> 5, 1 -> 8, 2 -> 3
-ovl1	0x8008F87C	func	func_8008F87C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Enter the memory card screen: ask the device (D_800965E4) which of the two ports hold a card and pick the next screen: no card -> func_8008F520(1) result, two cards -> 0xA, exactly one card -> the res
-ovl1	0x8008F98C	func	func_8008F98C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	7			Screen 10 (load from a memory card): move the selection (0..2), refresh the card present flags D_80096F06 / D_80096F1E from D_800963E0 (set when the port has NO card), go back to the main menu when no
-ovl1	0x8008FB54	func	func_8008FB54		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	6			Screen 12 (save to a memory card): like func_8008F98C but with three entries (0..3);
-ovl1	0x8008FD48	func	func_8008FD48		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	8			Change the value *value with the two direction buttons (D_80082B88 = down by `step` but not below 0, D_80082B8A = up by `step` but not above `max`), mirror it into D_800974B6 and play sound 0x56 when 
-ovl1	0x8008FE0C	func	func_8008FE0C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	6			Settings screen (options list D_8009641C entries): move the selection (func_8008F688), in the adjust state 5 change the value of the selected entry with the direction buttons (0 = music volume, 1 = so
-ovl1	0x80090318	func	func_80090318		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	6			Debug cursor: a button toggles the cursor on / off (D_800966CC);
-ovl1	0x800905BC	func	func_800905BC		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Draw the debug cursor (see func_80090318) while it is enabled: a red / grey gouraud crosshair of two 8 pixel lines at (D_800966C8, D_800966CA) linked into the first ordering table slot, plus the text 
-ovl1	0x800907A0	func	func_800907A0		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	2			Reset the menu cursor state (D_80096EE0 = 1, D_80096EE6 = 0) and remember the saved selection D_8006A078.
-ovl1	0x800907CC	func	func_800907CC		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	4			Decode the controller d-pad into a direction: 1 = up, 2 = left, 3 = right, 4 = down, 0 = none.
-ovl1	0x80090838	func	func_80090838		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	6			Screen 4 (options): in the idle state (D_80096EE0 == 0) read the d-pad direction (D_80096EE6) and step the selected entry D_80096EE4 through the six entries 0..5 with the two shoulder buttons (wrappin
-ovl1	0x80090A3C	func	func_80090A3C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	9			Draw the selection marker model (id 0x136, 64 units) at screen position (x, y) with depth z: rotation of -0x400 around x and angle / 2 around z, colour taken from the table D_800965F0 by the saved sel
-ovl1	0x80090AF4	func	func_80090AF4		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	8			Draw a semi-transparent shade over the rectangle `box` (the highlight / drop shadow of a menu entry): a TILE linked into ordering table slot 3 followed by a draw mode change.
-ovl1	0x80090CFC	func	func_80090CFC		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	8			Draw the leader line from a menu entry's box (x, y, w, h in `e`) to the point (x1, y2): two one pixel apart LINE_G3 strips, white to light red to red, starting at the left edge (mode 1 and others), th
-ovl1	0x80090F70	func	func_80090F70		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	8			"Draw the options screen: the page title ""<n>"" (D_8008CF9C with the page D_80096EE4 + 1) with its frame at the top, then the 12 option boxes (records D_8008CD88): the text of every option (picked by th"
-ovl1	0x800913F4	func	func_800913F4		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	7			Draw the scroll bar marker: map the position `pos` between D_800966CE and 0xCE4 onto the bar (ONE based fraction) and draw the marker sprite of texture page 8 at x = 0x62 (func_800932D8).
-ovl1	0x800914B4	func	func_800914B4		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Per frame update of the options / credits scroll animation (state D_80096EE0): the marker model (func_80090A3C) and the scroll bar (func_800913F4) move between the positions D_800966CE and 0xCE4 in st
-ovl1	0x80091794	func	func_80091794		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Leave the current screen (func_80093054 with state 2) as soon as any of the three 'back' buttons (masks D_80082B8E, D_80082B7C, D_80082B7E) is pressed.
-ovl1	0x80091810	func	func_80091810		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Input handling of the carousel screen: in states 1..3 the two shoulder-type buttons (masks D_80082B88 / D_80082B8A) start turning the carousel (state 1 / 2, click sound 0x56);
-ovl1	0x8009196C	func	func_8009196C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	13			Frame end of the front end: draw the sprite layer (func_8008EEDC), wait for the GPU and the vblank, show the finished buffer (PutDispEnv / PutDrawEnv), swap the two display buffers, send the ordering 
-ovl1	0x80091AE0	func	func_80091AE0		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	9			Draw the 3D object `obj` (position VECTOR at +0, rotation at +0x10, model header pointer at +0x34) when it is far enough in front (z > 0x100): build the draw request from the model header (texture rec
-ovl1	0x80091BA8	func	func_80091BA8		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	9			Draw a model: for every face of the list (12 byte records, until one with bit 7 of flagA) transform its three or four vertices (RotTransSV into camera space for the shading, RotNclip3 / 4 for the scre
-ovl1	0x8009235C	func	func_8009235C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Move menu entry i one step towards its resting place: slide f06 to 0 in steps of 10, grow f0A by a quarter of the spacing until it reaches the spacing, then spin f10 away (+-0x100 depending on the ent
-ovl1	0x8009248C	func	func_8009248C		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	7			Animate entry i of a menu list while it flies out (screen state 2): spin its angle by 0x100 per frame until it reaches 0xC00 and draw its sprite (func_800934D0) shrinking while it turns (the scale fol
-ovl1	0x80092710	func	func_80092710		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Advance the rotation angle of menu entry i by 1/16 turn;
-ovl1	0x80092748	func	func_80092748		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Step the rotation of menu entry i: when it reaches the 0x701..0x8FF window snap it to 0x800, play sound 0x58 and return 1;
-ovl1	0x800927C4	func	func_800927C4		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	5			Advance the frame tick counter by 2, flush the sound queue and update the screen timer.
-ovl1	0x80092800	func	func_80092800		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	7			Draw the text of the current menu entry D_800974C0 as 3D letters: the width of the text (sum of the letter widths D_80096470, a space is 0x1E, plus 4 per letter) centres it on the entry's position;
-ovl1	0x80092CF0	func	func_80092CF0		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	6			Attach the pending text D_800974BC to the current menu entry (D_80096EEA): store the pointer and its length, set the entry angle to 0x400, clear the pending text and play sound 0x58.
-ovl1	0x80092E14	func	func_80092E14		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	10			Per frame update of the menu list screens: for the `count` entries run the update of the current screen state D_80096456 (1 = slide in func_8009235C, 2 = func_8009248C, 3 / 6 = func_80092748, 4 / 7 = 
-ovl1	0x80093020	func	func_80093020		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	8			Mark the screen as entered (D_80096ECC = 1), run func_8009196C and advance the tick counter (func_800927C4).
-ovl1	0x80093054	func	func_80093054		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	17			Open a sub menu: store the selection a, play sound 0x59 and switch the screen state D_80096456 to 2.
-ovl1	0x80093088	func	func_80093088		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	17			Build the menu of screen `screen`: find its entry in the screen table D_80096404 (an unknown id just clears D_80096456 and returns), then for every item create the cursor record D_80096EF0[i] (text po
-ovl1	0x800932D8	func	func_800932D8		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	10			Draw a flat textured sprite (POLY_FT4, code 0x2C): take a primitive from the buffer, fill the quad at (x, y) with the size of the texture rectangle `tex` (u0, v0 at 0/1, u1 at 4, v1 at 9, clut at 2, t
-ovl1	0x800934D0	func	func_800934D0		unnamed		src/reimpl/ovl1/ovl1_frontend_b.c	15			Draw a textured quad of the texture rectangle `tex` as a 3D sprite: its size (in texture pixels, scaled by `scale` / ONE, or divided by it when `mode` is non-zero) gives the corners of a rectangle aro
-ovl1	0x80093878	func	func_80093878		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Search the palette cache D_800974C8 for the CLUT id;
-ovl1	0x800938E0	func	func_800938E0		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Return the cache row of a CLUT id;
-ovl1	0x80093A04	func	func_80093A04		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	5			Re-upload every used palette of texture set `set` to VRAM, passing each colour through func_8003D514 (colour adjustment, e.g.
-ovl1	0x80093B68	func	func_80093B68		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Reset the item order table D_80096968 (7 entries) and count the enabled items (mask 0x20 -> item 5) into D_80096458.
-ovl1	0x80093BEC	func	func_80093BEC		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	3			Return the text pointer (D_80071DB8 table) of menu item i, translated through the local item order table D_8008D024.
-ovl1	0x80093C64	func	func_80093C64		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	3			Return the icon / model id of menu item i from the local table D_8008D034.
-ovl1	0x80093CC8	func	func_80093CC8		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	6			Draw one 3D menu item: build the rotation matrix and the shading colours from its position (a0), draw the model, and for the selected item (flag, state 3) remember it and print its name centred at y =
-ovl1	0x80093F18	func	func_80093F18		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Place menu item `a1` on the rotating carousel: compute its angle from the scroll offset a2 and the item spacing, derive screen x / y with the sine table, then draw it (func_80093CC8).
-ovl1	0x80094080	func	func_80094080		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	3			Carousel scrolling: from the current scroll position a0 and the requested step a1 find the item that will be at the front and return the (negated) distance to snap to;
-ovl1	0x80094440	func	func_80094440		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Move the carousel one animation step (direction D_80096460: 1 = right, 2 = left, +-0x10 per frame) and wrap the position;
-ovl1	0x800944DC	func	func_800944DC		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Carousel state machine: state 0 picks the start item, 4 = slide in, 5 = slide out, 1/2 = turning;
-ovl1	0x80094734	func	func_80094734		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			If no button of the mask is pressed: play sound 0x56, enter the memory card screen and set the 'card screen active' flags.
-ovl1	0x80094794	func	func_80094794		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	5			Print the status text of one memory card slot at line x (no card, not formatted, ...
-ovl1	0x80094854	func	func_80094854		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Memory card status screen: poll both ports, read their results, leave to the error screen on a card error, otherwise print the status of both slots and the screen labels.
-ovl1	0x80094C54	func	func_80094C54		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	7			Movie abort callback: returns 1 and requests game state 14 as soon as a button of the mask is pressed.
-ovl1	0x80094CA8	func	func_80094CA8		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Play the movie `a` with the standard 480 x 256 target rectangle and abort callback func_80094C54.
-ovl1	0x80094D08	func	func_80094D08		unnamed		src/reimpl/ovl1/ovl1_text_80093A04.c	4			Play a movie at the top of the screen with a temporary 320 x 256 VRAM area: allocate the area (fatal error when it does not fit), play the movie `movie` with the standard abort callback (func_80094C54
-ovl1	0x80094E28	func	func_80094E28		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	6			Credits scroller: draws the 107 credit lines D_80096704 (8 pixels apart, only those inside the 320 x 240 window) starting at the scroll position, redraws every frame (vblank, frame end, pad read) and 
-ovl1	0x80095028	func	func_80095028		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	8			Draw the logo sprite `tex` as a rotated, scaled quad (like func_800934D0 but without a position): the quad size is the texture rectangle times scale / ONE, rotated by `rot` and multiplied with the vie
-ovl1	0x80095298	func	func_80095298		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	7			State function of a spinning logo half (slot state D_..32): state 3 = reset and start (-> 0x1B), 0x1B = accelerate the spin and move in until the distance is 0xE75 and the angle is back at 0 (-> 0x1D)
-ovl1	0x80095480	func	func_80095480		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	4			Run the logo scene: load the logo textures, create two spinning logo halves (func_80095298, spin +-0x40, the second one on texture +0x10) and run the frame loop until both are finished;
-ovl1	0x8009563C	func	func_8009563C		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	8			Manhattan distance without abs: (x1 - x0) + (y1 - y0).
-ovl1	0x8009564C	func	func_8009564C		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	1			Average of two values: (a + b) / 2.
-ovl1	0x80095658	func	func_80095658		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	17			Read one byte of the 256 x 256 plasma map (rows are 257 bytes apart).
-ovl1	0x80095684	func	func_80095684		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	13			Write one byte of the plasma map.
-ovl1	0x800956AC	func	func_800956AC		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	12			Average of two colour bytes;
-ovl1	0x800956E0	func	func_800956E0		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	4			Pseudo random number: shift the state D_8009693C left by 1 and xor in the polynomial 0x1D872B45 when the top bit fell out.
-ovl1	0x8009571C	func	func_8009571C		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	10			Plasma noise: a random value in 0 ..
-ovl1	0x800957B4	func	func_800957B4		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	10			Plasma fractal (diamond-square style subdivision) of the rectangle (x0, y0)-(x1, y1) of the 256 x 256 colour map: the colours of the four edge midpoints are the averages of their two corners, the cent
-ovl1	0x80095BFC	func	func_80095BFC		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	8			Generate a plasma texture from the request block `b`: seed the random generator (D_8009693C / D_80096940 from b), put the four corner colours b->f10..13 into the map, fill the rectangle (b->f00, f04, 
-ovl1	0x80095DA0	func	func_80095DA0		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	4			Palette animation step: shift the 256 colour palette D_800A80F0 down by obj->step entries (keeping entry 0 when D_80096946 is set), fill the freed tail from the colour list obj->src at position obj->p
-ovl1	0x80095F2C	func	func_80095F2C		unnamed		src/reimpl/ovl1/ovl1_text_80094E28.c	6			Rotate the 256 colour palette of the animation object `obj` (palette pointer at +8) left by n entries (1..0x7F;
-ovl1	0x800960A0	func	func_800960A0		unnamed		src/reimpl/ovl1/ovl1_text_800960A0.c	4			Plasma effect setup: enable flag a (D_80096946) and, when enabled, the roughness b (D_8009694A).
-ovl1	0x800960C4	func	func_800960C4		unnamed		src/reimpl/ovl1/ovl1_text_800960A0.c	4			Plasma effect setup: store the colour offset D_80096948.
-ovl1	0x800960D4	func	func_800960D4		unnamed		src/reimpl/ovl1/ovl1_text_800960A0.c	8			Build a 256 colour palette from the gradient request `g`: the n key colours are blended into each other in a loop (256 / n steps per key, 5 bit per channel, bit 15 set for black unless D_80096948 or w
-ovl1	0x80096350	func	func_80096350		unnamed		src/reimpl/ovl1/ovl1_text_800960A0.c	5			Clear the plasma map (256 rows of 256 bytes).
+ovl1	0x8008E010	func	func_8008E010	RememberFrontEndHeapMark	proposed		src/reimpl/ovl1/ovl1_frontend.c	2		guess; from description (original name unknown, original style)	Remember the current heap mark (func_8004F854) in D_80096950 so the front end can release everything it allocates later.
+ovl1	0x8008E038	func	func_8008E038	ReleaseFrontEndHeap	proposed		src/reimpl/ovl1/ovl1_frontend.c	3		guess; from description (original name unknown, original style)	Release the front end's allocations: drop back to the heap mark saved by func_8008E010.
+ovl1	0x8008E070	func	func_8008E070	ToUpperCase	proposed		src/reimpl/ovl1/ovl1_frontend.c	5		guess; from description (original name unknown, original style)	Convert a lower case ASCII letter to upper case (other characters unchanged).
+ovl1	0x8008E098	func	func_8008E098	DrawTitleTextTwice	proposed		src/reimpl/ovl1/ovl1_frontend.c	5		guess; from description (original name unknown, original style)	Draw the same centred text twice (title screen text, once per display buffer) and run func_8009196C after each.
+ovl1	0x8008E0F8	func	func_8008E0F8	PollCardPorts	proposed		src/reimpl/ovl1/ovl1_frontend.c	7		guess; from description (original name unknown, original style)	Poll the two controller / memory card ports (selected by the frame counter D_800963E4) and update the presence bits of D_800963E0 (bit 0 = port 0, bit 1 = port 1).
+ovl1	0x8008E220	func	func_8008E220	SetupFrontEndBackdrop	proposed		src/reimpl/ovl1/ovl1_frontend.c	6		guess; from description (original name unknown, original style)	Set up the front end backdrop: copy the sprite positions, fill the two background blits (D_80096DE8 request) and build the two full screen POLY_FT4 quads (320 x 240) at D_80096988 / D_800969B8.
+ovl1	0x8008E560	func	func_8008E560	LoadFrontEndImages	proposed		src/reimpl/ovl1/ovl1_frontend.c	4		guess; from description (original name unknown, original style)	Allocate and upload the four front end VRAM images (D_80096E18 / E48 / E78 / EA8), then build the backdrop (func_8008E220).
+ovl1	0x8008E610	func	func_8008E610	UnloadFrontEndImages	proposed		src/reimpl/ovl1/ovl1_frontend.c	4		guess; from description (original name unknown, original style)	Unload the four front end VRAM images (the two framebuffer ones and the two texture ones).
+ovl1	0x8008E668	func	func_8008E668	PlayRandomFrontEndSound	proposed		src/reimpl/ovl1/ovl1_frontend.c	3		guess; from description (original name unknown, original style)	Start a random one of six front end sound effects / songs (D_80096608 table).
+ovl1	0x8008E6CC	func	func_8008E6CC	InitFrontEnd	proposed		src/reimpl/ovl1/ovl1_frontend.c	8		guess; from description (original name unknown, original style)	Front end initialisation: apply a pending saved selection (D_80069D84 -> D_80096EE4 and func_80044484), reset the item order, remember the heap mark, check that 0x20 bytes of VRAM bookkeeping can be a
+ovl1	0x8008E988	func	func_8008E988	ShutdownFrontEnd	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Front end shutdown: stop sound and music, close the device table, free the asset files and release the heap back to the saved mark.
+ovl1	0x8008EA78	func	func_8008EA78	LoadFrontEndAsset	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	7		guess; from description (original name unknown, original style)	Load the two sub files (a, b) of a front end asset file: allocate a buffer for each, read it, parse its IFF chunks and free the temporary data.
+ovl1	0x8008EBE8	func	func_8008EBE8	DisabledDebugHook	proposed		src/reimpl/ovl1/ovl1_frontend.c	4		guess; from description (original name unknown, original style)	Stub that always returns 0 (a disabled debug hook).
+ovl1	0x8008EBF0	func	func_8008EBF0	RunFrontEnd	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Front end main loop: update the screen dispatcher and the current screen until a screen sets the exit state (D_80096574 == 0xE);
+ovl1	0x8008EC80	func	func_8008EC80	UpdateScreenDispatcher	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Front end screen dispatcher: counts idle frames (after ~900 idle frames it switches to the attract mode screens) and calls the update function of the current screen D_80096574 (0..15), or sets the nex
+ovl1	0x8008EEDC	func	func_8008EEDC	DrawFrontEndBackdrop	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	6		guess; from description (original name unknown, original style)	Per frame drawing of the front end backdrop (while D_80096ECC is set): optionally rotate the two palettes (D_800965BC / D0 by 1 and 2 colours) when D_80096ECE is set, link the two full screen backdrop
+ovl1	0x8008F244	func	func_8008F244	UpdateFrontEnd	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	7		guess; from description (original name unknown, original style)	Per frame update of the front end: advance the two wobble phases (D_800966C4 += 0x30, D_800966C0 += 0x40) and derive the light point D_80096ED8 / DA / DC from the sine table, then run the screen selec
+ovl1	0x8008F520	func	func_8008F520	WrapDeviceText	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	10		guess; from description (original name unknown, original style)	Fetch a text from the device (D_800965E4->info(a, buf)) and word-wrap it into the six 128 character lines of D_80096FB0: a space starts a new line when the current one is already 14 or more characters
+ovl1	0x8008F688	func	func_8008F688	MoveMenuSelection	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	10		guess; from description (original name unknown, original style)	Move the menu selection D_80096EEA with the two direction buttons (masks D_80082B84 = previous, D_80082B86 = next) while the screen is in state 0..2: plays sound 0x56 and wraps between `lo` and `hi`.
+ovl1	0x8008F7A8	func	func_8008F7A8	MainMenuScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Screen 2 (main menu): move the selection between 0 and 2 (func_8008F688) and, when a select button is pressed in the idle state, open the screen belonging to the selected entry: 0 -> 5, 1 -> 8, 2 -> 3
+ovl1	0x8008F87C	func	func_8008F87C	EnterMemoryCardScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Enter the memory card screen: ask the device (D_800965E4) which of the two ports hold a card and pick the next screen: no card -> func_8008F520(1) result, two cards -> 0xA, exactly one card -> the res
+ovl1	0x8008F98C	func	func_8008F98C	LoadFromCardScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	7		guess; from description (original name unknown, original style)	Screen 10 (load from a memory card): move the selection (0..2), refresh the card present flags D_80096F06 / D_80096F1E from D_800963E0 (set when the port has NO card), go back to the main menu when no
+ovl1	0x8008FB54	func	func_8008FB54	SaveToCardScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	6		guess; from description (original name unknown, original style)	Screen 12 (save to a memory card): like func_8008F98C but with three entries (0..3);
+ovl1	0x8008FD48	func	func_8008FD48	AdjustValueWithButtons	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	8		guess; from description (original name unknown, original style)	Change the value *value with the two direction buttons (D_80082B88 = down by `step` but not below 0, D_80082B8A = up by `step` but not above `max`), mirror it into D_800974B6 and play sound 0x56 when 
+ovl1	0x8008FE0C	func	func_8008FE0C	SettingsScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	6		guess; from description (original name unknown, original style)	Settings screen (options list D_8009641C entries): move the selection (func_8008F688), in the adjust state 5 change the value of the selected entry with the direction buttons (0 = music volume, 1 = so
+ovl1	0x80090318	func	func_80090318	UpdateDebugCursor	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	6		guess; from description (original name unknown, original style)	Debug cursor: a button toggles the cursor on / off (D_800966CC);
+ovl1	0x800905BC	func	func_800905BC	DrawDebugCursor	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Draw the debug cursor (see func_80090318) while it is enabled: a red / grey gouraud crosshair of two 8 pixel lines at (D_800966C8, D_800966CA) linked into the first ordering table slot, plus the text 
+ovl1	0x800907A0	func	func_800907A0	ResetMenuCursor	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	2		guess; from description (original name unknown, original style)	Reset the menu cursor state (D_80096EE0 = 1, D_80096EE6 = 0) and remember the saved selection D_8006A078.
+ovl1	0x800907CC	func	func_800907CC	DecodeDpadDirection	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	4		guess; from description (original name unknown, original style)	Decode the controller d-pad into a direction: 1 = up, 2 = left, 3 = right, 4 = down, 0 = none.
+ovl1	0x80090838	func	func_80090838	OptionsScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	6		guess; from description (original name unknown, original style)	Screen 4 (options): in the idle state (D_80096EE0 == 0) read the d-pad direction (D_80096EE6) and step the selected entry D_80096EE4 through the six entries 0..5 with the two shoulder buttons (wrappin
+ovl1	0x80090A3C	func	func_80090A3C	DrawSelectionMarker	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	9		guess; from description (original name unknown, original style)	Draw the selection marker model (id 0x136, 64 units) at screen position (x, y) with depth z: rotation of -0x400 around x and angle / 2 around z, colour taken from the table D_800965F0 by the saved sel
+ovl1	0x80090AF4	func	func_80090AF4	DrawMenuShade	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	8		guess; from description (original name unknown, original style)	Draw a semi-transparent shade over the rectangle `box` (the highlight / drop shadow of a menu entry): a TILE linked into ordering table slot 3 followed by a draw mode change.
+ovl1	0x80090CFC	func	func_80090CFC	DrawLeaderLine	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	8		guess; from description (original name unknown, original style)	Draw the leader line from a menu entry's box (x, y, w, h in `e`) to the point (x1, y2): two one pixel apart LINE_G3 strips, white to light red to red, starting at the left edge (mode 1 and others), th
+ovl1	0x80090F70	func	func_80090F70	DrawOptionsScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	8		guess; from description (original name unknown, original style)	"Draw the options screen: the page title ""<n>"" (D_8008CF9C with the page D_80096EE4 + 1) with its frame at the top, then the 12 option boxes (records D_8008CD88): the text of every option (picked by th"
+ovl1	0x800913F4	func	func_800913F4	DrawScrollBarMarker	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	7		guess; from description (original name unknown, original style)	Draw the scroll bar marker: map the position `pos` between D_800966CE and 0xCE4 onto the bar (ONE based fraction) and draw the marker sprite of texture page 8 at x = 0x62 (func_800932D8).
+ovl1	0x800914B4	func	func_800914B4	UpdateScrollAnimation	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Per frame update of the options / credits scroll animation (state D_80096EE0): the marker model (func_80090A3C) and the scroll bar (func_800913F4) move between the positions D_800966CE and 0xCE4 in st
+ovl1	0x80091794	func	func_80091794	LeaveScreenOnBack	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Leave the current screen (func_80093054 with state 2) as soon as any of the three 'back' buttons (masks D_80082B8E, D_80082B7C, D_80082B7E) is pressed.
+ovl1	0x80091810	func	func_80091810	CarouselInput	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Input handling of the carousel screen: in states 1..3 the two shoulder-type buttons (masks D_80082B88 / D_80082B8A) start turning the carousel (state 1 / 2, click sound 0x56);
+ovl1	0x8009196C	func	func_8009196C	EndFrontEndFrame	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	13		guess; from description (original name unknown, original style)	Frame end of the front end: draw the sprite layer (func_8008EEDC), wait for the GPU and the vblank, show the finished buffer (PutDispEnv / PutDrawEnv), swap the two display buffers, send the ordering 
+ovl1	0x80091AE0	func	func_80091AE0	DrawModelObject	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	9		guess; from description (original name unknown, original style)	Draw the 3D object `obj` (position VECTOR at +0, rotation at +0x10, model header pointer at +0x34) when it is far enough in front (z > 0x100): build the draw request from the model header (texture rec
+ovl1	0x80091BA8	func	func_80091BA8	DrawModelFaces	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	9		guess; from description (original name unknown, original style)	Draw a model: for every face of the list (12 byte records, until one with bit 7 of flagA) transform its three or four vertices (RotTransSV into camera space for the shading, RotNclip3 / 4 for the scre
+ovl1	0x8009235C	func	func_8009235C	SlideMenuEntryIn	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Move menu entry i one step towards its resting place: slide f06 to 0 in steps of 10, grow f0A by a quarter of the spacing until it reaches the spacing, then spin f10 away (+-0x100 depending on the ent
+ovl1	0x8009248C	func	func_8009248C	FlyOutMenuEntry	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	7		guess; from description (original name unknown, original style)	Animate entry i of a menu list while it flies out (screen state 2): spin its angle by 0x100 per frame until it reaches 0xC00 and draw its sprite (func_800934D0) shrinking while it turns (the scale fol
+ovl1	0x80092710	func	func_80092710	AdvanceEntryRotation	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Advance the rotation angle of menu entry i by 1/16 turn;
+ovl1	0x80092748	func	func_80092748	StepEntryRotation	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Step the rotation of menu entry i: when it reaches the 0x701..0x8FF window snap it to 0x800, play sound 0x58 and return 1;
+ovl1	0x800927C4	func	func_800927C4	AdvanceFrontEndTick	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	5		guess; from description (original name unknown, original style)	Advance the frame tick counter by 2, flush the sound queue and update the screen timer.
+ovl1	0x80092800	func	func_80092800	DrawMenuEntryText	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	7		guess; from description (original name unknown, original style)	Draw the text of the current menu entry D_800974C0 as 3D letters: the width of the text (sum of the letter widths D_80096470, a space is 0x1E, plus 4 per letter) centres it on the entry's position;
+ovl1	0x80092CF0	func	func_80092CF0	AttachPendingText	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	6		guess; from description (original name unknown, original style)	Attach the pending text D_800974BC to the current menu entry (D_80096EEA): store the pointer and its length, set the entry angle to 0x400, clear the pending text and play sound 0x58.
+ovl1	0x80092E14	func	func_80092E14	UpdateMenuListScreens	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	10		guess; from description (original name unknown, original style)	Per frame update of the menu list screens: for the `count` entries run the update of the current screen state D_80096456 (1 = slide in func_8009235C, 2 = func_8009248C, 3 / 6 = func_80092748, 4 / 7 = 
+ovl1	0x80093020	func	func_80093020	EnterScreen	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	8		guess; from description (original name unknown, original style)	Mark the screen as entered (D_80096ECC = 1), run func_8009196C and advance the tick counter (func_800927C4).
+ovl1	0x80093054	func	func_80093054	OpenSubMenu	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	17		guess; from description (original name unknown, original style)	Open a sub menu: store the selection a, play sound 0x59 and switch the screen state D_80096456 to 2.
+ovl1	0x80093088	func	func_80093088	BuildScreenMenu	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	17		guess; from description (original name unknown, original style)	Build the menu of screen `screen`: find its entry in the screen table D_80096404 (an unknown id just clears D_80096456 and returns), then for every item create the cursor record D_80096EF0[i] (text po
+ovl1	0x800932D8	func	func_800932D8	DrawFlatSprite	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	10		guess; from description (original name unknown, original style)	Draw a flat textured sprite (POLY_FT4, code 0x2C): take a primitive from the buffer, fill the quad at (x, y) with the size of the texture rectangle `tex` (u0, v0 at 0/1, u1 at 4, v1 at 9, clut at 2, t
+ovl1	0x800934D0	func	func_800934D0	DrawSprite3D	proposed		src/reimpl/ovl1/ovl1_frontend_b.c	15		guess; from description (original name unknown, original style)	Draw a textured quad of the texture rectangle `tex` as a 3D sprite: its size (in texture pixels, scaled by `scale` / ONE, or divided by it when `mode` is non-zero) gives the corners of a rectangle aro
+ovl1	0x80093878	func	func_80093878	FindPaletteInCache	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Search the palette cache D_800974C8 for the CLUT id;
+ovl1	0x800938E0	func	func_800938E0	GetPaletteCacheRow	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Return the cache row of a CLUT id;
+ovl1	0x80093A04	func	func_80093A04	ReuploadTexturePalettes	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	5		guess; from description (original name unknown, original style)	Re-upload every used palette of texture set `set` to VRAM, passing each colour through func_8003D514 (colour adjustment, e.g.
+ovl1	0x80093B68	func	func_80093B68	ResetItemOrder	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Reset the item order table D_80096968 (7 entries) and count the enabled items (mask 0x20 -> item 5) into D_80096458.
+ovl1	0x80093BEC	func	func_80093BEC	GetMenuItemText	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	3		guess; from description (original name unknown, original style)	Return the text pointer (D_80071DB8 table) of menu item i, translated through the local item order table D_8008D024.
+ovl1	0x80093C64	func	func_80093C64	GetMenuItemIcon	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	3		guess; from description (original name unknown, original style)	Return the icon / model id of menu item i from the local table D_8008D034.
+ovl1	0x80093CC8	func	func_80093CC8	DrawMenuItem3D	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	6		guess; from description (original name unknown, original style)	Draw one 3D menu item: build the rotation matrix and the shading colours from its position (a0), draw the model, and for the selected item (flag, state 3) remember it and print its name centred at y =
+ovl1	0x80093F18	func	func_80093F18	PlaceCarouselItem	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Place menu item `a1` on the rotating carousel: compute its angle from the scroll offset a2 and the item spacing, derive screen x / y with the sine table, then draw it (func_80093CC8).
+ovl1	0x80094080	func	func_80094080	GetCarouselSnapDistance	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	3		guess; from description (original name unknown, original style)	Carousel scrolling: from the current scroll position a0 and the requested step a1 find the item that will be at the front and return the (negated) distance to snap to;
+ovl1	0x80094440	func	func_80094440	StepCarousel	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Move the carousel one animation step (direction D_80096460: 1 = right, 2 = left, +-0x10 per frame) and wrap the position;
+ovl1	0x800944DC	func	func_800944DC	CarouselStateMachine	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Carousel state machine: state 0 picks the start item, 4 = slide in, 5 = slide out, 1/2 = turning;
+ovl1	0x80094734	func	func_80094734	EnterCardScreenOnButton	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	If no button of the mask is pressed: play sound 0x56, enter the memory card screen and set the 'card screen active' flags.
+ovl1	0x80094794	func	func_80094794	PrintCardSlotStatus	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	5		guess; from description (original name unknown, original style)	Print the status text of one memory card slot at line x (no card, not formatted, ...
+ovl1	0x80094854	func	func_80094854	CardStatusScreen	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Memory card status screen: poll both ports, read their results, leave to the error screen on a card error, otherwise print the status of both slots and the screen labels.
+ovl1	0x80094C54	func	func_80094C54	MovieAbortCallback	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	7		guess; from description (original name unknown, original style)	Movie abort callback: returns 1 and requests game state 14 as soon as a button of the mask is pressed.
+ovl1	0x80094CA8	func	func_80094CA8	PlayStandardMovie	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Play the movie `a` with the standard 480 x 256 target rectangle and abort callback func_80094C54.
+ovl1	0x80094D08	func	func_80094D08	PlayMovieAtTop	proposed		src/reimpl/ovl1/ovl1_text_80093A04.c	4		guess; from description (original name unknown, original style)	Play a movie at the top of the screen with a temporary 320 x 256 VRAM area: allocate the area (fatal error when it does not fit), play the movie `movie` with the standard abort callback (func_80094C54
+ovl1	0x80094E28	func	func_80094E28	DrawCredits	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	6		guess; from description (original name unknown, original style)	Credits scroller: draws the 107 credit lines D_80096704 (8 pixels apart, only those inside the 320 x 240 window) starting at the scroll position, redraws every frame (vblank, frame end, pad read) and 
+ovl1	0x80095028	func	func_80095028	DrawLogoSprite	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	8		guess; from description (original name unknown, original style)	Draw the logo sprite `tex` as a rotated, scaled quad (like func_800934D0 but without a position): the quad size is the texture rectangle times scale / ONE, rotated by `rot` and multiplied with the vie
+ovl1	0x80095298	func	func_80095298	SpinningLogoState	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	7		guess; from description (original name unknown, original style)	State function of a spinning logo half (slot state D_..32): state 3 = reset and start (-> 0x1B), 0x1B = accelerate the spin and move in until the distance is 0xE75 and the angle is back at 0 (-> 0x1D)
+ovl1	0x80095480	func	func_80095480	RunLogoScene	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	4		guess; from description (original name unknown, original style)	Run the logo scene: load the logo textures, create two spinning logo halves (func_80095298, spin +-0x40, the second one on texture +0x10) and run the frame loop until both are finished;
+ovl1	0x8009563C	func	func_8009563C	ManhattanDistance	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	8		guess; from description (original name unknown, original style)	Manhattan distance without abs: (x1 - x0) + (y1 - y0).
+ovl1	0x8009564C	func	func_8009564C	AverageOfTwo	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	1		guess; from description (original name unknown, original style)	Average of two values: (a + b) / 2.
+ovl1	0x80095658	func	func_80095658	ReadPlasmaByte	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	17		guess; from description (original name unknown, original style)	Read one byte of the 256 x 256 plasma map (rows are 257 bytes apart).
+ovl1	0x80095684	func	func_80095684	WritePlasmaByte	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	13		guess; from description (original name unknown, original style)	Write one byte of the plasma map.
+ovl1	0x800956AC	func	func_800956AC	AverageColourBytes	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	12		guess; from description (original name unknown, original style)	Average of two colour bytes;
+ovl1	0x800956E0	func	func_800956E0	NextPlasmaRandom	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	4		guess; from description (original name unknown, original style)	Pseudo random number: shift the state D_8009693C left by 1 and xor in the polynomial 0x1D872B45 when the top bit fell out.
+ovl1	0x8009571C	func	func_8009571C	GetPlasmaNoise	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	10		guess; from description (original name unknown, original style)	Plasma noise: a random value in 0 ..
+ovl1	0x800957B4	func	func_800957B4	SubdividePlasma	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	10		guess; from description (original name unknown, original style)	Plasma fractal (diamond-square style subdivision) of the rectangle (x0, y0)-(x1, y1) of the 256 x 256 colour map: the colours of the four edge midpoints are the averages of their two corners, the cent
+ovl1	0x80095BFC	func	func_80095BFC	GeneratePlasmaTexture	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	8		guess; from description (original name unknown, original style)	Generate a plasma texture from the request block `b`: seed the random generator (D_8009693C / D_80096940 from b), put the four corner colours b->f10..13 into the map, fill the rectangle (b->f00, f04, 
+ovl1	0x80095DA0	func	func_80095DA0	StepPaletteAnimation	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	4		guess; from description (original name unknown, original style)	Palette animation step: shift the 256 colour palette D_800A80F0 down by obj->step entries (keeping entry 0 when D_80096946 is set), fill the freed tail from the colour list obj->src at position obj->p
+ovl1	0x80095F2C	func	func_80095F2C	RotatePalette	proposed		src/reimpl/ovl1/ovl1_text_80094E28.c	6		guess; from description (original name unknown, original style)	Rotate the 256 colour palette of the animation object `obj` (palette pointer at +8) left by n entries (1..0x7F;
+ovl1	0x800960A0	func	func_800960A0	SetupPlasmaEffect	proposed		src/reimpl/ovl1/ovl1_text_800960A0.c	4		guess; from description (original name unknown, original style)	Plasma effect setup: enable flag a (D_80096946) and, when enabled, the roughness b (D_8009694A).
+ovl1	0x800960C4	func	func_800960C4	SetPlasmaColourOffset	proposed		src/reimpl/ovl1/ovl1_text_800960A0.c	4		guess; from description (original name unknown, original style)	Plasma effect setup: store the colour offset D_80096948.
+ovl1	0x800960D4	func	func_800960D4	BuildGradientPalette	proposed		src/reimpl/ovl1/ovl1_text_800960A0.c	8		guess; from description (original name unknown, original style)	Build a 256 colour palette from the gradient request `g`: the n key colours are blended into each other in a loop (256 / n steps per key, 5 bit per channel, bit 15 set for black unless D_80096948 or w
+ovl1	0x80096350	func	func_80096350	ClearPlasmaMap	proposed		src/reimpl/ovl1/ovl1_text_800960A0.c	5		guess; from description (original name unknown, original style)	Clear the plasma map (256 rows of 256 bytes).
 ovl1	0x8009638C	data	D_8009638C		unnamed		include/ovl1.h	3			
 ovl1	0x80096390	data	D_80096390		unnamed		include/ovl1.h	2			
 ovl1	0x80096394	data	D_80096394		unnamed		include/ovl1.h	2			
@@ -2257,24 +2235,24 @@ ovl1	0x800963B8	data	D_800963B8		unnamed		include/ovl1.h	3
 ovl1	0x800963BC	data	D_800963BC		unnamed		include/ovl1.h	2			
 ovl1	0x800963C4	data	D_800963C4		unnamed		include/ovl1.h	2			
 ovl1	0x800963D4	data	D_800963D4		unnamed		include/ovl1.h	2			
-ovl1	0x800963E0	data	D_800963E0		unnamed		include/ovl1.h	23			
-ovl1	0x800963E4	data	D_800963E4		unnamed		include/ovl1.h	6			
+ovl1	0x800963E0	data	D_800963E0	CardPresenceBits	proposed		include/ovl1.h	23		guess; C comment: bit 0 / 1 device in port 0 / 1 (original name unknown, original style)	
+ovl1	0x800963E4	data	D_800963E4	PollFrameCounter	proposed		include/ovl1.h	6		guess; C comment: frame counter of the device polling (original name unknown, original style)	
 ovl1	0x800963E8	data	D_800963E8		unnamed		include/ovl1.h	2			
 ovl1	0x800963F0	data	D_800963F0		unnamed		include/ovl1.h	2			
 ovl1	0x800963F8	data	D_800963F8		unnamed		include/ovl1.h	2			
-ovl1	0x80096404	data	D_80096404		unnamed		include/ovl1.h	7			
+ovl1	0x80096404	data	D_80096404	ScreenTable	proposed		include/ovl1.h	7		guess; C comment: screen table, 0x10 byte entries (original name unknown, original style)	
 ovl1	0x80096418	data	D_80096418		unnamed		include/ovl1.h	4			
-ovl1	0x8009641C	data	D_8009641C		unnamed		include/ovl1.h	10			
+ovl1	0x8009641C	data	D_8009641C	OptionsList	proposed		include/ovl1.h	10		guess; options list entries (original name unknown, original style)	
 ovl1	0x80096454	data	D_80096454		unnamed		include/ovl1.h	11			
-ovl1	0x80096456	data	D_80096456		unnamed		include/ovl1.h	29			
-ovl1	0x80096458	data	D_80096458		unnamed		include/ovl1.h	24			
+ovl1	0x80096456	data	D_80096456	ScreenState	proposed		include/ovl1.h	29		guess; screen state variable (original name unknown, original style)	
+ovl1	0x80096458	data	D_80096458	EnabledItemCount	proposed		include/ovl1.h	24		guess; C comment: number of entries of the item order table (original name unknown, original style)	
 ovl1	0x8009645C	data	D_8009645C		unnamed		include/ovl1.h	8			
-ovl1	0x80096460	data	D_80096460		unnamed		include/ovl1.h	20			
-ovl1	0x80096464	data	D_80096464		unnamed		include/ovl1.h	8			
+ovl1	0x80096460	data	D_80096460	CarouselDirection	proposed		include/ovl1.h	20		guess; C comment: 1 = right, 2 = left (original name unknown, original style)	
+ovl1	0x80096464	data	D_80096464	PaletteCacheRows	proposed		include/ovl1.h	8		guess; C comment: rows used in the palette cache (original name unknown, original style)	
 ovl1	0x80096468	data	D_80096468		unnamed		include/ovl1.h	3			
-ovl1	0x80096470	data	D_80096470		unnamed		include/ovl1.h	4			
+ovl1	0x80096470	data	D_80096470	LetterWidths	proposed		include/ovl1.h	4		guess; C comment: width of each letter model (original name unknown, original style)	
 ovl1	0x80096570	data	D_80096570		unnamed		include/ovl1.h	2			
-ovl1	0x80096574	data	D_80096574		unnamed		include/ovl1.h	14			
+ovl1	0x80096574	data	D_80096574	CurrentScreen	proposed		include/ovl1.h	14		guess; screen id, 0xE = exit (original name unknown, original style)	
 ovl1	0x80096578	data	D_80096578		unnamed		include/ovl1.h	8			
 ovl1	0x800965BC	data	D_800965BC		unnamed		include/ovl1.h	4			
 ovl1	0x800965C8	data	D_800965C8		unnamed		include/ovl1.h	2			
@@ -2282,10 +2260,10 @@ ovl1	0x800965CA	data	D_800965CA		unnamed		include/ovl1.h	2
 ovl1	0x800965D0	data	D_800965D0		unnamed		include/ovl1.h	3			
 ovl1	0x800965DC	data	D_800965DC		unnamed		include/ovl1.h	2			
 ovl1	0x800965DE	data	D_800965DE		unnamed		include/ovl1.h	2			
-ovl1	0x800965E4	data	D_800965E4		unnamed		include/ovl1.h	28			
+ovl1	0x800965E4	data	D_800965E4	DeviceOps	proposed		include/ovl1.h	28		guess; DevOps function table of the card / pad device (original name unknown, original style)	
 ovl1	0x800965E8	data	D_800965E8		unnamed		include/ovl1.h	2			
 ovl1	0x800965F0	data	D_800965F0		unnamed		include/ovl1.h	3			
-ovl1	0x80096608	data	D_80096608		unnamed		include/ovl1.h	3			
+ovl1	0x80096608	data	D_80096608	FrontEndSoundTable	proposed		include/ovl1.h	3		guess; table of six front end sounds (original name unknown, original style)	
 ovl1	0x80096614	data	D_80096614		unnamed		include/ovl1.h	3			
 ovl1	0x80096634	data	D_80096634		unnamed		include/ovl1.h	3			
 ovl1	0x80096674	data	D_80096674		unnamed		include/ovl1.h	3			
@@ -2296,13 +2274,13 @@ ovl1	0x800966B8	data	D_800966B8		unnamed		include/ovl1.h	7
 ovl1	0x800966BC	data	D_800966BC		unnamed		include/ovl1.h	3			
 ovl1	0x800966C0	data	D_800966C0		unnamed		include/ovl1.h	4			
 ovl1	0x800966C4	data	D_800966C4		unnamed		include/ovl1.h	4			
-ovl1	0x800966C8	data	D_800966C8		unnamed		include/ovl1.h	10			
-ovl1	0x800966CA	data	D_800966CA		unnamed		include/ovl1.h	10			
-ovl1	0x800966CC	data	D_800966CC		unnamed		include/ovl1.h	6			
-ovl1	0x800966CE	data	D_800966CE		unnamed		include/ovl1.h	16			
+ovl1	0x800966C8	data	D_800966C8	DebugCursorX	proposed		include/ovl1.h	10		guess; debug cursor position (original name unknown, original style)	
+ovl1	0x800966CA	data	D_800966CA	DebugCursorY	proposed		include/ovl1.h	10		guess; debug cursor position (original name unknown, original style)	
+ovl1	0x800966CC	data	D_800966CC	DebugCursorEnabled	proposed		include/ovl1.h	6		guess; debug cursor on / off (original name unknown, original style)	
+ovl1	0x800966CE	data	D_800966CE	ScrollMinPosition	proposed		include/ovl1.h	16		guess; lower bound of the scroll bar position (original name unknown, original style)	
 ovl1	0x800966D0	data	D_800966D0		unnamed		include/ovl1.h	7			
 ovl1	0x800966D2	data	D_800966D2		unnamed		include/ovl1.h	6			
-ovl1	0x800966D4	data	D_800966D4		unnamed		include/ovl1.h	4			
+ovl1	0x800966D4	data	D_800966D4	MenuRotationAngles	proposed		include/ovl1.h	4		guess; C comment: rotation angles of the menu (original name unknown, original style)	
 ovl1	0x800966DC	data	D_800966DC		unnamed		include/ovl1.h	2			
 ovl1	0x800966E0	data	D_800966E0		unnamed		include/ovl1.h	2			
 ovl1	0x800966E4	data	D_800966E4		unnamed		include/ovl1.h	2			
@@ -2319,28 +2297,28 @@ ovl1	0x800966F6	data	D_800966F6		unnamed		include/ovl1.h	10
 ovl1	0x800966F8	data	D_800966F8		unnamed		include/ovl1.h	6			
 ovl1	0x800966FC	data	D_800966FC		unnamed		include/ovl1.h	6			
 ovl1	0x80096700	data	D_80096700		unnamed		include/ovl1.h	3			
-ovl1	0x80096704	data	D_80096704		unnamed		include/ovl1.h	3			
+ovl1	0x80096704	data	D_80096704	CreditsLines	proposed		include/ovl1.h	3		guess; C comment: 0x6B credits lines (original name unknown, original style)	
 ovl1	0x800968D4	data	D_800968D4		unnamed		include/ovl1.h	2			
 ovl1	0x8009691C	data	D_8009691C		unnamed		include/ovl1.h	2			
-ovl1	0x8009693C	data	D_8009693C		unnamed		include/ovl1.h	10			
+ovl1	0x8009693C	data	D_8009693C	PlasmaRandomState	proposed		include/ovl1.h	10		guess; C comment: random number state (original name unknown, original style)	
 ovl1	0x80096940	data	D_80096940		unnamed		include/ovl1.h	5			
 ovl1	0x80096944	data	D_80096944		unnamed		include/ovl1.h	3			
-ovl1	0x80096946	data	D_80096946		unnamed		include/ovl1.h	11			
-ovl1	0x80096948	data	D_80096948		unnamed		include/ovl1.h	5			
-ovl1	0x8009694A	data	D_8009694A		unnamed		include/ovl1.h	6			
+ovl1	0x80096946	data	D_80096946	PlasmaEnabled	proposed		include/ovl1.h	11		guess; plasma enable flag (original name unknown, original style)	
+ovl1	0x80096948	data	D_80096948	PlasmaColourOffset	proposed		include/ovl1.h	5		guess; plasma colour offset (original name unknown, original style)	
+ovl1	0x8009694A	data	D_8009694A	PlasmaRoughness	proposed		include/ovl1.h	6		guess; plasma roughness (original name unknown, original style)	
 ovl1	0x80096950	data	D_80096950		unnamed		include/ovl1.h	4			
 ovl1	0x80096958	data	D_80096958		unnamed		include/ovl1.h	24			
 ovl1	0x8009695C	data	D_8009695C		unnamed		include/ovl1.h	13			
-ovl1	0x80096968	data	D_80096968		unnamed		include/ovl1.h	9			
+ovl1	0x80096968	data	D_80096968	ItemOrder	proposed		include/ovl1.h	9		guess; item order table, 7 entries (original name unknown, original style)	
 ovl1	0x80096988	data	D_80096988		unnamed		include/ovl1.h	5			
 ovl1	0x80096990	data	D_80096990		unnamed		include/ovl1.h	3			
 ovl1	0x800969B8	data	D_800969B8		unnamed		include/ovl1.h	5			
 ovl1	0x80096BB0	data	D_80096BB0		unnamed		include/ovl1.h	3			
-ovl1	0x80096DE8	data	D_80096DE8		unnamed		include/ovl1.h	21			
-ovl1	0x80096E18	data	D_80096E18		unnamed		include/ovl1.h	8			
-ovl1	0x80096E48	data	D_80096E48		unnamed		include/ovl1.h	7			
-ovl1	0x80096E78	data	D_80096E78		unnamed		include/ovl1.h	7			
-ovl1	0x80096EA8	data	D_80096EA8		unnamed		include/ovl1.h	7			
+ovl1	0x80096DE8	data	D_80096DE8	BackdropBlitRequest	proposed		include/ovl1.h	21		guess; Ovl1Blit request of the backdrop (original name unknown, original style)	
+ovl1	0x80096E18	data	D_80096E18	FrontEndImage0	proposed		include/ovl1.h	8		guess; front end VRAM image (original name unknown, original style)	
+ovl1	0x80096E48	data	D_80096E48	FrontEndImage1	proposed		include/ovl1.h	7		guess; front end VRAM image (original name unknown, original style)	
+ovl1	0x80096E78	data	D_80096E78	FrontEndImage2	proposed		include/ovl1.h	7		guess; front end VRAM image (original name unknown, original style)	
+ovl1	0x80096EA8	data	D_80096EA8	FrontEndImage3	proposed		include/ovl1.h	7		guess; front end VRAM image (original name unknown, original style)	
 ovl1	0x80096ECC	data	D_80096ECC		unnamed		include/ovl1.h	10			
 ovl1	0x80096ECE	data	D_80096ECE		unnamed		include/ovl1.h	12			
 ovl1	0x80096ED0	data	D_80096ED0		unnamed		include/ovl1.h	10			
@@ -2348,102 +2326,38 @@ ovl1	0x80096ED2	data	D_80096ED2		unnamed		include/ovl1.h	7
 ovl1	0x80096ED8	data	D_80096ED8		unnamed		include/ovl1.h	5			
 ovl1	0x80096EDA	data	D_80096EDA		unnamed		include/ovl1.h	3			
 ovl1	0x80096EDC	data	D_80096EDC		unnamed		include/ovl1.h	3			
-ovl1	0x80096EE0	data	D_80096EE0		unnamed		include/ovl1.h	16			
-ovl1	0x80096EE4	data	D_80096EE4		unnamed		include/ovl1.h	15			
+ovl1	0x80096EE0	data	D_80096EE0	MenuCursorState	proposed		include/ovl1.h	16		guess; menu cursor state (original name unknown, original style)	
+ovl1	0x80096EE4	data	D_80096EE4	SelectedEntry	proposed		include/ovl1.h	15		guess; selected entry (original name unknown, original style)	
 ovl1	0x80096EE5	data	D_80096EE5		unnamed		include/ovl1.h	8			
-ovl1	0x80096EE6	data	D_80096EE6		unnamed		include/ovl1.h	10			
+ovl1	0x80096EE6	data	D_80096EE6	DpadDirection	proposed		include/ovl1.h	10		guess; decoded d-pad direction (original name unknown, original style)	
 ovl1	0x80096EE8	data	D_80096EE8		unnamed		include/ovl1.h	3			
-ovl1	0x80096EEA	data	D_80096EEA		unnamed		include/ovl1.h	36			
+ovl1	0x80096EEA	data	D_80096EEA	CurrentMenuEntry	proposed		include/ovl1.h	36		guess; current menu entry (original name unknown, original style)	
 ovl1	0x80096EEC	data	D_80096EEC		unnamed		include/ovl1.h	4			
-ovl1	0x80096EF0	data	D_80096EF0		unnamed		include/ovl1.h	25			
+ovl1	0x80096EF0	data	D_80096EF0	MenuCursors	proposed		include/ovl1.h	25		guess; Ovl1Cursor array (original name unknown, original style)	
 ovl1	0x80096F06	data	D_80096F06		unnamed		include/ovl1.h	3			
 ovl1	0x80096F1E	data	D_80096F1E		unnamed		include/ovl1.h	3			
-ovl1	0x80096FB0	data	D_80096FB0		unnamed		include/ovl1.h	4			
-ovl1	0x800972B0	data	D_800972B0		unnamed		include/ovl1.h	6			
+ovl1	0x80096FB0	data	D_80096FB0	WrappedTextLines	proposed		include/ovl1.h	4		guess; C comment: 6 lines of 128 characters (original name unknown, original style)	
+ovl1	0x800972B0	data	D_800972B0	PaletteBuffer	proposed		include/ovl1.h	6		guess; C comment: 256 entry palette buffer (original name unknown, original style)	
 ovl1	0x800974B0	data	D_800974B0		unnamed		include/ovl1.h	3			
 ovl1	0x800974B4	data	D_800974B4		unnamed		include/ovl1.h	7			
 ovl1	0x800974B6	data	D_800974B6		unnamed		include/ovl1.h	8			
 ovl1	0x800974B8	data	D_800974B8		unnamed		include/ovl1.h	3			
-ovl1	0x800974BC	data	D_800974BC		unnamed		include/ovl1.h	9			
-ovl1	0x800974C0	data	D_800974C0		unnamed		include/ovl1.h	14			
+ovl1	0x800974BC	data	D_800974BC	PendingText	proposed		include/ovl1.h	9		guess; text waiting to be attached to a menu entry (original name unknown, original style)	
+ovl1	0x800974C0	data	D_800974C0	CurrentMenuEntryText	proposed		include/ovl1.h	14		guess; text of the current menu entry (original name unknown, original style)	
 ovl1	0x800974C2	data	D_800974C2		unnamed		include/ovl1.h	3			
-ovl1	0x800974C8	data	D_800974C8		unnamed		include/ovl1.h	7			
-ovl1	0x80097ED8	data	D_80097ED8		unnamed		include/ovl1.h	7			
+ovl1	0x800974C8	data	D_800974C8	PaletteCache	proposed		include/ovl1.h	7		guess; C comment: palette cache, 4 rows of 257 u16 (original name unknown, original style)	
+ovl1	0x80097ED8	data	D_80097ED8	PlasmaMap	proposed		include/ovl1.h	7		guess; C comment: 256 rows of 257 bytes (original name unknown, original style)	
 ovl1	0x800A80DA	data	D_800A80DA		unnamed		include/ovl1.h	5			
 ovl1	0x800A80DC	data	D_800A80DC		unnamed		include/ovl1.h	3			
-ovl1	0x800A80E0	data	D_800A80E0		unnamed		include/ovl1.h	13			
+ovl1	0x800A80E0	data	D_800A80E0	PlasmaEdgeColours	proposed		include/ovl1.h	13		guess; C comment: edge midpoint colours (original name unknown, original style)	
 ovl1	0x800A80E4	data	D_800A80E4		unnamed		include/ovl1.h	4			
 ovl1	0x800A80E6	data	D_800A80E6		unnamed		include/ovl1.h	11			
 ovl1	0x800A80E7	data	D_800A80E7		unnamed		include/ovl1.h	11			
 ovl1	0x800A80E8	data	D_800A80E8		unnamed		include/ovl1.h	6			
 ovl1	0x800A80EC	data	D_800A80EC		unnamed		include/ovl1.h	11			
-ovl1	0x800A80F0	data	D_800A80F0		unnamed		include/ovl1.h	10			
+ovl1	0x800A80F0	data	D_800A80F0	AnimatedPalette	proposed		include/ovl1.h	10		guess; C comment: 256 colour palette being animated (original name unknown, original style)	
 ovl1	0x800A82F0	data	D_800A82F0		unnamed		include/ovl1.h	2			
 ovl1	0x800A82F2	data	D_800A82F2		unnamed		include/ovl1.h	2			
-ovl2	0x80010002	data	D_80010002		unnamed		include/ovl2.h	3			
-ovl2	0x80020000	data	D_80020000		unnamed		include/ovl2.h	3			
-ovl2	0x800242E0	data	D_800242E0		unnamed		include/ovl2.h	3			
-ovl2	0x80061C48	data	D_80061C48		unnamed		include/ovl2.h	5			
-ovl2	0x80061CD8	data	D_80061CD8		unnamed		include/ovl2.h	5			
-ovl2	0x80062304	data	D_80062304		unnamed		include/ovl2.h	5			
-ovl2	0x8006275C	data	D_8006275C		unnamed		include/ovl2.h	2			
-ovl2	0x800629F4	data	D_800629F4		unnamed		include/ovl2.h	5			
-ovl2	0x80069C9D	data	D_80069C9D		unnamed		include/ovl2.h	3			
-ovl2	0x80069D82	data	D_80069D82		unnamed		include/ovl2.h	7			
-ovl2	0x80069D8A	data	D_80069D8A		unnamed		include/ovl2.h	5			
-ovl2	0x80069D8C	data	D_80069D8C		unnamed		include/ovl2.h	7			
-ovl2	0x80069E18	data	D_80069E18		unnamed		include/ovl2.h	3			
-ovl2	0x80069E22	data	D_80069E22		unnamed		include/ovl2.h	3			
-ovl2	0x80069E82	data	D_80069E82		unnamed		include/ovl2.h	3			
-ovl2	0x8006A088	data	D_8006A088		unnamed		include/ovl2.h	20			
-ovl2	0x80071DB8	data	D_80071DB8		unnamed		include/ovl2.h	3			
-ovl2	0x80071E28	data	D_80071E28		unnamed		include/ovl2.h	3			
-ovl2	0x80071EA8	data	D_80071EA8		unnamed		include/ovl2.h	2			
-ovl2	0x80071EAC	data	D_80071EAC		unnamed		include/ovl2.h	2			
-ovl2	0x80071EB0	data	D_80071EB0		unnamed		include/ovl2.h	2			
-ovl2	0x80071EB4	data	D_80071EB4		unnamed		include/ovl2.h	2			
-ovl2	0x800721E8	data	D_800721E8		unnamed		include/ovl2.h	3			
-ovl2	0x8007C724	data	D_8007C724		unnamed		include/ovl2.h	3			
-ovl2	0x8007C75C	data	D_8007C75C		unnamed		include/ovl2.h	4			
-ovl2	0x8007C878	data	D_8007C878		unnamed		include/ovl2.h	5			
-ovl2	0x8007C87C	data	D_8007C87C		unnamed		include/ovl2.h	6			
-ovl2	0x80082B3C	data	D_80082B3C		unnamed		include/ovl2.h	10			
-ovl2	0x80082B46	data	D_80082B46		unnamed		include/ovl2.h	20			
-ovl2	0x80082B48	data	D_80082B48		unnamed		include/ovl2.h	15			
-ovl2	0x80082B4C	data	D_80082B4C		unnamed		include/ovl2.h	3			
-ovl2	0x80082B4E	data	D_80082B4E		unnamed		include/ovl2.h	7			
-ovl2	0x80082B4F	data	D_80082B4F		unnamed		include/ovl2.h	5			
-ovl2	0x80082B51	data	D_80082B51		unnamed		include/ovl2.h	3			
-ovl2	0x80082B58	data	D_80082B58		unnamed		include/ovl2.h	3			
-ovl2	0x80082B5E	data	D_80082B5E		unnamed		include/ovl2.h	3			
-ovl2	0x80082B64	data	D_80082B64		unnamed		include/ovl2.h	3			
-ovl2	0x80082B66	data	D_80082B66		unnamed		include/ovl2.h	6			
-ovl2	0x80082B74	data	D_80082B74		unnamed		include/ovl2.h	2			
-ovl2	0x80082B76	data	D_80082B76		unnamed		include/ovl2.h	3			
-ovl2	0x80082B78	data	D_80082B78		unnamed		include/ovl2.h	3			
-ovl2	0x80082B7A	data	D_80082B7A		unnamed		include/ovl2.h	8			
-ovl2	0x80082B7E	data	D_80082B7E		unnamed		include/ovl2.h	4			
-ovl2	0x80082B84	data	D_80082B84		unnamed		include/ovl2.h	4			
-ovl2	0x80082B86	data	D_80082B86		unnamed		include/ovl2.h	4			
-ovl2	0x80082B88	data	D_80082B88		unnamed		include/ovl2.h	2			
-ovl2	0x80082B8A	data	D_80082B8A		unnamed		include/ovl2.h	2			
-ovl2	0x80082B8E	data	D_80082B8E		unnamed		include/ovl2.h	2			
-ovl2	0x80083FD0	data	D_80083FD0		unnamed		include/ovl2.h	3			
-ovl2	0x80083FD4	data	D_80083FD4		unnamed		include/ovl2.h	3			
-ovl2	0x80083FD8	data	D_80083FD8		unnamed		include/ovl2.h	3			
-ovl2	0x80083FDC	data	D_80083FDC		unnamed		include/ovl2.h	3			
-ovl2	0x80083FF0	data	D_80083FF0		unnamed		include/ovl2.h	3			
-ovl2	0x80083FF4	data	D_80083FF4		unnamed		include/ovl2.h	3			
-ovl2	0x80083FF8	data	D_80083FF8		unnamed		include/ovl2.h	5			
-ovl2	0x80083FFC	data	D_80083FFC		unnamed		include/ovl2.h	5			
-ovl2	0x80084000	data	D_80084000		unnamed		include/ovl2.h	3			
-ovl2	0x80084004	data	D_80084004		unnamed		include/ovl2.h	3			
-ovl2	0x80084008	data	D_80084008		unnamed		include/ovl2.h	3			
-ovl2	0x8008400C	data	D_8008400C		unnamed		include/ovl2.h	6			
-ovl2	0x80084010	data	D_80084010		unnamed		include/ovl2.h	3			
-ovl2	0x80084014	data	D_80084014		unnamed		include/ovl2.h	3			
-ovl2	0x80084018	data	D_80084018		unnamed		include/ovl2.h	3			
-ovl2	0x8008401C	data	D_8008401C		unnamed		include/ovl2.h	4			
 ovl2	0x8008D03C	data	D_8008D03C		unnamed		include/ovl2.h	2			
 ovl2	0x8008D048	data	D_8008D048		unnamed		include/ovl2.h	2			
 ovl2	0x8008D058	data	D_8008D058		unnamed		include/ovl2.h	2			
@@ -2670,7 +2584,7 @@ ovl2	0x8009A7F0	func	func_8009A7F0		unnamed		src/reimpl/ovl2/ovl2_player.c	11			
 ovl2	0x8009AC88	func	func_8009AC88		unnamed		src/reimpl/ovl2/ovl2_player.c	8			Loads an actor kind record from a 0x40 byte save block: the colour bytes, counters, flag words and the two byte arrays (src 0x18.., 0x2E..).
 ovl2	0x8009AD7C	func	func_8009AD7C		unnamed		src/reimpl/ovl2/ovl2_player.c	7			Saves an actor kind record into a 0x40 byte block (the inverse of func_8009AC88).
 ovl2	0x8009AE70	func	func_8009AE70		unnamed		src/reimpl/ovl2/ovl2_player.c	4			Loads the three actor kind records 0 / 2 / 1 from the save blocks at base + 4 / 0x44 / 0x84.
-ovl2	0x8009AEC8	func	func_8009AEC8		unnamed		src/reimpl/ovl2/ovl2_player.c	3			Saves the three actor kind records 0 / 2 / 1 into the save blocks at base + 4 / 0x44 / 0x84.
+ovl2	0x8009AEC8	func	func_8009AEC8		unnamed		src/reimpl/ovl2/ovl2_player.c	5			Saves the three actor kind records 0 / 2 / 1 into the save blocks at base + 4 / 0x44 / 0x84.
 ovl2	0x8009AF20	func	func_8009AF20		unnamed		src/reimpl/ovl2/ovl2_player.c	7			Unless flag 0x40000 is set on the scene player, clears its flag 0x8000 and sets D_800CF0A2 = 1.
 ovl2	0x8009AF68	func	func_8009AF68		unnamed		src/reimpl/ovl2/ovl2_player.c	4			Lets the player `a` grab (func_80097EC8 with the flag) unless it already carries, sets the carried object's word 0x124 from D_80069E82 << 12 and the scene state to 0x1B.
 ovl2	0x8009AFD8	func	func_8009AFD8		unnamed		src/reimpl/ovl2/ovl2_player.c	13			Returns the flag word D_800CF0A2.
@@ -2727,7 +2641,7 @@ ovl2	0x800A557C	func	func_800A557C		unnamed		src/reimpl/ovl2/ovl2_gamep1.c	5			O
 ovl2	0x800A5AE4	func	func_800A5AE4		unnamed		src/reimpl/ovl2/ovl2_gamep1.c	3			Returns 3;
 ovl2	0x800A5B0C	func	func_800A5B0C		unnamed		src/reimpl/ovl2/ovl2_gamep1.c	6			The game's main loop (state 6 = play, 9 / 0xA / 0xB = special modes, 0xC / 0xD = demo / attract): sets up the demo data (a record of D_80061C48 selected by the scene index D_80069D8C is loaded from th
 ovl2	0x800A6388	func	func_800A6388		unnamed		src/reimpl/ovl2/ovl2_text_800A6388.c	6			Restores the sound / video settings that func_800A6474 saved in the block `a` (volumes at 0x12D8 / 0x12DA, 0x12DE, 0x12DF, 0x12DC): each part is skipped when its bit (4, 8, 1, 2, 0x10) of D_80069D82 i
-ovl2	0x800A6474	func	func_800A6474		unnamed		src/reimpl/ovl2/ovl2_text_800A6388.c	3			Saves the current sound / video settings into the block `slot` (the counterpart of func_800A6388).
+ovl2	0x800A6474	func	func_800A6474		unnamed		src/reimpl/ovl2/ovl2_text_800A6388.c	5			Saves the current sound / video settings into the block `slot` (the counterpart of func_800A6388).
 ovl2	0x800A64C4	func	func_800A64C4		unnamed		src/reimpl/ovl2/ovl2_text_800A6388.c	4			Draws the string `s` at x = 0x14 on the current menu line (y = D_800D1118) in font 0xFF.
 ovl2	0x800A64F4	func	func_800A64F4		unnamed		src/reimpl/ovl2/ovl2_text_800A6388.c	4			"Draws the menu line ""<s>: <D_800D1158[idx]>"" at x = 0x14 on the current line."
 ovl2	0x800A6548	func	func_800A6548		unnamed		src/reimpl/ovl2/ovl2_text_800A6388.c	4			"Draws the menu line ""<s>: None"" / ""All"" / ""Polys"" for idx 0 / 1 / 2 on the current line (any other idx draws an uninitialised buffer)."
@@ -2796,7 +2710,7 @@ ovl2	0x800AAEB4	func	func_800AAEB4		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.
 ovl2	0x800AAFB8	func	func_800AAFB8		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	4			Event action on platform entry rec[1]: sets the target height 0x40 to the point rec[2] / 256 of the way between the lower (0x8) and upper (0xA) position and starts the move (speed kind rec[3]).
 ovl2	0x800AB088	func	func_800AB088		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	4			Event action: stores the model number rec[2] in byte 0x11 of platform entry rec[1] and, unless it is 0xFF and the platform exists, starts that model's animation on it (func_8003BE30).
 ovl2	0x800AB118	func	func_800AB118		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	6			Copies the five saved words of a save block `a` (0x12C8..
-ovl2	0x800AB150	func	func_800AB150		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	4			The reverse of func_800AB118: stores the globals D_800D12F0..
+ovl2	0x800AB150	func	func_800AB150		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	6			The reverse of func_800AB118: stores the globals D_800D12F0..
 ovl2	0x800AB18C	func	func_800AB18C		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	16			Moves the 16 bit value `a` towards `b` by at most `step` and returns the result (halfword).
 ovl2	0x800AB1EC	func	func_800AB1EC		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	7			Moves `a` down towards `b` by `step` (never below `b`);
 ovl2	0x800AB214	func	func_800AB214		unnamed		src/reimpl/ovl2/ovl2_text_800A73C8.c	5			Fills the globals that describe where the player is relative to the actor `a`: distance D_800D2AD8, angle D_800D2ADC and its difference to the actor's yaw D_800D2ADE, and the direction codes of these 
@@ -2910,20 +2824,20 @@ ovl2	0x800BE61C	func	func_800BE61C		unnamed			3
 ovl2	0x800BE754	func	func_800BE754		unnamed			5			
 ovl2	0x800BE780	func	CluesHandler	CluesHandler	proposed	0x3FC	src/reimpl/ovl2/ovl2_clues.c	6		keep: already PascalCase	Clears the event tables (positions D_800D3D30, records D_800D2FE0, groups D_800D3AD0), loads the sub file `sub` of the file `key` and copies its records into those tables: each record is 0x14 bytes, t
 ovl2	0x800BEB7C	func	func_800BEB7C		unnamed		src/reimpl/ovl2/ovl2_clues.c	7			Reloads the clue data of the current level (D_800D28C3) when it differs from the last loaded one (D_800D1B94): builds the sub file name with sprintf from the level number, collects the sub types of th
-ovl2	0x800BED5C	func	func_800BED5C		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	11			Returns the event record with the given id, NULL for 0xFF.
-ovl2	0x800BED90	func	func_800BED90		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	4			Returns the event group with the given id, NULL for 0xFF.
-ovl2	0x800BEDC4	func	func_800BEDC4		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	5			Position of an event on the map screen: *x = 3 * record byte 0, *y = 2 * record byte 1;
-ovl2	0x800BEE14	func	func_800BEE14		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	4			Halfword of the position record of an event (0xFFFF for the id 0xFF).
+ovl2	0x800BED5C	func	func_800BED5C		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	24			Returns the event record with the given id, NULL for 0xFF.
+ovl2	0x800BED90	func	func_800BED90		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	7			Returns the event group with the given id, NULL for 0xFF.
+ovl2	0x800BEDC4	func	func_800BEDC4		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	8			Position of an event on the map screen: *x = 3 * record byte 0, *y = 2 * record byte 1;
+ovl2	0x800BEE14	func	func_800BEE14		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	6			Halfword of the position record of an event (0xFFFF for the id 0xFF).
 ovl2	0x800BEE44	func	func_800BEE44		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	5			Shuffles the four bytes of D_800D1B9C with three random swaps and sets the three bytes D_800D1BA0..
 ovl2	0x800BEEF8	func	func_800BEEF8		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	14			Fires an event: kind 6 records run func_800BE754 first;
 ovl2	0x800BEF94	func	func_800BEF94		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	7			Resets an event: kind 6 records ask func_800BE754 (-1) whether to keep the fired state (never for the sub types 0xD and 0x10);
-ovl2	0x800BF044	func	func_800BF044		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	4			Probably: can the event be started at all.
-ovl2	0x800BF0D4	func	func_800BF0D4		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	7			Probably: is the fired, not yet armed event ready to be armed.
-ovl2	0x800BF16C	func	func_800BF16C		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	5			Arms an event when func_800BF0D4 allows it: mode 3 fires the event named in byte 0xA, the record gets 0x2000.
+ovl2	0x800BF044	func	func_800BF044		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	7			Probably: can the event be started at all.
+ovl2	0x800BF0D4	func	func_800BF0D4		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	10			Probably: is the fired, not yet armed event ready to be armed.
+ovl2	0x800BF16C	func	func_800BF16C		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	7			Arms an event when func_800BF0D4 allows it: mode 3 fires the event named in byte 0xA, the record gets 0x2000.
 ovl2	0x800BF208	func	func_800BF208		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	6			Marks the groups whose events have all fired: for each of the 50 groups without bit 0x10 the bit 0x20 is cleared and set again when every used entry (low byte != 0xFF) refers to a fired record (0x1000
 ovl2	0x800BF328	func	func_800BF328		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	10			Counts how many entries of the group of `rec` (byte 5) appear in the four-element id list `arr` (0xFF entries are ignored).
 ovl2	0x800BF410	func	func_800BF410		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	5			Closes the group of `rec`: sets its done bit (0x40) and resets every fired event (0x1000 of the entry) of it.
-ovl2	0x800BF4B0	func	func_800BF4B0		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	6			Picks the best matching group for the four-element id list `arr`: the group (via func_800BF328) with the most matches wins;
+ovl2	0x800BF4B0	func	func_800BF4B0		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	8			Picks the best matching group for the four-element id list `arr`: the group (via func_800BF328) with the most matches wins;
 ovl2	0x800BF5FC	func	func_800BF5FC		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	12			Collects up to `max` record indices into `list`: records with flags != 0 whose fired bit (0x1000) matches `mode` (1 = not fired, 0 = fired, others both), of the given kind, and with b03 == `b03` (0xFF
 ovl2	0x800BF6F8	func	func_800BF6F8		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	12			func_800BF5FC for the events that have not fired yet (mode 1).
 ovl2	0x800BF734	func	func_800BF734		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	11			func_800BF5FC for the events that have fired (mode 0).
@@ -2940,11 +2854,11 @@ ovl2	0x800BFBDC	func	func_800BFBDC		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.
 ovl2	0x800BFC08	func	func_800BFC08		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	3			Fires one random event among the unfired kind 0 ones, with b02 = 0..31 (one candidate per b02 value).
 ovl2	0x800BFCEC	func	func_800BFCEC		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	4			Walks b02 = D_800D1B96 upwards (to 0x3F) until an unfired kind 0 event with that b02 exists and fires it.
 ovl2	0x800BFD78	func	func_800BFD78		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	6			Probably: clue pick-up test for the object `obj` (its pointer at 0x2C = the map record): plays a sound, counts D_800D291B down, then walks the 64 six byte records behind obj's pointer at 0x258;
-ovl2	0x800BFEDC	func	func_800BFEDC		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	3			Resets the first fired kind 6 event with b02 == 0x1B.
-ovl2	0x800BFF28	func	func_800BFF28		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	4			Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three counters D_800D1B98 / D_800D1B99 / D_800D1B97 as halfwords (+0xE0C / +0xE0E /
+ovl2	0x800BFEDC	func	func_800BFEDC		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	5			Resets the first fired kind 6 event with b02 == 0x1B.
+ovl2	0x800BFF28	func	func_800BFF28		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	6			Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three counters D_800D1B98 / D_800D1B99 / D_800D1B97 as halfwords (+0xE0C / +0xE0E /
 ovl2	0x800BFFAC	func	func_800BFFAC		unnamed		src/reimpl/ovl2/ovl2_text_800BED5C.c	4			Loads the event state from the buffer `src` (see func_800BFF28): runs func_800BEB7C for the current level, restores records, groups, order bytes and counters, clears D_800D3DB0 and starts Asset_Setup 
-ovl2	0x800C007C	func	func_800C007C		unnamed		src/reimpl/ovl2/ovl2_batcomp.c	6			Draws the model `id` as a flat picture at the screen position (x, y): every 12 byte record of the model is one textured quad (4 vertex indices, a texture record index, bit 7 of byte 0xA = last record,
-ovl2	0x800C0530	func	func_800C0530		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	5			Draws the hint record `id`: the two sprite entries, then (when the record has a text) its text at the first entry's position.
+ovl2	0x800C007C	func	func_800C007C		unnamed		src/reimpl/ovl2/ovl2_batcomp.c	8			Draws the model `id` as a flat picture at the screen position (x, y): every 12 byte record of the model is one textured quad (4 vertex indices, a texture record index, bit 7 of byte 0xA = last record,
+ovl2	0x800C0530	func	func_800C0530		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	12			Draws the hint record `id`: the two sprite entries, then (when the record has a text) its text at the first entry's position.
 ovl2	0x800C0640	func	func_800C0640		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	4			Puts the cursor on the map position of the player (in half cells, minus 2): for some screen kinds from the saved position D_8007C878 / D_8007C87C or the position of the actor at D_800D26F8[0]->field38
 ovl2	0x800C075C	func	func_800C075C		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	5			Puts the cursor on the scene position (func_80032288) in half cells, minus 2;
 ovl2	0x800C0814	func	func_800C0814		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	4			Calls func_800321B0 with the entry picked by the cursor, unless nothing is picked (0xFF).
@@ -2955,7 +2869,7 @@ ovl2	0x800C08EC	func	func_800C08EC		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.
 ovl2	0x800C0918	func	func_800C0918		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	3			Cursor down: moves y up by one while it is below 0xF6.
 ovl2	0x800C0944	func	func_800C0944		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	4			Draws the four coordinate lines of the info screen (T / O / S / X texts around the current scene position);
 ovl2	0x800C0AB8	func	func_800C0AB8		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	4			Looks up the map entry under the cursor c (hit test func_800328C0 against the rectangles of the screen), stores it in c->sel and, when there is one, draws its name (Level_GetDataWord) at the fixed tex
-ovl2	0x800C0C80	func	func_800C0C80		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	5			Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons D_80082B7A / B78 (/ B76 and B74) are held and the low bits of b are clear;
+ovl2	0x800C0C80	func	func_800C0C80		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	8			Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons D_80082B7A / B78 (/ B76 and B74) are held and the low bits of b are clear;
 ovl2	0x800C0D68	func	OVERLAY5_Run	RunOverlay5	proposed	0x60	src/reimpl/ovl2/ovl2_text_800C0530.c	5		guess from behaviour (original name unknown), original style	Starts the overlay-5 code: loads it (entry D_80062304 into the overlay area), keeps its function table in D_800D3DC0 and calls function 0 with the level.
 ovl2	0x800C0DC8	func	OVERLAY5_Clear	ShutdownOverlay5	proposed	0x68	src/reimpl/ovl2/ovl2_text_800C0530.c	5		guess from behaviour (original name unknown), original style	Shuts the overlay-5 code down: releases the entry, calls function 1 and clears bit 9 of Core_Flags.
 ovl2	0x800C0E30	func	func_800C0E30		unnamed		src/reimpl/ovl2/ovl2_text_800C0530.c	5			Runs overlay-5 function 2 once with the root counter timed: D_80083FF8 / D_80083FFC accumulate the elapsed counts.
@@ -3312,31 +3226,29 @@ ovl2	0x800D3DE5	data	D_800D3DE5		unnamed		include/ovl2.h	19
 ovl2	0x800D3DE8	data	D_800D3DE8		unnamed		include/ovl2.h	8			
 ovl2	0x800D3E04	data	D_800D3E04		unnamed		include/ovl2.h	11			
 ovl2	0x800D3E08	data	D_800D3E08		unnamed		include/ovl2.h	7			
-ovl3	0x80010000	func	func_80010000		unnamed		src/reimpl/ovl3/ovl3_stub.c	6	D_80010000		Empty handler (the original slot starts with the header word 6, then returns at once).
-ovl3	0x8001000C	func	func_8001000C		unnamed		src/reimpl/ovl3/ovl3_stub.c	1			Empty handler.
+ovl3	0x80010000	func	func_80010000	EmptyOverlay3Handler	proposed		src/reimpl/ovl3/ovl3_stub.c	6	D_80010000	guess; empty handler (original name unknown, original style)	Empty handler (the original slot starts with the header word 6, then returns at once).
+ovl3	0x8001000C	func	func_8001000C	EmptyOverlay3Handler2	proposed		src/reimpl/ovl3/ovl3_stub.c	1		guess; empty handler (original name unknown, original style)	Empty handler.
 ovl4	0x8001E198	data	D_8001E198		unnamed			2			
 ovl4	0x8001E1A0	data	D_8001E1A0		unnamed			2			
 ovl4	0x8001E1A8	data	D_8001E1A8		unnamed			4			
-ovl4	0x8001E1C4	func	func_8001E1C4		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	6			Two objects hit each other: `a` gets state 0x1F (hit), `b` gets state 5 (spent);
-ovl4	0x8001E26C	func	func_8001E26C		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	7			Box test: |a - b| in pixels is below (w, h).
-ovl4	0x8001E2F0	func	func_8001E2F0		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	6			Collision of `slot` (its position is `pos`) with every object of the main list.
-ovl4	0x8001E4A0	func	func_8001E4A0		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	3			Draws `str` centred at y = 120.
-ovl4	0x8001E50C	func	func_8001E50C		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	9			Draws sprite `frame` of the texture page 6 centred on `pos`, scaled by scaleX / scaleY (ONE = full size).
-ovl4	0x8001E744	func	func_8001E744		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	4			Star: falls down at its own speed, coloured, restarts at the top.
-ovl4	0x8001E9E0	func	func_8001E9E0		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	5			Bullet (player's flies up, enemy's down): moves, checks collisions, draws a 2 x 3 rectangle.
-ovl4	0x8001EB54	func	func_8001EB54		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	4			Explosion: plays frames 0x19..0x1E, two ticks each;
-ovl4	0x8001EC34	func	func_8001EC34		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	4			Enemy UFO: enters from the top, swings sideways along the sine table, sometimes shoots or dives.
-ovl4	0x8001EF60	func	func_8001EF60		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	4			Player ship: messages, controls, shooting, explosion and lives.
-ovl4	0x8001F314	func	func_8001F314		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	3			HUD: remaining lives, 1UP score and high score.
-ovl4	0x8001F460	func	func_8001F460		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	2			Overlay init: allocates the game state, the two lists, 120 stars and the player.
-ovl4	0x8001F608	func	func_8001F608		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	2			Overlay exit.
-ovl4	0x8001F668	func	func_8001F668		unnamed		src/reimpl/ovl4/ovl4_nostalga.c	2			Overlay update, once per frame: runs the slots, draws the HUD and spawns an enemy every 20 frames.
-ovl4	0x8001F73C	data	D_8001F73C		unnamed			37			
+ovl4	0x8001E1C4	func	func_8001E1C4	ResolveHit	proposed		src/reimpl/ovl4/ovl4_nostalga.c	6		guess; from description (original name unknown, original style)	Two objects hit each other: `a` gets state 0x1F (hit), `b` gets state 5 (spent);
+ovl4	0x8001E26C	func	func_8001E26C	IsWithinBox	proposed		src/reimpl/ovl4/ovl4_nostalga.c	7		guess; from description (original name unknown, original style)	Box test: |a - b| in pixels is below (w, h).
+ovl4	0x8001E2F0	func	func_8001E2F0	CheckSlotCollisions	proposed		src/reimpl/ovl4/ovl4_nostalga.c	6		guess; from description (original name unknown, original style)	Collision of `slot` (its position is `pos`) with every object of the main list.
+ovl4	0x8001E4A0	func	func_8001E4A0	DrawCentredLine	proposed		src/reimpl/ovl4/ovl4_nostalga.c	3		guess; from description (original name unknown, original style)	Draws `str` centred at y = 120.
+ovl4	0x8001E50C	func	func_8001E50C	DrawNostalgiaSprite	proposed		src/reimpl/ovl4/ovl4_nostalga.c	9		guess; from description (original name unknown, original style)	Draws sprite `frame` of the texture page 6 centred on `pos`, scaled by scaleX / scaleY (ONE = full size).
+ovl4	0x8001E744	func	func_8001E744	StarState	proposed		src/reimpl/ovl4/ovl4_nostalga.c	4		guess; from description (original name unknown, original style)	Star: falls down at its own speed, coloured, restarts at the top.
+ovl4	0x8001E9E0	func	func_8001E9E0	BulletState	proposed		src/reimpl/ovl4/ovl4_nostalga.c	5		guess; from description (original name unknown, original style)	Bullet (player's flies up, enemy's down): moves, checks collisions, draws a 2 x 3 rectangle.
+ovl4	0x8001EB54	func	func_8001EB54	ExplosionState	proposed		src/reimpl/ovl4/ovl4_nostalga.c	4		guess; from description (original name unknown, original style)	Explosion: plays frames 0x19..0x1E, two ticks each;
+ovl4	0x8001EC34	func	func_8001EC34	EnemyUfoState	proposed		src/reimpl/ovl4/ovl4_nostalga.c	4		guess; from description (original name unknown, original style)	Enemy UFO: enters from the top, swings sideways along the sine table, sometimes shoots or dives.
+ovl4	0x8001EF60	func	func_8001EF60	PlayerShipState	proposed		src/reimpl/ovl4/ovl4_nostalga.c	4		guess; from description (original name unknown, original style)	Player ship: messages, controls, shooting, explosion and lives.
+ovl4	0x8001F314	func	func_8001F314	DrawNostalgiaHud	proposed		src/reimpl/ovl4/ovl4_nostalga.c	3		guess; from description (original name unknown, original style)	HUD: remaining lives, 1UP score and high score.
+ovl4	0x8001F460	func	func_8001F460	InitNostalgia	proposed		src/reimpl/ovl4/ovl4_nostalga.c	2		guess; from description (original name unknown, original style)	Overlay init: allocates the game state, the two lists, 120 stars and the player.
+ovl4	0x8001F608	func	func_8001F608	ExitNostalgia	proposed		src/reimpl/ovl4/ovl4_nostalga.c	2		guess; from description (original name unknown, original style)	Overlay exit.
+ovl4	0x8001F668	func	func_8001F668	UpdateNostalgia	proposed		src/reimpl/ovl4/ovl4_nostalga.c	2		guess; from description (original name unknown, original style)	Overlay update, once per frame: runs the slots, draws the HUD and spawns an enemy every 20 frames.
+ovl4	0x8001F73C	data	D_8001F73C	NostalgiaGame	proposed			37		guess; pointer to the game state (original name unknown, original style)	
 ovl4	0x8001F740	data	D_8001F740		unnamed			2			
-ovl4	0x80082B48	data	D_80082B48		unnamed			6			
-ovl4	0x800D1D5C	data	D_800D1D5C		unnamed			4			
 ovl5	0x80010014	data	D_80010014		unnamed		include/ovl5.h	2			
-ovl5	0x80010020	data	D_80010020		unnamed		include/ovl5.h	3			
+ovl5	0x80010020	data	D_80010020	MinimumSubFileSizes	proposed		include/ovl5.h	3		guess; C comment: minimum sub file size (original name unknown, original style)	
 ovl5	0x8001005C	data	D_8001005C		unnamed		include/ovl5.h	23			
 ovl5	0x80010078	data	D_80010078		unnamed		include/ovl5.h	2			
 ovl5	0x80010104	data	D_80010104		unnamed		include/ovl5.h	2			
@@ -3347,80 +3259,80 @@ ovl5	0x800101EC	data	D_800101EC		unnamed		include/ovl5.h	2
 ovl5	0x800101F4	data	D_800101F4		unnamed		include/ovl5.h	2			
 ovl5	0x800101FC	data	D_800101FC		unnamed		include/ovl5.h	2			
 ovl5	0x8001020C	data	D_8001020C		unnamed		include/ovl5.h	3			
-ovl5	0x80010214	func	func_80010214		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	8			Sets the word at 0x08 of all 200 entries to `v` and resets the three cursor halfwords.
-ovl5	0x80010264	func	func_80010264		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	10			Sets the pad button codes of button table entry `which` (only entries 2 and 3 are used): entry 3 asks the two pad functions, entry 2 only the second;
-ovl5	0x80010348	func	func_80010348		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	4			"Button table entries: sets / clears the two code halfwords at 0x48 / 0x47 (probably ""cursor on"" markers)."
-ovl5	0x80010364	func	func_80010364		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	4			
-ovl5	0x80010380	func	func_80010380		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	7			
-ovl5	0x80010398	func	func_80010398		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	7			
-ovl5	0x800103B0	func	func_800103B0		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	9			Draws the strip of five command icons with their names at x = 0xEC (the left one lit when the button table says so);
-ovl5	0x80010734	func	func_80010734		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	16			Resets the message state: the text counters and the scroll values.
-ovl5	0x8001076C	func	func_8001076C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	6			
-ovl5	0x800107A4	func	func_800107A4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	7			
-ovl5	0x800107E4	func	func_800107E4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			Scrolls the message text up (f18 is the offset, negative = scrolled) by the frame step, once the scroll is active.
-ovl5	0x8001086C	func	func_8001086C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			Scrolls the message text back down towards 0 by the frame step.
-ovl5	0x800108DC	func	func_800108DC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	8			"Writes a message into the message box queue: `src` is copied to the text buffer (the marker ""$t"" followed by an optional ""-N"" is replaced by the time MM:SS of the screen counters, minus N seconds), th"
-ovl5	0x80010C5C	func	func_80010C5C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	6			Draws the line `str` in a shaded box at (f0C, f0E): the text is drawn in black, the box (flag != 0) is a grey flat quad drawn at once, otherwise the box is queued through func_8002B258.
-ovl5	0x80010DB4	func	func_80010DB4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Handles the display time of the current line (f0A: -1 = until all four buttons are held, counts down otherwise, 0 = none): ends the line, resets the box position and redraws the text.
-ovl5	0x80010EE0	func	func_80010EE0		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	13			Shows the line `s` (NULL clears it).
-ovl5	0x80010FE4	func	func_80010FE4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	9			Builds the entry list from the data records 0..199 that have bit 12 set in their first halfword (see func_800BED5C);
-ovl5	0x80011100	func	func_80011100		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Initialises the screen: allocates the 200 entry list, resets its cursors and builds it.
-ovl5	0x800111DC	func	func_800111DC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	6			Loads the sub file named by the 4 digit hex `id` into the screen's buffer (f20) and sets its IFF chunks up;
-ovl5	0x8001133C	func	func_8001133C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			
-ovl5	0x80011364	func	func_80011364		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			
-ovl5	0x80011410	func	func_80011410		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Opens the data record behind menu item `a` (a->f14 = record index): record kind (bits 6..8 of its first halfword) 6 loads its sub file;
-ovl5	0x8001152C	func	func_8001152C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			
-ovl5	0x80011568	func	func_80011568		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			
-ovl5	0x800115A4	func	func_800115A4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			
-ovl5	0x800115DC	func	func_800115DC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			
-ovl5	0x80011614	func	func_80011614		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Per-frame update of the strip screen (a->f14 low bits = frame phase): draws the strip, and every 8th frame polls the two controller slots through the driver table D_8001544C, switching the pad state f
-ovl5	0x800117CC	func	func_800117CC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			Per-frame update of a page of the viewer (`o`: o->f20 = page mode 0..3, o->fA = scroll position of the text).
-ovl5	0x80011E14	func	func_80011E14		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Record button handler: after a record `a->f14` is activated, selects the entry list item the record points to (record kind 3: byte 0xA of the record, kind 5: plays sound byte 0xA first) and resets the
-ovl5	0x80011EB8	func	func_80011EB8		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Touch test of the record behind `a` (f14): when the pad function accepts it, kind-2 records always count, others count when the cursor (f540 + 0x60, f542 + 0x30) is within 100 pixels of the record's p
-ovl5	0x80011FFC	func	func_80011FFC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Takes the choice made in the strip (byte 0xA of `b` must be 0) and rebuilds the entry list for it.
-ovl5	0x8001209C	func	func_8001209C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Page down: when the page counter (fA >> 8) of `b` is below the page count (f8) - 1, starts the scroll kick.
-ovl5	0x800120E8	func	func_800120E8		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Page up: starts the scroll kick backwards when the page counter of `b` is not 0.
-ovl5	0x8001212C	func	func_8001212C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Leaves the viewer page: selects the list set (page 3 when the viewer flag f4DA was set, else page 0), resets the scroll values and clears the viewer flag.
-ovl5	0x800121C4	func	func_800121C4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Enters the viewer page: remembers whether the previous page was 3 (f4DA), sets page mode 1 with the viewer's list and resets the 3D view state and scroll values.
-ovl5	0x80012288	func	func_80012288		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Sets page mode 3 (the strip page) with its list, clears both button lists and the scroll values.
-ovl5	0x80012300	func	func_80012300		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Back button: depending on the kind (bits 6..8 of the first halfword) of the record behind `a`: kind 6 lowers the cursor offset f540 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs func_8001152
-ovl5	0x800123B4	func	func_800123B4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Right button: kind 6 raises the cursor offset f540 by 0x20 (not above the limit f544) and plays sound 0x68, kind 2 runs func_80011568 (view spin).
-ovl5	0x80012474	func	func_80012474		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Down button: kind 6 raises the cursor offset f542 by 0x20 (not above the limit f546) and plays sound 0x68, kind 2 runs func_800115A4.
-ovl5	0x80012534	func	func_80012534		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Up button: kind 6 lowers the cursor offset f542 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs func_800115DC.
-ovl5	0x800125E8	func	func_800125E8		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	9			Draws a button with the caption `text` at (*x, *y): the button sprite 0x91 (0x92 when bit 2 of *state is set) is drawn at once (flag == 0) or stretched to the text size plus 8 (flag != 0), the text is
-ovl5	0x80012874	func	func_80012874		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Draws the button of the record `c` (f4 = index into the command name table) at (*x, *y) with the plain button.
-ovl5	0x800128B0	func	func_800128B0		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Draws the button of the record `rec` with the caption that the driver table (D_8001544C, slot 2) returns for the record's index (`rec->f14`), plain (no stretching).
-ovl5	0x8001292C	func	func_8001292C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			"Draws the button of the record `rec` stretched, with the caption ""<name> <name>"" built from the command names of the record's two indices (f2, and 8 or 9 depending on f14)."
-ovl5	0x800129E0	func	func_800129E0		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Toggles the record `rec` in the list of four selected records (f4E8): removes it when it is in the list, otherwise puts it into the first free (0xFF) slot;
-ovl5	0x80012A94	func	func_80012A94		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Stores the picture pointer `data` in the table of 300 picture slots at BC + 0x24, indexed by the number in `name` (text);
-ovl5	0x80012B28	func	func_80012B28		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Unpacks the 32x32 picture `src` (func_8004F99C) into the buffer at BC + 0xDD4, uploads it to the VRAM block f4F8 / f4FA and draws it as a textured quad with its corner at (x, y).
-ovl5	0x80012C80	func	func_80012C80		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	6			Draws the picture grid: 6 x 3 tiles of 32 pixels starting at (x0, y0) from the picture table (BC + 0x24), the visible part chosen by the scroll position `pos` (x, y in pixels, tile = pixel / 32;
-ovl5	0x80012DE4	func	func_80012DE4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	6			Draws the large picture number `which` (table at BC + 0x554, it is unpacked once per change) as an 80 x 60 texture quad of the given size (w x h in 1/4096 of 80 x 60) centred on (cx, cy).
-ovl5	0x80013050	func	func_80013050		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	8			Draws the image of a record `rec` of kind (rec->f0 & 7): kinds 5..7 draw a sprite of the texture page 1 (index 0x780 + (byte 0xB & 0x1F) * 16) at (x, y);
-ovl5	0x80013180	func	func_80013180		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Tells whether the record kind `id` is one with a picture (id must be known to func_800BE5E0 and flagged in D_800D28A0, and be one of 1..5, 11, 12, 16, 23, 25).
-ovl5	0x80013200	func	func_80013200		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	7			Draws one line of the record list at the vertical position *yp (advanced by 0x40 at the end): the record's picture (func_80013050), the highlight frame (record flag bit 7), and when the item is select
-ovl5	0x8001372C	func	func_8001372C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Loads the group of record `rec` (rec->f5 is the id of its group record, func_800BED90): when the group has bit 6 set in its flags, its four member bytes go into the fallback list f4F0, and a group of 
-ovl5	0x800137FC	func	func_800137FC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	8			Draws the detail view of record `rec` on page `pidx` (the layout rectangle of the page is entry pidx of the button table): by `mode` it plays a sound once (5, `arg` = sound), draws the picture grid (6
-ovl5	0x80013F1C	func	func_80013F1C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			Draws list item `item` (x = a0, y = a1 as passed through) of the page `page` by the page mode: modes 0 and 3 are the plain list lines (func_80013200);
-ovl5	0x800140CC	func	func_800140CC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Stores the data block `data` in the table of 256 sub picture slots at BC + 0x554, indexed by the number that follows the first character of `name`.
-ovl5	0x80014114	func	func_80014114		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	5			"Entry point 0 of the overlay: allocates the screen state (0x9418 bytes), loads the data of the disc version (D_800D28C3) - the viewer overlay table, the picture tables (sub file ""%d"" of file 2), the m"
-ovl5	0x8001464C	func	func_8001464C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Entry point 1 of the overlay (exit): releases everything that func_80014114 set up (the picture / model entries, the two VRAM blocks, the state memory) and restores the previous module state `gen`.
-ovl5	0x8001474C	func	func_8001474C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	4			Entry point 2 of the overlay (per frame update of the main screen): draws the menu, the clock (the in game time as hours and minutes with a blinking colon) and the message line, handles the controller
-ovl5	0x800149DC	func	func_800149DC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			
-ovl5	0x80014A18	func	func_80014A18		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Starts the OVERLAY4 minigame table (loaded at 0x8001E000 through its own file entry D_8006232C), keeps its function table in the screen state (BC + 0x9414), pushes the menu and runs the table's entry 
-ovl5	0x80014AAC	func	func_80014AAC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			
-ovl5	0x80014AEC	func	func_80014AEC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			
-ovl5	0x80014B48	func	func_80014B48		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	6			"Shows the ""line N"" message for the current game slot f4DE (when it is set) at the message position."
-ovl5	0x80014BA4	func	func_80014BA4		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	11			Asks the driver (slot 0x28) for the message of result `a`: shows it as a timed line, and stops the pad history;
-ovl5	0x80014C4C	func	func_80014C4C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			
-ovl5	0x80014C5C	func	func_80014C5C		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	8			Runs the driver's action `a` (slot 0xC, with the work buffer f20) for the selected game slot;
-ovl5	0x80014CE8	func	func_80014CE8		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Per-frame handler of the confirm / choice page `page` (page->f20 = state: 1 = waiting for the first choice, 2 = second choice, page->f22 = remembered record): draws the strip, finishes the choice (D_8
-ovl5	0x80014FBC	func	func_80014FBC		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			The item `item` of the page `page` was chosen: remembers it (page->f22), asks the driver (slots 0x20 / 0x24) whether the slot is empty or full and enters the matching wait state (page->f20 = 1 / 2) wi
-ovl5	0x80015148	func	func_80015148		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			A game slot item was selected: stores it (f4DE), shows its info line, and lets the driver (slots 0x1C / 0x14) check and prepare it: failure clears the line, success opens the next menu (D_8001572C) or
-ovl5	0x80015250	func	func_80015250		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	3			Polls the two controller slots through the driver table and, when one is connected, flags it in the pad state words and opens the controller menu;
-ovl5	0x80015348	func	func_80015348		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	2			
-ovl5	0x80015370	func	func_80015370		unnamed		src/reimpl/ovl5/ovl5_batcomp2.c	4			Loads the menu data file D_8001020C into the work buffer once (f550 remembers it) and returns the buffer.
-ovl5	0x8001544C	data	D_8001544C		unnamed		include/ovl5.h	22			
+ovl5	0x80010214	func	func_80010214	ResetEntryList	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	8		guess; from description (original name unknown, original style)	Sets the word at 0x08 of all 200 entries to `v` and resets the three cursor halfwords.
+ovl5	0x80010264	func	func_80010264	SetButtonCodes	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	10		guess; from description (original name unknown, original style)	Sets the pad button codes of button table entry `which` (only entries 2 and 3 are used): entry 3 asks the two pad functions, entry 2 only the second;
+ovl5	0x80010348	func	func_80010348	SetButtonMarkers	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	4		guess; from description (original name unknown, original style)	"Button table entries: sets / clears the two code halfwords at 0x48 / 0x47 (probably ""cursor on"" markers)."
+ovl5	0x80010364	func	func_80010364	SetCursorMarkersOn	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	4		guess; sets both markers to 0x47 (original name unknown, original style)	
+ovl5	0x80010380	func	func_80010380	ClearLeftButtonCodes	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	7		guess; clears D_800D1C56 and D_800D1C20 (original name unknown, original style)	
+ovl5	0x80010398	func	func_80010398	ClearCursorMarkers	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	7		guess; clears D_800D1C58 and D_800D1C22 (original name unknown, original style)	
+ovl5	0x800103B0	func	func_800103B0	DrawCommandIconStrip	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	9		guess; from description (original name unknown, original style)	Draws the strip of five command icons with their names at x = 0xEC (the left one lit when the button table says so);
+ovl5	0x80010734	func	func_80010734	ResetMessageState	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	16		guess; from description (original name unknown, original style)	Resets the message state: the text counters and the scroll values.
+ovl5	0x8001076C	func	func_8001076C	ClearSelectedRecordsA	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	6		guess; from code (original name unknown, original style)	
+ovl5	0x800107A4	func	func_800107A4	ClearSelectedRecordsB	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	7		guess; from code (original name unknown, original style)	
+ovl5	0x800107E4	func	func_800107E4	ScrollMessageUp	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from description (original name unknown, original style)	Scrolls the message text up (f18 is the offset, negative = scrolled) by the frame step, once the scroll is active.
+ovl5	0x8001086C	func	func_8001086C	ScrollMessageDown	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from description (original name unknown, original style)	Scrolls the message text back down towards 0 by the frame step.
+ovl5	0x800108DC	func	func_800108DC	QueueMessage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	8		guess; from description (original name unknown, original style)	"Writes a message into the message box queue: `src` is copied to the text buffer (the marker ""$t"" followed by an optional ""-N"" is replaced by the time MM:SS of the screen counters, minus N seconds), th"
+ovl5	0x80010C5C	func	func_80010C5C	DrawShadedLine	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	6		guess; from description (original name unknown, original style)	Draws the line `str` in a shaded box at (f0C, f0E): the text is drawn in black, the box (flag != 0) is a grey flat quad drawn at once, otherwise the box is queued through func_8002B258.
+ovl5	0x80010DB4	func	func_80010DB4	UpdateLineDisplayTime	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Handles the display time of the current line (f0A: -1 = until all four buttons are held, counts down otherwise, 0 = none): ends the line, resets the box position and redraws the text.
+ovl5	0x80010EE0	func	func_80010EE0	ShowLine	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	13		guess; from description (original name unknown, original style)	Shows the line `s` (NULL clears it).
+ovl5	0x80010FE4	func	func_80010FE4	BuildEntryList	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	9		guess; from description (original name unknown, original style)	Builds the entry list from the data records 0..199 that have bit 12 set in their first halfword (see func_800BED5C);
+ovl5	0x80011100	func	func_80011100	InitScreen	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Initialises the screen: allocates the 200 entry list, resets its cursors and builds it.
+ovl5	0x800111DC	func	func_800111DC	LoadScreenSubFile	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	6		guess; from description (original name unknown, original style)	Loads the sub file named by the 4 digit hex `id` into the screen's buffer (f20) and sets its IFF chunks up;
+ovl5	0x8001133C	func	func_8001133C	CloseMenuAndResetMessage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from code (original name unknown, original style)	
+ovl5	0x80011364	func	func_80011364	OpenMenu	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from code (original name unknown, original style)	
+ovl5	0x80011410	func	func_80011410	OpenRecord	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Opens the data record behind menu item `a` (a->f14 = record index): record kind (bits 6..8 of its first halfword) 6 loads its sub file;
+ovl5	0x8001152C	func	func_8001152C	SpinViewRightStep	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; weak, from code (original name unknown, original style)	
+ovl5	0x80011568	func	func_80011568	SpinViewLeftStep	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; weak, from code (original name unknown, original style)	
+ovl5	0x800115A4	func	func_800115A4	TiltViewUpStep	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; weak, from code (original name unknown, original style)	
+ovl5	0x800115DC	func	func_800115DC	TiltViewDownStep	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; weak, from code (original name unknown, original style)	
+ovl5	0x80011614	func	func_80011614	UpdateStripScreen	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Per-frame update of the strip screen (a->f14 low bits = frame phase): draws the strip, and every 8th frame polls the two controller slots through the driver table D_8001544C, switching the pad state f
+ovl5	0x800117CC	func	func_800117CC	UpdateViewerPage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from description (original name unknown, original style)	Per-frame update of a page of the viewer (`o`: o->f20 = page mode 0..3, o->fA = scroll position of the text).
+ovl5	0x80011E14	func	func_80011E14	RecordButtonHandler	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Record button handler: after a record `a->f14` is activated, selects the entry list item the record points to (record kind 3: byte 0xA of the record, kind 5: plays sound byte 0xA first) and resets the
+ovl5	0x80011EB8	func	func_80011EB8	RecordTouchTest	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Touch test of the record behind `a` (f14): when the pad function accepts it, kind-2 records always count, others count when the cursor (f540 + 0x60, f542 + 0x30) is within 100 pixels of the record's p
+ovl5	0x80011FFC	func	func_80011FFC	ApplyStripChoice	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Takes the choice made in the strip (byte 0xA of `b` must be 0) and rebuilds the entry list for it.
+ovl5	0x8001209C	func	func_8001209C	PageDown	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Page down: when the page counter (fA >> 8) of `b` is below the page count (f8) - 1, starts the scroll kick.
+ovl5	0x800120E8	func	func_800120E8	PageUp	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Page up: starts the scroll kick backwards when the page counter of `b` is not 0.
+ovl5	0x8001212C	func	func_8001212C	LeaveViewerPage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Leaves the viewer page: selects the list set (page 3 when the viewer flag f4DA was set, else page 0), resets the scroll values and clears the viewer flag.
+ovl5	0x800121C4	func	func_800121C4	EnterViewerPage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Enters the viewer page: remembers whether the previous page was 3 (f4DA), sets page mode 1 with the viewer's list and resets the 3D view state and scroll values.
+ovl5	0x80012288	func	func_80012288	EnterStripPage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Sets page mode 3 (the strip page) with its list, clears both button lists and the scroll values.
+ovl5	0x80012300	func	func_80012300	BackButtonHandler	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Back button: depending on the kind (bits 6..8 of the first halfword) of the record behind `a`: kind 6 lowers the cursor offset f540 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs func_8001152
+ovl5	0x800123B4	func	func_800123B4	RightButtonHandler	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Right button: kind 6 raises the cursor offset f540 by 0x20 (not above the limit f544) and plays sound 0x68, kind 2 runs func_80011568 (view spin).
+ovl5	0x80012474	func	func_80012474	DownButtonHandler	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Down button: kind 6 raises the cursor offset f542 by 0x20 (not above the limit f546) and plays sound 0x68, kind 2 runs func_800115A4.
+ovl5	0x80012534	func	func_80012534	UpButtonHandler	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Up button: kind 6 lowers the cursor offset f542 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs func_800115DC.
+ovl5	0x800125E8	func	func_800125E8	DrawButton	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	9		guess; from description (original name unknown, original style)	Draws a button with the caption `text` at (*x, *y): the button sprite 0x91 (0x92 when bit 2 of *state is set) is drawn at once (flag == 0) or stretched to the text size plus 8 (flag != 0), the text is
+ovl5	0x80012874	func	func_80012874	DrawCommandButton	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Draws the button of the record `c` (f4 = index into the command name table) at (*x, *y) with the plain button.
+ovl5	0x800128B0	func	func_800128B0	DrawCaptionButton	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Draws the button of the record `rec` with the caption that the driver table (D_8001544C, slot 2) returns for the record's index (`rec->f14`), plain (no stretching).
+ovl5	0x8001292C	func	func_8001292C	DrawStretchedButton	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	"Draws the button of the record `rec` stretched, with the caption ""<name> <name>"" built from the command names of the record's two indices (f2, and 8 or 9 depending on f14)."
+ovl5	0x800129E0	func	func_800129E0	ToggleSelectedRecord	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Toggles the record `rec` in the list of four selected records (f4E8): removes it when it is in the list, otherwise puts it into the first free (0xFF) slot;
+ovl5	0x80012A94	func	func_80012A94	StorePictureSlot	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Stores the picture pointer `data` in the table of 300 picture slots at BC + 0x24, indexed by the number in `name` (text);
+ovl5	0x80012B28	func	func_80012B28	DrawPackedPicture32	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Unpacks the 32x32 picture `src` (func_8004F99C) into the buffer at BC + 0xDD4, uploads it to the VRAM block f4F8 / f4FA and draws it as a textured quad with its corner at (x, y).
+ovl5	0x80012C80	func	func_80012C80	DrawPictureGrid	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	6		guess; from description (original name unknown, original style)	Draws the picture grid: 6 x 3 tiles of 32 pixels starting at (x0, y0) from the picture table (BC + 0x24), the visible part chosen by the scroll position `pos` (x, y in pixels, tile = pixel / 32;
+ovl5	0x80012DE4	func	func_80012DE4	DrawLargePicture	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	6		guess; from description (original name unknown, original style)	Draws the large picture number `which` (table at BC + 0x554, it is unpacked once per change) as an 80 x 60 texture quad of the given size (w x h in 1/4096 of 80 x 60) centred on (cx, cy).
+ovl5	0x80013050	func	func_80013050	DrawRecordImage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	8		guess; from description (original name unknown, original style)	Draws the image of a record `rec` of kind (rec->f0 & 7): kinds 5..7 draw a sprite of the texture page 1 (index 0x780 + (byte 0xB & 0x1F) * 16) at (x, y);
+ovl5	0x80013180	func	func_80013180	RecordKindHasPicture	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Tells whether the record kind `id` is one with a picture (id must be known to func_800BE5E0 and flagged in D_800D28A0, and be one of 1..5, 11, 12, 16, 23, 25).
+ovl5	0x80013200	func	func_80013200	DrawRecordListLine	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	7		guess; from description (original name unknown, original style)	Draws one line of the record list at the vertical position *yp (advanced by 0x40 at the end): the record's picture (func_80013050), the highlight frame (record flag bit 7), and when the item is select
+ovl5	0x8001372C	func	func_8001372C	LoadRecordGroup	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Loads the group of record `rec` (rec->f5 is the id of its group record, func_800BED90): when the group has bit 6 set in its flags, its four member bytes go into the fallback list f4F0, and a group of 
+ovl5	0x800137FC	func	func_800137FC	DrawRecordDetail	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	8		guess; from description (original name unknown, original style)	Draws the detail view of record `rec` on page `pidx` (the layout rectangle of the page is entry pidx of the button table): by `mode` it plays a sound once (5, `arg` = sound), draws the picture grid (6
+ovl5	0x80013F1C	func	func_80013F1C	DrawListItem	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; from description (original name unknown, original style)	Draws list item `item` (x = a0, y = a1 as passed through) of the page `page` by the page mode: modes 0 and 3 are the plain list lines (func_80013200);
+ovl5	0x800140CC	func	func_800140CC	StoreSubPictureSlot	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Stores the data block `data` in the table of 256 sub picture slots at BC + 0x554, indexed by the number that follows the first character of `name`.
+ovl5	0x80014114	func	func_80014114	InitBatComputer	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	5		guess; entry point 0 of the overlay (original name unknown, original style)	"Entry point 0 of the overlay: allocates the screen state (0x9418 bytes), loads the data of the disc version (D_800D28C3) - the viewer overlay table, the picture tables (sub file ""%d"" of file 2), the m"
+ovl5	0x8001464C	func	func_8001464C	ExitBatComputer	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; entry point 1 of the overlay (original name unknown, original style)	Entry point 1 of the overlay (exit): releases everything that func_80014114 set up (the picture / model entries, the two VRAM blocks, the state memory) and restores the previous module state `gen`.
+ovl5	0x8001474C	func	func_8001474C	UpdateBatComputer	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	4		guess; entry point 2 of the overlay (original name unknown, original style)	Entry point 2 of the overlay (per frame update of the main screen): draws the menu, the clock (the in game time as hours and minutes with a blinking colon) and the message line, handles the controller
+ovl5	0x800149DC	func	func_800149DC	ApplyPendingSpawnKind	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from code (original name unknown, original style)	
+ovl5	0x80014A18	func	func_80014A18	StartMinigame	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Starts the OVERLAY4 minigame table (loaded at 0x8001E000 through its own file entry D_8006232C), keeps its function table in the screen state (BC + 0x9414), pushes the menu and runs the table's entry 
+ovl5	0x80014AAC	func	func_80014AAC	CallMinigameUpdate	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from code (original name unknown, original style)	
+ovl5	0x80014AEC	func	func_80014AEC	CallMinigameExit	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from code (original name unknown, original style)	
+ovl5	0x80014B48	func	func_80014B48	ShowSlotLineMessage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	6		guess; from description (original name unknown, original style)	"Shows the ""line N"" message for the current game slot f4DE (when it is set) at the message position."
+ovl5	0x80014BA4	func	func_80014BA4	ShowDriverMessage	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	11		guess; from description (original name unknown, original style)	Asks the driver (slot 0x28) for the message of result `a`: shows it as a timed line, and stops the pad history;
+ovl5	0x80014C4C	func	func_80014C4C	ClearSlotFlag	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from code (original name unknown, original style)	
+ovl5	0x80014C5C	func	func_80014C5C	RunDriverAction	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	8		guess; from description (original name unknown, original style)	Runs the driver's action `a` (slot 0xC, with the work buffer f20) for the selected game slot;
+ovl5	0x80014CE8	func	func_80014CE8	ConfirmPageHandler	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Per-frame handler of the confirm / choice page `page` (page->f20 = state: 1 = waiting for the first choice, 2 = second choice, page->f22 = remembered record): draws the strip, finishes the choice (D_8
+ovl5	0x80014FBC	func	func_80014FBC	ConfirmItemChosen	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	The item `item` of the page `page` was chosen: remembers it (page->f22), asks the driver (slots 0x20 / 0x24) whether the slot is empty or full and enters the matching wait state (page->f20 = 1 / 2) wi
+ovl5	0x80015148	func	func_80015148	GameSlotSelected	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	A game slot item was selected: stores it (f4DE), shows its info line, and lets the driver (slots 0x1C / 0x14) check and prepare it: failure clears the line, success opens the next menu (D_8001572C) or
+ovl5	0x80015250	func	func_80015250	PollControllersForMenu	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	3		guess; from description (original name unknown, original style)	Polls the two controller slots through the driver table and, when one is connected, flags it in the pad state words and opens the controller menu;
+ovl5	0x80015348	func	func_80015348	OpenControllerMenu	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	2		guess; from code (original name unknown, original style)	
+ovl5	0x80015370	func	func_80015370	LoadMenuDataFile	proposed		src/reimpl/ovl5/ovl5_batcomp2.c	4		guess; from description (original name unknown, original style)	Loads the menu data file D_8001020C into the work buffer once (f550 remembers it) and returns the buffer.
+ovl5	0x8001544C	data	D_8001544C	ViewerDriverTable	proposed		include/ovl5.h	22		guess; C comment: function table of the viewer driver overlay (original name unknown, original style)	
 ovl5	0x80015450	data	D_80015450		unnamed		include/ovl5.h	2			
 ovl5	0x80015460	data	D_80015460		unnamed		include/ovl5.h	2			
 ovl5	0x80015528	data	D_80015528		unnamed		include/ovl5.h	2			
@@ -3455,7 +3367,7 @@ ovl5	0x8001598C	data	D_8001598C		unnamed		include/ovl5.h	5
 ovl5	0x8001598E	data	D_8001598E		unnamed		include/ovl5.h	5			
 ovl5	0x80015990	data	D_80015990		unnamed		include/ovl5.h	2			
 ovl5	0x80015998	data	D_80015998		unnamed		include/ovl5.h	2			
-ovl5	0x800159A0	data	D_800159A0		unnamed		include/ovl5.h	6			
+ovl5	0x800159A0	data	D_800159A0	BatCompStateBlock	proposed		include/ovl5.h	6		guess; C comment: pointer to the big state of the bat computer (original name unknown, original style)	
 ovl5	0x800159A8	data	D_800159A8		unnamed		include/ovl5.h	13			
 ovl5	0x800159AA	data	D_800159AA		unnamed		include/ovl5.h	13			
 ovl5	0x800159AC	data	D_800159AC		unnamed		include/ovl5.h	2			
@@ -3463,131 +3375,69 @@ ovl5	0x800159B0	data	D_800159B0		unnamed		include/ovl5.h	4
 ovl5	0x800159B2	data	D_800159B2		unnamed		include/ovl5.h	8			
 ovl5	0x800159B8	data	D_800159B8		unnamed		include/ovl5.h	5			
 ovl5	0x8001661C	data	D_8001661C		unnamed		include/ovl5.h	5			
-ovl5	0x8006232C	data	D_8006232C		unnamed		include/ovl5.h	7			
-ovl5	0x80069DEC	data	D_80069DEC		unnamed		include/ovl5.h	8			
-ovl5	0x80071DB8	data	D_80071DB8		unnamed		include/ovl5.h	5			
-ovl5	0x80071DEC	data	D_80071DEC		unnamed		include/ovl5.h	2			
-ovl5	0x80071E24	data	D_80071E24		unnamed		include/ovl5.h	3			
-ovl5	0x80071FC4	data	D_80071FC4		unnamed		include/ovl5.h	2			
-ovl5	0x80082B46	data	D_80082B46		unnamed		include/ovl5.h	9			
-ovl5	0x80082B48	data	D_80082B48		unnamed		include/ovl5.h	2			
-ovl5	0x80082B7C	data	D_80082B7C		unnamed		include/ovl5.h	2			
-ovl5	0x80082B7E	data	D_80082B7E		unnamed		include/ovl5.h	2			
-ovl5	0x80082B84	data	D_80082B84		unnamed		include/ovl5.h	2			
-ovl5	0x80082B86	data	D_80082B86		unnamed		include/ovl5.h	2			
-ovl5	0x800A2930	func	func_800A2930		unnamed			4			
-ovl5	0x800BE5E0	func	func_800BE5E0		unnamed			4			
-ovl5	0x800BED5C	func	func_800BED5C		unnamed			13			
-ovl5	0x800BED90	func	func_800BED90		unnamed			3			
-ovl5	0x800BEDC4	func	func_800BEDC4		unnamed			3			
-ovl5	0x800BEE14	func	func_800BEE14		unnamed			2			
-ovl5	0x800BF044	func	func_800BF044		unnamed			3			
-ovl5	0x800BF0D4	func	func_800BF0D4		unnamed			3			
-ovl5	0x800BF16C	func	func_800BF16C		unnamed			2			
-ovl5	0x800BF4B0	func	func_800BF4B0		unnamed			2			
-ovl5	0x800BFEDC	func	func_800BFEDC		unnamed			2			
-ovl5	0x800C007C	func	func_800C007C		unnamed			2			
-ovl5	0x800C0530	func	func_800C0530		unnamed			7			
-ovl5	0x800C0C80	func	func_800C0C80		unnamed			3			
-ovl5	0x800D1BA4	data	D_800D1BA4		unnamed		include/ovl5.h	46			
-ovl5	0x800D1BA8	data	D_800D1BA8		unnamed		include/ovl5.h	6			
-ovl5	0x800D1BAC	data	D_800D1BAC		unnamed		include/ovl5.h	9			
-ovl5	0x800D1BFA	data	D_800D1BFA		unnamed		include/ovl5.h	2			
-ovl5	0x800D1BFC	data	D_800D1BFC		unnamed		include/ovl5.h	2			
-ovl5	0x800D1C20	data	D_800D1C20		unnamed		include/ovl5.h	3			
-ovl5	0x800D1C22	data	D_800D1C22		unnamed		include/ovl5.h	3			
-ovl5	0x800D1C56	data	D_800D1C56		unnamed		include/ovl5.h	3			
-ovl5	0x800D1C58	data	D_800D1C58		unnamed		include/ovl5.h	3			
-ovl5	0x800D28AE	data	D_800D28AE		unnamed		include/ovl5.h	2			
-ovl5	0x800D28B1	data	D_800D28B1		unnamed		include/ovl5.h	3			
-ovl5	0x800D28C2	data	D_800D28C2		unnamed		include/ovl5.h	2			
-ovl5	0x800D28C4	data	D_800D28C4		unnamed		include/ovl5.h	2			
-ovl5	0x800D28C5	data	D_800D28C5		unnamed		include/ovl5.h	2			
-ovl5	0x800D28C6	data	D_800D28C6		unnamed		include/ovl5.h	2			
-ovl5	0x800D3DB8	data	D_800D3DB8		unnamed		include/ovl5.h	9			
-ovl5	0x800D3DBA	data	D_800D3DBA		unnamed		include/ovl5.h	6			
-ovl5	0x800D3DBC	data	D_800D3DBC		unnamed		include/ovl5.h	2			
-ovl5	0x800D3DC8	data	D_800D3DC8		unnamed		include/ovl5.h	2			
-ovl5	0x800D3DCC	data	D_800D3DCC		unnamed		include/ovl5.h	2			
-ovl5	0x800D3DD0	data	D_800D3DD0		unnamed		include/ovl5.h	2			
 ovl6	0x80017038	data	D_80017038		unnamed		include/ovl6.h	7			
 ovl6	0x80017054	data	D_80017054		unnamed		include/ovl6.h	2			
 ovl6	0x80017070	data	D_80017070		unnamed		include/ovl6.h	2			
 ovl6	0x80017078	data	D_80017078		unnamed		include/ovl6.h	2			
 ovl6	0x800171D8	data	D_800171D8		unnamed		include/ovl6.h	2			
 ovl6	0x800171E0	data	D_800171E0		unnamed		include/ovl6.h	2			
-ovl6	0x800171E4	func	func_800171E4		unnamed		src/reimpl/ovl6/ovl6_saveload.c	3			Frees the save slot buffer (if there is one) and clears the pointer.
-ovl6	0x80017228	func	func_80017228		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Clears one save slot of 0x12E0 bytes.
-ovl6	0x8001724C	func	func_8001724C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	5			"Clears the three save slots and sets their labels to the ""empty slot"" text."
-ovl6	0x800172C4	func	func_800172C4		unnamed		src/reimpl/ovl6/ovl6_saveload.c	7			Allocates the 0x3900 byte slot buffer on the first call (fatal error when the allocation fails) and clears the slots.
-ovl6	0x8001734C	func	func_8001734C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	5			"Rebuilds the labels of the three slots: ""Day d, hh:mm:ss"" from the play time stored in a used slot (bytes 0xE3B..0xE3E, the hour counts from 19:00), the ""empty slot"" text for an unused one."
-ovl6	0x80017430	func	func_80017430		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Returns the 32 byte label of slot idx (fatal error when idx >= 3).
-ovl6	0x800174A4	func	func_800174A4		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Saves slot idx to the current card: checks that the card has room (0x11 = no space for a new file), packs the state of the game into the slot with five functions of other overlays, marks the slot used
-ovl6	0x8001769C	func	func_8001769C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Copies slot idx (0x12E0 bytes) to dst;
-ovl6	0x800177EC	func	func_800177EC		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Loads the save file of card `card` into the slot buffer (up to four attempts, the labels are rebuilt on success) and makes `card` the current card.
-ovl6	0x800178CC	func	func_800178CC		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Formats the card `card` inside a critical section;
-ovl6	0x8001790C	func	func_8001790C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Checks the card (-1 = the current one;
-ovl6	0x80017978	func	func_80017978		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Reads card `card` inside a critical section (func_80017DB0);
-ovl6	0x800179B8	func	func_800179B8		unnamed		src/reimpl/ovl6/ovl6_saveload.c	6			Returns the first halfword of slot idx (non-zero = used), 0 when no card is selected (fatal error when idx >= 3).
-ovl6	0x80017A64	func	func_80017A64		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			"Formats the message for a save / load result code (0..0x12) into out: ""<text><text2> <card number>"" with the current card, or without the number when none is selected."
-ovl6	0x80017B74	func	func_80017B74		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Returns the current card index (-1 = none).
-ovl6	0x80017B84	func	func_80017B84		unnamed		src/reimpl/ovl6/ovl6_saveload.c	12			"Builds the file path ""<device><name>"" (e.g."
-ovl6	0x80017BC4	func	func_80017BC4		unnamed		src/reimpl/ovl6/ovl6_saveload.c	8			Waits until one of the four card hardware events fires and returns which one (0..3).
-ovl6	0x80017C48	func	func_80017C48		unnamed		src/reimpl/ovl6/ovl6_saveload.c	5			Waits until one of the four card software events fires and returns which one (0..3).
-ovl6	0x80017CCC	func	func_80017CCC		unnamed		src/reimpl/ovl6/ovl6_saveload.c	3			Clears the four card hardware events by polling them.
-ovl6	0x80017D24	func	func_80017D24		unnamed		src/reimpl/ovl6/ovl6_saveload.c	3			Clears the four card software events by polling them.
-ovl6	0x80017D7C	func	func_80017D7C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	7			Starts a card status request for the channel and returns 2 when none is needed, otherwise the event number of func_80017BC4.
-ovl6	0x80017DB0	func	func_80017DB0		unnamed		src/reimpl/ovl6/ovl6_saveload.c	6			Reads the card of the port: requests its status, clears a changed card (event 3) and loads it;
-ovl6	0x80017E44	func	func_80017E44		unnamed		src/reimpl/ovl6/ovl6_saveload.c	4			Returns message text number idx of the table D_80018C50.
-ovl6	0x80017E5C	func	func_80017E5C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	2			Walks the directory of card `card` for `name` without using the entries (a refresh of the card file system).
-ovl6	0x80017EB8	func	func_80017EB8		unnamed		src/reimpl/ovl6/ovl6_saveload.c	11			Lists the files that match `name` on card `card` into out (0x28 bytes each: name and the size at 0x18), stores the number of 8 KB blocks they occupy in *blocks and returns the number of files.
-ovl6	0x80017F88	func	func_80017F88		unnamed		src/reimpl/ovl6/ovl6_saveload.c	6			Lists the files like func_80017EB8 and returns only their number.
-ovl6	0x80017FB0	func	func_80017FB0		unnamed		src/reimpl/ovl6/ovl6_saveload.c	8			Deletes the file `name` on card `card`.
-ovl6	0x80017FE4	func	func_80017FE4		unnamed		src/reimpl/ovl6/ovl6_saveload.c	6			Returns the free blocks of the card (15 - used) in the low bits and 0x8000 when a file called `name` exists.
-ovl6	0x8001808C	func	func_8001808C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	5			Formats the memory card of the given port.
-ovl6	0x800180BC	func	func_800180BC		unnamed		src/reimpl/ovl6/ovl6_saveload.c	5			Checksum byte of n bytes: starts at 5 and adds every byte plus one.
-ovl6	0x800180E4	func	func_800180E4		unnamed		src/reimpl/ovl6/ovl6_saveload.c	9			Writes one checksum byte per 0x400 bytes of data (the last block may be shorter) to out and returns how many were written.
-ovl6	0x8001818C	func	func_8001818C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	10			Picks the card port to use: sel 0 / 1 asks that card, any other value the first usable one (card 0 first).
-ovl6	0x8001827C	func	func_8001827C		unnamed		src/reimpl/ovl6/ovl6_saveload.c	6			Returns 1 when func_8001818C finds a usable card port for sel.
-ovl6	0x800182A0	func	func_800182A0		unnamed		src/reimpl/ovl6/ovl6_saveload.c	3			Returns a bit mask of the usable cards: bit 0 = card 0, bit 1 = card 1.
-ovl6	0x800182F0	func	func_800182F0		unnamed		src/reimpl/ovl6/ovl6_saveload.c	7			Writes `data` (size bytes) to the save file `name` of card `card`: builds the 0x200 byte icon header in hdr (or a temporary block), replaces an existing file, creates one with the right number of 8 KB
-ovl6	0x800188B8	func	func_800188B8		unnamed		src/reimpl/ovl6/ovl6_saveload.c	7			Reads the save file `name` of card `card` into buf: reads the 0x200 byte header (into hdr or a temporary block), the info block and the data, and compares the checksums.
-ovl6	0x80018AE8	data	D_80018AE8		unnamed		include/ovl6.h	20			
-ovl6	0x80018AEC	data	D_80018AEC		unnamed		include/ovl6.h	12			
-ovl6	0x80018AF0	data	D_80018AF0		unnamed		include/ovl6.h	10			
+ovl6	0x800171E4	func	func_800171E4	FreeSaveSlotBuffer	proposed		src/reimpl/ovl6/ovl6_saveload.c	3		guess; from description (original name unknown, original style)	Frees the save slot buffer (if there is one) and clears the pointer.
+ovl6	0x80017228	func	func_80017228	ClearSaveSlot	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Clears one save slot of 0x12E0 bytes.
+ovl6	0x8001724C	func	func_8001724C	ClearAllSaveSlots	proposed		src/reimpl/ovl6/ovl6_saveload.c	5		guess; from description (original name unknown, original style)	"Clears the three save slots and sets their labels to the ""empty slot"" text."
+ovl6	0x800172C4	func	func_800172C4	AllocSaveSlotBuffer	proposed		src/reimpl/ovl6/ovl6_saveload.c	7		guess; from description (original name unknown, original style)	Allocates the 0x3900 byte slot buffer on the first call (fatal error when the allocation fails) and clears the slots.
+ovl6	0x8001734C	func	func_8001734C	BuildSlotLabels	proposed		src/reimpl/ovl6/ovl6_saveload.c	5		guess; from description (original name unknown, original style)	"Rebuilds the labels of the three slots: ""Day d, hh:mm:ss"" from the play time stored in a used slot (bytes 0xE3B..0xE3E, the hour counts from 19:00), the ""empty slot"" text for an unused one."
+ovl6	0x80017430	func	func_80017430	GetSlotLabel	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Returns the 32 byte label of slot idx (fatal error when idx >= 3).
+ovl6	0x800174A4	func	func_800174A4	SaveSlotToCard	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Saves slot idx to the current card: checks that the card has room (0x11 = no space for a new file), packs the state of the game into the slot with five functions of other overlays, marks the slot used
+ovl6	0x8001769C	func	func_8001769C	CopySlotTo	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Copies slot idx (0x12E0 bytes) to dst;
+ovl6	0x800177EC	func	func_800177EC	LoadSaveFile	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Loads the save file of card `card` into the slot buffer (up to four attempts, the labels are rebuilt on success) and makes `card` the current card.
+ovl6	0x800178CC	func	func_800178CC	FormatCardCritical	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Formats the card `card` inside a critical section;
+ovl6	0x8001790C	func	func_8001790C	CheckCard	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Checks the card (-1 = the current one;
+ovl6	0x80017978	func	func_80017978	ReadCardCritical	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Reads card `card` inside a critical section (func_80017DB0);
+ovl6	0x800179B8	func	func_800179B8	GetSlotUsedWord	proposed		src/reimpl/ovl6/ovl6_saveload.c	6		guess; from description (original name unknown, original style)	Returns the first halfword of slot idx (non-zero = used), 0 when no card is selected (fatal error when idx >= 3).
+ovl6	0x80017A64	func	func_80017A64	FormatSaveResultMessage	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	"Formats the message for a save / load result code (0..0x12) into out: ""<text><text2> <card number>"" with the current card, or without the number when none is selected."
+ovl6	0x80017B74	func	func_80017B74	GetCurrentCard	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Returns the current card index (-1 = none).
+ovl6	0x80017B84	func	func_80017B84	BuildCardPath	proposed		src/reimpl/ovl6/ovl6_saveload.c	12		guess; from description (original name unknown, original style)	"Builds the file path ""<device><name>"" (e.g."
+ovl6	0x80017BC4	func	func_80017BC4	WaitCardHardwareEvent	proposed		src/reimpl/ovl6/ovl6_saveload.c	8		guess; from description (original name unknown, original style)	Waits until one of the four card hardware events fires and returns which one (0..3).
+ovl6	0x80017C48	func	func_80017C48	WaitCardSoftwareEvent	proposed		src/reimpl/ovl6/ovl6_saveload.c	5		guess; from description (original name unknown, original style)	Waits until one of the four card software events fires and returns which one (0..3).
+ovl6	0x80017CCC	func	func_80017CCC	ClearCardHardwareEvents	proposed		src/reimpl/ovl6/ovl6_saveload.c	3		guess; from description (original name unknown, original style)	Clears the four card hardware events by polling them.
+ovl6	0x80017D24	func	func_80017D24	ClearCardSoftwareEvents	proposed		src/reimpl/ovl6/ovl6_saveload.c	3		guess; from description (original name unknown, original style)	Clears the four card software events by polling them.
+ovl6	0x80017D7C	func	func_80017D7C	StartCardStatusRequest	proposed		src/reimpl/ovl6/ovl6_saveload.c	7		guess; from description (original name unknown, original style)	Starts a card status request for the channel and returns 2 when none is needed, otherwise the event number of func_80017BC4.
+ovl6	0x80017DB0	func	func_80017DB0	ReadCardOfPort	proposed		src/reimpl/ovl6/ovl6_saveload.c	6		guess; from description (original name unknown, original style)	Reads the card of the port: requests its status, clears a changed card (event 3) and loads it;
+ovl6	0x80017E44	func	func_80017E44	GetSaveMessageText	proposed		src/reimpl/ovl6/ovl6_saveload.c	4		guess; from description (original name unknown, original style)	Returns message text number idx of the table D_80018C50.
+ovl6	0x80017E5C	func	func_80017E5C	RefreshCardDirectory	proposed		src/reimpl/ovl6/ovl6_saveload.c	2		guess; from description (original name unknown, original style)	Walks the directory of card `card` for `name` without using the entries (a refresh of the card file system).
+ovl6	0x80017EB8	func	func_80017EB8	ListCardFiles	proposed		src/reimpl/ovl6/ovl6_saveload.c	11		guess; from description (original name unknown, original style)	Lists the files that match `name` on card `card` into out (0x28 bytes each: name and the size at 0x18), stores the number of 8 KB blocks they occupy in *blocks and returns the number of files.
+ovl6	0x80017F88	func	func_80017F88	CountCardFiles	proposed		src/reimpl/ovl6/ovl6_saveload.c	6		guess; from description (original name unknown, original style)	Lists the files like func_80017EB8 and returns only their number.
+ovl6	0x80017FB0	func	func_80017FB0	DeleteCardFile	proposed		src/reimpl/ovl6/ovl6_saveload.c	8		guess; from description (original name unknown, original style)	Deletes the file `name` on card `card`.
+ovl6	0x80017FE4	func	func_80017FE4	GetCardFreeBlocks	proposed		src/reimpl/ovl6/ovl6_saveload.c	6		guess; from description (original name unknown, original style)	Returns the free blocks of the card (15 - used) in the low bits and 0x8000 when a file called `name` exists.
+ovl6	0x8001808C	func	func_8001808C	FormatCardPort	proposed		src/reimpl/ovl6/ovl6_saveload.c	5		guess; from description (original name unknown, original style)	Formats the memory card of the given port.
+ovl6	0x800180BC	func	func_800180BC	ComputeChecksumByte	proposed		src/reimpl/ovl6/ovl6_saveload.c	5		guess; from description (original name unknown, original style)	Checksum byte of n bytes: starts at 5 and adds every byte plus one.
+ovl6	0x800180E4	func	func_800180E4	WriteBlockChecksums	proposed		src/reimpl/ovl6/ovl6_saveload.c	9		guess; from description (original name unknown, original style)	Writes one checksum byte per 0x400 bytes of data (the last block may be shorter) to out and returns how many were written.
+ovl6	0x8001818C	func	func_8001818C	SelectCardPort	proposed		src/reimpl/ovl6/ovl6_saveload.c	10		guess; from description (original name unknown, original style)	Picks the card port to use: sel 0 / 1 asks that card, any other value the first usable one (card 0 first).
+ovl6	0x8001827C	func	func_8001827C	IsCardPortUsable	proposed		src/reimpl/ovl6/ovl6_saveload.c	6		guess; from description (original name unknown, original style)	Returns 1 when func_8001818C finds a usable card port for sel.
+ovl6	0x800182A0	func	func_800182A0	GetUsableCardMask	proposed		src/reimpl/ovl6/ovl6_saveload.c	3		guess; from description (original name unknown, original style)	Returns a bit mask of the usable cards: bit 0 = card 0, bit 1 = card 1.
+ovl6	0x800182F0	func	func_800182F0	WriteSaveFile	proposed		src/reimpl/ovl6/ovl6_saveload.c	7		guess; from description (original name unknown, original style)	Writes `data` (size bytes) to the save file `name` of card `card`: builds the 0x200 byte icon header in hdr (or a temporary block), replaces an existing file, creates one with the right number of 8 KB
+ovl6	0x800188B8	func	func_800188B8	ReadSaveFile	proposed		src/reimpl/ovl6/ovl6_saveload.c	7		guess; from description (original name unknown, original style)	Reads the save file `name` of card `card` into buf: reads the 0x200 byte header (into hdr or a temporary block), the info block and the data, and compares the checksums.
+ovl6	0x80018AE8	data	D_80018AE8	SaveSlots	proposed		include/ovl6.h	20		guess; C comment: three save slots of 0x12E0 bytes (original name unknown, original style)	
+ovl6	0x80018AEC	data	D_80018AEC	CurrentCardIndex	proposed		include/ovl6.h	12		guess; C comment: current card index, -1 = none (original name unknown, original style)	
+ovl6	0x80018AF0	data	D_80018AF0	CardSlotParams	proposed		include/ovl6.h	10		guess; C comment: the two card slots bu00: / bu10: and their parameters (original name unknown, original style)	
 ovl6	0x80018B0F	data	D_80018B0F		unnamed		include/ovl6.h	1			
 ovl6	0x80018B10	data	D_80018B10		unnamed		include/ovl6.h	2			
 ovl6	0x80018B30	data	D_80018B30		unnamed		include/ovl6.h	2			
-ovl6	0x80018BB0	data	D_80018BB0		unnamed		include/ovl6.h	3			
+ovl6	0x80018BB0	data	D_80018BB0	SaveIconFrame2	proposed		include/ovl6.h	3		guess; C comment: save icon, second frame (original name unknown, original style)	
 ovl6	0x80018C30	data	D_80018C30		unnamed		include/ovl6.h	2			
-ovl6	0x80018C50	data	D_80018C50		unnamed		include/ovl6.h	3			
-ovl6	0x80018C9C	data	D_80018C9C		unnamed		include/ovl6.h	4			
-ovl6	0x8006A050	data	D_8006A050		unnamed		include/ovl6.h	3			
-ovl6	0x8006A054	data	D_8006A054		unnamed		include/ovl6.h	3			
-ovl6	0x8006A058	data	D_8006A058		unnamed		include/ovl6.h	3			
-ovl6	0x8006A05C	data	D_8006A05C		unnamed		include/ovl6.h	3			
-ovl6	0x8006A060	data	D_8006A060		unnamed		include/ovl6.h	3			
-ovl6	0x8006A064	data	D_8006A064		unnamed		include/ovl6.h	3			
-ovl6	0x8006A068	data	D_8006A068		unnamed		include/ovl6.h	3			
-ovl6	0x8006A06C	data	D_8006A06C		unnamed		include/ovl6.h	3			
-ovl6	0x80071DB8	data	D_80071DB8		unnamed		include/ovl6.h	6			
-ovl6	0x80071DE0	data	D_80071DE0		unnamed		include/ovl6.h	3			
-ovl6	0x80071E20	data	D_80071E20		unnamed		include/ovl6.h	3			
-ovl6	0x8009AEC8	func	func_8009AEC8		unnamed			2			
-ovl6	0x800A3E30	func	func_800A3E30		unnamed			2			
-ovl6	0x800A6474	func	func_800A6474		unnamed			2			
-ovl6	0x800AB150	func	func_800AB150		unnamed			2			
-ovl6	0x800BFF28	func	func_800BFF28		unnamed			2			
+ovl6	0x80018C50	data	D_80018C50	SaveMessageTexts	proposed		include/ovl6.h	3		guess; C comment: message texts of save / load results (original name unknown, original style)	
+ovl6	0x80018C9C	data	D_80018C9C	SlotLabels	proposed		include/ovl6.h	4		guess; C comment: three slot labels of 32 bytes (original name unknown, original style)	
 ovl?	0x8009B620	func	func_8009B620		unnamed			1			
 ovl?	0x800A2130	func	func_800A2130		unnamed			6			
 ovl?	0x800A21C4	func	func_800A21C4		unnamed			2			
 ovl?	0x800A2264	func	func_800A2264		unnamed			2			
 ovl?	0x800A286C	func	func_800A286C		unnamed			1			
 ovl?	0x800A28EC	func	func_800A28EC		unnamed			3			
-ovl?	0x800A2930	func	func_800A2930		unnamed			5			
+ovl?	0x800A2930	func	func_800A2930		unnamed			9			
 ovl?	0x800A3190	func	func_800A3190		unnamed			2			
 ovl?	0x800A31C0	func	func_800A31C0		unnamed			4			
 ovl?	0x800A3E10	func	func_800A3E10		unnamed			2			
+ovl?	0x800A3E30	func	func_800A3E30		unnamed			2			
 ovl?	0x800B3094	func	func_800B3094		unnamed			8			
 ovl?	0x800B32D4	func	func_800B32D4		unnamed			2			
 ovl?	0x800B3560	func	func_800B3560		unnamed			1			
@@ -3603,7 +3453,7 @@ ovl?	0x800B7C9C	func	func_800B7C9C		unnamed			2
 ovl?	0x800B7D14	func	func_800B7D14		unnamed			1			
 ovl?	0x800B8EA8	func	func_800B8EA8		unnamed			3			
 ovl?	0x800BDDD4	func	func_800BDDD4		unnamed			13			
-ovl?	0x800BE5E0	func	func_800BE5E0		unnamed			3			
+ovl?	0x800BE5E0	func	func_800BE5E0		unnamed			7			
 ovl?	0x800BE61C	func	func_800BE61C		unnamed			1			
 ovl?	0x800BE754	func	func_800BE754		unnamed			1			
 ovl?	0x800C61D0	func	func_800C61D0		unnamed			2			
