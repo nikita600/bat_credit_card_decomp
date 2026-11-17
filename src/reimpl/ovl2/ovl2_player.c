@@ -975,7 +975,8 @@ void func_80094D6C(ActorDef *def)
 }
 
 // 0x80094DD4
-/* Fires the special of the player's current kind (def->b27) at the object `b`: with flag 4 either the throw function
+/* TODO rename: the name __builtin_delete_ovl2 is a wrong Ghidra label; proposed name: Player_FireSpecial.
+ * Fires the special of the player's current kind (def->b27) at the object `b`: with flag 4 either the throw function
  * func_800951B8 (button D_80082B58 up) or a new shot (func_800BDDD4 id 0x25); otherwise, when a charge is left and the state
  * is not 0x20 / 0x2000: with flag 0x40 a shot from the camera / object position (kinds 15, 18 and 19 have their own
  * actions), without it an animation (kinds 0..2, 7, 8, 10, 21 -> 0x15, 3..6, 9, 11..13 -> 0x2B, 15 / 18 -> 0x4C), a
