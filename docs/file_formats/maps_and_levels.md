@@ -32,7 +32,7 @@ first absolute table (vertices) starts exactly behind the body **[disc]**. All n
 | 0x0C | u32 | prims | 12-byte primitive records, count `u16[0x4E]` -> `obj+0x234`. Same record as in a model, vertex indices at +0 and +4 |
 | 0x10 | u32 | cells | **Cell table**: 64 x 64 records of 8 bytes (always 0x8000 bytes) -> `obj+0x22C`. Index: `row * 64 + column` with `column = (x >> 9) & 63`, `row = (z & 0x7FFF) >> 9` |
 | 0x14 | u32 | coarse | **Coarse mesh grid**: 32 x 32 `u32` (always 0x1000 bytes) -> `obj+0x230`. Index `((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)` bytes; `(word >> 4) & 0x1FFF` is the index of a primitive record in `prims`, `0x1FFF` = none (`0x1FFFFFF0` in empty cells) |
-| 0x18 | u32 | nodes | **Path nodes**: 16-byte records, count `u16[0x54]` -> `obj+0x244`. `s32 x, s32 z` (relative to the piece), up to 4 neighbour node indices at +0x0A..+0x0D (0xFF = none). A cell record's byte 1 selects its node (0xFF = none) |
+| 0x18 | u32 | nodes | **Path nodes**: 16-byte records, count `u16[0x54]` -> `obj+0x244`. `s32 x, s32 z` (relative to the piece), up to 4 neighbour node indices at +0x0A..+0x0D (0xFF = none). Only the camera mode 0x54 uses it: the cell's byte 1 (when not 0xFF) is the node number (`ovl2_text_800A73C8.c`). In the data byte 1 is often larger than the node count, so it is a general zone number first, see the cell record |
 | 0x1C | u32 | end | Size of the chunk (equal to the chunk size in all maps **[disc]**) |
 | 0x20 | u32 | points | Record block of unknown size (128-1100 bytes) -> `obj+0x258`; starts with a 0x80-byte part, then 6-byte records `{u8 x(*128), u8 z(*128), u8 y(*32), ?, u8 flags (0x20 = active), u8 event}` as walked by `func_800BFD78` (clue/pick-up points) **[code, partly]** |
 | 0x24 | u32 | enemies | (body) 36-byte **enemy records**, count `u16[0x58]` -> `obj+0x238` (`ovl2_enemies.c`, creates enemy `idx` from record `idx`) |
@@ -70,6 +70,38 @@ world object filled by `Map_MapAssetSetup`.)
 Differences to the author's earlier notes: the offsets agree, but the notes assigned some tables to the wrong runtime fields; the
 table at `H+0x28` (20 bytes, `u16[0x5A]`) and `H+0x3C` (20 bytes, `u16[0x56]`) were not recognised as separate tables, and the
 "tile/chunk map (60 x 4)" at `H+0x44` is a 4-byte table whose count is `u16[0x68]` (0..128), not a fixed 60.
+
+### Cell record (8 bytes, table `H+0x10`)
+One record per 512 x 512 unit cell of the piece: `record = cells + ((z & 0x7FFF) >> 9) * 64 * 8 + ((x >> 9) & 63) * 8`
+(`func_800337C8`, 0x800337C8, returns this pointer for a world position or NULL when no piece is loaded there).
+The accessors are `func_80033864` (kind), `func_800338DC` (floor height), `func_80033B94` (ceiling height) and
+`func_80033BEC` / `func_80034050` (slope limits), all in `text_80031BF0.c`. Counts below are from all 2 797 568 cells of
+the 683 maps **[disc]**.
+
+| Byte | Field | Meaning | Evidence |
+|------|-------|---------|----------|
+| 0 | camera | **Camera mode of the cell.** `0x40` is the default and is also used when there is no record; `0xFF` = the camera may stay anywhere (`func_800A8330`); values `0x64`-`0x83` are replaced by a byte of the map's user-defined camera table (`obj+0x624+k`, the 32-byte table filled by the script command "Set user defined camera attribute", `obj+0x688`, initial value 0x40). 0 in 75 % of the cells, 0xFF in 14 % | **[code]** `func_800A82CC`, `func_800A886C` |
+| 1 | zone | Zone / path node number, `0xFF` = none. Camera mode `0x54` uses it as the index of a 16-byte node of the table `H+0x18`; `func_800C26F0` (OVL2 enemies) returns it for an object's position. 0 in 66 % of the cells, 241 distinct values | **[code]** |
+| 2 | flags | Bit 0 = an object (model with its own collision) stands in the cell; the loader sets it at run time (`text_8003B1C0.c`: model extent), and it is already set in 755 cells of the files. Bit 2 (`0x04`) = the floor height is given by an overlay function (`func_800AA468`); bit 3 (`0x08`) = the ceiling is given by an overlay function (`func_800AA4FC`), the camera treats such a cell as having no ceiling (`0x1FE00`). Bits 2 and 3 never occur in the files, so they are run-time flags | **[code][disc]** |
+| 3 | kind | **Ground / collision kind.** Low 5 bits = type, top 3 bits = direction or rotation (see below). `0x00` flat (77 % of the cells), `0x20` solid (10 %). Kind `0x15` is indirect: the real kind is taken from the 8-byte table at `obj+0x680`, index `kind >> 5` | **[code]** |
+| 4 | floor | Floor height, in units of 32 (`height = byte * 32`); the kind adds a slope on top. 0 in 51 % of the cells | **[code]** `func_800338DC` |
+| 5 | ceiling | Ceiling height in units of 32; `0` = no ceiling (the function returns `0x8000`) | **[code]** `func_80033B94` |
+| 6 | ? | Small values (0..63, bits 0-5 only, 0 in 89 % of the cells). Not read by any ported function | **[disc]** only |
+| 7 | ? | Mostly 0 (98 %), 205 distinct values, all bits used. Not read by any ported function | **[disc]** only |
+
+Bytes 6 and 7 may be read by the part of OVERLAY2 that is not ported yet; re-check when it is.
+
+**Kind byte (3).** Collision tests (`func_8008FF0C` in `ovl2_text_8008FEA4.c`) and the height function treat these values:
+- `0x20`: solid, blocks movement (move result type 4). `0x32` and `0x40` also block for some move modes.
+- Slopes and ramps come as families of four rotations, the top two bits `0x00 / 0x40 / 0x80 / 0xC0` select the direction in which the
+  ground rises (the formulas use `z` for `0x00` / `0x80` and `x` for `0x40` / `0xC0`). The type in the low bits decides the shape:
+  `0x04` / `0x08` half-height ramp (rises by `pos/2`), `0x05` / `0x07` full ramp (rises by the whole cell, 0x1FF), `0x0D` two-level step,
+  `0x0E` / `0x0F` stairs (offsets from the tables at 0x800627EC / 0x800627FC, one value per quarter of the cell),
+  `0x0A` / `0x10` / `0x11` (and rotations, listed in `func_800338DC`) use the level height from `D_800D28B8`.
+- Wedge kinds for the horizontal limit (`func_80033BEC` / `func_80034050`): `0x01 / 0x41 / 0x81 / 0xC1` diagonals; `0x02 / 0x03 / 0x22 / 0x23 / 0x42 /
+  0x43 / 0x62 / 0x63` and their rotations cut the cell with a line of slope 2 or 1/2.
+- The most frequent kinds on the disc: `0x20` solid, `0x76 0x36 0x16 0x56` (type `0x16`, 4 variants), `0x60`, `0x40`, `0xD3 0xF3 0xB3`, `0x06`,
+  `0xD6`, `0x84`, `0x04`, `0xC4`, `0x44`. Their meaning (water, ladders, edges, damage, ...) is not documented yet. **TODO**
 
 ### Texture keys (`H+0x6C`)
 `Map_FindMbxCtx` / `map_bind_unit` (core_map.c) look at the six `u16` keys. Bit 15 selects the 4-bit variant (context kind 4)
