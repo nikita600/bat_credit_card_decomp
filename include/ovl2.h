@@ -179,7 +179,7 @@ void GsSetNearClip_ovl2(u32 a);
 void func_8009CA30(int a);
 void func_80092E4C(u32 level, StartPos *pos);
 void func_800AB3D0(u32 level);
-void func_8009B978(void);
+int func_8009B978(void);
 void func_800A73C8(void *a);
 void func_800B5EFC(void);
 void OVERLAY5_Run(u32 level);
@@ -1099,3 +1099,98 @@ u32 func_800C8BD4(FileSlot *s);
 u32 func_800C88AC(FileSlot *s);
 void func_800C67BC(void *rec);
 void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power);
+
+/* ---- text_8009B620: screen flashes, minimap, HUD (OVERLAY2 0x8009B620-0x800A4600) ---- */
+/* One screen flash / colour fade record (20 bytes, table D_800D080C): random colour ranges and a timer. */
+typedef struct FlashRec {
+    u8 r, g, b;                  /* 0x00: current colour */
+    u8 pad03;
+    u16 x, y, flags;             /* 0x04: position and flags (0x4000 = ...) when the record is used as a text box */
+    s16 timer;                   /* 0x0A: frames left, negative = unused */
+    s16 count;                   /* 0x0C: number of fills left */
+    u8 rLo, rHi;                 /* 0x0E */
+    u8 bLo, bHi;                 /* 0x10 */
+    u8 gLo, gHi;                 /* 0x12 */
+} FlashRec;
+extern FlashRec D_800D080C[] FAR_DATA;
+typedef struct IdEnt { u16 id, pad; } IdEnt;
+extern IdEnt D_800CF280[] FAR_DATA;
+extern s32 D_800D08E8 FAR_DATA, D_800D0724 FAR_DATA, D_800D0720 FAR_DATA;
+extern s16 D_800D0718 FAR_DATA;
+extern s16 D_800D2758 FAR_DATA, D_800D275A FAR_DATA, D_800D275C FAR_DATA, D_800D275E FAR_DATA;
+typedef void (*MapScrollCb)(void);
+extern MapScrollCb D_800D0730 FAR_DATA;
+
+void func_8009B6A4(int v);
+u8 func_8009B6E0(u8 lo, u8 hi);
+void func_8009B7B4(u8 idx);
+void func_8009B8D0(s16 x, s16 y, s16 val);
+void func_8009BC20(void);
+void func_8009BCB4(MapScrollCb cb);
+extern Rect D_800D08EC FAR_DATA;
+extern u8 D_800D08F4[] FAR_DATA;
+u8 func_800A28EC(void);
+u16 func_800321CC(void);
+int func_8002E274(int x, int y);
+void func_8002D67C(void);
+void func_8009BCD0(Actor *a, int b, u8 *p);
+void func_8009BFB4(int count, int base);
+extern u8 D_800D28C2 FAR_DATA;
+extern u8 D_80069DEC[] FAR_DATA;
+void Gte_SetScreenOffset(int x, int y);
+extern u32 D_8006A098 FAR_DATA, D_8006A09C FAR_DATA, D_80069FC8 FAR_DATA;
+extern u8 D_800D28C3[] FAR_DATA, D_800D28C7[] FAR_DATA, D_800D28C8[] FAR_DATA;
+extern s16 D_800D0794[] FAR_DATA;
+extern u8 D_800D071C FAR_DATA, D_800D071D FAR_DATA;
+extern u8 D_800D0704[] FAR_DATA, D_800D0708[] FAR_DATA, D_800D070C[] FAR_DATA, D_800D0710[] FAR_DATA;
+extern u8 *D_800D0714 FAR_DATA;
+void func_8009CA20(int v);
+void func_8009CA30(int v);
+void func_8009CD04(const void *str);
+void func_8009D3FC(u16 id);
+void **func_8009C3DC(void **out, u8 *base);
+extern s16 D_800D0734[] FAR_DATA;
+extern u32 D_8006A08C FAR_DATA;
+void func_8009C068(int slot, int blend, u8 *pics, u8 *colA, u8 *colB);
+extern s16 D_800D074C[] FAR_DATA;
+void func_8009C510(FlashRec *box, int value, u8 *pics, int flag);
+extern s8 D_800D08F8[] FAR_DATA;
+extern u8 D_800D28C4 FAR_DATA, D_800D28C5 FAR_DATA;
+extern s16 D_800D0800[] FAR_DATA;
+void func_8009C8B0(int x, int y);
+void func_8009CA70(u8 *pics);
+extern const char D_8008D3DC[] FAR_DATA;                 /* "%d" */
+extern u8 D_800D0900[] FAR_DATA, D_800D0904[] FAR_DATA, D_800D2919 FAR_DATA, D_800D291A FAR_DATA;
+void func_8009CBC0(u8 *pics, int x, int y);
+void func_8009CDA0(void);
+void func_8009CEC0(u8 *pics);
+extern s16 D_800D07A0[] FAR_DATA;
+extern u8 D_800D0908[] FAR_DATA;
+void func_8009D0E8(u8 *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y);
+extern u16 D_800D071A FAR_DATA;
+void func_8009D494(u8 *pics, Actor *a);
+extern u16 D_800D090C[] FAR_DATA;
+extern s16 D_800D3E30 FAR_DATA;
+void func_8009D6F8(void);
+extern s16 D_800D0788[] FAR_DATA;
+void func_8009D9CC(u8 *pics, int x, int y, u16 scale);
+/* One entry of a HUD list menu (0x1C bytes). */
+typedef struct HudItem {
+    u16 flags;                   /* 0x00: bit 0 = shown, bit 1 = has value, bit 2 = selected */
+    u16 text;                    /* 0x02: index into the text table D_80071DB8 */
+    u8 pad04[0x12];
+    s16 f16;                     /* 0x16 */
+    u16 f18;                     /* 0x18: frame counter */
+    u8 pad1A[2];
+} HudItem;
+typedef struct HudMenu {
+    u8 pad00[4];
+    HudItem *items;              /* 0x04 */
+    u16 count;                   /* 0x08 */
+} HudMenu;
+extern u32 D_80071FC4 FAR_DATA, D_80071FC8 FAR_DATA;
+extern const char D_8008D3F8[] FAR_DATA, D_8008D404[] FAR_DATA;
+void func_8009EA08(int a, int b, HudItem *it);
+void func_8009EAB4(int a, int b, HudItem *it);
+void func_8009EB78(HudMenu *m);
+int func_8009EBB8(HudMenu *m);

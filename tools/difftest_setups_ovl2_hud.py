@@ -1,0 +1,493 @@
+"""difftest setups for src/reimpl/ovl2/ovl2_text_8009B620.c (OVERLAY2 flashes, minimap, HUD helpers), run with `difftest.py -m ovl2`.
+
+Merged into SETUPS / STACK_ARGS by difftest_setups.py.
+"""
+
+STACK_ARGS = {'func_80032288': {0: 0}, 'func_8002A81C': {0: 0, 1: 6, 2: 3}}
+
+
+def _flash_table(ctx, n=4):
+    rng = ctx.rng
+    base = ctx.sym['D_800D080C']
+    for i in range(n):
+        o = base + i * 20
+        for off in range(0, 20, 4):
+            ctx.w32(o + off, rng.getrandbits(32))
+        ctx.w16(o + 0xA, rng.choice([0xFFFF, 0, 1, 2, 5, 0x7FFF]))
+        ctx.w16(o + 0xC, rng.choice([0, 0, 1, 3, 4]))
+        lo, hi = sorted((rng.getrandbits(8), rng.getrandbits(8)))
+        for k in (0xE, 0x10, 0x12):
+            a, b = sorted((rng.getrandbits(8), rng.getrandbits(8)))
+            ctx.w8(o + k, a)
+            ctx.w8(o + k + 1, b)
+
+
+def id_listed(ctx):
+    """func_8009B620(actor): the id table D_800CF280 (0xFFFF terminated, 4 byte entries) holds the actor's id or not."""
+    rng = ctx.rng
+    n = rng.choice([0, 1, 2, 5, 20])
+    ids = [rng.randrange(0, 0xFFFF) for _ in range(n)]
+    base = ctx.sym['D_800CF280']
+    for i, v in enumerate(ids):
+        ctx.w16(base + 4 * i, v)
+        ctx.w16(base + 4 * i + 2, rng.getrandbits(16))
+    ctx.w16(base + 4 * n, 0xFFFF)
+    a = ctx.hscratch(0x98)
+    blk = ctx.hscratch(8)
+    ctx.w32(a + 0x68, blk)
+    want = rng.choice(ids) if ids and rng.random() < 0.6 else rng.choice([0, 0xFFFF, rng.getrandbits(16)])
+    ctx.w16(blk + 2, want)
+    ctx.w16(blk, rng.getrandbits(16))
+    ctx.args[0] = a
+
+
+def _tex_block(ctx, size=0x800):
+    """A texture page block that Texture_GetUnkOffset hands out."""
+    blk = ctx.hscratch(size)
+    for off in range(0, size, 4):
+        ctx.w32(blk + off, ctx.rng.getrandbits(32))
+    ctx.rets['Texture_GetUnkOffset'] = lambda m, v=blk: v
+
+
+def minimap_disc(ctx):
+    """func_8009BCD0(actor, b, p): flag bit 2, angle at p + 0x12, scroll offsets around +-14, colour state variables."""
+    rng = ctx.rng
+    a = ctx.hscratch(0x98)
+    ctx.w32(a + 0x58, rng.getrandbits(32) | (4 if rng.random() < 0.85 else 0) & 0xFFFFFFFF)
+    if rng.random() < 0.15:
+        ctx.w32(a + 0x58, ctx.r32(a + 0x58) & ~4)
+    p = ctx.hscratch(0x20)
+    ctx.w16(p + 0x12, rng.choice([0, 0x400, 0x800, 0xC00, 0xFFF, 0x1000, 0x8000, 0xFFFF, rng.getrandbits(16)]))
+    v = lambda: rng.choice([0, 1, -1, 13, 14, 15, -13, -14, -15, 40, -40, 100, rng.randrange(-60, 60)]) & 0xFFFF
+    ctx.w16(ctx.sym['D_800D2758'], v())
+    ctx.w16(ctx.sym['D_800D275A'], v())
+    ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 1, 6, 7, 8, 200]))
+    ctx.w8(ctx.sym['D_800D28C6'], rng.getrandbits(8))
+    x = rng.getrandbits(8)
+    ctx.rets['func_800A28EC'] = lambda m, v=x: v
+    ctx.rets['func_800321CC'] = lambda m, v=rng.choice([x, x, x, rng.getrandbits(16), x | 0x100]): v
+    ctx.rets['func_8002E274'] = lambda m, v=rng.choice([0, 0x400, 0x800, 0xC00, rng.getrandbits(12), rng.getrandbits(15)]): v
+    for off in range(0, 0x10, 4):
+        ctx.w32(ctx.sym['D_800D08EC'] + off, rng.getrandbits(32))
+    _tex_block(ctx, 0x1000)
+    ctx.args[:3] = [a, rng.getrandbits(16), p]
+
+
+def hud_row(ctx):
+    """func_8009BFB4(count, base): halfword arguments in range."""
+    rng = ctx.rng
+    _tex_block(ctx, 0x400)
+    ctx.args[0] = rng.choice([0, 1, 2, 5, -1 & 0xFFFFFFFF, -3 & 0xFFFFFFFF, 20, 0x7FFF])
+    if ctx.args[0] == 0x7FFF:
+        ctx.args[0] = 3
+    ctx.args[1] = rng.choice([0, 1, 5, -1 & 0xFFFFFFFF, -2 & 0xFFFFFFFF, rng.randrange(0, 30)])
+
+
+def prim_quad(ctx):
+    """func_8009C3DC(out, base): the primitive buffer has room (or not, with the limit at +0xA7 / +0xA8 / +0xA9), 16 byte
+    picture records at base, frame selectors in D_800D0794."""
+    rng = ctx.rng
+    buf = ctx.hscratch(0x100)
+    cur = buf
+    ctx.w32(ctx.sym['D_8006A098'], cur)
+    ctx.w32(ctx.sym['D_8006A09C'], cur + rng.choice([0, 0xA7, 0xA8, 0xA9, 0xAA, 0x200, 0x1000]))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3, 0xFF]))
+    pics = ctx.hscratch(0x100)
+    for off in range(0, 0x100, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    for i in range(8):
+        ctx.w16(ctx.sym['D_800D0794'] + 2 * i, rng.choice([0, 1, 2, 3, 15, -1 & 0xFFFF]) if i < 4 else rng.randrange(0, 8))
+    for off in range(0, 0xA8, 4):
+        ctx.w32(buf + off, rng.getrandbits(32))
+    ctx.args[:2] = [ctx.hscratch(8), pics + 16]
+
+
+def text_box(ctx):
+    """func_8009C068(slot, blend, pics, colA, colB): box records 0..3 (flag 0x4000 or not), picture records with
+    width/height bytes, a primitive buffer with room (or not), the ordering table word at D_8006A08C."""
+    rng = ctx.rng
+    buf = ctx.hscratch(0x100)
+    ctx.w32(ctx.sym['D_8006A098'], buf)
+    ctx.w32(ctx.sym['D_8006A09C'], buf + rng.choice([0xA7, 0xA8, 0xA9, 0x200, 0x1000, 0x1000, 0x1000]))
+    ot = ctx.hscratch(16)
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ot, rng.getrandbits(32))
+    ctx.w32(buf, rng.getrandbits(32))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    pics = ctx.hscratch(0x100)
+    for off in range(0, 0x100, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    for i in range(8):
+        ctx.w16(ctx.sym['D_800D0794'] + 2 * i, rng.randrange(0, 12))
+    for i in range(4):
+        ctx.w16(ctx.sym['D_800D080C'] + 20 * i + 8, rng.getrandbits(16))
+        ctx.w16(ctx.sym['D_800D080C'] + 20 * i + 4, rng.getrandbits(16))
+        ctx.w16(ctx.sym['D_800D080C'] + 20 * i + 6, rng.getrandbits(16))
+    for i in range(4 * 6):
+        ctx.w16(ctx.sym['D_800D0734'] + 2 * i, rng.randrange(0, 12))
+    ca, cb = ctx.hscratch(8), ctx.hscratch(8)
+    for k in range(3):
+        ctx.w8(ca + k, rng.getrandbits(8))
+        ctx.w8(cb + k, rng.getrandbits(8))
+    blend = rng.choice([0, 1, 0x80, 0x100, 0x101, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16), rng.randrange(0, 0x200)])
+    ctx.args[:5] = [rng.randrange(0, 4), blend, pics, ca, cb]
+
+
+def bar(ctx):
+    """func_8009C510(box, value, pics, flag): the bar value is a halfword (also negative / past 255 cells), the primitive
+    buffer holds room for two quads (or none / one), the real func_8009C3DC hands them out."""
+    rng = ctx.rng
+    buf = ctx.hscratch(0x200)
+    ctx.w32(ctx.sym['D_8006A098'], buf)
+    ctx.w32(ctx.sym['D_8006A09C'], buf + rng.choice([0x200, 0x200, 0x200, 0x28 + 0xA8, 0x28 + 0xA7, 0xA8, 0xA9]))
+    for off in range(0, 0x80, 4):
+        ctx.w32(buf + off, rng.getrandbits(32))
+    ot = ctx.hscratch(16)
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ot, rng.getrandbits(32))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    pics = ctx.hscratch(0x100)
+    for off in range(0, 0x100, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    for k in range(0, 0x100, 16):
+        if rng.random() < 0.6:     # sane widths: the bar cell size is (width - 10) / 6
+            ctx.w8(pics + k, rng.randrange(0, 40))
+            ctx.w8(pics + k + 4, rng.randrange(0, 140))
+    for i in range(8):
+        ctx.w16(ctx.sym['D_800D074C'] + 2 * i, rng.randrange(0, 12))
+        ctx.w16(ctx.sym['D_800D0794'] + 2 * i, rng.randrange(0, 12))
+    box = ctx.hscratch(0x20)
+    for off in range(0, 0x20, 4):
+        ctx.w32(box + off, rng.getrandbits(32))
+    value = rng.choice([0, 1, 59, 60, 61, 119, 120, 121, 300, 15299, 15300, 0x7FFF, 0x8000, 0xFFFF, 0xFFC4, rng.getrandbits(16), rng.randrange(0, 600)])
+    ctx.args[:4] = [box, value, pics, rng.choice([0, 1, 0x10000 & 0xFFFF, 0xFFFF, rng.getrandbits(16)])]
+
+
+def clock(ctx):
+    """func_8009C8B0(x, y): halfword coordinates; hours/minutes/colon state randomised (also 99 minutes, hour 24+)."""
+    rng = ctx.rng
+    _tex_block(ctx, 0x400)
+    ctx.w8(ctx.sym['D_800D28C4'], rng.choice([0, 5, 6, 10, 11, 12, 28, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C5'], rng.choice([0, 1, 9, 10, 11, 59, 99, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C6'], rng.getrandbits(8))
+    for i in range(5):
+        ctx.w8(ctx.sym['D_800D08F8'] + i, rng.choice([0, 8, 16, -3 & 0xFF, 0x7F, 0x80, rng.getrandbits(8)]))
+    ctx.args[0] = rng.choice([0, 100, -5 & 0xFFFFFFFF, 0x7FF0, rng.randrange(0, 320)])
+    ctx.args[1] = rng.choice([0, 20, -1 & 0xFFFFFFFF, rng.randrange(0, 240)])
+
+
+def hud_pics(ctx):
+    """func_8009CA70(pics): the two selections are -1 or small indices; D_800D0800 picks the picture block."""
+    rng = ctx.rng
+    pics = ctx.hscratch(0x200)
+    for off in range(0, 0x200, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D0720'], rng.choice([-1 & 0xFFFFFFFF, -1 & 0xFFFFFFFF, 0, 1, 5, 9]))
+    ctx.w32(ctx.sym['D_800D0724'], rng.choice([-1 & 0xFFFFFFFF, -1 & 0xFFFFFFFF, 0, 1, 5, 9]))
+    for i in range(8):
+        ctx.w16(ctx.sym['D_800D0800'] + 2 * i, rng.randrange(0, 12))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    ctx.args[0] = pics
+
+
+def hud_boxes(ctx):
+    """func_8009CBC0(pics, x, y): box records 5 and 6 random; halfword offsets."""
+    rng = ctx.rng
+    pics = ctx.hscratch(0x300)
+    for off in range(0, 0x300, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    for i in range(8):
+        for off in range(0, 20, 4):
+            ctx.w32(ctx.sym['D_800D080C'] + 20 * i + off, rng.getrandbits(32))
+    for i in range(8 * 6):
+        ctx.w16(ctx.sym['D_800D0734'] + 2 * i, rng.randrange(0, 12))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    ctx.args[:3] = [pics, rng.choice([0, 10, -10 & 0xFFFF, 0x7FFF, rng.randrange(0, 300)]), rng.choice([0, 10, -10 & 0xFFFF, rng.randrange(0, 240)])]
+
+
+def hud_counters(ctx):
+    """func_8009CEC0(pics): level state block bytes drawn at random, level 0..3 (the cases 1 / 2 are separate branches)."""
+    rng = ctx.rng
+    pics = ctx.hscratch(0x600)
+    for off in range(0, 0x600, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    base = ctx.sym['D_800D28C3']
+    for off in range(0, 0x70):
+        ctx.w8(base + off, rng.getrandbits(8))
+    ctx.w8(base, rng.choice([0, 1, 2, 3]))
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, -1 & 0xFFFF, 0x1000, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.args[0] = pics
+
+
+def gauge(ctx):
+    """func_8009D0E8(pics, rgb, v2, v1, x, y): u16 values up to 150 (10 cells) and beyond, offsets as halfwords."""
+    rng = ctx.rng
+    pics = ctx.hscratch(0x300)
+    for off in range(0, 0x300, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    for i in range(8):
+        ctx.w16(ctx.sym['D_800D07A0'] + 2 * i, rng.randrange(0, 12))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    val = lambda: rng.choice([0, 1, 2, 3, 14, 15, 16, 17, 29, 30, 44, 45, 59, 60, 149, 150, 151, 0xFFFF, rng.randrange(0, 160), rng.randrange(0, 160)])
+    ctx.args[:6] = [pics, ctx.hscratch(16), val(), val(), rng.choice([0, 10, 0xFFF6, 0x7FFF, 0x8000, rng.randrange(0, 320)]),
+                    rng.choice([0, 10, 0xFFF6, rng.randrange(0, 240)])]
+
+
+def gauge_update(ctx):
+    """func_8009D494(pics, actor): flag bit 4 / state bytes 0x5C..0x5E select the set, timer and previous set random;
+    the shown value starts around the start / target bytes of the definition."""
+    rng = ctx.rng
+    a = ctx.hscratch(0x98)
+    for off in range(0, 0x98, 4):
+        ctx.w32(a + off, rng.getrandbits(32))
+    if rng.random() < 0.6:
+        ctx.w32(a + 0x58, ctx.r32(a + 0x58) & ~0x10)
+    for k in (0x5C, 0x5D, 0x5E):
+        if rng.random() < 0.5:
+            ctx.w8(a + k, 0)
+    d = ctx.hscratch(0x60)
+    for off in range(0, 0x60, 4):
+        ctx.w32(d + off, rng.getrandbits(32))
+    for k in range(0x1C, 0x22):
+        ctx.w8(d + k, rng.choice([0, 1, 2, 3, 10, 50, 100, 150, 255, rng.getrandbits(8)]))
+    ctx.w32(a + 0x64, d)
+    ctx.w8(ctx.sym['D_800D071C'], rng.choice([0, 0, 1, 2, 0x50, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D071D'], rng.choice([0, 1, 2, 3, 4, 5, rng.getrandbits(8)]))
+    ctx.w16(ctx.sym['D_800D071A'], rng.choice([0, 1, 2, 3, 9, 10, 11, 49, 50, 51, 99, 100, 101, 255, 256, 0xFFFF, rng.getrandbits(16)]))
+    ctx.args[:2] = [ctx.hscratch(16), a]
+
+
+def frame_quads(ctx):
+    """func_8009D6F8(): the four box ids (also 4 with D_800D3E30 on both sides of 0), box records random, room for 0..4 quads."""
+    rng = ctx.rng
+    buf = ctx.hscratch(0x200)
+    ctx.w32(ctx.sym['D_8006A098'], buf)
+    ctx.w32(ctx.sym['D_8006A09C'], buf + rng.choice([0x28 * 4 + 0xA8, 0x200, 0xA8, 0xA9, 0x28 + 0xA8, 0x28 + 0xA9, 0x50 + 0xA8, 0x50 + 0xA9, 0x78 + 0xA8, 0x78 + 0xA9, 0x1000]))
+    ot = ctx.hscratch(16)
+    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ot, rng.getrandbits(32))
+    for off in range(0, 0x80, 4):
+        ctx.w32(buf + off, rng.getrandbits(32))
+    for i in range(4):
+        ctx.w16(ctx.sym['D_800D090C'] + 2 * i, rng.choice([4, 0, 1, 2, 3, 5, 6, 7, rng.randrange(0, 8)]))
+    ctx.w16(ctx.sym['D_800D3E30'], rng.choice([0, 1, -1 & 0xFFFF, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    for i in range(8):
+        for off in range(0, 20, 4):
+            ctx.w32(ctx.sym['D_800D080C'] + 20 * i + off, rng.getrandbits(32))
+    for i in range(8 * 6):
+        ctx.w16(ctx.sym['D_800D0734'] + 2 * i, rng.randrange(0, 12))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    blk5 = ctx.hscratch(0x300)
+    blk6 = ctx.hscratch(0x300)
+    for off in range(0, 0x300, 4):
+        ctx.w32(blk5 + off, rng.getrandbits(32))
+        ctx.w32(blk6 + off, rng.getrandbits(32))
+    ctx.rets['Texture_GetUnkOffset'] = lambda m, a=blk5, b=blk6: a if m.reg(4) == 5 else b
+
+
+def sprite_scaled(ctx):
+    """func_8009D9CC(pics, x, y, scale): halfword x / y, u16 scale, effect state bytes around 0..2."""
+    rng = ctx.rng
+    pics = ctx.hscratch(0x300)
+    for off in range(0, 0x300, 4):
+        ctx.w32(pics + off, rng.getrandbits(32))
+    for i in range(8):
+        ctx.w16(ctx.sym['D_800D0788'] + 2 * i, rng.randrange(0, 12))
+    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
+    ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 1, 2, 3]))
+    ctx.w8(ctx.sym['D_800D28C6'], rng.getrandbits(8))
+    ctx.args[:4] = [pics, rng.choice([0, 100, 0xFFF0, 0x7FFF, rng.randrange(0, 320)]), rng.choice([0, 50, 0xFFF0, rng.randrange(0, 240)]),
+                    rng.choice([0, 0x1000, 0x800, 0xFFFF, rng.getrandbits(16)])]
+
+
+def _hud_texts(ctx):
+    rng = ctx.rng
+    for i in range(8):
+        st = ctx.hscratch(16)
+        for k in range(6):
+            ctx.w8(st + k, rng.choice([0x41 + i, 0x61 + k, 0x30 + k]))
+        ctx.w8(st + 6, 0)
+        ctx.w32(ctx.sym['D_80071DB8'] + 4 * i, st)
+    for nm in ('D_80071FC4', 'D_80071FC8'):
+        st = ctx.hscratch(16)
+        for k in range(5):
+            ctx.w8(st + k, 0x58 + k)
+        ctx.w8(st + 5, 0)
+        ctx.w32(ctx.sym[nm], st)
+
+
+def _hud_menu(ctx, n):
+    rng = ctx.rng
+    items = ctx.hscratch(0x1C * 8 + 16)
+    for off in range(0, 0x1C * 8, 4):
+        ctx.w32(items + off, rng.getrandbits(32))
+    for i in range(n):
+        ctx.w16(items + 0x1C * i + 2, rng.randrange(0, 8))
+        ctx.w16(items + 0x1C * i + 0x16, rng.choice([0, 5, -1 & 0xFFFF, rng.getrandbits(16)]))
+    m = ctx.hscratch(16)
+    ctx.w32(m + 4, items)
+    ctx.w16(m + 8, n)
+    return m, items
+
+
+def hud_item_text(ctx):
+    """func_8009EA08 / func_8009EAB4(a, b, item): item flags with and without bit 2 / bit 1, text index < 8."""
+    rng = ctx.rng
+    _hud_texts(ctx)
+    m, items = _hud_menu(ctx, 2)
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, -1 & 0xFFFF, 0x1000, rng.getrandbits(16)]))
+    ctx.args[:3] = [rng.getrandbits(16), rng.getrandbits(16), items]
+
+
+def hud_menu_walk(ctx):
+    """func_8009EB78 / func_8009EBB8(menu): 0..8 entries with random flags."""
+    m, items = _hud_menu(ctx, ctx.rng.choice([0, 1, 2, 5, 8]))
+    ctx.args[0] = m
+
+
+def level_gate(ctx):
+    """func_8009CA30(v): D_800D28C7 at the special levels 2 and 9."""
+    rng = ctx.rng
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 1, 3, 8, 10, rng.getrandbits(8)]))
+
+
+def scroll_text(ctx):
+    """func_8009CD04(str): the extent comes from the native func_8003DD44, the scroll phase is signed."""
+    rng = ctx.rng
+    st = ctx.hscratch(16)
+    for k in range(8):
+        ctx.w8(st + k, 0x41 + k)
+    ctx.w16(ctx.sym['D_800D275E'], rng.choice([0, 1, -1 & 0xFFFF, 16, 17, -16 & 0xFFFF, 0x1000, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.args[0] = st
+
+
+def msg_colour(ctx):
+    """func_8009D3FC(id): u16 argument, 0..6 and 0xFFFF."""
+    ctx.args[0] = ctx.rng.choice([0, 1, 2, 3, 4, 5, 6, 0xFFFF, 0x100, ctx.rng.getrandbits(16)])
+
+
+def rand_range(ctx):
+    """func_8009B6E0(lo, hi): u8 bounds, hi = lo - 1 would divide by zero in the original."""
+    rng = ctx.rng
+    lo = rng.choice([0, 1, 0x7F, 0xFF, rng.getrandbits(8)])
+    hi = rng.choice([lo, lo, min(lo + 1, 255), 0xFF, rng.getrandbits(8)])
+    if hi == (lo - 1) & 0xFF:
+        hi = lo
+    ctx.args[0], ctx.args[1] = lo, hi
+
+
+def flash_update(ctx):
+    """func_8009B7B4(idx): index 0..3 (idx 0 draws the fill), the random helper returns a drawn byte."""
+    rng = ctx.rng
+    _flash_table(ctx)
+    ctx.rets['func_8009B6E0'] = lambda m, v=rng.getrandbits(8): v
+    ctx.args[0] = rng.choice([0, 0, 1, 2, 3])
+
+
+def flash_start(ctx):
+    """func_8009B74C(idx, timer, rLo, rHi, gLo, gHi, bLo, bHi): the stack arguments are bytes, timer is a halfword."""
+    rng = ctx.rng
+    _flash_table(ctx)
+    ctx.args[0] = rng.choice([0, 1, 2, 3])
+    ctx.args[1] = rng.choice([0, 1, 5, 0x7FFF, -1 & 0xFFFFFFFF, -5 & 0xFFFFFFFF, rng.randrange(0, 100)])
+    ctx.args[2], ctx.args[3] = rng.getrandbits(8), rng.getrandbits(8)
+    for i in range(4, len(ctx.args)):
+        ctx.args[i] = rng.getrandbits(8)
+
+
+def nibble_write(ctx):
+    """func_8009B8D0(x, y, val): the buffer lies at level data + 0x9800; x may be negative (division rounds to zero)."""
+    rng = ctx.rng
+    buf = ctx.hscratch(0x400) + 0x100
+    ctx.w32(ctx.sym['D_80069E18'], buf - 0x9800)
+    for off in range(-0x100, 0x300, 4):
+        ctx.w32(buf + off, rng.getrandbits(32))
+    ctx.args[0] = rng.choice([0, 1, 2, 3, 4, 5, 63, -1 & 0xFFFFFFFF, -2 & 0xFFFFFFFF, -3 & 0xFFFFFFFF, -4 & 0xFFFFFFFF, -5 & 0xFFFFFFFF, rng.randrange(0, 64)])
+    ctx.args[1] = rng.choice([0, 1, 2, 31, rng.randrange(0, 32)])
+    ctx.args[2] = rng.choice([0, 0xF, 1, 5, 0xA, rng.randrange(0, 16), rng.randrange(0, 0x7FFF),
+                              (-rng.randrange(1, 100)) & 0xFFFFFFFF])
+
+
+def minimap(ctx):
+    """func_8009B978(): scene position and start position in cells near the borders of the 128 x 128 map; cells get
+    random words, many with the type nibble 5."""
+    rng = ctx.rng
+    px = rng.choice([0, 3, 14, 15, 16, 60, 112, 113, 127, rng.randrange(0, 128)])
+    pz = rng.choice([0, 3, 14, 15, 16, 60, 112, 113, 127, rng.randrange(0, 128)])
+    if rng.random() < 0.8:
+        buf = ctx.hscratch(0x400)
+        ctx.w32(ctx.sym['D_80069E18'], buf - 0x9800)
+    else:
+        ctx.w32(ctx.sym['D_80069E18'], 0)
+    obj = ctx.hscratch(0x40)
+    pos = ctx.hscratch(0x10)
+    ctx.w32(ctx.sym['D_800D26F8'], obj)
+    ctx.w32(obj + 0x38, pos)
+    ctx.w32(pos, (px << 15) | rng.getrandbits(15))
+    ctx.w32(pos + 8, (pz << 15) | rng.getrandbits(15))
+    sx = rng.choice([px, px, px + 1, px - 1, px + 5, px - 5, px + 20, px - 20, px + 15, px + 16, px + 17, px - 15, px - 16, px - 14, rng.randrange(0, 128)])
+    sz = rng.choice([pz, pz, pz + 1, pz - 1, pz + 5, pz - 5, pz + 20, pz - 20, pz + 15, pz + 16, pz + 17, pz - 15, pz - 16, pz - 14, rng.randrange(0, 128)])
+    ctx.w32(0x80077FF0, (sx << 15) & 0xFFFFFFFF)
+    ctx.w32(0x80077FF4, 0)
+    ctx.w32(0x80077FF8, (sz << 15) & 0xFFFFFFFF)
+    for zz in range(pz - 15, pz + 17):
+        for xx in range(px - 15, px + 17):
+            if 0 <= xx < 0x80 and 0 <= zz < 0x80:
+                w = rng.choice([0, 0, 0x5000, 0x4000, 0x1000, 0xF, 0x10, rng.getrandbits(32)])
+                ctx.w32(0x80010000 + 4 * (zz * 0x80 + xx), w | (rng.getrandbits(32) & 0xFFFF0000 if rng.random() < 0.5 else 0))
+    tex = ctx.hscratch(8)
+    ctx.w16(tex, rng.getrandbits(16))
+    ctx.w16(tex + 2, rng.getrandbits(15))
+    ctx.rets['func_8003C940'] = lambda m, v=tex: v
+
+
+def minimap_scroll(ctx):
+    """func_8009BC20(): step D_800D275C and phase D_800D275E around zero and ONE; the callback may be unset."""
+    rng = ctx.rng
+    step = rng.choice([0, 0x100, -0x100 & 0xFFFF, 0x7FFF, 0x8000, rng.getrandbits(16)])
+    sstep = step - 0x10000 if step & 0x8000 else step
+    phase = rng.choice([0, 0xF00, 0xFFF, 0x1000, 0x1001, 0x7FFF, 0x8000, 0xF000, rng.getrandbits(16),
+                        (0x1000 - sstep) & 0xFFFF, (0x1001 - sstep) & 0xFFFF, (0xFFF - sstep) & 0xFFFF, (-sstep) & 0xFFFF,
+                        (-sstep - 1) & 0xFFFF, (1 - sstep) & 0xFFFF])
+    ctx.w16(ctx.sym['D_800D275C'], step)
+    ctx.w16(ctx.sym['D_800D275E'], phase)
+    ctx.w32(ctx.sym['D_800D0730'], rng.choice([0, ctx.cb('MapScrollCb')]))
+
+
+SETUPS = {
+    'func_8009EA08': hud_item_text,
+    'func_8009EAB4': hud_item_text,
+    'func_8009EB78': hud_menu_walk,
+    'func_8009EBB8': hud_menu_walk,
+    'func_8009D9CC': sprite_scaled,
+    'func_8009D6F8': frame_quads,
+    'func_8009D494': gauge_update,
+    'func_8009D0E8': gauge,
+    'func_8009CBC0': hud_boxes,
+    'func_8009CEC0': hud_counters,
+    'func_8009C8B0': clock,
+    'func_8009CA70': hud_pics,
+    'func_8009C510': bar,
+    'func_8009C068': text_box,
+    'func_8009C3DC': prim_quad,
+    'func_8009CA30': level_gate,
+    'func_8009CD04': scroll_text,
+    'func_8009D3FC': msg_colour,
+    'func_8009BCD0': minimap_disc,
+    'func_8009BFB4': hud_row,
+    'func_8009B620': id_listed,
+    'func_8009B6E0': rand_range,
+    'func_8009B7B4': flash_update,
+    'func_8009B74C': flash_start,
+    'func_8009B8D0': nibble_write,
+    'func_8009B978': minimap,
+    'func_8009BC20': minimap_scroll,
+}

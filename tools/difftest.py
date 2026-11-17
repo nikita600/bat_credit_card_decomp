@@ -516,6 +516,7 @@ def rd32_stack(m):
 NATIVE['CdSearchFile'] = _cd_search_file
 NATIVE['func_800286A4'] = _anim_keys
 NATIVE['func_80029ABC'] = _pose_cache
+NATIVE['func_8002A81C'] = _quad_out
 
 
 # OVERLAY6 (memory card save / load): the file level SDK calls and the helpers whose results land in the caller's buffers.
@@ -724,6 +725,7 @@ NATIVE.update({'func_800C34E4': _ovl2_node_of, 'func_80032238': _start_pos_b})
 
 REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
 REAL_FUNCS.update({'func_800C5644', 'func_800C56E0'})      # Asset_Load_Enemies reads the list they build
+REAL_FUNCS.add('func_8009C3DC')      # func_8009C510 reads the primitive that it hands out
 REAL_FUNCS.add('func_800C1070')      # func_800C1110 reads the list that func_800C1070 builds
 
 
