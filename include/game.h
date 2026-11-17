@@ -452,6 +452,36 @@ void func_8002CD80(int a);
 void func_80040130(int a);
 void func_80043C18(void);
 void func_800509EC(u32 a);
+/* One save slot / saved game state (0x12E0 bytes). Three of them lie in the card buffer of OVERLAY6 (D_80018AE8);
+ * the same layout is what the loader hands to func_800A6388 / func_800BFFAC / func_8009AE70 (D_80010000).
+ * Sections are written by different overlays (OVL2 player, events, camera, options); the gaps are not mapped yet. */
+typedef struct SaveSlot {
+    u16 used;                    /* 0x00: non-zero when the slot holds a game */
+    u8 pad02[2];
+    u8 actorDefs[3][0x40];       /* 0x04: kind records 0 / 2 / 1 (func_8009AD7C / func_8009AC88) */
+    u8 evRecords[0xBB4 - 0x0C4]; /* 0x0C4: event records (0xAF0 bytes, D_800D2FE0, func_800BFF28); rest not mapped */
+    u8 evGroups[0x258];          /* 0xBB4: event groups (D_800D3AD0) */
+    u16 evCount0;                /* 0xE0C: D_800D1B98 */
+    u16 evCount1;                /* 0xE0E: D_800D1B99 */
+    u16 evCount2;                /* 0xE10: D_800D1B97 */
+    u8 pad0E12[2];
+    u8 evOrder[4];               /* 0xE14: D_800D1B9C */
+    u8 pad0E18[0xE3B - 0xE18];
+    u8 playDay;                  /* 0xE3B: shown as day + 1 */
+    u8 playHour;                 /* 0xE3C: shown as (hour + 19) % 24 */
+    u8 playMin;                  /* 0xE3D */
+    u8 playSec;                  /* 0xE3E */
+    u8 pad0E3F[0x12C8 - 0xE3F];
+    u32 pos12C8, pos12CC, pos12D0;   /* 0x12C8: three words kept in D_800D12F0..F8 (func_800AB118/150) */
+    u16 pos12D4;                 /* 0x12D4: D_800D12FC */
+    u8 pad12D6[2];
+    u16 optSfx;                  /* 0x12D8: func_80043030 (volume?) */
+    u16 optMusic;                /* 0x12DA: func_80040160 (volume?) */
+    u16 opt12DC;                 /* 0x12DC: func_8002CD74 */
+    s8 opt12DE;                  /* 0x12DE: D_8006A078 */
+    u8 opt12DF;                  /* 0x12DF: func_8003D4F0 */
+} SaveSlot;                      /* 0x12E0 */
+
 void func_8002EDBC(void);
 void func_8002BC98(void);
 void func_800926A0(u32 a, int b);

@@ -9,35 +9,35 @@
  * calls Asset_Setup on the second file entry. */
 void func_800A6388(void *a)
 {
-    u8 *p = (u8 *)a;
+    SaveSlot *p = (SaveSlot *)a;
 
     if (!(D_80069D82 & 4)) {
-        func_80042F70(*(u16 *)(p + 0x12D8));
+        func_80042F70(p->optSfx);
     }
     if (!(D_80069D82 & 8)) {
-        func_800401C4(*(u16 *)(p + 0x12DA));
+        func_800401C4(p->optMusic);
     }
     if (!(D_80069D82 & 1)) {
-        func_80044484((u16)(s8)p[0x12DE]);
+        func_80044484((u16)p->opt12DE);
     }
     if (!(D_80069D82 & 2)) {
-        func_8003D4D8(p[0x12DF]);
+        func_8003D4D8(p->opt12DF);
     }
     if (!(D_80069D82 & 0x10)) {
-        func_8002CD80(*(u16 *)(p + 0x12DC));
+        func_8002CD80(p->opt12DC);
         Asset_Setup(&D_80061CB0[1]);
     }
 }
 
 // 0x800A6474
 /* Saves the current sound / video settings into the block `slot` (the counterpart of func_800A6388). */
-void func_800A6474(u8 *slot)
+void func_800A6474(SaveSlot *slot)
 {
-    *(u16 *)(slot + 0x12D8) = func_80043030();
-    *(u16 *)(slot + 0x12DA) = func_80040160();
-    slot[0x12DE] = D_8006A078;
-    slot[0x12DF] = func_8003D4F0();
-    *(u16 *)(slot + 0x12DC) = func_8002CD74();
+    slot->optSfx = func_80043030();
+    slot->optMusic = func_80040160();
+    slot->opt12DE = D_8006A078;
+    slot->opt12DF = func_8003D4F0();
+    slot->opt12DC = func_8002CD74();
 }
 
 // 0x800A64C4

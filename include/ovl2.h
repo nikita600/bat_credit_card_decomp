@@ -370,7 +370,7 @@ u16 func_800BFC08(void);
 u16 func_800BFCEC(void);
 void func_800BFD78(void *unused, u8 *obj);
 void func_800BFEDC(void);
-void func_800BFF28(u8 *dst);
+void func_800BFF28(SaveSlot *dst);
 
 /* ---- text_800C0530: info screen (cursor, hint text) and the path node graph ---- */
 /* A hint record (54 bytes, table D_800D1BAC): a text index and two sprite entries. */
@@ -564,7 +564,7 @@ void func_8004D0F8(u32 count);
 void func_8004DCE8(void);
 int atol(const char *s);
 void func_800A3A20(int a);
-void func_800A6474(u8 *slot);
+void func_800A6474(SaveSlot *slot);
 void func_800A64C4(const char *s);
 void func_800A64F4(const char *s, int idx);
 void func_800A6548(const char *s, int idx);

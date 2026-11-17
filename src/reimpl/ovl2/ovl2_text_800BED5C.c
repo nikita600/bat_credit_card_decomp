@@ -607,14 +607,14 @@ void func_800BFEDC(void)
 // 0x800BFF28
 /* Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three
  * counters D_800D1B98 / D_800D1B99 / D_800D1B97 as halfwords (+0xE0C / +0xE0E / +0xE10). */
-void func_800BFF28(u8 *dst)
+void func_800BFF28(SaveSlot *dst)
 {
-    Core_CopyTo(dst + 0xC4, D_800D2FE0, 0xAF0);
-    Core_CopyTo(dst + 0xBB4, D_800D3AD0, 0x258);
-    Core_CopyTo(dst + 0xE14, D_800D1B9C, 4);
-    *(u16 *)(dst + 0xE0C) = D_800D1B98;
-    *(u16 *)(dst + 0xE0E) = D_800D1B99;
-    *(u16 *)(dst + 0xE10) = D_800D1B97;
+    Core_CopyTo(dst->evRecords, D_800D2FE0, 0xAF0);
+    Core_CopyTo(dst->evGroups, D_800D3AD0, 0x258);
+    Core_CopyTo(dst->evOrder, D_800D1B9C, 4);
+    dst->evCount0 = D_800D1B98;
+    dst->evCount1 = D_800D1B99;
+    dst->evCount2 = D_800D1B97;
 }
 
 // 0x800BFFAC
@@ -622,18 +622,18 @@ void func_800BFF28(u8 *dst)
  * records, groups, order bytes and counters, clears D_800D3DB0 and starts Asset_Setup on D_80061CD8. */
 void func_800BFFAC(void *buf)
 {
-    u8 *src = (u8 *)buf;
+    SaveSlot *src = (SaveSlot *)buf;
     u8 level;
     u16 a, b, c;
 
     D_800D1B94 = 0xFF;
     func_800BEB7C(D_800D28C3[0]);
-    Core_CopyTo(D_800D2FE0, src + 0xC4, 0xAF0);
-    Core_CopyTo(D_800D3AD0, src + 0xBB4, 0x258);
-    Core_CopyTo(D_800D1B9C, src + 0xE14, 4);
-    a = *(u16 *)(src + 0xE0C);
-    b = *(u16 *)(src + 0xE0E);
-    c = *(u16 *)(src + 0xE10);
+    Core_CopyTo(D_800D2FE0, src->evRecords, 0xAF0);
+    Core_CopyTo(D_800D3AD0, src->evGroups, 0x258);
+    Core_CopyTo(D_800D1B9C, src->evOrder, 4);
+    a = src->evCount0;
+    b = src->evCount1;
+    c = src->evCount2;
     level = D_800D28C3[0];
     D_800D3DB0 = 0;
     D_800D1B98 = a;

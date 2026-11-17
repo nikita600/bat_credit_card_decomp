@@ -1897,20 +1897,24 @@ int func_800AB088(const u8 *rec, void *obj)
 /* Copies the five saved words of a save block `a` (0x12C8.. 0x12D4) into the globals D_800D12F0.. . */
 void func_800AB118(void *a)
 {
-    D_800D12F0 = FLD32(a, 0x12C8);
-    D_800D12F4 = FLD32(a, 0x12CC);
-    D_800D12F8 = FLD32(a, 0x12D0);
-    D_800D12FC = FLD16(a, 0x12D4);
+    SaveSlot *s = (SaveSlot *)a;
+
+    D_800D12F0 = s->pos12C8;
+    D_800D12F4 = s->pos12CC;
+    D_800D12F8 = s->pos12D0;
+    D_800D12FC = s->pos12D4;
 }
 
 // 0x800AB150
 /* The reverse of func_800AB118: stores the globals D_800D12F0.. into the save block `a`. */
 void func_800AB150(void *a)
 {
-    FLD32(a, 0x12C8) = D_800D12F0;
-    FLD32(a, 0x12CC) = D_800D12F4;
-    FLD16(a, 0x12D4) = D_800D12FC;
-    FLD32(a, 0x12D0) = D_800D12F8;
+    SaveSlot *s = (SaveSlot *)a;
+
+    s->pos12C8 = D_800D12F0;
+    s->pos12CC = D_800D12F4;
+    s->pos12D4 = D_800D12FC;
+    s->pos12D0 = D_800D12F8;
 }
 
 // 0x800AB18C
