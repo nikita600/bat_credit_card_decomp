@@ -681,7 +681,14 @@ def _ovl2_dir_out(m, a):
     if '@c2dd0_len' in m.rets:                      # a setup can force the returned length
         m.uc.reg_write(REG(2), m.rets['@c2dd0_len'](m) & 0xffffffff)
 
-NATIVE.update({'func_800ACA60': _ovl2_hit_point, 'func_80091500': _ovl2_hit_out, 'func_800C2DD0': _ovl2_dir_out})
+def _fill_s32x3_a2(m, a):
+    """func_800C2D54(&from, obj, &out): out (third argument) is a direction vector of three words."""
+    m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x1000, -0x1000, m.rng.randrange(-0x1000, 0x1000)]) for _ in range(3)]))
+    r = m.rets.get('func_800C2D54')                 # the distance in v0 comes from the setup when it gives one
+    m.uc.reg_write(REG(2), (r(m) if r else m.rng.choice([0, 5, 100, 1000, m.rng.randrange(0, 3000)])) & 0xffffffff)
+
+
+NATIVE.update({'func_800ACA60': _ovl2_hit_point, 'func_80091500': _ovl2_hit_out, 'func_800C2DD0': _ovl2_dir_out, 'func_800C2D54': _fill_s32x3_a2})
 
 
 def _ovl2_two_step(m, a):
@@ -973,8 +980,9 @@ def prepare(base, stubs, seed, proto, name, sym, protos):
     ram[lo:lo + 4 * m] = rng.randbytes(4 * m)
     args = make_args(proto, ram, rng, protos)
     ctx = Ctx(ram, rng, args, sym, protos)
-    if name in SETUPS:
-        SETUPS[name](ctx)
+    skey = ('%s:%s' % (MOD.name, name)) if ('%s:%s' % (MOD.name, name)) in SETUPS else name   # 'ovl2:func_x' overrides a same-named function of another overlay
+    if skey in SETUPS:
+        SETUPS[skey](ctx)
     saved = [rng.getrandbits(32) for _ in range(12)]   # s0-s7, (gp), fp
     saved[8] = GP
     return ram, args, ctx.rets, saved
@@ -1049,7 +1057,8 @@ def cache_key(n, addr, fsize):
         sz = max(G['syms'].get(ra_, (rn, 4))[1], 4)
         o2 = (ra_ & 0x1fffffff) + MAIN_HDR - (MAIN_BASE - RAM_BASE)
         parts += [rn, G['main_orig'][o2:o2 + sz], G['main_orig' if not MOD.is_main else 'new'][o2:o2 + sz]]
-    try: setup = inspect.getsource(SETUPS[n]) if n in SETUPS else ''
+    qn = '%s:%s' % (MOD.name, n)
+    try: setup = inspect.getsource(SETUPS[qn] if qn in SETUPS else SETUPS[n]) if (n in SETUPS or qn in SETUPS) else ''
     except (OSError, TypeError): setup = '?'
     parts += [setup, STACK_ARGS.get(n, ''), repr(G['protos'].get(n)), G['self_hash'], G['s'], MOD.name]
     return _h(*parts)

@@ -1,0 +1,3963 @@
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-optimize-sibling-calls -fno-tree-switch-conversion -fno-jump-tables */
+/* OVERLAY2.OVL 0x800929AC-0x8009B4xx: the player actor (set-up, handler, movement states, combos). */
+#include "ovl2.h"
+
+// 0x800929AC
+/* Player file loader: clears the 8 player slots, registers the texture lists, measures the biggest of the 9 player sub files
+ * (name from D_800CF500[i % 3], i / 3 selects the variant) and the 3 sound sub files, allocates that much for D_800D26B8
+ * (fatal when it fails) and reserves SPU memory for the sound files. */
+void PlayerHandler(void)
+{
+    u8 name[8];
+    u16 i;
+    int size;
+    int n;
+
+    for (i = 0; i < 8; i++) {
+        D_800D26C0[i] = 0;
+    }
+    func_8003C23C(5, 0x166, (TexRecord *)D_800CFF44);
+    func_8003C87C(5, 0x100);
+    size = 0;
+    for (i = 0; i < 9; i++) {
+        u16 var = i / 3;
+
+        strcpy((char *)name, D_800CF500 + (u16)(i % 3) * 0x60);
+        name[3] = 0x4D;
+        name[4] = 0;
+        if (var == 1 || var == 2) {
+            name[2] = 0x33;
+        }
+        n = Mcd_GetSubFileSize((u32)D_80061CB0, name);
+        if (size < n) {
+            size = n;
+        }
+    }
+    D_800D26B8 = Memory_Alloc(size);
+    if (D_800D26B8 == 0) {
+        CORE_FAIL(D_8008D184, 0xCB5);
+    }
+    func_8003AC80();
+    size = 0;
+    func_80027864();
+    for (i = 0; i < 3; i++) {
+        strcpy((char *)name, D_800CF500 + i * 0x60);
+        name[3] = 0x58;
+        name[4] = 0;
+        n = Mcd_GetSubFileSize((u32)D_80061CB0, name);
+        if (size < n) {
+            size = n;
+        }
+    }
+    SFX_AllocSpuMemory(size);
+}
+
+// 0x80092BB8
+/* Creates a player slot: `arg` is the wanted slot index, 0xFFFF = the last free one (the loop keeps the last empty entry).
+ * A busy wanted slot or no free slot gives 0xFFFF. Allocates the slot and a second one for func_800C3688 (both queued
+ * in the game list D_800D2AA8[0]), allocates the actor's animation record (func_8002747C, fatal when missing), resets the
+ * actor and its camera link; the first player becomes the current scene object D_800D26F8[0]. Returns the slot index. */
+u16 func_80092BB8(FileCb cb, u32 arg)
+{
+    u32 idx = arg;
+    u32 s3;
+    FileSlot *slot, *slot2;
+    Actor *a;
+    u8 *anim;
+
+    if ((u16)idx == 0xFFFF) {
+        u16 i;
+
+        for (i = 0; i < 8; i++) {
+            if (D_800D26C0[i] == 0) {
+                idx = i;
+            }
+        }
+        s3 = (u16)idx;
+    } else if (D_800D26C0[(u16)idx] == 0) {
+        s3 = (u16)idx;
+    } else {
+        idx = 0xFFFF;
+        s3 = (u16)idx;
+    }
+    if (s3 == 0xFFFF) {
+        return (u16)idx;
+    }
+    slot = func_80050364(cb, 0xF8);
+    if (slot == 0) {
+        return (u16)idx;
+    }
+    slot->flags = (u8)slot->flags | 0x100;
+    slot2 = func_80050364(func_800C3688, -1);
+    func_80050780((void *)D_800D2AA8[0], slot2);
+    func_80050780((void *)D_800D2AA8[0], slot);
+    D_800D26C0[s3] = slot;
+    a = (Actor *)slot->request;
+    FLD16(a, 0x40) = idx;
+    anim = func_8002747C();
+    a->f68 = (u16 *)anim;
+    if (anim == 0) {
+        CORE_FAIL(D_8008D184, 0xD24);
+    }
+    *a->f68 |= 4;
+    func_8009291C(a);
+    func_8003ADEC();
+    FLD32(a, 0x50) = func_800B38FC(a);
+    if (func_80092D70() == 1) {
+        D_800D26F8[0] = (MainScene *)slot;
+    }
+    return (u16)idx;
+}
+
+// 0x80092D70
+/* Counts the used player slots (non-zero entries of D_800D26C0). */
+u16 func_80092D70(void)
+{
+    u16 n = 0;
+    u16 i;
+
+    for (i = 0; i < 8; i++) {
+        if (D_800D26C0[i] != 0) {
+            n++;
+        }
+    }
+    return n;
+}
+
+// 0x80092DBC
+/* Puts the player actor on a start position: resets it, x / z from the position record, y = 0xA28, angle f12, passes
+ * the model of the owner (word 0x50 -> 0x38) to func_800B4268, clears the map cell, runs the map lookup and sets the
+ * block from the kind (f42). */
+void func_80092DBC(Actor *a, StartPos *pos)
+{
+    func_800925EC(a);
+    a->x = pos->x;
+    a->z = pos->z;
+    a->y = 0xA28;
+    a->f12 = pos->rot;
+    func_800B4268(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+    a->cell = -1;
+    Debug_Info_ovl2(0, a, D_8008D1A0);
+    func_80090448_2(a, a->f42);
+}
+
+// 0x80092E4C
+/* Moves every player slot to the start position `pos`: resets the actor, calls func_800CC980 with 0x7F, clears flag 0x40,
+ * forces the state to 0x1D (when it was 5 or more; restarts the animation) and sets / clears flag 0x100 of the first
+ * three actor kinds (set for level 0 and levels 0x10 / 0x11), then runs func_800A0314. */
+void func_80092E4C(u32 level, StartPos *pos)
+{
+    int i;
+    int special = (u16)(level - 0x10) < 2;
+
+    for (i = 0; i < 8; i++) {
+        FileSlot *slot = D_800D26C0[i];
+        Actor *a;
+
+        if (slot == 0) {
+            continue;
+        }
+        a = (Actor *)slot->request;
+        func_80092DBC(a, pos);
+        func_800CC980(a, 0x7F);
+        a->f58 &= ~0x40;
+        if (slot->state >= 5) {
+            slot->state = 0x1D;
+            func_8002760C((u8 *)a->f68);
+        }
+        if ((u16)level == 0 || special) {
+            D_800CF4E8[0].f2C |= 0x100;
+            D_800CF4E8[2].f2C |= 0x100;
+            D_800CF4E8[1].f2C |= 0x100;
+        } else {
+            D_800CF4E8[0].f2C &= ~0x100;
+            D_800CF4E8[2].f2C &= ~0x100;
+            D_800CF4E8[1].f2C &= ~0x100;
+        }
+        func_800A0314();
+    }
+}
+
+// 0x80092FA8
+/* Height and facing bookkeeping of the player `a`: the floor heights above / below it (from the tile record, 0xFA when
+ * it stands on none) go to D_800D28CA / D_800D28C9 in units of 32; when the drop is more than 0x800 and the other
+ * actor (`player`) is not flagged 2 it calls func_80041188 (and the sound func_800430C0 with 0x4B or 0xC); the facing in
+ * quarter turns goes to D_800D28CB; flags 2 / 4 / 1 of the player become bits 4 / 2 / 8 of D_800D29A8. */
+void func_80092FA8(Actor *player, int unused, Actor *a)
+{
+    int top = 0xFA;
+    int bottom;
+    u16 drop;
+
+    if (a->tile != 0) {
+        top = MsgOffset3(a->tile, a->x, a->y);
+        bottom = func_800338DC(a->tile, a->x, a->y);
+    } else {
+        bottom = 0;
+    }
+    D_800D28CA = (top - a->y) >> 5;
+    D_800D28C9 = (a->y - bottom) >> 5;
+    drop = 0;
+    if (top - bottom >= 0x801) {
+        drop = (player->f58 & 2) == 0;
+    }
+    if (D_8007C724[0] & 0x80) {
+        func_80041188(drop);
+    }
+    func_800430C0(drop ? 0x4B : 0xC);
+    D_800D28CB = (int)((a->f12 + 0x200) & 0xFFF) >> 10;
+    if (player->f58 & 2) {
+        D_800D29A8[0] |= 4;
+    } else {
+        D_800D29A8[0] &= ~4;
+    }
+    if (player->f58 & 4) {
+        D_800D29A8[0] |= 2;
+    } else {
+        D_800D29A8[0] &= ~2;
+    }
+    if (player->f58 & 1) {
+        D_800D29A8[0] |= 8;
+    } else {
+        D_800D29A8[0] &= ~8;
+    }
+}
+
+// 0x800931B4
+/* Counts down the timer byte 0x8A of the actor while flag 0x10000 is set; at zero it clears flags 0x10000 and 0x80 and
+ * bit 3 of its animation flags. */
+void func_800931B4(Actor *a)
+{
+    if (a->f58 & 0x10000) {
+        if (--FLD8(a, 0x8A) == 0) {
+            a->f58 = a->f58 & ~0x10000 & ~0x80;
+            *a->f68 &= ~8;
+        }
+    }
+}
+
+// 0x8009321C
+/* Damage / heal step of the player (the scene object's actor): `amount` is taken off the counter f8C; when it runs
+ * out (and the kind's reserve def->f24 is empty) bit 5 of D_800D29A8 is cleared and the reserve is topped up to 1, the
+ * overflow is taken off def->f24 and, when that reaches zero, the pair def->f30 moves to def->f34. */
+void func_8009321C(int amount)
+{
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+    ActorDef *def = p->def;
+    int rest = amount;
+    s16 cur = p->f8C;
+    s16 t;
+
+    if (cur > 0 && (s16)amount > 0) {
+        rest = cur - amount;
+        p->f8C = rest;
+        if ((s16)rest > 0) {
+            rest = 0;
+        } else {
+            p->f8C = 0;
+            D_800D29A8[0] &= ~0x20;
+            if (def->f24 == 0) {
+                def->f24 = 1;
+                rest = 1;
+            } else {
+                rest = -rest;
+            }
+        }
+    }
+    t = def->f24;
+    if (t > 0 && (s16)rest > 0) {
+        int n = t - rest;
+
+        def->f24 = n;
+        if ((s16)n <= 0) {
+            u32 v = def->f30;
+
+            def->f24 = 0;
+            def->f30 = 0;
+            def->f34 = v;
+        }
+    }
+}
+
+// 0x800932E4
+/* Per-frame status of the player actor `a` (its state machine is `f`, `p` is passed on to the sound calls): follows the
+ * level-wide counters D_800D26B0.. (a 20-frame tick that raises the energy def->b26 on level 0x20, the 'hurt' timers
+ * 5C / 5D / 5E that restore the three colour bytes, the hit flash counter f48 / f94), keeps the model flags of
+ * entries 0 and 6, mirrors D_800D291B / D_800D292E into the kind record and finally runs func_800931B4. */
+void func_800932E4(Actor *a, Fsm *f, const s32 *p)
+{
+    ActorDef *def = a->def;
+    u8 cur = D_800D28C6;
+    u8 sel;
+    int hits;
+    int i;
+    struct ModelEntry *m;
+
+    if (cur != D_800CFF74) {
+        D_800D26B0 = 0;
+        D_800CFF74 = cur;
+        if ((a->f58 & 0x10000000) && !(cur & 1)) {
+            func_8004215C(p, 0x1F, 0, 0x96);
+        }
+        if (def->b26 >= 0x65) {
+            def->b26--;
+        }
+        if ((a->f58 & 0x18) && def->b26 < 0x65) {
+            a->f58 &= ~0x18;
+            def->b1F = def->b1C;
+            def->b20 = def->b1D;
+            def->b21 = def->b1E;
+        }
+        if (a->b5C != 0 && --a->b5C == 0) {
+            def->b1F = def->b1C;
+        }
+        if (a->b5D != 0 && --a->b5D == 0) {
+            def->b20 = def->b1D;
+        }
+        if (a->b5E != 0 && --a->b5E == 0) {
+            def->b21 = def->b1E;
+        }
+        if ((a->f58 & 0x200000) && !(D_800CFF74 & 1)) {
+            PUSHW(f, f->state);
+            PUSHW(f, 1);
+            func_8009A7F0(f, a, 0xC);
+        }
+    }
+    D_800D26B2++;
+    if (D_800D28C7[0] == 0x20 && (u8)D_800D26B2 % 20 == 0 && def->b26 < 100 && !(a->f58 & 2)) {
+        def->b26++;
+    }
+    if (a->f58 & 2) {
+        int go = 1;
+
+        if (FLD16(a, 0x48) != 0) {
+            FLD16(a, 0x48)--;
+            go = FLD16(a, 0x48) == 0;
+        }
+        if (go && !(a->def->f30 & 1)) {
+            FLD16(a, 0x48) = 10;
+            PUSHW(f, f->state);
+            PUSHW(f, 1);
+            func_8009A7F0(f, a, 0xC);
+        }
+    }
+    D_800D26B0++;
+    sel = (u8)D_800D26B0;
+    sel = ((int)sel * 18) / 60;
+    hits = 0;
+    if (sel != D_800D26B1) {
+        hits = 0x40;
+        if (sel == 0 || sel == 3) {
+            hits = 0x60;
+        }
+        if (sel == 0) {
+            hits |= 0x10;
+        }
+        D_800D26B1 = sel;
+    }
+    i = 0;
+    if ((u8)hits != 0 && def->f30 != 0 && !(a->f58 & 4)) {
+        u8 k;
+
+        for (k = 0; k < 16; k++) {
+            if ((def->f30 & (1 << k)) && (hits & D_800CF0A8[k])) {
+                i++;
+            }
+        }
+    }
+    if (a->f94 > 0) {
+        s16 v = a->f94 - 2;
+
+        a->f94 = v;
+        if (v <= 0) {
+            a->f94 = 0;
+            if (a->f4C != 0) {
+                func_80041E20(p, 0x30);
+                *(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) &= ~0x4000;
+                D_800D29A8[0] &= ~0x20;
+            }
+        }
+    }
+    func_8009321C((s16)i);
+    if (a->f46 < 0xFFFF) {
+        a->f46++;
+    }
+    DEF8(def, 0x4B) = D_800D291B;
+    if (D_800D291B != 0) {
+        def->f28 |= 0x80000;
+    } else {
+        def->f28 &= ~0x80000;
+    }
+    DEF8(def, 0x4F) = D_800D292E;
+    if (D_800D292E != 0) {
+        def->f2C |= 2;
+    } else {
+        def->f2C &= ~2;
+    }
+    m = Models_GetEntry(0);
+    Core_Flags &= ~0x180;
+    FLD16(m, 2) &= ~1;
+    if ((D_800D28C8[0] & 3) == 1 && DEF8(def, 0x4C) != 0) {
+        Core_Flags |= 0x80;
+    }
+    if ((D_800D28C8[0] & 3) != 0 && DEF8(def, 0x4D) != 0) {
+        Core_Flags |= 0x100;
+        FLD16(m, 2) |= 1;
+    }
+    m = Models_GetEntry(6);
+    if (def->f30 & 1) {
+        FLD16(m, 2) = (FLD16(m, 2) | 1) & ~2;
+    } else {
+        FLD16(m, 2) = (FLD16(m, 2) & ~1) | 2;
+    }
+    if (def->b27 == 0xE) {
+        FLD16(m, 2) |= 8;
+    } else {
+        FLD16(m, 2) &= ~8;
+    }
+    if (def->f30 & 0xC0) {
+        FLD16(m, 2) = (FLD16(m, 2) | 0xC0) & ~0x20;
+    } else {
+        u32 fl = FLD16(m, 2) & ~0x80;
+        u32 t = a->f58 & 0x2020;
+
+        if (t == 0x20 || t == 0x2000) {
+            FLD16(m, 2) = (fl | 0x40) & ~0x20;
+        } else {
+            FLD16(m, 2) = (fl | 0x20) & ~0x40;
+        }
+    }
+    switch (def->b27) {
+    case 9: case 11: case 12: case 13: case 15: case 18:
+        FLD16(m, 2) |= 4;
+        break;
+    default:
+        FLD16(m, 2) &= ~4;
+        break;
+    }
+    func_800931B4(a);
+}
+
+// 0x800939DC
+/* Empties the energy counter f8C of the actor and, when the kind has no reserve def->f24 left, moves the pair def->f30 to def->f34. */
+void func_800939DC(Actor *a)
+{
+    ActorDef *def = a->def;
+
+    a->f8C = 0;
+    if (def->f24 <= 0) {
+        u32 v = def->f30;
+
+        def->f30 = 0;
+        def->f34 = v;
+    }
+}
+
+// 0x80093A08
+/* Loads and sets up the player files for the scene object `scene` in mode `mode` (bits 0..1 = character 0..3, bit 2 =
+ * set the Core_Flags selection bits 0x10 / 0x20 / 0x800 by the character): keeps the saved parts of the kind record
+ * (bytes 0x38..0x4D except 0x3F00 mask bits ... and 0x4E.. except 0xE0 mask bits, the colour bytes and f24), loads
+ * the player sub file named by D_800CF500[character] with the variants 'T' (model, size must be positive) and 'M'
+ * (shared buffer D_800D26B8), sets up the animation records, restores the saved bytes and selects the animation
+ * mode byte 0xA by the character (0 -> 1, 1 -> 3, 2 -> 2). */
+void Player_Setup(void *scene, int mode)
+{
+    Actor *a = (Actor *)((MainScene *)scene)->field38;
+    u8 *anim = (u8 *)a->f68;
+    void *obj = *(void **)((u8 *)FLDP(a, 0x50) + 0x38);
+    int ch = mode & ~4;
+    u8 name[8];
+    u8 save1[22];
+    u8 save2[16];
+    u16 i;
+    u32 keepA, keepB;
+    u8 b22, b23;
+    u16 h24;
+    int size;
+    u8 *buf;
+
+    D_800D2A94[0] &= ~0x1000;
+    Core_Flags &= ~0x30;
+    if ((mode >> 2) & 1) {
+        int m = (s16)ch;
+
+        if (m == 2) {
+            Core_Flags |= 0x10;
+        }
+        if (m == 1) {
+            Core_Flags |= 0x20;
+        }
+        if (m == 0) {
+            Core_Flags |= 0x800;
+        }
+    }
+    for (i = 0; i < 0x16; i++) {
+        if (!((1 << i) & 0x3F00)) {
+            save1[i] = DEF8(a->def, 0x38 + i);
+        }
+    }
+    for (i = 0; i < 0x10; i++) {
+        if (!((1 << i) & 0xE0)) {
+            save2[i] = DEF8(a->def, 0x4E + i);
+        }
+    }
+    keepA = a->def->f28 & ~0x3F00;
+    keepB = a->def->f2C & ~0xE0;
+    b22 = a->def->b22;
+    b23 = a->def->b23;
+    h24 = a->def->f24;
+    strcpy((char *)name, D_800CF500 + (s16)ch * 0x60);
+    name[3] = 0x58;
+    name[4] = 0;
+    SFX_Setup(0, name, 2);
+    func_8003C7EC(5);
+    func_800B42B8(obj);
+    if (D_800D28C3[0] == 2) {
+        name[2] = 0x33;
+    }
+    name[3] = 0x54;
+    size = Mcd_GetSubFileSize((u32)D_80061CB0, name);
+    if (size <= 0) {
+        CORE_FAIL(D_8008D184, 0x10A4);
+    }
+    buf = Memory_Alloc(size);
+    if (buf == 0) {
+        CORE_FAIL(D_8008D184, 0x10A7);
+    }
+    if (Asset_Setup_2(D_80061CB0, buf, name) != 0) {
+        CORE_FAIL(D_8008D184, 0x10AA);
+    }
+    IFF_Setup(buf, (const IffChunkDef *)D_80062954, 0);
+    func_8003ADEC();
+    func_8002786C();
+    if (anim == 0) {
+        CORE_FAIL(D_8008D184, 0x10B8);
+    }
+    func_8002760C(anim);
+    name[3] = 0x4D;
+    if (Asset_Setup_2(D_80061CB0, D_800D26B8, name) != 0) {
+        CORE_FAIL(D_8008D184, 0x10C0);
+    }
+    IFF_Setup(D_800D26B8, (const IffChunkDef *)D_80062920, 0);
+    IFF_Setup(D_800D26B8, (const IffChunkDef *)D_80061BDC, 0);
+    Actors_Empty();
+    D_800D28C8[0] = ch;
+    if (D_800D28C7[0] == 2 || D_800D28C7[0] == 9) {
+        func_80040100();
+        func_8003FF00(D_800D28C7[0]);
+    }
+    func_800926A0((u32)a, D_800D28C8[0] & 3);
+    for (i = 0; i < 0x16; i++) {
+        if (!((1 << i) & 0x3F00)) {
+            DEF8(a->def, 0x38 + i) = save1[i];
+        }
+    }
+    for (i = 0; i < 0x10; i++) {
+        if (!((1 << i) & 0xE0)) {
+            DEF8(a->def, 0x4E + i) = save2[i];
+        }
+    }
+    a->def->f28 |= keepA;
+    a->def->f2C |= keepB;
+    a->def->b22 = b22;
+    a->def->b23 = b23;
+    a->def->f24 = h24;
+    switch (D_800D28C8[0] & 3) {
+    case 0:
+        anim[0xA] = 1;
+        break;
+    case 1:
+        anim[0xA] = 3;
+        break;
+    case 2:
+        anim[0xA] = 2;
+        break;
+    }
+    func_800B31FC();
+    func_800B3FA8(obj);
+    func_8009CA20(0);
+    FLD32(a, 0x6C) = 0;
+    Asset_Clean_Data(buf);
+}
+
+// 0x80093FF4
+/* Runs Player_Setup with mode `mode` for every player slot, but only while at most one player exists. */
+void func_80093FF4(int mode)
+{
+    s16 i;
+
+    if (func_80092D70() < 2) {
+        for (i = 0; i < 8; i++) {
+            if (D_800D26C0[i] != 0) {
+                Player_Setup(D_800D26C0[i], (s16)mode);
+            }
+        }
+    }
+}
+
+/* Pad test of the script commands: true when the pad word `held` has the button mask of function key `k`. */
+#define PAD_KEY(held, k) ((D_80082B46[7 + D_8008D158[k]] & (held)) != 0)
+/* Script step helpers. */
+#define SCRIPT_NEXT(r, adv) do { (r)->pc = (u16 *)((u8 *)(r)->pc + (adv)); } while (0)
+
+// 0x80094088
+/* Interpreter of the player's combo scripts: `base` is an array of 0x20 byte records (ScriptRec, ended by a record that
+ * starts with the word 0x600). Every record runs its commands (high byte = opcode, low byte / low 5 bits = operand)
+ * until one of them stops it for this frame: 0x100 / 0xD00 wait for a key on the pressed-pad word (0xD00 also accepts
+ * the analog stick), 0x300 / 0xE00 the same for the held-pad word, 0x400 a key that is not on the second word, 0x200
+ * sets the wait counter, 0x500 calls the handler D_800CF608[operand](actor, a1, a2), 0x600 ends and rewinds the record,
+ * 0x700 sets the loop point, 0x800 jumps to it, 0x900 / 0xB00 jump to another record, 0xA00 waits for a key, 0xC00 ends
+ * the whole interpreter, 0xF00 / 0x1000 test bit `operand` of the actor's flag word, 0x1100 / 0x1200 set / clear it. */
+void func_80094088(Actor *actor, int a1, int a2, ScriptRec *base)
+{
+    ScriptRec *r = base;
+    u16 *pad = D_80082B46;
+
+    if (r->cmd[0] == 0x600) {
+        return;
+    }
+    do {
+        int go;
+
+        if (r->pc == 0) {
+            r->pc = (u16 *)r;
+            r->loop = (u16 *)r;
+            r->wait = 0;
+        }
+        if (r->wait != 0) {
+            r->wait--;
+        }
+        go = 1;
+        do {
+            u16 *pc = r->pc;
+            u32 op = *pc;
+            u32 hi = op & 0xFF00;
+            u32 lo = op & 0xFF;
+            u32 lo5 = op & 0x1F;
+            int cond;
+            int stop;     /* 1 = the command did not pass: wait here, rewind the record when no wait is pending */
+
+            stop = 0;
+            switch (hi) {
+            case 0x100:
+            case 0xD00:
+                if (!PAD_KEY(pad[1], lo5)) {
+                    cond = 1;
+                } else {
+                    cond = 0;
+                    if (hi == 0xD00) {
+                        u8 *st = (u8 *)pad;
+
+                        switch (lo5) {
+                        case 1:
+                            cond = st[9] >= 0xB1 && (D_800629F4 & 2) == 0;
+                            break;
+                        case 0:
+                            cond = st[9] < 0x50 && (D_800629F4 & 1) == 0 ? 1 : 0;
+                            break;
+                        case 2:
+                            cond = st[8] < 0x50 && (D_800629F4 & 4) == 0;
+                            break;
+                        case 3:
+                            cond = st[8] >= 0xB1 && (D_800629F4 & 8) == 0;
+                            break;
+                        }
+                    }
+                }
+                if (cond) {
+                    SCRIPT_NEXT(r, 2);
+                    r->wait = 0;
+                } else {
+                    stop = 1;
+                }
+                break;
+            case 0x200:
+                r->wait = lo;
+                SCRIPT_NEXT(r, 2);
+                break;
+            case 0x300:
+            case 0xE00:
+                if (!PAD_KEY(pad[0], lo5)) {
+                    cond = 1;
+                } else {
+                    cond = 0;
+                    if (hi == 0xE00) {
+                        u8 *st = (u8 *)pad;
+
+                        switch (lo5) {
+                        case 1:
+                            cond = st[9] >= 0xB1;
+                            break;
+                        case 0:
+                            cond = st[9] < 0x50;
+                            break;
+                        case 2:
+                            cond = st[8] < 0x50;
+                            break;
+                        case 3:
+                            cond = st[8] >= 0xB1;
+                            break;
+                        }
+                    }
+                }
+                if (cond) {
+                    SCRIPT_NEXT(r, 2);
+                    r->wait = 0;
+                } else {
+                    stop = 1;
+                }
+                break;
+            case 0x400:
+                if (!PAD_KEY(pad[2], lo5)) {
+                    r->pc = (u16 *)((u8 *)pc + 2);
+                    r->wait = 0;
+                } else {
+                    stop = 1;
+                }
+                break;
+            case 0x500:
+                D_800CF608[lo](actor, a1, a2);
+                SCRIPT_NEXT(r, 2);
+                break;
+            case 0x600:
+                go = 0;
+                r->pc = (u16 *)r;
+                r->loop = (u16 *)r;
+                r->wait = 0;
+                break;
+            case 0x700:
+                r->pc = (u16 *)((u8 *)pc + 2);
+                r->loop = r->pc;
+                break;
+            case 0x800:
+                go = 0;
+                r->wait = 0;
+                r->pc = r->loop;
+                break;
+            case 0x900:
+                go = 0;
+                r->wait = 0;
+                r->pc = r->loop;
+                r = (ScriptRec *)((u8 *)r + lo * 0x20 - 0x1020);
+                break;
+            case 0xA00:
+                if (pad[0] & pad[7 + D_8008D158[lo5]]) {
+                    r->pc = (u16 *)((u8 *)pc + 2);
+                    r->wait = 0;
+                } else {
+                    stop = 1;
+                }
+                break;
+            case 0xB00:
+                go = 0;
+                r->wait = 0;
+                r->pc = r->loop;
+                r = (ScriptRec *)((u8 *)base + lo * 0x20 - 0x20);
+                break;
+            case 0xC00:
+                r->pc = (u16 *)r;
+                r->wait = 0;
+                r->loop = r->pc;
+                return;
+            case 0xF00:
+                if ((actor->f58 & (1 << lo)) == (1u << lo)) {
+                    r->pc = (u16 *)((u8 *)pc + 2);
+                    r->wait = 0;
+                } else {
+                    go = 0;
+                }
+                break;
+            case 0x1000:
+                if ((actor->f58 & (1 << lo)) == 0) {
+                    r->pc = (u16 *)((u8 *)pc + 2);
+                    r->wait = 0;
+                } else {
+                    go = 0;
+                }
+                break;
+            case 0x1100:
+                actor->f58 |= 1 << lo;
+                SCRIPT_NEXT(r, 2);
+                break;
+            case 0x1200:
+                actor->f58 &= ~(1 << lo);
+                SCRIPT_NEXT(r, 2);
+                break;
+            default:
+                break;
+            }
+            if (stop) {
+                go = 0;
+                if (r->wait == 0) {
+                    r->pc = (u16 *)r;
+                    r->loop = r->pc;
+                }
+            }
+        } while (go);
+        r = (ScriptRec *)((u8 *)r + 0x20);
+    } while (r->cmd[0] != 0x600);
+}
+
+// 0x800946B4
+/* Analog stick control of the player: while the camera mode word 0x86 is 0x4B the stick bytes D_80082B4F / D_80082B4E
+ * (outside the dead zone 0x50..0xB0, scaled by 100 / 80 and D_800CFF04 / D_800CFF08) move the actor's halfwords f34 / f36.
+ * Otherwise a pressed key of D_80082B7A starts the walk handler by the stick direction: func_80095BCC / 80095554
+ * (or the f58 & 2 variants func_80095AC8 / 80095B4C). */
+void func_800946B4(Actor *a, s16 *a1, int a2)
+{
+    u8 sy = D_80082B4E;
+    u8 sx = D_80082B4F;
+    u8 sz = D_80082B51;
+    Actor *cam = GsGetWorkBase_ovl2();
+
+    if (FLD16(cam, 0x86) == 0x4B) {
+        if (sx > 0xB0) {
+            s16 t = (100 * (sx - 0xB0)) / 80;
+
+            a->f34 += (D_800CFF04 * t) / 100;
+        } else if (sx < 0x50) {
+            s16 t = (100 * (0x50 - sx)) / 80;
+
+            a->f34 -= (D_800CFF04 * t) / 100;
+        }
+        if (sy > 0xB0) {
+            s16 t = (100 * (sy - 0xB0)) / 80;
+
+            a->f36 -= (D_800CFF08 * t) / 100;
+        } else if (sy < 0x50) {
+            s16 t = (100 * (0x50 - sy)) / 80;
+
+            a->f36 += (D_800CFF08 * t) / 100;
+        }
+    } else if (D_80082B7A & D_80082B46[0]) {
+        if (!(a->f58 & 2)) {
+            if (sx < 0x50 || sz < 0x50) {
+                func_80095BCC(a, a1, a2);
+            } else if (sx > 0xB0 || sz > 0xB0) {
+                func_80095554(a, a1, a2);
+            }
+        } else {
+            if (sx < 0x50 || sz < 0x50) {
+                func_80095AC8(a, a1, a2);
+            } else if (sx > 0xB0 || sz > 0xB0) {
+                func_80095B4C(a, a1, a2);
+            }
+        }
+    }
+}
+
+// 0x80094A20
+/* Passes the position data of the object a->f60 to func_800C1E74 (unless flags 0x1001000 are set or there is none). */
+void func_80094A20(Actor *a, int b)
+{
+    if (!(a->f58 & 0x1001000)) {
+        u8 *obj = (u8 *)a->f60;
+
+        if (obj != 0) {
+            func_800C1E74(b, *(s16 *)(*(u8 **)(obj + 0x38) + 0x52), D_800CFF00);
+        }
+    }
+}
+
+// 0x80094A78
+/* Step handler of the player in front of the object `b`: unless D_800D26FC is positive, the actor is in a state 0x20 /
+ * 0x2000 or func_80097EC8 reports something, it asks func_800B52C0 for a reaction (with the object's map / tile) and then
+ * starts either the effect func_80038888 (flag 2) or the animation 0x17 (func_80027DC4 with 0x2000). */
+void func_80094A78(Actor *a, Actor *b, int c)
+{
+    u32 t;
+
+    if ((s16)D_800D26FC > 0) {
+        return;
+    }
+    t = a->f58 & 0x2020;
+    if (t == 0x20 || t == 0x2000) {
+        return;
+    }
+    if ((u16)func_80097EC8(a, b, (void *)c, 0) != 0) {
+        return;
+    }
+    func_800B52C0(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
+    if (a->f58 & 2) {
+        func_80038888();
+    } else {
+        func_80027DC4((u8 *)a->f68, 0x17, 0x2000);
+    }
+}
+
+// 0x80094B40
+/* Sets flag 0x20 of the actor and passes the kind's f10 data to func_800433EC. */
+void func_80094B40(Actor *a, int b, int c)
+{
+    a->f58 |= 0x20;
+    func_800433EC(a->def->f10);
+}
+
+// 0x80094B74
+/* Clears flag 0x20 of the actor and passes the kind's f10 data to func_800433EC. */
+void func_80094B74(Actor *a, int b, int c)
+{
+    a->f58 &= ~0x20;
+    func_800433EC(a->def->f10);
+}
+
+// 0x80094BAC
+/* Toggles flag 0x20 of the actor (func_80094B74 / func_80094B40), after the sound 0x15. */
+void func_80094BAC(Actor *a, int b, int c)
+{
+    func_8004209C(0x15);
+    if (a->f58 & 0x20) {
+        func_80094B74(a, b, c);
+    } else {
+        func_80094B40(a, b, c);
+    }
+}
+
+// 0x80094C24
+/* Uses up a spare of the player: without the carried object (f4C) a spare life def->b22 refills the energy f8C to 0x168
+ * and def->b26 to 100 (when energy is empty or def->b26 is below 100), clears flag 0x200000 and moves def->f34 to def->f30
+ * when no reserve is left; with the object a shield charge def->b23 starts the f94 timer (0xC8), sets bit 5 of D_800D29A8 and
+ * marks the object's model (halfword 0x116 bit 0x4000). `b` is the id handed to func_800420E4. */
+void func_80094C24(Actor *a, const s32 *b)
+{
+    ActorDef *def = a->def;
+
+    if (a->f4C == 0) {
+        if (a->f8C > 0 && def->b26 >= 100) {
+            return;
+        }
+        if (def->b22 == 0) {
+            return;
+        }
+        def->b22--;
+        a->f8C = 0x168;
+        if (def->b26 < 100) {
+            def->b26 = 100;
+        }
+        a->f58 &= ~0x200000;
+        func_8004209C(0xC);
+        if (def->f24 == 0) {
+            def->f30 = def->f34;
+        }
+    } else {
+        if (def->b23 == 0) {
+            return;
+        }
+        if (a->f94 != 0) {
+            return;
+        }
+        def->b23--;
+        a->f94 = 0xC8;
+        D_800D29A8[0] |= 0x20;
+        func_8004209C(0xC);
+        func_800420E4(b, 0x30);
+        *(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) |= 0x4000;
+    }
+}
+
+// 0x80094D6C
+/* Counts down the charge byte of the kind's current special (kind byte 0x27, charges at 0x38 + kind; kinds 0xF / 0x12 and
+ * charge 0xFF are infinite); when it reaches zero the special's bit is cleared in the flag word f28. */
+void func_80094D6C(ActorDef *def)
+{
+    u32 k = def->b27;
+
+    if (k == 0xF || k == 0x12) {
+        return;
+    }
+    if (DEF8(def, 0x38 + k) == 0xFF) {
+        return;
+    }
+    DEF8(def, 0x38 + k)--;
+    if (DEF8(def, 0x38 + def->b27) == 0) {
+        def->f28 &= ~(1 << def->b27);
+    }
+}
+
+// 0x80094DD4
+/* Fires the special of the player's current kind (def->b27) at the object `b`: with flag 4 either the throw function
+ * func_800951B8 (button D_80082B58 up) or a new shot (func_800BDDD4 id 0x25); otherwise, when a charge is left and the state
+ * is not 0x20 / 0x2000: with flag 0x40 a shot from the camera / object position (kinds 15, 18 and 19 have their own
+ * actions), without it an animation (kinds 0..2, 7, 8, 10, 21 -> 0x15, 3..6, 9, 11..13 -> 0x2B, 15 / 18 -> 0x4C), a
+ * spawned object (kind 14, id 0xE) or a new slot with func_800BD4EC (kind 20). New slots go to the game list D_800D2A9C and a used
+ * charge is counted down by func_80094D6C. */
+void __builtin_delete_ovl2(Actor *a, Actor *b)
+{
+    FileSlot *s2 = 0;
+    u16 used = 0;
+    ActorDef *def = a->def;
+    u32 f58 = a->f58;
+    u32 k;
+    u32 t;
+
+    if (f58 & 4) {
+        if (!(D_80082B58 & D_80082B46[0])) {
+            func_800951B8(a, b);
+            return;
+        }
+        s2 = func_800BDDD4_actor(b, a, b, 0x25);
+        if (s2 != 0) {
+            func_80050780(D_800D2A9C, s2);
+        }
+        return;
+    }
+    k = def->b27;
+    if (DEF8(def, 0x38 + k) == 0) {
+        return;
+    }
+    t = f58 & 0x2020;
+    if (t == 0x20 || t == 0x2000) {
+        return;
+    }
+    if (f58 & 0x40) {
+        int kind = 0;       /* 0 = shot, 1 = nothing, 2 = special action 0x4C, 3 = func_800BFD78 */
+
+        if (a->f92 == 0) {
+            if (k < 0x14) {
+                switch (k) {
+                case 0: case 1: case 2:
+                    return;
+                case 15: case 18:
+                    kind = 2;
+                    break;
+                case 19:
+                    kind = 3;
+                    break;
+                default:
+                    break;
+                }
+            }
+            if (kind == 3) {
+                func_800BFD78(a, (u8 *)b);
+            } else if (kind == 2) {
+                if (!(a->f58 & 0x800000)) {
+                    func_80027DC4((u8 *)a->f68, 0x4C, 0x1800);
+                    *a->f68 |= 0x80;
+                }
+            } else {
+                Vec3 v;
+                Actor *cam = GsGetWorkBase_ovl2();
+
+                if (FLD16(cam, 0x86) == 0x4B) {
+                    v.x = cam->x;
+                    v.y = cam->y;
+                    v.z = cam->z;
+                } else {
+                    v.x = b->x;
+                    v.z = b->z;
+                    v.y = b->y + 0x338;
+                }
+                used = 1;
+                s2 = func_800BDDD4_actor(b, a, &v, def->b27);
+                a->f92 = 0x14;
+            }
+        }
+    } else if (k < 0x16) {
+        switch (k) {
+        case 0: case 1: case 2: case 7: case 8: case 10: case 21:
+            func_80027DC4((u8 *)a->f68, 0x15, 0x1800);
+            break;
+        case 3: case 4: case 5: case 6: case 9: case 11: case 12: case 13:
+            func_80027DC4((u8 *)a->f68, 0x2B, 0x1800);
+            break;
+        case 14:
+            if (!(a->f58 & 0x100000)) {
+                s2 = func_800BDDD4_actor(b, a, b, 0xE);
+                used = 1;
+            }
+            break;
+        case 15: case 18:
+            if (!(a->f58 & 0x800000)) {
+                func_80027DC4((u8 *)a->f68, 0x4C, 0x1800);
+            }
+            break;
+        case 20:
+            s2 = func_80050364((FileCb)func_800BD4EC, -1);
+            used = 1;
+            break;
+        default:
+            break;
+        }
+    }
+    if (s2 != 0) {
+        func_80050780(D_800D2A9C, s2);
+    }
+    if (used) {
+        func_80094D6C(def);
+    }
+}
+
+// 0x800950BC
+/* Throws a shot from the camera position at the object `b` when the current kind (0..2) has a charge, the actor has flag 0x40
+ * and its f92 delay is zero; the shot goes to the game list, the charge is used up and f92 is set to 0x14. D_800D2FDA gets
+ * the pad word D_80082B4C. */
+void func_800950BC(Actor *a, Actor *b)
+{
+    ActorDef *def = a->def;
+    u32 k;
+
+    D_800D2FDA = D_80082B4C;
+    k = def->b27;
+    if (DEF8(def, 0x38 + k) == 0) {
+        return;
+    }
+    if ((a->f58 & 0x40) && k < 3 && a->f92 == 0) {
+        Vec3 v;
+        Actor *cam = GsGetWorkBase_ovl2();
+        FileSlot *r;
+
+        v.x = cam->x;
+        v.y = cam->y;
+        v.z = cam->z;
+        r = func_800BDDD4_actor(b, a, &v, def->b27);
+        if (r != 0) {
+            func_80050780(D_800D2A9C, r);
+            func_80094D6C(def);
+        }
+        a->f92 = 0x14;
+    }
+}
+
+// 0x800951B8
+/* Starts a shot of type 0x24 from `a` at `b` and queues it in the game list D_800D2A9C. */
+void func_800951B8(Actor *a, Actor *b)
+{
+    FileSlot *s = func_800BDDD4_actor(b, a, b, 0x24);
+
+    if (s != 0) {
+        func_80050780(D_800D2A9C, s);
+    }
+}
+
+// 0x80095200
+/* Toggles flag 0x400 of the actor (after the sound 0x15). */
+void func_80095200(Actor *a)
+{
+    func_8004209C(0x15);
+    a->f58 ^= 0x400;
+}
+
+// 0x8009523C
+/* Starts the animation 0x1F (unless flag 0x800000 or the animation flag 0x800 is set), sets bits 0x2C0 and 0xD00 in the
+ * animation word 0x11B8 and the actor byte 0x89 to 0x14. */
+void func_8009523C(Actor *a)
+{
+    if (!(a->f58 & 0x800000)) {
+        u8 *anim = (u8 *)a->f68;
+
+        if (!(*(u16 *)anim & 0x800)) {
+            func_80027DC4(anim, 0x1F, 0x1800);
+            FLD16(a->f68, 0x11B8) |= 0x2C0;
+            FLD16(a->f68, 0x11B8) |= 0xD00;
+            FLD8(a, 0x89) = 0x14;
+        }
+    }
+}
+
+// 0x800952D0
+/* Like func_8009523C for the animation 0x20 (bits set in the other order, actor byte 0x89 = 0x15). */
+void func_800952D0(Actor *a)
+{
+    if (!(a->f58 & 0x800000)) {
+        u8 *anim = (u8 *)a->f68;
+
+        if (!(*(u16 *)anim & 0x800)) {
+            func_80027DC4(anim, 0x20, 0x1800);
+            FLD16(a->f68, 0x11B8) |= 0xD00;
+            FLD16(a->f68, 0x11B8) |= 0x2C0;
+            FLD8(a, 0x89) = 0x15;
+        }
+    }
+}
+
+// 0x80095364
+/* Handler table entry that calls __builtin_delete_ovl2 with its own arguments. */
+void __builtin_vec_delete_ovl2(Actor *a, Actor *b)
+{
+    __builtin_delete_ovl2(a, b);
+}
+
+// 0x80095384
+/* When the kind has 0x3C or more in its reserve def->f24 and the carried object's counter at 0xF6 is below 0xFA, it
+ * refills the counter to 0xFA, takes 0x3C off the reserve and plays the sound 0xE. */
+void func_80095384(Actor *a)
+{
+    ActorDef *def = a->def;
+    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+
+    if (def->f24 >= 0x3C) {
+        if (*(s16 *)(obj + 0xF6) < 0xFA) {
+            *(s16 *)(obj + 0xF6) = 0xFA;
+            def->f24 -= 0x3C;
+            func_8004209C(0xE);
+        }
+    }
+}
+
+// 0x800953E4
+/* Pushes the carried object forward (halfword 0x11A = 0x5C) when its word 0x124 is at least 0x9E << 12 and the halfword is
+ * within 0x1A of zero; calls func_80042294(b). */
+void func_800953E4(Actor *a, const void *b)
+{
+    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+
+    if (((s32)FLD32(obj, 0x124) >> 12) >= 0x9E) {
+        if ((u16)(FLD16(obj, 0x11A) + 0x1A) < 0x35) {
+            FLD16(obj, 0x11A) = 0x5C;
+            func_80042294(b);
+        }
+    }
+}
+
+// 0x8009544C
+/* Like func_800953E4 but pushes backwards (halfword 0x11A = -0x5C). */
+void func_8009544C(Actor *a, const void *b)
+{
+    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+
+    if (((s32)FLD32(obj, 0x124) >> 12) >= 0x9E) {
+        if ((u16)(FLD16(obj, 0x11A) + 0x1A) < 0x35) {
+            FLD16(obj, 0x11A) = -0x5C;
+            func_80042294(b);
+        }
+    }
+}
+
+// 0x800954B4
+/* Turns the carried object (halfword 0x11A = 0x82, D_800CFF40 = 0xD) when its word 0x124 is at least 0x9E << 12 and the
+ * halfword is within 0x1A of zero; with bit 0 of halfword 0x116 the word 0x124 is also divided by 4. */
+void func_800954B4(Actor *a, const void *b)
+{
+    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+
+    if (((s32)FLD32(obj, 0x124) >> 12) >= 0x9E) {
+        if ((u16)(FLD16(obj, 0x11A) + 0x1A) < 0x35) {
+            FLD16(obj, 0x11A) = 0x82;
+            func_80042294(b);
+            D_800CFF40 = 0xD;
+        }
+        if (FLD16(obj, 0x116) & 1) {
+            FLD32(obj, 0x124) = (s32)FLD32(obj, 0x124) >> 2;
+        }
+    }
+}
+
+// 0x80095554
+/* Player action 'forward' (state 0x1A animation): unless flags 0x8000 / animation flag 0x800 are set or the counter b88 is
+ * above 0x50, it starts the animation 0x1A (rate 0x1000 or 0x1800 depending on flags; by func_800279EC when flag 0x200 is set;
+ * with flag 0x800000 the animation 0x52 and the word 0x1C of `b` is lowered by 0x19 down to -0x19). When the animation
+ * call reports 1, bit 1 of the animation word is set and b88 = 0x50. Always sets flag 0x1000 at the end. */
+void func_80095554(Actor *a, s16 *b, int c)
+{
+    u32 f58 = a->f58;
+    u32 res = 0;
+    u8 *anim;
+
+    if (f58 & 0x8000) {
+        return;
+    }
+    if (a->b88 >= 0x51) {
+        return;
+    }
+    anim = (u8 *)a->f68;
+    if (*(u16 *)anim & 0x800) {
+        return;
+    }
+    if (f58 & 0x800000) {
+        s16 h;
+
+        res = func_80027D7C(anim, 0x52);
+        h = FLD16(b, 0x1C) - 0x19;
+        FLD16(b, 0x1C) = h;
+        if (h < -0x19) {
+            FLD16(b, 0x1C) = -0x19;
+        }
+    } else {
+        u32 t = f58 & 0x8000400;
+        int rate = 0x1000;
+
+        if (t == 0x400 || t == 0x8000000) {
+            rate = 0x1800;
+        }
+        if (a->f58 & 0x200) {
+            func_800279EC(anim, 0x1A, rate);
+        } else {
+            res = func_80027DC4(anim, 0x1A, rate);
+        }
+    }
+    if ((u16)res == 1) {
+        *a->f68 |= 2;
+        a->b88 = 0x50;
+    }
+    a->f58 |= 0x1000;
+}
+
+// 0x800956AC
+/* Player action 'crouch / look' : unless flags 0x800000 / 0x40 are set, with flag 0x100000 it runs func_80096048,
+ * otherwise (b88 below 0x47) it starts the animation 0x2D (rate 0x1C00) and sets b88 = 0x46. */
+void func_800956AC(Actor *a)
+{
+    u32 f58 = a->f58;
+
+    if (f58 & 0x800000) {
+        return;
+    }
+    if (f58 & 0x40) {
+        return;
+    }
+    if (f58 & 0x100000) {
+        func_80096048(a);
+        return;
+    }
+    if (a->b88 < 0x47) {
+        func_80027DC4((u8 *)a->f68, 0x2D, 0x1C00);
+        a->b88 = 0x46;
+    }
+}
+
+// 0x8009572C
+/* Like func_800956AC with the animation 0x2C and func_80096120. */
+void func_8009572C(Actor *a)
+{
+    u32 f58 = a->f58;
+
+    if (f58 & 0x800000) {
+        return;
+    }
+    if (f58 & 0x40) {
+        return;
+    }
+    if (f58 & 0x100000) {
+        func_80096120(a);
+        return;
+    }
+    if (a->b88 < 0x47) {
+        func_80027DC4((u8 *)a->f68, 0x2C, 0x1C00);
+        a->b88 = 0x46;
+    }
+}
+
+// 0x800957AC
+/* Starts the animation 0x46 (rate 0x3800) unless flag 0x800000 is set, sets b88 = 0xF0 and clears the animation flag 0x800. */
+void func_800957AC(Actor *a)
+{
+    if (!(a->f58 & 0x800000)) {
+        func_80027DC4((u8 *)a->f68, 0x46, 0x3800);
+        a->b88 = 0xF0;
+        *a->f68 &= ~0x800;
+    }
+}
+
+// 0x8009580C
+/* Like func_800957AC with the animation 0x45. */
+void func_8009580C(Actor *a)
+{
+    if (!(a->f58 & 0x800000)) {
+        func_80027DC4((u8 *)a->f68, 0x45, 0x3800);
+        a->b88 = 0xF0;
+        *a->f68 &= ~0x800;
+    }
+}
+
+// 0x8009586C
+/* Grab-the-ledge test: when the actor `a` is not in the states 0x140002 and func_8009AFD8 reports nothing, and `b` falls
+ * (f1A above -D_800CFF38) more than 0x100 above the floor (func_80033ACC), it limits the fall speed f1A to 0x19, and (without a
+ * carried object) starts the hang animation 0x4D (rate 0x4000), flag 0x100000, five sound calls on `b`'s position and animation
+ * bits 0x80 / 0x10. */
+void func_8009586C(Actor *a, Actor *b)
+{
+    int d;
+    s16 h;
+    int i;
+
+    if (a->f58 & 0x140002) {
+        return;
+    }
+    if ((u16)func_8009AFD8() != 0) {
+        return;
+    }
+    d = func_80033ACC(b->tile, b->x, b->z);
+    h = b->f1A;
+    if (!(-D_800CFF38 < h)) {
+        return;
+    }
+    if ((s16)(b->y - d) <= 0x100) {
+        return;
+    }
+    b->f1A = h < 0x1A ? h : 0x19;
+    if (a->f4C != 0) {
+        return;
+    }
+    FLD16(a, 0x4A) = 0x400;
+    a->f58 |= 0x100000;
+    *a->f68 &= 0xF7F7;
+    func_80027DC4((u8 *)a->f68, 0x4D, 0x4000);
+    for (i = 0; i < 5; i++) {
+        func_80042354(b);
+    }
+    *a->f68 |= 0x80;
+    *a->f68 |= 0x10;
+}
+
+// 0x800959BC
+/* Landing push: when the tile under `b` has a height limit (byte 5) and `b` is below it, it asks func_800B52C0 for a
+ * reaction; then raises the speed f1A of `b` by 0x16 (at most 0x1E) and sets bit 1 of the animation word. */
+void func_800959BC(Actor *a, Actor *b, int c)
+{
+    u32 lim = b->tile[5];
+    int cond;
+
+    if (lim == 0) {
+        cond = 0;
+    } else {
+        cond = ((b->y + 0x200) >> 5) < (int)lim;
+    }
+    if ((u16)cond) {
+        func_800B52C0(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
+    }
+    b->f1A += 0x16;
+    if (b->f1A >= 0x1F) {
+        b->f1A = 0x1E;
+    }
+    *a->f68 |= 2;
+}
+
+// 0x80095A84
+/* Backwards push: lowers the speed f1A of `b` by 0x16 (at least -0x1E) and sets bit 1 of the animation word. */
+void func_80095A84(Actor *a, Actor *b)
+{
+    b->f1A -= 0x16;
+    if (b->f1A < -0x1E) {
+        b->f1A = -0x1E;
+    }
+    *a->f68 |= 2;
+}
+
+// 0x80095AC8
+/* Starts the animation 0x34 (func_80027D7C), takes the word 0x1C of `b` from func_80092760 (at most 0x33), sets bit 1 of the
+ * animation word and flag 0x1000. */
+void func_80095AC8(Actor *a, s16 *b, int c)
+{
+    b[0xE] = func_80092760(a);
+    if (b[0xE] >= 0x34) {
+        b[0xE] = 0x33;
+    }
+    func_80027D7C((u8 *)a->f68, 0x34);
+    *a->f68 |= 2;
+    a->f58 |= 0x1000;
+}
+
+// 0x80095B4C
+/* Lowers the word 0x1C of `b` by 0x19 (at least -0x19) and starts the animation 0x34; sets bit 1 of the animation word and flag 0x1000. */
+void func_80095B4C(Actor *a, s16 *b, int c)
+{
+    b[0xE] -= 0x19;
+    if (b[0xE] < -0x19) {
+        b[0xE] = -0x19;
+    }
+    func_80027D7C((u8 *)a->f68, 0x34);
+    *a->f68 |= 2;
+    a->f58 |= 0x1000;
+}
+
+// 0x80095BCC
+/* Walk handler: picks the animation 0x27 (flags 0x400 / 0x8000000) or 0x31, the rate comes from func_80092760; with
+ * flag 0x200 it only changes the rate, otherwise (b88 not above 0x50 and animation flag 0x800 clear) it starts the
+ * animation (0x52 and the word 0x1C of `b` raised by 0x33 up to 0x33 with flag 0x800000); when the current animation is one of
+ * the walk ones it sets bit 1, b88 = 0x50 and flag 0x1000. */
+void func_80095BCC(Actor *a, s16 *b, int c)
+{
+    u32 t = a->f58 & 0x8000400;
+    u32 anim;
+    u32 rate;
+    u32 id;
+    u8 *an;
+
+    if (t == 0x400 || t == 0x8000000) {
+        anim = 0x27;
+    } else {
+        anim = 0x31;
+    }
+    if (a->f58 & 0x8000) {
+        return;
+    }
+    rate = func_80092760(a);
+    an = (u8 *)a->f68;
+    if (a->f58 & 0x200) {
+        func_800279EC(an, 0x27, (u16)rate);
+        return;
+    }
+    if (a->b88 < 0x51 && !(*(u16 *)an & 0x800)) {
+        if (a->f58 & 0x800000) {
+            b[0xE] += 0x33;
+            if (b[0xE] >= 0x34) {
+                b[0xE] = 0x33;
+            }
+            func_80027D7C(an, 0x52);
+        } else {
+            func_80027DC4(an, anim, (u16)rate);
+        }
+    }
+    id = *(u16 *)(a->f68 + 1);
+    if (id == 0x27 || id == 0x31 || id == 0x52) {
+        *a->f68 |= 2;
+        a->b88 = 0x50;
+        a->f58 |= 0x1000;
+    }
+}
+
+// 0x80095D44
+/* Turning with the analog stick: while a pad key of D_80082B7A is held (and the animation is not 0x4C / 0x1C) the stick byte
+ * D_80082B4E outside its dead zone gives a signed turn command, scaled by 100 / 80, squared with its sign, divided by 100 and
+ * multiplied by the turn limit D_800CFEFC (3 / 4 of it and of the turn speed f3C while the animation is 0x27); the speed f3C is
+ * set from it (clamped to +-limit), the angle f12 of `b` turns by it (mod 0x1000) and, without a stick command, f3C decays by
+ * D_800CFEF4 towards zero. */
+void func_80095D44(Actor *a, Actor *b)
+{
+    u32 id;
+    int t1 = 0;
+    int v1;
+    int lim;
+    int a0;
+    int h;
+    u8 stk;
+
+    id = *(u16 *)(a->f68 + 1);
+    if (!(D_80082B7A & D_80082B46[0])) {
+        return;
+    }
+    if (id == 0x4C || id == 0x1C) {
+        return;
+    }
+    stk = D_80082B4E;
+    if (!(a->f58 & 0x40)) {
+        if (stk > 0xB0) {
+            t1 = 0xB0 - stk;
+            a->f3C = 0;
+        } else if (stk < 0x50) {
+            t1 = 0x50 - stk;
+            a->f3C = 0;
+        }
+    }
+    lim = D_800CFEFC;
+    if (id == 0x27) {
+        v1 = (3 * a->f3C) / 4;
+        lim = (3 * lim) / 4;
+    } else {
+        v1 = a->f3C;
+    }
+    a0 = (s16)t1;
+    if (a0 != 0) {
+        int sq;
+        int q;
+
+        t1 = (100 * a0) / 80;
+        a0 = (s16)t1;
+        if (a0 >= 0) {
+            sq = a0 * a0;
+        } else {
+            sq = a0 * -a0;
+        }
+        q = sq / 100;
+        v1 = ((s16)lim * q) / 100;
+    }
+    a0 = (s16)v1;
+    if (a0 >= 0) {
+        if ((s16)lim < a0) {
+            v1 = lim;
+        }
+    } else if (a0 < -(s16)lim) {
+        v1 = -lim;
+    }
+    if ((s16)t1 == 0) {
+        a->f3C = v1;
+    }
+    b->f12 = (b->f12 + v1) & 0xFFF;
+    h = a->f3C;
+    if (h != 0) {
+        if (h < 0) {
+            a->f3C = h + D_800CFEF4;
+            if ((s16)a->f3C > 0) {
+                a->f3C = 0;
+            }
+        } else {
+            a->f3C = h - D_800CFEF4;
+            if ((s16)a->f3C < 0) {
+                a->f3C = 0;
+            }
+        }
+    }
+}
+
+// 0x80095F98
+/* Starts the animation 0x46 (rate 0x3800) while b88 is below 0xF0 and flags 0x8200 are clear; when that call reports a start it sets animation bit 0x2000, clears 0x800, starts it again and sets b88 = 0xF0. */
+void func_80095F98(Actor *a)
+{
+    if (a->b88 < 0xF0 && !(a->f58 & 0x8200)) {
+        if ((u16)func_80027DC4((u8 *)a->f68, 0x46, 0x3800) != 0) {
+            *a->f68 |= 0x2000;
+            *a->f68 &= ~0x800;
+            func_80027DC4((u8 *)a->f68, 0x46, 0x3800);
+            a->b88 = 0xF0;
+        }
+    }
+}
+
+// 0x80096040
+/* Clears the byte 0x8B (turn ramp) of the actor. */
+void func_80096040(Actor *a)
+{
+    FLD8(a, 0x8B) = 0;
+}
+
+// 0x80096048
+/* Left turn ramp: sets flag 0x1000000 and, unless the flags 0x42 equal 0x40, counts the signed ramp byte 0x8B down to -0x14 and
+ * sets the turn speed f3C by it: -D_800CFEF8 / 0 / D_800CFEF8 for ramp values -4..4, D_800CFEF0 * ramp / 4 below -4. */
+void func_80096048(Actor *a)
+{
+    s8 v;
+
+    a->f58 |= 0x1000000;
+    if ((a->f58 & 0x42) == 0x40) {
+        return;
+    }
+    v = FLD8(a, 0x8B);
+    if (v > 0) {
+        FLD8(a, 0x8B) = 0;
+        v = FLD8(a, 0x8B);
+    }
+    if (!(v < -0x13)) {
+        FLD8(a, 0x8B) = v - 1;
+    }
+    v = FLD8(a, 0x8B);
+    if (v < -4) {
+        a->f3C = (s16)(D_800CFEF0 * v) / 4;
+    } else if (v == 0) {
+        a->f3C = 0;
+    } else if (v > 0) {
+        a->f3C = (u16)D_800CFEF8;
+    } else {
+        a->f3C = -D_800CFEF8;
+    }
+}
+
+// 0x80096120
+/* Right turn ramp: mirror image of func_80096048 (ramp byte counts up to 0x14, formula above 4). */
+void func_80096120(Actor *a)
+{
+    s8 v;
+
+    a->f58 |= 0x1000000;
+    if ((a->f58 & 0x42) == 0x40) {
+        return;
+    }
+    v = FLD8(a, 0x8B);
+    if (v < 0) {
+        FLD8(a, 0x8B) = 0;
+        v = FLD8(a, 0x8B);
+    }
+    if (v < 0x14) {
+        FLD8(a, 0x8B) = v + 1;
+    }
+    v = FLD8(a, 0x8B);
+    if (v < 5) {
+        if (v == 0) {
+            a->f3C = 0;
+        } else if (v > 0) {
+            a->f3C = (u16)D_800CFEF8;
+        } else {
+            a->f3C = -D_800CFEF8;
+        }
+    } else {
+        a->f3C = (s16)(D_800CFEF0 * v) / 4;
+    }
+}
+
+// 0x800961F8
+/* Sets the value h54 to 100, or -100 when the carried object has the model flag 0x800. */
+void func_800961F8(Actor *a)
+{
+    FLD16(a, 0x54) = 0x64;
+    if (a->f4C != 0 && (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800)) {
+        FLD16(a, 0x54) = -0x64;
+    }
+}
+
+// 0x80096230
+/* Mirror of func_800961F8: -100, or 100 with the model flag 0x800. */
+void func_80096230(Actor *a)
+{
+    FLD16(a, 0x54) = -0x64;
+    if (a->f4C != 0 && (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800)) {
+        FLD16(a, 0x54) = 0x64;
+    }
+}
+
+// 0x80096268
+/* Sets the values h54 / h56 of the actor from the stick: h54 = the stick byte D_80082B4E outside its dead zone (0x50..0xB0),
+ * scaled by 100 / 80, negated (and negated again with the carried object's model flag 0x800); h56 = the signed square of the
+ * rate func_80092760 / 100. */
+void func_80096268(Actor *a)
+{
+    int v = 0;
+    int s;
+    int r;
+    u8 stk = D_80082B4E;
+
+    if (stk > 0xB0) {
+        v = (100 * (0xB0 - stk)) / 80;
+    } else if (stk >= 0x50) {
+        ;
+    } else {
+        v = (100 * (0x50 - stk)) / 80;
+    }
+    s = (s16)v;
+    if (s != 0) {
+        int h = (-(100 * s)) / 100;
+
+        FLD16(a, 0x54) = h;
+        if (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800) {
+            FLD16(a, 0x54) = -h;
+        }
+    }
+    r = (s16)func_80092760(a);
+    if (r != 0) {
+        int sq = r >= 0 ? r * r : r * -r;
+
+        FLD16(a, 0x56) = sq / 100;
+    }
+}
+
+// 0x800963B4
+/* Sets h56 of the actor to 100. */
+void func_800963B4(Actor *a)
+{
+    FLD16(a, 0x56) = 0x64;
+}
+
+// 0x800963C0
+/* Sets h56 of the actor to -100. */
+void func_800963C0(Actor *a)
+{
+    FLD16(a, 0x56) = -0x64;
+}
+
+// 0x800963CC
+/* Sets h56 of the actor to -101. */
+void func_800963CC(Actor *a)
+{
+    FLD16(a, 0x56) = -0x65;
+}
+
+// 0x800963D8
+/* Tries to step the object `b` forward (one eighth of the sine table along its heading f12): when the tile there exists, is
+ * not one of the blocking tile kinds and its floor is lower than D_800CFF78 above `b`, the object moves there, the animation
+ * is restarted (func_80027F4C), flag 0x800000 is cleared, the camera is told (func_800AA2EC) and the map lookup runs. */
+void func_800963D8(Actor *a, Actor *b)
+{
+    s32 x = b->x + (D_80062C50[b->f12 & 0xFFF] >> 3);
+    s32 z = b->z + (D_80062C50[(b->f12 + 0x400) & 0xFFF] >> 3);
+    u8 *t = func_800337C8(x, z);
+    u32 k;
+    s32 y;
+
+    if (t == 0) {
+        return;
+    }
+    k = func_80033864(t, x, z) & 0xFF;
+    switch (k) {
+    case 0x0A: case 0x11: case 0x20: case 0x2A: case 0x40: case 0x4A: case 0x51: case 0x60: case 0x6A:
+    case 0x86: case 0x8A: case 0x8C: case 0x91: case 0xAA: case 0xCA: case 0xD1: case 0xEA:
+        return;
+    default:
+        break;
+    }
+    y = func_800338DC(t, x, z);
+    if (!(y - b->y < D_800CFF78)) {
+        return;
+    }
+    b->x = x;
+    b->y = y;
+    b->z = z;
+    func_80027F4C((u8 *)a->f68);
+    a->f58 &= ~0x800000;
+    Debug_Info_ovl2(0, b, D_8008D288);
+    func_80090448_2(b, a->f42);
+    func_800AA2EC((CamBlk *)D_800D2AD4[0]);
+}
+
+// 0x800965E8
+/* Jump start: with flag 0x800000 it steps forward (func_800963D8); otherwise it sets animation bit 8, takes the jump speed
+ * f1A of `b` from D_800CFF28 (half of it times the kind byte 0x20 / 100 plus three quarters, times 107 / 100) and sets flag 0x200. */
+void func_800965E8(Actor *a, Actor *b)
+{
+    int d;
+    int t;
+    int u;
+
+    if (a->f58 & 0x800000) {
+        func_800963D8(a, b);
+        return;
+    }
+    *a->f68 |= 8;
+    d = D_800CFF28;
+    t = ((d / 2) * DEF8(a->def, 0x20)) / 100;
+    u = (3 * d) / 4;
+    b->f1A = (107 * (t + u)) / 100;
+    a->f58 |= 0x200;
+}
+
+// 0x800966D8
+/* Landing / jump decision for the actor `a` standing at `b`: when the floor under `b` is within 0x200, the state is free
+ * (flags 0x100A00 clear, not 0x20 / 0x2000) and b88 is below 0x5B, it sets b88 = 0x5A and either starts the animation 3 (speed f1C of
+ * `b` zero: with the value D_800CFF3C << 8 in the animation block word 0x10E0 and flag 0x200) or runs func_800965E8 and the
+ * animation 0x27; otherwise func_8009586C unless flag 0x100000 is set. */
+void func_800966D8(Actor *a, Actor *b, int c)
+{
+    int d = func_80033ACC(b->tile, b->x, b->z);
+    u32 f58 = a->f58;
+    u32 t;
+
+    if (!(f58 & 0x100A00) && (s16)(b->y - d) < 0x200 && (t = f58 & 0x2020, t != 0x20 && t != 0x2000) && a->b88 < 0x5B) {
+        a->b88 = 0x5A;
+        if (b->f1C == 0) {
+            func_80027D7C((u8 *)a->f68, 3);
+            FLD32(a->f68, 0x10E0) = D_800CFF3C << 8;
+            a->f58 |= 0x200;
+        } else {
+            func_800965E8(a, b);
+            func_800279EC((u8 *)a->f68, 0x27, (u16)func_80092760(a));
+        }
+    } else if (!(a->f58 & 0x100000)) {
+        func_8009586C(a, b);
+    }
+}
+
+// 0x80096814
+/* Clears the animation block word 0x10E0. */
+void func_80096814(Actor *a)
+{
+    FLD32(a->f68, 0x10E0) = 0;
+}
+
+// 0x80096820
+/* Clears flag 0x40 of the actor and calls func_800AA2EC for the camera block D_800D2AD4[0]. */
+void func_80096820(Actor *a)
+{
+    a->f58 &= ~0x40;
+    func_800AA2EC((CamBlk *)D_800D2AD4[0]);
+}
+
+// 0x80096858
+/* Sets flag 0x40 of the actor and calls func_800AA2EC for the camera block D_800D2AD4[0]. */
+void func_80096858(Actor *a)
+{
+    a->f58 |= 0x40;
+    func_800AA2EC((CamBlk *)D_800D2AD4[0]);
+}
+
+// 0x8009688C
+/* Sets flag 0x40 and adds D_800CFF0C to the halfword D_800CF0A4. */
+void func_8009688C(Actor *a)
+{
+    a->f58 |= 0x40;
+    D_800CF0A4[0] += D_800CFF0C;
+}
+
+// 0x800968BC
+/* Sets flag 0x40 and subtracts D_800CFF0C from the halfword D_800CF0A4. */
+void func_800968BC(Actor *a)
+{
+    a->f58 |= 0x40;
+    D_800CF0A4[0] -= D_800CFF0C;
+}
+
+// 0x800968EC
+/* Sets flag 0x40 and adds D_800CFF10 to the second halfword of D_800CF0A4. */
+void func_800968EC(Actor *a)
+{
+    a->f58 |= 0x40;
+    D_800CF0A4[1] += D_800CFF10;
+}
+
+// 0x8009691C
+/* Sets flag 0x40 and subtracts D_800CFF10 from the second halfword of D_800CF0A4. */
+void func_8009691C(Actor *a)
+{
+    a->f58 |= 0x40;
+    D_800CF0A4[1] -= D_800CFF10;
+}
+
+// 0x8009694C
+/* Sets flag 0x40 of the actor. */
+void func_8009694C(Actor *a)
+{
+    a->f58 |= 0x40;
+}
+
+// 0x80096960
+/* Handler table entry that runs func_8009FDE4. */
+void func_80096960(void)
+{
+    func_8009FDE4();
+}
+
+// 0x80096980
+/* Camera pan of the player: the two halfword offsets D_800CF0A4[0..1] decay towards zero by half of D_800CFF0C / D_800CFF10,
+ * are clamped to +-D_800CFF04 / +-D_800CFF08 and added to the halfwords f34 / f36 of the actor `a`, which are then
+ * clamped to D_800CFF18..D_800CFF14 and D_800CFF20..D_800CFF1C. */
+void func_80096980(void *unused1, void *unused2, Actor *a)
+{
+    s16 h;
+    s32 lim, v;
+    int ok;
+    s32 x, y;
+
+    h = D_800CF0A4[0];
+    if (h != 0) {
+        if (h < 0) {
+            D_800CF0A4[0] = h + D_800CFF0C / 2;
+            if ((s16)D_800CF0A4[0] > 0) {
+                D_800CF0A4[0] = 0;
+            }
+        } else {
+            D_800CF0A4[0] = h - D_800CFF0C / 2;
+            if ((s16)D_800CF0A4[0] < 0) {
+                D_800CF0A4[0] = 0;
+            }
+        }
+    }
+    h = D_800CF0A4[1];
+    if (h != 0) {
+        if (h < 0) {
+            D_800CF0A4[1] = h + D_800CFF10 / 2;
+            if ((s16)D_800CF0A4[1] > 0) {
+                D_800CF0A4[1] = 0;
+            }
+        } else {
+            D_800CF0A4[1] = h - D_800CFF10 / 2;
+            if ((s16)D_800CF0A4[1] < 0) {
+                D_800CF0A4[1] = 0;
+            }
+        }
+    }
+    lim = D_800CFF04;
+    h = D_800CF0A4[0];
+    v = -lim;
+    if (v < h) {
+        v = h;
+    }
+    ok = v < lim;
+    x = ok ? v : lim;
+    D_800CF0A4[0] = x;
+    lim = D_800CFF08;
+    h = D_800CF0A4[1];
+    v = -lim;
+    if (v < h) {
+        v = h;
+    }
+    ok = v < lim;
+    y = ok ? v : lim;
+    D_800CF0A4[1] = y;
+    a->f34 += x;
+    a->f36 += y;
+    if (a->f34 < D_800CFF18) {
+        a->f34 = D_800CFF18;
+    }
+    if (D_800CFF14 < a->f34) {
+        a->f34 = D_800CFF14;
+    }
+    if (a->f36 < D_800CFF20) {
+        a->f36 = D_800CFF20;
+    }
+    if (D_800CFF1C < a->f36) {
+        a->f36 = D_800CFF1C;
+    }
+}
+
+// 0x80096BA0
+/* Camera control of the player for the frame: runs the pan func_80096980 and then, by the flags of the actor `a` (0x40 =
+ * look mode, 4 = fixed camera, 1 = ...), selects the camera mode with func_800AA250 (0x51 / 0x4B with the extra camera of
+ * D_800D2AD0 / 0x55 / 0), counts down D_800CFF40 (mode 0x4C), and finally places the camera behind the actor `c`
+ * (func_800A7834 in the states 3 and 0x1D, otherwise func_800A9D98). */
+void func_80096BA0(FileSlot *slot, Actor *a, Actor *c)
+{
+    s16 v1[3];
+    s16 v2[3];
+    u32 f58;
+
+    func_80096980(slot, c, a);
+    f58 = a->f58;
+    if (f58 & 0x40) {
+        if (f58 & 4) {
+            func_800AA250((CamBlk *)D_800D2AD4[0], 0x51);
+        } else {
+            D_800D2A94[0] |= 4;
+            func_800A73C8(D_800D2AD4[0]);
+            func_800AA250((CamBlk *)D_800D2AD4[0], 0x4B);
+            if (D_800D15B8 != 0) {
+                D_800D2A94[0] &= ~4;
+                func_800A73C8((void *)D_800D2AD0);
+            }
+        }
+    } else if (f58 & 4) {
+        func_800AA250((CamBlk *)D_800D2AD4[0], 0);
+    } else {
+        int mode = 0;
+
+        if (Core_Flags & 2) {
+            mode = 0x55;
+        }
+        a->f34 = 0x800;
+        a->f36 = 0x800;
+        a->f38 = 0x800;
+        func_800AA250((CamBlk *)D_800D2AD4[0], mode);
+    }
+    if (D_800CFF40 != 0) {
+        D_800CFF40--;
+        func_800AA250((CamBlk *)D_800D2AD4[0], 0x4C);
+    }
+    if (a->f58 & 1) {
+        func_800AA250((CamBlk *)D_800D2AD4[0], 0x4E);
+    }
+    v1[0] = 0;
+    v1[1] = 0;
+    v1[2] = 0;
+    v2[0] = 0;
+    v2[1] = 0;
+    v2[2] = 0;
+    if (slot->state == 3 || slot->state == 0x1D) {
+        func_800A7834((CamBlk *)D_800D2AD4[0], c, (const u16 *)v1, v2);
+    } else {
+        func_800A9D98_3((s32)c, &a->f34, D_800D1110);
+    }
+}
+
+/* Moves the halfword `h` towards zero by `d` (never past it). */
+#define DECAY16(h, d) do { \
+        s16 _v = (h); \
+        if (_v != 0) { \
+            if (_v < 0) { \
+                (h) = _v + (d); \
+                if ((s16)(h) > 0) { \
+                    (h) = 0; \
+                } \
+            } else { \
+                (h) = _v - (d); \
+                if ((s16)(h) < 0) { \
+                    (h) = 0; \
+                } \
+            } \
+        } \
+    } while (0)
+
+// 0x80096DA4
+/* Physics of the player actor `a` for one frame (`slot` is its state machine): moves it (Actor_MovePlayerActor), drops flag
+ * 0x8000 when it is over its limits, finds the floor height s5 (func_80033ACC, rounded by func_80090994 with flag 0x800000), and
+ * (on the floor kinds 6 / level 0x11) turns the stick vector into the rotation speeds f20 / f24 (clamped to +-0x4D), decays all
+ * speeds by D_800CFEEC, applies gravity to f1A (the flight mode 0x100000 uses D_800CFF24 / D_800CFF30 and the pad key
+ * D_80082B66 for forward speed f1C) and, on landing, clears the air flags, handles the fall height f8E (damage table by the
+ * fall speed: starts the hurt animation 0xC with the damage on the state stack, or the landing animation 0x47) and
+ * reports the new position state to func_800B5054. */
+void func_80096DA4(Fsm *slot, Actor *a)
+{
+    s16 mv = 0;
+    u32 dmg = 0;
+    u8 *tile = a->tile;
+    u32 k;
+    s32 floor;
+    u16 r;
+    MoveOut out;
+    s16 rot[3];
+    int go;
+
+    k = func_80033864(tile, a->x, a->z);
+    if ((a->f58 & 0x900200) == 0x200) {
+        a->f1C = (2 * a->f1C) / 3;
+    }
+    r = Actor_MovePlayerActor((FileSlot *)slot, a, a, &out);
+    func_80098EB4(a);
+    if (a->f58 & 0x8000) {
+        u32 lim = a->tile[5];
+        u32 lvl = D_800D28C7[0];
+        int clear = 0;
+
+        lim = lim ? lim << 5 : 0x1200;
+        if (r == 3) {
+            clear = 1;
+        } else {
+            if ((lvl == 0 || (u8)(lvl - 0x10) < 2) && (int)lim < a->y) {
+                clear = 1;
+            }
+            if (a->tile[5] == 0 && a->y >= 0x2501) {
+                clear = 1;
+            }
+            if (a->f58 & 0x100000) {
+                clear = 1;
+            }
+        }
+        if (clear) {
+            a->f58 &= ~0x8000;
+        }
+    }
+    if (a->tile != 0) {
+        floor = func_80033ACC(a->tile, a->x, a->z);
+        if (a->f58 & 0x800000) {
+            floor = func_80090994(floor);
+        }
+    } else {
+        floor = a->y;
+    }
+    go = 0;
+    if ((u32)(a->y - floor) < 0x28) {
+        if ((k & 0xFF) == 6 || D_800D28C7[0] == 0x11) {
+            if (!(a->def->f30 & 0x10)) {
+                go = 1;
+            }
+        }
+    }
+    if (!go) {
+        DECAY16(a->f20, D_800CFEEC);
+        DECAY16(a->f24, D_800CFEEC);
+    } else {
+        func_8002DF6C(&a->f10, &a->f18, rot);
+        a->f20 = a->f20 + rot[0] / 10;
+        a->f24 = a->f24 + rot[2] / 10;
+        if (a->f20 >= 0x4E) {
+            a->f20 = 0x4D;
+        } else if (a->f20 < -0x4D) {
+            a->f20 = -0x4D;
+        }
+        if (a->f24 >= 0x4E) {
+            a->f24 = 0x4D;
+        } else if (a->f24 < -0x4D) {
+            a->f24 = -0x4D;
+        }
+        DECAY16(a->f20, D_800CFEEC / 3);
+        DECAY16(a->f24, D_800CFEEC / 3);
+    }
+    if ((u16)func_8009B620(a) == 0) {
+        func_80095D44(a, a);
+    }
+    DECAY16(a->f18, D_800CFEEC);
+    DECAY16(a->f1C, D_800CFEEC);
+    FLD16(a, 0x44) = floor;
+    if (a->f58 & 0x100000) {
+        s16 v;
+
+        a->f1A = (u16)a->f1A - (D_800CFF24 >> 2);
+        if (a->f1A < -D_800CFF30) {
+            a->f1A = -D_800CFF30;
+        }
+        if ((D_80082B46[0] & D_80082B66) && D_80082B4F < 0xB1) {
+            a->f1C = (u16)a->f1C + D_800CFF24;
+            v = a->f1C;
+            if (v > D_800CFF30 * 2) {
+                a->f1C = D_800CFF30 * 2;
+            }
+        }
+    } else {
+        a->f1A = (u16)a->f1A - D_800CFF24;
+        if (a->f1A < -D_800CFF2C) {
+            a->f1A = -D_800CFF2C;
+        }
+    }
+    if (a->y >= 0 && (u32)floor < (u32)a->y) {
+        if (a->f8E != 0x7530) {
+            a->f8E = a->f1A;
+        }
+    } else {
+        if (a->f8E == 0x7530) {
+            a->f8E = 0;
+        }
+        if (a->f58 & 0x200) {
+            if (*(u16 *)(a->f68 + 1) != 0x1C) {
+                *a->f68 &= 0xFFE7;
+            }
+            D_800CFF40 = 0;
+        }
+        if (a->f58 & 0x100000) {
+            func_80027F4C((u8 *)a->f68);
+            a->b88 = 0;
+            func_800989F4(a, a);
+            D_800CFF40 = 0;
+        }
+        a->y = floor;
+        a->f22 = 0;
+        a->f1A = 0;
+        a->f58 = a->f58 & ~0x200 & ~0x100000;
+        if (!(a->f58 & 0x40000)) {
+            if ((u16)func_80034F94(a) == 0) {
+                s16 h = a->f8E;
+
+                if (h < -0x186) {
+                    dmg = 0x64;
+                } else if (h < -0x177) {
+                    dmg = 0x50;
+                } else if (h < -0x159) {
+                    dmg = 0x28;
+                } else if (h < -0x14A) {
+                    dmg = 0x14;
+                } else if (h < -0x12C) {
+                    dmg = 0xA;
+                } else if (h < -0x10E) {
+                    dmg = 5;
+                }
+                if (a->f8E < -0x66) {
+                    mv = 2;
+                    if ((u16)dmg != 0) {
+                        func_80027D7C((u8 *)a->f68, 0xC);
+                        *a->f68 |= 0x80;
+                        PUSHW(slot, slot->state);
+                        PUSHW(slot, (u16)dmg);
+                        func_8009A7F0(slot, a, 0xC);
+                        func_8009B74C(0, 0xA, 0x40, 0x80, 0, 0, 0, 0);
+                    } else if (!(a->f58 & 0x1000)) {
+                        func_80027DC4((u8 *)a->f68, 0x47, 0x1800);
+                    }
+                }
+            }
+        }
+        a->f8E = a->f1A;
+    }
+    func_800B5054((FileSlot *)slot, a->y == floor ? a->f3E : (a->f3E | 0x800), (u8)(mv + FLD8(a, 0x42)), tile, a->tile, a->map);
+}
+
+// 0x80097724
+/* Update of one effect particle `p` (a 0x2C byte record, called by the list walker func_800CB164): on its first call (flag 4
+ * of the flags halfword clear) it takes its start offsets from the player's animation block through the model entry 6, rotates
+ * them with the player's angles and sets its life; every call decays the speeds f1C / f20, jitters the colour bytes and the
+ * offsets by random numbers (minus the player's last step D_800D26A0 / A4 / A8), and asks the map (func_80034B74) whether the
+ * particle's position is inside the floor. Returns that result. */
+u32 func_80097724(Particle *p)
+{
+    Actor *player = (Actor *)D_800D26F8[0]->field38;
+    u8 *t;
+    Vec3 pos;
+
+    if (!(p->flags & 4)) {
+        struct ModelEntry *m;
+        u8 *an;
+        s16 idx;
+        int d;
+
+        p->f1C = 0;
+        p->f1E = 0;
+        p->f20 = 0;
+        m = Models_GetEntry(6);
+        idx = *(s16 *)((u8 *)m->arr6 + 0xC);
+        an = (u8 *)player->f68;
+        p->z = *(u16 *)(an + idx * 2 + 0x5E8);
+        p->x = *(u16 *)(an + 0x20 + (s16)(idx * 2) * 2);
+        p->y = *(u16 *)(an + 0x20 + (s16)(idx * 2 + 1) * 2);
+        func_8002DF6C(&player->f10, (s16 *)p, (s16 *)p);
+        d = (func_8004F924() & 0xF) + 0x18;
+        d = 0x200 / d;
+        p->b29 = 0x4D;
+        p->b28 = 0x80;
+        p->flags = 6;
+        p->f10 = d;
+        p->f12 = d;
+    }
+    DECAY16(p->f1C, D_800CFEEC / 2);
+    DECAY16(p->f20, D_800CFEEC / 2);
+    p->r = 0x80 - (func_8004F924() & 0x1F);
+    p->g = 0x80 - (func_8004F924() & 0x1F);
+    p->b = 0x80 - (func_8004F924() & 0x1F);
+    p->x = p->x + (7 - (func_8004F924() & 0xF) - D_800D26A0);
+    p->z = p->z + (7 - (func_8004F924() & 0xF) - D_800D26A8);
+    p->y = p->y + ((func_8004F924() & 0xF) + 0xF - D_800D26A4);
+    pos.x = player->x + p->x;
+    pos.y = player->y + p->y;
+    pos.z = player->z + p->z;
+    t = func_800337C8(pos.x, pos.z);
+    if (t != 0) {
+        func_80034B74(t, (const s32 *)&pos, &p->f1C);
+        return pos.y < (t[5] << 5);
+    }
+    return 0;
+}
+
+// 0x80097A58
+/* Frame of the player during a slide (flag 0x8000 dropped): decays the rotation speeds, moves the actor
+ * (Actor_MovePlayerActor, func_80095D44), spawns effect particles through func_800CA710 (after a random delay D_800CFF7E, or
+ * as the counted sequence D_800CFF7C when the kind has flag 1), runs the particle list with func_80097724 and decays the
+ * three speeds by D_800CFEEC. */
+void func_80097A58(Fsm *slot, Actor *a)
+{
+    MoveOut out;
+    u8 *tile;
+    s16 *delay = &D_800CFF7E;
+
+    a->f58 &= ~0x8000;
+    DECAY16(a->f20, D_800CFEEC / 6);
+    DECAY16(a->f24, D_800CFEEC / 6);
+    tile = a->tile;
+    Actor_MovePlayerActor((FileSlot *)slot, a, a, &out);
+    func_80095D44(a, a);
+    {
+        int skip = 0;
+
+        if (*delay > 0) {
+            *delay = *delay - 1;
+            if (*delay > 0) {
+                skip = 1;
+            }
+        }
+        if (!skip && a->def->b26 != 0) {
+            if (a->def->f30 & 1) {
+                u8 c = D_800CFF7C;
+
+                if (c == 0) {
+                    *delay = 0x28;
+                    D_800CFF7C = 0xFF;
+                } else {
+                    if (c == 0xFF) {
+                        D_800CFF7C = (func_8004F924() & 7) + 8;
+                        func_800420E4((const s32 *)a, 0x35);
+                    }
+                    func_800CA710(a, (u8 *)a + 0x6C);
+                    D_800CFF7C = D_800CFF7C - 1;
+                    func_8004F924();
+                    *delay = 1;
+                }
+            } else {
+                *delay = (u16)func_8004F924() % 40;
+                func_800CA710(a, (u8 *)a + 0x6C);
+            }
+        }
+    }
+    if (FLD32(a, 0x6C) != 0) {
+        void *list = (u8 *)a + 0x6C;
+        void *tex = Texture_GetUnkOffset(6);
+
+        func_800CB164(list, func_80097724);
+        func_800CAAA8(a, tex, list);
+    }
+    DECAY16(a->f18, D_800CFEEC);
+    DECAY16(a->f1C, D_800CFEEC);
+    DECAY16(a->f1A, D_800CFEEC);
+    func_800B5054((FileSlot *)slot, a->f3E | 0x800, FLD8(a, 0x42), tile, a->tile, a->map);
+}
+
+// 0x80097EC8
+/* Tries to grab an object with the actor `a` (`b` is the actor's position record, `slot` its state machine): takes the first
+ * entry of the list D_800D2ABC, checks its distance (func_8002DE2C below 0x3C00 or its state 0x1F) and, without `flag`, that
+ * it lies within reach of the three hit points of the object (func_800ACA60, limit 0x90000 or 0x240000 doubled). When
+ * it can be grabbed (and `a` does not fly) the actor holds it: f4C = the entry, object flags, speeds cleared, set-up calls,
+ * flag 4, the slot callback becomes func_80099968, and the entry's state becomes 0x1D (visible) or 0x1B. Returns 1 on a grab.
+ * Without `flag` and out of reach of a held thing it releases it (func_800B3560). */
+u32 func_80097EC8(void *a_, void *b_, void *slot_, int flag)
+{
+    Actor *a = a_;
+    Actor *b = b_;
+    Fsm *slot = slot_;
+    u32 res = 0;
+    FileSlot *e;
+    u8 *obj;
+    u32 d;
+    u8 *fp;
+
+    if ((u16)flag == 0 && (s16)D_800D26FC > 0) {
+        return 0;
+    }
+    e = func_80050740(D_800D2ABC);
+    if (e == 0) {
+        return 0;
+    }
+    obj = (u8 *)e->request;
+    d = func_8002DE2C(b, obj);
+    fp = obj;
+    if ((e->state == 0x1F || (int)d >= 0x3C00) && (u16)flag == 0) {
+        func_800B3560(e, slot);
+        return 0;
+    }
+    if ((u16)flag == 0) {
+        s32 lim = ((D_800D28C8[0] & 3) == 0) ? 0x240000 : 0x90000;
+        Vec3 v18;
+        s32 v28[4];
+        int cap = lim * 2;
+
+        func_800ACA60((const Vec3 *)b, (const Vec3 *)(obj + 0xA8), (s32 *)&v18, v28, &cap);
+        func_800ACA60((const Vec3 *)b, (const Vec3 *)(obj + 0xC8), (s32 *)&v18, v28, &cap);
+        func_800ACA60((const Vec3 *)b, (const Vec3 *)(obj + 0xB8), (s32 *)&v18, v28, &cap);
+        if (!(cap < lim)) {
+            return 0;
+        }
+    }
+    if (a->f58 & 0x100000) {
+        return 0;
+    }
+    a->f4C = (u32)e;
+    FLD16(obj, 0x116) |= 0x1000;
+    FLD16(FLDP(obj, 0x34), 2) |= 0x100;
+    FLD16(FLDP(obj, 0x34), 2) &= 0xFDFF;
+    b->f18 = 0;
+    b->f1A = 0;
+    b->f1C = 0;
+    if ((D_800D28C8[0] & 3) == 0) {
+        func_800B42E8(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+    }
+    func_800CDF24(fp, 0);
+    func_8009B6D0(FLD16(obj, 0xF6));
+    res = 1;
+    func_8009CA20(1);
+    func_80043240();
+    func_8003FBE4(0x400);
+    a->f58 |= 4;
+    slot->w08 = (u32)func_80099968;
+    FLD16(a, 0x54) = 0;
+    obj = (u8 *)e->request;
+    D_800D26F4 = 5;
+    if ((u8)ObjVisible(obj) == 1) {
+        e->state = 0x1D;
+        FLD16(obj, 0x116) &= 0xEFFF;
+    } else {
+        e->state = 0x1B;
+        func_800B36EC(obj);
+        FLD16(a, 0x54) = 0;
+        FLD16(a, 0x56) = 0;
+    }
+    func_800433EC(D_8008FDB4);
+    return res;
+}
+
+// 0x80098190
+/* Lets go of the object the actor `a` carries (f4C): clears its words 0x124 / 0x20 / 0x24, flag 4, sets the handler of the
+ * slot `c` to func_80098F88 and the carried entry's state to 0x1D (visible) or 0x20, puts `b` at the position `pos` (or where the
+ * object was), clears the carry, runs the set-up calls (func_8009B6D0 with the kind's byte 0x26 ...) and the sound call. */
+void func_80098190(void *a_, void *b_, void *c_, int pos_)
+{
+    Actor *a = a_;
+    Actor *b = b_;
+    FileSlot *c = c_;
+    const Vec3 *pos = (const Vec3 *)pos_;
+    FileSlot *held = (FileSlot *)a->f4C;
+    u8 *obj;
+    Vec3 v;
+
+    if (held == 0) {
+        return;
+    }
+    obj = (u8 *)held->request;
+    D_800D26FC = 5;
+    if (pos == 0) {
+        v.x = FLD32(obj, 0);
+        v.y = FLD32(obj, 4);
+        v.z = FLD32(obj, 8);
+    } else {
+        v.x = pos->x;
+        v.y = pos->y;
+        v.z = pos->z;
+    }
+    FLD32(obj, 0x124) = 0;
+    FLD16(obj, 0x20) = 0;
+    FLD16(obj, 0x24) = 0;
+    a->f58 &= ~4;
+    if ((u16)func_800376D0() == 1) {
+        FLD16(FLDP(obj, 0x34), 2) &= 0xFEFF;
+        FLD16(FLDP(obj, 0x34), 2) |= 0x200;
+    }
+    c->callback = (int (*)(FileSlot *))func_80098F88;
+    if ((u8)ObjVisible(obj) == 0) {
+        func_80040E6C();
+        held->state = 0x20;
+    } else {
+        held->state = 0x1D;
+    }
+    FLD16(obj, 0x116) &= 0xEFFF;
+    _SsVmDamperOff_ovl2();
+    b->f1A = 0;
+    b->f1C = 0;
+    b->f18 = 0;
+    b->x = v.x;
+    b->y = v.y;
+    b->z = v.z;
+    a->f4C = 0;
+    FLD16(obj, 0x116) &= 0xEFFF;
+    func_8009B6D0(a->def->b26);
+    func_8009CA20(0);
+    func_800CDFCC(obj);
+    a->f94 = 0;
+    FLD16(obj, 0x116) &= 0xBFFF;
+    func_80041E20((const s32 *)b, 0x30);
+    func_8003FBE4(0);
+    if ((D_800D28C8[0] & 3) == 0) {
+        func_800B42B8(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+    }
+    func_800433EC(a->def->f10);
+}
+
+// 0x800983C0
+/* Drop test for the carried object: when no pickup delay is running (D_800D26F4 not positive), the actor `a` carries an object
+ * that stands still (words 0x124 / 0x20 / 0x24 small) and its angle word 0x38 is within 0x32 of upright, it probes two
+ * free spots beside `b` (0x320 and then 0x190 units to the side, func_80092480); at the first free spot the object is
+ * dropped there (func_80098190), otherwise a pending throw (word 0x124 positive) is turned to func_800963CC. */
+void func_800983C0(Actor *a, Actor *b, FileSlot *c)
+{
+    u8 *obj;
+    s16 ang;
+    s16 h;
+    int go = 0;
+
+    if ((s16)D_800D26F4 > 0) {
+        return;
+    }
+    if (a->f4C == 0) {
+        return;
+    }
+    obj = *(u8 **)((u8 *)a->f4C + 0x38);
+    h = FLD16(obj, 0x38);
+    ang = h > 0x800 ? 0x1000 - h : h;
+    if ((s32)FLD32(obj, 0x124) <= 0xBFFF) {
+        s16 f20 = FLD16(obj, 0x20);
+        s16 f24 = FLD16(obj, 0x24);
+
+        if ((f20 >= 0 ? f20 : -f20) < 10 && (f24 >= 0 ? f24 : -f24) < 10 && ang < 0x32) {
+            go = 1;
+        }
+    }
+    if (go) {
+        int i;
+
+        for (i = 0; i < 2; i++) {
+            Vec3 pos;
+            MoveOut out;
+            s16 d[3];
+
+            pos.x = b->x;
+            pos.y = b->y;
+            pos.z = b->z;
+            d[0] = i ? 0x320 : -0x320;
+            d[1] = 0;
+            d[2] = 0;
+            func_8002DF6C(&b->f10, d, d);
+            pos.x += d[0];
+            pos.z += d[2];
+            if ((u16)func_80092480(&out, (Actor *)c, (const Vec3 *)b, &pos) != 0) {
+                d[0] = i ? 0x190 : -0x190;
+                d[1] = 0;
+                d[2] = 0;
+                func_8002DF6C(&b->f10, d, d);
+                pos.x += d[0];
+                pos.z += d[2];
+                if ((u16)func_80092480(&out, (Actor *)c, (const Vec3 *)b, &pos) != 0) {
+                    func_80098190(a, b, c, (int)&pos);
+                    return;
+                }
+            }
+        }
+    }
+    if ((s32)FLD32(obj, 0x124) > 0) {
+        func_800963CC(a);
+    }
+}
+
+// 0x80098650
+/* Resets the actor kind record `a->def` for the current character: clears the flag words and the two byte arrays (0x38..0x4D,
+ * 0x4E..0x5D), loads the default item lists with func_800B66AC from the tables D_800CFFA4 / D_800CFFC8 (and the extra lists
+ * of the characters 0..2: D_800CFF80 / D_800CFFD8, D_800CFF94 / D_800CFFE0, D_800CFF88 / D_800CFFDC) and sets the byte 0x22 to 6. */
+void func_80098650(Actor *a)
+{
+    ActorDef *def = a->def;
+    int i;
+
+    def->f28 = 0;
+    def->f2C = 0;
+    for (i = 0x15; i >= 0; i--) {
+        DEF8(def, 0x38 + i) = 0;
+    }
+    for (i = 0xF; i >= 0; i--) {
+        DEF8(def, 0x4E + i) = 0;
+    }
+    for (i = 0; i < 9; i++) {
+        func_800B66AC(0xA, D_800CFFA4[i * 2], &def->f28, (u8 *)def + 0x38);
+    }
+    for (i = 0; i < 4; i++) {
+        func_800B66AC(1, D_800CFFC8[i * 2], &def->f2C, (u8 *)def + 0x4E);
+    }
+    switch (D_800D28C8[0] & 3) {
+    case 0:
+        for (i = 0; i < 2; i++) {
+            func_800B66AC(0xA, D_800CFF80[i * 2], &def->f28, (u8 *)def + 0x38);
+        }
+        func_800B66AC(1, D_800CFFD8[0], &def->f2C, (u8 *)def + 0x4E);
+        break;
+    case 1:
+        for (i = 0; i < 4; i++) {
+            func_800B66AC(0xA, D_800CFF94[i * 2], &def->f28, (u8 *)def + 0x38);
+        }
+        func_800B66AC(1, D_800CFFE0[0], &def->f2C, (u8 *)def + 0x4E);
+        break;
+    case 2:
+        for (i = 0; i < 3; i++) {
+            func_800B66AC(0xA, D_800CFF88[i * 2], &def->f28, (u8 *)def + 0x38);
+        }
+        func_800B66AC(1, D_800CFFDC[0], &def->f2C, (u8 *)def + 0x4E);
+        break;
+    default:
+        break;
+    }
+    def->b22 = 6;
+}
+
+// 0x800988AC
+/* Reacts to the pad command `mode` for the actor `a`: commands 0, 0x1D and 0x1C do nothing; 0x1E (while the actor is not in
+ * the states 0x20 / 0x2000) uses a spare life / shield with func_80094C24; any other command, in the states 0x20 / 0x2000
+ * and below 0x13, starts the item action func_8009B460(c) (when the f90 timer is zero or func_800C1628 allows). Always returns 0. */
+u32 func_800988AC(Actor *a, int mode)
+{
+    int c = mode;
+    s16 m = mode;
+    u32 t;
+
+    if (m == 0 || m == 0x1D) {
+        return 0;
+    }
+    if (m < 0x1E) {
+        if (m == 0x1C) {
+            return 0;
+        }
+    } else if (m == 0x1E) {
+        t = a->f58 & 0x2020;
+        if (t == 0x20) {
+            return 0;
+        }
+        if (t == 0x2000) {
+            return 0;
+        }
+        func_80094C24(a, (const s32 *)a);
+        return 0;
+    }
+    t = a->f58 & 0x2020;
+    if (t != 0x20 && t != 0x2000) {
+        return 0;
+    }
+    if ((s16)c >= 0x13) {
+        return 0;
+    }
+    if (FLD16(a, 0x90) != 0 && (u16)func_800C1628() == 0) {
+        return 0;
+    }
+    func_8009B460((s16)c);
+    return 0;
+}
+
+// 0x800989A0
+/* Takes (and clears) the pending command D_80082B3C; when it is 0x1E the spare life / shield action func_80094C24 runs for
+ * the actor / argument it was called with. Returns 1 in that case, otherwise 0. */
+u32 func_800989A0(Actor *a, const s32 *b)
+{
+    s16 cmd = D_80082B3C;
+
+    D_80082B3C = 0;
+    if (cmd == 0 || cmd != 0x1E) {
+        return 0;
+    }
+    func_80094C24(a, b);
+    return 1;
+}
+
+// 0x800989F4
+/* Chooses the idle / standing animation of the actor `a` standing on `b`'s tile and starts it (func_80027D7C): 0x34 with flag 2,
+ * 0x52 with flag 0x800000, otherwise 1; (unless the load screen states 0xC / 0xD, animation flag 0x800 or the states 0x20 /
+ * 0x2000 apply) one frame in 32 on a tile of the kinds 0x38 / others it plays the animation 9 / 2. */
+void func_800989F4(Actor *a, Actor *b)
+{
+    u32 f58;
+    int id = 1;
+
+    func_8009B018();
+    f58 = a->f58;
+    if (f58 & 2) {
+        id = 0x34;
+    } else if (f58 & 0x800000) {
+        id = 0x52;
+    } else if (!((u32)(Core_State - 0xC) < 2) && !(*a->f68 & 0x800) && (f58 & 0x2020) != 0x20 && (f58 & 0x2020) != 0x2000
+               && b->tile != 0 && (func_8004F924() & 0x1F) == 0) {
+        id = (b->tile[3] == 0x38) ? 9 : 2;
+    }
+    func_80027D7C((u8 *)a->f68, id);
+}
+
+// 0x80098B18
+/* State function of the player slot `slot` (returns 0): follows the ground height (animation flag 8 while above it, flag
+ * 2 adds to the fall speed), handles the hurt state 0xF (timer D_800D26B3, back to state 0x11) and the countdown D_800D26B3
+ * of the death sequence (sets the game state 7), runs the physics (func_80096DA4 / func_80097A58), the camera, the model
+ * set-up calls and the status / floor info of the actor. */
+int func_80098B18(FileSlot *slot)
+{
+    Actor *a = (Actor *)slot->request;
+    u8 *obj5 = *(u8 **)((u8 *)FLDP(a, 0x50) + 0x38);
+    int flag4 = a->def->b26 == 0xFE;
+    int d = func_80033ACC(a->tile, a->x, a->z);
+
+    if (a->f58 & 2) {
+        a->f1A += 3;
+    } else if ((s16)(a->y - d) > 0) {
+        *a->f68 |= 8;
+    } else {
+        *a->f68 &= ~8;
+    }
+    if (slot->state == 0xF) {
+        D_800D26B3 = (u16)flag4 ? 0x3C : 0x80;
+        a->f58 &= ~0x100000;
+        slot->state = 0x11;
+    } else {
+        if (*(u16 *)(a->f68 + 1) == 0x1C) {
+            *a->f68 |= 0x10;
+            *a->f68 &= ~2;
+        }
+        if (!(u16)flag4) {
+            func_80027F9C((u8 *)a->f68);
+            if (!(a->f58 & 2)) {
+                func_80096DA4((Fsm *)slot, a);
+            } else {
+                func_80097A58((Fsm *)slot, a);
+            }
+        }
+        D_800D26B3--;
+        if (D_800D26B3 == 0x50) {
+            func_800C8A88();
+        }
+        if (D_800D26B3 == 0) {
+            if ((u32)(Core_State - 0xC) < 2) {
+                D_800D2A94[0] |= 2;
+            } else {
+                D_800D2A94[0] |= 0x22;
+                Core_State = 7;
+            }
+        }
+    }
+    func_80096BA0(slot, a, a);
+    if (!(u16)flag4) {
+        u32 s0 = 0;
+        struct ModelEntry *m;
+
+        if (a->f58 & 0x10000) {
+            s0 = FLD8(a, 0x8A) << 8;
+        }
+        m = Models_GetEntry(6);
+        func_8003B818((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s0, FLD16(m, 2), 0);
+        func_800B48AC(obj5);
+        func_8003B7B4(obj5, (u16)s0);
+        func_800932E4(a, (Fsm *)slot, (const s32 *)a);
+    }
+    func_8009DAFC(a, slot, a);
+    func_80092FA8(a, (int)slot, a);
+    return 0;
+}
+
+// 0x80098E14
+/* Walks the object list D_800D2AAC and returns the first object whose model record has the halfword 0x14 equal to 0x2A or
+ * 0x30, or NULL. */
+u8 *func_80098E14(void)
+{
+    SlotList *l = (SlotList *)D_800D2AAC;
+    FileSlot *s = l->head;
+
+    l->cur = s;
+    while (s != 0) {
+        u8 *obj = (u8 *)s->request;
+        u32 h = *(u16 *)(*(u8 **)(obj + 0x34) + 0x14);
+
+        if (h == 0x2A || h == 0x30) {
+            return obj;
+        }
+        l = (SlotList *)D_800D2AAC;
+        if (l->cur != 0) {
+            l->cur = l->cur->next;
+        }
+        s = ((SlotList *)D_800D2AAC)->cur;
+    }
+    return 0;
+}
+
+// 0x80098EB4
+/* Sets flag 0x800000 of the actor when func_80034F94 reports a non-zero value for it, otherwise clears it. */
+void func_80098EB4(Actor *a)
+{
+    if ((u16)func_80034F94(a) != 0) {
+        a->f58 |= 0x800000;
+    } else {
+        a->f58 &= ~0x800000;
+    }
+}
+
+// 0x80098F08
+/* Once: starts the death sequence of the scene's player: D_800D26B4 = 2, the state 0x1E and the animation 0xC with bit 0x80. */
+void func_80098F08(void)
+{
+    if (D_800CFFE4 == 0) {
+        MainScene *sc;
+        Actor *p;
+
+        D_800CFFE4 = 1;
+        D_800D26B4 = 2;
+        sc = D_800D26F8[0];
+        p = (Actor *)sc->field38;
+        sc->progress = 0x1E;
+        func_80027D7C((u8 *)p->f68, 0xC);
+        *p->f68 |= 0x80;
+    }
+}
+
+// 0x80098F88
+/* Main state function of the player slot `slot` (returns 0). Dispatches on the state number (3..0x20): 3 = set up the player
+ * and go to 0x1B, 5..11 / 14 push the state on the state stack (func_8009A7F0; 12 does so and then runs the body), 0x1B = the
+ * body (counters, command scripts D_800CFDCC / D_800CFA4C / D_800CFCEC / D_800CF6CC / D_800CF84C chosen by the flags, stick
+ * movement func_800946B4, animation end handling, physics func_80096DA4 / func_80097A58, map cell change), 0x1D = back to 0x1B
+ * after the camera is reset, 0x1E / 0x1F / 0x20 = the countdowns of the death sequence (Core_State = 7 at the end). Every
+ * state except 0x1C then runs the camera func_80096BA0, the model update (func_8003B818, func_800B48AC, func_8003B7B4) and
+ * the status calls (func_8009DAFC, func_800932E4, func_80092FA8, func_800C9C24). */
+int func_80098F88(FileSlot *slot)
+{
+    Actor *a = (Actor *)slot->request;
+    u8 *owner = (u8 *)FLDP(a, 0x50);
+    u8 *obj5;
+    u32 s4;
+    int hidden;
+    struct ModelEntry *m;
+    int body = 0;
+
+    if (owner == 0) {
+        CORE_FAIL(D_8008D184, 0x21B5);
+    }
+    obj5 = *(u8 **)(owner + 0x38);
+    if (obj5 == 0) {
+        CORE_FAIL(D_8008D184, 0x21B8);
+    }
+    switch (slot->state) {
+    case 3:
+        Player_Setup(slot, D_800D28C8[0] & 3);
+        a->f58 &= ~0x8000;
+        slot->state = 0x1B;
+        goto tail_start;
+    case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 14:
+        func_8009A7F0((Fsm *)slot, a, slot->state);
+        break;
+    case 12:
+        func_8009A7F0((Fsm *)slot, a, slot->state);
+        body = 1;
+        break;
+    case 0x1B:
+        body = 1;
+        break;
+    case 0x1C:
+        return 0;
+    case 0x1D:
+        slot->state = 0x1B;
+        func_800B4268(obj5);
+        func_800AA2EC((CamBlk *)D_800D2AD4[0]);
+        break;
+    case 0x1E:
+        D_800D26B4--;
+        if ((u16)D_800D26B4 == 0) {
+            D_800D26B4 = 0x3C;
+            slot->state = 0x1F;
+            func_800A1F50(a->map, D_800D2AA0, (func_8004F924() & 3) | 0x50, 0, 0);
+            D_800CFFE6 = 1;
+        }
+        break;
+    case 0x1F:
+        if (D_800CFFE6 == 1) {
+            int r = func_800B1D18();
+
+            if (r != 0) {
+                func_800B1BFC(a, (Actor *)r);
+                D_800CFFE6 = 0;
+            }
+        }
+        D_800D26B4--;
+        func_800B1B98((Veh *)a);
+        if ((s16)D_800D26B4 == 0) {
+            D_800D26B4 = 10;
+            slot->state = 0x20;
+            D_800CFFE6 = 0;
+        }
+        break;
+    case 0x20:
+        D_800D26B4--;
+        if ((u16)D_800D26B4 == 0) {
+            Core_State = 7;
+            D_800CFFE4 = 1;
+            D_800D2A94[0] |= 0x22;
+        }
+        break;
+    default:
+        break;
+    }
+    if (body) {
+        u16 r;
+        u32 f58;
+        u32 a3 = 0;
+        u32 lim;
+        s16 cell;
+        u16 *an;
+
+        if ((s16)D_800D26FC > 0) {
+            D_800D26FC--;
+        }
+        if ((s16)D_800D26F4 > 0) {
+            D_800D26F4--;
+        }
+        func_8009B224();
+        if ((s16)a->f92 > 0) {
+            a->f92--;
+        }
+        if (FLD16(a, 0x90) != 0) {
+            FLD16(a, 0x90) = FLD16(a, 0x90) - 1;
+            if ((s8)FLD8(a, 0x8B) == 0) {
+                u8 *o = func_80098E14();
+
+                if (o != 0) {
+                    func_800C1E74((int)a, *(s16 *)(o + 0x52), D_800CFF00);
+                }
+            }
+        }
+        *a->f68 &= 0xFFFD;
+        a->f58 &= 0xE6FF8FBF;
+        r = func_8004A734();
+        if (!(a->f58 & 0x80) && (u16)(r - 1) >= 2) {
+            func_80094088(a, (int)a, (int)slot, (ScriptRec *)D_800CFDCC);
+            f58 = a->f58;
+            if (!(f58 & 0x40000)) {
+                if (f58 & 2) {
+                    u16 cmd;
+
+                    func_80094088(a, (int)a, (int)slot, (ScriptRec *)D_800CFA4C);
+                    cmd = D_80082B3C;
+                    D_80082B3C = 0;
+                    func_800988AC(a, (s16)cmd);
+                } else if (f58 & 0x40) {
+                    if (func_800B1D18() == 0) {
+                        func_80094088(a, (int)a, (int)slot, (ScriptRec *)D_800CFCEC);
+                    } else {
+                        a->f58 &= ~0x40;
+                    }
+                } else {
+                    u16 cmd = D_80082B3C;
+
+                    D_80082B3C = 0;
+                    if ((u16)func_800988AC(a, (s16)cmd) == 0) {
+                        u32 t = a->f58 & 0x2020;
+
+                        if (t == 0x20 || t == 0x2000) {
+                            func_80094088(a, (int)a, (int)slot, (ScriptRec *)D_800CF6CC);
+                        } else {
+                            func_80094088(a, (int)a, (int)slot, (ScriptRec *)D_800CF84C);
+                        }
+                    }
+                }
+                func_800946B4(a, (s16 *)a, (int)slot);
+            }
+        }
+        if (a->f58 & 0x10000) {
+            *a->f68 |= 8;
+        }
+        func_800C8644(a, a);
+        if ((u16)func_8009AFD8() == 1 && !(a->f58 & 0x40000)) {
+            *a->f68 &= ~8;
+            *a->f68 &= ~0x80;
+            a->f58 &= ~0x100000;
+            func_80027E2C((u8 *)a->f68, (const u16 *)D_800CF2E0);
+            _SsVmDamperOff_ovl2();
+            a->f58 |= 0x40000;
+        }
+        a3 = func_80027F9C((u8 *)a->f68);
+        if ((u16)a3 != 0) {
+            a->f58 &= ~0x40000;
+            *a->f68 &= 0xFF7F;
+            FLD16(a->f68, 0x11B8) &= 0xF2FF;
+            FLD16(a->f68, 0x11B8) &= 0xFD3F;
+            a->f58 &= ~0x400000;
+        }
+        an = a->f68;
+        if (*an & 8) {
+            u32 id = a->b89;
+
+            if (id != 0xFF && (D_80082B46[7 + id] & D_80082B46[0])) {
+                *an &= ~8;
+                a->b89 = 0xFF;
+            }
+        }
+        {
+            u32 t = a->f58 & 0x8000400;
+            s32 v;
+
+            lim = (t == 0x400 || t == 0x8000000) ? 0x300 : 0x200;
+            v = *(s32 *)((u8 *)a->f68 + 0x11C8);
+            if (v < 0) {
+                v = -v;
+            }
+            if (v < 0) {
+                v += 0xFF;
+            }
+            if (lim < (u32)(v >> 8) || (a->f58 & 0x800000)) {
+                u32 idv = *(u16 *)(a->f68 + 1);
+
+                if (idv == 0x31 || idv == 0x27 || idv == 0x1A) {
+                    if ((a->f58 & 0x801000) != 0x1000) {
+                        a3 = 1;
+                    }
+                }
+            }
+        }
+        if ((u16)a3 != 0 || (*a->f68 & 0x40)) {
+            a->b88 = 0;
+            func_800989F4(a, a);
+        }
+        cell = a->cell;
+        func_80028E18((Fsm *)slot, a, a);
+        cell = a->cell;
+        if (a->f58 & 0x8000) {
+            s16 v = (u16)a->f1A + 2 + D_800CFF24;
+
+            a->f1A = v;
+            if (v > 0x80) {
+                v = 0x80;
+            }
+            a->f1A = v;
+        }
+        if (a->f58 & 2) {
+            func_80097A58((Fsm *)slot, a);
+        } else {
+            if (!(a->f58 & 0x900000)) {
+                if (!(a->f58 & 0x200)) {
+                    func_80027898((u8 *)a->f68, &a->f18);
+                } else {
+                    s32 w = *(s32 *)((u8 *)a->f68 + 0x10E0);
+
+                    a->f18 = 0;
+                    if (w < 0) {
+                        w += 0xFF;
+                    }
+                    a->f1C = w >> 8;
+                }
+            }
+            func_80096DA4((Fsm *)slot, a);
+        }
+        if (a->cell != cell) {
+            func_80033454(a->cell, (u32)D_800D2AB0);
+        }
+    }
+tail_start:
+    func_80096BA0(slot, a, a);
+    if ((a->f58 & 0x2020) == 0x20 || (a->f58 & 0x2020) == 0x2000) {
+        func_80094A20(a, (int)a);
+    }
+    s4 = 0;
+    if (a->f58 & 0x10000) {
+        s4 = FLD8(a, 0x8A) << 8;
+    }
+    m = Models_GetEntry(6);
+    hidden = 0;
+    if ((a->f58 & 0x41) || (Core_Flags & 2)) {
+        hidden = 1;
+    }
+    func_8003B818((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s4, hidden ? 0 : FLD16(m, 2), 0);
+    func_800C0EC0(func_80028E08());
+    func_800B48AC(obj5);
+    if (!(u16)hidden) {
+        func_8003B7B4(obj5, s4);
+    }
+    func_8009DAFC(a, slot, a);
+    func_800932E4(a, (Fsm *)slot, (const s32 *)a);
+    func_80092FA8(a, (int)slot, a);
+    func_800C9C24(a, slot, a);
+    return 0;
+}
+
+// 0x80099968
+/* State function of the player slot `slot` while it carries / is held by something (returns 0): states 5..12 and 14 push the
+ * state, 0x1D resets the camera and goes to 0x1B, and 0x1B runs the body: counters, the held entry's state 0x20 test (func_800983C0),
+ * the command scripts D_800CFB4C and the kind's script, copying the held object's position to the actor (unless its state is 0x27),
+ * the map update and the camera (func_80096BA0, or mode 0x4C for state 0x27). Then the status calls and func_800B5054 (mode 0xC). */
+int func_80099968(FileSlot *slot)
+{
+    Actor *a = (Actor *)slot->request;
+    FileSlot *held = (FileSlot *)a->f4C;
+    u8 *hobj = (u8 *)held->request;
+    u8 *tile0 = a->tile;
+    int idx;
+
+    FLD16(a, 0x54) = 0;
+    FLD16(a, 0x56) = 0;
+    idx = slot->state - 5;
+    if ((u32)idx < 0x19) {
+        switch (idx) {
+        case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 9:
+            func_8009A7F0((Fsm *)slot, a, slot->state);
+            break;
+        case 22: {
+            u32 oldf58;
+            s16 cell;
+
+            if ((s16)D_800D26FC > 0) {
+                D_800D26FC--;
+            }
+            if ((s16)D_800D26F4 > 0) {
+                D_800D26F4--;
+            }
+            if (held->state == 0x20) {
+                func_800983C0(a, a, slot);
+                D_800D29B0 |= 8;
+            }
+            oldf58 = a->f58;
+            a->f58 &= ~0x1040;
+            if (!(oldf58 & 0x80)) {
+                func_800989A0(a, (const s32 *)a);
+                func_80094088(a, (int)a, (int)slot, (ScriptRec *)D_800CFB4C);
+                func_80094088(a, (int)a, (int)slot, (ScriptRec *)*(u32 *)((u8 *)a->def + 0xC));
+                if (a->f4C != 0) {
+                    func_80096268(a);
+                }
+            }
+            cell = a->cell;
+            if (held->state != 0x27 && a->f4C != 0) {
+                a->x = FLD32(hobj, 0);
+                a->y = FLD32(hobj, 4);
+                a->z = FLD32(hobj, 8);
+                a->f12 = FLD16(hobj, 0x12);
+            }
+            Debug_Info_ovl2(0, a, D_8008D310);
+            func_80090448_2(a, 0xB);
+            if (a->cell != cell) {
+                func_80033454(a->cell, (u32)D_800D2AB0);
+            }
+            if (held->state != 0x27) {
+                func_80096BA0(slot, a, a);
+            } else {
+                func_800AA250((CamBlk *)D_800D2AD4[0], 0x4C);
+            }
+            break;
+        }
+        case 24:
+            slot->state = 0x1B;
+            func_800AA2EC((CamBlk *)D_800D2AD4[0]);
+            break;
+        default:
+            break;
+        }
+    }
+    func_8009DAFC(a, slot, a);
+    func_800932E4(a, (Fsm *)slot, (const s32 *)a);
+    func_80092FA8(a, (int)slot, a);
+    func_800931B4(a);
+    func_800B5054(slot, a->f3E, 0xC, tile0, a->tile, a->map);
+    return 0;
+}
+
+// 0x80099C58
+/* Script command: places the player on the map cell given by the command bytes 1 / 2 (cell number << 15 plus the position
+ * inside the old cell), clears flag 0x40, empties the object queue, redoes the map lookup and sets the height by the mode byte
+ * 3 (0 = the floor, 1 = the ceiling minus 0x200); the scene goes to state 0x1D. Does nothing in the levels 0, 0x10, 0x11. Returns 3. */
+u32 func_80099C58(const u8 *cmd)
+{
+    u32 lvl = D_800D28C7[0];
+    MainScene *sc;
+    Actor *a;
+    s32 x, z;
+    s32 y;
+
+    if (lvl == 0 || (u8)(lvl - 0x10) < 2 || D_800D26F8[0] == 0) {
+        return 3;
+    }
+    sc = D_800D26F8[0];
+    a = (Actor *)sc->field38;
+    a->f58 &= ~0x40;
+    x = (cmd[1] << 15) + (a->x & 0x7FFF);
+    z = (cmd[2] << 15) + (a->z & 0x7FFF);
+    a->x = x;
+    a->z = z;
+    func_80033454((s16)((x >> 15) + ((z >> 15) << 7)), (u32)D_800D2AB0);
+    while (FLD32(D_800D2AB0, 0xC) != 0) {
+        func_800509EC((u32)D_800D2AB0);
+    }
+    a->cell = -1;
+    Debug_Info_ovl2(0, a, D_8008D384);
+    func_80090448_2(a, a->f42);
+    switch (cmd[3]) {
+    case 0:
+        y = func_800338DC(a->tile, x, z);
+        if ((u16)func_80034F94(a) != 0) {
+            y = func_80090994(y);
+        }
+        a->y = y;
+        break;
+    case 1:
+        y = MsgOffset3(a->tile, x, z);
+        if ((u16)func_80034F94(a) != 0) {
+            y = func_80090994(y);
+        }
+        if (!((u32)0x7FFF < (u32)y)) {
+            a->y = y - 0x200;
+        }
+        break;
+    default:
+        break;
+    }
+    sc->progress = 0x1D;
+    return 3;
+}
+
+// 0x80099E64
+/* Script command: runs func_80093FF4 with the command byte 1. Returns 3. */
+u32 func_80099E64(const u8 *cmd)
+{
+    func_80093FF4(cmd[1]);
+    return 3;
+}
+
+// 0x80099E88
+/* Script command: byte 1 == 1 puts the scene's player into the pushed state (flag 2, bit 2 of D_800D29A8, h48 = 100, func_80094B74),
+ * otherwise clears flag 2 and sets flag 0x800000 (bit 2 cleared); then restarts the animation. Returns 3. */
+u32 func_80099E88(const u8 *cmd)
+{
+    MainScene *sc = D_800D26F8[0];
+    Actor *p = (Actor *)sc->field38;
+
+    if (cmd[1] == 1) {
+        p->f58 = (p->f58 | 2) & 0xFF6FFDFF;
+        D_800D29A8[0] |= 4;
+        FLD16(p, 0x48) = 100;
+        func_80094B74(p, (int)p, (int)sc);
+    } else {
+        p->f58 = (p->f58 & ~2) | 0x800000;
+        D_800D29A8[0] &= ~4;
+    }
+    func_80027F4C((u8 *)p->f68);
+    return 3;
+}
+
+// 0x80099F48
+/* Steps the actor `b` one half block (0x200) in the direction `dir` (1 = +x, 2 = +z, 3 = -x, others -z), turns it to face that way
+ * (angle 0x400 / 0 / 0xC00 / 0x800), redoes the map lookup and puts it on the floor of its new tile. */
+void func_80099F48(Actor *a, Actor *b, int dir)
+{
+    s32 dx = 0;
+    s32 dz = 0;
+    int ang;
+
+    switch ((s16)dir) {
+    case 1:
+        dx = 0x200;
+        ang = 0x400;
+        break;
+    case 2:
+        dz = 0x200;
+        ang = 0;
+        break;
+    case 3:
+        dx = -0x200;
+        ang = 0xC00;
+        break;
+    default:
+        dz = -0x200;
+        ang = 0x800;
+        break;
+    }
+    b->f12 = ang;
+    b->x += dx;
+    b->z += dz;
+    Debug_Info_ovl2(0, b, D_8008D390);
+    func_80090448_2(b, a->f42);
+    if (b->tile != 0) {
+        b->y = func_800338DC(b->tile, b->x, b->z);
+    }
+}
+
+// 0x8009A034
+/* Script command: when flag 1 of the scene's player is clear, sets it, calls func_8009B008(0) and steps in the direction of byte 1. Returns 3. */
+u32 func_8009A034(const u8 *cmd)
+{
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+
+    if (!(p->f58 & 1)) {
+        func_8009B008(0);
+        p->f58 |= 1;
+        func_80099F48(p, p, cmd[1]);
+    }
+    return 3;
+}
+
+// 0x8009A0A8
+/* Script command: the inverse of func_8009A034 (clears flag 1, func_8009B008(1), steps). Returns 3. */
+u32 func_8009A0A8(const u8 *cmd)
+{
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+
+    if (p->f58 & 1) {
+        func_8009B008(1);
+        p->f58 &= ~1;
+        func_80099F48(p, p, cmd[1]);
+    }
+    return 3;
+}
+
+// 0x8009A120
+/* Script command: calls func_80032DDC with byte 1. Returns 3. */
+u32 func_8009A120(const u8 *cmd)
+{
+    func_80032DDC(cmd[1]);
+    return 3;
+}
+
+// 0x8009A144
+/* Script command: sets the scene's state to 0x1C (byte 1 == 0) or 0x1B. Returns 3. */
+u32 func_8009A144(const u8 *cmd)
+{
+    D_800D26F8[0]->progress = cmd[1] == 0 ? 0x1C : 0x1B;
+    return 3;
+}
+
+// 0x8009A17C
+/* Script command: runs func_8009AF68 for the scene's player. Returns 3. */
+u32 func_8009A17C(const u8 *cmd)
+{
+    func_8009AF68((Actor *)D_800D26F8[0]->field38);
+    return 3;
+}
+
+// 0x8009A1A8
+/* Script condition: the scene player's map cell (x = cell % 128, z = cell / 128) equals the command bytes 1 / 2: returns 3, else 2. */
+u32 func_8009A1A8(const u8 *cmd)
+{
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+    int cell = p->cell;
+    int z = cell / 128;
+    s16 x = cell - z * 128;
+
+    if (x != cmd[1]) {
+        return 2;
+    }
+    if (z != cmd[2]) {
+        return 2;
+    }
+    return 3;
+}
+
+// 0x8009A210
+/* Script command: byte 1 >= 0x80 calls the handler D_800CF608[byte & 0x7F] (below 0x31) for the scene player; a smaller
+ * value (below 0xE) restarts the animation and runs func_8009B2B4(byte) once for every step the kind's combo entry has
+ * (byte 6 of its 12 byte record), counting D_800CF2EC. Returns 3. */
+u32 Start_player_combo(const u8 *cmd)
+{
+    s16 v = cmd[1];
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+
+    if (v >= 0x80) {
+        u32 idx = v & 0x7F;
+
+        if (idx < 0x31) {
+            D_800CF608[idx](p, (int)p, (int)D_800D26F8[0]);
+        }
+        return 3;
+    }
+    if (v < 0xE) {
+        s16 i = 0;
+        u32 n;
+
+        func_80027F4C((u8 *)p->f68);
+        n = ((u8 *)*(u32 *)((u8 *)p->def + 0x14))[v * 12 + 6];
+        D_800CF2EC = 0;
+        if (n != 0) {
+            do {
+                D_800CF2EC = D_800CF2EC + 1;
+                func_8009B2B4(v);
+                i++;
+            } while (i < (int)n);
+        }
+    }
+    return 3;
+}
+
+// 0x8009A31C
+/* Script condition: byte 7 of the scene player's map tile equals the command byte 1 (3), else 2 (also without a tile). */
+u32 func_8009A31C(const u8 *cmd)
+{
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+    const u8 *t = p->tile;
+
+    if (t == 0) {
+        return 2;
+    }
+    if (t[7] != cmd[1]) {
+        return 2;
+    }
+    return 3;
+}
+
+// 0x8009A360
+/* Strength of a hit with the packed colour value h4A of the actor (three 5 bit parts weighted by the kind's colour bytes
+ * 0x1F / 0x20 / 0x21, summed / 20); with kind flag 0x80 it is 0x28 / 0x32 (energy above zero); with flags 0x60 it is doubled (energy
+ * above zero) or raised by half. Returns it as a halfword. */
+u16 func_8009A360(Actor *a)
+{
+    u32 h = FLD16(a, 0x4A);
+    ActorDef *def = a->def;
+    int v1;
+
+    v1 = (def->b21 * ((h >> 5) & 0x1F)) / 20 + (def->b1F * ((h >> 10) & 0x1F)) / 20;
+    v1 += (def->b20 * (h & 0x1F)) / 20;
+    if (def->f30 & 0x80) {
+        v1 = 0x28;
+        if (a->f8C > 0) {
+            v1 = 0x32;
+        }
+    }
+    if (def->f30 & 0x60) {
+        if (a->f8C > 0) {
+            v1 = (u16)v1 * 2;
+        } else {
+            v1 = v1 + ((u16)v1 >> 1);
+        }
+    }
+    return v1;
+}
+
+// 0x8009A45C
+/* Sets the hit-reaction speeds h70 / h72 / h74 of the struck actor (the slot `e`'s object) from the hitter `p` and the
+ * hit slot `c`: zero without a hit slot or without energy, a knock-back direction from func_800C2D54 scaled by the strength `x`
+ * (modes 6..10 and 14, with a clamp of x / 10 to 2..5 / 2..8) or the hitter's own speed rotated by the object's angle; the
+ * position of the hitter is copied to the object's words 0x78..0x80. A slot with the class 0x900 uses func_8009A71C. */
+void func_8009A45C(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x, u16 mode)
+{
+    Actor *obj = (Actor *)e->request;
+    ActorDef *def = obj->def;
+    u32 idx;
+
+    if (c == 0 || def->b26 == 0) {
+        FLD16(obj, 0x70) = 0;
+        FLD16(obj, 0x72) = 0;
+        FLD16(obj, 0x74) = 0;
+        return;
+    }
+    FLD32(obj, 0x78) = p->x;
+    FLD32(obj, 0x7C) = p->y;
+    FLD32(obj, 0x80) = p->z;
+    if ((c->flags & 0xFF00) == 0x900) {
+        func_8009A71C(obj);
+        return;
+    }
+    idx = (u16)(mode - 6);
+    if (idx < 9) {
+        switch (idx) {
+        case 5: case 6:
+            FLD16(obj, 0x70) = 0;
+            FLD16(obj, 0x72) = 0;
+            FLD16(obj, 0x74) = 0;
+            return;
+        case 8: case 0: case 1: case 2: case 3: case 4: {
+            Vec3 v;
+            int k;
+
+            func_800C2D54((const Vec3 *)p, obj, (int)&v);
+            func_8002E73C(&v);
+            k = (u16)(x / 10);
+            if (idx == 8) {
+                k = k + 3;
+                if (k < 2) {
+                    k = 2;
+                }
+                if (!(k < 9)) {
+                    k = 8;
+                }
+            } else {
+                if (k < 2) {
+                    k = 2;
+                }
+                if (!(k < 6)) {
+                    k = 5;
+                }
+            }
+            k = (k * 0x200) / 20;
+            FLD16(obj, 0x70) = (-v.x * k) / 4096;
+            FLD16(obj, 0x72) = 0;
+            FLD16(obj, 0x74) = (-v.z * k) / 4096;
+            return;
+        }
+        default:
+            break;
+        }
+    }
+    {
+        s16 in[3];
+        s16 rot[3];
+        s16 out[3];
+
+        in[0] = FLD16(p, 0x18);
+        in[1] = 0;
+        in[2] = FLD16(p, 0x1C);
+        rot[0] = 0;
+        rot[1] = 0;
+        rot[2] = 0;
+        func_8002DF6C(rot, in, out);
+        FLD16(obj, 0x70) = out[0];
+        FLD16(obj, 0x72) = out[1];
+        FLD16(obj, 0x74) = out[2];
+    }
+}
+
+// 0x8009A71C
+/* Scales the knock-back speeds h70 / h74 of the actor (after func_80091E60) by 24 / 32 until both are below 0xC9. */
+void func_8009A71C(Actor *a)
+{
+    s16 *s = (s16 *)((u8 *)a + 0x70);
+
+    func_80091E60(s, (const Vec3 *)a);
+    while (1) {
+        int h0 = s[0];
+        int h4 = s[2];
+
+        if ((h0 >= 0 ? h0 : -h0) < 0xC9 && (h4 >= 0 ? h4 : -h4) < 0xC9) {
+            break;
+        }
+        s[0] = (3 * s[0] * 8) / 32;
+        s[2] = (3 * s[2] * 8) / 32;
+    }
+}
+
+// 0x8009A7F0
+/* Hit reaction of the actor `a` (its state machine is `slot`): pops the damage and the state to return to off the state
+ * stack. In the states 0xF..0x18 it just restores the state; when the actor carries something (flag 4) the carry reacts
+ * (func_800C8E50); otherwise the damage is halved (shield flag 8: also the animation 0x45 / 0x47 / 0x46 by the character) or
+ * quartered (flag 2: 0x44) with a shield animation, taken off the energy def->b26 (not with Core_Flags bit 0), plays the hit sound
+ * and, when the energy is gone (and the level is not 0x20), starts the death animation and the slot function func_80098B18
+ * (state 0xF); else it plays the hit animation 0x26 (or the long one for big hits) and returns to the saved state.
+ * Returns 1 when it acted. */
+u32 func_8009A7F0(Fsm *slot, Actor *a, u32 kind)
+{
+    ActorDef *def = a->def;
+    u32 dmg, saved;
+    int hit;
+    int id = -1;
+
+    slot->sp--;
+    dmg = slot->stack[slot->sp].value;
+    slot->sp--;
+    saved = slot->stack[slot->sp].value;
+    if ((u16)(slot->state - 0xF) < 0xA) {
+        slot->state = saved;
+        return 0;
+    }
+    if (a->f58 & 4) {
+        func_800C8E50((FileSlot *)a->f4C, 0, (u16)dmg, 5);
+        slot->state = saved;
+        return 1;
+    }
+    hit = (u16)kind != 0xC;
+    if (def->f30 & 8) {
+        switch (D_800D28C8[0] & 3) {
+        case 0:
+            id = 0x45;
+            break;
+        case 1:
+            id = 0x47;
+            break;
+        case 2:
+            id = 0x46;
+            break;
+        default:
+            break;
+        }
+        dmg = (u16)dmg >> 1;
+    } else if (def->f30 & 2) {
+        id = 0x44;
+        dmg = (u16)dmg >> 2;
+    }
+    if ((s16)id != -1) {
+        func_800CC980((u8 *)a->f68 + 0x1178, (u16)id);
+    } else {
+        u32 k = (u16)kind - 6;
+
+        if (k < 5) {
+            switch (k) {
+            case 0: case 1: case 4:
+                func_8004215C((const s32 *)a, 0x1E, 0, 0x96);
+                break;
+            case 2: case 3:
+                func_8004215C((const s32 *)a, 0x1F, 0, 0x96);
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    if (Core_Flags & 1) {
+        dmg = 0;
+    }
+    if ((u16)dmg < def->b26) {
+        def->b26 = def->b26 - dmg;
+    } else {
+        def->b26 = 0;
+    }
+    FLD16(a, 0x46) = 0;
+    if (hit) {
+        func_800A71E4();
+        if (!(a->f58 & 0x80000)) {
+            func_8009B74C(0, 0xA, 0x40, 0x80, 0, 0, 0, 0);
+        }
+    }
+    if ((u16)kind != 0xC) {
+        FLD16(a, 0x20) = FLD16(a, 0x70);
+        FLD16(a, 0x22) = FLD16(a, 0x72);
+        FLD16(a, 0x24) = FLD16(a, 0x74);
+    }
+    if ((u16)dmg < 0xA) {
+        hit = 0;
+    }
+    if (def->b26 == 0 && D_800D28C7[0] != 0x20) {
+        if (!(a->f58 & 2)) {
+            func_80027F4C((u8 *)a->f68);
+            func_80027D7C((u8 *)a->f68, 0x1C);
+        } else {
+            func_80027DC4((u8 *)a->f68, 0x34, 0x800);
+            *a->f68 &= ~2;
+        }
+        *a->f68 |= 0x10;
+        *a->f68 |= 0x80;
+        slot->state = 0xF;
+        ((FileSlot *)slot)->callback = func_80098B18;
+        return 1;
+    }
+    if (a->f58 & 0x80000) {
+        a->f58 &= ~0x80000;
+    } else if (hit) {
+        if ((u16)func_8009AFD8() == 0 && !(*a->f68 & 0x80)) {
+            func_80027F4C((u8 *)a->f68);
+            if ((u16)dmg < 0x2E) {
+                func_80027DC4((u8 *)a->f68, 0x26, 0x4000);
+                *a->f68 |= 0x80;
+            } else {
+                func_80027E2C((u8 *)a->f68, (const u16 *)D_800CF2E0);
+                *a->f68 |= 0x80;
+                a->f58 |= 0x40000;
+            }
+        }
+    }
+    *a->f68 &= 0xF7FF;
+    func_8009B018();
+    slot->state = saved;
+    return 1;
+}
+
+// 0x8009AC88
+/* Loads an actor kind record from a 0x40 byte save block: the colour bytes, counters, flag words and the two byte arrays (src 0x18.., 0x2E..). */
+void func_8009AC88(ActorDef *def, const u8 *src)
+{
+    int i;
+
+    def->b1C = src[0];
+    def->b1D = src[1];
+    def->b1E = src[2];
+    def->b1F = src[3];
+    def->b20 = src[4];
+    def->b21 = src[5];
+    def->b22 = src[8];
+    def->b23 = src[9];
+    def->b26 = src[6];
+    def->f24 = *(const u16 *)(src + 0xA);
+    def->b27 = src[7];
+    def->f28 = *(const u32 *)(src + 0xC);
+    def->f2C = *(const u32 *)(src + 0x10);
+    def->f30 = *(const u32 *)(src + 0x14);
+    for (i = 0; i < 0x16; i++) {
+        DEF8(def, 0x38 + i) = src[0x18 + i];
+    }
+    for (i = 0; i < 0x10; i++) {
+        DEF8(def, 0x4E + i) = src[0x2E + i];
+    }
+}
+
+// 0x8009AD7C
+/* Saves an actor kind record into a 0x40 byte block (the inverse of func_8009AC88). */
+void func_8009AD7C(const ActorDef *def, u8 *dst)
+{
+    int i;
+
+    dst[0] = def->b1C;
+    dst[1] = def->b1D;
+    dst[2] = def->b1E;
+    dst[3] = def->b1F;
+    dst[4] = def->b20;
+    dst[5] = def->b21;
+    dst[8] = def->b22;
+    dst[9] = def->b23;
+    dst[6] = def->b26;
+    *(u16 *)(dst + 0xA) = def->f24;
+    dst[7] = def->b27;
+    *(u32 *)(dst + 0xC) = def->f28;
+    *(u32 *)(dst + 0x10) = def->f2C;
+    *(u32 *)(dst + 0x14) = def->f30;
+    for (i = 0; i < 0x16; i++) {
+        dst[0x18 + i] = DEF8(def, 0x38 + i);
+    }
+    for (i = 0; i < 0x10; i++) {
+        dst[0x2E + i] = DEF8(def, 0x4E + i);
+    }
+}
+
+// 0x8009AE70
+/* Loads the three actor kind records 0 / 2 / 1 from the save blocks at base + 4 / 0x44 / 0x84. */
+void func_8009AE70(void *base_)
+{
+    const u8 *base = base_;
+
+    func_8009AC88(&D_800CF4E8[0], base + 4);
+    func_8009AC88(&D_800CF4E8[2], base + 0x44);
+    func_8009AC88(&D_800CF4E8[1], base + 0x84);
+}
+
+// 0x8009AEC8
+/* Saves the three actor kind records 0 / 2 / 1 into the save blocks at base + 4 / 0x44 / 0x84. */
+void func_8009AEC8(u8 *base)
+{
+    func_8009AD7C(&D_800CF4E8[0], base + 4);
+    func_8009AD7C(&D_800CF4E8[2], base + 0x44);
+    func_8009AD7C(&D_800CF4E8[1], base + 0x84);
+}
+
+// 0x8009AF20
+/* Unless flag 0x40000 is set on the scene player, clears its flag 0x8000 and sets D_800CF0A2 = 1. */
+void func_8009AF20(void)
+{
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+
+    if (!(p->f58 & 0x40000)) {
+        p->f58 &= ~0x8000;
+        D_800CF0A2 = 1;
+    }
+}
+
+// 0x8009AF68
+/* Lets the player `a` grab (func_80097EC8 with the flag) unless it already carries, sets the carried object's word 0x124
+ * from D_80069E82 << 12 and the scene state to 0x1B. */
+void func_8009AF68(Actor *a)
+{
+    if (!(a->f58 & 4)) {
+        func_80097EC8(a, a, D_800D26F8[0], 1);
+    }
+    FLD32(*(u8 **)((u8 *)a->f4C + 0x38), 0x124) = D_80069E82 << 12;
+    D_800D26F8[0]->progress = 0x1B;
+}
+
+// 0x8009AFD8
+/* Returns the flag word D_800CF0A2. */
+u32 func_8009AFD8(void)
+{
+    return D_800CF0A2;
+}
+
+// 0x8009AFE8
+/* Clears the flag word D_800CF0A2. */
+void _SsVmDamperOff_ovl2(void)
+{
+    D_800CF0A2 = 0;
+}
+
+// 0x8009AFF8
+/* Returns the word D_800CF0A0. */
+u32 func_8009AFF8(void)
+{
+    return D_800CF0A0;
+}
+
+// 0x8009B008
+/* Sets the word D_800CF0A0. */
+void func_8009B008(u32 v)
+{
+    D_800CF0A0 = v;
+}
+
+// 0x8009B018
+/* Resets the combo counters D_800CF2EA / D_800CF2EC. */
+void func_8009B018(void)
+{
+    D_800CF2EA = 0;
+    D_800CF2EC = 0;
+}
+
+// 0x8009B030
+/* Lowers the combo step counter D_800CF2EA, or resets the combo when it is below 2. */
+void func_8009B030(void)
+{
+    if ((s16)D_800CF2EA < 2) {
+        func_8009B018();
+    } else {
+        D_800CF2EA = D_800CF2EA - 1;
+    }
+}
+
+// 0x8009B07C
+/* Starts step `mode` of a combo for the animation block `anim`: stores (id, rate) in the table D_800D2710 (end mark 0xFFFF after
+ * it), remembers the id (func_8009B1DC) and for step 0 starts the animation (flag 0x2000000 cleared; sets animation bit 0x800 when it
+ * started, unless the player has flag 0x800000), for later steps sets flag 0x2000000 and hands the table to func_80027E24. Returns
+ * whether the step started. */
+u32 func_8009B07C(u16 *anim, u32 id, u32 rate, u32 mode)
+{
+    u16 *tab = D_800D2710;
+    Actor *p;
+    u32 r;
+
+    id = (u16)id;
+    mode = (u16)mode;
+    tab[mode * 2] = id;
+    tab[mode * 2 + 1] = rate;
+    tab[(mode + 1) * 2] = 0xFFFF;
+    func_8009B1DC(id);
+    p = (Actor *)D_800D26F8[0]->field38;
+    if (mode == 0) {
+        p->f58 &= ~0x2000000;
+        r = 0;
+        if (anim[4] == 0 && !(anim[0] & 0x800)) {
+            r = func_80027DC4((u8 *)anim, id, (u16)rate);
+        }
+        if ((u16)r != 0) {
+            if (p->f58 & 0x800000) {
+                return (u16)r;
+            }
+            anim[0] |= 0x800;
+        }
+        return (u16)r;
+    }
+    p->f58 |= 0x2000000;
+    if (mode == 1 && anim[4] == 0) {
+        anim[4] = 1;
+    }
+    func_80027E24((u8 *)anim, tab);
+    return 1;
+}
+
+// 0x8009B1DC
+/* Appends an id to the ring of the last five combo moves (D_800D2700, position D_800CF2E8). */
+void func_8009B1DC(u32 id)
+{
+    D_800CF2E8 = D_800CF2E8 + 1;
+    if (D_800CF2E8 == 5) {
+        D_800CF2E8 = 0;
+    }
+    D_800D2700[D_800CF2E8] = id;
+}
+
+// 0x8009B224
+/* Counts how many of the last moves in the ring D_800D2700 (walking backwards from the newest, at most 5) repeat the newest one. */
+int func_8009B224(void)
+{
+    s8 cur = D_800CF2E8;
+    int t0 = (s8)D_800D2700[cur];
+    s8 a1 = cur;
+    s8 cnt = 1;
+
+    for (;;) {
+        s8 a2;
+
+        a1 = a1 - 1;
+        if (a1 < 0) {
+            a1 = 4;
+        }
+        a2 = a1;
+        if (D_800D2700[a2] != t0) {
+            return cnt;
+        }
+        if (a2 == D_800CF2E8) {
+            return (s8)(cnt + 1);
+        }
+        cnt = cnt + 1;
+    }
+}
+
+// 0x8009B2B4
+/* Starts the combo step `cmd` of the scene player: unless the level flags stop it, the move record number `cmd` of the kind's
+ * combo table (12 bytes: type, minimum b88, ids, ...) is played through func_8009B07C (type 1 = animation with rate 0x1800,
+ * type 2 = a pair from the table D_800CF28C); when it starts, b88 and h4A get the record's values, flag 0x400000 is set for steps
+ * from 4 and the step counter D_800CF2EA grows, otherwise the combo is reset. */
+void func_8009B2B4(int cmd)
+{
+    u32 step = (u16)D_800CF2EC - 1;
+    Actor *p = (Actor *)D_800D26F8[0]->field38;
+    u32 f58 = p->f58;
+    u16 *anim = p->f68;
+    u32 started = 0;
+    const u8 *rec;
+    int idx = (s16)cmd;
+
+    if ((f58 & 0x800000) && !(idx < 2)) {
+        return;
+    }
+    if (f58 & 0x200) {
+        *anim &= ~8;
+    }
+    rec = (const u8 *)*(u32 *)((u8 *)p->def + 0x14) + idx * 12;
+    if (rec[1] < p->b88) {
+        started = 0;
+    } else {
+        u32 id = 0, rate = 0;
+
+        if (rec[0] == 1) {
+            id = *(const u16 *)(rec + 2);
+            rate = 0x1800;
+        } else if (rec[0] == 2) {
+            const u16 *e = (const u16 *)(D_800CF28C[*(const u16 *)(rec + 2)] + (u16)step * 4);
+
+            id = e[0];
+            rate = e[1];
+        }
+        started = func_8009B07C(anim, id, rate, (u16)step);
+    }
+    if ((u16)started != 0) {
+        p->b88 = rec[1];
+        FLD16(p, 0x4A) = *(const u16 *)(rec + 4);
+        if (!((u16)step < 4)) {
+            p->f58 |= 0x400000;
+        }
+        D_800CF2EA = D_800CF2EA + 1;
+    } else {
+        func_8009B018();
+    }
+}
+
+// 0x8009B460
+/* Adds the move `cmd` to the list of the current combo input D_800D26E0 (at most 9, fatal when it overflows) and looks the list
+ * up in the kind's 14 combo records (each: length byte 6, key list at word 8); on a complete match it starts the combo step with
+ * func_8009B2B4 (or resets the combo when its step counter is already 2 or more); without any match the new entry is dropped again. */
+void func_8009B460(int cmd)
+{
+    int i;
+    u8 *tbl;
+
+    D_800D26E0[D_800CF2EC] = cmd;
+    D_800CF2EC = D_800CF2EC + 1;
+    if (!((s16)D_800CF2EC < 0xA)) {
+        CORE_FAIL(D_8008D184, 0x2B33);
+    }
+    tbl = (u8 *)*(u32 *)((u8 *)((Actor *)D_800D26F8[0]->field38)->def + 0x14);
+    for (i = 0; (s16)i < 0xE; i++) {
+        const u8 *e = tbl + i * 12;
+        s16 cnt = D_800CF2EC;
+        s16 j = 0;
+
+        if (e[6] < cnt) {
+            continue;
+        }
+        if (cnt > 0) {
+            const u8 *src = (const u8 *)*(u32 *)(e + 8);
+
+            do {
+                if ((s16)D_800D26E0[j] != src[j]) {
+                    break;
+                }
+                j++;
+            } while (j < cnt);
+        }
+        if (j == (s16)D_800CF2EC) {
+            if ((s16)D_800CF2EA < 2) {
+                func_8009B2B4(i);
+            } else {
+                func_8009B018();
+            }
+            return;
+        }
+    }
+    D_800CF2EC = D_800CF2EC - 1;
+}

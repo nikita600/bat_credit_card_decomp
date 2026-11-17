@@ -1309,3 +1309,15 @@ STACK_ARGS.update(_OVL2CAM_STACK_ARGS)
 from difftest_setups_ovl2_veh import SETUPS as _OVL2VEH_SETUPS, STACK_ARGS as _OVL2VEH_STACK_ARGS    # noqa: E402
 SETUPS.update(_OVL2VEH_SETUPS)
 STACK_ARGS.update(_OVL2VEH_STACK_ARGS)
+from difftest_setups_ovl2_player import SETUPS as _OVL2PL_SETUPS, STACK_ARGS as _OVL2PL_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2PL_SETUPS)
+STACK_ARGS.update(_OVL2PL_STACK_ARGS)
+from difftest_setups_ovl2_player2 import SETUPS as _OVL2PL2_SETUPS, STACK_ARGS as _OVL2PL2_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2PL2_SETUPS)
+STACK_ARGS.update(_OVL2PL2_STACK_ARGS)
+from difftest_setups_ovl2_player3 import SETUPS as _OVL2PL3_SETUPS, STACK_ARGS as _OVL2PL3_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2PL3_SETUPS)
+STACK_ARGS.update(_OVL2PL3_STACK_ARGS)
+from difftest_setups_ovl2_player4 import SETUPS as _OVL2PL4_SETUPS, STACK_ARGS as _OVL2PL4_STACK_ARGS    # noqa: E402
+SETUPS.update(_OVL2PL4_SETUPS)
+STACK_ARGS.update(_OVL2PL4_STACK_ARGS)

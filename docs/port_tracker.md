@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 1220 | 307928 |
+| verified | 1336 | 343756 |
 | converted, untested | 29 | 12532 |
-| todo | 664 | 174592 |
+| todo | 548 | 138764 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -44,12 +44,13 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl1_frontend | verified | 11 | 11 |  |
 | ovl1_frontend_b | verified | 43 | 43 |  |
 | ovl1_text_80093A04 | verified | 17 | 17 |  |
-| ovl1_text_80094E28 | verified | 15 | 15 |  |
+| ovl1_text_80094E28 | verified | 14 | 14 |  |
 | ovl1_text_800960A0 | verified | 4 | 4 |  |
 | ovl2_batcomp | verified | 1 | 1 |  |
 | ovl2_cameras | verified | 1 | 1 |  |
 | ovl2_clues | verified | 2 | 2 |  |
 | ovl2_gamep1 | verified | 14 | 14 |  |
+| ovl2_player | verified | 117 | 117 |  |
 | ovl2_text_8008FEA4 | verified | 36 | 36 |  |
 | ovl2_text_800A6388 | verified | 23 | 23 |  |
 | ovl2_text_800A73C8 | verified | 70 | 70 |  |
@@ -91,12 +92,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
-| ovl2 | 274 | 938 | 664 | 174592 | 29.2% |
+| ovl2 | 390 | 938 | 548 | 138764 | 41.6% |
 | ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 73 | 73 | 0 | 0 | 100.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 1250 | 1914 | 664 | 174592 | 65.3% |
+| **all** | 1366 | 1914 | 548 | 138764 | 71.4% |
 
 ## Remaining work (asm source files)
 
@@ -157,7 +158,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl1 | ovl1_plasma2 | 1 | 1 | 0 | 0 | 100.0% |
 | ovl1 | text_800960A0 | 4 | 4 | 0 | 0 | 100.0% |
 | ovl2 | text_8008FEA4 | 36 | 36 | 0 | 0 | 100.0% |
-| ovl2 | ovl2_player | 1 | 117 | 116 | 35828 | 0.9% |
+| ovl2 | ovl2_player | 117 | 117 | 0 | 0 | 100.0% |
 | ovl2 | text_8009B620 | 0 | 164 | 164 | 36324 | 0.0% |
 | ovl2 | ovl2_gamep1 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl2 | text_800A6388 | 23 | 23 | 0 | 0 | 100.0% |

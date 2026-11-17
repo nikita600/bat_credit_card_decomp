@@ -328,7 +328,7 @@ void func_800A4EF8(void)
 void func_800A5204(void)
 {
     func_800A4EF8();
-    func_80092BB8(func_80098F88, 0xFFFF);
+    func_80092BB8((FileCb)func_80098F88, 0xFFFF);
     func_800A7290();
     func_80026FAC();
     Debug_ShowDebugInfo();

@@ -14,9 +14,13 @@ typedef struct ActorDef {
     u8 pad14[0x1C - 0x14];
     u8 b1C, b1D, b1E;            /* 0x1C: three values (colour?) restored into 0x1F.. at set-up */
     u8 b1F, b20, b21;            /* 0x1F */
-    u8 pad22[0x26 - 0x22];
+    u8 b22, b23;                 /* 0x22: kept over the player set-up */
+    s16 f24;                     /* 0x24 */
     u8 b26;                      /* 0x26: at most 100 */
-    u8 pad27[0x60 - 0x27];
+    u8 b27;                      /* 0x27: kind of the character (0xE = ...) */
+    u32 f28;                     /* 0x28: flag word (bit 0x80000 = D_800D291B) */
+    u32 f2C, f30, f34;           /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by func_8009321C */
+    u8 pad38[0x60 - 0x38];
 } ActorDef;
 extern ActorDef D_800CF4E8[] FAR_DATA;
 
@@ -119,8 +123,7 @@ void func_80041510(void *cmd);
 void func_8003141C(u32 level);
 FileSlot *func_8002F190(void);
 void func_800277A8(u16 which);
-void func_80092BB8(void (*cb)(void), u32 arg);
-void func_80098F88(void);
+u16 func_80092BB8(FileCb cb, u32 arg);
 void func_800A7290(void);
 void func_800A25A8(void);
 void func_800A2D10(int a);
@@ -174,7 +177,7 @@ void Asset_Load_Enemies(u32 level);
 void func_800316B8(u32 level);
 void GsSetNearClip_ovl2(u32 a);
 void func_8009CA30(int a);
-void func_80092E4C(u32 level, void *pos);
+void func_80092E4C(u32 level, StartPos *pos);
 void func_800AB3D0(u32 level);
 void func_8009B978(void);
 void func_800A73C8(void *a);
@@ -631,7 +634,7 @@ int func_8002DDE8(int dx, int dz);
 FileSlot *func_800B2898(void *p);
 void func_80041E4C(void *p);
 void func_800B2F4C(void *p);
-void func_80097EC8(void *a, void *b, void *c, int d);
+u32 func_80097EC8(void *a, void *b, void *c, int d);
 FileSlot *func_800AC034(int kind, void *P, int mode, int x, int z, int yaw);
 FileSlot *func_800AA9A8(u8 *L, int idx);
 void func_800AABA4(u8 *L);
@@ -801,5 +804,226 @@ typedef struct VehSpawn {                /* rows of D_800D1320 (4 bytes) */
 extern VehSpawn D_800D1320[] FAR_DATA;
 int func_800B7D14(void *obj, Veh *v);
 void func_800B1838(Veh *v, int a);
+
+/* ---- ovl2_player: the player actor handler and the player slots ---- */
+extern FileSlot *D_800D26C0[8] FAR_DATA;     /* player slots (0 = free) */
+extern void *D_800D26B8 FAR_DATA;            /* buffer for the player files */
+extern u8 D_800CFF44[] FAR_DATA;
+extern char D_800CF500[] FAR_DATA;           /* 3 x 0x60 byte records, the first bytes of each are a file name */
+extern u8 D_800D28C9 FAR_DATA, D_800D28CA FAR_DATA, D_800D28CB FAR_DATA;
+extern u32 D_800D29A8[] FAR_DATA;            /* bit set */
+extern const u8 D_8008D184[] FAR_DATA, D_8008D1A0[] FAR_DATA;
+void SFX_AllocSpuMemory(u32 size);
+u8 *func_8002747C(void);
+void func_8002760C(u8 *a);
+u32 func_800B38FC(Actor *a);
+void func_800B4268(void *a);
+void func_800A0314(void);
+void func_800C3688(void);
+void func_8009291C(Actor *a);
+void func_80092DBC(Actor *a, StartPos *pos);
+u16 func_80092D70(void);
+void func_80092FA8(Actor *player, int unused, Actor *a);
+void func_800931B4(Actor *a);
+void func_8009321C(int amount);
+
+#define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
+/* Pushes a word on the state stack of an Fsm. */
+#define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
+/* A script record (0x20 bytes) of the player combo interpreter; the commands are the first 10 halfwords. */
+typedef struct ScriptRec {
+    u16 cmd[10];                 /* 0x00: commands, a first word of 0x600 ends the table */
+    u16 *pc;                     /* 0x14: current command, NULL = not started */
+    u16 *loop;                   /* 0x18: loop point */
+    u16 wait;                    /* 0x1C: frames to wait */
+    u16 pad1E;
+} ScriptRec;
+extern u8 D_800CFF74 FAR_DATA, D_800D26B0 FAR_DATA, D_800D26B1 FAR_DATA, D_800D26B2 FAR_DATA;
+extern u8 D_800D291B FAR_DATA, D_800D292E FAR_DATA;
+extern u8 D_800D28C6 FAR_DATA;
+extern const u8 D_800CF0A8[] FAR_DATA;
+extern u16 D_800629F4 FAR_DATA;
+extern const u16 D_8008D158[] FAR_DATA;      /* pad button mask index by script key */
+typedef void (*ScriptFn)(Actor *a, int b, int c);
+extern ScriptFn D_800CF608[] FAR_DATA;   /* handlers of the script command 0x500 */
+extern s32 D_800CFF04 FAR_DATA, D_800CFF08 FAR_DATA;
+extern s16 D_800CFF00 FAR_DATA;
+extern u16 D_80082B7A FAR_DATA;
+void func_8004215C(const s32 *p, int b, int c, int d);
+void func_80041E20(const s32 *p, int b);
+void func_800932E4(Actor *a, Fsm *f, const s32 *p);
+void func_800939DC(Actor *a);
+void func_80093FF4(int mode);
+void func_80094088(Actor *actor, int a1, int a2, ScriptRec *base);
+void func_800B42B8(void *obj);
+void func_800B31FC(void);
+void func_800B3FA8(void *obj);
+void func_8009CA20(int a);
+void func_8002786C(void);
+FileSlot *func_800BDDD4_actor(Actor *b, Actor *a, void *pos, int kind) __asm__("func_800BDDD4");
+int func_80027D7C(u8 *a, u32 id);
+int func_80027DC4(u8 *a, u32 id, u32 speed);
+int func_800279EC(u8 *a, u32 id, u32 speed);
+void func_80042354(const void *pos);
+void func_800B52C0(int a, u32 b, u32 c, const u8 *tile, void *map);
+void func_800C1E74(int a, int b, int c);
+void func_800BD4EC(void);
+u32 func_80092760(Actor *a);
+void func_80096048(Actor *a);
+void func_80096120(Actor *a);
+void __builtin_delete_ovl2(Actor *a, Actor *b);
+void func_800951B8(Actor *a, Actor *b);
+void func_80094D6C(ActorDef *def);
+void func_80095AC8(Actor *a, s16 *b, int c);
+void func_80095B4C(Actor *a, s16 *b, int c);
+void func_80095BCC(Actor *a, s16 *b, int c);
+void func_80095554(Actor *a, s16 *b, int c);
+void func_80027864(void);
+extern u16 D_800D2FDA FAR_DATA, D_80082B4C FAR_DATA, D_80082B58 FAR_DATA, D_800CFF40 FAR_DATA;
+extern u8 D_80082B4E FAR_DATA;
+extern s32 D_800CFF38 FAR_DATA;
+
+/* effect particle (0x2C bytes) of the player slide / landing dust */
+typedef struct Particle {
+    s16 x, y, z;                 /* 0x00: offset from the player */
+    u8 pad06[0xA];
+    s16 f10, f12;                /* 0x10 */
+    u8 pad14[4];
+    u8 r, g, b, pad1B;           /* 0x18 */
+    s16 f1C, f1E, f20;           /* 0x1C */
+    u8 pad22[6];
+    u8 b28, b29;                 /* 0x28 */
+    u16 flags;                   /* 0x2A: bit 2 = started */
+} Particle;
+typedef struct SlotList {
+    FileSlot *head;              /* 0x00 */
+    FileSlot *last;              /* 0x04 */
+    FileSlot *cur;               /* 0x08: cursor of the walkers */
+} SlotList;
+extern s32 D_800CFEEC FAR_DATA, D_800CFEF0 FAR_DATA, D_800CFEF4 FAR_DATA, D_800CFEF8 FAR_DATA, D_800CFEFC FAR_DATA;
+extern s32 D_800CFF0C FAR_DATA, D_800CFF10 FAR_DATA, D_800CFF14 FAR_DATA, D_800CFF18 FAR_DATA, D_800CFF1C FAR_DATA, D_800CFF20 FAR_DATA;
+extern s32 D_800CFF24 FAR_DATA, D_800CFF28 FAR_DATA, D_800CFF2C FAR_DATA, D_800CFF30 FAR_DATA, D_800CFF3C FAR_DATA, D_800CFF78 FAR_DATA;
+extern u16 D_800CF0A4[] FAR_DATA;
+extern s16 D_800CFF7E FAR_DATA;
+extern u8 D_800CFF7C FAR_DATA, D_800D26B3 FAR_DATA;
+extern u16 D_800D26B4 FAR_DATA, D_800CFFE4 FAR_DATA, D_800CFFE6 FAR_DATA;
+extern const s16 D_800CFFA4[] FAR_DATA, D_800CFFC8[] FAR_DATA, D_800CFF80[] FAR_DATA, D_800CFFD8[] FAR_DATA, D_800CFF94[] FAR_DATA;
+extern const s16 D_800CFFE0[] FAR_DATA, D_800CFF88[] FAR_DATA, D_800CFFDC[] FAR_DATA;
+extern const u8 D_800CFDCC[] FAR_DATA, D_800CFA4C[] FAR_DATA, D_800CFCEC[] FAR_DATA, D_800CF6CC[] FAR_DATA, D_800CF84C[] FAR_DATA;
+extern u32 D_800CF2E0 FAR_DATA;
+extern const u8 D_800CFB4C[] FAR_DATA;
+extern const u8 D_8008D288[] FAR_DATA;
+extern u16 D_80082B3C FAR_DATA, D_80082B66 FAR_DATA;
+extern const u8 D_800D1110[] FAR_DATA;
+extern u32 D_800D15B8 FAR_DATA;
+void func_80095D44(Actor *a, Actor *b);
+void func_80095F98(Actor *a);
+void func_80096040(Actor *a);
+void func_800961F8(Actor *a);
+void func_80096230(Actor *a);
+void func_80096268(Actor *a);
+void func_800963B4(Actor *a);
+void func_800963C0(Actor *a);
+void func_800963CC(Actor *a);
+void func_800963D8(Actor *a, Actor *b);
+void func_800965E8(Actor *a, Actor *b);
+void func_800966D8(Actor *a, Actor *b, int c);
+void func_80096814(Actor *a);
+void func_80096820(Actor *a);
+void func_80096858(Actor *a);
+void func_8009688C(Actor *a);
+void func_800968BC(Actor *a);
+void func_800968EC(Actor *a);
+void func_8009691C(Actor *a);
+void func_8009694C(Actor *a);
+void func_80096960(void);
+void func_80096980(void *unused1, void *unused2, Actor *a);
+void func_80096BA0(FileSlot *slot, Actor *a, Actor *c);
+void func_80096DA4(Fsm *slot, Actor *a);
+u32 func_80097724(Particle *p);
+void func_80097A58(Fsm *slot, Actor *a);
+void func_800983C0(Actor *a, Actor *b, FileSlot *c);
+void func_80098650(Actor *a);
+u32 func_800988AC(Actor *a, int mode);
+u32 func_800989A0(Actor *a, const s32 *b);
+void func_800989F4(Actor *a, Actor *b);
+u8 *func_80098E14(void);
+void func_80098EB4(Actor *a);
+void func_80098F08(void);
+int func_80098F88(FileSlot *slot);
+void func_8009B018(void);
+void _SsVmDamperOff_ovl2(void);
+void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c);
+void func_800C9C24(Actor *a, FileSlot *slot, Actor *c);
+void func_800C8644(Actor *a, Actor *b);
+void func_800B1BFC(Actor *out, Actor *src);
+void func_800B1B98(Veh *v);
+void func_800B66AC(int kind, int idx, u32 *flags, u8 *bytes);
+void func_800C8A88(void);
+void func_80040E6C(void);
+u32 func_800376D0(void);
+void func_800CDFCC(void *obj);
+void func_800B3560(FileSlot *e, Fsm *slot);
+void func_800B36EC(void *obj);
+void func_800CA710(Actor *a, void *list);
+void func_800CB164(void *list, u32 (*fn)(Particle *));
+void func_800CAAA8(Actor *a, void *tex, void *list);
+void func_800CDF24(void *obj, int a);
+void func_8009B6D0(int a);
+void func_8009B74C(int a, int b, int c, int d, int e, int f, int g, int h);
+void func_800A9D98_3(s32 a, s16 *b, const void *c) __asm__("func_800A9D98");
+void func_80027F4C(u8 *a);
+void func_8009FDE4(void);
+u16 func_8009B620(Actor *a);
+void func_800B42E8(void *obj);
+void func_8009B460(int a);
+int func_80027F9C(u8 *a);
+int func_80027E2C(u8 *a, const u16 *list);
+void func_80027898(u8 *a, s16 *out);
+void func_80028E18(Fsm *f, Actor *a, Actor *b);
+extern const u8 D_8008FDB4[] FAR_DATA;
+int func_80092480(MoveOut *out, Actor *a, const Vec3 *ref, const Vec3 *pos);
+int func_80099968(FileSlot *slot);
+u32 func_80099C58(const u8 *cmd);
+u32 func_80099E64(const u8 *cmd);
+u32 func_80099E88(const u8 *cmd);
+void func_80099F48(Actor *a, Actor *b, int dir);
+u32 func_8009A034(const u8 *cmd);
+u32 func_8009A0A8(const u8 *cmd);
+u32 func_8009A120(const u8 *cmd);
+u32 func_8009A144(const u8 *cmd);
+u32 func_8009A17C(const u8 *cmd);
+u32 func_8009A1A8(const u8 *cmd);
+u32 Start_player_combo(const u8 *cmd);
+u32 func_8009A31C(const u8 *cmd);
+u16 func_8009A360(Actor *a);
+void func_8009A45C(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x, u16 mode);
+void func_8009A71C(Actor *a);
+u32 func_8009A7F0(Fsm *slot, Actor *a, u32 kind);
+void func_8009AC88(ActorDef *def, const u8 *src);
+void func_8009AD7C(const ActorDef *def, u8 *dst);
+void func_8009AEC8(u8 *base);
+void func_8009AF20(void);
+void func_8009AF68(Actor *a);
+u32 func_8009AFD8(void);
+u32 func_8009AFF8(void);
+void func_8009B008(u32 v);
+void func_8009B018(void);
+void func_8009B030(void);
+u32 func_8009B07C(u16 *anim, u32 id, u32 rate, u32 mode);
+void func_8009B1DC(u32 id);
+int func_8009B224(void);
+void func_8009B2B4(int cmd);
+void func_8009B460(int cmd);
+void func_80027E24(u8 *a, const u16 *tab);
+extern u16 D_800CF0A0 FAR_DATA, D_800CF0A2 FAR_DATA, D_800CF2EA FAR_DATA, D_800CF2EC FAR_DATA;
+extern u8 D_800CF2E8 FAR_DATA;
+extern u16 D_800D2700[] FAR_DATA, D_800D2710[] FAR_DATA, D_800D26E0[] FAR_DATA;
+extern const u32 D_800CF28C[] FAR_DATA;
+extern s16 D_80069E82 FAR_DATA;
+extern u32 D_800D29B0 FAR_DATA;
+extern const u8 D_8008D310[] FAR_DATA, D_8008D384[] FAR_DATA, D_8008D390[] FAR_DATA;
+void func_80032DDC(int type);
+void func_80091E60(s16 *out, const Vec3 *pos);
 
 #endif
