@@ -22,7 +22,8 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 | [models.md](models.md) | Models, skeletons, animation tracks (`MODL`) |
 | [maps_and_levels.md](maps_and_levels.md) | `MAP0`, tile pages, `LEVDATA.BND` |
 | [text_and_sound.md](text_and_sound.md) | Localisation text, sound banks (`SFX0`) |
-| [misc_forms_and_raw.md](misc_forms_and_raw.md) | `GFXC`, `ZOOM`, demos, STR/XA |
+| [batcomputer_pictures.md](batcomputer_pictures.md) | `ZOOM` map tiles, `GFXC` clue photos |
+| [misc_forms_and_raw.md](misc_forms_and_raw.md) | demos, STR/XA |
 | [executables_and_saves.md](executables_and_saves.md) | EXE, overlays, save data |
 
 Scanner for the disc: `python tools/scan_formats.py [--forms] [--lznp]`.
@@ -44,7 +45,7 @@ Inside an MCD archive every sub file is one of:
 The type is detected from the first four bytes (and for text from the sub-file name).
 
 ## Open items
-- [ ] `GFXC` and `ZOOM` chunk formats; `SFX0` chunk header; `N` animation chunk; `LD` record fields.
+- [ ] `SFX0` chunk header; `N` animation chunk; `LD` record fields.
 - [ ] Confirm the `MAP0` header and the 28/12/6-byte tables against `core_map.c` and the OVL2 code.
 - [ ] Verify the DEMO format in the demo playback code of OVL2.
 - [ ] Memory card file layout.

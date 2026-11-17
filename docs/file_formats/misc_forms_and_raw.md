@@ -2,10 +2,7 @@
 
 # Other forms in the archives
 
-- `FORM GFXC` (clue pictures, chunks `G000`..) **[disc]**: pictures with their own compression (chunk starts `04 01 00 ...`).
-  Not decoded yet. **TODO**.
-- `FORM ZOOM` (`D?_ZOOM.MCD`, sub files `0000`..): 300 chunks named `0000`.. each a few hundred bytes to ~1.4 KB
-  (frames of the zoom transition, `text_8004A0C8`). Not decoded yet. **TODO**.
+- `FORM GFXC` and `FORM ZOOM`: Batcomputer pictures, see [batcomputer_pictures.md](batcomputer_pictures.md).
 
 ## Raw files on the disc
 

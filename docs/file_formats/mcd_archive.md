@@ -32,5 +32,5 @@
 | `SECT0/I?_CHUNK.MCD` | Map chunks: sub files `0001`, `0002`, ...: each is a `FORM 0000` with one `MAP0` chunk |
 | `SECT0/I?_TPAGE.MCD` | Map tile pages: sub files `0000`...: each is a `FORM 0000` with `MTP8`/`MCL8`/`MBX8` (or the 4-bit `MTP4`/`MCL4`/`MBX4`) |
 | `GFX0/FRONTEND.MCD`, `INGAME.MCD` | Menu / in-game graphics (`_GFX` forms), sound banks (`SFX0`), `WARN`, `CMAP` |
-| `GFX0/D?_LOAD.MCD`, `D?_ZOOM.MCD`, `D1.MCD` | Loading screens (`LZNP`), zoom-transition frames (`FORM ZOOM`) |
-| `GFX0/CLUE.MCD` | Clue models (`MODL`), clue pictures (`FORM GFXC`), clue texts in 7 languages |
+| `GFX0/D?_LOAD.MCD`, `D?_ZOOM.MCD`, `D1.MCD` | Loading screens (`LZNP`), Batcomputer map pictures (`FORM ZOOM`, see [batcomputer_pictures.md](batcomputer_pictures.md)) |
+| `GFX0/CLUE.MCD` | Clue models (`MODL`), clue photos (`FORM GFXC`), clue texts in 7 languages |
