@@ -46,6 +46,6 @@ The type is detected from the first four bytes (and for text from the sub-file n
 
 ## Open items
 - [ ] `LD` record fields; `W` chunk; meaning of `prio`/`len`/`flags` of sound entries; N chunk word at +0x06 and the exact use of the track count.
-- [ ] Confirm the `MAP0` header and the 28/12/6-byte tables against `core_map.c` and the OVL2 code.
+- [ ] `MAP0`: contents of the 8-byte cell record, the 20-byte tables at H+0x28 / H+0x3C, the 12-byte table at H+0x40, the 4-byte table at H+0x44, the `extra` halfword of the texture keys, the block at H+0x20.
 - [ ] Verify the DEMO format in the demo playback code of OVL2.
 - [ ] Memory card file layout.

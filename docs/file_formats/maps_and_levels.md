@@ -1,32 +1,98 @@
 [Index](README.md)
 
-# Maps (`FORM 0000` / `MAP0`) **[notes][disc]**
+# Maps (`FORM 0000` / `MAP0`)
 
-- `*_CHUNK.MCD` sub files `0001`..: `FORM 0000` -> single chunk `MAP0` (683 maps in the whole game).
-- `MAP0` data begins with a header `H` (u32 offsets into the block; values are relative to H unless said otherwise):
+A **map** is one square piece of the world: 32768 x 32768 world units, divided into 64 x 64 cells of 512 units. The
+world is a grid of such pieces (the cell word of the world grid keeps a 12-bit tile id, the sub file is found by the low
+8 bits of it). A piece is loaded on demand from the district's `*_CHUNK.MCD`; its textures come from `*_TPAGE.MCD`.
+Game code: `Map_Setup_2` (0x80030718, loads the sub file), `Map_Handler` (0x8002ED50), `Map_MapAssetSetup` (0x8002F27C,
+the only place that reads the header), `Map_Textures_Setup` (0x8002F5D4).
+Evidence: **[code]** = read in the code, **[disc]** = verified on all 683 maps of the disc.
 
-  | H+ | Meaning |
-  |----|---------|
-  | 0x00 | offset of the "body", copied into the level buffer; later offsets are relative to that buffer |
-  | 0x2C | 3D object table, 28-byte records (count: u16 at H+0x5C) |
-  | 0x30 | ? (0x64 bytes) |
-  | 0x34 | interaction class table: 256 x 6 bytes |
-  | 0x38 | **script section** (see below) |
-  | 0x3C | ? (~0x410 bytes) |
-  | 0x40 | object animation script table, 12-byte records (count: u16 at H+0x62) |
-  | 0x44 | tile/chunk map (60 x 4 bytes) |
-  | 0x66 | u16 number of scripts |
+## Where the files are
+- `SECT0/I?_CHUNK.MCD` and the other district chunk archives: sub files named by the tile id as 4 hex digits
+  (`"00" + 2 hex digits`, upper case, e.g. `0001`, `00A3`). Each sub file is `FORM 0000` holding one chunk `MAP0`.
+  683 maps in total **[disc]**.
+- `I?_TPAGE.MCD`: sub files `0000`... named by the texture key stored in the map header; `FORM 0000` with
+  `MTP8`/`MCL8`/`MBX8` (or `MTP4`/`MCL4`/`MBX4`), see the end of this file.
 
-  Checked by the author on all 683 maps: script section length = `H[0x3C] - H[0x38]`.
-- Script section: `u16 n; u16 ?; n x command`, command = `{u8 opcode, u8 a, u8 b, u8 c}`. Opcodes 0x00-0x81 (table at
-  0x800D0D78 in OVL2, names in `docs`-external file `script_commands.md` of the author's notes); scripts 0-127 are events,
-  128+ object animation loops. Of note: opcode 0x60 `Cheat bit = value`, 0x7B `Change level`.
-- Tile pages `*_TPAGE.MCD`, `FORM 0000`: `MTP8` = 65536 bytes, a 256x256 8-bpp tile page (`MTP4` for 4 bpp);
-  `MCL8`/`MCL4` = palettes (`u32 count` + colour blocks, converted like texture CLUTs; for `MCL4` up to 4 blocks of
-  16 palettes); `MBX8`/`MBX4` = array of 16-byte tile/box records, at most 0x1180 bytes (0x118 records), two fields
-  of each record are filled in at load time.
-- **TODO**: field-by-field layout of `H`, the 28-byte object record and the 6-byte class record is only known from the
-  notes; confirm in `core_map.c` / `ovl2_*` before relying on it.
+## `MAP0` chunk layout
+`H` is the start of the chunk payload. The header is **0x84 bytes** (`H[0] == 0x84` in all maps **[disc]**).
+Offsets in the first group are **relative to `H`** (absolute inside the chunk). Offsets in the second group are
+**relative to the "body"**, the block `H + 0x84 .. H + 0x84 + H[0x48]` which the loader copies to a work buffer
+(`Core_CopyTo`, checked against the buffer size, `Map_MapAssetSetup`). `H[0x48]` is therefore the body length and the
+first absolute table (vertices) starts exactly behind the body **[disc]**. All numbers little endian.
+
+### Header
+| Offset | Size | Field | Description |
+|--------|------|-------|-------------|
+| 0x00 | u32 | body | Offset of the body = 0x84 (**[code][disc]**) |
+| 0x04 | u32 | verts | Vertex X/Y pairs: `s16 x, s16 y`, count `u16[0x4C]` -> `obj+0x23C` |
+| 0x08 | u32 | heights | `s16` heights, one per vertex (`u16[0x4C]` entries) -> `obj+0x240` |
+| 0x0C | u32 | prims | 12-byte primitive records, count `u16[0x4E]` -> `obj+0x234`. Same record as in a model, vertex indices at +0 and +4 |
+| 0x10 | u32 | cells | **Cell table**: 64 x 64 records of 8 bytes (always 0x8000 bytes) -> `obj+0x22C`. Index: `row * 64 + column` with `column = (x >> 9) & 63`, `row = (z & 0x7FFF) >> 9` |
+| 0x14 | u32 | coarse | **Coarse mesh grid**: 32 x 32 `u32` (always 0x1000 bytes) -> `obj+0x230`. Index `((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)` bytes; `(word >> 4) & 0x1FFF` is the index of a primitive record in `prims`, `0x1FFF` = none (`0x1FFFFFF0` in empty cells) |
+| 0x18 | u32 | nodes | **Path nodes**: 16-byte records, count `u16[0x54]` -> `obj+0x244`. `s32 x, s32 z` (relative to the piece), up to 4 neighbour node indices at +0x0A..+0x0D (0xFF = none). A cell record's byte 1 selects its node (0xFF = none) |
+| 0x1C | u32 | end | Size of the chunk (equal to the chunk size in all maps **[disc]**) |
+| 0x20 | u32 | points | Record block of unknown size (128-1100 bytes) -> `obj+0x258`; starts with a 0x80-byte part, then 6-byte records `{u8 x(*128), u8 z(*128), u8 y(*32), ?, u8 flags (0x20 = active), u8 event}` as walked by `func_800BFD78` (clue/pick-up points) **[code, partly]** |
+| 0x24 | u32 | enemies | (body) 36-byte **enemy records**, count `u16[0x58]` -> `obj+0x238` (`ovl2_enemies.c`, creates enemy `idx` from record `idx`) |
+| 0x28 | u32 | objrec | (body) 20-byte records, count `u16[0x5A]` -> `obj+0x248` (handed to `func_80038930` together with the objects below; contents unknown) |
+| 0x2C | u32 | objects | (body) 28-byte **3D object records**, count `u16[0x5C]` -> `obj+0x24C` (`HOST_REC` in `text_80031BF0.c`) |
+| 0x30 | u32 | lifts | (body) 20-byte **lift / platform records**, count `u16[0x60]` -> `obj+0x250` (`PLAT_ENT` in `ovl2_text_800A73C8.c`; first word is a pointer) |
+| 0x34 | u32 | classes | (body) **interaction class table**, 256 records of 6 bytes (`u16[0x64]` is 256, or 0 in a few maps) -> `obj+0x254` |
+| 0x38 | u32 | scripts | (body) **script section**, `u16[0x66]` scripts -> pointer table at `obj+0x25C`, see below |
+| 0x3C | u32 | tbl3C | (body) 20-byte records, count `u16[0x56]` -> `obj+0x664` (contents unknown) |
+| 0x40 | u32 | anims | (body) 12-byte records, count `u16[0x62]` -> `obj+0x660` (object animation table; per the author's notes the first `u16` is the script number, 128+) |
+| 0x44 | u32 | tbl44 | (body) 4-byte records, count `u16[0x68]` -> `obj+0x668` (contents unknown) |
+| 0x48 | u32 | bodylen | Length of the body (copied by the loader) |
+| 0x4C | u16 | nverts | Number of vertices (`verts`, `heights`) |
+| 0x4E | u16 | nprims | Number of primitive records |
+| 0x50 | u16 | gridW | 64 in all maps; row length of the cell table (`obj+0x218`) |
+| 0x52 | u16 | gridH | 64 in all maps (`obj+0x21A`) |
+| 0x54 | u16 | nnodes | Number of path nodes (`obj+0x210`) |
+| 0x56 | u16 | n3C | Records of table 0x3C (`obj+0x224`) |
+| 0x58 | u16 | nenemies | Enemy records (`obj+0x212`) |
+| 0x5A | u16 | nobjrec | Records of table 0x28 |
+| 0x5C | u16 | nobjects | 3D object records |
+| 0x5E | u16 | - | 0 in all maps |
+| 0x60 | u16 | nlifts | Lift records |
+| 0x62 | u16 | nanims | Animation records (`obj+0x220`) |
+| 0x64 | u16 | nclasses | 256 or 0 (`obj+0x214`) |
+| 0x66 | u16 | nscripts | Number of scripts (`obj+0x216`) |
+| 0x68 | u16 | n44 | Records of table 0x44 (`obj+0x222`) |
+| 0x6A | u16 | - | 4..6, unknown |
+| 0x6C | 6 x 4 | texture keys | Six entries `{u16 key, u16 extra}`; key `0xFFFF` = unused. See below |
+
+(The table sizes follow from the offsets: `next offset - this offset == record size * count` holds in all 683 maps for every
+row marked with a count **[disc]**. Names of the fields are mine; the `obj+...` columns are offsets in the runtime
+world object filled by `Map_MapAssetSetup`.)
+
+Differences to the author's earlier notes: the offsets agree, but the notes assigned some tables to the wrong runtime fields; the
+table at `H+0x28` (20 bytes, `u16[0x5A]`) and `H+0x3C` (20 bytes, `u16[0x56]`) were not recognised as separate tables, and the
+"tile/chunk map (60 x 4)" at `H+0x44` is a 4-byte table whose count is `u16[0x68]` (0..128), not a fixed 60.
+
+### Texture keys (`H+0x6C`)
+`Map_FindMbxCtx` / `map_bind_unit` (core_map.c) look at the six `u16` keys. Bit 15 selects the 4-bit variant (context kind 4)
+instead of 8-bit (kind 8); `key & 0x7FFF` names the sub file of the `*_TPAGE.MCD` as `"00" + 2 hex digits`, loaded by
+`Map_Textures_Setup`. 3444 used keys in the disc: 2216 8-bit, 1228 4-bit **[disc]**. The second halfword is not read by the
+loader (values 100-300, same value repeated for the same key). **TODO**.
+
+### Script section (body offset `H[0x38]`)
+- Repeated `u16[0x66]` times: `u16 n; u16 reserved (always 0); n x command` where a command is 4 bytes
+  `{u8 opcode, u8 a, u8 b, u8 c}`. Walking the scripts one after another reaches `H[0x3C]` exactly in all 683 maps **[disc]**.
+- Opcodes 0x00-0x81, dispatcher in OVL2 (table of handlers at 0x800D0D78, debug format strings at 0x800D0B70). Script numbers
+  0-127 are events, 128+ are object animation loops. The full opcode list is kept in the author's notes
+  (`Docs/script_commands.md`, outside this repository). Notable: `0x60` Cheat bit = value, `0x7B` Change level.
+
+## Tile pages (`*_TPAGE.MCD`)
+`FORM 0000`, chunks read through the table at 0x80062794 (`MTP_Handler` 0x8002E980, `MCL_Handler` 0x8002EB00,
+`MBX_Handler` 0x8002E9A8):
+- `MTP8` / `MTP4`: 65536 bytes (`MTP8` = 256 x 256 pixels at 8 bpp); the pixels of the tile page.
+- `MCL8` / `MCL4`: palettes: `u32 count`, then colour blocks of 16-bit colours, converted in place at load (colour index 0 of
+  each 256-colour palette stays 0, indices up to 16 get bit 15, a black colour becomes `0x0421`; for `MCL4` up to 4 blocks of
+  16 palettes, `0x1F` -> 0 and bit 15 set otherwise).
+- `MBX8` / `MBX4`: 16-byte records, at most 0x1180 bytes (0x118 entries); the loader fills two halfwords of each record
+  (the 4-bit variant looks one up in a remap table of the context).
 
 ## Level data (`SECT0/LEVDATA.BND`)
 
