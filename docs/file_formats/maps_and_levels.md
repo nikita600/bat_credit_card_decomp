@@ -128,6 +128,4 @@ loader (values 100-300, same value repeated for the same key). **TODO**.
 
 ## Level data (`SECT0/LEVDATA.BND`)
 
-- `FORM` subtype `LEVL`, chunks `LD00`..`LD32` of **0x154 bytes** each **[code][disc]**. `LevelData_Setup` (0x80030C20)
-  compares the last two chunk characters (decimal) with the current level number, copies the 0x154 bytes of the matching
-  chunk to the level data block (offset +0xC) and stops the walk. Field layout: **TODO**.
+See [level_data.md](level_data.md).
