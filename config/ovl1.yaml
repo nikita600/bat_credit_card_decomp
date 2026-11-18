@@ -54,13 +54,9 @@ segments:
     start: 0x1380
     vram: 0x8008E010
     subsegments:
-      - [0x1380, asm, text_8008E010]
-      - [0x1980, asm, ovl1_frontend]
-      - [0x6D74, asm, text_80093A04]
-      - [0x8078, asm, ovl1_logos]
-      - [0x8198, asm, text_80094E28]
-      - [0x929C, asm, ovl1_plasma2]
-      - [0x9410, asm, text_800960A0]
+      - [0x1380, asm, ovl1_frontend]  # overlay1/frontend.c (L)
+      - [0x7FC4, asm, ovl1_logos]  # overlay1/logos.c (A)
+      - [0x89AC, asm, ovl1_plasma2]  # overlay1/plasma2.c (A)
 
   - name: ovl1_tail
     type: code

@@ -54,7 +54,7 @@ segments:
     start: 0x214
     vram: 0x80010214
     subsegments:
-      - [0x214, asm, ovl5_batcomp2]
+      - [0x214, asm, ovl5_batcomp2]  # overlay5/batcomp2? (L)
 
   - name: ovl5_tail
     type: code

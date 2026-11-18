@@ -54,21 +54,34 @@ segments:
     start: 0x3214
     vram: 0x8008FEA4
     subsegments:
-      - [0x3214, asm, text_8008FEA4]
-      - [0x5D1C, asm, ovl2_player]
-      - [0xE990, asm, text_8009B620]
-      - [0x17774, asm, ovl2_gamep1]
-      - [0x196F8, asm, text_800A6388]
-      - [0x1A600, asm, ovl2_cameras]
-      - [0x1A738, asm, text_800A73C8]
-      - [0x1FAF0, asm, ovl2_vehicle]
-      - [0x262BC, asm, text_800B2F4C]
-      - [0x31AF0, asm, ovl2_clues]
-      - [0x320CC, asm, text_800BED5C]
-      - [0x333EC, asm, ovl2_batcomp]
-      - [0x338A0, asm, text_800C0530]
-      - [0x34C84, asm, ovl2_enemies]
-      - [0x393BC, asm, text_800C604C]
+      - [0x3214, asm, ovl2_player]  # overlay2/player.c (L)
+      - [0xE990, asm, ovl2_hud]  # overlay2/hud? (G)
+      - [0x11848, asm, ovl2_gadgetmenu]  # overlay2/gadgetmenu? (G)
+      - [0x13F50, asm, ovl2_script]  # overlay2/script? (G)
+      - [0x15A84, asm, ovl2_mission]  # overlay2/mission? (G)
+      - [0x17180, asm, ovl2_progress]  # overlay2/progress? (G)
+      - [0x17774, asm, ovl2_gamep1]  # overlay2/gamep1.c (A)
+      - [0x1A600, asm, ovl2_cameras]  # overlay2/cameras.c (A)
+      - [0x1D90C, asm, ovl2_vehicle]  # overlay2/vehicle.c (A)
+      - [0x262BC, asm, ovl2_objhelp]  # overlay2/objhelp? (G)
+      - [0x26E3C, asm, ovl2_cape]  # overlay2/cape? (G)
+      - [0x283C4, asm, ovl2_triggers_lights]  # overlay2/triggers_lights? (G)
+      - [0x29A1C, asm, ovl2_pickups]  # overlay2/pickups? (G)
+      - [0x2BC28, asm, ovl2_particles]  # overlay2/particles? (G)
+      - [0x2D070, asm, ovl2_actorfx]  # overlay2/actorfx? (G)
+      - [0x31950, asm, ovl2_clues]  # overlay2/clues.c (L)
+      - [0x320CC, asm, ovl2_events]  # overlay2/events? (G)
+      - [0x333EC, asm, ovl2_batcomp]  # overlay2/batcomp.c (A)
+      - [0x34C84, asm, ovl2_enemies]  # overlay2/enemies.c (A)
+      - [0x393BC, asm, ovl2_worldgraph]  # overlay2/worldgraph? (G)
+      - [0x395CC, asm, ovl2_enemyscript]  # overlay2/enemyscript? (G)
+      - [0x39B70, asm, ovl2_enemies2]  # overlay2/enemies2? (G)
+      - [0x3A934, asm, ovl2_boss_ai]  # overlay2/boss_ai? (G)
+      - [0x3B798, asm, ovl2_enemyqueries]  # overlay2/enemyqueries? (G)
+      - [0x3C1C0, asm, ovl2_damage]  # overlay2/damage? (G)
+      - [0x3D948, asm, ovl2_particlepool]  # overlay2/particlepool? (G)
+      - [0x3EAF8, asm, ovl2_particlekinds]  # overlay2/particlekinds? (G)
+      - [0x40754, asm, ovl2_weaponfx]  # overlay2/weaponfx? (G)
 
   - name: ovl2_tail
     type: code

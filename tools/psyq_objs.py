@@ -242,7 +242,7 @@ def main():
 
     # known labels from splat asm (aliases)
     labels = {}
-    for f in glob.glob('asm/main/psyq_*.s') + glob.glob('asm/main/text_8005*.s'):
+    for f in glob.glob('asm/main/psyq_*.s') + glob.glob('asm/main/core_slots.s'):
         t = open(f, encoding='utf8').read()
         for m in re.finditer(r'glabel (\w+)\n\s+/\* [0-9A-F]+ ([0-9A-F]{8}) ', t):
             labels[m[1]] = int(m[2], 16)

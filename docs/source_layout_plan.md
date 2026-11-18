@@ -63,7 +63,7 @@ This is cosmetic for the binary (`make check` and difftest do not care), but it 
    * functions ordered by address inside a file, and a check that addresses ascend and no foreign function sits in a range;
    * dissolve `exe_small.c` / `exe_stubs.c` first: the map says where every function goes.
    After each batch: `make reimpl` for the module, `nice python3 tools/difftest.py --no-sym -n 300 -j 4`, `make check`.
-4. **Move the asm segments** (needs splat): segments of `config/*.yaml` follow the map, one `asm` subsegment per hypothetical
+4. **Move the asm segments** (DONE 2026-11-18 with `tools/layout_resegment.py`) (needs splat): segments of `config/*.yaml` follow the map, one `asm` subsegment per hypothetical
    file with its final name; rerun splat from Windows; `make check` must stay byte-identical for every module.
    Until then asm and C layouts may differ: `port_status.py` joins them by function name.
 5. **Static helpers.** The rule "no static functions in src/reimpl" (every function is a symbol of `build/main.elf`) cannot say

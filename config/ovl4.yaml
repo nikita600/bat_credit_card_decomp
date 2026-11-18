@@ -54,7 +54,7 @@ segments:
     start: 0x1C4
     vram: 0x8001E1C4
     subsegments:
-      - [0x1C4, asm, ovl4_nostalga]
+      - [0x1C4, asm, ovl4_nostalga]  # overlay4/nostalga.c (A)
 
   - name: ovl4_tail
     type: code

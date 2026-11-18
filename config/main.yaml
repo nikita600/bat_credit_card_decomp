@@ -61,14 +61,8 @@ segments:
     start: 0x10800
     vram: 0x80020000
     subsegments:
-      - [0x10800, asm, text_a1]  # first code block (GTE/render helpers), up to the start of text_a2
-
-  - name: text_a2
-    type: code
-    start: 0x11EAC
-    vram: 0x800216AC
-    subsegments:
-      - [0x11EAC, asm, text_a2]
+      - [0x10800, asm, core_render]  # core/render? (G)
+      - [0x12D00, asm, mocap_skin]  # mocap/skin? (G)
 
   - name: rodata_a
     type: code
@@ -88,189 +82,36 @@ segments:
     start: 0x162D4
     vram: 0x80025AD4
     subsegments:
-      - [0x162D4, asm, text_80025AD4]  # unattributed code (no assert string); TODO
-
-  - name: core_RayCone
-    type: code
-    start: 0x16B4C
-    vram: 0x8002634C
-    subsegments:
-      - [0x16B4C, asm, core_RayCone]  # part of source/core/RayCone.c known from assert strings (file may extend further)
-
-  - name: text_80026DAC
-    type: code
-    start: 0x175AC
-    vram: 0x80026DAC
-    subsegments:
-      - [0x175AC, asm, text_80026DAC]  # unattributed code (no assert string); TODO
-
-  - name: mocap_mocap
-    type: code
-    start: 0x19388
-    vram: 0x80028B88
-    subsegments:
-      - [0x19388, asm, mocap_mocap]  # part of source/mocap/mocap.c known from assert strings (file may extend further)
-
-  - name: text_80028E08
-    type: code
-    start: 0x19608
-    vram: 0x80028E08
-    subsegments:
-      - [0x19608, asm, text_80028E08]  # unattributed code (no assert string); TODO
-
-  - name: mocap_bsf_bmc
-    type: code
-    start: 0x1A2BC
-    vram: 0x80029ABC
-    subsegments:
-      - [0x1A2BC, asm, mocap_bsf_bmc]  # part of source/mocap/bsf_bmc.c known from assert strings (file may extend further)
-
-  - name: text_8002A160
-    type: code
-    start: 0x1A960
-    vram: 0x8002A160
-    subsegments:
-      - [0x1A960, asm, text_8002A160]  # unattributed code (no assert string); TODO
-
-  - name: core_main
-    type: code
-    start: 0x1C498
-    vram: 0x8002BC98
-    subsegments:
-      - [0x1C498, asm, core_main]  # part of source/core/main.c known from assert strings (file may extend further)
-
-  - name: text_8002BFC0
-    type: code
-    start: 0x1C7C0
-    vram: 0x8002BFC0
-    subsegments:
-      - [0x1C7C0, asm, text_8002BFC0]  # unattributed code (no assert string); TODO
-
-  - name: core_strings
-    type: code
-    start: 0x1D27C
-    vram: 0x8002CA7C
-    subsegments:
-      - [0x1D27C, asm, core_strings]  # part of source/core/strings.c known from assert strings (file may extend further)
-
-  - name: text_8002CBE0
-    type: code
-    start: 0x1D3E0
-    vram: 0x8002CBE0
-    subsegments:
-      - [0x1D3E0, asm, text_8002CBE0]  # unattributed code (no assert string); TODO
-
-  - name: core_psx
-    type: code
-    start: 0x1DFB0
-    vram: 0x8002D7B0
-    subsegments:
-      - [0x1DFB0, asm, core_psx]  # part of source/core/psx.c known from assert strings (file may extend further)
-
-  - name: text_8002DBF0
-    type: code
-    start: 0x1E3F0
-    vram: 0x8002DBF0
-    subsegments:
-      - [0x1E3F0, asm, text_8002DBF0]  # unattributed code (no assert string); TODO
-
-  - name: core_map
-    type: code
-    start: 0x1F1A8
-    vram: 0x8002E9A8
-    subsegments:
-      - [0x1F1A8, asm, core_map]  # part of source/core/map.c known from assert strings (file may extend further)
-
-  - name: text_80031BF0
-    type: code
-    start: 0x223F0
-    vram: 0x80031BF0
-    subsegments:
-      - [0x223F0, asm, text_80031BF0]  # unattributed code (no assert string); TODO
-
-  - name: core_models
-    type: code
-    start: 0x2AF34
-    vram: 0x8003A734
-    subsegments:
-      - [0x2AF34, asm, core_models]  # part of source/core/models.c known from assert strings (file may extend further)
-
-  - name: text_8003B1C0
-    type: code
-    start: 0x2B9C0
-    vram: 0x8003B1C0
-    subsegments:
-      - [0x2B9C0, asm, text_8003B1C0]  # unattributed code (no assert string); TODO
-
-  - name: core_fileio
-    type: code
-    start: 0x2C7B4
-    vram: 0x8003BFB4
-    subsegments:
-      - [0x2C7B4, asm, core_fileio]  # part of source/core/fileio.c known from assert strings (file may extend further)
-
-  - name: text_8003C134
-    type: code
-    start: 0x2C934
-    vram: 0x8003C134
-    subsegments:
-      - [0x2C934, asm, text_8003C134]  # unattributed code (no assert string); TODO
-
-  - name: core_textures
-    type: code
-    start: 0x2CA3C
-    vram: 0x8003C23C
-    subsegments:
-      - [0x2CA3C, asm, core_textures]  # part of source/core/textures.c known from assert strings (file may extend further)
-
-  - name: text_8003D458
-    type: code
-    start: 0x2DC58
-    vram: 0x8003D458
-    subsegments:
-      - [0x2DC58, asm, text_8003D458]  # unattributed code (no assert string); TODO
-
-  - name: core_menus
-    type: code
-    start: 0x2F334
-    vram: 0x8003EB34
-    subsegments:
-      - [0x2F334, asm, core_menus]  # part of source/core/menus.c known from assert strings (file may extend further)
-
-  - name: text_8003EC60
-    type: code
-    start: 0x2F460
-    vram: 0x8003EC60
-    subsegments:
-      - [0x2F460, asm, text_8003EC60]  # unattributed code (no assert string); TODO
-
-  - name: core_sfx
-    type: code
-    start: 0x30454
-    vram: 0x8003FC54
-    subsegments:
-      - [0x30454, asm, core_sfx]  # part of source/core/sfx.c known from assert strings (file may extend further)
-
-  - name: text_8003FF00
-    type: code
-    start: 0x30700
-    vram: 0x8003FF00
-    subsegments:
-      - [0x30700, asm, text_8003FF00]  # unattributed code (no assert string); TODO
-
-  - name: core_ilist
-    type: code
-    start: 0x367E0
-    vram: 0x80045FE0
-    subsegments:
-      - [0x367E0, asm, core_ilist]  # part of source/core/ilist.c known from assert strings (file may extend further)
-
-  - name: text_800460DC
-    type: code
-    start: 0x368DC
-    vram: 0x800460DC
-    subsegments:
-      - [0x368DC, asm, text_800460DC]  # unattributed code; TODO
+      - [0x162D4, asm, core_RayCone]  # core/RayCone.c (L)
+      - [0x175AC, asm, mocap_mocap]  # mocap/mocap.c (G)
+      - [0x1A2BC, asm, mocap_bsf_bmc]  # mocap/bsf_bmc.c (A)
+      - [0x1A960, asm, core_prims]  # core/prims? (G)
+      - [0x1C498, asm, core_main]  # core/main.c (A)
+      - [0x1CD6C, asm, core_strings]  # core/strings.c (L)
+      - [0x1DA7C, asm, core_psx]  # core/psx.c (L)
+      - [0x1E594, asm, core_maths]  # core/maths? (G)
+      - [0x1F178, asm, core_map]  # core/map.c (L)
+      - [0x23F58, asm, core_mapquery]  # core/mapquery? (G)
+      - [0x2593C, asm, core_objreact]  # core/objreact? (G)
+      - [0x25FD8, asm, core_effectstates]  # core/effectstates? (G)
+      - [0x26AA4, asm, core_objmotion]  # core/objmotion? (G)
+      - [0x28574, asm, core_objreaction]  # core/objreaction? (G)
+      - [0x29230, asm, core_actorrec]  # core/actorrec? (G)
+      - [0x29F1C, asm, core_effects]  # core/effects? (G)
+      - [0x2AF34, asm, core_models]  # core/models.c (A)
+      - [0x2C7B4, asm, core_fileio]  # core/fileio.c (A)
+      - [0x2C934, asm, core_textures]  # core/textures.c (A)
+      - [0x2DCD8, asm, core_font]  # core/font? (G)
+      - [0x2EDBC, asm, core_menus]  # core/menus.c (L)
+      - [0x2F65C, asm, core_spu]  # core/spu? (G)
+      - [0x3039C, asm, core_sfx]  # core/sfx.c (A)
+      - [0x30700, asm, core_music_sm]  # core/music_sm? (G)
+      - [0x316B4, asm, core_channels]  # core/channels? (G)
+      - [0x32314, asm, core_soundreq]  # core/soundreq? (G)
+      - [0x32F10, asm, core_cdaudio]  # core/cdaudio? (G)
+      - [0x33BB0, asm, core_pad]  # core/pad? (G)
+      - [0x34CF8, asm, core_music]  # core/music? (G)
+      - [0x367E0, asm, core_ilist]  # core/ilist.c (A)
 
   - name: data_b
     type: code
@@ -284,105 +125,19 @@ segments:
     start: 0x3A8C8
     vram: 0x8004A0C8
     subsegments:
-      - [0x3A8C8, asm, text_8004A0C8]  # unattributed code (no assert string); TODO
-
-  - name: core_screenfx
-    type: code
-    start: 0x3B224
-    vram: 0x8004AA24
-    subsegments:
-      - [0x3B224, asm, core_screenfx]  # part of source/core/screenfx.c known from assert strings (file may extend further)
-
-  - name: text_8004B170
-    type: code
-    start: 0x3B970
-    vram: 0x8004B170
-    subsegments:
-      - [0x3B970, asm, text_8004B170]  # unattributed code (no assert string); TODO
-
-  - name: core_movie
-    type: code
-    start: 0x3BFB4
-    vram: 0x8004B7B4
-    subsegments:
-      - [0x3BFB4, asm, core_movie]  # part of source/core/movie.c known from assert strings (file may extend further)
-
-  - name: text_8004BAE4
-    type: code
-    start: 0x3C2E4
-    vram: 0x8004BAE4
-    subsegments:
-      - [0x3C2E4, asm, text_8004BAE4]  # unattributed code (no assert string); TODO
-
-  - name: core_loadscr
-    type: code
-    start: 0x3CDB0
-    vram: 0x8004C5B0
-    subsegments:
-      - [0x3CDB0, asm, core_loadscr]  # part of source/core/loadscr.c known from assert strings (file may extend further)
-
-  - name: text_8004CDCC
-    type: code
-    start: 0x3D5CC
-    vram: 0x8004CDCC
-    subsegments:
-      - [0x3D5CC, asm, text_8004CDCC]  # unattributed code (no assert string); TODO
-
-  - name: core_overlay
-    type: code
-    start: 0x3D688
-    vram: 0x8004CE88
-    subsegments:
-      - [0x3D688, asm, core_overlay]  # part of source/core/overlay.c known from assert strings (file may extend further)
-
-  - name: text_8004CFC8
-    type: code
-    start: 0x3D7C8
-    vram: 0x8004CFC8
-    subsegments:
-      - [0x3D7C8, asm, text_8004CFC8]  # unattributed code (no assert string); TODO
-
-  - name: core_ifffile
-    type: code
-    start: 0x3F130
-    vram: 0x8004E930
-    subsegments:
-      - [0x3F130, asm, core_ifffile]  # part of source/core/ifffile.c known from assert strings (file may extend further)
-
-  - name: text_8004EB68
-    type: code
-    start: 0x3F368
-    vram: 0x8004EB68
-    subsegments:
-      - [0x3F368, asm, text_8004EB68]  # unattributed code (no assert string); TODO
-
-  - name: core_mcdfile
-    type: code
-    start: 0x3F400
-    vram: 0x8004EC00
-    subsegments:
-      - [0x3F400, asm, core_mcdfile]  # part of source/core/mcdfile.c known from assert strings (file may extend further)
-
-  - name: text_8004ED40
-    type: code
-    start: 0x3F540
-    vram: 0x8004ED40
-    subsegments:
-      - [0x3F540, asm, text_8004ED40]  # unattributed code (no assert string); TODO
-
-  - name: core_fileiocd
-    type: code
-    start: 0x408FC
-    vram: 0x800500FC
-    subsegments:
-      - [0x408FC, asm, core_fileiocd]  # part of source/core/fileiocd.c known from assert strings (file may extend further)
-
-  - name: text_80050244
-    type: code
-    start: 0x40A44
-    vram: 0x80050244
-    subsegments:
-      - [0x40A44, asm, text_80050244]  # unattributed code; TODO
+      - [0x3A8C8, asm, core_screenfx]  # core/screenfx.c (A)
+      - [0x3BFB4, asm, core_movie]  # core/movie.c (A)
+      - [0x3CDB0, asm, core_loadscr]  # core/loadscr.c (A)
+      - [0x3D688, asm, core_overlay]  # core/overlay.c (A)
+      - [0x3D7C8, asm, core_debug]  # core/debug? (G)
+      - [0x3E158, asm, core_vram]  # core/vram? (G)
+      - [0x3EFB4, asm, core_asset]  # core/asset? (G)
+      - [0x3F130, asm, core_ifffile]  # core/ifffile.c (A)
+      - [0x3F368, asm, core_mcdfile]  # core/mcdfile.c (A)
+      - [0x3F990, asm, core_memory]  # core/memory? (G)
+      - [0x40124, asm, core_unpack]  # core/unpack? (G)
+      - [0x40418, asm, core_fileiocd]  # core/fileiocd.c (A)
+      - [0x40AD8, asm, core_misc]  # core/misc? (G)
 
   - name: psyq_libs
     type: code
@@ -390,7 +145,7 @@ segments:
     vram: 0x8005030C
     subsegments:
       # PsyQ SDK 4.0 code; runs matched against LIB modules by tools/psyq_match.py
-      - [0x40B0C, asm, text_8005030C]
+      - [0x40B0C, asm, core_slots]
       - [0x412F4, asm, psyq_libspu_80050AF4]
       - [0x44820, asm, psyq_libapi_80054020]
       - [0x44DE8, asm, psyq_libapi_800545E8]

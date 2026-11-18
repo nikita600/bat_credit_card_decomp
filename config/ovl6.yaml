@@ -54,7 +54,7 @@ segments:
     start: 0x1E4
     vram: 0x800171E4
     subsegments:
-      - [0x1E4, asm, ovl6_saveload]
+      - [0x1E4, asm, ovl6_saveload]  # overlay6/saveload? (L)
 
   - name: ovl6_tail
     type: code
