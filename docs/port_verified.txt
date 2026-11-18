@@ -11,6 +11,7 @@
 @channels
 @debug
 @effects
+@effectstates
 @enemies
 @events
 @fileio
@@ -35,7 +36,9 @@
 @music
 @music_sm
 @nostalga
-@objstate
+@objmotion
+@objreact
+@objreaction
 @overlay
 @pad
 @player

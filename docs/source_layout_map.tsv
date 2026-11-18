@@ -20,7 +20,10 @@ main	0x8002D27C	0x8002DD94	core/psx.c	L	assert at 0x8002D7B0 (InitDoubleBuffer);
 main	0x8002DD94	0x8002E978	core/maths?	G	distance, arctan, rotation helpers (no strings)
 main	0x8002E978	0x80033758	core/map.c	L	assert at 0x8002E9A8; code up to 0x80033454 uses the map.c string pool (0x800234CC-0x800236C0)
 main	0x80033758	0x8003513C	core/mapquery?	G	object lookup at position, message height, slopes, actor ground interaction (jump table jtbl_80023B20)
-main	0x8003513C	0x80038A30	core/objstate?	G	map object state machines (reaction, rolling, falling, moving, wandering)
+main	0x8003513C	0x800357D8	core/objreact?	G	play effect at position / object record sound, HitReactionState, ReactToHit, height offset effects (names and call clusters only; the rodata pools of 8003513C..8003A734 interleave, so this whole region may be one file)
+main	0x800357D8	0x800362A4	core/effectstates?	G	small effect / timer state functions (EffectDoneState .. PlayEffect4CState); no data or call bridge at either end
+main	0x800362A4	0x80037D74	core/objmotion?	G	object motion states: swinging, big enemy, falling, rolling (StartRoll*), sink and rise, StartMove*, effect mode, special moves, wandering
+main	0x80037D74	0x80038A30	core/objreaction?	G	standing / roll / hit reaction states, dead slots, empty debug hooks
 main	0x80038A30	0x8003971C	core/actorrec?	G	CreateActorFromRecord, record message handlers
 main	0x8003971C	0x8003A734	core/effects?	G	model list entries, effect table, effect drawing
 main	0x8003A734	0x8003BFB4	core/models.c	A	assert at 0x8003A734; also LoadMcdModels, effect spawn helpers (L)
@@ -79,7 +82,9 @@ ovl2	0x800C6800	0x800C75C4	overlay2/enemies2?	G	enemy object init, hit state, ti
 ovl2	0x800C75C4	0x800C8428	overlay2/boss_ai?	G	boss helpers and the enemy AI hub EnemyAiHub (rodata 8008F788..F794)
 ovl2	0x800C8428	0x800C8E50	overlay2/enemyqueries?	G	boss projectile, melee target, lock-on, enemy type predicates and counters, damage scaling
 ovl2	0x800C8E50	0x800CA5D8	overlay2/damage?	G	ApplyHit, area damage, TestPlayerAttackOnEnemies, object / enemy near point (rodata 8008F8F4..F928)
-ovl2	0x800CA5D8	0x800CF09C	overlay2/particles2?	G	particle pool and emitters (InitParticlePool .. MapParticleEmitterState, ParticleSmokePuff ...), debris; rodata 8008F948..F9F8
+ovl2	0x800CA5D8	0x800CB788	overlay2/particlepool?	G	particle pool, allocation, drawing, ageing, emitter states; private data bridges every gap (2-5 symbols) and ends at MapParticleEmitterState
+ovl2	0x800CB788	0x800CD3E4	overlay2/particlekinds?	G	Particle* updaters (puffs, rings, flashes, embers, sparks), smoke and effect emitters, debris clouds; no data bridge between neighbours
+ovl2	0x800CD3E4	0x800CF09C	overlay2/weaponfx?	G	screen quad, flares, muzzle flash, weapon glow, orbiting sparks, player glow, trail buffer; zero-bridge gap at 800CD3E4
 ovl4	0x8001E1C4	0x8001F73C	overlay4/nostalga.c	A	assert source/overlay4/nostalga.c
 ovl5	0x80010214	0x8001544C	overlay5/batcomp2?	L	only source file of the overlay; name from our config
 ovl6	0x800171E4	0x80018AE8	overlay6/saveload?	L	only source file of the overlay; name from our config

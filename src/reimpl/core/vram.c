@@ -22,17 +22,9 @@ typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into
 
 typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
 
-typedef void (*HaltHookFn)(void);
-
-typedef void (*PauseHookFn)(void);
-
 extern ConCharFn PrintCharHook;
 
 extern ConOutFn D_8006A12C;
-
-extern HaltHookFn D_8006A130;
-
-extern PauseHookFn D_8006A134;
 
 extern u32 D_8006A138;
 

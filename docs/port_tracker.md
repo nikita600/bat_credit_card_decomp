@@ -35,6 +35,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | damage | converted | 11 | 0 | ApplyAreaDamage, ApplyHit, BuildCollisionBox, ComputeDamageFalloff, FindEnemyNearPoint, FindObjectByBodyCapsules ... (11) |
 | debug | verified | 19 | 19 |  |
 | effects | verified | 13 | 13 |  |
+| effectstates | verified | 23 | 23 |  |
 | enemies | verified | 109 | 109 |  |
 | enemies2 | converted | 14 | 0 | CleanupBossHelper, CreateEnemyBlock, EndEnemyAttackReady, EnemyHitState, GetBossCounter, GetBossValue ... (14) |
 | enemyqueries | converted | 21 | 0 | ClampEnemyCounter, FindNearestOtherEnemy, GetEnemyActivityFlag, GetEnemyCounter, GetEnemyRecordValue, GetSlotObjectFlag5A ... (21) |
@@ -67,11 +68,14 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | music_sm | verified | 25 | 25 |  |
 | nostalga | verified | 14 | 14 |  |
 | objhelp | converted | 16 | 0 | AppendByteToBuffer, CollectDoorDirections, CreateHelperObject, DecrementObjectHitTimer, FindByteInBuffer, FindNearestVisibleObject ... (16) |
-| objstate | verified | 78 | 78 |  |
+| objmotion | verified | 37 | 37 |  |
+| objreact | verified | 6 | 6 |  |
+| objreaction | verified | 12 | 12 |  |
 | overlay | verified | 1 | 1 |  |
 | pad | verified | 21 | 21 |  |
+| particlekinds | converted | 35 | 0 | BreakModelIntoDebris, BreakObjectIntoDebris, CreateDebrisParticle, CreateEffectEmitter, DebrisCloudState, InitGreyPuff ... (35) |
+| particlepool | converted | 13 | 0 | AgeParticleChain, AllocParticle, ClearParticleList, DrawFadingParticleSprites, DrawParticleChain, DrawParticleQuads ... (13) |
 | particles | converted | 33 | 0 | CopyParticleColour, DecrementEffectCounter, GetEffectCounter, InitParticleAngle, IsSlotKindListed, ParticleAnimatedSprite ... (33) |
-| particles2 | converted | 67 | 0 | AddTrailSegment, AgeParticleChain, AllocParticle, AllocTrailBuffer, BreakModelIntoDebris, BreakObjectIntoDebris ... (67) |
 | pickups | converted | 24 | 0 | AddStatusEffect, ApplyHitRecord, ApplyPickupToPlayer, ClampObjectHeight, CreatePickupObject, FallingPickupState ... (24) |
 | plasma2 | partial | 15 | 14 | AverageColourBytes |
 | player | verified | 153 | 153 |  |
@@ -94,6 +98,7 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | unpack | verified | 5 | 5 |  |
 | vehicle | verified | 96 | 96 |  |
 | vram | verified | 21 | 21 |  |
+| weaponfx | converted | 19 | 0 | AddTrailSegment, AllocTrailBuffer, CreateMuzzleFlash, CreateOrbitingSparks, CreatePlayerGlow, DrawFlareAtWorldPos ... (19) |
 | worldgraph | converted | 3 | 0 | AddGraphNeighbour, InitWorldAfterLoad, MakeNodeGraphSymmetric |
 
 ## Progress per module

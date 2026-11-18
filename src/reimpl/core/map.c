@@ -392,7 +392,9 @@ extern u32 D_800627D4[];
 
 /* forward declarations: the functions are in address order */
 int LoadMapTexturesTask(MapLoadSlot *slot);
+
 MapCtx *FindMbxContext(u32 key);
+
 MapCtx *PickFreeMapContext(u32 flags);
 
 static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, int line)

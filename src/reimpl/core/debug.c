@@ -50,8 +50,6 @@ extern HaltHookFn D_8006A130;
 
 extern PauseHookFn D_8006A134;
 
-extern u32 D_8006A138;
-
 extern u32 FontStreamId;           /* font stream id */
 
 extern u8 D_80069F98;

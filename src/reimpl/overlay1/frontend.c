@@ -7,7 +7,9 @@
 
 /* forward declarations: the functions are in address order */
 void ResetMenuCursor(void);
+
 void CarouselStateMachine(void);
+
 void CardStatusScreen(void);
 
 // 0x8008E010

@@ -351,6 +351,7 @@ int SetupSong(int song, int mode, int flag, u8 vol);
 
 /* forward declarations: the functions are in address order */
 void UpdateChannelVoice(SoundChan *chan);
+
 void SetChannelPitch(SoundChan *chan);
 
 /* Ends one tick for a channel of the music: sets pitch only (nothing changed) or volume and pitch (resume). */
