@@ -130,6 +130,9 @@ the game.
 
 ## Platform abstraction layer (idea, 2026-11-16; target: PC first, Sega Saturn later)
 
+Decision (user, 2026-11-18): all ports (PC, later Saturn) are developed in this repository as backends under
+`platform/`; no forks and no separate port repositories (the game logic must exist once).
+
 Goal: a later port to PC (or Saturn) replaces only a thin platform layer; the game logic in `src/reimpl` stays.
 Defines alone are not enough: types and constants can be macros, but rendering, GTE and memory need a real
 interface. This is a plan, not started. It must not break `make check` or difftest on the PS1 backend.
@@ -161,6 +164,13 @@ Order of work:
 3. Wrap `u32` addresses in helpers.
 4. Replace `D_<addr>` by real variables where the code is understood.
 5. Empty PC backend that links with stubs; fill it subsystem by subsystem.
+Step 1 done (2026-11-18): `python tools/platform_inventory.py [--header]` writes `docs/platform_inventory.md`
+(SDK calls by subsystem with files and prototypes, prototype conflicts, inline asm, hardware addresses) and
+`include/platform.h` (prototypes only, nothing includes it yet). Result: 147 distinct SDK functions in 51 of 70
+C files (Gfx 31, Gte 34, Snd 20, Sys 23, Cd 20, Libc 10, Mdec 7, Card 2); 9 functions are declared differently in
+different headers (must be unified before the switch to platform.h); inline asm in 11 files, the global register
+variables only in text_a1.c, scratchpad address 0x1F8003F8 in 3 files and 0x1F800000 in render_sub.h.
+
 Steps 1-3 are safe for the matching build (the PS1 backend gives the same bytes; difftest confirms).
 
 ## Rules that keep it safe
