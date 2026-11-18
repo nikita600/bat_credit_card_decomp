@@ -80,7 +80,7 @@ s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
 }
 
 // 0x800C1C10
-/* Walks the object list ObjectQueue: every object of class 5 (flags high byte) that passes func_800C85B4 / func_800C8604
+/* Walks the object list ObjectQueue: every object of class 5 (flags high byte) that passes IsEnemyDeadOrMissing / GetEnemyActivityFlag
  * and stands on a node graph (IsKnownGraph == 1) is handed to AppendEncounterEntry; when that collected something
  * (D_800D2122), the table EncounterTable is sorted with CompareSceneObjects. */
 void ArrangeObjectsByNode(void)
@@ -92,7 +92,7 @@ void ArrangeObjectsByNode(void)
     D_800D2122 = 0;
     list->cur = s;
     while (s != 0) {
-        if ((s->flags & 0xFF00) == 0x500 && (u16)func_800C85B4(s) == 0 && (u16)func_800C8604(s) != 0 &&
+        if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
             (u16)IsKnownGraph(FLDP(s->request, 0x2C)) == 1) {
             AppendEncounterEntry((u32)s);
         }
@@ -455,7 +455,7 @@ int GetFacingCosine(const s32 *a, const s32 *b)
 /* Angle (0..0xFFF) from the halfword at 0x12 of the object to the direction GetDirectionAngleXZ gives for it. */
 u32 GetAngleToTarget(void *obj, const void *pos)
 {
-    return (func_8002E3B4_2(obj, pos) - FLD16(obj, 0x12)) & 0xFFF;
+    return (GetDirectionAngleXZ2(obj, pos) - FLD16(obj, 0x12)) & 0xFFF;
 }
 
 // 0x800C3010
@@ -988,7 +988,7 @@ s16 WalkPathSide3Mode1State(void *obj)
 // 0x800C40C4
 /* Enemy state function "attack on sight": returns 0x29 while the player is busy (GetVehicleMode not 0, or bit 0x20 of
  * D_800D29BC set); on the first call (byte 0x64 is 0) it needs byte 0x65 clear and the object close enough to its target
- * (word 0x4C against the table D_800D15D8 entry of func_800C8630 plus 0x200), then takes the animation 0x17 (GetKindRecordHalfword)
+ * (word 0x4C against the table D_800D15D8 entry of GetEnemyRecordValue plus 0x200), then takes the animation 0x17 (GetKindRecordHalfword)
  * and sets bit 0x8000 of word 0x58; afterwards returns 0x1B once bit 0x100 is set. Otherwise turns the object towards
  * halfword 0x50 and returns 0x1C. */
 int AttackOnSightState(void *obj)
@@ -996,7 +996,7 @@ int AttackOnSightState(void *obj)
     u8 *data = FLDP(obj, 0x34);
     u32 idx;
 
-    if (func_800B1D18_a(obj) != 0) {
+    if (GetVehicleModeOf(obj) != 0) {
         return 0x29;
     }
     if (D_800D29BC & 0x20) {
@@ -1006,7 +1006,7 @@ int AttackOnSightState(void *obj)
         if (FLD8(obj, 0x65) != 0) {
             return 0x29;
         }
-        idx = func_800C8630(obj);
+        idx = GetEnemyRecordValue(obj);
         if ((u16)idx >= 0x18) {
             idx = idx - 2;
         }
@@ -1034,7 +1034,7 @@ int AttackAnimationState(void *obj, u8 anim)
 {
     u8 *data = FLDP(obj, 0x34);
 
-    if (func_800B1D18_a(obj) != 0) {
+    if (GetVehicleModeOf(obj) != 0) {
         return 0x29;
     }
     if (D_800D29BC & 0x20) {
@@ -1211,10 +1211,10 @@ s16 EnemyTurnStateThunk(void *obj)
 }
 
 // 0x800C46B0
-/* Enemy state function "stunned": on the first call lets func_800A2130 start the effect of the kind byte 0xC when the
+/* Enemy state function "stunned": on the first call lets StartObjectScript start the effect of the kind byte 0xC when the
  * player's object has no word 0x4C and the byte is below 0x80; clears the rotation halfwords 0x20..0x24; returns 2 when
  * flags 0x402000 are set; the first call then takes the animation 0x1D and sets 0x4200, later calls set bit 0x400. A counter
- * (byte 0x56) runs up to 0x1E; at 0x1E func_800C8854 decides: 1 keeps it waiting (counter back by one, 0x1C), otherwise it
+ * (byte 0x56) runs up to 0x1E; at 0x1E IsBossType decides: 1 keeps it waiting (counter back by one, 0x1C), otherwise it
  * returns 2. Returns 0x1C while going on. */
 int EnemyStunnedState(void *obj)
 {
@@ -1225,7 +1225,7 @@ int EnemyStunnedState(void *obj)
             u8 k = data[0xC];
 
             if (k != 0 && k < 0x80) {
-                func_800A2130(obj, D_800D2AA0, k);
+                StartObjectScript(obj, D_800D2AA0, k);
             }
         }
         FLD16(obj, 0x20) = 0;
@@ -1244,7 +1244,7 @@ int EnemyStunnedState(void *obj)
     if (FLD8(obj, 0x56) != 0x1E) {
         return 0x1C;
     }
-    if ((u16)func_800C8854(obj) != 1) {
+    if ((u16)IsBossType(obj) != 1) {
         return 2;
     }
     FLD8(obj, 0x56) = FLD8(obj, 0x56) - 1;
@@ -1252,7 +1252,7 @@ int EnemyStunnedState(void *obj)
 }
 
 // 0x800C47F0
-/* Enemy state function "hit reaction": while the kind has no hit points (halfword 0x18 of its data is 0) and func_800C8854
+/* Enemy state function "hit reaction": while the kind has no hit points (halfword 0x18 of its data is 0) and IsBossType
  * reports 0 the object dies (byte 0x56 = 2, bit 0x400000, animation 0x1D, returns 0x1B). Clears bits 0x280000 of word 0x58;
  * when bit 0x40000 was set it resets the object (ClearObjectHalfwords, byte 0x57 = 0x3A, byte 0x64 = 0) and returns 0x1C. The first
  * call sets bit 0x10, takes the animation from halfword 0x84 (when it is -1, first formats a debug message and uses 0xE4) and
@@ -1265,7 +1265,7 @@ int EnemyHitReactionState(void *obj)
     u32 w;
     char buf[0x68];
 
-    if (FLD16(data, 0x18) == 0 && (u16)func_800C8854(obj) == 0) {
+    if (FLD16(data, 0x18) == 0 && (u16)IsBossType(obj) == 0) {
         FLD8(obj, 0x56) = 2;
         FLD32(obj, 0x58) |= 0x400000;
         FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1D, data[0x1A]);
@@ -1412,19 +1412,19 @@ s16 NextStateFromHalfword68(void *obj)
 
 // 0x800C4B38
 /* Enemy state function "face the player": returns 0x29 when the object is far (word 0x4C at least 0x1A00) or
- * func_800C8B74 reports 1; the first call takes the animation 0x1A (through GetKindRecordHalfword when func_800C8BB8 reports 1);
+ * IsEnemyRecordMark39 reports 1; the first call takes the animation 0x1A (through GetKindRecordHalfword when IsObjectType37 reports 1);
  * once bit 0x100 of word 0x58 is set returns 0x1B. Otherwise turns the object towards halfword 0x50 and returns 0x29 when
  * halfword 0x90 is not 0, else 0x1C. */
 int FaceThePlayerState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
 
-    if ((s32)FLD32(obj, 0x4C) >= 0x1A00 || (u16)func_800C8B74(obj) == 1) {
+    if ((s32)FLD32(obj, 0x4C) >= 0x1A00 || (u16)IsEnemyRecordMark39(obj) == 1) {
         return 0x29;
     }
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        if ((u16)func_800C8BB8(obj) == 1) {
+        if ((u16)IsObjectType37(obj) == 1) {
             FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1A, data[0x1A]);
         } else {
             FLD16(obj, 0x5E) = 0x1A;
@@ -1683,7 +1683,7 @@ u32 FindInByteList(u8 v, const u8 *list, u8 count)
 }
 
 // 0x800C512C
-/* Enemy state function "stalk the player": func_800C890C reports the distance to the target, the angle to it and a flag.
+/* Enemy state function "stalk the player": FindNearestOtherEnemy reports the distance to the target, the angle to it and a flag.
  * When the target is close (flag 1 and distance below 0x300, or word 0x4C below 0x1000) the kind's halfword 0x1A is set from
  * its type in halfword 0x14 (0x31 gives 4, 0x33 gives 3, others 2). Returns 0x29 when the target is farther than 0xA00. The
  * first call takes the animation 1 for a distance above 0x300, otherwise a random animation 7..11 (+5 for the type 0x33,
@@ -1699,7 +1699,7 @@ int StalkPlayerState(void *obj)
     u32 r;
     u32 k;
 
-    func_800C890C(&dist, &ang, obj, &flag);
+    FindNearestOtherEnemy(&dist, &ang, obj, &flag);
     if ((flag == 1 && dist < 0x300) || (s32)FLD32(obj, 0x4C) < 0x1000) {
         u32 t = FLD16(data, 0x14);
 
@@ -1782,8 +1782,8 @@ void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u
 
 // 0x800C53B4
 /* Creates the enemy `idx` of the world object `world` (a record of 0x24 bytes in the table at 0x238): the record must be
- * active (flag 4 of halfword 0x16 or byte 9 at least 0x80) and func_800A31C0 must allow its kind. It allocates a file slot
- * with the state function func_800C76C8, links it with the record and the world object, puts the object in the middle of
+ * active (flag 4 of halfword 0x16 or byte 9 at least 0x80) and IsInMissionProgressWindow must allow its kind. It allocates a file slot
+ * with the state function EnemyAiHub, links it with the record and the world object, puts the object in the middle of
  * its block (position from the world index and the record offsets), gives it its rotation and an optional extra object
  * (flag 2), looks up the model and sets the object up (SetupModelPlacement, RegisterActorInCell, ...). The slot is queued in `list`
  * (when not 0). Returns the slot or 0 (also when the block under it is not valid: the slot is freed again). */
@@ -1808,10 +1808,10 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
             return 0;
         }
     }
-    if ((u16)func_800A31C0(rec[0xB], FLD16(rec, 0x1C)) == 0) {
+    if ((u16)IsInMissionProgressWindow(rec[0xB], FLD16(rec, 0x1C)) == 0) {
         return 0;
     }
-    slot = AllocFileSlot((FileCb)func_800C76C8, 0xC0);
+    slot = AllocFileSlot((FileCb)EnemyAiHub, 0xC0);
     if (slot == 0) {
         return 0;
     }
@@ -1851,7 +1851,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     FLD16(obj, 0x86) = 0xFFFF;
     SetupModelPlacement(model, obj);
     LookupActorCell(0, (Actor *)obj, D_8008F708);
-    func_80090448_2((Actor *)obj, rec[0xD]);
+    RegisterActorInCell2((Actor *)obj, rec[0xD]);
     FLD16(obj, 0x20) = 0;
     FLD16(obj, 0x22) = 0;
     FLD16(obj, 0x24) = 0;
@@ -1870,7 +1870,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
  * LevelDataBase + 0x9800) and builds the table EnemyRecordTable of 210 byte enemy records: for the screen kinds 0, 0x10, 0x11 the
  * first 10 records of the file are copied; otherwise only the records of the enemy kinds that occur in the world objects
  * (a list of distinct kinds, byte 0x1A of the 0x24 byte records) are copied and each record's kind is replaced by its
- * index in that list. Finally resets three overlay state variables (func_800C75A4 / 7594 / 75C4). */
+ * index in that list. Finally resets three overlay state variables (SetBossValue / 7594 / 75C4). */
 void LoadEnemyData(u32 level)
 {
     u8 list[0x100];
@@ -1935,9 +1935,9 @@ void LoadEnemyData(u32 level)
             COPY_BYTES(EnemyRecordTable, base + 0x1554, 0x834);
         }
     }
-    func_800C75A4(0);
-    func_800C7594(0);
-    func_800C75C4(0);
+    SetBossValue(0);
+    SetBossCounter(0);
+    SetBossObject(0);
 }
 
 // 0x800C5DE4
@@ -1985,9 +1985,9 @@ void JoinBorderNodes(PathGraph *g)
 // 0x800C2720
 /* Hit reaction of an enemy: the object of `slot` is hit by `src` (a file slot of the attacker, or 0 for a plain push away
  * from the position `from`, an Actor) with the strength `power`. It stores the hit position (words 0x6C..), the reaction
- * animation (halfword 0x84: -1 when func_800C8B50 reports 1, else `anim`) and the knock-back speed (halfwords 0x7C / 0x7E /
+ * animation (halfword 0x84: -1 when IsSlotEnemyType37 reports 1, else `anim`) and the knock-back speed (halfwords 0x7C / 0x7E /
  * 0x80). Without `src` the speed points away from `from` (scaled by the strength); with an attacker of class 5 (flags high
- * byte) that is already in a hit (func_800C8BD4) the speed is cleared and the animation is 0xE5; class 1 knocks it back
+ * byte) that is already in a hit (IsEnemyType21Or22) the speed is cleared and the animation is 0xE5; class 1 knocks it back
  * from the attacker (or plays a random animation 7..11 when CountRepeatedMoves is 4 or more); class 9 uses the attacker's
  * rotation and shrinks the speed below 0x80 (animation 0xE5, bit 0x1000); other attackers use the velocity of `from`.
  * At the end a strong hit (power at least halfword 0x18 of the kind) on a dying enemy sets bit 0x400000. */
@@ -2004,7 +2004,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
     u32 cls;
     u32 w;
 
-    if ((u16)func_800C8B50(slot) == 1) {
+    if ((u16)IsSlotEnemyType37(slot) == 1) {
         FLD16(obj, 0x84) = 0xFFFF;
     } else {
         FLD16(obj, 0x84) = anim;
@@ -2037,7 +2037,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
         return;
     }
     cls = src->flags & 0xFF00;
-    if (cls == 0x500 && (u16)func_800C8BD4(slot) == 1) {
+    if (cls == 0x500 && (u16)IsEnemyType21Or22(slot) == 1) {
         FLD16(obj, 0x84) = 0xE5;
         FLD16(obj, 0x7C) = 0;
         FLD16(obj, 0x7E) = 0;
@@ -2088,10 +2088,10 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
     FLD32(obj, 0x58) = w;
     if (w & 0x4000000) {
         FLD32(obj, 0x58) = w & 0xFBFFFFFF;
-        func_800C67BC(EnemyRecordTable + FLD16(data, 0x1A) * 210);
+        InitRingEntries(EnemyRecordTable + FLD16(data, 0x1A) * 210);
     }
     if (FLD32(obj, 0x58) & 0x2000000) {
-        func_800CC980(from, 0x50);
+        CreateEffectEmitter(from, 0x50);
         FLD16(obj, 0x84) = 0xFFFF;
     }
     vel[1] = from->f1A;
@@ -2121,7 +2121,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
         FLD16(obj, 0x80) = 0;
     }
     if (!(power < FLD16(data, 0x18))) {
-        if ((u16)func_800C88AC(slot) == 1 && (u16)func_800C8854(obj) == 0) {
+        if ((u16)IsEnemyRecordMarkNot27(slot) == 1 && (u16)IsBossType(obj) == 0) {
             FLD32(obj, 0x58) |= 0x400000;
         }
     }

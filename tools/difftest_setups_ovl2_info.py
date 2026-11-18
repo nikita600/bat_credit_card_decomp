@@ -320,8 +320,8 @@ def queue_walk(ctx, rets_limit):
     ctx.w32(q, slots[0] if n else 0)
     ctx.w32(q + 8, rng.getrandbits(32))
     ctx.w32(ctx.sym['ObjectQueue'], q)
-    ctx.rets['func_800C85B4'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000, 0x10001])
-    ctx.rets['func_800C8604'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000])
+    ctx.rets['IsEnemyDeadOrMissing'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000, 0x10001])
+    ctx.rets['GetEnemyActivityFlag'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000])
     ctx.rets['GetDistance3DExact'] = rets_limit
     return a
 

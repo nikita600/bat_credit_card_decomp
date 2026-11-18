@@ -590,7 +590,7 @@ extern u32 D_800627FC[];         /* [4] */
 extern u8 D_800D28B8[];
 int GetBlockFloorHeight(void);         /* overlay functions, TODO: names */
 int GetBlockCeilingHeight(void);
-FileSlot *func_800C9730(void *pos, void *list, int a, int b);
+FileSlot *FindObjectInBox(void *pos, void *list, int a, int b);
 
 /* Picks the vertical offset of a message object (msg[4] * 32 plus an adjustment) from the kind that
  * GetObjectTableByteForMessage reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
@@ -667,7 +667,7 @@ int GetMessageTargetHeight(const u8 *msg, int x, int z)
         pos[2] = z;
         obj = GetMapObjectAtPos(x, z);
         if (obj != NULL) {
-            slot = func_800C9730(pos, obj->req670, 2, 0x400);
+            slot = FindObjectInBox(pos, obj->req670, 2, 0x400);
             if (slot != NULL) {
                 if ((slot->flags & 0xFF00) == 0x1A00) {
                     return y;
@@ -820,7 +820,7 @@ int GetCellSlopeByX(const u8 *rec, int a, int b)
 }
 
 extern u16 D_80023748[];         /* slope push strength per step of 10 of the speed */
-int func_800C85B4(int a);        /* overlay function, TODO: name */
+int IsEnemyDeadOrMissing(int a);        /* overlay function, TODO: name */
 
 /* Ground interaction of an actor: looks at the cell under it and decides the slide (obj+0x20/0x24 halfwords: the
  * push along the cell's slope) and the result code (0: nothing, 5/10/15: edge kinds, -1: too deep below), which is
@@ -859,7 +859,7 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
     tile = GetObjectTableByteForMessage(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
     h = GetMessageVerticalOffset(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
     air = (u32)(*(s32 *)(obj + 4) - h) >= 0x29;
-    if (!plr && (u16)func_800C85B4(a3) == 1) {
+    if (!plr && (u16)IsEnemyDeadOrMissing(a3) == 1) {
         switch (tile) {
         case 0x4E: case 0x0E: case 0x8E: case 0xCE:
             s1 = -0xC6;
@@ -981,7 +981,7 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
 }
 
 extern u16 D_8002375C[];         /* [0]: step length of a slope */
-int func_800CC980(void *pos, int a);                  /* overlay function, TODO: name */
+int CreateEffectEmitter(void *pos, int a);                  /* overlay function, TODO: name */
 int ApproxDistance3D(const void *obj, void *pos);
 
 /* Step vector of a slope cell: the length (D_8002375C, or half of it, depending on the kind of the cell) is
@@ -1048,7 +1048,7 @@ void CheckEdgeModelRecords(const s32 *obj, int range)
             if (ApproxDistance3D(obj, pos) < limit) {
                 (*(u16 *)(rec + 8))++;
                 rec[0xB] = kind == 0x3A ? 0x32 : 0x30;
-                func_800CC980(pos, 0x52);
+                CreateEffectEmitter(pos, 0x52);
             }
         }
         if (rec[0x16] & 0x80) {
@@ -1107,7 +1107,7 @@ int PlayEffectAtPosition(const s32 *pos, int a)
     p[0] = pos[0];
     p[1] = pos[1] + 0x200;
     p[2] = pos[2];
-    return func_800CC980(p, (u16)a);
+    return CreateEffectEmitter(p, (u16)a);
 }
 
 /* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
@@ -1125,7 +1125,7 @@ void PlayObjectRecordSound(const s32 *pos, const void *obj)
 extern u32 D_8006280C[];         /* per reaction: state to switch to, 0 = none */
 extern u32 D_800D29A8[];
 extern u32 D_800D2AA0[];
-void func_800A2130(void *pos, u32 a, int b);              /* overlay function, TODO: name */
+void StartObjectScript(void *pos, u32 a, int b);              /* overlay function, TODO: name */
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
@@ -1184,7 +1184,7 @@ int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
             u8 c = p->bC;
 
             if (c != 0 && c < 0x80) {
-                func_800A2130(pos, D_800D2AA0[0], c);
+                StartObjectScript(pos, D_800D2AA0[0], c);
             }
         }
     }
@@ -1235,7 +1235,7 @@ int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 fla
 int ApproxDistance2D(int dx, int dz);
 void PlaySoundAtSource(u32 *obj, int a, s16 *slot, int flag);
 void StopSourceSoundInSlot(u32 *obj, int a, s16 *slot);
-void func_800CD2A8(u32 *obj, u32 a);                 /* overlay function, TODO: name */
+void BreakModelIntoDebris(u32 *obj, u32 a);                 /* overlay function, TODO: name */
 extern u32 RenderCameraPosition[], RenderCameraPositionZ[];               /* position of the player */
 
 /* Applies the offsets `y1` / `y2` to the object's height word, plays the effect for each (unless its id is -1),
@@ -1317,7 +1317,7 @@ s32 EffectDoneState(Fsm *f)
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (p->bC != 0 && p->bC < 0x80) {
-        func_800A2130(obj, D_800D2AA0[0], p->bC);
+        StartObjectScript(obj, D_800D2AA0[0], p->bC);
     }
     p->w0 = 0;
     p->b13 = 0x7F;
@@ -1333,7 +1333,7 @@ int PlayStoredEffectState(Fsm *f)
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (f->state == 0xF && p->bC != 0 && p->bC < 0x80) {
-        func_800A2130(obj, D_800D2AA0[0], p->bC);
+        StartObjectScript(obj, D_800D2AA0[0], p->bC);
         p->bC = 0xFF;
     }
     return (s16)CountdownState(f, obj, p, obj, 5, 1);
@@ -1344,7 +1344,7 @@ int ReleaseObjectEffectDoneState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_800CD2A8(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
     return (s16)EffectDoneState(f);
 }
 
@@ -1357,8 +1357,8 @@ int ClearEffectByteState(Fsm *f)
     return (s16)PlayStoredEffectState(f);
 }
 
-void func_800C9120(Fsm *f, u32 *obj, int a, int b, int c);      /* overlay functions, TODO: names */
-void func_800C8E50(void *who, Fsm *f, int a, int b);
+void ApplyAreaDamage(Fsm *f, u32 *obj, int a, int b, int c);      /* overlay functions, TODO: names */
+void ApplyHit(void *who, Fsm *f, int a, int b);
 
 /* The reaction handlers below play an effect for the object of the machine, hand the object to the overlay and
  * return the new state of the machine (func at 0x800357D8). */
@@ -1369,8 +1369,8 @@ int ReactionEffectState(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     PlayEffectAtPosition((s32 *)obj, 0x41);
-    func_800CD2A8(obj, obj[0x38 / 4]);
-    func_800C9120(f, obj, 0x600, 0xA, 0);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
+    ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
     return (s16)EffectDoneState(f);
 }
 
@@ -1380,8 +1380,8 @@ int PlayEffect17State(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     PlayEffectAtPosition((s32 *)obj, 0x17);
-    func_800CD2A8(obj, obj[0x38 / 4]);
-    func_800C9120(f, obj, 0x600, 0xA, 0);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
+    ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
     return (s16)EffectDoneState(f);
 }
 
@@ -1390,7 +1390,7 @@ int ReleaseObjectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_800CD2A8(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
     return (s16)EffectDoneState(f);
 }
 
@@ -1399,10 +1399,10 @@ int PlayEffects40And42State(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_800CD2A8(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
     PlayEffectAtPosition((s32 *)obj, 0x40);
     PlayEffectAtPosition((s32 *)obj, 0x42);
-    func_800C9120(f, obj, 0xA00, 0x14, 0);
+    ApplyAreaDamage(f, obj, 0xA00, 0x14, 0);
     return (s16)EffectDoneState(f);
 }
 
@@ -1417,7 +1417,7 @@ int ReactionLevelDurationState(Fsm *f)
     u32 who;
     u32 time;
 
-    func_800CD2A8(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
     PlayEffectAtPosition((s32 *)obj, 0x40);
     PlayEffectAtPosition((s32 *)obj, 0x42);
     if (level[0x4C / 4] == 0) {
@@ -1430,7 +1430,7 @@ int ReactionLevelDurationState(Fsm *f)
     if (time == 0) {
         time = 1;
     }
-    func_800C8E50((void *)who, f, time, 5);
+    ApplyHit((void *)who, f, time, 5);
     return (s16)EffectDoneState(f);
 }
 
@@ -1440,9 +1440,9 @@ int PlayEffect41State(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     ((FsmParams *)obj[0x34 / 4])->bC = 0xFF;
-    func_800CD2A8(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
     PlayEffectAtPosition((s32 *)obj, 0x41);
-    func_800C9120(f, obj, 0x600, 0xA, 0);
+    ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
     return (s16)EffectDoneState(f);
 }
 
@@ -1467,9 +1467,9 @@ int NearFocusEffectState(Fsm *f)
 
     if (GetGroundDistanceShifted(obj, level) < 0xA00) {
         if (!(D_800D29A8[0] & 2)) {
-            func_800C8E50((void *)CurrentScene[0], NULL, 5, 0xC);
+            ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
-            func_800C8E50((void *)level[0x4C / 4], NULL, 5, 5);
+            ApplyHit((void *)level[0x4C / 4], NULL, 5, 5);
         }
     }
     FSM_RESTORE(f, obj);
@@ -1483,7 +1483,7 @@ int EffectBurstState(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     StopSourceSound(obj, -1);
-    func_800CD2A8(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj[0x38 / 4]);
     PlayEffectAtPosition((s32 *)obj, 0x40);
     PlayEffectAtPosition((s32 *)obj, 0x42);
     PlayEffectAtPosition((s32 *)obj, 0x1A);
@@ -1514,9 +1514,9 @@ int RandomDelayState(Fsm *f)
     } else if (f->state == 0x11) {
         (*(u16 *)timer)--;
         if (*timer <= 0) {
-            func_800CD2A8(obj, obj[0x38 / 4]);
+            BreakModelIntoDebris(obj, obj[0x38 / 4]);
             PlayEffectAtPosition((s32 *)obj, 0x41);
-            func_800C9120(f, obj, 0x600, 0xA, 0);
+            ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
             return (s16)EffectDoneState(f);
         }
     }
@@ -1573,7 +1573,7 @@ int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 fla
             offset[0] = (GetRandomNumber() & 0x3F) - 0x20;
             offset[2] = (GetRandomNumber() & 0x3F) - 0x20;
         } else if ((u16)flag != 0) {
-            func_800CD2A8(obj2, obj[0x38 / 4]);
+            BreakModelIntoDebris(obj2, obj[0x38 / 4]);
             return (s16)EffectDoneState(f);
         } else {
             f->state = *(u16 *)((u8 *)obj + 0x50);
@@ -1599,7 +1599,7 @@ int PlayEffect12State(Fsm *f)
     u32 *obj = (u32 *)f->obj;
 
     ApplyHeightOffsetEffects(f, 0, 0x12, 0, -1);
-    func_800C9120(f, obj, 0xA00, 0x14, 0);
+    ApplyAreaDamage(f, obj, 0xA00, 0x14, 0);
     return (s16)ReleaseObjectEffectDoneState(f);
 }
 
@@ -1763,7 +1763,7 @@ int RollingFollowStateEntry(Fsm *f)
     return (s16)RollingFollowState(f, (u32)RollingFollowStateEntry);
 }
 
-int func_800CA34C(u32 *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
+int FindObjectNearPoint(u32 *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
 void MoveActorWithCollision(Fsm *f, u32 *obj, u32 *obj2, u16 *out);
 extern u32 ObjectQueue[];
 
@@ -1817,7 +1817,7 @@ int RollingObjectState(Fsm *f)
         limit[0] = 0x600;
         limit[1] = 0x600;
         limit[2] = 0x600;
-        if (func_800CA34C(obj, D_800D2AA8[0], limit) == 0 && func_800CA34C(obj, ObjectQueue[0], limit) == 0) {
+        if (FindObjectNearPoint(obj, D_800D2AA8[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue[0], limit) == 0) {
             f->state = *(u16 *)((u8 *)obj + 0x50);
             f->w08 = obj[0x4C / 4];
             obj[0x4C / 4] = 0;
@@ -1875,7 +1875,7 @@ int FallingObjectState(Fsm *f)
     }
     (*timer)--;
     if ((s16)*timer <= 0) {
-        func_800CD2A8(obj, obj[0x38 / 4]);
+        BreakModelIntoDebris(obj, obj[0x38 / 4]);
         PlayEffectAtPosition((s32 *)obj, 0x41);
         return (s16)EffectDoneState(f);
     }
@@ -2088,11 +2088,11 @@ int IsEffectEnabledByMode(void)
 FileSlot *RewindListCursor(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
 void StartMusic(int mode, void *music);
 void SetEffectMode(int a);
-void func_800B3804(u32 *obj);                              /* overlay functions, TODO: names */
-void func_800B38A4(void);
-void func_800B3858(void);
-void func_800CDF24(u32 *obj, int a);
-void func_800CDFCC(u32 *obj);
+void ReplaceHelperObject(u32 *obj);                              /* overlay functions, TODO: names */
+void UpdateHelperObject(void);
+void FreeHelperObject(void);
+void CreateMuzzleFlash(u32 *obj, int a);
+void EndMuzzleFlash(u32 *obj);
 extern u32 VisibleObjectList[];
 extern u32 D_800D2DB0[];
 extern u32 D_800D29B4[];
@@ -2133,7 +2133,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         scene = (u32 *)CurrentScene[0]->field38;
         scene[0x58 / 4] &= 0xFFEFFFFF;
         if ((u16)IsEffectEnabledByMode() == 1) {
-            func_800B3804(obj);
+            ReplaceHelperObject(obj);
         }
         if ((EffectModeBits[0] & 3) != 0 && a != 0) {
             *timer = 0x28;
@@ -2148,7 +2148,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
     } else if (f->state == 0x12) {
         obj[1] = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
         if ((u16)IsEffectEnabledByMode() == 1) {
-            func_800B38A4();
+            UpdateHelperObject();
         }
         (*timer)--;
         if ((s16)*timer > 0) {
@@ -2160,7 +2160,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
     }
 
 begin:
-    func_800CDF24(obj, 1);
+    CreateMuzzleFlash(obj, 1);
     *timer = 0x3C;
     f->state = 0x11;
     {
@@ -2187,7 +2187,7 @@ run:
     D_80069E82 = *h1C;
     MoveActorWithoutCollision(f, obj, obj, out);
     if ((u16)IsEffectEnabledByMode() == 1) {
-        func_800B38A4();
+        UpdateHelperObject();
     }
     if ((s16)*timer > 0) {
         (*timer)--;
@@ -2200,9 +2200,9 @@ run:
         goto call;
     }
 finish:
-    func_800CDFCC(obj);
+    EndMuzzleFlash(obj);
     if ((u16)IsEffectEnabledByMode() == 1) {
-        func_800B3858();
+        FreeHelperObject();
     }
     if (a != 0) {
         ChangeSpawnKindWithFade(0);
@@ -2483,7 +2483,7 @@ void SetDebugObject(u8 *who, int a1)
 }
 
 int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-void func_800A3190(void *obj);                              /* overlay function, TODO: name */
+void UpdateLevelState(void *obj);                              /* overlay function, TODO: name */
 extern char D_80023F44[], D_80023F50[], D_80023F68[];
 
 #define MSG_HOST(holder) ((u32 *)((u32 *)((u32 *)(holder))[0x38 / 4])[0x10 / 4])
@@ -2496,7 +2496,7 @@ void ResetActorRecordState(void *a)
     s16 n;
     u16 i;
 
-    func_800A3190(obj);
+    UpdateLevelState(obj);
     n = *(s16 *)(*(u8 **)(*(u8 **)(obj + 0x228) + 4) + 0x5C);
     if (n > 0) {
         i = n - 1;
@@ -2795,7 +2795,7 @@ int HitByPlayerAttackState(Fsm *f)
                 quiet = 0;
             }
             if ((s16)dFront < limit && (s16)dBack < limit && reach < maxReach) {
-                func_800A2130(obj, D_800D2AA0[0], p->h1A);
+                StartObjectScript(obj, D_800D2AA0[0], p->h1A);
                 if (!quiet) {
                     PlaySoundAtPosition((const s32 *)obj, 4);
                 }
@@ -3026,7 +3026,7 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
-s16 func_800B3E90(u8 *shape);                                /* overlay function, TODO: name */
+s16 GetObjectFacingAngle(u8 *shape);                                /* overlay function, TODO: name */
 extern s16 D_8006A0AA;
 
 /* Draws a rotating part of the effect: like DrawEffectModel (position offsets 0x18..0x1C), but the turn is built
@@ -3123,7 +3123,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        d = (s16)GetAngleDifference(func_800B3E90(shape), D_8006A0AA);
+        d = (s16)GetAngleDifference(GetObjectFacingAngle(shape), D_8006A0AA);
         if ((d < 0 ? -d : d) < 0x400) {
             *(s16 *)((u8 *)req + 0x3C) = -0xE8;
         } else {
@@ -3145,7 +3145,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
-u8 *func_800B6040(const u8 *src, u32 n);                     /* overlay function, TODO: name */
+u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 extern u8 D_80062938[], D_800D2E38[];
 
 /* Draws all running effects (table D_8007C888): for each entry whose object has a world object (word 0x2C) builds
@@ -3198,9 +3198,9 @@ void DrawEffects(void)
             req.f48 = a0 | 0x40;
         }
         if ((h24 & 0x7FFF) != 0) {
-            req.data = func_800B6040(D_80062938 + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
+            req.data = BlendGlobalLights(D_80062938 + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
         } else if (a2 != NULL) {
-            req.data = func_800B6040(obj + a2[6] * 4 + 0xC, 0xC00);
+            req.data = BlendGlobalLights(obj + a2[6] * 4 + 0xC, 0xC00);
         } else {
             req.data = D_800D2E38;
         }
@@ -3411,7 +3411,7 @@ int HandleRollActorMessage(const u8 *msg, void *holder)
 }
 
 FileSlot *SpawnObjectOfType(u16 a, int x, int z, int angle);     /* overlay functions, TODO: names */
-u16 func_800A31C0(u8 a, u8 b);
+u16 IsInMissionProgressWindow(u8 a, u8 b);
 extern u32 D_800628E0[];
 extern char D_80023EE8[], D_80023F08[], D_80023F24[];
 void SetupModelPlacement(int model, u8 *obj);
@@ -3458,7 +3458,7 @@ FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index)
         *(u16 *)((u8 *)slot->request + 0xF6) = *(u16 *)(rec + 0x16);
         return NULL;
     }
-    if (!(u16)func_800A31C0(rec[0x14], rec[0xB])) {
+    if (!(u16)IsInMissionProgressWindow(rec[0x14], rec[0xB])) {
         return NULL;
     }
     if (rec[0xA] == 0xC) {
@@ -3559,8 +3559,8 @@ create:
 }
 
 u32 GetGroundDistance(u8 *obj, u8 *level, s32 *out);
-u16 func_800B8EA8(void);
-FileSlot *func_800BDDD4(u8 *obj, int a, s32 *pos, int kind);
+u16 TryIncrementEffectCounter(void);
+FileSlot *SpawnProjectile(u8 *obj, int a, s32 *pos, int kind);
 extern u32 GameSlotList[];
 
 /* State function of the big enemy (types 9/10/12): by the state 3 (alive/dead dispatch), 0x1A/0x24 (wait until the
@@ -3626,7 +3626,7 @@ int BigEnemyState(Fsm *f)
             ReactToHit(f, 0xA, 0x29);
             goto done;
         }
-        func_800CC980(obj, 0x16);
+        CreateEffectEmitter(obj, 0x16);
         *t = 0x78;
         f->state = 0x26;
         ((FileSlot *)f)->flags = (u8)((FileSlot *)f)->flags | 0x4000;
@@ -3640,7 +3640,7 @@ int BigEnemyState(Fsm *f)
         }
         ((s32 *)obj)[1] -= 1;
         if (*t <= 0) {
-            func_800CD2A8((u32 *)obj, ((u32 *)obj)[0x38 / 4]);
+            BreakModelIntoDebris((u32 *)obj, ((u32 *)obj)[0x38 / 4]);
             return (s16)EffectDoneState(f);
         }
         if (d < 0x300 && !(*(u32 *)(((u32 *)level)[0x64 / 4] + 0x30) & 1)) {
@@ -3661,7 +3661,7 @@ int BigEnemyState(Fsm *f)
             *t -= 1;
             goto done;
         }
-        if (func_800B8EA8() != 1) {
+        if (TryIncrementEffectCounter() != 1) {
             *t = (u16)GetRandomNumber() % 40;
             goto done;
         }
@@ -3673,7 +3673,7 @@ int BigEnemyState(Fsm *f)
             pos[0] = ((s32 *)obj)[0];
             pos[1] = ((s32 *)obj)[1] + 0x3200;
             pos[2] = ((s32 *)obj)[2];
-            spawned = func_800BDDD4(obj, 0, pos, 0x21);
+            spawned = SpawnProjectile(obj, 0, pos, 0x21);
             if (spawned != NULL) {
                 u16 *w = (u16 *)(((u32 *)spawned->request)[0x44 / 4] + 0xC);
 
@@ -3777,7 +3777,7 @@ int SwingingObjectState(Fsm *f)
             vec[1] = ((s32 *)obj)[1] + 0x200;
             saved = D_800D1A00[0];
             D_800D1A00[0] = saved | 8;
-            spawned = func_800BDDD4(obj, 0, vec, 0x1D);
+            spawned = SpawnProjectile(obj, 0, vec, 0x1D);
             D_800D1A00[0] = saved;
             if (spawned != NULL) {
                 InsertSlotAtFront((void *)GameSlotList[0], spawned);
@@ -3800,7 +3800,7 @@ tail:
     return 0;
 }
 
-u16 func_800A28EC(void);                                      /* overlay function, TODO: name */
+u16 GetMissionTableByte(void);                                      /* overlay function, TODO: name */
 int AngleToDirectionNumber(int angle);
 extern u8 D_800D28AE[], D_800D28AD[], D_800D28C2[];
 extern char D_800234FC[], D_800234FE[];
@@ -3830,7 +3830,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
 
     (void)dummy;
     GetCurrentLevelStartWorldPos((Vec3 *)start);
-    current = func_800A28EC();
+    current = GetMissionTableByte();
     tex = (u8 *)GetTextureOffset(6);
     for (s2 = 0x38; s2 >= 0; s2--) {
         int cx, cz;

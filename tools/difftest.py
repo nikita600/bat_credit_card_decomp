@@ -428,11 +428,11 @@ def _pick_spawn(m, a):
 
 
 def _neighbours(m, a):
-    """func_800B3094(slot, &other): writes the pointer of the object the vehicle bumps into (setup: rets['@other']) to *other and
-    returns the one in front of it (setup: rets['func_800B3094'])."""
+    """FindNearestVisibleObject(slot, &other): writes the pointer of the object the vehicle bumps into (setup: rets['@other']) to *other and
+    returns the one in front of it (setup: rets['FindNearestVisibleObject'])."""
     o = m.rets['@other'](m) if '@other' in m.rets else 0
     m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<I', o & 0xffffffff))
-    r = m.rets['func_800B3094'](m) if 'func_800B3094' in m.rets else 0
+    r = m.rets['FindNearestVisibleObject'](m) if 'FindNearestVisibleObject' in m.rets else 0
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
@@ -496,7 +496,7 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'DrawSprite3D': _sprite_out, 'DrawFlatSprite': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'MarkVramRecord': _vram_entry_init, 'RunSlotList': _list_update, 'UpdatePadPorts': _pad_poll, 'DevInfoFn': _dev_info, 'UpdateFrontEnd': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'DrawPerspectiveSprite': _prim_out, 'GetCurrentLevelStartWorldPos': _start_pos, 'GetLevelStartPos': _start_pos_b, 'RotateVectorByAngles': _fill_s16x3, 'VectorNormalSS': _unit_s16x3, 'BuildVehiclePoints': _fill_points, 'StepSideProbe': _probe_step, 'PickVehicleSpawnPoint': _pick_spawn, 'func_800B3094': _neighbours, 'FillVehicleRotationVectors': _veh_move, 'NormalizeVectorExact': _normalize3, 'TryVehicleDirections': _veh_dirs, 'TestHitPointsAgainstMap': _veh_hit, 'RotateVectorByAnglesAdd': _fill_s32x3, 'GetWantedCameraPosition': _fill_pos0, 'GetCameraModeOffset': _fill_pos0, 'BuildRotationMatrix': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'MoveActorWithoutCollision': _fill_u16, 'MoveActorWithCollision': _fill_u16, 'FindQueuedSlotForUnit': _slot_find,'StGetNext': _st_get_next, 'MeasureText': _text_size, 'QueueTexturedQuad': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'LoadConfigFile': _core_load_config}
+NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'DrawSprite3D': _sprite_out, 'DrawFlatSprite': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'MarkVramRecord': _vram_entry_init, 'RunSlotList': _list_update, 'UpdatePadPorts': _pad_poll, 'DevInfoFn': _dev_info, 'UpdateFrontEnd': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'DrawPerspectiveSprite': _prim_out, 'GetCurrentLevelStartWorldPos': _start_pos, 'GetLevelStartPos': _start_pos_b, 'RotateVectorByAngles': _fill_s16x3, 'VectorNormalSS': _unit_s16x3, 'BuildVehiclePoints': _fill_points, 'StepSideProbe': _probe_step, 'PickVehicleSpawnPoint': _pick_spawn, 'FindNearestVisibleObject': _neighbours, 'FillVehicleRotationVectors': _veh_move, 'NormalizeVectorExact': _normalize3, 'TryVehicleDirections': _veh_dirs, 'TestHitPointsAgainstMap': _veh_hit, 'RotateVectorByAnglesAdd': _fill_s32x3, 'GetWantedCameraPosition': _fill_pos0, 'GetCameraModeOffset': _fill_pos0, 'BuildRotationMatrix': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'MoveActorWithoutCollision': _fill_u16, 'MoveActorWithCollision': _fill_u16, 'FindQueuedSlotForUnit': _slot_find,'StGetNext': _st_get_next, 'MeasureText': _text_size, 'QueueTexturedQuad': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'LoadConfigFile': _core_load_config}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
     """FindAnimationKeySegment(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
@@ -746,7 +746,7 @@ NATIVE.update({'FindExtraLinkTarget': _ovl2_node_of, 'GetLevelStartWorldPos': _s
 
 REAL_FUNCS = {'ReadBigEndianU32', 'CopyFourBytes', 'PixelRectToCells', 'GetMemoryStats', 'RotateModelRect', 'AppendNextWord', 'PollCardPorts', 'ToUpperCase'}      # AppendNextWord: pure word copy that WrapText loops on; the last two (GetMemoryStats, RotateModelRect): the asm of FreeModelLists / ClearPlayerStartPoint falls through into them
 REAL_FUNCS.update({'AddToByteList', 'FindInByteList'})      # LoadEnemyData reads the list they build
-REAL_FUNCS.add('func_8009C3DC')      # func_8009C510 reads the primitive that it hands out
+REAL_FUNCS.add('AddHudTexturedQuad')      # DrawHudBar reads the primitive that it hands out
 REAL_FUNCS.add('RegisterGraph')      # RebuildGraphList reads the list that RegisterGraph builds
 
 

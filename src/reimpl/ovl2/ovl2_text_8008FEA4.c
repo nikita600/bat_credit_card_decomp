@@ -30,7 +30,7 @@ void EndFrameAndRestore(void)
 // 0x8008FF0C
 /* Collision test of a move (the heart of the actor movement): checks the new position out->f0C/f14 against the map
  * block record `rec` of the block it lies in and, when `rec` is not NULL, against the objects of the block (type 5) and the
- * three object lists ObjectQueue / D_800D2AA8 / VisibleObjectList (types 6, 7, 10; func_800C9730 returns the obstacle that is not
+ * three object lists ObjectQueue / D_800D2AA8 / VisibleObjectList (types 6, 7, 10; FindObjectInBox returns the obstacle that is not
  * req->f1C), then against the height of the ground (req->f04 + step height `s4` below the floor => type 2, a step that
  * is too high), special floor kinds selected by req->f14 and the floor byte (walls => type 4, 0x26 / 0xA6 modify the
  * limits, 4..5 raises the step height to 0x200) and the ceiling (req->f00 + f04 below the roof => type 3). Returns 1 and
@@ -61,7 +61,7 @@ int TestMoveCollision(MoveReq *req, const u8 *rec, MoveOut *out)
     if (rec[2] & 1) {
         obj = GetMapObjectAtPos(out->f0C, out->f14);
         if (obj != NULL) {
-            obst = func_800C9730(&out->f0C, (u8 *)obj + 0x670, req->f18, (u16)req->f00);
+            obst = FindObjectInBox(&out->f0C, (u8 *)obj + 0x670, req->f18, (u16)req->f00);
             if (obst != NULL && obst != req->f1C) {
                 out->h0 = 5;
                 out->f04 = rec;
@@ -70,21 +70,21 @@ int TestMoveCollision(MoveReq *req, const u8 *rec, MoveOut *out)
             }
         }
     }
-    obst = func_800C9730(&out->f0C, ObjectQueue, req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->f0C, ObjectQueue, req->f18, (u16)req->f00);
     if (obst != NULL && obst != req->f1C) {
         out->h0 = 6;
         out->f04 = rec;
         out->f08 = obst;
         return 1;
     }
-    obst = func_800C9730(&out->f0C, (void *)D_800D2AA8[0], req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->f0C, (void *)D_800D2AA8[0], req->f18, (u16)req->f00);
     if (obst != NULL && obst != req->f1C) {
         out->h0 = 7;
         out->f04 = rec;
         out->f08 = obst;
         return 1;
     }
-    obst = func_800C9730(&out->f0C, VisibleObjectList, req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->f0C, VisibleObjectList, req->f18, (u16)req->f00);
     if (obst != NULL && obst != req->f1C) {
         out->h0 = 10;
         out->f04 = rec;
@@ -538,8 +538,8 @@ int ClampToLineHeights(int v, Actor *a)
 /* Moves the player actor `a` (player object `p`, owner slot `slot`) with collision through MoveActor: the move request
  * depends on the player's flag word (0x19C / 0x399, 0x190 / 0xFA, the kind 0x20000 / 0x10000 / 0x180); D_800D26A0 / A4 / A8
  * receive the distance moved. Afterwards objects of the list ObjectQueue at the new position push the actor back (type 6,
- * func_800CA34C / func_800C85B4), UpdateActorGroundInteraction is run with the player's kind byte and its result is passed on as damage
- * (func_800C8E50) or as StartPlayerDeathSequence. Returns the result block type. */
+ * FindObjectNearPoint / IsEnemyDeadOrMissing), UpdateActorGroundInteraction is run with the player's kind byte and its result is passed on as damage
+ * (ApplyHit) or as StartPlayerDeathSequence. Returns the result block type. */
 u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
 {
     MoveReq req;
@@ -590,8 +590,8 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     q.x = 0x190;
     q.y = req.f04;
     q.z = 0x190;
-    obj = func_800CA34C(a, ObjectQueue, &q);
-    if (obj != NULL && (u16)func_800C85B4(obj) == 0) {
+    obj = FindObjectNearPoint(a, ObjectQueue, &q);
+    if (obj != NULL && (u16)IsEnemyDeadOrMissing(obj) == 0) {
         void *o = obj->request;
 
         int d1 = GetDistance3DExact((const Vec3 *)&D_800D26A0, o, 0);
@@ -614,7 +614,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     s = (s16)UpdateActorGroundInteraction((u8 *)a, mode, ((ActorDef *)FLDP(p, 0x64))->b21, (int)slot);
     if (s > 0) {
         if (FLD16(p, 0x46) >= 0x15) {
-            func_800C8E50(slot, NULL, (u16)s, 0xC);
+            ApplyHit(slot, NULL, (u16)s, 0xC);
         }
     } else if (s < 0) {
         StartPlayerDeathSequence();
@@ -673,14 +673,14 @@ int TestBallHit(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, co
 }
 
 // 0x800916F8
-/* Tells whether a slot's object counts as active: class 0x500 slots are active when func_800C8834() is zero; class 0x100
+/* Tells whether a slot's object counts as active: class 0x500 slots are active when IsSlotObjectFlag1000Clear() is zero; class 0x100
  * slots when GetPlayerFlagWord() == 1 or the object's flag word has bit 0x40000; other slots are not. */
 int IsSlotObjectActive(FileSlot *slot)
 {
     Actor *a;
 
     if ((slot->flags & 0xFF00) == 0x500) {
-        if ((u16)func_800C8834(slot) == 0) {
+        if ((u16)IsSlotObjectFlag1000Clear(slot) == 0) {
             return 1;
         }
     }
@@ -699,7 +699,7 @@ int IsSlotObjectActive(FileSlot *slot)
 
 // 0x8009178C
 /* Hit test of the object `a` / `b` against the active objects: every slot of the list ObjectQueue of class 0x500 that
- * TestBallHit reports as hit (radius 0x400) and IsSlotObjectActive does not exempt gets func_800C8E50(slot, owner, 2, 0xE);
+ * TestBallHit reports as hit (radius 0x400) and IsSlotObjectActive does not exempt gets ApplyHit(slot, owner, 2, 0xE);
  * then the same for the scene's object (CurrentScene[0], when its object has no word 0x4C), which also runs ClearPlayerFlag8000.
  * Returns 1 when anything was hit. Does nothing for an owner slot in state 0x1F. */
 int TestHitAgainstActiveObjects(HitObj *a, const Vec3 *b, FileSlot *owner)
@@ -717,7 +717,7 @@ int TestHitAgainstActiveObjects(HitObj *a, const Vec3 *b, FileSlot *owner)
             if (TestBallHit(a, b, owner, (const Vec3 *)it->request, 0x400, (const Vec3 *)it->request, &tmp) > 0) {
                 if ((u16)IsSlotObjectActive(it) == 0) {
                     hit = 1;
-                    func_800C8E50(it, owner, 2, 0xE);
+                    ApplyHit(it, owner, 2, 0xE);
                 }
             }
         }
@@ -732,7 +732,7 @@ int TestHitAgainstActiveObjects(HitObj *a, const Vec3 *b, FileSlot *owner)
     if (TestBallHit(a, b, owner, (const Vec3 *)scene->request, 0x400, (const Vec3 *)scene->request, &tmp) > 0) {
         if ((u16)IsSlotObjectActive(scene) == 0) {
             hit = 1;
-            func_800C8E50(scene, owner, 2, 0xE);
+            ApplyHit(scene, owner, 2, 0xE);
             ClearPlayerFlag8000();
         }
     }
@@ -1181,9 +1181,9 @@ void InitActor(Actor *a)
 // 0x80092024
 /* Moves the player actor `a` (player object `p`, owner slot `slot`) without the ground checks of the normal move (request
  * 0x400 / model height, kind 0x500) and pushes it out of the objects of the lists D_800D2AA8 (type 7: when the object is
- * not exempt by func_800C88F8, also taking its horizontal speeds f20 / f24 from the distance) and func_800CA48C (type 6);
+ * not exempt by GetSlotObjectFlag5A, also taking its horizontal speeds f20 / f24 from the distance) and FindEnemyNearPoint (type 6);
  * then clamps its height to the floor / ceiling of its block (falling speed f1A limited to -0x80), runs UpdateActorGroundInteraction with the
- * kind 0x500 and the limit 0x1E and, while the result is a damage value, calls func_800C8E50 every 31st frame. Returns the
+ * kind 0x500 and the limit 0x1E and, while the result is a damage value, calls ApplyHit every 31st frame. Returns the
  * result block type. */
 u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
 {
@@ -1219,10 +1219,10 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     w.x = dist;
     w.y = req.f04;
     w.z = dist;
-    obj = func_800CA34C(a, (void *)D_800D2AA8[0], &w);
+    obj = FindObjectNearPoint(a, (void *)D_800D2AA8[0], &w);
     if (obj != NULL) {
         o = (u8 *)obj->request;
-        if ((u16)func_800C88F8(slot) && (*(u32 *)(o + 0x58) & 0x40000)) {
+        if ((u16)GetSlotObjectFlag5A(slot) && (*(u32 *)(o + 0x58) & 0x40000)) {
             obj = NULL;
         }
         if (obj != NULL) {
@@ -1255,7 +1255,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
         }
     }
     if (obj == NULL) {
-        obj = func_800CA48C(a, &w, slot);
+        obj = FindEnemyNearPoint(a, &w, slot);
         if (obj != NULL) {
             o = (u8 *)obj->request;
             int d1 = GetDistance3DExact(&q, o, 0);
@@ -1303,7 +1303,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     }
     if (dmg > 0) {
         if ((u16)GetRandomNumber() % 31 == 0) {
-            func_800C8E50(slot, NULL, (u16)dmg, 0xC);
+            ApplyHit(slot, NULL, (u16)dmg, 0xC);
         }
     }
     return out->h0;

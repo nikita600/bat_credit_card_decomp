@@ -102,7 +102,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     *a->f68 |= 4;
     InitActor(a);
     DetachModelEntries();
-    FLD32(a, 0x50) = func_800B38FC(a);
+    FLD32(a, 0x50) = CreateHelperObject(a);
     if (CountPlayerSlots() == 1) {
         CurrentScene[0] = (MainScene *)slot;
     }
@@ -126,7 +126,7 @@ u16 CountPlayerSlots(void)
 
 // 0x80092DBC
 /* Puts the player actor on a start position: resets it, x / z from the position record, y = 0xA28, angle f12, passes
- * the model of the owner (word 0x50 -> 0x38) to func_800B4268, clears the map cell, runs the map lookup and sets the
+ * the model of the owner (word 0x50 -> 0x38) to CopyParentPlacement, clears the map cell, runs the map lookup and sets the
  * block from the kind (f42). */
 void SetPlayerStartPoint(Actor *a, StartPos *pos)
 {
@@ -135,16 +135,16 @@ void SetPlayerStartPoint(Actor *a, StartPos *pos)
     a->z = pos->z;
     a->y = 0xA28;
     a->f12 = pos->rot;
-    func_800B4268(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+    CopyParentPlacement(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
     a->cell = -1;
     LookupActorCell(0, a, D_8008D1A0);
-    func_80090448_2(a, a->f42);
+    RegisterActorInCell2(a, a->f42);
 }
 
 // 0x80092E4C
-/* Moves every player slot to the start position `pos`: resets the actor, calls func_800CC980 with 0x7F, clears flag 0x40,
+/* Moves every player slot to the start position `pos`: resets the actor, calls CreateEffectEmitter with 0x7F, clears flag 0x40,
  * forces the state to 0x1D (when it was 5 or more; restarts the animation) and sets / clears flag 0x100 of the first
- * three actor kinds (set for level 0 and levels 0x10 / 0x11), then runs func_800A0314. */
+ * three actor kinds (set for level 0 and levels 0x10 / 0x11), then runs ForgetCursorMenu. */
 void MovePlayersToStart(u32 level, StartPos *pos)
 {
     int i;
@@ -159,7 +159,7 @@ void MovePlayersToStart(u32 level, StartPos *pos)
         }
         a = (Actor *)slot->request;
         SetPlayerStartPoint(a, pos);
-        func_800CC980(a, 0x7F);
+        CreateEffectEmitter(a, 0x7F);
         a->f58 &= ~0x40;
         if (slot->state >= 5) {
             slot->state = 0x1D;
@@ -174,7 +174,7 @@ void MovePlayersToStart(u32 level, StartPos *pos)
             ActorKindTable[2].f2C &= ~0x100;
             ActorKindTable[1].f2C &= ~0x100;
         }
-        func_800A0314();
+        ForgetCursorMenu();
     }
 }
 
@@ -511,7 +511,7 @@ void SetupPlayer(void *scene, int mode)
     name[4] = 0;
     SetupSfx(0, name, 2);
     ResetTextureSet(5);
-    func_800B42B8(obj);
+    AttachToParent(obj);
     if (AreaVariant[0] == 2) {
         name[2] = 0x33;
     }
@@ -573,9 +573,9 @@ void SetupPlayer(void *scene, int mode)
         anim[0xA] = 2;
         break;
     }
-    func_800B31FC();
-    func_800B3FA8(obj);
-    func_8009CA20(0);
+    UpdateObjectDifficultyFlag();
+    BuildCapeMesh(obj);
+    SetHudLeftPicture(0);
     FLD32(a, 0x6C) = 0;
     FreeMemory(buf);
 }
@@ -861,7 +861,7 @@ void PassObjectPositionData(Actor *a, int b)
 
 // 0x80094A78
 /* Step handler of the player in front of the object `b`: unless D_800D26FC is positive, the actor is in a state 0x20 /
- * 0x2000 or TryGrabObject reports something, it asks func_800B52C0 for a reaction (with the object's map / tile) and then
+ * 0x2000 or TryGrabObject reports something, it asks FireTrigger for a reaction (with the object's map / tile) and then
  * starts either the effect SetAllObjectsDeadHitState (flag 2) or the animation 0x17 (StartActorAnimationAtSpeed with 0x2000). */
 void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
 {
@@ -877,7 +877,7 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
     if ((u16)TryGrabObject(a, b, (void *)c, 0) != 0) {
         return;
     }
-    func_800B52C0(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
+    FireTrigger(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
     if (a->f58 & 2) {
         SetAllObjectsDeadHitState();
     } else {
@@ -977,10 +977,10 @@ void CountDownSpecialCharge(ActorDef *def)
 // 0x80094DD4
 /* TODO rename: the name FirePlayerSpecial is a wrong Ghidra label; proposed name: Player_FireSpecial.
  * Fires the special of the player's current kind (def->b27) at the object `b`: with flag 4 either the throw function
- * StartPlayerShot (button D_80082B58 up) or a new shot (func_800BDDD4 id 0x25); otherwise, when a charge is left and the state
+ * StartPlayerShot (button D_80082B58 up) or a new shot (SpawnProjectile id 0x25); otherwise, when a charge is left and the state
  * is not 0x20 / 0x2000: with flag 0x40 a shot from the camera / object position (kinds 15, 18 and 19 have their own
  * actions), without it an animation (kinds 0..2, 7, 8, 10, 21 -> 0x15, 3..6, 9, 11..13 -> 0x2B, 15 / 18 -> 0x4C), a
- * spawned object (kind 14, id 0xE) or a new slot with func_800BD4EC (kind 20). New slots go to the game list GameSlotList and a used
+ * spawned object (kind 14, id 0xE) or a new slot with ScreenColourSweepState (kind 20). New slots go to the game list GameSlotList and a used
  * charge is counted down by CountDownSpecialCharge. */
 void FirePlayerSpecial(Actor *a, Actor *b)
 {
@@ -996,7 +996,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
             StartPlayerShot(a, b);
             return;
         }
-        s2 = func_800BDDD4_actor(b, a, b, 0x25);
+        s2 = SpawnProjectileForActor(b, a, b, 0x25);
         if (s2 != 0) {
             InsertSlotAtFront(GameSlotList, s2);
         }
@@ -1049,7 +1049,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
                     v.y = b->y + 0x338;
                 }
                 used = 1;
-                s2 = func_800BDDD4_actor(b, a, &v, def->b27);
+                s2 = SpawnProjectileForActor(b, a, &v, def->b27);
                 a->f92 = 0x14;
             }
         }
@@ -1063,7 +1063,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
             break;
         case 14:
             if (!(a->f58 & 0x100000)) {
-                s2 = func_800BDDD4_actor(b, a, b, 0xE);
+                s2 = SpawnProjectileForActor(b, a, b, 0xE);
                 used = 1;
             }
             break;
@@ -1073,7 +1073,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
             }
             break;
         case 20:
-            s2 = AllocFileSlot((FileCb)func_800BD4EC, -1);
+            s2 = AllocFileSlot((FileCb)ScreenColourSweepState, -1);
             used = 1;
             break;
         default:
@@ -1110,7 +1110,7 @@ void ThrowShotAtObject(Actor *a, Actor *b)
         v.x = cam->x;
         v.y = cam->y;
         v.z = cam->z;
-        r = func_800BDDD4_actor(b, a, &v, def->b27);
+        r = SpawnProjectileForActor(b, a, &v, def->b27);
         if (r != 0) {
             InsertSlotAtFront(GameSlotList, r);
             CountDownSpecialCharge(def);
@@ -1123,7 +1123,7 @@ void ThrowShotAtObject(Actor *a, Actor *b)
 /* Starts a shot of type 0x24 from `a` at `b` and queues it in the game list GameSlotList. */
 void StartPlayerShot(Actor *a, Actor *b)
 {
-    FileSlot *s = func_800BDDD4_actor(b, a, b, 0x24);
+    FileSlot *s = SpawnProjectileForActor(b, a, b, 0x24);
 
     if (s != 0) {
         InsertSlotAtFront(GameSlotList, s);
@@ -1401,7 +1401,7 @@ void TestGrabLedge(Actor *a, Actor *b)
 }
 
 // 0x800959BC
-/* Landing push: when the tile under `b` has a height limit (byte 5) and `b` is below it, it asks func_800B52C0 for a
+/* Landing push: when the tile under `b` has a height limit (byte 5) and `b` is below it, it asks FireTrigger for a
  * reaction; then raises the speed f1A of `b` by 0x16 (at most 0x1E) and sets bit 1 of the animation word. */
 void LandingPush(Actor *a, Actor *b, int c)
 {
@@ -1414,7 +1414,7 @@ void LandingPush(Actor *a, Actor *b, int c)
         cond = ((b->y + 0x200) >> 5) < (int)lim;
     }
     if ((u16)cond) {
-        func_800B52C0(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
+        FireTrigger(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
     }
     b->f1A += 0x16;
     if (b->f1A >= 0x1F) {
@@ -1783,7 +1783,7 @@ void CheckExitWater(Actor *a, Actor *b)
     StartActorMovement((u8 *)a->f68);
     a->f58 &= ~0x800000;
     LookupActorCell(0, b, D_8008D288);
-    func_80090448_2(b, a->f42);
+    RegisterActorInCell2(b, a->f42);
     ResetCameraModes((CameraBlock *)D_800D2AD4[0]);
 }
 
@@ -1897,10 +1897,10 @@ void SetActorFlag40(Actor *a)
 }
 
 // 0x80096960
-/* Handler table entry that runs func_8009FDE4. */
+/* Handler table entry that runs OpenGadgetScreen. */
 void RunHandlerTableEntry(void)
 {
-    func_8009FDE4();
+    OpenGadgetScreen();
 }
 
 // 0x80096980
@@ -2030,7 +2030,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     if (slot->state == 3 || slot->state == 0x1D) {
         SetupCameraFromActorAndJump((CameraBlock *)D_800D2AD4[0], c, (const u16 *)v1, v2);
     } else {
-        func_800A9D98_3((s32)c, &a->f34, D_800D1110);
+        SetCameraTargetActor3((s32)c, &a->f34, D_800D1110);
     }
 }
 
@@ -2059,7 +2059,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
  * speeds by D_800CFEEC, applies gravity to f1A (the flight mode 0x100000 uses D_800CFF24 / D_800CFF30 and the pad key
  * D_80082B66 for forward speed f1C) and, on landing, clears the air flags, handles the fall height f8E (damage table by the
  * fall speed: starts the hurt animation 0xC with the damage on the state stack, or the landing animation 0x47) and
- * reports the new position state to func_800B5054. */
+ * reports the new position state to FireTriggerPair. */
 void UpdatePlayerPhysics(Fsm *slot, Actor *a)
 {
     s16 mv = 0;
@@ -2137,7 +2137,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         DECAY16(a->f20, D_800CFEEC / 3);
         DECAY16(a->f24, D_800CFEEC / 3);
     }
-    if ((u16)func_8009B620(a) == 0) {
+    if ((u16)IsActorIdListed(a) == 0) {
         TurnWithStick(a, a);
     }
     DECAY16(a->f18, D_800CFEEC);
@@ -2212,7 +2212,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
                         PUSHW(slot, slot->state);
                         PUSHW(slot, (u16)dmg);
                         HitReactionHandler(slot, a, 0xC);
-                        func_8009B74C(0, 0xA, 0x40, 0x80, 0, 0, 0, 0);
+                        StartScreenFlash(0, 0xA, 0x40, 0x80, 0, 0, 0, 0);
                     } else if (!(a->f58 & 0x1000)) {
                         StartActorAnimationAtSpeed((u8 *)a->f68, 0x47, 0x1800);
                     }
@@ -2221,11 +2221,11 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         }
         a->f8E = a->f1A;
     }
-    func_800B5054((FileSlot *)slot, a->y == floor ? a->f3E : (a->f3E | 0x800), (u8)(mv + FLD8(a, 0x42)), tile, a->tile, a->map);
+    FireTriggerPair((FileSlot *)slot, a->y == floor ? a->f3E : (a->f3E | 0x800), (u8)(mv + FLD8(a, 0x42)), tile, a->tile, a->map);
 }
 
 // 0x80097724
-/* Update of one effect particle `p` (a 0x2C byte record, called by the list walker func_800CB164): on its first call (flag 4
+/* Update of one effect particle `p` (a 0x2C byte record, called by the list walker UpdateParticleChain): on its first call (flag 4
  * of the flags halfword clear) it takes its start offsets from the player's animation block through the model entry 6, rotates
  * them with the player's angles and sets its life; every call decays the speeds f1C / f20, jitters the colour bytes and the
  * offsets by random numbers (minus the player's last step D_800D26A0 / A4 / A8), and asks the map (GetSlopeStepVector) whether the
@@ -2281,7 +2281,7 @@ u32 UpdateParticle(Particle *p)
 
 // 0x80097A58
 /* Frame of the player during a slide (flag 0x8000 dropped): decays the rotation speeds, moves the actor
- * (MovePlayerActor, TurnWithStick), spawns effect particles through func_800CA710 (after a random delay D_800CFF7E, or
+ * (MovePlayerActor, TurnWithStick), spawns effect particles through AllocParticle (after a random delay D_800CFF7E, or
  * as the counted sequence D_800CFF7C when the kind has flag 1), runs the particle list with UpdateParticle and decays the
  * three speeds by D_800CFEEC. */
 void PlayerSlideFrame(Fsm *slot, Actor *a)
@@ -2317,14 +2317,14 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
                         D_800CFF7C = (GetRandomNumber() & 7) + 8;
                         PlaySoundAtPosition((const s32 *)a, 0x35);
                     }
-                    func_800CA710(a, (u8 *)a + 0x6C);
+                    AllocParticle(a, (u8 *)a + 0x6C);
                     D_800CFF7C = D_800CFF7C - 1;
                     GetRandomNumber();
                     *delay = 1;
                 }
             } else {
                 *delay = (u16)GetRandomNumber() % 40;
-                func_800CA710(a, (u8 *)a + 0x6C);
+                AllocParticle(a, (u8 *)a + 0x6C);
             }
         }
     }
@@ -2332,13 +2332,13 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
         void *list = (u8 *)a + 0x6C;
         void *tex = GetTextureOffset(6);
 
-        func_800CB164(list, UpdateParticle);
-        func_800CAAA8(a, tex, list);
+        UpdateParticleChain(list, UpdateParticle);
+        DrawParticleChain(a, tex, list);
     }
     DECAY16(a->f18, D_800CFEEC);
     DECAY16(a->f1C, D_800CFEEC);
     DECAY16(a->f1A, D_800CFEEC);
-    func_800B5054((FileSlot *)slot, a->f3E | 0x800, FLD8(a, 0x42), tile, a->tile, a->map);
+    FireTriggerPair((FileSlot *)slot, a->f3E | 0x800, FLD8(a, 0x42), tile, a->tile, a->map);
 }
 
 // 0x80097EC8
@@ -2347,7 +2347,7 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
  * it lies within reach of the three hit points of the object (TestHalvedDistance, limit 0x90000 or 0x240000 doubled). When
  * it can be grabbed (and `a` does not fly) the actor holds it: f4C = the entry, object flags, speeds cleared, set-up calls,
  * flag 4, the slot callback becomes PlayerInVehicle, and the entry's state becomes 0x1D (visible) or 0x1B. Returns 1 on a grab.
- * Without `flag` and out of reach of a held thing it releases it (func_800B3560). */
+ * Without `flag` and out of reach of a held thing it releases it (PlaceObjectOnSpawnPoint). */
 u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
 {
     Actor *a = a_;
@@ -2370,7 +2370,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     d = ApproxDistanceXZ(b, obj);
     fp = obj;
     if ((e->state == 0x1F || (int)d >= 0x3C00) && (u16)flag == 0) {
-        func_800B3560(e, slot);
+        PlaceObjectOnSpawnPoint(e, slot);
         return 0;
     }
     if ((u16)flag == 0) {
@@ -2397,12 +2397,12 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     b->f1A = 0;
     b->f1C = 0;
     if ((EffectModeBits[0] & 3) == 0) {
-        func_800B42E8(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+        DetachFromParent(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
     }
-    func_800CDF24(fp, 0);
-    func_8009B6D0(FLD16(obj, 0xF6));
+    CreateMuzzleFlash(fp, 0);
+    SetHudBlendValue(FLD16(obj, 0xF6));
     res = 1;
-    func_8009CA20(1);
+    SetHudLeftPicture(1);
     StopXaForLevelKind();
     ExchangeSoundOption(0x400);
     a->f58 |= 4;
@@ -2415,7 +2415,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
         FLD16(obj, 0x116) &= 0xEFFF;
     } else {
         e->state = 0x1B;
-        func_800B36EC(obj);
+        StartObjectKindSound(obj);
         FLD16(a, 0x54) = 0;
         FLD16(a, 0x56) = 0;
     }
@@ -2426,7 +2426,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
 // 0x80098190
 /* Lets go of the object the actor `a` carries (f4C): clears its words 0x124 / 0x20 / 0x24, flag 4, sets the handler of the
  * slot `c` to PlayerMainState and the carried entry's state to 0x1D (visible) or 0x20, puts `b` at the position `pos` (or where the
- * object was), clears the carry, runs the set-up calls (func_8009B6D0 with the kind's byte 0x26 ...) and the sound call. */
+ * object was), clears the carry, runs the set-up calls (SetHudBlendValue with the kind's byte 0x26 ...) and the sound call. */
 void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
 {
     Actor *a = a_;
@@ -2476,15 +2476,15 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     b->z = v.z;
     a->f4C = 0;
     FLD16(obj, 0x116) &= 0xEFFF;
-    func_8009B6D0(a->def->b26);
-    func_8009CA20(0);
-    func_800CDFCC(obj);
+    SetHudBlendValue(a->def->b26);
+    SetHudLeftPicture(0);
+    EndMuzzleFlash(obj);
     a->f94 = 0;
     FLD16(obj, 0x116) &= 0xBFFF;
     StopSourceSound((const s32 *)b, 0x30);
     ExchangeSoundOption(0);
     if ((EffectModeBits[0] & 3) == 0) {
-        func_800B42B8(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+        AttachToParent(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
     }
     InitPadPorts(a->def->f10);
 }
@@ -2556,7 +2556,7 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
 
 // 0x80098650
 /* Resets the actor kind record `a->def` for the current character: clears the flag words and the two byte arrays (0x38..0x4D,
- * 0x4E..0x5D), loads the default item lists with func_800B66AC from the tables D_800CFFA4 / D_800CFFC8 (and the extra lists
+ * 0x4E..0x5D), loads the default item lists with AddStatusEffect from the tables D_800CFFA4 / D_800CFFC8 (and the extra lists
  * of the characters 0..2: D_800CFF80 / D_800CFFD8, D_800CFF94 / D_800CFFE0, D_800CFF88 / D_800CFFDC) and sets the byte 0x22 to 6. */
 void ResetActorKindRecord(Actor *a)
 {
@@ -2572,29 +2572,29 @@ void ResetActorKindRecord(Actor *a)
         DEF8(def, 0x4E + i) = 0;
     }
     for (i = 0; i < 9; i++) {
-        func_800B66AC(0xA, D_800CFFA4[i * 2], &def->f28, (u8 *)def + 0x38);
+        AddStatusEffect(0xA, D_800CFFA4[i * 2], &def->f28, (u8 *)def + 0x38);
     }
     for (i = 0; i < 4; i++) {
-        func_800B66AC(1, D_800CFFC8[i * 2], &def->f2C, (u8 *)def + 0x4E);
+        AddStatusEffect(1, D_800CFFC8[i * 2], &def->f2C, (u8 *)def + 0x4E);
     }
     switch (EffectModeBits[0] & 3) {
     case 0:
         for (i = 0; i < 2; i++) {
-            func_800B66AC(0xA, D_800CFF80[i * 2], &def->f28, (u8 *)def + 0x38);
+            AddStatusEffect(0xA, D_800CFF80[i * 2], &def->f28, (u8 *)def + 0x38);
         }
-        func_800B66AC(1, D_800CFFD8[0], &def->f2C, (u8 *)def + 0x4E);
+        AddStatusEffect(1, D_800CFFD8[0], &def->f2C, (u8 *)def + 0x4E);
         break;
     case 1:
         for (i = 0; i < 4; i++) {
-            func_800B66AC(0xA, D_800CFF94[i * 2], &def->f28, (u8 *)def + 0x38);
+            AddStatusEffect(0xA, D_800CFF94[i * 2], &def->f28, (u8 *)def + 0x38);
         }
-        func_800B66AC(1, D_800CFFE0[0], &def->f2C, (u8 *)def + 0x4E);
+        AddStatusEffect(1, D_800CFFE0[0], &def->f2C, (u8 *)def + 0x4E);
         break;
     case 2:
         for (i = 0; i < 3; i++) {
-            func_800B66AC(0xA, D_800CFF88[i * 2], &def->f28, (u8 *)def + 0x38);
+            AddStatusEffect(0xA, D_800CFF88[i * 2], &def->f28, (u8 *)def + 0x38);
         }
-        func_800B66AC(1, D_800CFFDC[0], &def->f2C, (u8 *)def + 0x4E);
+        AddStatusEffect(1, D_800CFFDC[0], &def->f2C, (u8 *)def + 0x4E);
         break;
     default:
         break;
@@ -2719,7 +2719,7 @@ int PlayerSlotState(FileSlot *slot)
         }
         D_800D26B3--;
         if (D_800D26B3 == 0x50) {
-            func_800C8A88();
+            PlayRandomEnemySound();
         }
         if (D_800D26B3 == 0) {
             if ((u32)(GameState - 0xC) < 2) {
@@ -2740,11 +2740,11 @@ int PlayerSlotState(FileSlot *slot)
         }
         m = GetModelEntry(6);
         SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s0, FLD16(m, 2), 0);
-        func_800B48AC(obj5);
+        UpdateCapeSimulation(obj5);
         StartShapeEffect(obj5, (u16)s0);
         UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
     }
-    func_8009DAFC(a, slot, a);
+    DrawActorHud(a, slot, a);
     UpdatePlayerHeightInfo(a, (int)slot, a);
     return 0;
 }
@@ -2809,8 +2809,8 @@ void StartPlayerDeathSequence(void)
  * body (counters, command scripts D_800CFDCC / D_800CFA4C / D_800CFCEC / D_800CF6CC / D_800CF84C chosen by the flags, stick
  * movement ControlPlayerWithStick, animation end handling, physics UpdatePlayerPhysics / PlayerSlideFrame, map cell change), 0x1D = back to 0x1B
  * after the camera is reset, 0x1E / 0x1F / 0x20 = the countdowns of the death sequence (GameState = 7 at the end). Every
- * state except 0x1C then runs the camera PlayerCameraControl, the model update (SpawnMovingShapeEffect, func_800B48AC, StartShapeEffect) and
- * the status calls (func_8009DAFC, UpdatePlayerStatus, UpdatePlayerHeightInfo, func_800C9C24). */
+ * state except 0x1C then runs the camera PlayerCameraControl, the model update (SpawnMovingShapeEffect, UpdateCapeSimulation, StartShapeEffect) and
+ * the status calls (DrawActorHud, UpdatePlayerStatus, UpdatePlayerHeightInfo, TestWeaponSwingHit). */
 int PlayerMainState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
@@ -2848,7 +2848,7 @@ int PlayerMainState(FileSlot *slot)
         return 0;
     case 0x1D:
         slot->state = 0x1B;
-        func_800B4268(obj5);
+        CopyParentPlacement(obj5);
         ResetCameraModes((CameraBlock *)D_800D2AD4[0]);
         break;
     case 0x1E:
@@ -2856,7 +2856,7 @@ int PlayerMainState(FileSlot *slot)
         if ((u16)D_800D26B4 == 0) {
             D_800D26B4 = 0x3C;
             slot->state = 0x1F;
-            func_800A1F50(a->map, D_800D2AA0, (GetRandomNumber() & 3) | 0x50, 0, 0);
+            StartPieceScript(a->map, D_800D2AA0, (GetRandomNumber() & 3) | 0x50, 0, 0);
             D_800CFFE6 = 1;
         }
         break;
@@ -2956,7 +2956,7 @@ int PlayerMainState(FileSlot *slot)
         if (a->f58 & 0x10000) {
             *a->f68 |= 8;
         }
-        func_800C8644(a, a);
+        PickLockOnTarget(a, a);
         if ((u16)GetPlayerFlagWord() == 1 && !(a->f58 & 0x40000)) {
             *a->f68 &= ~8;
             *a->f68 &= ~0x80;
@@ -3058,14 +3058,14 @@ tail_start:
     }
     SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s4, hidden ? 0 : FLD16(m, 2), 0);
     SetOverlay5Byte(ConsumeScriptFlag());
-    func_800B48AC(obj5);
+    UpdateCapeSimulation(obj5);
     if (!(u16)hidden) {
         StartShapeEffect(obj5, s4);
     }
-    func_8009DAFC(a, slot, a);
+    DrawActorHud(a, slot, a);
     UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
     UpdatePlayerHeightInfo(a, (int)slot, a);
-    func_800C9C24(a, slot, a);
+    TestWeaponSwingHit(a, slot, a);
     return 0;
 }
 
@@ -3073,7 +3073,7 @@ tail_start:
 /* State function of the player slot `slot` while it carries / is held by something (returns 0): states 5..12 and 14 push the
  * state, 0x1D resets the camera and goes to 0x1B, and 0x1B runs the body: counters, the held entry's state 0x20 test (TestDropCarriedObject),
  * the command scripts D_800CFB4C and the kind's script, copying the held object's position to the actor (unless its state is 0x27),
- * the map update and the camera (PlayerCameraControl, or mode 0x4C for state 0x27). Then the status calls and func_800B5054 (mode 0xC). */
+ * the map update and the camera (PlayerCameraControl, or mode 0x4C for state 0x27). Then the status calls and FireTriggerPair (mode 0xC). */
 int PlayerInVehicle(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
@@ -3122,7 +3122,7 @@ int PlayerInVehicle(FileSlot *slot)
                 a->f12 = FLD16(hobj, 0x12);
             }
             LookupActorCell(0, a, D_8008D310);
-            func_80090448_2(a, 0xB);
+            RegisterActorInCell2(a, 0xB);
             if (a->cell != cell) {
                 StartLoadingAroundCell(a->cell, (u32)D_800D2AB0);
             }
@@ -3141,11 +3141,11 @@ int PlayerInVehicle(FileSlot *slot)
             break;
         }
     }
-    func_8009DAFC(a, slot, a);
+    DrawActorHud(a, slot, a);
     UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
     UpdatePlayerHeightInfo(a, (int)slot, a);
     CountDownActorTimer(a);
-    func_800B5054(slot, a->f3E, 0xC, tile0, a->tile, a->map);
+    FireTriggerPair(slot, a->f3E, 0xC, tile0, a->tile, a->map);
     return 0;
 }
 
@@ -3177,7 +3177,7 @@ u32 Teleport(const u8 *cmd)
     }
     a->cell = -1;
     LookupActorCell(0, a, D_8008D384);
-    func_80090448_2(a, a->f42);
+    RegisterActorInCell2(a, a->f42);
     switch (cmd[3]) {
     case 0:
         y = GetMessageVerticalOffset(a->tile, x, z);
@@ -3262,7 +3262,7 @@ void ForceDuct(Actor *a, Actor *b, int dir)
     b->x += dx;
     b->z += dz;
     LookupActorCell(0, b, D_8008D390);
-    func_80090448_2(b, a->f42);
+    RegisterActorInCell2(b, a->f42);
     if (b->tile != 0) {
         b->y = GetMessageVerticalOffset(b->tile, b->x, b->z);
     }
@@ -3522,7 +3522,7 @@ void ScaleKnockBack(Actor *a)
 // 0x8009A7F0
 /* Hit reaction of the actor `a` (its state machine is `slot`): pops the damage and the state to return to off the state
  * stack. In the states 0xF..0x18 it just restores the state; when the actor carries something (flag 4) the carry reacts
- * (func_800C8E50); otherwise the damage is halved (shield flag 8: also the animation 0x45 / 0x47 / 0x46 by the character) or
+ * (ApplyHit); otherwise the damage is halved (shield flag 8: also the animation 0x45 / 0x47 / 0x46 by the character) or
  * quartered (flag 2: 0x44) with a shield animation, taken off the energy def->b26 (not with GameFlags bit 0), plays the hit sound
  * and, when the energy is gone (and the level is not 0x20), starts the death animation and the slot function PlayerSlotState
  * (state 0xF); else it plays the hit animation 0x26 (or the long one for big hits) and returns to the saved state.
@@ -3543,7 +3543,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
         return 0;
     }
     if (a->f58 & 4) {
-        func_800C8E50((FileSlot *)a->f4C, 0, (u16)dmg, 5);
+        ApplyHit((FileSlot *)a->f4C, 0, (u16)dmg, 5);
         slot->state = saved;
         return 1;
     }
@@ -3568,7 +3568,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
         dmg = (u16)dmg >> 2;
     }
     if ((s16)id != -1) {
-        func_800CC980((u8 *)a->f68 + 0x1178, (u16)id);
+        CreateEffectEmitter((u8 *)a->f68 + 0x1178, (u16)id);
     } else {
         u32 k = (u16)kind - 6;
 
@@ -3597,7 +3597,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
     if (hit) {
         SetCameraField82();
         if (!(a->f58 & 0x80000)) {
-            func_8009B74C(0, 0xA, 0x40, 0x80, 0, 0, 0, 0);
+            StartScreenFlash(0, 0xA, 0x40, 0x80, 0, 0, 0, 0);
         }
     }
     if ((u16)kind != 0xC) {

@@ -2,7 +2,7 @@
 difftest_setups_ovl5.py."""
 from difftest_setups_ovl5 import _state
 
-STACK_ARGS = {'func_800A2930': {1: 0, 2: 0}}
+STACK_ARGS = {'LookupLevelPair': {1: 0, 2: 0}}
 
 
 def _rec(ctx, n=3):
@@ -73,7 +73,7 @@ def record_fn(ctx):
     _rec(ctx, 4)
     ctx.rets['CanStartEvent'] = lambda m: m.rng.choice([0, 1, 1, 0x10000])
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
-    ctx.rets['func_800A2930'] = lambda m: m.rng.choice([0, 1, 0x10000])
+    ctx.rets['LookupLevelPair'] = lambda m: m.rng.choice([0, 1, 0x10000])
     ctx.rets['ArmEvent'] = lambda m: 0
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800158A8'], rng.getrandbits(16))

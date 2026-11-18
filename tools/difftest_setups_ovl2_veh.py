@@ -8,9 +8,9 @@ from difftest_setups_ovl2 import cell_lookup as _cell_lookup_setup    # noqa: E4
 
 import struct    # noqa: E402
 
-STACK_ARGS = {'RotateVectorByAngles': {0: 6, 1: 6, 2: 0}, 'func_800BDDD4': {2: 12}, 'VectorNormalSS': {0: 0, 1: 0}, 'SteerFromContact': {3: 12},
-              'func_800CE958': {1: 16}, 'StepSideProbe': {0: 0, 1: 0, 2: 12, 3: 6, 4: 0, 5: 0}, 'ProbeGroundType': {4: 0}, 'func_800CC980': {0: 12}, 'PickVehicleSpawnPoint': {0: 0, 1: 0}, 'FindNearestMapEdge': {0: 1}, 'func_800B3094': {1: 0}, 'FillVehicleRotationVectors': {2: 0, 3: 0}, 'TryVehicleDirections': {2: 6, 3: 6, 4: 0}, 'RespondToSurfaceContact': {2: 6, 3: 6},
-              'TestHitPointsAgainstMap': {3: 0}, 'NormalizeVectorExact': {0: 0}, 'func_800B3740': {0: [(0, 2), (8, 4)]}, 'SteerFromContact': {3: 12}, 'CopyBytes': {1: 0x40}, 'BuildVehiclePoints': {1: 0}}
+STACK_ARGS = {'RotateVectorByAngles': {0: 6, 1: 6, 2: 0}, 'SpawnProjectile': {2: 12}, 'VectorNormalSS': {0: 0, 1: 0}, 'SteerFromContact': {3: 12},
+              'AddTrailSegment': {1: 16}, 'StepSideProbe': {0: 0, 1: 0, 2: 12, 3: 6, 4: 0, 5: 0}, 'ProbeGroundType': {4: 0}, 'CreateEffectEmitter': {0: 12}, 'PickVehicleSpawnPoint': {0: 0, 1: 0}, 'FindNearestMapEdge': {0: 1}, 'FindNearestVisibleObject': {1: 0}, 'FillVehicleRotationVectors': {2: 0, 3: 0}, 'TryVehicleDirections': {2: 6, 3: 6, 4: 0}, 'RespondToSurfaceContact': {2: 6, 3: 6},
+              'TestHitPointsAgainstMap': {3: 0}, 'NormalizeVectorExact': {0: 0}, 'NotifyPlayerOfSlotTarget': {0: [(0, 2), (8, 4)]}, 'SteerFromContact': {3: 12}, 'CopyBytes': {1: 0x40}, 'BuildVehiclePoints': {1: 0}}
 
 
 def _veh(ctx, state=None):
@@ -457,7 +457,7 @@ def state_a(ctx):
     sf = f3e - 0x10000 if f3e >= 0x8000 else f3e
     lim = (sf + 1) * 600
     ctx.w16(v + 0x120, rng.choice([lim, lim + 1, lim - 1, 0x960, 0x961, 0x95F, 0, 0xFFFF, rng.getrandbits(16)]))
-    ctx.rets['func_800B7D14'] = lambda m: m.rng.choice([0, 1, 1, 0x10001, 0xFFFF0001, 2])
+    ctx.rets['SpawnDeferredPickup'] = lambda m: m.rng.choice([0, 1, 1, 0x10001, 0xFFFF0001, 2])
     ctx.args[0] = v
 
 
@@ -606,7 +606,7 @@ def spawn_effect(ctx):
     ctx.w16(ctx.sym['PlayerAngle'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot = ctx.hscratch(0x40)
-    ctx.rets['func_800BDDD4'] = lambda m, s=rng.choice([slot, 0]): s
+    ctx.rets['SpawnProjectile'] = lambda m, s=rng.choice([slot, 0]): s
     ctx.args[0] = v
     ctx.args[1] = rng.choice([0x1B, 0x23, 0x1B, 0x23, 0, 0x1C, 0x10000 + 0x1B, 0x10023, rng.getrandbits(32)])
 
@@ -822,7 +822,7 @@ def spawn_timer(ctx):
 
 def spawn_point(ctx):
     """PickVehicleSpawnPoint(pos, aux, mode): the player at all sorts of block positions, ClassifyMapMiddleArea / LookupDirectionByte (stubs) give the
-    side codes 0, 2, 4, 6, 8 and others, func_800B32D4 accepts or not."""
+    side codes 0, 2, 4, 6, 8 and others, IsCellTypeInDirection accepts or not."""
     rng = ctx.rng
     act = _scene(ctx)
     for off in (0, 4, 8):
@@ -832,7 +832,7 @@ def spawn_point(ctx):
     ctx.rets['ClassifyMapMiddleArea'] = lambda m: m.rng.choice(codes)
     ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.getrandbits(8)
     ctx.rets['LookupDirectionByte'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 0xFF, m.rng.getrandbits(8)])
-    ctx.rets['func_800B32D4'] = lambda m: m.rng.choice([0, 1, 1, 0x10001, 0xFFFF0001, 2])
+    ctx.rets['IsCellTypeInDirection'] = lambda m: m.rng.choice([0, 1, 1, 0x10001, 0xFFFF0001, 2])
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
     pos = ctx.hscratch(16)
     aux = ctx.hscratch(8)
@@ -989,7 +989,7 @@ def vehicle_update(ctx):
     if oth and rng.random() < 0.2:
         ctx.w32(v + 0xD8, oth)
     ctx.rets['@other'] = lambda m, o=oth: o
-    ctx.rets['func_800B3094'] = lambda m, f=front: f
+    ctx.rets['FindNearestVisibleObject'] = lambda m, f=front: f
     ctx.rets['GetLevelVariantByte'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x102, 0x10000, 0xFF, m.rng.getrandbits(8)])
     ctx.rets['MapVisibilityToVehicleState'] = lambda m, r=rng.choice([0, 1, 2, 3, 4, 5, 0x100]): r
     ctx.rets['VehicleDriveStateB'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
@@ -1131,7 +1131,7 @@ def slot_state_machine(ctx):
     ctx.w16(v + 0x11A, rng.getrandbits(16))
     other = ctx.hscratch(0x40)
     ctx.rets['@other'] = lambda m, o=rng.choice([0, other]): o
-    ctx.rets['func_800B3094'] = lambda m, o=rng.choice([0, other]): o
+    ctx.rets['FindNearestVisibleObject'] = lambda m, o=rng.choice([0, other]): o
     mx = lambda m: m.rng.choice([0, 1, 2, 0x10000, 0x10001, 0x10002, 5])
     ctx.rets['GetObjectVisibility'] = (lambda m: 0) if (st == 0x1D and rng.random() < 0.5) else (lambda m: m.rng.choice([0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0x10C, 0xFF]))
     ctx.rets['HandleVehicleDamage'] = mx
@@ -1145,7 +1145,7 @@ def slot_state_machine(ctx):
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 0x20, 0x21, 0x40, 0x41, 1, 2, 3, 0x5F, 0x3F, m.rng.getrandbits(32)])
     ctx.rets['MoveValueTowards'] = lambda m: m.rng.choice([0, 1, -1 & 0xFFFFFFFF, 0x7FFF])
     nslot = ctx.hscratch(0x40)
-    ctx.rets['func_800BDDD4'] = lambda m, n=rng.choice([nslot, 0]): n
+    ctx.rets['SpawnProjectile'] = lambda m, n=rng.choice([nslot, 0]): n
     ctx.args[0] = slot
 
 SETUPS = {

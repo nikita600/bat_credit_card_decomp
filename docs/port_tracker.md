@@ -53,13 +53,13 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl2_gamep1 | verified | 14 | 14 |  |
 | ovl2_player | verified | 117 | 117 |  |
 | ovl2_text_8008FEA4 | verified | 36 | 36 |  |
-| ovl2_text_8009B620 | partial | 164 | 87 | HandleGameCommands, func_8009DAFC, func_8009E4D8, func_800A0BE0, func_800A0C5C, func_800A0C64 ... (77) |
+| ovl2_text_8009B620 | partial | 164 | 87 | ClearScriptFlags, ClearScriptVars, CompareScriptValues, CopyGameProgress, DrawActorHud, DrawGadgetCarousel ... (77) |
 | ovl2_text_800A6388 | verified | 23 | 23 |  |
 | ovl2_text_800A73C8 | verified | 70 | 70 |  |
-| ovl2_text_800B2F4C | converted | 139 | 0 | Cheat_OnOff, SsSetAutoKeyOffMode, func_800B2F4C, func_800B3018, func_800B3094, func_800B31FC ... (139) |
+| ovl2_text_800B2F4C | converted | 139 | 0 | AddPlayerStatusEffect, AddStatusEffect, AllocActorParticle, AllocLightFlash, AppendByteToBuffer, ApplyHitRecord ... (139) |
 | ovl2_text_800BED5C | verified | 33 | 33 |  |
 | ovl2_text_800C0530 | verified | 36 | 36 |  |
-| ovl2_text_800C604C | converted | 135 | 0 | func_800C604C, func_800C60D4, func_800C61D0, func_800C625C, func_800C626C, func_800C6340 ... (135) |
+| ovl2_text_800C604C | converted | 135 | 0 | AddGraphNeighbour, AddTrailSegment, AgeParticleChain, AllocParticle, AllocTrailBuffer, ApplyAreaDamage ... (135) |
 | ovl2_vehicle | verified | 58 | 58 |  |
 | ovl3_stub | verified | 2 | 2 |  |
 | ovl4_nostalga | verified | 14 | 14 |  |

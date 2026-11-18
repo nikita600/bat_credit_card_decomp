@@ -34,8 +34,8 @@ def _objects(ctx):
     ctx.w16(ent + 2, rng.getrandbits(16))
     ctx.rets['GetModelEntry'] = lambda m: ent
     node = ctx.scratch(0x20)
-    ctx.rets['func_800BDDD4'] = lambda m: m.rng.choice([0, node])
-    ctx.rets['func_800C8630'] = lambda m: m.rng.choice([0xFF, 0x19, 0x1A, 0x1234, 0, 5])
+    ctx.rets['SpawnProjectile'] = lambda m: m.rng.choice([0, node])
+    ctx.rets['GetEnemyRecordValue'] = lambda m: m.rng.choice([0xFF, 0x19, 0x1A, 0x1234, 0, 5])
 
 
 def model_lists(ctx):

@@ -23,7 +23,7 @@ def _flash_table(ctx, n=4):
 
 
 def id_listed(ctx):
-    """func_8009B620(actor): the id table D_800CF280 (0xFFFF terminated, 4 byte entries) holds the actor's id or not."""
+    """IsActorIdListed(actor): the id table D_800CF280 (0xFFFF terminated, 4 byte entries) holds the actor's id or not."""
     rng = ctx.rng
     n = rng.choice([0, 1, 2, 5, 20])
     ids = [rng.randrange(0, 0xFFFF) for _ in range(n)]
@@ -50,7 +50,7 @@ def _tex_block(ctx, size=0x800):
 
 
 def minimap_disc(ctx):
-    """func_8009BCD0(actor, b, p): flag bit 2, angle at p + 0x12, scroll offsets around +-14, colour state variables."""
+    """DrawMinimapDisc(actor, b, p): flag bit 2, angle at p + 0x12, scroll offsets around +-14, colour state variables."""
     rng = ctx.rng
     a = ctx.hscratch(0x98)
     ctx.w32(a + 0x58, rng.getrandbits(32) | (4 if rng.random() < 0.85 else 0) & 0xFFFFFFFF)
@@ -64,7 +64,7 @@ def minimap_disc(ctx):
     ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 1, 6, 7, 8, 200]))
     ctx.w8(ctx.sym['D_800D28C6'], rng.getrandbits(8))
     x = rng.getrandbits(8)
-    ctx.rets['func_800A28EC'] = lambda m, v=x: v
+    ctx.rets['GetMissionTableByte'] = lambda m, v=x: v
     ctx.rets['GetCurrentLevelId'] = lambda m, v=rng.choice([x, x, x, rng.getrandbits(16), x | 0x100]): v
     ctx.rets['GetVectorAngle'] = lambda m, v=rng.choice([0, 0x400, 0x800, 0xC00, rng.getrandbits(12), rng.getrandbits(15)]): v
     for off in range(0, 0x10, 4):
@@ -74,7 +74,7 @@ def minimap_disc(ctx):
 
 
 def hud_row(ctx):
-    """func_8009BFB4(count, base): halfword arguments in range."""
+    """DrawHudQuadRow(count, base): halfword arguments in range."""
     rng = ctx.rng
     _tex_block(ctx, 0x400)
     ctx.args[0] = rng.choice([0, 1, 2, 5, -1 & 0xFFFFFFFF, -3 & 0xFFFFFFFF, 20, 0x7FFF])
@@ -84,7 +84,7 @@ def hud_row(ctx):
 
 
 def prim_quad(ctx):
-    """func_8009C3DC(out, base): the primitive buffer has room (or not, with the limit at +0xA7 / +0xA8 / +0xA9), 16 byte
+    """AddHudTexturedQuad(out, base): the primitive buffer has room (or not, with the limit at +0xA7 / +0xA8 / +0xA9), 16 byte
     picture records at base, frame selectors in D_800D0794."""
     rng = ctx.rng
     buf = ctx.hscratch(0x100)
@@ -104,7 +104,7 @@ def prim_quad(ctx):
 
 
 def text_box(ctx):
-    """func_8009C068(slot, blend, pics, colA, colB): box records 0..3 (flag 0x4000 or not), picture records with
+    """DrawHudBoxFrame(slot, blend, pics, colA, colB): box records 0..3 (flag 0x4000 or not), picture records with
     width/height bytes, a primitive buffer with room (or not), the ordering table word at CurrentOrderingTable."""
     rng = ctx.rng
     buf = ctx.hscratch(0x100)
@@ -136,8 +136,8 @@ def text_box(ctx):
 
 
 def bar(ctx):
-    """func_8009C510(box, value, pics, flag): the bar value is a halfword (also negative / past 255 cells), the primitive
-    buffer holds room for two quads (or none / one), the real func_8009C3DC hands them out."""
+    """DrawHudBar(box, value, pics, flag): the bar value is a halfword (also negative / past 255 cells), the primitive
+    buffer holds room for two quads (or none / one), the real AddHudTexturedQuad hands them out."""
     rng = ctx.rng
     buf = ctx.hscratch(0x200)
     ctx.w32(ctx.sym['D_8006A098'], buf)
@@ -167,7 +167,7 @@ def bar(ctx):
 
 
 def clock(ctx):
-    """func_8009C8B0(x, y): halfword coordinates; hours/minutes/colon state randomised (also 99 minutes, hour 24+)."""
+    """DrawHudClock(x, y): halfword coordinates; hours/minutes/colon state randomised (also 99 minutes, hour 24+)."""
     rng = ctx.rng
     _tex_block(ctx, 0x400)
     ctx.w8(ctx.sym['D_800D28C4'], rng.choice([0, 5, 6, 10, 11, 12, 28, 0xFF, rng.getrandbits(8)]))
@@ -180,7 +180,7 @@ def clock(ctx):
 
 
 def hud_pics(ctx):
-    """func_8009CA70(pics): the two selections are -1 or small indices; D_800D0800 picks the picture block."""
+    """DrawHudPictures(pics): the two selections are -1 or small indices; D_800D0800 picks the picture block."""
     rng = ctx.rng
     pics = ctx.hscratch(0x200)
     for off in range(0, 0x200, 4):
@@ -195,7 +195,7 @@ def hud_pics(ctx):
 
 
 def hud_boxes(ctx):
-    """func_8009CBC0(pics, x, y): box records 5 and 6 random; halfword offsets."""
+    """DrawHudClockAndBoxes(pics, x, y): box records 5 and 6 random; halfword offsets."""
     rng = ctx.rng
     pics = ctx.hscratch(0x300)
     for off in range(0, 0x300, 4):
@@ -211,7 +211,7 @@ def hud_boxes(ctx):
 
 
 def hud_counters(ctx):
-    """func_8009CEC0(pics): level state block bytes drawn at random, level 0..3 (the cases 1 / 2 are separate branches)."""
+    """DrawHudCounters(pics): level state block bytes drawn at random, level 0..3 (the cases 1 / 2 are separate branches)."""
     rng = ctx.rng
     pics = ctx.hscratch(0x600)
     for off in range(0, 0x600, 4):
@@ -225,7 +225,7 @@ def hud_counters(ctx):
 
 
 def gauge(ctx):
-    """func_8009D0E8(pics, rgb, v2, v1, x, y): u16 values up to 150 (10 cells) and beyond, offsets as halfwords."""
+    """DrawHudGauge(pics, rgb, v2, v1, x, y): u16 values up to 150 (10 cells) and beyond, offsets as halfwords."""
     rng = ctx.rng
     pics = ctx.hscratch(0x300)
     for off in range(0, 0x300, 4):
@@ -240,7 +240,7 @@ def gauge(ctx):
 
 
 def gauge_update(ctx):
-    """func_8009D494(pics, actor): flag bit 4 / state bytes 0x5C..0x5E select the set, timer and previous set random;
+    """UpdatePlayerHudGauge(pics, actor): flag bit 4 / state bytes 0x5C..0x5E select the set, timer and previous set random;
     the shown value starts around the start / target bytes of the definition."""
     rng = ctx.rng
     a = ctx.hscratch(0x98)
@@ -264,7 +264,7 @@ def gauge_update(ctx):
 
 
 def frame_quads(ctx):
-    """func_8009D6F8(): the four box ids (also 4 with D_800D3E30 on both sides of 0), box records random, room for 0..4 quads."""
+    """DrawHudBoxFrames(): the four box ids (also 4 with D_800D3E30 on both sides of 0), box records random, room for 0..4 quads."""
     rng = ctx.rng
     buf = ctx.hscratch(0x200)
     ctx.w32(ctx.sym['D_8006A098'], buf)
@@ -293,7 +293,7 @@ def frame_quads(ctx):
 
 
 def sprite_scaled(ctx):
-    """func_8009D9CC(pics, x, y, scale): halfword x / y, u16 scale, effect state bytes around 0..2."""
+    """DrawHudPictureScaled(pics, x, y, scale): halfword x / y, u16 scale, effect state bytes around 0..2."""
     rng = ctx.rng
     pics = ctx.hscratch(0x300)
     for off in range(0, 0x300, 4):
@@ -339,7 +339,7 @@ def _hud_menu(ctx, n):
 
 
 def hud_item_text(ctx):
-    """func_8009EA08 / func_8009EAB4(a, b, item): item flags with and without bit 2 / bit 1, text index < 8."""
+    """DrawSelectedEntryText / DrawSelectedEntryValueText(a, b, item): item flags with and without bit 2 / bit 1, text index < 8."""
     rng = ctx.rng
     _hud_texts(ctx)
     m, items = _hud_menu(ctx, 2)
@@ -348,19 +348,19 @@ def hud_item_text(ctx):
 
 
 def hud_menu_walk(ctx):
-    """func_8009EB78 / func_8009EBB8(menu): 0..8 entries with random flags."""
+    """ClearMenuEntryFields / CountVisibleMenuEntries(menu): 0..8 entries with random flags."""
     m, items = _hud_menu(ctx, ctx.rng.choice([0, 1, 2, 5, 8]))
     ctx.args[0] = m
 
 
 def level_gate(ctx):
-    """func_8009CA30(v): CurrentLevelNumber at the special levels 2 and 9."""
+    """SetHudRightPicture(v): CurrentLevelNumber at the special levels 2 and 9."""
     rng = ctx.rng
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 1, 3, 8, 10, rng.getrandbits(8)]))
 
 
 def scroll_text(ctx):
-    """func_8009CD04(str): the extent comes from the native MeasureText, the scroll phase is signed."""
+    """DrawSlidingTitle(str): the extent comes from the native MeasureText, the scroll phase is signed."""
     rng = ctx.rng
     st = ctx.hscratch(16)
     for k in range(8):
@@ -370,12 +370,12 @@ def scroll_text(ctx):
 
 
 def msg_colour(ctx):
-    """func_8009D3FC(id): u16 argument, 0..6 and 0xFFFF."""
+    """SelectHudMessageColours(id): u16 argument, 0..6 and 0xFFFF."""
     ctx.args[0] = ctx.rng.choice([0, 1, 2, 3, 4, 5, 6, 0xFFFF, 0x100, ctx.rng.getrandbits(16)])
 
 
 def rand_range(ctx):
-    """func_8009B6E0(lo, hi): u8 bounds, hi = lo - 1 would divide by zero in the original."""
+    """RandomByteInRange(lo, hi): u8 bounds, hi = lo - 1 would divide by zero in the original."""
     rng = ctx.rng
     lo = rng.choice([0, 1, 0x7F, 0xFF, rng.getrandbits(8)])
     hi = rng.choice([lo, lo, min(lo + 1, 255), 0xFF, rng.getrandbits(8)])
@@ -385,15 +385,15 @@ def rand_range(ctx):
 
 
 def flash_update(ctx):
-    """func_8009B7B4(idx): index 0..3 (idx 0 draws the fill), the random helper returns a drawn byte."""
+    """UpdateScreenFlash(idx): index 0..3 (idx 0 draws the fill), the random helper returns a drawn byte."""
     rng = ctx.rng
     _flash_table(ctx)
-    ctx.rets['func_8009B6E0'] = lambda m, v=rng.getrandbits(8): v
+    ctx.rets['RandomByteInRange'] = lambda m, v=rng.getrandbits(8): v
     ctx.args[0] = rng.choice([0, 0, 1, 2, 3])
 
 
 def flash_start(ctx):
-    """func_8009B74C(idx, timer, rLo, rHi, gLo, gHi, bLo, bHi): the stack arguments are bytes, timer is a halfword."""
+    """StartScreenFlash(idx, timer, rLo, rHi, gLo, gHi, bLo, bHi): the stack arguments are bytes, timer is a halfword."""
     rng = ctx.rng
     _flash_table(ctx)
     ctx.args[0] = rng.choice([0, 1, 2, 3])
@@ -404,7 +404,7 @@ def flash_start(ctx):
 
 
 def nibble_write(ctx):
-    """func_8009B8D0(x, y, val): the buffer lies at level data + 0x9800; x may be negative (division rounds to zero)."""
+    """SetMinimapNibble(x, y, val): the buffer lies at level data + 0x9800; x may be negative (division rounds to zero)."""
     rng = ctx.rng
     buf = ctx.hscratch(0x400) + 0x100
     ctx.w32(ctx.sym['LevelDataBase'], buf - 0x9800)
@@ -417,7 +417,7 @@ def nibble_write(ctx):
 
 
 def minimap(ctx):
-    """func_8009B978(): scene position and start position in cells near the borders of the 128 x 128 map; cells get
+    """BuildMinimapBuffer(): scene position and start position in cells near the borders of the 128 x 128 map; cells get
     random words, many with the type nibble 5."""
     rng = ctx.rng
     px = rng.choice([0, 3, 14, 15, 16, 60, 112, 113, 127, rng.randrange(0, 128)])
@@ -450,7 +450,7 @@ def minimap(ctx):
 
 
 def minimap_scroll(ctx):
-    """func_8009BC20(): step D_800D275C and phase D_800D275E around zero and ONE; the callback may be unset."""
+    """UpdateMinimapScroll(): step D_800D275C and phase D_800D275E around zero and ONE; the callback may be unset."""
     rng = ctx.rng
     step = rng.choice([0, 0x100, -0x100 & 0xFFFF, 0x7FFF, 0x8000, rng.getrandbits(16)])
     sstep = step - 0x10000 if step & 0x8000 else step
@@ -477,7 +477,7 @@ def _menu_at(ctx, addr, n, keys=8):
 
 
 def item_find(ctx):
-    """func_8009EC08(menu, mask, key): entries with matching / non matching masks and keys."""
+    """FindMenuEntry(menu, mask, key): entries with matching / non matching masks and keys."""
     rng = ctx.rng
     m = ctx.hscratch(16)
     n = rng.choice([0, 1, 2, 5, 8])
@@ -487,7 +487,7 @@ def item_find(ctx):
 
 
 def item_lookup(ctx):
-    """func_8009EC6C(mask, key): the first lookup finds an entry or not, the second likewise (per machine counter)."""
+    """FindHudItem(mask, key): the first lookup finds an entry or not, the second likewise (per machine counter)."""
     rng = ctx.rng
     vals = [rng.choice([0, 0x80123450, 0x80123470]), rng.choice([0, 0x80123490])]
 
@@ -495,12 +495,12 @@ def item_lookup(ctx):
         k = getattr(m, 'find_calls', 0)
         m.find_calls = k + 1
         return v[k % 2]
-    ctx.rets['func_8009EC08'] = find
+    ctx.rets['FindMenuEntry'] = find
     ctx.args[:2] = [rng.choice([0x4000, 0x2000, 1, 0xFFFF, rng.getrandbits(16)]), rng.choice([0, 3, -1 & 0xFFFFFFFF, 7])]
 
 
 def item_set(ctx):
-    """func_8009ECCC(item, a1, a2, tbl): item may be NULL, key 0..31, masks with the key bit set or clear."""
+    """SetHudItemValue(item, a1, a2, tbl): item may be NULL, key 0..31, masks with the key bit set or clear."""
     rng = ctx.rng
     it = ctx.hscratch(0x1C)
     for off in range(0, 0x1C, 4):
@@ -517,7 +517,7 @@ def item_set(ctx):
 
 
 def item_refresh(ctx):
-    """func_8009ED34(): the inventory block behind the scene object (+0x38 -> +0x64); item lookups alternate between NULL and entries."""
+    """RefreshHudItemLists(): the inventory block behind the scene object (+0x38 -> +0x64); item lookups alternate between NULL and entries."""
     rng = ctx.rng
     obj = ctx.hscratch(0x40)
     blk = ctx.hscratch(0x80)
@@ -535,11 +535,11 @@ def item_refresh(ctx):
         k = getattr(m, 'find_calls', 0)
         m.find_calls = k + 1
         return v[k % 5]
-    ctx.rets['func_8009EC6C'] = find
+    ctx.rets['FindHudItem'] = find
 
 
 def pane_reset(ctx):
-    """func_8009EE1C(pane): halfword at +0x22 and D_800D2752 get cleared."""
+    """ResetPaneSelection(pane): halfword at +0x22 and D_800D2752 get cleared."""
     rng = ctx.rng
     a = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
@@ -549,7 +549,7 @@ def pane_reset(ctx):
 
 
 def panel_text(ctx):
-    """func_8009EE50(sel): sel -1 or an index into the 6 byte rows of D_800D0918; panel phase D_800D275E signed."""
+    """DrawPanelDescription(sel): sel -1 or an index into the 6 byte rows of D_800D0918; panel phase D_800D275E signed."""
     rng = ctx.rng
     _hud_texts(ctx)
     _tex_block(ctx, 0x400)
@@ -578,7 +578,7 @@ def _inventory(ctx):
 
 
 def gadget_screen(ctx):
-    """func_8009F03C(): inventory bytes 0x1C..0x21, three line records, panel phase."""
+    """DrawGadgetSelectionScreen(): inventory bytes 0x1C..0x21, three line records, panel phase."""
     rng = ctx.rng
     _hud_texts(ctx)
     _tex_block(ctx, 0x400)
@@ -605,7 +605,7 @@ def _pane(ctx, n=4):
 
 
 def key_repeat(ctx):
-    """func_8009F348(a0, pane): delay f20 around zero; D_800D2A90 bit 4; the wait call changes D_800D28C5 at the N-th call."""
+    """StepPaneKeyRepeat(a0, pane): delay f20 around zero; D_800D2A90 bit 4; the wait call changes D_800D28C5 at the N-th call."""
     rng = ctx.rng
     pane, _ = _pane(ctx)
     ctx.w16(pane + 0x20, rng.choice([0, 1, 2, 15, 0xFFFF, 0xFFFE, 0x7FFF, 0x8000, rng.getrandbits(16)]))
@@ -621,18 +621,18 @@ def key_repeat(ctx):
             cur = bytes(m.uc.mem_read(addr, 1))[0]
             m.uc.mem_write(addr, bytes([(cur + 1) & 0xFF]))
         return 0
-    ctx.rets['func_800A2A68'] = wait
+    ctx.rets['AdvanceGameClock'] = wait
     ctx.args[:2] = [rng.getrandbits(32), pane]
 
 
 def pane_clear(ctx):
-    """func_8009F3CC(a0, pane)."""
+    """ClearPaneKeyRepeat(a0, pane)."""
     pane, _ = _pane(ctx)
     ctx.args[:2] = [ctx.rng.getrandbits(32), pane]
 
 
 def pane_update(ctx):
-    """func_8009F3D4(pane): the steps D_800D2750 / D_800D2752 and the position f22 build the +-0x100 boundary."""
+    """UpdatePane(pane): the steps D_800D2750 / D_800D2752 and the position f22 build the +-0x100 boundary."""
     rng = ctx.rng
     pane, items = _pane(ctx)
     step = rng.choice([0, 0, 1, -1, 0x10, -0x10, 0x100, -0x100, 0x7FFF, -0x8000, rng.randrange(-300, 300)])
@@ -646,13 +646,13 @@ def pane_update(ctx):
 
 
 def title_pair(ctx):
-    """func_8009F548 / func_8009F580(): the two title strings."""
+    """UpdatePaneWithText1 / UpdatePaneWithText0(): the two title strings."""
     ctx.w32(ctx.sym['D_80071FDC'], ctx.hscratch(8))
     ctx.w32(ctx.sym['D_80071FE0'], ctx.hscratch(8))
 
 
 def pane_step(ctx):
-    """func_8009F5B8 / func_8009F5E4(a0, pane): the pane position f22 is passed on; the step result is a halfword."""
+    """ScrollPanePrevious / ScrollPaneNext(a0, pane): the pane position f22 is passed on; the step result is a halfword."""
     rng = ctx.rng
     pane, _ = _pane(ctx)
     ctx.w16(ctx.sym['D_800D2752'], rng.getrandbits(16))
@@ -661,7 +661,7 @@ def pane_step(ctx):
 
 
 def item_select(ctx):
-    """func_8009F610(item): both lists with flag bits 0x4000 / 0x0002 mixed; the item sits in a list; key halfword at +0x14."""
+    """SelectGadgetItem(item): both lists with flag bits 0x4000 / 0x0002 mixed; the item sits in a list; key halfword at +0x14."""
     rng = ctx.rng
     inv = _inventory(ctx)
     a = _menu_at(ctx, ctx.sym['D_800D0238'], rng.choice([0, 1, 3, 6]))
@@ -674,7 +674,7 @@ def item_select(ctx):
 
 
 def item_toggle(ctx):
-    """func_8009F6A8(item): selection masks at inventory +0x30 / +0x34, halfword +0x24 picks one, key 0..31."""
+    """ToggleGadgetSelection(item): selection masks at inventory +0x30 / +0x34, halfword +0x24 picks one, key 0..31."""
     rng = ctx.rng
     blk = _inventory(ctx)
     ctx.w16(blk + 0x24, rng.choice([0, 1, 5, 0x8000]))
@@ -684,7 +684,7 @@ def item_toggle(ctx):
 
 
 def level_state(ctx):
-    """func_8009F728 / F768 / F7B4: level byte CurrentLevelNumber around 0x1A, 0x1D, 0x1E; saved states."""
+    """CloseGadgetScreen / F768 / F7B4: level byte CurrentLevelNumber around 0x1A, 0x1D, 0x1E; saved states."""
     rng = ctx.rng
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0x1A, 0x1D, 0x1E, 0x19, 0x1B, 0x1C, 0x1F, 0, 0xFF, rng.getrandbits(8)]))
     ctx.w32(ctx.sym['D_8006A074'], rng.getrandbits(32))
@@ -692,7 +692,7 @@ def level_state(ctx):
 
 
 def tiled_bg(ctx):
-    """func_8009F94C(cx, cy, scale, idx): tile records of 60..255 x 60..255 pixels (few tiles), a primitive buffer for a limited number of quads."""
+    """DrawTiledBackdrop(cx, cy, scale, idx): tile records of 60..255 x 60..255 pixels (few tiles), a primitive buffer for a limited number of quads."""
     rng = ctx.rng
     blk = ctx.hscratch(0x200)
     for off in range(0, 0x200, 4):
@@ -723,7 +723,7 @@ def tiled_bg(ctx):
 
 
 def light_path(ctx):
-    """func_8009FCB4(): the two phases, the panel phase (u16) around 0 / ONE."""
+    """MoveBackdropLight(): the two phases, the panel phase (u16) around 0 / ONE."""
     rng = ctx.rng
     ctx.w16(ctx.sym['D_800D0958'], rng.choice([0, 0xFFF6, 0x1000 - 10, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800D0958'] + 2, rng.choice([0, 0xFFF4, 0x7FF4, 0x7FF3, rng.getrandbits(16)]))
@@ -731,16 +731,16 @@ def light_path(ctx):
 
 
 def screen_open(ctx):
-    """func_8009FDE4(): current menu pointer D_800D0728 unset or set, any main loop state."""
+    """OpenGadgetScreen(): current menu pointer D_800D0728 unset or set, any main loop state."""
     rng = ctx.rng
     ctx.w32(ctx.sym['D_800D0728'], rng.choice([0, 0, ctx.sym['D_800D0238'], 0x800D0000]))
     ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_8006A074'], rng.getrandbits(32))
-    ctx.rets['func_8009EBB8'] = lambda m, v=rng.choice([0, 3, 0x7FFF, -5]): v & 0xFFFFFFFF
+    ctx.rets['CountVisibleMenuEntries'] = lambda m, v=rng.choice([0, 3, 0x7FFF, -5]): v & 0xFFFFFFFF
 
 
 def info_window(ctx):
-    """func_8009FEC8(pane): selected item 0..3 (kind bits 4..5 of halfword 4 incl. the unused kind 3), HUD values small."""
+    """DrawGadgetInfoWindow(pane): selected item 0..3 (kind bits 4..5 of halfword 4 incl. the unused kind 3), HUD values small."""
     rng = ctx.rng
     pane, items = _pane(ctx)
     for i in range(4):
@@ -779,10 +779,10 @@ def _phase(ctx):
 
 
 def menu_open(ctx):
-    """func_800A014C(): level byte around the special levels, func_800A28EC (u8) at 0 / 7 / other, HasZeroKindLimit 0 / 1 / 2."""
+    """OpenPauseMenu(): level byte around the special levels, GetMissionTableByte (u8) at 0 / 7 / other, HasZeroKindLimit 0 / 1 / 2."""
     rng = ctx.rng
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([1, 2, 4, 8, 9, 0x12, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0, 0xFF, rng.getrandbits(8)]))
-    ctx.rets['func_800A28EC'] = lambda m, v=rng.choice([0, 7, 1, 0xFF, rng.getrandbits(8)]): v
+    ctx.rets['GetMissionTableByte'] = lambda m, v=rng.choice([0, 7, 1, 0xFF, rng.getrandbits(8)]): v
     ctx.rets['HasZeroKindLimit'] = lambda m, v=rng.choice([0, 0, 1, 2, 0x10000]): v
     ctx.w16(ctx.sym['D_800D05E8'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
@@ -790,12 +790,12 @@ def menu_open(ctx):
 
 
 def cursor_menu(ctx):
-    """func_800A0314(): the current menu is the cursor menu or something else."""
+    """ForgetCursorMenu(): the current menu is the cursor menu or something else."""
     ctx.w32(ctx.sym['D_800D0728'], ctx.rng.choice([ctx.sym['CursorMenu'], ctx.sym['CursorMenu'], 0, ctx.sym['D_800D0238'], ctx.rng.getrandbits(32)]))
 
 
 def spin_model(ctx):
-    """func_800A033C(): model id and timer around the boundaries (timer 0, 1, 2, 3, negative), three angles random."""
+    """DrawSpinningModel(): model id and timer around the boundaries (timer 0, 1, 2, 3, negative), three angles random."""
     rng = ctx.rng
     ctx.w16(ctx.sym['D_800D072C'], rng.choice([0, 0, 1, 0x1F, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800D072E'], rng.choice([0, 1, 2, 3, 0xFFFF, 0xFFFE, 60, 0x7FFF, 0x8000, rng.getrandbits(16)]))
@@ -804,12 +804,12 @@ def spin_model(ctx):
 
 
 def spin_start(ctx):
-    """func_800A0450(id)."""
+    """StartSpinningModel(id)."""
     ctx.args[0] = ctx.rng.choice([0, 1, 0x1F, 0xFFFF, ctx.rng.getrandbits(16)])
 
 
 def item_name(ctx):
-    """func_800A046C(x*, y*, item)."""
+    """DrawHudItemName(x*, y*, item)."""
     _phase(ctx)
     ctx.args[:3] = [_u16ptr(ctx), _u16ptr(ctx), _hud_item(ctx)]
 
@@ -821,19 +821,19 @@ def _volume_rets(ctx):
 
 
 def slider_row(ctx):
-    """func_800A05B8(x*, y*, item): the volume the getters return, mode nibble 1 or other."""
+    """DrawHudSliderRow(x*, y*, item): the volume the getters return, mode nibble 1 or other."""
     _phase(ctx)
     _volume_rets(ctx)
     ctx.args[:3] = [_u16ptr(ctx), _u16ptr(ctx), _hud_item(ctx, ctx.rng.choice([1, 0, 2, 0x11, 0x21, ctx.rng.getrandbits(16)]))]
 
 
 def item_only(ctx):
-    """func_800A07D4(item)."""
+    """ActivateSoundSubMenu(item)."""
     ctx.args[0] = _hud_item(ctx)
 
 
 def option_help(ctx):
-    """func_800A0814(a0, a1, item, pane): pane delay 0 / 1 / other, item key zero or not."""
+    """DrawSoundOptionHelp(a0, a1, item, pane): pane delay 0 / 1 / other, item key zero or not."""
     rng = ctx.rng
     pane, _ = _pane(ctx)
     ctx.w16(pane + 0x20, rng.choice([0, 0, 1, 2, 0xFFFF, rng.getrandbits(16)]))
@@ -843,7 +843,7 @@ def option_help(ctx):
 
 
 def pause_action(ctx):
-    """func_800A08CC(item, pane): item key 0 / other, pane delay 0 / 1 / other, the scene object tree, the wait loop."""
+    """PauseMenuAction(item, pane): item key 0 / other, pane delay 0 / 1 / other, the scene object tree, the wait loop."""
     rng = ctx.rng
     scene = ctx.hscratch(0x60)
     obj = ctx.hscratch(0x200)
@@ -876,12 +876,12 @@ def pause_action(ctx):
             cur = bytes(m.uc.mem_read(addr, 1))[0]
             m.uc.mem_write(addr, bytes([(cur + 1) & 0xFF]))
         return 0
-    ctx.rets['func_800A2A68'] = wait
+    ctx.rets['AdvanceGameClock'] = wait
     ctx.args[:2] = [it, pane]
 
 
 def slider_change(ctx):
-    """func_800A0A9C(item, unused, delta): the getters return values near both clamps; some sums are multiples of 7."""
+    """ChangeSliderVolume(item, unused, delta): the getters return values near both clamps; some sums are multiples of 7."""
     rng = ctx.rng
     delta = rng.choice([0x10, -0x10, 0x7FFF, -0x8000, 1, -1, rng.randrange(-0x2000, 0x2000)])
     cur = rng.choice([0, 1, 0xF, 0x10, 0x11, 0x800, 0xFFF, 0x1000, 0x1001, 0xFFF0, 0xFFFF, 0x7FFF, rng.getrandbits(16),
@@ -892,7 +892,7 @@ def slider_change(ctx):
 
 
 def slider_step(ctx):
-    """func_800A0BA0 / func_800A0BC0(item, a1): fixed steps +-0x10."""
+    """SliderStepUp / SliderStepDown(item, a1): fixed steps +-0x10."""
     rng = ctx.rng
     cur = rng.choice([0, 1, 0xF, 0x10, 0x11, 0xFF0, 0xFFF, 0x1000, 0x1001, 0xFFF0, 0xFFFF, rng.getrandbits(16), 7 * rng.randrange(0, 0x250)])
     for nm in ('GetMusicVolume', 'GetMasterVolumeSetting'):
@@ -919,7 +919,7 @@ def _byte_table(ctx, name, n):
 
 
 def round_reset(ctx):
-    """func_800A25A8(): round counter around 0, 1, 2 after the increment; bit 0x2000 of D_800D2A94 mixed."""
+    """StartNextDifficultyRound(): round counter around 0, 1, 2 after the increment; bit 0x2000 of D_800D2A94 mixed."""
     rng = ctx.rng
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0xFF, 0, 1, 2, 3, 0x7F, rng.getrandbits(8)]))
     ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x2000, 0xFFFFFFFF, 0xFFFFDFFF, rng.getrandbits(32)]))
@@ -928,7 +928,7 @@ def round_reset(ctx):
 
 
 def record_done(ctx):
-    """func_800A2714(): the record pointer, mission counter at 0xFF."""
+    """FinishCurrentMission(): the record pointer, mission counter at 0xFF."""
     rng = ctx.rng
     _rec_block(ctx)
     ctx.w8(ctx.sym['D_800D290E'], rng.choice([0, 0xFF, 5, rng.getrandbits(8)]))
@@ -938,11 +938,11 @@ def record_done(ctx):
 
 
 def mission_start(ctx):
-    """func_800A2778(): terminator or record kind 6 or other; random value 0..0xFFFF (mod 30); level state bits 0x44."""
+    """StartMission(): terminator or record kind 6 or other; random value 0..0xFFFF (mod 30); level state bits 0x44."""
     rng = ctx.rng
     _rec_block(ctx)
     ctx.rets['GetRandomNumber'] = lambda m, v=rng.choice([0, 29, 30, 59, 60, 0xFFFF, rng.getrandbits(16)]): v
-    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x44, 0x54, 0x04, 0x40, 0, rng.getrandbits(8)]): v
+    ctx.rets['GetLevelMissionState'] = lambda m, v=rng.choice([0x44, 0x54, 0x04, 0x40, 0, rng.getrandbits(8)]): v
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.getrandbits(8))
     ctx.w8(ctx.sym['D_800D292F'], rng.choice([0, 1, 50, 0xFF, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D28C2'], rng.getrandbits(8))
@@ -950,7 +950,7 @@ def mission_start(ctx):
 
 
 def mission_level(ctx):
-    """func_800A286C / func_800A28B0 / func_800A28EC(): mission flag, bytes 0 and 4 of the record, the 0x100 byte map table."""
+    """GetCurrentMissionLevel / GetMissionLevelTableByte / GetMissionTableByte(): mission flag, bytes 0 and 4 of the record, the 0x100 byte map table."""
     rng = ctx.rng
     blk = _rec_block(ctx)
     ctx.w8(blk + 4, rng.choice([0xFF, 0, 7, rng.getrandbits(8)]))
@@ -959,7 +959,7 @@ def mission_level(ctx):
 
 
 def level_pair(ctx):
-    """func_800A2930(level, *a, *b): the 24 entry table with levels 0..30, byte 2 sometimes 0xFF, byte 3 signed."""
+    """LookupLevelPair(level, *a, *b): the 24 entry table with levels 0..30, byte 2 sometimes 0xFF, byte 3 signed."""
     rng = ctx.rng
     base = ctx.sym['D_800D0AEC']
     lv = []
@@ -978,7 +978,7 @@ def level_pair(ctx):
 
 
 def clock_split(ctx):
-    """func_800A29E4(): hours / minutes / countdown bytes up to 0xFF."""
+    """StoreClockInLevelRecord(): hours / minutes / countdown bytes up to 0xFF."""
     rng = ctx.rng
     _rec_block(ctx)
     for nm in ('D_800D28C4', 'D_800D28C5', 'D_800D28F6'):
@@ -986,7 +986,7 @@ def clock_split(ctx):
 
 
 def clock_tick(ctx):
-    """func_800A2A68(ticks): tick, second and minute boundaries, the 12 hour limit, mission flag and timers near zero."""
+    """AdvanceGameClock(ticks): tick, second and minute boundaries, the 12 hour limit, mission flag and timers near zero."""
     rng = ctx.rng
     a = rng.choice([0, 1, 2, 0x3B, 0x3C, 0x3D, 0x78, rng.randrange(0, 200)])
     ctx.args[0] = a
@@ -1003,7 +1003,7 @@ def clock_tick(ctx):
     ctx.w32(ctx.sym['D_800D2A90'], rng.getrandbits(32))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.getrandbits(8))
     _rec_block(ctx, rng.choice([0xFF, 3, 6, 0]))
-    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x44, 0x4C, 0x08, 0x04, 0x40, 0, rng.getrandbits(8)]): v
+    ctx.rets['GetLevelMissionState'] = lambda m, v=rng.choice([0x44, 0x4C, 0x08, 0x04, 0x40, 0, rng.getrandbits(8)]): v
 
 
 # ---- game progress tables (0x800A3190..0x800A43C8) ----
@@ -1022,14 +1022,14 @@ def _tables(ctx):
 
 
 def state_refresh(ctx):
-    """func_800A3190(): level byte, level state result."""
+    """UpdateLevelState(): level byte, level state result."""
     ctx.w8(ctx.sym['CurrentLevelNumber'], ctx.rng.getrandbits(8))
     ctx.w32(ctx.sym['D_800D2A90'], ctx.rng.getrandbits(32))
-    ctx.rets['func_800A23E4'] = lambda m, v=ctx.rng.getrandbits(32): v
+    ctx.rets['GetLevelMissionState'] = lambda m, v=ctx.rng.getrandbits(32): v
 
 
 def progress_window(ctx):
-    """func_800A31C0(a, len): state bits 0 / 1, mission counter, a and a + len around the window end."""
+    """IsInMissionProgressWindow(a, len): state bits 0 / 1, mission counter, a and a + len around the window end."""
     rng = ctx.rng
     st = rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
     ctx.w32(ctx.sym['D_800D2A90'], st)
@@ -1048,7 +1048,7 @@ def progress_window(ctx):
 
 
 def shuffle(ctx):
-    """func_800A3218(lo, hi): random numbers from a per machine list; small windows repeat the pairs; flag 0x2000 of entries."""
+    """ShuffleLevelTable(lo, hi): random numbers from a per machine list; small windows repeat the pairs; flag 0x2000 of entries."""
     rng = ctx.rng
     _tables(ctx)
     base = ctx.sym['D_800D0AEC']
@@ -1067,7 +1067,7 @@ def shuffle(ctx):
 
 
 def level_clear(ctx):
-    """func_800A35E4(level): levels 0, 0x10, 0x11, 0xF, 0x12, 0xFF and others; tables random."""
+    """ResetLevelMissionVars(level): levels 0, 0x10, 0x11, 0xF, 0x12, 0xFF and others; tables random."""
     rng = ctx.rng
     _tables(ctx)
     _fill(ctx, 'D_800D2878', 0x100)
@@ -1078,7 +1078,7 @@ def level_clear(ctx):
 
 
 def new_game(ctx):
-    """func_800A33D4(): every table filled with garbage that must be cleared; the random list and VSync."""
+    """ResetGameProgress(): every table filled with garbage that must be cleared; the random list and VSync."""
     rng = ctx.rng
     _tables(ctx)
     for nm in ('D_800D2878', 'D_800D2778', 'D_800D27C8'):
@@ -1089,16 +1089,16 @@ def new_game(ctx):
 
 
 def level_leave(ctx):
-    """func_800A3804(level): level states with both bits 0x50 or not, flags, the visit counter near 0xFF."""
+    """StoreLeftLevelState(level): level states with both bits 0x50 or not, flags, the visit counter near 0xFF."""
     rng = ctx.rng
     _tables(ctx)
-    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x50, 0x7F, 0x10, 0x40, 0x5F, rng.getrandbits(16)]): v
+    ctx.rets['GetLevelMissionState'] = lambda m, v=rng.choice([0x50, 0x7F, 0x10, 0x40, 0x5F, rng.getrandbits(16)]): v
     ctx.w8(ctx.sym['D_800D2878'] + 5, rng.choice([0xFE, 0xFF, 0, 1]))
     ctx.args[0] = rng.choice([5, 0xFF, 0, 0x10, rng.randrange(0, 0x30), 0x10005])
 
 
 def round_flags(ctx):
-    """func_800A395C / func_800A39A0 / func_800A39C0: round byte around 2, flags random."""
+    """SetRoundStateFlags / ScriptSetRoundStateFlags / ScriptEnterState7: round byte around 2, flags random."""
     rng = ctx.rng
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 2, 1, 0, 3, 0xFF, rng.getrandbits(8)]))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
@@ -1106,17 +1106,17 @@ def round_flags(ctx):
 
 
 def level_gate(ctx):
-    """func_800A39E8(cmd, f): command byte 1 and the state bits 0x41."""
+    """ScriptWaitLevelState(cmd, f): command byte 1 and the state bits 0x41."""
     rng = ctx.rng
     cmd = ctx.hscratch(8)
     ctx.w32(cmd, rng.getrandbits(32))
     ctx.w32(cmd + 4, rng.getrandbits(32))
-    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x41, 0x40, 0x01, 0xFF, 0x141, 0, rng.getrandbits(32)]): v
+    ctx.rets['GetLevelMissionState'] = lambda m, v=rng.choice([0x41, 0x40, 0x01, 0xFF, 0x141, 0, rng.getrandbits(32)]): v
     ctx.args[:2] = [cmd, ctx.hscratch(0x40)]
 
 
 def debug_line(ctx):
-    """func_800A3A20(flag): pad words with and without the wanted buttons, level state bits, clock and record bytes."""
+    """DrawGameStateDebugLine(flag): pad words with and without the wanted buttons, level state bits, clock and record bytes."""
     rng = ctx.rng
     p46, p48 = rng.choice([0, 1, 2, 0x10, 0xFFFF, rng.getrandbits(16)]), rng.choice([0, 1, 2, 0x10, 0xFFFF, rng.getrandbits(16)])
     ctx.w16(ctx.sym['D_80082B46'], p46)
@@ -1124,7 +1124,7 @@ def debug_line(ctx):
     ctx.w16(ctx.sym['D_80082B7A'], p46 & rng.choice([0, 0xFFFF]) if rng.random() < 0.7 else rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80082B76'], p46 & rng.choice([0, 0xFFFF]) if rng.random() < 0.7 else rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80082B80'], p48 & rng.choice([0, 0xFFFF]) if rng.random() < 0.7 else rng.getrandbits(16))
-    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0, 0x7F, 0x55, 0xAA, 0x10001, rng.getrandbits(8)]): v
+    ctx.rets['GetLevelMissionState'] = lambda m, v=rng.choice([0, 0x7F, 0x55, 0xAA, 0x10001, rng.getrandbits(8)]): v
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.getrandbits(8))
     for nm in ('AreaVariant', 'D_800D28C4', 'D_800D28C5', 'D_800D28C6', 'D_800D28F6', 'D_800D28F7', 'D_800D28C2'):
         ctx.w8(ctx.sym[nm], rng.choice([0, 1, 9, 59, rng.getrandbits(8)]))
@@ -1137,7 +1137,7 @@ def debug_line(ctx):
 
 
 def progress_buffer(ctx):
-    """func_800A3CB0(buf, mode) / func_800A3E10 / func_800A3E30(buf): the save buffer with random contents."""
+    """CopyGameProgress(buf, mode) / LoadGameProgress / SaveGameProgress(buf): the save buffer with random contents."""
     rng = ctx.rng
     _tables(ctx)
     buf = ctx.hscratch(0x1400)
@@ -1155,14 +1155,14 @@ def progress_buffer(ctx):
 
 
 def wipe_bar(ctx):
-    """func_800A4270(): the height value returned by GetCameraYawSpeed, any s16."""
+    """UpdateWipeBarHeight(): the height value returned by GetCameraYawSpeed, any s16."""
     rng = ctx.rng
     ctx.rets['GetCameraYawSpeed'] = lambda m, v=rng.choice([0, 1, 0x3C, 0x3D, 0x7FFF, -1 & 0xFFFFFFFF, -0x8000 & 0xFFFFFFFF, rng.randrange(-100, 100) & 0xFFFFFFFF]): v
     ctx.w16(ctx.sym['D_800D108E'], rng.getrandbits(16))
 
 
 def wipe_angle(ctx):
-    """func_800A42B8(): the work base block with the view angle word at +0x10 around the clamp points."""
+    """UpdateWipeBarPosition(): the work base block with the view angle word at +0x10 around the clamp points."""
     rng = ctx.rng
     blk = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
@@ -1175,105 +1175,105 @@ def wipe_angle(ctx):
 
 
 def map_effects(ctx):
-    """func_800A4334(): map flag bits 0x10, 0x8, 0x20, 0x40 in every combination."""
+    """DrawMapEffects(): map flag bits 0x10, 0x8, 0x20, 0x40 in every combination."""
     ctx.w32(ctx.sym['MapFlags'], ctx.rng.getrandbits(32))
 
 
 def abort_poll(ctx):
-    """func_800A43C8(): the held buttons and the abort mask."""
+    """IsNoButtonHeld(): the held buttons and the abort mask."""
     rng = ctx.rng
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 0xFFFF, 1, 2, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80082B8E'], rng.choice([0, 0xFFFF, 1, 2, rng.getrandbits(16)]))
 
 
 SETUPS = {
-    'func_800A3190': state_refresh,
-    'func_800A31C0': progress_window,
-    'func_800A3218': shuffle,
-    'func_800A35E4': level_clear,
-    'func_800A33D4': new_game,
-    'func_800A3804': level_leave,
-    'func_800A395C': round_flags,
-    'func_800A39A0': round_flags,
-    'func_800A39C0': round_flags,
-    'func_800A39E8': level_gate,
-    'func_800A3A20': debug_line,
-    'func_800A3CB0': progress_buffer,
-    'func_800A3E10': progress_buffer,
-    'func_800A3E30': progress_buffer,
-    'func_800A4270': wipe_bar,
-    'func_800A42B8': wipe_angle,
-    'func_800A4334': map_effects,
-    'func_800A43C8': abort_poll,
-    'func_800A25A8': round_reset,
-    'func_800A2714': record_done,
-    'func_800A2778': mission_start,
-    'func_800A286C': mission_level,
-    'func_800A28B0': mission_level,
-    'func_800A28EC': mission_level,
-    'func_800A2930': level_pair,
-    'func_800A29E4': clock_split,
-    'func_800A2A68': clock_tick,
-    'func_800A014C': menu_open,
-    'func_800A0314': cursor_menu,
-    'func_800A033C': spin_model,
-    'func_800A0450': spin_start,
-    'func_800A046C': item_name,
-    'func_800A05B8': slider_row,
-    'func_800A07D4': item_only,
-    'func_800A0814': option_help,
-    'func_800A08CC': pause_action,
-    'func_800A0A9C': slider_change,
-    'func_800A0BA0': slider_step,
-    'func_800A0BC0': slider_step,
-    'func_8009FEC8': info_window,
-    'func_8009FCB4': light_path,
-    'func_8009FDE4': screen_open,
-    'func_8009F94C': tiled_bg,
-    'func_8009F6A8': item_toggle,
-    'func_8009F728': level_state,
-    'func_8009F768': level_state,
-    'func_8009F7B4': level_state,
-    'func_8009F03C': gadget_screen,
-    'func_8009F348': key_repeat,
-    'func_8009F3CC': pane_clear,
-    'func_8009F3D4': pane_update,
-    'func_8009F548': title_pair,
-    'func_8009F580': title_pair,
-    'func_8009F5B8': pane_step,
-    'func_8009F5E4': pane_step,
-    'func_8009F610': item_select,
-    'func_8009EC08': item_find,
-    'func_8009EC6C': item_lookup,
-    'func_8009ECCC': item_set,
-    'func_8009ED34': item_refresh,
-    'func_8009EE1C': pane_reset,
-    'func_8009EE50': panel_text,
-    'func_8009EA08': hud_item_text,
-    'func_8009EAB4': hud_item_text,
-    'func_8009EB78': hud_menu_walk,
-    'func_8009EBB8': hud_menu_walk,
-    'func_8009D9CC': sprite_scaled,
-    'func_8009D6F8': frame_quads,
-    'func_8009D494': gauge_update,
-    'func_8009D0E8': gauge,
-    'func_8009CBC0': hud_boxes,
-    'func_8009CEC0': hud_counters,
-    'func_8009C8B0': clock,
-    'func_8009CA70': hud_pics,
-    'func_8009C510': bar,
-    'func_8009C068': text_box,
-    'func_8009C3DC': prim_quad,
-    'func_8009CA30': level_gate,
-    'func_8009CD04': scroll_text,
-    'func_8009D3FC': msg_colour,
-    'func_8009BCD0': minimap_disc,
-    'func_8009BFB4': hud_row,
-    'func_8009B620': id_listed,
-    'func_8009B6E0': rand_range,
-    'func_8009B7B4': flash_update,
-    'func_8009B74C': flash_start,
-    'func_8009B8D0': nibble_write,
-    'func_8009B978': minimap,
-    'func_8009BC20': minimap_scroll,
+    'UpdateLevelState': state_refresh,
+    'IsInMissionProgressWindow': progress_window,
+    'ShuffleLevelTable': shuffle,
+    'ResetLevelMissionVars': level_clear,
+    'ResetGameProgress': new_game,
+    'StoreLeftLevelState': level_leave,
+    'SetRoundStateFlags': round_flags,
+    'ScriptSetRoundStateFlags': round_flags,
+    'ScriptEnterState7': round_flags,
+    'ScriptWaitLevelState': level_gate,
+    'DrawGameStateDebugLine': debug_line,
+    'CopyGameProgress': progress_buffer,
+    'LoadGameProgress': progress_buffer,
+    'SaveGameProgress': progress_buffer,
+    'UpdateWipeBarHeight': wipe_bar,
+    'UpdateWipeBarPosition': wipe_angle,
+    'DrawMapEffects': map_effects,
+    'IsNoButtonHeld': abort_poll,
+    'StartNextDifficultyRound': round_reset,
+    'FinishCurrentMission': record_done,
+    'StartMission': mission_start,
+    'GetCurrentMissionLevel': mission_level,
+    'GetMissionLevelTableByte': mission_level,
+    'GetMissionTableByte': mission_level,
+    'LookupLevelPair': level_pair,
+    'StoreClockInLevelRecord': clock_split,
+    'AdvanceGameClock': clock_tick,
+    'OpenPauseMenu': menu_open,
+    'ForgetCursorMenu': cursor_menu,
+    'DrawSpinningModel': spin_model,
+    'StartSpinningModel': spin_start,
+    'DrawHudItemName': item_name,
+    'DrawHudSliderRow': slider_row,
+    'ActivateSoundSubMenu': item_only,
+    'DrawSoundOptionHelp': option_help,
+    'PauseMenuAction': pause_action,
+    'ChangeSliderVolume': slider_change,
+    'SliderStepUp': slider_step,
+    'SliderStepDown': slider_step,
+    'DrawGadgetInfoWindow': info_window,
+    'MoveBackdropLight': light_path,
+    'OpenGadgetScreen': screen_open,
+    'DrawTiledBackdrop': tiled_bg,
+    'ToggleGadgetSelection': item_toggle,
+    'CloseGadgetScreen': level_state,
+    'StartGadgetPanelSlideOut': level_state,
+    'OnOtherPanelClosed': level_state,
+    'DrawGadgetSelectionScreen': gadget_screen,
+    'StepPaneKeyRepeat': key_repeat,
+    'ClearPaneKeyRepeat': pane_clear,
+    'UpdatePane': pane_update,
+    'UpdatePaneWithText1': title_pair,
+    'UpdatePaneWithText0': title_pair,
+    'ScrollPanePrevious': pane_step,
+    'ScrollPaneNext': pane_step,
+    'SelectGadgetItem': item_select,
+    'FindMenuEntry': item_find,
+    'FindHudItem': item_lookup,
+    'SetHudItemValue': item_set,
+    'RefreshHudItemLists': item_refresh,
+    'ResetPaneSelection': pane_reset,
+    'DrawPanelDescription': panel_text,
+    'DrawSelectedEntryText': hud_item_text,
+    'DrawSelectedEntryValueText': hud_item_text,
+    'ClearMenuEntryFields': hud_menu_walk,
+    'CountVisibleMenuEntries': hud_menu_walk,
+    'DrawHudPictureScaled': sprite_scaled,
+    'DrawHudBoxFrames': frame_quads,
+    'UpdatePlayerHudGauge': gauge_update,
+    'DrawHudGauge': gauge,
+    'DrawHudClockAndBoxes': hud_boxes,
+    'DrawHudCounters': hud_counters,
+    'DrawHudClock': clock,
+    'DrawHudPictures': hud_pics,
+    'DrawHudBar': bar,
+    'DrawHudBoxFrame': text_box,
+    'AddHudTexturedQuad': prim_quad,
+    'SetHudRightPicture': level_gate,
+    'DrawSlidingTitle': scroll_text,
+    'SelectHudMessageColours': msg_colour,
+    'DrawMinimapDisc': minimap_disc,
+    'DrawHudQuadRow': hud_row,
+    'IsActorIdListed': id_listed,
+    'RandomByteInRange': rand_range,
+    'UpdateScreenFlash': flash_update,
+    'StartScreenFlash': flash_start,
+    'SetMinimapNibble': nibble_write,
+    'BuildMinimapBuffer': minimap,
+    'UpdateMinimapScroll': minimap_scroll,
 }

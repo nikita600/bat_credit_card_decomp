@@ -123,7 +123,7 @@ def draw_model(ctx):
     ctx.args[2] = i
     ctx.args[4] = rng.choice([0, 0, ctx.hscratch(0x40)])
     ctx.args[5] = rng.choice([0x40, 0x40, 0, 0x10, rng.getrandbits(32)])
-    ctx.rets['func_800B6040'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['BlendGlobalLights'] = lambda m: m.rng.getrandbits(32)
     # no stack garbage: the two builds put the request at different places
     sp = 0x801F0000 - 0x100
     ctx.wbytes(sp - 0x200, bytes(0x200))

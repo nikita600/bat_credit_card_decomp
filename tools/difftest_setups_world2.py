@@ -192,7 +192,7 @@ def msg_height2(ctx):
     obj = ctx.sym['WorldObjects']
     ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.choice([0, 5, 0x100, -7 & 0xFFFFFFFF, m.rng.getrandbits(32)])
     ctx.rets['GetMapObjectAtPos'] = lambda m: m.rng.choice([0, obj, obj + 0x6A8])
-    ctx.rets['func_800C9730'] = lambda m: m.rng.choice([0, slot, slot])
+    ctx.rets['FindObjectInBox'] = lambda m: m.rng.choice([0, slot, slot])
 
 
 def msg_offset(ctx):
@@ -300,7 +300,7 @@ def play_at(ctx, with_obj=False):
             ctx.args[1] = obj
         else:
             ctx.args[1] = rng.choice([0, 0x52, 0x10052, rng.getrandbits(32)])
-    ctx.rets['func_800CC980'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['CreateEffectEmitter'] = lambda m: m.rng.getrandbits(32)
 
 
 def _fsm(ctx):
@@ -518,8 +518,8 @@ def fsm_turn(ctx):
     ctx.w16(f + 0x36, rng.choice([0x1A00, 0x1900, 0x1400, 0x1A00]) | rng.getrandbits(8))
     ctx.w32(ctx.sym['D_800D2AA8'], rng.getrandbits(32))
     ctx.w32(ctx.sym['ObjectQueue'], rng.getrandbits(32))
-    _wide_rets(ctx, 'func_800CA34C', 'GetMessageVerticalOffset', 'PlayEffectAtPosition', 'EffectDoneState')
-    ctx.rets['func_800CA34C'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
+    _wide_rets(ctx, 'FindObjectNearPoint', 'GetMessageVerticalOffset', 'PlayEffectAtPosition', 'EffectDoneState')
+    ctx.rets['FindObjectNearPoint'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
 
 
 def fsm_rise(ctx):
@@ -866,7 +866,7 @@ def draw_part(ctx):
         ctx.w32(shape + off, rng.getrandbits(32))
     ctx.w32(rec + 0x20, shape)
     ctx.w32(ctx.sym['D_8006A0AA'], rng.getrandbits(16))
-    ctx.rets['func_800B3E90'] = lambda m: m.rng.choice([0, 0x100, 0x7FF, 0xFFF, 0x1234, m.rng.getrandbits(32)])
+    ctx.rets['GetObjectFacingAngle'] = lambda m: m.rng.choice([0, 0x100, 0x7FF, 0xFFF, 0x1234, m.rng.getrandbits(32)])
     ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 0x3FF, 0x400, 0x401, -0x3FF & 0xFFFF, -0x400 & 0xFFFF, -0x401 & 0xFFFF, m.rng.getrandbits(16)])
 
 
@@ -899,7 +899,7 @@ def draw_all(ctx):
     ctx.w32(ctx.sym['D_8006A098'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_8006A09C'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5, 0x8000, 0xFFFF, rng.getrandbits(32)]))
-    ctx.rets['func_800B6040'] = lambda m: m.rng.choice([0, 0x80078000, m.rng.getrandbits(32)])
+    ctx.rets['BlendGlobalLights'] = lambda m: m.rng.choice([0, 0x80078000, m.rng.getrandbits(32)])
 
 
 def fsm_roll_move(ctx):
@@ -985,7 +985,7 @@ def spawn_actor(ctx):
     ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 0x10001, rng.getrandbits(16)])
     ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.15 else slot
     ctx.rets['SpawnObjectOfType'] = lambda m: 0 if m.rng.random() < 0.3 else slot
-    ctx.rets['func_800A31C0'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['IsInMissionProgressWindow'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
     ctx.rets['IsKindInEffectRange'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
     ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.15 else cell
     ctx.rets['GetMessageOffset'] = lambda m: m.rng.getrandbits(32)
@@ -1026,8 +1026,8 @@ def big_enemy(ctx):
     ctx.w16(ptr44 + 0xC, rng.getrandbits(16))
     ctx.rets['GetGroundDistanceShifted'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x4FFF, 0x5000, 0x10000, m.rng.randrange(0, 0x6000)])
     ctx.rets['GetGroundDistance'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x1FF, 0x200, 0x201, 0x5000, m.rng.randrange(0, 0x6000)])
-    ctx.rets['func_800B8EA8'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
-    ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['TryIncrementEffectCounter'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
+    ctx.rets['SpawnProjectile'] = lambda m: 0 if m.rng.random() < 0.3 else slot
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
     ctx.rets['HitReactionState'] = lambda m: m.rng.getrandbits(32)
     ctx.rets['EffectDoneState'] = lambda m: m.rng.getrandbits(32)
@@ -1056,7 +1056,7 @@ def swing_object(ctx):
     ctx.w16(ctx.sym['D_800D1A00'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot = ctx.scratch(0x40)
-    ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['SpawnProjectile'] = lambda m: 0 if m.rng.random() < 0.3 else slot
     ctx.rets['HitReactionState'] = lambda m: m.rng.getrandbits(32)
 
 
@@ -1102,7 +1102,7 @@ def minimap_markers(ctx):
     ctx.args[0] = r
     ctx.args[1] = px
     ctx.args[2] = pz
-    ctx.rets['func_800A28EC'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x37, 0x38, m.rng.randrange(0, 0x3A), m.rng.getrandbits(16)])
+    ctx.rets['GetMissionTableByte'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x37, 0x38, m.rng.randrange(0, 0x3A), m.rng.getrandbits(16)])
     ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x102])
     ctx.rets['GetTextureOffset'] = lambda m: 0x80078800
 
@@ -1162,7 +1162,7 @@ def ground(ctx):
     ctx.args[3] = rng.getrandbits(32)
     ctx.rets['GetObjectTableByteForMessage'] = lambda m: m.rng.choice(GROUND_TILES) if m.rng.random() < 0.85 else m.rng.getrandbits(32)
     ctx.rets['GetMessageVerticalOffset'] = lambda m: h
-    ctx.rets['func_800C85B4'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, m.rng.getrandbits(32)])
+    ctx.rets['IsEnemyDeadOrMissing'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, m.rng.getrandbits(32)])
 
 
 SETUPS = {
@@ -1289,4 +1289,4 @@ SETUPS = {
     'GetObjectTableByteForMessage': pos_lookup,
 }
 
-STACK_ARGS = {'QueueTexturedQuad': {0: 0, 1: 8, 3: 3}, 'QueueSpriteQuad': {0: 0}, 'SetDrawArea': {1: 8}, 'func_800BDDD4': {2: 12}, 'GetGroundDistance': {2: 0}, 'MarkModelCells': {1: 0, 2: 8}, 'SetupModelPlacement': {1: 8}, 'LookupActorCell': {0: 0, 1: 8, 2: 0}, 'RegisterActorInCell': {0: 8}, 'PlayerRollState': {0: 8}, 'RotateVectorByAngles': {0: 6, 1: 6, 2: 0}, 'LookupActorCell': {2: 0, 1: 8}, 'SetupCameraFromActorAndJump': {2: 6, 3: 6}, 'DrawEffectModel': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawEffectModelNoOffset': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawMovingShapeEffect': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawRotatingPartEffect': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawShapePolygons': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'PlaceShapePoints': {0: 12}, 'DrawObjectShadow': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'ReactToHit': {0: 8}, 'SetDeadSlotsToHitState': {0: 12}, 'StartMusic': {1: 0}, 'StartObjectMove': {1: 6}, 'func_800CA34C': {2: 12}, 'MoveActorWithCollision': {3: 0}, 'MoveActorWithoutCollision': {3: 0}, 'StartObjectModelEffect': {3: 6}, 'StopSourceSound': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'StopSourceSoundInSlot': {2: 2}, 'PlaySoundAtSource': {2: 2}, 'PlayEffectAtPosition': {0: 12}, 'func_800A2130': {0: 12}, 'PlayObjectRecordSound': {0: 12}, 'func_800CC980': {0: 12}, 'PlaySoundAtPosition': {0: 12}, 'ApproxDistance3D': {1: 12}, 'func_800C9730': {0: 12}, 'UnloadUnusedSlots': {0: 20}, 'FindQueuedSlotForUnit': {2: 0}}
+STACK_ARGS = {'QueueTexturedQuad': {0: 0, 1: 8, 3: 3}, 'QueueSpriteQuad': {0: 0}, 'SetDrawArea': {1: 8}, 'SpawnProjectile': {2: 12}, 'GetGroundDistance': {2: 0}, 'MarkModelCells': {1: 0, 2: 8}, 'SetupModelPlacement': {1: 8}, 'LookupActorCell': {0: 0, 1: 8, 2: 0}, 'RegisterActorInCell': {0: 8}, 'PlayerRollState': {0: 8}, 'RotateVectorByAngles': {0: 6, 1: 6, 2: 0}, 'LookupActorCell': {2: 0, 1: 8}, 'SetupCameraFromActorAndJump': {2: 6, 3: 6}, 'DrawEffectModel': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawEffectModelNoOffset': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawMovingShapeEffect': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawRotatingPartEffect': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawShapePolygons': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'PlaceShapePoints': {0: 12}, 'DrawObjectShadow': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'ReactToHit': {0: 8}, 'SetDeadSlotsToHitState': {0: 12}, 'StartMusic': {1: 0}, 'StartObjectMove': {1: 6}, 'FindObjectNearPoint': {2: 12}, 'MoveActorWithCollision': {3: 0}, 'MoveActorWithoutCollision': {3: 0}, 'StartObjectModelEffect': {3: 6}, 'StopSourceSound': {0: 12}, 'ApplyAreaDamage': {0: 8, 1: 12}, 'ApplyHit': {1: 8}, 'StopSourceSoundInSlot': {2: 2}, 'PlaySoundAtSource': {2: 2}, 'PlayEffectAtPosition': {0: 12}, 'StartObjectScript': {0: 12}, 'PlayObjectRecordSound': {0: 12}, 'CreateEffectEmitter': {0: 12}, 'PlaySoundAtPosition': {0: 12}, 'ApproxDistance3D': {1: 12}, 'FindObjectInBox': {0: 12}, 'UnloadUnusedSlots': {0: 20}, 'FindQueuedSlotForUnit': {2: 0}}

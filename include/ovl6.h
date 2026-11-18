@@ -66,7 +66,7 @@ extern u32 D_8006A060 FAR_DATA, D_8006A064 FAR_DATA, D_8006A068 FAR_DATA, D_8006
 
 /* Functions of other overlays that pack / reset the game state of a save slot. */
 void SaveActorKindRecords(u8 *slot);
-void func_800A3E30(u8 *slot);
+void SaveGameProgress(u8 *slot);
 void SaveEventState(u8 *slot);
 void StoreStartPositionToSave(u8 *slot);
 void SaveSoundVideoSettings(u8 *slot);

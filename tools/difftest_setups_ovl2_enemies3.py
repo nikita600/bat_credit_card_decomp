@@ -9,7 +9,7 @@ from difftest_setups_ovl5_d import _zstack
 from difftest_setups_ovl2_enemies2 import _nodes, _world_cell, MAPOBJ, _rnd
 
 # out parameters on the stack of the callers (written by the stubs) and the small vectors they hand over
-STACK_ARGS = {'GetSquaredDistanceToNode': {2: 0, 3: 0}, 'ChooseNextNode': {1: 0}, 'PickRandomNeighbourNode': {2: 0}, 'func_800C890C': {0: 0, 1: 0, 3: 0},
+STACK_ARGS = {'GetSquaredDistanceToNode': {2: 0, 3: 0}, 'ChooseNextNode': {1: 0}, 'PickRandomNeighbourNode': {2: 0}, 'FindNearestOtherEnemy': {0: 0, 1: 0, 3: 0},
               'GetAngleToTarget': {1: 12}, 'sprintf': {0: 0}}
 
 STATE_RET = [0x1C, 0x1C, 0x1B, 0x29, 0x2, 0]
@@ -97,9 +97,9 @@ def _stubs(ctx, obj=None, extra=None):
     r['GetVehicleMode'] = lambda m: m.rng.choice([0, 0, 0, 1, 5])
     r['HasZeroKindLimit'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001])
     r['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 0x3F, 0x40, 0x10, 0x11, 0x800, 0x801, 0xFFF, 0x1000, m.rng.getrandbits(16)])
-    for n in ('func_800C8854', 'func_800C8B74', 'func_800C8BB8', 'IsNearCellEdge'):
+    for n in ('IsBossType', 'IsEnemyRecordMark39', 'IsObjectType37', 'IsNearCellEdge'):
         r[n] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001, 0x10000])
-    r['func_800C8630'] = lambda m: m.rng.choice([0, 1, 0x17, 0x18, 0x19, 0x1A, 0x30, m.rng.getrandbits(16)])
+    r['GetEnemyRecordValue'] = lambda m: m.rng.choice([0, 1, 0x17, 0x18, 0x19, 0x1A, 0x30, m.rng.getrandbits(16)])
     r['GetBlockRecordByte1'] = lambda m: m.rng.choice([0, 1, 0xFF, 0x1FF, 5, m.rng.getrandbits(32)])
     if extra:
         r.update(extra)
@@ -193,15 +193,15 @@ def wander_state(ctx):
 
 
 def stalk_state(ctx):
-    """StalkPlayerState(obj): func_800C890C reports the distance, the angle and a flag."""
+    """StalkPlayerState(obj): FindNearestOtherEnemy reports the distance, the angle and a flag."""
     state_obj(ctx)
 
-    def report(m):                  # func_800C890C(&dist, &angle, obj, &flag)
+    def report(m):                  # FindNearestOtherEnemy(&dist, &angle, obj, &flag)
         m.uc.mem_write(m.reg(4) & 0x1fffffff, struct.pack('<i', m.rng.choice([0, 0x2FF, 0x300, 0x301, 0xA00, 0xA01, 0x1000, -1, m.rng.randrange(-2000, 3000)])))
         m.uc.mem_write(m.reg(5) & 0x1fffffff, struct.pack('<h', m.rng.randrange(-0x8000, 0x8000)))
         m.uc.mem_write(m.reg(7) & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 1, 2])))
         return 0
-    ctx.rets['func_800C890C'] = report
+    ctx.rets['FindNearestOtherEnemy'] = report
 
 
 def list_set(ctx):
@@ -293,7 +293,7 @@ def spawn(ctx):
     _rnd(ctx, slot, 0x40)
     _rnd(ctx, obj, 0x100)
     ctx.w32(slot + 0x38, obj)
-    ctx.rets['func_800A31C0'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000])
+    ctx.rets['IsInMissionProgressWindow'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000])
     ctx.rets['AllocFileSlot'] = lambda m: m.rng.choice([0, slot, slot, slot])
     ctx.rets['ReleaseFirstActiveActor'] = lambda m: m.rng.choice([0, extra, extra])
     ctx.rets['MapCommandCodeToValue'] = lambda m: m.rng.getrandbits(32)
@@ -385,10 +385,10 @@ def hit_react(ctx):
     ctx.w16(data + 0x18, rng.choice([0, 5, 100, rng.getrandbits(16)]))
     ctx.w16(data + 0x1A, rng.randrange(0, 8))
     _zstack(ctx)
-    ctx.rets['func_800C8B50'] = lambda m: m.rng.choice([0, 1, 1, 0x10001])
-    ctx.rets['func_800C8BD4'] = lambda m: m.rng.choice([0, 1, 1])
-    ctx.rets['func_800C88AC'] = lambda m: m.rng.choice([0, 1, 1])
-    ctx.rets['func_800C8854'] = lambda m: m.rng.choice([0, 0, 1])
+    ctx.rets['IsSlotEnemyType37'] = lambda m: m.rng.choice([0, 1, 1, 0x10001])
+    ctx.rets['IsEnemyType21Or22'] = lambda m: m.rng.choice([0, 1, 1])
+    ctx.rets['IsEnemyRecordMarkNot27'] = lambda m: m.rng.choice([0, 1, 1])
+    ctx.rets['IsBossType'] = lambda m: m.rng.choice([0, 0, 1])
     ctx.rets['CountRepeatedMoves'] = lambda m: m.rng.choice([0, 3, 4, 5, 0x80, 0xFF])
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
     ctx.rets['GetKindRecordHalfword'] = lambda m: m.rng.getrandbits(16)

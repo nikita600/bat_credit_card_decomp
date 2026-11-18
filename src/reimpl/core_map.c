@@ -118,13 +118,13 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
 void SetModelPool(void *a, int b);
 void ClearActorRecords(int a, int b);
 void InitListCursor(void *a);
-void func_800A2264(void *a);
-void func_800C61D0(void *a);
+void StartPieceScripts(void *a);
+void InitWorldAfterLoad(void *a);
 void CreatePlatforms(void *a);
 void ResetActorRecordState(void *a);
-void func_800B7C9C(void *a);
-void func_800B560C(void *a);
-void func_800A21C4(void *a);
+void SpawnPiecePickups(void *a);
+void UpdatePieceLights(void *a);
+void StartPieceAnimationLoops(void *a);
 void JoinBorderNodes(void *a);
 int MapFileLoadedCallback(FileSlot *slot);
 int MapFileFoundCallback(FileSlot *slot);
@@ -487,13 +487,13 @@ void ResetMapObject(u8 *obj)
 // 0x8002F574
 void RunMapSetupHooks(void *map)
 {
-    func_800A2264(map);
-    func_800C61D0(map);
+    StartPieceScripts(map);
+    InitWorldAfterLoad(map);
     CreatePlatforms(map);
     ResetActorRecordState(map);
-    func_800B7C9C(map);
-    func_800B560C(map);
-    func_800A21C4(map);
+    SpawnPiecePickups(map);
+    UpdatePieceLights(map);
+    StartPieceAnimationLoops(map);
     JoinBorderNodes(map);
 }
 

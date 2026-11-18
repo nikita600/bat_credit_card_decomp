@@ -114,7 +114,7 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
     }
     off = idx * SLOT_SIZE;
     SaveActorKindRecords(SaveSlots + off);
-    func_800A3E30(SaveSlots + off);
+    SaveGameProgress(SaveSlots + off);
     SaveEventState(SaveSlots + off);
     StoreStartPositionToSave(SaveSlots + off);
     SaveSoundVideoSettings(SaveSlots + off);

@@ -227,7 +227,7 @@ def has_picture(ctx):
     for i in range(0x100):
         ctx.w8(ctx.sym['D_800D28A0'] + i, rng.choice([0, 0, 1, 2]))
     ctx.args[0] = rng.choice([0, 1, 2, 5, 6, 11, 12, 13, 16, 17, 23, 24, 25, 26, 0x1A, 0x10001, rng.getrandbits(5)])
-    ctx.rets['func_800BE5E0'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, 0x10003, m.rng.getrandbits(8)])
+    ctx.rets['MapEventIdToIndex'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, 0x10003, m.rng.getrandbits(8)])
 
 
 def line(ctx):
@@ -250,7 +250,7 @@ def line(ctx):
     ctx.w8(page + 0xA, rng.choice([0, 0, 0, 1, rng.getrandbits(8)]))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = yp, rng.getrandbits(32), item, page
     ctx.rets['RecordKindHasPicture'] = lambda m: m.rng.choice([0, 1, 0x10000])
-    ctx.rets['func_800BE5E0'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, m.rng.getrandbits(8)])
+    ctx.rets['MapEventIdToIndex'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, m.rng.getrandbits(8)])
     ctx.rets['DrawRecordImage'] = lambda m: 0
     for i in range(0x100):
         ctx.w8(ctx.sym['D_800D28A0'] + i, rng.getrandbits(8))
@@ -282,7 +282,7 @@ def detail(ctx):
     for off in range(0, 0x20, 4):
         ctx.w32(rec + off, rng.getrandbits(32))
     ctx.w16(rec, rng.choice([0, 0x2000, 0x2008, 0x8000, 0xA008, 0x2000 | (1 << 3), 0x8000 | (1 << 3), rng.getrandbits(16)]))
-    ctx.rets['func_800A2930'] = lambda m: m.rng.choice([0, 1, 0x10000])
+    ctx.rets['LookupLevelPair'] = lambda m: m.rng.choice([0, 1, 0x10000])
     ctx.rets['GetEventPositionHalfword'] = lambda m: m.rng.choice([0, 1, 5, 0x3FF, 0x10005])
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w16(st + 0x1E, rng.choice([0, 1, 2]))

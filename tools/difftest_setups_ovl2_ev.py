@@ -2,7 +2,7 @@
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
-STACK_ARGS = {'CollectFiredEvents': {0: 0}, 'CollectUnfiredEvents': {0: 0}, 'CollectEvents': {0: 0}, 'func_800A2930': {1: 0, 2: 0}, 'CountGroupMatches': {2: 0}, 'WasTileSeen': {0: 12}}
+STACK_ARGS = {'CollectFiredEvents': {0: 0}, 'CollectUnfiredEvents': {0: 0}, 'CollectEvents': {0: 0}, 'LookupLevelPair': {1: 0, 2: 0}, 'CountGroupMatches': {2: 0}, 'WasTileSeen': {0: 12}}
 
 REC = 14
 GRP = 12
@@ -53,11 +53,11 @@ def _recs(ctx):
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x1F, 0x20, m.rng.getrandbits(16), m.rng.getrandbits(32)])
     ctx.rets['FireEvent'] = lambda m: m.rng.choice([0, 1, 1, m.rng.getrandbits(16)])
-    ctx.rets['func_800BE754'] = lambda m: m.rng.choice([0, 1, 2, 0xFFFF, m.rng.getrandbits(16)])
-    ctx.rets['func_800BE5E0'] = lambda m: m.rng.choice([0, 5, 0xFF, 0xFF, 0x100, 0x101, m.rng.getrandbits(16)])
-    ctx.rets['func_800BE61C'] = lambda m: m.rng.choice([0, 1, 2, m.rng.getrandbits(8), m.rng.getrandbits(16)])
-    ctx.rets['func_800A286C'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 1, 7, 0x1F, m.rng.getrandbits(16)])
-    ctx.rets['func_800A2930'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
+    ctx.rets['ChangeEventRecordCounter'] = lambda m: m.rng.choice([0, 1, 2, 0xFFFF, m.rng.getrandbits(16)])
+    ctx.rets['MapEventIdToIndex'] = lambda m: m.rng.choice([0, 5, 0xFF, 0xFF, 0x100, 0x101, m.rng.getrandbits(16)])
+    ctx.rets['ChangeEventCounter'] = lambda m: m.rng.choice([0, 1, 2, m.rng.getrandbits(8), m.rng.getrandbits(16)])
+    ctx.rets['GetCurrentMissionLevel'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 1, 7, 0x1F, m.rng.getrandbits(16)])
+    ctx.rets['LookupLevelPair'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
     ctx.rets['FireRandomUnfiredEvent'] = lambda m: m.rng.choice([0, 0, 1, 1, 2, 3, m.rng.getrandbits(16)])
     ctx.rets['FireFirstUnfiredEvent'] = lambda m: m.rng.choice([0, 1, m.rng.getrandbits(16)])
     ctx.rets['FireKind7Event'] = lambda m: m.rng.choice([0, 1])

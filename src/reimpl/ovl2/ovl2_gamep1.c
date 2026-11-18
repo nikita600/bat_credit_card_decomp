@@ -4,7 +4,7 @@
 
 // 0x800A4404
 /* Plays the movie `movie` full screen over the current draw buffer: gets a VRAM area of 320 x 256 (fatal error when none),
- * runs PlayMovieFile with func_800A43C8 as the abort callback, frees the area and renders two empty frames. */
+ * runs PlayMovieFile with IsNoButtonHeld as the abort callback, frees the area and renders two empty frames. */
 void PlayMovieFullScreen(void *movie)
 {
     u8 ent[0x28];
@@ -23,7 +23,7 @@ void PlayMovieFullScreen(void *movie)
     dst.y = DisplayBuffers[(s16)buf].view.y;
     dst.w = 0x140;
     dst.h = 0x100;
-    PlayMovieFile((MovieCb)func_800A43C8, (MovieDesc *)movie, &src, &dst, 0);
+    PlayMovieFile((MovieCb)IsNoButtonHeld, (MovieDesc *)movie, &src, &dst, 0);
     ReleaseVramEntry(ent);
     ClearOrderingTables();
     VSync(0);
@@ -33,13 +33,13 @@ void PlayMovieFullScreen(void *movie)
 
 // 0x800A4538
 /* Level intro / outro: with bit 3 of D_800D2A94[0] plays the movie D_800D0FAC (D_800D0F88 when AreaVariant is 0) and runs
- * func_800A25A8; with b == 0xFF outside the states 0x11, 0xC and 0xD plays D_800D103C; in mode 2 of AreaVariant sets the
+ * StartNextDifficultyRound; with b == 0xFF outside the states 0x11, 0xC and 0xD plays D_800D103C; in mode 2 of AreaVariant sets the
  * player up for the current scene (CurrentLevelNumber is 0xFF meanwhile). Returns the low 16 bits of a. */
 int PlayLevelMovie(u32 a, u32 b)
 {
     if (D_800D2A94[0] & 8) {
         PlayMovieFullScreen(AreaVariant[0] == 0 ? D_800D0F88 : D_800D0FAC);
-        func_800A25A8();
+        StartNextDifficultyRound();
     }
     if ((u16)b == 0xFF && GameState != 0x11 && (u32)(GameState - 0xC) >= 2) {
         PlayMovieFullScreen(D_800D103C);
@@ -78,13 +78,13 @@ void ShutdownScene(void)
         RememberLevelStartPos(CurrentSceneId, CurrentScene[0]);
     }
     D_800D2A94[0] &= ~0x1000;
-    func_800A3804(CurrentSceneId);
+    StoreLeftLevelState(CurrentSceneId);
     SetVehicleMode(0);
     if (CurrentSceneId == 0x1A || (u32)(CurrentSceneId - 0x1D) < 2) {
         ShutdownOverlay5();
     }
     if (CurrentSceneId == 0 || (u32)(CurrentSceneId - 0x10) < 2) {
-        func_800CE91C();
+        FreeTrailBuffer();
     }
     StartExtraMapLoad();
     EndLevelMap(CurrentSceneId);
@@ -125,8 +125,8 @@ void ChangeLevel(int id)
     u32 flags;
     FileSlot *slot;
 
-    scene = func_800A23E4(CurrentSceneId);
-    func_800B3858();
+    scene = GetLevelMissionState(CurrentSceneId);
+    FreeHelperObject();
     if (CurrentSceneId == 9) {
         ClearPlayerStartPoint();
     }
@@ -166,7 +166,7 @@ void ChangeLevel(int id)
     ShowMemoryInfo();
     LoadMessageStrings(s0);
     CMAP_func1(s0);
-    func_800A35E4(s0);
+    ResetLevelMissionVars(s0);
     ReleaseAllMapObjects();
     LoadMcdModels(s0);
     SetLoadingProgress(0x46);
@@ -175,8 +175,8 @@ void ChangeLevel(int id)
     }
     EmptyActorFunc(s0);
     GetLevelStartPos(s0, &pos);
-    func_800CA5D8();
-    func_800B8F28();
+    InitParticlePool();
+    ResetEffectCounters();
     SetLoadingProgress(0x50);
     flags = MapFlags[0];
     if (flags & 1) {
@@ -192,18 +192,18 @@ void ChangeLevel(int id)
     s0 = (u16)s1;
     LoadEnemyData(s0);
     UpdateMapFileSlots(s0);
-    GsSetNearClip_ovl2(0);
-    func_8009CA30(-1);
+    SetNearClipDistance(0);
+    SetHudRightPicture(-1);
     SetLoadingProgress(0x5F);
     MovePlayersToStart(s0, &pos);
     PlacePlayerForLevel(s0);
     SetLoadingProgress(0x62);
-    slot = AllocFileSlot((FileCb)func_8009B978, -1);
+    slot = AllocFileSlot((FileCb)BuildMinimapBuffer, -1);
     if (slot != NULL) {
         AppendSlot((u32)D_800D2AB0, slot);
     }
     SetCurrentCameraBlock(D_800D2AD4[0]);
-    func_800B5EFC();
+    ResetGlobalLights();
     if (s0 == 0x1A || (u16)(s1 - 0x1D) < 2) {
         RunOverlay5(CurrentSceneId);
     }
@@ -211,7 +211,7 @@ void ChangeLevel(int id)
     CurrentSceneId = s1;
     SetupViewAngleTable(s0);
     if (s0 == 0 || (u16)(s1 - 0x10) < 2) {
-        func_800CE8E4();
+        AllocTrailBuffer();
     }
     SetLoadingProgress(0x64);
     ShowMemoryInfo();
@@ -284,7 +284,7 @@ void SetupGame(void)
     if (LoadScreenMessages(0x30, AssetTable, 0x47)) {
         CORE_FAIL(D_8008DF64, 0x7E1);
     }
-    func_800A33D4();
+    ResetGameProgress();
     PlayerHandler();
     ResetAllActors();
     ClearMapBuffers();
@@ -369,14 +369,14 @@ void ShutdownLevel(void)
 }
 
 // 0x800A5394
-/* Waits for vblank, polls the pad and runs the three per-frame helpers (UpdateSound, UpdateXaVolume, func_800A2D10(0)). */
+/* Waits for vblank, polls the pad and runs the three per-frame helpers (UpdateSound, UpdateXaVolume, UpdateGameVariables(0)). */
 void WaitVblankAndPollPad(void)
 {
     VSync(0);
     UpdatePadPorts();
     UpdateSound();
     UpdateXaVolume();
-    func_800A2D10(0);
+    UpdateGameVariables(0);
 }
 
 // 0x800A53D4
@@ -435,14 +435,14 @@ void HandlePause(void)
  * three lists of D_800D2A9A, VisibleObjectList / D_800D2AB8, D_800D2AC4) and the update helpers, each on the scratchpad stack
  * (SetSp 0x1F8003F8, the old sp is kept in D_8006A088) and timed with root counter 2 into the counter pairs
  * RootCounterSamples ... D_8008401C. D_800D2A9A receives the number of objects of the three lists, D_800D1108 is a frame
- * counter 0..5. The last section only runs for scenes 0, 0x10 and 0x11 (func_800CEA8C). */
+ * counter 0..5. The last section only runs for scenes 0, 0x10 and 0x11 (DrawTrail). */
 void RunGameFrame(void)
 {
     Actor *p;
 
     PROF_START(D_80083FF0, D_80083FF4);
     D_8006A088 = SetSp(SCRATCH_SP);
-    func_800A2D10(CurrentLevelNumber[0] != 0x20);
+    UpdateGameVariables(CurrentLevelNumber[0] != 0x20);
     RunSlotList((u32)D_800D2AA8[0]);
     DrawMessageBox(0);
     p = GetCameraBlock();
@@ -488,8 +488,8 @@ void RunGameFrame(void)
     }
     PROF_START(D_80084000, D_80084004);
     D_8006A088 = SetSp(SCRATCH_SP);
-    func_800B5DAC();
-    func_800B5E50();
+    UpdateMapLights();
+    UpdateGlobalLights();
     SetSp(D_8006A088);
     PROF_STOP(D_80084000, D_80084004);
     PROF_STOP(RootCounterSamples[12], RootCounterSamples[13]);
@@ -500,11 +500,11 @@ void RunGameFrame(void)
     PROF_STOP(D_80083FD8, D_80083FDC);
     D_8006A088 = SetSp(SCRATCH_SP);
     RunSlotList((u32)D_800D2AC4[0]);
-    func_800A4334();
+    DrawMapEffects();
     SetSp(D_8006A088);
     if (CurrentLevelNumber[0] == 0 || (u8)(CurrentLevelNumber[0] - 0x10) < 2) {
         D_8006A088 = SetSp(SCRATCH_SP);
-        func_800CEA8C();
+        DrawTrail();
         SetSp(D_8006A088);
         StartRandomXaAmbience();
     }
@@ -590,9 +590,9 @@ void GameMainLoop(void)
             if (GameState == 6 || GameState == 0xC || GameState == 0xD) {
                 RunGameFrame();
             } else if (GameState == 9) {
-                func_8009FD84();
+                BeginGadgetScreenFrame();
             } else if (GameState == 0xA) {
-                func_800A010C();
+                RedrawGadgetBackdrop();
             } else if (GameState == 0xB) {
                 TimedRunOverlay5Function();
             }
@@ -605,7 +605,7 @@ void GameMainLoop(void)
                     r = PollControllers(3, 0);
                 } while (r != 0);
                 if (GameState != 0xA) {
-                    func_800A014C();
+                    OpenPauseMenu();
                 }
             }
             RootCounterSamples[8] = GetRCnt(RCNT2);
@@ -634,7 +634,7 @@ void GameMainLoop(void)
                 if (GameState == 0xD && buf != NULL) {
                     EndPadRecording(0);
                     file = &AssetTable[D_80061C48[D_80069D8C * 5 + 3]];
-                    func_800502D8_3(file, buf, 0x400);
+                    ReturnZeroStub3(file, buf, 0x400);
                     CORE_FAIL(D_8008DF64, 0xD1B);
                 } else if (GameState == 0xC) {
                     GameState = 0xE;
@@ -643,7 +643,7 @@ void GameMainLoop(void)
                     if ((D_80082B46[0] & D_80082B78) && (GameFlags & 8)) {
                         DebugPauseLoop();
                     } else {
-                        func_800A014C();
+                        OpenPauseMenu();
                     }
                 }
             }

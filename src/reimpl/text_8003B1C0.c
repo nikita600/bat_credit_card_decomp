@@ -11,7 +11,7 @@ extern u16 D_80062948[];
 extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPositionZ[];     /* camera position */
 extern u8 D_80069DEC[];
 u8 GetStartVariant(void);                                  /* overlay function, TODO: name */
-u8 *func_800B6040(const u8 *src, u32 n);                 /* overlay function, TODO: name */
+u8 *BlendGlobalLights(const u8 *src, u32 n);                 /* overlay function, TODO: name */
 
 /* Entry of the model with number `id` (the lists are outside gp range, hence [0]); NULL when it is not loaded. */
 #define MODEL_ENTRY(id) (D_8007D490[0][ModelList[0].slots[(u16)(id)]])
@@ -148,7 +148,7 @@ SpawnRec *StartModelEffectThunk(u32 unused, u8 *who, u32 kind, u32 arg)
 
 /* Draws the model `id` at the screen position (x, y) with the matrix `matrix`: builds a render request from the
  * model's record (the first parameter word from it, the others from the scene's object when the record has none),
- * `buf` is the data block (0x40 in `flag`: used as it is, otherwise copied by func_800B6040), restores the pool
+ * `buf` is the data block (0x40 in `flag`: used as it is, otherwise copied by BlendGlobalLights), restores the pool
  * pointer and count and the geometry offset (0xA0, 0x78) afterwards. */
 // 0x8003B5C0
 void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
@@ -188,7 +188,7 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     if (flag == 0x40) {
         req.data = buf;
     } else {
-        req.data = func_800B6040(buf, 0x800);
+        req.data = BlendGlobalLights(buf, 0x800);
     }
     req.v34 = D_8006A098;
     req.v38 = D_8006A09C - 0xA00;

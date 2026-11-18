@@ -233,12 +233,12 @@ void MultiplyMatricesGte(const Matrix *a, const Matrix *b, Matrix *out)
 extern const u16 D_80022A88[], D_80022A98[];       /* sound ids by command nibble */
 extern u32 GameSlotList[];
 void PlaySoundWithPitchSpread(const s32 *pos, int sound, int a, int b);
-void *func_800BDDD4(const s32 *pos, void *obj, void *queue, int id);       /* overlay function, TODO: name */
+void *SpawnProjectile(const s32 *pos, void *obj, void *queue, int id);       /* overlay function, TODO: name */
 void CountDownSpecialCharge(void *obj);                                             /* overlay function, TODO: name */
 void PlayerJumpStart(void *obj, const s32 *pos);                             /* overlay function, TODO: name */
 void PlaySoundFromSource(void *obj, int sound);
 void SetupEncounter(void *obj);                                             /* overlay function, TODO: name */
-int func_800C8630(void *obj);                                              /* overlay function, TODO: name */
+int GetEnemyRecordValue(void *obj);                                              /* overlay function, TODO: name */
 
 #define QBYTE(state, i) (((u8 *)(state))[0x11BC + (i)])
 
@@ -279,7 +279,7 @@ void RunPlayerCommandQueue(int unused, u8 *obj, s32 *pos)
                 u32 *q = (u32 *)(state + 0x1108);
 
                 if (q[0] != 0 || q[1] != 0 || q[2] != 0) {
-                    void *r = func_800BDDD4(pos, obj, q, info[0x27]);
+                    void *r = SpawnProjectile(pos, obj, q, info[0x27]);
 
                     if (r != NULL) {
                         InsertSlotAtFront((void *)GameSlotList[0], r);
@@ -338,13 +338,13 @@ void RunActorCommandQueue(int unused, u8 *obj, s32 *pos)
             u16 id = 0x19;
 
             if (QBYTE(state, i) != 0x14) {
-                id = func_800C8630(obj);
+                id = GetEnemyRecordValue(obj);
             }
             if (id != 0xFF) {
                 u32 *q = (u32 *)(state + (QBYTE(state, i) == 0x40 ? 0x1148 : 0x1108));
 
                 if (q[0] != 0 || q[1] != 0 || q[2] != 0) {
-                    void *r = func_800BDDD4(pos, NULL, q, id);
+                    void *r = SpawnProjectile(pos, NULL, q, id);
 
                     if (r != NULL) {
                         InsertSlotAtFront((void *)GameSlotList[0], r);

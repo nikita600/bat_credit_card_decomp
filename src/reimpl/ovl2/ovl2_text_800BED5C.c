@@ -72,14 +72,14 @@ void ShuffleEventOrder(void)
 }
 
 // 0x800BEEF8
-/* Fires an event: kind 6 records run func_800BE754 first; a record that has not fired yet gets 0x1000 / 0x80 set and bumps
+/* Fires an event: kind 6 records run ChangeEventRecordCounter first; a record that has not fired yet gets 0x1000 / 0x80 set and bumps
  * the counter D_800D3DB0. Returns 1 when it fired just now, 0 when it had fired before. */
 u16 FireEvent(u16 id)
 {
     EventRecord *r = &EventRecords[id];
 
     if (EV_KIND(r) == 6) {
-        func_800BE754(r, 1);
+        ChangeEventRecordCounter(r, 1);
     }
     if (r->flags & 0x1000) {
         return 0;
@@ -91,7 +91,7 @@ u16 FireEvent(u16 id)
 }
 
 // 0x800BEF94
-/* Resets an event: kind 6 records ask func_800BE754 (-1) whether to keep the fired state (never for the sub types 0xD and
+/* Resets an event: kind 6 records ask ChangeEventRecordCounter (-1) whether to keep the fired state (never for the sub types 0xD and
  * 0x10); when not, 0x1000 is cleared and the sub type becomes 0xFE for the other kinds. */
 void ResetEvent(u16 id)
 {
@@ -99,7 +99,7 @@ void ResetEvent(u16 id)
     u16 keep = 0;
 
     if (EV_KIND(r) == 6) {
-        keep = func_800BE754(r, -1);
+        keep = ChangeEventRecordCounter(r, -1);
         if (r->b02 == 0xD || r->b02 == 0x10) {
             keep = 0;
         }
@@ -114,7 +114,7 @@ void ResetEvent(u16 id)
 
 // 0x800BF044
 /* Probably: can the event be started at all. 0 for a record without a condition (b0C == 0xFF) or disabled (0x8000), 1 when
- * bit 2 of GameFlags is set, otherwise 1 when func_800A2930 (condition of b03) returns non-zero. */
+ * bit 2 of GameFlags is set, otherwise 1 when LookupLevelPair (condition of b03) returns non-zero. */
 u16 CanStartEvent(u16 id)
 {
     EventRecord *r = &EventRecords[id];
@@ -129,7 +129,7 @@ u16 CanStartEvent(u16 id)
     if (GameFlags & 4) {
         return 1;
     }
-    if (func_800A2930(r->b03, &x, &y) != 0) {
+    if (LookupLevelPair(r->b03, &x, &y) != 0) {
         return 1;
     }
     return 0;
@@ -372,12 +372,12 @@ u16 FireRandomUnfiredEvent(u16 b03, u16 b02, u16 kind)
 }
 
 // 0x800BF7F4
-/* Fires an event of the kind 1 for the current slot func_800A286C: tries the sub types in the order D_800D1B9C starting at
+/* Fires an event of the kind 1 for the current slot GetCurrentMissionLevel: tries the sub types in the order D_800D1B9C starting at
  * the index D_800D1B97 (wrapping at 4); a sub type with fewer than 2 candidates is marked in D_800D1B9F. Returns 1 on the
  * first hit, 0 when none. */
 u16 FireKind1EventForSlot(void)
 {
-    u16 slot = func_800A286C();
+    u16 slot = GetCurrentMissionLevel();
     u8 start;
 
     if (slot == 0xFF) {
@@ -402,10 +402,10 @@ u16 FireKind1EventForSlot(void)
 }
 
 // 0x800BF8B8
-/* Fires a b02 == 0x1E event of kind 1 for the slot func_800A286C; 1 when there was a candidate. */
+/* Fires a b02 == 0x1E event of kind 1 for the slot GetCurrentMissionLevel; 1 when there was a candidate. */
 u16 FireKind1EventMarker(void)
 {
-    u16 slot = func_800A286C();
+    u16 slot = GetCurrentMissionLevel();
 
     if (slot == 0xFF) {
         return 0;
@@ -469,18 +469,18 @@ u16 CheckKind2Kind3Events(void)
 }
 
 // 0x800BFAC8
-/* Fires a kind 6 event of b02 = id (1 when any), otherwise compares the flag byte D_800D28A0[func_800BE5E0(id)] with
- * func_800BE61C(id, 1, 1). Returns 1 when something was fired or the two differ. */
+/* Fires a kind 6 event of b02 = id (1 when any), otherwise compares the flag byte D_800D28A0[MapEventIdToIndex(id)] with
+ * ChangeEventCounter(id, 1, 1). Returns 1 when something was fired or the two differ. */
 u16 CheckKind6Event(u16 id)
 {
     u16 res = FireRandomUnfiredEvent(0xFF, id, 6) != 0;
 
     if (res == 0) {
-        u16 idx = func_800BE5E0(id);
+        u16 idx = MapEventIdToIndex(id);
 
         if (idx < 0x100) {
             res = D_800D28A0[idx];
-            res = (res ^ func_800BE61C(id, 1, 1)) != 0;
+            res = (res ^ ChangeEventCounter(id, 1, 1)) != 0;
         }
     }
     return res;

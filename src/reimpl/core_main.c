@@ -8,7 +8,7 @@
 void FinishSceneSetup(void)
 {
     LoadActorKindRecords(OverlayLoadArea);
-    func_800A3E10(OverlayLoadArea);
+    LoadGameProgress(OverlayLoadArea);
     LoadStartPositionFromSave(OverlayLoadArea);
     RestoreSoundVideoSettings(OverlayLoadArea);
     LoadEventState(OverlayLoadArea);

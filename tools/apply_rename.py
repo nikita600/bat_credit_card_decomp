@@ -91,6 +91,11 @@ def main():
     os.chdir(ROOT)
 
     rows = list(csv.DictReader(open(MAP, encoding='utf8', newline=''), delimiter='\t'))
+    # rows that were applied by an earlier run: the old name is gone from the code and symbol files, the new name is there
+    present = set()
+    for f in glob.glob('src/**/*.c', recursive=True) + glob.glob('include/*.h') + glob.glob('symbol_addrs*.txt'):
+        present.update(IDENT.findall(read(f)))
+    rows = [r for r in rows if not (r['new_name'] and r['new_name'] != r['old_name'] and r['new_name'] in present and r['old_name'] not in present)]
     renames = []       # rows that change a name
     for r in rows:
         if r['new_name'] and r['new_name'] != r['old_name'] and r['module'] != 'types':
@@ -99,6 +104,10 @@ def main():
             renames.append(r)
     type_renames = [r for r in rows if r['module'] == 'types' and r['new_name'] and r['new_name'] != r['old_name']]
     renames += type_renames
+    # an 'ovl?' row (function declared in an EXE header) is a duplicate of the row of its overlay with the same address
+    # and new name: keep only the overlay row (one rename, resolved from any file)
+    keyed = {(r['address'], r['old_name'], r['new_name']) for r in renames if r['module'] not in ('ovl?', 'types')}
+    renames = [r for r in renames if not (r['module'] == 'ovl?' and (r['address'], r['old_name'], r['new_name']) in keyed)]
     problems = []
 
     # index: old name (and aliases) -> rows

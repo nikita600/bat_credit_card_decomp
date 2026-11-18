@@ -436,7 +436,7 @@ def cam_offset(ctx):
     _rnd(ctx, tgt, 0x40)
     obj = ctx.hscratch(0x40)
     ctx.w32(obj + 0x38, tgt)
-    ctx.rets['func_800C82C8'] = lambda m: 0 if m.rng.random() < 0.3 else obj
+    ctx.rets['FindNearestEnemy'] = lambda m: 0 if m.rng.random() < 0.3 else obj
     ctx.rets['ClampFloorHeight'] = lambda m: m.rng.choice([0, 0x10, 0x100, 0x1000, 0xE00])
 
 

@@ -7,7 +7,7 @@ REQ_SEGS = [(0, 4), (8, 14), (0x18, 12)]      # a MoveReq on the caller's stack 
 STACK_ARGS = {'MoveActorSimpleNonRotNonCollide': {0: REQ_SEGS}, 'GetLevelStartPos': {1: 0}, 'MoveActorSimple': {0: REQ_SEGS},
               'TestMoveCollision': {0: [(0, 0x16), (0x18, 12)]}, 'TestHalvedDistance': {2: 0, 3: 0, 4: 4},
               'TestBallHit': {6: 0}, 'GetGroundDistance': {2: 0},
-              'MoveActor': {0: REQ_SEGS}, 'func_800CA34C': {2: 12}, 'func_800CA48C': {1: 12}}
+              'MoveActor': {0: REQ_SEGS}, 'FindObjectNearPoint': {2: 12}, 'FindEnemyNearPoint': {1: 12}}
 
 
 def cell_lookup(ctx):
@@ -277,7 +277,7 @@ def main_loop(ctx):
 
 def move_test(ctx):
     """TestMoveCollision(req, rec, out): request kinds (req.f14), floor bytes (GetObjectTableByteForMessage), heights (GetMessageVerticalOffset / GetMessageOffset),
-    obstacle lookups (func_800C9730 returns 0, the owner req.f1C, or another pointer)."""
+    obstacle lookups (FindObjectInBox returns 0, the owner req.f1C, or another pointer)."""
     rng = ctx.rng
     rec = ctx.hscratch(0x10)
     for off in range(0, 0x10, 4):
@@ -341,7 +341,7 @@ def move_test(ctx):
     ctx.rets['GetMessageOffset'] = lambda m: m.rng.choice(ceils)
     ctx.rets['GetMapObjectAtPos'] = lambda m: 0 if m.rng.random() < 0.4 else 0x800791D8
     hits = rng.random() < 0.2
-    ctx.rets['func_800C9730'] = lambda m: m.rng.choice([0, 0, 0, owner, 0x80100500, 0x80100600]) if hits else m.rng.choice([0, owner])
+    ctx.rets['FindObjectInBox'] = lambda m: m.rng.choice([0, 0, 0, owner, 0x80100500, 0x80100600]) if hits else m.rng.choice([0, owner])
     ctx.args[0], ctx.args[1], ctx.args[2] = req, rec if rng.random() > 0.08 else 0, out
 
 
@@ -490,7 +490,7 @@ def slot_move(ctx):
 def slot_active(ctx):
     """IsSlotObjectActive(slot): classes 0x500 / 0x100, the object's flag word bit 0x40000."""
     rng = ctx.rng
-    ctx.rets['func_800C8834'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['IsSlotObjectFlag1000Clear'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
     ctx.rets['GetPlayerFlagWord'] = lambda m: m.rng.choice([0, 1, 2, 0x10001])
     sl = _slot(ctx, [0x500, 0x100, 0x300, 0x400, 0x600, 0x101])
     obj = _actor(ctx)
@@ -670,8 +670,8 @@ def player_move(ctx):
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.w32(ctx.sym['ObjectQueue'], 0x80100200)
     other = _slot_with_obj(ctx)
-    ctx.rets['func_800CA34C'] = lambda m: 0 if m.rng.random() < 0.4 else other
-    ctx.rets['func_800C85B4'] = lambda m: m.rng.choice([0, 0, 1, 0x10000])
+    ctx.rets['FindObjectNearPoint'] = lambda m: 0 if m.rng.random() < 0.4 else other
+    ctx.rets['IsEnemyDeadOrMissing'] = lambda m: m.rng.choice([0, 0, 1, 0x10000])
     ctx.rets['GetDistance3DExact'] = lambda m: m.rng.choice([0, 5, 100, 1000, m.rng.randrange(0, 3000)])
     ctx.rets['ClampToLineHeights'] = lambda m: m.rng.randrange(-500, 500) & 0xFFFFFFFF
     ctx.rets['UpdateActorGroundInteraction'] = lambda m: m.rng.choice([0, 1, -1, 5, -5, 0x7FFF, 0x8000, 0x18000]) & 0xFFFFFFFF
@@ -727,9 +727,9 @@ def player_move2(ctx):
     p = _player_obj(ctx)
     other = _slot_with_obj(ctx)
     other2 = _slot_with_obj(ctx)
-    ctx.rets['func_800CA34C'] = lambda m: 0 if m.rng.random() < 0.4 else other
-    ctx.rets['func_800CA48C'] = lambda m: 0 if m.rng.random() < 0.4 else other2
-    ctx.rets['func_800C88F8'] = lambda m: m.rng.choice([0, 1, 0x10000])
+    ctx.rets['FindObjectNearPoint'] = lambda m: 0 if m.rng.random() < 0.4 else other
+    ctx.rets['FindEnemyNearPoint'] = lambda m: 0 if m.rng.random() < 0.4 else other2
+    ctx.rets['GetSlotObjectFlag5A'] = lambda m: m.rng.choice([0, 1, 0x10000])
     ctx.rets['GetObjectKindWord'] = lambda m: m.rng.choice([0, 100, 400, 1000, m.rng.randrange(0, 2000)])
     ctx.rets['GetDistance3DExact'] = lambda m: m.rng.choice([0, 5, 100, 1000, m.rng.randrange(0, 3000)])
     ctx.rets['ClampToLineHeights'] = lambda m: m.rng.randrange(-500, 500) & 0xFFFFFFFF

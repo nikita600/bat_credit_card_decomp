@@ -665,7 +665,7 @@ D_80020D60 = 0x80020D60; // size:0x1C
 RenderPolyHandlerSubdivided = 0x80020D7C; // type:func size:0x14C
 D_80020EC8 = 0x80020EC8; // size:0x8
 D_80069D58 = 0x80069D58; // pointer to the render command table (8 bytes per command, handler and flags)
-D_800D28A0 = 0x800D28A0; // render animation values (byte 0xD is the scroll phase of func_80020F78)
+D_800D28A0 = 0x800D28A0; // render animation values (byte 0xD is the scroll phase of RenderPolyHandlerScrolling)
 D_800D2ED8 = 0x800D2ED8; // dynamic render colour table (4 bytes per entry, byte 3 bit 7 = changed)
 OverlayLoadArea = 0x80010000;
 RenderCommandStats = 0x80020000;

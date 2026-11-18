@@ -190,7 +190,7 @@ int CameraTask(FileSlot *slot)
             c->y += sy;
         }
         LookupActorCell(0, (Actor *)c, D_8008E548);
-        func_80090448_2((Actor *)c, 0);
+        RegisterActorInCell2((Actor *)c, 0);
         return 0;
     }
     if (st == 0x1C) {
@@ -201,7 +201,7 @@ int CameraTask(FileSlot *slot)
         c->y = c->f48;
         c->z = c->f4C;
         LookupActorCell(0, (Actor *)c, D_8008E548);
-        func_80090448_2((Actor *)c, 0);
+        RegisterActorInCell2((Actor *)c, 0);
         slot->state = 0x1B;
         return 0;
     }
@@ -338,7 +338,7 @@ int PlayerCameraTask(FileSlot *slot)
             c->f12 = (c->f12 + c->f70) & 0xFFF;
         }
         LookupActorCell(0, (Actor *)c, D_8008E58C);
-        func_80090448_2((Actor *)c, 0);
+        RegisterActorInCell2((Actor *)c, 0);
         n = c->f82;
         if (n == 0) {
             return 0;
@@ -408,7 +408,7 @@ int PlayerCameraTask(FileSlot *slot)
     } else {
         return 0;
     }
-    func_80090448_2((Actor *)c, 0);
+    RegisterActorInCell2((Actor *)c, 0);
     slot->state = 0x1B;
     return 0;
 }
@@ -1099,7 +1099,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         u8 *o;
 
         pos[1] += 0x238;
-        o = func_800C82C8();
+        o = FindNearestEnemy();
         if (o != 0) {
             s32 *q = (s32 *)FLD32(o, 0x38);
             s16 d0 = (pos[0] - q[0]) / 2;
@@ -1453,7 +1453,7 @@ int GetBlockCeilingHeight(const u8 *rec, int x, int z)
 // 0x800AA59C
 /* State function of a lift / moving platform (request = platform object, 0x34 = its definition): plays its start and
  * end animations (model entry 0x11 + 0x160), moves its height 0x4 by the speed 0x1A towards the target 0x40, carries the
- * player along while he stands on it (definition flag 0x40) and hands over to func_800C8E50 at the end (flag 1). */
+ * player along while he stands on it (definition flag 0x40) and hands over to ApplyHit at the end (flag 1). */
 int PlatformState(FileSlot *slot)
 {
     u8 *o = (u8 *)slot->request;
@@ -1534,7 +1534,7 @@ run:
         }
     }
     if (def[0xF] & 1) {
-        func_800C8E50((FileSlot *)CurrentScene[0], slot, def[0xE], 0xC);
+        ApplyHit((FileSlot *)CurrentScene[0], slot, def[0xE], 0xC);
     }
 finish:
     a1 = def[0x11];
@@ -1646,7 +1646,7 @@ FileSlot *CreateLift(u8 *L, int idx)
     FLD16(o, 0x1C) = 0;
     FLD32(o, 0x40) = FLD32(o, 4);
     LookupActorCell(0, (Actor *)o, D_8008EA44);
-    func_80090448_2((Actor *)o, 0);
+    RegisterActorInCell2((Actor *)o, 0);
     FLD16(o, 0x20) = 0;
     FLD16(o, 0x22) = 0;
     FLD16(o, 0x24) = 0;
@@ -2093,14 +2093,14 @@ void PlacePlayerForLevel(u32 level)
 }
 
 // 0x800AB75C
-/* State function of the player's object slot: removes its sound (StopAllSourceSounds) and its shadow (func_800B2F4C) and, when
+/* State function of the player's object slot: removes its sound (StopAllSourceSounds) and its shadow (DecrementObjectHitTimer) and, when
  * it is the player's current object (P + 0x4C), lets ReleaseCarriedObject reset the player. Returns 2. */
 int PlayerObjectSlotState(FileSlot *slot)
 {
     u8 *P = (u8 *)CurrentScene[0]->field38;
 
     StopAllSourceSounds(FLDP(slot, 0x38));
-    func_800B2F4C(FLDP(slot, 0x38));
+    DecrementObjectHitTimer(FLDP(slot, 0x38));
     if (FLD32(P, 0x4C) == (u32)slot) {
         ReleaseCarriedObject(P, P, CurrentScene[0], 0);
     }
@@ -2588,7 +2588,7 @@ FileSlot *CreateNewVehicle(int kind, void *P, int mode, int x, int z, int yaw)
         FLD16(o, 0x120) = 0;
         FLD16(o, 0x28) = -1;
         LookupActorCell(0, (Actor *)o, D_8008EAE4);
-        func_80090448_2((Actor *)o, 0xB);
+        RegisterActorInCell2((Actor *)o, 0xB);
         ComputeVehicleSidePoints(o, o);
         rec1 = GetObjectRecordAtPos(FLD32(o, 0), FLD32(o, 8));
         if ((TestObjectCollisions(slot, m) & 0xFF) == 1) {

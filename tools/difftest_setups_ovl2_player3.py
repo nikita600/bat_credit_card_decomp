@@ -119,7 +119,7 @@ def physics(ctx):
     ctx.rets['GetObjectTableByteForMessage'] = lambda m, v=rng.choice([6, 6, 0, 0x10, 0x20]): v
     ctx.rets['MovePlayerActor'] = lambda m, v=rng.choice([0, 1, 3, 3, 4]): v
     ctx.rets['IsOnSlopeCellKindB'] = lambda m, v=rng.choice([0, 0, 1]): v
-    ctx.rets['func_8009B620'] = lambda m, v=rng.choice([0, 0, 1]): v
+    ctx.rets['IsActorIdListed'] = lambda m, v=rng.choice([0, 0, 1]): v
     ctx.rets['StartActorAnimationAtSpeed'] = lambda m, v=rng.choice([0, 1]): v
     ctx.w16(ctx.sym['D_800CFF40'], rng.choice([0, 1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], 0)
@@ -206,7 +206,7 @@ def grab(ctx):
     lim_small = rng.random() < 0.5
     ctx.rets['TestHalvedDistance'] = lambda m: 1
     ctx.rets['GetObjectVisibility'] = lambda m, v=rng.choice([0, 1, 2]): v
-    ctx.rets['func_800B3560'] = lambda m: 0
+    ctx.rets['PlaceObjectOnSpawnPoint'] = lambda m: 0
     ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 0, 1, 3]))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = a, b, slot, rng.choice([0, 0, 1, 0x10001])

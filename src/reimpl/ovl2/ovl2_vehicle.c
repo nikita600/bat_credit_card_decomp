@@ -15,7 +15,7 @@ typedef struct Q4 {
  * yaw `yaw` on the scene actor: the type is first mapped to a row of D_800D1320 (in the game mode AreaVariant == 2 the types
  * 4, 6, 8, 9, 10 give row 0 and 5, 7 give row 1; otherwise 0 gives row 4 and 1 gives row 5, other types keep their number).
  * Only rows 5 and 7, or any row while byte 0 of GetSpawnerByte is below 4, are spawned. The new slot is queued
- * (AppendSlot on VisibleObjectList) and prepared (func_800B3018); returns it, or 0. */
+ * (AppendSlot on VisibleObjectList) and prepared (IncrementObjectHitTimer); returns it, or 0. */
 FileSlot *SpawnObjectOfType(int type, int x, int z, int yaw)
 {
     u32 s0 = type;
@@ -54,7 +54,7 @@ FileSlot *SpawnObjectOfType(int type, int x, int z, int yaw)
             return 0;
         }
         AppendSlot((u32)VisibleObjectList, slot);
-        func_800B3018(slot->request);
+        IncrementObjectHitTimer(slot->request);
         return slot;
     }
     return 0;
@@ -62,7 +62,7 @@ FileSlot *SpawnObjectOfType(int type, int x, int z, int yaw)
 
 // 0x800AC914
 /* Contact between two objects: when one of them (a `b`'s request block, or `d`) is of visibility class 10 it is the
- * `strong` one, and the one that equals the scene actor's f4C is the `hit` one; then func_800C8E50 is called for the pair
+ * `strong` one, and the one that equals the scene actor's f4C is the `hit` one; then ApplyHit is called for the pair
  * (hit with 0x14 and the strong one with 0x200, or hit alone with 1). */
 void HandleObjectContact(FileSlot *a, FileSlot *b, int unused, void *d)
 {
@@ -85,11 +85,11 @@ void HandleObjectContact(FileSlot *a, FileSlot *b, int unused, void *d)
     }
     if (strong) {
         if (hit) {
-            func_800C8E50(strong, 0, 0x200, 5);
-            func_800C8E50(hit, other, 0x14, 5);
+            ApplyHit(strong, 0, 0x200, 5);
+            ApplyHit(hit, other, 0x14, 5);
         }
     } else if (hit) {
-        func_800C8E50(hit, other, 1, 5);
+        ApplyHit(hit, other, 1, 5);
     }
 }
 
@@ -161,9 +161,9 @@ void SteerFromContact(Vehicle *v, const s32 *p2, const s32 *p1, Vec3 *dir, int g
  * with TestHalvedDistance, which keeps the closest pair below the sum of the half widths: the hit points p / q. The push is
  * split by the weights (flag 0x100 makes a vehicle immovable, else the halfword 0xF2): both vehicles are moved apart along
  * the normal (halfwords 0x40 / 0x44, and 8 times that into 0x20 / 0x24), steered away (SteerFromContact), b remembers a in
- * 0xD8, dust is made in the middle (func_800CC980), shake and sound start (SetVehicleScaledValue, StartObjectLoopSound) and depending on
- * the flag 0x4000 either the other vehicle is hurt (func_800C8E50) or HandleObjectContact decides; a visible one gets the
- * contact record func_800B3740. */
+ * 0xD8, dust is made in the middle (CreateEffectEmitter), shake and sound start (SetVehicleScaledValue, StartObjectLoopSound) and depending on
+ * the flag 0x4000 either the other vehicle is hurt (ApplyHit) or HandleObjectContact decides; a visible one gets the
+ * contact record NotifyPlayerOfSlotTarget. */
 void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
 {
     Vehicle *va;
@@ -275,7 +275,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     n.x = (q[0] + p[0]) >> 1;
     n.z = (q[2] + p[2]) >> 1;
     n.y = vb->y + 0x200;
-    func_800CC980(&n, 0xB);
+    CreateEffectEmitter(&n, 0xB);
     if (vb->fDE != 0) {
         return;
     }
@@ -289,9 +289,9 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
         *(s32 *)&va->f54 = 5;
     }
     if (va->f116 & 0x4000) {
-        func_800C8E50(b, 0, 0x201, 5);
+        ApplyHit(b, 0, 0x201, 5);
     } else if (vb->f116 & 0x4000) {
-        func_800C8E50(a, 0, 0x201, 5);
+        ApplyHit(a, 0, 0x201, 5);
     } else {
         HandleObjectContact(b, a, (int)vb, vb);
     }
@@ -304,7 +304,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     }
     if (rec.who != 0) {
         rec.kind = 0xA;
-        func_800B3740(&rec, 1);
+        NotifyPlayerOfSlotTarget(&rec, 1);
     }
 }
 
@@ -521,14 +521,14 @@ int CheckFrontPointState(Vehicle *v)
 
 // 0x800ADB74
 /* Vehicle state handler (probably the first of the idle / driving states): sets fE8, lets PickRandomVehicleTarget look at the scene
- * actor, advances the counter f3E when 600 * (f3E + 1) is below f120 and func_800B7D14 reports 1 for the world object, and
+ * actor, advances the counter f3E when 600 * (f3E + 1) is below f120 and SpawnDeferredPickup reports 1 for the world object, and
  * after f120 exceeds 0x960 switches fE8 to 0x233000 with the flag 0x10. Always returns 0. */
 int VehicleIdleState(Vehicle *v)
 {
     v->fE8 = 0x133000;
     PickRandomVehicleTarget(*(Vehicle **)((u8 *)CurrentScene[0] + 0x38), v);
     if ((v->f3E + 1) * 600 < v->f120) {
-        if ((u16)func_800B7D14(v->f2C, v) == 1) {
+        if ((u16)SpawnDeferredPickup(v->f2C, v) == 1) {
             v->f3E = v->f3E + 1;
         }
     }
@@ -665,7 +665,7 @@ void ChooseVehicleLane(Vehicle *v, Actor *a)
  * MapVisibilityToVehicleState (state handlers CheckFrontPointState / ADD50 / ADC44 / ADB74), starts the lane search in the states 0 (PickRandomLaneChoice)
  * and 4 (ChooseVehicleLane), turns the lane code b109 around on one way blocks (0x57, 0x77) in the state 1, runs CheckLaneChangeAtEdge in
  * the state 5, ends the state 1 at the block 0x17 or at the target block, handles the lane counter b105 on the blocks 0x37 /
- * 0xD7, resets the state when the map cell changed, follows the vehicle in front (func_800B3094) by setting the target
+ * 0xD7, resets the state when the map cell changed, follows the vehicle in front (FindNearestVisibleObject) by setting the target
  * speed fE8 from its speed and the distance (GetApproxDistanceXZ), checks GetObjectVisibility class and heading for the flag 0x200 and finally
  * sets or clears the flag 2 (stop) from the bits 0x04100000 of the word at 0x114, the states 6 / 8 and the slot state 0x20. */
 void UpdateVehicleState(FileSlot *slot)
@@ -765,7 +765,7 @@ void UpdateVehicleState(FileSlot *slot)
         v->b105 = 1;
         v->f116 = v->f116 & 0xFFFB;
     }
-    front = func_800B3094(slot, &other);
+    front = FindNearestVisibleObject(slot, &other);
     if (other != 0) {
         ov = (Vehicle *)other->request;
         if ((ov->f116 & 8) || (v->f116 & 8) || v->fD8 == (u32)other) {
@@ -1680,7 +1680,7 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
 
 // 0x800B04A8
 /* Picks a random vehicle shape (GetStartVariant & 0xFF: 0, 1, 3 give four points, 2, 4, 5 two points; others do nothing),
- * builds the points with BuildVehiclePoints, transforms them with func_800CE958 into CornerPoints when only the flag bit 0x80000000
+ * builds the points with BuildVehiclePoints, transforms them with AddTrailSegment into CornerPoints when only the flag bit 0x80000000
  * (not 0x00080000) of the word at 0x114 is set, and copies the (untransformed) points to CornerPoints. */
 void PickRandomVehicleShape(Vehicle *v)
 {
@@ -1694,7 +1694,7 @@ void PickRandomVehicleShape(Vehicle *v)
         BuildVehiclePoints(v, (Vec3 *)pts, 4);
         if ((VEH_F114(v) & 0x80080000) == 0x80000000) {
             for (i = 0; i < 4; i++) {
-                func_800CE958(CornerPoints + i * 0x10, pts + i * 4);
+                AddTrailSegment(CornerPoints + i * 0x10, pts + i * 4);
             }
         }
         CopyBytes(CornerPoints, pts, 0x40);
@@ -1704,8 +1704,8 @@ void PickRandomVehicleShape(Vehicle *v)
     case 5:
         BuildVehiclePoints(v, (Vec3 *)pts, 2);
         if ((VEH_F114(v) & 0x80080000) == 0x80000000) {
-            func_800CE958(CornerPoints, pts);
-            func_800CE958(CornerPoints + 0x10, pts + 4);
+            AddTrailSegment(CornerPoints, pts);
+            AddTrailSegment(CornerPoints + 0x10, pts + 4);
         }
         CopyBytes(CornerPoints, pts, 0x20);
         break;
@@ -2059,7 +2059,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         if ((u8)s4 == 0) {
             D_800D2DB0 |= 0x20;
         } else if (spd - (v->f124 >> 12) >= 0x81) {
-            func_800C8E50(slot, 0, 0x201, 5);
+            ApplyHit(slot, 0, 0x201, 5);
         }
     } else {
         v->f116 = v->f116 & 0xFEFF;
@@ -2119,7 +2119,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
             }
             SetVehicleScaledValue(v, 0x100);
             if (hit.target != 0) {
-                func_800C8E50(hit.target, slot, 0x4B, 0xE);
+                ApplyHit(hit.target, slot, 0x4B, 0xE);
             }
         }
     }
@@ -2197,8 +2197,8 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
  * one is kept in the halfword 0x32) and takes the first, a damage value, off the hit points fF6 of the vehicle: when it is
  * below fF6, only if GetObjectVisibility is non-zero or the player is flagged (bit 4 of Actor.f58, no 0x4000 flag, GameFlags bit 0
  * clear); otherwise fF6 becomes 1 (GetObjectVisibility class 12) or 0. With fF6 at 0 the vehicle is destroyed: effect calls for
- * `obj` (func_800CD2A8, func_800CC980) and, when GetObjectVisibility is 0, the player is stopped (speed and angles cleared,
- * ReleaseCarriedObject / func_800C8E50, def byte 0x26 = 0xFE) and the scene switches to state 0xF with PlayerSlotState. Returns 1 when
+ * `obj` (BreakModelIntoDebris, CreateEffectEmitter) and, when GetObjectVisibility is 0, the player is stopped (speed and angles cleared,
+ * ReleaseCarriedObject / ApplyHit, def byte 0x26 = 0xFE) and the scene switches to state 0xF with PlayerSlotState. Returns 1 when
  * destroyed, otherwise 0 (also at once when flag 0x400 is set). */
 int HandleVehicleDamage(u8 *stk, s32 *obj, Vehicle *v)
 {
@@ -2235,19 +2235,19 @@ int HandleVehicleDamage(u8 *stk, s32 *obj, Vehicle *v)
     pos[0] = obj[0];
     pos[1] = obj[1];
     pos[2] = obj[2];
-    func_800CD2A8(obj, v->f34);
+    BreakModelIntoDebris(obj, v->f34);
     pos[1] += 0x200;
-    func_800CC980(obj, 0x12);
-    func_800CC980(obj, 4);
-    func_800CC980(obj, 0x13);
-    func_800CC980(pos, 0x42);
+    CreateEffectEmitter(obj, 0x12);
+    CreateEffectEmitter(obj, 4);
+    CreateEffectEmitter(obj, 0x13);
+    CreateEffectEmitter(pos, 0x42);
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
         v->f124 = 0;
         v->f20 = 0;
         v->f22 = 0;
         v->f24 = 0;
         ReleaseCarriedObject(actor, actor, CurrentScene[0], (int)obj);
-        func_800C8E50((FileSlot *)CurrentScene[0], 0, 0x200, 5);
+        ApplyHit((FileSlot *)CurrentScene[0], 0, 0x200, 5);
         def->b26 = 0xFE;
         scene->state = 0xF;
         scene->callback = PlayerSlotState;
@@ -2259,7 +2259,7 @@ int HandleVehicleDamage(u8 *stk, s32 *obj, Vehicle *v)
 /* Probably spawns a dust / spark effect behind the vehicle: every 32nd frame (f120 & 0x1F == 0) while GetVehicleMode's flag is
  * clear and, when not in state 8, the speed is below 0x3200 and (above 0x2800 or `kind` is 0x1B) and (the turn PlayerAngleDifference
  * is at least 0x155 or `kind` is not 0x23), a point 3/16 of the sine / cosine of PlayerAngle away from the vehicle (and
- * 0x100 above it) is handed to func_800BDDD4; the slot it returns is queued on GameSlotList. */
+ * 0x100 above it) is handed to SpawnProjectile; the slot it returns is queued on GameSlotList. */
 void SpawnVehicleDust(Vehicle *v, int kind)
 {
     int go = 0;
@@ -2294,7 +2294,7 @@ void SpawnVehicleDust(Vehicle *v, int kind)
         pos[0] = v->x + (SineTable[ang & 0xFFF] * 3 >> 4);
         pos[2] = v->z + (SineTable[((s16)ang + 0x400) & 0xFFF] * 3 >> 4);
         pos[1] = v->y + 0x100;
-        s = func_800BDDD4(v, 0, pos, (u16)kind);
+        s = SpawnProjectile(v, 0, pos, (u16)kind);
         if (s) {
             InsertSlotAtFront(GameSlotList, s);
         }
@@ -2450,9 +2450,9 @@ void SetVehicleMode(int a)
 // 0x800B1D38
 /* The state function of a vehicle slot (one call per frame; the slot state is 3..0x29): decrements the timers f54 / fDE,
  * counts f120, then runs the handler of the state: 3 picks the next state from the GetObjectVisibility class; 5..0xB and 0xE
- * (damage states: HandleVehicleDamage first) and 0x1D wait; 0x1B follows the player (copies the actor to the player, func_800B48AC /
+ * (damage states: HandleVehicleDamage first) and 0x1D wait; 0x1B follows the player (copies the actor to the player, UpdateCapeSimulation /
  * StartShapeEffect, globals SavedStartPositionX..FC / D_800D2AE1); 0x1C, 0x22, 0x23, 0x25 run UpdateVehicleState / UpdateVehiclePhysics with the
- * contact check func_800B5054; 0x20 and 0x27 are the driven state with the stopped speed; 0x21 makes smoke / sparks; 0x28 and
+ * contact check FireTriggerPair; 0x20 and 0x27 are the driven state with the stopped speed; 0x21 makes smoke / sparks; 0x28 and
  * 0x29 count down the crash scene (D_800D2DA8) and end the level (GameState 7). UpdateVehiclePhysics returning 2 ends the slot
  * (VehicleObjectVisibleState / PlayerObjectSlotState). At the end the contact sound / damage record ForwardRotatingPartEffect is made when the slot was
  * not marked as handled (s6). Returns 0 or the result of the end call. */
@@ -2545,7 +2545,7 @@ int VehicleSlotState(FileSlot *slot)
         D_800D2DB0 = 0;
         v->b109 = AngleToDirectionNumber((s16)v->f11C);
         v->b108 = v->b109;
-        func_800B3094(slot, &other);
+        FindNearestVisibleObject(slot, &other);
         VehicleCollisionResponse(slot, other);
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) == 2) {
             return (s16)VehicleObjectVisibleState(slot, v);
@@ -2571,7 +2571,7 @@ int VehicleSlotState(FileSlot *slot)
             pl->f10 = act->f10;
             pl->f12 = act->f12;
             pl->f14 = act->f14;
-            func_800B48AC(s3);
+            UpdateCapeSimulation(s3);
             StartShapeEffect(s3, s5);
         }
         if (v->f116 & 0x4000) {
@@ -2601,7 +2601,7 @@ int VehicleSlotState(FileSlot *slot)
         if (D_800D2DA8 == 0) {
             D_800D2DA8 = 0x3C;
             slot->state = 0x28;
-            func_800A1F50(act->map, D_800D2AA0, 0x50 | (GetRandomNumber() & 3), 0, 0);
+            StartPieceScript(act->map, D_800D2AA0, 0x50 | (GetRandomNumber() & 3), 0, 0);
             break;
         }
         /* fall through */
@@ -2637,9 +2637,9 @@ int VehicleSlotState(FileSlot *slot)
                 pos[0] = act->x + (SineTable[(u16)act->f12 & 0xFFF] >> 3);
                 pos[2] = act->z + (SineTable[(act->f12 + 0x400) & 0xFFF] >> 3);
                 pos[1] = act->y + 0x200;
-                e = func_800BDDD4((Vehicle *)act, 0, pos, 0x26);
+                e = SpawnProjectile((Vehicle *)act, 0, pos, 0x26);
             } else {
-                e = func_800BDDD4((Vehicle *)act, 0, (s32 *)act, 0x22);
+                e = SpawnProjectile((Vehicle *)act, 0, (s32 *)act, 0x22);
             }
             if (e) {
                 InsertSlotAtFront(GameSlotList, e);
@@ -2648,7 +2648,7 @@ int VehicleSlotState(FileSlot *slot)
         UpdateVehicleState(slot);
         tile = act->tile;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) != 2) {
-            func_800B5054(slot, 4, 0, tile, act->tile, act->map);
+            FireTriggerPair(slot, 4, 0, tile, act->tile, act->map);
         } else {
             D_800D29B0 = D_800D29B0 | 4;
             return (s16)PlayerObjectSlotState(slot);
@@ -2666,7 +2666,7 @@ int VehicleSlotState(FileSlot *slot)
             return (s16)VehicleObjectVisibleState(slot, v);
         }
         if (v->f116 & 0x400) {
-            func_800B5054(slot, 4, 0, tile, act->tile, act->map);
+            FireTriggerPair(slot, 4, 0, tile, act->tile, act->map);
         }
         break;
     case 0x28:
@@ -2796,7 +2796,7 @@ FileSlot *CreateVehicleSpawner(void *p)
  * and is moved to the border of the 64 block cell the player stands in, on the side that ClassifyMapMiddleArea reports (or
  * LookupDirectionByte of the heading when the player is outside: the side code 0, 2, 4, 6), the side being mirrored when `mode` is
  * 0 and a random number from GetRandomNumber & 3 is 0; *aux gets the matching heading (0, 0x400, 0x800, 0xC00). The point is
- * checked with func_800B32D4 for the side found at the new position; on failure x and z are cleared. Returns 1 for a usable
+ * checked with IsCellTypeInDirection for the side found at the new position; on failure x and z are cleared. Returns 1 for a usable
  * point, otherwise 0. */
 int PickVehicleSpawnPoint(s32 *pos, s16 *aux, int mode)
 {
@@ -2883,7 +2883,7 @@ int PickVehicleSpawnPoint(s32 *pos, s16 *aux, int mode)
     case 2:
     case 4:
     case 6:
-        if ((u16)func_800B32D4(side, pos, s4) == 1) {
+        if ((u16)IsCellTypeInDirection(side, pos, s4) == 1) {
             s5 = 1;
         }
         break;
@@ -2904,7 +2904,7 @@ int PickVehicleSpawnPoint(s32 *pos, s16 *aux, int mode)
  * request block down (reloading 0xE10 and the byte 9 = 20 at 0), moves the state 3 to 0x22 and in the state 0x22 waits for the
  * delay 0xC; then picks an object kind (6, or MapCellTypeToByte of the actor cell; above 6 is a fatal error), asks PickRandomResultByRow /
  * GetSpawnerByte / FindFarVisibleObject whether a spawn is allowed (the byte 9 counts the spawns for the big kinds), finds a point
- * (PickVehicleSpawnPoint) and creates the object with CreateNewVehicle, queueing it (AppendSlot, func_800B3018). The delay 0xC
+ * (PickVehicleSpawnPoint) and creates the object with CreateNewVehicle, queueing it (AppendSlot, IncrementObjectHitTimer). The delay 0xC
  * is then set to a random value between the halfwords 0 and 2 of the block. Always returns 0. */
 int VehicleSpawnerState(FileSlot *slot)
 {
@@ -2970,7 +2970,7 @@ int VehicleSpawnerState(FileSlot *slot)
     n = CreateNewVehicle((u8)s0, actor, 1, pos[0], pos[2], aux);
     if (n) {
         AppendSlot((u32)VisibleObjectList, n);
-        func_800B3018(n->request);
+        IncrementObjectHitTimer(n->request);
     }
     {
         int r = (u16)GetRandomNumber();

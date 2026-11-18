@@ -2598,34 +2598,34 @@ ovl2	0x8009B1DC	func	func_8009B1DC	AppendComboHistory	proposed		src/reimpl/ovl2/
 ovl2	0x8009B224	func	func_8009B224	CountRepeatedMoves	proposed		src/reimpl/ovl2/ovl2_player.c	8		guess; from description (original name unknown, original style)	Counts how many of the last moves in the ring D_800D2700 (walking backwards from the newest, at most 5) repeat the newest one.
 ovl2	0x8009B2B4	func	func_8009B2B4	StartComboCommand	proposed		src/reimpl/ovl2/ovl2_player.c	8		guess; from description (original name unknown, original style)	Starts the combo step `cmd` of the scene player: unless the level flags stop it, the move record number `cmd` of the kind's combo table (12 bytes: type, minimum b88, ids, ...) is played through func_8
 ovl2	0x8009B460	func	func_8009B460	AddComboInput	proposed		src/reimpl/ovl2/ovl2_player.c	7		guess; from description (original name unknown, original style)	Adds the move `cmd` to the list of the current combo input D_800D26E0 (at most 9, fatal when it overflows) and looks the list up in the kind's 14 combo records (each: length byte 6, key list at word 8
-ovl2	0x8009B620	func	func_8009B620		unnamed			2			
-ovl2	0x8009B694	func	GsSetNearClip_ovl2		legacy	0x10		2			
-ovl2	0x8009B6D0	func	func_8009B6D0		unnamed			4			
-ovl2	0x8009B74C	func	func_8009B74C		unnamed			3			
-ovl2	0x8009B978	func	func_8009B978		unnamed			2			
-ovl2	0x8009CA20	func	func_8009CA20		unnamed			4			
-ovl2	0x8009CA30	func	func_8009CA30		unnamed			2			
-ovl2	0x8009DAFC	func	func_8009DAFC		unnamed			5			
-ovl2	0x8009FD84	func	func_8009FD84		unnamed			2			
-ovl2	0x8009FDE4	func	func_8009FDE4		unnamed			3			
-ovl2	0x800A010C	func	func_800A010C		unnamed			2			
-ovl2	0x800A014C	func	func_800A014C		unnamed			3			
-ovl2	0x800A0314	func	func_800A0314		unnamed			3			
-ovl2	0x800A1CAC	func	HandleGameCommands		legacy	0x244		0			
-ovl2	0x800A1F50	func	func_800A1F50		unnamed			3			
-ovl2	0x800A2130	func	func_800A2130		unnamed			3			
-ovl2	0x800A23E4	func	func_800A23E4		unnamed			2			
-ovl2	0x800A25A8	func	func_800A25A8		unnamed			3			
-ovl2	0x800A286C	func	func_800A286C		unnamed			5			
-ovl2	0x800A2930	func	func_800A2930		unnamed			3			
-ovl2	0x800A2D10	func	func_800A2D10		unnamed			5			
-ovl2	0x800A31C0	func	func_800A31C0		unnamed			3			
-ovl2	0x800A33D4	func	func_800A33D4		unnamed			2			
-ovl2	0x800A35E4	func	func_800A35E4		unnamed			2			
-ovl2	0x800A3804	func	func_800A3804		unnamed			2			
-ovl2	0x800A3A20	func	func_800A3A20		unnamed			3			
-ovl2	0x800A4334	func	func_800A4334		unnamed			2			
-ovl2	0x800A43C8	func	func_800A43C8		unnamed			3			
+ovl2	0x8009B620	func	func_8009B620	IsActorIdListed	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B694	func	GsSetNearClip_ovl2	SetNearClipDistance	proposed	0x10		2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B6D0	func	func_8009B6D0	SetHudBlendValue	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B74C	func	func_8009B74C	StartScreenFlash	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B978	func	func_8009B978	BuildMinimapBuffer	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CA20	func	func_8009CA20	SetHudLeftPicture	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CA30	func	func_8009CA30	SetHudRightPicture	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009DAFC	func	func_8009DAFC	DrawActorHud	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009FD84	func	func_8009FD84	BeginGadgetScreenFrame	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009FDE4	func	func_8009FDE4	OpenGadgetScreen	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A010C	func	func_800A010C	RedrawGadgetBackdrop	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A014C	func	func_800A014C	OpenPauseMenu	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0314	func	func_800A0314	ForgetCursorMenu	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1CAC	func	HandleGameCommands	ScriptSlotState	proposed	0x244		0		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1F50	func	func_800A1F50	StartPieceScript	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2130	func	func_800A2130	StartObjectScript	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A23E4	func	func_800A23E4	GetLevelMissionState	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A25A8	func	func_800A25A8	StartNextDifficultyRound	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A286C	func	func_800A286C	GetCurrentMissionLevel	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2930	func	func_800A2930	LookupLevelPair	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2D10	func	func_800A2D10	UpdateGameVariables	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A31C0	func	func_800A31C0	IsInMissionProgressWindow	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A33D4	func	func_800A33D4	ResetGameProgress	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A35E4	func	func_800A35E4	ResetLevelMissionVars	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3804	func	func_800A3804	StoreLeftLevelState	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3A20	func	func_800A3A20	DrawGameStateDebugLine	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A4334	func	func_800A4334	DrawMapEffects	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A43C8	func	func_800A43C8	IsNoButtonHeld	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
 ovl2	0x800A4404	func	func_800A4404	PlayMovieFullScreen	proposed		src/reimpl/ovl2/ovl2_gamep1.c	9		guess; from description (original name unknown, original style)	Plays the movie `movie` full screen over the current draw buffer: gets a VRAM area of 320 x 256 (fatal error when none), runs func_8004C4C8 with func_800A43C8 as the abort callback, frees the area and
 ovl2	0x800A4538	func	func_800A4538	PlayLevelMovie	proposed		src/reimpl/ovl2/ovl2_gamep1.c	5		guess; from description (original name unknown, original style)	Level intro / outro: with bit 3 of D_800D2A94[0] plays the movie D_800D0FAC (D_800D0F88 when D_800D28C3 is 0) and runs func_800A25A8;
 ovl2	0x800A4634	func	func_800A4634	ShutdownScene	proposed		src/reimpl/ovl2/ovl2_gamep1.c	6		guess; from description (original name unknown, original style)	Scene shutdown: finishes the CD loading, lets the scene object run its exit handler when its flag bit 2 is set, stops the sound, then releases everything of the level `D_800D0F84` (map, models, fonts,
@@ -2792,36 +2792,36 @@ ovl2	0x800B2898	func	func_800B2898	CreateVehicleSpawner	proposed		src/reimpl/ovl
 ovl2	0x800B292C	func	func_800B292C	PickVehicleSpawnPoint	proposed		src/reimpl/ovl2/ovl2_vehicle.c	9		guess; from description (original name unknown, original style)	Picks a spawn point for a vehicle object near the player (the scene actor): the position `pos` starts at the player and is moved to the border of the 64 block cell the player stands in, on the side th
 ovl2	0x800B2C38	func	func_800B2C38	VehicleSpawnerState	proposed		src/reimpl/ovl2/ovl2_vehicle.c	6		guess; from description (original name unknown, original style)	State function of the slot made by func_800B2898 (the spawn timer of vehicle objects): counts the halfword 0xA of the request block down (reloading 0xE10 and the byte 9 = 20 at 0), moves the state 3 t
 ovl2	0x800B2EA8	func	func_800B2EA8	GetSpawnerByte	proposed		src/reimpl/ovl2/ovl2_vehicle.c	12		guess; from description (original name unknown, original style)	Reads byte 6 (index 0) or 7 (index 1) of the request block of the slot found for D_800D2AB8 (func_80050740);
-ovl2	0x800B2F4C	func	func_800B2F4C		unnamed			3			
-ovl2	0x800B3018	func	func_800B3018		unnamed			5			
-ovl2	0x800B3094	func	func_800B3094		unnamed			4			
-ovl2	0x800B31FC	func	func_800B31FC		unnamed			2			
-ovl2	0x800B32D4	func	func_800B32D4		unnamed			3			
-ovl2	0x800B3560	func	func_800B3560		unnamed			3			
-ovl2	0x800B36EC	func	func_800B36EC		unnamed			2			
-ovl2	0x800B3740	func	func_800B3740		unnamed			3			
-ovl2	0x800B3858	func	func_800B3858		unnamed			2			
-ovl2	0x800B38FC	func	func_800B38FC		unnamed			2			
-ovl2	0x800B3FA8	func	func_800B3FA8		unnamed			2			
-ovl2	0x800B4268	func	func_800B4268		unnamed			4			
-ovl2	0x800B42B8	func	func_800B42B8		unnamed			3			
-ovl2	0x800B42E8	func	func_800B42E8		unnamed			2			
-ovl2	0x800B48AC	func	func_800B48AC		unnamed			6			
-ovl2	0x800B5054	func	func_800B5054		unnamed			9			
-ovl2	0x800B52C0	func	func_800B52C0		unnamed			5			
-ovl2	0x800B5DAC	func	func_800B5DAC		unnamed			2			
-ovl2	0x800B5E50	func	func_800B5E50		unnamed			2			
-ovl2	0x800B5EFC	func	func_800B5EFC		unnamed			2			
-ovl2	0x800B66AC	func	func_800B66AC		unnamed			10			
-ovl2	0x800B7D14	func	func_800B7D14		unnamed			3			
-ovl2	0x800B83F4	func	Cheat_OnOff		legacy	0x104		0			
-ovl2	0x800B8F28	func	func_800B8F28		unnamed			2			
-ovl2	0x800B91C0	func	SsSetAutoKeyOffMode		legacy	0x10		0			
-ovl2	0x800BD4EC	func	func_800BD4EC		unnamed			3			
-ovl2	0x800BDDD4	func	func_800BDDD4		unnamed			7			
-ovl2	0x800BE5E0	func	func_800BE5E0		unnamed			3			
-ovl2	0x800BE61C	func	func_800BE61C		unnamed			3			
-ovl2	0x800BE754	func	func_800BE754		unnamed			5			
+ovl2	0x800B2F4C	func	func_800B2F4C	DecrementObjectHitTimer	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3018	func	func_800B3018	IncrementObjectHitTimer	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3094	func	func_800B3094	FindNearestVisibleObject	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B31FC	func	func_800B31FC	UpdateObjectDifficultyFlag	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B32D4	func	func_800B32D4	IsCellTypeInDirection	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3560	func	func_800B3560	PlaceObjectOnSpawnPoint	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B36EC	func	func_800B36EC	StartObjectKindSound	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3740	func	func_800B3740	NotifyPlayerOfSlotTarget	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3858	func	func_800B3858	FreeHelperObject	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B38FC	func	func_800B38FC	CreateHelperObject	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3FA8	func	func_800B3FA8	BuildCapeMesh	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B4268	func	func_800B4268	CopyParentPlacement	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B42B8	func	func_800B42B8	AttachToParent	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B42E8	func	func_800B42E8	DetachFromParent	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B48AC	func	func_800B48AC	UpdateCapeSimulation	proposed			6		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B5054	func	func_800B5054	FireTriggerPair	proposed			9		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B52C0	func	func_800B52C0	FireTrigger	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B5DAC	func	func_800B5DAC	UpdateMapLights	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B5E50	func	func_800B5E50	UpdateGlobalLights	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B5EFC	func	func_800B5EFC	ResetGlobalLights	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B66AC	func	func_800B66AC	AddStatusEffect	proposed			10		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7D14	func	func_800B7D14	SpawnDeferredPickup	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B83F4	func	Cheat_OnOff	ScriptSetGameFlag	proposed	0x104		0		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8F28	func	func_800B8F28	ResetEffectCounters	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B91C0	func	SsSetAutoKeyOffMode	SetColourBlue	proposed	0x10		0		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BD4EC	func	func_800BD4EC	ScreenColourSweepState	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BDDD4	func	func_800BDDD4	SpawnProjectile	proposed			7		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BE5E0	func	func_800BE5E0	MapEventIdToIndex	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BE61C	func	func_800BE61C	ChangeEventCounter	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BE754	func	func_800BE754	ChangeEventRecordCounter	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
 ovl2	0x800BE780	func	CluesHandler	CluesHandler	proposed	0x3FC	src/reimpl/ovl2/ovl2_clues.c	6		keep: already PascalCase	Clears the event tables (positions D_800D3D30, records D_800D2FE0, groups D_800D3AD0), loads the sub file `sub` of the file `key` and copies its records into those tables: each record is 0x14 bytes, t
 ovl2	0x800BEB7C	func	func_800BEB7C	ReloadClueData	proposed		src/reimpl/ovl2/ovl2_clues.c	7		guess; from description (original name unknown, original style)	Reloads the clue data of the current level (D_800D28C3) when it differs from the last loaded one (D_800D1B94): builds the sub file name with sprintf from the level number, collects the sub types of th
 ovl2	0x800BED5C	func	func_800BED5C	GetEventRecord	proposed		src/reimpl/ovl2/ovl2_text_800BED5C.c	24		guess; from description (original name unknown, original style)	Returns the event record with the given id, NULL for 0xFF.
@@ -3003,43 +3003,371 @@ ovl2	0x800C5728	func	Asset_Load_Enemies	LoadEnemyData	proposed	0x52C	src/reimpl/
 ovl2	0x800C5C54	func	func_800C5C54	FindGraphNodeAt	proposed		src/reimpl/ovl2/ovl2_enemies.c	11		guess; from description or code (original name unknown, original style)	Finds the node of the path graph that lies on the block column `col` / row `row` (position words divided by 512);
 ovl2	0x800C5CE0	func	func_800C5CE0	JoinNodeWithNeighbourGraph	proposed		src/reimpl/ovl2/ovl2_enemies.c	6		guess; from description or code (original name unknown, original style)	Joins node `idx` of graph `g1` with the node of the neighbouring graph `g2` that lies across the border: `side` is the border (1 = left, 2 = right, 4 = bottom, 8 = top) and (col, row) the block positi
 ovl2	0x800C5DE4	func	func_800C5DE4	JoinBorderNodes	proposed		src/reimpl/ovl2/ovl2_enemies.c	6		guess; from description or code (original name unknown, original style)	Joins the border nodes of a path graph with the nodes of the neighbouring graphs: first clears the extra link (byte 0xE) of all nodes;
-ovl2	0x800C67BC	func	func_800C67BC		unnamed			2			
-ovl2	0x800C7594	func	func_800C7594		unnamed			2			
-ovl2	0x800C75A4	func	func_800C75A4		unnamed			3			
-ovl2	0x800C75C4	func	func_800C75C4		unnamed			2			
-ovl2	0x800C76C8	func	func_800C76C8		unnamed			3			
-ovl2	0x800C82C8	func	func_800C82C8		unnamed			2			
-ovl2	0x800C85B4	func	func_800C85B4		unnamed			9			
-ovl2	0x800C8604	func	func_800C8604		unnamed			7			
-ovl2	0x800C8630	func	func_800C8630		unnamed			3			
-ovl2	0x800C8644	func	func_800C8644		unnamed			2			
-ovl2	0x800C8834	func	func_800C8834		unnamed			3			
-ovl2	0x800C8854	func	func_800C8854		unnamed			6			
-ovl2	0x800C88AC	func	func_800C88AC		unnamed			2			
-ovl2	0x800C88F8	func	func_800C88F8		unnamed			3			
-ovl2	0x800C890C	func	func_800C890C		unnamed			3			
-ovl2	0x800C8A88	func	func_800C8A88		unnamed			2			
-ovl2	0x800C8B50	func	func_800C8B50		unnamed			3			
-ovl2	0x800C8B74	func	func_800C8B74		unnamed			3			
-ovl2	0x800C8BB8	func	func_800C8BB8		unnamed			3			
-ovl2	0x800C8BD4	func	func_800C8BD4		unnamed			3			
-ovl2	0x800C8E50	func	func_800C8E50		unnamed			23			
-ovl2	0x800C9730	func	func_800C9730		unnamed			6			
-ovl2	0x800C9C24	func	func_800C9C24		unnamed			3			
-ovl2	0x800CA34C	func	func_800CA34C		unnamed			4			
-ovl2	0x800CA48C	func	func_800CA48C		unnamed			3			
-ovl2	0x800CA5D8	func	func_800CA5D8		unnamed			2			
-ovl2	0x800CA710	func	func_800CA710		unnamed			4			
-ovl2	0x800CAAA8	func	func_800CAAA8		unnamed			2			
-ovl2	0x800CB164	func	func_800CB164		unnamed			3			
-ovl2	0x800CC980	func	func_800CC980		unnamed			12			
-ovl2	0x800CD2A8	func	func_800CD2A8		unnamed			3			
-ovl2	0x800CDF24	func	func_800CDF24		unnamed			2			
-ovl2	0x800CDFCC	func	func_800CDFCC		unnamed			2			
-ovl2	0x800CE8E4	func	func_800CE8E4		unnamed			2			
-ovl2	0x800CE91C	func	func_800CE91C		unnamed			2			
-ovl2	0x800CE958	func	func_800CE958		unnamed			5			
-ovl2	0x800CEA8C	func	func_800CEA8C		unnamed			3			
+ovl2	0x800C67BC	func	func_800C67BC	InitRingEntries	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C7594	func	func_800C7594	SetBossCounter	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C75A4	func	func_800C75A4	SetBossValue	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C75C4	func	func_800C75C4	SetBossObject	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C76C8	func	func_800C76C8	EnemyAiHub	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C82C8	func	func_800C82C8	FindNearestEnemy	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C85B4	func	func_800C85B4	IsEnemyDeadOrMissing	proposed			9		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8604	func	func_800C8604	GetEnemyActivityFlag	proposed			7		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8630	func	func_800C8630	GetEnemyRecordValue	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8644	func	func_800C8644	PickLockOnTarget	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8834	func	func_800C8834	IsSlotObjectFlag1000Clear	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8854	func	func_800C8854	IsBossType	proposed			6		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C88AC	func	func_800C88AC	IsEnemyRecordMarkNot27	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C88F8	func	func_800C88F8	GetSlotObjectFlag5A	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C890C	func	func_800C890C	FindNearestOtherEnemy	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8A88	func	func_800C8A88	PlayRandomEnemySound	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8B50	func	func_800C8B50	IsSlotEnemyType37	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8B74	func	func_800C8B74	IsEnemyRecordMark39	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8BB8	func	func_800C8BB8	IsObjectType37	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8BD4	func	func_800C8BD4	IsEnemyType21Or22	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8E50	func	func_800C8E50	ApplyHit	proposed			23		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C9730	func	func_800C9730	FindObjectInBox	proposed			6		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C9C24	func	func_800C9C24	TestWeaponSwingHit	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA34C	func	func_800CA34C	FindObjectNearPoint	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA48C	func	func_800CA48C	FindEnemyNearPoint	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA5D8	func	func_800CA5D8	InitParticlePool	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA710	func	func_800CA710	AllocParticle	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CAAA8	func	func_800CAAA8	DrawParticleChain	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB164	func	func_800CB164	UpdateParticleChain	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC980	func	func_800CC980	CreateEffectEmitter	proposed			12		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD2A8	func	func_800CD2A8	BreakModelIntoDebris	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CDF24	func	func_800CDF24	CreateMuzzleFlash	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CDFCC	func	func_800CDFCC	EndMuzzleFlash	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE8E4	func	func_800CE8E4	AllocTrailBuffer	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE91C	func	func_800CE91C	FreeTrailBuffer	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE958	func	func_800CE958	AddTrailSegment	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CEA8C	func	func_800CEA8C	DrawTrail	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B6A4	func	func_8009B6A4	ResetNearClipIfMatches	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B6E0	func	func_8009B6E0	RandomByteInRange	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B7B4	func	func_8009B7B4	UpdateScreenFlash	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009B8D0	func	func_8009B8D0	SetMinimapNibble	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009BC20	func	func_8009BC20	UpdateMinimapScroll	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009BCB4	func	func_8009BCB4	StartMinimapScroll	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009BCD0	func	func_8009BCD0	DrawMinimapDisc	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009BFB4	func	func_8009BFB4	DrawHudQuadRow	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009C068	func	func_8009C068	DrawHudBoxFrame	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009C3DC	func	func_8009C3DC	AddHudTexturedQuad	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009C510	func	func_8009C510	DrawHudBar	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009C8B0	func	func_8009C8B0	DrawHudClock	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CA70	func	func_8009CA70	DrawHudPictures	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CBC0	func	func_8009CBC0	DrawHudClockAndBoxes	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CD04	func	func_8009CD04	DrawSlidingTitle	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CDA0	func	func_8009CDA0	DrawHudFrameSlideIn	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009CEC0	func	func_8009CEC0	DrawHudCounters	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009D0E8	func	func_8009D0E8	DrawHudGauge	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009D3FC	func	func_8009D3FC	SelectHudMessageColours	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009D494	func	func_8009D494	UpdatePlayerHudGauge	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009D6F8	func	func_8009D6F8	DrawHudBoxFrames	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009D9CC	func	func_8009D9CC	DrawHudPictureScaled	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009E4D8	func	func_8009E4D8	DrawGadgetCarousel	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EA08	func	func_8009EA08	DrawSelectedEntryText	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EAB4	func	func_8009EAB4	DrawSelectedEntryValueText	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EB78	func	func_8009EB78	ClearMenuEntryFields	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EBB8	func	func_8009EBB8	CountVisibleMenuEntries	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EC08	func	func_8009EC08	FindMenuEntry	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EC6C	func	func_8009EC6C	FindHudItem	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009ECCC	func	func_8009ECCC	SetHudItemValue	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009ED34	func	func_8009ED34	RefreshHudItemLists	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EE1C	func	func_8009EE1C	ResetPaneSelection	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009EE50	func	func_8009EE50	DrawPanelDescription	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F03C	func	func_8009F03C	DrawGadgetSelectionScreen	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F348	func	func_8009F348	StepPaneKeyRepeat	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F3CC	func	func_8009F3CC	ClearPaneKeyRepeat	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F3D4	func	func_8009F3D4	UpdatePane	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F548	func	func_8009F548	UpdatePaneWithText1	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F580	func	func_8009F580	UpdatePaneWithText0	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F5B8	func	func_8009F5B8	ScrollPanePrevious	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F5E4	func	func_8009F5E4	ScrollPaneNext	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F610	func	func_8009F610	SelectGadgetItem	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F6A8	func	func_8009F6A8	ToggleGadgetSelection	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F728	func	func_8009F728	CloseGadgetScreen	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F768	func	func_8009F768	StartGadgetPanelSlideOut	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F7B4	func	func_8009F7B4	OnOtherPanelClosed	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F834	func	func_8009F834	StartOtherPanelSlide	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F85C	func	func_8009F85C	ShowSecondListMenu	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F884	func	func_8009F884	StartSecondListSlide	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F8AC	func	func_8009F8AC	ShowFirstListMenu	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F8D4	func	func_8009F8D4	StartFirstListSlide	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F8FC	func	func_8009F8FC	ShowThirdMenu	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F924	func	func_8009F924	StartThirdMenuSlide	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009F94C	func	func_8009F94C	DrawTiledBackdrop	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009FCB4	func	func_8009FCB4	MoveBackdropLight	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x8009FEC8	func	func_8009FEC8	DrawGadgetInfoWindow	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A033C	func	func_800A033C	DrawSpinningModel	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0450	func	func_800A0450	StartSpinningModel	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A046C	func	func_800A046C	DrawHudItemName	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A05B8	func	func_800A05B8	DrawHudSliderRow	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A07AC	func	func_800A07AC	ActivateMainPauseMenu	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A07D4	func	func_800A07D4	ActivateSoundSubMenu	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0814	func	func_800A0814	DrawSoundOptionHelp	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A08CC	func	func_800A08CC	PauseMenuAction	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0A9C	func	func_800A0A9C	ChangeSliderVolume	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0BA0	func	func_800A0BA0	SliderStepUp	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0BC0	func	func_800A0BC0	SliderStepDown	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0BE0	func	func_800A0BE0	CompareScriptValues	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0C5C	func	func_800A0C5C	ScriptIllegalOpcode	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0C64	func	func_800A0C64	ScriptDebugMarker	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0C6C	func	func_800A0C6C	ScriptPressKey	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0C8C	func	func_800A0C8C	ScriptWaitVarCompare	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0CD8	func	func_800A0CD8	ScriptTerminateIfVar	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0D24	func	func_800A0D24	ScriptTerminateIfVarVar	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0D8C	func	func_800A0D8C	ScriptWaitFlag	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0DF4	func	func_800A0DF4	ScriptTerminateIfFlag	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0E5C	func	func_800A0E5C	ScriptLoopBegin	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0EAC	func	func_800A0EAC	ScriptLoopEnd	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0F6C	func	func_800A0F6C	ScriptWaitTenths	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A0FB8	func	func_800A0FB8	ScriptWaitSeconds	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A100C	func	func_800A100C	ScriptWaitFrames	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1058	func	func_800A1058	ScriptVarAdd	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1084	func	func_800A1084	ScriptVarAddVars	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A10BC	func	func_800A10BC	ScriptVarRandom	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1118	func	func_800A1118	ScriptVarSub	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1144	func	func_800A1144	ScriptVarSet	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1160	func	func_800A1160	ScriptVarCopy	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1188	func	func_800A1188	ScriptSetFlag	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A11C0	func	func_800A11C0	ScriptClearFlag	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A11FC	func	func_800A11FC	ScriptToggleFlag	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1278	func	func_800A1278	ScriptStartEvent	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A12B0	func	func_800A12B0	ScriptDisableEvent	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A12D8	func	func_800A12D8	ScriptStopEvent	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A13F0	func	func_800A13F0	JumpToScriptLine	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A144C	func	func_800A144C	ScriptGotoEvent	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1470	func	func_800A1470	ScriptIfVarEqualGoto	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A14E8	func	func_800A14E8	ScriptIfVarNotEqualGoto	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1568	func	func_800A1568	ScriptIfFlagSetGoto	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A15FC	func	func_800A15FC	ScriptIfFlagClearGoto	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1688	func	func_800A1688	ScriptGotoEventIfFlag	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1718	func	func_800A1718	ScriptStartAnim	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1774	func	func_800A1774	ScriptForceAnim	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A17D0	func	func_800A17D0	ScriptSetFrame	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1838	func	func_800A1838	ScriptAnimPowerAdd	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A18D4	func	func_800A18D4	ScriptAnimPowerSub	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1994	func	func_800A1994	ResolveAnimPower	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1A24	func	func_800A1A24	ScriptAnimPowerSet	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1B80	func	func_800A1B80	ScriptSetFrameRandomWait	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1C64	func	func_800A1C64	ScriptResetAnim	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1C98	func	func_800A1C98	ScriptFullDebugging	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A1EF0	func	func_800A1EF0	ScriptSlotCallback	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A20B8	func	func_800A20B8	StartAnimLoopScript	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2328	func	func_800A2328	StartScriptInAllPieces	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2508	func	func_800A2508	ClearScriptVars	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2548	func	func_800A2548	ClearScriptFlags	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2714	func	func_800A2714	FinishCurrentMission	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2778	func	func_800A2778	StartMission	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A28B0	func	func_800A28B0	GetMissionLevelTableByte	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A29E4	func	func_800A29E4	StoreClockInLevelRecord	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2A68	func	func_800A2A68	AdvanceGameClock	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3218	func	func_800A3218	ShuffleLevelTable	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A395C	func	func_800A395C	SetRoundStateFlags	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A39A0	func	func_800A39A0	ScriptSetRoundStateFlags	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A39C0	func	func_800A39C0	ScriptEnterState7	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A39E8	func	func_800A39E8	ScriptWaitLevelState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3CB0	func	func_800A3CB0	CopyGameProgress	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3E50	func	func_800A3E50	DrawSkyScenery	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A40AC	func	func_800A40AC	DrawScrollingBackground	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A4270	func	func_800A4270	UpdateWipeBarHeight	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A42B8	func	func_800A42B8	UpdateWipeBarPosition	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B33C8	func	func_800B33C8	AppendByteToBuffer	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B33F0	func	func_800B33F0	FindByteInBuffer	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3448	func	func_800B3448	CollectDoorDirections	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B39E8	func	func_800B39E8	GetPlayerModelTables	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3ACC	func	func_800B3ACC	FillObjectVertexCache	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3F18	func	func_800B3F18	ClearObjectVertexCache	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B42F0	func	func_800B42F0	FindNearestCacheVertex	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B4384	func	func_800B4384	PullPointTowards	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B44EC	func	func_800B44EC	StepRopeVertex	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B46F0	func	func_800B46F0	DragRopeToBodyModel	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B47B4	func	func_800B47B4	DragRopeToModelEntry0	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B4FD8	func	func_800B4FD8	ClothHelperState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B53CC	func	func_800B53CC	ScriptSetTriggerRepeat	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B540C	func	func_800B540C	SwitchOnMapLight	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B5540	func	func_800B5540	SwitchOffMapLight	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B56FC	func	func_800B56FC	ScriptMapLightPowerAdd	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B5774	func	func_800B5774	ScriptMapLightPowerSub	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B57EC	func	func_800B57EC	ScriptMapLightPowerSet	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B58A0	func	func_800B58A0	StepLightRecords	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B61EC	func	func_800B61EC	AllocLightFlash	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B62D0	func	func_800B62D0	UpdateLightFlashes	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B637C	func	func_800B637C	ClearLightFlashes	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B63B4	func	func_800B63B4	StartCellLightFlashes	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B65A0	func	func_800B65A0	IsPointInBox	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B6634	func	func_800B6634	GetPlayerIfInHitBox	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B67AC	func	func_800B67AC	ApplyPickupToPlayer	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7448	func	func_800B7448	RemapPickupIdByRound	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B754C	func	func_800B754C	GivePickupRecord	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B75A8	func	func_800B75A8	ClampObjectHeight	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7620	func	func_800B7620	PickupLogicState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B784C	func	func_800B784C	HoveringPickupState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7960	func	func_800B7960	FallingPickupState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7A40	func	func_800B7A40	CreatePickupObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7E18	func	func_800B7E18	IsValidPickupIndex	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7E40	func	func_800B7E40	ScriptPickupActivityAdd	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7F14	func	func_800B7F14	ScriptPickupActivitySub	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7FC4	func	func_800B7FC4	ScriptPickupActivitySet	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B80A0	func	func_800B80A0	ScriptMovePickupNearby	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B81F8	func	func_800B81F8	TestPickupEntry	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8268	func	func_800B8268	ScriptWaitPickupTest	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B82F4	func	func_800B82F4	ScriptBranchPickupTest	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8388	func	func_800B8388	ScriptGivePickup	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B84F8	func	func_800B84F8	GetShotDamageIndex	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8520	func	func_800B8520	InitSlotObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8558	func	func_800B8558	ApplyHitRecord	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B88B8	func	func_800B88B8	ParticleGreyPuff	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B89B8	func	func_800B89B8	ParticleBrightSpark	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8AD0	func	func_800B8AD0	ParticleFlash	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8B6C	func	func_800B8B6C	ParticleShrinkingSmoke	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8C64	func	func_800B8C64	ParticleGlow	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8D68	func	func_800B8D68	IsSlotKindListed	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8DB4	func	func_800B8DB4	InitParticleAngle	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8DF8	func	func_800B8DF8	ParticleExpandingRing	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8E88	func	func_800B8E88	ResetEffectCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8E98	func	func_800B8E98	GetEffectCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8EFC	func	func_800B8EFC	DecrementEffectCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8F50	func	func_800B8F50	ParticleRingFlash1	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8FD0	func	func_800B8FD0	ParticleRingFlash2	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B905C	func	func_800B905C	ParticleRingFlash3	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B90EC	func	func_800B90EC	ParticleRingFlash4	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B916C	func	func_800B916C	SetParticleColour	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9198	func	func_800B9198	CopyParticleColour	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B91D0	func	func_800B91D0	ParticleSparkle	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B933C	func	func_800B933C	ParticleBurstFlash	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B93C8	func	func_800B93C8	ParticleSparkleDrift	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9518	func	func_800B9518	ParticleSparkleShortLife	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B957C	func	func_800B957C	ParticleSparkleLarge	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B95E0	func	func_800B95E0	ParticleSparkleSmall	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9644	func	func_800B9644	ParticleShrinkingSparkle	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B97CC	func	func_800B97CC	ParticleFadingSpark	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9898	func	func_800B9898	ParticleFallingEmber	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B99D0	func	func_800B99D0	ParticleLargeFallingEmber	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9B68	func	func_800B9B68	ParticleAnimatedSprite	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9C3C	func	func_800B9C3C	ParticleInitOnly	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9C60	func	func_800B9C60	ParticleSpinningSprite	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9D00	func	func_800B9D00	AllocActorParticle	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9D68	func	func_800B9D68	DrawActorParticles	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B9DFC	func	func_800B9DFC	ThrownProjectileState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BA058	func	func_800BA058	SteerHomingProjectile	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BA4CC	func	func_800BA4CC	AddPlayerStatusEffect	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BA50C	func	func_800BA50C	HomingMissileState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BAA8C	func	func_800BAA8C	SimpleProjectileState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BAC00	func	func_800BAC00	SparkBurstState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BAE50	func	func_800BAE50	PlayerChargeAuraState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BB1A0	func	func_800BB1A0	SeekingProjectileState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BB554	func	func_800BB554	LightningState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BB9E4	func	func_800BB9E4	ShortLivedProjectileState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BBB64	func	func_800BBB64	PlayThrowSoundOncePerTick	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BBBB4	func	func_800BBBB4	StepBouncingObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BBFD0	func	func_800BBFD0	TimedExplosionState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BC264	func	func_800BC264	SparkRingState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BC48C	func	func_800BC48C	ParticleRandomSpeck	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BC510	func	func_800BC510	SpiralSparkEmitterState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BC780	func	func_800BC780	DrainBeamState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BCADC	func	func_800BCADC	FindObjectInViewCone	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BCC48	func	func_800BCC48	GuidedProjectileState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BD238	func	func_800BD238	BouncingThrownObjectState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BD428	func	func_800BD428	HitOrAlertAllEnemies	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BD624	func	func_800BD624	BouncingThrownObjectState2	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BD78C	func	func_800BD78C	HeldBeamWeaponState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BE3E4	func	func_800BE3E4	FindTargetForObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800BE614	func	func_800BE614	EmptyOvl2Function	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C604C	func	func_800C604C	AddGraphNeighbour	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C60D4	func	func_800C60D4	MakeNodeGraphSymmetric	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C625C	func	func_800C625C	EnemyRecordExists	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C626C	func	func_800C626C	ScriptEnemyActivityAdd	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6340	func	func_800C6340	ScriptEnemyActivitySub	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C63F0	func	func_800C63F0	ScriptEnemyActivitySet	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C64CC	func	func_800C64CC	ScriptMoveEnemyToScriptObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6588	func	func_800C6588	TestEnemyRecord	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C65FC	func	func_800C65FC	ScriptWaitEnemyTest	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6688	func	func_800C6688	ScriptBranchEnemyTest	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6714	func	func_800C6714	ScriptRemoveAllEnemies	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C679C	func	func_800C679C	InitRingEntry	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6800	func	func_800C6800	InitEnemyObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6AA4	func	func_800C6AA4	IsOtherObjectFlagged	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6B58	func	func_800C6B58	EnemyHitState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C6FEC	func	func_800C6FEC	UpdateEnemyTimers	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C722C	func	func_800C722C	IsEnemyModelNotReady	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C72C0	func	func_800C72C0	ReleaseEnemyBlock	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C7318	func	func_800C7318	CreateEnemyBlock	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C73B4	func	func_800C73B4	TriggerEnemyAlert	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C7480	func	func_800C7480	EndEnemyAttackReady	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C74F4	func	func_800C74F4	CleanupBossHelper	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C7584	func	func_800C7584	GetBossCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C75B4	func	func_800C75B4	GetBossValue	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C75D4	func	func_800C75D4	GetBossObject	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C75E4	func	func_800C75E4	CountPlayerPush	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C766C	func	func_800C766C	MarkEnemyInRound2	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8250	func	func_800C8250	GetScaledEnemyHealth	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8370	func	func_800C8370	RemoveEnemySlot	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8428	func	func_800C8428	SpawnBossProjectileEffect	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8528	func	func_800C8528	IsValidMeleeTarget	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8BF8	func	func_800C8BF8	ClampEnemyCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8C1C	func	func_800C8C1C	GetEnemyCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8C2C	func	func_800C8C2C	IncrementEnemyCounter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8C48	func	func_800C8C48	ScaleDamageByLevelRecord	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C8D64	func	func_800C8D64	MarkObjectHitByExplosion	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C90DC	func	func_800C90DC	ComputeDamageFalloff	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C95BC	func	func_800C95BC	BuildCollisionBox	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C9A64	func	func_800C9A64	FindObjectByBodyCapsules	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA040	func	func_800CA040	TestEnemyAttackOnPlayer	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA214	func	func_800CA214	TestPlayerAttackOnEnemies	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA640	func	func_800CA640	FreeParticleChain	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA6B0	func	func_800CA6B0	ClearParticleList	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CA7D4	func	func_800CA7D4	InitParticleFromEmitter	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CAC60	func	func_800CAC60	DrawParticleQuads	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CAFD4	func	func_800CAFD4	DrawFadingParticleSprites	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB338	func	func_800CB338	AgeParticleChain	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB358	func	func_800CB358	PlayEffectSoundAt	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB3A0	func	func_800CB3A0	ParticleEmitterState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB540	func	func_800CB540	MapParticleEmitterState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB788	func	func_800CB788	InitGreyPuff	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB828	func	func_800CB828	ParticleFirePuff	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CB938	func	func_800CB938	ParticleSmokePuff	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBA04	func	func_800CBA04	ParticleQuickPuff	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBAB8	func	func_800CBAB8	ParticleRisingDust	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBBB4	func	func_800CBBB4	ParticleExpandingRingBase	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBC60	func	func_800CBC60	ParticleExpandingRingTex13	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBC84	func	func_800CBC84	ParticleExpandingRingTex15	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBCA8	func	func_800CBCA8	ParticleExpandingRingTex14	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBCCC	func	func_800CBCCC	ParticleExpandingRingTex18	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBCF0	func	func_800CBCF0	ParticleFlicker	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBDBC	func	func_800CBDBC	ParticleFallingSpark	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CBF0C	func	func_800CBF0C	ParticleSmokeRing	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC008	func	func_800CC008	ParticleTumblingDebris	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC158	func	func_800CC158	ParticleRingFlashTex13	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC1F4	func	func_800CC1F4	ParticleBigRingFlash	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC288	func	func_800CC288	ParticleBigRingFlashA	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC2AC	func	func_800CC2AC	ParticleBigRingFlashB	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC2D0	func	func_800CC2D0	ParticleBigRingFlashC	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC2F4	func	func_800CC2F4	ParticleBigRingFlashTex43	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC318	func	func_800CC318	ParticleEmber	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC428	func	func_800CC428	ParticleGlowingEmber	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC564	func	func_800CC564	ParticleSpinningChip	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC6A4	func	func_800CC6A4	ParticleHotEmber	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CC724	func	func_800CC724	SmokeEmitterState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CCA98	func	func_800CCA98	ParticleSparkShower	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CCBF8	func	func_800CCBF8	ParticleRisingWisp	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CCD08	func	func_800CCD08	ParticleSparkShowerBlue	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CCD68	func	func_800CCD68	ParticleSparkShowerFolded	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CCE08	func	func_800CCE08	DebrisCloudState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CCE9C	func	func_800CCE9C	CreateDebrisParticle	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD128	func	func_800CD128	SpawnDebrisCloud	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD2DC	func	func_800CD2DC	BreakObjectIntoDebris	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD3E4	func	func_800CD3E4	DrawScreenQuad	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD558	func	func_800CD558	DrawFlareSpiral	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD850	func	func_800CD850	DrawFlareAtWorldPos	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD93C	func	func_800CD93C	ParticleShrinkFade	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CD9C0	func	func_800CD9C0	MuzzleFlashState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE06C	func	func_800CE06C	ParticleShrinkFade2	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE0D0	func	func_800CE0D0	WeaponGlowState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE304	func	func_800CE304	ParticleBrightFlicker	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE404	func	func_800CE404	OrbitingSparksState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE5FC	func	func_800CE5FC	CreateOrbitingSparks	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE678	func	func_800CE678	EndOrbitingSparks	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE718	func	func_800CE718	PlayerGlowState	proposed					named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800CE87C	func	func_800CE87C	CreatePlayerGlow	proposed					named from the C description of the ported function (2026-11-18 pass)	
 ovl2	0x800CF09C	data	D_800CF09C		unnamed		include/ovl2.h	4			
 ovl2	0x800CF0A0	data	D_800CF0A0	PlayerWord	proposed		include/ovl2.h	5		guess; word stored by SetPlayerWord (original name unknown, original style)	
 ovl2	0x800CF0A2	data	D_800CF0A2	PlayerFlagWord	proposed		include/ovl2.h	7		guess; flag word of the player (original name unknown, original style)	
@@ -3427,59 +3755,59 @@ ovl6	0x80018BB0	data	D_80018BB0	SaveIconFrame2	proposed		include/ovl6.h	3		guess
 ovl6	0x80018C30	data	D_80018C30		unnamed		include/ovl6.h	2			
 ovl6	0x80018C50	data	D_80018C50	SaveMessageTexts	proposed		include/ovl6.h	3		guess; C comment: message texts of save / load results (original name unknown, original style)	
 ovl6	0x80018C9C	data	D_80018C9C	SlotLabels	proposed		include/ovl6.h	4		guess; C comment: three slot labels of 32 bytes (original name unknown, original style)	
-ovl?	0x8009B620	func	func_8009B620		unnamed			1			
-ovl?	0x800A2130	func	func_800A2130		unnamed			6			
-ovl?	0x800A21C4	func	func_800A21C4		unnamed			2			
-ovl?	0x800A2264	func	func_800A2264		unnamed			2			
-ovl?	0x800A286C	func	func_800A286C		unnamed			1			
-ovl?	0x800A28EC	func	func_800A28EC		unnamed			3			
-ovl?	0x800A2930	func	func_800A2930		unnamed			9			
-ovl?	0x800A3190	func	func_800A3190		unnamed			2			
-ovl?	0x800A31C0	func	func_800A31C0		unnamed			4			
-ovl?	0x800A3E10	func	func_800A3E10		unnamed			2			
-ovl?	0x800A3E30	func	func_800A3E30		unnamed			2			
-ovl?	0x800B3094	func	func_800B3094		unnamed			8			
-ovl?	0x800B32D4	func	func_800B32D4		unnamed			2			
-ovl?	0x800B3560	func	func_800B3560		unnamed			1			
-ovl?	0x800B3740	func	func_800B3740		unnamed			1			
-ovl?	0x800B3804	func	func_800B3804		unnamed			2			
-ovl?	0x800B3858	func	func_800B3858		unnamed			2			
-ovl?	0x800B38A4	func	func_800B38A4		unnamed			3			
-ovl?	0x800B38FC	func	func_800B38FC		unnamed			1			
-ovl?	0x800B3E90	func	func_800B3E90		unnamed			3			
-ovl?	0x800B560C	func	func_800B560C		unnamed			2			
-ovl?	0x800B6040	func	func_800B6040		unnamed			8			
-ovl?	0x800B7C9C	func	func_800B7C9C		unnamed			2			
-ovl?	0x800B7D14	func	func_800B7D14		unnamed			1			
-ovl?	0x800B8EA8	func	func_800B8EA8		unnamed			3			
-ovl?	0x800BDDD4	func	func_800BDDD4		unnamed			13			
-ovl?	0x800BE5E0	func	func_800BE5E0		unnamed			7			
-ovl?	0x800BE61C	func	func_800BE61C		unnamed			1			
-ovl?	0x800BE754	func	func_800BE754		unnamed			1			
-ovl?	0x800C61D0	func	func_800C61D0		unnamed			2			
-ovl?	0x800C82C8	func	func_800C82C8		unnamed			1			
-ovl?	0x800C85B4	func	func_800C85B4		unnamed			6			
-ovl?	0x800C8604	func	func_800C8604		unnamed			2			
-ovl?	0x800C8630	func	func_800C8630		unnamed			4			
-ovl?	0x800C8834	func	func_800C8834		unnamed			1			
-ovl?	0x800C8854	func	func_800C8854		unnamed			2			
-ovl?	0x800C88AC	func	func_800C88AC		unnamed			1			
-ovl?	0x800C88F8	func	func_800C88F8		unnamed			1			
-ovl?	0x800C890C	func	func_800C890C		unnamed			4			
-ovl?	0x800C8B50	func	func_800C8B50		unnamed			1			
-ovl?	0x800C8B74	func	func_800C8B74		unnamed			1			
-ovl?	0x800C8BB8	func	func_800C8BB8		unnamed			1			
-ovl?	0x800C8BD4	func	func_800C8BD4		unnamed			1			
-ovl?	0x800C8E50	func	func_800C8E50		unnamed			5			
-ovl?	0x800C9120	func	func_800C9120		unnamed			8			
-ovl?	0x800C9730	func	func_800C9730		unnamed			6			
-ovl?	0x800CA34C	func	func_800CA34C		unnamed			9			
-ovl?	0x800CA48C	func	func_800CA48C		unnamed			2			
-ovl?	0x800CC980	func	func_800CC980		unnamed			7			
-ovl?	0x800CD2A8	func	func_800CD2A8		unnamed			13			
-ovl?	0x800CDF24	func	func_800CDF24		unnamed			2			
-ovl?	0x800CDFCC	func	func_800CDFCC		unnamed			2			
-ovl?	0x800CE958	func	func_800CE958		unnamed			1			
+ovl?	0x8009B620	func	func_8009B620	IsActorIdListed	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800A2130	func	func_800A2130	StartObjectScript	proposed			6		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A21C4	func	func_800A21C4	StartPieceAnimationLoops	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A2264	func	func_800A2264	StartPieceScripts	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800A286C	func	func_800A286C	GetCurrentMissionLevel	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A28EC	func	func_800A28EC	GetMissionTableByte	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800A2930	func	func_800A2930	LookupLevelPair	proposed			9		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3190	func	func_800A3190	UpdateLevelState	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800A31C0	func	func_800A31C0	IsInMissionProgressWindow	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3E10	func	func_800A3E10	LoadGameProgress	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800A3E30	func	func_800A3E30	SaveGameProgress	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B3094	func	func_800B3094	FindNearestVisibleObject	proposed			8		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B32D4	func	func_800B32D4	IsCellTypeInDirection	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B3560	func	func_800B3560	PlaceObjectOnSpawnPoint	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B3740	func	func_800B3740	NotifyPlayerOfSlotTarget	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3804	func	func_800B3804	ReplaceHelperObject	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B3858	func	func_800B3858	FreeHelperObject	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B38A4	func	func_800B38A4	UpdateHelperObject	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B38FC	func	func_800B38FC	CreateHelperObject	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B3E90	func	func_800B3E90	GetObjectFacingAngle	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B560C	func	func_800B560C	UpdatePieceLights	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B6040	func	func_800B6040	BlendGlobalLights	proposed			8		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B7C9C	func	func_800B7C9C	SpawnPiecePickups	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800B7D14	func	func_800B7D14	SpawnDeferredPickup	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800B8EA8	func	func_800B8EA8	TryIncrementEffectCounter	proposed			3		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800BDDD4	func	func_800BDDD4	SpawnProjectile	proposed			13		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800BE5E0	func	func_800BE5E0	MapEventIdToIndex	proposed			7		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800BE61C	func	func_800BE61C	ChangeEventCounter	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800BE754	func	func_800BE754	ChangeEventRecordCounter	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C61D0	func	func_800C61D0	InitWorldAfterLoad	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C82C8	func	func_800C82C8	FindNearestEnemy	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C85B4	func	func_800C85B4	IsEnemyDeadOrMissing	proposed			6		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8604	func	func_800C8604	GetEnemyActivityFlag	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8630	func	func_800C8630	GetEnemyRecordValue	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8834	func	func_800C8834	IsSlotObjectFlag1000Clear	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8854	func	func_800C8854	IsBossType	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C88AC	func	func_800C88AC	IsEnemyRecordMarkNot27	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C88F8	func	func_800C88F8	GetSlotObjectFlag5A	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C890C	func	func_800C890C	FindNearestOtherEnemy	proposed			4		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8B50	func	func_800C8B50	IsSlotEnemyType37	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8B74	func	func_800C8B74	IsEnemyRecordMark39	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8BB8	func	func_800C8BB8	IsObjectType37	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8BD4	func	func_800C8BD4	IsEnemyType21Or22	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C8E50	func	func_800C8E50	ApplyHit	proposed			5		named from the C description of the ported function (2026-11-18 pass)	
+ovl2	0x800C9120	func	func_800C9120	ApplyAreaDamage	proposed			8		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800C9730	func	func_800C9730	FindObjectInBox	proposed			6		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CA34C	func	func_800CA34C	FindObjectNearPoint	proposed			9		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CA48C	func	func_800CA48C	FindEnemyNearPoint	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CC980	func	func_800CC980	CreateEffectEmitter	proposed			7		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CD2A8	func	func_800CD2A8	BreakModelIntoDebris	proposed			13		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CDF24	func	func_800CDF24	CreateMuzzleFlash	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CDFCC	func	func_800CDFCC	EndMuzzleFlash	proposed			2		named from the C description of the ported function (2026-11-18 pass)	
+ovl?	0x800CE958	func	func_800CE958	AddTrailSegment	proposed			1		named from the C description of the ported function (2026-11-18 pass)	
 types		type	Actor	Actor	proposed		include/ovl2.h	338		keep: own type name, already PascalCase (revisit once the purpose is clearer)	
 types		type	ActorDef	ActorDef	proposed		include/ovl2.h	24		keep: own type name, already PascalCase (revisit once the purpose is clearer)	
 types		type	AssetEntry	AssetEntry	proposed		include/game.h	71		keep: own type name, already PascalCase (revisit once the purpose is clearer)	

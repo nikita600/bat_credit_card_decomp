@@ -765,7 +765,7 @@ void RecordButtonHandler(u8 *a)
 
 /* Touch test of the record behind `a` (f14): when the pad function accepts it, kind-2 records always count, others
  * count when the cursor (f540 + 0x60, f542 + 0x30) is within 100 pixels of the record's position (GetEventMapPosition);
- * a hit sets bit 15 of the record (also when GameFlags has bit 2 set, or func_800A2930 accepts it) and resets the
+ * a hit sets bit 15 of the record (also when GameFlags has bit 2 set, or LookupLevelPair accepts it) and resets the
  * message state. */
 // 0x80011EB8
 void RecordTouchTest(u8 *a)
@@ -800,7 +800,7 @@ void RecordTouchTest(u8 *a)
         if (GameFlags & 4) {
             *(u16 *)rec |= 0x8000;
         }
-        if ((u16)func_800A2930(rec[3], (u16 *)&pt[2], (u16 *)&pt[3])) {
+        if ((u16)LookupLevelPair(rec[3], (u16 *)&pt[2], (u16 *)&pt[3])) {
             *(u16 *)rec |= 0x8000;
         }
         ResetMessageState();
@@ -1324,7 +1324,7 @@ void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
     }
 }
 
-/* Tells whether the record kind `id` is one with a picture (id must be known to func_800BE5E0 and flagged in
+/* Tells whether the record kind `id` is one with a picture (id must be known to MapEventIdToIndex and flagged in
  * D_800D28A0, and be one of 1..5, 11, 12, 16, 23, 25). */
 // 0x80013180
 int RecordKindHasPicture(u32 id)
@@ -1332,7 +1332,7 @@ int RecordKindHasPicture(u32 id)
     u16 r;
 
     id = (u16)id;
-    r = func_800BE5E0(id);
+    r = MapEventIdToIndex(id);
     if (r < 0x100 && D_800D28A0[r] != 0 && id < 0x1A) {
         switch (id) {
         case 1: case 2: case 3: case 4: case 5: case 11: case 12: case 16: case 23: case 25:
@@ -1435,7 +1435,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
 
             s2str = *(char **)((u8 *)BC + 0x8DD4 + idx * 4);
             if (((*(u16 *)rec >> 9) & 7) == 6) {
-                u16 r0 = func_800BE5E0(rec[2]);
+                u16 r0 = MapEventIdToIndex(rec[2]);
 
                 if ((u16)RecordKindHasPicture(rec[2])) {
                     sprintf(buf, D_80010194, s2str, D_80071FC4, D_800D28A0[r0]);
@@ -1519,7 +1519,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x800;
-    r2930 = func_800A2930(rec[3], &BC->f14, &BC->f16);
+    r2930 = LookupLevelPair(rec[3], &BC->f14, &BC->f16);
     switch (mode) {
     case 5:
         if (BC->f1E == 0) {

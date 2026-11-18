@@ -1,5 +1,5 @@
 """difftest setups for the map script interpreter of src/reimpl/ovl2/ovl2_text_8009B620.c (OVERLAY2 0x800A0BE0-0x800A2548:
-command handlers, HandleGameCommands, event start helpers, mission state), run with `difftest.py -m ovl2`.
+command handlers, ScriptSlotState, event start helpers, mission state), run with `difftest.py -m ovl2`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
@@ -242,7 +242,7 @@ def handler_stop(ctx):
 
 
 def interp(ctx):
-    """HandleGameCommands(slot): a script of random commands, handler table pointing at a callback stub with random
+    """ScriptSlotState(slot): a script of random commands, handler table pointing at a callback stub with random
     result codes, all wait / park states."""
     rng = ctx.rng
     handler(ctx)
@@ -270,7 +270,7 @@ def interp(ctx):
 
 
 def interp_cb(ctx):
-    """func_800A1EF0(slot): the map word of the script's cell (low nibble 0xF = no piece)."""
+    """ScriptSlotCallback(slot): the map word of the script's cell (low nibble 0xF = no piece)."""
     interp(ctx)
     rng = ctx.rng
     s = ctx.r32(ctx.args[1] + 0x38)
@@ -281,7 +281,7 @@ def interp_cb(ctx):
 
 
 def start(ctx):
-    """func_800A1F50(piece, queue, n, pos, anim)."""
+    """StartPieceScript(piece, queue, n, pos, anim)."""
     rng = ctx.rng
     _vars(ctx)
     _new_slot(ctx)
@@ -297,14 +297,14 @@ def start(ctx):
 
 
 def start_anim(ctx):
-    """func_800A20B8(piece, queue, idx)."""
+    """StartAnimLoopScript(piece, queue, idx)."""
     start(ctx)
     rng = ctx.rng
     ctx.args[2] = rng.choice([0, 1, 2, 5, 0x10003, rng.getrandbits(8)])
 
 
 def start_obj(ctx):
-    """func_800A2130(obj, queue, n): the object's cell word picks one of the 8 world objects."""
+    """StartObjectScript(obj, queue, n): the object's cell word picks one of the 8 world objects."""
     rng = ctx.rng
     _new_slot(ctx)
     obj = ctx.hscratch(0x40)
@@ -324,11 +324,11 @@ def start_obj(ctx):
 
 
 def anim_power(ctx):
-    """func_800A21C4(piece): records with power around the chance limits."""
+    """StartPieceAnimationLoops(piece): records with power around the chance limits."""
     start(ctx)
     ctx.args[:1] = [ctx.args[0]]
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, m.rng.getrandbits(16)])
-    ctx.rets['func_800A20B8'] = lambda m: 0
+    ctx.rets['StartAnimLoopScript'] = lambda m: 0
 
 
 def chance(ctx):
@@ -338,13 +338,13 @@ def chance(ctx):
 
 
 def piece_start(ctx):
-    """func_800A2264(piece): mission state from func_800A23E4."""
+    """StartPieceScripts(piece): mission state from GetLevelMissionState."""
     start(ctx)
-    ctx.rets['func_800A23E4'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['GetLevelMissionState'] = lambda m: m.rng.getrandbits(8)
 
 
 def start_all(ctx):
-    """func_800A2328(n): world objects with word 4 zero or not."""
+    """StartScriptInAllPieces(n): world objects with word 4 zero or not."""
     rng = ctx.rng
     ctx.w16(ctx.sym['WorldObjectCount'], rng.choice([0, 1, 3, 8]))
     for k in range(8):
@@ -353,7 +353,7 @@ def start_all(ctx):
 
 
 def mission_state(ctx):
-    """func_800A23E4(level): level table, current level, mission timer bytes, GameState."""
+    """GetLevelMissionState(level): level table, current level, mission timer bytes, GameState."""
     rng = ctx.rng
     base = ctx.sym['D_800D0AEC']
     lv = rng.getrandbits(8)
@@ -378,7 +378,7 @@ def clear_range(ctx):
 
 
 def compare(ctx):
-    """func_800A0BE0(a, op, b): operators 0..3 and others, bytes with high garbage."""
+    """CompareScriptValues(a, op, b): operators 0..3 and others, bytes with high garbage."""
     rng = ctx.rng
     a = rng.getrandbits(8)
     b = rng.choice([a, (a + 1) & 0xFF, (a - 1) & 0xFF, rng.getrandbits(8)])
@@ -387,7 +387,7 @@ def compare(ctx):
 
 
 def goto_event(ctx):
-    """func_800A13F0(cmd, slot, n, line): line around the end of script n."""
+    """JumpToScriptLine(cmd, slot, n, line): line around the end of script n."""
     handler_event(ctx)
     rng = ctx.rng
     f = ctx.args[1]
@@ -401,39 +401,39 @@ def goto_event(ctx):
     ctx.args[2:4] = [n | rng.choice([0, 0x10000]), rng.choice([0, cnt, cnt + 1, max(cnt - 1, 0), 0x10000 | max(cnt - 1, 0)])]
 
 
-SETUPS = {'func_800A0BE0': compare, 'func_800A13F0': goto_event}
-for _n in ('func_800A0C5C', 'func_800A0C64', 'func_800A0C6C', 'func_800A0D8C', 'func_800A0DF4', 'func_800A0E5C',
-           'func_800A0EAC', 'func_800A0F6C', 'func_800A0FB8', 'func_800A100C', 'func_800A1058', 'func_800A1084',
-           'func_800A10BC', 'func_800A1118', 'func_800A1144', 'func_800A1160', 'func_800A1188', 'func_800A11C0',
-           'func_800A11FC', 'func_800A1278', 'func_800A12B0', 'func_800A17D0', 'func_800A1B80', 'func_800A1C98'):
+SETUPS = {'CompareScriptValues': compare, 'JumpToScriptLine': goto_event}
+for _n in ('ScriptIllegalOpcode', 'ScriptDebugMarker', 'ScriptPressKey', 'ScriptWaitFlag', 'ScriptTerminateIfFlag', 'ScriptLoopBegin',
+           'ScriptLoopEnd', 'ScriptWaitTenths', 'ScriptWaitSeconds', 'ScriptWaitFrames', 'ScriptVarAdd', 'ScriptVarAddVars',
+           'ScriptVarRandom', 'ScriptVarSub', 'ScriptVarSet', 'ScriptVarCopy', 'ScriptSetFlag', 'ScriptClearFlag',
+           'ScriptToggleFlag', 'ScriptStartEvent', 'ScriptDisableEvent', 'ScriptSetFrame', 'ScriptSetFrameRandomWait', 'ScriptFullDebugging'):
     SETUPS[_n] = handler
 SETUPS.update({
-    'func_800A0C8C': handler_rel,
-    'func_800A0CD8': handler_rel,
-    'func_800A0D24': handler_rel_var,
-    'func_800A12D8': handler_stop,
-    'func_800A144C': handler_event,
-    'func_800A1688': handler_event,
-    'func_800A1470': handler_goto,
-    'func_800A14E8': handler_goto,
-    'func_800A1568': handler_goto,
-    'func_800A15FC': handler_goto,
-    'func_800A1718': handler_anim,
-    'func_800A1774': handler_anim,
-    'func_800A1838': handler_anim,
-    'func_800A18D4': handler_anim,
-    'func_800A1A24': handler_anim,
-    'func_800A1C64': handler_anim,
-    'HandleGameCommands': interp,
-    'func_800A1EF0': interp_cb,
-    'func_800A1F50': start,
-    'func_800A20B8': start_anim,
-    'func_800A2130': start_obj,
-    'func_800A21C4': anim_power,
-    'func_800A1994': chance,
-    'func_800A2264': piece_start,
-    'func_800A2328': start_all,
-    'func_800A23E4': mission_state,
-    'func_800A2508': clear_range,
-    'func_800A2548': clear_range,
+    'ScriptWaitVarCompare': handler_rel,
+    'ScriptTerminateIfVar': handler_rel,
+    'ScriptTerminateIfVarVar': handler_rel_var,
+    'ScriptStopEvent': handler_stop,
+    'ScriptGotoEvent': handler_event,
+    'ScriptGotoEventIfFlag': handler_event,
+    'ScriptIfVarEqualGoto': handler_goto,
+    'ScriptIfVarNotEqualGoto': handler_goto,
+    'ScriptIfFlagSetGoto': handler_goto,
+    'ScriptIfFlagClearGoto': handler_goto,
+    'ScriptStartAnim': handler_anim,
+    'ScriptForceAnim': handler_anim,
+    'ScriptAnimPowerAdd': handler_anim,
+    'ScriptAnimPowerSub': handler_anim,
+    'ScriptAnimPowerSet': handler_anim,
+    'ScriptResetAnim': handler_anim,
+    'ScriptSlotState': interp,
+    'ScriptSlotCallback': interp_cb,
+    'StartPieceScript': start,
+    'StartAnimLoopScript': start_anim,
+    'StartObjectScript': start_obj,
+    'StartPieceAnimationLoops': anim_power,
+    'ResolveAnimPower': chance,
+    'StartPieceScripts': piece_start,
+    'StartScriptInAllPieces': start_all,
+    'GetLevelMissionState': mission_state,
+    'ClearScriptVars': clear_range,
+    'ClearScriptFlags': clear_range,
 })

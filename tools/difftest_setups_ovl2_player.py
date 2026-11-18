@@ -78,7 +78,7 @@ def slot_new(ctx):
 
     ctx.rets['AllocFileSlot'] = alloc
     ctx.rets['ReleaseFirstActiveActor'] = lambda m, v=rng.choice([0, anim, anim, anim]): v
-    ctx.rets['func_800B38FC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['CreateHelperObject'] = lambda m: m.rng.getrandbits(32)
     ctx.rets['CountPlayerSlots'] = lambda m, v=rng.choice([0, 1, 1, 2]): v
     ctx.w32(ctx.sym['D_800D2AA8'], ctx.hscratch(0x10))
     ctx.args[0] = rng.choice([0x80100100, 0x80100200])

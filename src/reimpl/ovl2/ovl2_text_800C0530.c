@@ -265,7 +265,7 @@ void TimedRunOverlay5Function(void)
 
     D_80083FF8 = GetRCnt(0xF2000001);
     D_80083FFC = 0;
-    func_800A2D10(1);
+    UpdateGameVariables(1);
     t = Overlay5FunctionTable;
     D_800D3DB0 = 0;
     t->f08();
@@ -531,7 +531,7 @@ int CheckEncounterHeight(void)
 }
 
 // 0x800C166C
-/* Walks the object queue ObjectQueue: of every slot of type 5 that passes func_800C85B4 / func_800C8604, the object (other than a)
+/* Walks the object queue ObjectQueue: of every slot of type 5 that passes IsEnemyDeadOrMissing / GetEnemyActivityFlag, the object (other than a)
  * closer than `limit` to a gets flag 0x20000. */
 void MarkNearbyObjects(u32 limit, Actor *a)
 {
@@ -541,8 +541,8 @@ void MarkNearbyObjects(u32 limit, Actor *a)
     q->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500) {
-            if ((u16)func_800C85B4(s) == 0) {
-                if (func_800C8604(s) != 0) {
+            if ((u16)IsEnemyDeadOrMissing(s) == 0) {
+                if (GetEnemyActivityFlag(s) != 0) {
                     u8 *obj = OBJ_OF(s);
 
                     if ((u8 *)a != obj) {
@@ -576,7 +576,7 @@ void SetupEncounter(Actor *a)
 }
 
 // 0x800C17EC
-/* Walks the object queue ObjectQueue: of every slot of type 5 that passes func_800C85B4 / func_800C8604, the object that is less than
+/* Walks the object queue ObjectQueue: of every slot of type 5 that passes IsEnemyDeadOrMissing / GetEnemyActivityFlag, the object that is less than
  * 0x1400 away from the actor a gets a stored in its field 0x88. */
 void FindNearestEncounterObject(Actor *a)
 {
@@ -586,8 +586,8 @@ void FindNearestEncounterObject(Actor *a)
     q->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500) {
-            if ((u16)func_800C85B4(s) == 0) {
-                if (func_800C8604(s) != 0) {
+            if ((u16)IsEnemyDeadOrMissing(s) == 0) {
+                if (GetEnemyActivityFlag(s) != 0) {
                     u8 *obj = OBJ_OF(s);
 
                     if (GetDistance3DExact((const Vec3 *)a, obj, 0) < 0x1400) {

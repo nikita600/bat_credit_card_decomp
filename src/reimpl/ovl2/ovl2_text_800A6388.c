@@ -184,7 +184,7 @@ void DrawDebugMenu(void)
 // 0x800A69A0
 /* The debug pause loop: runs frames (VSync, render, pad, sound) until the exit button of the pad words is released;
  * a button combination takes a debug screenshot of the frame info, two buttons step the page D_800D110C (over the
- * enabled pages of D_800D1294, 0x11 of them) and page 0 / 1 are drawn by DrawDebugMenuPage / DrawDebugMenu + func_800A3A20. */
+ * enabled pages of D_800D1294, 0x11 of them) and page 0 / 1 are drawn by DrawDebugMenuPage / DrawDebugMenu + DrawGameStateDebugLine. */
 void DebugPauseLoop(void)
 {
     D_800D2AC8 = EffectModeBits[0] & 3;
@@ -229,7 +229,7 @@ void DebugPauseLoop(void)
             break;
         case 1:
             DrawDebugMenu();
-            func_800A3A20(1);
+            DrawGameStateDebugLine(1);
             break;
         default:
             D_800D110C = 0;

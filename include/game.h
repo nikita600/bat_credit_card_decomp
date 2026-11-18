@@ -456,7 +456,7 @@ void FillOverlayArea(void);
 void FinishSceneSetup(void);
 void SetActorKind(u32 a, int b);
 void LoadActorKindRecords(void *a);
-void func_800A3E10(void *a);
+void LoadGameProgress(void *a);
 void LoadStartPositionFromSave(void *a);
 void RestoreSoundVideoSettings(void *a);
 void LoadEventState(void *a);
