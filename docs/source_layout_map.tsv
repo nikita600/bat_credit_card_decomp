@@ -53,15 +53,31 @@ ovl1	0x8008E010	0x80094C54	overlay1/frontend.c	L	asserts at 0x8008E750..; front 
 ovl1	0x80094C54	0x8009563C	overlay1/logos.c	A	assert referenced at 0x80094D68 (PlayMovieAtTop); credits, logo scene
 ovl1	0x8009563C	0x8009638C	overlay1/plasma2.c	A	assert referenced at 0x80095F74; plasma texture, palette animation
 ovl2	0x8008FEA4	0x8009B620	overlay2/player.c	L	assert at 0x800929AC; MoveActor strings sit in the same pool (straddle the assert string)
-ovl2	0x8009B620	0x800A4404	overlay2/unk_8009B620	G	95 functions, script command interpreter (debug texts of the script commands lie between player.c and gamep1.c strings)
+ovl2	0x8009B620	0x8009E4D8	overlay2/hud?	G	flash, near clip, minimap buffer, HUD bars / clock / counters; tools/layout_hints.py: no private-data bridge at 8009E4D8 (DrawActorHud | DrawGadgetCarousel)
+ovl2	0x8009E4D8	0x800A0BE0	overlay2/gadgetmenu?	G	gadget carousel, HUD item lists, gadget screen panes, pause / sound menu; rodata 8008D3DC..8008D454 contiguous; ends where the script handlers start (CompareScriptValues)
+ovl2	0x800A0BE0	0x800A2714	overlay2/script?	G	script command handlers; rodata jumps +2564 to the script debug strings at ScriptSlotState; Start*Script helpers + ClearScriptVars/Flags tail (A2508..A25A8 may belong to the next file)
+ovl2	0x800A2714	0x800A3E10	overlay2/mission?	G	mission / difficulty / game clock / level table; data cluster (9-15 private symbols bridge every gap), ends after DrawGameStateDebugLine
+ovl2	0x800A3E10	0x800A4404	overlay2/progress?	G	save / load progress, sky and scrolling background, wipe bars; rodata 8008DF54..DF58 sits right before the gamep1.c source name (DF64): may be the head of gamep1.c
 ovl2	0x800A4404	0x800A7290	overlay2/gamep1.c	A	assert at 0x800A445C; game loop, option/debug menu (L)
 ovl2	0x800A7290	0x800AA59C	overlay2/cameras.c	A	assert at 0x800A72D8; camera block, view modes, camera collision
 ovl2	0x800AA59C	0x800B2F4C	overlay2/vehicle.c	A	assert at 0x800AC7D0; CreateLift/CreateNewVehicle labels sit just before its assert string, so moving platforms belong here (L)
-ovl2	0x800B2F4C	0x800BED5C	overlay2/clues.c	L	assert at 0x800BE8B8; cheat code strings (Cheat_OnOff at 0x800B83F4) share its pool
+ovl2	0x800B2F4C	0x800B3ACC	overlay2/objhelp?	G	object hit timers, nearest visible object, spawn points, helper objects; rodata 8008ECF0..ED10 (hints: no private-data bridge at 800B3ACC)
+ovl2	0x800B3ACC	0x800B5054	overlay2/cape?	G	player model tables, vertex cache, cape mesh and simulation, parent attach; ClothHelperState closes the group
+ovl2	0x800B5054	0x800B66AC	overlay2/triggers_lights?	G	triggers (FireTrigger), map and global lights, light flashes; rodata 8008EE18..EE88
+ovl2	0x800B66AC	0x800B88B8	overlay2/pickups?	G	hit boxes, status effects, pickup logic and script commands, hit records; rodata 8008EE88..F434
+ovl2	0x800B88B8	0x800B9D00	overlay2/particles?	G	particle updaters (Particle* state functions), colours; rodata private shared symbol cluster
+ovl2	0x800B9D00	0x800BE5E0	overlay2/actorfx?	G	actor particles + projectile / beam / explosion state functions (calls bridge AllocActorParticle..SteerHomingProjectile); one file or two, boundary not found
+ovl2	0x800BE5E0	0x800BED5C	overlay2/clues.c	L	assert at 0x800BE8B8; event id mapping / counters, CluesHandler, ReloadClueData; cheat code strings share the pool
 ovl2	0x800BED5C	0x800C007C	overlay2/events?	G	event / trigger records
 ovl2	0x800C007C	0x800C1914	overlay2/batcomp.c	A	assert at 0x800C0100; info screen cursor, overlay-5 hooks, path graph (L)
 ovl2	0x800C1914	0x800C604C	overlay2/enemies.c	A	assert at 0x800C195C
-ovl2	0x800C604C	0x800CF09C	overlay2/unk_800C604C	G	36 KB after enemies.c, not studied
+ovl2	0x800C604C	0x800C625C	overlay2/worldgraph?	G	node graph (AddGraphNeighbour, MakeNodeGraphSymmetric), InitWorldAfterLoad; no data bridge at 800C625C
+ovl2	0x800C625C	0x800C6800	overlay2/enemyscript?	G	enemy script commands (ScriptEnemyActivity*, ScriptWaitEnemyTest, ScriptRemoveAllEnemies), ring entries; rodata 8008F728..F780
+ovl2	0x800C6800	0x800C75C4	overlay2/enemies2?	G	enemy object init, hit state, timers, model blocks, alert; ends before the boss helpers
+ovl2	0x800C75C4	0x800C8428	overlay2/boss_ai?	G	boss helpers and the enemy AI hub EnemyAiHub (rodata 8008F788..F794)
+ovl2	0x800C8428	0x800C8E50	overlay2/enemyqueries?	G	boss projectile, melee target, lock-on, enemy type predicates and counters, damage scaling
+ovl2	0x800C8E50	0x800CA5D8	overlay2/damage?	G	ApplyHit, area damage, TestPlayerAttackOnEnemies, object / enemy near point (rodata 8008F8F4..F928)
+ovl2	0x800CA5D8	0x800CF09C	overlay2/particles2?	G	particle pool and emitters (InitParticlePool .. MapParticleEmitterState, ParticleSmokePuff ...), debris; rodata 8008F948..F9F8
 ovl4	0x8001E1C4	0x8001F73C	overlay4/nostalga.c	A	assert source/overlay4/nostalga.c
 ovl5	0x80010214	0x8001544C	overlay5/batcomp2?	L	only source file of the overlay; name from our config
 ovl6	0x800171E4	0x80018AE8	overlay6/saveload?	L	only source file of the overlay; name from our config
