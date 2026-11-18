@@ -15,7 +15,7 @@ def _put(m, addr, fmt, *vals):
 def _chans(ctx, active_chance=0.5):
     """The 24 sound channels: free or used, with a voice handle or -1."""
     rng = ctx.rng
-    base = ctx.sym['D_80080630']
+    base = ctx.sym['SoundChannels']
     for i in range(24):
         a = base + 0x18 * i
         ctx.w32(a, rng.choice([0, 1, 2, 5, 9, 10]) if rng.random() < active_chance else 0)
@@ -26,11 +26,11 @@ def _chans(ctx, active_chance=0.5):
 
 
 def _sfx_on(ctx, chance=0.85):
-    ctx.w16(ctx.sym['Sfx_Flags'], 1 if ctx.rng.random() < chance else 0)
+    ctx.w16(ctx.sym['SfxFlags'], 1 if ctx.rng.random() < chance else 0)
 
 
 def music_state(ctx):
-    """func_80040D68 / func_80040E6C: the music player state (or none) and its three channel slots."""
+    """StopMusic / ClearMusicState: the music player state (or none) and its three channel slots."""
     rng = ctx.rng
     _sfx_on(ctx)
     _chans(ctx)
@@ -38,29 +38,29 @@ def music_state(ctx):
     ctx.w32(ptr + 8, rng.choice([0, 1, 2, 5, 6]))
     for k in (0x14, 0x16, 0x18):
         ctx.w16(ptr + k, rng.choice([0xFFFF, 0xFFFF, rng.randrange(24)]))
-    ctx.w32(ctx.sym['D_80080878'], rng.choice([0, ptr, ptr, ptr]))
-    ctx.w16(ctx.sym['D_80080874'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['CurrentMusicState'], rng.choice([0, ptr, ptr, ptr]))
+    ctx.w16(ctx.sym['MusicStopping'], rng.getrandbits(16))
 
 
 def free_channel(ctx):
-    """func_800411D8: the channels in use or free."""
+    """FindFreeChannel: the channels in use or free."""
     _chans(ctx, ctx.rng.choice([0.0, 0.5, 0.9, 1.0]))
 
 
 def release_cmd(ctx):
-    """func_80041510: release one channel (op 6), everything (op 8) or nothing (other ops)."""
+    """ReleaseSoundChannels: release one channel (op 6), everything (op 8) or nothing (other ops)."""
     rng = ctx.rng
     _sfx_on(ctx)
     _chans(ctx, 0.7)
     cmd = ctx.scratch(0x20)
     ctx.w32(cmd, rng.choice([6, 6, 8, 8, 1, 7, 9, 0, rng.getrandbits(8)]))
     ctx.w16(cmd + 0x14, rng.choice([0xFFFF, rng.randrange(24), rng.randrange(24)]))
-    ctx.w32(ctx.sym['D_80080878'], 0)           # keeps func_80040D68 (stubbed in the music test) out of the way
+    ctx.w32(ctx.sym['CurrentMusicState'], 0)           # keeps StopMusic (stubbed in the music test) out of the way
     ctx.args[0] = cmd
 
 
 def reverb_cmd(ctx):
-    """func_80041198: the reverb request bits of a command."""
+    """SoundWantsReverb: the reverb request bits of a command."""
     rng = ctx.rng
     cmd = ctx.scratch(0x20)
     ctx.w16(cmd + 0x12, rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
@@ -68,7 +68,7 @@ def reverb_cmd(ctx):
 
 
 def wave_angle(ctx):
-    """func_80040EB4: any angle, the output vector in scratch RAM."""
+    """AngleToVector: any angle, the output vector in scratch RAM."""
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 0x400, 0xFFF, 0x1000, 0xFC00, rng.getrandbits(16), rng.getrandbits(32)])
     ctx.args[1] = ctx.scratch(8)
@@ -86,7 +86,7 @@ def _points(ctx, spread=0x3000):
 
 
 def distance(ctx):
-    """func_80040F04: two positions, the direction output; SquareRoot0 gives plausible roots."""
+    """GetPlaneDistance: two positions, the direction output; SquareRoot0 gives plausible roots."""
     rng = ctx.rng
     a, b = _points(ctx)
     ctx.args[0], ctx.args[1], ctx.args[2] = a, b, ctx.scratch(8)
@@ -100,7 +100,7 @@ def distance(ctx):
 
 
 def volume_pan(ctx):
-    """func_80041024: a position, the camera and the distance/direction helpers (stubs that write their results)."""
+    """ComputeSoundVolumePan: a position, the camera and the distance/direction helpers (stubs that write their results)."""
     rng = ctx.rng
     pos = ctx.scratch(12)
     ctx.args[0], ctx.args[1], ctx.args[2] = pos, ctx.scratch(4), ctx.scratch(4)
@@ -112,7 +112,7 @@ def volume_pan(ctx):
     def pick(m):
         return m.rng.choice([-0x1000, 0, 0x1000, m.rng.randrange(-0x1000, 0x1001)])
 
-    def view(m):                                  # func_80040EB4(angle, out)
+    def view(m):                                  # AngleToVector(angle, out)
         if m.rng.random() < 0.2:
             shared['v'] = (-1, 0, 0)              # with dir (4095, 0, 0): the dot product is -4095
             shared['d'] = (4095, 0, 0)
@@ -122,16 +122,16 @@ def volume_pan(ctx):
         _put(m, m.reg(5), '<hhh', *shared['v'])
         return 0
 
-    def dist(m):                                  # func_80040F04(from, to, dir)
+    def dist(m):                                  # GetPlaneDistance(from, to, dir)
         _put(m, m.reg(6), '<hhh', *shared['d'])
         return m.rng.choice([0, 0xFFFFFFFF, 0x100, 0x1FF, 0x200, 0x2C00, 0x2C01, 0x5000, m.rng.randrange(0x3000)])
 
-    ctx.rets['func_80040EB4'] = view
-    ctx.rets['func_80040F04'] = dist
+    ctx.rets['AngleToVector'] = view
+    ctx.rets['GetPlaneDistance'] = dist
 
 
 def play_cmd(ctx):
-    """func_80041220: a sound command of any op; the helpers it calls are stubs that give plausible results."""
+    """PlaySoundCommand: a sound command of any op; the helpers it calls are stubs that give plausible results."""
     rng = ctx.rng
     _sfx_on(ctx)
     cmd = ctx.scratch(0x20)
@@ -153,26 +153,26 @@ def play_cmd(ctx):
     def free(m):
         return 0xFFFF if m.rng.random() < 0.15 else m.rng.randrange(24)
 
-    def volpan(m):                                # func_80041024(pos, &volume, &pan)
+    def volpan(m):                                # ComputeSoundVolumePan(pos, &volume, &pan)
         _put(m, m.reg(5), '<H', m.rng.choice([0, 0x1000, m.rng.getrandbits(16)]))
         _put(m, m.reg(6), '<h', m.rng.choice([-0x1000, 0, 0x1000, m.rng.randrange(-0x1000, 0x1001)]))
         return m.rng.getrandbits(32)
 
-    ctx.rets['func_800411D8'] = free
-    ctx.rets['func_80041024'] = volpan
-    ctx.rets['func_8003F33C'] = lambda m: 0xFFFFFFFF if m.rng.random() < 0.2 else m.rng.getrandbits(16)
-    ctx.rets['func_80041198'] = lambda m: m.rng.choice([0, 1, 1])
-    ctx.rets['func_8003FC1C'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['FindFreeChannel'] = free
+    ctx.rets['ComputeSoundVolumePan'] = volpan
+    ctx.rets['PlayVoiceSound'] = lambda m: 0xFFFFFFFF if m.rng.random() < 0.2 else m.rng.getrandbits(16)
+    ctx.rets['SoundWantsReverb'] = lambda m: m.rng.choice([0, 1, 1])
+    ctx.rets['GetSoundEntryVolume'] = lambda m: m.rng.getrandbits(32)
 
 
 def _snd_cmd_content(uc, v):
-    """SndCmd handed to func_80041510 by func_80040D68: the op and, for op 6, the channel."""
+    """SndCmd handed to ReleaseSoundChannels by StopMusic: the op and, for op 6, the channel."""
     raw = bytes(uc.mem_read(v & 0x1fffffff, 0x18))
     return raw[0:4] + (raw[0x14:0x16] if int.from_bytes(raw[0:4], 'little') == 6 else b'')
 
 
 def byte_cursor(ctx):
-    """func_80044554: a cursor (pointer to a pointer) into readable data, so that the read cannot fault half way."""
+    """ReadBigEndianS16: a cursor (pointer to a pointer) into readable data, so that the read cannot fault half way."""
     rng = ctx.rng
     cur, data = ctx.scratch(4), ctx.scratch(16)
     for k in range(0, 16, 4):
@@ -182,24 +182,24 @@ def byte_cursor(ctx):
 
 
 SETUPS = {
-    'func_80044554': byte_cursor,
-    'func_80040D68': music_state, 'func_80040E6C': music_state, 'func_800411D8': free_channel,
-    'func_80041510': release_cmd, 'func_80041198': reverb_cmd, 'func_80040EB4': wave_angle,
-    'func_80040F04': distance, 'func_80041024': volume_pan, 'func_80041220': play_cmd,
+    'ReadBigEndianS16': byte_cursor,
+    'StopMusic': music_state, 'ClearMusicState': music_state, 'FindFreeChannel': free_channel,
+    'ReleaseSoundChannels': release_cmd, 'SoundWantsReverb': reverb_cmd, 'AngleToVector': wave_angle,
+    'GetPlaneDistance': distance, 'ComputeSoundVolumePan': volume_pan, 'PlaySoundCommand': play_cmd,
 }
 
 def _voice_ctx_content(uc, v):
-    """VoiceCtx handed to func_8003F33C: volume and pan are undefined for op 10."""
+    """VoiceCtx handed to PlayVoiceSound: volume and pan are undefined for op 10."""
     raw = bytes(uc.mem_read(v & 0x1fffffff, 20))
     return raw[0:4] + raw[12:20] if _state['op10'] else raw
 
 
 STACK_ARGS = {
-    'func_80041510': {0: _snd_cmd_content},
-    'func_8003F33C': {0: _voice_ctx_content},
-    'func_80041024': {1: 0, 2: 0},       # outputs, written by the stub
-    'func_80040EB4': {1: 0},
-    'func_80040F04': {2: 0},
+    'ReleaseSoundChannels': {0: _snd_cmd_content},
+    'PlayVoiceSound': {0: _voice_ctx_content},
+    'ComputeSoundVolumePan': {1: 0, 2: 0},       # outputs, written by the stub
+    'AngleToVector': {1: 0},
+    'GetPlaneDistance': {2: 0},
 }
 
 

@@ -5,9 +5,9 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
 
 def _ring(ctx, count=None):
-    """Circular list of heap blocks that starts at the sentinel D_80084880."""
+    """Circular list of heap blocks that starts at the sentinel HeapSentinel."""
     rng = ctx.rng
-    head = ctx.sym['D_80084880']
+    head = ctx.sym['HeapSentinel']
     n = rng.randrange(0, 8) if count is None else count
     blocks = [ctx.hscratch(0x20) for _ in range(n)]
     chain = [head] + blocks
@@ -39,14 +39,14 @@ def age_scan(ctx):
     _ring(ctx)
     ctx.args[0] = ctx.rng.choice([0, 1, 2, 3, 0x10000, 0x10002, ctx.rng.getrandbits(16), ctx.rng.getrandbits(32)])
     ctx.w16(ctx.sym['D_8006A154'], ctx.rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_8006A150'], ctx.rng.getrandbits(32))
+    ctx.w32(ctx.sym['HeapCursor'], ctx.rng.getrandbits(32))
 
 
 def heap_init(ctx):
     rng = ctx.rng
     ctx.args[0] = ctx.hscratch(0x400)
     ctx.args[1] = rng.choice([0, 1, 11, 12, 13, 16, 17, 0x20, 0x41, 0x100, 0x1FF, 0x200, 0x7FFFFFFF * 0, rng.randrange(0, 0x300)])
-    for sym in ('D_80084880', 'D_8006A150'):
+    for sym in ('HeapSentinel', 'HeapCursor'):
         ctx.w32(ctx.sym[sym], rng.getrandbits(32))
     ctx.w16(ctx.sym['D_8006A154'], rng.getrandbits(16))
 
@@ -61,7 +61,7 @@ def block_sum(ctx):
 
 def checksum(ctx):
     for i in range(6):
-        ctx.w32(ctx.sym['D_80084890'] + 4 * i, ctx.rng.choice([0, 0xFFFFFFFF, 0x80000000, ctx.rng.getrandbits(32)]))
+        ctx.w32(ctx.sym['HeapParams'] + 4 * i, ctx.rng.choice([0, 0xFFFFFFFF, 0x80000000, ctx.rng.getrandbits(32)]))
 
 
 def _entry(ctx):
@@ -69,7 +69,7 @@ def _entry(ctx):
     e = ctx.scratch(8)
     ctx.w16(e, rng.choice([0, 1, 2, 0x7FFF, 0xFFFF, 0x8000, rng.getrandbits(16)]))
     ctx.w16(e + 2, rng.choice([0, 1, 5, 0xFFFF, rng.getrandbits(16)]))
-    ctx.rets['Mcd_GetSubFileEntry'] = lambda m: m.rng.choice([0, e, e])
+    ctx.rets['FindSubFileEntry'] = lambda m: m.rng.choice([0, e, e])
 
 
 def sub_size(ctx):
@@ -81,7 +81,7 @@ def sub_size(ctx):
 def sub_load(ctx):
     rng = ctx.rng
     _entry(ctx)
-    ctx.rets['LoadMdtFile'] = lambda m: m.rng.choice([0, 1, 5, 0x10000])
+    ctx.rets['StartAssetRead'] = lambda m: m.rng.choice([0, 1, 5, 0x10000])
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = rng.getrandbits(32)
     ctx.args[2] = ctx.scratch(8)
@@ -104,19 +104,19 @@ def timer_cb(ctx):
 
 def read_header(ctx):
     rng = ctx.rng
-    ctx.rets['LoadMdtFile'] = lambda m: m.rng.choice([0, 0, 1, 4])
+    ctx.rets['StartAssetRead'] = lambda m: m.rng.choice([0, 0, 1, 4])
 
     def busy(m):
         m.nbusy = getattr(m, 'nbusy', 0) + 1
         return 0 if m.nbusy > 3 else m.rng.choice([1, 0x10000, 0x10001])
-    ctx.rets['Asset_LoadFromCD'] = busy
+    ctx.rets['LoadAssetFromCd'] = busy
     for i in range(4):
         ctx.args[i] = rng.getrandbits(32)
 
 
 def merge_free(ctx):
     _ring(ctx, ctx.rng.randrange(0, 10))
-    ctx.w32(ctx.sym['D_8006A150'], ctx.rng.getrandbits(32))
+    ctx.w32(ctx.sym['HeapCursor'], ctx.rng.getrandbits(32))
 
 
 def _hash_entry(ctx, hit=True):
@@ -142,8 +142,8 @@ def _hash_entry(ctx, hit=True):
     ctx.w32(entry + 4, rng.getrandbits(32))
     ctx.w32(entry + 8, table)
     ctx.w16(entry + 0x10, rng.choice([1, 1, 0, 2, 3, rng.getrandbits(16)]))
-    ctx.rets['Mcd_SetupEntry'] = lambda m: m.rng.choice([0, 0, 1, 4])
-    ctx.rets['Mcd_NameToIdx'] = lambda m: m.rng.choice(
+    ctx.rets['OpenMcdEntry'] = lambda m: m.rng.choice([0, 0, 1, 4])
+    ctx.rets['HashSubFileName'] = lambda m: m.rng.choice(
         [0, 1, 0xFE, 0xFF, 0x100, 0x7FFF, 0xFFFF, m.rng.getrandbits(8), m.rng.getrandbits(8), m.rng.getrandbits(16) & 0xFF])
     return entry, sub
 
@@ -159,9 +159,9 @@ def sub_header(ctx):
     entry = ctx.scratch(8)
     ctx.w16(entry, rng.choice([0, 1, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(entry + 2, rng.choice([0, 5, 0xFFFF, rng.getrandbits(16)]))
-    ctx.rets['Mcd_GetSubFileEntry'] = lambda m: m.rng.choice([0, entry, entry])
-    ctx.rets['Asset_ReadHeader'] = lambda m: m.rng.choice([0, 1, 4, 0x10000])
-    ctx.rets['LoadMdtFile'] = lambda m: m.rng.choice([0, 1, 4, 0x10000])
+    ctx.rets['FindSubFileEntry'] = lambda m: m.rng.choice([0, entry, entry])
+    ctx.rets['ReadAssetHeader'] = lambda m: m.rng.choice([0, 1, 4, 0x10000])
+    ctx.rets['StartAssetRead'] = lambda m: m.rng.choice([0, 1, 4, 0x10000])
     key = ctx.scratch(0x14)
     name = ctx.scratch(0x10)  # `id` is really a pointer to the file name (printed with %s)
     for i in range(8):
@@ -174,7 +174,7 @@ def sub_header(ctx):
     for i in range(4):
         ctx.w8(sub + i, rng.getrandbits(8))
     ctx.args[2] = sub
-    ctx.w16(ctx.sym['D_80069FAA'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['AssetDebugFlags'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
 
 
 def _lz_stream(rng, ntokens):
@@ -288,14 +288,14 @@ def asset_search(ctx):
     ctx.w32(key + 0xC, rng.getrandbits(32))
     ctx.w16(key + 0x10, rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
     ctx.args[0] = key
-    ctx.w16(ctx.sym['D_80069FAA'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['AssetDebugFlags'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
     ctx.rets['CdSearchFile'] = lambda m: m.rng.choice([0, 0, 1, 0x80100000])
 
 
 def _heap(ctx):
     """A real heap: blocks laid out one after another in a region, circular list through the sentinel."""
     rng = ctx.rng
-    head = ctx.sym['D_80084880']
+    head = ctx.sym['HeapSentinel']
     n = rng.randrange(1, 9)
     sizes = [rng.choice([0, 4, 8, 0x10, 0x18, 0x20, 0x30, 0x40, 0x80, 0x100, rng.randrange(0, 0x100) & ~3]) for _ in range(n)]
     region = ctx.hscratch(sum(s + 12 for s in sizes) + 0x400)
@@ -311,7 +311,7 @@ def _heap(ctx):
         ctx.w32(a, sz | rng.choice([0, 1, 1]))
         ctx.w16(a + 4, rng.getrandbits(16))
         ctx.w32(a + 8, addrs[i + 1] if i + 1 < n else head)
-    ctx.w32(ctx.sym['D_8006A150'], rng.choice([head] + addrs))
+    ctx.w32(ctx.sym['HeapCursor'], rng.choice([head] + addrs))
     ctx.w16(ctx.sym['D_8006A154'], rng.getrandbits(16))
     return sizes
 
@@ -344,57 +344,57 @@ def load_mdt(ctx):
     ctx.args[1] = rng.getrandbits(32)
     ctx.args[2] = rng.choice([0, 1, 7, 0x7FFF, 0xFFFFFFFF, rng.getrandbits(32)])
     ctx.args[3] = rng.choice([0, 1, 7, 0x20, 0xFFFFFFFF, rng.getrandbits(32)])
-    ctx.w32(ctx.sym['CdLoad_State'], rng.choice([4, 4, 4, 0, 3, rng.getrandbits(32)]))
-    for sym in ('CdLoad_Dest', 'CdLoad_Sectors', 'D_80069FEC', 'D_80069FF0'):
+    ctx.w32(ctx.sym['CdLoadState'], rng.choice([4, 4, 4, 0, 3, rng.getrandbits(32)]))
+    for sym in ('CdLoadDest', 'CdLoadSectors', 'D_80069FEC', 'D_80069FF0'):
         ctx.w32(ctx.sym[sym], rng.getrandbits(32))
-    ctx.rets['Asset_Search'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
+    ctx.rets['SearchAssetOnCd'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
     ctx.rets['CdPosToInt'] = lambda m: m.rng.choice([0, 1, 0x1000, 0xFFFFFFFF, m.rng.getrandbits(32)])
 
 
 def cd_load(ctx):
     rng = ctx.rng
     w = ctx.w8
-    ctx.w32(ctx.sym['CdLoad_State'], rng.choice([0, 1, 2, 3, 4, 4, 5, rng.getrandbits(32)]))
-    w(ctx.sym['D_8006A005'], rng.choice([0, 1, 4, 5, 6, 7, 8, 9, 0xFF, rng.getrandbits(8)]))
-    w(ctx.sym['D_8006A158'], rng.choice([2, 2, 5, 5, 1, 0, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['CdLoad_Sectors'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['CdLoad_Dest'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['CdLoadState'], rng.choice([0, 1, 2, 3, 4, 4, 5, rng.getrandbits(32)]))
+    w(ctx.sym['CdRetryCounter'], rng.choice([0, 1, 4, 5, 6, 7, 8, 9, 0xFF, rng.getrandbits(8)]))
+    w(ctx.sym['CdSyncResult'], rng.choice([2, 2, 5, 5, 1, 0, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['CdLoadSectors'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['CdLoadDest'], rng.getrandbits(32))
     for i in range(4):
-        w(ctx.sym['CdLoad_Pos'] + i, rng.getrandbits(8))
+        w(ctx.sym['CdLoadPos'] + i, rng.getrandbits(8))
     ctx.w16(ctx.sym['D_80069FAC'], rng.choice([0, 0, 1, 0x80, 0xFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80069FAA'], rng.choice([0, 1, 3, rng.getrandbits(16)]))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 0x80, 0xFF, 0x100, 0x1FF, m.rng.getrandbits(32)])
+    ctx.w16(ctx.sym['AssetDebugFlags'], rng.choice([0, 1, 3, rng.getrandbits(16)]))
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 0x80, 0xFF, 0x100, 0x1FF, m.rng.getrandbits(32)])
     ctx.rets['CdControl'] = lambda m: m.rng.choice([0, 1, 1])
     ctx.rets['CdRead'] = lambda m: m.rng.choice([0, 1, 1, 0xFFFFFFFF])
     ctx.rets['CdReadSync'] = lambda m: m.rng.choice([0, 0, 0, 1, 0xFFFFFFFF, 5])
 
 
 SETUPS = {
-    'func_8004F558': merge_free,
-    'Memory_GetStats': mem_stats,
-    'Debug_ShowDebugInfo': mem_stats_nostack,
-    'Debug_PrintMemoryStats': mem_stats_nostack,
-    'func_8004F86C': age_scan,
-    'func_8004F208': heap_init,
-    'func_8004F29C': block_sum,
-    'func_8004F924': checksum,
-    'Mcd_GetSubFileSize': sub_size,
-    'func_8004F05C': sub_load,
-    'func_8004F0D4': sub_drop,
-    'func_8004F10C': timer_cb,
-    'Asset_ReadHeader': read_header,
-    'Mcd_GetSubFileEntry': sub_entry,
-    'Asset_Setup_2': sub_header,
-    'func_8004FA94': lz_unpack,
-    'func_8004F99C': lz_unpack_hdr,
-    'func_8004FB64': lz_size_raw,
-    'func_8004FA00': lz_size,
-    'Asset_Search': asset_search,
-    'Memory_Alloc': mem_alloc,
-    'Asset_LoadFromCD': cd_load,
-    'func_8004F620': heap_dump,
-    'LoadMdtFile': load_mdt,
-    'func_8004EF78': sub_header,
+    'MergeFreeBlocks': merge_free,
+    'GetMemoryStats': mem_stats,
+    'ShowMemoryInfo': mem_stats_nostack,
+    'PrintMemoryStats': mem_stats_nostack,
+    'FreeAgedBlocks': age_scan,
+    'InitMemoryHeap': heap_init,
+    'GetBlockSize': block_sum,
+    'GetRandomNumber': checksum,
+    'GetSubFileSize': sub_size,
+    'LoadSubFilePart': sub_load,
+    'AdvanceLoadTimer': sub_drop,
+    'DrawSyncFrameCallback': timer_cb,
+    'ReadAssetHeader': read_header,
+    'FindSubFileEntry': sub_entry,
+    'LoadSubFile': sub_header,
+    'DecompressData': lz_unpack,
+    'UnpackData': lz_unpack_hdr,
+    'GetDecompressedSize': lz_size_raw,
+    'GetUnpackedSize': lz_size,
+    'SearchAssetOnCd': asset_search,
+    'AllocMemory': mem_alloc,
+    'LoadAssetFromCd': cd_load,
+    'DumpHeap': heap_dump,
+    'StartAssetRead': load_mdt,
+    'LoadWholeSubFile': sub_header,
 }
 
 STACK_ARGS = {}

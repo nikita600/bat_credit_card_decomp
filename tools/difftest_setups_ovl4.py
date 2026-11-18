@@ -1,7 +1,7 @@
 """difftest setups for src/reimpl/ovl4/ovl4_nostalga.c (OVERLAY4, the Galaxian clone), run with `difftest.py -m ovl4`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
-The overlay keeps its game in D_8001F73C (NostGame: two slot lists, flags, score, lives); every object is a slot
+The overlay keeps its game in NostalgiaGame (NostGame: two slot lists, flags, score, lives); every object is a slot
 (next, prev, state at 0x32, flags at 0x36, data block at 0x38) whose data block is a NostObj.
 """
 
@@ -73,21 +73,21 @@ def _env(ctx):
     ctx.w32(g + 0x14, rng.choice([0, 100, 9900, 99999, rng.getrandbits(20)]))
     ctx.w32(g + 0x18, rng.choice([0, 100, 99999, rng.getrandbits(20)]))
     ctx.w32(g + 0x1C, rng.choice([-1, 0, 1, 2, 3]) & 0xFFFFFFFF)
-    ctx.w32(ctx.sym['D_8001F73C'], g)
+    ctx.w32(ctx.sym['NostalgiaGame'], g)
     buf = ctx.hscratch(0x400)                      # primitive buffer; sometimes (nearly) full
     ctx.w32(ctx.sym['D_8006A098'], buf)
     ctx.w32(ctx.sym['D_8006A09C'], buf + rng.choice([0x20, 0x98, 0xA0, 0x300, 0x400, 0x400, 0x400]))
     ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 7, 255]))
     fresh = [_slot(ctx) for _ in range(3)]
-    ctx.rets['func_80050364'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(fresh)
+    ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(fresh)
     blocks = [ctx.hscratch(0x40) for _ in range(3)]
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(blocks)
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(blocks)
     lists = [_list(ctx, []) for _ in range(2)]
-    ctx.rets['func_80050690'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(lists)
+    ctx.rets['AllocSlotList'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(lists)
     tex = ctx.hscratch(0x40)                        # texture record read by the sprite drawer
     for off in range(0, 0x40, 4):
         ctx.w32(tex + off, rng.choice([0, 0x10, 0x40, rng.getrandbits(16), rng.getrandbits(32)]))
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: tex
+    ctx.rets['GetTextureOffset'] = lambda m: tex
     return g
 
 
@@ -98,7 +98,7 @@ def slot_fn(ctx):
 
 
 def collide(ctx):
-    """func_8001E2F0(slot, pos): `pos` is the slot's data block."""
+    """CheckSlotCollisions(slot, pos): `pos` is the slot's data block."""
     _env(ctx)
     s = _slot(ctx, ctx.rng.choice([1, 2, 3]))
     ctx.args[0] = s
@@ -112,7 +112,7 @@ def hit(ctx):
 
 
 def box(ctx):
-    """func_8001E26C(a, b, w, h): w and h are u16 (the caller passes them extended)."""
+    """IsWithinBox(a, b, w, h): w and h are u16 (the caller passes them extended)."""
     rng = ctx.rng
     a, b = _obj(ctx), _obj(ctx)
     if rng.random() < 0.6:                          # close objects, so that the limits are reached
@@ -124,7 +124,7 @@ def box(ctx):
 
 
 def sprite(ctx):
-    """func_8001E50C(pos, frame, scaleX, scaleY): frame and the scales are u16."""
+    """DrawNostalgiaSprite(pos, frame, scaleX, scaleY): frame and the scales are u16."""
     rng = ctx.rng
     _env(ctx)
     ctx.args[0] = _obj(ctx)
@@ -139,18 +139,18 @@ def text(ctx):
 
 
 SETUPS = {
-    'func_8001E26C': box,
-    'func_8001E1C4': hit,
-    'func_8001E2F0': collide,
-    'func_8001E744': slot_fn,
-    'func_8001E9E0': slot_fn,
-    'func_8001EB54': slot_fn,
-    'func_8001EC34': slot_fn,
-    'func_8001EF60': slot_fn,
-    'func_8001F314': lambda ctx: _env(ctx),
-    'func_8001F460': lambda ctx: _env(ctx),
-    'func_8001F608': lambda ctx: _env(ctx),
-    'func_8001F668': lambda ctx: _env(ctx),
-    'func_8001E4A0': text,
-    'func_8001E50C': sprite,
+    'IsWithinBox': box,
+    'ResolveHit': hit,
+    'CheckSlotCollisions': collide,
+    'StarState': slot_fn,
+    'BulletState': slot_fn,
+    'ExplosionState': slot_fn,
+    'EnemyUfoState': slot_fn,
+    'PlayerShipState': slot_fn,
+    'DrawNostalgiaHud': lambda ctx: _env(ctx),
+    'InitNostalgia': lambda ctx: _env(ctx),
+    'ExitNostalgia': lambda ctx: _env(ctx),
+    'UpdateNostalgia': lambda ctx: _env(ctx),
+    'DrawCentredLine': text,
+    'DrawNostalgiaSprite': sprite,
 }

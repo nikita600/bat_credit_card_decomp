@@ -1,28 +1,28 @@
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-jump-tables -fno-tree-switch-conversion */
 /* source/overlay6/saveload.c (OVERLAY6.OVL, loaded at 0x80017000): memory card save / load, reimplementation.
  *
- * Three save slots of 0x12E0 bytes live in one Memory_Alloc'ed buffer (D_80018AE8); the first halfword of a slot is
+ * Three save slots of 0x12E0 bytes live in one AllocMemory'ed buffer (SaveSlots); the first halfword of a slot is
  * non-zero when the slot holds a game. A card file is: 0x200 byte icon header ("SC"), a 0x100 byte block with the data
  * size and one checksum byte per 0x400 bytes, then the data padded to 128 bytes. The header table at 0x80017000 exports
- * func_800172C4, func_800171E4, func_80017430, func_800174A4, func_8001769C, func_800177EC, func_800178CC, func_8001790C,
- * func_80017978, func_800179B8, func_80017A64, func_80017B74, func_80017E44 and func_80017FE4. */
+ * AllocSaveSlotBuffer, FreeSaveSlotBuffer, GetSlotLabel, SaveSlotToCard, CopySlotTo, LoadSaveFile, FormatCardCritical, CheckCard,
+ * ReadCardCritical, GetSlotUsedWord, FormatSaveResultMessage, GetCurrentCard, GetSaveMessageText and GetCardFreeBlocks. */
 #include "ovl6.h"
 
 #define SLOT_SIZE 0x12E0
 
 // 0x800171E4
 /* Frees the save slot buffer (if there is one) and clears the pointer. */
-void func_800171E4(void)
+void FreeSaveSlotBuffer(void)
 {
-    if (D_80018AE8 != 0) {
-        Asset_Clean_Data(D_80018AE8);
-        D_80018AE8 = 0;
+    if (SaveSlots != 0) {
+        FreeMemory(SaveSlots);
+        SaveSlots = 0;
     }
 }
 
 // 0x80017228
 /* Clears one save slot of 0x12E0 bytes. */
-void func_80017228(u8 *slot)
+void ClearSaveSlot(u8 *slot)
 {
     u32 i;
 
@@ -34,39 +34,39 @@ void func_80017228(u8 *slot)
 
 // 0x8001724C
 /* Clears the three save slots and sets their labels to the "empty slot" text. */
-void func_8001724C(void)
+void ClearAllSaveSlots(void)
 {
     int i;
 
     for (i = 0; i < 3; i++) {
-        func_80017228(D_80018AE8 + i * SLOT_SIZE);
-        strcpy(D_80018C9C + i * 0x20, D_80071DE0);
+        ClearSaveSlot(SaveSlots + i * SLOT_SIZE);
+        strcpy(SlotLabels + i * 0x20, D_80071DE0);
     }
 }
 
 // 0x800172C4
 /* Allocates the 0x3900 byte slot buffer on the first call (fatal error when the allocation fails) and clears the slots. */
-void func_800172C4(void)
+void AllocSaveSlotBuffer(void)
 {
-    if (D_80018AE8 == 0) {
-        D_80018AE8 = Memory_Alloc(0x3900);
-        if (D_80018AE8 == 0) {
+    if (SaveSlots == 0) {
+        SaveSlots = AllocMemory(0x3900);
+        if (SaveSlots == 0) {
             CORE_FAIL(D_80017038, 0xDA);
         }
-        func_8001724C();
+        ClearAllSaveSlots();
     }
 }
 
 // 0x8001734C
 /* Rebuilds the labels of the three slots: "Day d, hh:mm:ss" from the play time stored in a used slot (bytes 0xE3B..0xE3E,
  * the hour counts from 19:00), the "empty slot" text for an unused one. */
-void func_8001734C(void)
+void BuildSlotLabels(void)
 {
     int i;
-    char *label = D_80018C9C;
+    char *label = SlotLabels;
 
     for (i = 0; i < 3; i++) {
-        u8 *slot = D_80018AE8 + i * SLOT_SIZE;
+        u8 *slot = SaveSlots + i * SLOT_SIZE;
 
         if (*(u16 *)slot != 0) {
             int t = slot[0xE3C] + 0x13;
@@ -81,61 +81,61 @@ void func_8001734C(void)
 
 // 0x80017430
 /* Returns the 32 byte label of slot idx (fatal error when idx >= 3). */
-char *func_80017430(u16 idx)
+char *GetSlotLabel(u16 idx)
 {
     if (idx >= 3) {
         CORE_FAIL(D_80017038, 0x107);
     }
-    return D_80018C9C + idx * 0x20;
+    return SlotLabels + idx * 0x20;
 }
 
 // 0x800174A4
 /* Saves slot idx to the current card: checks that the card has room (0x11 = no space for a new file), packs the state of
  * the game into the slot with five functions of other overlays, marks the slot used and writes the whole buffer
- * (up to five attempts, the labels are rebuilt on success). Returns 0 or the error code of func_800182F0. */
-int func_800174A4(u16 idx, u8 *hdr)
+ * (up to five attempts, the labels are rebuilt on success). Returns 0 or the error code of WriteSaveFile. */
+int SaveSlotToCard(u16 idx, u8 *hdr)
 {
     int r;
     int tries;
     u32 off;
 
-    func_800172C4();
+    AllocSaveSlotBuffer();
     if (idx >= 3) {
         CORE_FAIL(D_80017038, 0x120);
     }
-    if (D_80018AEC == -1) {
+    if (CurrentCardIndex == -1) {
         CORE_FAIL(D_80017038, 0x121);
     }
-    func_8002C504();
-    r = func_80017FE4(D_80018AEC, D_80071DB8[0]);
-    func_8002C490();
+    DisableFrameTimerEvent();
+    r = GetCardFreeBlocks(CurrentCardIndex, D_80071DB8[0]);
+    EnableFrameTimerEvent();
     if ((u16)r < 2 && !(r & 0x8000)) {
         return 0x11;
     }
     off = idx * SLOT_SIZE;
-    func_8009AEC8(D_80018AE8 + off);
-    func_800A3E30(D_80018AE8 + off);
-    func_800BFF28(D_80018AE8 + off);
-    func_800AB150(D_80018AE8 + off);
-    func_800A6474(D_80018AE8 + off);
-    *(u16 *)(D_80018AE8 + off) = 1;
-    func_8002C504();
+    SaveActorKindRecords(SaveSlots + off);
+    func_800A3E30(SaveSlots + off);
+    SaveEventState(SaveSlots + off);
+    StoreStartPositionToSave(SaveSlots + off);
+    SaveSoundVideoSettings(SaveSlots + off);
+    *(u16 *)(SaveSlots + off) = 1;
+    DisableFrameTimerEvent();
     tries = 0;
     do {
-        r = func_800182F0(D_80071DB8[0], D_80018AE8, 0x3900, D_80018AEC, hdr);
+        r = WriteSaveFile(D_80071DB8[0], SaveSlots, 0x3900, CurrentCardIndex, hdr);
         if (r == 0) {
-            func_8001734C();
+            BuildSlotLabels();
             break;
         }
         tries++;
     } while ((u16)tries < 5);
-    func_8002C490();
+    EnableFrameTimerEvent();
     return r;
 }
 
 // 0x8001769C
 /* Copies slot idx (0x12E0 bytes) to dst; returns 0xD when the slot is empty (fatal error when idx >= 3). */
-int func_8001769C(u16 idx, u8 *dst)
+int CopySlotTo(u16 idx, u8 *dst)
 {
     const u8 *src;
     int i;
@@ -143,11 +143,11 @@ int func_8001769C(u16 idx, u8 *dst)
     if (idx >= 3) {
         CORE_FAIL(D_80017038, 0x165);
     }
-    func_800172C4();
-    if ((u16)func_800179B8(idx) == 0) {
+    AllocSaveSlotBuffer();
+    if ((u16)GetSlotUsedWord(idx) == 0) {
         return 0xD;
     }
-    src = D_80018AE8 + idx * SLOT_SIZE;
+    src = SaveSlots + idx * SLOT_SIZE;
     for (i = 0; i < SLOT_SIZE; i++) {
         dst[i] = src[i];
     }
@@ -156,20 +156,20 @@ int func_8001769C(u16 idx, u8 *dst)
 
 // 0x800177EC
 /* Loads the save file of card `card` into the slot buffer (up to four attempts, the labels are rebuilt on success) and makes
- * `card` the current card. When the file does not exist (code 5) the slots are cleared. Returns 0 or the error code of func_800188B8. */
-int func_800177EC(int card, u8 *hdr)
+ * `card` the current card. When the file does not exist (code 5) the slots are cleared. Returns 0 or the error code of ReadSaveFile. */
+int LoadSaveFile(int card, u8 *hdr)
 {
     int r;
     int tries = 0;
 
-    func_8002C504();
-    func_800172C4();
-    D_80018AEC = card;
+    DisableFrameTimerEvent();
+    AllocSaveSlotBuffer();
+    CurrentCardIndex = card;
     for (;;) {
-        r = func_800188B8(D_80071DB8[0], D_80018AE8, (s16)card, hdr);
+        r = ReadSaveFile(D_80071DB8[0], SaveSlots, (s16)card, hdr);
         if (r == 0) {
-            func_8001734C();
-            D_80018AEC = card;
+            BuildSlotLabels();
+            CurrentCardIndex = card;
             break;
         }
         tries++;
@@ -178,64 +178,64 @@ int func_800177EC(int card, u8 *hdr)
         }
     }
     if (r == 5) {
-        D_80018AEC = card;
-        func_8001724C();
+        CurrentCardIndex = card;
+        ClearAllSaveSlots();
     }
-    func_8002C490();
+    EnableFrameTimerEvent();
     return r;
 }
 
 // 0x800178CC
 /* Formats the card `card` inside a critical section; always returns 0. */
-int func_800178CC(int card)
+int FormatCardCritical(int card)
 {
-    func_8002C504();
-    func_8001808C((s16)card);
-    func_8002C490();
+    DisableFrameTimerEvent();
+    FormatCardPort((s16)card);
+    EnableFrameTimerEvent();
     return 0;
 }
 
 // 0x8001790C
-/* Checks the card (-1 = the current one; 0 when none is selected) inside a critical section; returns the flag of func_8001827C. */
-u16 func_8001790C(int card)
+/* Checks the card (-1 = the current one; 0 when none is selected) inside a critical section; returns the flag of IsCardPortUsable. */
+u16 CheckCard(int card)
 {
     int r;
 
     if ((s16)card == -1) {
-        card = D_80018AEC;
+        card = CurrentCardIndex;
         if (card == -1) {
             return 0;
         }
     }
-    func_8002C504();
-    r = func_8001827C((u16)card);
-    func_8002C490();
+    DisableFrameTimerEvent();
+    r = IsCardPortUsable((u16)card);
+    EnableFrameTimerEvent();
     return r;
 }
 
 // 0x80017978
-/* Reads card `card` inside a critical section (func_80017DB0); returns its success flag. */
-u16 func_80017978(int card)
+/* Reads card `card` inside a critical section (ReadCardOfPort); returns its success flag. */
+u16 ReadCardCritical(int card)
 {
     int r;
 
-    func_8002C504();
-    r = func_80017DB0((s16)card);
-    func_8002C490();
+    DisableFrameTimerEvent();
+    r = ReadCardOfPort((s16)card);
+    EnableFrameTimerEvent();
     return r;
 }
 
 // 0x800179B8
 /* Returns the first halfword of slot idx (non-zero = used), 0 when no card is selected (fatal error when idx >= 3). */
-u16 func_800179B8(u16 idx)
+u16 GetSlotUsedWord(u16 idx)
 {
     u16 r = 0;
 
     if (idx >= 3) {
         CORE_FAIL(D_80017038, 0x21D);
     }
-    if (D_80018AEC != -1) {
-        r = *(u16 *)(D_80018AE8 + idx * SLOT_SIZE);
+    if (CurrentCardIndex != -1) {
+        r = *(u16 *)(SaveSlots + idx * SLOT_SIZE);
     }
     return r;
 }
@@ -243,7 +243,7 @@ u16 func_800179B8(u16 idx)
 // 0x80017A64
 /* Formats the message for a save / load result code (0..0x12) into out: "<text><text2> <card number>" with the current card, or
  * without the number when none is selected. Returns 1, or 0 (empty string) for a code that has no message. */
-int func_80017A64(int code, char *out)
+int FormatSaveResultMessage(int code, char *out)
 {
     int idx = -1;
 
@@ -279,8 +279,8 @@ int func_80017A64(int code, char *out)
         out[0] = 0;
         return 0;
     }
-    if (D_80018AEC != -1) {
-        sprintf(out, D_80017070, D_80071DB8[idx], D_80071E20, D_80018AEC + 1);
+    if (CurrentCardIndex != -1) {
+        sprintf(out, D_80017070, D_80071DB8[idx], D_80071E20, CurrentCardIndex + 1);
         return 1;
     }
     sprintf(out, D_80017078, D_80071DB8[idx], D_80071E20);
@@ -289,21 +289,21 @@ int func_80017A64(int code, char *out)
 
 // 0x80017B74
 /* Returns the current card index (-1 = none). */
-s16 func_80017B74(void)
+s16 GetCurrentCard(void)
 {
-    return D_80018AEC;
+    return CurrentCardIndex;
 }
 
 // 0x80017B84
 /* Builds the file path "<device><name>" (e.g. "bu00:" + name) of card `card` into out. */
-int func_80017B84(u16 card, const char *name, char *out)
+int BuildCardPath(u16 card, const char *name, char *out)
 {
-    return sprintf(out, D_800171D8, D_80018AF0[card].name, name);
+    return sprintf(out, D_800171D8, CardSlotParams[card].name, name);
 }
 
 // 0x80017BC4
 /* Waits until one of the four card hardware events fires and returns which one (0..3). */
-int func_80017BC4(void)
+int WaitCardHardwareEvent(void)
 {
     for (;;) {
         if (TestEvent(D_8006A050) == 1) {
@@ -323,7 +323,7 @@ int func_80017BC4(void)
 
 // 0x80017C48
 /* Waits until one of the four card software events fires and returns which one (0..3). */
-int func_80017C48(void)
+int WaitCardSoftwareEvent(void)
 {
     for (;;) {
         if (TestEvent(D_8006A060) == 1) {
@@ -343,7 +343,7 @@ int func_80017C48(void)
 
 // 0x80017CCC
 /* Clears the four card hardware events by polling them. */
-void func_80017CCC(void)
+void ClearCardHardwareEvents(void)
 {
     TestEvent(D_8006A050);
     TestEvent(D_8006A054);
@@ -353,7 +353,7 @@ void func_80017CCC(void)
 
 // 0x80017D24
 /* Clears the four card software events by polling them. */
-void func_80017D24(void)
+void ClearCardSoftwareEvents(void)
 {
     TestEvent(D_8006A060);
     TestEvent(D_8006A064);
@@ -362,53 +362,53 @@ void func_80017D24(void)
 }
 
 // 0x80017D7C
-/* Starts a card status request for the channel and returns 2 when none is needed, otherwise the event number of func_80017BC4. */
-int func_80017D7C(int chan)
+/* Starts a card status request for the channel and returns 2 when none is needed, otherwise the event number of WaitCardHardwareEvent. */
+int StartCardStatusRequest(int chan)
 {
     if (_card_info((s16)chan) == 0) {
         return 2;
     }
-    return func_80017BC4();
+    return WaitCardHardwareEvent();
 }
 
 // 0x80017DB0
 /* Reads the card of the port: requests its status, clears a changed card (event 3) and loads it; returns 1 when the load
  * finished with hardware event 0, otherwise 0. */
-int func_80017DB0(int port)
+int ReadCardOfPort(int port)
 {
-    s16 chan = D_80018AF0[(s16)port].chan;
+    s16 chan = CardSlotParams[(s16)port].chan;
     int r;
 
     _card_info(chan);
-    if (func_80017BC4() == 3) {
-        func_80017D24();
+    if (WaitCardHardwareEvent() == 3) {
+        ClearCardSoftwareEvents();
         _card_clear(chan);
-        func_80017C48();
+        WaitCardSoftwareEvent();
     }
-    func_80017CCC();
+    ClearCardHardwareEvents();
     if (_card_load(chan) != 0) {
-        r = func_80017BC4();
+        r = WaitCardHardwareEvent();
         return r == 0;
     }
     return 0;
 }
 
 // 0x80017E44
-/* Returns message text number idx of the table D_80018C50. */
-char *func_80017E44(int idx)
+/* Returns message text number idx of the table SaveMessageTexts. */
+char *GetSaveMessageText(int idx)
 {
-    return D_80018C50[idx];
+    return SaveMessageTexts[idx];
 }
 
 // 0x80017E5C
 /* Walks the directory of card `card` for `name` without using the entries (a refresh of the card file system). */
-int func_80017E5C(const char *name, u16 card)
+int RefreshCardDirectory(const char *name, u16 card)
 {
     char path[0x80];
     struct DIRENTRY dir;
     struct DIRENTRY *e;
 
-    func_80017B84(card, name, path);
+    BuildCardPath(card, name, path);
     e = firstfile(path, &dir);
     while (e != 0) {
         e = nextfile(&dir);
@@ -419,7 +419,7 @@ int func_80017E5C(const char *name, u16 card)
 // 0x80017EB8
 /* Lists the files that match `name` on card `card` into out (0x28 bytes each: name and the size at 0x18), stores the number of
  * 8 KB blocks they occupy in *blocks and returns the number of files. */
-int func_80017EB8(CardEntry *out, const char *name, u16 card, u16 *blocks)
+int ListCardFiles(CardEntry *out, const char *name, u16 card, u16 *blocks)
 {
     char path[0x80];
     struct DIRENTRY dir;
@@ -427,7 +427,7 @@ int func_80017EB8(CardEntry *out, const char *name, u16 card, u16 *blocks)
     int n = 0;
 
     *blocks = 0;
-    func_80017B84(card, name, path);
+    BuildCardPath(card, name, path);
     e = firstfile(path, &dir);
     while (e != 0) {
         out->size = dir.size;
@@ -445,34 +445,34 @@ int func_80017EB8(CardEntry *out, const char *name, u16 card, u16 *blocks)
 }
 
 // 0x80017F88
-/* Lists the files like func_80017EB8 and returns only their number. */
-int func_80017F88(CardEntry *out, const char *name, u16 card)
+/* Lists the files like ListCardFiles and returns only their number. */
+int CountCardFiles(CardEntry *out, const char *name, u16 card)
 {
     u16 blocks;
 
-    return (s16)func_80017EB8(out, name, card, &blocks);
+    return (s16)ListCardFiles(out, name, card, &blocks);
 }
 
 // 0x80017FB0
 /* Deletes the file `name` on card `card`. */
-int func_80017FB0(const char *name, u16 card)
+int DeleteCardFile(const char *name, u16 card)
 {
     char path[0x80];
 
-    func_80017B84(card, name, path);
+    BuildCardPath(card, name, path);
     return erase(path);
 }
 
 // 0x80017FE4
 /* Returns the free blocks of the card (15 - used) in the low bits and 0x8000 when a file called `name` exists. */
-u16 func_80017FE4(u16 card, const char *name)
+u16 GetCardFreeBlocks(u16 card, const char *name)
 {
     CardEntry list[15];
     u16 blocks;
     int n, i;
     u32 r;
 
-    n = (s16)func_80017EB8(list, D_800171E0, card, &blocks);
+    n = (s16)ListCardFiles(list, D_800171E0, card, &blocks);
     r = 0xF - blocks;
     for (i = 0; i < n; i++) {
         if (strcmp(list[i].name, name) == 0) {
@@ -484,14 +484,14 @@ u16 func_80017FE4(u16 card, const char *name)
 
 // 0x8001808C
 /* Formats the memory card of the given port. */
-int func_8001808C(int card)
+int FormatCardPort(int card)
 {
-    return format(D_80018AF0[(s16)card].name);
+    return format(CardSlotParams[(s16)card].name);
 }
 
 // 0x800180BC
 /* Checksum byte of n bytes: starts at 5 and adds every byte plus one. */
-u8 func_800180BC(const u8 *p, int n)
+u8 ComputeChecksumByte(const u8 *p, int n)
 {
     u32 sum = 5;
 
@@ -504,19 +504,19 @@ u8 func_800180BC(const u8 *p, int n)
 
 // 0x800180E4
 /* Writes one checksum byte per 0x400 bytes of data (the last block may be shorter) to out and returns how many were written. */
-int func_800180E4(const u8 *data, int n, u8 *out)
+int WriteBlockChecksums(const u8 *data, int n, u8 *out)
 {
     int count = 0;
     u8 *o = out;
 
     while (n > 0x400) {
-        *o++ = func_800180BC(data, 0x400);
+        *o++ = ComputeChecksumByte(data, 0x400);
         count++;
         n -= 0x400;
         data += 0x400;
     }
     if (n > 0) {
-        out[count] = func_800180BC(data, n);
+        out[count] = ComputeChecksumByte(data, n);
         count++;
     }
     return (s16)count;
@@ -524,43 +524,43 @@ int func_800180E4(const u8 *data, int n, u8 *out)
 
 // 0x8001818C
 /* Picks the card port to use: sel 0 / 1 asks that card, any other value the first usable one (card 0 first). A port is usable
- * when its status (func_80017D7C) is 0 or 3. Returns its CardPort or 0. */
-char *func_8001818C(int sel)
+ * when its status (StartCardStatusRequest) is 0 or 3. Returns its CardPort or 0. */
+char *SelectCardPort(int sel)
 {
     int st[2];
 
-    st[0] = func_80017D7C(D_80018AF0[0].chan);
-    st[1] = func_80017D7C(D_80018AF0[1].chan);
+    st[0] = StartCardStatusRequest(CardSlotParams[0].chan);
+    st[1] = StartCardStatusRequest(CardSlotParams[1].chan);
     sel = (s16)sel;
     if (sel < 2 && sel >= 0) {
         if (st[sel] == 0 || st[sel] == 3) {
-            return D_80018AF0[sel].name;
+            return CardSlotParams[sel].name;
         }
         return 0;
     }
     if (st[0] == 0 || st[0] == 3) {
-        return D_80018AF0[0].name;
+        return CardSlotParams[0].name;
     }
     if (st[1] == 0 || st[1] == 3) {
-        return D_80018AF0[1].name;
+        return CardSlotParams[1].name;
     }
     return 0;
 }
 
 // 0x8001827C
-/* Returns 1 when func_8001818C finds a usable card port for sel. */
-int func_8001827C(int sel)
+/* Returns 1 when SelectCardPort finds a usable card port for sel. */
+int IsCardPortUsable(int sel)
 {
-    return func_8001818C((s16)sel) != 0;
+    return SelectCardPort((s16)sel) != 0;
 }
 
 // 0x800182A0
 /* Returns a bit mask of the usable cards: bit 0 = card 0, bit 1 = card 1. */
-int func_800182A0(void)
+int GetUsableCardMask(void)
 {
-    int r = func_8001818C(0) != 0;
+    int r = SelectCardPort(0) != 0;
 
-    if (func_8001818C(1) != 0) {
+    if (SelectCardPort(1) != 0) {
         r = r | 2;
     }
     return r;
@@ -571,7 +571,7 @@ int func_800182A0(void)
  * block), replaces an existing file, creates one with the right number of 8 KB blocks and writes header, info block (size and
  * checksums) and data. Returns 0, 1 = no usable card, 0xF = no memory, 2 / 3 = create / open failed, 9 / 0xA / 0xB = write
  * failed (the file is deleted again). */
-int func_800182F0(const char *name, const u8 *data, int size, int card, u8 *hdr)
+int WriteSaveFile(const char *name, const u8 *data, int size, int card, u8 *hdr)
 {
     struct {
         s32 size;
@@ -582,18 +582,18 @@ int func_800182F0(const char *name, const u8 *data, int size, int card, u8 *hdr)
     u8 *buf;
     int fd, i, pad, total, len;
 
-    port = (CardPort *)func_8001818C((s16)card);
+    port = (CardPort *)SelectCardPort((s16)card);
     if (port == 0) {
         return 1;
     }
     buf = hdr;
     if (hdr == 0) {
-        buf = Memory_Alloc(0x200);
+        buf = AllocMemory(0x200);
     }
     if (buf == 0) {
         return 0xF;
     }
-    func_80017B84((u16)card, name, path);
+    BuildCardPath((u16)card, name, path);
     buf[0] = 0x53;
     buf[1] = 0x43;
     buf[2] = 0x12;
@@ -613,10 +613,10 @@ int func_800182F0(const char *name, const u8 *data, int size, int card, u8 *hdr)
         buf[0x80 + i] = D_80018B30[i];
     }
     for (i = 0; i < 0x80; i++) {
-        buf[0x100 + i] = D_80018BB0[i];
+        buf[0x100 + i] = SaveIconFrame2[i];
     }
     for (i = 0; i < 0x80; i++) {
-        buf[0x180 + i] = D_80018BB0[i];
+        buf[0x180 + i] = SaveIconFrame2[i];
     }
     pad = size % 0x80;
     if (pad != 0) {
@@ -627,16 +627,16 @@ int func_800182F0(const char *name, const u8 *data, int size, int card, u8 *hdr)
     total = size + (pad + 0x300);
     buf[3] = (total >> 13) + ((total & 0x1FFF) != 0);
     info.size = size;
-    func_800180E4(data, size, info.sums);
+    WriteBlockChecksums(data, size, info.sums);
     fd = open(path, 2);
     if (fd >= 0) {
         close(fd);
-        func_80017FB0(name, port->card);
+        DeleteCardFile(name, port->card);
     }
     fd = open(path, ((s8)buf[3] << 16) | 0x200);
     if (fd == -1) {
         if (hdr == 0) {
-            Asset_Clean_Data(buf);
+            FreeMemory(buf);
         }
         return 2;
     }
@@ -644,31 +644,31 @@ int func_800182F0(const char *name, const u8 *data, int size, int card, u8 *hdr)
     fd = open(path, 2);
     if (fd == -1) {
         if (hdr == 0) {
-            Asset_Clean_Data(buf);
+            FreeMemory(buf);
         }
         return 3;
     }
     if (write(fd, buf, 0x200) != 0x200) {
         close(fd);
-        func_80017FB0(name, port->card);
+        DeleteCardFile(name, port->card);
         if (hdr == 0) {
-            Asset_Clean_Data(buf);
+            FreeMemory(buf);
         }
         return 9;
     }
     if (hdr == 0) {
-        Asset_Clean_Data(buf);
+        FreeMemory(buf);
     }
     if (write(fd, &info, 0x100) != 0x100) {
         close(fd);
-        func_80017FB0(name, port->card);
+        DeleteCardFile(name, port->card);
         return 0xB;
     }
     len = total + pad;
     if (write(fd, data, len) != len) {
         close(fd);
         close(fd);
-        func_80017FB0(name, port->card);
+        DeleteCardFile(name, port->card);
         return 0xA;
     }
     close(fd);
@@ -679,7 +679,7 @@ int func_800182F0(const char *name, const u8 *data, int size, int card, u8 *hdr)
 /* Reads the save file `name` of card `card` into buf: reads the 0x200 byte header (into hdr or a temporary block), the info
  * block and the data, and compares the checksums. Returns 0, 1 = no usable card, 0xF = no memory, 3 = file exists but cannot
  * be opened, 5 = no such file, 6 / 8 / 7 = header / info / data read failed, 0xC = checksum mismatch. */
-int func_800188B8(const char *name, u8 *buf, int card, u8 *hdr)
+int ReadSaveFile(const char *name, u8 *buf, int card, u8 *hdr)
 {
     struct {
         s32 size;
@@ -691,24 +691,24 @@ int func_800188B8(const char *name, u8 *buf, int card, u8 *hdr)
     u8 *tmp;
     int fd, n, got, i, cnt;
 
-    if (func_8001818C((s16)card) == 0) {
+    if (SelectCardPort((s16)card) == 0) {
         return 1;
     }
     tmp = hdr;
     if (hdr == 0) {
-        tmp = Memory_Alloc(0x200);
+        tmp = AllocMemory(0x200);
     }
     if (tmp == 0) {
         return 0xF;
     }
-    func_80017B84(card, name, path);
+    BuildCardPath(card, name, path);
     fd = open(path, 1);
     if (fd < 0) {
         close(fd);
         if (hdr == 0) {
-            Asset_Clean_Data(tmp);
+            FreeMemory(tmp);
         }
-        if ((s16)func_80017F88(list, name, (s16)card) != 0) {
+        if ((s16)CountCardFiles(list, name, (s16)card) != 0) {
             return 3;
         }
         return 5;
@@ -716,14 +716,14 @@ int func_800188B8(const char *name, u8 *buf, int card, u8 *hdr)
     if (read(fd, tmp, 0x200) != 0x200) {
         close(fd);
         if (hdr == 0) {
-            Asset_Clean_Data(tmp);
+            FreeMemory(tmp);
         }
         return 6;
     }
     if (read(fd, &info, 0x100) != 0x100) {
         close(fd);
         if (hdr == 0) {
-            Asset_Clean_Data(tmp);
+            FreeMemory(tmp);
         }
         return 8;
     }
@@ -732,15 +732,15 @@ int func_800188B8(const char *name, u8 *buf, int card, u8 *hdr)
     if (got != n) {
         close(fd);
         if (hdr == 0) {
-            Asset_Clean_Data(tmp);
+            FreeMemory(tmp);
         }
         return 7;
     }
     close(fd);
     if (hdr == 0) {
-        Asset_Clean_Data(tmp);
+        FreeMemory(tmp);
     }
-    cnt = (s16)func_800180E4(buf, got, sums);
+    cnt = (s16)WriteBlockChecksums(buf, got, sums);
     for (i = 0; (s16)i < cnt; i++) {
         if (sums[(s16)i] != info.sums[(s16)i]) {
             return 0xC;

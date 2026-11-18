@@ -17,7 +17,7 @@
 // 0x800C1914
 /* Moves the element `from` of the word array to the place `to` (to < from < count), shifting the elements in between up by
  * one; stops the game with an assert message when the indices are out of order. */
-void func_800C1914(u32 *arr, int from, int to, int count)
+void MoveArrayElement(u32 *arr, int from, int to, int count)
 {
     u8 i;
     u32 item;
@@ -42,7 +42,7 @@ void func_800C1914(u32 *arr, int from, int to, int count)
 
 // 0x800C1A7C
 /* Insertion sort of `count` words with the comparison function `cmp` (a negative result = first argument goes before). */
-void func_800C1A7C(u32 *arr, u16 count, EnemyCmp cmp)
+void InsertionSortWords(u32 *arr, u16 count, EnemyCmp cmp)
 {
     u8 i;
     u8 j;
@@ -50,7 +50,7 @@ void func_800C1A7C(u32 *arr, u16 count, EnemyCmp cmp)
     for (i = 1; i < count; i++) {
         for (j = 0; j < i; j++) {
             if (cmp(arr[i], arr[j]) < 0) {
-                func_800C1914(arr, i, j, count);
+                MoveArrayElement(arr, i, j, count);
                 break;
             }
         }
@@ -58,14 +58,14 @@ void func_800C1A7C(u32 *arr, u16 count, EnemyCmp cmp)
 }
 
 // 0x800C1B78
-/* Comparison of two scene objects for the sort: by the step number of their node (func_800C1548), then by word 0x4C of
+/* Comparison of two scene objects for the sort: by the step number of their node (GetPartnerNodeStep), then by word 0x4C of
  * their objects. Returns -1, 0 or 1. */
-s8 func_800C1B78(FileSlot *a, FileSlot *b)
+s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
 {
     u8 *oa = (u8 *)a->request;
     u8 *ob = (u8 *)b->request;
-    u8 sa = func_800C1548(a);
-    u8 sb = func_800C1548(b);
+    u8 sa = GetPartnerNodeStep(a);
+    u8 sb = GetPartnerNodeStep(b);
 
     if (sa < sb) {
         return -1;
@@ -80,12 +80,12 @@ s8 func_800C1B78(FileSlot *a, FileSlot *b)
 }
 
 // 0x800C1C10
-/* Walks the object list D_800D2AAC: every object of class 5 (flags high byte) that passes func_800C85B4 / func_800C8604
- * and stands on a node graph (func_800C0FEC == 1) is handed to func_800C18D8; when that collected something
- * (D_800D2122), the table D_800D3E08 is sorted with func_800C1B78. */
-void func_800C1C10(void)
+/* Walks the object list ObjectQueue: every object of class 5 (flags high byte) that passes func_800C85B4 / func_800C8604
+ * and stands on a node graph (IsKnownGraph == 1) is handed to AppendEncounterEntry; when that collected something
+ * (D_800D2122), the table EncounterTable is sorted with CompareSceneObjects. */
+void ArrangeObjectsByNode(void)
 {
-    SlotList *list = (SlotList *)D_800D2AAC;
+    SlotList *list = (SlotList *)ObjectQueue;
     FileSlot *s;
 
     s = list->head;
@@ -93,28 +93,28 @@ void func_800C1C10(void)
     list->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)func_800C85B4(s) == 0 && (u16)func_800C8604(s) != 0 &&
-            (u16)func_800C0FEC(FLDP(s->request, 0x2C)) == 1) {
-            func_800C18D8((u32)s);
+            (u16)IsKnownGraph(FLDP(s->request, 0x2C)) == 1) {
+            AppendEncounterEntry((u32)s);
         }
-        list = (SlotList *)D_800D2AAC;
+        list = (SlotList *)ObjectQueue;
         if (list->cur != 0) {
             list->cur = list->cur->next;
         }
-        s = ((SlotList *)D_800D2AAC)->cur;
+        s = ((SlotList *)ObjectQueue)->cur;
     }
     if (D_800D2122 != 0) {
-        func_800C1A7C(D_800D3E08, D_800D2122, (EnemyCmp)func_800C1B78);
+        InsertionSortWords(EncounterTable, D_800D2122, (EnemyCmp)CompareSceneObjects);
     }
 }
 
 // 0x800C1D30
-/* Returns 0 when `v` is one of the two words of D_800D3E08, otherwise 1. */
-u32 func_800C1D30(u32 v)
+/* Returns 0 when `v` is one of the two words of EncounterTable, otherwise 1. */
+u32 IsNotInEncounterTable(u32 v)
 {
     u8 i;
 
     for (i = 0; i < 2; i++) {
-        if (D_800D3E08[i] == v) {
+        if (EncounterTable[i] == v) {
             return 0;
         }
     }
@@ -123,7 +123,7 @@ u32 func_800C1D30(u32 v)
 
 // 0x800C1D78
 /* Clears the three halfwords at 0xAE.. of the object and the flag bit 0x40000 of its word 0x58. */
-void func_800C1D78(void *obj)
+void ClearObjectHalfwords(void *obj)
 {
     FLD32(obj, 0x58) &= 0xFFFBFFFF;
     FLD16(obj, 0xAE) = 0;
@@ -132,10 +132,10 @@ void func_800C1D78(void *obj)
 }
 
 // 0x800C1D9C
-/* Reads halfword `a` of the 210 byte record `b` of D_800D2114 (offset 0x8C); -1 there means the default D_800D1F70[a]. */
-s16 func_800C1D9C(u8 a, u8 b)
+/* Reads halfword `a` of the 210 byte record `b` of EnemyRecordTable (offset 0x8C); -1 there means the default D_800D1F70[a]. */
+s16 GetKindRecordHalfword(u8 a, u8 b)
 {
-    u16 v = *(u16 *)(D_800D2114 + b * 210 + 0x8C + a * 2);
+    u16 v = *(u16 *)(EnemyRecordTable + b * 210 + 0x8C + a * 2);
 
     if ((s16)v == -1) {
         v = D_800D1F70[a];
@@ -146,7 +146,7 @@ s16 func_800C1D9C(u8 a, u8 b)
 // 0x800C1E04
 /* Classifies the position (two words, units of 512) at `p`: x column 0 gives -1, x column 0x3F gives 1; otherwise the z
  * column 0 gives -0x80 and 0x3F gives 0x80, anything else 0. */
-int func_800C1E04(s32 *p)
+int ClassifyEdgeColumn(s32 *p)
 {
     int x = p[0] / 512;
 
@@ -169,10 +169,10 @@ int func_800C1E04(s32 *p)
 // 0x800C1F28
 /* Chooses the next node for an object walking on a path graph: looks at the neighbours of its node (byte 0x55 of the object;
  * their step numbers are the low 7 bits of byte 0xF) and, for mode 1, picks the neighbour with the lowest step number when it
- * is below the own number and below that of the extra link (byte 0xE, resolved through func_800C34E4), for mode 0 the one with
+ * is below the own number and below that of the extra link (byte 0xE, resolved through FindExtraLinkTarget), for mode 0 the one with
  * the highest number; when the extra link wins instead, its node is returned and *out gets the direction of the node edge
- * (func_800C1E04). Returns the chosen node number or 0xFF (also for a mode above 1 or an object outside a graph cell). */
-u8 func_800C1F28(void *obj, s16 *out, u8 mode)
+ * (ClassifyEdgeColumn). Returns the chosen node number or 0xFF (also for a mode above 1 or an object outside a graph cell). */
+u8 ChooseNextNode(void *obj, s16 *out, u8 mode)
 {
     u8 minStep = 0xFF, minNode = 0xFF, maxStep = 0, maxNode = 0xFF, eStep = 0xFF, res = 0xFF;
     u8 list[4];
@@ -188,7 +188,7 @@ u8 func_800C1F28(void *obj, s16 *out, u8 mode)
         return 0xFF;
     }
     *out = 0;
-    cell = ((u32 *)D_80010000)[(s16)FLD16(obj, 0x60)] & 0xF;
+    cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
     if (cell == 0xF) {
         return 0xFF;
     }
@@ -216,7 +216,7 @@ u8 func_800C1F28(void *obj, s16 *out, u8 mode)
         }
     }
     if (node->b0E < 0xFF) {
-        func_800C34E4(FLD8(obj, 0x55), g, &g2, &n2);
+        FindExtraLinkTarget(FLD8(obj, 0x55), g, &g2, &n2);
         eStep = n2->b0F & 0x7F;
     }
     if (mode == 1) {
@@ -225,7 +225,7 @@ u8 func_800C1F28(void *obj, s16 *out, u8 mode)
         }
         if (eStep < cur) {
             res = node->b0E;
-            *out = func_800C1E04((s32 *)node);
+            *out = ClassifyEdgeColumn((s32 *)node);
         }
     } else {
         if (eStep == 0xFF) {
@@ -236,7 +236,7 @@ u8 func_800C1F28(void *obj, s16 *out, u8 mode)
         }
         if (cur < eStep) {
             res = node->b0E;
-            *out = func_800C1E04((s32 *)node);
+            *out = ClassifyEdgeColumn((s32 *)node);
         }
     }
     return res;
@@ -245,15 +245,15 @@ u8 func_800C1F28(void *obj, s16 *out, u8 mode)
 // 0x800C2204
 /* Picks a random neighbour of the object's node on its path graph (the four links and the extra link 0xE when they are
  * not 0xFF; when `noBack` is set the node the object came from, byte 0x54, is left out). The extra link also stores the
- * direction of the node edge (func_800C1E04) into *out. Returns the node number or 0xFF. */
-u8 func_800C2204(void *obj, u16 noBack, s16 *out)
+ * direction of the node edge (ClassifyEdgeColumn) into *out. Returns the node number or 0xFF. */
+u8 PickRandomNeighbourNode(void *obj, u16 noBack, s16 *out)
 {
     PathGraph *g;
     PathNode *node;
     u8 list[5];
     u8 n = 0, k;
     u8 prev = FLD8(obj, 0x54);
-    u32 cell = ((u32 *)D_80010000)[(s16)FLD16(obj, 0x60)] & 0xF;
+    u32 cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
     u8 pick;
 
     if (cell == 0xF) {
@@ -275,12 +275,12 @@ u8 func_800C2204(void *obj, u16 noBack, s16 *out)
     if (n == 0) {
         return 0xFF;
     }
-    pick = list[(u16)func_8004F924() % n];
+    pick = list[(u16)GetRandomNumber() % n];
     if (pick < 4) {
         return node->link[pick];
     }
     if (pick == 4) {
-        *out = func_800C1E04((s32 *)node);
+        *out = ClassifyEdgeColumn((s32 *)node);
         return node->b0E;
     }
     return 0xFF;
@@ -290,7 +290,7 @@ u8 func_800C2204(void *obj, u16 noBack, s16 *out)
 /* Offset (in position units) from the middle of cell `b` to the neighbouring cell `a`: *x is -0x8000 / 0x8000 for the cell
  * left / right of it, *z is 0x8000 / -0x8000 for the cell 0x80 indices after / before it, 0 for the same cell; any other
  * pair leaves both outputs untouched. */
-void func_800C24F8(s32 *x, s32 *z, s16 a, s16 b)
+void GetNeighbourCellOffset(s32 *x, s32 *z, s16 a, s16 b)
 {
     if (a == b) {
         *x = 0;
@@ -312,9 +312,9 @@ void func_800C24F8(s32 *x, s32 *z, s16 a, s16 b)
 
 // 0x800C256C
 /* Squared distance from the object's position (inside its cell) to the node `idx` of the path graph of the object `other`
- * (when that stands in another cell, the node is moved by the cell offset from func_800C24F8). *outA / *outB receive the
+ * (when that stands in another cell, the node is moved by the cell offset from GetNeighbourCellOffset). *outA / *outB receive the
  * x / z difference; returns the sum of their squares, or 0 for the screen kinds 0, 0x10, 0x11 and a cell without a graph. */
-int func_800C256C(void *obj, u8 idx, s16 *outA, s16 *outB, void *other)
+int GetSquaredDistanceToNode(void *obj, u8 idx, s16 *outA, s16 *outB, void *other)
 {
     PathGraph *g = (PathGraph *)FLDP(obj, 0x2C);
     s32 dx, dz;
@@ -328,18 +328,18 @@ int func_800C256C(void *obj, u8 idx, s16 *outA, s16 *outB, void *other)
     } else {
         u32 cell;
 
-        if (D_800D28C7[0] == 0) {
+        if (CurrentLevelNumber[0] == 0) {
             return 0;
         }
-        if ((u8)(D_800D28C7[0] - 0x10) < 2) {
+        if ((u8)(CurrentLevelNumber[0] - 0x10) < 2) {
             return 0;
         }
-        cell = ((u32 *)D_80010000)[(s16)FLD16(other, 0x60)] & 0xF;
+        cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(other, 0x60)] & 0xF;
         if (cell == 0xF) {
             return 0;
         }
         node = ((PathGraph *)MAP_OBJ(cell))->nodes + idx;
-        func_800C24F8(&dx, &dz, g->cell, (s16)FLD16(other, 0x60));
+        GetNeighbourCellOffset(&dx, &dz, g->cell, (s16)FLD16(other, 0x60));
     }
     a = *(s32 *)node + dx - (*(s32 *)obj % 0x8000);
     b = *((s32 *)node + 1) + dz - (((s32 *)obj)[2] % 0x8000);
@@ -350,15 +350,15 @@ int func_800C256C(void *obj, u8 idx, s16 *outA, s16 *outB, void *other)
 
 // 0x800C26F0
 /* Returns byte 1 of the 8 byte map block record under the position (words 0 and 2) of the object. */
-u32 func_800C26F0(void *obj)
+u32 GetBlockRecordByte1(void *obj)
 {
-    return func_800337C8(((s32 *)obj)[0], ((s32 *)obj)[2])[1];
+    return GetObjectRecordAtPos(((s32 *)obj)[0], ((s32 *)obj)[2])[1];
 }
 
 // 0x800C2D54
 /* Distance between two 3D points (square root of the sum of squares of the differences); when `c` is not 0 it is the
  * address of a vector that receives the three differences. */
-int func_800C2D54(const Vec3 *a, const void *obj, int c)
+int GetDistance3DExact(const Vec3 *a, const void *obj, int c)
 {
     const Vec3 *b = (const Vec3 *)obj;
     s32 *out = (s32 *)c;
@@ -382,7 +382,7 @@ int func_800C2D54(const Vec3 *a, const void *obj, int c)
 
 // 0x800C2DD0
 /* Distance on the ground plane between two points (x and z); `out` (when not 0) receives (dx, 0, dz). */
-int func_800C2DD0(const Vec3 *a, const Vec3 *b, Vec3 *out)
+int GetGroundDistance(const Vec3 *a, const Vec3 *b, Vec3 *out)
 {
     s32 dx = a->x - b->x;
     s32 dz;
@@ -400,7 +400,7 @@ int func_800C2DD0(const Vec3 *a, const Vec3 *b, Vec3 *out)
 
 // 0x800C2E30
 /* Ground distance between two points computed on values shifted down by 7 bits, scaled back up (no overflow for far points). */
-int func_800C2E30_2(const void *a, const void *b)
+int GetGroundDistanceShifted(const void *a, const void *b)
 {
     s32 dx = (((const s32 *)a)[0] - ((const s32 *)b)[0]) >> 7;
     s32 dz = (((const s32 *)a)[2] - ((const s32 *)b)[2]) >> 7;
@@ -411,7 +411,7 @@ int func_800C2E30_2(const void *a, const void *b)
 // 0x800C2E84
 /* Returns 1 when the position is within 0xA00 units of a cell edge in x or z (the position inside the 0x8000 cell is folded
  * at the middle), otherwise 0. */
-int func_800C2E84(const s32 *p)
+int IsNearCellEdge(const s32 *p)
 {
     s32 v = p[0] & 0x7FFF;
 
@@ -431,7 +431,7 @@ int func_800C2E84(const s32 *p)
 // 0x800C2EDC
 /* Cosine (ONE = 1.0) between the facing direction of `a` (rotation angles at 0x10, applied to the vector (0, 0, ONE)) and the
  * direction from `a` to `b`. */
-int func_800C2EDC(const s32 *a, const s32 *b)
+int GetFacingCosine(const s32 *a, const s32 *b)
 {
     s16 fwd[3];
     Matrix m;
@@ -441,36 +441,36 @@ int func_800C2EDC(const s32 *a, const s32 *b)
     fwd[0] = 0;
     fwd[1] = 0;
     fwd[2] = ONE;
-    func_8002E494((const u8 *)a + 0x10, &m);
+    BuildRotationMatrix((const u8 *)a + 0x10, &m);
     ApplyMatrix(&m, fwd, &f);
     d.x = b[0] - a[0];
     d.y = b[1] - a[1];
     d.z = b[2] - a[2];
-    func_8002E73C(&d);
-    func_8002E73C(&f);
+    NormalizeAndClampVector(&d);
+    NormalizeAndClampVector(&f);
     return (d.x * f.x + d.y * f.y + d.z * f.z) >> 12;
 }
 
 // 0x800C2FD8
-/* Angle (0..0xFFF) from the halfword at 0x12 of the object to the direction func_8002E3B4 gives for it. */
-u32 func_800C2FD8(void *obj, const void *pos)
+/* Angle (0..0xFFF) from the halfword at 0x12 of the object to the direction GetDirectionAngleXZ gives for it. */
+u32 GetAngleToTarget(void *obj, const void *pos)
 {
     return (func_8002E3B4_2(obj, pos) - FLD16(obj, 0x12)) & 0xFFF;
 }
 
 // 0x800C3010
-/* Returns 1 when `limit` is below the cosine func_800C2EDC of the two points. */
-int func_800C3010(const s32 *a, const s32 *b, int limit)
+/* Returns 1 when `limit` is below the cosine GetFacingCosine of the two points. */
+int IsFacingWithinLimit(const s32 *a, const s32 *b, int limit)
 {
-    return limit < func_800C2EDC(a, b);
+    return limit < GetFacingCosine(a, b);
 }
 
 // 0x800C303C
 /* Picks a random value from a weighted table of the enemy record of the object (`id` 0x1D..0x28 selects one of 12 sub tables
- * of the 210 byte record of D_800D2114 indexed by the halfword at 0x1A of the object's data): the random number 1..255 is
+ * of the 210 byte record of EnemyRecordTable indexed by the halfword at 0x1A of the object's data): the random number 1..255 is
  * looked up in the cumulative thresholds (byte pairs value / limit) for mode 0, mode 1 takes the first value. Clears byte
  * 0x64 of the object and sets the state of the slot to 0x29 (mode 1) or 0x1C. Returns the value, or 0xFF for another id. */
-u32 func_800C303C(FileSlot *s, s16 id, u16 mode)
+u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
 {
     u8 *obj = (u8 *)s->request;
     u8 *rec;
@@ -494,8 +494,8 @@ u32 func_800C303C(FileSlot *s, s16 id, u16 mode)
     default:
         return 0xFF;
     }
-    rec = D_800D2114 + FLD16(FLDP(obj, 0x34), 0x1A) * 210 + off;
-    r = (u16)func_8004F924() % 255 + 1;
+    rec = EnemyRecordTable + FLD16(FLDP(obj, 0x34), 0x1A) * 210 + off;
+    r = (u16)GetRandomNumber() % 255 + 1;
     obj[0x64] = 0;
     if (mode == 1) {
         s->state = 0x29;
@@ -511,7 +511,7 @@ u32 func_800C303C(FileSlot *s, s16 id, u16 mode)
 
 // 0x800C33A4
 /* Stores `val` as the step number (byte 0xF) of node `idx` when it exists in the graph. */
-void func_800C33A4(u8 idx, u8 val, PathGraph *g)
+void SetNodeStepNumber(u8 idx, u8 val, PathGraph *g)
 {
     if (idx < g->count) {
         g->nodes[idx].b0F = val;
@@ -520,7 +520,7 @@ void func_800C33A4(u8 idx, u8 val, PathGraph *g)
 
 // 0x800C33D0
 /* Returns 1 when the node already has a step number (byte 0xF below 0xFF). */
-u32 func_800C33D0(const PathNode *n)
+u32 HasStepNumber(const PathNode *n)
 {
     return n->b0F < 0xFF;
 }
@@ -529,7 +529,7 @@ u32 func_800C33D0(const PathNode *n)
 /* Numbers the nodes of the graph recursively from node `id`: every unnumbered node gets the depth `depth` as its step
  * number and its four links are followed with depth + 1 (the fourth call repeats link 2, as the original does); stops at
  * depth 0x14 and at node 0xFF. */
-void func_800C33DC(u8 id, u8 depth, PathGraph *g)
+void NumberGraphNodes(u8 id, u8 depth, PathGraph *g)
 {
     PathNode *n;
     u8 next;
@@ -541,21 +541,21 @@ void func_800C33DC(u8 id, u8 depth, PathGraph *g)
     if (id == 0xFF) {
         return;
     }
-    if ((u8)func_800C33D0(n) != 0) {
+    if ((u8)HasStepNumber(n) != 0) {
         return;
     }
-    func_800C33A4(id, depth, g);
+    SetNodeStepNumber(id, depth, g);
     next = depth + 1;
-    func_800C33DC(n->link[0], next, g);
-    func_800C33DC(n->link[1], next, g);
-    func_800C33DC(n->link[2], next, g);
-    func_800C33DC(n->link[2], next, g);
+    NumberGraphNodes(n->link[0], next, g);
+    NumberGraphNodes(n->link[1], next, g);
+    NumberGraphNodes(n->link[2], next, g);
+    NumberGraphNodes(n->link[2], next, g);
 }
 
 // 0x800C34B4
 /* Moves the walker to the node `node` of the cell `cell`: the old node (byte 0x55) becomes the previous one (0x54), the
  * new node goes to byte 0x55, the cell to halfword 0x60, and halfword 0xB6 is set to 0x8C. */
-void func_800C34B4(void *obj, s16 cell, u8 node)
+void MoveWalkerToNode(void *obj, s16 cell, u8 node)
 {
     u8 old = FLD8(obj, 0x55);
 
@@ -567,7 +567,7 @@ void func_800C34B4(void *obj, s16 cell, u8 node)
 
 // 0x800C34D0
 /* Clears the walker's nodes (bytes 0x54 / 0x55 = 0xFF) and its cell (halfword 0x60). */
-void func_800C34D0(void *obj)
+void ClearWalkerNodes(void *obj)
 {
     FLD8(obj, 0x54) = 0xFF;
     FLD8(obj, 0x55) = 0xFF;
@@ -578,7 +578,7 @@ void func_800C34D0(void *obj)
 /* Finds where the extra link (byte 0xE) of node `idx` leads: the node lies in the neighbouring cell on the side where the
  * node touches the cell border (x column 0 / 0x3F, z row 0 / 0x3F). *outGraph / *outNode receive the graph and the node
  * there; returns 1 (left), 0 (right), 2 (top), 3 (bottom) or 4 (no border). Stops with an assert when the cell does not exist. */
-int func_800C34E4(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **outNode)
+int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **outNode)
 {
     PathNode *node = g->nodes + (u8)idx;
     int dir = 0;
@@ -608,7 +608,7 @@ int func_800C34E4(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **outNod
             }
         }
     }
-    cell = ((u32 *)D_80010000)[(s16)(dc + g->cell)] & 0xF;
+    cell = ((u32 *)OverlayLoadArea)[(s16)(dc + g->cell)] & 0xF;
     if (cell == 0xF) {
         CORE_FAIL(D_8008F664, 0x1318);
     }
@@ -619,12 +619,12 @@ int func_800C34E4(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **outNod
 }
 
 // 0x800C3688
-/* Rebuilds the node numbering of the scene's path graph: when the graph changed, resets the cached one (func_800C0F9C,
- * D_800D2124) and rebuilds it (func_800C1110); then numbers it from the node the scene object stands on (func_800C126C)
- * and runs func_800C13D4 for each of the D_800D3E04 graphs of D_800D3DE8. Returns 0. */
-int func_800C3688(void)
+/* Rebuilds the node numbering of the scene's path graph: when the graph changed, resets the cached one (ResetPathGraph,
+ * D_800D2124) and rebuilds it (RebuildGraphList); then numbers it from the node the scene object stands on (StepNodeMarking)
+ * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
+int RebuildNodeNumbering(void)
 {
-    u8 *scene = (u8 *)D_800D26F8[0]->field38;
+    u8 *scene = (u8 *)CurrentScene[0]->field38;
     PathGraph *g = (PathGraph *)FLDP(scene, 0x2C);
     u32 start;
     u8 i;
@@ -632,18 +632,18 @@ int func_800C3688(void)
     if (g == 0) {
         return 0;
     }
-    start = func_800C26F0(scene);
+    start = GetBlockRecordByte1(scene);
     if ((u8)start == 0xFF) {
         start = 0;
     }
     if (D_800D2124 != g) {
-        func_800C0F9C(g);
+        ResetPathGraph(g);
         D_800D2124 = g;
-        func_800C1110(g);
+        RebuildGraphList(g);
     }
-    func_800C126C(g, (u8)start);
-    for (i = 0; i < D_800D3E04; i++) {
-        func_800C13D4((PathGraph *)D_800D3DE8[i]);
+    StepNodeMarking(g, (u8)start);
+    for (i = 0; i < GraphCount; i++) {
+        MarkNeighbourNodes((PathGraph *)GraphList[i]);
     }
     return 0;
 }
@@ -652,7 +652,7 @@ int func_800C3688(void)
 /* Turns the angle (halfword 0x12) of the object `a` towards the relative angle `b` (0..0xFFF, above 0x800 = a turn to the
  * other side) by at most the step `c`; returns 1 when the target angle is reached (or there is nothing to do), 0 while it
  * is still turning. */
-int func_800C1E74(int a, int b, int c)
+int TurnObjectTowards(int a, int b, int c)
 {
     void *obj = (void *)a;
     u32 t = b & 0xFFF;
@@ -684,12 +684,12 @@ int func_800C1E74(int a, int b, int c)
 
 // 0x800C3780
 /* Enemy state function "walk along the path" (`mode` 0 or 1 selects the animation of the kind, `dirIn` the side of the
- * object's heading flags the step must come from): the first call (byte 0x64 is 0) takes the animation from func_800C1D9C
+ * object's heading flags the step must come from): the first call (byte 0x64 is 0) takes the animation from GetKindRecordHalfword
  * into halfword 0x5E; once the object is flagged done (bit 0x100 of word 0x58) it returns 0x1B. Otherwise it puts the object
- * on its path node when it has none, picks the next node (func_800C1F28), and when the node is far (squared distance above
- * 0x10000) turns towards it (func_800C1E74) or else moves on to the next node (func_800C34B4). Returns 0x1C (go on),
+ * on its path node when it has none, picks the next node (ChooseNextNode), and when the node is far (squared distance above
+ * 0x10000) turns towards it (TurnObjectTowards) or else moves on to the next node (MoveWalkerToNode). Returns 0x1C (go on),
  * 0x1B (finished) or 0x29 (no way on). */
-int func_800C3780(void *obj, u8 dirIn, u8 mode)
+int WalkAlongPathState(void *obj, u8 dirIn, u8 mode)
 {
     s16 dx, dz;
     s16 stepOut;
@@ -710,59 +710,59 @@ int func_800C3780(void *obj, u8 dirIn, u8 mode)
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         if (mode == 0) {
-            FLD16(obj, 0x5E) = func_800C1D9C(0, FLD8(FLDP(obj, 0x34), 0x1A));
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(0, FLD8(FLDP(obj, 0x34), 0x1A));
         } else if (mode == 1) {
-            FLD16(obj, 0x5E) = func_800C1D9C(1, FLD8(FLDP(obj, 0x34), 0x1A));
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(1, FLD8(FLDP(obj, 0x34), 0x1A));
             FLD32(obj, 0x58) |= 0x8000;
         }
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
     if (FLD8(obj, 0x55) == 0xFF) {
-        func_800C34B4(obj, ((PathGraph *)FLDP(obj, 0x2C))->cell, func_800C26F0(obj));
+        MoveWalkerToNode(obj, ((PathGraph *)FLDP(obj, 0x2C))->cell, GetBlockRecordByte1(obj));
     }
     cur = (FLD32(obj, 0x58) & 0xB0) >> 5;
     if (cur == dirIn) {
         return 0x29;
     }
     dir = !(cur < dirIn);
-    d = func_800C256C(obj, FLD8(obj, 0x55), &dx, &dz, obj);
+    d = GetSquaredDistanceToNode(obj, FLD8(obj, 0x55), &dx, &dz, obj);
     if ((u32)d > 0x10000) {
         p.x = ((s32 *)obj)[0] + dx;
         p.z = ((s32 *)obj)[2] + dz;
         p.y = ((s32 *)obj)[1];
-        ang = func_800C2FD8(obj, &p);
+        ang = GetAngleToTarget(obj, &p);
         if ((u32)(ang - 0xBB) >= 0xE8B) {
             return 0x1C;
         }
-        func_800C1E74((int)obj, ang, (s16)FLD16(obj, 0x4A));
+        TurnObjectTowards((int)obj, ang, (s16)FLD16(obj, 0x4A));
         FLD32(obj, 0x58) |= 0x800;
         return 0x1C;
     }
-    cell = ((u32 *)D_80010000)[(s16)FLD16(obj, 0x60)] & 0xF;
+    cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
     if (cell == 0xF) {
         CORE_FAIL(D_8008F664, 0x14B2);
     }
     g = (PathGraph *)MAP_OBJ(cell);
-    n = func_800C1F28(obj, &stepOut, dir);
+    n = ChooseNextNode(obj, &stepOut, dir);
     if (FLD8(obj, 0x55) == n && stepOut == 0) {
         return 0x29;
     }
     if (n == 0xFF) {
         return 0x29;
     }
-    func_800C34B4(obj, g->cell + (u16)stepOut, n);
+    MoveWalkerToNode(obj, g->cell + (u16)stepOut, n);
     return 0x1C;
 }
 
 // 0x800C3A48
-/* Enemy state function: on the first call (byte 0x64 is 0) takes the animation `anim` of the kind (func_800C1D9C) into
+/* Enemy state function: on the first call (byte 0x64 is 0) takes the animation `anim` of the kind (GetKindRecordHalfword) into
  * halfword 0x5E and returns 0x1C; afterwards returns 0x1B once bit 0x100 of word 0x58 is set, else 0x1C. */
-int func_800C3A48(void *obj, u8 anim, u16 unused)
+int PlayAnimationState(void *obj, u8 anim, u16 unused)
 {
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = func_800C1D9C(anim, FLD8(FLDP(obj, 0x34), 0x1A));
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(anim, FLD8(FLDP(obj, 0x34), 0x1A));
         return 0x1C;
     }
     if (FLD32(obj, 0x58) & 0x100) {
@@ -774,7 +774,7 @@ int func_800C3A48(void *obj, u8 anim, u16 unused)
 // 0x800C3AB0
 /* Enemy state function: on the first call stores `anim` as halfword 0x5E (and sets bit 0x8000 of word 0x58 when `flag`
  * is not 0); afterwards returns 0x1B once bit 0x100 of word 0x58 is set. Returns 0x1C while going on. */
-int func_800C3AB0(void *obj, s16 anim, u16 flag)
+int PlayAnimationOnceState(void *obj, s16 anim, u16 flag)
 {
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
@@ -791,8 +791,8 @@ int func_800C3AB0(void *obj, s16 anim, u16 flag)
 }
 
 // 0x800C3B08
-/* Like func_800C3AB0, but the first call also sets bits 0x300 of word 0x58 (0x8300 with `flag`). */
-int func_800C3B08(void *obj, s16 anim, u16 flag)
+/* Like PlayAnimationOnceState, but the first call also sets bits 0x300 of word 0x58 (0x8300 with `flag`). */
+int PlayAnimationOnceStateAlt(void *obj, s16 anim, u16 flag)
 {
     if (FLD8(obj, 0x64) == 0) {
         u32 w = FLD32(obj, 0x58);
@@ -812,48 +812,48 @@ int func_800C3B08(void *obj, s16 anim, u16 flag)
 }
 
 // 0x800C3B64
-/* Enemy state function (mislabelled SpuGetNoiseClock by Ghidra): plays animation 4 (func_800C3A48) and, while that goes on
+/* Enemy state function (mislabelled SpuGetNoiseClock by Ghidra): plays animation 4 (PlayAnimationState) and, while that goes on
  * and word 0x58 bit 0x2000 is clear, turns the object towards halfword 0x50 by the step in halfword 0x4A. Returns the
  * state result. */
-s16 SpuGetNoiseClock_ovl2(void *obj)
+s16 EnemyTurnState(void *obj)
 {
-    int r = func_800C3A48(obj, 4, 0);
+    int r = PlayAnimationState(obj, 4, 0);
 
     if ((s16)r == 0x1C && !(FLD32(obj, 0x58) & 0x2000)) {
-        func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+        TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     }
     return r;
 }
 
 // 0x800C3BE0
-/* Enemy state function: plays animation 5 (func_800C3A48) and, while that goes on, turns the object towards halfword 0x50. */
-s16 func_800C3BE0(void *obj)
+/* Enemy state function: plays animation 5 (PlayAnimationState) and, while that goes on, turns the object towards halfword 0x50. */
+s16 EnemyTurnAnim5State(void *obj)
 {
-    s16 r = func_800C3A48(obj, 5, 0);
+    s16 r = PlayAnimationState(obj, 5, 0);
 
     if (r == 0x1C) {
-        func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+        TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     }
     return r;
 }
 
 // 0x800C3C40
-/* Enemy state function: plays animation 6 (func_800C3A48) and, while that goes on, turns the object towards halfword 0x50. */
-s16 func_800C3C40(void *obj)
+/* Enemy state function: plays animation 6 (PlayAnimationState) and, while that goes on, turns the object towards halfword 0x50. */
+s16 EnemyTurnAnim6State(void *obj)
 {
-    s16 r = func_800C3A48(obj, 6, 0);
+    s16 r = PlayAnimationState(obj, 6, 0);
 
     if (r == 0x1C) {
-        func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+        TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     }
     return r;
 }
 
 // 0x800C3CA0
-/* Enemy state function "wander": like func_800C3780 for the animation 0xE2, but when the object has a wander flag
- * (halfword 0x90) or is close to its node it picks a random neighbour node (func_800C2204, not going back) and moves
+/* Enemy state function "wander": like WalkAlongPathState for the animation 0xE2, but when the object has a wander flag
+ * (halfword 0x90) or is close to its node it picks a random neighbour node (PickRandomNeighbourNode, not going back) and moves
  * there; otherwise it turns towards the far node. Returns 0x1C (go on), 0x1B (finished) or 0x29 (no node). */
-int func_800C3CA0(void *obj)
+int WanderState(void *obj)
 {
     s16 dx, dz;
     u16 stepOut;
@@ -873,125 +873,125 @@ int func_800C3CA0(void *obj)
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    r = func_800C26F0(obj);
+    r = GetBlockRecordByte1(obj);
     if (r == 0xFF) {
         return 0x29;
     }
     if (FLD8(obj, 0x55) == 0xFF) {
-        func_800C34B4(obj, ((PathGraph *)FLDP(obj, 0x2C))->cell, r);
+        MoveWalkerToNode(obj, ((PathGraph *)FLDP(obj, 0x2C))->cell, r);
     }
     if (FLD16(obj, 0x90) == 0) {
-        d = func_800C256C(obj, FLD8(obj, 0x55), &dx, &dz, obj);
+        d = GetSquaredDistanceToNode(obj, FLD8(obj, 0x55), &dx, &dz, obj);
         if ((u32)d > 0x10000) {
             p.x = ((s32 *)obj)[0] + dx;
             p.z = ((s32 *)obj)[2] + dz;
             p.y = ((s32 *)obj)[1];
-            ang = func_800C2FD8(obj, &p);
+            ang = GetAngleToTarget(obj, &p);
             if ((u32)(ang - 0xBB) >= 0xE8B) {
                 return 0x1C;
             }
-            func_800C1E74((int)obj, ang, (s16)FLD16(obj, 0x4A));
+            TurnObjectTowards((int)obj, ang, (s16)FLD16(obj, 0x4A));
             FLD32(obj, 0x58) |= 0x800;
             return 0x1C;
         }
-        cell = ((u32 *)D_80010000)[(s16)FLD16(obj, 0x60)] & 0xF;
+        cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
         if (cell == 0xF) {
             CORE_FAIL(D_8008F664, 0x1613);
         }
     } else {
-        cell = ((u32 *)D_80010000)[(s16)FLD16(obj, 0x60)] & 0xF;
+        cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
         if (cell == 0xF) {
             CORE_FAIL(D_8008F664, 0x15F0);
         }
     }
     g = (PathGraph *)MAP_OBJ(cell);
-    n = func_800C2204(obj, 1, (s16 *)&stepOut);
-    func_800C34B4(obj, g->cell + stepOut, n);
+    n = PickRandomNeighbourNode(obj, 1, (s16 *)&stepOut);
+    MoveWalkerToNode(obj, g->cell + stepOut, n);
     return 0x1C;
 }
 
 // 0x800C3EFC
-/* Enemy state function: the first call takes the animation 4 of the kind (func_800C1D9C) into halfword 0x5E; afterwards it
+/* Enemy state function: the first call takes the animation 4 of the kind (GetKindRecordHalfword) into halfword 0x5E; afterwards it
  * turns the object towards halfword 0x50 and returns 0x1B once that is done (or bit 0x100 of word 0x58 is set), else 0x1C. */
-int func_800C3EFC(void *obj)
+int EnemyAnim4State(void *obj)
 {
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = func_800C1D9C(4, FLD8(FLDP(obj, 0x34), 0x1A));
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(4, FLD8(FLDP(obj, 0x34), 0x1A));
         return 0x1C;
     }
     if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    if ((u16)func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A)) != 0) {
+    if ((u16)TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A)) != 0) {
         return 0x1B;
     }
     return 0x1C;
 }
 
 // 0x800C3F84
-/* State function wrapper: func_800C3780 with the arguments (0, 0). */
-s16 func_800C3F84(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (0, 0). */
+s16 WalkPathSide0Mode0State(void *obj)
 {
-    return func_800C3780(obj, 0, 0);
+    return WalkAlongPathState(obj, 0, 0);
 }
 
 // 0x800C3FAC
-/* State function wrapper: func_800C3780 with the arguments (1, 0). */
-s16 func_800C3FAC(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (1, 0). */
+s16 WalkPathSide1Mode0State(void *obj)
 {
-    return func_800C3780(obj, 1, 0);
+    return WalkAlongPathState(obj, 1, 0);
 }
 
 // 0x800C3FD4
-/* State function wrapper: func_800C3780 with the arguments (2, 0). */
-s16 func_800C3FD4(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (2, 0). */
+s16 WalkPathSide2Mode0State(void *obj)
 {
-    return func_800C3780(obj, 2, 0);
+    return WalkAlongPathState(obj, 2, 0);
 }
 
 // 0x800C3FFC
-/* State function wrapper: func_800C3780 with the arguments (3, 0). */
-s16 func_800C3FFC(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (3, 0). */
+s16 WalkPathSide3Mode0State(void *obj)
 {
-    return func_800C3780(obj, 3, 0);
+    return WalkAlongPathState(obj, 3, 0);
 }
 
 // 0x800C4024
-/* State function wrapper: func_800C3780 with the arguments (0, 1). */
-s16 func_800C4024(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (0, 1). */
+s16 WalkPathSide0Mode1State(void *obj)
 {
-    return func_800C3780(obj, 0, 1);
+    return WalkAlongPathState(obj, 0, 1);
 }
 
 // 0x800C404C
-/* State function wrapper: func_800C3780 with the arguments (1, 1). */
-s16 func_800C404C(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (1, 1). */
+s16 WalkPathSide1Mode1State(void *obj)
 {
-    return func_800C3780(obj, 1, 1);
+    return WalkAlongPathState(obj, 1, 1);
 }
 
 // 0x800C4074
-/* State function wrapper: func_800C3780 with the arguments (2, 1). */
-s16 func_800C4074(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (2, 1). */
+s16 WalkPathSide2Mode1State(void *obj)
 {
-    return func_800C3780(obj, 2, 1);
+    return WalkAlongPathState(obj, 2, 1);
 }
 
 // 0x800C409C
-/* State function wrapper: func_800C3780 with the arguments (3, 1). */
-s16 func_800C409C(void *obj)
+/* State function wrapper: WalkAlongPathState with the arguments (3, 1). */
+s16 WalkPathSide3Mode1State(void *obj)
 {
-    return func_800C3780(obj, 3, 1);
+    return WalkAlongPathState(obj, 3, 1);
 }
 
 // 0x800C40C4
-/* Enemy state function "attack on sight": returns 0x29 while the player is busy (func_800B1D18 not 0, or bit 0x20 of
+/* Enemy state function "attack on sight": returns 0x29 while the player is busy (GetVehicleMode not 0, or bit 0x20 of
  * D_800D29BC set); on the first call (byte 0x64 is 0) it needs byte 0x65 clear and the object close enough to its target
- * (word 0x4C against the table D_800D15D8 entry of func_800C8630 plus 0x200), then takes the animation 0x17 (func_800C1D9C)
+ * (word 0x4C against the table D_800D15D8 entry of func_800C8630 plus 0x200), then takes the animation 0x17 (GetKindRecordHalfword)
  * and sets bit 0x8000 of word 0x58; afterwards returns 0x1B once bit 0x100 is set. Otherwise turns the object towards
  * halfword 0x50 and returns 0x1C. */
-int func_800C40C4(void *obj)
+int AttackOnSightState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
     u32 idx;
@@ -1015,22 +1015,22 @@ int func_800C40C4(void *obj)
             return 0x29;
         }
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = func_800C1D9C(0x17, data[0x1A]);
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(0x17, data[0x1A]);
         FLD32(obj, 0x58) |= 0x8000;
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     return 0x1C;
 }
 
 // 0x800C41EC
-/* Enemy state function "attack animation `anim`": returns 0x29 while the player is busy (func_800B1D18 not 0, or bit 0x20
- * of D_800D29BC set); hands over to func_800C3C40 when func_80092684 reports 1 for the scene and to func_800C4FDC when the
- * object is far (word 0x4C above 0x300); otherwise the first call takes the animation `anim` (func_800C1D9C), sometimes
- * (random & 0x3F above 0x10) starts the effect 0xB (func_80041B14), and sets bit 0x8000 of word 0x58; later calls return 0x1B once
+/* Enemy state function "attack animation `anim`": returns 0x29 while the player is busy (GetVehicleMode not 0, or bit 0x20
+ * of D_800D29BC set); hands over to EnemyTurnAnim6State when HasZeroKindLimit reports 1 for the scene and to WalkToPlayerAnim1State when the
+ * object is far (word 0x4C above 0x300); otherwise the first call takes the animation `anim` (GetKindRecordHalfword), sometimes
+ * (random & 0x3F above 0x10) starts the effect 0xB (PlaySoundFromSource), and sets bit 0x8000 of word 0x58; later calls return 0x1B once
  * bit 0x100 is set. The object is turned towards halfword 0x50; returns 0x1C while going on. */
-int func_800C41EC(void *obj, u8 anim)
+int AttackAnimationState(void *obj, u8 anim)
 {
     u8 *data = FLDP(obj, 0x34);
 
@@ -1040,136 +1040,136 @@ int func_800C41EC(void *obj, u8 anim)
     if (D_800D29BC & 0x20) {
         return 0x29;
     }
-    if ((u16)func_80092684((FileSlot *)D_800D26F8[0]) == 1) {
-        return (s16)func_800C3C40(obj);
+    if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) == 1) {
+        return (s16)EnemyTurnAnim6State(obj);
     }
     if ((s32)FLD32(obj, 0x4C) > 0x300) {
-        return (s16)func_800C4FDC(obj);
+        return (s16)WalkToPlayerAnim1State(obj);
     }
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = func_800C1D9C(anim, data[0x1A]);
-        if ((func_8004F924() & 0x3F) >= 0x11) {
-            func_80041B14(obj, 0xB);
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(anim, data[0x1A]);
+        if ((GetRandomNumber() & 0x3F) >= 0x11) {
+            PlaySoundFromSource(obj, 0xB);
         }
         FLD32(obj, 0x58) |= 0x8000;
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     return 0x1C;
 }
 
 // 0x800C432C
-/* State function wrapper: func_800C41EC with the animation 7. */
-s16 func_800C432C(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 7. */
+s16 AttackAnim07State(void *obj)
 {
-    return func_800C41EC(obj, 7);
+    return AttackAnimationState(obj, 7);
 }
 
 // 0x800C4350
-/* State function wrapper: func_800C41EC with the animation 8. */
-s16 func_800C4350(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 8. */
+s16 AttackAnim08State(void *obj)
 {
-    return func_800C41EC(obj, 8);
+    return AttackAnimationState(obj, 8);
 }
 
 // 0x800C4374
-/* State function wrapper: func_800C41EC with the animation 9. */
-s16 func_800C4374(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 9. */
+s16 AttackAnim09State(void *obj)
 {
-    return func_800C41EC(obj, 9);
+    return AttackAnimationState(obj, 9);
 }
 
 // 0x800C4398
-/* State function wrapper: func_800C41EC with the animation 0xA. */
-s16 func_800C4398(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0xA. */
+s16 AttackAnim0AState(void *obj)
 {
-    return func_800C41EC(obj, 0xA);
+    return AttackAnimationState(obj, 0xA);
 }
 
 // 0x800C43BC
-/* State function wrapper: func_800C41EC with the animation 0xB. */
-s16 func_800C43BC(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0xB. */
+s16 AttackAnim0BState(void *obj)
 {
-    return func_800C41EC(obj, 0xB);
+    return AttackAnimationState(obj, 0xB);
 }
 
 // 0x800C43E0
-/* State function wrapper: func_800C41EC with the animation 0xC. */
-s16 func_800C43E0(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0xC. */
+s16 AttackAnim0CState(void *obj)
 {
-    return func_800C41EC(obj, 0xC);
+    return AttackAnimationState(obj, 0xC);
 }
 
 // 0x800C4404
-/* State function wrapper: func_800C41EC with the animation 0xD. */
-s16 func_800C4404(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0xD. */
+s16 AttackAnim0DState(void *obj)
 {
-    return func_800C41EC(obj, 0xD);
+    return AttackAnimationState(obj, 0xD);
 }
 
 // 0x800C4428
-/* State function wrapper: func_800C41EC with the animation 0xE. */
-s16 func_800C4428(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0xE. */
+s16 AttackAnim0EState(void *obj)
 {
-    return func_800C41EC(obj, 0xE);
+    return AttackAnimationState(obj, 0xE);
 }
 
 // 0x800C444C
-/* State function wrapper: func_800C41EC with the animation 0xF. */
-s16 func_800C444C(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0xF. */
+s16 AttackAnim0FState(void *obj)
 {
-    return func_800C41EC(obj, 0xF);
+    return AttackAnimationState(obj, 0xF);
 }
 
 // 0x800C4470
-/* State function wrapper: func_800C41EC with the animation 0x10. */
-s16 func_800C4470(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x10. */
+s16 AttackAnim10State(void *obj)
 {
-    return func_800C41EC(obj, 0x10);
+    return AttackAnimationState(obj, 0x10);
 }
 
 // 0x800C4494
-/* State function wrapper: func_800C41EC with the animation 0x11. */
-s16 func_800C4494(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x11. */
+s16 AttackAnim11State(void *obj)
 {
-    return func_800C41EC(obj, 0x11);
+    return AttackAnimationState(obj, 0x11);
 }
 
 // 0x800C44B8
-/* State function wrapper: func_800C41EC with the animation 0x12. */
-s16 func_800C44B8(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x12. */
+s16 AttackAnim12State(void *obj)
 {
-    return func_800C41EC(obj, 0x12);
+    return AttackAnimationState(obj, 0x12);
 }
 
 // 0x800C44DC
-/* State function wrapper: func_800C41EC with the animation 0x13. */
-s16 func_800C44DC(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x13. */
+s16 AttackAnim13State(void *obj)
 {
-    return func_800C41EC(obj, 0x13);
+    return AttackAnimationState(obj, 0x13);
 }
 
 // 0x800C4500
-/* State function wrapper: func_800C41EC with the animation 0x14. */
-s16 func_800C4500(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x14. */
+s16 AttackAnim14State(void *obj)
 {
-    return func_800C41EC(obj, 0x14);
+    return AttackAnimationState(obj, 0x14);
 }
 
 // 0x800C4524
-/* State function wrapper: func_800C41EC with the animation 0x15. */
-s16 func_800C4524(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x15. */
+s16 AttackAnim15State(void *obj)
 {
-    return func_800C41EC(obj, 0x15);
+    return AttackAnimationState(obj, 0x15);
 }
 
 // 0x800C4548
-/* State function wrapper: func_800C41EC with the animation 0x16. */
-s16 func_800C4548(void *obj)
+/* State function wrapper: AttackAnimationState with the animation 0x16. */
+s16 AttackAnim16State(void *obj)
 {
-    return func_800C41EC(obj, 0x16);
+    return AttackAnimationState(obj, 0x16);
 }
 
 // 0x800C456C
@@ -1177,7 +1177,7 @@ s16 func_800C4548(void *obj)
  * with bit 0x200000) or 0x1A (with bit 0x80000), sets D_800D2110 and the bits 0x300 on the object, then turns it towards
  * halfword 0x50 and returns 0x1C; later calls return 0x1B (clearing bits 0x280000 of word 0x58 and byte 0x56) once bit 0x100
  * is set, else turn and return 0x1C. */
-int func_800C456C(void *obj)
+int EnemyGetHitState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
 
@@ -1185,11 +1185,11 @@ int func_800C456C(void *obj)
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         FLD32(obj, 0x58) |= 0x10;
         if (D_800D3DE4 == 1) {
-            FLD16(obj, 0x5E) = func_800C1D9C(0x19, data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(0x19, data[0x1A]);
             D_800D2110 = 1;
             FLD32(obj, 0x58) |= 0x200000;
         } else {
-            FLD16(obj, 0x5E) = func_800C1D9C(0x1A, data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1A, data[0x1A]);
             D_800D2110 = 1;
             FLD32(obj, 0x58) |= 0x80000;
         }
@@ -1199,15 +1199,15 @@ int func_800C456C(void *obj)
         FLD8(obj, 0x56) = 0;
         return 0x1B;
     }
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     return 0x1C;
 }
 
 // 0x800C468C
-/* State function wrapper: the state of SpuGetNoiseClock_ovl2 (animation 4). */
-s16 SsGetNck_ovl2(void *obj)
+/* State function wrapper: the state of EnemyTurnState (animation 4). */
+s16 EnemyTurnStateThunk(void *obj)
 {
-    return SpuGetNoiseClock_ovl2(obj);
+    return EnemyTurnState(obj);
 }
 
 // 0x800C46B0
@@ -1216,12 +1216,12 @@ s16 SsGetNck_ovl2(void *obj)
  * flags 0x402000 are set; the first call then takes the animation 0x1D and sets 0x4200, later calls set bit 0x400. A counter
  * (byte 0x56) runs up to 0x1E; at 0x1E func_800C8854 decides: 1 keeps it waiting (counter back by one, 0x1C), otherwise it
  * returns 2. Returns 0x1C while going on. */
-int func_800C46B0(void *obj)
+int EnemyStunnedState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
 
     if (FLD8(obj, 0x64) == 0) {
-        if (FLD32(((u8 *)D_800D26F8[0]->field38), 0x4C) == 0) {
+        if (FLD32(((u8 *)CurrentScene[0]->field38), 0x4C) == 0) {
             u8 k = data[0xC];
 
             if (k != 0 && k < 0x80) {
@@ -1235,7 +1235,7 @@ int func_800C46B0(void *obj)
             return 2;
         }
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = func_800C1D9C(0x1D, data[0x1A]);
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1D, data[0x1A]);
         FLD32(obj, 0x58) |= 0x4200;
     } else {
         FLD32(obj, 0x58) |= 0x400;
@@ -1254,11 +1254,11 @@ int func_800C46B0(void *obj)
 // 0x800C47F0
 /* Enemy state function "hit reaction": while the kind has no hit points (halfword 0x18 of its data is 0) and func_800C8854
  * reports 0 the object dies (byte 0x56 = 2, bit 0x400000, animation 0x1D, returns 0x1B). Clears bits 0x280000 of word 0x58;
- * when bit 0x40000 was set it resets the object (func_800C1D78, byte 0x57 = 0x3A, byte 0x64 = 0) and returns 0x1C. The first
+ * when bit 0x40000 was set it resets the object (ClearObjectHalfwords, byte 0x57 = 0x3A, byte 0x64 = 0) and returns 0x1C. The first
  * call sets bit 0x10, takes the animation from halfword 0x84 (when it is -1, first formats a debug message and uses 0xE4) and
  * sets 0x300 (not for the kind 0xEE) and 0x8000; later calls return 0x1B once bit 0x100 was set (animation 0xE5 only
  * switches to 0xE0). Returns 0x1C while going on. */
-int func_800C47F0(void *obj)
+int EnemyHitReactionState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
     u32 old;
@@ -1268,14 +1268,14 @@ int func_800C47F0(void *obj)
     if (FLD16(data, 0x18) == 0 && (u16)func_800C8854(obj) == 0) {
         FLD8(obj, 0x56) = 2;
         FLD32(obj, 0x58) |= 0x400000;
-        FLD16(obj, 0x5E) = func_800C1D9C(0x1D, data[0x1A]);
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1D, data[0x1A]);
         return 0x1B;
     }
     old = FLD32(obj, 0x58);
     w = old & 0xFFDFFFFF & 0xFFF7FFFF;
     FLD32(obj, 0x58) = w;
     if (w & 0x40000) {
-        func_800C1D78(obj);
+        ClearObjectHalfwords(obj);
         FLD8(obj, 0x57) = 0x3A;
         FLD8(obj, 0x64) = 0;
         return 0x1C;
@@ -1311,73 +1311,73 @@ int func_800C47F0(void *obj)
 
 // 0x800C49A8
 /* State function that finishes at once (returns 0x1B). */
-int func_800C49A8(void *obj)
+int FinishAtOnceState(void *obj)
 {
     return 0x1B;
 }
 
 // 0x800C49B0
 /* State function that finishes at once (returns 0x1B). */
-int func_800C49B0(void *obj)
+int FinishAtOnceState2(void *obj)
 {
     return 0x1B;
 }
 
 // 0x800C49B8
 /* State function that finishes at once (returns 0x1B). */
-int func_800C49B8(void *obj)
+int FinishAtOnceState3(void *obj)
 {
     return 0x1B;
 }
 
 // 0x800C49C0
-/* State function wrapper: func_800C3A48 with the animation 0x1E. */
-s16 func_800C49C0(void *obj)
+/* State function wrapper: PlayAnimationState with the animation 0x1E. */
+s16 PlayAnim1EState(void *obj)
 {
-    return func_800C3A48(obj, 0x1E, 0);
+    return PlayAnimationState(obj, 0x1E, 0);
 }
 
 // 0x800C49E8
-/* State function wrapper: func_800C3A48 with the animation 0x1F. */
-s16 func_800C49E8(void *obj)
+/* State function wrapper: PlayAnimationState with the animation 0x1F. */
+s16 PlayAnim1FState(void *obj)
 {
-    return func_800C3A48(obj, 0x1F, 0);
+    return PlayAnimationState(obj, 0x1F, 0);
 }
 
 // 0x800C4A10
-/* State function wrapper: func_800C3A48 with the animation 0x20. */
-s16 func_800C4A10(void *obj)
+/* State function wrapper: PlayAnimationState with the animation 0x20. */
+s16 PlayAnim20State(void *obj)
 {
-    return func_800C3A48(obj, 0x20, 0);
+    return PlayAnimationState(obj, 0x20, 0);
 }
 
 // 0x800C4A38
-/* State function wrapper: func_800C3A48 with the animation 0x21. */
-s16 func_800C4A38(void *obj)
+/* State function wrapper: PlayAnimationState with the animation 0x21. */
+s16 PlayAnim21State(void *obj)
 {
-    return func_800C3A48(obj, 0x21, 0);
+    return PlayAnimationState(obj, 0x21, 0);
 }
 
 // 0x800C4A60
-/* State function wrapper: func_800C3A48 with the animation 0x22. */
-s16 func_800C4A60(void *obj)
+/* State function wrapper: PlayAnimationState with the animation 0x22. */
+s16 PlayAnim22State(void *obj)
 {
-    return func_800C3A48(obj, 0x22, 0);
+    return PlayAnimationState(obj, 0x22, 0);
 }
 
 // 0x800C4A88
 /* State function that finishes at once (returns 0x1B). */
-int func_800C4A88(void *obj)
+int FinishAtOnceState4(void *obj)
 {
     return 0x1B;
 }
 
 // 0x800C4A90
-/* Enemy state function: plays animation 6 (func_800C3A48); when that is finished (0x1B) the object starts over (byte 0x64
+/* Enemy state function: plays animation 6 (PlayAnimationState); when that is finished (0x1B) the object starts over (byte 0x64
  * = 0) and keeps going (0x1C). */
-s16 func_800C4A90(void *obj)
+s16 PlayAnim6State(void *obj)
 {
-    s16 r = func_800C3A48(obj, 6, 0);
+    s16 r = PlayAnimationState(obj, 6, 0);
 
     if (r == 0x1B) {
         FLD8(obj, 0x64) = 0;
@@ -1389,7 +1389,7 @@ s16 func_800C4A90(void *obj)
 // 0x800C4ADC
 /* Enemy state function: the first call takes the animation 0x15C; afterwards returns 0x1B once bit 0x100 of word 0x58 is
  * set, else 0x1C. */
-int func_800C4ADC(void *obj)
+int EnemyAnim15CState(void *obj)
 {
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
@@ -1404,7 +1404,7 @@ int func_800C4ADC(void *obj)
 
 // 0x800C4B20
 /* Switches the object to the next state: byte 0x57 = low byte of halfword 0x68; returns halfword 0x66 (the state to go to). */
-s16 func_800C4B20(void *obj)
+s16 NextStateFromHalfword68(void *obj)
 {
     FLD8(obj, 0x57) = FLD16(obj, 0x68);
     return FLD16(obj, 0x66);
@@ -1412,10 +1412,10 @@ s16 func_800C4B20(void *obj)
 
 // 0x800C4B38
 /* Enemy state function "face the player": returns 0x29 when the object is far (word 0x4C at least 0x1A00) or
- * func_800C8B74 reports 1; the first call takes the animation 0x1A (through func_800C1D9C when func_800C8BB8 reports 1);
+ * func_800C8B74 reports 1; the first call takes the animation 0x1A (through GetKindRecordHalfword when func_800C8BB8 reports 1);
  * once bit 0x100 of word 0x58 is set returns 0x1B. Otherwise turns the object towards halfword 0x50 and returns 0x29 when
  * halfword 0x90 is not 0, else 0x1C. */
-int func_800C4B38(void *obj)
+int FaceThePlayerState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
 
@@ -1425,14 +1425,14 @@ int func_800C4B38(void *obj)
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         if ((u16)func_800C8BB8(obj) == 1) {
-            FLD16(obj, 0x5E) = func_800C1D9C(0x1A, data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1A, data[0x1A]);
         } else {
             FLD16(obj, 0x5E) = 0x1A;
         }
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     if (FLD16(obj, 0x90) != 0) {
         return 0x29;
     }
@@ -1440,14 +1440,14 @@ int func_800C4B38(void *obj)
 }
 
 // 0x800C4C2C
-/* Enemy state function: the first call picks the animation 0x46 or 0x45 at random (func_8004F924 & 0xFFF above 0x800),
+/* Enemy state function: the first call picks the animation 0x46 or 0x45 at random (GetRandomNumber & 0xFFF above 0x800),
  * copies word 0x88 to 0x8C and sets bits 0x8300 of word 0x58; afterwards clears bit 8 and returns 0x1B once bit 0x100 is
  * set, else 0x1C. */
-int func_800C4C2C(void *obj)
+int RandomAnimState(void *obj)
 {
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = (func_8004F924() & 0xFFF) <= 0x800 ? 0x46 : 0x45;
+        FLD16(obj, 0x5E) = (GetRandomNumber() & 0xFFF) <= 0x800 ? 0x46 : 0x45;
         FLD32(obj, 0x8C) = FLD32(obj, 0x88);
         FLD32(obj, 0x58) |= 0x8300;
         return 0x1C;
@@ -1462,7 +1462,7 @@ int func_800C4C2C(void *obj)
 // 0x800C4CC0
 /* Switches the object to the next state: word 0x8C = word 0x88, byte 0x57 = low byte of halfword 0x68, clears bit 8 of
  * word 0x58; returns halfword 0x66. */
-s16 func_800C4CC0(void *obj)
+s16 NextStateKeepWord88(void *obj)
 {
     FLD32(obj, 0x8C) = FLD32(obj, 0x88);
     FLD8(obj, 0x57) = FLD16(obj, 0x68);
@@ -1473,7 +1473,7 @@ s16 func_800C4CC0(void *obj)
 // 0x800C4CEC
 /* Enemy state function: the first call takes the animation 0x1F and copies word 0x88 to 0x8C; afterwards clears bit 8 of
  * word 0x58 and returns 0x1B once bit 0x100 is set, else 0x1C. */
-int func_800C4CEC(void *obj)
+int EnemyAnim1FState(void *obj)
 {
     if (FLD8(obj, 0x64) != 0) {
         if (FLD32(obj, 0x58) & 0x100) {
@@ -1489,10 +1489,10 @@ int func_800C4CEC(void *obj)
 }
 
 // 0x800C4D40
-/* Enemy state function "get hit" (variant of func_800C456C without D_800D2110): the first call sets bit 0x10 of word 0x58,
+/* Enemy state function "get hit" (variant of EnemyGetHitState without D_800D2110): the first call sets bit 0x10 of word 0x58,
  * takes the animation 0x1A (D_800D3DE4 is 1) or 0x19 and sets bits 0x300; later calls clear bits 0x280000 and byte 0x56
  * and return 0x1B once bit 0x100 is set. Turns the object towards halfword 0x50, returns 0x1C while going on. */
-int func_800C4D40(void *obj)
+int EnemyGetHitStateVariant(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
 
@@ -1500,9 +1500,9 @@ int func_800C4D40(void *obj)
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         FLD32(obj, 0x58) |= 0x10;
         if (D_800D3DE4 == 1) {
-            FLD16(obj, 0x5E) = func_800C1D9C(0x1A, data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1A, data[0x1A]);
         } else {
-            FLD16(obj, 0x5E) = func_800C1D9C(0x19, data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(0x19, data[0x1A]);
         }
         FLD32(obj, 0x58) |= 0x300;
     } else if (FLD32(obj, 0x58) & 0x100) {
@@ -1510,103 +1510,103 @@ int func_800C4D40(void *obj)
         FLD8(obj, 0x56) = 0;
         return 0x1B;
     }
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     return 0x1C;
 }
 
 // 0x800C4E2C
-/* State function: turns the object towards halfword 0x50, then func_800C3AB0 with the animation 0x45 and the flag. */
-s16 func_800C4E2C(void *obj)
+/* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x45 and the flag. */
+s16 TurnThenAnim45State(void *obj)
 {
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
-    return func_800C3AB0(obj, 0x45, 1);
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    return PlayAnimationOnceState(obj, 0x45, 1);
 }
 
 // 0x800C4E78
-/* State function: turns the object towards halfword 0x50, then func_800C3AB0 with the animation 0x46 and the flag. */
-s16 func_800C4E78(void *obj)
+/* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x46 and the flag. */
+s16 TurnThenAnim46State(void *obj)
 {
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
-    return func_800C3AB0(obj, 0x46, 1);
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    return PlayAnimationOnceState(obj, 0x46, 1);
 }
 
 // 0x800C4EC4
-/* State function: turns the object towards halfword 0x50, then func_800C3AB0 with the animation held in halfword 0x84
+/* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation held in halfword 0x84
  * (which is reset to -1 afterwards). */
-s16 func_800C4EC4(void *obj)
+s16 TurnThenStoredAnimState(void *obj)
 {
     s16 r;
 
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
-    r = func_800C3AB0(obj, FLD16(obj, 0x84), 1);
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    r = PlayAnimationOnceState(obj, FLD16(obj, 0x84), 1);
     FLD16(obj, 0x84) = 0xFFFF;
     return r;
 }
 
 // 0x800C4F18
-/* State function wrapper: func_800C3B08 with the animation 0x154 and the flag. */
-s16 func_800C4F18(void *obj)
+/* State function wrapper: PlayAnimationOnceStateAlt with the animation 0x154 and the flag. */
+s16 PlayAnim154OnceStateA(void *obj)
 {
-    return func_800C3B08(obj, 0x154, 1);
+    return PlayAnimationOnceStateAlt(obj, 0x154, 1);
 }
 
 // 0x800C4F40
-/* State function wrapper: func_800C3B08 with the animation 0x154 and the flag. */
-s16 func_800C4F40(void *obj)
+/* State function wrapper: PlayAnimationOnceStateAlt with the animation 0x154 and the flag. */
+s16 PlayAnim154OnceStateB(void *obj)
 {
-    return func_800C3B08(obj, 0x154, 1);
+    return PlayAnimationOnceStateAlt(obj, 0x154, 1);
 }
 
 // 0x800C4F68
-/* State function wrapper: func_800C3B08 with the animation 0x154 and the flag. */
-s16 func_800C4F68(void *obj)
+/* State function wrapper: PlayAnimationOnceStateAlt with the animation 0x154 and the flag. */
+s16 PlayAnim154OnceStateC(void *obj)
 {
-    return func_800C3B08(obj, 0x154, 1);
+    return PlayAnimationOnceStateAlt(obj, 0x154, 1);
 }
 
 // 0x800C4F90
-/* State function wrapper: func_800C3B08 with the animation 0x154 and the flag. */
-s16 func_800C4F90(void *obj)
+/* State function wrapper: PlayAnimationOnceStateAlt with the animation 0x154 and the flag. */
+s16 PlayAnim154OnceStateD(void *obj)
 {
-    return func_800C3B08(obj, 0x154, 1);
+    return PlayAnimationOnceStateAlt(obj, 0x154, 1);
 }
 
 // 0x800C4FB8
-/* State function wrapper: func_800C5000 with the animation 0. */
-s16 func_800C4FB8(void *obj)
+/* State function wrapper: WalkToPlayerState with the animation 0. */
+s16 WalkToPlayerAnim0State(void *obj)
 {
-    return func_800C5000(obj, 0);
+    return WalkToPlayerState(obj, 0);
 }
 
 // 0x800C4FDC
-/* State function wrapper: func_800C5000 with the animation 1. */
-s16 func_800C4FDC(void *obj)
+/* State function wrapper: WalkToPlayerState with the animation 1. */
+s16 WalkToPlayerAnim1State(void *obj)
 {
-    return func_800C5000(obj, 1);
+    return WalkToPlayerState(obj, 1);
 }
 
 // 0x800C5000
 /* Enemy state function "walk to the player" with the animation `anim`: while the level kind is 0, 0x10 or 0x11 and the
- * object is near a cell edge (func_800C2E84) it returns 0x29. The first call takes the animation (func_800C1D9C); once bit
+ * object is near a cell edge (IsNearCellEdge) it returns 0x29. The first call takes the animation (GetKindRecordHalfword); once bit
  * 0x100 of word 0x58 is set returns 0x1B. Otherwise turns the object towards halfword 0x50 and returns 0x29 when halfword
  * 0x90 is not 0, else 0x1C. */
-int func_800C5000(void *obj, u8 anim)
+int WalkToPlayerState(void *obj, u8 anim)
 {
     u8 *data = FLDP(obj, 0x34);
-    u8 k = D_800D28C7[0];
+    u8 k = CurrentLevelNumber[0];
 
     if (k == 0 || (u8)(k - 0x10) < 2) {
-        if ((u16)func_800C2E84((const s32 *)obj) == 1) {
+        if ((u16)IsNearCellEdge((const s32 *)obj) == 1) {
             return 0x29;
         }
     }
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
-        FLD16(obj, 0x5E) = func_800C1D9C(anim, data[0x1A]);
+        FLD16(obj, 0x5E) = GetKindRecordHalfword(anim, data[0x1A]);
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
     if (FLD16(obj, 0x90) != 0) {
         return 0x29;
     }
@@ -1614,38 +1614,38 @@ int func_800C5000(void *obj, u8 anim)
 }
 
 // 0x800C50E0
-/* State function: turns the object towards halfword 0x50, then func_800C3A48 with the animation 2. */
-s16 func_800C50E0(void *obj)
+/* State function: turns the object towards halfword 0x50, then PlayAnimationState with the animation 2. */
+s16 TurnThenAnim2State(void *obj)
 {
-    func_800C1E74((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
-    return func_800C3A48(obj, 2, 0);
+    TurnObjectTowards((int)obj, (s16)FLD16(obj, 0x50), (s16)FLD16(obj, 0x4A));
+    return PlayAnimationState(obj, 2, 0);
 }
 
 // 0x800C530C
-/* State function wrapper: func_800C3AB0 with the animation 0x134 and no flag. */
-s16 func_800C530C(void *obj)
+/* State function wrapper: PlayAnimationOnceState with the animation 0x134 and no flag. */
+s16 PlayAnim134OnceState(void *obj)
 {
-    return func_800C3AB0(obj, 0x134, 0);
+    return PlayAnimationOnceState(obj, 0x134, 0);
 }
 
 // 0x800C5334
-/* State function: func_800C3AB0 with the animation 0x104 when halfword 0x14 of the kind data is 0x20, else 0x7C. */
-s16 func_800C5334(void *obj)
+/* State function: PlayAnimationOnceState with the animation 0x104 when halfword 0x14 of the kind data is 0x20, else 0x7C. */
+s16 PlayAnim104Or7CState(void *obj)
 {
-    return func_800C3AB0(obj, FLD16(FLDP(obj, 0x34), 0x14) == 0x20 ? 0x104 : 0x7C, 1);
+    return PlayAnimationOnceState(obj, FLD16(FLDP(obj, 0x34), 0x14) == 0x20 ? 0x104 : 0x7C, 1);
 }
 
 // 0x800C5374
-/* State function: func_800C3AB0 with the animation 0x105 when halfword 0x14 of the kind data is 0x20, else 0x7D. */
-s16 func_800C5374(void *obj)
+/* State function: PlayAnimationOnceState with the animation 0x105 when halfword 0x14 of the kind data is 0x20, else 0x7D. */
+s16 PlayAnim105Or7DState(void *obj)
 {
-    return func_800C3AB0(obj, FLD16(FLDP(obj, 0x34), 0x14) == 0x20 ? 0x105 : 0x7D, 1);
+    return PlayAnimationOnceState(obj, FLD16(FLDP(obj, 0x34), 0x14) == 0x20 ? 0x105 : 0x7D, 1);
 }
 
 // 0x800C5644
 /* Adds the value `v` to the byte list `list` of `count` entries when it is not in it yet (it goes to list[count]);
  * returns 1 when added, 0 when it was there. */
-u32 func_800C5644(u8 v, u8 *list, u8 count)
+u32 AddToByteList(u8 v, u8 *list, u8 count)
 {
     u8 i;
 
@@ -1659,18 +1659,18 @@ u32 func_800C5644(u8 v, u8 *list, u8 count)
 }
 
 // 0x800C569C
-/* Frees the table D_800D2114 (if any) and clears the pointer. */
-void func_800C569C(void)
+/* Frees the table EnemyRecordTable (if any) and clears the pointer. */
+void FreeEnemyTable(void)
 {
-    if (D_800D2114 != 0) {
-        Asset_Clean_Data(D_800D2114);
+    if (EnemyRecordTable != 0) {
+        FreeMemory(EnemyRecordTable);
     }
-    D_800D2114 = 0;
+    EnemyRecordTable = 0;
 }
 
 // 0x800C56E0
 /* Index of the byte `v` in the list `list` of `count` entries, or 0xFF when it is not in it. */
-u32 func_800C56E0(u8 v, const u8 *list, u8 count)
+u32 FindInByteList(u8 v, const u8 *list, u8 count)
 {
     u8 i;
 
@@ -1689,7 +1689,7 @@ u32 func_800C56E0(u8 v, const u8 *list, u8 count)
  * first call takes the animation 1 for a distance above 0x300, otherwise a random animation 7..11 (+5 for the type 0x33,
  * +10 for 0x31; the random part is kept in D_800D3DD8) with bit 0x8000 of word 0x58; later calls return 0x1B once bit 0x100
  * is set. Turns the object towards the target angle and returns 0x1C while going on. */
-int func_800C512C(void *obj)
+int StalkPlayerState(void *obj)
 {
     u8 *data = FLDP(obj, 0x34);
     s32 dist;
@@ -1726,24 +1726,24 @@ int func_800C512C(void *obj)
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         if (dist > 0x300) {
-            FLD16(obj, 0x5E) = func_800C1D9C(1, data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword(1, data[0x1A]);
         } else {
-            r = (u16)func_8004F924() % 5;
+            r = (u16)GetRandomNumber() % 5;
             D_800D3DD8 = r;
-            FLD16(obj, 0x5E) = func_800C1D9C((u8)(r + k * 5 + 7), data[0x1A]);
+            FLD16(obj, 0x5E) = GetKindRecordHalfword((u8)(r + k * 5 + 7), data[0x1A]);
             FLD32(obj, 0x58) |= 0x8000;
         }
     } else if (FLD32(obj, 0x58) & 0x100) {
         return 0x1B;
     }
-    func_800C1E74((int)obj, ang, (s16)FLD16(obj, 0x4A));
+    TurnObjectTowards((int)obj, ang, (s16)FLD16(obj, 0x4A));
     return 0x1C;
 }
 
 // 0x800C5C54
 /* Finds the node of the path graph that lies on the block column `col` / row `row` (position words divided by 512);
  * returns its index or 0xFF. */
-u32 func_800C5C54(u8 col, u8 row, PathGraph *g)
+u32 FindGraphNodeAt(u8 col, u8 row, PathGraph *g)
 {
     u8 i;
 
@@ -1760,19 +1760,19 @@ u32 func_800C5C54(u8 col, u8 row, PathGraph *g)
 // 0x800C5CE0
 /* Joins node `idx` of graph `g1` with the node of the neighbouring graph `g2` that lies across the border: `side` is the
  * border (1 = left, 2 = right, 4 = bottom, 8 = top) and (col, row) the block position of the node; the opposite
- * column / row is looked up with func_800C5C54, and when found both nodes get each other's index as the extra link (byte 0xE). */
-void func_800C5CE0(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u8 col, u8 row)
+ * column / row is looked up with FindGraphNodeAt, and when found both nodes get each other's index as the extra link (byte 0xE). */
+void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u8 col, u8 row)
 {
     u32 r = 0xFF;
 
     if (col == 0x3F && side == 2) {
-        r = func_800C5C54(0, row, g2);
+        r = FindGraphNodeAt(0, row, g2);
     } else if (col == 0 && side == 1) {
-        r = func_800C5C54(0x3F, row, g2);
+        r = FindGraphNodeAt(0x3F, row, g2);
     } else if (row == 0x3F && side == 8) {
-        r = func_800C5C54(col, 0, g2);
+        r = FindGraphNodeAt(col, 0, g2);
     } else if (row == 0 && side == 4) {
-        r = func_800C5C54(col, 0x3F, g2);
+        r = FindGraphNodeAt(col, 0x3F, g2);
     }
     if ((u8)r < 0xFF) {
         g1->nodes[idx].b0E = r;
@@ -1785,9 +1785,9 @@ void func_800C5CE0(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u8 col, u8 row
  * active (flag 4 of halfword 0x16 or byte 9 at least 0x80) and func_800A31C0 must allow its kind. It allocates a file slot
  * with the state function func_800C76C8, links it with the record and the world object, puts the object in the middle of
  * its block (position from the world index and the record offsets), gives it its rotation and an optional extra object
- * (flag 2), looks up the model and sets the object up (func_8003BE30, func_80090448, ...). The slot is queued in `list`
+ * (flag 2), looks up the model and sets the object up (SetupModelPlacement, RegisterActorInCell, ...). The slot is queued in `list`
  * (when not 0). Returns the slot or 0 (also when the block under it is not valid: the slot is freed again). */
-FileSlot *func_800C53B4(void *list, MapObj *world, u16 idx)
+FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
 {
     u8 *rec;
     FileSlot *slot;
@@ -1811,7 +1811,7 @@ FileSlot *func_800C53B4(void *list, MapObj *world, u16 idx)
     if ((u16)func_800A31C0(rec[0xB], FLD16(rec, 0x1C)) == 0) {
         return 0;
     }
-    slot = func_80050364((FileCb)func_800C76C8, 0xC0);
+    slot = AllocFileSlot((FileCb)func_800C76C8, 0xC0);
     if (slot == 0) {
         return 0;
     }
@@ -1829,13 +1829,13 @@ FileSlot *func_800C53B4(void *list, MapObj *world, u16 idx)
     ((s32 *)obj)[0] = (((s32 *)obj)[0] & -0x200) + 0x100;
     ((s32 *)obj)[2] = (((s32 *)obj)[2] & -0x200) + 0x100;
     if (FLD16(rec, 0x16) & 2) {
-        extra = func_8002747C();
+        extra = ReleaseFirstActiveActor();
         FLDP(obj, 0x38) = extra;
         if (extra == 0) {
-            func_80050494(slot);
+            ReleaseFileSlot(slot);
             return 0;
         }
-        extra[0xA] = func_800C0ED0(model);
+        extra[0xA] = MapCommandCodeToValue(model);
     } else {
         FLDP(obj, 0x38) = 0;
     }
@@ -1843,14 +1843,14 @@ FileSlot *func_800C53B4(void *list, MapObj *world, u16 idx)
     FLD16(obj, 0x12) = 0;
     FLD16(obj, 0x14) = 0;
     FLD16(obj, 0x12) = ((0x30 - rec[0xA]) & 0x1F) << 7;
-    if (func_800337C8(((s32 *)obj)[0], ((s32 *)obj)[2]) == 0) {
-        func_80050494(slot);
+    if (GetObjectRecordAtPos(((s32 *)obj)[0], ((s32 *)obj)[2]) == 0) {
+        ReleaseFileSlot(slot);
         return 0;
     }
-    FLDP(obj, 0x3C) = Models_GetEntry(model);
+    FLDP(obj, 0x3C) = GetModelEntry(model);
     FLD16(obj, 0x86) = 0xFFFF;
-    func_8003BE30(model, obj);
-    Debug_Info_ovl2(0, (Actor *)obj, D_8008F708);
+    SetupModelPlacement(model, obj);
+    LookupActorCell(0, (Actor *)obj, D_8008F708);
     func_80090448_2((Actor *)obj, rec[0xD]);
     FLD16(obj, 0x20) = 0;
     FLD16(obj, 0x22) = 0;
@@ -1859,19 +1859,19 @@ FileSlot *func_800C53B4(void *list, MapObj *world, u16 idx)
     FLD16(obj, 0x1A) = 0;
     FLD16(obj, 0x1C) = 0;
     if (list != 0) {
-        func_80050780(list, slot);
+        InsertSlotAtFront(list, slot);
     }
     FLD32(obj, 0x58) &= ~1;
     return slot;
 }
 
 // 0x800C5728
-/* Loads the enemy data file of the level (a sub file of D_80061CB0 of at most 0x2800 bytes, set up behind the level data at
- * D_80069E18 + 0x9800) and builds the table D_800D2114 of 210 byte enemy records: for the screen kinds 0, 0x10, 0x11 the
+/* Loads the enemy data file of the level (a sub file of AssetTable of at most 0x2800 bytes, set up behind the level data at
+ * LevelDataBase + 0x9800) and builds the table EnemyRecordTable of 210 byte enemy records: for the screen kinds 0, 0x10, 0x11 the
  * first 10 records of the file are copied; otherwise only the records of the enemy kinds that occur in the world objects
  * (a list of distinct kinds, byte 0x1A of the 0x24 byte records) are copied and each record's kind is replaced by its
  * index in that list. Finally resets three overlay state variables (func_800C75A4 / 7594 / 75C4). */
-void Asset_Load_Enemies(u32 level)
+void LoadEnemyData(u32 level)
 {
     u8 list[0x100];
     u8 *base;
@@ -1883,42 +1883,42 @@ void Asset_Load_Enemies(u32 level)
     int size;
 
     D_800D2110 = 0;
-    size = Mcd_GetSubFileSize((u32)D_80061CB0, D_8008F720);
+    size = GetSubFileSize((u32)AssetTable, D_8008F720);
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(D_8008F664, 0x1CBF);
     }
-    base = (u8 *)D_80069E18 + 0x9800;
-    if (Asset_Setup_2(D_80061CB0, base, D_8008F720) != 0) {
+    base = (u8 *)LevelDataBase + 0x9800;
+    if (LoadSubFile(AssetTable, base, D_8008F720) != 0) {
         CORE_FAIL(D_8008F664, 0x1CCB);
     }
-    k = D_800D28C7[0];
+    k = CurrentLevelNumber[0];
     if (k == 0 || (u8)(k - 0x10) < 2) {
         n = 10;
-    } else if (D_8007C75C != 0) {
-        for (w = 0; w < D_8007C75C; w++) {
+    } else if (WorldObjectCount != 0) {
+        for (w = 0; w < WorldObjectCount; w++) {
             MapObj *m = MAP_OBJ(w);
 
             if (m->f04 == 0) {
                 u8 *recs = *(u8 **)((u8 *)m + 0x238);
 
                 for (i = 0; i < *(u16 *)((u8 *)m + 0x212); i++) {
-                    n += func_800C5644(recs[i * 36 + 0x1A], list, (u8)n);
+                    n += AddToByteList(recs[i * 36 + 0x1A], list, (u8)n);
                 }
             }
         }
     }
     count = (u8)n;
     if (count != 0) {
-        D_800D2114 = Memory_Alloc(count * 210);
-        if (D_800D2114 == 0) {
+        EnemyRecordTable = AllocMemory(count * 210);
+        if (EnemyRecordTable == 0) {
             CORE_FAIL(D_8008F664, 0x1CE8);
         }
-        k = D_800D28C7[0];
+        k = CurrentLevelNumber[0];
         if (k != 0 && (u8)(k - 0x10) >= 2) {
             for (w = 0; w < count; w++) {
-                COPY_BYTES(D_800D2114 + w * 210, base + list[w] * 210, 210);
+                COPY_BYTES(EnemyRecordTable + w * 210, base + list[w] * 210, 210);
             }
-            for (w = 0; w < D_8007C75C; w++) {
+            for (w = 0; w < WorldObjectCount; w++) {
                 MapObj *m = MAP_OBJ(w);
 
                 if (m->f04 == 0) {
@@ -1927,12 +1927,12 @@ void Asset_Load_Enemies(u32 level)
                     for (i = 0; i < *(u16 *)((u8 *)m + 0x212); i++) {
                         u8 *rec = recs + i * 36;
 
-                        FLD16(rec, 0x1A) = (u8)func_800C56E0(rec[0x1A], list, (u8)n);
+                        FLD16(rec, 0x1A) = (u8)FindInByteList(rec[0x1A], list, (u8)n);
                     }
                 }
             }
         } else {
-            COPY_BYTES(D_800D2114, base + 0x1554, 0x834);
+            COPY_BYTES(EnemyRecordTable, base + 0x1554, 0x834);
         }
     }
     func_800C75A4(0);
@@ -1944,8 +1944,8 @@ void Asset_Load_Enemies(u32 level)
 /* Joins the border nodes of a path graph with the nodes of the neighbouring graphs: first clears the extra link (byte
  * 0xE) of all nodes; then, for each of the four sides whose bit is set in the cell's flags (D_80010002 of the map table,
  * low 4 bits) and which has a graph in the neighbouring map cell (offsets in D_800D2118), every node on a border column /
- * row is offered to func_800C5CE0 together with that graph. */
-void func_800C5DE4(PathGraph *g)
+ * row is offered to JoinNodeWithNeighbourGraph together with that graph. */
+void JoinBorderNodes(PathGraph *g)
 {
     u8 count = *(u8 *)((u8 *)g + 0x210);
     u8 i;
@@ -1960,10 +1960,10 @@ void func_800C5DE4(PathGraph *g)
         g->nodes[i].b0E = 0xFF;
     }
     cell = g->cell;
-    mask = (*(u16 *)(D_80010000 + cell * 4 + 2) & 0xF) | 0x10;
+    mask = (*(u16 *)(OverlayLoadArea + cell * 4 + 2) & 0xF) | 0x10;
     for (side = 0; side < 4; side++) {
         u32 bit = 1 << side;
-        u32 w = *(u32 *)(D_80010000 + (s16)(cell + D_800D2118[side]) * 4);
+        u32 w = *(u32 *)(OverlayLoadArea + (s16)(cell + D_800D2118[side]) * 4);
 
         __asm__ volatile("" : "+r"(w)); /* the original reads the cell word before testing the side bit */
         if ((mask & bit) == bit && (w & 0xFFF0) != 0 && (w & 0xF) != 0xF) {
@@ -1975,7 +1975,7 @@ void func_800C5DE4(PathGraph *g)
                 u8 row = ((s32 *)n)[1] / 512;
 
                 if (col == 0x3F || row == 0x3F || col == 0 || row == 0) {
-                    func_800C5CE0(i, mask & bit, g, g2, col, row);
+                    JoinNodeWithNeighbourGraph(i, mask & bit, g, g2, col, row);
                 }
             }
         }
@@ -1988,10 +1988,10 @@ void func_800C5DE4(PathGraph *g)
  * animation (halfword 0x84: -1 when func_800C8B50 reports 1, else `anim`) and the knock-back speed (halfwords 0x7C / 0x7E /
  * 0x80). Without `src` the speed points away from `from` (scaled by the strength); with an attacker of class 5 (flags high
  * byte) that is already in a hit (func_800C8BD4) the speed is cleared and the animation is 0xE5; class 1 knocks it back
- * from the attacker (or plays a random animation 7..11 when func_8009B224 is 4 or more); class 9 uses the attacker's
+ * from the attacker (or plays a random animation 7..11 when CountRepeatedMoves is 4 or more); class 9 uses the attacker's
  * rotation and shrinks the speed below 0x80 (animation 0xE5, bit 0x1000); other attackers use the velocity of `from`.
  * At the end a strong hit (power at least halfword 0x18 of the kind) on a dying enemy sets bit 0x400000. */
-void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power)
+void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power)
 {
     u8 *obj = (u8 *)slot->request;
     u8 *data = FLDP(obj, 0x34);
@@ -2021,8 +2021,8 @@ void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 pow
     FLD32(obj, 0x70) = from->y;
     FLD32(obj, 0x74) = from->z;
     if (src == 0) {
-        func_800C2D54((const Vec3 *)from, obj, (int)&v);
-        func_8002E73C(&v);
+        GetDistance3DExact((const Vec3 *)from, obj, (int)&v);
+        NormalizeAndClampVector(&v);
         k = (u16)(power / 10) + 3;
         if (k < 2) {
             k = 2;
@@ -2046,14 +2046,14 @@ void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 pow
         return;
     }
     if (cls == 0x100) {
-        if ((s8)func_8009B224() >= 4) {
-            FLD16(obj, 0x84) = func_800C1D9C((u8)((u16)func_8004F924() % 5 + 7), data[0x1A]);
+        if ((s8)CountRepeatedMoves() >= 4) {
+            FLD16(obj, 0x84) = GetKindRecordHalfword((u8)((u16)GetRandomNumber() % 5 + 7), data[0x1A]);
             FLD16(obj, 0x7C) = 0;
             FLD16(obj, 0x80) = 0;
             return;
         }
-        func_800C2D54((const Vec3 *)src->request, obj, (int)&v);
-        func_8002E73C(&v);
+        GetDistance3DExact((const Vec3 *)src->request, obj, (int)&v);
+        NormalizeAndClampVector(&v);
         k = (u16)(power / 5);
         if (k < 2) {
             k = 2;
@@ -2072,7 +2072,7 @@ void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 pow
         rot[0] = 0;
         rot[1] = FLD16(so, 0x12) & 0xFFF;
         rot[2] = 0;
-        func_8002DF6C(rot, (const s16 *)(so + 0x18), out);
+        RotateVectorByAngles(rot, (const s16 *)(so + 0x18), out);
         FLD16(obj, 0x7E) = 0x32;
         FLD16(obj, 0x7C) = out[0] >> 1;
         FLD16(obj, 0x80) = out[2] >> 1;
@@ -2088,7 +2088,7 @@ void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 pow
     FLD32(obj, 0x58) = w;
     if (w & 0x4000000) {
         FLD32(obj, 0x58) = w & 0xFBFFFFFF;
-        func_800C67BC(D_800D2114 + FLD16(data, 0x1A) * 210);
+        func_800C67BC(EnemyRecordTable + FLD16(data, 0x1A) * 210);
     }
     if (FLD32(obj, 0x58) & 0x2000000) {
         func_800CC980(from, 0x50);
@@ -2110,7 +2110,7 @@ void func_800C2720(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 pow
         rot[0] = 0;
         rot[2] = 0;
         rot[1] = (-FLD16(obj, 0x12)) & 0xFFF;
-        func_8002DF6C(rot, in, out);
+        RotateVectorByAngles(rot, in, out);
     }
     FLD16(obj, 0x7E) = 0x64;
     FLD16(obj, 0x7C) = out[0];

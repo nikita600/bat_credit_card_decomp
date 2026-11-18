@@ -21,9 +21,9 @@ def _pactor(ctx, size=0xA0):
 
 
 def _slots(ctx, fill):
-    """The 8 player slots D_800D26C0: each empty with probability `fill` of being used."""
+    """The 8 player slots PlayerSlots: each empty with probability `fill` of being used."""
     rng = ctx.rng
-    base = ctx.sym['D_800D26C0']
+    base = ctx.sym['PlayerSlots']
     out = []
     for i in range(8):
         if rng.random() < fill:
@@ -42,13 +42,13 @@ def _slots(ctx, fill):
 
 def player_handler(ctx):
     rng = ctx.rng
-    base = ctx.sym['D_800D26C0']
+    base = ctx.sym['PlayerSlots']
     for i in range(8):
         ctx.w32(base + i * 4, rng.getrandbits(32))
     sizes = [rng.choice([0, 0x100, 0x1000, rng.getrandbits(16)]) for _ in range(16)]
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m, s=sizes: s[m.__dict__.setdefault('_n', [0]).__setitem__(0, m._n[0] + 1) or (m._n[0] - 1) % 16]
+    ctx.rets['GetSubFileSize'] = lambda m, s=sizes: s[m.__dict__.setdefault('_n', [0]).__setitem__(0, m._n[0] + 1) or (m._n[0] - 1) % 16]
     buf = ctx.hscratch(0x40)
-    ctx.rets['Memory_Alloc'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
+    ctx.rets['AllocMemory'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
     # the file name table: short text strings
     for i in range(3):
         p = ctx.sym['D_800CF500'] + i * 0x60
@@ -58,7 +58,7 @@ def player_handler(ctx):
 
 
 def slot_new(ctx):
-    """func_80092BB8(cb, slot): the wanted slot busy / free / 0xFFFF, the allocator giving slots or NULL, no animation record."""
+    """CreatePlayerSlot(cb, slot): the wanted slot busy / free / 0xFFFF, the allocator giving slots or NULL, no animation record."""
     rng = ctx.rng
     _slots(ctx, rng.choice([0.0, 0.3, 0.7, 1.0]))
     sl1, a1 = ctx.hscratch(0x40), ctx.hscratch(0xA0)
@@ -76,10 +76,10 @@ def slot_new(ctx):
         m._alloc = n + 1
         return s[n % 2]
 
-    ctx.rets['func_80050364'] = alloc
-    ctx.rets['func_8002747C'] = lambda m, v=rng.choice([0, anim, anim, anim]): v
+    ctx.rets['AllocFileSlot'] = alloc
+    ctx.rets['ReleaseFirstActiveActor'] = lambda m, v=rng.choice([0, anim, anim, anim]): v
     ctx.rets['func_800B38FC'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_80092D70'] = lambda m, v=rng.choice([0, 1, 1, 2]): v
+    ctx.rets['CountPlayerSlots'] = lambda m, v=rng.choice([0, 1, 1, 2]): v
     ctx.w32(ctx.sym['D_800D2AA8'], ctx.hscratch(0x10))
     ctx.args[0] = rng.choice([0x80100100, 0x80100200])
     ctx.args[1] = rng.choice([0xFFFF, 0xFFFF, 0, 1, 3, 7, 0xFFFF, rng.getrandbits(3)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
@@ -90,7 +90,7 @@ def slot_count(ctx):
 
 
 def actor_start(ctx):
-    """func_80092DBC(actor, pos)."""
+    """SetPlayerStartPoint(actor, pos)."""
     a, _ = _pactor(ctx)
     o = ctx.hscratch(0x10)
     ctx.w32(a + 0x50, o)
@@ -101,14 +101,14 @@ def actor_start(ctx):
 
 
 def slots_start(ctx):
-    """func_80092E4C(level, pos): levels 0, 0x10, 0x11 and others, slots with states below / above 5."""
+    """MovePlayersToStart(level, pos): levels 0, 0x10, 0x11 and others, slots with states below / above 5."""
     rng = ctx.rng
     for ent in _slots(ctx, rng.choice([0.3, 0.7, 1.0])):
         if ent:
             ctx.w32(ent[1] + 0x50, ctx.hscratch(0x40))
             ctx.w32(ctx.r32(ent[1] + 0x50) + 0x38, rng.getrandbits(32))
     for i in range(3):
-        ctx.w32(ctx.sym['D_800CF4E8'] + i * 0x60 + 0x2C, rng.getrandbits(32))
+        ctx.w32(ctx.sym['ActorKindTable'] + i * 0x60 + 0x2C, rng.getrandbits(32))
     pos = ctx.hscratch(0x10)
     _rnd(ctx, pos, 0x10)
     ctx.args[0] = rng.choice([0, 0, 1, 0x10, 0x11, 0x12, 0x0F, 5, rng.getrandbits(16)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
@@ -116,7 +116,7 @@ def slots_start(ctx):
 
 
 def floor_info(ctx):
-    """func_80092FA8(player, _, actor): a tile (or none) with floor and ceiling distances on both sides of 0x800."""
+    """UpdatePlayerHeightInfo(player, _, actor): a tile (or none) with floor and ceiling distances on both sides of 0x800."""
     rng = ctx.rng
     p, _ = _pactor(ctx)
     a, _ = _pactor(ctx)
@@ -127,14 +127,14 @@ def floor_info(ctx):
     ctx.w16(a + 0x12, rng.choice([rng.getrandbits(16), (rng.randrange(0, 4) * 0x400 - 0x200 - rng.choice([0, 1, 2])) & 0xFFFF]))
     ceil = rng.choice([0xFA, 0x100, 0x7FF, 0x800, 0x801, 0x900, 0x1000, rng.getrandbits(13)])
     floor = rng.choice([0, 0x100, 0x800, 0x801, rng.getrandbits(13), ceil - 0x800, ceil - 0x801, ceil - 0x7FF])
-    ctx.rets['func_80033B94'] = lambda m, v=ceil: v
-    ctx.rets['func_800338DC'] = lambda m, v=floor: v
-    ctx.w32(ctx.sym['D_8007C724'], rng.getrandbits(32))
+    ctx.rets['GetMessageOffset'] = lambda m, v=ceil: v
+    ctx.rets['GetMessageVerticalOffset'] = lambda m, v=floor: v
+    ctx.w32(ctx.sym['MapFlags'], rng.getrandbits(32))
     ctx.args[0], ctx.args[1], ctx.args[2] = p, 0, a
 
 
 def timer_down(ctx):
-    """func_800931B4(actor): flag 0x10000 set or not, the timer byte 0, 1, 2."""
+    """CountDownActorTimer(actor): flag 0x10000 set or not, the timer byte 0, 1, 2."""
     rng = ctx.rng
     a, _ = _pactor(ctx)
     ctx.w32(a + 0x58, rng.choice([0x10000, 0x10080, 0x1FFFF, 0, rng.getrandbits(32)]))
@@ -144,7 +144,7 @@ def timer_down(ctx):
 
 
 def hit_points(ctx):
-    """func_8009321C(amount): counters f8C and def->f24 around the amount."""
+    """ApplyPlayerDamageOrHeal(amount): counters f8C and def->f24 around the amount."""
     rng = ctx.rng
     scene = ctx.hscratch(0x40)
     p, _ = _pactor(ctx)
@@ -155,18 +155,18 @@ def hit_points(ctx):
     ctx.w32(p + 0x64, d)
     ctx.w16(d + 0x24, rng.choice([0, 0, 1, 2, 5, 100, 0xFFFF, rng.getrandbits(16)]))
     ctx.w32(scene + 0x38, p)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     amount = rng.choice([0, 1, 2, 5, 100, cur, cur + 1, cur - 1, cur + 5, 0xFFFF8000 & 0xFFFFFFFF, rng.randrange(0, 300)]) & 0xFFFFFFFF
     ctx.args[0] = amount
 
 
 SETUPS = {
     'PlayerHandler': player_handler,
-    'func_80092BB8': slot_new,
-    'func_80092D70': slot_count,
-    'func_80092DBC': actor_start,
-    'func_80092E4C': slots_start,
-    'func_80092FA8': floor_info,
-    'func_800931B4': timer_down,
-    'func_8009321C': hit_points,
+    'CreatePlayerSlot': slot_new,
+    'CountPlayerSlots': slot_count,
+    'SetPlayerStartPoint': actor_start,
+    'MovePlayersToStart': slots_start,
+    'UpdatePlayerHeightInfo': floor_info,
+    'CountDownActorTimer': timer_down,
+    'ApplyPlayerDamageOrHeal': hit_points,
 }

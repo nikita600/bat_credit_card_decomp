@@ -18,11 +18,11 @@ def world_plain(ctx):
     """Functions that only read the world tables."""
     _world(ctx)
     for o in range(8):
-        ctx.w16(ctx.sym['D_800791D8'] + 0x6A8 * o + 8, ctx.rng.choice([0, 1, 1, 2, 0x100, ctx.rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['WorldObjects'] + 0x6A8 * o + 8, ctx.rng.choice([0, 1, 1, 2, 0x100, ctx.rng.getrandbits(16)]))
 
 
 def world_units(ctx):
-    """func_80031E7C: contexts with and without entries."""
+    """LinkUnitContexts: contexts with and without entries."""
     ctxs, slot, req = _world(ctx)
     rng = ctx.rng
     for c in ctxs:
@@ -30,17 +30,17 @@ def world_units(ctx):
 
 
 def world_queue(ctx):
-    """func_80031D1C / func_80031D64: the file slot functions hand out a slot (or nothing)."""
+    """QueueOverlayCallbackSlot / QueueMapBlockSlots: the file slot functions hand out a slot (or nothing)."""
     ctxs, slot, req = _world(ctx)
     rng = ctx.rng
     ctx.w32(ctx.sym['D_800D2AB0'], rng.getrandbits(32))
-    ctx.rets['func_8003178C'] = lambda m: m.rng.choice([0, 0, slot, slot + 4])
+    ctx.rets['StartCellLoad'] = lambda m: m.rng.choice([0, 0, slot, slot + 4])
     for i in range(len(ctx.args)):
         ctx.args[i] = _signed_arg(rng)
 
 
 def start_pos(ctx):
-    """func_80031F40(type, out)."""
+    """GetLevelStartPos(type, out)."""
     rng = ctx.rng
     for name in ('D_8007C878', 'D_8007C87C', 'D_8007C728', 'D_8007C72C'):
         ctx.w32(ctx.sym[name], rng.choice([0, 0, 1, 5, 0x7FFFFF, rng.getrandbits(32)]))
@@ -53,7 +53,7 @@ def start_pos(ctx):
 
 
 def start_pos_set(ctx):
-    """func_80032034(type, obj): an object whose record holds the marker words (0x43 / 0x32..0x33) or not."""
+    """RememberLevelStartPos(type, obj): an object whose record holds the marker words (0x43 / 0x32..0x33) or not."""
     rng = ctx.rng
     obj, rec = ctx.scratch(0x40), ctx.scratch(0x20)
     ctx.w32(obj + 0x38, rec)
@@ -71,9 +71,9 @@ def start_pos_set(ctx):
 
 
 def level_index(ctx):
-    """Level_GetDataWord(id) / func_80032238(id, out) / func_80032288(out): the level index in D_8006A0C0."""
+    """GetLevelDataWord(id) / GetLevelStartWorldPos(id, out) / GetCurrentLevelStartWorldPos(out): the level index in CurrentLevelId."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_8006A0C0'], rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['CurrentLevelId'], rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([0, 1, 2, 3, 4, 5, 0xFF, 0xFF, rng.randrange(0, 0x40)])      # larger ids read the code that is being compared
     if rng.random() < 0.5:
         ctx.args[0] = (ctx.args[0] & 0xFFFF) | (rng.getrandbits(16) << 16)
@@ -82,36 +82,36 @@ def level_index(ctx):
 
 
 def level_data(ctx):
-    """Level_GetDataWord(id): ids of the real level table (0x38 places); larger ids read memory behind the table."""
+    """GetLevelDataWord(id): ids of the real level table (0x38 places); larger ids read memory behind the table."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_8006A0C0'], rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['CurrentLevelId'], rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, rng.getrandbits(16)]))
     ctx.args[0] = rng.randrange(0, 0x38)
     if rng.random() < 0.5:
         ctx.args[0] = (ctx.args[0] & 0xFFFF) | (rng.getrandbits(16) << 16)
 
 
 def level_current(ctx):
-    """Level_GetCurrentDataWord(): only D_8006A0C0 matters."""
-    ctx.w16(ctx.sym['D_8006A0C0'], ctx.rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, ctx.rng.getrandbits(16)]))
+    """GetCurrentLevelDataWord(): only CurrentLevelId matters."""
+    ctx.w16(ctx.sym['CurrentLevelId'], ctx.rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, ctx.rng.getrandbits(16)]))
 
 
 def level_index_out(ctx):
     level_index(ctx)
-    ctx.args[0] = ctx.scratch(16)        # func_80032288(out)
+    ctx.args[0] = ctx.scratch(16)        # GetCurrentLevelStartWorldPos(out)
 
 
 SETUPS = {
-    'func_80031BF0': world_plain,
-    'func_80031D1C': world_queue,
-    'func_80031D64': world_queue,
-    'func_80031E7C': world_units,
-    'func_80031F40': start_pos,
-    'func_80032034': start_pos_set,
-    'func_800320F4': world_plain,
-    'Level_GetDataWord': level_data,
-    'Level_GetCurrentDataWord': level_current,
-    'func_80032238': level_index,
-    'func_80032288': level_index_out,
+    'AgeMapObjects': world_plain,
+    'QueueOverlayCallbackSlot': world_queue,
+    'QueueMapBlockSlots': world_queue,
+    'LinkUnitContexts': world_units,
+    'GetLevelStartPos': start_pos,
+    'RememberLevelStartPos': start_pos_set,
+    'SumVisibleObjectBufferSizes': world_plain,
+    'GetLevelDataWord': level_data,
+    'GetCurrentLevelDataWord': level_current,
+    'GetLevelStartWorldPos': level_index,
+    'GetCurrentLevelStartWorldPos': level_index_out,
 }
 
 STACK_ARGS = {}

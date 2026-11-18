@@ -4,8 +4,8 @@
  * Reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-extern u16 D_8007C75C[];         /* [0]: number of map objects in use */
-extern u16 D_8007C75E[];         /* [0]: number of map units in use */
+extern u16 WorldObjectCount[];         /* [0]: number of map objects in use */
+extern u16 MapUnitsInUse[];         /* [0]: number of map units in use */
 extern u32 D_8007C878[], D_8007C87C[];     /* start position (x, z) of the level, 0 = none */
 extern u16 D_8007C880[];                   /* its rotation */
 extern u32 D_8007C728[], D_8007C72C[];     /* default start position */
@@ -14,17 +14,17 @@ extern u32 D_800D2AB0[];         /* [0]: queue handed to the file slot functions
 extern u16 D_800234CC[];         /* [5]: cell index offsets of the neighbours */
 extern char D_800236C0[];        /* debug format string */
 #define SQ() ((SlotQueue *)D_800D2AB0[0])
-int func_8002F990(void *slot);   /* file slot callback, core_map.c */
-extern u16 D_8006A0C0;           /* index of the current level, 0xFF = none */
-int func_8002FDEC(void *slot);   /* file slot callback, core_map.c */
+int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
+extern u16 CurrentLevelId;           /* index of the current level, 0xFF = none */
+int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
 extern void D_8009B978(void);    /* callback in an overlay (TODO: name) */
 
-/* Level table at D_800234F4: start of the level in 1/512ths and a pointer to its data. */
+/* Level table at LevelTable: start of the level in 1/512ths and a pointer to its data. */
 typedef struct LevelRec {
     u16 x, z;
     u32 *data;
 } LevelRec;
-extern LevelRec D_800234F4[];
+extern LevelRec LevelTable[];
 
 /* Object that carries a position record at 0x38. */
 typedef struct PosRec {
@@ -41,19 +41,19 @@ typedef struct PosObj {
 
 /* Ages every map object and unit that is idle (counters used to pick the oldest one to reuse). */
 // 0x80031BF0
-void func_80031BF0(void)
+void AgeMapObjects(void)
 {
     s16 i;
 
-    for (i = 0; i < D_8007C75C[0]; i++) {
+    for (i = 0; i < WorldObjectCount[0]; i++) {
         MapObj *o = MAP_OBJ(i);
 
         if (o->f04 == 0 && o->f06 == 0) {
             o->f00++;
         }
     }
-    for (i = 0; i < D_8007C75E[0]; i++) {
-        MapUnit *u = &D_800722A8[i];
+    for (i = 0; i < MapUnitsInUse[0]; i++) {
+        MapUnit *u = &MapUnits[i];
 
         if ((u->flags & 7) == 0) {
             u->f0A++;
@@ -62,9 +62,9 @@ void func_80031BF0(void)
 }
 
 /* Queues a file slot for every cell of the 8x8 block that starts at (y, z) (cells with nothing to load are
- * skipped), then a slot for func_8002FDEC that remembers the block origin. `queue` is the slot queue. */
+ * skipped), then a slot for BindUnitWindowContexts that remembers the block origin. `queue` is the slot queue. */
 // 0x80031D64
-void func_80031D64(int x, u32 queue, int y, int z)
+void QueueMapBlockSlots(int x, u32 queue, int y, int z)
 {
     FileSlot *slot;
     s32 *args;
@@ -73,45 +73,45 @@ void func_80031D64(int x, u32 queue, int y, int z)
 
     for (i = 0; i < 8; i++) {
         for (j = 0; j < 8; j++) {
-            slot = func_8003178C((s16)(y + i + ((j + zz) << 7)));
+            slot = StartCellLoad((s16)(y + i + ((j + zz) << 7)));
             if (slot) {
-                func_800507C8(queue, slot);
+                AppendSlot(queue, slot);
             }
         }
     }
-    slot = func_80050364((FileCb)func_8002FDEC, -1);
+    slot = AllocFileSlot((FileCb)BindUnitWindowContexts, -1);
     if (slot) {
         args = (s32 *)slot->request;
         slot->flags = (u8)slot->flags | 0x1800;
         args[0] = (s16)x;
         args[1] = (s16)y;
         args[2] = (s16)z;
-        func_800507C8(queue, slot);
+        AppendSlot(queue, slot);
     }
 }
 
 /* Queues a file slot for the callback in the overlay. */
 // 0x80031D1C
-void func_80031D1C(void)
+void QueueOverlayCallbackSlot(void)
 {
-    FileSlot *slot = func_80050364((FileCb)D_8009B978, -1);
+    FileSlot *slot = AllocFileSlot((FileCb)D_8009B978, -1);
 
     if (slot) {
         slot->flags = (u8)slot->flags | 0x1700;
-        func_800507C8(D_800D2AB0[0], slot);
+        AppendSlot(D_800D2AB0[0], slot);
     }
 }
 
 /* For every unit: points each of its six second-table entries at the data of the matching context (+0xC8, the
  * entries), or clears it when the context is missing; contexts without entries leave the old value. */
 // 0x80031E7C
-void func_80031E7C(void)
+void LinkUnitContexts(void)
 {
     s16 i;
     s16 j;
 
-    for (i = 0; i < D_8007C75E[0]; i++) {
-        MapUnit *u = &D_800722A8[i];
+    for (i = 0; i < MapUnitsInUse[0]; i++) {
+        MapUnit *u = &MapUnits[i];
 
         for (j = 0; j < 6; j++) {
             MapCtx *c = u->ctx[j];
@@ -126,9 +126,9 @@ void func_80031E7C(void)
 }
 
 /* Start position of the level for the given kind of spawn (kinds 0, 0x10, 0x11 use the position stored by
- * func_80032034 when there is one, everything else the default one). */
+ * RememberLevelStartPos when there is one, everything else the default one). */
 // 0x80031F40
-void func_80031F40(int type, StartPos *out)
+void GetLevelStartPos(int type, StartPos *out)
 {
     if (((u16)type == 0 || (u16)(type - 0x10) < 2) && (D_8007C878[0] != 0 || D_8007C87C[0] != 0)) {
         out->x = (D_8007C878[0] << 9) + 0x100;
@@ -144,12 +144,12 @@ void func_80031F40(int type, StartPos *out)
 /* Remembers the position of an object as the start position of the level (kinds 0, 0x10, 0x11), or forgets it
  * when the object is of kind 0x43 with a value of 0x32/0x33 in its third word. */
 // 0x80032034
-void func_80032034(int type, void *obj)
+void RememberLevelStartPos(int type, void *obj)
 {
     PosRec *rec = ((PosObj *)obj)->rec;
 
     if ((rec->x >> 15) == 0x43 && (u32)((rec->z >> 15) - 0x32) < 2) {
-        Level_ClearStartPos();
+        ClearPlayerStartPoint();
         return;
     }
     if (obj == NULL) {
@@ -163,18 +163,18 @@ void func_80032034(int type, void *obj)
 }
 
 /* Adds up the sizes (word at 0x67C) of the work buffers of all visible map objects, after calling
- * func_800509EC for each. */
+ * RunSlotList for each. */
 // 0x800320F4
-u32 func_800320F4(void)
+u32 SumVisibleObjectBufferSizes(void)
 {
     u16 i;
     u16 sum = 0;
 
-    for (i = 0; i < D_8007C75C[0]; i++) {
+    for (i = 0; i < WorldObjectCount[0]; i++) {
         MapObj *o = MAP_OBJ(i);
 
         if (o->f08 != 0) {
-            func_800509EC((u32)o->req670);
+            RunSlotList((u32)o->req670);
             sum += o->f67C;
         }
     }
@@ -183,24 +183,24 @@ u32 func_800320F4(void)
 
 /* First word of the data of the current level, 0 when there is none. */
 // 0x800321D8
-u32 Level_GetDataWord(int id)
+u32 GetLevelDataWord(int id)
 {
-    if (D_8006A0C0 == 0xFF) {
+    if (CurrentLevelId == 0xFF) {
         return 0;
     }
-    return *D_800234F4[(u16)id].data;
+    return *LevelTable[(u16)id].data;
 }
 
 /* Position of the level's start cell in world units (y = 0), zero for 0xFF. */
 // 0x80032238
-void func_80032238(int id, Vec3 *out)
+void GetLevelStartWorldPos(int id, Vec3 *out)
 {
     if ((u16)id == 0xFF) {
         out->x = 0;
         out->y = 0;
         out->z = 0;
     } else {
-        LevelRec *r = &D_800234F4[(u16)id];
+        LevelRec *r = &LevelTable[(u16)id];
 
         out->y = 0;
         out->x = r->x << 9;
@@ -210,17 +210,17 @@ void func_80032238(int id, Vec3 *out)
 
 /* The same for the current level. */
 // 0x80032288
-void func_80032288(Vec3 *out)
+void GetCurrentLevelStartWorldPos(Vec3 *out)
 {
-    func_80032238(D_8006A0C0, out);
+    GetLevelStartWorldPos(CurrentLevelId, out);
 }
 
-/* Maps the kind of spawn to the kind used for the current area (D_800D28C3 = 1 or 2 selects a variant). */
+/* Maps the kind of spawn to the kind used for the current area (AreaVariant = 1 or 2 selects a variant). */
 // 0x80032CFC
-u16 func_80032CFC(int type)
+u16 GetAreaSpawnKind(int type)
 {
     u16 t = type;
-    u8 variant = D_800D28C3[0];
+    u8 variant = AreaVariant[0];
 
     if (t == 0) {
         if (variant == 1) {
@@ -239,23 +239,23 @@ u16 func_80032CFC(int type)
 }
 
 // 0x80032DB4
-void func_80032DB4(int type)
+void SetSceneSpawnKind(int type)
 {
-    D_800D28C7[0] = func_80032CFC((u16)type);
+    CurrentLevelNumber[0] = GetAreaSpawnKind((u16)type);
 }
 
 // 0x80032DDC
-void func_80032DDC(int type)
+void ChangeSpawnKindWithFade(int type)
 {
-    if ((u16)func_8004A734() != 2) {
-        func_8004B328(2, (FxCallbackFn)func_80032DB4, (u16)type, 0);
+    if ((u16)GetScreenFxState() != 2) {
+        StartScreenTransition(2, (FxCallbackFn)SetSceneSpawnKind, (u16)type, 0);
     }
 }
 
 /* Message handler: stores byte 2 of the message at index byte 1 of the table at 0x680 in the object of the
  * slot's request. Always returns 3. */
 // 0x80032E28
-int func_80032E28(const u8 *msg, FileSlot *slot)
+int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot)
 {
     u8 idx = msg[1];
 
@@ -271,17 +271,17 @@ int func_80032E28(const u8 *msg, FileSlot *slot)
 
 /* Message handler: asks for a map slot for object msg[1] and gives it the message bytes 1 and 2. Always returns 3. */
 // 0x80032E68
-int func_80032E68(const u8 *msg)
+int HandleRequestMapSlotMessage(const u8 *msg)
 {
     if (SQ()->count < 4) {
-        FileSlot *slot = func_8002F0A8(msg[1]);
+        FileSlot *slot = StartMapLoad(msg[1]);
 
         if (slot != NULL) {
             u32 *req = (u32 *)slot->request;
 
             req[0x2C / 4] = msg[1];
             req[0x30 / 4] = msg[2];
-            func_800507C8(D_800D2AB0[0], slot);
+            AppendSlot(D_800D2AB0[0], slot);
         }
     }
     return 3;
@@ -289,7 +289,7 @@ int func_80032E68(const u8 *msg)
 
 /* Number of queued file slots of priority class 0x14 (walks the queue with its cursor, which ends up cleared). */
 // 0x80032EE0
-int func_80032EE0(void)
+int CountQueuedLoadSlots(void)
 {
     SlotQueue *q = SQ();
     int n = 0;
@@ -307,14 +307,14 @@ int func_80032EE0(void)
  * edge is flagged (bit 20), and with 4 or more class 0x14 slots queued sets the "busy" flag anyway. Sets bit
  * 0x400 of D_800D2A94 while busy (announcing it once), clears it otherwise. */
 // 0x80032F4C
-void func_80032F4C(LevelInfo *level)
+void DrawLoaderDebugInfo(LevelInfo *level)
 {
     u16 busy = 0;
     u16 found = 0;
-    int queued = func_80032EE0();
+    int queued = CountQueuedLoadSlots();
     int x = (level->x >> 9) & 0x3F;
     int z = (level->z >> 9) & 0x3F;
-    u32 *cells = (u32 *)D_80010000;
+    u32 *cells = (u32 *)OverlayLoadArea;
 
     if (x < 5) {
         found = 1;
@@ -337,8 +337,8 @@ void func_80032F4C(LevelInfo *level)
     }
     if (busy) {
         if (!(D_800D2A94[0] & 0x400)) {
-            func_8002CDB8(0xFF, 1000);
-            func_8002CEAC(1);
+            ShowMessageFor(0xFF, 1000);
+            DrawMessageBox(1);
         }
         D_800D2A94[0] |= 0x400;
     } else {
@@ -348,10 +348,10 @@ void func_80032F4C(LevelInfo *level)
 
 /* Debug overlay: prints the cell word of the five cells around the player, one per line. */
 // 0x800330EC
-void func_800330EC(LevelInfo *level)
+void DrawCellWordDebug(LevelInfo *level)
 {
     char buf[0x30];
-    u32 *cells = (u32 *)D_80010000;
+    u32 *cells = (u32 *)OverlayLoadArea;
     int i;
     int y = 0xB4;
 
@@ -360,19 +360,19 @@ void func_800330EC(LevelInfo *level)
         u32 cell = cells[idx];
 
         sprintf(buf, D_800236C0, idx, cell, (cell >> 20) & 1 ? 0x4C : 0x20);
-        Text_Draw(0xFF, 200, y, buf);
+        DrawText(0xFF, 200, y, buf);
         y += 8;
     }
 }
 
 // 0x800331D0
-void func_800331D0(void)
+void DrawLevelDebugInfo(void)
 {
-    u8 scene = D_800D28C7[0];
+    u8 scene = CurrentLevelNumber[0];
 
     if (scene == 0 || (u8)(scene - 0x10) < 2) {
-        if (D_800D26F8[0] != NULL) {
-            func_80032F4C((LevelInfo *)D_800D26F8[0]->field38);
+        if (CurrentScene[0] != NULL) {
+            DrawLoaderDebugInfo((LevelInfo *)CurrentScene[0]->field38);
         }
     }
 }
@@ -381,7 +381,7 @@ void func_800331D0(void)
  * as a halfword for class 0x16, the other way round for the rest). Returns the slot and its other value in *out
  * (0xF when none). */
 // 0x80033224
-FileSlot *func_80033224(int key, int cls, int *out)
+FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
 {
     SlotQueue *q = SQ();
     FileSlot *cur;
@@ -422,9 +422,9 @@ FileSlot *func_80033224(int key, int cls, int *out)
 }
 
 /* Unloads the slots of the 0x14/0x16 classes that are not in the NULL-terminated list `keep`: asks
- * func_8003027C to drop the object they were loading and removes them from the queue. */
+ * ReleaseMapObject to drop the object they were loading and removes them from the queue. */
 // 0x80033300
-void func_80033300(FileSlot **keep)
+void UnloadUnusedSlots(FileSlot **keep)
 {
     SlotQueue *q = SQ();
     FileSlot *cur = q->head;
@@ -455,8 +455,8 @@ void func_80033300(FileSlot **keep)
                     u8 *req = (u8 *)cur->request;
                     s8 obj = (cls == 0x1600) ? req[0x2C] : req[0x30];
 
-                    func_8003027C((u16)obj, 1);
-                    func_80050814(D_800D2AB0[0], cur);
+                    ReleaseMapObject((u16)obj, 1);
+                    UnlinkSlot(D_800D2AB0[0], cur);
                 }
             }
         }
@@ -470,9 +470,9 @@ void func_80033300(FileSlot **keep)
 
 /* The map object of the cell at world position (x, z), NULL when the cell has none. */
 // 0x80033758
-MapObj *func_80033758(int x, int z)
+MapObj *GetMapObjectAtPos(int x, int z)
 {
-    u32 *cells = (u32 *)D_80010000;
+    u32 *cells = (u32 *)OverlayLoadArea;
     u32 obj = cells[(s16)((x >> 15) + ((z >> 15) << 7))] & 0xF;
 
     return obj == 0xF ? NULL : MAP_OBJ(obj);
@@ -481,9 +481,9 @@ MapObj *func_80033758(int x, int z)
 /* Address of the 8 byte record of the object's table (RayObj.params) that belongs to position (x, z) inside the
  * cell; NULL when the cell has no object. */
 // 0x800337C8
-u8 *func_800337C8(int x, int z)
+u8 *GetObjectRecordAtPos(int x, int z)
 {
-    u32 *cells = (u32 *)D_80010000;
+    u32 *cells = (u32 *)OverlayLoadArea;
     u32 obj = cells[(s16)((x >> 15) + ((z >> 15) << 7))] & 0xF;
     MapObj *o;
 
@@ -497,7 +497,7 @@ u8 *func_800337C8(int x, int z)
 /* Byte `(msg[3] >> 5)` of the table at 0x680 of the object under (x, z), when the message is of kind 0x15;
  * msg[3] itself for other kinds; 0x20 when there is no message or no object. */
 // 0x80033864
-int func_80033864(const u8 *msg, int x, int z)
+int GetObjectTableByteForMessage(const u8 *msg, int x, int z)
 {
     MapObj *obj;
 
@@ -507,7 +507,7 @@ int func_80033864(const u8 *msg, int x, int z)
     if ((msg[3] & 0x1F) != 0x15) {
         return msg[3];
     }
-    obj = func_80033758(x, z);
+    obj = GetMapObjectAtPos(x, z);
     if (obj == NULL) {
         return 0x20;
     }
@@ -517,14 +517,14 @@ int func_80033864(const u8 *msg, int x, int z)
 /* Starts loading everything around the cell `cell`: first the neighbours that are wanted (flag bits 16..19 of the
  * cell and bit 4), dropping the objects that already show the cell and the slots that already load them. Class
  * 0x14 and 0x16 slots found for a neighbour are kept, all other slots of those classes are cancelled. Then a slot
- * is queued for every neighbour, one for func_8002F990 (the neighbour check) and the overlay one. */
+ * is queued for every neighbour, one for LoadCellNeighbourContexts (the neighbour check) and the overlay one. */
 // 0x80033454
-void func_80033454(int cell, u32 queue)
+void StartLoadingAroundCell(int cell, u32 queue)
 {
     s16 list[5];
     FileSlot *keys[11];
     int obj;
-    u32 *cells = (u32 *)D_80010000;
+    u32 *cells = (u32 *)OverlayLoadArea;
     u16 want;
     u16 i;
     u16 n = 0;
@@ -532,7 +532,7 @@ void func_80033454(int cell, u32 queue)
     s32 *req;
 
     keys[5] = NULL;
-    func_80031BF0();
+    AgeMapObjects();
     want = ((cells[(s16)cell] >> 16) & 0xF) | 0x10;
     for (i = 0; i < 5; i++) {
         list[i] = -1;
@@ -551,14 +551,14 @@ void func_80033454(int cell, u32 queue)
             MAP_OBJ(obj)->unit->f0A = 0;
             list[i] = -1;
         }
-        slot = func_80033224(list[i], 0x1400, &obj);
+        slot = FindQueuedSlotForUnit(list[i], 0x1400, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
             MAP_OBJ(obj)->f00 = 0;
             MAP_OBJ(obj)->unit->f0A = 0;
             list[i] = -1;
         }
-        slot = func_80033224(list[i], 0x1600, &obj);
+        slot = FindQueuedSlotForUnit(list[i], 0x1600, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
             MAP_OBJ(obj)->f00 = 0;
@@ -566,37 +566,37 @@ void func_80033454(int cell, u32 queue)
             list[i] = -1;
         }
     }
-    func_80033300(keys);
+    UnloadUnusedSlots(keys);
     for (i = 0; i < 5; i++) {
         if (list[i] != -1) {
-            slot = func_8003178C(list[i]);
+            slot = StartCellLoad(list[i]);
             if (slot != NULL) {
-                func_800507C8(queue, slot);
+                AppendSlot(queue, slot);
             }
         }
     }
-    slot = func_80050364((FileCb)func_8002F990, -1);
+    slot = AllocFileSlot((FileCb)LoadCellNeighbourContexts, -1);
     if (slot != NULL) {
         slot->flags = (u8)slot->flags | 0x1800;
         ((s32 *)slot->request)[0] = (s16)cell;
         ((s32 *)slot->request)[1] = 0xFF;
-        func_800507C8(queue, slot);
+        AppendSlot(queue, slot);
     }
-    func_80031D1C();
+    QueueOverlayCallbackSlot();
 }
 
 extern u32 D_800627EC[];         /* [4]: offsets per quarter of the cell */
 extern u32 D_800627FC[];         /* [4] */
 extern u8 D_800D28B8[];
-int func_800AA468(void);         /* overlay functions, TODO: names */
-int func_800AA4FC(void);
+int GetBlockFloorHeight(void);         /* overlay functions, TODO: names */
+int GetBlockCeilingHeight(void);
 FileSlot *func_800C9730(void *pos, void *list, int a, int b);
 
 /* Picks the vertical offset of a message object (msg[4] * 32 plus an adjustment) from the kind that
- * func_80033864 reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
+ * GetObjectTableByteForMessage reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
  * offset tables or add/subtract the position. Messages with bit 2 set in byte 2 are handled by the overlay. */
 // 0x800338DC
-int func_800338DC(const u8 *msg, int x, int z)
+int GetMessageVerticalOffset(const u8 *msg, int x, int z)
 {
     u32 px, pz, base;
     u32 kind;
@@ -605,12 +605,12 @@ int func_800338DC(const u8 *msg, int x, int z)
         return 0;
     }
     if (msg[2] & 4) {
-        return func_800AA468();
+        return GetBlockFloorHeight();
     }
     px = x & 0x1FF;
     pz = z & 0x1FF;
     base = msg[4] << 5;
-    kind = func_80033864(msg, x, z) & 0xFF;
+    kind = GetObjectTableByteForMessage(msg, x, z) & 0xFF;
     switch (kind) {
     case 0x0E: return base + D_800627EC[3 - (pz >> 7)];
     case 0x8E: return base + D_800627EC[pz >> 7];
@@ -650,12 +650,12 @@ int func_800338DC(const u8 *msg, int x, int z)
     }
 }
 
-/* func_800338DC plus the height of the object that the message points at, when message bit 0 is set and the
+/* GetMessageVerticalOffset plus the height of the object that the message points at, when message bit 0 is set and the
  * overlay finds a slot for it. */
 // 0x80033ACC
-int func_80033ACC(const u8 *msg, int x, int z)
+int GetMessageTargetHeight(const u8 *msg, int x, int z)
 {
-    int y = func_800338DC(msg, x, z);
+    int y = GetMessageVerticalOffset(msg, x, z);
 
     if (msg != NULL && (msg[2] & 1)) {
         s32 pos[3];
@@ -665,7 +665,7 @@ int func_80033ACC(const u8 *msg, int x, int z)
         pos[0] = x;
         pos[1] = y;
         pos[2] = z;
-        obj = func_80033758(x, z);
+        obj = GetMapObjectAtPos(x, z);
         if (obj != NULL) {
             slot = func_800C9730(pos, obj->req670, 2, 0x400);
             if (slot != NULL) {
@@ -681,7 +681,7 @@ int func_80033ACC(const u8 *msg, int x, int z)
 
 /* Offset (byte 5 * 32) of a message, 0x8000 when it is zero or there is no message. */
 // 0x80033B94
-int func_80033B94(const u8 *msg)
+int GetMessageOffset(const u8 *msg)
 {
     int v;
 
@@ -689,7 +689,7 @@ int func_80033B94(const u8 *msg)
         return 0x8000;
     }
     if (msg[2] & 8) {
-        return func_800AA4FC();
+        return GetBlockCeilingHeight();
     }
     v = msg[5] << 5;
     return v != 0 ? v : 0x8000;
@@ -702,7 +702,7 @@ int func_80033B94(const u8 *msg)
  * (max), the same kinds xor 0xC0 and the kinds 0x81/0xC1 lower it (min); 1 and 0x41 are the diagonals. Returns x
  * with its position inside the cell replaced. Other kinds leave x as it is. `rec` NULL = look it up. */
 // 0x80033BEC
-int func_80033BEC(const u8 *rec, int x, int z)
+int GetCellSlopeByZ(const u8 *rec, int x, int z)
 {
     int px = x & 0x1FF;
     int pz = z & 0x1FF;
@@ -711,9 +711,9 @@ int func_80033BEC(const u8 *rec, int x, int z)
     int lo;                      /* 1 = the result is the minimum of x and the line */
 
     if (rec == NULL) {
-        rec = func_800337C8(x, z);
+        rec = GetObjectRecordAtPos(x, z);
     }
-    switch (func_80033864(rec, x, z) & 0xFF) {
+    switch (GetObjectTableByteForMessage(rec, x, z) & 0xFF) {
     case 0x01:
         t = 0x1FF - pz;
         s0 = px < t ? t : px;
@@ -758,12 +758,12 @@ int func_80033BEC(const u8 *rec, int x, int z)
     return (x & -0x200) | s0;
 }
 
-/* Like func_80033BEC, but the limiting line runs over the first coordinate and the result keeps the high bits of
+/* Like GetCellSlopeByZ, but the limiting line runs over the first coordinate and the result keeps the high bits of
  * the second one: the kinds 2/0x22/0x82/0xA2/3/0x23/0x83/0xA3 raise the position inside the cell (second
  * coordinate) to the line (max), 0x42/0x62/0xC2/0xE2/0x43/0x63/0xC3/0xE3 lower it (min); 1/0xC1 and 0x41/0x81 are
  * the diagonals. */
 // 0x80034050
-int func_80034050(const u8 *rec, int a, int b)
+int GetCellSlopeByX(const u8 *rec, int a, int b)
 {
     int l = a & 0x1FF;
     int c = b & 0x1FF;
@@ -772,9 +772,9 @@ int func_80034050(const u8 *rec, int a, int b)
     int lo;                      /* 1 = the result is the minimum of c and the line */
 
     if (rec == NULL) {
-        rec = func_800337C8(a, b);
+        rec = GetObjectRecordAtPos(a, b);
     }
-    switch (func_80033864(rec, a, b) & 0xFF) {
+    switch (GetObjectTableByteForMessage(rec, a, b) & 0xFF) {
     case 0x01:
         t = 0x1FF - l;
         s0 = c < t ? t : c;
@@ -826,7 +826,7 @@ int func_800C85B4(int a);        /* overlay function, TODO: name */
  * push along the cell's slope) and the result code (0: nothing, 5/10/15: edge kinds, -1: too deep below), which is
  * also flagged in the player's flags (bit 0x10000000). `flags` selects the player mode when its high byte is 1. */
 // 0x800344E4
-int func_800344E4(u8 *obj, int flags, int speed, int a3)
+int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
 {
     s16 saved[3];
     s16 out[4];
@@ -852,12 +852,12 @@ int func_800344E4(u8 *obj, int flags, int speed, int a3)
     if (*(u32 *)(obj + 0x30) == 0) {
         return 0;
     }
-    pl = (u8 *)D_800D26F8[0]->field38;
+    pl = (u8 *)CurrentScene[0]->field38;
     if (plr) {
         hurt = (*(u32 *)(pl + 0x58) & 0x800002) != 0;
     }
-    tile = func_80033864(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
-    h = func_800338DC(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
+    tile = GetObjectTableByteForMessage(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
+    h = GetMessageVerticalOffset(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
     air = (u32)(*(s32 *)(obj + 4) - h) >= 0x29;
     if (!plr && (u16)func_800C85B4(a3) == 1) {
         switch (tile) {
@@ -877,7 +877,7 @@ int func_800344E4(u8 *obj, int flags, int speed, int a3)
             }
             /* fall through */
         case 18: case 134: case 140: case 198:
-            func_8002DF6C(obj + 0x10, (const s16 *)(obj + 0x18), out);
+            RotateVectorByAngles(obj + 0x10, (const s16 *)(obj + 0x18), out);
             *(s16 *)(obj + 0x20) = -(out[0] / 2);
             *(s16 *)(obj + 0x24) = -(out[2] / 2);
             break;
@@ -900,7 +900,7 @@ int func_800344E4(u8 *obj, int flags, int speed, int a3)
             fp = 1;
             break;
         default:
-            if (plr && D_800D28C7[0] == 0x11 && !air) {
+            if (plr && CurrentLevelNumber[0] == 0x11 && !air) {
                 fp = 1;
             } else {
                 *(s16 *)(obj + 0x20) = saved[0];
@@ -982,14 +982,14 @@ int func_800344E4(u8 *obj, int flags, int speed, int a3)
 
 extern u16 D_8002375C[];         /* [0]: step length of a slope */
 int func_800CC980(void *pos, int a);                  /* overlay function, TODO: name */
-int func_8002DE88(const void *obj, void *pos);
+int ApproxDistance3D(const void *obj, void *pos);
 
 /* Step vector of a slope cell: the length (D_8002375C, or half of it, depending on the kind of the cell) is
  * stored with signs chosen by the top three bits of the kind into out[0] / out[2]. */
 // 0x80034B74
-void func_80034B74(const u8 *rec, const s32 *pos, s16 *out)
+void GetSlopeStepVector(const u8 *rec, const s32 *pos, s16 *out)
 {
-    u32 kind = func_80033864(rec, pos[0], pos[2]);
+    u32 kind = GetObjectTableByteForMessage(rec, pos[0], pos[2]);
     int step;
 
     if ((kind & 0x1F) == 0x0A) {
@@ -1018,9 +1018,9 @@ void func_80034B74(const u8 *rec, const s32 *pos, s16 *out)
  * is closer than `range` to the middle of such an edge, counts a hit, changes the kind to 0x30/0x32 and plays
  * the effect at that point. */
 // 0x80034D9C
-void func_80034D9C(const s32 *obj, int range)
+void CheckEdgeModelRecords(const s32 *obj, int range)
 {
-    MapObj *o = func_80033758(obj[0], obj[2]);
+    MapObj *o = GetMapObjectAtPos(obj[0], obj[2]);
     s32 x, z;
     s32 baseX, baseZ;
     s16 limit = range;
@@ -1045,7 +1045,7 @@ void func_80034D9C(const s32 *obj, int range)
             pos[0] = ((a[0] + b[0]) >> 1) + baseX;
             pos[1] = (a[1] + b[1]) >> 1;
             pos[2] = o->heights[*(u16 *)rec] + baseZ;
-            if (func_8002DE88(obj, pos) < limit) {
+            if (ApproxDistance3D(obj, pos) < limit) {
                 (*(u16 *)(rec + 8))++;
                 rec[0xB] = kind == 0x3A ? 0x32 : 0x30;
                 func_800CC980(pos, 0x52);
@@ -1059,22 +1059,22 @@ void func_80034D9C(const s32 *obj, int range)
 }
 
 // 0x80034F74
-int func_80034F74(const void *obj)
+int IsOnSlopeCellKindA(const void *obj)
 {
-    return (u16)func_80034FB4(obj, 0);
+    return (u16)IsOnSlopeCellKind(obj, 0);
 }
 
 // 0x80034F94
-int func_80034F94(const void *obj)
+int IsOnSlopeCellKindB(const void *obj)
 {
-    return (u16)func_80034FB4(obj, 1);
+    return (u16)IsOnSlopeCellKind(obj, 1);
 }
 
 /* Whether the object stands on a cell whose kind is one of the slope kinds 0x0A, 0x11, 0x2A, 0x4A, 0x51, 0x6A,
  * 0x86, 0x8A, 0x8C, 0x91, 0xAA, 0xCA, 0xD1, 0xEA; 0 when it has no cell record or (flag 1) is lying lower than the
  * ground height (obj word 1 unsigned-above it). */
 // 0x80034FB4
-int func_80034FB4(const void *obj, int flag)
+int IsOnSlopeCellKind(const void *obj, int flag)
 {
     const s32 *o = (const s32 *)obj;
     const u8 *rec = (const u8 *)o[0x30 / 4];
@@ -1084,8 +1084,8 @@ int func_80034FB4(const void *obj, int flag)
     if (rec == NULL) {
         return 0;
     }
-    kind = func_80033864(rec, o[0], o[2]);
-    height = func_800338DC(rec, o[0], o[2]);
+    kind = GetObjectTableByteForMessage(rec, o[0], o[2]);
+    height = GetMessageVerticalOffset(rec, o[0], o[2]);
     if (o[1] >= 0 && height < (u32)o[1] && (u16)flag == 1) {
         return 0;
     }
@@ -1100,7 +1100,7 @@ int func_80034FB4(const void *obj, int flag)
 
 /* Plays the effect at the position, raised by 0x200. */
 // 0x8003513C
-int func_8003513C(const s32 *pos, int a)
+int PlayEffectAtPosition(const s32 *pos, int a)
 {
     s32 p[3];
 
@@ -1112,12 +1112,12 @@ int func_8003513C(const s32 *pos, int a)
 
 /* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
 // 0x80035184
-void func_80035184(const s32 *pos, const void *obj)
+void PlayObjectRecordSound(const s32 *pos, const void *obj)
 {
     const u8 *rec = (const u8 *)((const u32 *)obj)[0x38 / 4];
 
     if (rec != NULL) {
-        func_800420E4(pos, ((rec[0] >> 2) & 0xF) + 0x3E);
+        PlaySoundAtPosition(pos, ((rec[0] >> 2) & 0xF) + 0x3E);
     }
 }
 
@@ -1141,7 +1141,7 @@ void func_800A2130(void *pos, u32 a, int b);              /* overlay function, T
  * carries (limit from the parameter block, lower energy), plays the effect and switches to the reaction state
  * of the table. Returns 1 when it switched. */
 // 0x800351C4
-int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p)
+int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
 {
     u32 a1, s3, lim, s0;
     u32 s2;
@@ -1189,7 +1189,7 @@ int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p)
         }
     }
     if (s0 & 0x80) {
-        func_80035184((const s32 *)pos, obj);
+        PlayObjectRecordSound((const s32 *)pos, obj);
     }
     s2 = s0 & 0x3F;
     if (s2 == 0) {
@@ -1205,7 +1205,7 @@ int func_800351C4(Fsm *f, void *pos, u32 *obj, FsmParams *p)
 
 /* Reaction of the actor of the state machine to a hit of strength `amount` with the flags `flags`. */
 // 0x80035430
-void func_80035430(Fsm *f, u32 amount, u32 flags)
+void ReactToHit(Fsm *f, u32 amount, u32 flags)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
@@ -1223,56 +1223,56 @@ void func_80035430(Fsm *f, u32 amount, u32 flags)
     }
     s2 = flags & 0x3F;
     if (flags & 0x80) {
-        func_80035184((s32 *)obj, obj);
+        PlayObjectRecordSound((s32 *)obj, obj);
     }
     if (D_8006280C[s2] != 0) {
         FSM_SWITCH(f, obj, f->state, s2);
     }
 }
 
-void func_8003B9F0(Fsm *f, u32 *obj, u32 *obj2, s16 *offset);
-int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag);
-int func_8002DDE8(int dx, int dz);
-void func_80041E74(u32 *obj, int a, s16 *slot, int flag);
-void func_80041DF8(u32 *obj, int a, s16 *slot);
+void StartObjectModelEffect(Fsm *f, u32 *obj, u32 *obj2, s16 *offset);
+int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag);
+int ApproxDistance2D(int dx, int dz);
+void PlaySoundAtSource(u32 *obj, int a, s16 *slot, int flag);
+void StopSourceSoundInSlot(u32 *obj, int a, s16 *slot);
 void func_800CD2A8(u32 *obj, u32 a);                 /* overlay function, TODO: name */
-extern u32 D_800721E8[], D_800721F0[];               /* position of the player */
+extern u32 RenderCameraPosition[], RenderCameraPositionZ[];               /* position of the player */
 
 /* Applies the offsets `y1` / `y2` to the object's height word, plays the effect for each (unless its id is -1),
  * and returns the machine to the state that the object stored (clearing the stored one). Returns 0. */
 // 0x80035534
-int func_80035534(Fsm *f, int y1, int id1, int y2, int id2)
+int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 {
     u32 *obj = (u32 *)f->obj;
 
     if ((s16)id1 != -1) {
         obj[1] += (s16)y1;
-        func_8003513C((s32 *)obj, (u16)id1);
+        PlayEffectAtPosition((s32 *)obj, (u16)id1);
         obj[1] -= (s16)y1;
     }
     if ((s16)id2 != -1) {
         obj[1] += (s16)y2;
-        func_8003513C((s32 *)obj, (u16)id2);
+        PlayEffectAtPosition((s32 *)obj, (u16)id2);
         obj[1] -= (s16)y2;
     }
     f->state = *(u16 *)((u8 *)obj + 0x50);
     f->w08 = obj[0x4C / 4];
     obj[0x4C / 4] = 0;
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
-/* Walks the machine of a moving object: reacts to the distance to the player (D_800721E8/F0) with the
+/* Walks the machine of a moving object: reacts to the distance to the player (RenderCameraPosition/F0) with the
  * states 3, 0x19..0x1B, 0x22 and 0x23, plays the sound effects. Returns 2 when the object's cell is empty. */
 // 0x80035654
-int func_80035654(Fsm *f)
+int MovingObjectProximityState(Fsm *f)
 {
     u8 *obj = f->obj;
     FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
     int e = p->bA == 0xB;
-    int dist = func_8002DDE8(D_800721E8[0] - ((u32 *)obj)[0], D_800721F0[0] - ((u32 *)obj)[2]);
+    int dist = ApproxDistance2D(RenderCameraPosition[0] - ((u32 *)obj)[0], RenderCameraPositionZ[0] - ((u32 *)obj)[2]);
 
-    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
         return 2;
     }
     switch (f->state) {
@@ -1282,13 +1282,13 @@ int func_80035654(Fsm *f)
         break;
     case 0x1A:
         if (dist < 0x2C00) {
-            func_80041E74((u32 *)obj, p->h1A, (s16 *)(obj + 0x3E), e);
+            PlaySoundAtSource((u32 *)obj, p->h1A, (s16 *)(obj + 0x3E), e);
             f->state = 0x1B;
         }
         break;
     case 0x19:
     case 0x23:
-        func_80041DF8((u32 *)obj, -1, (s16 *)(obj + 0x3E));
+        StopSourceSoundInSlot((u32 *)obj, -1, (s16 *)(obj + 0x3E));
         f->state = 0x22;
         break;
     case 0x22:
@@ -1298,7 +1298,7 @@ int func_80035654(Fsm *f)
         break;
     case 0x1B:
         if (dist > 0x2C00) {
-            func_80041DF8((u32 *)obj, -1, (s16 *)(obj + 0x3E));
+            StopSourceSoundInSlot((u32 *)obj, -1, (s16 *)(obj + 0x3E));
             f->state = 0x1A;
         }
         break;
@@ -1311,7 +1311,7 @@ int func_80035654(Fsm *f)
 /* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
  * and sets byte 0x13 to 0x7F. Returns 2. */
 // 0x800357D8
-s32 Fsm_EffectDone(Fsm *f)
+s32 EffectDoneState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
@@ -1325,9 +1325,9 @@ s32 Fsm_EffectDone(Fsm *f)
 }
 
 /* Once the machine is in state 0xF, plays the effect of byte 0xC and marks it used (0xFF); then runs
- * func_80036010. */
+ * CountdownState. */
 // 0x80035844
-int func_80035844(Fsm *f)
+int PlayStoredEffectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
@@ -1336,25 +1336,25 @@ int func_80035844(Fsm *f)
         func_800A2130(obj, D_800D2AA0[0], p->bC);
         p->bC = 0xFF;
     }
-    return (s16)func_80036010(f, obj, p, obj, 5, 1);
+    return (s16)CountdownState(f, obj, p, obj, 5, 1);
 }
 
 // 0x800358F8
-int func_800358F8(Fsm *f)
+int ReleaseObjectEffectDoneState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
     func_800CD2A8(obj, obj[0x38 / 4]);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
 // 0x80035940
-int func_80035940(Fsm *f)
+int ClearEffectByteState(Fsm *f)
 {
     FsmParams *p = (FsmParams *)((u32 *)f->obj)[0x34 / 4];
 
     p->bC = 0xFF;
-    return (s16)func_80035844(f);
+    return (s16)PlayStoredEffectState(f);
 }
 
 void func_800C9120(Fsm *f, u32 *obj, int a, int b, int c);      /* overlay functions, TODO: names */
@@ -1364,65 +1364,65 @@ void func_800C8E50(void *who, Fsm *f, int a, int b);
  * return the new state of the machine (func at 0x800357D8). */
 
 // 0x80035974
-int func_80035974(Fsm *f)
+int ReactionEffectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_8003513C((s32 *)obj, 0x41);
+    PlayEffectAtPosition((s32 *)obj, 0x41);
     func_800CD2A8(obj, obj[0x38 / 4]);
     func_800C9120(f, obj, 0x600, 0xA, 0);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
 // 0x800359E4
-int func_800359E4(Fsm *f)
+int PlayEffect17State(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_8003513C((s32 *)obj, 0x17);
+    PlayEffectAtPosition((s32 *)obj, 0x17);
     func_800CD2A8(obj, obj[0x38 / 4]);
     func_800C9120(f, obj, 0x600, 0xA, 0);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
 // 0x80035A54
-int func_80035A54(Fsm *f)
+int ReleaseObjectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
     func_800CD2A8(obj, obj[0x38 / 4]);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
 // 0x80035A9C
-int func_80035A9C(Fsm *f)
+int PlayEffects40And42State(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
     func_800CD2A8(obj, obj[0x38 / 4]);
-    func_8003513C((s32 *)obj, 0x40);
-    func_8003513C((s32 *)obj, 0x42);
+    PlayEffectAtPosition((s32 *)obj, 0x40);
+    PlayEffectAtPosition((s32 *)obj, 0x42);
     func_800C9120(f, obj, 0xA00, 0x14, 0);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
-/* Like func_80035A9C, but hands the level (scene object) to the overlay together with a duration taken from the
+/* Like PlayEffects40And42State, but hands the level (scene object) to the overlay together with a duration taken from the
  * level (half of byte 0x26 of its record at 0x64, or half of the halfword 0xF6 of the record behind word 0x4C), at
  * least 1. */
 // 0x80035B1C
-int func_80035B1C(Fsm *f)
+int ReactionLevelDurationState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
-    u32 *level = (u32 *)D_800D26F8[0]->field38;
+    u32 *level = (u32 *)CurrentScene[0]->field38;
     u32 who;
     u32 time;
 
     func_800CD2A8(obj, obj[0x38 / 4]);
-    func_8003513C((s32 *)obj, 0x40);
-    func_8003513C((s32 *)obj, 0x42);
+    PlayEffectAtPosition((s32 *)obj, 0x40);
+    PlayEffectAtPosition((s32 *)obj, 0x42);
     if (level[0x4C / 4] == 0) {
         time = *(u8 *)(level[0x64 / 4] + 0x26) >> 1;
-        who = (u32)D_800D26F8[0];
+        who = (u32)CurrentScene[0];
     } else {
         time = *(u16 *)(((u32 *)level[0x4C / 4])[0x38 / 4] + 0xF6) >> 1;
         who = level[0x4C / 4];
@@ -1431,43 +1431,43 @@ int func_80035B1C(Fsm *f)
         time = 1;
     }
     func_800C8E50((void *)who, f, time, 5);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
 // 0x80035C04
-int func_80035C04(Fsm *f)
+int PlayEffect41State(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
     ((FsmParams *)obj[0x34 / 4])->bC = 0xFF;
     func_800CD2A8(obj, obj[0x38 / 4]);
-    func_8003513C((s32 *)obj, 0x41);
+    PlayEffectAtPosition((s32 *)obj, 0x41);
     func_800C9120(f, obj, 0x600, 0xA, 0);
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
-u32 func_800C2E30(u32 *obj, u32 *level);                   /* overlay function, TODO: name */
-void func_80041E20(const void *pos, int sound);
+u32 GetGroundDistanceShifted(u32 *obj, u32 *level);                   /* overlay function, TODO: name */
+void StopSourceSound(const void *pos, int sound);
 
 #define FSM_RESTORE(f, obj)                                          \
     do {                                                             \
         (f)->state = *(u16 *)((u8 *)(obj) + 0x50);                   \
         (f)->w08 = (obj)[0x4C / 4];                                  \
         (obj)[0x4C / 4] = 0;                                         \
-        func_8003B9F0((f), (obj), (obj), 0);                         \
+        StartObjectModelEffect((f), (obj), (obj), 0);                         \
     } while (0)
 
 /* When the object is within 0xA00 of the level's focus, asks the overlay for the effect (duration depends on the
  * pause bit of D_800D29A8), then returns the machine to the state that the object stored. */
 // 0x80035C8C
-int func_80035C8C(Fsm *f)
+int NearFocusEffectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
-    u32 *level = (u32 *)D_800D26F8[0]->field38;
+    u32 *level = (u32 *)CurrentScene[0]->field38;
 
-    if (func_800C2E30(obj, level) < 0xA00) {
+    if (GetGroundDistanceShifted(obj, level) < 0xA00) {
         if (!(D_800D29A8[0] & 2)) {
-            func_800C8E50((void *)D_800D26F8[0], NULL, 5, 0xC);
+            func_800C8E50((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
             func_800C8E50((void *)level[0x4C / 4], NULL, 5, 5);
         }
@@ -1478,56 +1478,56 @@ int func_80035C8C(Fsm *f)
 
 /* Burst of effects around the object: the sound 0x1A and the effect 0x19 at the four sides (x +-0x400, z +-0x400). */
 // 0x80035D80
-int func_80035D80(Fsm *f)
+int EffectBurstState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_80041E20(obj, -1);
+    StopSourceSound(obj, -1);
     func_800CD2A8(obj, obj[0x38 / 4]);
-    func_8003513C((s32 *)obj, 0x40);
-    func_8003513C((s32 *)obj, 0x42);
-    func_8003513C((s32 *)obj, 0x1A);
+    PlayEffectAtPosition((s32 *)obj, 0x40);
+    PlayEffectAtPosition((s32 *)obj, 0x42);
+    PlayEffectAtPosition((s32 *)obj, 0x1A);
     obj[0] += 0x400;
-    func_8003513C((s32 *)obj, 0x19);
+    PlayEffectAtPosition((s32 *)obj, 0x19);
     obj[0] -= 0x800;
-    func_8003513C((s32 *)obj, 0x19);
+    PlayEffectAtPosition((s32 *)obj, 0x19);
     obj[0] += 0x400;
     obj[2] += 0x400;
-    func_8003513C((s32 *)obj, 0x19);
+    PlayEffectAtPosition((s32 *)obj, 0x19);
     obj[2] -= 0x800;
-    func_8003513C((s32 *)obj, 0x19);
+    PlayEffectAtPosition((s32 *)obj, 0x19);
     obj[2] += 0x400;
-    return (s16)Fsm_EffectDone(f);
+    return (s16)EffectDoneState(f);
 }
 
 /* State 0xF: picks a random delay (0x14..0x53) and waits in state 0x11; when it has run down, plays the effect
- * and hands the object to the overlay. Otherwise just runs func_8003B9F0. */
+ * and hands the object to the overlay. Otherwise just runs StartObjectModelEffect. */
 // 0x80035E74
-int func_80035E74(Fsm *f)
+int RandomDelayState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     s16 *timer = (s16 *)((u8 *)obj + 0x3E);
 
     if (f->state == 0xF) {
-        *timer = (func_8004F924() & 0x3F) + 0x14;
+        *timer = (GetRandomNumber() & 0x3F) + 0x14;
         f->state = 0x11;
     } else if (f->state == 0x11) {
         (*(u16 *)timer)--;
         if (*timer <= 0) {
             func_800CD2A8(obj, obj[0x38 / 4]);
-            func_8003513C((s32 *)obj, 0x41);
+            PlayEffectAtPosition((s32 *)obj, 0x41);
             func_800C9120(f, obj, 0x600, 0xA, 0);
-            return (s16)Fsm_EffectDone(f);
+            return (s16)EffectDoneState(f);
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 /* State 0xF: sets the timer to 0x1000 and goes to 0x10; there it counts the timer down by 0x40, and when it is
  * used up clears bit 4 of byte 9 of the parameters and restores the stored state. */
 // 0x80035F6C
-int func_80035F6C(Fsm *f)
+int LongTimerState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
@@ -1546,16 +1546,16 @@ int func_80035F6C(Fsm *f)
             obj[0x4C / 4] = 0;
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 
 /* Countdown state of a reaction: state 0xF loads the timer (obj+0x3E) with `timer` and goes to 0x11; while the
- * timer runs it jitters the object by up to +-0x20 in x and z (the offset vector goes to func_8003B9F0). When it
+ * timer runs it jitters the object by up to +-0x20 in x and z (the offset vector goes to StartObjectModelEffect). When it
  * runs out, `flag` set = hand obj2 to the overlay and run the state function, else restore the stored state. */
 // 0x80036010
-int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag)
+int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag)
 {
     s16 offset[3];
     u16 *t = (u16 *)((u8 *)obj + 0x3E);
@@ -1570,86 +1570,86 @@ int func_80036010(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag
     if (f->state == 0x11) {
         (*t)--;
         if ((s16)*t > 0) {
-            offset[0] = (func_8004F924() & 0x3F) - 0x20;
-            offset[2] = (func_8004F924() & 0x3F) - 0x20;
+            offset[0] = (GetRandomNumber() & 0x3F) - 0x20;
+            offset[2] = (GetRandomNumber() & 0x3F) - 0x20;
         } else if ((u16)flag != 0) {
             func_800CD2A8(obj2, obj[0x38 / 4]);
-            return (s16)Fsm_EffectDone(f);
+            return (s16)EffectDoneState(f);
         } else {
             f->state = *(u16 *)((u8 *)obj + 0x50);
             f->w08 = obj[0x4C / 4];
             obj[0x4C / 4] = 0;
         }
     }
-    func_8003B9F0(f, obj, obj2, offset);
+    StartObjectModelEffect(f, obj, obj2, offset);
     return 0;
 }
 
 // 0x8003612C
-int func_8003612C(Fsm *f)
+int ShortCountdownState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    return (s16)func_80036010(f, obj, (FsmParams *)obj[0x34 / 4], obj, 0xF, 0);
+    return (s16)CountdownState(f, obj, (FsmParams *)obj[0x34 / 4], obj, 0xF, 0);
 }
 
 // 0x80036164
-int func_80036164(Fsm *f)
+int PlayEffect12State(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_80035534(f, 0, 0x12, 0, -1);
+    ApplyHeightOffsetEffects(f, 0, 0x12, 0, -1);
     func_800C9120(f, obj, 0xA00, 0x14, 0);
-    return (s16)func_800358F8(f);
+    return (s16)ReleaseObjectEffectDoneState(f);
 }
 
 // 0x800361D4
-int func_800361D4(Fsm *f)
+int PlayEffect13State(Fsm *f)
 {
-    return (s16)func_80035534(f, 0, 0x13, 0, -1);
+    return (s16)ApplyHeightOffsetEffects(f, 0, 0x13, 0, -1);
 }
 
 // 0x80036208
-int func_80036208(Fsm *f)
+int PlayEffect11State(Fsm *f)
 {
-    return (s16)func_80035534(f, 0, 0x11, 0x300, 4);
+    return (s16)ApplyHeightOffsetEffects(f, 0, 0x11, 0x300, 4);
 }
 
 // 0x8003623C
-int func_8003623C(Fsm *f)
+int PlayEffect5State(Fsm *f)
 {
-    return (s16)func_80035534(f, 0, 5, 0, -1);
+    return (s16)ApplyHeightOffsetEffects(f, 0, 5, 0, -1);
 }
 
 // 0x80036270
-int func_80036270(Fsm *f)
+int PlayEffect4CState(Fsm *f)
 {
-    return (s16)func_80035534(f, 0x300, 0x4C, 0, -1);
+    return (s16)ApplyHeightOffsetEffects(f, 0x300, 0x4C, 0, -1);
 }
 
 /* Sets the wait time (0x40) of the machine from the parameter byte 0x13: 0x3C plus a random part below
  * (b13 * 60 - 128) / 3, nothing random for 0xFF. */
 // 0x80036578
-void func_80036578(Fsm *f, FsmParams *p)
+void SetRandomWaitTime(Fsm *f, FsmParams *p)
 {
     int range = (p->b13 * 60 - 0x80) / 3;
     int extra = 0;
 
     if (p->b13 != 0xFF && (s16)range > 0) {
-        extra = (u16)func_8004F924() % (u16)range;
+        extra = (u16)GetRandomNumber() % (u16)range;
     }
     *(u16 *)((u8 *)f + 0x40) = 0x3C + extra;
 }
 
 // 0x80036A68
-int func_80036A68(Fsm *f)
+int PlayEffect1BState(Fsm *f)
 {
-    func_80035534(f, 0, 0x1B, 0, -1);
-    return (s16)func_800358F8(f);
+    ApplyHeightOffsetEffects(f, 0, 0x1B, 0, -1);
+    return (s16)ReleaseObjectEffectDoneState(f);
 }
 
 // 0x80036F70
-int func_80036F70(Fsm *f, const u16 *v, int timer)
+int StartObjectMove(Fsm *f, const u16 *v, int timer)
 {
     u8 *obj = f->obj;
 
@@ -1657,27 +1657,27 @@ int func_80036F70(Fsm *f, const u16 *v, int timer)
     *(u16 *)(obj + 0x18) = v[0];
     *(u16 *)(obj + 0x1A) = v[1];
     *(u16 *)(obj + 0x1C) = v[2];
-    f->w08 = (u32)func_80036C64;
-    return (s16)func_80036C64(f);
+    f->w08 = (u32)TwoPhaseState;
+    return (s16)TwoPhaseState(f);
 }
 
 // 0x80037068
-int func_80037068(Fsm *f)
+int StartRollQuarterBackSlow(Fsm *f)
 {
-    return (s16)func_80036FCC(f, -0x400, -0x3C);
+    return (s16)StartRolling(f, -0x400, -0x3C);
 }
 
-void func_800423C4(const void *pos, void *obj, int kind);
-void func_800424E8(void);
-int func_8003970C(int a);
-void func_80091FC0(Fsm *f, u32 *obj, u32 *obj2, u16 *out);           /* overlay function, TODO: name */
-extern u16 D_80082B48[], D_80082B7E[];
+void PlayObjectSoundByKind(const void *pos, void *obj, int kind);
+void PlayEffectSound14(void);
+int IsKindInEffectRange(int a);
+void MoveActorWithoutCollision(Fsm *f, u32 *obj, u32 *obj2, u16 *out);           /* overlay function, TODO: name */
+extern u16 PadButtons[], D_80082B7E[];
 
 /* Two-phase state function: state 0xF starts the sounds and goes to 0x11; in 0x11 asks the overlay (which fills
  * `out`) and, while it reports nothing, counts the timer (obj+0x3E) down; when it has run out restores the stored
- * state and plays the last sound. Then runs func_8003B9F0. Returns 0. */
+ * state and plays the last sound. Then runs StartObjectModelEffect. Returns 0. */
 // 0x80036C64
-int func_80036C64(Fsm *f)
+int TwoPhaseState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     u16 out[2];
@@ -1685,94 +1685,94 @@ int func_80036C64(Fsm *f)
 
     if (f->state == 0xF) {
         f->state = 0x11;
-        func_800423C4(obj, obj, 0);
-        func_800423C4(obj, obj, 1);
+        PlayObjectSoundByKind(obj, obj, 0);
+        PlayObjectSoundByKind(obj, obj, 1);
     }
     if (f->state == 0x11) {
-        func_80091FC0(f, obj, obj, out);
+        MoveActorWithoutCollision(f, obj, obj, out);
         if (out[0] == 0) {
             (*timer)--;
             if ((s16)*timer <= 0) {
                 f->state = *(u16 *)((u8 *)obj + 0x50);
                 f->w08 = obj[0x4C / 4];
                 obj[0x4C / 4] = 0;
-                func_800423C4(obj, obj, 2);
+                PlayObjectSoundByKind(obj, obj, 2);
             }
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 /* Starts the rolling state: stores the wait time, turns the object's direction (halfword 0x12) by `turn`, sets
- * func_80036D68 as the state function and starts the sound; marks the slot as class 0x1A when the parameters name
- * a used effect. Returns the result of func_80036D68. */
+ * RollingObjectState as the state function and starts the sound; marks the slot as class 0x1A when the parameters name
+ * a used effect. Returns the result of RollingObjectState. */
 // 0x80036FCC
-int func_80036FCC(Fsm *f, int turn, int wait)
+int StartRolling(Fsm *f, int turn, int wait)
 {
     u8 *obj = f->obj;
     FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
 
     *(u16 *)(obj + 0x40) = wait;
     *(u16 *)(obj + 0x3E) = (*(u16 *)(obj + 0x12) + turn) & 0xFFF;
-    f->w08 = (u32)func_80036D68;
-    func_800423C4(obj, obj, 0);
-    if ((u16)func_8003970C(p->b8)) {
+    f->w08 = (u32)RollingObjectState;
+    PlayObjectSoundByKind(obj, obj, 0);
+    if ((u16)IsKindInEffectRange(p->b8)) {
         ((FileSlot *)f)->flags = (u8)((FileSlot *)f)->flags | 0x1A00;
     }
-    return (s16)func_80036D68(f);
+    return (s16)RollingObjectState(f);
 }
 
 // 0x800371A8
-void func_800371A8(void)
+void PlayRollingSound(void)
 {
-    u8 scene = D_800D28C7[0];
+    u8 scene = CurrentLevelNumber[0];
 
     if (scene == 2 || scene == 9) {
-        if (!(D_80082B48[0] & D_80082B7E[0])) {
-            func_800424E8();
-            func_80032DDC(0);
+        if (!(PadButtons[0] & D_80082B7E[0])) {
+            PlayEffectSound14();
+            ChangeSpawnKindWithFade(0);
         }
     }
 }
 
-/* State function of a rolling object: runs func_800371A8, in state 0xF starts func_80036FCC and remembers `next`
- * as the pending argument, in 0xF/0x11 follows the ground (height word) and runs func_80036D68; in other states
- * only func_8003B9F0. Returns 0. */
+/* State function of a rolling object: runs PlayRollingSound, in state 0xF starts StartRolling and remembers `next`
+ * as the pending argument, in 0xF/0x11 follows the ground (height word) and runs RollingObjectState; in other states
+ * only StartObjectModelEffect. Returns 0. */
 // 0x80037210
-int func_80037210(Fsm *f, u32 next)
+int RollingFollowState(Fsm *f, u32 next)
 {
     u32 *obj = (u32 *)f->obj;
 
-    func_800371A8();
+    PlayRollingSound();
     if (f->state == 0xF) {
-        func_80036FCC(f, 0x1000, 0x14);
+        StartRolling(f, 0x1000, 0x14);
         f->w08 = next;
     } else if (f->state != 0x11) {
-        func_8003B9F0(f, obj, obj, 0);
+        StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     }
-    obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
-    func_80036D68(f);
+    obj[1] = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+    RollingObjectState(f);
     return 0;
 }
 
 // 0x800372D0
-int func_800372D0(Fsm *f)
+int RollingFollowStateEntry(Fsm *f)
 {
-    return (s16)func_80037210(f, (u32)func_800372D0);
+    return (s16)RollingFollowState(f, (u32)RollingFollowStateEntry);
 }
 
 int func_800CA34C(u32 *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
-void func_80091F50(Fsm *f, u32 *obj, u32 *obj2, u16 *out);
-extern u32 D_800D2AAC[];
+void MoveActorWithCollision(Fsm *f, u32 *obj, u32 *obj2, u16 *out);
+extern u32 ObjectQueue[];
 
 /* Rolling object: state 0xF picks the turn direction from the sign of the wait value (+-4) and starts the
  * sounds; state 0x11 turns the object by obj+0x40 per frame until it points at the target direction (obj+0x3E),
  * then goes to 0x12 for class 0x1A slots or restores the stored state; state 0x12 asks the overlay twice with a
  * limit of 0x600 and restores the state (class 0x19) when neither finds anything. Returns 0. */
 // 0x80036D68
-int func_80036D68(Fsm *f)
+int RollingObjectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     u16 *dir = (u16 *)((u8 *)obj + 0x12);
@@ -1789,8 +1789,8 @@ int func_80036D68(Fsm *f)
             }
             *dir = d;
             *dir &= 0xFFF;
-            func_800423C4(obj, obj, 0);
-            func_800423C4(obj, obj, 1);
+            PlayObjectSoundByKind(obj, obj, 0);
+            PlayObjectSoundByKind(obj, obj, 1);
         }
         {
             int diff, absstep;
@@ -1802,7 +1802,7 @@ int func_80036D68(Fsm *f)
             }
             absstep = step < 0 ? -step : step;
             if (!(absstep < diff)) {
-                func_800423C4(obj, obj, 2);
+                PlayObjectSoundByKind(obj, obj, 2);
                 *dir = *(u16 *)((u8 *)obj + 0x3E);
                 if ((((FileSlot *)f)->flags & 0xFF00) == 0x1A00) {
                     f->state = 0x12;
@@ -1817,14 +1817,14 @@ int func_80036D68(Fsm *f)
         limit[0] = 0x600;
         limit[1] = 0x600;
         limit[2] = 0x600;
-        if (func_800CA34C(obj, D_800D2AA8[0], limit) == 0 && func_800CA34C(obj, D_800D2AAC[0], limit) == 0) {
+        if (func_800CA34C(obj, D_800D2AA8[0], limit) == 0 && func_800CA34C(obj, ObjectQueue[0], limit) == 0) {
             f->state = *(u16 *)((u8 *)obj + 0x50);
             f->w08 = obj[0x4C / 4];
             obj[0x4C / 4] = 0;
             ((FileSlot *)f)->flags = (u8)((FileSlot *)f)->flags | 0x1900;
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
@@ -1833,7 +1833,7 @@ int func_80036D68(Fsm *f)
  * the cell not below it) or the overlay says 2, it stops and goes to state 0x12; otherwise the speed decreases
  * (limit -0x180) and a counter runs out into an effect. State 0x12 restores the stored state. */
 // 0x80036AB4
-int func_80036AB4(Fsm *f)
+int FallingObjectState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     u16 out[2];
@@ -1849,15 +1849,15 @@ int func_80036AB4(Fsm *f)
         f->state = *(u16 *)((u8 *)obj + 0x50);
         f->w08 = obj[0x4C / 4];
         obj[0x4C / 4] = 0;
-        func_8003B9F0(f, obj, obj, 0);
+        StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     } else if (f->state != 0x11) {
-        func_8003B9F0(f, obj, obj, 0);
+        StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     }
-    func_80091F50(f, obj, obj, out);
+    MoveActorWithCollision(f, obj, obj, out);
     if (obj[0x30 / 4] != 0) {
-        ground = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        ground = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
         if (!(ground < (s32)obj[1])) {
             out[0] = 2;
         }
@@ -1876,10 +1876,10 @@ int func_80036AB4(Fsm *f)
     (*timer)--;
     if ((s16)*timer <= 0) {
         func_800CD2A8(obj, obj[0x38 / 4]);
-        func_8003513C((s32 *)obj, 0x41);
-        return (s16)Fsm_EffectDone(f);
+        PlayEffectAtPosition((s32 *)obj, 0x41);
+        return (s16)EffectDoneState(f);
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
@@ -1887,12 +1887,12 @@ int func_80036AB4(Fsm *f)
  * drops the object by 0x600; in 0x11 it rises by 0x11 per frame until the target is reached, then restores the
  * stored state. */
 // 0x800372FC
-int func_800372FC(Fsm *f)
+int SinkAndRiseState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     s16 *target = (s16 *)((u8 *)obj + 0x3E);
 
-    func_800371A8();
+    PlayRollingSound();
     if (f->state == 0xF) {
         s32 y = obj[1];
 
@@ -1907,19 +1907,19 @@ int func_800372FC(Fsm *f)
             obj[0x4C / 4] = 0;
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 /* The opposite: state 0xF goes to 0x12 with the target 0x66 above; in 0x12 the speed (halfword 0x10) drops by 10 and the
  * object rises 0x11 while it is below the target; below -0x238 the stored state is restored. */
 // 0x800373D4
-int func_800373D4(Fsm *f)
+int RiseAndSinkState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     u16 *speed = (u16 *)((u8 *)obj + 0x10);
 
-    func_800371A8();
+    PlayRollingSound();
     if (f->state == 0xF) {
         f->state = 0x12;
         *(u16 *)((u8 *)obj + 0x3E) = obj[1] + 0x66;
@@ -1934,166 +1934,166 @@ int func_800373D4(Fsm *f)
             obj[0x4C / 4] = 0;
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 /* Start of a move by (x, y, z) over `timer` frames. */
 // 0x800374C0
-int func_800374C0(Fsm *f)
+int StartMoveBy(Fsm *f)
 {
     u16 v[3];
 
     v[0] = 0;
     v[1] = 0;
     v[2] = -16;
-    return (s16)func_80036F70(f, v, 0x20);
+    return (s16)StartObjectMove(f, v, 0x20);
 }
 
 // 0x800374F8
-int func_800374F8(Fsm *f)
+int StartMovePlusZ(Fsm *f)
 {
     u16 v[3];
 
     v[0] = 0;
     v[1] = 0;
     v[2] = 16;
-    return (s16)func_80036F70(f, v, 0x20);
+    return (s16)StartObjectMove(f, v, 0x20);
 }
 
 // 0x80037530
-int func_80037530(Fsm *f)
+int StartMovePlusX(Fsm *f)
 {
     u16 v[3];
 
     v[0] = 16;
     v[1] = 0;
     v[2] = 0;
-    return (s16)func_80036F70(f, v, 0x20);
+    return (s16)StartObjectMove(f, v, 0x20);
 }
 
 // 0x80037568
-int func_80037568(Fsm *f)
+int StartMoveMinusX(Fsm *f)
 {
     u16 v[3];
 
     v[0] = -16;
     v[1] = 0;
     v[2] = 0;
-    return (s16)func_80036F70(f, v, 0x20);
+    return (s16)StartObjectMove(f, v, 0x20);
 }
 
 // 0x800375A0
-int func_800375A0(Fsm *f)
+int StartMoveMinusZ(Fsm *f)
 {
     u16 v[3];
 
     v[0] = 0;
     v[1] = 0;
     v[2] = -16;
-    return (s16)func_80036F70(f, v, 0x40);
+    return (s16)StartObjectMove(f, v, 0x40);
 }
 
 // 0x800375D8
-int func_800375D8(Fsm *f)
+int StartMovePlusZSecond(Fsm *f)
 {
     u16 v[3];
 
     v[0] = 0;
     v[1] = 0;
     v[2] = 16;
-    return (s16)func_80036F70(f, v, 0x40);
+    return (s16)StartObjectMove(f, v, 0x40);
 }
 
 // 0x80037610
-int func_80037610(Fsm *f)
+int StartMovePlusXSecond(Fsm *f)
 {
     u16 v[3];
 
     v[0] = 16;
     v[1] = 0;
     v[2] = 0;
-    return (s16)func_80036F70(f, v, 0x40);
+    return (s16)StartObjectMove(f, v, 0x40);
 }
 
 // 0x80037648
-int func_80037648(Fsm *f)
+int StartMoveMinusXSecond(Fsm *f)
 {
     u16 v[3];
 
     v[0] = -16;
     v[1] = 0;
     v[2] = 0;
-    return (s16)func_80036F70(f, v, 0x40);
+    return (s16)StartObjectMove(f, v, 0x40);
 }
 
 /* Start of a turn by the angle over the given time. */
 // 0x80037090
-int func_80037090(Fsm *f)
+int StartTurnOverTime(Fsm *f)
 {
-    return (s16)func_80036FCC(f, 0x400, 0x3C);
+    return (s16)StartRolling(f, 0x400, 0x3C);
 }
 
 // 0x800370B8
-int func_800370B8(Fsm *f)
+int StartRollQuarterBackFast(Fsm *f)
 {
-    return (s16)func_80036FCC(f, -0x400, -0x12);
+    return (s16)StartRolling(f, -0x400, -0x12);
 }
 
 // 0x800370E0
-int func_800370E0(Fsm *f)
+int StartRollQuarterFast(Fsm *f)
 {
-    return (s16)func_80036FCC(f, 0x400, 0x12);
+    return (s16)StartRolling(f, 0x400, 0x12);
 }
 
 // 0x80037108
-int func_80037108(Fsm *f)
+int StartRollHalfFast(Fsm *f)
 {
-    return (s16)func_80036FCC(f, 0x800, 0x12);
+    return (s16)StartRolling(f, 0x800, 0x12);
 }
 
 // 0x80037130
-int func_80037130(Fsm *f)
+int StartRollHalfSlow(Fsm *f)
 {
-    return (s16)func_80036FCC(f, 0x800, 0x3C);
+    return (s16)StartRolling(f, 0x800, 0x3C);
 }
 
 // 0x80037158
-int func_80037158(Fsm *f)
+int StartRollHalfBackFast(Fsm *f)
 {
-    return (s16)func_80036FCC(f, -0x800, -0x12);
+    return (s16)StartRolling(f, -0x800, -0x12);
 }
 
 // 0x80037180
-int func_80037180(Fsm *f)
+int StartRollHalfBackSlow(Fsm *f)
 {
-    return (s16)func_80036FCC(f, -0x800, -0x3C);
+    return (s16)StartRolling(f, -0x800, -0x3C);
 }
 
-/* Whether the mode bits D_800D28C8 allow the effect: 0 = never, 2 = unless the area variant is 2, else always. */
+/* Whether the mode bits EffectModeBits allow the effect: 0 = never, 2 = unless the area variant is 2, else always. */
 // 0x80037680
-int func_80037680(void)
+int IsEffectEnabledByMode(void)
 {
-    u32 mode = D_800D28C8[0] & 3;
+    u32 mode = EffectModeBits[0] & 3;
 
     if (mode == 0) {
         return 0;
     }
     if (mode == 2) {
-        return D_800D28C3[0] != 2;
+        return AreaVariant[0] != 2;
     }
     return 1;
 }
 
-FileSlot *func_80050740(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
-void func_80040CB0(int mode, void *music);
-void func_800376C4(int a);
+FileSlot *RewindListCursor(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
+void StartMusic(int mode, void *music);
+void SetEffectMode(int a);
 void func_800B3804(u32 *obj);                              /* overlay functions, TODO: names */
 void func_800B38A4(void);
 void func_800B3858(void);
 void func_800CDF24(u32 *obj, int a);
 void func_800CDFCC(u32 *obj);
-extern u32 D_800D2ABC[];
+extern u32 VisibleObjectList[];
 extern u32 D_800D2DB0[];
 extern u32 D_800D29B4[];
 extern u16 D_80069E82;
@@ -2103,7 +2103,7 @@ extern u16 D_80069E84;
  * flagA = the move may be cancelled by the ground, flagB = the reverse variant. Returns 2 when the move has ended
  * (the machine is done), 0 otherwise. `next` is the state function to continue with (kept in word 8). */
 // 0x800376DC
-int func_800376DC(Fsm *f, u32 flagA, u32 flagB, u32 next)
+int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
 {
     u32 *obj = (u32 *)f->obj;
     u16 *h1C = (u16 *)((u8 *)obj + 0x1C);
@@ -2113,7 +2113,7 @@ int func_800376DC(Fsm *f, u32 flagA, u32 flagB, u32 next)
     u16 out[2];
     int dy, limit;
 
-    func_800371A8();
+    PlayRollingSound();
     if (f->state == 0x11) {
         goto run;
     }
@@ -2124,30 +2124,30 @@ int func_800376DC(Fsm *f, u32 flagA, u32 flagB, u32 next)
 
         f->w08 = next;
         if (b == 1) {
-            func_800376C4(0);
+            SetEffectMode(0);
         }
         flags = (u16 *)(obj[0x38 / 4] + 2);
         *flags |= 0x100;
         flags = (u16 *)(obj[0x38 / 4] + 2);
         *flags &= 0xFDFF;
-        scene = (u32 *)D_800D26F8[0]->field38;
+        scene = (u32 *)CurrentScene[0]->field38;
         scene[0x58 / 4] &= 0xFFEFFFFF;
-        if ((u16)func_80037680() == 1) {
+        if ((u16)IsEffectEnabledByMode() == 1) {
             func_800B3804(obj);
         }
-        if ((D_800D28C8[0] & 3) != 0 && a != 0) {
+        if ((EffectModeBits[0] & 3) != 0 && a != 0) {
             *timer = 0x28;
             f->state = 0x12;
             goto call;
         }
-        slot = func_80050740(D_800D2ABC[0]);
+        slot = RewindListCursor(VisibleObjectList[0]);
         if (slot != NULL) {
             slot->state = 0x1F;
         }
         goto begin;
     } else if (f->state == 0x12) {
-        obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
-        if ((u16)func_80037680() == 1) {
+        obj[1] = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        if ((u16)IsEffectEnabledByMode() == 1) {
             func_800B38A4();
         }
         (*timer)--;
@@ -2164,9 +2164,9 @@ begin:
     *timer = 0x3C;
     f->state = 0x11;
     {
-        int mode = D_800D28C8[0] & 3;
+        int mode = EffectModeBits[0] & 3;
 
-        func_80040CB0(mode == 1 ? 2 : mode == 2 ? 1 : 0, D_800D2DB0);
+        StartMusic(mode == 1 ? 2 : mode == 2 ? 1 : 0, D_800D2DB0);
     }
 run:
     dy = 0x12;
@@ -2185,8 +2185,8 @@ run:
         *h1C = -limit;
     }
     D_80069E82 = *h1C;
-    func_80091FC0(f, obj, obj, out);
-    if ((u16)func_80037680() == 1) {
+    MoveActorWithoutCollision(f, obj, obj, out);
+    if ((u16)IsEffectEnabledByMode() == 1) {
         func_800B38A4();
     }
     if ((s16)*timer > 0) {
@@ -2196,18 +2196,18 @@ run:
         goto finish;
     }
     if (obj[0x30 / 4] != 0) {
-        obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        obj[1] = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
         goto call;
     }
 finish:
     func_800CDFCC(obj);
-    if ((u16)func_80037680() == 1) {
+    if ((u16)IsEffectEnabledByMode() == 1) {
         func_800B3858();
     }
     if (a != 0) {
-        func_80032DDC(0);
+        ChangeSpawnKindWithFade(0);
     } else if (b == 0) {
-        FileSlot *slot = func_80050740(D_800D2ABC[0]);
+        FileSlot *slot = RewindListCursor(VisibleObjectList[0]);
 
         if (slot != NULL) {
             u32 *dst;
@@ -2219,30 +2219,30 @@ finish:
             dst[2] = obj[2];
         }
     }
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 2;
 call:
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 // 0x80037AE4
-int func_80037AE4(Fsm *f)
+int SpecialMoveStateA(Fsm *f)
 {
-    return (s16)func_800376DC(f, 1, 0, (u32)func_80037AE4);
+    return (s16)SpecialMoveState(f, 1, 0, (u32)SpecialMoveStateA);
 }
 
 // 0x80037B14
-int func_80037B14(Fsm *f)
+int SpecialMoveStateB(Fsm *f)
 {
-    return (s16)func_800376DC(f, 0, (D_800D29B4[0] & 0x10) ? 0 : 1, (u32)func_80037B14);
+    return (s16)SpecialMoveState(f, 0, (D_800D29B4[0] & 0x10) ? 0 : 1, (u32)SpecialMoveStateB);
 }
 
 /* Wandering state function: random wait (0x46..0x85, either sign) in state 0xF, then in 0x15 (and 5/0xE) turns
  * the object by half the counter per frame while the counter runs to zero (random jitter below 0x100 when it
  * returns from the stack states 5/0xE), and restores the stored state when it reaches 0. Returns 0. */
 // 0x80037B64
-int func_80037B64(Fsm *f)
+int WanderingState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     s16 *counter = (s16 *)((u8 *)obj + 0x3E);
@@ -2252,7 +2252,7 @@ int func_80037B64(Fsm *f)
     case 5:
         goto pop;
     case 0xF: {
-        u32 r = func_8004F924();
+        u32 r = GetRandomNumber();
         s16 v = (r & 0x3F) + 0x46;
 
         *counter = v;
@@ -2274,7 +2274,7 @@ pop:
         int t = *counter;
 
         if ((t < 0 ? -t : t) < 0x100) {
-            u32 r = func_8004F924();
+            u32 r = GetRandomNumber();
 
             t = *counter;
             if (t == 0) {
@@ -2308,22 +2308,22 @@ turn:
     f->w08 = obj[0x4C / 4];
     obj[0x4C / 4] = 0;
 call:
-    func_8003B9F0(f, obj, obj, 0);
+    StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
 
 /* Reaction of a standing object: depending on the state (3, 5, 0xD, 0xE, 0x19, 0x1A, 0x23) goes on to
- * the state function func_800351C4 or to the states 0x19/0x1A/0x1B/0x23 by the energy byte (0x13, >= 0x80 = dead)
+ * the state function HitReactionState or to the states 0x19/0x1A/0x1B/0x23 by the energy byte (0x13, >= 0x80 = dead)
  * and the parameter bit 2 of byte 9; keeps the object on the ground when `ground` is set. Returns 2 for an empty
  * cell, 0 otherwise. */
 // 0x80037D74
-int func_80037D74(Fsm *f, u32 ground, u32 unused)
+int StandingReactionState(Fsm *f, u32 ground, u32 unused)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
     u16 run = 1;
 
-    if ((((u32 *)D_80010000)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF) == 0xF) {
         return 2;
     }
     switch (f->state) {
@@ -2351,60 +2351,60 @@ int func_80037D74(Fsm *f, u32 ground, u32 unused)
     case 5:
     case 0xD:
     case 0xE:
-        func_800351C4(f, obj, obj, p);
+        HitReactionState(f, obj, obj, p);
         break;
     default:
         break;
     }
     if ((u16)ground != 0 && obj[0x30 / 4] != 0) {
-        obj[1] = func_800338DC((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+        obj[1] = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
     }
     if (run) {
-        func_8003B9F0(f, obj, obj, 0);
+        StartObjectModelEffect(f, obj, obj, 0);
     }
     return 0;
 }
 
 // 0x80037EEC
-int func_80037EEC(Fsm *f)
+int StandingReactionStateA(Fsm *f)
 {
-    return (s16)func_80037D74(f, 0, 0);
+    return (s16)StandingReactionState(f, 0, 0);
 }
 
 // 0x80037F14
-int func_80037F14(Fsm *f)
+int StandingReactionStateB(Fsm *f)
 {
-    return (s16)func_80037D74(f, 1, 0);
+    return (s16)StandingReactionState(f, 1, 0);
 }
 
 // 0x80037F3C
-int func_80037F3C(Fsm *f)
+int StandingReactionStateC(Fsm *f)
 {
-    return (s16)func_80037D74(f, 1, 1);
+    return (s16)StandingReactionState(f, 1, 1);
 }
 
-extern u32 D_800D2A9C[], D_800D2AB4[];
+extern u32 GameSlotList[], D_800D2AB4[];
 extern u32 D_80069E88;
 
 // 0x800384BC
-int func_800384BC(Fsm *f)
+int HitReactionEntryState(Fsm *f)
 {
     u32 *obj = (u32 *)f->obj;
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (f->state == 5) {
-        if ((u16)func_800351C4(f, obj, obj, p) != 0) {
+        if ((u16)HitReactionState(f, obj, obj, p) != 0) {
             p->b13 = 0x7F;
             *(u16 *)((u8 *)obj + 0x50) = 0x19;
         }
     }
-    return (s16)func_80037EEC(f);
+    return (s16)StandingReactionStateA(f);
 }
 
 /* Puts every slot of class 0x300 of the queue whose object's effect byte is 0x66/0x67 and which is dead (byte 0x13
  * >= 0x80) into state 0x1C, keeping the old state on its stack. */
 // 0x800387B8
-void func_800387B8(SlotQueue *q)
+void SetDeadSlotsToHitState(SlotQueue *q)
 {
     FileSlot *node = q->head;
 
@@ -2429,21 +2429,21 @@ void func_800387B8(SlotQueue *q)
 }
 
 // 0x80038888
-void func_80038888(void)
+void SetAllObjectsDeadHitState(void)
 {
     u16 i;
 
-    for (i = 0; i < D_8007C75C[0]; i++) {
-        func_800387B8((SlotQueue *)MAP_OBJ(i)->req670);
+    for (i = 0; i < WorldObjectCount[0]; i++) {
+        SetDeadSlotsToHitState((SlotQueue *)MAP_OBJ(i)->req670);
     }
-    func_800387B8((SlotQueue *)D_800D2A9C[0]);
-    func_800387B8((SlotQueue *)D_800D2AB4[0]);
+    SetDeadSlotsToHitState((SlotQueue *)GameSlotList[0]);
+    SetDeadSlotsToHitState((SlotQueue *)D_800D2AB4[0]);
 }
 
 /* Empty debug function of the original: the arguments are not used, only two countdown loops of the original
  * remain (they delay by a few iterations). */
 // 0x80038930
-void func_80038930(int a0, int a1, int a2, int a3, int a4)
+void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4)
 {
     volatile int n;
 
@@ -2458,16 +2458,16 @@ void func_80038930(int a0, int a1, int a2, int a3, int a4)
 }
 
 // 0x80038974
-void func_80038974(u8 *obj, int a1)
+void CallEmptyDebugFunc(u8 *obj, int a1)
 {
     u8 *rec = *(u8 **)(*(u8 **)(obj + 0x228) + 4);
 
     D_80069E88 = 0;
-    func_80038930(a1, *(s32 *)(obj + 0x248), *(s32 *)(obj + 0x24C), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
+    EmptyDebugFunc(a1, *(s32 *)(obj + 0x248), *(s32 *)(obj + 0x24C), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
 }
 
 // 0x800389C4
-void func_800389C4(u8 *who, int a1)
+void SetDebugObject(u8 *who, int a1)
 {
     if (who != NULL) {
         D_80069E88 = (u32)who;
@@ -2478,11 +2478,11 @@ void func_800389C4(u8 *who, int a1)
         u8 *rec = *(u8 **)(who + 4);
         u8 *base = rec + *(u32 *)rec;
 
-        func_80038930(a1, (s32)(base + *(u32 *)(rec + 0x28)), (s32)(base + *(u32 *)(rec + 0x2C)), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
+        EmptyDebugFunc(a1, (s32)(base + *(u32 *)(rec + 0x28)), (s32)(base + *(u32 *)(rec + 0x2C)), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
     }
 }
 
-int func_80038FBC(void *host, void *obj, int index, const void *table);
+int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
 void func_800A3190(void *obj);                              /* overlay function, TODO: name */
 extern char D_80023F44[], D_80023F50[], D_80023F68[];
 
@@ -2490,7 +2490,7 @@ extern char D_80023F44[], D_80023F50[], D_80023F68[];
 #define HOST_REC(host, idx) ((u8 *)((u32 *)(host))[0x24C / 4] + (idx) * 28)
 
 // 0x80038F44
-void func_80038F44(void *a)
+void ResetActorRecordState(void *a)
 {
     u8 *obj = a;
     s16 n;
@@ -2503,7 +2503,7 @@ void func_80038F44(void *a)
         for (;;) {
             s16 prev;
 
-            func_80038A30(D_800D2AB4[0], obj, i);
+            CreateActorFromRecord(D_800D2AB4[0], obj, i);
             prev = i;
             i = prev - 1;
             if (!(prev > 0)) {
@@ -2515,16 +2515,16 @@ void func_80038F44(void *a)
 
 /* Message: adds msg[2] to the energy byte (13) of record msg[1] of the host; when that brings a live record
  * (< 0x80) over the limit... i.e. kills it: a record with an actor gets state 0x1A, one without is cleared via
- * func_80038A30. Always returns 3. */
+ * CreateActorFromRecord. Always returns 3. */
 // 0x80038FE4
-int func_80038FE4(const u8 *msg, void *holder)
+int HandleAddEnergyMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
     u8 *rec;
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F44)) {
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F44)) {
         return 3;
     }
     rec = HOST_REC(host, msg[1]);
@@ -2536,7 +2536,7 @@ int func_80038FE4(const u8 *msg, void *holder)
     }
     if (old < 0x80) {
         if (actor == NULL) {
-            func_80038A30(D_800D2AB4[0], (u8 *)host, msg[1]);
+            CreateActorFromRecord(D_800D2AB4[0], (u8 *)host, msg[1]);
             return 3;
         }
         actor->state = 0x1A;
@@ -2547,14 +2547,14 @@ int func_80038FE4(const u8 *msg, void *holder)
 /* The opposite message: subtracts; a dead record that gets back to life (< 0x80) gets the state 0x19, or 0x23
  * when bit 2 of byte 9 is set. Always returns 3. */
 // 0x800390B8
-int func_800390B8(const u8 *msg, void *holder)
+int HandleSubEnergyMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
     u8 *rec;
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F50)) {
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F50)) {
         return 3;
     }
     rec = HOST_REC(host, msg[1]);
@@ -2570,11 +2570,11 @@ int func_800390B8(const u8 *msg, void *holder)
 
 /* 2 when the record does not exist, 3 when it exists and is dead (>= 0x80), else 2. */
 // 0x80039270
-int func_80039270(const u8 *msg, void *holder)
+int HandleQueryRecordMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
 
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F68)) {
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F68)) {
         return 2;
     }
     if (HOST_REC(host, msg[1])[0x13] < 0x80) {
@@ -2588,12 +2588,12 @@ extern char D_80023F74[], D_80069E8C[];
 /* Message: copies the three position words (0x14..0x1C) of the sender's object to the object of the actor of
  * record msg[1] of the host. Always returns 3. */
 // 0x800392F8
-int func_800392F8(const u8 *msg, void *holder)
+int HandleCopyPositionMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
     u32 *actor;
 
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F74)) {
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F74)) {
         return 3;
     }
     actor = *(u32 **)HOST_REC(host, msg[1]);
@@ -2609,27 +2609,27 @@ int func_800392F8(const u8 *msg, void *holder)
 }
 
 extern u8 D_8007D228[], D_8007CF68[];
-extern u16 D_8006A0C8, D_8006A0CA;
+extern u16 ModelGeneration, D_8006A0CA;
 
 // 0x80039768
-void func_80039768(void)
+void InitEffectTable(void)
 {
-    D_8006A0C8 = 0;
+    ModelGeneration = 0;
     D_8006A0CA = 0;
     D_80069E9C = NULL;
-    func_800460DC(D_8007D488, 0x260, 0xAF, D_8007D228, (void **)D_8007CF68, (IListInitFn)func_80039750);
+    InitIdList(ModelList, 0x260, 0xAF, D_8007D228, (void **)D_8007CF68, (IListInitFn)ClearModelListEntry);
 }
 
 /* Message: tells the actor of record msg[1] (when it is alive and not busy: state outside 0xF..0x18) to react to
  * a hit of strength msg[3] with the flags msg[2]. Always returns 3. */
 // 0x800394E0
-int func_800394E0(const u8 *msg, void *holder)
+int HandleHitActorMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
     u8 *rec;
     Fsm *actor;
 
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80069E8C)) {
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80069E8C)) {
         return 3;
     }
     rec = HOST_REC(host, msg[1]);
@@ -2637,24 +2637,24 @@ int func_800394E0(const u8 *msg, void *holder)
     if (actor == NULL || (u32)(actor->state - 0xF) < 0xA || rec[0x13] < 0x80) {
         return 3;
     }
-    func_80035430(actor, msg[3], msg[2]);
+    ReactToHit(actor, msg[3], msg[2]);
     return 3;
 }
 
 extern char D_80023F5C[], D_80023F84[];
 
 /* Message: sets the energy byte of record msg[1] to msg[2]: a record that dies (>= 0x80) gets state 0x1A (or is
- * cleared via func_80038A30 when it has no actor), one that comes back to life gets 0x19 / 0x23 (bit 2 of byte 9).
+ * cleared via CreateActorFromRecord when it has no actor), one that comes back to life gets 0x19 / 0x23 (bit 2 of byte 9).
  * Always returns 3. */
 // 0x8003917C
-int func_8003917C(const u8 *msg, void *holder)
+int HandleSetEnergyMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
     u8 *rec;
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F5C)) {
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F5C)) {
         return 3;
     }
     rec = HOST_REC(host, msg[1]);
@@ -2666,7 +2666,7 @@ int func_8003917C(const u8 *msg, void *holder)
             return 3;
         }
         if (actor == NULL) {
-            func_80038A30(D_800D2AB4[0], (u8 *)host, msg[1]);
+            CreateActorFromRecord(D_800D2AB4[0], (u8 *)host, msg[1]);
             return 3;
         }
         actor->state = 0x1A;
@@ -2685,12 +2685,12 @@ int func_8003917C(const u8 *msg, void *holder)
 /* Condition message: asks something about record msg[1] depending on msg[2] (0 has an actor, 1 has none, 2 dead,
  * 3 alive, 4 actor busy, 5 actor not busy; others true); returns 3 when the condition holds, else 1. */
 // 0x800393B4
-int func_800393B4(const u8 *msg, void *holder)
+int HandleRecordConditionMessage(const u8 *msg, void *holder)
 {
     u32 *host = MSG_HOST(holder);
     u16 cond = 1;
 
-    if ((u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F84)) {
+    if ((u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F84)) {
         u8 *rec = HOST_REC(host, msg[1]);
         Fsm *actor = *(Fsm **)rec;
 
@@ -2723,7 +2723,7 @@ void ApplyRotMatrix(s16 *v, s32 *out);                  /* PsyQ: rotates the vec
 /* Places the (up to 12) rotated points of the shape `rec` around the position `pos`: each point is a vertex of
  * the object (x, y at 0x20 + 4*i, z at 0x5E8 + 2*i), rotated into the 16 byte slot i at 0x10F8 and moved by pos. */
 // 0x8003998C
-void func_8003998C(const s32 *pos, u8 *obj, u8 *rec)
+void PlaceShapePoints(const s32 *pos, u8 *obj, u8 *rec)
 {
     int n = rec[5];
     const u16 *list = *(const u16 **)(rec + 0x18);
@@ -2746,44 +2746,44 @@ void func_8003998C(const s32 *pos, u8 *obj, u8 *rec)
     }
 }
 
-s32 func_8002DE2C(const Vec3 *a, const Vec3 *b);
-s32 func_8002E3B4(const Vec3 *a, const Vec3 *b);
-s16 func_8002E3EC(int from, int to);
+s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b);
+s32 GetDirectionAngleXZ(const Vec3 *a, const Vec3 *b);
+s16 GetAngleDifference(int from, int to);
 
 /* State 0x1C (hit by the player's attack): returns to the saved state, and when the player (the level object)
  * is in front of the actor within the reach (0x400, 0x240 for effect 0x66; the angle differences must be below
  * 0x200 / 0xAA) plays the effect, lowers the energy and kills the actor (state 0x19/0x23 when the energy falls
- * under 0x80). Then runs func_80037EEC. Returns 2 for an empty cell. */
+ * under 0x80). Then runs StandingReactionStateA. Returns 2 for an empty cell. */
 // 0x8003853C
-int func_8003853C(Fsm *f)
+int HitByPlayerAttackState(Fsm *f)
 {
     u8 *obj = f->obj;
     FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
 
-    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
         return 2;
     }
     if (f->state == 0x1C) {
         f->sp--;
         f->state = f->stack[f->sp].value;
-        if (p->h1A != 0 && p->h1A != 0xFF && D_800D26F8[0] != NULL) {
-            u8 *lvl = (u8 *)D_800D26F8[0]->field38;
-            s32 reach = func_8002DE2C((const Vec3 *)lvl, (const Vec3 *)obj);
-            s32 dir = func_8002E3B4((const Vec3 *)lvl, (const Vec3 *)obj);
+        if (p->h1A != 0 && p->h1A != 0xFF && CurrentScene[0] != NULL) {
+            u8 *lvl = (u8 *)CurrentScene[0]->field38;
+            s32 reach = ApproxDistanceXZ((const Vec3 *)lvl, (const Vec3 *)obj);
+            s32 dir = GetDirectionAngleXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             int ahead = (s16)(dir + 0x800);
             int dBack;
             int dFront;
             int limit, maxReach, quiet;
 
-            if (func_8002E3EC(*(u16 *)(obj + 0x12) & 0xFFF, ahead) < 0) {
-                dBack = -func_8002E3EC(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
+            if (GetAngleDifference(*(u16 *)(obj + 0x12) & 0xFFF, ahead) < 0) {
+                dBack = -GetAngleDifference(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
             } else {
-                dBack = func_8002E3EC(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
+                dBack = GetAngleDifference(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
             }
-            if (func_8002E3EC(*(s16 *)(lvl + 0x12), (s16)dir) < 0) {
-                dFront = -func_8002E3EC(*(s16 *)(lvl + 0x12), (s16)dir);
+            if (GetAngleDifference(*(s16 *)(lvl + 0x12), (s16)dir) < 0) {
+                dFront = -GetAngleDifference(*(s16 *)(lvl + 0x12), (s16)dir);
             } else {
-                dFront = func_8002E3EC(*(s16 *)(lvl + 0x12), (s16)dir);
+                dFront = GetAngleDifference(*(s16 *)(lvl + 0x12), (s16)dir);
             }
             if (p->b8 == 0x66) {
                 maxReach = 0x240;
@@ -2797,7 +2797,7 @@ int func_8003853C(Fsm *f)
             if ((s16)dFront < limit && (s16)dBack < limit && reach < maxReach) {
                 func_800A2130(obj, D_800D2AA0[0], p->h1A);
                 if (!quiet) {
-                    func_800420E4((const s32 *)obj, 4);
+                    PlaySoundAtPosition((const s32 *)obj, 4);
                 }
                 if (p->b13 != 0xFF) {
                     p->b13 = p->b13 - 1;
@@ -2808,18 +2808,18 @@ int func_8003853C(Fsm *f)
             }
         }
     }
-    return (s16)func_80037EEC(f);
+    return (s16)StandingReactionStateA(f);
 }
 
 extern SpawnRec D_8007C888[];
 
 /* Starts the effect with the model `kind` for the object `who`: finds the model, checks that it has a record
  * and that the table is not full, takes the cost from the object (a halfword of its word 0x2C in areas 2 and 9,
- * func_80025BC8 otherwise; nothing without cost) and fills the next table entry. Returns it, or NULL. */
+ * WasTileSeenThunk otherwise; nothing without cost) and fills the next table entry. Returns it, or NULL. */
 // 0x800397CC
-SpawnRec *func_800397CC(u8 *who, int kind)
+SpawnRec *StartEffect(u8 *who, int kind)
 {
-    u32 *model = (u32 *)D_8007D490[0][D_8007D488[0].slots[(u16)kind]];
+    u32 *model = (u32 *)D_8007D490[0][ModelList[0].slots[(u16)kind]];
     u16 cost;
     u16 n;
     SpawnRec *r;
@@ -2833,12 +2833,12 @@ SpawnRec *func_800397CC(u8 *who, int kind)
     if (D_8006A0CA >= 0x28) {
         return NULL;
     }
-    if (D_800D28C7[0] == 2 || D_800D28C7[0] == 9) {
+    if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
         u32 w = ((u32 *)who)[0x2C / 4];
 
         cost = w ? *(u16 *)(w + 8) : 0;
     } else {
-        cost = func_80025BC8((Vec3 *)who);
+        cost = WasTileSeenThunk((Vec3 *)who);
     }
     if (cost == 0) {
         return NULL;
@@ -2853,7 +2853,7 @@ SpawnRec *func_800397CC(u8 *who, int kind)
     r->sub[0] = 0;
     r->sub[1] = 0;
     r->sub[2] = 0;
-    r->fn = *(s16 *)(who + 0x10) ? (u32)func_80039ED4 : (u32)func_80039D64;
+    r->fn = *(s16 *)(who + 0x10) ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
     r->h24 = 0;
     D_8006A0CA = n + 1;
     r->w08 = model[0xC / 4];
@@ -2861,20 +2861,20 @@ SpawnRec *func_800397CC(u8 *who, int kind)
     return r;
 }
 
-extern u32 D_800721EC[];                                    /* camera position (x = D_800721E8, y, z = D_800721F0) */
+extern u32 RenderCameraPositionY[];                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
 
 /* Draws the effect of a table entry as a model at the position of its object, shifted by the entry's offsets
  * (halfwords 0x18..0x1C), when it lies within 0x4000 of the camera in x and z and in front of it (or within
  * 0x400 of it); the model is turned like the object (matrix from the object's angles at 0x10). */
 // 0x80039D64
-void func_80039D64(RenderReq *req, SpawnRec *rec)
+void DrawEffectModel(RenderReq *req, SpawnRec *rec)
 {
     u8 *who = rec->who;
     s32 view[4];
     s32 pos[3];
     u8 m[0x20];
     u32 ax, az;
-    s32 dx = ((s32 *)who)[0] - D_800721E8[0] + *(s16 *)((u8 *)rec + 0x18);
+    s32 dx = ((s32 *)who)[0] - RenderCameraPosition[0] + *(s16 *)((u8 *)rec + 0x18);
     s32 dz;
     s32 dy;
 
@@ -2883,25 +2883,25 @@ void func_80039D64(RenderReq *req, SpawnRec *rec)
     if (!(ax < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - D_800721F0[0] + *(s16 *)((u8 *)rec + 0x1C);
+    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0] + *(s16 *)((u8 *)rec + 0x1C);
     az = dz < 0 ? -dz : dz;
     pos[2] = dz;
     if (!(az < 0x4000)) {
         return;
     }
-    dy = ((s32 *)who)[1] - D_800721EC[0] + *(s16 *)((u8 *)rec + 0x1A);
+    dy = ((s32 *)who)[1] - RenderCameraPositionY[0] + *(s16 *)((u8 *)rec + 0x1A);
     pos[1] = dy;
     PushMatrix();
-    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0 || (az < 0x400 && ax < 0x400)) {
-        func_8002E494(who + 0x10, m);
-        MulMatrix2(D_800721F8, m);
+        BuildRotationMatrix(who + 0x10, m);
+        MulMatrix2(DefaultCameraMatrix, m);
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
         ((u32 *)req)[0x28 / 4] = rec->wC;
         ((u32 *)req)[0x2C / 4] = rec->w10;
-        Core_Render(req);
+        RenderPolyCommands(req);
     }
     PopMatrix();
 }
@@ -2909,14 +2909,14 @@ void func_80039D64(RenderReq *req, SpawnRec *rec)
 /* The same without offsets, drawn only in front of the camera, and the turn is built from the angles at 0x12 (around
  * y) and 0x10 (around x) separately. */
 // 0x80039ED4
-void func_80039ED4(RenderReq *req, SpawnRec *rec)
+void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
 {
     u8 *who = rec->who;
     s32 view[4];
     s32 pos[3];
     u8 m1[0x20], m2[0x20];
     s16 r[3];
-    s32 dx = ((s32 *)who)[0] - D_800721E8[0];
+    s32 dx = ((s32 *)who)[0] - RenderCameraPosition[0];
     s32 dz;
     s32 dy;
 
@@ -2924,45 +2924,45 @@ void func_80039ED4(RenderReq *req, SpawnRec *rec)
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - D_800721F0[0];
+    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    dy = ((s32 *)who)[1] - D_800721EC[0];
+    dy = ((s32 *)who)[1] - RenderCameraPositionY[0];
     pos[1] = dy;
     PushMatrix();
-    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0) {
         r[0] = 0;
         r[2] = 0;
         r[1] = *(u16 *)(who + 0x12);
-        func_8002E494(r, m1);
+        BuildRotationMatrix(r, m1);
         r[1] = 0;
         r[2] = 0;
         r[0] = *(u16 *)(who + 0x10);
-        func_8002E494(r, m2);
+        BuildRotationMatrix(r, m2);
         MulMatrix2(m1, m2);
-        MulMatrix2(D_800721F8, m2);
+        MulMatrix2(DefaultCameraMatrix, m2);
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
         ((u32 *)req)[0x28 / 4] = rec->wC;
         ((u32 *)req)[0x2C / 4] = rec->w10;
-        Core_Render(req);
+        RenderPolyCommands(req);
     }
     PopMatrix();
 }
 
-u16 func_8009AFF8(void);                                     /* overlay function, TODO: name */
-void func_8002A4A8(u8 *who, u32 *shape);
+u16 GetPlayerWord(void);                                     /* overlay function, TODO: name */
+void DrawObjectShadow(u8 *who, u32 *shape);
 
-/* Draws a moving shape of the effect table (a list of points, see func_8003998C): when the object is within 0x4000
+/* Draws a moving shape of the effect table (a list of points, see PlaceShapePoints): when the object is within 0x4000
  * of the camera in x and z and in front of it, builds the matrix from the object's angles (and the effect's own
  * angles at +0xAE when it has some), renders the shape, places its points and, unless the effect says otherwise,
- * draws its shadow (func_8002A4A8). */
+ * draws its shadow (DrawObjectShadow). */
 // 0x8003A088
-void func_8003A088(RenderReq *req, SpawnRec *rec)
+void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
 {
     u8 *who = rec->who;
     u32 *shape = (u32 *)rec->w14;
@@ -2975,49 +2975,49 @@ void func_8003A088(RenderReq *req, SpawnRec *rec)
     s32 dx, dz;
 
     if (rec->w20 == 0) {
-        shadow = func_8009AFF8() != 0;
+        shadow = GetPlayerWord() != 0;
     }
     if (shape == NULL || *(u16 *)((u8 *)shape + 2) == 0xFFFF) {
         return;
     }
-    dx = ((s32 *)who)[0] - D_800721E8[0];
+    dx = ((s32 *)who)[0] - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - D_800721F0[0];
+    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    pos[1] = ((s32 *)who)[1] - D_800721EC[0];
+    pos[1] = ((s32 *)who)[1] - RenderCameraPositionY[0];
     PushMatrix();
-    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0) {
         u8 *rotm = m1;
 
-        func_8002E494(who + 0x10, m1);
+        BuildRotationMatrix(who + 0x10, m1);
         if (rec->w20 != 0) {
-            func_8002E494((u8 *)rec->w20 + 0xAE, m2);
+            BuildRotationMatrix((u8 *)rec->w20 + 0xAE, m2);
             MulMatrix2(m1, m2);
             rotm = m2;
         }
         SetRotMatrix(rotm);
         PushMatrix();
-        MulMatrix2(D_800721F8, rotm);
+        MulMatrix2(DefaultCameraMatrix, rotm);
         TransMatrix(m1, view);
         SetRotMatrix(rotm);
         SetTransMatrix(m1);
         ((u32 *)req)[0x28 / 4] = (u32)shape + 0x20;
         ((u32 *)req)[0x2C / 4] = (u32)shape + 0x5E8;
         ((u32 *)req)[0x48 / 4] |= 0x40;
-        Core_Render(req);
+        RenderPolyCommands(req);
         PopMatrix();
-        func_8003998C((const s32 *)who, (u8 *)shape, (u8 *)model);
+        PlaceShapePoints((const s32 *)who, (u8 *)shape, (u8 *)model);
         D_8006A098 = req->v34;
         D_80069FC8 = req->s3E;
         if ((u16)shadow == 1) {
-            func_8002A4A8(who, shape);
+            DrawObjectShadow(who, shape);
         }
         req->v34 = D_8006A098;
         req->s3E = D_80069FC8;
@@ -3029,11 +3029,11 @@ void func_8003A088(RenderReq *req, SpawnRec *rec)
 s16 func_800B3E90(u8 *shape);                                /* overlay function, TODO: name */
 extern s16 D_8006A0AA;
 
-/* Draws a rotating part of the effect: like func_80039D64 (position offsets 0x18..0x1C), but the turn is built
+/* Draws a rotating part of the effect: like DrawEffectModel (position offsets 0x18..0x1C), but the turn is built
  * from the angles at 0x38..0x3C of the shape word 0x20 (the first one negated), and the vertical frame count
  * (halfword 0x40 of the request) comes from the shape's byte 0xDC halved. */
 // 0x8003A2E8
-void func_8003A2E8(RenderReq *req, SpawnRec *rec)
+void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
 {
     u8 *who = rec->who;
     u8 *shape = (u8 *)rec->w20;
@@ -3050,34 +3050,34 @@ void func_8003A2E8(RenderReq *req, SpawnRec *rec)
     p[0] += *(s16 *)((u8 *)rec + 0x18);
     p[1] += *(s16 *)((u8 *)rec + 0x1A);
     p[2] += *(s16 *)((u8 *)rec + 0x1C);
-    dx = p[0] - D_800721E8[0];
+    dx = p[0] - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = p[2] - D_800721F0[0];
+    dz = p[2] - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    pos[1] = p[1] - D_800721EC[0];
+    pos[1] = p[1] - RenderCameraPositionY[0];
     PushMatrix();
-    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     ang[0] = -*(u16 *)(shape + 0x38) & 0xFFF;
     ang[1] = *(u16 *)(shape + 0x3A);
     ang[2] = *(u16 *)(shape + 0x3C);
     if (view[2] > 0) {
-        func_8002E494(who + 0x10, m1);
-        func_8002E494(ang, m2);
+        BuildRotationMatrix(who + 0x10, m1);
+        BuildRotationMatrix(ang, m2);
         MulMatrix2(m1, m2);
-        MulMatrix2(D_800721F8, m2);
+        MulMatrix2(DefaultCameraMatrix, m2);
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
         ((u32 *)req)[0x28 / 4] = rec->wC;
         ((u32 *)req)[0x2C / 4] = rec->w10;
         *(s16 *)((u8 *)req + 0x40) = (s8)shape[0xDC] >> 1;
-        Core_Render(req);
+        RenderPolyCommands(req);
     }
     PopMatrix();
 }
@@ -3086,7 +3086,7 @@ void func_8003A2E8(RenderReq *req, SpawnRec *rec)
  * 0x38 into the two arrays at +0x508 and +0x5E8 and hands them to the renderer with a shift (halfword 0x3C of
  * the request) of -0xE8 when the angle to D_8006A0AA is within 0x400, else 0. */
 // 0x8003A4F4
-void func_8003A4F4(RenderReq *req, SpawnRec *rec)
+void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 {
     u8 *who = rec->who;
     u8 *shape = (u8 *)rec->w20;
@@ -3099,31 +3099,31 @@ void func_8003A4F4(RenderReq *req, SpawnRec *rec)
     ((u32 *)req)[0x48 / 4] = 0xFFFF0440;
     req->f18 = (u32)(shape + 0x38);
     ((u32 *)req)[0x30 / 4] = (u32)(shape + 0x1F8);
-    dx = ((s32 *)who)[0] - D_800721E8[0];
+    dx = ((s32 *)who)[0] - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - D_800721F0[0];
+    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    pos[1] = ((s32 *)who)[1] - D_800721EC[0];
+    pos[1] = ((s32 *)who)[1] - RenderCameraPositionY[0];
     PushMatrix();
-    ApplyMatrixLV(D_800721F8, (Vec3 *)pos, view);
+    ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0) {
         u16 *xy;
         u16 *z;
         u8 *src;
         int i;
 
-        func_8002E494(who + 0x10, m);
-        MulMatrix2(D_800721F8, m);
+        BuildRotationMatrix(who + 0x10, m);
+        MulMatrix2(DefaultCameraMatrix, m);
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        d = (s16)func_8002E3EC(func_800B3E90(shape), D_8006A0AA);
+        d = (s16)GetAngleDifference(func_800B3E90(shape), D_8006A0AA);
         if ((d < 0 ? -d : d) < 0x400) {
             *(s16 *)((u8 *)req + 0x3C) = -0xE8;
         } else {
@@ -3140,7 +3140,7 @@ void func_8003A4F4(RenderReq *req, SpawnRec *rec)
             *z++ = *(u16 *)(src + 0x3C);
             src += 8;
         }
-        Core_Render(req);
+        RenderPolyCommands(req);
     }
     PopMatrix();
 }
@@ -3153,7 +3153,7 @@ extern u8 D_80062938[], D_800D2E38[];
  * block from a table or the world object) and calls the entry's draw function; then empties the table and restores
  * the primitive pool pointer and count. */
 // 0x80039AB4
-void func_80039AB4(void)
+void DrawEffects(void)
 {
     RenderReq req;
     u32 savedPool = D_8006A098;
@@ -3216,11 +3216,11 @@ void func_80039AB4(void)
     D_80069FC8 = savedCount;
 }
 
-void func_8002DF6C(const void *rot, const s16 *in, s16 *out);
-void func_80090400(Fsm *f, u8 *obj, const void *table);       /* overlay functions, TODO: names */
-void func_80090448(u8 *obj, int a);
-void func_800A7834(u32 a, u8 *obj, s16 *rot, s16 *pos);
-void func_800A73C8(u32 a);
+void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
+void LookupActorCell(Fsm *f, u8 *obj, const void *table);       /* overlay functions, TODO: names */
+void RegisterActorInCell(u8 *obj, int a);
+void SetupCameraFromActorAndJump(u32 a, u8 *obj, s16 *rot, s16 *pos);
+void SetCurrentCameraBlock(u32 a);
 extern char D_80023EB4[], D_80023ED0[];
 extern u32 D_800D2AD0[];
 extern u16 D_80082B5E[];
@@ -3232,7 +3232,7 @@ extern u16 D_80082B5E[];
  * runs (and leaves to 0x22 when it ends); 0x22 restores everything from the stack and goes to 0x1D. Returns 2 for an
  * empty cell, 0 otherwise. */
 // 0x80037F64
-int func_80037F64(Fsm *f)
+int PlayerRollState(Fsm *f)
 {
     u8 *lvl;
     u8 *obj;
@@ -3242,13 +3242,13 @@ int func_80037F64(Fsm *f)
     s16 *timer;
     u16 *flags3C;
 
-    if (D_800D26F8[0] == NULL) {
+    if (CurrentScene[0] == NULL) {
         return 0;
     }
-    lvl = (u8 *)D_800D26F8[0]->field38;
+    lvl = (u8 *)CurrentScene[0]->field38;
     obj = f->obj;
     p = (FsmParams *)((u32 *)obj)[0x34 / 4];
-    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
         return 2;
     }
     s6 = p->bD * 2;
@@ -3278,8 +3278,8 @@ int func_80037F64(Fsm *f)
         goto run;
     case 0x1E:
     run:
-        if (first && !(*flags3C & 2) && !(D_80082B48[0] & D_80082B5E[0])) {
-            func_800424E8();
+        if (first && !(*flags3C & 2) && !(PadButtons[0] & D_80082B5E[0])) {
+            PlayEffectSound14();
             *timer = 1;
         }
         if (*timer > 0) {
@@ -3307,7 +3307,7 @@ int func_80037F64(Fsm *f)
 
             *(u16 *)(obj + 0x40) = (*(u16 *)(obj + 0x40) - (s8)p->b14) & 0xFFF;
             *(u16 *)(obj + 0x12) = (*(u16 *)(obj + 0x12) - (s8)p->bB) & 0xFFF;
-            func_8002DF6C(obj + 0x10, (const s16 *)(obj + 0x18), delta);
+            RotateVectorByAngles(obj + 0x10, (const s16 *)(obj + 0x18), delta);
             ((s32 *)obj)[0] += delta[0];
             ((s32 *)obj)[1] += delta[1];
             ((s32 *)obj)[2] += delta[2];
@@ -3318,16 +3318,16 @@ int func_80037F64(Fsm *f)
             s16 rot[3];
             s16 pos[3];
 
-            func_80090400(f, obj, D_80023EB4);
-            func_80090448(obj, 0);
+            LookupActorCell(f, obj, D_80023EB4);
+            RegisterActorInCell(obj, 0);
             pos[0] = 0;
             pos[1] = 0;
             pos[2] = p->bC << 8;
             rot[0] = *(u16 *)(obj + 0x40);
             rot[1] = 0;
             rot[2] = 0;
-            func_800A7834(D_800D2AD0[0], obj, rot, pos);
-            func_800A73C8(D_800D2AD0[0]);
+            SetupCameraFromActorAndJump(D_800D2AD0[0], obj, rot, pos);
+            SetCurrentCameraBlock(D_800D2AD0[0]);
         }
         if (!(*flags3C & 0x10)) {
             D_800D2A94[0] &= ~4u;
@@ -3344,8 +3344,8 @@ int func_80037F64(Fsm *f)
         *(u16 *)(obj + 0x12) = *(u32 *)&f->stack[f->sp];
         f->sp--;
         *(u16 *)(obj + 0x40) = *(u32 *)&f->stack[f->sp];
-        func_80090400(f, obj, D_80023ED0);
-        func_80090448(obj, 0);
+        LookupActorCell(f, obj, D_80023ED0);
+        RegisterActorInCell(obj, 0);
         f->state = 0x1D;
         return 0;
     default:
@@ -3353,15 +3353,15 @@ int func_80037F64(Fsm *f)
     }
 }
 
-void func_800B1D28(u8 *obj);                                  /* overlay functions, TODO: names */
-void func_800AA2EC(u32 a);
+void SetVehicleMode(u8 *obj);                                  /* overlay functions, TODO: names */
+void ResetCameraModes(u32 a);
 extern char D_80069E94[];
 
 /* Message: starts the roll (state 0x1C -> 0x20, counter msg[2] * 2, flags msg[3]) or the stop of it (state 0x1D ->
  * 0x1C) of the actor of record msg[1] when its type byte (0xA) is 4. Returns 1 when the roll was started or the state
  * is not one of those handled, else 3. */
 // 0x800395A0
-int func_800395A0(const u8 *msg, void *holder)
+int HandleRollActorMessage(const u8 *msg, void *holder)
 {
     u32 *host;
     u8 *rec;
@@ -3369,12 +3369,12 @@ int func_800395A0(const u8 *msg, void *holder)
     u8 *obj;
     u32 *level;
 
-    if (D_800D26F8[0] == NULL) {
+    if (CurrentScene[0] == NULL) {
         return 3;
     }
     host = MSG_HOST(holder);
-    level = (u32 *)D_800D26F8[0]->field38;
-    if (!(u16)func_80038FBC(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80069E94)) {
+    level = (u32 *)CurrentScene[0]->field38;
+    if (!(u16)IsRecordIndexInRange(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80069E94)) {
         return 3;
     }
     rec = HOST_REC(host, msg[1]);
@@ -3390,16 +3390,16 @@ int func_800395A0(const u8 *msg, void *holder)
     case 0x1C:
         *(u16 *)(obj + 0x3E) = msg[2] << 1;
         actor->state = 0x20;
-        func_800B1D28(obj);
+        SetVehicleMode(obj);
         *(u16 *)(obj + 0x3C) = msg[3];
-        func_80037F64(actor);
+        PlayerRollState(actor);
         return 1;
     case 0x1D:
         actor->state = 0x1C;
-        func_800B1D28(NULL);
-        func_800A73C8((u32)D_800D2AD4[0]);
+        SetVehicleMode(NULL);
+        SetCurrentCameraBlock((u32)D_800D2AD4[0]);
         D_800D2A94[0] |= 4;
-        func_800AA2EC((u32)D_800D2AD4[0]);
+        ResetCameraModes((u32)D_800D2AD4[0]);
         level[0x58 / 4] &= ~0x80u;
         return 3;
     case 0x19:
@@ -3410,20 +3410,20 @@ int func_800395A0(const u8 *msg, void *holder)
     }
 }
 
-FileSlot *func_800AC780(u16 a, int x, int z, int angle);     /* overlay functions, TODO: names */
+FileSlot *SpawnObjectOfType(u16 a, int x, int z, int angle);     /* overlay functions, TODO: names */
 u16 func_800A31C0(u8 a, u8 b);
 extern u32 D_800628E0[];
 extern char D_80023EE8[], D_80023F08[], D_80023F24[];
-void func_8003BE30(int model, u8 *obj);
-void func_8003BC64(int model, u8 *cell, u8 *obj, int a);
-void func_80050780(void *list, void *node);
+void SetupModelPlacement(int model, u8 *obj);
+void MarkModelCells(int model, u8 *cell, u8 *obj, int a);
+void InsertSlotAtFront(void *list, void *node);
 
-/* Creates the actor for record `index` of the host (see the record layout in func_80038FE4): checks that the record
+/* Creates the actor for record `index` of the host (see the record layout in HandleAddEnergyMessage): checks that the record
  * is alive or hidden (bit 2 of byte 9), picks the state function by the kind byte (0x58, 0x59, 0x65, 0x68, others
  * by table D_800628E0 of the type byte 0xA), fills the new object (cell, position from the host's half-word 2,
  * angle from byte 0x12, height from the cell, model and sound set-up) and queues it. Returns the new slot or NULL. */
 // 0x80038A30
-FileSlot *func_80038A30(u32 queue, u8 *host, u32 index)
+FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index)
 {
     u8 *rec;
     int angle;
@@ -3449,7 +3449,7 @@ FileSlot *func_80038A30(u32 queue, u8 *host, u32 index)
         goto create;
     }
     if (kind == 0x68) {
-        slot = func_800AC780(*(u16 *)(rec + 0x1A),
+        slot = SpawnObjectOfType(*(u16 *)(rec + 0x1A),
                              (int)((u32)(a - (row << 7)) << 16) / 2 + *(u16 *)(rec + 4),
                              (row << 15) + *(u16 *)(rec + 6), angle);
         if (slot == NULL) {
@@ -3462,7 +3462,7 @@ FileSlot *func_80038A30(u32 queue, u8 *host, u32 index)
         return NULL;
     }
     if (rec[0xA] == 0xC) {
-        if (D_800D28C3[0] != 2 && D_800D28C7[0] != 0x12) {
+        if (AreaVariant[0] != 2 && CurrentLevelNumber[0] != 0x12) {
             return NULL;
         }
     }
@@ -3470,7 +3470,7 @@ create:
     if (!(rec[0xA] < 0xD)) {
         return NULL;
     }
-    slot = func_80050364((FileCb)D_800628E0[rec[0xA]], -1);
+    slot = AllocFileSlot((FileCb)D_800628E0[rec[0xA]], -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -3479,7 +3479,7 @@ create:
     *(FileSlot **)rec = slot;
     slot->flags = (u16)(index | 0x300);
     s0 = rec[0x11] + 0xA0;
-    if ((u16)func_8003970C(rec[8])) {
+    if ((u16)IsKindInEffectRange(rec[8])) {
         s0 = rec[0x11] + 0x1E0;
         slot->flags = (u8)slot->flags | 0x1900;
     } else if (rec[8] == 0x58) {
@@ -3498,24 +3498,24 @@ create:
     *(u16 *)(obj + 0x12) = 0;
     *(u16 *)(obj + 0x14) = 0;
     *(u16 *)(obj + 0x12) = angle;
-    cell = func_800337C8(((s32 *)obj)[0], ((s32 *)obj)[2]);
+    cell = GetObjectRecordAtPos(((s32 *)obj)[0], ((s32 *)obj)[2]);
     ((u8 **)obj)[0x30 / 4] = cell;
     if (cell == NULL) {
-        func_80050494(slot);
+        ReleaseFileSlot(slot);
         return NULL;
     }
     if (rec[9] & 0x40) {
-        ((s32 *)obj)[1] = func_80033B94(cell);
+        ((s32 *)obj)[1] = GetMessageOffset(cell);
     } else {
-        ((s32 *)obj)[1] = func_800338DC(cell, ((s32 *)obj)[0], ((s32 *)obj)[2]);
+        ((s32 *)obj)[1] = GetMessageVerticalOffset(cell, ((s32 *)obj)[0], ((s32 *)obj)[2]);
     }
-    if (D_800D28C7[0] == 0x11) {
+    if (CurrentLevelNumber[0] == 0x11) {
         rec[9] |= 0x10;
     }
     if (rec[8] == 0x59) {
         ((s32 *)obj)[1] = rec[0x11] << 5;
-        func_80090400(NULL, obj, D_80023F08);
-        func_80090448(obj, *(u16 *)(obj + 0x3C));
+        LookupActorCell(NULL, obj, D_80023F08);
+        RegisterActorInCell(obj, *(u16 *)(obj + 0x3C));
         *(u16 *)(obj + 0x20) = 0;
         *(u16 *)(obj + 0x22) = 0;
         *(u16 *)(obj + 0x24) = 0;
@@ -3527,8 +3527,8 @@ create:
         ((u32 *)obj)[0x38 / 4] = 0x01010101;
     } else if (rec[8] == 0x65) {
         ((s32 *)obj)[1] = rec[0x11] << 5;
-        func_80090400(NULL, obj, D_80023EE8);
-        func_80090448(obj, 0);
+        LookupActorCell(NULL, obj, D_80023EE8);
+        RegisterActorInCell(obj, 0);
         *(u16 *)(obj + 0x20) = 0;
         *(u16 *)(obj + 0x22) = 0;
         *(u16 *)(obj + 0x24) = 0;
@@ -3540,52 +3540,52 @@ create:
         *(u16 *)(obj + 0x50) = 3;
         ((u32 *)obj)[0x4C / 4] = 0;
         *(u16 *)(obj + 0x3C) = rec[0x10];
-        ((u32 *)obj)[0x38 / 4] = Models_GetEntry((u16)s0);
-        func_8003BE30((u16)s0, obj);
-        func_80090400(NULL, obj, D_80023F24);
-        func_80090448(obj, *(u16 *)(obj + 0x3C));
+        ((u32 *)obj)[0x38 / 4] = GetModelEntry((u16)s0);
+        SetupModelPlacement((u16)s0, obj);
+        LookupActorCell(NULL, obj, D_80023F24);
+        RegisterActorInCell(obj, *(u16 *)(obj + 0x3C));
         *(u16 *)(obj + 0x20) = 0;
         *(u16 *)(obj + 0x22) = 0;
         *(u16 *)(obj + 0x24) = 0;
         *(u16 *)(obj + 0x18) = 0;
         *(u16 *)(obj + 0x1A) = 0;
         *(u16 *)(obj + 0x1C) = 0;
-        func_8003BC64((u16)s0, ((u8 **)obj)[0x30 / 4], obj, 0);
+        MarkModelCells((u16)s0, ((u8 **)obj)[0x30 / 4], obj, 0);
     }
     if (queue != 0) {
-        func_80050780((rec[9] & 2) ? (void *)(host + 0x670) : (void *)queue, slot);
+        InsertSlotAtFront((rec[9] & 2) ? (void *)(host + 0x670) : (void *)queue, slot);
     }
     return slot;
 }
 
-u32 func_800C2DD0(u8 *obj, u8 *level, s32 *out);
+u32 GetGroundDistance(u8 *obj, u8 *level, s32 *out);
 u16 func_800B8EA8(void);
 FileSlot *func_800BDDD4(u8 *obj, int a, s32 *pos, int kind);
-extern u32 D_800D2A9C[];
+extern u32 GameSlotList[];
 
 /* State function of the big enemy (types 9/10/12): by the state 3 (alive/dead dispatch), 0x1A/0x24 (wait until the
  * player is close, then the attack 0x25), 0x25/0x26 (attack and effect, drop of the object), 0x27 (death
- * fade, spawns the drop), 5/0xD/0xE (hit reactions through func_800351C4). Returns 2 for an empty cell or a dead
+ * fade, spawns the drop), 5/0xD/0xE (hit reactions through HitReactionState). Returns 2 for an empty cell or a dead
  * type-0xC object, else 0. */
 // 0x8003662C
-int func_8003662C(Fsm *f)
+int BigEnemyState(Fsm *f)
 {
     u8 *obj = f->obj;
     FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
-    u8 *level = (u8 *)D_800D26F8[0]->field38;
+    u8 *level = (u8 *)CurrentScene[0]->field38;
     int big;
     int d;
     s32 tmp[3];
 
-    if ((((u32 *)D_80010000)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
         return 2;
     }
     big = (u8)(((u8 *)p)[0xA] - 9) < 2;
-    d = func_800C2E30((u32 *)obj, (u32 *)level);
+    d = GetGroundDistanceShifted((u32 *)obj, (u32 *)level);
     if (d < 0x5000) {
-        d = func_800C2DD0(obj, level, tmp);
+        d = GetGroundDistance(obj, level, tmp);
     }
-    if (D_800D28C3[0] != 2 && ((u8 *)p)[0xA] == 0xC && p->b13 != 0xFF) {
+    if (AreaVariant[0] != 2 && ((u8 *)p)[0xA] == 0xC && p->b13 != 0xFF) {
         return 2;
     }
     switch (f->state) {
@@ -3623,7 +3623,7 @@ int func_8003662C(Fsm *f)
         }
         if (((u8 *)p)[0xA] == 9) {
             ((s32 *)obj)[1] -= 0x200;
-            func_80035430(f, 0xA, 0x29);
+            ReactToHit(f, 0xA, 0x29);
             goto done;
         }
         func_800CC980(obj, 0x16);
@@ -3641,7 +3641,7 @@ int func_8003662C(Fsm *f)
         ((s32 *)obj)[1] -= 1;
         if (*t <= 0) {
             func_800CD2A8((u32 *)obj, ((u32 *)obj)[0x38 / 4]);
-            return (s16)Fsm_EffectDone(f);
+            return (s16)EffectDoneState(f);
         }
         if (d < 0x300 && !(*(u32 *)(((u32 *)level)[0x64 / 4] + 0x30) & 1)) {
             ((u32 *)level)[0x58 / 4] |= 0x200000;
@@ -3652,7 +3652,7 @@ int func_8003662C(Fsm *f)
     case 5:
     case 0xD:
     case 0xE:
-        func_800351C4(f, obj, (u32 *)obj, p);
+        HitReactionState(f, obj, (u32 *)obj, p);
         goto done;
     case 0x27: {
         s16 *t = (s16 *)(obj + 0x40);
@@ -3662,10 +3662,10 @@ int func_8003662C(Fsm *f)
             goto done;
         }
         if (func_800B8EA8() != 1) {
-            *t = (u16)func_8004F924() % 40;
+            *t = (u16)GetRandomNumber() % 40;
             goto done;
         }
-        func_80036578((Fsm *)obj, p);
+        SetRandomWaitTime((Fsm *)obj, p);
         {
             s32 pos[3];
             FileSlot *spawned;
@@ -3682,7 +3682,7 @@ int func_8003662C(Fsm *f)
                 } else {
                     *w &= 0xFF7F;
                 }
-                func_80050780((void *)D_800D2A9C[0], spawned);
+                InsertSlotAtFront((void *)GameSlotList[0], spawned);
             }
             if (p->b13 != 0xFF) {
                 goto done;
@@ -3697,11 +3697,11 @@ int func_8003662C(Fsm *f)
         goto done;
     }
 big12:
-    func_80036578((Fsm *)obj, p);
+    SetRandomWaitTime((Fsm *)obj, p);
     f->state = 0x27;
 done:
     if ((u16)big) {
-        func_8003B9F0(f, (u32 *)obj, (u32 *)obj, 0);
+        StartObjectModelEffect(f, (u32 *)obj, (u32 *)obj, 0);
     }
     return 0;
 }
@@ -3712,11 +3712,11 @@ extern u16 D_800D1A00[];
 extern u16 D_80069E7E, D_80069E80;
 
 /* State function of the swinging object: state 3 picks 0x19/0x23 (alive) or the hit reaction (dead), 0x1A starts
- * the dead state 0x24 with a sound, 5/0xD/0xE are hit reactions (func_800351C4), 0x24 swings the angle with the
+ * the dead state 0x24 with a sound, 5/0xD/0xE are hit reactions (HitReactionState), 0x24 swings the angle with the
  * triangle wave D_80069E7E/E80 (amplitude 0x96) and every few ticks throws a shot ahead of the object, 0x23 and
- * all other states play the idle sound (func_80041E20) and, except the others, run func_8003B9F0. Returns 0. */
+ * all other states play the idle sound (StopSourceSound) and, except the others, run StartObjectModelEffect. Returns 0. */
 // 0x800362A4
-int func_800362A4(Fsm *f)
+int SwingingObjectState(Fsm *f)
 {
     u8 *obj = f->obj;
     FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
@@ -3736,15 +3736,15 @@ int func_800362A4(Fsm *f)
     dead:
         f->state = 0x24;
         *(u16 *)(obj + 0x12) = 0;
-        func_800420E4((const s32 *)obj, 0x55);
+        PlaySoundAtPosition((const s32 *)obj, 0x55);
         break;
     case 5:
     case 0xD:
     case 0xE:
-        func_800351C4(f, obj, (u32 *)obj, p);
+        HitReactionState(f, obj, (u32 *)obj, p);
         break;
     case 0x23:
-        func_80041E20(obj, -1);
+        StopSourceSound(obj, -1);
         break;
     case 0x24: {
         u16 a0 = D_80069E80;
@@ -3772,16 +3772,16 @@ int func_800362A4(Fsm *f)
             half = *(s16 *)(((u32 *)obj)[0x38 / 4] + 0x20);
             half = (half + ((u16)half >> 15)) >> 1;
             half += 1;
-            vec[0] = ((s32 *)obj)[0] + ((half * D_80062C50[*(u16 *)(obj + 0x12) & 0xFFF]) >> 12);
-            vec[2] = ((s32 *)obj)[2] + ((half * D_80062C50[(*(s16 *)(obj + 0x12) + 0x400) & 0xFFF]) >> 12);
+            vec[0] = ((s32 *)obj)[0] + ((half * SineTable[*(u16 *)(obj + 0x12) & 0xFFF]) >> 12);
+            vec[2] = ((s32 *)obj)[2] + ((half * SineTable[(*(s16 *)(obj + 0x12) + 0x400) & 0xFFF]) >> 12);
             vec[1] = ((s32 *)obj)[1] + 0x200;
             saved = D_800D1A00[0];
             D_800D1A00[0] = saved | 8;
             spawned = func_800BDDD4(obj, 0, vec, 0x1D);
             D_800D1A00[0] = saved;
             if (spawned != NULL) {
-                func_80050780((void *)D_800D2A9C[0], spawned);
-                func_800420E4((const s32 *)obj, 0x54);
+                InsertSlotAtFront((void *)GameSlotList[0], spawned);
+                PlaySoundAtPosition((const s32 *)obj, 0x54);
             }
         }
         break;
@@ -3792,16 +3792,16 @@ int func_800362A4(Fsm *f)
     goto tail;
 idle:
     run = 0;
-    func_80041E20(obj, -1);
+    StopSourceSound(obj, -1);
 tail:
     if (run) {
-        func_8003B9F0(f, (u32 *)obj, (u32 *)obj, 0);
+        StartObjectModelEffect(f, (u32 *)obj, (u32 *)obj, 0);
     }
     return 0;
 }
 
 u16 func_800A28EC(void);                                      /* overlay function, TODO: name */
-int func_8002E6AC(int angle);
+int AngleToDirectionNumber(int angle);
 extern u8 D_800D28AE[], D_800D28AD[], D_800D28C2[];
 extern char D_800234FC[], D_800234FE[];
 
@@ -3809,12 +3809,12 @@ extern char D_800234FC[], D_800234FE[];
 typedef struct MapRect { u16 x, y, w, h; } MapRect;
 
 /* Draws the overview markers into the rectangle `r` (with the map position (x, z) given in `px` / `pz`): one marker
- * for each of the 0x37 places of the level table D_800234F4, one for the player (index 0x38, direction
- * from func_8002E6AC) and one for the start (index 0x37), all picked from the tile sheet of texture page 6; the marker
+ * for each of the 0x37 places of the level table LevelTable, one for the player (index 0x38, direction
+ * from AngleToDirectionNumber) and one for the start (index 0x37), all picked from the tile sheet of texture page 6; the marker
  * nearest to the middle of the rectangle (and within 0x240 squared) is remembered. Finally draws the frame. Returns
  * the index of the nearest marker, 0xFF for none. */
 // 0x800322B0
-u16 func_800322B0(MapRect *r, int px, int pz)
+u16 DrawMapMarkers(MapRect *r, int px, int pz)
 {
     s32 start[3];
     u8 rgb[3];
@@ -3822,16 +3822,16 @@ u16 func_800322B0(MapRect *r, int px, int pz)
     u16 nearest = 0xFF;
     u16 current;
     u8 *tex;
-    u8 *level = (u8 *)D_800D26F8[0]->field38;
+    u8 *level = (u8 *)CurrentScene[0]->field38;
     int halfX = (s16)px / 2;
     int halfZ = (s16)pz / 2;
     int s2;
     s16 dummy;
 
     (void)dummy;
-    func_80032288((Vec3 *)start);
+    GetCurrentLevelStartWorldPos((Vec3 *)start);
     current = func_800A28EC();
-    tex = (u8 *)Texture_GetUnkOffset(6);
+    tex = (u8 *)GetTextureOffset(6);
     for (s2 = 0x38; s2 >= 0; s2--) {
         int cx, cz;
         int flags = 0x800;
@@ -3852,7 +3852,7 @@ u16 func_800322B0(MapRect *r, int px, int pz)
             rgb[0] = 0x64;
             rgb[1] = 0x64;
             rgb[2] = D_800D28AE[0] <= 0x20 ? 0xFF : 0xC8;
-            switch (D_800D28C7[0]) {
+            switch (CurrentLevelNumber[0]) {
             case 2: case 9: case 0x1A: case 0x1D: case 0x1E:
                 if (D_8007C878[0] != 0 || D_8007C87C[0] != 0) {
                     cx = D_8007C878[0] >> 6;
@@ -3870,7 +3870,7 @@ u16 func_800322B0(MapRect *r, int px, int pz)
                 cz = ((u32 *)level)[2] >> 15;
                 break;
             }
-            switch (func_8002E6AC(*(s16 *)(level + 0x12)) & 0xFF) {
+            switch (AngleToDirectionNumber(*(s16 *)(level + 0x12)) & 0xFF) {
             case 0: flags = 0x2800; break;
             case 2: flags = 0x801; break;
             case 6: flags = 0x4801; break;
@@ -3885,8 +3885,8 @@ u16 func_800322B0(MapRect *r, int px, int pz)
                 sh = sw;
             }
         } else {
-            u16 a = *(u16 *)((u8 *)D_800234F4 + s2 * 8);
-            u16 b = *(u16 *)((u8 *)D_800234F4 + s2 * 8 + 2);
+            u16 a = *(u16 *)((u8 *)LevelTable + s2 * 8);
+            u16 b = *(u16 *)((u8 *)LevelTable + s2 * 8 + 2);
 
             rgb[0] = 0x96;
             rgb[1] = 0x96;
@@ -3926,7 +3926,7 @@ u16 func_800322B0(MapRect *r, int px, int pz)
             rect.y = sz - sh / 2 - 2;
             rect.w = sw;
             rect.h = sh;
-            func_8002AE54(&out, &rect, tex + tile * 16, rgb, flags);
+            QueueTexturedQuad(&out, &rect, tex + tile * 16, rgb, flags);
         }
     }
     {
@@ -3938,7 +3938,7 @@ u16 func_800322B0(MapRect *r, int px, int pz)
         rect.w = 0x18;
         rect.h = 0x18;
         rect.y = r->y + (s16)r->h / 2 - 9;
-        func_8002AE54(&out, &rect, tex + 0x500, rgb, 0x800);
+        QueueTexturedQuad(&out, &rect, tex + 0x500, rgb, 0x800);
     }
     return nearest;
 }
@@ -3953,10 +3953,10 @@ extern u8 D_800234D8[];
     } while (0)
 
 /* Draws the overview map of the level cells into the rectangle `r` at the map position (x, z): sets the draw area to
- * the rectangle for the markers (func_800322B0) and the cell tiles, then restores it. Returns the nearest marker's
+ * the rectangle for the markers (DrawMapMarkers) and the cell tiles, then restores it. Returns the nearest marker's
  * index (0xFF when the rectangle is below the screen). */
 // 0x800328C0
-u16 func_800328C0(int x, int z, MapRect *r, u32 *cells)
+u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
 {
     Rect area;
     u8 rgb[3];
@@ -3968,33 +3968,33 @@ u16 func_800328C0(int x, int z, MapRect *r, u32 *cells)
     int col, row;
     int px = (s16)x;
     int halfX, halfZ;
-    u8 *buf = (u8 *)D_8006A090;
+    u8 *buf = (u8 *)DisplayedBuffer;
 
     if ((s16)r->y >= 0xF0) {
         return 0xFF;
     }
-    saveOt = (u32 *)D_8006A08C;
+    saveOt = (u32 *)CurrentOrderingTable;
     area.x = *(u16 *)(buf + 0x14) + r->x;
     area.y = *(u16 *)(buf + 0x16) + r->y;
     area.w = r->w;
     area.h = r->h;
     prim = (u8 *)D_8006A098;
-    D_8006A08C = (u32)(saveOt + 0x10);
+    CurrentOrderingTable = (u32)(saveOt + 0x10);
     D_80069FC8 += 1;
     D_8006A098 += 0xC;
     SetDrawArea(prim, &area);
-    ot = (u32 *)D_8006A08C;
+    ot = (u32 *)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[1] & 0xFFFFFF);
     ot[1] = (ot[1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
     prim = (u8 *)D_8006A098;
     D_80069FC8 += 1;
     D_8006A098 += 0xC;
     SetDrawArea(prim, (Rect *)(buf + 0x14));
-    ot = (u32 *)D_8006A08C;
+    ot = (u32 *)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[-1] & 0xFFFFFF);
     ot[-1] = (ot[-1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
-    nearest = func_800322B0(r, px, (s16)z);
-    tex = (u8 *)Texture_GetUnkOffset(2) + 0x920;
+    nearest = DrawMapMarkers(r, px, (s16)z);
+    tex = (u8 *)GetTextureOffset(2) + 0x920;
     halfX = (px + ((u16)x >> 15)) >> 1;
     halfZ = ((s16)z + ((u16)z >> 15)) >> 1;
     for (row = 0; row <= (s16)r->h / 8; row++) {
@@ -4025,10 +4025,10 @@ u16 func_800328C0(int x, int z, MapRect *r, u32 *cells)
                 } else if (id == 0x29) {
                     id = 0x62;
                 }
-                func_8002AD14((void **)rgb, (s16)(sx - 6), (s16)(sy - 6), (const TexRect *)(tex + id * 16), (const u8 *)(D_800627D4 + group));
+                QueueSpriteQuad((void **)rgb, (s16)(sx - 6), (s16)(sy - 6), (const TexRect *)(tex + id * 16), (const u8 *)(D_800627D4 + group));
             }
         }
     }
-    D_8006A08C = (u32)saveOt;
+    CurrentOrderingTable = (u32)saveOt;
     return nearest;
 }

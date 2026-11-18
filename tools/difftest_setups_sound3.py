@@ -6,49 +6,49 @@ from difftest_setups_sound2 import _chans, _sfx_on
 
 
 def music_gate(ctx):
-    """func_8004187C: sound on/off, the stopping flag and a music state that plays or not."""
+    """UpdateMusic: sound on/off, the stopping flag and a music state that plays or not."""
     rng = ctx.rng
     _sfx_on(ctx)
     ptr = ctx.scratch(0x20)
     ctx.w32(ptr + 8, rng.choice([0, 0, 1, 6]))
-    ctx.w32(ctx.sym['D_80080878'], rng.choice([0, ptr, ptr]))
-    ctx.w16(ctx.sym['D_80080874'], rng.choice([0, 1, 1, 2, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['CurrentMusicState'], rng.choice([0, ptr, ptr]))
+    ctx.w16(ctx.sym['MusicStopping'], rng.choice([0, 1, 1, 2, rng.getrandbits(16)]))
 
 
 def frame_update(ctx):
-    """func_800418E4: ticks per frame and the tick counter."""
+    """UpdateSound: ticks per frame and the tick counter."""
     rng = ctx.rng
     _sfx_on(ctx)
     ctx.w8(ctx.sym['D_800D28B1'], rng.choice([0, 1, 2, 3, 0xFF, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['D_8008289C'], rng.choice([0, 5, 0xFFFFFFF0, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['VoiceTickCounter'], rng.choice([0, 5, 0xFFFFFFF0, rng.getrandbits(32)]))
 
 
 def chan_reset(ctx):
-    """func_80041964: channels in any state; the music pointer and the stopping flag are set."""
+    """FreeAllChannels: channels in any state; the music pointer and the stopping flag are set."""
     rng = ctx.rng
     _chans(ctx, 0.7)
-    ctx.w16(ctx.sym['D_80080874'], rng.choice([0, 1, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_80080878'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['MusicStopping'], rng.choice([0, 1, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['CurrentMusicState'], rng.getrandbits(32))
 
 
 def sound_start(ctx):
-    """func_800419F0: the flags before, the sound handles (all get -1)."""
+    """StartSoundSystem: the flags before, the sound handles (all get -1)."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['Sfx_Flags'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['SfxFlags'], rng.getrandbits(16))
     for i in range(24):
-        ctx.w32(ctx.sym['Sfx_Handles'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['SfxHandles'] + 4 * i, rng.getrandbits(32))
 
 
 def sound_stop(ctx):
-    """func_80041A7C: sound on or off, banks loaded or not."""
+    """ShutdownSoundSystem: sound on or off, banks loaded or not."""
     rng = ctx.rng
     _sfx_on(ctx)
     for i in range(24):
-        ctx.w32(ctx.sym['Sfx_Handles'] + 4 * i, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.getrandbits(20)]))
+        ctx.w32(ctx.sym['SfxHandles'] + 4 * i, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.getrandbits(20)]))
 
 
 def source_sound(ctx):
-    """func_80041B14: an object with or without an info byte, any offset."""
+    """PlaySoundFromSource: an object with or without an info byte, any offset."""
     rng = ctx.rng
     src, info = ctx.scratch(0x40), ctx.scratch(4)
     ctx.w8(info, rng.getrandbits(8))
@@ -58,18 +58,18 @@ def source_sound(ctx):
 
 
 def stop_sound(ctx):
-    """func_80041B94: channels playing a few different sounds, one of them is stopped."""
+    """StopSound: channels playing a few different sounds, one of them is stopped."""
     rng = ctx.rng
     _sfx_on(ctx)
     _chans(ctx, 0.7)
-    base = ctx.sym['D_80080630']
+    base = ctx.sym['SoundChannels']
     for i in range(24):
         ctx.w16(base + 0x18 * i + 0x12, rng.randrange(4))
     ctx.args[0] = rng.choice([0, 1, 2, 3, 4, 0xFFFF, rng.randrange(4) | (rng.getrandbits(16) << 16)])
 
 
 def sound_request(ctx):
-    """func_80041C1C: a request (byte 2 = 0x45 stops) and a holder whose trigger position is zero or not."""
+    """HandleSoundRequest: a request (byte 2 = 0x45 stops) and a holder whose trigger position is zero or not."""
     rng = ctx.rng
     req = ctx.scratch(4)
     ctx.w8(req + 1, rng.getrandbits(8))
@@ -82,7 +82,7 @@ def sound_request(ctx):
 
 
 def _play_cmd_content(uc, v):
-    """SndCmd handed to func_80041220 by the callers in this file: the fields they set (pan only for the flat ops)."""
+    """SndCmd handed to PlaySoundCommand by the callers in this file: the fields they set (pan only for the flat ops)."""
     raw = bytes(uc.mem_read(v & 0x1fffffff, 0x18))
     op = int.from_bytes(raw[0:4], 'little')
     positioned = op in (2, 3, 4, 5, 10)          # the position is only read by these ops, the pan only by the others
@@ -90,14 +90,14 @@ def _play_cmd_content(uc, v):
 
 
 SETUPS = {
-    'func_8004187C': music_gate, 'func_800418E4': frame_update, 'func_80041964': chan_reset,
-    'func_800419F0': sound_start, 'func_80041A7C': sound_stop, 'func_80041B14': source_sound,
-    'func_80041B94': stop_sound, 'func_80041C1C': sound_request,
+    'UpdateMusic': music_gate, 'UpdateSound': frame_update, 'FreeAllChannels': chan_reset,
+    'StartSoundSystem': sound_start, 'ShutdownSoundSystem': sound_stop, 'PlaySoundFromSource': source_sound,
+    'StopSound': stop_sound, 'HandleSoundRequest': sound_request,
 }
 
 STACK_ARGS = {
-    'func_80041220': {0: _play_cmd_content},
-    'func_800420E4': {0: 12},
+    'PlaySoundCommand': {0: _play_cmd_content},
+    'PlaySoundAtPosition': {0: 12},
 }
 
 

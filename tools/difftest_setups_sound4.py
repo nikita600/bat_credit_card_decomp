@@ -12,7 +12,7 @@ def _source_chans(ctx):
     rng = ctx.rng
     pos = ctx.scratch(12)
     _chans(ctx, 0.8)
-    base = ctx.sym['D_80080630']
+    base = ctx.sym['SoundChannels']
     for i in range(24):
         a = base + 0x18 * i
         if rng.random() < 0.5:
@@ -32,7 +32,7 @@ def _slot(ctx, chance_null=0.4):
 
 
 def stop_source(ctx):
-    """func_80041CE8 / func_80041DF8 / func_80041E20 / func_80041E4C: (pos, sound, slot, all) in any arity."""
+    """StopSourceSounds / StopSourceSoundInSlot / StopSourceSound / StopAllSourceSounds: (pos, sound, slot, all) in any arity."""
     rng = ctx.rng
     _sfx_on(ctx)
     pos = _source_chans(ctx)
@@ -42,15 +42,15 @@ def stop_source(ctx):
 
 
 def _chan_writer(ctx):
-    """func_80041220 gives the command the channel it got (offset 0x14)."""
+    """PlaySoundCommand gives the command the channel it got (offset 0x14)."""
     def put(m):
         _put(m, m.reg(4) + 0x14, '<h', m.rng.choice([-1, -1, m.rng.randrange(24)]))
         return 0
-    ctx.rets['func_80041220'] = put
+    ctx.rets['PlaySoundCommand'] = put
 
 
 def play_at(ctx):
-    """func_80041E74: (pos, sound|0x400, slot, plain)."""
+    """PlaySoundAtSource: (pos, sound|0x400, slot, plain)."""
     rng = ctx.rng
     _sfx_on(ctx)
     _chan_writer(ctx)
@@ -61,19 +61,19 @@ def play_at(ctx):
 
 
 def pause_all(ctx):
-    """func_80041F98 / func_80042028: sound flags, channels, a music state."""
+    """PauseSound / ResumeSound: sound flags, channels, a music state."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['Sfx_Flags'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['SfxFlags'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
     _chans(ctx, 0.7)
-    base = ctx.sym['D_80080630']
+    base = ctx.sym['SoundChannels']
     for i in range(24):
         ctx.w16(base + 0x18 * i + 0x16, rng.choice([0, 8, 1, 9, rng.getrandbits(16)]))
     ptr = ctx.scratch(0x20)
-    ctx.w32(ctx.sym['D_80080878'], rng.choice([0, ptr]))
+    ctx.w32(ctx.sym['CurrentMusicState'], rng.choice([0, ptr]))
 
 
 def sound_arg(ctx):
-    """func_8004209C / func_800424BC family: any sound number."""
+    """PlaySoundFlat / PlayEffectSound13 family: any sound number."""
     rng = ctx.rng
     for i in range(len(ctx.args)):
         ctx.args[i] = rng.choice([0, 1, 0x14, 0x3A, 0x400, 0x401, 0xFFFF, rng.getrandbits(16), rng.getrandbits(32)])
@@ -82,7 +82,7 @@ def sound_arg(ctx):
 
 
 def play_pos(ctx):
-    """func_800420E4 / func_8004215C / func_8004226C...: (pos, sound[, pitch, spread])."""
+    """PlaySoundAtPosition / PlaySoundWithPitchSpread / PlayEffectSound3B...: (pos, sound[, pitch, spread])."""
     rng = ctx.rng
     ctx.args[0] = ctx.scratch(12)
     if len(ctx.args) > 1:
@@ -91,12 +91,12 @@ def play_pos(ctx):
         ctx.args[2] = rng.choice([0, 5, 0xFFFFFFFF, 0x7FFF, rng.getrandbits(32)])
     if len(ctx.args) > 3:
         ctx.args[3] = rng.choice([0, 1, 0x64, 0xC8, 0x10000, rng.getrandbits(16)])
-    ctx.rets['func_8003FBF8'] = lambda m: m.rng.choice([0, 1, 4, 0x10000])
-    ctx.rets['func_8003FC38'] = lambda m: m.rng.choice([0, 0x1000, 0xFFFF8000, m.rng.getrandbits(16)])
+    ctx.rets['GetSoundEntryFlag2'] = lambda m: m.rng.choice([0, 1, 4, 0x10000])
+    ctx.rets['GetSoundEntryPitch'] = lambda m: m.rng.choice([0, 0x1000, 0xFFFF8000, m.rng.getrandbits(16)])
 
 
 def object_sound(ctx):
-    """func_800423C4: (pos, object with type and info pointers, kind)."""
+    """PlayObjectSoundByKind: (pos, object with type and info pointers, kind)."""
     rng = ctx.rng
     obj, typ, info = ctx.scratch(0x40), ctx.scratch(0x10), ctx.scratch(4)
     ctx.w8(typ + 8, rng.choice([0x59, 0x5A, 0x5B, 0x63, 0x64, rng.getrandbits(8)]))
@@ -121,44 +121,44 @@ def _object(ctx):
 
 
 def object_loop(ctx):
-    """func_80042508: (object, kind); the sound player stub gives the channel slot."""
+    """StartObjectLoopSound: (object, kind); the sound player stub gives the channel slot."""
     rng = ctx.rng
     ctx.args[0] = _object(ctx)
     ctx.args[1] = rng.choice([0, 1, 2, 3, 4, 0xFFFF, 0x10000, rng.getrandbits(8)])
 
-    def play(m):                                  # func_80041E74(obj, sound, &slot, plain)
+    def play(m):                                  # PlaySoundAtSource(obj, sound, &slot, plain)
         _put(m, m.reg(6), '<h', m.rng.choice([-1, 0, m.rng.randrange(24)]))
         return 0
-    ctx.rets['func_80041E74'] = play
+    ctx.rets['PlaySoundAtSource'] = play
 
 
 def object_frame(ctx):
-    """func_800425C0: an object, the scene info and the helpers that measure distance and visibility."""
+    """UpdateObjectLoopSound: an object, the scene info and the helpers that measure distance and visibility."""
     rng = ctx.rng
     ctx.args[0] = _object(ctx)
     scene, info = ctx.scratch(0x40), ctx.scratch(0x60)
     ctx.w32(info + 0x4C, rng.choice([0, 1]))
     ctx.w32(scene + 0x38, info)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     for k in (0, 4, 8):
-        ctx.w32(ctx.sym['D_800721E8'] + k, rng.getrandbits(16))
-    ctx.rets['func_8002DDE8'] = lambda m: m.rng.choice([0, 0x1BFF, 0x1C00, 0x2BFF, 0x2C00, 0x2C01, 0x5000, m.rng.getrandbits(16)])
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 0x100, 1, 0xFF])
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 0x40, 1, m.rng.getrandbits(16)])
-    ctx.rets['func_80042508'] = lambda m: m.rng.choice([0xFFFF, 0, m.rng.randrange(24)])
-    ctx.rets['func_8003FC38'] = lambda m: m.rng.choice([0, 0x1000, 0xFFFF8000, m.rng.getrandbits(16)])
+        ctx.w32(ctx.sym['RenderCameraPosition'] + k, rng.getrandbits(16))
+    ctx.rets['ApproxDistance2D'] = lambda m: m.rng.choice([0, 0x1BFF, 0x1C00, 0x2BFF, 0x2C00, 0x2C01, 0x5000, m.rng.getrandbits(16)])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 0x100, 1, 0xFF])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 0x40, 1, m.rng.getrandbits(16)])
+    ctx.rets['StartObjectLoopSound'] = lambda m: m.rng.choice([0xFFFF, 0, m.rng.randrange(24)])
+    ctx.rets['GetSoundEntryPitch'] = lambda m: m.rng.choice([0, 0x1000, 0xFFFF8000, m.rng.getrandbits(16)])
 
 
 SETUPS = {
-    'func_80041CE8': stop_source, 'func_80041DF8': stop_source, 'func_80041E20': stop_source, 'func_80041E4C': stop_source,
-    'func_80041E74': play_at, 'func_80041F98': pause_all, 'func_80042028': pause_all, 'func_8004209C': sound_arg,
-    'func_800420E4': play_pos, 'func_8004215C': play_pos, 'func_8004226C': play_pos, 'func_80042294': play_pos,
-    'func_800422BC': play_pos, 'func_800422E4': play_pos, 'func_80042354': play_pos, 'func_800424BC': play_pos,
-    'func_800423C4': object_sound, 'func_80042508': object_loop, 'func_800425C0': object_frame,
+    'StopSourceSounds': stop_source, 'StopSourceSoundInSlot': stop_source, 'StopSourceSound': stop_source, 'StopAllSourceSounds': stop_source,
+    'PlaySoundAtSource': play_at, 'PauseSound': pause_all, 'ResumeSound': pause_all, 'PlaySoundFlat': sound_arg,
+    'PlaySoundAtPosition': play_pos, 'PlaySoundWithPitchSpread': play_pos, 'PlayEffectSound3B': play_pos, 'PlayEffectSound3A': play_pos,
+    'PlayEffectSound3C': play_pos, 'PlayRandomSoundOfThree': play_pos, 'PlayRandomSoundFromTable': play_pos, 'PlayEffectSound13': play_pos,
+    'PlayObjectSoundByKind': object_sound, 'StartObjectLoopSound': object_loop, 'UpdateObjectLoopSound': object_frame,
 }
 
 STACK_ARGS = {
-    'func_80041E74': {2: 0},             # the slot (on the caller's stack) is written by the stub
+    'PlaySoundAtSource': {2: 0},             # the slot (on the caller's stack) is written by the stub
 }
 
 

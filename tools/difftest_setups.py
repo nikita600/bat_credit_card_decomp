@@ -8,11 +8,11 @@ small counters, function pointers). Use symbol names from symbol_addrs.txt via c
 
 def menus_depth(ctx):
     """Menu stack depth near the limits: -2..8 (valid range is 0..5)."""
-    ctx.w16(ctx.sym['Menus_Depth'], ctx.rng.choice([-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]))
+    ctx.w16(ctx.sym['MenuDepth'], ctx.rng.choice([-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]))
 
 
 def overlay_load(ctx):
-    """OverlayDesc objects for Overlay_Load: the argument, and the currently active overlay (or none)."""
+    """OverlayDesc objects for LoadOverlay: the argument, and the currently active overlay (or none)."""
     rng = ctx.rng
 
     def make_desc(ident, request):
@@ -33,15 +33,15 @@ def overlay_load(ctx):
     new = make_desc(ident, make_request())
     ctx.args[0] = new
     if rng.random() < 0.3:
-        ctx.w32(ctx.sym['Overlay_Current'], 0)
+        ctx.w32(ctx.sym['CurrentOverlay'], 0)
     else:
         same = rng.random() < 0.4
         cur = make_desc(ident if same else rng.choice([3, 4, 6, 9, 0x1234]), make_request())
-        ctx.w32(ctx.sym['Overlay_Current'], cur)
+        ctx.w32(ctx.sym['CurrentOverlay'], cur)
 
 
 def message_clear(ctx):
-    """func_8002CE7C: the id is the current message, the 0xFE wildcard, or something else."""
+    """ClearMessage: the id is the current message, the 0xFE wildcard, or something else."""
     rng = ctx.rng
     cur = rng.choice([-1, 0, 3, 7, 0xFE, 0xFF, rng.getrandbits(16) - 0x8000])
     ctx.w16(ctx.sym['D_80069DA6'], cur)
@@ -51,7 +51,7 @@ def message_clear(ctx):
 
 
 def message_set(ctx):
-    """func_8002CDB8: message ids 0xFF, 0..7 (with usage counters 0, 1, 2, 0xFE, 0xFF) and >= 8."""
+    """ShowMessageFor: message ids 0xFF, 0..7 (with usage counters 0, 1, 2, 0xFE, 0xFF) and >= 8."""
     rng = ctx.rng
     base = ctx.sym['D_80069D94']
     for i in range(8):
@@ -65,7 +65,7 @@ def fileio_handler(ctx):
     slot = ctx.scratch(0x40)
     req = ctx.scratch(0x20)
     ctx.w32(slot + 0x38, req)
-    ctx.rets['func_80050364'] = lambda m: 0 if m.rng.random() < 0.2 else slot
+    ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.2 else slot
 
 
 def iff_setup(ctx):
@@ -102,13 +102,13 @@ def iff_setup(ctx):
 def strings_func(ctx):
     """Globals of strings.c that live in the initialised data area."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_8006A080'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CurrentMessageId'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_8006A082'], rng.getrandbits(16))
     ctx.w32(ctx.sym['D_8006A084'], rng.getrandbits(32))
 
 
 def mcd_setup_entry(ctx):
-    ctx.w16(ctx.sym['D_80069FAA'], ctx.rng.getrandbits(16))
+    ctx.w16(ctx.sym['AssetDebugFlags'], ctx.rng.getrandbits(16))
 
 
 def sfx_handler(ctx):
@@ -119,11 +119,11 @@ def sfx_handler(ctx):
     idx = ctx.scratch(4)
     ctx.w16(idx, rng.choice([0, 1, 2, 3, 5, 9, 15]))
     ctx.args[3] = idx
-    ctx.rets['func_8003F7D4'] = lambda m: m.rng.choice([0xffffffff, 0, 1, 7, 0x1234, 0x7fffffff])
+    ctx.rets['LoadSoundBank'] = lambda m: m.rng.choice([0xffffffff, 0, 1, 7, 0x1234, 0x7fffffff])
 
 
 def sfx_alloc(ctx):
-    ctx.w32(ctx.sym['Sfx_Handles'] + 8, ctx.rng.choice([0xffffffff, 0xffffffff, 0, 5]))
+    ctx.w32(ctx.sym['SfxHandles'] + 8, ctx.rng.choice([0xffffffff, 0xffffffff, 0, 5]))
     ctx.rets['SpuMalloc'] = lambda m: m.rng.choice([0xffffffff, 0, 0x1000, 0x12345678])
 
 
@@ -132,8 +132,8 @@ def sfx_setup(ctx):
     ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 7, 0xffff, 0x10002, 0x20003])
     ctx.args[0] = rng.choice([0, 1, 5, 17, 100, 255])
     for i in range(8):
-        ctx.w32(ctx.sym['Sfx_Handles'] + 4 * i, rng.choice([0xffffffff, 0xffffffff, 0, 7, 0x1234]))
-    ctx.w16(ctx.sym['Sfx_Flags'], rng.getrandbits(16))
+        ctx.w32(ctx.sym['SfxHandles'] + 4 * i, rng.choice([0xffffffff, 0xffffffff, 0, 7, 0x1234]))
+    ctx.w16(ctx.sym['SfxFlags'], rng.getrandbits(16))
 
 
 def _poke(m, addr, fmt, val):
@@ -142,12 +142,12 @@ def _poke(m, addr, fmt, val):
 
 
 def main_scene_wait(ctx):
-    """func_8002BC98: the scene object (sometimes missing) whose progress counter the wait loop watches."""
+    """FinishSceneSetup: the scene object (sometimes missing) whose progress counter the wait loop watches."""
     import struct
     rng = ctx.rng
     ptr = 0 if rng.random() < 0.12 else ctx.scratch(0x40)
-    ctx.w32(ctx.sym['D_800D26F8'], ptr)
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w32(ctx.sym['CurrentScene'], ptr)
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     if ptr:
         ctx.w16(ptr + 0x32, rng.choice([0, 1, 3, 4, 5, 6, 0xffff]))
         ctx.w32(ptr + 0x38, rng.getrandbits(32))
@@ -156,18 +156,18 @@ def main_scene_wait(ctx):
             cur = struct.unpack('<H', bytes(m.uc.mem_read((ptr + 0x32) & 0x1fffffff, 2)))[0]
             _poke(m, ptr + 0x32, '<H', cur + m.rng.choice([0, 1, 1, 2, 5]))
             return 0
-        ctx.rets['func_800509EC'] = feed
+        ctx.rets['RunSlotList'] = feed
 
 
 def main_loop(ctx):
-    """Core_MainLoop: VSync and the overlay entry points change Core_State the way the game would, so that
+    """MainLoop: VSync and the overlay entry points change GameState the way the game would, so that
     every state class and the inner checks (7, 8, 0x11) are reached, and the loop finally sees state 1."""
     rng = ctx.rng
-    state = ctx.sym['Core_State']
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 1, 2]))
+    state = ctx.sym['GameState']
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 1, 2]))
     ctx.w16(ctx.sym['D_80069D86'], rng.choice([0, 0, 1, 0x100]))
-    ctx.rets['Asset_Frontend_Load'] = lambda m: 0 if m.rng.random() < 0.85 else m.rng.choice([1, 0xffffffff])
+    ctx.rets['LoadScreenMessages'] = lambda m: 0 if m.rng.random() < 0.85 else m.rng.choice([1, 0xffffffff])
 
     def pick(m):
         if m.rng.random() < 0.4:           # sometimes the state set by the loop itself is what the next pass sees
@@ -180,14 +180,14 @@ def main_loop(ctx):
             _poke(m, state, '<I', m.rng.choice([6, 7, 8, 0x11, 12, 1]))
         return 0
     ctx.rets['VSync'] = pick
-    ctx.rets['func_800A5204'] = late
-    ctx.rets['func_800A524C'] = late
+    ctx.rets['GameFrameStep'] = late
+    ctx.rets['ShutdownLevel'] = late
 
 
 def draw_buffers(ctx):
-    """func_8004C5B0: two draw buffers side by side (the valid case), swapped, or damaged."""
+    """GetDrawBufferIndex: two draw buffers side by side (the valid case), swapped, or damaged."""
     rng = ctx.rng
-    base = ctx.sym['D_800720E8']
+    base = ctx.sym['DrawBufferRects']
     w = rng.choice([256, 320, 640])
     x0, y = rng.choice([0, 0, 16, 320]), rng.choice([0, 240, 100])
     x1 = x0 + w
@@ -210,8 +210,8 @@ def load_screen(ctx):
     ctx.args[1] = rng.choice([0, 1, 2, 3, 5, 9, 10, 11, 25, 40, 0xffff])
     # the description of the chosen screen: low byte = number (9, 10 and 99 are the edges of the digit logic)
     ctx.w16(ctx.sym['D_80062B74'] + 2 * ctx.args[1], rng.choice([0xffff, rng.getrandbits(16), (rng.randrange(16) << 8) | rng.choice([0, 1, 9, 10, 11, 99, 255])]))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 3, 0xff]))
-    ctx.w32(ctx.sym['Core_State'], rng.choice([0, 6, 11, 12, 13, 14, 17]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 3, 0xff]))
+    ctx.w32(ctx.sym['GameState'], rng.choice([0, 6, 11, 12, 13, 14, 17]))
     ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x4000, 0xffffffff, 0x3fff]))
     ctx.w8(ctx.sym['D_800D28DB'], rng.choice([0, 0x80, 0x81, 0xff]))
     ctx.w16(ctx.sym['D_8007C76C'], rng.choice([0xffff, 0, 3, 9, 10, 11, 25, 99, 0x8000]))
@@ -220,19 +220,19 @@ def load_screen(ctx):
     for a in names:
         ctx.wbytes(a, rng.choice([b'', b'A', b'LV01', b'XYZ12345', b'ABCDEFG'])[:7] + b'\x00')
     pool = [ctx.scratch(32) for _ in range(6)]
-    ctx.rets['func_8002C56C'] = lambda m: m.rng.choice(names)
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.08 else m.rng.choice(pool)
-    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.9 else 1
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
-    ctx.rets['func_8004FA00'] = lambda m: m.rng.choice([0, 0x40, 0x12000])
-    ctx.rets['func_8004C5B0'] = lambda m: m.rng.choice([0, 1])
+    ctx.rets['GetCurrentMessageName'] = lambda m: m.rng.choice(names)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.08 else m.rng.choice(pool)
+    ctx.rets['LoadSubFile'] = lambda m: 0 if m.rng.random() < 0.9 else 1
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
+    ctx.rets['GetUnpackedSize'] = lambda m: m.rng.choice([0, 0x40, 0x12000])
+    ctx.rets['GetDrawBufferIndex'] = lambda m: m.rng.choice([0, 1])
 
 
 def movie_play(ctx):
-    """func_8004B7B4: decoder state, timing and the stubs that steer the playback loop."""
+    """PlayMovie: decoder state, timing and the stubs that steer the playback loop."""
     rng = ctx.rng
-    st = ctx.sym['D_80083058']
+    st = ctx.sym['CurrentMovieState']
     ctx.w16(st, rng.choice([0, 0, 0, 1, 0xffff]))                 # abort flag
     ctx.w16(st + 4, rng.choice([0, 1, 1, 2, 0xffff]))             # display env shown
     ctx.w16(st + 6, rng.choice([0, 1, 0xffff]))                   # in / out buffer indices
@@ -241,13 +241,13 @@ def movie_play(ctx):
     ctx.args[4] = rng.choice([0, 10, 0xfffffff0, 0x7fffffff, 100, rng.getrandbits(32)])
     ctx.rets['VSync'] = lambda m: m.rng.choice([0, 5, 50, 1000, 0xfffffff0, m.rng.getrandbits(32)])
     ctx.rets['CdSearchFile'] = lambda m: 0 if m.rng.random() < 0.15 else 1
-    ctx.rets['func_8004C114'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice([1, 0x10000, 0x10001])
-    ctx.rets['func_8004C1C8'] = lambda m: 0 if m.rng.random() < 0.35 else 1
-    ctx.rets['func_8004C3D4'] = lambda m: m.rng.choice([0, 0, 0, 1, 2, 3, 0x10000])
+    ctx.rets['StartMovieRead'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice([1, 0x10000, 0x10001])
+    ctx.rets['GetNextMovieFrame'] = lambda m: 0 if m.rng.random() < 0.35 else 1
+    ctx.rets['ReturnTwoCallback'] = lambda m: m.rng.choice([0, 0, 0, 1, 2, 3, 0x10000])
 
 
 def display_init(ctx):
-    """func_8002D7B0: the buffer allocator (func_8002D6A0) hands out descriptors, sometimes nothing."""
+    """InitDoubleBuffer: the buffer allocator (AllocOrderingTable) hands out descriptors, sometimes nothing."""
     rng = ctx.rng
     pool = []
     for _ in range(6):
@@ -255,11 +255,11 @@ def display_init(ctx):
         for k in range(5):
             ctx.w32(a + 4 * k, rng.getrandbits(32))
         pool.append(a)
-    ctx.rets['func_8002D6A0'] = lambda m: 0 if m.rng.random() < 0.12 else m.rng.choice(pool)
+    ctx.rets['AllocOrderingTable'] = lambda m: 0 if m.rng.random() < 0.12 else m.rng.choice(pool)
 
 
 def screen_fx(ctx):
-    """func_8004AA24: effect object near its limits, level selection and the stack depth edges."""
+    """UpdateScreenEffect: effect object near its limits, level selection and the stack depth edges."""
     import struct
     rng = ctx.rng
     fx = ctx.scratch(0x40)
@@ -268,14 +268,14 @@ def screen_fx(ctx):
     for k in range(4): ctx.w32(noise + 4 * k, rng.getrandbits(32))
     ctx.w32(fx + 0x38, noise)
     scene, level = ctx.scratch(0x40), ctx.scratch(0x40)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, level)
     ctx.w16(level + 0x28, rng.getrandbits(16))
     idx = rng.choice([0, 1, 3, 5, 12, 255])
     fixed = rng.choice([0x12, 0x12, 0, 5])
-    ctx.w8(ctx.sym['D_800D28C7'], fixed)
-    ctx.w16(ctx.sym['D_80069F40'], rng.getrandbits(16))
-    ctx.rets['func_80032CCC'] = lambda m: idx
+    ctx.w8(ctx.sym['CurrentLevelNumber'], fixed)
+    ctx.w16(ctx.sym['GradientEffectFlags'], rng.getrandbits(16))
+    ctx.rets['MapCellTypeToByte'] = lambda m: idx
     limit = struct.unpack_from('<H', ctx.ram, ctx.sym['D_80062B58'] - 0x80000000 + 2 * (3 if fixed == 0x12 else idx))[0]
     state = rng.choice([3, 3, 0x1B, 0x1B, 0x1C, 0x1D, 0, 0x20, 0xffff])
     sp = rng.choice([2, 2, 3, 4, 7, 8, 9, 0, 1]) if state != 3 else rng.choice([0, 1, 5, 6, 7, 8, 10])
@@ -298,10 +298,10 @@ def _model_world(ctx, with_entries=True, null_chance=0.15):
     slots = ctx.scratch(0x260 + 16)
     table = ctx.scratch(4 * 40)
     entries = [ctx.scratch(0x30) for _ in range(6)]
-    ctx.w32(ctx.sym['D_8007D488'] + 4, slots)             # IList.slots (D_8007D48C)
+    ctx.w32(ctx.sym['ModelList'] + 4, slots)             # IList.slots (D_8007D48C)
     ctx.w32(ctx.sym['D_8007D490'], table)
-    ctx.w8(ctx.sym['D_8007D488'] + 2, rng.choice([5, 40, 255]))   # count
-    ctx.w8(ctx.sym['D_8007D488'] + 3, rng.choice([0, 1, 4]))      # cursor
+    ctx.w8(ctx.sym['ModelList'] + 2, rng.choice([5, 40, 255]))   # count
+    ctx.w8(ctx.sym['ModelList'] + 3, rng.choice([0, 1, 4]))      # cursor
     for i in range(0x260 + 16):
         ctx.w8(slots + i, rng.choice([0, 0, 1, 2, 3, 4, 5, 6, 7, 20, 39]))
     for i in range(40):
@@ -316,7 +316,7 @@ def _model_world(ctx, with_entries=True, null_chance=0.15):
 
 
 def models_gen(ctx):
-    ctx.w16(ctx.sym['D_8006A0C8'], ctx.rng.choice([0, 1, 0xfffe, 0xffff, 0x1234]))
+    ctx.w16(ctx.sym['ModelGeneration'], ctx.rng.choice([0, 1, 0xfffe, 0xffff, 0x1234]))
 
 
 def model_handler_2(ctx):
@@ -334,13 +334,13 @@ def model_handler(ctx):
     ctx.w16(hdr + 2, rng.choice([0, 1, 3, 0xffff, 0x8000]))             # size (s16)
     ctx.w8(hdr + 4, rng.getrandbits(8))
     ctx.w16(hdr + 0x12, rng.choice([0, 0, 1, 0xffff]))
-    ctx.rets['Core_NumStrToInt'] = lambda m: m.rng.choice([0, 1, 2, 5, 0x1f, 0x20, 0x2f, 0x30, 0x25f, 0xffff, 0x10001, 0xfffffffd])
-    ctx.rets['Textures_GetTexPage'] = lambda m: m.rng.choice([0, 1, 4, 4, 7])
+    ctx.rets['ParseDecimal'] = lambda m: m.rng.choice([0, 1, 2, 5, 0x1f, 0x20, 0x2f, 0x30, 0x25f, 0xffff, 0x10001, 0xfffffffd])
+    ctx.rets['GetTexturePageIndex'] = lambda m: m.rng.choice([0, 1, 4, 4, 7])
 
 
 def model_handler_wrap(ctx):
     ents = _model_world(ctx)
-    ctx.rets['Model_Handler'] = lambda m: ents[m.rng.randrange(len(ents))]
+    ctx.rets['ModelChunkHandler'] = lambda m: ents[m.rng.randrange(len(ents))]
 
 
 def model_setup(ctx):
@@ -360,35 +360,35 @@ def model_setup(ctx):
     for k in range(6): ctx.w16(hdr + 6 + 2 * k, rng.choice([0, 1, 5, 0xfffc, 0x8000, 0x7fff, rng.getrandbits(16)]))
     for k in range(0, 0x80, 2):
         for base in (verts, arrb): ctx.w16(base + k, rng.choice([0, 1, 3, 4, 7, 0xfffd, 0xfffc, 0x8000, 0x7fff, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['Core_Flags'], rng.choice([0, 0x40, 0x40, 0xffffffff, 0x3f]))
+    ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x40, 0x40, 0xffffffff, 0x3f]))
     pool = ctx.scratch(0x28 * 3)
     ctx.w32(ctx.sym['D_80069E9C'], rng.choice([0, 0, pool]))
-    ctx.w16(ctx.sym['D_8006A0C8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ModelGeneration'], rng.getrandbits(16))
     alloc = ctx.scratch(0x40)
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else alloc
-    ctx.rets['Textures_GetTexPage'] = lambda m: m.rng.choice([0, 1, 4, 4, 7])
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.1 else alloc
+    ctx.rets['GetTexturePageIndex'] = lambda m: m.rng.choice([0, 1, 4, 4, 7])
 
 
 def model_release(ctx):
     rng = ctx.rng
     _model_world(ctx)
     ctx.args[0] = rng.choice([0, 1, 5, 0x30, 0x25f, 0x10003, 7])
-    ctx.w16(ctx.sym['D_8006A0C8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ModelGeneration'], rng.getrandbits(16))
 
 
 def model_release_all(ctx):
     rng = ctx.rng
     _model_world(ctx, null_chance=0.0)
     ctx.args[0] = rng.choice([0, 1, 2, 5, 9, 0xff, 0x101, 0xffff])
-    ctx.w16(ctx.sym['D_8006A0C8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ModelGeneration'], rng.getrandbits(16))
 
 
 def model_create_32(ctx):
     rng = ctx.rng
     _model_world(ctx, null_chance=rng.choice([0.0, 0.5, 1.0]))
-    ctx.w16(ctx.sym['D_8006A0C8'], rng.choice([0, 7, 0xffff]))
+    ctx.w16(ctx.sym['ModelGeneration'], rng.choice([0, 7, 0xffff]))
     alloc = ctx.scratch(0x40)
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.03 else alloc
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.03 else alloc
 
 
 def model_detach_32(ctx):
@@ -401,16 +401,16 @@ def models_setup(ctx):
     ctx.args[0] = rng.choice([0, 1, 5, 20, 100])
     ctx.args[1] = ctx.scratch(16)
     buf = ctx.scratch(0x40)
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0, 0x100, 0x20000])
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else buf
-    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.85 else 1
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 0, 0x100, 0x20000])
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.1 else buf
+    ctx.rets['LoadSubFile'] = lambda m: 0 if m.rng.random() < 0.85 else 1
 
 
 def tex_shared(ctx):
     """Texture id lookups: the shared set 3 gets a mix of placed and unplaced textures."""
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 1, 2, 5, 9, 0xff, 0x80, 0x81, 0x85, 0x89, 0x8a, 0x7f, 0x3, 0x100])
-    shared = ctx.sym['D_8007D498'] + 3 * 0x4E0
+    shared = ctx.sym['TextureSets'] + 3 * 0x4E0
     for k in range(10):
         ctx.w16(shared + 0x4CA + 2 * k, rng.choice([0xffff, 0xffff, 0, 1, 5, 0x7fff, 0x8000]))
 
@@ -420,7 +420,7 @@ def tex_reset(ctx):
 
 
 def tex_current(ctx):
-    ctx.rets['func_8003C134'] = lambda m: m.rng.choice([0, 1, 4, 9, 0xff])
+    ctx.rets['MapTextureSlot'] = lambda m: m.rng.choice([0, 1, 4, 9, 0xff])
 
 
 def tex_letter(ctx):
@@ -452,10 +452,10 @@ def tex_image(ctx):
     rng = ctx.rng
     slot, n = rng.choice([0, 1, 3, 9]), rng.choice([0, 1, 6])
     ctx.args[1] = ctx.scratch(16)
-    ctx.rets['func_8003C134'] = lambda m: slot
-    ctx.rets['func_8003CB9C'] = lambda m: n
-    ctx.rets['func_8003CB78'] = lambda m: m.rng.getrandbits(8)
-    ctx.w32(ctx.sym['D_8007D498'] + slot * 0x4E0 + 8 + n * 0x24 + 0x20, rng.choice([6, 6, 0, 4, 8]))
+    ctx.rets['MapTextureSlot'] = lambda m: slot
+    ctx.rets['GetTextureNumberFromName'] = lambda m: n
+    ctx.rets['GetTextureSetFromName'] = lambda m: m.rng.getrandbits(8)
+    ctx.w32(ctx.sym['TextureSets'] + slot * 0x4E0 + 8 + n * 0x24 + 0x20, rng.choice([6, 6, 0, 4, 8]))
 
 
 def tex_handler(ctx):
@@ -472,17 +472,17 @@ def tex_handler(ctx):
             ctx.w16(base + 8 * i + 2 * k, v)
     for sym in ('D_8007C762', 'D_8007C764', 'D_8007C766', 'D_8007C768'):
         ctx.w16(ctx.sym[sym], rng.choice([0, 1, 5, 20]))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 9, 0xff]))
-    ctx.w32(ctx.sym['D_8007C750'], rng.choice([0, 3, 17]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 9, 0xff]))
+    ctx.w32(ctx.sym['TextureFileId'], rng.choice([0, 3, 17]))
     buf = ctx.scratch(0x40)
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0, 0x100, 0x20000])
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else buf
-    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.85 else 1
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 0, 0x100, 0x20000])
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.1 else buf
+    ctx.rets['LoadSubFile'] = lambda m: 0 if m.rng.random() < 0.85 else 1
 
 
 def tex_bounds(ctx):
     rng = ctx.rng
-    base = ctx.sym['D_8007D498']
+    base = ctx.sym['TextureSets']
     slot, n = rng.choice([0, 1, 3, 9]), rng.choice([0, 1, 3])
     page = rng.choice([slot, 0x80 + rng.randrange(10), 0x85, 2])
     lst = ctx.scratch(0x80)
@@ -500,14 +500,14 @@ def tex_bounds(ctx):
     ctx.w16(s + 0x4C8, rng.choice([5, 10, 40, 0xffff, 0]))
     for k in range(10):
         ctx.w16(s + 0x4CA + 2 * k, rng.choice([0xffff, 0xffff, 1, 7]))
-    ctx.rets['func_8003CB78'] = lambda m: page
-    ctx.rets['func_8003C134'] = lambda m: slot
-    ctx.rets['func_8003CB9C'] = lambda m: n
+    ctx.rets['GetTextureSetFromName'] = lambda m: page
+    ctx.rets['MapTextureSlot'] = lambda m: slot
+    ctx.rets['GetTextureNumberFromName'] = lambda m: n
 
 
 def tex_clut(ctx):
     rng = ctx.rng
-    base = ctx.sym['D_8007D498']
+    base = ctx.sym['TextureSets']
     slot, n = rng.choice([0, 1, 3]), rng.choice([0, 1, 2])
     data = ctx.scratch(0x440)
     for k in range(0, 0x440, 2):
@@ -521,10 +521,10 @@ def tex_clut(ctx):
         ctx.w16(s + 0x104 + (n + b) * 0x24, rng.getrandbits(10))
         ctx.w16(s + 0x106 + (n + b) * 0x24, rng.getrandbits(9))
     ctx.w32(s + 0x124 + n * 0x24, rng.choice([6, 0, 0, 4, 8]))
-    ctx.rets['func_8003CB78'] = lambda m: slot
-    ctx.rets['func_8003C134'] = lambda m: slot
-    ctx.rets['func_8003CB9C'] = lambda m: n
-    ctx.rets['func_8004E864'] = lambda m: m.rng.choice([0, 1, 2, 3, 5, 15, 16, 17, 32, 33, 256, 0xfffffffe])
+    ctx.rets['GetTextureSetFromName'] = lambda m: slot
+    ctx.rets['MapTextureSlot'] = lambda m: slot
+    ctx.rets['GetTextureNumberFromName'] = lambda m: n
+    ctx.rets['ReadLittleEndianU32'] = lambda m: m.rng.choice([0, 1, 2, 3, 5, 15, 16, 17, 32, 33, 256, 0xfffffffe])
 
 
 def tex_setup_set(ctx):
@@ -539,8 +539,8 @@ def tex_setup_set(ctx):
     ctx.w32(recs + 16 * n + 8, 0)                           # terminator
     ctx.args[2] = 0 if rng.random() < 0.1 else recs
     buf = ctx.scratch(0x40)
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.1 else buf
-    for fn in ('func_8004E494', 'func_8004E43C', 'func_8004E678'):
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.1 else buf
+    for fn in ('AllocVramPictureAligned', 'AllocVramPicture', 'AllocVramSlot'):
         ctx.rets[fn] = lambda m: 0 if m.rng.random() < 0.12 else m.rng.choice([1, 0x10000 + 1, 5])
 
 
@@ -549,7 +549,7 @@ def ray_cone(ctx):
     import struct
     rng = ctx.rng
     sym = ctx.sym
-    cam = sym['D_8006A0B0']
+    cam = sym['CameraPosition']
     for k in range(3):
         ctx.w16(cam + 2 * k, rng.choice([0x1000, 0x4000, 0x6fff, rng.randrange(0x1000, 0x7000), rng.randrange(0x1000, 0x7000)]))   # keeps the view inside the 3x3 cells
     ctx.w16(sym['D_8006A0AA'], rng.getrandbits(16))
@@ -559,8 +559,8 @@ def ray_cone(ctx):
     # the map: tile words (low nibble 0xF = no object) at 0x80010000 + 4 * index, in the unused low RAM
     base = rng.choice([0xff00, 0xff00, 0xff00, 0xe000])
     ctx.w16(sym['D_8006A01E'], base)
-    objs = sym['D_800791D8']
-    cells = sym['D_800619F8']
+    objs = sym['WorldObjects']
+    cells = sym['MapCells']
     for i in range(9):
         c = cells + 0x28 * i
         off = rng.randrange(0, 0x40)
@@ -582,7 +582,7 @@ def ray_cone(ctx):
         ctx.w32(a + 0x234, rng.getrandbits(32) & ~3)
     # buffers of the lists
     buf = 0x800a0000
-    ctx.w32(sym['D_80069D5C'], buf)
+    ctx.w32(sym['ModelIndexLists'], buf)
     # angle table: (angle, scale) pairs while the angle is positive, a terminator <= 0 and one more scale
     n = rng.choice([0, 1, 2, 4, 6])
     angles = [rng.choice([1, 1, 0x7fff, rng.randrange(1, 0x7fff)]) for _ in range(n)]
@@ -613,11 +613,11 @@ def ray_cone(ctx):
                     end += 2
                 m.uc.mem_write((c + 0x10) & 0x1fffffff, struct.pack('<I', end))
         return 0
-    ctx.rets['func_80025CCC'] = walker
+    ctx.rets['WalkRay'] = walker
 
 
 def mocap_draw(ctx):
-    """func_80028B88: character object, selector bytes, optional pose; callees that matter return scripted values."""
+    """DrawMocapCharacter: character object, selector bytes, optional pose; callees that matter return scripted values."""
     rng = ctx.rng
     obj = ctx.scratch(0x10E0)
     ctx.args[0] = obj
@@ -634,12 +634,12 @@ def mocap_draw(ctx):
     ctx.args[3] = 0 if rng.random() < 0.4 else pose
     ctx.w16(ctx.sym['D_8006A03C'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_8006A03A'], rng.getrandbits(16))
-    ctx.rets['func_8002880C'] = lambda m: 0 if m.rng.random() < 0.3 else m.rng.choice([0x80062000, 0x12345678])
-    ctx.rets['func_8002940C'] = lambda m: (m.uc.mem_write(m.reg(4) & 0x1fffffff, bytes(0x20)), 0)[1]
+    ctx.rets['BuildActorPose'] = lambda m: 0 if m.rng.random() < 0.3 else m.rng.choice([0x80062000, 0x12345678])
+    ctx.rets['SetIdentityMatrix'] = lambda m: (m.uc.mem_write(m.reg(4) & 0x1fffffff, bytes(0x20)), 0)[1]
 
 
 def mocap_skeleton(ctx):
-    """func_80029ABC: skeleton header with bones, a stream of tracks, an output array; matrix callees fill their result."""
+    """BuildBoneMatrices: skeleton header with bones, a stream of tracks, an output array; matrix callees fill their result."""
     rng = ctx.rng
     count = rng.choice([0, 1, 2, 3, 4, 7, 12, 31, 31, 32, 40]) if rng.random() < 0.9 else rng.choice([0, 1, 2])
     hdr = ctx.scratch(0x50 * (min(count, 33) + 1) + 16)
@@ -670,8 +670,8 @@ def mocap_skeleton(ctx):
 
     def fill(arg):
         return lambda m: (m.uc.mem_write(m.reg(4 + arg) & 0x1fffffff, m.rng.randbytes(0x20)), 0)[1]
-    for fn, arg in (('func_8002940C', 0), ('func_80029448', 1), ('func_800294C0', 1), ('func_80029538', 1),
-                    ('func_800295B0', 3), ('func_80029750', 2), ('func_8002E494', 1), ('func_80029830', 2)):
+    for fn, arg in (('SetIdentityMatrix', 0), ('BuildRotationMatrixX', 1), ('BuildRotationMatrixY', 1), ('BuildRotationMatrixZ', 1),
+                    ('BuildRotationMatrixXYZ', 3), ('BuildSymmetricMatrix', 2), ('BuildRotationMatrix', 1), ('MultiplyMatricesGte', 2)):
         ctx.rets[fn] = fill(arg)
 
 
@@ -688,7 +688,7 @@ def _ray_tiles(rng, wall=0.12):
 
 def _ray_cells(ctx, present=0.92, visible=0.8, wall=None):
     """The 3x3 cells with tile grids at 0x800a0000 and empty model lists at 0x800b0000; padding cells are empty."""
-    rng, cells = ctx.rng, ctx.sym['D_800619F8']
+    rng, cells = ctx.rng, ctx.sym['MapCells']
     ctx.wbytes(cells - 3 * 0x28, bytes(3 * 0x28))
     ctx.wbytes(cells + 9 * 0x28, bytes(3 * 0x28))
     for i in range(9):
@@ -705,7 +705,7 @@ def _ray_cells(ctx, present=0.92, visible=0.8, wall=None):
 
 
 def ray_walk(ctx):
-    """func_80025CCC: a ray from a point in the 3x3 cells in any direction."""
+    """WalkRay: a ray from a point in the 3x3 cells in any direction."""
     rng = ctx.rng
     _ray_cells(ctx)
     pos = ctx.scratch(16)
@@ -718,7 +718,7 @@ def ray_walk(ctx):
 
 
 def ray_seen(ctx):
-    """func_80025AE8 / func_80025BC8: a point near the middle cell of the map, the map position of that cell."""
+    """WasTileSeen / WasTileSeenThunk: a point near the middle cell of the map, the map position of that cell."""
     rng = ctx.rng
     _ray_cells(ctx, visible=0.7)
     pos = ctx.scratch(16)
@@ -733,11 +733,11 @@ def ray_seen(ctx):
     col = idx - (row << 7)
     ctx.w16(ctx.sym['D_8006A022'], (row - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
     ctx.w16(ctx.sym['D_8006A020'], (col - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
-    ctx.rets['func_80025AE8'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['WasTileSeen'] = lambda m: m.rng.getrandbits(32)
 
 
 def ray_clear(ctx):
-    """func_80025BE8: cells that are present and visible, with the covered part of their tiles."""
+    """ClearSeenTiles: cells that are present and visible, with the covered part of their tiles."""
     _ray_cells(ctx, present=0.85, visible=0.85)
 
 
@@ -747,11 +747,11 @@ def flag_byte(ctx):
 
 def six_objects(ctx):
     for i in range(6):
-        ctx.w16(ctx.sym['D_8006A1F0'] + 0x11CC * i, ctx.rng.choice([0, 0, 0, 1, 2, 3, ctx.rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['ActorTable'] + 0x11CC * i, ctx.rng.choice([0, 0, 0, 1, 2, 3, ctx.rng.getrandbits(16)]))
 
 
 def axis_vector(ctx):
-    """func_80029750: a vector of three s16 and a result matrix apart from each other."""
+    """BuildSymmetricMatrix: a vector of three s16 and a result matrix apart from each other."""
     rng = ctx.rng
     v = ctx.scratch(8)
     for k in range(3): ctx.w16(v + 2 * k, rng.choice([0, 0x1000, -0x1000, 0x7fff, -0x8000, rng.getrandbits(16), rng.randrange(-4096, 4096)]))
@@ -760,7 +760,7 @@ def axis_vector(ctx):
 
 
 def map_cell_arg(ctx):
-    """func_800303F8 / func_8003178C: a map cell index (s16, with garbage in the upper half, as callers may leave it).
+    """ReleaseCellObject / StartCellLoad: a map cell index (s16, with garbage in the upper half, as callers may leave it).
     The cell array starts at 0x80010000; negative indices put the cell in the unused low RAM, away from the code."""
     rng = ctx.rng
     idx = -rng.randrange(1, 0x1000)
@@ -772,17 +772,17 @@ def map_cell_arg(ctx):
     ctx.w32(0x80010000 + 4 * idx, word)
     # five map units (0x4C bytes) and their count: an unbounded random count would loop past the instruction limit
     sym = ctx.sym
-    ctx.w16(sym['D_8007C75E'], rng.choice([0, 1, 3, 5, 5]))
-    ctx.w16(sym['D_8007C75C'], rng.choice([0, 1, 4, 8, 8]))
+    ctx.w16(sym['MapUnitsInUse'], rng.choice([0, 1, 3, 5, 5]))
+    ctx.w16(sym['WorldObjectCount'], rng.choice([0, 1, 4, 8, 8]))
     if rng.random() < 0.6:                              # a unit that already holds the tile
-        ctx.w16(sym['D_800722A8'] + 0x4C * rng.randrange(0, 5) + 8, tile)
+        ctx.w16(sym['MapUnits'] + 0x4C * rng.randrange(0, 5) + 8, tile)
 
     # results of the stubs: a load slot with its request record, an object index, a free unit index (0xF = none yet)
     slot = ctx.hscratch(0x40)
     ctx.w32(slot + 0x38, ctx.hscratch(0x40))
-    ctx.rets['func_80050364'] = lambda m: 0 if m.rng.random() < 0.05 else slot
-    ctx.rets['func_80030440'] = lambda m: 0xF if m.rng.random() < 0.05 else m.rng.randrange(0, 8)
-    ctx.rets['func_80030638'] = lambda m: m.rng.choice([0xF, 0xF, 0, 1, 2, 3, 4])
+    ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.05 else slot
+    ctx.rets['FindReusableMapObject'] = lambda m: 0xF if m.rng.random() < 0.05 else m.rng.randrange(0, 8)
+    ctx.rets['FindFreeMapUnit'] = lambda m: m.rng.choice([0xF, 0xF, 0, 1, 2, 3, 4])
 
 
 def _small_halfwords(rng, nbytes):
@@ -802,8 +802,8 @@ def _map_world(ctx, ncells=0x600, f02_none=True):
         low = 0xF if rng.random() < 0.5 else rng.randrange(0, 8)
         words.append((rng.getrandbits(16) << 16) | (tile << 4) | low)
     ctx.wbytes(0x80010000 - 4 * ncells, struct.pack('<%dI' % ncells, *words))
-    ctxs = [sym['D_80072428'] + 0x1248 * i for i in range(6)]
-    units = [sym['D_800722A8'] + 0x4C * i for i in range(5)]
+    ctxs = [sym['MapContexts'] + 0x1248 * i for i in range(6)]
+    units = [sym['MapUnits'] + 0x4C * i for i in range(5)]
     for ub in units:
         hdr = ctx.hscratch(0x200)
         ctx.wbytes(hdr, _small_halfwords(rng, 0x200))                                # table record counts stay small
@@ -828,7 +828,7 @@ def _map_world(ctx, ncells=0x600, f02_none=True):
             ctx.w8(ub + 0x40 + k, rng.choice([0xF, 0xF, 0xF] + list(range(8))))
         ctx.w8(ub + 0x48, rng.choice([0, 1, 2, 3, 4, 5, 6, 7]))
     for o in range(8):
-        ob = sym['D_800791D8'] + 0x6A8 * o
+        ob = sym['WorldObjects'] + 0x6A8 * o
         ctx.w16(ob + 0, rng.choice([0x800, 0, 2]))
         ctx.w16(ob + 2, rng.choice([0xFFF, (-rng.randrange(1, ncells - 0x180)) & 0xFFFF] if f02_none else [(-rng.randrange(1, ncells - 0x180)) & 0xFFFF]))
         ctx.w16(ob + 4, rng.choice([0, 1]))
@@ -839,27 +839,27 @@ def _map_world(ctx, ncells=0x600, f02_none=True):
         ctx.wbytes(buf, _small_halfwords(rng, 0x200))
         ctx.w32(ob + 0x66C, buf)
     ctx.w32(sym['D_8007C758'], rng.choice([0x100, 0x80, 0x40, 0x20, 0]))
-    ctx.w16(sym['D_8007C75E'], rng.choice([0, 1, 3, 5, 5]))
-    ctx.w16(sym['D_8007C75C'], rng.choice([0, 1, 4, 8, 8]))
+    ctx.w16(sym['MapUnitsInUse'], rng.choice([0, 1, 3, 5, 5]))
+    ctx.w16(sym['WorldObjectCount'], rng.choice([0, 1, 4, 8, 8]))
     slot = ctx.hscratch(0x40)
     req = ctx.hscratch(0x40)
     ctx.w32(slot + 0x38, req)
     ctx.w16(slot + 0x36, rng.getrandbits(16))
-    ctx.rets['Map_FindMbxCtx'] = lambda m: m.rng.choice([0, 0] + ctxs)
-    ctx.rets['func_8002F86C'] = lambda m: m.rng.choice([0] + ctxs)
-    ctx.rets['func_80050364'] = lambda m: 0 if m.rng.random() < 0.05 else slot
+    ctx.rets['FindMbxContext'] = lambda m: m.rng.choice([0, 0] + ctxs)
+    ctx.rets['PickFreeMapContext'] = lambda m: m.rng.choice([0] + ctxs)
+    ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.05 else slot
     return ctxs, slot, req
 
 
 def map_id_world(ctx):
-    """func_8003027C: object index (upper halfword is ignored) and the world."""
+    """ReleaseMapObject: object index (upper halfword is ignored) and the world."""
     _map_world(ctx)
     rng = ctx.rng
     ctx.args[0] = (rng.getrandbits(16) << 16 if rng.random() < 0.5 else 0) | rng.randrange(0, 8)
 
 
 def map_near_slot(ctx):
-    """func_8002F990: slot whose request is {cell, mask}; neighbours are +-1 and +-128 cells away."""
+    """LoadCellNeighbourContexts: slot whose request is {cell, mask}; neighbours are +-1 and +-128 cells away."""
     ctxs, slot, req = _map_world(ctx)
     rng = ctx.rng
     ctx.args[0] = slot
@@ -868,7 +868,7 @@ def map_near_slot(ctx):
 
 
 def map_grid_slot(ctx):
-    """func_8002FDEC: slot whose request is {_, x, z}; (x + 0..7, z + 0..7) must stay at negative cell indices."""
+    """BindUnitWindowContexts: slot whose request is {_, x, z}; (x + 0..7, z + 0..7) must stay at negative cell indices."""
     ctxs, slot, req = _map_world(ctx)
     rng = ctx.rng
     ctx.args[0] = slot
@@ -877,7 +877,7 @@ def map_grid_slot(ctx):
 
 
 def map_textures_slot(ctx):
-    """Map_Textures_Setup: slot in state 3/5/6/7 with a request that names a context."""
+    """LoadMapTexturesTask: slot in state 3/5/6/7 with a request that names a context."""
     ctxs, slot, req = _map_world(ctx)
     rng = ctx.rng
     ctx.args[0] = slot
@@ -885,11 +885,11 @@ def map_textures_slot(ctx):
     ctx.w16(req + 0, rng.randrange(0, 20))
     ctx.w32(req + 0x20, rng.choice(ctxs))
     ctx.w32(req + 0x2C, rng.getrandbits(8))
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
 
 
 def map_start_load(ctx):
-    """func_8002F0A8: a map id (upper bits ignored) and a file slot from FileIoHandler (sometimes none)."""
+    """StartMapLoad: a map id (upper bits ignored) and a file slot from FileIoHandler (sometimes none)."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     ctx.w32(slot + 0x38, ctx.hscratch(0x40))
@@ -898,10 +898,10 @@ def map_start_load(ctx):
 
 
 def map_mcl(ctx):
-    """MCL_Handler: a palette chunk. The palette count comes from a stub; a negative count shifted left by 9 can
+    """MCLChunkHandler: a palette chunk. The palette count comes from a stub; a negative count shifted left by 9 can
     become a huge positive byte count, which no caller produces (it comes from the file), so keep it small."""
     rng = ctx.rng
-    ctxs = [ctx.sym['D_80072428'] + 0x1248 * i for i in range(6)]
+    ctxs = [ctx.sym['MapContexts'] + 0x1248 * i for i in range(6)]
     data = ctx.hscratch(0x1000)
     ident = ctx.hscratch(8)
     ctx.wbytes(ident, b'MCL' + rng.choice([b'4', b'4', b'1', b'\x00', b'X']) + b'\x00')
@@ -912,14 +912,14 @@ def map_mcl(ctx):
     ctx.w32(arg + 0x1C, dst)
     ctx.w32(arg + 0x20, rng.choice(ctxs))
     ctx.args[0], ctx.args[1], ctx.args[3] = data, ident, arg
-    ctx.rets['func_8004E864'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x10, 0x11, 0x12, 0x20, 0x40, 0x41, 0x100, -1, -5])
+    ctx.rets['ReadLittleEndianU32'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x10, 0x11, 0x12, 0x20, 0x40, 0x41, 0x100, -1, -5])
 
 
 def map_asset_setup(ctx):
-    """Map_MapAssetSetup(unit, obj): the unit's block header (small offsets and counts) and an object buffer."""
+    """ParseMapHeader(unit, obj): the unit's block header (small offsets and counts) and an object buffer."""
     rng, sym = ctx.rng, ctx.sym
-    ub = sym['D_800722A8'] + 0x4C * rng.randrange(0, 5)
-    ob = sym['D_800791D8'] + 0x6A8 * rng.randrange(0, 8)
+    ub = sym['MapUnits'] + 0x4C * rng.randrange(0, 5)
+    ob = sym['WorldObjects'] + 0x6A8 * rng.randrange(0, 8)
     hdr = ctx.hscratch(0x400)
     ctx.wbytes(hdr, _small_halfwords(rng, 0x400))                # table record counts stay small
     for off in range(0, 0x4C, 4):
@@ -938,7 +938,7 @@ def map_asset_setup(ctx):
 
 
 def map_file_found(ctx):
-    """func_8002F074: a file slot whose request names a map id (the callback then calls func_8002EED4)."""
+    """MapFileFoundCallback: a file slot whose request names a map id (the callback then calls SwitchMap)."""
     rng, sym = ctx.rng, ctx.sym
     slot = ctx.hscratch(0x40)
     req = ctx.hscratch(0x40)
@@ -950,9 +950,9 @@ def map_file_found(ctx):
 
 
 def map_chunk_handler(ctx):
-    """MBX_Handler / Map_Handler (data, id, size, arg): arg is a MapArg whose context has a remap table."""
+    """MBXChunkHandler / MapChunkHandler (data, id, size, arg): arg is a MapArg whose context has a remap table."""
     rng, sym = ctx.rng, ctx.sym
-    ctxs = [sym['D_80072428'] + 0x1248 * i for i in range(6)]
+    ctxs = [sym['MapContexts'] + 0x1248 * i for i in range(6)]
     data = ctx.hscratch(0x1200)
     ident = ctx.hscratch(8)
     ctx.wbytes(ident, b'MBX' + rng.choice([b'4', b'4', b'1', b'X']) + b'\x00')
@@ -967,7 +967,7 @@ def map_chunk_handler(ctx):
 
 
 def _map_slot(ctx, obj_field, cell_field, garbage):
-    """Map_Setup / Map_Setup_2: slot in state 3/5/6/7 with a request {object, cell, unit} in the world. The request
+    """LoadMapTask / LoadMapObjectTask: slot in state 3/5/6/7 with a request {object, cell, unit} in the world. The request
     keeps the object index in one field and the cell index (negative, in the low RAM) in another. `garbage`: the
     code masks the object and unit indices to a byte, so the upper bits may be set."""
     ctxs, slot, req = _map_world(ctx, f02_none=False)
@@ -978,26 +978,26 @@ def _map_slot(ctx, obj_field, cell_field, garbage):
     ctx.w32(req + obj_field, rng.randrange(0, 8) | (rng.getrandbits(8) << 8 if garbage and rng.random() < 0.3 else 0))
     ctx.w32(req + cell_field, (-rng.randrange(1, 0x400)) & 0xFFFFFFFF)
     ctx.w32(req + 0x34, rng.randrange(0, 5) | (rng.getrandbits(8) << 8 if garbage and rng.random() < 0.3 else 0))
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff])
 
 
 def map_slot_setup(ctx):
-    """Map_Setup: request f2C = object, f30 = cell."""
+    """LoadMapTask: request f2C = object, f30 = cell."""
     _map_slot(ctx, 0x2C, 0x30, False)
 
 
 def map_slot2_setup(ctx):
-    """Map_Setup_2: request f30 = object, f2C = cell."""
+    """LoadMapObjectTask: request f30 = object, f2C = cell."""
     _map_slot(ctx, 0x30, 0x2C, True)
 
 
 def map_slot_world_only(ctx):
-    """func_800316B8 and friends: only the world."""
+    """UpdateMapFileSlots and friends: only the world."""
     _map_world(ctx)
 
 
 def map_file_slot_bits(ctx):
-    """func_8002EDE8: a file slot whose request holds the map id and the bit number to mark."""
+    """MapFileLoadedCallback: a file slot whose request holds the map id and the bit number to mark."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     req = ctx.hscratch(0x40)
@@ -1008,16 +1008,16 @@ def map_file_slot_bits(ctx):
 
 
 def rotate_stubs(ctx):
-    """func_8002DF6C / func_8002DFE4: the stubs fill what the function reads back. func_8002E494 writes the 9
+    """RotateVectorByAngles / RotateVectorByAnglesAdd: the stubs fill what the function reads back. BuildRotationMatrix writes the 9
     halfwords of the matrix, ApplyMatrix the result vector; both are on the function's stack."""
     def fill(arg, n):
         return lambda m: (m.uc.mem_write(m.reg(4 + arg) & 0x1fffffff, m.rng.randbytes(n)), 0)[1]
-    ctx.rets['func_8002E494'] = fill(1, 18)
+    ctx.rets['BuildRotationMatrix'] = fill(1, 18)
     ctx.rets['ApplyMatrix'] = fill(2, 12)
 
 
 def atan_args(ctx):
-    """func_8002E210(a, b): table lookup D_80064C50[724 * a / b]; callers guarantee 0 <= a <= b and b != 0 (a zero
+    """LookupArctan(a, b): table lookup D_80064C50[724 * a / b]; callers guarantee 0 <= a <= b and b != 0 (a zero
     divisor traps in the original), and a * 724 must not overflow."""
     rng = ctx.rng
     b = rng.choice([1, 2, 3, 100, 0x1000, 0x2D0000, rng.randrange(1, 0x2D0000), rng.randrange(1, 0x7fffffff)])
@@ -1026,7 +1026,7 @@ def atan_args(ctx):
 
 
 def chunk_request(ctx):
-    """IffHandler(data, id, size, arg) of func_8002DD94 / func_8002DDA0 / MTP_Handler: `arg` is a request block that
+    """IffHandler(data, id, size, arg) of StoreSecondWordChunkHandler / StoreFirstWordChunkHandler / MTPChunkHandler: `arg` is a request block that
     stores the data pointer (+0 / +4) or holds a Rect pointer (+0x18)."""
     rng = ctx.rng
     arg = ctx.scratch(0x40)
@@ -1038,7 +1038,7 @@ def chunk_request(ctx):
 
 
 def copy_small(ctx):
-    """Core_CopyTo / memset-like helpers: a small length (0 included) and non-overlapping buffers."""
+    """CopyBytes / memset-like helpers: a small length (0 included) and non-overlapping buffers."""
     rng = ctx.rng
     n = rng.choice([0, 1, 2, 3, 7, 16, 33, rng.randrange(64)])
     a, b = ctx.scratch(64), ctx.scratch(64)
@@ -1046,7 +1046,7 @@ def copy_small(ctx):
 
 
 def ilist_init(ctx):
-    """func_800460DC(list, size, count, slots, entries, init): the slot table is filled with garbage first."""
+    """InitIdList(list, size, count, slots, entries, init): the slot table is filled with garbage first."""
     rng = ctx.rng
     size = rng.choice([0, 1, 2, 7, 64, 0x120, rng.randrange(0x200)])
     count = rng.choice([0, 1, 2, 5, 40, 255, 256, 257, rng.randrange(300)])
@@ -1062,7 +1062,7 @@ def ilist_init(ctx):
 
 
 def ilist_release(ctx):
-    """func_80046190(list, index, fn): the callback is a stub; the slot table is in scratch RAM."""
+    """ReleaseIdListEntry(list, index, fn): the callback is a stub; the slot table is in scratch RAM."""
     rng = ctx.rng
     slots = ctx.scratch(0x220)
     for i in range(0x220):
@@ -1075,7 +1075,7 @@ def ilist_release(ctx):
 
 
 def list_free(ctx):
-    """func_80039750: a model list whose entry pointers live in scratch RAM (random pointers hit code)."""
+    """ClearModelListEntry: a model list whose entry pointers live in scratch RAM (random pointers hit code)."""
     rng = ctx.rng
     lst, tab = ctx.scratch(16), ctx.scratch(0x400)
     ctx.w32(lst + 8, tab)
@@ -1084,7 +1084,7 @@ def list_free(ctx):
 
 
 def list_add(ctx):
-    """Model_AddEntryFunc: entry pointers in scratch RAM, half of the entries already taken, arg -> a value word."""
+    """AddModelListEntry: entry pointers in scratch RAM, half of the entries already taken, arg -> a value word."""
     rng = ctx.rng
     lst, tab, val = ctx.scratch(16), ctx.scratch(0x400), ctx.scratch(16)
     ctx.w32(lst + 8, tab)
@@ -1096,7 +1096,7 @@ def list_add(ctx):
 
 
 def cell_negative(ctx):
-    """func_80032CCC: the cell index is negative so that the cell lies in unused low RAM, not on the code."""
+    """MapCellTypeToByte: the cell index is negative so that the cell lies in unused low RAM, not on the code."""
     rng = ctx.rng
     idx = -rng.randrange(1, 0x3000)
     ctx.w32(0x80010000 + 4 * idx, rng.getrandbits(32))      # the cell itself (the low RAM is all zeros otherwise)
@@ -1110,96 +1110,96 @@ def rec_index(ctx):
 
 
 def word_index(ctx):
-    """func_800433B0: signed halfword index into the table at 0x800629FC, kept inside the data area."""
+    """GetPadLayoutEntry: signed halfword index into the table at 0x800629FC, kept inside the data area."""
     rng = ctx.rng
     v = rng.choice([0, 1, -1, 0x3F, -0x40, rng.randrange(-0x180, 0x400)])
     ctx.args[0] = (v & 0xFFFF) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
 
 
 SETUPS = {
-    'func_80032CCC': cell_negative,
-    'func_8003FBF8': rec_index, 'func_8003FC1C': rec_index, 'func_8003FC38': rec_index,
-    'func_800433B0': word_index,
-    'Model_AddEntryFunc': list_add,
-    'func_80039750': list_free,
-    'func_800460DC': ilist_init,
-    'func_80046190': ilist_release,
-    'Core_CopyTo': copy_small,
-    'func_8003C23C': tex_setup_set,
-    'Texture_Bounds_Handler': tex_bounds,
-    'Texture_CLUT_Handler': tex_clut,
-    'func_8003C654': tex_free,
-    'Texture_Image_Handler': tex_image,
+    'MapCellTypeToByte': cell_negative,
+    'GetSoundEntryFlag2': rec_index, 'GetSoundEntryVolume': rec_index, 'GetSoundEntryPitch': rec_index,
+    'GetPadLayoutEntry': word_index,
+    'AddModelListEntry': list_add,
+    'ClearModelListEntry': list_free,
+    'InitIdList': ilist_init,
+    'ReleaseIdListEntry': ilist_release,
+    'CopyBytes': copy_small,
+    'SetupTextureSet': tex_setup_set,
+    'TextureBoundsHandler': tex_bounds,
+    'TextureClutHandler': tex_clut,
+    'FreeTextureSet': tex_free,
+    'TextureImageHandler': tex_image,
     'TextureHandler': tex_handler,
-    'Texture_GetUnkOffset': tex_shared,
-    'func_8003C7EC': tex_reset,
-    'func_8003C87C': tex_current,
-    'func_8003C940': tex_current,
-    'func_800303F8': map_cell_arg,
-    'func_8002DF6C': rotate_stubs,
-    'func_8002E210': atan_args,
-    'MTP_Handler': chunk_request,
-    'func_8002DD94': chunk_request,
-    'func_8002DDA0': chunk_request,
-    'func_8002DFE4': rotate_stubs,
-    'func_8003027C': map_id_world,
-    'func_8002F0A8': map_start_load,
-    'MCL_Handler': map_mcl,
-    'MBX_Handler': map_chunk_handler,
-    'Map_Handler': map_chunk_handler,
-    'Map_Setup': map_slot_setup,
-    'Map_Setup_2': map_slot2_setup,
-    'func_800316B8': map_slot_world_only,
-    'func_8002EDE8': map_file_slot_bits,
-    'func_8002F074': map_file_found,
-    'Map_MapAssetSetup': map_asset_setup,
-    'func_8002F990': map_near_slot,
-    'func_8002FDEC': map_grid_slot,
-    'Map_Textures_Setup': map_textures_slot,
-    'func_8003178C': map_cell_arg,
-    'func_8003C994': tex_current,
-    'Textures_GetTexPage': tex_letter,
-    'func_8003CB78': tex_name_ptr,
-    'func_8003CB9C': tex_name_ptr,
-    'func_8003ABC4': models_gen,
-    'Model_Handler_2': model_handler_2,
-    'func_8003AFF4': model_handler_wrap,
-    'Model_Handler': model_handler,
-    'Model_Setup': model_setup,
-    'func_8003AB28': model_release,
-    'func_8003ABDC': model_release_all,
-    'func_8003AC80': model_create_32,
-    'func_8003ADEC': model_detach_32,
-    'Models_Setup': models_setup,
-    'func_8004AA24': screen_fx,
-    'func_8002634C': ray_cone,
-    'func_80028E08': flag_byte,
-    'func_800293C0': six_objects,
-    'func_80029750': axis_vector,
-    'func_80025CCC': ray_walk,
-    'func_80025AE8': ray_seen,
-    'func_80025BC8': ray_seen,
-    'func_80025BE8': ray_clear,
-    'func_80028B88': mocap_draw,
-    'func_80029ABC': mocap_skeleton,
-    'func_8002D7B0': display_init,
-    'func_8004B7B4': movie_play,
-    'func_8004C5B0': draw_buffers,
+    'GetTextureOffset': tex_shared,
+    'ResetTextureSet': tex_reset,
+    'SetTextureSetDepth': tex_current,
+    'GetTextureListA': tex_current,
+    'ReleaseCellObject': map_cell_arg,
+    'RotateVectorByAngles': rotate_stubs,
+    'LookupArctan': atan_args,
+    'MTPChunkHandler': chunk_request,
+    'StoreSecondWordChunkHandler': chunk_request,
+    'StoreFirstWordChunkHandler': chunk_request,
+    'RotateVectorByAnglesAdd': rotate_stubs,
+    'ReleaseMapObject': map_id_world,
+    'StartMapLoad': map_start_load,
+    'MCLChunkHandler': map_mcl,
+    'MBXChunkHandler': map_chunk_handler,
+    'MapChunkHandler': map_chunk_handler,
+    'LoadMapTask': map_slot_setup,
+    'LoadMapObjectTask': map_slot2_setup,
+    'UpdateMapFileSlots': map_slot_world_only,
+    'MapFileLoadedCallback': map_file_slot_bits,
+    'MapFileFoundCallback': map_file_found,
+    'ParseMapHeader': map_asset_setup,
+    'LoadCellNeighbourContexts': map_near_slot,
+    'BindUnitWindowContexts': map_grid_slot,
+    'LoadMapTexturesTask': map_textures_slot,
+    'StartCellLoad': map_cell_arg,
+    'GetTextureListB': tex_current,
+    'GetTexturePageIndex': tex_letter,
+    'GetTextureSetFromName': tex_name_ptr,
+    'GetTextureNumberFromName': tex_name_ptr,
+    'NextModelGeneration': models_gen,
+    'ModelChunkHandler2': model_handler_2,
+    'ModelChunkHandlerLarge': model_handler_wrap,
+    'ModelChunkHandler': model_handler,
+    'SetupModel': model_setup,
+    'ReleaseModel': model_release,
+    'ReleaseModelsFromGeneration': model_release_all,
+    'CreateEmptyModelEntries': model_create_32,
+    'DetachModelEntries': model_detach_32,
+    'LoadModelsSubFile': models_setup,
+    'UpdateScreenEffect': screen_fx,
+    'DrawVisibleCells': ray_cone,
+    'ConsumeScriptFlag': flag_byte,
+    'GetActorsActiveMode': six_objects,
+    'BuildSymmetricMatrix': axis_vector,
+    'WalkRay': ray_walk,
+    'WasTileSeen': ray_seen,
+    'WasTileSeenThunk': ray_seen,
+    'ClearSeenTiles': ray_clear,
+    'DrawMocapCharacter': mocap_draw,
+    'BuildBoneMatrices': mocap_skeleton,
+    'InitDoubleBuffer': display_init,
+    'PlayMovie': movie_play,
+    'GetDrawBufferIndex': draw_buffers,
     'LoadScreenHandler': load_screen,
-    'func_8002BC98': main_scene_wait,
-    'Core_MainLoop': main_loop,
-    'Menus_Push': menus_depth,
-    'Menus_Pop': menus_depth,
-    'Overlay_Load': overlay_load,
+    'FinishSceneSetup': main_scene_wait,
+    'MainLoop': main_loop,
+    'PushMenu': menus_depth,
+    'PopMenu': menus_depth,
+    'LoadOverlay': overlay_load,
     'FileIoHandler': fileio_handler,
-    'IFF_Setup': iff_setup,
-    'Strings_Func': strings_func,
-    'func_8002CE7C': message_clear,
-    'func_8002CDB8': message_set,
-    'Mcd_SetupEntry': mcd_setup_entry,
-    'SFX_Handler': sfx_handler,
-    'SFX_AllocSpuMemory': sfx_alloc,
-    'SFX_Setup': sfx_setup,
+    'ParseIffFile': iff_setup,
+    'LoadMessages': strings_func,
+    'ClearMessage': message_clear,
+    'ShowMessageFor': message_set,
+    'OpenMcdEntry': mcd_setup_entry,
+    'SfxChunkHandler': sfx_handler,
+    'AllocSfxSpuMemory': sfx_alloc,
+    'SetupSfx': sfx_setup,
 }
 
 
@@ -1207,22 +1207,22 @@ SETUPS = {
 # {callee: {argument index: byte count}}
 STACK_ARGS = {
     'FileIoHandler': {1: 4},      # the 4 character file name (the original builds it without a terminator)
-    'func_80029830': {0: [(0, 18), (20, 12)], 1: [(0, 18), (20, 12)], 2: 0}, 'func_80029448': {1: 0}, 'func_800294C0': {1: 0}, 'func_80029538': {1: 0}, 'func_800295B0': {3: 0}, 'func_80029750': {2: 0},      # MATRIX results are filled by the stubs
-    'func_8002880C': {1: [(0, 18), (20, 12)]}, 'ScaleMatrixL': {0: [(0, 18), (20, 12)]}, 'func_8002940C': {0: 0},      # MATRIX without its pad
-    'func_80025CCC': {1: [(0, 4), (8, 4)]},      # VECTOR: x and z (y is not set for the outer edge rays)
+    'MultiplyMatricesGte': {0: [(0, 18), (20, 12)], 1: [(0, 18), (20, 12)], 2: 0}, 'BuildRotationMatrixX': {1: 0}, 'BuildRotationMatrixY': {1: 0}, 'BuildRotationMatrixZ': {1: 0}, 'BuildRotationMatrixXYZ': {3: 0}, 'BuildSymmetricMatrix': {2: 0},      # MATRIX results are filled by the stubs
+    'BuildActorPose': {1: [(0, 18), (20, 12)]}, 'ScaleMatrixL': {0: [(0, 18), (20, 12)]}, 'SetIdentityMatrix': {0: 0},      # MATRIX without its pad
+    'WalkRay': {1: [(0, 4), (8, 4)]},      # VECTOR: x and z (y is not set for the outer edge rays)
     'ApplyMatrixLV': {1: 12, 2: 0},      # the result vector is written by the stub (native)
     'ApplyMatrix': {0: 18, 2: 0},      # the matrix (9 halfwords) the function built; the result vector is filled by the stub
-    'Core_Render': {0: [(0, 0x18), (0x1C, 0x24), (0x44, 2), (0x48, 4)]},     # the words RenderReq is filled with
-    'MulMatrix2': {0: 0}, 'func_8002E494': {0: 6, 1: 0},      # a matrix on the stack that the stubs do not fill
-    'IFF_Setup': {2: 2},
-    'Models_AddEntry': {2: 4},                   # pointer to a local pointer variable
-    'CdSearchFile': {0: 0}, 'func_8004C114': {0: 0}, 'func_8004C3D4': {0: 2},     # CdlFILE not filled by the stubs / the stop code
-    'func_8002B8A8': {0: 8, 1: [(0, 3), (4, 3), (8, 3), (12, 3)]},     # rect, rgb of the 4 corners (pad bytes are not set)
-    'func_8003C23C': {2: _tex_records},
+    'RenderPolyCommands': {0: [(0, 0x18), (0x1C, 0x24), (0x44, 2), (0x48, 4)]},     # the words RenderReq is filled with
+    'MulMatrix2': {0: 0}, 'BuildRotationMatrix': {0: 6, 1: 0},      # a matrix on the stack that the stubs do not fill
+    'ParseIffFile': {2: 2},
+    'AddModelEntry': {2: 4},                   # pointer to a local pointer variable
+    'CdSearchFile': {0: 0}, 'StartMovieRead': {0: 0}, 'ReturnTwoCallback': {0: 2},     # CdlFILE not filled by the stubs / the stop code
+    'QueueGouraudQuad': {0: 8, 1: [(0, 3), (4, 3), (8, 3), (12, 3)]},     # rect, rgb of the 4 corners (pad bytes are not set)
+    'SetupTextureSet': {2: _tex_records},
     'sprintf': {0: 0},                           # destination buffer is not initialised yet
     'DrawPrim': {0: (4, 20)},                    # POLY_F4 without its tag (the tag address field is not set)
     'LoadImage': {0: 8},                         # RECT
-    'func_8004C6E8': {0: 8, 1: 3},               # RECT, rgb
+    'FillRectWithColour': {0: 8, 1: 3},               # RECT, rgb
     'SetDefDispEnv': {0: 0}, 'SetDefDrawEnv': {0: 0}, 'PutDispEnv': {0: 0}, 'PutDrawEnv': {0: 0},   # uninitialised env on the stack
 }
 

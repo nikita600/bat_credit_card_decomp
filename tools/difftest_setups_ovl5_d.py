@@ -3,7 +3,7 @@ points and the driver glue); merged by difftest_setups_ovl5.py."""
 from difftest_setups_ovl5 import _state
 from difftest_setups_ovl5_c import _rec, _page
 
-STACK_ARGS = {'DrawPrim': {0: 0x18}, 'func_8002B0A0': {0: 0}, 'func_8002AE54': {0: 0}, 'func_8002B258': {0: 0, 1: 8, 2: 3}}
+STACK_ARGS = {'DrawPrim': {0: 0x18}, 'QueueSpriteWithPageChange': {0: 0}, 'QueueTexturedQuad': {0: 0}, 'QueueFlatQuad': {0: 0, 1: 8, 2: 3}}
 
 STACK_TOP = 0x801F0000
 
@@ -45,15 +45,15 @@ def _big(ctx, strs=None):
     for off in (0x4F8, 0x4FA, 0x508, 0x50A, 0x512, 0x51C, 0x51E, 0x538):
         ctx.w16(st + off, rng.choice([0, 1, 0x40, 0x100, 0x1FF, rng.getrandbits(16)]))
     vt = ctx.hscratch(0x40)
-    for off, name in ((0, 'BcFn00'), (4, 'BcFn04'), (8, 'BcFn08'), (0xC, 'BcFn0C'), (0x14, 'BcFn14'), (0x18, 'BcFn18'),
-                      (0x1C, 'BcFn1C'), (0x20, 'BcFn20'), (0x24, 'BcFn24'), (0x28, 'BcFn28')):
+    for off, name in ((0, 'BatCompFn00'), (4, 'BatCompFn04'), (8, 'BatCompFn08'), (0xC, 'BatCompFn0C'), (0x14, 'BatCompFn14'), (0x18, 'BatCompFn18'),
+                      (0x1C, 'BatCompFn1C'), (0x20, 'BatCompFn20'), (0x24, 'BatCompFn24'), (0x28, 'BatCompFn28')):
         ctx.w32(vt + off, ctx.cb(name))
-    ctx.w32(ctx.sym['D_8001544C'], vt)
-    for n in ('BcFn0C', 'BcFn14', 'BcFn18', 'BcFn1C', 'BcFn20', 'BcFn24', 'BcFn28'):
+    ctx.w32(ctx.sym['ViewerDriverTable'], vt)
+    for n in ('BatCompFn0C', 'BatCompFn14', 'BatCompFn18', 'BatCompFn1C', 'BatCompFn20', 'BatCompFn24', 'BatCompFn28'):
         ctx.rets[n] = (lambda m: m.rng.choice([0, 1, 5, 0x10, 0x11, 0x10000, m.rng.getrandbits(16)]))
-    ctx.rets['BcFn08'] = lambda m: m.rng.choice(strs)
+    ctx.rets['BatCompFn08'] = lambda m: m.rng.choice(strs)
     tbl = ctx.hscratch(0x60)
-    for name_off, nm in ((0x40, 'func_80043390'), (0x44, 'func_8003E814'), (0x48, 'func_8004A720')):
+    for name_off, nm in ((0x40, 'StopXaStreamNow'), (0x44, 'RunCurrentMenuInput'), (0x48, 'IsScreenFxActive')):
         ctx.w32(tbl + name_off, ctx.sym[nm])
     ctx.w32(st + 0x9414, tbl)
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
@@ -64,18 +64,18 @@ def _draw_state(ctx):
     """Ordering table with room on both sides, the primitive buffer, the draw buffer and the texture record."""
     rng = ctx.rng
     ot = ctx.hscratch(0x1200)
-    ctx.w32(ctx.sym['D_8006A08C'], ot + 0x900 if rng.random() < 0.9 else 0)
-    ctx.w32(ctx.sym['D_800D1BA4'], 0 if rng.random() < 0.9 else ot)
+    ctx.w32(ctx.sym['CurrentOrderingTable'], ot + 0x900 if rng.random() < 0.9 else 0)
+    ctx.w32(ctx.sym['SavedOrderingTable'], 0 if rng.random() < 0.9 else ot)
     ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
     ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 255]))
     b = ctx.hscratch(0xC0)
     for off in range(0, 0xC0, 4):
         ctx.w32(b + off, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A090'], b)
+    ctx.w32(ctx.sym['DisplayedBuffer'], b)
     tex = ctx.hscratch(0x800)
     for off in range(0, 0x800, 4):
         ctx.w32(tex + off, rng.getrandbits(32))
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: tex
+    ctx.rets['GetTextureOffset'] = lambda m: tex
     tbl = ctx.sym['D_800D1BAC']
     for off in range(0, 8 * 54, 2):
         ctx.w16(tbl + off, rng.choice([0, 1, 0x10, 0x20, 0x40, 0x60, 0x80, 0xE0, rng.randrange(0, 0x100)]))
@@ -83,7 +83,7 @@ def _draw_state(ctx):
 
 
 def small_btn(ctx):
-    """func_800123B4 / func_80012474 / func_80012534(a, b) with the cursor limits."""
+    """RightButtonHandler / DownButtonHandler / UpButtonHandler(a, b) with the cursor limits."""
     rng = ctx.rng
     st = _state(ctx)
     for off in (0x540, 0x542, 0x544, 0x546):
@@ -96,7 +96,7 @@ def small_btn(ctx):
 
 
 def button(ctx):
-    """func_800125E8(x, y, state, unused, text, flag)."""
+    """DrawButton(x, y, state, unused, text, flag)."""
     rng = ctx.rng
     _zstack(ctx)
     _state(ctx)
@@ -112,7 +112,7 @@ def button(ctx):
 
 
 def button_c(ctx):
-    """func_80012874(x, y, c): c->h4 indexes the name table."""
+    """DrawCommandButton(x, y, c): c->h4 indexes the name table."""
     rng = ctx.rng
     _zstack(ctx)
     _state(ctx)
@@ -123,11 +123,11 @@ def button_c(ctx):
     ctx.w16(c, rng.choice([0, 4, 5]))
     ctx.w16(c + 4, rng.choice([0, 1, 2, 7, 0x10, 0x20]))
     ctx.args[0], ctx.args[1], ctx.args[2] = x, y, c
-    ctx.rets['func_800125E8'] = lambda m: 0
+    ctx.rets['DrawButton'] = lambda m: 0
 
 
 def button_rec(ctx):
-    """func_800128B0 / func_8001292C(x, y, rec, unused)."""
+    """DrawCaptionButton / DrawStretchedButton(x, y, rec, unused)."""
     rng = ctx.rng
     _zstack(ctx)
     _big(ctx)
@@ -139,11 +139,11 @@ def button_rec(ctx):
     ctx.w16(c + 2, rng.choice([0, 1, 2, 5, 0x10]))
     ctx.w16(c + 0x14, rng.choice([0, 1, 0xFFFF, 5]))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = x, y, c, rng.getrandbits(32)
-    ctx.rets['func_800125E8'] = lambda m: 0
+    ctx.rets['DrawButton'] = lambda m: 0
 
 
 def toggle_rec(ctx):
-    """func_800129E0(rec): rec->f14 sometimes already in the list of four."""
+    """ToggleSelectedRecord(rec): rec->f14 sometimes already in the list of four."""
     rng = ctx.rng
     st = _state(ctx)
     r = ctx.hscratch(0x20)
@@ -155,18 +155,18 @@ def toggle_rec(ctx):
 
 
 def pic_slot(ctx):
-    """func_80012A94(data, name) / func_800140CC(data, name)."""
+    """StorePictureSlot(data, name) / StoreSubPictureSlot(data, name)."""
     rng = ctx.rng
     _state(ctx, 0x9430)
     name = ctx.hscratch(0x20)
     ctx.wbytes(name, rng.choice([b'0', b'7', b'299', b'300', b'12', b'x255', b'x0', b'1', b'#17', b'299x', b'x']) + b'\0')
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = name
-    ctx.rets['Core_NumStrToInt'] = lambda m: m.rng.choice([0, 1, 5, 255, 256, 299, 300, 0x10000 + 7, m.rng.getrandbits(8)])
+    ctx.rets['ParseDecimal'] = lambda m: m.rng.choice([0, 1, 5, 255, 256, 299, 300, 0x10000 + 7, m.rng.getrandbits(8)])
 
 
 def upload(ctx):
-    """func_80012B28(x, y, src)."""
+    """DrawPackedPicture32(x, y, src)."""
     rng = ctx.rng
     _zstack(ctx)
     _state(ctx, 0x9430)
@@ -176,7 +176,7 @@ def upload(ctx):
 
 
 def grid(ctx):
-    """func_80012C80(x0, y0, pos): pos points at two s16."""
+    """DrawPictureGrid(x0, y0, pos): pos points at two s16."""
     rng = ctx.rng
     _big(ctx)
     p = ctx.hscratch(8)
@@ -185,11 +185,11 @@ def grid(ctx):
     ctx.args[0] = rng.choice([0, 0x20, 0xFFF0, rng.getrandbits(16)])
     ctx.args[1] = rng.choice([0, 0x20, 0xFFF0, rng.getrandbits(16)])
     ctx.args[2] = p
-    ctx.rets['func_80012B28'] = lambda m: 0
+    ctx.rets['DrawPackedPicture32'] = lambda m: 0
 
 
 def big_pic(ctx):
-    """func_80012DE4(cx, cy, w, h, which)."""
+    """DrawLargePicture(cx, cy, w, h, which)."""
     rng = ctx.rng
     _zstack(ctx)
     st = _big(ctx)
@@ -205,7 +205,7 @@ ONE_ = 4096
 
 
 def sprite_or_model(ctx):
-    """func_80013050(x, y, rec, obj)."""
+    """DrawRecordImage(x, y, rec, obj)."""
     rng = ctx.rng
     _zstack(ctx)
     _state(ctx)
@@ -218,7 +218,7 @@ def sprite_or_model(ctx):
     ctx.args[1] = rng.choice([0, 0x20, 0xFFF0, rng.getrandbits(16)])
     ctx.args[2] = rec
     ctx.args[3] = ctx.hscratch(0x30)
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: ctx.sym['D_800D1BAC']
+    ctx.rets['GetTextureOffset'] = lambda m: ctx.sym['D_800D1BAC']
     ctx.w32(ctx.sym['D_800D3DB8'], rng.getrandbits(32))
 
 
@@ -231,7 +231,7 @@ def has_picture(ctx):
 
 
 def line(ctx):
-    """func_80013200(yp, unused, item, page)."""
+    """DrawRecordListLine(yp, unused, item, page)."""
     rng = ctx.rng
     _zstack(ctx)
     _big(ctx)
@@ -249,16 +249,16 @@ def line(ctx):
     ctx.w16(page + 0x14, rng.getrandbits(16))
     ctx.w8(page + 0xA, rng.choice([0, 0, 0, 1, rng.getrandbits(8)]))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = yp, rng.getrandbits(32), item, page
-    ctx.rets['func_80013180'] = lambda m: m.rng.choice([0, 1, 0x10000])
+    ctx.rets['RecordKindHasPicture'] = lambda m: m.rng.choice([0, 1, 0x10000])
     ctx.rets['func_800BE5E0'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, m.rng.getrandbits(8)])
-    ctx.rets['func_80013050'] = lambda m: 0
+    ctx.rets['DrawRecordImage'] = lambda m: 0
     for i in range(0x100):
         ctx.w8(ctx.sym['D_800D28A0'] + i, rng.getrandbits(8))
     ctx.w32(ctx.sym['D_80071FC4'], rng.choice(_strings(ctx, 2)))
 
 
 def group(ctx):
-    """func_8001372C(rec): rec[5] is the group record."""
+    """LoadRecordGroup(rec): rec[5] is the group record."""
     rng = ctx.rng
     _big(ctx)
     rec = ctx.hscratch(0x20)
@@ -269,11 +269,11 @@ def group(ctx):
         ctx.w32(g + off, rng.getrandbits(32))
     ctx.w16(g, rng.choice([0x2000, 0x2005, 0x4000, 0, 0x23FF, 0x2400, rng.getrandbits(16)]))
     ctx.w16(g + 0xA, rng.choice([0x40, 0, 0x41, 0xFF, rng.getrandbits(16)]))
-    ctx.rets['func_800BED90'] = lambda m: 0 if m.rng.random() < 0.2 else g
+    ctx.rets['GetEventGroup'] = lambda m: 0 if m.rng.random() < 0.2 else g
 
 
 def detail(ctx):
-    """func_800137FC(pidx, a1, a2, rec, mode, arg, sel, extra)."""
+    """DrawRecordDetail(pidx, a1, a2, rec, mode, arg, sel, extra)."""
     rng = ctx.rng
     _zstack(ctx)
     st = _big(ctx)
@@ -283,8 +283,8 @@ def detail(ctx):
         ctx.w32(rec + off, rng.getrandbits(32))
     ctx.w16(rec, rng.choice([0, 0x2000, 0x2008, 0x8000, 0xA008, 0x2000 | (1 << 3), 0x8000 | (1 << 3), rng.getrandbits(16)]))
     ctx.rets['func_800A2930'] = lambda m: m.rng.choice([0, 1, 0x10000])
-    ctx.rets['func_800BEE14'] = lambda m: m.rng.choice([0, 1, 5, 0x3FF, 0x10005])
-    ctx.w32(ctx.sym['D_80069D7C'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.rets['GetEventPositionHalfword'] = lambda m: m.rng.choice([0, 1, 5, 0x3FF, 0x10005])
+    ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w16(st + 0x1E, rng.choice([0, 1, 2]))
     ctx.args[0] = rng.choice([0, 1, 2, 3, 5, 7, 0x10001])
     ctx.args[1] = rng.getrandbits(32)
@@ -294,12 +294,12 @@ def detail(ctx):
     ctx.args[5] = rng.choice([0, 1, 0x40, 0x3F, 0xFF, 0x10001, rng.getrandbits(8)])
     ctx.args[6] = rng.choice([0xFF, 0xFF, 0, 5, 0x100, 0x3FF, 0x10005])
     ctx.args[7] = rng.getrandbits(32)
-    ctx.rets['func_80012C80'] = lambda m: 0
-    ctx.rets['func_80012DE4'] = lambda m: 0
+    ctx.rets['DrawPictureGrid'] = lambda m: 0
+    ctx.rets['DrawLargePicture'] = lambda m: 0
 
 
 def dispatch(ctx):
-    """func_80013F1C(a0, a1, item, page)."""
+    """DrawListItem(a0, a1, item, page)."""
     rng = ctx.rng
     _zstack(ctx)
     _state(ctx)
@@ -312,16 +312,16 @@ def dispatch(ctx):
     page = ctx.hscratch(0x30)
     ctx.w16(page + 0x20, rng.choice([0, 1, 2, 3, 4, 0xFFFF]))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = ctx.hscratch(8), rng.getrandbits(32), item, page
-    for f in ('func_80013200', 'func_800137FC', 'func_80010264'):
+    for f in ('DrawRecordListLine', 'DrawRecordDetail', 'SetButtonCodes'):
         ctx.rets[f] = lambda m: 0
 
 
 def init_ovl(ctx):
-    """func_80014114(a0): the entry point that loads everything."""
+    """InitBatComputer(a0): the entry point that loads everything."""
     rng = ctx.rng
     _zstack(ctx)
     ctx.w16(ctx.sym['D_800D1BA8'], rng.choice([0xFF, 0xFF, 0, 5]))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
     state = ctx.hscratch(0x9430)
     for off in range(0, 0x9430, 4):
         ctx.w32(state + off, rng.getrandbits(32))
@@ -334,36 +334,36 @@ def init_ovl(ctx):
         if m.rng.random() < 0.02:
             return 0
         return state if n == 0 else m.rng.choice(allocs[1:])
-    ctx.rets['Memory_Alloc'] = alloc
-    ctx.rets['func_8004E4EC'] = lambda m: m.rng.choice([1] * 12 + [0, 0x10000])
-    ctx.rets['func_8004E678'] = lambda m: m.rng.choice([1] * 12 + [0, 0x10000])
-    ctx.rets['func_8002CC0C'] = lambda m: m.rng.choice([0] * 14 + [1])
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 1, 0x100, 0x1000] + [0x100] * 10)
-    ctx.rets['Asset_Setup_2'] = lambda m: m.rng.choice([0] * 14 + [1])
+    ctx.rets['AllocMemory'] = alloc
+    ctx.rets['AllocVramRegionMode2'] = lambda m: m.rng.choice([1] * 12 + [0, 0x10000])
+    ctx.rets['AllocVramSlot'] = lambda m: m.rng.choice([1] * 12 + [0, 0x10000])
+    ctx.rets['LoadMessagesByIdKind'] = lambda m: m.rng.choice([0] * 14 + [1])
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 1, 0x100, 0x1000] + [0x100] * 10)
+    ctx.rets['LoadSubFile'] = lambda m: m.rng.choice([0] * 14 + [1])
     vt = ctx.hscratch(0x40)
-    for off, name in ((0, 'BcFn00'), (4, 'BcFn04')):
+    for off, name in ((0, 'BatCompFn00'), (4, 'BatCompFn04')):
         ctx.w32(vt + off, ctx.cb(name))
-    ctx.rets['func_8002DDAC'] = lambda m: vt
-    ctx.w32(ctx.sym['D_80069D7C'], rng.choice([0, 0x200, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.rets['LoadEntryToBuffer'] = lambda m: vt
+    ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x200, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['D_800155D0'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 1, 0x10, rng.getrandbits(16)])
-    ctx.rets['func_80011100'] = lambda m: 0
-    ctx.rets['func_8002C59C'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['func_8004F854'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['func_8003ABC4'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['InitScreen'] = lambda m: 0
+    ctx.rets['NextMessageSerial'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['NextMemorySerial'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['NextModelGeneration'] = lambda m: m.rng.getrandbits(8)
 
 
 def exit_ovl(ctx):
     rng = ctx.rng
     _big(ctx)
-    ctx.w32(ctx.r32(ctx.sym['D_800159A0']), rng.getrandbits(32))
-    ctx.w16(ctx.r32(ctx.sym['D_800159A0']) + 4, rng.getrandbits(16))
-    ctx.w16(ctx.r32(ctx.sym['D_800159A0']) + 6, rng.getrandbits(16))
+    ctx.w32(ctx.r32(ctx.sym['BatCompStateBlock']), rng.getrandbits(32))
+    ctx.w16(ctx.r32(ctx.sym['BatCompStateBlock']) + 4, rng.getrandbits(16))
+    ctx.w16(ctx.r32(ctx.sym['BatCompStateBlock']) + 6, rng.getrandbits(16))
 
 
 def frame(ctx):
-    """func_8001474C(): the per frame update."""
+    """UpdateBatComputer(): the per frame update."""
     rng = ctx.rng
     st = _big(ctx)
     ctx.w16(st + 0x4DC, rng.choice([0, 1]))
@@ -378,24 +378,24 @@ def frame(ctx):
     ctx.w16(ctx.sym['D_800159B2'], rng.choice([0, 0, 1, 3]))
     ctx.w16(ctx.sym['D_800159B0'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_8001661C'], rng.getrandbits(16))
-    ctx.rets['func_8003EC9C'] = lambda m: m.rng.choice([ctx.sym['D_800157DC'], 0x80100000, 0])
+    ctx.rets['GetCurrentMenu'] = lambda m: m.rng.choice([ctx.sym['D_800157DC'], 0x80100000, 0])
 
 
 def ovl4_call(ctx):
-    """func_80014A18(a, b) / func_80014AAC() / func_80014AEC(a, b): the table of the minigame overlay."""
+    """StartMinigame(a, b) / CallMinigameUpdate() / CallMinigameExit(a, b): the table of the minigame overlay."""
     rng = ctx.rng
     _big(ctx)
     tbl = ctx.hscratch(0x60)
-    for off, nm in ((0x40, 'func_80043390'), (0x44, 'func_8003E814'), (0x48, 'func_8004A720')):
+    for off, nm in ((0x40, 'StopXaStreamNow'), (0x44, 'RunCurrentMenuInput'), (0x48, 'IsScreenFxActive')):
         ctx.w32(tbl + off, ctx.sym[nm])
-    ctx.rets['func_8002DDAC'] = lambda m: 0 if m.rng.random() < 0.3 else tbl
+    ctx.rets['LoadEntryToBuffer'] = lambda m: 0 if m.rng.random() < 0.3 else tbl
     if len(ctx.args) >= 2:
         ctx.args[0] = rng.getrandbits(32)
         ctx.args[1] = rng.getrandbits(32)
 
 
 def message(ctx):
-    """func_80014B48() / func_80014BA4(a) / func_80014C5C(a)."""
+    """ShowSlotLineMessage() / ShowDriverMessage(a) / RunDriverAction(a)."""
     rng = ctx.rng
     st = _big(ctx)
     ctx.w16(st + 0x4DE, rng.choice([0xFFFF, 0, 1, 7]))
@@ -403,7 +403,7 @@ def message(ctx):
     if ctx.args:
         ctx.args[0] = rng.choice([0, 1, 0x11, 0x10, 5, rng.getrandbits(16)])
     ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
-    ctx.rets['func_80010EE0'] = lambda m: 0
+    ctx.rets['ShowLine'] = lambda m: 0
 
 
 def _fmt(ctx):
@@ -417,7 +417,7 @@ def clear_flag(ctx):
 
 
 def page_fn(ctx):
-    """func_80014CE8(page)."""
+    """ConfirmPageHandler(page)."""
     rng = ctx.rng
     st = _big(ctx)
     _zstack(ctx)
@@ -435,12 +435,12 @@ def page_fn(ctx):
     ctx.w32(ctx.sym['D_80071E24'], _fmt(ctx))
     ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
     ctx.args[0] = page
-    for n in ('BcFn18', 'BcFn1C'):
+    for n in ('BatCompFn18', 'BatCompFn1C'):
         ctx.rets[n] = (lambda m: m.rng.choice([0, 0, 1, 0x10000, 5]))
 
 
 def choice_fn(ctx):
-    """func_80014FBC(item, page) / func_80015148(item)."""
+    """ConfirmItemChosen(item, page) / GameSlotSelected(item)."""
     rng = ctx.rng
     st = _big(ctx)
     _zstack(ctx)
@@ -452,62 +452,62 @@ def choice_fn(ctx):
     ctx.w16(ctx.sym['D_80082B46'], 0xFFFF if rng.random() < 0.7 else rng.getrandbits(16))
     ctx.rets['@held_free_after'] = rng.choice([1, 2, 3, 5])
     ctx.rets['VSync'] = lambda m: 0
-    ctx.rets['func_80014C5C'] = lambda m: 0
-    ctx.rets['func_80014BA4'] = lambda m: 0
+    ctx.rets['RunDriverAction'] = lambda m: 0
+    ctx.rets['ShowDriverMessage'] = lambda m: 0
 
 
 def pads(ctx):
-    """func_80015250()."""
+    """PollControllersForMenu()."""
     rng = ctx.rng
     _big(ctx)
     ctx.w16(ctx.sym['D_80015654'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80015670'], rng.getrandbits(16))
-    ctx.rets['BcFn1C'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 5])
+    ctx.rets['BatCompFn1C'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 5])
 
 
 def load_menu(ctx):
-    """func_80015370()."""
+    """LoadMenuDataFile()."""
     rng = ctx.rng
     st = _big(ctx)
     ctx.w32(st + 0x550, rng.choice([0, 0, 0x80123456]))
-    ctx.rets['Asset_Setup_2'] = lambda m: m.rng.choice([0, 0, 0, 1])
+    ctx.rets['LoadSubFile'] = lambda m: m.rng.choice([0, 0, 0, 1])
 
 
 SETUPS = {
-    'func_800123B4': small_btn,
-    'func_80012474': small_btn,
-    'func_80012534': small_btn,
-    'func_800125E8': button,
-    'func_80012874': button_c,
-    'func_800128B0': button_rec,
-    'func_8001292C': button_rec,
-    'func_800129E0': toggle_rec,
-    'func_80012A94': pic_slot,
-    'func_800140CC': pic_slot,
-    'func_80012B28': upload,
-    'func_80012C80': grid,
-    'func_80012DE4': big_pic,
-    'func_80013050': sprite_or_model,
-    'func_80013180': has_picture,
-    'func_80013200': line,
-    'func_8001372C': group,
-    'func_800137FC': detail,
-    'func_80013F1C': dispatch,
-    'func_80014114': init_ovl,
-    'func_8001464C': exit_ovl,
-    'func_8001474C': frame,
-    'func_800149DC': lambda ctx: ctx.w16(ctx.sym['D_800D1BA8'], ctx.rng.getrandbits(16)),
-    'func_80014A18': ovl4_call,
-    'func_80014AAC': ovl4_call,
-    'func_80014AEC': ovl4_call,
-    'func_80014B48': message,
-    'func_80014BA4': message,
-    'func_80014C4C': clear_flag,
-    'func_80014C5C': message,
-    'func_80014CE8': page_fn,
-    'func_80014FBC': choice_fn,
-    'func_80015148': choice_fn,
-    'func_80015250': pads,
-    'func_80015348': lambda ctx: None,
-    'func_80015370': load_menu,
+    'RightButtonHandler': small_btn,
+    'DownButtonHandler': small_btn,
+    'UpButtonHandler': small_btn,
+    'DrawButton': button,
+    'DrawCommandButton': button_c,
+    'DrawCaptionButton': button_rec,
+    'DrawStretchedButton': button_rec,
+    'ToggleSelectedRecord': toggle_rec,
+    'StorePictureSlot': pic_slot,
+    'StoreSubPictureSlot': pic_slot,
+    'DrawPackedPicture32': upload,
+    'DrawPictureGrid': grid,
+    'DrawLargePicture': big_pic,
+    'DrawRecordImage': sprite_or_model,
+    'RecordKindHasPicture': has_picture,
+    'DrawRecordListLine': line,
+    'LoadRecordGroup': group,
+    'DrawRecordDetail': detail,
+    'DrawListItem': dispatch,
+    'InitBatComputer': init_ovl,
+    'ExitBatComputer': exit_ovl,
+    'UpdateBatComputer': frame,
+    'ApplyPendingSpawnKind': lambda ctx: ctx.w16(ctx.sym['D_800D1BA8'], ctx.rng.getrandbits(16)),
+    'StartMinigame': ovl4_call,
+    'CallMinigameUpdate': ovl4_call,
+    'CallMinigameExit': ovl4_call,
+    'ShowSlotLineMessage': message,
+    'ShowDriverMessage': message,
+    'ClearSlotFlag': clear_flag,
+    'RunDriverAction': message,
+    'ConfirmPageHandler': page_fn,
+    'ConfirmItemChosen': choice_fn,
+    'GameSlotSelected': choice_fn,
+    'PollControllersForMenu': pads,
+    'OpenControllerMenu': lambda ctx: None,
+    'LoadMenuDataFile': load_menu,
 }

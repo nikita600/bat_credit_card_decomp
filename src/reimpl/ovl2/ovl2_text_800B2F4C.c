@@ -4,11 +4,11 @@
 
 // 0x800B2F4C
 /* Counts down the "hit" timer of an object's slot: finds the object's slot in the list D_800D2AB8, and by the kind
- * (ObjVisible) decrements byte 7 of its block for kind 1; otherwise byte 6, and for the kinds 6 and 8 also the global
+ * (GetObjectVisibility) decrements byte 7 of its block for kind 1; otherwise byte 6, and for the kinds 6 and 8 also the global
  * counters D_800D2900 / D_800D28FF (each stops at 0). */
 void func_800B2F4C(void *p)
 {
-    FileSlot *s = func_80050740(D_800D2AB8);
+    FileSlot *s = RewindListCursor(D_800D2AB8);
     u8 *o;
     u8 k;
     u8 *cnt;
@@ -17,7 +17,7 @@ void func_800B2F4C(void *p)
         return;
     }
     o = (u8 *)FLD32(s, 0x38);
-    k = ObjVisible(p);
+    k = GetObjectVisibility(p);
     if (k == 1) {
         if (o[7] != 0) {
             o[7]--;
@@ -43,12 +43,12 @@ void func_800B2F4C(void *p)
 /* Counts up the timer of an object's slot (the counterpart of func_800B2F4C): byte 7 of the block for kind 1, else byte 6. */
 void func_800B3018(void *p)
 {
-    FileSlot *s = func_80050740(D_800D2AB8);
+    FileSlot *s = RewindListCursor(D_800D2AB8);
     u8 *o;
 
     if (s != NULL) {
         o = (u8 *)FLD32(s, 0x38);
-        if ((u8)ObjVisible(p) == 1) {
+        if ((u8)GetObjectVisibility(p) == 1) {
             o[7]++;
         } else {
             o[6]++;
@@ -57,9 +57,9 @@ void func_800B3018(void *p)
 }
 
 // 0x800B3094
-/* Finds the object in the list D_800D2ABC that is closest to the given slot's object (func_800AB7E0 distance) and returns
- * the closest one that is also within 0x2800 units, nearer than the best so far in the plane (func_8002E420) and has a free
- * line (func_800C3010 with 0xF74); *out receives the plain closest object (distance < 0x1600). */
+/* Finds the object in the list VisibleObjectList that is closest to the given slot's object (GetApproxDistanceXZ distance) and returns
+ * the closest one that is also within 0x2800 units, nearer than the best so far in the plane (GetSVectorDistance) and has a free
+ * line (IsFacingWithinLimit with 0xF74); *out receives the plain closest object (distance < 0x1600). */
 FileSlot *func_800B3094(FileSlot *slot, FileSlot **out)
 {
     s32 *me = (s32 *)FLD32(slot, 0x38);
@@ -72,14 +72,14 @@ FileSlot *func_800B3094(FileSlot *slot, FileSlot **out)
     FileSlot *s;
 
     *out = NULL;
-    for (s = func_80050740(D_800D2ABC); s != NULL; s = func_80050758(D_800D2ABC)) {
+    for (s = RewindListCursor(VisibleObjectList); s != NULL; s = AdvanceListCursor(VisibleObjectList)) {
         s32 *other = (s32 *)FLD32(s, 0x38);
         int d;
 
         if (other == me) {
             continue;
         }
-        d = func_800AB7E0(other, me);
+        d = GetApproxDistanceXZ(other, me);
         if (d < bestAny) {
             bestAny = d;
             *out = s;
@@ -90,9 +90,9 @@ FileSlot *func_800B3094(FileSlot *slot, FileSlot **out)
             diff[0] = me[0] - other[0];
             diff[1] = me[1] - other[1];
             diff[2] = me[2] - other[2];
-            r = func_8002E420(zero, diff, sub);
+            r = GetSVectorDistance(zero, diff, sub);
             if (r < bestSee) {
-                if ((u16)func_800C3010(me, other, 0xF74) != 0) {
+                if ((u16)IsFacingWithinLimit(me, other, 0xF74) != 0) {
                     res = s;
                     bestSee = r;
                 }
@@ -103,21 +103,21 @@ FileSlot *func_800B3094(FileSlot *slot, FileSlot **out)
 }
 
 // 0x800B31FC
-/* Sets or clears bit 0 of the halfword 0x116 of the first object of the list D_800D2ABC: set for the difficulty
- * D_800D28C8 & 3 == 1, or == 2 in a round other than 2, or when the object kind (ObjVisible) is 6, 2 or 8. */
+/* Sets or clears bit 0 of the halfword 0x116 of the first object of the list VisibleObjectList: set for the difficulty
+ * EffectModeBits & 3 == 1, or == 2 in a round other than 2, or when the object kind (GetObjectVisibility) is 6, 2 or 8. */
 void func_800B31FC(void)
 {
-    FileSlot *s = func_80050740(D_800D2ABC);
+    FileSlot *s = RewindListCursor(VisibleObjectList);
     u8 *o;
     int r;
 
     if (s == NULL) {
         return;
     }
-    r = D_800D28C8[0] & 3;
+    r = EffectModeBits[0] & 3;
     o = (u8 *)FLD32(s, 0x38);
-    if ((r == 2 && D_800D28C3[0] != 2) || (r != 2 && r == 1) || (u8)ObjVisible(o) == 6 || (u8)ObjVisible(o) == 2 ||
-        (u8)ObjVisible(o) == 8) {
+    if ((r == 2 && AreaVariant[0] != 2) || (r != 2 && r == 1) || (u8)GetObjectVisibility(o) == 6 || (u8)GetObjectVisibility(o) == 2 ||
+        (u8)GetObjectVisibility(o) == 8) {
         FLD16(o, 0x116) |= 1;
     } else {
         FLD16(o, 0x116) &= 0xFFFE;
@@ -126,7 +126,7 @@ void func_800B31FC(void)
 
 // 0x800B32D4
 /* Tests the map cell next to a position in the direction dir (0, 2, 4, 6): the position / 0x8000 * 0x40 is shifted by
- * the direction's offsets, func_800337C8 returns the block there; returns 1 when the block type (byte 3) is 0xD3, or 0xF3
+ * the direction's offsets, GetObjectRecordAtPos returns the block there; returns 1 when the block type (byte 3) is 0xD3, or 0xF3
  * with `flag` set, else 0 (also for odd directions). */
 u16 func_800B32D4(u32 dir, s32 *pos, u32 flag)
 {
@@ -155,7 +155,7 @@ u16 func_800B32D4(u32 dir, s32 *pos, u32 flag)
     default:
         return 0;
     }
-    r = (u8 *)func_800337C8(x, z);
+    r = (u8 *)GetObjectRecordAtPos(x, z);
     if (r == NULL) {
         return 0;
     }
@@ -214,10 +214,10 @@ u32 func_800B3448(u8 *buf, s32 *pos)
 }
 
 // 0x800B3560
-/* Places a freshly picked object on a free spot: func_800B292C finds the position (sp+0x10) and the angle (sp+0x20); then
+/* Places a freshly picked object on a free spot: PickVehicleSpawnPoint finds the position (sp+0x10) and the angle (sp+0x20); then
  * the object block gets state 0x1D in its slot, the start values from the kind table D_800D2B3A (speed 'x << 9 / 20 << 12'),
- * the position and angle, the model index from func_8002E6AC and cleared timers, runs the set-up calls (func_80090448,
- * func_800AEADC, func_800ABDEC) and finally the ground height at that position. */
+ * the position and angle, the model index from AngleToDirectionNumber and cleared timers, runs the set-up calls (RegisterActorInCell,
+ * ComputeVehicleSidePoints, TestObjectCollisions) and finally the ground height at that position. */
 void func_800B3560(FileSlot *s1, Fsm *unused)
 {
     s32 pos[3];
@@ -226,7 +226,7 @@ void func_800B3560(FileSlot *s1, Fsm *unused)
     u8 k;
     int v1, t, r;
 
-    if ((u16)func_800B292C(pos, (s16 *)aux, 1) == 0) {
+    if ((u16)PickVehicleSpawnPoint(pos, (s16 *)aux, 1) == 0) {
         return;
     }
     *(u16 *)((u8 *)s1 + 0x32) = 0x1D;
@@ -253,7 +253,7 @@ void func_800B3560(FileSlot *s1, Fsm *unused)
     FLD16(o, 0x22) = (u16)-8;
     FLD16(o, 0x12) = *(u16 *)&aux[0];
     FLD32(o, 8) = pos[2];
-    r = func_8002E6AC((s16)aux[0]);
+    r = AngleToDirectionNumber((s16)aux[0]);
     o[0x109] = r;
     o[0x10A] = r;
     FLD16(o, 0x38) = 0;
@@ -264,11 +264,11 @@ void func_800B3560(FileSlot *s1, Fsm *unused)
     FLD16(o, 0x11C) = FLD16(o, 0x12);
     FLD16(o, 0x118) = FLD16(o, 0x12);
     o[0x108] = o[0x109];
-    Debug_Info_ovl2(NULL, (Actor *)o, D_8008ED10);
+    LookupActorCell(NULL, (Actor *)o, D_8008ED10);
     func_80090448_2((Actor *)o, 0xB);
-    func_800AEADC(o, o);
-    func_800ABDEC(s1, 0);
-    FLD32(o, 4) = func_800338DC((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
+    ComputeVehicleSidePoints(o, o);
+    TestObjectCollisions(s1, 0);
+    FLD32(o, 4) = GetMessageVerticalOffset((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
 }
 
 // 0x800B36EC
@@ -278,7 +278,7 @@ u32 func_800B36EC(u8 *o)
     u8 k = o[0xDD];
 
     if (k < 7) {
-        func_80040CB0(D_800D135C[k], &D_800D2DB0);
+        StartMusic(D_800D135C[k], &D_800D2DB0);
         return 1;
     }
     return 0;
@@ -302,12 +302,12 @@ void func_800B3740(FileSlot *slot, u32 flag)
         return;
     }
     o = (u8 *)FLD32(target, 0x38);
-    if ((u16)flag != 1 && (u8)ObjVisible(o) != 1) {
+    if ((u16)flag != 1 && (u8)GetObjectVisibility(o) != 1) {
         return;
     }
     a2 = FLD16(o, 0xE4) == 0x26 ? 5 : 3;
     if (D_800D29A8[0] & 2) {
-        FileSlot *q = (FileSlot *)FLD32(FLD32(D_800D26F8[0], 0x38), 0x4C);
+        FileSlot *q = (FileSlot *)FLD32(FLD32(CurrentScene[0], 0x38), 0x4C);
 
         if (q != NULL) {
             func_800C8E50(q, NULL, a2, 5);
@@ -331,18 +331,18 @@ void func_800B3804(Actor *a)
 void func_800B3858(void)
 {
     if (D_800D138C != 0) {
-        func_80050814(D_800D2AA8[0], (void *)D_800D138C);
+        UnlinkSlot(D_800D2AA8[0], (void *)D_800D138C);
         D_800D138C = 0;
     }
 }
 
 // 0x800B38A4
-/* Draws / updates the helper object D_800D138C (func_800B48AC, then func_8003B7B4 with 0) when it exists. */
+/* Draws / updates the helper object D_800D138C (func_800B48AC, then StartShapeEffect with 0) when it exists. */
 void func_800B38A4(void)
 {
     if (D_800D138C != 0) {
         func_800B48AC((void *)FLD32(D_800D138C, 0x38));
-        func_8003B7B4((u8 *)FLD32(D_800D138C, 0x38), 0);
+        StartShapeEffect((u8 *)FLD32(D_800D138C, 0x38), 0);
     }
 }
 
@@ -352,7 +352,7 @@ void func_800B38A4(void)
  * speeds are cleared; the slot is put into the list D_800D2AA8. Returns the slot or NULL. */
 u32 func_800B38FC(Actor *a)
 {
-    FileSlot *s1 = func_80050364((FileCb)func_800B4FD8, 0x65C);
+    FileSlot *s1 = AllocFileSlot((FileCb)func_800B4FD8, 0x65C);
     u8 *o;
     u32 v;
 
@@ -378,7 +378,7 @@ u32 func_800B38FC(Actor *a)
         FLD32(o, 0x34) = (u32)a;
         FLD16(o, 0x658) = 0;
         FLD32(o, 0x30) = v;
-        func_80050780(D_800D2AA8, s1);
+        InsertSlotAtFront(D_800D2AA8, s1);
     }
     return (u32)s1;
 }
@@ -389,7 +389,7 @@ u32 func_800B38FC(Actor *a)
  * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
 void func_800B39E8(u32 id, u32 *a1, u32 *a2, u32 *a3)
 {
-    u8 *s0 = (u8 *)FLD32(D_800D26F8[0], 0x38);
+    u8 *s0 = (u8 *)FLD32(CurrentScene[0], 0x38);
     u8 *m;
     int cond;
 
@@ -399,11 +399,11 @@ void func_800B39E8(u32 id, u32 *a1, u32 *a2, u32 *a3)
         cond = id == FLD32(D_800D138C, 0x38);
     }
     if ((u16)cond != 0) {
-        m = (u8 *)Models_GetEntry(0);
+        m = (u8 *)GetModelEntry(0);
         *a1 = FLD32(m, 0x10);
         *a2 = FLD32(m, 0x14);
     } else {
-        m = (u8 *)Models_GetEntry(6);
+        m = (u8 *)GetModelEntry(6);
         *a1 = FLD32(s0, 0x68) + 0x20;
         *a2 = FLD32(s0, 0x68) + 0x5E8;
     }
@@ -420,7 +420,7 @@ u32 func_800B3ACC(u8 *o)
 {
     u16 *t1, *t2;
     u8 *m;
-    u8 *s0 = (u8 *)FLD32(D_800D26F8[0], 0x38);
+    u8 *s0 = (u8 *)FLD32(CurrentScene[0], 0x38);
     int i0, i1, i2, i3, i4, i5;
 
 #define PX(i) t1[(i) * 2]
@@ -467,7 +467,7 @@ u32 func_800B3ACC(u8 *o)
         ang[1] = FLD16(s4, 0x3A);
         ang[0] = (-(int)FLD16(s4, 0x38)) & 0xFFF;
         ang[2] = FLD16(s4, 0x3C);
-        func_8002E494(ang, &mat);
+        BuildRotationMatrix(ang, &mat);
         for (i = 0; i < 7; i++) {
             ApplyMatrixSV(&mat, o + 0x38 + i * 8, o + 0x38 + i * 8);
             FLD16(o + i * 8, 0x3C) = FLD16(o + i * 8, 0x3C) - (s16)FLD16(FLD32(s4, 0x34), 0x20) / 6;
@@ -480,7 +480,7 @@ u32 func_800B3ACC(u8 *o)
 }
 
 // 0x800B3E90
-/* Angle of the second vector (halfwords 0x60..0x64) as seen from the first (0x40..0x44) via func_8002E3B4, plus the angle at
+/* Angle of the second vector (halfwords 0x60..0x64) as seen from the first (0x40..0x44) via GetDirectionAngleXZ, plus the angle at
  * 0x12 of the block at 0x34 and 0x400, masked to 12 bits. */
 u32 func_800B3E90(u8 *o)
 {
@@ -522,8 +522,8 @@ u16 func_800B3F18(u8 *o)
 }
 
 // 0x800B3FA8
-/* Builds the 7 x 6 quad list of the player's cloth / cape mesh in the object block: for the difficulty D_800D28C8 & 3
- * (0, 1, 2; 3 = nothing) and the round D_800D28C3 it picks a colour index table from D_800D1374 and the base value of the
+/* Builds the 7 x 6 quad list of the player's cloth / cape mesh in the object block: for the difficulty EffectModeBits & 3
+ * (0, 1, 2; 3 = nothing) and the round AreaVariant it picks a colour index table from D_800D1374 and the base value of the
  * byte 0x65A (100, 55, 80; two less with the player flag bit 2); every quad record (12 bytes at 0x1F8) gets four vertex
  * indices (mirrored order for the second half of a row), the colour byte from the table, then the 8 x 7 height table at
  * 0x498 is filled with a V shaped profile. */
@@ -533,12 +533,12 @@ u16 func_800B3FA8(void *obj)
     u16 n = func_800B3F18(o);
     u8 *tab;
     u32 t1, a1;
-    int round = D_800D28C3[0];
+    int round = AreaVariant[0];
 
     if (n == 0) {
         return 0;
     }
-    switch (D_800D28C8[0] & 3) {
+    switch (EffectModeBits[0] & 3) {
     case 0:
         tab = (u8 *)D_800D1374[round == 2 ? 3 : 0];
         o[0x65A] = 100;
@@ -554,7 +554,7 @@ u16 func_800B3FA8(void *obj)
     default:
         return 0;
     }
-    if (FLD32(FLD32(D_800D26F8[0], 0x38), 0x58) & 4) {
+    if (FLD32(FLD32(CurrentScene[0], 0x38), 0x58) & 4) {
         o[0x65A] -= 2;
     }
     for (t1 = 0; (u8)t1 < 7; t1++) {
@@ -655,12 +655,12 @@ u32 func_800B42F0(u8 *o, s16 *v)
 }
 
 // 0x800B4384
-/* Pulls the point dst towards src when it is further away than `dist` (func_8002E420 gives the distance and the difference):
+/* Pulls the point dst towards src when it is further away than `dist` (GetSVectorDistance gives the distance and the difference):
  * moves it along the difference by (distance - dist) / distance. */
 void func_800B4384(u16 *dst, s16 *src, u32 dist)
 {
     s16 diff[3];
-    int r = func_8002E420(src, (s16 *)dst, diff);
+    int r = GetSVectorDistance(src, (s16 *)dst, diff);
     int k;
 
     if ((int)(dist & 0xFFFF) < r) {
@@ -728,7 +728,7 @@ u32 func_800B44EC(u8 *o, s16 *v)
 void func_800B46F0(u8 *o, u8 *player)
 {
     u8 *p = (u8 *)FLD32(player, 0x68);
-    u8 *m = (u8 *)Models_GetEntry(6);
+    u8 *m = (u8 *)GetModelEntry(6);
     s16 *idx = (s16 *)FLD32(m, 0x18);
     s16 i;
     s16 v[3];
@@ -748,7 +748,7 @@ void func_800B46F0(u8 *o, u8 *player)
  * 0x14 minus a sixth of the halfword at 0x20 of the entry. */
 void func_800B47B4(u8 *o)
 {
-    u8 *m = (u8 *)Models_GetEntry(0);
+    u8 *m = (u8 *)GetModelEntry(0);
     s16 *idx = (s16 *)FLD32(m, 0x18);
     s16 i;
     s16 v[3];
@@ -771,7 +771,7 @@ void func_800B47B4(u8 *o)
  * moved: sideways by the wind (D_800D2DD0 is a wandering phase advanced by a random step each frame), downwards by the node weight
  * (halfword 0x498), pulled in x by its distance to the previous row, swinging by the wave table when the object moves, clamped by the
  * player flags 4 / 2 (his state) and finally constrained to the previous row by func_800B4384 (distance = byte +0x65A). When the
- * object moved it sometimes plays the sound func_80042354. Does nothing while the halfword at +0x658 is zero. */
+ * object moved it sometimes plays the sound PlayRandomSoundFromTable. Does nothing while the halfword at +0x658 is zero. */
 void func_800B48AC(void *obj)
 {
     u8 *b = (u8 *)obj;
@@ -789,7 +789,7 @@ void func_800B48AC(void *obj)
         return;
     }
     par = (u8 *)FLD32(b, 0x34);
-    pl = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+    pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     FLD16(b, 0x28) = FLD16(par, 0x28);
     FLD16(b, 0x2A) = FLD16(par, 0x2A);
     FLD32(b, 0x2C) = FLD32(par, 0x2C);
@@ -810,13 +810,13 @@ void func_800B48AC(void *obj)
     for (row = 1; row < 8; row++) {
         for (col = 0; col < 7; col++) {
             node = b + (row * 7 + col) * 8 + 0x38;
-            func_8002DF6C(ang, (s16 *)node, (s16 *)node);
+            RotateVectorByAngles(ang, (s16 *)node, (s16 *)node);
         }
     }
     ang[0] = 0;
     ang[2] = 0;
     ang[1] = 0x1000 - FLD16(par, 0x12);
-    func_8002DF6C(ang, d, rv);
+    RotateVectorByAngles(ang, d, rv);
     for (row = 1; row < 8; row++) {
         for (col = 0; col < 7; col++) {
             node = b + (row * 7 + col) * 8 + 0x38;
@@ -836,14 +836,14 @@ void func_800B48AC(void *obj)
     } else {
         func_800B46F0(b, pl);
     }
-    rnd = func_8004F924() & 0xFFFF;
+    rnd = GetRandomNumber() & 0xFFFF;
     D_800D2DD0 = D_800D2DD0 + (rnd % 420) + 0x1A4;
     {
         s32 yaw = (s16)FLD16(b, 0x12);
         s32 v20 = (s16)FLD16(par, 0x20);
         s32 v24 = (s16)FLD16(par, 0x24);
-        s32 cs = D_80062C50[(yaw + 0x400) & 0xFFF];
-        s32 sn = D_80062C50[yaw & 0xFFF];
+        s32 cs = SineTable[(yaw + 0x400) & 0xFFF];
+        s32 sn = SineTable[yaw & 0xFFF];
 
         wind[0][0] = (u32)(v20 * cs - v24 * sn) >> 11;
         wind[1][0] = (u32)(v20 * sn + v24 * cs) >> 11;
@@ -876,10 +876,10 @@ void func_800B48AC(void *obj)
             if ((d[0] != 0 || d[2] != 0) && (s16)dz >= 0x15) {
                 s32 w1, w2, w3;
 
-                w1 = D_80062C50[(((s16)FLD16(node, 0) + fp) * 3) & 0xFFF];
-                w2 = D_80062C50[(((s16)FLD16(node, 4) + fp) * 3) & 0xFFF];
+                w1 = SineTable[(((s16)FLD16(node, 0) + fp) * 3) & 0xFFF];
+                w2 = SineTable[(((s16)FLD16(node, 4) + fp) * 3) & 0xFFF];
                 idx = ((s16)D_800D2DD0 + col * 512) & 0xFFF;
-                w3 = D_80062C50[idx];
+                w3 = SineTable[idx];
                 sum = ((row * 4 * w1) >> 12) + ((row * 4 * w2) >> 12) + ((row * 4 * w3) >> 12);
                 w = (s16)FLD16(node, 2);
                 if (sum < -0x20) {
@@ -901,8 +901,8 @@ void func_800B48AC(void *obj)
             func_800B4384((u16 *)node, (s16 *)prev, b[0x65A]);
         }
     }
-    if (moved != 0 && (func_8004F924() & 0x1F) == 0) {
-        func_80042354(b);
+    if (moved != 0 && (GetRandomNumber() & 0x1F) == 0) {
+        PlayRandomSoundFromTable(b);
     }
 }
 
@@ -1457,15 +1457,15 @@ void func_800B58A0(u8 *rec, u8 *out, int n)
 
 // 0x800B5DAC
 /* Per frame light update of the whole map: steps the light colour records of every loaded map piece (0x6A8 bytes each, table
- * D_800791D8) that is not hidden (halfwords 4 and 6 zero) with func_800B58A0, writing the colours to the piece's colour table at
+ * WorldObjects) that is not hidden (halfwords 4 and 6 zero) with func_800B58A0, writing the colours to the piece's colour table at
  * +0xC, then updates the global lights (func_800B62D0). */
 void func_800B5DAC(void)
 {
     int i;
-    u8 *piece = (u8 *)D_800791D8;
+    u8 *piece = (u8 *)WorldObjects;
     u8 *out = piece + 0xC;
 
-    for (i = 0; i < (int)D_8007C75C; i++, piece += 0x6A8, out += 0x6A8) {
+    for (i = 0; i < (int)WorldObjectCount; i++, piece += 0x6A8, out += 0x6A8) {
         if (FLD16(piece, 4) == 0 && FLD16(piece, 6) == 0) {
             func_800B58A0((u8 *)FLD32(piece, 0x664), out, FLD16(piece, 0x224));
         }
@@ -1635,13 +1635,13 @@ void func_800B637C(void)
 }
 
 // 0x800B63B4
-/* Starts light flashes on the map cell around the position: looks up the cell's piece (func_80033758), walks the list of
+/* Starts light flashes on the map cell around the position: looks up the cell's piece (GetMapObjectAtPos), walks the list of
  * light spots of the cell block and for every spot (not yet started: bit 0x8000 of its halfword) whose midpoint is closer than
  * the limit starts a flash entry (func_800B61EC); the entry number goes into the spot's byte (with bit 0x80 kept) and the
  * spot is marked started, the previous byte is saved in D_800D2E98. Stops when no entry is free. */
 void func_800B63B4(s32 *pos, u32 limit)
 {
-    u8 *c = (u8 *)func_80033758(pos[0], pos[2]);
+    u8 *c = (u8 *)GetMapObjectAtPos(pos[0], pos[2]);
     int lim = (s16)limit;
     int bx, bz;
     u8 *s1, *s0;
@@ -1666,7 +1666,7 @@ void func_800B63B4(s32 *pos, u32 limit)
             p[0] = (((s16)FLD16(vt + a * 4, 0) + (s16)FLD16(vt + b * 4, 0)) >> 1) + bx;
             p[1] = ((s16)FLD16(vt + a * 4, 2) + (s16)FLD16(vt + b * 4, 2)) >> 1;
             p[2] = (s16)FLD16(FLD32(c, 0x240), a * 2) + bz;
-            d = func_8002DE88(pos, p);
+            d = ApproxDistance3D(pos, p);
             if (d < lim) {
                 slot = func_800B61EC();
                 if ((s16)slot == -1) {
@@ -1720,22 +1720,22 @@ void *func_800B6634(s32 *pos)
     u8 *p;
     int v1;
 
-    if (D_800D26F8[0] == NULL) {
+    if (CurrentScene[0] == NULL) {
         return NULL;
     }
-    p = (u8 *)FLD32(D_800D26F8[0], 0x38);
+    p = (u8 *)FLD32(CurrentScene[0], 0x38);
     v1 = FLD32(p, 0x4C) != 0 ? 0x400 : 0x200;
     box[0] = v1;
     box[1] = 0x300;
     box[2] = v1;
     if ((u16)func_800B65A0(pos, (s32 *)p, box) != 0) {
-        return D_800D26F8[0];
+        return CurrentScene[0];
     }
     return NULL;
 }
 
 // 0x800B66AC
-/* Adds `step` to the counter cnt[id] of a status effect (ids below 0x20; 0x15 only when the difficulty D_800D28C8 & 3 is
+/* Adds `step` to the counter cnt[id] of a status effect (ids below 0x20; 0x15 only when the difficulty EffectModeBits & 3 is
  * non-zero, 0x14 only when it is 1) and sets the bit in the flag word *flags. The cap is 1 for the ids 0xF and 0x12, else
  * 10. Returns 1 when the counter was raised, else 0 (it is clamped to the cap when it overflows it). */
 u32 func_800B66AC(s32 step, u32 id, u32 *flags, u8 *cnt)
@@ -1746,10 +1746,10 @@ u32 func_800B66AC(s32 step, u32 id, u32 *flags, u8 *cnt)
     if ((u16)id >= 0x20) {
         return 0;
     }
-    if ((s16)id == 0x15 && (D_800D28C8[0] & 3) == 0) {
+    if ((s16)id == 0x15 && (EffectModeBits[0] & 3) == 0) {
         return 0;
     }
-    if ((s16)id == 0x14 && (D_800D28C8[0] & 3) != 1) {
+    if ((s16)id == 0x14 && (EffectModeBits[0] & 3) != 1) {
         return 0;
     }
     cap = ((s16)id == 0xF || (s16)id == 0x12) ? 1 : 0xA;
@@ -1774,9 +1774,9 @@ u32 func_800B66AC(s32 step, u32 id, u32 *flags, u8 *cnt)
 // 0x800B67AC
 /* Applies a pickup / reward `id` (0..0x59) of the amount `amount` to the player of the slot (probably): health and meter bytes of
  * the player record (+0x1C..0x26, +0x22 / +0x23 counters, +0x24 halfword), collectable bits through func_800B66AC (ids
- * 0x10..0x1F, 0x20 / 0x21 / 0x39 by difficulty, 0x30..0x38) and the mission / gadget reward routines func_800BF7F4..func_800BFCEC
- * (ids 0x50..0x59, the game mode D_800D28C7 chooses the message of the shared reward 0x55 sub cases). Outputs: *o1 receives the
- * pickup icon / sound (-1 none, -2, 0x48..0x4B), *o2 the effect code; on success it plays the sound func_8002CDB8 (ids 0x28 volume)
+ * 0x10..0x1F, 0x20 / 0x21 / 0x39 by difficulty, 0x30..0x38) and the mission / gadget reward routines FireKind1EventForSlot..FireNextKind0Event
+ * (ids 0x50..0x59, the game mode CurrentLevelNumber chooses the message of the shared reward 0x55 sub cases). Outputs: *o1 receives the
+ * pickup icon / sound (-1 none, -2, 0x48..0x4B), *o2 the effect code; on success it plays the sound ShowMessageFor (ids 0x28 volume)
  * and shows the message func_800A0450. Returns non-zero when the pickup was used. */
 u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
 {
@@ -1802,7 +1802,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
     }
     switch (id) {
     case 32:
-        diff = D_800D28C8[0] & 3;
+        diff = EffectModeBits[0] & 3;
         if (diff == 1) {
             a1 = 0xC;
             *o1 = 0x4A;
@@ -1820,7 +1820,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         cnt = s0 + 0x38;
         goto collect;
     case 33:
-        diff = D_800D28C8[0] & 3;
+        diff = EffectModeBits[0] & 3;
         if (diff == 1) {
             a1 = 0xD;
             *o1 = 0x4A;
@@ -1838,7 +1838,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         cnt = s0 + 0x38;
         goto collect;
     case 57:
-        diff = D_800D28C8[0] & 3;
+        diff = EffectModeBits[0] & 3;
         if (diff == 1) {
             a1 = 7;
             *o1 = 0x4A;
@@ -2077,22 +2077,22 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         s1 = 0x6C;
         switch (id - 0x50) {
         case 0:
-            s2 = func_800BF9D8();
+            s2 = CheckKind2Kind3Events();
             goto reward;
         case 1:
-            s2 = func_800BF7F4();
+            s2 = FireKind1EventForSlot();
             goto reward;
         case 2:
-            s2 = func_800BF954();
+            s2 = FireNextKind2Event();
             goto reward;
         case 3:
-            s2 = func_800BFBB0();
+            s2 = FireRandomKind4Event();
             goto reward;
         case 4:
-            s2 = func_800BFBDC();
+            s2 = FireRandomKind5Event();
             goto reward;
         case 5:
-            s2 = func_800BFAC8(amount - 0x82);
+            s2 = CheckKind6Event(amount - 0x82);
             if ((u16)s2 == 0) {
                 goto fail;
             }
@@ -2109,7 +2109,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
                 s1 = 0x7F;
                 break;
             case 10:
-                c = D_800D28C7[0] - 3;
+                c = CurrentLevelNumber[0] - 3;
                 if (c < 0x1A) {
                     if (c == 0 || c == 25) {
                         s1 = 0x86;
@@ -2119,7 +2119,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
                 }
                 break;
             case 11:
-                c = D_800D28C7[0] - 3;
+                c = CurrentLevelNumber[0] - 3;
                 if (c < 0x1A) {
                     if (c == 0 || c == 25) {
                         s1 = 0x87;
@@ -2131,7 +2131,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
                 }
                 break;
             case 24:
-                c = D_800D28C7[0];
+                c = CurrentLevelNumber[0];
                 if (c == 0xA) {
                     s1 = 0x89;
                 } else if (c == 5) {
@@ -2145,7 +2145,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
                 }
                 break;
             case 12:
-                c = D_800D28C7[0];
+                c = CurrentLevelNumber[0];
                 if (c == 0xA) {
                     s1 = 0x8A;
                 } else if (c == 5) {
@@ -2159,7 +2159,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
                 }
                 break;
             case 15:
-                c = D_800D28C7[0];
+                c = CurrentLevelNumber[0];
                 if (c == 0xF) {
                     s1 = 0x91;
                 } else if (c == 6) {
@@ -2173,7 +2173,7 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
                 }
                 break;
             case 22:
-                c = D_800D28C7[0];
+                c = CurrentLevelNumber[0];
                 if (c == 0xE) {
                     s1 = 0x95;
                 } else if (c == 5) {
@@ -2191,20 +2191,20 @@ u16 func_800B67AC(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             }
             goto reward;
         case 6:
-            s2 = func_800BFB5C(amount);
+            s2 = FireKind7Event(amount);
             goto reward;
         case 7:
-            s2 = func_800BF8B8();
+            s2 = FireKind1EventMarker();
             goto reward;
         case 8:
-            s2 = func_800BFC08();
+            s2 = FireRandomKind0Event();
             goto reward;
         default:
-            s2 = func_800BFCEC();
+            s2 = FireNextKind0Event();
             if ((u16)s2 == 0) {
                 goto fail;
             }
-            c = D_800D28C7[0];
+            c = CurrentLevelNumber[0];
             if (c == 2 || c == 9) {
                 s1 = 0x81;
             } else {
@@ -2253,7 +2253,7 @@ done:
         return 0;
     }
     if ((s16)s5 != -1) {
-        func_8002CDB8((u16)s5, 0x28);
+        ShowMessageFor((u16)s5, 0x28);
     }
     if ((s16)s1 != -1) {
         func_800A0450((u16)s1);
@@ -2276,7 +2276,7 @@ u32 func_800B7448(u8 *p, u32 id)
     switch ((u16)id < 0x5A ? (u16)id : -1) {
     case 16:
     case 19:
-        if (D_800D28C3[0] == 0) {
+        if (AreaVariant[0] == 0) {
             a2 = D_800D290E < 5;
         } else {
             a2 = 1;
@@ -2315,7 +2315,7 @@ u32 func_800B7448(u8 *p, u32 id)
     }
     if ((s16)v1 != -1) {
         a2 = (s16)a2;
-        if (a2 != -1 && D_800D28C3[0] < a2) {
+        if (a2 != -1 && AreaVariant[0] < a2) {
             a1 = v1;
             changed = 1;
         }
@@ -2345,11 +2345,11 @@ u32 func_800B754C(FileSlot *player, u8 *unused, u8 *o, u8 *rec)
 }
 
 // 0x800B75A8
-/* Keeps the object's height (word 4) at or below the ground: raises it to func_800338DC's floor when it is under it, else
- * lowers it to the ceiling func_80033B94 - 0x200 when it is above that. */
+/* Keeps the object's height (word 4) at or below the ground: raises it to GetMessageVerticalOffset's floor when it is under it, else
+ * lowers it to the ceiling GetMessageOffset - 0x200 when it is above that. */
 void func_800B75A8(u8 *o)
 {
-    int h = func_800338DC((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
+    int h = GetMessageVerticalOffset((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
     int c;
 
     if ((s32)FLD32(o, 4) < h) {
@@ -2367,7 +2367,7 @@ void func_800B75A8(u8 *o)
  * waits for the pickup flag (byte 0xA of the record at 0x34 >= 0x80), 3 / 0x1A / 0x1B lets the player pick it up (when
  * func_800B6634 finds the player inside and func_800B754C applies it the script of the record runs and the item turns into
  * state 0x1C), and 0x1C plays the spin-away animation for 21 frames (rises, rotates), then plays the sound, starts the sprite
- * message and finishes. While in a pick-up state the item is drawn (func_8003B598). */
+ * message and finishes. While in a pick-up state the item is drawn (StartModelEffectThunk). */
 int func_800B7620(FileSlot *s)
 {
     u8 *o = (u8 *)FLD32(s, 0x38);
@@ -2376,7 +2376,7 @@ int func_800B7620(FileSlot *s)
     u16 st;
     FileSlot *player;
 
-    if ((FLD32(D_80010000, (s16)FLD16(o, 0x2A) * 4) & 0xF) == 0xF) {
+    if ((FLD32(OverlayLoadArea, (s16)FLD16(o, 0x2A) * 4) & 0xF) == 0xF) {
         return 2;
     }
     st = FLD16(s, 0x32);
@@ -2415,7 +2415,7 @@ int func_800B7620(FileSlot *s)
         FLD16(o, 0x14) = (FLD16(o, 0x14) + 0x12) & 0xFFF;
         if ((s16)FLD16(o, 0x3E) >= 0x15) {
             if (FLD16(o, 0x3C) != 0) {
-                func_8004209C(FLD16(o, 0x3C));
+                PlaySoundFlat(FLD16(o, 0x3C));
             }
             v = FLD16(o, 0x40);
             if (v == -2) {
@@ -2435,7 +2435,7 @@ int func_800B7620(FileSlot *s)
         break;
     }
     if (drawn != 0) {
-        func_8003B598((u32)o, o, FLD16(rec, 0x10), 0);
+        StartModelEffectThunk((u32)o, o, FLD16(rec, 0x10), 0);
     }
     return 0;
 }
@@ -2468,7 +2468,7 @@ int func_800B784C(FileSlot *s)
     FLD16(o, 0x12) = (FLD16(o, 0x12) + 0x18) & 0xFFF;
     FLD16(o, 0x14) = (FLD16(o, 0x14) + 0x10) & 0xFFF;
     FLD16(o, 0x10) = (FLD16(o, 0x10) + 0xC) & 0xFFF;
-    sinv = (s16)D_80062C50[FLD16(o, 0x3E) & 0xFFF];
+    sinv = (s16)SineTable[FLD16(o, 0x3E) & 0xFFF];
     FLD16(o, 0x3E) = (FLD16(o, 0x3E) + 0x1E) & 0xFFF;
     t = (s16)(sinv / 24);
     FLD32(o, 4) = (s16)FLD16(o, 0x40) + t + 0x255;
@@ -2476,14 +2476,14 @@ int func_800B784C(FileSlot *s)
 }
 
 // 0x800B7960
-/* State function of a falling pickup: lowers the item by a speed that depends on its height above the floor (func_800338DC:
+/* State function of a falling pickup: lowers the item by a speed that depends on its height above the floor (GetMessageVerticalOffset:
  * 0x4C, 0x80, 0x99 or 0xCC per frame), runs the pickup logic, and when the item stopped (height unchanged) switches to the
  * hovering state function func_800B784C (state 3). Returns the result of func_800B7620. */
 int func_800B7960(FileSlot *s)
 {
     u8 *o = (u8 *)FLD32(s, 0x38);
     s32 y0 = FLD32(o, 4);
-    int h = func_800338DC((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
+    int h = GetMessageVerticalOffset((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
     int d = FLD32(o, 4) - h;
     int a1;
     int r;
@@ -2534,7 +2534,7 @@ FileSlot *func_800B7A40(void *list, u8 *piece, u32 idx)
         return NULL;
     }
     func_800B7448(e, e[0xF]);
-    slot = func_80050364((FileCb)D_8008EE78[e[9]], -1);
+    slot = AllocFileSlot((FileCb)D_8008EE78[e[9]], -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -2552,20 +2552,20 @@ FileSlot *func_800B7A40(void *list, u8 *piece, u32 idx)
     FLD16(o, 0x12) = 0;
     FLD16(o, 0x14) = 0;
     FLD16(o, 0x3C) = 0;
-    cell = func_800337C8(FLD32(o, 0), FLD32(o, 8));
+    cell = GetObjectRecordAtPos(FLD32(o, 0), FLD32(o, 8));
     if (cell == NULL) {
-        func_80050494(slot);
+        ReleaseFileSlot(slot);
         return NULL;
     }
     if (e[0xB] & 0x40) {
         y = MsgOffset3(cell, FLD32(o, 0), FLD32(o, 8)) - 0x500;
     } else {
-        y = func_800338DC(cell, FLD32(o, 0), FLD32(o, 8));
+        y = GetMessageVerticalOffset(cell, FLD32(o, 0), FLD32(o, 8));
     }
     FLD32(o, 4) = y;
-    FLD32(o, 0x38) = (u32)Models_GetEntry(FLD16(e, 0x10));
-    func_8003BE30(FLD16(e, 0x10), o);
-    Debug_Info_ovl2(NULL, (Actor *)o, D_8008F320);
+    FLD32(o, 0x38) = (u32)GetModelEntry(FLD16(e, 0x10));
+    SetupModelPlacement(FLD16(e, 0x10), o);
+    LookupActorCell(NULL, (Actor *)o, D_8008F320);
     func_80090448_2((Actor *)o, FLD16(o, 0x3C));
     func_800B75A8(o);
     FLD16(o, 0x20) = 0;
@@ -2575,7 +2575,7 @@ FileSlot *func_800B7A40(void *list, u8 *piece, u32 idx)
     FLD16(o, 0x1A) = 0;
     FLD16(o, 0x1C) = 0;
     if (list != NULL) {
-        func_80050780(list, slot);
+        InsertSlotAtFront(list, slot);
     }
     return slot;
 }
@@ -2747,7 +2747,7 @@ int func_800B7FC4(const u8 *cmd, Fsm *f)
 
 // 0x800B80A0
 /* Script command: moves the object of pickup entry command[1] (if it exists) to a random spot near the script's object
- * (x, z within 450 units from -0xDE, y + 0x200) and refreshes it (Debug_Info_ovl2, func_80090448). Returns 3. */
+ * (x, z within 450 units from -0xDE, y + 0x200) and refreshes it (LookupActorCell, RegisterActorInCell). Returns 3. */
 int func_800B80A0(const u8 *cmd, Fsm *f)
 {
     u8 *obj = (u8 *)FLD32(f, 0x38);
@@ -2764,12 +2764,12 @@ int func_800B80A0(const u8 *cmd, Fsm *f)
         return 3;
     }
     t = (u8 *)FLD32(slot, 0x38);
-    r1 = func_8004F924();
+    r1 = GetRandomNumber();
     FLD32(t, 0) = FLD32(obj, 0x14) - 0xDE + (u16)(r1 % 450);
     FLD32(t, 4) = FLD32(obj, 0x18) + 0x200;
-    r2 = func_8004F924();
+    r2 = GetRandomNumber();
     FLD32(t, 8) = FLD32(obj, 0x1C) - 0xDE + (u16)(r2 % 450);
-    Debug_Info_ovl2(NULL, (Actor *)t, D_8008F364);
+    LookupActorCell(NULL, (Actor *)t, D_8008F364);
     func_80090448_2((Actor *)t, 0);
     return 3;
 }
@@ -2837,31 +2837,31 @@ int func_800B8388(const u8 *cmd, Fsm *f)
 {
     s16 out[2];
 
-    if (D_800D26F8[0] != NULL) {
+    if (CurrentScene[0] != NULL) {
         u32 id = func_800B7448(NULL, cmd[1]);
 
-        func_800B67AC((FileSlot *)D_800D26F8[0], (u16)id, cmd[2], &out[0], &out[1]);
+        func_800B67AC((FileSlot *)CurrentScene[0], (u16)id, cmd[2], &out[0], &out[1]);
     }
     return 3;
 }
 
 // 0x800B83F4
-/* Script command: switches the game flag bit cmd[1] of Core_Flags off (cmd[2] == 0) or on. Flag 0x40 in game mode 9 re-sets
- * the player up (Player_Setup with the difficulty D_800D28C8 & 3); a pending flag 0x1000 runs func_80098650 for the player object
+/* Script command: switches the game flag bit cmd[1] of GameFlags off (cmd[2] == 0) or on. Flag 0x40 in game mode 9 re-sets
+ * the player up (SetupPlayer with the difficulty EffectModeBits & 3); a pending flag 0x1000 runs ResetActorKindRecord for the player object
  * and is cleared. Returns 3. */
 int Cheat_OnOff(const u8 *cmd, Fsm *f)
 {
     if (cmd[2] == 0) {
-        Core_Flags = Core_Flags & ~(1 << cmd[1]);
+        GameFlags = GameFlags & ~(1 << cmd[1]);
     } else {
-        Core_Flags = Core_Flags | (1 << cmd[1]);
+        GameFlags = GameFlags | (1 << cmd[1]);
     }
-    if ((1 << cmd[1]) == 0x40 && D_800D28C7[0] == 9) {
-        Player_Setup(D_800D26F8[0], D_800D28C8[0] & 3);
+    if ((1 << cmd[1]) == 0x40 && CurrentLevelNumber[0] == 9) {
+        SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
     }
-    if (Core_Flags & 0x1000) {
-        func_80098650((Actor *)FLD32((u8 *)D_800D26F8[0], 0x38));
-        Core_Flags = Core_Flags & ~0x1000;
+    if (GameFlags & 0x1000) {
+        ResetActorKindRecord((Actor *)FLD32((u8 *)CurrentScene[0], 0x38));
+        GameFlags = GameFlags & ~0x1000;
     }
     return 3;
 }
@@ -2891,8 +2891,8 @@ void func_800B8520(FileSlot *s)
  * definition `att` to the victim slot `vs` (object vo): the damage is byte 0x13 of the attack for enemies (slot class 0x12xx),
  * else halfword 0xE; against enemies the id 0x77 / 0x79 / 0x78 / 0x7A weapons add a quarter when the attacker's flags
  * match. Tells the attacker (func_800C8E50, with a bonus pickup in some cases), spawns hit effects (func_800C9120,
- * func_800CC980) for enemies, plays the attack sound / sprite and script triggers (func_80034D9C, func_800B5054), and
- * starts the victim's hit reaction (func_80041E4C, func_800CC980, func_8004215C). */
+ * func_800CC980) for enemies, plays the attack sound / sprite and script triggers (CheckEdgeModelRecords, func_800B5054), and
+ * starts the victim's hit reaction (StopAllSourceSounds, func_800CC980, PlaySoundWithPitchSpread). */
 void func_800B8558(u32 *rec, FileSlot *vs, u8 *vo, u8 *att)
 {
     u16 isEnemy = (FLD16(vs, 0x36) & 0xFF00) == 0x1200;
@@ -2947,10 +2947,10 @@ void func_800B8558(u32 *rec, FileSlot *vs, u8 *vo, u8 *att)
         }
         attacker = (FileSlot *)rec[2];
         if (attacker != NULL) {
-            if ((Core_Flags & 0x100) && (FLD16(attacker, 0x36) & 0xFF00) == 0x500 && FLD16(att, 0x10) == 4) {
+            if ((GameFlags & 0x100) && (FLD16(attacker, 0x36) & 0xFF00) == 0x500 && FLD16(att, 0x10) == 4) {
                 s16 out[2];
 
-                func_800B67AC((FileSlot *)D_800D26F8[0], 0x55, 0x84, &out[0], &out[1]);
+                func_800B67AC((FileSlot *)CurrentScene[0], 0x55, 0x84, &out[0], &out[1]);
             }
             func_800C8E50(attacker, vs, (u16)dmg, 5);
         }
@@ -2968,7 +2968,7 @@ void func_800B8558(u32 *rec, FileSlot *vs, u8 *vo, u8 *att)
         }
         if (rec[1] != 0) {
             if (FLD16(att, 0xC) & 0x40) {
-                func_80034D9C(rec + 3, (s16)FLD16(att, 0x1C));
+                CheckEdgeModelRecords(rec + 3, (s16)FLD16(att, 0x1C));
             }
             if (FLD16(att, 0xC) & 0x20) {
                 if (FLD32(vo, 0x2C) != 0) {
@@ -2978,13 +2978,13 @@ void func_800B8558(u32 *rec, FileSlot *vs, u8 *vo, u8 *att)
         }
     }
     if (flag6 == 0) {
-        func_80041E4C(vo);
+        StopAllSourceSounds(vo);
     }
     if (FLD16(att, 0x1E) != 0) {
         func_800CC980(rec + 3, FLD16(att, 0x1E));
     }
     if ((s16)FLD16(att, 0x20) != 0) {
-        func_8004215C((const s32 *)vo, FLD16(att, 0x20), 0, 0x96);
+        PlaySoundWithPitchSpread((const s32 *)vo, FLD16(att, 0x20), 0, 0x96);
     }
 }
 
@@ -3001,7 +3001,7 @@ u32 func_800B88B8(u8 *p)
         FLD16(p, 0x1C) = 0;
         FLD16(p, 0x1E) = 0;
         FLD16(p, 0x20) = 0;
-        FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
         FLD16(p, 0x10) = 0x49;
         FLD16(p, 0x12) = 0x49;
         p[0x28] = 0xF;
@@ -3024,9 +3024,9 @@ u32 func_800B88B8(u8 *p)
 u32 func_800B89B8(u8 *p)
 {
     if (!(FLD16(p, 0x2A) & 4)) {
-        p[0x18] = (func_8004F924() & 0x1F) + 0xC4;
-        p[0x19] = (func_8004F924() & 0x1F) + 0x80;
-        p[0x1A] = (func_8004F924() & 0x1F) + 0x80;
+        p[0x18] = (GetRandomNumber() & 0x1F) + 0xC4;
+        p[0x19] = (GetRandomNumber() & 0x1F) + 0x80;
+        p[0x1A] = (GetRandomNumber() & 0x1F) + 0x80;
         FLD16(p, 0x10) = 0x55;
         FLD16(p, 0x12) = 0x55;
         p[0x28] = 0x1F;
@@ -3036,7 +3036,7 @@ u32 func_800B89B8(u8 *p)
         p[0x29] = 7;
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
-    FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+    FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
     FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
     FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
     p[0x18] = p[0x18] - 6;
@@ -3087,11 +3087,11 @@ u32 func_800B8B6C(u8 *p)
         v = (0x20 - p[0x28]) << 4;
         FLD16(p, 0x10) = v;
         FLD16(p, 0x12) = v;
-        r = (func_8004F924() & 0x3F) - 0x1F;
+        r = (GetRandomNumber() & 0x3F) - 0x1F;
         FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 - r);
-        r = func_8004F924() & 0x3F;
+        r = GetRandomNumber() & 0x3F;
         FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 + r);
-        r = (func_8004F924() & 0x3F) - 0x1F;
+        r = (GetRandomNumber() & 0x3F) - 0x1F;
         FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 - r);
     }
     return 1;
@@ -3123,9 +3123,9 @@ u32 func_800B8C64(u8 *p)
         FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
         s0 = p[0x28] << 3;
         FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
-        p[0x18] = s0 + (func_8004F924() & 0xF);
-        p[0x19] = s0 + (func_8004F924() & 0xF);
-        p[0x1A] = s0 + (func_8004F924() & 0xF);
+        p[0x18] = s0 + (GetRandomNumber() & 0xF);
+        p[0x19] = s0 + (GetRandomNumber() & 0xF);
+        p[0x1A] = s0 + (GetRandomNumber() & 0xF);
     }
     return 1;
 }
@@ -3227,10 +3227,10 @@ u32 func_800B8F50(u8 *p)
 
     func_800B8DF8(p);
     s0 = (p[0x28] * 7) << 1;
-    p[0x18] = s0 + (func_8004F924() & 0x1F);
+    p[0x18] = s0 + (GetRandomNumber() & 0x1F);
     s0 = (u8)s0 >> 2;
-    p[0x19] = s0 + (func_8004F924() & 0x1F);
-    p[0x1A] = s0 + (func_8004F924() & 0x1F);
+    p[0x19] = s0 + (GetRandomNumber() & 0x1F);
+    p[0x1A] = s0 + (GetRandomNumber() & 0x1F);
     return 1;
 }
 
@@ -3244,9 +3244,9 @@ u32 func_800B8FD0(u8 *p)
     func_800B8DF8(p);
     s1 = (p[0x28] * 7) << 1;
     s0 = (u8)s1 >> 2;
-    p[0x18] = s0 + (func_8004F924() & 0x1F);
-    p[0x19] = s0 + (func_8004F924() & 0x1F);
-    p[0x1A] = s1 + (func_8004F924() & 0x1F);
+    p[0x18] = s0 + (GetRandomNumber() & 0x1F);
+    p[0x19] = s0 + (GetRandomNumber() & 0x1F);
+    p[0x1A] = s1 + (GetRandomNumber() & 0x1F);
     return 1;
 }
 
@@ -3259,9 +3259,9 @@ u32 func_800B905C(u8 *p)
     func_800B8DF8(p);
     s0 = (p[0x28] * 3) << 2;
     s1 = (u8)s0;
-    p[0x18] = (s1 >> 1) + (func_8004F924() & 0x3F);
-    p[0x19] = s0 + (func_8004F924() & 0x3F);
-    p[0x1A] = (s1 >> 2) + (func_8004F924() & 0x3F);
+    p[0x18] = (s1 >> 1) + (GetRandomNumber() & 0x3F);
+    p[0x19] = s0 + (GetRandomNumber() & 0x3F);
+    p[0x1A] = (s1 >> 2) + (GetRandomNumber() & 0x3F);
     return 1;
 }
 
@@ -3274,9 +3274,9 @@ u32 func_800B90EC(u8 *p)
 
     func_800B8DF8(p);
     s0 = (p[0x28] * 7) << 1;
-    p[0x18] = s0 + (func_8004F924() & 0x1F);
-    p[0x19] = s0 + (func_8004F924() & 0x1F);
-    p[0x1A] = ((u8)s0 >> 2) + (func_8004F924() & 0x1F);
+    p[0x18] = s0 + (GetRandomNumber() & 0x1F);
+    p[0x19] = s0 + (GetRandomNumber() & 0x1F);
+    p[0x1A] = ((u8)s0 >> 2) + (GetRandomNumber() & 0x1F);
     return 1;
 }
 
@@ -3331,12 +3331,12 @@ u32 func_800B91D0(u8 *p)
         FLD16(p, 0x1C) = 0;
         FLD16(p, 0x1E) = 0;
         FLD16(p, 0x20) = 0;
-        FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
         p[0x28] = 0xA;
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
     if (FLD16(p, 0x2A) & 0x40) {
-        FLD16(p, 0xC) = (FLD16(p, 0xC) + func_8004F924()) & 0xFFF;
+        FLD16(p, 0xC) = (FLD16(p, 0xC) + GetRandomNumber()) & 0xFFF;
     } else {
         FLD16(p, 0xC) = (FLD16(p, 0xC) + 0xC8) & 0xFFF;
     }
@@ -3362,7 +3362,7 @@ u32 func_800B933C(u8 *p)
         p[0x28] = 2;
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
-    FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+    FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
     return 1;
 }
 
@@ -3390,12 +3390,12 @@ u32 func_800B93C8(u8 *p)
         FLD16(p, 0x1C) = 0;
         FLD16(p, 0x1E) = 0;
         FLD16(p, 0x20) = 0;
-        FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
         p[0x28] = 0xA;
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
     if (FLD16(p, 0x2A) & 0x40) {
-        FLD16(p, 0xC) = (FLD16(p, 0xC) + func_8004F924()) & 0xFFF;
+        FLD16(p, 0xC) = (FLD16(p, 0xC) + GetRandomNumber()) & 0xFFF;
     } else {
         FLD16(p, 0xC) = (FLD16(p, 0xC) + 0xC8) & 0xFFF;
     }
@@ -3475,12 +3475,12 @@ u32 func_800B9644(u8 *p)
         FLD16(p, 0x1C) = 0;
         FLD16(p, 0x1E) = 0;
         FLD16(p, 0x20) = 0;
-        FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
         p[0x28] = 7;
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
     if (FLD16(p, 0x2A) & 0x40) {
-        FLD16(p, 0xC) = (FLD16(p, 0xC) + func_8004F924()) & 0xFFF;
+        FLD16(p, 0xC) = (FLD16(p, 0xC) + GetRandomNumber()) & 0xFFF;
     } else {
         FLD16(p, 0xC) = (FLD16(p, 0xC) + 0xC8) & 0xFFF;
     }
@@ -3514,7 +3514,7 @@ u32 func_800B97CC(u8 *p)
         p[0x1A] = p[0x1A] - 0x19;
         p[0x19] = p[0x19] - 0x10;
     }
-    FLD16(p, 0xC) = (FLD16(p, 0xC) + func_8004F924()) & 0xFFF;
+    FLD16(p, 0xC) = (FLD16(p, 0xC) + GetRandomNumber()) & 0xFFF;
     return 1;
 }
 
@@ -3528,10 +3528,10 @@ u32 func_800B9898(u8 *p)
 
     if (!(FLD16(p, 0x2A) & 4)) {
         t = 0xF;
-        FLD16(p, 0x1C) = t - (func_8004F924() & 0x1F);
-        FLD16(p, 0x1E) = 0x3C - (func_8004F924() & 0x3F);
-        FLD16(p, 0x20) = t - (func_8004F924() & 0x1F);
-        FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+        FLD16(p, 0x1C) = t - (GetRandomNumber() & 0x1F);
+        FLD16(p, 0x1E) = 0x3C - (GetRandomNumber() & 0x3F);
+        FLD16(p, 0x20) = t - (GetRandomNumber() & 0x1F);
+        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
         FLD16(p, 0x10) = 0x1A;
         FLD16(p, 0x12) = 0x1A;
         p[0x28] = 0x10;
@@ -3543,9 +3543,9 @@ u32 func_800B9898(u8 *p)
     if ((s16)FLD16(p, 0x1E) >= -0x27) {
         FLD16(p, 0x1E) = FLD16(p, 0x1E) - 4;
     }
-    p[0x18] = p[0x28] * 3 + (func_8004F924() & 0x1F);
-    p[0x19] = (p[0x28] << 2) + (func_8004F924() & 0x1F);
-    p[0x1A] = p[0x28] * 3 + (func_8004F924() & 0x1F);
+    p[0x18] = p[0x28] * 3 + (GetRandomNumber() & 0x1F);
+    p[0x19] = (p[0x28] << 2) + (GetRandomNumber() & 0x1F);
+    p[0x1A] = p[0x28] * 3 + (GetRandomNumber() & 0x1F);
     return 1;
 }
 
@@ -3559,11 +3559,11 @@ u32 func_800B99D0(u8 *p)
 
     if (!(FLD16(p, 0x2A) & 4)) {
         t = 0xF;
-        FLD16(p, 0x1C) = t - (func_8004F924() & 0x1F);
-        FLD16(p, 0x1E) = t - (func_8004F924() & 0x1F);
-        FLD16(p, 0x20) = t - (func_8004F924() & 0x1F);
-        FLD16(p, 0xC) = func_8004F924() & 0xFFF;
-        FLD16(p, 8) = func_8004F924() & 0xFFF;
+        FLD16(p, 0x1C) = t - (GetRandomNumber() & 0x1F);
+        FLD16(p, 0x1E) = t - (GetRandomNumber() & 0x1F);
+        FLD16(p, 0x20) = t - (GetRandomNumber() & 0x1F);
+        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
+        FLD16(p, 8) = GetRandomNumber() & 0xFFF;
         FLD16(p, 0x10) = 0x2A;
         FLD16(p, 0x12) = 0x2A;
         p[0x28] = 0x10;
@@ -3578,9 +3578,9 @@ u32 func_800B99D0(u8 *p)
     FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
     FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
     FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
-    p[0x18] = p[0x28] * 12 + (func_8004F924() & 0x1F);
-    p[0x19] = p[0x28] * 12 + (func_8004F924() & 0x1F);
-    p[0x1A] = p[0x28] * 14 + (func_8004F924() & 0x1F);
+    p[0x18] = p[0x28] * 12 + (GetRandomNumber() & 0x1F);
+    p[0x19] = p[0x28] * 12 + (GetRandomNumber() & 0x1F);
+    p[0x1A] = p[0x28] * 14 + (GetRandomNumber() & 0x1F);
     return 1;
 }
 
@@ -3671,7 +3671,7 @@ u8 *func_800B9D00(Actor *a, void *list)
 void func_800B9D68(Actor *a, void *tex, void *list, u8 *desc)
 {
     if (tex == NULL) {
-        tex = Texture_GetUnkOffset(6);
+        tex = GetTextureOffset(6);
     }
     func_800CB164(list, *(u32 (**)(Particle *))((u8 *)FLD32(desc, 0x44) + 8));
     func_800CAAA8(a, tex, list);
@@ -3682,7 +3682,7 @@ void func_800B9D68(Actor *a, void *tex, void *list, u8 *desc)
 
 // 0x800B9DFC
 /* State function of a thrown projectile / spark object (probably): states 3 -> 0x1B (flight, timer 0x28), 0x1B counts the timer
- * D_3E down while the velocity halfwords 0x1C / 0x18 settle to zero, then 0x1F (hit result handling through func_800913C8 and
+ * D_3E down while the velocity halfwords 0x1C / 0x18 settle to zero, then 0x1F (hit result handling through MoveActorOfSlot and
  * func_800B8558; hitting the player's object sets the stun timer 0x90 to 0xC8 unless in the cutscene modes) and finally returns 2
  * from state 0x1F when the particle list is empty. Draws the particle list with func_800B9D68. Returns 0 (running) or 2 (done). */
 u32 func_800B9DFC(FileSlot *f)
@@ -3751,14 +3751,14 @@ timer:
     if ((s16)FLD16(s1, 0x3E) <= 0) {
         FLD16(f, 0x32) = 0x1F;
     }
-    func_800913C8(f, (Actor *)s0, &out);
+    MoveActorOfSlot(f, (Actor *)s0, &out);
     func_800B9D00((Actor *)s0, s4);
     func_800B9D00((Actor *)s0, s4);
     if (out.h0 != 0) {
         func_800B8558((u32 *)&out, f, s0, s2);
-        if ((void *)out.f08 == (void *)D_800D26F8[0]) {
+        if ((void *)out.f08 == (void *)CurrentScene[0]) {
             s2 = (u8 *)FLD32(out.f08, 0x38);
-            if (D_800D2927 == 0 && (D_800D28C8[0] & 3) != 1) {
+            if (D_800D2927 == 0 && (EffectModeBits[0] & 3) != 1) {
                 if (FLD16(s2, 0x90) == 0) {
                     func_800CE87C();
                 }
@@ -3862,7 +3862,7 @@ void func_800BA058(u8 *p, FileSlot *s)
  * (field 0x64 of the current scene object block). */
 void func_800BA4CC(s16 x)
 {
-    u8 *rec = (u8 *)FLD32((u8 *)D_800D26F8[0]->field38, 0x64);
+    u8 *rec = (u8 *)FLD32((u8 *)CurrentScene[0]->field38, 0x64);
 
     func_800B66AC(1, x, (u32 *)(rec + 0x28), rec + 0x38);
 }
@@ -3871,16 +3871,16 @@ void func_800BA4CC(s16 x)
 /* State function of a homing missile object (probably): state 3 sets the colour bytes 0x4C..0x4F (0xFE/0xFF by the player's
  * flag 0x40), starts the particle list and pushes the lifetime 0x14; state 0x1B counts the lifetime down (-> 0x1F), steers to the
  * target found by func_800BE3E4 (func_800BA058) or to the player and detonates within a distance of 0x200 of him; it moves with
- * func_800913C8, leaves a trail particle, and on a hit reacts by the hit object class (0x500 enemy object list, 0x300 / 0x900
- * blocks hit with func_800C8E50, otherwise a wall: reflects half of the speed, snaps to the floor / ceiling with func_80033B94 /
- * func_80033ACC). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
+ * MoveActorOfSlot, leaves a trail particle, and on a hit reacts by the hit object class (0x500 enemy object list, 0x300 / 0x900
+ * blocks hit with func_800C8E50, otherwise a wall: reflects half of the speed, snaps to the floor / ceiling with GetMessageOffset /
+ * GetMessageTargetHeight). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BA50C(FileSlot *f)
 {
     u8 *s2 = (u8 *)FLD32(f, 0x38);
     u8 *s0 = s2;
     u8 *fp = s2 + 0x48;
     u8 *s6 = (u8 *)FLD32(s2, 0x44);
-    u8 *s3 = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+    u8 *s3 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     u8 *s4 = s3;
     u16 flagB = (FLD16(s6, 0xC) >> 9) & 1;
     u16 s7 = (FLD16(f, 0x36) & 0xFF00) == 0x1200;
@@ -3940,8 +3940,8 @@ life:
         func_800BA058(s0, (FileSlot *)s5);
     } else {
         if (FLD16(s2, 0x3E) != 0) {
-            func_800BA058(s0, (FileSlot *)D_800D26F8[0]);
-            if (func_8002DE2C(s4, s0) < 0x200) {
+            func_800BA058(s0, (FileSlot *)CurrentScene[0]);
+            if (ApproxDistanceXZ(s4, s0) < 0x200) {
                 func_800BA4CC((u8)FLD16(f, 0x36));
                 FLD16(f, 0x32) = 0x1F;
                 FLD16(s3, 0x20) = (s16)FLD16(s0, 0x18) / 5;
@@ -3950,7 +3950,7 @@ life:
             }
         }
     }
-    func_800913C8(f, (Actor *)s0, &out);
+    MoveActorOfSlot(f, (Actor *)s0, &out);
     if (D_800D26A0 != 0 && D_800D26A8 != 0) {
         FLD16(s2, 0x50) = (FLD16(s2, 0x50) + 0x12C) & 0xFFF;
         tmp = FLD16(f, 0x30);
@@ -4016,7 +4016,7 @@ life:
         }
         if (out.h0 == 2) {
             cur = (s32)FLD32(s0, 4);
-            r = func_80033ACC((const u8 *)FLD32(s0, 0x30), FLD32(s0, 0), FLD32(s0, 8));
+            r = GetMessageTargetHeight((const u8 *)FLD32(s0, 0x30), FLD32(s0, 0), FLD32(s0, 8));
             if (!(r < cur)) {
                 FLD32(s0, 4) = r + 0x20;
                 FLD16(s0, 0x1A) = 0x80;
@@ -4033,7 +4033,7 @@ finish:
         if (s7) {
             func_800CE678(s2);
         }
-        func_80041E4C(s2);
+        StopAllSourceSounds(s2);
         return 2;
     }
 draw:
@@ -4043,8 +4043,8 @@ draw:
 
 // 0x800BAA8C
 /* State function of a simple projectile object (probably): state 3 starts the particle list (and func_800CE5FC for class
- * 0x1200); the object moves with func_800913C8 and leaves a trail particle; a hit sets state 0x1F; when the descriptor has an
- * effect id (halfword 0x10) the effect is spawned (func_8003B598). State 0x1F waits for the particle list to run out and
+ * 0x1200); the object moves with MoveActorOfSlot and leaves a trail particle; a hit sets state 0x1F; when the descriptor has an
+ * effect id (halfword 0x10) the effect is spawned (StartModelEffectThunk). State 0x1F waits for the particle list to run out and
  * returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BAA8C(FileSlot *f)
 {
@@ -4072,7 +4072,7 @@ u32 func_800BAA8C(FileSlot *f)
     }
     if (st == 0x1F) {
         if (FLD32(s1, 0x48) == 0) {
-            func_80041E4C(s1);
+            StopAllSourceSounds(s1);
             if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
                 func_800CE678(s1);
             }
@@ -4082,7 +4082,7 @@ u32 func_800BAA8C(FileSlot *f)
     goto draw;
 
 move:
-    func_800913C8(f, (Actor *)s2, &out);
+    MoveActorOfSlot(f, (Actor *)s2, &out);
     func_800B9D00((Actor *)s2, s3);
     if (out.h0 != 0) {
         func_800B8558((u32 *)&out, f, s2, s4);
@@ -4090,7 +4090,7 @@ move:
     }
     id = FLD16(s4, 0x10);
     if (id != 0) {
-        func_8003B598((u32)s1, s2, id, 0);
+        StartModelEffectThunk((u32)s1, s2, id, 0);
         goto draw;
     }
 draw:
@@ -4101,7 +4101,7 @@ draw:
 // 0x800BAC00
 /* State function of a rotating three particle burst (probably): state 3 starts the particle list; every frame the angle (halfword
  * 0x3E) grows by 0x12C and three particles are emitted on a circle (120 degrees apart, radius angle / 16 up to 0x100) with
- * colour (0xC8, 0x50, 0x50); the object moves with func_800913C8 and a hit ends it (state 0x1F, func_80041E4C). State 0x1F waits
+ * colour (0xC8, 0x50, 0x50); the object moves with MoveActorOfSlot and a hit ends it (state 0x1F, StopAllSourceSounds). State 0x1F waits
  * for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BAC00(FileSlot *f)
 {
@@ -4148,7 +4148,7 @@ run:
 
             ang = (((i << 12) / 3) + w) & 0xFFF;
             rad = w < 0x1000 ? w >> 4 : 0x100;
-            FLD16(a, 0) = (rad * D_80062C50[ang]) >> 12;
+            FLD16(a, 0) = (rad * SineTable[ang]) >> 12;
             a[0x18] = 0xC8;
             a[0x19] = 0x50;
             a[0x1A] = 0x50;
@@ -4156,14 +4156,14 @@ run:
             FLD16(a, 0x10) = 0x2A;
             FLD16(a, 0x12) = 0x2A;
             a[0x28] = 0xF;
-            FLD16(a, 4) = (rad * D_80062C50[(ang + 0x400) & 0xFFF]) >> 12;
+            FLD16(a, 4) = (rad * SineTable[(ang + 0x400) & 0xFFF]) >> 12;
         }
     }
-    func_800913C8(f, (Actor *)s2, &out);
+    MoveActorOfSlot(f, (Actor *)s2, &out);
     if (out.h0 != 0) {
         func_800B8558((u32 *)&out, f, s2, s6);
         FLD16(f, 0x32) = 0x1F;
-        func_80041E4C(s2);
+        StopAllSourceSounds(s2);
     }
     FLD16(s2, 0x20) = 0;
     FLD16(s2, 0x22) = 0;
@@ -4175,14 +4175,14 @@ draw:
 
 // 0x800BAE50
 /* State function of the player's energy aura / charge effect (probably): state 3 starts the particle list, sets the player's
- * flags 0x8200 and calls func_80027D7C for the player record (id 2); every frame the timer D_40 counts and, while the player
+ * flags 0x8200 and calls StartActorAnimation for the player record (id 2); every frame the timer D_40 counts and, while the player
  * flag 0x8000 stays set (cleared on the pad mask), two particle pairs per frame are emitted at the player's hand positions
  * (+0x1118 / +0x1128): a small textured one (texture 0x20 + phase) and a growing glow; the effect follows the player position.
- * When the flag is gone it ends (state 0x1F, func_80041E4C). State 0x1F waits for the list to run out and returns 2.
+ * When the flag is gone it ends (state 0x1F, StopAllSourceSounds). State 0x1F waits for the list to run out and returns 2.
  * Returns 0 (running) or 2 (done). */
 u32 func_800BAE50(FileSlot *f)
 {
-    u8 *pl = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+    u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     u8 *s3 = (u8 *)FLD32(f, 0x38);
     u8 *s1 = s3;
     u8 *s5 = s3 + 0x48;
@@ -4203,7 +4203,7 @@ u32 func_800BAE50(FileSlot *f)
         func_800CA6B0(s5);
         FLD16(f, 0x32) = 0x1B;
         FLD32(pl, 0x58) = FLD32(pl, 0x58) | 0x8200;
-        func_80027D7C(rec, 2);
+        StartActorAnimation(rec, 2);
         FLD16(s3, 0x20) = 0;
         FLD16(s3, 0x22) = 0;
         FLD16(s3, 0x24) = 0;
@@ -4226,7 +4226,7 @@ run:
     }
     if (!(FLD32(pl, 0x58) & 0x8000)) {
         FLD16(f, 0x32) = 0x1F;
-        func_80041E4C(s1);
+        StopAllSourceSounds(s1);
     }
     FLD32(s1, 0) = FLD32(pl, 0);
     FLD32(s1, 4) = FLD32(pl, 4);
@@ -4257,7 +4257,7 @@ run:
             FLD16(p, 0x12) = d / p[0x28];
             p[0x29] = 2;
             FLD16(p, 4) = v[2];
-            FLD16(p, 0xC) = func_8004F924() & 0xFFF;
+            FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
             p[0x18] = 0x50;
             p[0x19] = 0x50;
             p[0x1A] = 0x50;
@@ -4269,10 +4269,10 @@ draw:
 }
 
 // 0x800BB1A0
-/* State function of a seeking projectile (probably): runs for 0xFB frames (then state 0x1F, func_80041E4C); the descriptor id
+/* State function of a seeking projectile (probably): runs for 0xFB frames (then state 0x1F, StopAllSourceSounds); the descriptor id
  * (halfword 0x10, 0x77..0x7A) selects a target class for func_800BE3E4 (0x78 -> 4, 0x77 -> 3, 0x79 -> 1, 0x7A -> 2, else 0)
  * and a found target steers the object (func_800BA058); id 0x79 without target slows down by 16 per axis and drops a
- * func_800424BC effect every 16 frames once stopped. Leaves a trail particle (func_800B8DB4), moves with func_800913C8, a hit sets
+ * PlayEffectSound13 effect every 16 frames once stopped. Leaves a trail particle (func_800B8DB4), moves with MoveActorOfSlot, a hit sets
  * state 0x1F, turns the model to the velocity (ratan2) and spawns the effect with the descriptor id. State 0x1F clears
  * D_800D15B8, waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BB1A0(FileSlot *f)
@@ -4321,7 +4321,7 @@ run:
     FLD16(s2, 0x3E) = FLD16(s2, 0x3E) + 1;
     if ((s16)FLD16(s2, 0x3E) >= 0xFB) {
         FLD16(f, 0x32) = 0x1F;
-        func_80041E4C(s1);
+        StopAllSourceSounds(s1);
     }
     switch (FLD16(s4, 0x10)) {
     case 0x78:
@@ -4357,7 +4357,7 @@ run:
             }
         }
         if ((FLD16(s2, 0x3E) & 0xF) == 0 && FLD32(s1, 0x18) == 0 && (s16)FLD16(s1, 0x1C) == 0) {
-            func_800424BC(s1, 0);
+            PlayEffectSound13(s1, 0);
         }
     }
     func_800CD850(s1, 0x1000);
@@ -4366,7 +4366,7 @@ run:
         func_800B8DB4(a);
         a[0x29] = s4[0x12];
     }
-    func_800913C8(f, (Actor *)s1, &out);
+    MoveActorOfSlot(f, (Actor *)s1, &out);
     if (out.h0 != 0) {
         func_800B8558((u32 *)&out, f, s1, s4);
         FLD16(f, 0x32) = 0x1F;
@@ -4377,7 +4377,7 @@ run:
     FLD16(s1, 0x12) = ratan2((s16)FLD16(s1, 0x18), (s16)FLD16(s1, 0x1C)) & 0xFFF;
     FLD16(s1, 0x10) = 0;
     FLD16(s1, 0x14) = 0;
-    func_8003B598((u32)s2, s1, FLD16(s4, 0x10), 0);
+    StartModelEffectThunk((u32)s2, s1, FLD16(s4, 0x10), 0);
 draw:
     func_800B9D68((Actor *)s1, NULL, s5, s2);
     return 0;
@@ -4386,9 +4386,9 @@ draw:
 // 0x800BB554
 /* State function of a falling / sinking lightning-like object (probably): runs for 0x51 frames (then state 0x1F); with the
  * descriptor flag 0x80 it is a falling object attached to the helper func_800C75D4 position (func_800C7594 / func_800C75A4 raise
- * and lower the global marker; it sinks by its y speed and lands within 0x200 above the ground (func_800338DC) or hits the ceiling
- * func_80033B94), otherwise it moves with func_800913C8 and a hit ends it (func_800C8D64 for an obstacle). Draws a light
- * (func_8002A704, colour from the height above the ground) and two particles (flag 0x40, 0xC0 on odd frame pairs). State 0x1F
+ * and lower the global marker; it sinks by its y speed and lands within 0x200 above the ground (GetMessageVerticalOffset) or hits the ceiling
+ * GetMessageOffset), otherwise it moves with MoveActorOfSlot and a hit ends it (func_800C8D64 for an obstacle). Draws a light
+ * (DrawShadowQuad, colour from the height above the ground) and two particles (flag 0x40, 0xC0 on odd frame pairs). State 0x1F
  * stops the object, runs one more move for descriptor byte 0x16 on level 0x11, waits for the list to run out (func_800B8EFC /
  * func_800B9198) and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BB554(FileSlot *f)
@@ -4437,9 +4437,9 @@ run:
         D_800D26A4 = (s16)FLD16(s0, 0x1A);
         func_80090448_2((Actor *)s0, 0);
     } else {
-        func_800913C8(f, (Actor *)s0, &out);
+        MoveActorOfSlot(f, (Actor *)s0, &out);
     }
-    gc = func_800338DC((const u8 *)FLD32(s0, 0x30), FLD32(s0, 0), FLD32(s0, 8));
+    gc = GetMessageVerticalOffset((const u8 *)FLD32(s0, 0x30), FLD32(s0, 0), FLD32(s0, 8));
     gy = MsgOffset3((const u8 *)FLD32(s0, 0x30), FLD32(s0, 0), FLD32(s0, 8));
     vec[0] = FLD32(s0, 0);
     vec[2] = FLD32(s0, 8);
@@ -4447,7 +4447,7 @@ run:
     col[0] = (t * 100) / 255;
     col[1] = (t * 100) / 255;
     col[2] = (t * 180) / 255;
-    func_8002A704(s0, vec, 0x1E0, col);
+    DrawShadowQuad(s0, vec, 0x1E0, col);
     func_800B9D00((Actor *)s0, s6);
     p = func_800B9D00((Actor *)s0, s6);
     if (p != NULL) {
@@ -4497,8 +4497,8 @@ finish:
     FLD16(s2, 0x18) = 0;
     FLD16(s2, 0x1A) = 0;
     FLD16(s2, 0x1C) = 0;
-    if (D_800D28C7[0] == 0x11 && (s16)FLD16(s3, 0x16) != 0) {
-        func_800913C8(f, (Actor *)s2, &out);
+    if (CurrentLevelNumber[0] == 0x11 && (s16)FLD16(s3, 0x16) != 0) {
+        MoveActorOfSlot(f, (Actor *)s2, &out);
         if (out.h0 != 0) {
             func_800B8558((u32 *)&out, f, s2, s3);
             if (out.f08 != NULL) {
@@ -4522,7 +4522,7 @@ draw:
 
 // 0x800BB9E4
 /* State function of a short lived projectile (probably): state 3 starts the particle list with one particle; every frame it
- * counts (0x51 frames, then state 0x1F), moves with func_800913C8 and on a hit reacts (func_800B8558; hit type 7 sets the
+ * counts (0x51 frames, then state 0x1F), moves with MoveActorOfSlot and on a hit reacts (func_800B8558; hit type 7 sets the
  * player's flag 0x200000) and ends (state 0x1F); without a hit the first particle's life is reset to 4. State 0x1F waits for the
  * list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BB9E4(FileSlot *f)
@@ -4559,11 +4559,11 @@ run:
     if ((s16)FLD16(s1, 0x3E) >= 0x51) {
         FLD16(f, 0x32) = 0x1F;
     }
-    func_800913C8(f, (Actor *)s3, &out);
+    MoveActorOfSlot(f, (Actor *)s3, &out);
     if (out.h0 != 0) {
         func_800B8558((u32 *)&out, f, s3, s4);
         if (out.h0 == 7) {
-            pl = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+            pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
             FLD32(pl, 0x58) = FLD32(pl, 0x58) | 0x200000;
         }
         FLD16(f, 0x32) = 0x1F;
@@ -4576,20 +4576,20 @@ draw:
 }
 
 // 0x800BBB64
-/* Plays the effect 0x27 for the object p (func_8004215C) at most once per game tick: when D_800D1B8C is below the game tick
+/* Plays the effect 0x27 for the object p (PlaySoundWithPitchSpread) at most once per game tick: when D_800D1B8C is below the game tick
  * counter D_800D29A0 it is set to D_800D29A0 + 15 first. */
 void func_800BBB64(const s32 *p)
 {
     if (D_800D1B8C < D_800D29A0) {
         D_800D1B8C = D_800D29A0 + 0xF;
-        func_8004215C(p, 0x27, 0, 0x32);
+        PlaySoundWithPitchSpread(p, 0x27, 0, 0x32);
     }
 }
 
 // 0x800BBBB4
-/* Bouncing physics step for a thrown object (probably): gravity -16 on the y speed (down to -0xCA), movement with func_800913C8
+/* Bouncing physics step for a thrown object (probably): gravity -16 on the y speed (down to -0xCA), movement with MoveActorOfSlot
  * (out), then the reaction to the hit type out->h0: with the descriptor flag 2 the object just stops; types 2 and 3 bounce on
- * the ceiling / floor (func_80033ACC / func_80033B94, speeds halved), types 1, 4, 8, 9 on a wall (the x / z cell changed: the
+ * the ceiling / floor (GetMessageTargetHeight / GetMessageOffset, speeds halved), types 1, 4, 8, 9 on a wall (the x / z cell changed: the
  * speed is reversed and divided by 4), types 5, 6, 10 hit an object (type 10 of class 0x1000 and a visible object stops the
  * object) and types 0, 7 do nothing. When all speeds are below 8 and the object is within 8 of the floor it stops. Plays the
  * hit sound (func_800BBB64). Returns 0 (still moving), 1 (came to rest) or 2 (stopped by a hit). */
@@ -4604,8 +4604,8 @@ u32 func_800BBBB4(FileSlot *f, u8 *a, u8 *desc, MoveOut *out)
     if (!(v < -0xCB)) {
         FLD16(a, 0x1A) = v - 0x10;
     }
-    func_800913C8(f, (Actor *)a, out);
-    floor_ = func_80033ACC((const u8 *)FLD32(a, 0x30), FLD32(a, 0), FLD32(a, 8));
+    MoveActorOfSlot(f, (Actor *)a, out);
+    floor_ = GetMessageTargetHeight((const u8 *)FLD32(a, 0x30), FLD32(a, 0), FLD32(a, 8));
     ceil_ = MsgOffset3((const u8 *)FLD32(a, 0x30), FLD32(a, 0), FLD32(a, 8));
     FLD16(a, 0x20) = 0;
     FLD16(a, 0x22) = 0;
@@ -4664,7 +4664,7 @@ u32 func_800BBBB4(FileSlot *f, u8 *a, u8 *desc, MoveOut *out)
         if ((FLD16(f, 0x36) & 0xFF00) != 0x1000) {
             goto stop;
         }
-        if ((u8)ObjVisible((void *)FLD32((u8 *)out->f08, 0x38)) == 0) {
+        if ((u8)GetObjectVisibility((void *)FLD32((u8 *)out->f08, 0x38)) == 0) {
             wall = 1;
             break;
         }
@@ -4724,7 +4724,7 @@ stop_keep:
 /* State function of a timed explosion / area damage object (probably): state 3 lifts it by 0x40, calls func_800CC980 with the
  * descriptor halfword 0x1E and sets a countdown (0x78 and state 0x20 for descriptor id 0x6E, else 0xA and state 0x1E). State 0x1E
  * waits for the countdown and then deals the area damage (func_800C9120 with the descriptor damage, flags 0x10; the damage is
- * descriptor byte 0x13 for class 0x1200, else halfword 0xE), then 0x1F (func_80041E4C). State 0x20 deals the damage every 20
+ * descriptor byte 0x13 for class 0x1200, else halfword 0xE), then 0x1F (StopAllSourceSounds). State 0x20 deals the damage every 20
  * frames (flags 0x10001001; 0x10001101 for id 0x6E when bit 1 of the player record word 0x30 is set) until the countdown is over.
  * State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BBFD0(FileSlot *f)
@@ -4780,7 +4780,7 @@ wait:
     dmg = (FLD16(f, 0x36) & 0xFF00) == 0x1200 ? s1[0x13] : FLD16(s1, 0xE);
     func_800C9120(f, s3, FLD16(s1, 0x1C), dmg, t0);
     FLD16(f, 0x32) = 0x1F;
-    func_80041E4C(s3);
+    StopAllSourceSounds(s3);
     goto draw;
 
 repeat:
@@ -4789,7 +4789,7 @@ repeat:
     if ((s16)(n % 20) == 0) {
         t0 = 0x10001001;
         if (FLD16(s1, 0x10) == 0x6E) {
-            if (FLD32((u8 *)FLD32((u8 *)FLD32((u8 *)D_800D26F8[0], 0x38), 0x64), 0x30) & 1) {
+            if (FLD32((u8 *)FLD32((u8 *)FLD32((u8 *)CurrentScene[0], 0x38), 0x64), 0x30) & 1) {
                 t0 = 0x10001101;
             }
         }
@@ -4798,7 +4798,7 @@ repeat:
     }
     if ((s16)FLD16(s0, 0x3E) <= 0) {
         FLD16(f, 0x32) = 0x1F;
-        func_80041E4C(s3);
+        StopAllSourceSounds(s3);
     }
 draw:
     func_800B9D68((Actor *)s3, NULL, s4, s0);
@@ -4809,7 +4809,7 @@ draw:
 /* State function of a ring of sparks (probably): state 3 starts the particle list (func_800CA640), lifts the object by 0x40,
  * sets a countdown of 5 and emits 16 particles on a circle (velocity sin / cos * 51 / 4096 in x and z, flag 0x40), plays the effect
  * of the descriptor halfword 0x20; state 0x1E counts the countdown down and then deals the area damage (func_800C9120, flags 0x10;
- * damage as in func_800BBFD0), then 0x1F (func_80041E4C). State 0x1F waits for the list to run out and returns 2. The particles are
+ * damage as in func_800BBFD0), then 0x1F (StopAllSourceSounds). State 0x1F waits for the list to run out and returns 2. The particles are
  * drawn with the function func_800B97CC. Returns 0 (running) or 2 (done). */
 u32 func_800BC264(FileSlot *f)
 {
@@ -4834,7 +4834,7 @@ u32 func_800BC264(FileSlot *f)
         dmg = (FLD16(f, 0x36) & 0xFF00) == 0x1200 ? s3[0x13] : FLD16(s3, 0xE);
         func_800C9120(f, s0, FLD16(s3, 0x1C), dmg, 0x10);
         FLD16(f, 0x32) = 0x1F;
-        func_80041E4C(s0);
+        StopAllSourceSounds(s0);
         goto draw;
     }
     if (st < 0x1F) {
@@ -4847,12 +4847,12 @@ u32 func_800BC264(FileSlot *f)
                 if (p != NULL) {
                     ang = (s16)(i << 16 >> 8);
                     FLD16(p, 0x2A) = FLD16(p, 0x2A) | 0x40;
-                    FLD16(p, 0x1C) = (D_80062C50[ang & 0xFFF] * 51) >> 12;
+                    FLD16(p, 0x1C) = (SineTable[ang & 0xFFF] * 51) >> 12;
                     FLD16(p, 0x1E) = 0;
-                    FLD16(p, 0x20) = (D_80062C50[(ang + 0x400) & 0xFFF] * 51) >> 12;
+                    FLD16(p, 0x20) = (SineTable[(ang + 0x400) & 0xFFF] * 51) >> 12;
                 }
             }
-            func_8004215C((const s32 *)s0, FLD16(s3, 0x20), 0, 0x32);
+            PlaySoundWithPitchSpread((const s32 *)s0, FLD16(s3, 0x20), 0, 0x32);
             FLD16(f, 0x32) = 0x1E;
         }
         goto draw;
@@ -4864,7 +4864,7 @@ u32 func_800BC264(FileSlot *f)
     }
 draw:
     func_800CB164(s5, (u32 (*)(Particle *))func_800B97CC);
-    func_800CAAA8((Actor *)s0, Texture_GetUnkOffset(6), s5);
+    func_800CAAA8((Actor *)s0, GetTextureOffset(6), s5);
     return 0;
 }
 
@@ -4879,9 +4879,9 @@ u32 func_800BC48C(u8 *p)
         p[0x29] = 0x3F;
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
-    p[0x18] = (func_8004F924() & 0x3F) + 0xB4;
-    p[0x19] = func_8004F924() & 0x3F;
-    p[0x1A] = func_8004F924() & 0x3F;
+    p[0x18] = (GetRandomNumber() & 0x3F) + 0xB4;
+    p[0x19] = GetRandomNumber() & 0x3F;
+    p[0x1A] = GetRandomNumber() & 0x3F;
     return 1;
 }
 
@@ -4889,7 +4889,7 @@ u32 func_800BC48C(u8 *p)
 /* State function of a spiralling spark emitter (probably): state 3 starts the particle list and sets a countdown of 0x12C; every
  * frame it emits one particle on a double spiral (velocities from the wave table by the countdown, life 0x10), counts down, deals
  * area damage every 10 frames (func_800C9120, flags 0x30001100; damage as in func_800BBFD0) and ends at state 0x1F. Spawns the
- * effect of the descriptor id (func_8003B598) and draws the particles with func_800BC48C. State 0x1F waits for the list to run
+ * effect of the descriptor id (StartModelEffectThunk) and draws the particles with func_800BC48C. State 0x1F waits for the list to run
  * out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BC510(FileSlot *f)
 {
@@ -4925,12 +4925,12 @@ run:
     p = func_800B9D00((Actor *)s0, s4);
     if (p != NULL) {
         n = (s16)FLD16(s1, 0x3E);
-        FLD16(p, 0x1C) = (D_80062C50[((n * 760) & 0x1FF8) >> 1] * 19) >> 10;
+        FLD16(p, 0x1C) = (SineTable[((n * 760) & 0x1FF8) >> 1] * 19) >> 10;
         FLD16(p, 0x1E) = 0x4C;
         p[0x28] = 0x10;
         FLD16(p, 0x2A) = 2;
         n = (s16)FLD16(s1, 0x3E);
-        FLD16(p, 0x20) = (D_80062C50[(n * 380 + 0x400) & 0xFFF] * 19) >> 10;
+        FLD16(p, 0x20) = (SineTable[(n * 380 + 0x400) & 0xFFF] * 19) >> 10;
     }
     v = (s16)FLD16(s1, 0x3E);
     if (v > 0) {
@@ -4945,9 +4945,9 @@ run:
         FLD16(f, 0x32) = 0x1F;
     }
 tail:
-    func_8003B598((u32)s1, s0, FLD16(s3, 0x10), 0);
+    StartModelEffectThunk((u32)s1, s0, FLD16(s3, 0x10), 0);
     func_800CB164(s4, (u32 (*)(Particle *))func_800BC48C);
-    func_800CAAA8((Actor *)s0, Texture_GetUnkOffset(6), s4);
+    func_800CAAA8((Actor *)s0, GetTextureOffset(6), s4);
     return 0;
 }
 
@@ -4955,9 +4955,9 @@ tail:
 /* State function of a draining beam towards the player (probably): state 3 (only while the player flag 4 is set) puts the object
  * at the player's target, a bit in front (3/8 of the wave table at the target angle), costs the target record 10 points
  * (halfword 0x24; at 10 or less it ends at once) and starts the countdown 0x50 + rand & 0x1F, state 0x1B looks for a visible
- * object within 0x200 in the list D_800D2ABC (then countdown 1). Each frame it spins (angles +0x40 / +0x4A / +0x5E), counts down
+ * object within 0x200 in the list VisibleObjectList (then countdown 1). Each frame it spins (angles +0x40 / +0x4A / +0x5E), counts down
  * and then deals damage (func_800C9120, flags 0x100) with the effect func_800CC980, state 0x1F; it spawns the descriptor effect
- * every frame (func_8003B598). State 0x1F waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
+ * every frame (StartModelEffectThunk). State 0x1F waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BC780(FileSlot *f)
 {
     u8 *s1 = (u8 *)FLD32(f, 0x38);
@@ -4990,12 +4990,12 @@ u32 func_800BC780(FileSlot *f)
 
 start:
     func_800CA6B0(s6);
-    s3 = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+    s3 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     if (!(FLD32(s3, 0x58) & 4)) {
         return 2;
     }
     s0 = (u8 *)FLD32((u8 *)FLD32(s3, 0x4C), 0x38);
-    FLD16(s1, 0x3E) = (func_8004F924() & 0x1F) + 0x50;
+    FLD16(s1, 0x3E) = (GetRandomNumber() & 0x1F) + 0x50;
     ang = FLD16(s0, 0x12);
     FLD16(s1, 0x18) = 0;
     FLD16(s1, 0x1A) = 0;
@@ -5003,10 +5003,10 @@ start:
     FLD32(s1, 0) = FLD32(s0, 0);
     FLD32(s1, 4) = FLD32(s0, 4);
     FLD32(s1, 8) = FLD32(s0, 8);
-    sv = D_80062C50[ang & 0xFFF];
+    sv = SineTable[ang & 0xFFF];
     ang2 = (s16)ang + 0x400;
     FLD32(s1, 0) = FLD32(s1, 0) - ((sv * 3) >> 3);
-    sv = D_80062C50[ang2 & 0xFFF];
+    sv = SineTable[ang2 & 0xFFF];
     FLD32(s1, 8) = FLD32(s1, 8) - ((sv * 3) >> 3);
     rec = (u8 *)FLD32(s3, 0x64);
     hp = (s16)FLD16(rec, 0x24);
@@ -5020,20 +5020,20 @@ start:
     FLD16(f, 0x32) = 0x1B;
 
 scan:
-    lst = (u8 *)D_800D2ABC;
+    lst = (u8 *)VisibleObjectList;
     node = (u8 *)FLD32(lst, 0);
     FLD32(lst, 8) = (u32)node;
     while (node != NULL) {
         s0 = (u8 *)FLD32(node, 0x38);
-        if ((u8)ObjVisible(s0) != 0 && (u32)func_8002DE2C(s2, s0) < 0x200) {
+        if ((u8)GetObjectVisibility(s0) != 0 && (u32)ApproxDistanceXZ(s2, s0) < 0x200) {
             FLD16(s1, 0x3E) = 1;
             break;
         }
-        lst = (u8 *)D_800D2ABC;
+        lst = (u8 *)VisibleObjectList;
         if (FLD32(lst, 8) != 0) {
             FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
         }
-        node = (u8 *)FLD32((u8 *)D_800D2ABC, 8);
+        node = (u8 *)FLD32((u8 *)VisibleObjectList, 8);
     }
     func_800B9D00((Actor *)s2, s6);
     FLD16(s2, 0x10) = (FLD16(s2, 0x10) + 0x40) & 0xFFF;
@@ -5055,21 +5055,21 @@ generic:
     func_800CC980(s2, FLD16(s5, 0x1E));
     FLD16(f, 0x32) = 0x1F;
 spawn:
-    func_8003B598((u32)s1, s2, FLD16(s5, 0x10), 0);
+    StartModelEffectThunk((u32)s1, s2, FLD16(s5, 0x10), 0);
 draw:
     func_800B9D68((Actor *)s2, NULL, s6, s1);
     return 0;
 }
 
 // 0x800BCADC
-/* Finds the nearest visible object (ObjVisible of at least 2) of the list D_800D2ABC to the actor `a` within a distance of 0x3C00
+/* Finds the nearest visible object (GetObjectVisibility of at least 2) of the list VisibleObjectList to the actor `a` within a distance of 0x3C00
  * and a viewing cone of +-0xAA around the actor's angle (halfword 0x12). Stores the angle to it in *ang and the object in
  * *obj. Returns 1 when one was found, else 0. */
 u32 func_800BCADC(u8 *a, u16 *ang, u8 **obj)
 {
     u32 best = (u32)-1;
     u32 found = 0;
-    u8 *lst = (u8 *)D_800D2ABC;
+    u8 *lst = (u8 *)VisibleObjectList;
     u8 *node = (u8 *)FLD32(lst, 0);
     u8 *o;
     u32 d;
@@ -5078,11 +5078,11 @@ u32 func_800BCADC(u8 *a, u16 *ang, u8 **obj)
     FLD32(lst, 8) = (u32)node;
     while (node != NULL) {
         o = (u8 *)FLD32(node, 0x38);
-        if ((u8)ObjVisible(o) >= 2) {
-            d = func_8002DE2C(a, o);
+        if ((u8)GetObjectVisibility(o) >= 2) {
+            d = ApproxDistanceXZ(a, o);
             if (d < 0x3C00 && d < best) {
-                an = func_8002E3B4(a, o);
-                df = func_8002E3EC((s16)an, (s16)FLD16(a, 0x12));
+                an = GetDirectionAngleXZ(a, o);
+                df = GetAngleDifference((s16)an, (s16)FLD16(a, 0x12));
                 if ((df < 0 ? -df : df) < 0xAA) {
                     best = d;
                     found = 1;
@@ -5091,11 +5091,11 @@ u32 func_800BCADC(u8 *a, u16 *ang, u8 **obj)
                 }
             }
         }
-        lst = (u8 *)D_800D2ABC;
+        lst = (u8 *)VisibleObjectList;
         if (FLD32(lst, 8) != 0) {
             FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
         }
-        node = (u8 *)FLD32((u8 *)D_800D2ABC, 8);
+        node = (u8 *)FLD32((u8 *)VisibleObjectList, 8);
     }
     return found;
 }
@@ -5105,7 +5105,7 @@ u32 func_800BCADC(u8 *a, u16 *ang, u8 **obj)
  * (pl+0x4C) record: state 3 starts the particle list and the heading D_800D1B92 (zero), state 0x1B copies the target block
  * (0x34 bytes) onto itself each frame, moves 13/32 of the sine table in front of the target, looks for the nearest visible object
  * in its viewing cone (func_800BCADC) and turns the steering heading D_800D1B92 towards it by 16 per frame (or back to zero), then
- * flies 32 steps of func_800913C8 per frame at the speed of the heading (homing speed 512 towards the object), leaving a particle
+ * flies 32 steps of MoveActorOfSlot per frame at the speed of the heading (homing speed 512 towards the object), leaving a particle
  * every 8th step (D_800D1B90), and reacts to a hit (func_800B8558; hit class 0x900 starts func_800B3740). The player pays one
  * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in D_80082B60 is pressed or the
  * points are used up (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
@@ -5113,7 +5113,7 @@ u32 func_800BCC48(FileSlot *f)
 {
     u8 *s3 = (u8 *)FLD32(f, 0x38);
     u8 *s0 = s3;
-    u8 *s7 = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+    u8 *s7 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     u8 *tslot = (u8 *)FLD32(s7, 0x4C);
     u8 *fp = (u8 *)FLD32(s3, 0x44);
     u8 *s1;
@@ -5156,21 +5156,21 @@ u32 func_800BCC48(FileSlot *f)
     goto draw;
 
 run:
-    Core_CopyTo(s0, s1, 0x34);
+    CopyBytes(s0, s1, 0x34);
     FLD16(s0, 0x20) = 0;
     FLD16(s0, 0x22) = 0;
     FLD16(s0, 0x24) = 0;
     D_800D1B91 = D_800D1B91 + 1;
     if ((D_800D1B91 & 3) == 0) {
-        func_800420E4((const s32 *)s0, 0x52);
+        PlaySoundAtPosition((const s32 *)s0, 0x52);
     }
     {
         u16 a3 = FLD16(s0, 0x12);
 
-        sv = D_80062C50[a3 & 0xFFF];
+        sv = SineTable[a3 & 0xFFF];
         FLD32(s0, 0) = FLD32(s0, 0) + ((sv * 13) >> 5);
         FLD32(s0, 4) = FLD32(s0, 4) + 0x100;
-        sv = D_80062C50[((s16)a3 + 0x400) & 0xFFF];
+        sv = SineTable[((s16)a3 + 0x400) & 0xFFF];
         FLD32(s0, 8) = FLD32(s0, 8) + ((sv * 13) >> 5);
         pos[0] = FLD32(s0, 0);
         pos[1] = FLD32(s0, 4);
@@ -5179,7 +5179,7 @@ run:
     }
     near_obj = NULL;
     if ((u16)func_800BCADC(s0, (u16 *)&heading, &near_obj) != 0) {
-        d = func_8002E3EC(heading, (s16)FLD16(s0, 0x12));
+        d = GetAngleDifference(heading, (s16)FLD16(s0, 0x12));
         cur = D_800D1B92;
         heading = d;
         if (cur < (s16)d - 0x10) {
@@ -5212,13 +5212,13 @@ run:
     } else {
         u16 v1 = FLD16(s0, 0x12) - (u16)D_800D1B92;
 
-        FLD16(s0, 0x18) = D_80062C50[v1 & 0xFFF] >> 3;
+        FLD16(s0, 0x18) = SineTable[v1 & 0xFFF] >> 3;
         heading = v1;
         FLD16(s0, 0x1A) = 0;
-        FLD16(s0, 0x1C) = D_80062C50[((s16)v1 + 0x400) & 0xFFF] >> 3;
+        FLD16(s0, 0x1C) = SineTable[((s16)v1 + 0x400) & 0xFFF] >> 3;
     }
     for (i = 0; i < 0x20; i++) {
-        func_800913C8(f, (Actor *)s0, &out);
+        MoveActorOfSlot(f, (Actor *)s0, &out);
         if (D_800D1B90 == 7) {
             p = func_800B9D00((Actor *)s0, s6);
             if (p != NULL) {
@@ -5260,7 +5260,7 @@ run:
     }
 draw:
     func_800CB338(s6);
-    func_800CAAA8((Actor *)pos, Texture_GetUnkOffset(6), s6);
+    func_800CAAA8((Actor *)pos, GetTextureOffset(6), s6);
     return 0;
 }
 
@@ -5269,7 +5269,7 @@ draw:
  * countdown of 0x50 + rand & 0x1F; state 0x1B moves it with the bounce physics func_800BBBB4 (result 1 or 2: it came to rest
  * or stopped, result 2 also resets the countdown to 1, state 0x1D) and leaves a trail particle while the angles spin; state 0x1D
  * only emits particles when the descriptor id is 0. When the countdown ends it restarts (state 3, pending argument = descriptor
- * word 4). Spawns the descriptor effect (func_8003B598) when the id is set. Returns 0. */
+ * word 4). Spawns the descriptor effect (StartModelEffectThunk) when the id is set. Returns 0. */
 u32 func_800BD238(FileSlot *f)
 {
     u8 *s1 = (u8 *)FLD32(f, 0x38);
@@ -5291,7 +5291,7 @@ u32 func_800BD238(FileSlot *f)
         if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
             func_800CE5FC(s1);
         }
-        FLD16(s1, 0x3E) = (func_8004F924() & 0x1F) + 0x50;
+        FLD16(s1, 0x3E) = (GetRandomNumber() & 0x1F) + 0x50;
         FLD16(f, 0x32) = 0x1B;
         goto move;
     }
@@ -5328,18 +5328,18 @@ count:
     FLD32(f, 8) = FLD32(s3, 4);
 spawn:
     if (FLD16(s3, 0x10) != 0) {
-        func_8003B598((u32)s1, s0, FLD16(s3, 0x10), 0);
+        StartModelEffectThunk((u32)s1, s0, FLD16(s3, 0x10), 0);
     }
     func_800B9D68((Actor *)s0, NULL, s4, s1);
     return 0;
 }
 
 // 0x800BD428
-/* Goes through the list D_800D2AAC and for every entry of class 0x500 that is not in state 0x19 and has a block record (object
+/* Goes through the list ObjectQueue and for every entry of class 0x500 that is not in state 0x19 and has a block record (object
  * +0x38): mode 1 hits it with func_800C8E50 (0x200, 0xC), any other mode sets the byte 0xA of that record to 8. */
 void func_800BD428(u32 mode)
 {
-    u8 *lst = (u8 *)D_800D2AAC;
+    u8 *lst = (u8 *)ObjectQueue;
     u8 *node = (u8 *)FLD32(lst, 0);
     u8 *next, *rec;
 
@@ -5400,7 +5400,7 @@ u32 func_800BD4EC(FileSlot *f)
 /* State function of a bouncing thrown object, variant of func_800BD238 without the class hook and the id check: state 3 sets a
  * countdown of 0x14 (state 0x1B), the bounce physics func_800BBBB4 (result 1 / 2 -> state 0x1D, result 2 also countdown 1), a trail
  * particle and the spinning angles; when the countdown ends it restarts (state 3, pending argument = descriptor word 4). Spawns
- * the descriptor effect (func_8003B598) every frame. Returns 0. */
+ * the descriptor effect (StartModelEffectThunk) every frame. Returns 0. */
 u32 func_800BD624(FileSlot *f)
 {
     u8 *s1 = (u8 *)FLD32(f, 0x38);
@@ -5443,7 +5443,7 @@ count:
     FLD16(f, 0x32) = 3;
     FLD32(f, 8) = FLD32(s3, 4);
 spawn:
-    func_8003B598((u32)s1, s0, FLD16(s3, 0x10), 0);
+    StartModelEffectThunk((u32)s1, s0, FLD16(s3, 0x10), 0);
     func_800B9D68((Actor *)s0, NULL, s4, s1);
     return 0;
 }
@@ -5451,12 +5451,12 @@ spawn:
 // 0x800BD78C
 /* State function of the player's held beam weapon (probably): every frame the object is put at the player's hand
  * (player record +0x1108) with the player's angles, a direction is built (in the special camera mode 0x4B a point 0x3C0 in front of
- * the camera, otherwise 0x1E in front of the player's view) and the beam is traced in 33 steps of func_800913C8 from the start
+ * the camera, otherwise 0x1E in front of the player's view) and the beam is traced in 33 steps of MoveActorOfSlot from the start
  * position, leaving one particle per free step (green with descriptor id 0x73, red otherwise). A hit object gets func_800C8E50
- * (every 160 frames for hit type 6, or - depending on the game mode D_800D28C7 / D_800D28C3 - with kind 0xD), then the start
+ * (every 160 frames for hit type 6, or - depending on the game mode CurrentLevelNumber / AreaVariant - with kind 0xD), then the start
  * position is restored. The beam ends when the pad mask D_80082B60 was held for 0x3C frames or the player's state flags 0x20 /
  * 0x2000 are set or his halfword 0x46 is below 2 (clears the flags 0x88 of the record halfword 0, state 0x1F); every 6th frame it calls
- * func_8009321C(1). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
+ * ApplyPlayerDamageOrHeal(1). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 func_800BD78C(FileSlot *f)
 {
     u8 *s3 = (u8 *)FLD32(f, 0x38);
@@ -5493,7 +5493,7 @@ u32 func_800BD78C(FileSlot *f)
     goto draw;
 
 run:
-    s4 = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+    s4 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     rec = (u8 *)FLD32(s4, 0x68);
     FLD32(s3, 0) = FLD32(rec, 0x1108);
     FLD32(s3, 4) = FLD32(rec, 0x110C);
@@ -5501,7 +5501,7 @@ run:
     FLD16(s3, 0x10) = FLD16(s4, 0x10);
     FLD16(s3, 0x12) = FLD16(s4, 0x12);
     FLD16(s3, 0x14) = FLD16(s4, 0x14);
-    cam = (u8 *)GsGetWorkBase_ovl2();
+    cam = (u8 *)GetCameraBlock();
     if (FLD16(cam, 0x86) == 0x4B) {
         vb[0] = 0;
         vb[1] = 0;
@@ -5509,11 +5509,11 @@ run:
         ang[1] = 0;
         ang[2] = 0;
         ang[0] = FLD16(cam, 0x10) & 0xFFF;
-        func_8002DF6C(ang, vb, vb);
+        RotateVectorByAngles(ang, vb, vb);
         ang[0] = 0;
         ang[1] = FLD16(cam, 0x12) & 0xFFF;
         ang[2] = FLD16(cam, 0x14) & 0xFFF;
-        func_8002DF6C(ang, vb, vb);
+        RotateVectorByAngles(ang, vb, vb);
         tgt[0] = FLD32(cam, 0) + vb[0];
         tgt[1] = FLD32(cam, 4) + vb[1];
         tgt[2] = FLD32(cam, 8) + vb[2];
@@ -5530,17 +5530,17 @@ run:
         ang[1] = 0;
         ang[2] = 0;
         ang[0] = (FLD16(s4, 0x34) + FLD16(s4, 0x10) - 0x800) & 0xFFF;
-        func_8002DF6C(ang, vb, vb);
+        RotateVectorByAngles(ang, vb, vb);
         ang[0] = 0;
         ang[2] = 0;
         ang[1] = (FLD16(s4, 0x36) + FLD16(s4, 0x12) - 0x800) & 0xFFF;
-        func_8002DF6C(ang, vb, vb);
+        RotateVectorByAngles(ang, vb, vb);
     }
     start[0] = FLD32(s3, 0);
     start[1] = FLD32(s3, 4);
     start[2] = FLD32(s3, 8);
     for (i = 0; i < 0x21; i++) {
-        func_800913C8(f, (Actor *)s3, &out);
+        MoveActorOfSlot(f, (Actor *)s3, &out);
         if (out.h0 == 0) {
             p = func_800B9D00((Actor *)s3, list);
             if (p != NULL) {
@@ -5551,9 +5551,9 @@ run:
                 FLD16(p, 4) = FLD32(s3, 8) - start[2];
                 if (FLD16(s7, 0x10) == 0x73) {
                     p[0x18] = 0;
-                    p[0x19] = (func_8004F924() & 0x7F) + 0x64;
+                    p[0x19] = (GetRandomNumber() & 0x7F) + 0x64;
                 } else {
-                    p[0x18] = (func_8004F924() & 0x7F) + 0x64;
+                    p[0x18] = (GetRandomNumber() & 0x7F) + 0x64;
                     p[0x19] = 0;
                 }
                 p[0x1A] = 0;
@@ -5579,13 +5579,13 @@ run:
             func_800C8E50((FileSlot *)hit, f, a2, 5);
             break;
         }
-        c = D_800D28C7[0];
+        c = CurrentLevelNumber[0];
         if (FLD16(s7, 0x10) == 0x73) {
-            if (c == 0 || (u32)(c - 0x10) < 2 || D_800D28C3[0] != 1) {
+            if (c == 0 || (u32)(c - 0x10) < 2 || AreaVariant[0] != 1) {
                 break;
             }
         } else {
-            if (c != 0 && !((u32)(c - 0x10) < 2) && D_800D28C3[0] == 1) {
+            if (c != 0 && !((u32)(c - 0x10) < 2) && AreaVariant[0] == 1) {
                 break;
             }
         }
@@ -5608,14 +5608,14 @@ run:
 
         FLD16(r2, 0) = FLD16(r2, 0) & 0xFF77;
         FLD16(f, 0x32) = 0x1F;
-        func_80041E4C(s3);
+        StopAllSourceSounds(s3);
     }
 tick:
     if ((s16)FLD16(fp, 0x3E) % 6 == 0) {
-        func_8009321C(1);
+        ApplyPlayerDamageOrHeal(1);
     }
 draw:
-    tex = Texture_GetUnkOffset(6);
+    tex = GetTextureOffset(6);
     func_800CB164(list, *(u32 (**)(Particle *))(s7 + 8));
     func_800CAAA8((Actor *)s3, tex, list);
     return 0;
@@ -5629,7 +5629,7 @@ draw:
  * (target +0x60) or along the owner's view (rotated by the camera in mode 0x4B), towards the player (flags 8 / 0x100 / 0x200) or
  * along the owner's yaw with the record velocity. A velocity of 1000 or more in x / z frees the slot again and returns NULL. Returns
  * the new slot, or NULL. */
-FileSlot *func_800BDDD4(Veh *owner_, int tgt_, s32 *pos, int kind_)
+FileSlot *func_800BDDD4(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
 {
     u8 *owner = (u8 *)owner_;
     u8 *tgt_slot = (u8 *)(u32)tgt_;
@@ -5648,7 +5648,7 @@ FileSlot *func_800BDDD4(Veh *owner_, int tgt_, s32 *pos, int kind_)
         kind = kind_ - 2;
     }
     rec = D_800D15BC + (kind & 0xFFFF) * 40;
-    slot = func_80050364((FileCb)FLD32(rec, 0), -1);
+    slot = AllocFileSlot((FileCb)FLD32(rec, 0), -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -5676,7 +5676,7 @@ FileSlot *func_800BDDD4(Veh *owner_, int tgt_, s32 *pos, int kind_)
     if (tgt_slot != NULL) {
         if ((s16)FLD16(tgt_slot, 0x8C) > 0) {
             FLD16(slot, 0x36) = (u8)FLD16(slot, 0x36) | 0x1200;
-            func_800939DC((Actor *)tgt_slot);
+            EmptyPlayerEnergy((Actor *)tgt_slot);
         }
         if (FLD16(rec, 0xC) & 0x10) {
             if ((D_80082B60 & D_80082B46[0]) == 0) {
@@ -5694,28 +5694,28 @@ FileSlot *func_800BDDD4(Veh *owner_, int tgt_, s32 *pos, int kind_)
             d.z = FLD32(tobj, 8) - FLD32(owner, 8);
             goto aim;
         }
-        cam = (u8 *)GsGetWorkBase_ovl2();
+        cam = (u8 *)GetCameraBlock();
         if (FLD16(cam, 0x86) == 0x4B) {
             ang[1] = 0;
             ang[2] = 0;
             ang[0] = FLD16(cam, 0x10) & 0xFFF;
-            func_8002DF6C(ang, vel, vel);
+            RotateVectorByAngles(ang, vel, vel);
             ang[0] = 0;
             ang[2] = 0;
             ang[1] = FLD16(cam, 0x12) & 0xFFF;
-            func_8002DF6C(ang, vel, vel);
+            RotateVectorByAngles(ang, vel, vel);
         } else {
             ang[1] = 0;
             ang[2] = 0;
             ang[0] = (FLD16(tgt_slot, 0x34) + FLD16(owner, 0x10) - 0x800) & 0xFFF;
-            func_8002DF6C(ang, vel, vel);
+            RotateVectorByAngles(ang, vel, vel);
             ang[0] = 0;
             ang[2] = 0;
             ang[1] = (FLD16(tgt_slot, 0x36) + FLD16(owner, 0x12) - 0x800) & 0xFFF;
-            func_8002DF6C(ang, vel, vel);
+            RotateVectorByAngles(ang, vel, vel);
         }
     } else {
-        u8 *pl = (u8 *)FLD32((u8 *)D_800D26F8[0], 0x38);
+        u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
 
         FLD16(slot, 0x36) = (u8)FLD16(slot, 0x36) | 0x400;
         if (!(FLD16(rec, 0xC) & 8)) {
@@ -5727,8 +5727,8 @@ FileSlot *func_800BDDD4(Veh *owner_, int tgt_, s32 *pos, int kind_)
             goto aim;
         } else {
             s32 sp_ = (s16)FLD16(rec, 0x18);
-            s32 s1 = D_80062C50[FLD16(owner, 0x12) & 0xFFF];
-            s32 c1 = D_80062C50[((s16)FLD16(owner, 0x12) + 0x400) & 0xFFF];
+            s32 s1 = SineTable[FLD16(owner, 0x12) & 0xFFF];
+            s32 c1 = SineTable[((s16)FLD16(owner, 0x12) + 0x400) & 0xFFF];
             s32 w = (s16)FLD16(rec, 0x14);
 
             vel[0] = ((sp_ * s1) >> 12) + ((w * c1) >> 12);
@@ -5739,14 +5739,14 @@ FileSlot *func_800BDDD4(Veh *owner_, int tgt_, s32 *pos, int kind_)
     goto check;
 
 aim:
-    func_8002E73C(&d);
+    NormalizeAndClampVector(&d);
     vel[0] = (d.x * (s16)FLD16(rec, 0x18)) / 4096;
     vel[1] = (d.y * (s16)FLD16(rec, 0x18)) / 4096;
     vel[2] = (d.z * (s16)FLD16(rec, 0x18)) / 4096;
 
 check:
     if ((vel[0] < 0 ? -vel[0] : vel[0]) >= 0x3E8 || (vel[2] < 0 ? -vel[2] : vel[2]) >= 0x3E8) {
-        func_80050494(slot);
+        ReleaseFileSlot(slot);
         return NULL;
     }
     FLD16(obj, 0x18) = vel[0];
@@ -5756,14 +5756,14 @@ check:
     FLD32(obj, 0x2C) = FLD32(owner, 0x2C);
     FLD32(obj, 0x30) = FLD32(owner, 0x30);
     if ((s16)FLD16(rec, 0x22) != 0) {
-        func_800420E4((const s32 *)obj, FLD16(rec, 0x22) & 0xFFFF);
+        PlaySoundAtPosition((const s32 *)obj, FLD16(rec, 0x22) & 0xFFFF);
     }
     return slot;
 }
 
 // 0x800BE3E4
-/* Finds the nearest suitable target in the object list D_800D2AAC for the object `obj` within the distance `range`: the entry's
- * distance (func_8002DE2C) must be below range and below the best so far, the kind `kind` (0..4) picks a test on the entry (0: any;
+/* Finds the nearest suitable target in the object list ObjectQueue for the object `obj` within the distance `range`: the entry's
+ * distance (ApproxDistanceXZ) must be below range and below the best so far, the kind `kind` (0..4) picks a test on the entry (0: any;
  * 1: func_800C8528; 2: bit 7 of the type byte 0x16 of its record; 3: bit 0 of the type word; 4: bits 0x81 clear), entries whose
  * halfword 0x52 lies in 0x400..0xC00, that func_800C85B4 rejects, in state 0x19, or that are listed in the exclusion bytes
  * `excl` (func_800B8D68, may be NULL) are skipped. Returns the entry, or NULL. */
@@ -5771,7 +5771,7 @@ void *func_800BE3E4(u8 *obj, u32 kind_, u8 *excl, u32 range)
 {
     u32 best = (u32)-1;
     u8 *res = NULL;
-    u8 *lst = (u8 *)D_800D2AAC;
+    u8 *lst = (u8 *)ObjectQueue;
     u8 *node = (u8 *)FLD32(lst, 0);
     u32 kind = kind_ & 0xFFFF;
     u8 *o;
@@ -5781,7 +5781,7 @@ void *func_800BE3E4(u8 *obj, u32 kind_, u8 *excl, u32 range)
     FLD32(lst, 8) = (u32)node;
     while (node != NULL) {
         o = (u8 *)FLD32(node, 0x38);
-        d = func_8002DE2C(o, obj);
+        d = ApproxDistanceXZ(o, obj);
         if (d < (u16)range && d < best) {
             u8 *rec = (u8 *)FLD32(o, 0x34);
 
@@ -5825,11 +5825,11 @@ void *func_800BE3E4(u8 *obj, u32 kind_, u8 *excl, u32 range)
                 res = node;
             }
         }
-        lst = (u8 *)D_800D2AAC;
+        lst = (u8 *)ObjectQueue;
         if (FLD32(lst, 8) != 0) {
             FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
         }
-        node = (u8 *)FLD32((u8 *)D_800D2AAC, 8);
+        node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
     }
     return res;
 }
@@ -5913,7 +5913,7 @@ u16 func_800BE61C(u32 id_, int delta, int unused)
 
 // 0x800BE754
 /* Event counter access for the event record r (type byte at +2): func_800BE61C with the signed step `dir`. */
-u16 func_800BE754(EvRec *r, int dir)
+u16 func_800BE754(EventRecord *r, int dir)
 {
     return func_800BE61C(((u8 *)r)[2], (s16)dir, 0) & 0xFFFF;
 }

@@ -7,7 +7,7 @@
 
 // 0x800C0530
 /* Draws the hint record `id`: the two sprite entries, then (when the record has a text) its text at the first entry's position. */
-void func_800C0530(u16 id)
+void DrawHintRecord(u16 id)
 {
     HintRec *r;
     int i;
@@ -15,23 +15,23 @@ void func_800C0530(u16 id)
     r = &D_800D1BAC[id];
     for (i = 0; i < 2; i++) {
         if (r->ent[i].id != 0) {
-            func_800C007C(r->ent[i].id, r->ent[i].x, r->ent[i].y, r->ent[i].w);
+            DrawModelAsPicture(r->ent[i].id, r->ent[i].x, r->ent[i].y, r->ent[i].w);
         }
     }
     r = &D_800D1BAC[id];
     if (r->f00 != 0) {
-        func_8003D748(1, 0, 0, 0);
-        Text_Draw(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), D_80071DB8[r->f00]);
+        SetFontWindowColour(1, 0, 0, 0);
+        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), D_80071DB8[r->f00]);
     }
 }
 
 // 0x800C0640
 /* Puts the cursor on the map position of the player (in half cells, minus 2): for some screen kinds from the saved position
- * D_8007C878 / D_8007C87C or the position of the actor at D_800D26F8[0]->field38, for the others from the scene position. */
-void func_800C0640(int unused, MenuCursor *c)
+ * D_8007C878 / D_8007C87C or the position of the actor at CurrentScene[0]->field38, for the others from the scene position. */
+void PlaceCursorOnPlayer(int unused, MenuCursor *c)
 {
-    const s32 *obj = (const s32 *)D_800D26F8[0]->field38;
-    u32 t = D_800D28C7[0] - 2;
+    const s32 *obj = (const s32 *)CurrentScene[0]->field38;
+    u32 t = CurrentLevelNumber[0] - 2;
 
     if (t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C)) {
         u32 w = D_8007C878;
@@ -42,7 +42,7 @@ void func_800C0640(int unused, MenuCursor *c)
         } else {
             Vec3 v;
 
-            func_80032238(1, &v);
+            GetLevelStartWorldPos(1, &v);
             c->x = (v.x >> 15) << 1;
             c->y = (v.z >> 15) << 1;
         }
@@ -55,16 +55,16 @@ void func_800C0640(int unused, MenuCursor *c)
 }
 
 // 0x800C075C
-/* Puts the cursor on the scene position (func_80032288) in half cells, minus 2; screen kinds outside the list get 1 more. */
-void func_800C075C(int unused, MenuCursor *c)
+/* Puts the cursor on the scene position (GetCurrentLevelStartWorldPos) in half cells, minus 2; screen kinds outside the list get 1 more. */
+void PlaceCursorOnScene(int unused, MenuCursor *c)
 {
     Vec3 v;
     u32 t;
 
-    func_80032288(&v);
+    GetCurrentLevelStartWorldPos(&v);
     c->x = (v.x >> 15) << 1;
     c->y = (v.z >> 15) << 1;
-    t = D_800D28C7[0] - 2;
+    t = CurrentLevelNumber[0] - 2;
     if (!(t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C))) {
         c->x = c->x + 1;
         c->y = c->y + 1;
@@ -74,30 +74,30 @@ void func_800C075C(int unused, MenuCursor *c)
 }
 
 // 0x800C0814
-/* Calls func_800321B0 with the entry picked by the cursor, unless nothing is picked (0xFF). */
-void func_800C0814(int unused, MenuCursor *c)
+/* Calls SetCurrentLevelId with the entry picked by the cursor, unless nothing is picked (0xFF). */
+void ApplyCursorEntry(int unused, MenuCursor *c)
 {
     s16 v = c->sel;
 
     if (v != 0xFF) {
-        func_800321B0((u16)v);
+        SetCurrentLevelId((u16)v);
     }
 }
 
 // 0x800C0844
-/* Opens the cursor menu: pushes the menu, sets D_800D1DCC up and, when the cursor was never placed (x == 0), places it. */
-void func_800C0844(int a, u32 b)
+/* Opens the cursor menu: pushes the menu, sets CursorMenu up and, when the cursor was never placed (x == 0), places it. */
+void OpenCursorMenu(int a, u32 b)
 {
-    Menus_Push(a, b);
-    func_8003ECA8(&D_800D1DCC);
-    if (D_800D1DCC.x == 0) {
-        func_800C075C(0, &D_800D1DCC);
+    PushMenu(a, b);
+    SetCurrentMenu(&CursorMenu);
+    if (CursorMenu.x == 0) {
+        PlaceCursorOnScene(0, &CursorMenu);
     }
 }
 
 // 0x800C0894
 /* Cursor left: moves x down by one while it is at least 9. */
-void func_800C0894(int unused, MenuCursor *c)
+void MoveCursorLeft(int unused, MenuCursor *c)
 {
     if (c->x >= 9) {
         c->x = c->x - 1;
@@ -106,7 +106,7 @@ void func_800C0894(int unused, MenuCursor *c)
 
 // 0x800C08C0
 /* Cursor right: moves x up by one while it is below 0xD0. */
-void func_800C08C0(int unused, MenuCursor *c)
+void MoveCursorRight(int unused, MenuCursor *c)
 {
     if (c->x < 0xD0) {
         c->x = c->x + 1;
@@ -115,7 +115,7 @@ void func_800C08C0(int unused, MenuCursor *c)
 
 // 0x800C08EC
 /* Cursor up: moves y down by one while it is at least 0x61. */
-void func_800C08EC(int unused, MenuCursor *c)
+void MoveCursorUp(int unused, MenuCursor *c)
 {
     if (c->y >= 0x61) {
         c->y = c->y - 1;
@@ -124,7 +124,7 @@ void func_800C08EC(int unused, MenuCursor *c)
 
 // 0x800C0918
 /* Cursor down: moves y up by one while it is below 0xF6. */
-void func_800C0918(int unused, MenuCursor *c)
+void MoveCursorDown(int unused, MenuCursor *c)
 {
     if (c->y < 0xF6) {
         c->y = c->y + 1;
@@ -134,49 +134,49 @@ void func_800C0918(int unused, MenuCursor *c)
 // 0x800C0944
 /* Draws the four coordinate lines of the info screen (T / O / S / X texts around the current scene position); for the screen kinds
  * 0x1A, 0x1D and 0x1E it draws hint record 6 and calls the overlay-5 function 4 instead. */
-void func_800C0944(void)
+void DrawInfoCoordinateLines(void)
 {
-    u32 t = D_800D28C7[0];
+    u32 t = CurrentLevelNumber[0];
 
     if (t == 0x1A || (t - 0x1D) < 2) {
-        func_800C0530(6);
-        D_800D3DC0->f10(6);
+        DrawHintRecord(6);
+        Overlay5FunctionTable->f10(6);
     } else {
         int s0 = (D_800D275E * 250) / 4096;
         int s1;
         char buf[0x40];
 
-        func_800C007C(0x9F, 0, s0, 2);
+        DrawModelAsPicture(0x9F, 0, s0, 2);
         sprintf(buf, D_8008F624, D_80071EA8);
         s1 = s0 + 0xC2;
-        Text_Draw(1, 0xAA, s1, buf);
+        DrawText(1, 0xAA, s1, buf);
         sprintf(buf, D_8008F62C, D_80071EAC);
-        Text_Draw(1, 0xDC, s1, buf);
+        DrawText(1, 0xDC, s1, buf);
         sprintf(buf, D_8008F634, D_80071EB0);
         s0 = s0 + 0xCC;
-        Text_Draw(1, 0xAA, s0, buf);
+        DrawText(1, 0xAA, s0, buf);
         sprintf(buf, D_8008F63C, D_80071EB4);
-        Text_Draw(1, 0xDC, s0, buf);
+        DrawText(1, 0xDC, s0, buf);
     }
 }
 
 // 0x800C0AB8
-/* Looks up the map entry under the cursor c (hit test func_800328C0 against the rectangles of the screen), stores it in c->sel and,
- * when there is one, draws its name (Level_GetDataWord) at the fixed text position of the screen kind. */
-void func_800C0AB8(int a0, int a1, int a2, MenuCursor *c)
+/* Looks up the map entry under the cursor c (hit test DrawOverviewMap against the rectangles of the screen), stores it in c->sel and,
+ * when there is one, draws its name (GetLevelDataWord) at the fixed text position of the screen kind. */
+void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
 {
-    u32 t = D_800D28C7[0];
+    u32 t = CurrentLevelNumber[0];
     u16 id;
 
     if (t == 0x1A || (t - 0x1D) < 2) {
-        u32 *cells = D_800D3DC0->f0C();
+        u32 *cells = Overlay5FunctionTable->f0C();
 
-        id = func_800328C0((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)D_800D1D1E, cells);
+        id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)D_800D1D1E, cells);
         c->sel = id;
         if ((s16)id != 0xFF) {
-            u32 w = Level_GetDataWord(id);
+            u32 w = GetLevelDataWord(id);
 
-            Text_Draw(0xFF, D_800D1D16, D_800D1D18, (const void *)w);
+            DrawText(0xFF, D_800D1D16, D_800D1D18, (const void *)w);
         }
     } else {
         s16 rect[4];
@@ -187,12 +187,12 @@ void func_800C0AB8(int a0, int a1, int a2, MenuCursor *c)
         rect[1] = top;
         rect[2] = 0x10A;
         rect[3] = (v + 0xBA < 0xF1) ? 0x92 : 0xF0 - top;
-        id = func_800328C0((s16)(c->x - 0x20), (s16)(c->y - 0x11), (struct MapRect *)rect, (u32 *)D_80010000);
+        id = DrawOverviewMap((s16)(c->x - 0x20), (s16)(c->y - 0x11), (struct MapRect *)rect, (u32 *)OverlayLoadArea);
         c->sel = id;
         if ((s16)id != 0xFF) {
-            u32 w = Level_GetDataWord(id);
+            u32 w = GetLevelDataWord(id);
 
-            Text_Draw(1, 0x20, (D_800D275E * 250) / 4096 + 0xC8, (const void *)w);
+            DrawText(1, 0x20, (D_800D275E * 250) / 4096 + 0xC8, (const void *)w);
         }
     }
 }
@@ -200,7 +200,7 @@ void func_800C0AB8(int a0, int a1, int a2, MenuCursor *c)
 // 0x800C0C80
 /* Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons D_80082B7A / B78 (/ B76 and B74) are held and the low
  * bits of b are clear; no scaling when b < 0xFF and a < 0, or b > 0xFF00 and a > 0 (wrap-around of a counter). */
-int func_800C0C80(int a, u32 b)
+int GetCursorStep(int a, u32 b)
 {
     int r = a << 4;
     u32 v = b & 0xFFFF;
@@ -234,31 +234,31 @@ int func_800C0C80(int a, u32 b)
 }
 
 // 0x800C0D68
-/* Starts the overlay-5 code: loads it (entry D_80062304 into the overlay area), keeps its function table in D_800D3DC0 and calls function 0
+/* Starts the overlay-5 code: loads it (entry D_80062304 into the overlay area), keeps its function table in Overlay5FunctionTable and calls function 0
  * with the level. */
-void OVERLAY5_Run(u32 level)
+void RunOverlay5(u32 level)
 {
-    func_80044470();
-    D_800D3DC0 = (Ovl5Vtbl *)func_8002DDAC(&D_80062304, (u32)D_80010000);
-    if (D_800D3DC0 != 0) {
-        D_800D3DC0->run(level);
+    EnableStickAsDpad();
+    Overlay5FunctionTable = (Ovl5Vtbl *)LoadEntryToBuffer(&D_80062304, (u32)OverlayLoadArea);
+    if (Overlay5FunctionTable != 0) {
+        Overlay5FunctionTable->run(level);
     }
 }
 
 // 0x800C0DC8
-/* Shuts the overlay-5 code down: releases the entry, calls function 1 and clears bit 9 of Core_Flags. */
-void OVERLAY5_Clear(void)
+/* Shuts the overlay-5 code down: releases the entry, calls function 1 and clears bit 9 of GameFlags. */
+void ShutdownOverlay5(void)
 {
-    func_80044460();
+    DisableStickAsDpad();
     D_80062304.buffer = 0;
-    Asset_Setup(&D_80062304);
-    D_800D3DC0->clear();
-    Core_Flags &= ~0x200;
+    UnloadAsset(&D_80062304);
+    Overlay5FunctionTable->clear();
+    GameFlags &= ~0x200;
 }
 
 // 0x800C0E30
 /* Runs overlay-5 function 2 once with the root counter timed: D_80083FF8 / D_80083FFC accumulate the elapsed counts. */
-void func_800C0E30(void)
+void TimedRunOverlay5Function(void)
 {
     Ovl5Vtbl *t;
     u32 now;
@@ -266,7 +266,7 @@ void func_800C0E30(void)
     D_80083FF8 = GetRCnt(0xF2000001);
     D_80083FFC = 0;
     func_800A2D10(1);
-    t = D_800D3DC0;
+    t = Overlay5FunctionTable;
     D_800D3DB0 = 0;
     t->f08();
     now = GetRCnt(0xF2000001) - D_80083FF8;
@@ -276,14 +276,14 @@ void func_800C0E30(void)
 
 // 0x800C0EC0
 /* Stores the byte v in D_800D3DE4. */
-void func_800C0EC0(u8 v)
+void SetOverlay5Byte(u8 v)
 {
     D_800D3DE4 = v;
 }
 
 // 0x800C0ED0
 /* Maps the command code a (0x29..0x30) to a small value: 0x29 -> 4, 0x2A / 0x30 -> 6, 0x2C -> 5, 0x2D -> 7, everything else 0. */
-int func_800C0ED0(u16 a)
+int MapCommandCodeToValue(u16 a)
 {
     switch (a - 0x29) {
     case 0:
@@ -302,7 +302,7 @@ int func_800C0ED0(u16 a)
 
 // 0x800C0F28
 /* Returns 1 for an object with flag 0x2000, else byte 0 of the 12 byte kind record of its model (byte 8 of the record at +0x34). */
-int func_800C0F28(void *obj)
+int GetObjectKindByte(void *obj)
 {
     if (FLD32(obj, 0x58) & 0x2000) {
         return 1;
@@ -312,14 +312,14 @@ int func_800C0F28(void *obj)
 
 // 0x800C0F6C
 /* Returns word 4 of the 12 byte kind record of the object's model (byte 8 of the record at +0x34). */
-int func_800C0F6C(void *obj)
+int GetObjectKindWord(void *obj)
 {
     return D_800D1FB8[FLD8(FLDP(obj, 0x34), 8)].w04;
 }
 
 // 0x800C0F9C
 /* Resets the graph: D_800D3DE5 = 0x20 and the mark byte of every node to 0x20. */
-void func_800C0F9C(PathGraph *g)
+void ResetPathGraph(PathGraph *g)
 {
     u8 i;
 
@@ -330,16 +330,16 @@ void func_800C0F9C(PathGraph *g)
 }
 
 // 0x800C0FEC
-/* Returns 1 when g is the graph of the current scene object (D_800D26F8[0]->field38 + 0x2C) or one of the registered graphs. */
-u16 func_800C0FEC(const void *g)
+/* Returns 1 when g is the graph of the current scene object (CurrentScene[0]->field38 + 0x2C) or one of the registered graphs. */
+u16 IsKnownGraph(const void *g)
 {
     u8 i;
 
-    if (g == FLDP((u8 *)D_800D26F8[0]->field38, 0x2C)) {
+    if (g == FLDP((u8 *)CurrentScene[0]->field38, 0x2C)) {
         return 1;
     }
-    for (i = 0; i < D_800D3E04; i++) {
-        if (D_800D3DE8[i] == g) {
+    for (i = 0; i < GraphCount; i++) {
+        if (GraphList[i] == g) {
             return 1;
         }
     }
@@ -347,54 +347,54 @@ u16 func_800C0FEC(const void *g)
 }
 
 // 0x800C1070
-/* Registers the graph g in the list D_800D3DE8 (count D_800D3E04) when it is not in it yet. */
-void func_800C1070(void *g)
+/* Registers the graph g in the list GraphList (count GraphCount) when it is not in it yet. */
+void RegisterGraph(void *g)
 {
     u8 i;
 
-    for (i = 0; i < D_800D3E04; i++) {
-        if (D_800D3DE8[i] == g) {
+    for (i = 0; i < GraphCount; i++) {
+        if (GraphList[i] == g) {
             return;
         }
     }
-    D_800D3DE8[D_800D3E04] = g;
-    D_800D3E04 = D_800D3E04 + 1;
+    GraphList[GraphCount] = g;
+    GraphCount = GraphCount + 1;
 }
 
 // 0x800C1110
-/* Rebuilds the graph list: nodes in use get their graph registered (func_800C34E4 finds it), unused ones are marked 0xFF for the
- * screen kinds 0 / 0x10 / 0x11; then every registered graph is reset with func_800C0F9C. */
-void func_800C1110(PathGraph *g)
+/* Rebuilds the graph list: nodes in use get their graph registered (FindExtraLinkTarget finds it), unused ones are marked 0xFF for the
+ * screen kinds 0 / 0x10 / 0x11; then every registered graph is reset with ResetPathGraph. */
+void RebuildGraphList(PathGraph *g)
 {
     PathNode *nodes = g->nodes;
     PathGraph *og;
     PathNode *on;
     u8 i;
 
-    D_800D3E04 = 0;
+    GraphCount = 0;
     for (i = 0; i < g->count;) {
         if (nodes[i].b0E < 0xFF) {
-            u32 t = D_800D28C7[0];
+            u32 t = CurrentLevelNumber[0];
 
             if (t == 0 || (t - 0x10) < 2) {
                 nodes[i].b0E = 0xFF;
             } else {
-                func_800C34E4(i, g, &og, &on);
-                func_800C1070(og);
+                FindExtraLinkTarget(i, g, &og, &on);
+                RegisterGraph(og);
                 i++;
                 continue;
             }
         }
         i++;
     }
-    for (i = 0; i < D_800D3E04; i++) {
-        func_800C0F9C(D_800D3DE8[i]);
+    for (i = 0; i < GraphCount; i++) {
+        ResetPathGraph(GraphList[i]);
     }
 }
 
 // 0x800C1238
 /* Marks the node n with the next step number when its side bit (0x80) differs from that of mask. */
-void func_800C1238(PathNode *n, u32 mask)
+void MarkNodeStep(PathNode *n, u32 mask)
 {
     if (((n->b0F ^ mask) & 0x80) != 0) {
         n->b0F = D_800D3DE5 + 1;
@@ -404,7 +404,7 @@ void func_800C1238(PathNode *n, u32 mask)
 // 0x800C126C
 /* One step of the node marking: every node carrying the current step number marks its linked nodes; then the step number advances
  * and, when it runs past 0x1F, wraps with the side bit flipped (the node `start` gets that value too). */
-void func_800C126C(PathGraph *g, u32 start)
+void StepNodeMarking(PathGraph *g, u32 start)
 {
     u8 i;
     u8 v;
@@ -414,16 +414,16 @@ void func_800C126C(PathGraph *g, u32 start)
 
         if (n->b0F == D_800D3DE5) {
             if (n->link[0] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[0]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[0]], D_800D3DE5);
             }
             if (n->link[1] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[1]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[1]], D_800D3DE5);
             }
             if (n->link[2] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[2]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[2]], D_800D3DE5);
             }
             if (n->link[3] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[3]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[3]], D_800D3DE5);
             }
         }
     }
@@ -437,9 +437,9 @@ void func_800C126C(PathGraph *g, u32 start)
 }
 
 // 0x800C13D4
-/* Marks the neighbours of the nodes of the current step like func_800C126C; nodes in use of other steps that are registered with a
+/* Marks the neighbours of the nodes of the current step like StepNodeMarking; nodes in use of other steps that are registered with a
  * partner node in the same step are marked too. */
-void func_800C13D4(PathGraph *g)
+void MarkNeighbourNodes(PathGraph *g)
 {
     u8 i;
 
@@ -448,24 +448,24 @@ void func_800C13D4(PathGraph *g)
 
         if (n->b0F == D_800D3DE5) {
             if (n->link[0] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[0]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[0]], D_800D3DE5);
             }
             if (n->link[1] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[1]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[1]], D_800D3DE5);
             }
             if (n->link[2] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[2]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[2]], D_800D3DE5);
             }
             if (n->link[3] != 0xFF) {
-                func_800C1238(&g->nodes[n->link[3]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[3]], D_800D3DE5);
             }
         } else if (n->b0E < 0xFF) {
             PathGraph *og;
             PathNode *on;
 
-            func_800C34E4(i, g, &og, &on);
-            if (func_800C0FEC(og) == 1 && (on->b0F & 0x7F) == (D_800D3DE5 & 0x7F)) {
-                func_800C1238(n, D_800D3DE5);
+            FindExtraLinkTarget(i, g, &og, &on);
+            if (IsKnownGraph(og) == 1 && (on->b0F & 0x7F) == (D_800D3DE5 & 0x7F)) {
+                MarkNodeStep(n, D_800D3DE5);
             }
         }
     }
@@ -473,14 +473,14 @@ void func_800C13D4(PathGraph *g)
 
 // 0x800C1548
 /* Returns the step number (0..0x7F) of the node the scene object's partner stands on, or 0xFF when there is none. */
-u32 func_800C1548(FileSlot *s)
+u32 GetPartnerNodeStep(FileSlot *s)
 {
     u8 *obj = OBJ_OF(s);
     PathGraph *g = (PathGraph *)FLDP(obj, 0x2C);
 
-    if (func_800C0FEC(g)) {
+    if (IsKnownGraph(g)) {
         if (FLD16(obj, 0xAC) < 0xC9) {
-            u8 i = func_800C26F0(obj);
+            u8 i = GetBlockRecordByte1(obj);
 
             if (i < g->count) {
                 return g->nodes[i].b0F & 0x7F;
@@ -491,38 +491,38 @@ u32 func_800C1548(FileSlot *s)
 }
 
 // 0x800C15E8
-/* Returns the slot stored in D_800D2108. */
-FileSlot *func_800C15E8(void)
+/* Returns the slot stored in EncounterSlot. */
+FileSlot *GetEncounterSlot(void)
 {
-    return D_800D2108;
+    return EncounterSlot;
 }
 
 // 0x800C15F8
-/* Returns the slot stored in D_800D2108 (second copy of func_800C15E8). */
-FileSlot *func_800C15F8(void)
+/* Returns the slot stored in EncounterSlot (second copy of GetEncounterSlot). */
+FileSlot *GetEncounterSlot2(void)
 {
-    return D_800D2108;
+    return EncounterSlot;
 }
 
 // 0x800C1608
-/* Stores the slot s in D_800D2108. */
-void func_800C1608(FileSlot *s)
+/* Stores the slot s in EncounterSlot. */
+void SetEncounterSlot(FileSlot *s)
 {
-    D_800D2108 = s;
+    EncounterSlot = s;
 }
 
 // 0x800C1618
 /* Stores p in D_800D210C. */
-void func_800C1618(void *p)
+void SetEncounterPointer(void *p)
 {
     D_800D210C = p;
 }
 
 // 0x800C1628
-/* Returns 1 when there is no slot in D_800D2108, else whether word 0x4C of its object is at least 0x600. */
-int func_800C1628(void)
+/* Returns 1 when there is no slot in EncounterSlot, else whether word 0x4C of its object is at least 0x600. */
+int CheckEncounterHeight(void)
 {
-    FileSlot *s = func_800C15E8();
+    FileSlot *s = GetEncounterSlot();
 
     if (s == 0) {
         return 1;
@@ -531,11 +531,11 @@ int func_800C1628(void)
 }
 
 // 0x800C166C
-/* Walks the object queue D_800D2AAC: of every slot of type 5 that passes func_800C85B4 / func_800C8604, the object (other than a)
+/* Walks the object queue ObjectQueue: of every slot of type 5 that passes func_800C85B4 / func_800C8604, the object (other than a)
  * closer than `limit` to a gets flag 0x20000. */
-void func_800C166C(u32 limit, Actor *a)
+void MarkNearbyObjects(u32 limit, Actor *a)
 {
-    SlotQueue *q = (SlotQueue *)D_800D2AAC;
+    SlotQueue *q = (SlotQueue *)ObjectQueue;
     FileSlot *s = q->head;
 
     q->cur = s;
@@ -547,7 +547,7 @@ void func_800C166C(u32 limit, Actor *a)
 
                     if ((u8 *)a != obj) {
                         if ((FLD32(obj, 0x58) & 0x20000) == 0) {
-                            if ((u32)func_800C2D54((const Vec3 *)a, obj, 0) < limit) {
+                            if ((u32)GetDistance3DExact((const Vec3 *)a, obj, 0) < limit) {
                                 FLD32(obj, 0x58) |= 0x20000;
                             }
                         }
@@ -555,32 +555,32 @@ void func_800C166C(u32 limit, Actor *a)
                 }
             }
         }
-        q = (SlotQueue *)D_800D2AAC;
+        q = (SlotQueue *)ObjectQueue;
         if (q->cur != 0) {
             q->cur = q->cur->next;
         }
-        s = ((SlotQueue *)D_800D2AAC)->cur;
+        s = ((SlotQueue *)ObjectQueue)->cur;
     }
 }
 
 // 0x800C1798
-/* Sets the actor a up for the encounter: func_800A71E4 / func_8009AF20, marks the objects near it (func_800C166C, 0xE00) and
- * calls func_8003513C twice with 0x53. */
-void func_800C1798(Actor *a)
+/* Sets the actor a up for the encounter: SetCameraField82 / ClearPlayerFlag8000, marks the objects near it (MarkNearbyObjects, 0xE00) and
+ * calls PlayEffectAtPosition twice with 0x53. */
+void SetupEncounter(Actor *a)
 {
-    func_800A71E4();
-    func_8009AF20();
-    func_800C166C(0xE00, a);
-    func_8003513C((const s32 *)a, 0x53);
-    func_8003513C((const s32 *)a, 0x53);
+    SetCameraField82();
+    ClearPlayerFlag8000();
+    MarkNearbyObjects(0xE00, a);
+    PlayEffectAtPosition((const s32 *)a, 0x53);
+    PlayEffectAtPosition((const s32 *)a, 0x53);
 }
 
 // 0x800C17EC
-/* Walks the object queue D_800D2AAC: of every slot of type 5 that passes func_800C85B4 / func_800C8604, the object that is less than
+/* Walks the object queue ObjectQueue: of every slot of type 5 that passes func_800C85B4 / func_800C8604, the object that is less than
  * 0x1400 away from the actor a gets a stored in its field 0x88. */
-void func_800C17EC(Actor *a)
+void FindNearestEncounterObject(Actor *a)
 {
-    SlotQueue *q = (SlotQueue *)D_800D2AAC;
+    SlotQueue *q = (SlotQueue *)ObjectQueue;
     FileSlot *s = q->head;
 
     q->cur = s;
@@ -590,28 +590,28 @@ void func_800C17EC(Actor *a)
                 if (func_800C8604(s) != 0) {
                     u8 *obj = OBJ_OF(s);
 
-                    if (func_800C2D54((const Vec3 *)a, obj, 0) < 0x1400) {
+                    if (GetDistance3DExact((const Vec3 *)a, obj, 0) < 0x1400) {
                         FLDP(obj, 0x88) = a;
                     }
                 }
             }
         }
-        q = (SlotQueue *)D_800D2AAC;
+        q = (SlotQueue *)ObjectQueue;
         if (q->cur != 0) {
             q->cur = q->cur->next;
         }
-        s = ((SlotQueue *)D_800D2AAC)->cur;
+        s = ((SlotQueue *)ObjectQueue)->cur;
     }
 }
 
 // 0x800C18D8
-/* Appends v to the table D_800D3E08 (at most 10 entries, count in D_800D2122). */
-void func_800C18D8(u32 v)
+/* Appends v to the table EncounterTable (at most 10 entries, count in D_800D2122). */
+void AppendEncounterEntry(u32 v)
 {
     u8 n = D_800D2122;
 
     if (n < 10) {
-        D_800D3E08[n] = v;
+        EncounterTable[n] = v;
         D_800D2122 = n + 1;
     }
 }

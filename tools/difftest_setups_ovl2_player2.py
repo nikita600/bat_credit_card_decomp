@@ -42,7 +42,7 @@ def _pa(ctx, with_obj=False):
 
 
 def status(ctx):
-    """func_800932E4(actor, fsm, p): the level counter D_800D28C6 against its old value D_800CFF74, tick counters at their edges."""
+    """UpdatePlayerStatus(actor, fsm, p): the level counter D_800D28C6 against its old value D_800CFF74, tick counters at their edges."""
     rng = ctx.rng
     a, d, anim = _pa(ctx, with_obj=rng.random() < 0.6)
     ctx.w32(a + 0x58, rng.choice([0, 2, 4, 0x18, 0x10000000, 0x200000, 0x2020, 0x20, 0x2000, 0x1C, rng.getrandbits(32)]) | rng.choice([0, 0x200000, 2]))
@@ -57,14 +57,14 @@ def status(ctx):
     cur = rng.getrandbits(8)
     ctx.w8(ctx.sym['D_800D28C6'], cur)
     ctx.w8(ctx.sym['D_800CFF74'], cur if rng.random() < 0.4 else rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0x20, 0x20, 0, 5]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0x20, 0x20, 0, 5]))
     ctx.w8(ctx.sym['D_800D26B2'], rng.choice([19, 39, 0, 255, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D26B0'], rng.choice([0, 9, 10, 19, 20, 29, 30, 31, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D26B1'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D291B'], rng.choice([0, 1, 5]))
     ctx.w8(ctx.sym['D_800D292E'], rng.choice([0, 1, 5]))
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     for i in range(16):
         ctx.w8(ctx.sym['D_800CF0A8'] + i, rng.choice([0, 0x10, 0x40, 0x60, 0x20, rng.getrandbits(8)]))
     m0, m6 = ctx.hscratch(0x20), ctx.hscratch(0x20)
@@ -76,18 +76,18 @@ def status(ctx):
         m._mdl = n + 1
         return ms[n % 2]
 
-    ctx.rets['Models_GetEntry'] = models
+    ctx.rets['GetModelEntry'] = models
     fsm = ctx.hscratch(0x40)
     _rnd(ctx, fsm, 0x40)
     ctx.w16(fsm + 0x30, rng.choice([0, 1, 2, 3, 5]))
     scene = ctx.hscratch(0x40)
     ctx.w32(scene + 0x38, a)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.args[0], ctx.args[1], ctx.args[2] = a, fsm, rng.getrandbits(8)
 
 
 def player_setup(ctx):
-    """Player_Setup(scene, mode): scene object -> actor with animation block, kind record and model object; load results succeed or fail."""
+    """SetupPlayer(scene, mode): scene object -> actor with animation block, kind record and model object; load results succeed or fail."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     obj = ctx.hscratch(0x40)
@@ -100,14 +100,14 @@ def player_setup(ctx):
     scene = ctx.hscratch(0x40)
     ctx.w32(scene + 0x38, a)
     buf = ctx.hscratch(0x100)
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m, v=rng.choice([0, 0x100, 0x100, 0x2000]): v
-    ctx.rets['Memory_Alloc'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
-    ctx.rets['Asset_Setup_2'] = lambda m, v=rng.choice([0, 0, 0, 5]): v
-    ctx.rets['func_800926A0'] = lambda m, dd=d: (m.uc.mem_write((dd + 0x38) & 0x1fffffff, bytes([0xAA] * 0x26)), 0)[1]
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([2, 0, 3]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 0, 3]))
+    ctx.rets['GetSubFileSize'] = lambda m, v=rng.choice([0, 0x100, 0x100, 0x2000]): v
+    ctx.rets['AllocMemory'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
+    ctx.rets['LoadSubFile'] = lambda m, v=rng.choice([0, 0, 0, 5]): v
+    ctx.rets['SetActorKind'] = lambda m, dd=d: (m.uc.mem_write((dd + 0x38) & 0x1fffffff, bytes([0xAA] * 0x26)), 0)[1]
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 0, 3]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 0, 3]))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     for i in range(4):
         p = ctx.sym['D_800CF500'] + i * 0x60
         for k in range(5):
@@ -118,7 +118,7 @@ def player_setup(ctx):
 
 
 def pad_move(ctx):
-    """func_800946B4(actor, b, c): stick bytes around the dead zone limits 0x50 / 0xB0, camera mode 0x4B or not."""
+    """ControlPlayerWithStick(actor, b, c): stick bytes around the dead zone limits 0x50 / 0xB0, camera mode 0x4B or not."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     ctx.w32(a + 0x58, rng.choice([0, 2, 0x20, rng.getrandbits(32)]))
@@ -134,12 +134,12 @@ def pad_move(ctx):
     cam = ctx.hscratch(0xA0)
     _rnd(ctx, cam, 0xA0)
     ctx.w16(cam + 0x86, rng.choice([0x4B, 0x4B, 0, 0x4C]))
-    ctx.rets['GsGetWorkBase_ovl2'] = lambda m, v=cam: v
+    ctx.rets['GetCameraBlock'] = lambda m, v=cam: v
     ctx.args[0], ctx.args[1], ctx.args[2] = a, ctx.hscratch(0x40), rng.getrandbits(8)
 
 
 def grab_ledge(ctx):
-    """func_8009586C(actor, b): fall speed around -D_800CFF38, height above the floor around 0x100."""
+    """TestGrabLedge(actor, b): fall speed around -D_800CFF38, height above the floor around 0x100."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
@@ -150,13 +150,13 @@ def grab_ledge(ctx):
     ctx.w16(b + 0x1A, fl)
     floor = rng.choice([0, 0x100, 0x101, 0x102, rng.getrandbits(12)])
     ctx.w32(b + 0x4, (floor + rng.choice([0x100, 0x101, 0xFF, 0x102, rng.getrandbits(12)])) & 0xFFFFFFFF)
-    ctx.rets['func_80033ACC'] = lambda m, v=floor: v
-    ctx.rets['func_8009AFD8'] = lambda m, v=rng.choice([0, 0, 0, 1]): v
+    ctx.rets['GetMessageTargetHeight'] = lambda m, v=floor: v
+    ctx.rets['GetPlayerFlagWord'] = lambda m, v=rng.choice([0, 0, 0, 1]): v
     ctx.args[0], ctx.args[1] = a, b
 
 
 def script_run(ctx):
-    """func_80094088(actor, a1, a2, base): records of random commands (every record ends in 0x600), pad words and stick bytes at their thresholds."""
+    """RunComboScript(actor, a1, a2, base): records of random commands (every record ends in 0x600), pad words and stick bytes at their thresholds."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     n = rng.randrange(1, 5)
@@ -194,16 +194,16 @@ def script_run(ctx):
         ctx.w8(ctx.sym['D_80082B46'] + off, rng.choice([0x4F, 0x50, 0xB0, 0xB1, 0x80, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['D_800629F4'], rng.choice([0, 0xF, 0xFFFF, 0xFFF0, rng.getrandbits(16)]))
     for i in range(0x2D):
-        ctx.w32(ctx.sym['D_800CF608'] + 4 * i, ctx.cb('ScriptFn'))
+        ctx.w32(ctx.sym['ScriptCommandHandlers'] + 4 * i, ctx.cb('ScriptFn'))
     ctx.w32(a + 0x58, rng.getrandbits(32))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = a, rng.getrandbits(8), rng.getrandbits(8), base
     ctx.rets['@insn_limit'] = 30000
 
 
 SETUPS = {
-    'func_800932E4': status,
-    'Player_Setup': player_setup,
-    'func_800946B4': pad_move,
-    'func_8009586C': grab_ledge,
-    'func_80094088': script_run,
+    'UpdatePlayerStatus': status,
+    'SetupPlayer': player_setup,
+    'ControlPlayerWithStick': pad_move,
+    'TestGrabLedge': grab_ledge,
+    'RunComboScript': script_run,
 }

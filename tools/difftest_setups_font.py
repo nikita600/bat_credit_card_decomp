@@ -7,7 +7,7 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 def _wins(ctx):
     """Eight window records whose fonts point at random glyph tables."""
     rng = ctx.rng
-    base = ctx.sym['D_80080558']
+    base = ctx.sym['FontWindows']
     for i in range(8):
         font = ctx.hscratch(16 * 40)
         for j in range(16 * 40):
@@ -19,12 +19,12 @@ def _wins(ctx):
         ctx.w8(r + 7, rng.getrandbits(8))
         for k in (8, 9, 10):
             ctx.w8(r + k, rng.getrandbits(8))
-    ctx.w32(ctx.sym['D_8006A0E0'], rng.randrange(0, 8))
+    ctx.w32(ctx.sym['CurrentFontWindow'], rng.randrange(0, 8))
 
 
 def setup_all(ctx):
     rng = ctx.rng
-    for s in ('D_8006A0D0', 'D_8006A0E0'):
+    for s in ('D_8006A0D0', 'CurrentFontWindow'):
         ctx.w32(ctx.sym[s], rng.getrandbits(32))
     ctx.w16(ctx.sym['D_8006A0E4'], rng.getrandbits(16))
     for s in ('D_8006A0D8', 'D_8006A0DA', 'D_8006A0DC', 'D_8006A0DE'):
@@ -102,7 +102,7 @@ def selection(ctx):
 
 
 def _list(ctx):
-    """A list with entries of 28 bytes; func_8003E8E8 (stubbed) decides which one is selectable."""
+    """A list with entries of 28 bytes; IsListEntrySelectable (stubbed) decides which one is selectable."""
     rng = ctx.rng
     l = ctx.scratch(0x20)
     tab = ctx.hscratch(28 * 8)
@@ -111,7 +111,7 @@ def _list(ctx):
     ctx.w32(l + 4, tab)
     ctx.w16(l + 8, n)
     ctx.w16(l + 0xA, rng.choice([0, 0x100, 0x200, 0x700, 0xFF00, rng.getrandbits(16)]) & 0xFFFF)
-    ctx.rets['func_8003E8E8'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000, 1])
+    ctx.rets['IsListEntrySelectable'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000, 1])
     return l
 
 
@@ -130,7 +130,7 @@ def scale_colour(ctx):
     c = ctx.scratch(8)
     comp = lambda: rng.choice([0, 1, 2, 15, 16, 30, 31, rng.randrange(0, 32)])
     ctx.w16(c, comp() | (comp() << 5) | (comp() << 10) | (rng.getrandbits(1) << 15))
-    ctx.w8(ctx.sym['D_80069EC0'], rng.choice([0, 1, 0x40, 0x7F, 0x80, 0xA0, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['ColourScale'], rng.choice([0, 1, 0x40, 0x7F, 0x80, 0xA0, 0xFF, rng.getrandbits(8)]))
     ctx.args[0] = c
 
 
@@ -146,7 +146,7 @@ def text_draw(ctx):
     ctx.args[1] = rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345, rng.getrandbits(32)])
     ctx.args[2] = rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345, rng.getrandbits(32)])
     ctx.args[3] = ctx.scratch(8)
-    ctx.rets['func_8003D8FC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['DrawTextInFont'] = lambda m: m.rng.getrandbits(32)
 
 
 def text_size(ctx):
@@ -157,7 +157,7 @@ def text_size(ctx):
     ctx.args[2] = ctx.scratch(8)
     d0 = ctx.sym['D_8006A0D0']
     # the result shows the value of D_8006A0D0 while the drawer runs (it has to be 0)
-    ctx.rets['func_8003D8FC'] = lambda m: int.from_bytes(bytes(m.uc.mem_read(d0 & 0x1fffffff, 4)), 'little') | 0x100
+    ctx.rets['DrawTextInFont'] = lambda m: int.from_bytes(bytes(m.uc.mem_read(d0 & 0x1fffffff, 4)), 'little') | 0x100
 
 
 def number_text(ctx):
@@ -209,7 +209,7 @@ def _menu(ctx):
             ctx.w32(tab + 8 * e + 4, ctx.cb('MenuInputFn'))
         ctx.w32(tab + 8 * n + 4, 0)
         ctx.w16(tab + 8 * n, rng.getrandbits(16))
-    base = ctx.sym['D_80082B48']
+    base = ctx.sym['PadButtons']
     for off in range(-2, 12 * 4, 2):
         ctx.w16(base + off, rng.choice([0, 0xFFFF, rng.getrandbits(16), 1 << rng.randrange(0, 16)]))
     return m
@@ -217,23 +217,23 @@ def _menu(ctx):
 
 def menu_input(ctx):
     m = _menu(ctx)
-    ctx.w32(ctx.sym['Menus_Current'], m)
+    ctx.w32(ctx.sym['CurrentMenu'], m)
     ctx.args[0] = ctx.rng.choice([0, 0, m, m])
     if ctx.rng.random() < 0.1:
-        ctx.w32(ctx.sym['Menus_Current'], 0)
+        ctx.w32(ctx.sym['CurrentMenu'], 0)
         ctx.args[0] = m if ctx.rng.random() < 0.5 else 0
         if ctx.args[0] == m:
-            ctx.w32(ctx.sym['Menus_Current'], m)     # (the original reads the field of Menus_Current as well)
+            ctx.w32(ctx.sym['CurrentMenu'], m)     # (the original reads the field of CurrentMenu as well)
 
 
 def menu_input_cur(ctx):
-    ctx.w32(ctx.sym['Menus_Current'], ctx.rng.choice([0, ctx.scratch(8), ctx.rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['CurrentMenu'], ctx.rng.choice([0, ctx.scratch(8), ctx.rng.getrandbits(32)]))
 
 
 def text_drawer(ctx):
     rng = ctx.rng
     _wins(ctx)
-    base = ctx.sym['D_80080558']
+    base = ctx.sym['FontWindows']
     for i in range(8):
         ctx.w8(base + 12 * i + 7, rng.choice([1, 4, 8, 8, 0x10, rng.randrange(1, 0x20)]))     # `range` is a divisor
         if rng.random() < 0.5:
@@ -259,8 +259,8 @@ def text_drawer(ctx):
     ctx.w16(ctx.sym['D_8006A0E4'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
     ctx.w16(ctx.sym['D_80069F0C'], rng.choice([0, 1, 1, 0xFFFF]))
     ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
-    ctx.w32(ctx.sym['D_8006A0E0'], rng.randrange(0, 8))
-    ctx.rets['func_8003D88C'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFFFF, 0x8000])
+    ctx.w32(ctx.sym['CurrentFontWindow'], rng.randrange(0, 8))
+    ctx.rets['MapLetterToControlCode'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFFFF, 0x8000])
     ctx.args[0] = rng.choice([0xFF, 0xFF, rng.randrange(0, 8)])
     ctx.args[1] = rng.choice([0, 5, 100, 0xFFFB, 0x7FFF, 0x8000, 0x12345, rng.getrandbits(32)])
     ctx.args[2] = rng.choice([0, 5, 100, 0xFFFB, 0x7FFF, 0x8000, 0x12345, rng.getrandbits(32)])
@@ -272,7 +272,7 @@ def _drawer_env(ctx):
     """Font windows, clip rectangle and callback shared by the drawer setups."""
     rng = ctx.rng
     _wins(ctx)
-    base = ctx.sym['D_80080558']
+    base = ctx.sym['FontWindows']
     for i in range(8):
         ctx.w8(base + 12 * i + 7, rng.choice([1, 4, 8, 8, 0x10, rng.randrange(1, 0x20)]))     # `range` is a divisor
         if rng.random() < 0.5:
@@ -289,8 +289,8 @@ def _drawer_env(ctx):
     ctx.w16(ctx.sym['D_8006A0E4'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
     ctx.w16(ctx.sym['D_80069F0C'], rng.choice([0, 1, 1, 0xFFFF]))
     ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
-    ctx.w32(ctx.sym['D_8006A0E0'], rng.randrange(0, 8))
-    ctx.rets['func_8003D88C'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFF, 0x80])
+    ctx.w32(ctx.sym['CurrentFontWindow'], rng.randrange(0, 8))
+    ctx.rets['MapLetterToControlCode'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFF, 0x80])
 
 
 def format_drawer(ctx):
@@ -326,29 +326,29 @@ def format_drawer(ctx):
 
 
 SETUPS = {
-    'func_8003E994': list_walk,
-    'func_8003EA20': list_walk,
-    'func_8003EAAC': list_walk1,
-    'func_8003D638': setup_all,
-    'func_8003D6AC': set_font,
-    'func_8003D6EC': set_first,
-    'func_8003D748': set_color,
-    'func_8003D79C': glyph_size,
-    'func_8003D814': glyph_size,
-    'func_8003E424': word_copy,
-    'func_8003E838': cursor,
-    'func_8003E890': cursor,
-    'func_8003E918': selection,
-    'func_8003D514': scale_colour,
-    'Text_Draw': text_draw,
-    'func_8003D8FC': text_drawer,
-    'func_8003DE98': format_drawer,
-    'func_8003DD44': text_size,
-    'func_8003DD84': number_text,
-    'func_8003E4CC': word_wrap,
-    'func_8003E5C4': menu_input,
-    'func_8003E814': menu_input_cur,
-    'func_8003D88C': letter_code,
+    'SelectPreviousListEntry': list_walk,
+    'SelectNextListEntry': list_walk,
+    'SelectFirstListEntry': list_walk1,
+    'ResetFontWindows': setup_all,
+    'SetFontWindow': set_font,
+    'SetFontWindowFirstChar': set_first,
+    'SetFontWindowColour': set_color,
+    'GetCharWidth': glyph_size,
+    'GetCharHeight': glyph_size,
+    'AppendNextWord': word_copy,
+    'MoveCursorBack': cursor,
+    'MoveCursorForward': cursor,
+    'ClampListSelection': selection,
+    'ScaleColour': scale_colour,
+    'DrawText': text_draw,
+    'DrawTextInFont': text_drawer,
+    'DrawFormattedText': format_drawer,
+    'MeasureText': text_size,
+    'FormatNumber': number_text,
+    'WrapText': word_wrap,
+    'RunMenuInput': menu_input,
+    'RunCurrentMenuInput': menu_input_cur,
+    'MapLetterToControlCode': letter_code,
 }
 
 STACK_ARGS = {}

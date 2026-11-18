@@ -15,7 +15,7 @@ def _rec(ctx, n=3):
         ctx.w16(r, rng.choice([0, 0x2000, 0x2018, 0x2028, 0x0042, 0x0080, 0x0180, 0x01C0, 0x0100, 0x8002, 0x0002,
                                0x2000 | (3 << 3), 0x2000 | (5 << 3), rng.getrandbits(16)]))
         recs.append(r)
-    ctx.rets['func_800BED5C'] = lambda m: m.rng.choice(recs)
+    ctx.rets['GetEventRecord'] = lambda m: m.rng.choice(recs)
     return recs
 
 
@@ -48,9 +48,9 @@ def viewer(ctx):
     b = ctx.hscratch(0xC0)
     for off in range(0, 0xC0, 4):
         ctx.w32(b + off, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A090'], b)
+    ctx.w32(ctx.sym['DisplayedBuffer'], b)
     ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x40))
-    ctx.w32(ctx.sym['D_8006A08C'], ctx.hscratch(0x1000))
+    ctx.w32(ctx.sym['CurrentOrderingTable'], ctx.hscratch(0x1000))
     ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 255, 0xFFFFFFFF]))
     for n in ('D_800159A8', 'D_800159AA'):
         ctx.w16(ctx.sym[n], rng.choice([0, 6, 5, 7, 0xFFFA, 0xFFF9, 0xFFFB, 0x40, 0xFFC0, rng.getrandbits(16)]))
@@ -60,7 +60,7 @@ def viewer(ctx):
 
 
 def record_fn(ctx):
-    """func_80011E14 / func_80011EB8 / func_80012300(a, b): a->f14 is a record index."""
+    """RecordButtonHandler / RecordTouchTest / BackButtonHandler(a, b): a->f14 is a record index."""
     rng = ctx.rng
     st = _state(ctx)
     ctx.w16(st + 0x540, rng.choice([0, 0x10, 0x20, 0x21, 0x7FF0, 0x40, 99, 100, 101, 0xFF9B, 0xFF9C, 0xFF9D, rng.getrandbits(16)]))
@@ -71,16 +71,16 @@ def record_fn(ctx):
     if len(ctx.args) > 1:
         ctx.args[1] = ctx.hscratch(0x30)
     _rec(ctx, 4)
-    ctx.rets['func_800BF044'] = lambda m: m.rng.choice([0, 1, 1, 0x10000])
-    ctx.w32(ctx.sym['D_80069D7C'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.rets['CanStartEvent'] = lambda m: m.rng.choice([0, 1, 1, 0x10000])
+    ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.rets['func_800A2930'] = lambda m: m.rng.choice([0, 1, 0x10000])
-    ctx.rets['func_800BF16C'] = lambda m: 0
+    ctx.rets['ArmEvent'] = lambda m: 0
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800158A8'], rng.getrandbits(16))
 
 
 def two_ptr(ctx):
-    """func_80011FFC / func_8001209C / func_800120E8 / func_8001212C / func_800121C4 / func_80012288(unused, b)."""
+    """ApplyStripChoice / PageDown / PageUp / LeaveViewerPage / EnterViewerPage / EnterStripPage(unused, b)."""
     rng = ctx.rng
     st = _state(ctx)
     ctx.w16(st + 0x4DA, rng.choice([0, 1, 0xFFFF]))
@@ -94,24 +94,24 @@ def two_ptr(ctx):
     ctx.w8(b + 0xA, rng.choice([0, 0, 1]) if rng.random() < 0.3 else ctx.r32(b + 0xA) & 0xFF)
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = b
-    ctx.rets['func_800C0C80'] = lambda m: m.rng.choice([0, 8, -8 & 0xFFFFFFFF, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(16)])
+    ctx.rets['GetCursorStep'] = lambda m: m.rng.choice([0, 8, -8 & 0xFFFFFFFF, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(16)])
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
     for n in ('D_800D3DC8', 'D_800D3DCC', 'D_800D3DD0'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800158A4'], ctx.hscratch(200 * 0x1C + 8))
-    ctx.rets['func_800BED5C'] = lambda m: 0 if m.rng.random() < 0.2 else b + 0x10
+    ctx.rets['GetEventRecord'] = lambda m: 0 if m.rng.random() < 0.2 else b + 0x10
 
 
 SETUPS = {
-    'func_800117CC': viewer,
-    'func_80011E14': record_fn,
-    'func_80011EB8': record_fn,
-    'func_80011FFC': two_ptr,
-    'func_8001209C': two_ptr,
-    'func_800120E8': two_ptr,
-    'func_8001212C': two_ptr,
-    'func_800121C4': two_ptr,
-    'func_80012288': two_ptr,
-    'func_80012300': record_fn,
+    'UpdateViewerPage': viewer,
+    'RecordButtonHandler': record_fn,
+    'RecordTouchTest': record_fn,
+    'ApplyStripChoice': two_ptr,
+    'PageDown': two_ptr,
+    'PageUp': two_ptr,
+    'LeaveViewerPage': two_ptr,
+    'EnterViewerPage': two_ptr,
+    'EnterStripPage': two_ptr,
+    'BackButtonHandler': record_fn,
 }

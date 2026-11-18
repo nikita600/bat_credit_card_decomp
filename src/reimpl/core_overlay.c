@@ -5,10 +5,10 @@
  * loaded from disc, the caches are flushed and its init callback runs. Loading the overlay that is
  * already active does nothing. */
 // 0x8004CE88
-int Overlay_Load(OverlayDesc *desc)
+int LoadOverlay(OverlayDesc *desc)
 {
     AssetEntry *request = desc->request;
-    OverlayDesc *current = Overlay_Current;
+    OverlayDesc *current = CurrentOverlay;
 
     if (current != NULL) {
         if (current->id == desc->id) {
@@ -16,21 +16,21 @@ int Overlay_Load(OverlayDesc *desc)
         }
         current->exit();
         {
-            AssetEntry *old = Overlay_Current->request;
+            AssetEntry *old = CurrentOverlay->request;
             u16 flags = old->flags;
 
-            Overlay_Current = NULL;
+            CurrentOverlay = NULL;
             old->flags = flags & 0xFFFE;
         }
     }
 
     request->buffer = desc->address;
-    if (Asset_Load(request) != 0) {
-        Debug_Exception(Debug_TitleAssert);
-        Debug_Exception_2(Debug_FmtFileLine, 1, D_80024A88, 0x55, 0);
-        printf(Debug_FmtLine, Debug_TitleAssert);
-        printf(D_80024AA0, Debug_FmtFileLine, D_80024A88, 0x55);
-        Core_HaltProgram();
+    if (LoadAsset(request) != 0) {
+        AddDebugMessage(DebugAssertTitle);
+        AddDebugMessageByKind(DebugFileLineFormat, 1, D_80024A88, 0x55, 0);
+        printf(DebugLineFormat, DebugAssertTitle);
+        printf(D_80024AA0, DebugFileLineFormat, D_80024A88, 0x55);
+        HaltProgram();
     }
 
     DrawSync(0);
@@ -39,6 +39,6 @@ int Overlay_Load(OverlayDesc *desc)
     ExitCriticalSection();
 
     desc->init();
-    Overlay_Current = desc;
+    CurrentOverlay = desc;
     return 0;
 }

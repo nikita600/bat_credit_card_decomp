@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-/* ---- primitive subdivision (func_800211D8 here, the other three in text_a2.c) -------------------------------------
+/* ---- primitive subdivision (SubdividePolyA here, the other three in text_a2.c) -------------------------------------
  * The corners of a primitive are copied into a 5x5 grid of 16 byte records in the scratchpad, the grid is refined
  * by midpoints (one pass per level: the edges' midpoints along x, along y, then the centres), and every cell of the
  * resulting (1 << level) x (1 << level) grid is written back as a primitive of its own, linked into the ordering

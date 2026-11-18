@@ -1,9 +1,9 @@
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-jump-tables -fno-reorder-functions -fno-strict-aliasing */
-/* Code 0x800216AC-0x800226E8 (segment text_a2): the other primitive subdivision routines (see func_800211D8 in
+/* Code 0x800216AC-0x800226E8 (segment text_a2): the other primitive subdivision routines (see SubdividePolyA in
  * text_a1.c and render_sub.h) and the skinning of the mocap models. Reimplementation (behaviour-equivalent, not
  * byte-matching).
  *
- * UNVERIFIED (func_80022500 only): not verified by difftest (it runs GTE code, Unicorn has no COP2); the
+ * UNVERIFIED (SkinMocapVertices only): not verified by difftest (it runs GTE code, Unicorn has no COP2); the
  * subdivision routines are integer code that was only compared with the asm by reading it. */
 #include "game.h"
 #include "render_sub.h"
@@ -21,7 +21,7 @@
  * triangles get a grey colour made from the first colour byte of each corner (as the original does). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800216AC
-u32 func_800216AC(u8 *prim, u32 *ot, u32 level)
+u32 SubdividePolyB(u8 *prim, u32 *ot, u32 level)
 {
     GridVtx *g = SUB_GRID;
     int lv, step, half, row, col, c, k, m, rowSkip;
@@ -92,7 +92,7 @@ u32 func_800216AC(u8 *prim, u32 *ot, u32 level)
 /* Textured quad (POLY_FT4, 0x28 bytes, 10 words), flat colour -> (1 << level)^2 quads. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80021C38
-u32 func_80021C38(u8 *prim, u32 *ot, u32 level)
+u32 SubdividePolyC(u8 *prim, u32 *ot, u32 level)
 {
     GridVtx *g = SUB_GRID;
     int lv, step, half, row, col, n, c, rowSkip;
@@ -133,10 +133,10 @@ u32 func_80021C38(u8 *prim, u32 *ot, u32 level)
     return words;
 }
 
-/* Textured triangle (POLY_FT3, 0x20 bytes, 8 words), flat colour -> up and down triangles like func_800216AC. */
+/* Textured triangle (POLY_FT3, 0x20 bytes, 8 words), flat colour -> up and down triangles like SubdividePolyB. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80022060
-u32 func_80022060(u8 *prim, u32 *ot, u32 level)
+u32 SubdividePolyD(u8 *prim, u32 *ot, u32 level)
 {
     GridVtx *g = SUB_GRID;
     int lv, step, half, row, col, c, k, m, rowSkip;
@@ -200,7 +200,7 @@ u32 func_80022060(u8 *prim, u32 *ot, u32 level)
  * new * w (weights in 1/4096 after the shift by 4). `desc` holds the vertex source lists (+0x10 x/y, +0x14 z). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80022500
-void func_80022500(void *mats, MocapObj *obj, const u8 *desc)
+void SkinMocapVertices(void *mats, MocapObj *obj, const u8 *desc)
 {
     const u8 *data = (const u8 *)obj->f1C;
     const u16 *hdr = (const u16 *)(data + 8);

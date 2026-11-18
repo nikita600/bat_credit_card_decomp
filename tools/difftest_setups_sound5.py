@@ -6,10 +6,10 @@ from difftest_setups_sound2 import _sfx_on, _put
 
 
 def channel_update(ctx):
-    """func_80041630: 24 channels in all ops and flag states; the helpers it calls give plausible results."""
+    """UpdateChannels: 24 channels in all ops and flag states; the helpers it calls give plausible results."""
     rng = ctx.rng
     _sfx_on(ctx)
-    base = ctx.sym['D_80080630']
+    base = ctx.sym['SoundChannels']
     for i in range(24):
         a = base + 0x18 * i
         ctx.w32(a, rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 0xFF, rng.getrandbits(32)]))
@@ -21,17 +21,17 @@ def channel_update(ctx):
         ctx.w16(a + 0x16, rng.choice([0, 1, 8, 9, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80080872'], rng.choice([0, 0x1000, rng.getrandbits(16)]))
 
-    def volpan(m):                                # func_80041024(pos, &volume, &pan)
+    def volpan(m):                                # ComputeSoundVolumePan(pos, &volume, &pan)
         _put(m, m.reg(5), '<H', m.rng.choice([0, 0x1000, m.rng.getrandbits(16)]))
         _put(m, m.reg(6), '<h', m.rng.choice([-0x1000, 0, 0x1000, m.rng.randrange(-0x1000, 0x1001)]))
         return m.rng.getrandbits(32)
 
-    ctx.rets['func_80041024'] = volpan
-    ctx.rets['func_80041178'] = lambda m: m.rng.choice([0, 1, 1, 2])
-    ctx.rets['func_8003F5C0'] = lambda m: m.rng.choice([0, 1, 1])
+    ctx.rets['ComputeSoundVolumePan'] = volpan
+    ctx.rets['GetReverbOption'] = lambda m: m.rng.choice([0, 1, 1, 2])
+    ctx.rets['IsVoicePlaying'] = lambda m: m.rng.choice([0, 1, 1])
 
 
-SETUPS = {'func_80041630': channel_update}
+SETUPS = {'UpdateChannels': channel_update}
 STACK_ARGS = {}
 
 

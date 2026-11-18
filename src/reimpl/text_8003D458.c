@@ -18,61 +18,61 @@ typedef struct FontWin {
     u8 pad0B;
 } FontWin;
 
-extern FontWin D_80080558[8];
-extern u32 D_8006A0D0, D_8006A0E0;
+extern FontWin FontWindows[8];
+extern u32 D_8006A0D0, CurrentFontWindow;
 extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
 extern u16 D_8006A0E4;
 
-/* Calls func_8003C654 for four fixed ids unless `a` is 0xFF. */
+/* Calls FreeTextureSet for four fixed ids unless `a` is 0xFF. */
 // 0x8003D458
-void func_8003D458(u16 a)
+void LoadFixedTextureSlots(u16 a)
 {
     if (a != 0xFF) {
-        func_8003C654(1);
-        func_8003C654(4);
-        func_8003C654(3);
-        func_8003C654(9);
+        FreeTextureSet(1);
+        FreeTextureSet(4);
+        FreeTextureSet(3);
+        FreeTextureSet(9);
     }
 }
 
 // 0x8003D49C
-void func_8003D49C(void)
+void LoadAllTextureSlots(void)
 {
     int i;
 
     for (i = 0; i < 10; i++) {
-        func_8003C654(i);
+        FreeTextureSet(i);
     }
 }
 
 /* Sets all font windows to their defaults and the screen area to 320x240. */
 // 0x8003D638
-void func_8003D638(void)
+void ResetFontWindows(void)
 {
     u32 i;
 
     for (i = 0; i < 8; i++) {
-        D_80080558[i].font = 0;
-        D_80080558[i].unk4 = 0;
-        D_80080558[i].first = 0x20;
-        D_80080558[i].range = 8;
-        D_80080558[i].r = 0x80;
-        D_80080558[i].g = 0x80;
-        D_80080558[i].b = 0x80;
+        FontWindows[i].font = 0;
+        FontWindows[i].unk4 = 0;
+        FontWindows[i].first = 0x20;
+        FontWindows[i].range = 8;
+        FontWindows[i].r = 0x80;
+        FontWindows[i].g = 0x80;
+        FontWindows[i].b = 0x80;
     }
     D_8006A0DC = 320;
     D_8006A0DE = 240;
     D_8006A0D8 = 0;
     D_8006A0DA = 0;
     D_8006A0D0 = 0;
-    D_8006A0E0 = 0;
+    CurrentFontWindow = 0;
     D_8006A0E4 = 8;
 }
 
 // 0x8003D6AC
-void func_8003D6AC(int index, u8 *font, u16 a, u8 first)
+void SetFontWindow(int index, u8 *font, u16 a, u8 first)
 {
-    FontWin *w = &D_80080558[index];
+    FontWin *w = &FontWindows[index];
 
     w->font = font;
     w->unk4 = a;
@@ -81,24 +81,24 @@ void func_8003D6AC(int index, u8 *font, u16 a, u8 first)
 }
 
 // 0x8003D6EC
-void func_8003D6EC(int index, u8 first)
+void SetFontWindowFirstChar(int index, u8 first)
 {
-    FontWin *w = &D_80080558[index];
+    FontWin *w = &FontWindows[index];
 
     w->first = first;
     w->range = w->font[4] - w->font[0];
 }
 
-/* Sets the colour of window `index` (0xFF = the current one, D_8006A0E0). */
+/* Sets the colour of window `index` (0xFF = the current one, CurrentFontWindow). */
 // 0x8003D748
-void func_8003D748(u32 index, u8 r, u8 g, u8 b)
+void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b)
 {
     FontWin *w;
 
     if (index == 0xFF) {
-        index = D_8006A0E0;
+        index = CurrentFontWindow;
     }
-    w = &D_80080558[index];
+    w = &FontWindows[index];
     w->r = r;
     w->g = g;
     w->b = b;
@@ -106,16 +106,16 @@ void func_8003D748(u32 index, u8 r, u8 g, u8 b)
 
 /* Width of the character `ch` in window `index` (0xFF = the current one); 0 below the first character. */
 // 0x8003D79C
-u16 func_8003D79C(u32 index, int ch)
+u16 GetCharWidth(u32 index, int ch)
 {
     FontWin *w;
     s16 d;
     u8 *glyph;
 
     if (index == 0xFF) {
-        index = D_8006A0E0;
+        index = CurrentFontWindow;
     }
-    w = &D_80080558[index];
+    w = &FontWindows[index];
     d = (s8)ch - w->first;
     if (d < 0) {
         return 0;
@@ -124,18 +124,18 @@ u16 func_8003D79C(u32 index, int ch)
     return glyph[4] - glyph[0];
 }
 
-/* Height of the character `ch`, like func_8003D79C. */
+/* Height of the character `ch`, like GetCharWidth. */
 // 0x8003D814
-u16 func_8003D814(u32 index, int ch)
+u16 GetCharHeight(u32 index, int ch)
 {
     FontWin *w;
     s16 d;
     u8 *glyph;
 
     if (index == 0xFF) {
-        index = D_8006A0E0;
+        index = CurrentFontWindow;
     }
-    w = &D_80080558[index];
+    w = &FontWindows[index];
     d = (s8)ch - w->first;
     if (d < 0) {
         return 0;
@@ -146,7 +146,7 @@ u16 func_8003D814(u32 index, int ch)
 
 /* Appends the next word of `src` (after skipping spaces) to `dst`; returns the position behind the word. */
 // 0x8003E424
-char *func_8003E424(char *src, char *dst)
+char *AppendNextWord(char *src, char *dst)
 {
     char *d = dst + strlen(dst);
 
@@ -171,7 +171,7 @@ char *func_8003E424(char *src, char *dst)
 /* Moves the cursor (+0x14) one back; below the minimum (+0x16) it wraps to the maximum (+0x18) when bit 5 of the
  * flags is set, otherwise it stays at the minimum. */
 // 0x8003E838
-void func_8003E838(u8 *c)
+void MoveCursorBack(u8 *c)
 {
     s16 min = FLD(c, 0x16, s16);
 
@@ -185,9 +185,9 @@ void func_8003E838(u8 *c)
     }
 }
 
-/* Moves the cursor one forward, see func_8003E838. */
+/* Moves the cursor one forward, see MoveCursorBack. */
 // 0x8003E890
-void func_8003E890(u8 *c)
+void MoveCursorForward(u8 *c)
 {
     s16 max = FLD(c, 0x18, s16);
 
@@ -204,7 +204,7 @@ void func_8003E890(u8 *c)
 /* Keeps the selection (high byte of +0xA) inside the list of +8 entries; 0xFF means "before the first" and wraps
  * to the last entry, an overrun wraps to the first (bit 0 of the flags switches the directions). */
 // 0x8003E918
-void func_8003E918(u8 *l)
+void ClampListSelection(u8 *l)
 {
     u32 sel = FLD(l, 0xA, u16) >> 8;
     u32 count = FLD(l, 8, u16);
@@ -224,40 +224,40 @@ void func_8003E918(u8 *l)
     FLD(l, 0xA, u16) = sel << 8;
 }
 
-extern int func_8003E8E8(const u16 *flags);     /* non-zero = the list entry is selectable */
+extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
 
-/* Steps the selection of the list `l` back (wrapping, func_8003E918) until a selectable entry (28 bytes each, table
+/* Steps the selection of the list `l` back (wrapping, ClampListSelection) until a selectable entry (28 bytes each, table
  * at +4) is found or one full round has been made. The first argument is unused. */
 // 0x8003E994
-void func_8003E994(int unused, u8 *l)
+void SelectPreviousListEntry(int unused, u8 *l)
 {
     int left = FLD(l, 8, u16);
     int more;
 
     do {
         FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) - 0x100;
-        func_8003E918(l);
+        ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)func_8003E8E8((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) != 0) {
+        if ((u16)IsListEntrySelectable((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) != 0) {
             break;
         }
     } while ((s16)more > 0);
 }
 
-/* Like func_8003E994, forwards. */
+/* Like SelectPreviousListEntry, forwards. */
 // 0x8003EA20
-void func_8003EA20(int unused, u8 *l)
+void SelectNextListEntry(int unused, u8 *l)
 {
     int left = FLD(l, 8, u16);
     int more;
 
     do {
         FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) + 0x100;
-        func_8003E918(l);
+        ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)func_8003E8E8((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) != 0) {
+        if ((u16)IsListEntrySelectable((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -265,33 +265,33 @@ void func_8003EA20(int unused, u8 *l)
 
 /* Moves the selection forwards to the first selectable entry (starting with the current one). */
 // 0x8003EAAC
-void func_8003EAAC(u8 *l)
+void SelectFirstListEntry(u8 *l)
 {
     int left = FLD(l, 8, u16);
 
-    while ((u16)func_8003E8E8((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) == 0) {
+    while ((u16)IsListEntrySelectable((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) == 0) {
         if ((s16)left <= 0) {
             break;
         }
         left--;
         FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) + 0x100;
-        func_8003E918(l);
+        ClampListSelection(l);
     }
 }
 
-extern u8 D_80069EC0;            /* brightness factor, 0x80 = unchanged (see exe_small.c) */
+extern u8 ColourScale;            /* brightness factor, 0x80 = unchanged (see exe_small.c) */
 
-/* Scales the three 5 bit colour components of the 15 bit colour `*color` by D_80069EC0 / 0x80. A component that
+/* Scales the three 5 bit colour components of the 15 bit colour `*color` by ColourScale / 0x80. A component that
  * is not 0 stays within 1..31. */
 // 0x8003D514
-void func_8003D514(void *colour)
+void ScaleColour(void *colour)
 {
     u16 *color = colour;
     int c, v;
 
     c = *color & 0x1F;
     if (c != 0) {
-        v = (D_80069EC0 * c) >> 7;
+        v = (ColourScale * c) >> 7;
         if (v <= 0) {
             v = 1;
         } else if (v >= 0x20) {
@@ -301,7 +301,7 @@ void func_8003D514(void *colour)
     }
     c = (*color & 0x3E0) >> 5;
     if (c != 0) {
-        v = (D_80069EC0 * c) >> 7;
+        v = (ColourScale * c) >> 7;
         if (v <= 0) {
             v = 1;
         } else if (v >= 0x20) {
@@ -311,7 +311,7 @@ void func_8003D514(void *colour)
     }
     c = (*color & 0x7C00) >> 10;
     if (c != 0) {
-        v = (D_80069EC0 * c) >> 7;
+        v = (ColourScale * c) >> 7;
         if (v <= 0) {
             v = 1;
         } else if (v >= 0x20) {
@@ -324,7 +324,7 @@ void func_8003D514(void *colour)
 /* Maps the upper case letters D, L, O, R, S, T and U to the codes 0xD4, 0xD5, 0xD0, 0xD3, 0xCF, 0xD1 and 0xD2
  * (for the control characters that the text drawer handles); everything else gives 0xCE. */
 // 0x8003D88C
-int func_8003D88C(int unused, int ch)
+int MapLetterToControlCode(int unused, int ch)
 {
     switch ((u8)ch) {
     case 'D': return 0xD4;
@@ -338,26 +338,26 @@ int func_8003D88C(int unused, int ch)
     }
 }
 
-extern u16 D_80082B48[];         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
+extern u16 PadButtons[];         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
 extern const u16 D_8002463C[];   /* button index -> mask slot */
-void func_800424E8(void);
+void PlayEffectSound14(void);
 
 /* Draws the string and returns the low 16 bits of what the text drawer gives back. */
 // 0x8003DD14
-int Text_Draw(int font, int x, int y, const void *str)
+int DrawText(int font, int x, int y, const void *str)
 {
-    return (u16)func_8003D8FC(font, (s16)x, (s16)y, str, 0);
+    return (u16)DrawTextInFont(font, (s16)x, (s16)y, str, 0);
 }
 
 /* Measures the string with the text drawer (drawing switched off) and stores its extent in `out`. */
 // 0x8003DD44
-int func_8003DD44(int font, const void *str, Rect *out)
+int MeasureText(int font, const void *str, Rect *out)
 {
     u32 saved = D_8006A0D0;
     int result;
 
     D_8006A0D0 = 0;
-    result = func_8003D8FC(font, 0, 0, str, out);
+    result = DrawTextInFont(font, 0, 0, str, out);
     D_8006A0D0 = saved;
     return result;
 }
@@ -365,7 +365,7 @@ int func_8003DD44(int font, const void *str, Rect *out)
 /* Writes `value` as text: flags 1 = sign from bit 31 of the value (the 16 bit part is printed), 2 = the whole 32 bit
  * value (8 digits), 4 = hexadecimal (lower case), otherwise decimal. Leading zeros are left out, 0 gives "0". */
 // 0x8003DD84
-void func_8003DD84(char *dst, int value, u32 flags)
+void FormatNumber(char *dst, int value, u32 flags)
 {
     u32 sign = 0;
     u32 num = value & 0xFFFF;
@@ -409,7 +409,7 @@ void func_8003DD84(char *dst, int value, u32 flags)
  * word makes the text wider than the box the space in front of it becomes a line break. Returns 1 when all of
  * `src` fits, 0 when the text gets as high as the box. */
 // 0x8003E4CC
-int func_8003E4CC(int font, const Rect *box, const char *src, char *dst)
+int WrapText(int font, const Rect *box, const char *src, char *dst)
 {
     Rect size;
     char *end;
@@ -417,8 +417,8 @@ int func_8003E4CC(int font, const Rect *box, const char *src, char *dst)
     dst[0] = 0;
     while (strlen(src) > 0) {
         end = dst + strlen(dst);
-        src = func_8003E424((char *)src, dst);
-        func_8003DD44((u16)font, dst, &size);
+        src = AppendNextWord((char *)src, dst);
+        MeasureText((u16)font, dst, &size);
         if (!(size.h < box->h)) {
             return 0;
         }
@@ -438,7 +438,7 @@ int func_8003E4CC(int font, const Rect *box, const char *src, char *dst)
 /* Runs the input table of the current item of menu `menu` (0 = the current menu): each 8 byte entry (button
  * index, kind) has a handler that is called with (item, menu) when its condition on the pad state holds. */
 // 0x8003E5C4
-void func_8003E5C4(u32 menu)
+void RunMenuInput(u32 menu)
 {
     u32 m = menu;
     u8 *item, *ent, *hnd;
@@ -446,12 +446,12 @@ void func_8003E5C4(u32 menu)
     int fire;
 
     if (m == 0) {
-        m = Menus_Current;
+        m = CurrentMenu;
         if (m == 0) {
             return;
         }
     }
-    FLD(Menus_Current, 0x14, u16)++;
+    FLD(CurrentMenu, 0x14, u16)++;
     item = (u8 *)FLD(m, 4, u32) + (FLD(m, 0xA, u16) >> 8) * 28;
     FLD(item, 0, u16) |= 4;
     FLD(m, 0x1E, u16) = 0;
@@ -462,26 +462,26 @@ void func_8003E5C4(u32 menu)
     hnd = ent + 4;
     do {
         code = FLD(ent, 0, u16);
-        mask = D_80082B48[6 + D_8002463C[code & 0x1F]];
+        mask = PadButtons[6 + D_8002463C[code & 0x1F]];
         fire = 0;
         switch (code & 0xFF00) {
         case 0x0000:
             fire = 1;
             break;
         case 0x0100:
-            if (!(mask & D_80082B48[0])) {
-                func_800424E8();
+            if (!(mask & PadButtons[0])) {
+                PlayEffectSound14();
                 fire = 1;
             }
             break;
         case 0x0300:
-            fire = !(mask & D_80082B48[-1]);
+            fire = !(mask & PadButtons[-1]);
             break;
         case 0x0400:
-            fire = !(mask & D_80082B48[1]);
+            fire = !(mask & PadButtons[1]);
             break;
         case 0x0A00:
-            fire = (mask & D_80082B48[-1]) != 0;
+            fire = (mask & PadButtons[-1]) != 0;
             break;
         }
         if (fire) {
@@ -496,23 +496,23 @@ void func_8003E5C4(u32 menu)
 
 /* Runs the input table of the current menu. */
 // 0x8003E814
-void func_8003E814(void)
+void RunCurrentMenuInput(void)
 {
-    func_8003E5C4(Menus_Current);
+    RunMenuInput(CurrentMenu);
 }
 
 extern u16 D_80069F0C;
-int func_8003D88C(int unused, int ch);
+int MapLetterToControlCode(int unused, int ch);
 
 /* Text drawer. Walks the string and draws it glyph by glyph with the callback D_8006A0D0 (0 = only measure), at
  * x/y with the font window `font` (0xFF = the current one). Codes: '\n' and backslash-n start a new line, ' '
  * skips the width of the first glyph, '\t' advances to the next tab stop (D_8006A0E4 characters), "|<letter>"
- * draws a special glyph (func_8003D88C) and "|0".."|3" switch the font window (if D_80069F0C is set). Glyphs that
+ * draws a special glyph (MapLetterToControlCode) and "|0".."|3" switch the font window (if D_80069F0C is set). Glyphs that
  * are not completely inside the clip rectangle (D_8006A0D8..D_8006A0DE) are not drawn; the result collects the
  * sides that were hit (1 = left, 2 = top, 4 = right, 8 = bottom). `out` (or NULL) receives the rectangle that the
  * text covers. */
 // 0x8003D8FC
-u16 func_8003D8FC(int font, int x, int y, const void *str, Rect *out)
+u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
 {
     const u8 *s = str;
     FontWin *w;
@@ -522,9 +522,9 @@ u16 func_8003D8FC(int font, int x, int y, const void *str, Rect *out)
     u16 maxX = x, clip = 0;
 
     if (font == 0xFF) {
-        font = D_8006A0E0;
+        font = CurrentFontWindow;
     }
-    w = &D_80080558[font];
+    w = &FontWindows[font];
     lineH = w->font[9] - w->font[1];
     bottom = y + lineH;
     if (out != 0) {
@@ -560,13 +560,13 @@ u16 func_8003D8FC(int font, int x, int y, const void *str, Rect *out)
             }
             switch (c) {
             case 'D': case 'L': case 'O': case 'R': case 'S': case 'T': case 'U': case 'X':
-                code = func_8003D88C(font, c & 0xFF);
+                code = MapLetterToControlCode(font, c & 0xFF);
                 draw = 1;
                 break;
             case '0': case '1': case '2': case '3':
                 if (D_80069F0C != 0) {
                     font = c - '0';
-                    w = &D_80080558[font];
+                    w = &FontWindows[font];
                 }
                 break;
             }
@@ -612,14 +612,14 @@ u16 func_8003D8FC(int font, int x, int y, const void *str, Rect *out)
     return clip;
 }
 
-/* Formatted variant of the text drawer func_8003D8FC: `fmt` is a format string whose conversions take their
+/* Formatted variant of the text drawer DrawTextInFont: `fmt` is a format string whose conversions take their
  * values from the following arguments. Supported: %d / %x (16 bit value), %ld / %lx (32 bit value), %s, %c and %%
- * (numbers are formatted by func_8003DD84); the layout codes are the same as in func_8003D8FC (newline, space,
+ * (numbers are formatted by FormatNumber); the layout codes are the same as in DrawTextInFont (newline, space,
  * tab, "|<letter>" glyphs and "|0".."|3" font switches; an unknown "|x" code swallows one more character).
  * Differences: a new line does not extend the covered height by itself, and the line start is x as a 16 bit
- * value. Returns the clip sides like func_8003D8FC; `out` (or NULL) receives the covered rectangle. */
+ * value. Returns the clip sides like DrawTextInFont; `out` (or NULL) receives the covered rectangle. */
 // 0x8003DE98
-u16 func_8003DE98(int font, int x, int y, Rect *out, const char *fmt, ...)
+u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
 {
     __builtin_va_list ap;
     FontWin *w;
@@ -633,9 +633,9 @@ u16 func_8003DE98(int font, int x, int y, Rect *out, const char *fmt, ...)
 
     __builtin_va_start(ap, fmt);
     if (font == 0xFF) {
-        font = D_8006A0E0;
+        font = CurrentFontWindow;
     }
-    w = &D_80080558[font];
+    w = &FontWindows[font];
     bottom = y + (w->font[9] - w->font[1]);
     if (out != 0) {
         out->x = x;
@@ -663,7 +663,7 @@ u16 func_8003DE98(int font, int x, int y, Rect *out, const char *fmt, ...)
                 if ((conv & 0xFFFF) == 'x') {
                     flags |= 4;
                 }
-                func_8003DD84((char *)tmp, value, flags & 0xFFFF);
+                FormatNumber((char *)tmp, value, flags & 0xFFFF);
                 break;
             case 's':
                 p = (const u8 *)__builtin_va_arg(ap, int);
@@ -697,12 +697,12 @@ u16 func_8003DE98(int font, int x, int y, Rect *out, const char *fmt, ...)
             if ((u32)(c - '0') <= 0x28) {
                 switch (c) {
                 case 'D': case 'L': case 'O': case 'R': case 'S': case 'T': case 'U': case 'X':
-                    tmp[0] = func_8003D88C(font, c & 0xFF);
+                    tmp[0] = MapLetterToControlCode(font, c & 0xFF);
                     break;
                 case '0': case '1': case '2': case '3':
                     if (D_80069F0C != 0) {
                         font = c - '0';
-                        w = &D_80080558[font];
+                        w = &FontWindows[font];
                     }
                     break;
                 default:

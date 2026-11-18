@@ -103,7 +103,9 @@ def main():
         ld.append('  .text.%s 0xFFFFFFFF%08X : { *(.text.%s) }' % (n, ovf.get(n, syms[n][0]) & 0xffffffff, n))
     # data symbols of symbol_addrs.txt that no asm refers to are missing in main.elf: define them for the link
     defined = set(syms)
-    for sf in mod.symbol_files:
+    # (names of the other modules too: the code calls functions of another module by name, splat only knows addresses)
+    all_sym = list(mod.symbol_files) + [f for f in sorted(glob.glob('symbol_addrs*.txt')) if f not in mod.symbol_files]
+    for sf in all_sym:
         for line in open(sf, encoding='utf8'):
             m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
             if m and m[1] not in defined:

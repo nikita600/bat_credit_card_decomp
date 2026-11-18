@@ -1,11 +1,11 @@
 """difftest setups for the path graph walkers and distance helpers of src/reimpl/ovl2/ovl2_enemies.c
-(func_800C1F28 .. func_800C3688), run with `difftest.py -m ovl2`.
+(ChooseNextNode .. RebuildNodeNumbering), run with `difftest.py -m ovl2`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 from difftest_setups_ovl5_d import _zstack
 
-STACK_ARGS = {'func_8002E73C': {0: 12}}
+STACK_ARGS = {'NormalizeAndClampVector': {0: 12}}
 
 MAPOBJ = 0x6A8
 
@@ -33,11 +33,11 @@ def _nodes(ctx, n=8):
 
 
 def _world_cell(ctx, mapidx, cell, n=8):
-    """Map table word `mapidx` names the world object `cell` (D_800791D8), which gets its node array and cell index."""
+    """Map table word `mapidx` names the world object `cell` (WorldObjects), which gets its node array and cell index."""
     rng = ctx.rng
     ctx.w32(0x80010000 + 4 * mapidx, (rng.getrandbits(28) << 4) | cell)
     if cell != 0xF:
-        g = ctx.sym['D_800791D8'] + MAPOBJ * cell
+        g = ctx.sym['WorldObjects'] + MAPOBJ * cell
         ctx.w32(g + 0x244, _nodes(ctx, n))
         ctx.w16(g + 0x210, n)
         ctx.w16(g + 2, mapidx)
@@ -60,27 +60,27 @@ def _walker(ctx, mapidx=None):
 
 
 def path_next(ctx):
-    """func_800C1F28(obj, &out, mode): mode 0 / 1 (and out of range 2, 3)."""
+    """ChooseNextNode(obj, &out, mode): mode 0 / 1 (and out of range 2, 3)."""
     rng = ctx.rng
     o, g = _walker(ctx)
     out = ctx.hscratch(4)
     ctx.w16(out, rng.getrandbits(16))
-    ctx.rets['@graphs'] = [ctx.sym['D_800791D8'] + MAPOBJ * rng.randrange(0, 8)]
+    ctx.rets['@graphs'] = [ctx.sym['WorldObjects'] + MAPOBJ * rng.randrange(0, 8)]
     ctx.args[:3] = [o, out, rng.choice([0, 1, 0, 1, 2, 3, 0xFF])]
 
 
 def path_random(ctx):
-    """func_800C2204(obj, noBack, &out): the random pick comes from func_8004F924."""
+    """PickRandomNeighbourNode(obj, noBack, &out): the random pick comes from GetRandomNumber."""
     rng = ctx.rng
     o, g = _walker(ctx)
     out = ctx.hscratch(4)
     ctx.w16(out, rng.getrandbits(16))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16) | (m.rng.getrandbits(15) << 16 if m.rng.random() < 0.3 else 0)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16) | (m.rng.getrandbits(15) << 16 if m.rng.random() < 0.3 else 0)
     ctx.args[:3] = [o, rng.choice([0, 1, 1, 0x10, 0xFFFF]), out]
 
 
 def cell_off(ctx):
-    """func_800C24F8(&x, &z, a, b): cells next to each other, the same, or unrelated."""
+    """GetNeighbourCellOffset(&x, &z, a, b): cells next to each other, the same, or unrelated."""
     rng = ctx.rng
     x = ctx.hscratch(8)
     ctx.w32(x, rng.getrandbits(32))
@@ -91,7 +91,7 @@ def cell_off(ctx):
 
 
 def node_dist(ctx):
-    """func_800C256C(obj, idx, &a, &b, other): obj stands on a graph (+0x2C); `other` is in the same or a neighbouring cell."""
+    """GetSquaredDistanceToNode(obj, idx, &a, &b, other): obj stands on a graph (+0x2C); `other` is in the same or a neighbouring cell."""
     rng = ctx.rng
     _zstack(ctx)
     obj = ctx.hscratch(0x40)
@@ -109,18 +109,18 @@ def node_dist(ctx):
     oc = mc + rng.choice([0, 0, 1, -1, 0x80, -0x80, 5, rng.randrange(-100, 100)])
     ctx.w16(other + 0x60, oc & 0xFFFF)
     _world_cell(ctx, oc & 0xFFFF if oc >= 0 else 0, rng.choice([0, 3, 7, 0xF, rng.randrange(0, 8)]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x10, 0x11, 0x12, 0x0F, 3, 0x1A, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 0x0F, 3, 0x1A, rng.getrandbits(8)]))
     oa = ctx.hscratch(8)
     ctx.args[:5] = [obj, rng.choice([0, 1, 5, 0xFF, 0xF0, rng.getrandbits(8)]), oa, oa + 4, other]
 
 
 def block_byte(ctx):
-    """func_800C26F0(obj): func_800337C8(x, z) gives the block record; byte 1 comes back."""
+    """GetBlockRecordByte1(obj): GetObjectRecordAtPos(x, z) gives the block record; byte 1 comes back."""
     o = ctx.hscratch(0x10)
     _rnd(ctx, o, 0x10)
     rec = ctx.hscratch(8)
     _rnd(ctx, rec, 8)
-    ctx.rets['func_800337C8'] = lambda m: rec
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: rec
     ctx.args[0] = o
 
 
@@ -133,7 +133,7 @@ def _vec(ctx, n=16):
 
 
 def vec_dist(ctx):
-    """func_800C2D54 / func_800C2DD0(a, b, out): two points and an optional output vector."""
+    """GetDistance3DExact / GetGroundDistance(a, b, out): two points and an optional output vector."""
     rng = ctx.rng
     a, b = _vec(ctx), _vec(ctx)
     out = ctx.hscratch(16)
@@ -143,14 +143,14 @@ def vec_dist(ctx):
 
 
 def vec_dist2(ctx):
-    """func_800C2E30(a, b): no output vector."""
+    """GetGroundDistanceShifted(a, b): no output vector."""
     a, b = _vec(ctx), _vec(ctx)
     ctx.rets['SquareRoot0'] = lambda m: m.rng.getrandbits(16)
     ctx.args[:2] = [a, b]
 
 
 def edge_near(ctx):
-    """func_800C2E84(p): x / z near the cell borders."""
+    """IsNearCellEdge(p): x / z near the cell borders."""
     rng = ctx.rng
     p = ctx.hscratch(12)
     for off in (0, 8):
@@ -159,36 +159,36 @@ def edge_near(ctx):
 
 
 def facing_cos(ctx):
-    """func_800C2EDC(a, b): the stubs fill the rotation matrix and the vectors."""
+    """GetFacingCosine(a, b): the stubs fill the rotation matrix and the vectors."""
     a = ctx.hscratch(0x20)
     _rnd(ctx, a, 0x20)
     b = _vec(ctx, 12)
     for off in (0, 4, 8):
         ctx.w32(a + off, ctx.rng.randrange(-0x4000, 0x4000) & 0xFFFFFFFF)
-    ctx.rets['func_8002E494'] = lambda m: (m.uc.mem_write(m.reg(5) & 0x1fffffff, m.rng.randbytes(18)), 0)[1]
+    ctx.rets['BuildRotationMatrix'] = lambda m: (m.uc.mem_write(m.reg(5) & 0x1fffffff, m.rng.randbytes(18)), 0)[1]
     ctx.rets['ApplyMatrix'] = lambda m: (m.uc.mem_write(m.reg(6) & 0x1fffffff, m.rng.randbytes(12)), 0)[1]
     ctx.args[:2] = [a, b]
 
 
 def facing_lim(ctx):
-    """func_800C3010(a, b, limit): compares limit with the (stubbed) cosine."""
+    """IsFacingWithinLimit(a, b, limit): compares limit with the (stubbed) cosine."""
     rng = ctx.rng
     vals = [-1, 0, 1, 0x800, -0x800, 0x1000, -0x1000, 0x7FFFFFFF, -0x80000000]
     a = ctx.hscratch(0x20)
-    ctx.rets['func_800C2EDC'] = lambda m: (m.rng.choice(vals) + m.rng.choice([0, 0, 1, -1])) & 0xFFFFFFFF
+    ctx.rets['GetFacingCosine'] = lambda m: (m.rng.choice(vals) + m.rng.choice([0, 0, 1, -1])) & 0xFFFFFFFF
     ctx.args[:3] = [a, a + 0x10, (rng.choice(vals) + rng.choice([0, 0, 1, -1])) & 0xFFFFFFFF]
 
 
 def angle_to(ctx):
-    """func_800C2FD8(obj): (func_8002E3B4(obj) - halfword 0x12) & 0xFFF."""
+    """GetAngleToTarget(obj): (GetDirectionAngleXZ(obj) - halfword 0x12) & 0xFFF."""
     o = ctx.hscratch(0x40)
     _rnd(ctx, o, 0x40)
-    ctx.rets['func_8002E3B4'] = lambda m: m.rng.choice([0, 0xFFF, 0x1000, 0x8000, m.rng.getrandbits(16)])
+    ctx.rets['GetDirectionAngleXZ'] = lambda m: m.rng.choice([0, 0xFFF, 0x1000, 0x8000, m.rng.getrandbits(16)])
     ctx.args[:2] = [o, ctx.hscratch(16)]
 
 
 def weighted_pick(ctx):
-    """func_800C303C(slot, id, mode): the 210 byte record table D_800D2114 with ascending thresholds."""
+    """PickWeightedValue(slot, id, mode): the 210 byte record table EnemyRecordTable with ascending thresholds."""
     rng = ctx.rng
     base = ctx.hscratch(210 * 4 + 0x400)
     _rnd(ctx, base, 210 * 4 + 0x400)
@@ -198,7 +198,7 @@ def weighted_pick(ctx):
             for k in range(6):
                 t = min(0xFF, t + rng.choice([0, 1, 10, 60, 100]))
                 ctx.w8(base + 210 * rec + off + 1 + 2 * k, t if k < 5 else 0xFF)
-    ctx.w32(ctx.sym['D_800D2114'], base)
+    ctx.w32(ctx.sym['EnemyRecordTable'], base)
     s = ctx.hscratch(0x40)
     o = ctx.hscratch(0x100)
     _rnd(ctx, s, 0x40)
@@ -207,13 +207,13 @@ def weighted_pick(ctx):
     ctx.w16(d + 0x1A, rng.randrange(0, 4))
     ctx.w32(o + 0x34, d)
     ctx.w32(s + 0x38, o)
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 254, 255, 256, 509, 510, 0xFFFF, m.rng.getrandbits(16)])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 254, 255, 256, 509, 510, 0xFFFF, m.rng.getrandbits(16)])
     ident = rng.choice([0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, -1, 0, 0x7FFF])
     ctx.args[:3] = [s, ident & 0xFFFFFFFF, rng.choice([0, 1, 1, 2, 3])]
 
 
 def node_set(ctx):
-    """func_800C33A4(idx, val, g): node `idx` exists when below the count at 0x210."""
+    """SetNodeStepNumber(idx, val, g): node `idx` exists when below the count at 0x210."""
     rng = ctx.rng
     g = ctx.hscratch(0x250)
     _rnd(ctx, g, 0x250)
@@ -224,7 +224,7 @@ def node_set(ctx):
 
 
 def node_marked(ctx):
-    """func_800C33D0(node): byte 0xF below 0xFF."""
+    """HasStepNumber(node): byte 0xF below 0xFF."""
     n = ctx.hscratch(16)
     _rnd(ctx, n, 16)
     ctx.w8(n + 0xF, ctx.rng.choice([0, 0x7F, 0xFE, 0xFF, ctx.rng.getrandbits(8)]))
@@ -237,19 +237,19 @@ def _marked(m):
 
 
 def node_number(ctx):
-    """func_800C33DC(id, depth, g): recursive numbering; the helpers are stubs fed by the setup."""
+    """NumberGraphNodes(id, depth, g): recursive numbering; the helpers are stubs fed by the setup."""
     rng = ctx.rng
     g = ctx.hscratch(0x250)
     _rnd(ctx, g, 0x250)
     n = rng.choice([1, 2, 4, 8])
     ctx.w16(g + 0x210, n)
     ctx.w32(g + 0x244, _nodes(ctx, n))
-    ctx.rets['func_800C33D0'] = lambda m: _marked(m)
+    ctx.rets['HasStepNumber'] = lambda m: _marked(m)
     ctx.args[:3] = [rng.choice([0, 1, 3, 0xFF, 0xFE, rng.randrange(0, n + 2)]), rng.choice([0x0F, 0x10, 0x12, 0x13, 0x14, 0x14, 0x11]), g]
 
 
 def walker_move(ctx):
-    """func_800C34B4(obj, cell, node)."""
+    """MoveWalkerToNode(obj, cell, node)."""
     rng = ctx.rng
     o = ctx.hscratch(0xC0)
     _rnd(ctx, o, 0xC0)
@@ -258,14 +258,14 @@ def walker_move(ctx):
 
 
 def walker_clear(ctx):
-    """func_800C34D0(obj)."""
+    """ClearWalkerNodes(obj)."""
     o = ctx.hscratch(0xC0)
     _rnd(ctx, o, 0xC0)
     ctx.args[0] = o
 
 
 def link_cell(ctx):
-    """func_800C34E4(idx, g, &outG, &outN): the node on a border leads to the neighbour cell named in the map table."""
+    """FindExtraLinkTarget(idx, g, &outG, &outN): the node on a border leads to the neighbour cell named in the map table."""
     rng = ctx.rng
     g = ctx.hscratch(0x250)
     _rnd(ctx, g, 0x250)
@@ -280,42 +280,42 @@ def link_cell(ctx):
 
 
 def rebuild(ctx):
-    """func_800C3688(): the scene object's graph, the cached graph D_800D2124 and the registered graphs."""
+    """RebuildNodeNumbering(): the scene object's graph, the cached graph D_800D2124 and the registered graphs."""
     rng = ctx.rng
     scene = ctx.hscratch(0x80)
     obj = ctx.hscratch(0x100)
     _rnd(ctx, obj, 0x100)
     g = ctx.hscratch(0x40)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, obj)
     ctx.w32(obj + 0x2C, rng.choice([0, g, g]))
     ctx.w32(ctx.sym['D_800D2124'], rng.choice([g, 0, rng.getrandbits(32)]))
     n = rng.choice([0, 1, 3, 5, 0xFF, rng.getrandbits(8)]) if rng.random() < 0.2 else rng.randrange(0, 6)
-    ctx.w8(ctx.sym['D_800D3E04'], n)
+    ctx.w8(ctx.sym['GraphCount'], n)
     for i in range(6):
-        ctx.w32(ctx.sym['D_800D3DE8'] + 4 * i, rng.getrandbits(32))
-    ctx.rets['func_800C26F0'] = lambda m: m.rng.choice([0, 1, 0xFF, 0x1FF, 0x80, m.rng.getrandbits(32)])
+        ctx.w32(ctx.sym['GraphList'] + 4 * i, rng.getrandbits(32))
+    ctx.rets['GetBlockRecordByte1'] = lambda m: m.rng.choice([0, 1, 0xFF, 0x1FF, 0x80, m.rng.getrandbits(32)])
 
 
 SETUPS = {
-    'func_800C1F28': path_next,
-    'func_800C2204': path_random,
-    'func_800C24F8': cell_off,
-    'func_800C256C': node_dist,
-    'func_800C26F0': block_byte,
-    'func_800C2D54': vec_dist,
-    'func_800C2DD0': vec_dist,
-    'func_800C2E30': vec_dist2,
-    'func_800C2E84': edge_near,
-    'func_800C2EDC': facing_cos,
-    'func_800C2FD8': angle_to,
-    'func_800C3010': facing_lim,
-    'func_800C303C': weighted_pick,
-    'func_800C33A4': node_set,
-    'func_800C33D0': node_marked,
-    'func_800C33DC': node_number,
-    'func_800C34B4': walker_move,
-    'func_800C34D0': walker_clear,
-    'func_800C34E4': link_cell,
-    'func_800C3688': rebuild,
+    'ChooseNextNode': path_next,
+    'PickRandomNeighbourNode': path_random,
+    'GetNeighbourCellOffset': cell_off,
+    'GetSquaredDistanceToNode': node_dist,
+    'GetBlockRecordByte1': block_byte,
+    'GetDistance3DExact': vec_dist,
+    'GetGroundDistance': vec_dist,
+    'GetGroundDistanceShifted': vec_dist2,
+    'IsNearCellEdge': edge_near,
+    'GetFacingCosine': facing_cos,
+    'GetAngleToTarget': angle_to,
+    'IsFacingWithinLimit': facing_lim,
+    'PickWeightedValue': weighted_pick,
+    'SetNodeStepNumber': node_set,
+    'HasStepNumber': node_marked,
+    'NumberGraphNodes': node_number,
+    'MoveWalkerToNode': walker_move,
+    'ClearWalkerNodes': walker_clear,
+    'FindExtraLinkTarget': link_cell,
+    'RebuildNodeNumbering': rebuild,
 }

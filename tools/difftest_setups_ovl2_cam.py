@@ -2,7 +2,7 @@
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
-STACK_ARGS = {'func_800A751C': {3: 12}, 'func_8003DE98': {3: 0}, 'func_8002DFE4': {3: 0}, 'func_800A8330': {1: 12}, 'func_800A83B4': {1: 8}, 'func_800A895C': {3: 6}, 'func_8002E3B4': {0: [(0, 4), (8, 4)], 1: [(0, 4), (8, 4)]}, 'func_800C2DD0': {0: [(0, 4), (8, 4)], 2: 0}, 'func_8002DE2C': {1: [(0, 4), (8, 4)]}, 'func_800A8A4C': {0: 0}, 'func_800A9684': {0: 0}}
+STACK_ARGS = {'CellPositionToCameraPos': {3: 12}, 'DrawFormattedText': {3: 0}, 'RotateVectorByAnglesAdd': {3: 0}, 'CanCameraStayAt': {1: 12}, 'MoveCameraBySpeed': {1: 8}, 'PlaceCameraBehindActor': {3: 6}, 'GetDirectionAngleXZ': {0: [(0, 4), (8, 4)], 1: [(0, 4), (8, 4)]}, 'GetGroundDistance': {0: [(0, 4), (8, 4)], 2: 0}, 'ApproxDistanceXZ': {1: [(0, 4), (8, 4)]}, 'GetWantedCameraPosition': {0: 0}, 'GetCameraModeOffset': {0: 0}}
 
 
 def _rnd(ctx, addr, n):
@@ -29,7 +29,7 @@ def cam_get(ctx):
 
 
 def cam_apply(ctx):
-    """func_800A73E8(cam): NULL takes the current camera (GsGetWorkBase_ovl2), which may be NULL too."""
+    """CopyCameraToRender(cam): NULL takes the current camera (GetCameraBlock), which may be NULL too."""
     rng = ctx.rng
     b = _blk(ctx)
     ctx.w16(b + 0x82, rng.choice([0, 0, 1, 5, rng.getrandbits(16)]))
@@ -39,7 +39,7 @@ def cam_apply(ctx):
     ctx.w32(b + 8, rng.choice([0, 0x7FFF, 0x8000, 0xFFFF8000, rng.getrandbits(32)]))
     if rng.random() < 0.3:
         ctx.args[0] = 0
-        ctx.rets['GsGetWorkBase_ovl2'] = lambda m, v=b: 0 if m.rng.random() < 0.25 else v
+        ctx.rets['GetCameraBlock'] = lambda m, v=b: 0 if m.rng.random() < 0.25 else v
     else:
         ctx.args[0] = b
 
@@ -55,7 +55,7 @@ def _actor(ctx):
 
 
 def cam_pos(ctx):
-    """func_800A751C(out, cam, actor, pos, yawStep, pitchStep, set)"""
+    """CellPositionToCameraPos(out, cam, actor, pos, yawStep, pitchStep, set)"""
     rng = ctx.rng
     out = ctx.hscratch(0x10)
     pos = ctx.hscratch(0x10)
@@ -71,7 +71,7 @@ def cam_pos(ctx):
 
 
 def cam_debug(ctx):
-    """func_800A75D8(cam, actor)"""
+    """DebugViewActorOnMap(cam, actor)"""
     rng = ctx.rng
     ctx.args[0] = _blk(ctx)
     a = _actor(ctx)
@@ -91,19 +91,19 @@ def _cam_src(ctx):
 
 
 def cam_setup(ctx):
-    """func_800A7740(cam, src, rot, m) / func_800A7834: cam may be NULL (current camera)."""
+    """SetupCameraFromActor(cam, src, rot, m) / SetupCameraFromActorAndJump: cam may be NULL (current camera)."""
     rng = ctx.rng
     b = _blk(ctx)
     _cam_src(ctx)
     if rng.random() < 0.3:
         ctx.args[0] = 0
-        ctx.rets['GsGetWorkBase_ovl2'] = lambda m, v=b: 0 if m.rng.random() < 0.3 else v
+        ctx.rets['GetCameraBlock'] = lambda m, v=b: 0 if m.rng.random() < 0.3 else v
     else:
         ctx.args[0] = b
 
 
 def cam_step(ctx):
-    """func_800A78C0(a, b): differences around +-0x400."""
+    """StepCameraAxis(a, b): differences around +-0x400."""
     rng = ctx.rng
     b = rng.choice([0, rng.randrange(-0x10000, 0x10000), rng.getrandbits(32) >> 2])
     d = rng.choice([0, 1, -1, 7, -7, 8, 0x3FF, 0x400, 0x401, -0x3FF, -0x400, -0x401, 0x1000, -0x1000, rng.randrange(-0x2000, 0x2000)])
@@ -112,7 +112,7 @@ def cam_step(ctx):
 
 
 def cam_follow(ctx):
-    """func_800A7918(slot): state 3 / 0x1B / 0x1C / other, target around +-0x2000 from the position."""
+    """CameraTask(slot): state 3 / 0x1B / 0x1C / other, target around +-0x2000 from the position."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     _rnd(ctx, slot, 0x40)
@@ -131,7 +131,7 @@ def cam_follow(ctx):
 
 
 def cam_ray(ctx):
-    """func_800A7A94(cam): ray steps; func_800A8330 blocks at the k-th step (or never)."""
+    """WalkCameraRay(cam): ray steps; CanCameraStayAt blocks at the k-th step (or never)."""
     rng = ctx.rng
     b = _blk(ctx, 0x4000)
     ctx.w16(b + 0x6A, rng.choice([0, 0x400, 0x800, 0xC00, 0x200, 0x1000 + 5, rng.getrandbits(16)]))
@@ -143,12 +143,12 @@ def cam_ray(ctx):
         m.n = getattr(m, 'n', 0) + 1
         return 1 if m.n == k else 0
 
-    ctx.rets['func_800A8330'] = blocked
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100040
+    ctx.rets['CanCameraStayAt'] = blocked
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100040
 
 
 def cam_frames(ctx):
-    """func_800A7C84(cam): the mode at 0x86, the scene objects behind D_800D26F8[0]."""
+    """GetCameraTransitionFrames(cam): the mode at 0x86, the scene objects behind CurrentScene[0]."""
     rng = ctx.rng
     b = _blk(ctx)
     ctx.w16(b + 0x86, rng.choice([0, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x52, 0x53, 0x54, 0x55, 0x3F, 0xFF, 0x8000,
@@ -160,17 +160,17 @@ def cam_frames(ctx):
     f2 = ctx.hscratch(0x140)
     _rnd(ctx, scene, 0x40)
     _rnd(ctx, obj, 0x80)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, obj)
     ctx.w32(obj + 0x58, rng.choice([0, 4, 0xFFFFFFFB, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w32(obj + 0x4C, f)
     ctx.w32(f + 0x38, f2)
     ctx.w16(f2 + 0x116, rng.choice([0, 0x4000, 0xBFFF, 0xFFFF, rng.getrandbits(16)]))
-    ctx.rets['func_800A7A94'] = lambda m: m.rng.choice([0, 1, 0x10000, 0xFFFF])
+    ctx.rets['WalkCameraRay'] = lambda m: m.rng.choice([0, 1, 0x10000, 0xFFFF])
 
 
 def cam_target(ctx):
-    """func_800A7D5C(c, d): moderate positions and speeds, the frame count from func_800A7C84 is never 0."""
+    """CameraFollowStep(c, d): moderate positions and speeds, the frame count from GetCameraTransitionFrames is never 0."""
     rng = ctx.rng
     c = _blk(ctx, 0x4000)
     d = _blk(ctx, 0x4000)
@@ -179,12 +179,12 @@ def cam_target(ctx):
     for blk in (c, d):
         for off in (0x18, 0x1A, 0x1C):
             ctx.w16(blk + off, rng.choice([0, 1, -1, 2, -2, 3, rng.randrange(-300, 300), rng.getrandbits(16)]))
-    ctx.rets['func_800A7C84'] = lambda m: m.rng.choice([1, 2, 3, 4, 7, -1, -2, 0x7FFF, -0x7FFF, 15])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 1, -1, 2, -2, 3, -3, m.rng.randrange(-0x800, 0x800)])
+    ctx.rets['GetCameraTransitionFrames'] = lambda m: m.rng.choice([1, 2, 3, 4, 7, -1, -2, 0x7FFF, -0x7FFF, 15])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 1, -1, 2, -2, 3, -3, m.rng.randrange(-0x800, 0x800)])
 
 
 def cam_state(ctx):
-    """func_800A7FC0(slot): state 3 / 0x1B / 0x1C / other; shake counter and tilt around their limits."""
+    """PlayerCameraTask(slot): state 3 / 0x1B / 0x1C / other; shake counter and tilt around their limits."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     _rnd(ctx, slot, 0x40)
@@ -198,7 +198,7 @@ def cam_state(ctx):
 
 
 def cam_kind(ctx):
-    """func_800A82CC(rec, pos): kinds around 0x64 .. 0x83."""
+    """GetBlockKindAtPosition(rec, pos): kinds around 0x64 .. 0x83."""
     rng = ctx.rng
     rec = ctx.hscratch(8)
     _rnd(ctx, rec, 8)
@@ -209,11 +209,11 @@ def cam_kind(ctx):
     _rnd(ctx, buf, 0x700)
     ctx.args[0] = 0 if rng.random() < 0.15 else rec
     ctx.args[1] = pos
-    ctx.rets['func_80033758'] = lambda m: 0 if m.rng.random() < 0.3 else buf
+    ctx.rets['GetMapObjectAtPos'] = lambda m: 0 if m.rng.random() < 0.3 else buf
 
 
 def cam_free(ctx):
-    """func_800A8330(rec, pos): height byte at 4 against pos->y."""
+    """CanCameraStayAt(rec, pos): height byte at 4 against pos->y."""
     rng = ctx.rng
     rec = ctx.hscratch(8)
     _rnd(ctx, rec, 8)
@@ -225,12 +225,12 @@ def cam_free(ctx):
     ctx.w32(pos + 4, h * 32 + rng.choice([0, 1, -1, 2, -2, 0xE00, 0xE01, -0xE00, rng.randrange(-0x2000, 0x2000)]))
     ctx.args[0] = 0 if rng.random() < 0.1 else rec
     ctx.args[1] = pos
-    ctx.rets['func_800A82CC'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 0x40, 0x64, m.rng.getrandbits(8)])
+    ctx.rets['GetBlockKindAtPosition'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 0x40, 0x64, m.rng.getrandbits(8)])
 
 
 
 def _scene(ctx, flags=None):
-    """D_800D26F8[0] -> scene -> player file P (flags 0x58, 0x4C -> object -> 0x38 -> block, 0x68 -> record area)."""
+    """CurrentScene[0] -> scene -> player file P (flags 0x58, 0x4C -> object -> 0x38 -> block, 0x68 -> record area)."""
     rng = ctx.rng
     scene = ctx.hscratch(0x40)
     p = ctx.hscratch(0x80)
@@ -240,7 +240,7 @@ def _scene(ctx, flags=None):
     _rnd(ctx, p, 0x80)
     _rnd(ctx, f2, 0x140)
     _rnd(ctx, q + 0x1150, 0x20)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, p)
     ctx.w32(p + 0x4C, f)
     ctx.w32(f + 0x38, f2)
@@ -264,7 +264,7 @@ def _plain_actor(ctx):
 
 
 def cam_move(ctx):
-    """func_800A83B4(pos, v): speeds and flags; func_800A8330 blocks some of the steps."""
+    """MoveCameraBySpeed(pos, v): speeds and flags; CanCameraStayAt blocks some of the steps."""
     rng = ctx.rng
     pos = ctx.hscratch(0x10)
     v = ctx.hscratch(0x10)
@@ -276,23 +276,23 @@ def cam_move(ctx):
     ctx.w16(v + 6, rng.choice([0, 0x10, 0x1000, 0x1010, 1, 0x100, rng.getrandbits(16)]))
     ctx.args[0] = pos
     ctx.args[1] = v
-    ctx.rets['func_800A8330'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100040
+    ctx.rets['CanCameraStayAt'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100040
 
 
 def cam_push(ctx):
-    """func_800A860C(pos)"""
+    """PushCameraOutOfWalls(pos)"""
     rng = ctx.rng
     pos = ctx.hscratch(0x10)
     for i in range(3):
         ctx.w32(pos + 4 * i, rng.choice([0, 0x1FF, 0x200, 0x7F, -1, rng.randrange(-0x4000, 0x4000)]))
     ctx.args[0] = pos
-    ctx.rets['func_800A8330'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100040
+    ctx.rets['CanCameraStayAt'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100040
 
 
 def cam_fit(ctx):
-    """func_800A877C(pos, lo, hi): floor and ceiling of the block relative to the camera height."""
+    """FitCameraHeight(pos, lo, hi): floor and ceiling of the block relative to the camera height."""
     rng = ctx.rng
     pos = ctx.hscratch(0x10)
     y = rng.randrange(-0x4000, 0x4000)
@@ -311,30 +311,30 @@ def cam_fit(ctx):
     ctx.args[0] = pos
     ctx.args[1] = lo
     ctx.args[2] = hi
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.15 else rec
-    ctx.rets['func_800338DC'] = lambda m: floor & 0xFFFFFFFF
-    ctx.rets['func_80033B94'] = lambda m: ceil & 0xFFFFFFFF
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.15 else rec
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: floor & 0xFFFFFFFF
+    ctx.rets['GetMessageOffset'] = lambda m: ceil & 0xFFFFFFFF
 
 
 def cam_mode_pick(ctx):
-    """func_800A886C(actor, cam): the global mode, the override, the player's flags."""
+    """GetCameraModeForActor(actor, cam): the global mode, the override, the player's flags."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_800D12E0'], rng.choice([0x40, 0x40, 0x40, 0x41, 0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['RequestedCameraMode'], rng.choice([0x40, 0x40, 0x40, 0x41, 0, rng.getrandbits(16)]))
     _scene(ctx)
     a = _plain_actor(ctx)
     rec = ctx.hscratch(8)
     ctx.w32(a + 0x30, rec)
     b = _blk(ctx)
     ctx.w16(b + 0x88, rng.choice([0, 0, 0x4B, 0x100, 0xFF, 0x45, rng.getrandbits(16)]))
-    ctx.w8(ctx.sym['D_800D28C8'], rng.choice([0, 1, 3, 4, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['Core_Flags'], rng.choice([0, 2, 0x40, 3, rng.getrandbits(32)]))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.choice([0, 1, 3, 4, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 2, 0x40, 3, rng.getrandbits(32)]))
     ctx.args[0] = a
     ctx.args[1] = b
-    ctx.rets['func_800A82CC'] = lambda m: m.rng.choice([0, 0xFF, 0x40, 0x4C, 0x45, m.rng.getrandbits(8)])
+    ctx.rets['GetBlockKindAtPosition'] = lambda m: m.rng.choice([0, 0xFF, 0x40, 0x4C, 0x45, m.rng.getrandbits(8)])
 
 
 def cam_place(ctx):
-    """func_800A895C(actor, pos, n, dir)"""
+    """PlaceCameraBehindActor(actor, pos, n, dir)"""
     rng = ctx.rng
     ctx.args[0] = _plain_actor(ctx)
     ctx.args[1] = ctx.hscratch(0x10)
@@ -351,7 +351,7 @@ def cam_place(ctx):
         m.n = getattr(m, 'n', 0) + 1
         return 1 if m.n == k else 0
 
-    ctx.rets['func_800A83B4'] = hit
+    ctx.rets['MoveCameraBySpeed'] = hit
 
 
 def _map_obj(ctx, rng):
@@ -373,7 +373,7 @@ MODES = [0, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x
 
 
 def cam_wanted(ctx):
-    """func_800A8A4C(pos, actor, cur, cam, mode)"""
+    """GetWantedCameraPosition(pos, actor, cur, cam, mode)"""
     rng = ctx.rng
     p, q = _scene(ctx)
     a = _plain_actor(ctx)
@@ -395,17 +395,17 @@ def cam_wanted(ctx):
     if rng.random() < 0.5:
         ctx.w32(q + 0x1158, (ctx.r32(a) + rng.choice([0, 0xA00, 0xA01, -0xA00, -0xA01, 5])) & 0xFFFFFFFF)
         ctx.w32(q + 0x1160, (ctx.r32(a + 8) + rng.choice([0, 0xA00, 0xA01, -0xA00, -0xA01, 5])) & 0xFFFFFFFF)
-    ctx.w32(ctx.sym['Core_Flags'], rng.choice([0, 0x40, 0x41, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x40, 0x41, rng.getrandbits(32)]))
     for sym in ('D_800D26A0', 'D_800D26A8'):
         ctx.w32(ctx.sym[sym], rng.randrange(-0x400, 0x400))
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.2 else 0x80100040
-    ctx.rets['func_80033758'] = lambda m, o=mo: 0 if m.rng.random() < 0.2 else o
-    ctx.rets['func_800A8330'] = lambda m: m.rng.choice([0, 1, 0x10000])
-    ctx.rets['func_800A860C'] = lambda m: m.rng.choice([0, 1])
-    ctx.rets['func_80090994'] = lambda m: m.rng.choice([0, 0x10, 0x100, 0x1000, 0xE00])
-    ctx.rets['func_8002E3B4'] = lambda m: m.rng.choice([0, 0x100, 0x800, 0xFFF, 0x1234, 0xFFFFFF00, m.rng.getrandbits(15)])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 1, 0xFFFFFFFF, 0x7F, 0xFF, 0x100, 0xFFFFFF00, m.rng.getrandbits(15)])
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0x23F, 0x400, 0x1000])
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.2 else 0x80100040
+    ctx.rets['GetMapObjectAtPos'] = lambda m, o=mo: 0 if m.rng.random() < 0.2 else o
+    ctx.rets['CanCameraStayAt'] = lambda m: m.rng.choice([0, 1, 0x10000])
+    ctx.rets['PushCameraOutOfWalls'] = lambda m: m.rng.choice([0, 1])
+    ctx.rets['ClampFloorHeight'] = lambda m: m.rng.choice([0, 0x10, 0x100, 0x1000, 0xE00])
+    ctx.rets['GetDirectionAngleXZ'] = lambda m: m.rng.choice([0, 0x100, 0x800, 0xFFF, 0x1234, 0xFFFFFF00, m.rng.getrandbits(15)])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 1, 0xFFFFFFFF, 0x7F, 0xFF, 0x100, 0xFFFFFF00, m.rng.getrandbits(15)])
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x23F, 0x400, 0x1000])
 
 
 
@@ -415,7 +415,7 @@ def _s15(m):
 
 
 def cam_offset(ctx):
-    """func_800A9684(pos, len, actor, unused, cam, mode)"""
+    """GetCameraModeOffset(pos, len, actor, unused, cam, mode)"""
     rng = ctx.rng
     _scene(ctx)
     a = _plain_actor(ctx)
@@ -437,7 +437,7 @@ def cam_offset(ctx):
     obj = ctx.hscratch(0x40)
     ctx.w32(obj + 0x38, tgt)
     ctx.rets['func_800C82C8'] = lambda m: 0 if m.rng.random() < 0.3 else obj
-    ctx.rets['func_80090994'] = lambda m: m.rng.choice([0, 0x10, 0x100, 0x1000, 0xE00])
+    ctx.rets['ClampFloorHeight'] = lambda m: m.rng.choice([0, 0x10, 0x100, 0x1000, 0xE00])
 
 
 def cam_target_set(ctx):
@@ -446,7 +446,7 @@ def cam_target_set(ctx):
 
 
 def cam_cut(ctx):
-    """func_800A9DA8(cam, from, to)"""
+    """ShouldCameraCut(cam, from, to)"""
     rng = ctx.rng
     modes = [0x40, 0x4B, 0x4D, 0x4E, 0x54, 0x55, 0x56, 0x57, 0x100, 0x45, 0, rng.getrandbits(16)]
     b = _blk(ctx)
@@ -459,7 +459,7 @@ def cam_cut(ctx):
 
 
 def cam_follow_target(ctx):
-    """func_800A9E60(cam): the target actor at 0x34."""
+    """UpdateCameraTowardsTarget(cam): the target actor at 0x34."""
     rng = ctx.rng
     _scene(ctx)
     t = _plain_actor(ctx)
@@ -473,20 +473,20 @@ def cam_follow_target(ctx):
     ctx.w32(b + 0x38, rng.choice([0, rec]))
     ctx.args[0] = b
     mode = rng.choice(MODES)
-    ctx.rets['func_800A886C'] = lambda m, v=mode: v if m.rng.random() < 0.7 else (m.rng.choice([0x40, 0x54, 0x4C, 0x4B, 0x55, 0x56, 0x42, 0x100]))
-    ctx.rets['func_800A8A4C'] = lambda m: 0
+    ctx.rets['GetCameraModeForActor'] = lambda m, v=mode: v if m.rng.random() < 0.7 else (m.rng.choice([0x40, 0x54, 0x4C, 0x4B, 0x55, 0x56, 0x42, 0x100]))
+    ctx.rets['GetWantedCameraPosition'] = lambda m: 0
     ctx.rets['SquareRoot0'] = lambda m: m.rng.choice([0, 0x400, 0x401, 0x3FF, 0x2000, 0x100, 0x1FF, m.rng.getrandbits(14)])
-    ctx.rets['func_800A9DA8'] = lambda m: m.rng.choice([0, 0, 1, 1, 0x10000, 2])
-    ctx.rets['func_8002E3B4'] = _s15
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 0xFF, 0x100, 0xFFFFFF01, 0xFFFFFF00, 0xFFFFFEFF, 0x101, m.rng.getrandbits(15)])
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0x23F, 0x300, 0x2FF, 0x400, 0x1000, 0xFFFFFF00, 0xFFFFFE00])
-    ctx.rets['func_8002E080'] = lambda m: m.rng.getrandbits(14)
+    ctx.rets['ShouldCameraCut'] = lambda m: m.rng.choice([0, 0, 1, 1, 0x10000, 2])
+    ctx.rets['GetDirectionAngleXZ'] = _s15
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 0xFF, 0x100, 0xFFFFFF01, 0xFFFFFF00, 0xFFFFFEFF, 0x101, m.rng.getrandbits(15)])
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x23F, 0x300, 0x2FF, 0x400, 0x1000, 0xFFFFFF00, 0xFFFFFE00])
+    ctx.rets['GetDistanceXZ'] = lambda m: m.rng.getrandbits(14)
 
 
 def cam_override(ctx):
-    """func_800AA250(cam, mode)"""
+    """SetCameraOverrideMode(cam, mode)"""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_800D12E0'], rng.choice([0x40, 0x40, 0x40, 0x41, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['RequestedCameraMode'], rng.choice([0x40, 0x40, 0x40, 0x41, rng.getrandbits(16)]))
     b = _blk(ctx)
     ctx.w16(b + 0x88, rng.choice([0, 0x4B, 0x4B, 0x4C, rng.getrandbits(16)]))
     ctx.w32(b + 0x54, rng.choice([0, 1, rng.getrandbits(32)]))
@@ -502,7 +502,7 @@ def cam_clear(ctx):
 
 
 def cam_event(ctx):
-    """func_800AA308(rec, obj): rec[1] < 0x84 stores rec[2] into the table behind obj->0x38->0x10."""
+    """HandleSetMapObjectByteEvent(rec, obj): rec[1] < 0x84 stores rec[2] into the table behind obj->0x38->0x10."""
     rng = ctx.rng
     rec = ctx.hscratch(8)
     _rnd(ctx, rec, 8)
@@ -518,17 +518,17 @@ def cam_event(ctx):
 
 
 def cam_speed(ctx):
-    """func_800AA348(): GsGetWorkBase_ovl2 gives the camera block."""
+    """GetCameraYawSpeed(): GetCameraBlock gives the camera block."""
     rng = ctx.rng
     b = _blk(ctx)
     ctx.w32(b + 0x34, rng.choice([0, 1]))
     for off in (0x10, 0x3C):
         ctx.w16(b + off, rng.choice([0, 0x800, 0x801, 0x7FF, 0xFFF, 0x1000, 0xF000, 0x8000, rng.getrandbits(16)]))
-    ctx.rets['GsGetWorkBase_ovl2'] = lambda m, v=b: v
+    ctx.rets['GetCameraBlock'] = lambda m, v=b: v
 
 
 def cam_mark(ctx):
-    """func_800AA3D0(val, base, cnt, rows, flag)"""
+    """MarkMapCellBlock(val, base, cnt, rows, flag)"""
     rng = ctx.rng
     base = ctx.hscratch(0x800)
     _rnd(ctx, base, 0x800)
@@ -563,7 +563,7 @@ def _platform_map(ctx, rng):
 
 
 def cam_floor(ctx):
-    """func_800AA468 / func_800AA4FC(rec, x, z)"""
+    """GetBlockFloorHeight / GetBlockCeilingHeight(rec, x, z)"""
     rng = ctx.rng
     mo, tab = _platform_map(ctx, rng)
     rec = ctx.hscratch(8)
@@ -572,11 +572,11 @@ def cam_floor(ctx):
     ctx.args[0] = rec
     ctx.args[1] = rng.getrandbits(32)
     ctx.args[2] = rng.getrandbits(32)
-    ctx.rets['func_80033758'] = lambda m: 0 if m.rng.random() < 0.2 else mo
+    ctx.rets['GetMapObjectAtPos'] = lambda m: 0 if m.rng.random() < 0.2 else mo
 
 
 def cam_lift_state(ctx):
-    """func_800AA59C(slot): lift state machine; request = platform, 0x34 = definition, player = D_800D26F8[0]->0x38."""
+    """PlatformState(slot): lift state machine; request = platform, 0x34 = definition, player = CurrentScene[0]->0x38."""
     rng = ctx.rng
     p, q = _scene(ctx)
     slot = ctx.hscratch(0x40)
@@ -600,11 +600,11 @@ def cam_lift_state(ctx):
     _rnd(ctx, ent, 0x40)
     ctx.w8(ent, rng.choice([0, 1, 2, 3, 0x20, 0x80, 0xFF, rng.getrandbits(8)]))
     ctx.args[0] = slot
-    ctx.rets['Models_GetEntry'] = lambda m, e=ent: e
+    ctx.rets['GetModelEntry'] = lambda m, e=ent: e
 
 
 def cam_lift_up(ctx):
-    """func_800AA86C(p, actor): the block under the actor refers to a platform that moves up."""
+    """LiftPlatformUnderActor(p, actor): the block under the actor refers to a platform that moves up."""
     rng = ctx.rng
     p, q = _scene(ctx)
     mo, tab = _platform_map(ctx, rng)
@@ -677,7 +677,7 @@ def _handler_env(ctx, n=None):
 
 
 def plat_make(ctx):
-    """func_800AA9A8(L, idx)"""
+    """CreateLift(L, idx)"""
     rng = ctx.rng
     L, tab, n = _level_obj(ctx, rng)
     ent_rec = ctx.hscratch(8)
@@ -694,20 +694,20 @@ def plat_make(ctx):
     slot = ctx.hscratch(0x40)
     _rnd(ctx, slot, 0x40)
     ctx.w32(slot + 0x38, req)
-    ctx.rets['func_80050364'] = lambda m, s=slot: 0 if m.rng.random() < 0.2 else s
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.25 else 0x80100040
+    ctx.rets['AllocFileSlot'] = lambda m, s=slot: 0 if m.rng.random() < 0.2 else s
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.25 else 0x80100040
 
 
 def plat_all(ctx):
-    """func_800AABA4(L)"""
+    """CreatePlatforms(L)"""
     rng = ctx.rng
     L, tab, n = _level_obj(ctx, rng)
     ctx.args[0] = L
-    ctx.rets['func_800AA9A8'] = lambda m: 0 if m.rng.random() < 0.4 else 0x80100100 + 0x10 * m.rng.randrange(8)
+    ctx.rets['CreateLift'] = lambda m: 0 if m.rng.random() < 0.4 else 0x80100100 + 0x10 * m.rng.randrange(8)
 
 
 def plat_event(ctx):
-    """func_800AAC24 / 88 / ACEC / AD44 / ADAC and the other event handlers"""
+    """HandleAddPlatformCounterEvent / 88 / ACEC / AD44 / ADAC and the other event handlers"""
     rec, tab, L = _handler_env(ctx)
     rng = ctx.rng
     for k in range(12):
@@ -716,7 +716,7 @@ def plat_event(ctx):
 
 
 def plat_event2(ctx):
-    """func_800AAEB4 / func_800AAFB8 / func_800AB088"""
+    """HandleMovePlatformEvent / HandleMovePlatformFractionEvent / HandleSetPlatformModelEvent"""
     rec, tab, L = _handler_env(ctx)
     rng = ctx.rng
     ctx.w8(rec + 2, rng.choice([0, 1, 0xFF, 2, 0x80, rng.getrandbits(8)]))
@@ -729,11 +729,11 @@ def plat_event2(ctx):
             ctx.w32(d + 0x40, rng.choice([ctx.r32(e + 8) & 0xFFFF, ctx.r32(e + 8) & 0xFFFF, ctx.r32(e + 0xA) & 0xFFFF, rng.getrandbits(32)]))
             ctx.w32(d + 4, rng.choice([0, 0x100, 0x400, 0x1000, rng.randrange(-0x2000, 0x2000)]))
         ctx.w8(e + 0x12, rng.getrandbits(4))
-    ctx.rets['func_800AAE2C'] = lambda m: m.rng.choice([0, 0, 1, -1, 0x10, -0x10])
+    ctx.rets['StartPlatformMove'] = lambda m: m.rng.choice([0, 0, 1, -1, 0x10, -0x10])
 
 
 def plat_speed(ctx):
-    """func_800AAE2C(kind, ent, plat, def)"""
+    """StartPlatformMove(kind, ent, plat, def)"""
     rng = ctx.rng
     ent = ctx.hscratch(0x20)
     _rnd(ctx, ent, 0x20)
@@ -750,14 +750,14 @@ def plat_speed(ctx):
 
 
 def save_block(ctx):
-    """func_800AB118 / func_800AB150(a)"""
+    """LoadStartPositionFromSave / StoreStartPositionToSave(a)"""
     a = ctx.hscratch(0x12E0)
     _rnd(ctx, a + 0x12C0, 0x20)
     ctx.args[0] = a
 
 
 def step_towards(ctx):
-    """func_800AB18C / func_800AB1EC(a, b, step)"""
+    """MoveValueTowards / MoveValueDownTowards(a, b, step)"""
     rng = ctx.rng
     a = rng.choice([0, 1, -1, 0x7FFF, -0x8000, rng.randrange(-0x9000, 0x9000), rng.getrandbits(32)])
     b = a + rng.choice([0, 1, -1, 5, -5, 0x100, -0x100, rng.randrange(-0x400, 0x400)])
@@ -767,21 +767,21 @@ def step_towards(ctx):
 
 
 def player_rel(ctx):
-    """func_800AB214(actor)"""
+    """UpdatePlayerRelativeInfo(actor)"""
     rng = ctx.rng
     _scene(ctx)
     ctx.args[0] = _plain_actor(ctx)
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['func_8002E3B4'] = _s15
-    ctx.rets['func_8002E3EC'] = _s15
-    ctx.rets['func_8002E6AC'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetDirectionAngleXZ'] = _s15
+    ctx.rets['GetAngleDifference'] = _s15
+    ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.getrandbits(8)
 
 
 def rand_row(ctx):
-    """func_800AB2C8(row): the random number from func_8004F924 decides the column."""
+    """PickRandomResultByRow(row): the random number from GetRandomNumber decides the column."""
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 1, 2, 3, 5, rng.getrandbits(32)]) & 0xFFFFFFFF
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 5, 50, 99, 100, 101, 0x7FFF, 0xFFFF, 0x10000 | m.rng.getrandbits(16), m.rng.getrandbits(32)])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 5, 50, 99, 100, 101, 0x7FFF, 0xFFFF, 0x10000 | m.rng.getrandbits(16), m.rng.getrandbits(32)])
     base = ctx.sym['D_8008EA50']
     # a cumulative table: every row ends at 100 so the search stops
     for row in range(4):
@@ -792,7 +792,7 @@ def rand_row(ctx):
 
 
 def rec_table(ctx):
-    """func_800AB384(obj): record index at 0xDD."""
+    """GetObjectRecordHalfword(obj): record index at 0xDD."""
     o = ctx.hscratch(0x100)
     _rnd(ctx, o, 0x100)
     ctx.args[0] = o
@@ -803,19 +803,19 @@ def start_pos_clear(ctx):
 
 
 def player_place(ctx):
-    """func_800AB3D0(level)"""
+    """PlacePlayerForLevel(level)"""
     rng = ctx.rng
     p, q = _scene(ctx, 0)
-    scene = ctx.r32(ctx.sym['D_800D26F8'])
+    scene = ctx.r32(ctx.sym['CurrentScene'])
     ctx.w32(p, rng.choice([0x204223 - 0x100, 0x20 * 0x8000 + 5, 0x40 * 0x8000 + 7, rng.randrange(0, 0x400000)]))
     ctx.w32(p + 8, rng.choice([0x42 * 0x8000 + 3, 0x219CE4, rng.randrange(0, 0x400000)]))
     ctx.w32(p + 4, rng.randrange(0, 0x2000))
     ctx.w16(p + 0x12, rng.getrandbits(16))
     ctx.w32(p + 0x4C, rng.choice([0, 0, 0x80100000]))
-    ctx.w32(ctx.sym['D_800D12F0'], rng.choice([0, 0, 0x1234, 5 * 0x8000 + 3]))
-    ctx.w32(ctx.sym['D_800D12F4'], rng.randrange(0, 0x1000))
-    ctx.w32(ctx.sym['D_800D12F8'], rng.choice([0, 0x8000 + 9, rng.randrange(0, 0x40000)]))
-    ctx.w16(ctx.sym['D_800D12FC'], rng.getrandbits(12))
+    ctx.w32(ctx.sym['SavedStartPositionX'], rng.choice([0, 0, 0x1234, 5 * 0x8000 + 3]))
+    ctx.w32(ctx.sym['SavedStartPositionY'], rng.randrange(0, 0x1000))
+    ctx.w32(ctx.sym['SavedStartPositionZ'], rng.choice([0, 0x8000 + 9, rng.randrange(0, 0x40000)]))
+    ctx.w16(ctx.sym['SavedStartYaw'], rng.getrandbits(12))
     ctx.w32(ctx.sym['D_800D29B4'], rng.choice([0, 0x10, 0x10, rng.getrandbits(32)]))
     obj = ctx.hscratch(0x140)
     _rnd(ctx, obj, 0x140)
@@ -825,14 +825,14 @@ def player_place(ctx):
     slot = ctx.hscratch(0x40)
     ctx.w32(slot + 0x38, obj)
     ctx.args[0] = rng.choice([0, 0x10, 0x11, 0x12, 0xFF, 1, 5, 0x10000, 0x100010, rng.getrandbits(32)])
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.4 else 0x80100040
-    ctx.rets['func_800AC034'] = lambda m, s=slot: 0 if m.rng.random() < 0.25 else s
-    ctx.rets['func_800ABD58'] = lambda m: m.rng.choice([0, 1, 2, 4, 5, 0x105])
-    ctx.rets['func_800B2898'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100200
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.4 else 0x80100040
+    ctx.rets['CreateNewVehicle'] = lambda m, s=slot: 0 if m.rng.random() < 0.25 else s
+    ctx.rets['GetStartVariant'] = lambda m: m.rng.choice([0, 1, 2, 4, 5, 0x105])
+    ctx.rets['CreateVehicleSpawner'] = lambda m: 0 if m.rng.random() < 0.3 else 0x80100200
 
 
 def player_state(ctx):
-    """func_800AB75C(slot): the player's object (P + 0x4C) is the slot or not."""
+    """PlayerObjectSlotState(slot): the player's object (P + 0x4C) is the slot or not."""
     rng = ctx.rng
     p, q = _scene(ctx)
     slot = ctx.hscratch(0x40)
@@ -843,7 +843,7 @@ def player_state(ctx):
 
 
 def two_pos(ctx):
-    """func_800AB7E0(a, b)"""
+    """GetApproxDistanceXZ(a, b)"""
     a = ctx.hscratch(0x10)
     b = ctx.hscratch(0x10)
     _rnd(ctx, a, 0x10)
@@ -853,7 +853,7 @@ def two_pos(ctx):
 
 
 def fwd_args(ctx):
-    """func_800AB814(who, obj, kind, unused, arg5): the upper halves of the narrow arguments are garbage."""
+    """ForwardRotatingPartEffect(who, obj, kind, unused, arg5): the upper halves of the narrow arguments are garbage."""
     rng = ctx.rng
     ctx.args[2] = rng.getrandbits(32)
     ctx.args[3] = rng.getrandbits(32)
@@ -876,7 +876,7 @@ def turn_step(ctx):
 
 
 def turn_yaw(ctx):
-    """func_800AB8FC(kind, obj)"""
+    """TurnObjectYaw(kind, obj)"""
     rng = ctx.rng
     o = ctx.hscratch(0x140)
     _rnd(ctx, o, 0x140)
@@ -886,14 +886,14 @@ def turn_yaw(ctx):
     ctx.w16(ctx.sym['D_800D12E8'], rng.randrange(0, 0x40))
     ctx.args[0] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x100, 0x102, rng.getrandbits(32)])
     ctx.args[1] = o
-    ctx.rets['ObjVisible'] = lambda m: m.rng.choice([0xC, 0xC, 0, 1, 0x10C, m.rng.getrandbits(8)])
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0xC, 0xC, 0, 1, 0x10C, m.rng.getrandbits(8)])
-    ctx.rets['func_800AB850'] = lambda m: m.rng.choice([0, 0x400, 0x800, 0xC00, 0xFFFFFC00, m.rng.getrandbits(15)])
-    ctx.rets['func_800AB8BC'] = lambda m: m.rng.choice([1, 2, 0x10, 0x80, 0xFF])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0xC, 0xC, 0, 1, 0x10C, m.rng.getrandbits(8)])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0xC, 0xC, 0, 1, 0x10C, m.rng.getrandbits(8)])
+    ctx.rets['GetDirectionBaseAngle'] = lambda m: m.rng.choice([0, 0x400, 0x800, 0xC00, 0xFFFFFC00, m.rng.getrandbits(15)])
+    ctx.rets['GetTurnStep'] = lambda m: m.rng.choice([1, 2, 0x10, 0x80, 0xFF])
 
 
 def cell_codes(ctx):
-    """func_800ABA94(a, b, obj, t1, t2, unused)"""
+    """StoreGridCellCodes(a, b, obj, t1, t2, unused)"""
     rng = ctx.rng
     o = ctx.hscratch(0x140)
     _rnd(ctx, o, 0x140)
@@ -912,7 +912,7 @@ def cell_codes(ctx):
 
 
 def cell_pos(ctx):
-    """func_800ABBCC(a, b, obj, pos, w)"""
+    """ComputeCellNumbers(a, b, obj, pos, w)"""
     rng = ctx.rng
     o = ctx.hscratch(0x140)
     _rnd(ctx, o, 0x140)
@@ -928,7 +928,7 @@ def cell_pos(ctx):
 
 
 def turn_state(ctx):
-    """func_800ABC50(kind, unused, obj, src, w)"""
+    """SetObjectDirectionState(kind, unused, obj, src, w)"""
     rng = ctx.rng
     o = ctx.hscratch(0x140)
     _rnd(ctx, o, 0x140)
@@ -939,17 +939,17 @@ def turn_state(ctx):
     ctx.args[2] = o
     ctx.args[3] = s
     ctx.args[4] = rng.getrandbits(32)
-    ctx.rets['func_8002E6AC'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.getrandbits(8)
 
 
 def start_variant(ctx):
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 3, 2]))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 3, 2]))
 
 
 def detach(ctx):
-    """func_800ABDB4(slot)"""
+    """DetachCarriedObject(slot)"""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     o = ctx.hscratch(0x140)
@@ -964,7 +964,7 @@ def detach(ctx):
 
 
 def hit_scan(ctx):
-    """func_800ABDEC(slot, stop) / func_800ABF60(): the list iterator gives a few objects."""
+    """TestObjectCollisions(slot, stop) / FindFarVisibleObject(): the list iterator gives a few objects."""
     rng = ctx.rng
     _scene(ctx)
     slot = ctx.hscratch(0x40)
@@ -993,22 +993,22 @@ def hit_scan(ctx):
     if len(ctx.args) >= 2:
         ctx.args[0] = slot
         ctx.args[1] = rng.choice([0, 1, 0x100, rng.getrandbits(32)])
-    ctx.rets['func_80050740'] = lambda m: seq[0]
+    ctx.rets['RewindListCursor'] = lambda m: seq[0]
 
     def nxt(m):
         m.k = getattr(m, 'k', 0) + 1
         return seq[m.k] if m.k < len(seq) else 0
 
-    ctx.rets['func_80050758'] = nxt
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0x27FF, 0x2800, 0x2801, 0x100, 0x7FFFFFFF, 0xFFFFFF00])
-    ctx.rets['ObjVisible'] = lambda m: m.rng.choice([1, 1, 0, 0x101])
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([1, 1, 0, 0x101])
-    ctx.rets['func_800ABDB4'] = lambda m: 0
+    ctx.rets['AdvanceListCursor'] = nxt
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x27FF, 0x2800, 0x2801, 0x100, 0x7FFFFFFF, 0xFFFFFF00])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([1, 1, 0, 0x101])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([1, 1, 0, 0x101])
+    ctx.rets['DetachCarriedObject'] = lambda m: 0
 
 
 
 def spawn_obj(ctx):
-    """func_800AC034(kind, P, mode, x, z, yaw)"""
+    """CreateNewVehicle(kind, P, mode, x, z, yaw)"""
     rng = ctx.rng
     P = ctx.hscratch(0x40)
     _rnd(ctx, P, 0x40)
@@ -1038,88 +1038,88 @@ def spawn_obj(ctx):
     ctx.args[3] = rng.choice([0, 0, rng.randrange(0, 0x100000)])
     ctx.args[4] = rng.choice([0, 0, rng.randrange(0, 0x100000)])
     ctx.args[5] = rng.choice([0, 0x400, 0x800, 0xC00, 0x10001, rng.getrandbits(32)])
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 2, 3]))
-    ctx.rets['func_80050364'] = lambda m, s=slot: 0 if m.rng.random() < 0.12 else s
-    ctx.rets['func_800ABD58'] = lambda m: m.rng.choice([0, 1, 2, 3])
-    ctx.rets['Models_GetEntry'] = lambda m, e=ent: e
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['func_800B1B08'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 0x102, m.rng.getrandbits(8)])
-    ctx.rets['func_8002E6AC'] = lambda m: m.rng.getrandbits(8)
-    ctx.rets['func_800337C8'] = lambda m, r=rec1: 0 if m.rng.random() < 0.25 else r
-    ctx.rets['func_800ABDEC'] = lambda m: m.rng.choice([0, 0, 1, 0x101, 2])
-    ctx.rets['func_800338DC'] = lambda m: m.rng.getrandbits(14)
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 2, 3]))
+    ctx.rets['AllocFileSlot'] = lambda m, s=slot: 0 if m.rng.random() < 0.12 else s
+    ctx.rets['GetStartVariant'] = lambda m: m.rng.choice([0, 1, 2, 3])
+    ctx.rets['GetModelEntry'] = lambda m, e=ent: e
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetSceneDirectionCode'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 0x102, m.rng.getrandbits(8)])
+    ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['GetObjectRecordAtPos'] = lambda m, r=rec1: 0 if m.rng.random() < 0.25 else r
+    ctx.rets['TestObjectCollisions'] = lambda m: m.rng.choice([0, 0, 1, 0x101, 2])
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.getrandbits(14)
     ctx.rets['@c2dd0_len'] = lambda m: m.rng.choice([0, 0x3BFF, 0x3C00, 0x3C01, 0x10000, 0xFFFFC000])
 
 
 SETUPS = {
-    'func_800A73C8': cam_store,
-    'GsGetWorkBase_ovl2': cam_get,
-    'func_800A73E8': cam_apply,
-    'func_800A751C': cam_pos,
-    'func_800A75D8': cam_debug,
-    'func_800A7740': cam_setup,
-    'func_800A7834': cam_setup,
-    'func_800A78C0': cam_step,
-    'func_800A7918': cam_follow,
-    'func_800A7A94': cam_ray,
-    'func_800A7C84': cam_frames,
-    'func_800A7D5C': cam_target,
-    'func_800A7FC0': cam_state,
-    'func_800A82CC': cam_kind,
-    'func_800A8330': cam_free,
-    'func_800A83B4': cam_move,
-    'func_800A860C': cam_push,
-    'func_800A877C': cam_fit,
-    'func_800A886C': cam_mode_pick,
-    'func_800A895C': cam_place,
-    'func_800A8A4C': cam_wanted,
-    'func_800A9684': cam_offset,
-    'func_800A9D98': cam_target_set,
-    'func_800A9DA8': cam_cut,
-    'func_800A9E60': cam_follow_target,
-    'func_800AA250': cam_override,
-    'func_800AA2EC': cam_clear,
-    'func_800AA308': cam_event,
-    'func_800AA348': cam_speed,
-    'func_800AA3D0': cam_mark,
-    'func_800AA468': cam_floor,
-    'func_800AA4FC': cam_floor,
-    'func_800AA59C': cam_lift_state,
-    'func_800AA86C': cam_lift_up,
-    'func_800AA9A8': plat_make,
-    'func_800AABA4': plat_all,
-    'func_800AAC24': plat_event,
-    'func_800AAC88': plat_event,
-    'func_800AACEC': plat_event,
-    'func_800AAD44': plat_event,
-    'func_800AADAC': plat_event,
-    'func_800AAE2C': plat_speed,
-    'func_800AAEB4': plat_event2,
-    'func_800AAFB8': plat_event2,
-    'func_800AB088': plat_event2,
-    'func_800AB118': save_block,
-    'func_800AB150': save_block,
-    'func_800AB18C': step_towards,
-    'func_800AB1EC': step_towards,
-    'func_800AB214': player_rel,
-    'func_800AB2C8': rand_row,
-    'func_800AB384': rec_table,
-    'func_800AB3A4': start_pos_clear,
-    'func_800AB3D0': player_place,
-    'func_800AB75C': player_state,
-    'func_800AB7E0': two_pos,
-    'func_800AB814': fwd_args,
-    'func_800AB840': row_addr,
-    'func_800AB850': base_angle,
-    'func_800AB8BC': turn_step,
-    'func_800AB8FC': turn_yaw,
-    'func_800ABA94': cell_codes,
-    'func_800ABBCC': cell_pos,
-    'func_800ABC50': turn_state,
-    'func_800ABD58': start_variant,
-    'func_800ABDB4': detach,
-    'func_800ABDEC': hit_scan,
-    'func_800ABF60': hit_scan,
-    'func_800AC034': spawn_obj,
+    'SetCurrentCameraBlock': cam_store,
+    'GetCameraBlock': cam_get,
+    'CopyCameraToRender': cam_apply,
+    'CellPositionToCameraPos': cam_pos,
+    'DebugViewActorOnMap': cam_debug,
+    'SetupCameraFromActor': cam_setup,
+    'SetupCameraFromActorAndJump': cam_setup,
+    'StepCameraAxis': cam_step,
+    'CameraTask': cam_follow,
+    'WalkCameraRay': cam_ray,
+    'GetCameraTransitionFrames': cam_frames,
+    'CameraFollowStep': cam_target,
+    'PlayerCameraTask': cam_state,
+    'GetBlockKindAtPosition': cam_kind,
+    'CanCameraStayAt': cam_free,
+    'MoveCameraBySpeed': cam_move,
+    'PushCameraOutOfWalls': cam_push,
+    'FitCameraHeight': cam_fit,
+    'GetCameraModeForActor': cam_mode_pick,
+    'PlaceCameraBehindActor': cam_place,
+    'GetWantedCameraPosition': cam_wanted,
+    'GetCameraModeOffset': cam_offset,
+    'SetCameraTargetActor': cam_target_set,
+    'ShouldCameraCut': cam_cut,
+    'UpdateCameraTowardsTarget': cam_follow_target,
+    'SetCameraOverrideMode': cam_override,
+    'ResetCameraModes': cam_clear,
+    'HandleSetMapObjectByteEvent': cam_event,
+    'GetCameraYawSpeed': cam_speed,
+    'MarkMapCellBlock': cam_mark,
+    'GetBlockFloorHeight': cam_floor,
+    'GetBlockCeilingHeight': cam_floor,
+    'PlatformState': cam_lift_state,
+    'LiftPlatformUnderActor': cam_lift_up,
+    'CreateLift': plat_make,
+    'CreatePlatforms': plat_all,
+    'HandleAddPlatformCounterEvent': plat_event,
+    'HandleSubPlatformCounterEvent': plat_event,
+    'HandleSetPlatformCounterEvent': plat_event,
+    'CheckPlatformCounterEvent': plat_event,
+    'CheckPlatformAtRestEvent': plat_event,
+    'StartPlatformMove': plat_speed,
+    'HandleMovePlatformEvent': plat_event2,
+    'HandleMovePlatformFractionEvent': plat_event2,
+    'HandleSetPlatformModelEvent': plat_event2,
+    'LoadStartPositionFromSave': save_block,
+    'StoreStartPositionToSave': save_block,
+    'MoveValueTowards': step_towards,
+    'MoveValueDownTowards': step_towards,
+    'UpdatePlayerRelativeInfo': player_rel,
+    'PickRandomResultByRow': rand_row,
+    'GetObjectRecordHalfword': rec_table,
+    'ClearSavedStartPosition': start_pos_clear,
+    'PlacePlayerForLevel': player_place,
+    'PlayerObjectSlotState': player_state,
+    'GetApproxDistanceXZ': two_pos,
+    'ForwardRotatingPartEffect': fwd_args,
+    'GetTableRowAddress': row_addr,
+    'GetDirectionBaseAngle': base_angle,
+    'GetTurnStep': turn_step,
+    'TurnObjectYaw': turn_yaw,
+    'StoreGridCellCodes': cell_codes,
+    'ComputeCellNumbers': cell_pos,
+    'SetObjectDirectionState': turn_state,
+    'GetStartVariant': start_variant,
+    'DetachCarriedObject': detach,
+    'TestObjectCollisions': hit_scan,
+    'FindFarVisibleObject': hit_scan,
+    'CreateNewVehicle': spawn_obj,
 }

@@ -20,7 +20,7 @@ def _rect(ctx):
 
 
 def message(ctx):
-    """func_800108DC(font, rect, src): the message queue; src has time markers sometimes."""
+    """QueueMessage(font, rect, src): the message queue; src has time markers sometimes."""
     rng = ctx.rng
     st = _state(ctx)
     ctx.w16(ctx.sym['D_800159B2'], rng.choice([0, 1, 5, 5, 6, 7, rng.randrange(0, 8)]))
@@ -38,7 +38,7 @@ def message(ctx):
 
 
 def box_line(ctx):
-    """func_80010C5C(str, flag)."""
+    """DrawShadedLine(str, flag)."""
     rng = ctx.rng
     ctx.wbytes(0x801F0000 - 0x500, bytes(0x500))                 # zero stack: the primitive tag is not initialised
     st = _state(ctx)
@@ -49,19 +49,19 @@ def box_line(ctx):
 
 
 def time_out(ctx):
-    """func_80010DB4()."""
+    """UpdateLineDisplayTime()."""
     rng = ctx.rng
     st = _state(ctx)
     ctx.w16(st + 0x0A, rng.choice([0, 0xFFFF, 0xFFFF, 1, 2, 200]))
     ctx.w8(st + 0xD54, rng.choice([0, 0x41, 0x41]))
     pad = 0xFFFF if rng.random() < 0.4 else rng.getrandbits(16)
-    ctx.w16(ctx.sym['D_80082B48'], pad)
+    ctx.w16(ctx.sym['PadButtons'], pad)
     for n in ('D_80082B7C', 'D_80082B7E', 'D_80082B84', 'D_80082B86'):
         ctx.w16(ctx.sym[n], rng.choice([1, 2, 4, 0x10, 0x8000, rng.getrandbits(16)]))
 
 
 def show_line(ctx):
-    """func_80010EE0(s, flag): D_8006A090 / D_8006A0A0 are draw buffers."""
+    """ShowLine(s, flag): DisplayedBuffer / DrawingBuffer are draw buffers."""
     rng = ctx.rng
     _state(ctx)
     bufs = [ctx.hscratch(0xC0) for _ in range(2)]
@@ -70,14 +70,14 @@ def show_line(ctx):
             ctx.w32(b + off, rng.getrandbits(32))
     ctx.w32(bufs[0] + 0xB4, bufs[1])
     ctx.w32(bufs[1] + 0xB4, bufs[0])
-    ctx.w32(ctx.sym['D_8006A090'], bufs[0])
-    ctx.w32(ctx.sym['D_8006A0A0'], bufs[1])
+    ctx.w32(ctx.sym['DisplayedBuffer'], bufs[0])
+    ctx.w32(ctx.sym['DrawingBuffer'], bufs[1])
     ctx.args[0] = 0 if rng.random() < 0.15 else _str(ctx, [b'', b'HI', b'THE BATCOMPUTER'])
     ctx.args[1] = rng.choice([0, 1, 0x10000, 0x20000, rng.getrandbits(16)])
 
 
 def build_list(ctx):
-    """func_80010FE4(target): the table of 200 entries and the record function."""
+    """BuildEntryList(target): the table of 200 entries and the record function."""
     rng = ctx.rng
     _state(ctx)
     tbl = ctx.hscratch(200 * 0x1C + 8)
@@ -85,7 +85,7 @@ def build_list(ctx):
     recs = [ctx.hscratch(0x10) for _ in range(3)]
     for r in recs:
         ctx.w16(r, rng.choice([0x1000, 0x1040, 0, 0x0FFF, rng.getrandbits(16)]))
-    ctx.rets['func_800BED5C'] = lambda m: 0 if m.rng.random() < 0.2 else m.rng.choice(recs)
+    ctx.rets['GetEventRecord'] = lambda m: 0 if m.rng.random() < 0.2 else m.rng.choice(recs)
     ctx.args[0] = rng.choice([0, 1, 5, 50, 199, 200, 0xFFFF, rng.getrandbits(16)])
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
 
@@ -93,35 +93,35 @@ def build_list(ctx):
 def init_screen(ctx):
     rng = ctx.rng
     block = ctx.hscratch(0x15E0 + 8)
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.15 else block
-    ctx.rets['func_800BED5C'] = lambda m: 0
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.15 else block
+    ctx.rets['GetEventRecord'] = lambda m: 0
     ctx.w16(ctx.sym['D_800D1BFA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800D1BFC'], rng.getrandbits(16))
     ctx.w32(ctx.sym['D_800158A4'], 0)
 
 
 def load_sub(ctx):
-    """func_800111DC(entry, id)."""
+    """LoadScreenSubFile(entry, id)."""
     rng = ctx.rng
     st = _state(ctx)
     ctx.w16(st + 0x4D8, rng.choice([0, 0xFFFF, 5, 0x1234, rng.getrandbits(16)]))
     ctx.w32(st + 0x20, ctx.hscratch(0x40))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
-    lim = [ctx.r32(ctx.sym['D_80010020'] + 4 * k) for k in range(3)]
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 1, lim[0], lim[1], lim[2], lim[0] - 1, lim[1] - 1, lim[2] - 1,
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
+    lim = [ctx.r32(ctx.sym['MinimumSubFileSizes'] + 4 * k) for k in range(3)]
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 1, lim[0], lim[1], lim[2], lim[0] - 1, lim[1] - 1, lim[2] - 1,
                                                               m.rng.getrandbits(32), 0xFFFFFFFF])
-    ctx.rets['Asset_Setup_2'] = lambda m: m.rng.choice([0, 0, 0, 1])
+    ctx.rets['LoadSubFile'] = lambda m: m.rng.choice([0, 0, 0, 1])
     ctx.w32(ctx.sym['D_80071DF0'], ctx.hscratch(0x20))
     ctx.args[0] = ctx.hscratch(0x20)
     ctx.args[1] = rng.choice([0, 5, 0x1234, 0xFFFF, 0x11234, rng.getrandbits(16)])
     b0, b1 = ctx.hscratch(0xC0), ctx.hscratch(0xC0)
-    ctx.w32(ctx.sym['D_8006A090'], b0)
-    ctx.w32(ctx.sym['D_8006A0A0'], b1)
+    ctx.w32(ctx.sym['DisplayedBuffer'], b0)
+    ctx.w32(ctx.sym['DrawingBuffer'], b1)
     ctx.w32(b0 + 0xB4, b1)
 
 
 def menu_push(ctx):
-    """func_80011364(a, b)."""
+    """OpenMenu(a, b)."""
     rng = ctx.rng
     _state(ctx)
     ctx.args[0] = rng.getrandbits(32)
@@ -132,7 +132,7 @@ def menu_push(ctx):
 
 
 def open_record(ctx):
-    """func_80011410(a, b): a->f14 is the record index; the record kind is 0..7."""
+    """OpenRecord(a, b): a->f14 is the record index; the record kind is 0..7."""
     rng = ctx.rng
     _state(ctx)
     a = ctx.hscratch(0x20)
@@ -142,9 +142,9 @@ def open_record(ctx):
     rec = ctx.hscratch(0x10)
     ctx.w16(rec, rng.getrandbits(16))
     ctx.w8(rec + 8, rng.getrandbits(8))
-    ctx.rets['func_800BED5C'] = lambda m: rec
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
-    ctx.rets['func_800111DC'] = lambda m: 0
+    ctx.rets['GetEventRecord'] = lambda m: rec
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
+    ctx.rets['LoadScreenSubFile'] = lambda m: 0
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
 
@@ -156,36 +156,36 @@ def clamp(ctx):
 
 
 def strip_frame(ctx):
-    """func_80011614(a): driver table with fn1C = a stubbed function."""
+    """UpdateStripScreen(a): driver table with fn1C = a stubbed function."""
     rng = ctx.rng
     _state(ctx)
     a = ctx.hscratch(0x20)
     ctx.w16(a + 0x14, rng.choice([0, 8, 16, 1, 3, rng.getrandbits(16)]))
     ctx.args[0] = a
     vt = ctx.hscratch(0x40)
-    ctx.w32(vt + 0x1C, ctx.sym['func_8004A720'])
-    ctx.w32(ctx.sym['D_8001544C'], vt)
+    ctx.w32(vt + 0x1C, ctx.sym['IsScreenFxActive'])
+    ctx.w32(ctx.sym['ViewerDriverTable'], vt)
     ctx.w16(ctx.sym['D_8001598C'], rng.choice([0, 0, 1, 5]))
     ctx.w16(ctx.sym['D_8001598E'], rng.choice([0, 0, 1, 5]))
     ctx.w16(ctx.sym['D_800155B4'], rng.getrandbits(16))
-    ctx.rets['func_8004A720'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000])
+    ctx.rets['IsScreenFxActive'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000])
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
 
 
 SETUPS = {
-    'func_800108DC': message,
-    'func_80010C5C': box_line,
-    'func_80010DB4': time_out,
-    'func_80010EE0': show_line,
-    'func_80010FE4': build_list,
-    'func_80011100': init_screen,
-    'func_800111DC': load_sub,
-    'func_8001133C': lambda ctx: _state(ctx),
-    'func_80011364': menu_push,
-    'func_80011410': open_record,
-    'func_8001152C': clamp,
-    'func_80011568': clamp,
-    'func_800115A4': clamp,
-    'func_800115DC': clamp,
-    'func_80011614': strip_frame,
+    'QueueMessage': message,
+    'DrawShadedLine': box_line,
+    'UpdateLineDisplayTime': time_out,
+    'ShowLine': show_line,
+    'BuildEntryList': build_list,
+    'InitScreen': init_screen,
+    'LoadScreenSubFile': load_sub,
+    'CloseMenuAndResetMessage': lambda ctx: _state(ctx),
+    'OpenMenu': menu_push,
+    'OpenRecord': open_record,
+    'SpinViewRightStep': clamp,
+    'SpinViewLeftStep': clamp,
+    'TiltViewUpStep': clamp,
+    'TiltViewDownStep': clamp,
+    'UpdateStripScreen': strip_frame,
 }

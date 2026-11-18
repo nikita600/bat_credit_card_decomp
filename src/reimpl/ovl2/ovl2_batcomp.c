@@ -6,11 +6,11 @@
 /* Draws the model `id` as a flat picture at the screen position (x, y): every 12 byte record of the model is one textured
  * quad (4 vertex indices, a texture record index, bit 7 of byte 0xA = last record, bit 0 of byte 0xB = skip, bit 1 = mirror
  * the texture horizontally). Vertices are scaled by 1/16 and offset by the model bounds; the quads are linked into the
- * ordering table by depth. The table pointer D_8006A08C is moved on by `depth` * 32 words while the picture is drawn
- * (the old value is kept in D_800D1BA4 and restored at the end), which also gives the lower bound of the slots. */
-void func_800C007C(int id, int x, int y, int depth)
+ * ordering table by depth. The table pointer CurrentOrderingTable is moved on by `depth` * 32 words while the picture is drawn
+ * (the old value is kept in SavedOrderingTable and restored at the end), which also gives the lower bound of the slots. */
+void DrawModelAsPicture(int id, int x, int y, int depth)
 {
-    ModelEntry *e = Models_GetEntry((u16)id);
+    ModelEntry *e = GetModelEntry((u16)id);
     u8 *rec;
     u8 *tab;
     s16 sx[4];
@@ -26,11 +26,11 @@ void func_800C007C(int id, int x, int y, int depth)
     if (tab == 0) {
         return;
     }
-    if (D_800D1BA4 != 0) {
+    if (SavedOrderingTable != 0) {
         CORE_FAIL(D_8008F518, 0x2C6);
     }
-    D_800D1BA4 = D_8006A08C;
-    D_8006A08C += (u16)depth << 7;
+    SavedOrderingTable = CurrentOrderingTable;
+    CurrentOrderingTable += (u16)depth << 7;
     do {
         int last = rec[0xA] >> 7;
 
@@ -87,9 +87,9 @@ void func_800C007C(int id, int x, int y, int depth)
             p->b = 0x80;
             p->len = 9;
             p->code = 0x2C;
-            ot = (u32 *)D_8006A08C - c[0][2] / 8;
-            if ((u32)ot < D_800D1BA4) {
-                ot = (u32 *)D_800D1BA4;
+            ot = (u32 *)CurrentOrderingTable - c[0][2] / 8;
+            if ((u32)ot < SavedOrderingTable) {
+                ot = (u32 *)SavedOrderingTable;
             }
             *(u32 *)p = (*(u32 *)p & 0xFF000000) | (*ot & 0xFFFFFF);
             *ot = (*ot & 0xFF000000) | ((u32)p & 0xFFFFFF);
@@ -99,6 +99,6 @@ void func_800C007C(int id, int x, int y, int depth)
             break;
         }
     } while (1);
-    D_8006A08C = D_800D1BA4;
-    D_800D1BA4 = 0;
+    CurrentOrderingTable = SavedOrderingTable;
+    SavedOrderingTable = 0;
 }

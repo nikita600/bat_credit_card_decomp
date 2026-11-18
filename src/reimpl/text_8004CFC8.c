@@ -16,13 +16,13 @@ extern u8 D_800830C8[CON_LINES][CON_LINE_SIZE];     /* the text lines */
 extern u16 D_80069F94;           /* line being written */
 extern u16 D_8006A128;           /* line written last */
 extern u16 D_80069F96;           /* number of console flushes */
-extern u32 D_80069F80;           /* bit 0 = console on, bit 1 = hook output on */
+extern u32 DebugConsoleFlags;           /* bit 0 = console on, bit 1 = hook output on */
 extern ConCharFn D_8006A120;
 extern ConOutFn D_8006A12C;
 extern HaltHookFn D_8006A130;
 extern PauseHookFn D_8006A134;
 extern u32 D_8006A138;
-extern s16 *D_8006A140;          /* table of texture slots (-1 = free), allocated by func_8004D9F4 */
+extern s16 *TextureSlotTable;          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
 extern u16 D_8006A13C, D_8006A144;
 extern u32 D_8006A124;           /* font stream id */
 extern u8 D_80069F98;
@@ -39,17 +39,17 @@ typedef struct VramEntry {
     s16 pageX, pageY;            /* 0x10: position inside the texture page (x % 64, y % 256) */
     u16 tpage[4];                /* 0x14: texture page words for the four blend modes */
     u16 clut;                    /* 0x1C */
-    u16 slot;                    /* 0x1E: index in the slot table D_8006A140 */
+    u16 slot;                    /* 0x1E: index in the slot table TextureSlotTable */
     u32 state;                   /* 0x20: 0..3 allocated in VRAM, 4/5 slot only, 6 = empty */
 } VramEntry;
 extern VramEntry D_80084058[];   /* [0]: the empty template entry */
 
 
-u32 Asset_Loading_Func(u32 col, u32 ch);
+u32 DebugPutChar(u32 col, u32 ch);
 
 /* Clears the console: no hooks, empty lines, character output function installed. */
 // 0x8004CFC8
-void func_8004CFC8(void)
+void ResetDebugConsole(void)
 {
     s16 i;
 
@@ -61,16 +61,16 @@ void func_8004CFC8(void)
     }
     D_80069F94 = 0;
     D_8006A128 = 0;
-    D_80069F80 = 0;
-    D_8006A120 = (ConCharFn)Asset_Loading_Func;
+    DebugConsoleFlags = 0;
+    D_8006A120 = (ConCharFn)DebugPutChar;
 }
 
 /* Loads the debug font into VRAM (if the rectangle can be reserved) and opens a text stream for the console.
  * Returns 1 on success. */
 // 0x8004D064
-int func_8004D064(void)
+int InitDebugConsole(void)
 {
-    if ((func_8004E494(D_800830A0, 0x100, 0x80) & 0xFFFF) == 0) {
+    if ((AllocVramPictureAligned(D_800830A0, 0x100, 0x80) & 0xFFFF) == 0) {
         return 0;
     }
     FntLoad(D_800830A0[0], D_800830A0[1]);
@@ -82,7 +82,7 @@ int func_8004D064(void)
 
 /* Sends the last `count` console lines to the output hook, newest first. */
 // 0x8004D0F8
-void func_8004D0F8(u32 count)
+void SendConsoleLinesToHook(u32 count)
 {
     u16 line = D_8006A128;
     u32 n = count;               /* only the low 16 bits are tested, but all of them are counted down */
@@ -97,18 +97,18 @@ void func_8004D0F8(u32 count)
 
 /* Passes `arg` to the output hook (command 0x18) when hook output is on. */
 // 0x8004D40C
-void func_8004D40C(u32 arg)
+void SendHookCommand(u32 arg)
 {
-    if (D_80069F80 & 2) {
+    if (DebugConsoleFlags & 2) {
         D_8006A12C(8, 0x18, (void *)arg);
     }
 }
 
 /* Prints the halt message and calls the halt hook for ever (if there is one). */
 // 0x8004D44C
-void Core_HaltProgram(void)
+void HaltProgram(void)
 {
-    Debug_Info((u32)D_80024AEC);
+    DebugPrintf((u32)D_80024AEC);
     if (D_8006A130) {
         for (;;) {
             D_8006A130();
@@ -118,10 +118,10 @@ void Core_HaltProgram(void)
 
 /* Prints the pause message and calls the pause hook (if there is one). */
 // 0x8004D49C
-void Debug_Pause(void)
+void DebugPause(void)
 {
     if (D_8006A134) {
-        Debug_Info((u32)D_80024B0C);
+        DebugPrintf((u32)D_80024B0C);
         D_8006A134();
     }
 }
@@ -129,11 +129,11 @@ void Debug_Pause(void)
 /* Character output of the console: stores `ch` at column `col` of the current line; a line feed or a zero byte
  * ends the line. Returns the next column. Does nothing when the console is off. */
 // 0x8004D4DC
-u32 Asset_Loading_Func(u32 col, u32 ch)
+u32 DebugPutChar(u32 col, u32 ch)
 {
     u32 c;
 
-    if (!(D_80069F80 & 1)) {
+    if (!(DebugConsoleFlags & 1)) {
         return col;
     }
     c = ch & 0xFF;
@@ -149,7 +149,7 @@ u32 Asset_Loading_Func(u32 col, u32 ch)
 
 /* Character output through putchar: a zero byte becomes a line feed. Returns the next column. */
 // 0x8004D554
-u32 func_8004D554(u32 col, u32 ch)
+u32 ConsolePutChar(u32 col, u32 ch)
 {
     ch &= 0xFF;
     if (ch == 0) {
@@ -162,9 +162,9 @@ u32 func_8004D554(u32 col, u32 ch)
 /* Stores `msg` as the next console line (cut to 59 characters) and advances. Does nothing when the console is
  * off. */
 // 0x8004D1AC
-void Debug_Exception(u32 msg)
+void AddDebugMessage(u32 msg)
 {
-    if (!(D_80069F80 & 1)) {
+    if (!(DebugConsoleFlags & 1)) {
         return;
     }
     if (strlen((const char *)msg) < 0x3D) {
@@ -180,11 +180,11 @@ void Debug_Exception(u32 msg)
 /* printf-like message into the console: `kind` is the number of values that follow the format (0..2; the
  * variants differ in the values handed to sprintf), anything else gives a one character line. */
 // 0x8004D278
-void func_8004D278(u32 fmt, int kind, u32 a, u32 b, u32 c)
+void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
 {
     char buf[0x40];
 
-    if (!(D_80069F80 & 1)) {
+    if (!(DebugConsoleFlags & 1)) {
         return;
     }
     switch ((s16)kind) {
@@ -200,15 +200,15 @@ void func_8004D278(u32 fmt, int kind, u32 a, u32 b, u32 c)
         buf[0] = D_80069F98;
         break;
     }
-    Debug_Exception((u32)buf);
+    AddDebugMessage((u32)buf);
 }
 
 // 0x8004D350
-void Debug_Exception_2(u32 fmt, int kind, const char *a, int b, int c)
+void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
 {
     char buf[0x40];
 
-    if (!(D_80069F80 & 1)) {
+    if (!(DebugConsoleFlags & 1)) {
         return;
     }
     switch ((s16)kind) {
@@ -223,12 +223,12 @@ void Debug_Exception_2(u32 fmt, int kind, const char *a, int b, int c)
         buf[0] = D_80069F98;
         break;
     }
-    Debug_Exception((u32)buf);
+    AddDebugMessage((u32)buf);
 }
 
 /* Resets the font cache: all 64x32 cells empty, rectangle cleared, no buffer. */
 // 0x8004D958
-void func_8004D958(void)
+void ResetVramMap(void)
 {
     s16 r, c;
 
@@ -238,15 +238,15 @@ void func_8004D958(void)
             D_80084080[c][r] = 0;
         }
     }
-    func_8004DB24(D_80084058);
+    MarkVramRecord(D_80084058);
     D_8006A144 = 0;
-    D_8006A140 = 0;
+    TextureSlotTable = 0;
     D_8006A13C = 0;
 }
 
 /* Decimal digits to int (no sign, no checking). */
 // 0x8004E8F0
-int Core_NumStrToInt(const char *s)
+int ParseDecimal(const char *s)
 {
     int v = 0;
 
@@ -265,7 +265,7 @@ extern char D_80069F9C[], D_80069FA0[], D_80069FA4[];
  * last one in w/h (so the fields hold end positions, not sizes). Sizes are rounded down but at least one cell;
  * the end is clamped to the map. */
 // 0x8004DB30
-void func_8004DB30(Rect *in, Rect *out)
+void PixelRectToCells(Rect *in, Rect *out)
 {
     int w = in->w / 16;
     int h = in->h / 16;
@@ -290,7 +290,7 @@ void func_8004DB30(Rect *in, Rect *out)
 
 /* Prints the map: one text line per row of cells, '.' or letter ('A' + owner) for each cell. */
 // 0x8004DBF8
-void func_8004DBF8(void)
+void PrintVramMap(void)
 {
     s16 r, c;
 
@@ -311,7 +311,7 @@ void func_8004DBF8(void)
 
 /* Same as a compact debug print: every second column of each row as one text line (32 characters). */
 // 0x8004DCE8
-void func_8004DCE8(void)
+void PrintVramMapCompact(void)
 {
     char line[0x40];
     s16 r, c;
@@ -332,13 +332,13 @@ void func_8004DCE8(void)
             }
         }
         line[n] = 0;
-        Debug_Info((u32)line);
+        DebugPrintf((u32)line);
     }
 }
 
 /* Returns 1 when the pixel rectangle lies inside VRAM (1024 x 512) and all cells it covers are free. */
 // 0x8004DDE4
-int func_8004DDE4(Rect *r)
+int AreVramCellsFree(Rect *r)
 {
     Rect cell;
     s16 x, y;
@@ -349,7 +349,7 @@ int func_8004DDE4(Rect *r)
     if (r->y + r->h > 0x200) {
         return 0;
     }
-    func_8004DB30(r, &cell);
+    PixelRectToCells(r, &cell);
     for (y = cell.y; y < cell.h; y++) {
         for (x = cell.x; x < cell.w; x++) {
             if (D_80084080[x][y] & 0x80) {
@@ -363,7 +363,7 @@ int func_8004DDE4(Rect *r)
 /* Alignment test for a rectangle: it must not cross a boundary of `rows` pixels vertically and, when `cols` is below
  * 0x400, its x must be a multiple of `cols`. */
 // 0x8004DEE8
-int func_8004DEE8(Rect *r, u32 cols, u32 rows)
+int CheckVramAlignment(Rect *r, u32 cols, u32 rows)
 {
     s16 d = rows;
     s16 first = r->y;
@@ -380,12 +380,12 @@ int func_8004DEE8(Rect *r, u32 cols, u32 rows)
 
 /* Marks all cells covered by the rectangle with `value`. */
 // 0x8004DFD8
-void func_8004DFD8(Rect *r, u32 value)
+void MarkVramCells(Rect *r, u32 value)
 {
     Rect cell;
     s16 x, y;
 
-    func_8004DB30(r, &cell);
+    PixelRectToCells(r, &cell);
     for (y = cell.y; y < cell.h; y++) {
         for (x = cell.x; x < cell.w; x++) {
             D_80084080[x][y] = value;
@@ -395,14 +395,14 @@ void func_8004DFD8(Rect *r, u32 value)
 
 /* Reserves the rectangle for the next owner number (1..127 wrapping to 0) and returns nothing. */
 // 0x8004E098
-void func_8004E098(Rect *r)
+void ReserveVramRect(Rect *r)
 {
-    func_8004DFD8(r, (D_8006A138 | 0x80) & 0xFF);
+    MarkVramCells(r, (D_8006A138 | 0x80) & 0xFF);
     D_8006A138 = (D_8006A138 + 1) & 0x7F;
 }
 
 int GetTPage(int tp, int abr, int x, int y);
-int func_8004E118(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
+int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 extern char D_80024BD4[];
 
 /* Looks for a place for a picture of w x h pixels in VRAM and reserves it. `mode` selects the colour depth
@@ -411,7 +411,7 @@ extern char D_80024BD4[];
  * VRAM, pass the alignment tests (alignX / alignY) and cover free cells only. On success the entry is filled in
  * (rectangle, page position, texture page words, CLUT) and 1 is returned, otherwise 0. */
 // 0x8004E118
-int func_8004E118(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY)
+int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY)
 {
     Rect r;
     u32 cells;
@@ -460,9 +460,9 @@ int func_8004E118(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 al
         if (0x400 - (s16)r.w >= startX) {
             col = (s16)r.w;
             for (;;) {
-                if ((func_8004DEE8(&r, (s16)alignX, (s16)alignY) & 0xFFFF) != 0 &&
-                    (func_8004DDE4(&r) & 0xFFFF) != 0) {
-                    func_8004E098(&r);
+                if ((CheckVramAlignment(&r, (s16)alignX, (s16)alignY) & 0xFFFF) != 0 &&
+                    (AreVramCellsFree(&r) & 0xFFFF) != 0) {
+                    ReserveVramRect(&r);
                     entry->cellX = r.x;
                     entry->pixW = w;
                     entry->pixH = h;
@@ -499,40 +499,40 @@ int func_8004E118(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 al
  * must stay in the first 64 x 256 pixels (modes 1 and 0), the others anywhere (modes 2 and 3). The first two
  * return 1 on success. */
 // 0x8004E43C
-int func_8004E43C(void *entry, int w, int h)
+int AllocVramPicture(void *entry, int w, int h)
 {
-    return func_8004E118(0, 0, entry, 1, (s16)w, (s16)h, 0x40, 0x100) & 0xFFFF;
+    return FindVramPlace(0, 0, entry, 1, (s16)w, (s16)h, 0x40, 0x100) & 0xFFFF;
 }
 
 // 0x8004E494
-int func_8004E494(void *entry, int w, int h)
+int AllocVramPictureAligned(void *entry, int w, int h)
 {
-    return func_8004E118(0, 0, entry, 0, (s16)w, (s16)h, 0x40, 0x100) & 0xFFFF;
+    return FindVramPlace(0, 0, entry, 0, (s16)w, (s16)h, 0x40, 0x100) & 0xFFFF;
 }
 
 // 0x8004E4EC
-int func_8004E4EC(Rect *entry, int w, int h)
+int AllocVramRegionMode2(Rect *entry, int w, int h)
 {
-    return func_8004E118(0, 0, (VramEntry *)entry, 2, (s16)w, (s16)h, 0x400, 0x200) & 0xFFFF;
+    return FindVramPlace(0, 0, (VramEntry *)entry, 2, (s16)w, (s16)h, 0x400, 0x200) & 0xFFFF;
 }
 
 // 0x8004E544
-int func_8004E544(Rect *entry, int w, int h)
+int AllocVramRegionMode3(Rect *entry, int w, int h)
 {
-    return func_8004E118(0, 0, (VramEntry *)entry, 3, (s16)w, (s16)h, 0x400, 0x200) & 0xFFFF;
+    return FindVramPlace(0, 0, (VramEntry *)entry, 3, (s16)w, (s16)h, 0x400, 0x200) & 0xFFFF;
 }
 
 /* Frees the cells of an entry in the map (marks them 0). */
 // 0x8004E0D4
-void Vram_FreeCells(VramEntry *entry)
+void FreeVramCells(VramEntry *entry)
 {
-    func_8004DFD8((Rect *)entry, 0);
+    MarkVramCells((Rect *)entry, 0);
 }
 
 /* Releases an entry: allocated ones (states 0..3) give their cells back; entries that only hold a slot
  * (4, 5) give the slot back. */
 // 0x8004E59C
-void func_8004E59C(void *entryPtr)
+void FreeVramEntry(void *entryPtr)
 {
     VramEntry *entry = entryPtr;
 
@@ -541,12 +541,12 @@ void func_8004E59C(void *entryPtr)
     case 1:
     case 2:
     case 3:
-        func_8004E60C(entry);
+        ReleaseVramEntry(entry);
         break;
     case 4:
     case 5:
         entry->state = 6;
-        D_8006A140[entry->slot] = -1;
+        TextureSlotTable[entry->slot] = -1;
         break;
     default:
         break;
@@ -554,7 +554,7 @@ void func_8004E59C(void *entryPtr)
 }
 
 // 0x8004E60C
-void func_8004E60C(void *entryPtr)
+void ReleaseVramEntry(void *entryPtr)
 {
     VramEntry *entry = entryPtr;
 
@@ -563,12 +563,12 @@ void func_8004E60C(void *entryPtr)
     case 1:
     case 2:
     case 3:
-        Vram_FreeCells(entry);
+        FreeVramCells(entry);
         entry->state = 6;
         break;
     case 4:
     case 5:
-        func_8004E59C(entry);
+        FreeVramEntry(entry);
         break;
     default:
         break;
@@ -578,7 +578,7 @@ void func_8004E60C(void *entryPtr)
 /* Takes a free slot from the slot table for `entry` (a copy of the empty template): the slot number is added to the
  * y position, the entry becomes a 1 x 1 pixel picture and gets its CLUT. Returns 1, or 0 when no slot is free. */
 // 0x8004E678
-int func_8004E678(void *entryPtr)
+int AllocVramSlot(void *entryPtr)
 {
     VramEntry *entry = entryPtr;
     s16 found = -1;
@@ -591,7 +591,7 @@ int func_8004E678(void *entryPtr)
         return 0;
     }
     for (i = 0; i < n; i++) {
-        if (D_8006A140[i] == -1) {
+        if (TextureSlotTable[i] == -1) {
             found = i;
             break;
         }
@@ -612,23 +612,23 @@ int func_8004E678(void *entryPtr)
     entry->pixH = 1;
     entry->h = 1;
     entry->clut = GetClut(entry->x, entry->y);
-    D_8006A140[found] = found;
+    TextureSlotTable[found] = found;
     return 1;
 }
 
 /* Frees an asset entry that is marked loaded: prints a message (debug flag 1), releases its buffer and clears the
  * flag. */
 // 0x8004E7D4
-void Asset_Setup(AssetEntry *entry)
+void UnloadAsset(AssetEntry *entry)
 {
     if (!(entry->flags & 1)) {
         return;
     }
-    if (D_80069FAA & 1) {
-        Debug_Info((u32)D_80024BD4, entry->id, entry->size);
+    if (AssetDebugFlags & 1) {
+        DebugPrintf((u32)D_80024BD4, entry->id, entry->size);
     }
     if (entry->buffer) {
-        Asset_Clean_Data((void *)entry->buffer);
+        FreeMemory((void *)entry->buffer);
         entry->buffer = 0;
     }
     entry->flags &= ~1;
@@ -638,26 +638,26 @@ void Asset_Setup(AssetEntry *entry)
  * strip of 256 x size pixels at the bottom of the left half of VRAM and allocates the table (all slots free).
  * Returns 1 on success. */
 // 0x8004D9F4
-int func_8004D9F4(u32 size)
+int CreateVramSlotTable(u32 size)
 {
     u32 rows = size;
     u32 n;
     s16 *table;
     s16 i;
 
-    if (D_8006A140) {
-        func_8004E60C(D_80084058);
-        Asset_Clean_Data(D_8006A140);
-        D_8006A140 = (s16 *)0x01010101;
+    if (TextureSlotTable) {
+        ReleaseVramEntry(D_80084058);
+        FreeMemory(TextureSlotTable);
+        TextureSlotTable = (s16 *)0x01010101;
     }
     if ((u16)size != 0) {
         rows = (((size + 15) & 0xFFFF) >> 4) << 4;
-        if (!(func_8004E118(0, (s16)(0x100 - rows), D_80084058, 2, 0x100, (s16)rows, 0x400, 0x200) & 0xFFFF)) {
+        if (!(FindVramPlace(0, (s16)(0x100 - rows), D_80084058, 2, 0x100, (s16)rows, 0x400, 0x200) & 0xFFFF)) {
             return 0;
         }
         n = rows & 0xFFFF;
-        table = Memory_Alloc(n << 1);
-        D_8006A140 = table;
+        table = AllocMemory(n << 1);
+        TextureSlotTable = table;
         if (!table) {
             return 0;
         }
@@ -678,7 +678,7 @@ extern u8 D_80062BB8[][4];       /* digit characters, one per 4 byte entry (low 
  * (and then the magnitude of the 32 bit value), long forms never print a sign, the first digit is not taken from
  * the digit table and %x divides with 10000 / 16 steps. Does nothing when no hook is installed. */
 // 0x8004D590
-void Debug_Info(u32 fmt, ...)
+void DebugPrintf(u32 fmt, ...)
 {
     __builtin_va_list ap;
     const u8 *p = (const u8 *)fmt;

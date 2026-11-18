@@ -15,13 +15,13 @@ typedef struct AssetRec8 {
     u32 data;
     u32 unk4;
 } AssetRec8;
-extern AssetRec8 D_80070D20[];
+extern AssetRec8 NChunkTable[];
 
-void nAsset_nEntrySetup(u8 *p);
+void SwapBytePair(u8 *p);
 
 /* Keeps the maximum of the two time counters (they are cleared every call; also while D_800D28AE is zero). */
 // 0x80027184
-void func_80027184(void)
+void KeepMaxTimeCounters(void)
 {
     if (D_800D28AE[0] == 0) {
         D_8006A04A = 0;
@@ -40,7 +40,7 @@ void func_80027184(void)
 /* Searches the table behind f8CC (u16 count at +2, 4 byte entries from +8) for an entry that has the letter 'C'
  * in one of its last three bytes; returns the first byte of that entry times 256, 0 if there is none. */
 // 0x800271EC
-int func_800271EC(MocapObj *obj)
+int FindCEntryInMocapTable(MocapObj *obj)
 {
     u8 *table = (u8 *)obj->f8CC;
     int i;
@@ -61,30 +61,30 @@ int func_800271EC(MocapObj *obj)
 
 /* Releases the two selector table slots a model entry holds. */
 // 0x80027278
-void func_80027278(ModelEntry *entry)
+void ReleaseModelSelectorSlots(ModelEntry *entry)
 {
     if (entry->f6 != 0xFF) {
-        D_80070CF0[entry->f6] = 0;
+        SkeletonTable[entry->f6] = 0;
         entry->f6 = 0xFF;
     }
     if (entry->f7 != 0xFF) {
-        D_80070CC0[entry->f7] = 0;
+        WeiTable[entry->f7] = 0;
         entry->f7 = 0xFF;
     }
 }
 
-/* IFF handler "WEI": stores the data in the first free slot of D_80070CC0 (10 slots) and remembers the slot in the
+/* IFF handler "WEI": stores the data in the first free slot of WeiTable (10 slots) and remembers the slot in the
  * model entry named by the id. Returns 0. */
 // 0x800272C8
-int Actor_WEI_Handler(const u8 *data, const char *id, u32 size, u32 arg)
+int WEIChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    ModelEntry *entry = Models_GetEntry((u16)Core_NumStrToInt(id + 1));
+    ModelEntry *entry = GetModelEntry((u16)ParseDecimal(id + 1));
     s16 i;
 
     if (entry != 0) {
         for (i = 0; i < 10; i++) {
-            if (D_80070CC0[i] == 0) {
-                D_80070CC0[i] = (u32)data;
+            if (WeiTable[i] == 0) {
+                WeiTable[i] = (u32)data;
                 entry->f7 = i;
                 break;
             }
@@ -93,17 +93,17 @@ int Actor_WEI_Handler(const u8 *data, const char *id, u32 size, u32 arg)
     return 0;
 }
 
-/* IFF handler for skeletons: like Actor_WEI_Handler, but with D_80070CF0 and the model entry's f6. */
+/* IFF handler for skeletons: like WEIChunkHandler, but with SkeletonTable and the model entry's f6. */
 // 0x8002735C
-int Actor_SkeletonHandler(const u8 *data, const char *id, u32 size, u32 arg)
+int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    ModelEntry *entry = Models_GetEntry((u16)Core_NumStrToInt(id + 1));
+    ModelEntry *entry = GetModelEntry((u16)ParseDecimal(id + 1));
     s16 i;
 
     if (entry != 0) {
         for (i = 0; i < 10; i++) {
-            if (D_80070CF0[i] == 0) {
-                D_80070CF0[i] = (u32)data;
+            if (SkeletonTable[i] == 0) {
+                SkeletonTable[i] = (u32)data;
                 entry->f6 = i;
                 break;
             }
@@ -114,22 +114,22 @@ int Actor_SkeletonHandler(const u8 *data, const char *id, u32 size, u32 arg)
 
 /* IFF handler that byte swaps four halfwords of the data and registers it under the number in the id. Returns 0. */
 // 0x80027404
-int Actor_N_Handler(u8 *data, const char *id, u32 size, u32 arg)
+int NChunkHandler(u8 *data, const char *id, u32 size, u32 arg)
 {
-    u16 num = Core_NumStrToInt(id + 1);
+    u16 num = ParseDecimal(id + 1);
 
-    nAsset_nEntrySetup(data);
-    nAsset_nEntrySetup(data + 2);
-    nAsset_nEntrySetup(data + 4);
-    nAsset_nEntrySetup(data + 6);
-    D_80070D20[num].data = (u32)data;
-    FLD(&D_80070D20[num], 4, u16) = 0;
+    SwapBytePair(data);
+    SwapBytePair(data + 2);
+    SwapBytePair(data + 4);
+    SwapBytePair(data + 6);
+    NChunkTable[num].data = (u32)data;
+    FLD(&NChunkTable[num], 4, u16) = 0;
     return 0;
 }
 
 /* Resets an actor to its initial state. */
 // 0x8002760C
-void func_8002760C(u8 *a)
+void ResetActor(u8 *a)
 {
     int i;
 
@@ -152,21 +152,21 @@ void func_8002760C(u8 *a)
     FLD(a, 0, u16) &= 0xFFD5;
 }
 
-/* Clears `count` records of D_80070D20 from `first` on. */
+/* Clears `count` records of NChunkTable from `first` on. */
 // 0x8002773C
-void func_8002773C(u16 first, u16 count)
+void ClearActorRecords(u16 first, u16 count)
 {
     u16 i;
 
     for (i = 0; i < count; i++) {
-        D_80070D20[first + i].data = 0;
+        NChunkTable[first + i].data = 0;
     }
 }
 
 /* Splits the two position accumulators into whole units (/256, toward zero): the whole parts go to out[0] and
  * out[2] and are taken off the accumulators. */
 // 0x80027898
-void func_80027898(u8 *a, s16 *out)
+void SplitActorPositionAccumulators(u8 *a, s16 *out)
 {
     out[0] = FLD(a, 0x10E8, s32) / 256;
     out[2] = FLD(a, 0x10F0, s32) / 256;
@@ -176,16 +176,16 @@ void func_80027898(u8 *a, s16 *out)
 
 /* Second value of the registered record the u16 at +2 points to, 0 if there is none. */
 // 0x80027930
-int nAsset_GetAsset(const u16 *p)
+int GetNChunkValue(const u16 *p)
 {
-    u8 *rec = (u8 *)D_80070D20[p[1]].data;
+    u8 *rec = (u8 *)NChunkTable[p[1]].data;
 
     return rec != 0 ? FLD(rec, 4, u16) : 0;
 }
 
 /* Fixed chain of scalings: a * 127 * 1024 / 100 * 90 / 60 * 256 / 10000. */
 // 0x8002796C
-int func_8002796C(int a)
+int ScaleSpeedValue(int a)
 {
     int x = (int)((u32)a * 127u << 10);
     int q1 = x / 100;
@@ -196,7 +196,7 @@ int func_8002796C(int a)
 
 /* Starts the movement of a stopped actor: clears the flags that were set while it ran. */
 // 0x80027F4C
-void func_80027F4C(MocapObj *obj)
+void StartActorMovement(MocapObj *obj)
 {
     u8 *a = (u8 *)obj;
 
@@ -210,7 +210,7 @@ void func_80027F4C(MocapObj *obj)
 /* While D_80069D76 is 1: adds the change of the two global positions since the last call (/16) to the actor's
  * accumulators and remembers the new positions. */
 // 0x800287B4
-void func_800287B4(u8 *a)
+void AddGlobalPositionDelta(u8 *a)
 {
     u32 x, y;
 
@@ -225,24 +225,24 @@ void func_800287B4(u8 *a)
     FLD(a, 0x10, u32) = y;
 }
 
-extern u8 D_8006A1F0[];          /* six actors, 0x11CC bytes each */
+extern u8 ActorTable[];          /* six actors, 0x11CC bytes each */
 
 /* Resets an actor and sets its bit 0 (active). */
 // 0x80027688
-void func_80027688(u8 *a)
+void ResetAndActivateActor(u8 *a)
 {
-    func_8002760C(a);
+    ResetActor(a);
     FLD(a, 0, u16) |= 1;
 }
 
-/* Resets the six actors of D_8006A1F0. */
+/* Resets the six actors of ActorTable. */
 // 0x800276C0
-void func_800276C0(void)
+void ResetActorSet(void)
 {
     s16 i;
 
     for (i = 0; i < 6; i++) {
-        func_8002760C(D_8006A1F0 + i * 0x11CC);
+        ResetActor(ActorTable + i * 0x11CC);
     }
 }
 
@@ -254,37 +254,37 @@ extern u16 D_8006A02A;           /* size of the angle table in bytes */
 extern u16 D_8006A030, D_8006A032;
 extern u16 D_8007C7F0[], D_8007C7F2[], D_8007C7F4[], D_8007C7F8[];     /* fog / view values and the angle table */
 extern u16 D_80061A1C[];         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
-extern u32 D_800721E8[], D_800721F0[];                                  /* camera position */
+extern u32 RenderCameraPosition[], RenderCameraPositionZ[];                                  /* camera position */
 u32 SetSp(u32 sp);
 void SetFogNearFar(int near, int far, int scr);
-int nAsset_Exist(u16 id);
-int func_80027BE4(MocapObj *obj, u32 id, u32 speed);
-int func_800279EC(u8 *a, u32 id, u32 speed);
-void func_80027688(u8 *a);
+int NChunkExists(u16 id);
+int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed);
+int SetActorAnimationMovement(u8 *a, u32 id, u32 speed);
+void ResetAndActivateActor(u8 *a);
 
 /* Finds the middle cell of the map from the camera position, picks the world object of map selector `sel` and runs the
  * two view set-up steps on the stack of the scratchpad. */
 // 0x80026DAC
-void func_80026DAC(s16 sel)
+void SetupMapView(s16 sel)
 {
     s16 row, col;
 
-    col = (s32)D_800721E8[0] / 0x8000;
+    col = (s32)RenderCameraPosition[0] / 0x8000;
     D_8006A020 = col;
-    row = (s32)D_800721F0[0] / 0x8000;
+    row = (s32)RenderCameraPositionZ[0] / 0x8000;
     D_8006A022 = row;
     D_8006A01E = col + (row << 7);
-    D_8006A024 = &D_800791D8[*(u32 *)(D_80010000 + sel * 4) & 0xF];
+    D_8006A024 = &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF];
     D_8006A088 = SetSp(0x1F8003F8);
-    func_80025BE8();
-    func_8002634C();
+    ClearSeenTiles();
+    DrawVisibleCells();
     SetSp(D_8006A088);
 }
 
 /* Reads the table of (angle, scale) pairs at D_8007C7F8: remembers the table, the last angle and its size, derives the
  * view distance from the largest scale and the cosine of the last angle, sets the fog and clears nine slots. */
 // 0x80026E80
-void func_80026E80(void)
+void SetupViewAngleTable(void)
 {
     u16 *p = D_8007C7F8;
     s16 maxScale = 0;
@@ -304,7 +304,7 @@ void func_80026E80(void)
         D_8006A02A += 2;
     } while ((s16)angle > 0);
     angle = -angle;
-    D_8006A02C = (maxScale << 22) / D_80062C50[((((s16)angle) >> 1) + 0x400) & 0xFFF];
+    D_8006A02C = (maxScale << 22) / SineTable[((((s16)angle) >> 1) + 0x400) & 0xFFF];
     D_8006A032 = D_8007C7F0[0];
     D_8006A030 = D_8007C7F2[0];
     D_8006A028 = angle;
@@ -316,41 +316,41 @@ void func_80026E80(void)
     }
 }
 
-/* Selects the actors: 0xFE resets the whole set (func_80027000), otherwise every actor that is not bit 2 marked is reset
+/* Selects the actors: 0xFE resets the whole set (ResetAllActors), otherwise every actor that is not bit 2 marked is reset
  * and activated and the table records 0x70.. (0xF4 of them) are cleared. */
 // 0x800277A8
-void func_800277A8(u16 which)
+void SelectActors(u16 which)
 {
     s16 i;
 
     if (which == 0xFE) {
-        func_80027000();
+        ResetAllActors();
         return;
     }
     for (i = 0; i < 6; i++) {
-        u8 *a = D_8006A1F0 + i * 0x11CC;
+        u8 *a = ActorTable + i * 0x11CC;
 
         if (!(FLD(a, 0, u16) & 4)) {
-            func_80027688(a);
+            ResetAndActivateActor(a);
         }
     }
-    func_8002773C(0x70, 0xF4);
+    ClearActorRecords(0x70, 0xF4);
 }
 
 // 0x8002786C
-void func_8002786C(void)
+void ResetActorsAndRecords(void)
 {
-    func_800276C0();
-    func_8002773C(0, 0x70);
+    ResetActorSet();
+    ClearActorRecords(0, 0x70);
 }
 
 /* Sets the movement data of the animation `id` for an actor: speed `speed` (1/4096 units), sizes from the animation's
  * record: the step length (record +0xC / 10 * actor +4, scaled by the speed) and the two ground speeds from the
  * wave function of the record's angles (or a timing when flag 0x2000 is set). Returns the step length. */
 // 0x800279EC
-int func_800279EC(u8 *a, u32 id, u32 speed)
+int SetActorAnimationMovement(u8 *a, u32 id, u32 speed)
 {
-    u8 *rec = (u8 *)D_80070D20[(u16)id].data;
+    u8 *rec = (u8 *)NChunkTable[(u16)id].data;
     int step, len;
     s32 q;
 
@@ -364,8 +364,8 @@ int func_800279EC(u8 *a, u32 id, u32 speed)
         FLD(a, 0x10DC, s32) = 0x800 / (q + 1);
     } else {
         len = (s16)len;
-        FLD(a, 0x10D8, s32) = func_8002796C((s16)FLD(rec, 0, u16)) * len / 256;
-        FLD(a, 0x10E0, s32) = func_8002796C((s16)FLD(rec, 2, u16)) * len / 256;
+        FLD(a, 0x10D8, s32) = ScaleSpeedValue((s16)FLD(rec, 0, u16)) * len / 256;
+        FLD(a, 0x10E0, s32) = ScaleSpeedValue((s16)FLD(rec, 2, u16)) * len / 256;
         FLD(a, 0x10DC, u32) = 0;
     }
     if ((FLD(a, 0, u16) & 0x800) && FLD(a, 2, u16) != 1) {
@@ -377,7 +377,7 @@ int func_800279EC(u8 *a, u32 id, u32 speed)
 /* Switches the actor to the animation `id` at `speed`; 0 when it is refused (the current one cannot be interrupted, the
  * id is 0xFFFF / unknown, or the actor is blocked), else 1. */
 // 0x80027BE4
-int func_80027BE4(MocapObj *obj, u32 id, u32 speed)
+int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
 {
     u8 *a = (u8 *)obj;
     int i;
@@ -388,7 +388,7 @@ int func_80027BE4(MocapObj *obj, u32 id, u32 speed)
     if ((u16)id == 0xFFFF) {
         return 0;
     }
-    if (!(u16)nAsset_Exist((u16)id)) {
+    if (!(u16)NChunkExists((u16)id)) {
         return 0;
     }
     if (FLD(a, 0, u16) & 8) {
@@ -405,8 +405,8 @@ int func_80027BE4(MocapObj *obj, u32 id, u32 speed)
     }
     FLD(a, 0x10D4, u32) = 0;
     FLD(a, 2, u16) = id;
-    obj->f8CC = D_80070D20[(u16)id].data + 8;
-    func_800279EC(a, (u16)id, (u16)speed);
+    obj->f8CC = NChunkTable[(u16)id].data + 8;
+    SetActorAnimationMovement(a, (u16)id, (u16)speed);
     FLD(a, 0x10E8, u32) = 0;
     FLD(a, 0x10EC, u32) = 0;
     FLD(a, 0x10F0, u32) = 0;
@@ -421,44 +421,44 @@ int func_80027BE4(MocapObj *obj, u32 id, u32 speed)
     return 1;
 }
 
-/* Starts animation `id` at normal speed unless it is already running. Returns the result of func_80027BE4 or 0. */
+/* Starts animation `id` at normal speed unless it is already running. Returns the result of SwitchActorAnimation or 0. */
 // 0x80027D7C
-int func_80027D7C(u8 *a, u32 id)
+int StartActorAnimation(u8 *a, u32 id)
 {
     int r = 0;
 
     if (FLD(a, 2, u16) != (u16)id) {
-        r = func_80027BE4((MocapObj *)a, (u16)id, ONE) & 0xFFFF;
+        r = SwitchActorAnimation((MocapObj *)a, (u16)id, ONE) & 0xFFFF;
         FLD(a, 0x14, u32) = 0;
         FLD(a, 8, u16) = 0;
     }
     return r;
 }
 
-/* Like func_80027D7C with a speed; when `id` is already running only the speed changes (func_800279EC). */
+/* Like StartActorAnimation with a speed; when `id` is already running only the speed changes (SetActorAnimationMovement). */
 // 0x80027DC4
-int func_80027DC4(u8 *a, u32 id, u32 speed)
+int StartActorAnimationAtSpeed(u8 *a, u32 id, u32 speed)
 {
     if (FLD(a, 2, u16) != (u16)id) {
-        int r = func_80027BE4((MocapObj *)a, (u16)id, (u16)speed) & 0xFFFF;
+        int r = SwitchActorAnimation((MocapObj *)a, (u16)id, (u16)speed) & 0xFFFF;
 
         FLD(a, 0x14, u32) = 0;
         FLD(a, 8, u16) = 0;
         return r;
     }
-    func_800279EC(a, FLD(a, 2, u16), (u16)speed);
+    SetActorAnimationMovement(a, FLD(a, 2, u16), (u16)speed);
     return 0;
 }
 
-/* Resets all six actors (movement state, bit 0 kept/set) and empties the three registration tables (D_80070D20 with 0x164
- * records, D_80070CC0 and D_80070CF0 with 10 slots each). */
+/* Resets all six actors (movement state, bit 0 kept/set) and empties the three registration tables (NChunkTable with 0x164
+ * records, WeiTable and SkeletonTable with 10 slots each). */
 // 0x80027000
-void func_80027000(void)
+void ResetAllActors(void)
 {
     s16 i, j;
 
     for (i = 0; i < 6; i++) {
-        u8 *a = D_8006A1F0 + i * 0x11CC;
+        u8 *a = ActorTable + i * 0x11CC;
         u16 flags = FLD(a, 0, u16);
 
         FLD(a, 0x11C2, u16) = 0x400;
@@ -480,25 +480,25 @@ void func_80027000(void)
         }
     }
     for (i = 0; i < 0x164; i++) {
-        D_80070D20[i].data = 0;
+        NChunkTable[i].data = 0;
     }
     for (i = 0; i < 10; i++) {
-        D_80070CC0[i] = 0;
+        WeiTable[i] = 0;
     }
     for (i = 0; i < 10; i++) {
-        D_80070CF0[i] = 0;
+        SkeletonTable[i] = 0;
     }
 }
 
 /* Releases the first active actor (bit 0): clears its movement state and flags and the twelve 16 byte records at +0x10F8
  * (three words each). Returns the actor, 0 if none is active. */
 // 0x8002747C
-u8 *func_8002747C(void)
+u8 *ReleaseFirstActiveActor(void)
 {
     s16 i, j;
 
     for (i = 0; i < 6; i++) {
-        u8 *a = D_8006A1F0 + i * 0x11CC;
+        u8 *a = ActorTable + i * 0x11CC;
 
         if (FLD(a, 0, u16) & 1) {
             FLD(a, 4, u16) = ONE;
@@ -539,18 +539,18 @@ u8 *func_8002747C(void)
 
 /* ---- animation lists and the blend step ------------------------------------------------------------------------- */
 
-void func_8009B030(void);
-void func_800282F0(Matrix *a, Matrix *b, Matrix *out, int weight);
-u32 func_800286A4(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4);
-int func_800271EC(MocapObj *obj);
-void func_800287B4(u8 *a);
+void LowerComboStep(void);
+void BlendMatrices(Matrix *a, Matrix *b, Matrix *out, int weight);
+u32 FindAnimationKeySegment(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4);
+int FindCEntryInMocapTable(MocapObj *obj);
+void AddGlobalPositionDelta(u8 *a);
 
 /* Starts a list of (animation, speed) pairs (4 bytes each, ended by 0xFFFF). When the list begins with the running
  * animation and goes on, the "continue" flag 0x100 replaces 0x200. The position in the list is kept in +8 / +0x14:
  * as far as the new list agrees with the old one up to the old position, the position stays. Returns the result of
- * func_80027BE4 for the first entry (0 if refused or empty). */
+ * SwitchActorAnimation for the first entry (0 if refused or empty). */
 // 0x80027E2C
-int func_80027E2C(u8 *a, const u16 *list)
+int StartActorAnimationList(u8 *a, const u16 *list)
 {
     const u16 *cur;
     const u16 *l;
@@ -587,7 +587,7 @@ int func_80027E2C(u8 *a, const u16 *list)
     }
     FLD(a, 8, u16) = pos;
     FLD(a, 0x14, const u16 *) = list;
-    r = func_80027BE4((MocapObj *)a, list[0], list[1]);
+    r = SwitchActorAnimation((MocapObj *)a, list[0], list[1]);
     if ((u16)r == 0) {
         return 0;
     }
@@ -599,7 +599,7 @@ int func_80027E2C(u8 *a, const u16 *list)
  * the animation list (flags 0x100 / 0x10 / 0x2) at the end of an animation. Returns 1 when the actor has no
  * animation or was released at the end of its list, else 0 (also when the next entry was started and accepted). */
 // 0x80027F9C
-int func_80027F9C(MocapObj *obj)
+int StepActorAnimation(MocapObj *obj)
 {
     u8 *a = (u8 *)obj;
     int started = 0;
@@ -639,7 +639,7 @@ int func_80027F9C(MocapObj *obj)
     } else {
         FLD(a, 0x10D4, s32) += step;
         if (FLD(a, 0, u16) & 0x2000) {
-            FLD(FLD(D_800D26F8[0], 0x38, u8 *), 0x12, u16) += FLD(a, 0x10DC, s32);
+            FLD(FLD(CurrentScene[0], 0x38, u8 *), 0x12, u16) += FLD(a, 0x10DC, s32);
         } else {
             FLD(a, 0x10E8, s32) += FLD(a, 0x10D8, s32);
             FLD(a, 0x10EC, s32) += FLD(a, 0x10DC, s32);
@@ -684,9 +684,9 @@ int func_80027F9C(MocapObj *obj)
             return 1;
         }
         FLD(a, 8, u16) = pos + 1;
-        t = func_80027BE4(obj, id, speed);
+        t = SwitchActorAnimation(obj, id, speed);
         if ((u16)started) {
-            FLD(a, 0x10D4, u32) = func_800271EC(obj);
+            FLD(a, 0x10D4, u32) = FindCEntryInMocapTable(obj);
         }
         return (u16)t == 0;
     }
@@ -696,11 +696,11 @@ int func_80027F9C(MocapObj *obj)
 }
 
 /* Executes up to three event bytes packed in `cmds` (low byte first): 0x9n / 0xBn set / clear bit n of the actor's
- * mask (+0x11B8; 0xB also sets D_8006A038 = 3), 0xFC / 0xFD set D_8006A038 = 1 / 2, 0xFE calls func_8009B030 and sets
+ * mask (+0x11B8; 0xB also sets D_8006A038 = 3), 0xFC / 0xFD set D_8006A038 = 1 / 2, 0xFE calls LowerComboStep and sets
  * flag 0x100, 0x41 / 0x42 set / clear flag 0x400, 0x15 / 0x1D / 0x1E set the flags 0x8 / 0x8 (+ a timer) / 0x40 and any other
  * byte is stored in the actor's three byte event slots (+0x11BC). */
 // 0x8002847C
-void func_8002847C(u8 *a, u32 cmds)
+void ExecuteActorEventBytes(u8 *a, u32 cmds)
 {
     u16 n;
 
@@ -722,7 +722,7 @@ void func_8002847C(u8 *a, u32 cmds)
             FLD(a, 0, u16) &= 0xFBFF;
         } else if (b == 0x1D) {
             if (FLD(a, 2, u16) == 0xE5) {
-                FLD(a, 0x11C4, u16) = (u16)func_8004F924() % 40 + 0x14;
+                FLD(a, 0x11C4, u16) = (u16)GetRandomNumber() % 40 + 0x14;
             } else {
                 FLD(a, 0x11C4, u16) = 0x14;
             }
@@ -736,7 +736,7 @@ void func_8002847C(u8 *a, u32 cmds)
         } else if (b == 0xFD) {
             D_8006A038 = 2;
         } else if (b == 0xFE) {
-            func_8009B030();
+            LowerComboStep();
             FLD(a, 0, u16) |= 0x100;
         } else {
             FLD(a, 0x11BC + n, u8) = b;
@@ -749,7 +749,7 @@ void func_8002847C(u8 *a, u32 cmds)
  * the index of the segment (and index - 1). While the actor blends (+0x11C0 > 0) the outputs are 0, 0, 0 and 0xFFFE; a
  * record without keys (first two halfwords equal) reports the time in all four. Returns the previous key's 3 packed bytes. */
 // 0x800286A4
-u32 func_800286A4(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4)
+u32 FindAnimationKeySegment(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4)
 {
     u32 time = FLD(a, 0x10D4, u32) >> 8;
     u8 *rec;
@@ -803,10 +803,10 @@ extern u8 D_80071840[];          /* the blended pose: 32 matrices of 32 bytes */
 
 /* Builds the pose of the actor for the current animation time: runs the event bytes when a new key was reached, keeps
  * the two pose caches (+0x8D0 and +0xCD0, 1 KB each, slots named in +0x10D0 / +0x10D2) up to date through
- * func_80029ABC, and blends the two (func_800282F0 per matrix, weights from the time inside the blend span) or
- * returns the single cached pose. `out` is the matrix list handed to func_80029ABC. Returns the pose + 0x20. */
+ * BuildBoneMatrices, and blends the two (BlendMatrices per matrix, weights from the time inside the blend span) or
+ * returns the single cached pose. `out` is the matrix list handed to BuildBoneMatrices. Returns the pose + 0x20. */
 // 0x8002880C
-void *func_8002880C(MocapObj *obj, Matrix *out)
+void *BuildActorPose(MocapObj *obj, Matrix *out)
 {
     u8 *a = (u8 *)obj;
     u16 r1, r2, r3, r4;
@@ -816,12 +816,12 @@ void *func_8002880C(MocapObj *obj, Matrix *out)
     s16 slot;
     u8 *p;
 
-    cmds = func_800286A4(a, &r1, &r2, &r3, &r4);
+    cmds = FindAnimationKeySegment(a, &r1, &r2, &r3, &r4);
     s4 = -1;
     if (FLD(a, 0x11BA, u16) != r3) {
         FLD(a, 0x11BA, u16) = r3;
         if (cmds != 0) {
-            func_8002847C(a, cmds);
+            ExecuteActorEventBytes(a, cmds);
         }
     }
     s2 = -1;
@@ -838,7 +838,7 @@ void *func_8002880C(MocapObj *obj, Matrix *out)
     if ((s16)s2 == -1) {
         s2 = ((s16)s4 == (s16)s2) ? 0 : 1 - s4;
         if (r3 != 0xFFFE) {
-            func_80029ABC(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r1, out,
+            BuildBoneMatrices(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r1, out,
                           (Matrix *)(a + 0x8D0 + ((s16)s2 << 10)));
         }
         FLD(a, 0x10D0 + (s16)s2 * 2, u16) = r3;
@@ -846,7 +846,7 @@ void *func_8002880C(MocapObj *obj, Matrix *out)
     if ((s16)s4 == -1) {
         s4 = 1 - s2;
         if (r4 != 0xFFFE) {
-            func_80029ABC(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r2, out,
+            BuildBoneMatrices(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r2, out,
                           (Matrix *)(a + 0x8D0 + ((s16)s4 << 10)));
         }
         FLD(a, 0x10D0 + (s16)s4 * 2, u16) = r4;
@@ -869,13 +869,13 @@ void *func_8002880C(MocapObj *obj, Matrix *out)
     if ((u16)d == 0) {
         FLD(a, 0x11BF, u8) = s4;
         p = a + 0x8D0 + ((s16)s4 << 10);
-        func_800287B4(a);
+        AddGlobalPositionDelta(a);
         return p + 0x20;
     }
     if ((s16)a1 == 0) {
         FLD(a, 0x11BF, u8) = s2;
         p = a + 0x8D0 + ((s16)s2 << 10);
-        func_800287B4(a);
+        AddGlobalPositionDelta(a);
         return p + 0x20;
     }
     blend = (u16)(ONE / (r4 - r3 + 1)) * (s16)a1;
@@ -885,10 +885,10 @@ void *func_8002880C(MocapObj *obj, Matrix *out)
         FLD(a, 0x11BF, u8) = s4;
     }
     for (i = 0; (u16)i < 0x20; i++) {
-        func_800282F0((Matrix *)(a + 0x8D0 + ((s16)s2 << 10)) + (u16)i, (Matrix *)(a + 0x8D0 + ((s16)s4 << 10)) + (u16)i,
+        BlendMatrices((Matrix *)(a + 0x8D0 + ((s16)s2 << 10)) + (u16)i, (Matrix *)(a + 0x8D0 + ((s16)s4 << 10)) + (u16)i,
                       (Matrix *)D_80071840 + (u16)i, (s16)blend);
     }
-    func_800287B4(a);
+    AddGlobalPositionDelta(a);
     return D_80071840 + 0x20;
 }
 
@@ -907,7 +907,7 @@ void *func_8002880C(MocapObj *obj, Matrix *out)
  * and the three translation words are blended with the GTE's gpf / gpl. */
 // UNVERIFIED: not verified by difftest (GTE code, Unicorn has no COP2).
 // 0x800282F0
-void func_800282F0(Matrix *a, Matrix *b, Matrix *out, int weight)
+void BlendMatrices(Matrix *a, Matrix *b, Matrix *out, int weight)
 {
     int inv = ONE - weight;
 

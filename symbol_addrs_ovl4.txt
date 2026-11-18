@@ -1,1 +1,16 @@
 // Overlay 4 symbols (none known yet)
+ResolveHit = 0x8001E1C4; // type:func
+IsWithinBox = 0x8001E26C; // type:func
+CheckSlotCollisions = 0x8001E2F0; // type:func
+DrawCentredLine = 0x8001E4A0; // type:func
+DrawNostalgiaSprite = 0x8001E50C; // type:func
+StarState = 0x8001E744; // type:func
+BulletState = 0x8001E9E0; // type:func
+ExplosionState = 0x8001EB54; // type:func
+EnemyUfoState = 0x8001EC34; // type:func
+PlayerShipState = 0x8001EF60; // type:func
+DrawNostalgiaHud = 0x8001F314; // type:func
+InitNostalgia = 0x8001F460; // type:func
+ExitNostalgia = 0x8001F608; // type:func
+UpdateNostalgia = 0x8001F668; // type:func
+NostalgiaGame = 0x8001F73C;

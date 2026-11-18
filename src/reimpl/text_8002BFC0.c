@@ -4,55 +4,55 @@
  * Reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-extern u16 D_80082B48[];         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
-extern u16 D_80061C84[];         /* [0]: how many times the frame timer event is switched off */
+extern u16 PadButtons[];         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
+extern u16 FrameTimerDisableCount[];         /* [0]: how many times the frame timer event is switched off */
 extern u32 D_80071C60[];         /* [0]: the frame timer event */
-extern u32 D_80071DB8[];         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by func_8002C730 */
-extern u8 *D_800626EC[];         /* [7]: sub-file selectors (3 bytes each) of the message text files */
+extern u32 D_80071DB8[];         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
+extern u8 *MessageFileNames[];         /* [7]: sub-file selectors (3 bytes each) of the message text files */
 
-/* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter D_80061C88. */
-extern PolyG4 D_80061C8C;
+/* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter LoadingBarCounter. */
+extern PolyG4 LoadingBarPrim;
 
-/* Never returns: draws and shows frames forever (the screen hook of func_8004D04C). */
+/* Never returns: draws and shows frames forever (the screen hook of SetHaltFunc). */
 // 0x8002BFC0
-void func_8002BFC0(void)
+void FrameLoopForever(void)
 {
     for (;;) {
-        func_80043C18();
-        func_800A662C(1);
+        UpdatePadPorts();
+        DrawDebugMenuPage(1);
         VSync(0);
-        Core_Render_2();
+        EndFrame();
     }
 }
 
-/* Waits until the buttons D_80082B48 & [0x3C] are pressed, then (while the buttons & [0x46] are held) keeps
+/* Waits until the buttons PadButtons & [0x3C] are pressed, then (while the buttons & [0x46] are held) keeps
  * drawing frames. */
 // 0x8002C000
-void func_8002C000(void)
+void WaitForButtons(void)
 {
-    u16 *pad = D_80082B48;
+    u16 *pad = PadButtons;
 
     if ((pad[0] & pad[0x3C / 2]) == 0) {
         do {
             VSync(0);
-            func_80043C18();
+            UpdatePadPorts();
         } while ((pad[0] & pad[0x3C / 2]) == 0);
     }
     if ((pad[0] & pad[0x46 / 2]) != 0) {
         do {
-            func_80043C18();
-            func_800A662C(1);
+            UpdatePadPorts();
+            DrawDebugMenuPage(1);
             VSync(0);
-            Core_Render_2();
+            EndFrame();
         } while ((pad[0] & pad[0x46 / 2]) != 0);
     }
 }
 
 /* Draws the text `str` at x, in the line `line` (8 pixels each, from y 0x18). */
 // 0x8002C0CC
-void func_8002C0CC(int x, int line, const void *str)
+void DrawTextLine(int x, int line, const void *str)
 {
-    Text_Draw(0xFF, (s16)x, (s16)(((u16)line << 3) + 0x18), str);
+    DrawText(0xFF, (s16)x, (s16)(((u16)line << 3) + 0x18), str);
 }
 
 /* Program entry: initialises the libraries, the memory pools and the game's tables, then runs the main loop. */
@@ -61,71 +61,71 @@ void main(void)
 {
     __main();
     SetDispMask(0);
-    Overlay_Setup();
-    func_8002D590();
-    func_8004F1F8(0x48);
-    func_8004D958();
-    func_8002DC98();
-    func_8002C408();
-    func_8004F2E8(-1, -1, 0xFAC0);
-    func_8004CFC8();
-    Asset_SetLoadFunc(0);
-    func_8004D040((u32)func_8002C0CC);
-    func_8004D04C((u32)func_8002BFC0);
-    func_8004D058((u32)func_8002C000);
-    func_8003E5BC();
-    func_800434F4();
-    Debug_ShowDebugInfo();
-    func_8004FC18();
-    func_8004E7B4(4);
-    Debug_Load_Config();
-    Asset_SetLoadFunc((u32)Asset_Loading_Func);
-    func_80050A8C();
-    func_80050300(0x5C);
-    func_8005031C(0x28);
-    func_8005031C(0x128);
-    func_8005031C(0xC0);
-    func_8005031C(0x8C);
-    func_8005031C(0x38);
-    func_8004303C();
-    func_800419F0();
-    func_80039768();
-    func_80025AE0();
-    func_8003C150();
-    func_8003D638();
-    func_8004F8FC();
-    func_8002C730();
-    func_80027000();
-    func_8002BB18();
+    SetupOverlays();
+    SizeOverlayAreas();
+    SetMemoryFlags(0x48);
+    ResetVramMap();
+    InitGraphicsSystem();
+    StartFrameTimerEvent();
+    SetMemoryLimits(-1, -1, 0xFAC0);
+    ResetDebugConsole();
+    SetDebugOutputFunc(0);
+    SetDebugFlagWord((u32)DrawTextLine);
+    SetHaltFunc((u32)FrameLoopForever);
+    SetPauseFunc((u32)WaitForButtons);
+    EmptyMenuFunc();
+    PollPadPorts();
+    ShowMemoryInfo();
+    InitCdLoader();
+    SetAssetTraceFlag(4);
+    LoadDebugConfig();
+    SetDebugOutputFunc((u32)DebugPutChar);
+    InitSlotPools();
+    SetDefaultSlotBlockSizeRounded(0x5C);
+    ReserveSlotPool(0x28);
+    ReserveSlotPool(0x128);
+    ReserveSlotPool(0xC0);
+    ReserveSlotPool(0x8C);
+    ReserveSlotPool(0x38);
+    ResetCdAudio();
+    StartSoundSystem();
+    InitEffectTable();
+    EmptyRayConeFunc();
+    ResetAllTextureSets();
+    ResetFontWindows();
+    SetDefaultHeapParams();
+    ResetMessageSlots();
+    ResetAllActors();
+    OpenMemoryCardEvents();
     D_8006A078 = 0;
-    Debug_ShowDebugInfo();
+    ShowMemoryInfo();
     SetDispMask(1);
-    Core_MainLoop();
+    MainLoop();
 }
 
-/* Moves the loading bar: draws it (x of the right edge = counter / 4 + 0x78) and advances the counter D_80061C88
- * towards 16 * D_80061C86 by 1..3 per call depending on the distance (4 when the target is 0x64). */
+/* Moves the loading bar: draws it (x of the right edge = counter / 4 + 0x78) and advances the counter LoadingBarCounter
+ * towards 16 * LoadingTarget by 1..3 per call depending on the distance (4 when the target is 0x64). */
 // 0x8002C2D0
-void func_8002C2D0(void)
+void UpdateLoadingBar(void)
 {
     u16 counter;
     u32 target;
     u32 step;
     int dist;
 
-    D_80061C8C.y0 = 0xD8;
-    D_80061C8C.y1 = 0xD8;
-    D_80061C8C.y2 = 0xDB;
-    D_80061C8C.y3 = 0xDB;
-    D_80061C8C.x0 = 0x78;
-    D_80061C8C.x2 = 0x78;
-    D_80061C8C.len = 8;
-    D_80061C8C.code = 0x38;
-    D_80061C8C.x1 = (D_80061C88[0] >> 2) + 0x78;
-    D_80061C8C.x3 = (D_80061C88[0] >> 2) + 0x78;
-    DrawPrim(&D_80061C8C);
-    counter = D_80061C88[0];
-    target = D_80061C86[0];
+    LoadingBarPrim.y0 = 0xD8;
+    LoadingBarPrim.y1 = 0xD8;
+    LoadingBarPrim.y2 = 0xDB;
+    LoadingBarPrim.y3 = 0xDB;
+    LoadingBarPrim.x0 = 0x78;
+    LoadingBarPrim.x2 = 0x78;
+    LoadingBarPrim.len = 8;
+    LoadingBarPrim.code = 0x38;
+    LoadingBarPrim.x1 = (LoadingBarCounter[0] >> 2) + 0x78;
+    LoadingBarPrim.x3 = (LoadingBarCounter[0] >> 2) + 0x78;
+    DrawPrim(&LoadingBarPrim);
+    counter = LoadingBarCounter[0];
+    target = LoadingTarget[0];
     if ((u32)(counter >> 4) < target) {
         if (target == 0x64) {
             step = 4;
@@ -139,32 +139,32 @@ void func_8002C2D0(void)
                 step = 3;
             }
         }
-        D_80061C88[0] = counter + step;
+        LoadingBarCounter[0] = counter + step;
     }
 }
 
 /* Frame timer event handler (runs every frame while the event is enabled): updates the sound and the controllers
  * and, while a load target is set, the loading bar. */
 // 0x8002C3C4
-int func_8002C3C4(void)
+int FrameTimerEvent(void)
 {
-    func_800442FC();
-    func_8004187C();
-    if (D_80061C86[0] != 0) {
-        func_8002C2D0();
+    ReadPadsAndRunScripts();
+    UpdateMusic();
+    if (LoadingTarget[0] != 0) {
+        UpdateLoadingBar();
     }
     return 0;
 }
 
-/* Creates and starts the root counter event that calls func_8002C3C4 and clears its disable counter. */
+/* Creates and starts the root counter event that calls FrameTimerEvent and clears its disable counter. */
 // 0x8002C408
-void func_8002C408(void)
+void StartFrameTimerEvent(void)
 {
     u32 ev;
 
     EnterCriticalSection();
-    D_80061C84[0] = 0;
-    ev = OpenEvent(0xF2000003, 2, 0x1000, (void *)func_8002C3C4);
+    FrameTimerDisableCount[0] = 0;
+    ev = OpenEvent(0xF2000003, 2, 0x1000, (void *)FrameTimerEvent);
     D_80071C60[0] = ev;
     EnableEvent(ev);
     SetRCnt(0xF2000003, 1, 0x1000);
@@ -172,15 +172,15 @@ void func_8002C408(void)
     ExitCriticalSection();
 }
 
-/* Undoes one func_8002C504: the frame timer event is enabled again when the counter reaches 0. */
+/* Undoes one DisableFrameTimerEvent: the frame timer event is enabled again when the counter reaches 0. */
 // 0x8002C490
-void func_8002C490(void)
+void EnableFrameTimerEvent(void)
 {
     EnterCriticalSection();
-    if (D_80061C84[0] != 0) {
-        D_80061C84[0]--;
+    if (FrameTimerDisableCount[0] != 0) {
+        FrameTimerDisableCount[0]--;
     }
-    if (D_80061C84[0] == 0) {
+    if (FrameTimerDisableCount[0] == 0) {
         EnableEvent(D_80071C60[0]);
     }
     ExitCriticalSection();
@@ -188,11 +188,11 @@ void func_8002C490(void)
 
 /* Switches the frame timer event off (counted: the first call disables it). */
 // 0x8002C504
-void func_8002C504(void)
+void DisableFrameTimerEvent(void)
 {
     EnterCriticalSection();
-    D_80061C84[0]++;
-    if (D_80061C84[0] == 1) {
+    FrameTimerDisableCount[0]++;
+    if (FrameTimerDisableCount[0] == 1) {
         DisableEvent(D_80071C60[0]);
     }
     ExitCriticalSection();
@@ -201,9 +201,9 @@ void func_8002C504(void)
 /* Frees the text slots that were loaded with a generation counter >= `gen`: clears their entries in the string
  * table and releases the file buffer. Remembers `gen` in D_8006A082. */
 // 0x8002C5B4
-void func_8002C5B4(u32 gen)
+void FreeMessageSlots(u32 gen)
 {
-    StringSlot *slot = (StringSlot *)Strings_SlotTable;
+    StringSlot *slot = (StringSlot *)MessageSlotTable;
     u32 i;
     u32 *tab;
     u32 idx;
@@ -221,37 +221,37 @@ void func_8002C5B4(u32 gen)
                 idx++;
             } while (slot->unk10 != 0);
         }
-        Asset_Clean_Data((void *)slot->buffer);
+        FreeMemory((void *)slot->buffer);
         slot->buffer = 0;
     }
     D_8006A082 = gen;
 }
 
 // 0x8002C6C0
-void func_8002C6C0(u32 gen)
+void FreeMessageSlotsFromGeneration(u32 gen)
 {
-    func_8002C5B4((u16)gen);
+    FreeMessageSlots((u16)gen);
 }
 
 // 0x8002C6E0
-void func_8002C6E0(u32 gen)
+void FreeMessageSlotsFromGeneration2(u32 gen)
 {
-    func_8002C5B4((u16)gen);
+    FreeMessageSlots((u16)gen);
 }
 
 // 0x8002C700
-void func_8002C700(u32 which)
+void FreeMessageSlotsIfLoaded(u32 which)
 {
     if ((u16)which != 0xFF) {
-        func_8002C5B4(D_80069DA4);
+        FreeMessageSlots(D_80069DA4);
     }
 }
 
 /* Empties the four text slots (kind 0x30), the two string tables and the state of the text system. */
 // 0x8002C730
-void func_8002C730(void)
+void ResetMessageSlots(void)
 {
-    StringSlot *slot = (StringSlot *)Strings_SlotTable;
+    StringSlot *slot = (StringSlot *)MessageSlotTable;
     s16 i;
 
     for (i = 0; i < 4; i++) {
@@ -269,15 +269,15 @@ void func_8002C730(void)
     for (i = 0; i < 0x40; i++) {
         D_80071CB8[i] = 0;
     }
-    D_8006A080 = 0xFF;
+    CurrentMessageId = 0xFF;
     D_8006A082 = 0;
     D_8006A084 = (u32)D_80071DB8;
 }
 
-/* The largest size of the message file `id` over the seven sub-files in the table D_800626EC (the selector of each
+/* The largest size of the message file `id` over the seven sub-files in the table MessageFileNames (the selector of each
  * is three bytes of the table entry plus `kind`). */
 // 0x8002C87C
-int GetMcdAssetPtr(int id, int kind)
+int GetMessageFileSize(int id, int kind)
 {
     u8 sub[4];
     u32 biggest = 0;
@@ -286,10 +286,10 @@ int GetMcdAssetPtr(int id, int kind)
 
     sub[3] = kind;
     for (i = 0; i < 7; i++) {
-        sub[0] = D_800626EC[i][0];
-        sub[1] = D_800626EC[i][1];
-        sub[2] = D_800626EC[i][2];
-        size = Mcd_GetSubFileSize(id, sub);
+        sub[0] = MessageFileNames[i][0];
+        sub[1] = MessageFileNames[i][1];
+        sub[2] = MessageFileNames[i][2];
+        size = GetSubFileSize(id, sub);
         if (biggest < size) {
             biggest = size;
         }
@@ -301,7 +301,7 @@ int GetMcdAssetPtr(int id, int kind)
  * describe it: the zero-terminated strings in `str` (a list ended by an empty string) are entered into the string
  * table D_8006A084 from entry `a` on, `count` in the slot. Returns the result of the setup (non-zero = failed). */
 // 0x8002C944
-int func_8002C944(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c)
+int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c)
 {
     StringSlot *slot = (StringSlot *)s;
     u8 sub[5];
@@ -311,12 +311,12 @@ int func_8002C944(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c)
     u32 count;
     int r;
 
-    sub[0] = D_800626EC[index][0];
-    sub[1] = D_800626EC[index][1];
-    sub[2] = D_800626EC[index][2];
+    sub[0] = MessageFileNames[index][0];
+    sub[1] = MessageFileNames[index][1];
+    sub[2] = MessageFileNames[index][2];
     sub[3] = kind;
     sub[4] = 0;
-    r = Asset_Setup_2((AssetEntry *)id, str, sub);
+    r = LoadSubFile((AssetEntry *)id, str, sub);
     if (r != 0) {
         return r;
     }

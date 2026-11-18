@@ -7,7 +7,7 @@
 /* Resets texture set `id` for reuse: forgets where entries are taken from and that no texture is placed.
  * `data` is kept, `data2` follows it. */
 // 0x8003C7EC
-void func_8003C7EC(int id)
+void ResetTextureSet(int id)
 {
     TexSlot *slot;
     int i;
@@ -15,7 +15,7 @@ void func_8003C7EC(int id)
     if (id == 0xFF) {
         return;
     }
-    slot = &D_8007D498[id];
+    slot = &TextureSets[id];
     if (slot->data != NULL) {
         slot->data2 = slot->data;
     }
@@ -29,23 +29,23 @@ void func_8003C7EC(int id)
 
 /* Sets the colour depth mode of the texture set that belongs to `a`. */
 // 0x8003C87C
-void func_8003C87C(int a, int mode)
+void SetTextureSetDepth(int a, int mode)
 {
-    int slot = func_8003C134(a);
+    int slot = MapTextureSlot(a);
 
-    D_8007D498[slot].mode = mode;
+    TextureSets[slot].mode = mode;
 }
 
 /* Address of texture `id` in memory: 0 for none, ids 0x80..0x89 are textures of the shared set 3
  * (NULL base stays when not placed), other ids are the data of their own set. */
 // 0x8003C8C4
-void *Texture_GetUnkOffset(int id)
+void *GetTextureOffset(int id)
 {
     if (id == 0xFF) {
         return NULL;
     }
     if ((u32)(id - 0x80) < 10) {
-        TexSlot *shared = &D_8007D498[3];
+        TexSlot *shared = &TextureSets[3];
         void *base = shared->data;
         s16 offset = shared->tex[id & 0x7F];
 
@@ -54,37 +54,37 @@ void *Texture_GetUnkOffset(int id)
         }
         return (u8 *)base + (offset << 4);
     }
-    return D_8007D498[id].data;
+    return TextureSets[id].data;
 }
 
 /* First entry of list A of the current texture set (NULL when there is none). */
 // 0x8003C940
-void *func_8003C940(int a)
+void *GetTextureListA(int a)
 {
-    int slot = func_8003C134(a);
+    int slot = MapTextureSlot(a);
 
     if (slot == 0xFF) {
         return NULL;
     }
-    return D_8007D498[slot].entriesA;
+    return TextureSets[slot].entriesA;
 }
 
 /* First entry of list B of the current texture set (NULL when there is none). */
 // 0x8003C994
-void *func_8003C994(int a)
+void *GetTextureListB(int a)
 {
-    int slot = func_8003C134(a);
+    int slot = MapTextureSlot(a);
 
     if (slot == 0xFF) {
         return NULL;
     }
-    return D_8007D498[slot].entriesB;
+    return TextureSets[slot].entriesB;
 }
 
 /* Texture set a name letter stands for: digits are the shared textures 0x80..0x89, a few letters
  * (c e f g l o p r v w) are the fixed sets, 0xFF is "none". Anything else is fatal. */
 // 0x8003C9E8
-int Textures_GetTexPage(int c)
+int GetTexturePageIndex(int c)
 {
     int ch = tolower((s8)c);
 
@@ -110,21 +110,21 @@ int Textures_GetTexPage(int c)
 
 /* Texture set of the entry whose third byte is its letter. */
 // 0x8003CB78
-int func_8003CB78(const u8 *p)
+int GetTextureSetFromName(const u8 *p)
 {
-    return Textures_GetTexPage(p[2]);
+    return GetTexturePageIndex(p[2]);
 }
 
 /* Number in the fourth byte of an entry name. */
 // 0x8003CB9C
-int func_8003CB9C(const u8 *p)
+int GetTextureNumberFromName(const u8 *p)
 {
     return p[3] - 0x30;
 }
 
 /* Throws away texture set `id`: frees its data and resets all its lists (entries, CLUT, placed textures). */
 // 0x8003C654
-void func_8003C654(int id)
+void FreeTextureSet(int id)
 {
     TexSlot *slot;
     u16 i;
@@ -132,20 +132,20 @@ void func_8003C654(int id)
     if (id == 0xFF) {
         return;
     }
-    slot = &D_8007D498[id];
+    slot = &TextureSets[id];
     if (slot->data != NULL) {
-        Asset_Clean_Data(slot->data);
+        FreeMemory(slot->data);
         slot->data = NULL;
     }
     slot->data2 = NULL;
     for (i = 0; i < 7; i++) {
-        func_8004E60C(slot->entriesA[i]);
+        ReleaseVramEntry(slot->entriesA[i]);
     }
     for (i = 0; i < 10; i++) {
         slot->tex[i] = -1;
     }
     for (i = 0; i < 14; i++) {
-        func_8004E59C(slot->entriesB[i]);
+        FreeVramEntry(slot->entriesB[i]);
     }
     slot->curA = slot->entriesA[0];
     slot->curB = slot->entriesB[0];
@@ -156,11 +156,11 @@ void func_8003C654(int id)
 /* Texture chunk handler: uploads the image `data` to the VRAM rectangle that entry `name` of its set
  * describes, unless that entry is of type 6. Always returns 0. */
 // 0x8003CE64
-int Texture_Image_Handler(void *data, const u8 *name)
+int TextureImageHandler(void *data, const u8 *name)
 {
-    int slot = func_8003C134(func_8003CB78(name));
-    int n = func_8003CB9C(name);
-    u8 *entry = (u8 *)&D_8007D498[slot] + 8 + n * 0x24;
+    int slot = MapTextureSlot(GetTextureSetFromName(name));
+    int n = GetTextureNumberFromName(name);
+    u8 *entry = (u8 *)&TextureSets[slot] + 8 + n * 0x24;
 
     if (*(u32 *)(entry + 0x20) != 6) {
         LoadImage((Rect *)entry, data);
@@ -169,7 +169,7 @@ int Texture_Image_Handler(void *data, const u8 *name)
 }
 
 /* Loads all textures of the current level: collects, per kind, the entries of the table at D_8007C770 that
- * belong to it and places them (func_8003C23C); then loads the texture file "TPG<n>" (or the default
+ * belong to it and places them (SetupTextureSet); then loads the texture file "TPG<n>" (or the default
  * page) and runs its chunk handlers. */
 // 0x8003D198
 void TextureHandler(void)
@@ -210,46 +210,46 @@ void TextureHandler(void)
             if (placed != 0) {
                 recs[count].kind = 0;
                 recs[count].type = 0;
-                func_8003C23C(kind, placed, recs);
+                SetupTextureSet(kind, placed, recs);
                 total += placed;
             }
         }
     }
 
-    func_8003C87C(3, 0x100);
+    SetTextureSetDepth(3, 0x100);
     if (total == 0) {
         return;
     }
 
-    sprintf((char *)name, D_80069EFC, D_800D28C3[0]);
-    file = &D_80061CB0[D_8007C750[0]];
-    size = Mcd_GetSubFileSize((u32)file, (const u8 *)name);
+    sprintf((char *)name, D_80069EFC, AreaVariant[0]);
+    file = &AssetTable[TextureFileId[0]];
+    size = GetSubFileSize((u32)file, (const u8 *)name);
     if (size == 0) {
         name[0] = *(u32 *)D_80069F04;
         ((char *)name)[4] = D_80069F08;
-        size = Mcd_GetSubFileSize((u32)file, (const u8 *)name);
+        size = GetSubFileSize((u32)file, (const u8 *)name);
         if (size == 0) {
             return;
         }
     }
-    buffer = Memory_Alloc(size);
+    buffer = AllocMemory(size);
     if (buffer == NULL) {
         TEX_FAIL(0x4B5);
     }
-    if (Asset_Setup_2(file, buffer, (const u8 *)name) != 0) {
+    if (LoadSubFile(file, buffer, (const u8 *)name) != 0) {
         TEX_FAIL(0x4B8);
     }
-    IFF_Setup(buffer, (const IffChunkDef *)D_80062954, 0);
-    Asset_Clean_Data(buffer);
+    ParseIffFile(buffer, (const IffChunkDef *)TextureHandlerTable, 0);
+    FreeMemory(buffer);
 }
 
 /* Texture chunk handler: turns a list of texture rectangles (6 bytes each: u, v, width, height, CLUT number,
  * unused) into texture coordinate records (16 bytes each) of the texture set the entry `name` belongs
  * to, appending them at the set's write pointer. Records are checked against the limit of the set. */
 // 0x8003CBA8
-int Texture_Bounds_Handler(const u8 *list, const u8 *name)
+int TextureBoundsHandler(const u8 *list, const u8 *name)
 {
-    int page = func_8003CB78(name);
+    int page = GetTextureSetFromName(name);
     int shared = 0;
     int slotIdx, n, count;
     TexSlot *slot;
@@ -261,9 +261,9 @@ int Texture_Bounds_Handler(const u8 *list, const u8 *name)
     if ((u32)(page - 0x80) < 10) {
         shared = page & 0x7F;
     }
-    slotIdx = func_8003C134(page);
-    n = func_8003CB9C(name);
-    slot = &D_8007D498[slotIdx];
+    slotIdx = MapTextureSlot(page);
+    n = GetTextureNumberFromName(name);
+    slot = &TextureSets[slotIdx];
     count = *(s16 *)list;
     dst = slot->data2;
     src = list + 2;
@@ -304,7 +304,7 @@ int Texture_Bounds_Handler(const u8 *list, const u8 *name)
             src += 6;
         } while (count > 0);
     }
-    D_8007D498[slotIdx].data2 = dst;
+    TextureSets[slotIdx].data2 = dst;
     return 0;
 }
 
@@ -312,15 +312,15 @@ int Texture_Bounds_Handler(const u8 *list, const u8 *name)
  * fixing up the transparency bit (colour 0 stays 0, others get bit 15 set unless they are black beyond the
  * mode's colour count, which become 0x0421). Always returns 0. */
 // 0x8003CF08
-int Texture_CLUT_Handler(u8 *data, const u8 *name)
+int TextureClutHandler(u8 *data, const u8 *name)
 {
-    int slotIdx = func_8003C134(func_8003CB78(name));
-    int n = func_8003CB9C(name);
-    int colours = func_8004E864(data);
+    int slotIdx = MapTextureSlot(GetTextureSetFromName(name));
+    int n = GetTextureNumberFromName(name);
+    int colours = ReadLittleEndianU32(data);
     u8 *cursor = data + 4;
     int block = 0;
     int blocks = 2;
-    u8 *slot8 = (u8 *)&D_8007D498[slotIdx];
+    u8 *slot8 = (u8 *)&TextureSets[slotIdx];
     Rect rect;
 
     if (*(u32 *)(slot8 + 0x124 + n * 0x24) == 6) {
@@ -343,7 +343,7 @@ int Texture_CLUT_Handler(u8 *data, const u8 *name)
         if (rect.w != 0) {
             p = cursor;
             for (k = 0; (u32)k < (u32)rect.w; k += 2, p += 2) {
-                func_8003D514(p);
+                ScaleColour(p);
                 if (index == 0) {
                     p[0] = 0;
                     p[1] = 0;
@@ -369,10 +369,10 @@ int Texture_CLUT_Handler(u8 *data, const u8 *name)
 
 /* Sets up texture set `kind` (0..9) for a new level: frees what it held, allocates `limit` * 16 bytes
  * of texture data and walks the list of texture records `recs` (4 or 8 bit), preparing for each the
- * VRAM rectangle (func_8004E494 / func_8004E43C), the CLUT rectangle (func_8004E678) and, for 4 bit
+ * VRAM rectangle (AllocVramPictureAligned / AllocVramPicture), the CLUT rectangle (AllocVramSlot) and, for 4 bit
  * textures, the 16 CLUT ids. Shared sets (0x80..0x89) are not allowed here. */
 // 0x8003C23C
-void func_8003C23C(int kind, int limit, TexRecord *recs)
+void SetupTextureSet(int kind, int limit, TexRecord *recs)
 {
     TexSlot *slot;
     TexRecord *rec;
@@ -386,28 +386,28 @@ void func_8003C23C(int kind, int limit, TexRecord *recs)
         return;
     }
 
-    slot = &D_8007D498[kind];
+    slot = &TextureSets[kind];
     slot->limit = limit;
     slot->count = 0;
     if (slot->data != NULL) {
-        Asset_Clean_Data(slot->data);
+        FreeMemory(slot->data);
         slot->data = NULL;
         slot->data2 = NULL;
         for (i = 0; i < 7; i++) {
-            func_8004E60C(slot->entriesA[i]);
+            ReleaseVramEntry(slot->entriesA[i]);
         }
         for (i = 9; i >= 0; i--) {
             slot->tex[i] = -1;
         }
         for (i = 0; i < 14; i++) {
-            func_8004E59C(slot->entriesB[i]);
+            FreeVramEntry(slot->entriesB[i]);
         }
     }
     if (limit == 0) {
         return;
     }
 
-    slot->data = Memory_Alloc(limit << 4);
+    slot->data = AllocMemory(limit << 4);
     if (slot->data == NULL) {
         TEX_FAIL(0x15C);
     }
@@ -427,10 +427,10 @@ void func_8003C23C(int kind, int limit, TexRecord *recs)
         slot->curB += 0x24;
         if (rec->type == 4) {
             slot->mode = 4;
-            if ((u16)func_8004E494(entryA, (s16)rec->x, (s16)rec->y) == 0) {
+            if ((u16)AllocVramPictureAligned(entryA, (s16)rec->x, (s16)rec->y) == 0) {
                 TEX_FAIL(0x18C);
             }
-            if ((u16)func_8004E678(entryB) == 0) {
+            if ((u16)AllocVramSlot(entryB) == 0) {
                 TEX_FAIL(0x191);
             }
             for (i = 0; i < 16; i++) {
@@ -439,10 +439,10 @@ void func_8003C23C(int kind, int limit, TexRecord *recs)
             palette++;
         } else if (rec->type == 8) {
             slot->mode = 0x10;           /* 8 bit textures use mode 0x10, not 8 */
-            if ((u16)func_8004E43C(entryA, (s16)rec->x, (s16)rec->y) == 0) {
+            if ((u16)AllocVramPicture(entryA, (s16)rec->x, (s16)rec->y) == 0) {
                 TEX_FAIL(0x1B6);
             }
-            if ((u16)func_8004E678(entryB) == 0) {
+            if ((u16)AllocVramSlot(entryB) == 0) {
                 TEX_FAIL(0x1BB);
             }
             palette++;

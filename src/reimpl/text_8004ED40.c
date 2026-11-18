@@ -8,23 +8,23 @@ extern char D_80024D0C[], D_80024D24[], D_80024D3C[], D_80024D58[];
 extern u32 D_80069FC0;
 extern s32 D_80069FD0, D_80069FD4;
 extern u16 D_8006A154;
-extern MemBlk *D_8006A150;
-extern u32 D_80084890[];         /* 6 words, see func_8004F8CC */
+extern MemBlk *HeapCursor;
+extern u32 HeapParams[];         /* 6 words, see SetHeapParams */
 
 /* Size in bytes of the sub file `sub` (sectors << 11), 0 if the entry does not exist. */
 // 0x8004EE5C
-int Mcd_GetSubFileSize(u32 key, const u8 *sub)
+int GetSubFileSize(u32 key, const u8 *sub)
 {
-    s16 *entry = Mcd_GetSubFileEntry(key, sub);
+    s16 *entry = FindSubFileEntry(key, sub);
 
     return entry != 0 ? entry[0] << 11 : 0;
 }
 
-/* Loads a sub file (from byte `skip` on; 0 = from the start) with LoadMdtFile. Returns 4 when it is not found. */
+/* Loads a sub file (from byte `skip` on; 0 = from the start) with StartAssetRead. Returns 4 when it is not found. */
 // 0x8004F05C
-int func_8004F05C(u32 key, u32 buffer, const u8 *sub, int skip)
+int LoadSubFilePart(u32 key, u32 buffer, const u8 *sub, int skip)
 {
-    s16 *entry = Mcd_GetSubFileEntry(key, sub);
+    s16 *entry = FindSubFileEntry(key, sub);
 
     if (entry == 0) {
         return 4;
@@ -33,22 +33,22 @@ int func_8004F05C(u32 key, u32 buffer, const u8 *sub, int skip)
         skip = entry[0];
     }
     D_80069FC0 = entry[0] - skip;
-    return LoadMdtFile(key, buffer, entry[1], skip);
+    return StartAssetRead(key, buffer, entry[1], skip);
 }
 
 // 0x8004F0D4
-void func_8004F0D4(u32 unused, u32 amount)
+void AdvanceLoadTimer(u32 unused, u32 amount)
 {
     if (amount == 0) {
         amount = D_80069FC0;
     }
     D_80069FC0 -= amount;
-    func_80050094();
+    AssetNoOp();
 }
 
 /* Draw sync callback: remembers the root counter value and its maximum. */
 // 0x8004F10C
-void func_8004F10C(void)
+void DrawSyncFrameCallback(void)
 {
     D_80069FD0 = GetRCnt(0xF2000001);
     if (D_80069FD4 < D_80069FD0) {
@@ -56,18 +56,18 @@ void func_8004F10C(void)
     }
 }
 
-/* Starts the root counter used for frame timing and installs func_8004F10C. */
+/* Starts the root counter used for frame timing and installs DrawSyncFrameCallback. */
 // 0x8004F148
-void func_8004F148(void)
+void StartFrameTimer(void)
 {
     SetRCnt(0xF2000001, 0x2000, 0x2000);
     StartRCnt(0xF2000001);
-    DrawSyncCallback(func_8004F10C);
+    DrawSyncCallback(DrawSyncFrameCallback);
 }
 
-/* Fills the heap area with 0xFF and makes it one block with the free bit set behind the sentinel D_80084880. */
+/* Fills the heap area with 0xFF and makes it one block with the free bit set behind the sentinel HeapSentinel. */
 // 0x8004F208
-void func_8004F208(u8 *area, int size)
+void InitMemoryHeap(u8 *area, int size)
 {
     MemBlk *blk = (MemBlk *)area;
     int i;
@@ -77,20 +77,20 @@ void func_8004F208(u8 *area, int size)
         area[i] = 0xFF;
     }
     size &= ~3;
-    D_80084880.flags = 0;
-    D_80084880.age = 1;
-    D_80084880.next = blk;
+    HeapSentinel.flags = 0;
+    HeapSentinel.age = 1;
+    HeapSentinel.next = blk;
     blk->flags = size - 12;
-    blk->next = &D_80084880;
+    blk->next = &HeapSentinel;
     blk->age = 0;
-    D_80084880.flags &= ~1;
-    D_8006A150 = blk;
+    HeapSentinel.flags &= ~1;
+    HeapCursor = blk;
     blk->flags |= 1;
 }
 
 /* Block size (flags without the in-use bit) times (unk0C + 3), 16 bit. */
 // 0x8004F29C
-u16 func_8004F29C(MemBlk *blk)
+u16 GetBlockSize(MemBlk *blk)
 {
     u32 count = blk->flags & ~1;
     u32 sum = 0;
@@ -108,9 +108,9 @@ u16 func_8004F29C(MemBlk *blk)
 
 /* Largest free / used block and the numbers of free / used blocks of the heap (bit 0 of the flags = free). */
 // 0x8004F6FC
-void Memory_GetStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount)
+void GetMemoryStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount)
 {
-    MemBlk *blk = &D_80084880;
+    MemBlk *blk = &HeapSentinel;
 
     *usedMax = 0;
     *usedCount = 0;
@@ -131,73 +131,73 @@ void Memory_GetStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount)
             (*usedCount)++;
         }
         blk = blk->next;
-    } while (blk != &D_80084880);
+    } while (blk != &HeapSentinel);
 }
 
 // 0x8004F79C
-void Debug_ShowDebugInfo(void)
+void ShowMemoryInfo(void)
 {
     int freeMax, usedMax, freeCount, usedCount;
 
-    Memory_GetStats(&freeMax, &usedMax, &freeCount, &usedCount);
-    Debug_Info((u32)D_80024D0C, freeCount, freeMax);
-    Debug_Info((u32)D_80024D24, usedCount, usedMax);
+    GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
+    DebugPrintf((u32)D_80024D0C, freeCount, freeMax);
+    DebugPrintf((u32)D_80024D24, usedCount, usedMax);
 }
 
 // 0x8004F7F8
-void Debug_PrintMemoryStats(void)
+void PrintMemoryStats(void)
 {
     int freeMax, usedMax, freeCount, usedCount;
 
-    Memory_GetStats(&freeMax, &usedMax, &freeCount, &usedCount);
+    GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
     printf(D_80024D3C, freeCount, freeMax);
     printf(D_80024D58, usedCount, usedMax);
 }
 
 /* Sets the free bit (and clears the age) of every block that has not aged below `limit`; remembers the limit. */
 // 0x8004F86C
-void func_8004F86C(u32 limit)
+void FreeAgedBlocks(u32 limit)
 {
-    MemBlk *blk = &D_80084880;
+    MemBlk *blk = &HeapSentinel;
     u16 lim = limit;
 
     do {
         if (!(blk->flags & 1) && !(blk->age < lim)) {
             blk->flags |= 1;
             blk->age = 0;
-            D_8006A150 = blk;
+            HeapCursor = blk;
         }
         blk = blk->next;
-    } while (blk != &D_80084880);
+    } while (blk != &HeapSentinel);
     D_8006A154 = limit;
 }
 
-/* One step of a lagged add-with-carry checksum over D_80084890[0..5]; returns the new low 16 bits. */
+/* One step of a lagged add-with-carry checksum over HeapParams[0..5]; returns the new low 16 bits. */
 // 0x8004F924
-int func_8004F924(void)
+int GetRandomNumber(void)
 {
-    u32 a = D_80084890[4];
-    u32 b = D_80084890[1];
+    u32 a = HeapParams[4];
+    u32 b = HeapParams[1];
     u32 sum = a + b;
     int i;
 
     if (sum < a) {
         sum++;
     }
-    D_80084890[0] = sum + D_80084890[5] + 1;
+    HeapParams[0] = sum + HeapParams[5] + 1;
     for (i = 0; i < 5; i++) {
-        D_80084890[i + 1] = D_80084890[i];
+        HeapParams[i + 1] = HeapParams[i];
     }
-    return (u16)D_80084890[0];
+    return (u16)HeapParams[0];
 }
 
 // 0x800500A8
-int Asset_ReadHeader(AssetEntry *entry, u32 buffer, int a, int b)
+int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b)
 {
-    int result = LoadMdtFile((u32)entry, buffer, a, b);
+    int result = StartAssetRead((u32)entry, buffer, a, b);
 
     if (result == 0) {
-        while ((u16)Asset_LoadFromCD() != 0) {
+        while ((u16)LoadAssetFromCd() != 0) {
             VSync(0);
         }
     }
@@ -205,22 +205,22 @@ int Asset_ReadHeader(AssetEntry *entry, u32 buffer, int a, int b)
 }
 
 /* Merges every run of blocks that have the bit set into the first block of the run (size + 12 per header gained)
- * and moves the allocation cursor D_8006A150 back when it pointed into a merged block. */
+ * and moves the allocation cursor HeapCursor back when it pointed into a merged block. */
 // 0x8004F558
-void func_8004F558(void)
+void MergeFreeBlocks(void)
 {
-    MemBlk *a = &D_80084880;
+    MemBlk *a = &HeapSentinel;
     MemBlk *b;
 
-    D_8006A150 = a;
+    HeapCursor = a;
     do {
         if (a->flags & 1) {
             b = a->next;
             while (b->flags & 1) {
                 u32 f;
 
-                if (D_8006A150 == b) {
-                    D_8006A150 = a;
+                if (HeapCursor == b) {
+                    HeapCursor = a;
                 }
                 a->next = b->next;
                 f = b->flags;
@@ -230,27 +230,27 @@ void func_8004F558(void)
             }
         }
         a = a->next;
-    } while (a != D_8006A150);
+    } while (a != HeapCursor);
 }
 
 extern char D_80024C64[], D_80024C7C[];
 
 /* Looks up the sub file named `sub` (4 bytes) in the 0x100 slot hash table at the start of the entry's buffer
  * (8 byte slots, name in bytes 4..7, two halfwords in front). Probes at most 0x21 slots from the slot that
- * Mcd_NameToIdx gives, wrapping at 0x100. Returns the slot or 0. */
+ * HashSubFileName gives, wrapping at 0x100. Returns the slot or 0. */
 // 0x8004ED40
-s16 *Mcd_GetSubFileEntry(u32 key, const u8 *sub)
+s16 *FindSubFileEntry(u32 key, const u8 *sub)
 {
     AssetEntry *entry = (AssetEntry *)key;
     int idx;
     u32 probes;
     u8 *slot;
 
-    if (!(entry->flags & 1) && Mcd_SetupEntry(entry) != 0) {
+    if (!(entry->flags & 1) && OpenMcdEntry(entry) != 0) {
         return 0;
     }
 
-    idx = Mcd_NameToIdx(sub);
+    idx = HashSubFileName(sub);
     slot = (u8 *)entry->buffer + ((s16)idx << 3);
     for (probes = 0; probes < 0x21; probes++) {
         if (slot[4] == sub[0] && slot[5] == sub[1] && slot[6] == sub[2] && slot[7] == sub[3]) {
@@ -266,45 +266,45 @@ s16 *Mcd_GetSubFileEntry(u32 key, const u8 *sub)
     return 0;
 }
 
-/* Prints the lookup when the debug flags ask for it (flag 1 = Debug_Info, flag 2 = also printf). */
+/* Prints the lookup when the debug flags ask for it (flag 1 = DebugPrintf, flag 2 = also printf). */
 #define SUBFILE_TRACE(fmt) \
     do { \
         char buf[0x40]; \
-        if (D_80069FAA & 1) { \
+        if (AssetDebugFlags & 1) { \
             sprintf(buf, (fmt), key->id, sub[0], sub[1], sub[2], sub[3]); \
-            Debug_Info((u32)buf); \
-            if (D_80069FAA & 2) { \
+            DebugPrintf((u32)buf); \
+            if (AssetDebugFlags & 2) { \
                 printf(D_80069FC4, buf); \
             } \
         } \
     } while (0)
 
-/* Reads the header of the sub file `sub` into `buffer` (Asset_ReadHeader). Returns 4 when it is not found. */
+/* Reads the header of the sub file `sub` into `buffer` (ReadAssetHeader). Returns 4 when it is not found. */
 // 0x8004EE94
-int Asset_Setup_2(AssetEntry *key, void *buffer, const u8 *sub)
+int LoadSubFile(AssetEntry *key, void *buffer, const u8 *sub)
 {
     s16 *entry;
 
     SUBFILE_TRACE(D_80024C64);
-    entry = Mcd_GetSubFileEntry((u32)key, sub);
+    entry = FindSubFileEntry((u32)key, sub);
     if (entry == 0) {
         return 4;
     }
-    return Asset_ReadHeader(key, (u32)buffer, entry[1], entry[0]);
+    return ReadAssetHeader(key, (u32)buffer, entry[1], entry[0]);
 }
 
-/* Loads the whole sub file `sub` into `buffer` (LoadMdtFile). Returns 4 when it is not found. */
+/* Loads the whole sub file `sub` into `buffer` (StartAssetRead). Returns 4 when it is not found. */
 // 0x8004EF78
-int func_8004EF78(AssetEntry *key, u8 *buffer, const u8 *sub)
+int LoadWholeSubFile(AssetEntry *key, u8 *buffer, const u8 *sub)
 {
     s16 *entry;
 
     SUBFILE_TRACE(D_80024C7C);
-    entry = Mcd_GetSubFileEntry((u32)key, sub);
+    entry = FindSubFileEntry((u32)key, sub);
     if (entry == 0) {
         return 4;
     }
-    return LoadMdtFile((u32)key, (u32)buffer, entry[1], entry[0]);
+    return StartAssetRead((u32)key, (u32)buffer, entry[1], entry[0]);
 }
 
 extern char D_80024D74[], D_8006A000[];
@@ -314,7 +314,7 @@ extern char D_80024D74[], D_8006A000[];
  * length 2, distance 0x100 - b; otherwise length b >> 4 (+3, or 8 + next byte when it is 5), distance
  * ((b & 15) << 8) | next byte; distance 0 ends the stream. */
 // 0x8004FA94
-void func_8004FA94(const u8 *src, u8 *dst)
+void DecompressData(const u8 *src, u8 *dst)
 {
     u32 flags = 0;
     u32 b, len, dist;
@@ -359,9 +359,9 @@ void func_8004FA94(const u8 *src, u8 *dst)
     }
 }
 
-/* Same walk as func_8004FA94 without writing: returns the size of the unpacked data. */
+/* Same walk as DecompressData without writing: returns the size of the unpacked data. */
 // 0x8004FB64
-u32 func_8004FB64(const u8 *src)
+u32 GetDecompressedSize(const u8 *src)
 {
     u32 flags = 0;
     u32 size = 0;
@@ -407,32 +407,32 @@ u32 func_8004FB64(const u8 *src)
 
 /* Unpacks `src` to `dst`; a leading "LZNP" header (8 bytes: magic and big endian size) is skipped. */
 // 0x8004F99C
-void func_8004F99C(void *src, void *dst)
+void UnpackData(void *src, void *dst)
 {
     const u8 *p = src;
 
     if (p[0] == 'L' && p[1] == 'Z' && p[2] == 'N' && p[3] == 'P') {
         p += 8;
     }
-    func_8004FA94(p, dst);
+    DecompressData(p, dst);
 }
 
-/* Size of the unpacked data: the big endian word of an "LZNP" header, otherwise counted by func_8004FB64. */
+/* Size of the unpacked data: the big endian word of an "LZNP" header, otherwise counted by GetDecompressedSize. */
 // 0x8004FA00
-int func_8004FA00(void *a)
+int GetUnpackedSize(void *a)
 {
     const u8 *p = a;
 
     if (p[0] == 'L' && p[1] == 'Z' && p[2] == 'N' && p[3] == 'P') {
         return (p[4] << 24) + (p[5] << 16) + (p[6] << 8) + p[7];
     }
-    return func_8004FB64(p);
+    return GetDecompressedSize(p);
 }
 
 /* Looks up the entry's file on the disc (up to 3 tries) and stores its position and size. Returns 1 when the
  * position is known. */
 // 0x8004FC50
-int Asset_Search(AssetEntry *entry)
+int SearchAssetOnCd(AssetEntry *entry)
 {
     u8 name[0x40];
     u8 file[0x20];             /* CdlFILE: position (4), size (4), name */
@@ -455,8 +455,8 @@ int Asset_Search(AssetEntry *entry)
             break;
         }
     }
-    if (D_80069FAA & 1) {
-        Debug_Info((u32)(found ? D_8006A000 : D_80024D74), (u32)name);
+    if (AssetDebugFlags & 1) {
+        DebugPrintf((u32)(found ? D_8006A000 : D_80024D74), (u32)name);
     }
     return found;
 }
@@ -468,7 +468,7 @@ extern AssetEntry *D_80069FF0;
 
 /* Debug dump of the heap: one "Free/Used <age>:<address>: <size>" cell per block, three cells per line. */
 // 0x8004F620
-void func_8004F620(void)
+void DumpHeap(void)
 {
     MemBlk *blk;
     s16 col;
@@ -478,7 +478,7 @@ void func_8004F620(void)
     }
     printf(D_80024CD4);
     col = 0;
-    blk = &D_80084880;
+    blk = &HeapSentinel;
     do {
         printf((blk->flags & 1) ? D_80024CE4 : D_80024CF8, blk->age, blk, blk->flags & ~1);
         col++;
@@ -487,7 +487,7 @@ void func_8004F620(void)
             printf(D_80069FE8);
         }
         blk = blk->next;
-    } while (blk != &D_80084880);
+    } while (blk != &HeapSentinel);
     printf(D_80069FE8);
 }
 
@@ -496,7 +496,7 @@ void func_8004F620(void)
  * Returns 0 when the size is out of the allowed range (D_80069FD8 .. D_80069FDC, and not D_80069FE0) or when no
  * block is large enough; the debug flags in D_80069FE4 select the messages. */
 // 0x8004F318
-void *Memory_Alloc(u32 size)
+void *AllocMemory(u32 size)
 {
     u32 len = (size + 3) & ~3u;
     MemBlk *blk, *next, *rest;
@@ -510,16 +510,16 @@ void *Memory_Alloc(u32 size)
         return 0;
     }
 
-    blk = &D_80084880;
-    D_8006A150 = blk;
+    blk = &HeapSentinel;
+    HeapCursor = blk;
     for (;;) {
         if (blk->flags & 1) {
             next = blk->next;
             while (next->flags & 1) {
                 u32 f;
 
-                if (D_8006A150 == next) {
-                    D_8006A150 = blk;
+                if (HeapCursor == next) {
+                    HeapCursor = blk;
                 }
                 blk->next = next->next;
                 f = next->flags;
@@ -532,15 +532,15 @@ void *Memory_Alloc(u32 size)
             }
         }
         blk = blk->next;
-        if (blk == D_8006A150) {
+        if (blk == HeapCursor) {
             if (D_80069FE4 & 8) {
                 if (D_80069FE4 & 0x10) {
                     printf(D_80024CB8, size);
                 } else {
-                    Debug_Info((u32)D_80024CB8, size);
+                    DebugPrintf((u32)D_80024CB8, size);
                 }
                 if (D_80069FE4 & 0x20) {
-                    func_8004F620();
+                    DumpHeap();
                 }
             }
             return 0;
@@ -571,103 +571,103 @@ void *Memory_Alloc(u32 size)
 /* Starts reading `sectors` sectors of the entry's file from sector `start` into `dest`. Returns 3 when the CD loader
  * is busy, 1 when the file is not on the disc, 0 when the transfer was started. */
 // 0x8004FFD8
-int LoadMdtFile(u32 key, u32 dest, int start, int sectors)
+int StartAssetRead(u32 key, u32 dest, int start, int sectors)
 {
     AssetEntry *entry = (AssetEntry *)key;
 
-    if (CdLoad_State != 4) {
+    if (CdLoadState != 4) {
         return 3;
     }
-    if ((u16)Asset_Search(entry) == 0) {
+    if ((u16)SearchAssetOnCd(entry) == 0) {
         return 1;
     }
     D_80069FEC = start;
     D_80069FF0 = entry;
-    CdIntToPos(CdPosToInt(entry->pos) + start, CdLoad_Pos);
-    CdLoad_Sectors = sectors;
-    CdLoad_Dest = dest;
-    CdLoad_State = 0;
+    CdIntToPos(CdPosToInt(entry->pos) + start, CdLoadPos);
+    CdLoadSectors = sectors;
+    CdLoadDest = dest;
+    CdLoadState = 0;
     D_80069FEC = D_80069FEC + sectors;
-    Asset_LoadFromCD();
+    LoadAssetFromCd();
     return 0;
 }
 
 extern char D_80024D84[], D_80024DA4[], D_80024DC4[], D_80024DE8[], D_80024DF4[], D_80024E1C[];
-extern u8 D_8006A005;            /* retry counter of the CD loader (gp) */
-extern u8 D_8006A158[];          /* result byte of CdSync / CdReadSync */
+extern u8 CdRetryCounter;            /* retry counter of the CD loader (gp) */
+extern u8 CdSyncResult[];          /* result byte of CdSync / CdReadSync */
 extern u16 D_80069FAC;
 
 #define CD_RETRY_LIMIT 8
 
-/* CD loader state machine, one step per call: 0 = start seeking to CdLoad_Pos, 1 = wait for the seek, 2 = start
+/* CD loader state machine, one step per call: 0 = start seeking to CdLoadPos, 1 = wait for the seek, 2 = start
  * reading, 3 = wait for the read, 4 = idle/finished. Returns 1 while the loader is busy and 0 once the transfer is
  * done (or the loader was idle). Failing steps are retried; too many retries restart the CD library. Does nothing
- * (returns 1) while the checksum byte of func_8004F924 does not exceed D_80069FAC. */
+ * (returns 1) while the checksum byte of GetRandomNumber does not exceed D_80069FAC. */
 // 0x8004FD58
-u16 Asset_LoadFromCD(void)
+u16 LoadAssetFromCd(void)
 {
     int busy = 1;
     int status;
 
-    if (!(D_80069FAC < (func_8004F924() & 0xFF))) {
+    if (!(D_80069FAC < (GetRandomNumber() & 0xFF))) {
         return 1;
     }
-    switch (CdLoad_State) {
+    switch (CdLoadState) {
     case 0:
-        if (CdControl(0x15, CdLoad_Pos, 0) != 0) {
-            CdLoad_State = 1;
-            D_8006A005 = 0;
+        if (CdControl(0x15, CdLoadPos, 0) != 0) {
+            CdLoadState = 1;
+            CdRetryCounter = 0;
         } else {
-            D_8006A005 = D_8006A005 + 1;
-            printf(D_80024D84, D_8006A005);
+            CdRetryCounter = CdRetryCounter + 1;
+            printf(D_80024D84, CdRetryCounter);
         }
         break;
     case 1:
-        CdSync(1, D_8006A158);
-        status = D_8006A158[0];
+        CdSync(1, CdSyncResult);
+        status = CdSyncResult[0];
         if (status == 5) {
-            CdLoad_State = 0;
-            D_8006A005 = D_8006A005 + 1;
-            printf(D_80024DA4, D_8006A005);
+            CdLoadState = 0;
+            CdRetryCounter = CdRetryCounter + 1;
+            printf(D_80024DA4, CdRetryCounter);
         } else if (status == 2) {
-            if (CdRead(CdLoad_Sectors, CdLoad_Dest, 0x80) > 0) {
-                CdLoad_State = 3;
+            if (CdRead(CdLoadSectors, CdLoadDest, 0x80) > 0) {
+                CdLoadState = 3;
             } else {
-                CdLoad_State = status;
+                CdLoadState = status;
             }
         }
         break;
     case 2:
-        if (CdRead(CdLoad_Sectors, CdLoad_Dest, 0x80) > 0) {
-            D_8006A005 = 0;
-            CdLoad_State = 3;
+        if (CdRead(CdLoadSectors, CdLoadDest, 0x80) > 0) {
+            CdRetryCounter = 0;
+            CdLoadState = 3;
         } else {
-            D_8006A005 = D_8006A005 + 1;
-            if (D_8006A005 >= 6) {
-                CdLoad_State = 0;
-                printf(D_80024DC4, D_8006A005);
+            CdRetryCounter = CdRetryCounter + 1;
+            if (CdRetryCounter >= 6) {
+                CdLoadState = 0;
+                printf(D_80024DC4, CdRetryCounter);
             }
         }
         break;
     case 3:
-        status = CdReadSync(1, D_8006A158);
+        status = CdReadSync(1, CdSyncResult);
         if (status == 0) {
-            CdSync(1, D_8006A158);
-            if (D_8006A158[0] == 5) {
+            CdSync(1, CdSyncResult);
+            if (CdSyncResult[0] == 5) {
                 status = -1;
-            } else if (D_8006A158[0] == 2) {
-                CdLoad_State = 4;
-                D_8006A005 = 0;
+            } else if (CdSyncResult[0] == 2) {
+                CdLoadState = 4;
+                CdRetryCounter = 0;
                 busy = 0;
-                if (D_80069FAA & 1) {
-                    Debug_Info((u32)D_80024DE8);
+                if (AssetDebugFlags & 1) {
+                    DebugPrintf((u32)D_80024DE8);
                 }
             }
         }
         if (status == -1) {
-            CdLoad_State = 0;
-            D_8006A005 = D_8006A005 + 1;
-            printf(D_80024DF4, D_8006A005);
+            CdLoadState = 0;
+            CdRetryCounter = CdRetryCounter + 1;
+            printf(D_80024DF4, CdRetryCounter);
         }
         break;
     case 4:
@@ -676,10 +676,10 @@ u16 Asset_LoadFromCD(void)
     default:
         break;
     }
-    if (CdLoad_State != 4 && D_8006A005 >= CD_RETRY_LIMIT) {
+    if (CdLoadState != 4 && CdRetryCounter >= CD_RETRY_LIMIT) {
         CdFlush();
-        CdLoad_State = 0;
-        D_8006A005 = 0;
+        CdLoadState = 0;
+        CdRetryCounter = 0;
         printf(D_80024E1C, 0);
     }
     return busy;

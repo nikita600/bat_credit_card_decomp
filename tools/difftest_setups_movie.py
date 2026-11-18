@@ -3,8 +3,8 @@
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 
-CTX = 'D_80083028'
-ST = 'D_80083058'
+CTX = 'MovieContext'
+ST = 'CurrentMovieState'
 
 
 def _rect(ctx, x=None, y=None, w=None, h=None):
@@ -45,33 +45,33 @@ def _state(ctx):
 
 
 def out_callback(ctx):
-    """func_8004BAE4()."""
+    """MdecOutputCallback()."""
     _state(ctx)
-    ctx.rets['func_8004C3DC'] = lambda m: m.rng.choice([0, 128, 192, 3840, m.rng.getrandbits(32)])
+    ctx.rets['GetMdecSliceSize'] = lambda m: m.rng.choice([0, 128, 192, 3840, m.rng.getrandbits(32)])
 
 
 def stream_frame(ctx):
-    """func_8004C1C8(): the header written by StGetNext is checked against these values."""
+    """GetNextMovieFrame(): the header written by StGetNext is checked against these values."""
     _state(ctx)
 
 
 def flip(ctx):
-    """func_8004C320(): the wait loop is only left early when `ready` is set (the cycle limit of the emulator is
+    """WaitForMdecPicture(): the wait loop is only left early when `ready` is set (the cycle limit of the emulator is
     otherwise hit at different points by the two builds)."""
     _state(ctx)
     ctx.w16(ctx.sym[ST] + 2, ctx.rng.choice([1, 2, 0xFFFF]))
 
 
 def rect_pair(ctx):
-    """func_8004BFF8(a, b) / func_8004C064(a, b)."""
+    """StopMoviePlayback(a, b) / ClearMovieBuffers(a, b)."""
     _state(ctx)
     ctx.args[0] = _rect(ctx)
     ctx.args[1] = _rect(ctx)
-    ctx.rets['func_8004C44C'] = lambda m: m.rng.choice([0, 16, 24, 320, 480, m.rng.getrandbits(16)])
+    ctx.rets['PixelsToVramUnits'] = lambda m: m.rng.choice([0, 16, 24, 320, 480, m.rng.getrandbits(16)])
 
 
 def setup_movie(ctx):
-    """func_8004BC24(movie, a, b)."""
+    """SetupMoviePlayback(movie, a, b)."""
     rng = ctx.rng
     _state(ctx)
     d = ctx.scratch(0x30)
@@ -86,18 +86,18 @@ def setup_movie(ctx):
     ctx.args[0] = d
     ctx.args[1] = _rect(ctx)
     ctx.args[2] = _rect(ctx)
-    ctx.rets['func_8004C44C'] = lambda m: m.rng.choice([0, 16, 24, 320, 480, m.rng.getrandbits(16)])
-    ctx.rets['func_8004C4A8'] = lambda m: m.rng.choice([0x80100000, 0x80110000, 0x80120000, 0])
-    ctx.rets['func_80040160'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['PixelsToVramUnits'] = lambda m: m.rng.choice([0, 16, 24, 320, 480, m.rng.getrandbits(16)])
+    ctx.rets['AllocMemory2'] = lambda m: m.rng.choice([0x80100000, 0x80110000, 0x80120000, 0])
+    ctx.rets['GetMasterVolumeSetting'] = lambda m: m.rng.getrandbits(32)
 
 
 SETUPS = {
-    'func_8004BAE4': out_callback,
-    'func_8004C1C8': stream_frame,
-    'func_8004C320': flip,
-    'func_8004BFF8': rect_pair,
-    'func_8004C064': rect_pair,
-    'func_8004BC24': setup_movie,
+    'MdecOutputCallback': out_callback,
+    'GetNextMovieFrame': stream_frame,
+    'WaitForMdecPicture': flip,
+    'StopMoviePlayback': rect_pair,
+    'ClearMovieBuffers': rect_pair,
+    'SetupMoviePlayback': setup_movie,
 }
 
 STACK_ARGS = {

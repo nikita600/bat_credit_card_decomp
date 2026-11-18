@@ -2,12 +2,12 @@
 #include "game.h"
 
 /* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
-#define DRAWBUF(i) ((Rect *)((u8 *)D_800720E8 + (i) * 0xB8))
+#define DRAWBUF(i) ((Rect *)((u8 *)DrawBufferRects + (i) * 0xB8))
 
-/* Returns which of the two draw buffers D_800720E8[] is the one to draw into: the two display rectangles
+/* Returns which of the two draw buffers DrawBufferRects[] is the one to draw into: the two display rectangles
  * must share their y and lie side by side, anything else is fatal. */
 // 0x8004C5B0
-int func_8004C5B0(void)
+int GetDrawBufferIndex(void)
 {
     int back = !(DRAWBUF(0)->x < DRAWBUF(1)->x);
     Rect *cur = DRAWBUF(back);
@@ -24,7 +24,7 @@ int func_8004C5B0(void)
 
 /* Fills the rectangle `rect` with the colour `rgb` (3 bytes) using a flat quad and waits for the GPU. */
 // 0x8004C6E8
-void func_8004C6E8(Rect *rect, const u8 *rgb)
+void FillRectWithColour(Rect *rect, const u8 *rgb)
 {
     PolyF4 poly;
 
@@ -64,11 +64,11 @@ void LoadScreenHandler(u32 flags, u16 id)
 
     name2[0] = 0;
     name[0] = 0;
-    entry = &D_80061CB0[D_80069F58[D_800D28C3[0]]];
-    D_80061C88[0] = 0;
-    D_80061C86[0] = 0;
+    entry = &AssetTable[D_80069F58[AreaVariant[0]]];
+    LoadingBarCounter[0] = 0;
+    LoadingTarget[0] = 0;
 
-    if ((u32)(Core_State - 12) >= 2) {
+    if ((u32)(GameState - 12) >= 2) {
         if (!(D_800D2A94[0] & 0x4000) && (flags & 4)) {
             pick = (D_800D28DB[0] < 0x81) ? D_8007C76C[0] : D_8007C76E[0];
         }
@@ -83,14 +83,14 @@ void LoadScreenHandler(u32 flags, u16 id)
             name2[0] = 0;
         } else {
             number = info & 0xFF;
-            entry = &D_80061CB0[D_80069F58[(info >> 8) & 0xF]];
+            entry = &AssetTable[D_80069F58[(info >> 8) & 0xF]];
             sprintf(name, D_80069F60, number < 10 ? 'V' : number / 10 + '0', number % 10);
         }
     } else {
         u16 v;
 
-        strcpy(name2, func_8002C56C());
-        v = func_8004F924();
+        strcpy(name2, GetCurrentMessageName());
+        v = GetRandomNumber();
         sprintf(name, D_80069F70, v % 3);
         if (pick >= 10) {
             name2[2] = pick / 10 + '0';
@@ -98,7 +98,7 @@ void LoadScreenHandler(u32 flags, u16 id)
         name2[3] = pick % 10 + '0';
     }
 
-    back = (u16)func_8004C5B0();
+    back = (u16)GetDrawBufferIndex();
     image.x = DRAWBUF(back)->x;
     image.y = DRAWBUF(back)->y;
     image.w = 0x280;
@@ -107,26 +107,26 @@ void LoadScreenHandler(u32 flags, u16 id)
     if (name[0] == 0) {
         CORE_FAIL(D_80024A70, 0x126);
     }
-    packed = Memory_Alloc(Mcd_GetSubFileSize((u32)entry, (const u8 *)name));
-    if (Asset_Setup_2(entry, packed, (const u8 *)name) != 0) {
+    packed = AllocMemory(GetSubFileSize((u32)entry, (const u8 *)name));
+    if (LoadSubFile(entry, packed, (const u8 *)name) != 0) {
         CORE_FAIL(D_80024A70, 0x12B);
     }
-    unpacked = Memory_Alloc(func_8004FA00(packed));
+    unpacked = AllocMemory(GetUnpackedSize(packed));
     if (unpacked == NULL) {
         CORE_FAIL(D_80024A70, 0x130);
     }
-    func_8004F99C(packed, unpacked);
+    UnpackData(packed, unpacked);
 
     if (name2[0] != 0) {
-        packed2 = Memory_Alloc(Mcd_GetSubFileSize((u32)entry, (const u8 *)name2));
-        if (Asset_Setup_2(entry, packed2, (const u8 *)name2) != 0) {
+        packed2 = AllocMemory(GetSubFileSize((u32)entry, (const u8 *)name2));
+        if (LoadSubFile(entry, packed2, (const u8 *)name2) != 0) {
             CORE_FAIL(D_80024A70, 0x13C);
         }
-        unpacked2 = Memory_Alloc(func_8004FA00(packed2));
+        unpacked2 = AllocMemory(GetUnpackedSize(packed2));
         if (unpacked2 == NULL) {
             CORE_FAIL(D_80024A70, 0x141);
         }
-        func_8004F99C(packed2, unpacked2);
+        UnpackData(packed2, unpacked2);
     }
 
     SetDispMask(0);
@@ -151,15 +151,15 @@ void LoadScreenHandler(u32 flags, u16 id)
     bar.w = 0x194;
     bar.h = 7;
     color[0] = color[1] = color[2] = 0x1E;
-    func_8004C6E8(&bar, color);
+    FillRectWithColour(&bar, color);
     SetDispMask(1);
 
     if (name2[0] != 0) {
-        Asset_Clean_Data(packed2);
-        Asset_Clean_Data(unpacked2);
+        FreeMemory(packed2);
+        FreeMemory(unpacked2);
     }
-    Asset_Clean_Data(packed);
-    Asset_Clean_Data(unpacked);
-    Asset_Setup(entry);
-    func_8004F558();
+    FreeMemory(packed);
+    FreeMemory(unpacked);
+    UnloadAsset(entry);
+    MergeFreeBlocks();
 }

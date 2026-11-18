@@ -14,10 +14,10 @@ def _r16(m, addr):
 
 
 def pad_wait(ctx):
-    """func_8002C000: the first loop waits for the pad word to meet mask 0x3C, the second one while it meets mask
-    0x46; the stubs of VSync / Core_Render_2 change the pad after a few frames so that both loops end."""
+    """WaitForButtons: the first loop waits for the pad word to meet mask 0x3C, the second one while it meets mask
+    0x46; the stubs of VSync / EndFrame change the pad after a few frames so that both loops end."""
     rng = ctx.rng
-    base = ctx.sym['D_80082B48']
+    base = ctx.sym['PadButtons']
     pad = rng.choice([0, 1, 0x10, 0x8000, rng.getrandbits(16), rng.getrandbits(16)])
     m3c = rng.choice([0, 1, 0x10, rng.getrandbits(16), rng.getrandbits(16)])
     m46 = rng.choice([0, 1, 0x10, 0x8000, rng.getrandbits(16), rng.getrandbits(16)])
@@ -41,29 +41,29 @@ def pad_wait(ctx):
         return 0
 
     ctx.rets['VSync'] = vsync
-    ctx.rets['Core_Render_2'] = render
+    ctx.rets['EndFrame'] = render
 
 
 def bar(ctx):
-    """func_8002C2D0: the loading bar counter D_80061C88 and the target D_80061C86."""
+    """UpdateLoadingBar: the loading bar counter LoadingBarCounter and the target LoadingTarget."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_80061C86'], rng.choice([0, 0x64, 1, 5, 0x10, 0x20, 0x30, 0x80, rng.getrandbits(16), rng.randrange(0, 0x100)]))
-    ctx.w16(ctx.sym['D_80061C88'], rng.choice([0, 0x10, 0x100, 0x400, rng.getrandbits(16), rng.randrange(0, 0x800)]))
+    ctx.w16(ctx.sym['LoadingTarget'], rng.choice([0, 0x64, 1, 5, 0x10, 0x20, 0x30, 0x80, rng.getrandbits(16), rng.randrange(0, 0x100)]))
+    ctx.w16(ctx.sym['LoadingBarCounter'], rng.choice([0, 0x10, 0x100, 0x400, rng.getrandbits(16), rng.randrange(0, 0x800)]))
     if rng.random() < 0.5:        # a distance right at the step thresholds
         c = rng.randrange(0, 0x400)
-        ctx.w16(ctx.sym['D_80061C88'], (c << 4) | rng.getrandbits(4))
-        ctx.w16(ctx.sym['D_80061C86'], c + rng.choice([0, 1, 0xB, 0xC, 0xD, 0x23, 0x24, 0x25, 0x40]))
+        ctx.w16(ctx.sym['LoadingBarCounter'], (c << 4) | rng.getrandbits(4))
+        ctx.w16(ctx.sym['LoadingTarget'], c + rng.choice([0, 1, 0xB, 0xC, 0xD, 0x23, 0x24, 0x25, 0x40]))
 
 
 def timer_cb(ctx):
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_80061C86'], rng.choice([0, 0, 1, 0x64, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80061C88'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['LoadingTarget'], rng.choice([0, 0, 1, 0x64, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['LoadingBarCounter'], rng.getrandbits(16))
 
 
 def timer_count(ctx):
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_80061C84'], rng.choice([0, 1, 2, 3, 0xFFFF, 0xFFFE, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['FrameTimerDisableCount'], rng.choice([0, 1, 2, 3, 0xFFFF, 0xFFFE, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['D_80071C60'], rng.getrandbits(32))
     ctx.rets['OpenEvent'] = lambda m: m.rng.getrandbits(32)
 
@@ -71,7 +71,7 @@ def timer_count(ctx):
 def _slots(ctx):
     """The four text slots with random buffers, tables and generation counters."""
     rng = ctx.rng
-    base = ctx.sym['Strings_SlotTable']
+    base = ctx.sym['MessageSlotTable']
     for i in range(4):
         s = base + 20 * i
         tab = ctx.hscratch(0x100)
@@ -97,11 +97,11 @@ def asset_size(ctx):
     rng = ctx.rng
     # the 4 byte selector is compared as a string: no stack garbage behind it (the two builds place it differently)
     ctx.wbytes(0x801F0000 - 0x100 - 0x200, bytes(0x200))
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff, m.rng.getrandbits(32), m.rng.getrandbits(16)])
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 0x100, 0x20000, 0xffffffff, m.rng.getrandbits(32), m.rng.getrandbits(16)])
 
 
 def load_texts(ctx):
-    """func_8002C944(slot, str, id, kind, a, index, c)."""
+    """LoadMessageSlot(slot, str, id, kind, a, index, c)."""
     rng = ctx.rng
     s, tab, text = ctx.hscratch(0x20), ctx.hscratch(0x400), ctx.hscratch(0x100)
     pos = 0
@@ -117,34 +117,34 @@ def load_texts(ctx):
     ctx.args[4] = rng.choice([0, 1, 5, 0x40, rng.getrandbits(8)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.2 else 0)
     ctx.args[5] = rng.randrange(0, 7) | (rng.getrandbits(16) << 16 if rng.random() < 0.2 else 0)
     ctx.args[6] = rng.choice([0, 1, 2, rng.getrandbits(16)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.2 else 0)
-    ctx.rets['Asset_Setup_2'] = lambda m: 0 if m.rng.random() < 0.85 else m.rng.choice([1, 2, 0xFFFFFFFF])
+    ctx.rets['LoadSubFile'] = lambda m: 0 if m.rng.random() < 0.85 else m.rng.choice([1, 2, 0xFFFFFFFF])
 
 
 def forever(ctx):
-    """func_8002BFC0 never returns: the third frame ends the run (as a call that does not return)."""
+    """FrameLoopForever never returns: the third frame ends the run (as a call that does not return)."""
     def render(m):
         m.rn = getattr(m, 'rn', 0) + 1
         if m.rn >= 3:
             m.halted = True
             m.uc.emu_stop()
         return 0
-    ctx.rets['Core_Render_2'] = render
+    ctx.rets['EndFrame'] = render
 
 
 SETUPS = {
-    'func_8002BFC0': forever,
-    'func_8002C000': pad_wait,
-    'func_8002C2D0': bar,
-    'func_8002C3C4': timer_cb,
-    'func_8002C408': timer_count,
-    'func_8002C490': timer_count,
-    'func_8002C504': timer_count,
-    'func_8002C5B4': free_slots,
-    'func_8002C6C0': free_slots,
-    'func_8002C6E0': free_slots,
-    'func_8002C700': free_slots,
-    'GetMcdAssetPtr': asset_size,
-    'func_8002C944': load_texts,
+    'FrameLoopForever': forever,
+    'WaitForButtons': pad_wait,
+    'UpdateLoadingBar': bar,
+    'FrameTimerEvent': timer_cb,
+    'StartFrameTimerEvent': timer_count,
+    'EnableFrameTimerEvent': timer_count,
+    'DisableFrameTimerEvent': timer_count,
+    'FreeMessageSlots': free_slots,
+    'FreeMessageSlotsFromGeneration': free_slots,
+    'FreeMessageSlotsFromGeneration2': free_slots,
+    'FreeMessageSlotsIfLoaded': free_slots,
+    'GetMessageFileSize': asset_size,
+    'LoadMessageSlot': load_texts,
 }
 
 STACK_ARGS = {}

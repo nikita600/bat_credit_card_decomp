@@ -1,1 +1,3 @@
 // Overlay 3 symbols (none known yet)
+EmptyOverlay3Handler = 0x80010000; // type:func
+EmptyOverlay3Handler2 = 0x8001000C; // type:func

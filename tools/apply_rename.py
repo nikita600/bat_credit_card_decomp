@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DRY RUN ONLY: shows what applying docs/rename_map.tsv would change. It never writes to any file of the repository.
+"""Shows (default, dry run) or with --apply performs the renames of docs/rename_map.tsv.
 
 There is deliberately no --apply flag. When the real applier is written it will be a separate, reviewed change.
 
@@ -85,6 +85,7 @@ def main():
     ap = argparse.ArgumentParser(description='dry run of the rename map application (never writes)')
     ap.add_argument('-v', '--verbose', action='store_true')
     ap.add_argument('--file', help='show every occurrence in this file')
+    ap.add_argument('--apply', action='store_true', help='WRITE the renames (symbol_addrs, C, tools, port_verified)')
     ap.add_argument('--only', help='restrict to the renames of one module (main, ovl1..)')
     args = ap.parse_args()
     os.chdir(ROOT)
@@ -240,6 +241,85 @@ def main():
         print('    %5d  %-48s %s' % (n, f, kind))
     if len(rows_x) > 25 and not args.verbose:
         print('    ... %d more files (use -v)' % (len(rows_x) - 25))
+
+
+    # ---- 6. apply ---------------------------------------------------------------------------------------------
+    if args.apply:
+        if problems:
+            print('refusing to apply: problems found'); return 1
+        def write(path, text):
+            with open(path, 'w', encoding='utf8', newline='') as fh:
+                fh.write(text)
+        def raw(path):
+            with open(path, encoding='utf8', errors='surrogateescape', newline='') as fh:
+                return fh.read()
+        # symbol_addrs
+        for mod, f in sym_files.items():
+            rs = [r for r in renames if r['module'] == mod]
+            if not rs or not os.path.exists(f):
+                continue
+            text = raw(f); nl = '\r\n' if '\r\n' in text else '\n'
+            byold = {r['old_name']: r for r in rs}
+            out = []; done = set()
+            for ln in text.split(nl):
+                m = re.match(r'^(\s*)(\w+)(\s*=\s*0x[0-9A-Fa-f]+\s*;)(.*)$', ln)
+                if m and m.group(2) in byold:
+                    r = byold[m.group(2)]; done.add(r['old_name'])
+                    ln = m.group(1) + r['new_name'] + m.group(3) + m.group(4)
+                out.append(ln)
+            while out and out[-1] == '':
+                out.pop()
+            for r in rs:
+                if r['old_name'] in done or r['old_name'] in sym_lines[mod]:
+                    continue
+                if r['kind'] == 'type':
+                    continue
+                tail = ' // type:func' if r['kind'] == 'func' else ''
+                out.append('%s = %s;%s' % (r['new_name'], r['address'], tail))
+            write(f, nl.join(out) + nl)
+        # C sources
+        nfiles = 0
+        for f in c_files:
+            rel = f.replace(chr(92), '/'); mod = module_of(rel) or 'main'
+            text = raw(f); pieces = lex_c(text); res = []; last = 0
+            for kind, a, b in pieces:
+                seg = text[a:b]
+                if kind == 'string':
+                    if not re.search(r'(__asm__|asm)\s*\(\s*$', text[max(0, a - 20):a]):
+                        continue
+                    names = IDENT.findall(seg)
+                else:
+                    names = [seg] if kind == 'ident' else IDENT.findall(seg)
+                if not any(n in index for n in names):
+                    continue
+                def sub(mm):
+                    r = resolve(mm.group(0), mod)
+                    return r['new_name'] if isinstance(r, dict) else mm.group(0)
+                new = IDENT.sub(sub, seg) if kind != 'ident' else sub(re.match(r'.*', seg))
+                if new != seg:
+                    res.append((a, b, new))
+            if res:
+                parts = []; pos = 0
+                for a, b, new in res:
+                    parts.append(text[pos:a]); parts.append(new); pos = b
+                parts.append(text[pos:])
+                write(f, ''.join(parts)); nfiles += 1
+        print('applied: C files changed = %d' % nfiles)
+        # tools and port_verified: only names with a single row
+        uniq = {n: rs[0] for n, rs in index.items() if len(rs) == 1}
+        if uniq:
+            rx = re.compile(r'(?<![A-Za-z0-9_])(' + '|'.join(re.escape(x) for x in sorted(uniq, key=len, reverse=True)) + r')(?![A-Za-z0-9_])')
+            skip = {'tools/apply_rename.py', 'tools/rename_inventory.py'}
+            n2 = 0
+            for f in sorted(glob.glob('tools/*.py') + glob.glob('tools/*.sh') + ['docs/port_verified.txt']):
+                if f.replace(chr(92), '/') in skip:
+                    continue
+                text = raw(f)
+                new = rx.sub(lambda mm: uniq[mm.group(1)]['new_name'], text)
+                if new != text:
+                    write(f, new); n2 += 1
+            print('applied: tools/port_verified files changed = %d' % n2)
+        return 0
 
     # ---- verdict -----------------------------------------------------------------------------------------------
     print('\n[5] problems: %d' % len(problems))

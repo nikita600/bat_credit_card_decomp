@@ -50,7 +50,7 @@ void func_8009B6D0(int v)
 u8 func_8009B6E0(u8 lo, u8 hi)
 {
     u16 n = (u8)hi - (u8)lo + 1;
-    u16 r = func_8004F924();
+    u16 r = GetRandomNumber();
 
     return lo + (unsigned)r % (unsigned)n;
 }
@@ -79,7 +79,7 @@ void func_8009B74C(int idx_, int timer_, int rLo, int rHi, int gLo, int gHi, int
 
 // 0x8009B7B4
 /* Updates flash record `idx`: picks a random colour (grey 0x80 when the timer is 0) and, for record 0, fills the
- * screen with it through func_8002B258 while fills are left; counts the timer down. */
+ * screen with it through QueueFlatQuad while fills are left; counts the timer down. */
 void func_8009B7B4(u8 idx)
 {
     FlashRec *r = &D_800D080C[idx];
@@ -106,7 +106,7 @@ void func_8009B7B4(u8 idx)
                 col[0] = r->r;
                 col[1] = r->g;
                 col[2] = r->b;
-                func_8002B258(out, &rect, col, 0x800);
+                QueueFlatQuad(out, &rect, col, 0x800);
                 r->count--;
             }
         }
@@ -120,7 +120,7 @@ void func_8009B7B4(u8 idx)
 void func_8009B8D0(s16 x, s16 y, s16 val)
 {
     u16 sh = 0;
-    u16 *p = (u16 *)((u8 *)D_80069E18 + 0x9800) + x / 4 + y * 8;
+    u16 *p = (u16 *)((u8 *)LevelDataBase + 0x9800) + x / 4 + y * 8;
 
     switch (x & 3) {
     case 1: sh = 4; break;
@@ -135,10 +135,10 @@ void func_8009B8D0(s16 x, s16 y, s16 val)
  * + 0x9800, centres the view (D_800D2758 / D_800D275A) and uploads the buffer to VRAM. Always returns 2. */
 int func_8009B978(void)
 {
-    if (D_80069E18 != 0) {
+    if (LevelDataBase != 0) {
         Vec3 pos;
         u32 *scene;
-        u32 *map = (u32 *)D_80010000;
+        u32 *map = (u32 *)OverlayLoadArea;
         u16 *out;
         u32 cx, cz, px, pz;
         u16 n = 0;
@@ -148,13 +148,13 @@ int func_8009B978(void)
         u16 *tex;
         Rect rect;
 
-        D_80083FC8[0] = GetRCnt(0xF2000001);
-        D_80083FC8[1] = 0;
-        scene = (u32 *)D_800D26F8[0]->field38;
-        func_80032288(&pos);
+        RootCounterSamples[0] = GetRCnt(0xF2000001);
+        RootCounterSamples[1] = 0;
+        scene = (u32 *)CurrentScene[0]->field38;
+        GetCurrentLevelStartWorldPos(&pos);
         cx = (u32)pos.x >> 15;
         cz = (u32)pos.z >> 15;
-        out = (u16 *)((u8 *)D_80069E18 + 0x9800);
+        out = (u16 *)((u8 *)LevelDataBase + 0x9800);
         px = scene[0] >> 15;
         pz = scene[2] >> 15;
         for (row = 0; row < 0x20; row++) {
@@ -199,12 +199,12 @@ int func_8009B978(void)
         }
         D_800D2758 = 0xF - dx;
         D_800D275A = dz - 0xF;
-        tex = func_8003C940(6);
+        tex = GetTextureListA(6);
         rect.x = tex[0];
         rect.y = tex[1] + 0x20;
         rect.w = 8;
         rect.h = 0x20;
-        LoadImage(&rect, (u8 *)D_80069E18 + 0x9800);
+        LoadImage(&rect, (u8 *)LevelDataBase + 0x9800);
         DrawSync(0);
     }
     return 2;
@@ -256,18 +256,18 @@ void func_8009BCD0(Actor *a, int b, u8 *p)
         int r, scale, ofs;
         int s, c, t;
 
-        same = (u16)(func_800A28EC() ^ func_800321CC()) == 0;
+        same = (u16)(func_800A28EC() ^ GetCurrentLevelId()) == 0;
         ang = *(u16 *)(p + 0x12);
         rot[0] = 0;
         rot[1] = 0;
         rot[2] = 0;
-        tex = Texture_GetUnkOffset(6);
-        func_8002AE54(out, &D_800D08EC, tex + 0x4A0, D_800D08F4, 0x800);
+        tex = GetTextureOffset(6);
+        QueueTexturedQuad(out, &D_800D08EC, tex + 0x4A0, D_800D08F4, 0x800);
         s = D_800D2758;
-        c = D_80062C50[((s16)ang + 0x400) & 0xFFF];
+        c = SineTable[((s16)ang + 0x400) & 0xFFF];
         t = D_800D275A;
-        Gte_SetScreenOffset((s16)((((s * c + t * D_80062C50[ang & 0xFFF]) * 2) >> 12) + 0x10A),
-                            (s16)(0xB0 - (((t * c - s * D_80062C50[ang & 0xFFF]) * 2) >> 12)));
+        SetScreenOffset((s16)((((s * c + t * SineTable[ang & 0xFFF]) * 2) >> 12) + 0x10A),
+                            (s16)(0xB0 - (((t * c - s * SineTable[ang & 0xFFF]) * 2) >> 12)));
         r = 0xDC;
         rot[2] = (ang + 0x800) & 0xFFF;
         if (D_800D28C2 != 0 && (D_800D28C6 & 2) && same && D_800D28C2 >= 7) {
@@ -281,19 +281,19 @@ void func_8009BCD0(Actor *a, int b, u8 *p)
             ofs = 0x11;
             scale = 0x384;
         } else {
-            rot[2] = ang + func_8002E274(D_800D2758, D_800D275A) + 0x800;
+            rot[2] = ang + GetVectorAngle(D_800D2758, D_800D275A) + 0x800;
             ofs = 0x4A;
             scale = 0x400;
         }
-        func_8002A81C(out, rot, rgb, tex + (ofs << 4), scale, 0x100);
-        Gte_SetScreenOffset(0x10A, 0xB0);
+        DrawRotatedTexturedQuad(out, rot, rgb, tex + (ofs << 4), scale, 0x100);
+        SetScreenOffset(0x10A, 0xB0);
         rgb[0] = 0x46;
         rgb[1] = 0x46;
         rgb[2] = 0x46;
         rot[2] = (ang + 0x800) & 0xFFF;
-        func_8002A81C(out, rot, rgb, tex + 0x40, 0x1000, 0x100);
+        DrawRotatedTexturedQuad(out, rot, rgb, tex + 0x40, 0x1000, 0x100);
         prim = out[0];
-        func_8002D67C();
+        SetDefaultScreenOffset();
         if (prim != 0) {
             prim[7] |= 2;
         }
@@ -306,14 +306,14 @@ void func_8009BCD0(Actor *a, int b, u8 *p)
 void func_8009BFB4(int count, int base)
 {
     int i = 0;
-    u8 *tex = Texture_GetUnkOffset(2);
+    u8 *tex = GetTextureOffset(2);
     void *out[2];
     s16 n = count;
 
     tex += (s16)base * 16;
     if (n > 0) {
         do {
-            func_8002B3A4(out, (s16)(i * 4 + 0x5A), 0x24, (const TexRect *)tex, D_80069DEC, 0);
+            QueueTexturedQuadAt(out, (s16)(i * 4 + 0x5A), 0x24, (const TexRect *)tex, D_80069DEC, 0);
             i = (s16)(i + 1);
         } while (i < n);
     }
@@ -338,8 +338,8 @@ void func_8009C068(int slot, int blend, u8 *pics, u8 *colA, u8 *colB)
         prim = (u8 *)D_8006A098;
         D_8006A098 = (u32)(prim + 0x28);
         D_80069FC8++;
-        idx = D_800D28C8[0] & 3;
-        if (D_800D28C3[0] == 2) {
+        idx = EffectModeBits[0] & 3;
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
         rec = pics + D_800D0794[idx] * 16;
@@ -358,8 +358,8 @@ void func_8009C068(int slot, int blend, u8 *pics, u8 *colA, u8 *colB)
 
         box = &D_800D080C[(s16)slot];
         sel = (s16 *)((u8 *)D_800D0734 + (s16)slot * 12);
-        idx = D_800D28C8[0] & 3;
-        if (D_800D28C3[0] == 2) {
+        idx = EffectModeBits[0] & 3;
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
         rec = pics + sel[idx] * 16;
@@ -395,7 +395,7 @@ void func_8009C068(int slot, int blend, u8 *pics, u8 *colA, u8 *colB)
 // 0x8009C3DC
 /* Takes a 0x28 byte textured quad (4 vertices of 8 bytes) from the primitive buffer if 0xA8 bytes are free and fills
  * its vertex coordinates and the two texture words from the 16 byte picture record base + 16 * D_800D0794[frame]
- * (frame = D_800D28C8 & 3, +3 on level 2). *out gets the primitive or NULL; returns `out`. */
+ * (frame = EffectModeBits & 3, +3 on level 2). *out gets the primitive or NULL; returns `out`. */
 void **func_8009C3DC(void **out, u8 *base)
 {
     u8 *prim = 0;
@@ -408,8 +408,8 @@ void **func_8009C3DC(void **out, u8 *base)
         prim = (u8 *)D_8006A098;
         D_8006A098 = (u32)(prim + 0x28);
         D_80069FC8++;
-        idx = D_800D28C8[0] & 3;
-        if (D_800D28C3[0] == 2) {
+        idx = EffectModeBits[0] & 3;
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
         rec = base + D_800D0794[idx] * 16;
@@ -445,8 +445,8 @@ void func_8009C510(FlashRec *box, int value, u8 *pics, int flag)
     int lit = 0x78;
     u8 *prim;
 
-    idx = D_800D28C8[0] & 3;
-    if (D_800D28C3[0] == 2) {
+    idx = EffectModeBits[0] & 3;
+    if (AreaVariant[0] == 2) {
         idx += 3;
     }
     rec = pics + D_800D074C[idx] * 16;
@@ -532,7 +532,7 @@ void func_8009C8B0(int x, int y)
     m = D_800D28C5;
     digit[3] = m / 10;
     digit[4] = m - (m / 10) * 10;
-    tex = Texture_GetUnkOffset(7);
+    tex = GetTextureOffset(7);
     for (i = 0; i < 5; i++) {
         if (digit[i] >= 0) {
             int dx = D_800D08F8[i];
@@ -540,7 +540,7 @@ void func_8009C8B0(int x, int y)
             if (digit[i] == 1) {
                 dx += 3;
             }
-            func_8002ACD8((s16)(x + dx), (s16)(y + 6), (const TexRect *)(tex + digit[i] * 16 + 0xF0));
+            DrawTexturedSpriteDefaultColour((s16)(x + dx), (s16)(y + 6), (const TexRect *)(tex + digit[i] * 16 + 0xF0));
         }
     }
 }
@@ -553,10 +553,10 @@ void func_8009CA20(int v)
 }
 
 // 0x8009CA30
-/* Sets D_800D0724 to the value, or to -1 on the levels 2 and 9 (D_800D28C7). */
+/* Sets D_800D0724 to the value, or to -1 on the levels 2 and 9 (CurrentLevelNumber). */
 void func_8009CA30(int v)
 {
-    u8 lvl = D_800D28C7[0];
+    u8 lvl = CurrentLevelNumber[0];
 
     if (lvl == 2 || lvl == 9) {
         D_800D0724 = -1;
@@ -574,21 +574,21 @@ void func_8009CA70(u8 *pics)
     int idx;
 
     if (D_800D0720 != -1) {
-        idx = D_800D28C8[0] & 3;
-        if (D_800D28C3[0] == 2) {
+        idx = EffectModeBits[0] & 3;
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
-        func_8002B3A4(out, 0x13, 0x14, (const TexRect *)(pics + D_800D0800[idx] * 16 + D_800D0720 * 16), D_80069DEC, 0);
+        QueueTexturedQuadAt(out, 0x13, 0x14, (const TexRect *)(pics + D_800D0800[idx] * 16 + D_800D0720 * 16), D_80069DEC, 0);
     }
     if (D_800D0724 != -1) {
         u8 *rec;
 
-        idx = D_800D28C8[0] & 3;
-        if (D_800D28C3[0] == 2) {
+        idx = EffectModeBits[0] & 3;
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
         rec = pics + D_800D0800[idx] * 16 + D_800D0724 * 16;
-        func_8002B3A4(out, 0x12C - (rec[4] - rec[0]), 0x14, (const TexRect *)rec, D_80069DEC, 0);
+        QueueTexturedQuadAt(out, 0x12C - (rec[4] - rec[0]), 0x14, (const TexRect *)rec, D_80069DEC, 0);
     }
 }
 
@@ -605,12 +605,12 @@ void func_8009CBC0(u8 *pics, int x, int y)
     do {
         FlashRec *box = &D_800D080C[(s16)i];
         s16 *sel = (s16 *)((u8 *)D_800D0734 + (s16)i * 12);
-        int idx = D_800D28C8[0] & 3;
+        int idx = EffectModeBits[0] & 3;
 
-        if (D_800D28C3[0] == 2) {
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
-        func_8002B3A4(out, (s16)(box->x + x), (s16)(box->y + y), (const TexRect *)(pics + sel[idx] * 16), (const u8 *)box, box->flags);
+        QueueTexturedQuadAt(out, (s16)(box->x + x), (s16)(box->y + y), (const TexRect *)(pics + sel[idx] * 16), (const u8 *)box, box->flags);
         i = (s16)(i + 1);
     } while (i < 7);
 }
@@ -621,13 +621,13 @@ void func_8009CD04(const void *str)
 {
     Rect r;
 
-    func_8003DD44(0xFF, str, &r);
-    Text_Draw(0xFF, (s16)(0xA0 - r.w / 2), 0x1A - (D_800D275E * 250) / ONE, str);
+    MeasureText(0xFF, str, &r);
+    DrawText(0xFF, (s16)(0xA0 - r.w / 2), 0x1A - (D_800D275E * 250) / ONE, str);
 }
 
 // 0x8009CDA0
 /* Slide-in of the HUD frames: three frames in a column (x = 36 + 62 * i, y = 59 + 16 * i - slide) and two more, all
- * moved by the scroll phase D_800D275E * 250 / ONE through func_800C007C. */
+ * moved by the scroll phase D_800D275E * 250 / ONE through DrawModelAsPicture. */
 void func_8009CDA0(void)
 {
     int x = 0x24;
@@ -635,12 +635,12 @@ void func_8009CDA0(void)
     int i;
 
     for (i = 0; i < 3; i++) {
-        func_800C007C(0x9B, (s16)x, (s16)y, 5);
+        DrawModelAsPicture(0x9B, (s16)x, (s16)y, 5);
         x += 0x3E;
         y += 0x10;
     }
-    func_800C007C(0x9C, (D_800D275E * 250) / ONE + 0x1C, 0x2E, 5);
-    func_800C007C(0x76, 0x64, (D_800D275E * 250) / ONE + 0x16, 5);
+    DrawModelAsPicture(0x9C, (D_800D275E * 250) / ONE + 0x1C, 0x2E, 5);
+    DrawModelAsPicture(0x76, 0x64, (D_800D275E * 250) / ONE + 0x16, 5);
 }
 
 // 0x8009CEC0
@@ -679,42 +679,42 @@ void func_8009CEC0(u8 *pics)
             base = 0;
             break;
         case 3:
-            if (D_800D28C3[0] == 1) {
-                val = D_800D28C3[0x54];
+            if (AreaVariant[0] == 1) {
+                val = AreaVariant[0x54];
                 pic = 0x5D;
                 rgb = D_800D0900;
                 base = 6;
-            } else if (D_800D28C3[0] == 2) {
-                val = D_800D28C3[0x65];
+            } else if (AreaVariant[0] == 2) {
+                val = AreaVariant[0x65];
                 pic = 0x5C;
                 base = 4;
             } else {
-                val = D_800D28C3[0x61];
+                val = AreaVariant[0x61];
                 pic = 0x5A;
                 base = 4;
             }
             break;
         case 4:
-            if (D_800D28C3[0] == 1) {
-                val = D_800D28C3[0x62];
+            if (AreaVariant[0] == 1) {
+                val = AreaVariant[0x62];
                 pic = 0x5D;
                 rgb = D_800D0904;
                 base = 6;
-            } else if (D_800D28C3[0] == 2) {
-                val = D_800D28C3[0x6C];
+            } else if (AreaVariant[0] == 2) {
+                val = AreaVariant[0x6C];
                 pic = 0x57;
                 base = 4;
             } else {
-                val = D_800D28C3[0x60];
+                val = AreaVariant[0x60];
                 pic = 0x5B;
                 base = 5;
             }
             break;
         }
         y = (s16)(i * 30 + 0x40);
-        func_8002AD14(out, (s16)(slide + base + 0xFA), y, (const TexRect *)(pics + pic * 16), rgb);
+        QueueSpriteQuad(out, (s16)(slide + base + 0xFA), y, (const TexRect *)(pics + pic * 16), rgb);
         sprintf(buf, D_8008D3DC, val);
-        Text_Draw(1, (s16)(slide + 0x118), y, buf);
+        DrawText(1, (s16)(slide + 0x118), y, buf);
     }
 }
 
@@ -727,17 +727,17 @@ void func_8009D0E8(u8 *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y)
     u8 *tex;
     u16 i;
     u16 whole, part;
-    int idx = D_800D28C8[0] & 3;
+    int idx = EffectModeBits[0] & 3;
     int pass;
     void *out0[2];
     void *out1[2];
 
-    if (D_800D28C3[0] == 2) {
+    if (AreaVariant[0] == 2) {
         idx += 3;
     }
     tex = pics + D_800D07A0[idx] * 16;
     for (i = 0; i < 10; i++) {
-        func_8002B3A4(out0, (s16)x, (s16)(y - (i * 9 - 0x5A)), (const TexRect *)tex, D_800D0908, 0x800);
+        QueueTexturedQuadAt(out0, (s16)x, (s16)(y - (i * 9 - 0x5A)), (const TexRect *)tex, D_800D0908, 0x800);
     }
     for (pass = 0; pass < 2; pass++) {
         u16 v = pass == 0 ? v1 : v2;
@@ -747,11 +747,11 @@ void func_8009D0E8(u8 *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y)
         i = 0;
         if (whole != 0) {
             for (i = 0; i < whole; i++) {
-                func_8002B3A4(out1, (s16)x, (s16)(y - (i * 9 - 0x5A)), (const TexRect *)(tex + 0x10), rgb, 0x800);
+                QueueTexturedQuadAt(out1, (s16)x, (s16)(y - (i * 9 - 0x5A)), (const TexRect *)(tex + 0x10), rgb, 0x800);
             }
         }
         if (part != 0) {
-            func_8002B3A4(out1, (s16)x, (s16)(y - (i * 9 - 0x5A)), (const TexRect *)(tex - ((part << 4) - 0x60)), rgb, 0x800);
+            QueueTexturedQuadAt(out1, (s16)x, (s16)(y - (i * 9 - 0x5A)), (const TexRect *)(tex - ((part << 4) - 0x60)), rgb, 0x800);
         }
     }
 }
@@ -827,8 +827,8 @@ void func_8009D494(u8 *pics, Actor *a)
  * primitive buffer is full. */
 void func_8009D6F8(void)
 {
-    u8 *pics = Texture_GetUnkOffset(5);
-    u8 *icon = (u8 *)Texture_GetUnkOffset(6) + 0x170;
+    u8 *pics = GetTextureOffset(5);
+    u8 *icon = (u8 *)GetTextureOffset(6) + 0x170;
     int wd = icon[4] - icon[0];
     int ht = icon[9] - icon[1];
     int i;
@@ -850,9 +850,9 @@ void func_8009D6F8(void)
         prim = (u8 *)D_8006A098;
         D_8006A098 = (u32)(prim + 0x28);
         D_80069FC8++;
-        idx = D_800D28C8[0] & 3;
+        idx = EffectModeBits[0] & 3;
         sel = (s16 *)((u8 *)D_800D0734 + D_800D090C[i] * 12);
-        if (D_800D28C3[0] == 2) {
+        if (AreaVariant[0] == 2) {
             idx += 3;
         }
         rec = pics + sel[idx] * 16;
@@ -902,9 +902,9 @@ void func_8009D9CC(u8 *pics, int x, int y, u16 scale)
     void *out0[2];
     void *out1[2];
     u8 *tex;
-    int idx = D_800D28C8[0] & 3;
+    int idx = EffectModeBits[0] & 3;
 
-    if (D_800D28C3[0] == 2) {
+    if (AreaVariant[0] == 2) {
         idx += 3;
     }
     tex = pics + D_800D0788[idx] * 16;
@@ -913,12 +913,12 @@ void func_8009D9CC(u8 *pics, int x, int y, u16 scale)
     r.w = tex[4] - tex[0];
     r.h = ((tex[9] - tex[1]) * (u16)scale) >> 12;
     if (D_800D28C2 != 0 && (D_800D28C6 & 2)) {
-        func_8002AE54(out0, &r, tex + 0x10, D_80069DEC, 0x800);
+        QueueTexturedQuad(out0, &r, tex + 0x10, D_80069DEC, 0x800);
         if (D_800D28C2 < 2) {
-            func_8004209C(0x16);
+            PlaySoundFlat(0x16);
         }
     }
-    func_8002AE54(out1, &r, tex, D_80069DEC, 0);
+    QueueTexturedQuad(out1, &r, tex, D_80069DEC, 0);
 }
 
 // 0x8009DAFC
@@ -948,9 +948,9 @@ void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c)
     }
     func_8009B7B4(0);
     func_8009B7B4(1);
-    tex6 = (u8 *)Texture_GetUnkOffset(6);
+    tex6 = (u8 *)GetTextureOffset(6);
     fp = tex6 + 0x500;
-    s4 = (u8 *)Texture_GetUnkOffset(5);
+    s4 = (u8 *)GetTextureOffset(5);
     s6 = (u8 *)a->def;
     if (!(a->f58 & 4)) {
         func_8009BFB4(s6[0x22], 0xDA);
@@ -961,16 +961,16 @@ void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c)
         u8 *rec = (u8 *)&D_800D080C[i];
 
         row = (u8 *)D_800D0734 + i * 12;
-        idx = D_800D28C3[0] == 2 ? (D_800D28C8[0] & 3) + 3 : (D_800D28C8[0] & 3);
-        func_8002B3A4(&o[0], (s16)FLD16(rec, 4), (s16)FLD16(rec, 6), (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), rec,
+        idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
+        QueueTexturedQuadAt(&o[0], (s16)FLD16(rec, 4), (s16)FLD16(rec, 6), (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), rec,
                       FLD16(rec, 8));
     }
     if (D_800D3E30 > 0) {
         u8 *rec = (u8 *)&D_800D080C[4];
 
         row = (u8 *)D_800D0734 + i * 12;
-        idx = D_800D28C3[0] == 2 ? (D_800D28C8[0] & 3) + 3 : (D_800D28C8[0] & 3);
-        func_8002B3A4(&o[2], (s16)FLD16(rec, 4), (s16)FLD16(rec, 6), (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), rec,
+        idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
+        QueueTexturedQuadAt(&o[2], (s16)FLD16(rec, 4), (s16)FLD16(rec, 6), (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), rec,
                       FLD16(rec, 8));
     }
     func_8009D494(s4, a);
@@ -1044,9 +1044,9 @@ void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c)
     func_800A033C();
     func_8009CA70(s4);
     if ((a->f58 & 0x44) == 0x40) {
-        func_8002B3A4(&o[2], 0x98, 0x70, (const TexRect *)fp, (u8 *)D_800D080C, 0x800);
+        QueueTexturedQuadAt(&o[2], 0x98, 0x70, (const TexRect *)fp, (u8 *)D_800D080C, 0x800);
     }
-    lv = D_800D28C7[0];
+    lv = CurrentLevelNumber[0];
     if (lv == 0 || (u32)(lv - 0x10) < 2) {
         if (a->f58 & 4) {
             u16 s0x = D_800D08D8;
@@ -1054,22 +1054,22 @@ void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c)
             int x0, y0, x1, y1;
             u8 *tile;
 
-            idx = D_800D28C3[0] == 2 ? (D_800D28C8[0] & 3) + 3 : (D_800D28C8[0] & 3);
+            idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
             tile = s4 + (D_800D07AC[idx] << 4);
             x0 = (s16)s0x;
             y0 = (s16)s7y;
-            func_8002B3A4(&o[2], x0, y0, (const TexRect *)tile, D_800D08D4, 0x800);
+            QueueTexturedQuadAt(&o[2], x0, y0, (const TexRect *)tile, D_800D08D4, 0x800);
             x1 = (s16)(s0x + 0x26);
-            func_8002B3A4(&o[4], x1, y0, (const TexRect *)tile, D_800D08D4, 0x4800);
+            QueueTexturedQuadAt(&o[4], x1, y0, (const TexRect *)tile, D_800D08D4, 0x4800);
             y1 = (s16)(s7y + 0x26);
-            func_8002B3A4(&o[6], x1, y1, (const TexRect *)tile, D_800D08D4, 0x6800);
-            func_8002B3A4(&o[8], x0, y1, (const TexRect *)tile, D_800D08D4, 0x2800);
+            QueueTexturedQuadAt(&o[6], x1, y1, (const TexRect *)tile, D_800D08D4, 0x6800);
+            QueueTexturedQuadAt(&o[8], x0, y1, (const TexRect *)tile, D_800D08D4, 0x2800);
         }
         func_8009BCD0(a, (int)slot, (u8 *)c);
     }
-    if (Core_Flags & 1) {
-        tex6 = (u8 *)Texture_GetUnkOffset(6);
-        func_8002B3A4(&o[2], 0x48, 0x29, (const TexRect *)(tex6 + 0x390), D_80069DEC, 0x800);
+    if (GameFlags & 1) {
+        tex6 = (u8 *)GetTextureOffset(6);
+        QueueTexturedQuadAt(&o[2], 0x48, 0x29, (const TexRect *)(tex6 + 0x390), D_80069DEC, 0x800);
     }
     s0 = 0xE;
     if (!(a->f58 & 4)) {
@@ -1088,8 +1088,8 @@ void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c)
         }
         col = (D_800D274B & 1) ? D_800D0914 : D_80069DEC;
         row = (u8 *)D_800D0734 + s0 * 12;
-        idx = D_800D28C3[0] == 2 ? (D_800D28C8[0] & 3) + 3 : (D_800D28C8[0] & 3);
-        func_8002B3A4(&o[2], 0x30, 0x2B, (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), col, 0);
+        idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
+        QueueTexturedQuadAt(&o[2], 0x30, 0x2B, (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), col, 0);
         s0 = 0xD;
         if (!(a->f58 & 2)) {
             u32 m2 = a->f58 & 0x2020;
@@ -1109,17 +1109,17 @@ void func_8009DAFC(Actor *a, FileSlot *slot, Actor *c)
     }
     col = (D_800D2749 & 1) ? D_800D0914 : D_80069DEC;
     row = (u8 *)D_800D0734 + s0 * 12;
-    idx = D_800D28C3[0] == 2 ? (D_800D28C8[0] & 3) + 3 : (D_800D28C8[0] & 3);
-    func_8002B3A4(&o[2], 0x18, 0x27, (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), col, 0);
+    idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
+    QueueTexturedQuadAt(&o[2], 0x18, 0x27, (const TexRect *)(s4 + (((s16 *)row)[idx] << 4)), col, 0);
 }
 
 // 0x8009E4D8
 /* Draws the gadget carousel of a HUD pane: first the large model of the selected item (matrix from the spinning angles
- * D_800D3DB8, scaled by 0x5DC, drawn with func_8003B5C0 at x = 160 sliding with the panel phase D_800D275E), then every
+ * D_800D3DB8, scaled by 0x5DC, drawn with DrawModelAtScreenPos at x = 160 sliding with the panel phase D_800D275E), then every
  * shown item (flag bit 0) on an ellipse around it: the position on the ring comes from the angle step 0x1000 / pane delay
  * and the scroll position (pane f22), the size and the colour blend between the two colour sets from the depth (cosine),
  * the selected item (fp == 0) is drawn white (0xE6), items with flag bit 1 red; items with flag 0x1000 are drawn through
- * func_8003B5C0, the others as a model through func_8002A81C. */
+ * DrawModelAtScreenPos, the others as a model through DrawRotatedTexturedQuad. */
 void func_8009E4D8(HudPane *pane)
 {
     s16 rot[3] = {0x200, 0x200, 0x7CE};
@@ -1148,7 +1148,7 @@ void func_8009E4D8(HudPane *pane)
     s4 = (((s16)step * (s16)pane->f22) / 256) & 0xFFF;
     s3 = pane->selw >> 8;
     s2 = (HudItem *)((u8 *)pane->items + s3 * 0x1C);
-    func_8002E494(&D_800D3DB8, &m);
+    BuildRotationMatrix(&D_800D3DB8, &m);
     m.t[2] = 0x100;
     m.t[0] = 0;
     m.t[1] = 0;
@@ -1156,7 +1156,7 @@ void func_8009E4D8(HudPane *pane)
     scale[1] = 0x5DC;
     scale[2] = 0x5DC;
     ScaleMatrixL(&m, scale);
-    func_8003B5C0(0xA0, (D_800D275E * 250) / ONE + 0x5D, s2->f04, &m, colA, 0);
+    DrawModelAtScreenPos(0xA0, (D_800D275E * 250) / ONE + 0x5D, s2->f04, &m, colA, 0);
     if (pane->count == 0) {
         return;
     }
@@ -1165,8 +1165,8 @@ void func_8009E4D8(HudPane *pane)
     do {
         s2 = (HudItem *)((u8 *)pane->items + s3 * 0x1C);
         if (s2->flags & 1) {
-            int cosv = D_80062C50[(s4 + 0x400) & 0xFFF];
-            int sinv = D_80062C50[s4];
+            int cosv = SineTable[(s4 + 0x400) & 0xFFF];
+            int sinv = SineTable[s4];
             int s0 = ONE - (cosv + ONE) / 2;
             int x = (sinv * 120) / ONE;
             int y = (cosv * 50) / ONE;
@@ -1194,7 +1194,7 @@ void func_8009E4D8(HudPane *pane)
             }
             s0 = (s16)s0;
             LoadAverage12(vec28, vec18, ONE - s0, s0, scale);
-            func_8002E494(rot, &m);
+            BuildRotationMatrix(rot, &m);
             m.t[0] = 0;
             m.t[1] = 0;
             m.t[2] = s0 / 16 + 0x100;
@@ -1205,12 +1205,12 @@ void func_8009E4D8(HudPane *pane)
                 colC[2] = 0;
             }
             if (s2->flags & 0x1000) {
-                func_8003B5C0((s16)(s5 + 0xA0), (s16)(s1 + 0x8E), s2->f04, &m, colC, 0);
+                DrawModelAtScreenPos((s16)(s5 + 0xA0), (s16)(s1 + 0x8E), s2->f04, &m, colC, 0);
             } else {
-                Gte_SetScreenOffset((s16)(s5 + 0xA0), (s16)(s1 + 0x8E));
-                v = (int)Texture_GetUnkOffset(6);
-                func_8002A81C(out, &D_800D3DB8, colC, (const u8 *)(v + (s2->f04 << 4)), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
-                func_8002D67C();
+                SetScreenOffset((s16)(s5 + 0xA0), (s16)(s1 + 0x8E));
+                v = (int)GetTextureOffset(6);
+                DrawRotatedTexturedQuad(out, &D_800D3DB8, colC, (const u8 *)(v + (s2->f04 << 4)), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
+                SetDefaultScreenOffset();
             }
             s4 = (s4 + (u16)step) & 0xFFF;
         }
@@ -1234,7 +1234,7 @@ void func_8009EA08(int a, int b, HudItem *it)
 
         it->f18++;
         sprintf(buf, D_8008D3F8, D_80071DB8[it->text], D_80071FC4, v);
-        Text_Draw(0xFF, 0x60, (D_800D275E * 250) / ONE + 0x94, buf);
+        DrawText(0xFF, 0x60, (D_800D275E * 250) / ONE + 0x94, buf);
     }
 }
 
@@ -1255,7 +1255,7 @@ void func_8009EAB4(int a, int b, HudItem *it)
             arg = (u32)empty;
         }
         sprintf(buf, D_8008D404, D_80071DB8[it->text], arg);
-        Text_Draw(0xFF, 0x60, (D_800D275E * 250) / ONE + 0x94, buf);
+        DrawText(0xFF, 0x60, (D_800D275E * 250) / ONE + 0x94, buf);
     }
 }
 
@@ -1343,7 +1343,7 @@ void func_8009ECCC(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
  * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
 void func_8009ED34(void)
 {
-    u8 *p = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    u8 *p = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
     u16 i = 0;
     u32 sel = 1 << p[0x27];
 
@@ -1364,10 +1364,10 @@ void func_8009ED34(void)
 }
 
 // 0x8009EE1C
-/* Calls func_8003EAAC on the pane, clears D_800D2752 and the halfword at +0x22 of the pane. */
+/* Calls SelectFirstListEntry on the pane, clears D_800D2752 and the halfword at +0x22 of the pane. */
 void func_8009EE1C(u8 *a)
 {
-    func_8003EAAC(a);
+    SelectFirstListEntry(a);
     D_800D2752 = 0;
     *(u16 *)(a + 0x22) = 0;
 }
@@ -1378,22 +1378,22 @@ void func_8009EE1C(u8 *a)
 void func_8009EE50(int sel_)
 {
     s16 sel = sel_;
-    u8 *tex = Texture_GetUnkOffset(7);
+    u8 *tex = GetTextureOffset(7);
     int ofs = (D_800D275E * 250) / ONE;
     void *o[6];
     s16 *e;
 
     if (sel != -1) {
         e = D_800D0918 + sel * 3;
-        func_8002B3A4(&o[0], 0x16, ofs + 0xD8, (const TexRect *)(tex + 0xD20), D_80069DEC, 0);
-        Text_Draw(0xFF, 0x26, ofs + 0xD9, D_80071DB8[e[0]]);
-        func_8002B3A4(&o[2], 0x6D, ofs + 0xD8, (const TexRect *)(tex + 0xD40), D_80069DEC, 0);
-        Text_Draw(0xFF, 0x7D, ofs + 0xD9, D_80071DB8[e[1]]);
-        func_8002B3A4(&o[4], 0xC4, ofs + 0xD8, (const TexRect *)(tex + 0xCE0), D_80069DEC, 0);
-        Text_Draw(0xFF, 0xD4, ofs + 0xD9, D_80071DB8[e[2]]);
+        QueueTexturedQuadAt(&o[0], 0x16, ofs + 0xD8, (const TexRect *)(tex + 0xD20), D_80069DEC, 0);
+        DrawText(0xFF, 0x26, ofs + 0xD9, D_80071DB8[e[0]]);
+        QueueTexturedQuadAt(&o[2], 0x6D, ofs + 0xD8, (const TexRect *)(tex + 0xD40), D_80069DEC, 0);
+        DrawText(0xFF, 0x7D, ofs + 0xD9, D_80071DB8[e[1]]);
+        QueueTexturedQuadAt(&o[4], 0xC4, ofs + 0xD8, (const TexRect *)(tex + 0xCE0), D_80069DEC, 0);
+        DrawText(0xFF, 0xD4, ofs + 0xD9, D_80071DB8[e[2]]);
     }
     D_800D0930.y = (D_800D275E * 250) / ONE + 0xD6;
-    func_8002AE54(&o[2], &D_800D0930, (u8 *)Texture_GetUnkOffset(6) + 0x170, D_800D0938, 0x800);
+    QueueTexturedQuad(&o[2], &D_800D0930, (u8 *)GetTextureOffset(6) + 0x170, D_800D0938, 0x800);
 }
 
 // 0x8009F03C
@@ -1402,7 +1402,7 @@ void func_8009EE50(int sel_)
  * everything slides with the panel phase D_800D275E. */
 void func_8009F03C(void)
 {
-    u8 *inv = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    u8 *inv = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
     int x = 0x28;
     int y = 0x36;
     u16 i = 0;
@@ -1410,7 +1410,7 @@ void func_8009F03C(void)
 
     func_8009CD04(D_80071FD8);
     func_8009CDA0();
-    pics = Texture_GetUnkOffset(5);
+    pics = GetTextureOffset(5);
     do {
         u16 a, b;
         HudLine *ln;
@@ -1430,8 +1430,8 @@ void func_8009F03C(void)
         ln = &D_800D093C[i];
         func_8009D0E8(pics, ln->rgb, a, b, sx, (s16)(y + (D_800D275E * 250) / ONE));
         func_8009D0E8(pics, ln->rgb, a, b, sx, (s16)(y + (D_800D275E * 250) / ONE));
-        Text_Draw(0xFF, (s16)(x - ((D_800D275E * 250) / ONE - 0x14)), (s16)(y + 0xD), D_80071DB8[ln->text]);
-        func_8003DE98(1, (s16)(x - (D_800D275E * 250) / ONE), (s16)(y + 0x66), 0, D_8008D3DC, b);
+        DrawText(0xFF, (s16)(x - ((D_800D275E * 250) / ONE - 0x14)), (s16)(y + 0xD), D_80071DB8[ln->text]);
+        DrawFormattedText(1, (s16)(x - (D_800D275E * 250) / ONE), (s16)(y + 0x66), 0, D_8008D3DC, b);
         x += 0x3E;
         i++;
         y += 0x10;
@@ -1439,12 +1439,12 @@ void func_8009F03C(void)
     func_8009CBC0(pics, 0xF9, 0x16 - (D_800D275E * 250) / ONE);
     func_8009EE50(2);
     func_8009D9CC(pics, 0x12, 0x16 - (D_800D275E * 250) / ONE, 0x999);
-    func_8009CEC0(Texture_GetUnkOffset(6));
+    func_8009CEC0(GetTextureOffset(6));
 }
 
 // 0x8009F348
 /* Key repeat step of a pane: counts the delay in f20 down; at 0 the delay is reloaded with 15 and, unless bit 4 of
- * D_800D2A90 is set, func_800A2A68(0x3C) is called until D_800D28C5 changes, then func_800424E8. */
+ * D_800D2A90 is set, func_800A2A68(0x3C) is called until D_800D28C5 changes, then PlayEffectSound14. */
 void func_8009F348(void *a0, HudPane *pane)
 {
     if (pane->f20 > 0) {
@@ -1458,7 +1458,7 @@ void func_8009F348(void *a0, HudPane *pane)
             do {
                 func_800A2A68(0x3C);
             } while (old == D_800D28C5);
-            func_800424E8();
+            PlayEffectSound14();
         }
     }
 }
@@ -1472,11 +1472,11 @@ void func_8009F3CC(void *a0, HudPane *pane)
 
 // 0x8009F3D4
 /* Per frame update of a pane: adds the scroll steps D_800D2750 / D_800D2752 to the sums, moves the scroll position and, when it
- * leaves the +-0x100 range, passes the selection to the previous / next item (func_8003EA20 / func_8003E994) and clears the
- * step; then draws the panel (func_800C007C at the slid position) and the pane contents. */
+ * leaves the +-0x100 range, passes the selection to the previous / next item (SelectNextListEntry / SelectPreviousListEntry) and clears the
+ * step; then draws the panel (DrawModelAsPicture at the slid position) and the pane contents. */
 void func_8009F3D4(HudPane *pane)
 {
-    Texture_GetUnkOffset(6);
+    GetTextureOffset(6);
     pane->f1A += D_800D2750;
     pane->f1C += D_800D2752;
     if (D_800D2752 != 0) {
@@ -1486,17 +1486,17 @@ void func_8009F3D4(HudPane *pane)
         if ((u16)(pane->f22 + 0xFF) >= 0x1FF) {
             pane->f22 = 0;
             if (D_800D2752 < 0) {
-                func_8003EA20(it, pane);
+                SelectNextListEntry(it, pane);
             } else {
-                func_8003E994(it, pane);
+                SelectPreviousListEntry(it, pane);
             }
             D_800D2752 = 0;
             pane->items[pane->selw >> 8].f18 = 0;
         }
     }
-    D_8006A08C += 0x28;
-    func_800C007C(0x9E, 0x55, (D_800D275E * 250) / ONE + 0x16, 0);
-    D_8006A08C -= 0x28;
+    CurrentOrderingTable += 0x28;
+    DrawModelAsPicture(0x9E, 0x55, (D_800D275E * 250) / ONE + 0x16, 0);
+    CurrentOrderingTable -= 0x28;
     func_8009E4D8(pane);
 }
 
@@ -1519,17 +1519,17 @@ void func_8009F580(void)
 }
 
 // 0x8009F5B8
-/* Asks func_800C0C80 for a scroll step towards the previous item from the pane's position and stores it in D_800D2752. */
+/* Asks GetCursorStep for a scroll step towards the previous item from the pane's position and stores it in D_800D2752. */
 void func_8009F5B8(void *a0, HudPane *pane)
 {
-    D_800D2752 = func_800C0C80(-1, pane->f22);
+    D_800D2752 = GetCursorStep(-1, pane->f22);
 }
 
 // 0x8009F5E4
 /* Same towards the next item. */
 void func_8009F5E4(void *a0, HudPane *pane)
 {
-    D_800D2752 = func_800C0C80(1, pane->f22);
+    D_800D2752 = GetCursorStep(1, pane->f22);
 }
 
 // 0x8009F610
@@ -1537,7 +1537,7 @@ void func_8009F5E4(void *a0, HudPane *pane)
  * byte 0x27 of the inventory block. */
 void func_8009F610(HudItem *it)
 {
-    u8 *inv = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    u8 *inv = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
     HudMenu *m = &D_800D0238;
     u16 k = 0;
 
@@ -1561,9 +1561,9 @@ void func_8009F610(HudItem *it)
 /* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
 void func_8009F6A8(HudItem *it)
 {
-    u8 *inv = (u8 *)*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x64);
+    u8 *inv = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
 
-    func_8003EC6C();
+    ToggleMenuFlag();
     if (*(s16 *)(inv + 0x24) == 0) {
         *(u32 *)(inv + 0x34) ^= 1 << it->f14;
     } else {
@@ -1572,20 +1572,20 @@ void func_8009F6A8(HudItem *it)
 }
 
 // 0x8009F728
-/* Leaves the gadget screen: closes the pane, restores the main loop state from D_8006A074 and calls func_80031D1C. */
+/* Leaves the gadget screen: closes the pane, restores the main loop state from D_8006A074 and calls QueueOverlayCallbackSlot. */
 void func_8009F728(void)
 {
-    func_80044460();
-    func_8003EC60();
-    Core_State = D_8006A074;
-    func_80031D1C();
+    DisableStickAsDpad();
+    ClearMenuStack();
+    GameState = D_8006A074;
+    QueueOverlayCallbackSlot();
 }
 
 // 0x8009F768
 /* Starts the panel slide-out with func_8009F728 as the finish callback, except on the levels 0x1A, 0x1D and 0x1E. */
 void func_8009F768(void)
 {
-    u8 lvl = D_800D28C7[0];
+    u8 lvl = CurrentLevelNumber[0];
 
     if (lvl != 0x1A && (u8)(lvl - 0x1D) >= 2) {
         func_8009BCB4(func_8009F728);
@@ -1594,20 +1594,20 @@ void func_8009F768(void)
 
 // 0x8009F7B4
 /* Finish callback of the other panel: pops the menu, restores the state from D_800D2760 and, on the levels 0x1A, 0x1D, 0x1E,
- * calls func_8004209C(0x64), otherwise func_80044460. */
+ * calls PlaySoundFlat(0x64), otherwise DisableStickAsDpad. */
 void func_8009F7B4(void)
 {
     u8 lvl;
 
-    Menus_Pop(0, 0);
-    Core_State = D_800D2760;
-    func_80042028();
-    func_80042E54();
-    lvl = D_800D28C7[0];
+    PopMenu(0, 0);
+    GameState = D_800D2760;
+    ResumeSound();
+    ResumeLevelAudio();
+    lvl = CurrentLevelNumber[0];
     if (lvl == 0x1A || (u8)(lvl - 0x1D) < 2) {
-        func_8004209C(0x64);
+        PlaySoundFlat(0x64);
     } else {
-        func_80044460();
+        DisableStickAsDpad();
     }
 }
 
@@ -1619,10 +1619,10 @@ void func_8009F834(void)
 }
 
 // 0x8009F85C
-/* Calls func_8003ECA8 on the menu D_800D0238. */
+/* Calls SetCurrentMenu on the menu D_800D0238. */
 void func_8009F85C(void)
 {
-    func_8003ECA8(&D_800D0238);
+    SetCurrentMenu(&D_800D0238);
 }
 
 // 0x8009F884
@@ -1633,10 +1633,10 @@ void func_8009F884(void)
 }
 
 // 0x8009F8AC
-/* Calls func_8003ECA8 on the menu D_800D041C. */
+/* Calls SetCurrentMenu on the menu D_800D041C. */
 void func_8009F8AC(void)
 {
-    func_8003ECA8(&D_800D041C);
+    SetCurrentMenu(&D_800D041C);
 }
 
 // 0x8009F8D4
@@ -1647,10 +1647,10 @@ void func_8009F8D4(void)
 }
 
 // 0x8009F8FC
-/* Calls func_8003ECA8 on the menu D_800D048C. */
+/* Calls SetCurrentMenu on the menu D_800D048C. */
 void func_8009F8FC(void)
 {
-    func_8003ECA8(&D_800D048C);
+    SetCurrentMenu(&D_800D048C);
 }
 
 // 0x8009F924
@@ -1666,12 +1666,12 @@ void func_8009F924(void)
  * The quads go into the ordering table at an offset of 0x800 bytes from the current one. */
 void func_8009F94C(u16 cx, u16 cy, s16 scale, u16 idx)
 {
-    u32 saved = D_8006A08C;
+    u32 saved = CurrentOrderingTable;
     u8 *rec;
     int w, h, x, y;
 
-    D_8006A08C = saved + 0x800;
-    rec = (u8 *)Texture_GetUnkOffset(2) + (idx << 4);
+    CurrentOrderingTable = saved + 0x800;
+    rec = (u8 *)GetTextureOffset(2) + (idx << 4);
     w = rec[4] - rec[0];
     h = rec[9] - rec[1];
     x = 0;
@@ -1728,7 +1728,7 @@ void func_8009F94C(u16 cx, u16 cy, s16 scale, u16 idx)
         } while ((s16)y < 0xF0);
         x += w;
     } while ((s16)x < 0x140);
-    D_8006A08C = saved;
+    CurrentOrderingTable = saved;
 }
 
 // 0x8009FCB4
@@ -1743,22 +1743,22 @@ void func_8009FCB4(void)
     D_800D0958[1] += 0xC;
     a = D_800D0958[0];
     b = (s16)D_800D0958[1];
-    D_800D0954 = ((D_80062C50[a & 0xFFF] * 106) >> 12) + 0xA0;
-    D_800D0956 = ((D_80062C50[(b + 0x400) & 0xFFF] * 5) >> 8) + 0x78;
+    D_800D0954 = ((SineTable[a & 0xFFF] * 106) >> 12) + 0xA0;
+    D_800D0956 = ((SineTable[(b + 0x400) & 0xFFF] * 5) >> 8) + 0x78;
     func_8009F94C(D_800D0954, D_800D0956, (s16)(ONE - D_800D275E), 0x90);
 }
 
 // 0x8009FD84
-/* Sets up a frame of the gadget screen: func_80044470, func_800A2D10(1), func_8003E814, the backdrop, the menu cursor at (160, 120)
- * (func_8003ECF4), remembers the current menu in D_800D0728 and advances the panel animation. */
+/* Sets up a frame of the gadget screen: EnableStickAsDpad, func_800A2D10(1), RunCurrentMenuInput, the backdrop, the menu cursor at (160, 120)
+ * (DrawMenu), remembers the current menu in D_800D0728 and advances the panel animation. */
 void func_8009FD84(void)
 {
-    func_80044470();
+    EnableStickAsDpad();
     func_800A2D10(1);
-    func_8003E814();
+    RunCurrentMenuInput();
     func_8009FCB4();
-    func_8003ECF4(0, 0xA0, 0x78);
-    D_800D0728 = func_8003EC9C();
+    DrawMenu(0, 0xA0, 0x78);
+    D_800D0728 = GetCurrentMenu();
     func_8009BC20();
 }
 
@@ -1770,8 +1770,8 @@ void func_8009FDE4(void)
 {
     s32 old;
 
-    func_8004209C(0x15);
-    func_8003EC80(&D_800D041C);
+    PlaySoundFlat(0x15);
+    SetOnlyMenu(&D_800D041C);
     if (D_800D0728 == 0) {
         D_800D0728 = &D_800D041C;
     }
@@ -1780,16 +1780,16 @@ void func_8009FDE4(void)
     func_8009ED34();
     D_800D043C = func_8009EBB8(&D_800D041C);
     D_800D0258 = func_8009EBB8(&D_800D0238);
-    func_8003ECA8(D_800D0728);
-    old = Core_State;
-    Core_State = 9;
+    SetCurrentMenu(D_800D0728);
+    old = GameState;
+    GameState = 9;
     D_800D275E = ONE;
     D_800D275C = -0x100;
     D_8006A074 = old;
 }
 
 // 0x8009FEC8
-/* Draws the info window of the selected gadget: the panel (func_800C007C), the description line, then a text built from the
+/* Draws the info window of the selected gadget: the panel (DrawModelAsPicture), the description line, then a text built from the
  * item kind (bits 4..5 of its halfword 4: 0, 1 or 2 pick one of three formats over the HUD values) and a shaded 240 x 120
  * box at x = 40 under it; the whole window slides with the panel phase D_800D275E. */
 void func_8009FEC8(HudPane *pane)
@@ -1799,12 +1799,12 @@ void func_8009FEC8(HudPane *pane)
     Rect rect;
     void *out[2];
 
-    func_800C007C(0x76, 0x64, (D_800D275E * 250) / ONE + 0x16, 5);
+    DrawModelAsPicture(0x76, 0x64, (D_800D275E * 250) / ONE + 0x16, 5);
     func_8009EE50(-1);
     if ((pane->selw >> 8) == 1) {
-        func_80042E54();
+        ResumeLevelAudio();
     } else {
-        func_80042DB0();
+        SuspendLevelAudio();
     }
     switch ((pane->items[pane->selw >> 8].f04 >> 4) & 3) {
     case 1:
@@ -1817,7 +1817,7 @@ void func_8009FEC8(HudPane *pane)
         sprintf(buf, D_8008D438, D_80071DD8, D_80071DDC, D_80071ED0, D_80071EBC);
         break;
     }
-    func_8004B3E4((D_800D275E * 250) / ONE + 0xD8, buf);
+    DrawCentredText((D_800D275E * 250) / ONE + 0xD8, buf);
     func_8009CD04(D_80071E7C);
     col[0] = 0x28;
     col[1] = 0x28;
@@ -1826,23 +1826,23 @@ void func_8009FEC8(HudPane *pane)
     rect.y = (D_800D275E * 250) / ONE + 0x3C;
     rect.w = 0xF0;
     rect.h = 0x78;
-    func_8002B258(out, &rect, col, 0x800);
+    QueueFlatQuad(out, &rect, col, 0x800);
 }
 
 // 0x800A010C
-/* Redraws the gadget screen backdrop: resets the menu (func_8003E814), moves the light (func_8009FCB4), puts the cursor at
+/* Redraws the gadget screen backdrop: resets the menu (RunCurrentMenuInput), moves the light (func_8009FCB4), puts the cursor at
  * (-1, -1) and scrolls the minimap pointer. */
 void func_800A010C(void)
 {
-    func_8003E814();
+    RunCurrentMenuInput();
     func_8009FCB4();
-    func_8003ECF4(0, -1, -1);
+    DrawMenu(0, -1, -1);
     func_8009BC20();
 }
 
 // 0x800A014C
 /* Opens the pause menu from the game: pushes the current menu, activates D_800D0658, switches the main loop to state 10
- * (remembering the old state in D_800D2760), sets or clears bit 0 of D_800D05E8 depending on the level (D_800D28C7) and the
+ * (remembering the old state in D_800D2760), sets or clears bit 0 of D_800D05E8 depending on the level (CurrentLevelNumber) and the
  * value of func_800A28EC, resets the panel phase and starts the level specific menu command. */
 void func_800A014C(void)
 {
@@ -1850,16 +1850,16 @@ void func_800A014C(void)
     s32 old;
     int lvl;
 
-    func_8002D3E8();
+    ClearOrderingTables();
     lv = func_800A28EC();
-    Menus_Push(0, (u32)func_8003EC9C());
-    func_8003ECA8(D_800D0658);
-    func_80044470();
-    old = Core_State;
-    Core_State = 10;
+    PushMenu(0, (u32)GetCurrentMenu());
+    SetCurrentMenu(D_800D0658);
+    EnableStickAsDpad();
+    old = GameState;
+    GameState = 10;
     D_800D2760 = old;
-    lvl = D_800D28C7[0];
-    if ((u16)func_80092684((FileSlot *)D_800D26F8[0]) != 0 || lvl == 2 || lvl == 9 || lvl == 0x1A || (u32)(D_800D28C7[0] - 0x1D) < 2 ||
+    lvl = CurrentLevelNumber[0];
+    if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) != 0 || lvl == 2 || lvl == 9 || lvl == 0x1A || (u32)(CurrentLevelNumber[0] - 0x1D) < 2 ||
         (lvl == 8 && lv == 7) || (lvl == 1 && lv == 0) || lvl == 0x12 || lvl == 0x20 || lvl == 4) {
         D_800D05E8 &= 0xFFFE;
     } else {
@@ -1868,23 +1868,23 @@ void func_800A014C(void)
     D_800D0662 = 0x500;
     D_800D275E = ONE;
     D_800D275C = -0x100;
-    lvl = D_800D28C7[0];
+    lvl = CurrentLevelNumber[0];
     if (lvl == 0x1A || (u32)(lvl - 0x1D) < 2) {
         int cmd = 8;
 
-        func_80041510(&cmd);
+        ReleaseSoundChannels(&cmd);
     } else {
-        func_80041F98();
+        PauseSound();
     }
-    func_80042DB0();
-    func_8004209C(0x15);
+    SuspendLevelAudio();
+    PlaySoundFlat(0x15);
 }
 
 // 0x800A0314
-/* Forgets the current menu D_800D0728 when it is the cursor menu D_800D1DCC. */
+/* Forgets the current menu D_800D0728 when it is the cursor menu CursorMenu. */
 void func_800A0314(void)
 {
-    if ((void *)D_800D0728 == (void *)&D_800D1DCC) {
+    if ((void *)D_800D0728 == (void *)&CursorMenu) {
         D_800D0728 = NULL;
     }
 }
@@ -1901,12 +1901,12 @@ void func_800A033C(void)
         D_800D3DBA = (D_800D3DBA + 0x32) & 0xFFF;
         D_800D3DB8 = (D_800D3DB8 + 0x64) & 0xFFF;
         D_800D3DBC = (D_800D3DBC + 5) & 0xFFF;
-        func_8002E494(&D_800D3DB8, &m);
+        BuildRotationMatrix(&D_800D3DB8, &m);
         m.t[0] = 0;
         m.t[1] = 0;
         m.t[2] = 0x100;
         ScaleMatrixL(&m, D_800D095C);
-        func_8003B5C0(0x20, 0xC0, D_800D072C, &m, D_80069DEC, 0);
+        DrawModelAtScreenPos(0x20, 0xC0, D_800D072C, &m, D_80069DEC, 0);
         if (D_800D072E < 2) {
             D_800D072E = 0;
         } else {
@@ -1944,14 +1944,14 @@ void func_800A046C(u16 *x, u16 *y, HudItem *it)
         rgb[1] = 0x4B;
         rgb[2] = 0x4B;
     }
-    func_8003DD44(0xFF, s, &r);
+    MeasureText(0xFF, s, &r);
     r.x = *x;
-    func_8003D748(0xFF, rgb[0], rgb[1], rgb[2]);
+    SetFontWindowColour(0xFF, rgb[0], rgb[1], rgb[2]);
     r.h += 8;
     r.w += 8;
     r.y = *y;
-    Text_Draw(0xFF, (s16)(*x + (D_800D275E * 250) / ONE + 4), (s16)(*y + 4), s);
-    func_8003D748(0xFF, 0x80, 0x80, 0x80);
+    DrawText(0xFF, (s16)(*x + (D_800D275E * 250) / ONE + 4), (s16)(*y + 4), s);
+    SetFontWindowColour(0xFF, 0x80, 0x80, 0x80);
     *y += r.h;
 }
 
@@ -1969,12 +1969,12 @@ void func_800A05B8(u16 *x, u16 *y, HudItem *it)
 
     func_800A046C(x, y, it);
     if ((it->f04 & 0xF) == 1) {
-        vol = func_80043030();
+        vol = GetMusicVolume();
     } else {
-        vol = func_80040160();
+        vol = GetMasterVolumeSetting();
     }
     pct = ((vol & 0xFFFF) * 100) / ONE;
-    func_8003DE98(1, (s16)(*x + (D_800D275E * 250) / ONE + 0x9C), (s16)ty, 0, D_8008D454, pct);
+    DrawFormattedText(1, (s16)(*x + (D_800D275E * 250) / ONE + 0x9C), (s16)ty, 0, D_8008D454, pct);
     col[0] = 0x5A;
     col[1] = 0x1E;
     col[2] = 0;
@@ -1982,7 +1982,7 @@ void func_800A05B8(u16 *x, u16 *y, HudItem *it)
     r.h = 8;
     r.y = ty;
     r.w = pct;
-    func_8002B258(o1, &r, col, 0);
+    QueueFlatQuad(o1, &r, col, 0);
     col[0] = 0x1E;
     col[1] = 0x1E;
     col[2] = 0x1E;
@@ -1990,14 +1990,14 @@ void func_800A05B8(u16 *x, u16 *y, HudItem *it)
     r.w = 0x68;
     r.h = 0xC;
     r.x = *x - ((D_800D275E * 250) / ONE - 0x70);
-    func_8002B258(o2, &r, col, 0);
+    QueueFlatQuad(o2, &r, col, 0);
 }
 
 // 0x800A07AC
 /* Activates the menu D_800D0658. */
 void func_800A07AC(void)
 {
-    func_8003ECA8(D_800D0658);
+    SetCurrentMenu(D_800D0658);
 }
 
 // 0x800A07D4
@@ -2007,7 +2007,7 @@ void func_800A07D4(HudItem *it)
 {
     D_800D06C0 = 0;
     D_800D06E8 = it->f04 & 0xF;
-    func_8003ECA8(D_800D06C8);
+    SetCurrentMenu(D_800D06C8);
 }
 
 // 0x800A0814
@@ -2016,52 +2016,52 @@ void func_800A07D4(HudItem *it)
 void func_800A0814(void *a0, void *a1, HudItem *it, HudPane *pane)
 {
     if (pane->f20 == 0) {
-        func_8004B3E4(0x5A, D_80071FFC);
-        func_8004B3E4(0x78, D_80072008);
-        func_8004B3E4(0x82, D_8007200C);
+        DrawCentredText(0x5A, D_80071FFC);
+        DrawCentredText(0x78, D_80072008);
+        DrawCentredText(0x82, D_8007200C);
     } else {
-        func_8004B3E4(0x5A, D_80071FF8);
+        DrawCentredText(0x5A, D_80071FF8);
     }
-    func_8004B3E4(0x98, D_80072004);
-    func_8004B3E4(0xA2, D_80071DB8[it->f14 == 0 ? 9 : 8]);
+    DrawCentredText(0x98, D_80072004);
+    DrawCentredText(0xA2, D_80071DB8[it->f14 == 0 ? 9 : 8]);
 }
 
 // 0x800A08CC
 /* Action of an entry of the pause menu (item it, pane pane): item key 0 shows the main menu D_800D0658. Otherwise pane
  * delay 1 closes the menus and draws the pause text D_80071E2C twice; any other non-zero delay leaves with
- * func_80032DDC(0x1A). With delay 0 (restart) it clears the pause flags of Core_Flags, resets the player's state block,
- * clears the start position, reloads the level (func_80032DDC(2)) and, unless func_8004A734 reports 2, waits five
+ * ChangeSpawnKindWithFade(0x1A). With delay 0 (restart) it clears the pause flags of GameFlags, resets the player's state block,
+ * clears the start position, reloads the level (ChangeSpawnKindWithFade(2)) and, unless GetScreenFxState reports 2, waits five
  * changes of D_800D28C5 (func_800A2A68(0x3C)). Sets the main loop state to 10 on the last two paths. */
 void func_800A08CC(HudItem *it, HudPane *pane)
 {
-    FileSlot *scene = (FileSlot *)D_800D26F8[0];
+    FileSlot *scene = (FileSlot *)CurrentScene[0];
     u8 *obj = (u8 *)((MainScene *)scene)->field38;
     u16 flag = 0;
     int i;
     int c;
 
     if (it->f14 == 0) {
-        func_8003ECA8(D_800D0658);
+        SetCurrentMenu(D_800D0658);
         return;
     }
     if (pane->f20 == 1) {
-        Menus_Pop(0, 0);
-        func_8003ECA8(0);
+        PopMenu(0, 0);
+        SetCurrentMenu(0);
         D_800D2A94[0] |= 2;
-        func_8002D3E8();
+        ClearOrderingTables();
         for (i = 0; i < 2;) {
-            Text_Draw(0xFF, 0x80, 0x64, D_80071E2C);
+            DrawText(0xFF, 0x80, 0x64, D_80071E2C);
             i++;
-            Core_Render_2();
+            EndFrame();
         }
         return;
     }
-    Core_State = 10;
+    GameState = 10;
     if (pane->f20 != 0) {
-        func_80032DDC(0x1A);
+        ChangeSpawnKindWithFade(0x1A);
         return;
     }
-    Core_Flags &= ~0xA70;
+    GameFlags &= ~0xA70;
     if (FLD32(obj, 0x58) & 4) {
         u8 *p = (u8 *)FLD32(obj, 0x4C);
         u8 *q = (u8 *)FLD32(p, 0x38);
@@ -2070,16 +2070,16 @@ void func_800A08CC(HudItem *it, HudPane *pane)
         *(u16 *)(q + 0x20) = 0;
         *(u16 *)(q + 0x22) = 0;
         *(u16 *)(q + 0x24) = 0;
-        func_800983C0((Actor *)obj, (Actor *)obj, scene);
+        TestDropCarriedObject((Actor *)obj, (Actor *)obj, scene);
     }
     D_800D2A94[0] |= 0x1000;
-    Level_ClearStartPos();
-    func_800AB3A4();
-    func_8003EC60();
-    if ((u16)func_8004A734() == 2) {
+    ClearPlayerStartPoint();
+    ClearSavedStartPosition();
+    ClearMenuStack();
+    if ((u16)GetScreenFxState() == 2) {
         flag = 1;
     }
-    func_80032DDC(2);
+    ChangeSpawnKindWithFade(2);
     if (flag == 0) {
         for (i = 0; i < 5; i++) {
             c = D_800D28C5;
@@ -2091,16 +2091,16 @@ void func_800A08CC(HudItem *it, HudPane *pane)
 }
 
 // 0x800A0A9C
-/* Changes the volume of a HUD slider item by delta (clamped to 0..0x1000): music volume (mode 1: func_80043030 /
- * func_80042F70) or effects volume (func_80040160 / func_800401C4, with a click sound when the value is a multiple of 7). */
+/* Changes the volume of a HUD slider item by delta (clamped to 0..0x1000): music volume (mode 1: GetMusicVolume /
+ * SetMusicVolume) or effects volume (GetMasterVolumeSetting / SetChannelVolumeScale, with a click sound when the value is a multiple of 7). */
 void func_800A0A9C(HudItem *it, void *unused, int delta)
 {
     int s;
 
     if ((it->f04 & 0xF) == 1) {
-        s = func_80043030();
+        s = GetMusicVolume();
     } else {
-        s = func_80040160();
+        s = GetMasterVolumeSetting();
     }
     s = s + delta;
     if ((s16)s < 0) {
@@ -2110,12 +2110,12 @@ void func_800A0A9C(HudItem *it, void *unused, int delta)
         s = ONE;
     }
     if ((it->f04 & 0xF) == 1) {
-        func_80042F70((u16)s);
+        SetMusicVolume((u16)s);
     } else {
         if ((s16)s % 7 == 0) {
-            func_8004209C(0x15);
+            PlaySoundFlat(0x15);
         }
-        func_800401C4((u16)s);
+        SetChannelVolumeScale((u16)s);
     }
 }
 
@@ -2166,10 +2166,10 @@ int func_800A0C64(const u8 *cmd, Fsm *f)
 }
 
 // 0x800A0C6C
-/* Script command "Press a key...": calls func_8002C000 (probably waits for a key), returns 3. */
+/* Script command "Press a key...": calls WaitForButtons (probably waits for a key), returns 3. */
 int func_800A0C6C(const u8 *cmd, Fsm *f)
 {
-    func_8002C000();
+    WaitForButtons();
     return 3;
 }
 
@@ -2308,7 +2308,7 @@ int func_800A1084(const u8 *cmd, Fsm *f)
 /* Script command "Var(a) = Random(0 -> b)"; returns 3. */
 int func_800A10BC(const u8 *cmd, Fsm *f)
 {
-    u16 r = func_8004F924();
+    u16 r = GetRandomNumber();
 
     D_800D28A0[cmd[1]] = r % (u32)(cmd[2] + 1);
     return 3;
@@ -2414,7 +2414,7 @@ int func_800A12D8(const u8 *cmd, Fsm *f)
             if (it == (FileSlot *)f) {
                 r = 2;
             } else {
-                func_80050814((u32)D_800D2AA0, it);
+                UnlinkSlot((u32)D_800D2AA0, it);
             }
         }
         q = D_800D2AA0;
@@ -2624,7 +2624,7 @@ u16 func_800A1994(u32 v)
     u16 x = v;
 
     if (x < 100) {
-        if (x < (s16)((u16)func_8004F924() % 100 + 1)) {
+        if (x < (s16)((u16)GetRandomNumber() % 100 + 1)) {
             return x;
         }
         x = 0x80;
@@ -2790,7 +2790,7 @@ done:
  * script with HandleGameCommands. */
 int func_800A1EF0(Fsm *f)
 {
-    if ((((u32 *)D_80010000)[EVS(f)->cell] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[EVS(f)->cell] & 0xF) == 0xF) {
         return 2;
     }
     return HandleGameCommands(f);
@@ -2811,7 +2811,7 @@ s16 func_800A1F50(void *map, void *queue, int n, const void *pos, AnimRec *anim)
     if (k == 0xFF || PIECE_SCRIPT(p, k) == NULL || PIECE_SCRIPT(p, k)[0] == 0) {
         return 1;
     }
-    slot = func_80050364((FileCb)func_800A1EF0, -1);
+    slot = AllocFileSlot((FileCb)func_800A1EF0, -1);
     if (slot == NULL) {
         return 2;
     }
@@ -2843,7 +2843,7 @@ s16 func_800A1F50(void *map, void *queue, int n, const void *pos, AnimRec *anim)
         s->pos[2] = ((const s32 *)pos)[2];
     }
     s->debug = 0;
-    func_800507C8((u32)queue, slot);
+    AppendSlot((u32)queue, slot);
     return 0;
 }
 
@@ -2874,7 +2874,7 @@ int func_800A2130(void *obj, void *p, u32 c)
     if (n == 0xFF) {
         return 1;
     }
-    k = ((u32 *)D_80010000)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF;
+    k = ((u32 *)OverlayLoadArea)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF;
     if (k == 0xF) {
         return 1;
     }
@@ -2900,13 +2900,13 @@ void func_800A21C4(void *piece)
 
 // 0x800A2264
 /* Starts the scripts of a newly loaded piece: script 0 always, then 1 / 3 / 5 by the mission state bits 1 / 4 / 2 of
- * the level D_800D28C7. */
+ * the level CurrentLevelNumber. */
 void func_800A2264(void *piece)
 {
     int m;
 
     func_800A1F50(piece, D_800D2AA0, 0, 0, 0);
-    m = func_800A23E4(D_800D28C7[0]);
+    m = func_800A23E4(CurrentLevelNumber[0]);
     if (m & 1) {
         func_800A1F50(piece, D_800D2AA0, 1, 0, 0);
     }
@@ -2924,7 +2924,7 @@ void func_800A2328(int n)
 {
     u16 i;
 
-    for (i = 0; i < D_8007C75C; i++) {
+    for (i = 0; i < WorldObjectCount; i++) {
         MapObj *o = MAP_OBJ(i);
 
         if (o != NULL && *(u32 *)&o->f04 == 0) {
@@ -2937,7 +2937,7 @@ void func_800A2328(int n)
 /* Mission state bits of a level: 1 / 2 = not done / done (bit 0x1000 of its entry in D_800D0AEC), 0x20 = no mission
  * running (D_800D28C2 == 0), 0x10 = a mission runs, 8 instead of 0x10 when it is overdue (D_800D28F7 < D_800D28C2) and
  * the level is not the current one, 0x40 = current level, 4 instead of 1 / 2 when the current level has a mission.
- * During the attract replay states (Core_State 12, 13) always 0x54. */
+ * During the attract replay states (GameState 12, 13) always 0x54. */
 int func_800A23E4(u32 level)
 {
     u16 found = 0;
@@ -2972,7 +2972,7 @@ int func_800A23E4(u32 level)
             fl = (fl & ~3) | 4;
         }
     }
-    if ((u32)(Core_State - 12) < 2) {
+    if ((u32)(GameState - 12) < 2) {
         fl = 0x54;
     }
     return fl;
@@ -3002,20 +3002,20 @@ void func_800A2548(u32 lo, u32 hi)
 
 // 0x800A25A8
 /* Starts the next difficulty round of the game: clears the game clock (D_800D2770, seconds / minutes / hours D_800D28C6,
- * D_800D28C5, D_800D28C4), counts the round D_800D28C3 up and picks the level record table of that round (D_800D0AEC,
+ * D_800D28C5, D_800D28C4), counts the round AreaVariant up and picks the level record table of that round (D_800D0AEC,
  * D_800D0B0C or D_800D0B28 for rounds 0, 1, 2), clears the mission variables 0x58..0x6D, 0x6F..0x78, 0x7C..0xFE and the flags
  * 0..9, 0xB..0x27, 0x5F..0x88, 0x8C..0x96, 0x99..0xA8, 0xAA..0xFF and clears the start position unless bit 0x2000 of D_800D2A94
  * is set. */
 void func_800A25A8(void)
 {
-    u8 round = D_800D28C3[0];
+    u8 round = AreaVariant[0];
 
     D_800D2770 = 0;
     D_800D28C6 = 0;
     D_800D28C5 = 0;
     D_800D28C4 = 0;
     round++;
-    D_800D28C3[0] = round;
+    AreaVariant[0] = round;
     D_800D2A94[0] = (D_800D2A94[0] & ~0x88) | 0x4000;
     if (round == 1) {
         D_800D2768 = (u8 *)D_800D0B0C;
@@ -3038,7 +3038,7 @@ void func_800A25A8(void)
     func_800A2548(0xAA, 0xFF);
     D_800D287A = 0;
     if (!(D_800D2A94[0] & 0x2000)) {
-        Level_ClearStartPos();
+        ClearPlayerStartPoint();
     }
 }
 
@@ -3059,22 +3059,22 @@ void func_800A2714(void)
 // 0x800A2778
 /* Starts a mission for the current level record (unless it is the 0xFF terminator): D_800D28C2 = 1, the mission time
  * variable Var(0x56) = 40 + random % 30, gets the level state; when both bits 0x44 are set (current level, mission running)
- * it starts script 2 in the world objects; for a level record of kind 6 the time is 30 + 5 * D_800D292F; ends with func_800BEE44. */
+ * it starts script 2 in the world objects; for a level record of kind 6 the time is 30 + 5 * D_800D292F; ends with ShuffleEventOrder. */
 void func_800A2778(void)
 {
     u16 r;
 
     if (D_800D2768[0] != 0xFF) {
-        r = func_8004F924();
+        r = GetRandomNumber();
         D_800D28C2 = 1;
         D_800D28A0[0x56] = r % 30 + 0x28;
-        if ((func_800A23E4(D_800D28C7[0]) & 0x44) == 0x44) {
+        if ((func_800A23E4(CurrentLevelNumber[0]) & 0x44) == 0x44) {
             func_800A2328(2);
         }
         if (D_800D2768[0] == 6) {
             D_800D28A0[0x56] = D_800D292F * 5 + 0x1E;
         }
-        func_800BEE44();
+        ShuffleEventOrder();
     }
 }
 
@@ -3233,7 +3233,7 @@ u16 func_800A2A68(int a)
             if (c2 < 0xFE) {
                 D_800D28C2 = c2 + 1;
             }
-            st = func_800A23E4(D_800D28C7[0]);
+            st = func_800A23E4(CurrentLevelNumber[0]);
             if ((st & 0x44) == 0x44) {
                 func_800A2328(4);
             }
@@ -3243,7 +3243,7 @@ u16 func_800A2A68(int a)
             }
         }
     }
-    D_800D2A90 = func_800A23E4(D_800D28C7[0]);
+    D_800D2A90 = func_800A23E4(CurrentLevelNumber[0]);
     return s1;
 }
 
@@ -3281,34 +3281,34 @@ void func_800A2D10(u32 tick)
     D_800D28AE = b0 & 0x3F;
     D_800D28AF = b0 & 0x7F;
     D_800D28B0 = b0;
-    D_800D28A0[0] = func_8004F924() & 3;
-    D_800D28A0[1] = func_8004F924() & 7;
-    D_800D28A0[2] = func_8004F924() & 0xF;
-    D_800D28A0[3] = func_8004F924() & 0x1F;
-    D_800D28A0[4] = func_8004F924() & 0x3F;
-    D_800D28A0[5] = func_8004F924() & 0x7F;
-    D_800D28A0[6] = func_8004F924();
+    D_800D28A0[0] = GetRandomNumber() & 3;
+    D_800D28A0[1] = GetRandomNumber() & 7;
+    D_800D28A0[2] = GetRandomNumber() & 0xF;
+    D_800D28A0[3] = GetRandomNumber() & 0x1F;
+    D_800D28A0[4] = GetRandomNumber() & 0x3F;
+    D_800D28A0[5] = GetRandomNumber() & 0x7F;
+    D_800D28A0[6] = GetRandomNumber();
     if (D_800D28AD == 0) {
-        D_800D28A0[7] = func_8004F924();
+        D_800D28A0[7] = GetRandomNumber();
     }
     a0 = (b0 & 0xFF) << 7;
-    D_800D28B4 = D_80062C50[a0 & 0xFFF] / 34 - 0x80;
-    D_800D28B5 = D_80062C50[(a0 + 0x400) & 0xFFF] / 34 - 0x80;
-    D_800D28B6 = D_80062C50[(a0 + 0x800) & 0xFFF] / 34 - 0x80;
-    D_800D28B7 = D_80062C50[(a0 + 0xC00) & 0xFFF] / 34 - 0x80;
-    D_800D28B8 = D_80062C50[a0 & 0xFFF] / 128 - 0x80;
-    D_800D28B9 = D_80062C50[(a0 + 0x400) & 0xFFF] / 128 - 0x80;
-    D_800D28BA = D_80062C50[(a0 + 0x800) & 0xFFF] / 128 - 0x80;
-    D_800D28BB = D_80062C50[(a0 + 0xC00) & 0xFFF] / 128 - 0x80;
+    D_800D28B4 = SineTable[a0 & 0xFFF] / 34 - 0x80;
+    D_800D28B5 = SineTable[(a0 + 0x400) & 0xFFF] / 34 - 0x80;
+    D_800D28B6 = SineTable[(a0 + 0x800) & 0xFFF] / 34 - 0x80;
+    D_800D28B7 = SineTable[(a0 + 0xC00) & 0xFFF] / 34 - 0x80;
+    D_800D28B8 = SineTable[a0 & 0xFFF] / 128 - 0x80;
+    D_800D28B9 = SineTable[(a0 + 0x400) & 0xFFF] / 128 - 0x80;
+    D_800D28BA = SineTable[(a0 + 0x800) & 0xFFF] / 128 - 0x80;
+    D_800D28BB = SineTable[(a0 + 0xC00) & 0xFFF] / 128 - 0x80;
     r = 0;
     if ((u16)tick != 0) {
         r = func_800A2A68(D_800D28A0[0x11]);
     }
     if (r != 0) {
-        u8 lv = D_800D28C7[0];
+        u8 lv = CurrentLevelNumber[0];
 
         if (lv == 0 || (u32)(lv - 0x10) < 2) {
-            for (p = D_800D28C7 + 0x80; p < D_800D28C7 + 0x94; p++) {
+            for (p = CurrentLevelNumber + 0x80; p < CurrentLevelNumber + 0x94; p++) {
                 if (*p != 0) {
                     *p = *p - 1;
                 }
@@ -3324,7 +3324,7 @@ void func_800A2D10(u32 tick)
     h = *(u16 *)D_800D2768;
     if ((h & 0xFF) == 0xFF && !(h & 0x1000) && !(D_800D2A94[0] & 0x80)) {
         int type;
-        u8 rd = D_800D28C3[0];
+        u8 rd = AreaVariant[0];
 
         if (rd == 1) {
             type = 1;
@@ -3334,7 +3334,7 @@ void func_800A2D10(u32 tick)
             type = 4;
         }
         *(u16 *)D_800D2768 |= 0x1000;
-        func_80032DDC(type);
+        ChangeSpawnKindWithFade(type);
     }
 }
 
@@ -3342,7 +3342,7 @@ void func_800A2D10(u32 tick)
 /* Recomputes the level state D_800D2A90 for the current level (func_800A23E4). */
 void func_800A3190(void)
 {
-    D_800D2A90 = func_800A23E4(D_800D28C7[0]);
+    D_800D2A90 = func_800A23E4(CurrentLevelNumber[0]);
 }
 
 // 0x800A31C0
@@ -3388,11 +3388,11 @@ void func_800A3218(u32 lo, u32 hi)
         seenB[i] = 0;
     }
     for (i = 0; i < 24; i++) {
-        u16 r1 = func_8004F924();
+        u16 r1 = GetRandomNumber();
         u16 r2;
 
         a = r1 % n + (lo & 0xFFFF);
-        r2 = func_8004F924();
+        r2 = GetRandomNumber();
         b = r2 % n + (lo & 0xFFFF);
         if (a < 0x18 && b < 0x18 && a != b) {
             u16 ok = 1;
@@ -3427,7 +3427,7 @@ void func_800A3218(u32 lo, u32 hi)
 
 // 0x800A33D4
 /* Resets the whole game progress for a new game: clears Var(0..0xFF) and the flag words, seeds the random time stamps
- * D_800D29A0 / D_800D276C with VSync(-1), sets the current level to 0xFF with D_800D28C8 = 0x41, clears the game clock and
+ * D_800D29A0 / D_800D276C with VSync(-1), sets the current level to 0xFF with EffectModeBits = 0x41, clears the game clock and
  * the state flags, clears the three per level tables (halfword D_800D2778, byte D_800D2878, 5 bytes D_800D27C8 per level, 33
  * levels), shuffles three groups of the level table (0..6, 8..13, 15..22) and starts at level 2 with the first level record
  * and a random countdown D_800D28F6 = 40 + rand % 20 (D_800D28F7 = 20). */
@@ -3446,8 +3446,8 @@ void func_800A33D4(void)
     t = VSync(-1);
     D_800D29A0 = t;
     D_800D276C = t;
-    D_800D28C8[0] = 0x41;
-    D_800D28C7[0] = 0xFF;
+    EffectModeBits[0] = 0x41;
+    CurrentLevelNumber[0] = 0xFF;
     D_800D2770 = 0;
     D_800D28C6 = 0;
     D_800D28C5 = 0;
@@ -3465,10 +3465,10 @@ void func_800A33D4(void)
     func_800A3218(0xF, 0x17);
     D_800D2768 = (u8 *)D_800D0AEC;
     D_800D28C2 = 0;
-    r = func_8004F924();
+    r = GetRandomNumber();
     D_800D28F7 = 0x14;
-    D_800D28C7[0] = 2;
-    D_800D28C8[0] = 0;
+    CurrentLevelNumber[0] = 2;
+    EffectModeBits[0] = 0;
     D_800D28F6 = r % 20 + 0x28;
     func_800A29E4();
 }
@@ -3510,7 +3510,7 @@ void func_800A35E4(u32 level)
 
 // 0x800A3804
 /* Stores the state of a level that was just left: for a level other than 0xFF, when the level state has both bits 0x50 the
- * record is finished (func_800A2714, func_800321B0(1)); copies the 5 bytes D_800D28F0 to D_800D27C8[level * 5], rebuilds
+ * record is finished (func_800A2714, SetCurrentLevelId(1)); copies the 5 bytes D_800D28F0 to D_800D27C8[level * 5], rebuilds
  * the halfword D_800D2778[level] from Flag(0x50..0x5F) and counts the visits D_800D2878[level] up to 0xFF. */
 void func_800A3804(u32 level)
 {
@@ -3520,7 +3520,7 @@ void func_800A3804(u32 level)
     if (s0 != 0xFF) {
         if ((func_800A23E4(s0) & 0x50) == 0x50) {
             func_800A2714();
-            func_800321B0(1);
+            SetCurrentLevelId(1);
         }
         for (i = 0; i < 5; i++) {
             D_800D27C8[s0 * 5 + i] = D_800D28F0[i];
@@ -3541,7 +3541,7 @@ void func_800A3804(u32 level)
 /* Sets the state flags 0xC0 in D_800D2A94 in round 2, otherwise 0x88. */
 void func_800A395C(void)
 {
-    if (D_800D28C3[0] == 2) {
+    if (AreaVariant[0] == 2) {
         D_800D2A94[0] |= 0xC0;
     } else {
         D_800D2A94[0] |= 0x88;
@@ -3560,7 +3560,7 @@ int func_800A39A0(const u8 *cmd, Fsm *f)
 /* Script command: switches the main loop to state 7, sets the state flags 0x22 in D_800D2A94, returns 3. */
 int func_800A39C0(const u8 *cmd, Fsm *f)
 {
-    Core_State = 7;
+    GameState = 7;
     D_800D2A94[0] |= 0x22;
     return 3;
 }
@@ -3597,48 +3597,48 @@ void func_800A3A20(int flag)
                 func_800A2A68(0x3C);
             }
         }
-        if (!(D_80082B48[0] & D_80082B80)) {
+        if (!(PadButtons[0] & D_80082B80)) {
             func_800A395C();
         }
     }
-    st = func_800A23E4(D_800D28C7[0]);
+    st = func_800A23E4(CurrentLevelNumber[0]);
     s1 = (st & 1) ? D_8008DE90 : D_8008DE94;
     s2 = (st & 2) ? D_8008DE98 : D_8008DE94;
     s3 = (st & 4) ? D_8008DE9C : D_8008DE94;
     s4 = (st & 0x10) ? D_8008DEA0 : D_8008DE94;
     s5 = (st & 0x40) ? D_8008DEA8 : D_8008DE94;
     sprintf(buf, D_8008DE80, s1, s2, s3, s4, s5);
-    sprintf(out, D_8008DEB0, D_800D28C3[0], D_800D28C4, D_800D28C5, D_800D28C6, (u16)st, buf,
+    sprintf(out, D_8008DEB0, AreaVariant[0], D_800D28C4, D_800D28C5, D_800D28C6, (u16)st, buf,
             (D_800D2A94[0] & 0x80) ? D_8008DF40 : D_8008DF4C, (D_800D2A94[0] & 0x40) ? D_8008DF54 : D_8008DE94, D_800D28F6,
             D_800D28F7, D_800D28C2, (s8)D_800D2768[2], (s8)D_800D2768[3]);
-    Text_Draw(0xFF, 0x10, 0xAA, out);
+    DrawText(0xFF, 0x10, 0xAA, out);
 }
 
 // 0x800A3CB0
 /* Copies the game progress between the variables and a save buffer: Var table (0x100 bytes at +0xE18), flags (+0xF18), the
  * per level tables (+0xF5A, +0xF9C, +0xF38), the level table D_800D0AEC (+0x11AC), D_8007C878 (+0x12B8) and with mode 1 (save)
- * also D_800D1BA8 (+0x12C4), the state flags (+0x12AC), the level record index (+0x12B0) and D_800D1D5C (+0x12B4); mode 0
+ * also D_800D1BA8 (+0x12C4), the state flags (+0x12AC), the level record index (+0x12B0) and NostalgiaHighScore (+0x12B4); mode 0
  * restores them. */
 void func_800A3CB0(u8 *buf, u32 mode)
 {
     mode &= 0xFFFF;
-    func_8002DD58(D_800D28A0, buf + 0xE18, 0x100, mode);
-    func_8002DD58(D_800D29A8, buf + 0xF18, 0x20, mode);
-    func_8002DD58(D_800D2778, buf + 0xF5A, 0x42, mode);
-    func_8002DD58(D_800D27C8, buf + 0xF9C, 0xA5, mode);
-    func_8002DD58(D_800D2878, buf + 0xF38, 0x21, mode);
-    func_8002DD58(D_800D0AEC, buf + 0x11AC, 0x60, mode);
-    func_8002DD58(&D_8007C878, buf + 0x12B8, 0xC, mode);
+    CopyBuffer(D_800D28A0, buf + 0xE18, 0x100, mode);
+    CopyBuffer(D_800D29A8, buf + 0xF18, 0x20, mode);
+    CopyBuffer(D_800D2778, buf + 0xF5A, 0x42, mode);
+    CopyBuffer(D_800D27C8, buf + 0xF9C, 0xA5, mode);
+    CopyBuffer(D_800D2878, buf + 0xF38, 0x21, mode);
+    CopyBuffer(D_800D0AEC, buf + 0x11AC, 0x60, mode);
+    CopyBuffer(&D_8007C878, buf + 0x12B8, 0xC, mode);
     if (mode != 0) {
         *(u16 *)(buf + 0x12C4) = D_800D1BA8;
         FLD32(buf, 0x12AC) = D_800D2A94[0];
         FLD32(buf, 0x12B0) = ((u8 *)D_800D2768 - (u8 *)D_800D0AEC) >> 2;
-        FLD32(buf, 0x12B4) = D_800D1D5C;
+        FLD32(buf, 0x12B4) = NostalgiaHighScore;
     } else {
         D_800D1BA8 = *(u16 *)(buf + 0x12C4);
         D_800D2A94[0] = FLD32(buf, 0x12AC);
         D_800D2768 = (u8 *)D_800D0AEC + (FLD32(buf, 0x12B0) << 2);
-        D_800D1D5C = FLD32(buf, 0x12B4);
+        NostalgiaHighScore = FLD32(buf, 0x12B4);
     }
 }
 
@@ -3663,7 +3663,7 @@ void func_800A3E30(u8 *buf)
  * (0x40 | rand & 0x3D) from the table D_800D1060. */
 void func_800A3E50(void)
 {
-    u8 *wb = (u8 *)GsGetWorkBase_ovl2();
+    u8 *wb = (u8 *)GetCameraBlock();
     int ang = (s16)FLD16(wb, 0x10);
     u8 *tex;
     int s5, a2, a1, q1, x, s1, s2, s4, i;
@@ -3674,8 +3674,8 @@ void func_800A3E50(void)
     if ((s16)ang >= 0) {
         return;
     }
-    tex = (u8 *)Texture_GetUnkOffset(6);
-    s5 = func_800AA348();
+    tex = (u8 *)GetTextureOffset(6);
+    s5 = GetCameraYawSpeed();
     a2 = 0x1000 - FLD16(wb, 0x12);
     a1 = (s16)a2;
     q1 = (s16)(a1 / 170);
@@ -3687,18 +3687,18 @@ void func_800A3E50(void)
     for (i = 0; i < 7; i++) {
         u32 shade;
         u8 *s0;
-        int lv = D_800D28C7[0];
+        int lv = CurrentLevelNumber[0];
         int idx;
 
         if ((lv == 0 || (u32)(lv - 0x10) < 2) && (s16)s1 == 0 && s4) {
             shade = 0x50;
-            s0 = (u8 *)FLD32(FLD32(FLD32(FLD32(D_800D26F8[0], 0x38), 0x2C), 0x228), 0x2C) + 0x800;
+            s0 = (u8 *)FLD32(FLD32(FLD32(FLD32(CurrentScene[0], 0x38), 0x2C), 0x228), 0x2C) + 0x800;
         } else {
             s0 = tex + ((s8)D_800D1060[(s16)s1 * 2] << 4);
-            shade = (func_8004F924() & 0x3D) | 0x40;
+            shade = (GetRandomNumber() & 0x3D) | 0x40;
         }
         idx = (s16)s1 * 2;
-        func_8002B598((s16)s2, (s16)(-D_800D1060[idx + 1] - s5), (const TexRect *)s0, shade, ONE);
+        QueueScaledTexturedQuad((s16)s2, (s16)(-D_800D1060[idx + 1] - s5), (const TexRect *)s0, shade, ONE);
         a1 = (s16)(s1 + 1);
         s1 = a1 % 12;
         s2 += 0x40;
@@ -3707,11 +3707,11 @@ void func_800A3E50(void)
 
 // 0x800A40AC
 /* Draws a scrolling background of 4 columns by 3 rows of 55 unit tiles (tile numbers from the byte table D_8008DF58, 4 per
- * row) shifted by the view angle (rotation y of the work base) and the scene height func_800AA348(). */
+ * row) shifted by the view angle (rotation y of the work base) and the scene height GetCameraYawSpeed(). */
 void func_800A40AC(void)
 {
-    u8 *wb = (u8 *)GsGetWorkBase_ovl2();
-    u8 *tex = (u8 *)Texture_GetUnkOffset(9);
+    u8 *wb = (u8 *)GetCameraBlock();
+    u8 *tex = (u8 *)GetTextureOffset(9);
     int v1 = (s16)(0x1000 - FLD16(wb, 0x12));
     int q = v1 / 256;
     int s3 = q % 8;
@@ -3726,14 +3726,14 @@ void func_800A40AC(void)
         t += 0xFF;
     }
     s2 = (u32)t >> 8;
-    s5 = func_800AA348();
+    s5 = GetCameraYawSpeed();
     for (s4 = 0; s4 < 4; s4++) {
         s0 = (s16)s3;
         for (s1 = 0; s1 < 3; s1++) {
             int col = s0 % 4;
             int row = s1;
 
-            func_8002B598((s16)s2, (s16)(row * 55 - (s5 + 0x28)), (const TexRect *)(tex + (D_8008DF58[row * 4 + col] << 4)), 0x46, 0x2000);
+            QueueScaledTexturedQuad((s16)s2, (s16)(row * 55 - (s5 + 0x28)), (const TexRect *)(tex + (D_8008DF58[row * 4 + col] << 4)), 0x46, 0x2000);
         }
         s2 += 0x80;
         s3 = (s16)(s3 + 1) % 8;
@@ -3741,19 +3741,19 @@ void func_800A40AC(void)
 }
 
 // 0x800A4270
-/* Sets the height of the wipe bar D_800D108E to 60 - func_800AA348() and draws it (func_8002B6FC). */
+/* Sets the height of the wipe bar D_800D108E to 60 - GetCameraYawSpeed() and draws it (QueueGouraudQuadColours). */
 void func_800A4270(void)
 {
-    D_800D108E = 0x3C - func_800AA348();
+    D_800D108E = 0x3C - GetCameraYawSpeed();
     func_8002B6FC_3(D_800D1088, D_800D1078, 0);
 }
 
 // 0x800A42B8
 /* Computes the wipe bar position from the view angle (rotation y + 0x400, 12 bit): (0x800 - angle) / 8 clamped to
- * 0..0xF0, stored minus 0xF0 in D_800D10A2, then draws the bar (func_8002B6FC). */
+ * 0..0xF0, stored minus 0xF0 in D_800D10A2, then draws the bar (QueueGouraudQuadColours). */
 void func_800A42B8(void)
 {
-    int v = (0x800 - (((s16)FLD16(GsGetWorkBase_ovl2(), 0x10) + 0x400) & 0xFFF)) >> 3;
+    int v = (0x800 - (((s16)FLD16(GetCameraBlock(), 0x10) + 0x400) & 0xFFF)) >> 3;
     int a;
 
     if (v > 0xF0) {
@@ -3768,27 +3768,27 @@ void func_800A42B8(void)
 }
 
 // 0x800A4334
-/* Draws the map effects selected by the map flags D_8007C724: bit 0x10 func_800A40AC, bit 8 func_800A3E50, then bit 0x20
+/* Draws the map effects selected by the map flags MapFlags: bit 0x10 func_800A40AC, bit 8 func_800A3E50, then bit 0x20
  * the wipe bar func_800A4270, otherwise bit 0x40 func_800A42B8. */
 void func_800A4334(void)
 {
-    if (D_8007C724[0] & 0x10) {
+    if (MapFlags[0] & 0x10) {
         func_800A40AC();
     }
-    if (D_8007C724[0] & 8) {
+    if (MapFlags[0] & 8) {
         func_800A3E50();
     }
-    if (D_8007C724[0] & 0x20) {
+    if (MapFlags[0] & 0x20) {
         func_800A4270();
-    } else if (D_8007C724[0] & 0x40) {
+    } else if (MapFlags[0] & 0x40) {
         func_800A42B8();
     }
 }
 
 // 0x800A43C8
-/* Polls the pad (func_80043C18) and returns 1 when none of the buttons of D_80082B8E is held, else 0. */
+/* Polls the pad (UpdatePadPorts) and returns 1 when none of the buttons of D_80082B8E is held, else 0. */
 int func_800A43C8(void)
 {
-    func_80043C18();
-    return (D_80082B8E & D_80082B48[0]) == 0;
+    UpdatePadPorts();
+    return (D_80082B8E & PadButtons[0]) == 0;
 }

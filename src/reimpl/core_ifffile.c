@@ -6,7 +6,7 @@
  * the chunk data, id, size and `arg`; a non-zero (16 bit) result stops the walk and the function returns 0.
  * Returns 1 when all chunks were visited. Chunk data is padded to an even size. */
 // 0x8004E930
-int IFF_Setup(const u8 *data, const IffChunkDef *table, u32 arg)
+int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg)
 {
     char id[8];
     char buf[8];
@@ -18,7 +18,7 @@ int IFF_Setup(const u8 *data, const IffChunkDef *table, u32 arg)
     }
 
     data += 4;
-    remaining = Core_SwapUint(data) - 4;
+    remaining = ReadBigEndianU32(data) - 4;
     data += 8;
     if (remaining <= 0) {
         return 1;
@@ -29,7 +29,7 @@ int IFF_Setup(const u8 *data, const IffChunkDef *table, u32 arg)
         int index = 0;
         int found = -1;
 
-        Core_CopyUint(data, id);
+        CopyFourBytes(data, id);
         data += 4;
 
         def = table;
@@ -55,7 +55,7 @@ int IFF_Setup(const u8 *data, const IffChunkDef *table, u32 arg)
             }
         }
 
-        size = Core_SwapUint(data);
+        size = ReadBigEndianU32(data);
         data += 4;
         remaining = remaining - 8 - (int)(size & 1) - (int)size;
 

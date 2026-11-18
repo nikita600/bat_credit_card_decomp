@@ -35,8 +35,8 @@ def release(ctx):
     ctx.w8(e + 6, rng.choice([0xFF, 0, 3, 9]))
     ctx.w8(e + 7, rng.choice([0xFF, 0, 4, 9]))
     for i in range(10):
-        ctx.w32(ctx.sym['D_80070CF0'] + 4 * i, rng.getrandbits(32))
-        ctx.w32(ctx.sym['D_80070CC0'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['SkeletonTable'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['WeiTable'] + 4 * i, rng.getrandbits(32))
     ctx.args[0] = e
 
 
@@ -45,22 +45,22 @@ def _register(ctx, table):
     e = ctx.scratch(0x28)
     for i in range(10):
         ctx.w32(ctx.sym[table] + 4 * i, rng.choice([0, 0, 0, rng.getrandbits(32)]))
-    ctx.rets['Core_NumStrToInt'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['Models_GetEntry'] = lambda m: m.rng.choice([0, e, e])
+    ctx.rets['ParseDecimal'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetModelEntry'] = lambda m: m.rng.choice([0, e, e])
     ctx.args[0] = rng.getrandbits(32) | 1
     ctx.args[1] = ctx.scratch(0x10)
 
 
 def register_wei(ctx):
-    _register(ctx, 'D_80070CC0')
+    _register(ctx, 'WeiTable')
 
 
 def register_skel(ctx):
-    _register(ctx, 'D_80070CF0')
+    _register(ctx, 'SkeletonTable')
 
 
 def register_n(ctx):
-    ctx.rets['Core_NumStrToInt'] = lambda m: m.rng.choice([0, 1, 7, 0x3F, 0x10003])
+    ctx.rets['ParseDecimal'] = lambda m: m.rng.choice([0, 1, 7, 0x3F, 0x10003])
     ctx.args[0] = ctx.scratch(0x10)
     ctx.args[1] = ctx.scratch(0x10)
 
@@ -92,7 +92,7 @@ def asset_get(ctx):
     ctx.w16(p + 2, idx)
     rec = ctx.scratch(8)
     ctx.w16(rec + 4, rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_80070D20'] + 8 * idx, rng.choice([0, rec, rec]))
+    ctx.w32(ctx.sym['NChunkTable'] + 8 * idx, rng.choice([0, rec, rec]))
     ctx.args[0] = p
 
 
@@ -142,10 +142,10 @@ def view_setup(ctx):
     rng = ctx.rng
     sel = rng.randrange(0, 16)
     ctx.args[0] = sel
-    for sym in ('D_800721E8', 'D_800721F0'):
+    for sym in ('RenderCameraPosition', 'RenderCameraPositionZ'):
         ctx.w32(ctx.sym[sym], rng.choice([0, 0x7FFF, 0x8000, 0xFFFF8000, rng.getrandbits(32)]))
     for i in range(16):
-        ctx.w32(ctx.sym['D_80010000'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['OverlayLoadArea'] + 4 * i, rng.getrandbits(32))
     ctx.rets['SetSp'] = lambda m: m.rng.getrandbits(32)
 
 
@@ -162,7 +162,7 @@ def angle_table(ctx):
     ctx.w16(base + off, last)
     ctx.w16(base + off + 2, rng.getrandbits(16))
     idx = ((_s16v(-last & 0xFFFF) >> 1) + 0x400) & 0xFFF
-    ctx.w16(ctx.sym['D_80062C50'] + 2 * idx, rng.choice([1, 0x1000, 0x4000, 0xF000, rng.randrange(1, 0x10000)]))
+    ctx.w16(ctx.sym['SineTable'] + 2 * idx, rng.choice([1, 0x1000, 0x4000, 0xF000, rng.randrange(1, 0x10000)]))
     for sym in ('D_8007C7F0', 'D_8007C7F2', 'D_8007C7F4'):
         ctx.w16(ctx.sym[sym], rng.getrandbits(16))
     for i in range(9 * 0x28 // 4):
@@ -173,11 +173,11 @@ def actors_select(ctx):
     rng = ctx.rng
     ctx.args[0] = rng.choice([0xFE, 0xFE, rng.getrandbits(16), rng.getrandbits(16) & 0xFF])
     for i in range(6):
-        ctx.w16(ctx.sym['D_8006A1F0'] + i * 0x11CC, rng.choice([0, 4, 5, rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['ActorTable'] + i * 0x11CC, rng.choice([0, 4, 5, rng.getrandbits(16)]))
 
 
 def _anim_model(rng, a):
-    """Choose a record and actor values for func_800279EC without a division by zero. Returns the record."""
+    """Choose a record and actor values for SetActorAnimationMovement without a division by zero. Returns the record."""
     rec = a['rec']
     for _ in range(200):
         c = rng.choice([0, 10, 100, 1000, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)])
@@ -214,11 +214,11 @@ def anim_speed(ctx):
     ctx.w16(a, flags)
     ctx.w16(a + 2, rng.choice([1, 2, rng.getrandbits(16)]))
     ctx.w16(a + 4, a4)
-    ctx.w32(ctx.sym['D_80070D20'] + 8 * idx, rec)
+    ctx.w32(ctx.sym['NChunkTable'] + 8 * idx, rec)
     ctx.args[0] = a
     ctx.args[1] = idx | rng.choice([0, 0, 0x10000])
     ctx.args[2] = spd | rng.choice([0, 0, 0x10000])
-    ctx.rets['func_8002796C'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['ScaleSpeedValue'] = lambda m: m.rng.getrandbits(32)
 
 
 def anim_switch(ctx):
@@ -235,12 +235,12 @@ def anim_switch(ctx):
     for off in (0x11C0, 0x10D0, 0x10D2, 0x10D4, 0xC, 0x10, 0x10E8, 0x10EC, 0x10F0, 0x11C8, 0x11B8, 0x11BC):
         ctx.w32(a + off, rng.getrandbits(32))
     rec = ctx.scratch(0x20)
-    ctx.w32(ctx.sym['D_80070D20'] + 8 * idx, rec)
+    ctx.w32(ctx.sym['NChunkTable'] + 8 * idx, rec)
     ctx.args[0] = a
     ctx.args[1] = rng.choice([idx, idx, 0xFFFF, 0x1FFFF, idx | 0x10000])
     ctx.args[2] = rng.getrandbits(32)
-    ctx.rets['nAsset_Exist'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
-    ctx.rets['func_800279EC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['NChunkExists'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
+    ctx.rets['SetActorAnimationMovement'] = lambda m: m.rng.getrandbits(32)
 
 
 def anim_start(ctx):
@@ -254,8 +254,8 @@ def anim_start(ctx):
     ctx.args[1] = ident
     if len(ctx.args) > 2:
         ctx.args[2] = rng.getrandbits(32)
-    ctx.rets['func_80027BE4'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_800279EC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['SwitchActorAnimation'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['SetActorAnimationMovement'] = lambda m: m.rng.getrandbits(32)
 
 
 def actors_clear(ctx):
@@ -265,7 +265,7 @@ def actors_clear(ctx):
 
 def _dirty_actors(ctx, flag_choices):
     rng = ctx.rng
-    base = ctx.sym['D_8006A1F0']
+    base = ctx.sym['ActorTable']
     for i in range(6):
         a = base + i * 0x11CC
         for off in range(0, 0x20, 4):
@@ -281,11 +281,11 @@ def actors_all_reset(ctx):
     rng = ctx.rng
     _dirty_actors(ctx, [0, 1, 4, 0xFFFF])
     for i in range(0x164):
-        ctx.w32(ctx.sym['D_80070D20'] + 8 * i, rng.getrandbits(32))
-        ctx.w32(ctx.sym['D_80070D20'] + 8 * i + 4, rng.getrandbits(32))
+        ctx.w32(ctx.sym['NChunkTable'] + 8 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['NChunkTable'] + 8 * i + 4, rng.getrandbits(32))
     for i in range(10):
-        ctx.w32(ctx.sym['D_80070CC0'] + 4 * i, rng.getrandbits(32))
-        ctx.w32(ctx.sym['D_80070CF0'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['WeiTable'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['SkeletonTable'] + 4 * i, rng.getrandbits(32))
 
 
 def actor_release(ctx):
@@ -322,7 +322,7 @@ def anim_list(ctx):
     ctx.w16(a, rng.choice([0, 0x200, 0x300, 0x100, rng.getrandbits(16)]))
     ctx.args[0] = a
     ctx.args[1] = rng.choice([new, new, new, 0])
-    ctx.rets['func_80027BE4'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
+    ctx.rets['SwitchActorAnimation'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
 
 
 def anim_step(ctx):
@@ -356,10 +356,10 @@ def anim_step(ctx):
     buf = ctx.scratch(0x20)
     ctx.w32(scene + 0x38, buf)
     ctx.w16(buf + 0x12, rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.args[0] = a
-    ctx.rets['func_80027BE4'] = lambda m: m.rng.choice([0, 1, 0x10000, m.rng.getrandbits(32)])
-    ctx.rets['func_800271EC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['SwitchActorAnimation'] = lambda m: m.rng.choice([0, 1, 0x10000, m.rng.getrandbits(32)])
+    ctx.rets['FindCEntryInMocapTable'] = lambda m: m.rng.getrandbits(32)
 
 
 def anim_events(ctx):
@@ -378,7 +378,7 @@ def anim_events(ctx):
     ctx.w16(a + 0x11C4, rng.getrandbits(16))
     ctx.w32(a + 0x11BC, rng.getrandbits(32))
     ctx.w8(ctx.sym['D_8006A038'], rng.getrandbits(8))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 
 def anim_keys(ctx):
@@ -424,40 +424,40 @@ def anim_pose(ctx):
     ctx.w8(a + 0x11BF, rng.getrandbits(8))
     ctx.args[0] = a
     ctx.args[1] = ctx.scratch(0x20)
-    ctx.rets['func_8002847C'] = lambda m: 0
+    ctx.rets['ExecuteActorEventBytes'] = lambda m: 0
 
 SETUPS = {
-    'func_80027688': actor_set,
-    'func_800276C0': lambda ctx: None,
-    'func_80027184': timers,
-    'func_800271EC': find_c,
-    'func_80027278': release,
-    'Actor_WEI_Handler': register_wei,
-    'Actor_SkeletonHandler': register_skel,
-    'Actor_N_Handler': register_n,
-    'func_8002760C': actor_reset,
-    'func_8002773C': clear_recs,
-    'func_80027898': split_pos,
-    'nAsset_GetAsset': asset_get,
-    'func_8002796C': scale_chain,
-    'func_80027F4C': start_move,
-    'func_800287B4': follow,
-    'func_80026DAC': view_setup,
-    'func_80027E2C': anim_list,
-    'func_80027F9C': anim_step,
-    'func_8002847C': anim_events,
-    'func_800286A4': anim_keys,
-    'func_8002880C': anim_pose,
-    'func_80027000': actors_all_reset,
-    'func_8002747C': actor_release,
-    'func_80026E80': angle_table,
-    'func_800277A8': actors_select,
-    'func_8002786C': actors_clear,
-    'func_800279EC': anim_speed,
-    'func_80027BE4': anim_switch,
-    'func_80027D7C': anim_start,
-    'func_80027DC4': anim_start,
+    'ResetAndActivateActor': actor_set,
+    'ResetActorSet': lambda ctx: None,
+    'KeepMaxTimeCounters': timers,
+    'FindCEntryInMocapTable': find_c,
+    'ReleaseModelSelectorSlots': release,
+    'WEIChunkHandler': register_wei,
+    'SkeletonChunkHandler': register_skel,
+    'NChunkHandler': register_n,
+    'ResetActor': actor_reset,
+    'ClearActorRecords': clear_recs,
+    'SplitActorPositionAccumulators': split_pos,
+    'GetNChunkValue': asset_get,
+    'ScaleSpeedValue': scale_chain,
+    'StartActorMovement': start_move,
+    'AddGlobalPositionDelta': follow,
+    'SetupMapView': view_setup,
+    'StartActorAnimationList': anim_list,
+    'StepActorAnimation': anim_step,
+    'ExecuteActorEventBytes': anim_events,
+    'FindAnimationKeySegment': anim_keys,
+    'BuildActorPose': anim_pose,
+    'ResetAllActors': actors_all_reset,
+    'ReleaseFirstActiveActor': actor_release,
+    'SetupViewAngleTable': angle_table,
+    'SelectActors': actors_select,
+    'ResetActorsAndRecords': actors_clear,
+    'SetActorAnimationMovement': anim_speed,
+    'SwitchActorAnimation': anim_switch,
+    'StartActorAnimation': anim_start,
+    'StartActorAnimationAtSpeed': anim_start,
 }
 
-# the four output halfwords of func_800286A4 lie on the caller's stack: no content to compare before the call
-STACK_ARGS = {'func_800286A4': {1: 0, 2: 0, 3: 0, 4: 0}}
+# the four output halfwords of FindAnimationKeySegment lie on the caller's stack: no content to compare before the call
+STACK_ARGS = {'FindAnimationKeySegment': {1: 0, 2: 0, 3: 0, 4: 0}}

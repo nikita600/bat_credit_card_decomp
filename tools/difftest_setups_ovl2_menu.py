@@ -3,7 +3,7 @@ block reset), run with `difftest.py -m ovl2`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
-The pad words are active low: a button is pressed when (D_80082B48[0] & mask) == 0; the masks live behind D_80082B48
+The pad words are active low: a button is pressed when (PadButtons[0] & mask) == 0; the masks live behind PadButtons
 (index 0x1E / 0x1F / 0x20 / 0x21 = D_80082B84 / 86 / 88 / 8A, 0x17 = D_80082B76, 0x1A / 0x1B = D_80082B7C / 7E, 0x22 / 0x23 =
 D_80082B8C / 8E).
 """
@@ -24,7 +24,7 @@ def _bit(ctx):
 
 def _pad_masks(ctx, idxs):
     """One single-bit mask per index (some equal on purpose); returns the masks."""
-    pad = ctx.sym['D_80082B48']
+    pad = ctx.sym['PadButtons']
     masks = {}
     for i in idxs:
         masks[i] = _bit(ctx)
@@ -33,22 +33,22 @@ def _pad_masks(ctx, idxs):
 
 
 def _pad_state(ctx):
-    pad = ctx.sym['D_80082B48']
+    pad = ctx.sym['PadButtons']
     rng = ctx.rng
     ctx.w16(pad, rng.choice([0xFFFF, rng.getrandbits(16), rng.getrandbits(16) | rng.getrandbits(16)]))
     ctx.w16(pad - 2, rng.choice([0xFFFF, rng.getrandbits(16), rng.getrandbits(16) | rng.getrandbits(16)]))
 
 
 def menu_text(ctx):
-    """func_800A64C4(str): a string on the current line."""
-    ctx.w16(ctx.sym['D_800D1118'], ctx.rng.randrange(-8, 0x100))
+    """DrawMenuText(str): a string on the current line."""
+    ctx.w16(ctx.sym['MenuLineY'], ctx.rng.randrange(-8, 0x100))
     ctx.args[0] = _cstring(ctx, b'Line ' + bytes([65 + ctx.rng.randrange(26)]))
 
 
 def menu_pair(ctx):
-    """func_800A64F4(str, idx): the string of D_800D1158[idx] is printed behind it."""
+    """DrawMenuLineWithValue(str, idx): the string of D_800D1158[idx] is printed behind it."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_800D1118'], rng.randrange(-8, 0x100))
+    ctx.w16(ctx.sym['MenuLineY'], rng.randrange(-8, 0x100))
     for i in range(6):
         ctx.w32(ctx.sym['D_800D1158'] + 4 * i, _cstring(ctx, b'v%d' % rng.randrange(100)))
     ctx.args[0] = _cstring(ctx, b'Key' + bytes([65 + rng.randrange(26)]))
@@ -56,15 +56,15 @@ def menu_pair(ctx):
 
 
 def menu_mode(ctx):
-    """func_800A6548(str, idx): idx 0 / 1 / 2 are the named cases (other values leave the buffer uninitialised)."""
+    """DrawMenuLineMode(str, idx): idx 0 / 1 / 2 are the named cases (other values leave the buffer uninitialised)."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_800D1118'], rng.randrange(-8, 0x100))
+    ctx.w16(ctx.sym['MenuLineY'], rng.randrange(-8, 0x100))
     ctx.args[0] = _cstring(ctx, b'Opt' + bytes([65 + rng.randrange(26)]))
     ctx.args[1] = rng.randrange(3)
 
 
 def level_set(ctx):
-    """func_800A65EC(idx): D_800D28C7 = low byte of D_800D111C[idx]."""
+    """SetLevelFromMenu(idx): CurrentLevelNumber = low byte of D_800D111C[idx]."""
     rng = ctx.rng
     for i in range(40):
         ctx.w16(ctx.sym['D_800D111C'] + 2 * i, rng.getrandbits(16))
@@ -72,7 +72,7 @@ def level_set(ctx):
 
 
 def menu_page(ctx):
-    """func_800A662C(on): the counter D_800D1290 steps when the held buttons D_80082B46[0] leave the masks released."""
+    """DrawDebugMenuPage(on): the counter D_800D1290 steps when the held buttons D_80082B46[0] leave the masks released."""
     rng = ctx.rng
     ctx.w16(ctx.sym['D_800D1290'], rng.choice([0, 1, 0x3F, 0x40, rng.getrandbits(16)]))
     _pad_masks(ctx, (0x1E, 0x1F))
@@ -82,7 +82,7 @@ def menu_page(ctx):
 
 def _entries(ctx):
     rng = ctx.rng
-    base = ctx.sym['D_800D1220']
+    base = ctx.sym['DebugMenuLines']
     for i in range(4):
         o = base + i * 0x1C
         obj = ctx.hscratch(4)
@@ -109,21 +109,21 @@ def _entries(ctx):
 
 
 def menu_lines(ctx):
-    """func_800A66E4(): the four lines, the selection and value changes by the pad, the init call on a changed value."""
+    """DrawDebugMenu(): the four lines, the selection and value changes by the pad, the init call on a changed value."""
     rng = ctx.rng
     _entries(ctx)
     ctx.w16(ctx.sym['D_800D1292'], rng.randrange(4))
-    ctx.w16(ctx.sym['D_800D1118'], rng.randrange(-8, 0x100))
+    ctx.w16(ctx.sym['MenuLineY'], rng.randrange(-8, 0x100))
     _pad_masks(ctx, (0x1E, 0x1F, 0x20, 0x21))
-    ctx.w16(ctx.sym['D_80082B48'], rng.choice([0xFFFF, 0xFFFF, rng.getrandbits(16), rng.getrandbits(16) & rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PadButtons'], rng.choice([0xFFFF, 0xFFFF, rng.getrandbits(16), rng.getrandbits(16) & rng.getrandbits(16)]))
 
 
 def pause_loop(ctx):
-    """func_800A69A0(): frames run until the exit mask (index 0x23) is pressed, which the pad poll stub does at the N-th poll;
+    """DebugPauseLoop(): frames run until the exit mask (index 0x23) is pressed, which the pad poll stub does at the N-th poll;
     the page counter D_800D110C steps over the enabled pages of D_800D1294."""
     rng = ctx.rng
-    pad = ctx.sym['D_80082B48']
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    pad = ctx.sym['PadButtons']
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     masks = _pad_masks(ctx, (0x17, 0x1A, 0x1B, 0x22, 0x23))
     pw = rng.choice([0xFFFF, rng.getrandbits(16) | masks[0x23]]) | masks[0x23]
     if rng.random() < 0.5:                       # page up released, page down pressed (wrap below 0)
@@ -145,7 +145,7 @@ def pause_loop(ctx):
 
 
 def number_reader(ctx):
-    """func_800A6BF4(str): the text is either given or continues at the cursor D_800D12DC; digit runs of 0..40 characters."""
+    """ReadNextDecimal(str): the text is either given or continues at the cursor NumberReaderCursor; digit runs of 0..40 characters."""
     rng = ctx.rng
     parts = []
     for _ in range(rng.randrange(1, 6)):
@@ -157,14 +157,14 @@ def number_reader(ctx):
     p = _cstring(ctx, text)
     if rng.random() < 0.5:
         ctx.args[0] = p
-        ctx.w32(ctx.sym['D_800D12DC'], rng.choice([p, p + 1, 0x800F0000]))
+        ctx.w32(ctx.sym['NumberReaderCursor'], rng.choice([p, p + 1, 0x800F0000]))
     else:
         ctx.args[0] = 0
-        ctx.w32(ctx.sym['D_800D12DC'], p + rng.randrange(len(text) + 1))
+        ctx.w32(ctx.sym['NumberReaderCursor'], p + rng.randrange(len(text) + 1))
 
 
 def start_pos(ctx):
-    """func_800A6D38(): the config text holds up to two numbers (or nothing)."""
+    """LoadStartPointConfig(): the config text holds up to two numbers (or nothing)."""
     rng = ctx.rng
     n = rng.choice([0, 1, 2, 2, 3])
     words = [b'%d' % rng.choice([0, 1, 7, 100, 511, 512, 1023, 1024, 65535, 1 << 20, 1 << 31, rng.getrandbits(32)]) for _ in range(n)]
@@ -175,7 +175,7 @@ def start_pos(ctx):
 
 
 def camera_name(ctx):
-    """func_800A6DF8(): the camera block (override at 0x88, mode at 0x86, record pointer at 0x38) comes from GsGetWorkBase_ovl2."""
+    """DrawCameraModeLine(): the camera block (override at 0x88, mode at 0x86, record pointer at 0x38) comes from GetCameraBlock."""
     rng = ctx.rng
     blk = ctx.hscratch(0x90)
     modes = [0, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51,
@@ -186,16 +186,16 @@ def camera_name(ctx):
     for i in range(8):
         ctx.w8(rec + i, rng.getrandbits(8))
     ctx.w32(blk + 0x38, rng.choice([0, rec, rec]))
-    ctx.rets['GsGetWorkBase_ovl2'] = lambda m, v=blk: v
+    ctx.rets['GetCameraBlock'] = lambda m, v=blk: v
 
 
 def cam_mode(ctx):
-    """func_800A71E4(): the first camera block D_800D2AD4[0]."""
+    """SetCameraField82(): the first camera block D_800D2AD4[0]."""
     ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x90))
 
 
 def cam_reset(ctx):
-    """func_800A71F8(block, slot): fill both with random bytes first so every cleared field shows."""
+    """ResetCameraBlock(block, slot): fill both with random bytes first so every cleared field shows."""
     rng = ctx.rng
     blk = ctx.hscratch(0x90)
     for i in range(0, 0x90, 4):
@@ -208,7 +208,7 @@ def cam_reset(ctx):
 
 
 def settings_restore(ctx):
-    """func_800A6388(block): the five parts are skipped by the bits 4, 8, 1, 2, 0x10 of D_80069D82."""
+    """RestoreSoundVideoSettings(block): the five parts are skipped by the bits 4, 8, 1, 2, 0x10 of D_80069D82."""
     rng = ctx.rng
     blk = ctx.hscratch(0x12F0)
     for i in range(0x12D8, 0x12E0):
@@ -218,17 +218,17 @@ def settings_restore(ctx):
 
 
 SETUPS = {
-    'func_800A6388': settings_restore,
-    'func_800A64C4': menu_text,
-    'func_800A64F4': menu_pair,
-    'func_800A6548': menu_mode,
-    'func_800A65EC': level_set,
-    'func_800A662C': menu_page,
-    'func_800A66E4': menu_lines,
-    'func_800A69A0': pause_loop,
-    'func_800A6BF4': number_reader,
-    'func_800A6D38': start_pos,
-    'func_800A6DF8': camera_name,
-    'func_800A71E4': cam_mode,
-    'func_800A71F8': cam_reset,
+    'RestoreSoundVideoSettings': settings_restore,
+    'DrawMenuText': menu_text,
+    'DrawMenuLineWithValue': menu_pair,
+    'DrawMenuLineMode': menu_mode,
+    'SetLevelFromMenu': level_set,
+    'DrawDebugMenuPage': menu_page,
+    'DrawDebugMenu': menu_lines,
+    'DebugPauseLoop': pause_loop,
+    'ReadNextDecimal': number_reader,
+    'LoadStartPointConfig': start_pos,
+    'DrawCameraModeLine': camera_name,
+    'SetCameraField82': cam_mode,
+    'ResetCameraBlock': cam_reset,
 }

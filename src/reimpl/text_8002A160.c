@@ -1,11 +1,11 @@
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-jump-tables */
 /* Unattributed code 0x8002A160-0x8002BB18 (segment text_8002A160): sprite / quad primitive builders (flat, textured,
  * gouraud), the ground shadow effects and the memory card event setup.
- * Reimplementation (behaviour-equivalent, not byte-matching). func_8002A160 (the perspective sprite, inline GTE
+ * Reimplementation (behaviour-equivalent, not byte-matching). DrawPerspectiveSprite (the perspective sprite, inline GTE
  * macros) is written but UNVERIFIED: difftest cannot run COP2 code. */
 #include "game.h"
 
-extern u8 D_80069D78[];          /* default colour of func_8002ACD8 */
+extern u8 D_80069D78[];          /* default colour of DrawTexturedSpriteDefaultColour */
 extern u32 D_8006A050, D_8006A054, D_8006A058, D_8006A05C, D_8006A060, D_8006A064, D_8006A068, D_8006A06C;
 
 /* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
@@ -19,7 +19,7 @@ extern u32 D_8006A050, D_8006A054, D_8006A058, D_8006A05C, D_8006A060, D_8006A06
 /* Draws a textured sprite quad at (x, y), sized by the texture rectangle; `now` != 0 draws it at once instead of
  * queueing it (and does not keep it in the primitive pool). Returns 0. */
 // 0x8002AB0C
-int func_8002AB0C(int x, int y, const TexRect *t, const u8 *rgb, u16 now)
+int DrawTexturedSprite(int x, int y, const TexRect *t, const u8 *rgb, u16 now)
 {
     PolyFT4 *p = (PolyFT4 *)D_8006A098;
     u32 w, h;
@@ -54,27 +54,27 @@ int func_8002AB0C(int x, int y, const TexRect *t, const u8 *rgb, u16 now)
 }
 
 // 0x8002AC6C
-s16 func_8002AC6C(int x, int y, const TexRect *t, const u8 *rgb)
+s16 DrawTexturedSpriteFlagged(int x, int y, const TexRect *t, const u8 *rgb)
 {
-    return func_8002AB0C((s16)x, (s16)y, t, rgb, 1);
+    return DrawTexturedSprite((s16)x, (s16)y, t, rgb, 1);
 }
 
 // 0x8002ACA4
-s16 func_8002ACA4(int x, int y, const TexRect *t, const u8 *rgb)
+s16 DrawTexturedSpritePlain(int x, int y, const TexRect *t, const u8 *rgb)
 {
-    return func_8002AB0C((s16)x, (s16)y, t, rgb, 0);
+    return DrawTexturedSprite((s16)x, (s16)y, t, rgb, 0);
 }
 
 // 0x8002ACD8
-s16 func_8002ACD8(int x, int y, const TexRect *t)
+s16 DrawTexturedSpriteDefaultColour(int x, int y, const TexRect *t)
 {
-    return func_8002AB0C((s16)x, (s16)y, t, D_80069D78, 0);
+    return DrawTexturedSprite((s16)x, (s16)y, t, D_80069D78, 0);
 }
 
 /* Queues a textured sprite quad (size = texture rectangle + 1) at (x, y) with the colour `rgb`; the primitive's
  * address goes to *out (0 when the pool is full). Returns `out`. */
 // 0x8002AD14
-void **func_8002AD14(void **out, int x, int y, const TexRect *t, const u8 *rgb)
+void **QueueSpriteQuad(void **out, int x, int y, const TexRect *t, const u8 *rgb)
 {
     PolyFT4 *p = NULL;
     u32 w, h;
@@ -106,7 +106,7 @@ void **func_8002AD14(void **out, int x, int y, const TexRect *t, const u8 *rgb)
 /* Queues a textured quad over the rectangle `r` with the flip flags (bit 0 rotates the texture corners, 0x4000 flips
  * horizontally, 0x2000 vertically, 0x800 makes it semi-transparent). Returns `out`. */
 // 0x8002AE54
-void func_8002AE54(void **out, Rect *r, void *tex, const u8 *rgb, u32 flags)
+void QueueTexturedQuad(void **out, Rect *r, void *tex, const u8 *rgb, u32 flags)
 {
     PolyFT4 *p = NULL;
     const TexRect *t = (const TexRect *)tex;
@@ -158,7 +158,7 @@ void func_8002AE54(void **out, Rect *r, void *tex, const u8 *rgb, u32 flags)
 /* Queues a sprite (SPRT, size from the texture rectangle) at (x, y) followed by a texture page change primitive.
  * Returns `out` (the sprite's address goes to *out). */
 // 0x8002B0A0
-void **func_8002B0A0(void **out, int x, int y, const TexRect *t, const u8 *rgb)
+void **QueueSpriteWithPageChange(void **out, int x, int y, const TexRect *t, const u8 *rgb)
 {
     u8 *p = NULL;
     u8 *m;
@@ -192,7 +192,7 @@ void **func_8002B0A0(void **out, int x, int y, const TexRect *t, const u8 *rgb)
 
 /* Queues a flat coloured quad over the rectangle `r` (code 0x2A, semi-transparent, when flags has 0x800). Returns `out`. */
 // 0x8002B258
-void **func_8002B258(void **out, const Rect *r, const u8 *rgb, u32 flags)
+void **QueueFlatQuad(void **out, const Rect *r, const u8 *rgb, u32 flags)
 {
     PolyF4 *p = NULL;
 
@@ -225,7 +225,7 @@ void **func_8002B258(void **out, const Rect *r, const u8 *rgb, u32 flags)
 /* Queues a textured quad at (x, y) whose size comes from the texture rectangle; `flags` 0x4000 / 0x2000 flip it
  * horizontally / vertically, 0x800 makes it semi-transparent. Returns `out`. */
 // 0x8002B3A4
-void **func_8002B3A4(void **out, int x, int y, const TexRect *t, const u8 *rgb, u32 flags)
+void **QueueTexturedQuadAt(void **out, int x, int y, const TexRect *t, const u8 *rgb, u32 flags)
 {
     PolyFT4 *p = NULL;
     int w, h;
@@ -284,7 +284,7 @@ void **func_8002B3A4(void **out, int x, int y, const TexRect *t, const u8 *rgb, 
 /* Queues a textured quad at (x, y), as wide as the texture rectangle times `scale` / ONE (+ 2) and as high as it,
  * brightness `shade` for all three colours; goes into the last ordering table entry (drawn first). No room check. */
 // 0x8002B598
-void func_8002B598(int x, int y, const TexRect *t, u32 shade, int scale)
+void QueueScaledTexturedQuad(int x, int y, const TexRect *t, u32 shade, int scale)
 {
     PolyFT4 *p = (PolyFT4 *)D_8006A098;
     int w, h;
@@ -316,13 +316,13 @@ void func_8002B598(int x, int y, const TexRect *t, u32 shade, int scale)
     p->len = 9;
     p->code = 0x2C;
     p->clut = t->clut;
-    PRIM_LINK_AT(p, (u32 *)D_8006A08C + 0x3FF);
+    PRIM_LINK_AT(p, (u32 *)CurrentOrderingTable + 0x3FF);
 }
 
 /* Queues a gouraud quad over the rectangle `r`, corner colours from the four colour words at `rgb`; goes into the
  * last ordering table entry. */
 // 0x8002B6FC
-void func_8002B6FC(const Rect *r, const u8 *rgb)
+void QueueGouraudQuadColours(const Rect *r, const u8 *rgb)
 {
     PolyG4 *p;
 
@@ -351,14 +351,14 @@ void func_8002B6FC(const Rect *r, const u8 *rgb)
         p->g3 = rgb[13];
         p->b3 = rgb[14];
         SetPolyG4(p);
-        PRIM_LINK_AT(p, (u32 *)D_8006A08C + 0x3FF);
+        PRIM_LINK_AT(p, (u32 *)CurrentOrderingTable + 0x3FF);
     }
 }
 
 /* Queues a gouraud quad over `r`; with 0x800 in `flags` it is semi-transparent (code | 2, followed by a texture
  * page change primitive). */
 // 0x8002B8A8
-void func_8002B8A8(Rect *r, const u8 *rgb, int flags)
+void QueueGouraudQuad(Rect *r, const u8 *rgb, int flags)
 {
     PolyG4 *p = NULL;
     u8 *slot;
@@ -392,7 +392,7 @@ void func_8002B8A8(Rect *r, const u8 *rgb, int flags)
         PRIM_LINK(p);
         if (flags & 0x800) {
             p->code |= 2;
-            slot = (u8 *)Texture_GetUnkOffset(6);
+            slot = (u8 *)GetTextureOffset(6);
             m = (u8 *)D_8006A098;
             D_8006A098 += 8;
             D_80069FC8++;
@@ -405,7 +405,7 @@ void func_8002B8A8(Rect *r, const u8 *rgb, int flags)
 /* Opens the eight memory card events (software and hardware, four conditions each), starts the card BIOS and
  * enables them. */
 // 0x8002BB18
-void func_8002BB18(void)
+void OpenMemoryCardEvents(void)
 {
     EnterCriticalSection();
     D_8006A050 = OpenEvent(0xF4000001, 4, 0x2000, NULL);
@@ -430,10 +430,10 @@ void func_8002BB18(void)
     EnableEvent(D_8006A06C);
 }
 
-/* Draws a shadow quad under the object `o` (ground height from func_800338DC): the effect func_8002A160 with the
+/* Draws a shadow quad under the object `o` (ground height from GetMessageVerticalOffset): the effect DrawPerspectiveSprite with the
  * size from the surface type, unless the terrain type at the object is one of the ones without shadow. */
 // 0x8002A4A8
-void func_8002A4A8(u8 *o, u32 *shape)
+void DrawObjectShadow(u8 *o, u32 *shape)
 {
     u8 *scene = (u8 *)shape;
     u32 kind;
@@ -450,13 +450,13 @@ void func_8002A4A8(u8 *o, u32 *shape)
     if (*(u32 *)(o + 0x30) == 0 || *(u32 *)(o + 0x2C) == 0) {
         return;
     }
-    kind = (u8)func_80033864((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
+    kind = (u8)GetObjectTableByteForMessage((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
     if (kind == 0x86 || kind == 0x2A || kind == 0x0A || kind == 0x11 || kind == 0x51 || kind == 0x4A || kind == 0x6A ||
         kind == 0xAA || kind == 0x8C || kind == 0x8A || kind == 0x91 || kind == 0xD1 || kind == 0xCA || kind == 0xEA) {
         return;
     }
-    height = func_800338DC((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
-    slot = (u8 *)Texture_GetUnkOffset(6);
+    height = GetMessageVerticalOffset((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
+    slot = (u8 *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
     angles[2] = (0x1000 - *(u16 *)(o + 0x12)) & 0xFFF;
@@ -481,7 +481,7 @@ void func_8002A4A8(u8 *o, u32 *shape)
     rgb[1] = (m >> 2) + 0x20;
     rgb[2] = (m >> 2) + 0x20;
     prim = NULL;
-    func_8002A160(&prim, (const s32 *)pos, rgb, slot + 0x160, (s16)hw, (s16)hw, NULL, angles);
+    DrawPerspectiveSprite(&prim, (const s32 *)pos, rgb, slot + 0x160, (s16)hw, (s16)hw, NULL, angles);
     if (prim != NULL) {
         *(u16 *)((u8 *)prim + 0x16) = *(u16 *)(slot + 0x16A);
     }
@@ -489,7 +489,7 @@ void func_8002A4A8(u8 *o, u32 *shape)
 
 /* Draws a semi-transparent shadow of size `size` under the object `o` at the position `pos` (x and z). */
 // 0x8002A704
-void func_8002A704(u8 *o, const s32 *pos, u32 size, const u8 *rgb)
+void DrawShadowQuad(u8 *o, const s32 *pos, u32 size, const u8 *rgb)
 {
     int height;
     u8 *slot;
@@ -500,8 +500,8 @@ void func_8002A704(u8 *o, const s32 *pos, u32 size, const u8 *rgb)
     if (*(u32 *)(o + 0x30) == 0 || *(u32 *)(o + 0x2C) == 0) {
         return;
     }
-    height = func_800338DC((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
-    slot = (u8 *)Texture_GetUnkOffset(6);
+    height = GetMessageVerticalOffset((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
+    slot = (u8 *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
     angles[2] = (0x1000 - *(u16 *)(o + 0x12)) & 0xFFF;
@@ -509,15 +509,15 @@ void func_8002A704(u8 *o, const s32 *pos, u32 size, const u8 *rgb)
     p[1] = height + 0xC;
     p[2] = pos[2];
     prim = NULL;
-    func_8002A160(&prim, (const s32 *)p, rgb, slot + 0x160, (s16)size, (s16)size, NULL, angles);
+    DrawPerspectiveSprite(&prim, (const s32 *)p, rgb, slot + 0x160, (s16)size, (s16)size, NULL, angles);
     if (prim != NULL) {
         SetSemiTrans(prim, 1);
         *(u16 *)((u8 *)prim + 0x16) = *(u16 *)(slot + 0x16A);
     }
 }
 
-extern u32 D_800721E8[], D_800721EC[], D_800721F0[];     /* camera position */
-extern s16 D_80071C40[];                                 /* four SVECTORs (8 bytes each): the corners of the sprite */
+extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPositionZ[];     /* camera position */
+extern s16 SpriteCorners[];                                 /* four SVECTORs (8 bytes each): the corners of the sprite */
 void MulRotMatrix(Matrix *m);
 s32 RotTransPers4(s16 *v0, s16 *v1, s16 *v2, s16 *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 void DpqColor(const u8 *v, s32 p, u8 *out);
@@ -528,12 +528,12 @@ void DpqColor(const u8 *v, s32 p, u8 *out);
 /* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so the GTE macros cannot run there); written from the asm.
  * Builds a camera-facing textured quad of half size (w, h) at the world position `pos` (the sprite for shadows and
  * the like): the position relative to the camera (further than 0x4000 in x or z: nothing), the corners of
- * D_80071C40 (+-w, +-h) are rotated by `mat` (the default camera matrix D_800721F8 when 0) combined with the
+ * SpriteCorners (+-w, +-h) are rotated by `mat` (the default camera matrix DefaultCameraMatrix when 0) combined with the
  * rotation from the angles `ang`, shifted to the position and projected (RotTransPers4); the quad is queued in the
  * ordering table by depth / 8 (depth - 0x40 unless pos[3] is 0xF0F0F0F0; nothing nearer than 0x65), its colour is
  * `rgb` depth cued (DpqColor), code 0x2E. The primitive's address (or 0) goes to *out, which is returned. */
 // 0x8002A160
-void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, int w, int h, const u8 *mat, const s16 *ang)
+void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, int w, int h, const u8 *mat, const s16 *ang)
 {
     PolyFT4 *p = NULL;
     const TexRect *t = (const TexRect *)tex;
@@ -544,30 +544,30 @@ void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, in
     s32 dx, dz;
     u32 *ot;
 
-    dx = pos[0] - D_800721E8[0];
+    dx = pos[0] - RenderCameraPosition[0];
     in.x = dx;
     if ((dx < 0 ? -dx : dx) <= 0x4000) {
-        dz = pos[2] - D_800721F0[0];
+        dz = pos[2] - RenderCameraPositionZ[0];
         in.z = dz;
         if ((dz < 0 ? -dz : dz) <= 0x4000) {
-            in.y = pos[1] - D_800721EC[0];
+            in.y = pos[1] - RenderCameraPositionY[0];
             if (mat == NULL) {
-                mat = D_800721F8;
+                mat = DefaultCameraMatrix;
             }
             if (D_8006A098 + 0xA8 < D_8006A09C) {
                 PushMatrix();
-                ApplyMatrixLV(D_800721F8, &in, &off);
+                ApplyMatrixLV(DefaultCameraMatrix, &in, &off);
                 if (off.z > 0) {
-                    D_80071C40[0] = -(u16)w;
-                    D_80071C40[8] = -(u16)w;
-                    D_80071C40[4] = (u16)w;
-                    D_80071C40[12] = (u16)w;
-                    D_80071C40[1] = -(u16)h;
-                    D_80071C40[5] = -(u16)h;
-                    D_80071C40[9] = (u16)h;
-                    D_80071C40[13] = (u16)h;
+                    SpriteCorners[0] = -(u16)w;
+                    SpriteCorners[8] = -(u16)w;
+                    SpriteCorners[4] = (u16)w;
+                    SpriteCorners[12] = (u16)w;
+                    SpriteCorners[1] = -(u16)h;
+                    SpriteCorners[5] = -(u16)h;
+                    SpriteCorners[9] = (u16)h;
+                    SpriteCorners[13] = (u16)h;
                     GTE_SET_ROT(mat);
-                    func_8002E494(ang, &m);
+                    BuildRotationMatrix(ang, &m);
                     MulRotMatrix(&m);
                     GTE_SET_ROT(&m);
                     TransMatrix(&m, &off);
@@ -575,7 +575,7 @@ void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, in
                     p = (PolyFT4 *)D_8006A098;
                     D_80069FC8++;
                     D_8006A098 += 0x28;
-                    depth = RotTransPers4(&D_80071C40[0], &D_80071C40[4], &D_80071C40[12], &D_80071C40[8],
+                    depth = RotTransPers4(&SpriteCorners[0], &SpriteCorners[4], &SpriteCorners[12], &SpriteCorners[8],
                                           (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x3, (s32 *)&p->x2, &prio, &flag);
                     if (depth > 0x64) {
                         if (pos[3] != (s32)0xF0F0F0F0) {
@@ -588,7 +588,7 @@ void *func_8002A160(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, in
                         DpqColor(rgb, prio, (u8 *)p + 4);
                         p->len = 9;
                         p->code = 0x2E;
-                        ot = (u32 *)D_8006A08C + depth / 8;
+                        ot = (u32 *)CurrentOrderingTable + depth / 8;
                         PRIM_LINK_AT(p, ot);
                     }
                 }
@@ -608,7 +608,7 @@ extern u8 D_80061BFC[];                                  /* the matrix the sprit
  * the angles `ang` and moved by (0, 0, z), projected by RotTransPers4 (code 0x2C, colour `rgb`, linked at the first slot
  * of the ordering table). The primitive's address (or 0 when the pool is full) goes to *out, which is returned. */
 // 0x8002A81C
-void *func_8002A81C(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z)
+void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z)
 {
     PolyFT4 *p = NULL;
     const TexRect *t = (const TexRect *)tex;
@@ -624,19 +624,19 @@ void *func_8002A81C(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, in
         hw = ((int)tex[4] - (int)tex[0]) * (s16)scale / ONE;
         hh = ((int)tex[9] - (int)tex[1]) * (s16)scale / ONE;
         PushMatrix();
-        func_8002E494(ang, &m);
-        D_80071C40[0] = -hw;
-        D_80071C40[8] = -hw;
-        D_80071C40[4] = hw;
-        D_80071C40[12] = hw;
-        D_80071C40[1] = -hh;
-        D_80071C40[5] = -hh;
-        D_80071C40[9] = hh;
-        D_80071C40[13] = hh;
-        D_80071C40[2] = 0;
-        D_80071C40[6] = 0;
-        D_80071C40[10] = 0;
-        D_80071C40[14] = 0;
+        BuildRotationMatrix(ang, &m);
+        SpriteCorners[0] = -hw;
+        SpriteCorners[8] = -hw;
+        SpriteCorners[4] = hw;
+        SpriteCorners[12] = hw;
+        SpriteCorners[1] = -hh;
+        SpriteCorners[5] = -hh;
+        SpriteCorners[9] = hh;
+        SpriteCorners[13] = hh;
+        SpriteCorners[2] = 0;
+        SpriteCorners[6] = 0;
+        SpriteCorners[10] = 0;
+        SpriteCorners[14] = 0;
         MulMatrix2(D_80061BFC, &m);
         GTE_SET_ROT(&m);
         TransMatrix(&m, trans);
@@ -644,7 +644,7 @@ void *func_8002A81C(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, in
         p = (PolyFT4 *)D_8006A098;
         D_80069FC8++;
         D_8006A098 += 0x28;
-        RotTransPers4(&D_80071C40[0], &D_80071C40[4], &D_80071C40[12], &D_80071C40[8],
+        RotTransPers4(&SpriteCorners[0], &SpriteCorners[4], &SpriteCorners[12], &SpriteCorners[8],
                       (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x3, (s32 *)&p->x2, &prio, &flag);
         FT4_RGB(p, rgb);
         FT4_TEX(p, t);
@@ -652,10 +652,10 @@ void *func_8002A81C(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, in
         p->code = 0x2C;
         PRIM_LINK(p);
         PopMatrix();
-        D_80071C40[2] = 0;
-        D_80071C40[6] = 0;
-        D_80071C40[10] = 0;
-        D_80071C40[14] = 0;
+        SpriteCorners[2] = 0;
+        SpriteCorners[6] = 0;
+        SpriteCorners[10] = 0;
+        SpriteCorners[14] = 0;
     }
     *out = p;
     return out;

@@ -1,6 +1,6 @@
 /* cflags: -fno-inline -fno-ipa-pure-const */
 /* Slot pools and slot lists (code 0x8005031C-0x80050AF4, segment text_8005030C).
- * Slots (FileSlot) are taken from eight free lists D_800848A8[] by block size; a slot that is not pooled is a plain
+ * Slots (FileSlot) are taken from eight free lists FreeSlotLists[] by block size; a slot that is not pooled is a plain
  * heap block. The lists (SlotList) are doubly linked with a head, a tail, a cursor and a count.
  * Reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
@@ -17,35 +17,35 @@ typedef struct SlotList {
     s32 count;
 } SlotList;
 
-extern SlotPool D_800848A8[8];
+extern SlotPool FreeSlotLists[8];
 extern s32 D_8006A170;           /* size of the slot header, 0x3C */
 extern char D_80024E90[];        /* "Illegal task function, %lx" */
 extern char D_80024EAC[];        /* "State: %d, Type %x" */
 
-void func_80050300(u32 size);    /* fragment: rounds the size up to 4 and runs into GsSetNearClip */
-void func_800506D0(void *list);
+void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
+void InitListCursor(void *list);
 
 #define POOL_FREE_ALL(pool) \
     do { \
-        FileSlot *n_ = D_800848A8[pool].free; \
+        FileSlot *n_ = FreeSlotLists[pool].free; \
         while (n_ != NULL) { \
             FileSlot *nx_ = n_->next; \
-            Asset_Clean_Data(n_); \
+            FreeMemory(n_); \
             n_ = nx_; \
         } \
-        D_800848A8[pool].free = NULL; \
+        FreeSlotLists[pool].free = NULL; \
     } while (0)
 
 /* Reserves a pool for slots with a data block of `size` bytes (rounded up to 4) in the first unused entry 2..7. */
 // 0x8005031C
-void func_8005031C(u32 size)
+void ReserveSlotPool(u32 size)
 {
     int i;
 
     size = ((size + 3) >> 2) << 2;
     for (i = 2; i < 8; i++) {
-        if (D_800848A8[i].size == 0) {
-            D_800848A8[i].size = size;
+        if (FreeSlotLists[i].size == 0) {
+            FreeSlotLists[i].size = size;
             break;
         }
     }
@@ -54,7 +54,7 @@ void func_8005031C(u32 size)
 /* Takes a slot with a data block of `arg` bytes (-1 = the default size of pool 1) from its pool, or allocates one.
  * Returns the cleared slot (callback `cb`), or 0 when the allocation fails. */
 // 0x80050364
-FileSlot *func_80050364(FileCb cb, int arg)
+FileSlot *AllocFileSlot(FileCb cb, int arg)
 {
     u32 size;
     int pool;
@@ -62,23 +62,23 @@ FileSlot *func_80050364(FileCb cb, int arg)
     FileSlot *slot;
 
     if (arg == -1) {
-        size = D_800848A8[1].size;
+        size = FreeSlotLists[1].size;
         pool = 1;
     } else {
         pool = 0;
         size = (((u32)arg + 3) >> 2) << 2;
         for (i = 2; i < 8; i++) {
-            if (size == D_800848A8[i].size) {
+            if (size == FreeSlotLists[i].size) {
                 pool = i;
             }
         }
     }
 
-    slot = D_800848A8[pool].free;
+    slot = FreeSlotLists[pool].free;
     if (slot != NULL) {
-        D_800848A8[pool].free = slot->next;
+        FreeSlotLists[pool].free = slot->next;
     } else {
-        slot = Memory_Alloc(D_8006A170 + size);
+        slot = AllocMemory(D_8006A170 + size);
         if (slot == NULL) {
             return NULL;
         }
@@ -103,36 +103,36 @@ FileSlot *func_80050364(FileCb cb, int arg)
 
 /* Gives a slot back to its pool; a slot without a pool is freed. */
 // 0x80050494
-void func_80050494(FileSlot *slot)
+void ReleaseFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
         if (slot->pool & 0x10) {
             int pool = slot->pool & 7;
 
-            slot->next = D_800848A8[pool].free;
-            D_800848A8[pool].free = slot;
+            slot->next = FreeSlotLists[pool].free;
+            FreeSlotLists[pool].free = slot;
         } else {
-            Asset_Clean_Data(slot);
+            FreeMemory(slot);
         }
     }
 }
 
 /* Frees a slot for good (also a pooled one); a slot without a pool frees its data block first. */
 // 0x800504F8
-void func_800504F8(FileSlot *slot)
+void FreeFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
         if (!(slot->pool & 0x10)) {
-            Asset_Clean_Data(slot->request);
+            FreeMemory(slot->request);
             slot->request = (FileRequest *)0x01010101;
         }
-        Asset_Clean_Data(slot);
+        FreeMemory(slot);
     }
 }
 
 /* Frees every pooled slot. */
 // 0x80050558
-void func_80050558(void)
+void FreeAllPooledSlots(void)
 {
     int i;
 
@@ -143,15 +143,15 @@ void func_80050558(void)
 
 /* Frees the pooled slots of the pool with the block size `size` (-1 = the default one); 0 frees all pools. */
 // 0x800505D0
-void func_800505D0(int size)
+void FreePooledSlots(int size)
 {
     int i;
 
     if (size == -1) {
-        size = D_800848A8[1].size;
+        size = FreeSlotLists[1].size;
     }
     for (i = 0; i < 8; i++) {
-        if (size == (int)D_800848A8[i].size || size == 0) {
+        if (size == (int)FreeSlotLists[i].size || size == 0) {
             POOL_FREE_ALL(i);
         }
     }
@@ -159,9 +159,9 @@ void func_800505D0(int size)
 
 /* Allocates an empty list. */
 // 0x80050690
-SlotList *func_80050690(void)
+SlotList *AllocSlotList(void)
 {
-    SlotList *list = Memory_Alloc(sizeof(SlotList));
+    SlotList *list = AllocMemory(sizeof(SlotList));
 
     if (list == NULL) {
         return NULL;
@@ -175,22 +175,22 @@ SlotList *func_80050690(void)
 
 /* Gives every slot of the list back and frees the list. */
 // 0x800506E4
-void func_800506E4(SlotList *list)
+void FreeSlotList(SlotList *list)
 {
     FileSlot *n = list->head;
 
     while (n != NULL) {
         FileSlot *next = n->next;
 
-        func_80050494(n);
+        ReleaseFileSlot(n);
         n = next;
     }
-    Asset_Clean_Data(list);
+    FreeMemory(list);
 }
 
 /* Inserts a node at the front. */
 // 0x80050780
-void func_80050780(void *listp, void *nodep)
+void InsertSlotAtFront(void *listp, void *nodep)
 {
     SlotList *list = listp;
     FileSlot *node = nodep;
@@ -209,7 +209,7 @@ void func_80050780(void *listp, void *nodep)
 
 /* Appends a node at the end. */
 // 0x800507C8
-void func_800507C8(u32 queue, void *nodep)
+void AppendSlot(u32 queue, void *nodep)
 {
     SlotList *list = (SlotList *)queue;
     FileSlot *node = nodep;
@@ -228,7 +228,7 @@ void func_800507C8(u32 queue, void *nodep)
 
 /* Unlinks a node (the cursor steps back when it was on it) and gives the slot back. */
 // 0x80050814
-void func_80050814(u32 queue, void *nodep)
+void UnlinkSlot(u32 queue, void *nodep)
 {
     SlotList *list = (SlotList *)queue;
     FileSlot *node = nodep;
@@ -250,29 +250,29 @@ void func_80050814(u32 queue, void *nodep)
     if (next != NULL) {
         next->prev = prev;
     }
-    func_80050494(node);
+    ReleaseFileSlot(node);
     list->count--;
 }
 
 /* Gives every slot of the list back and empties the list (the list itself stays). */
 // 0x800508AC
-void func_800508AC(SlotList *list)
+void ClearSlotList(SlotList *list)
 {
     FileSlot *n = list->head;
 
     while (n != NULL) {
         FileSlot *next = n->next;
 
-        func_80050494(n);
+        ReleaseFileSlot(n);
         n = next;
     }
-    func_800506D0(list);
+    InitListCursor(list);
 }
 
 /* Runs the state function of a slot: state 0 becomes 3 and runs it, 1 and 2 do nothing, above runs it. A result of 2
  * switches the state to 1 (done). Returns the function's result. A callback outside the executable is an error. */
 // 0x80050908
-int func_80050908(FileSlot *slot)
+int RunSlotState(FileSlot *slot)
 {
     int result = 0;
 
@@ -285,8 +285,8 @@ int func_80050908(FileSlot *slot)
         return 0;
     }
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
-        Debug_Info((u32)D_80024E90, (u32)slot->callback);
-        Debug_Info((u32)D_80024EAC, slot->state, slot->flags);
+        DebugPrintf((u32)D_80024E90, (u32)slot->callback);
+        DebugPrintf((u32)D_80024EAC, slot->state, slot->flags);
         {
             register int zero __asm__("v0") = 0;   /* the trap leaves the last call's result in v0 */
 
@@ -303,7 +303,7 @@ int func_80050908(FileSlot *slot)
 
 /* Runs all slots of the list (stops after a result of 1); slots in state 1 are removed. */
 // 0x800509EC
-void func_800509EC(u32 a)
+void RunSlotList(u32 a)
 {
     SlotList *list = (SlotList *)a;
     FileSlot *n = list->head;
@@ -317,9 +317,9 @@ void func_800509EC(u32 a)
         }
         if (n->state == 1) {
             next = n->next;
-            func_80050814((u32)list, n);
+            UnlinkSlot((u32)list, n);
         } else {
-            result = func_80050908(n);
+            result = RunSlotState(n);
             next = n->next;
         }
         n = next;
@@ -328,14 +328,14 @@ void func_800509EC(u32 a)
 
 /* Initialises the pools: default block size 0, header size 0x3C, all pools empty and unused. */
 // 0x80050A8C
-void func_80050A8C(void)
+void InitSlotPools(void)
 {
     int i;
 
-    func_80050300(0);
+    SetDefaultSlotBlockSizeRounded(0);
     D_8006A170 = 0x3C;
     for (i = 0; i < 8; i++) {
-        D_800848A8[i].free = NULL;
-        D_800848A8[i].size = 0;
+        FreeSlotLists[i].free = NULL;
+        FreeSlotLists[i].size = 0;
     }
 }

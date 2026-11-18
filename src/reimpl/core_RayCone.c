@@ -3,15 +3,15 @@
 
 /* 32-bit multiply that wraps like the CPU does. */
 #define MUL(a, b) ((s32)((u32)(a) * (u32)(b)))
-#define WAVE(angle) ((int)D_80062C50[(angle) & 0xFFF])     /* sine of a 12-bit angle, 12-bit fixed point */
+#define WAVE(angle) ((int)SineTable[(angle) & 0xFFF])     /* sine of a 12-bit angle, 12-bit fixed point */
 
 /* Works out which of the 3x3 map cells around the camera can be seen and draws their objects.
  * The view cone (the camera's angle +- half of the view angle, out to a distance) gives 7 points; their
  * bounding box tells which cells the four corners fall into and which part (in 1/32ths) of each cell is
- * covered. Rays along the angle table (func_80025CCC) fill the cells' model lists, then every visible cell
+ * covered. Rays along the angle table (WalkRay) fill the cells' model lists, then every visible cell
  * is transformed and its models are handed to the renderer. */
 // 0x8002634C
-void func_8002634C(void)
+void DrawVisibleCells(void)
 {
     Vec3 pos, v;
     u8 matrix[0x20];
@@ -24,12 +24,12 @@ void func_8002634C(void)
     u8 *buf;
 
     for (i = 7; i >= 0; i--) {
-        D_800791D8[i].visible = 0;
+        WorldObjects[i].visible = 0;
     }
 
-    pos.x = D_8006A0B0[0];
-    pos.y = D_8006A0B0[1];
-    pos.z = D_8006A0B0[2];
+    pos.x = CameraPosition[0];
+    pos.y = CameraPosition[1];
+    pos.z = CameraPosition[2];
     yaw = (u16)D_8006A0A8[1];
     fov = D_8006A028;
     range = D_8006A01C;
@@ -84,13 +84,13 @@ void func_8002634C(void)
 
     /* the cells and their objects, from the map */
     for (i = 8; i >= 0; i--) {
-        RayCell *cell = &D_800619F8[i];
-        u32 tile = ((u32 *)D_80010000)[(s16)(D_8006A01E + cell->mapOffset)] & 0xF;
+        RayCell *cell = &MapCells[i];
+        u32 tile = ((u32 *)OverlayLoadArea)[(s16)(D_8006A01E + cell->mapOffset)] & 0xF;
 
         cell->listStart = 0;
         cell->listEnd = 0;
         if (tile != 0xF) {
-            cell->obj = &D_800791D8[tile];
+            cell->obj = &WorldObjects[tile];
             cell->present = 1;
             cell->f14 = cell->obj->f230;
         } else {
@@ -104,11 +104,11 @@ void func_8002634C(void)
     }
 
     /* the cells holding a corner get a model list and the part of them that is covered */
-    buf = D_80069D5C;
+    buf = ModelIndexLists;
     for (j = 0; j < 4; j++) {
         s32 cx = D_8006A1D0[j];
         s32 cz = D_8006A1E0[j];
-        RayCell *cell = &D_800619F8[(s16)((cx >> 15) + 3 * ((s32)((u32)cz << 1) >> 16) + 4)];
+        RayCell *cell = &MapCells[(s16)((cx >> 15) + 3 * ((s32)((u32)cz << 1) >> 16) + 4)];
         int fx, fz;
 
         cell->listStart = (u16 *)buf;
@@ -136,34 +136,34 @@ void func_8002634C(void)
     do {
         int scale = (s16)*tab++;
 
-        func_80025CCC((s16)(yaw + angA), &pos, scale);
-        func_80025CCC((s16)(yaw - angA), &pos, scale);
+        WalkRay((s16)(yaw + angA), &pos, scale);
+        WalkRay((s16)(yaw - angA), &pos, scale);
         angA = *tab;
     } while ((s16)*tab++ > 0);
     angA = -angA;
     angB = (s16)(yaw + angA);
     angA = (s16)(yaw - angA);
     i = (s16)*tab;
-    func_80025CCC(angB, &pos, i);
-    func_80025CCC(angA, &pos, i);
+    WalkRay(angB, &pos, i);
+    WalkRay(angA, &pos, i);
 
     /* the two outer edges of the near side */
     v.x = pos.x - bx;
     v.z = pos.z - bz;
-    func_80025CCC(angB, &v, range);
+    WalkRay(angB, &v, range);
     v.x = pos.x + bx;
     v.z = pos.z + bz;
-    func_80025CCC(angA, &v, range);
+    WalkRay(angA, &v, range);
 
     /* camera matrix */
     req.v34 = D_8006A098;
     req.v38 = D_8006A09C - 0xA00;
     req.s3E = D_80069FC8;
-    func_8002E494(D_8006A0A8, D_800721F8);
-    func_8002E494(D_8006A0B8, matrix);
-    MulMatrix2(matrix, D_800721F8);
-    ScaleMatrix(D_800721F8, D_80061B60);
-    SetRotMatrix(D_800721F8);
+    BuildRotationMatrix(D_8006A0A8, DefaultCameraMatrix);
+    BuildRotationMatrix(D_8006A0B8, matrix);
+    MulMatrix2(matrix, DefaultCameraMatrix);
+    ScaleMatrix(DefaultCameraMatrix, D_80061B60);
+    SetRotMatrix(DefaultCameraMatrix);
     req.s3C = 0;
     req.f48 = 0xFFFF0480;
     i = *(u16 *)(D_800D2AD4[0] + 0x88);
@@ -176,7 +176,7 @@ void func_8002634C(void)
     D_80084020[0] = i;
 
     for (j = 0; j < 9; j++) {
-        RayCell *cell = &D_800619F8[j];
+        RayCell *cell = &MapCells[j];
         RayObj *obj;
         u16 *list, *end;
 
@@ -194,9 +194,9 @@ void func_8002634C(void)
         v.x = obj->posX - (pos.x + cell->x);
         v.y = -pos.y;
         v.z = obj->posZ - (pos.z + cell->z);
-        ApplyMatrixLV(D_800721F8, &v, D_80072218);
-        TransMatrix(D_800721F8, D_80072218);
-        SetTransMatrix(D_800721F8);
+        ApplyMatrixLV(DefaultCameraMatrix, &v, D_80072218);
+        TransMatrix(DefaultCameraMatrix, D_80072218);
+        SetTransMatrix(DefaultCameraMatrix);
 
         req.f23C = obj->f23C;
         req.f240 = obj->f240;
@@ -210,11 +210,11 @@ void func_8002634C(void)
 
             do {
                 req.model = models + 12 * (s16)*list++;
-                D_80083FC8[0x16] = GetRCnt(0xF2000001);
-                Core_Render(&req);
-                i = GetRCnt(0xF2000001) - D_80083FC8[0x16];
-                D_80083FC8[0x17] += i;
-                D_80083FC8[0x16] = i;
+                RootCounterSamples[0x16] = GetRCnt(0xF2000001);
+                RenderPolyCommands(&req);
+                i = GetRCnt(0xF2000001) - RootCounterSamples[0x16];
+                RootCounterSamples[0x17] += i;
+                RootCounterSamples[0x16] = i;
             } while (list < end);
         }
     }
@@ -247,7 +247,7 @@ static u32 ray_visit(RayCell *cell, u32 *tile)
 }
 
 /* 0x80025AD4 */
-u32 *func_80025AD4(u32 *p)
+u32 *ZeroWord(u32 *p)
 {
     *p = 0;
     return p;
@@ -255,7 +255,7 @@ u32 *func_80025AD4(u32 *p)
 
 /* Whether the tile at a point has been seen in the current pass (0 for points outside the 3x3 cells). */
 // 0x80025AE8
-u32 func_80025AE8(Vec3 *p)
+u32 WasTileSeen(Vec3 *p)
 {
     s32 x = p->x;
     s32 z = p->z;
@@ -272,7 +272,7 @@ u32 func_80025AE8(Vec3 *p)
     if (colOff >= 3) {
         return 0;
     }
-    cell = &D_800619F8[3 * rowOff + colOff];
+    cell = &MapCells[3 * rowOff + colOff];
     if (cell->visible == 0) {
         return 0;
     }
@@ -280,19 +280,19 @@ u32 func_80025AE8(Vec3 *p)
 }
 
 /* 0x80025BC8 */
-u16 func_80025BC8(Vec3 *p)
+u16 WasTileSeenThunk(Vec3 *p)
 {
-    return func_80025AE8(p);
+    return WasTileSeen(p);
 }
 
 /* Clears the "seen" bit of all tiles in the covered part of every visible cell. */
 // 0x80025BE8
-void func_80025BE8(void)
+void ClearSeenTiles(void)
 {
     int i;
 
     for (i = 0; i < 9; i++) {
-        RayCell *cell = &D_800619F8[i];
+        RayCell *cell = &MapCells[i];
         u32 *row;
         int rows, cols;
 
@@ -324,7 +324,7 @@ void func_80025BE8(void)
  * `len` units long (scaled by the major axis), and adds the model of every tile it crosses to the list of
  * the cell it is in. Stops at a wall or when the next cell is not present. */
 // 0x80025CCC
-void func_80025CCC(int angle, Vec3 *pos, int len)
+void WalkRay(int angle, Vec3 *pos, int len)
 {
     int sinA = WAVE(angle);
     int cosA = WAVE((s16)angle + 0x400);
@@ -376,7 +376,7 @@ void func_80025CCC(int angle, Vec3 *pos, int len)
 
     x = zMajor ? mn : mj;
     z = zMajor ? mj : mn;
-    cell = &D_800619F8[4 + (x >> 15) + 3 * (z >> 15)];
+    cell = &MapCells[4 + (x >> 15) + 3 * (z >> 15)];
     if (cell->present == 0) {
         return;
     }

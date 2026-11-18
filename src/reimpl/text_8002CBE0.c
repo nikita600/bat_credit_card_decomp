@@ -3,48 +3,48 @@
 #include "game.h"
 
 /* 0x8002CBE0 */
-int Asset_Frontend_Load(int a, AssetEntry *entry, int b)
+int LoadScreenMessages(int a, AssetEntry *entry, int b)
 {
     /* The loaders take the asset by address in an int, as the original does (32-bit target). */
-    return Strings_Func((u16)a, (int)entry, (s8)b, D_8006A084);
+    return LoadMessages((u16)a, (int)entry, (s8)b, D_8006A084);
 }
 
 /* 0x8002CC0C */
-int func_8002CC0C(int id, int kind, u32 value)
+int LoadMessagesByIdKind(int id, int kind, u32 value)
 {
-    return Strings_Func(0, id, (s8)kind, value);
+    return LoadMessages(0, id, (s8)kind, value);
 }
 
-/* Resets the message state and loads the message strings (file D_8007C750) unless `which` is 0xFF. */
+/* Resets the message state and loads the message strings (file TextureFileId) unless `which` is 0xFF. */
 // 0x8002CC40
-int func_8002CC40(int which)
+int LoadMessageStrings(int which)
 {
     int result = 0;
 
-    D_80069D9C = 0;
-    D_80069DA0 = 0;
-    D_80069DA4 = func_8002C59C();
+    MessageFramesLeft = 0;
+    CurrentMessageString = 0;
+    D_80069DA4 = NextMessageSerial();
 
     if ((u16)which != 0xFF) {
-        result = Strings_Func(0, (int)&D_80061CB0[D_8007C750[0]], 0x30, (u32)D_80071CB8);
+        result = LoadMessages(0, (int)&AssetTable[TextureFileId[0]], 0x30, (u32)D_80071CB8);
     }
 
-    D_80069D9C = 0;
-    D_80069DA0 = 0;
+    MessageFramesLeft = 0;
+    CurrentMessageString = 0;
     D_80069DA6 = -1;
     return result;
 }
 
-/* Hands every used text slot to func_8002C944 until one of them accepts; returns its result or 0. */
+/* Hands every used text slot to LoadMessageSlot until one of them accepts; returns its result or 0. */
 // 0x8002CCCC
-int func_8002CCCC(int arg)
+int LoadMessageIntoFreeSlot(int arg)
 {
-    StringSlot *slot = (StringSlot *)Strings_SlotTable;
+    StringSlot *slot = (StringSlot *)MessageSlotTable;
     u16 i;
 
     for (i = 0; i < 4; i++, slot++) {
         if (slot->buffer != 0) {
-            int r = func_8002C944((u32 *)slot, (void *)slot->buffer, slot->id, slot->kind,
+            int r = LoadMessageSlot((u32 *)slot, (void *)slot->buffer, slot->id, slot->kind,
                                   slot->a, (u16)arg, slot->c);
             if (r != 0) {
                 return r;
@@ -55,30 +55,30 @@ int func_8002CCCC(int arg)
 }
 
 // 0x8002CD74
-u16 func_8002CD74(void)
+u16 GetCurrentMessageId(void)
 {
-    return D_8006A080;
+    return CurrentMessageId;
 }
 
 // 0x8002CD80
-void func_8002CD80(int a)
+void SetCurrentMessageId(int a)
 {
-    if (func_8002CCCC((u16)a) == 0) {
-        D_8006A080 = a;
+    if (LoadMessageIntoFreeSlot((u16)a) == 0) {
+        CurrentMessageId = a;
     }
 }
 
 /* Selects message `id` (0xFF = the special one) and how long it stays: count * 2 (made even, 16 bits)
  * * 1.25 frames. Messages 0..7 can only be shown as often as their counter allows. */
 // 0x8002CDB8
-void func_8002CDB8(int id, int count)
+void ShowMessageFor(int id, int count)
 {
     u32 id16 = id & 0xFFFF;
 
     if (id16 == 0xFF) {
-        D_80069D9C = 0x7D00;
+        MessageFramesLeft = 0x7D00;
         D_80069DA6 = (s16)id;
-        D_80069DA0 = D_80071DF0[0];
+        CurrentMessageString = D_80071DF0[0];
         return;
     }
 
@@ -94,40 +94,40 @@ void func_8002CDB8(int id, int count)
     }
 
     D_80069DA6 = (s16)id;
-    D_80069DA0 = D_80071CB8[id16];
-    D_80069D9C = (((count * 2) & 0xFFFE) * 125) / 100;
+    CurrentMessageString = D_80071CB8[id16];
+    MessageFramesLeft = (((count * 2) & 0xFFFE) * 125) / 100;
 }
 
 /* Clears the current message if it is `id`, or if `id` is 0xFE. */
 // 0x8002CE7C
-void func_8002CE7C(int id)
+void ClearMessage(int id)
 {
     id &= 0xFFFF;                 /* the original masks the argument itself */
     if (id == D_80069DA6 || id == 0xFE) {
-        D_80069DA0 = 0;
-        D_80069D9C = 0;
+        CurrentMessageString = 0;
+        MessageFramesLeft = 0;
         D_80069DA6 = -1;
     }
 }
 
 extern u8 D_80069DE0[];          /* [0..2]: colour of the message box */
-extern u16 D_800D0F86[];         /* [0]: selects whether the second message line (D_80071E80) is shown */
+extern u16 PauseCountdown[];         /* [0]: selects whether the second message line (D_80071E80) is shown */
 extern u32 D_80071E80[];         /* [0]: the second message line */
-/* Shows the current message (D_80069DA0, counted down by D_80069D9C): centred horizontally, in the lower part
- * of the screen for `flag` 0 (with an outline box and, for D_800D0F86 < 3, the line D_80071E80 above it), at
+/* Shows the current message (CurrentMessageString, counted down by MessageFramesLeft): centred horizontally, in the lower part
+ * of the screen for `flag` 0 (with an outline box and, for PauseCountdown < 3, the line D_80071E80 above it), at
  * y 0xAA for `flag` != 0 (on a filled box, drawing the frame into the buffer, not the screen). */
 // 0x8002CEAC
-void func_8002CEAC(int flag)
+void DrawMessageBox(int flag)
 {
     Rect r;
     PolyF4 p;
     u32 f = (u16)flag;
 
-    if (D_80069D9C == 0 || D_80069DA0 == 0) {
+    if (MessageFramesLeft == 0 || CurrentMessageString == 0) {
         return;
     }
-    D_80069D9C--;
-    func_8003DD44(0xFF, (const void *)D_80069DA0, &r);
+    MessageFramesLeft--;
+    MeasureText(0xFF, (const void *)CurrentMessageString, &r);
     r.x = 0xA0 - r.w / 2;
     if (f != 0) {
         r.y = 0xAA - r.h;
@@ -135,10 +135,10 @@ void func_8002CEAC(int flag)
         r.y = 0xD0 - r.h;
     }
     if (f != 0) {
-        func_8003D724((u32)func_8002AC6C);
-        D_8006A090->isbg = 0;
-        D_8006A0A0->isbg = 0;
-        PutDrawEnv(&D_8006A090->clipX);
+        SetTextOption((u32)DrawTexturedSpriteFlagged);
+        DisplayedBuffer->isbg = 0;
+        DrawingBuffer->isbg = 0;
+        PutDrawEnv(&DisplayedBuffer->clipX);
         p.len = 5;
         p.code = 0x28;
         p.x0 = r.x - 4;
@@ -155,12 +155,12 @@ void func_8002CEAC(int flag)
         DrawPrim(&p);
         DrawSync(0);
     }
-    Text_Draw(0xFF, r.x, r.y, (const void *)D_80069DA0);
+    DrawText(0xFF, r.x, r.y, (const void *)CurrentMessageString);
     if (f != 0) {
-        PutDrawEnv(&D_8006A090->next->clipX);
-        D_8006A090->isbg = 1;
-        D_8006A0A0->isbg = 1;
-        func_8003D724((u32)func_8002ACA4);
+        PutDrawEnv(&DisplayedBuffer->next->clipX);
+        DisplayedBuffer->isbg = 1;
+        DrawingBuffer->isbg = 1;
+        SetTextOption((u32)DrawTexturedSpritePlain);
         return;
     }
     {
@@ -170,21 +170,21 @@ void func_8002CEAC(int flag)
         r.y -= 3;
         r.h += 6;
         r.w += 8;
-        func_8002B258((void **)box1, &r, D_80069DE0, 0);
-        if (D_800D0F86[0] < 3) {
+        QueueFlatQuad((void **)box1, &r, D_80069DE0, 0);
+        if (PauseCountdown[0] < 3) {
             s16 y = r.y - 0x20;
 
-            func_8003DD44(1, (const void *)D_80071E80[0], &r);
+            MeasureText(1, (const void *)D_80071E80[0], &r);
             r.y = y;
             r.x = 0xA0 - r.w / 2;
-            func_8003D748(1, 0x8C, 0x8C, 0);
-            Text_Draw(1, r.x, r.y, (const void *)D_80071E80[0]);
-            func_8003D748(1, 0x80, 0x80, 0x80);
+            SetFontWindowColour(1, 0x8C, 0x8C, 0);
+            DrawText(1, r.x, r.y, (const void *)D_80071E80[0]);
+            SetFontWindowColour(1, 0x80, 0x80, 0x80);
             r.x -= 4;
             r.y -= 2;
             r.h += 4;
             r.w += 8;
-            func_8002B258((void **)box2, &r, D_80069DE0, 0);
+            QueueFlatQuad((void **)box2, &r, D_80069DE0, 0);
         }
     }
 }
@@ -192,25 +192,25 @@ void func_8002CEAC(int flag)
 /* Handles a message request (p[1] = message number - 8, p[2] = how long it stays, 0 = until the player
  * accepts it): returns 1 when it is not taken yet and 3 when it was handled. */
 // 0x8002D1A8
-int func_8002D1A8(const u8 *p)
+int HandleMessageRequest(const u8 *p)
 {
     if (p[2] == 0) {
-        if ((u16)func_8004A734() == 1) {
+        if ((u16)GetScreenFxState() == 1) {
             return 1;
         }
-        if (Core_State != 6) {
+        if (GameState != 6) {
             return 1;
         }
         if (D_800D2A94[0] & 0x800) {
             return 1;
         }
     }
-    if (Core_State == 0xC) {
+    if (GameState == 0xC) {
         return 3;
     }
-    func_8002CDB8(p[1] + 8, p[2]);
+    ShowMessageFor(p[1] + 8, p[2]);
     if (p[2] == 0) {
-        D_80069D9C = 0x64;
+        MessageFramesLeft = 0x64;
         D_800D2A94[0] |= 0x800;
     }
     return 3;
@@ -220,7 +220,7 @@ int func_8002D1A8(const u8 *p)
  * the ones of the other buffer, swaps the two and starts the next frame in the new draw buffer (primitive pool
  * of its slot 4); keeps the highest primitive count of a frame in D_80069FCC and the last one in D_8006A034. */
 // 0x8002D27C
-void Core_Render_2(void)
+void EndFrame(void)
 {
     int i;
     OtBuf *b;
@@ -230,28 +230,28 @@ void Core_Render_2(void)
 
     DrawSync(0);
     ResetRCnt(0xF2000001);
-    PutDispEnv(D_8006A090);
-    PutDrawEnv(&D_8006A090->clipX);
+    PutDispEnv(DisplayedBuffer);
+    PutDrawEnv(&DisplayedBuffer->clipX);
     for (i = 0; i < 8; i++) {
-        b = (OtBuf *)D_8006A0A0->slots[i];
+        b = (OtBuf *)DrawingBuffer->slots[i];
         if (b != NULL) {
             DrawOTag(b->ot + b->length - 1);
         }
-        b2 = (OtBuf *)D_8006A090->slots[i];
+        b2 = (OtBuf *)DisplayedBuffer->slots[i];
         if (b2 != NULL) {
-            ClearOTagR(b2->ot, ((OtBuf *)D_8006A0A0->slots[i])->length);
-            b2 = (OtBuf *)D_8006A090->slots[i];
+            ClearOTagR(b2->ot, ((OtBuf *)DrawingBuffer->slots[i])->length);
+            b2 = (OtBuf *)DisplayedBuffer->slots[i];
             b2->f0C = b2->f08;
         }
     }
-    draw = D_8006A0A0->next;
-    show = D_8006A090->next;
+    draw = DrawingBuffer->next;
+    show = DisplayedBuffer->next;
     count = D_80069FC8;
-    D_8006A090 = show;
-    D_8006A0A0 = draw;
+    DisplayedBuffer = show;
+    DrawingBuffer = draw;
     b = (OtBuf *)draw->slots[4];
     D_8006A098 = b->f0C;
-    D_8006A08C = (u32)b->ot;
+    CurrentOrderingTable = (u32)b->ot;
     D_8006A094 = 4;
     D_8006A09C = ((OtBuf *)draw->slots[4])->f10;
     if ((s32)D_80069FCC < (s32)count) {
@@ -263,87 +263,87 @@ void Core_Render_2(void)
 
 /* Clears the ordering tables of both buffers (swapping them twice) and restarts the primitive pool of the draw buffer. */
 // 0x8002D3E8
-void func_8002D3E8(void)
+void ClearOrderingTables(void)
 {
     int k, i;
     OtBuf *b;
 
     for (k = 0; k < 2; k++) {
         for (i = 0; i < 8; i++) {
-            b = (OtBuf *)D_8006A090->slots[i];
+            b = (OtBuf *)DisplayedBuffer->slots[i];
             if (b != NULL) {
-                ClearOTagR(b->ot, ((OtBuf *)D_8006A0A0->slots[i])->length);
-                b = (OtBuf *)D_8006A090->slots[i];
+                ClearOTagR(b->ot, ((OtBuf *)DrawingBuffer->slots[i])->length);
+                b = (OtBuf *)DisplayedBuffer->slots[i];
                 b->f0C = b->f08;
             }
         }
-        D_8006A090 = D_8006A090->next;
-        D_8006A0A0 = D_8006A0A0->next;
+        DisplayedBuffer = DisplayedBuffer->next;
+        DrawingBuffer = DrawingBuffer->next;
     }
-    b = (OtBuf *)D_8006A0A0->slots[4];
+    b = (OtBuf *)DrawingBuffer->slots[4];
     D_8006A098 = b->f0C;
-    D_8006A08C = (u32)b->ot;
+    CurrentOrderingTable = (u32)b->ot;
     D_8006A094 = 4;
-    D_8006A09C = ((OtBuf *)D_8006A0A0->slots[4])->f10;
+    D_8006A09C = ((OtBuf *)DrawingBuffer->slots[4])->f10;
 }
 
 /* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
- * the function func_8002BB00 (TODO: name, it is a table). */
-extern u32 func_8002BB00[];
+ * the function OverlayAddressTable (TODO: name, it is a table). */
+extern u32 OverlayAddressTable[];
 extern OverlayDesc D_80062708[];     /* [3], 20 bytes each */
 extern s16 D_80069DFE;               /* number of the loaded overlay, -1 = none */
 extern u32 D_80069DE4, D_80069DE8;
 
 // 0x8002D4E0
-void Overlay_Setup(void)
+void SetupOverlays(void)
 {
     u16 i = 0;
 
     do {
-        D_80062708[i].address = func_8002BB00[i * 2];
+        D_80062708[i].address = OverlayAddressTable[i * 2];
         i++;
     } while (i < 3);
 }
 
 /* Loads overlay `idx`; D_80069DFE is -1 while it loads and holds the number once it succeeded. */
 // 0x8002D534
-void Overlay_LoadByIdx(int idx)
+void LoadOverlayByIndex(int idx)
 {
     D_80069DFE = -1;
-    if (Overlay_Load(&D_80062708[(s16)idx]) == 0) {
+    if (LoadOverlay(&D_80062708[(s16)idx]) == 0) {
         D_80069DFE = idx;
     }
 }
 
 /* Gives all three overlay areas the size of the largest one (rounded up to 0x800) and hands what lies behind the
- * largest area, up to D_80069DE8 - D_80069DE4 (with bit 31), to func_8004F208. */
+ * largest area, up to D_80069DE8 - D_80069DE4 (with bit 31), to InitMemoryHeap. */
 // 0x8002D590
-void func_8002D590(void)
+void SizeOverlayAreas(void)
 {
     u32 biggest = 0;
     u32 which = 0;
     u32 i, size;
 
     for (i = 0; i < 3; i++) {
-        size = (func_8002BB00[i * 2 + 1] - func_8002BB00[i * 2] + 0x7FF) & -0x800;
+        size = (OverlayAddressTable[i * 2 + 1] - OverlayAddressTable[i * 2] + 0x7FF) & -0x800;
         if (biggest < size) {
             biggest = size;
             which = i;
         }
     }
     for (i = 0; i < 3; i++) {
-        func_8002BB00[i * 2 + 1] = func_8002BB00[i * 2] + biggest;
+        OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
     }
-    func_8004F208((u8 *)func_8002BB00[which * 2 + 1],
-                  ((D_80069DE8 - D_80069DE4) | 0x80000000) - func_8002BB00[which * 2 + 1]);
+    InitMemoryHeap((u8 *)OverlayAddressTable[which * 2 + 1],
+                  ((D_80069DE8 - D_80069DE4) | 0x80000000) - OverlayAddressTable[which * 2 + 1]);
 }
 
 /* Allocates an ordering table of `count` words and a primitive area of `size` bytes in one block (header 0x18
  * bytes: table, count, area, area cursor, area end, flags 4 = has table, 2 = has area). NULL when out of memory. */
 // 0x8002D6A0
-OtBuf *func_8002D6A0(int count, int size)
+OtBuf *AllocOrderingTable(int count, int size)
 {
-    OtBuf *b = (OtBuf *)Memory_Alloc(count * 4 + (size + 0x18));
+    OtBuf *b = (OtBuf *)AllocMemory(count * 4 + (size + 0x18));
 
     if (b == NULL) {
         return NULL;
@@ -367,12 +367,12 @@ OtBuf *func_8002D6A0(int count, int size)
 
 /* Sets the background colour of both display buffers to the three bytes at `rgb`. */
 // 0x8002D760
-void func_8002D760(const u8 *rgb)
+void SetBackgroundColour(const u8 *rgb)
 {
-    D_80072078[0].r0 = rgb[0];
-    D_80072078[0].g0 = rgb[1];
-    D_80072078[0].b0 = rgb[2];
-    D_80072078[1].r0 = rgb[0];
-    D_80072078[1].g0 = rgb[1];
-    D_80072078[1].b0 = rgb[2];
+    DisplayBuffers[0].r0 = rgb[0];
+    DisplayBuffers[0].g0 = rgb[1];
+    DisplayBuffers[0].b0 = rgb[2];
+    DisplayBuffers[1].r0 = rgb[0];
+    DisplayBuffers[1].g0 = rgb[1];
+    DisplayBuffers[1].b0 = rgb[2];
 }

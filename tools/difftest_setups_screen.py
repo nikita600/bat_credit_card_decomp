@@ -21,8 +21,8 @@ def _bufs(ctx, same_slots=True):
                 for off in (8, 0xC, 0x10):
                     ctx.w32(o + off, rng.getrandbits(32))
                 ctx.w32(buf + 0x94 + 4 * i, o)
-    ctx.w32(ctx.sym['D_8006A090'], a)
-    ctx.w32(ctx.sym['D_8006A0A0'], b)
+    ctx.w32(ctx.sym['DisplayedBuffer'], a)
+    ctx.w32(ctx.sym['DrawingBuffer'], b)
     return a, b
 
 
@@ -34,12 +34,12 @@ def frame_end(ctx):
 
 
 def message(ctx):
-    """func_8002CEAC(flag)."""
+    """DrawMessageBox(flag)."""
     rng = ctx.rng
     _bufs(ctx)
-    ctx.w16(ctx.sym['D_80069D9C'], rng.choice([0, 1, 2, 0x64, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_80069DA0'], rng.choice([0, 0x80071CB8, ctx.hscratch(16), ctx.hscratch(16)]))
-    ctx.w16(ctx.sym['D_800D0F86'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MessageFramesLeft'], rng.choice([0, 1, 2, 0x64, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['CurrentMessageString'], rng.choice([0, 0x80071CB8, ctx.hscratch(16), ctx.hscratch(16)]))
+    ctx.w16(ctx.sym['PauseCountdown'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['D_80071E80'], rng.choice([ctx.hscratch(16), 0x80071CB8]))
     for k in range(3):
         ctx.w8(ctx.sym['D_80069DE0'] + k, rng.getrandbits(8))
@@ -47,22 +47,22 @@ def message(ctx):
 
 
 def request(ctx):
-    """func_8002D1A8(p): p[1] = message, p[2] = duration."""
+    """HandleMessageRequest(p): p[1] = message, p[2] = duration."""
     rng = ctx.rng
     p = ctx.hscratch(8)
     ctx.w8(p + 1, rng.choice([0, 1, 7, 0xF8, rng.getrandbits(8)]))
     ctx.w8(p + 2, rng.choice([0, 0, 1, 0x20, rng.getrandbits(8)]))
     ctx.args[0] = p
-    ctx.w32(ctx.sym['Core_State'], rng.choice([6, 6, 0xC, 1, 5, 7, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['GameState'], rng.choice([6, 6, 0xC, 1, 5, 7, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32) | (0x800 if rng.random() < 0.3 else 0))
-    ctx.w16(ctx.sym['D_80069D9C'], rng.getrandbits(16))
-    ctx.rets['func_8004A734'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, 3])
+    ctx.w16(ctx.sym['MessageFramesLeft'], rng.getrandbits(16))
+    ctx.rets['GetScreenFxState'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, 3])
 
 
 def overlay_table(ctx, aligned=False):
-    """The three start/end pairs of func_8002BB00."""
+    """The three start/end pairs of OverlayAddressTable."""
     rng = ctx.rng
-    base = ctx.sym['func_8002BB00']
+    base = ctx.sym['OverlayAddressTable']
     for i in range(3):
         start = 0x80090000 + (rng.getrandbits(16) << 2)
         ctx.w32(base + 8 * i, start)
@@ -74,7 +74,7 @@ def overlay_table(ctx, aligned=False):
 def load_by_idx(ctx):
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 1, 2, 3, 0xFFFF, 0x10001, 0xFFFFFFFF, rng.getrandbits(16)])
-    ctx.rets['Overlay_Load'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
+    ctx.rets['LoadOverlay'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
 
 
 def ot_alloc(ctx):
@@ -82,7 +82,7 @@ def ot_alloc(ctx):
     blk = ctx.hscratch(0x400)
     ctx.args[0] = rng.choice([0, 1, 2, 0x400, rng.randrange(0, 0x100)])
     ctx.args[1] = rng.choice([0, 0x800, 0x13880, 0x18, rng.randrange(0, 0x1000)])
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.2 else blk
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.2 else blk
     for off in range(0, 0x30, 4):
         ctx.w32(blk + off, rng.getrandbits(32))
 
@@ -96,15 +96,15 @@ def bg_color(ctx):
 
 
 SETUPS = {
-    'func_8002CEAC': message,
-    'func_8002D1A8': request,
-    'Core_Render_2': frame_end,
-    'func_8002D3E8': frame_end,
-    'Overlay_Setup': overlay_table,
-    'Overlay_LoadByIdx': load_by_idx,
-    'func_8002D590': overlay_table,
-    'func_8002D6A0': ot_alloc,
-    'func_8002D760': bg_color,
+    'DrawMessageBox': message,
+    'HandleMessageRequest': request,
+    'EndFrame': frame_end,
+    'ClearOrderingTables': frame_end,
+    'SetupOverlays': overlay_table,
+    'LoadOverlayByIndex': load_by_idx,
+    'SizeOverlayAreas': overlay_table,
+    'AllocOrderingTable': ot_alloc,
+    'SetBackgroundColour': bg_color,
 }
 
-STACK_ARGS = {'func_8002B258': {0: 0, 1: 8}}
+STACK_ARGS = {'QueueFlatQuad': {0: 0, 1: 8}}

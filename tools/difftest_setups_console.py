@@ -5,7 +5,7 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
 
 def _flags(ctx):
-    ctx.w32(ctx.sym['D_80069F80'], ctx.rng.choice([0, 1, 1, 2, 3, 3, ctx.rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['DebugConsoleFlags'], ctx.rng.choice([0, 1, 1, 2, 3, 3, ctx.rng.getrandbits(32)]))
 
 
 def _hooks(ctx):
@@ -16,7 +16,7 @@ def _hooks(ctx):
 
 
 def con_flush(ctx):
-    """func_8004D0F8(count): the output hook must exist."""
+    """SendConsoleLinesToHook(count): the output hook must exist."""
     rng = ctx.rng
     _flags(ctx)
     ctx.w32(ctx.sym['D_8006A12C'], ctx.cb('ConOutFn'))
@@ -34,7 +34,7 @@ def with_hooks(ctx):
 
 
 def exception_msg(ctx):
-    """Debug_Exception(msg): messages around the 0x3C character line limit."""
+    """AddDebugMessage(msg): messages around the 0x3C character line limit."""
     rng = ctx.rng
     with_hooks(ctx)
     n = rng.choice([0, 1, 10, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x50])
@@ -47,7 +47,7 @@ def exception_msg(ctx):
 
 
 def exception_fmt(ctx):
-    """func_8004D278 / Debug_Exception_2(fmt, kind, ...): short format strings with integer conversions."""
+    """AddConsoleMessage / AddDebugMessageByKind(fmt, kind, ...): short format strings with integer conversions."""
     rng = ctx.rng
     with_hooks(ctx)
     s = ctx.scratch(0x20)
@@ -80,7 +80,7 @@ def _grid(ctx):
 
 
 def vram_rect(ctx):
-    """func_8004DDE4 / func_8004DFD8 / func_8004E098 (rect, value)."""
+    """AreVramCellsFree / MarkVramCells / ReserveVramRect (rect, value)."""
     _grid(ctx)
     ctx.args[0] = _vram_rect(ctx)
     if len(ctx.args) > 1:
@@ -89,13 +89,13 @@ def vram_rect(ctx):
 
 
 def cells_out(ctx):
-    """func_8004DB30(in, out)"""
+    """PixelRectToCells(in, out)"""
     ctx.args[0] = _vram_rect(ctx)
     ctx.args[1] = ctx.scratch(8)
 
 
 def align_test(ctx):
-    """func_8004DEE8(rect, cols, rows): the divisors must not be zero (the original traps)."""
+    """CheckVramAlignment(rect, cols, rows): the divisors must not be zero (the original traps)."""
     rng = ctx.rng
     ctx.args[0] = _vram_rect(ctx)
     ctx.args[1] = rng.choice([1, 2, 16, 64, 0x3FF, 0x400, 0x401, 0x8000, 0xFFFF, rng.randrange(1, 70000)])
@@ -107,7 +107,7 @@ def align_test(ctx):
 
 
 def vram_place(ctx):
-    """func_8004E118(x, y, entry, mode, w, h, alignX, alignY): the search loop with stubbed tests."""
+    """FindVramPlace(x, y, entry, mode, w, h, alignX, alignY): the search loop with stubbed tests."""
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 0, 16, 0x3F0, 0x400, 0x500, 0xFFF0, rng.randrange(0, 1100)])
     ctx.args[1] = rng.choice([0, 0, 16, 0x1F0, 0x200, 0x300, 0xFFF0, rng.randrange(0, 560)])
@@ -118,13 +118,13 @@ def vram_place(ctx):
     ctx.args[6] = rng.getrandbits(32)
     ctx.args[7] = rng.getrandbits(32)
     p_ok = rng.choice([0.05, 0.3, 0.9])
-    ctx.rets['func_8004DEE8'] = lambda m: m.rng.choice([0x10000, 0, 1, 1, 1]) if m.rng.random() < 0.9 else 0
-    ctx.rets['func_8004DDE4'] = lambda m: (m.rng.choice([1, 0x10001]) if m.rng.random() < p_ok else m.rng.choice([0, 0x10000]))
+    ctx.rets['CheckVramAlignment'] = lambda m: m.rng.choice([0x10000, 0, 1, 1, 1]) if m.rng.random() < 0.9 else 0
+    ctx.rets['AreVramCellsFree'] = lambda m: (m.rng.choice([1, 0x10001]) if m.rng.random() < p_ok else m.rng.choice([0, 0x10000]))
 
 
 def place_wrap(ctx):
-    """func_8004E43C / E494 / E4EC / E544(entry, w, h)"""
-    ctx.rets['func_8004E118'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
+    """AllocVramPicture / E494 / E4EC / E544(entry, w, h)"""
+    ctx.rets['FindVramPlace'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
 
 
 def slot_table(ctx):
@@ -132,14 +132,14 @@ def slot_table(ctx):
     n = rng.choice([0, 1, 4, 8, 64, 0x10001, 0xFFFF, 0x8000])
     ctx.w16(ctx.sym['D_8006A144'], n)
     tbl = ctx.scratch(0x200)
-    ctx.w32(ctx.sym['D_8006A140'], tbl)
+    ctx.w32(ctx.sym['TextureSlotTable'], tbl)
     for i in range(0x100):
         ctx.w16(tbl + 2 * i, rng.choice([0xFFFF, 0xFFFF, 0, i, rng.getrandbits(16)]))
     return tbl
 
 
 def entry_state(ctx):
-    """func_8004E59C / E60C(entry) / E678: entry in a state, with its slot number."""
+    """FreeVramEntry / E60C(entry) / E678: entry in a state, with its slot number."""
     rng = ctx.rng
     e = ctx.scratch(0x24)
     for i in range(9):
@@ -157,22 +157,22 @@ def asset_entry(ctx):
     ctx.w32(e + 4, rng.getrandbits(32))
     ctx.w32(e + 8, rng.choice([0, 0x80100000]))
     ctx.w16(e + 0x10, rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80069FAA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['AssetDebugFlags'], rng.getrandbits(16))
     ctx.args[0] = e
 
 
 def slot_init(ctx):
-    """func_8004D9F4(size)"""
+    """CreateVramSlotTable(size)"""
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_8006A140'], rng.choice([0, ctx.scratch(0x200)]))
+    ctx.w32(ctx.sym['TextureSlotTable'], rng.choice([0, ctx.scratch(0x200)]))
     ctx.args[0] = rng.choice([0, 1, 15, 16, 17, 100, 0x100, 0x3FF, 0x10000, 0x10005, 0x1000F, rng.randrange(0, 0x3F0)])
     buf = ctx.hscratch(0x1000)
-    ctx.rets['Memory_Alloc'] = lambda m: m.rng.choice([0, buf, buf])
-    ctx.rets['func_8004E118'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['AllocMemory'] = lambda m: m.rng.choice([0, buf, buf])
+    ctx.rets['FindVramPlace'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
 
 
 def debug_printf(ctx):
-    """Debug_Info(fmt, a, b, c): random formats from the supported conversions and the odd ones."""
+    """DebugPrintf(fmt, a, b, c): random formats from the supported conversions and the odd ones."""
     rng = ctx.rng
     ctx.w32(ctx.sym['D_8006A120'], rng.choice([0, ctx.cb('ConCharFn'), ctx.cb('ConCharFn'), ctx.cb('ConCharFn')]))
     toks = [b'ab', b'x', b'%c', b'%s', b'%d', b'%i', b'%u', b'%x', b'%ld', b'%li', b'%lu', b'%lx', b'%l', b'%lz',
@@ -201,32 +201,32 @@ def grid_dump(ctx):
 
 
 SETUPS = {
-    'Debug_Info': debug_printf,
-    'func_8004E118': vram_place,
-    'func_8004E43C': place_wrap,
-    'func_8004E494': place_wrap,
-    'func_8004E4EC': place_wrap,
-    'func_8004E544': place_wrap,
-    'func_8004E59C': entry_state,
-    'func_8004E60C': entry_state,
-    'func_8004E678': entry_state,
-    'Asset_Setup': asset_entry,
-    'func_8004D9F4': slot_init,
-    'func_8004DB30': cells_out,
-    'func_8004DBF8': grid_dump,
-    'func_8004DCE8': grid_dump,
-    'func_8004DDE4': vram_rect,
-    'func_8004DEE8': align_test,
-    'func_8004DFD8': vram_rect,
-    'func_8004E098': vram_rect,
-    'func_8004D0F8': con_flush,
-    'func_8004D40C': with_hooks,
-    'Core_HaltProgram': with_hooks,
-    'Debug_Pause': with_hooks,
-    'Asset_Loading_Func': with_hooks,
-    'Debug_Exception': exception_msg,
-    'func_8004D278': exception_fmt,
-    'Debug_Exception_2': exception_fmt,
+    'DebugPrintf': debug_printf,
+    'FindVramPlace': vram_place,
+    'AllocVramPicture': place_wrap,
+    'AllocVramPictureAligned': place_wrap,
+    'AllocVramRegionMode2': place_wrap,
+    'AllocVramRegionMode3': place_wrap,
+    'FreeVramEntry': entry_state,
+    'ReleaseVramEntry': entry_state,
+    'AllocVramSlot': entry_state,
+    'UnloadAsset': asset_entry,
+    'CreateVramSlotTable': slot_init,
+    'PixelRectToCells': cells_out,
+    'PrintVramMap': grid_dump,
+    'PrintVramMapCompact': grid_dump,
+    'AreVramCellsFree': vram_rect,
+    'CheckVramAlignment': align_test,
+    'MarkVramCells': vram_rect,
+    'ReserveVramRect': vram_rect,
+    'SendConsoleLinesToHook': con_flush,
+    'SendHookCommand': with_hooks,
+    'HaltProgram': with_hooks,
+    'DebugPause': with_hooks,
+    'DebugPutChar': with_hooks,
+    'AddDebugMessage': exception_msg,
+    'AddConsoleMessage': exception_fmt,
+    'AddDebugMessageByKind': exception_fmt,
 }
 
 def _line(uc, addr):
@@ -240,4 +240,4 @@ def _line(uc, addr):
     return bytes(out)
 
 
-STACK_ARGS = {'Debug_Exception': {0: _line}}
+STACK_ARGS = {'AddDebugMessage': {0: _line}}

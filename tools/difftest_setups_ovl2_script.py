@@ -120,14 +120,14 @@ def _queue(ctx):
 
 
 def _new_slot(ctx):
-    """func_80050364 hands out a slot whose request points to a script block (or NULL)."""
+    """AllocFileSlot hands out a slot whose request points to a script block (or NULL)."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
         ctx.w32(slot + off, rng.getrandbits(32))
     blk = ctx.hscratch(0x28)
     ctx.w32(slot + 0x38, blk)
-    ctx.rets['func_80050364'] = lambda m, v=(slot if rng.random() < 0.85 else 0): v
+    ctx.rets['AllocFileSlot'] = lambda m, v=(slot if rng.random() < 0.85 else 0): v
 
 
 def handler(ctx):
@@ -211,7 +211,7 @@ def handler_anim(ctx):
     elif rng.random() < 0.5:
         anims = ctx.r32(ctx.r32(s + 0x10) + 0x660)
         ctx.w32(s + 0x24, anims + 12 * a)
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, m.rng.getrandbits(16)])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, m.rng.getrandbits(16)])
 
 
 def handler_stop(ctx):
@@ -327,14 +327,14 @@ def anim_power(ctx):
     """func_800A21C4(piece): records with power around the chance limits."""
     start(ctx)
     ctx.args[:1] = [ctx.args[0]]
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, m.rng.getrandbits(16)])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, m.rng.getrandbits(16)])
     ctx.rets['func_800A20B8'] = lambda m: 0
 
 
 def chance(ctx):
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 1, 50, 98, 99, 100, 101, 0x80, 0xFFFF, 0x10005, rng.getrandbits(8)])
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, 0x10031, m.rng.getrandbits(16)])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 49, 50, 98, 99, 100, 0x10031, m.rng.getrandbits(16)])
 
 
 def piece_start(ctx):
@@ -346,14 +346,14 @@ def piece_start(ctx):
 def start_all(ctx):
     """func_800A2328(n): world objects with word 4 zero or not."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_8007C75C'], rng.choice([0, 1, 3, 8]))
+    ctx.w16(ctx.sym['WorldObjectCount'], rng.choice([0, 1, 3, 8]))
     for k in range(8):
         ctx.w32(0x800791D8 + 0x6A8 * k + 4, rng.choice([0, 0, 1, 0x10000]))
     ctx.args[0] = rng.choice([0, 2, 4, 0xFF, 0x10004, rng.getrandbits(8)])
 
 
 def mission_state(ctx):
-    """func_800A23E4(level): level table, current level, mission timer bytes, Core_State."""
+    """func_800A23E4(level): level table, current level, mission timer bytes, GameState."""
     rng = ctx.rng
     base = ctx.sym['D_800D0AEC']
     lv = rng.getrandbits(8)
@@ -365,7 +365,7 @@ def mission_state(ctx):
     c2 = rng.choice([0, 0, 1, 5, 6, 0xFF])
     ctx.w8(ctx.sym['D_800D28C2'], c2)
     ctx.w8(ctx.sym['D_800D28F7'], rng.choice([0, c2, (c2 - 1) & 0xFF, (c2 + 1) & 0xFF, 0xFF]))
-    ctx.w32(ctx.sym['Core_State'], rng.choice([0, 3, 11, 12, 13, 14]))
+    ctx.w32(ctx.sym['GameState'], rng.choice([0, 3, 11, 12, 13, 14]))
     ctx.args[0] = rng.choice([lv, lv, lv | 0x10000, (lv + 1) & 0xFF])
 
 

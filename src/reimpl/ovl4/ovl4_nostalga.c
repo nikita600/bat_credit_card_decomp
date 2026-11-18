@@ -1,7 +1,7 @@
 /* source/overlay4/nostalga.c (OVERLAY4.OVL, loaded at 0x8001E000): a Galaxian-style shooter, reimplementation.
  *
  * Layout of the overlay: header table at 0x8001E040 = { init 0x8001F460, exit 0x8001F608, update 0x8001F668 }.
- * All game objects are file slots (see func_80050364) whose state function is one of the functions below; the
+ * All game objects are file slots (see AllocFileSlot) whose state function is one of the functions below; the
  * slot's data block (slot->obj) is a NostObj. The slot's low flag byte tells what the object is:
  *   1 = enemy (UFO), 2 = enemy bullet, 3 = player bullet, 4 = player, 5 = explosion, 0 = star.
  * Positions are in 1/16 pixel units (the screen is 320 x 240).
@@ -62,47 +62,47 @@ typedef struct NostTile {
 } NostTile;
 
 /* Pad words (active low) and the button masks of the controls. */
-extern u16 D_80082B48[];
+extern u16 PadButtons[];
 
-#define PAD_HELD        (*((volatile u16 *)D_80082B48 - 1))
-#define PAD_LEFT_MASK   D_80082B48[32]
-#define PAD_RIGHT_MASK  D_80082B48[33]
-#define PAD_NOW         D_80082B48[0]
-#define PAD_FIRE_MASK   D_80082B48[27]
+#define PAD_HELD        (*((volatile u16 *)PadButtons - 1))
+#define PAD_LEFT_MASK   PadButtons[32]
+#define PAD_RIGHT_MASK  PadButtons[33]
+#define PAD_NOW         PadButtons[0]
+#define PAD_FIRE_MASK   PadButtons[27]
 
-#define SLOT_NEW(cb)            ((NostSlot *)func_80050364((FileCb)(cb), -1))
+#define SLOT_NEW(cb)            ((NostSlot *)AllocFileSlot((FileCb)(cb), -1))
 
 /* Hooks the primitive into the ordering table slot `n` of the current table. */
 #define PRIM_LINK_AT(p, n) \
     do { \
-        u32 *ot_ = (u32 *)D_8006A08C + (n); \
+        u32 *ot_ = (u32 *)CurrentOrderingTable + (n); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF); \
     } while (0)
 
-extern u32 D_800D1D5C FAR_DATA;           /* high score, kept in the EXE */
+extern u32 NostalgiaHighScore FAR_DATA;           /* high score, kept in the EXE */
 extern const char D_8001E1A8[];  /* "source/overlay4/nostalga.c" */
 extern const char D_8001E198[];  /* "1UP %ld" */
 extern const char D_8001E1A0[];  /* "HI %ld" */
 
-extern NostGame *D_8001F73C FAR_DATA;
+extern NostGame *NostalgiaGame FAR_DATA;
 extern const char *D_8001F740[3];       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
 
-int func_8001E744(NostSlot *slot);
-int func_8001E9E0(NostSlot *slot);
-int func_8001EB54(NostSlot *slot);
-int func_8001EC34(NostSlot *slot);
-int func_8001EF60(NostSlot *slot);
-void func_8001E50C(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY);
-void *func_80050690(void);                  /* allocates an empty slot list */
-void func_800506E4(void *list);             /* gives all slots back and frees the list */
-void func_8004209C(int sound);              /* plays a sound flat */
+int StarState(NostSlot *slot);
+int BulletState(NostSlot *slot);
+int ExplosionState(NostSlot *slot);
+int EnemyUfoState(NostSlot *slot);
+int PlayerShipState(NostSlot *slot);
+void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY);
+void *AllocSlotList(void);                  /* allocates an empty slot list */
+void FreeSlotList(void *list);             /* gives all slots back and frees the list */
+void PlaySoundFlat(int sound);              /* plays a sound flat */
 
 /* Two objects hit each other: `a` gets state 0x1F (hit), `b` gets state 5 (spent); the old states are pushed.
  * Objects that are already dying (states 5, 0x1F, 0x20, 0x21) are ignored. */
 // 0x8001E1C4
-void func_8001E1C4(NostSlot *a, NostSlot *b)
+void ResolveHit(NostSlot *a, NostSlot *b)
 {
     u16 s = a->state;
 
@@ -121,7 +121,7 @@ void func_8001E1C4(NostSlot *a, NostSlot *b)
 
 /* Box test: |a - b| in pixels is below (w, h). */
 // 0x8001E26C
-int func_8001E26C(NostObj *a, NostObj *b, u16 w, u16 h)
+int IsWithinBox(NostObj *a, NostObj *b, u16 w, u16 h)
 {
     int dx = a->x - b->x;
     int dy = a->y - b->y;
@@ -137,9 +137,9 @@ int func_8001E26C(NostObj *a, NostObj *b, u16 w, u16 h)
 
 /* Collision of `slot` (its position is `pos`) with every object of the main list. */
 // 0x8001E2F0
-void func_8001E2F0(NostSlot *slot, NostObj *pos)
+void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
 {
-    NostList *list = D_8001F73C->objects;
+    NostList *list = NostalgiaGame->objects;
     NostSlot *other;
 
     other = list->head;
@@ -149,51 +149,51 @@ void func_8001E2F0(NostSlot *slot, NostObj *pos)
 
         switch ((u16)(slot->flags - 1)) {
         case 0:                                         /* enemy */
-            if (other->flags == 3 && func_8001E26C(pos, o, 10, 10)) {
-                func_8001E1C4(slot, other);
+            if (other->flags == 3 && IsWithinBox(pos, o, 10, 10)) {
+                ResolveHit(slot, other);
                 return;
             }
-            if (other->flags == 4 && func_8001E26C(pos, o, 0x10, 0x10)) {
-                func_8001E1C4(other, slot);
+            if (other->flags == 4 && IsWithinBox(pos, o, 0x10, 0x10)) {
+                ResolveHit(other, slot);
                 return;
             }
             break;
         case 1:                                         /* enemy bullet */
-            if (other->flags == 4 && func_8001E26C(pos, o, 10, 8)) {
-                func_8001E1C4(other, slot);
+            if (other->flags == 4 && IsWithinBox(pos, o, 10, 8)) {
+                ResolveHit(other, slot);
                 return;
             }
             break;
         case 2:                                         /* player bullet */
-            if (other->flags == 1 && func_8001E26C(pos, o, 10, 10)) {
-                func_8001E1C4(other, slot);
+            if (other->flags == 1 && IsWithinBox(pos, o, 10, 10)) {
+                ResolveHit(other, slot);
                 return;
             }
             break;
         default:
             break;
         }
-        list = D_8001F73C->objects;
+        list = NostalgiaGame->objects;
         if (list->cursor != NULL) {
             list->cursor = list->cursor->next;
         }
-        other = D_8001F73C->objects->cursor;
+        other = NostalgiaGame->objects->cursor;
     }
 }
 
 /* Draws `str` centred at y = 120. */
 // 0x8001E4A0
-void func_8001E4A0(const char *str)
+void DrawCentredLine(const char *str)
 {
     Rect r;
 
-    func_8003DD44(0xFF, str, &r);
-    Text_Draw(0xFF, 0xA0 - r.w / 2, 0x78, str);
+    MeasureText(0xFF, str, &r);
+    DrawText(0xFF, 0xA0 - r.w / 2, 0x78, str);
 }
 
 /* Draws sprite `frame` of the texture page 6 centred on `pos`, scaled by scaleX / scaleY (ONE = full size). */
 // 0x8001E50C
-void func_8001E50C(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
+void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
 {
     PolyFT4 *p;
     u8 *tex;
@@ -205,7 +205,7 @@ void func_8001E50C(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
     cx = pos->x / 16;
     cy = pos->y / 16;
     PRIM_TAKE(p, PolyFT4);
-    tex = (u8 *)Texture_GetUnkOffset(6) + frame * 16;
+    tex = (u8 *)GetTextureOffset(6) + frame * 16;
     w = (u8)(tex[4] - tex[0] + 1);
     h = (u8)(tex[9] - tex[1] + 1);
     p->u0 = tex[0];
@@ -238,7 +238,7 @@ void func_8001E50C(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
 
 /* Star: falls down at its own speed, coloured, restarts at the top. */
 // 0x8001E744
-int func_8001E744(NostSlot *slot)
+int StarState(NostSlot *slot)
 {
     NostObj *o = slot->obj;
     NostTile *t;
@@ -246,12 +246,12 @@ int func_8001E744(NostSlot *slot)
     switch (slot->state) {
     case 3:
         slot->flags = (u8)slot->flags;
-        o->x = ((u16)func_8004F924() % 320) << 4;
-        o->y = -((func_8004F924() & 0x7F) << 4);
-        o->a = (u16)func_8004F924() % 200 + 0x32;
-        o->b = (u16)func_8004F924() % 200 + 0x32;
-        o->c = (u16)func_8004F924() % 200 + 0x32;
-        o->vy = (func_8004F924() & 7) + 6;
+        o->x = ((u16)GetRandomNumber() % 320) << 4;
+        o->y = -((GetRandomNumber() & 0x7F) << 4);
+        o->a = (u16)GetRandomNumber() % 200 + 0x32;
+        o->b = (u16)GetRandomNumber() % 200 + 0x32;
+        o->c = (u16)GetRandomNumber() % 200 + 0x32;
+        o->vy = (GetRandomNumber() & 7) + 6;
         slot->state = 0x1E;
         break;
     case 0x1E:
@@ -280,7 +280,7 @@ int func_8001E744(NostSlot *slot)
 
 /* Bullet (player's flies up, enemy's down): moves, checks collisions, draws a 2 x 3 rectangle. */
 // 0x8001E9E0
-int func_8001E9E0(NostSlot *slot)
+int BulletState(NostSlot *slot)
 {
     NostObj *o = slot->obj;
     NostTile *t;
@@ -297,7 +297,7 @@ int func_8001E9E0(NostSlot *slot)
         if (o->y < 0 || o->y / 16 > 0xF0) {
             return 2;
         }
-        func_8001E2F0(slot, o);
+        CheckSlotCollisions(slot, o);
         break;
     }
     PRIM_TAKE(t, NostTile);
@@ -314,7 +314,7 @@ int func_8001E9E0(NostSlot *slot)
 
 /* Explosion: plays frames 0x19..0x1E, two ticks each; 2 = finished. */
 // 0x8001EB54
-int func_8001EB54(NostSlot *slot)
+int ExplosionState(NostSlot *slot)
 {
     NostObj *o = slot->obj;
 
@@ -324,7 +324,7 @@ int func_8001EB54(NostSlot *slot)
         o->b = 2;
         o->a = 0;
         slot->state = 0x20;
-        func_8004209C(0x6C);
+        PlaySoundFlat(0x6C);
         /* fall through */
     case 0x20:
         o->b--;
@@ -335,7 +335,7 @@ int func_8001EB54(NostSlot *slot)
                 return 2;
             }
         }
-        func_8001E50C(o, (u16)(o->a + 0x19), ONE, ONE);
+        DrawNostalgiaSprite(o, (u16)(o->a + 0x19), ONE, ONE);
         return 0;
     }
     return 0;
@@ -343,7 +343,7 @@ int func_8001EB54(NostSlot *slot)
 
 /* Enemy UFO: enters from the top, swings sideways along the sine table, sometimes shoots or dives. */
 // 0x8001EC34
-int func_8001EC34(NostSlot *slot)
+int EnemyUfoState(NostSlot *slot)
 {
     NostObj *o = slot->obj;
     u16 frame = 0x37;
@@ -351,43 +351,43 @@ int func_8001EC34(NostSlot *slot)
 
     switch (slot->state) {
     case 0x1F:
-        D_8001F73C->score += 100;
+        NostalgiaGame->score += 100;
         /* fall through */
     case 5:
-        slot->callback = func_8001EB54;
+        slot->callback = ExplosionState;
         slot->state = 3;
         return 0;
     case 3:
         slot->flags = (u8)slot->flags | 1;
-        o->y = (func_8004F924() & 0x3F) + 0x200;
-        o->vx = (func_8004F924() & 7) + 2;
-        o->vy = (func_8004F924() & 7) + 8;
+        o->y = (GetRandomNumber() & 0x3F) + 0x200;
+        o->vx = (GetRandomNumber() & 7) + 2;
+        o->vy = (GetRandomNumber() & 7) + 8;
         o->a = 0;
         o->b = 0;
-        o->c = ((u16)func_8004F924() % 160 + 0x50) << 4;
+        o->c = ((u16)GetRandomNumber() % 160 + 0x50) << 4;
         slot->state = 0x1D;
         /* fall through */
     case 0x1D:
-        o->x = o->c + D_80062C50[o->a & 0xFFF] / 4;
+        o->x = o->c + SineTable[o->a & 0xFFF] / 4;
         o->y += o->vy;
         o->a += 0x20;
         if ((o->b & 0xF) == 0) {
-            o->vy = (func_8004F924() & 7) - 3;
+            o->vy = (GetRandomNumber() & 7) - 3;
         }
         frame = ((o->b / 8) & 1) + 0x37;
-        if (D_8001F73C->flags & 1) {
+        if (NostalgiaGame->flags & 1) {
             break;
         }
-        if ((func_8004F924() & 0x7F) == 0 && o->b > 0x28) {
+        if ((GetRandomNumber() & 0x7F) == 0 && o->b > 0x28) {
             slot->state = 0x22;
-            o->vx = ((func_8004F924() >> 2) & 0x3F) - 0x20;
-            func_8004209C(0x6F);
+            o->vx = ((GetRandomNumber() >> 2) & 0x3F) - 0x20;
+            PlaySoundFlat(0x6F);
         }
-        if ((func_8004F924() & 0x3F) == 0) {
-            b = SLOT_NEW(func_8001E9E0);
+        if ((GetRandomNumber() & 0x3F) == 0) {
+            b = SLOT_NEW(BulletState);
             if (b != NULL) {
                 b->flags = (u8)b->flags | 2;
-                func_80050780(D_8001F73C->objects, b);
+                InsertSlotAtFront(NostalgiaGame->objects, b);
                 b->obj->x = o->x;
                 b->obj->vy = 0x20;
                 b->obj->y = o->y + 0x80;
@@ -401,18 +401,18 @@ int func_8001EC34(NostSlot *slot)
         if (o->y / 16 > 0xF0) {
             return 2;
         }
-        func_8001E2F0(slot, o);
+        CheckSlotCollisions(slot, o);
         frame = 0x38;
         break;
     }
-    func_8001E50C(o, frame, ONE * 2 / 3, ONE * 2 / 3);
+    DrawNostalgiaSprite(o, frame, ONE * 2 / 3, ONE * 2 / 3);
     o->b++;
     return 0;
 }
 
 /* Player ship: messages, controls, shooting, explosion and lives. */
 // 0x8001EF60
-int func_8001EF60(NostSlot *slot)
+int PlayerShipState(NostSlot *slot)
 {
     NostObj *o = slot->obj;
     NostGame *g;
@@ -429,7 +429,7 @@ int func_8001EF60(NostSlot *slot)
         o->b = 0x1D;
         o->c = 0;
         slot->state = 0x21;
-        func_8004209C(0x6D);
+        PlaySoundFlat(0x6D);
         break;
     case 0x20:                                          /* exploding */
         o->b--;
@@ -437,7 +437,7 @@ int func_8001EF60(NostSlot *slot)
             o->a++;
             o->b = 4;
             if (o->a >= 6) {
-                g = D_8001F73C;
+                g = NostalgiaGame;
                 g->lives--;
                 if (g->lives >= 0) {
                     slot->state = 3;
@@ -446,17 +446,17 @@ int func_8001EF60(NostSlot *slot)
                     o->b = 3;
                     o->c = 1;
                     slot->state = 0x21;
-                    func_8004209C(0x6E);
+                    PlaySoundFlat(0x6E);
                 }
                 return 0;
             }
         }
-        func_8001E50C(o, (u16)(o->a + 0x19), ONE * 3 / 2, ONE * 3 / 2);
+        DrawNostalgiaSprite(o, (u16)(o->a + 0x19), ONE * 3 / 2, ONE * 3 / 2);
         return 0;
     case 0x21:                                          /* message: `a` ticks, then state `b` */
         draw = 0;
         if (o->a != -1) {
-            g = D_8001F73C;
+            g = NostalgiaGame;
             g->flags |= 1;
             if (o->a > 0) {
                 o->a--;
@@ -468,7 +468,7 @@ int func_8001EF60(NostSlot *slot)
             }
         }
         if (o->c != -1) {
-            func_8001E4A0(D_8001F740[o->c]);
+            DrawCentredLine(D_8001F740[o->c]);
         }
         break;
     case 5:                                             /* hit */
@@ -477,7 +477,7 @@ int func_8001EF60(NostSlot *slot)
         o->b = 4;
         o->a = 0;
         slot->state = 0x20;
-        func_8004209C(0x6B);
+        PlaySoundFlat(0x6B);
         break;
     case 0x1D:                                          /* playing */
         if (!(PAD_HELD & PAD_LEFT_MASK) && o->x / 16 > 0x20) {
@@ -489,32 +489,32 @@ int func_8001EF60(NostSlot *slot)
         if (o->a > 0) {
             o->a--;
         } else if (!(PAD_NOW & PAD_FIRE_MASK)) {
-            b = SLOT_NEW(func_8001E9E0);
+            b = SLOT_NEW(BulletState);
             if (b != NULL) {
                 o->a = 0xC;
                 b->flags = (u8)b->flags | 3;
-                func_80050780(D_8001F73C->objects, b);
+                InsertSlotAtFront(NostalgiaGame->objects, b);
                 b->obj->x = o->x;
                 b->obj->vy = -0x40;
                 b->obj->y = o->y - 0x40;
-                func_8004209C(0x6A);
+                PlaySoundFlat(0x6A);
             }
         }
-        func_8001E2F0(slot, o);
+        CheckSlotCollisions(slot, o);
         break;
     }
     if (draw) {
-        func_8001E50C(o, 0x39, ONE, ONE);
+        DrawNostalgiaSprite(o, 0x39, ONE, ONE);
     }
     return 0;
 }
 
 /* HUD: remaining lives, 1UP score and high score. */
 // 0x8001F314
-void func_8001F314(void)
+void DrawNostalgiaHud(void)
 {
     NostObj icon;
-    NostGame *g = D_8001F73C;
+    NostGame *g = NostalgiaGame;
     char buf[32];
     Rect r;
     int i;
@@ -522,82 +522,82 @@ void func_8001F314(void)
     icon.x = 0x180;
     icon.y = 0xD80;
     for (i = 0; i < g->lives; i = (u16)(i + 1)) {
-        func_8001E50C(&icon, 0x39, ONE / 2, ONE * 3 / 4);
+        DrawNostalgiaSprite(&icon, 0x39, ONE / 2, ONE * 3 / 4);
         icon.x += 0x90;
-        g = D_8001F73C;
+        g = NostalgiaGame;
     }
-    g = D_8001F73C;
-    if (D_800D1D5C < g->score) {
-        D_800D1D5C = g->score;
+    g = NostalgiaGame;
+    if (NostalgiaHighScore < g->score) {
+        NostalgiaHighScore = g->score;
     }
     g->shownScore = g->score;
-    func_8003DE98(0xFF, 0x18, 0x18, NULL, D_8001E198, g->score);
-    sprintf(buf, D_8001E1A0, D_800D1D5C);
-    func_8003DD44(0xFF, buf, &r);
-    Text_Draw(0xFF, 0xA0 - r.w / 2, 0x18, buf);
+    DrawFormattedText(0xFF, 0x18, 0x18, NULL, D_8001E198, g->score);
+    sprintf(buf, D_8001E1A0, NostalgiaHighScore);
+    MeasureText(0xFF, buf, &r);
+    DrawText(0xFF, 0xA0 - r.w / 2, 0x18, buf);
 }
 
 /* Overlay init: allocates the game state, the two lists, 120 stars and the player. */
 // 0x8001F460
-void func_8001F460(void)
+void InitNostalgia(void)
 {
     NostSlot *s;
     u32 i;
 
-    D_8001F73C = Memory_Alloc(sizeof(NostGame));
-    if (D_8001F73C == NULL) {
+    NostalgiaGame = AllocMemory(sizeof(NostGame));
+    if (NostalgiaGame == NULL) {
         CORE_FAIL(D_8001E1A8, 0x440);
     }
-    D_8001F73C->objects = (NostList *)func_80050690();
-    if (D_8001F73C->objects == NULL) {
+    NostalgiaGame->objects = (NostList *)AllocSlotList();
+    if (NostalgiaGame->objects == NULL) {
         CORE_FAIL(D_8001E1A8, 0x443);
     }
-    D_8001F73C->stars = (NostList *)func_80050690();
-    if (D_8001F73C->stars == NULL) {
+    NostalgiaGame->stars = (NostList *)AllocSlotList();
+    if (NostalgiaGame->stars == NULL) {
         CORE_FAIL(D_8001E1A8, 0x446);
     }
     for (i = 0; i < 0x78; i++) {
-        s = SLOT_NEW(func_8001E744);
+        s = SLOT_NEW(StarState);
         if (s != NULL) {
-            func_80050780(D_8001F73C->stars, s);
+            InsertSlotAtFront(NostalgiaGame->stars, s);
         }
     }
-    s = SLOT_NEW(func_8001EF60);
+    s = SLOT_NEW(PlayerShipState);
     if (s != NULL) {
-        func_80050780(D_8001F73C->objects, s);
+        InsertSlotAtFront(NostalgiaGame->objects, s);
     }
-    D_8001F73C->spawnLock = 0;
-    D_8001F73C->frame = 0;
-    D_8001F73C->flags = 0;
-    D_8001F73C->score = 0;
-    D_8001F73C->shownScore = 0;
-    D_8001F73C->lives = 3;
+    NostalgiaGame->spawnLock = 0;
+    NostalgiaGame->frame = 0;
+    NostalgiaGame->flags = 0;
+    NostalgiaGame->score = 0;
+    NostalgiaGame->shownScore = 0;
+    NostalgiaGame->lives = 3;
 }
 
 /* Overlay exit. */
 // 0x8001F608
-void func_8001F608(void)
+void ExitNostalgia(void)
 {
-    func_800506E4((void *)D_8001F73C->objects);
-    func_800506E4((void *)D_8001F73C->stars);
-    Asset_Clean_Data(D_8001F73C);
-    D_8001F73C = NULL;
+    FreeSlotList((void *)NostalgiaGame->objects);
+    FreeSlotList((void *)NostalgiaGame->stars);
+    FreeMemory(NostalgiaGame);
+    NostalgiaGame = NULL;
 }
 
 /* Overlay update, once per frame: runs the slots, draws the HUD and spawns an enemy every 20 frames. */
 // 0x8001F668
-void func_8001F668(void)
+void UpdateNostalgia(void)
 {
     NostSlot *s;
 
-    D_8001F73C->frame++;
-    func_800509EC((u32)D_8001F73C->stars);
-    func_800509EC((u32)D_8001F73C->objects);
-    func_8001F314();
-    if (D_8001F73C->spawnLock == 0 && D_8001F73C->frame % 20 == 0) {
-        s = SLOT_NEW(func_8001EC34);
+    NostalgiaGame->frame++;
+    RunSlotList((u32)NostalgiaGame->stars);
+    RunSlotList((u32)NostalgiaGame->objects);
+    DrawNostalgiaHud();
+    if (NostalgiaGame->spawnLock == 0 && NostalgiaGame->frame % 20 == 0) {
+        s = SLOT_NEW(EnemyUfoState);
         if (s != NULL) {
-            func_80050780(D_8001F73C->objects, s);
+            InsertSlotAtFront(NostalgiaGame->objects, s);
         }
     }
 }

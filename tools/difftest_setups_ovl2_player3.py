@@ -4,7 +4,7 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 from difftest_setups_ovl2_player2 import _pa, _rnd, _pdef
 
-STACK_ARGS = {'func_800C2D54': {2: 0}, 'Actor_MovePlayerActor': {3: 0}, 'func_80092480': {0: 0}, 'func_800ACA60': {2: 0, 3: 0, 4: 0}}
+STACK_ARGS = {'GetDistance3DExact': {2: 0}, 'MovePlayerActor': {3: 0}, 'TestProbeAtPosition': {0: 0}, 'TestHalvedDistance': {2: 0, 3: 0, 4: 0}}
 
 
 def _stick(ctx):
@@ -26,7 +26,7 @@ def _model_obj(ctx):
 
 
 def steer(ctx):
-    """func_80095D44(a, b): a held key, the stick byte outside / inside the dead zone, animations 0x27 / 0x4C / 0x1C / others."""
+    """TurnWithStick(a, b): a held key, the stick byte outside / inside the dead zone, animations 0x27 / 0x4C / 0x1C / others."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
@@ -45,18 +45,18 @@ def steer(ctx):
 
 
 def stick_values(ctx):
-    """func_80096268(a): carried object with the model flag 0x800 or not, the stick byte near its limits, the rate from func_80092760."""
+    """SetPlayerH54H56FromStick(a): carried object with the model flag 0x800 or not, the stick byte near its limits, the rate from GetStickAxis."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     o, m = _model_obj(ctx)
     ctx.w32(a + 0x4C, o)
     _stick(ctx)
-    ctx.rets['func_80092760'] = lambda m, v=rng.choice([0, 1, -1, 5, -5, 40, -40, rng.randrange(-200, 200)]): v & 0xFFFFFFFF
+    ctx.rets['GetStickAxis'] = lambda m, v=rng.choice([0, 1, -1, 5, -5, 40, -40, rng.randrange(-200, 200)]): v & 0xFFFFFFFF
     ctx.args[0] = a
 
 
 def jump_start(ctx):
-    """func_800965E8(a, b): flag 0x800000 (steps forward over a tile) or the jump speed formula."""
+    """PlayerJumpStart(a, b): flag 0x800000 (steps forward over a tile) or the jump speed formula."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
@@ -66,16 +66,16 @@ def jump_start(ctx):
     ctx.w32(ctx.sym['D_800CFF28'], rng.choice([0, 1, 7, 100, 1000, rng.getrandbits(12)]))
     ctx.w32(ctx.sym['D_800CFF78'], rng.choice([0, 100, 400, 0x1000]))
     tile = ctx.hscratch(0x10)
-    ctx.rets['func_800337C8'] = lambda m, v=rng.choice([0, tile, tile]): v
-    ctx.rets['func_80033864'] = lambda m, v=rng.choice([0x0A, 0x11, 0x20, 0x6A, 0x2A, 0x40, 0x41, 0x50, 0x70, 0x99, 0xB0, 0xEA, 0xFF, 0]): v
+    ctx.rets['GetObjectRecordAtPos'] = lambda m, v=rng.choice([0, tile, tile]): v
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m, v=rng.choice([0x0A, 0x11, 0x20, 0x6A, 0x2A, 0x40, 0x41, 0x50, 0x70, 0x99, 0xB0, 0xEA, 0xFF, 0]): v
     fl = rng.choice([0, 100, -100, rng.randrange(-300, 300)])
-    ctx.rets['func_800338DC'] = lambda m, v=fl, bb=b: (ctx.r32(bb + 4) + v) & 0xFFFFFFFF
-    ctx.rets['func_800AA2EC'] = lambda m: 0
+    ctx.rets['GetMessageVerticalOffset'] = lambda m, v=fl, bb=b: (ctx.r32(bb + 4) + v) & 0xFFFFFFFF
+    ctx.rets['ResetCameraModes'] = lambda m: 0
     ctx.args[0], ctx.args[1] = a, b
 
 
 def landing(ctx):
-    """func_800966D8(a, b, c): the floor 0x1FF / 0x200 below, states 0x20 / 0x2000, b88 around 0x5A, f1C zero or not."""
+    """PlayerLandingDecision(a, b, c): the floor 0x1FF / 0x200 below, states 0x20 / 0x2000, b88 around 0x5A, f1C zero or not."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
@@ -84,16 +84,16 @@ def landing(ctx):
     ctx.w16(b + 0x1C, rng.choice([0, 0, 1, 5]))
     fl = ctx.r32(b + 4)
     floor = (fl - rng.choice([0, 0x1FF, 0x200, 0x201, 0x10, -5, 0x7FFF, 0x8000])) & 0xFFFFFFFF
-    ctx.rets['func_80033ACC'] = lambda m, v=floor: v
-    ctx.rets['func_80092760'] = lambda m, v=rng.choice([0, 7, 0x1000]): v
+    ctx.rets['GetMessageTargetHeight'] = lambda m, v=floor: v
+    ctx.rets['GetStickAxis'] = lambda m, v=rng.choice([0, 7, 0x1000]): v
     ctx.w32(ctx.sym['D_800CFF3C'], rng.choice([0, 1, 3, 0x40]))
-    ctx.rets['func_8009AFD8'] = lambda m: 0
-    ctx.rets['func_80033ACC'] = lambda m, v=floor: v
+    ctx.rets['GetPlayerFlagWord'] = lambda m: 0
+    ctx.rets['GetMessageTargetHeight'] = lambda m, v=floor: v
     ctx.args[0], ctx.args[1], ctx.args[2] = a, b, rng.getrandbits(8)
 
 
 def physics(ctx):
-    """func_80096DA4(slot, a): the floor around the actor, the movement result, flags 0x8000 / 0x100000 / 0x200 / 0x800000 / 0x40000, fall speed f8E."""
+    """UpdatePlayerPhysics(slot, a): the floor around the actor, the movement result, flags 0x8000 / 0x100000 / 0x200 / 0x800000 / 0x40000, fall speed f8E."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     slot = ctx.hscratch(0x40)
@@ -111,16 +111,16 @@ def physics(ctx):
     ctx.w16(a + 0x8E, rng.choice([0, 0x7530, -0x10E, -0x10F, -0x12C, -0x12D, -0x14A, -0x159, -0x177, -0x186, -0x187, -0x66, -0x67, -0x65, 0x100, rng.randrange(-0x200, 0x200)]))
     for off in (0x18, 0x1A, 0x1C, 0x20, 0x22, 0x24):
         ctx.w16(a + off, rng.choice([0, 1, -1, 0x4D, -0x4D, 0x4E, -0x4E, 0x80, -0x80, 3, -3, rng.getrandbits(16)]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x10, 0x11, 5]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 5]))
     ctx.w16(anim + 2, rng.choice([0x1C, 0x27, 0x31]))
     flo = (y - rng.choice([0, 1, 0x27, 0x28, 0x29, 0x100, -3, -0x100])) & 0xFFFFFFFF
-    ctx.rets['func_80033ACC'] = lambda m, v=flo: v
-    ctx.rets['func_80090994'] = lambda m, v=rng.choice([0, 0x80]): (flo + v) & 0xFFFFFFFF
-    ctx.rets['func_80033864'] = lambda m, v=rng.choice([6, 6, 0, 0x10, 0x20]): v
-    ctx.rets['Actor_MovePlayerActor'] = lambda m, v=rng.choice([0, 1, 3, 3, 4]): v
-    ctx.rets['func_80034F94'] = lambda m, v=rng.choice([0, 0, 1]): v
+    ctx.rets['GetMessageTargetHeight'] = lambda m, v=flo: v
+    ctx.rets['ClampFloorHeight'] = lambda m, v=rng.choice([0, 0x80]): (flo + v) & 0xFFFFFFFF
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m, v=rng.choice([6, 6, 0, 0x10, 0x20]): v
+    ctx.rets['MovePlayerActor'] = lambda m, v=rng.choice([0, 1, 3, 3, 4]): v
+    ctx.rets['IsOnSlopeCellKindB'] = lambda m, v=rng.choice([0, 0, 1]): v
     ctx.rets['func_8009B620'] = lambda m, v=rng.choice([0, 0, 1]): v
-    ctx.rets['func_80027DC4'] = lambda m, v=rng.choice([0, 1]): v
+    ctx.rets['StartActorAnimationAtSpeed'] = lambda m, v=rng.choice([0, 1]): v
     ctx.w16(ctx.sym['D_800CFF40'], rng.choice([0, 1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], 0)
     ctx.w16(ctx.sym['D_80082B46'], rng.choice([0, 0xFFFF]))
@@ -135,7 +135,7 @@ def physics(ctx):
 
 
 def particle(ctx):
-    """func_80097724(p): a fresh particle (flag 4 clear) or a running one, the player's animation tables, the map lookup result."""
+    """UpdateParticle(p): a fresh particle (flag 4 clear) or a running one, the player's animation tables, the map lookup result."""
     rng = ctx.rng
     p = ctx.hscratch(0x2C)
     _rnd(ctx, p, 0x2C)
@@ -145,16 +145,16 @@ def particle(ctx):
     a, d, anim = _pa(ctx)
     scene = ctx.hscratch(0x40)
     ctx.w32(scene + 0x38, a)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ent = ctx.hscratch(0x20)
     arr6 = ctx.hscratch(0x20)
     ctx.w16(arr6 + 0xC, rng.choice([0, 1, 2, 5, 0x10]))
     ctx.w32(ent + 0x18, arr6)
-    ctx.rets['Models_GetEntry'] = lambda m, v=ent: v
+    ctx.rets['GetModelEntry'] = lambda m, v=ent: v
     tile = ctx.hscratch(0x10)
     ctx.w8(tile + 5, rng.choice([0, 1, 3, 0x40, 0x80]))
-    ctx.rets['func_800337C8'] = lambda m, v=rng.choice([0, tile, tile]): v
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetObjectRecordAtPos'] = lambda m, v=rng.choice([0, tile, tile]): v
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
     for n in ('D_800D26A0', 'D_800D26A4', 'D_800D26A8'):
         ctx.w32(ctx.sym[n], rng.choice([0, 1, -3, 8, 100]) & 0xFFFFFFFF)
     ctx.w32(a + 0x4, rng.choice([0, 0x1000, 0x8000, rng.getrandbits(14)]))
@@ -162,7 +162,7 @@ def particle(ctx):
 
 
 def slide(ctx):
-    """func_80097A58(slot, a): particle timers D_800CFF7E / D_800CFF7C, the kind flags, the particle list word 0x6C."""
+    """PlayerSlideFrame(slot, a): particle timers D_800CFF7E / D_800CFF7C, the kind flags, the particle list word 0x6C."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     slot = ctx.hscratch(0x40)
@@ -177,14 +177,14 @@ def slide(ctx):
     ctx.w32(d + 0x30, rng.choice([0, 1, 0x10, 0x11, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['D_800CFF7E'], rng.choice([0, 1, 2, 5, -1]))
     ctx.w8(ctx.sym['D_800CFF7C'], rng.choice([0, 1, 0xFF, 7]))
-    ctx.rets['Actor_MovePlayerActor'] = lambda m, v=rng.choice([0, 1]): v
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: 0x80100000
+    ctx.rets['MovePlayerActor'] = lambda m, v=rng.choice([0, 1]): v
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetTextureOffset'] = lambda m: 0x80100000
     ctx.args[0], ctx.args[1] = slot, a
 
 
 def grab(ctx):
-    """func_80097EC8(a, b, slot, flag): an entry in the list D_800D2ABC, its distance around 0x3C00, state 0x1F, the hit-point tests."""
+    """TryGrabObject(a, b, slot, flag): an entry in the list VisibleObjectList, its distance around 0x3C00, state 0x1F, the hit-point tests."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
@@ -201,19 +201,19 @@ def grab(ctx):
     ctx.w32(a + 0x58, rng.choice([0, 0x100000, rng.getrandbits(32) & 0xFFFFF]))
     ctx.w32(a + 0x50, ctx.hscratch(0x40))
     ctx.w32(ctx.r32(a + 0x50) + 0x38, ctx.hscratch(0x40))
-    ctx.rets['func_80050740'] = lambda m, v=rng.choice([0, ent, ent, ent]): v
-    ctx.rets['func_8002DE2C'] = lambda m, v=rng.choice([0, 0x3BFF, 0x3C00, 0x3C01, 0x7000]): v
+    ctx.rets['RewindListCursor'] = lambda m, v=rng.choice([0, ent, ent, ent]): v
+    ctx.rets['ApproxDistanceXZ'] = lambda m, v=rng.choice([0, 0x3BFF, 0x3C00, 0x3C01, 0x7000]): v
     lim_small = rng.random() < 0.5
-    ctx.rets['func_800ACA60'] = lambda m: 1
-    ctx.rets['ObjVisible'] = lambda m, v=rng.choice([0, 1, 2]): v
+    ctx.rets['TestHalvedDistance'] = lambda m: 1
+    ctx.rets['GetObjectVisibility'] = lambda m, v=rng.choice([0, 1, 2]): v
     ctx.rets['func_800B3560'] = lambda m: 0
     ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 0, 1, 3]))
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = a, b, slot, rng.choice([0, 0, 1, 0x10001])
 
 
 def drop_check(ctx):
-    """func_800983C0(a, b, c): a carried object at rest around the limits, the probe results."""
+    """TestDropCarriedObject(a, b, c): a carried object at rest around the limits, the probe results."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
@@ -224,7 +224,7 @@ def drop_check(ctx):
     _rnd(ctx, m, 0x140)
     ctx.w32(o + 0x38, m)
     ctx.w32(a + 0x4C, rng.choice([0, o, o, o]))
-    ctx.w16(ctx.sym['D_800D26F4'], rng.choice([0, 0, 1, -1]))
+    ctx.w16(ctx.sym['PickupDelay'], rng.choice([0, 0, 1, -1]))
     ctx.w32(m + 0x124, rng.choice([0, 1, 0xBFFF, 0xC000, -1, 100]))
     ctx.w16(m + 0x20, rng.choice([0, 9, 10, -9, -10, 5]))
     ctx.w16(m + 0x24, rng.choice([0, 9, 10, -9, -10, 5]))
@@ -236,23 +236,23 @@ def drop_check(ctx):
         mm._pr = n + 1
         return r[n % 4]
 
-    ctx.rets['func_80092480'] = probe
-    ctx.rets['func_80098190'] = lambda mm: 0
-    ctx.rets['func_800963CC'] = lambda mm: 0
+    ctx.rets['TestProbeAtPosition'] = probe
+    ctx.rets['ReleaseCarriedObject'] = lambda mm: 0
+    ctx.rets['SetPlayerH56Minus101'] = lambda mm: 0
     ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x90))
     ctx.args[0], ctx.args[1], ctx.args[2] = a, b, c
 
 
 def kind_reset(ctx):
-    """func_80098650(a): the character 0..3, the item list loader is a stub."""
+    """ResetActorKindRecord(a): the character 0..3, the item list loader is a stub."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.args[0] = a
 
 
 def main_state(ctx):
-    """func_80098F88(slot): the state numbers 3..0x20 (and others), flags of the body, stubbed helpers."""
+    """PlayerMainState(slot): the state numbers 3..0x20 (and others), flags of the body, stubbed helpers."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     own = ctx.hscratch(0x40)
@@ -272,10 +272,10 @@ def main_state(ctx):
     ctx.w8(a + 0x8B, rng.choice([0, 1, 0xFF]))
     ctx.w8(a + 0x89, rng.choice([0xFF, 0, 5]))
     ctx.w16(ctx.sym['D_800D26B4'], rng.choice([0, 1, 2, 0x3C]))
-    ctx.w16(ctx.sym['D_800D26F4'], rng.choice([0, 1, -1, 5]))
+    ctx.w16(ctx.sym['PickupDelay'], rng.choice([0, 1, -1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 1, -1, 5]))
     ctx.w16(ctx.sym['D_800CFFE6'], rng.choice([0, 1]))
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
     ctx.w16(ctx.sym['D_80082B3C'], rng.choice([0, 0x1E, 5, 0x13]))
     ctx.w16(ctx.sym['D_80082B46'], rng.choice([0, 0xFFFF]))
@@ -289,29 +289,29 @@ def main_state(ctx):
     ctx.w16(a + 0x28, rng.choice([1, 2]))
     m6 = ctx.hscratch(0x20)
     _rnd(ctx, m6, 0x20)
-    ctx.rets['Models_GetEntry'] = lambda m, v=m6: v
-    ctx.rets['func_8004A734'] = lambda m, v=rng.choice([0, 1, 2, 3]): v
-    ctx.rets['func_800B1D18'] = lambda m, v=rng.choice([0, 0x80100000]): v
-    ctx.rets['func_8009AFD8'] = lambda m, v=rng.choice([0, 1, 1]): v
-    ctx.rets['func_80027F9C'] = lambda m, v=rng.choice([0, 0, 1]): v
-    ctx.rets['func_800988AC'] = lambda m, v=rng.choice([0, 1]): v
-    ctx.rets['func_80028E08'] = lambda m: 0x12
-    ctx.rets['func_80098E14'] = lambda m, v=rng.choice([0, mdl]): v
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetModelEntry'] = lambda m, v=m6: v
+    ctx.rets['GetScreenFxState'] = lambda m, v=rng.choice([0, 1, 2, 3]): v
+    ctx.rets['GetVehicleMode'] = lambda m, v=rng.choice([0, 0x80100000]): v
+    ctx.rets['GetPlayerFlagWord'] = lambda m, v=rng.choice([0, 1, 1]): v
+    ctx.rets['StepActorAnimation'] = lambda m, v=rng.choice([0, 0, 1]): v
+    ctx.rets['ReactToPadCommand'] = lambda m, v=rng.choice([0, 1]): v
+    ctx.rets['ConsumeScriptFlag'] = lambda m: 0x12
+    ctx.rets['FindSpecialModelObject'] = lambda m, v=rng.choice([0, mdl]): v
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
     ctx.args[0] = slot
     ctx.rets['@insn_limit'] = 60000
 
 
 SETUPS = {
-    'func_80095D44': steer,
-    'func_80096268': stick_values,
-    'func_800965E8': jump_start,
-    'func_800966D8': landing,
-    'func_80096DA4': physics,
-    'func_80097724': particle,
-    'func_80097A58': slide,
-    'func_80097EC8': grab,
-    'func_800983C0': drop_check,
-    'func_80098650': kind_reset,
-    'func_80098F88': main_state,
+    'TurnWithStick': steer,
+    'SetPlayerH54H56FromStick': stick_values,
+    'PlayerJumpStart': jump_start,
+    'PlayerLandingDecision': landing,
+    'UpdatePlayerPhysics': physics,
+    'UpdateParticle': particle,
+    'PlayerSlideFrame': slide,
+    'TryGrabObject': grab,
+    'TestDropCarriedObject': drop_check,
+    'ResetActorKindRecord': kind_reset,
+    'PlayerMainState': main_state,
 }

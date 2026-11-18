@@ -1,4 +1,4 @@
-"""difftest setups for src/reimpl/ovl2/ovl2_batcomp.c (quad picture drawer func_800C007C), run with `difftest.py -m ovl2`.
+"""difftest setups for src/reimpl/ovl2/ovl2_batcomp.c (quad picture drawer DrawModelAsPicture), run with `difftest.py -m ovl2`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
@@ -37,15 +37,15 @@ def picture(ctx):
     ctx.w32(ent + 0x14, arr5)
     for k in range(6):
         ctx.w16(ent + 0x1C + 2 * k, rng.randrange(0, 0x400) - 0x200)
-    ctx.rets['Models_GetEntry'] = lambda m, v=rng.choice([ent, ent, ent, ent, 0]): v
+    ctx.rets['GetModelEntry'] = lambda m, v=rng.choice([ent, ent, ent, ent, 0]): v
     prims = ctx.hscratch(0x28 * 8)
     ot = ctx.hscratch(0x4000) + 0x2000
     for k in range(-0x400, 0x400, 4):
         ctx.w32(ot + k, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
     ctx.w32(ctx.sym['D_8006A098'], prims)
     ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D1BA4'], rng.choice([0, 0, 0, 0, 0, 0, 0, 0, 0, ot]))
+    ctx.w32(ctx.sym['SavedOrderingTable'], rng.choice([0, 0, 0, 0, 0, 0, 0, 0, 0, ot]))
     ctx.args[0] = rng.choice([0, 0x9F, 0x1F9, rng.getrandbits(16)])
     ctx.args[1] = rng.choice([0, 0xF4, rng.randrange(-100, 400)]) & 0xFFFFFFFF
     ctx.args[2] = rng.choice([0, 0x34, rng.randrange(-100, 300)]) & 0xFFFFFFFF
@@ -53,5 +53,5 @@ def picture(ctx):
 
 
 SETUPS = {
-    'func_800C007C': picture,
+    'DrawModelAsPicture': picture,
 }

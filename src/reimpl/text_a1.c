@@ -1,6 +1,6 @@
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-jump-tables -fno-reorder-functions -fno-strict-aliasing -fno-shrink-wrap */
-/* Code 0x80020000-0x800216AC (segment text_a1): the polygon render core. Core_Render walks a command list; each
- * command picks a handler (RenderPolys and friends: textured / Gouraud quads and triangles) that transforms the
+/* Code 0x80020000-0x800216AC (segment text_a1): the polygon render core. RenderPolyCommands walks a command list; each
+ * command picks a handler (RenderPolyHandler and friends: textured / Gouraud quads and triangles) that transforms the
  * vertices with the GTE, builds the GPU primitive and either links it into the ordering table or hands it to a
  * subdivision routine (text_a2) when it is close to the camera.
  *
@@ -14,9 +14,9 @@
 #include "game.h"
 #include "render_sub.h"
 
-typedef unsigned long long u64;      /* returned in v0/v1: func_800201DC hands back two values */
+typedef unsigned long long u64;      /* returned in v0/v1: GetMinMaxZ hands back two values */
 
-/* The render state of one Core_Render pass, kept in the callee-saved registers like the original does. */
+/* The render state of one RenderPolyCommands pass, kept in the callee-saved registers like the original does. */
 typedef struct RenderCtx {
     u32 *tbl[7];       /* 0x00: per page tables of 16 byte uv records (page = uv ref >> 13) */
     u32 *colors;       /* 0x1C: colour words (rgb + code), indexed by the command's colour index */
@@ -29,7 +29,7 @@ typedef struct RenderCtx {
     u8 *primEnd;       /* 0x38: end of the primitive buffer */
     s16 zOff;          /* 0x3C: added to the sort key */
     s16 count;         /* 0x3E: number of primitives built */
-    u16 uvOff;         /* 0x40: uv ref offset of func_80020AA0 */
+    u16 uvOff;         /* 0x40: uv ref offset of RenderPolyHandlerUvOffset */
     u16 pad42;
     u16 zMin;          /* 0x44: primitives with a lower sort key are dropped */
     u16 pad46;
@@ -49,9 +49,9 @@ typedef void (*RenderFn)(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
 
 /* Words of the code area that the original uses as variables. */
-extern u32 func_80020000[];            /* [0]: commands handled, [3]: last command number that was out of range */
-extern SubdivFn D_80020224[];          /* subdivision routines: FT4, FT3, GT4, FT4 (see func_800202B0) */
-extern u16 D_80020D60[];               /* the fake command of func_80020D7C, followed by its vertex order table */
+extern u32 RenderCommandStats[];            /* [0]: commands handled, [3]: last command number that was out of range */
+extern SubdivFn D_80020224[];          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
+extern u16 D_80020D60[];               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
 extern u32 *D_80069D58;
 extern u32 D_800D2ED8[];
 extern u8 D_800D28A0[];
@@ -75,20 +75,20 @@ void SetTexWindow(void *prim, Rect *r);
 #define PRIM_W(p, off, v)    (*(u32 *)((u8 *)(p) + (off)) = (v))
 #define PRIM_H(p, off, v)    (*(u16 *)((u8 *)(p) + (off)) = (v))
 
-void func_800201C4(u8 *prim, u32 *ot, u32 size);
-u64 func_800201DC(u32 z0, u32 z1, u32 z2);
-void func_800202B0(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s32 minZ);
-int func_8002039C(s32 xy, int maxX, int maxY);
-int func_800203EC(s32 xy0, s32 xy1, s32 xy2, s32 xy3);
-void func_80020558(u32 i0, u32 i1, u32 i2);
-const u16 *Render_GetUv(u32 alt);
-void func_800207D0(const u16 *uv, u32 flags);
-void func_80020AE0(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
-void func_80020ED0(const u8 *rec);
-void func_80020188(u8 *prim, u32 *ot, u32 size);
-void RenderPolys(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
+void AdvancePrimPointer(u8 *prim, u32 *ot, u32 size);
+u64 GetMinMaxZ(u32 z0, u32 z1, u32 z2);
+void SubdivideClosePrimitive(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s32 minZ);
+int ClassifyScreenPoint(s32 xy, int maxX, int maxY);
+int IsQuadOffScreen(s32 xy0, s32 xy1, s32 xy2, s32 xy3);
+void LoadTriangleVertices(u32 i0, u32 i1, u32 i2);
+const u16 *GetPolyUv(u32 alt);
+void FillPolyTextureCoords(const u16 *uv, u32 flags);
+void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
+void SetDrawAreaFromRecord(const u8 *rec);
+void LinkPrimToOt(u8 *prim, u32 *ot, u32 size);
+void RenderPolyHandler(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
 
-/* func_80020004 (an empty function) stays in the asm slot: `jr ra; nop` is already what C would give, but the linker pads
+/* EmptyRenderFunc (an empty function) stays in the asm slot: `jr ra; nop` is already what C would give, but the linker pads
  * such a tiny section to 16 bytes, which does not fit the 8 byte slot. */
 
 /* Walks the command list of `ctx` until a command with bit 7 of its opcode byte set (the last one) or the primitive
@@ -96,7 +96,7 @@ void RenderPolys(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
  * the handler number in the byte at +0xB. Preserves s0..s7 for its caller like the original. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020010
-void Core_Render(RenderReq *req)
+void RenderPolyCommands(RenderReq *req)
 {
     RenderCtx *ctx = (RenderCtx *)req;     /* same layout, see RenderReq in game.h */
     u32 stk[10];
@@ -107,24 +107,24 @@ void Core_Render(RenderReq *req)
     const u32 *entry;
     u8 *rec;
 
-    func_80020000[3] = 0;
+    RenderCommandStats[3] = 0;
     R_ctx = ctx;
     R_cmd = ctx->cmd;
     R_vtx = ctx->verts;
     R_vz = ctx->vertZ;
-    R_ot = (u32 *)D_8006A08C;
+    R_ot = (u32 *)CurrentOrderingTable;
     R_tbl = D_80069D58;
     for (;;) {
         R_prim = ctx->prim;
         if (!((s32)R_prim < (s32)ctx->primEnd)) {
             break;
         }
-        func_80020000[0]++;
+        RenderCommandStats[0]++;
         num = (s8)((u8 *)R_cmd)[0xB];
         R_op = (s8)((u8 *)R_cmd)[0xA];
         if (num >= 0x71) {
             num = 0x2C;
-            func_80020000[3] = 0x2C;
+            RenderCommandStats[3] = 0x2C;
         }
         mask = ctx->mask;
         entry = (const u32 *)((u8 *)R_tbl + ((num & 0xFF) << 3));
@@ -156,18 +156,18 @@ void Core_Render(RenderReq *req)
 }
 
 /* Links a primitive into the ordering table and counts it: `size` bytes of the buffer are used. It falls through
- * into func_800201C4 in the original. */
+ * into AdvancePrimPointer in the original. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020188
-void func_80020188(u8 *prim, u32 *ot, u32 size)
+void LinkPrimToOt(u8 *prim, u32 *ot, u32 size)
 {
     PRIM_LINK_AT(prim, ot);
-    func_800201C4(prim, ot, size);
+    AdvancePrimPointer(prim, ot, size);
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800201C4
-void func_800201C4(u8 *prim, u32 *ot, u32 size)
+void AdvancePrimPointer(u8 *prim, u32 *ot, u32 size)
 {
     R_ctx->count++;
     R_ctx->prim = prim + size;
@@ -176,7 +176,7 @@ void func_800201C4(u8 *prim, u32 *ot, u32 size)
 /* Maximum (low word) and minimum (high word) of three depths. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800201DC
-u64 func_800201DC(u32 z0, u32 z1, u32 z2)
+u64 GetMinMaxZ(u32 z0, u32 z1, u32 z2)
 {
     s32 max = (s32)z0 < (s32)z1 ? z1 : z0;
     s32 min = (s32)z1 < (s32)z0 ? z1 : z0;
@@ -190,16 +190,16 @@ u64 func_800201DC(u32 z0, u32 z1, u32 z2)
     return ((u64)(u32)min << 32) | (u32)max;
 }
 
-/* Unused: like func_800202B0's subdivision path, with the routine picked by `kind` (0, 4, 8, 12). */
+/* Unused: like SubdivideClosePrimitive's subdivision path, with the routine picked by `kind` (0, 4, 8, 12). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020234
-void func_80020234(u8 *prim, u32 *ot, u32 level, u32 flags, u32 kind)
+void DispatchSubdivision(u8 *prim, u32 *ot, u32 level, u32 flags, u32 kind)
 {
     u32 words;
 
     D_8006A010++;
     words = D_80020224[kind >> 2](prim, ot, level);
-    func_800201C4(prim, ot, words << 2);
+    AdvancePrimPointer(prim, ot, words << 2);
 }
 
 /* Finishes a built primitive: `kind` (0 FT4, 4 FT3, 8 GT4) selects the subdivision routine, `minZ` is the nearest
@@ -208,7 +208,7 @@ void func_80020234(u8 *prim, u32 *ot, u32 level, u32 flags, u32 kind)
  * 0x8000 is set. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800202B0
-void func_800202B0(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s32 minZ)
+void SubdivideClosePrimitive(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s32 minZ)
 {
     u32 level = 1;
     u32 words;
@@ -230,16 +230,16 @@ void func_800202B0(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s32 minZ)
     }
     D_8006A010++;
     words = D_80020224[kind >> 2](prim, ot, level);
-    func_800201C4(prim, ot, words << 2);
+    AdvancePrimPointer(prim, ot, words << 2);
     return;
 plain:
-    func_80020188(prim, ot, size);
+    LinkPrimToOt(prim, ot, size);
 }
 
 /* Where is the point (x = low half, y = high half)? 0 on screen, 1 left, 3 above, 2 right of maxX, 4 below maxY. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x8002039C
-int func_8002039C(s32 xy, int maxX, int maxY)
+int ClassifyScreenPoint(s32 xy, int maxX, int maxY)
 {
     s32 y = xy >> 16;
     s32 x = (s16)xy;
@@ -262,7 +262,7 @@ int func_8002039C(s32 xy, int maxX, int maxY)
 /* Is the quad completely outside the 320x240 screen? 0 no, 1 all left, 3 all above, 2 all right, 4 all below. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800203EC
-int func_800203EC(s32 xy0, s32 xy1, s32 xy2, s32 xy3)
+int IsQuadOffScreen(s32 xy0, s32 xy1, s32 xy2, s32 xy3)
 {
     s32 x0 = (s16)xy0, x1 = (s16)xy1, x2 = (s16)xy2, x3 = (s16)xy3;
     s32 y0 = xy0 >> 16, y1 = xy1 >> 16, y2 = xy2 >> 16, y3 = xy3 >> 16;
@@ -286,7 +286,7 @@ int func_800203EC(s32 xy0, s32 xy1, s32 xy2, s32 xy3)
  * first index is masked (bit 15 = flag of the command). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020558
-void func_80020558(u32 i0, u32 i1, u32 i2)
+void LoadTriangleVertices(u32 i0, u32 i1, u32 i2)
 {
     i0 &= 0x7FFF;
     GTE_LWC2(0, R_vtx + i0);
@@ -301,7 +301,7 @@ void func_80020558(u32 i0, u32 i1, u32 i2)
  * no table. `alt` takes the uv ref from the texture record table instead. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800205B8
-const u16 *Render_GetUv(u32 alt)
+const u16 *GetPolyUv(u32 alt)
 {
     u32 ref = R_cmd[4];
     u32 *tbl;
@@ -319,7 +319,7 @@ const u16 *Render_GetUv(u32 alt)
 /* Handler: textured quad (POLY_FT4, 0x28 bytes). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x8002060C
-void RenderPolys(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandler(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -329,9 +329,9 @@ void RenderPolys(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     u64 mm;
     s32 max, min;
 
-    func_80020558(cmd[3], cmd[2], cmd[1]);
+    LoadTriangleVertices(cmd[3], cmd[2], cmd[1]);
     GTE_RTPT();
-    uv = Render_GetUv(flags & 0x1000);
+    uv = GetPolyUv(flags & 0x1000);
     if (uv == NULL) {
         return;
     }
@@ -361,7 +361,7 @@ void RenderPolys(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     GTE_LWC2(0, R_vtx + t);
     GTE_MTC2(1, R_vz[t]);
     GTE_RTPS();
-    mm = func_800201DC(z1, z2, z3);
+    mm = GetMinMaxZ(z1, z2, z3);
     PRIM_W(prim, 0x8, xy0);
     PRIM_W(prim, 0x10, xy1);
     PRIM_W(prim, 0x20, xy2);
@@ -383,21 +383,21 @@ void RenderPolys(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     if (min < (s32)ctx->zMin) {
         return;
     }
-    if (func_800203EC(xy0, xy1, xy3, xy2) != 0) {
+    if (IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
         return;
     }
     PRIM_W(prim, 0x18, xy3);
     PRIM_W(prim, 0x4, GTE_MFC2(22));
     prim[3] = 9;
     prim[7] = 0x2C | ((flags & 0x800) ? 2 : 0);
-    func_800202B0(prim, R_ot + ((u32)max >> 5), flags, 0x28, 0, min);
+    SubdivideClosePrimitive(prim, R_ot + ((u32)max >> 5), flags, 0x28, 0, min);
 }
 
 /* Sets the three uv halfwords of the triangle at s7 from the four corners of the uv record: `flags` & 7 rotates, bit
  * 7 mirrors, bit 14 picks the other three corners (a triangle is half of the quad). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800207D0
-void func_800207D0(const u16 *uv, u32 flags)
+void FillPolyTextureCoords(const u16 *uv, u32 flags)
 {
     u32 t0 = uv[0], t1 = uv[2], t2 = uv[4], t3 = uv[6];
     u32 c0, c1, c2, c3;
@@ -439,7 +439,7 @@ void func_800207D0(const u16 *uv, u32 flags)
 /* Handler: textured triangle (POLY_FT3, 0x20 bytes). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020934
-void func_80020934(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerTextured(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -448,9 +448,9 @@ void func_80020934(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     u64 mm;
     s32 max, min;
 
-    func_80020558(cmd[2], cmd[1], cmd[0]);
+    LoadTriangleVertices(cmd[2], cmd[1], cmd[0]);
     GTE_RTPT();
-    uv = Render_GetUv(flags & 0x1000);
+    uv = GetPolyUv(flags & 0x1000);
     if (uv == NULL) {
         return;
     }
@@ -461,14 +461,14 @@ void func_80020934(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
         return;
     }
     ir0 = GTE_MFC2(8);
-    func_800207D0(uv, flags);
+    FillPolyTextureCoords(uv, flags);
     xy0 = GTE_MFC2(12);
     z1 = GTE_MFC2(17);
     xy1 = GTE_MFC2(13);
     z2 = GTE_MFC2(18);
     xy2 = GTE_MFC2(14);
     z3 = GTE_MFC2(19);
-    mm = func_800201DC(z1, z2, z3);
+    mm = GetMinMaxZ(z1, z2, z3);
     PRIM_W(prim, 0x8, xy0);
     PRIM_W(prim, 0x10, xy1);
     PRIM_W(prim, 0x18, xy2);
@@ -480,40 +480,40 @@ void func_80020934(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     if (min < (s32)ctx->zMin) {
         return;
     }
-    if (func_8002039C(xy0, 0x140, 0xF0) != 0 && func_8002039C(xy1, 0x140, 0xF0) != 0 &&
-        func_8002039C(xy2, 0x140, 0xF0) != 0) {
+    if (ClassifyScreenPoint(xy0, 0x140, 0xF0) != 0 && ClassifyScreenPoint(xy1, 0x140, 0xF0) != 0 &&
+        ClassifyScreenPoint(xy2, 0x140, 0xF0) != 0) {
         return;
     }
     PRIM_W(prim, 0x4, GTE_MFC2(22));
     prim[3] = 7;
     prim[7] = 0x24 | ((flags & 0x800) ? 2 : 0);
-    func_800202B0(prim, R_ot + ((u32)max >> 5), flags, 0x20, 4, min);
+    SubdivideClosePrimitive(prim, R_ot + ((u32)max >> 5), flags, 0x20, 4, min);
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020A98
-void RenderPolys_2(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandler2(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
-    RenderPolys(stk, ctx, colors, flags);
+    RenderPolyHandler(stk, ctx, colors, flags);
 }
 
-/* Handler: like RenderPolys with the uv ref of the command moved by ctx->uvOff (animated textures). */
+/* Handler: like RenderPolyHandler with the uv ref of the command moved by ctx->uvOff (animated textures). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020AA0
-void func_80020AA0(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerUvOffset(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     u16 *cmd = R_cmd;
     u16 saved = cmd[4];
 
     cmd[4] = ctx->uvOff + saved;
-    RenderPolys(stk, ctx, colors, flags);
+    RenderPolyHandler(stk, ctx, colors, flags);
     cmd[4] = saved;
 }
 
 /* Handler: Gouraud textured quad (POLY_GT4, 0x34 bytes) with four colour words at `colors`. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020AE0
-void func_80020AE0(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -523,9 +523,9 @@ void func_80020AE0(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     u64 mm;
     s32 max, min;
 
-    func_80020558(cmd[3], cmd[2], cmd[1]);
+    LoadTriangleVertices(cmd[3], cmd[2], cmd[1]);
     GTE_RTPT();
-    uv = Render_GetUv(flags & 0x1000);
+    uv = GetPolyUv(flags & 0x1000);
     if (uv == NULL) {
         return;
     }
@@ -555,7 +555,7 @@ void func_80020AE0(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     GTE_LWC2(0, R_vtx + t);
     GTE_MTC2(1, R_vz[t]);
     GTE_RTPS();
-    mm = func_800201DC(z1, z2, z3);
+    mm = GetMinMaxZ(z1, z2, z3);
     PRIM_W(prim, 0x8, xy0);
     PRIM_W(prim, 0x14, xy1);
     PRIM_W(prim, 0x2C, xy2);
@@ -584,20 +584,20 @@ void func_80020AE0(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     PRIM_W(prim, 0x10, GTE_MFC2(21));
     PRIM_W(prim, 0x1C, GTE_MFC2(22));
     GTE_DPCS();
-    if (func_800203EC(xy0, xy1, xy3, xy2) != 0) {
+    if (IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
         return;
     }
     PRIM_W(prim, 0x20, xy3);
     PRIM_W(prim, 0x28, GTE_MFC2(22));
     prim[3] = 0xC;
     prim[7] = 0x3C | ((flags & 0x800) ? 2 : 0);
-    func_800202B0(prim, R_ot + ((u32)max >> 5), flags, 0x34, 8, min);
+    SubdivideClosePrimitive(prim, R_ot + ((u32)max >> 5), flags, 0x34, 8, min);
 }
 
 /* Handler: Gouraud quad whose four colours come from the colour index table (four bytes per command). */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020CCC
-void func_80020CCC(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerColourIndexed(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     u32 col[4];
     u32 packed = ctx->colIdx[R_op & 0x7F];
@@ -607,15 +607,15 @@ void func_80020CCC(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     col[3] = tbl[(packed >> 8) & 0xFF];
     col[1] = tbl[(packed >> 16) & 0xFF];
     col[0] = tbl[(packed >> 24) & 0xFF];
-    func_80020AE0(stk, ctx, col, flags);
+    RenderPolyHandlerQuad(stk, ctx, col, flags);
 }
 
 /* Handler: Gouraud quad with random brightness (flicker) and the vertices' y moved by a wave table. The command's four
- * vertices are copied (x/y and z) to the stack, jittered, and drawn through func_80020AE0 with a fake command
+ * vertices are copied (x/y and z) to the stack, jittered, and drawn through RenderPolyHandlerQuad with a fake command
  * 0, 1, 2, 3 (D_80020D60). `flags` & 7 selects the row of the vertex order table behind the fake command. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020D7C
-void func_80020D7C(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerSubdivided(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     u32 col[4];
     s32 xy[4];
@@ -628,7 +628,7 @@ void func_80020D7C(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     int i, v;
 
     for (i = 0; i < 4; i++) {
-        v = (func_8004F924() & 0xF) + 0x1E;
+        v = (GetRandomNumber() & 0xF) + 0x1E;
         col[i] = v | (v << 8) | (v << 16);
     }
     for (i = 0; i < 4; i++) {
@@ -642,7 +642,7 @@ void func_80020D7C(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     R_vtx = xy;
     R_vz = z;
     R_cmd = D_80020D60;
-    func_80020AE0(stk, ctx, col, flags);
+    RenderPolyHandlerQuad(stk, ctx, col, flags);
     R_cmd = oldCmd;
     R_vz = oldZ;
     R_vtx = oldVtx;
@@ -652,7 +652,7 @@ void func_80020D7C(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
  * whole 256x256 page. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020ED0
-void func_80020ED0(const u8 *rec)
+void SetDrawAreaFromRecord(const u8 *rec)
 {
     Rect r;
 
@@ -670,11 +670,11 @@ void func_80020ED0(const u8 *rec)
     SetTexWindow(R_prim, &r);
 }
 
-/* Handler: textured quad (like RenderPolys) whose v coordinates scroll with D_800D28A0 and that is wrapped in two
+/* Handler: textured quad (like RenderPolyHandler) whose v coordinates scroll with D_800D28A0 and that is wrapped in two
  * DR_TWIN primitives: the texture window of the uv record before it, the full page after it. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020F78
-void func_80020F78(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerScrolling(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -686,9 +686,9 @@ void func_80020F78(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     u32 *ot;
     u8 *end;
 
-    func_80020558(cmd[3], cmd[2], cmd[1]);
+    LoadTriangleVertices(cmd[3], cmd[2], cmd[1]);
     GTE_RTPT();
-    uv = Render_GetUv(flags & 0x1000);
+    uv = GetPolyUv(flags & 0x1000);
     if (uv == NULL) {
         return;
     }
@@ -723,7 +723,7 @@ void func_80020F78(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     GTE_LWC2(0, R_vtx + t);
     GTE_MTC2(1, R_vz[t]);
     GTE_RTPS();
-    mm = func_800201DC(z1, z2, z3);
+    mm = GetMinMaxZ(z1, z2, z3);
     PRIM_W(prim, 0x8, xy0);
     PRIM_W(prim, 0x10, xy1);
     PRIM_W(prim, 0x20, xy2);
@@ -745,7 +745,7 @@ void func_80020F78(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     if (min < (s32)ctx->zMin) {
         return;
     }
-    if (func_800203EC(xy0, xy1, xy3, xy2) != 0) {
+    if (IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
         return;
     }
     PRIM_W(prim, 0x18, xy3);
@@ -754,22 +754,22 @@ void func_80020F78(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     prim[7] = 0x2C | ((flags & 0x800) ? 2 : 0);
     ot = R_ot + ((u32)max >> 5);
     R_prim = prim + 0x28;
-    func_80020ED0(NULL);
-    func_80020188(R_prim, ot, 0);
-    func_80020188(prim, ot, 0);
+    SetDrawAreaFromRecord(NULL);
+    LinkPrimToOt(R_prim, ot, 0);
+    LinkPrimToOt(prim, ot, 0);
     R_prim += 0xC;
     end = R_prim + 0xC;
-    func_80020ED0((const u8 *)uv);
-    func_80020188(R_prim, ot, 0);
+    SetDrawAreaFromRecord((const u8 *)uv);
+    LinkPrimToOt(R_prim, ot, 0);
     ctx->prim = end;
 }
 
-/* ---- primitive subdivision (func_800211D8 here, the other routines in text_a2.c; helpers in render_sub.h) ---- */
+/* ---- primitive subdivision (SubdividePolyA here, the other routines in text_a2.c; helpers in render_sub.h) ---- */
 
 /* Gouraud textured quad (POLY_GT4, 0x34 bytes, 13 words) -> (1 << level)^2 quads. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800211D8
-u32 func_800211D8(u8 *prim, u32 *ot, u32 level)
+u32 SubdividePolyA(u8 *prim, u32 *ot, u32 level)
 {
     GridVtx *g = SUB_GRID;
     int lv, step, half, row, col, n, c, rowSkip;

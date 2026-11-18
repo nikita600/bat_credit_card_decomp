@@ -5,12 +5,12 @@
 
 /* Empties every texture set: no data, counters cleared, all entries reset, all texture offsets -1 (= none). */
 // 0x8003C150
-void func_8003C150(void)
+void ResetAllTextureSets(void)
 {
     u32 s, j;
 
     for (s = 0; s < 10; s++) {
-        TexSlot *t = &D_8007D498[s];
+        TexSlot *t = &TextureSets[s];
 
         t->data = 0;
         t->data2 = 0;
@@ -18,13 +18,13 @@ void func_8003C150(void)
         t->count = 0;
         t->limit = 0;
         for (j = 0; j < 7; j++) {
-            func_8004DB24((Rect *)t->entriesA[j]);
+            MarkVramRecord((Rect *)t->entriesA[j]);
         }
         for (j = 0; j < 10; j++) {
             t->tex[j] = -1;
         }
         for (j = 0; j < 14; j++) {
-            func_8004DB24((Rect *)t->entriesB[j]);
+            MarkVramRecord((Rect *)t->entriesB[j]);
         }
     }
 }

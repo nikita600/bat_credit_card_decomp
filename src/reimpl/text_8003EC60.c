@@ -2,9 +2,9 @@
 /* Unattributed code 0x8003EC60-... (segment text_8003EC60): menu helpers and the SPU voice layer of the sound system.
  * Reimplementation (behaviour-equivalent, not byte-matching).
  *
- * Voice layer: the SPU has 24 voices. VoiceSlot (D_800828A8) is the game bookkeeping per voice; the "handle" that
+ * Voice layer: the SPU has 24 voices. VoiceSlot (VoiceSlots) is the game bookkeeping per voice; the "handle" that
  * the play function returns is (generation << 8) | voice, so a stale handle (the voice was taken over meanwhile) is
- * detected by comparing the generation. Sounds come from SoundRec (D_80080880), filled by func_8003F7D4. */
+ * detected by comparing the generation. Sounds come from SoundRec (SoundBankEntries), filled by LoadSoundBank. */
 #include "game.h"
 
 #define VOICES 24
@@ -13,14 +13,14 @@
 typedef struct VoiceSlot {
     u16 timeLeft;                /* 0x00: ticks left, 0 = free, 0xFFFF = endless */
     u16 prio;                    /* 0x02 */
-    u16 sound;                   /* 0x04: index into D_80080880 */
+    u16 sound;                   /* 0x04: index into SoundBankEntries */
     u16 gen;                     /* 0x06: generation of the handle */
     u16 vol;                     /* 0x08 */
     u16 pitch;                   /* 0x0A */
 } VoiceSlot;
-extern VoiceSlot D_800828A8[];   /* VOICES entries */
+extern VoiceSlot VoiceSlots[];   /* VOICES entries */
 extern SpuReverbAttr D_80082888[];            /* the reverb settings last applied (outside gp range: use [0]) */
-extern u32 D_8008289C[];         /* ticks that passed since the last func_8003EE5C */
+extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
 extern u16 D_800828A0[];         /* next generation number */
 extern char D_800829C8[];        /* SPU memory management table */
 extern char D_800246FC[];        /* config file name */
@@ -76,11 +76,11 @@ typedef struct Menu {
 
 /* Makes `menu` the current menu (calls its onSelect) and returns the previous one. */
 // 0x8003ECA8
-u32 func_8003ECA8(Menu *menu)
+u32 SetCurrentMenu(Menu *menu)
 {
-    u32 old = Menus_Current;
+    u32 old = CurrentMenu;
 
-    Menus_Current = (u32)menu;
+    CurrentMenu = (u32)menu;
     if (menu == NULL) {
         return old;
     }
@@ -93,7 +93,7 @@ u32 func_8003ECA8(Menu *menu)
 
 /* Draws a menu (the current one if `menu` is NULL) at x/y (-1 = the default of the menu). */
 // 0x8003ECF4
-void func_8003ECF4(Menu *menu, int x, int y)
+void DrawMenu(Menu *menu, int x, int y)
 {
     s16 pos[2];
     MenuItem *item;
@@ -102,7 +102,7 @@ void func_8003ECF4(Menu *menu, int x, int y)
     pos[0] = x;
     pos[1] = y;
     if (menu == NULL) {
-        menu = (Menu *)Menus_Current;
+        menu = (Menu *)CurrentMenu;
         if (menu == NULL) {
             return;
         }
@@ -142,22 +142,22 @@ void func_8003ECF4(Menu *menu, int x, int y)
 
 /* Per frame: ages the voices by the ticks that passed and keys off voices that ended by themselves. */
 // 0x8003EE5C
-void func_8003EE5C(void)
+void UpdateVoices(void)
 {
     int i;
 
     for (i = 0; i < VOICES; i++) {
-        u32 left = D_800828A8[i].timeLeft;
+        u32 left = VoiceSlots[i].timeLeft;
 
         if (left != 0xFFFF && left != 0) {
-            if ((s32)left < (s32)D_8008289C[0]) {
-                D_800828A8[i].timeLeft = 0;
+            if ((s32)left < (s32)VoiceTickCounter[0]) {
+                VoiceSlots[i].timeLeft = 0;
             } else {
-                D_800828A8[i].timeLeft = left - D_8008289C[0];
+                VoiceSlots[i].timeLeft = left - VoiceTickCounter[0];
             }
         }
     }
-    D_8008289C[0] = 0;
+    VoiceTickCounter[0] = 0;
 
     for (i = 0; i < VOICES; i++) {
         if (SpuGetKeyStatus(1 << i) == 2) {
@@ -169,7 +169,7 @@ void func_8003EE5C(void)
 /* Picks a voice in [from, to): an idle one, else one that has ended its envelope, else the one with the lowest
  * priority (and of those the one that ends first). Returns -1 if none. */
 // 0x8003EF38
-int func_8003EF38(int from, int to, int prio)
+int PickVoice(int from, int to, int prio)
 {
     s32 status[VOICES];
     int v;
@@ -190,7 +190,7 @@ int func_8003EF38(int from, int to, int prio)
         }
     }
 
-    slot = &D_800828A8[from];
+    slot = &VoiceSlots[from];
     for (v = from; v < to; v++, slot++) {
         u32 left = slot->timeLeft;
         u32 p;
@@ -216,9 +216,9 @@ int func_8003EF38(int from, int to, int prio)
 
 /* Starts sound ctx->sound on `voice`. Returns the handle, or -1. */
 // 0x8003F0C0
-int func_8003F0C0(VoiceCtx *ctx, int voice)
+int StartVoiceSound(VoiceCtx *ctx, int voice)
 {
-    SoundRec *rec = &D_80080880[ctx->sound];
+    SoundRec *rec = &SoundBankEntries[ctx->sound];
     VoiceSlot *slot;
     SpuVoiceAttr attr;
     s32 vol, pan, pitch;
@@ -227,7 +227,7 @@ int func_8003F0C0(VoiceCtx *ctx, int voice)
     if (voice == -1) {
         return -1;
     }
-    slot = &D_800828A8[voice];
+    slot = &VoiceSlots[voice];
     rec->voice = voice;
     vol = ctx->vol;
     pan = ctx->pan;
@@ -293,30 +293,30 @@ int func_8003F0C0(VoiceCtx *ctx, int voice)
 /* Plays a sound: on the voice it used last if that one still has it and bit 0 is set in its flags, else on a
  * free one (priority `prio`, 0xFFFF = the one of the sound). */
 // 0x8003F33C
-int func_8003F33C(VoiceCtx *ctx, int prio)
+int PlayVoiceSound(VoiceCtx *ctx, int prio)
 {
-    SoundRec *rec = &D_80080880[ctx->sound];
+    SoundRec *rec = &SoundBankEntries[ctx->sound];
     int voice;
 
-    if ((rec->flags & 1) && D_800828A8[rec->voice].sound == ctx->sound) {
+    if ((rec->flags & 1) && VoiceSlots[rec->voice].sound == ctx->sound) {
         voice = rec->voice;
     } else {
         if ((u16)prio == 0xFFFF) {
             prio = rec->prio;
         }
-        voice = func_8003EF38(0, VOICES, (u16)prio);
+        voice = PickVoice(0, VOICES, (u16)prio);
     }
-    return func_8003F0C0(ctx, voice);
+    return StartVoiceSound(ctx, voice);
 }
 
 /* Sets volume and pan of a playing voice. Returns 0, or -1 if the handle is stale. */
 // 0x8003F450
-int func_8003F450(int handle, int vol, int pan)
+int SetVoiceVolumePan(int handle, int vol, int pan)
 {
     int voice = handle & 0xFF;
     SpuVoiceAttr attr;
 
-    if (D_800828A8[voice].gen != (handle >> 8)) {
+    if (VoiceSlots[voice].gen != (handle >> 8)) {
         return -1;
     }
     attr.mask = 3;
@@ -337,12 +337,12 @@ int func_8003F450(int handle, int vol, int pan)
 
 /* Sets the pitch of a playing voice. Returns 0, or -1 if the handle is stale. */
 // 0x8003F4F8
-int func_8003F4F8(int handle, int pitch)
+int SetVoicePitch(int handle, int pitch)
 {
     int voice = handle & 0xFF;
     SpuVoiceAttr attr;
 
-    if (D_800828A8[voice].gen != (handle >> 8)) {
+    if (VoiceSlots[voice].gen != (handle >> 8)) {
         return -1;
     }
     attr.mask = 0x10;
@@ -354,10 +354,10 @@ int func_8003F4F8(int handle, int pitch)
 
 /* Stops a voice. Returns 0, or -1 if the handle is stale. */
 // 0x8003F55C
-int func_8003F55C(int handle)
+int StopVoice(int handle)
 {
     int voice = handle & 0xFF;
-    VoiceSlot *slot = &D_800828A8[voice];
+    VoiceSlot *slot = &VoiceSlots[voice];
 
     if (slot->gen != (handle >> 8)) {
         return -1;
@@ -370,10 +370,10 @@ int func_8003F55C(int handle)
 /* Is the voice still playing? (Fixed length sounds count as playing while they are keyed on, the others until
  * their time is up.) */
 // 0x8003F5C0
-int func_8003F5C0(int handle)
+int IsVoicePlaying(int handle)
 {
     int voice = handle & 0xFF;
-    VoiceSlot *slot = &D_800828A8[voice];
+    VoiceSlot *slot = &VoiceSlots[voice];
 
     if (slot->gen != (handle >> 8)) {
         return 0;
@@ -381,32 +381,32 @@ int func_8003F5C0(int handle)
     if (SpuGetKeyStatus(1 << voice) == 0) {
         return 0;
     }
-    if (D_80080880[slot->sound].flags & 2) {
+    if (SoundBankEntries[slot->sound].flags & 2) {
         return 1;
     }
-    return (s32)D_8008289C[0] < (s32)slot->timeLeft;
+    return (s32)VoiceTickCounter[0] < (s32)slot->timeLeft;
 }
 
 /* Stops every voice and silences them. */
 // 0x8003F660
-void func_8003F660(void)
+void StopAllVoices(void)
 {
     int i;
 
     SpuSetKey(0, 0xFFFFFF);
     for (i = 0; i < VOICES; i++) {
         SpuSetVoiceVolume(i, 0, 0);
-        D_800828A8[i].timeLeft = 0;
+        VoiceSlots[i].timeLeft = 0;
     }
 }
 
 /* Sends a voice to the reverb (flag 1) or not. Returns 0, or -1 if the handle is stale. */
 // 0x8003F6C8
-int func_8003F6C8(int handle, int flag)
+int SetVoiceReverb(int handle, int flag)
 {
     int voice = handle & 0xFF;
 
-    if (D_800828A8[voice].gen != (handle >> 8)) {
+    if (VoiceSlots[voice].gen != (handle >> 8)) {
         return -1;
     }
     SpuSetReverbVoice((u16)flag == 1, 1 << voice);
@@ -415,7 +415,7 @@ int func_8003F6C8(int handle, int flag)
 
 /* Applies reverb settings: a changed mode first resets the reverb work area, then depth, delay and feedback. */
 // 0x8003F728
-void func_8003F728(const SpuReverbAttr *cfg)
+void ApplyReverbSettings(const SpuReverbAttr *cfg)
 {
     SpuReverbAttr *attr = &D_80082888[0];
 
@@ -434,9 +434,9 @@ void func_8003F728(const SpuReverbAttr *cfg)
 }
 
 /* Loads a sound bank: its samples to SPU memory (allocated here when `spuAddr` is -1) and its entries to
- * D_80080880[number...]. Returns the SPU address, or -1 (too many sounds, or no SPU memory). */
+ * SoundBankEntries[number...]. Returns the SPU address, or -1 (too many sounds, or no SPU memory). */
 // 0x8003F7D4
-s32 func_8003F7D4(int number, const u8 *data, s32 spuAddr)
+s32 LoadSoundBank(int number, const u8 *data, s32 spuAddr)
 {
     const SfxBank *bank = (const SfxBank *)data;
     int count = bank->count;
@@ -464,7 +464,7 @@ s32 func_8003F7D4(int number, const u8 *data, s32 spuAddr)
 
     SpuSetTransferStartAddr(spuAddr);
     SpuWrite(samples, size);
-    rec = &D_80080880[number];
+    rec = &SoundBankEntries[number];
     e = &bank->entries[0];
     for (i = 0; i < count; i++, rec++, e++) {
         rec->addr = e->offset + spuAddr;
@@ -498,28 +498,28 @@ probe_free:
 
 /* Frees all voices and resets the generation counter. */
 // 0x8003FA18
-void func_8003FA18(void)
+void FreeAllVoices(void)
 {
     int i;
 
     for (i = 0; i < VOICES; i++) {
-        D_800828A8[i].timeLeft = 0;
-        D_800828A8[i].prio = 0;
-        D_800828A8[i].gen = 0;
+        VoiceSlots[i].timeLeft = 0;
+        VoiceSlots[i].prio = 0;
+        VoiceSlots[i].gen = 0;
     }
     D_800828A0[0] = 1;
-    D_8008289C[0] = 0;
+    VoiceTickCounter[0] = 0;
 }
 
 /* Starts the SPU: reverb, CD audio mixing, silent voices. */
 // 0x8003FA64
-void func_8003FA64(void)
+void StartSpu(void)
 {
     SpuCommonAttr common;
     SpuReverbAttr reverb;
     SpuVoiceAttr voices;
 
-    func_8003FA18();
+    FreeAllVoices();
     SpuInit();
     SpuStart();
     SpuInitMalloc(0x10, D_800829C8);
@@ -567,7 +567,7 @@ void func_8003FA64(void)
 
 /* Reads the sound config file; returns 1 when it gave nothing (the buffer stayed empty). */
 // 0x8003FB9C
-int Debug_Load_SoundCfg(void)
+int LoadSoundConfig(void)
 {
     char buf[0x800];
     char *p = buf;
@@ -575,6 +575,6 @@ int Debug_Load_SoundCfg(void)
     do {
         *p++ = 0;
     } while (p < buf + 0x800);
-    Core_Load_Config(D_800246FC, buf);
+    LoadConfigFile(D_800246FC, buf);
     return (u8)buf[0] == 0;
 }

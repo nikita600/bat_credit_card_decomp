@@ -1,5 +1,5 @@
-"""difftest setups for the enemy state functions of src/reimpl/ovl2/ovl2_enemies.c (func_800C1E74, func_800C3780 ..
-func_800C5DE4), run with `difftest.py -m ovl2`.
+"""difftest setups for the enemy state functions of src/reimpl/ovl2/ovl2_enemies.c (TurnObjectTowards, WalkAlongPathState ..
+JoinBorderNodes), run with `difftest.py -m ovl2`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
@@ -9,8 +9,8 @@ from difftest_setups_ovl5_d import _zstack
 from difftest_setups_ovl2_enemies2 import _nodes, _world_cell, MAPOBJ, _rnd
 
 # out parameters on the stack of the callers (written by the stubs) and the small vectors they hand over
-STACK_ARGS = {'func_800C256C': {2: 0, 3: 0}, 'func_800C1F28': {1: 0}, 'func_800C2204': {2: 0}, 'func_800C890C': {0: 0, 1: 0, 3: 0},
-              'func_800C2FD8': {1: 12}, 'sprintf': {0: 0}}
+STACK_ARGS = {'GetSquaredDistanceToNode': {2: 0, 3: 0}, 'ChooseNextNode': {1: 0}, 'PickRandomNeighbourNode': {2: 0}, 'func_800C890C': {0: 0, 1: 0, 3: 0},
+              'GetAngleToTarget': {1: 12}, 'sprintf': {0: 0}}
 
 STATE_RET = [0x1C, 0x1C, 0x1B, 0x29, 0x2, 0]
 
@@ -28,17 +28,17 @@ def _w58(rng):
 
 
 def _globals(ctx):
-    """The scene (D_800D26F8), flags and tables the state functions look at."""
+    """The scene (CurrentScene), flags and tables the state functions look at."""
     rng = ctx.rng
     scene = ctx.hscratch(0x80)
     other = ctx.hscratch(0x100)
     _rnd(ctx, other, 0x100)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, other)
     ctx.w32(other + 0x4C, rng.choice([0, 0, 1, 0x300, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['D_800D29BC'], rng.choice([0, 0x20, 0x21, rng.getrandbits(32)]))
     ctx.w8(ctx.sym['D_800D3DE4'], rng.choice([0, 1, 1, 2]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x10, 0x11, 0x12, 3, 0x1A, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 3, 0x1A, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D2110'], rng.getrandbits(8))
     _rnd(ctx, ctx.sym['D_800D15D8'], 40 * 0x30)
     ctx.w16(ctx.sym['D_800D3DD8'], rng.getrandbits(16))
@@ -65,10 +65,10 @@ def _obj(ctx):
     ctx.w16(data + 0x18, rng.choice([0, 0, 1, rng.getrandbits(16)]))
     ctx.w8(data + 0xC, rng.choice([0, 1, 0x7F, 0x80, rng.getrandbits(8)]))
     ctx.w16(obj + 0x66, rng.choice([0, 5, rng.getrandbits(16)]))
-    # the table of D_800D2114 (records of 210 bytes, halfwords at 0x8C)
+    # the table of EnemyRecordTable (records of 210 bytes, halfwords at 0x8C)
     tbl = ctx.hscratch(210 * 8)
     _rnd(ctx, tbl, 210 * 8)
-    ctx.w32(ctx.sym['D_800D2114'], tbl)
+    ctx.w32(ctx.sym['EnemyRecordTable'], tbl)
     ctx.w8(data + 0x1A, rng.randrange(0, 8))
     return obj, data
 
@@ -80,7 +80,7 @@ def _graph_for(ctx, obj):
     cell = rng.choice([0, 1, 2, 5, 7, 7])
     g = _world_cell(ctx, mc, cell)
     ctx.w16(obj + 0x60, mc)
-    ctx.w32(obj + 0x2C, g if g else ctx.sym['D_800791D8'])
+    ctx.w32(obj + 0x2C, g if g else ctx.sym['WorldObjects'])
     ctx.w8(obj + 0x55, rng.choice([0, 1, 2, 7, 0xFF, rng.randrange(0, 8)]))
     ctx.w8(obj + 0x54, rng.choice([0, 1, 2, 7, 0xFF]))
     return g
@@ -89,18 +89,18 @@ def _graph_for(ctx, obj):
 def _stubs(ctx, obj=None, extra=None):
     """Callee results used by many state functions."""
     r = ctx.rets
-    r['func_800C1D9C'] = lambda m: m.rng.choice([0, 1, 0x20, 0x7FFF, 0xFFFF, m.rng.getrandbits(16)])
-    r['func_800C1E74'] = lambda m: m.rng.choice([0, 1, 1, 0x10000])
-    for n in ('func_800C3A48', 'func_800C3AB0', 'func_800C3B08', 'func_800C3780', 'func_800C41EC', 'func_800C5000', 'func_800C4FDC',
-              'func_800C3C40'):
+    r['GetKindRecordHalfword'] = lambda m: m.rng.choice([0, 1, 0x20, 0x7FFF, 0xFFFF, m.rng.getrandbits(16)])
+    r['TurnObjectTowards'] = lambda m: m.rng.choice([0, 1, 1, 0x10000])
+    for n in ('PlayAnimationState', 'PlayAnimationOnceState', 'PlayAnimationOnceStateAlt', 'WalkAlongPathState', 'AttackAnimationState', 'WalkToPlayerState', 'WalkToPlayerAnim1State',
+              'EnemyTurnAnim6State'):
         r[n] = lambda m: m.rng.choice(STATE_RET + [0x1C | 0x10000, 0x1B | 0x20000])
-    r['func_800B1D18'] = lambda m: m.rng.choice([0, 0, 0, 1, 5])
-    r['func_80092684'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001])
-    r['func_8004F924'] = lambda m: m.rng.choice([0, 1, 0x3F, 0x40, 0x10, 0x11, 0x800, 0x801, 0xFFF, 0x1000, m.rng.getrandbits(16)])
-    for n in ('func_800C8854', 'func_800C8B74', 'func_800C8BB8', 'func_800C2E84'):
+    r['GetVehicleMode'] = lambda m: m.rng.choice([0, 0, 0, 1, 5])
+    r['HasZeroKindLimit'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001])
+    r['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 0x3F, 0x40, 0x10, 0x11, 0x800, 0x801, 0xFFF, 0x1000, m.rng.getrandbits(16)])
+    for n in ('func_800C8854', 'func_800C8B74', 'func_800C8BB8', 'IsNearCellEdge'):
         r[n] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001, 0x10000])
     r['func_800C8630'] = lambda m: m.rng.choice([0, 1, 0x17, 0x18, 0x19, 0x1A, 0x30, m.rng.getrandbits(16)])
-    r['func_800C26F0'] = lambda m: m.rng.choice([0, 1, 0xFF, 0x1FF, 5, m.rng.getrandbits(32)])
+    r['GetBlockRecordByte1'] = lambda m: m.rng.choice([0, 1, 0xFF, 0x1FF, 5, m.rng.getrandbits(32)])
     if extra:
         r.update(extra)
 
@@ -115,7 +115,7 @@ def state_obj(ctx):
 
 
 def state_obj_anim(ctx):
-    """func_800C3A48(obj, anim, a2) / func_800C41EC(obj, anim) / func_800C5000(obj, anim)."""
+    """PlayAnimationState(obj, anim, a2) / AttackAnimationState(obj, anim) / WalkToPlayerState(obj, anim)."""
     state_obj(ctx)
     ctx.args[1] = ctx.rng.choice([0, 1, 4, 5, 0x17, 0x1E, 0xFF, ctx.rng.getrandbits(8)])
     if len(ctx.args) > 2:
@@ -123,14 +123,14 @@ def state_obj_anim(ctx):
 
 
 def state_obj_anim16(ctx):
-    """func_800C3AB0 / func_800C3B08(obj, anim, flag)."""
+    """PlayAnimationOnceState / PlayAnimationOnceStateAlt(obj, anim, flag)."""
     state_obj(ctx)
     ctx.args[1] = ctx.rng.choice([0, 1, 0x154, 0x7FFF, -1, -0x8000, ctx.rng.randrange(-0x8000, 0x8000)]) & 0xFFFFFFFF
     ctx.args[2] = ctx.rng.choice([0, 1, 2, 0xFFFF])
 
 
 def turn_towards(ctx):
-    """func_800C1E74(obj, target, step): angle logic around the boundaries."""
+    """TurnObjectTowards(obj, target, step): angle logic around the boundaries."""
     rng = ctx.rng
     o = ctx.hscratch(0x40)
     _rnd(ctx, o, 0x40)
@@ -149,30 +149,30 @@ def _writer(off_arg, vals):
 
 
 def walk_state(ctx):
-    """func_800C3780(obj, dirIn, mode)."""
+    """WalkAlongPathState(obj, dirIn, mode)."""
     rng = ctx.rng
     _globals(ctx)
     obj, data = _obj(ctx)
     _graph_for(ctx, obj)
     _zstack(ctx)
 
-    def dist(m):                    # func_800C256C(obj, idx, &dx, &dz, obj2): writes two halfwords, returns the squared distance
+    def dist(m):                    # GetSquaredDistanceToNode(obj, idx, &dx, &dz, obj2): writes two halfwords, returns the squared distance
         m.uc.mem_write(m.reg(6) & 0x1fffffff, struct.pack('<h', m.rng.randrange(-300, 300)))
         m.uc.mem_write(m.reg(7) & 0x1fffffff, struct.pack('<h', m.rng.randrange(-300, 300)))
         return m.rng.choice([0, 0x10000, 0x10001, 0x20000, 5, 0xFFFFFFFF])
 
-    def step(m):                    # func_800C1F28(obj, &out, dir)
+    def step(m):                    # ChooseNextNode(obj, &out, dir)
         m.uc.mem_write(m.reg(5) & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0, 1, 0x80, -1, 0x100])))
         return m.rng.choice([0, 1, 5, 0xFF, 0x1FF])
-    _stubs(ctx, extra={'func_800C256C': dist, 'func_800C1F28': step,
-                       'func_800C2FD8': lambda m: m.rng.choice([0xBA, 0xBB, 0xBC, 0xF44, 0xF45, 0xF46, 0x7FFF, 0xFFFF, 0, m.rng.getrandbits(16)])})
+    _stubs(ctx, extra={'GetSquaredDistanceToNode': dist, 'ChooseNextNode': step,
+                       'GetAngleToTarget': lambda m: m.rng.choice([0xBA, 0xBB, 0xBC, 0xF44, 0xF45, 0xF46, 0x7FFF, 0xFFFF, 0, m.rng.getrandbits(16)])})
     w58 = ctx.r32(obj + 0x58)
     cur = (w58 & 0xB0) >> 5
     ctx.args[:3] = [obj, rng.choice([cur, cur, cur + 1, cur - 1, 0, 1, 4, 5, rng.getrandbits(8)]) & 0xFF, rng.choice([0, 1, 0, 1, 2, 3])]
 
 
 def wander_state(ctx):
-    """func_800C3CA0(obj)."""
+    """WanderState(obj)."""
     rng = ctx.rng
     _globals(ctx)
     obj, data = _obj(ctx)
@@ -184,16 +184,16 @@ def wander_state(ctx):
         m.uc.mem_write(m.reg(7) & 0x1fffffff, struct.pack('<h', m.rng.randrange(-300, 300)))
         return m.rng.choice([0, 0x10000, 0x10001, 0x20000, 5])
 
-    def pick(m):                    # func_800C2204(obj, 1, &out)
+    def pick(m):                    # PickRandomNeighbourNode(obj, 1, &out)
         m.uc.mem_write(m.reg(6) & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 0x80, 0xFFFF])))
         return m.rng.choice([0, 1, 5, 0xFF, 0x1FF])
-    _stubs(ctx, extra={'func_800C256C': dist, 'func_800C2204': pick,
-                       'func_800C2FD8': lambda m: m.rng.choice([0xBA, 0xBB, 0xBC, 0xF44, 0xF45, 0xF46, 0x7FFF, 0xFFFF, 0, m.rng.getrandbits(16)])})
+    _stubs(ctx, extra={'GetSquaredDistanceToNode': dist, 'PickRandomNeighbourNode': pick,
+                       'GetAngleToTarget': lambda m: m.rng.choice([0xBA, 0xBB, 0xBC, 0xF44, 0xF45, 0xF46, 0x7FFF, 0xFFFF, 0, m.rng.getrandbits(16)])})
     ctx.args[0] = obj
 
 
 def stalk_state(ctx):
-    """func_800C512C(obj): func_800C890C reports the distance, the angle and a flag."""
+    """StalkPlayerState(obj): func_800C890C reports the distance, the angle and a flag."""
     state_obj(ctx)
 
     def report(m):                  # func_800C890C(&dist, &angle, obj, &flag)
@@ -205,7 +205,7 @@ def stalk_state(ctx):
 
 
 def list_set(ctx):
-    """func_800C5644(v, list, count) / func_800C56E0(v, list, count): a byte list with a few values."""
+    """AddToByteList(v, list, count) / FindInByteList(v, list, count): a byte list with a few values."""
     rng = ctx.rng
     lst = ctx.hscratch(0x120)
     _rnd(ctx, lst, 0x120)
@@ -218,12 +218,12 @@ def list_set(ctx):
 
 
 def table_free(ctx):
-    """func_800C569C(): D_800D2114 holds a block or 0."""
-    ctx.w32(ctx.sym['D_800D2114'], ctx.rng.choice([0, ctx.hscratch(16), 0x80123450]))
+    """FreeEnemyTable(): EnemyRecordTable holds a block or 0."""
+    ctx.w32(ctx.sym['EnemyRecordTable'], ctx.rng.choice([0, ctx.hscratch(16), 0x80123450]))
 
 
 def node_find(ctx):
-    """func_800C5C54(col, row, g): nodes of g, the wanted block position often exists."""
+    """FindGraphNodeAt(col, row, g): nodes of g, the wanted block position often exists."""
     rng = ctx.rng
     g = ctx.hscratch(0x250)
     _rnd(ctx, g, 0x250)
@@ -239,19 +239,19 @@ def node_find(ctx):
 
 
 def node_join(ctx):
-    """func_800C5CE0(idx, side, g1, g2, col, row): func_800C5C54 is a stub."""
+    """JoinNodeWithNeighbourGraph(idx, side, g1, g2, col, row): FindGraphNodeAt is a stub."""
     rng = ctx.rng
     g1 = ctx.hscratch(0x250)
     g2 = ctx.hscratch(0x250)
     for g in (g1, g2):
         _rnd(ctx, g, 0x250)
         ctx.w32(g + 0x244, _nodes(ctx))
-    ctx.rets['func_800C5C54'] = lambda m: m.rng.choice([0xFF, 0x1FF, 0x100, 0, 3, 7, 0xFE])
+    ctx.rets['FindGraphNodeAt'] = lambda m: m.rng.choice([0xFF, 0x1FF, 0x100, 0, 3, 7, 0xFE])
     ctx.args[:6] = [rng.randrange(0, 8), rng.choice([1, 2, 4, 8, 0, 3, 0x10]), g1, g2, rng.choice([0, 0x3F, 0x3F, 0, 5]), rng.choice([0, 0x3F, 0x3F, 0, 5])]
 
 
 def border_join(ctx):
-    """func_800C5DE4(g): the map table words around the cell, the side flags and the node positions."""
+    """JoinBorderNodes(g): the map table words around the cell, the side flags and the node positions."""
     rng = ctx.rng
     g = ctx.hscratch(0x250)
     _rnd(ctx, g, 0x250)
@@ -271,9 +271,9 @@ def border_join(ctx):
 
 
 def spawn(ctx):
-    """func_800C53B4(list, world, idx): a world object with 0x24 byte enemy records."""
+    """CreateEnemyFromChunk(list, world, idx): a world object with 0x24 byte enemy records."""
     rng = ctx.rng
-    world = ctx.sym['D_800791D8'] + MAPOBJ * rng.randrange(0, 8)
+    world = ctx.sym['WorldObjects'] + MAPOBJ * rng.randrange(0, 8)
     recs = ctx.hscratch(36 * 8)
     _rnd(ctx, recs, 36 * 8)
     n = rng.choice([0, 1, 3, 8])
@@ -294,25 +294,25 @@ def spawn(ctx):
     _rnd(ctx, obj, 0x100)
     ctx.w32(slot + 0x38, obj)
     ctx.rets['func_800A31C0'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000])
-    ctx.rets['func_80050364'] = lambda m: m.rng.choice([0, slot, slot, slot])
-    ctx.rets['func_8002747C'] = lambda m: m.rng.choice([0, extra, extra])
-    ctx.rets['func_800C0ED0'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_800337C8'] = lambda m: m.rng.choice([0, 0x80100000, 0x80100000])
-    ctx.rets['Models_GetEntry'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['AllocFileSlot'] = lambda m: m.rng.choice([0, slot, slot, slot])
+    ctx.rets['ReleaseFirstActiveActor'] = lambda m: m.rng.choice([0, extra, extra])
+    ctx.rets['MapCommandCodeToValue'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: m.rng.choice([0, 0x80100000, 0x80100000])
+    ctx.rets['GetModelEntry'] = lambda m: m.rng.getrandbits(32)
     ctx.args[:3] = [rng.choice([0, ctx.hscratch(16)]), rng.choice([world, world, world, 0]), rng.choice([0, 0, 1, 2, 3, 7, 8, 0xFFFF])]
 
 
 def load_enemies(ctx):
-    """Asset_Load_Enemies(): the sub file, the world objects with their enemy records and the allocator are stubs / data."""
+    """LoadEnemyData(): the sub file, the world objects with their enemy records and the allocator are stubs / data."""
     rng = ctx.rng
     base = ctx.hscratch(0x9800 + 0x2000)
     _rnd(ctx, base + 0x9800, 0x2000)
-    ctx.w32(ctx.sym['D_80069E18'], base)
+    ctx.w32(ctx.sym['LevelDataBase'], base)
     nw = rng.choice([0, 1, 3, 8])
-    ctx.w16(ctx.sym['D_8007C75C'], nw)
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x10, 0x11, 3, 0x1A, 0x12, 7, 7]))
+    ctx.w16(ctx.sym['WorldObjectCount'], nw)
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 3, 0x1A, 0x12, 7, 7]))
     for w in range(8):
-        m = ctx.sym['D_800791D8'] + MAPOBJ * w
+        m = ctx.sym['WorldObjects'] + MAPOBJ * w
         cnt = rng.choice([0, 1, 2, 5])
         recs = ctx.hscratch(36 * 6)
         _rnd(ctx, recs, 36 * 6)
@@ -323,49 +323,49 @@ def load_enemies(ctx):
         ctx.w32(m + 0x238, recs)
     dst = ctx.hscratch(210 * 40)
     _rnd(ctx, dst, 210 * 40)
-    ctx.w32(ctx.sym['D_800D2114'], rng.getrandbits(32))
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m: m.rng.choice([0x100, 0x2800, 0x1234, 0x100, 0x2801, 0])
-    ctx.rets['Asset_Setup_2'] = lambda m: m.rng.choice([0, 0, 0, 0, 1])
-    ctx.rets['Memory_Alloc'] = lambda m: m.rng.choice([dst, dst, dst, dst, 0])
+    ctx.w32(ctx.sym['EnemyRecordTable'], rng.getrandbits(32))
+    ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0x100, 0x2800, 0x1234, 0x100, 0x2801, 0])
+    ctx.rets['LoadSubFile'] = lambda m: m.rng.choice([0, 0, 0, 0, 1])
+    ctx.rets['AllocMemory'] = lambda m: m.rng.choice([dst, dst, dst, dst, 0])
 
 
 SETUPS = {
-    'func_800C1E74': turn_towards,
-    'func_800C3780': walk_state,
-    'func_800C3A48': state_obj_anim,
-    'func_800C3AB0': state_obj_anim16,
-    'func_800C3B08': state_obj_anim16,
-    'SpuGetNoiseClock_ovl2': state_obj,
-    'func_800C3BE0': state_obj,
-    'func_800C3C40': state_obj,
-    'func_800C3CA0': wander_state,
-    'func_800C3EFC': state_obj,
-    'func_800C41EC': state_obj_anim,
-    'func_800C5000': state_obj_anim,
-    'func_800C512C': stalk_state,
-    'func_800C5C54': node_find,
-    'func_800C5CE0': node_join,
-    'func_800C5DE4': border_join,
-    'func_800C53B4': spawn,
-    'Asset_Load_Enemies': load_enemies,
-    'func_800C5644': list_set,
-    'func_800C56E0': list_set,
-    'func_800C569C': table_free,
+    'TurnObjectTowards': turn_towards,
+    'WalkAlongPathState': walk_state,
+    'PlayAnimationState': state_obj_anim,
+    'PlayAnimationOnceState': state_obj_anim16,
+    'PlayAnimationOnceStateAlt': state_obj_anim16,
+    'EnemyTurnState': state_obj,
+    'EnemyTurnAnim5State': state_obj,
+    'EnemyTurnAnim6State': state_obj,
+    'WanderState': wander_state,
+    'EnemyAnim4State': state_obj,
+    'AttackAnimationState': state_obj_anim,
+    'WalkToPlayerState': state_obj_anim,
+    'StalkPlayerState': stalk_state,
+    'FindGraphNodeAt': node_find,
+    'JoinNodeWithNeighbourGraph': node_join,
+    'JoinBorderNodes': border_join,
+    'CreateEnemyFromChunk': spawn,
+    'LoadEnemyData': load_enemies,
+    'AddToByteList': list_set,
+    'FindInByteList': list_set,
+    'FreeEnemyTable': table_free,
 }
-for _n in ('func_800C3F84', 'func_800C3FAC', 'func_800C3FD4', 'func_800C3FFC', 'func_800C4024', 'func_800C404C', 'func_800C4074',
-           'func_800C409C', 'func_800C40C4', 'func_800C456C', 'SsGetNck_ovl2', 'func_800C46B0', 'func_800C47F0', 'func_800C49A8',
-           'func_800C49B0', 'func_800C49B8', 'func_800C49C0', 'func_800C49E8', 'func_800C4A10', 'func_800C4A38', 'func_800C4A60',
-           'func_800C4A88', 'func_800C4A90', 'func_800C4ADC', 'func_800C4B20', 'func_800C4B38', 'func_800C4C2C', 'func_800C4CC0',
-           'func_800C4CEC', 'func_800C4D40', 'func_800C4E2C', 'func_800C4E78', 'func_800C4EC4', 'func_800C4F18', 'func_800C4F40',
-           'func_800C4F68', 'func_800C4F90', 'func_800C4FB8', 'func_800C4FDC', 'func_800C50E0', 'func_800C530C', 'func_800C5334',
-           'func_800C5374'):
+for _n in ('WalkPathSide0Mode0State', 'WalkPathSide1Mode0State', 'WalkPathSide2Mode0State', 'WalkPathSide3Mode0State', 'WalkPathSide0Mode1State', 'WalkPathSide1Mode1State', 'WalkPathSide2Mode1State',
+           'WalkPathSide3Mode1State', 'AttackOnSightState', 'EnemyGetHitState', 'EnemyTurnStateThunk', 'EnemyStunnedState', 'EnemyHitReactionState', 'FinishAtOnceState',
+           'FinishAtOnceState2', 'FinishAtOnceState3', 'PlayAnim1EState', 'PlayAnim1FState', 'PlayAnim20State', 'PlayAnim21State', 'PlayAnim22State',
+           'FinishAtOnceState4', 'PlayAnim6State', 'EnemyAnim15CState', 'NextStateFromHalfword68', 'FaceThePlayerState', 'RandomAnimState', 'NextStateKeepWord88',
+           'EnemyAnim1FState', 'EnemyGetHitStateVariant', 'TurnThenAnim45State', 'TurnThenAnim46State', 'TurnThenStoredAnimState', 'PlayAnim154OnceStateA', 'PlayAnim154OnceStateB',
+           'PlayAnim154OnceStateC', 'PlayAnim154OnceStateD', 'WalkToPlayerAnim0State', 'WalkToPlayerAnim1State', 'TurnThenAnim2State', 'PlayAnim134OnceState', 'PlayAnim104Or7CState',
+           'PlayAnim105Or7DState'):
     SETUPS[_n] = state_obj
 for _a in range(0x432C, 0x456C, 0x24):
     SETUPS['func_800C%X' % _a] = state_obj
 
 
 def hit_react(ctx):
-    """func_800C2720(from, slot, src, anim, power): the attacker class (flags high byte) picks the branch."""
+    """EnemyHitReaction(from, slot, src, anim, power): the attacker class (flags high byte) picks the branch."""
     rng = ctx.rng
     _globals(ctx)
     obj, data = _obj(ctx)
@@ -389,26 +389,26 @@ def hit_react(ctx):
     ctx.rets['func_800C8BD4'] = lambda m: m.rng.choice([0, 1, 1])
     ctx.rets['func_800C88AC'] = lambda m: m.rng.choice([0, 1, 1])
     ctx.rets['func_800C8854'] = lambda m: m.rng.choice([0, 0, 1])
-    ctx.rets['func_8009B224'] = lambda m: m.rng.choice([0, 3, 4, 5, 0x80, 0xFF])
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(16)
-    ctx.rets['func_800C1D9C'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['CountRepeatedMoves'] = lambda m: m.rng.choice([0, 3, 4, 5, 0x80, 0xFF])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetKindRecordHalfword'] = lambda m: m.rng.getrandbits(16)
 
-    def vecout(m):                  # func_800C2D54(a, b, &v): three differences into v
+    def vecout(m):                  # GetDistance3DExact(a, b, &v): three differences into v
         m.uc.mem_write(m.reg(6) & 0x1fffffff, struct.pack('<3i', *[m.rng.randrange(-4096, 4096) for _ in range(3)]))
         return 0
-    ctx.rets['func_800C2D54'] = vecout
+    ctx.rets['GetDistance3DExact'] = vecout
 
-    def rotout(m):                  # func_8002DF6C(rot, in, &out): three halfwords
+    def rotout(m):                  # RotateVectorByAngles(rot, in, &out): three halfwords
         m.uc.mem_write(m.reg(6) & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 0x80, -0x80, 0x100, -300, m.rng.randrange(-3000, 3000)]) for _ in range(3)]))
         return 0
-    ctx.rets['func_8002DF6C'] = rotout
+    ctx.rets['RotateVectorByAngles'] = rotout
     ctx.args[:5] = [rng.choice([from_, from_, from_, 0]), slot, rng.choice([src, src, 0]),
                     rng.choice([0xED, 5, 0, 0x1234]), 0]
     ctx.args.extend([0] * (6 - len(ctx.args)))
     ctx.args[4] = rng.choice([0, 9, 10, 50, 100, 200, rng.getrandbits(16)])
 
 
-SETUPS['func_800C2720'] = hit_react
-STACK_ARGS['func_800C2D54'] = {2: 0}
-STACK_ARGS['func_8002DF6C'] = {0: 6, 1: 0, 2: 0}
-STACK_ARGS['func_8002E73C'] = {0: 12}
+SETUPS['EnemyHitReaction'] = hit_react
+STACK_ARGS['GetDistance3DExact'] = {2: 0}
+STACK_ARGS['RotateVectorByAngles'] = {0: 6, 1: 0, 2: 0}
+STACK_ARGS['NormalizeAndClampVector'] = {0: 12}

@@ -7,17 +7,17 @@
  * outside, 0 = played to the end). `timeout` is the time (in VSync counts) after which `abortCb`
  * starts being asked. */
 // 0x8004B7B4
-s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
+s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
 {
     u8 file[24];                 /* CdlFILE */
     s16 stop = 0;                /* code from the abort callback (sp+0x30 in the original) */
     s16 failures = 0;
     s16 result = 0;
     int start;
-    u32 *frame;                  /* stream frame found by func_8004C1C8 */
+    u32 *frame;                  /* stream frame found by GetNextMovieFrame */
 
     start = VSync(-1);
-    D_80069F4C = Memory_Alloc(0x11000);
+    D_80069F4C = AllocMemory(0x11000);
     if (D_80069F4C == NULL) {
         CORE_FAIL(D_80024A5C, 0xFD);
     }
@@ -25,37 +25,37 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeo
     if (CdSearchFile(file, movie->path) == 0) {
         return 3;
     }
-    func_8004BC24(movie, a, b);
+    SetupMoviePlayback(movie, a, b);
 
-    if (func_8004C114(file) == 0) {
-        func_8004BFF8(a, b);
+    if (StartMovieRead(file) == 0) {
+        StopMoviePlayback(a, b);
         return 3;
     }
     /* wait for the first data, at most 5 tries */
     for (;;) {
-        frame = func_8004C1C8();
+        frame = GetNextMovieFrame();
         if (frame != 0) {
             break;
         }
         failures++;
         if (failures == 5) {
-            func_8004BFF8(a, b);
+            StopMoviePlayback(a, b);
             return 3;
         }
     }
 
-    func_8004C2B0(frame);
+    DecodeMovieFrame(frame);
     failures = 0;
-    if (D_80083058.abort == 0) {
+    if (CurrentMovieState.abort == 0) {
         for (;;) {
-            int count = func_8004C484();             /* may switch the buffers: read the index afterwards */
+            int count = GetDisplayDepthMode();             /* may switch the buffers: read the index afterwards */
             int size;
 
-            DecDCTin((void *)D_80083058.inBuf[D_80083058.inIdx], (u16)count);
-            size = func_8004C3DC();
-            DecDCTout((void *)D_80083058.outBuf[D_80083058.outIdx], size);
+            DecDCTin((void *)CurrentMovieState.inBuf[CurrentMovieState.inIdx], (u16)count);
+            size = GetMdecSliceSize();
+            DecDCTout((void *)CurrentMovieState.outBuf[CurrentMovieState.outIdx], size);
 
-            frame = func_8004C1C8();
+            frame = GetNextMovieFrame();
             if (frame == 0) {
                 failures++;
                 if (failures == 5) {
@@ -64,7 +64,7 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeo
             } else {
                 failures = 0;
             }
-            func_8004C2B0(frame);
+            DecodeMovieFrame(frame);
 
             if ((s32)(timeout + start) < VSync(-1)) {
                 if (stop == 0 && abortCb() != 0) {
@@ -72,24 +72,24 @@ s16 func_8004B7B4(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeo
                 }
             }
             if (stop != 0) {
-                result = func_8004C3D4(&stop);
+                result = ReturnTwoCallback(&stop);
             }
-            func_8004C320();
+            WaitForMdecPicture();
             DrawSync(0);
             VSync(0);
-            PutDispEnv(D_80083058.disp[D_80083058.shown]);
+            PutDispEnv(CurrentMovieState.disp[CurrentMovieState.shown]);
 
-            if (D_80083058.abort != 0 || result != 0) {
+            if (CurrentMovieState.abort != 0 || result != 0) {
                 break;
             }
         }
     }
 
-    func_8004BFF8(a, b);
-    if (D_80083058.abort != 0) {
+    StopMoviePlayback(a, b);
+    if (CurrentMovieState.abort != 0) {
         result = 1;
     }
-    Asset_Clean_Data(D_80069F4C);
+    FreeMemory(D_80069F4C);
     D_80069F4C = NULL;
     return result;
 }

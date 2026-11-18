@@ -2,7 +2,7 @@
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
-STACK_ARGS = {'func_800BF734': {0: 0}, 'func_800BF6F8': {0: 0}, 'func_800BF5FC': {0: 0}, 'func_800A2930': {1: 0, 2: 0}, 'func_800BF328': {2: 0}, 'func_80025AE8': {0: 12}}
+STACK_ARGS = {'CollectFiredEvents': {0: 0}, 'CollectUnfiredEvents': {0: 0}, 'CollectEvents': {0: 0}, 'func_800A2930': {1: 0, 2: 0}, 'CountGroupMatches': {2: 0}, 'WasTileSeen': {0: 12}}
 
 REC = 14
 GRP = 12
@@ -11,7 +11,7 @@ GRP = 12
 def _recs(ctx):
     """Fills the 200 event records, the 50 groups and the small tables with structured random data."""
     rng = ctx.rng
-    base = ctx.sym['D_800D2FE0']
+    base = ctx.sym['EventRecords']
     for i in range(200):
         o = base + i * REC
         kind = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, rng.randrange(8)])
@@ -30,7 +30,7 @@ def _recs(ctx):
         ctx.w8(o + 11, rng.getrandbits(8))
         ctx.w8(o + 12, rng.choice([0, 1, 0xFF, 0xFF, rng.getrandbits(8)]))
         ctx.w8(o + 13, rng.getrandbits(8))
-    gb = ctx.sym['D_800D3AD0']
+    gb = ctx.sym['EventGroups']
     for i in range(50):
         o = gb + i * GRP
         ctx.w16(o, rng.choice([0, 1, 0xFF, 0x2000, 0x4001, 0x6000, 0x6005, rng.getrandbits(16)]))
@@ -39,7 +39,7 @@ def _recs(ctx):
             e |= rng.choice([0, 0, 0x1000, 0x1000, 0x2000, rng.getrandbits(8) << 8])
             ctx.w16(o + 2 + 2 * j, e)
         ctx.w16(o + 10, rng.getrandbits(3) | rng.choice([0, 0x10, 0x20, 0x40, 0x30, 0x50]) | rng.choice([0, 0, 0x100]))
-    tb = ctx.sym['D_800D3D30']
+    tb = ctx.sym['EventPositions']
     for i in range(0x100):
         ctx.w16(tb + 4 * i, rng.getrandbits(16))
         ctx.w16(tb + 4 * i + 2, rng.getrandbits(16))
@@ -50,21 +50,21 @@ def _recs(ctx):
     ctx.w8(ctx.sym['D_800D291B'], rng.choice([0, 1, 5, 0xFF]))
     for k in range(4):
         ctx.w8(ctx.sym['D_800D1BA0'] + k, rng.choice([0, 1, 1]))
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x1F, 0x20, m.rng.getrandbits(16), m.rng.getrandbits(32)])
-    ctx.rets['func_800BEEF8'] = lambda m: m.rng.choice([0, 1, 1, m.rng.getrandbits(16)])
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x1F, 0x20, m.rng.getrandbits(16), m.rng.getrandbits(32)])
+    ctx.rets['FireEvent'] = lambda m: m.rng.choice([0, 1, 1, m.rng.getrandbits(16)])
     ctx.rets['func_800BE754'] = lambda m: m.rng.choice([0, 1, 2, 0xFFFF, m.rng.getrandbits(16)])
     ctx.rets['func_800BE5E0'] = lambda m: m.rng.choice([0, 5, 0xFF, 0xFF, 0x100, 0x101, m.rng.getrandbits(16)])
     ctx.rets['func_800BE61C'] = lambda m: m.rng.choice([0, 1, 2, m.rng.getrandbits(8), m.rng.getrandbits(16)])
     ctx.rets['func_800A286C'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 1, 7, 0x1F, m.rng.getrandbits(16)])
     ctx.rets['func_800A2930'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
-    ctx.rets['func_800BF76C'] = lambda m: m.rng.choice([0, 0, 1, 1, 2, 3, m.rng.getrandbits(16)])
-    ctx.rets['func_800BF900'] = lambda m: m.rng.choice([0, 1, m.rng.getrandbits(16)])
-    ctx.rets['func_800BFB5C'] = lambda m: m.rng.choice([0, 1])
-    ctx.rets['func_80025AE8'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
-    ctx.rets['func_800BF0D4'] = lambda m: m.rng.choice([0, 1, 2, 0x10000])
-    ctx.rets['func_800BED5C'] = lambda m, b=base: b + REC * (m.reg(4) & 0xFFFF) if (m.reg(4) & 0xFFFF) < 200 else b
-    ctx.rets['func_800BF208'] = lambda m: 0
+    ctx.rets['FireRandomUnfiredEvent'] = lambda m: m.rng.choice([0, 0, 1, 1, 2, 3, m.rng.getrandbits(16)])
+    ctx.rets['FireFirstUnfiredEvent'] = lambda m: m.rng.choice([0, 1, m.rng.getrandbits(16)])
+    ctx.rets['FireKind7Event'] = lambda m: m.rng.choice([0, 1])
+    ctx.rets['WasTileSeen'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
+    ctx.rets['IsEventReadyToArm'] = lambda m: m.rng.choice([0, 1, 2, 0x10000])
+    ctx.rets['GetEventRecord'] = lambda m, b=base: b + REC * (m.reg(4) & 0xFFFF) if (m.reg(4) & 0xFFFF) < 200 else b
+    ctx.rets['MarkCompletedGroups'] = lambda m: 0
 
 
 def _id(ctx, extra=()):
@@ -102,12 +102,12 @@ def rec_arg(ctx):
 
 
 def fire_rec(ctx):
-    """func_800BEEF8 / func_800BEF94 / func_800BF0D4 / func_800BF16C: records of kind 6 (sub types 0xD / 0x10) and of kind 1
+    """FireEvent / ResetEvent / IsEventReadyToArm / ArmEvent: records of kind 6 (sub types 0xD / 0x10) and of kind 1
     (sub types 1..5, the flag bytes D_800D1BA0)."""
     _recs(ctx)
     rng = ctx.rng
     r = rng.randrange(0, 200)
-    o = ctx.sym['D_800D2FE0'] + r * REC
+    o = ctx.sym['EventRecords'] + r * REC
     fl = ctx.r32(o) & 0xFFFF
     c = rng.random()
     if c < 0.3:
@@ -125,11 +125,11 @@ def cond_rec(ctx):
 
 
 def group_mark(ctx):
-    """func_800BF208: all entries of a group fired in many of the groups."""
+    """MarkCompletedGroups: all entries of a group fired in many of the groups."""
     _recs(ctx)
     rng = ctx.rng
-    base = ctx.sym['D_800D2FE0']
-    gb = ctx.sym['D_800D3AD0']
+    base = ctx.sym['EventRecords']
+    gb = ctx.sym['EventGroups']
     for i in range(50):
         if rng.random() < 0.6:
             ids = [rng.randrange(0, 200) for _ in range(4)]
@@ -150,11 +150,11 @@ def _arr(ctx, ids=None):
 
 
 def group_count(ctx):
-    """func_800BF328(rec, arr, out): the list repeats entries of the group of the record."""
+    """CountGroupMatches(rec, arr, out): the list repeats entries of the group of the record."""
     _recs(ctx)
     rng = ctx.rng
-    rb = ctx.sym['D_800D2FE0']
-    gb = ctx.sym['D_800D3AD0']
+    rb = ctx.sym['EventRecords']
+    gb = ctx.sym['EventGroups']
     g = rng.randrange(0, 50)
     r = rng.randrange(0, 200)
     ctx.w8(rb + r * REC + 5, rng.choice([g, g, g, 0xFF]))
@@ -174,11 +174,11 @@ def group_count(ctx):
 
 def close_group(ctx):
     _recs(ctx)
-    ctx.args[0] = ctx.sym['D_800D2FE0'] + REC * ctx.rng.randrange(0, 200)
+    ctx.args[0] = ctx.sym['EventRecords'] + REC * ctx.rng.randrange(0, 200)
 
 
 def best_group(ctx):
-    """func_800BF4B0(arr, out): func_800BF328 reports a count through *out (NATIVE)."""
+    """PickBestMatchingGroup(arr, out): CountGroupMatches reports a count through *out (NATIVE)."""
     _recs(ctx)
     ctx.args[0] = _arr(ctx)
     out = ctx.hscratch(4)
@@ -187,7 +187,7 @@ def best_group(ctx):
 
 
 def collect(ctx):
-    """func_800BF5FC(list, max, b03, b02, kind, mode)."""
+    """CollectEvents(list, max, b03, b02, kind, mode)."""
     _recs(ctx)
     rng = ctx.rng
     lst = ctx.hscratch(0x420)
@@ -202,7 +202,7 @@ def collect(ctx):
 
 
 def collect5(ctx):
-    """func_800BF6F8 / func_800BF734(list, max, b03, b02, kind): they pass the arguments on to func_800BF5FC."""
+    """CollectUnfiredEvents / CollectFiredEvents(list, max, b03, b02, kind): they pass the arguments on to CollectEvents."""
     _recs(ctx)
     rng = ctx.rng
     ctx.args[0] = ctx.hscratch(0x40)
@@ -213,7 +213,7 @@ def collect5(ctx):
 
 
 def pick3(ctx):
-    """func_800BF76C(b03, b02, kind)."""
+    """FireRandomUnfiredEvent(b03, b02, kind)."""
     _recs(ctx)
     rng = ctx.rng
     ctx.args[0] = rng.choice([0xFF, 0, 1, 2, 7, rng.getrandbits(16)])
@@ -222,7 +222,7 @@ def pick3(ctx):
 
 
 def kind_b02(ctx):
-    """func_800BF900(kind, b02) / func_800BFB5C(b02)."""
+    """FireFirstUnfiredEvent(kind, b02) / FireKind7Event(b02)."""
     _recs(ctx)
     rng = ctx.rng
     ctx.args[0] = rng.choice([2, 3, 6, 7, rng.randrange(0, 8), rng.getrandbits(16)])
@@ -241,7 +241,7 @@ def id16(ctx):
 
 
 def obj_scan(ctx):
-    """func_800BFD78(unused, obj): obj + 0x2C -> map record with a 64 x 6 byte list behind its pointer at 0x258."""
+    """TestCluePickup(unused, obj): obj + 0x2C -> map record with a 64 x 6 byte list behind its pointer at 0x258."""
     _recs(ctx)
     rng = ctx.rng
     obj = ctx.hscratch(0x40)
@@ -278,7 +278,7 @@ def load_buf(ctx):
     buf = ctx.hscratch(0xE20)
     for k in range(0xE20 // 4 * 4 - 4, -1, -4):
         ctx.w32(buf + k, rng.getrandbits(32))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['AreaVariant'], rng.getrandbits(8))
     ctx.args[0] = buf
 
 
@@ -287,7 +287,7 @@ def none(ctx):
 
 
 def order_walk(ctx):
-    """func_800BF7F4 / func_800BF954 / func_800BFCEC: the counters in D_800D1B96..B99."""
+    """FireKind1EventForSlot / FireNextKind2Event / FireNextKind0Event: the counters in D_800D1B96..B99."""
     _recs(ctx)
     rng = ctx.rng
     for k in range(4):
@@ -295,37 +295,37 @@ def order_walk(ctx):
 
 
 SETUPS = {
-    'func_800BED5C': lookup_ok,
-    'func_800BED90': lookup_ok,
-    'func_800BEDC4': point,
-    'func_800BEE14': lookup_ok,
-    'func_800BEE44': shuffle,
-    'func_800BEEF8': fire_rec,
-    'func_800BEF94': fire_rec,
-    'func_800BF044': cond_rec,
-    'func_800BF0D4': fire_rec,
-    'func_800BF16C': fire_rec,
-    'func_800BF208': group_mark,
-    'func_800BF328': group_count,
-    'func_800BF410': close_group,
-    'func_800BF4B0': best_group,
-    'func_800BF5FC': collect,
-    'func_800BF6F8': collect5,
-    'func_800BF734': collect5,
-    'func_800BF76C': pick3,
-    'func_800BF7F4': order_walk,
-    'func_800BF8B8': none,
-    'func_800BF900': kind_b02,
-    'func_800BF954': order_walk,
-    'func_800BF9D8': none,
-    'func_800BFAC8': id16,
-    'func_800BFB5C': one_b02,
-    'func_800BFBB0': none,
-    'func_800BFBDC': none,
-    'func_800BFC08': none,
-    'func_800BFCEC': order_walk,
-    'func_800BFD78': obj_scan,
-    'func_800BFEDC': none,
-    'func_800BFF28': save_buf,
-    'func_800BFFAC': load_buf,
+    'GetEventRecord': lookup_ok,
+    'GetEventGroup': lookup_ok,
+    'GetEventMapPosition': point,
+    'GetEventPositionHalfword': lookup_ok,
+    'ShuffleEventOrder': shuffle,
+    'FireEvent': fire_rec,
+    'ResetEvent': fire_rec,
+    'CanStartEvent': cond_rec,
+    'IsEventReadyToArm': fire_rec,
+    'ArmEvent': fire_rec,
+    'MarkCompletedGroups': group_mark,
+    'CountGroupMatches': group_count,
+    'CloseEventGroup': close_group,
+    'PickBestMatchingGroup': best_group,
+    'CollectEvents': collect,
+    'CollectUnfiredEvents': collect5,
+    'CollectFiredEvents': collect5,
+    'FireRandomUnfiredEvent': pick3,
+    'FireKind1EventForSlot': order_walk,
+    'FireKind1EventMarker': none,
+    'FireFirstUnfiredEvent': kind_b02,
+    'FireNextKind2Event': order_walk,
+    'CheckKind2Kind3Events': none,
+    'CheckKind6Event': id16,
+    'FireKind7Event': one_b02,
+    'FireRandomKind4Event': none,
+    'FireRandomKind5Event': none,
+    'FireRandomKind0Event': none,
+    'FireNextKind0Event': order_walk,
+    'TestCluePickup': obj_scan,
+    'ResetKind6Event1B': none,
+    'SaveEventState': save_buf,
+    'LoadEventState': load_buf,
 }

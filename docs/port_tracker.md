@@ -11,9 +11,9 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 1531 | 381900 |
-| converted, untested | 380 | 112960 |
-| todo | 2 | 192 |
+| verified | 1533 | 382092 |
+| converted, untested | 381 | 113012 |
+| todo | 0 | 0 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -44,12 +44,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl1_frontend | verified | 11 | 11 |  |
 | ovl1_frontend_b | verified | 43 | 43 |  |
 | ovl1_text_80093A04 | verified | 17 | 17 |  |
-| ovl1_text_80094E28 | verified | 14 | 14 |  |
+| ovl1_text_80094E28 | partial | 15 | 14 | AverageColourBytes |
 | ovl1_text_800960A0 | verified | 4 | 4 |  |
 | ovl2_batcomp | verified | 1 | 1 |  |
 | ovl2_cameras | verified | 1 | 1 |  |
 | ovl2_clues | verified | 2 | 2 |  |
-| ovl2_enemies | verified | 108 | 108 |  |
+| ovl2_enemies | verified | 109 | 109 |  |
 | ovl2_gamep1 | verified | 14 | 14 |  |
 | ovl2_player | verified | 117 | 117 |  |
 | ovl2_text_8008FEA4 | verified | 36 | 36 |  |
@@ -60,14 +60,14 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl2_text_800BED5C | verified | 33 | 33 |  |
 | ovl2_text_800C0530 | verified | 36 | 36 |  |
 | ovl2_text_800C604C | converted | 135 | 0 | func_800C604C, func_800C60D4, func_800C61D0, func_800C625C, func_800C626C, func_800C6340 ... (135) |
-| ovl2_vehicle | verified | 57 | 57 |  |
+| ovl2_vehicle | verified | 58 | 58 |  |
 | ovl3_stub | verified | 2 | 2 |  |
 | ovl4_nostalga | verified | 14 | 14 |  |
 | ovl5_batcomp2 | verified | 73 | 73 |  |
 | ovl6_saveload | verified | 36 | 36 |  |
-| text_80026DAC | partial | 31 | 30 | func_800282F0 |
-| text_80028E08 | partial | 11 | 10 | func_80029830 |
-| text_8002A160 | partial | 17 | 15 | func_8002A160, func_8002A81C |
+| text_80026DAC | partial | 31 | 30 | BlendMatrices |
+| text_80028E08 | partial | 11 | 10 | MultiplyMatricesGte |
+| text_8002A160 | partial | 17 | 15 | DrawPerspectiveSprite, DrawRotatedTexturedQuad |
 | text_8002BFC0 | verified | 16 | 16 |  |
 | text_8002CBE0 | verified | 17 | 17 |  |
 | text_8002DBF0 | verified | 24 | 24 |  |
@@ -87,8 +87,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | text_8004ED40 | verified | 26 | 26 |  |
 | text_80050244 | verified | 1 | 1 |  |
 | text_8005030C | verified | 15 | 15 |  |
-| text_a1 | converted | 21 | 0 | Core_Render, RenderPolys, RenderPolys_2, Render_GetUv, func_80020188, func_800201C4 ... (21) |
-| text_a2 | converted | 4 | 0 | func_800216AC, func_80021C38, func_80022060, func_80022500 |
+| text_a1 | converted | 21 | 0 | AdvancePrimPointer, ClassifyScreenPoint, DispatchSubdivision, FillPolyTextureCoords, GetMinMaxZ, GetPolyUv ... (21) |
+| text_a2 | converted | 4 | 0 | SkinMocapVertices, SubdividePolyB, SubdividePolyC, SubdividePolyD |
 
 ## Progress per module
 
@@ -96,12 +96,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
-| ovl2 | 936 | 938 | 2 | 192 | 99.8% |
+| ovl2 | 938 | 938 | 0 | 0 | 100.0% |
 | ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 73 | 73 | 0 | 0 | 100.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 1912 | 1914 | 2 | 192 | 99.9% |
+| **all** | 1914 | 1914 | 0 | 0 | 100.0% |
 
 ## Remaining work (asm source files)
 
@@ -168,13 +168,13 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl2 | text_800A6388 | 23 | 23 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_cameras | 1 | 1 | 0 | 0 | 100.0% |
 | ovl2 | text_800A73C8 | 70 | 70 | 0 | 0 | 100.0% |
-| ovl2 | ovl2_vehicle | 57 | 58 | 1 | 108 | 98.3% |
+| ovl2 | ovl2_vehicle | 58 | 58 | 0 | 0 | 100.0% |
 | ovl2 | text_800B2F4C | 139 | 139 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_clues | 2 | 2 | 0 | 0 | 100.0% |
 | ovl2 | text_800BED5C | 33 | 33 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_batcomp | 1 | 1 | 0 | 0 | 100.0% |
 | ovl2 | text_800C0530 | 36 | 36 | 0 | 0 | 100.0% |
-| ovl2 | ovl2_enemies | 108 | 109 | 1 | 84 | 99.1% |
+| ovl2 | ovl2_enemies | 109 | 109 | 0 | 0 | 100.0% |
 | ovl2 | text_800C604C | 135 | 135 | 0 | 0 | 100.0% |
 | ovl3 | 0 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | ovl4_nostalga | 14 | 14 | 0 | 0 | 100.0% |

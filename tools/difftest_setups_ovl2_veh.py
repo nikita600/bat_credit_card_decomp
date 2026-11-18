@@ -8,9 +8,9 @@ from difftest_setups_ovl2 import cell_lookup as _cell_lookup_setup    # noqa: E4
 
 import struct    # noqa: E402
 
-STACK_ARGS = {'func_8002DF6C': {0: 6, 1: 6, 2: 0}, 'func_800BDDD4': {2: 12}, 'VectorNormalSS': {0: 0, 1: 0}, 'func_800ACB14': {3: 12},
-              'func_800CE958': {1: 16}, 'func_800AF06C': {0: 0, 1: 0, 2: 12, 3: 6, 4: 0, 5: 0}, 'func_800AE798': {4: 0}, 'func_800CC980': {0: 12}, 'func_800B292C': {0: 0, 1: 0}, 'func_800AEF68': {0: 1}, 'func_800B3094': {1: 0}, 'func_800B0A28': {2: 0, 3: 0}, 'func_800B0AEC': {2: 6, 3: 6, 4: 0}, 'func_800B0C50': {2: 6, 3: 6},
-              'func_80091CD0': {3: 0}, 'func_8002E7E0': {0: 0}, 'func_800B3740': {0: [(0, 2), (8, 4)]}, 'func_800ACB14': {3: 12}, 'Core_CopyTo': {1: 0x40}, 'func_800B02A4': {1: 0}}
+STACK_ARGS = {'RotateVectorByAngles': {0: 6, 1: 6, 2: 0}, 'func_800BDDD4': {2: 12}, 'VectorNormalSS': {0: 0, 1: 0}, 'SteerFromContact': {3: 12},
+              'func_800CE958': {1: 16}, 'StepSideProbe': {0: 0, 1: 0, 2: 12, 3: 6, 4: 0, 5: 0}, 'ProbeGroundType': {4: 0}, 'func_800CC980': {0: 12}, 'PickVehicleSpawnPoint': {0: 0, 1: 0}, 'FindNearestMapEdge': {0: 1}, 'func_800B3094': {1: 0}, 'FillVehicleRotationVectors': {2: 0, 3: 0}, 'TryVehicleDirections': {2: 6, 3: 6, 4: 0}, 'RespondToSurfaceContact': {2: 6, 3: 6},
+              'TestHitPointsAgainstMap': {3: 0}, 'NormalizeVectorExact': {0: 0}, 'func_800B3740': {0: [(0, 2), (8, 4)]}, 'SteerFromContact': {3: 12}, 'CopyBytes': {1: 0x40}, 'BuildVehiclePoints': {1: 0}}
 
 
 def _veh(ctx, state=None):
@@ -48,13 +48,13 @@ def _coord(rng):
 
 
 def set_dim(ctx):
-    """func_800ACA3C(veh, value)"""
+    """SetVehicleScaledValue(veh, value)"""
     ctx.args[0] = _veh(ctx)
     ctx.args[1] = ctx.rng.choice([0, 1, -1, 17, -17, 100, -100, 1000, -1000, ctx.rng.randrange(-5000, 5000)]) & 0xFFFFFFFF
 
 
 def hit_point(ctx):
-    """func_800ACA60(p, q, &o1, &o2, &limit): offsets that need no / several halvings, a limit at the squared distance +- 1."""
+    """TestHalvedDistance(p, q, &o1, &o2, &limit): offsets that need no / several halvings, a limit at the squared distance +- 1."""
     rng = ctx.rng
     scale = rng.choice([100, 1000, 0x7000, 0x10000, 0x40000, 0x400000])
     px, pz = rng.randrange(-scale, scale), rng.randrange(-scale, scale)
@@ -80,7 +80,7 @@ def hit_point(ctx):
 
 
 def lane_change(ctx):
-    """func_800AD570(veh, pos): lane difference of +-4 often, positions on both sides of the middle, speed around 0x99999."""
+    """CheckLaneChangeAtEdge(veh, pos): lane difference of +-4 often, positions on both sides of the middle, speed around 0x99999."""
     rng = ctx.rng
     v = _veh(ctx)
     kind = rng.choice([0, 1, 2, 3, 4, 5, 6, 7])
@@ -97,19 +97,19 @@ def lane_change(ctx):
 
 
 def spawn_by_block(ctx):
-    """func_800AD720(obj, veh): block record byte 3 from the known types (and others), a random number from func_8004F924."""
+    """PickRandomLaneChoice(obj, veh): block record byte 3 from the known types (and others), a random number from GetRandomNumber."""
     rng = ctx.rng
     v = _veh(ctx)
     blk = ctx.r32(v + 0x30)
     ctx.w8(blk + 3, rng.choice([0x13, 0x33, 0x53, 0x73, 0x93, 0xB3, 0x13, 0x33, 0x53, 0x73, 0x00, 0xFF, rng.getrandbits(8)]))
     r = rng.choice([0, 9, 10, 14, 15, 19, 20, 29, 30, 255, 256 + 7, rng.getrandbits(32)])
-    ctx.rets['func_8004F924'] = lambda m, r=r: r
+    ctx.rets['GetRandomNumber'] = lambda m, r=r: r
     ctx.args[0] = ctx.hscratch(0x40)
     ctx.args[1] = v
 
 
 def cell_flag(ctx):
-    """func_800AD8AC(cell, dir): the map table at 0x80010000 holds a flag halfword in the upper half of each word."""
+    """TestCellDirectionBit(cell, dir): the map table at 0x80010000 holds a flag halfword in the upper half of each word."""
     rng = ctx.rng
     for i in range(0x40):
         ctx.w32(0x80010000 + 4 * i, rng.getrandbits(32))
@@ -118,25 +118,25 @@ def cell_flag(ctx):
 
 
 def look_ahead(ctx):
-    """func_800ADA0C(veh): state, speed D_800D2AD8 and turn D_800D2ADE around their limits; the scene actor holds a position."""
+    """CheckFrontPointState(veh): state, speed PlayerDistance and turn PlayerAngleDifference around their limits; the scene actor holds a position."""
     rng = ctx.rng
     v = _veh(ctx, rng.choice([0, 4, 7, 4, 1, 2, 3, 5, 6, 8, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0, 0x27FF, 0x2800, 0x2801, -1, 0x7FFFFFFF, rng.getrandbits(32), 0x1000]) & 0xFFFFFFFF)
-    ctx.w16(ctx.sym['D_800D2ADE'], rng.choice([0, 0x2FF, 0x300, 0x301, -0x2FF, -0x300, -0x301, 0x7FFF, -0x8000, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800D12FC'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0, 0x27FF, 0x2800, 0x2801, -1, 0x7FFFFFFF, rng.getrandbits(32), 0x1000]) & 0xFFFFFFFF)
+    ctx.w16(ctx.sym['PlayerAngleDifference'], rng.choice([0, 0x2FF, 0x300, 0x301, -0x2FF, -0x300, -0x301, 0x7FFF, -0x8000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['SavedStartYaw'], rng.getrandbits(16))
     scene = ctx.hscratch(0x40)
     act = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
         ctx.w32(act + off, rng.getrandbits(32))
     ctx.w16(act + 0x1C, rng.choice([0, 1, 100, 0x7FFF, 0x8000, rng.getrandbits(16)]))
     ctx.w32(scene + 0x38, act)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
-    ctx.rets['func_8002E3B4'] = lambda m: m.rng.choice([0, 0x100, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(15)])
+    ctx.w32(ctx.sym['CurrentScene'], scene)
+    ctx.rets['GetDirectionAngleXZ'] = lambda m: m.rng.choice([0, 0x100, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(15)])
     ctx.args[0] = v
 
 
 def ground_probe(ctx):
-    """func_800AE798(a, pos, b, h, &type): the block type byte from the boundary values of the range tests, the ground
+    """ProbeGroundType(a, pos, b, h, &type): the block type byte from the boundary values of the range tests, the ground
     height around h + 0x200."""
     rng = ctx.rng
     pos = _vec(ctx, rng.getrandbits(32), rng.getrandbits(32), rng.getrandbits(32))
@@ -146,22 +146,22 @@ def ground_probe(ctx):
     h = rng.choice([0, 100, -100, 0x1000, 0x7FFFFE00, -0x200, -0x201, rng.getrandbits(32)]) & 0xFFFFFFFF
     sh = h if h < 0x80000000 else h - 0x100000000
     y = rng.choice([sh + 0x200, sh + 0x201, sh + 0x1FF, sh, sh - 1, rng.getrandbits(32), 0, 0xFFFFFFFF]) & 0xFFFFFFFF
-    ctx.rets['func_800337C8'] = lambda m, b=rng.choice([blk, blk, blk, 0]): b
-    ctx.rets['func_800338DC'] = lambda m, y=y: y
+    ctx.rets['GetObjectRecordAtPos'] = lambda m, b=rng.choice([blk, blk, blk, 0]): b
+    ctx.rets['GetMessageVerticalOffset'] = lambda m, y=y: y
     out = ctx.hscratch(4)
     ctx.w32(out, rng.getrandbits(32))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3], ctx.args[4] = rng.getrandbits(32), pos, rng.getrandbits(32), h, out
 
 
 def side_point(ctx):
-    """func_800AE894(mode, out, veh, base, yaw): modes 0..8 (the original reads stack garbage above), flag 0x80, D_800D28C8 / C3."""
+    """GetVehicleSidePoint(mode, out, veh, base, yaw): modes 0..8 (the original reads stack garbage above), flag 0x80, EffectModeBits / C3."""
     rng = ctx.rng
     v = _veh(ctx)
     sub = ctx.r32(v + 0x34)
     ctx.w16(sub + 0x1C, rng.choice([0, 1, 2, 5, 100, 1001, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(sub + 0x20, rng.choice([0, 1, 6, 7, 100, 1001, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
-    ctx.w8(ctx.sym['D_800D28C8'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
     out = ctx.hscratch(12)
     base = _vec(ctx, rng.getrandbits(32), rng.getrandbits(32), rng.getrandbits(32))
     ctx.args[0] = rng.choice([rng.randrange(0, 9), rng.randrange(0, 9)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
@@ -170,16 +170,16 @@ def side_point(ctx):
 
 
 def block_attr(ctx):
-    """func_800AEF10(veh): func_800337C8 finds a block or not; func_80033864 returns a word with random upper bytes."""
+    """GetBlockTypeByte(veh): GetObjectRecordAtPos finds a block or not; GetObjectTableByteForMessage returns a word with random upper bytes."""
     rng = ctx.rng
     v = _veh(ctx)
-    ctx.rets['func_800337C8'] = lambda m, b=rng.choice([ctx.r32(v + 0x30), 0]): b
-    ctx.rets['func_80033864'] = lambda m, r=rng.getrandbits(32): r
+    ctx.rets['GetObjectRecordAtPos'] = lambda m, b=rng.choice([ctx.r32(v + 0x30), 0]): b
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m, r=rng.getrandbits(32): r
     ctx.args[0] = v
 
 
 def edge_bit(ctx):
-    """func_800AEF68(out, mode, pos): positions all over the map (also negative), mode 0 / 1 / other."""
+    """FindNearestMapEdge(out, mode, pos): positions all over the map (also negative), mode 0 / 1 / other."""
     rng = ctx.rng
     out = ctx.hscratch(4)
     ctx.w32(out, rng.getrandbits(32))
@@ -190,21 +190,21 @@ def edge_bit(ctx):
 
 
 def pick_entry(ctx):
-    """func_800AF900(obj, veh): f4C zero or not, speed D_800D2AD8 around 0x2000, a random table entry index."""
+    """PickRandomVehicleTarget(obj, veh): f4C zero or not, speed PlayerDistance around 0x2000, a random table entry index."""
     rng = ctx.rng
     v = _veh(ctx)
     o = ctx.hscratch(0x60)
     ctx.w32(o + 0x4C, rng.choice([0, 0, 1, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0x2000, 0x2001, 0x1FFF, 0, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0x2000, 0x2001, 0x1FFF, 0, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
     r = rng.getrandbits(32)
-    ctx.rets['func_800ABD58'] = lambda m, r=r & 0xFF: r
+    ctx.rets['GetStartVariant'] = lambda m, r=r & 0xFF: r
     for i in range(256):
-        ctx.w16(ctx.sym['D_800D2B38'] + 32 * i, rng.getrandbits(16))
+        ctx.w16(ctx.sym['VehicleTargetTable'] + 32 * i, rng.getrandbits(16))
     ctx.args[0], ctx.args[1] = o, v
 
 
 def wheel_step(ctx):
-    """func_800AFD1C(veh): speed f124 around zero and around 2 * fE6, bDC around its 0..5 range."""
+    """StepVehicleAnimation(veh): speed f124 around zero and around 2 * fE6, bDC around its 0..5 range."""
     rng = ctx.rng
     v = _veh(ctx)
     e6 = rng.choice([0, 1, 2, 3, 100, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)])
@@ -217,7 +217,7 @@ def wheel_step(ctx):
 
 
 def steer_back(ctx):
-    """func_800AFDD8(obj, veh): speed, fF4, the steering around the derived limit, driver input f54 of both signs."""
+    """ReturnSteering(obj, veh): speed, fF4, the steering around the derived limit, driver input f54 of both signs."""
     rng = ctx.rng
     v = _veh(ctx)
     o = ctx.hscratch(0x60)
@@ -235,30 +235,30 @@ def steer_back(ctx):
     lim16 = ((lim + 0x8000) & 0xFFFF) - 0x8000
     ctx.w16(v + 0x11A, rng.choice([0, 1, -1, lim16, -lim16, lim16 + 1, -lim16 - 1, lim16 - 1, 2 * lim16, f4, -f4, f4 // 2,
                                    rng.randrange(-300, 300), rng.getrandbits(16)]))
-    ctx.rets['func_800AB18C'] = lambda m: m.rng.choice([0, 1, -1, 100, -100, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(15)])
+    ctx.rets['MoveValueTowards'] = lambda m: m.rng.choice([0, 1, -1, 100, -100, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(15)])
     ctx.args[0], ctx.args[1] = o, v
 
 
 def put_down(ctx):
-    """func_800B0C04(veh): block record present or not."""
+    """PlaceVehicleOnGround(veh): block record present or not."""
     rng = ctx.rng
     v = _veh(ctx)
     if rng.random() < 0.3:
         ctx.w32(v + 0x30, 0)
-    ctx.rets['func_800338DC'] = lambda m, r=rng.getrandbits(32): r
+    ctx.rets['GetMessageVerticalOffset'] = lambda m, r=rng.getrandbits(32): r
     ctx.args[0] = v
 
 
 def state_switch(ctx):
-    """func_800B19B0(veh): state around 0, 1, 8 and the speed around 0x3200."""
+    """SwitchVehicleStateIfIdle(veh): state around 0, 1, 8 and the speed around 0x3200."""
     rng = ctx.rng
     v = _veh(ctx, rng.choice([0, 1, 2, 8, 8, 8, 9, 4, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0x3200, 0x3201, 0x31FF, 0, -1, 0x7FFFFFFF, rng.getrandbits(32)]) & 0xFFFFFFFF)
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0x3200, 0x3201, 0x31FF, 0, -1, 0x7FFFFFFF, rng.getrandbits(32)]) & 0xFFFFFFFF)
     ctx.args[0] = v
 
 
 def fall(ctx):
-    """func_800B1B98(veh): vertical speed around -0x7F / -0x80."""
+    """VehicleFall(veh): vertical speed around -0x7F / -0x80."""
     rng = ctx.rng
     v = _veh(ctx)
     ctx.w16(v + 0x22, rng.choice([0, -0x7E, -0x7F, -0x80, -0x81, -0x82, -0x9C, -0x100, 0x7FFF, -0x8000, 5, rng.getrandbits(16)]))
@@ -266,12 +266,12 @@ def fall(ctx):
 
 
 def mode_get(ctx):
-    """func_800B1D18(): reads D_800D12EC."""
+    """GetVehicleMode(): reads D_800D12EC."""
     ctx.w32(ctx.sym['D_800D12EC'], ctx.rng.getrandbits(32))
 
 
 def mode_set(ctx):
-    """func_800B1D28(value): writes D_800D12EC."""
+    """SetVehicleMode(value): writes D_800D12EC."""
     ctx.w32(ctx.sym['D_800D12EC'], ctx.rng.getrandbits(32))
     ctx.args[0] = ctx.rng.getrandbits(32)
 
@@ -283,17 +283,17 @@ def _near_middle(rng):
 
 
 def pick_code(ctx):
-    """func_800AD978(cell, row): the four codes of a row; func_800AD8AC (stub) accepts none / one of them."""
+    """FindOpenDirectionCode(cell, row): the four codes of a row; TestCellDirectionBit (stub) accepts none / one of them."""
     rng = ctx.rng
     for i in range(0x20):
         ctx.w32(ctx.sym['D_800D1300'] + 4 * i, rng.getrandbits(32))
-    ctx.rets['func_800AD8AC'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001, 0xFFFF0000, 0x7FFF])
+    ctx.rets['TestCellDirectionBit'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001, 0xFFFF0000, 0x7FFF])
     ctx.args[0] = rng.choice([0, 5, 0x7F, 0x10000 + 5, rng.getrandbits(32)])
     ctx.args[1] = rng.choice([0, 1, 7, 0x100 + 3, rng.randrange(0, 0x20), rng.getrandbits(32) & 0x1F])
 
 
 def steer_feedback(ctx):
-    """func_800AFFD8(obj, veh, side): the driver input f56 of both signs and -0x65, side around 0, speed zero or not."""
+    """ApplySteeringFeedback(obj, veh, side): the driver input f56 of both signs and -0x65, side around 0, speed zero or not."""
     rng = ctx.rng
     v = _veh(ctx)
     o = ctx.hscratch(0x60)
@@ -307,7 +307,7 @@ def steer_feedback(ctx):
 
 
 def model_points(ctx):
-    """func_800B02A4(veh, out, count): model 0 with three tables of small halfwords; count 2 / 4 (also others, with garbage in the
+    """BuildVehiclePoints(veh, out, count): model 0 with three tables of small halfwords; count 2 / 4 (also others, with garbage in the
     upper half)."""
     rng = ctx.rng
     v = _veh(ctx)
@@ -323,7 +323,7 @@ def model_points(ctx):
     ctx.w32(e + 0x10, t4)
     ctx.w32(e + 0x14, s1)
     ctx.w32(e + 0x18, lst)
-    ctx.rets['Models_GetEntry'] = lambda m, e=e: e
+    ctx.rets['GetModelEntry'] = lambda m, e=e: e
     ctx.w16(v + 0x12, rng.getrandbits(16))
     sub = ctx.r32(v + 0x34)
     ctx.w16(sub + 0x20, rng.choice([0, 6, -6, 0x7FFF, 0x8000, rng.getrandbits(16)]))
@@ -335,7 +335,7 @@ def model_points(ctx):
 
 
 def move_vec(ctx):
-    """func_800B0A28(veh, unused, rot, vec): speed of both signs, angles anywhere."""
+    """FillVehicleRotationVectors(veh, unused, rot, vec): speed of both signs, angles anywhere."""
     rng = ctx.rng
     v = _veh(ctx)
     ctx.w32(v + 0x124, rng.choice([0, 0x1000, -0x1000, rng.getrandbits(32), rng.randrange(-0x80000, 0x80000)]) & 0xFFFFFFFF)
@@ -349,13 +349,13 @@ def move_vec(ctx):
 
 
 def middle_area(ctx):
-    """func_800B19F4(pos): block indexes at the 0x17 / 0x18 / 0x2E / 0x30 borders."""
+    """ClassifyMapMiddleArea(pos): block indexes at the 0x17 / 0x18 / 0x2E / 0x30 borders."""
     rng = ctx.rng
     ctx.args[0] = _vec(ctx, _near_middle(rng), rng.getrandbits(32), _near_middle(rng))
 
 
 def place_beside(ctx):
-    """func_800B1BFC(out, src): two actor-like blocks; func_8002DF6C (native stub) writes the vector."""
+    """PlaceActorRelativeTo(out, src): two actor-like blocks; RotateVectorByAngles (native stub) writes the vector."""
     rng = ctx.rng
     out = ctx.hscratch(0x40)
     src = ctx.hscratch(0x40)
@@ -366,15 +366,15 @@ def place_beside(ctx):
 
 
 def game_mode(ctx):
-    """func_800B1CD4(obj): D_800D28C3 is 2 or not; ObjVisible (stub) returns values with and without the low byte 1."""
+    """IsObjectVisibleInMode2(obj): AreaVariant is 2 or not; GetObjectVisibility (stub) returns values with and without the low byte 1."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([2, 2, 2, 0, 1, 3, rng.getrandbits(8)]))
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 1, 1, 0x101, 0x100, 0x201, 2, 0xFFFFFF01, 0xFF])
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 2, 2, 0, 1, 3, rng.getrandbits(8)]))
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 1, 1, 0x101, 0x100, 0x201, 2, 0xFFFFFF01, 0xFF])
     ctx.args[0] = ctx.hscratch(0x100)
 
 
 def obj_visible(ctx):
-    """func_800B282C(obj): byte 0xDD from the table limits and beyond."""
+    """GetObjectVisibility(obj): byte 0xDD from the table limits and beyond."""
     rng = ctx.rng
     o = ctx.hscratch(0x100)
     for off in range(0, 0x100, 4):
@@ -384,7 +384,7 @@ def obj_visible(ctx):
 
 
 def make_slot(ctx):
-    """func_800B2898(rec): func_80050364 (stub) gives a slot whose request block lies at 0x38, or nothing."""
+    """CreateVehicleSpawner(rec): AllocFileSlot (stub) gives a slot whose request block lies at 0x38, or nothing."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     req = ctx.hscratch(0x20)
@@ -393,7 +393,7 @@ def make_slot(ctx):
     for off in range(0, 0x20, 4):
         ctx.w32(req + off, rng.getrandbits(32))
     ctx.w32(slot + 0x38, req)
-    ctx.rets['func_80050364'] = lambda m, s=rng.choice([slot, slot, slot, 0]): s
+    ctx.rets['AllocFileSlot'] = lambda m, s=rng.choice([slot, slot, slot, 0]): s
     rec = ctx.hscratch(8)
     ctx.w32(rec, rng.getrandbits(32))
     ctx.w32(rec + 4, rng.getrandbits(32))
@@ -401,14 +401,14 @@ def make_slot(ctx):
 
 
 def slot_byte(ctx):
-    """func_800B2EA8(idx): func_80050740 (stub) finds a slot whose request block has the bytes 6 / 7, or nothing."""
+    """GetSpawnerByte(idx): RewindListCursor (stub) finds a slot whose request block has the bytes 6 / 7, or nothing."""
     rng = ctx.rng
     slot = ctx.hscratch(0x40)
     req = ctx.hscratch(0x20)
     for off in range(0, 0x20, 4):
         ctx.w32(req + off, rng.getrandbits(32))
     ctx.w32(slot + 0x38, req)
-    ctx.rets['func_80050740'] = lambda m, s=rng.choice([slot, slot, 0]): s
+    ctx.rets['RewindListCursor'] = lambda m, s=rng.choice([slot, slot, 0]): s
     ctx.args[0] = rng.choice([0, 1, 0, 1, 2, 3, 255, rng.getrandbits(8)])
 
 
@@ -418,37 +418,37 @@ def load_vehicle(ctx):
     buf = ctx.hscratch(0x300)
     for off in range(0, 0x300, 4):
         ctx.w32(buf + off, rng.getrandbits(32))
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m, v=rng.choice([0, 0x27F, 0x280, 0x281, 0x1000, 1]): v
-    ctx.rets['Memory_Alloc'] = lambda m, v=rng.choice([buf, buf, buf, 0]): v
-    ctx.rets['Asset_Setup_2'] = lambda m, v=rng.choice([0, 0, 0, 1, 5]): v
+    ctx.rets['GetSubFileSize'] = lambda m, v=rng.choice([0, 0x27F, 0x280, 0x281, 0x1000, 1]): v
+    ctx.rets['AllocMemory'] = lambda m, v=rng.choice([buf, buf, buf, 0]): v
+    ctx.rets['LoadSubFile'] = lambda m, v=rng.choice([0, 0, 0, 1, 5]): v
 
 
 def _scene(ctx):
-    """D_800D26F8 -> a scene block whose word at 0x38 points at an actor block; returns the actor."""
+    """CurrentScene -> a scene block whose word at 0x38 points at an actor block; returns the actor."""
     rng = ctx.rng
     scene = ctx.hscratch(0x40)
     act = ctx.hscratch(0x60)
     for off in range(0, 0x60, 4):
         ctx.w32(act + off, rng.getrandbits(32))
     ctx.w32(scene + 0x38, act)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     return act
 
 
 def _turn_lane(ctx, rng):
-    """D_800D2ADE around -0x800 +- 0x200, the lanes D_800D2AE1 / 2 equal or not, a random table D_800D2B38 entry."""
-    ctx.w16(ctx.sym['D_800D2ADE'], rng.choice([-0x800, -0x800 + 0x1FF, -0x800 - 0x1FF, -0x800 + 0x200, -0x800 - 0x200, -0x800 + 0x201,
+    """PlayerAngleDifference around -0x800 +- 0x200, the lanes D_800D2AE1 / 2 equal or not, a random table VehicleTargetTable entry."""
+    ctx.w16(ctx.sym['PlayerAngleDifference'], rng.choice([-0x800, -0x800 + 0x1FF, -0x800 - 0x1FF, -0x800 + 0x200, -0x800 - 0x200, -0x800 + 0x201,
                                                -0x800 - 0x201, 0, rng.getrandbits(16), -0x800 + rng.randrange(-0x300, 0x300)]))
     lane = rng.getrandbits(8)
     ctx.w8(ctx.sym['D_800D2AE1'], lane)
     ctx.w8(ctx.sym['D_800D2AE2'], rng.choice([lane, lane, lane, lane ^ 1, rng.getrandbits(8)]))
-    ctx.rets['func_800ABD58'] = lambda m, r=rng.getrandbits(8): r
+    ctx.rets['GetStartVariant'] = lambda m, r=rng.getrandbits(8): r
     for i in range(256):
-        ctx.w16(ctx.sym['D_800D2B38'] + 32 * i, rng.getrandbits(16))
+        ctx.w16(ctx.sym['VehicleTargetTable'] + 32 * i, rng.getrandbits(16))
 
 
 def state_a(ctx):
-    """func_800ADB74(veh): counter f3E against f120 around 600 * (f3E + 1) and 0x960."""
+    """VehicleIdleState(veh): counter f3E against f120 around 600 * (f3E + 1) and 0x960."""
     rng = ctx.rng
     v = _veh(ctx)
     _scene(ctx)
@@ -462,39 +462,39 @@ def state_a(ctx):
 
 
 def state_b(ctx):
-    """func_800ADC44(veh): turn, lane and speed D_800D2AD8 around 0x1400 / 0x1E00."""
+    """VehicleDriveStateA(veh): turn, lane and speed PlayerDistance around 0x1400 / 0x1E00."""
     rng = ctx.rng
     v = _veh(ctx)
     _turn_lane(ctx, rng)
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0x1400, 0x1401, 0x13FF, 0x1E00, 0x1E01, 0x1DFF, 0, 0x7FFFFFFF, -1,
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0x1400, 0x1401, 0x13FF, 0x1E00, 0x1E01, 0x1DFF, 0, 0x7FFFFFFF, -1,
                                                rng.getrandbits(32)]) & 0xFFFFFFFF)
     ctx.args[0] = v
 
 
 def state_c(ctx):
-    """func_800ADD50(veh): same inputs, the speed around 0x1E00 / 0xA00."""
+    """VehicleDriveStateB(veh): same inputs, the speed around 0x1E00 / 0xA00."""
     rng = ctx.rng
     v = _veh(ctx)
     _turn_lane(ctx, rng)
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0xA00, 0x9FF, 0xA01, 0x1E00, 0x1E01, 0x1DFF, 0, 0x7FFFFFFF, -1,
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0xA00, 0x9FF, 0xA01, 0x1E00, 0x1E01, 0x1DFF, 0, 0x7FFFFFFF, -1,
                                                rng.getrandbits(32)]) & 0xFFFFFFFF)
     ctx.args[0] = v
 
 
 def vis_class(ctx):
-    """func_800ADE78(veh): ObjVisible (func_800B282C, a stub here) returns classes 0..12 (and high bits); flag 0x400 of f116."""
+    """MapVisibilityToVehicleState(veh): GetObjectVisibility (GetObjectVisibility, a stub here) returns classes 0..12 (and high bits); flag 0x400 of f116."""
     rng = ctx.rng
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0x102, 0x10A, 0x1FF, 0xFFFFFF06])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0x102, 0x10A, 0x1FF, 0xFFFFFF06])
     v = _veh(ctx)
     ctx.w16(v + 0x116, rng.getrandbits(16))
     ctx.args[0] = v
 
 
 def slot_state(ctx):
-    """func_800B1AB0(slot, obj): ObjVisible gives 0 or non-zero (also with the low byte 0); func_800AB75C returns a word."""
+    """VehicleObjectVisibleState(slot, obj): GetObjectVisibility gives 0 or non-zero (also with the low byte 0); PlayerObjectSlotState returns a word."""
     rng = ctx.rng
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 0, 1, 0x100, 0x200, 6, 0xFFFFFF00])
-    ctx.rets['func_800AB75C'] = lambda m: m.rng.choice([0, 1, -1 & 0xFFFFFFFF, 0x18000, 0x7FFF, 0x8000, m.rng.getrandbits(32)])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 0, 1, 0x100, 0x200, 6, 0xFFFFFF00])
+    ctx.rets['PlayerObjectSlotState'] = lambda m: m.rng.choice([0, 1, -1 & 0xFFFFFFFF, 0x18000, 0x7FFF, 0x8000, m.rng.getrandbits(32)])
     slot = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
         ctx.w32(slot + off, rng.getrandbits(32))
@@ -503,33 +503,33 @@ def slot_state(ctx):
 
 
 def dir_code(ctx):
-    """func_800B1B08(): func_800B19F4 (stub) returns position classes; func_8004F924 a random number."""
+    """GetSceneDirectionCode(): ClassifyMapMiddleArea (stub) returns position classes; GetRandomNumber a random number."""
     rng = ctx.rng
     _scene(ctx)
-    ctx.rets['func_800B19F4'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x100, 0x102, 0xFFF4])
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['ClassifyMapMiddleArea'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x100, 0x102, 0xFFF4])
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 
 def spawn_type(ctx):
-    """func_800AC780(type, x, z, yaw): types 0..12 (the assert above 10), D_800D28C3 2 or not, func_800B2EA8 gives bytes
-    around 4, func_800AC034 (stub) a slot or nothing."""
+    """SpawnObjectOfType(type, x, z, yaw): types 0..12 (the assert above 10), AreaVariant 2 or not, GetSpawnerByte gives bytes
+    around 4, CreateNewVehicle (stub) a slot or nothing."""
     rng = ctx.rng
     _scene(ctx)
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
     for off in range(0, 0x30, 4):
         ctx.w32(ctx.sym['D_800D1320'] + off, rng.getrandbits(32))
-    ctx.rets['func_800B2EA8'] = lambda m: m.rng.choice([0, 3, 4, 5, 0x103, 0xFF, m.rng.getrandbits(8)])
+    ctx.rets['GetSpawnerByte'] = lambda m: m.rng.choice([0, 3, 4, 5, 0x103, 0xFF, m.rng.getrandbits(8)])
     slot = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
         ctx.w32(slot + off, rng.getrandbits(32))
-    ctx.rets['func_800AC034'] = lambda m, s=rng.choice([slot, slot, 0]): s
-    ctx.w32(ctx.sym['D_800D2ABC'], rng.getrandbits(32))
+    ctx.rets['CreateNewVehicle'] = lambda m, s=rng.choice([slot, slot, 0]): s
+    ctx.w32(ctx.sym['VisibleObjectList'], rng.getrandbits(32))
     ctx.args[0] = rng.choice([rng.randrange(0, 11)] * 8 + [11, 12, 0xFFFF]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
     ctx.args[1], ctx.args[2], ctx.args[3] = rng.getrandbits(32), rng.getrandbits(32), rng.getrandbits(32)
 
 
 def contact_pair(ctx):
-    """func_800AC914(a, b, unused, d): ObjVisible (stub) returns 10 often; the scene actor f4C equals a, b or neither."""
+    """HandleObjectContact(a, b, unused, d): GetObjectVisibility (stub) returns 10 often; the scene actor f4C equals a, b or neither."""
     rng = ctx.rng
     act = _scene(ctx)
     a = ctx.hscratch(0x40)
@@ -538,12 +538,12 @@ def contact_pair(ctx):
         ctx.w32(a + off, rng.getrandbits(32))
         ctx.w32(b + off, rng.getrandbits(32))
     ctx.w32(act + 0x4C, rng.choice([a, b, 0, a, b, rng.getrandbits(32)]))
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0xA, 0xA, 0x10A, 0, 1, 0xA0A, 0xFFFFFF0A, 9, 11])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0xA, 0xA, 0x10A, 0, 1, 0xA0A, 0xFFFFFF0A, 9, 11])
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = a, b, rng.getrandbits(32), ctx.hscratch(0x40)
 
 
 def steer_contact(ctx):
-    """func_800ACB14(veh, p2, p1, dir, gain): points on both sides, the steering around its clamp +-0x12C."""
+    """SteerFromContact(veh, p2, p1, dir, gain): points on both sides, the steering around its clamp +-0x12C."""
     rng = ctx.rng
     v = _veh(ctx)
     sub = ctx.r32(v + 0x34)
@@ -560,13 +560,13 @@ def steer_contact(ctx):
     p1 = _vec(ctx, rng.randrange(-0x8000, 0x8000) & 0xFFFFFFFF, 0, rng.randrange(-0x8000, 0x8000) & 0xFFFFFFFF)
     d = _vec(ctx, rng.randrange(-0x1000, 0x1000) & 0xFFFFFFFF, rng.randrange(-0x1000, 0x1000) & 0xFFFFFFFF,
              rng.randrange(-0x1000, 0x1000) & 0xFFFFFFFF)
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 0, 1, 0x100, 6])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 0, 1, 0x100, 6])
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = v, p2, p1, d
     ctx.args[4] = rng.choice([0, 1, -1, 50, 1000, 0x7FFF, 0x8000, rng.getrandbits(32)]) & 0xFFFFFFFF
 
 
 def lane_choice(ctx):
-    """func_800ADF04(veh, actor): func_800AD8AC / func_800AD978 / func_8002E6E8 (stubs) with the lane bytes D_800D2AE0..2 equal
+    """ChooseVehicleLane(veh, actor): TestCellDirectionBit / FindOpenDirectionCode / LookupDirectionByte (stubs) with the lane bytes D_800D2AE0..2 equal
     or not, speed around 0x1400."""
     rng = ctx.rng
     v = _veh(ctx)
@@ -578,33 +578,33 @@ def lane_choice(ctx):
     ctx.w8(ctx.sym['D_800D2AE0'], l0)
     ctx.w8(ctx.sym['D_800D2AE1'], l1)
     ctx.w8(ctx.sym['D_800D2AE2'], rng.choice([l0, l1, l1, rng.getrandbits(8), 0xFF]))
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0x1400, 0x1401, 0x13FF, 0, 0x7FFFFFFF, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0x1400, 0x1401, 0x13FF, 0, 0x7FFFFFFF, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
     lane2 = ctx.r32(ctx.sym['D_800D2AE0']) & 0xFF
-    ctx.rets['func_800AD8AC'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001, 0xFFFF0000])
-    ctx.rets['func_800AD978'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0xFF, lane2, m.rng.getrandbits(8)])
-    ctx.rets['func_8002E6E8'] = lambda m: m.rng.choice([l0, l1, 0xFF, m.rng.getrandbits(8), (ctx.r32(ctx.sym['D_800D2AE2']) & 0xFF)])
+    ctx.rets['TestCellDirectionBit'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001, 0xFFFF0000])
+    ctx.rets['FindOpenDirectionCode'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0xFF, lane2, m.rng.getrandbits(8)])
+    ctx.rets['LookupDirectionByte'] = lambda m: m.rng.choice([l0, l1, 0xFF, m.rng.getrandbits(8), (ctx.r32(ctx.sym['D_800D2AE2']) & 0xFF)])
     ctx.args[0], ctx.args[1] = v, act
 
 
 def side_points(ctx):
-    """func_800AEADC(veh, base): ObjVisible (stub) zero or not; the stub of func_800AE894 leaves the records as they are."""
+    """ComputeVehicleSidePoints(veh, base): GetObjectVisibility (stub) zero or not; the stub of GetVehicleSidePoint leaves the records as they are."""
     rng = ctx.rng
     v = _veh(ctx)
     ctx.w16(v + 0x118, rng.getrandbits(16))
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 0, 1, 0x100, 0xFFFFFF00, 5])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 0, 1, 0x100, 0xFFFFFF00, 5])
     ctx.args[0], ctx.args[1] = v, _vec(ctx, rng.getrandbits(32), rng.getrandbits(32), rng.getrandbits(32))
 
 
 def spawn_effect(ctx):
-    """func_800B1838(veh, kind): the frame counter, state 8, speed around 0x2800 / 0x3200, turn around 0x155, kind 0x1B / 0x23."""
+    """SpawnVehicleDust(veh, kind): the frame counter, state 8, speed around 0x2800 / 0x3200, turn around 0x155, kind 0x1B / 0x23."""
     rng = ctx.rng
     v = _veh(ctx, rng.choice([8, 8, 0, 4, rng.getrandbits(8)]))
     ctx.w16(v + 0x120, rng.choice([0, 0x20, 0x40, 1, 0x1F, rng.getrandbits(16) & ~0x1F, rng.getrandbits(16)]))
-    ctx.rets['func_800B1D18'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x100])
-    ctx.w32(ctx.sym['D_800D2AD8'], rng.choice([0x2800, 0x2801, 0x27FF, 0x3200, 0x31FF, 0x3201, 0, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
-    ctx.w16(ctx.sym['D_800D2ADE'], rng.choice([0x154, 0x155, 0x156, -0x154, -0x155, -0x156, 0, -0x8000, 0x7FFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800D2ADC'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    ctx.rets['GetVehicleMode'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x100])
+    ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0x2800, 0x2801, 0x27FF, 0x3200, 0x31FF, 0x3201, 0, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
+    ctx.w16(ctx.sym['PlayerAngleDifference'], rng.choice([0x154, 0x155, 0x156, -0x154, -0x155, -0x156, 0, -0x8000, 0x7FFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PlayerAngle'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot = ctx.hscratch(0x40)
     ctx.rets['func_800BDDD4'] = lambda m, s=rng.choice([slot, 0]): s
     ctx.args[0] = v
@@ -612,7 +612,7 @@ def spawn_effect(ctx):
 
 
 def speed_change(ctx):
-    """func_800B0108(veh): the target fE8 and the speed f124 within / beyond +-7 whole units of each other, both signs."""
+    """ChangeVehicleSpeed(veh): the target fE8 and the speed f124 within / beyond +-7 whole units of each other, both signs."""
     rng = ctx.rng
     v = _veh(ctx, rng.choice([2, 2, 3, 0]))
     t = rng.choice([0, 0x10000, -0x10000, 0x50000, -0x50000, rng.randrange(-0x100000, 0x100000), rng.getrandbits(32) - 0x80000000])
@@ -626,25 +626,25 @@ def speed_change(ctx):
     lane = rng.getrandbits(8)
     ctx.w8(v + 0x109, rng.choice([lane, lane, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D2AE2'], lane)
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x100, 0x101, 0x102, 5])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x100, 0x101, 0x102, 5])
     ctx.args[0] = v
 
 
 def shape_points(ctx):
-    """func_800B04A8(veh): func_800ABD58 gives 0..7; the flag word 0x114 around 0x80000000 / 0x80080000; the stack is zeroed (the
-    stub of func_800B02A4 leaves the point buffer as it is)."""
+    """PickRandomVehicleShape(veh): GetStartVariant gives 0..7; the flag word 0x114 around 0x80000000 / 0x80080000; the stack is zeroed (the
+    stub of BuildVehiclePoints leaves the point buffer as it is)."""
     rng = ctx.rng
     _zstack(ctx)
     v = _veh(ctx)
     ctx.w32(v + 0x114, rng.choice([0x80000000, 0x80000000, 0x80080000, 0x00080000, 0, 0xFFFFFFFF, rng.getrandbits(32)]))
-    ctx.rets['func_800ABD58'] = lambda m, r=rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x100, 0x103, rng.getrandbits(8)]): r
+    ctx.rets['GetStartVariant'] = lambda m, r=rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x100, 0x103, rng.getrandbits(8)]): r
     for off in range(0, 0x40, 4):
-        ctx.w32(ctx.sym['D_800D2AE8'] + off, rng.getrandbits(32))
+        ctx.w32(ctx.sym['CornerPoints'] + off, rng.getrandbits(32))
     ctx.args[0] = v
 
 
 def try_dirs(ctx):
-    """func_800B0AEC(obj, b, c, vec, &dir): func_800AF6BC (stub) succeeds now and then, the vector is zero or not."""
+    """TryVehicleDirections(obj, b, c, vec, &dir): ProbeVehicleSide (stub) succeeds now and then, the vector is zero or not."""
     rng = ctx.rng
     vec = ctx.hscratch(8)
     for off in range(0, 8, 2):
@@ -652,13 +652,13 @@ def try_dirs(ctx):
     dirp = ctx.hscratch(4)
     ctx.w32(dirp, rng.getrandbits(32))
     pw = rng.choice([0.0, 0.2, 0.5, 0.8, 1.0])
-    ctx.rets['func_800AF6BC'] = lambda m, pw=pw: m.rng.choice([1, 0x10001, 0xFFFF0001]) if m.rng.random() < pw else m.rng.choice([0, 2, 0x10000])
-    ctx.rets['func_800B282C'] = lambda m, r=rng.choice([0, 0, 1, 0x100, 5]): r
+    ctx.rets['ProbeVehicleSide'] = lambda m, pw=pw: m.rng.choice([1, 0x10001, 0xFFFF0001]) if m.rng.random() < pw else m.rng.choice([0, 2, 0x10000])
+    ctx.rets['GetObjectVisibility'] = lambda m, r=rng.choice([0, 0, 1, 0x100, 5]): r
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3], ctx.args[4] = ctx.hscratch(0x40), rng.getrandbits(32), rng.getrandbits(32), vec, dirp
 
 
 def contact_response(ctx):
-    """func_800B0C50(veh, p1, n1, dir, idx): the side code D_800D2DCC 0..4, speed of both signs, corner index around 0."""
+    """RespondToSurfaceContact(veh, p1, n1, dir, idx): the side code D_800D2DCC 0..4, speed of both signs, corner index around 0."""
     rng = ctx.rng
     v = _veh(ctx)
     ctx.w16(ctx.sym['D_800D2DCC'], rng.choice([0, 1, 2, 3, 4, -1, 0x7FFF]))
@@ -676,8 +676,8 @@ def contact_response(ctx):
 
 
 def ground_follow(ctx):
-    """func_800AEC50(veh, rec): the ground height (func_800338DC stub) around the record y, four corner heights
-    (func_800AE798 stubs), the pitch and roll inputs; the divisors stay non-zero."""
+    """FollowGround(veh, rec): the ground height (GetMessageVerticalOffset stub) around the record y, four corner heights
+    (ProbeGroundType stubs), the pitch and roll inputs; the divisors stay non-zero."""
     rng = ctx.rng
     v = _veh(ctx)
     r = ctx.hscratch(0x40)
@@ -687,12 +687,12 @@ def ground_follow(ctx):
     y = rng.choice([0, 100, -100, 0x7FFFFFFF, 0x80000000, rng.getrandbits(32)]) & 0xFFFFFFFF
     ctx.w32(r + 4, y)
     g = rng.choice([y, (y + 1) & 0xFFFFFFFF, (y - 1) & 0xFFFFFFFF, 0, 0xFFFFFFFF, rng.getrandbits(32)])
-    ctx.rets['func_800338DC'] = lambda m, g=g: g
-    ctx.rets['func_800B282C'] = lambda m, z=rng.choice([0, 0, 1, 0x100]): z
-    ctx.rets['func_800AE798'] = lambda m: m.rng.choice([0, 1, -1, 100, 2000, -2000, m.rng.randrange(-30000, 30000)]) & 0xFFFFFFFF
+    ctx.rets['GetMessageVerticalOffset'] = lambda m, g=g: g
+    ctx.rets['GetObjectVisibility'] = lambda m, z=rng.choice([0, 0, 1, 0x100]): z
+    ctx.rets['ProbeGroundType'] = lambda m: m.rng.choice([0, 1, -1, 100, 2000, -2000, m.rng.randrange(-30000, 30000)]) & 0xFFFFFFFF
     ctx.rets['catan'] = lambda m: m.rng.choice([0, 0x400, 0x1000, -0x400 & 0xFFFFFFFF, m.rng.getrandbits(32)])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 1, -1, 0x7FF, 0x800, -0x800, m.rng.getrandbits(16)]) & 0xFFFFFFFF
-    ctx.rets['func_800AB18C'] = lambda m: m.rng.choice([0, 0x1000, 0xFFF, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(32)])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 1, -1, 0x7FF, 0x800, -0x800, m.rng.getrandbits(16)]) & 0xFFFFFFFF
+    ctx.rets['MoveValueTowards'] = lambda m: m.rng.choice([0, 0x1000, 0xFFF, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(32)])
     sub = ctx.r32(v + 0x34)
     ctx.w16(sub + 0x20, rng.choice([1, 2, 7, 100, -3, 0x7FFF, 0x8000, rng.randrange(1, 300)]))
     ctx.w16(v + 0xF4, rng.choice([1, 3, 100, -5, 0x7FFF, 0x8000, rng.randrange(1, 500)]))
@@ -704,7 +704,7 @@ def ground_follow(ctx):
 
 
 def probe_side(ctx):
-    """func_800AF6BC(veh, base, c, d, side): func_800AF06C (native stub) hits some steps, the codes 0..3 and 8."""
+    """ProbeVehicleSide(veh, base, c, d, side): StepSideProbe (native stub) hits some steps, the codes 0..3 and 8."""
     rng = ctx.rng
     _zstack(ctx)
     v = _veh(ctx)
@@ -718,14 +718,14 @@ def probe_side(ctx):
     ctx.w16(sub + 0x1C, rng.randrange(0, 300))
     ctx.w16(sub + 0x20, rng.randrange(0, 300))
     pw = rng.choice([0.2, 0.5, 0.7, 0.9])
-    ctx.rets['func_800AF06C'] = lambda m, pw=pw: 1 if m.rng.random() < pw else m.rng.choice([0, 2, 0x10000, 0x10001])
+    ctx.rets['StepSideProbe'] = lambda m, pw=pw: 1 if m.rng.random() < pw else m.rng.choice([0, 2, 0x10000, 0x10001])
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = v, base, c, d
     ctx.args[4] = rng.choice([0, 1, 2, 3, 4, 5, 0x10002])
 
 
 def lane_update(ctx):
-    """func_800AF998(veh): the state, counters, headings f106 / f118 / f11C and the speed around their thresholds; the
-    helpers (func_800AD8AC / AD978 / AB8FC / 8002E3EC / AB18C) are stubs."""
+    """UpdateLaneChangeAndSteering(veh): the state, counters, headings f106 / f118 / f11C and the speed around their thresholds; the
+    helpers (TestCellDirectionBit / AD978 / AB8FC / 8002E3EC / AB18C) are stubs."""
     rng = ctx.rng
     v = _veh(ctx, rng.choice([6, 6, 2, 2, 7, 8, 0, 4, rng.getrandbits(8)]))
     h = rng.choice([0, 0x100, 0x7FFF, 0x8000, rng.getrandbits(16)])
@@ -747,18 +747,18 @@ def lane_update(ctx):
     ctx.w32(v + 0xE8, rng.getrandbits(32))
     ctx.w16(v + 0x28, rng.getrandbits(16))
     for i in range(256):
-        ctx.w16(ctx.sym['D_800D2B38'] + 2 + 32 * i, rng.getrandbits(16))
-    ctx.rets['func_800AD8AC'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001])
-    ctx.rets['func_800AD978'] = lambda m: m.rng.choice([0, 1, 7, 0xFF, m.rng.getrandbits(8)])
-    ctx.rets['func_800AB8FC'] = lambda m: m.rng.choice([0, 0x100, 0xFFFF, 0x12345, m.rng.getrandbits(32)])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 1, -1, 5, -5, 0x40, -0x40, 0x7FFF, -0x8000, 0x10000, m.rng.getrandbits(16)]) & 0xFFFFFFFF
-    ctx.rets['func_800AB18C'] = lambda m: m.rng.choice([0, 1, -1, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(32)])
+        ctx.w16(ctx.sym['VehicleTargetTable'] + 2 + 32 * i, rng.getrandbits(16))
+    ctx.rets['TestCellDirectionBit'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001])
+    ctx.rets['FindOpenDirectionCode'] = lambda m: m.rng.choice([0, 1, 7, 0xFF, m.rng.getrandbits(8)])
+    ctx.rets['TurnObjectYaw'] = lambda m: m.rng.choice([0, 0x100, 0xFFFF, 0x12345, m.rng.getrandbits(32)])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 1, -1, 5, -5, 0x40, -0x40, 0x7FFF, -0x8000, 0x10000, m.rng.getrandbits(16)]) & 0xFFFFFFFF
+    ctx.rets['MoveValueTowards'] = lambda m: m.rng.choice([0, 1, -1, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(32)])
     ctx.args[0] = v
 
 
 def destroy_check(ctx):
-    """func_800B15F8(stack, obj, veh): a value stack of 2..6 entries, hit points fF6 around the damage, the flags 0x400 / 0x4000,
-    the player flag 4, Core_Flags bit 0 and ObjVisible (stub) 0 / 12 / other."""
+    """HandleVehicleDamage(stack, obj, veh): a value stack of 2..6 entries, hit points fF6 around the damage, the flags 0x400 / 0x4000,
+    the player flag 4, GameFlags bit 0 and GetObjectVisibility (stub) 0 / 12 / other."""
     rng = ctx.rng
     v = _veh(ctx)
     act = _scene(ctx)
@@ -777,8 +777,8 @@ def destroy_check(ctx):
     f6 = rng.choice([(dmg & 0xFFFF), (dmg & 0xFFFF) + 1, (dmg & 0xFFFF) - 1, 0, 1, 100, -1, 0x7FFF, rng.getrandbits(16)]) & 0xFFFF
     ctx.w16(v + 0xF6, f6)
     ctx.w16(v + 0x116, rng.choice([0, 0x400, 0x4000, 0x4400, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 0, 0xC, 0xC, 1, 0x100, 0x10C, 0xFFFFFF0C])
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 0, 0xC, 0xC, 1, 0x100, 0x10C, 0xFFFFFF0C])
     obj = ctx.hscratch(16)
     for off in range(0, 16, 4):
         ctx.w32(obj + off, rng.getrandbits(32))
@@ -786,8 +786,8 @@ def destroy_check(ctx):
 
 
 def spawn_timer(ctx):
-    """func_800B2C38(slot): the state 3 / 0x21 / 0x22 and others, the timers 0xA / 0xC and the byte 9 near zero; the kind
-    comes from func_80032CCC (stub), D_800D28C3 is 2 or not; the helpers (func_800AB2C8 / B2EA8 / ABF60 / AC034) are stubs."""
+    """VehicleSpawnerState(slot): the state 3 / 0x21 / 0x22 and others, the timers 0xA / 0xC and the byte 9 near zero; the kind
+    comes from MapCellTypeToByte (stub), AreaVariant is 2 or not; the helpers (PickRandomResultByRow / B2EA8 / ABF60 / AC034) are stubs."""
     rng = ctx.rng
     _scene(ctx)
     slot = ctx.hscratch(0x40)
@@ -807,21 +807,21 @@ def spawn_timer(ctx):
         h2 = (h0 + 1) & 0xFFFF
     ctx.w16(req, h0)
     ctx.w16(req + 2, h2)
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
-    ctx.rets['func_80032CCC'] = lambda m: m.rng.choice([0, 1, 5, 6, 7, 8, 0x106, 0x107, m.rng.getrandbits(8)])
-    ctx.rets['func_800AB2C8'] = lambda m: m.rng.choice([0, 1, 0xD, 0xE, 0xF, 0x10D, 0x10E, 0xFF, m.rng.getrandbits(8)])
-    ctx.rets['func_800B2EA8'] = lambda m: m.rng.choice([0, 3, 4, 5, 6, 7, 0x104, 0xFF])
-    ctx.rets['func_800ABF60'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
+    ctx.rets['MapCellTypeToByte'] = lambda m: m.rng.choice([0, 1, 5, 6, 7, 8, 0x106, 0x107, m.rng.getrandbits(8)])
+    ctx.rets['PickRandomResultByRow'] = lambda m: m.rng.choice([0, 1, 0xD, 0xE, 0xF, 0x10D, 0x10E, 0xFF, m.rng.getrandbits(8)])
+    ctx.rets['GetSpawnerByte'] = lambda m: m.rng.choice([0, 3, 4, 5, 6, 7, 0x104, 0xFF])
+    ctx.rets['FindFarVisibleObject'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
     nslot = ctx.hscratch(0x40)
     ctx.w32(nslot + 0x38, ctx.hscratch(8))
-    ctx.rets['func_800AC034'] = lambda m, s=rng.choice([nslot, nslot, 0]): s
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
-    ctx.w32(ctx.sym['D_800D2ABC'], rng.getrandbits(32))
+    ctx.rets['CreateNewVehicle'] = lambda m, s=rng.choice([nslot, nslot, 0]): s
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
+    ctx.w32(ctx.sym['VisibleObjectList'], rng.getrandbits(32))
     ctx.args[0] = slot
 
 
 def spawn_point(ctx):
-    """func_800B292C(pos, aux, mode): the player at all sorts of block positions, func_800B19F4 / func_8002E6E8 (stubs) give the
+    """PickVehicleSpawnPoint(pos, aux, mode): the player at all sorts of block positions, ClassifyMapMiddleArea / LookupDirectionByte (stubs) give the
     side codes 0, 2, 4, 6, 8 and others, func_800B32D4 accepts or not."""
     rng = ctx.rng
     act = _scene(ctx)
@@ -829,11 +829,11 @@ def spawn_point(ctx):
         ctx.w32(act + off, rng.choice([0, 0x7FFF, 0x8000, 0x12345, -0x12345 & 0xFFFFFFFF, -1 & 0xFFFFFFFF, rng.getrandbits(32), rng.randrange(0, 0x200000)]))
     ctx.w16(act + 0x12, rng.getrandbits(16))
     codes = [0, 2, 4, 6, 8, 1, 3, 5, 7, 0x100, 0x102, 0x108, 0xFFF8]
-    ctx.rets['func_800B19F4'] = lambda m: m.rng.choice(codes)
-    ctx.rets['func_8002E6AC'] = lambda m: m.rng.getrandbits(8)
-    ctx.rets['func_8002E6E8'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 0xFF, m.rng.getrandbits(8)])
+    ctx.rets['ClassifyMapMiddleArea'] = lambda m: m.rng.choice(codes)
+    ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['LookupDirectionByte'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 0xFF, m.rng.getrandbits(8)])
     ctx.rets['func_800B32D4'] = lambda m: m.rng.choice([0, 1, 1, 0x10001, 0xFFFF0001, 2])
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
     pos = ctx.hscratch(16)
     aux = ctx.hscratch(8)
     for off in range(0, 16, 4):
@@ -844,8 +844,8 @@ def spawn_point(ctx):
 
 
 def integrate(ctx):
-    """func_800B05CC(obj, veh, rec): velocity record, headings, speed of both signs, the friction factors, the two lateral
-    limits fF8 / fFC and fE0 around the lateral part; the force helpers (func_800AFFD8 / func_800B0108) return big values
+    """IntegrateVehicleMovement(obj, veh, rec): velocity record, headings, speed of both signs, the friction factors, the two lateral
+    limits fF8 / fFC and fE0 around the lateral part; the force helpers (ApplySteeringFeedback / ChangeVehicleSpeed) return big values
     too so that the length passes the 0x2D40FF test."""
     rng = ctx.rng
     v = _veh(ctx)
@@ -889,18 +889,18 @@ def integrate(ctx):
         ctx.w16(p + 0x20, rng.choice([1, -1]))
         ctx.w16(p + 0x24, rng.choice([0, 1, -1, 50]))
         ctx.w16(v + 0x102, rng.choice([0x1000, 0x1800, 0x2000]))
-    ctx.rets['func_800AFFD8'] = (lambda m, r=force_r: r) if force_r is not None else (lambda m: m.rng.choice(big) & 0xFFFFFFFF)
-    ctx.rets['func_800B0108'] = lambda m: (m.rng.choice(big) << 12) & 0xFFFFFFFF
+    ctx.rets['ApplySteeringFeedback'] = (lambda m, r=force_r: r) if force_r is not None else (lambda m: m.rng.choice(big) & 0xFFFFFFFF)
+    ctx.rets['ChangeVehicleSpeed'] = lambda m: (m.rng.choice(big) << 12) & 0xFFFFFFFF
     ctx.rets['ratan2'] = lambda m: m.rng.choice([0, 0x400, 0x1400, 0x1401, 0x1FFF, 0xFFFFF000, m.rng.getrandbits(32)])
     ctx.rets['SquareRoot0'] = lambda m: m.rng.choice([0, 1, 100, 0x1000, 0x7FFF, m.rng.getrandbits(20)])
-    ctx.rets['func_800AB1EC'] = lambda m: m.rng.choice([0, 1, -1, 0x1000, 0x7FFFFFFF, 0x80000000, m.rng.getrandbits(32)])
+    ctx.rets['MoveValueDownTowards'] = lambda m: m.rng.choice([0, 1, -1, 0x1000, 0x7FFFFFFF, 0x80000000, m.rng.getrandbits(32)])
     ctx.args[0] = ctx.hscratch(0x60) if force_r is not None else rng.choice([0, ctx.hscratch(0x60), ctx.hscratch(0x60)])
     ctx.args[1], ctx.args[2] = v, p
 
 
 def probe_step(ctx):
-    """func_800AF06C(flag, code, pos, vec, o1, o2): positions at all places of a 512 unit cell, vectors that stay inside, cross
-    one border or two; block attributes from the wall table (func_800AEF10 stub); the stack is zeroed (the crossing point
+    """StepSideProbe(flag, code, pos, vec, o1, o2): positions at all places of a 512 unit cell, vectors that stay inside, cross
+    one border or two; block attributes from the wall table (GetBlockTypeByte stub); the stack is zeroed (the crossing point
     stays 0 in both machines when no border is hit)."""
     rng = ctx.rng
     _zstack(ctx)
@@ -924,7 +924,7 @@ def probe_step(ctx):
         ctx.w16(vec, small if rng.random() < 0.5 else big)
         ctx.w16(vec + 4, big if ctx.r32(vec) & 0xFFFF == (small & 0xFFFF) else small)
     attrs = [0x16, 0x76, 0x56, 0x36, 0x96, 0xB6, 0xD6, 0xF6, 0x19, 0x39, 0, 0x17, 0xFF]
-    ctx.rets['func_800AEF10'] = lambda m, a=rng.choice(attrs + [0x16, 0x76, 0x56, 0x36]): a | (0x100 if a == 0 else 0)
+    ctx.rets['GetBlockTypeByte'] = lambda m, a=rng.choice(attrs + [0x16, 0x76, 0x56, 0x36]): a | (0x100 if a == 0 else 0)
     out = ctx.hscratch(32)
     for off in range(0, 32, 4):
         ctx.w32(out + off, rng.getrandbits(32))
@@ -933,7 +933,7 @@ def probe_step(ctx):
 
 
 def vehicle_update(ctx):
-    """func_800AE07C(slot): the whole vehicle state machine with the handlers as stubs; the player flag 4, the states, the
+    """UpdateVehicleState(slot): the whole vehicle state machine with the handlers as stubs; the player flag 4, the states, the
     block bytes 0x57 / 0x77 / 0x17 / 0x37 / 0xD7, the lane codes, the counters and the neighbours (front and bumped into)."""
     rng = ctx.rng
     v = _veh(ctx, rng.choice([0, 1, 1, 1, 2, 4, 5, 5, 6, 8, rng.getrandbits(8)]))
@@ -968,7 +968,7 @@ def vehicle_update(ctx):
     ctx.w16(v + 0x12, rng.getrandbits(16))
     ctx.w8(v + 0xDD, rng.getrandbits(8))
     for i in range(256):
-        ctx.w16(ctx.sym['D_800D2B38'] + 2 + 32 * i, rng.getrandbits(16))
+        ctx.w16(ctx.sym['VehicleTargetTable'] + 2 + 32 * i, rng.getrandbits(16))
     slot = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
         ctx.w32(slot + off, rng.getrandbits(32))
@@ -990,21 +990,21 @@ def vehicle_update(ctx):
         ctx.w32(v + 0xD8, oth)
     ctx.rets['@other'] = lambda m, o=oth: o
     ctx.rets['func_800B3094'] = lambda m, f=front: f
-    ctx.rets['func_800ABBBC'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x102, 0x10000, 0xFF, m.rng.getrandbits(8)])
-    ctx.rets['func_800ADE78'] = lambda m, r=rng.choice([0, 1, 2, 3, 4, 5, 0x100]): r
-    ctx.rets['func_800ADD50'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
-    ctx.rets['func_800B1CD4'] = lambda m: m.rng.choice([0, 0, 1, 0x10001, 2])
-    ctx.rets['func_800AB7E0'] = lambda m: m.rng.choice([0, 0x9FF, 0xA00, 0xA01, 0x13FF, 0x1400, 0x1401, 0x7FFFFFFF, -1 & 0xFFFFFFFF])
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0xDFF, 0xE00, 0xE01, -1 & 0xFFFFFFFF, 0x7FFFFFFF])
-    ctx.rets['func_8002E3B4'] = lambda m: m.rng.choice([0, 0x100, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(15)])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 1, -1, 0x3FF, 0x400, 0x401, -0x3FF, -0x400, -0x401, 0x7FFF, -0x8000]) & 0xFFFFFFFF
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 1, 3, 0x102, 0x106, 0xFFFFFF08])
+    ctx.rets['GetLevelVariantByte'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x102, 0x10000, 0xFF, m.rng.getrandbits(8)])
+    ctx.rets['MapVisibilityToVehicleState'] = lambda m, r=rng.choice([0, 1, 2, 3, 4, 5, 0x100]): r
+    ctx.rets['VehicleDriveStateB'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['IsObjectVisibleInMode2'] = lambda m: m.rng.choice([0, 0, 1, 0x10001, 2])
+    ctx.rets['GetApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x9FF, 0xA00, 0xA01, 0x13FF, 0x1400, 0x1401, 0x7FFFFFFF, -1 & 0xFFFFFFFF])
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0xDFF, 0xE00, 0xE01, -1 & 0xFFFFFFFF, 0x7FFFFFFF])
+    ctx.rets['GetDirectionAngleXZ'] = lambda m: m.rng.choice([0, 0x100, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(15)])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 1, -1, 0x3FF, 0x400, 0x401, -0x3FF, -0x400, -0x401, 0x7FFF, -0x8000]) & 0xFFFFFFFF
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 2, 4, 6, 8, 1, 3, 0x102, 0x106, 0xFFFFFF08])
     ctx.args[0] = slot
 
 
 def vehicle_physics(ctx):
-    """func_800B0EE4(o, slot, veh, act): the cell nibble, ObjVisible classes, distance and round robin, counters, the result
-    of func_800B0AEC (0 / 1 / 2), hit results of func_80091CD0 (native), speeds and headings around the skid limits."""
+    """UpdateVehiclePhysics(o, slot, veh, act): the cell nibble, GetObjectVisibility classes, distance and round robin, counters, the result
+    of TryVehicleDirections (0 / 1 / 2), hit results of TestHitPointsAgainstMap (native), speeds and headings around the skid limits."""
     rng = ctx.rng
     _zstack(ctx)
     v = _veh(ctx)
@@ -1025,7 +1025,7 @@ def vehicle_physics(ctx):
     ctx.w16(sl + 0x32, rng.choice([0x27, 0x27, 0, rng.getrandbits(16)]))
     head = ctx.hscratch(8)
     ctx.w32(head, slots[0])
-    ctx.w32(ctx.sym['D_800D2ABC'], head)
+    ctx.w32(ctx.sym['VisibleObjectList'], head)
     ctx.w8(ctx.sym['D_800D1108'], rng.randrange(0, 6))
     ctx.w32(v + 0xE8, rng.choice([0, 0, 1, rng.getrandbits(32)]))
     ctx.w8(v + 0x105, rng.choice([0, 1, 2, 3]))
@@ -1042,20 +1042,20 @@ def vehicle_physics(ctx):
         m.uc.mem_write((v + 0x124) & 0x1fffffff, struct.pack('<i', ns))
         return 0
     ctx.hooks = getattr(ctx, 'hooks', None)
-    ctx.rets['func_800B0C50'] = _bump
+    ctx.rets['RespondToSurfaceContact'] = _bump
     ctx.w16(v + 0x118, rng.getrandbits(16))
-    ctx.rets['func_800B282C'] = lambda m, c=rng.choice([0, 0, 1, 2, 5, 0x100]): c
-    ctx.rets['func_800C2E30'] = lambda m: m.rng.choice([0, 0x3C00, 0x3C01, 0x7FFFFFFF, -1 & 0xFFFFFFFF])
-    ctx.rets['func_800B1CD4'] = lambda m: m.rng.choice([0, 1, 0x10000])
-    ctx.rets['func_800B0AEC'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001, 0x10002])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 1, -1, 0x174, 0x175, -0x174, -0x175, 0x7FFF, -0x8000, 0x7000, -0x7000, m.rng.getrandbits(16)]) & 0xFFFFFFFF
+    ctx.rets['GetObjectVisibility'] = lambda m, c=rng.choice([0, 0, 1, 2, 5, 0x100]): c
+    ctx.rets['GetGroundDistanceShifted'] = lambda m: m.rng.choice([0, 0x3C00, 0x3C01, 0x7FFFFFFF, -1 & 0xFFFFFFFF])
+    ctx.rets['IsObjectVisibleInMode2'] = lambda m: m.rng.choice([0, 1, 0x10000])
+    ctx.rets['TryVehicleDirections'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001, 0x10002])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 1, -1, 0x174, 0x175, -0x174, -0x175, 0x7FFF, -0x8000, 0x7000, -0x7000, m.rng.getrandbits(16)]) & 0xFFFFFFFF
     tgt = ctx.hscratch(0x40)
     ctx.rets['@target'] = lambda m, t=rng.choice([0, tgt]): t
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = rng.choice([ctx.hscratch(0x60), ctx.hscratch(0x60)]), sl, v, act
 
 
 def vehicle_bump(ctx):
-    """func_800ACC6C(a, b): two vehicles with corner records; func_800ACA60 (native stub) reports a hit or not."""
+    """VehicleCollisionResponse(a, b): two vehicles with corner records; TestHalvedDistance (native stub) reports a hit or not."""
     rng = ctx.rng
     _zstack(ctx)
     def mk():
@@ -1081,20 +1081,20 @@ def vehicle_bump(ctx):
         for off in range(0x48, 0xD0, 0x10):
             ctx.w32(vb + off, (ctx.r32(vb + off) + dxs) & 0xFFFFFFFF)
             ctx.w32(vb + off + 8, (ctx.r32(vb + off + 8) + dzs) & 0xFFFFFFFF)
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0x27FF, 0x2800, 0x2801, 0x7FFFFFFF])
-    ctx.rets['func_800B282C'] = lambda m: m.rng.choice([0, 0, 1, 0x100])
-    ctx.rets['func_8002E7E0'] = lambda m: m.rng.choice([0, 1, 100, 500, 1000, 3000])
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x27FF, 0x2800, 0x2801, 0x7FFFFFFF])
+    ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 0, 1, 0x100])
+    ctx.rets['NormalizeVectorExact'] = lambda m: m.rng.choice([0, 1, 100, 500, 1000, 3000])
     ctx.args[0], ctx.args[1] = a, rng.choice([b, b, b, 0])
 
 
 def slot_state_machine(ctx):
-    """func_800B1D38(slot): every slot state 3..0x29 (and a few outside), the helpers are stubs; ObjVisible classes, the
-    results of func_800B0EE4 (2 ends the slot), timers, flags and globals near their limits."""
+    """VehicleSlotState(slot): every slot state 3..0x29 (and a few outside), the helpers are stubs; GetObjectVisibility classes, the
+    results of UpdateVehiclePhysics (2 ends the slot), timers, flags and globals near their limits."""
     rng = ctx.rng
     _zstack(ctx)
     v = _veh(ctx)
     pl = _scene(ctx)
-    scene = ctx.r32(ctx.sym['D_800D26F8'])
+    scene = ctx.r32(ctx.sym['CurrentScene'])
     ctx.w16(scene + 0x32, rng.choice([0x1C, 0x1C, 0, rng.getrandbits(16)]))
     ctx.w32(pl + 0x58, rng.choice([0x10000, 0x10000, 0, 4, rng.getrandbits(32)]))
     ctx.w8(pl + 0x8A, rng.getrandbits(8))
@@ -1112,14 +1112,14 @@ def slot_state_machine(ctx):
     st = rng.choice(list(range(3, 0x2A)) * 3 + [0, 1, 2, 0x2A, 0x30, 0xFFFF] + [0x21, 0x27, 0x28, 0x29, 3, 0x1B, 0x1D] * 12)
     ctx.w16(slot + 0x32, st)
     ctx.w32(pl + 0x4C, rng.choice([slot, slot, 0, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
+    ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.w16(ctx.sym['D_800D2DA8'], rng.choice([0, 1, 1, 2, 0x3C, 0x3C, 0x3D, 0xA, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['D_800D29B0'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2AA0'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['Core_State'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
     ctx.w16(v + 0x116, rng.getrandbits(16) | (0x4000 if rng.random() < 0.4 else 0))
     ctx.w16(v + 0x120, rng.getrandbits(16))
     ctx.w16(v + 0xDE, rng.choice([0, 1, 5]))
@@ -1133,78 +1133,78 @@ def slot_state_machine(ctx):
     ctx.rets['@other'] = lambda m, o=rng.choice([0, other]): o
     ctx.rets['func_800B3094'] = lambda m, o=rng.choice([0, other]): o
     mx = lambda m: m.rng.choice([0, 1, 2, 0x10000, 0x10001, 0x10002, 5])
-    ctx.rets['func_800B282C'] = (lambda m: 0) if (st == 0x1D and rng.random() < 0.5) else (lambda m: m.rng.choice([0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0x10C, 0xFF]))
-    ctx.rets['func_800B15F8'] = mx
-    ctx.rets['func_800B0EE4'] = lambda m: m.rng.choice([0, 1, 1, 1, 2, 0x10002, 3])
-    ctx.rets['func_800AB75C'] = lambda m: m.rng.choice([0, 1, 0x18000, 0x7FFF, -1 & 0xFFFFFFFF])
-    ctx.rets['func_800B1AB0'] = lambda m: m.rng.choice([0, 1, 0x18000, 0x7FFF])
-    ctx.rets['func_800AB7E0'] = lambda m: m.rng.choice([0, 0x27FF, 0x2800, 0x2801, -1 & 0xFFFFFFFF])
-    ctx.rets['func_800B1CD4'] = mx
-    ctx.rets['func_800B1D18'] = lambda m, b=other: b
-    ctx.rets['func_8002E6AC'] = lambda m: m.rng.getrandbits(8)
-    ctx.rets['func_8004F924'] = lambda m: m.rng.choice([0, 0x20, 0x21, 0x40, 0x41, 1, 2, 3, 0x5F, 0x3F, m.rng.getrandbits(32)])
-    ctx.rets['func_800AB18C'] = lambda m: m.rng.choice([0, 1, -1 & 0xFFFFFFFF, 0x7FFF])
+    ctx.rets['GetObjectVisibility'] = (lambda m: 0) if (st == 0x1D and rng.random() < 0.5) else (lambda m: m.rng.choice([0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0x10C, 0xFF]))
+    ctx.rets['HandleVehicleDamage'] = mx
+    ctx.rets['UpdateVehiclePhysics'] = lambda m: m.rng.choice([0, 1, 1, 1, 2, 0x10002, 3])
+    ctx.rets['PlayerObjectSlotState'] = lambda m: m.rng.choice([0, 1, 0x18000, 0x7FFF, -1 & 0xFFFFFFFF])
+    ctx.rets['VehicleObjectVisibleState'] = lambda m: m.rng.choice([0, 1, 0x18000, 0x7FFF])
+    ctx.rets['GetApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x27FF, 0x2800, 0x2801, -1 & 0xFFFFFFFF])
+    ctx.rets['IsObjectVisibleInMode2'] = mx
+    ctx.rets['GetVehicleMode'] = lambda m, b=other: b
+    ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.getrandbits(8)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 0x20, 0x21, 0x40, 0x41, 1, 2, 3, 0x5F, 0x3F, m.rng.getrandbits(32)])
+    ctx.rets['MoveValueTowards'] = lambda m: m.rng.choice([0, 1, -1 & 0xFFFFFFFF, 0x7FFF])
     nslot = ctx.hscratch(0x40)
     ctx.rets['func_800BDDD4'] = lambda m, n=rng.choice([nslot, 0]): n
     ctx.args[0] = slot
 
 SETUPS = {
-    'func_800ACA3C': set_dim,
-    'func_800ACA60': hit_point,
-    'func_800AD570': lane_change,
-    'func_800AD720': spawn_by_block,
-    'func_800AD8AC': cell_flag,
-    'func_800ADA0C': look_ahead,
-    'func_800AE798': ground_probe,
-    'func_800AE894': side_point,
-    'func_800AEF10': block_attr,
-    'func_800AEF68': edge_bit,
-    'func_800AF900': pick_entry,
-    'func_800AFD1C': wheel_step,
-    'func_800AFDD8': steer_back,
-    'func_800B0C04': put_down,
-    'func_800B19B0': state_switch,
-    'func_800B1B98': fall,
-    'func_800B1D18': mode_get,
-    'func_800B1D28': mode_set,
-    'func_800AD978': pick_code,
-    'func_800AFFD8': steer_feedback,
-    'func_800B02A4': model_points,
-    'func_800B0A28': move_vec,
-    'func_800B0DD0': _cell_lookup_setup,
-    'func_800B19F4': middle_area,
-    'func_800B1BFC': place_beside,
-    'func_800B1CD4': game_mode,
-    'func_800B282C': obj_visible,
-    'func_800B2898': make_slot,
-    'func_800B2EA8': slot_byte,
+    'SetVehicleScaledValue': set_dim,
+    'TestHalvedDistance': hit_point,
+    'CheckLaneChangeAtEdge': lane_change,
+    'PickRandomLaneChoice': spawn_by_block,
+    'TestCellDirectionBit': cell_flag,
+    'CheckFrontPointState': look_ahead,
+    'ProbeGroundType': ground_probe,
+    'GetVehicleSidePoint': side_point,
+    'GetBlockTypeByte': block_attr,
+    'FindNearestMapEdge': edge_bit,
+    'PickRandomVehicleTarget': pick_entry,
+    'StepVehicleAnimation': wheel_step,
+    'ReturnSteering': steer_back,
+    'PlaceVehicleOnGround': put_down,
+    'SwitchVehicleStateIfIdle': state_switch,
+    'VehicleFall': fall,
+    'GetVehicleMode': mode_get,
+    'SetVehicleMode': mode_set,
+    'FindOpenDirectionCode': pick_code,
+    'ApplySteeringFeedback': steer_feedback,
+    'BuildVehiclePoints': model_points,
+    'FillVehicleRotationVectors': move_vec,
+    'RegisterVehicleInCell': _cell_lookup_setup,
+    'ClassifyMapMiddleArea': middle_area,
+    'PlaceActorRelativeTo': place_beside,
+    'IsObjectVisibleInMode2': game_mode,
+    'GetObjectVisibility': obj_visible,
+    'CreateVehicleSpawner': make_slot,
+    'GetSpawnerByte': slot_byte,
     'VehicleHandler': load_vehicle,
-    'func_800ADB74': state_a,
-    'func_800ADC44': state_b,
-    'func_800ADD50': state_c,
-    'func_800ADE78': vis_class,
-    'func_800B1AB0': slot_state,
-    'func_800B1B08': dir_code,
-    'func_800AC780': spawn_type,
-    'func_800AC914': contact_pair,
-    'func_800ACB14': steer_contact,
-    'func_800ADF04': lane_choice,
-    'func_800AEADC': side_points,
-    'func_800B1838': spawn_effect,
-    'func_800B0108': speed_change,
-    'func_800B04A8': shape_points,
-    'func_800B0AEC': try_dirs,
-    'func_800B0C50': contact_response,
-    'func_800AEC50': ground_follow,
-    'func_800AF6BC': probe_side,
-    'func_800AF998': lane_update,
-    'func_800B15F8': destroy_check,
-    'func_800B2C38': spawn_timer,
-    'func_800B292C': spawn_point,
-    'func_800B05CC': integrate,
-    'func_800AF06C': probe_step,
-    'func_800AE07C': vehicle_update,
-    'func_800B0EE4': vehicle_physics,
-    'func_800ACC6C': vehicle_bump,
-    'func_800B1D38': slot_state_machine,
+    'VehicleIdleState': state_a,
+    'VehicleDriveStateA': state_b,
+    'VehicleDriveStateB': state_c,
+    'MapVisibilityToVehicleState': vis_class,
+    'VehicleObjectVisibleState': slot_state,
+    'GetSceneDirectionCode': dir_code,
+    'SpawnObjectOfType': spawn_type,
+    'HandleObjectContact': contact_pair,
+    'SteerFromContact': steer_contact,
+    'ChooseVehicleLane': lane_choice,
+    'ComputeVehicleSidePoints': side_points,
+    'SpawnVehicleDust': spawn_effect,
+    'ChangeVehicleSpeed': speed_change,
+    'PickRandomVehicleShape': shape_points,
+    'TryVehicleDirections': try_dirs,
+    'RespondToSurfaceContact': contact_response,
+    'FollowGround': ground_follow,
+    'ProbeVehicleSide': probe_side,
+    'UpdateLaneChangeAndSteering': lane_update,
+    'HandleVehicleDamage': destroy_check,
+    'VehicleSpawnerState': spawn_timer,
+    'PickVehicleSpawnPoint': spawn_point,
+    'IntegrateVehicleMovement': integrate,
+    'StepSideProbe': probe_step,
+    'UpdateVehicleState': vehicle_update,
+    'UpdateVehiclePhysics': vehicle_physics,
+    'VehicleCollisionResponse': vehicle_bump,
+    'VehicleSlotState': slot_state_machine,
 }

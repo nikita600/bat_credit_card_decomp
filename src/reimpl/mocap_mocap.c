@@ -5,22 +5,22 @@
  * 3x3 pose with a translation behind it, or a plain scale when there is none) and hands it on to the
  * drawing code, adding the elapsed time to two counters. */
 // 0x80028B88
-void func_80028B88(MocapObj *obj, const u8 *desc, int unused, const u16 *pose)
+void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *pose)
 {
     Matrix m;
     void *prims;
     int i, j;
 
-    D_80083FC8[0] = GetRCnt(0xF2000001);
-    D_80083FC8[1] = 0;
+    RootCounterSamples[0] = GetRCnt(0xF2000001);
+    RootCounterSamples[1] = 0;
     if (desc == 0 || desc[6] == 0xFF || desc[7] == 0xFF || obj->f8CC == 0) {
         return;
     }
-    obj->f18 = D_80070CF0[desc[6]];
-    obj->f1C = D_80070CC0[desc[7]];
+    obj->f18 = SkeletonTable[desc[6]];
+    obj->f1C = WeiTable[desc[7]];
     PushMatrix();
     if (pose == 0) {
-        func_8002940C(&m);
+        SetIdentityMatrix(&m);
         m.m[0][0] = 0x100;
         m.m[1][1] = 0x100;
         m.m[2][2] = 0x100;
@@ -38,13 +38,13 @@ void func_80028B88(MocapObj *obj, const u8 *desc, int unused, const u16 *pose)
     if (obj->f10D4 == 0xFFFF) {
         CORE_FAIL(D_80022AB8, 2954);
     }
-    prims = func_8002880C(obj, &m);
+    prims = BuildActorPose(obj, &m);
     if (prims != 0) {
-        D_8006A03C += GetRCnt(0xF2000001) - D_80083FC8[0];
-        D_80083FC8[0] = GetRCnt(0xF2000001);
-        D_80083FC8[1] = 0;
-        func_80022500(prims, obj, desc);
-        D_8006A03A += GetRCnt(0xF2000001) - D_80083FC8[0];
+        D_8006A03C += GetRCnt(0xF2000001) - RootCounterSamples[0];
+        RootCounterSamples[0] = GetRCnt(0xF2000001);
+        RootCounterSamples[1] = 0;
+        SkinMocapVertices(prims, obj, desc);
+        D_8006A03A += GetRCnt(0xF2000001) - RootCounterSamples[0];
     }
     PopMatrix();
 }

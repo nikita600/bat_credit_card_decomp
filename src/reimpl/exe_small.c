@@ -1,44 +1,44 @@
 /* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 /* Small leaf functions of the main EXE (getters, setters, byte helpers) from many segments.
  * Reimplementation (behaviour-equivalent, not byte-matching).
- * Not here: func_80020000 / func_80050300 (fragments without a return, they run into the next
- * function), func_800201C4 (hand-written, uses the caller's s1) and RenderPolys_2 (see exe_stubs.c). */
+ * Not here: RenderCommandStats / SetDefaultSlotBlockSizeRounded (fragments without a return, they run into the next
+ * function), AdvancePrimPointer (hand-written, uses the caller's s1) and RenderPolyHandler2 (see exe_stubs.c). */
 #include "game.h"
 
 /* ---- globals local to this file (scalars outside the gp range are declared as arrays, see game.h) ---- */
-extern u16 D_8006A0C0;           /* a counter/state, 0xFF is never stored */
+extern u16 CurrentLevelId;           /* a counter/state, 0xFF is never stored */
 extern u16 D_80069E84;
-extern u8 D_80069EC0;            /* packed: (value >> 1) + 0x60 */
+extern u8 ColourScale;            /* packed: (value >> 1) + 0x60 */
 extern u32 D_8006A0D0;
 extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
-extern u32 D_8006A0E0;
+extern u32 CurrentFontWindow;
 extern u16 D_80069F0C;
 extern u16 D_800629A4, D_800629A6, D_800629F8;
 extern u32 D_800629FC[];         /* indexed by a signed halfword */
-extern u32 D_800626EC[];         /* names, indexed by D_8006A080 */
+extern u32 MessageFileNames[];         /* names, indexed by CurrentMessageId */
 extern u32 D_8006A0F4, D_8006A0F8;
 extern s16 D_8006A0FC;
 extern u16 D_8006A0E8, D_8006A0EA, D_8006A0EC;
-extern u16 D_80069F3C, D_80069F3E, D_80069F40;
+extern u16 TransitionRunning, TransitionStarted, GradientEffectFlags;
 extern u32 D_8006A120, D_8006A12C, D_8006A130, D_8006A134, D_8006A138;
-extern u16 D_8006A128, D_80069F94, D_80069FAA, D_80069FAC, D_80069FE4, D_8006A154;
+extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
 extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
 extern u32 D_8007C878[], D_8007C87C[];       /* outside gp range: array form, use [0] */
 extern u16 D_8007C880[];
 extern u16 D_80080870[], D_80080872[];
-extern u32 D_80084890[];         /* 6 words */
-extern u32 *D_8006A150;
+extern u32 HeapParams[];         /* 6 words */
+extern u32 *HeapCursor;
 extern u8 D_800234D8[];
 extern u32 D_800848B4[];
 
-/* 8 byte records at D_80070D20, the first word is non-zero when the asset exists. */
+/* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
 typedef struct AssetRec8 {
     u32 data;
     u32 unk4;
 } AssetRec8;
-extern AssetRec8 D_80070D20[];
+extern AssetRec8 NChunkTable[];
 
-/* Four pointer hops from an object to a table size, see func_80038FBC. */
+/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
 typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
 typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
 typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
@@ -55,7 +55,7 @@ typedef struct LCursor {
 
 /* Swaps the first two bytes. */
 // 0x800273F0
-void nAsset_nEntrySetup(u8 *p)
+void SwapBytePair(u8 *p)
 {
     u8 t = p[0];
 
@@ -65,22 +65,22 @@ void nAsset_nEntrySetup(u8 *p)
 
 /* Name of the current message, NULL for the 0xFF "none" id. */
 // 0x8002C56C
-char *func_8002C56C(void)
+char *GetCurrentMessageName(void)
 {
-    if (D_8006A080 == 0xFF) {
+    if (CurrentMessageId == 0xFF) {
         return NULL;
     }
-    return (char *)D_800626EC[D_8006A080];
+    return (char *)MessageFileNames[CurrentMessageId];
 }
 
 // 0x8002C59C
-u16 func_8002C59C(void)
+u16 NextMessageSerial(void)
 {
     return ++D_8006A082;
 }
 
 // 0x80032014
-void func_80032014(u32 a, u32 b, int c)
+void StoreStartPos(u32 a, u32 b, int c)
 {
     D_8007C878[0] = a;
     D_8007C87C[0] = b;
@@ -89,67 +89,67 @@ void func_80032014(u32 a, u32 b, int c)
 
 /* Stores the value unless it is 0xFF. */
 // 0x800321B0
-void func_800321B0(int a)
+void SetCurrentLevelId(int a)
 {
     if ((u16)a != 0xFF) {
-        D_8006A0C0 = a;
+        CurrentLevelId = a;
     }
 }
 
 // 0x800321CC
-u16 func_800321CC(void)
+u16 GetCurrentLevelId(void)
 {
-    return D_8006A0C0;
+    return CurrentLevelId;
 }
 
 // 0x800376C4
-void func_800376C4(int a)
+void SetEffectMode(int a)
 {
     D_80069E84 = a;
 }
 
 // 0x800376D0
-u16 func_800376D0(void)
+u16 GetEffectMode(void)
 {
     return D_80069E84;
 }
 
 /* Is `index` below the size of the table that hangs four pointers deep off `obj`? (`unused` is not read.) */
 // 0x80038FBC
-int func_80038FBC(void *unused, HostObj *obj, int index)
+int IsRecordIndexInRange(void *unused, HostObj *obj, int index)
 {
     return (u16)index < obj->mid->holder->table->count;
 }
 
 // 0x8003970C
-int func_8003970C(int a)
+int IsKindInEffectRange(int a)
 {
     return (u16)(a - 0x5A) < 10;
 }
 
-/* Clears entry `id` of the entry pointers of a model list (the free callback of func_80046190). */
+/* Clears entry `id` of the entry pointers of a model list (the free callback of ReleaseIdListEntry). */
 // 0x80039750
-void func_80039750(IList *list, int id)
+void ClearModelListEntry(IList *list, int id)
 {
     list->entries[(u16)id] = NULL;
 }
 
 // 0x800397C0
-void func_800397C0(struct ModelEntry *pool)
+void SetModelPool(struct ModelEntry *pool)
 {
     D_80069E9C = pool;
 }
 
 /* Entry of model number `id` in the model list. */
 // 0x8003A704
-struct ModelEntry *Models_GetEntry(int id)
+struct ModelEntry *GetModelEntry(int id)
 {
-    return D_8007D490[0][D_8007D488[0].slots[(u16)id]];
+    return D_8007D490[0][ModelList[0].slots[(u16)id]];
 }
 
 /* Slots 0x80..0x89 all map to slot 3, anything else is unchanged. */
 // 0x8003C134
-int func_8003C134(int a)
+int MapTextureSlot(int a)
 {
     if ((u32)(a - 0x80) < 10) {
         return 3;
@@ -158,31 +158,31 @@ int func_8003C134(int a)
 }
 
 // 0x8003D4D8
-void func_8003D4D8(int a)
+void SetColourScale(int a)
 {
-    D_80069EC0 = ((a & 0xFF) >> 1) + 0x60;
+    ColourScale = ((a & 0xFF) >> 1) + 0x60;
 }
 
 // 0x8003D4F0
-int func_8003D4F0(void)
+int GetColourScale(void)
 {
-    return ((D_80069EC0 - 0x60) << 1) & 0xFE;
+    return ((ColourScale - 0x60) << 1) & 0xFE;
 }
 
 // 0x8003D508
-u8 func_8003D508(void)
+u8 GetColourScaleRaw(void)
 {
-    return D_80069EC0;
+    return ColourScale;
 }
 
 // 0x8003D724
-void func_8003D724(u32 a)
+void SetTextOption(u32 a)
 {
     D_8006A0D0 = a;
 }
 
 // 0x8003D730
-void func_8003D730(int a, int b, int c, int d)
+void SetTextArea(int a, int b, int c, int d)
 {
     D_8006A0D8 = a;
     D_8006A0DA = b;
@@ -190,21 +190,21 @@ void func_8003D730(int a, int b, int c, int d)
     D_8006A0DE = d;
 }
 
-/* Replaces D_8006A0E0 only while D_80069F0C is non-zero; returns the previous value. */
+/* Replaces CurrentFontWindow only while D_80069F0C is non-zero; returns the previous value. */
 // 0x8003D780
-u32 func_8003D780(u32 a)
+u32 SetCurrentFontWindowIfAllowed(u32 a)
 {
-    u32 old = D_8006A0E0;
+    u32 old = CurrentFontWindow;
 
     if (D_80069F0C != 0) {
-        D_8006A0E0 = a;
+        CurrentFontWindow = a;
     }
     return old;
 }
 
 /* Bit 0 set, bits 3 and 4 clear. */
 // 0x8003E8E8
-int func_8003E8E8(const u16 *flags)
+int IsListEntrySelectable(const u16 *flags)
 {
     u32 v = *flags;
 
@@ -215,36 +215,36 @@ int func_8003E8E8(const u16 *flags)
 }
 
 // 0x8003EC60
-void func_8003EC60(void)
+void ClearMenuStack(void)
 {
-    Menus_Depth = 0;
+    MenuDepth = 0;
 }
 
 /* Toggles bit 1. */
 // 0x8003EC6C
-void func_8003EC6C(u16 *p)
+void ToggleMenuFlag(u16 *p)
 {
     *p ^= 2;
 }
 
 /* Makes `menu` the only entry of the menu stack. */
 // 0x8003EC80
-void func_8003EC80(u32 menu)
+void SetOnlyMenu(u32 menu)
 {
-    Menus_Current = menu;
-    Menus_Stack[0] = menu;
-    Menus_Depth = 1;
+    CurrentMenu = menu;
+    MenuStack[0] = menu;
+    MenuDepth = 1;
 }
 
 // 0x8003EC9C
-u32 func_8003EC9C(void)
+u32 GetCurrentMenu(void)
 {
-    return Menus_Current;
+    return CurrentMenu;
 }
 
 /* Stores a new value, returns the old one. */
 // 0x8003FBE4
-u16 func_8003FBE4(int a)
+u16 ExchangeSoundOption(int a)
 {
     u16 old = D_800629A4;
 
@@ -253,44 +253,44 @@ u16 func_8003FBE4(int a)
 }
 
 // 0x80040120
-u16 func_80040120(void)
+u16 GetSoundVolumeSetting(void)
 {
     return D_80080870[0];
 }
 
 // 0x80040160
-u16 func_80040160(void)
+u16 GetMasterVolumeSetting(void)
 {
     return D_80080872[0];
 }
 
 // 0x80040368
-int func_80040368(int a)
+int GetEnvelopeLevelFromRate(int a)
 {
     return ((u16)a >> 2) + 0x320;
 }
 
 // 0x80041178
-u16 func_80041178(void)
+u16 GetReverbOption(void)
 {
     return D_800629A6;
 }
 
 // 0x80041188
-void func_80041188(int a)
+void SetReverbOption(int a)
 {
     D_800629A6 = a;
 }
 
 // 0x80041CDC
-void func_80041CDC(u16 *p)
+void ClearSoundSlot(u16 *p)
 {
     *p = 0xFFFF;
 }
 
 /* Adds D_8006A0FC to D_8006A0F4 when `a` is 1. */
 // 0x80042710
-void func_80042710(int a)
+void AdvanceXaPosition(int a)
 {
     if (a == 1) {
         D_8006A0F4 += D_8006A0FC;
@@ -298,7 +298,7 @@ void func_80042710(int a)
 }
 
 // 0x80042738
-void func_80042738(void)
+void ResetXaState(void)
 {
     D_8006A0F4 = -1;
     D_8006A0F8 = -1;
@@ -307,20 +307,20 @@ void func_80042738(void)
 }
 
 // 0x80043030
-u16 func_80043030(void)
+u16 GetMusicVolume(void)
 {
     return D_8006A0E8;
 }
 
 // 0x800433CC
-int func_800433CC(int a)
+int IsKnownPadType(int a)
 {
     return a == 4 || a == 7;
 }
 
 /* Resets the "none" markers of an object. */
 // 0x80043484
-void func_80043484(u8 *obj)
+void ResetPadMarkers(u8 *obj)
 {
     *(u16 *)(obj + 0x98) = 0xFFFF;
     *(u16 *)(obj + 0x9A) = 0xFFFF;
@@ -333,20 +333,20 @@ void func_80043484(u8 *obj)
 }
 
 // 0x80044460
-void func_80044460(void)
+void DisableStickAsDpad(void)
 {
     D_800629F8 = 0;
 }
 
 // 0x80044470
-void func_80044470(void)
+void EnableStickAsDpad(void)
 {
     D_800629F8 = 1;
 }
 
 /* Default values of a 5 byte record. */
 // 0x800445DC
-void func_800445DC(u8 *p)
+void SetDefaultNoteRecord(u8 *p)
 {
     p[1] = 0x7F;
     p[0] = 0;
@@ -356,107 +356,107 @@ void func_800445DC(u8 *p)
 }
 
 // 0x8004A720
-int func_8004A720(void)
+int IsScreenFxActive(void)
 {
-    return D_80069F3E >= 2;
+    return TransitionStarted >= 2;
 }
 
 // 0x8004A734
-u16 func_8004A734(void)
+u16 GetScreenFxState(void)
 {
-    return D_80069F3C;
+    return TransitionRunning;
 }
 
 // 0x8004B604
-void func_8004B604(u32 a)
+void SetScreenFxCallback(u32 a)
 {
     D_80069F48 = (void (*)(void))a;
 }
 
 // 0x8004B610
-void func_8004B610(void)
+void ClearScreenFxCallback(void)
 {
-    D_80069F40 = 0;
+    GradientEffectFlags = 0;
 }
 
 // 0x8004C484
-int func_8004C484(void)
+int GetDisplayDepthMode(void)
 {
-    return D_80083028.depth ? 3 : 2;
+    return MovieContext.depth ? 3 : 2;
 }
 
 // 0x8004CE78
-void func_8004CE78(int a)
+void SetLoadingProgress(int a)
 {
-    D_80061C86[0] = a;
+    LoadingTarget[0] = a;
 }
 
 // 0x8004D034
-void Asset_SetLoadFunc(u32 fn)
+void SetDebugOutputFunc(u32 fn)
 {
     D_8006A120 = fn;
 }
 
 // 0x8004D040
-void func_8004D040(u32 a)
+void SetDebugFlagWord(u32 a)
 {
     D_8006A12C = a;
 }
 
 // 0x8004D04C
-void func_8004D04C(u32 a)
+void SetHaltFunc(u32 a)
 {
     D_8006A130 = a;
 }
 
 // 0x8004D058
-void func_8004D058(u32 a)
+void SetPauseFunc(u32 a)
 {
     D_8006A134 = a;
 }
 
 // 0x8004D190
-void func_8004D190(int a)
+void SetDebugLineIndex(int a)
 {
     D_8006A128 = a & 0x3F;
 }
 
 // 0x8004D1A0
-int func_8004D1A0(void)
+int GetDebugMessageIndex(void)
 {
     return D_80069F94 & 0x3F;
 }
 
 // 0x8004DB24
-void func_8004DB24(Rect *rect)
+void MarkVramRecord(Rect *rect)
 {
     *(u32 *)((u8 *)rect + 0x20) = 6;
 }
 
 /* Post-increment counter. */
 // 0x8004E0F4
-u32 func_8004E0F4(void)
+u32 NextVramSerial(void)
 {
     return D_8006A138++;
 }
 
 // 0x8004E10C
-void func_8004E10C(u32 a)
+void SetVramOption(u32 a)
 {
     D_8006A138 = a;
 }
 
 // 0x8004E7B4
-u16 func_8004E7B4(int a)
+u16 SetAssetTraceFlag(int a)
 {
-    u16 old = D_80069FAA;
+    u16 old = AssetDebugFlags;
 
-    D_80069FAA = a;
+    AssetDebugFlags = a;
     return old;
 }
 
 // 0x8004E7C4
-u16 func_8004E7C4(int a)
+u16 SetAssetTraceFlag2(int a)
 {
     u16 old = D_80069FAC;
 
@@ -466,7 +466,7 @@ u16 func_8004E7C4(int a)
 
 /* Little-endian 32-bit value (bytes are read one by one, no alignment needed). */
 // 0x8004E864
-int func_8004E864(void *data)
+int ReadLittleEndianU32(void *data)
 {
     const u8 *p = (const u8 *)data;
 
@@ -475,14 +475,14 @@ int func_8004E864(void *data)
 
 /* Big-endian 32-bit value. */
 // 0x8004E890
-u32 Core_SwapUint(const u8 *p)
+u32 ReadBigEndianU32(const u8 *p)
 {
     return (p[0] << 24) + (p[1] << 16) + (p[2] << 8) + p[3];
 }
 
 /* Byte copy, forwards. */
 // 0x8004F190
-void Core_CopyTo(u8 *dst, const u8 *src, u32 n)
+void CopyBytes(u8 *dst, const u8 *src, u32 n)
 {
     while (n != 0) {
         *dst++ = *src++;
@@ -492,7 +492,7 @@ void Core_CopyTo(u8 *dst, const u8 *src, u32 n)
 
 /* memset */
 // 0x8004F1B8
-void func_8004F1B8(u8 *dst, u32 n, int value)
+void FillBytes(u8 *dst, u32 n, int value)
 {
     while (n != 0) {
         *dst++ = value;
@@ -501,7 +501,7 @@ void func_8004F1B8(u8 *dst, u32 n, int value)
 }
 
 // 0x8004F1D8
-void func_8004F1D8(u8 *dst, u32 n)
+void ClearBytes(u8 *dst, u32 n)
 {
     while (n != 0) {
         *dst++ = 0;
@@ -510,7 +510,7 @@ void func_8004F1D8(u8 *dst, u32 n)
 }
 
 // 0x8004F1F8
-u16 func_8004F1F8(int a)
+u16 SetMemoryFlags(int a)
 {
     u16 old = D_80069FE4;
 
@@ -520,7 +520,7 @@ u16 func_8004F1F8(int a)
 
 /* Sets each of the three words unless its argument is -1. */
 // 0x8004F2E8
-void func_8004F2E8(int a, int b, int c)
+void SetMemoryLimits(int a, int b, int c)
 {
     if (a != -1) {
         D_80069FD8 = a;
@@ -534,40 +534,40 @@ void func_8004F2E8(int a, int b, int c)
 }
 
 // 0x8004F854
-u16 func_8004F854(void)
+u16 NextMemorySerial(void)
 {
     return ++D_8006A154;
 }
 
 // 0x8004F8CC
-void func_8004F8CC(const u32 *src)
+void SetHeapParams(const u32 *src)
 {
     int i;
 
     for (i = 0; i < 6; i++) {
-        D_80084890[i] = src[i];
+        HeapParams[i] = src[i];
     }
 }
 
 // 0x80050094
-int func_80050094(void)
+int AssetNoOp(void)
 {
     return 0;
 }
 
 // 0x800502F0
-void func_800502F0(void)
+void EmptyCoreFunc(void)
 {
 }
 
 // 0x8005030C
-void GsSetNearClip(u32 z)
+void SetDefaultSlotBlockSize(u32 z)
 {
     D_800848B4[0] = z;
 }
 
 // 0x800506D0
-void func_800506D0(LCursor *c)
+void InitListCursor(LCursor *c)
 {
     c->head = NULL;
     c->unk4 = 0;
@@ -577,7 +577,7 @@ void func_800506D0(LCursor *c)
 
 /* Rewinds the cursor to the head; returns the head. */
 // 0x80050740
-LNode *func_80050740(LCursor *c)
+LNode *RewindListCursor(LCursor *c)
 {
     c->cur = c->head;
     return c->head;
@@ -585,7 +585,7 @@ LNode *func_80050740(LCursor *c)
 
 /* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
 // 0x80050758
-LNode *func_80050758(LCursor *c)
+LNode *AdvanceListCursor(LCursor *c)
 {
     if (c->cur != NULL) {
         c->cur = c->cur->next;
@@ -596,14 +596,14 @@ LNode *func_80050758(LCursor *c)
 
 /* ---- thin wrappers and a few more small functions ---- */
 extern char D_80022B28[];        /* config file name */
-extern const u32 D_80062C38[];   /* 6 words, see func_8004F8FC */
+extern const u32 D_80062C38[];   /* 6 words, see SetDefaultHeapParams */
 
 /* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
 typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
 typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
 
 // 0x800278FC
-void func_800278FC(ScrollObj *obj, ScrollOut *out)
+void GetScrollDelta(ScrollObj *obj, ScrollOut *out)
 {
     s32 whole = obj->pos / 256;
 
@@ -612,43 +612,43 @@ void func_800278FC(ScrollObj *obj, ScrollOut *out)
 }
 
 // 0x80026FAC
-void func_80026FAC(void)
+void AllocModelLists(void)
 {
-    D_80069D5C = Memory_Alloc(0x2000);
+    ModelIndexLists = AllocMemory(0x2000);
 }
 
 // 0x8002C10C
-int Debug_Load_Config(void)
+int LoadDebugConfig(void)
 {
     char buf[0x800];
 
     buf[0] = 0;
-    Core_Load_Config(D_80022B28, buf);
+    LoadConfigFile(D_80022B28, buf);
     return buf[0] != 0;
 }
 
 // 0x8002D650
-void Gte_SetScreenOffset(int x, int y)
+void SetScreenOffset(int x, int y)
 {
     SetGeomOffset((s16)x, (s16)y);
 }
 
 // 0x8002D67C
-void func_8002D67C(void)
+void SetDefaultScreenOffset(void)
 {
     SetGeomOffset(0xA0, 0x78);
 }
 
-/* Data word of the current level (its first instruction, the load of D_8006A0C0, used to show up as a separate 4 byte symbol). */
+/* Data word of the current level (its first instruction, the load of CurrentLevelId, used to show up as a separate 4 byte symbol). */
 // 0x80032214
-u32 Level_GetCurrentDataWord(void)
+u32 GetCurrentLevelDataWord(void)
 {
-    return Level_GetDataWord(D_8006A0C0);
+    return GetLevelDataWord(CurrentLevelId);
 }
 
 /* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
 // 0x8003971C
-u32 Model_AddEntryFunc(IList *list, int id, int arg)
+u32 AddModelListEntry(IList *list, int id, int arg)
 {
     void **entry = &list->entries[(u16)id];
 
@@ -660,14 +660,14 @@ u32 Model_AddEntryFunc(IList *list, int id, int arg)
 }
 
 // 0x8003F9F8
-s32 func_8003F9F8(u32 addr)
+s32 FreeSpuMemory(u32 addr)
 {
     return SpuFree(addr);
 }
 
 /* Reads a big-endian signed halfword through a byte cursor and advances it by 2. */
 // 0x80044554
-s16 func_80044554(const u8 **cursor)
+s16 ReadBigEndianS16(const u8 **cursor)
 {
     const u8 *p = *cursor;
 
@@ -676,13 +676,13 @@ s16 func_80044554(const u8 **cursor)
 }
 
 // 0x8004C4A8
-void *func_8004C4A8(u32 size)
+void *AllocMemory2(u32 size)
 {
-    return Memory_Alloc(size);
+    return AllocMemory(size);
 }
 
 // 0x8004E8BC
-void Core_CopyUint(const u8 *src, char *dst)
+void CopyFourBytes(const u8 *src, char *dst)
 {
     dst[0] = src[0];
     dst[1] = src[1];
@@ -692,36 +692,36 @@ void Core_CopyUint(const u8 *src, char *dst)
 }
 
 // 0x8004F8FC
-void func_8004F8FC(void)
+void SetDefaultHeapParams(void)
 {
-    func_8004F8CC(D_80062C38);
+    SetHeapParams(D_80062C38);
 }
 
 // 0x8004FC18
-void func_8004FC18(void)
+void InitCdLoader(void)
 {
-    CdLoad_State = 4;
+    CdLoadState = 4;
     CdInit();
     CdSetDebug(0);
 }
 
 // 0x80035D5C
-s16 Fsm_EffectDoneState(Fsm *f)
+s16 EffectDoneStateThunk(Fsm *f)
 {
-    return Fsm_EffectDone(f);
+    return EffectDoneState(f);
 }
 
 /* ---- functions that do not fit their slot with this GCC (linked into the overflow area, see reimpl_build.py) ---- */
 
 // 0x80027784
-int nAsset_Exist(int id)
+int NChunkExists(int id)
 {
-    return D_80070D20[(u16)id].data != 0;
+    return NChunkTable[(u16)id].data != 0;
 }
 
 /* Sets all 8 message usage counters to 3. */
 // 0x8002C81C
-void func_8002C81C(void)
+void ResetMessageUsage(void)
 {
     int i;
 
@@ -730,9 +730,9 @@ void func_8002C81C(void)
     }
 }
 
-/* Clears the three words that func_80032014 sets (start position and rotation of the level). */
+/* Clears the three words that StoreStartPos sets (start position and rotation of the level). */
 // 0x80031FF4
-void Level_ClearStartPos(void)
+void ClearPlayerStartPoint(void)
 {
     D_8007C878[0] = 0;
     D_8007C87C[0] = 0;
@@ -741,40 +741,40 @@ void Level_ClearStartPos(void)
 
 /* Maps bits 12..15 of a map cell to a byte through a table. */
 // 0x80032CCC
-int func_80032CCC(int cellArg)
+int MapCellTypeToByte(int cellArg)
 {
-    u32 cell = ((u32 *)D_80010000)[(s16)cellArg];
+    u32 cell = ((u32 *)OverlayLoadArea)[(s16)cellArg];
 
     return D_800234D8[(cell >> 12) & 0xF];
 }
 
 // 0x8003FBF8
-int func_8003FBF8(int i)
+int GetSoundEntryFlag2(int i)
 {
-    return (D_80080880[(u16)i].flags >> 2) & 1;
+    return (SoundBankEntries[(u16)i].flags >> 2) & 1;
 }
 
 // 0x8003FC1C
-s16 func_8003FC1C(int i)
+s16 GetSoundEntryVolume(int i)
 {
-    return D_80080880[(u16)i].vol;
+    return SoundBankEntries[(u16)i].vol;
 }
 
 // 0x8003FC38
-s16 func_8003FC38(int i)
+s16 GetSoundEntryPitch(int i)
 {
-    return D_80080880[(u16)i].pitch;
+    return SoundBankEntries[(u16)i].pitch;
 }
 
 // 0x800433B0
-u32 func_800433B0(int a)
+u32 GetPadLayoutEntry(int a)
 {
     return D_800629FC[(s16)a];
 }
 
 /* Marks the 12 byte header in front of `data` as cleaned (bit 0 of its first word) and remembers it. */
 // 0x8004F5FC
-void Asset_Clean_Data(void *data)
+void FreeMemory(void *data)
 {
     u32 *header;
 
@@ -783,21 +783,21 @@ void Asset_Clean_Data(void *data)
     }
     header = (u32 *)((u8 *)data - 0xC);
     *(u16 *)((u8 *)data - 8) = 0;
-    D_8006A150 = header;
+    HeapCursor = header;
     header[0] |= 1;
 }
 
-/* Frees the model index lists allocated by func_80026FAC. */
+/* Frees the model index lists allocated by AllocModelLists. */
 // 0x80026FD0
-void ModelLists_Free(void)
+void FreeModelLists(void)
 {
-    Asset_Clean_Data(D_80069D5C);
-    D_80069D5C = NULL;
+    FreeMemory(ModelIndexLists);
+    ModelIndexLists = NULL;
 }
 
 /* Master volume (both channels) of the SPU. */
 // 0x8003F3F0
-void func_8003F3F0(s16 volume)
+void SetSpuMasterVolume(s16 volume)
 {
     SpuCommonAttr attr;
 
@@ -809,7 +809,7 @@ void func_8003F3F0(s16 volume)
 
 /* CD audio volume (both channels) of the SPU. */
 // 0x8003F420
-void func_8003F420(s16 volume)
+void SetSpuCdVolume(s16 volume)
 {
     SpuCommonAttr attr;
 

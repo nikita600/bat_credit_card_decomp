@@ -25,7 +25,7 @@ static void copy_matrix(void *dst, const void *src)
  * on its own instead). A bone with no commands is a copy of its parent's matrix. The result of bone i is
  * written to bones[i]; bone 0 is combined with `out`. */
 // 0x80029ABC
-void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones)
+void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones)
 {
     Matrix a, b, c;
     s16 rot[3];
@@ -48,8 +48,8 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
         int ncmd;
 
         if (i == 0) {
-            func_8002940C(&a);
-            func_8002940C(&c);
+            SetIdentityMatrix(&a);
+            SetIdentityMatrix(&c);
             cmd = (u8 *)hdr + 9;
             ncmd = hdr->ncmd;
         } else {
@@ -58,7 +58,7 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
                 copy_matrix(dst, (u8 *)bones + (bone->parent << 5) + 0x20);
                 continue;
             }
-            func_80029830((Matrix *)((u8 *)bones + (bone->parent << 5) + 0x20), &bone->local, &a);
+            MultiplyMatricesGte((Matrix *)((u8 *)bones + (bone->parent << 5) + 0x20), &bone->local, &a);
             cmd = bone->cmds;
         }
 
@@ -67,34 +67,34 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
 
             switch (*cmd) {
             case 0:
-                func_8002940C(&b);
+                SetIdentityMatrix(&b);
                 b.t[0] = TRACK_MOVE(track, chan);
                 combine = i;
                 break;
             case 1:
-                func_8002940C(&b);
+                SetIdentityMatrix(&b);
                 b.t[1] = TRACK_MOVE(track, chan);
                 combine = i;
                 break;
             case 2:
-                func_8002940C(&b);
+                SetIdentityMatrix(&b);
                 b.t[2] = TRACK_MOVE(track, chan);
                 combine = i;
                 break;
             case 3:
-                func_80029448(TRACK_ANGLE(track, chan), &b);
+                BuildRotationMatrixX(TRACK_ANGLE(track, chan), &b);
                 break;
             case 4:
-                func_800294C0(TRACK_ANGLE(track, chan), &b);
+                BuildRotationMatrixY(TRACK_ANGLE(track, chan), &b);
                 break;
             case 5:
-                func_80029538(TRACK_ANGLE(track, chan), &b);
+                BuildRotationMatrixZ(TRACK_ANGLE(track, chan), &b);
                 break;
             case 6:
-                func_80029750(TRACK_MOVE(track, chan), (u8 *)hdr + 0x50 * i + 0x48, &b);
+                BuildSymmetricMatrix(TRACK_MOVE(track, chan), (u8 *)hdr + 0x50 * i + 0x48, &b);
                 break;
             case 7:
-                func_8002940C(&b);
+                SetIdentityMatrix(&b);
                 b.t[0] = TRACK_MOVE(track, chan);
                 NEXT_TRACK(track);
                 b.t[1] = TRACK_MOVE(track, chan);
@@ -103,7 +103,7 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
                 combine = i;
                 break;
             case 8:
-                func_8002940C(&b);
+                SetIdentityMatrix(&b);
                 b.t[2] = TRACK_MOVE(track, chan);
                 NEXT_TRACK(track);
                 b.t[1] = TRACK_MOVE(track, chan);
@@ -117,7 +117,7 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
                 rot[1] = (s16)TRACK_SUM(track, chan) >> 4;
                 NEXT_TRACK(track);
                 rot[2] = (s16)TRACK_SUM(track, chan) >> 4;
-                func_8002E494(rot, &b);
+                BuildRotationMatrix(rot, &b);
                 b.t[0] = 0;
                 b.t[1] = 0;
                 b.t[2] = 0;
@@ -130,7 +130,7 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
                 r1 = TRACK_ANGLE(track, chan);
                 NEXT_TRACK(track);
                 r2 = TRACK_ANGLE(track, chan);
-                func_800295B0(r2, r1, r0, &b);
+                BuildRotationMatrixXYZ(r2, r1, r0, &b);
                 break;
             }
             default:
@@ -138,7 +138,7 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
             }
 
             if (combine) {
-                func_80029830(&a, &b, &a);
+                MultiplyMatricesGte(&a, &b, &a);
             } else {
                 copy_matrix(&c, &b);
             }
@@ -148,7 +148,7 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
         }
 
         if (i != 0) {
-            func_80029830(&a, &bone->after, dst);
+            MultiplyMatricesGte(&a, &bone->after, dst);
         } else {
             if (D_80069D76 == 1) {
                 u32 t0 = c.t[0];
@@ -159,8 +159,8 @@ void func_80029ABC(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Mat
                 D_8006A040 = t0;
                 D_8006A044 = t2;
             }
-            func_80029830(out, &c, &b);
-            func_80029830(&b, &a, dst);
+            MultiplyMatricesGte(out, &c, &b);
+            MultiplyMatricesGte(&b, &a, dst);
         }
     }
 }

@@ -4,33 +4,33 @@
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
  * or operator makes the test fail). The setups are in tools/difftest_setups.py. What the tests rely on:
- *  - func_8002E210 is called with 0 <= a <= b and b != 0 (the original traps on a zero divisor, this code does not).
- *  - func_8002E274 compares the magnitudes unsigned, as the original does (sltu); this only matters for INT_MIN.
- *  - func_8002E494 writes only the 9 halfwords of the matrix; the pad and t[] stay as they were.
- *  - func_8002DF6C / func_8002DFE4 are tested through the trace of func_8002E494 and ApplyMatrix (stubs that fill
+ *  - LookupArctan is called with 0 <= a <= b and b != 0 (the original traps on a zero divisor, this code does not).
+ *  - GetVectorAngle compares the magnitudes unsigned, as the original does (sltu); this only matters for INT_MIN.
+ *  - BuildRotationMatrix writes only the 9 halfwords of the matrix; the pad and t[] stay as they were.
+ *  - RotateVectorByAngles / RotateVectorByAnglesAdd are tested through the trace of BuildRotationMatrix and ApplyMatrix (stubs that fill
  *    the matrix and the result vector).
  *
  * TODO(integrate):
  *  1. include/game.h: move the declarations from the "local to text_8002DBF0.c" section into game.h and delete
- *     them here (func_8002E494 is already declared there; keep that prototype).
+ *     them here (BuildRotationMatrix is already declared there; keep that prototype).
  *  2. symbol_addrs.txt: the purposes below are guesses from the code, rename only when sure, then re-run splat:
- *      func_8002DBF0 free the pointers of both display buffers   func_8002DC98 GPU/GTE initialisation
- *      func_8002DDE8 2D octagonal distance of two numbers        func_8002DE2C 2D (x, z) distance of two Vec3
- *      func_8002DE88 3D distance approximation                   func_8002E080 exact (x, z) distance, scaled
- *      func_8002E134 exact 3D distance with early out            func_8002E210 arctangent table lookup
- *      func_8002E274 angle of a vector (4096 per turn)           func_8002E3B4 angle from b to a in the x/z plane
- *      func_8002E3EC signed shortest difference of two angles    func_8002E420 distance of two SVECTORs
- *      func_8002E494 Euler angles -> MATRIX                      func_8002E6AC angle -> 8-way direction (0..6)
- *      func_8002E6E8 byte table lookup, 0xFF out of range        func_8002E73C normalise and clamp to +-0x1000
- *      func_8002E7E0 same, returns the length
+ *      FreeDisplayBuffers free the pointers of both display buffers   InitGraphicsSystem GPU/GTE initialisation
+ *      ApproxDistance2D 2D octagonal distance of two numbers        ApproxDistanceXZ 2D (x, z) distance of two Vec3
+ *      ApproxDistance3D 3D distance approximation                   GetDistanceXZ exact (x, z) distance, scaled
+ *      GetDistance3D exact 3D distance with early out            LookupArctan arctangent table lookup
+ *      GetVectorAngle angle of a vector (4096 per turn)           GetDirectionAngleXZ angle from b to a in the x/z plane
+ *      GetAngleDifference signed shortest difference of two angles    GetSVectorDistance distance of two SVECTORs
+ *      BuildRotationMatrix Euler angles -> MATRIX                      AngleToDirectionNumber angle -> 8-way direction (0..6)
+ *      LookupDirectionByte byte table lookup, 0xFF out of range        NormalizeAndClampVector normalise and clamp to +-0x1000
+ *      NormalizeVectorExact same, returns the length
  */
 
 /* ---- local to text_8002DBF0.c (move to game.h, see above) ---- */
 extern void *D_8007210C[];       /* 8 pointers per display buffer; the second buffer's list is 0xB8 bytes further */
-extern s16 D_80062C50[];         /* sine table, 4096 entries (outside gp range) */
+extern s16 SineTable[];         /* sine table, 4096 entries (outside gp range) */
 extern s16 D_80064C50[];         /* arctangent table (outside gp range) */
 
-void Core_CopyTo(void *dst, const void *src, u32 size);
+void CopyBytes(void *dst, const void *src, u32 size);
 s32 SquareRoot0(s32 v);
 s32 VectorNormal(Vec3 *in, Vec3 *out);
 void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);   /* out = m * in */
@@ -40,40 +40,40 @@ int ResetGraph(int mode);
 void SetGraphDebug(int level);
 void SetGeomOffset(int x, int y);
 void SetGeomScreen(int h);
-void func_8004F148(void);
+void StartFrameTimer(void);
 int SetVideoMode(int mode);
 void SetFarColor(int r, int g, int b);
 void SetBackColor(int r, int g, int b);
 void SetFogNearFar(int near, int far, int scr);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
-#define SIN(a) D_80062C50[(a) & 0xFFF]
-#define COS(a) D_80062C50[((a) + 0x400) & 0xFFF]
+#define SIN(a) SineTable[(a) & 0xFFF]
+#define COS(a) SineTable[((a) + 0x400) & 0xFFF]
 
-/* Frees the 8 pointers of each display buffer and lets func_8004E60C handle both buffers. */
+/* Frees the 8 pointers of each display buffer and lets ReleaseVramEntry handle both buffers. */
 // 0x8002DBF0
-void func_8002DBF0(void)
+void FreeDisplayBuffers(void)
 {
     void **second = (void **)((u8 *)D_8007210C + 0xB8);
     int i;
 
     for (i = 0; i < 8; i++) {
         if (D_8007210C[i] != NULL) {
-            Asset_Clean_Data(D_8007210C[i]);
+            FreeMemory(D_8007210C[i]);
             D_8007210C[i] = NULL;
         }
         if (second[i] != NULL) {
-            Asset_Clean_Data(second[i]);
+            FreeMemory(second[i]);
             second[i] = NULL;
         }
     }
-    func_8004E60C(D_800720E8);
-    func_8004E60C((u8 *)D_800720E8 + 0xB8);
+    ReleaseVramEntry(DrawBufferRects);
+    ReleaseVramEntry((u8 *)DrawBufferRects + 0xB8);
 }
 
 /* Initialises the GPU and the GTE and clears the whole frame buffer (1024 x 512). */
 // 0x8002DC98
-void func_8002DC98(void)
+void InitGraphicsSystem(void)
 {
     Rect r;
 
@@ -83,7 +83,7 @@ void func_8002DC98(void)
     SetGraphDebug(0);
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x100);
-    func_8004F148();
+    StartFrameTimer();
     SetVideoMode(0);
     SetFarColor(0, 0, 0);
     SetBackColor(0, 0, 0);
@@ -98,18 +98,18 @@ void func_8002DC98(void)
 
 /* Copies `a` to `b`, or `b` to `a` when `swap` (low 16 bits) is non-zero. */
 // 0x8002DD58
-void func_8002DD58(void *a, void *b, u32 size, u32 swap)
+void CopyBuffer(void *a, void *b, u32 size, u32 swap)
 {
     if ((u16)swap != 0) {
-        Core_CopyTo(b, a, size);
+        CopyBytes(b, a, size);
     } else {
-        Core_CopyTo(a, b, size);
+        CopyBytes(a, b, size);
     }
 }
 
 /* Chunk handler: remembers the data pointer in the second word of the request. */
 // 0x8002DD94
-int func_8002DD94(const u8 *data, const char *id, u32 size, u32 arg)
+int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     ((const u8 **)arg)[1] = data;
     return 0;
@@ -117,23 +117,23 @@ int func_8002DD94(const u8 *data, const char *id, u32 size, u32 arg)
 
 /* Chunk handler: remembers the data pointer in the first word of the request. */
 // 0x8002DDA0
-int func_8002DDA0(const u8 *data, const char *id, u32 size, u32 arg)
+int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     ((const u8 **)arg)[0] = data;
     return 0;
 }
 
-/* Sets the buffer address of the entry and loads it; returns the buffer, or 0 when Asset_Load reports non-zero. */
+/* Sets the buffer address of the entry and loads it; returns the buffer, or 0 when LoadAsset reports non-zero. */
 // 0x8002DDAC
-u32 func_8002DDAC(AssetEntry *entry, u32 buffer)
+u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
 {
     entry->buffer = buffer;
-    return Asset_Load(entry) ? 0 : buffer;
+    return LoadAsset(entry) ? 0 : buffer;
 }
 
 /* Octagonal distance approximation: larger + smaller / 2. */
 // 0x8002DDE8
-s32 func_8002DDE8(s32 a, s32 b)
+s32 ApproxDistance2D(s32 a, s32 b)
 {
     a = ABS(a);
     b = ABS(b);
@@ -145,7 +145,7 @@ s32 func_8002DDE8(s32 a, s32 b)
 
 /* Same in the x/z plane of two vectors. */
 // 0x8002DE2C
-s32 func_8002DE2C(const Vec3 *a, const Vec3 *b)
+s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b)
 {
     s32 dx = a->x - b->x;
     s32 dz;
@@ -161,7 +161,7 @@ s32 func_8002DE2C(const Vec3 *a, const Vec3 *b)
 
 /* 3D approximation: largest + (middle + smallest / 2) / 2 of the absolute differences. */
 // 0x8002DE88
-s32 func_8002DE88(const Vec3 *a, const Vec3 *b)
+s32 ApproxDistance3D(const Vec3 *a, const Vec3 *b)
 {
     s32 dx = a->x - b->x;
     s32 dy = a->y - b->y;
@@ -207,12 +207,12 @@ s32 func_8002DE88(const Vec3 *a, const Vec3 *b)
 
 /* Rotates the SVECTOR `in` by the Euler angles `rot` and stores the result as halfwords. */
 // 0x8002DF6C
-void func_8002DF6C(const void *rot, const s16 *in, s16 *out)
+void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out)
 {
     Matrix m;
     Vec3 v;
 
-    func_8002E494(rot, &m);
+    BuildRotationMatrix(rot, &m);
     ApplyMatrix(&m, in, &v);
     out[0] = v.x;
     out[1] = v.y;
@@ -221,12 +221,12 @@ void func_8002DF6C(const void *rot, const s16 *in, s16 *out)
 
 /* Rotates the SVECTOR `in` by the Euler angles `rot` and adds `base`: out = base + R * in. */
 // 0x8002DFE4
-void func_8002DFE4(const void *rot, const s16 *in, const Vec3 *base, Vec3 *out)
+void RotateVectorByAnglesAdd(const void *rot, const s16 *in, const Vec3 *base, Vec3 *out)
 {
     Matrix m;
     Vec3 v;
 
-    func_8002E494(rot, &m);
+    BuildRotationMatrix(rot, &m);
     ApplyMatrix(&m, in, &v);
     out->x = base->x + v.x;
     out->y = base->y + v.y;
@@ -235,7 +235,7 @@ void func_8002DFE4(const void *rot, const s16 *in, const Vec3 *base, Vec3 *out)
 
 /* Distance in the x/z plane. The differences are halved until |dx| + |dz| fits 16 bits, the root is shifted back. */
 // 0x8002E080
-s32 func_8002E080(const Vec3 *a, const Vec3 *b)
+s32 GetDistanceXZ(const Vec3 *a, const Vec3 *b)
 {
     s32 dx = a->x - b->x;
     s32 dz = a->z - b->z;
@@ -263,7 +263,7 @@ s32 func_8002E080(const Vec3 *a, const Vec3 *b)
 /* 3D distance. When one component differs by more than 0x4000 the result is 0x4000. `delta` (may be NULL)
  * receives the absolute differences. */
 // 0x8002E134
-s32 func_8002E134(const Vec3 *a, const Vec3 *b, Vec3 *delta)
+s32 GetDistance3D(const Vec3 *a, const Vec3 *b, Vec3 *delta)
 {
     s32 t;
     u32 dx, dy, dz, max;
@@ -291,14 +291,14 @@ s32 func_8002E134(const Vec3 *a, const Vec3 *b, Vec3 *delta)
 
 /* Arctangent table lookup for a / b (a <= b, b != 0): D_80064C50[724 * a / b]. */
 // 0x8002E210
-s32 func_8002E210(s32 a, s32 b)
+s32 LookupArctan(s32 a, s32 b)
 {
     return D_80064C50[(a * 724) / b];
 }
 
 /* Angle (4096 per turn) of the vector (x, z): z < 0 gives 0, x < 0 gives 0x400, z > 0 gives 0x800, x > 0 gives 0xC00. */
 // 0x8002E274
-s16 func_8002E274(int x, int z)
+s16 GetVectorAngle(int x, int z)
 {
     /* unsigned: the original compares the magnitudes with sltu (matters only for INT_MIN) */
     u32 ax = x < 0 ? -(u32)x : (u32)x;
@@ -317,38 +317,38 @@ s16 func_8002E274(int x, int z)
     if (z < 0) {
         if (x < 0) {
             if (az < ax) {
-                return 0x400 - func_8002E210(az, ax);
+                return 0x400 - LookupArctan(az, ax);
             }
-            return func_8002E210(ax, az);
+            return LookupArctan(ax, az);
         }
         if (az < ax) {
-            return 0xC00 + func_8002E210(az, ax);
+            return 0xC00 + LookupArctan(az, ax);
         }
-        return 0x1000 - func_8002E210(ax, az);
+        return 0x1000 - LookupArctan(ax, az);
     }
     if (x < 0) {
         if (az < ax) {
-            return 0x400 + func_8002E210(az, ax);
+            return 0x400 + LookupArctan(az, ax);
         }
-        return 0x800 - func_8002E210(ax, az);
+        return 0x800 - LookupArctan(ax, az);
     }
     if (az < ax) {
-        return 0xC00 - func_8002E210(az, ax);
+        return 0xC00 - LookupArctan(az, ax);
     }
-    t = func_8002E210(ax, az);
+    t = LookupArctan(ax, az);
     return 0x800 + t;
 }
 
 /* Angle of the direction from `b` to `a` in the x/z plane. */
 // 0x8002E3B4
-s32 func_8002E3B4(const Vec3 *a, const Vec3 *b)
+s32 GetDirectionAngleXZ(const Vec3 *a, const Vec3 *b)
 {
-    return (s16)func_8002E274(a->x - b->x, a->z - b->z);
+    return (s16)GetVectorAngle(a->x - b->x, a->z - b->z);
 }
 
 /* Signed shortest difference of two angles (4096 per turn), to - from. */
 // 0x8002E3EC
-s16 func_8002E3EC(int from, int to)
+s16 GetAngleDifference(int from, int to)
 {
     u32 fwd = (to - from) & 0xFFF;
     u32 back = (from - to) & 0xFFF;
@@ -361,7 +361,7 @@ s16 func_8002E3EC(int from, int to)
 
 /* Distance of two SVECTORs; the (truncated) difference is stored in `diff`. */
 // 0x8002E420
-s16 func_8002E420(const s16 *a, const s16 *b, s16 *diff)
+s16 GetSVectorDistance(const s16 *a, const s16 *b, s16 *diff)
 {
     s32 sq = 0;
     int i;
@@ -375,7 +375,7 @@ s16 func_8002E420(const s16 *a, const s16 *b, s16 *diff)
 
 /* Builds the rotation matrix of the Euler angles rot[0..2] (4096 per turn, fixed point 1.12). */
 // 0x8002E494
-void func_8002E494(const void *rotp, void *matp)
+void BuildRotationMatrix(const void *rotp, void *matp)
 {
     const s16 *rot = rotp;
     s16 *m = matp;
@@ -398,7 +398,7 @@ void func_8002E494(const void *rotp, void *matp)
 
 /* Angle (as a short) to a direction number: 0 below 0x200, 6, 4, 2 for the next three quarter turns of 0x400, then 0. */
 // 0x8002E6AC
-int func_8002E6AC(int angle)
+int AngleToDirectionNumber(int angle)
 {
     angle = (s16)angle;
     if (angle < 0x200) {
@@ -415,7 +415,7 @@ int func_8002E6AC(int angle)
 
 /* Byte table lookup (8 bytes at D_80069E00); 0xFF when the index (low 8 bits) is 8 or more. */
 // 0x8002E6E8
-u8 func_8002E6E8(u32 index)
+u8 LookupDirectionByte(u32 index)
 {
     extern const u8 D_80069E00[];
 
@@ -428,7 +428,7 @@ u8 func_8002E6E8(u32 index)
 
 /* Normalises the vector (PsyQ VectorNormal) and clamps every component to +-0x1000. */
 // 0x8002E73C
-void func_8002E73C(Vec3 *v)
+void NormalizeAndClampVector(Vec3 *v)
 {
     VectorNormal(v, v);
     if (v->x > 0x1000 || v->x < -0x1000) v->x = v->x > 0x1000 ? 0x1000 : -0x1000;
@@ -439,7 +439,7 @@ void func_8002E73C(Vec3 *v)
 /* Normalises the vector to 1.12 fixed point with an exact length, clamps to +-0x1000, returns the length.
  * A zero length leaves the vector alone. */
 // 0x8002E7E0
-s32 func_8002E7E0(Vec3 *v)
+s32 NormalizeVectorExact(Vec3 *v)
 {
     s32 len = SquareRoot0(v->x * v->x + v->y * v->y + v->z * v->z);
 
@@ -472,7 +472,7 @@ s32 func_8002E7E0(Vec3 *v)
 
 /* Chunk handler: uploads the data to the video memory rectangle stored at arg + 0x18. */
 // 0x8002E980
-int MTP_Handler(const u8 *data, const char *id, u32 size, u32 arg)
+int MTPChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     LoadImage(*(Rect **)(arg + 0x18), (void *)data);
     return 0;

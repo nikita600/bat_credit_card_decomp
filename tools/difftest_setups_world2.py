@@ -30,22 +30,22 @@ def _queue(ctx, n, classes=(0x1400, 0x1600, 0x1500, 0x1800), states=(0, 3, 1, 5)
 
 
 def variant_type(ctx):
-    """func_80032CFC(type) / func_80032DB4(type): area variant 0..3."""
+    """GetAreaSpawnKind(type) / SetSceneSpawnKind(type): area variant 0..3."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
     ctx.args[0] = rng.choice([0, 0x1A, 0x10, 0x11, 1, 0x1D, rng.getrandbits(16)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
-    ctx.rets['func_80032CFC'] = lambda m: m.rng.choice([0, 0x10, 0x11, 0x1D, 0x1A, m.rng.getrandbits(16)])
+    ctx.rets['GetAreaSpawnKind'] = lambda m: m.rng.choice([0, 0x10, 0x11, 0x1D, 0x1A, m.rng.getrandbits(16)])
 
 
 def set_area(ctx):
-    """func_80032DDC(type)."""
+    """ChangeSpawnKindWithFade(type)."""
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 1, 0x1A, rng.getrandbits(32)])
-    ctx.rets['func_8004A734'] = lambda m: m.rng.choice([2, 2, 0, 1, 3, 0x10002])
+    ctx.rets['GetScreenFxState'] = lambda m: m.rng.choice([2, 2, 0, 1, 3, 0x10002])
 
 
 def msg_store(ctx):
-    """func_80032E28(msg, slot): slot request with the object pointer at 0x10."""
+    """HandleSetTableByteMessage(msg, slot): slot request with the object pointer at 0x10."""
     rng = ctx.rng
     msg, obj, req, slot = ctx.scratch(8), ctx.scratch(0x700), ctx.scratch(0x40), ctx.scratch(0x40)
     for i in range(8):
@@ -56,24 +56,24 @@ def msg_store(ctx):
 
 
 def msg_load(ctx):
-    """func_80032E68(msg)."""
+    """HandleRequestMapSlotMessage(msg)."""
     rng = ctx.rng
     msg, slot, req = ctx.scratch(8), ctx.scratch(0x40), ctx.scratch(0x40)
     for i in range(4):
         ctx.w8(msg + i, rng.getrandbits(8))
     ctx.w32(slot + 0x38, req)
     _queue(ctx, rng.randrange(0, 3))
-    ctx.rets['func_8002F0A8'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['StartMapLoad'] = lambda m: 0 if m.rng.random() < 0.3 else slot
     ctx.args[0] = msg
 
 
 def queue_plain(ctx):
-    """func_80032EE0(): queue of 0..7 slots."""
+    """CountQueuedLoadSlots(): queue of 0..7 slots."""
     _queue(ctx, ctx.rng.randrange(0, 8))
 
 
 def around_player(ctx):
-    """func_80032F4C(level) / func_800330EC(level): player position and cell index (negative: low RAM)."""
+    """DrawLoaderDebugInfo(level) / DrawCellWordDebug(level): player position and cell index (negative: low RAM)."""
     rng = ctx.rng
     lv = ctx.scratch(0x60)
     pick = lambda: (rng.choice([0, 1, 4, 5, 0x3B, 0x3C, 0x3F, rng.getrandbits(6)]) << 9) | rng.getrandbits(9) | (rng.getrandbits(8) << 15)
@@ -83,21 +83,21 @@ def around_player(ctx):
     ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x400, 0xFFFFFFFF, rng.getrandbits(32)]))
     for i in range(0x700):
         ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, rng.choice([0, 1 << 20, rng.getrandbits(32)]))
-    ctx.rets['func_80032EE0'] = lambda m: m.rng.choice([0, 1, 3, 4, 5, 9])
+    ctx.rets['CountQueuedLoadSlots'] = lambda m: m.rng.choice([0, 1, 3, 4, 5, 9])
     ctx.args[0] = lv
 
 
 def scene_ptr(ctx):
-    """func_800331D0(): scene kind and scene object."""
+    """DrawLevelDebugInfo(): scene kind and scene object."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x10, 0x11, 0x12, 0xF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 0xF, rng.getrandbits(8)]))
     scene = ctx.scratch(0x40)
     ctx.w32(scene + 0x38, ctx.scratch(0x60))
-    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene]))
+    ctx.w32(ctx.sym['CurrentScene'], rng.choice([0, scene, scene]))
 
 
 def slot_find(ctx):
-    """func_80033224(key, class, &out): queue of slots with key bytes in the request."""
+    """FindQueuedSlotForUnit(key, class, &out): queue of slots with key bytes in the request."""
     rng = ctx.rng
     _queue(ctx, rng.randrange(0, 6))
     ctx.args[0] = rng.choice([0, 1, 2, 5, 0xF, 0xFF, -1, rng.getrandbits(32)]) & 0xFFFFFFFF
@@ -106,7 +106,7 @@ def slot_find(ctx):
 
 
 def slot_cancel(ctx):
-    """func_80033300(keep): NULL-terminated array of some of the queued slots."""
+    """UnloadUnusedSlots(keep): NULL-terminated array of some of the queued slots."""
     rng = ctx.rng
     q, slots = _queue(ctx, rng.randrange(0, 6), states=(0, 3, 0, 3, 1, 5))
     keep = ctx.scratch(0x30)
@@ -115,20 +115,20 @@ def slot_cancel(ctx):
         ctx.w32(keep + 4 * i, s)
     ctx.w32(keep + 4 * len(mine), 0)
     ctx.args[0] = keep
-    ctx.rets['func_8003027C'] = lambda m: 0
+    ctx.rets['ReleaseMapObject'] = lambda m: 0
 
 
 def cell_load(ctx):
-    """func_80033454(cell, queue): the map world around a cell with negative index."""
+    """StartLoadingAroundCell(cell, queue): the map world around a cell with negative index."""
     rng = ctx.rng
     ctxs, slot, req = _world(ctx)
     ctx.args[0] = (-rng.randrange(0x100, 0x300)) & 0xFFFFFFFF
     ctx.args[1] = rng.getrandbits(32)
-    ctx.rets['func_8003178C'] = lambda m: m.rng.choice([0, 0, slot])
+    ctx.rets['StartCellLoad'] = lambda m: m.rng.choice([0, 0, slot])
 
 
 def pos_lookup(ctx):
-    """func_80033758 / func_800337C8 (x, z) and func_80033864 (msg, x, z)."""
+    """GetMapObjectAtPos / GetObjectRecordAtPos (x, z) and GetObjectTableByteForMessage (msg, x, z)."""
     rng = ctx.rng
     _world(ctx)
     n = len(ctx.args)
@@ -139,8 +139,8 @@ def pos_lookup(ctx):
     for i in range(0x700):
         ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, (rng.getrandbits(28) << 4) | rng.choice([0, 1, 2, 7, 0xE, 0xF, 0xF, rng.getrandbits(4)]))
     ctx.args[n - 2], ctx.args[n - 1] = x, z
-    objs = ctx.sym['D_800791D8']
-    ctx.rets['func_80033758'] = lambda m: m.rng.choice([0, objs, objs + 0x6A8 * 3])
+    objs = ctx.sym['WorldObjects']
+    ctx.rets['GetMapObjectAtPos'] = lambda m: m.rng.choice([0, objs, objs + 0x6A8 * 3])
     if n == 3:
         msg = ctx.scratch(8)
         for i in range(4):
@@ -168,18 +168,18 @@ KINDS = [0xE, 0x8E, 0x4E, 0xCE, 0xF, 0x8F, 0x4F, 0xCF, 0xD, 0x8D, 0x4D, 0xCD, 0x
 
 
 def msg_height(ctx):
-    """func_800338DC(msg, x, z): the kind comes from func_80033864."""
+    """GetMessageVerticalOffset(msg, x, z): the kind comes from GetObjectTableByteForMessage."""
     rng = ctx.rng
     ctx.args[0] = 0 if rng.random() < 0.05 else _msg(ctx)
     ctx.args[1] = rng.choice([0, 0x100, 0x101, 0x1FF, 0x200, rng.getrandbits(32), rng.getrandbits(9)])
     ctx.args[2] = rng.choice([0, 0x100, 0x101, 0x1FF, 0x200, rng.getrandbits(32), rng.getrandbits(9)])
     ctx.w8(ctx.sym['D_800D28B8'], rng.getrandbits(8))
-    ctx.rets['func_80033864'] = lambda m: m.rng.choice(KINDS) | (m.rng.getrandbits(24) << 8 if m.rng.random() < 0.3 else 0)
-    ctx.rets['func_800AA468'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m: m.rng.choice(KINDS) | (m.rng.getrandbits(24) << 8 if m.rng.random() < 0.3 else 0)
+    ctx.rets['GetBlockFloorHeight'] = lambda m: m.rng.getrandbits(32)
 
 
 def msg_height2(ctx):
-    """func_80033ACC(msg, x, z)."""
+    """GetMessageTargetHeight(msg, x, z)."""
     rng = ctx.rng
     msg_height(ctx)
     if len(ctx.args) == 3 and rng.random() < 0.7:
@@ -189,18 +189,18 @@ def msg_height2(ctx):
     ctx.w32(req + 0x38, inner)
     ctx.w16(inner + 0x1E, rng.getrandbits(16))
     ctx.w16(slot + 0x36, rng.choice([0x1A00, 0x1A00, 0x1400, 0x1B00]) | rng.getrandbits(8))
-    obj = ctx.sym['D_800791D8']
-    ctx.rets['func_800338DC'] = lambda m: m.rng.choice([0, 5, 0x100, -7 & 0xFFFFFFFF, m.rng.getrandbits(32)])
-    ctx.rets['func_80033758'] = lambda m: m.rng.choice([0, obj, obj + 0x6A8])
+    obj = ctx.sym['WorldObjects']
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.choice([0, 5, 0x100, -7 & 0xFFFFFFFF, m.rng.getrandbits(32)])
+    ctx.rets['GetMapObjectAtPos'] = lambda m: m.rng.choice([0, obj, obj + 0x6A8])
     ctx.rets['func_800C9730'] = lambda m: m.rng.choice([0, slot, slot])
 
 
 def msg_offset(ctx):
-    """func_80033B94(msg)."""
+    """GetMessageOffset(msg)."""
     rng = ctx.rng
     ctx.args[0] = 0 if rng.random() < 0.1 else _msg(ctx, rng.choice([0, 8, 1, 9]))
     ctx.w8(ctx.args[0] + 5 if ctx.args[0] else 0x80078000, rng.choice([0, 0, 1, 0xFF, rng.getrandbits(8)]))
-    ctx.rets['func_800AA4FC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetBlockCeilingHeight'] = lambda m: m.rng.getrandbits(32)
 
 
 SLOPES = [1, 0x41, 0x81, 0xC1, 2, 3, 0x22, 0x23, 0x42, 0x43, 0x62, 0x63, 0xC2, 0xC3, 0xE2, 0xE3, 0x82, 0x83, 0xA2, 0xA3,
@@ -208,14 +208,14 @@ SLOPES = [1, 0x41, 0x81, 0xC1, 2, 3, 0x22, 0x23, 0x42, 0x43, 0x62, 0x63, 0xC2, 0
 
 
 def slope(ctx):
-    """func_80033BEC(rec, x, z): kinds from func_80033864; positions with all kinds of low bits."""
+    """GetCellSlopeByZ(rec, x, z): kinds from GetObjectTableByteForMessage; positions with all kinds of low bits."""
     rng = ctx.rng
     rec = ctx.scratch(8)
     ctx.args[0] = rng.choice([0, rec])
     for k in (1, 2):
         ctx.args[k] = rng.choice([0, 0x1FF, 0x200, 0x100, rng.getrandbits(32), rng.getrandbits(9), rng.getrandbits(9) | (rng.getrandbits(8) << 9)])
-    ctx.rets['func_80033864'] = lambda m: m.rng.choice(SLOPES) | (m.rng.getrandbits(24) << 8 if m.rng.random() < 0.3 else 0)
-    ctx.rets['func_800337C8'] = lambda m: rec
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m: m.rng.choice(SLOPES) | (m.rng.getrandbits(24) << 8 if m.rng.random() < 0.3 else 0)
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: rec
 
 
 ALLKINDS = [0x0A, 0x2A, 0x4A, 0x6A, 0x8A, 0xAA, 0xCA, 0xEA, 0x10, 0x11, 0x50, 0x51, 0x90, 0x91, 0xD0, 0xD1, 0x30, 0x70, 0xB0,
@@ -228,7 +228,7 @@ def _kind(m):
 
 
 def slope_step(ctx):
-    """func_80034B74(rec, pos, out)."""
+    """GetSlopeStepVector(rec, pos, out)."""
     rng = ctx.rng
     pos, out = ctx.scratch(16), ctx.scratch(8)
     ctx.w32(pos, rng.getrandbits(32))
@@ -236,11 +236,11 @@ def slope_step(ctx):
     for i in range(4):
         ctx.w8(out + i, rng.getrandbits(8))
     ctx.args[0], ctx.args[1], ctx.args[2] = rng.choice([0, ctx.scratch(8)]), pos, out
-    ctx.rets['func_80033864'] = _kind
+    ctx.rets['GetObjectTableByteForMessage'] = _kind
 
 
 def edge_hit(ctx):
-    """func_80034D9C(obj, range): a fake map object with model records, vertices and heights."""
+    """CheckEdgeModelRecords(obj, range): a fake map object with model records, vertices and heights."""
     rng = ctx.rng
     obj, o = ctx.scratch(16), ctx.hscratch(0x6A8)
     ctx.w32(obj, rng.getrandbits(32))
@@ -266,12 +266,12 @@ def edge_hit(ctx):
     ctx.w32(o + 0x240, heights)
     ctx.args[0] = obj
     ctx.args[1] = rng.choice([0, 1, 100, 0x100, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16), rng.getrandbits(32)])
-    ctx.rets['func_80033758'] = lambda m: 0 if m.rng.random() < 0.1 else o
-    ctx.rets['func_8002DE88'] = lambda m: m.rng.choice([0, 50, 100, 0xFF, 0x100, 0x7FFF, -5 & 0xFFFFFFFF, m.rng.getrandbits(32)])
+    ctx.rets['GetMapObjectAtPos'] = lambda m: 0 if m.rng.random() < 0.1 else o
+    ctx.rets['ApproxDistance3D'] = lambda m: m.rng.choice([0, 50, 100, 0xFF, 0x100, 0x7FFF, -5 & 0xFFFFFFFF, m.rng.getrandbits(32)])
 
 
 def on_slope(ctx):
-    """func_80034F74 / func_80034F94 / func_80034FB4(obj, flag)."""
+    """IsOnSlopeCellKindA / IsOnSlopeCellKindB / IsOnSlopeCellKind(obj, flag)."""
     rng = ctx.rng
     obj = ctx.scratch(0x40)
     ctx.w32(obj, rng.getrandbits(32))
@@ -281,12 +281,12 @@ def on_slope(ctx):
     if len(ctx.args) > 1:
         ctx.args[1] = rng.choice([0, 1, 2, 0x10001, rng.getrandbits(32)])
     ctx.args[0] = obj
-    ctx.rets['func_80033864'] = _kind
-    ctx.rets['func_800338DC'] = lambda m: m.rng.choice([0, 3, 0x100, 0x7FFFFFFF, 0xFFFFFFFF, m.rng.getrandbits(32)])
+    ctx.rets['GetObjectTableByteForMessage'] = _kind
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.choice([0, 3, 0x100, 0x7FFFFFFF, 0xFFFFFFFF, m.rng.getrandbits(32)])
 
 
 def play_at(ctx, with_obj=False):
-    """func_8003513C(pos, a) / func_80035184(pos, obj)."""
+    """PlayEffectAtPosition(pos, a) / PlayObjectRecordSound(pos, obj)."""
     rng = ctx.rng
     pos = ctx.scratch(16)
     for i in range(3):
@@ -328,7 +328,7 @@ def _fsm(ctx):
 
 
 def fsm_step(ctx):
-    """func_800351C4(f, pos, obj, params)."""
+    """HitReactionState(f, pos, obj, params)."""
     f, obj, par = _fsm(ctx)
     pos = ctx.scratch(16)
     for i in range(3):
@@ -337,7 +337,7 @@ def fsm_step(ctx):
 
 
 def fsm_hit(ctx):
-    """func_80035430(f, amount, flags)."""
+    """ReactToHit(f, amount, flags)."""
     rng = ctx.rng
     f, obj, par = _fsm(ctx)
     ctx.args[0] = f
@@ -346,20 +346,20 @@ def fsm_hit(ctx):
 
 
 def fsm_only(ctx):
-    """Fsm_EffectDone / func_80035844 / func_800358F8 / func_80035940(f)."""
+    """EffectDoneState / PlayStoredEffectState / ReleaseObjectEffectDoneState / ClearEffectByteState(f)."""
     rng = ctx.rng
     f, obj, par = _fsm(ctx)
     ctx.w16(f + 0x32, rng.choice([0xF, 0xF, 0xD, 0x10, rng.getrandbits(16)]))
     ctx.w32(obj + 0x38, rng.getrandbits(32))
     ctx.w8(par + 0xC, rng.choice([0, 1, 0x7E, 0x7F, 0x80, 0x81, 0xFF, rng.getrandbits(8)]))
     ctx.args[0] = f
-    ctx.rets['func_80036010'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, m.rng.getrandbits(32)])
-    ctx.rets['func_80035844'] = ctx.rets['func_80036010']
-    ctx.rets['Fsm_EffectDone'] = ctx.rets['func_80036010']
+    ctx.rets['CountdownState'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, m.rng.getrandbits(32)])
+    ctx.rets['PlayStoredEffectState'] = ctx.rets['CountdownState']
+    ctx.rets['EffectDoneState'] = ctx.rets['CountdownState']
 
 
 def fsm_effects(ctx):
-    """func_80035534(f, y1, id1, y2, id2)."""
+    """ApplyHeightOffsetEffects(f, y1, id1, y2, id2)."""
     rng = ctx.rng
     f, obj, par = _fsm(ctx)
     ctx.args[0] = f
@@ -367,11 +367,11 @@ def fsm_effects(ctx):
         ctx.args[k] = rng.choice([0, 1, -1 & 0xFFFFFFFF, 0xFFFF, 0x8000, 0x10052, 0x52, -300 & 0xFFFFFFFF, rng.getrandbits(32)])
     ctx.w32(obj + 4, rng.getrandbits(32))
     ctx.w32(obj + 0x4C, rng.getrandbits(32))
-    ctx.rets['func_8003513C'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['PlayEffectAtPosition'] = lambda m: m.rng.getrandbits(32)
 
 
 def fsm_walk(ctx):
-    """func_80035654(f): moving object near/far from the player, cell index negative."""
+    """MovingObjectProximityState(f): moving object near/far from the player, cell index negative."""
     rng = ctx.rng
     f, obj, par = _fsm(ctx)
     ctx.args[0] = f
@@ -385,23 +385,23 @@ def fsm_walk(ctx):
     ctx.w8(par + 0x13, rng.choice([0, 0x7F, 0x80, 0xFF, rng.getrandbits(8)]))
     ctx.w16(par + 0x1A, rng.getrandbits(16))
     ctx.w16(f + 0x32, rng.choice([3, 0x19, 0x1A, 0x1B, 0x22, 0x23, 0x1A, 0x1B, 0x22, 0, 4, 0x24, 0x20, 0x21, 0x10, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800721E8'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800721F0'], rng.getrandbits(32))
-    ctx.rets['func_8002DDE8'] = lambda m: m.rng.choice([0, 0x2BFF, 0x2C00, 0x2C01, 0x7FFF, 0x10000, -5 & 0xFFFFFFFF, m.rng.getrandbits(32)])
+    ctx.w32(ctx.sym['RenderCameraPosition'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['RenderCameraPositionZ'], rng.getrandbits(32))
+    ctx.rets['ApproxDistance2D'] = lambda m: m.rng.choice([0, 0x2BFF, 0x2C00, 0x2C01, 0x7FFF, 0x10000, -5 & 0xFFFFFFFF, m.rng.getrandbits(32)])
 
 
 def fsm_handler(ctx):
-    """func_80035974 / 359E4 / 35A54 / 35A9C / 35C04(f)."""
+    """ReactionEffectState / 359E4 / 35A54 / 35A9C / 35C04(f)."""
     fsm_only(ctx)
-    ctx.rets['func_8003513C'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['PlayEffectAtPosition'] = lambda m: m.rng.getrandbits(32)
 
 
 def fsm_level(ctx):
-    """func_80035B1C(f): the level object with or without a second object (word 0x4C)."""
+    """ReactionLevelDurationState(f): the level object with or without a second object (word 0x4C)."""
     rng = ctx.rng
     fsm_only(ctx)
     scene, level, rec, other, inner = ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(0x40), ctx.scratch(0x40), ctx.scratch(0x100)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, level)
     ctx.w32(level + 0x4C, rng.choice([0, 0, other]))
     ctx.w32(level + 0x64, rec)
@@ -411,21 +411,21 @@ def fsm_level(ctx):
 
 
 def fsm_timer(ctx):
-    """func_80035E74 / func_80035F6C(f): timer at obj+0x3E, states 0xF / 0x10 / 0x11."""
+    """RandomDelayState / LongTimerState(f): timer at obj+0x3E, states 0xF / 0x10 / 0x11."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
     obj = ctx.r32(f + 0x38)
     ctx.w16(obj + 0x3E, rng.choice([0, 1, 2, 0x40, 0x41, 0x80, 0x1000, 0x8000, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(f + 0x32, rng.choice([0xF, 0x10, 0x11, 0x11, 0x10, 0xD, rng.getrandbits(16)]))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 
 def fsm_focus(ctx):
-    """func_80035C8C(f): distance to the focus from func_800C2E30."""
+    """NearFocusEffectState(f): distance to the focus from GetGroundDistanceShifted."""
     rng = ctx.rng
     fsm_level(ctx)
-    ctx.rets['func_800C2E30'] = lambda m: m.rng.choice([0, 0x9FF, 0xA00, 0xA01, 0xFFFFFFFF, m.rng.getrandbits(32)])
+    ctx.rets['GetGroundDistanceShifted'] = lambda m: m.rng.choice([0, 0x9FF, 0xA00, 0xA01, 0xFFFFFFFF, m.rng.getrandbits(32)])
 
 
 def _wide_rets(ctx, *names):
@@ -434,13 +434,13 @@ def _wide_rets(ctx, *names):
 
 
 def fsm_wrapper(ctx):
-    """func_8003612C / 36164 / 361D4 / 36208 / 3623C / 36270 / 36A68 / 37068(f): wrappers around other handlers."""
+    """ShortCountdownState / 36164 / 361D4 / 36208 / 3623C / 36270 / 36A68 / 37068(f): wrappers around other handlers."""
     fsm_only(ctx)
-    _wide_rets(ctx, 'func_80036010', 'func_80035534', 'func_800358F8', 'func_80036FCC')
+    _wide_rets(ctx, 'CountdownState', 'ApplyHeightOffsetEffects', 'ReleaseObjectEffectDoneState', 'StartRolling')
 
 
 def fsm_countdown(ctx):
-    """func_80036010(f, obj, params, obj2, timer, flag)."""
+    """CountdownState(f, obj, params, obj2, timer, flag)."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -450,21 +450,21 @@ def fsm_countdown(ctx):
     ctx.args[5] = rng.choice([0, 1, 0x10000, 0xFFFF, rng.getrandbits(32)])
     ctx.w16(obj + 0x3E, rng.choice([0, 1, 2, 3, 0x8000, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(f + 0x32, rng.choice([0xF, 0x11, 0x11, 0xF, 0x10, rng.getrandbits(16)]))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 
 def fsm_wait(ctx):
-    """func_80036578(f, params)."""
+    """SetRandomWaitTime(f, params)."""
     rng = ctx.rng
     f, obj, par = _fsm(ctx)
     ctx.w8(par + 0x13, rng.choice([0, 1, 2, 3, 0x7F, 0x80, 0xFE, 0xFF, 0xFF, rng.getrandbits(8)]))
     ctx.args[0], ctx.args[1] = f, par
     ctx.w16(f + 0x40, rng.getrandbits(16))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 
 def fsm_setup_move(ctx):
-    """func_80036F70(f, v, timer)."""
+    """StartObjectMove(f, v, timer)."""
     rng = ctx.rng
     fsm_only(ctx)
     v = ctx.scratch(8)
@@ -472,11 +472,11 @@ def fsm_setup_move(ctx):
         ctx.w16(v + 2 * i, rng.getrandbits(16))
     ctx.args[1] = v
     ctx.args[2] = rng.choice([0, 1, 0x10000, 0xFFFF, rng.getrandbits(32)])
-    _wide_rets(ctx, 'func_80036C64')
+    _wide_rets(ctx, 'TwoPhaseState')
 
 
 def fsm_roll(ctx):
-    """func_80036C64 / func_80036FCC / func_80037210 / func_800372D0 (f ...)."""
+    """TwoPhaseState / StartRolling / RollingFollowState / RollingFollowStateEntry (f ...)."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -491,19 +491,19 @@ def fsm_roll(ctx):
         ctx.args[1] = rng.choice([0, 0x1000, -0x400 & 0xFFFFFFFF, 0x80012345, rng.getrandbits(32)])
     if len(ctx.args) > 2:
         ctx.args[2] = rng.choice([0, 0x14, -0x3C & 0xFFFFFFFF, 0x10001, rng.getrandbits(32)])
-    _wide_rets(ctx, 'func_80036D68', 'func_80036FCC', 'func_8003970C', 'func_800338DC')
+    _wide_rets(ctx, 'RollingObjectState', 'StartRolling', 'IsKindInEffectRange', 'GetMessageVerticalOffset')
 
 
 def scene_flags(ctx):
-    """func_800371A8()."""
+    """PlayRollingSound()."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 2, 9, 0, 1, rng.getrandbits(8)]))
-    ctx.w16(ctx.sym['D_80082B48'], rng.choice([0, 1, 0x40, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 2, 9, 0, 1, rng.getrandbits(8)]))
+    ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 1, 0x40, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80082B7E'], rng.choice([0, 1, 0x40, 0xFFFF, rng.getrandbits(16)]))
 
 
 def fsm_turn(ctx):
-    """func_80036D68 / func_80036AB4(f): turning and falling objects."""
+    """RollingObjectState / FallingObjectState(f): turning and falling objects."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -517,13 +517,13 @@ def fsm_turn(ctx):
     ctx.w16(f + 0x32, rng.choice([0xF, 0x11, 0x12, 0x11, 0x12, 0xF, 0x10, rng.getrandbits(16)]))
     ctx.w16(f + 0x36, rng.choice([0x1A00, 0x1900, 0x1400, 0x1A00]) | rng.getrandbits(8))
     ctx.w32(ctx.sym['D_800D2AA8'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AAC'], rng.getrandbits(32))
-    _wide_rets(ctx, 'func_800CA34C', 'func_800338DC', 'func_8003513C', 'Fsm_EffectDone')
+    ctx.w32(ctx.sym['ObjectQueue'], rng.getrandbits(32))
+    _wide_rets(ctx, 'func_800CA34C', 'GetMessageVerticalOffset', 'PlayEffectAtPosition', 'EffectDoneState')
     ctx.rets['func_800CA34C'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
 
 
 def fsm_rise(ctx):
-    """func_800372FC / func_800373D4(f): height and target of a rising / sinking object."""
+    """SinkAndRiseState / RiseAndSinkState(f): height and target of a rising / sinking object."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -532,24 +532,24 @@ def fsm_rise(ctx):
     ctx.w16(obj + 0x3E, rng.choice([0, 0x80, -0x80 & 0xFFFF, 0x66, 0x77, rng.getrandbits(16)]))
     ctx.w16(obj + 0x10, rng.choice([0, -0x230 & 0xFFFF, -0x22E & 0xFFFF, -0x238 & 0xFFFF, -0x22A & 0xFFFF, -0x239 & 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(f + 0x32, rng.choice([0xF, 0x11, 0x12, 0x11, 0x12, 0xF, 0x10, rng.getrandbits(16)]))
-    ctx.rets['func_80036D68'] = lambda m: 0
+    ctx.rets['RollingObjectState'] = lambda m: 0
 
 
 def fsm_move(ctx):
-    """func_800374C0 .. func_80037648(f): wrappers around func_80036F70 with a vector built on the stack."""
+    """StartMoveBy .. StartMoveMinusXSecond(f): wrappers around StartObjectMove with a vector built on the stack."""
     fsm_only(ctx)
-    ctx.rets['func_80036F70'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, m.rng.getrandbits(32)])
+    ctx.rets['StartObjectMove'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, m.rng.getrandbits(32)])
 
 
 def mode_bits(ctx):
-    """func_80037680()."""
+    """IsEffectEnabledByMode()."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D28C8'], rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
 
 
 def fsm_special(ctx):
-    """func_800376DC(f, flagA, flagB, next) and its wrappers: the state function of the player's special moves."""
+    """SpecialMoveState(f, flagA, flagB, next) and its wrappers: the state function of the player's special moves."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -564,18 +564,18 @@ def fsm_special(ctx):
     ctx.w32(obj + 0x38, inner)
     ctx.w16(inner + 2, rng.getrandbits(16))
     scene, level = ctx.scratch(0x40), ctx.scratch(0x80)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, level)
     ctx.w32(level + 0x58, rng.getrandbits(32))
     ctx.w16(f + 0x32, rng.choice([0xF, 0x11, 0x12, 0x11, 0x12, 0xF, 0x10, rng.getrandbits(16)]))
-    ctx.w8(ctx.sym['D_800D28C8'], rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2, 3]))
+    ctx.w8(ctx.sym['EffectModeBits'], rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 3]))
     ctx.w32(ctx.sym['D_800D29B4'], rng.getrandbits(32))
     slot, req = ctx.scratch(0x40), ctx.scratch(0x20)
     ctx.w32(slot + 0x38, req)
-    ctx.rets['func_80050740'] = lambda m: 0 if m.rng.random() < 0.3 else slot
-    ctx.rets['func_80037680'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001])
-    ctx.rets['func_800338DC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['RewindListCursor'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['IsEffectEnabledByMode'] = lambda m: m.rng.choice([0, 1, 1, 2, 0x10001])
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.getrandbits(32)
     if len(ctx.args) > 1:
         ctx.args[1] = rng.choice([0, 1, 0x10000, 0x10001, rng.getrandbits(32)])
         ctx.args[2] = rng.choice([0, 1, 1, 0x10000, 0x10001, 2, rng.getrandbits(32)])
@@ -584,7 +584,7 @@ def fsm_special(ctx):
 
 
 def fsm_wander(ctx):
-    """func_80037B64(f): states 5/0xE/0xF/0x15, counter and a state stack."""
+    """WanderingState(f): states 5/0xE/0xF/0x15, counter and a state stack."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -593,11 +593,11 @@ def fsm_wander(ctx):
     ctx.w16(obj + 0x12, rng.getrandbits(16))
     ctx.w16(f + 0x30, rng.randrange(2, 10))
     ctx.w16(f + 0x32, rng.choice([0xE, 5, 0xF, 0x15, 0x15, 0xE, 5, 0x10, rng.getrandbits(16)]))
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 
 def fsm_stand(ctx):
-    """func_80037D74 / func_80037EEC / func_80037F14 / func_80037F3C(f ...)."""
+    """StandingReactionState / StandingReactionStateA / StandingReactionStateB / StandingReactionStateC(f ...)."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -613,23 +613,23 @@ def fsm_stand(ctx):
     if len(ctx.args) > 1:
         ctx.args[1] = rng.choice([0, 1, 0x10000, 0x10001, rng.getrandbits(32)])
         ctx.args[2] = rng.choice([0, 1, rng.getrandbits(32)])
-    ctx.rets['func_800351C4'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_800338DC'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_80037D74'] = lambda m: m.rng.choice([0, 1, 2, 0x7FFF, 0x8000, 0xFFFF, m.rng.getrandbits(32)])
+    ctx.rets['HitReactionState'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['StandingReactionState'] = lambda m: m.rng.choice([0, 1, 2, 0x7FFF, 0x8000, 0xFFFF, m.rng.getrandbits(32)])
 
 
 def fsm_hit_check(ctx):
-    """func_800384BC(f)."""
+    """HitReactionEntryState(f)."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
     ctx.w16(f + 0x32, rng.choice([5, 5, 5, 0xF, rng.getrandbits(16)]))
-    ctx.rets['func_800351C4'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
-    ctx.rets['func_80037EEC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['HitReactionState'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(32)])
+    ctx.rets['StandingReactionStateA'] = lambda m: m.rng.getrandbits(32)
 
 
 def dead_queue(ctx):
-    """func_800387B8(q): queue of slots of class 0x300 (and others) whose objects carry effect ids 0x66/0x67."""
+    """SetDeadSlotsToHitState(q): queue of slots of class 0x300 (and others) whose objects carry effect ids 0x66/0x67."""
     rng = ctx.rng
     q = ctx.hscratch(0x20)
     n = rng.randrange(0, 6)
@@ -650,22 +650,22 @@ def dead_queue(ctx):
 
 
 def dead_all(ctx):
-    """func_80038888(): the world objects and two more queues."""
+    """SetAllObjectsDeadHitState(): the world objects and two more queues."""
     rng = ctx.rng
     _world(ctx)
-    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2AB4'], rng.getrandbits(32))
 
 
 def delay_loop(ctx):
-    """func_80038930(a0..a4): small counts (the loops run that many times)."""
+    """EmptyDebugFunc(a0..a4): small counts (the loops run that many times)."""
     rng = ctx.rng
     for i in range(len(ctx.args)):
         ctx.args[i] = rng.choice([0, 1, 2, 5, 50, 0x10000, 0xFFFF, 0x8000 | 5, -3 & 0xFFFFFFFF, rng.getrandbits(32) if i < 3 else 20])
 
 
 def record_args(ctx):
-    """func_80038974(obj, a1) / func_800389C4(who, a1): records with the sizes at 0x5A / 0x5C."""
+    """CallEmptyDebugFunc(obj, a1) / SetDebugObject(who, a1): records with the sizes at 0x5A / 0x5C."""
     rng = ctx.rng
     obj, p1, rec = ctx.hscratch(0x260), ctx.hscratch(0x20), ctx.hscratch(0x80)
     for off in range(0, 0x80, 4):
@@ -694,7 +694,7 @@ def obj_who(ctx, rec):
 
 
 def host_msg(ctx):
-    """func_80038FE4 / 390B8 / 39270(msg, holder): a host with 28 byte records (energy byte at 0x13, actor at 0)."""
+    """HandleAddEnergyMessage / 390B8 / 39270(msg, holder): a host with 28 byte records (energy byte at 0x13, actor at 0)."""
     rng = ctx.rng
     msg, holder, obj2, host, table = ctx.scratch(8), ctx.scratch(0x40), ctx.scratch(0x40), ctx.scratch(0x40), ctx.hscratch(0x100)
     for i in range(4):
@@ -717,11 +717,11 @@ def host_msg(ctx):
         ctx.w8(r + 0x13, rng.choice([0, 1, 0x7F, 0x80, 0x81, 0xFE, 0xFF, rng.getrandbits(8)]))
     ctx.w32(ctx.sym['D_800D2AB4'], rng.getrandbits(32))
     ctx.args[0], ctx.args[1] = msg, holder
-    ctx.rets['func_80038FBC'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
+    ctx.rets['IsRecordIndexInRange'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
 
 
 def host_all(ctx):
-    """func_80038F44(obj): the record count (halfword 0x5C) as a signed number."""
+    """ResetActorRecordState(obj): the record count (halfword 0x5C) as a signed number."""
     rng = ctx.rng
     obj, p1, rec = ctx.scratch(0x260), ctx.scratch(0x20), ctx.scratch(0x80)
     ctx.w32(obj + 0x228, p1)
@@ -732,7 +732,7 @@ def host_all(ctx):
 
 
 def shape_points(ctx):
-    """func_8003998C(pos, obj, rec): up to 12 vertices picked by a halfword list."""
+    """PlaceShapePoints(pos, obj, rec): up to 12 vertices picked by a halfword list."""
     rng = ctx.rng
     pos, obj, rec, lst = ctx.scratch(16), ctx.hscratch(0x1200), ctx.scratch(0x20), ctx.hscratch(0x40)
     for i in range(3):
@@ -751,7 +751,7 @@ def shape_points(ctx):
 
 
 def host_cond(ctx):
-    """func_800393B4(msg, holder): the condition kind msg[2] is 0..7."""
+    """HandleRecordConditionMessage(msg, holder): the condition kind msg[2] is 0..7."""
     host_msg(ctx)
     msg = ctx.args[0]
     ctx.w8(msg + 2, ctx.rng.randrange(0, 8))
@@ -762,7 +762,7 @@ def host_cond(ctx):
 
 
 def fsm_attacked(ctx):
-    """func_8003853C(f): state 0x1C with the player (level object) near or far in front of the actor."""
+    """HitByPlayerAttackState(f): state 0x1C with the player (level object) near or far in front of the actor."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -778,22 +778,22 @@ def fsm_attacked(ctx):
     ctx.w8(par + 0x13, rng.choice([0, 1, 0x7F, 0x80, 0x81, 0xFF, rng.getrandbits(8)]))
     ctx.w8(par + 9, rng.getrandbits(8))
     scene, lvl = ctx.scratch(0x40), ctx.scratch(0x80)
-    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene, scene]))
+    ctx.w32(ctx.sym['CurrentScene'], rng.choice([0, scene, scene, scene]))
     ctx.w32(scene + 0x38, lvl)
     ctx.w16(lvl + 0x12, rng.getrandbits(16))
     ctx.w16(obj + 0x12, rng.getrandbits(16))
     ctx.w32(ctx.sym['D_800D2AA0'], rng.getrandbits(32))
-    ctx.rets['func_8002DE2C'] = lambda m: m.rng.choice([0, 0x23F, 0x240, 0x3FF, 0x400, 0x1000, -5 & 0xFFFFFFFF])
-    ctx.rets['func_8002E3B4'] = lambda m: m.rng.choice([0, 0x100, 0x800, 0xFFF, 0x1234, m.rng.getrandbits(32)])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 0xA9, 0xAA, 0x1FF, 0x200, -0x50 & 0xFFFF, -0xAA & 0xFFFF, -0x200 & 0xFFFF, m.rng.getrandbits(16)])
-    ctx.rets['func_80037EEC'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x23F, 0x240, 0x3FF, 0x400, 0x1000, -5 & 0xFFFFFFFF])
+    ctx.rets['GetDirectionAngleXZ'] = lambda m: m.rng.choice([0, 0x100, 0x800, 0xFFF, 0x1234, m.rng.getrandbits(32)])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 0xA9, 0xAA, 0x1FF, 0x200, -0x50 & 0xFFFF, -0xAA & 0xFFFF, -0x200 & 0xFFFF, m.rng.getrandbits(16)])
+    ctx.rets['StandingReactionStateA'] = lambda m: m.rng.getrandbits(32)
 
 
 def spawn_effect(ctx):
-    """func_800397CC(who, kind): model table, scene kind and the cost of the object."""
+    """StartEffect(who, kind): model table, scene kind and the cost of the object."""
     rng = ctx.rng
     who, w2c, models = ctx.scratch(0x40), ctx.scratch(0x10), ctx.hscratch(0x40)
-    slots, table = ctx.sym['D_8007D488'], ctx.sym['D_8007D490']
+    slots, table = ctx.sym['ModelList'], ctx.sym['D_8007D490']
     ctx.w16(ctx.sym['D_8006A0CA'], rng.choice([0, 1, 0x26, 0x27, 0x28, 0x29, rng.getrandbits(16) & 0x3F]))
     model_list = [ctx.hscratch(0x20) for _ in range(3)] + [0]
     for m in model_list:
@@ -809,20 +809,20 @@ def spawn_effect(ctx):
     for i in range(0x40):
         ctx.w8(sl + i, rng.randrange(0, 4))
     ctx.w32(slots + 4, sl)
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 2, 0, 1, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 2, 0, 1, rng.getrandbits(8)]))
     ctx.w32(who + 0x2C, rng.choice([0, w2c]))
     ctx.w16(w2c + 8, rng.choice([0, 1, 100, rng.getrandbits(16)]))
     ctx.w16(who + 0x10, rng.choice([0, 1, rng.getrandbits(16)]))
     ctx.args[0], ctx.args[1] = who, rng.choice([0, 1, 2, 3, 0x10001, 0x105, 0x203, rng.getrandbits(8)])
-    ctx.rets['func_80025BC8'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x10000, m.rng.getrandbits(32)])
+    ctx.rets['WasTileSeenThunk'] = lambda m: m.rng.choice([0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x10000, m.rng.getrandbits(32)])
 
 
 def draw_effect(ctx):
-    """func_80039D64 / func_80039ED4(req, rec): an effect entry whose object is near or far from the camera."""
+    """DrawEffectModel / DrawEffectModelNoOffset(req, rec): an effect entry whose object is near or far from the camera."""
     rng = ctx.rng
     req, rec, who = ctx.scratch(0x80), ctx.scratch(0x30), ctx.scratch(0x40)
     cam = [rng.choice([0, 0x1000, -0x1000 & 0xFFFFFFFF, rng.getrandbits(32)]) for _ in range(3)]
-    for name, v in zip(('D_800721E8', 'D_800721EC', 'D_800721F0'), cam):
+    for name, v in zip(('RenderCameraPosition', 'RenderCameraPositionY', 'RenderCameraPositionZ'), cam):
         ctx.w32(ctx.sym[name], v)
     near = lambda c: (c + rng.choice([0, 0x100, -0x100, 0x3FFF, 0x4000, -0x3FFF, -0x4000, 0x3FF, 0x400, -0x3FF, -0x400, rng.randrange(-0x5000, 0x5000)])) & 0xFFFFFFFF
     ctx.w32(who, near(cam[0]))
@@ -839,7 +839,7 @@ def draw_effect(ctx):
 
 
 def draw_shape(ctx):
-    """func_8003A088(req, rec): an effect entry with a shape (word 0x14), optional extra angles (word 0x20)."""
+    """DrawMovingShapeEffect(req, rec): an effect entry with a shape (word 0x14), optional extra angles (word 0x20)."""
     rng = ctx.rng
     draw_effect(ctx)
     req, rec = ctx.args[0], ctx.args[1]
@@ -853,11 +853,11 @@ def draw_shape(ctx):
     ctx.w32(req + 0x48, rng.getrandbits(32))
     ctx.w32(ctx.sym['D_8006A098'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
-    ctx.rets['func_8009AFF8'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
+    ctx.rets['GetPlayerWord'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
 
 
 def draw_part(ctx):
-    """func_8003A2E8 / func_8003A4F4(req, rec): an effect entry with the shape in word 0x20."""
+    """DrawRotatingPartEffect / DrawShapePolygons(req, rec): an effect entry with the shape in word 0x20."""
     rng = ctx.rng
     draw_effect(ctx)
     req, rec = ctx.args[0], ctx.args[1]
@@ -867,16 +867,16 @@ def draw_part(ctx):
     ctx.w32(rec + 0x20, shape)
     ctx.w32(ctx.sym['D_8006A0AA'], rng.getrandbits(16))
     ctx.rets['func_800B3E90'] = lambda m: m.rng.choice([0, 0x100, 0x7FF, 0xFFF, 0x1234, m.rng.getrandbits(32)])
-    ctx.rets['func_8002E3EC'] = lambda m: m.rng.choice([0, 0x3FF, 0x400, 0x401, -0x3FF & 0xFFFF, -0x400 & 0xFFFF, -0x401 & 0xFFFF, m.rng.getrandbits(16)])
+    ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 0x3FF, 0x400, 0x401, -0x3FF & 0xFFFF, -0x400 & 0xFFFF, -0x401 & 0xFFFF, m.rng.getrandbits(16)])
 
 
 def draw_all(ctx):
-    """func_80039AB4(): the table of running effects with its draw functions."""
+    """DrawEffects(): the table of running effects with its draw functions."""
     rng = ctx.rng
     base = ctx.sym['D_8007C888']
     n = rng.choice([0, 1, 2, 3, 5, rng.randrange(0, 8)])
     ctx.w16(ctx.sym['D_8006A0CA'], n)
-    fns = [ctx.sym[x] for x in ('func_80039D64', 'func_80039ED4', 'func_8003A088', 'func_8003A2E8', 'func_8003A4F4')]
+    fns = [ctx.sym[x] for x in ('DrawEffectModel', 'DrawEffectModelNoOffset', 'DrawMovingShapeEffect', 'DrawRotatingPartEffect', 'DrawShapePolygons')]
     for i in range(n):
         r = base + 0x2C * i
         who, wobj, wparams, a2, model, model_w = ctx.hscratch(0x40), ctx.hscratch(0x700), ctx.hscratch(0x80), ctx.hscratch(0x20), ctx.hscratch(0x20), ctx.hscratch(0x20)
@@ -903,7 +903,7 @@ def draw_all(ctx):
 
 
 def fsm_roll_move(ctx):
-    """func_80037F64(f): the player's roll: level object, parameter bytes, state 3 / 0x1E / 0x20 / 0x22."""
+    """PlayerRollState(f): the player's roll: level object, parameter bytes, state 3 / 0x1E / 0x20 / 0x22."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -913,7 +913,7 @@ def fsm_roll_move(ctx):
     for i in range(0x700):
         ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, (rng.getrandbits(28) << 4) | rng.choice([0xF, 0, 1, 2, rng.getrandbits(4)]))
     scene, lvl, keep = ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(8)
-    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene, scene, scene]))
+    ctx.w32(ctx.sym['CurrentScene'], rng.choice([0, scene, scene, scene, scene]))
     ctx.w32(scene + 0x38, lvl)
     ctx.w32(lvl + 0x30, rng.choice([0, keep]))
     ctx.w8(keep, rng.choice([0, 1, 0xFF, rng.getrandbits(8)]))
@@ -928,15 +928,15 @@ def fsm_roll_move(ctx):
     # the stack holds 9 entries: state 0x20 pushes 6, state 0x22 pops 6 (deeper ones would alias the fields behind it)
     ctx.w16(f + 0x30, rng.randrange(0, 4) if state == 0x20 else rng.randrange(6, 10) if state == 0x22 else rng.randrange(1, 10))
     ctx.w16(f + 0x32, state)
-    ctx.w16(ctx.sym['D_80082B48'], rng.choice([0, 1, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 1, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80082B5E'], rng.choice([0, 1, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2AD0'], rng.getrandbits(32))
-    ctx.rets['func_8002DF6C'] = lambda m: 0
+    ctx.rets['RotateVectorByAngles'] = lambda m: 0
 
 
 def host_roll_msg(ctx):
-    """func_800395A0(msg, holder): host records whose actors are in the states 0x19..0x23."""
+    """HandleRollActorMessage(msg, holder): host records whose actors are in the states 0x19..0x23."""
     rng = ctx.rng
     host_msg(ctx)
     msg, holder = ctx.args[0], ctx.args[1]
@@ -951,16 +951,16 @@ def host_roll_msg(ctx):
             ctx.w32(actor + 0x38, obj)
         ctx.w8(r + 0xA, rng.choice([4, 4, 4, 3, rng.getrandbits(8)]))
     scene, level = ctx.scratch(0x40), ctx.scratch(0x80)
-    ctx.w32(ctx.sym['D_800D26F8'], rng.choice([0, scene, scene, scene]))
+    ctx.w32(ctx.sym['CurrentScene'], rng.choice([0, scene, scene, scene]))
     ctx.w32(scene + 0x38, level)
     ctx.w32(level + 0x58, rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2AD4'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    ctx.rets['func_80037F64'] = lambda m: 0
+    ctx.rets['PlayerRollState'] = lambda m: 0
 
 
 def spawn_actor(ctx):
-    """func_80038A30(queue, host, index): a host with records of the kinds 0x58 / 0x59 / 0x65 / 0x68 and others."""
+    """CreateActorFromRecord(queue, host, index): a host with records of the kinds 0x58 / 0x59 / 0x65 / 0x68 and others."""
     rng = ctx.rng
     host, t1, rec2, table, slot, req, cell = ctx.hscratch(0x700), ctx.hscratch(0x20), ctx.hscratch(0x80), ctx.hscratch(0x200), ctx.hscratch(0x40), ctx.hscratch(0x100), ctx.hscratch(0x40)
     ctx.w32(host + 0x228, t1)
@@ -977,24 +977,24 @@ def spawn_actor(ctx):
         ctx.w8(r + 9, rng.getrandbits(8))
         ctx.w8(r + 0xA, rng.choice([0, 1, 4, 5, 0xB, 0xC, 0xD, 0xFF, rng.randrange(0, 13)]))
         ctx.w8(r + 0x13, rng.choice([0, 0x7F, 0x80, 0xFF, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0, 0x11, 0x12, 0x10, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x11, 0x12, 0x10, rng.getrandbits(8)]))
     ctx.w32(slot + 0x38, req)
     ctx.args[0] = rng.choice([0, 0, ctx.hscratch(0x20)])
     ctx.args[1] = host
     ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 0x10001, rng.getrandbits(16)])
-    ctx.rets['func_80050364'] = lambda m: 0 if m.rng.random() < 0.15 else slot
-    ctx.rets['func_800AC780'] = lambda m: 0 if m.rng.random() < 0.3 else slot
+    ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.15 else slot
+    ctx.rets['SpawnObjectOfType'] = lambda m: 0 if m.rng.random() < 0.3 else slot
     ctx.rets['func_800A31C0'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
-    ctx.rets['func_8003970C'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
-    ctx.rets['func_800337C8'] = lambda m: 0 if m.rng.random() < 0.15 else cell
-    ctx.rets['func_80033B94'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_800338DC'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['Models_GetEntry'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['IsKindInEffectRange'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])
+    ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.15 else cell
+    ctx.rets['GetMessageOffset'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetModelEntry'] = lambda m: m.rng.getrandbits(32)
 
 
 def big_enemy(ctx):
-    """func_8003662C(f): state machine of the big enemy; distances come from the overlay stubs."""
+    """BigEnemyState(f): state machine of the big enemy; distances come from the overlay stubs."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -1004,7 +1004,7 @@ def big_enemy(ctx):
     for i in range(0x700):
         ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, (rng.getrandbits(28) << 4) | rng.choice([0xF, 0, 1, 2, rng.getrandbits(4)]))
     scene, level, lvl64 = ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(0x40)
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, level)
     ctx.w32(level + 0x64, lvl64)
     ctx.w32(lvl64 + 0x30, rng.getrandbits(32))
@@ -1016,25 +1016,25 @@ def big_enemy(ctx):
     ctx.w16(par + 0x1A, rng.choice([0, 1, 5, 100, rng.getrandbits(16)]))
     ctx.w16(obj + 0x40, rng.choice([0, 1, 2, -1 & 0xFFFF, 0x78, 0x7FFF, rng.getrandbits(16)]))
     ctx.w32(obj + 4, rng.getrandbits(32))
-    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0, 1, 2]))
+    ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
     ctx.w16(f + 0x32, rng.choice([3, 0x1A, 0x24, 0x25, 0x26, 0x27, 5, 0xD, 0xE, 0x23, 0x19, 4, 0x10, 0x25, 0x26, 0x27, rng.getrandbits(16)]))
     ctx.w16(f + 0x36, rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot, req, ptr44 = ctx.scratch(0x40), ctx.scratch(0x40), ctx.scratch(0x40)
     ctx.w32(slot + 0x38, req)
     ctx.w32(req + 0x44, ptr44)
     ctx.w16(ptr44 + 0xC, rng.getrandbits(16))
-    ctx.rets['func_800C2E30'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x4FFF, 0x5000, 0x10000, m.rng.randrange(0, 0x6000)])
-    ctx.rets['func_800C2DD0'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x1FF, 0x200, 0x201, 0x5000, m.rng.randrange(0, 0x6000)])
+    ctx.rets['GetGroundDistanceShifted'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x4FFF, 0x5000, 0x10000, m.rng.randrange(0, 0x6000)])
+    ctx.rets['GetGroundDistance'] = lambda m: m.rng.choice([0, 0x2FF, 0x300, 0x1FF, 0x200, 0x201, 0x5000, m.rng.randrange(0, 0x6000)])
     ctx.rets['func_800B8EA8'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
     ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
-    ctx.rets['func_8004F924'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['func_800351C4'] = lambda m: m.rng.getrandbits(32)
-    ctx.rets['Fsm_EffectDone'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['HitReactionState'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['EffectDoneState'] = lambda m: m.rng.getrandbits(32)
 
 
 def swing_object(ctx):
-    """func_800362A4(f): the swinging object, triangle wave state and a model record with the size at 0x20."""
+    """SwingingObjectState(f): the swinging object, triangle wave state and a model record with the size at 0x20."""
     rng = ctx.rng
     fsm_only(ctx)
     f = ctx.args[0]
@@ -1054,18 +1054,18 @@ def swing_object(ctx):
     ctx.w16(ctx.sym['D_80069E7E'], rng.choice([0, 0x90, 0x96, 0x97, -0x96 & 0xFFFF, -0x97 & 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80069E80'], rng.choice([0, 1, 5, 0x10, -5 & 0xFFFF, 0x96, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800D1A00'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D2A9C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot = ctx.scratch(0x40)
     ctx.rets['func_800BDDD4'] = lambda m: 0 if m.rng.random() < 0.3 else slot
-    ctx.rets['func_800351C4'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['HitReactionState'] = lambda m: m.rng.getrandbits(32)
 
 
 def minimap_markers(ctx):
-    """func_800322B0(rect, px, pz): place the map window over one of the markers of the real table D_800234F4, the
+    """DrawMapMarkers(rect, px, pz): place the map window over one of the markers of the real table LevelTable, the
     level object and the start position near it."""
     rng = ctx.rng
     r, scene, level = ctx.scratch(8), ctx.scratch(0x40), ctx.scratch(0x80)
-    table = ctx.sym['D_800234F4']
+    table = ctx.sym['LevelTable']
 
     def cell(v):
         v -= 0x20
@@ -1088,7 +1088,7 @@ def minimap_markers(ctx):
     ctx.w32(0x80077FF0, near(half))
     ctx.w32(0x80077FF4, 0)
     ctx.w32(0x80077FF8, near(half_z))
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, level)
     ctx.w32(level, near(half))
     ctx.w32(level + 8, near(half_z))
@@ -1096,19 +1096,19 @@ def minimap_markers(ctx):
     ctx.w8(ctx.sym['D_800D28AE'], rng.choice([0, 0x1F, 0x20, 0x21, 0x40, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D28AD'], rng.choice([0, 6, 7, 8, 14, 20, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 6, 7, 8, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([2, 9, 0x1A, 0x1D, 0x1E, 0, 3, 0x20, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 0x1A, 0x1D, 0x1E, 0, 3, 0x20, rng.getrandbits(8)]))
     for name in ('D_8007C878', 'D_8007C87C'):
         ctx.w32(ctx.sym[name], rng.choice([0, 0, 5, 100, (half + rng.randrange(0, 20)) << 6, rng.getrandbits(32)]) & 0xFFFFFFFF)
     ctx.args[0] = r
     ctx.args[1] = px
     ctx.args[2] = pz
     ctx.rets['func_800A28EC'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x37, 0x38, m.rng.randrange(0, 0x3A), m.rng.getrandbits(16)])
-    ctx.rets['func_8002E6AC'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x102])
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: 0x80078800
+    ctx.rets['AngleToDirectionNumber'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x102])
+    ctx.rets['GetTextureOffset'] = lambda m: 0x80078800
 
 
 def minimap_cells(ctx):
-    """func_800328C0(x, z, rect, cells): the draw environment, the ordering table and a block of cells in low RAM."""
+    """DrawOverviewMap(x, z, rect, cells): the draw environment, the ordering table and a block of cells in low RAM."""
     rng = ctx.rng
     r = ctx.scratch(8)
     ctx.w16(r, rng.choice([0, 10, 100, rng.getrandbits(8)]))
@@ -1118,8 +1118,8 @@ def minimap_cells(ctx):
     env, ot = ctx.hscratch(0x100), ctx.hscratch(0x400)
     ctx.w16(env + 0x14, rng.getrandbits(8))
     ctx.w16(env + 0x16, rng.getrandbits(8))
-    ctx.w32(ctx.sym['D_8006A090'], env)
-    ctx.w32(ctx.sym['D_8006A08C'], ot + 0x100)
+    ctx.w32(ctx.sym['DisplayedBuffer'], env)
+    ctx.w32(ctx.sym['CurrentOrderingTable'], ot + 0x100)
     ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
     ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
     for off in range(0x100, 0x180, 4):
@@ -1131,8 +1131,8 @@ def minimap_cells(ctx):
     ctx.args[1] = rng.choice([0, 1, 0x20, 0x7F, 0x80, -1 & 0xFFFFFFFF, 0x10001, rng.getrandbits(8)])
     ctx.args[2] = r
     ctx.args[3] = cells
-    ctx.rets['func_800322B0'] = lambda m: m.rng.choice([0, 0x37, 0xFF, 0x1234, m.rng.getrandbits(32)])
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: 0x80078800
+    ctx.rets['DrawMapMarkers'] = lambda m: m.rng.choice([0, 0x37, 0xFF, 0x1234, m.rng.getrandbits(32)])
+    ctx.rets['GetTextureOffset'] = lambda m: 0x80078800
 
 
 GROUND_TILES = [6, 7, 8, 10, 11, 16, 17, 18, 39, 42, 72, 75, 80, 81, 134, 140, 198, 230, 234, 0x0C, 0x0D, 0x0E, 0x11, 0x2C, 0x4C,
@@ -1140,7 +1140,7 @@ GROUND_TILES = [6, 7, 8, 10, 11, 16, 17, 18, 39, 42, 72, 75, 80, 81, 134, 140, 1
 
 
 def ground(ctx):
-    """func_800344E4(obj, flags, speed, a3): tile kinds from func_80033864, height from func_800338DC."""
+    """UpdateActorGroundInteraction(obj, flags, speed, a3): tile kinds from GetObjectTableByteForMessage, height from GetMessageVerticalOffset."""
     rng = ctx.rng
     obj, scene, pl, prec = ctx.scratch(0x50), ctx.scratch(0x40), ctx.scratch(0x80), ctx.scratch(0x40)
     h = rng.choice([0, 5, 0x100, 0x1000, -0x300 & 0xFFFFFFFF, rng.getrandbits(32)])
@@ -1150,143 +1150,143 @@ def ground(ctx):
     for off in (0x10, 0x12, 0x14, 0x18, 0x1A, 0x1C, 0x20, 0x22, 0x24):
         ctx.w16(obj + off, rng.getrandbits(16))
     ctx.w32(obj + 0x30, rng.choice([ctx.scratch(8), ctx.scratch(8), ctx.scratch(8), 0]))
-    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, pl)
     ctx.w32(pl + 0x58, rng.choice([0, 2, 0x800000, 0x800002, 0x10, rng.getrandbits(32)]))
     ctx.w32(pl + 0x64, prec)
     ctx.w32(prec + 0x30, rng.choice([0, 2, 8, 0xA, 0x10, 0x1A, rng.getrandbits(32)]))
-    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([0x11, 0x11, 0x12, 0, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0x11, 0x11, 0x12, 0, rng.getrandbits(8)]))
     ctx.args[0] = obj
     ctx.args[1] = rng.choice([0x100, 0x100, 0x1FF, 0, 1, 0x200, 0x101, rng.getrandbits(16)])
     ctx.args[2] = rng.choice([0, 9, 10, 0x95, 0x96, 0x97, 0xFF, 0x1234, rng.getrandbits(8), rng.getrandbits(32)])
     ctx.args[3] = rng.getrandbits(32)
-    ctx.rets['func_80033864'] = lambda m: m.rng.choice(GROUND_TILES) if m.rng.random() < 0.85 else m.rng.getrandbits(32)
-    ctx.rets['func_800338DC'] = lambda m: h
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m: m.rng.choice(GROUND_TILES) if m.rng.random() < 0.85 else m.rng.getrandbits(32)
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: h
     ctx.rets['func_800C85B4'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, m.rng.getrandbits(32)])
 
 
 SETUPS = {
-    'func_800322B0': minimap_markers,
-    'func_800328C0': minimap_cells,
-    'func_800362A4': swing_object,
-    'func_8003662C': big_enemy,
-    'func_80038A30': spawn_actor,
-    'func_800395A0': host_roll_msg,
-    'func_80037F64': fsm_roll_move,
-    'func_80039AB4': draw_all,
-    'func_8003A2E8': draw_part,
-    'func_8003A4F4': draw_part,
-    'func_8003A088': draw_shape,
-    'func_80039D64': draw_effect,
-    'func_80039ED4': draw_effect,
-    'func_800397CC': spawn_effect,
-    'func_8003853C': fsm_attacked,
-    'func_800393B4': host_cond,
-    'func_8003917C': host_msg,
-    'func_8003998C': shape_points,
-    'func_800392F8': host_msg,
-    'func_800394E0': host_msg,
-    'func_80039768': lambda ctx: None,
-    'func_80038F44': host_all,
-    'func_80038FE4': host_msg,
-    'func_800390B8': host_msg,
-    'func_80039270': host_msg,
-    'func_800384BC': fsm_hit_check,
-    'func_800387B8': dead_queue,
-    'func_80038888': dead_all,
-    'func_80038930': delay_loop,
-    'func_80038974': record_args,
-    'func_800389C4': record_args,
-    'func_80037B64': fsm_wander,
-    'func_80037D74': fsm_stand,
-    'func_80037EEC': fsm_stand,
-    'func_80037F14': fsm_stand,
-    'func_80037F3C': fsm_stand,
-    'func_800376DC': fsm_special,
-    'func_80037AE4': fsm_special,
-    'func_80037B14': fsm_special,
-    'func_800374C0': fsm_move,
-    'func_800374F8': fsm_move,
-    'func_80037530': fsm_move,
-    'func_80037568': fsm_move,
-    'func_800375A0': fsm_move,
-    'func_800375D8': fsm_move,
-    'func_80037610': fsm_move,
-    'func_80037648': fsm_move,
-    'func_80037090': fsm_wrapper,
-    'func_800370B8': fsm_wrapper,
-    'func_800370E0': fsm_wrapper,
-    'func_80037108': fsm_wrapper,
-    'func_80037130': fsm_wrapper,
-    'func_80037158': fsm_wrapper,
-    'func_80037180': fsm_wrapper,
-    'func_800372FC': fsm_rise,
-    'func_800373D4': fsm_rise,
-    'func_80037680': mode_bits,
-    'func_80036D68': fsm_turn,
-    'func_80036AB4': fsm_turn,
-    'func_80036C64': fsm_roll,
-    'func_80036FCC': fsm_roll,
-    'func_800371A8': scene_flags,
-    'func_80037210': fsm_roll,
-    'func_800372D0': fsm_roll,
-    'func_80036010': fsm_countdown,
-    'func_8003612C': fsm_wrapper,
-    'func_80036164': fsm_wrapper,
-    'func_800361D4': fsm_wrapper,
-    'func_80036208': fsm_wrapper,
-    'func_8003623C': fsm_wrapper,
-    'func_80036270': fsm_wrapper,
-    'func_80036A68': fsm_wrapper,
-    'func_80037068': fsm_wrapper,
-    'func_80036578': fsm_wait,
-    'func_80036F70': fsm_setup_move,
-    'func_80035C8C': fsm_focus,
-    'func_80035D80': fsm_handler,
-    'func_80035E74': fsm_timer,
-    'func_80035F6C': fsm_timer,
-    'func_80035974': fsm_handler,
-    'func_800359E4': fsm_handler,
-    'func_80035A54': fsm_handler,
-    'func_80035A9C': fsm_handler,
-    'func_80035C04': fsm_handler,
-    'func_80035B1C': fsm_level,
-    'func_80035534': fsm_effects,
-    'func_80035654': fsm_walk,
-    'Fsm_EffectDone': fsm_only,
-    'func_80035844': fsm_only,
-    'func_800358F8': fsm_only,
-    'func_80035940': fsm_only,
-    'func_800351C4': fsm_step,
-    'func_80035430': fsm_hit,
-    'func_80034B74': slope_step,
-    'func_800344E4': ground,
-    'func_80034D9C': edge_hit,
-    'func_80034F74': on_slope,
-    'func_80034F94': on_slope,
-    'func_80034FB4': on_slope,
-    'func_8003513C': play_at,
-    'func_80035184': lambda ctx: play_at(ctx, True),
-    'func_80033BEC': slope,
-    'func_80034050': slope,
-    'func_800338DC': msg_height,
-    'func_80033ACC': msg_height2,
-    'func_80033B94': msg_offset,
-    'func_80032CFC': variant_type,
-    'func_80032DB4': variant_type,
-    'func_80032DDC': set_area,
-    'func_80032E28': msg_store,
-    'func_80032E68': msg_load,
-    'func_80032EE0': queue_plain,
-    'func_80032F4C': around_player,
-    'func_800330EC': around_player,
-    'func_800331D0': scene_ptr,
-    'func_80033224': slot_find,
-    'func_80033300': slot_cancel,
-    'func_80033454': cell_load,
-    'func_80033758': pos_lookup,
-    'func_800337C8': pos_lookup,
-    'func_80033864': pos_lookup,
+    'DrawMapMarkers': minimap_markers,
+    'DrawOverviewMap': minimap_cells,
+    'SwingingObjectState': swing_object,
+    'BigEnemyState': big_enemy,
+    'CreateActorFromRecord': spawn_actor,
+    'HandleRollActorMessage': host_roll_msg,
+    'PlayerRollState': fsm_roll_move,
+    'DrawEffects': draw_all,
+    'DrawRotatingPartEffect': draw_part,
+    'DrawShapePolygons': draw_part,
+    'DrawMovingShapeEffect': draw_shape,
+    'DrawEffectModel': draw_effect,
+    'DrawEffectModelNoOffset': draw_effect,
+    'StartEffect': spawn_effect,
+    'HitByPlayerAttackState': fsm_attacked,
+    'HandleRecordConditionMessage': host_cond,
+    'HandleSetEnergyMessage': host_msg,
+    'PlaceShapePoints': shape_points,
+    'HandleCopyPositionMessage': host_msg,
+    'HandleHitActorMessage': host_msg,
+    'InitEffectTable': lambda ctx: None,
+    'ResetActorRecordState': host_all,
+    'HandleAddEnergyMessage': host_msg,
+    'HandleSubEnergyMessage': host_msg,
+    'HandleQueryRecordMessage': host_msg,
+    'HitReactionEntryState': fsm_hit_check,
+    'SetDeadSlotsToHitState': dead_queue,
+    'SetAllObjectsDeadHitState': dead_all,
+    'EmptyDebugFunc': delay_loop,
+    'CallEmptyDebugFunc': record_args,
+    'SetDebugObject': record_args,
+    'WanderingState': fsm_wander,
+    'StandingReactionState': fsm_stand,
+    'StandingReactionStateA': fsm_stand,
+    'StandingReactionStateB': fsm_stand,
+    'StandingReactionStateC': fsm_stand,
+    'SpecialMoveState': fsm_special,
+    'SpecialMoveStateA': fsm_special,
+    'SpecialMoveStateB': fsm_special,
+    'StartMoveBy': fsm_move,
+    'StartMovePlusZ': fsm_move,
+    'StartMovePlusX': fsm_move,
+    'StartMoveMinusX': fsm_move,
+    'StartMoveMinusZ': fsm_move,
+    'StartMovePlusZSecond': fsm_move,
+    'StartMovePlusXSecond': fsm_move,
+    'StartMoveMinusXSecond': fsm_move,
+    'StartTurnOverTime': fsm_wrapper,
+    'StartRollQuarterBackFast': fsm_wrapper,
+    'StartRollQuarterFast': fsm_wrapper,
+    'StartRollHalfFast': fsm_wrapper,
+    'StartRollHalfSlow': fsm_wrapper,
+    'StartRollHalfBackFast': fsm_wrapper,
+    'StartRollHalfBackSlow': fsm_wrapper,
+    'SinkAndRiseState': fsm_rise,
+    'RiseAndSinkState': fsm_rise,
+    'IsEffectEnabledByMode': mode_bits,
+    'RollingObjectState': fsm_turn,
+    'FallingObjectState': fsm_turn,
+    'TwoPhaseState': fsm_roll,
+    'StartRolling': fsm_roll,
+    'PlayRollingSound': scene_flags,
+    'RollingFollowState': fsm_roll,
+    'RollingFollowStateEntry': fsm_roll,
+    'CountdownState': fsm_countdown,
+    'ShortCountdownState': fsm_wrapper,
+    'PlayEffect12State': fsm_wrapper,
+    'PlayEffect13State': fsm_wrapper,
+    'PlayEffect11State': fsm_wrapper,
+    'PlayEffect5State': fsm_wrapper,
+    'PlayEffect4CState': fsm_wrapper,
+    'PlayEffect1BState': fsm_wrapper,
+    'StartRollQuarterBackSlow': fsm_wrapper,
+    'SetRandomWaitTime': fsm_wait,
+    'StartObjectMove': fsm_setup_move,
+    'NearFocusEffectState': fsm_focus,
+    'EffectBurstState': fsm_handler,
+    'RandomDelayState': fsm_timer,
+    'LongTimerState': fsm_timer,
+    'ReactionEffectState': fsm_handler,
+    'PlayEffect17State': fsm_handler,
+    'ReleaseObjectState': fsm_handler,
+    'PlayEffects40And42State': fsm_handler,
+    'PlayEffect41State': fsm_handler,
+    'ReactionLevelDurationState': fsm_level,
+    'ApplyHeightOffsetEffects': fsm_effects,
+    'MovingObjectProximityState': fsm_walk,
+    'EffectDoneState': fsm_only,
+    'PlayStoredEffectState': fsm_only,
+    'ReleaseObjectEffectDoneState': fsm_only,
+    'ClearEffectByteState': fsm_only,
+    'HitReactionState': fsm_step,
+    'ReactToHit': fsm_hit,
+    'GetSlopeStepVector': slope_step,
+    'UpdateActorGroundInteraction': ground,
+    'CheckEdgeModelRecords': edge_hit,
+    'IsOnSlopeCellKindA': on_slope,
+    'IsOnSlopeCellKindB': on_slope,
+    'IsOnSlopeCellKind': on_slope,
+    'PlayEffectAtPosition': play_at,
+    'PlayObjectRecordSound': lambda ctx: play_at(ctx, True),
+    'GetCellSlopeByZ': slope,
+    'GetCellSlopeByX': slope,
+    'GetMessageVerticalOffset': msg_height,
+    'GetMessageTargetHeight': msg_height2,
+    'GetMessageOffset': msg_offset,
+    'GetAreaSpawnKind': variant_type,
+    'SetSceneSpawnKind': variant_type,
+    'ChangeSpawnKindWithFade': set_area,
+    'HandleSetTableByteMessage': msg_store,
+    'HandleRequestMapSlotMessage': msg_load,
+    'CountQueuedLoadSlots': queue_plain,
+    'DrawLoaderDebugInfo': around_player,
+    'DrawCellWordDebug': around_player,
+    'DrawLevelDebugInfo': scene_ptr,
+    'FindQueuedSlotForUnit': slot_find,
+    'UnloadUnusedSlots': slot_cancel,
+    'StartLoadingAroundCell': cell_load,
+    'GetMapObjectAtPos': pos_lookup,
+    'GetObjectRecordAtPos': pos_lookup,
+    'GetObjectTableByteForMessage': pos_lookup,
 }
 
-STACK_ARGS = {'func_8002AE54': {0: 0, 1: 8, 3: 3}, 'func_8002AD14': {0: 0}, 'SetDrawArea': {1: 8}, 'func_800BDDD4': {2: 12}, 'func_800C2DD0': {2: 0}, 'func_8003BC64': {1: 0, 2: 8}, 'func_8003BE30': {1: 8}, 'func_80090400': {0: 0, 1: 8, 2: 0}, 'func_80090448': {0: 8}, 'func_80037F64': {0: 8}, 'func_8002DF6C': {0: 6, 1: 6, 2: 0}, 'func_80090400': {2: 0, 1: 8}, 'func_800A7834': {2: 6, 3: 6}, 'func_80039D64': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_80039ED4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A088': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A2E8': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003A4F4': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'func_8003998C': {0: 12}, 'func_8002A4A8': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'func_80035430': {0: 8}, 'func_800387B8': {0: 12}, 'func_80040CB0': {1: 0}, 'func_80036F70': {1: 6}, 'func_800CA34C': {2: 12}, 'func_80091F50': {3: 0}, 'func_80091FC0': {3: 0}, 'func_8003B9F0': {3: 6}, 'func_80041E20': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'func_80041DF8': {2: 2}, 'func_80041E74': {2: 2}, 'func_8003513C': {0: 12}, 'func_800A2130': {0: 12}, 'func_80035184': {0: 12}, 'func_800CC980': {0: 12}, 'func_800420E4': {0: 12}, 'func_8002DE88': {1: 12}, 'func_800C9730': {0: 12}, 'func_80033300': {0: 20}, 'func_80033224': {2: 0}}
+STACK_ARGS = {'QueueTexturedQuad': {0: 0, 1: 8, 3: 3}, 'QueueSpriteQuad': {0: 0}, 'SetDrawArea': {1: 8}, 'func_800BDDD4': {2: 12}, 'GetGroundDistance': {2: 0}, 'MarkModelCells': {1: 0, 2: 8}, 'SetupModelPlacement': {1: 8}, 'LookupActorCell': {0: 0, 1: 8, 2: 0}, 'RegisterActorInCell': {0: 8}, 'PlayerRollState': {0: 8}, 'RotateVectorByAngles': {0: 6, 1: 6, 2: 0}, 'LookupActorCell': {2: 0, 1: 8}, 'SetupCameraFromActorAndJump': {2: 6, 3: 6}, 'DrawEffectModel': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawEffectModelNoOffset': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawMovingShapeEffect': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawRotatingPartEffect': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'DrawShapePolygons': {0: [(0, 0x14), (0x1C, 0x0C), (0x30, 0x10), (0x3C, 6), (0x44, 2), (0x48, 4)]}, 'PlaceShapePoints': {0: 12}, 'DrawObjectShadow': {0: 12}, 'ApplyRotMatrix': {0: 6, 1: 0}, 'ReactToHit': {0: 8}, 'SetDeadSlotsToHitState': {0: 12}, 'StartMusic': {1: 0}, 'StartObjectMove': {1: 6}, 'func_800CA34C': {2: 12}, 'MoveActorWithCollision': {3: 0}, 'MoveActorWithoutCollision': {3: 0}, 'StartObjectModelEffect': {3: 6}, 'StopSourceSound': {0: 12}, 'func_800C9120': {0: 8, 1: 12}, 'func_800C8E50': {1: 8}, 'StopSourceSoundInSlot': {2: 2}, 'PlaySoundAtSource': {2: 2}, 'PlayEffectAtPosition': {0: 12}, 'func_800A2130': {0: 12}, 'PlayObjectRecordSound': {0: 12}, 'func_800CC980': {0: 12}, 'PlaySoundAtPosition': {0: 12}, 'ApproxDistance3D': {1: 12}, 'func_800C9730': {0: 12}, 'UnloadUnusedSlots': {0: 20}, 'FindQueuedSlotForUnit': {2: 0}}

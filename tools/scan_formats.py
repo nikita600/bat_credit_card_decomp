@@ -37,7 +37,7 @@ def chunks(d, off):
 
 
 def lznp_unpack(src):
-    """Same algorithm as func_8004FA94 (src without the 8-byte LZNP header)."""
+    """Same algorithm as DecompressData (src without the 8-byte LZNP header)."""
     flags = 0
     i = 0
     out = bytearray()

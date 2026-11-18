@@ -3,20 +3,20 @@
 #include "ovl2.h"
 
 // 0x8008FEA4
-/* Saves the current frame state (func_8004F854) in D_800D2688. */
-void func_8008FEA4(void)
+/* Saves the current frame state (NextMemorySerial) in D_800D2688. */
+void SaveFrameState(void)
 {
-    D_800D2688 = func_8004F854();
+    D_800D2688 = NextMemorySerial();
 }
 
 // 0x8008FECC
-/* Frame teardown: the three SDK / core calls that finish a frame, then restores the state saved by func_8008FEA4. */
-void func_8008FECC(void)
+/* Frame teardown: the three SDK / core calls that finish a frame, then restores the state saved by SaveFrameState. */
+void EndFrameAndRestore(void)
 {
-    func_8002DBF0();
-    func_80050558();
-    func_8004F86C(D_800D2688);
-    func_8004F558();
+    FreeDisplayBuffers();
+    FreeAllPooledSlots();
+    FreeAgedBlocks(D_800D2688);
+    MergeFreeBlocks();
 }
 
 /* Stops the move: result block type `t`, the block record that did it, return 1. */
@@ -30,13 +30,13 @@ void func_8008FECC(void)
 // 0x8008FF0C
 /* Collision test of a move (the heart of the actor movement): checks the new position out->f0C/f14 against the map
  * block record `rec` of the block it lies in and, when `rec` is not NULL, against the objects of the block (type 5) and the
- * three object lists D_800D2AAC / D_800D2AA8 / D_800D2ABC (types 6, 7, 10; func_800C9730 returns the obstacle that is not
+ * three object lists ObjectQueue / D_800D2AA8 / VisibleObjectList (types 6, 7, 10; func_800C9730 returns the obstacle that is not
  * req->f1C), then against the height of the ground (req->f04 + step height `s4` below the floor => type 2, a step that
  * is too high), special floor kinds selected by req->f14 and the floor byte (walls => type 4, 0x26 / 0xA6 modify the
  * limits, 4..5 raises the step height to 0x200) and the ceiling (req->f00 + f04 below the roof => type 3). Returns 1 and
  * fills `out` (type in h0, `rec` in f04, the obstacle in f08) when the move is blocked, 0 when it is free. A NULL record
  * blocks with type 1. */
-int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
+int TestMoveCollision(MoveReq *req, const u8 *rec, MoveOut *out)
 {
     u32 step;
     int floor;
@@ -53,13 +53,13 @@ int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
         return 1;
     }
     step = (u16)req->f08;
-    floor = func_800338DC(rec, out->f0C, out->f14);
-    if (((u16)req->f14 & 0xFF00) == 0x100 && (*(u32 *)((u8 *)D_800D26F8[0]->field38 + 0x58) & 0x800000)) {
-        floor = func_80090994(floor);
+    floor = GetMessageVerticalOffset(rec, out->f0C, out->f14);
+    if (((u16)req->f14 & 0xFF00) == 0x100 && (*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x58) & 0x800000)) {
+        floor = ClampFloorHeight(floor);
     }
     ceil = MsgOffset3(rec, out->f0C, out->f14);
     if (rec[2] & 1) {
-        obj = func_80033758(out->f0C, out->f14);
+        obj = GetMapObjectAtPos(out->f0C, out->f14);
         if (obj != NULL) {
             obst = func_800C9730(&out->f0C, (u8 *)obj + 0x670, req->f18, (u16)req->f00);
             if (obst != NULL && obst != req->f1C) {
@@ -70,7 +70,7 @@ int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
             }
         }
     }
-    obst = func_800C9730(&out->f0C, D_800D2AAC, req->f18, (u16)req->f00);
+    obst = func_800C9730(&out->f0C, ObjectQueue, req->f18, (u16)req->f00);
     if (obst != NULL && obst != req->f1C) {
         out->h0 = 6;
         out->f04 = rec;
@@ -84,14 +84,14 @@ int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
         out->f08 = obst;
         return 1;
     }
-    obst = func_800C9730(&out->f0C, D_800D2ABC, req->f18, (u16)req->f00);
+    obst = func_800C9730(&out->f0C, VisibleObjectList, req->f18, (u16)req->f00);
     if (obst != NULL && obst != req->f1C) {
         out->h0 = 10;
         out->f04 = rec;
         out->f08 = obst;
         return 1;
     }
-    b = (u8)func_80033864(rec, out->f0C, out->f14);
+    b = (u8)GetObjectTableByteForMessage(rec, out->f0C, out->f14);
     if (b == 0x20) {
         MOVE_STOP(4);
     }
@@ -142,17 +142,17 @@ int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
             }
             break;
         case 0xA0:
-            if (D_800D28C8[0] & 3) {
+            if (EffectModeBits[0] & 3) {
                 MOVE_STOP(4);
             }
             break;
         case 0xC0:
-            if ((D_800D28C8[0] & 3) != 1) {
+            if ((EffectModeBits[0] & 3) != 1) {
                 MOVE_STOP(4);
             }
             break;
         case 0xE0:
-            if ((D_800D28C8[0] & 3) != 2) {
+            if ((EffectModeBits[0] & 3) != 2) {
                 MOVE_STOP(4);
             }
             break;
@@ -169,7 +169,7 @@ int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
         MOVE_STOP(2);
     }
     if (req->f20 != NULL && req->f20 != rec) {
-        u32 c = func_80033864(req->f20, out->f0C, out->f14) & 0x1F;
+        u32 c = GetObjectTableByteForMessage(req->f20, out->f0C, out->f14) & 0x1F;
 
         switch (c) {
         case 4: case 5: case 7: case 8: case 11: case 13: case 14: case 15:
@@ -193,12 +193,12 @@ int func_8008FF0C(MoveReq *req, const u8 *rec, MoveOut *out)
 // 0x80090400
 /* Map cell lookup of the actor's position (cell = x >> 15 + (z >> 15) * 128); when it differs from the cell the actor is
  * registered in, reads the cell's table word (low nibble = world object). The result is not used by the callers. */
-u32 Debug_Info_ovl2(void *unused, Actor *a, const void *unused2)
+u32 LookupActorCell(void *unused, Actor *a, const void *unused2)
 {
     s16 idx = (a->x >> 15) + ((a->z >> 15) << 7);
 
     if (idx != a->cell) {
-        u32 w = ((u32 *)D_80010000)[idx];
+        u32 w = ((u32 *)OverlayLoadArea)[idx];
         (void)(w & 0xF);
         return w;
     }
@@ -208,7 +208,7 @@ u32 Debug_Info_ovl2(void *unused, Actor *a, const void *unused2)
 // 0x80090448
 /* Re-registers the actor in the world object of the map cell it stands in (Actor.map, 0 when the cell has no object) and
  * points Actor.tile at the 8 byte record of the object's table under the actor's position. */
-void func_80090448(Actor *a)
+void RegisterActorInCell(Actor *a)
 {
     s32 x = a->x;
     s32 z = a->z;
@@ -217,7 +217,7 @@ void func_80090448(Actor *a)
     int bz = (z & 0x7FFF) >> 9;
 
     if ((s16)idx != a->cell) {
-        u32 obj = ((u32 *)D_80010000)[(s16)idx] & 0xF;
+        u32 obj = ((u32 *)OverlayLoadArea)[(s16)idx] & 0xF;
 
         if (obj != 0xF && obj < 8) {
             a->cell = idx;
@@ -235,14 +235,14 @@ void func_80090448(Actor *a)
 }
 
 // 0x8009053C
-/* Cached lookup of the 8 byte object record at (x, z) (func_800337C8): the result is kept while the 512 unit block of
+/* Cached lookup of the 8 byte object record at (x, z) (GetObjectRecordAtPos): the result is kept while the 512 unit block of
  * both coordinates stays the same. */
-u8 *func_8009053C(int x, int z)
+u8 *LookupCachedObjectRecord(int x, int z)
 {
     int bx = x & ~0x1FF;
 
     if (bx != D_800D2690 || (z & ~0x1FF) != D_800D2694) {
-        D_800D2698 = func_800337C8(x, z);
+        D_800D2698 = GetObjectRecordAtPos(x, z);
         D_800D2690 = bx;
         D_800D2694 = z & ~0x1FF;
     }
@@ -251,9 +251,9 @@ u8 *func_8009053C(int x, int z)
 
 // 0x800905CC
 /* Moves x by the width of the mover (req->f10, negated when `dir` is set), tests the move in the block at (x, z)
- * (func_8008FF0C into `out`) and, when it is blocked, snaps x to the block edge (next block when `dir`, else just
- * before the block); returns the height value of the (new) block position (func_80033BEC) minus the width. */
-int func_800905CC(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
+ * (TestMoveCollision into `out`) and, when it is blocked, snaps x to the block edge (next block when `dir`, else just
+ * before the block); returns the height value of the (new) block position (GetCellSlopeByZ) minus the width. */
+int TestMoveAlongX(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
 {
     int off;
     const u8 *rec;
@@ -264,23 +264,23 @@ int func_800905CC(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
         off = (u16)req->f10;
     }
     x += off;
-    rec = func_8009053C(x, z);
+    rec = LookupCachedObjectRecord(x, z);
     out->f0C = x;
     out->f14 = z;
-    if ((u16)func_8008FF0C(req, rec, out)) {
+    if ((u16)TestMoveCollision(req, rec, out)) {
         if ((u16)dir) {
             x = (x & -0x200) + 0x200;
         } else {
             x = (x & -0x200) - 1;
         }
-        rec = func_8009053C(x, z);
+        rec = LookupCachedObjectRecord(x, z);
     }
-    return func_80033BEC(rec, x, z) - off;
+    return GetCellSlopeByZ(rec, x, z) - off;
 }
 
 // 0x800906C4
-/* Same as func_800905CC along z: z is moved by the width, x stays; the final value comes from func_80034050. */
-int func_800906C4(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
+/* Same as TestMoveAlongX along z: z is moved by the width, x stays; the final value comes from GetCellSlopeByX. */
+int TestMoveAlongZ(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
 {
     int off;
     const u8 *rec;
@@ -291,25 +291,25 @@ int func_800906C4(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
         off = (u16)req->f10;
     }
     z += off;
-    rec = func_800337C8(x, z);
+    rec = GetObjectRecordAtPos(x, z);
     out->f0C = x;
     out->f14 = z;
-    if ((u16)func_8008FF0C(req, rec, out)) {
+    if ((u16)TestMoveCollision(req, rec, out)) {
         if ((u16)dir) {
             z = (z & -0x200) + 0x200;
         } else {
             z = (z & -0x200) - 1;
         }
-        rec = func_8009053C(x, z);
+        rec = LookupCachedObjectRecord(x, z);
     }
-    return func_80034050(rec, x, z) - off;
+    return GetCellSlopeByX(rec, x, z) - off;
 }
 
 // 0x800907BC
 /* Moves a point from `from` towards `to` (x and z) in two half steps, each half step first along x
- * (func_800905CC) then along z (func_800906C4), with the collision test of func_8008FF0C; `to` receives the point
+ * (TestMoveAlongX) then along z (TestMoveAlongZ), with the collision test of TestMoveCollision; `to` receives the point
  * reached, `ref` supplies the height. Returns the result block type (out->h0), 0 when there is nothing to move. */
-u32 func_800907BC(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *ref, MoveOut *out)
+u32 MovePointInHalfSteps(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *ref, MoveOut *out)
 {
     s32 dx, dz;
     s32 hx[2], hz[2];
@@ -334,8 +334,8 @@ u32 func_800907BC(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *ref, Mov
     x = from->x;
     z = from->z;
     for (i = 0; i < 2; i++) {
-        x = func_800905CC(req, x + hx[i], z, (u16)fx, out);
-        z = func_800906C4(req, x, z + hz[i], (u16)fz, out);
+        x = TestMoveAlongX(req, x + hx[i], z, (u16)fx, out);
+        z = TestMoveAlongZ(req, x, z + hz[i], (u16)fz, out);
     }
     to->x = x;
     to->z = z;
@@ -344,40 +344,40 @@ u32 func_800907BC(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *ref, Mov
 
 // 0x8009091C
 /* Tests the move `req` of actor `a` to out->f0C / f14 (req->f04 gets the actor's y): looks the block up
- * (func_800337C8; a missing block blocks with type 1 and returns 0) and runs func_8008FF0C. Returns 1 when the move is free. */
-int func_8009091C(MoveReq *req, const Actor *a, MoveOut *out)
+ * (GetObjectRecordAtPos; a missing block blocks with type 1 and returns 0) and runs TestMoveCollision. Returns 1 when the move is free. */
+int TestActorMove(MoveReq *req, const Actor *a, MoveOut *out)
 {
     const u8 *rec;
 
     req->f04 = a->y;
-    rec = func_800337C8(out->f0C, out->f14);
+    rec = GetObjectRecordAtPos(out->f0C, out->f14);
     if (rec == NULL) {
         out->h0 = 1;
         out->f04 = NULL;
         return 0;
     }
-    return (u16)func_8008FF0C(req, rec, out) == 0;
+    return (u16)TestMoveCollision(req, rec, out) == 0;
 }
 
 // 0x80090994
 /* Clamp helper: `value` minus 197/256 of the height value of model 6 (and minus another 100 when the mode bits of
- * D_800D28C8 are 1 or 2). */
-int func_80090994(int value)
+ * EffectModeBits are 1 or 2). */
+int ClampFloorHeight(int value)
 {
-    ModelEntry *e = Models_GetEntry(6);
+    ModelEntry *e = GetModelEntry(6);
     int h = (e->bound[1] * 197) / 256;
     int r = value - h;
 
-    if ((u8)((D_800D28C8[0] & 3) - 1) < 2) {
+    if ((u8)((EffectModeBits[0] & 3) - 1) < 2) {
         r -= 100;
     }
     return r;
 }
 
 // 0x80090DE8
-/* Moves an actor by its speed (rotated by func_8002DF6C unless `flag`), checks the move (func_8009091C) and, when it is
+/* Moves an actor by its speed (rotated by RotateVectorByAngles unless `flag`), checks the move (TestActorMove) and, when it is
  * free, stores the new position in the actor and re-registers it in its map cell. Returns the result block type. */
-u16 func_80090DE8(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
+u16 MoveActorSimple(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
 {
     s16 tmp[4];
     const s16 *d;
@@ -388,7 +388,7 @@ u16 func_80090DE8(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     out->f08 = NULL;
     if ((u16)flag == 0) {
         d = tmp;
-        func_8002DF6C(&a->f10, &a->f18, tmp);
+        RotateVectorByAngles(&a->f10, &a->f18, tmp);
     } else {
         d = &a->f18;
     }
@@ -398,12 +398,12 @@ u16 func_80090DE8(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     out->f0C = px + a->x;
     out->f10 = py + a->y;
     out->f14 = pz + a->z;
-    if ((u16)func_8009091C(req, a, out)) {
+    if ((u16)TestActorMove(req, a, out)) {
         a->x = out->f0C;
         a->y = out->f10;
         a->z = out->f14;
-        Debug_Info_ovl2(0, a, D_8008D048);
-        func_80090448(a);
+        LookupActorCell(0, a, D_8008D048);
+        RegisterActorInCell(a);
     }
     return out->h0;
 }
@@ -427,18 +427,18 @@ u16 MoveActorSimpleNonRotNonCollide(MoveReq *req, Actor *a, MoveOut *out)
     a->x = out->f0C;
     a->y = out->f10;
     a->z = out->f14;
-    Debug_Info_ovl2(0, a, D_8008D058);
-    func_80090448(a);
+    LookupActorCell(0, a, D_8008D058);
+    RegisterActorInCell(a);
     return out->h0;
 }
 
 // 0x80090A18
-/* Moves an actor by its speed with collision (the big one): the speed (rotated by func_8002DF6C unless `flag`) plus the
+/* Moves an actor by its speed with collision (the big one): the speed (rotated by RotateVectorByAngles unless `flag`) plus the
  * extra speed f20..f24 is scaled down by 20/32 while x or z is above 0x200, then the move is clipped against the floor
- * (type 2; the ground height func_80033ACC, lowered by func_80090994 for the player in a special mode) and the ceiling
- * (type 3), tested against the objects (func_80091AA8, type 10 and the position fix func_80091A40) and finally walked
- * through the block map in two halves (func_800907BC). The actor is moved to the result. Returns the block type (out->h0). */
-u16 Actor_MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
+ * (type 2; the ground height GetMessageTargetHeight, lowered by ClampFloorHeight for the player in a special mode) and the ceiling
+ * (type 3), tested against the objects (PushPointOutOfObjects, type 10 and the position fix CopyPositionIfBlockChanged) and finally walked
+ * through the block map in two halves (MovePointInHalfSteps). The actor is moved to the result. Returns the block type (out->h0). */
+u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
 {
     s16 r[4];
     Vec3 mv;
@@ -456,7 +456,7 @@ u16 Actor_MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
         r[1] = a->f1A;
         r[2] = a->f1C;
     } else {
-        func_8002DF6C(&a->f10, &a->f18, r);
+        RotateVectorByAngles(&a->f10, &a->f18, r);
     }
     mv.x = a->f20 + r[0];
     mv.y = a->f22 + r[1];
@@ -466,11 +466,11 @@ u16 Actor_MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
         mv.z = (mv.z * 20) / 32;
     }
     ceil = MsgOffset3(a->tile, a->x, a->z);
-    floor = func_80033ACC(a->tile, a->x, a->z);
+    floor = GetMessageTargetHeight(a->tile, a->x, a->z);
     if ((u16)req->f14 != 0x500) {
-        scene = (u8 *)D_800D26F8[0]->field38;
-        if ((u16)func_80034F74(scene) == 1 && !(*(u32 *)(scene + 0x58) & 2)) {
-            floor = func_80090994(floor);
+        scene = (u8 *)CurrentScene[0]->field38;
+        if ((u16)IsOnSlopeCellKindA(scene) == 1 && !(*(u32 *)(scene + 0x58) & 2)) {
+            floor = ClampFloorHeight(floor);
             plr = 1;
         }
     }
@@ -498,32 +498,32 @@ u16 Actor_MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     out->f0C = mv.x;
     out->f10 = mv.y;
     out->f14 = mv.z;
-    if (D_800D28C7[0] == 0 || (u32)(D_800D28C7[0] - 0x10) < 2) {
+    if (CurrentLevelNumber[0] == 0 || (u32)(CurrentLevelNumber[0] - 0x10) < 2) {
         if ((u16)req->f14 == 0x500) {
-            func_80091A40(a, (const Vec3 *)a, &mv);
+            CopyPositionIfBlockChanged(a, (const Vec3 *)a, &mv);
         }
-        if ((u16)func_800916F8((FileSlot *)req->f1C) == 0) {
-            if ((u16)func_80091AA8((const Vec3 *)a, req->f00, (const Vec3 *)a, &mv) == 1) {
+        if ((u16)IsSlotObjectActive((FileSlot *)req->f1C) == 0) {
+            if ((u16)PushPointOutOfObjects((const Vec3 *)a, req->f00, (const Vec3 *)a, &mv) == 1) {
                 out->h0 = 0xA;
             }
         }
     }
-    func_800907BC(req, (const Vec3 *)a, &mv, (const Vec3 *)a, out);
+    MovePointInHalfSteps(req, (const Vec3 *)a, &mv, (const Vec3 *)a, out);
     a->x = mv.x;
     a->y = mv.y;
     a->z = mv.z;
-    Debug_Info_ovl2(0, a, D_8008D03C);
-    func_80090448(a);
+    LookupActorCell(0, a, D_8008D03C);
+    RegisterActorInCell(a);
     return out->h0;
 }
 
 // 0x8009100C
-/* Clamps `v` to the line heights at the actor's position: a lower limit from func_80033B94, an upper from func_80033ACC
+/* Clamps `v` to the line heights at the actor's position: a lower limit from GetMessageOffset, an upper from GetMessageTargetHeight
  * (returns the lower one when v is below it, the upper when v is above it, else v). */
-int func_8009100C(int v, Actor *a)
+int ClampToLineHeights(int v, Actor *a)
 {
     int lo = MsgOffset3(a->tile, a->x, a->z);
-    int hi = func_80033ACC(a->tile, a->x, a->z);
+    int hi = GetMessageTargetHeight(a->tile, a->x, a->z);
 
     if (lo < v) {
         return lo;
@@ -535,12 +535,12 @@ int func_8009100C(int v, Actor *a)
 }
 
 // 0x80091088
-/* Moves the player actor `a` (player object `p`, owner slot `slot`) with collision through Actor_MoveActor: the move request
+/* Moves the player actor `a` (player object `p`, owner slot `slot`) with collision through MoveActor: the move request
  * depends on the player's flag word (0x19C / 0x399, 0x190 / 0xFA, the kind 0x20000 / 0x10000 / 0x180); D_800D26A0 / A4 / A8
- * receive the distance moved. Afterwards objects of the list D_800D2AAC at the new position push the actor back (type 6,
- * func_800CA34C / func_800C85B4), func_800344E4 is run with the player's kind byte and its result is passed on as damage
- * (func_800C8E50) or as func_80098F08. Returns the result block type. */
-u16 Actor_MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
+ * receive the distance moved. Afterwards objects of the list ObjectQueue at the new position push the actor back (type 6,
+ * func_800CA34C / func_800C85B4), UpdateActorGroundInteraction is run with the player's kind byte and its result is passed on as damage
+ * (func_800C8E50) or as StartPlayerDeathSequence. Returns the result block type. */
+u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
 {
     MoveReq req;
     Vec3 q;
@@ -553,7 +553,7 @@ u16 Actor_MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     D_800D26A0 = a->x;
     D_800D26A4 = a->y;
     D_800D26A8 = a->z;
-    mode = (D_800D28C8[0] & 3) | 0x100;
+    mode = (EffectModeBits[0] & 3) | 0x100;
     req.f18 = 2;
     req.f1C = slot;
     kind = FLD16(p, 0x42);
@@ -583,19 +583,19 @@ u16 Actor_MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     }
     req.f12 = kind;
     req.f14 = mode;
-    if ((u16)Actor_MoveActor(&req, a, out, 0) == 0xA && (u16)func_800916F8(slot) == 0) {
+    if ((u16)MoveActor(&req, a, out, 0) == 0xA && (u16)IsSlotObjectActive(slot) == 0) {
         a->f20 = 0;
         a->f24 = 0;
     }
     q.x = 0x190;
     q.y = req.f04;
     q.z = 0x190;
-    obj = func_800CA34C(a, D_800D2AAC, &q);
+    obj = func_800CA34C(a, ObjectQueue, &q);
     if (obj != NULL && (u16)func_800C85B4(obj) == 0) {
         void *o = obj->request;
 
-        int d1 = func_800C2D54((const Vec3 *)&D_800D26A0, o, 0);
-        int d2 = func_800C2D54((const Vec3 *)a, o, 0);
+        int d1 = GetDistance3DExact((const Vec3 *)&D_800D26A0, o, 0);
+        int d2 = GetDistance3DExact((const Vec3 *)a, o, 0);
 
         if (!(d1 < d2)) {
             int oldy = a->y;
@@ -605,19 +605,19 @@ u16 Actor_MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
             a->x = D_800D26A0;
             a->y = D_800D26A4;
             a->z = D_800D26A8;
-            a->y = func_8009100C(oldy, a);
-            Debug_Info_ovl2(0, a, D_8008D078);
-            func_80090448(a);
+            a->y = ClampToLineHeights(oldy, a);
+            LookupActorCell(0, a, D_8008D078);
+            RegisterActorInCell(a);
         }
     }
-    func_800AA86C(p, a);
-    s = (s16)func_800344E4((u8 *)a, mode, ((ActorDef *)FLDP(p, 0x64))->b21, (int)slot);
+    LiftPlatformUnderActor(p, a);
+    s = (s16)UpdateActorGroundInteraction((u8 *)a, mode, ((ActorDef *)FLDP(p, 0x64))->b21, (int)slot);
     if (s > 0) {
         if (FLD16(p, 0x46) >= 0x15) {
             func_800C8E50(slot, NULL, (u16)s, 0xC);
         }
     } else if (s < 0) {
-        func_80098F08();
+        StartPlayerDeathSequence();
     }
     D_800D26A0 = a->x - D_800D26A0;
     D_800D26A4 = a->y - D_800D26A4;
@@ -627,10 +627,10 @@ u16 Actor_MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
 
 // 0x80091500
 /* Hit test of the ball at `pos` (radius from the object's model: halfword 0x1C / 2 + 0x100) against the three hit points
- * of the object `a` (p0 / p1 / p2): when `pos` is not too far (func_800C2E30 <= 0x1E00) and `b`'s height range fits
- * (b.y + model height >= c.y and c.y + d >= b.y), every hit point that func_800ACA60 reports as a hit copies its position
+ * of the object `a` (p0 / p1 / p2): when `pos` is not too far (GetGroundDistanceShifted <= 0x1E00) and `b`'s height range fits
+ * (b.y + model height >= c.y and c.y + d >= b.y), every hit point that TestHalvedDistance reports as a hit copies its position
  * to `out`. Returns how deep the ball is inside (the radius minus the distance to the nearest point), 0 for no hit. */
-int func_80091500(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
+int TestBallHit(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
 {
     int depth = 0;
     int r2;
@@ -638,7 +638,7 @@ int func_80091500(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, 
     s32 o1, o2;
     int dist;
 
-    if (func_800C2E30(pos) >= 0x1E01) {
+    if (GetGroundDistanceShifted_1(pos) >= 0x1E01) {
         return 0;
     }
     if (b->y + *(s16 *)(a->model + 0x1E) < c->y) {
@@ -650,17 +650,17 @@ int func_80091500(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, 
     r2 = ((s16)*(u16 *)(a->model + 0x1C) >> 1) + 0x100;
     r2 = r2 * r2;
     lim = r2 * 2;
-    if ((u16)func_800ACA60(&a->pts[6], pos, &o1, &o2, &lim) == 1) {
+    if ((u16)TestHalvedDistance(&a->pts[6], pos, &o1, &o2, &lim) == 1) {
         out->x = a->pts[6].x;
         out->y = a->pts[6].y;
         out->z = a->pts[6].z;
     }
-    if ((u16)func_800ACA60(&a->pts[7], pos, &o1, &o2, &lim) == 1) {
+    if ((u16)TestHalvedDistance(&a->pts[7], pos, &o1, &o2, &lim) == 1) {
         out->x = a->pts[7].x;
         out->y = a->pts[7].y;
         out->z = a->pts[7].z;
     }
-    if ((u16)func_800ACA60(&a->pts[8], pos, &o1, &o2, &lim) == 1) {
+    if ((u16)TestHalvedDistance(&a->pts[8], pos, &o1, &o2, &lim) == 1) {
         out->x = a->pts[8].x;
         out->y = a->pts[8].y;
         out->z = a->pts[8].z;
@@ -674,8 +674,8 @@ int func_80091500(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, 
 
 // 0x800916F8
 /* Tells whether a slot's object counts as active: class 0x500 slots are active when func_800C8834() is zero; class 0x100
- * slots when func_8009AFD8() == 1 or the object's flag word has bit 0x40000; other slots are not. */
-int func_800916F8(FileSlot *slot)
+ * slots when GetPlayerFlagWord() == 1 or the object's flag word has bit 0x40000; other slots are not. */
+int IsSlotObjectActive(FileSlot *slot)
 {
     Actor *a;
 
@@ -688,7 +688,7 @@ int func_800916F8(FileSlot *slot)
         return 0;
     }
     a = (Actor *)slot->request;
-    if ((u16)func_8009AFD8() == 1) {
+    if ((u16)GetPlayerFlagWord() == 1) {
         return 1;
     }
     if (a->f58 & 0x40000) {
@@ -698,11 +698,11 @@ int func_800916F8(FileSlot *slot)
 }
 
 // 0x8009178C
-/* Hit test of the object `a` / `b` against the active objects: every slot of the list D_800D2AAC of class 0x500 that
- * func_80091500 reports as hit (radius 0x400) and func_800916F8 does not exempt gets func_800C8E50(slot, owner, 2, 0xE);
- * then the same for the scene's object (D_800D26F8[0], when its object has no word 0x4C), which also runs func_8009AF20.
+/* Hit test of the object `a` / `b` against the active objects: every slot of the list ObjectQueue of class 0x500 that
+ * TestBallHit reports as hit (radius 0x400) and IsSlotObjectActive does not exempt gets func_800C8E50(slot, owner, 2, 0xE);
+ * then the same for the scene's object (CurrentScene[0], when its object has no word 0x4C), which also runs ClearPlayerFlag8000.
  * Returns 1 when anything was hit. Does nothing for an owner slot in state 0x1F. */
-int func_8009178C(HitObj *a, const Vec3 *b, FileSlot *owner)
+int TestHitAgainstActiveObjects(HitObj *a, const Vec3 *b, FileSlot *owner)
 {
     int hit = 0;
     FileSlot *it;
@@ -712,37 +712,37 @@ int func_8009178C(HitObj *a, const Vec3 *b, FileSlot *owner)
     if (owner->state == 0x1F) {
         return 0;
     }
-    for (it = func_80050740(D_800D2AAC); it != NULL; it = func_80050758(D_800D2AAC)) {
+    for (it = RewindListCursor(ObjectQueue); it != NULL; it = AdvanceListCursor(ObjectQueue)) {
         if ((it->flags & 0xFF00) == 0x500) {
-            if (func_80091500(a, b, owner, (const Vec3 *)it->request, 0x400, (const Vec3 *)it->request, &tmp) > 0) {
-                if ((u16)func_800916F8(it) == 0) {
+            if (TestBallHit(a, b, owner, (const Vec3 *)it->request, 0x400, (const Vec3 *)it->request, &tmp) > 0) {
+                if ((u16)IsSlotObjectActive(it) == 0) {
                     hit = 1;
                     func_800C8E50(it, owner, 2, 0xE);
                 }
             }
         }
     }
-    scene = (FileSlot *)D_800D26F8[0];
+    scene = (FileSlot *)CurrentScene[0];
     if (scene == NULL) {
         return hit;
     }
     if (*(u32 *)((u8 *)scene->request + 0x4C) != 0) {
         return hit;
     }
-    if (func_80091500(a, b, owner, (const Vec3 *)scene->request, 0x400, (const Vec3 *)scene->request, &tmp) > 0) {
-        if ((u16)func_800916F8(scene) == 0) {
+    if (TestBallHit(a, b, owner, (const Vec3 *)scene->request, 0x400, (const Vec3 *)scene->request, &tmp) > 0) {
+        if ((u16)IsSlotObjectActive(scene) == 0) {
             hit = 1;
             func_800C8E50(scene, owner, 2, 0xE);
-            func_8009AF20();
+            ClearPlayerFlag8000();
         }
     }
     return hit;
 }
 
 // 0x80091920
-/* Scales the horizontal part of `v` (x and z, y is kept) to a length of `len - sub` (func_8002E73C normalises it to ONE);
+/* Scales the horizontal part of `v` (x and z, y is kept) to a length of `len - sub` (NormalizeAndClampVector normalises it to ONE);
  * both zero when that is not positive. */
-void func_80091920(Vec3 *v, int len, int sub)
+void ScaleHorizontalLength(Vec3 *v, int len, int sub)
 {
     int s = len - sub;
     Vec3 t;
@@ -754,7 +754,7 @@ void func_80091920(Vec3 *v, int len, int sub)
         t.x = v->x;
         t.y = v->y;
         t.z = v->z;
-        func_8002E73C(&t);
+        NormalizeAndClampVector(&t);
         t.x = (t.x * s) / ONE;
         t.z = (t.z * s) / ONE;
         v->x = t.x;
@@ -764,10 +764,10 @@ void func_80091920(Vec3 *v, int len, int sub)
 }
 
 // 0x800913C8
-/* Moves the actor `a` of the slot `slot` by its speed with collision (func_80090DE8, speeds taken as they are, request
+/* Moves the actor `a` of the slot `slot` by its speed with collision (MoveActorSimple, speeds taken as they are, request
  * 0x1000 limit, kind 0x1012 / 0x1102 for slots of class 0x400); D_800D26A0 / A4 / A8 receive the distance moved, and
- * slots of class 0x1000 run func_800C17EC on the actor. Returns the result block type. */
-u16 func_800913C8(FileSlot *slot, Actor *a, MoveOut *out)
+ * slots of class 0x1000 run FindNearestEncounterObject on the actor. Returns the result block type. */
+u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
 {
     MoveReq req;
 
@@ -788,19 +788,19 @@ u16 func_800913C8(FileSlot *slot, Actor *a, MoveOut *out)
     }
     req.f0C = ONE * 16;
     D_800CF09C = slot;
-    func_80090DE8(&req, a, out, 1);
+    MoveActorSimple(&req, a, out, 1);
     D_800D26A0 = a->x - D_800D26A0;
     D_800D26A4 = a->y - D_800D26A4;
     D_800D26A8 = a->z - D_800D26A8;
     if ((slot->flags & 0xFF00) == 0x1000) {
-        func_800C17EC(a);
+        FindNearestEncounterObject(a);
     }
     return out->h0;
 }
 
 // 0x800919E8
-/* Tells whether the point `c` hits the object of the slot (radius 0x200, func_80091500 > 0); slots in state 0x1F never do. */
-int func_800919E8(const Vec3 *c, FileSlot *slot)
+/* Tells whether the point `c` hits the object of the slot (radius 0x200, TestBallHit > 0); slots in state 0x1F never do. */
+int DoesPointHitSlotObject(const Vec3 *c, FileSlot *slot)
 {
     Vec3 hit;
     HitObj *obj = (HitObj *)slot->request;
@@ -808,12 +808,12 @@ int func_800919E8(const Vec3 *c, FileSlot *slot)
     if (slot->state == 0x1F) {
         return 0;
     }
-    return func_80091500(obj, (const Vec3 *)obj, slot, c, 0x200, c, &hit) > 0;
+    return TestBallHit(obj, (const Vec3 *)obj, slot, c, 0x200, c, &hit) > 0;
 }
 
 // 0x80091A40
 /* Copies the position `src` to `dst` when they lie in different map blocks (x >> 15, z >> 15); returns 1 when copied, else 0. */
-int func_80091A40(void *unused, const Vec3 *src, Vec3 *dst)
+int CopyPositionIfBlockChanged(void *unused, const Vec3 *src, Vec3 *dst)
 {
     u16 sx = (u32)src->x >> 15;
     u16 sz = (u32)src->z >> 15;
@@ -828,11 +828,11 @@ int func_80091A40(void *unused, const Vec3 *src, Vec3 *dst)
 }
 
 // 0x80091AA8
-/* Pushes the point `pos` out of the objects of class 0x900 in the list D_800D2ABC: for each such slot (not in state
- * 0x1F) func_80091500 gives the depth of `pos` in the object; when `pos` is inside, `out` becomes `pos` moved along the
+/* Pushes the point `pos` out of the objects of class 0x900 in the list VisibleObjectList: for each such slot (not in state
+ * 0x1F) TestBallHit gives the depth of `pos` in the object; when `pos` is inside, `out` becomes `pos` moved along the
  * direction away from the hit point by the depth + 0x100 (and, the first test failing, a second test with `out`
- * itself moves it along the direction func_800C2DD0 gives). Returns 1 when `out` was moved by the second kind. */
-int func_80091AA8(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
+ * itself moves it along the direction GetGroundDistance gives). Returns 1 when `out` was moved by the second kind. */
+int PushPointOutOfObjects(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
 {
     int moved = 0;
     FileSlot *it;
@@ -840,14 +840,14 @@ int func_80091AA8(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
     Vec3 dir;
     int depth;
 
-    for (it = func_80050740(D_800D2ABC); it != NULL; it = func_80050758(D_800D2ABC)) {
+    for (it = RewindListCursor(VisibleObjectList); it != NULL; it = AdvanceListCursor(VisibleObjectList)) {
         HitObj *obj;
 
         if ((it->flags & 0xFF00) != 0x900 || it->state == 0x1F) {
             continue;
         }
         obj = (HitObj *)it->request;
-        depth = func_80091500(obj, (const Vec3 *)obj, it, c, d, pos, &hit);
+        depth = TestBallHit(obj, (const Vec3 *)obj, it, c, d, pos, &hit);
         if (depth > 0) {
             dir.x = pos->x - hit.x;
             dir.y = 0;
@@ -857,18 +857,18 @@ int func_80091AA8(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
                 dir.z = ONE - 1;
                 dir.x = 0;
             } else {
-                func_8002E73C(&dir);
+                NormalizeAndClampVector(&dir);
             }
             dir.x = (dir.x * (depth + 0x100)) / ONE;
             dir.z = (dir.z * (depth + 0x100)) / ONE;
             out->x = pos->x + dir.x;
             out->z = pos->z + dir.z;
         } else {
-            depth = func_80091500(obj, (const Vec3 *)obj, it, c, d, out, &hit);
+            depth = TestBallHit(obj, (const Vec3 *)obj, it, c, d, out, &hit);
             if (depth > 0) {
-                int len = func_800C2DD0(pos, out, &dir);
+                int len = GetGroundDistance(pos, out, &dir);
 
-                func_80091920(&dir, len, depth);
+                ScaleHorizontalLength(&dir, len, depth);
                 out->x = pos->x + dir.x;
                 out->z = pos->z + dir.z;
                 moved = 1;
@@ -880,10 +880,10 @@ int func_80091AA8(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
 
 // 0x80091CD0
 /* Tests the nine points of `self` (stride 0x10 from 0x48) against the map under the actor `t`: for every point whose
- * block exists (map cell word low nibble != 0xF) the point's position is put into `out` and func_8008FF0C checks it with
+ * block exists (map cell word low nibble != 0xF) the point's position is put into `out` and TestMoveCollision checks it with
  * a move request (height from the model, step 0x200 / 0x80 depending on the ground kind, kind 0x900); stops at the first
  * blocked point. */
-void func_80091CD0(HitObj *self, Actor *t, void *owner, MoveOut *out)
+void TestHitPointsAgainstMap(HitObj *self, Actor *t, void *owner, MoveOut *out)
 {
     MoveReq req;
     int i;
@@ -896,9 +896,9 @@ void func_80091CD0(HitObj *self, Actor *t, void *owner, MoveOut *out)
     req.f14 = 0x900;
     req.f20 = NULL;
     req.f1C = owner;
-    func_800B282C();
+    GetObjectVisibility_NoArg();
     req.f18 = 2;
-    c = func_80033864(t->tile, t->x, t->z) & 0x1F;
+    c = GetObjectTableByteForMessage(t->tile, t->x, t->z) & 0x1F;
     if ((u32)(c - 4) < 2) {
         req.f08 = 0x200;
     } else {
@@ -911,14 +911,14 @@ void func_80091CD0(HitObj *self, Actor *t, void *owner, MoveOut *out)
         s32 x = self->pts[i].x;
         s32 z = self->pts[i].z;
 
-        if ((((u32 *)D_80010000)[(x >> 15) + ((z >> 15) << 7)] & 0xF) != 0xF) {
+        if ((((u32 *)OverlayLoadArea)[(x >> 15) + ((z >> 15) << 7)] & 0xF) != 0xF) {
             MapObj *m = t->map;
 
             out->f0C = x;
             out->f14 = z;
             out->f10 = self->pts[i].y;
             req.f04 = self->pts[i].y;
-            func_8008FF0C(&req, m->table + m->f218 * ((z & 0x7FFF) >> 9) * 8 + ((x >> 6) & 0x1F8), out);
+            TestMoveCollision(&req, m->table + m->f218 * ((z & 0x7FFF) >> 9) * 8 + ((x >> 6) & 0x1F8), out);
         }
     }
 }
@@ -926,7 +926,7 @@ void func_80091CD0(HitObj *self, Actor *t, void *owner, MoveOut *out)
 // 0x80091E60
 /* Pushes an actor away from the edge columns/rows of the map: out = (+-0x15E, 0, +-0x15E) when the block of `pos` is
  * 0x1D..0x1F (negative) or 0x20..0x22 (positive) in x / z (blocks of 512 units, 64 per side), else 0. */
-void func_80091E60(s16 *out, const Vec3 *pos)
+void PushActorFromMapEdge(s16 *out, const Vec3 *pos)
 {
     s16 loc[4] = {D_8008D088[0], D_8008D088[1], D_8008D088[2], D_8008D088[3]};
     int bx, bz;
@@ -954,8 +954,8 @@ void func_80091E60(s16 *out, const Vec3 *pos)
 
 // 0x80091F50
 /* Moves an actor with collision: builds a move request (angle limit 0x300, step height 0x142, the owner `owner`, also
- * kept in D_800CF09C) and runs func_80090DE8; returns the result block type. */
-u16 func_80091F50(void *owner, Actor *a, int unused, MoveOut *out)
+ * kept in D_800CF09C) and runs MoveActorSimple; returns the result block type. */
+u16 MoveActorWithCollision(void *owner, Actor *a, int unused, MoveOut *out)
 {
     MoveReq req;
 
@@ -969,14 +969,14 @@ u16 func_80091F50(void *owner, Actor *a, int unused, MoveOut *out)
     req.f08 = 0;
     req.f0C = ONE * 16;
     req.f20 = NULL;
-    func_80090DE8(&req, a, out, 0);
+    MoveActorSimple(&req, a, out, 0);
     return out->h0;
 }
 
 // 0x80091FC0
 /* Moves an actor without rotation or collision: builds a move request (speed 0x200, ONE * 16, angle limit 0x300, the
  * owner `owner`) and runs MoveActorSimpleNonRotNonCollide; returns the first halfword of the result block. */
-u16 func_80091FC0(void *owner, Actor *a, int unused, MoveOut *out)
+u16 MoveActorWithoutCollision(void *owner, Actor *a, int unused, MoveOut *out)
 {
     MoveReq req;
 
@@ -995,8 +995,8 @@ u16 func_80091FC0(void *owner, Actor *a, int unused, MoveOut *out)
 
 // 0x80092480
 /* Tests a probe at `pos` (move request: 0x399, step 0x200, 0xFA, kind 2, owner `a`): fills `out` with the position and
- * runs func_8008FF0C on the block under it. Returns 1 when the position is free, 0 when it is blocked or has no block. */
-int func_80092480(MoveOut *out, Actor *a, const Vec3 *ref, const Vec3 *pos)
+ * runs TestMoveCollision on the block under it. Returns 1 when the position is free, 0 when it is blocked or has no block. */
+int TestProbeAtPosition(MoveOut *out, Actor *a, const Vec3 *ref, const Vec3 *pos)
 {
     MoveReq req;
     const u8 *rec;
@@ -1015,17 +1015,17 @@ int func_80092480(MoveOut *out, Actor *a, const Vec3 *ref, const Vec3 *pos)
     req.f1C = a;
     req.f0C = ONE * 16;
     req.f20 = NULL;
-    rec = func_800337C8(pos->x, pos->z);
+    rec = GetObjectRecordAtPos(pos->x, pos->z);
     if (rec != NULL) {
-        return (u16)func_8008FF0C(&req, rec, out) == 0;
+        return (u16)TestMoveCollision(&req, rec, out) == 0;
     }
     return 0;
 }
 
 // 0x80092544
 /* Tests a probe at `pos` (move request: 0x18, step 0, owner `a`, extra `arg`): fills `out` with the position and returns
- * the low 16 bits of func_8008FF0C on the block under it (non-zero = blocked). */
-u16 func_80092544(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
+ * the low 16 bits of TestMoveCollision on the block under it (non-zero = blocked). */
+u16 TestProbeAtPositionSimple(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
 {
     MoveReq req;
 
@@ -1043,14 +1043,14 @@ u16 func_80092544(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
     req.f1C = a;
     req.f0C = ONE * 16;
     req.f20 = NULL;
-    return (u16)func_8008FF0C(&req, func_800337C8(pos->x, pos->z), out);
+    return (u16)TestMoveCollision(&req, GetObjectRecordAtPos(pos->x, pos->z), out);
 }
 
 // 0x800925EC
 /* Resets an actor's motion state: clears the velocity / angle / timer fields, drops the bits of the flag word that
  * belong to an action, clears bit 4 of its flag halfword, sets the 0x7530 counter, and clears the two overlay globals
- * D_800D26FC / D_800D26F4; marks bit 2 of D_800D2A94[0]. */
-void func_800925EC(Actor *a)
+ * D_800D26FC / PickupDelay; marks bit 2 of D_800D2A94[0]. */
+void ResetActorMotion(Actor *a)
 {
     a->f3C = 0;
     a->f90 = 0;
@@ -1072,25 +1072,25 @@ void func_800925EC(Actor *a)
     a->f92 = 0;
     a->f8E = 0x7530;
     D_800D26FC = 0;
-    D_800D26F4 = 0;
+    PickupDelay = 0;
     D_800D2A94[0] |= 4;
 }
 
 // 0x80092684
 /* Returns 1 when the actor behind the slot has its kind's byte 0x26 (at most 100) equal to 0. */
-int func_80092684(FileSlot *slot)
+int HasZeroKindLimit(FileSlot *slot)
 {
     return ((Actor *)slot->request)->def->b26 == 0;
 }
 
 // 0x800926A0
-/* Assigns kind `kind` (index into the 0x60 byte table D_800CF4E8) to an actor: restores the kind's three bytes, takes
+/* Assigns kind `kind` (index into the 0x60 byte table ActorKindTable) to an actor: restores the kind's three bytes, takes
  * its values 0 / 4 into the actor's halfwords, clears the action bits and the counters, limits byte 0x26 to 100 and
- * registers func_800433EC for the kind's 0x10 pointer. */
-void func_800926A0(u32 actor, int kind)
+ * registers InitPadPorts for the kind's 0x10 pointer. */
+void SetActorKind(u32 actor, int kind)
 {
     Actor *a = (Actor *)actor;
-    ActorDef *d = &D_800CF4E8[(u16)kind];
+    ActorDef *d = &ActorKindTable[(u16)kind];
 
     a->def = d;
     a->f60 = 0;
@@ -1109,7 +1109,7 @@ void func_800926A0(u32 actor, int kind)
     if (d->b26 > 100) {
         d->b26 = 100;
     }
-    func_800433EC(d->f10);
+    InitPadPorts(d->f10);
 }
 
 // 0x80092760
@@ -1117,7 +1117,7 @@ void func_800926A0(u32 actor, int kind)
  * D_80082B64 and D_80082B66 are held, and with actor flag 4 also D_80082B5E). With actor flag 4 it returns the raw value;
  * otherwise a positive value is clamped to 0x28..0x64 and taken as a percentage of a speed from the actor kind (byte
  * 0x21 << 10 / 100 + 0xC00), a value that is not positive gives the full speed. */
-u32 func_80092760(Actor *a)
+u32 GetStickAxis(Actor *a)
 {
     s32 v = 0;
     s32 sp;
@@ -1154,14 +1154,14 @@ u32 func_80092760(Actor *a)
 }
 
 // 0x8009291C
-/* Initialises a new actor: reset (func_800925EC), flags 0xC3 in f3E, no flag word, kind 0 (func_800926A0), no map cell
+/* Initialises a new actor: reset (ResetActorMotion), flags 0xC3 in f3E, no flag word, kind 0 (SetActorKind), no map cell
  * (cell -1), position, map and tile pointers cleared, speeds cleared and the bytes 0x88 / 0x89 = 0 / 0xFF. */
-void func_8009291C(Actor *a)
+void InitActor(Actor *a)
 {
-    func_800925EC(a);
+    ResetActorMotion(a);
     a->f3E = 0xC3;
     a->f58 = 0;
-    func_800926A0((u32)a, 0);
+    SetActorKind((u32)a, 0);
     a->cell = -1;
     a->pad2A = 0xFFFF;
     a->x = 0;
@@ -1182,10 +1182,10 @@ void func_8009291C(Actor *a)
 /* Moves the player actor `a` (player object `p`, owner slot `slot`) without the ground checks of the normal move (request
  * 0x400 / model height, kind 0x500) and pushes it out of the objects of the lists D_800D2AA8 (type 7: when the object is
  * not exempt by func_800C88F8, also taking its horizontal speeds f20 / f24 from the distance) and func_800CA48C (type 6);
- * then clamps its height to the floor / ceiling of its block (falling speed f1A limited to -0x80), runs func_800344E4 with the
+ * then clamps its height to the floor / ceiling of its block (falling speed f1A limited to -0x80), runs UpdateActorGroundInteraction with the
  * kind 0x500 and the limit 0x1E and, while the result is a damage value, calls func_800C8E50 every 31st frame. Returns the
  * result block type. */
-u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
+u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
 {
     MoveReq req;
     Vec3 q;
@@ -1214,8 +1214,8 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     q.x = a->x;
     q.y = a->y;
     q.z = a->z;
-    Actor_MoveActor(&req, a, out, 0);
-    dist = func_800C0F6C(p);
+    MoveActor(&req, a, out, 0);
+    dist = GetObjectKindWord(p);
     w.x = dist;
     w.y = req.f04;
     w.z = dist;
@@ -1226,8 +1226,8 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
             obj = NULL;
         }
         if (obj != NULL) {
-            int d1 = func_800C2D54(&q, o, 0);
-            int d2 = func_800C2D54((const Vec3 *)a, o, 0);
+            int d1 = GetDistance3DExact(&q, o, 0);
+            int d2 = GetDistance3DExact((const Vec3 *)a, o, 0);
 
             if (!(d1 < d2)) {
                 int oldy = a->y;
@@ -1238,9 +1238,9 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
                 a->x = q.x;
                 a->y = q.y;
                 a->z = q.z;
-                Debug_Info_ovl2(0, a, D_8008D090);
-                func_80090448(a);
-                a->y = func_8009100C(oldy, a);
+                LookupActorCell(0, a, D_8008D090);
+                RegisterActorInCell(a);
+                a->y = ClampToLineHeights(oldy, a);
                 dx = q.x - *(s32 *)o;
                 if (dx < 0) {
                     dx = -dx;
@@ -1258,8 +1258,8 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
         obj = func_800CA48C(a, &w, slot);
         if (obj != NULL) {
             o = (u8 *)obj->request;
-            int d1 = func_800C2D54(&q, o, 0);
-            int d2 = func_800C2D54((const Vec3 *)a, o, 0);
+            int d1 = GetDistance3DExact(&q, o, 0);
+            int d2 = GetDistance3DExact((const Vec3 *)a, o, 0);
 
             if (!(d1 < d2)) {
                 out->h0 = 6;
@@ -1267,13 +1267,13 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
                 a->x = q.x;
                 a->y = q.y;
                 a->z = q.z;
-                Debug_Info_ovl2(0, a, D_8008D0A0);
-                func_80090448(a);
+                LookupActorCell(0, a, D_8008D0A0);
+                RegisterActorInCell(a);
             }
         }
     }
     if (a->tile != NULL) {
-        floor = func_80033ACC(a->tile, a->x, a->z);
+        floor = GetMessageTargetHeight(a->tile, a->x, a->z);
         top = MsgOffset3(a->tile, a->x, a->z);
     } else {
         top = a->y;
@@ -1294,7 +1294,7 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
         a->f22 = 0;
         a->f1A = 0;
     }
-    dmg = (s16)func_800344E4((u8 *)a, req.f14, 0x1E, (int)slot);
+    dmg = (s16)UpdateActorGroundInteraction((u8 *)a, req.f14, 0x1E, (int)slot);
     if (dmg > 0) {
         dmg = 0;
     }
@@ -1302,7 +1302,7 @@ u16 func_80092024(FileSlot *slot, Actor *a, void *p, MoveOut *out)
         dmg = *(u16 *)((u8 *)FLDP(p, 0x34) + 0x18);
     }
     if (dmg > 0) {
-        if ((u16)func_8004F924() % 31 == 0) {
+        if ((u16)GetRandomNumber() % 31 == 0) {
             func_800C8E50(slot, NULL, (u16)dmg, 0xC);
         }
     }

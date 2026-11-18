@@ -39,31 +39,31 @@ def clues_handler(ctx):
             ctx.w32(o + j, rng.getrandbits(32))
     ctx.w32(buf + n * 0x14, 0xFFFFFFFF)
     size = rng.choice([0, 0x100, 0x100, 0x2000, rng.getrandbits(16)])
-    ctx.rets['Mcd_GetSubFileSize'] = lambda m, v=size: v
-    ctx.rets['Memory_Alloc'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
-    ctx.rets['Asset_Setup_2'] = lambda m, v=rng.choice([0, 0, 0, 0, 1, 5]): v
+    ctx.rets['GetSubFileSize'] = lambda m, v=size: v
+    ctx.rets['AllocMemory'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
+    ctx.rets['LoadSubFile'] = lambda m, v=rng.choice([0, 0, 0, 0, 1, 5]): v
     ctx.args[0] = rng.choice([0, 1, 2, 3, rng.randrange(0, 80)])
     ctx.args[1] = _cstring(ctx, rng.choice(['A', 'B1', 'CLUE2']))
 
 
 def clues_reload(ctx):
-    """func_800BEB7C: the level changed (or not), keep id 0xFF or not, kind 7 events fired with matching sub types."""
+    """ReloadClueData: the level changed (or not), keep id 0xFF or not, kind 7 events fired with matching sub types."""
     _recs(ctx)
     rng = ctx.rng
     level = rng.getrandbits(8)
-    ctx.w8(ctx.sym['D_800D28C3'], level)
-    ctx.w16(ctx.sym['D_800D1B94'], level if rng.random() < 0.15 else rng.choice([0, 1, 0xFF, rng.getrandbits(16)]))
+    ctx.w8(ctx.sym['AreaVariant'], level)
+    ctx.w16(ctx.sym['LastLoadedClueLevel'], level if rng.random() < 0.15 else rng.choice([0, 1, 0xFF, rng.getrandbits(16)]))
     ctx.w8(ctx.sym['D_800D1B97'], rng.getrandbits(8))
     if rng.random() < 0.7:
         # many fired kind 7 events, the sub types drawn from a small set so the lists meet
-        base = ctx.sym['D_800D2FE0']
+        base = ctx.sym['EventRecords']
         for i in range(200):
             if rng.random() < 0.15:
                 o = base + i * 14
                 ctx.w16(o, (ctx.r32(o) & 0xF1FF & ~0x1000) | (7 << 9) | rng.choice([0, 0x1000, 0x1000]))
                 ctx.w8(o + 2, rng.randrange(6))
     # the list of fired events lives in a 36 entry stack array: keep it within that (the original overflows into its saved registers)
-    base = ctx.sym['D_800D2FE0']
+    base = ctx.sym['EventRecords']
     seen = 0
     for i in range(200):
         o = base + i * 14
@@ -78,5 +78,5 @@ def clues_reload(ctx):
 
 SETUPS = {
     'CluesHandler': clues_handler,
-    'func_800BEB7C': clues_reload,
+    'ReloadClueData': clues_reload,
 }

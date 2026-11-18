@@ -17,11 +17,11 @@ PSYQ = re.compile(r'^(psyq_|text_8005|text_8006)')
 # fragment = code without a return, the tail of a neighbour or the head of the next function (cannot be written in C);
 # data = words or tables inside the code area, the C code reads them through an extern declaration.
 NOT_CODE = {
-    'func_80050300': 'fragment: rounds a size up to 4, runs into GsSetNearClip',
-    'func_80020000': 'data: command counters in the code area (extern in text_a1.c)',
+    'SetDefaultSlotBlockSizeRounded': 'fragment: rounds a size up to 4, runs into SetDefaultSlotBlockSize',
+    'RenderCommandStats': 'data: command counters in the code area (extern in text_a1.c)',
     'D_80020224': 'data: table of the four subdivision routines (extern in text_a1.c)',
     'D_80020EC8': 'data: 8 byte rectangle, zero',
-    'func_8002BB00': 'data: overlay address pairs (extern in text_8002CBE0.c)',
+    'OverlayAddressTable': 'data: overlay address pairs (extern in text_8002CBE0.c)',
 }
 
 

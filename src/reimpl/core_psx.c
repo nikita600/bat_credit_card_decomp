@@ -5,10 +5,10 @@
  * buffer 1 and vice versa), the ordering tables and primitive buffers of both, and puts buffer 0 on
  * screen. Fatal when an allocation fails. */
 // 0x8002D7B0
-void func_8002D7B0(void)
+void InitDoubleBuffer(void)
 {
-    DrawBuf *buf0 = &D_80072078[0];
-    DrawBuf *buf1 = &D_80072078[1];
+    DrawBuf *buf0 = &DisplayBuffers[0];
+    DrawBuf *buf1 = &DisplayBuffers[1];
     OtBuf *ot;
     int i;
 
@@ -16,10 +16,10 @@ void func_8002D7B0(void)
         buf0->slots[i] = 0;
         buf1->slots[i] = 0;
     }
-    func_8004DB24(&buf0->view);
-    func_8004DB24(&buf1->view);
-    func_8004E4EC(&buf0->view, 0x140, 0x100);
-    func_8004E4EC(&buf1->view, 0x140, 0x100);
+    MarkVramRecord(&buf0->view);
+    MarkVramRecord(&buf1->view);
+    AllocVramRegionMode2(&buf0->view, 0x140, 0x100);
+    AllocVramRegionMode2(&buf1->view, 0x140, 0x100);
 
     /* buffer 0: draws into its own area, shows the area of buffer 1 */
     SetDefDrawEnv(&buf0->clipX, buf0->area.x, buf0->area.y, 0x140, 0xF0);
@@ -31,12 +31,12 @@ void func_8002D7B0(void)
     buf0->clipW = 0x140;
     buf0->clipX = buf0->area.x;
     buf0->clipY = buf0->area.y;
-    ot = func_8002D6A0(0x400, 0x13880);
+    ot = AllocOrderingTable(0x400, 0x13880);
     buf0->slots[4] = (u32)ot;
     if (ot == NULL) {
         CORE_FAIL(D_800234B8, 0x27E);
     }
-    buf0->slots[7] = (u32)func_8002D6A0(2, 0x800);
+    buf0->slots[7] = (u32)AllocOrderingTable(2, 0x800);
     if (buf0->slots[7] == 0) {
         CORE_FAIL(D_800234B8, 0x283);
     }
@@ -50,11 +50,11 @@ void func_8002D7B0(void)
     buf1->clipW = 0x140;
     buf1->clipX = buf1->area.x;
     buf1->clipY = buf1->area.y;
-    buf1->slots[4] = (u32)func_8002D6A0(0x400, 0x13880);
+    buf1->slots[4] = (u32)AllocOrderingTable(0x400, 0x13880);
     if (buf1->slots[4] == 0) {
         CORE_FAIL(D_800234B8, 0x29E);
     }
-    buf1->slots[7] = (u32)func_8002D6A0(2, 0x800);
+    buf1->slots[7] = (u32)AllocOrderingTable(2, 0x800);
     if (buf1->slots[7] == 0) {
         CORE_FAIL(D_800234B8, 0x2A3);
     }
@@ -64,8 +64,8 @@ void func_8002D7B0(void)
     buf1->isbg = 1;
     buf1->dtd = 1;
     buf1->next = buf0;
-    D_8006A090 = buf0;
-    D_8006A0A0 = buf1;
+    DisplayedBuffer = buf0;
+    DrawingBuffer = buf1;
 
     ClearOTagR(ot->ot, ot->length);
     ot = (OtBuf *)buf1->slots[4];
@@ -75,14 +75,14 @@ void func_8002D7B0(void)
     ot = (OtBuf *)buf1->slots[7];
     ClearOTagR(ot->ot, ot->length);
 
-    PutDispEnv(D_8006A090);
-    PutDrawEnv(&D_8006A090->clipX);
+    PutDispEnv(DisplayedBuffer);
+    PutDrawEnv(&DisplayedBuffer->clipX);
 
-    ot = (OtBuf *)D_8006A0A0->slots[4];
+    ot = (OtBuf *)DrawingBuffer->slots[4];
     D_8006A098 = ot->f0C;
     D_80069FCC = 0;
     D_80069FC8 = 0;
-    D_8006A08C = (u32)ot->ot;
+    CurrentOrderingTable = (u32)ot->ot;
     D_8006A09C = ot->f10;
     D_8006A094 = 4;
 }

@@ -11,7 +11,7 @@ def _rnd(ctx, addr, n):
 
 
 def arr_move(ctx):
-    """func_800C1914(arr, from, to, count): to < from < count (asserts when not), indices below 256."""
+    """MoveArrayElement(arr, from, to, count): to < from < count (asserts when not), indices below 256."""
     rng = ctx.rng
     arr = ctx.hscratch(0x400)
     _rnd(ctx, arr, 0x400)
@@ -26,7 +26,7 @@ def arr_move(ctx):
 
 
 def arr_sort(ctx):
-    """func_800C1A7C(arr, count, cmp): the comparison is a callback stub returning a signed byte."""
+    """InsertionSortWords(arr, count, cmp): the comparison is a callback stub returning a signed byte."""
     rng = ctx.rng
     arr = ctx.hscratch(0x400)
     _rnd(ctx, arr, 0x400)
@@ -35,7 +35,7 @@ def arr_sort(ctx):
 
 
 def slot_cmp(ctx):
-    """func_800C1B78(a, b): slots whose objects hold the compared word at 0x4C; func_800C1548 gives the step numbers."""
+    """CompareSceneObjects(a, b): slots whose objects hold the compared word at 0x4C; GetPartnerNodeStep gives the step numbers."""
     rng = ctx.rng
     ss = []
     for i in range(2):
@@ -51,7 +51,7 @@ def slot_cmp(ctx):
     def step(m):
         m.k = getattr(m, 'k', 0) + 1
         return m.rng.choice([0, 1, 0x7F, 0x80, 0xFF, 0x1FF, 0x100, 5]) if m.k == 1 or rng_same(m) else m.rng.choice([0, 1, 5, 0x7F, 0xFF])
-    ctx.rets['func_800C1548'] = lambda m: _step(m)
+    ctx.rets['GetPartnerNodeStep'] = lambda m: _step(m)
     ctx.args[:2] = [ss[0][0], ss[1][0]]
 
 
@@ -68,10 +68,10 @@ def _step(m):
 
 
 def obj_walk(ctx):
-    """func_800C1C10(): the list D_800D2AAC of slots (flags high byte 5 selects them), stubs decide the rest."""
+    """ArrangeObjectsByNode(): the list ObjectQueue of slots (flags high byte 5 selects them), stubs decide the rest."""
     rng = ctx.rng
     lst = ctx.hscratch(0x10)
-    ctx.w32(ctx.sym['D_800D2AAC'], lst)
+    ctx.w32(ctx.sym['ObjectQueue'], lst)
     n = rng.choice([0, 1, 2, 4, 6])
     slots = []
     for i in range(n):
@@ -89,14 +89,14 @@ def obj_walk(ctx):
     ctx.w8(ctx.sym['D_800D2122'], rng.getrandbits(8))
     ctx.rets['func_800C85B4'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000, 0x10001])
     ctx.rets['func_800C8604'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
-    ctx.rets['func_800C0FEC'] = lambda m: m.rng.choice([0, 1, 1, 1, 2, 0x10001, 0x10000])
-    ctx.rets['func_800C1548'] = lambda m: m.rng.choice([0, 1, 2])
+    ctx.rets['IsKnownGraph'] = lambda m: m.rng.choice([0, 1, 1, 1, 2, 0x10001, 0x10000])
+    ctx.rets['GetPartnerNodeStep'] = lambda m: m.rng.choice([0, 1, 2])
 
 
 def word_in_tbl(ctx):
-    """func_800C1D30(v): v is one of the two words of D_800D3E08, or not."""
+    """IsNotInEncounterTable(v): v is one of the two words of EncounterTable, or not."""
     rng = ctx.rng
-    b = ctx.sym['D_800D3E08']
+    b = ctx.sym['EncounterTable']
     a, c = rng.getrandbits(32), rng.getrandbits(32)
     ctx.w32(b, a)
     ctx.w32(b + 4, c)
@@ -104,18 +104,18 @@ def word_in_tbl(ctx):
 
 
 def clear_obj(ctx):
-    """func_800C1D78(obj)."""
+    """ClearObjectHalfwords(obj)."""
     o = ctx.hscratch(0x100)
     _rnd(ctx, o, 0x100)
     ctx.args[0] = o
 
 
 def rec_half(ctx):
-    """func_800C1D9C(a, b): halfword a of record b of D_800D2114; -1 selects the default table D_800D1F70."""
+    """GetKindRecordHalfword(a, b): halfword a of record b of EnemyRecordTable; -1 selects the default table D_800D1F70."""
     rng = ctx.rng
     base = ctx.hscratch(210 * 8)
     _rnd(ctx, base, 210 * 8)
-    ctx.w32(ctx.sym['D_800D2114'], base)
+    ctx.w32(ctx.sym['EnemyRecordTable'], base)
     for i in range(8):
         for j in range(0, 100, 2):
             if rng.random() < 0.35:
@@ -125,7 +125,7 @@ def rec_half(ctx):
 
 
 def pos_class(ctx):
-    """func_800C1E04(p): two words around the column boundaries (units of 512)."""
+    """ClassifyEdgeColumn(p): two words around the column boundaries (units of 512)."""
     rng = ctx.rng
     p = ctx.hscratch(8)
     for i in range(2):
@@ -135,12 +135,12 @@ def pos_class(ctx):
 
 
 SETUPS = {
-    'func_800C1914': arr_move,
-    'func_800C1A7C': arr_sort,
-    'func_800C1B78': slot_cmp,
-    'func_800C1C10': obj_walk,
-    'func_800C1D30': word_in_tbl,
-    'func_800C1D78': clear_obj,
-    'func_800C1D9C': rec_half,
-    'func_800C1E04': pos_class,
+    'MoveArrayElement': arr_move,
+    'InsertionSortWords': arr_sort,
+    'CompareSceneObjects': slot_cmp,
+    'ArrangeObjectsByNode': obj_walk,
+    'IsNotInEncounterTable': word_in_tbl,
+    'ClearObjectHalfwords': clear_obj,
+    'GetKindRecordHalfword': rec_half,
+    'ClassifyEdgeColumn': pos_class,
 }

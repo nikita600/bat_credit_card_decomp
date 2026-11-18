@@ -21,7 +21,7 @@ def _slot(ctx, nxt=0, pool=None, state=None):
 def _pools(ctx, used=None):
     """The eight free lists with random lengths and block sizes (entry 0 stays 0, entry 1 is the default size)."""
     rng = ctx.rng
-    base = ctx.sym['D_800848A8']
+    base = ctx.sym['FreeSlotLists']
     ctx.w32(ctx.sym['D_8006A170'], rng.choice([0x3C, 0x3C, 0x3C, 0x40, 0]))
     n = rng.randrange(0, 4) if used is None else used
     sizes = [0, rng.choice(SIZES)] + [rng.choice(SIZES) if i < n + 2 else 0 for i in range(2, 8)]
@@ -36,7 +36,7 @@ def _pools(ctx, used=None):
 
 def _alloc(ctx):
     blocks = [ctx.hscratch(0x100) for _ in range(3)]
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(blocks)
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(blocks)
 
 
 def reserve(ctx):
@@ -137,21 +137,21 @@ def init_pools(ctx):
 
 
 SETUPS = {
-    'func_8005031C': reserve,
-    'func_80050364': take,
-    'func_80050494': give,
-    'func_800504F8': give,
-    'func_80050558': pools_only,
-    'func_800505D0': free_size,
-    'func_80050690': new_list,
-    'func_800506E4': list_free,
-    'func_800508AC': list_free,
-    'func_80050780': list_insert,
-    'func_800507C8': list_insert,
-    'func_80050814': list_remove,
-    'func_80050908': slot_run,
-    'func_800509EC': list_run,
-    'func_80050A8C': init_pools,
+    'ReserveSlotPool': reserve,
+    'AllocFileSlot': take,
+    'ReleaseFileSlot': give,
+    'FreeFileSlot': give,
+    'FreeAllPooledSlots': pools_only,
+    'FreePooledSlots': free_size,
+    'AllocSlotList': new_list,
+    'FreeSlotList': list_free,
+    'ClearSlotList': list_free,
+    'InsertSlotAtFront': list_insert,
+    'AppendSlot': list_insert,
+    'UnlinkSlot': list_remove,
+    'RunSlotState': slot_run,
+    'RunSlotList': list_run,
+    'InitSlotPools': init_pools,
 }
 
 STACK_ARGS = {}

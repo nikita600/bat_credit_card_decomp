@@ -1,4 +1,4 @@
-"""difftest setups for the command queue interpreters func_80028E18 / func_8002914C (src/reimpl/text_80028E08.c).
+"""difftest setups for the command queue interpreters RunPlayerCommandQueue / RunActorCommandQueue (src/reimpl/text_80028E08.c).
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
@@ -32,20 +32,20 @@ def _objects(ctx):
     ctx.args[:] = [rng.getrandbits(32), obj, pos]
     ent = ctx.scratch(0x30)
     ctx.w16(ent + 2, rng.getrandbits(16))
-    ctx.rets['Models_GetEntry'] = lambda m: ent
+    ctx.rets['GetModelEntry'] = lambda m: ent
     node = ctx.scratch(0x20)
     ctx.rets['func_800BDDD4'] = lambda m: m.rng.choice([0, node])
     ctx.rets['func_800C8630'] = lambda m: m.rng.choice([0xFF, 0x19, 0x1A, 0x1234, 0, 5])
 
 
 def model_lists(ctx):
-    """ModelLists_Free(): D_80069D5C (the model index lists) is handed to Asset_Clean_Data and cleared."""
-    ctx.w32(ctx.sym['D_80069D5C'], ctx.rng.choice([0x800A0000, ctx.rng.getrandbits(32) | 0x80000000, 0]))
+    """FreeModelLists(): ModelIndexLists (the model index lists) is handed to FreeMemory and cleared."""
+    ctx.w32(ctx.sym['ModelIndexLists'], ctx.rng.choice([0x800A0000, ctx.rng.getrandbits(32) | 0x80000000, 0]))
 
 
 SETUPS = {
-    'ModelLists_Free': model_lists,
-    'func_80028E18': _objects,
-    'func_8002914C': _objects,
+    'FreeModelLists': model_lists,
+    'RunPlayerCommandQueue': _objects,
+    'RunActorCommandQueue': _objects,
 }
 STACK_ARGS = {}

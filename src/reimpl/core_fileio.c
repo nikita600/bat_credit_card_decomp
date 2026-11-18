@@ -10,28 +10,28 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
     FileSlot *slot;
     FileRequest *req;
 
-    slot = func_80050364((FileCb)func_8003BEC4, -1);
+    slot = AllocFileSlot((FileCb)ModelLoadTask, -1);
     if (slot == NULL) {
         return slot;
     }
 
     req = slot->request;
     req->id = id;
-    req->entry = &D_80061CB0[(s16)id];
+    req->entry = &AssetTable[(s16)id];
     req->sub[0] = sub[0];
     req->sub[1] = sub[1];
     req->sub[2] = sub[2];
     req->sub[3] = sub[3];
 
     if ((s8)req->sub[0] != 0) {
-        req->size = Mcd_GetSubFileSize((u32)req->entry, req->sub);
+        req->size = GetSubFileSize((u32)req->entry, req->sub);
         if (req->size <= 0) {
             CORE_FAIL(D_800242C8, 0x13E);
         }
         if (buffer == 0) {
-            buffer = (u32)Memory_Alloc(req->size);
+            buffer = (u32)AllocMemory(req->size);
             if (buffer == 0) {
-                func_80050494(slot);
+                ReleaseFileSlot(slot);
                 return NULL;
             }
         }

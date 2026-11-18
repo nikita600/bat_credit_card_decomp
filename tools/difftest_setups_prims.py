@@ -6,12 +6,12 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
 def _pool(ctx):
     """The primitive pool D_8006A098..D_8006A09C (with sizes at the room checks' boundaries), the ordering table
-    D_8006A08C and the primitive counter."""
+    CurrentOrderingTable and the primitive counter."""
     rng = ctx.rng
     pool, ot = ctx.hscratch(0x600), ctx.hscratch(0x1010)
     ctx.w32(ctx.sym['D_8006A098'], pool)
     ctx.w32(ctx.sym['D_8006A09C'], pool + rng.choice([0x80, 0x98, 0x99, 0x9C, 0x9D, 0xA0, 0xA4, 0xA5, 0xA8, 0xA9, 0xAC, 0xAD, 0x500, 0x500]))
-    ctx.w32(ctx.sym['D_8006A08C'], ot)
+    ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
     ctx.w32(ot, rng.getrandbits(32))
     ctx.w32(ot + 0xFFC, rng.getrandbits(32))
     ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 7, rng.getrandbits(32)]))
@@ -61,7 +61,7 @@ FLAGS = [0, 1, 0x800, 0x2000, 0x4000, 0x6000, 0x6800, 0x4801, 0x2801, 0x6801]
 
 
 def sprite_now(ctx):
-    """func_8002AB0C(x, y, t, rgb, now)."""
+    """DrawTexturedSprite(x, y, t, rgb, now)."""
     rng = ctx.rng
     _pool(ctx)
     ctx.args[0], ctx.args[1] = _xy(ctx), _xy(ctx)
@@ -70,13 +70,13 @@ def sprite_now(ctx):
 
 
 def sprite_call(ctx):
-    """func_8002AC6C / ACA4 / ACD8: wrappers around func_8002AB0C (a stub)."""
+    """DrawTexturedSpriteFlagged / ACA4 / ACD8: wrappers around DrawTexturedSprite (a stub)."""
     ctx.args[0], ctx.args[1] = _xy(ctx), _xy(ctx)
-    ctx.rets['func_8002AB0C'] = lambda m: m.rng.getrandbits(32)
+    ctx.rets['DrawTexturedSprite'] = lambda m: m.rng.getrandbits(32)
 
 
 def sprite_out(ctx):
-    """func_8002AD14(out, x, y, t, rgb)."""
+    """QueueSpriteQuad(out, x, y, t, rgb)."""
     _pool(ctx)
     ctx.args[0] = ctx.hscratch(8)
     ctx.args[1], ctx.args[2] = _xy(ctx), _xy(ctx)
@@ -84,7 +84,7 @@ def sprite_out(ctx):
 
 
 def quad_flags(ctx):
-    """func_8002AE54(out, r, t, rgb, flags)."""
+    """QueueTexturedQuad(out, r, t, rgb, flags)."""
     rng = ctx.rng
     _pool(ctx)
     ctx.args[0], ctx.args[1] = ctx.hscratch(8), _rect(ctx)
@@ -93,7 +93,7 @@ def quad_flags(ctx):
 
 
 def sprite_tpage(ctx):
-    """func_8002B0A0(out, x, y, t, rgb)."""
+    """QueueSpriteWithPageChange(out, x, y, t, rgb)."""
     _pool(ctx)
     ctx.args[0] = ctx.hscratch(8)
     ctx.args[1], ctx.args[2] = _xy(ctx), _xy(ctx)
@@ -101,7 +101,7 @@ def sprite_tpage(ctx):
 
 
 def flat_quad(ctx):
-    """func_8002B258(out, r, rgb, flags)."""
+    """QueueFlatQuad(out, r, rgb, flags)."""
     rng = ctx.rng
     _pool(ctx)
     ctx.args[0], ctx.args[1], ctx.args[2] = ctx.hscratch(8), _rect(ctx), _rgb(ctx)
@@ -109,7 +109,7 @@ def flat_quad(ctx):
 
 
 def tex_flip(ctx):
-    """func_8002B3A4(out, x, y, t, rgb, flags)."""
+    """QueueTexturedQuadAt(out, x, y, t, rgb, flags)."""
     rng = ctx.rng
     _pool(ctx)
     ctx.args[0] = ctx.hscratch(8)
@@ -119,7 +119,7 @@ def tex_flip(ctx):
 
 
 def tex_scaled(ctx):
-    """func_8002B598(x, y, t, shade, scale): no room check, so the pool must be roomy."""
+    """QueueScaledTexturedQuad(x, y, t, shade, scale): no room check, so the pool must be roomy."""
     rng = ctx.rng
     _pool(ctx)
     ctx.args[0], ctx.args[1] = _xy(ctx), _xy(ctx)
@@ -129,7 +129,7 @@ def tex_scaled(ctx):
 
 
 def gouraud(ctx):
-    """func_8002B6FC(r, rgb4) / func_8002B8A8(r, rgb4, flags)."""
+    """QueueGouraudQuadColours(r, rgb4) / QueueGouraudQuad(r, rgb4, flags)."""
     rng = ctx.rng
     _pool(ctx)
     ctx.args[0], ctx.args[1] = _rect(ctx), _rgb(ctx)
@@ -137,7 +137,7 @@ def gouraud(ctx):
         ctx.args[2] = rng.choice(FLAGS + [rng.getrandbits(32)])
     slot = ctx.hscratch(0x20)
     ctx.w16(slot + 6, rng.getrandbits(16))
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: slot
+    ctx.rets['GetTextureOffset'] = lambda m: slot
 
 
 def memcard(ctx):
@@ -166,13 +166,13 @@ def _object(ctx):
         ctx.w8(tab + off, rng.choice([0, 1, 0x40, 0x7F, 0xFF, rng.getrandbits(8)]))
     slot = ctx.hscratch(0x200)
     ctx.w16(slot + 0x16A, rng.getrandbits(16))
-    ctx.rets['Texture_GetUnkOffset'] = lambda m: slot
-    ctx.rets['func_800338DC'] = lambda m: m.rng.choice([0, 100, -100, 0x1000, m.rng.getrandbits(32)])
+    ctx.rets['GetTextureOffset'] = lambda m: slot
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.choice([0, 100, -100, 0x1000, m.rng.getrandbits(32)])
     return o
 
 
 def shadow(ctx):
-    """func_8002A4A8(who, shape)."""
+    """DrawObjectShadow(who, shape)."""
     rng = ctx.rng
     o = _object(ctx)
     shape = ctx.hscratch(0x1140)
@@ -182,12 +182,12 @@ def shadow(ctx):
     if rng.random() < 0.5:        # the size clamp: 0x100 - ((y - height) >> 3) right at 0x10
         height = rng.choice([0, 100, 0x1000, 0xFFFFFF00])
         ctx.w32(o + 4, (height + 0xF0 * 8 + rng.randrange(-9, 9)) & 0xffffffff)
-        ctx.rets['func_800338DC'] = lambda m: height
-    ctx.rets['func_80033864'] = lambda m: m.rng.choice(KINDS)
+        ctx.rets['GetMessageVerticalOffset'] = lambda m: height
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m: m.rng.choice(KINDS)
 
 
 def shadow_pos(ctx):
-    """func_8002A704(who, pos, size, rgb)."""
+    """DrawShadowQuad(who, pos, size, rgb)."""
     rng = ctx.rng
     o = _object(ctx)
     pos = ctx.hscratch(0x10)
@@ -196,25 +196,25 @@ def shadow_pos(ctx):
     ctx.args[0], ctx.args[1] = o, pos
     ctx.args[2] = rng.choice([0, 0x10, 0x8000, 0x10000, rng.getrandbits(32)])
     ctx.args[3] = _rgb(ctx)
-    ctx.rets['func_80033864'] = lambda m: m.rng.choice(KINDS)
+    ctx.rets['GetObjectTableByteForMessage'] = lambda m: m.rng.choice(KINDS)
 
 
 SETUPS = {
-    'func_8002AB0C': sprite_now,
-    'func_8002AC6C': sprite_call,
-    'func_8002ACA4': sprite_call,
-    'func_8002ACD8': sprite_call,
-    'func_8002AD14': sprite_out,
-    'func_8002AE54': quad_flags,
-    'func_8002B0A0': sprite_tpage,
-    'func_8002B258': flat_quad,
-    'func_8002B3A4': tex_flip,
-    'func_8002B598': tex_scaled,
-    'func_8002B6FC': gouraud,
-    'func_8002B8A8': gouraud,
-    'func_8002BB18': memcard,
-    'func_8002A4A8': shadow,
-    'func_8002A704': shadow_pos,
+    'DrawTexturedSprite': sprite_now,
+    'DrawTexturedSpriteFlagged': sprite_call,
+    'DrawTexturedSpritePlain': sprite_call,
+    'DrawTexturedSpriteDefaultColour': sprite_call,
+    'QueueSpriteQuad': sprite_out,
+    'QueueTexturedQuad': quad_flags,
+    'QueueSpriteWithPageChange': sprite_tpage,
+    'QueueFlatQuad': flat_quad,
+    'QueueTexturedQuadAt': tex_flip,
+    'QueueScaledTexturedQuad': tex_scaled,
+    'QueueGouraudQuadColours': gouraud,
+    'QueueGouraudQuad': gouraud,
+    'OpenMemoryCardEvents': memcard,
+    'DrawObjectShadow': shadow,
+    'DrawShadowQuad': shadow_pos,
 }
 
-STACK_ARGS = {'func_8002A160': {0: 0, 1: 12, 2: 3, 7: 6}, 'func_8002B0A0': {0: 0}, 'func_8002B3A4': {0: 0}}
+STACK_ARGS = {'DrawPerspectiveSprite': {0: 0, 1: 12, 2: 3, 7: 6}, 'QueueSpriteWithPageChange': {0: 0}, 'QueueTexturedQuadAt': {0: 0}}

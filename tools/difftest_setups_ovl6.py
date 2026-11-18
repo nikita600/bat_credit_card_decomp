@@ -1,8 +1,8 @@
 """difftest setups for src/reimpl/ovl6/ovl6_saveload.c (OVERLAY6, memory card save / load), run with `difftest.py -m ovl6`.
 
-Merged into SETUPS / STACK_ARGS / DEEP_ARGS by difftest_setups.py. The game state is a 0x3900 byte slot buffer (D_80018AE8),
-the current card index (D_80018AEC), the text table D_80071DB8 and the label area D_80018C9C. The file level SDK calls are
-NATIVE stubs in difftest.py (firstfile / nextfile / read / write / func_80017B84 / func_80017EB8 / func_800180E4).
+Merged into SETUPS / STACK_ARGS / DEEP_ARGS by difftest_setups.py. The game state is a 0x3900 byte slot buffer (SaveSlots),
+the current card index (CurrentCardIndex), the text table D_80071DB8 and the label area SlotLabels. The file level SDK calls are
+NATIVE stubs in difftest.py (firstfile / nextfile / read / write / BuildCardPath / ListCardFiles / WriteBlockChecksums).
 """
 import struct
 
@@ -22,16 +22,16 @@ def _info_bytes(uc, v):
 
 
 STACK_ARGS = {
-    'func_80017B84': {2: 0},
+    'BuildCardPath': {2: 0},
     'firstfile': {0: lambda uc, v: _rd(uc, v), 1: 0},
     'nextfile': {0: 0},
     'open': {0: lambda uc, v: _rd(uc, v)},
     'erase': {0: lambda uc, v: _rd(uc, v)},
     'read': {1: 0},
     'write': {1: _info_bytes},
-    'func_80017EB8': {0: 0, 3: 0},
-    'func_80017F88': {0: 0},
-    'func_800180E4': {2: 0},
+    'ListCardFiles': {0: 0, 3: 0},
+    'CountCardFiles': {0: 0},
+    'WriteBlockChecksums': {2: 0},
     'format': {0: lambda uc, v: _rd(uc, v)},
 }
 DEEP_ARGS = {'write': {1: 0x200}}
@@ -56,7 +56,7 @@ def _env(ctx, alloc=True, card=None):
     ctx.wbytes(buf, bytes(data))
     ctx.w32(D_AE8, buf if alloc and rng.random() > 0.15 else 0)
     ctx.w16(D_AEC, rng.choice([-1, 0, 1, 1, 0, -1]) if card is None else card)
-    labels = ctx.sym.get('D_80018C9C', 0x80018C9C)
+    labels = ctx.sym.get('SlotLabels', 0x80018C9C)
     ctx.wbytes(labels, rng.randbytes(0x60))
     for i in range(0x1A):
         ctx.w32(D_TEXT + 4 * i, _text(ctx, rng.choice([b'SAVE', b'Card %d', b'', b'No card', bytes(rng.choice(b'abcXYZ ') for _ in range(8))])))
@@ -66,25 +66,25 @@ def _env(ctx, alloc=True, card=None):
     for off in range(0, 0x20, 4):
         ctx.w32(0x8006A050 + off, rng.getrandbits(32))
     blocks = [ctx.hscratch(0x3900 + 0x10) for _ in range(2)]
-    ctx.rets['Memory_Alloc'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(blocks)
+    ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(blocks)
     ctx.rets['TestEvent'] = lambda m: m.rng.choice([1, 1, 0, 2, 0, 1])
     ctx.rets['_card_info'] = lambda m: m.rng.choice([0, 1, 1, 0])
     ctx.rets['_card_load'] = lambda m: m.rng.choice([0, 1, 1, 1])
     ctx.rets['open'] = lambda m: m.rng.choice([-1, -1, 3, 4, 0, 3]) & 0xffffffff
     ports = [D_AF0, D_AF0 + 16]
-    ctx.rets['func_8001818C'] = lambda m: 0 if m.rng.random() < 0.2 else m.rng.choice(ports)
-    ctx.rets['func_80017D7C'] = lambda m: m.rng.choice([0, 2, 3, 1, 0, 3])
-    ctx.rets['func_80017BC4'] = lambda m: m.rng.choice([0, 1, 2, 3, 3, 0])
-    ctx.rets['func_80017C48'] = lambda m: m.rng.choice([0, 1, 2, 3])
-    ctx.rets['func_80017FE4'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x8000, 0x8001, 0x8005, 0xF, m.rng.getrandbits(16)])
-    ctx.rets['func_800182F0'] = lambda m: m.rng.choice([0, 0, 0, 3, 5, 0xA, 1])
-    ctx.rets['func_800188B8'] = lambda m: m.rng.choice([0, 0, 5, 3, 1, 6, 0xC])
-    ctx.rets['func_800179B8'] = lambda m: m.rng.choice([0, 1, 0xFFFF, 0x100])
-    ctx.rets['func_80017F88'] = lambda m: m.rng.choice([0, 1, 2, 0xFFFF, 3])
-    ctx.rets['func_80017FB0'] = lambda m: m.rng.choice([0, 1])
-    ctx.rets['func_8001827C'] = lambda m: m.rng.choice([0, 1])
-    ctx.rets['func_80017DB0'] = lambda m: m.rng.choice([0, 1])
-    ctx.rets['func_8001808C'] = lambda m: m.rng.choice([0, 1, 5])
+    ctx.rets['SelectCardPort'] = lambda m: 0 if m.rng.random() < 0.2 else m.rng.choice(ports)
+    ctx.rets['StartCardStatusRequest'] = lambda m: m.rng.choice([0, 2, 3, 1, 0, 3])
+    ctx.rets['WaitCardHardwareEvent'] = lambda m: m.rng.choice([0, 1, 2, 3, 3, 0])
+    ctx.rets['WaitCardSoftwareEvent'] = lambda m: m.rng.choice([0, 1, 2, 3])
+    ctx.rets['GetCardFreeBlocks'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x8000, 0x8001, 0x8005, 0xF, m.rng.getrandbits(16)])
+    ctx.rets['WriteSaveFile'] = lambda m: m.rng.choice([0, 0, 0, 3, 5, 0xA, 1])
+    ctx.rets['ReadSaveFile'] = lambda m: m.rng.choice([0, 0, 5, 3, 1, 6, 0xC])
+    ctx.rets['GetSlotUsedWord'] = lambda m: m.rng.choice([0, 1, 0xFFFF, 0x100])
+    ctx.rets['CountCardFiles'] = lambda m: m.rng.choice([0, 1, 2, 0xFFFF, 3])
+    ctx.rets['DeleteCardFile'] = lambda m: m.rng.choice([0, 1])
+    ctx.rets['IsCardPortUsable'] = lambda m: m.rng.choice([0, 1])
+    ctx.rets['ReadCardOfPort'] = lambda m: m.rng.choice([0, 1])
+    ctx.rets['FormatCardPort'] = lambda m: m.rng.choice([0, 1, 5])
     return buf
 
 
@@ -194,7 +194,7 @@ def pick(ctx):
 
 
 def write_file(ctx):
-    """func_800182F0(name, data, size, card, hdr)"""
+    """WriteSaveFile(name, data, size, card, hdr)"""
     rng = ctx.rng
     _env(ctx)
     ctx.args[0] = _text(ctx, rng.choice(NAMES))
@@ -208,7 +208,7 @@ def write_file(ctx):
 
 
 def read_file(ctx):
-    """func_800188B8(name, buf, card, hdr)"""
+    """ReadSaveFile(name, buf, card, hdr)"""
     rng = ctx.rng
     _env(ctx)
     ctx.args[0] = _text(ctx, rng.choice(NAMES))
@@ -218,41 +218,41 @@ def read_file(ctx):
 
 
 SETUPS = {
-    'func_800171E4': noargs,
-    'func_80017228': lambda ctx: (_env(ctx), ctx.args.__setitem__(0, ctx.hscratch(0x12E0 + 0x10)),
+    'FreeSaveSlotBuffer': noargs,
+    'ClearSaveSlot': lambda ctx: (_env(ctx), ctx.args.__setitem__(0, ctx.hscratch(0x12E0 + 0x10)),
                                   ctx.wbytes(ctx.args[0], ctx.rng.randbytes(0x12E0))),
-    'func_8001724C': noargs,
-    'func_800172C4': noargs,
-    'func_8001734C': noargs,
-    'func_80017430': idx_fn,
-    'func_800174A4': save,
-    'func_8001769C': copy_out,
-    'func_800177EC': load,
-    'func_800178CC': card_fn,
-    'func_8001790C': card_fn,
-    'func_80017978': card_fn,
-    'func_800179B8': idx_fn,
-    'func_80017A64': message,
-    'func_80017B74': noargs,
-    'func_80017B84': path,
-    'func_80017BC4': noargs,
-    'func_80017C48': noargs,
-    'func_80017CCC': noargs,
-    'func_80017D24': noargs,
-    'func_80017D7C': chan_fn,
-    'func_80017DB0': port_fn,
-    'func_80017E44': table,
-    'func_80017E5C': name_card,
-    'func_80017EB8': list_fn,
-    'func_80017F88': list_fn,
-    'func_80017FB0': name_card,
-    'func_80017FE4': card_name,
-    'func_8001808C': port_fn,
-    'func_800180BC': checksum,
-    'func_800180E4': sums,
-    'func_8001818C': pick,
-    'func_8001827C': pick,
-    'func_800182A0': noargs,
-    'func_800182F0': write_file,
-    'func_800188B8': read_file,
+    'ClearAllSaveSlots': noargs,
+    'AllocSaveSlotBuffer': noargs,
+    'BuildSlotLabels': noargs,
+    'GetSlotLabel': idx_fn,
+    'SaveSlotToCard': save,
+    'CopySlotTo': copy_out,
+    'LoadSaveFile': load,
+    'FormatCardCritical': card_fn,
+    'CheckCard': card_fn,
+    'ReadCardCritical': card_fn,
+    'GetSlotUsedWord': idx_fn,
+    'FormatSaveResultMessage': message,
+    'GetCurrentCard': noargs,
+    'BuildCardPath': path,
+    'WaitCardHardwareEvent': noargs,
+    'WaitCardSoftwareEvent': noargs,
+    'ClearCardHardwareEvents': noargs,
+    'ClearCardSoftwareEvents': noargs,
+    'StartCardStatusRequest': chan_fn,
+    'ReadCardOfPort': port_fn,
+    'GetSaveMessageText': table,
+    'RefreshCardDirectory': name_card,
+    'ListCardFiles': list_fn,
+    'CountCardFiles': list_fn,
+    'DeleteCardFile': name_card,
+    'GetCardFreeBlocks': card_name,
+    'FormatCardPort': port_fn,
+    'ComputeChecksumByte': checksum,
+    'WriteBlockChecksums': sums,
+    'SelectCardPort': pick,
+    'IsCardPortUsable': pick,
+    'GetUsableCardMask': noargs,
+    'WriteSaveFile': write_file,
+    'ReadSaveFile': read_file,
 }

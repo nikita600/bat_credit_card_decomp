@@ -35,7 +35,7 @@ STACK_LO = STACK_TOP - 0x2000
 TRAMP = 0x801FC000                              # stub trampolines (see Stubs); free RAM above the stack
 DATA_LO, DATA_HI = 0x8006A800, 0x80090000     # randomised each test: .bss only; globals in the initialised data are set by the function's setup
 DATA_HI_MAIN = DATA_HI
-NORETURN = {'Core_HaltProgram', 'HaltHookFn'}
+NORETURN = {'HaltProgram', 'HaltHookFn'}
 MASK = {'u8': 0xff, 's8': 0xff, 'u16': 0xffff, 's16': 0xffff}
 REG = lambda n: getattr(sys.modules['unicorn.mips_const'], 'UC_MIPS_REG_%d' % n)
 
@@ -85,7 +85,22 @@ def nm_functions(elf):
     return syms
 
 
+def _apply_foreign_names(syms):
+    """splat names the overlay functions that EXE asm calls by address only (func_<addr>); the C code uses the names of the
+    symbol_addrs file of the overlay, so give those addresses their real names."""
+    for sf in sorted(glob.glob('symbol_addrs*.txt')):
+        for line in open(sf, encoding='utf8'):
+            m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;.*type:func', line)
+            if m and int(m[2], 16) in syms and syms[int(m[2], 16)][0] != m[1] and syms[int(m[2], 16)][0].startswith(('func_', 'D_')):
+                syms[int(m[2], 16)] = (m[1], syms[int(m[2], 16)][1])
+    return syms
+
+
 def load_symbols():
+    return _apply_foreign_names(_load_symbols())
+
+
+def _load_symbols():
     """address -> (name, size) of every function the emulation can call. For an overlay: the EXE functions outside
     the overlay image (the overlay replaces whatever the EXE has there) plus the overlay's own functions."""
     syms = nm_functions('build/main.elf')
@@ -106,6 +121,12 @@ def load_all_symbols():
             p = line.split()
             if len(p) == 3 and '.' not in p[2]:
                 sym.setdefault(p[2], int(p[0], 16) & 0xffffffff)
+    # names of other modules (EXE code uses overlay data / functions by name; splat only knows their addresses)
+    for sf in sorted(glob.glob('symbol_addrs*.txt')):
+        for line in open(sf, encoding='utf8'):
+            m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
+            if m:
+                sym.setdefault(m[1], int(m[2], 16))
     return sym
 
 
@@ -165,12 +186,12 @@ def _tolower(m, a):
 
 
 def _quad_out(m, a):
-    """func_8002AE54(&out, ...): stores a primitive pointer (or NULL) into *out, as the real function does."""
+    """QueueTexturedQuad(&out, ...): stores a primitive pointer (or NULL) into *out, as the real function does."""
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', m.rng.choice([0, 0x800F0000])))
 
 
 def _text_size(m, a):
-    """func_8003DD44(font, str, &rect): fills the size record the caller reads."""
+    """MeasureText(font, str, &rect): fills the size record the caller reads."""
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<4h', *[m.rng.choice([0, 1, 8, 100, 320, 321, -3, m.rng.randrange(-400, 400)]) for _ in range(4)]))
 
 
@@ -194,7 +215,7 @@ def _st_get_next(m, a):
 
 
 def _slot_find(m, a):
-    """func_80033224(key, class, &out): finds a queued slot (at most 5 per run, as the callers' key array holds)
+    """FindQueuedSlotForUnit(key, class, &out): finds a queued slot (at most 5 per run, as the callers' key array holds)
     and stores the object index into *out."""
     n = getattr(m, 'n_slot_find', 0)
     hit = n < 5 and m.rng.random() < 0.5
@@ -205,7 +226,7 @@ def _slot_find(m, a):
 
 
 def _frontend_step(m, a):
-    """func_8008F244() (front end screen step): finishes the screen (state 0xE) most of the time, so func_8008EBF0 ends."""
+    """UpdateFrontEnd() (front end screen step): finishes the screen (state 0xE) most of the time, so RunFrontEnd ends."""
     m.uc.mem_write(0x80096574 & 0x1fffffff, struct.pack('<I', m.rng.choice([0xE, 0xE, 0xE, 5, 0])))
 
 
@@ -219,8 +240,8 @@ def _dev_info(m, a):
 
 
 def _pad_poll(m, a):
-    """func_80043C18() (read the pads): does nothing, unless a setup asks for '@pad_exit_after' = N: then the N-th call presses every
-    button of pad word D_80082B48[0] (so loops that wait for a button end)."""
+    """UpdatePadPorts() (read the pads): does nothing, unless a setup asks for '@pad_exit_after' = N: then the N-th call presses every
+    button of pad word PadButtons[0] (so loops that wait for a button end)."""
     n = m.rets.get('@pad_exit_after')
     if n:
         m.polls = getattr(m, 'polls', 0) + 1
@@ -245,13 +266,13 @@ def _atol(m, a):
 
 
 def _core_load_config(m, a):
-    """Core_Load_Config(name, buf): copies the text a setup put in rets['@cfg_text'] (default empty) into buf."""
+    """LoadConfigFile(name, buf): copies the text a setup put in rets['@cfg_text'] (default empty) into buf."""
     m.uc.mem_write(a[1] & 0x1fffffff, m.rets.get('@cfg_text', b'') + bytes([0]))
     m.uc.reg_write(REG(2), 1)
 
 
 def _list_update(m, a):
-    """func_800509EC(list): runs the slots of a list; a setup may ask ('@list_done_after' = N) that the list becomes empty at the N-th call."""
+    """RunSlotList(list): runs the slots of a list; a setup may ask ('@list_done_after' = N) that the list becomes empty at the N-th call."""
     poke = m.rets.get('@list_poke')                     # (n, addr, bytes): at the n-th call the bytes are written to addr
     if poke:
         m.pcalls = getattr(m, 'pcalls', 0) + 1
@@ -265,7 +286,7 @@ def _list_update(m, a):
 
 
 def _vram_entry_init(m, a):
-    """func_8004DB24(&entry): initialises a VRAM area record; its RECT (x, y, w, h) gets defined contents."""
+    """MarkVramRecord(&entry): initialises a VRAM area record; its RECT (x, y, w, h) gets defined contents."""
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<4H', *[m.rng.choice([0, 0x140, 0x200, m.rng.getrandbits(10)]) for _ in range(4)]))
 
 
@@ -317,7 +338,7 @@ def _gte_normal(m, a):
 
 
 def _sprite_out(m, a):
-    """func_800934D0 / func_800932D8(&out, ...): the sprite drawers store the primitive they built in *out (a valid primitive address)."""
+    """DrawSprite3D / DrawFlatSprite(&out, ...): the sprite drawers store the primitive they built in *out (a valid primitive address)."""
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', 0x800F0000 + 0x40 * m.rng.randrange(0, 4)))
     m.uc.reg_write(REG(2), a[0])
 
@@ -356,7 +377,7 @@ def _load_average_12(m, a):
 
 
 def _fill_u16(m, a):
-    """func_80091FC0 / func_80091F50(f, obj, obj2, &out): the overlay reports a halfword through *out."""
+    """MoveActorWithoutCollision / MoveActorWithCollision(f, obj, obj2, &out): the overlay reports a halfword through *out."""
     m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 0, 0, 1, 2, 2, 0x8000, m.rng.getrandbits(16)])))
 
 
@@ -367,12 +388,12 @@ def _apply_matrix_lv(m, a):
 
 
 def _fill_matrix(m, a):
-    """func_8002E494(&angles, &matrix): builds a matrix the callers pass on (defined contents instead of stack garbage)."""
+    """BuildRotationMatrix(&angles, &matrix): builds a matrix the callers pass on (defined contents instead of stack garbage)."""
     m.uc.mem_write(a[1] & 0x1fffffff, bytes(m.rng.getrandbits(8) for _ in range(0x20)))
 
 
 def _fill_s16x3(m, a):
-    """func_8002DF6C(&rot, &in, &out): out is a vector of three halfwords the callers add to a position."""
+    """RotateVectorByAngles(&rot, &in, &out): out is a vector of three halfwords the callers add to a position."""
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 50, -50, m.rng.randrange(-300, 300)]) for _ in range(3)]))
 
 
@@ -382,26 +403,26 @@ def _unit_s16x3(m, a):
 
 
 def _fill_points(m, a):
-    """func_800B02A4(&veh, &out, count): out receives count records of 16 bytes (random words) that the callers copy / transform."""
+    """BuildVehiclePoints(&veh, &out, count): out receives count records of 16 bytes (random words) that the callers copy / transform."""
     n = a[2] & 0xFFFF
     if n in (2, 4):
         m.uc.mem_write(a[1] & 0x1fffffff, bytes(m.rng.getrandbits(8) for _ in range(16 * n)))
 
 
 def _probe_step(m, a):
-    """func_800AF06C(&flag, &code, &pos, &vec, &o1, &o2): the six output words of a probe step (flag, direction code, two
+    """StepSideProbe(&flag, &code, &pos, &vec, &o1, &o2): the six output words of a probe step (flag, direction code, two
     offset pairs); the result comes from the setup (`rets`), by default 1 (hit) or not about half of the time."""
     o1, o2 = _stack_arg(m, a, 4), _stack_arg(m, a, 5)
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 0, 1, 7, m.rng.getrandbits(16)])))
     m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<B', m.rng.choice([0, 1, 2, 3, 8, 8, 4, 5, 0x103 & 0xFF, m.rng.getrandbits(8)])))
     for p in (o1, o2):
         m.uc.mem_write(p & 0x1fffffff, struct.pack('<3h', *[m.rng.choice([0, 1, -1, 5, -5, 0x1FF, m.rng.randrange(-1000, 1000)]) for _ in range(3)]))
-    r = m.rets['func_800AF06C'](m) if 'func_800AF06C' in m.rets else (1 if m.rng.random() < 0.5 else m.rng.choice([0, 2]))
+    r = m.rets['StepSideProbe'](m) if 'StepSideProbe' in m.rets else (1 if m.rng.random() < 0.5 else m.rng.choice([0, 2]))
     m.uc.reg_write(REG(2), r & 0xFFFFFFFF)
 
 
 def _pick_spawn(m, a):
-    """func_800B292C(&pos, &aux, mode): the spawn point (x, y, z words) and an angle word, written for the callers."""
+    """PickVehicleSpawnPoint(&pos, &aux, mode): the spawn point (x, y, z words) and an angle word, written for the callers."""
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x4000, -0x4000, m.rng.randrange(-100000, 100000)]) for _ in range(3)]))
     m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0x400, 0x800, 0xC00, 0x1000, -0x400, m.rng.randrange(-0x8000, 0x8000)])))
 
@@ -416,53 +437,53 @@ def _neighbours(m, a):
 
 
 def _veh_move(m, a):
-    """func_800B0A28(veh, x, &rot, &vec): two halfword triples (angle, move vector) for the callers."""
+    """FillVehicleRotationVectors(veh, x, &rot, &vec): two halfword triples (angle, move vector) for the callers."""
     for p in (a[2], a[3]):
         m.uc.mem_write(p & 0x1fffffff, struct.pack('<3H', *[m.rng.choice([0, 1, 0xFFFF, 100, 0x400, m.rng.getrandbits(16)]) for _ in range(3)]))
 
 
 def _veh_dirs(m, a):
-    """func_800B0AEC(obj, b, &rot, &vec, &dir): the direction halfword goes to *dir; the result comes from the setup."""
+    """TryVehicleDirections(obj, b, &rot, &vec, &dir): the direction halfword goes to *dir; the result comes from the setup."""
     d = _stack_arg(m, a, 4)
     m.uc.mem_write(d & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 2, 3, 0xFFFF, m.rng.getrandbits(16)])))
-    r = m.rets['func_800B0AEC'](m) if 'func_800B0AEC' in m.rets else m.rng.choice([0, 1, 2])
+    r = m.rets['TryVehicleDirections'](m) if 'TryVehicleDirections' in m.rets else m.rng.choice([0, 1, 2])
     m.uc.reg_write(REG(2), r & 0xFFFFFFFF)
 
 
 def _veh_hit(m, a):
-    """func_80091CD0(veh, act, slot, &out): out = {flag halfword, ..., target pointer at +8}."""
+    """TestHitPointsAgainstMap(veh, act, slot, &out): out = {flag halfword, ..., target pointer at +8}."""
     o = a[3]
     m.uc.mem_write(o & 0x1fffffff, struct.pack('<HHII', m.rng.choice([0, 0, 1, 5]), 0, m.rng.getrandbits(32), m.rets['@target'](m) if '@target' in m.rets else 0))
 
 
 def _normalize3(m, a):
-    """func_8002E7E0(&v): the vector is normalised in place (x, z within +-0x1000), the length comes from the setup."""
+    """NormalizeVectorExact(&v): the vector is normalised in place (x, z within +-0x1000), the length comes from the setup."""
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<3i', m.rng.choice([0, 0x1000, -0x1000, m.rng.randrange(-0x1000, 0x1000)]), 0, m.rng.choice([0, 0x1000, -0x1000, m.rng.randrange(-0x1000, 0x1000)])))
-    m.uc.reg_write(REG(2), m.rets['func_8002E7E0'](m) & 0xffffffff if 'func_8002E7E0' in m.rets else 100)
+    m.uc.reg_write(REG(2), m.rets['NormalizeVectorExact'](m) & 0xffffffff if 'NormalizeVectorExact' in m.rets else 100)
 
 
 def _fill_s32x3(m, a):
-    """func_8002DFE4(&rot, &in, &pos, &out): out is a position vector of three words (the camera target)."""
+    """RotateVectorByAnglesAdd(&rot, &in, &pos, &out): out is a position vector of three words (the camera target)."""
     m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x1000, -0x1000, m.rng.randrange(-0x8000, 0x8000)]) for _ in range(3)]))
 
 
 def _fill_pos0(m, a):
-    """func_800A8A4C / func_800A9684(&pos, ...): the camera position vector (three words) is written through the first argument."""
+    """GetWantedCameraPosition / GetCameraModeOffset(&pos, ...): the camera position vector (three words) is written through the first argument."""
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x400, -0x400, m.rng.randrange(-0x20000, 0x20000)]) for _ in range(3)]))
 
 
 def _start_pos(m, a):
-    """func_80032288(&out): the level start position (x, 0, z); the setup leaves the wanted words at 0x80077FF0."""
+    """GetCurrentLevelStartWorldPos(&out): the level start position (x, 0, z); the setup leaves the wanted words at 0x80077FF0."""
     m.uc.mem_write(a[0] & 0x1fffffff, bytes(m.uc.mem_read(0x80077FF0 & 0x1fffffff, 12)))
 
 
 def _start_pos_b(m, a):
-    """func_80031F40(type, &out): same, the out pointer is the second argument."""
+    """GetLevelStartPos(type, &out): same, the out pointer is the second argument."""
     m.uc.mem_write(a[1] & 0x1fffffff, bytes(m.uc.mem_read(0x80077FF0 & 0x1fffffff, 12)))
 
 
 def _prim_out(m, a):
-    """func_8002A160(&out, ...): the perspective sprite builder stores the address of its primitive (or 0) in *out."""
+    """DrawPerspectiveSprite(&out, ...): the perspective sprite builder stores the address of its primitive (or 0) in *out."""
     prim = 0 if m.rng.random() < 0.3 else 0x80100000
     m.uc.mem_write(a[0] & 0x1fffffff, struct.pack('<I', prim))
 
@@ -475,10 +496,10 @@ def _cd_search_file(m, a):
     m.uc.reg_write(REG(2), r & 0xffffffff)
 
 
-NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'func_800934D0': _sprite_out, 'func_800932D8': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'func_8004DB24': _vram_entry_init, 'func_800509EC': _list_update, 'func_80043C18': _pad_poll, 'DevInfoFn': _dev_info, 'func_8008F244': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'func_8002A160': _prim_out, 'func_80032288': _start_pos, 'func_80031F40': _start_pos_b, 'func_8002DF6C': _fill_s16x3, 'VectorNormalSS': _unit_s16x3, 'func_800B02A4': _fill_points, 'func_800AF06C': _probe_step, 'func_800B292C': _pick_spawn, 'func_800B3094': _neighbours, 'func_800B0A28': _veh_move, 'func_8002E7E0': _normalize3, 'func_800B0AEC': _veh_dirs, 'func_80091CD0': _veh_hit, 'func_8002DFE4': _fill_s32x3, 'func_800A8A4C': _fill_pos0, 'func_800A9684': _fill_pos0, 'func_8002E494': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'func_80091FC0': _fill_u16, 'func_80091F50': _fill_u16, 'func_80033224': _slot_find,'StGetNext': _st_get_next, 'func_8003DD44': _text_size, 'func_8002AE54': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'Core_Load_Config': _core_load_config}
+NATIVE = {'RotTransPers': _gte_rot_trans_pers, 'ApplyMatrixSV': _apply_matrix_sv, 'DrawSprite3D': _sprite_out, 'DrawFlatSprite': _sprite_out, 'RotTransSV': _gte_rot_trans_sv, 'RotNclip4': _gte_nclip(4), 'RotNclip3': _gte_nclip(3), 'OuterProduct0': _gte_outer, 'VectorNormal': _gte_normal, 'MarkVramRecord': _vram_entry_init, 'RunSlotList': _list_update, 'UpdatePadPorts': _pad_poll, 'DevInfoFn': _dev_info, 'UpdateFrontEnd': _frontend_step, 'LoadAverageCol': _load_average_col, 'LoadAverage12': _load_average_12, 'DrawPerspectiveSprite': _prim_out, 'GetCurrentLevelStartWorldPos': _start_pos, 'GetLevelStartPos': _start_pos_b, 'RotateVectorByAngles': _fill_s16x3, 'VectorNormalSS': _unit_s16x3, 'BuildVehiclePoints': _fill_points, 'StepSideProbe': _probe_step, 'PickVehicleSpawnPoint': _pick_spawn, 'func_800B3094': _neighbours, 'FillVehicleRotationVectors': _veh_move, 'NormalizeVectorExact': _normalize3, 'TryVehicleDirections': _veh_dirs, 'TestHitPointsAgainstMap': _veh_hit, 'RotateVectorByAnglesAdd': _fill_s32x3, 'GetWantedCameraPosition': _fill_pos0, 'GetCameraModeOffset': _fill_pos0, 'BuildRotationMatrix': _fill_matrix, 'ApplyMatrixLV': _apply_matrix_lv, 'MoveActorWithoutCollision': _fill_u16, 'MoveActorWithCollision': _fill_u16, 'FindQueuedSlotForUnit': _slot_find,'StGetNext': _st_get_next, 'MeasureText': _text_size, 'QueueTexturedQuad': _quad_out, 'tolower': _tolower, 'sprintf': _sprintf, 'strcmp': _strcmp, 'strncmp': lambda m, a: _strcmp(m, a, a[2]), 'strcpy': _strcpy, 'strlen': _strlen, 'atol': _atol, 'LoadConfigFile': _core_load_config}
 # small pure game functions that are executed for real instead of being stubbed
 def _anim_keys(m, a):
-    """func_800286A4(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
+    """FindAnimationKeySegment(actor, &o1, &o2, &o3, &o4 on the stack): reports a keyframe segment; the values are drawn so that
     the callers find the cached pose slots (+0x10D0 / +0x10D2 of the actor) often and never divide by zero."""
     rd32 = lambda ad: struct.unpack('<I', bytes(m.uc.mem_read(ad & 0x1fffffff, 4)))[0]
     o4 = rd32(m.reg(29) + 16)
@@ -505,8 +526,8 @@ def _anim_keys(m, a):
 
 
 def _pose_cache(m, a):
-    """func_80029ABC(hdr, track, chan, out, &cache on the stack): only the fifth argument needs a trace entry."""
-    m.trace.append(('func_80029ABC.arg5', (rd32_stack(m),)))
+    """BuildBoneMatrices(hdr, track, chan, out, &cache on the stack): only the fifth argument needs a trace entry."""
+    m.trace.append(('BuildBoneMatrices.arg5', (rd32_stack(m),)))
 
 
 def rd32_stack(m):
@@ -514,9 +535,9 @@ def rd32_stack(m):
 
 
 NATIVE['CdSearchFile'] = _cd_search_file
-NATIVE['func_800286A4'] = _anim_keys
-NATIVE['func_80029ABC'] = _pose_cache
-NATIVE['func_8002A81C'] = _quad_out
+NATIVE['FindAnimationKeySegment'] = _anim_keys
+NATIVE['BuildBoneMatrices'] = _pose_cache
+NATIVE['DrawRotatedTexturedQuad'] = _quad_out
 
 
 # OVERLAY6 (memory card save / load): the file level SDK calls and the helpers whose results land in the caller's buffers.
@@ -587,7 +608,7 @@ def _card_read(m, a):
 
 
 def _card_path(m, a):
-    """func_80017B84(card, name, out): out = device name of the card + name."""
+    """BuildCardPath(card, name, out): out = device name of the card + name."""
     dev = bytes(m.uc.mem_read((0x80018AF0 + 16 * (a[0] & 0xffff)) & 0x1fffffff, 8)).split(b'\0')[0]
     s = dev + cstr(m.uc, a[1], 0x40)
     m.uc.mem_write(a[2] & 0x1fffffff, s + b'\0')
@@ -595,7 +616,7 @@ def _card_path(m, a):
 
 
 def _card_list(m, a):
-    """func_80017EB8(out, name, card, &blocks): up to 15 entries of 0x28 bytes and the block count."""
+    """ListCardFiles(out, name, card, &blocks): up to 15 entries of 0x28 bytes and the block count."""
     n = m.rng.choice([0, 1, 2, 3, 3, 7, 15])
     for i in range(n):
         name = m.rng.choice(_CARD_NAMES)
@@ -606,7 +627,7 @@ def _card_list(m, a):
 
 
 def _card_sums(m, a):
-    """func_800180E4(data, n, out): the real checksum bytes, returns their number."""
+    """WriteBlockChecksums(data, n, out): the real checksum bytes, returns their number."""
     n = a[1] if a[1] < 0x80000000 else 0
     data = bytes(m.uc.mem_read(a[0] & 0x1fffffff, min(n, 0x4000)))
     sums = _checksums(data, len(data)) if n <= 0x4000 else []
@@ -615,23 +636,23 @@ def _card_sums(m, a):
 
 
 NATIVE.update({'firstfile': _first_file, 'nextfile': _next_file, 'write': _card_write, 'read': _card_read,
-               'func_80017B84': _card_path, 'func_80017EB8': _card_list, 'func_800180E4': _card_sums})
+               'BuildCardPath': _card_path, 'ListCardFiles': _card_list, 'WriteBlockChecksums': _card_sums})
 
 def _ovl5_point(m, a):
-    """func_800BEDC4(id, &x, &y): reports a point through two halfwords."""
+    """GetEventMapPosition(id, &x, &y): reports a point through two halfwords."""
     m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0x60, 0x90, 0x91, 0x5F, -0x60, m.rng.randrange(-300, 300)])))
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<h', m.rng.choice([0, 0x30, 0x60, 0x61, 0x2F, -0x30, m.rng.randrange(-300, 300)])))
 
 
 def _ovl5_out_u16(m, a):
-    """func_800BF4B0(&list, &out): reports a halfword through *out."""
+    """PickBestMatchingGroup(&list, &out): reports a halfword through *out."""
     m.uc.mem_write(a[1] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 0xFF, 0xFF, 5, m.rng.getrandbits(16)])))
 
 
-NATIVE.update({'func_800BEDC4': _ovl5_point, 'func_800BF4B0': _ovl5_out_u16})
+NATIVE.update({'GetEventMapPosition': _ovl5_point, 'PickBestMatchingGroup': _ovl5_out_u16})
 
 def _ovl2_ev_list(m, a):
-    """func_800BF5FC / func_800BF6F8 / func_800BF734(list, max, ...): fills the list with up to `max` record indices, returns their number."""
+    """CollectEvents / CollectUnfiredEvents / CollectFiredEvents(list, max, ...): fills the list with up to `max` record indices, returns their number."""
     mx = a[1] & 0xFFFF
     n = min(mx, m.rng.choice([0, 0, 1, 1, 2, 3, 5, 0x20, m.rng.randrange(0, 40)]))
     m.uc.mem_write(a[0] & 0x1fffffff, b''.join(struct.pack('<H', m.rng.randrange(0, 200)) for _ in range(n)))
@@ -639,17 +660,17 @@ def _ovl2_ev_list(m, a):
 
 
 def _ovl2_ev_group(m, a):
-    """func_800BF328(rec, arr, &out): *out = a match count, returns 0xFF or a group result."""
+    """CountGroupMatches(rec, arr, &out): *out = a match count, returns 0xFF or a group result."""
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<H', m.rng.choice([0, 1, 1, 2, 3, 4, 5, m.rng.getrandbits(16)])))
     m.uc.reg_write(REG(2), m.rng.choice([0xFF, 0xFF, 0, 1, 0x6001, 0x2000, m.rng.getrandbits(16)]))
 
 
-NATIVE_OVL2_EV = {'func_800BF5FC': _ovl2_ev_list, 'func_800BF6F8': _ovl2_ev_list, 'func_800BF734': _ovl2_ev_list, 'func_800BF328': _ovl2_ev_group}
+NATIVE_OVL2_EV = {'CollectEvents': _ovl2_ev_list, 'CollectUnfiredEvents': _ovl2_ev_list, 'CollectFiredEvents': _ovl2_ev_list, 'CountGroupMatches': _ovl2_ev_group}
 NATIVE.update(NATIVE_OVL2_EV)
 
 
 def _ovl2_hit_point(m, a):
-    """func_800ACA60(point, pos, &o1, &o2, &lim): reports a hit (1) or not and lowers the limit *lim of the stack argument sometimes."""
+    """TestHalvedDistance(point, pos, &o1, &o2, &lim): reports a hit (1) or not and lowers the limit *lim of the stack argument sometimes."""
     lim = _stack_arg(m, a, 4)
     if m.rng.random() < 0.5:
         old = struct.unpack('<i', bytes(m.uc.mem_read(lim & 0x1fffffff, 4)))[0]
@@ -661,7 +682,7 @@ def _ovl2_hit_point(m, a):
 
 
 def _ovl2_hit_out(m, a):
-    """func_80091500(..., &out on the stack as the 7th argument): the hit position goes to *out, the depth to v0."""
+    """TestBallHit(..., &out on the stack as the 7th argument): the hit position goes to *out, the depth to v0."""
     out = _stack_arg(m, a, 6)
     pos = _stack_arg(m, a, 5)
     v = [m.rng.choice([0, 1, 0x100, -0x100, m.rng.randrange(-5000, 5000)]) for _ in range(3)]
@@ -676,41 +697,41 @@ def _ovl2_hit_out(m, a):
 
 
 def _ovl2_dir_out(m, a):
-    """func_800C2DD0(a, b, &dir): a direction vector goes to *dir, a length to v0."""
+    """GetGroundDistance(a, b, &dir): a direction vector goes to *dir, a length to v0."""
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, 0x100, -0x100, m.rng.randrange(-5000, 5000)]) for _ in range(3)]))
     m.uc.reg_write(REG(2), m.rng.choice([0, 0x40, 0x300, m.rng.randrange(0, 2000)]))
     if '@c2dd0_len' in m.rets:                      # a setup can force the returned length
         m.uc.reg_write(REG(2), m.rets['@c2dd0_len'](m) & 0xffffffff)
 
 def _fill_s32x3_a2(m, a):
-    """func_800C2D54(&from, obj, &out): out (third argument) is a direction vector of three words."""
+    """GetDistance3DExact(&from, obj, &out): out (third argument) is a direction vector of three words."""
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<3i', *[m.rng.choice([0, 1, -1, 0x1000, -0x1000, m.rng.randrange(-0x1000, 0x1000)]) for _ in range(3)]))
-    r = m.rets.get('func_800C2D54')                 # the distance in v0 comes from the setup when it gives one
+    r = m.rets.get('GetDistance3DExact')                 # the distance in v0 comes from the setup when it gives one
     m.uc.reg_write(REG(2), (r(m) if r else m.rng.choice([0, 5, 100, 1000, m.rng.randrange(0, 3000)])) & 0xffffffff)
 
 
-NATIVE.update({'func_800ACA60': _ovl2_hit_point, 'func_80091500': _ovl2_hit_out, 'func_800C2DD0': _ovl2_dir_out, 'func_800C2D54': _fill_s32x3_a2})
+NATIVE.update({'TestHalvedDistance': _ovl2_hit_point, 'TestBallHit': _ovl2_hit_out, 'GetGroundDistance': _ovl2_dir_out, 'GetDistance3DExact': _fill_s32x3_a2})
 
 
 def _ovl2_two_step(m, a):
-    """func_800907BC(req, from, to, ref, &out): the move walker stores req->f04 = ref->y (the callers read it back)."""
+    """MovePointInHalfSteps(req, from, to, ref, &out): the move walker stores req->f04 = ref->y (the callers read it back)."""
     ry = bytes(m.uc.mem_read((a[3] + 4) & 0x1fffffff, 4))
     m.uc.mem_write((a[0] + 4) & 0x1fffffff, ry)
     m.uc.reg_write(REG(2), m.rng.choice([0, 0, 2, 3, 7]))
 
 
 def _ovl2_move_actor(m, a):
-    """Actor_MoveActor(req, actor, &out, flag): req->f04 = actor y, out->h0 = a result block type (also returned)."""
+    """MoveActor(req, actor, &out, flag): req->f04 = actor y, out->h0 = a result block type (also returned)."""
     ry = bytes(m.uc.mem_read((a[1] + 4) & 0x1fffffff, 4))
     m.uc.mem_write((a[0] + 4) & 0x1fffffff, ry)
     h0 = m.rng.choice([0, 0, 0, 2, 3, 0xA, 7, 6])
     m.uc.mem_write(a[2] & 0x1fffffff, struct.pack('<H', h0))
     m.uc.reg_write(REG(2), h0)
 
-NATIVE.update({'func_800907BC': _ovl2_two_step, 'Actor_MoveActor': _ovl2_move_actor})
+NATIVE.update({'MovePointInHalfSteps': _ovl2_two_step, 'MoveActor': _ovl2_move_actor})
 
 def _ovl2_node_of(m, a):
-    """func_800C34E4(index, graph, &outGraph, &outNode): reports a graph (the argument, or one of the setup's '@graphs') and a node of it."""
+    """FindExtraLinkTarget(index, graph, &outGraph, &outNode): reports a graph (the argument, or one of the setup's '@graphs') and a node of it."""
     gs = m.rets.get('@graphs') or [a[1]]
     g = m.rng.choice([a[1], a[1]] + list(gs))
     cnt = struct.unpack('<H', bytes(m.uc.mem_read((g + 0x210) & 0x1fffffff, 2)))[0]
@@ -720,13 +741,13 @@ def _ovl2_node_of(m, a):
     m.uc.mem_write(a[3] & 0x1fffffff, struct.pack('<I', node))
 
 
-NATIVE.update({'func_800C34E4': _ovl2_node_of, 'func_80032238': _start_pos_b})
+NATIVE.update({'FindExtraLinkTarget': _ovl2_node_of, 'GetLevelStartWorldPos': _start_pos_b})
 
 
-REAL_FUNCS = {'Core_SwapUint', 'Core_CopyUint', 'func_8004DB30', 'Memory_GetStats', 'func_8003BAFC', 'func_8003E424', 'func_8008E0F8', 'func_8008E070'}      # func_8003E424: pure word copy that func_8003E4CC loops on; the last two (Memory_GetStats, func_8003BAFC): the asm of func_80026FD0 / func_80031FF4 falls through into them
-REAL_FUNCS.update({'func_800C5644', 'func_800C56E0'})      # Asset_Load_Enemies reads the list they build
+REAL_FUNCS = {'ReadBigEndianU32', 'CopyFourBytes', 'PixelRectToCells', 'GetMemoryStats', 'RotateModelRect', 'AppendNextWord', 'PollCardPorts', 'ToUpperCase'}      # AppendNextWord: pure word copy that WrapText loops on; the last two (GetMemoryStats, RotateModelRect): the asm of FreeModelLists / ClearPlayerStartPoint falls through into them
+REAL_FUNCS.update({'AddToByteList', 'FindInByteList'})      # LoadEnemyData reads the list they build
 REAL_FUNCS.add('func_8009C3DC')      # func_8009C510 reads the primitive that it hands out
-REAL_FUNCS.add('func_800C1070')      # func_800C1110 reads the list that func_800C1070 builds
+REAL_FUNCS.add('RegisterGraph')      # RebuildGraphList reads the list that RegisterGraph builds
 
 
 def fit_ret(ret, val):
@@ -1030,8 +1051,8 @@ G = {}      # shared with the worker processes (set before they are forked)
 
 # Functions that cannot be compared with a plain call: they run on registers the original passes in non-ABI ways
 # (the render core of text_a1.c keeps its state in s0..s7 and calls handlers through a table).
-NOT_TESTABLE = {'Core_Render': 'render state in s0..s7, handlers through a table',
-                'func_800201C4': 'takes the render context in s1'}
+NOT_TESTABLE = {'RenderPolyCommands': 'render state in s0..s7, handlers through a table',
+                'AdvancePrimPointer': 'takes the render context in s1'}
 
 
 CACHE_FILE = 'build/difftest_cache.json'
