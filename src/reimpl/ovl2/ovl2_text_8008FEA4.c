@@ -680,7 +680,7 @@ int func_800916F8(FileSlot *slot)
     Actor *a;
 
     if ((slot->flags & 0xFF00) == 0x500) {
-        if ((u16)func_800C8834() == 0) {
+        if ((u16)func_800C8834(slot) == 0) {
             return 1;
         }
     }

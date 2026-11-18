@@ -12,8 +12,8 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | | functions | bytes |
 |---|---:|---:|
 | verified | 1531 | 381900 |
-| converted, untested | 106 | 28860 |
-| todo | 276 | 84292 |
+| converted, untested | 380 | 112960 |
+| todo | 2 | 192 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -56,8 +56,10 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 | ovl2_text_8009B620 | partial | 164 | 87 | HandleGameCommands, func_8009DAFC, func_8009E4D8, func_800A0BE0, func_800A0C5C, func_800A0C64 ... (77) |
 | ovl2_text_800A6388 | verified | 23 | 23 |  |
 | ovl2_text_800A73C8 | verified | 70 | 70 |  |
+| ovl2_text_800B2F4C | converted | 139 | 0 | Cheat_OnOff, SsSetAutoKeyOffMode, func_800B2F4C, func_800B3018, func_800B3094, func_800B31FC ... (139) |
 | ovl2_text_800BED5C | verified | 33 | 33 |  |
 | ovl2_text_800C0530 | verified | 36 | 36 |  |
+| ovl2_text_800C604C | converted | 135 | 0 | func_800C604C, func_800C60D4, func_800C61D0, func_800C625C, func_800C626C, func_800C6340 ... (135) |
 | ovl2_vehicle | verified | 57 | 57 |  |
 | ovl3_stub | verified | 2 | 2 |  |
 | ovl4_nostalga | verified | 14 | 14 |  |
@@ -94,12 +96,12 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 |---|---:|---:|---:|---:|---:|
 | main | 761 | 761 | 0 | 0 | 100.0% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
-| ovl2 | 662 | 938 | 276 | 84292 | 70.6% |
+| ovl2 | 936 | 938 | 2 | 192 | 99.8% |
 | ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 73 | 73 | 0 | 0 | 100.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 1638 | 1914 | 276 | 84292 | 85.6% |
+| **all** | 1912 | 1914 | 2 | 192 | 99.9% |
 
 ## Remaining work (asm source files)
 
@@ -167,13 +169,13 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl2 | ovl2_cameras | 1 | 1 | 0 | 0 | 100.0% |
 | ovl2 | text_800A73C8 | 70 | 70 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_vehicle | 57 | 58 | 1 | 108 | 98.3% |
-| ovl2 | text_800B2F4C | 0 | 139 | 139 | 47156 | 0.0% |
+| ovl2 | text_800B2F4C | 139 | 139 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_clues | 2 | 2 | 0 | 0 | 100.0% |
 | ovl2 | text_800BED5C | 33 | 33 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_batcomp | 1 | 1 | 0 | 0 | 100.0% |
 | ovl2 | text_800C0530 | 36 | 36 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_enemies | 108 | 109 | 1 | 84 | 99.1% |
-| ovl2 | text_800C604C | 0 | 135 | 135 | 36944 | 0.0% |
+| ovl2 | text_800C604C | 135 | 135 | 0 | 0 | 100.0% |
 | ovl3 | 0 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | ovl4_nostalga | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | ovl5_batcomp2 | 73 | 73 | 0 | 0 | 100.0% |
