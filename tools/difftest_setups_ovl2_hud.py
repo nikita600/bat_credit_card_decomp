@@ -3,7 +3,7 @@
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 """
 
-STACK_ARGS = {'func_8004B3E4': {1: 0}, 'func_8002B258': {0: 0, 1: 8, 2: 3}, 'func_80032288': {0: 0}, 'func_8002A81C': {0: 0, 1: 6, 2: 3}}
+STACK_ARGS = {'func_8004B3E4': {1: 0}, 'func_8002B258': {0: 0, 1: 8, 2: 3}, 'func_80032288': {0: 0}, 'func_8002A81C': {0: 0, 1: 6, 2: 3}, 'ScaleMatrixL': {0: [(0, 18), (20, 12)]}}
 
 
 def _flash_table(ctx, n=4):
@@ -753,7 +753,479 @@ def info_window(ctx):
     ctx.args[0] = pane
 
 
+# ---- pause menu / sound options (0x800A010C..0x800A0BC0) ----
+
+def _hud_item(ctx, f04=None):
+    """One HudItem (0x1C bytes): flags with bit 2 mixed, small text index, mode nibble in halfword 4, key at +0x14."""
+    rng = ctx.rng
+    it = ctx.hscratch(0x1C)
+    for off in range(0, 0x1C, 4):
+        ctx.w32(it + off, rng.getrandbits(32))
+    ctx.w16(it, rng.choice([0, 4, 5, 0xFFFB, rng.getrandbits(16)]))
+    ctx.w16(it + 2, rng.randrange(0, 0x20))
+    ctx.w16(it + 4, rng.choice([0, 1, 2, 0x11, 0x1F, 0xFFF1, rng.getrandbits(16)]) if f04 is None else f04)
+    ctx.w16(it + 0x14, rng.choice([0, 0, 1, 0xFFFF, 5]))
+    return it
+
+
+def _u16ptr(ctx):
+    p = ctx.hscratch(4)
+    ctx.w16(p, ctx.rng.choice([0, 1, 100, 0x7FFF, 0xFFFF, ctx.rng.getrandbits(16)]))
+    return p
+
+
+def _phase(ctx):
+    ctx.w16(ctx.sym['D_800D275E'], ctx.rng.choice([0, 1, 0x1000, 0xFFFF, 0x8000, 0x7FFF, 0xF000, ctx.rng.getrandbits(16)]))
+
+
+def menu_open(ctx):
+    """func_800A014C(): level byte around the special levels, func_800A28EC (u8) at 0 / 7 / other, func_80092684 0 / 1 / 2."""
+    rng = ctx.rng
+    ctx.w8(ctx.sym['D_800D28C7'], rng.choice([1, 2, 4, 8, 9, 0x12, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0, 0xFF, rng.getrandbits(8)]))
+    ctx.rets['func_800A28EC'] = lambda m, v=rng.choice([0, 7, 1, 0xFF, rng.getrandbits(8)]): v
+    ctx.rets['func_80092684'] = lambda m, v=rng.choice([0, 0, 1, 2, 0x10000]): v
+    ctx.w16(ctx.sym['D_800D05E8'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['Core_State'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D26F8'], ctx.hscratch(0x60))
+
+
+def cursor_menu(ctx):
+    """func_800A0314(): the current menu is the cursor menu or something else."""
+    ctx.w32(ctx.sym['D_800D0728'], ctx.rng.choice([ctx.sym['D_800D1DCC'], ctx.sym['D_800D1DCC'], 0, ctx.sym['D_800D0238'], ctx.rng.getrandbits(32)]))
+
+
+def spin_model(ctx):
+    """func_800A033C(): model id and timer around the boundaries (timer 0, 1, 2, 3, negative), three angles random."""
+    rng = ctx.rng
+    ctx.w16(ctx.sym['D_800D072C'], rng.choice([0, 0, 1, 0x1F, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_800D072E'], rng.choice([0, 1, 2, 3, 0xFFFF, 0xFFFE, 60, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    for nm in ('D_800D3DB8', 'D_800D3DBA', 'D_800D3DBC'):
+        ctx.w16(ctx.sym[nm], rng.choice([0, 0xFFF, 0xFFFF, 0x1000, rng.getrandbits(16)]))
+
+
+def spin_start(ctx):
+    """func_800A0450(id)."""
+    ctx.args[0] = ctx.rng.choice([0, 1, 0x1F, 0xFFFF, ctx.rng.getrandbits(16)])
+
+
+def item_name(ctx):
+    """func_800A046C(x*, y*, item)."""
+    _phase(ctx)
+    ctx.args[:3] = [_u16ptr(ctx), _u16ptr(ctx), _hud_item(ctx)]
+
+
+def _volume_rets(ctx):
+    rng = ctx.rng
+    for nm in ('func_80043030', 'func_80040160'):
+        ctx.rets[nm] = lambda m, v=rng.choice([0, 1, 0xF, 0x800, 0xFFF, 0x1000, 0x1001, 0xFFF0, 0xFFFF, 0x7FFF, rng.getrandbits(16)]): v
+
+
+def slider_row(ctx):
+    """func_800A05B8(x*, y*, item): the volume the getters return, mode nibble 1 or other."""
+    _phase(ctx)
+    _volume_rets(ctx)
+    ctx.args[:3] = [_u16ptr(ctx), _u16ptr(ctx), _hud_item(ctx, ctx.rng.choice([1, 0, 2, 0x11, 0x21, ctx.rng.getrandbits(16)]))]
+
+
+def item_only(ctx):
+    """func_800A07D4(item)."""
+    ctx.args[0] = _hud_item(ctx)
+
+
+def option_help(ctx):
+    """func_800A0814(a0, a1, item, pane): pane delay 0 / 1 / other, item key zero or not."""
+    rng = ctx.rng
+    pane, _ = _pane(ctx)
+    ctx.w16(pane + 0x20, rng.choice([0, 0, 1, 2, 0xFFFF, rng.getrandbits(16)]))
+    for nm in ('D_80071FFC', 'D_80072008', 'D_8007200C', 'D_80071FF8', 'D_80072004'):
+        ctx.w32(ctx.sym[nm], rng.getrandbits(32))
+    ctx.args[:4] = [rng.getrandbits(32), rng.getrandbits(32), _hud_item(ctx), pane]
+
+
+def pause_action(ctx):
+    """func_800A08CC(item, pane): item key 0 / other, pane delay 0 / 1 / other, the scene object tree, the wait loop."""
+    rng = ctx.rng
+    scene = ctx.hscratch(0x60)
+    obj = ctx.hscratch(0x200)
+    p = ctx.hscratch(0x60)
+    q = ctx.hscratch(0x140)
+    for a, n in ((scene, 0x60), (obj, 0x200), (p, 0x60), (q, 0x140)):
+        for off in range(0, n, 4):
+            ctx.w32(a + off, rng.getrandbits(32))
+    ctx.w32(scene + 0x38, obj)
+    ctx.w32(obj + 0x4C, p)
+    ctx.w32(p + 0x38, q)
+    ctx.w32(obj + 0x58, rng.choice([0, 4, 0xFFFFFFFB, rng.getrandbits(32), 5]))
+    ctx.w32(ctx.sym['D_800D26F8'], scene)
+    pane, _ = _pane(ctx)
+    ctx.w16(pane + 0x20, rng.choice([0, 0, 0, 1, 1, 2, 0xFFFF, 0x7FFF]))
+    it = _hud_item(ctx)
+    ctx.w16(it + 0x14, rng.choice([0, 1, 0xFFFF, 5]))
+    ctx.w32(ctx.sym['Core_Flags'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_80071E2C'], ctx.hscratch(8))
+    ctx.w8(ctx.sym['D_800D28C5'], rng.getrandbits(8))
+    ctx.rets['func_8004A734'] = lambda m, v=rng.choice([2, 2, 0, 1, 0x10002]): v
+    after = rng.choice([1, 1, 2, 3])
+    addr = ctx.sym['D_800D28C5'] & 0x1fffffff
+
+    def wait(m, after=after, addr=addr):
+        k = getattr(m, 'wait_calls', 0) + 1
+        m.wait_calls = k
+        if k >= after:
+            cur = bytes(m.uc.mem_read(addr, 1))[0]
+            m.uc.mem_write(addr, bytes([(cur + 1) & 0xFF]))
+        return 0
+    ctx.rets['func_800A2A68'] = wait
+    ctx.args[:2] = [it, pane]
+
+
+def slider_change(ctx):
+    """func_800A0A9C(item, unused, delta): the getters return values near both clamps; some sums are multiples of 7."""
+    rng = ctx.rng
+    delta = rng.choice([0x10, -0x10, 0x7FFF, -0x8000, 1, -1, rng.randrange(-0x2000, 0x2000)])
+    cur = rng.choice([0, 1, 0xF, 0x10, 0x11, 0x800, 0xFFF, 0x1000, 0x1001, 0xFFF0, 0xFFFF, 0x7FFF, rng.getrandbits(16),
+                      (7 * rng.randrange(0, 0x250) - delta) & 0xFFFF, (0x1000 - delta) & 0xFFFF, (-delta) & 0xFFFF, (-delta - 1) & 0xFFFF, (0x1001 - delta) & 0xFFFF])
+    for nm in ('func_80043030', 'func_80040160'):
+        ctx.rets[nm] = lambda m, v=cur: v
+    ctx.args[:3] = [_hud_item(ctx, rng.choice([1, 0, 2, 0x11, 0x21, rng.getrandbits(16)])), rng.getrandbits(32), delta & 0xFFFFFFFF]
+
+
+def slider_step(ctx):
+    """func_800A0BA0 / func_800A0BC0(item, a1): fixed steps +-0x10."""
+    rng = ctx.rng
+    cur = rng.choice([0, 1, 0xF, 0x10, 0x11, 0xFF0, 0xFFF, 0x1000, 0x1001, 0xFFF0, 0xFFFF, rng.getrandbits(16), 7 * rng.randrange(0, 0x250)])
+    for nm in ('func_80043030', 'func_80040160'):
+        ctx.rets[nm] = lambda m, v=cur: v
+    ctx.args[:2] = [_hud_item(ctx, rng.choice([1, 0, 2, 0x11, rng.getrandbits(16)])), rng.getrandbits(32)]
+
+
+# ---- game clock / mission records (0x800A25A8..0x800A2A68) ----
+
+def _rec_block(ctx, b0=None):
+    """A level record block D_800D2768 points to: random bytes, byte 0 the level (0xFF = terminator)."""
+    rng = ctx.rng
+    blk = ctx.hscratch(0x40)
+    for off in range(0, 0x40, 4):
+        ctx.w32(blk + off, rng.getrandbits(32))
+    ctx.w8(blk, rng.choice([0xFF, 6, 0, 5, 0x1A, rng.getrandbits(8)]) if b0 is None else b0)
+    ctx.w32(ctx.sym['D_800D2768'], blk)
+    return blk
+
+
+def _byte_table(ctx, name, n):
+    for off in range(0, n, 4):
+        ctx.w32(ctx.sym[name] + off, ctx.rng.getrandbits(32))
+
+
+def round_reset(ctx):
+    """func_800A25A8(): round counter around 0, 1, 2 after the increment; bit 0x2000 of D_800D2A94 mixed."""
+    rng = ctx.rng
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([0xFF, 0, 1, 2, 3, 0x7F, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x2000, 0xFFFFFFFF, 0xFFFFDFFF, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['D_800D2768'], rng.getrandbits(32))
+    _byte_table(ctx, 'D_800D2770', 4)
+
+
+def record_done(ctx):
+    """func_800A2714(): the record pointer, mission counter at 0xFF."""
+    rng = ctx.rng
+    _rec_block(ctx)
+    ctx.w8(ctx.sym['D_800D290E'], rng.choice([0, 0xFF, 5, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C2'], rng.getrandbits(8))
+    for nm in ('D_800D28C4', 'D_800D28C5', 'D_800D28F6'):
+        ctx.w8(ctx.sym[nm], rng.choice([0, 59, 0xFF, 11, rng.getrandbits(8)]))
+
+
+def mission_start(ctx):
+    """func_800A2778(): terminator or record kind 6 or other; random value 0..0xFFFF (mod 30); level state bits 0x44."""
+    rng = ctx.rng
+    _rec_block(ctx)
+    ctx.rets['func_8004F924'] = lambda m, v=rng.choice([0, 29, 30, 59, 60, 0xFFFF, rng.getrandbits(16)]): v
+    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x44, 0x54, 0x04, 0x40, 0, rng.getrandbits(8)]): v
+    ctx.w8(ctx.sym['D_800D28C7'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['D_800D292F'], rng.choice([0, 1, 50, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C2'], rng.getrandbits(8))
+    _byte_table(ctx, 'D_800D28A0', 0x60)
+
+
+def mission_level(ctx):
+    """func_800A286C / func_800A28B0 / func_800A28EC(): mission flag, bytes 0 and 4 of the record, the 0x100 byte map table."""
+    rng = ctx.rng
+    blk = _rec_block(ctx)
+    ctx.w8(blk + 4, rng.choice([0xFF, 0, 7, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 0, 1, 0xFE, rng.getrandbits(8)]))
+    _byte_table(ctx, 'D_800D0B4C', 0x100)
+
+
+def level_pair(ctx):
+    """func_800A2930(level, *a, *b): the 24 entry table with levels 0..30, byte 2 sometimes 0xFF, byte 3 signed."""
+    rng = ctx.rng
+    base = ctx.sym['D_800D0AEC']
+    lv = []
+    for i in range(0x18):
+        v = rng.randrange(0, 31)
+        lv.append(v)
+        ctx.w8(base + 4 * i, v)
+        ctx.w8(base + 4 * i + 1, rng.getrandbits(8))
+        ctx.w8(base + 4 * i + 2, rng.choice([0xFF, 0, 1, 0x7F, 0x80, rng.getrandbits(8)]))
+        ctx.w8(base + 4 * i + 3, rng.choice([0, 0x7F, 0x80, 0xFF, rng.getrandbits(8)]))
+    q = ctx.hscratch(8)
+    ctx.w32(q, rng.getrandbits(32))
+    ctx.w32(q + 4, rng.getrandbits(32))
+    want = rng.choice([rng.choice(lv), rng.choice(lv), rng.randrange(0, 40), 0xFFFF & rng.getrandbits(16), lv[-1], lv[0]])
+    ctx.args[:3] = [want, q, q + 4]
+
+
+def clock_split(ctx):
+    """func_800A29E4(): hours / minutes / countdown bytes up to 0xFF."""
+    rng = ctx.rng
+    _rec_block(ctx)
+    for nm in ('D_800D28C4', 'D_800D28C5', 'D_800D28F6'):
+        ctx.w8(ctx.sym[nm], rng.choice([0, 1, 59, 60, 0xFF, 11, 12, 0x77, 0x78, rng.getrandbits(8)]))
+
+
+def clock_tick(ctx):
+    """func_800A2A68(ticks): tick, second and minute boundaries, the 12 hour limit, mission flag and timers near zero."""
+    rng = ctx.rng
+    a = rng.choice([0, 1, 2, 0x3B, 0x3C, 0x3D, 0x78, rng.randrange(0, 200)])
+    ctx.args[0] = a
+    ctx.w16(ctx.sym['D_800D2770'], (0x3C - a + rng.choice([-1, 0, 1, 0, rng.randrange(-60, 60)])) & 0xFFFF)
+    ctx.w8(ctx.sym['D_800D28C6'], rng.choice([0x1C, 0x1D, 0x1E, 0x3A, 0x3B, 0x3C, 0xFF, 0, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C5'], rng.choice([0x3A, 0x3B, 0x3C, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C4'], rng.choice([0xA, 0xB, 0xC, 0, rng.getrandbits(8)]))
+    for off in (0, 1):
+        ctx.w8(ctx.sym['D_800D28C0'] + off, rng.choice([0, 1, 2, rng.getrandbits(8)]))
+        ctx.w8(ctx.sym['D_800D28BE'] + off, rng.choice([0, 1, 2, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 0, 1, 0xFD, 0xFE, 0xFF]))
+    ctx.w8(ctx.sym['D_800D28F6'], rng.choice([0, 1, 2, 0xFF]))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2A90'], rng.getrandbits(32))
+    ctx.w8(ctx.sym['D_800D28C7'], rng.getrandbits(8))
+    _rec_block(ctx, rng.choice([0xFF, 3, 6, 0]))
+    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x44, 0x4C, 0x08, 0x04, 0x40, 0, rng.getrandbits(8)]): v
+
+
+# ---- game progress tables (0x800A3190..0x800A43C8) ----
+
+def _fill(ctx, name, n, lo=0):
+    rng = ctx.rng
+    for off in range(lo, n, 4):
+        ctx.w32(ctx.sym[name] + off, rng.getrandbits(32))
+
+
+def _tables(ctx):
+    """The per level tables, the Var / flag arrays and the level table with random contents (clears must be visible)."""
+    for nm, n in (('D_800D28A0', 0x120), ('D_800D29A8', 0x30), ('D_800D2778', 0x60), ('D_800D2878', 0x40), ('D_800D27C8', 0x120),
+                  ('D_800D0AEC', 0x80), ('D_800D28F0', 8)):
+        _fill(ctx, nm, n)
+
+
+def state_refresh(ctx):
+    """func_800A3190(): level byte, level state result."""
+    ctx.w8(ctx.sym['D_800D28C7'], ctx.rng.getrandbits(8))
+    ctx.w32(ctx.sym['D_800D2A90'], ctx.rng.getrandbits(32))
+    ctx.rets['func_800A23E4'] = lambda m, v=ctx.rng.getrandbits(32): v
+
+
+def progress_window(ctx):
+    """func_800A31C0(a, len): state bits 0 / 1, mission counter, a and a + len around the window end."""
+    rng = ctx.rng
+    st = rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
+    ctx.w32(ctx.sym['D_800D2A90'], st)
+    end = rng.choice([0, 1, 5, 0xFE, 0xFF, rng.getrandbits(8)])
+    ctx.w8(ctx.sym['D_800D28C2'], end)
+    e = 0 if st & 1 else end
+    if st & 2:
+        e = 0xFF
+    a = max(0, e + rng.choice([-1, 0, 1, -3, 3, 0]))
+    tot = e + rng.choice([-1, 0, 1, 2])
+    ln = max(0, tot - a)
+    if rng.random() < 0.15:
+        a |= rng.getrandbits(16) << 16
+        ln |= rng.getrandbits(16) << 16
+    ctx.args[:2] = [a & 0xFFFFFFFF, ln & 0xFFFFFFFF]
+
+
+def shuffle(ctx):
+    """func_800A3218(lo, hi): random numbers from a per machine list; small windows repeat the pairs; flag 0x2000 of entries."""
+    rng = ctx.rng
+    _tables(ctx)
+    base = ctx.sym['D_800D0AEC']
+    for i in range(24):
+        ctx.w16(base + 4 * i, rng.choice([0, 0x2000, 0x2001, rng.getrandbits(16)]) if rng.random() < 0.4 else rng.getrandbits(16) & ~0x2000)
+    lo = rng.choice([0, 0, 8, 0xF, 3, 20, 22])
+    n = rng.choice([2, 3, 4, 7, 9, 24, 30])
+    vals = [rng.getrandbits(16) for _ in range(48)]
+
+    def nxt(m, vals=vals):
+        k = getattr(m, 'rn', 0)
+        m.rn = k + 1
+        return vals[k % len(vals)]
+    ctx.rets['func_8004F924'] = nxt
+    ctx.args[:2] = [lo, lo + n]
+
+
+def level_clear(ctx):
+    """func_800A35E4(level): levels 0, 0x10, 0x11, 0xF, 0x12, 0xFF and others; tables random."""
+    rng = ctx.rng
+    _tables(ctx)
+    _fill(ctx, 'D_800D2878', 0x100)
+    lv = rng.choice([0, 0x10, 0x11, 0xF, 0x12, 0xFF, 1, 5, 0x1F, 0x20, rng.randrange(0, 0x30)])
+    if rng.random() < 0.1:
+        lv |= rng.getrandbits(16) << 16 & 0xFFFF0000
+    ctx.args[0] = lv
+
+
+def new_game(ctx):
+    """func_800A33D4(): every table filled with garbage that must be cleared; the random list and VSync."""
+    rng = ctx.rng
+    _tables(ctx)
+    for nm in ('D_800D2878', 'D_800D2778', 'D_800D27C8'):
+        _fill(ctx, nm, 0x100)
+    _fill(ctx, 'D_800D2A94', 4)
+    ctx.rets['func_8004F924'] = lambda m, v=rng.choice([0, 19, 20, 0xFFFF, rng.getrandbits(16)]): v
+    ctx.rets['VSync'] = lambda m, v=rng.getrandbits(32): v
+
+
+def level_leave(ctx):
+    """func_800A3804(level): level states with both bits 0x50 or not, flags, the visit counter near 0xFF."""
+    rng = ctx.rng
+    _tables(ctx)
+    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x50, 0x7F, 0x10, 0x40, 0x5F, rng.getrandbits(16)]): v
+    ctx.w8(ctx.sym['D_800D2878'] + 5, rng.choice([0xFE, 0xFF, 0, 1]))
+    ctx.args[0] = rng.choice([5, 0xFF, 0, 0x10, rng.randrange(0, 0x30), 0x10005])
+
+
+def round_flags(ctx):
+    """func_800A395C / func_800A39A0 / func_800A39C0: round byte around 2, flags random."""
+    rng = ctx.rng
+    ctx.w8(ctx.sym['D_800D28C3'], rng.choice([2, 2, 1, 0, 3, 0xFF, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['Core_State'], rng.getrandbits(32))
+
+
+def level_gate(ctx):
+    """func_800A39E8(cmd, f): command byte 1 and the state bits 0x41."""
+    rng = ctx.rng
+    cmd = ctx.hscratch(8)
+    ctx.w32(cmd, rng.getrandbits(32))
+    ctx.w32(cmd + 4, rng.getrandbits(32))
+    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0x41, 0x40, 0x01, 0xFF, 0x141, 0, rng.getrandbits(32)]): v
+    ctx.args[:2] = [cmd, ctx.hscratch(0x40)]
+
+
+def debug_line(ctx):
+    """func_800A3A20(flag): pad words with and without the wanted buttons, level state bits, clock and record bytes."""
+    rng = ctx.rng
+    p46, p48 = rng.choice([0, 1, 2, 0x10, 0xFFFF, rng.getrandbits(16)]), rng.choice([0, 1, 2, 0x10, 0xFFFF, rng.getrandbits(16)])
+    ctx.w16(ctx.sym['D_80082B46'], p46)
+    ctx.w16(ctx.sym['D_80082B48'], p48)
+    ctx.w16(ctx.sym['D_80082B7A'], p46 & rng.choice([0, 0xFFFF]) if rng.random() < 0.7 else rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80082B76'], p46 & rng.choice([0, 0xFFFF]) if rng.random() < 0.7 else rng.getrandbits(16))
+    ctx.w16(ctx.sym['D_80082B80'], p48 & rng.choice([0, 0xFFFF]) if rng.random() < 0.7 else rng.getrandbits(16))
+    ctx.rets['func_800A23E4'] = lambda m, v=rng.choice([0, 0x7F, 0x55, 0xAA, 0x10001, rng.getrandbits(8)]): v
+    ctx.w8(ctx.sym['D_800D28C7'], rng.getrandbits(8))
+    for nm in ('D_800D28C3', 'D_800D28C4', 'D_800D28C5', 'D_800D28C6', 'D_800D28F6', 'D_800D28F7', 'D_800D28C2'):
+        ctx.w8(ctx.sym[nm], rng.choice([0, 1, 9, 59, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x40, 0x80, 0xC0, rng.getrandbits(32)]))
+    blk = ctx.hscratch(0x10)
+    for off in range(0, 0x10, 4):
+        ctx.w32(blk + off, rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2768'], blk)
+    ctx.args[0] = rng.choice([0, 1, 0x10000, 0x10001, 5])
+
+
+def progress_buffer(ctx):
+    """func_800A3CB0(buf, mode) / func_800A3E10 / func_800A3E30(buf): the save buffer with random contents."""
+    rng = ctx.rng
+    _tables(ctx)
+    buf = ctx.hscratch(0x1400)
+    for off in range(0, 0x1400, 4):
+        ctx.w32(buf + off, rng.getrandbits(32))
+    ctx.w16(ctx.sym['D_800D1BA8'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['D_800D1D5C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_8007C878'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['D_800D2768'], ctx.sym['D_800D0AEC'] + 4 * rng.randrange(0, 24))
+    ctx.w32(buf + 0x12B0, rng.choice([0, 1, 23, 24, 0xFFFFFFFF, rng.randrange(0, 30)]))
+    ctx.args[:2] = [buf, rng.choice([0, 1, 1, 0, 2, 0x10000, 0x10001])]
+    if len(ctx.args) > 2:
+        pass
+
+
+def wipe_bar(ctx):
+    """func_800A4270(): the height value returned by func_800AA348, any s16."""
+    rng = ctx.rng
+    ctx.rets['func_800AA348'] = lambda m, v=rng.choice([0, 1, 0x3C, 0x3D, 0x7FFF, -1 & 0xFFFFFFFF, -0x8000 & 0xFFFFFFFF, rng.randrange(-100, 100) & 0xFFFFFFFF]): v
+    ctx.w16(ctx.sym['D_800D108E'], rng.getrandbits(16))
+
+
+def wipe_angle(ctx):
+    """func_800A42B8(): the work base block with the view angle word at +0x10 around the clamp points."""
+    rng = ctx.rng
+    blk = ctx.hscratch(0x40)
+    for off in range(0, 0x40, 4):
+        ctx.w32(blk + off, rng.getrandbits(32))
+    # (0x800 - ((ang + 0x400) & 0xFFF)) >> 3 : 0 at x = 0x800, 0xF0 at x = 0x800 - 0x780 = 0x80
+    x = rng.choice([0x800, 0x801, 0x7FF, 0x80, 0x7F, 0x81, 0x88, 0x87, 0, 0xFFF, 0x7E8, rng.getrandbits(12)])
+    ctx.w16(blk + 0x10, ((x - 0x400) & 0xFFF) | (rng.getrandbits(4) << 12))
+    ctx.rets['GsGetWorkBase_ovl2'] = lambda m, v=blk: v
+    ctx.w16(ctx.sym['D_800D10A2'], rng.getrandbits(16))
+
+
+def map_effects(ctx):
+    """func_800A4334(): map flag bits 0x10, 0x8, 0x20, 0x40 in every combination."""
+    ctx.w32(ctx.sym['D_8007C724'], ctx.rng.getrandbits(32))
+
+
+def abort_poll(ctx):
+    """func_800A43C8(): the held buttons and the abort mask."""
+    rng = ctx.rng
+    ctx.w16(ctx.sym['D_80082B48'], rng.choice([0, 0xFFFF, 1, 2, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['D_80082B8E'], rng.choice([0, 0xFFFF, 1, 2, rng.getrandbits(16)]))
+
+
 SETUPS = {
+    'func_800A3190': state_refresh,
+    'func_800A31C0': progress_window,
+    'func_800A3218': shuffle,
+    'func_800A35E4': level_clear,
+    'func_800A33D4': new_game,
+    'func_800A3804': level_leave,
+    'func_800A395C': round_flags,
+    'func_800A39A0': round_flags,
+    'func_800A39C0': round_flags,
+    'func_800A39E8': level_gate,
+    'func_800A3A20': debug_line,
+    'func_800A3CB0': progress_buffer,
+    'func_800A3E10': progress_buffer,
+    'func_800A3E30': progress_buffer,
+    'func_800A4270': wipe_bar,
+    'func_800A42B8': wipe_angle,
+    'func_800A4334': map_effects,
+    'func_800A43C8': abort_poll,
+    'func_800A25A8': round_reset,
+    'func_800A2714': record_done,
+    'func_800A2778': mission_start,
+    'func_800A286C': mission_level,
+    'func_800A28B0': mission_level,
+    'func_800A28EC': mission_level,
+    'func_800A2930': level_pair,
+    'func_800A29E4': clock_split,
+    'func_800A2A68': clock_tick,
+    'func_800A014C': menu_open,
+    'func_800A0314': cursor_menu,
+    'func_800A033C': spin_model,
+    'func_800A0450': spin_start,
+    'func_800A046C': item_name,
+    'func_800A05B8': slider_row,
+    'func_800A07D4': item_only,
+    'func_800A0814': option_help,
+    'func_800A08CC': pause_action,
+    'func_800A0A9C': slider_change,
+    'func_800A0BA0': slider_step,
+    'func_800A0BC0': slider_step,
     'func_8009FEC8': info_window,
     'func_8009FCB4': light_path,
     'func_8009FDE4': screen_open,
