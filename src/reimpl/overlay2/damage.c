@@ -17,7 +17,7 @@
  * shot's own damage index GetShotDamageIndex) it calls the reaction of the target class (0x100: SetHitReactionSpeeds unless HasZeroKindLimit
  * refuses; 0x500: unless IsEnemyDeadOrMissing, with the damage scaled by ScaleDamageByLevelRecord, EnemyHitReaction). If the target is in a state 5..14
  * the amount is added to the damage on its state stack, else the old state and the amount are pushed and the state `newst` is set. */
-void ApplyHit(FileSlot *target, FileSlot *src, int amount_, int newst_)
+void ApplyHit(Fsm *target, Fsm *src, int amount_, int newst_)
 {
     u32 s4 = amount_;
     u32 s6 = newst_;
@@ -31,34 +31,34 @@ void ApplyHit(FileSlot *target, FileSlot *src, int amount_, int newst_)
     if (target == NULL) {
         return;
     }
-    if (FLD16(target, 0x32) < 0x14) {
+    if (target->state < 0x14) {
         return;
     }
     if (src != NULL) {
-        cls = FLD16(src, 0x36) & 0xFF00;
+        cls = src->flags & 0xFF00;
         switch (cls) {
         case 0x500:
         case 0x300:
         case 0x1900:
         case 0x1A00:
-            s2 = (u8 *)FLD32(src, 0x38);
+            s2 = src->obj;
             break;
         case 0x100:
-            s2 = (u8 *)FLD32(src, 0x38);
+            s2 = src->obj;
             s3 = (FLD32(s2, 0x58) >> 25) & 1;
             break;
         case 0x400:
         case 0x1200:
         case 0x1000:
-            s5 = GetShotDamageIndex(FLD16(src, 0x36) & 0xFF);
+            s5 = GetShotDamageIndex(src->flags & 0xFF);
             s3 = 2;
-            s2 = (u8 *)FLD32(src, 0x38);
+            s2 = src->obj;
             break;
         default:
             break;
         }
     }
-    cls = FLD16(target, 0x36) & 0xFF00;
+    cls = target->flags & 0xFF00;
     if (cls == 0x100) {
         if ((u16)HasZeroKindLimit(target) != 0) {
             return;
@@ -73,20 +73,20 @@ void ApplyHit(FileSlot *target, FileSlot *src, int amount_, int newst_)
         }
         EnemyHitReaction((Actor *)s2, target, src, (s16)s5, s4 & 0xFFFF);
     }
-    st = FLD16(target, 0x32);
+    st = target->state;
     if (st - 5 < 0xA) {
-        sp = FLD16(target, 0x30);
-        FLD16(target, 0x30) = sp - 1;
+        sp = target->sp;
+        target->sp = sp - 1;
         FLD32(target, 0xC + ((sp - 1) & 0xFFFF) * 4) = (FLD32(target, 0xC + ((sp - 1) & 0xFFFF) * 4) + s4) & 0xFFFF;
-        FLD16(target, 0x30) = sp;
+        target->sp = sp;
     } else {
-        sp = FLD16(target, 0x30);
-        FLD16(target, 0x30) = sp + 1;
-        FLD32(target, 0xC + sp * 4) = FLD16(target, 0x32);
-        sp = FLD16(target, 0x30);
-        FLD16(target, 0x30) = sp + 1;
+        sp = target->sp;
+        target->sp = sp + 1;
+        FLD32(target, 0xC + sp * 4) = target->state;
+        sp = target->sp;
+        target->sp = sp + 1;
         FLD32(target, 0xC + sp * 4) = s4 & 0xFFFF;
-        FLD16(target, 0x32) = s6;
+        target->state = s6;
     }
 }
 
@@ -207,9 +207,9 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z)
         }
     }
     if (!(z & 0x100)) {
-        FileSlot *pl = (FileSlot *)CurrentScene[0];
+        Fsm *pl = (FileSlot *)CurrentScene[0];
 
-        o = (u8 *)FLD32(pl, 0x38);
+        o = pl->obj;
         d = ApproxDistance2D(FLD32(o, 0) - FLD32(vo, 0), FLD32(o, 8) - FLD32(vo, 8));
         if (!(radius < d)) {
             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d) & 0xFFFF;
@@ -468,7 +468,7 @@ FileSlot *TestWeaponSwingHit(Actor *o_, FileSlot *slot, Actor *wpn_)
     s32 *s1;
     u16 idx, hit, code;
     MoveOut mo;
-    FileSlot *s3;
+    Fsm *s3;
     u8 *s4 = NULL;
     u32 dmg;
     u32 cls;
@@ -503,7 +503,7 @@ FileSlot *TestWeaponSwingHit(Actor *o_, FileSlot *slot, Actor *wpn_)
                         idx = 6;
                     }
                 } else {
-                    cls = FLD16(s3, 0x36) & 0xFF00;
+                    cls = s3->flags & 0xFF00;
                     if (cls == 0x500 && (u16)IsEnemyDeadOrMissing(s3) == 1) {
                         return NULL;
                     }
@@ -514,7 +514,7 @@ FileSlot *TestWeaponSwingHit(Actor *o_, FileSlot *slot, Actor *wpn_)
                         }
                     }
                     if (cls == 0x500) {
-                        s4 = (u8 *)FLD32(s3, 0x38);
+                        s4 = s3->obj;
                         if (hit == 1) {
                             dmg = 0;
                             FLD32(s4, 0x58) = FLD32(s4, 0x58) | 0x100000;
@@ -562,13 +562,13 @@ FileSlot *TestWeaponSwingHit(Actor *o_, FileSlot *slot, Actor *wpn_)
  * player may be hurt (HasZeroKindLimit) the damage GetScaledEnemyHealth is divided by 5 for a "hit 1" or an immune state 0x400000 (flag
  * 0x80000 and effect 0x20), otherwise the impact CreateEffectEmitter(0x18) plays; unless he is immune the hit is applied (ApplyHit
  * with `src`). The point bit is cleared. Returns the player slot hit, or NULL. */
-FileSlot *TestEnemyAttackOnPlayer(FileSlot *slot, FileSlot *src, u8 *wpn)
+FileSlot *TestEnemyAttackOnPlayer(Fsm *slot, FileSlot *src, u8 *wpn)
 {
-    u8 *s4 = (u8 *)FLD32(slot, 0x38);
+    u8 *s4 = slot->obj;
     u32 i;
     u32 bit;
     u8 *s3;
-    FileSlot *s2;
+    Fsm *s2;
     u8 *s0;
     u32 dmg;
     u16 idx, hit;
@@ -583,7 +583,7 @@ FileSlot *TestEnemyAttackOnPlayer(FileSlot *slot, FileSlot *src, u8 *wpn)
                     i++;
                     continue;
                 }
-                s0 = (u8 *)FLD32(s2, 0x38);
+                s0 = s2->obj;
                 dmg = GetScaledEnemyHealth(slot);
                 if (hit == 1 || (FLD32(s0, 0x58) & 0x400000)) {
                     dmg = (dmg & 0xFFFF) / 5;
@@ -609,12 +609,12 @@ FileSlot *TestEnemyAttackOnPlayer(FileSlot *slot, FileSlot *src, u8 *wpn)
 /* Hit test of a player attack without damage numbers (probably): for the six points set in 0x11B8 it looks for an enemy
  * capsule hit (FindObjectByBodyCapsules, class 0x500); a dead enemy ends the test (returns NULL), otherwise the impact sound PlayRandomSoundOfThree(wpn)
  * is played, the enemy gets ApplyHit with 0 damage from `src`, the point bit is cleared and the enemy is returned. */
-FileSlot *TestPlayerAttackOnEnemies(FileSlot *slot, FileSlot *src, u8 *wpn)
+FileSlot *TestPlayerAttackOnEnemies(Fsm *slot, FileSlot *src, u8 *wpn)
 {
-    u8 *o = (u8 *)FLD32(slot, 0x38);
+    u8 *o = slot->obj;
     u32 i;
     u32 bit;
-    FileSlot *s0;
+    Fsm *s0;
     u16 idx, hit;
 
     for (i = 0; i < 6; i++) {
@@ -622,7 +622,7 @@ FileSlot *TestPlayerAttackOnEnemies(FileSlot *slot, FileSlot *src, u8 *wpn)
         if (FLD16(o, 0x11B8) & bit) {
             s0 = FindObjectByBodyCapsules((const s32 *)(o + 0x10F8 + i * 16), ObjectQueue, 0x500, &idx, NULL, &hit);
             if (s0 != NULL) {
-                if ((FLD16(s0, 0x36) & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s0) == 1) {
+                if ((s0->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s0) == 1) {
                     return NULL;
                 }
                 PlayRandomSoundOfThree(wpn);

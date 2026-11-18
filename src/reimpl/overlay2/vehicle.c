@@ -599,7 +599,7 @@ void PlacePlayerForLevel(u32 level)
     }
     yaw = FLD16(P, 0x12);
     if (lv == 0 || (u16)(lv - 0x10) < 2) {
-        FileSlot *o;
+        Fsm *o;
         u8 *q;
         u8 v[8];
         FileSlot *s;
@@ -645,7 +645,7 @@ void PlacePlayerForLevel(u32 level)
             FLD32(P, 8) = save[2];
         }
         if (o != 0) {
-            u8 *obj = (u8 *)FLDP(o, 0x38);
+            u8 *obj = (u8 *)((void*)o->obj);
             u8 *def;
 
             SavedStartPositionX = FLD32(obj, 0);
@@ -678,12 +678,12 @@ void PlacePlayerForLevel(u32 level)
 // 0x800AB75C
 /* State function of the player's object slot: removes its sound (StopAllSourceSounds) and its shadow (DecrementObjectHitTimer) and, when
  * it is the player's current object (P + 0x4C), lets ReleaseCarriedObject reset the player. Returns 2. */
-int PlayerObjectSlotState(FileSlot *slot)
+int PlayerObjectSlotState(Fsm *slot)
 {
     u8 *P = (u8 *)CurrentScene[0]->field38;
 
-    StopAllSourceSounds(FLDP(slot, 0x38));
-    DecrementObjectHitTimer(FLDP(slot, 0x38));
+    StopAllSourceSounds(((void*)slot->obj));
+    DecrementObjectHitTimer(((void*)slot->obj));
     if (FLD32(P, 0x4C) == (u32)slot) {
         ReleaseCarriedObject(P, P, CurrentScene[0], 0);
     }
@@ -898,9 +898,9 @@ u8 GetStartVariant(void)
 // 0x800ABDB4
 /* Detaches the object of slot `s` from the one that carries it (clears word 0xD8 of the carrier) and marks the object
  * (flags 0x2008 in halfword 0x116). */
-void DetachCarriedObject(FileSlot *s)
+void DetachCarriedObject(Fsm *s)
 {
-    u8 *o = (u8 *)FLDP(s, 0x38);
+    u8 *o = (u8 *)((void*)s->obj);
     u8 *c = (u8 *)FLD32(o, 0xD8);
 
     if (c != 0) {
@@ -914,18 +914,18 @@ void DetachCarriedObject(FileSlot *s)
  * 0x2800: when the squared radius sum is larger than the (squared) distance measured by TestHalvedDistance between the hit
  * points, returns 1 for a non-zero `stop`, else detaches the other object (DetachCarriedObject). Returns 0 when nothing is
  * hit. */
-int TestObjectCollisions(FileSlot *slot, int stop)
+int TestObjectCollisions(Fsm *slot, int stop)
 {
-    u8 *O = (u8 *)FLDP(slot, 0x38);
+    u8 *O = (u8 *)((void*)slot->obj);
     int half = (s16)FLD16((u8 *)FLD32(O, 0x34), 0x1C) / 2;
-    FileSlot *s = RewindListCursor(VisibleObjectList);
+    Fsm *s = RewindListCursor(VisibleObjectList);
 
     if (s == 0) {
         return 0;
     }
     do {
         if (s != slot) {
-            u8 *o = (u8 *)FLDP(s, 0x38);
+            u8 *o = (u8 *)((void*)s->obj);
 
             if (ApproxDistanceXZ(O, o) < 0x2800) {
                 s32 o1 = 0, o2 = 0, lim;
@@ -953,10 +953,10 @@ int TestObjectCollisions(FileSlot *slot, int stop)
 int FindFarVisibleObject(void)
 {
     u8 *P = (u8 *)CurrentScene[0]->field38;
-    FileSlot *s = RewindListCursor(VisibleObjectList);
+    Fsm *s = RewindListCursor(VisibleObjectList);
 
     while (s != 0) {
-        u8 *o = (u8 *)FLDP(s, 0x38);
+        u8 *o = (u8 *)((void*)s->obj);
 
         if ((GetObjectVisibility(o) & 0xFF) == 1 && FLD16(o, 0x120) >= 0x12D && GetGroundDistance((Vec3 *)P, (Vec3 *)o, 0) > 0x3C00) {
             DetachCarriedObject(s);

@@ -130,7 +130,7 @@ u32 IsOtherObjectFlagged(FileSlot *self)
  * Returns 0 when the enemy is already dead (byte 0x56 at least 2: state 0x1C), else 1. */
 u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
 {
-    u32 tmp = FLD16(f, 0x30);
+    u32 tmp = f->sp;
     u32 s4, s6;
     u32 s7, a1v, kind;
     u8 *scene = (u8 *)FLD32(o, 0x38);
@@ -138,9 +138,9 @@ u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
     s32 vv;
     u32 flags;
 
-    FLD16(f, 0x30) = tmp - 1;
+    f->sp = tmp - 1;
     s4 = FLD16(f, 0xC + ((tmp - 1) & 0xFFFF) * 4);
-    FLD16(f, 0x30) = tmp - 2;
+    f->sp = tmp - 2;
     s6 = FLD16(f, 0xC + ((tmp - 2) & 0xFFFF) * 4);
     a1v = FLD16(scene, 2);
     s7 = 0;
@@ -160,7 +160,7 @@ u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
         }
     }
     if (o[0x56] >= 2) {
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
         return 0;
     }
     v = FLD16(rec, 0x18);
@@ -209,34 +209,34 @@ u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
     }
     if (FLD16(rec, 0x18) == 0) {
         o[0x56] = 2;
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
     } else if ((kind & 0xFF) == 2) {
         o[0x56] = 0;
-        FLD16(f, 0x32) = s6;
+        f->state = s6;
     } else if (FLD32(o, 0x58) & 0x100000) {
         o[0x56] = 0;
         FLD32(o, 0x58) = FLD32(o, 0x58) & 0xFFEFFFFF;
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
     } else {
         s32 half = (s16)FLD16(o, 0x5C);
 
         half = half / 2;
         if ((s32)(s4 & 0xFFFF) < half && (kind & 0xFF) != 1) {
-            u32 st = FLD16(f, 0x32);
+            u32 st = f->state;
 
             if (st == 6) {
                 FLD16(m, 0x12) = FLD16(m, 0x12) + 0xC8;
             } else if (st == 7) {
                 FLD16(m, 0x12) = FLD16(m, 0x12) - 0xC8;
             }
-            FLD16(f, 0x32) = 0x27;
+            f->state = 0x27;
             if ((s16)FLD16(o, 0x84) == -1) {
                 FLD16(o, 0x84) = 1;
                 GetKindRecordHalfword(0x1C, rec[0x1A]);
             }
             o[0x56] = 1;
         } else {
-            FLD16(f, 0x32) = 0x26;
+            f->state = 0x26;
             if ((s16)FLD16(o, 0x84) == -1) {
                 FLD16(o, 0x84) = 1;
                 GetKindRecordHalfword(0x1B, rec[0x1A]);
@@ -245,7 +245,7 @@ u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
         }
     }
     if ((s7 & 0xFFFF) == 1) {
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
     }
     return 1;
 }
@@ -342,9 +342,9 @@ u32 IsEnemyModelNotReady(void *unused, s16 *m, u8 *rec)
 
 // 0x800C72C0
 /* In state 0x19 of the slot releases the block of the record `r` (field 0x38 via ResetAndActivateActor) and returns 1; else returns 0. */
-u32 ReleaseEnemyBlock(FileSlot *slot, u8 *r)
+u32 ReleaseEnemyBlock(Fsm *slot, u8 *r)
 {
-    if (FLD16(slot, 0x32) == 0x19) {
+    if (slot->state == 0x19) {
         if (FLD32(r, 0x38) != 0) {
             u8 *blk = (u8 *)FLD32(r, 0x38);
 
@@ -359,9 +359,9 @@ u32 ReleaseEnemyBlock(FileSlot *slot, u8 *r)
 // 0x800C7318
 /* In state 0x1A of the slot creates the block of the record `r` (ReleaseFirstActiveActor, byte 0xA = MapCommandCodeToValue of the type halfword 0x14
  * of `rec`) when it does not exist and goes to state 0x1B. Returns 0 when the block cannot be created, else 1. */
-u32 CreateEnemyBlock(FileSlot *slot, u8 *r, u8 *rec)
+u32 CreateEnemyBlock(Fsm *slot, u8 *r, u8 *rec)
 {
-    if (FLD16(slot, 0x32) == 0x1A) {
+    if (slot->state == 0x1A) {
         if (FLD32(r, 0x38) == 0) {
             FLD32(r, 0x38) = (u32)ReleaseFirstActiveActor();
             ((u8 *)FLD32(r, 0x38))[0xA] = MapCommandCodeToValue(FLD16(rec, 0x14));
@@ -369,7 +369,7 @@ u32 CreateEnemyBlock(FileSlot *slot, u8 *r, u8 *rec)
                 return 0;
             }
         }
-        FLD16(slot, 0x32) = 0x1B;
+        slot->state = 0x1B;
     }
     return 1;
 }
@@ -378,7 +378,7 @@ u32 CreateEnemyBlock(FileSlot *slot, u8 *r, u8 *rec)
 /* Switches an enemy to its alert reaction (state 0x24 / 0x25 by EnemyAlertMode = 1 / 2) when it is calm: needs none of the flags 0x20
  * / 0x80 / 0x280000, a distance of at most 0x300 to the player, both angles (+0x50, +0x52) outside the front cone and `mode`
  * different from 1; remembers byte 0x57 in halfword 0x68 and the old state in halfword 0x66. */
-void TriggerEnemyAlert(FileSlot *f, u8 *o, u32 mode)
+void TriggerEnemyAlert(Fsm *f, u8 *o, u32 mode)
 {
     u32 a3 = EnemyAlertMode;
     u32 flags;
@@ -406,18 +406,18 @@ void TriggerEnemyAlert(FileSlot *f, u8 *o, u32 mode)
         return;
     }
     FLD16(o, 0x68) = o[0x57];
-    FLD16(o, 0x66) = FLD16(f, 0x32);
+    FLD16(o, 0x66) = f->state;
     if (a3 == 1) {
-        FLD16(f, 0x32) = 0x24;
+        f->state = 0x24;
     } else if (a3 == 2) {
-        FLD16(f, 0x32) = 0x25;
+        f->state = 0x25;
     }
 }
 
 // 0x800C7480
 /* Ends the "attack ready" flag 0x1000000 of an enemy (when none of the flags 0x20 / 0x80 is set): clears it, sets byte 0x57 to 0x34,
  * byte 0x64 to 0, state 0x1C and calls BreakObjectIntoDebris(o, o, 4). Returns 1 (0 when the flags 0x20 / 0x80 block it). */
-u32 EndEnemyAttackReady(FileSlot *f, u8 *o)
+u32 EndEnemyAttackReady(Fsm *f, u8 *o)
 {
     u32 flags = FLD32(o, 0x58);
 
@@ -428,7 +428,7 @@ u32 EndEnemyAttackReady(FileSlot *f, u8 *o)
         FLD32(o, 0x58) = flags & 0xFEFFFFFF;
         o[0x57] = 0x34;
         o[0x64] = 0;
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
         BreakObjectIntoDebris(o, o, 4);
     }
     return 1;

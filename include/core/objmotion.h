@@ -5,7 +5,7 @@
 #include "game.h"
 
 int SwingingObjectState(Fsm *f);
-void SetRandomWaitTime(Fsm *f, FsmParams *p);
+void SetRandomWaitTime(FileSlot *f, FsmParams *p);
 int BigEnemyState(Fsm *f);
 int PlayEffect1BState(Fsm *f);
 int FallingObjectState(Fsm *f);

@@ -16,6 +16,6 @@ u32 StepRopeVertex(u8 *o, s16 *v);
 void DragRopeToBodyModel(u8 *o, u8 *player);
 void DragRopeToModelEntry0(u8 *o);
 void UpdateCapeSimulation(void *obj);
-int ClothHelperState(FileSlot *s);
+int ClothHelperState(Fsm *s);
 
 #endif

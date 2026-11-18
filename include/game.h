@@ -205,18 +205,39 @@ typedef struct FileRequest {
     u32 arg1c;
 } FileRequest;
 
+/* Entry of the state stack of a state machine slot. */
+typedef struct StateStack {
+    u16 value;
+    u16 pad;
+} StateStack;
+
+/* A slot of the slot pools (src/reimpl/core/slots.c). The same 0x3C bytes are used in two ways: as a file / task slot
+ * (callback, size, request) and as the state machine of an actor, an Fsm (pending argument, stack of 9 states, current
+ * state at 0x32, the object it runs on at 0x38). The overlapping parts are anonymous unions. */
 typedef struct FileSlot {
     struct FileSlot *next;       /* 0x00: queue link */
     struct FileSlot *prev;       /* 0x04 */
-    int (*callback)(struct FileSlot *); /* 0x08: state function, see RunSlotState */
-    u8 unkC[0x20];
-    s32 size;                    /* 0x2C: size of the data block behind the slot (0 = none) */
-    u16 unk30;
+    union {
+        struct {                 /* file / task slot */
+            int (*callback)(struct FileSlot *); /* 0x08: state function, see RunSlotState */
+            u32 unkC[8];
+            s32 size;            /* 0x2C: size of the data block behind the slot (0 = none) */
+        };
+        struct {                 /* state machine */
+            u32 w08;             /* 0x08: pending argument */
+            StateStack stack[9]; /* 0x0C */
+        };
+    };
+    u16 sp;                      /* 0x30: stack pointer of the state machine */
     u16 state;                   /* 0x32 */
     u16 pool;                    /* 0x34: 0x10 | pool index when the slot belongs to a pool (AllocFileSlot) */
     u16 flags;                   /* 0x36: low byte kept, high byte = priority class */
-    FileRequest *request;
+    union {
+        u8 *obj;                 /* the object a state machine runs on */
+        FileRequest *request;
+    };
 } FileSlot;
+typedef FileSlot Fsm;
 
 typedef void (*FileCb)(void);
 typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
@@ -964,20 +985,6 @@ void ChangeSpawnKindWithFade(int type);
 
 void PlaySoundAtPosition(const s32 *pos, int sound);
 
-/* State machine of an actor (stack of states, current state at 0x32, parameter block of the object). */
-typedef struct StateStack {
-    u16 value;
-    u16 pad;
-} StateStack;
-typedef struct Fsm {
-    u8 pad0[8];
-    u32 w08;                     /* 0x08: pending argument */
-    StateStack stack[9];         /* 0x0C */
-    u16 sp;                      /* 0x30 */
-    u16 state;                   /* 0x32 */
-    u8 pad34[4];
-    u8 *obj;                     /* 0x38 */
-} Fsm;
 typedef struct FsmParams {
     u32 w0;                      /* 0x00 */
     u8 pad4[4];

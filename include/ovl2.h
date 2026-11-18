@@ -215,14 +215,14 @@ FileSlot *RewindListCursor(void *cursor);
 FileSlot *AdvanceListCursor(void *cursor);
 int GetGroundDistanceShifted_1(const Vec3 *pos) __asm__("GetGroundDistanceShifted");
 int GetGroundDistance(const Vec3 *a, const Vec3 *b, Vec3 *out);
-void ApplyHit(FileSlot *target, FileSlot *src, int a, int b);
+void ApplyHit(Fsm *target, Fsm *src, int a, int b);
 #define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
 #define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
 #define FLD8(p, off) (*(u8 *)((u8 *)(p) + (off)))
 #define FLDP(p, off) (*(void **)((u8 *)(p) + (off)))
 extern const u8 D_8008D03C[] FAR_DATA, D_8008D078[] FAR_DATA, D_8008D090[] FAR_DATA, D_8008D0A0[] FAR_DATA;
 FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q);
-u32 IsEnemyDeadOrMissing(FileSlot *s);
+u32 IsEnemyDeadOrMissing(Fsm *s);
 void GetObjectVisibility_NoArg(void) __asm__("GetObjectVisibility");
 void FreeModelLists(void);
 
@@ -633,12 +633,18 @@ extern s32 D_800CFF38 FAR_DATA;
 /* effect particle (0x2C bytes) of the player slide / landing dust */
 typedef struct Particle {
     s16 x, y, z;                 /* 0x00: offset from the player */
-    u8 pad06[0xA];
+    u16 f06;                     /* 0x06 */
+    u16 f08;                     /* 0x08 */
+    u16 f0A;                     /* 0x0A */
+    u16 f0C;                     /* 0x0C */
+    u16 f0E;                     /* 0x0E */
     s16 f10, f12;                /* 0x10 */
-    u8 pad14[4];
+    u16 f14;                     /* 0x14 */
+    u16 f16;                     /* 0x16 */
     u8 r, g, b, pad1B;           /* 0x18 */
     s16 f1C, f1E, f20;           /* 0x1C */
-    u8 pad22[6];
+    u16 f22;                     /* 0x22 */
+    u32 f24;                     /* 0x24 */
     u8 b28, b29;                 /* 0x28 */
     u16 flags;                   /* 0x2A: bit 2 = started */
 } Particle;

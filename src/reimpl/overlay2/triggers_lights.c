@@ -138,7 +138,7 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece)
  * command[2]; returns 3. */
 int ScriptSetTriggerRepeat(const u8 *cmd, Fsm *f)
 {
-    u8 *p = (u8 *)FLD32(FLD32(f, 0x38), 0x10);
+    u8 *p = (u8 *)FLD32(((u32)f->obj), 0x10);
 
     if (p != NULL) {
         *((u8 *)FLD32(p, 0x254) + cmd[1] * 6 + 4) = cmd[2];
@@ -275,7 +275,7 @@ void UpdatePieceLights(u8 *piece)
  * the switch on transition runs (SwitchOnMapLight). Returns 3. */
 int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f)
 {
-    u8 *piece = (u8 *)FLD32(FLD32(f, 0x38), 0x10);
+    u8 *piece = (u8 *)FLD32(((u32)f->obj), 0x10);
     u8 *rec = (u8 *)FLD32(piece, 0x664) + cmd[1] * 20;
     u16 old = FLD16(rec, 0x12);
 
@@ -291,7 +291,7 @@ int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f)
  * transition runs (SwitchOffMapLight). Returns 3. */
 int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f)
 {
-    u8 *piece = (u8 *)FLD32(FLD32(f, 0x38), 0x10);
+    u8 *piece = (u8 *)FLD32(((u32)f->obj), 0x10);
     u8 *rec = (u8 *)FLD32(piece, 0x664) + cmd[1] * 20;
     u16 old = FLD16(rec, 0x12);
 
@@ -307,7 +307,7 @@ int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f)
  * transition when it crosses 0x80. Returns 3. */
 int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f)
 {
-    u8 *piece = (u8 *)FLD32(FLD32(f, 0x38), 0x10);
+    u8 *piece = (u8 *)FLD32(((u32)f->obj), 0x10);
     u8 *rec = (u8 *)FLD32(piece, 0x664) + cmd[1] * 20;
     u16 old = FLD16(rec, 0x12);
 

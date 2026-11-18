@@ -107,7 +107,7 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
     slot->next = NULL;
     slot->prev = NULL;
     slot->callback = (int (*)(FileSlot *))cb;
-    slot->unk30 = 0;
+    slot->sp = 0;
     slot->flags = 0;
     slot->state = 0;
     return slot;

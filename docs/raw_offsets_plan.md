@@ -35,3 +35,26 @@ Unverifiable GTE code (text_a1/a2, func_8002A160) is converted last, with the ma
 - The scanner does not see pointer arithmetic through `u32 *` indices (`obj[0x4C / 4]`) or `((u32 *)obj)[n]`; grep for
   `\[0x[0-9A-F]+ / 4\]` when a file seems clean.
 - A shared build dir (`build/reimpl_ovlN`) is used by every `make reimpl-*` and by `build/mutate*.sh`: do not run two at once.
+
+## Procedure and tools (2026-11-18)
+1. `python3 tools/raw_offsets.py` lists what is left (4371 hits before the first batch, 3773 after it).
+2. `python3 tools/raw_to_fields.py FILE --var V --type Struct [--func Fn] [--retype] [--extend] [--index-bytes] [--from-types u8]`
+   rewrites `FLD8/16/32/P(V, N)`, `FLD(V, N, T)`, `*(T *)((u8 *)V + N)` and (u8 pointers) `V[0xN]` into `V->field`. It computes the
+   layout of the struct from include/**/*.h (anonymous unions and structs are supported, named nested ones are not), keeps the
+   value semantics (a `(s16)FLD16(..)` read drops the cast when the field is s16, a u16 read of an s16 field gets `(u16)`),
+   `--extend` splits the `padXX` arrays of the struct into new fields named `f<OFF>`, `--retype` changes the declaration and the
+   prototypes. Pointer arithmetic on a retyped variable (`p + 0x18`, `p++`) changes meaning: the tool lists "other use" lines,
+   fix them by hand (`(u8 *)p + 0x18`).
+3. `python3 tools/rewrite_check.py [--show-all] [files]` (WSL, needs the MIPS compiler) compiles HEAD and the working tree at -O1
+   without store merging and compares the machine code per function: a rewrite that changed an offset, width or sign shows up
+   (it found a wrong union layout and two pointer-arithmetic rescalings). Differences that remain must be read: reordering,
+   a dropped `andi 0xffff`, lh+lhu merged into one load are harmless.
+4. Build all modules (`make reimpl*`); the -Os output may differ from before for the touched functions (the optimiser sees
+   struct member types now). Functions that were verified by difftest need a new difftest run (ReactToHit, HitReactionState: done).
+
+## Done
+- `Fsm` is now a typedef of `FileSlot`: the slot memory has two views (file slot / state machine) as anonymous unions, so state
+  functions take `Fsm *` and every `FLD16(f, 0x32)` is `f->state`. (Do not give the union a `u8` array: the char member makes GCC
+  assume more aliasing and changes two functions.)
+- `Particle` (0x2C bytes) covers the particle update / init / pool code of overlay2: particles.c, particlekinds.c, particlepool.c (-Os code
+  changed in 32 functions by the store merging of adjacent halfwords; harmless, they are not verified by difftest yet).

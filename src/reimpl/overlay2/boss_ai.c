@@ -32,7 +32,7 @@ u8 *GetBossObject(void)
 // 0x800C75E4
 /* In game modes 0, 0x10 and 0x11 and for an object whose type halfword 2 is 0xE5: when PushPointOutOfObjects reports 1 (radius 0x400 around
  * the object) and the counter halfword 0x11C4 of the object is positive, it is incremented. */
-void CountPlayerPush(FileSlot *slot)
+void CountPlayerPush(Fsm *slot)
 {
     u32 c = CurrentLevelNumber[0];
     u8 *obj;
@@ -40,7 +40,7 @@ void CountPlayerPush(FileSlot *slot)
     if (c != 0 && !((u32)(c - 0x10) < 2)) {
         return;
     }
-    obj = (u8 *)FLD32(slot, 0x38);
+    obj = slot->obj;
     if (FLD16(obj, 2) != 0xE5) {
         return;
     }
@@ -74,9 +74,9 @@ void MarkEnemyInRound2(void *arg0, u8 *o)
  * StartActorAnimationAtSpeed), the movement (GetScrollDelta, MoveEnemyActor, FireTriggerPair), damps the velocity halfwords 0x20 / 0x24 / 0x22 by 7,
  * draws the mocap object (SpawnMovingShapeEffect) and runs the attack hit tests (TestEnemyAttackOnPlayer, TestPlayerAttackOnEnemies for kind 0x39). Returns 0 while the
  * enemy lives and 2 when it was removed. */
-int EnemyAiHub(FileSlot *f)
+int EnemyAiHub(Fsm *f)
 {
-    u8 *s3 = (u8 *)FLD32(f, 0x38);
+    u8 *s3 = f->obj;
     u8 *s1 = s3;
     u8 *s5 = (u8 *)FLD32(s3, 0x34);
     u8 *s6 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
@@ -135,7 +135,7 @@ int EnemyAiHub(FileSlot *f)
     }
     s0 = (FLD32(s1, 0x58) & 0xB0) >> 5;
     UpdateEnemyTimers(f, s1, s3, s6);
-    if (s1[0x56] != 0 || (u32)(FLD16(f, 0x32) - 5) < 0xA) {
+    if (s1[0x56] != 0 || (u32)(f->state - 5) < 0xA) {
         s4 = 1;
     }
     flags = FLD32(s1, 0x58);
@@ -160,7 +160,7 @@ int EnemyAiHub(FileSlot *f)
 set_kind:
     s1[0x57] = kind;
     s1[0x64] = 0;
-    FLD16(f, 0x32) = 0x1C;
+    f->state = 0x1C;
     FLD32(s1, 0x58) = FLD32(s1, 0x58) | 0x300;
 after_kind:
     s0 = s4 & 0xFFFF;
@@ -170,9 +170,9 @@ after_kind:
     }
     if (FLD32(s1, 0x88) != FLD32(s1, 0x8C) && s0 != 1 && !(FLD32(s1, 0x58) & 0x2008)) {
         FLD32(s1, 0x58) = FLD32(s1, 0x58) | 8;
-        FLD16(s1, 0x66) = FLD16(f, 0x32);
+        FLD16(s1, 0x66) = f->state;
         FLD16(s1, 0x68) = s1[0x57];
-        FLD16(f, 0x32) = 0x23;
+        f->state = 0x23;
     }
     if (CurrentLevelNumber[0] == 0 || (u32)(CurrentLevelNumber[0] - 0x10) < 2) {
         CountPlayerPush((FileSlot *)s1);
@@ -199,17 +199,17 @@ after_kind:
         s1[0x57] = 0x21;
         FLD16(s1, 0x84) = 0xE5;
         s1[0x64] = 0;
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
     }
     s4 = 1;
     s7 = 2;
 dispatch:
-    st = FLD16(f, 0x32);
+    st = f->state;
     idx = st - 3;
     if (idx < 0x26) {
         switch (st) {
         case 3:
-            FLD16(f, 0x32) = 0x1B;
+            f->state = 0x1B;
             goto next;
         case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 13:
             kind = 0;
@@ -224,7 +224,7 @@ dispatch:
             goto next;
         case 0x1B:
             if (flagA == 1 || GetVehicleMode() != 0) {
-                FLD16(f, 0x32) = 0x28;
+                f->state = 0x28;
             }
             flags = FLD32(s1, 0x58);
             k56 = s1[0x56];
@@ -232,7 +232,7 @@ dispatch:
             if (k56 == 2) {
                 s1[0x57] = 0x20;
                 s1[0x64] = 0;
-                FLD16(f, 0x32) = 0x1C;
+                f->state = 0x1C;
                 if ((u16)IsEnemyType21Or22(f) == 1) {
                     ShowMessageFor(0x19, 0x1E);
                     ApplyHit((FileSlot *)CurrentScene[0], NULL, 0x14, 5);
@@ -241,7 +241,7 @@ dispatch:
             }
             if (k56 >= 3) {
                 s1[0x57] = 0x20;
-                FLD16(f, 0x32) = 0x1C;
+                f->state = 0x1C;
                 goto next;
             }
             if (k56 == 1) {
@@ -254,7 +254,7 @@ dispatch:
                 goto set_state;
             }
             if (flags & 0x10000) {
-                FLD16(f, 0x32) = 0x20;
+                f->state = 0x20;
                 goto post_state;
             }
             if ((u16)IsNotInEncounterTable((u32)f) == 1) {
@@ -276,7 +276,7 @@ dispatch:
                     flagB = 1;
                     s1[0x57] = 0x3A;
                     s1[0x64] = 0;
-                    FLD16(f, 0x32) = 0x1C;
+                    f->state = 0x1C;
                     goto post_state;
                 }
                 v = FLD16(s5, 0x18);
@@ -285,7 +285,7 @@ dispatch:
                 } else if (!(v < 0xB)) {
                     newst = 0x1F;
                 } else {
-                    FLD16(f, 0x32) = 0x20;
+                    f->state = 0x20;
                     goto post_state;
                 }
                 goto set_state;
@@ -297,7 +297,7 @@ dispatch:
             }
             newst = s0 != 1 ? 0x22 : 0x21;
         set_state:
-            FLD16(f, 0x32) = newst;
+            f->state = newst;
             goto post_state;
         case 0x1C:
             goto handler;
@@ -311,30 +311,30 @@ dispatch:
     goto next;
 
 post_state:
-    FLD16(s1, 0x62) = FLD16(f, 0x32);
+    FLD16(s1, 0x62) = f->state;
     if (FLD32(s1, 0x58) & 0x10000) {
         s1[0x57] = 0x27;
         s1[0x64] = 0;
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
         goto handler;
     }
     if (flagA == 1) {
         s1[0x57] = 0;
         s1[0x64] = 0;
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
         goto handler;
     }
     if (flagB == 1) {
         s1[0x57] = 0x3A;
         s1[0x64] = 0;
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
         goto handler;
     }
     if ((fp & 0xFFFF) != 0) {
         fp = 0;
-        s1[0x57] = PickWeightedValue(f, (s16)FLD16(f, 0x32), 1);
+        s1[0x57] = PickWeightedValue(f, (s16)f->state, 1);
     } else {
-        s1[0x57] = PickWeightedValue(f, (s16)FLD16(f, 0x32), 0);
+        s1[0x57] = PickWeightedValue(f, (s16)f->state, 0);
     }
 handler:
     k57 = s1[0x57];
@@ -343,13 +343,13 @@ handler:
             goto remove;
         }
         r = ((u32 (*)(u8 *))FLD32(EnemyBehaviourFunctions, k57 * 4))(s1);
-        FLD16(f, 0x32) = r;
+        f->state = r;
         if ((r & 0xFFFF) == 2) {
             goto destroy;
         }
         if ((r & 0xFFFF) == 0x29) {
             fp = 1;
-            FLD16(f, 0x32) = FLD16(s1, 0x62);
+            f->state = FLD16(s1, 0x62);
         }
     }
 next:
@@ -357,7 +357,7 @@ next:
     if ((s16)budget < 0) {
         goto destroy;
     }
-    if (FLD16(f, 0x32) == 0x1B) {
+    if (f->state == 0x1B) {
         goto dispatch;
     }
     if ((fp & 0xFFFF) != 0) {
@@ -497,7 +497,7 @@ u32 GetScaledEnemyHealth(FileSlot *slot)
         return 0;
     }
     pct = rec[0x20];
-    base = GetNChunkValue((const u16 *)FLD32(slot, 0x38)) & 0xFFFF;
+    base = GetNChunkValue((const u16 *)slot->obj) & 0xFFFF;
     if (pct == 0) {
         pct = 0x64;
     }
@@ -537,9 +537,9 @@ u8 *FindNearestEnemy(void)
 /* Removes the enemy slot `s`: ends its type specific effect (SetEncounterPointer / SetEncounterSlot with 0 for the record types 0x2C /
  * 0x2A, 0x30), frees the block (ResetAndActivateActor), clears the record's slot pointer, drops the player's target (+0x60) if it was this
  * enemy and calls ResetNearClipIfMatches(s). */
-void RemoveEnemySlot(FileSlot *s)
+void RemoveEnemySlot(Fsm *s)
 {
-    u8 *o = (u8 *)FLD32(s, 0x38);
+    u8 *o = s->obj;
     u8 *rec = (u8 *)FLD32(o, 0x34);
     u32 t = FLD16(rec, 0x14);
     u8 *pl;

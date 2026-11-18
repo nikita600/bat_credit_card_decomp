@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-optimize-sibling-calls -fno-tree-switch-conversion -fno-jump-tables -fno-ipa-cp -fno-ipa-sra */
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-optimize-sibling-calls -fno-tree-switch-conversion -fno-jump-tables -fno-ipa-cp -fno-ipa-sra --param store-merging-max-size=2 */
 /* OVL2 0x800CA5D8-0x800CB788: hypothetical source file overlay2/particlepool.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
@@ -32,7 +32,7 @@ void InitParticlePool(void)
 void FreeParticleChain(u8 *list)
 {
     u8 **head = (u8 **)list;
-    u8 *p = *head;
+    Particle *p = *head;
 
     if (p != NULL) {
         if (p < ParticlePool || p > ParticlePool + 0x15D4) {
@@ -40,10 +40,10 @@ void FreeParticleChain(u8 *list)
         }
     }
     while (p != NULL) {
-        u8 *next = (u8 *)FLD32(p, 0x24);
+        u8 *next = (u8 *)p->f24;
 
-        p[0x28] = 0;
-        FLD32(p, 0x24) = (u32)ParticleFreeList;
+        p->b28 = 0;
+        p->f24 = (u32)ParticleFreeList;
         ParticleFreeList = p;
         p = next;
     }
@@ -55,7 +55,7 @@ void FreeParticleChain(u8 *list)
 void ClearParticleList(u8 *list)
 {
     u8 **head = (u8 **)list;
-    u8 *p = *head;
+    Particle *p = *head;
 
     if (p != NULL) {
         if (!(p < ParticlePool || p > ParticlePool + 0x15D4)) {
@@ -72,7 +72,7 @@ void ClearParticleList(u8 *list)
 void *AllocParticle(Actor *a, void *head_)
 {
     u8 **head = (u8 **)head_;
-    u8 *p = *head;
+    Particle *p = *head;
     u8 *n;
 
     if (p != NULL) {
@@ -101,7 +101,7 @@ void *AllocParticle(Actor *a, void *head_)
  * x / z = rand & 0x7F minus 0x40), the angle (flag 4: random), the three velocities (flags 0x10 / 0x20 / 0x40 randomise +0x1C,
  * +0x1E, +0x20 around the descriptor values), the colour bytes, the size, a start phase (halfword 0x22) and the lifetime (byte
  * 0x28 = descriptor halfword 0xA). */
-void InitParticleFromEmitter(u8 *p, u8 *e, u8 *tex_)
+void InitParticleFromEmitter(Particle *p, u8 *e, u8 *tex_)
 {
     s32 idx = (s16)FLD16(e, 0);
     u8 *tex = tex_ + idx * 16;
@@ -109,67 +109,67 @@ void InitParticleFromEmitter(u8 *p, u8 *e, u8 *tex_)
     s32 v, r;
     u32 a1;
 
-    p[0x29] = idx;
+    p->b29 = idx;
     if (f & 8) {
-        FLD16(p, 6) = FLD16(tex, 0xA);
+        p->f06 = FLD16(tex, 0xA);
     } else if (f & 0x80) {
-        FLD16(p, 6) = FLD16(tex, 6);
+        p->f06 = FLD16(tex, 6);
     } else {
-        FLD16(p, 6) = FLD16(tex, 0xE);
+        p->f06 = FLD16(tex, 0xE);
     }
     if (f & 2) {
-        FLD16(p, 0) = (GetRandomNumber() & 0x7F) - 0x40;
-        FLD16(p, 4) = (GetRandomNumber() & 0x7F) - 0x40;
+        p->x = (GetRandomNumber() & 0x7F) - 0x40;
+        p->z = (GetRandomNumber() & 0x7F) - 0x40;
     } else {
-        FLD16(p, 0) = 0;
-        FLD16(p, 4) = 0;
+        p->x = 0;
+        p->z = 0;
     }
-    FLD16(p, 2) = 0;
+    p->y = 0;
     if (FLD16(e, 2) & 4) {
-        FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
+        p->f0C = GetRandomNumber() & 0xFFF;
     } else {
-        FLD16(p, 0xC) = 0;
+        p->f0C = 0;
     }
-    FLD16(p, 8) = 0;
-    FLD16(p, 0xA) = 0;
+    p->f08 = 0;
+    p->f0A = 0;
     if (FLD16(e, 2) & 0x10) {
         v = (s16)FLD16(e, 0x1C);
         if (v != 0) {
             r = GetRandomNumber() & 0xFFFF;
-            FLD16(p, 0x1C) = ((v + (v < 0)) >> 1) - (r % v);
+            p->f1C = ((v + (v < 0)) >> 1) - (r % v);
         } else {
-            FLD16(p, 0x1C) = 0;
+            p->f1C = 0;
         }
     } else {
-        FLD16(p, 0x1C) = FLD16(e, 0x1C);
+        p->f1C = FLD16(e, 0x1C);
     }
     if (FLD16(e, 2) & 0x20) {
-        FLD16(p, 0x1E) = FLD16(e, 0x1E) + (GetRandomNumber() & 0x1F);
+        p->f1E = FLD16(e, 0x1E) + (GetRandomNumber() & 0x1F);
     } else {
-        FLD16(p, 0x1E) = FLD16(e, 0x1E);
+        p->f1E = FLD16(e, 0x1E);
     }
     if (FLD16(e, 2) & 0x40) {
         v = (s16)FLD16(e, 0x20);
         if (v != 0) {
             r = GetRandomNumber() & 0xFFFF;
-            FLD16(p, 0x20) = ((v + (v < 0)) >> 1) - (r % v);
+            p->f20 = ((v + (v < 0)) >> 1) - (r % v);
         } else {
-            FLD16(p, 0x20) = 0;
+            p->f20 = 0;
         }
     } else {
-        FLD16(p, 0x20) = FLD16(e, 0x20);
+        p->f20 = FLD16(e, 0x20);
     }
-    p[0x18] = e[0x14];
-    p[0x19] = e[0x15];
-    p[0x1A] = e[0x16];
-    FLD16(p, 0x10) = FLD16(e, 0x10);
-    FLD16(p, 0x12) = FLD16(e, 0x10);
+    p->r = e[0x14];
+    p->g = e[0x15];
+    p->b = e[0x16];
+    p->f10 = FLD16(e, 0x10);
+    p->f12 = FLD16(e, 0x10);
     r = GetRandomNumber();
     a1 = FLD16(e, 8);
     v = (s16)a1;
-    FLD16(p, 0x22) = ((v + (v < 0)) >> 1) - (a1 & r);
-    FLD16(p, 0x2A) = 0;
-    p[0x28] = FLD16(e, 0xA);
+    p->f22 = ((v + (v < 0)) >> 1) - (a1 & r);
+    p->flags = 0;
+    p->b28 = FLD16(e, 0xA);
 }
 
 // 0x800CAAA8
@@ -181,7 +181,7 @@ void DrawParticleChain(Actor *a_, void *tex_, void *list)
 {
     u8 *a = (u8 *)a_;
     u8 *tex = (u8 *)tex_;
-    u8 *p = (u8 *)FLD32(list, 0);
+    Particle *p = (u8 *)FLD32(list, 0);
     s32 pos[4];
     void *prim = NULL;
     u32 f;
@@ -192,27 +192,27 @@ void DrawParticleChain(Actor *a_, void *tex_, void *list)
             return;
         }
     }
-    for (; p != NULL; p = (u8 *)FLD32(p, 0x24)) {
-        if (p[0x28] == 0) {
+    for (; p != NULL; p = (u8 *)p->f24) {
+        if (p->b28 == 0) {
             continue;
         }
-        pos[0] = FLD32(a, 0) + (s16)FLD16(p, 0);
-        pos[1] = FLD32(a, 4) + (s16)FLD16(p, 2);
-        pos[2] = FLD32(a, 8) + (s16)FLD16(p, 4);
-        if (FLD16(p, 0x2A) & 0x200) {
+        pos[0] = FLD32(a, 0) + p->x;
+        pos[1] = FLD32(a, 4) + p->y;
+        pos[2] = FLD32(a, 8) + p->z;
+        if (p->flags & 0x200) {
             pos[3] = 0xF0F0F0F0;
         }
-        mat = (FLD16(p, 0x2A) & 1) ? DefaultCameraMatrix : ViewMatrix;
-        DrawPerspectiveSprite(&prim, pos, p + 0x18, tex + p[0x29] * 16, (s16)FLD16(p, 0x10), (s16)FLD16(p, 0x12), mat,
-                      (const s16 *)(p + 8));
+        mat = (p->flags & 1) ? DefaultCameraMatrix : ViewMatrix;
+        DrawPerspectiveSprite(&prim, pos, (u8 *)p + 0x18, tex + p->b29 * 16, p->f10, p->f12, mat,
+                      (const s16 *)((u8 *)p + 8));
         if (prim == NULL) {
             continue;
         }
-        f = FLD16(p, 0x2A);
+        f = p->flags;
         if (f & 8) {
             ((u8 *)prim)[7] = ((u8 *)prim)[7] & 0xFD;
         } else if (f & 2) {
-            FLD16(prim, 0x16) = FLD16(tex + p[0x29] * 16, 0xE);
+            FLD16(prim, 0x16) = FLD16(tex + p->b29 * 16, 0xE);
         }
     }
 }
@@ -226,7 +226,7 @@ void DrawParticleChain(Actor *a_, void *tex_, void *list)
 void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
 {
     u8 *a = (u8 *)a_;
-    u8 *p = (u8 *)FLD32(list, 0);
+    Particle *p = (u8 *)FLD32(list, 0);
     s32 dv[3];
     s32 rv[4];
     s16 vtx[4][4];
@@ -254,14 +254,14 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)dv, rv);
     if (rv[2] > 0 && p != NULL) {
-        for (; p != NULL; p = (u8 *)FLD32(p, 0x24)) {
-            if (p[0x28] == 0) {
+        for (; p != NULL; p = (u8 *)p->f24) {
+            if (p->b28 == 0) {
                 continue;
             }
             prim = (u8 *)PrimitiveBufferCursor;
             PrimitiveBufferCursor = PrimitiveBufferCursor + 0x28;
             PrimitiveCount = PrimitiveCount + 1;
-            if (FLD16(p, 0x2A) & 1) {
+            if (p->flags & 1) {
                 SetRotMatrix(DefaultCameraMatrix);
                 TransMatrix(DefaultCameraMatrix, rv);
                 SetTransMatrix(DefaultCameraMatrix);
@@ -271,7 +271,7 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
                 SetTransMatrix(ViewMatrix);
             }
             if (tex == NULL) {
-                u32 t = FLD16(p, 0x22);
+                u32 t = p->f22;
 
                 rec = (u8 *)FLD32(o, 0x38);
                 if (rec == NULL) {
@@ -282,7 +282,7 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
                 }
                 rec += (t & 0x1FFF) * 16;
             } else {
-                rec = tex + p[0x29] * 16;
+                rec = tex + p->b29 * 16;
             }
             for (i = 0; i < 4; i++) {
                 vtx[i][0] = FLD16(p, i * 2);
@@ -291,7 +291,7 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
             }
             otz = RotTransPers4(&vtx[0], &vtx[1], &vtx[3], &vtx[2], (s32 *)(prim + 8), (s32 *)(prim + 0x10),
                                 (s32 *)(prim + 0x20), (s32 *)(prim + 0x18), &pp, &flag);
-            FLD32(prim, 4) = FLD32(p, 0x18);
+            FLD32(prim, 4) = *(u32 *)&p->r;
             FLD32(prim, 0xC) = FLD32(rec, 0);
             FLD32(prim, 0x14) = FLD32(rec, 4);
             FLD32(prim, 0x1C) = FLD16(rec, 8);
@@ -316,30 +316,30 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
  * descriptor's +0x18..0x1A; a particle whose red is not above the descriptor's step gets lifetime 1. */
 void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list)
 {
-    u8 *p = (u8 *)FLD32(list, 0);
+    Particle *p = (u8 *)FLD32(list, 0);
     s32 pos[3];
     void *prim = NULL;
 
     while (p != NULL) {
-        pos[0] = FLD32(a, 0) + (s16)FLD16(p, 0);
-        pos[1] = FLD32(a, 4) + (s16)FLD16(p, 2);
-        pos[2] = FLD32(a, 8) + (s16)FLD16(p, 4);
-        DrawPerspectiveSprite(&prim, pos, p + 0x18, tex + p[0x29] * 16, (s16)FLD16(p, 0x10), (s16)FLD16(p, 0x12), ViewMatrix,
-                      (const s16 *)(p + 8));
+        pos[0] = FLD32(a, 0) + p->x;
+        pos[1] = FLD32(a, 4) + p->y;
+        pos[2] = FLD32(a, 8) + p->z;
+        DrawPerspectiveSprite(&prim, pos, (u8 *)p + 0x18, tex + p->b29 * 16, p->f10, p->f12, ViewMatrix,
+                      (const s16 *)((u8 *)p + 8));
         if (prim != NULL) {
-            FLD16(prim, 0x16) = FLD16(p, 6);
+            FLD16(prim, 0x16) = p->f06;
             ((u8 *)prim)[7] = ((u8 *)prim)[7] | 2;
         }
-        FLD16(p, 0xC) = (FLD16(p, 0xC) + FLD16(p, 0x22)) & 0xFFF;
-        FLD16(p, 0x10) = FLD16(p, 0x10) + FLD16(d, 0xC);
-        FLD16(p, 0x12) = FLD16(p, 0x12) + FLD16(d, 0xE);
-        if (!(d[0x18] < p[0x18])) {
-            p[0x28] = 1;
+        p->f0C = (p->f0C + p->f22) & 0xFFF;
+        p->f10 = (u16)p->f10 + FLD16(d, 0xC);
+        p->f12 = (u16)p->f12 + FLD16(d, 0xE);
+        if (!(d[0x18] < p->r)) {
+            p->b28 = 1;
         }
-        p[0x18] = p[0x18] - d[0x18];
-        p[0x19] = p[0x19] - d[0x19];
-        p[0x1A] = p[0x1A] - d[0x1A];
-        p = (u8 *)FLD32(p, 0x24);
+        p->r = p->r - d[0x18];
+        p->g = p->g - d[0x19];
+        p->b = p->b - d[0x1A];
+        p = (u8 *)p->f24;
     }
 }
 
@@ -350,7 +350,7 @@ void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list)
 void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
 {
     u8 **list = (u8 **)list_;
-    u8 *p = *list;
+    Particle *p = *list;
     u8 *prev = NULL;
     u8 *next;
     u32 f, i;
@@ -362,46 +362,46 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
         }
     }
     while (p != NULL) {
-        if (p[0x28] != 0) {
-            p[0x28] = p[0x28] - 1;
+        if (p->b28 != 0) {
+            p->b28 = p->b28 - 1;
         }
-        if (p[0x28] == 0) {
+        if (p->b28 == 0) {
             if (p == ParticleFreeList) {
                 *list = NULL;
                 return;
             }
-            next = (u8 *)FLD32(p, 0x24);
+            next = (u8 *)p->f24;
             if (p == *list) {
                 *list = next;
             }
             if (prev != NULL) {
                 FLD32(prev, 0x24) = (u32)next;
             }
-            FLD32(p, 0x24) = (u32)ParticleFreeList;
+            p->f24 = (u32)ParticleFreeList;
             ParticleFreeList = p;
             p = next;
             continue;
         }
         if (fn != NULL) {
             if ((u16)fn((Particle *)p) == 0) {
-                p[0x28] = 0;
+                p->b28 = 0;
             }
         }
-        f = FLD16(p, 0x2A);
+        f = p->flags;
         if (f & 0x20) {
             for (i = 0; (i & 0xFFFF) < 4; i++) {
-                q = p + (i & 0xFFFF) * 2;
-                FLD16(q, 0) = FLD16(q, 0) + FLD16(p, 0x1C);
-                FLD16(q, 8) = FLD16(q, 8) + FLD16(p, 0x1E);
-                FLD16(q, 0x10) = FLD16(q, 0x10) + FLD16(p, 0x20);
+                q = (u8 *)p + (i & 0xFFFF) * 2;
+                FLD16(q, 0) = FLD16(q, 0) + (u16)p->f1C;
+                FLD16(q, 8) = FLD16(q, 8) + (u16)p->f1E;
+                FLD16(q, 0x10) = FLD16(q, 0x10) + (u16)p->f20;
             }
         } else if (!(f & 0x100)) {
-            FLD16(p, 0) = FLD16(p, 0) + FLD16(p, 0x1C);
-            FLD16(p, 2) = FLD16(p, 2) + FLD16(p, 0x1E);
-            FLD16(p, 4) = FLD16(p, 4) + FLD16(p, 0x20);
+            p->x = (u16)p->x + (u16)p->f1C;
+            p->y = (u16)p->y + (u16)p->f1E;
+            p->z = (u16)p->z + (u16)p->f20;
         }
         prev = p;
-        p = (u8 *)FLD32(p, 0x24);
+        p = (u8 *)p->f24;
     }
 }
 
@@ -431,14 +431,14 @@ void PlayEffectSoundAt(const s32 *pos, u32 id)
  * the effect (PlayEffectSoundAt, +0x12). Each frame (flag 0x100 of descriptor halfword 2 keeps the object near the camera, DrawFlareAtWorldPos)
  * it counts the repeat count down (then StopAllSourceSounds and state 0x19), spawns a particle (AllocParticle, InitParticleFromEmitter) every
  * interval and ages/draws the list (AgeParticleChain, DrawFadingParticleSprites). State 0x19 waits for the list to run out and returns 2. */
-u32 ParticleEmitterState(FileSlot *f)
+u32 ParticleEmitterState(Fsm *f)
 {
-    u8 *s0 = (u8 *)FLD32(f, 0x38);
+    u8 *s0 = f->obj;
     u8 *s4 = s0;
     u8 *e = EmitterDescriptors + (s16)FLD16(s0, 0x34) * 34;
     u8 *s3 = s0 + 0x58;
-    u32 st = FLD16(f, 0x32);
-    u8 *p;
+    u32 st = f->state;
+    Particle *p;
     s32 v;
 
     if (st == 0x19) {
@@ -455,7 +455,7 @@ u32 ParticleEmitterState(FileSlot *f)
             FLD32(s0, 0x40) = 1;
             FLD32(s0, 0x44) = (s16)FLD16(e, 6);
             ClearParticleList(s3);
-            FLD16(f, 0x32) = 0x1A;
+            f->state = 0x1A;
             PlayEffectSoundAt((const s32 *)s0, FLD16(e, 0x12));
         }
         if (FLD16(e, 2) & 0x100) {
@@ -465,7 +465,7 @@ u32 ParticleEmitterState(FileSlot *f)
         FLD32(s0, 0x3C) = v;
         if (!(v > 0)) {
             StopAllSourceSounds(s4);
-            FLD16(f, 0x32) = 0x19;
+            f->state = 0x19;
         }
         v = (s32)FLD32(s0, 0x40) - 1;
         FLD32(s0, 0x40) = v;
@@ -489,9 +489,9 @@ u32 ParticleEmitterState(FileSlot *f)
  * distance to the camera it starts (< 0x2600, PlaySoundAtSource) or stops (> 0x2800, StopSourceSoundInSlot) the ambient sound of the descriptor
  * (+0x12), spawns a particle every interval; state 0x19 ends it (StopAllSourceSounds, ClearSoundSlot, state 0x22). Finally the list is aged
  * and drawn. Returns 0 (or 2 when the model is not ready). */
-u32 MapParticleEmitterState(FileSlot *f)
+u32 MapParticleEmitterState(Fsm *f)
 {
-    u8 *s0 = (u8 *)FLD32(f, 0x38);
+    u8 *s0 = f->obj;
     u8 *s5 = (u8 *)FLD32(s0, 0x34);
     u8 *e = EmitterDescriptors + (s8)s5[0x10] * 34;
     u8 *tex = GetTextureOffset(6);
@@ -499,18 +499,18 @@ u32 MapParticleEmitterState(FileSlot *f)
     u8 *s3 = s0 + 0x48;
     u32 st;
     s32 dist;
-    u8 *p;
+    Particle *p;
 
     if ((((u32 *)OverlayLoadArea)[(s16)FLD16(s1, 0x2A)] & 0xF) == 0xF) {
         return 2;
     }
-    st = FLD16(f, 0x32);
+    st = f->state;
     if (st == 3) {
         ClearParticleList(s3);
         FLD16(s5, 0x1A) = FLD16(e, 6);
         FLD16(s0, 0x3E) = 1;
         ClearSoundSlot(s0 + 0x3C);
-        FLD16(f, 0x32) = s5[0x13] < 0x80 ? 0x22 : 0x23;
+        f->state = s5[0x13] < 0x80 ? 0x22 : 0x23;
         goto draw;
     }
     if (st == 0x22) {
@@ -520,11 +520,11 @@ u32 MapParticleEmitterState(FileSlot *f)
         StopAllSourceSounds(s1);
         ClearSoundSlot(s0 + 0x3C);
         ClearParticleList(s3);
-        FLD16(f, 0x32) = 0x22;
+        f->state = 0x22;
         goto draw;
     }
     if (st == 0x1A) {
-        FLD16(f, 0x32) = 0x23;
+        f->state = 0x23;
     }
     if ((s16)FLD16(e, 0x12) != 0) {
         dist = ApproxDistance2D(RenderCameraPosition[0] - FLD32(s1, 0), RenderCameraPosition[2] - FLD32(s1, 8));

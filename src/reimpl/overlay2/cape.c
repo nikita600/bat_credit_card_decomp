@@ -506,10 +506,10 @@ void UpdateCapeSimulation(void *obj)
 // 0x800B4FD8
 /* State function of the cloth helper object slot: in state 3 builds the mesh (BuildCapeMesh); when that worked switches to
  * state 0x23 and sets the flag halfword 0x658, else clears it. Always returns 0. */
-int ClothHelperState(FileSlot *s)
+int ClothHelperState(Fsm *s)
 {
-    u8 *o = (u8 *)FLD32(s, 0x38);
-    u16 st = FLD16(s, 0x32);
+    u8 *o = s->obj;
+    u16 st = s->state;
 
     if (st == 0x23 || st >= 0x24) {
         return 0;
@@ -518,7 +518,7 @@ int ClothHelperState(FileSlot *s)
         return 0;
     }
     if ((u16)BuildCapeMesh(o) != 0) {
-        FLD16(s, 0x32) = 0x23;
+        s->state = 0x23;
         FLD16(o, 0x658) = 1;
     } else {
         FLD16(o, 0x658) = 0;

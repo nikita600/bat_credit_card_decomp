@@ -65,13 +65,13 @@ void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc)
  * D_3E down while the velocity halfwords 0x1C / 0x18 settle to zero, then 0x1F (hit result handling through MoveActorOfSlot and
  * ApplyHitRecord; hitting the player's object sets the stun timer 0x90 to 0xC8 unless in the cutscene modes) and finally returns 2
  * from state 0x1F when the particle list is empty. Draws the particle list with DrawActorParticles. Returns 0 (running) or 2 (done). */
-u32 ThrownProjectileState(FileSlot *f)
+u32 ThrownProjectileState(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s0 = s1;
     u8 *s2 = (u8 *)FLD32(s1, 0x44);
     u8 *s4 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     s32 v;
 
@@ -94,7 +94,7 @@ u32 ThrownProjectileState(FileSlot *f)
 
 start:
     FLD16(s1, 0x3E) = 0x28;
-    FLD16(f, 0x32) = 0x1B;
+    f->state = 0x1B;
     ClearParticleList(s4);
 timer:
     if ((s16)FLD16(s1, 0x3E) > 0) {
@@ -129,7 +129,7 @@ timer:
         }
     }
     if ((s16)FLD16(s1, 0x3E) <= 0) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
     MoveActorOfSlot(f, (Actor *)s0, &out);
     AllocActorParticle((Actor *)s0, s4);
@@ -145,7 +145,7 @@ timer:
                 FLD16(s2, 0x90) = 0xC8;
             }
         }
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
     FLD16(s0, 0x20) = 0;
     FLD16(s0, 0x22) = 0;
@@ -160,7 +160,7 @@ draw:
  * 0x100, field 0x38 of the block for class 0x500; position at +0x1178), builds the direction p -> target scaled to length 204
  * (largest component), clamps the correction against the current velocity (halfwords 0x18..0x1C) to +-16 per axis, adds it and
  * clamps the velocity to +-0xCC. p is the position (3 words). */
-void SteerHomingProjectile(u8 *p, FileSlot *s)
+void SteerHomingProjectile(u8 *p, Fsm *s)
 {
     s32 d[3];
     s32 t[3];
@@ -169,12 +169,12 @@ void SteerHomingProjectile(u8 *p, FileSlot *s)
     u8 *rec;
     s32 c;
 
-    switch (FLD16(s, 0x36) & 0xFF00) {
+    switch (s->flags & 0xFF00) {
     case 0x100:
-        rec = (u8 *)FLD32((u8 *)FLD32(s, 0x38), 0x68);
+        rec = (u8 *)FLD32(s->obj, 0x68);
         break;
     case 0x500:
-        rec = (u8 *)FLD32((u8 *)FLD32(s, 0x38), 0x38);
+        rec = (u8 *)FLD32(s->obj, 0x38);
         break;
     default:
         return;
@@ -254,19 +254,19 @@ void AddPlayerStatusEffect(s16 x)
  * MoveActorOfSlot, leaves a trail particle, and on a hit reacts by the hit object class (0x500 enemy object list, 0x300 / 0x900
  * blocks hit with ApplyHit, otherwise a wall: reflects half of the speed, snaps to the floor / ceiling with GetMessageOffset /
  * GetMessageTargetHeight). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 HomingMissileState(FileSlot *f)
+u32 HomingMissileState(Fsm *f)
 {
-    u8 *s2 = (u8 *)FLD32(f, 0x38);
+    u8 *s2 = f->obj;
     u8 *s0 = s2;
     u8 *fp = s2 + 0x48;
     u8 *s6 = (u8 *)FLD32(s2, 0x44);
     u8 *s3 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     u8 *s4 = s3;
     u16 flagB = (FLD16(s6, 0xC) >> 9) & 1;
-    u16 s7 = (FLD16(f, 0x36) & 0xFF00) == 0x1200;
+    u16 s7 = (f->flags & 0xFF00) == 0x1200;
     u8 *s5;
     u16 hit, tmp;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u8 *a;
     s32 t, cur, r;
@@ -287,7 +287,7 @@ u32 HomingMissileState(FileSlot *f)
     goto draw;
 
 start:
-    FLD16(f, 0x32) = 0x1B;
+    f->state = 0x1B;
     s2[0x4C] = (FLD32(s3, 0x58) & 0x40) ? 0xFE : 0xFF;
     s2[0x4D] = 0xFF;
     s2[0x4E] = 0xFF;
@@ -297,19 +297,19 @@ start:
         CreateOrbitingSparks(s0);
         FLD16(s2, 0x3E) = 0;
     }
-    FLD32(f, 0xC + FLD16(f, 0x30) * 4) = 0x14;
-    FLD16(f, 0x30) = FLD16(f, 0x30) + 1;
+    FLD32(f, 0xC + f->sp * 4) = 0x14;
+    f->sp = f->sp + 1;
 life:
-    tmp = FLD16(f, 0x30);
-    FLD16(f, 0x30) = tmp - 1;
+    tmp = f->sp;
+    f->sp = tmp - 1;
     t = (s32)FLD32(f, 0xC + (u16)(tmp - 1) * 4);
     if (t > 0) {
         t = t - 1;
     }
-    FLD16(f, 0x30) = tmp;
+    f->sp = tmp;
     FLD32(f, 0xC + (u16)(tmp - 1) * 4) = t;
     if (t <= 0) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
     if (s2[0x4C] == 0xFE) {
         s5 = NULL;
@@ -322,8 +322,8 @@ life:
         if (FLD16(s2, 0x3E) != 0) {
             SteerHomingProjectile(s0, (FileSlot *)CurrentScene[0]);
             if (ApproxDistanceXZ(s4, s0) < 0x200) {
-                AddPlayerStatusEffect((u8)FLD16(f, 0x36));
-                FLD16(f, 0x32) = 0x1F;
+                AddPlayerStatusEffect((u8)f->flags);
+                f->state = 0x1F;
                 FLD16(s3, 0x20) = (s16)FLD16(s0, 0x18) / 5;
                 FLD16(s3, 0x24) = (s16)FLD16(s0, 0x1C) / 5;
                 goto draw;
@@ -333,7 +333,7 @@ life:
     MoveActorOfSlot(f, (Actor *)s0, &out);
     if (MoveStepX != 0 && MoveStepZ != 0) {
         FLD16(s2, 0x50) = (FLD16(s2, 0x50) + 0x12C) & 0xFFF;
-        tmp = FLD16(f, 0x30);
+        tmp = f->sp;
         FLD32(f, 0xC + (u16)(tmp - 1) * 4) = 0x14;
     }
     a = AllocActorParticle((Actor *)s0, fp);
@@ -355,7 +355,7 @@ life:
                     ApplyHitRecord((u32 *)&out, f, s0, s6);
                     mark = 1;
                     if (!s7 || flagB == 0) {
-                        FLD16(f, 0x32) = 0x1F;
+                        f->state = 0x1F;
                     }
                 }
                 break;
@@ -426,13 +426,13 @@ draw:
  * 0x1200); the object moves with MoveActorOfSlot and leaves a trail particle; a hit sets state 0x1F; when the descriptor has an
  * effect id (halfword 0x10) the effect is spawned (StartModelEffectThunk). State 0x1F waits for the particle list to run out and
  * returns 2. Returns 0 (running) or 2 (done). */
-u32 SimpleProjectileState(FileSlot *f)
+u32 SimpleProjectileState(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s2 = s1;
     u8 *s4 = (u8 *)FLD32(s1, 0x44);
     u8 *s3 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u32 id;
 
@@ -443,9 +443,9 @@ u32 SimpleProjectileState(FileSlot *f)
         if (st != 3) {
             goto draw;
         }
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         ClearParticleList(s3);
-        if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+        if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s1);
         }
         goto move;
@@ -453,7 +453,7 @@ u32 SimpleProjectileState(FileSlot *f)
     if (st == 0x1F) {
         if (FLD32(s1, 0x48) == 0) {
             StopAllSourceSounds(s1);
-            if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+            if ((f->flags & 0xFF00) == 0x1200) {
                 EndOrbitingSparks(s1);
             }
             return 2;
@@ -466,7 +466,7 @@ move:
     AllocActorParticle((Actor *)s2, s3);
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, s2, s4);
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
     id = FLD16(s4, 0x10);
     if (id != 0) {
@@ -483,13 +483,13 @@ draw:
  * 0x3E) grows by 0x12C and three particles are emitted on a circle (120 degrees apart, radius angle / 16 up to 0x100) with
  * colour (0xC8, 0x50, 0x50); the object moves with MoveActorOfSlot and a hit ends it (state 0x1F, StopAllSourceSounds). State 0x1F waits
  * for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 SparkBurstState(FileSlot *f)
+u32 SparkBurstState(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s2 = s1;
     u8 *s6 = (u8 *)FLD32(s1, 0x44);
     u8 *s4 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u8 *a;
     s32 i, ang, rad;
@@ -501,17 +501,17 @@ u32 SparkBurstState(FileSlot *f)
         if (st != 3) {
             goto draw;
         }
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         ClearParticleList(s4);
         FLD16(s1, 0x3E) = 0;
-        if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+        if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s1);
         }
         goto run;
     }
     if (st == 0x1F) {
         if (FLD32(s1, 0x48) == 0) {
-            if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+            if ((f->flags & 0xFF00) == 0x1200) {
                 EndOrbitingSparks(s1);
             }
             return 2;
@@ -542,7 +542,7 @@ run:
     MoveActorOfSlot(f, (Actor *)s2, &out);
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, s2, s6);
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         StopAllSourceSounds(s2);
     }
     FLD16(s2, 0x20) = 0;
@@ -560,14 +560,14 @@ draw:
  * (+0x1118 / +0x1128): a small textured one (texture 0x20 + phase) and a growing glow; the effect follows the player position.
  * When the flag is gone it ends (state 0x1F, StopAllSourceSounds). State 0x1F waits for the list to run out and returns 2.
  * Returns 0 (running) or 2 (done). */
-u32 PlayerChargeAuraState(FileSlot *f)
+u32 PlayerChargeAuraState(Fsm *f)
 {
     u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
-    u8 *s3 = (u8 *)FLD32(f, 0x38);
+    u8 *s3 = f->obj;
     u8 *s1 = s3;
     u8 *s5 = s3 + 0x48;
     u8 *rec = (u8 *)FLD32(pl, 0x68);
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     s16 v[3];
     u8 *a1;
     u8 *p;
@@ -581,7 +581,7 @@ u32 PlayerChargeAuraState(FileSlot *f)
             goto draw;
         }
         ClearParticleList(s5);
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         FLD32(pl, 0x58) = FLD32(pl, 0x58) | 0x8200;
         StartActorAnimation(rec, 2);
         FLD16(s3, 0x20) = 0;
@@ -605,7 +605,7 @@ run:
         FLD32(pl, 0x58) = FLD32(pl, 0x58) & 0xFFFF7FFF;
     }
     if (!(FLD32(pl, 0x58) & 0x8000)) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         StopAllSourceSounds(s1);
     }
     FLD32(s1, 0) = FLD32(pl, 0);
@@ -655,13 +655,13 @@ draw:
  * PlayEffectSound13 effect every 16 frames once stopped. Leaves a trail particle (InitParticleAngle), moves with MoveActorOfSlot, a hit sets
  * state 0x1F, turns the model to the velocity (ratan2) and spawns the effect with the descriptor id. State 0x1F clears
  * D_800D15B8, waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 SeekingProjectileState(FileSlot *f)
+u32 SeekingProjectileState(Fsm *f)
 {
-    u8 *s2 = (u8 *)FLD32(f, 0x38);
+    u8 *s2 = f->obj;
     u8 *s1 = s2;
     u8 *s4 = (u8 *)FLD32(s2, 0x44);
     u8 *s5 = s2 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u8 *a;
     u32 kind;
@@ -676,9 +676,9 @@ u32 SeekingProjectileState(FileSlot *f)
         if (st != 3) {
             goto draw;
         }
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         ClearParticleList(s5);
-        if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+        if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s2);
         }
         FLD16(s2, 0x3E) = 0;
@@ -689,7 +689,7 @@ u32 SeekingProjectileState(FileSlot *f)
             D_800D15B8 = 0;
         }
         if (FLD32(s2, 0x48) == 0) {
-            if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+            if ((f->flags & 0xFF00) == 0x1200) {
                 EndOrbitingSparks(s2);
             }
             return 2;
@@ -700,7 +700,7 @@ u32 SeekingProjectileState(FileSlot *f)
 run:
     FLD16(s2, 0x3E) = FLD16(s2, 0x3E) + 1;
     if ((s16)FLD16(s2, 0x3E) >= 0xFB) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         StopAllSourceSounds(s1);
     }
     switch (FLD16(s4, 0x10)) {
@@ -749,7 +749,7 @@ run:
     MoveActorOfSlot(f, (Actor *)s1, &out);
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, s1, s4);
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
     FLD16(s1, 0x20) = 0;
     FLD16(s1, 0x22) = 0;
@@ -771,13 +771,13 @@ draw:
  * (DrawShadowQuad, colour from the height above the ground) and two particles (flag 0x40, 0xC0 on odd frame pairs). State 0x1F
  * stops the object, runs one more move for descriptor byte 0x16 on level 0x11, waits for the list to run out (DecrementEffectCounter /
  * CopyParticleColour) and returns 2. Returns 0 (running) or 2 (done). */
-u32 LightningState(FileSlot *f)
+u32 LightningState(Fsm *f)
 {
-    u8 *s2 = (u8 *)FLD32(f, 0x38);
+    u8 *s2 = f->obj;
     u8 *s0 = s2;
     u8 *s3 = (u8 *)FLD32(s2, 0x44);
     u8 *s6 = s2 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     s32 gy, gc, t;
     s32 vec[5];
@@ -793,7 +793,7 @@ u32 LightningState(FileSlot *f)
         if (st != 3) {
             goto draw;
         }
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         FLD16(s2, 0x3E) = 0;
         ClearParticleList(s6);
         goto run;
@@ -806,7 +806,7 @@ u32 LightningState(FileSlot *f)
 run:
     FLD16(s2, 0x3E) = FLD16(s2, 0x3E) + 1;
     if ((s16)FLD16(s2, 0x3E) >= 0x51) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         if (FLD16(s3, 0xC) & 0x80) {
             SetBossCounter(1);
             SetBossValue(0);
@@ -846,7 +846,7 @@ run:
         if ((s32)FLD32(s0, 4) < gc + 0x200) {
             if (v1 == NULL) {
                 D_800D29AC = D_800D29AC | 0x80000000;
-                FLD16(f, 0x32) = 0x1F;
+                f->state = 0x1F;
                 goto draw;
             }
             if ((s16)FLD16(s0, 0x1A) >= 0) {
@@ -860,13 +860,13 @@ run:
             goto draw;
         }
         SetBossCounter(1);
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         SetBossValue(0);
         goto draw;
     }
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, s0, s3);
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         if (out.f08 != NULL) {
             MarkObjectHitByExplosion(out.f08);
         }
@@ -905,13 +905,13 @@ draw:
  * counts (0x51 frames, then state 0x1F), moves with MoveActorOfSlot and on a hit reacts (ApplyHitRecord; hit type 7 sets the
  * player's flag 0x200000) and ends (state 0x1F); without a hit the first particle's life is reset to 4. State 0x1F waits for the
  * list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 ShortLivedProjectileState(FileSlot *f)
+u32 ShortLivedProjectileState(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s3 = s1;
     u8 *s4 = (u8 *)FLD32(s1, 0x44);
     u8 *s2 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u8 *pl;
 
@@ -922,7 +922,7 @@ u32 ShortLivedProjectileState(FileSlot *f)
         if (st != 3) {
             goto draw;
         }
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         ClearParticleList(s2);
         AllocActorParticle((Actor *)s1, s2);
         goto run;
@@ -937,7 +937,7 @@ u32 ShortLivedProjectileState(FileSlot *f)
 run:
     FLD16(s1, 0x3E) = FLD16(s1, 0x3E) + 1;
     if ((s16)FLD16(s1, 0x3E) >= 0x51) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
     MoveActorOfSlot(f, (Actor *)s3, &out);
     if (out.h0 != 0) {
@@ -946,7 +946,7 @@ run:
             pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
             FLD32(pl, 0x58) = FLD32(pl, 0x58) | 0x200000;
         }
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     } else {
         (*(u8 **)s2)[0x28] = 4;
     }
@@ -973,7 +973,7 @@ void PlayThrowSoundOncePerTick(const s32 *p)
  * speed is reversed and divided by 4), types 5, 6, 10 hit an object (type 10 of class 0x1000 and a visible object stops the
  * object) and types 0, 7 do nothing. When all speeds are below 8 and the object is within 8 of the floor it stops. Plays the
  * hit sound (PlayThrowSoundOncePerTick). Returns 0 (still moving), 1 (came to rest) or 2 (stopped by a hit). */
-u32 StepBouncingObject(FileSlot *f, u8 *a, u8 *desc, MoveOut *out)
+u32 StepBouncingObject(Fsm *f, u8 *a, u8 *desc, MoveOut *out)
 {
     s32 floor_, ceil_;
     u16 wall = 1;
@@ -1041,7 +1041,7 @@ u32 StepBouncingObject(FileSlot *f, u8 *a, u8 *desc, MoveOut *out)
         if (out->h0 != 10) {
             goto stop;
         }
-        if ((FLD16(f, 0x36) & 0xFF00) != 0x1000) {
+        if ((f->flags & 0xFF00) != 0x1000) {
             goto stop;
         }
         if ((u8)GetObjectVisibility((void *)FLD32((u8 *)out->f08, 0x38)) == 0) {
@@ -1107,13 +1107,13 @@ stop_keep:
  * descriptor byte 0x13 for class 0x1200, else halfword 0xE), then 0x1F (StopAllSourceSounds). State 0x20 deals the damage every 20
  * frames (flags 0x10001001; 0x10001101 for id 0x6E when bit 1 of the player record word 0x30 is set) until the countdown is over.
  * State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 TimedExplosionState(FileSlot *f)
+u32 TimedExplosionState(Fsm *f)
 {
-    u8 *s0 = (u8 *)FLD32(f, 0x38);
+    u8 *s0 = f->obj;
     u8 *s3 = s0;
     u8 *s1 = (u8 *)FLD32(s0, 0x44);
     u8 *s4 = s0 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u32 t0 = 0;
     s32 n;
     u32 dmg;
@@ -1129,10 +1129,10 @@ u32 TimedExplosionState(FileSlot *f)
         CreateEffectEmitter(s0, FLD16(s1, 0x1E));
         if (FLD16(s1, 0x10) == 0x6E) {
             FLD16(s0, 0x3E) = 0x78;
-            FLD16(f, 0x32) = 0x20;
+            f->state = 0x20;
         } else {
             FLD16(s0, 0x3E) = 0xA;
-            FLD16(f, 0x32) = 0x1E;
+            f->state = 0x1E;
         }
         goto draw;
     }
@@ -1157,9 +1157,9 @@ wait:
     if ((s16)FLD16(s0, 0x3E) > 0) {
         goto draw;
     }
-    dmg = (FLD16(f, 0x36) & 0xFF00) == 0x1200 ? s1[0x13] : FLD16(s1, 0xE);
+    dmg = (f->flags & 0xFF00) == 0x1200 ? s1[0x13] : FLD16(s1, 0xE);
     ApplyAreaDamage(f, s3, FLD16(s1, 0x1C), dmg, t0);
-    FLD16(f, 0x32) = 0x1F;
+    f->state = 0x1F;
     StopAllSourceSounds(s3);
     goto draw;
 
@@ -1173,11 +1173,11 @@ repeat:
                 t0 = 0x10001101;
             }
         }
-        dmg = (FLD16(f, 0x36) & 0xFF00) == 0x1200 ? s1[0x13] : FLD16(s1, 0xE);
+        dmg = (f->flags & 0xFF00) == 0x1200 ? s1[0x13] : FLD16(s1, 0xE);
         ApplyAreaDamage(f, s3, FLD16(s1, 0x1C), dmg, t0);
     }
     if ((s16)FLD16(s0, 0x3E) <= 0) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         StopAllSourceSounds(s3);
     }
 draw:
@@ -1191,12 +1191,12 @@ draw:
  * of the descriptor halfword 0x20; state 0x1E counts the countdown down and then deals the area damage (ApplyAreaDamage, flags 0x10;
  * damage as in TimedExplosionState), then 0x1F (StopAllSourceSounds). State 0x1F waits for the list to run out and returns 2. The particles are
  * drawn with the function ParticleFadingSpark. Returns 0 (running) or 2 (done). */
-u32 SparkRingState(FileSlot *f)
+u32 SparkRingState(Fsm *f)
 {
-    u8 *s0 = (u8 *)FLD32(f, 0x38);
+    u8 *s0 = f->obj;
     u8 *s3 = (u8 *)FLD32(s0, 0x44);
     u8 *s5 = s0 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     s32 i;
     u8 *p;
     s32 ang;
@@ -1211,9 +1211,9 @@ u32 SparkRingState(FileSlot *f)
                 goto draw;
             }
         }
-        dmg = (FLD16(f, 0x36) & 0xFF00) == 0x1200 ? s3[0x13] : FLD16(s3, 0xE);
+        dmg = (f->flags & 0xFF00) == 0x1200 ? s3[0x13] : FLD16(s3, 0xE);
         ApplyAreaDamage(f, s0, FLD16(s3, 0x1C), dmg, 0x10);
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         StopAllSourceSounds(s0);
         goto draw;
     }
@@ -1233,7 +1233,7 @@ u32 SparkRingState(FileSlot *f)
                 }
             }
             PlaySoundWithPitchSpread((const s32 *)s0, FLD16(s3, 0x20), 0, 0x32);
-            FLD16(f, 0x32) = 0x1E;
+            f->state = 0x1E;
         }
         goto draw;
     }
@@ -1271,13 +1271,13 @@ u32 ParticleRandomSpeck(u8 *p)
  * area damage every 10 frames (ApplyAreaDamage, flags 0x30001100; damage as in TimedExplosionState) and ends at state 0x1F. Spawns the
  * effect of the descriptor id (StartModelEffectThunk) and draws the particles with ParticleRandomSpeck. State 0x1F waits for the list to run
  * out and returns 2. Returns 0 (running) or 2 (done). */
-u32 SpiralSparkEmitterState(FileSlot *f)
+u32 SpiralSparkEmitterState(Fsm *f)
 {
-    u8 *s0 = (u8 *)FLD32(f, 0x38);
+    u8 *s0 = f->obj;
     u8 *s1 = s0;
     u8 *s3 = (u8 *)FLD32(s0, 0x44);
     u8 *s4 = s0 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u8 *p;
     s32 n, v;
     u32 dmg;
@@ -1291,7 +1291,7 @@ u32 SpiralSparkEmitterState(FileSlot *f)
         }
         ClearParticleList(s4);
         FLD16(s0, 0x3E) = 0x12C;
-        FLD16(f, 0x32) = 0x1E;
+        f->state = 0x1E;
         goto run;
     }
     if (st == 0x1F) {
@@ -1318,11 +1318,11 @@ run:
     }
     n = (s16)FLD16(s1, 0x3E);
     if (n % 10 == 0) {
-        dmg = (FLD16(f, 0x36) & 0xFF00) == 0x1200 ? s3[0x13] : FLD16(s3, 0xE);
+        dmg = (f->flags & 0xFF00) == 0x1200 ? s3[0x13] : FLD16(s3, 0xE);
         ApplyAreaDamage(f, s0, FLD16(s3, 0x1C), dmg, 0x30001100);
     }
     if ((s16)FLD16(s1, 0x3E) <= 0) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
 tail:
     StartModelEffectThunk((u32)s1, s0, FLD16(s3, 0x10), 0);
@@ -1338,13 +1338,13 @@ tail:
  * object within 0x200 in the list VisibleObjectList (then countdown 1). Each frame it spins (angles +0x40 / +0x4A / +0x5E), counts down
  * and then deals damage (ApplyAreaDamage, flags 0x100) with the effect CreateEffectEmitter, state 0x1F; it spawns the descriptor effect
  * every frame (StartModelEffectThunk). State 0x1F waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 DrainBeamState(FileSlot *f)
+u32 DrainBeamState(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s2 = s1;
     u8 *s5 = (u8 *)FLD32(s1, 0x44);
     u8 *s6 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u8 *s3, *s0, *node, *lst, *rec;
     s32 hp, n, ang, sv;
     s32 ang2;
@@ -1391,13 +1391,13 @@ start:
     rec = (u8 *)FLD32(s3, 0x64);
     hp = (s16)FLD16(rec, 0x24);
     if (hp < 0xB) {
-        if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+        if ((f->flags & 0xFF00) == 0x1200) {
             EndOrbitingSparks(s1);
         }
         return 2;
     }
     FLD16(rec, 0x24) = hp - 10;
-    FLD16(f, 0x32) = 0x1B;
+    f->state = 0x1B;
 
 scan:
     lst = (u8 *)VisibleObjectList;
@@ -1421,7 +1421,7 @@ scan:
     FLD16(s2, 0x14) = (FLD16(s2, 0x14) + 0x5E) & 0xFFF;
 
 generic:
-    if (FLD16(f, 0x32) == 0x1F) {
+    if (f->state == 0x1F) {
         goto draw;
     }
     n = (s16)FLD16(s1, 0x3E);
@@ -1433,7 +1433,7 @@ generic:
     }
     ApplyAreaDamage(f, s2, FLD16(s5, 0x1C), FLD16(s5, 0xE), 0x100);
     CreateEffectEmitter(s2, FLD16(s5, 0x1E));
-    FLD16(f, 0x32) = 0x1F;
+    f->state = 0x1F;
 spawn:
     StartModelEffectThunk((u32)s1, s2, FLD16(s5, 0x10), 0);
 draw:
@@ -1489,9 +1489,9 @@ u32 FindObjectInViewCone(u8 *a, u16 *ang, u8 **obj)
  * every 8th step (D_800D1B90), and reacts to a hit (ApplyHitRecord; hit class 0x900 starts NotifyPlayerOfSlotTarget). The player pays one
  * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in D_80082B60 is pressed or the
  * points are used up (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
-u32 GuidedProjectileState(FileSlot *f)
+u32 GuidedProjectileState(Fsm *f)
 {
-    u8 *s3 = (u8 *)FLD32(f, 0x38);
+    u8 *s3 = f->obj;
     u8 *s0 = s3;
     u8 *s7 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     u8 *tslot = (u8 *)FLD32(s7, 0x4C);
@@ -1510,7 +1510,7 @@ u32 GuidedProjectileState(FileSlot *f)
     if (tslot == NULL) {
         return 2;
     }
-    st = FLD16(f, 0x32);
+    st = f->state;
     s1 = (u8 *)FLD32(tslot, 0x38);
     if (st == 0x1B) {
         goto run;
@@ -1525,7 +1525,7 @@ u32 GuidedProjectileState(FileSlot *f)
         if ((s16)FLD16((u8 *)FLD32(s7, 0x64), 0x24) <= 0) {
             return 2;
         }
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         goto run;
     }
     if (st == 0x1F) {
@@ -1636,7 +1636,7 @@ run:
     }
     mask = PadHeldState[0] & D_80082B60;
     if (mask != 0 || (s16)FLD16((u8 *)FLD32(s7, 0x64), 0x24) <= 0) {
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
     }
 draw:
     AgeParticleChain(s6);
@@ -1650,13 +1650,13 @@ draw:
  * or stopped, result 2 also resets the countdown to 1, state 0x1D) and leaves a trail particle while the angles spin; state 0x1D
  * only emits particles when the descriptor id is 0. When the countdown ends it restarts (state 3, pending argument = descriptor
  * word 4). Spawns the descriptor effect (StartModelEffectThunk) when the id is set. Returns 0. */
-u32 BouncingThrownObjectState(FileSlot *f)
+u32 BouncingThrownObjectState(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s0 = s1;
     u8 *s3 = (u8 *)FLD32(s1, 0x44);
     u8 *s4 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u32 r;
 
@@ -1668,11 +1668,11 @@ u32 BouncingThrownObjectState(FileSlot *f)
             goto count;
         }
         ClearParticleList(s4);
-        if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+        if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s1);
         }
         FLD16(s1, 0x3E) = (GetRandomNumber() & 0x1F) + 0x50;
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         goto move;
     }
     if (st == 0x1D) {
@@ -1685,10 +1685,10 @@ u32 BouncingThrownObjectState(FileSlot *f)
 move:
     r = StepBouncingObject(f, s0, s3, &out) & 0xFFFF;
     if (r == 1) {
-        FLD16(f, 0x32) = 0x1D;
+        f->state = 0x1D;
     } else if (r == 2) {
         FLD16(s1, 0x3E) = 1;
-        FLD16(f, 0x32) = 0x1D;
+        f->state = 0x1D;
     }
     AllocActorParticle((Actor *)s0, s4);
     FLD16(s0, 0x10) = (FLD16(s0, 0x10) + 0x40) & 0xFFF;
@@ -1701,11 +1701,11 @@ count:
             goto spawn;
         }
     }
-    if ((FLD16(f, 0x36) & 0xFF00) == 0x1200) {
+    if ((f->flags & 0xFF00) == 0x1200) {
         EndOrbitingSparks(s0);
     }
-    FLD16(f, 0x32) = 3;
-    FLD32(f, 8) = FLD32(s3, 4);
+    f->state = 3;
+    f->w08 = FLD32(s3, 4);
 spawn:
     if (FLD16(s3, 0x10) != 0) {
         StartModelEffectThunk((u32)s1, s0, FLD16(s3, 0x10), 0);
@@ -1745,10 +1745,10 @@ void HitOrAlertAllEnemies(u32 mode)
  * HitOrAlertAllEnemies(0), copies the three words ScaleVectors..78 into ScaleVectors[24]..D8 and goes to state 0x1C; state 0x1C counts the timer
  * down and adds 0xFA / 0x50 / 0xFA to the three words every frame; when the timer is over it applies HitOrAlertAllEnemies(1), clears
  * the flag again and returns 2. Returns 0 (running) or 2 (done). */
-u32 ScreenColourSweepState(FileSlot *f)
+u32 ScreenColourSweepState(Fsm *f)
 {
-    u8 *o = (u8 *)FLD32(f, 0x38);
-    u32 st = FLD16(f, 0x32);
+    u8 *o = f->obj;
+    u32 st = f->state;
 
     if (st == 0x1C) {
         if ((s16)FLD16(o, 0x3E) > 0) {
@@ -1771,7 +1771,7 @@ u32 ScreenColourSweepState(FileSlot *f)
         ScaleVectors[24] = ScaleVectors[0];
         ScaleVectors[25] = ScaleVectors[1];
         ScaleVectors[26] = ScaleVectors[2];
-        FLD16(f, 0x32) = 0x1C;
+        f->state = 0x1C;
     }
     return 0;
 }
@@ -1781,19 +1781,19 @@ u32 ScreenColourSweepState(FileSlot *f)
  * countdown of 0x14 (state 0x1B), the bounce physics StepBouncingObject (result 1 / 2 -> state 0x1D, result 2 also countdown 1), a trail
  * particle and the spinning angles; when the countdown ends it restarts (state 3, pending argument = descriptor word 4). Spawns
  * the descriptor effect (StartModelEffectThunk) every frame. Returns 0. */
-u32 BouncingThrownObjectState2(FileSlot *f)
+u32 BouncingThrownObjectState2(Fsm *f)
 {
-    u8 *s1 = (u8 *)FLD32(f, 0x38);
+    u8 *s1 = f->obj;
     u8 *s0 = s1;
     u8 *s3 = (u8 *)FLD32(s1, 0x44);
     u8 *s4 = s1 + 0x48;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     MoveOut out;
     u32 r;
 
     if (st == 3) {
         FLD16(s1, 0x3E) = 0x14;
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         goto move;
     }
     if (st == 0x1B) {
@@ -1804,10 +1804,10 @@ u32 BouncingThrownObjectState2(FileSlot *f)
 move:
     r = StepBouncingObject(f, s0, s3, &out) & 0xFFFF;
     if (r == 1) {
-        FLD16(f, 0x32) = 0x1D;
+        f->state = 0x1D;
     } else if (r == 2) {
         FLD16(s1, 0x3E) = 1;
-        FLD16(f, 0x32) = 0x1D;
+        f->state = 0x1D;
     }
     FLD16(s0, 0x10) = (FLD16(s0, 0x10) + 0x40) & 0xFFF;
     FLD16(s0, 0x12) = (FLD16(s0, 0x12) + 0x4A) & 0xFFF;
@@ -1820,8 +1820,8 @@ count:
             goto spawn;
         }
     }
-    FLD16(f, 0x32) = 3;
-    FLD32(f, 8) = FLD32(s3, 4);
+    f->state = 3;
+    f->w08 = FLD32(s3, 4);
 spawn:
     StartModelEffectThunk((u32)s1, s0, FLD16(s3, 0x10), 0);
     DrawActorParticles((Actor *)s0, NULL, s4, s1);
@@ -1837,13 +1837,13 @@ spawn:
  * position is restored. The beam ends when the pad mask D_80082B60 was held for 0x3C frames or the player's state flags 0x20 /
  * 0x2000 are set or his halfword 0x46 is below 2 (clears the flags 0x88 of the record halfword 0, state 0x1F); every 6th frame it calls
  * ApplyPlayerDamageOrHeal(1). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
-u32 HeldBeamWeaponState(FileSlot *f)
+u32 HeldBeamWeaponState(Fsm *f)
 {
-    u8 *s3 = (u8 *)FLD32(f, 0x38);
+    u8 *s3 = f->obj;
     u8 *fp = s3;
     u8 *list = s3 + 0x48;
     u8 *s7 = (u8 *)FLD32(s3, 0x44);
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u8 *s4, *rec, *cam;
     s16 ang[4], vb[4];
     s32 tgt[3], start[3];
@@ -1862,7 +1862,7 @@ u32 HeldBeamWeaponState(FileSlot *f)
         }
         ClearParticleList(list);
         FLD16(s3, 0x3E) = 0;
-        FLD16(f, 0x32) = 0x1B;
+        f->state = 0x1B;
         goto run;
     }
     if (st == 0x1F) {
@@ -1987,7 +1987,7 @@ run:
         u8 *r2 = (u8 *)FLD32(s4, 0x68);
 
         FLD16(r2, 0) = FLD16(r2, 0) & 0xFF77;
-        FLD16(f, 0x32) = 0x1F;
+        f->state = 0x1F;
         StopAllSourceSounds(s3);
     }
 tick:
@@ -2015,7 +2015,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     u8 *tgt_slot = (u8 *)(u32)tgt_;
     u32 kind = kind_;
     u8 *rec;
-    FileSlot *slot;
+    Fsm *slot;
     u8 *obj;
     s16 vel[4];
     s16 ang[4];
@@ -2032,11 +2032,11 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     if (slot == NULL) {
         return NULL;
     }
-    FLD16(slot, 0x36) = kind | 0x1000;
+    slot->flags = kind | 0x1000;
     if (FLD16(rec, 0xC) & 1) {
         InitSlotObject(slot);
     }
-    obj = (u8 *)FLD32(slot, 0x38);
+    obj = slot->obj;
     FLD32(obj, 0) = pos[0];
     FLD32(obj, 4) = pos[1];
     FLD32(obj, 8) = pos[2];
@@ -2055,7 +2055,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
 
     if (tgt_slot != NULL) {
         if ((s16)FLD16(tgt_slot, 0x8C) > 0) {
-            FLD16(slot, 0x36) = (u8)FLD16(slot, 0x36) | 0x1200;
+            slot->flags = (u8)slot->flags | 0x1200;
             EmptyPlayerEnergy((Actor *)tgt_slot);
         }
         if (FLD16(rec, 0xC) & 0x10) {
@@ -2097,7 +2097,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     } else {
         u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
 
-        FLD16(slot, 0x36) = (u8)FLD16(slot, 0x36) | 0x400;
+        slot->flags = (u8)slot->flags | 0x400;
         if (!(FLD16(rec, 0xC) & 8)) {
             s32 up = (FLD32(pl, 0x58) & 4) ? 0x100 : 0x200;
 

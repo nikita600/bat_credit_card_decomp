@@ -165,12 +165,12 @@ u32 ParticleShrinkFade(u8 *p)
  * particle (texture 0x3F, colour 0xB4..0xF3, halved without the aiming boost) and, when the aim flag is set, two spark particles
  * (texture 0x20..0x27, size 0x40 x 0x100/0x180) that are copied to each other. State 0x19 waits for the list to run out and returns 2.
  * The list is drawn with ParticleShrinkFade and DrawParticleChain. Returns 0 (running) or 2 (done). */
-u32 MuzzleFlashState(FileSlot *f)
+u32 MuzzleFlashState(Fsm *f)
 {
-    u8 *s7 = (u8 *)FLD32(f, 0x38);
+    u8 *s7 = f->obj;
     u8 *s4 = (u8 *)FLD32(s7, 0x4C);
     u8 *s5 = s7 + 0x58;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u8 *tbl;
     u32 n;
     u32 diff;
@@ -191,7 +191,7 @@ u32 MuzzleFlashState(FileSlot *f)
     }
     if (st < 0x1A && st == 3) {
         FLD32(s7, 0x38) = (u32)GetTextureOffset(6);
-        FLD16(f, 0x32) = 0x1A;
+        f->state = 0x1A;
         ClearParticleList(s5);
     }
     AgeParticleChain(s5);
@@ -355,7 +355,7 @@ draw:
 FileSlot *CreateMuzzleFlash(void *owner, int param_)
 {
     u32 param = param_;
-    FileSlot *s;
+    Fsm *s;
     u8 *blk;
 
     if (GameFlags & 0x40) {
@@ -365,12 +365,12 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
     if (s == NULL) {
         return NULL;
     }
-    FLD32(s, 8) = (u32)MuzzleFlashState;
-    FLD16(s, 0x36) = (u8)FLD16(s, 0x36) | 0x1100;
-    blk = (u8 *)FLD32(s, 0x38);
+    s->w08 = (u32)MuzzleFlashState;
+    s->flags = (u8)s->flags | 0x1100;
+    blk = s->obj;
     FLD32(blk, 0x3C) = param & 0xFFFF;
     FLD32(blk, 0x4C) = (u32)owner;
-    FLD16(s, 0x32) = 3;
+    s->state = 3;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
@@ -380,11 +380,11 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
  * `owner` and sets it to state 0x19. */
 void EndMuzzleFlash(void *owner)
 {
-    FileSlot *n = RewindListCursor(EffectSlotList[0]);
+    Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
-        if ((FLD16(n, 0x36) & 0xFF00) == 0x1100 && FLD32((u8 *)FLD32(n, 0x38), 0x4C) == (u32)owner) {
-            FLD16(n, 0x32) = 0x19;
+        if ((n->flags & 0xFF00) == 0x1100 && FLD32(n->obj, 0x4C) == (u32)owner) {
+            n->state = 0x19;
             return;
         }
         n = AdvanceListCursor(EffectSlotList[0]);
@@ -415,10 +415,10 @@ u32 ParticleShrinkFade2(u8 *p)
  * (state 0x1A); every frame, unless the weapon halfword id is 0x43 / 0x44, it creates a glow particle (texture 0x3F, size 0xAA,
  * colour about (0x32, 0x1E, 0x96), life 8, flags 0x202) at each of the six weapon points whose bit is set in the halfword 0x11B8 of the
  * player record, ages the list with ParticleShrinkFade2 and draws it. State 0x19 waits for the list to run out. Returns 0 (running) or 2. */
-u32 WeaponGlowState(FileSlot *f)
+u32 WeaponGlowState(Fsm *f)
 {
     u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
-    u8 *obj = (u8 *)FLD32(f, 0x38);
+    u8 *obj = f->obj;
     u8 *rec = (u8 *)FLD32(pl, 0x68);
     u8 *list = obj + 0x58;
     u32 st;
@@ -429,13 +429,13 @@ u32 WeaponGlowState(FileSlot *f)
     FLD32(obj, 0) = FLD32(pl, 0);
     FLD32(obj, 4) = FLD32(pl, 4);
     FLD32(obj, 8) = FLD32(pl, 8);
-    st = FLD16(f, 0x32);
+    st = f->state;
     if (st == 0x19) {
         goto draw;
     }
     if (st < 0x1A && st == 3) {
         ClearParticleList(list);
-        FLD16(f, 0x32) = 0x1A;
+        f->state = 0x1A;
     }
     FLD32(obj, 0x38) = (u32)GetTextureOffset(6);
     w = (u8 *)FLD32(rec, 0x14);
@@ -509,12 +509,12 @@ u32 ParticleBrightFlicker(u8 *p)
  * degree spacing with the two phases (+0x3C / +0x40) advancing by 0x15E / 0x1C2 per frame; each frame it creates the particles
  * (AllocParticle) with x / z from the sine table / 16 and y from the second phase. The list is aged with ParticleBrightFlicker and drawn. State
  * 0x19 ends when the list head is NULL or outside the pool (returns 2). Returns 0 or 2. */
-u32 OrbitingSparksState(FileSlot *f)
+u32 OrbitingSparksState(Fsm *f)
 {
-    u8 *s0 = (u8 *)FLD32(f, 0x38);
+    u8 *s0 = f->obj;
     u8 *s4 = (u8 *)FLD32(s0, 0x4C);
     u8 *s3 = s0 + 0x58;
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u8 *p;
     u8 *head;
     s32 i, a0, ang;
@@ -532,7 +532,7 @@ u32 OrbitingSparksState(FileSlot *f)
     }
     if (st != 0x1A) {
         ClearParticleList(s3);
-        FLD16(f, 0x32) = 0x1A;
+        f->state = 0x1A;
         FLD32(s0, 0x3C) = GetRandomNumber() & 0xFFF;
         FLD32(s0, 0x40) = GetRandomNumber() & 0xFFF;
     }
@@ -560,15 +560,15 @@ draw:
  * block) and links it into the list EffectSlotList. Returns the slot, or NULL. */
 FileSlot *CreateOrbitingSparks(void *owner)
 {
-    FileSlot *s = AllocFileSlot(NULL, -1);
+    Fsm *s = AllocFileSlot(NULL, -1);
     u8 *blk;
 
     if (s == NULL) {
         return NULL;
     }
-    FLD32(s, 8) = (u32)OrbitingSparksState;
-    FLD16(s, 0x36) = (u8)FLD16(s, 0x36) | 0x1300;
-    blk = (u8 *)FLD32(s, 0x38);
+    s->w08 = (u32)OrbitingSparksState;
+    s->flags = (u8)s->flags | 0x1300;
+    blk = s->obj;
     FLD32(blk, 0x4C) = (u32)owner;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
@@ -579,11 +579,11 @@ FileSlot *CreateOrbitingSparks(void *owner)
  * sets it to state 0x19. */
 void EndOrbitingSparks(void *owner)
 {
-    FileSlot *n = RewindListCursor(EffectSlotList[0]);
+    Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
-        if ((FLD16(n, 0x36) & 0xFF00) == 0x1300 && FLD32((u8 *)FLD32(n, 0x38), 0x4C) == (u32)owner) {
-            FLD16(n, 0x32) = 0x19;
+        if ((n->flags & 0xFF00) == 0x1300 && FLD32(n->obj, 0x4C) == (u32)owner) {
+            n->state = 0x19;
             return;
         }
         n = AdvanceListCursor(EffectSlotList[0]);
@@ -595,13 +595,13 @@ void EndOrbitingSparks(void *owner)
  * state 0x19) it creates a grey particle at the player (AllocParticle, flags 2); when the player's halfword 0x90 reaches 0 the state goes
  * to 0x19. The list is aged with ParticleFallingEmber and drawn at the player's record point (+0x1158, y - 0x100). State 0x19 ends when the
  * list is empty (returns 2). Returns 0 or 2. */
-u32 PlayerGlowState(FileSlot *f)
+u32 PlayerGlowState(Fsm *f)
 {
     u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
-    u8 *s3 = (u8 *)FLD32(f, 0x38);
+    u8 *s3 = f->obj;
     u8 *s2 = s3 + 0x58;
     u8 *s4 = (u8 *)FLD32(pl, 0x68);
-    u32 st = FLD16(f, 0x32);
+    u32 st = f->state;
     u8 *p;
     s32 pos[3];
 
@@ -614,7 +614,7 @@ u32 PlayerGlowState(FileSlot *f)
     if (st < 0x1A && st == 3) {
         ClearParticleList(s2);
         FLD32(s3, 0x38) = (u32)GetTextureOffset(6);
-        FLD16(f, 0x32) = 0x1A;
+        f->state = 0x1A;
     }
     p = AllocParticle((Actor *)pl, s2);
     if (p != NULL) {
@@ -633,7 +633,7 @@ u32 PlayerGlowState(FileSlot *f)
         FLD16(p, 0x2A) = 2;
     }
     if (FLD16(pl, 0x90) == 0) {
-        FLD16(f, 0x32) = 0x19;
+        f->state = 0x19;
     }
 draw:
     UpdateParticleChain(s2, (u32 (*)(Particle *))ParticleFallingEmber);
@@ -649,13 +649,13 @@ draw:
  * slot, or NULL. */
 FileSlot *CreatePlayerGlow(void)
 {
-    FileSlot *s = AllocFileSlot(NULL, -1);
+    Fsm *s = AllocFileSlot(NULL, -1);
 
     if (s == NULL) {
         return NULL;
     }
-    FLD32(s, 8) = (u32)PlayerGlowState;
-    FLD16(s, 0x36) = (u8)FLD16(s, 0x36) | 0xE00;
+    s->w08 = (u32)PlayerGlowState;
+    s->flags = (u8)s->flags | 0xE00;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }

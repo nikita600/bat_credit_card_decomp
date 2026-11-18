@@ -16,7 +16,7 @@
  * counters D_800D2900 / D_800D28FF (each stops at 0). */
 void DecrementObjectHitTimer(void *p)
 {
-    FileSlot *s = RewindListCursor(D_800D2AB8);
+    Fsm *s = RewindListCursor(D_800D2AB8);
     u8 *o;
     u8 k;
     u8 *cnt;
@@ -24,7 +24,7 @@ void DecrementObjectHitTimer(void *p)
     if (s == NULL) {
         return;
     }
-    o = (u8 *)FLD32(s, 0x38);
+    o = s->obj;
     k = GetObjectVisibility(p);
     if (k == 1) {
         if (o[7] != 0) {
@@ -51,11 +51,11 @@ void DecrementObjectHitTimer(void *p)
 /* Counts up the timer of an object's slot (the counterpart of DecrementObjectHitTimer): byte 7 of the block for kind 1, else byte 6. */
 void IncrementObjectHitTimer(void *p)
 {
-    FileSlot *s = RewindListCursor(D_800D2AB8);
+    Fsm *s = RewindListCursor(D_800D2AB8);
     u8 *o;
 
     if (s != NULL) {
-        o = (u8 *)FLD32(s, 0x38);
+        o = s->obj;
         if ((u8)GetObjectVisibility(p) == 1) {
             o[7]++;
         } else {
@@ -68,20 +68,20 @@ void IncrementObjectHitTimer(void *p)
 /* Finds the object in the list VisibleObjectList that is closest to the given slot's object (GetApproxDistanceXZ distance) and returns
  * the closest one that is also within 0x2800 units, nearer than the best so far in the plane (GetSVectorDistance) and has a free
  * line (IsFacingWithinLimit with 0xF74); *out receives the plain closest object (distance < 0x1600). */
-FileSlot *FindNearestVisibleObject(FileSlot *slot, FileSlot **out)
+FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
 {
-    s32 *me = (s32 *)FLD32(slot, 0x38);
+    s32 *me = (s32 *)slot->obj;
     int bestAny = 0x1600;
     int bestSee = 0x1600;
     s16 zero[3] = {0, 0, 0};
     s16 diff[3];
     s16 sub[3];
     FileSlot *res = NULL;
-    FileSlot *s;
+    Fsm *s;
 
     *out = NULL;
     for (s = RewindListCursor(VisibleObjectList); s != NULL; s = AdvanceListCursor(VisibleObjectList)) {
-        s32 *other = (s32 *)FLD32(s, 0x38);
+        s32 *other = (s32 *)s->obj;
         int d;
 
         if (other == me) {
@@ -115,7 +115,7 @@ FileSlot *FindNearestVisibleObject(FileSlot *slot, FileSlot **out)
  * EffectModeBits & 3 == 1, or == 2 in a round other than 2, or when the object kind (GetObjectVisibility) is 6, 2 or 8. */
 void UpdateObjectDifficultyFlag(void)
 {
-    FileSlot *s = RewindListCursor(VisibleObjectList);
+    Fsm *s = RewindListCursor(VisibleObjectList);
     u8 *o;
     int r;
 
@@ -123,7 +123,7 @@ void UpdateObjectDifficultyFlag(void)
         return;
     }
     r = EffectModeBits[0] & 3;
-    o = (u8 *)FLD32(s, 0x38);
+    o = s->obj;
     if ((r == 2 && AreaVariant[0] != 2) || (r != 2 && r == 1) || (u8)GetObjectVisibility(o) == 6 || (u8)GetObjectVisibility(o) == 2 ||
         (u8)GetObjectVisibility(o) == 8) {
         FLD16(o, 0x116) |= 1;
@@ -226,18 +226,18 @@ u32 CollectDoorDirections(u8 *buf, s32 *pos)
  * the object block gets state 0x1D in its slot, the start values from the kind table D_800D2B3A (speed 'x << 9 / 20 << 12'),
  * the position and angle, the model index from AngleToDirectionNumber and cleared timers, runs the set-up calls (RegisterActorInCell,
  * ComputeVehicleSidePoints, TestObjectCollisions) and finally the ground height at that position. */
-void PlaceObjectOnSpawnPoint(FileSlot *s1, Fsm *unused)
+void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
 {
     s32 pos[3];
     s32 aux[3];
-    u8 *o = (u8 *)FLD32(s1, 0x38);
+    u8 *o = s1->obj;
     u8 k;
     int v1, t, r;
 
     if ((u16)PickVehicleSpawnPoint(pos, (s16 *)aux, 1) == 0) {
         return;
     }
-    *(u16 *)((u8 *)s1 + 0x32) = 0x1D;
+    s1->state = 0x1D;
     k = o[0xDD];
     v1 = D_800D2B3A[k * 16] << 9;
     FLD32(o, 0xD8) = 0;
@@ -296,20 +296,20 @@ u32 StartObjectKindSound(u8 *o)
 /* Camera shake / hint reaction to a slot of state 0xA with a target: when the target's object is the player (flag == 1) or
  * of kind 1 and the level flag bit 1 is set, tells the player's object (ApplyHit) with strength 3, or 5 when the
  * target's halfword 0xE4 is 0x26. */
-void NotifyPlayerOfSlotTarget(FileSlot *slot, u32 flag)
+void NotifyPlayerOfSlotTarget(Fsm *slot, u32 flag)
 {
-    FileSlot *target;
+    Fsm *target;
     u8 *o;
     int a2;
 
     if (*(u16 *)slot != 0xA) {
         return;
     }
-    target = (FileSlot *)FLD32(slot, 8);
+    target = (FileSlot *)slot->w08;
     if (target == NULL) {
         return;
     }
-    o = (u8 *)FLD32(target, 0x38);
+    o = target->obj;
     if ((u16)flag != 1 && (u8)GetObjectVisibility(o) != 1) {
         return;
     }
@@ -360,13 +360,13 @@ void UpdateHelperObject(void)
  * speeds are cleared; the slot is put into the list GameSlotQueue. Returns the slot or NULL. */
 u32 CreateHelperObject(Actor *a)
 {
-    FileSlot *s1 = AllocFileSlot((FileCb)ClothHelperState, 0x65C);
+    Fsm *s1 = AllocFileSlot((FileCb)ClothHelperState, 0x65C);
     u8 *o;
     u32 v;
 
     if (s1 != NULL) {
-        FLD16(s1, 0x36) = *((u8 *)s1 + 0x36) | 0xB00;
-        o = (u8 *)FLD32(s1, 0x38);
+        s1->flags = *((u8 *)s1 + 0x36) | 0xB00;
+        o = s1->obj;
         FLD32(o, 0) = FLD32(a, 0);
         FLD32(o, 4) = FLD32(a, 4);
         FLD32(o, 8) = FLD32(a, 8);

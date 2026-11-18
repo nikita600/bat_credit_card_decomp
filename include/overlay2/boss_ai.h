@@ -6,12 +6,12 @@
 
 void SetBossObject(int a);
 u8 *GetBossObject(void);
-void CountPlayerPush(FileSlot *slot);
+void CountPlayerPush(Fsm *slot);
 void MarkEnemyInRound2(void *arg0, u8 *o);
-int EnemyAiHub(FileSlot *f);
-int EnemyAiHub(FileSlot *s);
+int EnemyAiHub(Fsm *f);
+int EnemyAiHub(Fsm *s);
 u32 GetScaledEnemyHealth(FileSlot *slot);
 u8 *FindNearestEnemy(void);
-void RemoveEnemySlot(FileSlot *s);
+void RemoveEnemySlot(Fsm *s);
 
 #endif

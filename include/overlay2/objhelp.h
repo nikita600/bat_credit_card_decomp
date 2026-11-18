@@ -6,15 +6,15 @@
 
 void DecrementObjectHitTimer(void *p);
 void IncrementObjectHitTimer(void *obj);
-FileSlot *FindNearestVisibleObject(FileSlot *slot, FileSlot **out);
+FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out);
 void UpdateObjectDifficultyFlag(void);
 u16 IsCellTypeInDirection(u32 code, s32 *pos, u32 flag);
 u32 AppendByteToBuffer(u8 *buf, u8 v, u32 n, u32 max);
 int FindByteInBuffer(u32 key, u8 *buf, u32 n);
 u32 CollectDoorDirections(u8 *buf, s32 *pos);
-void PlaceObjectOnSpawnPoint(FileSlot *s1, Fsm *unused);
+void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused);
 u32 StartObjectKindSound(u8 *o);
-void NotifyPlayerOfSlotTarget(FileSlot *slot, u32 flag);
+void NotifyPlayerOfSlotTarget(Fsm *slot, u32 flag);
 u32 CreateHelperObject(Actor *a);
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3);
 
