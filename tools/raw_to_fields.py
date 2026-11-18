@@ -260,6 +260,22 @@ def extend_struct(st, needs):
     """needs: {(off, typ)}. Split pad arrays. Returns new struct text for the body or None."""
     text = rd(st.path)
     edits = []
+    # one field per (offset, size): the signed variant wins; accesses that overlap another field are reported
+    chosen = {}
+    for off, typ in sorted(needs):
+        size = 4 if typ == 'void*' else SIZES.get(typ, 0)
+        k = (off, size)
+        if k not in chosen or (typ.startswith('s') and not chosen[k].startswith('s')):
+            chosen[k] = typ
+    taken_end = -1
+    final = set()
+    for (off, size), typ in sorted(chosen.items()):
+        if off < taken_end:
+            print('  0x%X %s overlaps the previous new field: left for a union / by hand' % (off, typ))
+            continue
+        final.add((off, typ))
+        taken_end = off + size
+    needs = final
     for off, typ in sorted(needs):
         size = 4 if typ == 'void*' else SIZES.get(typ)
         if size is None:

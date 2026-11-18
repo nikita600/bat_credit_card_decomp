@@ -24,6 +24,92 @@ typedef struct ActorDef {
 } ActorDef;
 extern ActorDef ActorKindTable[] FAR_DATA;
 
+/* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
+typedef struct EnemyRec {
+    void * f00;       /* 0x00 */
+    u16 f04;          /* 0x04 */
+    u16 f06;          /* 0x06 */
+    u8 pad08[1];
+    u8 f09;           /* 0x09 */
+    u8 f0A;           /* 0x0A */
+    u8 f0B;           /* 0x0B */
+    u8 f0C;                      /* 0x0C */
+    u8 f0D;           /* 0x0D */
+    u8 pad0E[6];
+    u16 f14;                     /* 0x14 */
+    u16 f16;          /* 0x16 */
+    u16 f18;                     /* 0x18 */
+    u16 f1A;                     /* 0x1A */
+    u16 f1C;          /* 0x1C */
+    u8 pad1E[6];
+} EnemyRec;
+
+/* An enemy object (enemies.c): the first 0x30 bytes are laid out like Actor, but 0x34 differs (a pointer to the kind
+ * record). Only the fields used so far. */
+typedef struct EnemyObj {
+    s32 x, y, z;                 /* 0x00: position, as Actor */
+    u8 pad0C[4];
+    u16 f10;          /* 0x10 */
+    u16 f12;          /* 0x12 */
+    u16 f14;          /* 0x14 */
+    u8 pad16[2];
+    u16 f18;          /* 0x18 */
+    u16 f1A;          /* 0x1A */
+    u16 f1C;          /* 0x1C */
+    u8 pad1E[2];
+    u16 f20;          /* 0x20 */
+    u16 f22;          /* 0x22 */
+    u16 f24;          /* 0x24 */
+    u8 pad26[2];
+    u16 f28;          /* 0x28 */
+    u16 f2A;          /* 0x2A */
+    void * f2C;       /* 0x2C */
+    u8 pad30[4];
+    EnemyRec *data;             /* 0x34: kind record */
+    void * f38;       /* 0x38 */
+    void * f3C;       /* 0x3C */
+    u8 pad40[0xa];
+    s16 f4A;          /* 0x4A */
+    s32 f4C;          /* 0x4C */
+    s16 f50;          /* 0x50 */
+    u8 pad52[2];
+    u8 f54;           /* 0x54 */
+    u8 f55;           /* 0x55 */
+    u8 f56;           /* 0x56 */
+    u8 f57;           /* 0x57 */
+    u32 f58;          /* 0x58 */
+    u8 pad5C[2];
+    s16 f5E;          /* 0x5E */
+    s16 f60;          /* 0x60 */
+    u8 pad62[2];
+    u8 f64;           /* 0x64 */
+    u8 f65;           /* 0x65 */
+    u16 f66;          /* 0x66 */
+    u16 f68;          /* 0x68 */
+    u8 pad6A[2];
+    u32 f6C;          /* 0x6C */
+    u32 f70;          /* 0x70 */
+    u32 f74;          /* 0x74 */
+    u8 pad78[4];
+    s16 f7C;          /* 0x7C */
+    u16 f7E;          /* 0x7E */
+    s16 f80;          /* 0x80 */
+    u8 pad82[2];
+    s16 f84;          /* 0x84 */
+    u16 f86;          /* 0x86 */
+    u32 f88;          /* 0x88 */
+    u32 f8C;          /* 0x8C */
+    u16 f90;          /* 0x90 */
+    u8 pad92[0x1c];
+    u16 fAE;          /* 0xAE */
+    u16 fB0;          /* 0xB0 */
+    u16 fB2;          /* 0xB2 */
+    u8 padB4[2];
+    u16 fB6;          /* 0xB6 */
+    u16 fB8;          /* 0xB8 */
+    u8 padBA[6];
+} EnemyObj;
+
 /* An object that moves on the map (the player, enemies, ...). Only the fields used so far. */
 typedef struct Actor {
     s32 x, y, z;                 /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */

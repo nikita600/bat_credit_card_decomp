@@ -58,3 +58,4 @@ Unverifiable GTE code (text_a1/a2, func_8002A160) is converted last, with the ma
   assume more aliasing and changes two functions.)
 - `Particle` (0x2C bytes) covers the particle update / init / pool code of overlay2: particles.c, particlekinds.c, particlepool.c (-Os code
   changed in 32 functions by the store merging of adjacent halfwords; harmless, they are not verified by difftest yet).
+- `EnemyObj` (0xC0 bytes, fields named by offset except x/y/z and `data`) and `EnemyRec` (the 0x24 byte spawn record behind a world object, `EnemyObj.data`) cover enemies.c (353 -> 17 raw accesses). It is NOT an `Actor`: the first 0x30 bytes match, 0x34 is a pointer here. `EnemyRecordTable` records (210 bytes, `rec` in some functions) are a third type, not done. Lesson: a field read as `u16` but declared `s16` changes `lhu` to `lh`; harmless for compares with small positive constants, check the `-O1` diff of `tools/rewrite_check.py` for anything else.
