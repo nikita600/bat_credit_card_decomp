@@ -2,6 +2,7 @@
 /* MAIN 0x8002BC98-0x8002C56C: hypothetical source file core/main.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 /* Classes of GameState (bit n set = state n). Everything else (9, 10, 11, 16 and values above 17) is
  * the "default" class. The original uses a jump table; a mask test keeps the code inside the slot. */
@@ -11,22 +12,8 @@
 
 #define STATES_LOAD   ((1u << 0) | (1u << 2) | (1u << 3) | (1u << 7) | (1u << 8) | (1u << 14)) /* overlay 0 runs */
 
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
-
-typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
-
-typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
-
-typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
-
 /* ---- thin wrappers and a few more small functions ---- */
 extern char ConfigFileName[];        /* config file name */
-
-/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
-typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
-
-typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
 
 extern u16 PadButtons[];         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
 
@@ -39,6 +26,7 @@ extern PolyG4 LoadingBarPrim;
 
 /* Initialises the overlay area, waits until the loading progress of the scene object reaches 5
  * (feeding the loader in the meantime) and finishes the scene setup. */
+
 // 0x8002BC98
 void FinishSceneSetup(void)
 {

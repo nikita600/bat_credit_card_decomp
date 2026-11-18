@@ -2,26 +2,9 @@
 /* MAIN 0x8004E7B4-0x8004E930: hypothetical source file core/asset.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
-
-/* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
-typedef struct AssetRec8 {
-    u32 data;
-    u32 unk4;
-} AssetRec8;
-
-extern AssetRec8 NChunkTable[];
-
-/* Singly linked list node and a cursor over it (head at +0, current at +8). */
-typedef struct LNode { struct LNode *next; } LNode;
-
-typedef struct LCursor {
-    LNode *head;
-    u32 unk4;
-    LNode *cur;
-    u32 unkC;
-} LCursor;
 
 extern u16 D_80069F94;           /* line being written */
 

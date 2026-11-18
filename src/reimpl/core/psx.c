@@ -2,38 +2,7 @@
 /* MAIN 0x8002D27C-0x8002DD94: hypothetical source file core/psx.c (likely; extent and name are ours) */
 
 #include "game.h"
-
-/* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
-typedef struct AssetRec8 {
-    u32 data;
-    u32 unk4;
-} AssetRec8;
-
-extern AssetRec8 NChunkTable[];
-
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
-
-typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
-
-typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
-
-typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
-
-/* Singly linked list node and a cursor over it (head at +0, current at +8). */
-typedef struct LNode { struct LNode *next; } LNode;
-
-typedef struct LCursor {
-    LNode *head;
-    u32 unk4;
-    LNode *cur;
-    u32 unkC;
-} LCursor;
-
-/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
-typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
-
-typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
+#include "reimpl_common.h"
 
 /* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
  * the function OverlayAddressTable (TODO: name, it is a table). */
@@ -97,6 +66,7 @@ void SetFogNearFar(int near, int far, int scr);
 /* Ends the frame: waits for the drawing, shows the buffer that was drawn into, draws its ordering tables, clears
  * the ones of the other buffer, swaps the two and starts the next frame in the new draw buffer (primitive pool
  * of its slot 4); keeps the highest primitive count of a frame in MaxPrimitiveCount and the last one in LastFramePrimCount. */
+
 // 0x8002D27C
 void EndFrame(void)
 {

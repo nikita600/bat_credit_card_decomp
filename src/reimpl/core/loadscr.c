@@ -2,30 +2,14 @@
 /* MAIN 0x8004C5B0-0x8004CE88: hypothetical source file core/loadscr.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 /* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
 #define DRAWBUF(i) ((Rect *)((u8 *)DrawBufferRects + (i) * 0xB8))
 
-/* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
-typedef struct AssetRec8 {
-    u32 data;
-    u32 unk4;
-} AssetRec8;
-
-extern AssetRec8 NChunkTable[];
-
-/* Singly linked list node and a cursor over it (head at +0, current at +8). */
-typedef struct LNode { struct LNode *next; } LNode;
-
-typedef struct LCursor {
-    LNode *head;
-    u32 unk4;
-    LNode *cur;
-    u32 unkC;
-} LCursor;
-
 /* Returns which of the two draw buffers DrawBufferRects[] is the one to draw into: the two display rectangles
  * must share their y and lie side by side, anything else is fatal. */
+
 // 0x8004C5B0
 int GetDrawBufferIndex(void)
 {

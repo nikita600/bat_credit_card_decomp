@@ -2,24 +2,11 @@
 /* MAIN 0x8004A0C8-0x8004B7B4: hypothetical source file core/screenfx.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 #define FX_FAIL(line) CORE_ASSERT_FAIL(AssertFormatNl, AssertFormat, ScreenfxSourceName, line)
 
 extern u16 TransitionRunning, TransitionStarted, GradientEffectFlags;
-
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
-
-typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
-
-typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
-
-typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
-
-/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
-typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
-
-typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
 
 /* The texture the picture is read from (found by GetTextureOffset(6)): the UV corners are at +0x30. */
 typedef struct TransTex {
@@ -44,6 +31,7 @@ static inline __attribute__((always_inline)) u8 fx_shade(u32 phase, int scale)
 }
 
 /* Draws a black rectangle from (x0, y0) to (x1, y1), both corners included. */
+
 // 0x8004A0C8
 void DrawBlackRect(int x0, int y0, int x1, int y1)
 {

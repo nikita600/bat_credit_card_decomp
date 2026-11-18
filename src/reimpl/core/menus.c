@@ -2,22 +2,9 @@
 /* MAIN 0x8003E5BC-0x8003EE5C: hypothetical source file core/menus.c (likely; extent and name are ours) */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 #define MENUS_MAX_DEPTH 6
-
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
-
-typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
-
-typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
-
-typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
-
-/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
-typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
-
-typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
 
 /* Field `off` of the object `o` as type T (the structure is not known yet). */
 #define FLD(o, off, T) (*(T *)((u8 *)(o) + (off)))

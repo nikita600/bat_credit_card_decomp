@@ -2,20 +2,7 @@
 /* MAIN 0x8004D958-0x8004E7B4: hypothetical source file core/vram.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
-
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
-
-typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
-
-typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
-
-typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
-
-/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
-typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
-
-typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
+#include "reimpl_common.h"
 
 /* ---- debug console state ---- */
 typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
@@ -59,6 +46,7 @@ int GetTPage(int tp, int abr, int x, int y);
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 
 /* Resets the font cache: all 64x32 cells empty, rectangle cleared, no buffer. */
+
 // 0x8004D958
 void ResetVramMap(void)
 {

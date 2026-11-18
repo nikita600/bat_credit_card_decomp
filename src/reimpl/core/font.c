@@ -2,6 +2,7 @@
 /* MAIN 0x8003D4D8-0x8003E5BC: hypothetical source file core/font.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 extern u8 ColourScale;            /* packed: (value >> 1) + 0x60 */
 
@@ -12,24 +13,6 @@ extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
 extern u32 CurrentFontWindow;
 
 extern u16 D_80069F0C;
-
-/* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
-typedef struct AssetRec8 {
-    u32 data;
-    u32 unk4;
-} AssetRec8;
-
-extern AssetRec8 NChunkTable[];
-
-/* Singly linked list node and a cursor over it (head at +0, current at +8). */
-typedef struct LNode { struct LNode *next; } LNode;
-
-typedef struct LCursor {
-    LNode *head;
-    u32 unk4;
-    LNode *cur;
-    u32 unkC;
-} LCursor;
 
 /* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
  * stored in its bytes 0, 1, 4 and 9. */

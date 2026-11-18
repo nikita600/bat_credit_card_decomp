@@ -2,22 +2,9 @@
 /* MAIN 0x8004CFC8-0x8004D958: hypothetical source file core/debug.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "reimpl_common.h"
 
 extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
-
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
-
-typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
-
-typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
-
-typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
-
-/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
-typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
-
-typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
 
 /* ---- debug console state ---- */
 typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
@@ -64,6 +51,7 @@ u32 DebugPutChar(u32 col, u32 ch);
 extern u8 DigitChars[][4];       /* digit characters, one per 4 byte entry (low byte) */
 
 /* Clears the console: no hooks, empty lines, character output function installed. */
+
 // 0x8004CFC8
 void ResetDebugConsole(void)
 {

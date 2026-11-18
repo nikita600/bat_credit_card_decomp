@@ -2,6 +2,7 @@
 /* OVL4 0x8001E1C4-0x8001F73C: hypothetical source file overlay4/nostalga.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "sound_types.h"
 
 typedef struct NostObj {
     s32 x;                       /* 0x00 */
@@ -106,10 +107,11 @@ void *AllocSlotList(void);                  /* allocates an empty slot list */
 
 void FreeSlotList(void *list);             /* gives all slots back and frees the list */
 
-void PlaySoundFlat(int sound);              /* plays a sound flat */
+              /* plays a sound flat */
 
 /* Two objects hit each other: `a` gets state 0x1F (hit), `b` gets state 5 (spent); the old states are pushed.
  * Objects that are already dying (states 5, 0x1F, 0x20, 0x21) are ignored. */
+
 // 0x8001E1C4
 void ResolveHit(NostSlot *a, NostSlot *b)
 {
