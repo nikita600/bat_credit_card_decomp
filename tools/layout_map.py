@@ -103,4 +103,5 @@ def main():
     print('\n%d rows, %d problems, %d functions without a row (see --uncovered)' % (len(rows), bad, len(unc)))
 
 
-main()
+if __name__ == '__main__':
+    main()

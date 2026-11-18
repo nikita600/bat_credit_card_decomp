@@ -19,76 +19,82 @@ To mark functions as tested, edit `docs/port_verified.txt` (`@<c file>` or one f
 
 | C file | status | funcs | verified | untested functions |
 |---|---|---:|---:|---|
-| core_RayCone | verified | 6 | 6 |  |
-| core_fileio | verified | 1 | 1 |  |
-| core_fileiocd | verified | 1 | 1 |  |
-| core_ifffile | verified | 1 | 1 |  |
-| core_ilist | verified | 1 | 1 |  |
-| core_loadscr | verified | 3 | 3 |  |
-| core_main | verified | 2 | 2 |  |
-| core_map | verified | 35 | 35 |  |
-| core_mcdfile | verified | 1 | 1 |  |
-| core_menus | verified | 2 | 2 |  |
-| core_models | verified | 10 | 10 |  |
-| core_movie | verified | 1 | 1 |  |
-| core_overlay | verified | 1 | 1 |  |
-| core_psx | verified | 1 | 1 |  |
-| core_screenfx | verified | 1 | 1 |  |
-| core_sfx | verified | 3 | 3 |  |
-| core_strings | verified | 2 | 2 |  |
-| core_textures | verified | 14 | 14 |  |
-| exe_small | verified | 98 | 98 |  |
-| exe_stubs | verified | 15 | 15 |  |
-| mocap_bsf_bmc | verified | 1 | 1 |  |
-| mocap_mocap | verified | 1 | 1 |  |
-| ovl1_frontend | verified | 11 | 11 |  |
-| ovl1_frontend_b | verified | 43 | 43 |  |
-| ovl1_text_80093A04 | verified | 17 | 17 |  |
-| ovl1_text_80094E28 | partial | 15 | 14 | AverageColourBytes |
-| ovl1_text_800960A0 | verified | 4 | 4 |  |
-| ovl2_batcomp | verified | 1 | 1 |  |
-| ovl2_cameras | verified | 1 | 1 |  |
-| ovl2_clues | verified | 2 | 2 |  |
-| ovl2_enemies | verified | 109 | 109 |  |
-| ovl2_gamep1 | verified | 14 | 14 |  |
-| ovl2_player | verified | 117 | 117 |  |
-| ovl2_text_8008FEA4 | verified | 36 | 36 |  |
-| ovl2_text_8009B620 | partial | 164 | 87 | ClearScriptFlags, ClearScriptVars, CompareScriptValues, CopyGameProgress, DrawActorHud, DrawGadgetCarousel ... (77) |
-| ovl2_text_800A6388 | verified | 23 | 23 |  |
-| ovl2_text_800A73C8 | verified | 70 | 70 |  |
-| ovl2_text_800B2F4C | converted | 139 | 0 | AddPlayerStatusEffect, AddStatusEffect, AllocActorParticle, AllocLightFlash, AppendByteToBuffer, ApplyHitRecord ... (139) |
-| ovl2_text_800BED5C | verified | 33 | 33 |  |
-| ovl2_text_800C0530 | verified | 36 | 36 |  |
-| ovl2_text_800C604C | converted | 135 | 0 | AddGraphNeighbour, AddTrailSegment, AgeParticleChain, AllocParticle, AllocTrailBuffer, ApplyAreaDamage ... (135) |
-| ovl2_vehicle | verified | 58 | 58 |  |
-| ovl3_stub | verified | 2 | 2 |  |
-| ovl4_nostalga | verified | 14 | 14 |  |
-| ovl5_batcomp2 | verified | 73 | 73 |  |
-| ovl6_saveload | verified | 36 | 36 |  |
-| text_80026DAC | partial | 31 | 30 | BlendMatrices |
-| text_80028E08 | partial | 11 | 10 | MultiplyMatricesGte |
-| text_8002A160 | partial | 17 | 15 | DrawPerspectiveSprite, DrawRotatedTexturedQuad |
-| text_8002BFC0 | verified | 16 | 16 |  |
-| text_8002CBE0 | verified | 17 | 17 |  |
-| text_8002DBF0 | verified | 24 | 24 |  |
-| text_80031BF0 | verified | 131 | 131 |  |
-| text_8003B1C0 | verified | 17 | 17 |  |
-| text_8003C134 | verified | 1 | 1 |  |
-| text_8003D458 | verified | 25 | 25 |  |
-| text_8003EC60 | verified | 17 | 17 |  |
-| text_8003FF00 | verified | 126 | 126 |  |
-| text_800460DC | verified | 2 | 2 |  |
-| text_8004A0C8 | verified | 5 | 5 |  |
-| text_8004B170 | verified | 8 | 8 |  |
-| text_8004BAE4 | verified | 11 | 11 |  |
-| text_8004CDCC | verified | 1 | 1 |  |
-| text_8004CFC8 | verified | 32 | 32 |  |
-| text_8004EB68 | verified | 1 | 1 |  |
-| text_8004ED40 | verified | 26 | 26 |  |
-| text_80050244 | verified | 1 | 1 |  |
-| text_8005030C | verified | 15 | 15 |  |
-| text_a1 | converted | 21 | 0 | AdvancePrimPointer, ClassifyScreenPoint, DispatchSubdivision, FillPolyTextureCoords, GetMinMaxZ, GetPolyUv ... (21) |
-| text_a2 | converted | 4 | 0 | SkinMocapVertices, SubdividePolyB, SubdividePolyC, SubdividePolyD |
+| RayCone | verified | 7 | 7 |  |
+| actorfx | converted | 28 | 0 | AddPlayerStatusEffect, AllocActorParticle, BouncingThrownObjectState, BouncingThrownObjectState2, DrainBeamState, DrawActorParticles ... (28) |
+| actorrec | verified | 12 | 12 |  |
+| asset | verified | 7 | 7 |  |
+| batcomp | verified | 37 | 37 |  |
+| batcomp2 | verified | 73 | 73 |  |
+| boss_ai | converted | 8 | 0 | CountPlayerPush, EnemyAiHub, FindNearestEnemy, GetBossObject, GetScaledEnemyHealth, MarkEnemyInRound2 ... (8) |
+| bsf_bmc | verified | 1 | 1 |  |
+| cameras | verified | 33 | 33 |  |
+| cape | converted | 14 | 0 | AttachToParent, BuildCapeMesh, ClearObjectVertexCache, ClothHelperState, CopyParentPlacement, DetachFromParent ... (14) |
+| cdaudio | verified | 26 | 26 |  |
+| channels | verified | 16 | 16 |  |
+| clues | partial | 6 | 2 | ChangeEventCounter, ChangeEventRecordCounter, EmptyOvl2Function, MapEventIdToIndex |
+| damage | converted | 11 | 0 | ApplyAreaDamage, ApplyHit, BuildCollisionBox, ComputeDamageFalloff, FindEnemyNearPoint, FindObjectByBodyCapsules ... (11) |
+| debug | verified | 19 | 19 |  |
+| effects | verified | 13 | 13 |  |
+| enemies | verified | 109 | 109 |  |
+| enemies2 | converted | 14 | 0 | CleanupBossHelper, CreateEnemyBlock, EndEnemyAttackReady, EnemyHitState, GetBossCounter, GetBossValue ... (14) |
+| enemyqueries | converted | 21 | 0 | ClampEnemyCounter, FindNearestOtherEnemy, GetEnemyActivityFlag, GetEnemyCounter, GetEnemyRecordValue, GetSlotObjectFlag5A ... (21) |
+| enemyscript | converted | 11 | 0 | EnemyRecordExists, InitRingEntries, InitRingEntry, ScriptBranchEnemyTest, ScriptEnemyActivityAdd, ScriptEnemyActivitySet ... (11) |
+| events | verified | 33 | 33 |  |
+| fileio | verified | 1 | 1 |  |
+| fileiocd | verified | 9 | 9 |  |
+| font | verified | 21 | 21 |  |
+| frontend | verified | 68 | 68 |  |
+| gadgetmenu | partial | 50 | 49 | DrawGadgetCarousel |
+| gamep1 | verified | 37 | 37 |  |
+| hud | partial | 30 | 29 | DrawActorHud |
+| ifffile | verified | 1 | 1 |  |
+| ilist | verified | 3 | 3 |  |
+| loadscr | verified | 5 | 5 |  |
+| logos | verified | 7 | 7 |  |
+| main | verified | 12 | 12 |  |
+| map | verified | 67 | 67 |  |
+| mapquery | verified | 14 | 14 |  |
+| maths | verified | 20 | 20 |  |
+| mcdfile | verified | 10 | 10 |  |
+| memory | verified | 18 | 18 |  |
+| menus | verified | 18 | 18 |  |
+| misc | verified | 4 | 4 |  |
+| mission | partial | 21 | 8 | CopyGameProgress, DrawGameStateDebugLine, IsInMissionProgressWindow, ResetGameProgress, ResetLevelMissionVars, ScriptEnterState7 ... (13) |
+| mocap | partial | 52 | 50 | BlendMatrices, MultiplyMatricesGte |
+| models | verified | 27 | 27 |  |
+| movie | verified | 15 | 15 |  |
+| music | verified | 30 | 30 |  |
+| music_sm | verified | 25 | 25 |  |
+| nostalga | verified | 14 | 14 |  |
+| objhelp | converted | 16 | 0 | AppendByteToBuffer, CollectDoorDirections, CreateHelperObject, DecrementObjectHitTimer, FindByteInBuffer, FindNearestVisibleObject ... (16) |
+| objstate | verified | 78 | 78 |  |
+| overlay | verified | 1 | 1 |  |
+| pad | verified | 21 | 21 |  |
+| particles | converted | 33 | 0 | CopyParticleColour, DecrementEffectCounter, GetEffectCounter, InitParticleAngle, IsSlotKindListed, ParticleAnimatedSprite ... (33) |
+| particles2 | converted | 67 | 0 | AddTrailSegment, AgeParticleChain, AllocParticle, AllocTrailBuffer, BreakModelIntoDebris, BreakObjectIntoDebris ... (67) |
+| pickups | converted | 24 | 0 | AddStatusEffect, ApplyHitRecord, ApplyPickupToPlayer, ClampObjectHeight, CreatePickupObject, FallingPickupState ... (24) |
+| plasma2 | partial | 15 | 14 | AverageColourBytes |
+| player | verified | 153 | 153 |  |
+| prims | partial | 17 | 15 | DrawPerspectiveSprite, DrawRotatedTexturedQuad |
+| progress | converted | 8 | 0 | DrawMapEffects, DrawScrollingBackground, DrawSkyScenery, IsNoButtonHeld, LoadGameProgress, SaveGameProgress ... (8) |
+| psx | verified | 13 | 13 |  |
+| render | partial | 25 | 1 | AdvancePrimPointer, ClassifyScreenPoint, DispatchSubdivision, FillPolyTextureCoords, GetMinMaxZ, GetPolyUv ... (24) |
+| saveload | verified | 36 | 36 |  |
+| screenfx | verified | 18 | 18 |  |
+| script | partial | 55 | 1 | ClearScriptFlags, ClearScriptVars, CompareScriptValues, GetLevelMissionState, JumpToScriptLine, ResolveAnimPower ... (54) |
+| sfx | verified | 8 | 8 |  |
+| skin | converted | 1 | 0 | SkinMocapVertices |
+| slots | verified | 19 | 19 |  |
+| soundreq | verified | 24 | 24 |  |
+| spu | verified | 17 | 17 |  |
+| strings | verified | 22 | 22 |  |
+| stub | verified | 2 | 2 |  |
+| textures | verified | 18 | 18 |  |
+| triggers_lights | converted | 20 | 0 | AllocLightFlash, BlendGlobalLights, ClearLightFlashes, FireTrigger, FireTriggerPair, GetPlayerIfInHitBox ... (20) |
+| unpack | verified | 5 | 5 |  |
+| vehicle | verified | 96 | 96 |  |
+| vram | verified | 21 | 21 |  |
+| worldgraph | converted | 3 | 0 | AddGraphNeighbour, InitWorldAfterLoad, MakeNodeGraphSymmetric |
 
 ## Progress per module
 

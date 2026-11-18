@@ -1,0 +1,46 @@
+/* cflags: -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf -fno-ipa-pure-const */
+/* MAIN 0x8004CE88-0x8004CFC8: hypothetical source file core/overlay.c (anchored by an assert string; extent and name are ours) */
+
+#include "game.h"
+
+/* Makes `desc` the active overlay: the previous one is told to exit and marked unloaded, the new one is
+ * loaded from disc, the caches are flushed and its init callback runs. Loading the overlay that is
+ * already active does nothing. */
+// 0x8004CE88
+int LoadOverlay(OverlayDesc *desc)
+{
+    AssetEntry *request = desc->request;
+    OverlayDesc *current = CurrentOverlay;
+
+    if (current != NULL) {
+        if (current->id == desc->id) {
+            return 0;
+        }
+        current->exit();
+        {
+            AssetEntry *old = CurrentOverlay->request;
+            u16 flags = old->flags;
+
+            CurrentOverlay = NULL;
+            old->flags = flags & 0xFFFE;
+        }
+    }
+
+    request->buffer = desc->address;
+    if (LoadAsset(request) != 0) {
+        AddDebugMessage(DebugAssertTitle);
+        AddDebugMessageByKind(DebugFileLineFormat, 1, OverlaySourceName, 0x55, 0);
+        printf(DebugLineFormat, DebugAssertTitle);
+        printf(AssertFormat2, DebugFileLineFormat, OverlaySourceName, 0x55);
+        HaltProgram();
+    }
+
+    DrawSync(0);
+    EnterCriticalSection();
+    FlushCache();
+    ExitCriticalSection();
+
+    desc->init();
+    CurrentOverlay = desc;
+    return 0;
+}

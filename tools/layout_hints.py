@@ -98,14 +98,15 @@ def main():
     shared = {x: bridges(u) for x, u in users.items() if len(u) > a.max_refs}
     # rodata = symbol below the first code address of the module
     code_lo = min(f['addr'] for f in allf.values() if f['mod'] == a.mod)
-    head_lo = min(int(m[1], 16) for m in (re.search(r'/\*\s*[0-9A-F]+\s+([0-9A-F]{8})\s', l)
-                                          for l in open(glob.glob('asm/%s/data/*head*.s' % a.mod)[0], encoding='utf8')) if m)
+    ro_addrs = [int(m[1], 16) for f in glob.glob('asm/%s/data/*head*.s' % a.mod) + glob.glob('asm/%s/data/rodata_game*.s' % a.mod)
+                for m in (re.search(r'/\*\s*[0-9A-F]+\s+([0-9A-F]{8})\s', l) for l in open(f, encoding='utf8')) if m]
+    head_lo, head_hi = min(ro_addrs), max(ro_addrs)
     idx = {f['name']: i for i, f in enumerate(funcs)}
     edges = [(min(i, idx[c]), max(i, idx[c])) for i, f in enumerate(funcs) for c in f['calls']
              if c in idx and idx[c] != i and abs(idx[c] - i) <= a.window]
 
     def ro_of(i):
-        r = [syms[x] for x in refs[i] if head_lo <= syms[x] < code_lo]
+        r = [syms[x] for x in refs[i] if head_lo <= syms[x] <= head_hi]
         return (min(r), max(r)) if r else None
 
     print('%d functions, %d private, %d shared symbols' % (len(funcs), len(private), len(shared)))

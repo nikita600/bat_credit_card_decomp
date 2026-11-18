@@ -149,9 +149,9 @@ def main():
         rel = os.path.relpath(path, ROOT).replace('\\', '/')
         txt = read(path)
         fmod = None
-        mm = re.match(r'src/reimpl/(ovl\d)/', rel)
+        mm = re.match(r'src/reimpl/overlay(\d)/', rel)
         if mm:
-            fmod = mm.group(1)
+            fmod = 'ovl' + mm.group(1)
         elif rel.startswith('src/reimpl/'):
             fmod = 'main'
         elif rel.startswith('include/'):

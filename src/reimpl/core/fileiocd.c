@@ -1,0 +1,271 @@
+/* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
+/* MAIN 0x8004FC18-0x800502D8: hypothetical source file core/fileiocd.c (anchored by an assert string; extent and name are ours) */
+
+#include "game.h"
+
+extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
+
+extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
+
+/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
+typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
+
+typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
+
+typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
+
+typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
+
+/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
+typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
+
+typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
+
+extern u16 D_8006A154;
+
+extern char D_80024D74[], D_8006A000[];
+
+extern u32 D_80069FEC, D_80069FD8, D_80069FDC, D_80069FE0;
+
+extern u16 D_80069FE4;
+
+extern AssetEntry *D_80069FF0;
+
+extern char D_80024D84[], D_80024DA4[], D_80024DC4[], D_80024DE8[], D_80024DF4[], D_80024E1C[];
+
+extern u8 CdRetryCounter;            /* retry counter of the CD loader (gp) */
+
+extern u8 CdSyncResult[];          /* result byte of CdSync / CdReadSync */
+
+extern u16 D_80069FAC;
+
+#define CD_RETRY_LIMIT 8
+
+// 0x8004FC18
+void InitCdLoader(void)
+{
+    CdLoadState = 4;
+    CdInit();
+    CdSetDebug(0);
+}
+
+// 0x8004FC48
+int IsCdAvailable(void)
+{
+    return 1;
+}
+
+/* Looks up the entry's file on the disc (up to 3 tries) and stores its position and size. Returns 1 when the
+ * position is known. */
+// 0x8004FC50
+int SearchAssetOnCd(AssetEntry *entry)
+{
+    u8 name[0x40];
+    u8 file[0x20];             /* CdlFILE: position (4), size (4), name */
+    int found = 0;
+    int tries;
+
+    if (entry->flags & 2) {
+        return 1;
+    }
+    sprintf((char *)name, LoadMessageFormat, entry->id);
+    for (tries = 0; tries < 3; tries++) {
+        if (CdSearchFile(file, (char *)name) != 0) {
+            entry->pos[0] = file[0];
+            entry->pos[1] = file[1];
+            entry->pos[2] = file[2];
+            entry->pos[3] = file[3];
+            found = 1;
+            entry->flags |= 2;
+            entry->size = *(u32 *)(file + 4);
+            break;
+        }
+    }
+    if (AssetDebugFlags & 1) {
+        DebugPrintf((u32)(found ? D_8006A000 : D_80024D74), (u32)name);
+    }
+    return found;
+}
+
+/* CD loader state machine, one step per call: 0 = start seeking to CdLoadPos, 1 = wait for the seek, 2 = start
+ * reading, 3 = wait for the read, 4 = idle/finished. Returns 1 while the loader is busy and 0 once the transfer is
+ * done (or the loader was idle). Failing steps are retried; too many retries restart the CD library. Does nothing
+ * (returns 1) while the checksum byte of GetRandomNumber does not exceed D_80069FAC. */
+// 0x8004FD58
+u16 LoadAssetFromCd(void)
+{
+    int busy = 1;
+    int status;
+
+    if (!(D_80069FAC < (GetRandomNumber() & 0xFF))) {
+        return 1;
+    }
+    switch (CdLoadState) {
+    case 0:
+        if (CdControl(0x15, CdLoadPos, 0) != 0) {
+            CdLoadState = 1;
+            CdRetryCounter = 0;
+        } else {
+            CdRetryCounter = CdRetryCounter + 1;
+            printf(D_80024D84, CdRetryCounter);
+        }
+        break;
+    case 1:
+        CdSync(1, CdSyncResult);
+        status = CdSyncResult[0];
+        if (status == 5) {
+            CdLoadState = 0;
+            CdRetryCounter = CdRetryCounter + 1;
+            printf(D_80024DA4, CdRetryCounter);
+        } else if (status == 2) {
+            if (CdRead(CdLoadSectors, CdLoadDest, 0x80) > 0) {
+                CdLoadState = 3;
+            } else {
+                CdLoadState = status;
+            }
+        }
+        break;
+    case 2:
+        if (CdRead(CdLoadSectors, CdLoadDest, 0x80) > 0) {
+            CdRetryCounter = 0;
+            CdLoadState = 3;
+        } else {
+            CdRetryCounter = CdRetryCounter + 1;
+            if (CdRetryCounter >= 6) {
+                CdLoadState = 0;
+                printf(D_80024DC4, CdRetryCounter);
+            }
+        }
+        break;
+    case 3:
+        status = CdReadSync(1, CdSyncResult);
+        if (status == 0) {
+            CdSync(1, CdSyncResult);
+            if (CdSyncResult[0] == 5) {
+                status = -1;
+            } else if (CdSyncResult[0] == 2) {
+                CdLoadState = 4;
+                CdRetryCounter = 0;
+                busy = 0;
+                if (AssetDebugFlags & 1) {
+                    DebugPrintf((u32)D_80024DE8);
+                }
+            }
+        }
+        if (status == -1) {
+            CdLoadState = 0;
+            CdRetryCounter = CdRetryCounter + 1;
+            printf(D_80024DF4, CdRetryCounter);
+        }
+        break;
+    case 4:
+        busy = 0;
+        break;
+    default:
+        break;
+    }
+    if (CdLoadState != 4 && CdRetryCounter >= CD_RETRY_LIMIT) {
+        CdFlush();
+        CdLoadState = 0;
+        CdRetryCounter = 0;
+        printf(D_80024E1C, 0);
+    }
+    return busy;
+}
+
+/* Starts reading `sectors` sectors of the entry's file from sector `start` into `dest`. Returns 3 when the CD loader
+ * is busy, 1 when the file is not on the disc, 0 when the transfer was started. */
+// 0x8004FFD8
+int StartAssetRead(u32 key, u32 dest, int start, int sectors)
+{
+    AssetEntry *entry = (AssetEntry *)key;
+
+    if (CdLoadState != 4) {
+        return 3;
+    }
+    if ((u16)SearchAssetOnCd(entry) == 0) {
+        return 1;
+    }
+    D_80069FEC = start;
+    D_80069FF0 = entry;
+    CdIntToPos(CdPosToInt(entry->pos) + start, CdLoadPos);
+    CdLoadSectors = sectors;
+    CdLoadDest = dest;
+    CdLoadState = 0;
+    D_80069FEC = D_80069FEC + sectors;
+    LoadAssetFromCd();
+    return 0;
+}
+
+// 0x80050094
+int AssetNoOp(void)
+{
+    return 0;
+}
+
+// 0x800500A8
+int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b)
+{
+    int result = StartAssetRead((u32)entry, buffer, a, b);
+
+    if (result == 0) {
+        while ((u16)LoadAssetFromCd() != 0) {
+            VSync(0);
+        }
+    }
+    return result;
+}
+
+/* Starts loading an asset from the CD. Returns 0 when the load was started or the asset is already loaded,
+ * 1 when the asset cannot be found. The buffer is allocated (rounded up to whole 2048 byte sectors) if the
+ * entry has none; running out of memory is fatal. */
+// 0x800500FC
+int BeginLoadAsset(AssetEntry *entry)
+{
+    u32 sectors;
+
+    if (entry->flags & 1) {
+        return 0;
+    }
+    if ((u16)SearchAssetOnCd(entry) == 0) {
+        return 1;
+    }
+
+    if (entry->buffer == 0) {
+        entry->buffer = (u32)AllocMemory(((entry->size + 0x7FF) >> 11) << 11);
+        if (entry->buffer == 0) {
+            CORE_ASSERT_FAIL(AssertFormatNl2, AssertFormat5, FileioCdSourceName, 0x19D);
+        }
+    }
+
+    CdLoadPos[0] = entry->pos[0];
+    CdLoadPos[1] = entry->pos[1];
+    CdLoadPos[2] = entry->pos[2];
+    CdLoadPos[3] = entry->pos[3];
+    CdLoadState = 0;
+    sectors = (entry->size + 0x7FF) >> 11;
+    CdLoadSectors = sectors;
+    CdLoadDest = entry->buffer;
+    LoadAssetFromCd();
+    return 0;
+}
+
+/* Loads `entry` with BeginLoadAsset; on success waits until the CD loader is idle, marks the entry loaded and
+ * (debug flag 1) prints its name and id. Returns the loader's error (0 = ok). */
+// 0x80050244
+int LoadAsset(AssetEntry *entry)
+{
+    char buf[0x40];
+    int result = BeginLoadAsset(entry);
+
+    if (result == 0) {
+        while (LoadAssetFromCd() != 0) {
+        }
+        entry->flags |= 1;
+        if (AssetDebugFlags & 1) {
+            sprintf(buf, LoadMessageFormat, entry->id);
+            DebugPrintf((u32)D_80024E68, buf, entry->size);
+        }
+    }
+    return result;
+}

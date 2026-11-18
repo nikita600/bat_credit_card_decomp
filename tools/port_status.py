@@ -6,7 +6,7 @@ Reads the local splat output (asm/<module>/*.s, not in git) and src/reimpl/**/*.
 
   python tools/port_status.py                 progress per module / source file
   python tools/port_status.py --next 8        suggest the next batch (all modules)
-  python tools/port_status.py --next 8 --module main --file core_map
+  python tools/port_status.py --next 8 --module main --file map
   python tools/port_status.py --tracker       regenerate docs/port_tracker.md (verified list: docs/port_verified.txt)
 """
 import argparse, collections, glob, os, re

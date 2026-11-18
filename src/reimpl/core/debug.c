@@ -1,0 +1,416 @@
+/* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const -fno-strict-aliasing -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
+/* MAIN 0x8004CFC8-0x8004D958: hypothetical source file core/debug.c (guess; extent and name are ours) - name is a guess */
+
+#include "game.h"
+
+extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
+
+/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
+typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;
+
+typedef struct SizeHolder { u32 unk0; SizeTable *table; } SizeHolder;
+
+typedef struct ObjMid { u8 pad00[0x228]; SizeHolder *holder; } ObjMid;
+
+typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
+
+/* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
+typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
+
+typedef struct ScrollOut { u8 pad00[4]; s16 delta; } ScrollOut;
+
+/* ---- debug console state ---- */
+typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
+
+typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
+
+typedef void (*HaltHookFn)(void);
+
+typedef void (*PauseHookFn)(void);
+
+#define CON_LINES 64
+
+#define CON_LINE_SIZE 60
+
+extern u8 ConsoleLines[CON_LINES][CON_LINE_SIZE];     /* the text lines */
+
+extern u16 D_80069F94;           /* line being written */
+
+extern u16 D_8006A128;           /* line written last */
+
+extern u16 D_80069F96;           /* number of console flushes */
+
+extern u32 DebugConsoleFlags;           /* bit 0 = console on, bit 1 = hook output on */
+
+extern ConCharFn PrintCharHook;
+
+extern ConOutFn D_8006A12C;
+
+extern HaltHookFn D_8006A130;
+
+extern PauseHookFn D_8006A134;
+
+extern u32 D_8006A138;
+
+extern u32 FontStreamId;           /* font stream id */
+
+extern u8 D_80069F98;
+
+extern s16 FontVramPosition[];         /* [0], [1]: position of the font in VRAM */
+
+extern char D_80024AEC[], D_80024B0C[];
+
+u32 DebugPutChar(u32 col, u32 ch);
+
+/* ---- the printf of the debug console ---- */
+extern u8 DigitChars[][4];       /* digit characters, one per 4 byte entry (low byte) */
+
+/* Clears the console: no hooks, empty lines, character output function installed. */
+// 0x8004CFC8
+void ResetDebugConsole(void)
+{
+    s16 i;
+
+    D_8006A130 = 0;
+    D_8006A134 = 0;
+    D_8006A12C = 0;
+    for (i = 0; i < CON_LINES; i++) {
+        ConsoleLines[i][0] = 0;
+    }
+    D_80069F94 = 0;
+    D_8006A128 = 0;
+    DebugConsoleFlags = 0;
+    PrintCharHook = (ConCharFn)DebugPutChar;
+}
+
+// 0x8004D034
+void SetDebugOutputFunc(u32 fn)
+{
+    PrintCharHook = (ConCharFn)fn;
+}
+
+// 0x8004D040
+void SetDebugFlagWord(u32 a)
+{
+    D_8006A12C = (ConOutFn)a;
+}
+
+// 0x8004D04C
+void SetHaltFunc(u32 a)
+{
+    D_8006A130 = (HaltHookFn)a;
+}
+
+// 0x8004D058
+void SetPauseFunc(u32 a)
+{
+    D_8006A134 = (PauseHookFn)a;
+}
+
+/* Loads the debug font into VRAM (if the rectangle can be reserved) and opens a text stream for the console.
+ * Returns 1 on success. */
+// 0x8004D064
+int InitDebugConsole(void)
+{
+    if ((AllocVramPictureAligned(FontVramPosition, 0x100, 0x80) & 0xFFFF) == 0) {
+        return 0;
+    }
+    FntLoad(FontVramPosition[0], FontVramPosition[1]);
+    FontStreamId = FntOpen(0x10, 0x10, 0x280, 0x100, 0, 0x80);
+    SetDumpFnt(FontStreamId);
+    DrawSync(0);
+    return 1;
+}
+
+/* Sends the last `count` console lines to the output hook, newest first. */
+// 0x8004D0F8
+void SendConsoleLinesToHook(u32 count)
+{
+    u16 line = D_8006A128;
+    u32 n = count;               /* only the low 16 bits are tested, but all of them are counted down */
+
+    D_80069F96++;
+    while ((s16)n > 0) {
+        D_8006A12C(8, (u16)(n - 1), ConsoleLines[(s16)line]);
+        line = (line - 1) & 0x3F;
+        n--;
+    }
+}
+
+// 0x8004D190
+void SetDebugLineIndex(int a)
+{
+    D_8006A128 = a & 0x3F;
+}
+
+// 0x8004D1A0
+int GetDebugMessageIndex(void)
+{
+    return D_80069F94 & 0x3F;
+}
+
+/* Stores `msg` as the next console line (cut to 59 characters) and advances. Does nothing when the console is
+ * off. */
+// 0x8004D1AC
+void AddDebugMessage(u32 msg)
+{
+    if (!(DebugConsoleFlags & 1)) {
+        return;
+    }
+    if (strlen((const char *)msg) < 0x3D) {
+        strcpy((char *)ConsoleLines[(s16)D_80069F94], (const char *)msg);
+    } else {
+        strncpy((char *)ConsoleLines[(s16)D_80069F94], (const char *)msg, 0x3B);
+        ConsoleLines[(s16)D_80069F94][0x3B] = 0;
+    }
+    D_8006A128 = D_80069F94;
+    D_80069F94 = (D_80069F94 + 1) & 0x3F;
+}
+
+/* printf-like message into the console: `kind` is the number of values that follow the format (0..2; the
+ * variants differ in the values handed to sprintf), anything else gives a one character line. */
+// 0x8004D278
+void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
+{
+    char buf[0x40];
+
+    if (!(DebugConsoleFlags & 1)) {
+        return;
+    }
+    switch ((s16)kind) {
+    case 0:
+    case 1:
+    case 2:
+        sprintf(buf, (const char *)fmt, a, b);
+        break;
+    case 3:
+        sprintf(buf, (const char *)fmt, a, b, c);
+        break;
+    default:
+        buf[0] = D_80069F98;
+        break;
+    }
+    AddDebugMessage((u32)buf);
+}
+
+// 0x8004D350
+void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
+{
+    char buf[0x40];
+
+    if (!(DebugConsoleFlags & 1)) {
+        return;
+    }
+    switch ((s16)kind) {
+    case 0:
+    case 1:
+        sprintf(buf, (const char *)fmt, a, b);
+        break;
+    case 2:
+        sprintf(buf, (const char *)fmt, a, b, c);
+        break;
+    default:
+        buf[0] = D_80069F98;
+        break;
+    }
+    AddDebugMessage((u32)buf);
+}
+
+/* Passes `arg` to the output hook (command 0x18) when hook output is on. */
+// 0x8004D40C
+void SendHookCommand(u32 arg)
+{
+    if (DebugConsoleFlags & 2) {
+        D_8006A12C(8, 0x18, (void *)arg);
+    }
+}
+
+// 0x8004D444
+void EmptyDebugFunc2(void)
+{
+}
+
+/* Prints the halt message and calls the halt hook for ever (if there is one). */
+// 0x8004D44C
+void HaltProgram(void)
+{
+    DebugPrintf((u32)D_80024AEC);
+    if (D_8006A130) {
+        for (;;) {
+            D_8006A130();
+        }
+    }
+}
+
+/* Prints the pause message and calls the pause hook (if there is one). */
+// 0x8004D49C
+void DebugPause(void)
+{
+    if (D_8006A134) {
+        DebugPrintf((u32)D_80024B0C);
+        D_8006A134();
+    }
+}
+
+/* Character output of the console: stores `ch` at column `col` of the current line; a line feed or a zero byte
+ * ends the line. Returns the next column. Does nothing when the console is off. */
+// 0x8004D4DC
+u32 DebugPutChar(u32 col, u32 ch)
+{
+    u32 c;
+
+    if (!(DebugConsoleFlags & 1)) {
+        return col;
+    }
+    c = ch & 0xFF;
+    if (c != '\n') {
+        ConsoleLines[(s16)D_80069F94][col] = ch;
+    }
+    if (c == 0 || c == '\n') {
+        D_80069F94 = (D_80069F94 + 1) & 0x3F;
+        return 0;
+    }
+    return col + 1;
+}
+
+/* Character output through putchar: a zero byte becomes a line feed. Returns the next column. */
+// 0x8004D554
+u32 ConsolePutChar(u32 col, u32 ch)
+{
+    ch &= 0xFF;
+    if (ch == 0) {
+        ch = '\n';
+    }
+    putchar(ch);
+    return col + 1;
+}
+
+/* printf-like output through the character hook PrintCharHook (col, ch -> new col); the hook gets a final 0 byte.
+ * Conversions: %c, %s, %d / %i, %u, %x and the long forms %ld %li %lu %lx (every argument is one 32 bit word). The
+ * converter is simple and keeps the quirks of the original: plain %d prints a '-' when bit 15 of the value is set
+ * (and then the magnitude of the 32 bit value), long forms never print a sign, the first digit is not taken from
+ * the digit table and %x divides with 10000 / 16 steps. Does nothing when no hook is installed. */
+// 0x8004D590
+void DebugPrintf(u32 fmt, ...)
+{
+    __builtin_va_list ap;
+    const u8 *p = (const u8 *)fmt;
+    u32 col = 0;
+    u32 digit = 0;
+
+    if (PrintCharHook == 0) {
+        return;
+    }
+    __builtin_va_start(ap, fmt);
+
+    while (*p != 0) {
+        if (*p != '%') {
+            col = PrintCharHook(col, *p);
+            p++;
+            continue;
+        }
+        p++;
+        switch (*p) {
+        case 'c': {
+            u32 a = __builtin_va_arg(ap, u32);
+
+            p++;
+            col = PrintCharHook(col, (u8)a);
+            break;
+        }
+        case 's': {
+            const u8 *s = (const u8 *)__builtin_va_arg(ap, u32);
+            u32 ch;
+
+            p++;
+            ch = *s;
+            while (ch != 0) {
+                col = PrintCharHook(col, ch);
+                s++;
+                ch = *s;
+            }
+            break;
+        }
+        case 'd':
+        case 'i':
+        case 'l':
+        case 'u':
+        case 'x': {
+            u32 base = 10;
+            u32 div;
+            u32 arg;
+            u32 neg = 0;
+            int doAbs = 1;
+
+            if (*p == 'l') {
+                u8 n = p[1];
+
+                div = 1000000000;
+                arg = __builtin_va_arg(ap, u32);
+                if (n == 'i' || n == 'd') {
+                    p++;
+                } else if (n == 'u') {
+                    p++;
+                    doAbs = 0;
+                } else if (n == 'x') {
+                    p++;
+                    base = 16;
+                    doAbs = 0;
+                }
+            } else {
+                u8 spec = *p;
+
+                div = 10000;
+                arg = __builtin_va_arg(ap, u32);
+                if (spec == 'u') {
+                    doAbs = 0;
+                } else if (spec == 'x') {
+                    base = 16;
+                    doAbs = 0;
+                } else {
+                    neg = arg & 0x8000;
+                }
+            }
+            if (doAbs) {
+                arg = (int)arg < 0 ? -arg : arg;
+            }
+            p++;
+
+            if (neg) {
+                col = PrintCharHook(col, '-');
+            }
+            /* skip the leading zeros: find the first non-zero digit (a zero value prints one '0') */
+            for (;;) {
+                digit = arg / div;
+                if ((u16)digit != 0) {
+                    arg -= (u16)digit * div;
+                    div /= base;
+                    break;
+                }
+                div /= base;
+                if (div == 0) {
+                    break;
+                }
+            }
+            col = PrintCharHook(col, (digit + '0') & 0xFF);
+            if (div != 0) {
+                do {
+                    u32 idx;
+
+                    digit = arg / div;
+                    idx = (u16)digit;
+                    col = PrintCharHook(col, DigitChars[idx][0]);
+                    arg -= idx * div;
+                    div /= base;
+                } while (div != 0);
+            }
+            break;
+        }
+        default:
+            col = PrintCharHook(col, '%');
+            break;
+        }
+    }
+    __builtin_va_end(ap);
+    PrintCharHook(col, 0);
+}

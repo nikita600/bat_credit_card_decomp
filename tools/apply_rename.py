@@ -18,7 +18,7 @@ then the module 'ovl?' (overlay code declared in EXE headers). Anything else is 
 
   python3 tools/apply_rename.py              # summary + problems
   python3 tools/apply_rename.py -v           # per file counts
-  python3 tools/apply_rename.py --file src/reimpl/core_map.c   # every occurrence in one file
+  python3 tools/apply_rename.py --file src/reimpl/core/map.c   # every occurrence in one file
   python3 tools/apply_rename.py --only ovl1  # restrict the renames to one module
 Exit status 1 when problems were found.
 """
@@ -41,9 +41,9 @@ def read(path):
 
 
 def module_of(rel):
-    m = re.match(r'src/reimpl/(ovl\d)/', rel)
+    m = re.match(r'src/reimpl/overlay(\d)/', rel)
     if m:
-        return m.group(1)
+        return 'ovl' + m.group(1)
     if rel.startswith('src/reimpl/'):
         return 'main'
     m = re.match(r'include/(ovl\d)\.h$', rel)

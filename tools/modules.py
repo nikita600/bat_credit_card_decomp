@@ -4,8 +4,8 @@ A module is the main EXE ('main') or one overlay ('ovl1'..'ovl6'). Everything th
 load address, size of the file header that is not loaded, ELF / image names, the source directory of the C code,
 and where the build tools put their output.
 
-  main  src/reimpl/*.c        build/main.bin   build/main_reimpl.{bin,ovf,ovf.json}   build/reimpl/<func>.bin
-  ovlN  src/reimpl/ovlN/*.c   build/ovlN.bin   build/ovlN_reimpl.{bin,ovf,ovf.json}   build/reimpl_ovlN/<func>.bin
+  main  src/reimpl/<dir>/*.c  build/main.bin   build/main_reimpl.{bin,ovf,ovf.json}   build/reimpl/<func>.bin
+  ovlN  src/reimpl/overlayN/*.c build/ovlN.bin   build/ovlN_reimpl.{bin,ovf,ovf.json}   build/reimpl_ovlN/<func>.bin
 
 The overlay base comes from config/ovlN.yaml (first `vram:` of the segment list), so there is one place to fix it
 once the base of OVERLAY3/4 is confirmed.
@@ -26,7 +26,7 @@ class Module:
         self.orig = 'build/%s.bin' % name
         self.out = 'build/%s_reimpl' % name            # + .bin / .ovf / .ovf.json
         self.objdir = 'build/reimpl' if self.is_main else 'build/reimpl_%s' % name
-        self.src_glob = 'src/reimpl/*.c' if self.is_main else 'src/reimpl/%s/*.c' % name
+        self.src_glob = 'src/reimpl/{core,mocap}/*.c' if self.is_main else 'src/reimpl/overlay%s/*.c' % name[3:]
         self.symbol_files = ['symbol_addrs.txt'] + ([] if self.is_main else ['symbol_addrs_%s.txt' % name])
         self.hdr = MAIN_HDR if self.is_main else 0
         self.base = MAIN_BASE if self.is_main else self._overlay_base()
@@ -39,6 +39,9 @@ class Module:
         raise SystemExit('config/%s.yaml: no vram: line' % self.name)
 
     def sources(self):
+        if self.is_main:    # every directory that is not an overlay (core/, mocap/ ...)
+            return sorted(f for f in glob.glob('src/reimpl/*/*.c')
+                          if not os.path.basename(os.path.dirname(f)).startswith('overlay'))
         return sorted(glob.glob(self.src_glob))
 
     def func_bins(self):
@@ -51,7 +54,4 @@ class Module:
 
 def all_sources():
     """Every reimplementation C file of every module: (module name, path)."""
-    out = [('main', f) for f in sorted(glob.glob('src/reimpl/*.c'))]
-    for n in NAMES[1:]:
-        out += [(n, f) for f in sorted(glob.glob('src/reimpl/%s/*.c' % n))]
-    return out
+    return [(n, f) for n in NAMES for f in Module(n).sources()]

@@ -52,7 +52,7 @@ This is cosmetic for the binary (`make check` and difftest do not care), but it 
 2. **Boundaries.** For each `G` row run the hints tool, read the asm at the candidate gaps, split the row. Order by size:
    OVL2 `unk_8009B620` (36 KB), `unk_800C604C` (37 KB), `clues.c` (49 KB, nothing ported yet), then EXE `sound?`, `objstate?`.
    Every finished split is a map-only commit.
-3. **Move the C code** (cheap and safe, no splat needed): a script moves ported functions between C files following the map.
+3. **Move the C code** (DONE 2026-11-18 with `tools/layout_move.py`, see docs/claude/status_layout.md) (cheap and safe, no splat needed): a script moves ported functions between C files following the map.
    The binary does not change: `tools/reimpl_build.py` writes each C function over its own asm slot, `SETUPS` and
    `docs/port_verified.txt` are keyed by function name. What must follow the move:
    * the `/* cflags: ... */` comment of the new file (first 400 bytes): union of the flags of its functions;
