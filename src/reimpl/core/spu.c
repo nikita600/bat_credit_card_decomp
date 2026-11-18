@@ -3,6 +3,7 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/spu.h"
 
 #define VOICES 24
 

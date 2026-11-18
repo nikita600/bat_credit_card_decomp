@@ -3,6 +3,28 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/main.h"
+#include "core/RayCone.h"
+#include "core/asset.h"
+#include "core/cdaudio.h"
+#include "core/channels.h"
+#include "core/debug.h"
+#include "core/effects.h"
+#include "core/fileiocd.h"
+#include "core/font.h"
+#include "core/map.h"
+#include "core/memory.h"
+#include "core/menus.h"
+#include "core/misc.h"
+#include "core/music_sm.h"
+#include "core/pad.h"
+#include "core/prims.h"
+#include "core/psx.h"
+#include "core/slots.h"
+#include "core/strings.h"
+#include "core/textures.h"
+#include "core/vram.h"
+#include "mocap/mocap.h"
 
 /* Classes of GameState (bit n set = state n). Everything else (9, 10, 11, 16 and values above 17) is
  * the "default" class. The original uses a jump table; a mask test keeps the code inside the slot. */

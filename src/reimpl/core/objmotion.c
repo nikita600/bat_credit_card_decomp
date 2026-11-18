@@ -4,6 +4,11 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/objmotion.h"
+#include "core/effectstates.h"
+#include "core/mapquery.h"
+#include "core/objreact.h"
+#include "core/unpack.h"
 
 extern u16 D_80069E84;
 

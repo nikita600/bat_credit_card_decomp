@@ -2,6 +2,13 @@
 /* OVL2 0x8009B620-0x8009E4D8: hypothetical source file overlay2/hud.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/hud.h"
+#include "core/font.h"
+#include "core/map.h"
+#include "core/prims.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "overlay2/gadgetmenu.h"
 
 // 0x8009B620
 /* Tests whether the id in halfword 1 of the actor's flag block is listed in the 0xFFFF terminated table ActorIdTable. */

@@ -4,6 +4,8 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
+#include "core/music.h"
+#include "core/spu.h"
 
 extern s32 CurrentSongOwner;
 

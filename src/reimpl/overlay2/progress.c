@@ -2,6 +2,13 @@
 /* OVL2 0x800A3E10-0x800A4404: hypothetical source file overlay2/progress.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/progress.h"
+#include "core/pad.h"
+#include "core/prims.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "overlay2/cameras.h"
+#include "overlay2/mission.h"
 
 // 0x800A3E10
 /* Restores the game progress from the buffer (CopyGameProgress with mode 0). */

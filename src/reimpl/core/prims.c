@@ -2,6 +2,10 @@
 /* MAIN 0x8002A160-0x8002BC98: hypothetical source file core/prims.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/prims.h"
+#include "core/mapquery.h"
+#include "core/maths.h"
+#include "core/textures.h"
 
 extern u8 DefaultSpriteColour[];          /* default colour of DrawTexturedSpriteDefaultColour */
 

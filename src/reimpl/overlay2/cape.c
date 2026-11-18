@@ -2,6 +2,10 @@
 /* OVL2 0x800B3ACC-0x800B5054: hypothetical source file overlay2/cape.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/cape.h"
+#include "core/maths.h"
+#include "core/unpack.h"
+#include "overlay2/objhelp.h"
 
 // 0x800B3ACC
 /* Fills the model vertex cache of an object (halfwords from 0x38 on, 4 values per vertex, 8 bytes each) from the player's

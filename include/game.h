@@ -24,30 +24,8 @@ typedef struct StringSlot {
     s8 kind;
     u8 pad13;
 } StringSlot;
-void ResetVramMap(void);
-void InitGraphicsSystem(void);
-void SetMemoryLimits(int a, int b, int c);
-void ResetDebugConsole(void);
-void SetDebugOutputFunc(u32 fn);
-void SetDebugFlagWord(u32 a);
-void SetHaltFunc(u32 a);
-void SetPauseFunc(u32 a);
-void EmptyMenuFunc(void);
-void PollPadPorts(void);
-void InitCdLoader(void);
-u16 SetAssetTraceFlag(int a);
-int LoadDebugConfig(void);
 u32 DebugPutChar(u32 col, u32 ch);
-void InitSlotPools(void);
 void SetDefaultSlotBlockSizeRounded(u32 size);
-void ReserveSlotPool(u32 size);
-void StartSoundSystem(void);
-void ResetAllTextureSets(void);
-void ResetFontWindows(void);
-void SetDefaultHeapParams(void);
-void MainLoop(void);
-void ReadPadsAndRunScripts(void);
-void UpdateMusic(void);
 typedef struct PolyG4 {
     u8 tagPad[3];
     u8 len;
@@ -60,32 +38,12 @@ typedef struct PolyG4 {
     u8 r3, g3, b3, pad3;
     s16 x3, y3;
 } PolyG4;
-void main(void);
 void __main(void);
 extern u8 SavedSelection;
 void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
-void ResetAllActors(void);
-void OpenMemoryCardEvents(void);        /* code behind the three overlay address pairs OverlayAddressTable */
 u32 OpenEvent(u32 desc, int spec, int mode, void *func);
 int EnableEvent(u32 ev);
 int DisableEvent(u32 ev);
-void FrameLoopForever(void);
-void WaitForButtons(void);
-void DrawTextLine(int x, int line, const void *str);
-void UpdateLoadingBar(void);
-int FrameTimerEvent(void);
-void StartFrameTimerEvent(void);
-void EnableFrameTimerEvent(void);
-void DisableFrameTimerEvent(void);
-void FreeMessageSlots(u32 gen);
-void FreeMessageSlotsFromGeneration(u32 gen);
-void FreeMessageSlotsFromGeneration2(u32 gen);
-void FreeMessageSlotsIfLoaded(u32 which);
-void ResetMessageSlots(void);
-int GetMessageFileSize(int id, int kind);
-int LoadMessages(int a, int id, int kind_raw, u32 value);   /* `id` is really an AssetEntry address in some callers */
-int LoadMessageSlot(u32 *slot, void *buf, int id, int kind, u16 a, u16 b, u16 c);
-u16 NextMessageSerial(void);
 
 /* source/core/strings.c: message state, small data */
 extern u16 MessageFramesLeft;           /* frames left to show the current message (0 = none) */
@@ -96,18 +54,8 @@ extern s16 ActiveMessageId;           /* id of the current message, -1 = none */
 extern u8 MessageShowCounts[];          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
 extern u32 MessageStringTable[];         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
 extern u32 D_80071DF0[];         /* [0]: the string of message 0xFF */
-int LoadMessagesByIdKind(int id, int kind, u32 value);
-int LoadMessageStrings(int which);
-int LoadMessageIntoFreeSlot(int arg);
-u16 GetCurrentMessageId(void);
 void ShowMessageFor(int id, int count);
 void ClearMessage(int id);
-void *AllocMemory(u32 size);
-void FreeMemory(void *ptr);
-void AddDebugMessage(u32 ctx);
-void AddDebugMessageByKind(u32 ctx, int a, const char *file, int line, int b);
-void HaltProgram(void);
-
 
 /* source/core/ilist.c */
 extern char IlistSourceName[];       /* "source/core/ilist.c" */
@@ -183,7 +131,6 @@ typedef struct OverlayDesc {
 } OverlayDesc;
 extern OverlayDesc *CurrentOverlay;
 
-int LoadAsset(AssetEntry *entry);
 int printf(const char *fmt, ...);
 int DrawSync(int mode);
 void EnterCriticalSection(void);
@@ -191,24 +138,15 @@ void ExitCriticalSection(void);
 void FlushCache(void);
 
 /* source/core/mcdfile.c, source/core/fileiocd.c */
-void DebugPrintf(u32 fmt, ...);
-void DebugPause(void);
-void PrintMemoryStats(void);
-int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b);
-int SearchAssetOnCd(AssetEntry *entry);
-u16 LoadAssetFromCd(void);       /* low 16 bits non-zero = still busy */
 
 extern char D_80024C1C[];        /* format printed when a memory card buffer cannot be allocated */
 extern char McdFileSourceName[];        /* "source/core/mcdfile.c" */
 extern char AssertFormat4[];        /* "%s" nl "%s, %ld" nl nl */
 extern char StringLineFormat[];        /* "%s" + newline (own copy of mcdfile.c) */
 extern u16 AssetDebugFlags;           /* debug flags, bit 1 = print memory statistics */
-int BeginLoadAsset(AssetEntry *entry);
 extern const char *LoadMessageFormat;   /* format of the load message (gp) */
 extern char D_80024E68[];        /* "%s ... " debug print of a loaded asset */
 extern u16 CardNameCharTable[];         /* character value table of the memory card file names */
-int HashSubFileName(const u8 *name);
-void EndFrame(void);
 extern char FileioCdSourceName[];        /* "source/core/fileiocd.c" */
 extern char AssertFormat5[];        /* "%s" nl "%s, %ld" nl nl */
 extern char AssertFormatNl2[];        /* "%s" + newline (own copy of fileiocd.c) */
@@ -250,9 +188,6 @@ int putchar(int c);
 int FntLoad(int x, int y);
 int FntOpen(int x, int y, int w, int h, int isbg, int n);
 void SetDumpFnt(int id);
-u32 ReadBigEndianU32(const u8 *p);                   /* reads a big-endian 32-bit value */
-void CopyFourBytes(const u8 *src, char *dst);     /* copies 4 bytes and appends a NUL */
-int GetSubFileSize(u32 key, const u8 *sub);
 
 /* source/core/fileio.c */
 extern char FileioSourceName[];        /* "source/core/fileio.c" */
@@ -284,10 +219,7 @@ typedef struct FileSlot {
 } FileSlot;
 
 typedef void (*FileCb)(void);
-int ModelLoadTask(FileSlot *slot);
 typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
-FileSlot *AllocFileSlot(FileCb cb, int arg);
-void ReleaseFileSlot(FileSlot *slot);
 
 /* source/core/ifffile.c */
 extern char FormId[];        /* "FORM" */
@@ -303,19 +235,11 @@ typedef struct IffChunkDef {
     IffHandler handler;
 } IffChunkDef;
 
-
-int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg);
-
 /* source/core/sfx.c */
 extern char SfxSourceName[];        /* "source/core/sfx.c" */
 extern s32 SfxHandles[];        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
 extern u16 SfxFlags[];          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
 extern IffChunkDef SoundBankChunkHandlers[]; /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
-int ParseDecimal(const char *s);
-s32 LoadSoundBank(int number, const u8 *data, s32 current);
-int LoadSubFile(AssetEntry *entry, void *buffer, const u8 *sub);
-int LoadWholeSubFile(AssetEntry *entry, u8 *buffer, const u8 *sub);
-int OpenMcdEntry(AssetEntry *entry);
 s32 SpuMalloc(s32 size);
 s32 SpuFree(u32 addr);
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
@@ -327,30 +251,11 @@ typedef struct VoiceCtx {
     s32 pitch;                   /* 0x0C */
     s32 reverb;                  /* 0x10: non-zero = send the voice to the reverb */
 } VoiceCtx;
-int PlayVoiceSound(VoiceCtx *ctx, int prio);
-int StopVoice(int handle);
-void StopAllVoices(void);
-s16 GetSoundEntryVolume(int i);
-u16 GetReverbOption(void);
 s32 SquareRoot0(s32 v);
-void SetupSfx(int file, const u8 *sub, int slot);
-u16 GetMusicVolume(void);
-void UpdateVoices(void);
-int LoadSoundConfig(void);
-void StartSpu(void);
-void FreeAllVoices(void);
 extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
-u16 ExchangeSoundOption(int a);
-s32 FreeSpuMemory(u32 addr);
-void SetSpuMasterVolume(s16 volume);
-int SetVoiceVolumePan(int handle, int vol, int pan);
-int SetVoicePitch(int handle, int pitch);
-void SetReverbOption(int a);
 void SetGeomOffset(s32 x, s32 y);
 int CdInit(void);
 void CdSetDebug(int level);
-u32 GetLevelDataWord(int id);   /* first word of the data of level `id`, 0 when no level is loaded; see text_80031BF0.c */
-u32 GetCurrentLevelDataWord(void);   /* the same for the level number in CurrentLevelId */
 /* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
 typedef struct SpuVolume { s16 left, right; } SpuVolume;
 typedef struct SpuCommonAttr {
@@ -419,7 +324,6 @@ typedef struct SoundRec {
     u16 ar, dr, sr, rr, sl;      /* 0x16 */
 } SoundRec;
 extern SoundRec SoundBankEntries[];
-int LoadConfigFile(const char *name, char *buf);
 /* source/core/main.c */
 extern char MainSourceName[];        /* "source/core/main.c" */
 extern s32 GameState;           /* state of the main loop (0..17, 1 = leave the loop) */
@@ -445,15 +349,6 @@ typedef struct MainScene {
 extern MainScene *CurrentScene[];   /* [0]: current scene object (outside gp range, see above) */
 
 int VSync(int mode);
-int LoadScreenMessages(int a, AssetEntry *entry, int b);
-void LoadOverlayByIndex(int idx);
-int IsCdAvailable(void);
-void SetCurrentMessageId(int a);
-void SetSoundVolume(int a);
-void UpdatePadPorts(void);
-void RunSlotList(u32 a);
-void FillOverlayArea(void);
-void FinishSceneSetup(void);
 void SetActorKind(u32 a, int b);
 void LoadActorKindRecords(void *a);
 void LoadGameProgress(void *a);
@@ -503,17 +398,6 @@ extern u16 D_8007C76C[];
 extern u16 D_8007C76E[];
 extern u32 GameStateFlags[];
 extern u8 D_800D28DB[];
-char *GetCurrentMessageName(void);
-int GetRandomNumber(void);
-int GetUnpackedSize(void *a);
-void UnpackData(void *src, void *dst);
-void DecompressData(const u8 *src, u8 *dst);
-u32 GetDecompressedSize(const u8 *src);
-void MergeFreeBlocks(void);
-void UnloadAsset(AssetEntry *entry);
-void FillRectWithColour(Rect *rect, const u8 *rgb);
-int GetDrawBufferIndex(void);
-void LoadScreenHandler(u32 flags, u16 id);
 
 /* source/core/movie.c */
 extern char MovieSourceName[];        /* "source/core/movie.c" */
@@ -574,25 +458,8 @@ int DecDCTvlcBuild(void *buf);
 int CdSearchFile(void *file, const char *name);
 void DecDCTin(void *data, int mode);
 void DecDCTout(void *data, int size);
-void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b);
-s16 StartMovieRead(void *file);
-u32 *GetNextMovieFrame(void);
-void DecodeMovieFrame(u32 *stream);
-int GetDisplayDepthMode(void);
-u32 GetMdecSliceSize(void);
-void WaitForMdecPicture(void);
-int ReturnTwoCallback(s16 *flag);
-void StopMoviePlayback(Rect *a, Rect *b);
-s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout);
-void MdecOutputCallback(void);
-void *AllocMemory2(u32 size);
-void ClearMovieBuffers(Rect *a, Rect *b);
-u32 PixelsToVramUnits(u32 w);
-void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int timeout);
 extern char MoviePathFormat[];         /* movie path format */
 extern Rect D_800721A0[];        /* second draw buffer */
-u16 NextMemorySerial(void);
-void FreeAgedBlocks(u32 a);
 void StUnSetRing(void);
 typedef void (*DecoderCb)(void);
 void DecDCToutCallback(DecoderCb cb);
@@ -644,15 +511,6 @@ void DrawOTag(u32 *ot);
 void ResetRCnt(u32 arg);
 extern u16 LastFramePrimCount;           /* primitive count of the last frame */
 void DrawMessageBox(int flag);
-int HandleMessageRequest(const u8 *p);
-void ClearOrderingTables(void);
-void SetupOverlays(void);
-void SizeOverlayAreas(void);
-void SetBackgroundColour(const u8 *rgb);
-OtBuf *AllocOrderingTable(int a, int size);
-void MarkVramRecord(Rect *rect);
-int AllocVramRegionMode2(Rect *rect, int w, int h);
-void InitDoubleBuffer(void);
 
 /* source/core/screenfx.c */
 extern char ScreenfxSourceName[];        /* "source/core/screenfx.c" */
@@ -685,10 +543,7 @@ typedef struct LevelInfo {
     u32 f58;                     /* bit 1 = the gradient background effect is allowed */
 } LevelInfo;
 
-int MapCellTypeToByte(int a);
 s16 GetCameraYawSpeed(void);
-void QueueGouraudQuad(Rect *rect, const u8 *colors, int z);
-int UpdateScreenEffect(ScreenFx *fx);
 int GetVehicleMode(void);                         /* overlay function */
 
 /* PsyQ POLY_FT4: textured quad. */
@@ -712,7 +567,6 @@ typedef struct PolyFT4 {
 void SetPolyFT4(void *prim);
 void SetSemiTrans(void *prim, int on);
 void AddPrim(void *ot, void *prim);
-void QueueTexturedQuad(void **out, Rect *rect, void *tex, const u8 *rgb, u32 flags);
 /* Texture rectangle of a sprite (16 bytes): the four corners u/v, the clut and the texture page. */
 typedef struct TexRect {
     u8 u0, v0;
@@ -728,27 +582,7 @@ void SetDrawTPage(void *p, int dfe, int dtd, int tpage);
 void InitCARD(int val);
 void StartCARD(void);
 void _bu_init(void);
-void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, int w, int h, const u8 *mat, const s16 *ang);
-void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z);
 void DrawObjectShadow(u8 *who, u32 *shape);
-void DrawShadowQuad(u8 *o, const s32 *pos, u32 size, const u8 *rgb);
-int DrawTexturedSprite(int x, int y, const TexRect *t, const u8 *rgb, u16 now);
-s16 DrawTexturedSpriteFlagged(int x, int y, const TexRect *t, const u8 *rgb);
-s16 DrawTexturedSpritePlain(int x, int y, const TexRect *t, const u8 *rgb);
-s16 DrawTexturedSpriteDefaultColour(int x, int y, const TexRect *t);
-void **QueueSpriteQuad(void **out, int x, int y, const TexRect *t, const u8 *rgb);
-void **QueueSpriteWithPageChange(void **out, int x, int y, const TexRect *t, const u8 *rgb);
-void **QueueFlatQuad(void **out, const Rect *r, const u8 *rgb, u32 flags);
-void **QueueTexturedQuadAt(void **out, int x, int y, const TexRect *t, const u8 *rgb, u32 flags);
-void QueueScaledTexturedQuad(int x, int y, const TexRect *t, u32 shade, int scale);
-void QueueGouraudQuadColours(const Rect *r, const u8 *rgb);
-void OpenMemoryCardEvents(void);
-void SetMasterVolumePercent(int percent);
-void DrawBlackRect(int x0, int y0, int x1, int y1);
-int StepZoomTransition(void);
-int DrawZoomTransition(void);
-void StartTransitionCallback(void);
-int UpdateGradientEffect(ScreenFx *fx);
 
 /* source/core/models.c */
 extern char ModelsSourceName[];        /* "source/core/models.c" */
@@ -757,7 +591,6 @@ extern struct ModelEntry **ModelEntryTable[];   /* entries by index, [0] */
 extern struct ModelEntry *ModelEntryPool;      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
 extern u16 ModelGeneration;           /* generation counter written to new entries */
 extern u8 LevelIffHandlers2[], LevelIffHandlers[];      /* IFF handler tables */
-u32 AddModelListEntry(IList *list, int id, int arg);
 
 /* One loaded model (0x28 bytes). */
 typedef struct ModelEntry {
@@ -785,26 +618,6 @@ typedef struct ModelHeader {
     u8 pad12[2];                 /* 0x12 as u16: flag, see ModelChunkHandler */
 } ModelHeader;
 
-int GetTexturePageIndex(int index);
-void *GetTextureOffset(int page);
-void ReleaseModelSelectorSlots(ModelEntry *entry);
-void InitIdList(IList *list, u32 size, u32 count, u8 *slots, void **entries, IListInitFn init);
-void ReleaseIdListEntry(IList *list, u32 index, ModelsFreeFn fn);
-void ClearModelListEntry(IList *list, int id);
-u16 SetMemoryFlags(int a);
-void DumpHeap(void);
-void EmptyActorsFunc(void);
-int NextModelGeneration(void);
-void ReleaseModel(u32 num);
-void ReleaseModelsFromGeneration(u32 level);
-void CreateEmptyModelEntries(void);
-void DetachModelEntries(void);
-void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6, void *unk, ModelHeader *hdr);
-ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 arg);
-int ModelChunkHandler2(ModelHeader *hdr, const char *id, u32 size, u32 arg);
-int ModelChunkHandlerLarge(ModelHeader *hdr, const char *id, u32 size, u32 arg);
-void *LoadModelsSubFile(int file, const u8 *sub);
-
 /* source/core/textures.c */
 extern char TexturesSourceName[];        /* "source/core/textures.c" */
 extern char BadTextureLetterMsg[], BadTextureLetterMsg2[];   /* messages of the bad texture letter assert */
@@ -827,16 +640,6 @@ typedef struct TexSlot {
 extern TexSlot TextureSets[];     /* outside gp range */
 
 int tolower(int c);
-int MapTextureSlot(int a);
-void ReleaseVramEntry(void *entry);
-void FreeVramEntry(void *entry);
-int GetTexturePageIndex(int c);
-int GetTextureSetFromName(const u8 *p);
-int GetTextureNumberFromName(const u8 *p);
-void ResetTextureSet(int id);
-void SetTextureSetDepth(int a, int mode);
-void *GetTextureListA(int a);
-void *GetTextureListB(int a);
 
 /* Texture loading (continued) */
 typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends with type == 0 */
@@ -854,21 +657,9 @@ extern u32 TextureFileId[];         /* file id of the texture file (outside gp r
 extern u16 D_8007C762[], D_8007C764[], D_8007C766[], D_8007C768[];   /* number of textures per kind */
 extern u8 TextureHandlerTable[];          /* IFF handler table of a texture file */
 
-void SetupTextureSet(int kind, int count, TexRecord *recs);
-void FreeTextureSet(int id);
-int TextureImageHandler(void *data, const u8 *name);
-void TextureHandler(void);
-
 extern char TextureOverflowFormat[];        /* texture overflow message: name, count, used, limit */
-int TextureBoundsHandler(const u8 *list, const u8 *name);
-int TextureClutHandler(u8 *data, const u8 *name);
-int ReadLittleEndianU32(void *data);
-void ScaleColour(void *colour);
 
 u16 GetClut(int x, int y);
-int AllocVramPictureAligned(void *entry, int x, int y);
-int AllocVramPicture(void *entry, int x, int y);
-int AllocVramSlot(void *entry);
 
 /* source/core/RayCone.c */
 extern char RayConeSourceName[];        /* "source/core/RayCone.c" */
@@ -951,9 +742,6 @@ extern u32 RootCounterSamples[];         /* [0x16] = time of the last render cal
 extern u32 D_80084020[], D_80084024[];
 extern u8 *CameraObjects[];         /* [0]: object with a u16 at 0x88 */
 
-void WalkRay(int angle, Vec3 *pos, int scale);     /* walks one ray over the map, adds model indices to the cells' lists */
-void BuildRotationMatrix(const void *rot, void *matrix);
-void RenderPolyCommands(RenderReq *req);
 int GetRCnt(u32 spec);
 int SetRCnt(u32 spec, u16 target, int mode);
 int StartRCnt(u32 spec);
@@ -968,18 +756,12 @@ typedef struct MemBlk {
     u8 unk0C;                    /* read by GetBlockSize */
 } MemBlk;
 extern MemBlk HeapSentinel;
-void GetMemoryStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount);
-void ShowMemoryInfo(void);
-int StartAssetRead(u32 key, u32 buffer, int a, int b);
-s16 *FindSubFileEntry(u32 key, const u8 *sub);
-int AssetNoOp(void);
 void MulMatrix2(void *m0, void *m1);
 void ScaleMatrix(void *m, void *scale);
 void SetRotMatrix(void *m);
 void SetTransMatrix(void *m);
 void TransMatrix(void *m, void *t);
 void ApplyMatrixLV(void *m, Vec3 *in, void *out);
-void DrawVisibleCells(void);
 /* source/mocap/mocap.c */
 extern char MocapSourceName[];        /* "source/mocap/mocap.c" */
 
@@ -1005,10 +787,6 @@ extern u16 TimeCounterB, TimeCounterA;         /* time counters */
 void PushMatrix(void);
 void PopMatrix(void);
 void ScaleMatrixL(Matrix *m, void *scale);
-void SetIdentityMatrix(Matrix *m);
-void *BuildActorPose(MocapObj *obj, Matrix *m);
-void SkinMocapVertices(void *a, MocapObj *obj, const u8 *desc);
-void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *pose);
 /* source/mocap/bsf_bmc.c */
 extern char BsfBmcSourceName[];        /* "source/mocap/bsf_bmc.c" */
 
@@ -1033,25 +811,11 @@ typedef struct MocapBone {
 
 extern s16 D_80069D76;
 extern u32 D_8006A040, D_8006A044;
-void MultiplyMatricesGte(const Matrix *a, const Matrix *b, Matrix *out);     /* out = a * b */
-void BuildRotationMatrixX(int angle, Matrix *m);
-void BuildRotationMatrixY(int angle, Matrix *m);
-void BuildRotationMatrixZ(int angle, Matrix *m);
-void BuildRotationMatrixXYZ(int a, int b, int c, Matrix *m);
-void BuildSymmetricMatrix(int value, void *extra, Matrix *m);
-void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones);
 /* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
 extern u16 MiddleCellColumn, MiddleCellRow;     /* column / row of the middle cell in the map */
-u32 *ZeroWord(u32 *p);
-void EmptyRayConeFunc(void);
-u32 WasTileSeen(Vec3 *p);
-u16 WasTileSeenThunk(Vec3 *p);
-void ClearSeenTiles(void);
 /* text_80028E08: small math and state helpers */
 extern u8 D_8006A038;
 extern u8 ActorTable[];          /* six objects 0x11CC bytes apart, a u16 flag word at the start of each */
-u8 ConsumeScriptFlag(void);
-int GetActorsActiveMode(void);
 
 /* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
 int CdControl(u8 com, const u8 *param, u8 *result);
@@ -1065,41 +829,12 @@ int CdRead(int sectors, u32 dest, int mode);   /* dest is a memory address */
 int CdPosToInt(const u8 *loc);
 u8 *CdIntToPos(int i, u8 *loc);
 void *CdReadyCallback(void (*cb)(int));
-void AdvanceXaPosition(int a);
-int IsKnownPadType(int a);
-void SetSpuCdVolume(s16 volume);
-void PlayCddaTrack(u16 track);
-void PauseCdAudio(void);
-void StartCdPlay(void);
-void StartXaFile(AssetEntry *entry, int a1);
-void StopXaStream(void);
-void StopXaStreamIfActive(void);
-void UpdateXaVolume(void);
-void StopMusicByFlags(u32 flags);
-void StartMusicByFlags(u32 flags);
-void UpdateCdAudioChannels(void);
 void SuspendLevelAudio(void);
 void ResumeLevelAudio(void);
-int StartXaMusicCommand(const u8 *p);
-void ResetSoundSlots(void);
-void SetCdVolume(u16 volume);
 void SetMusicVolume(u16 volume);
-void StartLevelMusic(u16 a);
-void ResetCdAudio(void);
 void StopXaStreamNow(void);
-void ResetXaState(void);
-void SetXaVolumePercent(int a);
 void PlayXaChannel(int n);
-u16 GetMasterVolumeSetting(void);
-void StartRandomXaAmbience(void);
-void StopXaForLevelKind(void);
-int StopSong(int song);
-void StopAllSongs(void);
 int SetupSong(int song, int mode, int flag, u8 vol);
-int SetSongVolumePan(int song, u8 vol, u8 pan);
-int LoadSong(const u8 *data, u16 id);
-void InitSongSlots(void);
-
 
 /* ---- state of the transition ---- */
 typedef void (*FxCallbackFn)(u32 a, u32 b);
@@ -1117,15 +852,8 @@ extern u16 TransitionStarted;           /* 1 = started */
 /* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
 #define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)CurrentOrderingTable;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
 
-int MeasureText(int font, const void *str, Rect *out);
-int DrawText(int font, int x, int y, const void *str);
 typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* GlyphDrawCallback: draws one glyph */
-u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out);   /* text drawer; `out` (or NULL) gets the extent */
-u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...);   /* formatted variant of DrawTextInFont */
-void FormatNumber(char *dst, int value, u32 flags);
-int WrapText(int font, const Rect *box, const char *src, char *dst);
 typedef void (*MenuInputFn)(void *item, void *menu);
-void RunMenuInput(u32 menu);
 void RunCurrentMenuInput(void);
 void InsertSlotAtFront(void *list, void *node);
 extern void *EffectSlotList[];       /* [0]: list the file slots are appended to */
@@ -1134,7 +862,6 @@ extern SoundCtlFn SoundControlFunctions[4];
 extern void (*IdleHook)(void);
 extern char D_80024A14[];
 void SetPolyG4(void *prim);
-
 
 /* ---- map objects and units (source/core/map.c and the world code after it) ---- */
 /* One 16 byte record of a map context (only the two halfwords that are written are known). */
@@ -1224,17 +951,7 @@ typedef struct MapObj {
 
 /* ---- source/core/map.c continued: text_80031BF0 ---- */
 typedef struct StartPos { s32 x, z; u16 rot; } StartPos;      /* start position of a level */
-FileSlot *StartCellLoad(int cellArg);
 void AppendSlot(u32 queue, void *slot);
-void AgeMapObjects(void);
-void QueueOverlayCallbackSlot(void);
-void QueueMapBlockSlots(int x, u32 queue, int y, int z);
-void LinkUnitContexts(void);
-void GetLevelStartPos(int type, StartPos *out);
-void RememberLevelStartPos(int type, void *obj);
-u32 SumVisibleObjectBufferSizes(void);
-void GetLevelStartWorldPos(int id, Vec3 *out);
-void GetCurrentLevelStartWorldPos(Vec3 *out);
 
 typedef struct SlotQueue {
     FileSlot *head;              /* 0x00 */
@@ -1242,46 +959,10 @@ typedef struct SlotQueue {
     FileSlot *cur;               /* 0x08: cursor of the walkers */
     u32 count;                   /* 0x0C */
 } SlotQueue;
-void UnlinkSlot(u32 queue, void *slot);
-FileSlot *StartMapLoad(u32 arg);
-void ReleaseMapObject(u32 id, u32 flag);
 void DrawMessageBox(int a);
-u16 GetScreenFxState(void);
-void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1);
-u16 GetAreaSpawnKind(int type);
-void SetSceneSpawnKind(int type);
 void ChangeSpawnKindWithFade(int type);
-int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot);
-int HandleRequestMapSlotMessage(const u8 *msg);
-int CountQueuedLoadSlots(void);
-void DrawLoaderDebugInfo(LevelInfo *level);
-void DrawCellWordDebug(LevelInfo *level);
-void DrawLevelDebugInfo(void);
-FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out);
-void UnloadUnusedSlots(FileSlot **keep);
-void StartLoadingAroundCell(int cell, u32 queue);
-MapObj *GetMapObjectAtPos(int x, int z);
-u8 *GetObjectRecordAtPos(int x, int z);
-int GetObjectTableByteForMessage(const u8 *msg, int x, int z);
 
-int GetMessageVerticalOffset(const u8 *msg, int x, int z);
-int GetMessageTargetHeight(const u8 *msg, int x, int z);
-int GetMessageOffset(const u8 *msg);
-
-int GetCellSlopeByZ(const u8 *rec, int x, int z);
-
-int GetCellSlopeByX(const u8 *rec, int a, int b);
-int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3);
-
-void GetSlopeStepVector(const u8 *rec, const s32 *pos, s16 *out);
-int IsOnSlopeCellKindA(const void *obj);
-int IsOnSlopeCellKindB(const void *obj);
-int IsOnSlopeCellKind(const void *obj, int flag);
-void CheckEdgeModelRecords(const s32 *obj, int range);
-int PlayEffectAtPosition(const s32 *pos, int a);
-void PlayObjectRecordSound(const s32 *pos, const void *obj);
 void PlaySoundAtPosition(const s32 *pos, int sound);
-
 
 /* State machine of an actor (stack of states, current state at 0x32, parameter block of the object). */
 typedef struct StateStack {
@@ -1312,100 +993,12 @@ typedef struct FsmParams {
     u16 h18;
     s16 h1A;
 } FsmParams;
-int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p);
-void ReactToHit(Fsm *f, u32 amount, u32 flags);
-int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2);
-int MovingObjectProximityState(Fsm *f);
-s32 EffectDoneState(Fsm *f);
-int PlayStoredEffectState(Fsm *f);
-int ReleaseObjectEffectDoneState(Fsm *f);
-int ClearEffectByteState(Fsm *f);
-
-int ReactionEffectState(Fsm *f);
-int PlayEffect17State(Fsm *f);
-int ReleaseObjectState(Fsm *f);
-int PlayEffects40And42State(Fsm *f);
-int ReactionLevelDurationState(Fsm *f);
-int PlayEffect41State(Fsm *f);
-
-int NearFocusEffectState(Fsm *f);
-int EffectBurstState(Fsm *f);
-int RandomDelayState(Fsm *f);
-int LongTimerState(Fsm *f);
 
 int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag);
-int ShortCountdownState(Fsm *f);
-int PlayEffect12State(Fsm *f);
-int PlayEffect13State(Fsm *f);
-int PlayEffect11State(Fsm *f);
-int PlayEffect5State(Fsm *f);
-int PlayEffect4CState(Fsm *f);
-void SetRandomWaitTime(Fsm *f, FsmParams *p);
-int PlayEffect1BState(Fsm *f);
-int StartObjectMove(Fsm *f, const u16 *v, int timer);
-int StartRollQuarterBackSlow(Fsm *f);
-
-int TwoPhaseState(Fsm *f);
-int StartRolling(Fsm *f, int turn, int wait);
-void PlayRollingSound(void);
-int RollingFollowState(Fsm *f, u32 next);
-int RollingFollowStateEntry(Fsm *f);
-
-int RollingObjectState(Fsm *f);
-int FallingObjectState(Fsm *f);
-
-int StartMoveBy(Fsm *f);
-int StartMovePlusZ(Fsm *f);
-int StartMovePlusX(Fsm *f);
-int StartMoveMinusX(Fsm *f);
-int StartMoveMinusZ(Fsm *f);
-int StartMovePlusZSecond(Fsm *f);
-int StartMovePlusXSecond(Fsm *f);
-int StartMoveMinusXSecond(Fsm *f);
-int StartTurnOverTime(Fsm *f);
-int StartRollQuarterBackFast(Fsm *f);
-int StartRollQuarterFast(Fsm *f);
-int StartRollHalfFast(Fsm *f);
-int StartRollHalfSlow(Fsm *f);
-int StartRollHalfBackFast(Fsm *f);
-int StartRollHalfBackSlow(Fsm *f);
-int SinkAndRiseState(Fsm *f);
-int RiseAndSinkState(Fsm *f);
-int IsEffectEnabledByMode(void);
-
-int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next);
-int SpecialMoveStateA(Fsm *f);
-int SpecialMoveStateB(Fsm *f);
-
-int WanderingState(Fsm *f);
-int StandingReactionState(Fsm *f, u32 ground, u32 unused);
-int StandingReactionStateA(Fsm *f);
-int StandingReactionStateB(Fsm *f);
-int StandingReactionStateC(Fsm *f);
-
-int HitReactionEntryState(Fsm *f);
-void SetDeadSlotsToHitState(SlotQueue *q);
-void SetAllObjectsDeadHitState(void);
-void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4);
-void CallEmptyDebugFunc(u8 *obj, int a1);
-void SetDebugObject(u8 *who, int a1);
 
 void ResetActorRecordState(void *a);
-int HandleAddEnergyMessage(const u8 *msg, void *holder);
-int HandleSubEnergyMessage(const u8 *msg, void *holder);
-int HandleQueryRecordMessage(const u8 *msg, void *holder);
-
-int HandleCopyPositionMessage(const u8 *msg, void *holder);
-void InitEffectTable(void);
-int HandleHitActorMessage(const u8 *msg, void *holder);
 
 void ClearPlayerStartPoint(void);
-
-int HandleSetEnergyMessage(const u8 *msg, void *holder);
-int HandleRecordConditionMessage(const u8 *msg, void *holder);
-void PlaceShapePoints(const s32 *pos, u8 *obj, u8 *rec);
-
-int HitByPlayerAttackState(Fsm *f);
 
 /* One entry of the table of running effects (0x2C bytes, RunningEffects, at most 0x28 of them). */
 typedef struct SpawnRec {
@@ -1424,46 +1017,12 @@ typedef struct SpawnRec {
 } SpawnRec;
 struct SpawnRec *StartEffect(u8 *who, int kind);
 /* source/core/models.c neighbours: model records, spawn helpers (text_8003B1C0.c) */
-void LoadMcdModels(u32 mode);
-void ReleaseSceneModels(u32 mode);
-void *GetModelData(u32 id);
-u16 ModifyModelFlags(u32 id, u32 clear, u32 set);
 struct SpawnRec *StartModelEffect(u8 *who, u32 kind, u32 arg);
-void SetEffectOffset(struct SpawnRec *rec, u8 *obj);
-void StartRotatingPartEffect(u8 *who, u8 *obj, u32 kind, u32 unused, u32 arg5);
 struct SpawnRec *StartModelEffectThunk(u32 unused, u8 *who, u32 kind, u32 arg);
-void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag);
-void StartShapeEffect(u8 *who, u32 arg);
-void SpawnMovingShapeEffect(struct MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u32 a5);
 void StartObjectModelEffect(Fsm *f, u32 *obj, u32 *obj2, s16 *offset);
-void RotateModelRect(const u8 *a, const u8 *obj, s16 *out16, s32 *out32);
 void MarkModelCells(int model, u8 *cell, u8 *obj, int a);
-void PackModelHalfwords(struct ModelEntry *entry, u8 *obj);
 void SetupModelPlacement(int model, u8 *obj);
 
-
-void DrawEffectModel(RenderReq *req, struct SpawnRec *rec);
-void DrawEffectModelNoOffset(RenderReq *req, struct SpawnRec *rec);
-
-void DrawMovingShapeEffect(RenderReq *req, struct SpawnRec *rec);
-
-void DrawRotatingPartEffect(RenderReq *req, struct SpawnRec *rec);
-void DrawShapePolygons(RenderReq *req, struct SpawnRec *rec);
-
-void DrawEffects(void);
-
-int PlayerRollState(Fsm *f);
-
-int HandleRollActorMessage(const u8 *msg, void *holder);
-
-FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index);
-
-int BigEnemyState(Fsm *f);
-
-int SwingingObjectState(Fsm *f);
-
 struct MapRect;
-u16 DrawMapMarkers(struct MapRect *r, int px, int pz);
-u16 DrawOverviewMap(int x, int z, struct MapRect *r, u32 *cells);
 
 #endif

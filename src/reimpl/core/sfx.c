@@ -3,6 +3,14 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/sfx.h"
+#include "core/asset.h"
+#include "core/ifffile.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/misc.h"
+#include "core/spu.h"
+#include "core/debug.h"
 
 extern u16 D_800629A4, D_800629A6, StickDpadBits1;
 

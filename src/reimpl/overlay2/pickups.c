@@ -2,6 +2,15 @@
 /* OVL2 0x800B66AC-0x800B88B8: hypothetical source file overlay2/pickups.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/pickups.h"
+#include "core/mapquery.h"
+#include "core/slots.h"
+#include "core/unpack.h"
+#include "overlay2/events.h"
+#include "overlay2/gadgetmenu.h"
+#include "overlay2/hud.h"
+#include "overlay2/player.h"
+#include "overlay2/triggers_lights.h"
 
 // 0x800B66AC
 /* Adds `step` to the counter cnt[id] of a status effect (ids below 0x20; 0x15 only when the difficulty EffectModeBits & 3 is

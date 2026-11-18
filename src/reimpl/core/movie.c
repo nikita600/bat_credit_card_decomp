@@ -3,6 +3,12 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/movie.h"
+#include "core/cdaudio.h"
+#include "core/fileiocd.h"
+#include "core/memory.h"
+#include "core/music_sm.h"
+#include "core/debug.h"
 
 #define MOVIE_READY (*(volatile u16 *)&CurrentMovieState.ready)   /* written by the decoder callback */
 

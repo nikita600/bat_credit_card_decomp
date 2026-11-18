@@ -2,6 +2,14 @@
 /* OVL2 0x800A7290-0x800AA59C: hypothetical source file overlay2/cameras.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl2.h"
+#include "overlay2/cameras.h"
+#include "core/font.h"
+#include "core/mapquery.h"
+#include "core/slots.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/gamep1.h"
+#include "overlay2/player.h"
+#include "core/debug.h"
 
 #define WAVE(i) ((int)SineTable[(i) & 0xFFF])
 

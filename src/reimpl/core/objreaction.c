@@ -4,6 +4,9 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/objreaction.h"
+#include "core/mapquery.h"
+#include "core/objreact.h"
 
 extern u16 WorldObjectCount[];         /* [0]: number of map objects in use */
 

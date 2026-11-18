@@ -2,6 +2,21 @@
 /* OVL2 0x8009E4D8-0x800A0BE0: hypothetical source file overlay2/gadgetmenu.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/gadgetmenu.h"
+#include "core/cdaudio.h"
+#include "core/font.h"
+#include "core/map.h"
+#include "core/maths.h"
+#include "core/models.h"
+#include "core/music_sm.h"
+#include "core/prims.h"
+#include "core/psx.h"
+#include "core/screenfx.h"
+#include "core/textures.h"
+#include "overlay2/hud.h"
+#include "overlay2/mission.h"
+#include "overlay2/player.h"
+#include "overlay2/vehicle.h"
 
 // 0x8009E4D8
 /* Draws the gadget carousel of a HUD pane: first the large model of the selected item (matrix from the spinning angles

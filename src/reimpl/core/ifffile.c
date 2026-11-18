@@ -2,6 +2,9 @@
 /* MAIN 0x8004E930-0x8004EB68: hypothetical source file core/ifffile.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "core/ifffile.h"
+#include "core/asset.h"
+#include "core/debug.h"
 
 /* Walks the chunks of an IFF "FORM" in memory. For every chunk whose 4-character id matches an entry of
  * `table` (null-terminated list, '?' in a name matches any character) the entry's handler is called with

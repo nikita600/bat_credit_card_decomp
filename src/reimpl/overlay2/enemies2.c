@@ -2,6 +2,15 @@
 /* OVL2 0x800C6800-0x800C75C4: hypothetical source file overlay2/enemies2.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/enemies2.h"
+#include "core/mapquery.h"
+#include "overlay2/batcomp.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/enemies.h"
+#include "overlay2/enemyqueries.h"
+#include "overlay2/enemyscript.h"
+#include "overlay2/hud.h"
+#include "overlay2/particlekinds.h"
 
 // 0x800C6800
 /* Initialises the enemy object `o` from its record (+0x34) when it is created (probably): clears its flag word and counters, sets

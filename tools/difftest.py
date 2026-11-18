@@ -45,7 +45,7 @@ VARIADIC = {}                 # name -> index of the format string argument
 
 def load_protos():
     protos = {}
-    files = glob.glob('include/*.h') + glob.glob('src/reimpl/**/*.c', recursive=True)
+    files = glob.glob('include/**/*.h', recursive=True) + glob.glob('src/reimpl/**/*.c', recursive=True)
     pat = re.compile(r'^(?:extern\s+)?([A-Za-z_][\w \t\*]*?[ \t\*])([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*[;{]', re.M)     # group 1 keeps the stars of a pointer return type
     for f in files:
         for m in pat.finditer(open(f, encoding='utf8').read()):

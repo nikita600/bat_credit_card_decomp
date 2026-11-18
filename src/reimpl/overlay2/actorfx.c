@@ -2,6 +2,22 @@
 /* OVL2 0x800B9D00-0x800BE5E0: hypothetical source file overlay2/actorfx.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/actorfx.h"
+#include "core/mapquery.h"
+#include "core/prims.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/cameras.h"
+#include "overlay2/enemies2.h"
+#include "overlay2/enemyqueries.h"
+#include "overlay2/objhelp.h"
+#include "overlay2/particlepool.h"
+#include "overlay2/particles.h"
+#include "overlay2/pickups.h"
+#include "overlay2/player.h"
+#include "overlay2/weaponfx.h"
 
 // 0x800B9D00
 /* Allocates a particle of the actor particle list (AllocParticle, arguments passed through) and initialises it: colour grey 0x80,

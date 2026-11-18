@@ -2,6 +2,10 @@
 /* MAIN 0x80025AD4-0x80026DAC: hypothetical source file core/RayCone.c (likely; extent and name are ours) */
 
 #include "game.h"
+#include "core/RayCone.h"
+#include "core/maths.h"
+#include "core/render.h"
+#include "core/debug.h"
 
 /* 32-bit multiply that wraps like the CPU does. */
 #define MUL(a, b) ((s32)((u32)(a) * (u32)(b)))

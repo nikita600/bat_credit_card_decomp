@@ -4,6 +4,11 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
+#include "core/channels.h"
+#include "core/cdaudio.h"
+#include "core/music_sm.h"
+#include "core/sfx.h"
+#include "core/spu.h"
 
 extern u16 D_800629A4, D_800629A6, StickDpadBits1;
 

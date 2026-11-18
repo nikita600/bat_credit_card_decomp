@@ -4,6 +4,22 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/map.h"
+#include "core/asset.h"
+#include "core/cdaudio.h"
+#include "core/fileiocd.h"
+#include "core/font.h"
+#include "core/ifffile.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/models.h"
+#include "core/prims.h"
+#include "core/screenfx.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/vram.h"
+#include "mocap/mocap.h"
+#include "core/debug.h"
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, under 10% aborted runs) and a mutation check (a changed
  * constant or operator makes the test fail). The setups are in tools/difftest_setups.py (_map_world and friends).

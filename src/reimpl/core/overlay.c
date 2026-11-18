@@ -2,6 +2,8 @@
 /* MAIN 0x8004CE88-0x8004CFC8: hypothetical source file core/overlay.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "core/debug.h"
+#include "core/fileiocd.h"
 
 /* Makes `desc` the active overlay: the previous one is told to exit and marked unloaded, the new one is
  * loaded from disc, the caches are flushed and its init callback runs. Loading the overlay that is

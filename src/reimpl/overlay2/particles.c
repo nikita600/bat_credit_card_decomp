@@ -2,6 +2,8 @@
 /* OVL2 0x800B88B8-0x800B9D00: hypothetical source file overlay2/particles.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/particles.h"
+#include "core/unpack.h"
 
 // 0x800B88B8
 /* Particle update, grey puff: on the first frame (flag 4 of halfword 0x2A) sets colour 0x8C, a random angle (0xC), size 0x49 and

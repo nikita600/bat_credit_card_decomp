@@ -4,6 +4,10 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
+#include "core/music_sm.h"
+#include "core/channels.h"
+#include "core/sfx.h"
+#include "core/spu.h"
 
 extern u16 D_80080870[], D_80080872[];
 

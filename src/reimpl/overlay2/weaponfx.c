@@ -2,6 +2,14 @@
 /* OVL2 0x800CD3E4-0x800CF09C: hypothetical source file overlay2/weaponfx.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/weaponfx.h"
+#include "core/maths.h"
+#include "core/memory.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "overlay2/particlepool.h"
+#include "overlay2/particles.h"
 
 // 0x800CD3E4
 /* Draws a screen aligned textured quad (GPU code 0x2E, length 9) at (x, y): the corners come from the texture record `tex`

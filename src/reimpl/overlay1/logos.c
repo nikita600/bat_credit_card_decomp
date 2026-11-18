@@ -2,6 +2,18 @@
 /* OVL1 0x80094C54-0x8009563C: hypothetical source file overlay1/logos.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl1.h"
+#include "overlay1/logos.h"
+#include "core/font.h"
+#include "core/loadscr.h"
+#include "core/maths.h"
+#include "core/movie.h"
+#include "core/pad.h"
+#include "core/psx.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/vram.h"
+#include "overlay1/frontend.h"
+#include "core/debug.h"
 
 // 0x80094C54
 /* Movie abort callback: returns 1 and requests game state 14 as soon as a button of the mask is pressed. */

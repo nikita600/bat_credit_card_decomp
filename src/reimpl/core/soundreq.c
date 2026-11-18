@@ -4,6 +4,8 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
+#include "core/spu.h"
+#include "core/unpack.h"
 
 extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 

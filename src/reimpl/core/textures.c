@@ -3,6 +3,14 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/textures.h"
+#include "core/asset.h"
+#include "core/font.h"
+#include "core/ifffile.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/vram.h"
+#include "core/debug.h"
 
 #define TEX_FAIL(line) CORE_FAIL(TexturesSourceName, line)
 

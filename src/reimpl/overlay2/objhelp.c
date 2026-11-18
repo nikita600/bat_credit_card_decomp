@@ -2,6 +2,13 @@
 /* OVL2 0x800B2F4C-0x800B3ACC: hypothetical source file overlay2/objhelp.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/objhelp.h"
+#include "core/mapquery.h"
+#include "core/models.h"
+#include "core/slots.h"
+#include "overlay2/cape.h"
+#include "overlay2/enemies.h"
+#include "overlay2/vehicle.h"
 
 // 0x800B2F4C
 /* Counts down the "hit" timer of an object's slot: finds the object's slot in the list D_800D2AB8, and by the kind

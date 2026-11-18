@@ -3,6 +3,15 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "mocap/mocap.h"
+#include "core/RayCone.h"
+#include "core/asset.h"
+#include "core/memory.h"
+#include "core/objreaction.h"
+#include "core/unpack.h"
+#include "mocap/bsf_bmc.h"
+#include "mocap/skin.h"
+#include "core/debug.h"
 
 /* Field `off` of the object `o` as type T (the full actor structure is not known yet). */
 #define FLD(o, off, T) (*(T *)((u8 *)(o) + (off)))

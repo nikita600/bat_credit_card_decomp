@@ -2,6 +2,7 @@
 /* MAIN 0x8004F924-0x8004FC18: hypothetical source file core/unpack.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/unpack.h"
 
 extern u32 HeapParams[];         /* 6 words, see SetHeapParams */
 

@@ -4,6 +4,11 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/effects.h"
+#include "core/RayCone.h"
+#include "core/ilist.h"
+#include "core/maths.h"
+#include "core/render.h"
 
 int ApproxDistance2D(int dx, int dz);
 

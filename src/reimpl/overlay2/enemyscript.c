@@ -2,6 +2,10 @@
 /* OVL2 0x800C625C-0x800C6800: hypothetical source file overlay2/enemyscript.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/enemyscript.h"
+#include "core/slots.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/enemies.h"
 
 // 0x800C625C
 /* Returns 1 when the enemy record number `idx` exists in the world object (below the count at +0x212). */

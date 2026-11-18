@@ -3,6 +3,14 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/loadscr.h"
+#include "core/asset.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/psx.h"
+#include "core/strings.h"
+#include "core/unpack.h"
+#include "core/debug.h"
 
 /* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
 #define DRAWBUF(i) ((Rect *)((u8 *)DrawBufferRects + (i) * 0xB8))

@@ -2,6 +2,14 @@
 /* OVL2 0x800C8E50-0x800CA5D8: hypothetical source file overlay2/damage.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/damage.h"
+#include "core/mapquery.h"
+#include "core/unpack.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/enemies.h"
+#include "overlay2/enemyqueries.h"
+#include "overlay2/pickups.h"
+#include "overlay2/player.h"
 
 // 0x800C8E50
 /* Applies a hit of `amount` to the slot `target` from the slot `src` (probably): the target must be in a state of at least 0x14.

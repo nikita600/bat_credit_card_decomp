@@ -2,6 +2,10 @@
 /* OVL6 0x800171E4-0x80018AE8: hypothetical source file overlay6/saveload.c (likely; extent and name are ours) - name is a guess */
 
 #include "ovl6.h"
+#include "overlay6/saveload.h"
+#include "core/main.h"
+#include "core/memory.h"
+#include "core/debug.h"
 
 #define SLOT_SIZE 0x12E0
 

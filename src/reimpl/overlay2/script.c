@@ -2,6 +2,10 @@
 /* OVL2 0x800A0BE0-0x800A2714: hypothetical source file overlay2/script.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/script.h"
+#include "core/main.h"
+#include "core/slots.h"
+#include "core/unpack.h"
 
 #define EV_FLAG(n) ((MarkedBitSet[(n) >> 5] & (1 << ((n) & 0x1F))) != 0)
 

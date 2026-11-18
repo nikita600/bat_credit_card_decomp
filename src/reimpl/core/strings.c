@@ -3,6 +3,13 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/strings.h"
+#include "core/font.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/prims.h"
+#include "core/screenfx.h"
+#include "core/debug.h"
 
 #define SLOT_COUNT 4
 

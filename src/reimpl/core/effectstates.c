@@ -4,6 +4,9 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/effectstates.h"
+#include "core/objreact.h"
+#include "core/unpack.h"
 
 extern u32 MarkedBitSet[];
 

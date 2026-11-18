@@ -2,6 +2,12 @@
 /* OVL2 0x800CA5D8-0x800CB788: hypothetical source file overlay2/particlepool.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/particlepool.h"
+#include "core/prims.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "overlay2/cameras.h"
+#include "overlay2/weaponfx.h"
 
 // 0x800CA5D8
 /* Initialises the pool of 0x7F particles (44 bytes each at ParticlePool): links them into the free list ParticleFreeList (next pointer at

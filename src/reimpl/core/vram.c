@@ -3,6 +3,9 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/vram.h"
+#include "core/debug.h"
+#include "core/memory.h"
 
 /* ---- debug console state ---- */
 typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */

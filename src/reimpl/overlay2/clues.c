@@ -2,6 +2,12 @@
 /* OVL2 0x800BE5E0-0x800BED5C: hypothetical source file overlay2/clues.c (likely; extent and name are ours) */
 
 #include "ovl2.h"
+#include "overlay2/clues.h"
+#include "core/asset.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "overlay2/events.h"
+#include "core/debug.h"
 
 #ifndef EV_KIND
 #define EV_KIND(r) (((r)->flags >> 9) & 7)

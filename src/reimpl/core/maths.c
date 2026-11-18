@@ -2,6 +2,8 @@
 /* MAIN 0x8002DD94-0x8002E978: hypothetical source file core/maths.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/maths.h"
+#include "core/fileiocd.h"
 
 extern s16 SineTable[];         /* sine table, 4096 entries (outside gp range) */
 

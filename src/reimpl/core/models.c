@@ -2,6 +2,20 @@
 /* MAIN 0x8003A734-0x8003BFB4: hypothetical source file core/models.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "core/models.h"
+#include "core/asset.h"
+#include "core/cdaudio.h"
+#include "core/effects.h"
+#include "core/fileiocd.h"
+#include "core/ifffile.h"
+#include "core/ilist.h"
+#include "core/mapquery.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/render.h"
+#include "core/textures.h"
+#include "mocap/mocap.h"
+#include "core/debug.h"
 
 #define MODEL_FAIL(line) CORE_FAIL(ModelsSourceName, line)
 

@@ -2,6 +2,11 @@
 /* MAIN 0x8003BFB4-0x8003C134: hypothetical source file core/fileio.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/models.h"
+#include "core/slots.h"
+#include "core/debug.h"
 
 /* Takes a free slot, describes the file `id` (sub-file selector `sub`, 4 bytes) in its request and makes
  * sure a buffer exists: the caller's `buffer`, or a fresh allocation of the sub-file size when 0.

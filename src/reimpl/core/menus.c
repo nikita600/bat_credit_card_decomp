@@ -3,6 +3,8 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/menus.h"
+#include "core/debug.h"
 
 #define MENUS_MAX_DEPTH 6
 

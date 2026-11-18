@@ -2,6 +2,22 @@
 /* OVL5 0x80010214-0x8001544C: hypothetical source file overlay5/batcomp2.c (likely; extent and name are ours) - name is a guess */
 
 #include "ovl5.h"
+#include "overlay5/batcomp2.h"
+#include "core/asset.h"
+#include "core/font.h"
+#include "core/ifffile.h"
+#include "core/maths.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/menus.h"
+#include "core/models.h"
+#include "core/pad.h"
+#include "core/prims.h"
+#include "core/strings.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "core/vram.h"
+#include "core/debug.h"
 
 #define BC (BatCompStateBlock)
 

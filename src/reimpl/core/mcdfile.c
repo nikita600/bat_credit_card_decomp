@@ -2,6 +2,10 @@
 /* MAIN 0x8004EB68-0x8004F190: hypothetical source file core/mcdfile.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "core/mcdfile.h"
+#include "core/debug.h"
+#include "core/fileiocd.h"
+#include "core/memory.h"
 
 extern u32 D_80069FC0;
 

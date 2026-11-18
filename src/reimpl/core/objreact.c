@@ -4,6 +4,7 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/objreact.h"
 
 /* Fsm, FsmParams and StateStack are in game.h. */
 extern u32 ReactionStateTable[];         /* per reaction: state to switch to, 0 = none */

@@ -1,0 +1,20 @@
+/* Functions defined in src/reimpl/core/objreaction.c. */
+#ifndef CORE_OBJREACTION_H
+#define CORE_OBJREACTION_H
+
+#include "game.h"
+
+int StandingReactionState(Fsm *f, u32 ground, u32 unused);
+int StandingReactionStateA(Fsm *f);
+int StandingReactionStateB(Fsm *f);
+int StandingReactionStateC(Fsm *f);
+int PlayerRollState(Fsm *f);
+int HitReactionEntryState(Fsm *f);
+int HitByPlayerAttackState(Fsm *f);
+void SetDeadSlotsToHitState(SlotQueue *q);
+void SetAllObjectsDeadHitState(void);
+void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4);
+void CallEmptyDebugFunc(u8 *obj, int a1);
+void SetDebugObject(u8 *who, int a1);
+
+#endif

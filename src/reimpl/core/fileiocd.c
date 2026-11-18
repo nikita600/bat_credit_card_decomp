@@ -3,6 +3,10 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/fileiocd.h"
+#include "core/debug.h"
+#include "core/memory.h"
+#include "core/unpack.h"
 
 extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
 

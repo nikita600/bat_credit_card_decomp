@@ -3,6 +3,17 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/screenfx.h"
+#include "core/font.h"
+#include "core/map.h"
+#include "core/music_sm.h"
+#include "core/pad.h"
+#include "core/prims.h"
+#include "core/psx.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "core/debug.h"
 
 #define FX_FAIL(line) CORE_ASSERT_FAIL(AssertFormatNl, AssertFormat, ScreenfxSourceName, line)
 

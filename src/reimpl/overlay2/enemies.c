@@ -2,6 +2,20 @@
 /* OVL2 0x800C1914-0x800C604C: hypothetical source file overlay2/enemies.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl2.h"
+#include "overlay2/enemies.h"
+#include "core/mapquery.h"
+#include "core/maths.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/slots.h"
+#include "core/unpack.h"
+#include "overlay2/batcomp.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/enemies2.h"
+#include "overlay2/enemyqueries.h"
+#include "overlay2/enemyscript.h"
+#include "overlay2/player.h"
+#include "core/debug.h"
 
 #define ABS_(x) ((x) < 0 ? -(x) : (x))
 

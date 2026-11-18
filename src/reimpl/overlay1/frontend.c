@@ -2,6 +2,29 @@
 /* OVL1 0x8008E010-0x80094C54: hypothetical source file overlay1/frontend.c (likely; extent and name are ours) */
 
 #include "ovl1.h"
+#include "overlay1/frontend.h"
+#include "core/asset.h"
+#include "core/cdaudio.h"
+#include "core/font.h"
+#include "core/ifffile.h"
+#include "core/main.h"
+#include "core/maths.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/models.h"
+#include "core/music_sm.h"
+#include "core/pad.h"
+#include "core/prims.h"
+#include "core/psx.h"
+#include "core/sfx.h"
+#include "core/spu.h"
+#include "core/strings.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "core/vram.h"
+#include "overlay1/logos.h"
+#include "overlay1/plasma2.h"
+#include "core/debug.h"
 
 #define RD16(sym, off) (*(u16 *)((u8 *)(sym) + (off)))
 

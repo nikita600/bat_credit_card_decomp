@@ -3,6 +3,7 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/font.h"
 
 extern u8 ColourScale;            /* packed: (value >> 1) + 0x60 */
 

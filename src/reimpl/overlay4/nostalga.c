@@ -3,6 +3,12 @@
 
 #include "game.h"
 #include "sound_types.h"
+#include "core/font.h"
+#include "core/memory.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "core/debug.h"
 
 typedef struct NostObj {
     s32 x;                       /* 0x00 */

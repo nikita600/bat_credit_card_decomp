@@ -3,6 +3,7 @@
 
 #include "game.h"
 #include "render_sub.h"
+#include "mocap/skin.h"
 
 #define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
 

@@ -2,6 +2,11 @@
 /* OVL2 0x800C8428-0x800C8E50: hypothetical source file overlay2/enemyqueries.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/enemyqueries.h"
+#include "core/unpack.h"
+#include "overlay2/boss_ai.h"
+#include "overlay2/enemies.h"
+#include "overlay2/particles.h"
 
 // 0x800C8428
 /* Spawns the boss projectile effect 0x21 at the position `pos` lowered by 0x200 below the ground (GetMessageOffset): with the kind

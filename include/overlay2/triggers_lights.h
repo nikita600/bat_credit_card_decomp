@@ -1,0 +1,29 @@
+/* Functions defined in src/reimpl/overlay2/triggers_lights.c. */
+#ifndef OVERLAY2_TRIGGERS_LIGHTS_H
+#define OVERLAY2_TRIGGERS_LIGHTS_H
+
+#include "ovl2.h"
+
+u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece);
+u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece);
+int ScriptSetTriggerRepeat(const u8 *cmd, Fsm *f);
+void SwitchOnMapLight(u32 idx, u8 *piece);
+void SwitchOffMapLight(u32 idx, u8 *piece);
+int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f);
+int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f);
+int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f);
+void StepLightRecords(u8 *rec, u8 *out, int n);
+void UpdateMapLights(void);
+void UpdateMapLights(void);
+void UpdateGlobalLights(void);
+void UpdateGlobalLights(void);
+void ResetGlobalLights(void);
+void ResetGlobalLights(void);
+int AllocLightFlash(void);
+void UpdateLightFlashes(void);
+void ClearLightFlashes(void);
+void StartCellLightFlashes(s32 *pos, u32 limit);
+u32 IsPointInBox(s32 *a, s32 *b, s16 *box);
+void *GetPlayerIfInHitBox(s32 *pos);
+
+#endif

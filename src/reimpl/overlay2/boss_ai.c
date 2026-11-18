@@ -2,6 +2,18 @@
 /* OVL2 0x800C75C4-0x800C8428: hypothetical source file overlay2/boss_ai.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/boss_ai.h"
+#include "core/models.h"
+#include "mocap/mocap.h"
+#include "overlay2/batcomp.h"
+#include "overlay2/damage.h"
+#include "overlay2/enemies.h"
+#include "overlay2/enemies2.h"
+#include "overlay2/enemyqueries.h"
+#include "overlay2/hud.h"
+#include "overlay2/particlekinds.h"
+#include "overlay2/player.h"
+#include "overlay2/triggers_lights.h"
 
 // 0x800C75C4
 /* Sets the global object pointer BossObject. */

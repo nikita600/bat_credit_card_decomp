@@ -2,6 +2,13 @@
 /* OVL2 0x800CB788-0x800CD3E4: hypothetical source file overlay2/particlekinds.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/particlekinds.h"
+#include "core/maths.h"
+#include "core/slots.h"
+#include "core/textures.h"
+#include "core/unpack.h"
+#include "overlay2/particlepool.h"
+#include "overlay2/weaponfx.h"
 
 // 0x800CB788
 /* Particle initialiser (grey puff): colour 0x80, position x / y random in -0x80..0x7F, texture 0x19, size 0xC8, life 0x14, no

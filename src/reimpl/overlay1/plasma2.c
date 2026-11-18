@@ -2,6 +2,8 @@
 /* OVL1 0x8009563C-0x8009638C: hypothetical source file overlay1/plasma2.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl1.h"
+#include "overlay1/plasma2.h"
+#include "core/debug.h"
 
 // 0x8009563C
 /* Manhattan distance without abs: (x1 - x0) + (y1 - y0). */

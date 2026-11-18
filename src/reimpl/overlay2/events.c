@@ -2,6 +2,13 @@
 /* OVL2 0x800BED5C-0x800C007C: hypothetical source file overlay2/events.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/events.h"
+#include "core/RayCone.h"
+#include "core/asset.h"
+#include "core/screenfx.h"
+#include "core/unpack.h"
+#include "overlay2/clues.h"
+#include "overlay2/mission.h"
 
 #define EV_KIND(r) (((r)->flags >> 9) & 7)
 

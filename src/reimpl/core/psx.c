@@ -3,6 +3,10 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/psx.h"
+#include "core/memory.h"
+#include "core/vram.h"
+#include "core/debug.h"
 
 /* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
  * the function OverlayAddressTable (TODO: name, it is a table). */

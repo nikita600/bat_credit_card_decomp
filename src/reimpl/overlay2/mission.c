@@ -2,6 +2,11 @@
 /* OVL2 0x800A2714-0x800A3E10: hypothetical source file overlay2/mission.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/mission.h"
+#include "core/font.h"
+#include "core/unpack.h"
+#include "overlay2/events.h"
+#include "overlay2/script.h"
 
 // 0x800A2714
 /* Marks the current level record as done (bit 0x1000 of its first halfword), moves to the next record (4 bytes on),

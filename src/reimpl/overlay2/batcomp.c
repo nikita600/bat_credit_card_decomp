@@ -2,6 +2,17 @@
 /* OVL2 0x800C007C-0x800C1914: hypothetical source file overlay2/batcomp.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl2.h"
+#include "overlay2/batcomp.h"
+#include "core/asset.h"
+#include "core/font.h"
+#include "core/map.h"
+#include "core/objreact.h"
+#include "overlay2/enemies.h"
+#include "overlay2/enemyqueries.h"
+#include "overlay2/gamep1.h"
+#include "overlay2/mission.h"
+#include "overlay2/player.h"
+#include "core/debug.h"
 
 #define OBJ_OF(slot) ((u8 *)(slot)->request)
 

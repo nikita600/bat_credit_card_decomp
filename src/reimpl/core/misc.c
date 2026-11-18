@@ -2,6 +2,7 @@
 /* MAIN 0x800502D8-0x8005030C: hypothetical source file core/misc.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/misc.h"
 
 // 0x800502D8
 int ReturnZeroStub(void)

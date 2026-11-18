@@ -2,6 +2,9 @@
 /* OVL2 0x800B5054-0x800B66AC: hypothetical source file overlay2/triggers_lights.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/triggers_lights.h"
+#include "core/mapquery.h"
+#include "overlay2/script.h"
 
 // 0x800B5054
 /* Map trigger test between two records: looks up the trigger entries (6 bytes in the table at piece + 0x254, index in

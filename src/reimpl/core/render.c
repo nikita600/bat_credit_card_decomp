@@ -3,6 +3,8 @@
 
 #include "game.h"
 #include "render_sub.h"
+#include "core/render.h"
+#include "core/unpack.h"
 
 typedef unsigned long long u64;      /* returned in v0/v1: GetMinMaxZ hands back two values */
 

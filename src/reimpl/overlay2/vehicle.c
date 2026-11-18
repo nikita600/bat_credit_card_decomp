@@ -2,6 +2,23 @@
 /* OVL2 0x800AA59C-0x800B2F4C: hypothetical source file overlay2/vehicle.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl2.h"
+#include "overlay2/vehicle.h"
+#include "core/map.h"
+#include "core/mapquery.h"
+#include "core/mcdfile.h"
+#include "core/memory.h"
+#include "core/models.h"
+#include "core/slots.h"
+#include "core/unpack.h"
+#include "overlay2/cameras.h"
+#include "overlay2/cape.h"
+#include "overlay2/objhelp.h"
+#include "overlay2/pickups.h"
+#include "overlay2/player.h"
+#include "overlay2/script.h"
+#include "overlay2/triggers_lights.h"
+#include "overlay2/weaponfx.h"
+#include "core/debug.h"
 
 /* The level object `L` that a platform handler reaches through its file slot: slot->request (0x38) -> 0x10. */
 #define PLAT_LEVEL(obj) ((u8 *)FLD32((u8 *)FLD32((obj), 0x38), 0x10))

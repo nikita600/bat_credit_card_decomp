@@ -4,6 +4,7 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
+#include "core/pad.h"
 
 extern u16 D_800629A4, D_800629A6, StickDpadBits1;
 

@@ -2,6 +2,10 @@
 /* MAIN 0x80029ABC-0x8002A160: hypothetical source file mocap/bsf_bmc.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "mocap/bsf_bmc.h"
+#include "core/maths.h"
+#include "mocap/mocap.h"
+#include "core/debug.h"
 
 /* One animated value of a track: a 16-bit base plus a fraction (the byte of the channel times a scale). */
 #define TRACK_SUM(t, chan) ((int)*(const u16 *)((t) + 2) + (((t)[(chan) + 6] * *(const u16 *)((t) + 4)) >> 8))

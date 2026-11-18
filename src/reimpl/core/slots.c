@@ -3,6 +3,9 @@
 
 #include "game.h"
 #include "reimpl_common.h"
+#include "core/slots.h"
+#include "core/debug.h"
+#include "core/memory.h"
 
 extern u32 D_800848B4[];
 

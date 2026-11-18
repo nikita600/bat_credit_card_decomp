@@ -4,6 +4,7 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/mapquery.h"
 
 extern u32 D_800627EC[];         /* [4]: offsets per quarter of the cell */
 

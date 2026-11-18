@@ -2,6 +2,8 @@
 /* OVL2 0x800C604C-0x800C625C: hypothetical source file overlay2/worldgraph.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
+#include "overlay2/worldgraph.h"
+#include "overlay2/enemies.h"
 
 // 0x800C604C
 /* Adds the node number `id` to the four neighbour bytes (+0xA..+0xD, 0xFF = free) of the 16 byte graph node `e` unless it is

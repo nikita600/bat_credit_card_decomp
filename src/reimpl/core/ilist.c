@@ -2,6 +2,8 @@
 /* MAIN 0x80045FE0-0x800461E4: hypothetical source file core/ilist.c (anchored by an assert string; extent and name are ours) */
 
 #include "game.h"
+#include "core/ilist.h"
+#include "core/debug.h"
 
 /* Looks for an id for which `test` succeeds, starting at the list's cursor and wrapping from `count`
  * back to 1; at most count-1 ids are tried. On success the id is stored in slots[index] and becomes

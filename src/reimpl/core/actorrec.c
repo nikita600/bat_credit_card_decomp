@@ -4,6 +4,11 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "objstate.h"
+#include "core/actorrec.h"
+#include "core/mapquery.h"
+#include "core/objreact.h"
+#include "core/objreaction.h"
+#include "core/slots.h"
 
 extern u32 GameSlotList[], D_800D2AB4[];
 

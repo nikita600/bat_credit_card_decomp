@@ -4,6 +4,14 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
+#include "core/cdaudio.h"
+#include "core/fileiocd.h"
+#include "core/map.h"
+#include "core/music.h"
+#include "core/music_sm.h"
+#include "core/spu.h"
+#include "core/strings.h"
+#include "core/unpack.h"
 
 extern s16 D_8006A0FC;
 
