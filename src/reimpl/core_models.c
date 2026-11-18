@@ -1,9 +1,9 @@
 /* source/core/models.c: reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-#define MODEL_FAIL(line) CORE_FAIL(D_80024290, line)
+#define MODEL_FAIL(line) CORE_FAIL(ModelsSourceName, line)
 /* The entry of model number `n`. */
-#define MODEL(n) (D_8007D490[0][ModelList[0].slots[(u16)(n)]])
+#define MODEL(n) (ModelEntryTable[0][ModelList[0].slots[(u16)(n)]])
 
 /* Counts up the generation number of new entries and returns it. */
 // 0x8003ABC4
@@ -51,9 +51,9 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
     }
 
     if (slot == NULL) {
-        if (D_80069E9C != NULL) {
-            slot = D_80069E9C;
-            D_80069E9C = slot + 1;
+        if (ModelEntryPool != NULL) {
+            slot = ModelEntryPool;
+            ModelEntryPool = slot + 1;
             slot->flags = 0;
         } else {
             slot = AllocMemory(0x28);
@@ -189,7 +189,7 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
     }
     SetupModel((u16)num, *(u16 *)((u8 *)hdr + 0x12), data, verts, arrB, arr6,
                 GetTextureOffset(GetTexturePageIndex(hdr->texture)), hdr);
-    return D_8007D490[0][ModelList[0].slots[(s16)num]];     /* signed index, unlike MODEL() */
+    return ModelEntryTable[0][ModelList[0].slots[(s16)num]];     /* signed index, unlike MODEL() */
 }
 
 // 0x8003AFD4
@@ -229,8 +229,8 @@ void *LoadModelsSubFile(int file, const u8 *sub)
         if (LoadSubFile(entry, buffer, sub) != 0) {
             MODEL_FAIL(0x872);
         }
-        ParseIffFile(buffer, (const IffChunkDef *)D_80062920, 0);
-        ParseIffFile(buffer, (const IffChunkDef *)D_80061BDC, 0);
+        ParseIffFile(buffer, (const IffChunkDef *)LevelIffHandlers2, 0);
+        ParseIffFile(buffer, (const IffChunkDef *)LevelIffHandlers, 0);
         EmptyActorsFunc();
     }
     return buffer;

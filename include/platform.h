@@ -128,7 +128,7 @@ int printf(const char *fmt, ...);
 int putchar(int c);
 /* CONFLICT: sprintf */
 /* int sprintf(char *dst, const char *fmt, ...); */
-/* return sprintf(out, D_800171D8, CardSlotParams[card].name, name); */
+/* return sprintf(out, CardPathFormat, CardSlotParams[card].name, name); */
 int strcmp(const char *a, const char *b);
 char * strcpy(char *dst, const char *src);
 u32 strlen(const char *s);

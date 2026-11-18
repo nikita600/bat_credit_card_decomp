@@ -32,9 +32,9 @@ def _kind(ctx, extra=()):
 
 
 def hint_rec(ctx):
-    """DrawHintRecord(id): records of D_800D1BAC with sprite entries (id 0 = none) and a text index into D_80071DB8."""
+    """DrawHintRecord(id): records of HintRecords with sprite entries (id 0 = none) and a text index into TextStrings."""
     rng = ctx.rng
-    base = ctx.sym['D_800D1BAC']
+    base = ctx.sym['HintRecords']
     for i in range(8):
         o = base + i * 54
         _rnd(ctx, o, 54 - 2)
@@ -43,7 +43,7 @@ def hint_rec(ctx):
             ctx.w16(o + 0x16 + 8 * e, rng.choice([0, 0, 1, 0x1F9, rng.getrandbits(16)]))
             ctx.w16(o + 0x18 + 8 * e, _s16(rng.choice([0, 5, -5, 0x7FF0, 0x7FFF, -0x8000, rng.getrandbits(16)])))
             ctx.w16(o + 0x1A + 8 * e, _s16(rng.choice([0, 5, -5, 0x7FFC, 0x7FFF, -0x8000, rng.getrandbits(16)])))
-    _rnd(ctx, ctx.sym['D_80071DB8'], 0x100)
+    _rnd(ctx, ctx.sym['TextStrings'], 0x100)
     ctx.args[0] = rng.randrange(0, 8)
 
 
@@ -67,8 +67,8 @@ def cursor_place(ctx):
     rng = ctx.rng
     _kind(ctx)
     _scene(ctx, 0)
-    ctx.w32(ctx.sym['D_8007C878'], rng.choice([0, 0, 0x40, 0x1234, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_8007C87C'], rng.choice([0, 0, 0x40, 0x4321, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['StartPosX'], rng.choice([0, 0, 0x40, 0x1234, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['StartPosZ'], rng.choice([0, 0, 0x40, 0x4321, rng.getrandbits(32)]))
     for k in range(3):
         ctx.w32(0x80077FF0 + 4 * k, rng.choice([0, 0x7FFF, 0x8000, 0xFFFF8000, rng.getrandbits(32)]))
     ctx.args[1] = _cursor(ctx)
@@ -109,14 +109,14 @@ def info_text(ctx):
     rng = ctx.rng
     _cbs(ctx)
     _kind(ctx)
-    ctx.w16(ctx.sym['D_800D275E'], _s16(rng.choice([0, 884, 885, 886, 900, 901, 902, -885, -1, 1, 4000, -4000, 0x7FFF, -0x8000,
+    ctx.w16(ctx.sym['PanelSlidePhase'], _s16(rng.choice([0, 884, 885, 886, 900, 901, 902, -885, -1, 1, 4000, -4000, 0x7FFF, -0x8000,
                                                      rng.randrange(-3000, 3000)])))
     for i, sym in enumerate(('D_80071EA8', 'D_80071EAC', 'D_80071EB0', 'D_80071EB4')):
         s = ctx.hscratch(16)
         txt = bytes(rng.choice(b'ABCXYZ019') for _ in range(rng.randrange(0, 7))) + b'\0'
         ctx.wbytes(s, txt)
         ctx.w32(ctx.sym[sym], s)
-    base = ctx.sym['D_800D1BAC']
+    base = ctx.sym['HintRecords']
     _rnd(ctx, base + 6 * 54, 54)
     ctx.w16(base + 6 * 54, rng.choice([0, 1, 3]))
 
@@ -126,7 +126,7 @@ def info_pick(ctx):
     rng = ctx.rng
     _cbs(ctx)
     _kind(ctx)
-    ctx.w16(ctx.sym['D_800D275E'], _s16(rng.choice([0, 884, 885, 886, 900, 901, 902, -885, -1, 1, 4000, -4000, 0x7FFF, -0x8000,
+    ctx.w16(ctx.sym['PanelSlidePhase'], _s16(rng.choice([0, 884, 885, 886, 900, 901, 902, -885, -1, 1, 4000, -4000, 0x7FFF, -0x8000,
                                                      rng.randrange(-3000, 3000)])))
     ctx.w16(ctx.sym['D_800D1D16'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800D1D18'], rng.getrandbits(16))
@@ -136,11 +136,11 @@ def info_pick(ctx):
 
 
 def cursor_step(ctx):
-    """GetCursorStep(a, b): the pad masks D_80082B7A / 78 / 76 / 74 against the held buttons D_80082B46[0]."""
+    """GetCursorStep(a, b): the pad masks WalkButtonMask / 78 / 76 / 74 against the held buttons PadHeldState[0]."""
     rng = ctx.rng
     pad = rng.getrandbits(16)
-    ctx.w16(ctx.sym['D_80082B46'], pad)
-    for sym in ('D_80082B7A', 'D_80082B78', 'D_80082B76', 'D_80082B74'):
+    ctx.w16(ctx.sym['PadHeldState'], pad)
+    for sym in ('WalkButtonMask', 'D_80082B78', 'D_80082B76', 'D_80082B74'):
         ctx.w16(ctx.sym[sym], rng.choice([0, pad, pad, 1 << rng.randrange(16), rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([0, 1, -1, 5, -5, 0x7FFFFFF, -0x8000000, rng.randrange(-300, 300)]) & 0xFFFFFFFF
     ctx.args[1] = rng.choice([0, 1, 0xFE, 0xFF, 0x100, 0xFEFF, 0xFF00, 0xFF01, 0xFFFF, 0x20, 0x40, 0x3F, 0x1F, 0x80,
@@ -180,9 +180,9 @@ def cmd_code(ctx):
 
 
 def kind_obj(ctx):
-    """GetObjectKindByte / GetObjectKindWord(obj): flags at 0x58, the kind record behind +0x34 selects a 12 byte record of D_800D1FB8."""
+    """GetObjectKindByte / GetObjectKindWord(obj): flags at 0x58, the kind record behind +0x34 selects a 12 byte record of MapObjectKindRecords."""
     rng = ctx.rng
-    base = ctx.sym['D_800D1FB8']
+    base = ctx.sym['MapObjectKindRecords']
     _rnd(ctx, base, 12 * 8)
     obj = ctx.hscratch(0x80)
     k = ctx.hscratch(0x10)
@@ -195,14 +195,14 @@ def kind_obj(ctx):
 
 
 def _graph(ctx, n=None, cur=None):
-    """A path graph: count at 0x210, node array behind 0x244; D_800D3DE5 holds the current step number."""
+    """A path graph: count at 0x210, node array behind 0x244; GraphMarkByte holds the current step number."""
     rng = ctx.rng
     n = rng.choice([0, 1, 2, 3, 5, 8]) if n is None else n
     g = ctx.hscratch(0x250)
     _rnd(ctx, g, 0x250)
     nodes = ctx.hscratch(16 * 256)
     cur = rng.choice([0x20, 0x21, 0x1F, 0x9F, 0xA0, 0x7F, 0xFF, 0x00, 0x05, 0x85, rng.getrandbits(8)]) if cur is None else cur
-    ctx.w8(ctx.sym['D_800D3DE5'], cur)
+    ctx.w8(ctx.sym['GraphMarkByte'], cur)
     pool = [cur, cur, cur ^ 0x80, (cur + 1) & 0xFF, 0x20, 0xA0, rng.getrandbits(8)]
     for i in range(max(n, 1) + 2):
         o = nodes + 16 * i
@@ -254,7 +254,7 @@ def node_mark(ctx):
     _rnd(ctx, n, 0x10)
     b = rng.getrandbits(8)
     ctx.w8(n + 0xF, b)
-    ctx.w8(ctx.sym['D_800D3DE5'], rng.choice([0, 0x20, 0x7F, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['GraphMarkByte'], rng.choice([0, 0x20, 0x7F, 0xFF, rng.getrandbits(8)]))
     ctx.args[0] = n
     ctx.args[1] = rng.choice([b, b ^ 0x80, b ^ 0x7F, rng.getrandbits(32)])
 

@@ -2,7 +2,7 @@
 /* cflags: -fno-jump-tables -fno-inline -fno-ipa-pure-const */
 #include "game.h"
 
-#define TEX_FAIL(line) CORE_FAIL(D_80024300, line)
+#define TEX_FAIL(line) CORE_FAIL(TexturesSourceName, line)
 
 /* Resets texture set `id` for reuse: forgets where entries are taken from and that no texture is placed.
  * `data` is kept, `data2` follows it. */
@@ -103,8 +103,8 @@ int GetTexturePageIndex(int c)
     case 'c': return 9;
     case 'w': return 0xFF;
     }
-    CORE_FAIL_MSG(D_80024318, D_80024300, 0x2DE);
-    CORE_FAIL_MSG(D_80024330, D_80024300, 0x2E2);
+    CORE_FAIL_MSG(BadTextureLetterMsg, TexturesSourceName, 0x2DE);
+    CORE_FAIL_MSG(BadTextureLetterMsg2, TexturesSourceName, 0x2E2);
     return 0;
 }
 
@@ -168,7 +168,7 @@ int TextureImageHandler(void *data, const u8 *name)
     return 0;
 }
 
-/* Loads all textures of the current level: collects, per kind, the entries of the table at D_8007C770 that
+/* Loads all textures of the current level: collects, per kind, the entries of the table at TextureRecords16 that
  * belong to it and places them (SetupTextureSet); then loads the texture file "TPG<n>" (or the default
  * page) and runs its chunk handlers. */
 // 0x8003D198
@@ -184,9 +184,9 @@ void TextureHandler(void)
     void *buffer;
 
     for (k = 0; k < 4; k++) {
-        const u16 *entry = D_8007C770;
+        const u16 *entry = TextureRecords16;
 
-        kind = D_80024370[k];
+        kind = TextureListKinds[k];
         count = 0;
         for (i = 0; i < 16; i++, entry += 4) {
             if (entry[3] == kind) {
@@ -221,11 +221,11 @@ void TextureHandler(void)
         return;
     }
 
-    sprintf((char *)name, D_80069EFC, AreaVariant[0]);
+    sprintf((char *)name, TpgFormat, AreaVariant[0]);
     file = &AssetTable[TextureFileId[0]];
     size = GetSubFileSize((u32)file, (const u8 *)name);
     if (size == 0) {
-        name[0] = *(u32 *)D_80069F04;
+        name[0] = *(u32 *)DefaultTexturePageName;
         ((char *)name)[4] = D_80069F08;
         size = GetSubFileSize((u32)file, (const u8 *)name);
         if (size == 0) {
@@ -276,7 +276,7 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
     }
     slot->count += count;
     if (!(slot->count < slot->limit)) {
-        sprintf(msg, D_80024344, (s8)name[0], (s8)name[1], (s8)name[2], (s8)name[3], count, slot->count, slot->limit);
+        sprintf(msg, TextureOverflowFormat, (s8)name[0], (s8)name[1], (s8)name[2], (s8)name[3], count, slot->count, slot->limit);
         TEX_FAIL(0x349);
     }
 

@@ -43,8 +43,8 @@ def picture(ctx):
     for k in range(-0x400, 0x400, 4):
         ctx.w32(ot + k, rng.getrandbits(32))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w32(ctx.sym['D_8006A098'], prims)
-    ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], prims)
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.getrandbits(32))
     ctx.w32(ctx.sym['SavedOrderingTable'], rng.choice([0, 0, 0, 0, 0, 0, 0, 0, 0, ot]))
     ctx.args[0] = rng.choice([0, 0x9F, 0x1F9, rng.getrandbits(16)])
     ctx.args[1] = rng.choice([0, 0xF4, rng.randrange(-100, 400)]) & 0xFFFFFFFF

@@ -23,13 +23,13 @@ void MoveArrayElement(u32 *arr, int from, int to, int count)
     u32 item;
 
     if (!(from < count)) {
-        CORE_FAIL(D_8008F664, 0xA7E);
+        CORE_FAIL(EnemySourceName, 0xA7E);
     }
     if (!(to < count)) {
-        CORE_FAIL(D_8008F664, 0xA7F);
+        CORE_FAIL(EnemySourceName, 0xA7F);
     }
     if (!(to < from)) {
-        CORE_FAIL(D_8008F664, 0xA80);
+        CORE_FAIL(EnemySourceName, 0xA80);
     }
     i = from;
     item = arr[from];
@@ -132,13 +132,13 @@ void ClearObjectHalfwords(void *obj)
 }
 
 // 0x800C1D9C
-/* Reads halfword `a` of the 210 byte record `b` of EnemyRecordTable (offset 0x8C); -1 there means the default D_800D1F70[a]. */
+/* Reads halfword `a` of the 210 byte record `b` of EnemyRecordTable (offset 0x8C); -1 there means the default DefaultEnemyValues[a]. */
 s16 GetKindRecordHalfword(u8 a, u8 b)
 {
     u16 v = *(u16 *)(EnemyRecordTable + b * 210 + 0x8C + a * 2);
 
     if ((s16)v == -1) {
-        v = D_800D1F70[a];
+        v = DefaultEnemyValues[a];
     }
     return v;
 }
@@ -610,7 +610,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
     }
     cell = ((u32 *)OverlayLoadArea)[(s16)(dc + g->cell)] & 0xF;
     if (cell == 0xF) {
-        CORE_FAIL(D_8008F664, 0x1318);
+        CORE_FAIL(EnemySourceName, 0x1318);
     }
     g2 = (PathGraph *)MAP_OBJ(cell);
     *outGraph = g2;
@@ -620,7 +620,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
 
 // 0x800C3688
 /* Rebuilds the node numbering of the scene's path graph: when the graph changed, resets the cached one (ResetPathGraph,
- * D_800D2124) and rebuilds it (RebuildGraphList); then numbers it from the node the scene object stands on (StepNodeMarking)
+ * LastNumberedGraph) and rebuilds it (RebuildGraphList); then numbers it from the node the scene object stands on (StepNodeMarking)
  * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
 int RebuildNodeNumbering(void)
 {
@@ -636,9 +636,9 @@ int RebuildNodeNumbering(void)
     if ((u8)start == 0xFF) {
         start = 0;
     }
-    if (D_800D2124 != g) {
+    if (LastNumberedGraph != g) {
         ResetPathGraph(g);
-        D_800D2124 = g;
+        LastNumberedGraph = g;
         RebuildGraphList(g);
     }
     StepNodeMarking(g, (u8)start);
@@ -705,7 +705,7 @@ int WalkAlongPathState(void *obj, u8 dirIn, u8 mode)
     } p;
 
     if (mode >= 2) {
-        CORE_FAIL(D_8008F664, 0x145E);
+        CORE_FAIL(EnemySourceName, 0x145E);
     }
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
@@ -741,7 +741,7 @@ int WalkAlongPathState(void *obj, u8 dirIn, u8 mode)
     }
     cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
     if (cell == 0xF) {
-        CORE_FAIL(D_8008F664, 0x14B2);
+        CORE_FAIL(EnemySourceName, 0x14B2);
     }
     g = (PathGraph *)MAP_OBJ(cell);
     n = ChooseNextNode(obj, &stepOut, dir);
@@ -896,12 +896,12 @@ int WanderState(void *obj)
         }
         cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
         if (cell == 0xF) {
-            CORE_FAIL(D_8008F664, 0x1613);
+            CORE_FAIL(EnemySourceName, 0x1613);
         }
     } else {
         cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(obj, 0x60)] & 0xF;
         if (cell == 0xF) {
-            CORE_FAIL(D_8008F664, 0x15F0);
+            CORE_FAIL(EnemySourceName, 0x15F0);
         }
     }
     g = (PathGraph *)MAP_OBJ(cell);
@@ -1173,7 +1173,7 @@ s16 AttackAnim16State(void *obj)
 }
 
 // 0x800C456C
-/* Enemy state function "get hit": the first call sets bit 0x10 of word 0x58, takes the animation 0x19 (when D_800D3DE4 is 1,
+/* Enemy state function "get hit": the first call sets bit 0x10 of word 0x58, takes the animation 0x19 (when EnemyAlertMode is 1,
  * with bit 0x200000) or 0x1A (with bit 0x80000), sets D_800D2110 and the bits 0x300 on the object, then turns it towards
  * halfword 0x50 and returns 0x1C; later calls return 0x1B (clearing bits 0x280000 of word 0x58 and byte 0x56) once bit 0x100
  * is set, else turn and return 0x1C. */
@@ -1184,7 +1184,7 @@ int EnemyGetHitState(void *obj)
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         FLD32(obj, 0x58) |= 0x10;
-        if (D_800D3DE4 == 1) {
+        if (EnemyAlertMode == 1) {
             FLD16(obj, 0x5E) = GetKindRecordHalfword(0x19, data[0x1A]);
             D_800D2110 = 1;
             FLD32(obj, 0x58) |= 0x200000;
@@ -1225,7 +1225,7 @@ int EnemyStunnedState(void *obj)
             u8 k = data[0xC];
 
             if (k != 0 && k < 0x80) {
-                StartObjectScript(obj, D_800D2AA0, k);
+                StartObjectScript(obj, ScriptSlotList, k);
             }
         }
         FLD16(obj, 0x20) = 0;
@@ -1490,7 +1490,7 @@ int EnemyAnim1FState(void *obj)
 
 // 0x800C4D40
 /* Enemy state function "get hit" (variant of EnemyGetHitState without D_800D2110): the first call sets bit 0x10 of word 0x58,
- * takes the animation 0x1A (D_800D3DE4 is 1) or 0x19 and sets bits 0x300; later calls clear bits 0x280000 and byte 0x56
+ * takes the animation 0x1A (EnemyAlertMode is 1) or 0x19 and sets bits 0x300; later calls clear bits 0x280000 and byte 0x56
  * and return 0x1B once bit 0x100 is set. Turns the object towards halfword 0x50, returns 0x1C while going on. */
 int EnemyGetHitStateVariant(void *obj)
 {
@@ -1499,7 +1499,7 @@ int EnemyGetHitStateVariant(void *obj)
     if (FLD8(obj, 0x64) == 0) {
         FLD8(obj, 0x64) = FLD8(obj, 0x64) + 1;
         FLD32(obj, 0x58) |= 0x10;
-        if (D_800D3DE4 == 1) {
+        if (EnemyAlertMode == 1) {
             FLD16(obj, 0x5E) = GetKindRecordHalfword(0x1A, data[0x1A]);
         } else {
             FLD16(obj, 0x5E) = GetKindRecordHalfword(0x19, data[0x1A]);
@@ -1885,11 +1885,11 @@ void LoadEnemyData(u32 level)
     D_800D2110 = 0;
     size = GetSubFileSize((u32)AssetTable, D_8008F720);
     if (size == 0 || size > 0x2800) {
-        CORE_FAIL(D_8008F664, 0x1CBF);
+        CORE_FAIL(EnemySourceName, 0x1CBF);
     }
     base = (u8 *)LevelDataBase + 0x9800;
     if (LoadSubFile(AssetTable, base, D_8008F720) != 0) {
-        CORE_FAIL(D_8008F664, 0x1CCB);
+        CORE_FAIL(EnemySourceName, 0x1CCB);
     }
     k = CurrentLevelNumber[0];
     if (k == 0 || (u8)(k - 0x10) < 2) {
@@ -1911,7 +1911,7 @@ void LoadEnemyData(u32 level)
     if (count != 0) {
         EnemyRecordTable = AllocMemory(count * 210);
         if (EnemyRecordTable == 0) {
-            CORE_FAIL(D_8008F664, 0x1CE8);
+            CORE_FAIL(EnemySourceName, 0x1CE8);
         }
         k = CurrentLevelNumber[0];
         if (k != 0 && (u8)(k - 0x10) >= 2) {
@@ -1943,7 +1943,7 @@ void LoadEnemyData(u32 level)
 // 0x800C5DE4
 /* Joins the border nodes of a path graph with the nodes of the neighbouring graphs: first clears the extra link (byte
  * 0xE) of all nodes; then, for each of the four sides whose bit is set in the cell's flags (D_80010002 of the map table,
- * low 4 bits) and which has a graph in the neighbouring map cell (offsets in D_800D2118), every node on a border column /
+ * low 4 bits) and which has a graph in the neighbouring map cell (offsets in GraphNeighbourOffsets), every node on a border column /
  * row is offered to JoinNodeWithNeighbourGraph together with that graph. */
 void JoinBorderNodes(PathGraph *g)
 {
@@ -1963,7 +1963,7 @@ void JoinBorderNodes(PathGraph *g)
     mask = (*(u16 *)(OverlayLoadArea + cell * 4 + 2) & 0xF) | 0x10;
     for (side = 0; side < 4; side++) {
         u32 bit = 1 << side;
-        u32 w = *(u32 *)(OverlayLoadArea + (s16)(cell + D_800D2118[side]) * 4);
+        u32 w = *(u32 *)(OverlayLoadArea + (s16)(cell + GraphNeighbourOffsets[side]) * 4);
 
         __asm__ volatile("" : "+r"(w)); /* the original reads the cell word before testing the side bit */
         if ((mask & bit) == bit && (w & 0xFFF0) != 0 && (w & 0xF) != 0xF) {

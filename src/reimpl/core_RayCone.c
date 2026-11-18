@@ -30,10 +30,10 @@ void DrawVisibleCells(void)
     pos.x = CameraPosition[0];
     pos.y = CameraPosition[1];
     pos.z = CameraPosition[2];
-    yaw = (u16)D_8006A0A8[1];
-    fov = D_8006A028;
-    range = D_8006A01C;
-    dist = D_8006A02C;
+    yaw = (u16)CameraRotation[1];
+    fov = HalfViewAngle;
+    range = RayLengthScale;
+    dist = ViewDistance;
 
     /* sideways offset of the near edge: 1/6 unit to the left and right of the camera */
     bx = WAVE((s16)yaw - 0x400) * 682 / 4096;
@@ -77,15 +77,15 @@ void DrawVisibleCells(void)
         }
     }
     /* corners: 0 = (min, min), 1 = (max, min), 2 = (min, max), 3 = (max, max) */
-    D_8006A1D0[0] = D_8006A1D0[2] = minX;
-    D_8006A1D0[1] = D_8006A1D0[3] = maxX;
-    D_8006A1E0[0] = D_8006A1E0[1] = minZ;
-    D_8006A1E0[2] = D_8006A1E0[3] = maxZ;
+    ViewBoundsX[0] = ViewBoundsX[2] = minX;
+    ViewBoundsX[1] = ViewBoundsX[3] = maxX;
+    ViewBoundsZ[0] = ViewBoundsZ[1] = minZ;
+    ViewBoundsZ[2] = ViewBoundsZ[3] = maxZ;
 
     /* the cells and their objects, from the map */
     for (i = 8; i >= 0; i--) {
         RayCell *cell = &MapCells[i];
-        u32 tile = ((u32 *)OverlayLoadArea)[(s16)(D_8006A01E + cell->mapOffset)] & 0xF;
+        u32 tile = ((u32 *)OverlayLoadArea)[(s16)(MapBaseIndex + cell->mapOffset)] & 0xF;
 
         cell->listStart = 0;
         cell->listEnd = 0;
@@ -106,8 +106,8 @@ void DrawVisibleCells(void)
     /* the cells holding a corner get a model list and the part of them that is covered */
     buf = ModelIndexLists;
     for (j = 0; j < 4; j++) {
-        s32 cx = D_8006A1D0[j];
-        s32 cz = D_8006A1E0[j];
+        s32 cx = ViewBoundsX[j];
+        s32 cz = ViewBoundsZ[j];
         RayCell *cell = &MapCells[(s16)((cx >> 15) + 3 * ((s32)((u32)cz << 1) >> 16) + 4)];
         int fx, fz;
 
@@ -131,7 +131,7 @@ void DrawVisibleCells(void)
     }
 
     /* rays along the angle table, mirrored to both sides of the view direction */
-    tab = D_8006A018;
+    tab = ViewAngleTable;
     angA = *tab++;
     do {
         int scale = (s16)*tab++;
@@ -156,17 +156,17 @@ void DrawVisibleCells(void)
     WalkRay(angA, &v, range);
 
     /* camera matrix */
-    req.v34 = D_8006A098;
-    req.v38 = D_8006A09C - 0xA00;
-    req.s3E = D_80069FC8;
-    BuildRotationMatrix(D_8006A0A8, DefaultCameraMatrix);
-    BuildRotationMatrix(D_8006A0B8, matrix);
+    req.v34 = PrimitiveBufferCursor;
+    req.v38 = PrimitiveBufferEnd - 0xA00;
+    req.s3E = PrimitiveCount;
+    BuildRotationMatrix(CameraRotation, DefaultCameraMatrix);
+    BuildRotationMatrix(CameraRotation2, matrix);
     MulMatrix2(matrix, DefaultCameraMatrix);
     ScaleMatrix(DefaultCameraMatrix, D_80061B60);
     SetRotMatrix(DefaultCameraMatrix);
     req.s3C = 0;
     req.f48 = 0xFFFF0480;
-    i = *(u16 *)(D_800D2AD4[0] + 0x88);
+    i = *(u16 *)(CameraObjects[0] + 0x88);
     req.s44 = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
 
     D_80084020[0] = GetRCnt(0xF2000001);
@@ -185,7 +185,7 @@ void DrawVisibleCells(void)
         }
         obj = cell->obj;
         if (obj->params == 0) {
-            CORE_FAIL(D_80022A70, 3145);
+            CORE_FAIL(RayConeSourceName, 3145);
         }
         for (i = 5; i >= 0; i--) {
             req.params[i] = obj->params[10 + i];
@@ -219,8 +219,8 @@ void DrawVisibleCells(void)
         }
     }
 
-    D_8006A098 = req.v34;
-    D_80069FC8 = req.s3E;
+    PrimitiveBufferCursor = req.v34;
+    PrimitiveCount = req.s3E;
 }
 
 /* The tiles of a cell are 32 x 32 words: bit 31 = already seen, bits 4..16 = model to draw (0x1FFF = none),
@@ -261,14 +261,14 @@ u32 WasTileSeen(Vec3 *p)
     s32 z = p->z;
     int idx = (s16)((x >> 15) + ((z >> 15) << 7));
     int row = idx / 128;
-    u32 rowOff = (u16)(row - D_8006A022 + 1);     /* 0..2 for the three rows around the middle one */
+    u32 rowOff = (u16)(row - MiddleCellRow + 1);     /* 0..2 for the three rows around the middle one */
     u32 colOff;
     RayCell *cell;
 
     if (rowOff >= 3) {
         return 0;
     }
-    colOff = (u16)(idx - (row << 7) - D_8006A020 + 1);
+    colOff = (u16)(idx - (row << 7) - MiddleCellColumn + 1);
     if (colOff >= 3) {
         return 0;
     }

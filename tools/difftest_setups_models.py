@@ -27,7 +27,7 @@ def _models(ctx, ids, nent=6, flags=None, unk=None):
     for i in ids:
         ctx.w8(slots + (i & 0xFFFF), rng.randrange(0, nent))
     ctx.w32(ctx.sym['ModelList'] + 4, slots)
-    ctx.w32(ctx.sym['D_8007D490'], table)
+    ctx.w32(ctx.sym['ModelEntryTable'], table)
     return ents
 
 
@@ -47,7 +47,7 @@ def load_mcd(ctx):
 def release(ctx):
     rng = ctx.rng
     ctx.args[0] = rng.choice([0xFF, 0xFE, 0, 1, 0x12, 0x100FE, 0x100FF, rng.getrandbits(16), rng.getrandbits(32)])
-    for s in ('D_8007C71C', 'D_8007C720'):
+    for s in ('ModelFileA', 'ModelFileB'):
         ctx.w32(ctx.sym[s], rng.choice([0, 0, ctx.hscratch(16)]))
     ctx.w32(ctx.sym['D_8007C718'], rng.getrandbits(32))
 

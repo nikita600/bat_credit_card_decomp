@@ -396,7 +396,7 @@ def cam_wanted(ctx):
         ctx.w32(q + 0x1158, (ctx.r32(a) + rng.choice([0, 0xA00, 0xA01, -0xA00, -0xA01, 5])) & 0xFFFFFFFF)
         ctx.w32(q + 0x1160, (ctx.r32(a + 8) + rng.choice([0, 0xA00, 0xA01, -0xA00, -0xA01, 5])) & 0xFFFFFFFF)
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x40, 0x41, rng.getrandbits(32)]))
-    for sym in ('D_800D26A0', 'D_800D26A8'):
+    for sym in ('MoveStepX', 'MoveStepZ'):
         ctx.w32(ctx.sym[sym], rng.randrange(-0x400, 0x400))
     ctx.rets['GetObjectRecordAtPos'] = lambda m: 0 if m.rng.random() < 0.2 else 0x80100040
     ctx.rets['GetMapObjectAtPos'] = lambda m, o=mo: 0 if m.rng.random() < 0.2 else o
@@ -430,8 +430,8 @@ def cam_offset(ctx):
     ctx.args[3] = rng.getrandbits(32)
     ctx.args[4] = b
     ctx.args[5] = rng.choice(MODES + [0x4C, 0x4C, 0x4B, 0x4B])
-    ctx.w32(ctx.sym['D_800D26A0'], rng.randrange(-0x400, 0x400))
-    ctx.w32(ctx.sym['D_800D26A8'], rng.randrange(-0x400, 0x400))
+    ctx.w32(ctx.sym['MoveStepX'], rng.randrange(-0x400, 0x400))
+    ctx.w32(ctx.sym['MoveStepZ'], rng.randrange(-0x400, 0x400))
     tgt = ctx.hscratch(0x40)
     _rnd(ctx, tgt, 0x40)
     obj = ctx.hscratch(0x40)
@@ -441,7 +441,7 @@ def cam_offset(ctx):
 
 
 def cam_target_set(ctx):
-    ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x90))
+    ctx.w32(ctx.sym['CameraObjects'], ctx.hscratch(0x90))
     ctx.args[0] = ctx.rng.getrandbits(32)
 
 
@@ -782,7 +782,7 @@ def rand_row(ctx):
     rng = ctx.rng
     ctx.args[0] = rng.choice([0, 1, 2, 3, 5, rng.getrandbits(32)]) & 0xFFFFFFFF
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 5, 50, 99, 100, 101, 0x7FFF, 0xFFFF, 0x10000 | m.rng.getrandbits(16), m.rng.getrandbits(32)])
-    base = ctx.sym['D_8008EA50']
+    base = ctx.sym['CumulativeChanceRows']
     # a cumulative table: every row ends at 100 so the search stops
     for row in range(4):
         vals = sorted(rng.randrange(0, 101) for _ in range(6)) + [100]
@@ -1014,7 +1014,7 @@ def spawn_obj(ctx):
     _rnd(ctx, P, 0x40)
     for off in (0, 4, 8):
         ctx.w32(P + off, rng.choice([0, 0x7FFF, 0x8000, 0x4000, 0xFFFF8000, rng.randrange(0, 0x100000)]))
-    tab = ctx.sym['D_800D2B28']
+    tab = ctx.sym['VehicleKindRecords']
     for k in range(4):
         _rnd(ctx, tab + 32 * k, 32)
         ctx.w16(tab + 32 * k + 0xE, rng.choice([0, 0x28, 0x29, 0x2A, 0x2B, 0x27, 5, rng.getrandbits(16)]))

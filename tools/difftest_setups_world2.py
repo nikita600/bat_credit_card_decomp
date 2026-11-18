@@ -9,7 +9,7 @@ def _world(ctx):
 
 
 def _queue(ctx, n, classes=(0x1400, 0x1600, 0x1500, 0x1800), states=(0, 3, 1, 5)):
-    """A slot queue D_800D2AB0 holding n linked slots with random class/state; returns (queue, slots)."""
+    """A slot queue MapUpdateQueue holding n linked slots with random class/state; returns (queue, slots)."""
     rng = ctx.rng
     q = ctx.hscratch(0x20)
     slots = [ctx.hscratch(0x40) for _ in range(n)]
@@ -25,7 +25,7 @@ def _queue(ctx, n, classes=(0x1400, 0x1600, 0x1500, 0x1800), states=(0, 3, 1, 5)
     ctx.w32(q + 4, rng.getrandbits(32))
     ctx.w32(q + 8, rng.getrandbits(32))
     ctx.w32(q + 0xC, rng.choice([0, 1, 3, 4, 5, 9]))
-    ctx.w32(ctx.sym['D_800D2AB0'], q)
+    ctx.w32(ctx.sym['MapUpdateQueue'], q)
     return q, slots
 
 
@@ -80,7 +80,7 @@ def around_player(ctx):
     ctx.w32(lv, pick())
     ctx.w32(lv + 8, pick())
     ctx.w16(lv + 0x28, (-rng.randrange(0x200, 0x600)) & 0xFFFF)
-    ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x400, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.choice([0, 0x400, 0xFFFFFFFF, rng.getrandbits(32)]))
     for i in range(0x700):
         ctx.w32(0x80010000 - 4 * 0x700 + 4 * i, rng.choice([0, 1 << 20, rng.getrandbits(32)]))
     ctx.rets['CountQueuedLoadSlots'] = lambda m: m.rng.choice([0, 1, 3, 4, 5, 9])
@@ -322,8 +322,8 @@ def _fsm(ctx):
         ctx.w8(par + off, rng.choice([0, 0x40, 0x80, 0xC0, 1, 2, 3, 0x41, 0x83, rng.getrandbits(8)]))
     ctx.w16(par + 0x16, rng.choice([0, 1, 100, 1000, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(par + 0x18, rng.choice([0, 2, 100, 1000, 0xFFFF, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800D29A8'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AA0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['MarkedBitSet'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['ScriptSlotList'], rng.getrandbits(32))
     return f, obj, par
 
 
@@ -516,7 +516,7 @@ def fsm_turn(ctx):
     ctx.w32(obj + 0x30, rng.choice([0, 0, ctx.scratch(8)]))
     ctx.w16(f + 0x32, rng.choice([0xF, 0x11, 0x12, 0x11, 0x12, 0xF, 0x10, rng.getrandbits(16)]))
     ctx.w16(f + 0x36, rng.choice([0x1A00, 0x1900, 0x1400, 0x1A00]) | rng.getrandbits(8))
-    ctx.w32(ctx.sym['D_800D2AA8'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameSlotQueue'], rng.getrandbits(32))
     ctx.w32(ctx.sym['ObjectQueue'], rng.getrandbits(32))
     _wide_rets(ctx, 'FindObjectNearPoint', 'GetMessageVerticalOffset', 'PlayEffectAtPosition', 'EffectDoneState')
     ctx.rets['FindObjectNearPoint'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFFFFFF])
@@ -782,7 +782,7 @@ def fsm_attacked(ctx):
     ctx.w32(scene + 0x38, lvl)
     ctx.w16(lvl + 0x12, rng.getrandbits(16))
     ctx.w16(obj + 0x12, rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D2AA0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['ScriptSlotList'], rng.getrandbits(32))
     ctx.rets['ApproxDistanceXZ'] = lambda m: m.rng.choice([0, 0x23F, 0x240, 0x3FF, 0x400, 0x1000, -5 & 0xFFFFFFFF])
     ctx.rets['GetDirectionAngleXZ'] = lambda m: m.rng.choice([0, 0x100, 0x800, 0xFFF, 0x1234, m.rng.getrandbits(32)])
     ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 0xA9, 0xAA, 0x1FF, 0x200, -0x50 & 0xFFFF, -0xAA & 0xFFFF, -0x200 & 0xFFFF, m.rng.getrandbits(16)])
@@ -793,7 +793,7 @@ def spawn_effect(ctx):
     """StartEffect(who, kind): model table, scene kind and the cost of the object."""
     rng = ctx.rng
     who, w2c, models = ctx.scratch(0x40), ctx.scratch(0x10), ctx.hscratch(0x40)
-    slots, table = ctx.sym['ModelList'], ctx.sym['D_8007D490']
+    slots, table = ctx.sym['ModelList'], ctx.sym['ModelEntryTable']
     ctx.w16(ctx.sym['D_8006A0CA'], rng.choice([0, 1, 0x26, 0x27, 0x28, 0x29, rng.getrandbits(16) & 0x3F]))
     model_list = [ctx.hscratch(0x20) for _ in range(3)] + [0]
     for m in model_list:
@@ -851,8 +851,8 @@ def draw_shape(ctx):
     ctx.w32(req + 0x34, rng.getrandbits(32))
     ctx.w16(req + 0x3E, rng.getrandbits(16))
     ctx.w32(req + 0x48, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A098'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.getrandbits(32))
     ctx.rets['GetPlayerWord'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
 
 
@@ -873,7 +873,7 @@ def draw_part(ctx):
 def draw_all(ctx):
     """DrawEffects(): the table of running effects with its draw functions."""
     rng = ctx.rng
-    base = ctx.sym['D_8007C888']
+    base = ctx.sym['RunningEffects']
     n = rng.choice([0, 1, 2, 3, 5, rng.randrange(0, 8)])
     ctx.w16(ctx.sym['D_8006A0CA'], n)
     fns = [ctx.sym[x] for x in ('DrawEffectModel', 'DrawEffectModelNoOffset', 'DrawMovingShapeEffect', 'DrawRotatingPartEffect', 'DrawShapePolygons')]
@@ -896,9 +896,9 @@ def draw_all(ctx):
         ctx.w16(r + 0x24, rng.choice([0, 0x8000, 0x7FFF, 0x1234, 0xFFFF, 0x0800, 0x4000, 0xC000, rng.getrandbits(16)]))
         ctx.w16(r + 0x26, rng.getrandbits(16))
         ctx.w32(r + 0x28, rng.choice(fns))
-    ctx.w32(ctx.sym['D_8006A098'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A09C'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5, 0x8000, 0xFFFF, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PrimitiveBufferEnd'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 5, 0x8000, 0xFFFF, rng.getrandbits(32)]))
     ctx.rets['BlendGlobalLights'] = lambda m: m.rng.choice([0, 0x80078000, m.rng.getrandbits(32)])
 
 
@@ -930,8 +930,8 @@ def fsm_roll_move(ctx):
     ctx.w16(f + 0x32, state)
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 1, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80082B5E'], rng.choice([0, 1, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AD0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['SecondCameraObject'], rng.getrandbits(32))
     ctx.rets['RotateVectorByAngles'] = lambda m: 0
 
 
@@ -954,8 +954,8 @@ def host_roll_msg(ctx):
     ctx.w32(ctx.sym['CurrentScene'], rng.choice([0, scene, scene, scene]))
     ctx.w32(scene + 0x38, level)
     ctx.w32(level + 0x58, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AD4'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['CameraObjects'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.rets['PlayerRollState'] = lambda m: 0
 
 
@@ -1095,9 +1095,9 @@ def minimap_markers(ctx):
     ctx.w16(level + 0x12, rng.getrandbits(16))
     ctx.w8(ctx.sym['D_800D28AE'], rng.choice([0, 0x1F, 0x20, 0x21, 0x40, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D28AD'], rng.choice([0, 6, 7, 8, 14, 20, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D28C2'], rng.choice([0, 6, 7, 8, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['MissionProgress'], rng.choice([0, 6, 7, 8, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 0x1A, 0x1D, 0x1E, 0, 3, 0x20, rng.getrandbits(8)]))
-    for name in ('D_8007C878', 'D_8007C87C'):
+    for name in ('StartPosX', 'StartPosZ'):
         ctx.w32(ctx.sym[name], rng.choice([0, 0, 5, 100, (half + rng.randrange(0, 20)) << 6, rng.getrandbits(32)]) & 0xFFFFFFFF)
     ctx.args[0] = r
     ctx.args[1] = px
@@ -1120,8 +1120,8 @@ def minimap_cells(ctx):
     ctx.w16(env + 0x16, rng.getrandbits(8))
     ctx.w32(ctx.sym['DisplayedBuffer'], env)
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot + 0x100)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.getrandbits(32))
     for off in range(0x100, 0x180, 4):
         ctx.w32(ot + off, rng.getrandbits(32))
     cells = 0x80010000 - 4 * 0x4000

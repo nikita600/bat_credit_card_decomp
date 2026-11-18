@@ -5,13 +5,13 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
 
 def _prims(ctx):
-    """Primitive pool (D_8006A098), its counter and a one-entry ordering table (CurrentOrderingTable)."""
+    """Primitive pool (PrimitiveBufferCursor), its counter and a one-entry ordering table (CurrentOrderingTable)."""
     rng = ctx.rng
     pool = ctx.scratch(0x400)
     ot = ctx.scratch(16)
     ctx.w32(ot, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A098'], pool)
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 7, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], pool)
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 1, 7, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
     return pool
 
@@ -46,7 +46,7 @@ def trans_step(ctx):
     ctx.w32(ctx.sym['ScreenZoom'], rng.choice([0, 1, 29, 30, 100, 511, 512, 1000, 2000, 2001, 2100, 2160, 2161,
                                                 -5, 0x7fffffff, rng.randrange(-100, 2300)]) & 0xFFFFFFFF)
     ctx.w32(ctx.sym['ZoomDirection'], rng.choice([-1, -1, 0, 1, 1, 2, -3]) & 0xFFFFFFFF)
-    ctx.w32(ctx.sym['D_80062B50'], rng.choice([0, 0, 0, 1, 5, -1, 0x7fffffff]) & 0xFFFFFFFF)
+    ctx.w32(ctx.sym['TransitionDelay'], rng.choice([0, 0, 0, 1, 5, -1, 0x7fffffff]) & 0xFFFFFFFF)
     ctx.w16(ctx.sym['TransitionStarted'], rng.choice([0, 0, 1, 2]))
     ctx.w16(ctx.sym['TransitionRunning'], rng.getrandbits(16))
     if rng.random() < 0.4:
@@ -58,7 +58,7 @@ def trans_step(ctx):
         if cand:
             ctx.w32(ctx.sym['ScreenZoom'], rng.choice(cand) & 0xFFFFFFFF)
             ctx.w32(ctx.sym['ZoomDirection'], d & 0xFFFFFFFF)
-            ctx.w32(ctx.sym['D_80062B50'], 0)
+            ctx.w32(ctx.sym['TransitionDelay'], 0)
             ctx.w16(ctx.sym['TransitionStarted'], 0)
 
 
@@ -75,9 +75,9 @@ def trans_full(ctx):
 def trans_start(ctx):
     """StartTransitionCallback()."""
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_80069F38'], rng.choice([0, ctx.cb('FxCallbackFn')]))
-    ctx.w32(ctx.sym['D_80062B40'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80062B44'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['TransitionStartCallback'], rng.choice([0, ctx.cb('FxCallbackFn')]))
+    ctx.w32(ctx.sym['TransitionArg0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['TransitionArg1'], rng.getrandbits(32))
     ctx.w16(ctx.sym['TransitionStarted'], rng.getrandbits(16))
 
 
@@ -100,12 +100,12 @@ def gradient(ctx):
 def ctl_setup(ctx, wait_loop=False):
     """WaitForControllers(mask) / PollControllers(mask, wait): the four controller callbacks (some missing) and the idle hook."""
     rng = ctx.rng
-    table = ctx.sym['D_80062B64']
+    table = ctx.sym['SoundControlFunctions']
     ctrl = ctx.cb('SoundCtlFn')
     slots = [rng.choice([0, ctrl, ctrl]) for _ in range(4)]
     for i, v in enumerate(slots):
         ctx.w32(table + 4 * i, v)
-    ctx.w32(ctx.sym['D_80069F48'], rng.choice([0, ctx.cb('OverlayFn')]))
+    ctx.w32(ctx.sym['IdleHook'], rng.choice([0, ctx.cb('OverlayFn')]))
     ctx.rets['SoundCtlFn'] = lambda m: m.rng.choice([0, 0, 1, 5, 0x10000, 0x10001, m.rng.getrandbits(32)])
     mask = rng.choice([0, 1, 2, 4, 8, 3, 5, 0xF, rng.getrandbits(4), rng.getrandbits(32)])
     if wait_loop:
@@ -136,7 +136,7 @@ def fx_frame(ctx):
     ctx.w32(scene + 0x38, level)
     ctx.w32(level + 0x58, rng.choice([0, 2, 3, 1, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w16(level + 0x28, rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D2AC4'], ctx.scratch(0x20))
+    ctx.w32(ctx.sym['EffectSlotList'], ctx.scratch(0x20))
     slot = ctx.scratch(0x40)
     ctx.rets['AllocFileSlot'] = lambda m: m.rng.choice([0, slot, slot])
     ctx.rets['StepZoomTransition'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001])

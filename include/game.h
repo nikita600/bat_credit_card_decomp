@@ -7,7 +7,7 @@
  * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
 
 /* source/core/strings.c */
-extern char D_800234A0[];       /* "source/core/strings.c" */
+extern char StringsSourceName[];       /* "source/core/strings.c" */
 extern u16 CurrentMessageId;
 extern u16 D_8006A082;
 extern u32 D_8006A084;
@@ -62,7 +62,7 @@ typedef struct PolyG4 {
 } PolyG4;
 void main(void);
 void __main(void);
-extern u8 D_8006A078;
+extern u8 SavedSelection;
 void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
 void ResetAllActors(void);
 void OpenMemoryCardEvents(void);        /* code behind the three overlay address pairs OverlayAddressTable */
@@ -90,11 +90,11 @@ u16 NextMessageSerial(void);
 /* source/core/strings.c: message state, small data */
 extern u16 MessageFramesLeft;           /* frames left to show the current message (0 = none) */
 extern u32 CurrentMessageString;           /* the message string (a 32-bit address) */
-extern u16 D_80069DA4;           /* value of NextMessageSerial() taken by LoadMessageStrings */
-extern s16 D_80069DA6;           /* id of the current message, -1 = none */
+extern u16 MessageSerial;           /* value of NextMessageSerial() taken by LoadMessageStrings */
+extern s16 ActiveMessageId;           /* id of the current message, -1 = none */
 /* Outside gp range: array form. */
-extern u8 D_80069D94[];          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
-extern u32 D_80071CB8[];         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
+extern u8 MessageShowCounts[];          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
+extern u32 MessageStringTable[];         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
 extern u32 D_80071DF0[];         /* [0]: the string of message 0xFF */
 int LoadMessagesByIdKind(int id, int kind, u32 value);
 int LoadMessageStrings(int which);
@@ -110,7 +110,7 @@ void HaltProgram(void);
 
 
 /* source/core/ilist.c */
-extern char D_800249D8[];       /* "source/core/ilist.c" */
+extern char IlistSourceName[];       /* "source/core/ilist.c" */
 
 /* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
 typedef struct IList {
@@ -152,16 +152,16 @@ extern u32 DebugFileLineFormat;    /* -> "%s, line: %d" */
     } while (0)
 
 /* source/core/menus.c */
-extern char D_80024674[];        /* "Menus nested too deeply" */
-extern char D_8002468C[];        /* "source/core/menus.c" */
-extern char D_800246A0[];        /* "Menu stack empty" */
+extern char MenusNestedMsg[];        /* "Menus nested too deeply" */
+extern char MenusSourceName[];        /* "source/core/menus.c" */
+extern char MenuStackEmptyMsg[];        /* "Menu stack empty" */
 extern s16 MenuDepth;
 extern u32 CurrentMenu;
 extern u32 MenuStack[];        /* 6 entries */
 
 /* source/core/overlay.c */
-extern char D_80024A88[];        /* "source/core/overlay.c" */
-extern char D_80024AA0[];        /* "%s" nl "%s, %ld" nl nl */
+extern char OverlaySourceName[];        /* "source/core/overlay.c" */
+extern char AssertFormat2[];        /* "%s" nl "%s, %ld" nl nl */
 
 typedef void (*OverlayFn)(void);
 
@@ -199,19 +199,19 @@ int SearchAssetOnCd(AssetEntry *entry);
 u16 LoadAssetFromCd(void);       /* low 16 bits non-zero = still busy */
 
 extern char D_80024C1C[];        /* format printed when a memory card buffer cannot be allocated */
-extern char D_80024C3C[];        /* "source/core/mcdfile.c" */
-extern char D_80024C54[];        /* "%s" nl "%s, %ld" nl nl */
-extern char D_80069FC4[];        /* "%s" + newline (own copy of mcdfile.c) */
+extern char McdFileSourceName[];        /* "source/core/mcdfile.c" */
+extern char AssertFormat4[];        /* "%s" nl "%s, %ld" nl nl */
+extern char StringLineFormat[];        /* "%s" + newline (own copy of mcdfile.c) */
 extern u16 AssetDebugFlags;           /* debug flags, bit 1 = print memory statistics */
 int BeginLoadAsset(AssetEntry *entry);
-extern const char *D_80069FFC;   /* format of the load message (gp) */
+extern const char *LoadMessageFormat;   /* format of the load message (gp) */
 extern char D_80024E68[];        /* "%s ... " debug print of a loaded asset */
-extern u16 D_80062BF8[];         /* character value table of the memory card file names */
+extern u16 CardNameCharTable[];         /* character value table of the memory card file names */
 int HashSubFileName(const u8 *name);
 void EndFrame(void);
-extern char D_80024E40[];        /* "source/core/fileiocd.c" */
-extern char D_80024E58[];        /* "%s" nl "%s, %ld" nl nl */
-extern char D_8006A008[];        /* "%s" + newline (own copy of fileiocd.c) */
+extern char FileioCdSourceName[];        /* "source/core/fileiocd.c" */
+extern char AssertFormat5[];        /* "%s" nl "%s, %ld" nl nl */
+extern char AssertFormatNl2[];        /* "%s" + newline (own copy of fileiocd.c) */
 extern u32 CdLoadState;
 extern u32 CdLoadDest;
 extern u32 CdLoadSectors;
@@ -255,7 +255,7 @@ void CopyFourBytes(const u8 *src, char *dst);     /* copies 4 bytes and appends 
 int GetSubFileSize(u32 key, const u8 *sub);
 
 /* source/core/fileio.c */
-extern char D_800242C8[];        /* "source/core/fileio.c" */
+extern char FileioSourceName[];        /* "source/core/fileio.c" */
 extern AssetEntry AssetTable[];  /* table indexed by file id (20 byte entries; element type assumed) */
 
 typedef struct FileRequest {
@@ -290,11 +290,11 @@ FileSlot *AllocFileSlot(FileCb cb, int arg);
 void ReleaseFileSlot(FileSlot *slot);
 
 /* source/core/ifffile.c */
-extern char D_80069FB0[];        /* "FORM" */
-extern char D_80069FB8[];        /* "%s" nl "%s" nl */
-extern char D_80024BE4[];        /* "Not an iff form" */
-extern char D_80024BF4[];        /* "source/core/ifffile.c" */
-extern char D_80024C0C[];        /* "%s" nl "%s, %ld" nl nl */
+extern char FormId[];        /* "FORM" */
+extern char AssertFormatMsg[];        /* "%s" nl "%s" nl */
+extern char NotIffFormMsg[];        /* "Not an iff form" */
+extern char IffFileSourceName[];        /* "source/core/ifffile.c" */
+extern char AssertFormat3[];        /* "%s" nl "%s, %ld" nl nl */
 
 /* Returns non-zero (low 16 bits) to stop the walk. */
 typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, u32 arg);
@@ -307,10 +307,10 @@ typedef struct IffChunkDef {
 int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg);
 
 /* source/core/sfx.c */
-extern char D_80024708[];        /* "source/core/sfx.c" */
+extern char SfxSourceName[];        /* "source/core/sfx.c" */
 extern s32 SfxHandles[];        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
 extern u16 SfxFlags[];          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
-extern IffChunkDef D_80062994[]; /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
+extern IffChunkDef SoundBankChunkHandlers[]; /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
 int ParseDecimal(const char *s);
 s32 LoadSoundBank(int number, const u8 *data, s32 current);
 int LoadSubFile(AssetEntry *entry, void *buffer, const u8 *sub);
@@ -421,7 +421,7 @@ typedef struct SoundRec {
 extern SoundRec SoundBankEntries[];
 int LoadConfigFile(const char *name, char *buf);
 /* source/core/main.c */
-extern char D_80022B14[];        /* "source/core/main.c" */
+extern char MainSourceName[];        /* "source/core/main.c" */
 extern s32 GameState;           /* state of the main loop (0..17, 1 = leave the loop) */
 extern u32 GameFlags;           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
 extern u16 D_80069D86;
@@ -433,7 +433,7 @@ extern u8 D_800D1018[];
 /* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
 extern u8 AreaVariant[];
 extern u8 EffectModeBits[];
-extern u32 D_800D2AA8[];
+extern u32 GameSlotQueue[];
 
 /* Object that CurrentScene points to: only the fields used by the main loop are known. */
 typedef struct MainScene {
@@ -490,18 +490,18 @@ typedef struct PolyF4 {
 } PolyF4;
 
 /* source/core/loadscr.c */
-extern char D_80024A70[];        /* "source/core/loadscr.c" */
+extern char LoadscrSourceName[];        /* "source/core/loadscr.c" */
 extern Rect DrawBufferRects[];        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
-extern u16 D_80069F58[];         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
-extern char D_80069F60[];        /* "LE%c%d" */
-extern char D_80069F68[];        /* "LOD0" */
-extern char D_80069F70[];        /* "PAP%d" */
-extern u16 D_80062B74[];         /* loading screen description by id: low byte = number, bits 8..11 = file */
+extern u16 LoadingScreenFileIds[];         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
+extern char LoadingScreenNameFormat[];        /* "LE%c%d" */
+extern char Lod0Name[];        /* "LOD0" */
+extern char PapFormat[];        /* "PAP%d" */
+extern u16 LoadingScreenInfo[];         /* loading screen description by id: low byte = number, bits 8..11 = file */
 extern u16 LoadingTarget[];         /* both lie outside gp range: array form, use [0] */
 extern u16 LoadingBarCounter[];
 extern u16 D_8007C76C[];
 extern u16 D_8007C76E[];
-extern u32 D_800D2A94[];
+extern u32 GameStateFlags[];
 extern u8 D_800D28DB[];
 char *GetCurrentMessageName(void);
 int GetRandomNumber(void);
@@ -516,9 +516,9 @@ int GetDrawBufferIndex(void);
 void LoadScreenHandler(u32 flags, u16 id);
 
 /* source/core/movie.c */
-extern char D_80024A5C[];        /* "source/core/movie.c" */
-extern void *D_80069F4C;         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
-extern u16 D_80083038[];         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
+extern char MovieSourceName[];        /* "source/core/movie.c" */
+extern void *MovieWorkBuffer;         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
+extern u16 MovieStopCode[];         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
 
 typedef struct MovieDesc {
     u16 fileId;                  /* index into AssetTable (PlayMovieFile builds the path from it) */
@@ -589,7 +589,7 @@ void *AllocMemory2(u32 size);
 void ClearMovieBuffers(Rect *a, Rect *b);
 u32 PixelsToVramUnits(u32 w);
 void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int timeout);
-extern char D_80069F50[];         /* movie path format */
+extern char MoviePathFormat[];         /* movie path format */
 extern Rect D_800721A0[];        /* second draw buffer */
 u16 NextMemorySerial(void);
 void FreeAgedBlocks(u32 a);
@@ -609,7 +609,7 @@ void StCdInterrupt(void);
 extern u32 StCdIntrFlag[];       /* outside gp range, use [0] */
 
 /* source/core/psx.c */
-extern char D_800234B8[];        /* "source/core/psx.c" */
+extern char PsxSourceName[];        /* "source/core/psx.c" */
 
 /* Ordering table + primitive buffer descriptor handed out by AllocOrderingTable. */
 typedef struct OtBuf {
@@ -637,12 +637,12 @@ typedef struct DrawBuf {
 extern DrawBuf DisplayBuffers[2];
 extern DrawBuf *DisplayedBuffer;      /* buffer on screen */
 extern DrawBuf *DrawingBuffer;      /* buffer drawn into */
-extern u32 CurrentOrderingTable, D_8006A094, D_8006A098, D_8006A09C, D_80069FC8, D_80069FCC;
+extern u32 CurrentOrderingTable, D_8006A094, PrimitiveBufferCursor, PrimitiveBufferEnd, PrimitiveCount, MaxPrimitiveCount;
 
 void ClearOTagR(u32 *ot, int length);
 void DrawOTag(u32 *ot);
 void ResetRCnt(u32 arg);
-extern u16 D_8006A034;           /* primitive count of the last frame */
+extern u16 LastFramePrimCount;           /* primitive count of the last frame */
 void DrawMessageBox(int flag);
 int HandleMessageRequest(const u8 *p);
 void ClearOrderingTables(void);
@@ -655,11 +655,11 @@ int AllocVramRegionMode2(Rect *rect, int w, int h);
 void InitDoubleBuffer(void);
 
 /* source/core/screenfx.c */
-extern char D_800249EC[];        /* "source/core/screenfx.c" */
-extern char D_80024A04[];        /* "%s" nl "%s, %ld" nl nl */
-extern char D_80069F44[];        /* "%s" nl */
+extern char ScreenfxSourceName[];        /* "source/core/screenfx.c" */
+extern char AssertFormat[];        /* "%s" nl "%s, %ld" nl nl */
+extern char AssertFormatNl[];        /* "%s" nl */
 extern s16 SineTable[];         /* 4096 entries, a wave (sine-like) table */
-extern u16 D_80062B58[];         /* limit by level */
+extern u16 LevelValueLimits[];         /* limit by level */
 extern u16 GradientEffectFlags;           /* flags, bit 1 is cleared when the effect hits its lower end */
 extern u8 CurrentLevelNumber[];          /* outside gp range, use [0] */
 
@@ -751,12 +751,12 @@ void StartTransitionCallback(void);
 int UpdateGradientEffect(ScreenFx *fx);
 
 /* source/core/models.c */
-extern char D_80024290[];        /* "source/core/models.c" */
-extern IList ModelList[];       /* model list; [0].slots maps a model number to an index into D_8007D490 (outside gp range, use [0]) */
-extern struct ModelEntry **D_8007D490[];   /* entries by index, [0] */
-extern struct ModelEntry *D_80069E9C;      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
+extern char ModelsSourceName[];        /* "source/core/models.c" */
+extern IList ModelList[];       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
+extern struct ModelEntry **ModelEntryTable[];   /* entries by index, [0] */
+extern struct ModelEntry *ModelEntryPool;      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
 extern u16 ModelGeneration;           /* generation counter written to new entries */
-extern u8 D_80062920[], D_80061BDC[];      /* IFF handler tables */
+extern u8 LevelIffHandlers2[], LevelIffHandlers[];      /* IFF handler tables */
 u32 AddModelListEntry(IList *list, int id, int arg);
 
 /* One loaded model (0x28 bytes). */
@@ -806,8 +806,8 @@ int ModelChunkHandlerLarge(ModelHeader *hdr, const char *id, u32 size, u32 arg);
 void *LoadModelsSubFile(int file, const u8 *sub);
 
 /* source/core/textures.c */
-extern char D_80024300[];        /* "source/core/textures.c" */
-extern char D_80024318[], D_80024330[];   /* messages of the bad texture letter assert */
+extern char TexturesSourceName[];        /* "source/core/textures.c" */
+extern char BadTextureLetterMsg[], BadTextureLetterMsg2[];   /* messages of the bad texture letter assert */
 
 /* One texture set (0x4E0 bytes, ten of them at TextureSets). */
 typedef struct TexSlot {
@@ -845,11 +845,11 @@ typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends 
     u32 type;                    /* 4 or 8 bit */
     u32 kind;
 } TexRecord;
-extern char D_80069EFC[];        /* "TPG%d" */
-extern char D_80069F04[];        /* 4 chars + a 5th byte at D_80069F08: default texture page name */
+extern char TpgFormat[];        /* "TPG%d" */
+extern char DefaultTexturePageName[];        /* 4 chars + a 5th byte at D_80069F08: default texture page name */
 extern u8 D_80069F08;
-extern u16 D_80024370[];         /* kinds of texture lists handled by TextureHandler */
-extern u16 D_8007C770[];         /* 16 entries of 4 u16 (x, y, type, kind) */
+extern u16 TextureListKinds[];         /* kinds of texture lists handled by TextureHandler */
+extern u16 TextureRecords16[];         /* 16 entries of 4 u16 (x, y, type, kind) */
 extern u32 TextureFileId[];         /* file id of the texture file (outside gp range, use [0]) */
 extern u16 D_8007C762[], D_8007C764[], D_8007C766[], D_8007C768[];   /* number of textures per kind */
 extern u8 TextureHandlerTable[];          /* IFF handler table of a texture file */
@@ -859,7 +859,7 @@ void FreeTextureSet(int id);
 int TextureImageHandler(void *data, const u8 *name);
 void TextureHandler(void);
 
-extern char D_80024344[];        /* texture overflow message: name, count, used, limit */
+extern char TextureOverflowFormat[];        /* texture overflow message: name, count, used, limit */
 int TextureBoundsHandler(const u8 *list, const u8 *name);
 int TextureClutHandler(u8 *data, const u8 *name);
 int ReadLittleEndianU32(void *data);
@@ -871,7 +871,7 @@ int AllocVramPicture(void *entry, int x, int y);
 int AllocVramSlot(void *entry);
 
 /* source/core/RayCone.c */
-extern char D_80022A70[];        /* "source/core/RayCone.c" */
+extern char RayConeSourceName[];        /* "source/core/RayCone.c" */
 
 typedef struct Vec3 { s32 x, y, z, pad; } Vec3;     /* PsyQ VECTOR */
 
@@ -901,7 +901,7 @@ extern RayObj WorldObjects[];      /* [8] */
 
 /* One of the 3x3 map cells around the camera (0x28 bytes, table MapCells, index 4 is the middle one). */
 typedef struct RayCell {
-    u16 mapOffset;               /* 0x00: index into the map at OverlayLoadArea, added to D_8006A01E */
+    u16 mapOffset;               /* 0x00: index into the map at OverlayLoadArea, added to MapBaseIndex */
     u16 pad2;
     s32 x;                       /* 0x04: offset of the cell */
     s32 z;                       /* 0x08 */
@@ -925,31 +925,31 @@ typedef struct RenderReq {
     u32 f23C;                    /* 0x28 */
     u32 f240;                    /* 0x2C */
     u8 *model;                   /* 0x30: the model record to draw */
-    u32 v34;                     /* 0x34: copy of D_8006A098 */
-    u32 v38;                     /* 0x38: D_8006A09C - 0xA00 */
+    u32 v34;                     /* 0x34: copy of PrimitiveBufferCursor */
+    u32 v38;                     /* 0x38: PrimitiveBufferEnd - 0xA00 */
     s16 s3C;
-    s16 s3E;                     /* copy of D_80069FC8 */
+    s16 s3E;                     /* copy of PrimitiveCount */
     u32 f40;
     s16 s44;                     /* 0 or 0x40 */
     s16 pad46;
     u32 f48;                     /* 0xFFFF0480 */
 } RenderReq;
 
-extern s16 D_8006A0A8[];         /* camera rotation (SVECTOR), [1] = yaw */
+extern s16 CameraRotation[];         /* camera rotation (SVECTOR), [1] = yaw */
 extern s16 CameraPosition[];         /* camera position x, y, z (s16 each) */
-extern s16 D_8006A0B8[];         /* second rotation */
-extern u16 *D_8006A018;          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
-extern u16 D_8006A01C;           /* ray length scale */
-extern u16 D_8006A01E;           /* base index into the map */
-extern s16 D_8006A028;           /* half of the view angle */
-extern s32 D_8006A02C;           /* view distance */
+extern s16 CameraRotation2[];         /* second rotation */
+extern u16 *ViewAngleTable;          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
+extern u16 RayLengthScale;           /* ray length scale */
+extern u16 MapBaseIndex;           /* base index into the map */
+extern s16 HalfViewAngle;           /* half of the view angle */
+extern s32 ViewDistance;           /* view distance */
 extern u8 *ModelIndexLists;           /* 9 * 0x800 bytes of model index lists */
-extern s32 D_8006A1D0[4];        /* x of the 4 corners of the bounding box of the view */
-extern s32 D_8006A1E0[4];        /* z of the corners */
+extern s32 ViewBoundsX[4];        /* x of the 4 corners of the bounding box of the view */
+extern s32 ViewBoundsZ[4];        /* z of the corners */
 extern u8 DefaultCameraMatrix[], D_80072218[], D_80061B60[];     /* MATRIX, VECTOR (translation result), scale VECTOR */
 extern u32 RootCounterSamples[];         /* [0x16] = time of the last render call, [0x17] = their sum */
 extern u32 D_80084020[], D_80084024[];
-extern u8 *D_800D2AD4[];         /* [0]: object with a u16 at 0x88 */
+extern u8 *CameraObjects[];         /* [0]: object with a u16 at 0x88 */
 
 void WalkRay(int angle, Vec3 *pos, int scale);     /* walks one ray over the map, adds model indices to the cells' lists */
 void BuildRotationMatrix(const void *rot, void *matrix);
@@ -981,14 +981,14 @@ void TransMatrix(void *m, void *t);
 void ApplyMatrixLV(void *m, Vec3 *in, void *out);
 void DrawVisibleCells(void);
 /* source/mocap/mocap.c */
-extern char D_80022AB8[];        /* "source/mocap/mocap.c" */
+extern char MocapSourceName[];        /* "source/mocap/mocap.c" */
 
 typedef struct Matrix { s16 m[3][3]; s16 pad; s32 t[3]; } Matrix;     /* PsyQ MATRIX */
 
 /* A character that is drawn with motion capture data (0x10D8+ bytes); only the fields used here are known. */
 typedef struct MocapObj {
     u8 pad0[0xA];
-    u8 scaleIdx;                 /* 0x00A: index into the table of scale vectors D_80061B70 */
+    u8 scaleIdx;                 /* 0x00A: index into the table of scale vectors ScaleVectors */
     u8 pad0B[0x18 - 0x0B];
     u32 f18;                     /* 0x018: from SkeletonTable by the first selector */
     u32 f1C;                     /* 0x01C: from WeiTable by the second selector */
@@ -999,8 +999,8 @@ typedef struct MocapObj {
 } MocapObj;
 
 extern u32 SkeletonTable[], WeiTable[];     /* values by selector byte */
-extern s32 D_80061B70[];         /* scale vectors, 3 words each */
-extern u16 D_8006A03C, D_8006A03A;         /* time counters */
+extern s32 ScaleVectors[];         /* scale vectors, 3 words each */
+extern u16 TimeCounterB, TimeCounterA;         /* time counters */
 
 void PushMatrix(void);
 void PopMatrix(void);
@@ -1010,7 +1010,7 @@ void *BuildActorPose(MocapObj *obj, Matrix *m);
 void SkinMocapVertices(void *a, MocapObj *obj, const u8 *desc);
 void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *pose);
 /* source/mocap/bsf_bmc.c */
-extern char D_80022AD0[];        /* "source/mocap/bsf_bmc.c" */
+extern char BsfBmcSourceName[];        /* "source/mocap/bsf_bmc.c" */
 
 /* Skeleton data: the header describes bone 0, bones 1..count follow, 0x50 bytes each. */
 typedef struct MocapHeader {
@@ -1041,7 +1041,7 @@ void BuildRotationMatrixXYZ(int a, int b, int c, Matrix *m);
 void BuildSymmetricMatrix(int value, void *extra, Matrix *m);
 void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones);
 /* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
-extern u16 D_8006A020, D_8006A022;     /* column / row of the middle cell in the map */
+extern u16 MiddleCellColumn, MiddleCellRow;     /* column / row of the middle cell in the map */
 u32 *ZeroWord(u32 *p);
 void EmptyRayConeFunc(void);
 u32 WasTileSeen(Vec3 *p);
@@ -1103,23 +1103,23 @@ void InitSongSlots(void);
 
 /* ---- state of the transition ---- */
 typedef void (*FxCallbackFn)(u32 a, u32 b);
-extern FxCallbackFn D_80069F38;  /* run once when the transition is started, then cleared */
-extern u32 D_80062B40, D_80062B44;   /* the arguments for it */
+extern FxCallbackFn TransitionStartCallback;  /* run once when the transition is started, then cleared */
+extern u32 TransitionArg0, TransitionArg1;   /* the arguments for it */
 extern s32 ScreenZoom;           /* zoom: 512 = picture at full size */
 extern s32 ZoomDirection;           /* zoom direction: <0 shrinking, >0 growing */
-extern s32 D_80062B50;           /* frames to wait before the transition starts to move */
+extern s32 TransitionDelay;           /* frames to wait before the transition starts to move */
 extern u16 TransitionRunning;           /* non-zero while the transition runs */
 extern u16 TransitionStarted;           /* 1 = started */
 
 /* Takes the next primitive of the given type from the primitive buffer. */
-#define PRIM_TAKE(p, type)     do {         (p) = (type *)D_8006A098;         D_8006A098 += sizeof(type);         D_80069FC8++;     } while (0)
+#define PRIM_TAKE(p, type)     do {         (p) = (type *)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
 
 /* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
 #define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)CurrentOrderingTable;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
 
 int MeasureText(int font, const void *str, Rect *out);
 int DrawText(int font, int x, int y, const void *str);
-typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* D_8006A0D0: draws one glyph */
+typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* GlyphDrawCallback: draws one glyph */
 u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out);   /* text drawer; `out` (or NULL) gets the extent */
 u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...);   /* formatted variant of DrawTextInFont */
 void FormatNumber(char *dst, int value, u32 flags);
@@ -1128,10 +1128,10 @@ typedef void (*MenuInputFn)(void *item, void *menu);
 void RunMenuInput(u32 menu);
 void RunCurrentMenuInput(void);
 void InsertSlotAtFront(void *list, void *node);
-extern void *D_800D2AC4[];       /* [0]: list the file slots are appended to */
+extern void *EffectSlotList[];       /* [0]: list the file slots are appended to */
 typedef int (*SoundCtlFn)(int a);
-extern SoundCtlFn D_80062B64[4];
-extern void (*D_80069F48)(void);
+extern SoundCtlFn SoundControlFunctions[4];
+extern void (*IdleHook)(void);
 extern char D_80024A14[];
 void SetPolyG4(void *prim);
 
@@ -1201,7 +1201,7 @@ typedef struct MapObj {
     u16 f06;                     /* 0x06: 1 = being set up */
     s16 f08;
     u8 pad0A[0x20C - 0x0A];
-    u32 f20C;                    /* 0x20C: -> D_80072228 colour table entry */
+    u32 f20C;                    /* 0x20C: -> MapColourTable colour table entry */
     u8 pad210[8];
     u16 f218;                    /* 0x218: row length of the table */
     u8 pad21A[0x228 - 0x21A];
@@ -1407,7 +1407,7 @@ void PlaceShapePoints(const s32 *pos, u8 *obj, u8 *rec);
 
 int HitByPlayerAttackState(Fsm *f);
 
-/* One entry of the table of running effects (0x2C bytes, D_8007C888, at most 0x28 of them). */
+/* One entry of the table of running effects (0x2C bytes, RunningEffects, at most 0x28 of them). */
 typedef struct SpawnRec {
     u8 *who;                     /* 0x00: the object that spawned it */
     u32 *model;                  /* 0x04 */

@@ -56,8 +56,8 @@ void MakeNodeGraphSymmetric(u8 *world)
 }
 
 // 0x800C61D0
-/* Sets up the world object after loading: builds the symmetric node graph (MakeNodeGraphSymmetric), clears D_800D3E30 / D_800D2124,
- * runs UpdateLevelState, resets D_800D3DDA to -1 and creates the enemies (CreateEnemyFromChunk) from the last record (halfword 0x212 =
+/* Sets up the world object after loading: builds the symmetric node graph (MakeNodeGraphSymmetric), clears D_800D3E30 / LastNumberedGraph,
+ * runs UpdateLevelState, resets EnemyCounter to -1 and creates the enemies (CreateEnemyFromChunk) from the last record (halfword 0x212 =
  * count) down to the first. */
 void InitWorldAfterLoad(MapObj *world)
 {
@@ -65,10 +65,10 @@ void InitWorldAfterLoad(MapObj *world)
 
     MakeNodeGraphSymmetric((u8 *)world);
     D_800D3E30 = 0;
-    D_800D2124 = NULL;
+    LastNumberedGraph = NULL;
     UpdateLevelState();
     idx = FLD16(world, 0x212);
-    D_800D3DDA = -1;
+    EnemyCounter = -1;
     if ((s16)idx > 0) {
         do {
             idx = idx - 1;
@@ -666,12 +666,12 @@ u32 CreateEnemyBlock(FileSlot *slot, u8 *r, u8 *rec)
 }
 
 // 0x800C73B4
-/* Switches an enemy to its alert reaction (state 0x24 / 0x25 by D_800D3DE4 = 1 / 2) when it is calm: needs none of the flags 0x20
+/* Switches an enemy to its alert reaction (state 0x24 / 0x25 by EnemyAlertMode = 1 / 2) when it is calm: needs none of the flags 0x20
  * / 0x80 / 0x280000, a distance of at most 0x300 to the player, both angles (+0x50, +0x52) outside the front cone and `mode`
  * different from 1; remembers byte 0x57 in halfword 0x68 and the old state in halfword 0x66. */
 void TriggerEnemyAlert(FileSlot *f, u8 *o, u32 mode)
 {
-    u32 a3 = D_800D3DE4;
+    u32 a3 = EnemyAlertMode;
     u32 flags;
 
     if (!((a3 - 1) < 2)) {
@@ -726,8 +726,8 @@ u32 EndEnemyAttackReady(FileSlot *f, u8 *o)
 }
 
 // 0x800C74F4
-/* Marks the cleanup of the boss helper: when `o` is the object D_800D3DE0 points to (GetBossObject) and the counter D_800D3DDE
- * is 1 it resets the three globals and D_800D3DDA to -1 and returns 1; otherwise it stores the counter into halfword 0x1A of `o`
+/* Marks the cleanup of the boss helper: when `o` is the object BossObject points to (GetBossObject) and the counter BossCounter
+ * is 1 it resets the three globals and EnemyCounter to -1 and returns 1; otherwise it stores the counter into halfword 0x1A of `o`
  * when it is positive. Returns 0 in all other cases. */
 u32 CleanupBossHelper(void *unused, u8 *o)
 {
@@ -741,7 +741,7 @@ u32 CleanupBossHelper(void *unused, u8 *o)
         SetBossValue(0);
         SetBossCounter(0);
         SetBossObject(0);
-        D_800D3DDA = -1;
+        EnemyCounter = -1;
         return 1;
     }
     GetBossValue();
@@ -752,45 +752,45 @@ u32 CleanupBossHelper(void *unused, u8 *o)
 }
 
 // 0x800C7584
-/* Returns the global counter D_800D3DDE. */
+/* Returns the global counter BossCounter. */
 u32 GetBossCounter(void)
 {
-    return D_800D3DDE;
+    return BossCounter;
 }
 
 // 0x800C7594
-/* Sets the global counter D_800D3DDE. */
+/* Sets the global counter BossCounter. */
 void SetBossCounter(int v)
 {
-    D_800D3DDE = v;
+    BossCounter = v;
 }
 
 // 0x800C75A4
-/* Sets the global value D_800D3DDC. */
+/* Sets the global value BossValue. */
 void SetBossValue(int v)
 {
-    D_800D3DDC = v;
+    BossValue = v;
 }
 
 // 0x800C75B4
-/* Returns the global value D_800D3DDC. */
+/* Returns the global value BossValue. */
 int GetBossValue(void)
 {
-    return D_800D3DDC;
+    return BossValue;
 }
 
 // 0x800C75C4
-/* Sets the global object pointer D_800D3DE0. */
+/* Sets the global object pointer BossObject. */
 void SetBossObject(int a)
 {
-    D_800D3DE0 = (u8 *)a;
+    BossObject = (u8 *)a;
 }
 
 // 0x800C75D4
-/* Returns the global object pointer D_800D3DE0. */
+/* Returns the global object pointer BossObject. */
 u8 *GetBossObject(void)
 {
-    return D_800D3DE0;
+    return BossObject;
 }
 
 // 0x800C75E4
@@ -832,7 +832,7 @@ void MarkEnemyInRound2(void *arg0, u8 *o)
  * reactions (TriggerEnemyAlert, EndEnemyAttackReady) and the model/flag bookkeeping (CountPlayerPush, the player's block halfword 0x11C4).
  * Then it runs the state machine on the state halfword 0x32: states 3 (-> 0x1B), 5..0xE (hit reaction EnemyHitState with kind 0 / 2 /
  * 1), 0x1B (the decision: dead / hurt / stunned / idle / attack choice by the enemy flags 0x58, the health and the awareness flags,
- * choosing the next state 0x1B..0x28 and the behaviour number byte 0x57), 0x1C (runs the behaviour function D_800D1DF0[byte 0x57]
+ * choosing the next state 0x1B..0x28 and the behaviour number byte 0x57), 0x1C (runs the behaviour function EnemyBehaviourFunctions[byte 0x57]
  * of the object, whose result becomes the new state: 2 destroys, 0x29 restores the saved state 0x62) and 0x1D..0x28 (select the
  * behaviour for the chosen state, PickWeightedValue). The loop runs at most 0x100 times per frame. Afterwards it applies the model (StartActorAnimation /
  * StartActorAnimationAtSpeed), the movement (GetScrollDelta, MoveEnemyActor, FireTriggerPair), damps the velocity halfwords 0x20 / 0x24 / 0x22 by 7,
@@ -886,7 +886,7 @@ int EnemyAiHub(FileSlot *f)
         u32 b = s5[0xC];
 
         if (b != 0 && b < 0x80) {
-            StartObjectScript(s3, D_800D2AA0, b);
+            StartObjectScript(s3, ScriptSlotList, b);
         }
         FLD16(s5, 0x18) = 0;
         goto remove;
@@ -1106,7 +1106,7 @@ handler:
         if (!(k57 < 0x3D)) {
             goto remove;
         }
-        r = ((u32 (*)(u8 *))FLD32(D_800D1DF0, k57 * 4))(s1);
+        r = ((u32 (*)(u8 *))FLD32(EnemyBehaviourFunctions, k57 * 4))(s1);
         FLD16(f, 0x32) = r;
         if ((r & 0xFFFF) == 2) {
             goto destroy;
@@ -1324,7 +1324,7 @@ void RemoveEnemySlot(FileSlot *s)
 
 // 0x800C8428
 /* Spawns the boss projectile effect 0x21 at the position `pos` lowered by 0x200 below the ground (GetMessageOffset): with the kind
- * 0x2A / 0x2C / 0x30 first sets the particle colour from the table D_8008F82C; marks the new slot's descriptor flag 0x80, puts it
+ * 0x2A / 0x2C / 0x30 first sets the particle colour from the table BossParticleColours; marks the new slot's descriptor flag 0x80, puts it
  * into the list GameSlotList and remembers `pos` as the boss object (SetBossObject). */
 void SpawnBossProjectileEffect(s32 *pos, u32 kind_)
 {
@@ -1333,7 +1333,7 @@ void SpawnBossProjectileEffect(s32 *pos, u32 kind_)
     s32 vec[3];
     FileSlot *r;
     u8 *desc;
-    const u8 *src = D_8008F82C;
+    const u8 *src = BossParticleColours;
 
     col[0] = src[0];
     col[1] = src[1];
@@ -1613,26 +1613,26 @@ u32 IsEnemyType21Or22(FileSlot *s)
 }
 
 // 0x800C8BF8
-/* Raises D_800D3DDA to 0 when it is negative. */
+/* Raises EnemyCounter to 0 when it is negative. */
 void ClampEnemyCounter(void)
 {
-    if (D_800D3DDA < 0) {
-        D_800D3DDA = 0;
+    if (EnemyCounter < 0) {
+        EnemyCounter = 0;
     }
 }
 
 // 0x800C8C1C
-/* Returns the global counter D_800D3DDA. */
+/* Returns the global counter EnemyCounter. */
 int GetEnemyCounter(void)
 {
-    return D_800D3DDA;
+    return EnemyCounter;
 }
 
 // 0x800C8C2C
-/* Increments the global counter D_800D3DDA. */
+/* Increments the global counter EnemyCounter. */
 void IncrementEnemyCounter(void)
 {
-    D_800D3DDA = D_800D3DDA + 1;
+    EnemyCounter = EnemyCounter + 1;
 }
 
 // 0x800C8C48
@@ -1977,7 +1977,7 @@ void BuildCollisionBox(u8 *obj, s16 *rec_, s32 *out, u32 flags)
 // 0x800C9730
 /* Looks for an object of the list `list` whose collision box (BuildCollisionBox with `kind`) contains the point `pos` (x, y, z)
  * and whose vertical range [y - extent, y + extent] (see the class dependent extent below) reaches within `margin` of the point
- * (the call counts the visited entries in D_800D2136). Objects in state 0x19 are skipped; per class the extent and the footprint
+ * (the call counts the visited entries in VisitedEntryCount). Objects in state 0x19 are skipped; per class the extent and the footprint
  * kind come from: 0x100 player (model 6 extent, halved with the record flag 0x400), 0x500 enemies (flag 0x20000 skips them; model
  * extent, halved with the block flag 0x400, `kind` >> 4), 0x300 / 0x1900 / 0x1A00 (extent from the model entry, `kind` or 4),
  * 0x900 (`kind` >> 12, with mask bit 0x40000000 only when the object stands still). Returns the object, or NULL. */
@@ -1997,7 +1997,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
     s32 y, ytop, ybot;
 
     while (node != NULL) {
-        D_800D2136 = D_800D2136 + 1;
+        VisitedEntryCount = VisitedEntryCount + 1;
         s3 = 0;
         s1 = 0;
         if (FLD16(node, 0x32) != 0x19) {
@@ -2247,7 +2247,7 @@ FileSlot *TestWeaponSwingHit(Actor *o_, FileSlot *slot, Actor *wpn_)
 
 // 0x800CA040
 /* Hit test of an attack made by an enemy against the player (probably): for the six weapon points set in the halfword 0x11B8 of the
- * block of the slot, it looks for a player body capsule hit (FindObjectByBodyCapsules over the list D_800D2AA8 with class 0x100). If the
+ * block of the slot, it looks for a player body capsule hit (FindObjectByBodyCapsules over the list GameSlotQueue with class 0x100). If the
  * player may be hurt (HasZeroKindLimit) the damage GetScaledEnemyHealth is divided by 5 for a "hit 1" or an immune state 0x400000 (flag
  * 0x80000 and effect 0x20), otherwise the impact CreateEffectEmitter(0x18) plays; unless he is immune the hit is applied (ApplyHit
  * with `src`). The point bit is cleared. Returns the player slot hit, or NULL. */
@@ -2266,7 +2266,7 @@ FileSlot *TestEnemyAttackOnPlayer(FileSlot *slot, FileSlot *src, u8 *wpn)
         bit = 1u << i;
         if (FLD16(s4, 0x11B8) & bit) {
             s3 = s4 + 0x10F8 + i * 16;
-            s2 = FindObjectByBodyCapsules((const s32 *)s3, (void *)D_800D2AA8[0], 0x100, &idx, NULL, &hit);
+            s2 = FindObjectByBodyCapsules((const s32 *)s3, (void *)GameSlotQueue[0], 0x100, &idx, NULL, &hit);
             if (s2 != NULL) {
                 if ((u16)HasZeroKindLimit(s2) != 0) {
                     i++;
@@ -2416,7 +2416,7 @@ FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
 }
 
 // 0x800CA5D8
-/* Initialises the pool of 0x7F particles (44 bytes each at D_800D3E40): links them into the free list D_800D3E38 (next pointer at
+/* Initialises the pool of 0x7F particles (44 bytes each at ParticlePool): links them into the free list ParticleFreeList (next pointer at
  * +0x24) and clears their state bytes (+0x28); also clears D_800D5438. */
 void InitParticlePool(void)
 {
@@ -2424,24 +2424,24 @@ void InitParticlePool(void)
     u8 *e;
 
     for (i = 0; i < 0x7F; i++) {
-        e = D_800D3E40 + i * 44;
+        e = ParticlePool + i * 44;
         FLD32(e, 0x24) = (u32)(e + 0x2C);
         e[0x28] = 0;
     }
-    D_800D3E38 = D_800D3E40;
+    ParticleFreeList = ParticlePool;
     D_800D5438 = 0;
 }
 
 // 0x800CA640
 /* Returns the whole particle chain *head to the free list (state bytes cleared) and sets *head = 0; a pointer outside the pool
- * (D_800D3E40 .. +0x15D4) is left alone. */
+ * (ParticlePool .. +0x15D4) is left alone. */
 void FreeParticleChain(u8 *list)
 {
     u8 **head = (u8 **)list;
     u8 *p = *head;
 
     if (p != NULL) {
-        if (p < D_800D3E40 || p > D_800D3E40 + 0x15D4) {
+        if (p < ParticlePool || p > ParticlePool + 0x15D4) {
             return;
         }
     }
@@ -2449,8 +2449,8 @@ void FreeParticleChain(u8 *list)
         u8 *next = (u8 *)FLD32(p, 0x24);
 
         p[0x28] = 0;
-        FLD32(p, 0x24) = (u32)D_800D3E38;
-        D_800D3E38 = p;
+        FLD32(p, 0x24) = (u32)ParticleFreeList;
+        ParticleFreeList = p;
         p = next;
     }
     *head = NULL;
@@ -2464,7 +2464,7 @@ void ClearParticleList(u8 *list)
     u8 *p = *head;
 
     if (p != NULL) {
-        if (!(p < D_800D3E40 || p > D_800D3E40 + 0x15D4)) {
+        if (!(p < ParticlePool || p > ParticlePool + 0x15D4)) {
             FreeParticleChain((u8 *)head);
         }
         *head = NULL;
@@ -2482,18 +2482,18 @@ void *AllocParticle(Actor *a, void *head_)
     u8 *n;
 
     if (p != NULL) {
-        if (p < D_800D3E40 || p > D_800D3E40 + 0x15D4) {
+        if (p < ParticlePool || p > ParticlePool + 0x15D4) {
             return NULL;
         }
     }
     if (ApproxDistanceXZ(GetCameraBlock(), a) >= 0x6000) {
         return NULL;
     }
-    n = D_800D3E38;
+    n = ParticleFreeList;
     if (n == NULL) {
         return NULL;
     }
-    D_800D3E38 = (u8 *)FLD32(n, 0x24);
+    ParticleFreeList = (u8 *)FLD32(n, 0x24);
     n[0x28] = 2;
     FLD16(n, 0x2A) = 0;
     FLD32(n, 0x24) = (u32)*head;
@@ -2580,7 +2580,7 @@ void InitParticleFromEmitter(u8 *p, u8 *e, u8 *tex_)
 
 // 0x800CAAA8
 /* Draws the particles of the chain *list around the actor `a` (position + the halfwords 0..4 of the particle) as camera facing
- * sprites with DrawPerspectiveSprite (matrix DefaultCameraMatrix for the particles with flag 1, else D_80061BFC), textures from the table `tex`
+ * sprites with DrawPerspectiveSprite (matrix DefaultCameraMatrix for the particles with flag 1, else ViewMatrix), textures from the table `tex`
  * (record = byte 0x29). Flag 8 clears bit 1 of the primitive's byte 7, flag 2 sets its halfword 0x16 from the texture record
  * (+0xE). Chains outside the particle pool are ignored. */
 void DrawParticleChain(Actor *a_, void *tex_, void *list)
@@ -2594,7 +2594,7 @@ void DrawParticleChain(Actor *a_, void *tex_, void *list)
     const u8 *mat;
 
     if (p != NULL) {
-        if (p < D_800D3E40 || p > D_800D3E40 + 0x15D4) {
+        if (p < ParticlePool || p > ParticlePool + 0x15D4) {
             return;
         }
     }
@@ -2608,7 +2608,7 @@ void DrawParticleChain(Actor *a_, void *tex_, void *list)
         if (FLD16(p, 0x2A) & 0x200) {
             pos[3] = 0xF0F0F0F0;
         }
-        mat = (FLD16(p, 0x2A) & 1) ? DefaultCameraMatrix : D_80061BFC;
+        mat = (FLD16(p, 0x2A) & 1) ? DefaultCameraMatrix : ViewMatrix;
         DrawPerspectiveSprite(&prim, pos, p + 0x18, tex + p[0x29] * 16, (s16)FLD16(p, 0x10), (s16)FLD16(p, 0x12), mat,
                       (const s16 *)(p + 8));
         if (prim == NULL) {
@@ -2626,7 +2626,7 @@ void DrawParticleChain(Actor *a_, void *tex_, void *list)
 // 0x800CAC60
 /* Draws the particle chain *list as textured quads (GPU code 0x2E, length 9) around the actor `a` when it is within 0x4000 of the
  * camera in x and z and in front of it: for each particle the quad of its four vertex halfwords (+0, +8, +0x10 tables) is
- * transformed (RotTransPers4 with matrix DefaultCameraMatrix / D_80061BFC by the particle flag 1), coloured from +0x18, textured from the
+ * transformed (RotTransPers4 with matrix DefaultCameraMatrix / ViewMatrix by the particle flag 1), coloured from +0x18, textured from the
  * record `tex` (or, with tex == NULL, from the object `o`'s texture table by the halfword 0x22) and inserted into the ordering table
  * CurrentOrderingTable at depth otz / 8. */
 void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
@@ -2645,7 +2645,7 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
     s32 dx, dz;
 
     if (p != NULL) {
-        if (p < D_800D3E40 || p > D_800D3E40 + 0x15D4) {
+        if (p < ParticlePool || p > ParticlePool + 0x15D4) {
             return;
         }
     }
@@ -2664,17 +2664,17 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
             if (p[0x28] == 0) {
                 continue;
             }
-            prim = (u8 *)D_8006A098;
-            D_8006A098 = D_8006A098 + 0x28;
-            D_80069FC8 = D_80069FC8 + 1;
+            prim = (u8 *)PrimitiveBufferCursor;
+            PrimitiveBufferCursor = PrimitiveBufferCursor + 0x28;
+            PrimitiveCount = PrimitiveCount + 1;
             if (FLD16(p, 0x2A) & 1) {
                 SetRotMatrix(DefaultCameraMatrix);
                 TransMatrix(DefaultCameraMatrix, rv);
                 SetTransMatrix(DefaultCameraMatrix);
             } else {
-                SetRotMatrix(D_80061BFC);
-                TransMatrix(D_80061BFC, rv);
-                SetTransMatrix(D_80061BFC);
+                SetRotMatrix(ViewMatrix);
+                TransMatrix(ViewMatrix, rv);
+                SetTransMatrix(ViewMatrix);
             }
             if (tex == NULL) {
                 u32 t = FLD16(p, 0x22);
@@ -2717,7 +2717,7 @@ void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list)
 
 // 0x800CAFD4
 /* Draws and fades the particle chain *list of the actor `a` (position + the particle's halfwords 0..4) as sprites (DrawPerspectiveSprite,
- * texture record byte 0x29 of `tex`, matrix D_80061BFC, primitive flags: halfword 0x16 = particle +6, byte 7 |= 2) and ages it: the
+ * texture record byte 0x29 of `tex`, matrix ViewMatrix, primitive flags: halfword 0x16 = particle +6, byte 7 |= 2) and ages it: the
  * angle (+0xC) advances by +0x22, the sizes (+0x10 / +0x12) grow by the descriptor's +0xC / +0xE and the colour bytes shrink by the
  * descriptor's +0x18..0x1A; a particle whose red is not above the descriptor's step gets lifetime 1. */
 void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list)
@@ -2730,7 +2730,7 @@ void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list)
         pos[0] = FLD32(a, 0) + (s16)FLD16(p, 0);
         pos[1] = FLD32(a, 4) + (s16)FLD16(p, 2);
         pos[2] = FLD32(a, 8) + (s16)FLD16(p, 4);
-        DrawPerspectiveSprite(&prim, pos, p + 0x18, tex + p[0x29] * 16, (s16)FLD16(p, 0x10), (s16)FLD16(p, 0x12), D_80061BFC,
+        DrawPerspectiveSprite(&prim, pos, p + 0x18, tex + p[0x29] * 16, (s16)FLD16(p, 0x10), (s16)FLD16(p, 0x12), ViewMatrix,
                       (const s16 *)(p + 8));
         if (prim != NULL) {
             FLD16(prim, 0x16) = FLD16(p, 6);
@@ -2751,7 +2751,7 @@ void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list)
 
 // 0x800CB164
 /* Ages the particle chain *list: every particle's lifetime (byte 0x28) counts down; a dead one is unlinked and returned to the free
- * list D_800D3E38; a live one runs the callback `fn` (a result of 0 kills it) and moves by its velocity (+0x1C..0x20: flag 0x20 moves
+ * list ParticleFreeList; a live one runs the callback `fn` (a result of 0 kills it) and moves by its velocity (+0x1C..0x20: flag 0x20 moves
  * the four corner halfword triples, otherwise the position unless flag 0x100). A chain outside the pool is ignored. */
 void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
 {
@@ -2763,7 +2763,7 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
     u8 *q;
 
     if (p != NULL) {
-        if (p < D_800D3E40 || p > D_800D3E40 + 0x15D4) {
+        if (p < ParticlePool || p > ParticlePool + 0x15D4) {
             return;
         }
     }
@@ -2772,7 +2772,7 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
             p[0x28] = p[0x28] - 1;
         }
         if (p[0x28] == 0) {
-            if (p == D_800D3E38) {
+            if (p == ParticleFreeList) {
                 *list = NULL;
                 return;
             }
@@ -2783,8 +2783,8 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
             if (prev != NULL) {
                 FLD32(prev, 0x24) = (u32)next;
             }
-            FLD32(p, 0x24) = (u32)D_800D3E38;
-            D_800D3E38 = p;
+            FLD32(p, 0x24) = (u32)ParticleFreeList;
+            ParticleFreeList = p;
             p = next;
             continue;
         }
@@ -2833,7 +2833,7 @@ void PlayEffectSoundAt(const s32 *pos, u32 id)
 
 // 0x800CB3A0
 /* State function of a particle emitter object (probably): state 3 loads the texture offset of page 6, the repeat count (descriptor
- * D_800D21E8 + 34 * halfword 0x34, +4) and spawn interval (+6), clears the particle list (ClearParticleList), goes to 0x1A and plays
+ * EmitterDescriptors + 34 * halfword 0x34, +4) and spawn interval (+6), clears the particle list (ClearParticleList), goes to 0x1A and plays
  * the effect (PlayEffectSoundAt, +0x12). Each frame (flag 0x100 of descriptor halfword 2 keeps the object near the camera, DrawFlareAtWorldPos)
  * it counts the repeat count down (then StopAllSourceSounds and state 0x19), spawns a particle (AllocParticle, InitParticleFromEmitter) every
  * interval and ages/draws the list (AgeParticleChain, DrawFadingParticleSprites). State 0x19 waits for the list to run out and returns 2. */
@@ -2841,7 +2841,7 @@ u32 ParticleEmitterState(FileSlot *f)
 {
     u8 *s0 = (u8 *)FLD32(f, 0x38);
     u8 *s4 = s0;
-    u8 *e = D_800D21E8 + (s16)FLD16(s0, 0x34) * 34;
+    u8 *e = EmitterDescriptors + (s16)FLD16(s0, 0x34) * 34;
     u8 *s3 = s0 + 0x58;
     u32 st = FLD16(f, 0x32);
     u8 *p;
@@ -2899,7 +2899,7 @@ u32 MapParticleEmitterState(FileSlot *f)
 {
     u8 *s0 = (u8 *)FLD32(f, 0x38);
     u8 *s5 = (u8 *)FLD32(s0, 0x34);
-    u8 *e = D_800D21E8 + (s8)s5[0x10] * 34;
+    u8 *e = EmitterDescriptors + (s8)s5[0x10] * 34;
     u8 *tex = GetTextureOffset(6);
     u8 *s1 = s0;
     u8 *s3 = s0 + 0x48;
@@ -3522,7 +3522,7 @@ u32 ParticleHotEmber(u8 *p)
 }
 
 // 0x800CC724
-/* State function of a smoke / dust emitter object (probably): descriptor D_800D1F38 + 8 * halfword 0x34 (+0 particle function,
+/* State function of a smoke / dust emitter object (probably): descriptor SmokeEmitterDescriptors + 8 * halfword 0x34 (+0 particle function,
  * +4 repeat count, +5 interval, +6 ambient effect id). State 3 loads the texture offset of page 6 and clears the list; the ambient
  * effect (PlayEffectSoundAt / StopSourceSoundInSlot) follows the camera distance (start within 0x2600, stop beyond 0x2800); the repeat count
  * counts down (state 0x19 at the end, StopAllSourceSounds); every interval a burst of 1, 4 or 8 particles (by the descriptor id 0x4C..0x54)
@@ -3532,7 +3532,7 @@ u32 SmokeEmitterState(FileSlot *f)
 {
     u8 *s1 = (u8 *)FLD32(f, 0x38);
     u8 *s2 = s1;
-    u8 *e = D_800D1F38 + (s16)FLD16(s1, 0x34) * 8;
+    u8 *e = SmokeEmitterDescriptors + (s16)FLD16(s1, 0x34) * 8;
     u8 *s5 = s1 + 0x58;
     u32 st = FLD16(f, 0x32);
     s32 dist, v;
@@ -3609,7 +3609,7 @@ u32 SmokeEmitterState(FileSlot *f)
 // 0x800CC980
 /* Creates an effect emitter slot of the effect id `id` at the position `pos` (probably): takes a slot (AllocFileSlot), sets its class
  * 0xE00 | id (id 0x17 becomes 0x19 unless AreaVariant is 1), the state function (id 0x7F: WeaponGlowState, ids below 0x40:
- * ParticleEmitterState, else SmokeEmitterState), the position words and the id into its block (+0x34) and links it into the list D_800D2AC4.
+ * ParticleEmitterState, else SmokeEmitterState), the position words and the id into its block (+0x34) and links it into the list EffectSlotList.
  * Returns the slot, or NULL. */
 FileSlot *CreateEffectEmitter(void *pos_, int id_)
 {
@@ -3641,7 +3641,7 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     FLD32(blk, 4) = pos[1];
     FLD16(blk, 0x34) = id;
     FLD32(blk, 8) = pos[2];
-    InsertSlotAtFront(D_800D2AC4[0], s0);
+    InsertSlotAtFront(EffectSlotList[0], s0);
     return s0;
 }
 
@@ -3938,17 +3938,17 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
  * is drawn when the primitive buffer is nearly full. */
 void DrawScreenQuad(s32 x, s32 y, const u8 *tex, u32 bright_, u32 scale_, const u8 *col)
 {
-    u8 *prim = (u8 *)D_8006A098;
+    u8 *prim = (u8 *)PrimitiveBufferCursor;
     u32 scale = scale_ & 0xFFFF;
     u32 bright = bright_ & 0xFFFF;
     s32 dw, dh;
     u8 *ot;
 
-    if (!(D_8006A098 + 0xA8 < D_8006A09C)) {
+    if (!(PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd)) {
         return;
     }
-    D_8006A098 = D_8006A098 + 0x28;
-    D_80069FC8 = D_80069FC8 + 1;
+    PrimitiveBufferCursor = PrimitiveBufferCursor + 0x28;
+    PrimitiveCount = PrimitiveCount + 1;
     dw = (tex[4] - tex[0]) * scale;
     dh = (tex[9] - tex[1]) * scale;
     FLD32(prim, 0xC) = FLD32(tex, 0);
@@ -4046,7 +4046,7 @@ void DrawFlareAtWorldPos(u8 *pos, int bright)
     sv[0] = FLD32(pos, 0) - RenderCameraPosition[0];
     sv[1] = FLD32(pos, 4) - RenderCameraPosition[1];
     sv[2] = FLD32(pos, 8) - RenderCameraPosition[2];
-    TransMatrix(DefaultCameraMatrix, D_8006275C);
+    TransMatrix(DefaultCameraMatrix, ZeroVector);
     SetRotMatrix(DefaultCameraMatrix);
     SetTransMatrix(DefaultCameraMatrix);
     r = RotTransPers((void *)sv, sxy, &p, &flag);
@@ -4271,7 +4271,7 @@ draw:
 // 0x800CDF24
 /* Creates the muzzle flash effect object for the owner actor `owner` with the parameter `param` (stored in +0x3C of its block, the owner
  * in +0x4C): not while GameFlags has bit 0x40; takes a slot with the state function MuzzleFlashState (class 0x1100), state 3, and links it
- * into the list D_800D2AC4. Returns the slot, or NULL. */
+ * into the list EffectSlotList. Returns the slot, or NULL. */
 FileSlot *CreateMuzzleFlash(void *owner, int param_)
 {
     u32 param = param_;
@@ -4291,23 +4291,23 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
     FLD32(blk, 0x3C) = param & 0xFFFF;
     FLD32(blk, 0x4C) = (u32)owner;
     FLD16(s, 0x32) = 3;
-    InsertSlotAtFront(D_800D2AC4[0], s);
+    InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
 
 // 0x800CDFCC
-/* Ends the muzzle flash effect of the owner actor: finds the object of class 0x1100 in the list D_800D2AC4 whose owner (+0x4C) is
+/* Ends the muzzle flash effect of the owner actor: finds the object of class 0x1100 in the list EffectSlotList whose owner (+0x4C) is
  * `owner` and sets it to state 0x19. */
 void EndMuzzleFlash(void *owner)
 {
-    FileSlot *n = RewindListCursor(D_800D2AC4[0]);
+    FileSlot *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
         if ((FLD16(n, 0x36) & 0xFF00) == 0x1100 && FLD32((u8 *)FLD32(n, 0x38), 0x4C) == (u32)owner) {
             FLD16(n, 0x32) = 0x19;
             return;
         }
-        n = AdvanceListCursor(D_800D2AC4[0]);
+        n = AdvanceListCursor(EffectSlotList[0]);
     }
 }
 
@@ -4445,7 +4445,7 @@ u32 OrbitingSparksState(FileSlot *f)
         if (head == NULL) {
             return 2;
         }
-        if (head < D_800D3E40 || head > D_800D3E40 + 0x15D4) {
+        if (head < ParticlePool || head > ParticlePool + 0x15D4) {
             return 2;
         }
         goto draw;
@@ -4477,7 +4477,7 @@ draw:
 
 // 0x800CE5FC
 /* Creates the spark ring effect object for the owner actor `owner` (state function OrbitingSparksState, class 0x1300, owner in +0x4C of its
- * block) and links it into the list D_800D2AC4. Returns the slot, or NULL. */
+ * block) and links it into the list EffectSlotList. Returns the slot, or NULL. */
 FileSlot *CreateOrbitingSparks(void *owner)
 {
     FileSlot *s = AllocFileSlot(NULL, -1);
@@ -4490,23 +4490,23 @@ FileSlot *CreateOrbitingSparks(void *owner)
     FLD16(s, 0x36) = (u8)FLD16(s, 0x36) | 0x1300;
     blk = (u8 *)FLD32(s, 0x38);
     FLD32(blk, 0x4C) = (u32)owner;
-    InsertSlotAtFront(D_800D2AC4[0], s);
+    InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
 
 // 0x800CE678
-/* Ends the spark ring effect of the owner actor: finds the class 0x1300 object of the list D_800D2AC4 whose owner (+0x4C) is `owner` and
+/* Ends the spark ring effect of the owner actor: finds the class 0x1300 object of the list EffectSlotList whose owner (+0x4C) is `owner` and
  * sets it to state 0x19. */
 void EndOrbitingSparks(void *owner)
 {
-    FileSlot *n = RewindListCursor(D_800D2AC4[0]);
+    FileSlot *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
         if ((FLD16(n, 0x36) & 0xFF00) == 0x1300 && FLD32((u8 *)FLD32(n, 0x38), 0x4C) == (u32)owner) {
             FLD16(n, 0x32) = 0x19;
             return;
         }
-        n = AdvanceListCursor(D_800D2AC4[0]);
+        n = AdvanceListCursor(EffectSlotList[0]);
     }
 }
 
@@ -4565,7 +4565,7 @@ draw:
 }
 
 // 0x800CE87C
-/* Creates the player glow effect object (state function PlayerGlowState, class 0xE00) and links it into the list D_800D2AC4. Returns the
+/* Creates the player glow effect object (state function PlayerGlowState, class 0xE00) and links it into the list EffectSlotList. Returns the
  * slot, or NULL. */
 FileSlot *CreatePlayerGlow(void)
 {
@@ -4576,27 +4576,27 @@ FileSlot *CreatePlayerGlow(void)
     }
     FLD32(s, 8) = (u32)PlayerGlowState;
     FLD16(s, 0x36) = (u8)FLD16(s, 0x36) | 0xE00;
-    InsertSlotAtFront(D_800D2AC4[0], s);
+    InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
 
 // 0x800CE8E4
-/* Allocates the 0x1000 byte ring buffer D_800D2678 of the line segment trail (128 entries of 32 bytes) and empties it. */
+/* Allocates the 0x1000 byte ring buffer TrailBuffer of the line segment trail (128 entries of 32 bytes) and empties it. */
 void AllocTrailBuffer(void)
 {
-    D_800D2678 = AllocMemory(0x1000);
-    D_800D267C = 0;
+    TrailBuffer = AllocMemory(0x1000);
+    TrailStart = 0;
     D_800D267E = 0;
 }
 
 // 0x800CE91C
-/* Frees the trail ring buffer D_800D2678 (if any) and empties the ring. */
+/* Frees the trail ring buffer TrailBuffer (if any) and empties the ring. */
 void FreeTrailBuffer(void)
 {
-    if (D_800D2678 != NULL) {
-        FreeMemory(D_800D2678);
+    if (TrailBuffer != NULL) {
+        FreeMemory(TrailBuffer);
     }
-    D_800D267C = 0;
+    TrailStart = 0;
     D_800D267E = 0;
 }
 
@@ -4611,7 +4611,7 @@ void AddTrailSegment(void *a_, const void *b_)
     s32 tail, idx;
     u8 *e;
 
-    if (D_800D2678 == NULL) {
+    if (TrailBuffer == NULL) {
         return;
     }
     dx = b[0] - a[0];
@@ -4631,7 +4631,7 @@ void AddTrailSegment(void *a_, const void *b_)
         return;
     }
     tail = D_800D267E;
-    e = (u8 *)D_800D2678 + (tail << 5);
+    e = (u8 *)TrailBuffer + (tail << 5);
     FLD32(e, 0x10) = b[0];
     FLD32(e, 0x14) = b[1];
     FLD32(e, 0x18) = b[2];
@@ -4640,15 +4640,15 @@ void AddTrailSegment(void *a_, const void *b_)
     FLD32(e, 8) = a[2];
     FLD32(e, 0xC) = 1;
     idx = (tail + 1) & 0x7F;
-    if (idx == D_800D267C) {
-        D_800D267C = (idx + 1) & 0x7F;
+    if (idx == TrailStart) {
+        TrailStart = (idx + 1) & 0x7F;
     }
     D_800D267E = idx;
 }
 
 // 0x800CEA8C
-/* Draws the trail ring buffer D_800D2678 as flat quads (GPU code 0x2A, colour D_800D2680) with additive blending: for every active
- * segment within 0x7E00 of the camera (older ones are dropped by moving the ring start D_800D267C) and in front of the camera the
+/* Draws the trail ring buffer TrailBuffer as flat quads (GPU code 0x2A, colour TrailColour) with additive blending: for every active
+ * segment within 0x7E00 of the camera (older ones are dropped by moving the ring start TrailStart) and in front of the camera the
  * segment is projected (RotTransPers4) as a quad with a width of 192 perpendicular to its length, put into the ordering table at depth
  * otz / 8 (otz above 100 is lowered by 0x40) and followed by a draw mode primitive (SetDrawTPage with the tpage of the texture record
  * D_8006... page 6, entry +6 / +0xA by AreaVariant == 2). Stops when the primitive buffer is nearly full. */
@@ -4668,22 +4668,22 @@ void DrawTrail(void)
     s32 otz;
     u32 tpage;
 
-    if (D_800D2678 == NULL) {
+    if (TrailBuffer == NULL) {
         return;
     }
     tex = (u8 *)GetTextureOffset(6);
     PushMatrix();
     SetRotMatrix(DefaultCameraMatrix);
-    head = (s16)D_800D267C;
+    head = (s16)TrailStart;
     if (head == (s16)D_800D267E) {
         goto done;
     }
-    if (!(D_8006A098 + 0xA0 < D_8006A09C)) {
+    if (!(PrimitiveBufferCursor + 0xA0 < PrimitiveBufferEnd)) {
         goto done;
     }
     i = head;
     for (;;) {
-        e = (u8 *)D_800D2678 + ((s16)i << 5);
+        e = (u8 *)TrailBuffer + ((s16)i << 5);
         if (FLD32(e, 0xC) != 0) {
             if (ApproxDistanceXZ(RenderCameraPosition, e) >= 0x7E01) {
                 FLD32(e, 0xC) = 0;
@@ -4723,13 +4723,13 @@ void DrawTrail(void)
             sv[2][2] = sv[0][2] + t0;
             sv[3][0] = sv[1][0] - t1;
             sv[3][2] = sv[1][2] + t0;
-            prim = (u8 *)D_8006A098;
-            D_8006A098 = D_8006A098 + 0x18;
-            D_80069FC8 = D_80069FC8 + 1;
+            prim = (u8 *)PrimitiveBufferCursor;
+            PrimitiveBufferCursor = PrimitiveBufferCursor + 0x18;
+            PrimitiveCount = PrimitiveCount + 1;
             otz = RotTransPers4(&sv[0], &sv[1], &sv[2], &sv[3], (s32 *)(prim + 8), (s32 *)(prim + 0xC), (s32 *)(prim + 0x10),
                                 (s32 *)(prim + 0x14), &pp, &flag);
             prim[3] = 5;
-            FLD32(prim, 4) = D_800D2680;
+            FLD32(prim, 4) = TrailColour;
             prim[7] = 0x2A;
             if (!(otz < 0x65)) {
                 otz -= 0x40;
@@ -4740,9 +4740,9 @@ void DrawTrail(void)
             ot = (u8 *)CurrentOrderingTable + (otz >> 3) * 4;
             FLD32(prim, 0) = (FLD32(prim, 0) & 0xFF000000) | (FLD32(ot, 0) & 0xFFFFFF);
             FLD32(ot, 0) = (FLD32(ot, 0) & 0xFF000000) | ((u32)prim & 0xFFFFFF);
-            prim2 = (u8 *)D_8006A098;
-            D_8006A098 = D_8006A098 + 8;
-            D_80069FC8 = D_80069FC8 + 1;
+            prim2 = (u8 *)PrimitiveBufferCursor;
+            PrimitiveBufferCursor = PrimitiveBufferCursor + 8;
+            PrimitiveCount = PrimitiveCount + 1;
             if (AreaVariant[0] == 2) {
                 tpage = FLD16(tex, 6);
             } else {
@@ -4754,15 +4754,15 @@ void DrawTrail(void)
             goto next;
         }
     old:
-        if ((s16)i == (s16)D_800D267C) {
-            D_800D267C = ((s16)i + 1) & 0x7F;
+        if ((s16)i == (s16)TrailStart) {
+            TrailStart = ((s16)i + 1) & 0x7F;
         }
     next:
         i = ((s16)i + 1) & 0x7F;
         if (i == (s16)D_800D267E) {
             break;
         }
-        if (!(D_8006A098 + 0xA0 < D_8006A09C)) {
+        if (!(PrimitiveBufferCursor + 0xA0 < PrimitiveBufferEnd)) {
             break;
         }
     }

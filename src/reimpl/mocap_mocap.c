@@ -24,7 +24,7 @@ void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *po
         m.m[0][0] = 0x100;
         m.m[1][1] = 0x100;
         m.m[2][2] = 0x100;
-        ScaleMatrixL(&m, &D_80061B70[obj->scaleIdx * 3]);
+        ScaleMatrixL(&m, &ScaleVectors[obj->scaleIdx * 3]);
     } else {
         for (i = 0; i < 3; i++) {
             for (j = 0; j < 3; j++) {
@@ -36,15 +36,15 @@ void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *po
         m.t[2] = ((s32 *)pose)[7];
     }
     if (obj->f10D4 == 0xFFFF) {
-        CORE_FAIL(D_80022AB8, 2954);
+        CORE_FAIL(MocapSourceName, 2954);
     }
     prims = BuildActorPose(obj, &m);
     if (prims != 0) {
-        D_8006A03C += GetRCnt(0xF2000001) - RootCounterSamples[0];
+        TimeCounterB += GetRCnt(0xF2000001) - RootCounterSamples[0];
         RootCounterSamples[0] = GetRCnt(0xF2000001);
         RootCounterSamples[1] = 0;
         SkinMocapVertices(prims, obj, desc);
-        D_8006A03A += GetRCnt(0xF2000001) - RootCounterSamples[0];
+        TimeCounterA += GetRCnt(0xF2000001) - RootCounterSamples[0];
     }
     PopMatrix();
 }

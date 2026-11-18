@@ -205,7 +205,7 @@ def song_tracks(ctx):
     """FindSongTracks(song): the file is a run of "MTrk" ids, so that the chunks after a 4-aligned length are found."""
     rng = ctx.rng
     s = _song_slot(ctx, True, rng.choice([0, 1, 2, 3, 5, 20]))
-    ident = bytes(ctx.r32(ctx.sym['D_80069F28']).to_bytes(4, 'little'))
+    ident = bytes(ctx.r32(ctx.sym['TrackChunkId']).to_bytes(4, 'little'))
     hdr = rng.choice([6, 6, 6, 4, 0, 10])
     buf = ctx.scratch(0x400)
     for j in range(0x3F0):
@@ -243,7 +243,7 @@ def song_load(ctx):
     """LoadSong(data, id): a free slot or a used one, the file header and its fields from the stubs."""
     rng = ctx.rng
     s = _song_slot(ctx, rng.random() < 0.15)
-    ident = ctx.r32(ctx.sym['D_80069F30']).to_bytes(4, 'little')
+    ident = ctx.r32(ctx.sym['FileHeaderChunkId']).to_bytes(4, 'little')
     buf = _bytes(ctx, None, 0x20)
     if rng.random() < 0.85:
         for k in range(4):

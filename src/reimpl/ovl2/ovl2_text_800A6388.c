@@ -5,25 +5,25 @@
 
 // 0x800A6388
 /* Restores the sound / video settings that SaveSoundVideoSettings saved in the block `a` (volumes at 0x12D8 / 0x12DA, 0x12DE,
- * 0x12DF, 0x12DC): each part is skipped when its bit (4, 8, 1, 2, 0x10) of D_80069D82 is set; the last part also
+ * 0x12DF, 0x12DC): each part is skipped when its bit (4, 8, 1, 2, 0x10) of OptionsChangedBits is set; the last part also
  * calls UnloadAsset on the second file entry. */
 void RestoreSoundVideoSettings(void *a)
 {
     u8 *p = (u8 *)a;
 
-    if (!(D_80069D82 & 4)) {
+    if (!(OptionsChangedBits & 4)) {
         SetMusicVolume(*(u16 *)(p + 0x12D8));
     }
-    if (!(D_80069D82 & 8)) {
+    if (!(OptionsChangedBits & 8)) {
         SetChannelVolumeScale(*(u16 *)(p + 0x12DA));
     }
-    if (!(D_80069D82 & 1)) {
+    if (!(OptionsChangedBits & 1)) {
         SelectPadLayout((u16)(s8)p[0x12DE]);
     }
-    if (!(D_80069D82 & 2)) {
+    if (!(OptionsChangedBits & 2)) {
         SetColourScale(p[0x12DF]);
     }
-    if (!(D_80069D82 & 0x10)) {
+    if (!(OptionsChangedBits & 0x10)) {
         SetCurrentMessageId(*(u16 *)(p + 0x12DC));
         UnloadAsset(&AssetTable[1]);
     }
@@ -35,7 +35,7 @@ void SaveSoundVideoSettings(u8 *slot)
 {
     *(u16 *)(slot + 0x12D8) = GetMusicVolume();
     *(u16 *)(slot + 0x12DA) = GetMasterVolumeSetting();
-    slot[0x12DE] = D_8006A078;
+    slot[0x12DE] = SavedSelection;
     slot[0x12DF] = GetColourScale();
     *(u16 *)(slot + 0x12DC) = GetCurrentMessageId();
 }
@@ -48,12 +48,12 @@ void DrawMenuText(const char *s)
 }
 
 // 0x800A64F4
-/* Draws the menu line "<s>: <D_800D1158[idx]>" at x = 0x14 on the current line. */
+/* Draws the menu line "<s>: <DebugMenuLabels[idx]>" at x = 0x14 on the current line. */
 void DrawMenuLineWithValue(const char *s, int idx)
 {
     char buf[0x40];
 
-    sprintf(buf, D_8008E328, s, D_800D1158[idx]);
+    sprintf(buf, D_8008E328, s, DebugMenuLabels[idx]);
     DrawText(0xFF, 0x14, MenuLineY, buf);
 }
 
@@ -88,10 +88,10 @@ int MenuIdentityGetter(int a)
 }
 
 // 0x800A65EC
-/* Sets the current level number CurrentLevelNumber to the low byte of the entry `a` of the level table D_800D111C. */
+/* Sets the current level number CurrentLevelNumber to the low byte of the entry `a` of the level table LevelNumberTable. */
 void SetLevelFromMenu(int a)
 {
-    CurrentLevelNumber[0] = D_800D111C[a];
+    CurrentLevelNumber[0] = LevelNumberTable[a];
 }
 
 // 0x800A6610
@@ -110,21 +110,21 @@ int MenuIdentityGetter2(int a)
 }
 
 // 0x800A662C
-/* Draws one page of the debug menu (counter D_800D1290): sets the text window up (SetDebugLineIndex / SendConsoleLinesToHook) and,
- * when `a` is non-zero, steps D_800D1290 down / up (wrapping at 0x40) while the pad buttons of D_80082B84 / D_80082B86
+/* Draws one page of the debug menu (counter DebugMenuCounter): sets the text window up (SetDebugLineIndex / SendConsoleLinesToHook) and,
+ * when `a` is non-zero, steps DebugMenuCounter down / up (wrapping at 0x40) while the pad buttons of PadMaskPrevious / PadMaskNext
  * are not held. */
 void DrawDebugMenuPage(int a)
 {
     u16 on = (u16)a;
 
-    SetDebugLineIndex(D_800D1290);
+    SetDebugLineIndex(DebugMenuCounter);
     SendConsoleLinesToHook(0x19);
     if (on) {
-        if (!(D_80082B46[0] & D_80082B84)) {
-            D_800D1290 = (D_800D1290 - 1) & 0x3F;
+        if (!(PadHeldState[0] & PadMaskPrevious)) {
+            DebugMenuCounter = (DebugMenuCounter - 1) & 0x3F;
         }
-        if (!(D_80082B46[0] & D_80082B86)) {
-            D_800D1290 = (D_800D1290 + 1) & 0x3F;
+        if (!(PadHeldState[0] & PadMaskNext)) {
+            DebugMenuCounter = (DebugMenuCounter + 1) & 0x3F;
         }
     }
 }
@@ -146,26 +146,26 @@ void DrawDebugMenu(void)
         e = &DebugMenuLines[i];
         e->draw(*e->obj, e->cur);
     }
-    if (!(PadButtons[0] & D_80082B84)) {
+    if (!(PadButtons[0] & PadMaskPrevious)) {
         D_800D1292--;
         if (D_800D1292 < 0) {
             D_800D1292 = 3;
         }
     }
-    if (!(PadButtons[0] & D_80082B86)) {
+    if (!(PadButtons[0] & PadMaskNext)) {
         D_800D1292++;
         if (D_800D1292 >= 4) {
             D_800D1292 = 0;
         }
     }
-    if (!(PadButtons[0] & D_80082B8A)) {
+    if (!(PadButtons[0] & PadMaskUp)) {
         e = &DebugMenuLines[D_800D1292];
         e->cur++;
         if (e->max < e->cur) {
             e->cur = e->min;
         }
     }
-    if (!(PadButtons[0] & D_80082B88)) {
+    if (!(PadButtons[0] & PadMaskDown)) {
         e = &DebugMenuLines[D_800D1292];
         e->cur--;
         if (e->cur < e->min) {
@@ -183,8 +183,8 @@ void DrawDebugMenu(void)
 
 // 0x800A69A0
 /* The debug pause loop: runs frames (VSync, render, pad, sound) until the exit button of the pad words is released;
- * a button combination takes a debug screenshot of the frame info, two buttons step the page D_800D110C (over the
- * enabled pages of D_800D1294, 0x11 of them) and page 0 / 1 are drawn by DrawDebugMenuPage / DrawDebugMenu + DrawGameStateDebugLine. */
+ * a button combination takes a debug screenshot of the frame info, two buttons step the page DebugPage (over the
+ * enabled pages of DebugPageEnabled, 0x11 of them) and page 0 / 1 are drawn by DrawDebugMenuPage / DrawDebugMenu + DrawGameStateDebugLine. */
 void DebugPauseLoop(void)
 {
     D_800D2AC8 = EffectModeBits[0] & 3;
@@ -198,7 +198,7 @@ void DebugPauseLoop(void)
         if (!(PadButtons[0] & PadButtons[0x23])) {
             break;
         }
-        if (!(D_80082B46[0] & PadButtons[0x22]) && !(PadButtons[0] & D_80082B76)) {
+        if (!(PadHeldState[0] & PadButtons[0x22]) && !(PadButtons[0] & D_80082B76)) {
             u16 s = SetMemoryFlags(0x58);
 
             MergeFreeBlocks();
@@ -209,21 +209,21 @@ void DebugPauseLoop(void)
         }
         if (!(PadButtons[0] & PadButtons[0x1A])) {
             do {
-                D_800D110C++;
-                if (D_800D110C >= 0x11) {
-                    D_800D110C = 0;
+                DebugPage++;
+                if (DebugPage >= 0x11) {
+                    DebugPage = 0;
                 }
-            } while (D_800D1294[D_800D110C] == 0);
+            } while (DebugPageEnabled[DebugPage] == 0);
         }
         if (!(PadButtons[0] & D_80082B7E)) {
             do {
-                D_800D110C--;
-                if (D_800D110C < 0) {
-                    D_800D110C = 0x10;
+                DebugPage--;
+                if (DebugPage < 0) {
+                    DebugPage = 0x10;
                 }
-            } while (D_800D1294[D_800D110C] == 0);
+            } while (DebugPageEnabled[DebugPage] == 0);
         }
-        switch (D_800D110C) {
+        switch (DebugPage) {
         case 0:
             DrawDebugMenuPage(1);
             break;
@@ -232,7 +232,7 @@ void DebugPauseLoop(void)
             DrawGameStateDebugLine(1);
             break;
         default:
-            D_800D110C = 0;
+            DebugPage = 0;
             break;
         }
     }
@@ -286,7 +286,7 @@ int ReadNextDecimal(char *s)
     if (s) {
         NumberReaderCursor = s;
     }
-    while (!(D_80069C9D[(u8)*NumberReaderCursor] & 4)) {
+    while (!(CharClassTable[(u8)*NumberReaderCursor] & 4)) {
         if (*NumberReaderCursor == 0) {
             return 0;
         }
@@ -296,15 +296,15 @@ int ReadNextDecimal(char *s)
         buf[n] = *NumberReaderCursor;
         n++;
         NumberReaderCursor++;
-    } while (n < 0x1F && (D_80069C9D[(u8)*NumberReaderCursor] & 4));
+    } while (n < 0x1F && (CharClassTable[(u8)*NumberReaderCursor] & 4));
     buf[n] = 0;
     return atol(buf);
 }
 
 // 0x800A6D38
 /* Loads the text file "startpt.cfg" with LoadConfigFile; when it is not empty its first two numbers (x, z of a start
- * position) are converted into the fixed point values D_8007C878 / D_8007C87C (<< 6, + 0x20) and bit 0x2000 of
- * D_800D2A94 is set. */
+ * position) are converted into the fixed point values StartPosX / StartPosZ (<< 6, + 0x20) and bit 0x2000 of
+ * GameStateFlags is set. */
 void LoadStartPointConfig(void)
 {
     char buf[0x800];
@@ -319,9 +319,9 @@ void LoadStartPointConfig(void)
     if (buf[0] != 0) {
         x = ReadNextDecimal(buf);
         z = ReadNextDecimal(0);
-        D_8007C878 = (u32)(((s32)((u32)x << 15) >> 9) + 0x20);
-        D_8007C87C = (u32)(((s32)((u32)z << 15) >> 9) + 0x20);
-        D_800D2A94[0] |= 0x2000;
+        StartPosX = (u32)(((s32)((u32)x << 15) >> 9) + 0x20);
+        StartPosZ = (u32)(((s32)((u32)z << 15) >> 9) + 0x20);
+        GameStateFlags[0] |= 0x2000;
     }
 }
 
@@ -385,10 +385,10 @@ void DrawCameraModeLine(void)
 }
 
 // 0x800A71E4
-/* Sets the field 0x82 of the first camera block (D_800D2AD4[0]) to 10. */
+/* Sets the field 0x82 of the first camera block (CameraObjects[0]) to 10. */
 void SetCameraField82(void)
 {
-    ((CameraBlock *)D_800D2AD4[0])->f82 = 10;
+    ((CameraBlock *)CameraObjects[0])->f82 = 10;
 }
 
 // 0x800A71F8

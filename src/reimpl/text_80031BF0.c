@@ -6,14 +6,14 @@
 
 extern u16 WorldObjectCount[];         /* [0]: number of map objects in use */
 extern u16 MapUnitsInUse[];         /* [0]: number of map units in use */
-extern u32 D_8007C878[], D_8007C87C[];     /* start position (x, z) of the level, 0 = none */
+extern u32 StartPosX[], StartPosZ[];     /* start position (x, z) of the level, 0 = none */
 extern u16 D_8007C880[];                   /* its rotation */
 extern u32 D_8007C728[], D_8007C72C[];     /* default start position */
 extern u16 D_8007C730[];
-extern u32 D_800D2AB0[];         /* [0]: queue handed to the file slot functions */
-extern u16 D_800234CC[];         /* [5]: cell index offsets of the neighbours */
+extern u32 MapUpdateQueue[];         /* [0]: queue handed to the file slot functions */
+extern u16 NeighbourCellOffsets[];         /* [5]: cell index offsets of the neighbours */
 extern char D_800236C0[];        /* debug format string */
-#define SQ() ((SlotQueue *)D_800D2AB0[0])
+#define SQ() ((SlotQueue *)MapUpdateQueue[0])
 int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
 extern u16 CurrentLevelId;           /* index of the current level, 0xFF = none */
 int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
@@ -98,7 +98,7 @@ void QueueOverlayCallbackSlot(void)
 
     if (slot) {
         slot->flags = (u8)slot->flags | 0x1700;
-        AppendSlot(D_800D2AB0[0], slot);
+        AppendSlot(MapUpdateQueue[0], slot);
     }
 }
 
@@ -130,9 +130,9 @@ void LinkUnitContexts(void)
 // 0x80031F40
 void GetLevelStartPos(int type, StartPos *out)
 {
-    if (((u16)type == 0 || (u16)(type - 0x10) < 2) && (D_8007C878[0] != 0 || D_8007C87C[0] != 0)) {
-        out->x = (D_8007C878[0] << 9) + 0x100;
-        out->z = (D_8007C87C[0] << 9) + 0x100;
+    if (((u16)type == 0 || (u16)(type - 0x10) < 2) && (StartPosX[0] != 0 || StartPosZ[0] != 0)) {
+        out->x = (StartPosX[0] << 9) + 0x100;
+        out->z = (StartPosZ[0] << 9) + 0x100;
         out->rot = D_8007C880[0];
     } else {
         out->x = (D_8007C728[0] << 9) + 0x100;
@@ -156,8 +156,8 @@ void RememberLevelStartPos(int type, void *obj)
         return;
     }
     if ((u16)type == 0 || (u16)(type - 0x10) < 2) {
-        D_8007C878[0] = rec->x >> 9;
-        D_8007C87C[0] = rec->z >> 9;
+        StartPosX[0] = rec->x >> 9;
+        StartPosZ[0] = rec->z >> 9;
         D_8007C880[0] = (rec->rot + 0x800) & 0xFFF;
     }
 }
@@ -281,7 +281,7 @@ int HandleRequestMapSlotMessage(const u8 *msg)
 
             req[0x2C / 4] = msg[1];
             req[0x30 / 4] = msg[2];
-            AppendSlot(D_800D2AB0[0], slot);
+            AppendSlot(MapUpdateQueue[0], slot);
         }
     }
     return 3;
@@ -305,7 +305,7 @@ int CountQueuedLoadSlots(void)
 /* Debug display of the loader state: for the four neighbours of the cell that the player stands in. Checks
  * whether the player is within 4 cells of an edge of its 64x64 block and the cell on the other side of that
  * edge is flagged (bit 20), and with 4 or more class 0x14 slots queued sets the "busy" flag anyway. Sets bit
- * 0x400 of D_800D2A94 while busy (announcing it once), clears it otherwise. */
+ * 0x400 of GameStateFlags while busy (announcing it once), clears it otherwise. */
 // 0x80032F4C
 void DrawLoaderDebugInfo(LevelInfo *level)
 {
@@ -336,13 +336,13 @@ void DrawLoaderDebugInfo(LevelInfo *level)
         busy = 1;
     }
     if (busy) {
-        if (!(D_800D2A94[0] & 0x400)) {
+        if (!(GameStateFlags[0] & 0x400)) {
             ShowMessageFor(0xFF, 1000);
             DrawMessageBox(1);
         }
-        D_800D2A94[0] |= 0x400;
+        GameStateFlags[0] |= 0x400;
     } else {
-        D_800D2A94[0] &= ~0x400;
+        GameStateFlags[0] &= ~0x400;
     }
 }
 
@@ -356,7 +356,7 @@ void DrawCellWordDebug(LevelInfo *level)
     int y = 0xB4;
 
     for (i = 0; i < 5; i++) {
-        int idx = level->f28 + (s16)D_800234CC[i];
+        int idx = level->f28 + (s16)NeighbourCellOffsets[i];
         u32 cell = cells[idx];
 
         sprintf(buf, D_800236C0, idx, cell, (cell >> 20) & 1 ? 0x4C : 0x20);
@@ -456,7 +456,7 @@ void UnloadUnusedSlots(FileSlot **keep)
                     s8 obj = (cls == 0x1600) ? req[0x2C] : req[0x30];
 
                     ReleaseMapObject((u16)obj, 1);
-                    UnlinkSlot(D_800D2AB0[0], cur);
+                    UnlinkSlot(MapUpdateQueue[0], cur);
                 }
             }
         }
@@ -538,7 +538,7 @@ void StartLoadingAroundCell(int cell, u32 queue)
         list[i] = -1;
         keys[i] = NULL;
         if ((want & (1 << i)) == (1u << i)) {
-            list[i] = cell + D_800234CC[i];
+            list[i] = cell + NeighbourCellOffsets[i];
         }
     }
     for (i = 0; i < 5; i++) {
@@ -819,7 +819,7 @@ int GetCellSlopeByX(const u8 *rec, int a, int b)
     return (b & -0x200) | s0;
 }
 
-extern u16 D_80023748[];         /* slope push strength per step of 10 of the speed */
+extern u16 SlopePushStrengths[];         /* slope push strength per step of 10 of the speed */
 int IsEnemyDeadOrMissing(int a);        /* overlay function, TODO: name */
 
 /* Ground interaction of an actor: looks at the cell under it and decides the slide (obj+0x20/0x24 halfwords: the
@@ -882,10 +882,10 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
             *(s16 *)(obj + 0x24) = -(out[2] / 2);
             break;
         case 10: case 42: case 74: case 106: case 138: case 170: case 202: case 234:
-            s1 = D_80023748[(speed & 0xFF) / 10] >> 1;
+            s1 = SlopePushStrengths[(speed & 0xFF) / 10] >> 1;
             break;
         case 16: case 17: case 80: case 81: case 144: case 145: case 208: case 209:
-            s1 = D_80023748[(speed & 0xFF) / 10];
+            s1 = SlopePushStrengths[(speed & 0xFF) / 10];
             break;
         case 7: case 39: case 71: case 103: case 135: case 167: case 199: case 231:
             s1 = -0x84;
@@ -980,11 +980,11 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
     return res;
 }
 
-extern u16 D_8002375C[];         /* [0]: step length of a slope */
+extern u16 SlopeStepLength[];         /* [0]: step length of a slope */
 int CreateEffectEmitter(void *pos, int a);                  /* overlay function, TODO: name */
 int ApproxDistance3D(const void *obj, void *pos);
 
-/* Step vector of a slope cell: the length (D_8002375C, or half of it, depending on the kind of the cell) is
+/* Step vector of a slope cell: the length (SlopeStepLength, or half of it, depending on the kind of the cell) is
  * stored with signs chosen by the top three bits of the kind into out[0] / out[2]. */
 // 0x80034B74
 void GetSlopeStepVector(const u8 *rec, const s32 *pos, s16 *out)
@@ -993,9 +993,9 @@ void GetSlopeStepVector(const u8 *rec, const s32 *pos, s16 *out)
     int step;
 
     if ((kind & 0x1F) == 0x0A) {
-        step = D_8002375C[0] >> 1;
+        step = SlopeStepLength[0] >> 1;
     } else if ((kind & 0x3E) == 0x10) {
-        step = D_8002375C[0];
+        step = SlopeStepLength[0];
     } else {
         step = 0;
     }
@@ -1122,9 +1122,9 @@ void PlayObjectRecordSound(const s32 *pos, const void *obj)
 }
 
 /* Fsm, FsmParams and StateStack are in game.h. */
-extern u32 D_8006280C[];         /* per reaction: state to switch to, 0 = none */
-extern u32 D_800D29A8[];
-extern u32 D_800D2AA0[];
+extern u32 ReactionStateTable[];         /* per reaction: state to switch to, 0 = none */
+extern u32 MarkedBitSet[];
+extern u32 ScriptSlotList[];
 void StartObjectScript(void *pos, u32 a, int b);              /* overlay function, TODO: name */
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
@@ -1134,7 +1134,7 @@ void StartObjectScript(void *pos, u32 a, int b);              /* overlay functio
             (obj)[0x4C / 4] = (f)->w08;                              \
         }                                                            \
         (f)->state = 0xF;                                            \
-        (f)->w08 = D_8006280C[s2];                                   \
+        (f)->w08 = ReactionStateTable[s2];                                   \
     } while (0)
 
 /* One step of the reaction state machine: pops the last two states, handles the damage that the first one
@@ -1160,7 +1160,7 @@ int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
     } else {
         u32 amount;
 
-        lim = ((p->b9 & 0x20) || (D_800D29A8[0] & 2)) ? p->h16 : p->h18;
+        lim = ((p->b9 & 0x20) || (MarkedBitSet[0] & 2)) ? p->h16 : p->h18;
         amount = (u16)a1;
         if (amount < (lim >> 1)) {
             if (!(p->b9 & 0x10)) {
@@ -1184,7 +1184,7 @@ int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
             u8 c = p->bC;
 
             if (c != 0 && c < 0x80) {
-                StartObjectScript(pos, D_800D2AA0[0], c);
+                StartObjectScript(pos, ScriptSlotList[0], c);
             }
         }
     }
@@ -1196,7 +1196,7 @@ int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
         f->state = s3;
         return 0;
     }
-    if (D_8006280C[s2] == 0) {
+    if (ReactionStateTable[s2] == 0) {
         return 0;
     }
     FSM_SWITCH(f, obj, s3, s2);
@@ -1225,7 +1225,7 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
     if (flags & 0x80) {
         PlayObjectRecordSound((s32 *)obj, obj);
     }
-    if (D_8006280C[s2] != 0) {
+    if (ReactionStateTable[s2] != 0) {
         FSM_SWITCH(f, obj, f->state, s2);
     }
 }
@@ -1317,7 +1317,7 @@ s32 EffectDoneState(Fsm *f)
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (p->bC != 0 && p->bC < 0x80) {
-        StartObjectScript(obj, D_800D2AA0[0], p->bC);
+        StartObjectScript(obj, ScriptSlotList[0], p->bC);
     }
     p->w0 = 0;
     p->b13 = 0x7F;
@@ -1333,7 +1333,7 @@ int PlayStoredEffectState(Fsm *f)
     FsmParams *p = (FsmParams *)obj[0x34 / 4];
 
     if (f->state == 0xF && p->bC != 0 && p->bC < 0x80) {
-        StartObjectScript(obj, D_800D2AA0[0], p->bC);
+        StartObjectScript(obj, ScriptSlotList[0], p->bC);
         p->bC = 0xFF;
     }
     return (s16)CountdownState(f, obj, p, obj, 5, 1);
@@ -1458,7 +1458,7 @@ void StopSourceSound(const void *pos, int sound);
     } while (0)
 
 /* When the object is within 0xA00 of the level's focus, asks the overlay for the effect (duration depends on the
- * pause bit of D_800D29A8), then returns the machine to the state that the object stored. */
+ * pause bit of MarkedBitSet), then returns the machine to the state that the object stored. */
 // 0x80035C8C
 int NearFocusEffectState(Fsm *f)
 {
@@ -1466,7 +1466,7 @@ int NearFocusEffectState(Fsm *f)
     u32 *level = (u32 *)CurrentScene[0]->field38;
 
     if (GetGroundDistanceShifted(obj, level) < 0xA00) {
-        if (!(D_800D29A8[0] & 2)) {
+        if (!(MarkedBitSet[0] & 2)) {
             ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
             ApplyHit((void *)level[0x4C / 4], NULL, 5, 5);
@@ -1817,7 +1817,7 @@ int RollingObjectState(Fsm *f)
         limit[0] = 0x600;
         limit[1] = 0x600;
         limit[2] = 0x600;
-        if (FindObjectNearPoint(obj, D_800D2AA8[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue[0], limit) == 0) {
+        if (FindObjectNearPoint(obj, GameSlotQueue[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue[0], limit) == 0) {
             f->state = *(u16 *)((u8 *)obj + 0x50);
             f->w08 = obj[0x4C / 4];
             obj[0x4C / 4] = 0;
@@ -2094,7 +2094,7 @@ void FreeHelperObject(void);
 void CreateMuzzleFlash(u32 *obj, int a);
 void EndMuzzleFlash(u32 *obj);
 extern u32 VisibleObjectList[];
-extern u32 D_800D2DB0[];
+extern u32 SteeringInputMask[];
 extern u32 D_800D29B4[];
 extern u16 D_80069E82;
 extern u16 D_80069E84;
@@ -2166,12 +2166,12 @@ begin:
     {
         int mode = EffectModeBits[0] & 3;
 
-        StartMusic(mode == 1 ? 2 : mode == 2 ? 1 : 0, D_800D2DB0);
+        StartMusic(mode == 1 ? 2 : mode == 2 ? 1 : 0, SteeringInputMask);
     }
 run:
     dy = 0x12;
     limit = 0x199;
-    D_800D2DB0[0] = 4;
+    SteeringInputMask[0] = 4;
     if (b != 0) {
         dy = -0x12;
     }
@@ -2616,7 +2616,7 @@ void InitEffectTable(void)
 {
     ModelGeneration = 0;
     D_8006A0CA = 0;
-    D_80069E9C = NULL;
+    ModelEntryPool = NULL;
     InitIdList(ModelList, 0x260, 0xAF, D_8007D228, (void **)D_8007CF68, (IListInitFn)ClearModelListEntry);
 }
 
@@ -2795,7 +2795,7 @@ int HitByPlayerAttackState(Fsm *f)
                 quiet = 0;
             }
             if ((s16)dFront < limit && (s16)dBack < limit && reach < maxReach) {
-                StartObjectScript(obj, D_800D2AA0[0], p->h1A);
+                StartObjectScript(obj, ScriptSlotList[0], p->h1A);
                 if (!quiet) {
                     PlaySoundAtPosition((const s32 *)obj, 4);
                 }
@@ -2811,7 +2811,7 @@ int HitByPlayerAttackState(Fsm *f)
     return (s16)StandingReactionStateA(f);
 }
 
-extern SpawnRec D_8007C888[];
+extern SpawnRec RunningEffects[];
 
 /* Starts the effect with the model `kind` for the object `who`: finds the model, checks that it has a record
  * and that the table is not full, takes the cost from the object (a halfword of its word 0x2C in areas 2 and 9,
@@ -2819,7 +2819,7 @@ extern SpawnRec D_8007C888[];
 // 0x800397CC
 SpawnRec *StartEffect(u8 *who, int kind)
 {
-    u32 *model = (u32 *)D_8007D490[0][ModelList[0].slots[(u16)kind]];
+    u32 *model = (u32 *)ModelEntryTable[0][ModelList[0].slots[(u16)kind]];
     u16 cost;
     u16 n;
     SpawnRec *r;
@@ -2844,7 +2844,7 @@ SpawnRec *StartEffect(u8 *who, int kind)
         return NULL;
     }
     n = D_8006A0CA;
-    r = &D_8007C888[n];
+    r = &RunningEffects[n];
     r->model = model;
     r->who = who;
     r->wC = model[0x10 / 4];
@@ -3014,13 +3014,13 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         RenderPolyCommands(req);
         PopMatrix();
         PlaceShapePoints((const s32 *)who, (u8 *)shape, (u8 *)model);
-        D_8006A098 = req->v34;
-        D_80069FC8 = req->s3E;
+        PrimitiveBufferCursor = req->v34;
+        PrimitiveCount = req->s3E;
         if ((u16)shadow == 1) {
             DrawObjectShadow(who, shape);
         }
-        req->v34 = D_8006A098;
-        req->s3E = D_80069FC8;
+        req->v34 = PrimitiveBufferCursor;
+        req->s3E = PrimitiveCount;
         (void)rot;
     }
     PopMatrix();
@@ -3146,9 +3146,9 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 }
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
-extern u8 D_80062938[], D_800D2E38[];
+extern u8 D_80062938[], LightColourTable[];
 
-/* Draws all running effects (table D_8007C888): for each entry whose object has a world object (word 0x2C) builds
+/* Draws all running effects (table RunningEffects): for each entry whose object has a world object (word 0x2C) builds
  * the render request on the stack (parameters from the entry or the world object, flags from the entry, the data
  * block from a table or the world object) and calls the entry's draw function; then empties the table and restores
  * the primitive pool pointer and count. */
@@ -3156,8 +3156,8 @@ extern u8 D_80062938[], D_800D2E38[];
 void DrawEffects(void)
 {
     RenderReq req;
-    u32 savedPool = D_8006A098;
-    s16 savedCount = D_80069FC8;
+    u32 savedPool = PrimitiveBufferCursor;
+    s16 savedCount = PrimitiveCount;
     u16 i;
 
     req.params[0] = 0x01010101;
@@ -3165,13 +3165,13 @@ void DrawEffects(void)
     req.params[2] = 0x01010101;
     req.params[3] = 0x01010101;
     req.params[4] = 0x01010101;
-    req.data = D_800D2E38;
+    req.data = LightColourTable;
     req.s44 = 8;
-    req.v34 = D_8006A098;
-    req.v38 = D_8006A09C - 0xA00;
-    req.s3E = D_80069FC8;
+    req.v34 = PrimitiveBufferCursor;
+    req.v38 = PrimitiveBufferEnd - 0xA00;
+    req.s3E = PrimitiveCount;
     for (i = 0; i < D_8006A0CA; i++) {
-        SpawnRec *rec = &D_8007C888[i];
+        SpawnRec *rec = &RunningEffects[i];
         u8 *obj = (u8 *)((u32 *)rec->who)[0x2C / 4];
         u32 a0;
         u16 h24;
@@ -3202,7 +3202,7 @@ void DrawEffects(void)
         } else if (a2 != NULL) {
             req.data = BlendGlobalLights(obj + a2[6] * 4 + 0xC, 0xC00);
         } else {
-            req.data = D_800D2E38;
+            req.data = LightColourTable;
         }
         req.s3C = 0;
         *(s16 *)((u8 *)&req + 0x40) = 0;
@@ -3212,8 +3212,8 @@ void DrawEffects(void)
         ((void (*)(RenderReq *, SpawnRec *))rec->fn)(&req, rec);
     }
     D_8006A0CA = 0;
-    D_8006A098 = savedPool;
-    D_80069FC8 = savedCount;
+    PrimitiveBufferCursor = savedPool;
+    PrimitiveCount = savedCount;
 }
 
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
@@ -3222,7 +3222,7 @@ void RegisterActorInCell(u8 *obj, int a);
 void SetupCameraFromActorAndJump(u32 a, u8 *obj, s16 *rot, s16 *pos);
 void SetCurrentCameraBlock(u32 a);
 extern char D_80023EB4[], D_80023ED0[];
-extern u32 D_800D2AD0[];
+extern u32 SecondCameraObject[];
 extern u16 D_80082B5E[];
 
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
@@ -3326,11 +3326,11 @@ int PlayerRollState(Fsm *f)
             rot[0] = *(u16 *)(obj + 0x40);
             rot[1] = 0;
             rot[2] = 0;
-            SetupCameraFromActorAndJump(D_800D2AD0[0], obj, rot, pos);
-            SetCurrentCameraBlock(D_800D2AD0[0]);
+            SetupCameraFromActorAndJump(SecondCameraObject[0], obj, rot, pos);
+            SetCurrentCameraBlock(SecondCameraObject[0]);
         }
         if (!(*flags3C & 0x10)) {
-            D_800D2A94[0] &= ~4u;
+            GameStateFlags[0] &= ~4u;
         }
         return 0;
     case 0x22:
@@ -3397,9 +3397,9 @@ int HandleRollActorMessage(const u8 *msg, void *holder)
     case 0x1D:
         actor->state = 0x1C;
         SetVehicleMode(NULL);
-        SetCurrentCameraBlock((u32)D_800D2AD4[0]);
-        D_800D2A94[0] |= 4;
-        ResetCameraModes((u32)D_800D2AD4[0]);
+        SetCurrentCameraBlock((u32)CameraObjects[0]);
+        GameStateFlags[0] |= 4;
+        ResetCameraModes((u32)CameraObjects[0]);
         level[0x58 / 4] &= ~0x80u;
         return 3;
     case 0x19:
@@ -3412,7 +3412,7 @@ int HandleRollActorMessage(const u8 *msg, void *holder)
 
 FileSlot *SpawnObjectOfType(u16 a, int x, int z, int angle);     /* overlay functions, TODO: names */
 u16 IsInMissionProgressWindow(u8 a, u8 b);
-extern u32 D_800628E0[];
+extern u32 RecordStateFunctions[];
 extern char D_80023EE8[], D_80023F08[], D_80023F24[];
 void SetupModelPlacement(int model, u8 *obj);
 void MarkModelCells(int model, u8 *cell, u8 *obj, int a);
@@ -3420,7 +3420,7 @@ void InsertSlotAtFront(void *list, void *node);
 
 /* Creates the actor for record `index` of the host (see the record layout in HandleAddEnergyMessage): checks that the record
  * is alive or hidden (bit 2 of byte 9), picks the state function by the kind byte (0x58, 0x59, 0x65, 0x68, others
- * by table D_800628E0 of the type byte 0xA), fills the new object (cell, position from the host's half-word 2,
+ * by table RecordStateFunctions of the type byte 0xA), fills the new object (cell, position from the host's half-word 2,
  * angle from byte 0x12, height from the cell, model and sound set-up) and queues it. Returns the new slot or NULL. */
 // 0x80038A30
 FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index)
@@ -3470,7 +3470,7 @@ create:
     if (!(rec[0xA] < 0xD)) {
         return NULL;
     }
-    slot = AllocFileSlot((FileCb)D_800628E0[rec[0xA]], -1);
+    slot = AllocFileSlot((FileCb)RecordStateFunctions[rec[0xA]], -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -3802,7 +3802,7 @@ tail:
 
 u16 GetMissionTableByte(void);                                      /* overlay function, TODO: name */
 int AngleToDirectionNumber(int angle);
-extern u8 D_800D28AE[], D_800D28AD[], D_800D28C2[];
+extern u8 D_800D28AE[], D_800D28AD[], MissionProgress[];
 extern char D_800234FC[], D_800234FE[];
 
 /* A rectangle of the screen as the minimap functions use it (x, y, w, h). */
@@ -3854,9 +3854,9 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
             rgb[2] = D_800D28AE[0] <= 0x20 ? 0xFF : 0xC8;
             switch (CurrentLevelNumber[0]) {
             case 2: case 9: case 0x1A: case 0x1D: case 0x1E:
-                if (D_8007C878[0] != 0 || D_8007C87C[0] != 0) {
-                    cx = D_8007C878[0] >> 6;
-                    cz = D_8007C87C[0] >> 6;
+                if (StartPosX[0] != 0 || StartPosZ[0] != 0) {
+                    cx = StartPosX[0] >> 6;
+                    cz = StartPosZ[0] >> 6;
                 } else {
                     int a = *(u16 *)D_800234FC;
                     int b = *(u16 *)D_800234FE;
@@ -3917,7 +3917,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
                 best = d;
             }
         }
-        draw = D_800D28C2[0] < 7 || current != s2 || D_800D28AE[0] < 0x20;
+        draw = MissionProgress[0] < 7 || current != s2 || D_800D28AE[0] < 0x20;
         if (draw) {
             Rect rect;
             void *out;
@@ -3945,7 +3945,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
 
 void SetDrawArea(void *p, Rect *r);                           /* PsyQ */
 extern u32 D_800627D4[];
-extern u8 D_800234D8[];
+extern u8 TileGroupToTextureIndex[];
 
 #define LINK_TAG(p, slot) do {                                                    \
         *(u32 *)(p) = (*(u32 *)(p) & 0xFF000000) | ((slot)[0] & 0xFFFFFF);       \
@@ -3978,17 +3978,17 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
     area.y = *(u16 *)(buf + 0x16) + r->y;
     area.w = r->w;
     area.h = r->h;
-    prim = (u8 *)D_8006A098;
+    prim = (u8 *)PrimitiveBufferCursor;
     CurrentOrderingTable = (u32)(saveOt + 0x10);
-    D_80069FC8 += 1;
-    D_8006A098 += 0xC;
+    PrimitiveCount += 1;
+    PrimitiveBufferCursor += 0xC;
     SetDrawArea(prim, &area);
     ot = (u32 *)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[1] & 0xFFFFFF);
     ot[1] = (ot[1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
-    prim = (u8 *)D_8006A098;
-    D_80069FC8 += 1;
-    D_8006A098 += 0xC;
+    prim = (u8 *)PrimitiveBufferCursor;
+    PrimitiveCount += 1;
+    PrimitiveBufferCursor += 0xC;
     SetDrawArea(prim, (Rect *)(buf + 0x14));
     ot = (u32 *)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[-1] & 0xFFFFFF);
@@ -4011,7 +4011,7 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
                 continue;
             }
             {
-                u8 group = D_800234D8[(cell & 0xFFF0) >> 12];
+                u8 group = TileGroupToTextureIndex[(cell & 0xFFF0) >> 12];
                 int offX = (px < 0 ? (u16)x & 1 : ~(u16)x & 1) << 2;
                 int offY = ((s16)z < 0 ? z & 1 : ~z & 1) << 2;
                 u32 id = (cell >> 22) & 0x3F;

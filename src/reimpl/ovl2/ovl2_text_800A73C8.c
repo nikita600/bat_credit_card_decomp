@@ -19,8 +19,8 @@ Actor *GetCameraBlock(void)
 }
 
 // 0x800A73E8
-/* Copies the camera block `a` (NULL = the current one) into the render camera: rotations D_8006A0A8 (yaw + 0x800 for the
- * third) and D_8006A0B8, the position RenderCameraPosition (plus the shake offsets when 0x82 is set, then PushCameraOutOfWalls) and its
+/* Copies the camera block `a` (NULL = the current one) into the render camera: rotations CameraRotation (yaw + 0x800 for the
+ * third) and CameraRotation2, the position RenderCameraPosition (plus the shake offsets when 0x82 is set, then PushCameraOutOfWalls) and its
  * 15 bit wrapped copy CameraPosition. */
 void CopyCameraToRender(Actor *a)
 {
@@ -33,12 +33,12 @@ void CopyCameraToRender(Actor *a)
             return;
         }
     }
-    D_8006A0A8[0] = c->f10;
-    D_8006A0A8[1] = c->f12;
-    D_8006A0A8[2] = (c->f14 + 0x800) & 0xFFF;
-    D_8006A0B8[0] = c->f3C;
-    D_8006A0B8[1] = c->f3E;
-    D_8006A0B8[2] = (c->f40 + *(u16 *)&c->f80) & 0xFFF;
+    CameraRotation[0] = c->f10;
+    CameraRotation[1] = c->f12;
+    CameraRotation[2] = (c->f14 + 0x800) & 0xFFF;
+    CameraRotation2[0] = c->f3C;
+    CameraRotation2[1] = c->f3E;
+    CameraRotation2[2] = (c->f40 + *(u16 *)&c->f80) & 0xFFF;
     pos = RenderCameraPosition;
     pos[0] = c->x;
     pos[1] = c->y;
@@ -892,8 +892,8 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         } else {
             pos[0] = c->f44;
             pos[2] = c->f4C;
-            pos[0] += D_800D26A0;
-            pos[2] += D_800D26A8;
+            pos[0] += MoveStepX;
+            pos[2] += MoveStepZ;
         }
         break;
     }
@@ -995,7 +995,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
 /* Camera offset of the mode `mode` (the mode 0x4C takes the previous mode of the camera block `c`, unless that is
  * 0x4B): starts at the actor `a`'s position and adds a mode specific lift (pos[1]) and a push along the actor's yaw
  * (wave table or the rotation helper RotateVectorByAngles); the modes 0x45 / 0x52 / 0x53 also tilt the camera by the player's
- * speed, 0x46 follows a target object and 0x4B adds the scroll offsets D_800D26A0 / D_800D26A8. */
+ * speed, 0x46 follows a target object and 0x4B adds the scroll offsets MoveStepX / MoveStepZ. */
 void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock *c, u16 mode)
 {
     s16 rot[3], in[3], out[3];
@@ -1121,8 +1121,8 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         u32 fl;
 
         pos[1] = a->y + 0x338;
-        pos[0] += D_800D26A0;
-        pos[2] += D_800D26A8;
+        pos[0] += MoveStepX;
+        pos[2] += MoveStepZ;
         fl = FLD32(p, 0x58);
         if (fl & 0x800000) {
             pos[1] = pos[1] + 0xE00 - ClampFloorHeight(0x1000);
@@ -1158,7 +1158,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
 /* Sets the camera target actor (0x34) of the first camera block. */
 void SetCameraTargetActor(s32 a)
 {
-    ((CameraBlock *)D_800D2AD4[0])->f34 = a;
+    ((CameraBlock *)CameraObjects[0])->f34 = a;
 }
 
 // 0x800A9DA8
@@ -1295,7 +1295,7 @@ void UpdateCameraTowardsTarget(CameraBlock *c)
         v[2] = GetDistanceXZ(c, pos2);
         v[0] = c->y - pos2[1];
         c->f6A = GetDirectionAngleXZ(c, pos2) & 0xFFF;
-        c->f68 = GetDirectionAngleXZ(D_8006275C, v) & 0xFFF;
+        c->f68 = GetDirectionAngleXZ(ZeroVector, v) & 0xFFF;
         c->f6C = 0;
     }
     if ((u16)s6 != 0) {
@@ -1774,7 +1774,7 @@ int CheckPlatformAtRestEvent(const u8 *rec, void *obj)
 
 // 0x800AAE2C
 /* Starts a platform move to its target height 0x40 (definition `def`): sets the speed 0x1A to the table speed
- * D_8008EA04[kind - 1] (kind 0 uses the entry's own speed byte 0x12; kind 0xFF jumps to the target at once) with the
+ * PlatformSpeeds[kind - 1] (kind 0 uses the entry's own speed byte 0x12; kind 0xFF jumps to the target at once) with the
  * direction of the move; returns the speed (0 when already there). */
 int StartPlatformMove(int kind, const u8 *ent, FileSlot *plat, u8 *def)
 {
@@ -1797,7 +1797,7 @@ int StartPlatformMove(int kind, const u8 *ent, FileSlot *plat, u8 *def)
     } else {
         idx = (k - 1) & 0xF;
     }
-    FLD16(def, 0x1A) = dir * D_8008EA04[idx];
+    FLD16(def, 0x1A) = dir * PlatformSpeeds[idx];
     return (s16)FLD16(def, 0x1A);
 }
 
@@ -1948,7 +1948,7 @@ int MoveValueDownTowards(int a, int b, int step)
 
 // 0x800AB214
 /* Fills the globals that describe where the player is relative to the actor `a`: distance PlayerDistance, angle PlayerAngle
- * and its difference to the actor's yaw PlayerAngleDifference, and the direction codes of these angles (D_800D2AE0 / 1 / 2). */
+ * and its difference to the actor's yaw PlayerAngleDifference, and the direction codes of these angles (PlayerAngleDirection / 1 / 2). */
 void UpdatePlayerRelativeInfo(Actor *a)
 {
     u8 *p = (u8 *)CurrentScene[0]->field38;
@@ -1956,18 +1956,18 @@ void UpdatePlayerRelativeInfo(Actor *a)
     PlayerDistance = ApproxDistanceXZ(a, p);
     PlayerAngle = GetDirectionAngleXZ(a, p);
     PlayerAngleDifference = GetAngleDifference(PlayerAngle, (s16)a->f12);
-    D_800D2AE0 = AngleToDirectionNumber(PlayerAngle);
-    D_800D2AE1 = AngleToDirectionNumber((s16)FLD16(p, 0x12));
-    D_800D2AE2 = AngleToDirectionNumber((s16)a->f12);
+    PlayerAngleDirection = AngleToDirectionNumber(PlayerAngle);
+    ObjectYawDirection = AngleToDirectionNumber((s16)FLD16(p, 0x12));
+    ActorYawDirection = AngleToDirectionNumber((s16)a->f12);
 }
 
 // 0x800AB2C8
-/* Picks a random result 6 + i for the table row `row` of D_8008EA50 (7 byte cumulative chances per row, in percent): the
+/* Picks a random result 6 + i for the table row `row` of CumulativeChanceRows (7 byte cumulative chances per row, in percent): the
  * first column whose limit is at least a random number in 0..99. */
 int PickRandomResultByRow(int row)
 {
     u32 r = (u16)GetRandomNumber() % 100;
-    const u8 *t = &D_8008EA50[(row & 0xFF) * 14];
+    const u8 *t = &CumulativeChanceRows[(row & 0xFF) * 14];
     u8 i = 0;
 
     if (t[0] < r) {
@@ -2129,7 +2129,7 @@ int GetTableRowAddress(int i, int base)
 }
 
 // 0x800AB850
-/* Base angle of the direction code `idx` (0..7): the halfword table D_8008EAB4 (copied to the stack by the original; only
+/* Base angle of the direction code `idx` (0..7): the halfword table DirectionBaseAngles (copied to the stack by the original; only
  * indices below 8 are valid). */
 s16 GetDirectionBaseAngle(int idx)
 {
@@ -2137,7 +2137,7 @@ s16 GetDirectionBaseAngle(int idx)
     int i;
 
     for (i = 0; i < 8; i++) {
-        t[i] = D_8008EAB4[i];
+        t[i] = DirectionBaseAngles[i];
     }
     return t[(u8)idx];
 }
@@ -2386,7 +2386,7 @@ int FindFarVisibleObject(void)
 
 // 0x800AC034
 /* Creates an enemy / passer-by object of kind `kind` (0 = the default kind GetStartVariant() of the level; the 32 byte
- * record D_800D2B28[kind] holds its model, speeds, hit points, ...) as a new slot with the state function VehicleSlotState
+ * record VehicleKindRecords[kind] holds its model, speeds, hit points, ...) as a new slot with the state function VehicleSlotState
  * and its 0x128 byte request block, placed next to the player object `P` (positions 0, 4, 8, yaw 0x12) or, when
  * (x, z) is given, at that spot with the yaw `yaw`. `mode` 1 = random spawn around the player (in the cell 0x40 away on a
  * random side, at most 4 attempts, each must land on a free cell with block kind 0xD3 and not collide: TestObjectCollisions),
@@ -2420,9 +2420,9 @@ FileSlot *CreateNewVehicle(int kind, void *P, int mode, int x, int z, int yaw)
         fp = 1;
     }
     if (k != 0) {
-        rec = (u8 *)D_800D2B28 + (k << 5);
+        rec = (u8 *)VehicleKindRecords + (k << 5);
     } else {
-        rec = (u8 *)D_800D2B28 + ((GetStartVariant() & 0xFF) << 5);
+        rec = (u8 *)VehicleKindRecords + ((GetStartVariant() & 0xFF) << 5);
     }
     slot = AllocFileSlot((FileCb)VehicleSlotState, 0x128);
     if (slot == 0) {

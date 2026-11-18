@@ -23,15 +23,15 @@ int LoadMessageStrings(int which)
 
     MessageFramesLeft = 0;
     CurrentMessageString = 0;
-    D_80069DA4 = NextMessageSerial();
+    MessageSerial = NextMessageSerial();
 
     if ((u16)which != 0xFF) {
-        result = LoadMessages(0, (int)&AssetTable[TextureFileId[0]], 0x30, (u32)D_80071CB8);
+        result = LoadMessages(0, (int)&AssetTable[TextureFileId[0]], 0x30, (u32)MessageStringTable);
     }
 
     MessageFramesLeft = 0;
     CurrentMessageString = 0;
-    D_80069DA6 = -1;
+    ActiveMessageId = -1;
     return result;
 }
 
@@ -77,24 +77,24 @@ void ShowMessageFor(int id, int count)
 
     if (id16 == 0xFF) {
         MessageFramesLeft = 0x7D00;
-        D_80069DA6 = (s16)id;
+        ActiveMessageId = (s16)id;
         CurrentMessageString = D_80071DF0[0];
         return;
     }
 
     if (id16 < 8) {
-        u8 left = D_80069D94[id16];
+        u8 left = MessageShowCounts[id16];
 
         if (left == 0) {
             return;
         }
         if (left != 0xFF) {
-            D_80069D94[id16] = left - 1;
+            MessageShowCounts[id16] = left - 1;
         }
     }
 
-    D_80069DA6 = (s16)id;
-    CurrentMessageString = D_80071CB8[id16];
+    ActiveMessageId = (s16)id;
+    CurrentMessageString = MessageStringTable[id16];
     MessageFramesLeft = (((count * 2) & 0xFFFE) * 125) / 100;
 }
 
@@ -103,18 +103,18 @@ void ShowMessageFor(int id, int count)
 void ClearMessage(int id)
 {
     id &= 0xFFFF;                 /* the original masks the argument itself */
-    if (id == D_80069DA6 || id == 0xFE) {
+    if (id == ActiveMessageId || id == 0xFE) {
         CurrentMessageString = 0;
         MessageFramesLeft = 0;
-        D_80069DA6 = -1;
+        ActiveMessageId = -1;
     }
 }
 
-extern u8 D_80069DE0[];          /* [0..2]: colour of the message box */
-extern u16 PauseCountdown[];         /* [0]: selects whether the second message line (D_80071E80) is shown */
-extern u32 D_80071E80[];         /* [0]: the second message line */
+extern u8 MessageBoxColour[];          /* [0..2]: colour of the message box */
+extern u16 PauseCountdown[];         /* [0]: selects whether the second message line (SecondMessageLine) is shown */
+extern u32 SecondMessageLine[];         /* [0]: the second message line */
 /* Shows the current message (CurrentMessageString, counted down by MessageFramesLeft): centred horizontally, in the lower part
- * of the screen for `flag` 0 (with an outline box and, for PauseCountdown < 3, the line D_80071E80 above it), at
+ * of the screen for `flag` 0 (with an outline box and, for PauseCountdown < 3, the line SecondMessageLine above it), at
  * y 0xAA for `flag` != 0 (on a filled box, drawing the frame into the buffer, not the screen). */
 // 0x8002CEAC
 void DrawMessageBox(int flag)
@@ -149,9 +149,9 @@ void DrawMessageBox(int flag)
         p.y2 = r.y + r.h + 4;
         p.x3 = r.x + r.w + 4;
         p.y3 = r.y + r.h + 4;
-        p.r = D_80069DE0[0];
-        p.g = D_80069DE0[1];
-        p.b = D_80069DE0[2];
+        p.r = MessageBoxColour[0];
+        p.g = MessageBoxColour[1];
+        p.b = MessageBoxColour[2];
         DrawPrim(&p);
         DrawSync(0);
     }
@@ -170,21 +170,21 @@ void DrawMessageBox(int flag)
         r.y -= 3;
         r.h += 6;
         r.w += 8;
-        QueueFlatQuad((void **)box1, &r, D_80069DE0, 0);
+        QueueFlatQuad((void **)box1, &r, MessageBoxColour, 0);
         if (PauseCountdown[0] < 3) {
             s16 y = r.y - 0x20;
 
-            MeasureText(1, (const void *)D_80071E80[0], &r);
+            MeasureText(1, (const void *)SecondMessageLine[0], &r);
             r.y = y;
             r.x = 0xA0 - r.w / 2;
             SetFontWindowColour(1, 0x8C, 0x8C, 0);
-            DrawText(1, r.x, r.y, (const void *)D_80071E80[0]);
+            DrawText(1, r.x, r.y, (const void *)SecondMessageLine[0]);
             SetFontWindowColour(1, 0x80, 0x80, 0x80);
             r.x -= 4;
             r.y -= 2;
             r.h += 4;
             r.w += 8;
-            QueueFlatQuad((void **)box2, &r, D_80069DE0, 0);
+            QueueFlatQuad((void **)box2, &r, MessageBoxColour, 0);
         }
     }
 }
@@ -201,7 +201,7 @@ int HandleMessageRequest(const u8 *p)
         if (GameState != 6) {
             return 1;
         }
-        if (D_800D2A94[0] & 0x800) {
+        if (GameStateFlags[0] & 0x800) {
             return 1;
         }
     }
@@ -211,14 +211,14 @@ int HandleMessageRequest(const u8 *p)
     ShowMessageFor(p[1] + 8, p[2]);
     if (p[2] == 0) {
         MessageFramesLeft = 0x64;
-        D_800D2A94[0] |= 0x800;
+        GameStateFlags[0] |= 0x800;
     }
     return 3;
 }
 
 /* Ends the frame: waits for the drawing, shows the buffer that was drawn into, draws its ordering tables, clears
  * the ones of the other buffer, swaps the two and starts the next frame in the new draw buffer (primitive pool
- * of its slot 4); keeps the highest primitive count of a frame in D_80069FCC and the last one in D_8006A034. */
+ * of its slot 4); keeps the highest primitive count of a frame in MaxPrimitiveCount and the last one in LastFramePrimCount. */
 // 0x8002D27C
 void EndFrame(void)
 {
@@ -246,19 +246,19 @@ void EndFrame(void)
     }
     draw = DrawingBuffer->next;
     show = DisplayedBuffer->next;
-    count = D_80069FC8;
+    count = PrimitiveCount;
     DisplayedBuffer = show;
     DrawingBuffer = draw;
     b = (OtBuf *)draw->slots[4];
-    D_8006A098 = b->f0C;
+    PrimitiveBufferCursor = b->f0C;
     CurrentOrderingTable = (u32)b->ot;
     D_8006A094 = 4;
-    D_8006A09C = ((OtBuf *)draw->slots[4])->f10;
-    if ((s32)D_80069FCC < (s32)count) {
-        D_80069FCC = count;
+    PrimitiveBufferEnd = ((OtBuf *)draw->slots[4])->f10;
+    if ((s32)MaxPrimitiveCount < (s32)count) {
+        MaxPrimitiveCount = count;
     }
-    D_8006A034 = count;
-    D_80069FC8 = 0;
+    LastFramePrimCount = count;
+    PrimitiveCount = 0;
 }
 
 /* Clears the ordering tables of both buffers (swapping them twice) and restarts the primitive pool of the draw buffer. */
@@ -281,17 +281,17 @@ void ClearOrderingTables(void)
         DrawingBuffer = DrawingBuffer->next;
     }
     b = (OtBuf *)DrawingBuffer->slots[4];
-    D_8006A098 = b->f0C;
+    PrimitiveBufferCursor = b->f0C;
     CurrentOrderingTable = (u32)b->ot;
     D_8006A094 = 4;
-    D_8006A09C = ((OtBuf *)DrawingBuffer->slots[4])->f10;
+    PrimitiveBufferEnd = ((OtBuf *)DrawingBuffer->slots[4])->f10;
 }
 
 /* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
  * the function OverlayAddressTable (TODO: name, it is a table). */
 extern u32 OverlayAddressTable[];
-extern OverlayDesc D_80062708[];     /* [3], 20 bytes each */
-extern s16 D_80069DFE;               /* number of the loaded overlay, -1 = none */
+extern OverlayDesc OverlayDescriptors[];     /* [3], 20 bytes each */
+extern s16 LoadedOverlayNumber;               /* number of the loaded overlay, -1 = none */
 extern u32 D_80069DE4, D_80069DE8;
 
 // 0x8002D4E0
@@ -300,18 +300,18 @@ void SetupOverlays(void)
     u16 i = 0;
 
     do {
-        D_80062708[i].address = OverlayAddressTable[i * 2];
+        OverlayDescriptors[i].address = OverlayAddressTable[i * 2];
         i++;
     } while (i < 3);
 }
 
-/* Loads overlay `idx`; D_80069DFE is -1 while it loads and holds the number once it succeeded. */
+/* Loads overlay `idx`; LoadedOverlayNumber is -1 while it loads and holds the number once it succeeded. */
 // 0x8002D534
 void LoadOverlayByIndex(int idx)
 {
-    D_80069DFE = -1;
-    if (LoadOverlay(&D_80062708[(s16)idx]) == 0) {
-        D_80069DFE = idx;
+    LoadedOverlayNumber = -1;
+    if (LoadOverlay(&OverlayDescriptors[(s16)idx]) == 0) {
+        LoadedOverlayNumber = idx;
     }
 }
 

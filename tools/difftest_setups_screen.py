@@ -29,8 +29,8 @@ def _bufs(ctx, same_slots=True):
 def frame_end(ctx):
     rng = ctx.rng
     _bufs(ctx)
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5, 0x100, rng.getrandbits(16), rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_80069FCC'], rng.choice([0, 5, 0x100, rng.getrandbits(16), rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 5, 0x100, rng.getrandbits(16), rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['MaxPrimitiveCount'], rng.choice([0, 5, 0x100, rng.getrandbits(16), rng.getrandbits(32)]))
 
 
 def message(ctx):
@@ -40,9 +40,9 @@ def message(ctx):
     ctx.w16(ctx.sym['MessageFramesLeft'], rng.choice([0, 1, 2, 0x64, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['CurrentMessageString'], rng.choice([0, 0x80071CB8, ctx.hscratch(16), ctx.hscratch(16)]))
     ctx.w16(ctx.sym['PauseCountdown'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_80071E80'], rng.choice([ctx.hscratch(16), 0x80071CB8]))
+    ctx.w32(ctx.sym['SecondMessageLine'], rng.choice([ctx.hscratch(16), 0x80071CB8]))
     for k in range(3):
-        ctx.w8(ctx.sym['D_80069DE0'] + k, rng.getrandbits(8))
+        ctx.w8(ctx.sym['MessageBoxColour'] + k, rng.getrandbits(8))
     ctx.args[0] = rng.choice([0, 1, 0x10000, 0x10001, rng.getrandbits(32), 0, 1])
 
 
@@ -54,7 +54,7 @@ def request(ctx):
     ctx.w8(p + 2, rng.choice([0, 0, 1, 0x20, rng.getrandbits(8)]))
     ctx.args[0] = p
     ctx.w32(ctx.sym['GameState'], rng.choice([6, 6, 0xC, 1, 5, 7, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32) | (0x800 if rng.random() < 0.3 else 0))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32) | (0x800 if rng.random() < 0.3 else 0))
     ctx.w16(ctx.sym['MessageFramesLeft'], rng.getrandbits(16))
     ctx.rets['GetScreenFxState'] = lambda m: m.rng.choice([1, 1, 0, 2, 0x10001, 3])
 

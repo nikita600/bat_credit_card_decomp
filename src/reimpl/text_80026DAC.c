@@ -27,14 +27,14 @@ void KeepMaxTimeCounters(void)
         D_8006A04A = 0;
         D_8006A048 = 0;
     }
-    if (D_8006A04A < (s16)D_8006A03A) {
-        D_8006A04A = D_8006A03A;
+    if (D_8006A04A < (s16)TimeCounterA) {
+        D_8006A04A = TimeCounterA;
     }
-    if (D_8006A048 < (s16)D_8006A03C) {
-        D_8006A048 = D_8006A03C;
+    if (D_8006A048 < (s16)TimeCounterB) {
+        D_8006A048 = TimeCounterB;
     }
-    D_8006A03A = 0;
-    D_8006A03C = 0;
+    TimeCounterA = 0;
+    TimeCounterB = 0;
 }
 
 /* Searches the table behind f8CC (u16 count at +2, 4 byte entries from +8) for an entry that has the letter 'C'
@@ -248,9 +248,9 @@ void ResetActorSet(void)
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
 
-extern RayObj *D_8006A024;       /* the world object of the current map selector */
-extern u32 D_8006A088;           /* the stack pointer that SetSp returned */
-extern u16 D_8006A02A;           /* size of the angle table in bytes */
+extern RayObj *MapSelectorObject;       /* the world object of the current map selector */
+extern u32 SavedStackPointer;           /* the stack pointer that SetSp returned */
+extern u16 AngleTableSize;           /* size of the angle table in bytes */
 extern u16 D_8006A030, D_8006A032;
 extern u16 D_8007C7F0[], D_8007C7F2[], D_8007C7F4[], D_8007C7F8[];     /* fog / view values and the angle table */
 extern u16 D_80061A1C[];         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
@@ -270,15 +270,15 @@ void SetupMapView(s16 sel)
     s16 row, col;
 
     col = (s32)RenderCameraPosition[0] / 0x8000;
-    D_8006A020 = col;
+    MiddleCellColumn = col;
     row = (s32)RenderCameraPositionZ[0] / 0x8000;
-    D_8006A022 = row;
-    D_8006A01E = col + (row << 7);
-    D_8006A024 = &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF];
-    D_8006A088 = SetSp(0x1F8003F8);
+    MiddleCellRow = row;
+    MapBaseIndex = col + (row << 7);
+    MapSelectorObject = &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF];
+    SavedStackPointer = SetSp(0x1F8003F8);
     ClearSeenTiles();
     DrawVisibleCells();
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
 }
 
 /* Reads the table of (angle, scale) pairs at D_8007C7F8: remembers the table, the last angle and its size, derives the
@@ -292,23 +292,23 @@ void SetupViewAngleTable(void)
     s16 scale;
     s16 i;
 
-    D_8006A018 = p;
-    D_8006A02A = 0;
+    ViewAngleTable = p;
+    AngleTableSize = 0;
     do {
         angle = *p++;
         scale = *p++;
-        D_8006A028 = angle;
+        HalfViewAngle = angle;
         if (maxScale < scale) {
             maxScale = scale;
         }
-        D_8006A02A += 2;
+        AngleTableSize += 2;
     } while ((s16)angle > 0);
     angle = -angle;
-    D_8006A02C = (maxScale << 22) / SineTable[((((s16)angle) >> 1) + 0x400) & 0xFFF];
+    ViewDistance = (maxScale << 22) / SineTable[((((s16)angle) >> 1) + 0x400) & 0xFFF];
     D_8006A032 = D_8007C7F0[0];
     D_8006A030 = D_8007C7F2[0];
-    D_8006A028 = angle;
-    D_8006A01C = D_8007C7F4[0];
+    HalfViewAngle = angle;
+    RayLengthScale = D_8007C7F4[0];
     SetFogNearFar(D_8007C7F0[0], D_8007C7F2[0], 0x100);
     for (i = 0; i < 9; i++) {
         D_80061A1C[i * 0x14 + 1] = 0;
@@ -799,7 +799,7 @@ u32 FindAnimationKeySegment(u8 *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4)
     return prev;
 }
 
-extern u8 D_80071840[];          /* the blended pose: 32 matrices of 32 bytes */
+extern u8 BlendedPose[];          /* the blended pose: 32 matrices of 32 bytes */
 
 /* Builds the pose of the actor for the current animation time: runs the event bytes when a new key was reached, keeps
  * the two pose caches (+0x8D0 and +0xCD0, 1 KB each, slots named in +0x10D0 / +0x10D2) up to date through
@@ -886,10 +886,10 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     }
     for (i = 0; (u16)i < 0x20; i++) {
         BlendMatrices((Matrix *)(a + 0x8D0 + ((s16)s2 << 10)) + (u16)i, (Matrix *)(a + 0x8D0 + ((s16)s4 << 10)) + (u16)i,
-                      (Matrix *)D_80071840 + (u16)i, (s16)blend);
+                      (Matrix *)BlendedPose + (u16)i, (s16)blend);
     }
     AddGlobalPositionDelta(a);
-    return D_80071840 + 0x20;
+    return BlendedPose + 0x20;
 }
 
 /* GTE access, as in text_a1.c (volatile asm keeps the GTE state in program order). */

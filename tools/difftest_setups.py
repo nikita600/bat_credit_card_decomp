@@ -44,7 +44,7 @@ def message_clear(ctx):
     """ClearMessage: the id is the current message, the 0xFE wildcard, or something else."""
     rng = ctx.rng
     cur = rng.choice([-1, 0, 3, 7, 0xFE, 0xFF, rng.getrandbits(16) - 0x8000])
-    ctx.w16(ctx.sym['D_80069DA6'], cur)
+    ctx.w16(ctx.sym['ActiveMessageId'], cur)
     ctx.args[0] = rng.choice([cur & 0xFFFF, cur & 0xFFFF, 0xFE, 0xFE, 1, rng.getrandbits(16)])
     if rng.random() < 0.3:
         ctx.args[0] |= rng.getrandbits(16) << 16      # only the low 16 bits count
@@ -53,7 +53,7 @@ def message_clear(ctx):
 def message_set(ctx):
     """ShowMessageFor: message ids 0xFF, 0..7 (with usage counters 0, 1, 2, 0xFE, 0xFF) and >= 8."""
     rng = ctx.rng
-    base = ctx.sym['D_80069D94']
+    base = ctx.sym['MessageShowCounts']
     for i in range(8):
         ctx.w8(base + i, rng.choice([0, 1, 2, 0xFE, 0xFF]))
     ident = rng.choice([0xFF, 0xFF, 0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 20, rng.getrandbits(16)])
@@ -209,10 +209,10 @@ def load_screen(ctx):
     ctx.args[0] = rng.getrandbits(32) if rng.random() < 0.3 else rng.choice([0, 4, 5, 0xc, 1])
     ctx.args[1] = rng.choice([0, 1, 2, 3, 5, 9, 10, 11, 25, 40, 0xffff])
     # the description of the chosen screen: low byte = number (9, 10 and 99 are the edges of the digit logic)
-    ctx.w16(ctx.sym['D_80062B74'] + 2 * ctx.args[1], rng.choice([0xffff, rng.getrandbits(16), (rng.randrange(16) << 8) | rng.choice([0, 1, 9, 10, 11, 99, 255])]))
+    ctx.w16(ctx.sym['LoadingScreenInfo'] + 2 * ctx.args[1], rng.choice([0xffff, rng.getrandbits(16), (rng.randrange(16) << 8) | rng.choice([0, 1, 9, 10, 11, 99, 255])]))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 3, 0xff]))
     ctx.w32(ctx.sym['GameState'], rng.choice([0, 6, 11, 12, 13, 14, 17]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.choice([0, 0x4000, 0xffffffff, 0x3fff]))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.choice([0, 0x4000, 0xffffffff, 0x3fff]))
     ctx.w8(ctx.sym['D_800D28DB'], rng.choice([0, 0x80, 0x81, 0xff]))
     ctx.w16(ctx.sym['D_8007C76C'], rng.choice([0xffff, 0, 3, 9, 10, 11, 25, 99, 0x8000]))
     ctx.w16(ctx.sym['D_8007C76E'], rng.choice([0xffff, 0, 1, 12, 100]))
@@ -237,7 +237,7 @@ def movie_play(ctx):
     ctx.w16(st + 4, rng.choice([0, 1, 1, 2, 0xffff]))             # display env shown
     ctx.w16(st + 6, rng.choice([0, 1, 0xffff]))                   # in / out buffer indices
     ctx.w16(st + 8, rng.choice([0, 1, 0xffff]))
-    ctx.w16(ctx.sym['D_80083038'], rng.choice([0, 1, 5, 0xffff]))
+    ctx.w16(ctx.sym['MovieStopCode'], rng.choice([0, 1, 5, 0xffff]))
     ctx.args[4] = rng.choice([0, 10, 0xfffffff0, 0x7fffffff, 100, rng.getrandbits(32)])
     ctx.rets['VSync'] = lambda m: m.rng.choice([0, 5, 50, 1000, 0xfffffff0, m.rng.getrandbits(32)])
     ctx.rets['CdSearchFile'] = lambda m: 0 if m.rng.random() < 0.15 else 1
@@ -276,7 +276,7 @@ def screen_fx(ctx):
     ctx.w8(ctx.sym['CurrentLevelNumber'], fixed)
     ctx.w16(ctx.sym['GradientEffectFlags'], rng.getrandbits(16))
     ctx.rets['MapCellTypeToByte'] = lambda m: idx
-    limit = struct.unpack_from('<H', ctx.ram, ctx.sym['D_80062B58'] - 0x80000000 + 2 * (3 if fixed == 0x12 else idx))[0]
+    limit = struct.unpack_from('<H', ctx.ram, ctx.sym['LevelValueLimits'] - 0x80000000 + 2 * (3 if fixed == 0x12 else idx))[0]
     state = rng.choice([3, 3, 0x1B, 0x1B, 0x1C, 0x1D, 0, 0x20, 0xffff])
     sp = rng.choice([2, 2, 3, 4, 7, 8, 9, 0, 1]) if state != 3 else rng.choice([0, 1, 5, 6, 7, 8, 10])
     ctx.w16(fx + 0x30, sp)
@@ -299,7 +299,7 @@ def _model_world(ctx, with_entries=True, null_chance=0.15):
     table = ctx.scratch(4 * 40)
     entries = [ctx.scratch(0x30) for _ in range(6)]
     ctx.w32(ctx.sym['ModelList'] + 4, slots)             # IList.slots (D_8007D48C)
-    ctx.w32(ctx.sym['D_8007D490'], table)
+    ctx.w32(ctx.sym['ModelEntryTable'], table)
     ctx.w8(ctx.sym['ModelList'] + 2, rng.choice([5, 40, 255]))   # count
     ctx.w8(ctx.sym['ModelList'] + 3, rng.choice([0, 1, 4]))      # cursor
     for i in range(0x260 + 16):
@@ -362,7 +362,7 @@ def model_setup(ctx):
         for base in (verts, arrb): ctx.w16(base + k, rng.choice([0, 1, 3, 4, 7, 0xfffd, 0xfffc, 0x8000, 0x7fff, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x40, 0x40, 0xffffffff, 0x3f]))
     pool = ctx.scratch(0x28 * 3)
-    ctx.w32(ctx.sym['D_80069E9C'], rng.choice([0, 0, pool]))
+    ctx.w32(ctx.sym['ModelEntryPool'], rng.choice([0, 0, pool]))
     ctx.w16(ctx.sym['ModelGeneration'], rng.getrandbits(16))
     alloc = ctx.scratch(0x40)
     ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.1 else alloc
@@ -461,8 +461,8 @@ def tex_image(ctx):
 def tex_handler(ctx):
     import struct
     rng = ctx.rng
-    kinds = list(struct.unpack_from('<4H', ctx.ram, ctx.sym['D_80024370'] - 0x80000000))
-    base = ctx.sym['D_8007C770']
+    kinds = list(struct.unpack_from('<4H', ctx.ram, ctx.sym['TextureListKinds'] - 0x80000000))
+    base = ctx.sym['TextureRecords16']
     matches = 0
     for i in range(16):
         kind = rng.choice(kinds + [0, 0, 7])
@@ -553,12 +553,12 @@ def ray_cone(ctx):
     for k in range(3):
         ctx.w16(cam + 2 * k, rng.choice([0x1000, 0x4000, 0x6fff, rng.randrange(0x1000, 0x7000), rng.randrange(0x1000, 0x7000)]))   # keeps the view inside the 3x3 cells
     ctx.w16(sym['D_8006A0AA'], rng.getrandbits(16))
-    ctx.w16(sym['D_8006A028'], rng.choice([0, 0x100, 0x155, 0x200, 0x7ff, rng.getrandbits(12)]))
-    ctx.w16(sym['D_8006A01C'], rng.choice([0, 1, 4, 8, 16, 16]))
-    ctx.w32(sym['D_8006A02C'], rng.choice([0, 0x1000, 0x3000, 0x6000, rng.randrange(0, 0x6000)]))
+    ctx.w16(sym['HalfViewAngle'], rng.choice([0, 0x100, 0x155, 0x200, 0x7ff, rng.getrandbits(12)]))
+    ctx.w16(sym['RayLengthScale'], rng.choice([0, 1, 4, 8, 16, 16]))
+    ctx.w32(sym['ViewDistance'], rng.choice([0, 0x1000, 0x3000, 0x6000, rng.randrange(0, 0x6000)]))
     # the map: tile words (low nibble 0xF = no object) at 0x80010000 + 4 * index, in the unused low RAM
     base = rng.choice([0xff00, 0xff00, 0xff00, 0xe000])
-    ctx.w16(sym['D_8006A01E'], base)
+    ctx.w16(sym['MapBaseIndex'], base)
     objs = sym['WorldObjects']
     cells = sym['MapCells']
     for i in range(9):
@@ -595,11 +595,11 @@ def ray_cone(ctx):
     seq.append(scales[n])
     t = ctx.scratch(2 * len(seq))
     for k, w in enumerate(seq): ctx.w16(t + 2 * k, w)
-    ctx.w32(sym['D_8006A018'], t)
+    ctx.w32(sym['ViewAngleTable'], t)
     # the object with the flag word
     o = ctx.scratch(0x90)
     ctx.w16(o + 0x88, rng.choice([0x4E, 0x4B, 0x40, rng.getrandbits(16)]))
-    ctx.w32(sym['D_800D2AD4'], o)
+    ctx.w32(sym['CameraObjects'], o)
 
     def walker(m):
         # the real walker appends model indices to the list of a cell it crosses
@@ -632,8 +632,8 @@ def mocap_draw(ctx):
     pose = ctx.scratch(0x20)
     ctx.wbytes(pose, rng.randbytes(0x20))
     ctx.args[3] = 0 if rng.random() < 0.4 else pose
-    ctx.w16(ctx.sym['D_8006A03C'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_8006A03A'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['TimeCounterB'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['TimeCounterA'], rng.getrandbits(16))
     ctx.rets['BuildActorPose'] = lambda m: 0 if m.rng.random() < 0.3 else m.rng.choice([0x80062000, 0x12345678])
     ctx.rets['SetIdentityMatrix'] = lambda m: (m.uc.mem_write(m.reg(4) & 0x1fffffff, bytes(0x20)), 0)[1]
 
@@ -731,8 +731,8 @@ def ray_seen(ctx):
     idx = idx - 0x10000 if idx & 0x8000 else idx
     row = int(idx / 128)
     col = idx - (row << 7)
-    ctx.w16(ctx.sym['D_8006A022'], (row - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
-    ctx.w16(ctx.sym['D_8006A020'], (col - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
+    ctx.w16(ctx.sym['MiddleCellRow'], (row - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
+    ctx.w16(ctx.sym['MiddleCellColumn'], (col - rng.choice([-2, -1, 0, 0, 1, 2])) & 0xffff)
     ctx.rets['WasTileSeen'] = lambda m: m.rng.getrandbits(32)
 
 
@@ -838,7 +838,7 @@ def _map_world(ctx, ncells=0x600, f02_none=True):
         buf = ctx.hscratch(0x200)
         ctx.wbytes(buf, _small_halfwords(rng, 0x200))
         ctx.w32(ob + 0x66C, buf)
-    ctx.w32(sym['D_8007C758'], rng.choice([0x100, 0x80, 0x40, 0x20, 0]))
+    ctx.w32(sym['MapDataBufferSize'], rng.choice([0x100, 0x80, 0x40, 0x20, 0]))
     ctx.w16(sym['MapUnitsInUse'], rng.choice([0, 1, 3, 5, 5]))
     ctx.w16(sym['WorldObjectCount'], rng.choice([0, 1, 4, 8, 8]))
     slot = ctx.hscratch(0x40)
@@ -933,7 +933,7 @@ def map_asset_setup(ctx):
     buf = ctx.hscratch(0x400)
     ctx.wbytes(buf, _small_halfwords(rng, 0x400))
     ctx.w32(ob + 0x66C, buf)
-    ctx.w32(sym['D_8007C758'], rng.choice([0x100, 0x80, 0x40, 0x20, 0]))
+    ctx.w32(sym['MapDataBufferSize'], rng.choice([0x100, 0x80, 0x40, 0x20, 0]))
     ctx.args[0], ctx.args[1] = ub, ob
 
 
@@ -945,7 +945,7 @@ def map_file_found(ctx):
     ctx.w32(slot + 0x38, req)
     ident = rng.choice([0, 1, 2, 3, 4, 5, 0xFC, 0xFD, 0xFE, 0xFF, rng.getrandbits(16)])
     ctx.w32(req + 0x34, ident | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0))
-    ctx.w8(sym['D_80069E1C'], rng.choice([ident & 0xFF, ident & 0xFF, rng.getrandbits(8)]))
+    ctx.w8(sym['LoadedMapId'], rng.choice([ident & 0xFF, ident & 0xFF, rng.getrandbits(8)]))
     ctx.args[0] = slot
 
 
@@ -961,7 +961,7 @@ def map_chunk_handler(ctx):
     table = ctx.hscratch(0x400)
     for c in ctxs:
         ctx.w32(c + 0xC4, table)
-    ctx.w32(sym['D_8007C754'], rng.choice([0, 0x10, 0x100, 0x1000, 0x20000, 0xFFFFFFF8, rng.getrandbits(32)]))
+    ctx.w32(sym['MapBufferSize'], rng.choice([0, 0x10, 0x100, 0x1000, 0x20000, 0xFFFFFFF8, rng.getrandbits(32)]))
     ctx.args[0], ctx.args[1], ctx.args[3] = data, ident, arg
     ctx.args[2] = rng.choice([0, 8, 0x10, 0x100, 0x1180, 0x1180, 0x1181, 0x2000, 0xFFFFFFF8, rng.randrange(0, 0x1200)])
 
@@ -1017,7 +1017,7 @@ def rotate_stubs(ctx):
 
 
 def atan_args(ctx):
-    """LookupArctan(a, b): table lookup D_80064C50[724 * a / b]; callers guarantee 0 <= a <= b and b != 0 (a zero
+    """LookupArctan(a, b): table lookup ArctanTable[724 * a / b]; callers guarantee 0 <= a <= b and b != 0 (a zero
     divisor traps in the original), and a * 724 must not overflow."""
     rng = ctx.rng
     b = rng.choice([1, 2, 3, 100, 0x1000, 0x2D0000, rng.randrange(1, 0x2D0000), rng.randrange(1, 0x7fffffff)])

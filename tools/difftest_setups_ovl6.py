@@ -1,7 +1,7 @@
 """difftest setups for src/reimpl/ovl6/ovl6_saveload.c (OVERLAY6, memory card save / load), run with `difftest.py -m ovl6`.
 
 Merged into SETUPS / STACK_ARGS / DEEP_ARGS by difftest_setups.py. The game state is a 0x3900 byte slot buffer (SaveSlots),
-the current card index (CurrentCardIndex), the text table D_80071DB8 and the label area SlotLabels. The file level SDK calls are
+the current card index (CurrentCardIndex), the text table TextStrings and the label area SlotLabels. The file level SDK calls are
 NATIVE stubs in difftest.py (firstfile / nextfile / read / write / BuildCardPath / ListCardFiles / WriteBlockChecksums).
 """
 import struct

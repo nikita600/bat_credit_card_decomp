@@ -17,11 +17,11 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     u32 *frame;                  /* stream frame found by GetNextMovieFrame */
 
     start = VSync(-1);
-    D_80069F4C = AllocMemory(0x11000);
-    if (D_80069F4C == NULL) {
-        CORE_FAIL(D_80024A5C, 0xFD);
+    MovieWorkBuffer = AllocMemory(0x11000);
+    if (MovieWorkBuffer == NULL) {
+        CORE_FAIL(MovieSourceName, 0xFD);
     }
-    DecDCTvlcBuild(D_80069F4C);
+    DecDCTvlcBuild(MovieWorkBuffer);
     if (CdSearchFile(file, movie->path) == 0) {
         return 3;
     }
@@ -68,7 +68,7 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
 
             if ((s32)(timeout + start) < VSync(-1)) {
                 if (stop == 0 && abortCb() != 0) {
-                    stop = D_80083038[0];
+                    stop = MovieStopCode[0];
                 }
             }
             if (stop != 0) {
@@ -89,7 +89,7 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     if (CurrentMovieState.abort != 0) {
         result = 1;
     }
-    FreeMemory(D_80069F4C);
-    D_80069F4C = NULL;
+    FreeMemory(MovieWorkBuffer);
+    MovieWorkBuffer = NULL;
     return result;
 }

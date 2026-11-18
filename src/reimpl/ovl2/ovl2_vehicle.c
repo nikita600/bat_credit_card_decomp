@@ -12,7 +12,7 @@ typedef struct Q4 {
 
 // 0x800AC780
 /* Spawns the object of the type `type` (0..10, anything else is a fatal error) through CreateNewVehicle at (x, z) with the
- * yaw `yaw` on the scene actor: the type is first mapped to a row of D_800D1320 (in the game mode AreaVariant == 2 the types
+ * yaw `yaw` on the scene actor: the type is first mapped to a row of VehicleSpawnRows (in the game mode AreaVariant == 2 the types
  * 4, 6, 8, 9, 10 give row 0 and 5, 7 give row 1; otherwise 0 gives row 4 and 1 gives row 5, other types keep their number).
  * Only rows 5 and 7, or any row while byte 0 of GetSpawnerByte is below 4, are spawned. The new slot is queued
  * (AppendSlot on VisibleObjectList) and prepared (IncrementObjectHitTimer); returns it, or 0. */
@@ -23,7 +23,7 @@ FileSlot *SpawnObjectOfType(int type, int x, int z, int yaw)
     FileSlot *slot;
 
     if (s1 >= 0xB) {
-        CORE_FAIL(D_8008EAF8, 0xDC9);
+        CORE_FAIL(VehicleSourceName, 0xDC9);
     }
     if (AreaVariant[0] == 2) {
         switch (s1) {
@@ -47,7 +47,7 @@ FileSlot *SpawnObjectOfType(int type, int x, int z, int yaw)
         s0 = 5;
     }
     if ((u8)GetSpawnerByte(0) < 4 || (u16)s0 == 5 || (u16)s0 == 7) {
-        VehicleSpawn *row = &D_800D1320[(u16)s0];
+        VehicleSpawn *row = &VehicleSpawnRows[(u16)s0];
 
         slot = CreateNewVehicle(row->kind, *(void **)((u8 *)CurrentScene[0] + 0x38), row->mode, x, z, (s16)yaw);
         if (slot == 0) {
@@ -125,14 +125,14 @@ u32 TestHalvedDistance(const Vec3 *p, const Vec3 *q, s32 *outP, s32 *outQ, int *
 
 // 0x800ACB14
 /* Steering from a contact: the vector from `p1` to `p0`... in x and z is projected on the unit vector perpendicular
- * (OuterProduct0 with D_800D134C, VectorNormal) to `dir`; the projection, scaled by `gain` and divided by fF2 * (the
+ * (OuterProduct0 with UpDirection, VectorNormal) to `dir`; the projection, scaled by `gain` and divided by fF2 * (the
  * dimension f20) + 1, is added to the steering f11A (halved when GetObjectVisibility is 0) and the result is clamped to +-0x12C. */
 void SteerFromContact(Vehicle *v, const s32 *p2, const s32 *p1, Vec3 *dir, int gain)
 {
     Vec3 n;
     int dx, dz, px, pz, den, t, s;
 
-    OuterProduct0(dir, &D_800D134C, &n);
+    OuterProduct0(dir, &UpDirection, &n);
     VectorNormal(&n, &n);
     dx = p1[0] - p2[0];
     px = dx * n.x;
@@ -310,11 +310,11 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
 
 // 0x800AD570
 /* Probably the check whether the vehicle is in a lane change at the edge of the road: if the block row / column of
- * `pos` is within 0x14..0x2C for the lane kind (b109) and the lane difference to D_800D2AE2 is +-4, a fast enough vehicle
+ * `pos` is within 0x14..0x2C for the lane kind (b109) and the lane difference to ActorYawDirection is +-4, a fast enough vehicle
  * (speed > 0x99999) gets its steering f11A set from fF4 (sign by the side); then state 2 and the kind of b10A are set. */
 void CheckLaneChangeAtEdge(Vehicle *v, const s32 *pos)
 {
-    int d = (s8)D_800D2AE2 - v->b10A;
+    int d = (s8)ActorYawDirection - v->b10A;
     int bx = (pos[0] >> 9) & 0x3F;
     int bz = (pos[2] >> 9) & 0x3F;
     int k = v->b109;
@@ -541,7 +541,7 @@ int VehicleIdleState(Vehicle *v)
 
 // 0x800ADC44
 /* Vehicle state handler: runs SwitchVehicleStateIfIdle and SpawnVehicleDust(.., 0x1B); when the turn PlayerAngleDifference is near -0x800 (within
- * 0x200) and the lanes D_800D2AE1 / D_800D2AE2 agree at a speed above 0x1400, a speed above 0x1E00 also sets the flag
+ * 0x200) and the lanes ObjectYawDirection / ActorYawDirection agree at a speed above 0x1400, a speed above 0x1E00 also sets the flag
  * 0x10 and a random fE8 (table VehicleTargetTable << 12, plus 0xFFFB4000); otherwise clears the flag 0x10. Always returns 0. */
 int VehicleDriveStateA(Vehicle *v)
 {
@@ -550,7 +550,7 @@ int VehicleDriveStateA(Vehicle *v)
     SwitchVehicleStateIfIdle(v);
     t = PlayerAngleDifference + 0x800;
     if ((t < 0 ? -t : t) < 0x200) {
-        if ((s8)D_800D2AE1 == (s8)D_800D2AE2 && PlayerDistance > 0x1400) {
+        if ((s8)ObjectYawDirection == (s8)ActorYawDirection && PlayerDistance > 0x1400) {
             SpawnVehicleDust(v, 0x1B);
             if (PlayerDistance <= 0x1E00) {
                 return 0;
@@ -576,7 +576,7 @@ int VehicleDriveStateB(Vehicle *v)
     SpawnVehicleDust(v, 0x23);
     t = PlayerAngleDifference + 0x800;
     if ((t < 0 ? -t : t) < 0x200) {
-        if ((s8)D_800D2AE1 == (s8)D_800D2AE2 && PlayerDistance > 0x1E00) {
+        if ((s8)ObjectYawDirection == (s8)ActorYawDirection && PlayerDistance > 0x1E00) {
             v->b104 = 8;
             v->fE8 = 0;
             v->f11A = v->fF4;
@@ -623,7 +623,7 @@ int MapVisibilityToVehicleState(Vehicle *v)
 // 0x800ADF04
 /* Chooses the lane (direction code 0..?) for the vehicle at the actor's map cell: s5 says whether the current direction
  * b109 is blocked there (TestCellDirectionBit == 0), in which case a free direction is searched (FindOpenDirectionCode); the lane
- * D_800D2AE0 is taken when the lane of the road D_800D2AE2 matches LookupDirectionByte and the speed is above 0x1400 with differing
+ * PlayerAngleDirection is taken when the lane of the road ActorYawDirection matches LookupDirectionByte and the speed is above 0x1400 with differing
  * lanes, or when that lane is open in the cell. A found lane (or a blocked direction) sets b10A, the state 5, clears the
  * words 0x10C / 0x110 and stores the cell in f114lo. */
 void ChooseVehicleLane(Vehicle *v, Actor *a)
@@ -635,21 +635,21 @@ void ChooseVehicleLane(Vehicle *v, Actor *a)
     if (blocked) {
         lane = FindOpenDirectionCode(cell, v->b109);
     }
-    if ((s8)D_800D2AE2 == (u8)LookupDirectionByte(D_800D2AE0)) {
-        if (PlayerDistance > 0x1400 && (s8)D_800D2AE1 != (s8)D_800D2AE2) {
-            lane = D_800D2AE0;
+    if ((s8)ActorYawDirection == (u8)LookupDirectionByte(PlayerAngleDirection)) {
+        if (PlayerDistance > 0x1400 && (s8)ObjectYawDirection != (s8)ActorYawDirection) {
+            lane = PlayerAngleDirection;
         }
-    } else if ((u16)TestCellDirectionBit(cell, D_800D2AE0) != 0) {
-        lane = D_800D2AE0;
+    } else if ((u16)TestCellDirectionBit(cell, PlayerAngleDirection) != 0) {
+        lane = PlayerAngleDirection;
     }
     if (!blocked) {
         if ((u8)lane == 0xFF) {
             return;
         }
-        if ((u8)lane == (s8)D_800D2AE2) {
+        if ((u8)lane == (s8)ActorYawDirection) {
             return;
         }
-        if ((s8)D_800D2AE2 == (s8)D_800D2AE1) {
+        if ((s8)ActorYawDirection == (s8)ObjectYawDirection) {
             return;
         }
     }
@@ -974,7 +974,7 @@ void ComputeVehicleSidePoints(void *a, void *base_)
 // 0x800AEC50
 /* Ground following of the vehicle at the record `r` (position x / y / z and the block record f30): samples the ground height
  * s7 under the record (GetMessageVerticalOffset); when GetObjectVisibility is 0 and the ground is above the record y the bit 0x10 of
- * D_800D2DB0 is set, and y is lifted to the ground. The four corner heights (ProbeGroundType on the records 0x48, 0x58,
+ * SteeringInputMask is set, and y is lifted to the ground. The four corner heights (ProbeGroundType on the records 0x48, 0x58,
  * 0x68, 0x78 of the vehicle) give the pitch f38 (catan of the front / rear difference over the dimension f20, 0 when equal);
  * the roll f3C then follows the steering (f11A, or the speed against fE6 while the flag 1 is set, a quarter of it when
  * 0x800 is set) through GetAngleDifference and MoveValueTowards with the step 0x55. */
@@ -987,7 +987,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
 
     ground = GetMessageVerticalOffset(r->f30, r->x, r->z);
     if ((GetObjectVisibility(v) & 0xFF) == 0 && ground < (u32)r->y) {
-        D_800D2DB0 |= 0x10;
+        SteeringInputMask |= 0x10;
     }
     if ((u32)r->y < ground) {
         r->y = ground;
@@ -1553,7 +1553,7 @@ void ReturnSteering(Vehicle *o, Vehicle *v)
 
 // 0x800AFFD8
 /* Steering feedback of the vehicle: scales the halfword 0xEE of the vehicle by 512 / 400 and the input f56 of the driver
- * object, giving a strength; sets bits of D_800D2DB0 (1 = moving, no input; 2 / 4 = input to one side, with `side` > 0 or
+ * object, giving a strength; sets bits of SteeringInputMask (1 = moving, no input; 2 / 4 = input to one side, with `side` > 0 or
  * not; 0x40 = the other side) and halves the strength for the weaker side. An input of -0x65 while the flag 0x800 is set or
  * the vehicle stands still gives 0. Returns the strength. */
 int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
@@ -1563,17 +1563,17 @@ int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
 
     if (in > 0) {
         if (side > 0) {
-            D_800D2DB0 |= 4;
+            SteeringInputMask |= 4;
         } else {
             a = a >> 1;
-            D_800D2DB0 |= 2;
+            SteeringInputMask |= 2;
         }
     } else if (in < 0) {
         if (side > 0) {
-            D_800D2DB0 |= 2;
+            SteeringInputMask |= 2;
         } else {
             a = a >> 1;
-            D_800D2DB0 |= 0x40;
+            SteeringInputMask |= 0x40;
         }
         if (o->f56 == -0x65) {
             if ((v->f116 & 0x800) || v->f124 == 0) {
@@ -1581,7 +1581,7 @@ int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
             }
         }
     } else if (v->f124 != 0) {
-        D_800D2DB0 |= 1;
+        SteeringInputMask |= 1;
     }
     return a;
 }
@@ -1590,7 +1590,7 @@ int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
 /* Speed change of the vehicle towards the target speed fE8: nothing (0) while the speed f124 is within 7 whole units of
  * +-fE8; otherwise below the target the acceleration fEE * 512 / 400 << 12, above it minus the braking fF0 * 512 / 400 << 12
  * (the speed is negated first with the flag 0x800, and the result halved); with GetObjectVisibility >= 2, state 2 and a direction b109
- * different from D_800D2AE2 it is divided by 16. */
+ * different from ActorYawDirection it is divided by 16. */
 int ChangeVehicleSpeed(Vehicle *v)
 {
     int s1 = 0;
@@ -1630,7 +1630,7 @@ int ChangeVehicleSpeed(Vehicle *v)
     if (v->b104 != 2) {
         return s1;
     }
-    if (v->b109 == (s8)D_800D2AE2) {
+    if (v->b109 == (s8)ActorYawDirection) {
         return s1;
     }
     s1 = s1 >> 4;
@@ -1651,7 +1651,7 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
     int n = (s16)count;
 
     if (n != 2 && n != 4) {
-        CORE_FAIL(D_8008EAF8, 0x1AB4);
+        CORE_FAIL(VehicleSourceName, 0x1AB4);
     }
     e = (u8 *)GetModelEntry(0);
     t4 = *(u8 **)(e + 0x10);
@@ -2057,7 +2057,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         v->b10B = v->b10B + 1;
         v->f116 |= 0x100;
         if ((u8)s4 == 0) {
-            D_800D2DB0 |= 0x20;
+            SteeringInputMask |= 0x20;
         } else if (spd - (v->f124 >> 12) >= 0x81) {
             ApplyHit(slot, 0, 0x201, 5);
         }
@@ -2434,26 +2434,26 @@ int IsObjectVisibleInMode2(void *obj)
 }
 
 // 0x800B1D18
-/* Returns the global D_800D12EC (vehicle mode). */
+/* Returns the global CurrentVehicleMode (vehicle mode). */
 int GetVehicleMode(void)
 {
-    return D_800D12EC;
+    return CurrentVehicleMode;
 }
 
 // 0x800B1D28
-/* Sets the global D_800D12EC (vehicle mode). */
+/* Sets the global CurrentVehicleMode (vehicle mode). */
 void SetVehicleMode(int a)
 {
-    D_800D12EC = a;
+    CurrentVehicleMode = a;
 }
 
 // 0x800B1D38
 /* The state function of a vehicle slot (one call per frame; the slot state is 3..0x29): decrements the timers f54 / fDE,
  * counts f120, then runs the handler of the state: 3 picks the next state from the GetObjectVisibility class; 5..0xB and 0xE
  * (damage states: HandleVehicleDamage first) and 0x1D wait; 0x1B follows the player (copies the actor to the player, UpdateCapeSimulation /
- * StartShapeEffect, globals SavedStartPositionX..FC / D_800D2AE1); 0x1C, 0x22, 0x23, 0x25 run UpdateVehicleState / UpdateVehiclePhysics with the
+ * StartShapeEffect, globals SavedStartPositionX..FC / ObjectYawDirection); 0x1C, 0x22, 0x23, 0x25 run UpdateVehicleState / UpdateVehiclePhysics with the
  * contact check FireTriggerPair; 0x20 and 0x27 are the driven state with the stopped speed; 0x21 makes smoke / sparks; 0x28 and
- * 0x29 count down the crash scene (D_800D2DA8) and end the level (GameState 7). UpdateVehiclePhysics returning 2 ends the slot
+ * 0x29 count down the crash scene (CrashSceneTimer) and end the level (GameState 7). UpdateVehiclePhysics returning 2 ends the slot
  * (VehicleObjectVisibleState / PlayerObjectSlotState). At the end the contact sound / damage record ForwardRotatingPartEffect is made when the slot was
  * not marked as handled (s6). Returns 0 or the result of the end call. */
 int VehicleSlotState(FileSlot *slot)
@@ -2542,7 +2542,7 @@ int VehicleSlotState(FileSlot *slot)
         slot->state = 0x1D;
         break;
     case 0x1B:
-        D_800D2DB0 = 0;
+        SteeringInputMask = 0;
         v->b109 = AngleToDirectionNumber((s16)v->f11C);
         v->b108 = v->b109;
         FindNearestVisibleObject(slot, &other);
@@ -2559,11 +2559,11 @@ int VehicleSlotState(FileSlot *slot)
             }
             s3 = *(u8 **)((u8 *)pl + 0x50);
             if (s3 == 0) {
-                CORE_FAIL(D_8008EAF8, 0x20E2);
+                CORE_FAIL(VehicleSourceName, 0x20E2);
             }
             s3 = *(u8 **)(s3 + 0x38);
             if (s3 == 0) {
-                CORE_FAIL(D_8008EAF8, 0x20E5);
+                CORE_FAIL(VehicleSourceName, 0x20E5);
             }
             pl->x = act->x;
             pl->y = act->y;
@@ -2581,7 +2581,7 @@ int VehicleSlotState(FileSlot *slot)
         SavedStartPositionY = act->y;
         SavedStartPositionZ = act->z;
         SavedStartYaw = act->f12;
-        D_800D2AE1 = AngleToDirectionNumber(act->f12);
+        ObjectYawDirection = AngleToDirectionNumber(act->f12);
         break;
     case 0x1D:
         UpdateObjectLoopSound(v);
@@ -2591,17 +2591,17 @@ int VehicleSlotState(FileSlot *slot)
         }
         break;
     case 0x1E:
-        CORE_FAIL(D_8008EAF8, 0x2193);
+        CORE_FAIL(VehicleSourceName, 0x2193);
         break;
     case 0x1F:
         s6 = 0;
         break;
     case 0x27:
-        D_800D2DA8 = D_800D2DA8 - 1;
-        if (D_800D2DA8 == 0) {
-            D_800D2DA8 = 0x3C;
+        CrashSceneTimer = CrashSceneTimer - 1;
+        if (CrashSceneTimer == 0) {
+            CrashSceneTimer = 0x3C;
             slot->state = 0x28;
-            StartPieceScript(act->map, D_800D2AA0, 0x50 | (GetRandomNumber() & 3), 0, 0);
+            StartPieceScript(act->map, ScriptSlotList, 0x50 | (GetRandomNumber() & 3), 0, 0);
             break;
         }
         /* fall through */
@@ -2670,21 +2670,21 @@ int VehicleSlotState(FileSlot *slot)
         }
         break;
     case 0x28:
-        if (D_800D2DA8 == 0x3C) {
+        if (CrashSceneTimer == 0x3C) {
             PlaceActorRelativeTo(act, (Actor *)GetVehicleMode());
         }
-        D_800D2DA8 = D_800D2DA8 - 1;
+        CrashSceneTimer = CrashSceneTimer - 1;
         VehicleFall((Vehicle *)act);
-        if (D_800D2DA8 == 0) {
-            D_800D2DA8 = 0xA;
+        if (CrashSceneTimer == 0) {
+            CrashSceneTimer = 0xA;
             slot->state = 0x29;
         }
         break;
     case 0x29:
-        D_800D2DA8 = D_800D2DA8 - 1;
-        if (D_800D2DA8 == 0) {
+        CrashSceneTimer = CrashSceneTimer - 1;
+        if (CrashSceneTimer == 0) {
             GameState = 7;
-            D_800D2A94[0] = D_800D2A94[0] | 0x22;
+            GameStateFlags[0] = GameStateFlags[0] | 0x22;
         }
         break;
     default:
@@ -2710,7 +2710,7 @@ int VehicleSlotState(FileSlot *slot)
 
 // 0x800B26A0
 /* Loads the sub file D_8008EC94 of the file AssetTable[0] (size at least 0x280) into a fresh block and copies its 0x280
- * bytes to D_800D2B28; fatal errors for a missing or small sub file, a failed allocation and a failed setup. */
+ * bytes to VehicleKindRecords; fatal errors for a missing or small sub file, a failed allocation and a failed setup. */
 void VehicleHandler(void)
 {
     s32 size;
@@ -2718,19 +2718,19 @@ void VehicleHandler(void)
 
     size = GetSubFileSize((u32)AssetTable, D_8008EC94);
     if (size == 0) {
-        CORE_FAIL(D_8008EAF8, 0x2291);
+        CORE_FAIL(VehicleSourceName, 0x2291);
     }
     if ((u32)size < 0x280) {
-        CORE_FAIL(D_8008EAF8, 0x2292);
+        CORE_FAIL(VehicleSourceName, 0x2292);
     }
     buf = AllocMemory(size);
     if (buf == 0) {
-        CORE_FAIL(D_8008EAF8, 0x2295);
+        CORE_FAIL(VehicleSourceName, 0x2295);
     }
     if (LoadSubFile(AssetTable, buf, D_8008EC94) != 0) {
-        CORE_FAIL(D_8008EAF8, 0x2298);
+        CORE_FAIL(VehicleSourceName, 0x2298);
     }
-    CopyBytes(D_800D2B28, buf, 0x280);
+    CopyBytes(VehicleKindRecords, buf, 0x280);
     FreeMemory(buf);
 }
 
@@ -2950,7 +2950,7 @@ int VehicleSpawnerState(FileSlot *slot)
     }
     kind = (u8)kind;
     if ((u32)kind >= 7) {
-        CORE_FAIL(D_8008EAF8, 0x2423);
+        CORE_FAIL(VehicleSourceName, 0x2423);
     }
     s0 = PickRandomResultByRow(kind);
     if ((u8)s0 >= 0xE) {
@@ -2994,7 +2994,7 @@ u8 GetSpawnerByte(u8 idx)
     FileSlot *s;
 
     if (idx >= 2) {
-        CORE_FAIL(D_8008EAF8, 0x2479);
+        CORE_FAIL(VehicleSourceName, 0x2479);
     }
     s = RewindListCursor(D_800D2AB8);
     if (s) {

@@ -14,12 +14,12 @@ void FinishSceneSetup(void)
     LoadEventState(OverlayLoadArea);
 
     if (CurrentScene[0] == NULL) {
-        CORE_FAIL(D_80022B14, 0x1FE);
+        CORE_FAIL(MainSourceName, 0x1FE);
     }
     SetActorKind(CurrentScene[0]->field38, EffectModeBits[0] & 3);
 
     while (CurrentScene[0]->progress < 5) {
-        RunSlotList(D_800D2AA8[0]);
+        RunSlotList(GameSlotQueue[0]);
     }
     FillOverlayArea();
 }
@@ -50,7 +50,7 @@ void MainLoop(void)
     GameFlags = flags;
 
     if (LoadScreenMessages(0, &AssetTable[1], 0x46) != 0) {
-        CORE_FAIL(D_80022B14, 0x289);
+        CORE_FAIL(MainSourceName, 0x289);
     }
     GameState = 2;
     SetSoundVolume(0x1000);

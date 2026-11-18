@@ -33,7 +33,7 @@ def world_queue(ctx):
     """QueueOverlayCallbackSlot / QueueMapBlockSlots: the file slot functions hand out a slot (or nothing)."""
     ctxs, slot, req = _world(ctx)
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_800D2AB0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['MapUpdateQueue'], rng.getrandbits(32))
     ctx.rets['StartCellLoad'] = lambda m: m.rng.choice([0, 0, slot, slot + 4])
     for i in range(len(ctx.args)):
         ctx.args[i] = _signed_arg(rng)
@@ -42,7 +42,7 @@ def world_queue(ctx):
 def start_pos(ctx):
     """GetLevelStartPos(type, out)."""
     rng = ctx.rng
-    for name in ('D_8007C878', 'D_8007C87C', 'D_8007C728', 'D_8007C72C'):
+    for name in ('StartPosX', 'StartPosZ', 'D_8007C728', 'D_8007C72C'):
         ctx.w32(ctx.sym[name], rng.choice([0, 0, 1, 5, 0x7FFFFF, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['D_8007C880'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_8007C730'], rng.getrandbits(16))
@@ -63,7 +63,7 @@ def start_pos_set(ctx):
     ctx.w32(rec, first)
     ctx.w32(rec + 8, (rng.choice([0x32, 0x33, 0x31, 0x34, rng.getrandbits(17)]) << 15) | rng.getrandbits(15))
     ctx.w16(rec + 0x12, rng.getrandbits(16))
-    for name in ('D_8007C878', 'D_8007C87C'):
+    for name in ('StartPosX', 'StartPosZ'):
         ctx.w32(ctx.sym[name], rng.getrandbits(32))
     ctx.w16(ctx.sym['D_8007C880'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 0x10, 0x11, 0x12, 0xF, 1, rng.getrandbits(16) | (rng.getrandbits(16) << 16)])

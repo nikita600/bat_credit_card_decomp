@@ -4,7 +4,7 @@ block reset), run with `difftest.py -m ovl2`.
 Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
 The pad words are active low: a button is pressed when (PadButtons[0] & mask) == 0; the masks live behind PadButtons
-(index 0x1E / 0x1F / 0x20 / 0x21 = D_80082B84 / 86 / 88 / 8A, 0x17 = D_80082B76, 0x1A / 0x1B = D_80082B7C / 7E, 0x22 / 0x23 =
+(index 0x1E / 0x1F / 0x20 / 0x21 = PadMaskPrevious / 86 / 88 / 8A, 0x17 = D_80082B76, 0x1A / 0x1B = D_80082B7C / 7E, 0x22 / 0x23 =
 D_80082B8C / 8E).
 """
 
@@ -46,11 +46,11 @@ def menu_text(ctx):
 
 
 def menu_pair(ctx):
-    """DrawMenuLineWithValue(str, idx): the string of D_800D1158[idx] is printed behind it."""
+    """DrawMenuLineWithValue(str, idx): the string of DebugMenuLabels[idx] is printed behind it."""
     rng = ctx.rng
     ctx.w16(ctx.sym['MenuLineY'], rng.randrange(-8, 0x100))
     for i in range(6):
-        ctx.w32(ctx.sym['D_800D1158'] + 4 * i, _cstring(ctx, b'v%d' % rng.randrange(100)))
+        ctx.w32(ctx.sym['DebugMenuLabels'] + 4 * i, _cstring(ctx, b'v%d' % rng.randrange(100)))
     ctx.args[0] = _cstring(ctx, b'Key' + bytes([65 + rng.randrange(26)]))
     ctx.args[1] = rng.randrange(6)
 
@@ -64,19 +64,19 @@ def menu_mode(ctx):
 
 
 def level_set(ctx):
-    """SetLevelFromMenu(idx): CurrentLevelNumber = low byte of D_800D111C[idx]."""
+    """SetLevelFromMenu(idx): CurrentLevelNumber = low byte of LevelNumberTable[idx]."""
     rng = ctx.rng
     for i in range(40):
-        ctx.w16(ctx.sym['D_800D111C'] + 2 * i, rng.getrandbits(16))
+        ctx.w16(ctx.sym['LevelNumberTable'] + 2 * i, rng.getrandbits(16))
     ctx.args[0] = rng.randrange(40)
 
 
 def menu_page(ctx):
-    """DrawDebugMenuPage(on): the counter D_800D1290 steps when the held buttons D_80082B46[0] leave the masks released."""
+    """DrawDebugMenuPage(on): the counter DebugMenuCounter steps when the held buttons PadHeldState[0] leave the masks released."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_800D1290'], rng.choice([0, 1, 0x3F, 0x40, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['DebugMenuCounter'], rng.choice([0, 1, 0x3F, 0x40, rng.getrandbits(16)]))
     _pad_masks(ctx, (0x1E, 0x1F))
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0xFFFF, rng.getrandbits(16), rng.getrandbits(16) | rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, rng.getrandbits(16), rng.getrandbits(16) | rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([0, 1, 1, 0x10000, 0x10001, rng.getrandbits(16)])
 
 
@@ -120,7 +120,7 @@ def menu_lines(ctx):
 
 def pause_loop(ctx):
     """DebugPauseLoop(): frames run until the exit mask (index 0x23) is pressed, which the pad poll stub does at the N-th poll;
-    the page counter D_800D110C steps over the enabled pages of D_800D1294."""
+    the page counter DebugPage steps over the enabled pages of DebugPageEnabled."""
     rng = ctx.rng
     pad = ctx.sym['PadButtons']
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
@@ -135,13 +135,13 @@ def pause_loop(ctx):
     ctx.rets['@insn_limit'] = 600000
     on = rng.randrange(0x11)
     for i in range(0x11):
-        ctx.w8(ctx.sym['D_800D1294'] + i, 1 if (i == on or i == 0x10 or rng.random() < 0.5) else 0)
+        ctx.w8(ctx.sym['DebugPageEnabled'] + i, 1 if (i == on or i == 0x10 or rng.random() < 0.5) else 0)
     if rng.random() < 0.3:                       # only the first pages and the last one enabled
         for i in range(2, 0x10):
-            ctx.w8(ctx.sym['D_800D1294'] + i, 0)
-        ctx.w8(ctx.sym['D_800D1294'] + 0x10, 1)
-        ctx.w8(ctx.sym['D_800D1294'] + 1, 1)
-    ctx.w16(ctx.sym['D_800D110C'], rng.choice([0, 0, 0, 1, 2, 0x10, rng.randrange(0x11)]))
+            ctx.w8(ctx.sym['DebugPageEnabled'] + i, 0)
+        ctx.w8(ctx.sym['DebugPageEnabled'] + 0x10, 1)
+        ctx.w8(ctx.sym['DebugPageEnabled'] + 1, 1)
+    ctx.w16(ctx.sym['DebugPage'], rng.choice([0, 0, 0, 1, 2, 0x10, rng.randrange(0x11)]))
 
 
 def number_reader(ctx):
@@ -169,9 +169,9 @@ def start_pos(ctx):
     n = rng.choice([0, 1, 2, 2, 3])
     words = [b'%d' % rng.choice([0, 1, 7, 100, 511, 512, 1023, 1024, 65535, 1 << 20, 1 << 31, rng.getrandbits(32)]) for _ in range(n)]
     ctx.rets['@cfg_text'] = rng.choice([b' ', b'', b'x']) + b' '.join(words)
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8007C878'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8007C87C'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['StartPosX'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['StartPosZ'], rng.getrandbits(32))
 
 
 def camera_name(ctx):
@@ -190,8 +190,8 @@ def camera_name(ctx):
 
 
 def cam_mode(ctx):
-    """SetCameraField82(): the first camera block D_800D2AD4[0]."""
-    ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x90))
+    """SetCameraField82(): the first camera block CameraObjects[0]."""
+    ctx.w32(ctx.sym['CameraObjects'], ctx.hscratch(0x90))
 
 
 def cam_reset(ctx):
@@ -208,12 +208,12 @@ def cam_reset(ctx):
 
 
 def settings_restore(ctx):
-    """RestoreSoundVideoSettings(block): the five parts are skipped by the bits 4, 8, 1, 2, 0x10 of D_80069D82."""
+    """RestoreSoundVideoSettings(block): the five parts are skipped by the bits 4, 8, 1, 2, 0x10 of OptionsChangedBits."""
     rng = ctx.rng
     blk = ctx.hscratch(0x12F0)
     for i in range(0x12D8, 0x12E0):
         ctx.w8(blk + i, rng.getrandbits(8))
-    ctx.w16(ctx.sym['D_80069D82'], rng.getrandbits(5))
+    ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(5))
     ctx.args[0] = blk
 
 

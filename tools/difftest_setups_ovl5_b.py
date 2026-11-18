@@ -28,7 +28,7 @@ def message(ctx):
     ctx.w16(ctx.sym['D_8001661C'], rng.choice([0, 1, 5, 6, 7, rng.randrange(0, 8)]))
     ctx.w16(st + 0x14, rng.choice([0, 1, 5, 99, rng.getrandbits(16)]))
     ctx.w16(st + 0x16, rng.choice([0, 1, 59, 60, rng.getrandbits(16)]))
-    buf = ctx.sym['D_800159B8']
+    buf = ctx.sym['MessageRecords']
     for off in range(0, 6 * 0x210, 4):
         ctx.w32(buf + off, rng.getrandbits(32))
     ctx.args[0] = rng.choice([0, 1, 0xFF, 0x10001, rng.getrandbits(16)])
@@ -56,7 +56,7 @@ def time_out(ctx):
     ctx.w8(st + 0xD54, rng.choice([0, 0x41, 0x41]))
     pad = 0xFFFF if rng.random() < 0.4 else rng.getrandbits(16)
     ctx.w16(ctx.sym['PadButtons'], pad)
-    for n in ('D_80082B7C', 'D_80082B7E', 'D_80082B84', 'D_80082B86'):
+    for n in ('D_80082B7C', 'D_80082B7E', 'PadMaskPrevious', 'PadMaskNext'):
         ctx.w16(ctx.sym[n], rng.choice([1, 2, 4, 0x10, 0x8000, rng.getrandbits(16)]))
 
 
@@ -81,7 +81,7 @@ def build_list(ctx):
     rng = ctx.rng
     _state(ctx)
     tbl = ctx.hscratch(200 * 0x1C + 8)
-    ctx.w32(ctx.sym['D_800158A4'], tbl)
+    ctx.w32(ctx.sym['BatcompEntries'], tbl)
     recs = [ctx.hscratch(0x10) for _ in range(3)]
     for r in recs:
         ctx.w16(r, rng.choice([0x1000, 0x1040, 0, 0x0FFF, rng.getrandbits(16)]))
@@ -97,7 +97,7 @@ def init_screen(ctx):
     ctx.rets['GetEventRecord'] = lambda m: 0
     ctx.w16(ctx.sym['D_800D1BFA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800D1BFC'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800158A4'], 0)
+    ctx.w32(ctx.sym['BatcompEntries'], 0)
 
 
 def load_sub(ctx):
@@ -127,7 +127,7 @@ def menu_push(ctx):
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = rng.getrandbits(32)
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
-    for n in ('D_800159A8', 'D_800159AA', 'D_800159AC', 'D_80015886'):
+    for n in ('View3dSpinX', 'View3dSpinY', 'D_800159AC', 'D_80015886'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 
@@ -151,7 +151,7 @@ def open_record(ctx):
 
 def clamp(ctx):
     rng = ctx.rng
-    for n in ('D_800159A8', 'D_800159AA'):
+    for n in ('View3dSpinX', 'View3dSpinY'):
         ctx.w16(ctx.sym[n], rng.choice([0, 0x3C, 0x34, 0x35, 0xFFC4, 0xFFCC, 0xFFCB, 0x7FF8, 0x8000, rng.getrandbits(16)]))
 
 
@@ -165,8 +165,8 @@ def strip_frame(ctx):
     vt = ctx.hscratch(0x40)
     ctx.w32(vt + 0x1C, ctx.sym['IsScreenFxActive'])
     ctx.w32(ctx.sym['ViewerDriverTable'], vt)
-    ctx.w16(ctx.sym['D_8001598C'], rng.choice([0, 0, 1, 5]))
-    ctx.w16(ctx.sym['D_8001598E'], rng.choice([0, 0, 1, 5]))
+    ctx.w16(ctx.sym['PadSlot0State'], rng.choice([0, 0, 1, 5]))
+    ctx.w16(ctx.sym['PadSlot1State'], rng.choice([0, 0, 1, 5]))
     ctx.w16(ctx.sym['D_800155B4'], rng.getrandbits(16))
     ctx.rets['IsScreenFxActive'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000])
     ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))

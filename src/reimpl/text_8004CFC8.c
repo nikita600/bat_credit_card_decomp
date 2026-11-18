@@ -12,22 +12,22 @@ typedef void (*PauseHookFn)(void);
 
 #define CON_LINES 64
 #define CON_LINE_SIZE 60
-extern u8 D_800830C8[CON_LINES][CON_LINE_SIZE];     /* the text lines */
+extern u8 ConsoleLines[CON_LINES][CON_LINE_SIZE];     /* the text lines */
 extern u16 D_80069F94;           /* line being written */
 extern u16 D_8006A128;           /* line written last */
 extern u16 D_80069F96;           /* number of console flushes */
 extern u32 DebugConsoleFlags;           /* bit 0 = console on, bit 1 = hook output on */
-extern ConCharFn D_8006A120;
+extern ConCharFn PrintCharHook;
 extern ConOutFn D_8006A12C;
 extern HaltHookFn D_8006A130;
 extern PauseHookFn D_8006A134;
 extern u32 D_8006A138;
 extern s16 *TextureSlotTable;          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
 extern u16 D_8006A13C, D_8006A144;
-extern u32 D_8006A124;           /* font stream id */
+extern u32 FontStreamId;           /* font stream id */
 extern u8 D_80069F98;
-extern s16 D_800830A0[];         /* [0], [1]: position of the font in VRAM */
-extern u8 D_80084080[64][32];
+extern s16 FontVramPosition[];         /* [0], [1]: position of the font in VRAM */
+extern u8 VramCellMap[64][32];
 
 extern char D_80024AEC[], D_80024B0C[];
 
@@ -42,7 +42,7 @@ typedef struct VramEntry {
     u16 slot;                    /* 0x1E: index in the slot table TextureSlotTable */
     u32 state;                   /* 0x20: 0..3 allocated in VRAM, 4/5 slot only, 6 = empty */
 } VramEntry;
-extern VramEntry D_80084058[];   /* [0]: the empty template entry */
+extern VramEntry VramEmptyEntry[];   /* [0]: the empty template entry */
 
 
 u32 DebugPutChar(u32 col, u32 ch);
@@ -57,12 +57,12 @@ void ResetDebugConsole(void)
     D_8006A134 = 0;
     D_8006A12C = 0;
     for (i = 0; i < CON_LINES; i++) {
-        D_800830C8[i][0] = 0;
+        ConsoleLines[i][0] = 0;
     }
     D_80069F94 = 0;
     D_8006A128 = 0;
     DebugConsoleFlags = 0;
-    D_8006A120 = (ConCharFn)DebugPutChar;
+    PrintCharHook = (ConCharFn)DebugPutChar;
 }
 
 /* Loads the debug font into VRAM (if the rectangle can be reserved) and opens a text stream for the console.
@@ -70,12 +70,12 @@ void ResetDebugConsole(void)
 // 0x8004D064
 int InitDebugConsole(void)
 {
-    if ((AllocVramPictureAligned(D_800830A0, 0x100, 0x80) & 0xFFFF) == 0) {
+    if ((AllocVramPictureAligned(FontVramPosition, 0x100, 0x80) & 0xFFFF) == 0) {
         return 0;
     }
-    FntLoad(D_800830A0[0], D_800830A0[1]);
-    D_8006A124 = FntOpen(0x10, 0x10, 0x280, 0x100, 0, 0x80);
-    SetDumpFnt(D_8006A124);
+    FntLoad(FontVramPosition[0], FontVramPosition[1]);
+    FontStreamId = FntOpen(0x10, 0x10, 0x280, 0x100, 0, 0x80);
+    SetDumpFnt(FontStreamId);
     DrawSync(0);
     return 1;
 }
@@ -89,7 +89,7 @@ void SendConsoleLinesToHook(u32 count)
 
     D_80069F96++;
     while ((s16)n > 0) {
-        D_8006A12C(8, (u16)(n - 1), D_800830C8[(s16)line]);
+        D_8006A12C(8, (u16)(n - 1), ConsoleLines[(s16)line]);
         line = (line - 1) & 0x3F;
         n--;
     }
@@ -138,7 +138,7 @@ u32 DebugPutChar(u32 col, u32 ch)
     }
     c = ch & 0xFF;
     if (c != '\n') {
-        D_800830C8[(s16)D_80069F94][col] = ch;
+        ConsoleLines[(s16)D_80069F94][col] = ch;
     }
     if (c == 0 || c == '\n') {
         D_80069F94 = (D_80069F94 + 1) & 0x3F;
@@ -168,10 +168,10 @@ void AddDebugMessage(u32 msg)
         return;
     }
     if (strlen((const char *)msg) < 0x3D) {
-        strcpy((char *)D_800830C8[(s16)D_80069F94], (const char *)msg);
+        strcpy((char *)ConsoleLines[(s16)D_80069F94], (const char *)msg);
     } else {
-        strncpy((char *)D_800830C8[(s16)D_80069F94], (const char *)msg, 0x3B);
-        D_800830C8[(s16)D_80069F94][0x3B] = 0;
+        strncpy((char *)ConsoleLines[(s16)D_80069F94], (const char *)msg, 0x3B);
+        ConsoleLines[(s16)D_80069F94][0x3B] = 0;
     }
     D_8006A128 = D_80069F94;
     D_80069F94 = (D_80069F94 + 1) & 0x3F;
@@ -235,10 +235,10 @@ void ResetVramMap(void)
     D_8006A138 = 0;
     for (r = 0; r < 32; r++) {
         for (c = 0; c < 64; c++) {
-            D_80084080[c][r] = 0;
+            VramCellMap[c][r] = 0;
         }
     }
-    MarkVramRecord(D_80084058);
+    MarkVramRecord(VramEmptyEntry);
     D_8006A144 = 0;
     TextureSlotTable = 0;
     D_8006A13C = 0;
@@ -297,7 +297,7 @@ void PrintVramMap(void)
     printf(D_80069F9C);
     for (r = 0; r < 32; r++) {
         for (c = 0; c < 64; c++) {
-            u8 v = D_80084080[c][r];
+            u8 v = VramCellMap[c][r];
 
             if (!(v & 0x80)) {
                 printf(D_80069FA0);
@@ -321,7 +321,7 @@ void PrintVramMapCompact(void)
         n = 0;
         for (c = 0; c < 64; c++) {
             if (!(c & 1)) {
-                u8 v = D_80084080[c][r];
+                u8 v = VramCellMap[c][r];
 
                 if (v & 0x80) {
                     line[n] = (v & 0x7F) + 0x41;
@@ -352,7 +352,7 @@ int AreVramCellsFree(Rect *r)
     PixelRectToCells(r, &cell);
     for (y = cell.y; y < cell.h; y++) {
         for (x = cell.x; x < cell.w; x++) {
-            if (D_80084080[x][y] & 0x80) {
+            if (VramCellMap[x][y] & 0x80) {
                 return 0;
             }
         }
@@ -388,7 +388,7 @@ void MarkVramCells(Rect *r, u32 value)
     PixelRectToCells(r, &cell);
     for (y = cell.y; y < cell.h; y++) {
         for (x = cell.x; x < cell.w; x++) {
-            D_80084080[x][y] = value;
+            VramCellMap[x][y] = value;
         }
     }
 }
@@ -601,7 +601,7 @@ int AllocVramSlot(void *entryPtr)
     }
 
     dst = (u32 *)entry;
-    src = (u32 *)D_80084058;
+    src = (u32 *)VramEmptyEntry;
     for (k = 0; k < 9; k++) {
         dst[k] = src[k];
     }
@@ -646,13 +646,13 @@ int CreateVramSlotTable(u32 size)
     s16 i;
 
     if (TextureSlotTable) {
-        ReleaseVramEntry(D_80084058);
+        ReleaseVramEntry(VramEmptyEntry);
         FreeMemory(TextureSlotTable);
         TextureSlotTable = (s16 *)0x01010101;
     }
     if ((u16)size != 0) {
         rows = (((size + 15) & 0xFFFF) >> 4) << 4;
-        if (!(FindVramPlace(0, (s16)(0x100 - rows), D_80084058, 2, 0x100, (s16)rows, 0x400, 0x200) & 0xFFFF)) {
+        if (!(FindVramPlace(0, (s16)(0x100 - rows), VramEmptyEntry, 2, 0x100, (s16)rows, 0x400, 0x200) & 0xFFFF)) {
             return 0;
         }
         n = rows & 0xFFFF;
@@ -670,9 +670,9 @@ int CreateVramSlotTable(u32 size)
 }
 
 /* ---- the printf of the debug console ---- */
-extern u8 D_80062BB8[][4];       /* digit characters, one per 4 byte entry (low byte) */
+extern u8 DigitChars[][4];       /* digit characters, one per 4 byte entry (low byte) */
 
-/* printf-like output through the character hook D_8006A120 (col, ch -> new col); the hook gets a final 0 byte.
+/* printf-like output through the character hook PrintCharHook (col, ch -> new col); the hook gets a final 0 byte.
  * Conversions: %c, %s, %d / %i, %u, %x and the long forms %ld %li %lu %lx (every argument is one 32 bit word). The
  * converter is simple and keeps the quirks of the original: plain %d prints a '-' when bit 15 of the value is set
  * (and then the magnitude of the 32 bit value), long forms never print a sign, the first digit is not taken from
@@ -685,14 +685,14 @@ void DebugPrintf(u32 fmt, ...)
     u32 col = 0;
     u32 digit = 0;
 
-    if (D_8006A120 == 0) {
+    if (PrintCharHook == 0) {
         return;
     }
     __builtin_va_start(ap, fmt);
 
     while (*p != 0) {
         if (*p != '%') {
-            col = D_8006A120(col, *p);
+            col = PrintCharHook(col, *p);
             p++;
             continue;
         }
@@ -702,7 +702,7 @@ void DebugPrintf(u32 fmt, ...)
             u32 a = __builtin_va_arg(ap, u32);
 
             p++;
-            col = D_8006A120(col, (u8)a);
+            col = PrintCharHook(col, (u8)a);
             break;
         }
         case 's': {
@@ -712,7 +712,7 @@ void DebugPrintf(u32 fmt, ...)
             p++;
             ch = *s;
             while (ch != 0) {
-                col = D_8006A120(col, ch);
+                col = PrintCharHook(col, ch);
                 s++;
                 ch = *s;
             }
@@ -764,7 +764,7 @@ void DebugPrintf(u32 fmt, ...)
             p++;
 
             if (neg) {
-                col = D_8006A120(col, '-');
+                col = PrintCharHook(col, '-');
             }
             /* skip the leading zeros: find the first non-zero digit (a zero value prints one '0') */
             for (;;) {
@@ -779,14 +779,14 @@ void DebugPrintf(u32 fmt, ...)
                     break;
                 }
             }
-            col = D_8006A120(col, (digit + '0') & 0xFF);
+            col = PrintCharHook(col, (digit + '0') & 0xFF);
             if (div != 0) {
                 do {
                     u32 idx;
 
                     digit = arg / div;
                     idx = (u16)digit;
-                    col = D_8006A120(col, D_80062BB8[idx][0]);
+                    col = PrintCharHook(col, DigitChars[idx][0]);
                     arg -= idx * div;
                     div /= base;
                 } while (div != 0);
@@ -794,10 +794,10 @@ void DebugPrintf(u32 fmt, ...)
             break;
         }
         default:
-            col = D_8006A120(col, '%');
+            col = PrintCharHook(col, '%');
             break;
         }
     }
     __builtin_va_end(ap);
-    D_8006A120(col, 0);
+    PrintCharHook(col, 0);
 }

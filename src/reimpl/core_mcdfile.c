@@ -20,7 +20,7 @@ int OpenMcdEntry(AssetEntry *entry)
                 PrintMemoryStats();
             }
             if (entry->buffer == 0) {
-                CORE_ASSERT_FAIL(D_80069FC4, D_80024C54, D_80024C3C, 0x6A);
+                CORE_ASSERT_FAIL(StringLineFormat, AssertFormat4, McdFileSourceName, 0x6A);
             }
         }
     }

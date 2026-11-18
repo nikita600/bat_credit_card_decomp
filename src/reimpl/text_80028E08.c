@@ -230,7 +230,7 @@ void MultiplyMatricesGte(const Matrix *a, const Matrix *b, Matrix *out)
 }
 
 /* Command byte queues of the units (three bytes at 0x11BC of the state block) and their interpreters. */
-extern const u16 D_80022A88[], D_80022A98[];       /* sound ids by command nibble */
+extern const u16 CommandSoundIds[], CommandSoundIdsB[];       /* sound ids by command nibble */
 extern u32 GameSlotList[];
 void PlaySoundWithPitchSpread(const s32 *pos, int sound, int a, int b);
 void *SpawnProjectile(const s32 *pos, void *obj, void *queue, int id);       /* overlay function, TODO: name */
@@ -270,10 +270,10 @@ void RunPlayerCommandQueue(int unused, u8 *obj, s32 *pos)
                 ModelEntry *e = GetModelEntry(6);
                 e->link |= 1 << (low & 7);
             } else {
-                PlaySoundAtPosition(pos, D_80022A88[low]);
+                PlaySoundAtPosition(pos, CommandSoundIds[low]);
             }
         } else if (cmd >= 0xD2) {
-            PlaySoundAtPosition(pos, D_80022A88[low]);
+            PlaySoundAtPosition(pos, CommandSoundIds[low]);
         } else if (cmd == 0x20 || (cmd >= 0x10 && cmd < 0x13)) {
             if (info[0x38 + info[0x27]] != 0) {
                 u32 *q = (u32 *)(state + 0x1108);
@@ -294,7 +294,7 @@ void RunPlayerCommandQueue(int unused, u8 *obj, s32 *pos)
         } else if (cmd >= 0xD0 && cmd < 0xD2) {
             if (!(*(u32 *)(obj + 0x58) & 0x200)) {
                 *(u16 *)state |= 0x1000;
-                PlaySoundWithPitchSpread(pos, (*(u32 *)(obj + 0x58) & 1) ? 0x24 : D_80022A88[low], 0, 0x96);
+                PlaySoundWithPitchSpread(pos, (*(u32 *)(obj + 0x58) & 1) ? 0x24 : CommandSoundIds[low], 0, 0x96);
             }
         }
         QBYTE(state, i) = 0;
@@ -323,10 +323,10 @@ void RunActorCommandQueue(int unused, u8 *obj, s32 *pos)
             } else if (cmd >= 0xE0) {
                 *(u16 *)(obj + 0x86) |= 1 << low;
             } else {
-                PlaySoundFromSource(obj, D_80022A98[low]);
+                PlaySoundFromSource(obj, CommandSoundIdsB[low]);
             }
         } else if (cmd >= 0xD0) {
-            PlaySoundAtPosition(pos, D_80022A88[low]);
+            PlaySoundAtPosition(pos, CommandSoundIds[low]);
         } else if (cmd == 0x14 || cmd == 0x40 || (cmd >= 0x10 && cmd < 0x13)) {
             attack = 1;
         } else if (cmd == 0x18) {

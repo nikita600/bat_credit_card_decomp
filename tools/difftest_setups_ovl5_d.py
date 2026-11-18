@@ -66,8 +66,8 @@ def _draw_state(ctx):
     ot = ctx.hscratch(0x1200)
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot + 0x900 if rng.random() < 0.9 else 0)
     ctx.w32(ctx.sym['SavedOrderingTable'], 0 if rng.random() < 0.9 else ot)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 255]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 1, 255]))
     b = ctx.hscratch(0xC0)
     for off in range(0, 0xC0, 4):
         ctx.w32(b + off, rng.getrandbits(32))
@@ -76,7 +76,7 @@ def _draw_state(ctx):
     for off in range(0, 0x800, 4):
         ctx.w32(tex + off, rng.getrandbits(32))
     ctx.rets['GetTextureOffset'] = lambda m: tex
-    tbl = ctx.sym['D_800D1BAC']
+    tbl = ctx.sym['HintRecords']
     for off in range(0, 8 * 54, 2):
         ctx.w16(tbl + off, rng.choice([0, 1, 0x10, 0x20, 0x40, 0x60, 0x80, 0xE0, rng.randrange(0, 0x100)]))
     return tex
@@ -218,14 +218,14 @@ def sprite_or_model(ctx):
     ctx.args[1] = rng.choice([0, 0x20, 0xFFF0, rng.getrandbits(16)])
     ctx.args[2] = rec
     ctx.args[3] = ctx.hscratch(0x30)
-    ctx.rets['GetTextureOffset'] = lambda m: ctx.sym['D_800D1BAC']
-    ctx.w32(ctx.sym['D_800D3DB8'], rng.getrandbits(32))
+    ctx.rets['GetTextureOffset'] = lambda m: ctx.sym['HintRecords']
+    ctx.w32(ctx.sym['SpinAngle0'], rng.getrandbits(32))
 
 
 def has_picture(ctx):
     rng = ctx.rng
     for i in range(0x100):
-        ctx.w8(ctx.sym['D_800D28A0'] + i, rng.choice([0, 0, 1, 2]))
+        ctx.w8(ctx.sym['GlobalByteTable'] + i, rng.choice([0, 0, 1, 2]))
     ctx.args[0] = rng.choice([0, 1, 2, 5, 6, 11, 12, 13, 16, 17, 23, 24, 25, 26, 0x1A, 0x10001, rng.getrandbits(5)])
     ctx.rets['MapEventIdToIndex'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, 0x10003, m.rng.getrandbits(8)])
 
@@ -253,7 +253,7 @@ def line(ctx):
     ctx.rets['MapEventIdToIndex'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0x100, m.rng.getrandbits(8)])
     ctx.rets['DrawRecordImage'] = lambda m: 0
     for i in range(0x100):
-        ctx.w8(ctx.sym['D_800D28A0'] + i, rng.getrandbits(8))
+        ctx.w8(ctx.sym['GlobalByteTable'] + i, rng.getrandbits(8))
     ctx.w32(ctx.sym['D_80071FC4'], rng.choice(_strings(ctx, 2)))
 
 
@@ -346,7 +346,7 @@ def init_ovl(ctx):
     ctx.rets['LoadEntryToBuffer'] = lambda m: vt
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x200, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['D_800155D0'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 1, 0x10, rng.getrandbits(16)])
     ctx.rets['InitScreen'] = lambda m: 0
     ctx.rets['NextMessageSerial'] = lambda m: m.rng.getrandbits(16)
@@ -372,9 +372,9 @@ def frame(ctx):
     ctx.w16(st + 0x1C, rng.choice([0xFFFF, 5, 0]))
     ctx.w8(st + 0x1A, rng.getrandbits(8))
     ctx.w8(st + 0x1B, rng.getrandbits(8))
-    for n in ('D_800D28C4', 'D_800D28C5', 'D_800D28C6', 'D_800D28C2', 'D_800D28AE'):
+    for n in ('ClockHours', 'ClockMinutes', 'ClockSeconds', 'MissionProgress', 'D_800D28AE'):
         ctx.w8(ctx.sym[n], rng.choice([0, 1, 5, 0x20, 0x21, 0x3B, 0xFF, rng.getrandbits(8)]))
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0xFFFF, 0xFFFF, 5, 0, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, 0xFFFF, 5, 0, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800159B2'], rng.choice([0, 0, 1, 3]))
     ctx.w16(ctx.sym['D_800159B0'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_8001661C'], rng.getrandbits(16))
@@ -402,7 +402,7 @@ def message(ctx):
     ctx.w32(ctx.sym['D_80071DEC'], _fmt(ctx))
     if ctx.args:
         ctx.args[0] = rng.choice([0, 1, 0x11, 0x10, 5, rng.getrandbits(16)])
-    ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.rets['ShowLine'] = lambda m: 0
 
 
@@ -433,7 +433,7 @@ def page_fn(ctx):
     ctx.w16(ctx.sym['D_80015654'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80015670'], rng.getrandbits(16))
     ctx.w32(ctx.sym['D_80071E24'], _fmt(ctx))
-    ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.args[0] = page
     for n in ('BatCompFn18', 'BatCompFn1C'):
         ctx.rets[n] = (lambda m: m.rng.choice([0, 0, 1, 0x10000, 5]))
@@ -449,7 +449,7 @@ def choice_fn(ctx):
     ctx.args[0] = item
     if len(ctx.args) > 1:
         ctx.args[1] = ctx.hscratch(0x40)
-    ctx.w16(ctx.sym['D_80082B46'], 0xFFFF if rng.random() < 0.7 else rng.getrandbits(16))
+    ctx.w16(ctx.sym['PadHeldState'], 0xFFFF if rng.random() < 0.7 else rng.getrandbits(16))
     ctx.rets['@held_free_after'] = rng.choice([1, 2, 3, 5])
     ctx.rets['VSync'] = lambda m: 0
     ctx.rets['RunDriverAction'] = lambda m: 0

@@ -16,7 +16,7 @@ int LoadAsset(AssetEntry *entry)
         }
         entry->flags |= 1;
         if (AssetDebugFlags & 1) {
-            sprintf(buf, D_80069FFC, entry->id);
+            sprintf(buf, LoadMessageFormat, entry->id);
             DebugPrintf((u32)D_80024E68, buf, entry->size);
         }
     }

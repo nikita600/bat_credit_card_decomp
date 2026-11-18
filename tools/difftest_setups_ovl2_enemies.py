@@ -111,7 +111,7 @@ def clear_obj(ctx):
 
 
 def rec_half(ctx):
-    """GetKindRecordHalfword(a, b): halfword a of record b of EnemyRecordTable; -1 selects the default table D_800D1F70."""
+    """GetKindRecordHalfword(a, b): halfword a of record b of EnemyRecordTable; -1 selects the default table DefaultEnemyValues."""
     rng = ctx.rng
     base = ctx.hscratch(210 * 8)
     _rnd(ctx, base, 210 * 8)
@@ -120,7 +120,7 @@ def rec_half(ctx):
         for j in range(0, 100, 2):
             if rng.random() < 0.35:
                 ctx.w16(base + 210 * i + 0x8C + j, 0xFFFF)
-    _rnd(ctx, ctx.sym['D_800D1F70'], 0x40)
+    _rnd(ctx, ctx.sym['DefaultEnemyValues'], 0x40)
     ctx.args[:2] = [rng.randrange(0, 8) | (rng.choice([0, 0x100]) if False else 0), rng.randrange(0, 8)]
 
 

@@ -12,33 +12,33 @@ void DrawHintRecord(u16 id)
     HintRec *r;
     int i;
 
-    r = &D_800D1BAC[id];
+    r = &HintRecords[id];
     for (i = 0; i < 2; i++) {
         if (r->ent[i].id != 0) {
             DrawModelAsPicture(r->ent[i].id, r->ent[i].x, r->ent[i].y, r->ent[i].w);
         }
     }
-    r = &D_800D1BAC[id];
+    r = &HintRecords[id];
     if (r->f00 != 0) {
         SetFontWindowColour(1, 0, 0, 0);
-        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), D_80071DB8[r->f00]);
+        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), TextStrings[r->f00]);
     }
 }
 
 // 0x800C0640
 /* Puts the cursor on the map position of the player (in half cells, minus 2): for some screen kinds from the saved position
- * D_8007C878 / D_8007C87C or the position of the actor at CurrentScene[0]->field38, for the others from the scene position. */
+ * StartPosX / StartPosZ or the position of the actor at CurrentScene[0]->field38, for the others from the scene position. */
 void PlaceCursorOnPlayer(int unused, MenuCursor *c)
 {
     const s32 *obj = (const s32 *)CurrentScene[0]->field38;
     u32 t = CurrentLevelNumber[0] - 2;
 
     if (t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C)) {
-        u32 w = D_8007C878;
+        u32 w = StartPosX;
 
-        if (w != 0 || D_8007C87C != 0) {
+        if (w != 0 || StartPosZ != 0) {
             c->x = (w >> 6) << 1;
-            c->y = (D_8007C87C >> 6) << 1;
+            c->y = (StartPosZ >> 6) << 1;
         } else {
             Vec3 v;
 
@@ -142,7 +142,7 @@ void DrawInfoCoordinateLines(void)
         DrawHintRecord(6);
         Overlay5FunctionTable->f10(6);
     } else {
-        int s0 = (D_800D275E * 250) / 4096;
+        int s0 = (PanelSlidePhase * 250) / 4096;
         int s1;
         char buf[0x40];
 
@@ -180,7 +180,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
         }
     } else {
         s16 rect[4];
-        int v = (D_800D275E * 250) / 4096;
+        int v = (PanelSlidePhase * 250) / 4096;
         int top = v + 0x28;
 
         rect[0] = 0x1C;
@@ -192,13 +192,13 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
         if ((s16)id != 0xFF) {
             u32 w = GetLevelDataWord(id);
 
-            DrawText(1, 0x20, (D_800D275E * 250) / 4096 + 0xC8, (const void *)w);
+            DrawText(1, 0x20, (PanelSlidePhase * 250) / 4096 + 0xC8, (const void *)w);
         }
     }
 }
 
 // 0x800C0C80
-/* Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons D_80082B7A / B78 (/ B76 and B74) are held and the low
+/* Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons WalkButtonMask / B78 (/ B76 and B74) are held and the low
  * bits of b are clear; no scaling when b < 0xFF and a < 0, or b > 0xFF00 and a > 0 (wrap-around of a counter). */
 int GetCursorStep(int a, u32 b)
 {
@@ -217,8 +217,8 @@ int GetCursorStep(int a, u32 b)
     if ((neg & 0xFFFF) != 0 || (pos & 0xFFFF) != 0) {
         return r;
     }
-    pad = D_80082B46[0];
-    if ((D_80082B7A & pad) != 0 && (D_80082B78 & pad) != 0) {
+    pad = PadHeldState[0];
+    if ((WalkButtonMask & pad) != 0 && (D_80082B78 & pad) != 0) {
         if ((D_80082B76 & pad) != 0 && (D_80082B74 & pad) != 0) {
             return r;
         }
@@ -234,12 +234,12 @@ int GetCursorStep(int a, u32 b)
 }
 
 // 0x800C0D68
-/* Starts the overlay-5 code: loads it (entry D_80062304 into the overlay area), keeps its function table in Overlay5FunctionTable and calls function 0
+/* Starts the overlay-5 code: loads it (entry Overlay5Asset into the overlay area), keeps its function table in Overlay5FunctionTable and calls function 0
  * with the level. */
 void RunOverlay5(u32 level)
 {
     EnableStickAsDpad();
-    Overlay5FunctionTable = (Ovl5Vtbl *)LoadEntryToBuffer(&D_80062304, (u32)OverlayLoadArea);
+    Overlay5FunctionTable = (Ovl5Vtbl *)LoadEntryToBuffer(&Overlay5Asset, (u32)OverlayLoadArea);
     if (Overlay5FunctionTable != 0) {
         Overlay5FunctionTable->run(level);
     }
@@ -250,8 +250,8 @@ void RunOverlay5(u32 level)
 void ShutdownOverlay5(void)
 {
     DisableStickAsDpad();
-    D_80062304.buffer = 0;
-    UnloadAsset(&D_80062304);
+    Overlay5Asset.buffer = 0;
+    UnloadAsset(&Overlay5Asset);
     Overlay5FunctionTable->clear();
     GameFlags &= ~0x200;
 }
@@ -275,10 +275,10 @@ void TimedRunOverlay5Function(void)
 }
 
 // 0x800C0EC0
-/* Stores the byte v in D_800D3DE4. */
+/* Stores the byte v in EnemyAlertMode. */
 void SetOverlay5Byte(u8 v)
 {
-    D_800D3DE4 = v;
+    EnemyAlertMode = v;
 }
 
 // 0x800C0ED0
@@ -307,23 +307,23 @@ int GetObjectKindByte(void *obj)
     if (FLD32(obj, 0x58) & 0x2000) {
         return 1;
     }
-    return D_800D1FB8[FLD8(FLDP(obj, 0x34), 8)].b00;
+    return MapObjectKindRecords[FLD8(FLDP(obj, 0x34), 8)].b00;
 }
 
 // 0x800C0F6C
 /* Returns word 4 of the 12 byte kind record of the object's model (byte 8 of the record at +0x34). */
 int GetObjectKindWord(void *obj)
 {
-    return D_800D1FB8[FLD8(FLDP(obj, 0x34), 8)].w04;
+    return MapObjectKindRecords[FLD8(FLDP(obj, 0x34), 8)].w04;
 }
 
 // 0x800C0F9C
-/* Resets the graph: D_800D3DE5 = 0x20 and the mark byte of every node to 0x20. */
+/* Resets the graph: GraphMarkByte = 0x20 and the mark byte of every node to 0x20. */
 void ResetPathGraph(PathGraph *g)
 {
     u8 i;
 
-    D_800D3DE5 = 0x20;
+    GraphMarkByte = 0x20;
     for (i = 0; i < g->count; i++) {
         g->nodes[i].b0F = 0x20;
     }
@@ -397,7 +397,7 @@ void RebuildGraphList(PathGraph *g)
 void MarkNodeStep(PathNode *n, u32 mask)
 {
     if (((n->b0F ^ mask) & 0x80) != 0) {
-        n->b0F = D_800D3DE5 + 1;
+        n->b0F = GraphMarkByte + 1;
     }
 }
 
@@ -412,26 +412,26 @@ void StepNodeMarking(PathGraph *g, u32 start)
     for (i = 0; i < g->count; i++) {
         PathNode *n = &g->nodes[i];
 
-        if (n->b0F == D_800D3DE5) {
+        if (n->b0F == GraphMarkByte) {
             if (n->link[0] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[0]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[0]], GraphMarkByte);
             }
             if (n->link[1] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[1]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[1]], GraphMarkByte);
             }
             if (n->link[2] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[2]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[2]], GraphMarkByte);
             }
             if (n->link[3] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[3]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[3]], GraphMarkByte);
             }
         }
     }
-    v = D_800D3DE5 + 1;
-    D_800D3DE5 = v;
+    v = GraphMarkByte + 1;
+    GraphMarkByte = v;
     if ((v & 0x7F) >= 0x20) {
         v = (v & 0x80) ^ 0x80;
-        D_800D3DE5 = v;
+        GraphMarkByte = v;
         g->nodes[(u8)start].b0F = v;
     }
 }
@@ -446,26 +446,26 @@ void MarkNeighbourNodes(PathGraph *g)
     for (i = 0; i < g->count; i++) {
         PathNode *n = &g->nodes[i];
 
-        if (n->b0F == D_800D3DE5) {
+        if (n->b0F == GraphMarkByte) {
             if (n->link[0] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[0]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[0]], GraphMarkByte);
             }
             if (n->link[1] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[1]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[1]], GraphMarkByte);
             }
             if (n->link[2] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[2]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[2]], GraphMarkByte);
             }
             if (n->link[3] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[3]], D_800D3DE5);
+                MarkNodeStep(&g->nodes[n->link[3]], GraphMarkByte);
             }
         } else if (n->b0E < 0xFF) {
             PathGraph *og;
             PathNode *on;
 
             FindExtraLinkTarget(i, g, &og, &on);
-            if (IsKnownGraph(og) == 1 && (on->b0F & 0x7F) == (D_800D3DE5 & 0x7F)) {
-                MarkNodeStep(n, D_800D3DE5);
+            if (IsKnownGraph(og) == 1 && (on->b0F & 0x7F) == (GraphMarkByte & 0x7F)) {
+                MarkNodeStep(n, GraphMarkByte);
             }
         }
     }

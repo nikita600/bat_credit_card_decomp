@@ -26,7 +26,7 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
     if ((s8)req->sub[0] != 0) {
         req->size = GetSubFileSize((u32)req->entry, req->sub);
         if (req->size <= 0) {
-            CORE_FAIL(D_800242C8, 0x13E);
+            CORE_FAIL(FileioSourceName, 0x13E);
         }
         if (buffer == 0) {
             buffer = (u32)AllocMemory(req->size);

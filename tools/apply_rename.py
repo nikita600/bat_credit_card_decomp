@@ -225,7 +225,7 @@ def main():
     for r in renames:
         seen[r['new_name']].append(r)
     for nn, rs in seen.items():
-        if len(rs) > 1:
+        if len({x['address'] for x in rs}) > 1:
             problems.append('new name "%s" is used by %d rows: %s' % (nn, len(rs), ', '.join('%s %s' % (x['module'], x['address']) for x in rs[:4])))
     # a name that is kept (new == old) must not be reused either
     kept = {r['old_name'] for r in rows if r['new_name'] and r['new_name'] == r['old_name']}
@@ -315,7 +315,7 @@ def main():
                 write(f, ''.join(parts)); nfiles += 1
         print('applied: C files changed = %d' % nfiles)
         # tools and port_verified: only names with a single row
-        uniq = {n: rs[0] for n, rs in index.items() if len(rs) == 1}
+        uniq = {n: rs[0] for n, rs in index.items() if len({r['new_name'] for r in rs}) == 1}
         if uniq:
             rx = re.compile(r'(?<![A-Za-z0-9_])(' + '|'.join(re.escape(x) for x in sorted(uniq, key=len, reverse=True)) + r')(?![A-Za-z0-9_])')
             skip = {'tools/apply_rename.py', 'tools/rename_inventory.py'}

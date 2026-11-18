@@ -1,7 +1,7 @@
 """difftest setups for src/reimpl/ovl5/ovl5_batcomp2.c (OVERLAY5, the Batcomputer screens), run with `difftest.py -m ovl5`.
 
 Merged into SETUPS / STACK_ARGS by difftest_setups.py. The screen state is a 0x15E0 byte block (BatCompState) at BatCompStateBlock,
-the data records are 0x1C byte BatCompEntry structs at D_800158A4.
+the data records are 0x1C byte BatCompEntry structs at BatcompEntries.
 """
 
 STACK_ARGS = {'QueueFlatQuad': {0: 0, 1: 8, 2: 3}}
@@ -43,7 +43,7 @@ def init_entries(ctx):
     tbl = ctx.hscratch(200 * 0x1C + 8)
     for off in range(0, 200 * 0x1C, 4):
         ctx.w32(tbl + off, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800158A4'], tbl)
+    ctx.w32(ctx.sym['BatcompEntries'], tbl)
     ctx.args[0] = rng.choice([0, 1, 0x80015000, rng.getrandbits(32)])
 
 
@@ -57,7 +57,7 @@ def _draw_env(ctx):
     for off in range(0, 0x80, 4):
         ctx.w32(tex + off, rng.getrandbits(32))
     ctx.rets['GetTextureOffset'] = lambda m: tex
-    tbl = ctx.sym['D_800D1BAC']                    # button table: 8 entries of 54 bytes, halfwords = codes
+    tbl = ctx.sym['HintRecords']                    # button table: 8 entries of 54 bytes, halfwords = codes
     for off in range(0, 8 * 54, 2):
         ctx.w16(tbl + off, rng.choice([0, 0, 1, 2, 3, 0x45, rng.randrange(0, 12)]))
     return tex

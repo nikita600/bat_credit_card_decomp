@@ -13,7 +13,7 @@ void PlayMovieFullScreen(void *movie)
 
     MarkVramRecord((Rect *)ent);
     if ((u16)AllocVramRegionMode3(ent, 0x140, 0x100) == 0) {
-        CORE_FAIL(D_8008DF64, 0x523);
+        CORE_FAIL(GamePlaySourceName, 0x523);
     }
     src.x = ((Rect *)ent)->x;
     src.y = ((Rect *)ent)->y;
@@ -32,17 +32,17 @@ void PlayMovieFullScreen(void *movie)
 }
 
 // 0x800A4538
-/* Level intro / outro: with bit 3 of D_800D2A94[0] plays the movie D_800D0FAC (D_800D0F88 when AreaVariant is 0) and runs
- * StartNextDifficultyRound; with b == 0xFF outside the states 0x11, 0xC and 0xD plays D_800D103C; in mode 2 of AreaVariant sets the
+/* Level intro / outro: with bit 3 of GameStateFlags[0] plays the movie MovieDescB (MovieDescA when AreaVariant is 0) and runs
+ * StartNextDifficultyRound; with b == 0xFF outside the states 0x11, 0xC and 0xD plays MovieDescC; in mode 2 of AreaVariant sets the
  * player up for the current scene (CurrentLevelNumber is 0xFF meanwhile). Returns the low 16 bits of a. */
 int PlayLevelMovie(u32 a, u32 b)
 {
-    if (D_800D2A94[0] & 8) {
-        PlayMovieFullScreen(AreaVariant[0] == 0 ? D_800D0F88 : D_800D0FAC);
+    if (GameStateFlags[0] & 8) {
+        PlayMovieFullScreen(AreaVariant[0] == 0 ? MovieDescA : MovieDescB);
         StartNextDifficultyRound();
     }
     if ((u16)b == 0xFF && GameState != 0x11 && (u32)(GameState - 0xC) >= 2) {
-        PlayMovieFullScreen(D_800D103C);
+        PlayMovieFullScreen(MovieDescC);
     }
     if (AreaVariant[0] == 2) {
         u8 saved = CurrentLevelNumber[0];
@@ -72,12 +72,12 @@ void ShutdownScene(void)
     UpdateCdAudioChannels();
     cmd = 8;
     ReleaseSoundChannels(&cmd);
-    flags = D_800D2A94[0];
-    D_800D2A94[0] = flags & ~0x200;
+    flags = GameStateFlags[0];
+    GameStateFlags[0] = flags & ~0x200;
     if ((flags & 0x1000) == 0) {
         RememberLevelStartPos(CurrentSceneId, CurrentScene[0]);
     }
-    D_800D2A94[0] &= ~0x1000;
+    GameStateFlags[0] &= ~0x1000;
     StoreLeftLevelState(CurrentSceneId);
     SetVehicleMode(0);
     if (CurrentSceneId == 0x1A || (u32)(CurrentSceneId - 0x1D) < 2) {
@@ -94,14 +94,14 @@ void ShutdownScene(void)
     SelectActors(CurrentSceneId);
     FreeMessageSlotsIfLoaded(CurrentSceneId);
     ClearScreenFxCallback();
-    ClearSlotList(D_800D2AB0);
+    ClearSlotList(MapUpdateQueue);
     ClearSlotList(GameSlotList);
     ClearSlotList(D_800D2AB4);
     ClearSlotList(D_800D2AA4);
     ClearSlotList(ObjectQueue);
-    ClearSlotList(D_800D2AA0);
-    ClearSlotList(D_800D2AC4[0]);
-    ClearSlotList(D_800D2AC0);
+    ClearSlotList(ScriptSlotList);
+    ClearSlotList(EffectSlotList[0]);
+    ClearSlotList(StateSlotList);
     ClearSlotList(VisibleObjectList);
     ClearSlotList(D_800D2AB8);
     FreeAllPooledSlots();
@@ -147,7 +147,7 @@ void ChangeLevel(int id)
     FillOverlayArea();
     MAP_LevelDataBND_Setup32(s0);
     while (CurrentScene[0]->progress < 5) {
-        RunSlotList(D_800D2AA8[0]);
+        RunSlotList(GameSlotQueue[0]);
     }
     s0 = (u16)s1;
     if ((u32)(GameState - 0xC) >= 2) {
@@ -180,13 +180,13 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x50);
     flags = MapFlags[0];
     if (flags & 1) {
-        QueueMapBlockSlots((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)D_800D2AB0, (flags & 2) ? 8 : 0, 0);
+        QueueMapBlockSlots((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)MapUpdateQueue, (flags & 2) ? 8 : 0, 0);
     } else {
-        StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)D_800D2AB0);
+        StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)MapUpdateQueue);
     }
     SetLoadingProgress(0x58);
-    while (*(u32 *)((u8 *)D_800D2AB0 + 0xC) != 0) {
-        RunSlotList((u32)D_800D2AB0);
+    while (*(u32 *)((u8 *)MapUpdateQueue + 0xC) != 0) {
+        RunSlotList((u32)MapUpdateQueue);
     }
     SetLoadingProgress(0x5D);
     s0 = (u16)s1;
@@ -200,9 +200,9 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x62);
     slot = AllocFileSlot((FileCb)BuildMinimapBuffer, -1);
     if (slot != NULL) {
-        AppendSlot((u32)D_800D2AB0, slot);
+        AppendSlot((u32)MapUpdateQueue, slot);
     }
-    SetCurrentCameraBlock(D_800D2AD4[0]);
+    SetCurrentCameraBlock(CameraObjects[0]);
     ResetGlobalLights();
     if (s0 == 0x1A || (u16)(s1 - 0x1D) < 2) {
         RunOverlay5(CurrentSceneId);
@@ -217,12 +217,12 @@ void ChangeLevel(int id)
     ShowMemoryInfo();
     FinishLoadingScreen();
     D_80069E22 = 1;
-    D_800D2A94[0] &= ~0x4000;
+    GameStateFlags[0] &= ~0x4000;
     StartLevelMusic((u16)s1);
 }
 
 // 0x800A4CF0
-/* Loads two sub files of a game file: `a` with the handler table D_800242E0, then `b` with the texture handler table
+/* Loads two sub files of a game file: `a` with the handler table GameFileHandlers, then `b` with the texture handler table
  * TextureHandlerTable (each only when it exists; fatal error when the setup fails). */
 void GamePlayHandler(u32 key, const u8 *a, const u8 *b)
 {
@@ -232,16 +232,16 @@ void GamePlayHandler(u32 key, const u8 *a, const u8 *b)
     if (size) {
         buf = AllocMemory(size);
         if (LoadSubFile((AssetEntry *)key, buf, a)) {
-            CORE_FAIL(D_8008DF64, 0x765);
+            CORE_FAIL(GamePlaySourceName, 0x765);
         }
-        ParseIffFile(buf, (const IffChunkDef *)D_800242E0, 0);
+        ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
         FreeMemory(buf);
     }
     size = GetSubFileSize(key, b);
     if (size) {
         buf = AllocMemory(size);
         if (LoadSubFile((AssetEntry *)key, buf, b)) {
-            CORE_FAIL(D_8008DF64, 0x778);
+            CORE_FAIL(GamePlaySourceName, 0x778);
         }
         ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
         FreeMemory(buf);
@@ -258,7 +258,7 @@ void GamePlayHandler2(u32 key, const u8 *sub)
     if (size) {
         buf = AllocMemory(size);
         if (LoadSubFile((AssetEntry *)key, buf, sub)) {
-            CORE_FAIL(D_8008DF64, 0x796);
+            CORE_FAIL(GamePlaySourceName, 0x796);
         }
         ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
         FreeMemory(buf);
@@ -269,35 +269,35 @@ void GamePlayHandler2(u32 key, const u8 *sub)
 /* Game set-up: allocates the 0x20 byte slot area (fatal error when it fails), initialises sound, loads file 0x30 of the
  * file table (fatal on failure), runs the module set-ups (player, map, camera, ...), creates the eleven slot lists of the
  * level, loads the texture / model / font data of the game (GamePlayHandler / GamePlayHandler2, texture records of the
- * kinds 7, 6 and 2, the models, the vehicle, two font sets) and sets bit 0x1000 of D_800D2A94[0]. */
+ * kinds 7, 6 and 2, the models, the vehicle, two font sets) and sets bit 0x1000 of GameStateFlags[0]. */
 void SetupGame(void)
 {
     void *tex;
     u8 *files = (u8 *)AssetTable;
 
     if ((u16)CreateVramSlotTable(0x20) == 0) {
-        CORE_FAIL(D_8008DF64, 0x7D5);
+        CORE_FAIL(GamePlaySourceName, 0x7D5);
     }
     InitDoubleBuffer();
     SetupSfx(0, D_8008DF80, 1);
-    D_800D2A98 = NextMessageSerial();
+    GameMessageGeneration = NextMessageSerial();
     if (LoadScreenMessages(0x30, AssetTable, 0x47)) {
-        CORE_FAIL(D_8008DF64, 0x7E1);
+        CORE_FAIL(GamePlaySourceName, 0x7E1);
     }
     ResetGameProgress();
     PlayerHandler();
     ResetAllActors();
     ClearMapBuffers();
     ResetMessageUsage();
-    D_800D2AC0 = AllocSlotList();
+    StateSlotList = AllocSlotList();
     GameSlotList = AllocSlotList();
     D_800D2AB4 = AllocSlotList();
     D_800D2AA4 = AllocSlotList();
-    D_800D2AB0 = AllocSlotList();
-    D_800D2AA8[0] = (u32)AllocSlotList();
+    MapUpdateQueue = AllocSlotList();
+    GameSlotQueue[0] = (u32)AllocSlotList();
     ObjectQueue = AllocSlotList();
-    D_800D2AA0 = AllocSlotList();
-    D_800D2AC4[0] = AllocSlotList();
+    ScriptSlotList = AllocSlotList();
+    EffectSlotList[0] = AllocSlotList();
     VisibleObjectList = AllocSlotList();
     D_800D2AB8 = AllocSlotList();
     SetupTextureSet(7, 0x1F4, D_800D10A8);
@@ -321,7 +321,7 @@ void SetupGame(void)
         SetDefaultHeapParams();
     }
     SetCurrentFontWindowIfAllowed(0);
-    D_800D2A94[0] |= 0x1000;
+    GameStateFlags[0] |= 0x1000;
 }
 // 0x800A5204
 /* Per-frame game step: SetupGame, registers PlayerMainState (mask 0xFFFF), then CreateCameraSlots, AllocModelLists and the debug info. */
@@ -351,17 +351,17 @@ void ShutdownLevel(void)
     LoadAllTextureSlots();
     SelectActors(0xFE);
     ShutdownSoundSystem();
-    FreeMessageSlotsFromGeneration(D_800D2A98);
+    FreeMessageSlotsFromGeneration(GameMessageGeneration);
     UnloadAsset(AssetTable);
-    FreeSlotList(D_800D2AC0);
+    FreeSlotList(StateSlotList);
     FreeSlotList(GameSlotList);
     FreeSlotList(D_800D2AB4);
     FreeSlotList(D_800D2AA4);
-    FreeSlotList(D_800D2AB0);
-    FreeSlotList((void *)D_800D2AA8[0]);
+    FreeSlotList(MapUpdateQueue);
+    FreeSlotList((void *)GameSlotQueue[0]);
     FreeSlotList(ObjectQueue);
-    FreeSlotList(D_800D2AA0);
-    FreeSlotList(D_800D2AC4[0]);
+    FreeSlotList(ScriptSlotList);
+    FreeSlotList(EffectSlotList[0]);
     FreeSlotList(VisibleObjectList);
     FreeSlotList(D_800D2AB8);
     FreeAllPooledSlots();
@@ -382,7 +382,7 @@ void WaitVblankAndPollPad(void)
 // 0x800A53D4
 /* Pause handling: while the pause countdown PauseCountdown is running (state 6 only) it counts down; when it reaches zero
  * waits until the pause button is pressed and released (the frame helper WaitVblankAndPollPad runs meanwhile), plays sound 0x15,
- * waits for one more press, clears the message and bit 0x800 of D_800D2A94[0] and restarts the countdown (3). Any other
+ * waits for one more press, clears the message and bit 0x800 of GameStateFlags[0] and restarts the countdown (3). Any other
  * state, or GetScreenFxState() == 1, just sets the countdown to 3. */
 void HandlePause(void)
 {
@@ -391,7 +391,7 @@ void HandlePause(void)
             PauseCountdown--;
             return;
         }
-        while ((D_80082B46[0] & D_80082B7E) == 0) {
+        while ((PadHeldState[0] & D_80082B7E) == 0) {
             WaitVblankAndPollPad();
         }
         while (PadButtons[0] & PadButtons[0x1B]) {
@@ -399,15 +399,15 @@ void HandlePause(void)
         }
         PlaySoundFlat(0x15);
         WaitVblankAndPollPad();
-        while ((D_80082B46[0] & D_80082B46[0x1C]) == 0) {
+        while ((PadHeldState[0] & PadHeldState[0x1C]) == 0) {
             WaitVblankAndPollPad();
         }
         WaitVblankAndPollPad();
-        D_80082B3C = 0;
+        PendingCommand = 0;
         InitPadPort(0);
         ClearMessage(0xFE);
         PauseCountdown = 3;
-        D_800D2A94[0] &= ~0x800;
+        GameStateFlags[0] &= ~0x800;
     } else {
         PauseCountdown = 3;
     }
@@ -431,9 +431,9 @@ void HandlePause(void)
 #define SCRATCH_SP 0x1F8003F8
 
 // 0x800A557C
-/* One game frame with a per-section profiler: runs the slot lists of the game (D_800D2AA8, D_800D2AA0, ObjectQueue, the
- * three lists of D_800D2A9A, VisibleObjectList / D_800D2AB8, D_800D2AC4) and the update helpers, each on the scratchpad stack
- * (SetSp 0x1F8003F8, the old sp is kept in D_8006A088) and timed with root counter 2 into the counter pairs
+/* One game frame with a per-section profiler: runs the slot lists of the game (GameSlotQueue, ScriptSlotList, ObjectQueue, the
+ * three lists of D_800D2A9A, VisibleObjectList / D_800D2AB8, EffectSlotList) and the update helpers, each on the scratchpad stack
+ * (SetSp 0x1F8003F8, the old sp is kept in SavedStackPointer) and timed with root counter 2 into the counter pairs
  * RootCounterSamples ... D_8008401C. D_800D2A9A receives the number of objects of the three lists, D_800D1108 is a frame
  * counter 0..5. The last section only runs for scenes 0, 0x10 and 0x11 (DrawTrail). */
 void RunGameFrame(void)
@@ -441,19 +441,19 @@ void RunGameFrame(void)
     Actor *p;
 
     PROF_START(D_80083FF0, D_80083FF4);
-    D_8006A088 = SetSp(SCRATCH_SP);
+    SavedStackPointer = SetSp(SCRATCH_SP);
     UpdateGameVariables(CurrentLevelNumber[0] != 0x20);
-    RunSlotList((u32)D_800D2AA8[0]);
+    RunSlotList((u32)GameSlotQueue[0]);
     DrawMessageBox(0);
     p = GetCameraBlock();
     CopyCameraToRender(p);
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     PROF_STOP(D_80083FF0, D_80083FF4);
     EmptyDebugFunc5();
     PROF_START(D_80084008, D_8008400C);
-    D_8006A088 = SetSp(SCRATCH_SP);
-    RunSlotList((u32)D_800D2AA0);
-    SetSp(D_8006A088);
+    SavedStackPointer = SetSp(SCRATCH_SP);
+    RunSlotList((u32)ScriptSlotList);
+    SetSp(SavedStackPointer);
     PROF_STOP(D_80084008, D_8008400C);
     PROF_START(D_80083FD0, D_80083FD4);
     if (p != NULL && p->cell != -1 && (((u32 *)OverlayLoadArea)[p->cell] & 0xF) != 0xF) {
@@ -462,12 +462,12 @@ void RunGameFrame(void)
     PROF_STOP(D_80083FD0, D_80083FD4);
     PROF_START(RootCounterSamples[12], RootCounterSamples[13]);
     PROF_START(D_80084018, D_8008401C);
-    D_8006A088 = SetSp(SCRATCH_SP);
+    SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)ObjectQueue);
     ArrangeObjectsByNode();
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     PROF_STOP(D_80084018, D_8008401C);
-    D_8006A088 = SetSp(SCRATCH_SP);
+    SavedStackPointer = SetSp(SCRATCH_SP);
     D_800D2A9A = SumVisibleObjectBufferSizes();
     RunSlotList((u32)GameSlotList);
     D_800D2A9A += *(u32 *)((u8 *)GameSlotList + 0xC);
@@ -475,49 +475,49 @@ void RunGameFrame(void)
     D_800D2A9A += *(u32 *)((u8 *)D_800D2AB4 + 0xC);
     RunSlotList((u32)D_800D2AA4);
     D_800D2A9A += *(u32 *)((u8 *)D_800D2AA4 + 0xC);
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     PROF_START(D_80084010, D_80084014);
-    D_8006A088 = SetSp(SCRATCH_SP);
+    SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)VisibleObjectList);
     RunSlotList((u32)D_800D2AB8);
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     PROF_STOP(D_80084010, D_80084014);
     D_800D1108++;
     if (D_800D1108 >= 6) {
         D_800D1108 = 0;
     }
     PROF_START(D_80084000, D_80084004);
-    D_8006A088 = SetSp(SCRATCH_SP);
+    SavedStackPointer = SetSp(SCRATCH_SP);
     UpdateMapLights();
     UpdateGlobalLights();
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     PROF_STOP(D_80084000, D_80084004);
     PROF_STOP(RootCounterSamples[12], RootCounterSamples[13]);
     PROF_START(D_80083FD8, D_80083FDC);
-    D_8006A088 = SetSp(SCRATCH_SP);
+    SavedStackPointer = SetSp(SCRATCH_SP);
     DrawEffects();
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     PROF_STOP(D_80083FD8, D_80083FDC);
-    D_8006A088 = SetSp(SCRATCH_SP);
-    RunSlotList((u32)D_800D2AC4[0]);
+    SavedStackPointer = SetSp(SCRATCH_SP);
+    RunSlotList((u32)EffectSlotList[0]);
     DrawMapEffects();
-    SetSp(D_8006A088);
+    SetSp(SavedStackPointer);
     if (CurrentLevelNumber[0] == 0 || (u8)(CurrentLevelNumber[0] - 0x10) < 2) {
-        D_8006A088 = SetSp(SCRATCH_SP);
+        SavedStackPointer = SetSp(SCRATCH_SP);
         DrawTrail();
-        SetSp(D_8006A088);
+        SetSp(SavedStackPointer);
         StartRandomXaAmbience();
     }
 }
 
 // 0x800A5B0C
 /* The game's main loop (state 6 = play, 9 / 0xA / 0xB = special modes, 0xC / 0xD = demo / attract): sets up the demo data
- * (a record of D_80061C48 selected by the scene index D_80069D8C is loaded from the disc in state 0xC, a 0x400 byte pad
+ * (a record of SceneRecords selected by the scene index SceneIndex is loaded from the disc in state 0xC, a 0x400 byte pad
  * buffer is filled in state 0xD), then for every level runs ChangeLevel (level change) and loops over the frames: vblank,
- * render, pad, the profiled step (slot list D_800D2AC0, the state's handler, UpdateSound / UpdateXaVolume, EmptyDebugFunc3,
- * the list D_800D2AB0 and map update), the per-state pad handling and the demo text. Bit 0 of D_800D2A94[0] (set when the scene byte changed) restarts the level, bit 1 ends the loop. A press of the exit button, a timeout
+ * render, pad, the profiled step (slot list StateSlotList, the state's handler, UpdateSound / UpdateXaVolume, EmptyDebugFunc3,
+ * the list MapUpdateQueue and map update), the per-state pad handling and the demo text. Bit 0 of GameStateFlags[0] (set when the scene byte changed) restarts the level, bit 1 ends the loop. A press of the exit button, a timeout
  * of the demo (0x12C1 frames) or a changed scene byte leaves the frame loop; the scene index advances modulo 12, the next
- * GameState is chosen from bits 6 / 5 of D_800D2A94[0] and the demo buffers are released. The original also keeps three
+ * GameState is chosen from bits 6 / 5 of GameStateFlags[0] and the demo buffers are released. The original also keeps three
  * peak counters on its stack (the maxima of D_8008400C, the render command counter and D_800D28B1) that are never read. */
 void GameMainLoop(void)
 {
@@ -536,7 +536,7 @@ void GameMainLoop(void)
 
     LoadStartPointConfig();
     if (GameState == 0xC) {
-        file = &AssetTable[D_80061C48[D_80069D8C * 5 + 3]];
+        file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
         if (LoadAsset(file) == 0) {
             StartPadReplay(0, (void *)file->buffer, file->size);
             D_80069D8A = 1;
@@ -544,29 +544,29 @@ void GameMainLoop(void)
     } else if (GameState == 0xD) {
         buf = AllocMemory(0x400);
         if (buf == NULL) {
-            CORE_FAIL(D_8008DF64, 0xC00);
+            CORE_FAIL(GamePlaySourceName, 0xC00);
         }
         StartPadRecording(0, buf, 0x400);
     }
     GameFlags &= ~0x1831;
-    while (!(D_800D2A94[0] & 2)) {
+    while (!(GameStateFlags[0] & 2)) {
         u32 arg;
 
         if ((u32)(GameState - 0xC) < 2) {
-            const u8 *rec = &D_80061C48[D_80069D8C * 5];
+            const u8 *rec = &SceneRecords[SceneIndex * 5];
 
-            D_800D28A0[0x28] = rec[0];
-            D_800D28A0[0x22] = 1;
-            D_800D28A0[0x57] = 0xA;
-            D_800D28A0[0x23] = rec[1];
-            D_800D28A0[0x27] = rec[2];
+            GlobalByteTable[0x28] = rec[0];
+            GlobalByteTable[0x22] = 1;
+            GlobalByteTable[0x57] = 0xA;
+            GlobalByteTable[0x23] = rec[1];
+            GlobalByteTable[0x27] = rec[2];
             arg = rec[2];
         } else {
             arg = CurrentLevelNumber[0];
         }
         ChangeLevel(arg);
         run = 1;
-        D_800D2A94[0] &= ~1;
+        GameStateFlags[0] &= ~1;
         saved = CurrentLevelNumber[0];
         StartScreenTransition(1, 0, 0, 0);
         PauseCountdown = 3;
@@ -579,13 +579,13 @@ void GameMainLoop(void)
             VSync(mode);
             EndFrame();
             UpdatePadPorts();
-            if ((u32)(GameState - 0xC) >= 2 && (D_800D2A94[0] & 0x800)) {
+            if ((u32)(GameState - 0xC) >= 2 && (GameStateFlags[0] & 0x800)) {
                 HandlePause();
             }
-            D_800D2136 = 0;
+            VisitedEntryCount = 0;
             KeepMaxTimeCounters();
             PROF_START(RootCounterSamples[10], RootCounterSamples[11]);
-            RunSlotList((u32)D_800D2AC0);
+            RunSlotList((u32)StateSlotList);
             PROF_STOP(RootCounterSamples[10], RootCounterSamples[11]);
             if (GameState == 6 || GameState == 0xC || GameState == 0xD) {
                 RunGameFrame();
@@ -612,15 +612,15 @@ void GameMainLoop(void)
             EmptyDebugFunc3();
             PROF_STOP(RootCounterSamples[8], RootCounterSamples[9]);
             PROF_START(RootCounterSamples[6], RootCounterSamples[7]);
-            if (*(u32 *)((u8 *)D_800D2AB0 + 0xC) != 0) {
+            if (*(u32 *)((u8 *)MapUpdateQueue + 0xC) != 0) {
                 u32 more;
 
                 do {
-                    RunSlotList((u32)D_800D2AB0);
+                    RunSlotList((u32)MapUpdateQueue);
                     DrawLevelDebugInfo();
-                    if (D_800D2A94[0] & 0x400) {
+                    if (GameStateFlags[0] & 0x400) {
                         VSync(0);
-                        more = *(u32 *)((u8 *)D_800D2AB0 + 0xC) != 0;
+                        more = *(u32 *)((u8 *)MapUpdateQueue + 0xC) != 0;
                     } else {
                         more = 0;
                     }
@@ -633,14 +633,14 @@ void GameMainLoop(void)
             if ((D_80082B8E & PadButtons[0]) == 0) {
                 if (GameState == 0xD && buf != NULL) {
                     EndPadRecording(0);
-                    file = &AssetTable[D_80061C48[D_80069D8C * 5 + 3]];
+                    file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
                     ReturnZeroStub3(file, buf, 0x400);
-                    CORE_FAIL(D_8008DF64, 0xD1B);
+                    CORE_FAIL(GamePlaySourceName, 0xD1B);
                 } else if (GameState == 0xC) {
                     GameState = 0xE;
-                    D_800D2A94[0] |= 2;
+                    GameStateFlags[0] |= 2;
                 } else if (GameState != 0xA) {
-                    if ((D_80082B46[0] & D_80082B78) && (GameFlags & 8)) {
+                    if ((PadHeldState[0] & D_80082B78) && (GameFlags & 8)) {
                         DebugPauseLoop();
                     } else {
                         OpenPauseMenu();
@@ -651,23 +651,23 @@ void GameMainLoop(void)
             frames++;
             if (GameState == 0xC) {
                 if ((frames & 0x10) == 0) {
-                    MeasureText(0xFF, D_80071E28, &box);
-                    DrawText(0xFF, 0xA0 - (box.w >> 1), 0xD8, D_80071E28);
+                    MeasureText(0xFF, DemoText, &box);
+                    DrawText(0xFF, 0xA0 - (box.w >> 1), 0xD8, DemoText);
                 }
                 if ((u16)frames >= 0x12C1) {
-                    D_800D2A94[0] |= 2;
+                    GameStateFlags[0] |= 2;
                 }
             }
-            flags = D_800D2A94[0];
+            flags = GameStateFlags[0];
             if (flags & 2) {
                 run = 0;
             }
             if (CurrentLevelNumber[0] != saved) {
                 if (flags & 0x40) {
                     GameState = 8;
-                    D_800D2A94[0] = flags | 2;
+                    GameStateFlags[0] = flags | 2;
                 } else {
-                    D_800D2A94[0] = flags | 1;
+                    GameStateFlags[0] = flags | 1;
                 }
                 run = 0;
             }
@@ -683,11 +683,11 @@ void GameMainLoop(void)
         } while ((u16)run != 0);
     }
     D_80069D8A = 0;
-    D_80069D8C = (u8)(D_80069D8C + 1) % 12;
+    SceneIndex = (u8)(SceneIndex + 1) % 12;
     ShutdownScene();
-    if (D_800D2A94[0] & 0x40) {
+    if (GameStateFlags[0] & 0x40) {
         GameState = 8;
-    } else if (D_800D2A94[0] & 0x20) {
+    } else if (GameStateFlags[0] & 0x20) {
         GameState = 7;
     } else {
         GameState = 0xE;

@@ -11,7 +11,7 @@ def _s16(rng):
 def timers(ctx):
     rng = ctx.rng
     ctx.w8(ctx.sym['D_800D28AE'], rng.choice([0, 0, 1, 0x20, rng.getrandbits(8)]))
-    for s in ('D_8006A03A', 'D_8006A03C', 'D_8006A048', 'D_8006A04A'):
+    for s in ('TimeCounterA', 'TimeCounterB', 'D_8006A048', 'D_8006A04A'):
         ctx.w16(ctx.sym[s], _s16(rng))
 
 

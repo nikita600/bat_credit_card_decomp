@@ -13,8 +13,8 @@ int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg)
     int remaining;
     u32 size;
 
-    if (strncmp((const char *)data, D_80069FB0, 4) != 0) {
-        CORE_ASSERT_MSG_FAIL(D_80069FB8, D_80024C0C, D_80024BE4, D_80024BF4, 0x83);
+    if (strncmp((const char *)data, FormId, 4) != 0) {
+        CORE_ASSERT_MSG_FAIL(AssertFormatMsg, AssertFormat3, NotIffFormMsg, IffFileSourceName, 0x83);
     }
 
     data += 4;

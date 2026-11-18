@@ -23,8 +23,8 @@ def cd_common(ctx):
     ctx.w16(s['D_8006A0EC'], ec)
     ctx.w16(s['D_8006A0E8'], rng.choice([0, 1, 0x100, 0x1000, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(s['PlayingMusicFlags'], rng.choice([0, 0x2000, 0x4000, 0x8000, 0x2001, 0x4005, 0x8001, 0x6000, rng.getrandbits(16)]))
-    ctx.w16(s['D_80069F1C'], rng.choice([0, 1]))
-    ctx.w32(s['D_80069F18'], rng.getrandbits(32))
+    ctx.w16(s['CdCallbackInstalled'], rng.choice([0, 1]))
+    ctx.w32(s['PrevCdReadyCallback'], rng.getrandbits(32))
     ctx.w16(s['SfxFlags'], rng.choice([0, 1, 4, 5, rng.getrandbits(16)]))
     ctx.w8(s['CurrentLevelNumber'], rng.getrandbits(8))
     for i in range(2):
@@ -58,9 +58,9 @@ def cd_xa(ctx):
     table = ctx.sym['AssetTable']
     n = rng.randrange(0, 40)
     entry = table + 20 * n
-    ctx.args[0] = rng.choice([entry, ctx.sym['D_800625FC'], table + 20 * rng.randrange(0, 40)])
+    ctx.args[0] = rng.choice([entry, ctx.sym['XaFileAsset'], table + 20 * rng.randrange(0, 40)])
     for i in range(13):
-        a = ctx.sym['D_800629A8'] + 4 * i
+        a = ctx.sym['XaChannelByAsset'] + 4 * i
         ctx.w16(a, rng.choice([n, rng.randrange(0, 40), n]) if rng.random() < 0.25 else rng.randrange(0, 40))
         ctx.w16(a + 2, rng.choice([0, 1, 2, 0xFFFE, 0xFFFF, rng.getrandbits(16)]))
     e = ctx.args[0]
@@ -105,7 +105,7 @@ def cd_music(ctx):
     rng = ctx.rng
     s = ctx.sym
     ctx.w8(s['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 1, 9, rng.getrandbits(8)]))
-    ctx.w16(s['D_8007C76A'], rng.choice([0xFFFF, 0, 1, 0x2005, 0x4000, rng.getrandbits(16)]))
+    ctx.w16(s['LevelMusicId'], rng.choice([0xFFFF, 0, 1, 0x2005, 0x4000, rng.getrandbits(16)]))
     ctx.w16(s['D_80080872'], rng.choice([0, 0x1000, 0x800, rng.getrandbits(16)]))
     level = ctx.scratch(0x60)
     ctx.w16(level + 0x28, rng.getrandbits(16))
@@ -115,7 +115,7 @@ def cd_music(ctx):
     ctx.w32(s['CurrentScene'], scene)
     queue = ctx.scratch(0x20)
     ctx.w32(queue + 0xC, rng.choice([0, 0, 1]))
-    ctx.w32(s['D_800D2AB0'], queue)
+    ctx.w32(s['MapUpdateQueue'], queue)
     ctx.w32(s['D_8006A0F4'], rng.choice([-1, -1, 5]))
     if ctx.args:
         ctx.args[0] = rng.choice([0, 0xFF, 1, 50, 100, 0xFFFF, 14, 15, 16, 17, rng.getrandbits(8), rng.getrandbits(32)])
@@ -156,7 +156,7 @@ def _pad_ports(ctx):
         ctx.w16(recs + 4 * k + 2, rng.choice([0, 1, 2, rng.getrandbits(16)]))
     ctx.w32(s['PadRecordBuffers'], recs)
     ctx.w32(s['PadRecordCapacities'], rng.choice([0, 1, 3, 30, 39]))
-    ctx.w16(s['D_800629F8'], rng.choice([0, 1, 1]))
+    ctx.w16(s['StickDpadBits1'], rng.choice([0, 1, 1]))
     ctx.w16(s['D_80069D8A'], rng.choice([0, 1, 1]))
 
 
@@ -291,7 +291,7 @@ def note_owner(ctx):
     owner = rng.randrange(0, 4)
     _notes(ctx, owner)
     for k in range(4):
-        ctx.w32(ctx.sym['D_80082C84'] + 560 * k, rng.choice([0, 1, 2, 5, 0x10, rng.getrandbits(8), 0xFFFFFFFF]))
+        ctx.w32(ctx.sym['SongStates'] + 560 * k, rng.choice([0, 1, 2, 5, 0x10, rng.getrandbits(8), 0xFFFFFFFF]))
     ctx.args[0] = owner
 
 
@@ -313,10 +313,10 @@ def note_on(ctx):
     for i in range(16 * 8):
         ctx.w8(chans + i, rng.getrandbits(8))
     ctx.w32(sy['D_8006A104'], chans)
-    ctx.w8(sy['D_8006A100'], rng.choice([0x40, 0, 0xFF, rng.getrandbits(8)]))
-    ctx.w16(sy['D_8006A110'], rng.choice([0, 1, 0xFFFF, 50, rng.getrandbits(16)]))
-    ctx.w16(sy['D_8006A112'], rng.getrandbits(16))
-    ctx.w8(sy['D_8006A114'], rng.choice([0, 0x7F, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(sy['SongBasePan'], rng.choice([0x40, 0, 0xFF, rng.getrandbits(8)]))
+    ctx.w16(sy['PitchBendPercent'], rng.choice([0, 1, 0xFFFF, 50, rng.getrandbits(16)]))
+    ctx.w16(sy['SoundNumberOffset'], rng.getrandbits(16))
+    ctx.w8(sy['SongMasterVolume'], rng.choice([0, 0x7F, 0xFF, rng.getrandbits(8)]))
     for k in range(4):
         ctx.w32(sy['D_80082C80'] + 560 * k, rng.choice([0, 1, 3, 0x30, rng.getrandbits(8), rng.getrandbits(32)]))
     ctx.args[0] = rng.randrange(16) if rng.random() < 0.9 else rng.getrandbits(8)
@@ -338,7 +338,7 @@ def reverb_preset(ctx):
     rng = ctx.rng
     sy = ctx.sym
     preset = rng.choice([0, 1, 5, 13, 14, 255, rng.randrange(14)])
-    table = sy['D_80062A20']
+    table = sy['ReverbPresets']
     cur = rng.choice([0, table + 12 * rng.randrange(14), table + 12 * (preset % 14)])
     ctx.w32(sy['CurrentReverbPreset'], cur)
     ctx.args[0] = ctx.scratch(8)
@@ -348,7 +348,7 @@ def reverb_preset(ctx):
 def reverb_depth(ctx):
     """SetReverbDepth(vol, right)."""
     rng = ctx.rng
-    ent = ctx.sym['D_80062A20'] + 12 * rng.randrange(14)
+    ent = ctx.sym['ReverbPresets'] + 12 * rng.randrange(14)
     ctx.w32(ctx.sym['CurrentReverbPreset'], ent)
     ctx.w32(ent + 4, rng.getrandbits(32))   # left/right differ here, unlike the real table
     ctx.args[0] = rng.choice([0, 1, 0x7F, 0xFF, rng.getrandbits(8)])

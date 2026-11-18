@@ -14,10 +14,10 @@ int GetDrawBufferIndex(void)
     Rect *other = DRAWBUF(1 - back);
 
     if (DRAWBUF(0)->y != DRAWBUF(1)->y) {
-        CORE_FAIL(D_80024A70, 0x94);
+        CORE_FAIL(LoadscrSourceName, 0x94);
     }
     if (cur->x + cur->w != other->x) {
-        CORE_FAIL(D_80024A70, 0x9B);
+        CORE_FAIL(LoadscrSourceName, 0x9B);
     }
     return back;
 }
@@ -64,34 +64,34 @@ void LoadScreenHandler(u32 flags, u16 id)
 
     name2[0] = 0;
     name[0] = 0;
-    entry = &AssetTable[D_80069F58[AreaVariant[0]]];
+    entry = &AssetTable[LoadingScreenFileIds[AreaVariant[0]]];
     LoadingBarCounter[0] = 0;
     LoadingTarget[0] = 0;
 
     if ((u32)(GameState - 12) >= 2) {
-        if (!(D_800D2A94[0] & 0x4000) && (flags & 4)) {
+        if (!(GameStateFlags[0] & 0x4000) && (flags & 4)) {
             pick = (D_800D28DB[0] < 0x81) ? D_8007C76C[0] : D_8007C76E[0];
         }
     }
 
     if (pick == -1) {
-        s16 info = D_80062B74[id];
+        s16 info = LoadingScreenInfo[id];
         u16 number;
 
         if (info == pick) {
-            sprintf(name, D_80069F68);
+            sprintf(name, Lod0Name);
             name2[0] = 0;
         } else {
             number = info & 0xFF;
-            entry = &AssetTable[D_80069F58[(info >> 8) & 0xF]];
-            sprintf(name, D_80069F60, number < 10 ? 'V' : number / 10 + '0', number % 10);
+            entry = &AssetTable[LoadingScreenFileIds[(info >> 8) & 0xF]];
+            sprintf(name, LoadingScreenNameFormat, number < 10 ? 'V' : number / 10 + '0', number % 10);
         }
     } else {
         u16 v;
 
         strcpy(name2, GetCurrentMessageName());
         v = GetRandomNumber();
-        sprintf(name, D_80069F70, v % 3);
+        sprintf(name, PapFormat, v % 3);
         if (pick >= 10) {
             name2[2] = pick / 10 + '0';
         }
@@ -105,26 +105,26 @@ void LoadScreenHandler(u32 flags, u16 id)
     image.h = 0xF0;
 
     if (name[0] == 0) {
-        CORE_FAIL(D_80024A70, 0x126);
+        CORE_FAIL(LoadscrSourceName, 0x126);
     }
     packed = AllocMemory(GetSubFileSize((u32)entry, (const u8 *)name));
     if (LoadSubFile(entry, packed, (const u8 *)name) != 0) {
-        CORE_FAIL(D_80024A70, 0x12B);
+        CORE_FAIL(LoadscrSourceName, 0x12B);
     }
     unpacked = AllocMemory(GetUnpackedSize(packed));
     if (unpacked == NULL) {
-        CORE_FAIL(D_80024A70, 0x130);
+        CORE_FAIL(LoadscrSourceName, 0x130);
     }
     UnpackData(packed, unpacked);
 
     if (name2[0] != 0) {
         packed2 = AllocMemory(GetSubFileSize((u32)entry, (const u8 *)name2));
         if (LoadSubFile(entry, packed2, (const u8 *)name2) != 0) {
-            CORE_FAIL(D_80024A70, 0x13C);
+            CORE_FAIL(LoadscrSourceName, 0x13C);
         }
         unpacked2 = AllocMemory(GetUnpackedSize(packed2));
         if (unpacked2 == NULL) {
-            CORE_FAIL(D_80024A70, 0x141);
+            CORE_FAIL(LoadscrSourceName, 0x141);
         }
         UnpackData(packed2, unpacked2);
     }

@@ -14,25 +14,25 @@
     } while (0)
 
 /* Strings and tables of the overlay's own data (rodata head). */
-extern char D_8001005C[] FAR_DATA;              /* "source/overlay5/batcomp2.c" */
-extern u32 D_80010014[] FAR_DATA;               /* file index by AreaVariant */
+extern char Batcomp2SourceName[] FAR_DATA;              /* "source/overlay5/batcomp2.c" */
+extern u32 BatcompFileIds[] FAR_DATA;               /* file index by AreaVariant */
 extern u32 MinimumSubFileSizes[] FAR_DATA;               /* minimum sub file size by AreaVariant */
-extern const char D_80010078[] FAR_DATA;        /* "%4.4x" */
-extern const char D_80010104[] FAR_DATA;        /* "%s   %s" */
+extern const char HexIdFormat[] FAR_DATA;        /* "%4.4x" */
+extern const char TwoStringsFormat[] FAR_DATA;        /* "%s   %s" */
 extern const char D_80010194[] FAR_DATA;        /* "%s (%s %d)" */
 extern const char D_800101A0[] FAR_DATA;        /* "%s" */
 extern const char D_800101A4[] FAR_DATA;        /* "%s%s%s" */
 extern const char D_800101EC[] FAR_DATA, D_800101F4[] FAR_DATA, D_800101FC[] FAR_DATA, D_8001020C[] FAR_DATA;
 
 /* EXE data. */
-extern u8 D_80069DEC[] FAR_DATA;                /* white colour triple for the texture quad drawer */
-extern const char *D_80071DB8[] FAR_DATA;       /* command name strings */
+extern u8 WhiteRgb[] FAR_DATA;                /* white colour triple for the texture quad drawer */
+extern const char *TextStrings[] FAR_DATA;       /* command name strings */
 extern u32 D_80071FC4 FAR_DATA, D_80071E24 FAR_DATA;
-extern u8 D_800D28B1 FAR_DATA, D_800D28C2 FAR_DATA, D_800D28C4 FAR_DATA, D_800D28C5 FAR_DATA, D_800D28C6 FAR_DATA;
+extern u8 D_800D28B1 FAR_DATA, MissionProgress FAR_DATA, ClockHours FAR_DATA, ClockMinutes FAR_DATA, ClockSeconds FAR_DATA;
 extern u8 D_800D28AE FAR_DATA;
-extern u8 D_800D28A0[] FAR_DATA;
-extern u8 D_800D1BAC[] FAR_DATA;                /* controller button table, 54 bytes per entry */
-extern s16 D_800D3DB8 FAR_DATA, D_800D3DBA FAR_DATA, D_800D3DBC FAR_DATA;
+extern u8 GlobalByteTable[] FAR_DATA;
+extern u8 HintRecords[] FAR_DATA;                /* controller button table, 54 bytes per entry */
+extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
 extern s16 D_800D1C56 FAR_DATA, D_800D1C20 FAR_DATA, D_800D1C58 FAR_DATA, D_800D1C22 FAR_DATA;
 extern u32 SavedOrderingTable FAR_DATA;                 /* saved ordering table pointer while the icon strip is drawn */
 extern u16 D_800D1BA8 FAR_DATA;
@@ -40,8 +40,8 @@ extern u16 D_800D1BFA FAR_DATA, D_800D1BFC FAR_DATA;
 extern u32 D_800D3DC8 FAR_DATA, D_800D3DCC FAR_DATA, D_800D3DD0 FAR_DATA;
 extern u32 GameFlags FAR_DATA;
 extern u16 PadButtons[] FAR_DATA;
-extern u16 D_80082B46 FAR_DATA;
-extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA, D_80082B84 FAR_DATA, D_80082B86 FAR_DATA;
+extern u16 PadHeldState FAR_DATA;
+extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA, PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA;
 extern u8 D_8006232C[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
 extern const char *D_80071DEC FAR_DATA;
 
@@ -145,22 +145,22 @@ typedef struct BatCompVtbl {
 
 extern BatCompState *BatCompStateBlock FAR_DATA;
 extern BatCompVtbl *ViewerDriverTable FAR_DATA;
-extern BatCompEntry *D_800158A4 FAR_DATA;
+extern BatCompEntry *BatcompEntries FAR_DATA;
 extern s16 D_800158A8 FAR_DATA;
 extern u16 D_800158AA FAR_DATA;
 extern u16 D_800159B0 FAR_DATA, D_800159B2 FAR_DATA, D_8001661C FAR_DATA;
-extern u8 D_800159B8[] FAR_DATA;                /* 6 records of 0x210 bytes (text lines of the message box) */
+extern u8 MessageRecords[] FAR_DATA;                /* 6 records of 0x210 bytes (text lines of the message box) */
 extern u16 D_800158A0 FAR_DATA;                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
 extern u16 D_800158BA FAR_DATA, D_800158BC FAR_DATA, D_800158C0 FAR_DATA, D_800158C2 FAR_DATA;
 extern u8 D_800158C4[] FAR_DATA, D_800158F4[] FAR_DATA, D_80015954[] FAR_DATA;
-extern u16 D_800159A8 FAR_DATA, D_800159AA FAR_DATA, D_800159AC FAR_DATA, D_80015886 FAR_DATA, D_80015874 FAR_DATA;
-extern u16 D_8001598C FAR_DATA, D_8001598E FAR_DATA, D_800155B4 FAR_DATA;
+extern u16 View3dSpinX FAR_DATA, View3dSpinY FAR_DATA, D_800159AC FAR_DATA, D_80015886 FAR_DATA, D_80015874 FAR_DATA;
+extern u16 PadSlot0State FAR_DATA, PadSlot1State FAR_DATA, D_800155B4 FAR_DATA;
 extern u16 D_800155D0 FAR_DATA, D_80015654 FAR_DATA, D_80015670 FAR_DATA, D_80015772 FAR_DATA, D_80015784 FAR_DATA;
 extern u32 D_8001560C FAR_DATA;
 extern u16 D_80015610 FAR_DATA;
 extern s16 D_80015990[] FAR_DATA;
 extern u8 D_80015998[] FAR_DATA;                /* colour triple */
-extern u8 D_80015450[] FAR_DATA, D_80015460[] FAR_DATA;     /* IFF chunk tables */
+extern u8 BatcompIffHandlersA[] FAR_DATA, BatcompIffHandlersB[] FAR_DATA;     /* IFF chunk tables */
 extern u8 D_80015528[] FAR_DATA;
 /* Menu records of the screens. */
 extern u8 D_8001587C[] FAR_DATA, D_80015608[] FAR_DATA, D_8001568C[] FAR_DATA, D_8001572C[] FAR_DATA, D_8001578C[] FAR_DATA,

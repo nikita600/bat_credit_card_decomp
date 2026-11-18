@@ -42,7 +42,7 @@ def _pa(ctx, with_obj=False):
 
 
 def status(ctx):
-    """UpdatePlayerStatus(actor, fsm, p): the level counter D_800D28C6 against its old value D_800CFF74, tick counters at their edges."""
+    """UpdatePlayerStatus(actor, fsm, p): the level counter ClockSeconds against its old value D_800CFF74, tick counters at their edges."""
     rng = ctx.rng
     a, d, anim = _pa(ctx, with_obj=rng.random() < 0.6)
     ctx.w32(a + 0x58, rng.choice([0, 2, 4, 0x18, 0x10000000, 0x200000, 0x2020, 0x20, 0x2000, 0x1C, rng.getrandbits(32)]) | rng.choice([0, 0x200000, 2]))
@@ -55,7 +55,7 @@ def status(ctx):
     ctx.w8(d + 0x27, rng.choice([0xE, 9, 10, 11, 12, 13, 15, 18, 0, 20]))
     ctx.w32(d + 0x30, rng.choice([0, 1, 0xC0, 0x40, rng.getrandbits(16), rng.getrandbits(32)]))
     cur = rng.getrandbits(8)
-    ctx.w8(ctx.sym['D_800D28C6'], cur)
+    ctx.w8(ctx.sym['ClockSeconds'], cur)
     ctx.w8(ctx.sym['D_800CFF74'], cur if rng.random() < 0.4 else rng.getrandbits(8))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0x20, 0x20, 0, 5]))
     ctx.w8(ctx.sym['D_800D26B2'], rng.choice([19, 39, 0, 255, rng.getrandbits(8)]))
@@ -106,10 +106,10 @@ def player_setup(ctx):
     ctx.rets['SetActorKind'] = lambda m, dd=d: (m.uc.mem_write((dd + 0x38) & 0x1fffffff, bytes([0xAA] * 0x26)), 0)[1]
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 0, 3]))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([2, 9, 0, 3]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     for i in range(4):
-        p = ctx.sym['D_800CF500'] + i * 0x60
+        p = ctx.sym['PlayerFileNames'] + i * 0x60
         for k in range(5):
             ctx.w8(p + k, rng.choice([0x41, 0x42, 0x31, 0x32]))
         ctx.w8(p + 5, 0)
@@ -125,12 +125,12 @@ def pad_move(ctx):
     ctx.w16(a + 0x34, rng.getrandbits(16))
     ctx.w16(a + 0x36, rng.getrandbits(16))
     axis = lambda: rng.choice([0x50, 0x4F, 0x4F, 0xB0, 0xB1, 0xB1, 0xB2, 0x80, 0x80, 0, 0xFF, rng.getrandbits(8), 0x51, 0xAF])
-    for name in ('D_80082B4E', 'D_80082B4F', 'D_80082B51'):
+    for name in ('StickYByte', 'StickXByte', 'D_80082B51'):
         ctx.w8(ctx.sym[name], axis())
-    ctx.w16(ctx.sym['D_80082B7A'], rng.choice([0, 0x10, 0x100, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0, 0x10, 0x100, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800CFF04'], rng.choice([0, 1, 50, 100, 100, 160, 200, 400, rng.randrange(-300, 300)]))
-    ctx.w32(ctx.sym['D_800CFF08'], rng.choice([0, 1, 50, 100, 100, 160, 200, 400, rng.randrange(-300, 300)]))
+    ctx.w16(ctx.sym['WalkButtonMask'], rng.choice([0, 0x10, 0x100, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0x10, 0x100, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['StickMoveScaleX'], rng.choice([0, 1, 50, 100, 100, 160, 200, 400, rng.randrange(-300, 300)]))
+    ctx.w32(ctx.sym['StickMoveScaleY'], rng.choice([0, 1, 50, 100, 100, 160, 200, 400, rng.randrange(-300, 300)]))
     cam = ctx.hscratch(0xA0)
     _rnd(ctx, cam, 0xA0)
     ctx.w16(cam + 0x86, rng.choice([0x4B, 0x4B, 0, 0x4C]))
@@ -189,10 +189,10 @@ def script_run(ctx):
         ctx.w16(rec + 0x1C, rng.choice([0, 0, 1, 2]))
     ctx.w16(base + n * 0x20, 0x600)
     for i in range(0x20):
-        ctx.w16(ctx.sym['D_80082B46'] + 2 * i, rng.choice([0, 0xFFFF, 0xFFFF, rng.getrandbits(16), 1 << rng.randrange(16)]))
+        ctx.w16(ctx.sym['PadHeldState'] + 2 * i, rng.choice([0, 0xFFFF, 0xFFFF, rng.getrandbits(16), 1 << rng.randrange(16)]))
     for off in (8, 9):
-        ctx.w8(ctx.sym['D_80082B46'] + off, rng.choice([0x4F, 0x50, 0xB0, 0xB1, 0x80, rng.getrandbits(8)]))
-    ctx.w16(ctx.sym['D_800629F4'], rng.choice([0, 0xF, 0xFFFF, 0xFFF0, rng.getrandbits(16)]))
+        ctx.w8(ctx.sym['PadHeldState'] + off, rng.choice([0x4F, 0x50, 0xB0, 0xB1, 0x80, rng.getrandbits(8)]))
+    ctx.w16(ctx.sym['StickDpadBits'], rng.choice([0, 0xF, 0xFFFF, 0xFFF0, rng.getrandbits(16)]))
     for i in range(0x2D):
         ctx.w32(ctx.sym['ScriptCommandHandlers'] + 4 * i, ctx.cb('ScriptFn'))
     ctx.w32(a + 0x58, rng.getrandbits(32))

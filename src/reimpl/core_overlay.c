@@ -27,9 +27,9 @@ int LoadOverlay(OverlayDesc *desc)
     request->buffer = desc->address;
     if (LoadAsset(request) != 0) {
         AddDebugMessage(DebugAssertTitle);
-        AddDebugMessageByKind(DebugFileLineFormat, 1, D_80024A88, 0x55, 0);
+        AddDebugMessageByKind(DebugFileLineFormat, 1, OverlaySourceName, 0x55, 0);
         printf(DebugLineFormat, DebugAssertTitle);
-        printf(D_80024AA0, DebugFileLineFormat, D_80024A88, 0x55);
+        printf(AssertFormat2, DebugFileLineFormat, OverlaySourceName, 0x55);
         HaltProgram();
     }
 

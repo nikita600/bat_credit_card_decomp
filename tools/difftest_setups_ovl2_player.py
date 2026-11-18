@@ -51,7 +51,7 @@ def player_handler(ctx):
     ctx.rets['AllocMemory'] = lambda m, v=rng.choice([0, buf, buf, buf]): v
     # the file name table: short text strings
     for i in range(3):
-        p = ctx.sym['D_800CF500'] + i * 0x60
+        p = ctx.sym['PlayerFileNames'] + i * 0x60
         for k in range(5):
             ctx.w8(p + k, rng.choice([0x41, 0x42, 0x31, 0x32]))
         ctx.w8(p + 5, 0)
@@ -80,7 +80,7 @@ def slot_new(ctx):
     ctx.rets['ReleaseFirstActiveActor'] = lambda m, v=rng.choice([0, anim, anim, anim]): v
     ctx.rets['CreateHelperObject'] = lambda m: m.rng.getrandbits(32)
     ctx.rets['CountPlayerSlots'] = lambda m, v=rng.choice([0, 1, 1, 2]): v
-    ctx.w32(ctx.sym['D_800D2AA8'], ctx.hscratch(0x10))
+    ctx.w32(ctx.sym['GameSlotQueue'], ctx.hscratch(0x10))
     ctx.args[0] = rng.choice([0x80100100, 0x80100200])
     ctx.args[1] = rng.choice([0xFFFF, 0xFFFF, 0, 1, 3, 7, 0xFFFF, rng.getrandbits(3)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.3 else 0)
 

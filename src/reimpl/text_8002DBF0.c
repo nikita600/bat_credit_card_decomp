@@ -26,9 +26,9 @@
  */
 
 /* ---- local to text_8002DBF0.c (move to game.h, see above) ---- */
-extern void *D_8007210C[];       /* 8 pointers per display buffer; the second buffer's list is 0xB8 bytes further */
+extern void *DisplayBufferPointers[];       /* 8 pointers per display buffer; the second buffer's list is 0xB8 bytes further */
 extern s16 SineTable[];         /* sine table, 4096 entries (outside gp range) */
-extern s16 D_80064C50[];         /* arctangent table (outside gp range) */
+extern s16 ArctanTable[];         /* arctangent table (outside gp range) */
 
 void CopyBytes(void *dst, const void *src, u32 size);
 s32 SquareRoot0(s32 v);
@@ -54,13 +54,13 @@ void SetFogNearFar(int near, int far, int scr);
 // 0x8002DBF0
 void FreeDisplayBuffers(void)
 {
-    void **second = (void **)((u8 *)D_8007210C + 0xB8);
+    void **second = (void **)((u8 *)DisplayBufferPointers + 0xB8);
     int i;
 
     for (i = 0; i < 8; i++) {
-        if (D_8007210C[i] != NULL) {
-            FreeMemory(D_8007210C[i]);
-            D_8007210C[i] = NULL;
+        if (DisplayBufferPointers[i] != NULL) {
+            FreeMemory(DisplayBufferPointers[i]);
+            DisplayBufferPointers[i] = NULL;
         }
         if (second[i] != NULL) {
             FreeMemory(second[i]);
@@ -289,11 +289,11 @@ s32 GetDistance3D(const Vec3 *a, const Vec3 *b, Vec3 *delta)
     return SquareRoot0(dx * dx + dz * dz + dy * dy);
 }
 
-/* Arctangent table lookup for a / b (a <= b, b != 0): D_80064C50[724 * a / b]. */
+/* Arctangent table lookup for a / b (a <= b, b != 0): ArctanTable[724 * a / b]. */
 // 0x8002E210
 s32 LookupArctan(s32 a, s32 b)
 {
-    return D_80064C50[(a * 724) / b];
+    return ArctanTable[(a * 724) / b];
 }
 
 /* Angle (4096 per turn) of the vector (x, z): z < 0 gives 0, x < 0 gives 0x400, z > 0 gives 0x800, x > 0 gives 0xC00. */

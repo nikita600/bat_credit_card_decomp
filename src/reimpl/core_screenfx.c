@@ -1,7 +1,7 @@
 /* source/core/screenfx.c: reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-#define FX_FAIL(line) CORE_ASSERT_FAIL(D_80069F44, D_80024A04, D_800249EC, line)
+#define FX_FAIL(line) CORE_ASSERT_FAIL(AssertFormatNl, AssertFormat, ScreenfxSourceName, line)
 
 /* Colour of one gradient corner: a wave table entry scaled by `scale` (fixed point, 12 bits). */
 static u8 fx_shade(u32 phase, int scale)
@@ -52,26 +52,26 @@ int UpdateScreenEffect(ScreenFx *fx)
     if (fx->state >= 0x1B && fx->state < 0x1D) {
         value += delta;
         if (delta < 0) {
-            if (value < (int)D_80062B58[(u8)levelIdx]) {
+            if (value < (int)LevelValueLimits[(u8)levelIdx]) {
                 if (value < 0) {
                     GradientEffectFlags &= 0xFFFD;
                     return 2;
                 }
-                value = D_80062B58[(u8)levelIdx];
+                value = LevelValueLimits[(u8)levelIdx];
                 fx->state = 0x1D;
             }
-        } else if ((int)D_80062B58[(u8)levelIdx] < value) {
-            value = D_80062B58[(u8)levelIdx];
+        } else if ((int)LevelValueLimits[(u8)levelIdx] < value) {
+            value = LevelValueLimits[(u8)levelIdx];
             fx->state = 0x1D;
         }
     }
 
     delta = 0;
-    if (value < (int)D_80062B58[(u8)levelIdx]) {
+    if (value < (int)LevelValueLimits[(u8)levelIdx]) {
         delta = 0x23;
         fx->state = 0x1B;
     }
-    if ((int)D_80062B58[(u8)levelIdx] < value) {
+    if ((int)LevelValueLimits[(u8)levelIdx] < value) {
         delta = -0x50;
         fx->state = 0x1C;
     }

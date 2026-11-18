@@ -19,7 +19,7 @@ PSYQ = re.compile(r'^(psyq_|text_8005|text_8006)')
 NOT_CODE = {
     'SetDefaultSlotBlockSizeRounded': 'fragment: rounds a size up to 4, runs into SetDefaultSlotBlockSize',
     'RenderCommandStats': 'data: command counters in the code area (extern in text_a1.c)',
-    'D_80020224': 'data: table of the four subdivision routines (extern in text_a1.c)',
+    'SubdivisionRoutines': 'data: table of the four subdivision routines (extern in text_a1.c)',
     'D_80020EC8': 'data: 8 byte rectangle, zero',
     'OverlayAddressTable': 'data: overlay address pairs (extern in text_8002CBE0.c)',
 }

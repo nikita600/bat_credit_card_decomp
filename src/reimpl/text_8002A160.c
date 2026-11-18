@@ -5,8 +5,8 @@
  * macros) is written but UNVERIFIED: difftest cannot run COP2 code. */
 #include "game.h"
 
-extern u8 D_80069D78[];          /* default colour of DrawTexturedSpriteDefaultColour */
-extern u32 D_8006A050, D_8006A054, D_8006A058, D_8006A05C, D_8006A060, D_8006A064, D_8006A068, D_8006A06C;
+extern u8 DefaultSpriteColour[];          /* default colour of DrawTexturedSpriteDefaultColour */
+extern u32 CardHwEvent0, CardHwEvent1, CardHwEvent2, CardHwEvent3, CardSwEvent0, CardSwEvent1, CardSwEvent2, CardSwEvent3;
 
 /* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
 #define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
@@ -21,13 +21,13 @@ extern u32 D_8006A050, D_8006A054, D_8006A058, D_8006A05C, D_8006A060, D_8006A06
 // 0x8002AB0C
 int DrawTexturedSprite(int x, int y, const TexRect *t, const u8 *rgb, u16 now)
 {
-    PolyFT4 *p = (PolyFT4 *)D_8006A098;
+    PolyFT4 *p = (PolyFT4 *)PrimitiveBufferCursor;
     u32 w, h;
 
-    if (D_8006A098 + 0xA8 < D_8006A09C) {
+    if (PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd) {
         if (now == 0) {
-            D_8006A098 += 0x28;
-            D_80069FC8++;
+            PrimitiveBufferCursor += 0x28;
+            PrimitiveCount++;
         }
         w = (u8)(t->u1 - t->u0);
         h = (u8)(t->v2 - t->v0);
@@ -68,7 +68,7 @@ s16 DrawTexturedSpritePlain(int x, int y, const TexRect *t, const u8 *rgb)
 // 0x8002ACD8
 s16 DrawTexturedSpriteDefaultColour(int x, int y, const TexRect *t)
 {
-    return DrawTexturedSprite((s16)x, (s16)y, t, D_80069D78, 0);
+    return DrawTexturedSprite((s16)x, (s16)y, t, DefaultSpriteColour, 0);
 }
 
 /* Queues a textured sprite quad (size = texture rectangle + 1) at (x, y) with the colour `rgb`; the primitive's
@@ -79,10 +79,10 @@ void **QueueSpriteQuad(void **out, int x, int y, const TexRect *t, const u8 *rgb
     PolyFT4 *p = NULL;
     u32 w, h;
 
-    if (D_8006A098 + 0xA8 < D_8006A09C) {
-        p = (PolyFT4 *)D_8006A098;
-        D_8006A098 += 0x28;
-        D_80069FC8++;
+    if (PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd) {
+        p = (PolyFT4 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x28;
+        PrimitiveCount++;
         w = (u8)(t->u1 - t->u0 + 1);
         h = (u8)(t->v2 - t->v0 + 1);
         FT4_TEX(p, t);
@@ -112,9 +112,9 @@ void QueueTexturedQuad(void **out, Rect *r, void *tex, const u8 *rgb, u32 flags)
     const TexRect *t = (const TexRect *)tex;
     u8 a, b, c, d, e, f, g, h;
 
-    if (D_8006A098 + 0xA8 < D_8006A09C) {
-        p = (PolyFT4 *)D_8006A098;
-        D_8006A098 += 0x28;
+    if (PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd) {
+        p = (PolyFT4 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x28;
         p->u0 = t->u0; p->v0 = t->v0; p->clut = t->clut;
         p->u1 = t->u1; p->v1 = t->v1; p->tpage = t->tpage;
         p->u2 = t->u2; p->v2 = t->v2; p->pad1E = 0;
@@ -127,7 +127,7 @@ void QueueTexturedQuad(void **out, Rect *r, void *tex, const u8 *rgb, u32 flags)
         p->y2 = r->y + r->h;
         p->x3 = r->x + r->w;
         p->y3 = r->y + r->h;
-        D_80069FC8++;
+        PrimitiveCount++;
         FT4_RGB(p, rgb);
         if (flags & 1) {
             a = p->u1; b = p->u3; c = p->u2; d = p->u0;
@@ -163,10 +163,10 @@ void **QueueSpriteWithPageChange(void **out, int x, int y, const TexRect *t, con
     u8 *p = NULL;
     u8 *m;
 
-    if (D_8006A098 + 0x9C < D_8006A09C) {
-        p = (u8 *)D_8006A098;
-        D_8006A098 += 0x14;
-        D_80069FC8++;
+    if (PrimitiveBufferCursor + 0x9C < PrimitiveBufferEnd) {
+        p = (u8 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x14;
+        PrimitiveCount++;
         *(s16 *)(p + 0x8) = x;
         *(s16 *)(p + 0xA) = y;
         *(s16 *)(p + 0x10) = (u8)(t->u1 - t->u0);
@@ -180,9 +180,9 @@ void **QueueSpriteWithPageChange(void **out, int x, int y, const TexRect *t, con
         p[3] = 4;
         p[7] = 0x64;
         PRIM_LINK(p);
-        m = (u8 *)D_8006A098;
-        D_8006A098 += 8;
-        D_80069FC8++;
+        m = (u8 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 8;
+        PrimitiveCount++;
         SetDrawTPage(m, 1, 1, t->tpage);
         PRIM_LINK(m);
     }
@@ -196,9 +196,9 @@ void **QueueFlatQuad(void **out, const Rect *r, const u8 *rgb, u32 flags)
 {
     PolyF4 *p = NULL;
 
-    if (D_8006A098 + 0x98 < D_8006A09C) {
-        p = (PolyF4 *)D_8006A098;
-        D_8006A098 += 0x18;
+    if (PrimitiveBufferCursor + 0x98 < PrimitiveBufferEnd) {
+        p = (PolyF4 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x18;
         p->x0 = r->x;
         p->y0 = r->y;
         p->x1 = r->x + r->w;
@@ -207,7 +207,7 @@ void **QueueFlatQuad(void **out, const Rect *r, const u8 *rgb, u32 flags)
         p->y2 = r->y + r->h;
         p->x3 = r->x + r->w;
         p->y3 = r->y + r->h;
-        D_80069FC8++;
+        PrimitiveCount++;
         p->r = rgb[0];
         p->g = rgb[1];
         p->b = rgb[2];
@@ -231,10 +231,10 @@ void **QueueTexturedQuadAt(void **out, int x, int y, const TexRect *t, const u8 
     int w, h;
     u8 a;
 
-    if (D_8006A098 + 0x98 < D_8006A09C) {
-        p = (PolyFT4 *)D_8006A098;
-        D_8006A098 += 0x28;
-        D_80069FC8++;
+    if (PrimitiveBufferCursor + 0x98 < PrimitiveBufferEnd) {
+        p = (PolyFT4 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x28;
+        PrimitiveCount++;
         w = t->u1 - t->u0;
         h = t->v2 - t->v0;
         p->u0 = t->u0;
@@ -286,11 +286,11 @@ void **QueueTexturedQuadAt(void **out, int x, int y, const TexRect *t, const u8 
 // 0x8002B598
 void QueueScaledTexturedQuad(int x, int y, const TexRect *t, u32 shade, int scale)
 {
-    PolyFT4 *p = (PolyFT4 *)D_8006A098;
+    PolyFT4 *p = (PolyFT4 *)PrimitiveBufferCursor;
     int w, h;
 
-    D_8006A098 += 0x28;
-    D_80069FC8++;
+    PrimitiveBufferCursor += 0x28;
+    PrimitiveCount++;
     w = t->u3 - t->u0;
     h = t->v3 - t->v0;
     p->x0 = x;
@@ -326,9 +326,9 @@ void QueueGouraudQuadColours(const Rect *r, const u8 *rgb)
 {
     PolyG4 *p;
 
-    if (D_8006A098 + 0xA4 < D_8006A09C) {
-        p = (PolyG4 *)D_8006A098;
-        D_8006A098 += 0x24;
+    if (PrimitiveBufferCursor + 0xA4 < PrimitiveBufferEnd) {
+        p = (PolyG4 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x24;
         p->x0 = r->x;
         p->y0 = r->y;
         p->x1 = r->x + r->w;
@@ -337,7 +337,7 @@ void QueueGouraudQuadColours(const Rect *r, const u8 *rgb)
         p->y2 = r->y + r->h;
         p->x3 = r->x + r->w;
         p->y3 = r->y + r->h;
-        D_80069FC8++;
+        PrimitiveCount++;
         p->r0 = rgb[0];
         p->g0 = rgb[1];
         p->b0 = rgb[2];
@@ -364,9 +364,9 @@ void QueueGouraudQuad(Rect *r, const u8 *rgb, int flags)
     u8 *slot;
     u8 *m;
 
-    if (D_8006A098 + 0xAC < D_8006A09C) {
-        p = (PolyG4 *)D_8006A098;
-        D_8006A098 += 0x24;
+    if (PrimitiveBufferCursor + 0xAC < PrimitiveBufferEnd) {
+        p = (PolyG4 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor += 0x24;
         p->x0 = r->x;
         p->y0 = r->y;
         p->x1 = r->x + r->w;
@@ -375,7 +375,7 @@ void QueueGouraudQuad(Rect *r, const u8 *rgb, int flags)
         p->y2 = r->y + r->h;
         p->x3 = r->x + r->w;
         p->y3 = r->y + r->h;
-        D_80069FC8++;
+        PrimitiveCount++;
         p->r0 = rgb[0];
         p->g0 = rgb[1];
         p->b0 = rgb[2];
@@ -393,9 +393,9 @@ void QueueGouraudQuad(Rect *r, const u8 *rgb, int flags)
         if (flags & 0x800) {
             p->code |= 2;
             slot = (u8 *)GetTextureOffset(6);
-            m = (u8 *)D_8006A098;
-            D_8006A098 += 8;
-            D_80069FC8++;
+            m = (u8 *)PrimitiveBufferCursor;
+            PrimitiveBufferCursor += 8;
+            PrimitiveCount++;
             SetDrawTPage(m, 1, 1, *(u16 *)(slot + 6));
             PRIM_LINK(m);
         }
@@ -408,26 +408,26 @@ void QueueGouraudQuad(Rect *r, const u8 *rgb, int flags)
 void OpenMemoryCardEvents(void)
 {
     EnterCriticalSection();
-    D_8006A050 = OpenEvent(0xF4000001, 4, 0x2000, NULL);
-    D_8006A054 = OpenEvent(0xF4000001, 0x8000, 0x2000, NULL);
-    D_8006A058 = OpenEvent(0xF4000001, 0x100, 0x2000, NULL);
-    D_8006A05C = OpenEvent(0xF4000001, 0x2000, 0x2000, NULL);
-    D_8006A060 = OpenEvent(0xF0000011, 4, 0x2000, NULL);
-    D_8006A064 = OpenEvent(0xF0000011, 0x8000, 0x2000, NULL);
-    D_8006A068 = OpenEvent(0xF0000011, 0x100, 0x2000, NULL);
-    D_8006A06C = OpenEvent(0xF0000011, 0x2000, 0x2000, NULL);
+    CardHwEvent0 = OpenEvent(0xF4000001, 4, 0x2000, NULL);
+    CardHwEvent1 = OpenEvent(0xF4000001, 0x8000, 0x2000, NULL);
+    CardHwEvent2 = OpenEvent(0xF4000001, 0x100, 0x2000, NULL);
+    CardHwEvent3 = OpenEvent(0xF4000001, 0x2000, 0x2000, NULL);
+    CardSwEvent0 = OpenEvent(0xF0000011, 4, 0x2000, NULL);
+    CardSwEvent1 = OpenEvent(0xF0000011, 0x8000, 0x2000, NULL);
+    CardSwEvent2 = OpenEvent(0xF0000011, 0x100, 0x2000, NULL);
+    CardSwEvent3 = OpenEvent(0xF0000011, 0x2000, 0x2000, NULL);
     InitCARD(1);
     StartCARD();
     _bu_init();
     ExitCriticalSection();
-    EnableEvent(D_8006A050);
-    EnableEvent(D_8006A054);
-    EnableEvent(D_8006A058);
-    EnableEvent(D_8006A05C);
-    EnableEvent(D_8006A060);
-    EnableEvent(D_8006A064);
-    EnableEvent(D_8006A068);
-    EnableEvent(D_8006A06C);
+    EnableEvent(CardHwEvent0);
+    EnableEvent(CardHwEvent1);
+    EnableEvent(CardHwEvent2);
+    EnableEvent(CardHwEvent3);
+    EnableEvent(CardSwEvent0);
+    EnableEvent(CardSwEvent1);
+    EnableEvent(CardSwEvent2);
+    EnableEvent(CardSwEvent3);
 }
 
 /* Draws a shadow quad under the object `o` (ground height from GetMessageVerticalOffset): the effect DrawPerspectiveSprite with the
@@ -554,7 +554,7 @@ void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 
             if (mat == NULL) {
                 mat = DefaultCameraMatrix;
             }
-            if (D_8006A098 + 0xA8 < D_8006A09C) {
+            if (PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd) {
                 PushMatrix();
                 ApplyMatrixLV(DefaultCameraMatrix, &in, &off);
                 if (off.z > 0) {
@@ -572,9 +572,9 @@ void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 
                     GTE_SET_ROT(&m);
                     TransMatrix(&m, &off);
                     SetTransMatrix(&m);
-                    p = (PolyFT4 *)D_8006A098;
-                    D_80069FC8++;
-                    D_8006A098 += 0x28;
+                    p = (PolyFT4 *)PrimitiveBufferCursor;
+                    PrimitiveCount++;
+                    PrimitiveBufferCursor += 0x28;
                     depth = RotTransPers4(&SpriteCorners[0], &SpriteCorners[4], &SpriteCorners[12], &SpriteCorners[8],
                                           (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x3, (s32 *)&p->x2, &prio, &flag);
                     if (depth > 0x64) {
@@ -600,7 +600,7 @@ void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 
     return out;
 }
 
-extern u8 D_80061BFC[];                                  /* the matrix the sprite's rotation is multiplied into */
+extern u8 ViewMatrix[];                                  /* the matrix the sprite's rotation is multiplied into */
 
 /* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so RotTransPers4 and the rotation set-up cannot run there);
  * written from the asm.
@@ -617,7 +617,7 @@ void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u
     s32 prio, flag;
     int hw, hh;
 
-    if (D_8006A098 + 0xA8 < D_8006A09C) {
+    if (PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd) {
         trans[0] = 0;
         trans[1] = 0;
         trans[2] = (s16)z;
@@ -637,13 +637,13 @@ void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u
         SpriteCorners[6] = 0;
         SpriteCorners[10] = 0;
         SpriteCorners[14] = 0;
-        MulMatrix2(D_80061BFC, &m);
+        MulMatrix2(ViewMatrix, &m);
         GTE_SET_ROT(&m);
         TransMatrix(&m, trans);
         SetTransMatrix(&m);
-        p = (PolyFT4 *)D_8006A098;
-        D_80069FC8++;
-        D_8006A098 += 0x28;
+        p = (PolyFT4 *)PrimitiveBufferCursor;
+        PrimitiveCount++;
+        PrimitiveBufferCursor += 0x28;
         RotTransPers4(&SpriteCorners[0], &SpriteCorners[4], &SpriteCorners[12], &SpriteCorners[8],
                       (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x3, (s32 *)&p->x2, &prio, &flag);
         FT4_RGB(p, rgb);

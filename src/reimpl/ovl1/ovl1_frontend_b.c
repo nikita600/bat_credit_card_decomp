@@ -9,12 +9,12 @@ void ShutdownFrontEnd(void)
     DisableStickAsDpad();
     InitPadPorts(0);
     ReleaseSceneModels(0xFE);
-    ReleaseModelsFromGeneration(D_800974C2);
+    ReleaseModelsFromGeneration(FrontendModelGeneration);
     FreeLevelSfxBank();
     if (DeviceOps != 0) {
         DeviceOps->close();
         D_80062348 = 0;
-        UnloadAsset((AssetEntry *)D_80062340);
+        UnloadAsset((AssetEntry *)DeviceOpsAsset);
     }
     LoadAllTextureSlots();
     FreeDisplayBuffers();
@@ -24,7 +24,7 @@ void ShutdownFrontEnd(void)
     FreeMessageSlotsFromGeneration(D_80096EE8);
     UnloadFrontEndImages();
     FreeAllPooledSlots();
-    FreeAgedBlocks(D_800974B0);
+    FreeAgedBlocks(FrontendBlockMark);
     MergeFreeBlocks();
 }
 
@@ -40,16 +40,16 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
     if (size != 0) {
         buf = AllocMemory(size);
         if (LoadSubFile(entry, buf, subA) != 0) {
-            CORE_FAIL(D_8008CE88, 0x7CB);
+            CORE_FAIL(FrontendSourceName, 0x7CB);
         }
-        ParseIffFile(buf, (const IffChunkDef *)D_800242E0, 0);
+        ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
         FreeMemory(buf);
     }
     size = GetSubFileSize((u32)entry, subB);
     if (size != 0) {
         buf = AllocMemory(size);
         if (LoadSubFile(entry, buf, subB) != 0) {
-            CORE_FAIL(D_8008CE88, 0x7DD);
+            CORE_FAIL(FrontendSourceName, 0x7DD);
         }
         ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
         FreeMemory(buf);
@@ -80,7 +80,7 @@ void UpdateScreenDispatcher(void)
 {
     UpdatePadPorts();
     D_80096578++;
-    if (D_80082B46[0] == 0xFFFF) {
+    if (PadHeldState[0] == 0xFFFF) {
         if ((s16)D_80096578 >= 0x385) {
             D_80096578 = 0;
             D_80069D80++;
@@ -117,7 +117,7 @@ void UpdateScreenDispatcher(void)
     case 7:
         GameStateU = 0xC;
         SelectedEntry = 0;
-        D_80069D84 = D_8006A078;
+        PendingSelection = SavedSelection;
         SelectPadLayout(0);
         break;
     case 8:
@@ -146,13 +146,13 @@ void UpdateScreenDispatcher(void)
         GameStateU = 0xD;
         break;
     default:
-        CORE_FAIL(D_8008CE88, 0x926);
+        CORE_FAIL(FrontendSourceName, 0x926);
     }
 }
 
 // 0x8008EEDC
-/* Per frame drawing of the front end backdrop (while D_80096ECC is set): optionally rotate the two palettes (D_800965BC / D0 by 1 and 2
- * colours) when D_80096ECE is set, link the two full screen backdrop quads D_80096988 / D_800969B8 into the last two ordering table
+/* Per frame drawing of the front end backdrop (while D_80096ECC is set): optionally rotate the two palettes (BackdropPaletteA / D0 by 1 and 2
+ * colours) when D_80096ECE is set, link the two full screen backdrop quads BackdropPrimA / BackdropPrimB into the last two ordering table
  * slots, and, when the screen is shown (D_80096ED0) and not hidden (D_80096ED2 == 0), draw the two orbiting sprites (positions from
  * the sine table, moving by 0x28 / 0x32 and 0x37 / -0x23 per frame) in semi transparent mode, then the title text and the scroll
  * marker. */
@@ -167,11 +167,11 @@ void DrawFrontEndBackdrop(void)
         return;
     }
     if (D_80096ECE != 0) {
-        RotatePalette(D_800965BC, 1);
-        RotatePalette(D_800965D0, 2);
+        RotatePalette(BackdropPaletteA, 1);
+        RotatePalette(BackdropPaletteB, 2);
     }
-    OVL1_PRIM_LINK_AT((u32 *)D_800969B8, 0x3FE);
-    OVL1_PRIM_LINK_AT((u32 *)D_80096988, 0x3FF);
+    OVL1_PRIM_LINK_AT((u32 *)BackdropPrimB, 0x3FE);
+    OVL1_PRIM_LINK_AT((u32 *)BackdropPrimA, 0x3FF);
     D_80096ECC = 0;
     if (D_80096ED0 == 0) {
         return;
@@ -201,22 +201,22 @@ void DrawFrontEndBackdrop(void)
         ((u8 *)out)[7] |= 2;
     }
     DrawText(0xFF, 0x40, 0xDA, D_8008CF0C);
-    DrawFlatSprite(&out, 0x62, 0x1E, tex + 0x110, D_80069DEC, (s16)D_80096454);
+    DrawFlatSprite(&out, 0x62, 0x1E, tex + 0x110, WhiteRgb, (s16)D_80096454);
 }
 
 // 0x8008F244
-/* Per frame update of the front end: advance the two wobble phases (D_800966C4 += 0x30, D_800966C0 += 0x40) and derive the light point
+/* Per frame update of the front end: advance the two wobble phases (WobblePhaseB += 0x30, WobblePhaseA += 0x40) and derive the light point
  * D_80096ED8 / DA / DC from the sine table, then run the screen selected by CurrentScreen: 0 = start screen (enters the language / card
  * list, depending on EnabledItemCount and D_80069D88), 2 / 3 / 9 / 10 / 12 = menu lists (UpdateMenuListScreens with their tables), 4 = scroll
  * animation, 11 = carousel, 13 = card status, 8 = backdrop only, 14 = nothing, others = leave (DrawTitleTextTwice, state 0xE).
  * Fatal error for a state >= 0x10. */
 void UpdateFrontEnd(void)
 {
-    D_800966C4 += 0x30;
-    D_80096EDA = ((s16)SineTable[D_800966C4 & 0xFFF] >> 5) + 0x80;
-    D_800966C0 += 0x40;
+    WobblePhaseB += 0x30;
+    D_80096EDA = ((s16)SineTable[WobblePhaseB & 0xFFF] >> 5) + 0x80;
+    WobblePhaseA += 0x40;
     D_80096EDC = D_80096454 - 0x8C;
-    D_80096ED8 = (s16)SineTable[D_800966C0 & 0xFFF] >> 4;
+    D_80096ED8 = (s16)SineTable[WobblePhaseA & 0xFFF] >> 4;
     switch (CurrentScreen) {
     case 0:
         D_80096ECE = 1;
@@ -229,7 +229,7 @@ void UpdateFrontEnd(void)
             OptionsList = 7;
             D_80096418 = (u32)D_800963C4;
             BuildScreenMenu(D_80069D88 != 0 ? 2 : 0xB);
-            D_8009645C = 0;
+            CarouselIndex = 0;
             D_80069D88 = 1;
         }
         break;
@@ -281,7 +281,7 @@ void UpdateFrontEnd(void)
         CurrentScreen = 0xE;
         break;
     default:
-        CORE_FAIL(D_8008CE88, 0xA57);
+        CORE_FAIL(FrontendSourceName, 0xA57);
     }
 }
 
@@ -340,19 +340,19 @@ int WrapDeviceText(int a)
 }
 
 // 0x8008F688
-/* Move the menu selection CurrentMenuEntry with the two direction buttons (masks D_80082B84 = previous, D_80082B86 = next) while the screen
+/* Move the menu selection CurrentMenuEntry with the two direction buttons (masks PadMaskPrevious = previous, PadMaskNext = next) while the screen
  * is in state 0..2: plays sound 0x56 and wraps between `lo` and `hi`. */
 void MoveMenuSelection(int lo, int hi)
 {
     if (ScreenState < 2 || (s16)ScreenState == 2) {
-        if ((D_80082B84 & PadButtons[0]) == 0) {
+        if ((PadMaskPrevious & PadButtons[0]) == 0) {
             PlaySoundFlat(0x56);
             CurrentMenuEntry--;
             if ((s16)CurrentMenuEntry < (s16)lo) {
                 CurrentMenuEntry = hi;
             }
         }
-        if ((D_80082B86 & PadButtons[0]) == 0) {
+        if ((PadMaskNext & PadButtons[0]) == 0) {
             PlaySoundFlat(0x56);
             CurrentMenuEntry++;
             if ((s16)hi < (s16)CurrentMenuEntry) {
@@ -421,7 +421,7 @@ void EnterMemoryCardScreen(void)
 }
 
 // 0x8008F98C
-/* Screen 10 (load from a memory card): move the selection (0..2), refresh the card present flags D_80096F06 / D_80096F1E from
+/* Screen 10 (load from a memory card): move the selection (0..2), refresh the card present flags CardPresentFlag0 / CardPresentFlag1 from
  * CardPresenceBits (set when the port has NO card), go back to the main menu when no card is present at all or the back button is
  * pressed (selection 2); on a select button read the card of the selected port (0 or 1) through the device, run the result through
  * WrapDeviceText and open the next screen (9 when the card gave nothing). */
@@ -437,8 +437,8 @@ void LoadFromCardScreen(void)
     if (CardPresenceBits == 0) {
         OpenSubMenu(2);
     }
-    D_80096F06 = (CardPresenceBits ^ 1) & 1;
-    D_80096F1E = ((CardPresenceBits >> 1) ^ 1) & 1;
+    CardPresentFlag0 = (CardPresenceBits ^ 1) & 1;
+    CardPresentFlag1 = ((CardPresenceBits >> 1) ^ 1) & 1;
     if ((D_80082B7C & PadButtons[0]) == 0) {
         CurrentMenuEntry = 2;
         OpenSubMenu(2);
@@ -496,18 +496,18 @@ void SaveToCardScreen(void)
 }
 
 // 0x8008FD48
-/* Change the value *value with the two direction buttons (D_80082B88 = down by `step` but not below 0, D_80082B8A = up by `step`
+/* Change the value *value with the two direction buttons (PadMaskDown = down by `step` but not below 0, PadMaskUp = up by `step`
  * but not above `max`), mirror it into D_800974B6 and play sound 0x56 when it changed. Returns 1 when a button was pressed. */
 int AdjustValueWithButtons(u16 *value, int step, int max)
 {
     int cur = *value;
     int v;
 
-    if ((D_80082B88 & PadButtons[0]) == 0) {
+    if ((PadMaskDown & PadButtons[0]) == 0) {
         v = cur - (u16)step >= 0 ? cur - step : 0;
         *value = v;
         D_800974B6 = v;
-    } else if ((D_80082B8A & PadButtons[0]) == 0) {
+    } else if ((PadMaskUp & PadButtons[0]) == 0) {
         v = cur + (u16)step;
         if (v >= (u16)max) {
             v = (u16)max;
@@ -526,7 +526,7 @@ int AdjustValueWithButtons(u16 *value, int step, int max)
 // 0x8008FE0C
 /* Settings screen (options list OptionsList entries): move the selection (MoveMenuSelection), in the adjust state 5 change the value of
  * the selected entry with the direction buttons (0 = music volume, 1 = sound volume, 3 = a 0..0xFF value; each step plays / stores
- * through the sound functions and sets a changed bit in D_80069D82); a select button then acts on the entry: 0 / 1 / 3 open or
+ * through the sound functions and sets a changed bit in OptionsChangedBits); a select button then acts on the entry: 0 / 1 / 3 open or
  * confirm the value (state 4 / 7 with the text of the entry and the start value for the slider D_800974B4 / B6), 2 = back to
  * the main options (OpenSubMenu(4)), 4 = run the movie (credits) with the screen rebuilt afterwards, 5 = leave, others = back;
  * the back button always leaves to the previous screen. */
@@ -546,20 +546,20 @@ void SettingsScreen(void)
                 v = GetMasterVolumeSetting();
                 if ((u16)AdjustValueWithButtons(&v, 0x100, 0x1000) != 0) {
                     SetChannelVolumeScale(v);
-                    D_80069D82 |= 8;
+                    OptionsChangedBits |= 8;
                     PlaySoundFlat(0x56);
                 }
             } else if (sel == 0) {
                 v = GetMusicVolume();
                 if ((u16)AdjustValueWithButtons(&v, 0x100, 0x1000) != 0) {
                     SetMusicVolume(v);
-                    D_80069D82 |= 4;
+                    OptionsChangedBits |= 4;
                 }
             } else if (sel == 3) {
                 v = GetColourScale();
                 if ((u16)AdjustValueWithButtons(&v, 0xF, 0xFF) != 0) {
                     SetColourScale((u8)v);
-                    D_80069D82 |= 2;
+                    OptionsChangedBits |= 2;
                     ReuploadTexturePalettes(7);
                     ReuploadTexturePalettes(8);
                 }
@@ -651,7 +651,7 @@ void SettingsScreen(void)
 // 0x80090318
 /* Debug cursor: a button toggles the cursor on / off (DebugCursorEnabled); while on, the d-pad moves it over the 320 x 240 screen
  * (DebugCursorX = x, DebugCursorY = y, wrapping at the edges; step 0x10 / 8 / 1 depending on the held modifier buttons) and two more
- * buttons change the value ScrollMinPosition by an accelerating step (D_800966D0 doubles every 16th repeat, reset to 1 on release). */
+ * buttons change the value ScrollMinPosition by an accelerating step (ScrollStepAcceleration doubles every 16th repeat, reset to 1 on release). */
 void UpdateDebugCursor(void)
 {
     int step;
@@ -692,21 +692,21 @@ void UpdateDebugCursor(void)
         }
     }
     if ((D_80082C5A & D_80082C2A) == 0) {
-        u16 old = D_800966D0;
+        u16 old = ScrollStepAcceleration;
         ScrollMinPosition += old;
         D_800966D2++;
         if ((D_800966D2 & 0xF) == 0xF) {
-            D_800966D0 = old * 2;
+            ScrollStepAcceleration = old * 2;
         }
     } else if ((D_80082C5E & D_80082C2A) == 0) {
-        u16 old = D_800966D0;
+        u16 old = ScrollStepAcceleration;
         ScrollMinPosition -= old;
         D_800966D2++;
         if ((D_800966D2 & 0xF) == 0xF) {
-            D_800966D0 = old * 2;
+            ScrollStepAcceleration = old * 2;
         }
     } else {
-        D_800966D0 = 1;
+        ScrollStepAcceleration = 1;
         D_800966D2 = 0;
     }
 }
@@ -754,19 +754,19 @@ void DrawDebugCursor(void)
 }
 
 // 0x800907A0
-/* Reset the menu cursor state (MenuCursorState = 1, DpadDirection = 0) and remember the saved selection D_8006A078. */
+/* Reset the menu cursor state (MenuCursorState = 1, DpadDirection = 0) and remember the saved selection SavedSelection. */
 void ResetMenuCursor(void)
 {
     DpadDirection = 0;
     MenuCursorState = 1;
-    SelectedEntry = D_8006A078;
+    SelectedEntry = SavedSelection;
 }
 
 // 0x800907CC
 /* Decode the controller d-pad into a direction: 1 = up, 2 = left, 3 = right, 4 = down, 0 = none. */
 int DecodeDpadDirection(void)
 {
-    switch (~D_80082B46[0] & 0xF00) {
+    switch (~PadHeldState[0] & 0xF00) {
     case 0x200:
         return 4;
     case 0x100:
@@ -783,7 +783,7 @@ int DecodeDpadDirection(void)
 // 0x80090838
 /* Screen 4 (options): in the idle state (MenuCursorState == 0) read the d-pad direction (DpadDirection) and step the selected entry
  * SelectedEntry through the six entries 0..5 with the two shoulder buttons (wrapping, click sound 0x56, state 3 = moving); run the debug
- * cursor; a confirm button (D_80082B8E, optionally saved through SelectPadLayout with the entry number and flag bit 0 of D_80069D82)
+ * cursor; a confirm button (D_80082B8E, optionally saved through SelectPadLayout with the entry number and flag bit 0 of OptionsChangedBits)
  * or the other confirm / back buttons leave with state 6. State 7 returns to the main menu list (BuildScreenMenu(3)). */
 void OptionsScreen(void)
 {
@@ -803,14 +803,14 @@ void OptionsScreen(void)
         return;
     }
     DpadDirection = DecodeDpadDirection();
-    if ((D_80082B88 & PadButtons[0]) == 0) {
+    if ((PadMaskDown & PadButtons[0]) == 0) {
         D_80096EE5 = SelectedEntry - 1;
         if ((s8)D_80096EE5 < 0) {
             D_80096EE5 = 5;
         }
         PlaySoundFlat(0x56);
         MenuCursorState = 3;
-    } else if ((D_80082B8A & PadButtons[0]) == 0) {
+    } else if ((PadMaskUp & PadButtons[0]) == 0) {
         D_80096EE5 = SelectedEntry + 1;
         if ((s8)D_80096EE5 == 6) {
             D_80096EE5 = 0;
@@ -823,7 +823,7 @@ void OptionsScreen(void)
         PlaySoundFlat(0x56);
         if ((D_80082B8E & PadButtons[0]) == 0) {
             SelectPadLayout((u16)(s8)SelectedEntry);
-            D_80069D82 |= 1;
+            OptionsChangedBits |= 1;
         }
         MenuCursorState = 6;
     }
@@ -831,7 +831,7 @@ void OptionsScreen(void)
 
 // 0x80090A3C
 /* Draw the selection marker model (id 0x136, 64 units) at screen position (x, y) with depth z: rotation of -0x400 around x and
- * angle / 2 around z, colour taken from the table D_800965F0 by the saved selection SelectedEntry. */
+ * angle / 2 around z, colour taken from the table SelectionColours by the saved selection SelectedEntry. */
 void DrawSelectionMarker(int x, int y, int z, int angle)
 {
     s16 rot[3];
@@ -844,7 +844,7 @@ void DrawSelectionMarker(int x, int y, int z, int angle)
     mat.t[0] = 0;
     mat.t[1] = 0;
     mat.t[2] = z;
-    DrawModelAtScreenPos((s16)x, (s16)y, 0x136, &mat, (u8 *)&D_800965F0[(s8)SelectedEntry], 0x40);
+    DrawModelAtScreenPos((s16)x, (s16)y, 0x136, &mat, (u8 *)&SelectionColours[(s8)SelectedEntry], 0x40);
 }
 
 // 0x80090AF4
@@ -886,9 +886,9 @@ void DrawMenuShade(int unused0, int unused1, const Rect *box, int shadow)
     SetTile(tile);
     tile->code |= 2;
     OVL1_PRIM_LINK_AT(tile, 3);
-    mode = (u32 *)D_8006A098;
-    D_8006A098 += 0xC;
-    D_80069FC8++;
+    mode = (u32 *)PrimitiveBufferCursor;
+    PrimitiveBufferCursor += 0xC;
+    PrimitiveCount++;
     SetDrawMode(mode, 0, 1, tpage, 0);
     OVL1_PRIM_LINK_AT(mode, 3);
 }
@@ -989,12 +989,12 @@ void DrawOptionsScreen(int draw, int progress)
         switch (DpadDirection) {
         case 1:
         case 2:
-            text = (const char *)D_80071DB8[MenuTextIdRows[DpadDirection * 16 + i]];
+            text = (const char *)TextStrings[MenuTextIdRows[DpadDirection * 16 + i]];
             break;
         default:
             for (k = 0; (s16)k < 16; k++) {
                 if ((s16)i == D_80024880[(s8)SelectedEntry * 16 + k]) {
-                    text = (const char *)D_80071DB8[MenuTextIdRows[DpadDirection * 16 + k]];
+                    text = (const char *)TextStrings[MenuTextIdRows[DpadDirection * 16 + k]];
                     break;
                 }
             }
@@ -1046,12 +1046,12 @@ void DrawScrollBarMarker(int pos)
     PolyFT4 *prim;
     u8 *tex = GetTextureOffset(8);
 
-    DrawFlatSprite(&prim, 0x62, y, tex + 0x110, D_80069DEC, D_80096454);
+    DrawFlatSprite(&prim, 0x62, y, tex + 0x110, WhiteRgb, D_80096454);
 }
 
 // 0x800914B4
 /* Per frame update of the options / credits scroll animation (state MenuCursorState): the marker model (DrawSelectionMarker) and the scroll bar
- * (DrawScrollBarMarker) move between the positions ScrollMinPosition and 0xCE4 in steps of 0xE6 (D_80096958 = current position):
+ * (DrawScrollBarMarker) move between the positions ScrollMinPosition and 0xCE4 in steps of 0xE6 (ScrollBarPosition = current position):
  * 0 = idle (draws the page with DrawOptionsScreen(1, 0)), 1 = start moving down, 2 = moving down (back to idle at the top),
  * 3 = start moving up (state 5 follows), 5 = moving up with a rotating marker, 4 = moving back, 6 = moving to the end,
  * 7 = finished. Always ends with the debug cursor drawing (DrawDebugCursor). */
@@ -1063,27 +1063,27 @@ void UpdateScrollAnimation(void)
     case 1:
         MenuCursorState = 2;
         D_80096ED0 = 0;
-        D_80096958 = 0xCE4;
+        ScrollBarPosition = 0xCE4;
         DrawScrollBarMarker(0xCE4);
         break;
     case 2:
-        D_80096958 -= 0xE6;
+        ScrollBarPosition -= 0xE6;
         base = (s16)ScrollMinPosition;
-        if (!(base < (s16)D_80096958)) {
+        if (!(base < (s16)ScrollBarPosition)) {
             MenuCursorState = 0;
-            D_80096958 = base;
+            ScrollBarPosition = base;
         }
-        DrawSelectionMarker(0xA0, 0x8C, (s16)D_80096958, 0);
-        DrawScrollBarMarker((s16)D_80096958);
+        DrawSelectionMarker(0xA0, 0x8C, (s16)ScrollBarPosition, 0);
+        DrawScrollBarMarker((s16)ScrollBarPosition);
         break;
     case 6:
-        D_80096958 += 0xE6;
-        if ((s16)D_80096958 >= 0xCE4) {
+        ScrollBarPosition += 0xE6;
+        if ((s16)ScrollBarPosition >= 0xCE4) {
             MenuCursorState = 7;
-            D_80096958 = 0xCE4;
+            ScrollBarPosition = 0xCE4;
         }
-        DrawSelectionMarker(0xA0, 0x8C, (s16)D_80096958, 0);
-        DrawScrollBarMarker((s16)D_80096958);
+        DrawSelectionMarker(0xA0, 0x8C, (s16)ScrollBarPosition, 0);
+        DrawScrollBarMarker((s16)ScrollBarPosition);
         break;
     case 0:
         DrawSelectionMarker(0xA0, 0x8C, (s16)ScrollMinPosition, 0);
@@ -1091,30 +1091,30 @@ void UpdateScrollAnimation(void)
         break;
     case 3:
         MenuCursorState = 5;
-        D_80096958 = ScrollMinPosition;
+        ScrollBarPosition = ScrollMinPosition;
         /* fall through */
     case 5:
-        D_80096958 += 0xE6;
-        if ((s16)D_80096958 >= 0xCE4) {
-            D_80096958 = 0xCE4;
+        ScrollBarPosition += 0xE6;
+        if ((s16)ScrollBarPosition >= 0xCE4) {
+            ScrollBarPosition = 0xCE4;
             MenuCursorState = 4;
             SelectedEntry = D_80096EE5;
         }
         base = (s16)ScrollMinPosition;
-        q = (s16)((((s16)D_80096958 - base) << 12) / (0xCE4 - base));
-        DrawSelectionMarker(0xA0, 0x8C, (s16)D_80096958, q);
+        q = (s16)((((s16)ScrollBarPosition - base) << 12) / (0xCE4 - base));
+        DrawSelectionMarker(0xA0, 0x8C, (s16)ScrollBarPosition, q);
         DrawOptionsScreen(0, q);
         break;
     case 4:
-        D_80096958 -= 0xE6;
+        ScrollBarPosition -= 0xE6;
         base = (s16)ScrollMinPosition;
-        if (!(base < (s16)D_80096958)) {
+        if (!(base < (s16)ScrollBarPosition)) {
             MenuCursorState = 0;
-            D_80096958 = base;
+            ScrollBarPosition = base;
         }
         base = (s16)ScrollMinPosition;
-        q = (((s16)D_80096958 - base) << 12) / (0xCE4 - base);
-        DrawSelectionMarker(0xA0, 0x8C, (s16)D_80096958, (s16)(0x2000 - q));
+        q = (((s16)ScrollBarPosition - base) << 12) / (0xCE4 - base);
+        DrawSelectionMarker(0xA0, 0x8C, (s16)ScrollBarPosition, (s16)(0x2000 - q));
         DrawOptionsScreen(0, (s16)q);
         break;
     default:
@@ -1135,7 +1135,7 @@ void LeaveScreenOnBack(void)
 }
 
 // 0x80091810
-/* Input handling of the carousel screen: in states 1..3 the two shoulder-type buttons (masks D_80082B88 / D_80082B8A) start turning
+/* Input handling of the carousel screen: in states 1..3 the two shoulder-type buttons (masks PadMaskDown / PadMaskUp) start turning
  * the carousel (state 1 / 2, click sound 0x56); in state 3 (idle) the 'back' button (D_80082B7C) leaves with state 5, and the
  * 'select' buttons (D_80082B7E / D_80082B8E) confirm the front item: sound 0x56, state 5, SetCurrentMessageId with the item number and
  * StartMusicByFlags(0x4000). */
@@ -1145,11 +1145,11 @@ void CarouselInput(void)
 
     D_80096578 = 0;
     if (state < 4 && state != 0) {
-        if ((D_80082B88 & PadButtons[0]) == 0) {
+        if ((PadMaskDown & PadButtons[0]) == 0) {
             CarouselDirection = 1;
             PlaySoundFlat(0x56);
         }
-        if ((D_80082B8A & PadButtons[0]) == 0) {
+        if ((PadMaskUp & PadButtons[0]) == 0) {
             CarouselDirection = 2;
             PlaySoundFlat(0x56);
         }
@@ -1166,7 +1166,7 @@ void CarouselInput(void)
     }
     PlaySoundFlat(0x56);
     CarouselDirection = 5;
-    SetCurrentMessageId((u16)ItemOrder[(s16)D_8009645C]);
+    SetCurrentMessageId((u16)ItemOrder[(s16)CarouselIndex]);
     StartMusicByFlags(0x4000);
 }
 
@@ -1199,10 +1199,10 @@ void EndFrontEndFrame(void)
         }
     }
     ob = (OtBuf *)DrawingBuffer->slots[4];
-    D_8006A098 = ob->f0C;
+    PrimitiveBufferCursor = ob->f0C;
     CurrentOrderingTable = (u32)ob->ot;
     D_8006A094 = 4;
-    D_8006A09C = ob->f10;
+    PrimitiveBufferEnd = ob->f10;
 }
 
 // 0x80091AE0
@@ -1419,7 +1419,7 @@ int SlideMenuEntryIn(int i)
 /* Animate entry i of a menu list while it flies out (screen state 2): spin its angle by 0x100 per frame until it reaches 0xC00 and
  * draw its sprite (DrawSprite3D) shrinking while it turns (the scale follows the angle); once the angle is 0xC00 let it drift
  * down by a twelfth of the list spacing per frame, scaling its horizontal offset, and finally draw it one last time in the
- * highlighted colour (D_8008CFDC). Returns 1 when the entry has finished, 0 while it moves. Fatal error in any other state. */
+ * highlighted colour (HighlightColour). Returns 1 when the entry has finished, 0 while it moves. Fatal error in any other state. */
 int FlyOutMenuEntry(int i)
 {
     int rest = 1;
@@ -1430,7 +1430,7 @@ int FlyOutMenuEntry(int i)
     u8 colour[4];
 
     if (ScreenState != 2) {
-        CORE_FAIL(D_8008CE88, 0x1154);
+        CORE_FAIL(FrontendSourceName, 0x1154);
     }
     tex = (u8 *)GetTextureOffset(8);
     cur = &MenuCursors[i];
@@ -1445,7 +1445,7 @@ int FlyOutMenuEntry(int i)
         if (step < 0) {
             step = a - 0x701;
         }
-        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, D_80069DEC, (int)((u32)(step >> 8) << 26) >> 16, 0);
+        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, WhiteRgb, (int)((u32)(step >> 8) << 26) >> 16, 0);
         return rest;
     }
     d = (s16)D_80096454 / 12;
@@ -1455,13 +1455,13 @@ int FlyOutMenuEntry(int i)
         if (q != 0) {
             cur->f08 = (s16)cur->f08 - (s16)cur->f08 / q;
         }
-        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, D_80069DEC, ONE, 0);
+        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, WhiteRgb, ONE, 0);
         return 0;
     }
-    colour[0] = D_8008CFDC[0];
-    colour[1] = D_8008CFDC[1];
-    colour[2] = D_8008CFDC[2];
-    colour[3] = D_8008CFDC[3];
+    colour[0] = HighlightColour[0];
+    colour[1] = HighlightColour[1];
+    colour[2] = HighlightColour[2];
+    colour[3] = HighlightColour[3];
     cur->f0A = 0;
     cur->f08 = 0;
     DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, colour, ONE / 2, 1);
@@ -1589,7 +1589,7 @@ void AttachPendingText(void)
 
     MenuCursors[CurrentMenuEntry].angle = 0x400;
     if (PendingText == 0) {
-        CORE_FAIL(D_8008CE88, 0x1272);
+        CORE_FAIL(FrontendSourceName, 0x1272);
     }
     text = PendingText;
     MenuCursors[CurrentMenuEntry].text = text;
@@ -1642,9 +1642,9 @@ void UpdateMenuListScreens(int unused, int count, int flag)
             break;
         }
         CurrentMenuEntryText = i;
-        D_8006A088 = SetSp(0x1F8003F8);
+        SavedStackPointer = SetSp(0x1F8003F8);
         DrawMenuEntryText();
-        SetSp(D_8006A088);
+        SetSp(SavedStackPointer);
     }
     if ((u16)done != 0) {
         switch (ScreenState) {
@@ -1692,7 +1692,7 @@ void OpenSubMenu(int a)
 // 0x80093088
 /* Build the menu of screen `screen`: find its entry in the screen table ScreenTable (an unknown id just clears ScreenState and returns), then
  * for every item create the cursor record MenuCursors[i] (text pointer, text length, start position and angle), the text coming from the
- * language table D_80071DB8, from D_80096BB0 or, for ids 0..6 with bit 15 set, from the device (DeviceOps->getText). */
+ * language table TextStrings, from LanguageTextBuffer or, for ids 0..6 with bit 15 set, from the device (DeviceOps->getText). */
 void BuildScreenMenu(int screen)
 {
     int idx, i;
@@ -1724,10 +1724,10 @@ void BuildScreenMenu(int screen)
             if (id < 7) {
                 cur->text = DeviceOps->getText(id);
             } else {
-                cur->text = (char *)D_80096BB0 + id * 0x80;
+                cur->text = (char *)LanguageTextBuffer + id * 0x80;
             }
         } else {
-            cur->text = (char *)D_80071DB8[id];
+            cur->text = (char *)TextStrings[id];
         }
         text = cur->text;
         if (*text != 0) {

@@ -23,7 +23,7 @@ u8 GetPaletteCacheRow(u16 clut, u16 *pal)
     u16 i;
     if (idx == 0xFF) {
         if (PaletteCacheRows >= 4) {
-            CORE_FAIL(D_8008CE88, 0x143F);
+            CORE_FAIL(FrontendSourceName, 0x143F);
         }
         PaletteCache[PaletteCacheRows * 257] = clut;
         for (i = 0; i < 256; i++) {
@@ -77,7 +77,7 @@ void ResetItemOrder(void)
 }
 
 // 0x80093BEC
-/* Return the text pointer (D_80071DB8 table) of menu item i, translated through the local item order table ItemOrderTable. */
+/* Return the text pointer (TextStrings table) of menu item i, translated through the local item order table ItemOrderTable. */
 u32 GetMenuItemText(u16 i)
 {
     u16 tab[7];
@@ -88,7 +88,7 @@ u32 GetMenuItemText(u16 i)
     tab[4] = ItemOrderTable[4];
     tab[5] = ItemOrderTable[5];
     tab[6] = ItemOrderTable[6];
-    return D_80071DB8[tab[i]];
+    return TextStrings[tab[i]];
 }
 
 // 0x80093C64
@@ -146,7 +146,7 @@ void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 fla
         u32 str;
         for (s = 0; s < 7; s++) {
             if (ItemOrder[s] == a1) {
-                D_8009645C = s;
+                CarouselIndex = s;
             }
         }
         str = GetMenuItemText(a1);
@@ -176,7 +176,7 @@ void PlaceCarouselItem(int unused, u16 a1, int a2, int a3)
 }
 
 // 0x80094080
-/* Carousel scrolling: from the current scroll position a0 and the requested step a1 find the item that will be at the front and return the (negated) distance to snap to; stores the new front item in D_8009645C. */
+/* Carousel scrolling: from the current scroll position a0 and the requested step a1 find the item that will be at the front and return the (negated) distance to snap to; stores the new front item in CarouselIndex. */
 s16 GetCarouselSnapDistance(int a0, int a1)
 {
     int step = ONE / EnabledItemCount;
@@ -192,7 +192,7 @@ s16 GetCarouselSnapDistance(int a0, int a1)
     }
     if (r1 == 0) {
         pick = ((s16)q1 < EnabledItemCount) ? q1 : 0;
-        D_8009645C = pick;
+        CarouselIndex = pick;
         return ang;
     }
     s0 = (s16)q0;
@@ -211,7 +211,7 @@ s16 GetCarouselSnapDistance(int a0, int a1)
         v = GetAngleDifference(ang, (s16)(s1 * (ONE / EnabledItemCount)));
     }
     pick = ((s16)s5 < (s16)v) ? q0 : q1;
-    D_8009645C = pick;
+    CarouselIndex = pick;
     return (s16)pick * (ONE / EnabledItemCount);
 }
 
@@ -253,7 +253,7 @@ void CarouselStateMachine(void)
         if (EnabledItemCount > 0) {
             do {
                 if (r == ItemOrder[i]) {
-                    D_800966F4 = (EnabledItemCount - i) << 8;
+                    CarouselPosition = (EnabledItemCount - i) << 8;
                 }
                 i++;
             } while (i < EnabledItemCount);
@@ -265,7 +265,7 @@ void CarouselStateMachine(void)
         if (D_800966F6 + 0xB < 0xA0) {
             D_800966F6 = D_800966F6 + 0xB;
         } else {
-            D_8009645C = 0;
+            CarouselIndex = 0;
             D_800966F6 = 0xA0;
             CarouselDirection = 3;
         }
@@ -277,10 +277,10 @@ void CarouselStateMachine(void)
             CarouselDirection = 0;
         }
     } else if (CarouselDirection == 1 || CarouselDirection == 2) {
-        D_800966F4 = StepCarousel(D_800966F4);
+        CarouselPosition = StepCarousel(CarouselPosition);
     }
     i = 0;
-    s0 = D_800966F4;
+    s0 = CarouselPosition;
     if (EnabledItemCount > 0) {
         do {
             s0 = s0 % (EnabledItemCount << 8);
@@ -338,15 +338,15 @@ void CardStatusScreen(void)
             s1 = CardPresenceBits;
             CardPresenceBits = ((u16)DeviceOps->status(1) != 0) ? (s1 | 2) : s1;
             DisableFrameTimerEvent();
-            D_800966F8 = (u16)DeviceOps->read(0, D_80071DB8[0]);
-            D_800966FC = (u16)DeviceOps->read(1, D_80071DB8[0]);
+            CardReadResult0 = (u16)DeviceOps->read(0, TextStrings[0]);
+            CardReadResult1 = (u16)DeviceOps->read(1, TextStrings[0]);
             EnableFrameTimerEvent();
-            if ((CardPresenceBits & 1) && (D_800966F8 >= 2 || (D_800966F8 & 0x8000))) {
+            if ((CardPresenceBits & 1) && (CardReadResult0 >= 2 || (CardReadResult0 & 0x8000))) {
                 D_80069D86 = 1;
                 BuildScreenMenu(2);
                 return;
             }
-            if ((CardPresenceBits & 2) && (D_800966FC >= 2 || (D_800966FC & 0x8000))) {
+            if ((CardPresenceBits & 2) && (CardReadResult1 >= 2 || (CardReadResult1 & 0x8000))) {
                 D_80069D86 = 1;
                 BuildScreenMenu(2);
                 return;
@@ -365,12 +365,12 @@ void CardStatusScreen(void)
         }
         if (D_8009695C[0] == 1) {
             DisableFrameTimerEvent();
-            D_800966F8 = (u16)DeviceOps->read(0, D_80071DB8[0]);
+            CardReadResult0 = (u16)DeviceOps->read(0, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (D_8009695C[1] == 1) {
             DisableFrameTimerEvent();
-            D_800966FC = (u16)DeviceOps->read(1, D_80071DB8[0]);
+            CardReadResult1 = (u16)DeviceOps->read(1, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (D_8009695C[0] > 0) {
@@ -380,13 +380,13 @@ void CardStatusScreen(void)
             D_8009695C[1]--;
         }
         if (D_8009695C[0] == 0) {
-            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)D_80071DE4, (u16)D_800966F8);
+            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)D_80071DE4, (u16)CardReadResult0);
         } else {
             sprintf(buf, D_80071DEC, 1);
             DrawCentredText(0x91, buf);
         }
         if (D_8009695C[1] == 0) {
-            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)D_80071DE8, (u16)D_800966FC);
+            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)D_80071DE8, (u16)CardReadResult1);
         } else {
             sprintf(buf, D_80071DEC, 2);
             DrawCentredText(0x9B, buf);

@@ -39,7 +39,7 @@ void UpdateScreenTransition(void)
         slot = AllocFileSlot((FileCb)UpdateGradientEffect, -1);
         if (slot) {
             GradientEffectFlags |= 1;
-            InsertSlotAtFront(D_800D2AC4[0], slot);
+            InsertSlotAtFront(EffectSlotList[0], slot);
         }
     }
 
@@ -57,7 +57,7 @@ void UpdateScreenTransition(void)
             slot = AllocFileSlot((FileCb)UpdateScreenEffect, -1);
             if (slot) {
                 GradientEffectFlags |= 2;
-                InsertSlotAtFront(D_800D2AC4[0], slot);
+                InsertSlotAtFront(EffectSlotList[0], slot);
             }
         }
     }
@@ -72,12 +72,12 @@ void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1)
     case 1:
         ScreenZoom = 1;
         ZoomDirection = 1;
-        D_80062B50 = 0;
+        TransitionDelay = 0;
         break;
     case 2:
         ScreenZoom = 2000;
         ZoomDirection = -1;
-        D_80062B50 = 20;
+        TransitionDelay = 20;
         break;
     case 4:
         ScreenZoom = 0;
@@ -90,9 +90,9 @@ void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1)
     }
     TransitionStarted = 2;
     TransitionRunning = (u16)mode;
-    D_80069F38 = cb;
-    D_80062B40 = arg0;
-    D_80062B44 = arg1;
+    TransitionStartCallback = cb;
+    TransitionArg0 = arg0;
+    TransitionArg1 = arg1;
 }
 
 /* Draws `str` (font 0xFF) horizontally centred on the 320 pixel wide screen, at height `y`. */
@@ -140,9 +140,9 @@ void DrawBlueGradientFrame(void)
     EndFrame();
     UpdatePadPorts();
 
-    p = (u8 *)D_8006A098;
-    D_8006A098 += 0x24;
-    D_80069FC8++;
+    p = (u8 *)PrimitiveBufferCursor;
+    PrimitiveBufferCursor += 0x24;
+    PrimitiveCount++;
     p[0x06] = 0x6E;
     p[0x0E] = 0x82;
     p[0x16] = 0x14;
@@ -168,7 +168,7 @@ void DrawBlueGradientFrame(void)
 }
 
 /* Polls the controllers selected by `mask` (bit n = controller n) with argument 1 until one of them reports
- * non-zero; the idle hook D_80069F48 runs before each round. */
+ * non-zero; the idle hook IdleHook runs before each round. */
 // 0x8004B61C
 void WaitForControllers(u32 mask)
 {
@@ -180,12 +180,12 @@ void WaitForControllers(u32 mask)
     }
     do {
         r = 0;
-        if (D_80069F48) {
-            D_80069F48();
+        if (IdleHook) {
+            IdleHook();
         }
         for (i = 0; i < 4; i++) {
             if (r == 0 && (mask & (1 << i))) {
-                r = D_80062B64[i](1);
+                r = SoundControlFunctions[i](1);
             }
         }
     } while (r == 0);
@@ -202,8 +202,8 @@ u32 PollControllers(u32 mask, u32 wait)
     for (i = 0; i < 4; i++) {
         u32 bit = 1 << i;
 
-        if ((mask & bit) && D_80062B64[i]) {
-            if ((u16)D_80062B64[i](0) == 0) {
+        if ((mask & bit) && SoundControlFunctions[i]) {
+            if ((u16)SoundControlFunctions[i](0) == 0) {
                 ready |= bit;
             }
         }

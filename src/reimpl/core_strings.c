@@ -34,12 +34,12 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
 
     slot = FindFreeMessageSlot();
     if (slot == NULL) {
-        CORE_FAIL(D_800234A0, 0x20F);
+        CORE_FAIL(StringsSourceName, 0x20F);
     }
 
     buf = AllocMemory(size);
     if (buf == NULL) {
-        CORE_FAIL(D_800234A0, 0x214);
+        CORE_FAIL(StringsSourceName, 0x214);
     }
 
     saved = D_8006A084;

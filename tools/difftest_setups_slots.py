@@ -22,7 +22,7 @@ def _pools(ctx, used=None):
     """The eight free lists with random lengths and block sizes (entry 0 stays 0, entry 1 is the default size)."""
     rng = ctx.rng
     base = ctx.sym['FreeSlotLists']
-    ctx.w32(ctx.sym['D_8006A170'], rng.choice([0x3C, 0x3C, 0x3C, 0x40, 0]))
+    ctx.w32(ctx.sym['SlotHeaderSize'], rng.choice([0x3C, 0x3C, 0x3C, 0x40, 0]))
     n = rng.randrange(0, 4) if used is None else used
     sizes = [0, rng.choice(SIZES)] + [rng.choice(SIZES) if i < n + 2 else 0 for i in range(2, 8)]
     for i in range(8):
@@ -133,7 +133,7 @@ def list_run(ctx):
 
 def init_pools(ctx):
     _pools(ctx)
-    ctx.w32(ctx.sym['D_8006A170'], ctx.rng.getrandbits(32))
+    ctx.w32(ctx.sym['SlotHeaderSize'], ctx.rng.getrandbits(32))
 
 
 SETUPS = {

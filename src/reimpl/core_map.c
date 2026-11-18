@@ -20,12 +20,12 @@
  *  - include/game.h: move the declarations from the "local to core_map.c" section below into game.h
  *    (section "source/core/map.c") and delete them here. OpenMcdEntry is defined in core_mcdfile.c but not
  *    declared in game.h; FileIoHandler (core_fileio.c) neither.
- *    D_800236AC is the rodata string "source/core/map.c" (name stays as it is).
+ *    MapSourceName is the rodata string "source/core/map.c" (name stays as it is).
  */
 
 /* ---- local to core_map.c (move to game.h, see above) ---- */
-#define MAP_FAIL(line) CORE_FAIL(D_800236AC, line)
-extern char D_800236AC[];        /* "source/core/map.c" */
+#define MAP_FAIL(line) CORE_FAIL(MapSourceName, line)
+extern char MapSourceName[];        /* "source/core/map.c" */
 
 /* MapEntry, MapClutDst, MapCtx, MapUnit, MapObj and MAP_OBJ are in game.h (section "map objects and units"). */
 
@@ -38,9 +38,9 @@ typedef struct MapArg {
     MapCtx *ctx;                 /* 0x20 */
 } MapArg;
 
-extern u32 D_8007C754[];         /* [0]: size of the map buffer (outside gp range) */
-extern AssetEntry D_80061D64[];  /* level data file; its `buffer` word is D_80061D6C */
-extern IffChunkDef D_8006276C[]; /* chunk handlers of the level data file */
+extern u32 MapBufferSize[];         /* [0]: size of the map buffer (outside gp range) */
+extern AssetEntry LevelDataFile[];  /* level data file; its `buffer` word is D_80061D6C */
+extern IffChunkDef LevelDataChunkHandlers[]; /* chunk handlers of the level data file */
 extern u8 D_8007C718[];
 
 void CopyBytes(void *dst, const void *src, u32 size);
@@ -48,15 +48,15 @@ void CopyBytes(void *dst, const void *src, u32 size);
 /* Tail of the FileSlot request used by the map loaders (FileRequest only describes the first 0x20 bytes). */
 typedef struct MapFileReq {
     u8 pad0[0x30];
-    s32 f30;                     /* 0x30: bit number to mark as used in D_800D29A8, 0 = none */
+    s32 f30;                     /* 0x30: bit number to mark as used in MarkedBitSet, 0 = none */
     u32 f34;                     /* 0x34: map id (0..5), read as a halfword */
 } MapFileReq;
 
 extern u8 *LevelDataBase;           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
-extern u8 D_80069E1C;            /* id of the map that is loaded */
-extern s16 D_80069E1E;           /* bit number set in D_800D29A8 for it, -1 = none */
+extern u8 LoadedMapId;            /* id of the map that is loaded */
+extern s16 D_80069E1E;           /* bit number set in MarkedBitSet for it, -1 = none */
 extern s16 D_80069E20;           /* result of NextModelGeneration when it was loaded, -1 = none */
-extern u32 D_800D29A8[];         /* bit set, 32 per word (outside gp range) */
+extern u32 MarkedBitSet[];         /* bit set, 32 per word (outside gp range) */
 
 /* Slot of the map load callbacks (a FileSlot with the state word at 0x32 and the request at 0x38). */
 typedef struct MapLoadReq {
@@ -87,24 +87,24 @@ typedef struct MapLoadSlot {
     MapLoadReq *req;             /* 0x38 */
 } MapLoadSlot;
 
-extern u32 D_8007C758[];         /* [0]: size of the map data buffer */
-extern u8 D_800234E4[];          /* hex digit table */
-extern IffChunkDef D_80062794[]; /* chunk handlers of a map file */
+extern u32 MapDataBufferSize[];         /* [0]: size of the map data buffer */
+extern u8 HexDigits[];          /* hex digit table */
+extern IffChunkDef MapChunkHandlers[]; /* chunk handlers of a map file */
 extern u32 RootCounterSamples[];         /* [0] = time of the last GetRCnt, [1] cleared (see also RayCone) */
 
 extern u32 MapFlags[];         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
 extern u16 WorldObjectCount[];         /* [0]: number of map objects in use */
 extern u16 MapUnitsInUse[];         /* [0]: number of map units in use */
-extern u32 D_8007C734[];         /* [0]: file id (0xFFFF = none) of the map data file */
+extern u32 MapDataFileId[];         /* [0]: file id (0xFFFF = none) of the map data file */
 extern u32 MapTextureFileIds[];         /* [6]: file ids (0xFFFF = none) of the map texture files */
-extern u32 D_800D2AB0[];         /* [0]: queue handed to the file slot functions */
-extern u16 D_800234CC[];         /* [5]: cell index offsets of the neighbours that LoadCellNeighbourContexts looks at */
-extern u8 D_800234D8[];          /* tile group -> index into MapTextureFileIds */
-extern u8 D_80072228[];          /* 32 colours of 4 bytes */
-extern u8 D_80069E64[], D_80069E6C[];   /* sub-file names of the map files */
-extern IffChunkDef D_80062784[]; /* chunk handlers of a map unit file */
+extern u32 MapUpdateQueue[];         /* [0]: queue handed to the file slot functions */
+extern u16 NeighbourCellOffsets[];         /* [5]: cell index offsets of the neighbours that LoadCellNeighbourContexts looks at */
+extern u8 TileGroupToTextureIndex[];          /* tile group -> index into MapTextureFileIds */
+extern u8 MapColourTable[];          /* 32 colours of 4 bytes */
+extern u8 MapSubFileNameA[], MapSubFileNameB[];   /* sub-file names of the map files */
+extern IffChunkDef MapUnitChunkHandlers[]; /* chunk handlers of a map unit file */
 extern s16 CurrentLevelId;           /* gp-relative flag */
-extern u16 D_8007C770[];         /* 16 records of 4 halfwords (x, y, type, kind), see textures */
+extern u16 TextureRecords16[];         /* 16 records of 4 halfwords (x, y, type, kind), see textures */
 
 void ShowMessageFor(int a, int b);
 void DrawMessageBox(int a);
@@ -236,7 +236,7 @@ int MCLChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 int MapChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     ((MapArg *)arg)->data = data;
-    if (D_8007C754[0] < size + 8) {
+    if (MapBufferSize[0] < size + 8) {
         MAP_FAIL(0x457);
     }
     return 0;
@@ -345,11 +345,11 @@ int LevelDataChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 void LoadLevelDataFile(u8 level)
 {
     CurrentLevelNumber[0] = level;
-    if (LoadAsset(&D_80061D64[0])) {
+    if (LoadAsset(&LevelDataFile[0])) {
         MAP_FAIL(0xC6C);
     }
-    ParseIffFile((const u8 *)D_80061D64[0].buffer, D_8006276C, (u32)D_8007C718);
-    UnloadAsset(&D_80061D64[0]);
+    ParseIffFile((const u8 *)LevelDataFile[0].buffer, LevelDataChunkHandlers, (u32)D_8007C718);
+    UnloadAsset(&LevelDataFile[0]);
 }
 
 /* Callback of the map file load: marks the bit the request carries as used, sets up the file's chunks and
@@ -366,12 +366,12 @@ int MapFileLoadedCallback(FileSlot *slot)
             s16 idx = bit;
 
             D_80069E1E = idx;
-            D_800D29A8[idx / 32] |= 1 << (bit & 0x1F);
+            MarkedBitSet[idx / 32] |= 1 << (bit & 0x1F);
         }
         D_80069E20 = NextModelGeneration();
         SetModelPool(LevelDataBase + 0x9000, 0x800);
-        ParseIffFile(LevelDataBase, (const IffChunkDef *)D_80062920, 0);
-        ParseIffFile(LevelDataBase, (const IffChunkDef *)D_80061BDC, 0);
+        ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers2, 0);
+        ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers, 0);
         EmptyActorsFunc();
         SetModelPool(NULL, 0);
     }
@@ -387,13 +387,13 @@ int SwitchMap(u32 id)
     int result = 1;
 
     id &= 0xFFFF;
-    if (D_80069E1C == id) {
+    if (LoadedMapId == id) {
         return 1;
     }
     if (D_80069E1E != -1) {
         s16 bit = D_80069E1E;
 
-        D_800D29A8[bit / 32] &= ~(1 << (bit & 0x1F));
+        MarkedBitSet[bit / 32] &= ~(1 << (bit & 0x1F));
     }
     if (D_80069E20 != -1) {
         ReleaseModelsFromGeneration((u16)D_80069E20);
@@ -415,7 +415,7 @@ int SwitchMap(u32 id)
     } else if (id < 6) {
         result = 0;
     }
-    D_80069E1C = id;
+    LoadedMapId = id;
     D_80069E1E = -1;
     D_80069E20 = -1;
     return result;
@@ -529,7 +529,7 @@ void ParseMapHeader(MapUnit *a, u8 *obj)
     OBJPTR(0x230) = base + HDR32(0x14);
     OBJPTR(0x244) = base + HDR32(0x18);
     OBJPTR(0x258) = base + HDR32(0x20);
-    if (D_8007C758[0] < HDR32(0x48)) {
+    if (MapDataBufferSize[0] < HDR32(0x48)) {
         MAP_FAIL(0x656);
     }
     CopyBytes((void *)OBJPTR(0x66C), base + HDR32(0x00), HDR32(0x48));
@@ -575,8 +575,8 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
         req->entry = &AssetTable[req->id];
         req->sub[0] = '0';
         req->sub[1] = '0';
-        req->sub[2] = D_800234E4[(req->f2C >> 4) & 0xF];
-        req->sub[3] = D_800234E4[req->f2C & 0xF];
+        req->sub[2] = HexDigits[(req->f2C >> 4) & 0xF];
+        req->sub[3] = HexDigits[req->f2C & 0xF];
         req->size = GetSubFileSize((u32)req->entry, req->sub);
         if (req->size <= 0) {
             MAP_FAIL(0x6EA);
@@ -599,7 +599,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
     case 7:
         RootCounterSamples[0] = GetRCnt(0xF2000001);
         RootCounterSamples[1] = 0;
-        ParseIffFile(LevelDataBase, D_80062794, (u32)req);
+        ParseIffFile(LevelDataBase, MapChunkHandlers, (u32)req);
         ctx->busy = 0;
         ctx->f00 = 2;
         DrawSync(0);
@@ -648,8 +648,8 @@ static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, i
                 req->clutDst = &ctx->clut[0];
                 req->ctx = ctx;
                 req->f30 = ctx->index;
-                req->id = (s16)D_8007C734[0];
-                AppendSlot(D_800D2AB0[0], ls);
+                req->id = (s16)MapDataFileId[0];
+                AppendSlot(MapUpdateQueue[0], ls);
             }
         }
         unit->ctx[j] = ctx;
@@ -696,7 +696,7 @@ int LoadCellNeighbourContexts(MapLoadSlot *slot)
         u32 c;
 
         units[i] = NULL;
-        c = cells[(s16)(req->cell + D_800234CC[i])];
+        c = cells[(s16)(req->cell + NeighbourCellOffsets[i])];
         if ((want & bit) != bit || (c & 0xFFF0) == 0) {
             continue;
         }
@@ -801,7 +801,7 @@ int LoadMapTask(MapLoadSlot *slot)
     obj->f06 = 0;
     obj->f00 = 2;
     unit->f0A = 2;
-    obj->f20C = (u32)&((u32 *)D_80072228)[cells[req->f30] >> 28];
+    obj->f20C = (u32)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
     if (!(MapFlags[0] & 4)) {
         RunMapSetupHooks(obj);
     }
@@ -957,7 +957,7 @@ int FindFreeMapUnit(int unused, u32 flag)
 /* File slot callback that loads a map unit. States 3 and 5 find the unit's sub-file (named by the tile id
  * of the cell, two hex digits) and size it; 6 reads it from the CD into the unit's buffer; 7 runs the chunk
  * handlers and turns the slot into a LoadMapTask slot. Returns 1 while busy; at the end 0, or 1 when
- * bit 0x400 of D_800D2A94 is set. */
+ * bit 0x400 of GameStateFlags is set. */
 // 0x80030718
 int LoadMapObjectTask(MapLoadSlot *slot)
 {
@@ -980,8 +980,8 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         req->entry = &AssetTable[req->id];
         req->sub[0] = '0';
         req->sub[1] = '0';
-        req->sub[2] = D_800234E4[(tile >> 4) & 0xF];
-        req->sub[3] = D_800234E4[tile & 0xF];
+        req->sub[2] = HexDigits[(tile >> 4) & 0xF];
+        req->sub[3] = HexDigits[tile & 0xF];
         req->size = GetSubFileSize((u32)req->entry, req->sub);
         if (req->size == 0) {
             MAP_FAIL(0xB5F);
@@ -1005,7 +1005,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         }
         slot->state = 8;
         unit = &MapUnits[unitIdx];
-        ParseIffFile(unit->data, D_80062784, (u32)unit);
+        ParseIffFile(unit->data, MapUnitChunkHandlers, (u32)unit);
         unit->flags &= 0xFD;
         {
             u32 old = req->f2C;
@@ -1017,7 +1017,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         slot->state = 5;
         slot->callback = (u32)LoadMapTask;
         slot->flags36 = (u8)slot->flags36 | 0x1600;
-        if (!(D_800D2A94[0] & 0x400)) {
+        if (!(GameStateFlags[0] & 0x400)) {
             result = 0;
         }
         return result;
@@ -1083,32 +1083,32 @@ void LoadCmapFile(void)
 
     FillOverlayArea();
     entry = &AssetTable[TextureFileId[0]];
-    if (LoadSubFile(entry, OverlayLoadArea, D_80069E64) != 0) {
+    if (LoadSubFile(entry, OverlayLoadArea, MapSubFileNameA) != 0) {
         MAP_FAIL(0xCDB);
     }
     if (StartMapLoad(0xFC) != NULL) {
         MAP_FAIL(0xCEB);
     }
     for (i = 0; i < 0x20; i++) {
-        D_80072228[i * 4 + 0] = 0x80;
-        D_80072228[i * 4 + 1] = 0x80;
-        D_80072228[i * 4 + 2] = 0x80;
+        MapColourTable[i * 4 + 0] = 0x80;
+        MapColourTable[i * 4 + 1] = 0x80;
+        MapColourTable[i * 4 + 2] = 0x80;
     }
-    size = GetSubFileSize((u32)entry, D_80069E6C);
+    size = GetSubFileSize((u32)entry, MapSubFileNameB);
     if (size > 0) {
         buffer = AllocMemory(size);
         if (buffer == NULL) {
             MAP_FAIL(0xCFF);
         }
-        if (LoadSubFile(entry, buffer, D_80069E6C) != 0) {
+        if (LoadSubFile(entry, buffer, MapSubFileNameB) != 0) {
             MAP_FAIL(0xD04);
         }
-        CopyBytes(D_80072228, buffer, 0x80);
+        CopyBytes(MapColourTable, buffer, 0x80);
         FreeMemory(buffer);
     }
     if (MapUnitsInUse[0] != 0) {
         for (i = 0; i < MapUnitsInUse[0]; i++) {
-            MapUnits[i].data = AllocMemory(D_8007C754[0]);
+            MapUnits[i].data = AllocMemory(MapBufferSize[0]);
             if (MapUnits[i].data == NULL) {
                 MAP_FAIL(0xD12);
             }
@@ -1117,7 +1117,7 @@ void LoadCmapFile(void)
     }
     if (WorldObjectCount[0] != 0) {
         for (i = 0; i < WorldObjectCount[0]; i++) {
-            MAP_OBJ(i)->buffer = AllocMemory(D_8007C758[0]);
+            MAP_OBJ(i)->buffer = AllocMemory(MapDataBufferSize[0]);
             if (MAP_OBJ(i)->buffer == NULL) {
                 MAP_FAIL(0xD1C);
             }
@@ -1131,7 +1131,7 @@ void LoadCmapFile(void)
     }
 }
 
-/* Resets the six contexts, then gives a context to every texture record of kind 0xFF in D_8007C770: type 4 gets
+/* Resets the six contexts, then gives a context to every texture record of kind 0xFF in TextureRecords16: type 4 gets
  * four palette blocks and a 16 entry CLUT table per block (0x80 bytes), type 8 one block. Fatal when a record
  * cannot be placed or more than 0x10 contexts would be used. */
 // 0x80031098
@@ -1152,7 +1152,7 @@ void ResetMapContexts(void)
         c->table = NULL;
     }
     for (i = 0; i < 0x10; i++) {
-        u16 *rec = &D_8007C770[i * 4];
+        u16 *rec = &TextureRecords16[i * 4];
 
         if (rec[3] != 0xFF) {
             continue;
@@ -1236,8 +1236,8 @@ void EndLevelMap(u32 level)
                 ctx->table = NULL;
             }
         }
-        if (D_8007C734[0] != 0xFFFF) {
-            UnloadAsset(&AssetTable[D_8007C734[0]]);
+        if (MapDataFileId[0] != 0xFFFF) {
+            UnloadAsset(&AssetTable[MapDataFileId[0]]);
         }
         if (TextureFileId[0] != 0xFFFF) {
             UnloadAsset(&AssetTable[TextureFileId[0]]);
@@ -1322,7 +1322,7 @@ FileSlot *StartCellLoad(int cellArg)
                 DrawMessageBox(1);
             }
             VSync(0);
-            RunSlotList(D_800D2AB0[0]);
+            RunSlotList(MapUpdateQueue[0]);
             waited++;
         }
         if (waited > 0) {
@@ -1338,7 +1338,7 @@ FileSlot *StartCellLoad(int cellArg)
         req->f30 = obj;
         req->f34 = unitIdx;
         MapUnits[unitIdx].id = tile;
-        req->id = (s16)MapTextureFileIds[D_800234D8[tile >> 8]];
+        req->id = (s16)MapTextureFileIds[TileGroupToTextureIndex[tile >> 8]];
         MapUnits[unitIdx].flags |= 2;
     } else {
         slot = (MapLoadSlot *)AllocFileSlot((FileCb)LoadMapTask, 0x38);

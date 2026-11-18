@@ -64,7 +64,7 @@ void DrawCredits(void)
 
 // 0x80095028
 /* Draw the logo sprite `tex` as a rotated, scaled quad (like DrawSprite3D but without a position): the quad size is the texture
- * rectangle times scale / ONE, rotated by `rot` and multiplied with the view matrix D_80061BFC, translated to (0, 0, z); the quad is
+ * rectangle times scale / ONE, rotated by `rot` and multiplied with the view matrix ViewMatrix, translated to (0, 0, z); the quad is
  * a POLY_FT4 with the colour word of `rgb`, subdivided and linked into the ordering table by SubdividePolyC, and the primitive
  * pointer is stored in *out. */
 void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex, int scale, int z)
@@ -93,7 +93,7 @@ void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex
     SpriteCorners[6] = 0;
     SpriteCorners[10] = 0;
     SpriteCorners[14] = 0;
-    MulMatrix2(D_80061BFC, mat);
+    MulMatrix2(ViewMatrix, mat);
     SetRotMatrix(mat);
     TransMatrix(mat, vec);
     SetTransMatrix(mat);
@@ -106,7 +106,7 @@ void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex
     *(u32 *)&p->u2 = *(const u16 *)(tex + 8);
     *(u32 *)&p->u3 = *(const u16 *)(tex + 12);
     SetPolyFT4(p);
-    D_8006A098 += SubdividePolyC(p, CurrentOrderingTable, 2) * 4;
+    PrimitiveBufferCursor += SubdividePolyC(p, CurrentOrderingTable, 2) * 4;
     PopMatrix();
     SpriteCorners[2] = 0;
     SpriteCorners[6] = 0;
@@ -306,28 +306,28 @@ void SubdividePlasma(int x0, int y0, int x1, int y1)
     mx = x0 + ((x1 - x0) >> 1);
     my = y0 + ((y1 - y0) >> 1);
 
-    D_800A80E6 = ReadPlasmaByte((u16)x0, (u16)y0);
-    D_800A80E7 = ReadPlasmaByte((u16)x1, (u16)y0);
-    PlasmaEdgeColours[0] = AverageColourBytes(D_800A80E6, D_800A80E7);
-    D_800A80E6 = ReadPlasmaByte((u16)x1, (u16)y0);
-    D_800A80E7 = ReadPlasmaByte((u16)x1, (u16)y1);
-    PlasmaEdgeColours[1] = AverageColourBytes(D_800A80E6, D_800A80E7);
-    D_800A80E6 = ReadPlasmaByte((u16)x0, (u16)y1);
-    D_800A80E7 = ReadPlasmaByte((u16)x1, (u16)y1);
-    PlasmaEdgeColours[2] = AverageColourBytes(D_800A80E6, D_800A80E7);
-    D_800A80E6 = ReadPlasmaByte((u16)x0, (u16)y0);
-    D_800A80E7 = ReadPlasmaByte((u16)x0, (u16)y1);
-    PlasmaEdgeColours[3] = AverageColourBytes(D_800A80E6, D_800A80E7);
-    D_800A80E6 = AverageColourBytes(PlasmaEdgeColours[0], PlasmaEdgeColours[1]);
-    D_800A80E7 = AverageColourBytes(PlasmaEdgeColours[2], PlasmaEdgeColours[3]);
-    D_800A80E4 = AverageColourBytes(D_800A80E6, D_800A80E7);
+    PlasmaCornerA = ReadPlasmaByte((u16)x0, (u16)y0);
+    PlasmaCornerB = ReadPlasmaByte((u16)x1, (u16)y0);
+    PlasmaEdgeColours[0] = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
+    PlasmaCornerA = ReadPlasmaByte((u16)x1, (u16)y0);
+    PlasmaCornerB = ReadPlasmaByte((u16)x1, (u16)y1);
+    PlasmaEdgeColours[1] = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
+    PlasmaCornerA = ReadPlasmaByte((u16)x0, (u16)y1);
+    PlasmaCornerB = ReadPlasmaByte((u16)x1, (u16)y1);
+    PlasmaEdgeColours[2] = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
+    PlasmaCornerA = ReadPlasmaByte((u16)x0, (u16)y0);
+    PlasmaCornerB = ReadPlasmaByte((u16)x0, (u16)y1);
+    PlasmaEdgeColours[3] = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
+    PlasmaCornerA = AverageColourBytes(PlasmaEdgeColours[0], PlasmaEdgeColours[1]);
+    PlasmaCornerB = AverageColourBytes(PlasmaEdgeColours[2], PlasmaEdgeColours[3]);
+    D_800A80E4 = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
 
     if (ReadPlasmaByte((u16)mx, (u16)my) == 0) {
         if (D_80096944 != 0) {
             size = ManhattanDistance(x0, y0, x1, y1);
             D_800A80E8 = size;
-            D_800A80EC = GetPlasmaNoise(size, D_800A80E4);
-            WritePlasmaByte((u16)mx, (u16)my, D_800A80EC);
+            PlasmaMidValue = GetPlasmaNoise(size, D_800A80E4);
+            WritePlasmaByte((u16)mx, (u16)my, PlasmaMidValue);
         } else {
             WritePlasmaByte((u16)mx, (u16)my, D_800A80E4);
         }
@@ -335,26 +335,26 @@ void SubdividePlasma(int x0, int y0, int x1, int y1)
     if (ReadPlasmaByte((u16)mx, (u16)y0) == 0) {
         size = ManhattanDistance(x0, y0, x1, y1);
         D_800A80E8 = size;
-        D_800A80EC = GetPlasmaNoise(size, PlasmaEdgeColours[0]);
-        WritePlasmaByte((u16)mx, (u16)y0, D_800A80EC);
+        PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[0]);
+        WritePlasmaByte((u16)mx, (u16)y0, PlasmaMidValue);
     }
     if (ReadPlasmaByte((u16)x1, (u16)my) == 0) {
         size = ManhattanDistance(x1, y0, x1, y1);
         D_800A80E8 = size;
-        D_800A80EC = GetPlasmaNoise(size, PlasmaEdgeColours[1]);
-        WritePlasmaByte((u16)x1, (u16)my, D_800A80EC);
+        PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[1]);
+        WritePlasmaByte((u16)x1, (u16)my, PlasmaMidValue);
     }
     if (ReadPlasmaByte((u16)mx, (u16)y1) == 0) {
         size = ManhattanDistance(x0, y1, x1, y1);
         D_800A80E8 = size;
-        D_800A80EC = GetPlasmaNoise(size, PlasmaEdgeColours[2]);
-        WritePlasmaByte((u16)mx, (u16)y1, D_800A80EC);
+        PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[2]);
+        WritePlasmaByte((u16)mx, (u16)y1, PlasmaMidValue);
     }
     if (ReadPlasmaByte((u16)x0, (u16)my) == 0) {
         size = ManhattanDistance(x0, y0, x0, y1);
         D_800A80E8 = size;
-        D_800A80EC = GetPlasmaNoise(size, PlasmaEdgeColours[3]);
-        WritePlasmaByte((u16)x0, (u16)my, D_800A80EC);
+        PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[3]);
+        WritePlasmaByte((u16)x0, (u16)my, PlasmaMidValue);
     }
     SubdividePlasma(x0, y0, mx, my);
     SubdividePlasma(mx, y0, x1, my);

@@ -82,12 +82,12 @@ extern u16 PadButtons[];
     } while (0)
 
 extern u32 NostalgiaHighScore FAR_DATA;           /* high score, kept in the EXE */
-extern const char D_8001E1A8[];  /* "source/overlay4/nostalga.c" */
-extern const char D_8001E198[];  /* "1UP %ld" */
-extern const char D_8001E1A0[];  /* "HI %ld" */
+extern const char NostalgiaSourceName[];  /* "source/overlay4/nostalga.c" */
+extern const char OneUpFormat[];  /* "1UP %ld" */
+extern const char HighScoreFormat[];  /* "HI %ld" */
 
 extern NostGame *NostalgiaGame FAR_DATA;
-extern const char *D_8001F740[3];       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
+extern const char *StatusMessages[3];       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
 
 int StarState(NostSlot *slot);
 int BulletState(NostSlot *slot);
@@ -199,7 +199,7 @@ void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
     u8 *tex;
     int cx, cy, w, h, sw, sh, left, top;
 
-    if (D_8006A098 + 0x98 >= D_8006A09C) {
+    if (PrimitiveBufferCursor + 0x98 >= PrimitiveBufferEnd) {
         return;
     }
     cx = pos->x / 16;
@@ -468,7 +468,7 @@ int PlayerShipState(NostSlot *slot)
             }
         }
         if (o->c != -1) {
-            DrawCentredLine(D_8001F740[o->c]);
+            DrawCentredLine(StatusMessages[o->c]);
         }
         break;
     case 5:                                             /* hit */
@@ -531,8 +531,8 @@ void DrawNostalgiaHud(void)
         NostalgiaHighScore = g->score;
     }
     g->shownScore = g->score;
-    DrawFormattedText(0xFF, 0x18, 0x18, NULL, D_8001E198, g->score);
-    sprintf(buf, D_8001E1A0, NostalgiaHighScore);
+    DrawFormattedText(0xFF, 0x18, 0x18, NULL, OneUpFormat, g->score);
+    sprintf(buf, HighScoreFormat, NostalgiaHighScore);
     MeasureText(0xFF, buf, &r);
     DrawText(0xFF, 0xA0 - r.w / 2, 0x18, buf);
 }
@@ -546,15 +546,15 @@ void InitNostalgia(void)
 
     NostalgiaGame = AllocMemory(sizeof(NostGame));
     if (NostalgiaGame == NULL) {
-        CORE_FAIL(D_8001E1A8, 0x440);
+        CORE_FAIL(NostalgiaSourceName, 0x440);
     }
     NostalgiaGame->objects = (NostList *)AllocSlotList();
     if (NostalgiaGame->objects == NULL) {
-        CORE_FAIL(D_8001E1A8, 0x443);
+        CORE_FAIL(NostalgiaSourceName, 0x443);
     }
     NostalgiaGame->stars = (NostList *)AllocSlotList();
     if (NostalgiaGame->stars == NULL) {
-        CORE_FAIL(D_8001E1A8, 0x446);
+        CORE_FAIL(NostalgiaSourceName, 0x446);
     }
     for (i = 0; i < 0x78; i++) {
         s = SLOT_NEW(StarState);

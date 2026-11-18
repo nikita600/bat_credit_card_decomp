@@ -98,7 +98,7 @@ def intro(ctx):
     """PlayLevelMovie(a, b): the state, mode bytes and flag bits that select the branches."""
     rng = ctx.rng
     ctx.w32(ctx.sym['GameState'], rng.choice([0xC, 0xD, 0xB, 0xE, 0x11, 0x10, 1, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 2, 3, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.getrandbits(8))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
@@ -112,7 +112,7 @@ def level_end(ctx):
     rng = ctx.rng
     for n in ('2A9C', '2AA0', '2AA4', '2AA8', '2AAC', '2AB0', '2AB4', '2AB8', '2ABC', '2AC0', '2AC4'):
         ctx.w32(ctx.sym['D_800D' + n], 0x80100000 + rng.getrandbits(16) * 8)
-    ctx.w16(ctx.sym['D_800D2A98'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['GameMessageGeneration'], rng.getrandbits(16))
 
 
 def state_c(ctx):
@@ -128,7 +128,7 @@ def scene_end(ctx):
     ctx.w32(scene + 0x38, obj)
     ctx.w32(obj + 0x58, rng.getrandbits(32))
     ctx.w32(ctx.sym['CurrentScene'], scene)
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.w16(ctx.sym['CurrentSceneId'], rng.choice([0, 1, 0x10, 0x11, 0x12, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, rng.getrandbits(16)]))
     for n in ('2A9C', '2AA0', '2AA4', '2AA8', '2AAC', '2AB0', '2AB4', '2AB8', '2ABC', '2AC0', '2AC4'):
         ctx.w32(ctx.sym['D_800D' + n], 0x80100000 + rng.getrandbits(16) * 8)
@@ -142,13 +142,13 @@ def scene_end(ctx):
 
 def pause(ctx):
     """HandlePause: the pause countdown, the state, and a frame helper stub (WaitVblankAndPollPad) that changes the pad words
-    D_80082B46 / PadButtons / D_80082B7E at every call and ends every wait loop after 6..12 calls."""
+    PadHeldState / PadButtons / D_80082B7E at every call and ends every wait loop after 6..12 calls."""
     import struct
     rng = ctx.rng
     ctx.w32(ctx.sym['GameState'], rng.choice([6, 6, 6, 5, 7, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['PauseCountdown'], rng.choice([0, 0, 0, 1, 2, 3, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    for n in ('D_80082B46', 'PadButtons', 'D_80082B7E'):
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
+    for n in ('PadHeldState', 'PadButtons', 'D_80082B7E'):
         ctx.w16(ctx.sym[n], rng.choice([0, 0xFFFF, rng.getrandbits(16)]))
     ctx.rets['GetScreenFxState'] = lambda m: m.rng.choice([0, 1, 2, 0x10001])
     limit = rng.randrange(6, 13)
@@ -157,7 +157,7 @@ def pause(ctx):
         m.frames = getattr(m, 'frames', 0) + 1
         end = m.frames >= limit
         vals = (0xFFFF, 0, 0xFFFF) if end else tuple(m.rng.choice([0, 0xFFFF, m.rng.getrandbits(16)]) for _ in range(3))
-        for n, v in zip(('D_80082B46', 'PadButtons', 'D_80082B7E'), vals):
+        for n, v in zip(('PadHeldState', 'PadButtons', 'D_80082B7E'), vals):
             m.uc.mem_write(ctx.sym[n] & 0x1fffffff, struct.pack('<H', v))
         return 0
     ctx.rets['WaitVblankAndPollPad'] = frame
@@ -167,7 +167,7 @@ def game_setup(ctx):
     """SetupGame: the two failure checks mostly pass; the state decides the VSync branch; every list allocation differs."""
     rng = ctx.rng
     ctx.w32(ctx.sym['GameState'], rng.choice([0xC, 0xD, 0xB, 0xE, 1, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.rets['CreateVramSlotTable'] = lambda m: 0 if m.rng.random() < 0.1 else m.rng.choice([1, 0x10001, m.rng.getrandbits(32) | 1])
     ctx.rets['LoadScreenMessages'] = lambda m: 1 if m.rng.random() < 0.1 else 0
 
@@ -183,7 +183,7 @@ def level_change(ctx):
     ctx.w32(ctx.sym['GameState'], rng.choice([0xC, 0xD, 0xE, 0xB, 0x11, 6, 3, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['MapFlags'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     for off in (0, 4, 8):
         ctx.w32(0x80077FF0 + off, rng.getrandbits(32) if rng.random() < 0.5 else rng.randrange(0, 0x100000))
     scene = ctx.hscratch(0x40)
@@ -193,9 +193,9 @@ def level_change(ctx):
     lst = ctx.hscratch(0x20)
     pending = rng.choice([0, 0, 1, 0x80100000])
     ctx.w32(lst + 0xC, pending)
-    ctx.w32(ctx.sym['D_800D2AB0'], lst)
-    ctx.w32(ctx.sym['D_800D2AA8'], ctx.hscratch(0x20))
-    ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x20))
+    ctx.w32(ctx.sym['MapUpdateQueue'], lst)
+    ctx.w32(ctx.sym['GameSlotQueue'], ctx.hscratch(0x20))
+    ctx.w32(ctx.sym['CameraObjects'], ctx.hscratch(0x20))
     k = rng.randrange(1, 4) if progress < 5 else 0
     j = rng.randrange(1, 4)
     if progress < 5:
@@ -228,7 +228,7 @@ def frame(ctx):
 
 def main_loop(ctx):
     """GameMainLoop: the frame loop is ended by a hook on UpdateScreenTransition (called once per frame): after `limit` frames it sets
-    bit 2 of D_800D2A94[0]; sometimes it changes CurrentLevelNumber on the way. Pad word, state, buffers and list as the branches need."""
+    bit 2 of GameStateFlags[0]; sometimes it changes CurrentLevelNumber on the way. Pad word, state, buffers and list as the branches need."""
     import struct
     rng = ctx.rng
     ctx.w32(ctx.sym['GameState'], rng.choice([6, 9, 0xA, 0xB, 0xC, 0xC, 0xD, 0xD, 8, 7, 0xE, 0x12, 5, 0x10]))
@@ -236,21 +236,21 @@ def main_loop(ctx):
     flags = rng.getrandbits(32) & ~0x402 | (0x400 if rng.random() < 0.5 else 0)
     if rng.random() < 0.15:
         flags |= 2
-    ctx.w32(ctx.sym['D_800D2A94'], flags)
+    ctx.w32(ctx.sym['GameStateFlags'], flags)
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_80069D8C'], rng.choice([0, 1, 10, 11, 12, 255, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['SceneIndex'], rng.choice([0, 1, 10, 11, 12, 255, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['D_80082B8E'], rng.choice([0, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 0xFFFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80082B46'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80082B78'], rng.getrandbits(16))
     ctx.w32(ctx.sym['D_800D0F80'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80071E28'], 0x80100000)
+    ctx.w32(ctx.sym['DemoText'], 0x80100000)
     ctx.w16(ctx.sym['D_800D28B1'], rng.getrandbits(8))
     ctx.w32(ctx.sym['RenderCommandStats'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_8008400C'], rng.getrandbits(32))
     lst = ctx.hscratch(0x20)
     ctx.w32(lst + 0xC, rng.choice([0, 0, 1, 5]))
-    ctx.w32(ctx.sym['D_800D2AB0'], lst)
+    ctx.w32(ctx.sym['MapUpdateQueue'], lst)
     if ctx.r32(lst + 0xC):
         ctx.rets['@list_done_after'] = 2
     for n in ('2AC0', '2AC4'):
@@ -265,7 +265,7 @@ def main_loop(ctx):
     def frame_end(m):
         m.fr = getattr(m, 'fr', 0) + 1
         if m.fr >= limit:
-            m.uc.mem_write(sym['D_800D2A94'] & 0x1fffffff, struct.pack('<I', rd32(m, 'D_800D2A94') | 2))
+            m.uc.mem_write(sym['GameStateFlags'] & 0x1fffffff, struct.pack('<I', rd32(m, 'GameStateFlags') | 2))
         if change and m.fr == change:
             m.uc.mem_write(sym['CurrentLevelNumber'] & 0x1fffffff, bytes([(bytes(m.uc.mem_read(sym['CurrentLevelNumber'] & 0x1fffffff, 1))[0] + 1) & 0xFF]))
         return 0
@@ -303,7 +303,7 @@ def move_test(ctx):
     ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.w32(ctx.sym['ObjectQueue'], 0x80100200)
-    ctx.w32(ctx.sym['D_800D2AA8'], 0x80100300)
+    ctx.w32(ctx.sym['GameSlotQueue'], 0x80100300)
     ctx.w32(ctx.sym['VisibleObjectList'], 0x80100400)
     h14 = ctx.r32(req + 0x14) & 0xFFFF
     if h14 == 0x500 or 0x100 <= h14 <= 0x103:
@@ -435,12 +435,12 @@ def stick(ctx):
     ctx.w32(a + 0x64, d)
     ctx.w32(a + 0x58, rng.choice([0, 4, rng.getrandbits(32)]))
     held = rng.choice([0xFFFF, rng.getrandbits(16)])
-    ctx.w16(ctx.sym['D_80082B46'], held)
+    ctx.w16(ctx.sym['PadHeldState'], held)
     for n in ('D_80082B64', 'D_80082B66', 'D_80082B5E'):
         ctx.w16(ctx.sym[n], rng.choice([0xFFFF, 0, rng.getrandbits(16), 1]))
     axis = lambda: rng.choice([0x50, 0x4F, 0xB0, 0xB1, 0x80, 0x80, 0x80, 0, 0xFF, rng.getrandbits(8), 0x51, 0xAF, 0x30, 0x2F, 0x31, 0x20])
     ctx.w8(ctx.sym['D_80082B51'], axis())
-    ctx.w8(ctx.sym['D_80082B4F'], axis())
+    ctx.w8(ctx.sym['StickXByte'], axis())
     ctx.args[0] = a
 
 
@@ -737,7 +737,7 @@ def player_move2(ctx):
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 31, 62, 1, 30, 32, 0x1F1F, m.rng.getrandbits(16)])
     ctx.rets['GetMessageTargetHeight'] = lambda m: m.rng.choice(_near(y))
     ctx.rets['GetMessageOffset'] = lambda m: m.rng.choice(_near(y))
-    ctx.w32(ctx.sym['D_800D2AA8'], 0x80100300)
+    ctx.w32(ctx.sym['GameSlotQueue'], 0x80100300)
     ctx.args[:4] = [_slot_with_obj(ctx), a, p, ctx.hscratch(0x20)]
 
 
@@ -751,7 +751,7 @@ def point_hit(ctx):
 
 def camera_setup(ctx):
     """CreateCameraSlots: two slot allocations (each may fail), the slot requests are handed to ResetCameraBlock and stored in
-    D_800D2AD4[0] / D_800D2AD0; the slot list pointer D_800D2AA8[0] is random."""
+    CameraObjects[0] / SecondCameraObject; the slot list pointer GameSlotQueue[0] is random."""
     rng = ctx.rng
     slots = []
     for _ in range(2):
@@ -764,9 +764,9 @@ def camera_setup(ctx):
         m.slot_i = i + 1
         return 0 if i == fail else slots[i % 2]
     ctx.rets['AllocFileSlot'] = alloc
-    ctx.w32(ctx.sym['D_800D2AA8'], ctx.hscratch(0x20))
-    ctx.w32(ctx.sym['D_800D2AD0'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AD4'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameSlotQueue'], ctx.hscratch(0x20))
+    ctx.w32(ctx.sym['SecondCameraObject'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['CameraObjects'], rng.getrandbits(32))
 
 
 SETUPS = {

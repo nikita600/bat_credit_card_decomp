@@ -2,7 +2,7 @@
 /* source/overlay5/batcomp2.c (OVERLAY5.OVL, loaded at 0x80010000): the Batcomputer screens, reimplementation.
  *
  * Header table at 0x80010000 = { InitBatComputer, ExitBatComputer, UpdateBatComputer, LoadMenuDataFile, DrawCommandIconStrip }.
- * BatCompStateBlock points to the screen state (BatCompState); the list of 200 data records (BatCompEntry) is at D_800158A4. */
+ * BatCompStateBlock points to the screen state (BatCompState); the list of 200 data records (BatCompEntry) is at BatcompEntries. */
 #include "ovl5.h"
 
 #define BC (BatCompStateBlock)
@@ -11,16 +11,16 @@
 // 0x80010214
 void ResetEntryList(u32 v)
 {
-    BatCompEntry *e = D_800158A4;
+    BatCompEntry *e = BatcompEntries;
     s16 i;
 
     for (i = 0; i < 200; i++) {
         e->w08 = v;
         e++;
     }
-    D_800D3DB8 = 0x800;
-    D_800D3DBA = 0x800;
-    D_800D3DBC = 0;
+    SpinAngle0 = 0x800;
+    SpinAngle1 = 0x800;
+    SpinAngle2 = 0;
 }
 
 /* Sets the pad button codes of button table entry `which` (only entries 2 and 3 are used): entry 3 asks the two
@@ -31,11 +31,11 @@ void SetButtonCodes(int which, int btn)
     u8 *e;
 
     if ((u16)which == 3) {
-        e = D_800D1BAC + (u16)which * 54;
+        e = HintRecords + (u16)which * 54;
         *(u16 *)(e + 4) = CanStartEvent((u16)btn) ? 0x45 : 0;
         *(u16 *)(e + 6) = IsEventReadyToArm((u16)btn) ? 0x42 : 0;
     } else if ((u16)which == 2) {
-        e = D_800D1BAC + (u16)which * 54;
+        e = HintRecords + (u16)which * 54;
         *(u16 *)(e + 6) = IsEventReadyToArm((u16)btn) ? 0x42 : 0;
     }
 }
@@ -82,33 +82,33 @@ void DrawCommandIconStrip(int sel)
     int s2, i, lit;
 
     if (SavedOrderingTable != 0) {
-        CORE_FAIL(D_8001005C, 0x44A);
+        CORE_FAIL(Batcomp2SourceName, 0x44A);
     }
     SavedOrderingTable = CurrentOrderingTable;
     tex = GetTextureOffset(1);
     if (SavedOrderingTable == 0) {
-        CORE_FAIL(D_8001005C, 0x44E);
+        CORE_FAIL(Batcomp2SourceName, 0x44E);
     }
     i = 0;
     CurrentOrderingTable = SavedOrderingTable + 0x600;
-    QueueSpriteWithPageChange(&out[0], 0xEC, 100, (TexRect *)(tex + 0x30), D_80069DEC);
-    pad = (u16 *)(D_800D1BAC + (u16)sel * 54);
+    QueueSpriteWithPageChange(&out[0], 0xEC, 100, (TexRect *)(tex + 0x30), WhiteRgb);
+    pad = (u16 *)(HintRecords + (u16)sel * 54);
     s2 = 100 + (tex[0x3D] - tex[0x31]);
     do {
         lit = pad[i + 1] != 0;
         s1 = tex + (lit ? 0x40 : 0x50);
-        QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, (TexRect *)s1, D_80069DEC);
+        QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, (TexRect *)s1, WhiteRgb);
         if (lit) {
             if (SavedOrderingTable == 0) {
-                CORE_FAIL(D_8001005C, 0x46B);
+                CORE_FAIL(Batcomp2SourceName, 0x46B);
             }
             CurrentOrderingTable = SavedOrderingTable + 0x180;
-            QueueSpriteWithPageChange(&out[4], 0xEC | 3, (s16)(s2 + 3), (TexRect *)(tex + (pad[i + 6] << 4)), D_80069DEC);
+            QueueSpriteWithPageChange(&out[4], 0xEC | 3, (s16)(s2 + 3), (TexRect *)(tex + (pad[i + 6] << 4)), WhiteRgb);
             SetFontWindowColour(1, 0, 0, 0);
-            DrawText(1, 0xEC + 0x18, (s16)(s2 + 6), D_80071DB8[pad[i + 1]]);
+            DrawText(1, 0xEC + 0x18, (s16)(s2 + 6), TextStrings[pad[i + 1]]);
             SetFontWindowColour(1, 0x80, 0x80, 0x80);
             if (SavedOrderingTable == 0) {
-                CORE_FAIL(D_8001005C, 0x483);
+                CORE_FAIL(Batcomp2SourceName, 0x483);
             }
             CurrentOrderingTable = SavedOrderingTable + 0x600;
             i++;
@@ -117,7 +117,7 @@ void DrawCommandIconStrip(int sel)
         }
         s2 += s1[0xD] - s1[1];
     } while ((s16)i < 5);
-    QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, (TexRect *)(tex + 0x60), D_80069DEC);
+    QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, (TexRect *)(tex + 0x60), WhiteRgb);
     {
         u32 v = SavedOrderingTable;
 
@@ -203,7 +203,7 @@ void ScrollMessageDown(void)
 
 /* Writes a message into the message box queue: `src` is copied to the text buffer (the marker "$t" followed by an
  * optional "-N" is replaced by the time MM:SS of the screen counters, minus N seconds), then it is word wrapped into
- * the box `r` with font `font` and stored as record D_800159B2 of D_800159B8 (text, x, y, box, font). Messages are
+ * the box `r` with font `font` and stored as record D_800159B2 of MessageRecords (text, x, y, box, font). Messages are
  * only queued while the counter is below 6. Afterwards the box is cleared, and one queued record per call is drawn. */
 // 0x800108DC
 void QueueMessage(u32 font, Rect *r, const char *src)
@@ -254,10 +254,10 @@ void QueueMessage(u32 font, Rect *r, const char *src)
         }
         *t0 = 0;
         r->h <<= 2;
-        WrapText((u16)font, r, BC->text954, (char *)D_800159B8 + D_800159B2 * 0x210);
+        WrapText((u16)font, r, BC->text954, (char *)MessageRecords + D_800159B2 * 0x210);
         r->h /= 4;
         i = D_800159B2;
-        rec = D_800159B8 + i * 0x210;
+        rec = MessageRecords + i * 0x210;
         *(u16 *)(rec + 0x200) = r->x;
         *(u16 *)(rec + 0x202) = r->y;
         *(u32 *)(rec + 0x20C) = font;
@@ -267,7 +267,7 @@ void QueueMessage(u32 font, Rect *r, const char *src)
     SetTextArea(r->x, (s16)(r->y - 6), (u16)r->w, (u16)(r->h + 0xC));
     i = D_8001661C;
     if (i < 6) {
-        rec = D_800159B8 + i * 0x210;
+        rec = MessageRecords + i * 0x210;
         BC->f1B |= DrawText(*(u32 *)(rec + 0x20C), *(s16 *)(rec + 0x204),
                              (s16)(*(u16 *)(rec + 0x206) + BC->f18), rec);
         D_8001661C++;
@@ -337,7 +337,7 @@ void UpdateLineDisplayTime(void)
     if (t == -1) {
         u16 pad = PadButtons[0];
 
-        if (!(D_80082B7C & pad) || !(D_80082B7E & pad) || !(D_80082B84 & pad) || !(D_80082B86 & pad)) {
+        if (!(D_80082B7C & pad) || !(D_80082B7E & pad) || !(PadMaskPrevious & pad) || !(PadMaskNext & pad)) {
             BC->f0C = 0x36;
             BC->f0A = 0;
             BC->f0E = 0x12;
@@ -386,7 +386,7 @@ void BuildEntryList(int target)
 {
     int s3 = 0, s5 = 0, s4 = 0;
     int i = 0;
-    BatCompEntry *e = D_800158A4;
+    BatCompEntry *e = BatcompEntries;
     s16 t = target;
 
     do {
@@ -424,12 +424,12 @@ void InitScreen(void)
     u16 h1, h2;
 
     if (b == NULL) {
-        CORE_FAIL(D_8001005C, 0x680);
+        CORE_FAIL(Batcomp2SourceName, 0x680);
     }
     h1 = D_800D1BFA;
     h2 = D_800D1BFC;
     D_800158A0 = 0;
-    D_800158A4 = b;
+    BatcompEntries = b;
     D_800158A8 = 0;
     D_800158AA = 0;
     D_800158C0 = 0;
@@ -452,16 +452,16 @@ int LoadScreenSubFile(AssetEntry *entry, u32 id)
         return 0;
     }
     ShowLine((char *)D_80071DF0[0], 1);
-    sprintf(name, D_80010078, (u16)id);
+    sprintf(name, HexIdFormat, (u16)id);
     if ((u32)GetSubFileSize((u32)entry, (u8 *)name) >= MinimumSubFileSizes[AreaVariant[0]]) {
         BC->f4D8 = -1;
         return 0;
     }
     r = LoadSubFile(entry, BC->buf20, (u8 *)name);
     if (r != 0) {
-        CORE_FAIL(D_8001005C, 0x6C5);
+        CORE_FAIL(Batcomp2SourceName, 0x6C5);
     }
-    ParseIffFile(BC->buf20, (const IffChunkDef *)D_80015460, 0);
+    ParseIffFile(BC->buf20, (const IffChunkDef *)BatcompIffHandlersB, 0);
     BC->f540 = 0xDC;
     BC->f4D8 = id;
     BC->f550 = 0;
@@ -482,8 +482,8 @@ void OpenMenu(u32 a, u32 b)
     PushMenu(a, b);
     SetCurrentMenu(&D_800158A0);
     LeaveViewerPage(a, (u8 *)&D_800158A0);
-    D_800159A8 = 0;
-    D_800159AA = 0;
+    View3dSpinX = 0;
+    View3dSpinY = 0;
     D_800159AC = 0;
     BC->f548 = 0;
     BC->f54A = 0;
@@ -500,7 +500,7 @@ void OpenMenu(u32 a, u32 b)
 // 0x80011410
 void OpenRecord(u8 *a, u32 b)
 {
-    AssetEntry *e = &AssetTable[D_80010014[AreaVariant[0]]];
+    AssetEntry *e = &AssetTable[BatcompFileIds[AreaVariant[0]]];
     u16 *rec = GetEventRecord(*(u16 *)(a + 0x14));
     u32 kind = (*rec >> 6) & 7;
 
@@ -526,36 +526,36 @@ void OpenRecord(u8 *a, u32 b)
 // 0x8001152C
 void SpinViewRightStep(void)
 {
-    D_800159AA += 8;
-    if ((s16)D_800159AA > 0x3C) {
-        D_800159AA = 0x3C;
+    View3dSpinY += 8;
+    if ((s16)View3dSpinY > 0x3C) {
+        View3dSpinY = 0x3C;
     }
 }
 
 // 0x80011568
 void SpinViewLeftStep(void)
 {
-    D_800159AA -= 8;
-    if ((s16)D_800159AA < -0x3C) {
-        D_800159AA = -0x3C;
+    View3dSpinY -= 8;
+    if ((s16)View3dSpinY < -0x3C) {
+        View3dSpinY = -0x3C;
     }
 }
 
 // 0x800115A4
 void TiltViewUpStep(void)
 {
-    D_800159A8 += 8;
-    if ((s16)D_800159A8 > 0x3C) {
-        D_800159A8 = 0x3C;
+    View3dSpinX += 8;
+    if ((s16)View3dSpinX > 0x3C) {
+        View3dSpinX = 0x3C;
     }
 }
 
 // 0x800115DC
 void TiltViewDownStep(void)
 {
-    D_800159A8 -= 8;
-    if ((s16)D_800159A8 < -0x3C) {
-        D_800159A8 = -0x3C;
+    View3dSpinX -= 8;
+    if ((s16)View3dSpinX < -0x3C) {
+        View3dSpinX = -0x3C;
     }
 }
 
@@ -573,18 +573,18 @@ void UpdateStripScreen(u8 *a)
     D_80015886 = 0;
     D_800158AA &= 0xFF00;
     if ((u16)IsScreenFxActive() == 0 && (*(u16 *)(a + 0x14) & 7) == 0) {
-        u16 old0 = D_8001598C;
-        u16 old1 = D_8001598E;
+        u16 old0 = PadSlot0State;
+        u16 old1 = PadSlot1State;
 
-        D_8001598C = ViewerDriverTable->fn1C(0);
-        D_8001598E = ViewerDriverTable->fn1C(1);
-        if (D_8001598C != 0 || (u16)D_8001598E != 0) {
+        PadSlot0State = ViewerDriverTable->fn1C(0);
+        PadSlot1State = ViewerDriverTable->fn1C(1);
+        if (PadSlot0State != 0 || (u16)PadSlot1State != 0) {
             D_800155B4 = (D_800155B4 | 1) & 0xFFF7;
         } else {
             D_800155B4 = (D_800155B4 & 0xFFFE) | 8;
         }
         SelectFirstListEntry(D_80015608);
-        if ((old0 == 0 && D_8001598C != 0) || (old1 == 0 && D_8001598E != 0)) {
+        if ((old0 == 0 && PadSlot0State != 0) || (old1 == 0 && PadSlot1State != 0)) {
             ShowLine(NULL, 0);
         }
     }
@@ -612,7 +612,7 @@ void UpdateStripScreen(u8 *a)
 /* Per-frame update of a page of the viewer (`o`: o->f20 = page mode 0..3, o->fA = scroll position of the text).
  * Updates the scroll arrow markers, scrolls the text by the kick value f54A, then by page mode:
  * 0 and 3 draw the text lines (mode 3: the four record buttons with their names, taken from f4E8 or from the fallback
- * list f4F0), 1 and 2 spin the 3D view by D_800159A8 / D_800159AA with decay; page 0 also clips the screen with two
+ * list f4F0), 1 and 2 spin the 3D view by View3dSpinX / View3dSpinY with decay; page 0 also clips the screen with two
  * draw areas. Probably the main per-frame function of the record viewer. */
 // 0x800117CC
 void UpdateViewerPage(u8 *o)
@@ -672,7 +672,7 @@ void UpdateViewerPage(u8 *o)
             s7 = BC->f4E4;
             arr = (s16 *)BC->f4F0;
         }
-        e = D_800D1BAC + (u16)s6 * 54;
+        e = HintRecords + (u16)s6 * 54;
         rect.x = *(u16 *)(e + 0x26);
         rect.y = *(u16 *)(e + 0x28);
         rect.w = *(u16 *)(e + 0x2A);
@@ -698,38 +698,38 @@ void UpdateViewerPage(u8 *o)
     case 0: {
         u8 *prim;
 
-        e = D_800D1BAC + (u16)s6 * 54;
+        e = HintRecords + (u16)s6 * 54;
         area.x = DisplayedBuffer->clipX + *(u16 *)(e + 0x2E);
         area.y = DisplayedBuffer->clipY + *(u16 *)(e + 0x30);
         area.w = *(u16 *)(e + 0x32);
         area.h = *(u16 *)(e + 0x34);
         DrawHintRecord((u16)s6);
         DrawCommandIconStrip((u16)s6);
-        prim = (u8 *)D_8006A098;
-        D_8006A098 = (u32)(prim + 0xC);
-        D_80069FC8++;
+        prim = (u8 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        PrimitiveCount++;
         SetDrawArea(prim, &area);
         AddPrim((u8 *)CurrentOrderingTable + 0x900, prim);
-        prim = (u8 *)D_8006A098;
-        D_8006A098 = (u32)(prim + 0xC);
-        D_80069FC8++;
+        prim = (u8 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        PrimitiveCount++;
         SetDrawArea(prim, (Rect *)((u8 *)DisplayedBuffer + 0x14));
         AddPrim((u8 *)CurrentOrderingTable + 0x700, prim);
         break;
     }
     scroll1:
-        D_800D3DBA = (D_800D3DBA + D_800159AA) & 0xFFF;
-        D_800D3DB8 = (D_800D3DB8 + D_800159A8) & 0xFFF;
-        SCROLL_DECAY(D_800159AA);
-        SCROLL_DECAY(D_800159A8);
+        SpinAngle1 = (SpinAngle1 + View3dSpinY) & 0xFFF;
+        SpinAngle0 = (SpinAngle0 + View3dSpinX) & 0xFFF;
+        SCROLL_DECAY(View3dSpinY);
+        SCROLL_DECAY(View3dSpinX);
         DrawHintRecord(2);
         DrawCommandIconStrip(2);
         break;
     scroll2:
-        D_800D3DBA = (D_800D3DBA + D_800159AA) & 0xFFF;
-        D_800D3DB8 = (D_800D3DB8 + D_800159A8) & 0xFFF;
-        SCROLL_DECAY(D_800159AA);
-        SCROLL_DECAY(D_800159A8);
+        SpinAngle1 = (SpinAngle1 + View3dSpinY) & 0xFFF;
+        SpinAngle0 = (SpinAngle0 + View3dSpinX) & 0xFFF;
+        SCROLL_DECAY(View3dSpinY);
+        SCROLL_DECAY(View3dSpinX);
         DrawHintRecord(3);
         DrawCommandIconStrip(3);
         break;
@@ -1032,11 +1032,11 @@ void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 fl
         idx = 0x92;
     }
     if (SavedOrderingTable != 0) {
-        CORE_FAIL(D_8001005C, 0xAF2);
+        CORE_FAIL(Batcomp2SourceName, 0xAF2);
     }
     SavedOrderingTable = CurrentOrderingTable;
     if (SavedOrderingTable == 0) {
-        CORE_FAIL(D_8001005C, 0xAF4);
+        CORE_FAIL(Batcomp2SourceName, 0xAF4);
     }
     CurrentOrderingTable = SavedOrderingTable + 0x600;
     if ((u16)flag) {
@@ -1051,7 +1051,7 @@ void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 fl
         r.h = 0x10;
     }
     if (SavedOrderingTable == 0) {
-        CORE_FAIL(D_8001005C, 0xB08);
+        CORE_FAIL(Batcomp2SourceName, 0xB08);
     }
     CurrentOrderingTable = SavedOrderingTable + 0x80;
     DrawText(0xFF, (s16)(*x + 4), (s16)(*y + 4), text);
@@ -1068,7 +1068,7 @@ void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 fl
 // 0x80012874
 void DrawCommandButton(u16 *x, u16 *y, u8 *c)
 {
-    DrawButton(x, y, (u16 *)c, 0, (const char *)D_80071DB8[*(u16 *)(c + 4)], 0);
+    DrawButton(x, y, (u16 *)c, 0, (const char *)TextStrings[*(u16 *)(c + 4)], 0);
 }
 
 /* Draws the button of the record `rec` with the caption that the driver table (ViewerDriverTable, slot 2) returns for the
@@ -1092,7 +1092,7 @@ void DrawStretchedButton(u16 *x, u16 *y, u8 *rec, u32 unused)
     if (*(s16 *)(rec + 0x14) == 0) {
         v1 = 9;
     }
-    sprintf(buf, D_80010104, D_80071DB8[*(u16 *)(rec + 2)], D_80071DB8[v1]);
+    sprintf(buf, TwoStringsFormat, TextStrings[*(u16 *)(rec + 2)], TextStrings[v1]);
     DrawButton(x, y, (u16 *)rec, unused, buf, 1);
 }
 
@@ -1132,7 +1132,7 @@ int StorePictureSlot(u32 data, const char *name)
     int r = 0;
 
     if (n >= 0x12C) {
-        CORE_FAIL(D_8001005C, 0xBAD);
+        CORE_FAIL(Batcomp2SourceName, 0xBAD);
     }
     *(u32 *)((u8 *)BC + 0x24 + n * 4) = data;
     return r;
@@ -1291,7 +1291,7 @@ void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
 
 /* Draws the image of a record `rec` of kind (rec->f0 & 7): kinds 5..7 draw a sprite of the texture page 1 (index
  * 0x780 + (byte 0xB & 0x1F) * 16) at (x, y); kind 2 draws the model with id byte 6 + 0xE0 scaled by a fixed matrix
- * turned by D_800D3DB8 (the spinning 3D view), at (x + 0x18, y + 0x18). */
+ * turned by SpinAngle0 (the spinning 3D view), at (x + 0x18, y + 0x18). */
 // 0x80013050
 void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
 {
@@ -1306,10 +1306,10 @@ void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
     case 5:
     case 6:
     case 7:
-        QueueSpriteWithPageChange(out, (s16)x, (s16)y, (TexRect *)(tex + ((rec[0xB] & 0x1F) << 4) + 0x780), D_80069DEC);
+        QueueSpriteWithPageChange(out, (s16)x, (s16)y, (TexRect *)(tex + ((rec[0xB] & 0x1F) << 4) + 0x780), WhiteRgb);
         break;
     case 2:
-        BuildRotationMatrix(&D_800D3DB8, &m);
+        BuildRotationMatrix(&SpinAngle0, &m);
         m.t[0] = 0;
         m.t[1] = 0;
         m.t[2] = ONE / 16;
@@ -1317,7 +1317,7 @@ void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
         scale.y = ONE / 4;
         scale.z = ONE / 4;
         ScaleMatrixL(&m, &scale);
-        DrawModelAtScreenPos((s16)(x + 0x18), (s16)(y + 0x18), rec[6] + 0xE0, &m, D_80069DEC, 0);
+        DrawModelAtScreenPos((s16)(x + 0x18), (s16)(y + 0x18), rec[6] + 0xE0, &m, WhiteRgb, 0);
         break;
     default:
         break;
@@ -1325,7 +1325,7 @@ void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
 }
 
 /* Tells whether the record kind `id` is one with a picture (id must be known to MapEventIdToIndex and flagged in
- * D_800D28A0, and be one of 1..5, 11, 12, 16, 23, 25). */
+ * GlobalByteTable, and be one of 1..5, 11, 12, 16, 23, 25). */
 // 0x80013180
 int RecordKindHasPicture(u32 id)
 {
@@ -1333,7 +1333,7 @@ int RecordKindHasPicture(u32 id)
 
     id = (u16)id;
     r = MapEventIdToIndex(id);
-    if (r < 0x100 && D_800D28A0[r] != 0 && id < 0x1A) {
+    if (r < 0x100 && GlobalByteTable[r] != 0 && id < 0x1A) {
         switch (id) {
         case 1: case 2: case 3: case 4: case 5: case 11: case 12: case 16: case 23: case 25:
             return 1;
@@ -1393,7 +1393,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
         pidx = 5;
     }
     a2 = (0x100 - (t0 & 0xFF)) >> 2;
-    e = D_800D1BAC + pidx * 54;
+    e = HintRecords + pidx * 54;
     a1 = *(u16 *)(e + 0x2E) + (s16)*(u16 *)(e + 0x32) / 2 - 0x40;
     s4 = *(u16 *)(e + 0x30) + (s16)*(u16 *)(e + 0x34) / 2;
     s5 = s4 - 0x18;
@@ -1409,7 +1409,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
         tex = GetTextureOffset(1);
         rec = (u8 *)GetEventRecord(*(u16 *)(item + 0x14));
         if (SavedOrderingTable != 0) {
-            CORE_FAIL(D_8001005C, 0xDB4);
+            CORE_FAIL(Batcomp2SourceName, 0xDB4);
         }
         SavedOrderingTable = CurrentOrderingTable;
         CurrentOrderingTable = SavedOrderingTable + 0x800;
@@ -1438,7 +1438,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
                 u16 r0 = MapEventIdToIndex(rec[2]);
 
                 if ((u16)RecordKindHasPicture(rec[2])) {
-                    sprintf(buf, D_80010194, s2str, D_80071FC4, D_800D28A0[r0]);
+                    sprintf(buf, D_80010194, s2str, D_80071FC4, GlobalByteTable[r0]);
                 } else {
                     sprintf(buf, D_800101A0, s2str);
                 }
@@ -1465,7 +1465,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
                 DrawText(1, 0x54, 0x24, s2str);
                 SetFontWindowColour(1, 0x80, 0x80, 0x80);
             } else {
-                e = D_800D1BAC + pidx * 54;
+                e = HintRecords + pidx * 54;
                 DrawText(0xFF, *(s16 *)(e + 0x26), *(s16 *)(e + 0x28), s2str);
             }
             col[0] = *(u16 *)(page + 0x14) << 2;
@@ -1495,7 +1495,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     u16 pidx = pidx_;
     u16 mode = mode_;
     u16 sel = sel_;
-    u8 *e = D_800D1BAC + pidx * 54;
+    u8 *e = HintRecords + pidx * 54;
     char buf[16];
     const char *str1 = buf;
     const char *str2 = NULL;
@@ -1515,7 +1515,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
         str2 = *(char **)((u8 *)BC + 0x8DD4 + sel * 4);
     }
     if (SavedOrderingTable != 0) {
-        CORE_FAIL(D_8001005C, 0xEA7);
+        CORE_FAIL(Batcomp2SourceName, 0xEA7);
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x800;
@@ -1538,7 +1538,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     case 2: {
         int sc;
 
-        BuildRotationMatrix(&D_800D3DB8, &m);
+        BuildRotationMatrix(&SpinAngle0, &m);
         m.t[2] = ONE / 16;
         m.t[0] = 0;
         m.t[1] = 0;
@@ -1556,15 +1556,15 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
         area.y = DisplayedBuffer->clipY + *(u16 *)(e + 0x30);
         area.w = *(u16 *)(e + 0x32);
         area.h = *(u16 *)(e + 0x34);
-        prim = (u8 *)D_8006A098;
-        D_8006A098 = (u32)(prim + 0xC);
-        D_80069FC8++;
+        prim = (u8 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        PrimitiveCount++;
         SetDrawArea(prim, (Rect *)((u8 *)DisplayedBuffer + 0x14));
         PRIM_LINK_AT(prim, -0x80);
-        DrawModelAtScreenPos((s16)cx, (s16)cy, (u16)(arg + 0xE0), &m, D_80069DEC, 0);
-        prim = (u8 *)D_8006A098;
-        D_8006A098 = (u32)(prim + 0xC);
-        D_80069FC8++;
+        DrawModelAtScreenPos((s16)cx, (s16)cy, (u16)(arg + 0xE0), &m, WhiteRgb, 0);
+        prim = (u8 *)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        PrimitiveCount++;
         SetDrawArea(prim, &area);
         PRIM_LINK_AT(prim, 0x80);
         break;
@@ -1589,7 +1589,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
         }
     }
     if (SavedOrderingTable != 0) {
-        CORE_FAIL(D_8001005C, 0xF2A);
+        CORE_FAIL(Batcomp2SourceName, 0xF2A);
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x80;
@@ -1598,15 +1598,15 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     area.y = DisplayedBuffer->clipY + *(u16 *)(e + 0x28);
     area.w = *(u16 *)(e + 0x2A);
     area.h = *(u16 *)(e + 0x2C);
-    prim = (u8 *)D_8006A098;
-    D_8006A098 = (u32)(prim + 0xC);
-    D_80069FC8++;
+    prim = (u8 *)PrimitiveBufferCursor;
+    PrimitiveBufferCursor = (u32)(prim + 0xC);
+    PrimitiveCount++;
     SetDrawArea(prim, (Rect *)((u8 *)DisplayedBuffer + 0x14));
     PRIM_LINK_AT(prim, 0);
     QueueMessage(1, (Rect *)(e + 0x26), (char *)BC + 0xB54);
-    prim = (u8 *)D_8006A098;
-    D_8006A098 = (u32)(prim + 0xC);
-    D_80069FC8++;
+    prim = (u8 *)PrimitiveBufferCursor;
+    PrimitiveBufferCursor = (u32)(prim + 0xC);
+    PrimitiveCount++;
     SetDrawArea(prim, &area);
     PRIM_LINK_AT(prim, 0);
     {
@@ -1679,7 +1679,7 @@ void InitBatComputer(u32 a0)
 
     BatCompStateBlock = AllocMemory(0x9418);
     if (BatCompStateBlock == NULL) {
-        CORE_FAIL(D_8001005C, 0xFD3);
+        CORE_FAIL(Batcomp2SourceName, 0xFD3);
     }
     BC->f04 = NextMessageSerial();
     *(u32 *)BC = NextMemorySerial();
@@ -1688,11 +1688,11 @@ void InitBatComputer(u32 a0)
     MarkVramRecord((Rect *)&BC->f4F8);
     s4 = &AssetTable[2];
     if ((u16)AllocVramRegionMode2((Rect *)&BC->f4F8, 0x40, 0x40) == 0) {
-        CORE_FAIL(D_8001005C, 0xFE9);
+        CORE_FAIL(Batcomp2SourceName, 0xFE9);
     }
     MarkVramRecord((Rect *)&BC->f51C);
     if ((u16)AllocVramSlot(&BC->f51C) == 0) {
-        CORE_FAIL(D_8001005C, 0xFF0);
+        CORE_FAIL(Batcomp2SourceName, 0xFF0);
     }
     tbl = LoadEntryToBuffer(&AssetTable[84], 0x80017000);
     ViewerDriverTable = (BatCompVtbl *)tbl;
@@ -1702,29 +1702,29 @@ void InitBatComputer(u32 a0)
         *(u32 *)((u8 *)BC + 0x554 + (u16)i * 4) = 0;
     }
     if (LoadMessagesByIdKind((int)(u32)s4, (s8)(s2 + 0x31), (u32)((u8 *)BC + 0x8DD4)) != 0) {
-        CORE_FAIL(D_8001005C, 0x1009);
+        CORE_FAIL(Batcomp2SourceName, 0x1009);
     }
     s3 = (u16)s2;
     s2 = s3 + 0x31;
     sprintf(BC->text954, D_800101EC, s2);
     size = GetSubFileSize((u32)s4, (u8 *)BC->text954);
     if (size == 0) {
-        CORE_FAIL(D_8001005C, 0x1013);
+        CORE_FAIL(Batcomp2SourceName, 0x1013);
     }
     buf = AllocMemory(size);
     if (buf == NULL) {
-        CORE_FAIL(D_8001005C, 0x1016);
+        CORE_FAIL(Batcomp2SourceName, 0x1016);
     }
     if (LoadSubFile(s4, buf, (u8 *)BC->text954) != 0) {
-        CORE_FAIL(D_8001005C, 0x101B);
+        CORE_FAIL(Batcomp2SourceName, 0x101B);
     }
-    ParseIffFile(buf, (const IffChunkDef *)D_80015450, 0);
+    ParseIffFile(buf, (const IffChunkDef *)BatcompIffHandlersA, 0);
     sprintf(BC->text954, D_800101F4, s2);
     LoadModelsSubFile(2, (u8 *)BC->text954);
     if (!(GameFlags & 0x200)) {
         BC->buf20 = AllocMemory(MinimumSubFileSizes[s3]);
         if (BC->buf20 == NULL) {
-            CORE_FAIL(D_8001005C, 0x102F);
+            CORE_FAIL(Batcomp2SourceName, 0x102F);
         }
         D_800155D0 &= 0xFFFE;
     } else {
@@ -1753,7 +1753,7 @@ void InitBatComputer(u32 a0)
     BC->f4DC = 0;
     BC->f550 = 0;
     BC->f4E0 = 0;
-    BC->f1C = D_80082B46;
+    BC->f1C = PadHeldState;
     ResetMessageState();
     if (D_800D1BA8 == 0xFF) {
         D_800D1BA8 = a0;
@@ -1810,18 +1810,18 @@ void UpdateBatComputer(void)
 
         DrawHintRecord(0);
         SetFontWindowColour(1, 0, 0, 0);
-        t = D_800D28C4 + 0x13;
-        if (!(D_800D28C6 & 1)) {
+        t = ClockHours + 0x13;
+        if (!(ClockSeconds & 1)) {
             colon = 0x20;
         }
-        sprintf((char *)BC + 0xB54, D_800101FC, t - t / 24 * 24, colon, D_800D28C5);
+        sprintf((char *)BC + 0xB54, D_800101FC, t - t / 24 * 24, colon, ClockMinutes);
         DrawText(1, 0x110, 0x14, (char *)BC + 0xB54);
         SetFontWindowColour(1, 0x80, 0x80, 0x80);
         UpdateLineDisplayTime();
-        DrawModelAsPicture((D_800D28C2 == 0 || D_800D28AE < 0x21) ? 0x1F9 : 0x1FA, 0xF4, 0x34, 2);
-        if (D_80082B46 != 0xFFFF) {
+        DrawModelAsPicture((MissionProgress == 0 || D_800D28AE < 0x21) ? 0x1F9 : 0x1FA, 0xF4, 0x34, 2);
+        if (PadHeldState != 0xFFFF) {
             BC->f12 = 0;
-            if (D_80082B46 == BC->f1C) {
+            if (PadHeldState == BC->f1C) {
                 BC->f10 = BC->f10 + 1;
             } else {
                 BC->f10 = 0;
@@ -1829,7 +1829,7 @@ void UpdateBatComputer(void)
         } else {
             BC->f12 = BC->f12 + 1;
         }
-        BC->f1C = D_80082B46;
+        BC->f1C = PadHeldState;
     }
     if ((s8)BC->f1B != (s8)BC->f1A) {
         BC->f1A = BC->f1B;
@@ -1901,7 +1901,7 @@ void ShowDriverMessage(int a)
         BC->f0C = 0x36;
         BC->f0E = 0x22;
         ShowLine(buf, 0);
-        D_80082B46 = 0xFFFF;
+        PadHeldState = 0xFFFF;
         BC->f0A = -1;
     } else {
         BC->f0C = 0x36;
@@ -1980,7 +1980,7 @@ void ConfirmPageHandler(u8 *page)
                 BC->f0C = 0x36;
                 BC->f0E = 0x22;
                 ShowLine((char *)D_80071E24, 0);
-                D_80082B46 = 0xFFFF;
+                PadHeldState = 0xFFFF;
                 BC->f0A = -1;
                 SetCurrentMenu(D_80015608);
                 BC->f4DC = 0;
@@ -2019,7 +2019,7 @@ void ConfirmItemChosen(u8 *item, u8 *page)
             BC->f4DC = 1;
             D_80015772 = 0x4A;
             D_80015784 = 0;
-            while (D_80082B46 != 0xFFFF) {
+            while (PadHeldState != 0xFFFF) {
                 VSync(0);
                 UpdatePadPorts();
             }
@@ -2031,7 +2031,7 @@ void ConfirmItemChosen(u8 *item, u8 *page)
         BC->f4DC = 1;
         D_80015772 = 0x4B;
         D_80015784 = 0;
-        while (D_80082B46 != 0xFFFF) {
+        while (PadHeldState != 0xFFFF) {
             VSync(0);
             UpdatePadPorts();
         }
@@ -2109,7 +2109,7 @@ u32 LoadMenuDataFile(void)
         BC->f4E0 = 0;
         r = LoadSubFile(&AssetTable[48], BC->buf20, (u8 *)D_8001020C);
         if (r != 0) {
-            CORE_FAIL(D_8001005C, 0x131E);
+            CORE_FAIL(Batcomp2SourceName, 0x131E);
         }
         BC->f4E0 = 1;
         BC->f4D8 = -1;

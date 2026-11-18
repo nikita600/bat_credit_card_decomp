@@ -280,7 +280,7 @@ def link_cell(ctx):
 
 
 def rebuild(ctx):
-    """RebuildNodeNumbering(): the scene object's graph, the cached graph D_800D2124 and the registered graphs."""
+    """RebuildNodeNumbering(): the scene object's graph, the cached graph LastNumberedGraph and the registered graphs."""
     rng = ctx.rng
     scene = ctx.hscratch(0x80)
     obj = ctx.hscratch(0x100)
@@ -289,7 +289,7 @@ def rebuild(ctx):
     ctx.w32(ctx.sym['CurrentScene'], scene)
     ctx.w32(scene + 0x38, obj)
     ctx.w32(obj + 0x2C, rng.choice([0, g, g]))
-    ctx.w32(ctx.sym['D_800D2124'], rng.choice([g, 0, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['LastNumberedGraph'], rng.choice([g, 0, rng.getrandbits(32)]))
     n = rng.choice([0, 1, 3, 5, 0xFF, rng.getrandbits(8)]) if rng.random() < 0.2 else rng.randrange(0, 6)
     ctx.w8(ctx.sym['GraphCount'], n)
     for i in range(6):

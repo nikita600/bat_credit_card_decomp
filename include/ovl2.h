@@ -83,10 +83,10 @@ typedef struct MoveOut {
     s32 f0C, f10, f14;           /* 0x0C: new position */
 } MoveOut;
 
-extern u32 D_800D2688 FAR_DATA;          /* frame state saved by SaveFrameState (NextMemorySerial) */
-extern s32 D_800D2690 FAR_DATA;          /* cache of LookupCachedObjectRecord: block of the last lookup (x, z) */
-extern s32 D_800D2694 FAR_DATA;
-extern u8 *D_800D2698 FAR_DATA;          /* cached result */
+extern u32 SavedFrameState FAR_DATA;          /* frame state saved by SaveFrameState (NextMemorySerial) */
+extern s32 CachedBlockX FAR_DATA;          /* cache of LookupCachedObjectRecord: block of the last lookup (x, z) */
+extern s32 CachedBlockZ FAR_DATA;
+extern u8 *CachedObjectRecord FAR_DATA;          /* cached result */
 extern u16 PickupDelay FAR_DATA;
 extern u16 D_800D26FC FAR_DATA;
 extern s16 D_8008D088[] FAR_DATA;        /* initial value of the local offset triple of PushActorFromMapEdge */
@@ -103,16 +103,16 @@ int MsgOffset3(const u8 *msg, int x, int z) __asm__("GetMessageOffset");
 struct ModelEntry *GetModelEntry(int id);
 
 /* ---- ovl2_gamep1: game play handlers ---- */
-extern char D_8008DF64[] FAR_DATA;       /* file name for asserts of the game play code */
-extern u8 D_800D0F88[] FAR_DATA;         /* movie descriptors */
-extern u8 D_800D0FAC[] FAR_DATA;
-extern u8 D_800D103C[] FAR_DATA;
-extern u16 D_800D2A98 FAR_DATA;
-extern void *GameSlotList FAR_DATA, *D_800D2AA0 FAR_DATA, *D_800D2AA4 FAR_DATA;
-extern void *ObjectQueue FAR_DATA, *D_800D2AB0 FAR_DATA, *D_800D2AB4 FAR_DATA, *D_800D2AB8 FAR_DATA;
-extern void *VisibleObjectList FAR_DATA, *D_800D2AC0 FAR_DATA;
+extern char GamePlaySourceName[] FAR_DATA;       /* file name for asserts of the game play code */
+extern u8 MovieDescA[] FAR_DATA;         /* movie descriptors */
+extern u8 MovieDescB[] FAR_DATA;
+extern u8 MovieDescC[] FAR_DATA;
+extern u16 GameMessageGeneration FAR_DATA;
+extern void *GameSlotList FAR_DATA, *ScriptSlotList FAR_DATA, *D_800D2AA4 FAR_DATA;
+extern void *ObjectQueue FAR_DATA, *MapUpdateQueue FAR_DATA, *D_800D2AB4 FAR_DATA, *D_800D2AB8 FAR_DATA;
+extern void *VisibleObjectList FAR_DATA, *StateSlotList FAR_DATA;
 extern u16 D_80069D8A FAR_DATA;
-extern u8 D_800242E0[] FAR_DATA;
+extern u8 GameFileHandlers[] FAR_DATA;
 void FreeSlotList(void *list);
 int AllocVramRegionMode3(void *entry, int w, int h);
 void LoadAllTextureSlots(void);
@@ -140,10 +140,10 @@ void FreeLevelSfxBank(void);
 void LoadFixedTextureSlots(u16 a);
 void ClearScreenFxCallback(void);
 void ClearSlotList(void *list);
-extern u16 D_80082B46[] FAR_DATA;        /* pad state words: [0] = this frame's held buttons, [0x1C] = mask */
+extern u16 PadHeldState[] FAR_DATA;        /* pad state words: [0] = this frame's held buttons, [0x1C] = mask */
 extern u16 PadButtons[] FAR_DATA;
 extern u16 D_80082B7E FAR_DATA;
-extern u16 D_80082B3C FAR_DATA;
+extern u16 PendingCommand FAR_DATA;
 extern u16 PauseCountdown FAR_DATA;          /* pause countdown */
 void PlaySoundFlat(u32 a);
 void InitPadPort(int a);
@@ -196,7 +196,7 @@ extern u32 D_80083FD0 FAR_DATA, D_80083FD4 FAR_DATA, D_80083FD8 FAR_DATA, D_8008
 extern u32 D_80083FF0 FAR_DATA, D_80083FF4 FAR_DATA;
 extern u32 D_80084000 FAR_DATA, D_80084004 FAR_DATA, D_80084008 FAR_DATA, D_8008400C FAR_DATA;
 extern u32 D_80084010 FAR_DATA, D_80084014 FAR_DATA, D_80084018 FAR_DATA, D_8008401C FAR_DATA;
-extern u32 D_8006A088 FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
+extern u32 SavedStackPointer FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
 extern u16 D_800D2A9A FAR_DATA;
 extern u8 D_800D1108 FAR_DATA;
 u32 SetSp(u32 sp);
@@ -211,12 +211,12 @@ void DrawTrail(void);
 void DrawMessageBox(int flag);
 void SetupMapView(s16 sel);
 /* ---- main loop of the game (GameMainLoop) ---- */
-extern u8 D_80061C48[] FAR_DATA;         /* 5 byte records per scene index: start values, byte 3 = file index */
-extern u8 D_80069D8C FAR_DATA;           /* scene index 0..11 */
+extern u8 SceneRecords[] FAR_DATA;         /* 5 byte records per scene index: start values, byte 3 = file index */
+extern u8 SceneIndex FAR_DATA;           /* scene index 0..11 */
 extern u8 D_800D28B1 FAR_DATA;
-extern u16 D_800D2136 FAR_DATA;
+extern u16 VisitedEntryCount FAR_DATA;
 extern u32 D_800D0F80 FAR_DATA;          /* VSync mode of the main loop */
-extern const char *D_80071E28 FAR_DATA;  /* text shown while the demo runs */
+extern const char *DemoText FAR_DATA;  /* text shown while the demo runs */
 extern u16 D_80082B78 FAR_DATA;
 extern u16 D_80082B8E FAR_DATA;
 extern u32 RenderCommandStats[] FAR_DATA;        /* word 0 of the render core: command counter */
@@ -231,7 +231,7 @@ u32 PollControllers(u32 mask, u32 wait);
 void WaitForControllers(u32 mask);
 void KeepMaxTimeCounters(void);
 int ReturnZeroStub3(AssetEntry *e, void *buf, u32 size) __asm__("ReturnZeroStub");
-extern u8 D_800D28A0[] FAR_DATA;
+extern u8 GlobalByteTable[] FAR_DATA;
 void SetTextOption(u32 a);
 void SetFontWindow(int index, u8 *font, u16 a, u8 first);
 u32 SetCurrentFontWindowIfAllowed(u32 a);
@@ -245,7 +245,7 @@ int TestMoveCollision(MoveReq *req, const u8 *rec, MoveOut *out);
 int ClampFloorHeight(int value);
 extern const u8 D_8008D048[] FAR_DATA;
 extern u16 D_80082B64 FAR_DATA, D_80082B66 FAR_DATA, D_80082B5E FAR_DATA;
-extern u8 D_80082B51 FAR_DATA, D_80082B4F FAR_DATA;
+extern u8 D_80082B51 FAR_DATA, StickXByte FAR_DATA;
 extern void *D_800CF09C FAR_DATA;
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 u32 LookupActorCell(void *unused, Actor *a, const void *unused2);
@@ -253,7 +253,7 @@ u8 *LookupCachedObjectRecord(int x, int z);
 int TestActorMove(MoveReq *req, const Actor *a, MoveOut *out);
 u16 MoveActorSimple(MoveReq *req, Actor *a, MoveOut *out, u32 flag);
 void ResetActorMotion(Actor *a);
-extern s32 D_800D26A0 FAR_DATA, D_800D26A4 FAR_DATA, D_800D26A8 FAR_DATA;     /* distance moved by MoveActorOfSlot */
+extern s32 MoveStepX FAR_DATA, MoveStepY FAR_DATA, MoveStepZ FAR_DATA;     /* distance moved by MoveActorOfSlot */
 u32 IsSlotObjectFlag1000Clear(FileSlot *s);
 u32 GetPlayerFlagWord(void);
 void FindNearestEncounterObject(Actor *a);
@@ -324,13 +324,13 @@ typedef struct EvPos { u8 x, y; u16 w; } EvPos;   /* 4 byte records of EventPosi
 extern EventRecord EventRecords[] FAR_DATA;
 extern EventGroup EventGroups[] FAR_DATA;
 extern EvPos EventPositions[] FAR_DATA;
-extern u8 D_800D1B9C[] FAR_DATA, D_800D1BA0[] FAR_DATA, D_800D1B9F[] FAR_DATA;
+extern u8 EventOrder[] FAR_DATA, D_800D1BA0[] FAR_DATA, D_800D1B9F[] FAR_DATA;
 extern u8 D_800D1B96 FAR_DATA, D_800D1B97 FAR_DATA, D_800D1B98 FAR_DATA, D_800D1B99 FAR_DATA, D_800D3DB0 FAR_DATA;
 extern u8 D_800D291B FAR_DATA;
 extern u16 LastLoadedClueLevel FAR_DATA;
 extern AssetEntry D_80061CD8 FAR_DATA;
 u16 ChangeEventRecordCounter(EventRecord *r, int dir);
-extern char D_8008F4F8[] FAR_DATA;   /* source file name of the clue loader (assert strings) */
+extern char ClueSourceName[] FAR_DATA;   /* source file name of the clue loader (assert strings) */
 extern char D_8008F510[] FAR_DATA;   /* sprintf format of the clue sub file name */
 int CluesHandler(u32 key, const u8 *sub);
 u16 MapEventIdToIndex(u32 id);
@@ -372,9 +372,9 @@ void ResetKind6Event1B(void);
 void SaveEventState(u8 *dst);
 
 /* ---- text_800C0530: info screen (cursor, hint text) and the path node graph ---- */
-/* A hint record (54 bytes, table D_800D1BAC): a text index and two sprite entries. */
+/* A hint record (54 bytes, table HintRecords): a text index and two sprite entries. */
 typedef struct HintRec {
-    u16 f00;                     /* 0x00: text index into D_80071DB8, 0 = none */
+    u16 f00;                     /* 0x00: text index into TextStrings, 0 = none */
     u8 pad02[0x16 - 0x02];
     struct HintEnt {
         u16 id;                  /* 0x16: sprite id, 0 = none */
@@ -383,7 +383,7 @@ typedef struct HintRec {
     } ent[2];
     u8 pad26[0x36 - 0x26];
 } HintRec;
-extern HintRec D_800D1BAC[] FAR_DATA;
+extern HintRec HintRecords[] FAR_DATA;
 /* A menu with a cursor (CursorMenu): only the cursor position and the picked entry are known. */
 typedef struct MenuCursor {
     u8 pad00[0x1A];
@@ -406,29 +406,29 @@ typedef struct Ovl5Vtbl {
     Ovl5Fn10 f10;                /* 0x10 */
 } Ovl5Vtbl;
 extern Ovl5Vtbl *Overlay5FunctionTable FAR_DATA;
-extern AssetEntry D_80062304 FAR_DATA;
+extern AssetEntry Overlay5Asset FAR_DATA;
 extern u8 D_800D1D1E[] FAR_DATA;
 extern s16 D_800D1D16 FAR_DATA, D_800D1D18 FAR_DATA;
-extern s16 D_800D275E FAR_DATA;
-extern u32 D_8007C878 FAR_DATA, D_8007C87C FAR_DATA;
-extern const char *D_80071DB8[] FAR_DATA;
+extern s16 PanelSlidePhase FAR_DATA;
+extern u32 StartPosX FAR_DATA, StartPosZ FAR_DATA;
+extern const char *TextStrings[] FAR_DATA;
 extern const char *D_80071EA8 FAR_DATA, *D_80071EAC FAR_DATA, *D_80071EB0 FAR_DATA, *D_80071EB4 FAR_DATA;
 extern const char D_8008F624[] FAR_DATA, D_8008F62C[] FAR_DATA, D_8008F634[] FAR_DATA, D_8008F63C[] FAR_DATA;
-extern u16 D_80082B7A FAR_DATA, D_80082B76 FAR_DATA, D_80082B74 FAR_DATA;
+extern u16 WalkButtonMask FAR_DATA, D_80082B76 FAR_DATA, D_80082B74 FAR_DATA;
 extern u32 D_80083FF8 FAR_DATA, D_80083FFC FAR_DATA;
-extern u8 D_800D3DE4 FAR_DATA, D_800D3DE5 FAR_DATA, GraphCount FAR_DATA, D_800D2122 FAR_DATA;
+extern u8 EnemyAlertMode FAR_DATA, GraphMarkByte FAR_DATA, GraphCount FAR_DATA, D_800D2122 FAR_DATA;
 extern void *GraphList[] FAR_DATA;
 extern u32 EncounterTable[] FAR_DATA;
 extern FileSlot *EncounterSlot FAR_DATA;
 extern void *D_800D210C FAR_DATA;
-/* 12 byte record per kind of a map object (D_800D1FB8). */
+/* 12 byte record per kind of a map object (MapObjectKindRecords). */
 typedef struct KindRec {
     u8 b00;
     u8 pad01[3];
     u32 w04;
     u32 w08;
 } KindRec;
-extern KindRec D_800D1FB8[] FAR_DATA;
+extern KindRec MapObjectKindRecords[] FAR_DATA;
 /* A node of a path graph (16 bytes): four links to other nodes (0xFF = none), a mark byte and a visit counter. */
 typedef struct PathNode {
     u8 pad00[0x0A];
@@ -489,8 +489,8 @@ void SetupEncounter(Actor *a);
 void AppendEncounterEntry(u32 v);
 
 /* ---- ovl2_cameras ---- */
-extern char D_8008E4F0[] FAR_DATA;       /* file name for asserts of the camera code */
-extern u32 D_800D2AD0 FAR_DATA;          /* request of the second camera slot */
+extern char CameraSourceName[] FAR_DATA;       /* file name for asserts of the camera code */
+extern u32 SecondCameraObject FAR_DATA;          /* request of the second camera slot */
 int PlayerCameraTask(FileSlot *slot);       /* camera state functions (not ported yet) */
 int CameraTask(FileSlot *slot);
 void ResetCameraBlock(void *req, FileSlot *slot);
@@ -537,18 +537,18 @@ typedef struct PauseEnt {
 } PauseEnt;
 extern PauseEnt DebugMenuLines[] FAR_DATA;
 extern s16 MenuLineY FAR_DATA;          /* y of the line being drawn */
-extern s16 D_800D1290 FAR_DATA, D_800D1292 FAR_DATA;
-extern s16 D_800D110C FAR_DATA;
-extern u8 D_800D1294[] FAR_DATA;         /* 0x11 enable flags of the menu pages */
-extern const char *D_800D1158[] FAR_DATA;
-extern u16 D_800D111C[] FAR_DATA;
+extern s16 DebugMenuCounter FAR_DATA, D_800D1292 FAR_DATA;
+extern s16 DebugPage FAR_DATA;
+extern u8 DebugPageEnabled[] FAR_DATA;         /* 0x11 enable flags of the menu pages */
+extern const char *DebugMenuLabels[] FAR_DATA;
+extern u16 LevelNumberTable[] FAR_DATA;
 extern u16 D_800D2ACA FAR_DATA, D_800D2ACC FAR_DATA, D_800D2AC8 FAR_DATA;
 extern u32 D_800D12D4 FAR_DATA;
 extern char *NumberReaderCursor FAR_DATA;        /* cursor of the number reader ReadNextDecimal */
-extern u8 D_80069C9D[];                  /* character class table, bit 4 = digit */
-extern u16 D_80082B84 FAR_DATA, D_80082B86 FAR_DATA, D_80082B88 FAR_DATA, D_80082B8A FAR_DATA;
+extern u8 CharClassTable[];                  /* character class table, bit 4 = digit */
+extern u16 PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA, PadMaskDown FAR_DATA, PadMaskUp FAR_DATA;
 extern u16 D_80082B7E FAR_DATA;
-extern u16 D_80069D82;
+extern u16 OptionsChangedBits;
 extern char D_8008E328[] FAR_DATA, D_8008E330[] FAR_DATA, D_8008E33C[] FAR_DATA, D_8008E344[] FAR_DATA;
 extern char D_8008E350[] FAR_DATA, D_8008E354[] FAR_DATA;
 extern char D_8008E498[] FAR_DATA, D_8008E4E0[] FAR_DATA;
@@ -592,7 +592,7 @@ void CameraFollowStep(CameraBlock *c, CameraBlock *d);
 u8 GetBlockKindAtPosition(const u8 *rec, const Vec3 *pos);
 u16 CanCameraStayAt(const u8 *rec, const Vec3 *pos);
 extern u16 RequestedCameraMode FAR_DATA;          /* the camera mode that the game asked for (0x40 = automatic) */
-extern s32 D_8006275C[] FAR_DATA;        /* zero vector */
+extern s32 ZeroVector[] FAR_DATA;        /* zero vector */
 s16 GetDirectionAngleXZ(const void *a, const void *b);
 int ApproxDistanceXZ(const void *a, const void *b);
 int GetDistanceXZ(const void *a, const void *b);
@@ -617,15 +617,15 @@ int GetBlockFloorHeight(const u8 *rec, int x, int z);
 int GetBlockCeilingHeight(const u8 *rec, int x, int z);
 int PlatformState(FileSlot *slot);
 extern char D_8008EA44[] FAR_DATA;
-extern s32 D_8008EA04[] FAR_DATA;        /* platform speeds */
-extern const u8 D_8008EA50[] FAR_DATA;   /* 7 byte rows of cumulative percentages */
-extern const s16 D_8008EAB4[] FAR_DATA;  /* base angles of the direction codes */
+extern s32 PlatformSpeeds[] FAR_DATA;        /* platform speeds */
+extern const u8 CumulativeChanceRows[] FAR_DATA;   /* 7 byte rows of cumulative percentages */
+extern const s16 DirectionBaseAngles[] FAR_DATA;  /* base angles of the direction codes */
 extern const s32 D_8008EAC4[] FAR_DATA, D_8008EAD4[] FAR_DATA;
 extern u32 SavedStartPositionX FAR_DATA, SavedStartPositionY FAR_DATA, SavedStartPositionZ FAR_DATA;
 extern u16 SavedStartYaw FAR_DATA, D_800D12E8 FAR_DATA;
 extern s32 PlayerDistance FAR_DATA;
 extern s16 PlayerAngle FAR_DATA, PlayerAngleDifference FAR_DATA;
-extern u8 D_800D2AE0 FAR_DATA, D_800D2AE1 FAR_DATA, D_800D2AE2 FAR_DATA;
+extern u8 PlayerAngleDirection FAR_DATA, ObjectYawDirection FAR_DATA, ActorYawDirection FAR_DATA;
 extern const s16 D_800D2B44[] FAR_DATA;
 extern u32 D_800D29B4 FAR_DATA;
 extern u8 D_800D28FA FAR_DATA;
@@ -673,7 +673,7 @@ int FindFarVisibleObject(void);
 void RegisterActorInCell2(Actor *a, int b) __asm__("RegisterActorInCell");
 int VehicleSlotState(FileSlot *slot);
 void ComputeVehicleSidePoints(void *a, void *b);
-extern u8 D_800D2B28[] FAR_DATA;
+extern u8 VehicleKindRecords[] FAR_DATA;
 extern u8 D_800D1300[] FAR_DATA;
 extern char D_8008EAE4[] FAR_DATA;
 
@@ -744,14 +744,14 @@ typedef struct Vehicle {
     s32 f124;                    /* 0x124: speed (ONE = 1.0) */
 } Vehicle;
 #define VEH_F114(v) (*(u32 *)&(v)->f114lo)
-extern u32 D_800D12EC FAR_DATA;
+extern u32 CurrentVehicleMode FAR_DATA;
 extern u16 D_80010002[] FAR_DATA;        /* cell table words at 0x80010000, this is the upper halfword of word 0 */
 extern u8 VehicleTargetTable[] FAR_DATA;
 
-extern char D_8008EAF8[] FAR_DATA;        /* source file name of the vehicle code (assert strings) */
+extern char VehicleSourceName[] FAR_DATA;        /* source file name of the vehicle code (assert strings) */
 extern u8 D_8008EC94[] FAR_DATA;
 extern const s16 RelativePlacementOffset[] FAR_DATA;  /* 8 bytes: an offset vector (3 halfwords) for PlaceActorRelativeTo */
-extern u32 D_800D2DB0 FAR_DATA;          /* bit mask of the input directions seen by ApplySteeringFeedback */
+extern u32 SteeringInputMask FAR_DATA;          /* bit mask of the input directions seen by ApplySteeringFeedback */
 int VehicleSpawnerState(FileSlot *slot);
 int PickVehicleSpawnPoint(s32 *pos, s16 *aux, int mode);
 u16 IsCellTypeInDirection(u32 code, s32 *pos, u32 flag);
@@ -768,7 +768,7 @@ void UpdateObjectLoopSound(void *obj);
 void UpdateCapeSimulation(void *obj);
 struct AnimRec;
 s16 StartPieceScript(void *map, void *queue, int n, const void *pos, struct AnimRec *anim);
-extern s16 D_800D2DA8 FAR_DATA;
+extern s16 CrashSceneTimer FAR_DATA;
 extern u32 D_800D29B0 FAR_DATA;
 FileSlot *FindNearestVisibleObject(FileSlot *slot, FileSlot **out);
 void VehicleCollisionResponse(FileSlot *slot, FileSlot *b);
@@ -795,23 +795,23 @@ u8 LookupDirectionByte(u32 index);
 FileSlot *SpawnProjectile(Vehicle *v, int a, s32 *pos, int type);
 void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
 void VectorNormal(Vec3 *v0, Vec3 *v1);
-extern Vec3 D_800D134C FAR_DATA;         /* a constant direction vector (up?) */
-typedef struct VehicleSpawn {                /* rows of D_800D1320 (4 bytes) */
+extern Vec3 UpDirection FAR_DATA;         /* a constant direction vector (up?) */
+typedef struct VehicleSpawn {                /* rows of VehicleSpawnRows (4 bytes) */
     u16 kind;
     u8 mode;
     u8 pad3;
 } VehicleSpawn;
-extern VehicleSpawn D_800D1320[] FAR_DATA;
+extern VehicleSpawn VehicleSpawnRows[] FAR_DATA;
 void SpawnVehicleDust(Vehicle *v, int a);
 
 /* ---- ovl2_player: the player actor handler and the player slots ---- */
 extern FileSlot *PlayerSlots[8] FAR_DATA;     /* player slots (0 = free) */
 extern void *PlayerFilesBuffer FAR_DATA;            /* buffer for the player files */
 extern u8 D_800CFF44[] FAR_DATA;
-extern char D_800CF500[] FAR_DATA;           /* 3 x 0x60 byte records, the first bytes of each are a file name */
+extern char PlayerFileNames[] FAR_DATA;           /* 3 x 0x60 byte records, the first bytes of each are a file name */
 extern u8 D_800D28C9 FAR_DATA, D_800D28CA FAR_DATA, D_800D28CB FAR_DATA;
-extern u32 D_800D29A8[] FAR_DATA;            /* bit set */
-extern const u8 D_8008D184[] FAR_DATA, D_8008D1A0[] FAR_DATA;
+extern u32 MarkedBitSet[] FAR_DATA;            /* bit set */
+extern const u8 PlayerSourceName[] FAR_DATA, D_8008D1A0[] FAR_DATA;
 void AllocSfxSpuMemory(u32 size);
 u8 *ReleaseFirstActiveActor(void);
 void ResetActor(u8 *a);
@@ -838,15 +838,15 @@ typedef struct ScriptRec {
 } ScriptRec;
 extern u8 D_800CFF74 FAR_DATA, D_800D26B0 FAR_DATA, D_800D26B1 FAR_DATA, D_800D26B2 FAR_DATA;
 extern u8 D_800D291B FAR_DATA, D_800D292E FAR_DATA;
-extern u8 D_800D28C6 FAR_DATA;
+extern u8 ClockSeconds FAR_DATA;
 extern const u8 D_800CF0A8[] FAR_DATA;
-extern u16 D_800629F4 FAR_DATA;
-extern const u16 D_8008D158[] FAR_DATA;      /* pad button mask index by script key */
+extern u16 StickDpadBits FAR_DATA;
+extern const u16 PadMaskIndexByKey[] FAR_DATA;      /* pad button mask index by script key */
 typedef void (*ScriptFn)(Actor *a, int b, int c);
 extern ScriptFn ScriptCommandHandlers[] FAR_DATA;   /* handlers of the script command 0x500 */
-extern s32 D_800CFF04 FAR_DATA, D_800CFF08 FAR_DATA;
+extern s32 StickMoveScaleX FAR_DATA, StickMoveScaleY FAR_DATA;
 extern s16 D_800CFF00 FAR_DATA;
-extern u16 D_80082B7A FAR_DATA;
+extern u16 WalkButtonMask FAR_DATA;
 void PlaySoundWithPitchSpread(const s32 *p, int b, int c, int d);
 void StopSourceSound(const s32 *p, int b);
 void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p);
@@ -876,7 +876,7 @@ void PlayerWalkHandler(Actor *a, s16 *b, int c);
 void PlayerActionForward(Actor *a, s16 *b, int c);
 void EmptyActorFunc2(void);
 extern u16 D_800D2FDA FAR_DATA, D_80082B4C FAR_DATA, D_80082B58 FAR_DATA, D_800CFF40 FAR_DATA;
-extern u8 D_80082B4E FAR_DATA;
+extern u8 StickYByte FAR_DATA;
 extern s32 D_800CFF38 FAR_DATA;
 
 /* effect particle (0x2C bytes) of the player slide / landing dust */
@@ -896,20 +896,20 @@ typedef struct SlotList {
     FileSlot *last;              /* 0x04 */
     FileSlot *cur;               /* 0x08: cursor of the walkers */
 } SlotList;
-extern s32 D_800CFEEC FAR_DATA, D_800CFEF0 FAR_DATA, D_800CFEF4 FAR_DATA, D_800CFEF8 FAR_DATA, D_800CFEFC FAR_DATA;
-extern s32 D_800CFF0C FAR_DATA, D_800CFF10 FAR_DATA, D_800CFF14 FAR_DATA, D_800CFF18 FAR_DATA, D_800CFF1C FAR_DATA, D_800CFF20 FAR_DATA;
+extern s32 SpeedDecay FAR_DATA, D_800CFEF0 FAR_DATA, D_800CFEF4 FAR_DATA, TurnSpeed FAR_DATA, D_800CFEFC FAR_DATA;
+extern s32 CameraPanStepX FAR_DATA, CameraPanStepY FAR_DATA, D_800CFF14 FAR_DATA, D_800CFF18 FAR_DATA, D_800CFF1C FAR_DATA, D_800CFF20 FAR_DATA;
 extern s32 D_800CFF24 FAR_DATA, D_800CFF28 FAR_DATA, D_800CFF2C FAR_DATA, D_800CFF30 FAR_DATA, D_800CFF3C FAR_DATA, D_800CFF78 FAR_DATA;
 extern u16 CameraPanOffsets[] FAR_DATA;
 extern s16 D_800CFF7E FAR_DATA;
 extern u8 D_800CFF7C FAR_DATA, D_800D26B3 FAR_DATA;
-extern u16 D_800D26B4 FAR_DATA, D_800CFFE4 FAR_DATA, D_800CFFE6 FAR_DATA;
+extern u16 DeathSequenceState FAR_DATA, D_800CFFE4 FAR_DATA, D_800CFFE6 FAR_DATA;
 extern const s16 D_800CFFA4[] FAR_DATA, D_800CFFC8[] FAR_DATA, D_800CFF80[] FAR_DATA, D_800CFFD8[] FAR_DATA, D_800CFF94[] FAR_DATA;
 extern const s16 D_800CFFE0[] FAR_DATA, D_800CFF88[] FAR_DATA, D_800CFFDC[] FAR_DATA;
 extern const u8 D_800CFDCC[] FAR_DATA, D_800CFA4C[] FAR_DATA, D_800CFCEC[] FAR_DATA, D_800CF6CC[] FAR_DATA, D_800CF84C[] FAR_DATA;
 extern u32 D_800CF2E0 FAR_DATA;
 extern const u8 D_800CFB4C[] FAR_DATA;
 extern const u8 D_8008D288[] FAR_DATA;
-extern u16 D_80082B3C FAR_DATA, D_80082B66 FAR_DATA;
+extern u16 PendingCommand FAR_DATA, D_80082B66 FAR_DATA;
 extern const u8 D_800D1110[] FAR_DATA;
 extern u32 D_800D15B8 FAR_DATA;
 void TurnWithStick(Actor *a, Actor *b);
@@ -1010,8 +1010,8 @@ void AddComboInput(int cmd);
 void SetObjectField14(u8 *a, const u16 *tab);
 extern u16 PlayerWord FAR_DATA, PlayerFlagWord FAR_DATA, ComboStepCounter FAR_DATA, ComboRepeatCounter FAR_DATA;
 extern u8 ComboHistoryPosition FAR_DATA;
-extern u16 D_800D2700[] FAR_DATA, D_800D2710[] FAR_DATA, D_800D26E0[] FAR_DATA;
-extern const u32 D_800CF28C[] FAR_DATA;
+extern u16 ComboHistory[] FAR_DATA, ComboStepList[] FAR_DATA, ComboInput[] FAR_DATA;
+extern const u32 ComboStepTables[] FAR_DATA;
 extern s16 D_80069E82 FAR_DATA;
 extern u32 D_800D29B0 FAR_DATA;
 extern const u8 D_8008D310[] FAR_DATA, D_8008D384[] FAR_DATA, D_8008D390[] FAR_DATA;
@@ -1021,9 +1021,9 @@ void PushActorFromMapEdge(s16 *out, const Vec3 *pos);
 #endif
 
 /* ---- ovl2_enemies: enemies (list of scene objects, sorting, per kind tables) ---- */
-extern char D_8008F664[] FAR_DATA;       /* source file name of the enemy code (assert strings) */
+extern char EnemySourceName[] FAR_DATA;       /* source file name of the enemy code (assert strings) */
 extern u8 *EnemyRecordTable FAR_DATA;          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
-extern u16 D_800D1F70[] FAR_DATA;        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
+extern u16 DefaultEnemyValues[] FAR_DATA;        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
 void MoveArrayElement(u32 *arr, int from, int to, int count);
 typedef s8 (*EnemyCmp)(u32 a, u32 b);
 void InsertionSortWords(u32 *arr, u16 count, EnemyCmp cmp);
@@ -1046,13 +1046,13 @@ void NumberGraphNodes(u8 id, u8 depth, PathGraph *g);
 void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);
 int GetDirectionAngleXZ2(const void *a, const void *b) __asm__("GetDirectionAngleXZ");
 int GetVehicleModeOf(void *obj) __asm__("GetVehicleMode");
-extern PathGraph *D_800D2124 FAR_DATA;   /* the path graph whose numbering RebuildNodeNumbering built last */
+extern PathGraph *LastNumberedGraph FAR_DATA;   /* the path graph whose numbering RebuildNodeNumbering built last */
 u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode);
 void MoveWalkerToNode(void *obj, s16 cell, u8 node);
 void ClearWalkerNodes(void *obj);
 extern u32 D_800D29BC FAR_DATA;
 extern u8 D_800D15D8[] FAR_DATA;         /* table of 40 byte records (halfword 0 = distance) */
-extern u16 D_800D2118[] FAR_DATA;        /* four neighbour cell offsets */
+extern u16 GraphNeighbourOffsets[] FAR_DATA;        /* four neighbour cell offsets */
 extern u16 D_800D3DD8 FAR_DATA;
 extern void *LevelDataBase FAR_DATA;        /* level data base (enemy file goes 0x9800 behind it) */
 extern u16 WorldObjectCount FAR_DATA;          /* number of world objects */
@@ -1091,7 +1091,7 @@ void InitRingEntries(void *rec);
 void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power);
 
 /* ---- text_8009B620: screen flashes, minimap, HUD (OVERLAY2 0x8009B620-0x800A4600) ---- */
-/* One screen flash / colour fade record (20 bytes, table D_800D080C): random colour ranges and a timer. */
+/* One screen flash / colour fade record (20 bytes, table FlashRecords): random colour ranges and a timer. */
 typedef struct FlashRec {
     u8 r, g, b;                  /* 0x00: current colour */
     u8 pad03;
@@ -1102,14 +1102,14 @@ typedef struct FlashRec {
     u8 bLo, bHi;                 /* 0x10 */
     u8 gLo, gHi;                 /* 0x12 */
 } FlashRec;
-extern FlashRec D_800D080C[] FAR_DATA;
+extern FlashRec FlashRecords[] FAR_DATA;
 typedef struct IdEnt { u16 id, pad; } IdEnt;
-extern IdEnt D_800CF280[] FAR_DATA;
-extern s32 D_800D08E8 FAR_DATA, D_800D0724 FAR_DATA, D_800D0720 FAR_DATA;
-extern s16 D_800D0718 FAR_DATA;
-extern s16 D_800D2758 FAR_DATA, D_800D275A FAR_DATA, D_800D275C FAR_DATA, D_800D275E FAR_DATA;
+extern IdEnt ActorIdTable[] FAR_DATA;
+extern s32 NearClipDistance FAR_DATA, HudRightPicture FAR_DATA, HudLeftPicture FAR_DATA;
+extern s16 HudBlendValue FAR_DATA;
+extern s16 MinimapCenterX FAR_DATA, MinimapCenterZ FAR_DATA, PanelSlideStep FAR_DATA, PanelSlidePhase FAR_DATA;
 typedef void (*MapScrollCb)(void);
-extern MapScrollCb D_800D0730 FAR_DATA;
+extern MapScrollCb MinimapScrollCallback FAR_DATA;
 
 void ResetNearClipIfMatches(int v);
 u8 RandomByteInRange(u8 lo, u8 hi);
@@ -1125,31 +1125,31 @@ int GetVectorAngle(int x, int y);
 void SetDefaultScreenOffset(void);
 void DrawMinimapDisc(Actor *a, int b, u8 *p);
 void DrawHudQuadRow(int count, int base);
-extern u8 D_800D28C2 FAR_DATA;
-extern u8 D_80069DEC[] FAR_DATA;
+extern u8 MissionProgress FAR_DATA;
+extern u8 WhiteRgb[] FAR_DATA;
 void SetScreenOffset(int x, int y);
-extern u32 D_8006A098 FAR_DATA, D_8006A09C FAR_DATA, D_80069FC8 FAR_DATA;
+extern u32 PrimitiveBufferCursor FAR_DATA, PrimitiveBufferEnd FAR_DATA, PrimitiveCount FAR_DATA;
 extern u8 AreaVariant[] FAR_DATA, CurrentLevelNumber[] FAR_DATA, EffectModeBits[] FAR_DATA;
-extern s16 D_800D0794[] FAR_DATA;
-extern u8 D_800D071C FAR_DATA, D_800D071D FAR_DATA;
+extern s16 HudPictureIndices[] FAR_DATA;
+extern u8 HudMessageTimer FAR_DATA, HudMessageId FAR_DATA;
 extern u8 D_800D0704[] FAR_DATA, D_800D0708[] FAR_DATA, D_800D070C[] FAR_DATA, D_800D0710[] FAR_DATA;
-extern u8 *D_800D0714 FAR_DATA;
+extern u8 *HudMessageColours FAR_DATA;
 void SetHudLeftPicture(int v);
 void SetHudRightPicture(int v);
 void DrawSlidingTitle(const void *str);
 void SelectHudMessageColours(u16 id);
 void **AddHudTexturedQuad(void **out, u8 *base);
-extern s16 D_800D0734[] FAR_DATA;
+extern s16 HudBoxRows[] FAR_DATA;
 extern u32 CurrentOrderingTable FAR_DATA;
 void DrawHudBoxFrame(int slot, int blend, u8 *pics, u8 *colA, u8 *colB);
 extern s16 D_800D074C[] FAR_DATA;
 void DrawHudBar(FlashRec *box, int value, u8 *pics, int flag);
 extern s8 D_800D08F8[] FAR_DATA;
-extern u8 D_800D28C4 FAR_DATA, D_800D28C5 FAR_DATA;
-extern s16 D_800D0800[] FAR_DATA;
+extern u8 ClockHours FAR_DATA, ClockMinutes FAR_DATA;
+extern s16 HudPictureBlocks[] FAR_DATA;
 void DrawHudClock(int x, int y);
 void DrawHudPictures(u8 *pics);
-extern const char D_8008D3DC[] FAR_DATA;                 /* "%d" */
+extern const char IntFormat[] FAR_DATA;                 /* "%d" */
 extern u8 D_800D0900[] FAR_DATA, D_800D0904[] FAR_DATA, D_800D2919 FAR_DATA, D_800D291A FAR_DATA;
 void DrawHudClockAndBoxes(u8 *pics, int x, int y);
 void DrawHudFrameSlideIn(void);
@@ -1157,9 +1157,9 @@ void DrawHudCounters(u8 *pics);
 extern s16 D_800D07A0[] FAR_DATA;
 extern u8 D_800D0908[] FAR_DATA;
 void DrawHudGauge(u8 *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y);
-extern u16 D_800D071A FAR_DATA;
+extern u16 HudGaugeValue FAR_DATA;
 void UpdatePlayerHudGauge(u8 *pics, Actor *a);
-extern u16 D_800D090C[] FAR_DATA;
+extern u16 HudBoxIds[] FAR_DATA;
 extern s16 D_800D3E30 FAR_DATA;
 void DrawHudBoxFrames(void);
 extern s16 D_800D0788[] FAR_DATA;
@@ -1167,7 +1167,7 @@ void DrawHudPictureScaled(u8 *pics, int x, int y, u16 scale);
 /* One entry of a HUD list menu (0x1C bytes). */
 typedef struct HudItem {
     u16 flags;                   /* 0x00: bit 0 = shown, bit 1 = has value, bit 2 = selected */
-    u16 text;                    /* 0x02: index into the text table D_80071DB8 */
+    u16 text;                    /* 0x02: index into the text table TextStrings */
     u16 f04;                     /* 0x04: bits 4..5 = kind */
     u8 pad06[0xE];
     s16 f14;                     /* 0x14: key / bit index */
@@ -1188,11 +1188,11 @@ void ClearMenuEntryFields(HudMenu *m);
 int CountVisibleMenuEntries(HudMenu *m);
 
 /* ---- text_8009B620 part 2: HUD item lists ---- */
-extern HudMenu D_800D041C FAR_DATA, D_800D0238 FAR_DATA;
-extern s16 D_800D0918[] FAR_DATA;                         /* 3 text indices per entry */
+extern HudMenu FirstListMenu FAR_DATA, SecondListMenu FAR_DATA;
+extern s16 PanelTextIndices[] FAR_DATA;                         /* 3 text indices per entry */
 extern Rect D_800D0930 FAR_DATA;
 extern u8 D_800D0938[] FAR_DATA;
-extern s16 D_800D2752 FAR_DATA;
+extern s16 PaneScrollStep FAR_DATA;
 HudItem *FindMenuEntry(HudMenu *m, u16 mask, s16 key);
 HudItem *FindHudItem(u16 mask, s16 key);
 void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl);
@@ -1214,10 +1214,10 @@ typedef struct HudPane {
     u16 f22;                     /* 0x22: scroll position */
 } HudPane;
 typedef struct HudLine { u16 text; u16 pad; const u8 *rgb; } HudLine;
-extern HudLine D_800D093C[] FAR_DATA;
+extern HudLine GaugeColumnLines[] FAR_DATA;
 extern const char *D_80071FD8 FAR_DATA, *D_80071FDC FAR_DATA, *D_80071FE0 FAR_DATA;
 extern u16 D_800D2750 FAR_DATA;
-extern u32 D_800D2A90 FAR_DATA;
+extern u32 LevelState FAR_DATA;
 void DrawGadgetSelectionScreen(void);
 void StepPaneKeyRepeat(void *a0, HudPane *pane);
 void ClearPaneKeyRepeat(void *a0, HudPane *pane);
@@ -1234,8 +1234,8 @@ u16 AdvanceGameClock(int a);
 void PlayEffectSound14(void);
 
 /* ---- text_8009B620 part 3: pane callbacks ---- */
-extern s32 D_8006A074 FAR_DATA, D_800D2760 FAR_DATA;
-extern HudMenu D_800D048C FAR_DATA;
+extern s32 GadgetSavedState FAR_DATA, PauseSavedState FAR_DATA;
+extern HudMenu ThirdMenu FAR_DATA;
 void DisableStickAsDpad(void);
 void ClearMenuStack(void);
 void ToggleMenuFlag(void);
@@ -1253,9 +1253,9 @@ void StartFirstListSlide(void);
 void ShowThirdMenu(void);
 void StartThirdMenuSlide(void);
 void DrawTiledBackdrop(u16 cx, u16 cy, s16 scale, u16 idx);
-extern u16 D_800D0958[2] FAR_DATA;
-extern s16 D_800D0954 FAR_DATA, D_800D0956 FAR_DATA, D_800D043C FAR_DATA, D_800D0258 FAR_DATA;
-extern HudMenu *D_800D0728 FAR_DATA;
+extern u16 BackdropLightPhases[2] FAR_DATA;
+extern s16 BackdropLightX FAR_DATA, BackdropLightY FAR_DATA, FirstListCount FAR_DATA, SecondListCount FAR_DATA;
+extern HudMenu *PreviousMenu FAR_DATA;
 extern s16 SineTable[];
 HudMenu *GetCurrentMenu(void);
 void SetOnlyMenu(HudMenu *m);
@@ -1299,12 +1299,12 @@ typedef struct EvScript {
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
 #define EVS(f) ((EvScript *)(f)->obj)
 typedef int (*GameCmdFn)(const u8 *cmd, Fsm *f);
-extern GameCmdFn D_800D0D78[] FAR_DATA;  /* handler per opcode 0x00..0x81 */
+extern GameCmdFn ScriptHandlerTable[] FAR_DATA;  /* handler per opcode 0x00..0x81 */
 extern char D_800D29C8[] FAR_DATA;       /* debug text buffer */
 extern const char D_8008DE58[] FAR_DATA; /* "%d:%d (%d,%d,%d,%d)..." */
-extern u32 D_800D29A8[] FAR_DATA;
-extern u16 D_800D0AEC[] FAR_DATA;        /* 24 level entries of 4 bytes, low byte = level */
-extern u8 *D_800D2768 FAR_DATA;          /* current level record, byte 0 = level */
+extern u32 MarkedBitSet[] FAR_DATA;
+extern u16 MissionLevelTableRound0[] FAR_DATA;        /* 24 level entries of 4 bytes, low byte = level */
+extern u8 *CurrentLevelRecord FAR_DATA;          /* current level record, byte 0 = level */
 u16 CompareScriptValues(u32 a, u32 op, u32 b);
 int ScriptIllegalOpcode(const u8 *cmd, Fsm *f);
 int ScriptDebugMarker(const u8 *cmd, Fsm *f);
@@ -1359,9 +1359,9 @@ void ClearScriptFlags(u32 lo, u32 hi);
 extern u8 D_800D28F7 FAR_DATA;
 
 /* ---- text_8009B620 part 5: pause / sound option menu (0x800A010C..0x800A0BC0) ---- */
-extern u8 D_800D0658[] FAR_DATA, D_800D06C8[] FAR_DATA, D_800D095C[] FAR_DATA;
-extern u16 D_800D05E8 FAR_DATA, D_800D072C FAR_DATA;
-extern s16 D_800D0662 FAR_DATA, D_800D06C0 FAR_DATA, D_800D06E8 FAR_DATA, D_800D072E FAR_DATA;
+extern u8 MainPauseMenu[] FAR_DATA, SoundSubMenu[] FAR_DATA, SpinningModelScale[] FAR_DATA;
+extern u16 D_800D05E8 FAR_DATA, SpinningModelId FAR_DATA;
+extern s16 D_800D0662 FAR_DATA, SoundMenuCursor FAR_DATA, SoundMenuMode FAR_DATA, SpinningModelTimer FAR_DATA;
 extern const char D_8008D454[] FAR_DATA;
 extern const char *D_80071FFC FAR_DATA, *D_80072008 FAR_DATA, *D_8007200C FAR_DATA, *D_80071FF8 FAR_DATA, *D_80072004 FAR_DATA;
 void PauseSound(void);
@@ -1376,24 +1376,24 @@ void PauseMenuAction(HudItem *it, HudPane *pane);
 void ChangeSliderVolume(HudItem *it, void *unused, int delta);
 void SliderStepUp(HudItem *it, void *a1);
 void SliderStepDown(HudItem *it, void *a1);
-extern s16 D_800D3DB8 FAR_DATA, D_800D3DBA FAR_DATA, D_800D3DBC FAR_DATA;
-extern char *D_80071E2C FAR_DATA;
-extern u16 D_800D2770 FAR_DATA;
-extern u8 D_800D290E FAR_DATA, D_800D287A FAR_DATA, D_800D292F FAR_DATA, D_800D28F6 FAR_DATA, D_800D0B0C[] FAR_DATA, D_800D0B28[] FAR_DATA, D_800D0B4C[] FAR_DATA, D_800D28C0[] FAR_DATA, D_800D28BE[] FAR_DATA;
+extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
+extern char *PauseText FAR_DATA;
+extern u16 ClockTicks FAR_DATA;
+extern u8 MissionsDone FAR_DATA, D_800D287A FAR_DATA, D_800D292F FAR_DATA, D_800D28F6 FAR_DATA, MissionLevelTableRound1[] FAR_DATA, MissionLevelTableRound2[] FAR_DATA, MissionTableBytes[] FAR_DATA, D_800D28C0[] FAR_DATA, D_800D28BE[] FAR_DATA;
 void FinishCurrentMission(void);
 void StartMission(void);
 u8 GetMissionLevelTableByte(void);
 void StoreClockInLevelRecord(void);
 
 /* ---- text_8009B620 part 6: mission tables (0x800A3190..) ---- */
-extern u8 D_800D28F0[] FAR_DATA, D_800D27C8[] FAR_DATA, D_800D2878[] FAR_DATA, D_800D28F5 FAR_DATA;
-extern u16 D_800D2778[] FAR_DATA;
+extern u8 CurrentLevelProgress[] FAR_DATA, LevelProgressBytes[] FAR_DATA, LevelVisitCounts[] FAR_DATA, D_800D28F5 FAR_DATA;
+extern u16 LevelStateBits[] FAR_DATA;
 void UpdateLevelState(void);
 void ShuffleLevelTable(u32 lo, u32 hi);
 void CopyBuffer(void *local, void *buf, int size, u32 mode);
-extern u32 D_800D29A0 FAR_DATA, D_800D276C FAR_DATA, NostalgiaHighScore FAR_DATA;
+extern u32 RandomTimeStamp FAR_DATA, D_800D276C FAR_DATA, NostalgiaHighScore FAR_DATA;
 extern u16 D_800D1BA8 FAR_DATA, D_80082B80 FAR_DATA;
-extern s16 D_800D108E FAR_DATA, D_800D10A2 FAR_DATA;
+extern s16 WipeBarHeight FAR_DATA, WipeBarPosition FAR_DATA;
 extern u8 D_800D1088[] FAR_DATA, D_800D1078[] FAR_DATA, D_800D10A0[] FAR_DATA, D_800D1090[] FAR_DATA;
 extern const char D_8008DE80[] FAR_DATA, D_8008DE90[] FAR_DATA, D_8008DE94[] FAR_DATA, D_8008DE98[] FAR_DATA, D_8008DE9C[] FAR_DATA, D_8008DEA0[] FAR_DATA,
     D_8008DEA8[] FAR_DATA, D_8008DEB0[] FAR_DATA, D_8008DF40[] FAR_DATA, D_8008DF4C[] FAR_DATA, D_8008DF54[] FAR_DATA;
@@ -1412,7 +1412,7 @@ void QueueGouraudQuadColours3(const void *r, const void *rgb, int unused) __asm_
 extern u8 D_800D28AA FAR_DATA, D_800D28AB FAR_DATA, D_800D28AC FAR_DATA, D_800D28AD FAR_DATA, D_800D28AE FAR_DATA, D_800D28AF FAR_DATA, D_800D28B0 FAR_DATA;
 extern u8 D_800D28B4 FAR_DATA, D_800D28B5 FAR_DATA, D_800D28B6 FAR_DATA, D_800D28B7 FAR_DATA, D_800D28B8 FAR_DATA, D_800D28B9 FAR_DATA, D_800D28BA FAR_DATA,
     D_800D28BB FAR_DATA, D_800D28CC FAR_DATA;
-extern u8 D_800D1060[] FAR_DATA, D_8008DF58[] FAR_DATA;
+extern u8 D_800D1060[] FAR_DATA, BackdropTileNumbers[] FAR_DATA;
 void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
 void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out);
 extern u8 D_800D06EC[] FAR_DATA, D_800D06F0[] FAR_DATA, D_800D06F8[] FAR_DATA, D_800D06FC[] FAR_DATA, D_800D0914[] FAR_DATA, D_800D08D4[] FAR_DATA;
@@ -1428,7 +1428,7 @@ s16 GetSVectorDistance(const s16 *a, const s16 *b, s16 *diff);
 u32 AppendByteToBuffer(u8 *buf, u8 v, u32 n, u32 max);
 int FindByteInBuffer(u32 key, u8 *buf, u32 n);
 u32 CollectDoorDirections(u8 *buf, s32 *pos);
-extern u32 D_800D138C FAR_DATA, D_800D135C[] FAR_DATA;
+extern u32 HelperObject FAR_DATA, ObjectKindSounds[] FAR_DATA;
 extern s16 D_800D2B3A[] FAR_DATA;
 extern const u8 D_8008ED10[] FAR_DATA;
 void StartMusic(u32 a, void *b);
@@ -1444,14 +1444,14 @@ u16 ClearObjectVertexCache(u8 *o);
 u32 FillObjectVertexCache(u8 *o);
 int ClothHelperState(FileSlot *s);
 void ApplyMatrixSV(void *m, void *in, void *out);
-extern u32 D_800D1374[] FAR_DATA;
+extern u32 CapeColourTables[] FAR_DATA;
 void CopyParentPlacement(u8 *o);
 void AttachToParent(u8 *o);
 void DetachFromParent(u8 *o);
 u32 FindNearestCacheVertex(u8 *o, s16 *v);
 void PullPointTowards(u16 *dst, s16 *src, u32 dist);
 u32 StepRopeVertex(u8 *o, s16 *v);
-extern u8 D_800D1390[] FAR_DATA;
+extern u8 DefaultTriggerEntry[] FAR_DATA;
 void DragRopeToBodyModel(u8 *o, u8 *player);
 void DragRopeToModelEntry0(u8 *o);
 u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece);
@@ -1465,17 +1465,17 @@ int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f);
 int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f);
 extern u8 D_800D28A1[] FAR_DATA;
 void StepLightRecords(u8 *rec, u8 *out, int n);
-extern u8 D_800D139C[] FAR_DATA, D_800D2E38[] FAR_DATA, D_800D2DD8[] FAR_DATA, D_800D157C[] FAR_DATA;
+extern u8 GlobalLightRecords[] FAR_DATA, LightColourTable[] FAR_DATA, BlendedLightColours[] FAR_DATA, LastBlendColour[] FAR_DATA;
 extern u8 D_800D1489 FAR_DATA, D_800D14D9 FAR_DATA, D_800D149D FAR_DATA, D_800D14ED FAR_DATA, D_800D28FB FAR_DATA, D_800D28FA FAR_DATA;
-extern u16 D_800D1580 FAR_DATA;
+extern u16 LastBlendAmount FAR_DATA;
 void UpdateMapLights(void);
 void UpdateGlobalLights(void);
 void ResetGlobalLights(void);
 u8 *BlendGlobalLights(u8 *col, u32 t);
 void UpdateLightFlashes(void);
 void ClearLightFlashes(void);
-extern u32 D_800D1398 FAR_DATA;
-extern u8 D_800D2ED8[] FAR_DATA, D_800D2E98[] FAR_DATA;
+extern u32 LightFlashCursor FAR_DATA;
+extern u8 LightFlashTable[] FAR_DATA, LightFlashSaved[] FAR_DATA;
 int ApproxDistance3D(const s32 *a, const s32 *b);
 int AllocLightFlash(void);
 void StartCellLightFlashes(s32 *pos, u32 limit);
@@ -1487,7 +1487,7 @@ u32 RemapPickupIdByRound(u8 *p, u32 id);
 u32 GivePickupRecord(FileSlot *player, u8 *unused, u8 *o, u8 *rec);
 void ClampObjectHeight(u8 *o);
 int PickupLogicState(FileSlot *s);
-extern u32 D_8008EE78[] FAR_DATA;
+extern u32 PickupStateFunctions[] FAR_DATA;
 extern const u8 D_8008F320[] FAR_DATA;
 int HoveringPickupState(FileSlot *s);
 int FallingPickupState(FileSlot *s);
@@ -1504,19 +1504,19 @@ int ScriptMovePickupNearby(const u8 *cmd, Fsm *f);
 u32 TestPickupEntry(u32 mode, u32 value, u8 *e);
 int ScriptWaitPickupTest(const u8 *cmd, Fsm *f);
 extern const u8 D_8008F384[] FAR_DATA;
-extern u8 D_800D15E0[] FAR_DATA, D_800D15BC[] FAR_DATA;
+extern u8 ShotDamageRecords[] FAR_DATA, ProjectileKinds[] FAR_DATA;
 int ScriptBranchPickupTest(const u8 *cmd, Fsm *f);
 int ScriptGivePickup(const u8 *cmd, Fsm *f);
 s16 GetShotDamageIndex(s16 idx);
 void InitSlotObject(FileSlot *s);
 int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z);
 void ApplyHitRecord(u32 *rec, FileSlot *vs, u8 *vo, u8 *att);
-extern s32 D_800D26A0 FAR_DATA, D_800D26A4 FAR_DATA, D_800D26A8 FAR_DATA;
+extern s32 MoveStepX FAR_DATA, MoveStepY FAR_DATA, MoveStepZ FAR_DATA;
 u32 ParticleGreyPuff(u8 *p);
 u32 ParticleBrightSpark(u8 *p);
 u32 ParticleFlash(u8 *p);
 u32 ParticleShrinkingSmoke(u8 *p);
-extern u16 D_800D2FD8 FAR_DATA, D_800D2FDC FAR_DATA;
+extern u16 ParticleAngleCounter FAR_DATA, EffectCounter FAR_DATA;
 extern u32 D_800D15B8 FAR_DATA;
 u32 ParticleGlow(u8 *p);
 u32 IsSlotKindListed(u8 *list, FileSlot *s);
@@ -1536,7 +1536,7 @@ void SetParticleColour(const u8 *rgb);
 void CopyParticleColour(void);
 void SetColourBlue(u8 b);
 u32 ParticleSparkle(u8 *p);
-extern u32 D_800D1B8C FAR_DATA;
+extern u32 ThrowSoundTick FAR_DATA;
 u32 ParticleBurstFlash(u8 *p);
 u32 ParticleSparkleDrift(u8 *p);
 u32 ParticleSparkleShortLife(u8 *p);
@@ -1584,7 +1584,7 @@ u32 SpiralSparkEmitterState(FileSlot *f);
 u32 DrainBeamState(FileSlot *f);
 u32 FindObjectInViewCone(u8 *a, u16 *ang, u8 **obj);
 extern u16 D_80082B60 FAR_DATA;
-extern s16 D_800D1B92 FAR_DATA;
+extern s16 GuidedHeading FAR_DATA;
 extern u8 D_800D1B91 FAR_DATA, D_800D1B90 FAR_DATA;
 void AgeParticleChain(u8 *list);
 u32 GuidedProjectileState(FileSlot *f);
@@ -1593,11 +1593,11 @@ void HitOrAlertAllEnemies(u32 mode);
 u32 BouncingThrownObjectState2(FileSlot *f);
 u32 HeldBeamWeaponState(FileSlot *f);
 u32 IsValidMeleeTarget(FileSlot *s);
-extern u16 D_800D2DD0 FAR_DATA;
+extern u16 WindPhase FAR_DATA;
 int ScriptSetGameFlag(const u8 *cmd, Fsm *f);
 FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx);
 void RemoveEnemySlot(FileSlot *s);
-extern s16 D_800D3DDA FAR_DATA;
+extern s16 EnemyCounter FAR_DATA;
 u32 AddGraphNeighbour(u32 id, u8 *e);
 void MakeNodeGraphSymmetric(u8 *world);
 void InitWorldAfterLoad(MapObj *world);
@@ -1617,9 +1617,9 @@ void ClampEnemyCounter(void);
 void InitEnemyObject(void *arg0, u8 *o, u8 *p);
 u32 IsOtherObjectFlagged(FileSlot *self);
 u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_);
-extern u16 D_800D3DDE FAR_DATA;
-extern s16 D_800D3DDC FAR_DATA;
-extern u8 *D_800D3DE0 FAR_DATA;
+extern u16 BossCounter FAR_DATA;
+extern s16 BossValue FAR_DATA;
+extern u8 *BossObject FAR_DATA;
 void ResetAndActivateActor(void *p);
 void BreakObjectIntoDebris(void *a, void *b, int c);
 void UpdateEnemyTimers(FileSlot *f, u8 *o, u8 *tgt, u8 *pos);
@@ -1634,7 +1634,7 @@ void SetBossCounter(int v);
 void SetBossValue(int v);
 int GetBossValue(void);
 void CountPlayerPush(FileSlot *slot);
-extern const u8 D_8008F82C[] FAR_DATA;
+extern const u8 BossParticleColours[] FAR_DATA;
 u32 GetScaledEnemyHealth(FileSlot *slot);
 void SpawnBossProjectileEffect(s32 *pos, u32 kind_);
 int GetEnemyCounter(void);
@@ -1648,8 +1648,8 @@ void PlayRandomSoundOfThree(u8 *p);
 extern u16 D_800D2128[] FAR_DATA;
 void BuildCollisionBox(u8 *obj, s16 *rec_, s32 *out, u32 flags);
 FileSlot *FindObjectByBodyCapsules(const s32 *pos, void *list, u32 cls, u16 *outIdx, FileSlot *skip, u16 *outHit);
-extern u8 D_800D3E40[] FAR_DATA;
-extern u8 *D_800D3E38 FAR_DATA;
+extern u8 ParticlePool[] FAR_DATA;
+extern u8 *ParticleFreeList FAR_DATA;
 extern u32 D_800D5438 FAR_DATA;
 FileSlot *TestEnemyAttackOnPlayer(FileSlot *slot, FileSlot *src, u8 *wpn);
 FileSlot *TestPlayerAttackOnEnemies(FileSlot *slot, FileSlot *src, u8 *wpn);
@@ -1657,8 +1657,8 @@ void InitParticlePool(void);
 long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 void InitParticleFromEmitter(u8 *p, u8 *e, u8 *tex_);
 void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list);
-extern u8 D_80061BFC[] FAR_DATA;
-extern u8 D_800D21E8[] FAR_DATA;
+extern u8 ViewMatrix[] FAR_DATA;
+extern u8 EmitterDescriptors[] FAR_DATA;
 void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list);
 void PlayEffectSoundAt(const s32 *pos, u32 id);
 u32 ParticleEmitterState(FileSlot *f);
@@ -1684,7 +1684,7 @@ u32 ParticleBigRingFlashB(u8 *p);
 u32 ParticleBigRingFlashC(u8 *p);
 u32 ParticleBigRingFlashTex43(u8 *p);
 u32 ParticleEmber(u8 *p);
-extern u8 D_800D1F38[] FAR_DATA;
+extern u8 SmokeEmitterDescriptors[] FAR_DATA;
 u32 WeaponGlowState(FileSlot *f);
 u32 ParticleGlowingEmber(u8 *p);
 u32 ParticleSpinningChip(u8 *p);
@@ -1708,16 +1708,16 @@ extern u8 D_800D25B8[] FAR_DATA, D_800D2618[] FAR_DATA, D_800D25E8[] FAR_DATA, D
 u32 MuzzleFlashState(FileSlot *f);
 u32 ParticleShrinkFade2(u8 *p);
 void ApplyRotMatrixLV(void *v, void *out);
-extern void *D_800D2678 FAR_DATA;
-extern s16 D_800D267C FAR_DATA, D_800D267E FAR_DATA;
-extern u32 D_800D2680 FAR_DATA;
+extern void *TrailBuffer FAR_DATA;
+extern s16 TrailStart FAR_DATA, D_800D267E FAR_DATA;
+extern u32 TrailColour FAR_DATA;
 u32 ParticleBrightFlicker(u8 *p);
 u32 OrbitingSparksState(FileSlot *f);
 u32 PlayerGlowState(FileSlot *f);
 void AllocTrailBuffer(void);
 void FreeTrailBuffer(void);
 void DrawTrail(void);
-extern u8 D_800D1DF0[] FAR_DATA;
+extern u8 EnemyBehaviourFunctions[] FAR_DATA;
 extern const u8 D_8008F788[] FAR_DATA;
 void GetScrollDelta(void *obj, void *out);
 void RunActorCommandQueue(int unused, u8 *obj, s32 *pos);

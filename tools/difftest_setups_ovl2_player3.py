@@ -10,7 +10,7 @@ STACK_ARGS = {'GetDistance3DExact': {2: 0}, 'MovePlayerActor': {3: 0}, 'TestProb
 def _stick(ctx):
     rng = ctx.rng
     axis = lambda: rng.choice([0x50, 0x4F, 0xB0, 0xB1, 0x80, 0x80, 0, 0xFF, rng.getrandbits(8), 0x51, 0xAF])
-    for name in ('D_80082B4E', 'D_80082B4F', 'D_80082B51'):
+    for name in ('StickYByte', 'StickXByte', 'D_80082B51'):
         ctx.w8(ctx.sym[name], axis())
 
 
@@ -36,9 +36,9 @@ def steer(ctx):
     ctx.w16(b + 0x12, rng.getrandbits(16))
     for i in range(0x20):
         pass
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0, 0xFFFF, 0xFFFF]))
-    ctx.w16(ctx.sym['D_80082B7A'], rng.choice([0, 0x10, 0xFFFF]))
-    ctx.w8(ctx.sym['D_80082B4E'], rng.choice([0x50, 0x4F, 0xB0, 0xB1, 0x80, 0, 0xFF, rng.getrandbits(8), 0x30, 0xC0]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0xFFFF, 0xFFFF]))
+    ctx.w16(ctx.sym['WalkButtonMask'], rng.choice([0, 0x10, 0xFFFF]))
+    ctx.w8(ctx.sym['StickYByte'], rng.choice([0x50, 0x4F, 0xB0, 0xB1, 0x80, 0, 0xFF, rng.getrandbits(8), 0x30, 0xC0]))
     ctx.w32(ctx.sym['D_800CFEFC'], rng.choice([60, 100, 5, 400, rng.getrandbits(8)]))
     ctx.w32(ctx.sym['D_800CFEF4'], rng.choice([0, 1, 3, 10, 50]))
     ctx.args[0], ctx.args[1] = a, b
@@ -123,9 +123,9 @@ def physics(ctx):
     ctx.rets['StartActorAnimationAtSpeed'] = lambda m, v=rng.choice([0, 1]): v
     ctx.w16(ctx.sym['D_800CFF40'], rng.choice([0, 1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], 0)
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0, 0xFFFF]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0xFFFF]))
     ctx.w16(ctx.sym['D_80082B66'], rng.choice([0, 0xFFFF, 0x10]))
-    ctx.w8(ctx.sym['D_80082B4F'], rng.choice([0x80, 0xB0, 0xB1, 0xFF]))
+    ctx.w8(ctx.sym['StickXByte'], rng.choice([0x80, 0xB0, 0xB1, 0xFF]))
     d_def = ctx.r32(a + 0x64)
     ctx.w32(d_def + 0x30, rng.choice([0, 0x10, 0xFFFF, rng.getrandbits(32)]))
     ctx.w8(d_def + 0x5C, 0)
@@ -155,7 +155,7 @@ def particle(ctx):
     ctx.w8(tile + 5, rng.choice([0, 1, 3, 0x40, 0x80]))
     ctx.rets['GetObjectRecordAtPos'] = lambda m, v=rng.choice([0, tile, tile]): v
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
-    for n in ('D_800D26A0', 'D_800D26A4', 'D_800D26A8'):
+    for n in ('MoveStepX', 'MoveStepY', 'MoveStepZ'):
         ctx.w32(ctx.sym[n], rng.choice([0, 1, -3, 8, 100]) & 0xFFFFFFFF)
     ctx.w32(a + 0x4, rng.choice([0, 0x1000, 0x8000, rng.getrandbits(14)]))
     ctx.args[0] = p
@@ -239,7 +239,7 @@ def drop_check(ctx):
     ctx.rets['TestProbeAtPosition'] = probe
     ctx.rets['ReleaseCarriedObject'] = lambda mm: 0
     ctx.rets['SetPlayerH56Minus101'] = lambda mm: 0
-    ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x90))
+    ctx.w32(ctx.sym['CameraObjects'], ctx.hscratch(0x90))
     ctx.args[0], ctx.args[1], ctx.args[2] = a, b, c
 
 
@@ -271,21 +271,21 @@ def main_state(ctx):
     ctx.w16(a + 0x92, rng.choice([0, 1, 2]))
     ctx.w8(a + 0x8B, rng.choice([0, 1, 0xFF]))
     ctx.w8(a + 0x89, rng.choice([0xFF, 0, 5]))
-    ctx.w16(ctx.sym['D_800D26B4'], rng.choice([0, 1, 2, 0x3C]))
+    ctx.w16(ctx.sym['DeathSequenceState'], rng.choice([0, 1, 2, 0x3C]))
     ctx.w16(ctx.sym['PickupDelay'], rng.choice([0, 1, -1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 1, -1, 5]))
     ctx.w16(ctx.sym['D_800CFFE6'], rng.choice([0, 1]))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_80082B3C'], rng.choice([0, 0x1E, 5, 0x13]))
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0, 0xFFFF]))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['PendingCommand'], rng.choice([0, 0x1E, 5, 0x13]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0xFFFF]))
     ctx.w32(a + 0x68, anim)
     ctx.w32(anim + 0x11C8, rng.choice([0, 0x20000, 0x30000, -0x30000, rng.getrandbits(32)]))
     ctx.w16(anim + 2, rng.choice([0x27, 0x31, 0x1A, 0x1C, 5]))
     ctx.w32(anim + 0x10E0, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AD4'], ctx.hscratch(0x90))
-    ctx.w32(ctx.sym['D_800D2AB0'], ctx.hscratch(0x10))
-    ctx.w32(ctx.sym['D_800D2AA0'], ctx.hscratch(0x10))
+    ctx.w32(ctx.sym['CameraObjects'], ctx.hscratch(0x90))
+    ctx.w32(ctx.sym['MapUpdateQueue'], ctx.hscratch(0x10))
+    ctx.w32(ctx.sym['ScriptSlotList'], ctx.hscratch(0x10))
     ctx.w16(a + 0x28, rng.choice([1, 2]))
     m6 = ctx.hscratch(0x20)
     _rnd(ctx, m6, 0x20)

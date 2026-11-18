@@ -36,7 +36,7 @@ def place(ctx):
     lst = ctx.hscratch(0x20)
     _rnd(ctx, lst, 0x20)
     ctx.w32(lst + 0xC, 0)
-    ctx.w32(ctx.sym['D_800D2AB0'], lst)
+    ctx.w32(ctx.sym['MapUpdateQueue'], lst)
     ctx.w32(a + 0x0, rng.getrandbits(32))
     ctx.w32(a + 0x8, rng.getrandbits(32))
     ctx.rets['GetMessageVerticalOffset'] = lambda m, v=rng.choice([0, 0x100, 0x7FFF, rng.getrandbits(16)]): v
@@ -170,11 +170,11 @@ def combo_count(ctx):
         if k < same:
             ids[(cur - k) % 5] = ids[cur]
     for k in range(5):
-        ctx.w16(ctx.sym['D_800D2700'] + 2 * k, ids[k])
+        ctx.w16(ctx.sym['ComboHistory'] + 2 * k, ids[k])
 
 
 def combo_input(ctx):
-    """AddComboInput(cmd): a list of the input moves D_800D26E0 that matches a prefix of a record of the kind's table."""
+    """AddComboInput(cmd): a list of the input moves ComboInput that matches a prefix of a record of the kind's table."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     _scene(ctx, a)
@@ -194,7 +194,7 @@ def combo_input(ctx):
     ctx.w16(ctx.sym['ComboRepeatCounter'], cnt)
     pick = rng.choice(keys)
     for j in range(10):
-        ctx.w16(ctx.sym['D_800D26E0'] + 2 * j, pick[j] if j < len(pick) and rng.random() < 0.8 else rng.choice([1, 2, 3, 4]))
+        ctx.w16(ctx.sym['ComboInput'] + 2 * j, pick[j] if j < len(pick) and rng.random() < 0.8 else rng.choice([1, 2, 3, 4]))
     ctx.w16(ctx.sym['ComboStepCounter'], rng.choice([0, 1, 2, 3]))
     ctx.rets['StartComboCommand'] = lambda m: 0
     ctx.args[0] = rng.choice([1, 2, 3, 4, pick[-1]])

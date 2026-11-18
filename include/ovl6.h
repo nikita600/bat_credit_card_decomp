@@ -45,24 +45,24 @@ typedef struct CardEntry {
 extern u8 *SaveSlots FAR_DATA;          /* three save slots of 0x12E0 bytes (AllocMemory'ed, 0x3900 bytes) */
 extern s16 CurrentCardIndex FAR_DATA;          /* current card index, -1 = none */
 extern CardPort CardSlotParams[2] FAR_DATA;
-extern u8 D_80018B10[] FAR_DATA;         /* 32 bytes: Shift-JIS title of the save file */
-extern u8 D_80018B30[] FAR_DATA;         /* 128 bytes: save icon, first frame */
+extern u8 SaveTitleSjis[] FAR_DATA;         /* 32 bytes: Shift-JIS title of the save file */
+extern u8 SaveIconImage[] FAR_DATA;         /* 128 bytes: save icon, first frame */
 extern u8 SaveIconFrame2[] FAR_DATA;         /* 128 bytes: save icon, second frame */
-extern u8 D_80018C30[] FAR_DATA;         /* 32 bytes: icon palette */
+extern u8 SaveIconPalette[] FAR_DATA;         /* 32 bytes: icon palette */
 extern char *SaveMessageTexts[19] FAR_DATA;    /* message texts of the save / load errors */
 extern char SlotLabels[] FAR_DATA;       /* three slot labels of 32 bytes (bss) */
-extern char D_80017038[] FAR_DATA;       /* "source/overlay6/saveload.c" */
-extern char D_80017054[] FAR_DATA;       /* "Day %d, %2.2d:%2.2d:%2.2d" */
-extern char D_80017070[] FAR_DATA;       /* "%s%s %d" */
-extern char D_80017078[] FAR_DATA;       /* "%s%s" */
-extern char D_800171D8[] FAR_DATA;       /* "%s%s" */
-extern char D_800171E0[] FAR_DATA;       /* "*" */
+extern char SaveloadSourceName[] FAR_DATA;       /* "source/overlay6/saveload.c" */
+extern char SaveLabelFormat[] FAR_DATA;       /* "Day %d, %2.2d:%2.2d:%2.2d" */
+extern char CardNameNumberFormat[] FAR_DATA;       /* "%s%s %d" */
+extern char CardNameFormat[] FAR_DATA;       /* "%s%s" */
+extern char CardPathFormat[] FAR_DATA;       /* "%s%s" */
+extern char WildcardPattern[] FAR_DATA;       /* "*" */
 
-extern char *D_80071DB8[] FAR_DATA;      /* texts: [0] is the save file name, the others are labels */
-extern char *D_80071DE0 FAR_DATA;        /* text of an empty slot */
+extern char *TextStrings[] FAR_DATA;      /* texts: [0] is the save file name, the others are labels */
+extern char *EmptySlotText FAR_DATA;        /* text of an empty slot */
 extern char *D_80071E20 FAR_DATA;
-extern u32 D_8006A050 FAR_DATA, D_8006A054 FAR_DATA, D_8006A058 FAR_DATA, D_8006A05C FAR_DATA;   /* card hardware events */
-extern u32 D_8006A060 FAR_DATA, D_8006A064 FAR_DATA, D_8006A068 FAR_DATA, D_8006A06C FAR_DATA;   /* card software events */
+extern u32 CardHwEvent0 FAR_DATA, CardHwEvent1 FAR_DATA, CardHwEvent2 FAR_DATA, CardHwEvent3 FAR_DATA;   /* card hardware events */
+extern u32 CardSwEvent0 FAR_DATA, CardSwEvent1 FAR_DATA, CardSwEvent2 FAR_DATA, CardSwEvent3 FAR_DATA;   /* card software events */
 
 /* Functions of other overlays that pack / reset the game state of a save slot. */
 void SaveActorKindRecords(u8 *slot);

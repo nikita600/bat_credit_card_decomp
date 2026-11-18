@@ -73,7 +73,7 @@ def _vram_rect(ctx):
 def _grid(ctx):
     """The VRAM cell map with some used cells."""
     rng = ctx.rng
-    base = ctx.sym['D_80084080']
+    base = ctx.sym['VramCellMap']
     dens = rng.choice([0, 0.02, 0.2])
     for i in range(64 * 32):
         ctx.w8(base + i, rng.randrange(0x80, 0x100) if rng.random() < dens else 0)
@@ -174,7 +174,7 @@ def slot_init(ctx):
 def debug_printf(ctx):
     """DebugPrintf(fmt, a, b, c): random formats from the supported conversions and the odd ones."""
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_8006A120'], rng.choice([0, ctx.cb('ConCharFn'), ctx.cb('ConCharFn'), ctx.cb('ConCharFn')]))
+    ctx.w32(ctx.sym['PrintCharHook'], rng.choice([0, ctx.cb('ConCharFn'), ctx.cb('ConCharFn'), ctx.cb('ConCharFn')]))
     toks = [b'ab', b'x', b'%c', b'%s', b'%d', b'%i', b'%u', b'%x', b'%ld', b'%li', b'%lu', b'%lx', b'%l', b'%lz',
             b'%%', b'%q', b'%', b'%5d', b'!']
     fmt = b''.join(rng.choice(toks) for _ in range(rng.randrange(0, 5)))

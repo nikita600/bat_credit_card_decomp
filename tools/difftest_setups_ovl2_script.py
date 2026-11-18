@@ -115,7 +115,7 @@ def _slot_in_anims(ctx, piece):
 
 def _queue(ctx):
     q = ctx.hscratch(0x10)
-    ctx.w32(ctx.sym['D_800D2AA0'], q)
+    ctx.w32(ctx.sym['ScriptSlotList'], q)
     return q
 
 
@@ -223,7 +223,7 @@ def handler_stop(ctx):
     a = rng.choice([0, 1, 2, 0xFF])
     ctx.w8(cmd + 1, a)
     cell = ctx.r32(s + 8) >> 16
-    q = ctx.r32(ctx.sym['D_800D2AA0'])
+    q = ctx.r32(ctx.sym['ScriptSlotList'])
     slots = []
     for _ in range(rng.choice([0, 1, 2, 4, 6])):
         if rng.random() < 0.15 and f not in slots:
@@ -256,7 +256,7 @@ def interp(ctx):
     ctx.w32(s, scr)
     ctx.w32(s + 4, scr + 4 + 4 * line)
     ctx.w16(s + 8, line)
-    tbl = ctx.sym['D_800D0D78']
+    tbl = ctx.sym['ScriptHandlerTable']
     for i in range(0x82):
         ctx.w32(tbl + 4 * i, ctx.cb('GameCmdFn'))
     ctx.rets['GameCmdFn'] = lambda m: m.rng.choice([0, 1, 2, 3, 3, 3, 4, 5, 0x13, 0x10, 0xF])
@@ -355,15 +355,15 @@ def start_all(ctx):
 def mission_state(ctx):
     """GetLevelMissionState(level): level table, current level, mission timer bytes, GameState."""
     rng = ctx.rng
-    base = ctx.sym['D_800D0AEC']
+    base = ctx.sym['MissionLevelTableRound0']
     lv = rng.getrandbits(8)
     for i in range(0x18):
         ctx.w16(base + 4 * i, rng.choice([lv, lv | 0x1000, rng.getrandbits(16), lv | 0x100]) if rng.random() < 0.3 else rng.getrandbits(16))
     cur = ctx.hscratch(4)
     ctx.w8(cur, rng.choice([lv, lv, (lv + 1) & 0xFF]))
-    ctx.w32(ctx.sym['D_800D2768'], cur)
+    ctx.w32(ctx.sym['CurrentLevelRecord'], cur)
     c2 = rng.choice([0, 0, 1, 5, 6, 0xFF])
-    ctx.w8(ctx.sym['D_800D28C2'], c2)
+    ctx.w8(ctx.sym['MissionProgress'], c2)
     ctx.w8(ctx.sym['D_800D28F7'], rng.choice([0, c2, (c2 - 1) & 0xFF, (c2 + 1) & 0xFF, 0xFF]))
     ctx.w32(ctx.sym['GameState'], rng.choice([0, 3, 11, 12, 13, 14]))
     ctx.args[0] = rng.choice([lv, lv, lv | 0x10000, (lv + 1) & 0xFF])

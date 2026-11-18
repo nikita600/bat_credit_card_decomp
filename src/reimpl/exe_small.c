@@ -9,26 +9,26 @@
 extern u16 CurrentLevelId;           /* a counter/state, 0xFF is never stored */
 extern u16 D_80069E84;
 extern u8 ColourScale;            /* packed: (value >> 1) + 0x60 */
-extern u32 D_8006A0D0;
+extern u32 GlyphDrawCallback;
 extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
 extern u32 CurrentFontWindow;
 extern u16 D_80069F0C;
-extern u16 D_800629A4, D_800629A6, D_800629F8;
+extern u16 D_800629A4, D_800629A6, StickDpadBits1;
 extern u32 D_800629FC[];         /* indexed by a signed halfword */
 extern u32 MessageFileNames[];         /* names, indexed by CurrentMessageId */
 extern u32 D_8006A0F4, D_8006A0F8;
 extern s16 D_8006A0FC;
 extern u16 D_8006A0E8, D_8006A0EA, D_8006A0EC;
 extern u16 TransitionRunning, TransitionStarted, GradientEffectFlags;
-extern u32 D_8006A120, D_8006A12C, D_8006A130, D_8006A134, D_8006A138;
+extern u32 PrintCharHook, D_8006A12C, D_8006A130, D_8006A134, D_8006A138;
 extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
 extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
-extern u32 D_8007C878[], D_8007C87C[];       /* outside gp range: array form, use [0] */
+extern u32 StartPosX[], StartPosZ[];       /* outside gp range: array form, use [0] */
 extern u16 D_8007C880[];
 extern u16 D_80080870[], D_80080872[];
 extern u32 HeapParams[];         /* 6 words */
 extern u32 *HeapCursor;
-extern u8 D_800234D8[];
+extern u8 TileGroupToTextureIndex[];
 extern u32 D_800848B4[];
 
 /* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
@@ -82,8 +82,8 @@ u16 NextMessageSerial(void)
 // 0x80032014
 void StoreStartPos(u32 a, u32 b, int c)
 {
-    D_8007C878[0] = a;
-    D_8007C87C[0] = b;
+    StartPosX[0] = a;
+    StartPosZ[0] = b;
     D_8007C880[0] = c;
 }
 
@@ -137,14 +137,14 @@ void ClearModelListEntry(IList *list, int id)
 // 0x800397C0
 void SetModelPool(struct ModelEntry *pool)
 {
-    D_80069E9C = pool;
+    ModelEntryPool = pool;
 }
 
 /* Entry of model number `id` in the model list. */
 // 0x8003A704
 struct ModelEntry *GetModelEntry(int id)
 {
-    return D_8007D490[0][ModelList[0].slots[(u16)id]];
+    return ModelEntryTable[0][ModelList[0].slots[(u16)id]];
 }
 
 /* Slots 0x80..0x89 all map to slot 3, anything else is unchanged. */
@@ -178,7 +178,7 @@ u8 GetColourScaleRaw(void)
 // 0x8003D724
 void SetTextOption(u32 a)
 {
-    D_8006A0D0 = a;
+    GlyphDrawCallback = a;
 }
 
 // 0x8003D730
@@ -335,13 +335,13 @@ void ResetPadMarkers(u8 *obj)
 // 0x80044460
 void DisableStickAsDpad(void)
 {
-    D_800629F8 = 0;
+    StickDpadBits1 = 0;
 }
 
 // 0x80044470
 void EnableStickAsDpad(void)
 {
-    D_800629F8 = 1;
+    StickDpadBits1 = 1;
 }
 
 /* Default values of a 5 byte record. */
@@ -370,7 +370,7 @@ u16 GetScreenFxState(void)
 // 0x8004B604
 void SetScreenFxCallback(u32 a)
 {
-    D_80069F48 = (void (*)(void))a;
+    IdleHook = (void (*)(void))a;
 }
 
 // 0x8004B610
@@ -394,7 +394,7 @@ void SetLoadingProgress(int a)
 // 0x8004D034
 void SetDebugOutputFunc(u32 fn)
 {
-    D_8006A120 = fn;
+    PrintCharHook = fn;
 }
 
 // 0x8004D040
@@ -595,8 +595,8 @@ LNode *AdvanceListCursor(LCursor *c)
 }
 
 /* ---- thin wrappers and a few more small functions ---- */
-extern char D_80022B28[];        /* config file name */
-extern const u32 D_80062C38[];   /* 6 words, see SetDefaultHeapParams */
+extern char ConfigFileName[];        /* config file name */
+extern const u32 DefaultHeapParams[];   /* 6 words, see SetDefaultHeapParams */
 
 /* Scroll position in 1/256 units at 0x10F0; the whole units go to `out`, the rest stays. */
 typedef struct ScrollObj { u8 pad00[0x10F0]; s32 pos; } ScrollObj;
@@ -623,7 +623,7 @@ int LoadDebugConfig(void)
     char buf[0x800];
 
     buf[0] = 0;
-    LoadConfigFile(D_80022B28, buf);
+    LoadConfigFile(ConfigFileName, buf);
     return buf[0] != 0;
 }
 
@@ -694,7 +694,7 @@ void CopyFourBytes(const u8 *src, char *dst)
 // 0x8004F8FC
 void SetDefaultHeapParams(void)
 {
-    SetHeapParams(D_80062C38);
+    SetHeapParams(DefaultHeapParams);
 }
 
 // 0x8004FC18
@@ -726,7 +726,7 @@ void ResetMessageUsage(void)
     int i;
 
     for (i = 7; i >= 0; i--) {
-        D_80069D94[i] = 3;
+        MessageShowCounts[i] = 3;
     }
 }
 
@@ -734,8 +734,8 @@ void ResetMessageUsage(void)
 // 0x80031FF4
 void ClearPlayerStartPoint(void)
 {
-    D_8007C878[0] = 0;
-    D_8007C87C[0] = 0;
+    StartPosX[0] = 0;
+    StartPosZ[0] = 0;
     D_8007C880[0] = 0;
 }
 
@@ -745,7 +745,7 @@ int MapCellTypeToByte(int cellArg)
 {
     u32 cell = ((u32 *)OverlayLoadArea)[(s16)cellArg];
 
-    return D_800234D8[(cell >> 12) & 0xF];
+    return TileGroupToTextureIndex[(cell >> 12) & 0xF];
 }
 
 // 0x8003FBF8

@@ -3,7 +3,7 @@
 /* Data of OVERLAY1 (front end); all of it lies outside the gp window. */
 #include "game.h"
 
-extern u32 D_80096950 FAR_DATA;
+extern u32 FrontendHeapMark FAR_DATA;
 extern u16 FrontEndSoundTable[] FAR_DATA;
 extern u8 FrontEndImage0[] FAR_DATA;
 extern u8 FrontEndImage1[] FAR_DATA;
@@ -22,7 +22,7 @@ extern u16 D_80096ED0 FAR_DATA;
 extern s32 ItemOrder[] FAR_DATA;
 extern u16 ItemOrderTable[] FAR_DATA;
 extern u16 ItemIconTable[] FAR_DATA;
-extern u32 D_80071DB8[] FAR_DATA;
+extern u32 TextStrings[] FAR_DATA;
 extern u32 GameStateU __asm__("GameState") FAR_DATA;
 extern u16 PadButtons[];
 extern u16 D_80082B8E FAR_DATA;
@@ -34,9 +34,9 @@ extern char *D_80071F8C FAR_DATA;
 
 extern u16 PaletteBuffer[] FAR_DATA;       /* 256 entry palette buffer */
 extern u16 PaletteCache[] FAR_DATA;       /* palette cache: 4 rows of 257 u16 (clut id, 256 colours) */
-extern char D_8008CE88[] FAR_DATA;      /* "source/overlay1/frontend.c"-like file name for asserts */
+extern char FrontendSourceName[] FAR_DATA;      /* "source/overlay1/frontend.c"-like file name for asserts */
 extern u8 PaletteCacheRows FAR_DATA;          /* rows used in PaletteCache */
-extern u16 D_8009645C FAR_DATA;
+extern u16 CarouselIndex FAR_DATA;
 extern u16 D_800966F2 FAR_DATA;
 extern u16 D_8008D044[] FAR_DATA;       /* 4 halfwords, an SVECTOR */
 
@@ -47,10 +47,10 @@ u8 FindPaletteInCache(u16 clut);
 u8 GetPaletteCacheRow(u16 clut, u16 *pal);
 void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 flag);
 
-extern s16 D_800966F4 FAR_DATA;
+extern s16 CarouselPosition FAR_DATA;
 extern s16 D_800966F6 FAR_DATA;
-extern s32 D_800966F8 FAR_DATA;
-extern s32 D_800966FC FAR_DATA;
+extern s32 CardReadResult0 FAR_DATA;
+extern s32 CardReadResult1 FAR_DATA;
 extern u16 D_80096700 FAR_DATA;
 extern s32 CurrentScreen FAR_DATA;
 extern u16 D_80096578 FAR_DATA;
@@ -96,17 +96,17 @@ typedef struct Ovl1Blit {
     u16 x, y, f20;
 } Ovl1Blit;
 extern Ovl1Blit BackdropBlitRequest FAR_DATA;
-extern u8 D_80096990[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at D_80096988 and D_800969B8 */
+extern u8 D_80096990[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
 extern u16 D_800965C8 FAR_DATA, D_800965CA FAR_DATA, D_800965DC FAR_DATA, D_800965DE FAR_DATA;
-extern u8 D_800965BC[] FAR_DATA, D_800965D0[] FAR_DATA;
-extern char *D_80071E2C FAR_DATA;
+extern u8 BackdropPaletteA[] FAR_DATA, BackdropPaletteB[] FAR_DATA;
+extern char *PauseText FAR_DATA;
 
 void SetupFrontEndBackdrop(void);
 void UpdateChannels(void);
 extern u16 DpadDirection FAR_DATA, D_80096ECC FAR_DATA, ScreenState FAR_DATA;
 extern s32 MenuCursorState FAR_DATA, D_800974B8 FAR_DATA;
 extern u8 SelectedEntry FAR_DATA;
-extern u16 D_80082B46[];
+extern u16 PadHeldState[];
 typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by BuildScreenMenu) */
     char *text;                  /* 0x00 */
     u8 len;                      /* 0x04: text length */
@@ -128,7 +128,7 @@ typedef struct Ovl1Screen {      /* screen table entry, 0x10 bytes (ScreenTable,
     u16 pad0E;
 } Ovl1Screen;
 extern Ovl1Screen ScreenTable[5] FAR_DATA;
-extern u8 D_80096BB0[] FAR_DATA;
+extern u8 LanguageTextBuffer[] FAR_DATA;
 extern s16 D_80096454 FAR_DATA;
 extern u16 CurrentMenuEntry FAR_DATA;
 PolyFT4 **DrawFlatSprite(PolyFT4 **out, int x, int y, const u8 *tex, const u8 *rgb, int depth);
@@ -143,12 +143,12 @@ void InitPadPorts(const void *a);
 void FreeLevelSfxBank(void);
 void LoadAllTextureSlots(void);
 void FreeDisplayBuffers(void);
-extern u8 D_80062340[] FAR_DATA;
+extern u8 DeviceOpsAsset[] FAR_DATA;
 extern u32 D_80062348 FAR_DATA;
 extern s32 D_80096EEC FAR_DATA;
-extern u8 D_800242E0[] FAR_DATA;
-extern u16 D_80096EE8 FAR_DATA, D_800974C2 FAR_DATA;
-extern s32 D_800974B0 FAR_DATA;
+extern u8 GameFileHandlers[] FAR_DATA;
+extern u16 D_80096EE8 FAR_DATA, FrontendModelGeneration FAR_DATA;
+extern s32 FrontendBlockMark FAR_DATA;
 void UpdateScreenDispatcher(void);
 void UpdateFrontEnd(void);
 int DisabledDebugHook(void);
@@ -156,7 +156,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB);
 
 void SelectPadLayout(u16 a);
 extern u16 D_80069D80;
-extern s8 D_80069D84;
+extern s8 PendingSelection;
 void MainMenuScreen(void);
 void SettingsScreen(void);
 int CreateVramSlotTable(u32 size);
@@ -182,7 +182,7 @@ void SaveToCardScreen(void);
 extern u16 D_80082C2A FAR_DATA, D_80082C2C FAR_DATA;
 extern u16 D_80082C5A FAR_DATA, D_80082C5E FAR_DATA, D_80082C60 FAR_DATA, D_80082C64 FAR_DATA, D_80082C66 FAR_DATA;
 extern u16 D_80082C68 FAR_DATA, D_80082C6A FAR_DATA, D_80082C6C FAR_DATA, D_80082C6E FAR_DATA;
-extern u16 DebugCursorX FAR_DATA, DebugCursorY FAR_DATA, DebugCursorEnabled FAR_DATA, ScrollMinPosition FAR_DATA, D_800966D0 FAR_DATA, D_800966D2 FAR_DATA;
+extern u16 DebugCursorX FAR_DATA, DebugCursorY FAR_DATA, DebugCursorEnabled FAR_DATA, ScrollMinPosition FAR_DATA, ScrollStepAcceleration FAR_DATA, D_800966D2 FAR_DATA;
 void UpdateDebugCursor(void);
 
 /* PsyQ LINE_G3: gouraud shaded line strip of three points (0x20 bytes). */
@@ -202,21 +202,21 @@ extern char D_8008CF90[] FAR_DATA;
 void DrawDebugCursor(void);
 
 extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA;
-extern u8 D_80069DEC[] FAR_DATA;
+extern u8 WhiteRgb[] FAR_DATA;
 extern char *PendingText FAR_DATA;
 void AttachPendingText(void);
 int SlideMenuEntryIn(int i);
 void DrawScrollBarMarker(int pos);
 void LeaveScreenOnBack(void);
 
-extern u16 D_80082B88 FAR_DATA, D_80082B8A FAR_DATA;
+extern u16 PadMaskDown FAR_DATA, PadMaskUp FAR_DATA;
 void CarouselInput(void);
 
 void DrawFrontEndBackdrop(void);
 void EndFrontEndFrame(void);
 
 extern char WrappedTextLines[] FAR_DATA;      /* 6 lines of 128 characters */
-extern u16 D_80082B84 FAR_DATA, D_80082B86 FAR_DATA;
+extern u16 PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA;
 int WrapDeviceText(int a);
 void ShutdownSoundSystem(void);
 void UnloadFrontEndImages(void);
@@ -224,7 +224,7 @@ void OpenSubMenu(int a);
 void MoveMenuSelection(int lo, int hi);
 
 extern u32 D_80096940 FAR_DATA;
-extern u32 D_800965F0[] FAR_DATA;
+extern u32 SelectionColours[] FAR_DATA;
 extern u16 D_800974B6 FAR_DATA;
 int GetPlasmaNoise(u32 n, int base);
 void DrawSelectionMarker(int x, int y, int z, int angle);
@@ -235,13 +235,13 @@ void MainMenuScreen(void);
 void EnterMemoryCardScreen(void);
 
 extern u8 OverlayLoadArea[];
-extern u16 D_80096F06 FAR_DATA, D_80096F1E FAR_DATA;
+extern u16 CardPresentFlag0 FAR_DATA, CardPresentFlag1 FAR_DATA;
 void LoadFromCardScreen(void);
 void EnterScreen(void);
 void SaveToCardScreen(void);
 
 extern u8 D_80096EE5 FAR_DATA;
-extern u16 D_80069D82;
+extern u16 OptionsChangedBits;
 extern u16 D_80082B8C FAR_DATA;
 extern u16 D_80096ED0 FAR_DATA;
 void OptionsScreen(void);
@@ -259,11 +259,11 @@ void SetDrawMode(void *prim, int dfe, int dtd, int tpage, void *tw);
 void DrawLeaderLine(const u16 *e, int x1, int y2, int mode);
 void DrawMenuShade(int unused0, int unused1, const Rect *box, int shadow);
 
-extern u16 D_80096958 FAR_DATA;
+extern u16 ScrollBarPosition FAR_DATA;
 void UpdateScrollAnimation(void);
 
 extern u16 CurrentMenuEntryText FAR_DATA;
-extern u32 D_8006A088 FAR_DATA;
+extern u32 SavedStackPointer FAR_DATA;
 u32 SetSp(u32 sp);
 int FlyOutMenuEntry(int i);
 void DrawMenuEntryText(void);
@@ -271,7 +271,7 @@ void UpdateMenuListScreens(int unused, int count, int flag);
 
 extern s16 SpriteCorners[16] FAR_DATA;     /* four SVECTORs: the corners of the sprite quad */
 extern u8 MenuRotationAngles[] FAR_DATA;        /* rotation angles (SVECTOR) of the menu models */
-extern u8 D_8008CFDC[] FAR_DATA;
+extern u8 HighlightColour[] FAR_DATA;
 long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 void DrawSprite3D(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex, const u8 *rgb, int scale, u16 mode);
 
@@ -365,13 +365,13 @@ typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
     void *model;                 /* 0x34 */
 } Ovl1Obj;
 void DrawMenuEntryText(void);
-extern s32 D_800966C0 FAR_DATA, D_800966C4 FAR_DATA;
+extern s32 WobblePhaseA FAR_DATA, WobblePhaseB FAR_DATA;
 extern u8 D_800963BC[] FAR_DATA, D_800963C4[] FAR_DATA, D_800963D4[] FAR_DATA, D_800963E8[] FAR_DATA, D_800963F0[] FAR_DATA, D_800963F8[] FAR_DATA;
 extern u32 D_80096418 FAR_DATA;
 extern u16 OptionsList FAR_DATA, D_80069D88;
 extern s32 EnabledItemCount FAR_DATA;         /* number of entries of ItemOrder */
 extern u16 D_800966B4[2] FAR_DATA, D_800966B8[2] FAR_DATA;     /* two orbit angles each (D_800966B6 / BA have no symbol of their own) */
-extern u8 D_80096468[] FAR_DATA, D_800966BC[] FAR_DATA, D_80096988[] FAR_DATA, D_800969B8[] FAR_DATA;
+extern u8 D_80096468[] FAR_DATA, D_800966BC[] FAR_DATA, BackdropPrimA[] FAR_DATA, BackdropPrimB[] FAR_DATA;
 extern char D_8008CF0C[] FAR_DATA;
 void RotatePalette(u8 *obj, int n);
 void DrawModelObject(u8 *obj, u16 bright, u16 dark, const u8 *colour);
@@ -397,7 +397,7 @@ int LoadClut(const u16 *clut, int x, int y);
 void SetupPlasmaEffect(u16 a, u16 b);
 void SetPlasmaColourOffset(u16 a);
 void ClearPlasmaMap(void);
-extern u8 D_80061BFC[] FAR_DATA;        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */
+extern u8 ViewMatrix[] FAR_DATA;        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */
 int SubdividePolyC(void *prim, u32 ot, int flag);
 void SetPolyFT4(void *prim);
 void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex, int scale, int z);
@@ -418,7 +418,7 @@ extern u8 D_8009691C[] FAR_DATA, D_8008D630[] FAR_DATA, D_8008D638[] FAR_DATA;
 void *AllocSlotList(void);
 void FreeSlotList(void *list);
 extern u8 PlasmaEdgeColours[4] FAR_DATA;       /* plasma: edge midpoint colours: top, right, bottom, left */
-extern u8 D_800A80E4 FAR_DATA, D_800A80E6 FAR_DATA, D_800A80E7 FAR_DATA, D_800A80EC FAR_DATA;
+extern u8 D_800A80E4 FAR_DATA, PlasmaCornerA FAR_DATA, PlasmaCornerB FAR_DATA, PlasmaMidValue FAR_DATA;
 extern s32 D_800A80E8 FAR_DATA;
 extern u16 D_80096944 FAR_DATA;
 u8 ReadPlasmaByte(u16 x, u16 y);

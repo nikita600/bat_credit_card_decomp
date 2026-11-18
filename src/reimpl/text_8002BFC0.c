@@ -6,8 +6,8 @@
 
 extern u16 PadButtons[];         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
 extern u16 FrameTimerDisableCount[];         /* [0]: how many times the frame timer event is switched off */
-extern u32 D_80071C60[];         /* [0]: the frame timer event */
-extern u32 D_80071DB8[];         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
+extern u32 FrameTimerEventSlot[];         /* [0]: the frame timer event */
+extern u32 TextStrings[];         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
 extern u8 *MessageFileNames[];         /* [7]: sub-file selectors (3 bytes each) of the message text files */
 
 /* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter LoadingBarCounter. */
@@ -97,7 +97,7 @@ void main(void)
     ResetMessageSlots();
     ResetAllActors();
     OpenMemoryCardEvents();
-    D_8006A078 = 0;
+    SavedSelection = 0;
     ShowMemoryInfo();
     SetDispMask(1);
     MainLoop();
@@ -165,7 +165,7 @@ void StartFrameTimerEvent(void)
     EnterCriticalSection();
     FrameTimerDisableCount[0] = 0;
     ev = OpenEvent(0xF2000003, 2, 0x1000, (void *)FrameTimerEvent);
-    D_80071C60[0] = ev;
+    FrameTimerEventSlot[0] = ev;
     EnableEvent(ev);
     SetRCnt(0xF2000003, 1, 0x1000);
     StartRCnt(0xF2000003);
@@ -181,7 +181,7 @@ void EnableFrameTimerEvent(void)
         FrameTimerDisableCount[0]--;
     }
     if (FrameTimerDisableCount[0] == 0) {
-        EnableEvent(D_80071C60[0]);
+        EnableEvent(FrameTimerEventSlot[0]);
     }
     ExitCriticalSection();
 }
@@ -193,7 +193,7 @@ void DisableFrameTimerEvent(void)
     EnterCriticalSection();
     FrameTimerDisableCount[0]++;
     if (FrameTimerDisableCount[0] == 1) {
-        DisableEvent(D_80071C60[0]);
+        DisableEvent(FrameTimerEventSlot[0]);
     }
     ExitCriticalSection();
 }
@@ -243,7 +243,7 @@ void FreeMessageSlotsFromGeneration2(u32 gen)
 void FreeMessageSlotsIfLoaded(u32 which)
 {
     if ((u16)which != 0xFF) {
-        FreeMessageSlots(D_80069DA4);
+        FreeMessageSlots(MessageSerial);
     }
 }
 
@@ -264,14 +264,14 @@ void ResetMessageSlots(void)
         slot[i].kind = 0x30;
     }
     for (i = 0; i < 0xB0; i++) {
-        D_80071DB8[i] = 0;
+        TextStrings[i] = 0;
     }
     for (i = 0; i < 0x40; i++) {
-        D_80071CB8[i] = 0;
+        MessageStringTable[i] = 0;
     }
     CurrentMessageId = 0xFF;
     D_8006A082 = 0;
-    D_8006A084 = (u32)D_80071DB8;
+    D_8006A084 = (u32)TextStrings;
 }
 
 /* The largest size of the message file `id` over the seven sub-files in the table MessageFileNames (the selector of each

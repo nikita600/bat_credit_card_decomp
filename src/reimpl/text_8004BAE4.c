@@ -121,7 +121,7 @@ void DecodeMovieFrame(u32 *stream)
 {
     if (stream) {
         CurrentMovieState.inIdx ^= 1;
-        DecDCTvlc2(stream, (u32 *)CurrentMovieState.inBuf[CurrentMovieState.inIdx], D_80069F4C);
+        DecDCTvlc2(stream, (u32 *)CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
         StFreeRing(stream);
     }
 }
@@ -184,7 +184,7 @@ void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int time
         b = D_800721A0;
     }
 
-    sprintf(name, D_80069F50, AssetTable[movie->fileId].id);
+    sprintf(name, MoviePathFormat, AssetTable[movie->fileId].id);
     token = NextMemorySerial();
     movie->path = name;
     if ((u16)IsCdAvailable()) {
@@ -210,7 +210,7 @@ void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b)
     MovieContext.frameW = movie->frameW;
     MovieContext.frameH = movie->frameH;
     MovieContext.lastFrame = movie->lastFrame;
-    D_80083038[0] = movie->stopCode;
+    MovieStopCode[0] = movie->stopCode;
     MovieContext.frame = 0;
     CurrentMovieState.abort = 0;
     CurrentMovieState.ready = 0;

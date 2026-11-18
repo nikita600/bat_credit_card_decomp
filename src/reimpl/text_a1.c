@@ -50,13 +50,13 @@ typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
 
 /* Words of the code area that the original uses as variables. */
 extern u32 RenderCommandStats[];            /* [0]: commands handled, [3]: last command number that was out of range */
-extern SubdivFn D_80020224[];          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
+extern SubdivFn SubdivisionRoutines[];          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
 extern u16 D_80020D60[];               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
 extern u32 *D_80069D58;
-extern u32 D_800D2ED8[];
-extern u8 D_800D28A0[];
+extern u32 LightFlashTable[];
+extern u8 GlobalByteTable[];
 extern u8 D_800D28B8[];
-extern u32 D_8006A010;                 /* debug counter: subdivided primitives */
+extern u32 SubdividedPrimCount;                 /* debug counter: subdivided primitives */
 void SetTexWindow(void *prim, Rect *r);
 
 /* GTE access (the PsyQ gte_* macros). The asm statements are volatile so the GTE state follows program order. */
@@ -135,8 +135,8 @@ void RenderPolyCommands(RenderReq *req)
             idx = (R_op & 0x7F) << 2;
             colors = ctx->colors;
             if (R_cmd[3] & 0x8000) {
-                colors = D_800D2ED8;
-                rec = (u8 *)D_800D2ED8 + idx;
+                colors = LightFlashTable;
+                rec = (u8 *)LightFlashTable + idx;
                 if (rec[3] & 0x80) {
                     ((u8 *)R_cmd)[0xA] = (R_op & 0x80) | (rec[3] & 0x7F);
                     rec[3] = 0;
@@ -197,8 +197,8 @@ void DispatchSubdivision(u8 *prim, u32 *ot, u32 level, u32 flags, u32 kind)
 {
     u32 words;
 
-    D_8006A010++;
-    words = D_80020224[kind >> 2](prim, ot, level);
+    SubdividedPrimCount++;
+    words = SubdivisionRoutines[kind >> 2](prim, ot, level);
     AdvancePrimPointer(prim, ot, words << 2);
 }
 
@@ -228,8 +228,8 @@ void SubdivideClosePrimitive(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s
             }
         }
     }
-    D_8006A010++;
-    words = D_80020224[kind >> 2](prim, ot, level);
+    SubdividedPrimCount++;
+    words = SubdivisionRoutines[kind >> 2](prim, ot, level);
     AdvancePrimPointer(prim, ot, words << 2);
     return;
 plain:
@@ -670,7 +670,7 @@ void SetDrawAreaFromRecord(const u8 *rec)
     SetTexWindow(R_prim, &r);
 }
 
-/* Handler: textured quad (like RenderPolyHandler) whose v coordinates scroll with D_800D28A0 and that is wrapped in two
+/* Handler: textured quad (like RenderPolyHandler) whose v coordinates scroll with GlobalByteTable and that is wrapped in two
  * DR_TWIN primitives: the texture window of the uv record before it, the full page after it. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020F78
@@ -700,7 +700,7 @@ void RenderPolyHandlerScrolling(u32 *stk, RenderCtx *ctx, const u32 *colors, u32
         t = u0; u0 = u1; u1 = t;
         t = u2; u2 = u3; u3 = t;
     }
-    scroll = (((0x1F - (s8)D_800D28A0[0xD]) << (flags & 7)) & 0x1F) << 8;
+    scroll = (((0x1F - (s8)GlobalByteTable[0xD]) << (flags & 7)) & 0x1F) << 8;
     u0 = (u0 & 0xFF) | ((u0 & 0xFF00) + scroll);
     u1 = (u1 & 0xFF) | ((u1 & 0xFF00) + scroll);
     u2 = (u2 & 0xFF) | ((u2 & 0xFF00) + scroll);

@@ -19,7 +19,7 @@ int BeginLoadAsset(AssetEntry *entry)
     if (entry->buffer == 0) {
         entry->buffer = (u32)AllocMemory(((entry->size + 0x7FF) >> 11) << 11);
         if (entry->buffer == 0) {
-            CORE_ASSERT_FAIL(D_8006A008, D_80024E58, D_80024E40, 0x19D);
+            CORE_ASSERT_FAIL(AssertFormatNl2, AssertFormat5, FileioCdSourceName, 0x19D);
         }
     }
 

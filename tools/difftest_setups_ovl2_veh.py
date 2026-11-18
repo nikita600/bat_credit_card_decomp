@@ -87,7 +87,7 @@ def lane_change(ctx):
     ctx.w8(v + 0x109, kind)
     lane = rng.getrandbits(8)
     ctx.w8(v + 0x10A, lane)
-    ctx.w8(ctx.sym['D_800D2AE2'], (lane + rng.choice([4, -4, 4, -4, 0, 3, 5, -3, -5, rng.getrandbits(8)])) & 0xFF)
+    ctx.w8(ctx.sym['ActorYawDirection'], (lane + rng.choice([4, -4, 4, -4, 0, 3, 5, -3, -5, rng.getrandbits(8)])) & 0xFF)
     ctx.w32(v, _coord(rng))
     ctx.w32(v + 8, _coord(rng))
     ctx.w16(v + 0xF4, rng.choice([0, 1, 100, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
@@ -266,13 +266,13 @@ def fall(ctx):
 
 
 def mode_get(ctx):
-    """GetVehicleMode(): reads D_800D12EC."""
-    ctx.w32(ctx.sym['D_800D12EC'], ctx.rng.getrandbits(32))
+    """GetVehicleMode(): reads CurrentVehicleMode."""
+    ctx.w32(ctx.sym['CurrentVehicleMode'], ctx.rng.getrandbits(32))
 
 
 def mode_set(ctx):
-    """SetVehicleMode(value): writes D_800D12EC."""
-    ctx.w32(ctx.sym['D_800D12EC'], ctx.rng.getrandbits(32))
+    """SetVehicleMode(value): writes CurrentVehicleMode."""
+    ctx.w32(ctx.sym['CurrentVehicleMode'], ctx.rng.getrandbits(32))
     ctx.args[0] = ctx.rng.getrandbits(32)
 
 
@@ -301,7 +301,7 @@ def steer_feedback(ctx):
     ctx.w16(v + 0xEE, rng.choice([0, 1, -1, 100, 400, -400, 0x7FFF, -0x8000, rng.getrandbits(16)]))
     ctx.w32(v + 0x124, rng.choice([0, 0, 1, rng.getrandbits(32)]))
     ctx.w16(v + 0x116, rng.choice([0, 0x800, 0x7FF, 0xFFFF, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800D2DB0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['SteeringInputMask'], rng.getrandbits(32))
     ctx.args[0], ctx.args[1] = o, v
     ctx.args[2] = rng.choice([0, 1, -1, 5, -5, rng.getrandbits(32)]) & 0xFFFFFFFF
 
@@ -436,12 +436,12 @@ def _scene(ctx):
 
 
 def _turn_lane(ctx, rng):
-    """PlayerAngleDifference around -0x800 +- 0x200, the lanes D_800D2AE1 / 2 equal or not, a random table VehicleTargetTable entry."""
+    """PlayerAngleDifference around -0x800 +- 0x200, the lanes ObjectYawDirection / 2 equal or not, a random table VehicleTargetTable entry."""
     ctx.w16(ctx.sym['PlayerAngleDifference'], rng.choice([-0x800, -0x800 + 0x1FF, -0x800 - 0x1FF, -0x800 + 0x200, -0x800 - 0x200, -0x800 + 0x201,
                                                -0x800 - 0x201, 0, rng.getrandbits(16), -0x800 + rng.randrange(-0x300, 0x300)]))
     lane = rng.getrandbits(8)
-    ctx.w8(ctx.sym['D_800D2AE1'], lane)
-    ctx.w8(ctx.sym['D_800D2AE2'], rng.choice([lane, lane, lane, lane ^ 1, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['ObjectYawDirection'], lane)
+    ctx.w8(ctx.sym['ActorYawDirection'], rng.choice([lane, lane, lane, lane ^ 1, rng.getrandbits(8)]))
     ctx.rets['GetStartVariant'] = lambda m, r=rng.getrandbits(8): r
     for i in range(256):
         ctx.w16(ctx.sym['VehicleTargetTable'] + 32 * i, rng.getrandbits(16))
@@ -517,7 +517,7 @@ def spawn_type(ctx):
     _scene(ctx)
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([2, 2, 0, 1, 3, rng.getrandbits(8)]))
     for off in range(0, 0x30, 4):
-        ctx.w32(ctx.sym['D_800D1320'] + off, rng.getrandbits(32))
+        ctx.w32(ctx.sym['VehicleSpawnRows'] + off, rng.getrandbits(32))
     ctx.rets['GetSpawnerByte'] = lambda m: m.rng.choice([0, 3, 4, 5, 0x103, 0xFF, m.rng.getrandbits(8)])
     slot = ctx.hscratch(0x40)
     for off in range(0, 0x40, 4):
@@ -566,7 +566,7 @@ def steer_contact(ctx):
 
 
 def lane_choice(ctx):
-    """ChooseVehicleLane(veh, actor): TestCellDirectionBit / FindOpenDirectionCode / LookupDirectionByte (stubs) with the lane bytes D_800D2AE0..2 equal
+    """ChooseVehicleLane(veh, actor): TestCellDirectionBit / FindOpenDirectionCode / LookupDirectionByte (stubs) with the lane bytes PlayerAngleDirection..2 equal
     or not, speed around 0x1400."""
     rng = ctx.rng
     v = _veh(ctx)
@@ -575,14 +575,14 @@ def lane_choice(ctx):
         ctx.w32(act + off, rng.getrandbits(32))
     ctx.w8(v + 0x109, rng.getrandbits(8))
     l0, l1 = rng.getrandbits(8), rng.getrandbits(8)
-    ctx.w8(ctx.sym['D_800D2AE0'], l0)
-    ctx.w8(ctx.sym['D_800D2AE1'], l1)
-    ctx.w8(ctx.sym['D_800D2AE2'], rng.choice([l0, l1, l1, rng.getrandbits(8), 0xFF]))
+    ctx.w8(ctx.sym['PlayerAngleDirection'], l0)
+    ctx.w8(ctx.sym['ObjectYawDirection'], l1)
+    ctx.w8(ctx.sym['ActorYawDirection'], rng.choice([l0, l1, l1, rng.getrandbits(8), 0xFF]))
     ctx.w32(ctx.sym['PlayerDistance'], rng.choice([0x1400, 0x1401, 0x13FF, 0, 0x7FFFFFFF, -1, rng.getrandbits(32)]) & 0xFFFFFFFF)
-    lane2 = ctx.r32(ctx.sym['D_800D2AE0']) & 0xFF
+    lane2 = ctx.r32(ctx.sym['PlayerAngleDirection']) & 0xFF
     ctx.rets['TestCellDirectionBit'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001, 0xFFFF0000])
     ctx.rets['FindOpenDirectionCode'] = lambda m: m.rng.choice([0, 1, 5, 0xFF, 0xFF, lane2, m.rng.getrandbits(8)])
-    ctx.rets['LookupDirectionByte'] = lambda m: m.rng.choice([l0, l1, 0xFF, m.rng.getrandbits(8), (ctx.r32(ctx.sym['D_800D2AE2']) & 0xFF)])
+    ctx.rets['LookupDirectionByte'] = lambda m: m.rng.choice([l0, l1, 0xFF, m.rng.getrandbits(8), (ctx.r32(ctx.sym['ActorYawDirection']) & 0xFF)])
     ctx.args[0], ctx.args[1] = v, act
 
 
@@ -625,7 +625,7 @@ def speed_change(ctx):
     ctx.w16(v + 0x116, rng.getrandbits(16))
     lane = rng.getrandbits(8)
     ctx.w8(v + 0x109, rng.choice([lane, lane, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D2AE2'], lane)
+    ctx.w8(ctx.sym['ActorYawDirection'], lane)
     ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x100, 0x101, 0x102, 5])
     ctx.args[0] = v
 
@@ -1114,11 +1114,11 @@ def slot_state_machine(ctx):
     ctx.w32(pl + 0x4C, rng.choice([slot, slot, 0, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
-    ctx.w16(ctx.sym['D_800D2DA8'], rng.choice([0, 1, 1, 2, 0x3C, 0x3C, 0x3D, 0xA, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['CrashSceneTimer'], rng.choice([0, 1, 1, 2, 0x3C, 0x3C, 0x3D, 0xA, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['D_800D29B0'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2A94'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AA0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['ScriptSlotList'], rng.getrandbits(32))
     ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
     ctx.w16(v + 0x116, rng.getrandbits(16) | (0x4000 if rng.random() < 0.4 else 0))
     ctx.w16(v + 0x120, rng.getrandbits(16))

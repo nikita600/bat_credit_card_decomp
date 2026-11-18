@@ -8,7 +8,7 @@
 void PushMenu(int unused, u32 menu)
 {
     if (MenuDepth >= MENUS_MAX_DEPTH) {
-        CORE_FAIL_MSG(D_80024674, D_8002468C, 0x227);
+        CORE_FAIL_MSG(MenusNestedMsg, MenusSourceName, 0x227);
     }
     MenuStack[MenuDepth] = menu;
     MenuDepth = MenuDepth + 1;
@@ -22,7 +22,7 @@ void PopMenu(void)
 
     MenuDepth = depth;
     if (depth < 0) {
-        CORE_FAIL_MSG(D_800246A0, D_8002468C, 0x23D);
+        CORE_FAIL_MSG(MenuStackEmptyMsg, MenusSourceName, 0x23D);
     }
     CurrentMenu = MenuStack[MenuDepth];
 }

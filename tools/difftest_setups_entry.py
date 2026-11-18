@@ -64,7 +64,7 @@ def timer_cb(ctx):
 def timer_count(ctx):
     rng = ctx.rng
     ctx.w16(ctx.sym['FrameTimerDisableCount'], rng.choice([0, 1, 2, 3, 0xFFFF, 0xFFFE, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_80071C60'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['FrameTimerEventSlot'], rng.getrandbits(32))
     ctx.rets['OpenEvent'] = lambda m: m.rng.getrandbits(32)
 
 
@@ -84,7 +84,7 @@ def _slots(ctx):
         ctx.w16(s + 0xE, rng.randrange(0, 0x10))
         ctx.w16(s + 0x10, rng.choice([0, 1, 2, 3, 4]))
         ctx.w8(s + 0x12, rng.getrandbits(8))
-    ctx.w16(ctx.sym['D_80069DA4'], rng.choice([0, 1, 2, 3, 5, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MessageSerial'], rng.choice([0, 1, 2, 3, 5, rng.getrandbits(16)]))
 
 
 def free_slots(ctx):

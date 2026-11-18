@@ -17,8 +17,8 @@ def _char(ctx):
 
 
 def _saved(ctx):
-    """ReleaseFrontEndHeap passes the value saved in D_80096950 to FreeAgedBlocks."""
-    ctx.w32(ctx.sym['D_80096950'], ctx.rng.choice([0, 1, 0x100, ctx.rng.getrandbits(32)]))
+    """ReleaseFrontEndHeap passes the value saved in FrontendHeapMark to FreeAgedBlocks."""
+    ctx.w32(ctx.sym['FrontendHeapMark'], ctx.rng.choice([0, 1, 0x100, ctx.rng.getrandbits(32)]))
 
 
 def _fill_map(ctx):
@@ -161,7 +161,7 @@ def _model(ctx):
     ctx.w32(ctx.sym['CarouselDirection'], rng.choice([3, 3, 0, 1, 2]))
     for i in range(7):
         ctx.w32(ctx.sym['ItemOrder'] + 4 * i, rng.choice([i, rng.randrange(0, 7), 1]))
-    ctx.w16(ctx.sym['D_8009645C'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CarouselIndex'], rng.getrandbits(16))
 
 
 def _spin(ctx):
@@ -180,7 +180,7 @@ def _steps(ctx):
     n = rng.choice([1, 2, 3, 5, 7, 8, 13, 0x1000, rng.randrange(1, 64)])
     ctx.w32(ctx.sym['EnabledItemCount'], n)
     step = 0x1000 // n
-    ctx.w16(ctx.sym['D_8009645C'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CarouselIndex'], rng.getrandbits(16))
     base = rng.choice([0, step, 2 * step, 3 * step, rng.randrange(-0x2000, 0x2000)])
     ctx.args[0] = (base + rng.choice([0, 0, 1, step // 2, -step // 2, step - 1])) & 0xFFFFFFFF
     if rng.random() < 0.15:                          # lands exactly on the last item (n * step)
@@ -201,10 +201,10 @@ def _spinner(ctx):
     items = [rng.randrange(0, 7) for _ in range(7)]
     for i in range(7):
         ctx.w32(ctx.sym['ItemOrder'] + 4 * i, items[i])
-    ctx.w16(ctx.sym['D_800966F4'], rng.choice([0, 0x100, 0x7FFF, -0x100, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['CarouselPosition'], rng.choice([0, 0x100, 0x7FFF, -0x100, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800966F6'], rng.choice([-0x32, 0, 0x90, 0x94, 0x95, 0x120, 0x12B, 0x12C, 0xA0, rng.randrange(-100, 400)]))
     ctx.w16(ctx.sym['D_800966F2'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_8009645C'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CarouselIndex'], rng.getrandbits(16))
     ctx.w32(ctx.sym['CurrentScreen'], rng.getrandbits(32))
     ctx.rets['GetCurrentMessageId'] = lambda m: m.rng.choice(items + [m.rng.getrandbits(16)])
 
@@ -230,8 +230,8 @@ def _menu(ctx):
     ctx.w32(ctx.sym['PollFrameCounter'], rng.choice([3, 3, 0xB, 0x13, 0, 8, 0x1F, 4, 7, 0xF, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['D_8009695C'], rng.choice([0, 1, 2, 10, 0xFFFF]))
     ctx.w16(ctx.sym['D_8009695E'], rng.choice([0, 1, 2, 10, 0xFFFF]))
-    ctx.w32(ctx.sym['D_800966F8'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
-    ctx.w32(ctx.sym['D_800966FC'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['CardReadResult0'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
+    ctx.w32(ctx.sym['CardReadResult1'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
     for n in ('D_80071DE4', 'D_80071DE8', 'D_80071DEC', 'D_80071F64', 'D_80071F68', 'D_80071F6C', 'D_80071F70',
               'D_80071F74', 'D_80071F88', 'D_80071F78', 'D_80071F7C', 'D_80071F80', 'D_80071F84', 'D_80071F8C'):
         p = ctx.scratch(32)
@@ -253,14 +253,14 @@ def _rect_entries(ctx):
     rng = ctx.rng
     for n in ('FrontEndImage0', 'FrontEndImage1', 'FrontEndImage2', 'FrontEndImage3'):
         ctx.wbytes(ctx.sym[n], bytes(rng.getrandbits(8) for _ in range(0x30)))
-    for n in ('D_80096988', 'D_800969B8'):
+    for n in ('BackdropPrimA', 'BackdropPrimB'):
         pass
 
 
 def _pad46(ctx):
-    """DecodeDpadDirection(): D_80082B46 is a pad word (active low); the d-pad bits are mostly single buttons."""
+    """DecodeDpadDirection(): PadHeldState is a pad word (active low); the d-pad bits are mostly single buttons."""
     rng = ctx.rng
-    ctx.w16(ctx.sym['D_80082B46'], ~rng.choice([0x100, 0x200, 0x400, 0x800, 0x300, 0x500, 0xF00, 0, 0x1000, rng.getrandbits(16)]) & 0xFFFF)
+    ctx.w16(ctx.sym['PadHeldState'], ~rng.choice([0x100, 0x200, 0x400, 0x800, 0x300, 0x500, 0xF00, 0, 0x1000, rng.getrandbits(16)]) & 0xFFFF)
 
 
 def _cursor(ctx):
@@ -280,9 +280,9 @@ def _teardown(ctx):
         ctx.w32(ctx.sym['DeviceOps'], d)
     else:
         ctx.w32(ctx.sym['DeviceOps'], 0)
-    ctx.w16(ctx.sym['D_800974C2'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['FrontendModelGeneration'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80096EE8'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800974B0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['FrontendBlockMark'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_80062348'], rng.getrandbits(32))
 
 
@@ -308,10 +308,10 @@ def _dispatch(ctx):
     rng = ctx.rng
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice(list(range(16)) + [16, 17, 0xFFFFFFFF]))
     ctx.w16(ctx.sym['D_80096578'], rng.choice([0, 0x383, 0x384, 0x385, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80082B46'], rng.choice([0xFFFF, 0xFFFF, 0xFFFF, 0xFEFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, 0xFFFF, 0xFFFF, 0xFEFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80069D80'], rng.choice([2, 3, 6, 7, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 1, 2, 2, 3, 0xFFFF]))
-    ctx.w8(ctx.sym['D_8006A078'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['SavedSelection'], rng.getrandbits(8))
     ctx.w32(ctx.sym['PollFrameCounter'], rng.getrandbits(32))
 
 
@@ -327,8 +327,8 @@ def _build_menu(ctx):
         ctx.wbytes(p, t + bytes([0]))
         texts.append(p)
     ctx.rets['DevTextFn'] = lambda m: m.rng.choice(texts)
-    for k in range(0x300):                      # the language table D_80071DB8 (the random data area overwrote it)
-        ctx.w32(ctx.sym['D_80071DB8'] + 4 * k, rng.choice(texts))
+    for k in range(0x300):                      # the language table TextStrings (the random data area overwrote it)
+        ctx.w32(ctx.sym['TextStrings'] + 4 * k, rng.choice(texts))
     ids = [ctx.r32(ctx.sym['ScreenTable'] + 0x10 * k) & 0xFFFF for k in range(5)]
     for k in range(5):                              # own item lists: plain ids, special ids 0x8000 | 0..8
         e = ctx.sym['ScreenTable'] + 0x10 * k
@@ -354,8 +354,8 @@ def _sprite(ctx):
         ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
     buf = ctx.hscratch(0x200)
-    ctx.w32(ctx.sym['D_8006A098'], buf)
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5, 0xFFFFFFFF]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], buf)
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 5, 0xFFFFFFFF]))
     tex = ctx.scratch(16)
     ctx.wbytes(tex, bytes(rng.getrandbits(8) for _ in range(16)))
     rgb = ctx.scratch(4)
@@ -387,7 +387,7 @@ def _debug_cursor(ctx):
     ctx.w16(ctx.sym['DebugCursorX'], rng.choice([0, 1, 7, 8, 0xF, 0x10, 0x13F, 0x138, 0x12F, 0x140, rng.getrandbits(9)]))
     ctx.w16(ctx.sym['DebugCursorY'], rng.choice([0, 1, 7, 8, 0xF, 0x10, 0xEF, 0xE8, 0xDF, 0xF0, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['ScrollMinPosition'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800966D0'], rng.choice([0, 1, 2, 0x4000, 0x8000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['ScrollStepAcceleration'], rng.choice([0, 1, 2, 0x4000, 0x8000, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800966D2'], rng.choice([0, 0xE, 0xF, 0x1E, 0x1F, 0xFFFF, rng.getrandbits(16)]))
 
 
@@ -397,8 +397,8 @@ def _debug_draw(ctx):
     for k in range(0x400):
         ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 3]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 3]))
     ctx.w16(ctx.sym['DebugCursorEnabled'], rng.choice([0, 1, 1, 1]))
     ctx.w16(ctx.sym['DebugCursorX'], rng.choice([0, 3, 4, 0x13F, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['DebugCursorY'], rng.choice([0, 3, 4, 0xEF, 0xFFFF, rng.getrandbits(16)]))
@@ -452,7 +452,7 @@ def _attach_text(ctx):
 
 def _carousel_input(ctx):
     rng = ctx.rng
-    names = ('D_80082B88', 'D_80082B8A', 'D_80082B7C', 'D_80082B7E', 'D_80082B8E')
+    names = ('PadMaskDown', 'PadMaskUp', 'D_80082B7C', 'D_80082B7E', 'D_80082B8E')
     masks = [1 << k for k in rng.sample(range(16), 5)]
     pad = 0xFFFF
     for n, m in zip(names, masks):
@@ -462,7 +462,7 @@ def _carousel_input(ctx):
     ctx.w16(ctx.sym['PadButtons'], pad)
     ctx.w32(ctx.sym['CarouselDirection'], rng.choice([0, 1, 2, 3, 3, 3, 4, 5, 6]))
     ctx.w16(ctx.sym['D_80096578'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_8009645C'], rng.randrange(0, 7))
+    ctx.w16(ctx.sym['CarouselIndex'], rng.randrange(0, 7))
     for i in range(7):
         ctx.w32(ctx.sym['ItemOrder'] + 4 * i, rng.getrandbits(32))
 
@@ -502,7 +502,7 @@ def _wrap_text(ctx):
 def _select_range(ctx):
     """MoveMenuSelection(lo, hi): s16 arguments passed extended; CurrentMenuEntry is the selection."""
     rng = ctx.rng
-    names = ('D_80082B84', 'D_80082B86')
+    names = ('PadMaskPrevious', 'PadMaskNext')
     masks = [1 << k for k in rng.sample(range(16), 2)]
     pad = 0xFFFF
     for n, m in zip(names, masks):
@@ -535,7 +535,7 @@ def _marker(ctx):
 
 def _stepper(ctx):
     rng = ctx.rng
-    names = ('D_80082B88', 'D_80082B8A')
+    names = ('PadMaskDown', 'PadMaskUp')
     masks = [1 << k for k in rng.sample(range(16), 2)]
     pad = 0xFFFF
     for n, m in zip(names, masks):
@@ -604,14 +604,14 @@ def _card_select(ctx):
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.choice([0, 1, 2, 3, 4, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['CardPresenceBits'], rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['PollFrameCounter'], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_80096F06'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80096F1E'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CardPresentFlag0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CardPresentFlag1'], rng.getrandbits(16))
 
 
 def _options(ctx):
-    """OptionsScreen(): options screen. Buttons: down / up (D_80082B88 / 8A), confirm (8E), 8C and back (7C)."""
+    """OptionsScreen(): options screen. Buttons: down / up (PadMaskDown / 8A), confirm (8E), 8C and back (7C)."""
     rng = ctx.rng
-    names = ('D_80082B88', 'D_80082B8A', 'D_80082B8E', 'D_80082B8C', 'D_80082B7C')
+    names = ('PadMaskDown', 'PadMaskUp', 'D_80082B8E', 'D_80082B8C', 'D_80082B7C')
     masks = [1 << k for k in rng.sample(range(16), 5)]
     pad = 0xFFFF
     for n, m in zip(names, masks):
@@ -624,7 +624,7 @@ def _options(ctx):
     ctx.w8(ctx.sym['SelectedEntry'], rng.choice([0, 1, 4, 5, 6, 0xFF, 0x80, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
     ctx.w16(ctx.sym['DpadDirection'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80069D82'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(16))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
 
@@ -636,8 +636,8 @@ def _shade(ctx):
     for k in range(8):
         ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 9, 0xFFFFFFFF]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 9, 0xFFFFFFFF]))
     box = ctx.scratch(8)
     ctx.wbytes(box, bytes(rng.getrandbits(8) for _ in range(8)))
     ctx.args[2] = box
@@ -651,8 +651,8 @@ def _leader(ctx):
     for k in range(8):
         ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 9, 0xFFFFFFFF]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 9, 0xFFFFFFFF]))
     e = ctx.scratch(8)
     for k in range(4):
         ctx.w16(e + 2 * k, rng.choice([0, 1, 2, 40, 100, 0x7FFF, 0x8000, 0xFFFF, rng.getrandbits(16)]))
@@ -664,13 +664,13 @@ def _leader(ctx):
 
 
 def _scroll_anim(ctx):
-    """UpdateScrollAnimation(): state MenuCursorState (0..8), position D_80096958, base ScrollMinPosition (never 0xCE4: the original divides by the difference)."""
+    """UpdateScrollAnimation(): state MenuCursorState (0..8), position ScrollBarPosition, base ScrollMinPosition (never 0xCE4: the original divides by the difference)."""
     rng = ctx.rng
     base = rng.choice([0, 0x10, 0x100, 0x7F0, 0xC00, 0xCE3, -0x40, rng.randrange(-0x400, 0xCE0)])
     ctx.w16(ctx.sym['ScrollMinPosition'], base & 0xFFFF)
     ctx.w32(ctx.sym['MenuCursorState'], rng.choice(list(range(9))))
     pos = rng.choice([base, base + 0xE6, base + 0xE7, 0xCE4, 0xCE4 - 0xE6, 0xCE4 - 0xE7, 0xCE4 + 0xE6, rng.randrange(-0x400, 0xE00)])
-    ctx.w16(ctx.sym['D_80096958'], pos & 0xFFFF)
+    ctx.w16(ctx.sym['ScrollBarPosition'], pos & 0xFFFF)
     ctx.w8(ctx.sym['SelectedEntry'], rng.getrandbits(8))
     ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
     ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
@@ -698,8 +698,8 @@ def _quad_env(ctx):
     for k in range(0x200):
         ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x100))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 9, 0xFFFFFFFF]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x100))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 9, 0xFFFFFFFF]))
     ctx.rets['RotTransPers4'] = lambda m: m.rng.choice([0, 1, 7, 8, 9, 100, 0x400, -1, -8, -9, m.rng.randrange(-0x400, 0x600)]) & 0xFFFFFFFF
 
 
@@ -924,8 +924,8 @@ def _model_draw(ctx):
     for k in range(0x420):
         ctx.w32(ot - 0x800 + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x300))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 5]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x300))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 5]))
     nv = 8
     xy = ctx.hscratch(4 * nv)
     zt = ctx.hscratch(2 * nv)
@@ -991,7 +991,7 @@ def _draw_object(ctx):
 
 
 def _backdrop(ctx):
-    """DrawFrontEndBackdrop(): flags D_80096ECC / ECE / ED0 / ED2; the quads D_80096988 / D_800969B8 are linked into OT slots 0x3FE / 0x3FF."""
+    """DrawFrontEndBackdrop(): flags D_80096ECC / ECE / ED0 / ED2; the quads BackdropPrimA / BackdropPrimB are linked into OT slots 0x3FE / 0x3FF."""
     rng = ctx.rng
     area = ctx.hscratch(0x2000)
     ot = area + 0x100
@@ -1011,7 +1011,7 @@ def _backdrop(ctx):
     ctx.w16(ctx.sym['D_80096454'], rng.getrandbits(16))
     tex = ctx.hscratch(0x200)
     ctx.rets['GetTextureOffset'] = lambda m: tex
-    for n in ('D_80096988', 'D_800969B8'):
+    for n in ('BackdropPrimA', 'BackdropPrimB'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
 
 
@@ -1021,12 +1021,12 @@ def _screen_step(ctx):
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice(list(range(16)) + [16, 17, 0xFFFFFFFF]))
     ctx.w32(ctx.sym['EnabledItemCount'], rng.choice([0, 1, 2, 3, 0xFFFFFFFF]))
     ctx.w16(ctx.sym['D_80069D88'], rng.choice([0, 1, 7]))
-    ctx.w32(ctx.sym['D_800966C0'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800966C4'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['WobblePhaseA'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['WobblePhaseB'], rng.getrandbits(32))
     ctx.w16(ctx.sym['D_80096454'], rng.getrandbits(16))
     ctx.w32(ctx.sym['D_80096418'], rng.getrandbits(32))
     ctx.w16(ctx.sym['OptionsList'], rng.getrandbits(16))
-    for n in ('D_80096ECC', 'D_80096ECE', 'D_8009645C'):
+    for n in ('D_80096ECC', 'D_80096ECE', 'CarouselIndex'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 
@@ -1085,7 +1085,7 @@ def _options_draw(ctx):
         ctx.wbytes(p, t + bytes([0]))
         texts.append(p)
     for k in range(0x300):
-        ctx.w32(ctx.sym['D_80071DB8'] + 4 * k, rng.choice(texts))
+        ctx.w32(ctx.sym['TextStrings'] + 4 * k, rng.choice(texts))
     for n in ('D_80071F60', 'D_80071F18', 'D_80071F5C'):
         ctx.w32(ctx.sym[n], rng.choice(texts))
     ctx.w16(ctx.sym['DpadDirection'], rng.choice([0, 1, 2, 3, 4]))
@@ -1122,7 +1122,7 @@ def _settings(ctx):
     ctx.w16(ctx.sym['OptionsList'], rng.choice([6, 7, 7, 8, 1, 2]))
     ctx.w16(ctx.sym['D_800974B4'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800974B6'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80069D82'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(16))
     for n in ('D_80071E8C', 'D_80071E88', 'D_80071E94', 'D_80096570', 'PendingText'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
     ctx.rets['GetMasterVolumeSetting'] = lambda m: m.rng.getrandbits(16)
@@ -1134,7 +1134,7 @@ def _settings(ctx):
 def _front_init(ctx):
     """InitFrontEnd(): the front end initialisation; the device table comes from LoadEntryToBuffer (a block whose first word is the init callback)."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_80069D84'], rng.choice([0xFF, 0xFF, 0, 1, 5, 0x80, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['PendingSelection'], rng.choice([0xFF, 0xFF, 0, 1, 5, 0x80, rng.getrandbits(8)]))
     d = ctx.hscratch(0x40)
     ctx.w32(d, ctx.cb('DevCloseFn'))
     ctx.rets['LoadEntryToBuffer'] = lambda m: d
@@ -1145,7 +1145,7 @@ def _front_init(ctx):
     ctx.w8(ctx.sym['SelectedEntry'], rng.getrandbits(8))
     for n in ('PaletteCacheRows',):
         ctx.w8(ctx.sym[n], rng.getrandbits(8))
-    for n in ('D_80096ED0', 'D_80096ED2', 'D_80069D82', 'D_80096EE8', 'D_800974C2'):
+    for n in ('D_80096ED0', 'D_80096ED2', 'OptionsChangedBits', 'D_80096EE8', 'FrontendModelGeneration'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 
@@ -1201,7 +1201,7 @@ SETUPS = {
     'DecodeDpadDirection': _pad46,
     'AdvanceEntryRotation': _cursor,
     'StepEntryRotation': _cursor,
-    'DrawTitleTextTwice': lambda ctx: ctx.w32(ctx.sym['D_80071E2C'], ctx.scratch(16)),
+    'DrawTitleTextTwice': lambda ctx: ctx.w32(ctx.sym['PauseText'], ctx.scratch(16)),
     'PollCardPorts': _poll,
     'SetupFrontEndBackdrop': _rect_entries,
     'LoadFrontEndImages': _rect_entries,

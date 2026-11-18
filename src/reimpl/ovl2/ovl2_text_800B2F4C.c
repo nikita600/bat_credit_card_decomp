@@ -272,13 +272,13 @@ void PlaceObjectOnSpawnPoint(FileSlot *s1, Fsm *unused)
 }
 
 // 0x800B36EC
-/* Starts the sound of an object's kind (D_800D135C[kind] for kinds 0..6, buffer D_800D2DB0); returns 1, or 0 for other kinds. */
+/* Starts the sound of an object's kind (ObjectKindSounds[kind] for kinds 0..6, buffer SteeringInputMask); returns 1, or 0 for other kinds. */
 u32 StartObjectKindSound(u8 *o)
 {
     u8 k = o[0xDD];
 
     if (k < 7) {
-        StartMusic(D_800D135C[k], &D_800D2DB0);
+        StartMusic(ObjectKindSounds[k], &SteeringInputMask);
         return 1;
     }
     return 0;
@@ -306,7 +306,7 @@ void NotifyPlayerOfSlotTarget(FileSlot *slot, u32 flag)
         return;
     }
     a2 = FLD16(o, 0xE4) == 0x26 ? 5 : 3;
-    if (D_800D29A8[0] & 2) {
+    if (MarkedBitSet[0] & 2) {
         FileSlot *q = (FileSlot *)FLD32(FLD32(CurrentScene[0], 0x38), 0x4C);
 
         if (q != NULL) {
@@ -316,40 +316,40 @@ void NotifyPlayerOfSlotTarget(FileSlot *slot, u32 flag)
 }
 
 // 0x800B3804
-/* Replaces the helper object D_800D138C: frees the old one (FreeHelperObject), creates a new one from the given actor
+/* Replaces the helper object HelperObject: frees the old one (FreeHelperObject), creates a new one from the given actor
  * (CreateHelperObject). */
 void ReplaceHelperObject(Actor *a)
 {
-    if (D_800D138C != 0) {
+    if (HelperObject != 0) {
         FreeHelperObject();
     }
-    D_800D138C = CreateHelperObject(a);
+    HelperObject = CreateHelperObject(a);
 }
 
 // 0x800B3858
-/* Frees the helper object D_800D138C from the list D_800D2AA8 and clears the pointer. */
+/* Frees the helper object HelperObject from the list GameSlotQueue and clears the pointer. */
 void FreeHelperObject(void)
 {
-    if (D_800D138C != 0) {
-        UnlinkSlot(D_800D2AA8[0], (void *)D_800D138C);
-        D_800D138C = 0;
+    if (HelperObject != 0) {
+        UnlinkSlot(GameSlotQueue[0], (void *)HelperObject);
+        HelperObject = 0;
     }
 }
 
 // 0x800B38A4
-/* Draws / updates the helper object D_800D138C (UpdateCapeSimulation, then StartShapeEffect with 0) when it exists. */
+/* Draws / updates the helper object HelperObject (UpdateCapeSimulation, then StartShapeEffect with 0) when it exists. */
 void UpdateHelperObject(void)
 {
-    if (D_800D138C != 0) {
-        UpdateCapeSimulation((void *)FLD32(D_800D138C, 0x38));
-        StartShapeEffect((u8 *)FLD32(D_800D138C, 0x38), 0);
+    if (HelperObject != 0) {
+        UpdateCapeSimulation((void *)FLD32(HelperObject, 0x38));
+        StartShapeEffect((u8 *)FLD32(HelperObject, 0x38), 0);
     }
 }
 
 // 0x800B38FC
 /* Creates the helper object slot (state function ClothHelperState, 0x65C bytes) as a copy of the given actor's placement:
  * position, angles (0x10, 0x12, 0x14), halfword 0x28 and words 0x2C, 0x30; the actor itself is kept at 0x34, the rotation
- * speeds are cleared; the slot is put into the list D_800D2AA8. Returns the slot or NULL. */
+ * speeds are cleared; the slot is put into the list GameSlotQueue. Returns the slot or NULL. */
 u32 CreateHelperObject(Actor *a)
 {
     FileSlot *s1 = AllocFileSlot((FileCb)ClothHelperState, 0x65C);
@@ -378,7 +378,7 @@ u32 CreateHelperObject(Actor *a)
         FLD32(o, 0x34) = (u32)a;
         FLD16(o, 0x658) = 0;
         FLD32(o, 0x30) = v;
-        InsertSlotAtFront(D_800D2AA8, s1);
+        InsertSlotAtFront(GameSlotQueue, s1);
     }
     return (u32)s1;
 }
@@ -393,10 +393,10 @@ void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
     u8 *m;
     int cond;
 
-    if (D_800D138C == 0) {
+    if (HelperObject == 0) {
         cond = (FLD32(s0, 0x58) >> 2) & 1;
     } else {
-        cond = id == FLD32(D_800D138C, 0x38);
+        cond = id == FLD32(HelperObject, 0x38);
     }
     if ((u16)cond != 0) {
         m = (u8 *)GetModelEntry(0);
@@ -523,7 +523,7 @@ u16 ClearObjectVertexCache(u8 *o)
 
 // 0x800B3FA8
 /* Builds the 7 x 6 quad list of the player's cloth / cape mesh in the object block: for the difficulty EffectModeBits & 3
- * (0, 1, 2; 3 = nothing) and the round AreaVariant it picks a colour index table from D_800D1374 and the base value of the
+ * (0, 1, 2; 3 = nothing) and the round AreaVariant it picks a colour index table from CapeColourTables and the base value of the
  * byte 0x65A (100, 55, 80; two less with the player flag bit 2); every quad record (12 bytes at 0x1F8) gets four vertex
  * indices (mirrored order for the second half of a row), the colour byte from the table, then the 8 x 7 height table at
  * 0x498 is filled with a V shaped profile. */
@@ -540,15 +540,15 @@ u16 BuildCapeMesh(void *obj)
     }
     switch (EffectModeBits[0] & 3) {
     case 0:
-        tab = (u8 *)D_800D1374[round == 2 ? 3 : 0];
+        tab = (u8 *)CapeColourTables[round == 2 ? 3 : 0];
         o[0x65A] = 100;
         break;
     case 1:
-        tab = (u8 *)D_800D1374[round == 2 ? 5 : 2];
+        tab = (u8 *)CapeColourTables[round == 2 ? 5 : 2];
         o[0x65A] = 0x37;
         break;
     case 2:
-        tab = (u8 *)D_800D1374[round == 2 ? 4 : 1];
+        tab = (u8 *)CapeColourTables[round == 2 ? 4 : 1];
         o[0x65A] = 0x50;
         break;
     default:
@@ -768,7 +768,7 @@ void DragRopeToModelEntry0(u8 *o)
  * the fixed anchor row, the per node weights are the halfwords at +0x498) hangs from the parent object (+0x34). It copies the
  * parent's state words (0x28..0x30), rotates the nodes by the parent's yaw change and subtracts its movement, puts the object at
  * the parent and lets the player-specific helper run (DragRopeToModelEntry0 with the player flag 4, else DragRopeToBodyModel). Each node is then
- * moved: sideways by the wind (D_800D2DD0 is a wandering phase advanced by a random step each frame), downwards by the node weight
+ * moved: sideways by the wind (WindPhase is a wandering phase advanced by a random step each frame), downwards by the node weight
  * (halfword 0x498), pulled in x by its distance to the previous row, swinging by the wave table when the object moves, clamped by the
  * player flags 4 / 2 (his state) and finally constrained to the previous row by PullPointTowards (distance = byte +0x65A). When the
  * object moved it sometimes plays the sound PlayRandomSoundFromTable. Does nothing while the halfword at +0x658 is zero. */
@@ -837,7 +837,7 @@ void UpdateCapeSimulation(void *obj)
         DragRopeToBodyModel(b, pl);
     }
     rnd = GetRandomNumber() & 0xFFFF;
-    D_800D2DD0 = D_800D2DD0 + (rnd % 420) + 0x1A4;
+    WindPhase = WindPhase + (rnd % 420) + 0x1A4;
     {
         s32 yaw = (s16)FLD16(b, 0x12);
         s32 v20 = (s16)FLD16(par, 0x20);
@@ -878,7 +878,7 @@ void UpdateCapeSimulation(void *obj)
 
                 w1 = SineTable[(((s16)FLD16(node, 0) + fp) * 3) & 0xFFF];
                 w2 = SineTable[(((s16)FLD16(node, 4) + fp) * 3) & 0xFFF];
-                idx = ((s16)D_800D2DD0 + col * 512) & 0xFFF;
+                idx = ((s16)WindPhase + col * 512) & 0xFFF;
                 w3 = SineTable[idx];
                 sum = ((row * 4 * w1) >> 12) + ((row * 4 * w2) >> 12) + ((row * 4 * w3) >> 12);
                 w = (s16)FLD16(node, 2);
@@ -931,7 +931,7 @@ int ClothHelperState(FileSlot *s)
 
 // 0x800B5054
 /* Map trigger test between two records: looks up the trigger entries (6 bytes in the table at piece + 0x254, index in
- * byte 7 of a3 and a4; the default D_800D1390) and, for the entry whose flags match the mask (bits & 0x2AA for the first,
+ * byte 7 of a3 and a4; the default DefaultTriggerEntry) and, for the entry whose flags match the mask (bits & 0x2AA for the first,
  * & 0x555 for the second; the 0x7000 group must agree) and whose level byte passes, counts its repeat byte down and starts
  * the script of the entry (StartPieceScript). Returns 1 when any entry fired, else 0. */
 u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
@@ -947,10 +947,10 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
         return 0;
     }
     if (a4 == NULL) {
-        a4 = D_800D1390;
+        a4 = DefaultTriggerEntry;
     }
     if (a3 == NULL) {
-        a3 = D_800D1390;
+        a3 = DefaultTriggerEntry;
     }
     i3 = a3[7];
     s0 = (u8 *)FLD32(piece, 0x254) + i3 * 6;
@@ -1000,13 +1000,13 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
         if (t0[4] != 0xFF) {
             t0[4]--;
         }
-        StartPieceScript(piece, D_800D2AA0, t0[2], 0, 0);
+        StartPieceScript(piece, ScriptSlotList, t0[2], 0, 0);
     }
     if (s2 != 0) {
         if (s0[4] != 0xFF) {
             s0[4]--;
         }
-        StartPieceScript(piece, D_800D2AA0, s0[2], 0, 0);
+        StartPieceScript(piece, ScriptSlotList, s0[2], 0, 0);
     }
     return s1 != 0 || s2 != 0;
 }
@@ -1051,7 +1051,7 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece)
         if (ent[4] != 0xFF) {
             ent[4]--;
         }
-        StartPieceScript(piece, D_800D2AA0, ent[5], 0, 0);
+        StartPieceScript(piece, ScriptSlotList, ent[5], 0, 0);
     }
     return s0;
 }
@@ -1101,7 +1101,7 @@ void SwitchOnMapLight(u32 idx, u8 *piece)
     case 2:
     case 5:
         rec[0x11] = 0;
-        FLD16(rec, 8) = D_800D28A0[0];
+        FLD16(rec, 8) = GlobalByteTable[0];
         break;
     case 3:
         rec[0x11] = 0;
@@ -1291,7 +1291,7 @@ void StepLightRecords(u8 *rec, u8 *out, int n)
                 s1 = colA;
                 rec[0x11] = 1;
             }
-            FLD16(rec, 0xA) = D_800D28A0[0] + 1;
+            FLD16(rec, 0xA) = GlobalByteTable[0] + 1;
             break;
         case 2:
             FLD16(rec, 8) = FLD16(rec, 8) - 1;
@@ -1305,7 +1305,7 @@ void StepLightRecords(u8 *rec, u8 *out, int n)
             } else {
                 rec[0x11] = 0;
                 s1 = colB;
-                FLD16(rec, 8) = D_800D28A0[0];
+                FLD16(rec, 8) = GlobalByteTable[0];
             }
             break;
         case 3:
@@ -1336,7 +1336,7 @@ void StepLightRecords(u8 *rec, u8 *out, int n)
                 rec[0x11] = 1;
             } else {
                 s1 = colB;
-                v = D_800D28A0[0];
+                v = GlobalByteTable[0];
                 rec[0x11] = 0;
             }
             FLD16(rec, 8) = (s16)(v - 1) >> 1;
@@ -1474,19 +1474,19 @@ void UpdateMapLights(void)
 }
 
 // 0x800B5E50
-/* Steps the 24 global light records D_800D139C into the colour table D_800D2E38, sets D_800D1580 to 0x4000 and derives the
+/* Steps the 24 global light records GlobalLightRecords into the colour table LightColourTable, sets LastBlendAmount to 0x4000 and derives the
  * two light state bytes D_800D28FB / D_800D28FA (0 = off, 1, 2) from the record flags D_800D1489 / D_800D14D9 and
  * D_800D149D / D_800D14ED. */
 void UpdateGlobalLights(void)
 {
-    StepLightRecords(D_800D139C, D_800D2E38, 0x18);
-    D_800D1580 = 0x4000;
+    StepLightRecords(GlobalLightRecords, LightColourTable, 0x18);
+    LastBlendAmount = 0x4000;
     D_800D28FB = D_800D1489 ? (D_800D14D9 ? 1 : 2) : 0;
     D_800D28FA = D_800D149D ? (D_800D14ED ? 1 : 2) : 0;
 }
 
 // 0x800B5EFC
-/* Resets the 24 global light records: copies colour A of each into the colour table D_800D2E38, sets the state byte to 1 and
+/* Resets the 24 global light records: copies colour A of each into the colour table LightColourTable, sets the state byte to 1 and
  * clears the timer that the mode starts from (0xE for mode 0, 0xA for modes 1, 6, 7, 8 for modes 2, 5, 0xC for mode 3); then
  * runs ClearLightFlashes. */
 void ResetGlobalLights(void)
@@ -1494,8 +1494,8 @@ void ResetGlobalLights(void)
     s16 i;
 
     for (i = 0; i < 0x18; i++) {
-        u8 *rec = D_800D139C + i * 20;
-        u8 *out = D_800D2E38 + i * 4;
+        u8 *rec = GlobalLightRecords + i * 20;
+        u8 *out = LightColourTable + i * 4;
 
         out[0] = rec[0];
         out[1] = rec[1];
@@ -1525,31 +1525,31 @@ void ResetGlobalLights(void)
 }
 
 // 0x800B6040
-/* Blends the 24 global light colours towards the colour col by t / 0x1000 into the table D_800D2DD8 (records with bit 0x80
- * of the mode byte are copied unchanged); remembers col and t in D_800D157C / D_800D1580 and skips the work when they are the
- * same as last time. Returns the table D_800D2DD8. */
+/* Blends the 24 global light colours towards the colour col by t / 0x1000 into the table BlendedLightColours (records with bit 0x80
+ * of the mode byte are copied unchanged); remembers col and t in LastBlendColour / LastBlendAmount and skips the work when they are the
+ * same as last time. Returns the table BlendedLightColours. */
 u8 *BlendGlobalLights(u8 *col, u32 t)
 {
     u32 same = 0;
     s16 i;
 
-    if (col[0] == D_800D157C[0] && col[1] == D_800D157C[1]) {
-        same = col[2] == D_800D157C[2];
+    if (col[0] == LastBlendColour[0] && col[1] == LastBlendColour[1]) {
+        same = col[2] == LastBlendColour[2];
     }
     if (same) {
-        same = D_800D1580 == (u16)t;
+        same = LastBlendAmount == (u16)t;
     }
     if (!same) {
         u32 s2 = (u16)t;
 
-        D_800D157C[0] = col[0];
-        D_800D157C[1] = col[1];
-        D_800D1580 = t;
-        D_800D157C[2] = col[2];
+        LastBlendColour[0] = col[0];
+        LastBlendColour[1] = col[1];
+        LastBlendAmount = t;
+        LastBlendColour[2] = col[2];
         for (i = 0; i < 0x18; i++) {
-            u8 *rec = D_800D139C + i * 20;
-            u8 *a = D_800D2E38 + i * 4;
-            u8 *o = D_800D2DD8 + i * 4;
+            u8 *rec = GlobalLightRecords + i * 20;
+            u8 *a = LightColourTable + i * 4;
+            u8 *o = BlendedLightColours + i * 4;
 
             if (!(rec[0x10] & 0x80)) {
                 LoadAverageCol(a, col, ONE - s2, s2, o);
@@ -1560,42 +1560,42 @@ u8 *BlendGlobalLights(u8 *col, u32 t)
             }
         }
     }
-    return D_800D2DD8;
+    return BlendedLightColours;
 }
 
 // 0x800B61EC
-/* Finds a free entry (timer byte 3 zero) in the 64 entry light table D_800D2ED8, searching on from the last used index
- * D_800D1398, and initialises it (colour 0xFF, 0x7F, 0x7F, timer 0x7F); returns its index or -1 when all are busy. */
+/* Finds a free entry (timer byte 3 zero) in the 64 entry light table LightFlashTable, searching on from the last used index
+ * LightFlashCursor, and initialises it (colour 0xFF, 0x7F, 0x7F, timer 0x7F); returns its index or -1 when all are busy. */
 int AllocLightFlash(void)
 {
-    u32 start = D_800D1398;
+    u32 start = LightFlashCursor;
 
     for (;;) {
-        D_800D1398 = D_800D1398 + 1;
-        if (!(D_800D1398 < 0x41)) {
-            D_800D1398 = 0;
+        LightFlashCursor = LightFlashCursor + 1;
+        if (!(LightFlashCursor < 0x41)) {
+            LightFlashCursor = 0;
         }
-        if (D_800D2ED8[D_800D1398 * 4 + 3] == 0) {
+        if (LightFlashTable[LightFlashCursor * 4 + 3] == 0) {
             break;
         }
-        if (start == D_800D1398) {
+        if (start == LightFlashCursor) {
             return -1;
         }
     }
-    D_800D2ED8[D_800D1398 * 4 + 3] = 0x7F;
-    D_800D2ED8[D_800D1398 * 4] = 0xFF;
-    D_800D2ED8[D_800D1398 * 4 + 1] = 0x7F;
-    D_800D2ED8[D_800D1398 * 4 + 2] = 0x7F;
-    return (s16)D_800D1398;
+    LightFlashTable[LightFlashCursor * 4 + 3] = 0x7F;
+    LightFlashTable[LightFlashCursor * 4] = 0xFF;
+    LightFlashTable[LightFlashCursor * 4 + 1] = 0x7F;
+    LightFlashTable[LightFlashCursor * 4 + 2] = 0x7F;
+    return (s16)LightFlashCursor;
 }
 
 // 0x800B62D0
-/* Per frame update of the 64 light flash entries D_800D2ED8: an entry with a timer (byte 3) of 3..0x7F counts it down and
- * fades its colour by one per frame; when the timer reaches 1 it is replaced by the saved value of D_800D2E98 with bit 0x80. */
+/* Per frame update of the 64 light flash entries LightFlashTable: an entry with a timer (byte 3) of 3..0x7F counts it down and
+ * fades its colour by one per frame; when the timer reaches 1 it is replaced by the saved value of LightFlashSaved with bit 0x80. */
 void UpdateLightFlashes(void)
 {
     int i;
-    u8 *e = D_800D2ED8;
+    u8 *e = LightFlashTable;
 
     for (i = 0; i < 0x40; i++, e += 4) {
         u8 t = e[3];
@@ -1603,7 +1603,7 @@ void UpdateLightFlashes(void)
         if ((u32)(t - 3) < 0x7D) {
             e[3] = t - 1;
             if ((u8)(t - 1) == 1) {
-                e[3] = D_800D2E98[i] | 0x80;
+                e[3] = LightFlashSaved[i] | 0x80;
             } else {
                 if (e[0] != 0) {
                     e[0]--;
@@ -1624,7 +1624,7 @@ void UpdateLightFlashes(void)
 void ClearLightFlashes(void)
 {
     int i;
-    u8 *e = D_800D2ED8;
+    u8 *e = LightFlashTable;
 
     for (i = 0; i < 0x40; i++, e += 4) {
         e[0] = 0x80;
@@ -1638,7 +1638,7 @@ void ClearLightFlashes(void)
 /* Starts light flashes on the map cell around the position: looks up the cell's piece (GetMapObjectAtPos), walks the list of
  * light spots of the cell block and for every spot (not yet started: bit 0x8000 of its halfword) whose midpoint is closer than
  * the limit starts a flash entry (AllocLightFlash); the entry number goes into the spot's byte (with bit 0x80 kept) and the
- * spot is marked started, the previous byte is saved in D_800D2E98. Stops when no entry is free. */
+ * spot is marked started, the previous byte is saved in LightFlashSaved. Stops when no entry is free. */
 void StartCellLightFlashes(s32 *pos, u32 limit)
 {
     u8 *c = (u8 *)GetMapObjectAtPos(pos[0], pos[2]);
@@ -1672,7 +1672,7 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
                 if ((s16)slot == -1) {
                     return;
                 }
-                D_800D2E98[(s16)slot] = s0[0];
+                LightFlashSaved[(s16)slot] = s0[0];
                 s0[0] = slot | (s0[0] & 0x80);
                 FLD16(s0, -4) = FLD16(s0, -4) | 0x8000;
             }
@@ -1868,7 +1868,7 @@ u16 ApplyPickupToPlayer(FileSlot *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         if ((u16)s2 == 0) {
             return 0;
         }
-        s1 = *(u16 *)(D_800D15BC + (id - 0x10) * 40 + 0x10);
+        s1 = *(u16 *)(ProjectileKinds + (id - 0x10) * 40 + 0x10);
         s5 = 1;
         goto set_m2;
     case 48: case 49: case 51: case 52: case 53: case 54: case 55: case 56:
@@ -2262,7 +2262,7 @@ done:
 }
 
 // 0x800B7448
-/* Remaps a pickup id by the round: ids 16 and 19 become 0x20 (when the round is 0 only while D_800D290E < 5), 21, 34, 53..55, 57
+/* Remaps a pickup id by the round: ids 16 and 19 become 0x20 (when the round is 0 only while MissionsDone < 5), 21, 34, 53..55, 57
  * become 0x20 in rounds 0 and up, 20, 22, 23, 25, 27, 29, 33 become 0x20 from round 1, 9 becomes 7 (round 0 up) and 10 becomes 7
  * (from round 1); when the id was remapped and a slot p is given, ids 7 and 0x20 are stored there (halfword 0x12 = 1, byte 0xF =
  * the id). Returns the (possibly new) id. */
@@ -2277,7 +2277,7 @@ u32 RemapPickupIdByRound(u8 *p, u32 id)
     case 16:
     case 19:
         if (AreaVariant[0] == 0) {
-            a2 = D_800D290E < 5;
+            a2 = MissionsDone < 5;
         } else {
             a2 = 1;
         }
@@ -2395,7 +2395,7 @@ int PickupLogicState(FileSlot *s)
         player = (FileSlot *)GetPlayerIfInHitBox((s32 *)o);
         if (player != NULL) {
             if ((u16)GivePickupRecord(player, o, o, rec) != 0) {
-                StartObjectScript(o, D_800D2AA0, rec[0xC]);
+                StartObjectScript(o, ScriptSlotList, rec[0xC]);
                 FLD16(o, 0x3E) = 0;
                 FLD16(s, 0x32) = 0x1C;
             }
@@ -2512,7 +2512,7 @@ int FallingPickupState(FileSlot *s)
 // 0x800B7A40
 /* Creates the pickup object for entry `idx` of the pickup table of a map piece (20 bytes per entry at piece + 0x248; the
  * entry must be active (byte 0xA >= 0x80) and pass IsInMissionProgressWindow on bytes 0xD / 0xE): allocates a slot with the state function
- * D_8008EE78[entry byte 9], links entry and slot, places the object in the map cell from the entry's offsets (halfwords 4 and
+ * PickupStateFunctions[entry byte 9], links entry and slot, places the object in the map cell from the entry's offsets (halfwords 4 and
  * 6), puts it on the floor (or 0x500 below the ceiling when byte 0xB has bit 0x40), loads the model (halfword 0x10) and
  * puts the slot into the list. Returns the slot or NULL. */
 FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
@@ -2534,7 +2534,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         return NULL;
     }
     RemapPickupIdByRound(e, e[0xF]);
-    slot = AllocFileSlot((FileCb)D_8008EE78[e[9]], -1);
+    slot = AllocFileSlot((FileCb)PickupStateFunctions[e[9]], -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -2867,15 +2867,15 @@ int ScriptSetGameFlag(const u8 *cmd, Fsm *f)
 }
 
 // 0x800B84F8
-/* Halfword 0 of the 40 byte record idx of the table D_800D15E0. */
+/* Halfword 0 of the 40 byte record idx of the table ShotDamageRecords. */
 s16 GetShotDamageIndex(s16 idx)
 {
-    return *(s16 *)((u8 *)D_800D15E0 + idx * 40);
+    return *(s16 *)((u8 *)ShotDamageRecords + idx * 40);
 }
 
 // 0x800B8520
 /* Initialises a slot's object: clears the words 0x48 and the halfwords 0x3C / 0x3E and points word 0x44 at the 40 byte record
- * D_800D15BC[slot byte 0x36]. */
+ * ProjectileKinds[slot byte 0x36]. */
 void InitSlotObject(FileSlot *s)
 {
     u8 *o = (u8 *)FLD32(s, 0x38);
@@ -2883,7 +2883,7 @@ void InitSlotObject(FileSlot *s)
     FLD32(o, 0x48) = 0;
     FLD16(o, 0x3C) = 0;
     FLD16(o, 0x3E) = 0;
-    FLD32(o, 0x44) = (u32)D_800D15BC + *((u8 *)s + 0x36) * 40;
+    FLD32(o, 0x44) = (u32)ProjectileKinds + *((u8 *)s + 0x36) * 40;
 }
 
 // 0x800B8558
@@ -2990,7 +2990,7 @@ void ApplyHitRecord(u32 *rec, FileSlot *vs, u8 *vo, u8 *att)
 
 // 0x800B88B8
 /* Particle update, grey puff: on the first frame (flag 4 of halfword 0x2A) sets colour 0x8C, a random angle (0xC), size 0x49 and
- * life 0xF; every frame turns by 0x12C, moves with the camera (x, y, z minus D_800D26A0 / A4 / A8) and darkens by 5.
+ * life 0xF; every frame turns by 0x12C, moves with the camera (x, y, z minus MoveStepX / A4 / A8) and darkens by 5.
  * Returns 1 (alive). */
 u32 ParticleGreyPuff(u8 *p)
 {
@@ -3009,12 +3009,12 @@ u32 ParticleGreyPuff(u8 *p)
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
     FLD16(p, 0xC) = (FLD16(p, 0xC) + 0x12C) & 0xFFF;
-    FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
-    FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
+    FLD16(p, 0) = FLD16(p, 0) - MoveStepX;
+    FLD16(p, 2) = FLD16(p, 2) - MoveStepY;
     p[0x18] = p[0x18] - 5;
     p[0x19] = p[0x19] - 5;
     p[0x1A] = p[0x1A] - 5;
-    FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
+    FLD16(p, 4) = FLD16(p, 4) - MoveStepZ;
     return 1;
 }
 
@@ -3037,12 +3037,12 @@ u32 ParticleBrightSpark(u8 *p)
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 4;
     }
     FLD16(p, 0xC) = GetRandomNumber() & 0xFFF;
-    FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
-    FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
+    FLD16(p, 0) = FLD16(p, 0) - MoveStepX;
+    FLD16(p, 2) = FLD16(p, 2) - MoveStepY;
     p[0x18] = p[0x18] - 6;
     p[0x19] = p[0x19] - 4;
     p[0x1A] = p[0x1A] - 4;
-    FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
+    FLD16(p, 4) = FLD16(p, 4) - MoveStepZ;
     return 1;
 }
 
@@ -3061,9 +3061,9 @@ u32 ParticleFlash(u8 *p)
         p[0x1A] = p[0x1A] - 5;
         p[0x19] = p[0x19] - 5;
     }
-    FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
-    FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
-    FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
+    FLD16(p, 0) = FLD16(p, 0) - MoveStepX;
+    FLD16(p, 2) = FLD16(p, 2) - MoveStepY;
+    FLD16(p, 4) = FLD16(p, 4) - MoveStepZ;
     return 1;
 }
 
@@ -3088,11 +3088,11 @@ u32 ParticleShrinkingSmoke(u8 *p)
         FLD16(p, 0x10) = v;
         FLD16(p, 0x12) = v;
         r = (GetRandomNumber() & 0x3F) - 0x1F;
-        FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 - r);
+        FLD16(p, 0) = FLD16(p, 0) - (MoveStepX - r);
         r = GetRandomNumber() & 0x3F;
-        FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 + r);
+        FLD16(p, 2) = FLD16(p, 2) - (MoveStepY + r);
         r = (GetRandomNumber() & 0x3F) - 0x1F;
-        FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 - r);
+        FLD16(p, 4) = FLD16(p, 4) - (MoveStepZ - r);
     }
     return 1;
 }
@@ -3119,10 +3119,10 @@ u32 ParticleGlow(u8 *p)
         u32 s0;
 
         FLD16(p, 0x2A) = h | 2;
-        FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
-        FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
+        FLD16(p, 0) = FLD16(p, 0) - MoveStepX;
+        FLD16(p, 2) = FLD16(p, 2) - MoveStepY;
         s0 = p[0x28] << 3;
-        FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
+        FLD16(p, 4) = FLD16(p, 4) - MoveStepZ;
         p[0x18] = s0 + (GetRandomNumber() & 0xF);
         p[0x19] = s0 + (GetRandomNumber() & 0xF);
         p[0x1A] = s0 + (GetRandomNumber() & 0xF);
@@ -3151,11 +3151,11 @@ u32 IsSlotKindListed(u8 *list, FileSlot *s)
 }
 
 // 0x800B8DB4
-/* Particle set-up: takes the next angle of the running counter D_800D2FD8 (+0x100, 12 bit), clears the offsets, life 0xF, flag 4. */
+/* Particle set-up: takes the next angle of the running counter ParticleAngleCounter (+0x100, 12 bit), clears the offsets, life 0xF, flag 4. */
 void InitParticleAngle(u8 *p)
 {
-    D_800D2FD8 = (D_800D2FD8 + 0x100) & 0xFFF;
-    FLD16(p, 0xC) = D_800D2FD8;
+    ParticleAngleCounter = (ParticleAngleCounter + 0x100) & 0xFFF;
+    FLD16(p, 0xC) = ParticleAngleCounter;
     FLD16(p, 0x1C) = 0;
     FLD16(p, 0x1E) = 0;
     FLD16(p, 0x20) = 0;
@@ -3169,49 +3169,49 @@ void ParticleExpandingRing(u8 *p)
 {
     int a1 = 0x200 / (0x10 - p[0x28]);
 
-    FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 >> 1);
-    FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 >> 1);
-    FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 >> 1);
+    FLD16(p, 0) = FLD16(p, 0) - (MoveStepX >> 1);
+    FLD16(p, 2) = FLD16(p, 2) - (MoveStepY >> 1);
+    FLD16(p, 4) = FLD16(p, 4) - (MoveStepZ >> 1);
     FLD16(p, 0x10) = a1;
     FLD16(p, 0x12) = a1;
 }
 
 // 0x800B8E88
-/* Clears the counter D_800D2FDC. */
+/* Clears the counter EffectCounter. */
 void ResetEffectCounter(void)
 {
-    D_800D2FDC = 0;
+    EffectCounter = 0;
 }
 
 // 0x800B8E98
-/* Returns the counter D_800D2FDC. */
+/* Returns the counter EffectCounter. */
 s16 GetEffectCounter(void)
 {
-    return D_800D2FDC;
+    return EffectCounter;
 }
 
 // 0x800B8EA8
-/* Counts D_800D2FDC up when it is below 2 and returns 1, else returns 0. */
+/* Counts EffectCounter up when it is below 2 and returns 1, else returns 0. */
 u32 TryIncrementEffectCounter(void)
 {
     if ((s16)GetEffectCounter() < 2) {
-        D_800D2FDC = D_800D2FDC + 1;
+        EffectCounter = EffectCounter + 1;
         return 1;
     }
     return 0;
 }
 
 // 0x800B8EFC
-/* Counts D_800D2FDC down while it is positive. */
+/* Counts EffectCounter down while it is positive. */
 void DecrementEffectCounter(void)
 {
-    if ((s16)D_800D2FDC > 0) {
-        D_800D2FDC = D_800D2FDC - 1;
+    if ((s16)EffectCounter > 0) {
+        EffectCounter = EffectCounter - 1;
     }
 }
 
 // 0x800B8F28
-/* Clears the counter D_800D2FDC and the word D_800D15B8. */
+/* Clears the counter EffectCounter and the word D_800D15B8. */
 void ResetEffectCounters(void)
 {
     ResetEffectCounter();
@@ -3340,9 +3340,9 @@ u32 ParticleSparkle(u8 *p)
     } else {
         FLD16(p, 0xC) = (FLD16(p, 0xC) + 0xC8) & 0xFFF;
     }
-    FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 >> 1);
-    FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 >> 1);
-    FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 >> 1);
+    FLD16(p, 0) = FLD16(p, 0) - (MoveStepX >> 1);
+    FLD16(p, 2) = FLD16(p, 2) - (MoveStepY >> 1);
+    FLD16(p, 4) = FLD16(p, 4) - (MoveStepZ >> 1);
     return 1;
 }
 
@@ -3399,9 +3399,9 @@ u32 ParticleSparkleDrift(u8 *p)
     } else {
         FLD16(p, 0xC) = (FLD16(p, 0xC) + 0xC8) & 0xFFF;
     }
-    FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 >> 2);
-    FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 >> 2);
-    FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 >> 2);
+    FLD16(p, 0) = FLD16(p, 0) - (MoveStepX >> 2);
+    FLD16(p, 2) = FLD16(p, 2) - (MoveStepY >> 2);
+    FLD16(p, 4) = FLD16(p, 4) - (MoveStepZ >> 2);
     return 1;
 }
 
@@ -3488,9 +3488,9 @@ u32 ParticleShrinkingSparkle(u8 *p)
     FLD16(p, 0x12) = ((s16)FLD16(p, 0x12) >> 1);
     FLD16(p, 0x10) = FLD16(p, 0x10) + 1;
     FLD16(p, 0x12) = FLD16(p, 0x12) + 1;
-    FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 >> 1);
-    FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 >> 1);
-    FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 >> 1);
+    FLD16(p, 0) = FLD16(p, 0) - (MoveStepX >> 1);
+    FLD16(p, 2) = FLD16(p, 2) - (MoveStepY >> 1);
+    FLD16(p, 4) = FLD16(p, 4) - (MoveStepZ >> 1);
     return 1;
 }
 
@@ -3575,9 +3575,9 @@ u32 ParticleLargeFallingEmber(u8 *p)
     if ((s16)FLD16(p, 0x1E) >= -0x13) {
         FLD16(p, 0x1E) = FLD16(p, 0x1E) - 2;
     }
-    FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
-    FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
-    FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
+    FLD16(p, 0) = FLD16(p, 0) - MoveStepX;
+    FLD16(p, 2) = FLD16(p, 2) - MoveStepY;
+    FLD16(p, 4) = FLD16(p, 4) - MoveStepZ;
     p[0x18] = p[0x28] * 12 + (GetRandomNumber() & 0x1F);
     p[0x19] = p[0x28] * 12 + (GetRandomNumber() & 0x1F);
     p[0x1A] = p[0x28] * 14 + (GetRandomNumber() & 0x1F);
@@ -3602,9 +3602,9 @@ u32 ParticleAnimatedSprite(u8 *p)
         FLD16(p, 0x22) = D_800D28AA;
     }
     p[0x29] = ((D_800D28AA + p[0x22]) & 3) + 0x46;
-    FLD16(p, 0) = FLD16(p, 0) - D_800D26A0;
-    FLD16(p, 2) = FLD16(p, 2) - D_800D26A4;
-    FLD16(p, 4) = FLD16(p, 4) - D_800D26A8;
+    FLD16(p, 0) = FLD16(p, 0) - MoveStepX;
+    FLD16(p, 2) = FLD16(p, 2) - MoveStepY;
+    FLD16(p, 4) = FLD16(p, 4) - MoveStepZ;
     return 1;
 }
 
@@ -3633,9 +3633,9 @@ u32 ParticleSpinningSprite(u8 *p)
         FLD16(p, 0x2A) = FLD16(p, 0x2A) | 6;
     }
     FLD16(p, 0xC) = FLD16(p, 0xC) + 0x80;
-    FLD16(p, 0) = FLD16(p, 0) - (D_800D26A0 >> 2);
-    FLD16(p, 2) = FLD16(p, 2) - (D_800D26A4 >> 2);
-    FLD16(p, 4) = FLD16(p, 4) - (D_800D26A8 >> 2);
+    FLD16(p, 0) = FLD16(p, 0) - (MoveStepX >> 2);
+    FLD16(p, 2) = FLD16(p, 2) - (MoveStepY >> 2);
+    FLD16(p, 4) = FLD16(p, 4) - (MoveStepZ >> 2);
     return 1;
 }
 
@@ -3667,7 +3667,7 @@ u8 *AllocActorParticle(Actor *a, void *list)
 // 0x800B9D68
 /* Draws an actor particle list (probably): without a texture asks for the unknown offset of texture page 6, lets
  * UpdateParticleChain run the particle function of the descriptor behind desc+0x44, draws the particles (DrawParticleChain) and clears
- * the camera movement D_800D26A0..A8. */
+ * the camera movement MoveStepX..A8. */
 void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc)
 {
     if (tex == NULL) {
@@ -3675,9 +3675,9 @@ void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc)
     }
     UpdateParticleChain(list, *(u32 (**)(Particle *))((u8 *)FLD32(desc, 0x44) + 8));
     DrawParticleChain(a, tex, list);
-    D_800D26A0 = 0;
-    D_800D26A4 = 0;
-    D_800D26A8 = 0;
+    MoveStepX = 0;
+    MoveStepY = 0;
+    MoveStepZ = 0;
 }
 
 // 0x800B9DFC
@@ -3951,7 +3951,7 @@ life:
         }
     }
     MoveActorOfSlot(f, (Actor *)s0, &out);
-    if (D_800D26A0 != 0 && D_800D26A8 != 0) {
+    if (MoveStepX != 0 && MoveStepZ != 0) {
         FLD16(s2, 0x50) = (FLD16(s2, 0x50) + 0x12C) & 0xFFF;
         tmp = FLD16(f, 0x30);
         FLD32(f, 0xC + (u16)(tmp - 1) * 4) = 0x14;
@@ -4221,7 +4221,7 @@ run:
     FLD16(s3, 0x40) = FLD16(s3, 0x40) + 1;
     if ((s16)FLD16(s3, 0x3E) > 0) {
         FLD16(s3, 0x3E) = FLD16(s3, 0x3E) - 1;
-    } else if (D_80082B46[0] & D_80082B60) {
+    } else if (PadHeldState[0] & D_80082B60) {
         FLD32(pl, 0x58) = FLD32(pl, 0x58) & 0xFFFF7FFF;
     }
     if (!(FLD32(pl, 0x58) & 0x8000)) {
@@ -4434,7 +4434,7 @@ run:
     }
     if (FLD16(s3, 0xC) & 0x80) {
         FLD32(s0, 4) = FLD32(s0, 4) + (s16)FLD16(s0, 0x1A);
-        D_800D26A4 = (s16)FLD16(s0, 0x1A);
+        MoveStepY = (s16)FLD16(s0, 0x1A);
         RegisterActorInCell2((Actor *)s0, 0);
     } else {
         MoveActorOfSlot(f, (Actor *)s0, &out);
@@ -4576,12 +4576,12 @@ draw:
 }
 
 // 0x800BBB64
-/* Plays the effect 0x27 for the object p (PlaySoundWithPitchSpread) at most once per game tick: when D_800D1B8C is below the game tick
- * counter D_800D29A0 it is set to D_800D29A0 + 15 first. */
+/* Plays the effect 0x27 for the object p (PlaySoundWithPitchSpread) at most once per game tick: when ThrowSoundTick is below the game tick
+ * counter RandomTimeStamp it is set to RandomTimeStamp + 15 first. */
 void PlayThrowSoundOncePerTick(const s32 *p)
 {
-    if (D_800D1B8C < D_800D29A0) {
-        D_800D1B8C = D_800D29A0 + 0xF;
+    if (ThrowSoundTick < RandomTimeStamp) {
+        ThrowSoundTick = RandomTimeStamp + 0xF;
         PlaySoundWithPitchSpread(p, 0x27, 0, 0x32);
     }
 }
@@ -4631,7 +4631,7 @@ u32 StepBouncingObject(FileSlot *f, u8 *a, u8 *desc, MoveOut *out)
         break;
     case 2:
         if ((s32)FLD32(a, 4) < floor_) {
-            D_800D26A4 = D_800D26A4 + (floor_ - (s32)FLD32(a, 4));
+            MoveStepY = MoveStepY + (floor_ - (s32)FLD32(a, 4));
             FLD32(a, 4) = floor_;
             FLD16(a, 0x18) = (s16)FLD16(a, 0x18) / 2;
             FLD16(a, 0x1A) = -((s16)FLD16(a, 0x1A) / 2);
@@ -4645,7 +4645,7 @@ u32 StepBouncingObject(FileSlot *f, u8 *a, u8 *desc, MoveOut *out)
         if (ceil_ < (s32)FLD32(a, 4)) {
             FLD16(a, 0x1A) = -0x14;
             FLD32(a, 4) = FLD32(a, 4) - 0x14;
-            D_800D26A4 = D_800D26A4 - 0x14;
+            MoveStepY = MoveStepY - 0x14;
             wall = 0;
         } else {
             wall = 1;
@@ -5102,9 +5102,9 @@ u32 FindObjectInViewCone(u8 *a, u16 *ang, u8 **obj)
 
 // 0x800BCC48
 /* State function of the player's guided projectile / "smart" throw (probably): the object follows the player's target
- * (pl+0x4C) record: state 3 starts the particle list and the heading D_800D1B92 (zero), state 0x1B copies the target block
+ * (pl+0x4C) record: state 3 starts the particle list and the heading GuidedHeading (zero), state 0x1B copies the target block
  * (0x34 bytes) onto itself each frame, moves 13/32 of the sine table in front of the target, looks for the nearest visible object
- * in its viewing cone (FindObjectInViewCone) and turns the steering heading D_800D1B92 towards it by 16 per frame (or back to zero), then
+ * in its viewing cone (FindObjectInViewCone) and turns the steering heading GuidedHeading towards it by 16 per frame (or back to zero), then
  * flies 32 steps of MoveActorOfSlot per frame at the speed of the heading (homing speed 512 towards the object), leaving a particle
  * every 8th step (D_800D1B90), and reacts to a hit (ApplyHitRecord; hit class 0x900 starts NotifyPlayerOfSlotTarget). The player pays one
  * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in D_80082B60 is pressed or the
@@ -5141,7 +5141,7 @@ u32 GuidedProjectileState(FileSlot *f)
         }
         ClearParticleList(s6);
         FLD16(s3, 0x3E) = 1;
-        D_800D1B92 = 0;
+        GuidedHeading = 0;
         if ((s16)FLD16((u8 *)FLD32(s7, 0x64), 0x24) <= 0) {
             return 2;
         }
@@ -5180,25 +5180,25 @@ run:
     near_obj = NULL;
     if ((u16)FindObjectInViewCone(s0, (u16 *)&heading, &near_obj) != 0) {
         d = GetAngleDifference(heading, (s16)FLD16(s0, 0x12));
-        cur = D_800D1B92;
+        cur = GuidedHeading;
         heading = d;
         if (cur < (s16)d - 0x10) {
-            D_800D1B92 = cur + 0x10;
+            GuidedHeading = cur + 0x10;
         } else if ((s16)d + 0x10 < cur) {
-            D_800D1B92 = cur - 0x10;
+            GuidedHeading = cur - 0x10;
         } else {
-            D_800D1B92 = d;
+            GuidedHeading = d;
         }
     } else {
-        u16 v = (u16)D_800D1B92;
+        u16 v = (u16)GuidedHeading;
 
         if ((u16)(v - 0x801) < 0x7FF) {
-            D_800D1B92 = v + 0x10;
+            GuidedHeading = v + 0x10;
         } else if ((u16)(v - 1) < 0x7FF) {
-            D_800D1B92 = v - 0x10;
+            GuidedHeading = v - 0x10;
         }
     }
-    if (heading == D_800D1B92 && near_obj != NULL) {
+    if (heading == GuidedHeading && near_obj != NULL) {
         dx = (s32)FLD32(near_obj, 0) - (s32)FLD32(s0, 0);
         dz = (s32)FLD32(near_obj, 8) - (s32)FLD32(s0, 8);
         dist = SquareRoot0(dx * dx + dz * dz);
@@ -5208,9 +5208,9 @@ run:
         FLD16(s0, 0x1C) = (dz << 9) / dist;
         FLD16(s0, 0x1A) = 0;
         FLD16(s0, 0x18) = (dx << 9) / dist;
-        heading = FLD16(s0, 0x12) - (u16)D_800D1B92;
+        heading = FLD16(s0, 0x12) - (u16)GuidedHeading;
     } else {
-        u16 v1 = FLD16(s0, 0x12) - (u16)D_800D1B92;
+        u16 v1 = FLD16(s0, 0x12) - (u16)GuidedHeading;
 
         FLD16(s0, 0x18) = SineTable[v1 & 0xFFF] >> 3;
         heading = v1;
@@ -5254,7 +5254,7 @@ run:
         FLD16(rec, 0x24) = FLD16(rec, 0x24) - 1;
         FLD16(s3, 0x3E) = 2;
     }
-    mask = D_80082B46[0] & D_80082B60;
+    mask = PadHeldState[0] & D_80082B60;
     if (mask != 0 || (s16)FLD16((u8 *)FLD32(s7, 0x64), 0x24) <= 0) {
         FLD16(f, 0x32) = 0x1F;
     }
@@ -5361,8 +5361,8 @@ void HitOrAlertAllEnemies(u32 mode)
 }
 
 // 0x800BD4EC
-/* State function of the screen colour sweep (probably): state 3 sets the flag 0x200 in D_800D2A94, a timer of 0x1E, applies
- * HitOrAlertAllEnemies(0), copies the three words D_80061B70..78 into D_80061B70[24]..D8 and goes to state 0x1C; state 0x1C counts the timer
+/* State function of the screen colour sweep (probably): state 3 sets the flag 0x200 in GameStateFlags, a timer of 0x1E, applies
+ * HitOrAlertAllEnemies(0), copies the three words ScaleVectors..78 into ScaleVectors[24]..D8 and goes to state 0x1C; state 0x1C counts the timer
  * down and adds 0xFA / 0x50 / 0xFA to the three words every frame; when the timer is over it applies HitOrAlertAllEnemies(1), clears
  * the flag again and returns 2. Returns 0 (running) or 2 (done). */
 u32 ScreenColourSweepState(FileSlot *f)
@@ -5374,23 +5374,23 @@ u32 ScreenColourSweepState(FileSlot *f)
         if ((s16)FLD16(o, 0x3E) > 0) {
             FLD16(o, 0x3E) = FLD16(o, 0x3E) - 1;
         }
-        D_80061B70[24] = D_80061B70[24] + 0xFA;
-        D_80061B70[26] = D_80061B70[26] + 0xFA;
-        D_80061B70[25] = D_80061B70[25] + 0x50;
+        ScaleVectors[24] = ScaleVectors[24] + 0xFA;
+        ScaleVectors[26] = ScaleVectors[26] + 0xFA;
+        ScaleVectors[25] = ScaleVectors[25] + 0x50;
         if ((s16)FLD16(o, 0x3E) > 0) {
             return 0;
         }
         HitOrAlertAllEnemies(1);
-        D_800D2A94[0] = D_800D2A94[0] & ~0x200;
+        GameStateFlags[0] = GameStateFlags[0] & ~0x200;
         return 2;
     }
     if (st == 3) {
-        D_800D2A94[0] = D_800D2A94[0] | 0x200;
+        GameStateFlags[0] = GameStateFlags[0] | 0x200;
         FLD16(o, 0x3E) = 0x1E;
         HitOrAlertAllEnemies(0);
-        D_80061B70[24] = D_80061B70[0];
-        D_80061B70[25] = D_80061B70[1];
-        D_80061B70[26] = D_80061B70[2];
+        ScaleVectors[24] = ScaleVectors[0];
+        ScaleVectors[25] = ScaleVectors[1];
+        ScaleVectors[26] = ScaleVectors[2];
         FLD16(f, 0x32) = 0x1C;
     }
     return 0;
@@ -5597,7 +5597,7 @@ run:
     FLD32(s3, 8) = start[2];
     n = FLD16(fp, 0x3E) + 1;
     FLD16(fp, 0x3E) = n;
-    if ((D_80082B60 & D_80082B46[0]) == 0 || (s16)n < 0x3C) {
+    if ((D_80082B60 & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
         c = FLD32(s4, 0x58) & 0x2020;
         if (!(c == 0x20 || c == 0x2000 || FLD16(s4, 0x46) < 2)) {
             goto tick;
@@ -5623,7 +5623,7 @@ draw:
 
 // 0x800BDDD4
 /* Spawns a projectile of the kind `kind` (kinds from 0x18 on are shifted by 2) for the owner actor `owner` at position `pos`: takes
- * the kind record of the table D_800D15BC (40 bytes each: state function at +0, flags +0xC, velocity +0x14..0x18, speed +0x18,
+ * the kind record of the table ProjectileKinds (40 bytes each: state function at +0, flags +0xC, velocity +0x14..0x18, speed +0x18,
  * sound +0x22), creates the slot (class 0x1000 | kind, 0x1200 for an owner with halfword 0x8C > 0, or 0x400 without a target),
  * copies position, angles and the owner's words 0x28..0x30 and builds the start velocity: towards the target slot's object
  * (target +0x60) or along the owner's view (rotated by the camera in mode 0x4B), towards the player (flags 8 / 0x100 / 0x200) or
@@ -5647,7 +5647,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     if ((kind & 0xFFFF) >= 0x18) {
         kind = kind_ - 2;
     }
-    rec = D_800D15BC + (kind & 0xFFFF) * 40;
+    rec = ProjectileKinds + (kind & 0xFFFF) * 40;
     slot = AllocFileSlot((FileCb)FLD32(rec, 0), -1);
     if (slot == NULL) {
         return NULL;
@@ -5679,7 +5679,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             EmptyPlayerEnergy((Actor *)tgt_slot);
         }
         if (FLD16(rec, 0xC) & 0x10) {
-            if ((D_80082B60 & D_80082B46[0]) == 0) {
+            if ((D_80082B60 & PadHeldState[0]) == 0) {
                 D_800D2FDA = D_80082B4C;
             }
             m = D_800D2FDA;
@@ -5856,7 +5856,7 @@ void EmptyOvl2Function(void)
 }
 
 // 0x800BE61C
-/* Event counter access: maps the id with MapEventIdToIndex to an index into the byte table D_800D28A0 (ids of 0x100 and more give 0)
+/* Event counter access: maps the id with MapEventIdToIndex to an index into the byte table GlobalByteTable (ids of 0x100 and more give 0)
  * and, for the ids below 0x1A, changes the counter by the sign of `delta` by the kind of the id: ids 0, 6..10, 14, 15, 17..22,
  * 24 set the flag to 1 (delta > 0); ids 1..5 count up (below 0xFE) or down (above 0); ids 11, 12, 16, 23, 25 count up below 4 and id
  * 13 up below 6. Returns the counter value. */
@@ -5864,7 +5864,7 @@ u16 ChangeEventCounter(u32 id_, int delta, int unused)
 {
     u32 id = id_ & 0xFFFF;
     u32 idx = MapEventIdToIndex(id);
-    u8 *t = D_800D28A0;
+    u8 *t = GlobalByteTable;
 
     if ((idx & 0xFFFF) >= 0x100) {
         return 0;

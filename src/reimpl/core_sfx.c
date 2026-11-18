@@ -13,7 +13,7 @@ int SfxChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
     number = (s16)ParseDecimal(id + 1);
     handle = LoadSoundBank(number, data, SfxHandles[*slot]);
     if (handle == -1) {
-        CORE_FAIL(D_80024708, 0x2E8);
+        CORE_FAIL(SfxSourceName, 0x2E8);
     }
     SfxHandles[*slot] = handle;
     return 0;
@@ -24,7 +24,7 @@ int SfxChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 void AllocSfxSpuMemory(s32 size)
 {
     if (SfxHandles[2] != -1) {
-        CORE_FAIL(D_80024708, 0x301);
+        CORE_FAIL(SfxSourceName, 0x301);
     }
     SfxHandles[2] = SpuMalloc(size);
 }
@@ -54,11 +54,11 @@ void SetupSfx(int file, const u8 *sub, int slot)
 
     buffer = AllocMemory(size);
     if (buffer == NULL) {
-        CORE_FAIL(D_80024708, 0x329);
+        CORE_FAIL(SfxSourceName, 0x329);
     }
     if (LoadSubFile(entry, buffer, sub) != 0) {
-        CORE_FAIL(D_80024708, 0x32E);
+        CORE_FAIL(SfxSourceName, 0x32E);
     }
-    ParseIffFile(buffer, D_80062994, (u32)&slot16);
+    ParseIffFile(buffer, SoundBankChunkHandlers, (u32)&slot16);
     FreeMemory(buffer);
 }

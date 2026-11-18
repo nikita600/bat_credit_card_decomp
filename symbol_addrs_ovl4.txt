@@ -14,3 +14,7 @@ InitNostalgia = 0x8001F460; // type:func
 ExitNostalgia = 0x8001F608; // type:func
 UpdateNostalgia = 0x8001F668; // type:func
 NostalgiaGame = 0x8001F73C;
+OneUpFormat = 0x8001E198;
+HighScoreFormat = 0x8001E1A0;
+NostalgiaSourceName = 0x8001E1A8;
+StatusMessages = 0x8001F740;

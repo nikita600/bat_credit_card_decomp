@@ -43,7 +43,7 @@ def _recs(ctx):
     for i in range(0x100):
         ctx.w16(tb + 4 * i, rng.getrandbits(16))
         ctx.w16(tb + 4 * i + 2, rng.getrandbits(16))
-    for sym, n in (('D_800D1B9C', 8), ('D_800D1B96', 5), ('D_800D28A0', 0x100)):
+    for sym, n in (('EventOrder', 8), ('D_800D1B96', 5), ('GlobalByteTable', 0x100)):
         for k in range(n):
             ctx.w8(ctx.sym[sym] + k, rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D3DB0'], rng.getrandbits(8))

@@ -36,7 +36,7 @@ def _voice_world(ctx):
         ctx.w16(a + 14, rng.randrange(24))                                          # voice used last
         for k in range(16, 32, 2):
             ctx.w16(a + k, rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800828A0'], rng.choice([1, 2, 7, 0xFFFE, 0xFFFF, 0]))
+    ctx.w16(ctx.sym['NextGeneration'], rng.choice([1, 2, 7, 0xFFFE, 0xFFFF, 0]))
     ctx.w32(ctx.sym['VoiceTickCounter'], rng.choice([0, 1, 3, 100, 0xFFFF, 0xFFFFFFF0]))
     ctx.rets['SpuGetKeyStatus'] = lambda m: m.rng.choice([0, 1, 2, 3, 3])
 

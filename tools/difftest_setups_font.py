@@ -24,9 +24,9 @@ def _wins(ctx):
 
 def setup_all(ctx):
     rng = ctx.rng
-    for s in ('D_8006A0D0', 'CurrentFontWindow'):
+    for s in ('GlyphDrawCallback', 'CurrentFontWindow'):
         ctx.w32(ctx.sym[s], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_8006A0E4'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['TabStopWidth'], rng.getrandbits(16))
     for s in ('D_8006A0D8', 'D_8006A0DA', 'D_8006A0DC', 'D_8006A0DE'):
         ctx.w16(ctx.sym[s], rng.getrandbits(16))
 
@@ -151,12 +151,12 @@ def text_draw(ctx):
 
 def text_size(ctx):
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, 1, 5, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['GlyphDrawCallback'], rng.choice([0, 1, 5, rng.getrandbits(32)]))
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = ctx.scratch(8)
     ctx.args[2] = ctx.scratch(8)
-    d0 = ctx.sym['D_8006A0D0']
-    # the result shows the value of D_8006A0D0 while the drawer runs (it has to be 0)
+    d0 = ctx.sym['GlyphDrawCallback']
+    # the result shows the value of GlyphDrawCallback while the drawer runs (it has to be 0)
     ctx.rets['DrawTextInFont'] = lambda m: int.from_bytes(bytes(m.uc.mem_read(d0 & 0x1fffffff, 4)), 'little') | 0x100
 
 
@@ -256,9 +256,9 @@ def text_drawer(ctx):
     ctx.w16(ctx.sym['D_8006A0DA'], rng.choice([0, 0, 10, 0xFFF0, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_8006A0DC'], rng.choice([320, 40, 100, 0, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_8006A0DE'], rng.choice([240, 40, 100, 0, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_8006A0E4'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
+    ctx.w16(ctx.sym['TabStopWidth'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
     ctx.w16(ctx.sym['D_80069F0C'], rng.choice([0, 1, 1, 0xFFFF]))
-    ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
+    ctx.w32(ctx.sym['GlyphDrawCallback'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
     ctx.w32(ctx.sym['CurrentFontWindow'], rng.randrange(0, 8))
     ctx.rets['MapLetterToControlCode'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFFFF, 0x8000])
     ctx.args[0] = rng.choice([0xFF, 0xFF, rng.randrange(0, 8)])
@@ -286,9 +286,9 @@ def _drawer_env(ctx):
     ctx.w16(ctx.sym['D_8006A0DA'], rng.choice([0, 0, 10, 0xFFF0, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_8006A0DC'], rng.choice([320, 40, 100, 0, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_8006A0DE'], rng.choice([240, 40, 100, 0, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_8006A0E4'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
+    ctx.w16(ctx.sym['TabStopWidth'], rng.choice([1, 2, 4, 8, 8, 3, rng.randrange(1, 20)]))
     ctx.w16(ctx.sym['D_80069F0C'], rng.choice([0, 1, 1, 0xFFFF]))
-    ctx.w32(ctx.sym['D_8006A0D0'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
+    ctx.w32(ctx.sym['GlyphDrawCallback'], rng.choice([0, ctx.cb('TextDrawFn'), ctx.cb('TextDrawFn')]))
     ctx.w32(ctx.sym['CurrentFontWindow'], rng.randrange(0, 8))
     ctx.rets['MapLetterToControlCode'] = lambda m: m.rng.choice([0xCE, 0xCF, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0x45, 0xFF, 0x80])
 

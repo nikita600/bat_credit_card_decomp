@@ -37,7 +37,7 @@ def _globals(ctx):
     ctx.w32(scene + 0x38, other)
     ctx.w32(other + 0x4C, rng.choice([0, 0, 1, 0x300, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['D_800D29BC'], rng.choice([0, 0x20, 0x21, rng.getrandbits(32)]))
-    ctx.w8(ctx.sym['D_800D3DE4'], rng.choice([0, 1, 1, 2]))
+    ctx.w8(ctx.sym['EnemyAlertMode'], rng.choice([0, 1, 1, 2]))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 3, 0x1A, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D2110'], rng.getrandbits(8))
     _rnd(ctx, ctx.sym['D_800D15D8'], 40 * 0x30)
@@ -261,7 +261,7 @@ def border_join(ctx):
     ctx.w32(g + 0x244, _nodes(ctx))
     offs = [1, 0xFFFF, 0x80, 0xFF80]
     for k in range(4):
-        ctx.w16(ctx.sym['D_800D2118'] + 2 * k, offs[k] if rng.random() < 0.8 else rng.getrandbits(16))
+        ctx.w16(ctx.sym['GraphNeighbourOffsets'] + 2 * k, offs[k] if rng.random() < 0.8 else rng.getrandbits(16))
     ctx.w32(0x80010000 + 4 * mc, rng.getrandbits(16))
     ctx.w16(0x80010002 + 4 * mc, (rng.getrandbits(12) << 4) | rng.choice([0xF, 0, 5, rng.getrandbits(4)]))
     for d in (1, -1, 0x80, -0x80):

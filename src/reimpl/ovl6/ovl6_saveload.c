@@ -40,7 +40,7 @@ void ClearAllSaveSlots(void)
 
     for (i = 0; i < 3; i++) {
         ClearSaveSlot(SaveSlots + i * SLOT_SIZE);
-        strcpy(SlotLabels + i * 0x20, D_80071DE0);
+        strcpy(SlotLabels + i * 0x20, EmptySlotText);
     }
 }
 
@@ -51,7 +51,7 @@ void AllocSaveSlotBuffer(void)
     if (SaveSlots == 0) {
         SaveSlots = AllocMemory(0x3900);
         if (SaveSlots == 0) {
-            CORE_FAIL(D_80017038, 0xDA);
+            CORE_FAIL(SaveloadSourceName, 0xDA);
         }
         ClearAllSaveSlots();
     }
@@ -71,9 +71,9 @@ void BuildSlotLabels(void)
         if (*(u16 *)slot != 0) {
             int t = slot[0xE3C] + 0x13;
 
-            sprintf(label, D_80017054, slot[0xE3B] + 1, t % 24, slot[0xE3D], slot[0xE3E]);
+            sprintf(label, SaveLabelFormat, slot[0xE3B] + 1, t % 24, slot[0xE3D], slot[0xE3E]);
         } else {
-            strcpy(label, D_80071DE0);
+            strcpy(label, EmptySlotText);
         }
         label += 0x20;
     }
@@ -84,7 +84,7 @@ void BuildSlotLabels(void)
 char *GetSlotLabel(u16 idx)
 {
     if (idx >= 3) {
-        CORE_FAIL(D_80017038, 0x107);
+        CORE_FAIL(SaveloadSourceName, 0x107);
     }
     return SlotLabels + idx * 0x20;
 }
@@ -101,13 +101,13 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
 
     AllocSaveSlotBuffer();
     if (idx >= 3) {
-        CORE_FAIL(D_80017038, 0x120);
+        CORE_FAIL(SaveloadSourceName, 0x120);
     }
     if (CurrentCardIndex == -1) {
-        CORE_FAIL(D_80017038, 0x121);
+        CORE_FAIL(SaveloadSourceName, 0x121);
     }
     DisableFrameTimerEvent();
-    r = GetCardFreeBlocks(CurrentCardIndex, D_80071DB8[0]);
+    r = GetCardFreeBlocks(CurrentCardIndex, TextStrings[0]);
     EnableFrameTimerEvent();
     if ((u16)r < 2 && !(r & 0x8000)) {
         return 0x11;
@@ -122,7 +122,7 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
     DisableFrameTimerEvent();
     tries = 0;
     do {
-        r = WriteSaveFile(D_80071DB8[0], SaveSlots, 0x3900, CurrentCardIndex, hdr);
+        r = WriteSaveFile(TextStrings[0], SaveSlots, 0x3900, CurrentCardIndex, hdr);
         if (r == 0) {
             BuildSlotLabels();
             break;
@@ -141,7 +141,7 @@ int CopySlotTo(u16 idx, u8 *dst)
     int i;
 
     if (idx >= 3) {
-        CORE_FAIL(D_80017038, 0x165);
+        CORE_FAIL(SaveloadSourceName, 0x165);
     }
     AllocSaveSlotBuffer();
     if ((u16)GetSlotUsedWord(idx) == 0) {
@@ -166,7 +166,7 @@ int LoadSaveFile(int card, u8 *hdr)
     AllocSaveSlotBuffer();
     CurrentCardIndex = card;
     for (;;) {
-        r = ReadSaveFile(D_80071DB8[0], SaveSlots, (s16)card, hdr);
+        r = ReadSaveFile(TextStrings[0], SaveSlots, (s16)card, hdr);
         if (r == 0) {
             BuildSlotLabels();
             CurrentCardIndex = card;
@@ -232,7 +232,7 @@ u16 GetSlotUsedWord(u16 idx)
     u16 r = 0;
 
     if (idx >= 3) {
-        CORE_FAIL(D_80017038, 0x21D);
+        CORE_FAIL(SaveloadSourceName, 0x21D);
     }
     if (CurrentCardIndex != -1) {
         r = *(u16 *)(SaveSlots + idx * SLOT_SIZE);
@@ -280,10 +280,10 @@ int FormatSaveResultMessage(int code, char *out)
         return 0;
     }
     if (CurrentCardIndex != -1) {
-        sprintf(out, D_80017070, D_80071DB8[idx], D_80071E20, CurrentCardIndex + 1);
+        sprintf(out, CardNameNumberFormat, TextStrings[idx], D_80071E20, CurrentCardIndex + 1);
         return 1;
     }
-    sprintf(out, D_80017078, D_80071DB8[idx], D_80071E20);
+    sprintf(out, CardNameFormat, TextStrings[idx], D_80071E20);
     return 1;
 }
 
@@ -298,7 +298,7 @@ s16 GetCurrentCard(void)
 /* Builds the file path "<device><name>" (e.g. "bu00:" + name) of card `card` into out. */
 int BuildCardPath(u16 card, const char *name, char *out)
 {
-    return sprintf(out, D_800171D8, CardSlotParams[card].name, name);
+    return sprintf(out, CardPathFormat, CardSlotParams[card].name, name);
 }
 
 // 0x80017BC4
@@ -306,16 +306,16 @@ int BuildCardPath(u16 card, const char *name, char *out)
 int WaitCardHardwareEvent(void)
 {
     for (;;) {
-        if (TestEvent(D_8006A050) == 1) {
+        if (TestEvent(CardHwEvent0) == 1) {
             return 0;
         }
-        if (TestEvent(D_8006A054) == 1) {
+        if (TestEvent(CardHwEvent1) == 1) {
             return 1;
         }
-        if (TestEvent(D_8006A058) == 1) {
+        if (TestEvent(CardHwEvent2) == 1) {
             return 2;
         }
-        if (TestEvent(D_8006A05C) == 1) {
+        if (TestEvent(CardHwEvent3) == 1) {
             return 3;
         }
     }
@@ -326,16 +326,16 @@ int WaitCardHardwareEvent(void)
 int WaitCardSoftwareEvent(void)
 {
     for (;;) {
-        if (TestEvent(D_8006A060) == 1) {
+        if (TestEvent(CardSwEvent0) == 1) {
             return 0;
         }
-        if (TestEvent(D_8006A064) == 1) {
+        if (TestEvent(CardSwEvent1) == 1) {
             return 1;
         }
-        if (TestEvent(D_8006A068) == 1) {
+        if (TestEvent(CardSwEvent2) == 1) {
             return 2;
         }
-        if (TestEvent(D_8006A06C) == 1) {
+        if (TestEvent(CardSwEvent3) == 1) {
             return 3;
         }
     }
@@ -345,20 +345,20 @@ int WaitCardSoftwareEvent(void)
 /* Clears the four card hardware events by polling them. */
 void ClearCardHardwareEvents(void)
 {
-    TestEvent(D_8006A050);
-    TestEvent(D_8006A054);
-    TestEvent(D_8006A058);
-    TestEvent(D_8006A05C);
+    TestEvent(CardHwEvent0);
+    TestEvent(CardHwEvent1);
+    TestEvent(CardHwEvent2);
+    TestEvent(CardHwEvent3);
 }
 
 // 0x80017D24
 /* Clears the four card software events by polling them. */
 void ClearCardSoftwareEvents(void)
 {
-    TestEvent(D_8006A060);
-    TestEvent(D_8006A064);
-    TestEvent(D_8006A068);
-    TestEvent(D_8006A06C);
+    TestEvent(CardSwEvent0);
+    TestEvent(CardSwEvent1);
+    TestEvent(CardSwEvent2);
+    TestEvent(CardSwEvent3);
 }
 
 // 0x80017D7C
@@ -472,7 +472,7 @@ u16 GetCardFreeBlocks(u16 card, const char *name)
     int n, i;
     u32 r;
 
-    n = (s16)ListCardFiles(list, D_800171E0, card, &blocks);
+    n = (s16)ListCardFiles(list, WildcardPattern, card, &blocks);
     r = 0xF - blocks;
     for (i = 0; i < n; i++) {
         if (strcmp(list[i].name, name) == 0) {
@@ -601,16 +601,16 @@ int WriteSaveFile(const char *name, const u8 *data, int size, int card, u8 *hdr)
         buf[4 + i] = 0;
     }
     for (i = 0; i < 0x20; i++) {
-        buf[4 + i] = D_80018B10[i];
+        buf[4 + i] = SaveTitleSjis[i];
     }
     for (i = 0; i < 0x1C; i++) {
         buf[0x44 + i] = 0;
     }
     for (i = 0; i < 0x20; i++) {
-        buf[0x60 + i] = D_80018C30[i];
+        buf[0x60 + i] = SaveIconPalette[i];
     }
     for (i = 0; i < 0x80; i++) {
-        buf[0x80 + i] = D_80018B30[i];
+        buf[0x80 + i] = SaveIconImage[i];
     }
     for (i = 0; i < 0x80; i++) {
         buf[0x100 + i] = SaveIconFrame2[i];

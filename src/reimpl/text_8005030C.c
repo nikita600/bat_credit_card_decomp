@@ -18,9 +18,9 @@ typedef struct SlotList {
 } SlotList;
 
 extern SlotPool FreeSlotLists[8];
-extern s32 D_8006A170;           /* size of the slot header, 0x3C */
-extern char D_80024E90[];        /* "Illegal task function, %lx" */
-extern char D_80024EAC[];        /* "State: %d, Type %x" */
+extern s32 SlotHeaderSize;           /* size of the slot header, 0x3C */
+extern char IllegalTaskFunctionFormat[];        /* "Illegal task function, %lx" */
+extern char StateTypeFormat[];        /* "State: %d, Type %x" */
 
 void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
 void InitListCursor(void *list);
@@ -78,7 +78,7 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
     if (slot != NULL) {
         FreeSlotLists[pool].free = slot->next;
     } else {
-        slot = AllocMemory(D_8006A170 + size);
+        slot = AllocMemory(SlotHeaderSize + size);
         if (slot == NULL) {
             return NULL;
         }
@@ -89,7 +89,7 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
         } else {
             slot->pool = pool | 0x10;
             slot->size = size;
-            slot->request = (FileRequest *)((u8 *)slot + D_8006A170);
+            slot->request = (FileRequest *)((u8 *)slot + SlotHeaderSize);
         }
     }
     slot->next = NULL;
@@ -285,8 +285,8 @@ int RunSlotState(FileSlot *slot)
         return 0;
     }
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
-        DebugPrintf((u32)D_80024E90, (u32)slot->callback);
-        DebugPrintf((u32)D_80024EAC, slot->state, slot->flags);
+        DebugPrintf((u32)IllegalTaskFunctionFormat, (u32)slot->callback);
+        DebugPrintf((u32)StateTypeFormat, slot->state, slot->flags);
         {
             register int zero __asm__("v0") = 0;   /* the trap leaves the last call's result in v0 */
 
@@ -333,7 +333,7 @@ void InitSlotPools(void)
     int i;
 
     SetDefaultSlotBlockSizeRounded(0);
-    D_8006A170 = 0x3C;
+    SlotHeaderSize = 0x3C;
     for (i = 0; i < 8; i++) {
         FreeSlotLists[i].free = NULL;
         FreeSlotLists[i].size = 0;

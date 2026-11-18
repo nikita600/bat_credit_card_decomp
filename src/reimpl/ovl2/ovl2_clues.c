@@ -39,11 +39,11 @@ int CluesHandler(u32 key, const u8 *sub)
     entry = &AssetTable[key];
     size = GetSubFileSize((u32)entry, sub);
     if (size == 0) {
-        CORE_FAIL(D_8008F4F8, 0x1E2);
+        CORE_FAIL(ClueSourceName, 0x1E2);
     }
     buf = AllocMemory(size);
     if (buf == 0) {
-        CORE_FAIL(D_8008F4F8, 0x1E7);
+        CORE_FAIL(ClueSourceName, 0x1E7);
     }
     res = LoadSubFile(entry, buf, sub);
     if (res != 0) {
@@ -60,7 +60,7 @@ int CluesHandler(u32 key, const u8 *sub)
             EventGroup *g;
 
             if (idx >= 0x32) {
-                CORE_FAIL(D_8008F4F8, 0x208);
+                CORE_FAIL(ClueSourceName, 0x208);
             }
             g = &EventGroups[idx];
             CopyBytes(g, data, 0xC);
@@ -69,14 +69,14 @@ int CluesHandler(u32 key, const u8 *sub)
             }
         } else if (t & 0x20000) {
             if (idx >= 0x20) {
-                CORE_FAIL(D_8008F4F8, 0x21F);
+                CORE_FAIL(ClueSourceName, 0x21F);
             }
             CopyBytes(&EventPositions[idx], data, 4);
         } else {
             EventRecord *r;
 
             if (idx >= 200) {
-                CORE_FAIL(D_8008F4F8, 0x22B);
+                CORE_FAIL(ClueSourceName, 0x22B);
             }
             r = &EventRecords[idx];
             CopyBytes(r, data, 0xE);
@@ -125,7 +125,7 @@ void ReloadClueData(u32 keepArg)
             }
         }
         if (CluesHandler(2, (u8 *)l.name) != 0) {
-            CORE_FAIL(D_8008F4F8, 0x282);
+            CORE_FAIL(ClueSourceName, 0x282);
         }
         UnloadAsset(&D_80061CD8);
         if (!skip) {

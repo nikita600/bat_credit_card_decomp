@@ -3,10 +3,10 @@
 #include "ovl2.h"
 
 // 0x8008FEA4
-/* Saves the current frame state (NextMemorySerial) in D_800D2688. */
+/* Saves the current frame state (NextMemorySerial) in SavedFrameState. */
 void SaveFrameState(void)
 {
-    D_800D2688 = NextMemorySerial();
+    SavedFrameState = NextMemorySerial();
 }
 
 // 0x8008FECC
@@ -15,7 +15,7 @@ void EndFrameAndRestore(void)
 {
     FreeDisplayBuffers();
     FreeAllPooledSlots();
-    FreeAgedBlocks(D_800D2688);
+    FreeAgedBlocks(SavedFrameState);
     MergeFreeBlocks();
 }
 
@@ -30,7 +30,7 @@ void EndFrameAndRestore(void)
 // 0x8008FF0C
 /* Collision test of a move (the heart of the actor movement): checks the new position out->f0C/f14 against the map
  * block record `rec` of the block it lies in and, when `rec` is not NULL, against the objects of the block (type 5) and the
- * three object lists ObjectQueue / D_800D2AA8 / VisibleObjectList (types 6, 7, 10; FindObjectInBox returns the obstacle that is not
+ * three object lists ObjectQueue / GameSlotQueue / VisibleObjectList (types 6, 7, 10; FindObjectInBox returns the obstacle that is not
  * req->f1C), then against the height of the ground (req->f04 + step height `s4` below the floor => type 2, a step that
  * is too high), special floor kinds selected by req->f14 and the floor byte (walls => type 4, 0x26 / 0xA6 modify the
  * limits, 4..5 raises the step height to 0x200) and the ceiling (req->f00 + f04 below the roof => type 3). Returns 1 and
@@ -77,7 +77,7 @@ int TestMoveCollision(MoveReq *req, const u8 *rec, MoveOut *out)
         out->f08 = obst;
         return 1;
     }
-    obst = FindObjectInBox(&out->f0C, (void *)D_800D2AA8[0], req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->f0C, (void *)GameSlotQueue[0], req->f18, (u16)req->f00);
     if (obst != NULL && obst != req->f1C) {
         out->h0 = 7;
         out->f04 = rec;
@@ -241,12 +241,12 @@ u8 *LookupCachedObjectRecord(int x, int z)
 {
     int bx = x & ~0x1FF;
 
-    if (bx != D_800D2690 || (z & ~0x1FF) != D_800D2694) {
-        D_800D2698 = GetObjectRecordAtPos(x, z);
-        D_800D2690 = bx;
-        D_800D2694 = z & ~0x1FF;
+    if (bx != CachedBlockX || (z & ~0x1FF) != CachedBlockZ) {
+        CachedObjectRecord = GetObjectRecordAtPos(x, z);
+        CachedBlockX = bx;
+        CachedBlockZ = z & ~0x1FF;
     }
-    return D_800D2698;
+    return CachedObjectRecord;
 }
 
 // 0x800905CC
@@ -317,8 +317,8 @@ u32 MovePointInHalfSteps(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *r
     s32 x, z;
     int i;
 
-    D_800D2690 = -1;
-    D_800D2694 = -1;
+    CachedBlockX = -1;
+    CachedBlockZ = -1;
     dx = to->x - from->x;
     dz = to->z - from->z;
     if (dx == 0 && dz == 0) {
@@ -536,7 +536,7 @@ int ClampToLineHeights(int v, Actor *a)
 
 // 0x80091088
 /* Moves the player actor `a` (player object `p`, owner slot `slot`) with collision through MoveActor: the move request
- * depends on the player's flag word (0x19C / 0x399, 0x190 / 0xFA, the kind 0x20000 / 0x10000 / 0x180); D_800D26A0 / A4 / A8
+ * depends on the player's flag word (0x19C / 0x399, 0x190 / 0xFA, the kind 0x20000 / 0x10000 / 0x180); MoveStepX / A4 / A8
  * receive the distance moved. Afterwards objects of the list ObjectQueue at the new position push the actor back (type 6,
  * FindObjectNearPoint / IsEnemyDeadOrMissing), UpdateActorGroundInteraction is run with the player's kind byte and its result is passed on as damage
  * (ApplyHit) or as StartPlayerDeathSequence. Returns the result block type. */
@@ -550,9 +550,9 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     FileSlot *obj;
     int s;
 
-    D_800D26A0 = a->x;
-    D_800D26A4 = a->y;
-    D_800D26A8 = a->z;
+    MoveStepX = a->x;
+    MoveStepY = a->y;
+    MoveStepZ = a->z;
     mode = (EffectModeBits[0] & 3) | 0x100;
     req.f18 = 2;
     req.f1C = slot;
@@ -594,7 +594,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     if (obj != NULL && (u16)IsEnemyDeadOrMissing(obj) == 0) {
         void *o = obj->request;
 
-        int d1 = GetDistance3DExact((const Vec3 *)&D_800D26A0, o, 0);
+        int d1 = GetDistance3DExact((const Vec3 *)&MoveStepX, o, 0);
         int d2 = GetDistance3DExact((const Vec3 *)a, o, 0);
 
         if (!(d1 < d2)) {
@@ -602,9 +602,9 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
 
             out->h0 = 6;
             out->f08 = obj;
-            a->x = D_800D26A0;
-            a->y = D_800D26A4;
-            a->z = D_800D26A8;
+            a->x = MoveStepX;
+            a->y = MoveStepY;
+            a->z = MoveStepZ;
             a->y = ClampToLineHeights(oldy, a);
             LookupActorCell(0, a, D_8008D078);
             RegisterActorInCell(a);
@@ -619,9 +619,9 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     } else if (s < 0) {
         StartPlayerDeathSequence();
     }
-    D_800D26A0 = a->x - D_800D26A0;
-    D_800D26A4 = a->y - D_800D26A4;
-    D_800D26A8 = a->z - D_800D26A8;
+    MoveStepX = a->x - MoveStepX;
+    MoveStepY = a->y - MoveStepY;
+    MoveStepZ = a->z - MoveStepZ;
     return out->h0;
 }
 
@@ -765,7 +765,7 @@ void ScaleHorizontalLength(Vec3 *v, int len, int sub)
 
 // 0x800913C8
 /* Moves the actor `a` of the slot `slot` by its speed with collision (MoveActorSimple, speeds taken as they are, request
- * 0x1000 limit, kind 0x1012 / 0x1102 for slots of class 0x400); D_800D26A0 / A4 / A8 receive the distance moved, and
+ * 0x1000 limit, kind 0x1012 / 0x1102 for slots of class 0x400); MoveStepX / A4 / A8 receive the distance moved, and
  * slots of class 0x1000 run FindNearestEncounterObject on the actor. Returns the result block type. */
 u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
 {
@@ -778,9 +778,9 @@ u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
     req.f14 = 0x1000;
     req.f1C = slot;
     req.f20 = NULL;
-    D_800D26A0 = a->x;
-    D_800D26A4 = a->y;
-    D_800D26A8 = a->z;
+    MoveStepX = a->x;
+    MoveStepY = a->y;
+    MoveStepZ = a->z;
     if ((slot->flags & 0xFF00) == 0x400) {
         req.f18 = 0x1102;
     } else {
@@ -789,9 +789,9 @@ u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
     req.f0C = ONE * 16;
     D_800CF09C = slot;
     MoveActorSimple(&req, a, out, 1);
-    D_800D26A0 = a->x - D_800D26A0;
-    D_800D26A4 = a->y - D_800D26A4;
-    D_800D26A8 = a->z - D_800D26A8;
+    MoveStepX = a->x - MoveStepX;
+    MoveStepY = a->y - MoveStepY;
+    MoveStepZ = a->z - MoveStepZ;
     if ((slot->flags & 0xFF00) == 0x1000) {
         FindNearestEncounterObject(a);
     }
@@ -1049,7 +1049,7 @@ u16 TestProbeAtPositionSimple(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
 // 0x800925EC
 /* Resets an actor's motion state: clears the velocity / angle / timer fields, drops the bits of the flag word that
  * belong to an action, clears bit 4 of its flag halfword, sets the 0x7530 counter, and clears the two overlay globals
- * D_800D26FC / PickupDelay; marks bit 2 of D_800D2A94[0]. */
+ * D_800D26FC / PickupDelay; marks bit 2 of GameStateFlags[0]. */
 void ResetActorMotion(Actor *a)
 {
     a->f3C = 0;
@@ -1073,7 +1073,7 @@ void ResetActorMotion(Actor *a)
     a->f8E = 0x7530;
     D_800D26FC = 0;
     PickupDelay = 0;
-    D_800D2A94[0] |= 4;
+    GameStateFlags[0] |= 4;
 }
 
 // 0x80092684
@@ -1122,9 +1122,9 @@ u32 GetStickAxis(Actor *a)
     s32 v = 0;
     s32 sp;
 
-    if ((D_80082B46[0] & D_80082B64) && (D_80082B46[0] & D_80082B66) && (!(a->f58 & 4) || (D_80082B46[0] & D_80082B5E))) {
+    if ((PadHeldState[0] & D_80082B64) && (PadHeldState[0] & D_80082B66) && (!(a->f58 & 4) || (PadHeldState[0] & D_80082B5E))) {
         u32 y = D_80082B51;
-        u32 x = D_80082B4F;
+        u32 x = StickXByte;
 
         if (y > 0xB0) {
             v = 0xB0 - y;
@@ -1180,7 +1180,7 @@ void InitActor(Actor *a)
 
 // 0x80092024
 /* Moves the player actor `a` (player object `p`, owner slot `slot`) without the ground checks of the normal move (request
- * 0x400 / model height, kind 0x500) and pushes it out of the objects of the lists D_800D2AA8 (type 7: when the object is
+ * 0x400 / model height, kind 0x500) and pushes it out of the objects of the lists GameSlotQueue (type 7: when the object is
  * not exempt by GetSlotObjectFlag5A, also taking its horizontal speeds f20 / f24 from the distance) and FindEnemyNearPoint (type 6);
  * then clamps its height to the floor / ceiling of its block (falling speed f1A limited to -0x80), runs UpdateActorGroundInteraction with the
  * kind 0x500 and the limit 0x1E and, while the result is a damage value, calls ApplyHit every 31st frame. Returns the
@@ -1219,7 +1219,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
     w.x = dist;
     w.y = req.f04;
     w.z = dist;
-    obj = FindObjectNearPoint(a, (void *)D_800D2AA8[0], &w);
+    obj = FindObjectNearPoint(a, (void *)GameSlotQueue[0], &w);
     if (obj != NULL) {
         o = (u8 *)obj->request;
         if ((u16)GetSlotObjectFlag5A(slot) && (*(u32 *)(o + 0x58) & 0x40000)) {

@@ -5,16 +5,16 @@ Merged into SETUPS / STACK_ARGS by difftest_setups.py.
 
 
 def _pool(ctx):
-    """The primitive pool D_8006A098..D_8006A09C (with sizes at the room checks' boundaries), the ordering table
+    """The primitive pool PrimitiveBufferCursor..PrimitiveBufferEnd (with sizes at the room checks' boundaries), the ordering table
     CurrentOrderingTable and the primitive counter."""
     rng = ctx.rng
     pool, ot = ctx.hscratch(0x600), ctx.hscratch(0x1010)
-    ctx.w32(ctx.sym['D_8006A098'], pool)
-    ctx.w32(ctx.sym['D_8006A09C'], pool + rng.choice([0x80, 0x98, 0x99, 0x9C, 0x9D, 0xA0, 0xA4, 0xA5, 0xA8, 0xA9, 0xAC, 0xAD, 0x500, 0x500]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], pool)
+    ctx.w32(ctx.sym['PrimitiveBufferEnd'], pool + rng.choice([0x80, 0x98, 0x99, 0x9C, 0x9D, 0xA0, 0xA4, 0xA5, 0xA8, 0xA9, 0xAC, 0xAD, 0x500, 0x500]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
     ctx.w32(ot, rng.getrandbits(32))
     ctx.w32(ot + 0xFFC, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 7, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 1, 7, rng.getrandbits(32)]))
     return pool, ot
 
 
@@ -142,7 +142,7 @@ def gouraud(ctx):
 
 def memcard(ctx):
     rng = ctx.rng
-    for s in ('D_8006A050', 'D_8006A054', 'D_8006A058', 'D_8006A05C', 'D_8006A060', 'D_8006A064', 'D_8006A068', 'D_8006A06C'):
+    for s in ('CardHwEvent0', 'CardHwEvent1', 'CardHwEvent2', 'CardHwEvent3', 'CardSwEvent0', 'CardSwEvent1', 'CardSwEvent2', 'CardSwEvent3'):
         ctx.w32(ctx.sym[s], rng.getrandbits(32))
     ctx.rets['OpenEvent'] = lambda m: m.rng.getrandbits(32)
 

@@ -127,6 +127,15 @@ def load_all_symbols():
             m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
             if m:
                 sym.setdefault(m[1], int(m[2], 16))
+    # old names of the rename map (setups may build keys like 'D_800D' + suffix)
+    try:
+        import csv
+        with open('docs/rename_map.tsv', encoding='utf8', newline='') as fh:
+            for r in csv.DictReader(fh, delimiter='	'):
+                if r['kind'] in ('data', 'func') and r['address'].startswith('0x'):
+                    sym.setdefault(r['old_name'], int(r['address'], 16))
+    except OSError:
+        pass
     return sym
 
 
@@ -247,7 +256,7 @@ def _pad_poll(m, a):
         m.polls = getattr(m, 'polls', 0) + 1
         if m.polls >= n:
             m.uc.mem_write(0x80082B48 & 0x1fffffff, struct.pack('<H', m.rets.get('@pad_exit_value', 0)))
-    n = m.rets.get('@held_free_after')                  # D_80082B46 (held buttons, 0xFFFF = none) becomes 0xFFFF at the N-th poll
+    n = m.rets.get('@held_free_after')                  # PadHeldState (held buttons, 0xFFFF = none) becomes 0xFFFF at the N-th poll
     if n:
         m.hpolls = getattr(m, 'hpolls', 0) + 1
         if m.hpolls >= n:

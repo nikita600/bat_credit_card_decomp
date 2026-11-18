@@ -75,9 +75,9 @@ def _env(ctx):
     ctx.w32(g + 0x1C, rng.choice([-1, 0, 1, 2, 3]) & 0xFFFFFFFF)
     ctx.w32(ctx.sym['NostalgiaGame'], g)
     buf = ctx.hscratch(0x400)                      # primitive buffer; sometimes (nearly) full
-    ctx.w32(ctx.sym['D_8006A098'], buf)
-    ctx.w32(ctx.sym['D_8006A09C'], buf + rng.choice([0x20, 0x98, 0xA0, 0x300, 0x400, 0x400, 0x400]))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 7, 255]))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], buf)
+    ctx.w32(ctx.sym['PrimitiveBufferEnd'], buf + rng.choice([0x20, 0x98, 0xA0, 0x300, 0x400, 0x400, 0x400]))
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 1, 7, 255]))
     fresh = [_slot(ctx) for _ in range(3)]
     ctx.rets['AllocFileSlot'] = lambda m: 0 if m.rng.random() < 0.15 else m.rng.choice(fresh)
     blocks = [ctx.hscratch(0x40) for _ in range(3)]

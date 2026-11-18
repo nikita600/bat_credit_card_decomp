@@ -49,7 +49,7 @@ u16 GetEventPositionHalfword(u16 id)
 }
 
 // 0x800BEE44
-/* Shuffles the four bytes of D_800D1B9C with three random swaps and sets the three bytes D_800D1BA0.. to bit 2 of GameFlags. */
+/* Shuffles the four bytes of EventOrder with three random swaps and sets the three bytes D_800D1BA0.. to bit 2 of GameFlags. */
 void ShuffleEventOrder(void)
 {
     int i;
@@ -60,10 +60,10 @@ void ShuffleEventOrder(void)
         int b = GetRandomNumber() & 3;
 
         if (b != a) {
-            u8 t = D_800D1B9C[b];
+            u8 t = EventOrder[b];
 
-            D_800D1B9C[b] = D_800D1B9C[a];
-            D_800D1B9C[a] = t;
+            EventOrder[b] = EventOrder[a];
+            EventOrder[a] = t;
         }
     }
     for (p = D_800D1BA0; p < D_800D1BA0 + 3; p++) {
@@ -372,7 +372,7 @@ u16 FireRandomUnfiredEvent(u16 b03, u16 b02, u16 kind)
 }
 
 // 0x800BF7F4
-/* Fires an event of the kind 1 for the current slot GetCurrentMissionLevel: tries the sub types in the order D_800D1B9C starting at
+/* Fires an event of the kind 1 for the current slot GetCurrentMissionLevel: tries the sub types in the order EventOrder starting at
  * the index D_800D1B97 (wrapping at 4); a sub type with fewer than 2 candidates is marked in D_800D1B9F. Returns 1 on the
  * first hit, 0 when none. */
 u16 FireKind1EventForSlot(void)
@@ -385,7 +385,7 @@ u16 FireKind1EventForSlot(void)
     }
     start = D_800D1B97;
     for (;;) {
-        u8 sub = D_800D1B9C[D_800D1B97];
+        u8 sub = EventOrder[D_800D1B97];
         u16 n = FireRandomUnfiredEvent(slot, sub, 1);
 
         if (n < 2) {
@@ -469,7 +469,7 @@ u16 CheckKind2Kind3Events(void)
 }
 
 // 0x800BFAC8
-/* Fires a kind 6 event of b02 = id (1 when any), otherwise compares the flag byte D_800D28A0[MapEventIdToIndex(id)] with
+/* Fires a kind 6 event of b02 = id (1 when any), otherwise compares the flag byte GlobalByteTable[MapEventIdToIndex(id)] with
  * ChangeEventCounter(id, 1, 1). Returns 1 when something was fired or the two differ. */
 u16 CheckKind6Event(u16 id)
 {
@@ -479,7 +479,7 @@ u16 CheckKind6Event(u16 id)
         u16 idx = MapEventIdToIndex(id);
 
         if (idx < 0x100) {
-            res = D_800D28A0[idx];
+            res = GlobalByteTable[idx];
             res = (res ^ ChangeEventCounter(id, 1, 1)) != 0;
         }
     }
@@ -611,7 +611,7 @@ void SaveEventState(u8 *dst)
 {
     CopyBytes(dst + 0xC4, EventRecords, 0xAF0);
     CopyBytes(dst + 0xBB4, EventGroups, 0x258);
-    CopyBytes(dst + 0xE14, D_800D1B9C, 4);
+    CopyBytes(dst + 0xE14, EventOrder, 4);
     *(u16 *)(dst + 0xE0C) = D_800D1B98;
     *(u16 *)(dst + 0xE0E) = D_800D1B99;
     *(u16 *)(dst + 0xE10) = D_800D1B97;
@@ -630,7 +630,7 @@ void LoadEventState(void *buf)
     ReloadClueData(AreaVariant[0]);
     CopyBytes(EventRecords, src + 0xC4, 0xAF0);
     CopyBytes(EventGroups, src + 0xBB4, 0x258);
-    CopyBytes(D_800D1B9C, src + 0xE14, 4);
+    CopyBytes(EventOrder, src + 0xE14, 4);
     a = *(u16 *)(src + 0xE0C);
     b = *(u16 *)(src + 0xE0E);
     c = *(u16 *)(src + 0xE10);

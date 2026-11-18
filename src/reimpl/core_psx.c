@@ -34,11 +34,11 @@ void InitDoubleBuffer(void)
     ot = AllocOrderingTable(0x400, 0x13880);
     buf0->slots[4] = (u32)ot;
     if (ot == NULL) {
-        CORE_FAIL(D_800234B8, 0x27E);
+        CORE_FAIL(PsxSourceName, 0x27E);
     }
     buf0->slots[7] = (u32)AllocOrderingTable(2, 0x800);
     if (buf0->slots[7] == 0) {
-        CORE_FAIL(D_800234B8, 0x283);
+        CORE_FAIL(PsxSourceName, 0x283);
     }
     buf0->next = buf1;
 
@@ -52,11 +52,11 @@ void InitDoubleBuffer(void)
     buf1->clipY = buf1->area.y;
     buf1->slots[4] = (u32)AllocOrderingTable(0x400, 0x13880);
     if (buf1->slots[4] == 0) {
-        CORE_FAIL(D_800234B8, 0x29E);
+        CORE_FAIL(PsxSourceName, 0x29E);
     }
     buf1->slots[7] = (u32)AllocOrderingTable(2, 0x800);
     if (buf1->slots[7] == 0) {
-        CORE_FAIL(D_800234B8, 0x2A3);
+        CORE_FAIL(PsxSourceName, 0x2A3);
     }
 
     ot = (OtBuf *)buf0->slots[4];
@@ -79,10 +79,10 @@ void InitDoubleBuffer(void)
     PutDrawEnv(&DisplayedBuffer->clipX);
 
     ot = (OtBuf *)DrawingBuffer->slots[4];
-    D_8006A098 = ot->f0C;
-    D_80069FCC = 0;
-    D_80069FC8 = 0;
+    PrimitiveBufferCursor = ot->f0C;
+    MaxPrimitiveCount = 0;
+    PrimitiveCount = 0;
     CurrentOrderingTable = (u32)ot->ot;
-    D_8006A09C = ot->f10;
+    PrimitiveBufferEnd = ot->f10;
     D_8006A094 = 4;
 }

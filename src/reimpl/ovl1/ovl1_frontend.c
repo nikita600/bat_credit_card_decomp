@@ -4,10 +4,10 @@
 #include "ovl1.h"
 
 // 0x8008E010
-/* Remember the current heap mark (NextMemorySerial) in D_80096950 so the front end can release everything it allocates later. */
+/* Remember the current heap mark (NextMemorySerial) in FrontendHeapMark so the front end can release everything it allocates later. */
 void RememberFrontEndHeapMark(void)
 {
-    D_80096950 = NextMemorySerial();
+    FrontendHeapMark = NextMemorySerial();
 }
 
 // 0x8008E038
@@ -15,7 +15,7 @@ void RememberFrontEndHeapMark(void)
 void ReleaseFrontEndHeap(void)
 {
     FreeAllPooledSlots();
-    FreeAgedBlocks(D_80096950);
+    FreeAgedBlocks(FrontendHeapMark);
     MergeFreeBlocks();
 }
 
@@ -33,9 +33,9 @@ s8 ToUpperCase(int c)
 /* Draw the same centred text twice (title screen text, once per display buffer) and run EndFrontEndFrame after each. */
 void DrawTitleTextTwice(void)
 {
-    DrawText(0xFF, 0x80, 0x64, D_80071E2C);
+    DrawText(0xFF, 0x80, 0x64, PauseText);
     EndFrontEndFrame();
-    DrawText(0xFF, 0x80, 0x64, D_80071E2C);
+    DrawText(0xFF, 0x80, 0x64, PauseText);
     EndFrontEndFrame();
 }
 
@@ -64,7 +64,7 @@ void PollCardPorts(int second)
 #define RD16(sym, off) (*(u16 *)((u8 *)(sym) + (off)))
 
 // 0x8008E220
-/* Set up the front end backdrop: copy the sprite positions, fill the two background blits (BackdropBlitRequest request) and build the two full screen POLY_FT4 quads (320 x 240) at D_80096988 / D_800969B8. */
+/* Set up the front end backdrop: copy the sprite positions, fill the two background blits (BackdropBlitRequest request) and build the two full screen POLY_FT4 quads (320 x 240) at BackdropPrimA / BackdropPrimB. */
 void SetupFrontEndBackdrop(void)
 {
     PolyFT4 *a = (PolyFT4 *)(D_80096990 - 8);       /* 0x80096988 */
@@ -74,8 +74,8 @@ void SetupFrontEndBackdrop(void)
     D_800965CA = RD16(FrontEndImage2, 2);
     D_800965DC = RD16(FrontEndImage3, 0);
     D_800965DE = RD16(FrontEndImage3, 2);
-    BuildGradientPalette((Ovl1Grad *)D_800965BC);
-    BuildGradientPalette((Ovl1Grad *)D_800965D0);
+    BuildGradientPalette((Ovl1Grad *)BackdropPaletteA);
+    BuildGradientPalette((Ovl1Grad *)BackdropPaletteB);
     SetupPlasmaEffect(0, 0);
     SetPlasmaColourOffset(0);
     ClearPlasmaMap();
@@ -183,25 +183,25 @@ void PlayRandomFrontEndSound(void)
 }
 
 // 0x8008E6CC
-/* Front end initialisation: apply a pending saved selection (D_80069D84 -> SelectedEntry and SelectPadLayout), reset the item order, remember
+/* Front end initialisation: apply a pending saved selection (PendingSelection -> SelectedEntry and SelectPadLayout), reset the item order, remember
  * the heap mark, check that 0x20 bytes of VRAM bookkeeping can be allocated, reset the palette cache, start the front end music
  * (SetupSfx), load the main assets (file 0x30 / texture sets 7, 8, 6, 1 with their model files), upload the font textures, build the
  * backdrop, load the memory card / pad device table (LoadEntryToBuffer at 0x80017000) and call its init function, and finally start the
  * entry animation (D_80096ED0 = 1) and a random sound (PlayRandomFrontEndSound). */
 void InitFrontEnd(void)
 {
-    int saved = D_80069D84;
+    int saved = PendingSelection;
     u8 *tex;
 
     if (saved != -1) {
         SelectedEntry = saved;
         SelectPadLayout((u16)saved);
-        D_80069D84 = -1;
+        PendingSelection = -1;
     }
     ResetItemOrder();
-    D_800974B0 = NextMemorySerial();
+    FrontendBlockMark = NextMemorySerial();
     if ((u16)CreateVramSlotTable(0x20) == 0) {
-        CORE_FAIL(D_8008CE88, 0x734);
+        CORE_FAIL(FrontendSourceName, 0x734);
     }
     PaletteCacheRows = 0;
     InitDoubleBuffer();
@@ -209,10 +209,10 @@ void InitFrontEnd(void)
     SetupSfx(1, D_8008CEA4, 3);
     SetSoundVolume(0x1000);
     GameStateU = 3;
-    D_800974C2 = NextModelGeneration();
+    FrontendModelGeneration = NextModelGeneration();
     D_80096EE8 = NextMessageSerial();
     if (LoadScreenMessages(0x30, &AssetTable[1], 0x45) != 0) {
-        CORE_FAIL(D_8008CE88, 0x74A);
+        CORE_FAIL(FrontendSourceName, 0x74A);
     }
     SetupTextureSet(7, 0x1F4, (TexRecord *)D_80096614);
     LoadFrontEndAsset(&AssetTable[0], D_8008CEAC, D_8008CEB4);
@@ -228,13 +228,13 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], D_8008CEBC, D_8008CEBC);
     LoadModelsSubFile(1, D_8008CEC4);
     LoadFrontEndImages();
-    DeviceOps = (DevOps *)LoadEntryToBuffer((AssetEntry *)D_80062340, 0x80017000);
+    DeviceOps = (DevOps *)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, 0x80017000);
     DeviceOps->init();
     InitPadPorts(D_8008DF20);
     EnableStickAsDpad();
     D_80096ED0 = 1;
     D_80096ED2 = 0;
-    D_80069D82 = 0;
+    OptionsChangedBits = 0;
     PlayRandomFrontEndSound();
 }
 

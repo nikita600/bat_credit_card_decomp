@@ -19,9 +19,9 @@ typedef struct FontWin {
 } FontWin;
 
 extern FontWin FontWindows[8];
-extern u32 D_8006A0D0, CurrentFontWindow;
+extern u32 GlyphDrawCallback, CurrentFontWindow;
 extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
-extern u16 D_8006A0E4;
+extern u16 TabStopWidth;
 
 /* Calls FreeTextureSet for four fixed ids unless `a` is 0xFF. */
 // 0x8003D458
@@ -64,9 +64,9 @@ void ResetFontWindows(void)
     D_8006A0DE = 240;
     D_8006A0D8 = 0;
     D_8006A0DA = 0;
-    D_8006A0D0 = 0;
+    GlyphDrawCallback = 0;
     CurrentFontWindow = 0;
-    D_8006A0E4 = 8;
+    TabStopWidth = 8;
 }
 
 // 0x8003D6AC
@@ -353,12 +353,12 @@ int DrawText(int font, int x, int y, const void *str)
 // 0x8003DD44
 int MeasureText(int font, const void *str, Rect *out)
 {
-    u32 saved = D_8006A0D0;
+    u32 saved = GlyphDrawCallback;
     int result;
 
-    D_8006A0D0 = 0;
+    GlyphDrawCallback = 0;
     result = DrawTextInFont(font, 0, 0, str, out);
-    D_8006A0D0 = saved;
+    GlyphDrawCallback = saved;
     return result;
 }
 
@@ -504,9 +504,9 @@ void RunCurrentMenuInput(void)
 extern u16 D_80069F0C;
 int MapLetterToControlCode(int unused, int ch);
 
-/* Text drawer. Walks the string and draws it glyph by glyph with the callback D_8006A0D0 (0 = only measure), at
+/* Text drawer. Walks the string and draws it glyph by glyph with the callback GlyphDrawCallback (0 = only measure), at
  * x/y with the font window `font` (0xFF = the current one). Codes: '\n' and backslash-n start a new line, ' '
- * skips the width of the first glyph, '\t' advances to the next tab stop (D_8006A0E4 characters), "|<letter>"
+ * skips the width of the first glyph, '\t' advances to the next tab stop (TabStopWidth characters), "|<letter>"
  * draws a special glyph (MapLetterToControlCode) and "|0".."|3" switch the font window (if D_80069F0C is set). Glyphs that
  * are not completely inside the clip rectangle (D_8006A0D8..D_8006A0DE) are not drawn; the result collects the
  * sides that were hit (1 = left, 2 = top, 4 = right, 8 = bottom). `out` (or NULL) receives the rectangle that the
@@ -551,7 +551,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
             curX += w->range;
             break;
         case '\t':
-            curX = x + D_8006A0E4 * (u16)((((s16)curX - (s16)x) / w->range) / D_8006A0E4 + 1) * w->range;
+            curX = x + TabStopWidth * (u16)((((s16)curX - (s16)x) / w->range) / TabStopWidth + 1) * w->range;
             break;
         case '|':
             c = (s8)*s++ & 0xFFFF;
@@ -580,7 +580,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
             glyph = w->font + ((code & 0xFFFF) << 4);
             width = glyph[4] - glyph[0];
             height = glyph[9] - glyph[1];
-            if (D_8006A0D0 != 0) {
+            if (GlyphDrawCallback != 0) {
                 v = (s16)curX < D_8006A0D8;
                 if ((s16)curY < D_8006A0DA) {
                     v |= 2;
@@ -593,7 +593,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
                 }
                 clip |= v;
                 if (v == 0) {
-                    ((TextDrawFn)D_8006A0D0)((s16)curX, (s16)curY, glyph, &w->r);
+                    ((TextDrawFn)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
                 }
             }
             curX += width & 0xFF;
@@ -690,7 +690,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             curX += w->range;
             break;
         case '\t':
-            curX = (u16)x + D_8006A0E4 * (u16)((((s16)curX - (s16)(u16)x) / w->range) / D_8006A0E4 + 1) * w->range;
+            curX = (u16)x + TabStopWidth * (u16)((((s16)curX - (s16)(u16)x) / w->range) / TabStopWidth + 1) * w->range;
             break;
         case '|':
             c = (s8)*f++ & 0xFFFF;
@@ -725,7 +725,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             glyph = w->font + ((code & 0xFFFF) << 4);
             width = glyph[4] - glyph[0];
             height = glyph[9] - glyph[1];
-            if (D_8006A0D0 != 0) {
+            if (GlyphDrawCallback != 0) {
                 v = (s16)curX < D_8006A0D8;
                 if ((s16)curY < D_8006A0DA) {
                     v |= 2;
@@ -738,7 +738,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
                 }
                 clip |= v;
                 if (v == 0) {
-                    ((TextDrawFn)D_8006A0D0)((s16)curX, (s16)curY, glyph, &w->r);
+                    ((TextDrawFn)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
                 }
             }
             curX += width & 0xFF;

@@ -274,7 +274,7 @@ s16 *FindSubFileEntry(u32 key, const u8 *sub)
             sprintf(buf, (fmt), key->id, sub[0], sub[1], sub[2], sub[3]); \
             DebugPrintf((u32)buf); \
             if (AssetDebugFlags & 2) { \
-                printf(D_80069FC4, buf); \
+                printf(StringLineFormat, buf); \
             } \
         } \
     } while (0)
@@ -442,7 +442,7 @@ int SearchAssetOnCd(AssetEntry *entry)
     if (entry->flags & 2) {
         return 1;
     }
-    sprintf((char *)name, D_80069FFC, entry->id);
+    sprintf((char *)name, LoadMessageFormat, entry->id);
     for (tries = 0; tries < 3; tries++) {
         if (CdSearchFile(file, (char *)name) != 0) {
             entry->pos[0] = file[0];

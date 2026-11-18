@@ -4,17 +4,17 @@
  * Reimplementation (behaviour-equivalent, not byte-matching). */
 #include "game.h"
 
-extern u32 D_8007C718[], D_8007C71C[], D_8007C720[];     /* [0]: level number of the models, two model files (outside gp range) */
-extern u8 D_80069EB0[], D_80069EB8[];                    /* sub-file selectors of the two model files */
+extern u32 D_8007C718[], ModelFileA[], ModelFileB[];     /* [0]: level number of the models, two model files (outside gp range) */
+extern u8 ModelSelectorA[], ModelSelectorB[];                    /* sub-file selectors of the two model files */
 extern u8 D_80062938[];                                  /* [0..2]: three limits, see LoadMcdModels */
 extern u16 D_80062948[];
 extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPositionZ[];     /* camera position */
-extern u8 D_80069DEC[];
+extern u8 WhiteRgb[];
 u8 GetStartVariant(void);                                  /* overlay function, TODO: name */
 u8 *BlendGlobalLights(const u8 *src, u32 n);                 /* overlay function, TODO: name */
 
 /* Entry of the model with number `id` (the lists are outside gp range, hence [0]); NULL when it is not loaded. */
-#define MODEL_ENTRY(id) (D_8007D490[0][ModelList[0].slots[(u16)(id)]])
+#define MODEL_ENTRY(id) (ModelEntryTable[0][ModelList[0].slots[(u16)(id)]])
 
 /* Loads the two model files of the scene and sets the three limits (D_80062938..A) to 0x3C/0x3C/0xC8; only a mode
  * other than 0, 0x10 and 0x11 in the area variant 1 uses 0x1E/0xA0/0xA. Then empties the actor table. */
@@ -22,8 +22,8 @@ u8 *BlendGlobalLights(const u8 *src, u32 n);                 /* overlay function
 void LoadMcdModels(u32 mode)
 {
     D_8007C718[0] = (u16)NextModelGeneration();
-    D_8007C71C[0] = (u32)LoadModelsSubFile(TextureFileId[0], D_80069EB0);
-    D_8007C720[0] = (u32)LoadModelsSubFile(TextureFileId[0], D_80069EB8);
+    ModelFileA[0] = (u32)LoadModelsSubFile(TextureFileId[0], ModelSelectorA);
+    ModelFileB[0] = (u32)LoadModelsSubFile(TextureFileId[0], ModelSelectorB);
     if ((u16)mode != 0 && (u16)(mode - 0x10) >= 2 && AreaVariant[0] == 1) {
         D_80062938[0] = 0x1E;
         D_80062938[1] = 0xA0;
@@ -46,13 +46,13 @@ void ReleaseSceneModels(u32 mode)
     if ((u16)mode == 0xFF) {
         return;
     }
-    if (D_8007C71C[0] != 0) {
-        FreeMemory((void *)D_8007C71C[0]);
-        D_8007C71C[0] = 0;
+    if (ModelFileA[0] != 0) {
+        FreeMemory((void *)ModelFileA[0]);
+        ModelFileA[0] = 0;
     }
-    if (D_8007C720[0] != 0) {
-        FreeMemory((void *)D_8007C720[0]);
-        D_8007C720[0] = 0;
+    if (ModelFileB[0] != 0) {
+        FreeMemory((void *)ModelFileB[0]);
+        ModelFileB[0] = 0;
     }
     if ((u16)mode == 0xFE) {
         for (i = 0; i < 0x260; i++) {
@@ -176,23 +176,23 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     req.s3C = 0;
     req.s44 = 0x10;
     req.f23C = (u32)e->verts;
-    req.data = D_80069DEC;
+    req.data = WhiteRgb;
     req.f660 = 0;
     req.f668 = 0;
     req.f240 = (u32)e->arr5;
     req.model = (u8 *)e->data;
     req.f48 = 0xFFFF0040;
     if (buf == NULL) {
-        buf = D_80069DEC;
+        buf = WhiteRgb;
     }
     if (flag == 0x40) {
         req.data = buf;
     } else {
         req.data = BlendGlobalLights(buf, 0x800);
     }
-    req.v34 = D_8006A098;
-    req.v38 = D_8006A09C - 0xA00;
-    req.s3E = D_80069FC8;
+    req.v34 = PrimitiveBufferCursor;
+    req.v38 = PrimitiveBufferEnd - 0xA00;
+    req.s3E = PrimitiveCount;
     PushMatrix();
     SetGeomOffset((s16)x, (s16)y);
     SetRotMatrix(matrix);
@@ -200,8 +200,8 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     RenderPolyCommands(&req);
     SetGeomOffset(0xA0, 0x78);
     PopMatrix();
-    D_8006A098 = req.v34;
-    D_80069FC8 = req.s3E;
+    PrimitiveBufferCursor = req.v34;
+    PrimitiveCount = req.s3E;
 }
 
 /* Starts the effect DrawShapePolygons for `who` when it has the halfword 0x658 set; `arg` goes to the halfword 0x24. */

@@ -27,7 +27,7 @@ void AddModelEntry(IList *list, int index, int arg, ModelsTestFn test)
 
         id++;
         if (tries <= 0) {
-            CORE_FAIL(D_800249D8, 0x49);
+            CORE_FAIL(IlistSourceName, 0x49);
         }
         if (list->count < (id & 0xFF)) {
             id = 1;

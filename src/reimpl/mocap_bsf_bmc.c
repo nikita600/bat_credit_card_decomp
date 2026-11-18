@@ -33,7 +33,7 @@ void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out,
     int i;
 
     if (count >= 0x20) {
-        CORE_FAIL(D_80022AD0, 567);
+        CORE_FAIL(BsfBmcSourceName, 567);
     }
     if (((const u16 *)track)[0] == ((const u16 *)track)[1]) {
         track += 8;

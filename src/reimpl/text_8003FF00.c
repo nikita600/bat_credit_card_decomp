@@ -43,7 +43,7 @@ typedef struct SndCmd {
 /* State of the music player (CurrentMusicState points to it). The first 0x14 bytes are an EnvState. */
 typedef struct MusicState {
     u32 flags;                   /* 0x00: envelope phase bits, 2 = started, 8 and 0x20 = special rise/fall */
-    u32 index;                   /* 0x04: row of D_800246C0 */
+    u32 index;                   /* 0x04: row of MusicEnvelopeParams */
     s32 state;                   /* 0x08: 0 = stopped, see RunMusicStateMachine */
     u16 shift;                   /* 0x0C */
     u16 resume;                  /* 0x0E: set when the volumes have to be redone (pause ended) */
@@ -71,7 +71,7 @@ typedef struct EnvState {
     u16 frac;                    /* 0x10 */
     u16 level;                   /* 0x12 */
 } EnvState;
-/* Envelope parameters: rows of 0x14 bytes (D_800246C0 for the music). */
+/* Envelope parameters: rows of 0x14 bytes (MusicEnvelopeParams for the music). */
 typedef int (*MusicPitchFn)(int level);      /* maps the envelope level to a channel pitch */
 typedef struct EnvParams {
     u16 unk00;                   /* 0 = a plain rise/fall by StepEnvelopeLevel */
@@ -1268,7 +1268,7 @@ void UpdateChannels(void)
 }
 
 /* ---- the music player ---- */
-extern EnvParams D_800246C0[];   /* rows of 0x14 bytes, indexed by MusicState.index */
+extern EnvParams MusicEnvelopeParams[];   /* rows of 0x14 bytes, indexed by MusicState.index */
 
 /* Ends one tick for a channel of the music: sets pitch only (nothing changed) or volume and pitch (resume). */
 static inline __attribute__((always_inline)) void music_apply(MusicState *music, SoundChan *chan)
@@ -1324,7 +1324,7 @@ void RunMusicStateMachine(void)
         return;
     }
     music = (MusicState *)CurrentMusicState[0];
-    params = &D_800246C0[music->index];
+    params = &MusicEnvelopeParams[music->index];
 
     switch (music->state) {
     case 0:
@@ -1442,13 +1442,13 @@ typedef struct CdStream {
 } CdStream;
 extern CdStream CdStreams[2];
 extern u8 D_800461E4[];
-extern AssetEntry D_800625FC;            /* the XA file */
+extern AssetEntry XaFileAsset;            /* the XA file */
 extern AssetEntry AssetTable[];          /* asset table, 0x14 bytes per entry */
-extern struct { u16 index, value; } D_800629A8[13];    /* asset index -> XA channel + 1 */
+extern struct { u16 index, value; } XaChannelByAsset[13];    /* asset index -> XA channel + 1 */
 
-extern s32 D_80069F20;                   /* CDDA track list for CdPlay */
-extern void *D_80069F18;                 /* previous CdReadyCallback */
-extern u16 D_80069F1C;                   /* 1 while our callback is installed */
+extern s32 CdTrackList;                   /* CDDA track list for CdPlay */
+extern void *PrevCdReadyCallback;                 /* previous CdReadyCallback */
+extern u16 CdCallbackInstalled;                   /* 1 while our callback is installed */
 extern s32 D_8006A0F4, D_8006A0F8;       /* current / end sector of the XA stream, -1 = none */
 extern s16 D_8006A0FC;                   /* XA channel + 1 */
 extern u16 D_8006A0E8, D_8006A0EA, D_8006A0EC;    /* volume set / wanted / current */
@@ -1463,8 +1463,8 @@ void PlayCddaTrack(u16 track)
     if (track < 3 && (u16)IsCdAvailable() != 0) {
         mode = CdMode() & 0x7F;
         CdControl(0xE, &mode, 0);
-        D_80069F20 = track;
-        CdPlay(2, &D_80069F20, 0);
+        CdTrackList = track;
+        CdPlay(2, &CdTrackList, 0);
     }
 }
 
@@ -1504,8 +1504,8 @@ void StartXaFile(AssetEntry *entry, int a1)
     }
     D_8006A0FC = -1;
     for (i = 0; i < 13; i++) {
-        if (entry == &AssetTable[D_800629A8[i].index]) {
-            D_8006A0FC = D_800629A8[i].value + 1;
+        if (entry == &AssetTable[XaChannelByAsset[i].index]) {
+            D_8006A0FC = XaChannelByAsset[i].value + 1;
         }
     }
     if (D_8006A0FC == -1) {
@@ -1519,8 +1519,8 @@ void StartXaFile(AssetEntry *entry, int a1)
     D_8006A0F4 = start;
     D_8006A0F8 = start + (entry->size >> 5) / 73;
     CdIntToPos(start, loc2);
-    D_80069F18 = CdReadyCallback(AdvanceXaPosition);
-    D_80069F1C = 1;
+    PrevCdReadyCallback = CdReadyCallback(AdvanceXaPosition);
+    CdCallbackInstalled = 1;
     param[0] = 0xC8;
     CdControlB(0xE, param, result);      /* CdlSetmode */
     param2[0] = 1;
@@ -1538,10 +1538,10 @@ void StopXaStream(void)
         D_8006A0EA = 0;
         D_8006A0EC = 0;
         if (D_8006A0F4 != -1) {
-            if (D_80069F1C != 0) {
-                CdReadyCallback((void (*)(int))D_80069F18);
-                D_80069F18 = 0;
-                D_80069F1C = 0;
+            if (CdCallbackInstalled != 0) {
+                CdReadyCallback((void (*)(int))PrevCdReadyCallback);
+                PrevCdReadyCallback = 0;
+                CdCallbackInstalled = 0;
             }
             PauseCdAudio();
         }
@@ -1617,7 +1617,7 @@ void StartMusicByFlags(u32 flags)
         }
     } else if (flags & 0x2000) {
         SetCdVolume(GetMusicVolume());
-        StartXaFile(&D_800625FC, id);
+        StartXaFile(&XaFileAsset, id);
     } else if (flags & 0x8000) {
         vol = (GetMusicVolume() * 127) / 4096;
         s = &CdStreams[id];
@@ -1718,11 +1718,11 @@ void SetMusicVolume(u16 volume)
 
 /* ---- music control around the CD layer ---- */
 
-extern u16 D_8007C76A[];                   /* music id (flags word for StartMusicByFlags) of the current level, 0xFFFF = none */
+extern u16 LevelMusicId[];                   /* music id (flags word for StartMusicByFlags) of the current level, 0xFFFF = none */
 extern s8 D_8006A0F0;
-extern struct { u16 index, value; } D_800629DC[];    /* per level kind: XA asset + first channel */
+extern struct { u16 index, value; } XaLevelTable[];    /* per level kind: XA asset + first channel */
 typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
-extern QueueObj *D_800D2AB0[];
+extern QueueObj *MapUpdateQueue[];
 
 /* Resets the CD layer and sets the default volumes. */
 // 0x8004303C
@@ -1740,8 +1740,8 @@ void ResetCdAudio(void)
 // 0x80043080
 void StartLevelMusic(u16 a)
 {
-    if (a != 0xFF && D_8007C76A[0] != 0xFFFF) {
-        StartMusicByFlags(D_8007C76A[0]);
+    if (a != 0xFF && LevelMusicId[0] != 0xFFFF) {
+        StartMusicByFlags(LevelMusicId[0]);
     }
 }
 
@@ -1767,14 +1767,14 @@ void StartRandomXaAmbience(void)
     int idx, r;
 
     if (kind == 0 || kind == 0x10) {
-        if (level->f4C == 0 && D_800D2AB0[0]->field0C == 0 && D_8006A0F4 == -1 &&
+        if (level->f4C == 0 && MapUpdateQueue[0]->field0C == 0 && D_8006A0F4 == -1 &&
             (GetRandomNumber() & 0x3F) == 0) {
             idx = (u8)MapCellTypeToByte(level->f28);
             SetCdVolume(0);
             D_8006A0EA = 0;
             D_8006A0EC = 0;
             r = GetRandomNumber();
-            StartXaFile(&AssetTable[D_800629DC[idx].index], (u16)(D_800629DC[idx].value + (r & 1)));
+            StartXaFile(&AssetTable[XaLevelTable[idx].index], (u16)(XaLevelTable[idx].value + (r & 1)));
         }
     }
 }
@@ -1862,8 +1862,8 @@ extern PadPort PadPorts[2];
 extern u8 RawPadBuffers[];                  /* two raw pad buffers of 0x22 bytes */
 extern PadRec *PadRecordBuffers[];             /* [0]: recorded input */
 extern u32 PadRecordCapacities[];                 /* [0]: its capacity */
-extern u16 D_80024804[];                 /* default button masks */
-extern u16 D_800629F6, D_800629F8, D_800629FA, D_80069D8A;
+extern u16 DefaultButtonMasks[];                 /* default button masks */
+extern u16 D_800629F6, StickDpadBits1, D_800629FA, D_80069D8A;
 void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2);
 int StartPAD(void);
 void ResetPadMarkers(u8 *obj);
@@ -1900,8 +1900,8 @@ void PollPadPorts(void)
     for (i = 0; i < 2; i++) {
         p = &PadPorts[i];
         for (k = 0; k < 16; k++) {
-            p->maskA[k] = D_80024804[k];
-            p->maskB[k] = D_80024804[k];
+            p->maskA[k] = DefaultButtonMasks[k];
+            p->maskB[k] = DefaultButtonMasks[k];
         }
         p->state = 2;
         p->recLast = 0xFFFF;
@@ -1987,7 +1987,7 @@ void DecodePadBuffer(PadPort *p, const u8 *raw, PadOut *out)
     }
 }
 
-/* Per frame update of one port: pad presence, the stick as d-pad (D_800629F8), recording and replay of input. */
+/* Per frame update of one port: pad presence, the stick as d-pad (StickDpadBits1), recording and replay of input. */
 // 0x80043848
 void UpdatePadPort(s16 idx)
 {
@@ -2013,7 +2013,7 @@ void UpdatePadPort(s16 idx)
         p->held = p->held + 1;
     }
     a2 = p->buttons;
-    if (D_800629F8 == 1) {
+    if (StickDpadBits1 == 1) {
         if (p->stick[0] >= 0xB1) {
             a2 &= 0xFFDF;
         } else if (p->stick[0] < 0x50) {
@@ -2199,9 +2199,9 @@ typedef struct PadScript {
     u16 f6;
 } PadScript;
 
-extern u16 D_800629F4;
-extern u8 D_8006A078;
-extern u16 D_80024880[];                 /* rows of 16 indices into D_80024804 */
+extern u16 StickDpadBits;
+extern u8 SavedSelection;
+extern u16 D_80024880[];                 /* rows of 16 indices into DefaultButtonMasks */
 
 /* Runs the script table of port `p` (p->f10) against the current buttons: up to 30 slots, each a small state machine. */
 // 0x80043FCC
@@ -2330,7 +2330,7 @@ void RunPadScripts(PadPort *p)
     }
 }
 
-/* Reads the ports (stick as d-pad bits in D_800629F4 for port 0) and runs the scripts. */
+/* Reads the ports (stick as d-pad bits in StickDpadBits for port 0) and runs the scripts. */
 // 0x800442FC
 void ReadPadsAndRunScripts(void)
 {
@@ -2355,7 +2355,7 @@ void ReadPadsAndRunScripts(void)
             if (!(sy < 0xB1)) {
                 bits |= 2;
             }
-            D_800629F4 = bits;
+            StickDpadBits = bits;
             D_800629F6 = 0;
         }
         if (ReadRawPadBuffer(i) != 0xFF && i == 0) {
@@ -2378,9 +2378,9 @@ void SelectPadLayout(u16 a)
 {
     int k;
 
-    D_8006A078 = a;
+    SavedSelection = a;
     for (k = 0; k < 16; k++) {
-        PadPorts[0].maskA[k] = D_80024804[D_80024880[a * 16 + k]];
+        PadPorts[0].maskA[k] = DefaultButtonMasks[D_80024880[a * 16 + k]];
     }
 }
 
@@ -2435,7 +2435,7 @@ typedef struct NoteSlot {
 } NoteSlot;
 extern NoteSlot NoteSlots[24];
 extern s32 CurrentSongOwner;
-extern u8 D_80082C84[];          /* songs, 560 bytes each, the first word is the tick */
+extern u8 SongStates[];          /* songs, 560 bytes each, the first word is the tick */
 extern s16 PitchTable[];         /* pitch table, 0x3C entries */
 
 /* Releases the voice of a note slot and marks the slot free. */
@@ -2483,11 +2483,11 @@ void ReleaseSongNotes(u8 chan, u8 note)
     }
 }
 
-/* Counts the timers of the notes of song `owner` down by its tick (D_80082C84 table) and frees those that ran out. */
+/* Counts the timers of the notes of song `owner` down by its tick (SongStates table) and frees those that ran out. */
 // 0x800447A4
 void CountDownSongNotes(int owner)
 {
-    s32 tick = *(s32 *)((u8 *)D_80082C84 + 560 * owner);
+    s32 tick = *(s32 *)((u8 *)SongStates + 560 * owner);
     int i;
 
     for (i = 0; i < 24; i++) {
@@ -2526,7 +2526,7 @@ typedef struct NoteChan {
     u8 bank;                     /* 0x04: sound bank (times 0x80) */
     u8 pad[3];
 } NoteChan;
-/* A reverb preset (12 bytes, 14 of them at D_80062A20). */
+/* A reverb preset (12 bytes, 14 of them at ReverbPresets). */
 typedef struct ReverbPreset {
     s32 mode;
     u16 left, right;
@@ -2534,14 +2534,14 @@ typedef struct ReverbPreset {
 } ReverbPreset;
 
 extern NoteChan *D_8006A104;
-extern u8 D_8006A100;            /* base pan of the song */
-extern s16 D_8006A110;           /* pitch bend in percent */
-extern u16 D_8006A112;           /* sound number offset */
-extern u8 D_8006A114;            /* master volume of the song */
-extern ReverbPreset D_80062A20[];
+extern u8 SongBasePan;            /* base pan of the song */
+extern s16 PitchBendPercent;           /* pitch bend in percent */
+extern u16 SoundNumberOffset;           /* sound number offset */
+extern u8 SongMasterVolume;            /* master volume of the song */
+extern ReverbPreset ReverbPresets[];
 extern const ReverbPreset *CurrentReverbPreset;   /* preset in use */
 extern u8 D_80082E28[];          /* per song: 16 channel setups of 8 bytes at 560 byte stride */
-extern s32 D_80082C80[];         /* songs, 560 bytes each, the word before the tick (see D_80082C84): tempo */
+extern s32 D_80082C80[];         /* songs, 560 bytes each, the word before the tick (see SongStates): tempo */
 void SetDefaultNoteRecord(u8 *p);
 
 /* Starts note `note` on script channel `chan` with velocity `vel` (0 = release it) and a length of `len` ticks (-1 = open). */
@@ -2559,15 +2559,15 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
         return;
     }
     cfg = &D_8006A104[chan];
-    pan = (D_8006A100 - 0x40) + cfg->pan;
+    pan = (SongBasePan - 0x40) + cfg->pan;
     if (pan >= 0x80) {
         pan = 0x7F;
     } else if (pan < 0) {
         pan = 0;
     }
-    pitch = GetPitchTowardsNeighbour(idx, D_8006A110);
-    ctx.sound = cfg->sound + D_8006A112 + (cfg->bank << 7);
-    ctx.vol = (((D_8006A114 * vel) * cfg->volume) / 0x4000) << 4;
+    pitch = GetPitchTowardsNeighbour(idx, PitchBendPercent);
+    ctx.sound = cfg->sound + SoundNumberOffset + (cfg->bank << 7);
+    ctx.vol = (((SongMasterVolume * vel) * cfg->volume) / 0x4000) << 4;
     ctx.pan = (pan - 0x40) << 8;
     ctx.pitch = pitch;
     ctx.reverb = cfg->reverb;
@@ -2612,7 +2612,7 @@ void SetReverbPreset(u8 *p, u8 preset)
     }
     p[3] = 1;
     if (preset < 0xE) {
-        cfg = &D_80062A20[preset];
+        cfg = &ReverbPresets[preset];
         if (cfg != CurrentReverbPreset) {
             attr.mode = cfg->mode;
             attr.depth.left = cfg->left;
@@ -2849,10 +2849,10 @@ int AdvanceSong(Song *s)
 
     SongTempo = 0;
     D_8006A104 = s->chans;
-    D_8006A114 = s->volume;
-    D_8006A112 = s->soundBase;
-    D_8006A110 = s->bend;
-    D_8006A100 = s->pan;
+    SongMasterVolume = s->volume;
+    SoundNumberOffset = s->soundBase;
+    PitchBendPercent = s->bend;
+    SongBasePan = s->pan;
     for (i = 1; i < s->numTracks; i++) {
         SongTrack *t = &s->tracks[i];
 
@@ -2898,8 +2898,8 @@ int AdvanceSong(Song *s)
 /* ---- song slots: loading, playing, stopping ---- */
 
 extern Song SongSlots[1];       /* the song slots (only one is used) */
-extern const char D_80069F28[];  /* track chunk id */
-extern const char D_80069F30[];  /* file header chunk id */
+extern const char TrackChunkId[];  /* track chunk id */
+extern const char FileHeaderChunkId[];  /* file header chunk id */
 void CountDownSongNotes(int owner);
 void ResetSongChannels(int song);
 u32 ReadBigEndianWord(const u8 **pp);
@@ -3090,7 +3090,7 @@ int FindSongTracks(Song *s)
             SongTrack *t = &s->tracks[i];
             u32 len;
 
-            if (strncmp((const char *)p, D_80069F28, 4) != 0) {
+            if (strncmp((const char *)p, TrackChunkId, 4) != 0) {
                 return -0x3A;
             }
             t->start = p;
@@ -3162,7 +3162,7 @@ int LoadSong(const u8 *data, u16 id)
             u8 n;
 
             s->pos = data;
-            if (strncmp(D_80069F30, (const char *)data, 4) != 0) {
+            if (strncmp(FileHeaderChunkId, (const char *)data, 4) != 0) {
                 return -0x40;
             }
             s->pos = s->pos + 4;
@@ -3248,5 +3248,5 @@ void InitSongSlots(void)
         }
         i++;
     } while (i <= 0);
-    CurrentReverbPreset = D_80062A20;
+    CurrentReverbPreset = ReverbPresets;
 }

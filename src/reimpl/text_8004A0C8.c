@@ -63,16 +63,16 @@ int StepZoomTransition(void)
 
     SetMasterVolumePercent((u16)(ScreenZoom / 20));
 
-    if (D_80062B50 > 0) {
-        D_80062B50--;
+    if (TransitionDelay > 0) {
+        TransitionDelay--;
         return 0;
     }
 
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[D_8006A094])->f0C = D_8006A098;
+    ((OtBuf *)buf->slots[D_8006A094])->f0C = PrimitiveBufferCursor;
     ot = (OtBuf *)buf->slots[7];
-    D_8006A098 = ot->f0C;
-    D_8006A09C = ot->f10;
+    PrimitiveBufferCursor = ot->f0C;
+    PrimitiveBufferEnd = ot->f10;
     D_8006A094 = 7;
     CurrentOrderingTable = (u32)ot->ot;
 
@@ -144,10 +144,10 @@ int StepZoomTransition(void)
 
     /* back to the first ordering table */
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[D_8006A094])->f0C = D_8006A098;
+    ((OtBuf *)buf->slots[D_8006A094])->f0C = PrimitiveBufferCursor;
     ot = (OtBuf *)buf->slots[4];
-    D_8006A098 = ot->f0C;
-    D_8006A09C = ot->f10;
+    PrimitiveBufferCursor = ot->f0C;
+    PrimitiveBufferEnd = ot->f10;
     D_8006A094 = 4;
     CurrentOrderingTable = (u32)ot->ot;
 
@@ -205,9 +205,9 @@ int DrawZoomTransition(void)
 // 0x8004A740
 void StartTransitionCallback(void)
 {
-    if (D_80069F38 != NULL) {
-        D_80069F38(D_80062B40, D_80062B44);
-        D_80069F38 = NULL;
+    if (TransitionStartCallback != NULL) {
+        TransitionStartCallback(TransitionArg0, TransitionArg1);
+        TransitionStartCallback = NULL;
     }
     TransitionStarted = 1;
 }

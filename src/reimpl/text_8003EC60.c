@@ -21,7 +21,7 @@ typedef struct VoiceSlot {
 extern VoiceSlot VoiceSlots[];   /* VOICES entries */
 extern SpuReverbAttr D_80082888[];            /* the reverb settings last applied (outside gp range: use [0]) */
 extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
-extern u16 D_800828A0[];         /* next generation number */
+extern u16 NextGeneration[];         /* next generation number */
 extern char D_800829C8[];        /* SPU memory management table */
 extern char D_800246FC[];        /* config file name */
 
@@ -251,13 +251,13 @@ int StartVoiceSound(VoiceCtx *ctx, int voice)
     }
     slot->prio = rec->prio;
     slot->sound = ctx->sound;
-    gen = D_800828A0[0];
+    gen = NextGeneration[0];
     slot->vol = vol;
     slot->pitch = pitch;
     slot->gen = gen;
-    D_800828A0[0] = gen + 1;
+    NextGeneration[0] = gen + 1;
     if ((u16)(gen + 1) == 0) {
-        D_800828A0[0] = 1;
+        NextGeneration[0] = 1;
     }
 
     SpuSetKey(0, 1 << voice);
@@ -507,7 +507,7 @@ void FreeAllVoices(void)
         VoiceSlots[i].prio = 0;
         VoiceSlots[i].gen = 0;
     }
-    D_800828A0[0] = 1;
+    NextGeneration[0] = 1;
     VoiceTickCounter[0] = 0;
 }
 

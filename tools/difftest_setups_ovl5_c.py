@@ -40,7 +40,7 @@ def viewer(ctx):
         ctx.w16(st + 0x4F0 + 2 * i, rng.choice([0xFF, 0xFF, 1, 2, rng.getrandbits(16)]))
     ctx.w32(st + 0x4E4, ctx.hscratch(0x20))
     _rec(ctx, 4)
-    tbl = ctx.sym['D_800D1BAC']
+    tbl = ctx.sym['HintRecords']
     for off in range(0, 8 * 54, 2):
         ctx.w16(tbl + off, rng.choice([0, 1, 0x20, 0x40, 0xF0, 0x100, rng.getrandbits(16)]))
     for i in range(4):
@@ -49,13 +49,13 @@ def viewer(ctx):
     for off in range(0, 0xC0, 4):
         ctx.w32(b + off, rng.getrandbits(32))
     ctx.w32(ctx.sym['DisplayedBuffer'], b)
-    ctx.w32(ctx.sym['D_8006A098'], ctx.hscratch(0x40))
+    ctx.w32(ctx.sym['PrimitiveBufferCursor'], ctx.hscratch(0x40))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ctx.hscratch(0x1000))
-    ctx.w32(ctx.sym['D_80069FC8'], rng.choice([0, 1, 255, 0xFFFFFFFF]))
-    for n in ('D_800159A8', 'D_800159AA'):
+    ctx.w32(ctx.sym['PrimitiveCount'], rng.choice([0, 1, 255, 0xFFFFFFFF]))
+    for n in ('View3dSpinX', 'View3dSpinY'):
         ctx.w16(ctx.sym[n], rng.choice([0, 6, 5, 7, 0xFFFA, 0xFFF9, 0xFFFB, 0x40, 0xFFC0, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800D3DB8'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800D3DBA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['SpinAngle0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['SpinAngle1'], rng.getrandbits(16))
     ctx.args[0] = _page(ctx)
 
 
@@ -99,7 +99,7 @@ def two_ptr(ctx):
     ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
     for n in ('D_800D3DC8', 'D_800D3DCC', 'D_800D3DD0'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800158A4'], ctx.hscratch(200 * 0x1C + 8))
+    ctx.w32(ctx.sym['BatcompEntries'], ctx.hscratch(200 * 0x1C + 8))
     ctx.rets['GetEventRecord'] = lambda m: 0 if m.rng.random() < 0.2 else b + 0x10
 
 
