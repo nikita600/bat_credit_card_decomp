@@ -30,7 +30,12 @@ slot. The low 4 bits of its return value decide what happens next:
 | 3 | Go to the next command and continue in this frame |
 | 4 | Go to the next command, continue in the next frame |
 
-A script ends after its last command. "Wait until ..." commands return 1 until the condition holds, "Terminate if ..." return 2.
+A script ends after its last command.
+
+`goto line n` (`EV_GOTO_LINE`, used by 0x37-0x3A) counts lines from 0 (line `n` is the command at `base + n * 4 + 4`). A line past the number of
+commands is **not taken** (the handler returns 3 and the script goes on); a line equal to the number of commands ends the script **[asm]**.
+Compare operator of 0x32, 0x33, 0x3B (`func_800A0BE0`, byte `b`): 0 `=`, 1 `<>`, 2 `>`, 3 `<` (the first operand against the second); any other
+value never holds. `Flag(a) = b` (0x34, 0x35): `b = 1` means the flag is set, any other value means clear. `Loop (0xFF)` never ends. "Wait until ..." commands return 1 until the condition holds, "Terminate if ..." return 2.
 
 ## Commands
 The names are the debug format strings of the game (table of pointers at `0x800D0B70`, one per opcode); `a`, `b`, `c` are the three
@@ -147,3 +152,9 @@ Notes on the arguments (from the handlers, **[asm]** unless marked):
   `c` frames; 0x6B waits a random time instead. `Reset Animation n` copies the record's base uv reference back.
 - `Give pickup, collection behav a, Data1 b` (0x7D) runs the pickup collection code (`func_800B67AC`) for the player with kind `a` and
   amount `b`, as if a pickup of that kind had been collected.
+
+## Seen on the disc **[disc]**
+- Opcode `0x49` (illegal stub, does nothing) occurs 4 times; no other stub opcode is used.
+- 17 commands have an opcode past `0x81` (`0xDF`, `0xFB`..`0xFE`), always with `a = b = c = 0`, always in script number 78 of the piece (in 17 pieces
+  of `IB`, `IP`, `EA`, `EC`, `EP`, `ER`, `ES`); the game reports such an opcode and skips it.
+- 169 of the 7981 `goto line` commands name a line past the end of their script (never taken).
