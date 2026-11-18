@@ -47,7 +47,28 @@ segments:
     start: 0x0
     vram: 0x8008CC90
     subsegments:
-      - [0x0, rodata, ovl2_head]
+      - [0x0, rodata, ovl2_player_rodata]
+      - [0x754, rodata, ovl2_hud_rodata]
+      - [0x768, rodata, ovl2_gadgetmenu_rodata]
+      - [0x11C8, rodata, ovl2_script_rodata]
+      - [0x11F0, rodata, ovl2_mission_rodata]
+      - [0x12C8, rodata, ovl2_progress_rodata]
+      - [0x12D4, rodata, ovl2_gamep1_rodata]
+      - [0x1860, rodata, ovl2_cameras_rodata]
+      - [0x1D74, rodata, ovl2_vehicle_rodata]
+      - [0x2060, rodata, ovl2_objhelp_rodata]
+      - [0x2188, rodata, ovl2_triggers_lights_rodata]
+      - [0x21E8, rodata, ovl2_pickups_rodata]
+      - [0x27BC, rodata, ovl2_actorfx_rodata]
+      - [0x2800, rodata, ovl2_clues_rodata]
+      - [0x2888, rodata, ovl2_batcomp_rodata]
+      - [0x29D4, rodata, ovl2_enemies_rodata]
+      - [0x2A98, rodata, ovl2_enemyscript_rodata]
+      - [0x2AF8, rodata, ovl2_boss_ai_rodata]
+      - [0x2B9C, rodata, ovl2_enemyqueries_rodata]
+      - [0x2C98, rodata, ovl2_damage_rodata]
+      - [0x2CB8, rodata, ovl2_particlepool_rodata]
+      - [0x2D40, rodata, ovl2_particlekinds_rodata]
 
   - name: ovl2_code
     type: code

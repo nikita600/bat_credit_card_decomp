@@ -47,6 +47,32 @@ def parse(text):
     return head + pre, blocks
 
 
+def split_rodata(mod, block, eol):
+    """Cut the rodata subsegment of a block (`<mod>_head`, `rodata_game`) into one piece per hypothetical file that owns
+    private labels of it (tools/layout_data.py: the pool of a file is contiguous and follows the code order)."""
+    import layout_data as ld
+    text = block['text']
+    for off, kind, name in block['subs']:
+        if kind != 'rodata' or name not in (mod + '_head', 'rodata_game'):
+            continue
+        path = 'asm/%s/data/%s.rodata.s' % (mod, name)
+        if not os.path.exists(path):
+            continue
+        cuts, outl, n = ld.cuts_of(mod, path)
+        if len(cuts) < 2:
+            continue
+        sub_off = int(off, 16)
+        sub_vram = block['vram'] + (sub_off - block['start'])
+        lines = []
+        for k, (addr, stem) in enumerate(cuts):
+            o = sub_off if k == 0 else sub_off + (addr - sub_vram)       # labels before the first private one join the first file
+            lines.append('      - [0x%X, rodata, %s_rodata]' % (o, stem))
+        old = re.search(r'^      - \[%s, rodata, %s\][^\r\n]*' % (re.escape(off), name), text, re.M)
+        text = text[:old.start()] + eol.join(lines) + text[old.end():]
+        print('  %s: rodata cut into %d pieces (%d outlier labels stay where they are)' % (name, len(cuts), len(outl)))
+    return text
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--apply', action='store_true')
@@ -70,6 +96,8 @@ def main():
         print('== %s' % mod)
         while i < len(blocks):
             b = blocks[i]
+            if any(s[1] == 'rodata' for s in b['subs']):
+                b = dict(b, text=split_rodata(mod, b, eol))
             if not cut[i] or ends[i] is None:
                 if mod == 'main' and b['name'] == 'psyq_libs':     # game code in front of the SDK: rename the first piece
                     first = b['subs'][0]

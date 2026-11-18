@@ -47,7 +47,9 @@ segments:
     start: 0x0
     vram: 0x8008CC90
     subsegments:
-      - [0x0, rodata, ovl1_head]
+      - [0x0, rodata, ovl1_frontend_rodata]
+      - [0x988, rodata, ovl1_logos_rodata]
+      - [0x9B0, rodata, ovl1_plasma2_rodata]
 
   - name: ovl1_code
     type: code

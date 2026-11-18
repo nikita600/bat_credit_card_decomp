@@ -68,7 +68,7 @@ This is cosmetic for the binary (`make check` and difftest do not care), but it 
    Until then asm and C layouts may differ: `port_status.py` joins them by function name.
 5. **Static helpers.** The rule "no static functions in src/reimpl" (every function is a symbol of `build/main.elf`) cannot say
    "this was a `static inline` at the end of its file". It needs an exception with the order checked separately.
-6. **Data.** Same idea for `.data/.sdata/.bss` and strings: each file owns the globals only it uses (`D_xxx` becomes a file
+6. **Data.** (rodata DONE 2026-11-18, .data/.sdata/.bss deferred, see docs/claude/status_layout.md) Same idea for `.data/.sdata/.bss` and strings: each file owns the globals only it uses (`D_xxx` becomes a file
    global in that file), shared ones go to headers. Last, after names are applied.
 
 ## Decisions needed from the author
