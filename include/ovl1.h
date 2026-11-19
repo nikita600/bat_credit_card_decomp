@@ -24,11 +24,11 @@ extern u16 ItemIconTable[] FAR_DATA;
 extern u32 TextStrings[] FAR_DATA;
 extern u32 GameStateU __asm__("GameState") FAR_DATA;
 extern u16 PadButtons[];
-extern char *D_80071F78 FAR_DATA;
-extern char *D_80071F7C FAR_DATA;
-extern char *D_80071F80 FAR_DATA;
-extern char *D_80071F84 FAR_DATA;
-extern char *D_80071F8C FAR_DATA;
+extern char *CardResultOtherFormat FAR_DATA;
+extern char *CardResult1Format FAR_DATA;
+extern char *CardResult0Format FAR_DATA;
+extern char *CardAbsentFormat FAR_DATA;
+extern char *CardFlaggedFormat FAR_DATA;
 
 extern u16 PaletteBuffer[] FAR_DATA;       /* 256 entry palette buffer */
 extern u16 PaletteCache[] FAR_DATA;       /* palette cache: 4 rows of 257 u16 (clut id, 256 colours) */
@@ -36,7 +36,7 @@ extern char FrontendSourceName[] FAR_DATA;      /* "source/overlay1/frontend.c"-
 extern u8 PaletteCacheRows FAR_DATA;          /* rows used in PaletteCache */
 extern u16 CarouselIndex FAR_DATA;
 extern u16 D_800966F2 FAR_DATA;
-extern u16 D_8008D044[] FAR_DATA;       /* 4 halfwords, an SVECTOR */
+extern u16 CarouselRotation[] FAR_DATA;       /* 4 halfwords, an SVECTOR */
 
 int StoreImage(Rect *rect, void *data);
 void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
@@ -52,8 +52,8 @@ extern u16 IdleTimer FAR_DATA;
 extern s16 D_8009695C[2] FAR_DATA;
 extern s32 PollFrameCounter FAR_DATA;         /* frame counter of the device polling */
 extern u16 CardPresenceBits FAR_DATA;         /* bit 0 / 1: device in port 0 / 1 */
-extern char *D_80071F64 FAR_DATA, *D_80071F68 FAR_DATA, *D_80071F6C FAR_DATA, *D_80071F70 FAR_DATA, *D_80071F74 FAR_DATA, *D_80071F88 FAR_DATA;
-extern char *D_80071DE4 FAR_DATA, *D_80071DE8 FAR_DATA, *D_80071DEC FAR_DATA;
+extern char *CardMessageLine1 FAR_DATA, *CardMessageLine2 FAR_DATA, *CardMessageLine3 FAR_DATA, *CardMessageLine4 FAR_DATA, *CardMessageLine5 FAR_DATA, *CardPromptText FAR_DATA;
+extern char *CardSlot1StatusText FAR_DATA, *CardSlot2StatusText FAR_DATA, *CardSlotLabelFormat FAR_DATA;
 
 typedef void (*DevCloseFn)(void);
 typedef int (*DevPortFn)(int a, int b);
@@ -90,13 +90,13 @@ typedef struct Ovl1Blit {
     u16 x, y, f20;
 } Ovl1Blit;
 extern Ovl1Blit BackdropBlitRequest FAR_DATA;
-extern u8 D_80096990[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
-extern u16 D_800965C8 FAR_DATA, D_800965CA FAR_DATA, D_800965DC FAR_DATA, D_800965DE FAR_DATA;
+extern u8 BackdropPrimPair[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
+extern u16 FrontEndImage2W FAR_DATA, FrontEndImage2H FAR_DATA, FrontEndImage3W FAR_DATA, FrontEndImage3H FAR_DATA;
 extern char *PauseText FAR_DATA;
 
 void UpdateChannels(void);
 extern u16 DpadDirection FAR_DATA, BackdropActive FAR_DATA, ScreenState FAR_DATA;
-extern s32 MenuCursorState FAR_DATA, D_800974B8 FAR_DATA;
+extern s32 MenuCursorState FAR_DATA, PendingScreenMenu FAR_DATA;
 extern u8 SelectedEntry FAR_DATA;
 extern u16 PadHeldState[];
 typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by BuildScreenMenu) */
@@ -135,13 +135,13 @@ void LoadAllTextureSlots(void);
 void FreeDisplayBuffers(void);
 extern u8 DeviceOpsAsset[] FAR_DATA;
 extern u32 D_80062348 FAR_DATA;
-extern s32 D_80096EEC FAR_DATA;
+extern s32 MenuTextY FAR_DATA;
 extern u8 GameFileHandlers[] FAR_DATA;
-extern u16 D_80096EE8 FAR_DATA, FrontendModelGeneration FAR_DATA;
+extern u16 FrontEndMessageGen FAR_DATA, FrontendModelGeneration FAR_DATA;
 extern s32 FrontendBlockMark FAR_DATA;
 
 void SelectPadLayout(u16 a);
-extern u16 D_80069D80;
+extern u16 StartScreenToggleCounter;
 extern s8 PendingSelection;
 int CreateVramSlotTable(u32 size);
 void SetFontWindow(int index, u8 *font, u16 a, u8 first);
@@ -149,12 +149,12 @@ void SetTextOption(u32 a);
 u32 SetCurrentFontWindowIfAllowed(u32 a);
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 void EnableStickAsDpad(void);
-extern u8 D_8008CEA4[] FAR_DATA, D_8008CEAC[] FAR_DATA, D_8008CEB4[] FAR_DATA, D_8008CEBC[] FAR_DATA, D_8008CEC4[] FAR_DATA, D_8008DF20[] FAR_DATA;
-extern u8 D_80096614[] FAR_DATA, D_80096634[] FAR_DATA, D_80096674[] FAR_DATA, D_80096694[] FAR_DATA;
+extern u8 FrontEndSfxTag[] FAR_DATA, FrontEndAscbName[] FAR_DATA, FrontEndAsctName[] FAR_DATA, TexturePageChunkName[] FAR_DATA, ModelChunkName[] FAR_DATA, PadInitTable[] FAR_DATA;
+extern u8 TexSetRecords7[] FAR_DATA, TexSetRecords8[] FAR_DATA, TexSetRecords6[] FAR_DATA, TexSetRecords1[] FAR_DATA;
 void InitFrontEnd(void);
 
 /* Pad state words of the EXE (active low: a pressed button clears its bit) and the button masks of the controls. */
-extern u16 DebugCursorX FAR_DATA, DebugCursorY FAR_DATA, DebugCursorEnabled FAR_DATA, ScrollMinPosition FAR_DATA, ScrollStepAcceleration FAR_DATA, D_800966D2 FAR_DATA;
+extern u16 DebugCursorX FAR_DATA, DebugCursorY FAR_DATA, DebugCursorEnabled FAR_DATA, ScrollMinPosition FAR_DATA, ScrollStepAcceleration FAR_DATA, ScrollBlinkCounter FAR_DATA;
 
 /* PsyQ LINE_G3: gouraud shaded line strip of three points (0x20 bytes). */
 typedef struct LineG3 {
@@ -169,7 +169,7 @@ typedef struct LineG3 {
     u32 pad;
 } LineG3;
 void SetLineG3(void *prim);
-extern char D_8008CF90[] FAR_DATA;
+extern char ScrollDebugFormat[] FAR_DATA;
 
 extern u8 WhiteRgb[] FAR_DATA;
 extern char *PendingText FAR_DATA;
@@ -178,7 +178,7 @@ extern char *PendingText FAR_DATA;
 extern char WrappedTextLines[] FAR_DATA;      /* 6 lines of 128 characters */
 void ShutdownSoundSystem(void);
 
-extern u32 D_80096940 FAR_DATA;
+extern u32 PlasmaNoiseScale FAR_DATA;
 extern u32 SelectionColours[] FAR_DATA;
 extern u16 OptionSliderValue FAR_DATA;
 
@@ -187,7 +187,7 @@ extern u16 BackdropVisible FAR_DATA, OrbitSpritesHidden FAR_DATA;
 extern u8 OverlayLoadArea[];
 extern u16 CardPresentFlag0 FAR_DATA, CardPresentFlag1 FAR_DATA;
 
-extern u8 D_80096EE5 FAR_DATA;
+extern u8 PrevEntryIndex FAR_DATA;
 extern u16 OptionsChangedBits;
 extern u16 OrbitSpritesShown FAR_DATA;
 
@@ -248,9 +248,9 @@ typedef struct Ovl1Model {       /* draw request of DrawModelFaces, built by Dra
     u8 pad34[0x14];
     u32 flags;                   /* 0x48: bit 0 = brighten, bit 1 = darken */
 } Ovl1Model;
-extern s32 D_8009638C FAR_DATA, D_80096390 FAR_DATA, D_80096394 FAR_DATA, D_80096398 FAR_DATA, D_8009639C FAR_DATA, D_800963A0 FAR_DATA;
-extern s32 D_800963A4 FAR_DATA, D_800963A8 FAR_DATA, D_800963AC FAR_DATA, D_800963B0 FAR_DATA, SetPlayerH56Plus100 FAR_DATA, D_800963B8 FAR_DATA;
-extern s16 D_80096ED8 FAR_DATA, D_80096EDA FAR_DATA, D_80096EDC FAR_DATA;
+extern s32 LightBaseR FAR_DATA, LightBaseG FAR_DATA, LightBaseB FAR_DATA, LightSquareR FAR_DATA, LightSquareG FAR_DATA, LightSquareB FAR_DATA;
+extern s32 LightQuarticR FAR_DATA, LightQuarticG FAR_DATA, LightQuarticB FAR_DATA, LightBoostR FAR_DATA, SetPlayerH56Plus100 FAR_DATA, LightBoostB FAR_DATA;
+extern s16 LightPointX FAR_DATA, LightPointY FAR_DATA, LightPointZ FAR_DATA;
 long RotTransSV(Ovl1SVec *v0, Ovl1SVec *v1, s32 *flag);
 long RotNclip4(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, Ovl1SVec *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag);
 long RotNclip3(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *p, s32 *otz, s32 *flag);
@@ -259,16 +259,16 @@ void VectorNormal(Vec3 *v0, Vec3 *v1);
 void SetChannelVolumeScale(u16 volume);
 u8 GetColourScale(void);
 void SetColourScale(u8 v);
-extern char *D_80071E8C FAR_DATA, *D_80071E88 FAR_DATA, *D_80071E94 FAR_DATA, *D_80096570 FAR_DATA;
-extern u8 D_800968D4[] FAR_DATA;
+extern char *OptionEntry1Text FAR_DATA, *OptionEntry0Text FAR_DATA, *OptionEntry3Text FAR_DATA, *OptionConfirmText FAR_DATA;
+extern u8 TopMovieDesc[] FAR_DATA;
 int CreateVramSlotTable(u32 size);
 void SetFontWindow(int index, u8 *font, u16 a, u8 first);
 void SetTextOption(u32 a);
 u32 SetCurrentFontWindowIfAllowed(u32 a);
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 void EnableStickAsDpad(void);
-extern u8 D_8008CEA4[] FAR_DATA, D_8008CEAC[] FAR_DATA, D_8008CEB4[] FAR_DATA, D_8008CEBC[] FAR_DATA, D_8008CEC4[] FAR_DATA, D_8008DF20[] FAR_DATA;
-extern u8 D_80096614[] FAR_DATA, D_80096634[] FAR_DATA, D_80096674[] FAR_DATA, D_80096694[] FAR_DATA;
+extern u8 FrontEndSfxTag[] FAR_DATA, FrontEndAscbName[] FAR_DATA, FrontEndAsctName[] FAR_DATA, TexturePageChunkName[] FAR_DATA, ModelChunkName[] FAR_DATA, PadInitTable[] FAR_DATA;
+extern u8 TexSetRecords7[] FAR_DATA, TexSetRecords8[] FAR_DATA, TexSetRecords6[] FAR_DATA, TexSetRecords1[] FAR_DATA;
 void InitFrontEnd(void);
 typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an option's box and the model vertex of its pointer line */
     u16 x0, y0, x1, y1;
@@ -280,14 +280,14 @@ extern Ovl1Slot16 OptionBoxRecords[] FAR_DATA;
 extern u16 MenuTextIdRows[] FAR_DATA;       /* rows of 16 text ids: by direction / selection */
 extern u16 ButtonLayoutTable[] FAR_DATA;       /* rows of 16 option numbers: which options each selection can reach */
 extern u16 PlayerJumpStart[] FAR_DATA;
-extern char D_8008CF9C[] FAR_DATA;
-extern char *D_80071F60 FAR_DATA, *D_80071F18 FAR_DATA, *D_80071F5C FAR_DATA;
+extern char OptionsPageTitleFormat[] FAR_DATA;
+extern char *OptionsPageTitleText FAR_DATA, *D_80071F18 FAR_DATA, *OptionsHintText FAR_DATA;
 void SetGeomOffset(int x, int y);
 long RotTransPers(Ovl1SVec *v0, s32 *sxy, s32 *p, s32 *flag);
-extern s16 D_800974B4 FAR_DATA;
+extern s16 OptionSliderMax FAR_DATA;
 extern u8 LetterWidths[] FAR_DATA;        /* width of each letter model */
-extern u8 D_800966DC[] FAR_DATA, D_800966E0[] FAR_DATA, D_800966E4[] FAR_DATA;
-extern u8 D_800966E8 FAR_DATA, D_800966E9 FAR_DATA, D_800966EA FAR_DATA, D_800966EC FAR_DATA, D_800966ED FAR_DATA, D_800966EE FAR_DATA;
+extern u8 CursorBlinkColourA[] FAR_DATA, CursorBlinkColourB[] FAR_DATA, CursorColour[] FAR_DATA;
+extern u8 MenuTextColourR FAR_DATA, MenuTextColourG FAR_DATA, MenuTextColourB FAR_DATA, MenuSelTextColourR FAR_DATA, MenuSelTextColourG FAR_DATA, MenuSelTextColourB FAR_DATA;
 extern u16 FontWindowSwitchEnabled;
 void ApplyMatrixSV(void *m, void *in, void *out);
 typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
@@ -298,18 +298,18 @@ typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
     struct ModelEntry *model;    /* 0x34 */
 } Ovl1Obj;
 extern s32 WobblePhaseA FAR_DATA, WobblePhaseB FAR_DATA;
-extern u8 D_800963BC[] FAR_DATA, D_800963C4[] FAR_DATA, D_800963D4[] FAR_DATA, D_800963E8[] FAR_DATA, D_800963F0[] FAR_DATA, D_800963F8[] FAR_DATA;
-extern u32 D_80096418 FAR_DATA;
+extern u8 MenuList3EntriesA[] FAR_DATA, OptionsListDefault[] FAR_DATA, OptionsListAlt[] FAR_DATA, MenuList4Entries[] FAR_DATA, MenuList3EntriesB[] FAR_DATA, MenuList6Entries[] FAR_DATA;
+extern u32 CurrentMenuListTable FAR_DATA;
 extern u16 OptionsList FAR_DATA, D_80069D88;
 extern s32 EnabledItemCount FAR_DATA;         /* number of entries of ItemOrder */
 extern u16 OrbitAnglesA[2] FAR_DATA, OrbitAnglesB[2] FAR_DATA;     /* two orbit angles each (D_800966B6 / BA have no symbol of their own) */
 extern u8 D_80096468[] FAR_DATA, D_800966BC[] FAR_DATA, BackdropPrimA[] FAR_DATA, BackdropPrimB[] FAR_DATA;
-extern char D_8008CF0C[] FAR_DATA;
-extern char D_8008D618[] FAR_DATA;
+extern char CopyrightText[] FAR_DATA;
+extern char LogosSourceName[] FAR_DATA;
 int AllocVramRegionMode3(void *entry, int w, int h);
 extern u16 AnimatedPalette[] FAR_DATA;       /* 256 colour palette being animated */
-extern u16 D_800A80DA FAR_DATA, D_800A80DC FAR_DATA;
-extern char D_8008D640[] FAR_DATA;
+extern u16 AnimatedPaletteX FAR_DATA, AnimatedPaletteY FAR_DATA;
+extern char Plasma2SourceName[] FAR_DATA;
 typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping colour gradient to a palette */
     s32 n;                       /* 0x00: number of key colours (a power of two) */
     const u8 *keys;              /* 0x04: n key colours, 4 bytes each (r, g, b, unused) */
@@ -340,13 +340,13 @@ typedef struct Ovl1Spin {        /* data block of a spinning logo object (FileSl
     u8 *tex;                     /* 0x4C: texture record */
 } Ovl1Spin;
 typedef struct Ovl1List { u32 a, b, c; s32 count; } Ovl1List;
-extern u8 D_8009691C[] FAR_DATA, D_8008D630[] FAR_DATA, D_8008D638[] FAR_DATA;
+extern u8 LogoTextureRecords[] FAR_DATA, LogoBChunkName[] FAR_DATA, LogoGChunkName[] FAR_DATA;
 void *AllocSlotList(void);
 void FreeSlotList(void *list);
 extern u8 PlasmaEdgeColours[4] FAR_DATA;       /* plasma: edge midpoint colours: top, right, bottom, left */
-extern u8 D_800A80E4 FAR_DATA, PlasmaCornerA FAR_DATA, PlasmaCornerB FAR_DATA, PlasmaMidValue FAR_DATA;
-extern s32 D_800A80E8 FAR_DATA;
-extern u16 D_80096944 FAR_DATA;
+extern u8 PlasmaMidAverage FAR_DATA, PlasmaCornerA FAR_DATA, PlasmaCornerB FAR_DATA, PlasmaMidValue FAR_DATA;
+extern s32 PlasmaLastSize FAR_DATA;
+extern u16 PlasmaAverageEnabled FAR_DATA;
 void SetTextArea(int x, int y, int w, int h);
 
 void DrawCentredText(int x, char *s);

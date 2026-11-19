@@ -55,7 +55,7 @@ void PlayMovieAtTop(void *movie, int timeout)
 
     MarkVramRecord((Rect *)entry);
     if ((u16)AllocVramRegionMode3(entry, 0x140, 0x100) == 0) {
-        CORE_FAIL(D_8008D618, 0x183);
+        CORE_FAIL(LogosSourceName, 0x183);
     }
     src.x = ((Rect *)entry)->x;
     src.y = ((Rect *)entry)->y;
@@ -254,8 +254,8 @@ void RunLogoScene(void)
     FileSlot *a, *b;
     Ovl1Spin *oa, *ob;
 
-    SetupTextureSet(6, 10, (TexRecord *)D_8009691C);
-    LoadFrontEndAsset(&AssetTable[1], D_8008D630, D_8008D638);
+    SetupTextureSet(6, 10, (TexRecord *)LogoTextureRecords);
+    LoadFrontEndAsset(&AssetTable[1], LogoBChunkName, LogoGChunkName);
     list = (Ovl1List *)AllocSlotList();
     a = AllocFileSlot((FileCb)SpinningLogoState, -1);
     oa = (Ovl1Spin *)a->request;

@@ -903,10 +903,10 @@ def cell_codes(ctx):
     ctx.args[3] = rng.choice([0, 64, -64 & 0xFFFFFFFF, rng.getrandbits(10)])
     ctx.args[4] = rng.choice([0, 64, 3, rng.getrandbits(10)])
     ctx.args[5] = rng.getrandbits(32)
-    base = ctx.sym['D_8008EAC4']
+    base = ctx.sym['CellCodeTableA']
     for i in range(4):
         ctx.w32(base + 4 * i, rng.choice([-1 & 0xFFFFFFFF, 0, 8, 0x40, rng.getrandbits(7)]))
-    base = ctx.sym['D_8008EAD4']
+    base = ctx.sym['CellCodeTableB']
     for i in range(4):
         ctx.w32(base + 4 * i, rng.choice([-1 & 0xFFFFFFFF, 0, 8, 0x40, rng.getrandbits(7)]))
 
@@ -1020,7 +1020,7 @@ def spawn_obj(ctx):
         ctx.w16(tab + 32 * k + 0xE, rng.choice([0, 0x28, 0x29, 0x2A, 0x2B, 0x27, 5, rng.getrandbits(16)]))
         ctx.w16(tab + 32 * k + 0x12, rng.choice([0, 1, 0x7FFF, 0x8000, 100, rng.getrandbits(16)]))
     for i in range(64):
-        ctx.w8(ctx.sym['D_800D1300'] + i, rng.choice([0, 2, 4, 6, 8, 0xFE, rng.getrandbits(8)]))
+        ctx.w8(ctx.sym['CellDirectionCodes'] + i, rng.choice([0, 2, 4, 6, 8, 0xFE, rng.getrandbits(8)]))
     slot = ctx.hscratch(0x40)
     _rnd(ctx, slot, 0x40)
     req = ctx.hscratch(0x140)

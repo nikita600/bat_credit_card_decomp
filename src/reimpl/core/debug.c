@@ -27,7 +27,7 @@ extern u16 ConsoleWriteLine;           /* line being written */
 
 extern u16 ConsoleLastLine;           /* line written last */
 
-extern u16 D_80069F96;           /* number of console flushes */
+extern u16 ConsoleFlushCount;           /* number of console flushes */
 
 extern u32 DebugConsoleFlags;           /* bit 0 = console on, bit 1 = hook output on */
 
@@ -35,9 +35,9 @@ extern ConCharFn PrintCharHook;
 
 extern ConOutFn ConsoleOutputHook;
 
-extern HaltHookFn D_8006A130;
+extern HaltHookFn ConsoleHaltHook;
 
-extern PauseHookFn D_8006A134;
+extern PauseHookFn ConsolePauseHook;
 
 extern u32 FontStreamId;           /* font stream id */
 
@@ -45,7 +45,7 @@ extern u8 D_80069F98;
 
 extern s16 FontVramPosition[];         /* [0], [1]: position of the font in VRAM */
 
-extern char D_80024AEC[], D_80024B0C[];
+extern char InternalErrorText[], ProgramPausedText[];
 
 u32 DebugPutChar(u32 col, u32 ch);
 
@@ -59,8 +59,8 @@ void ResetDebugConsole(void)
 {
     s16 i;
 
-    D_8006A130 = 0;
-    D_8006A134 = 0;
+    ConsoleHaltHook = 0;
+    ConsolePauseHook = 0;
     ConsoleOutputHook = 0;
     for (i = 0; i < CON_LINES; i++) {
         ConsoleLines[i][0] = 0;
@@ -86,13 +86,13 @@ void SetDebugFlagWord(u32 a)
 // 0x8004D04C
 void SetHaltFunc(u32 a)
 {
-    D_8006A130 = (HaltHookFn)a;
+    ConsoleHaltHook = (HaltHookFn)a;
 }
 
 // 0x8004D058
 void SetPauseFunc(u32 a)
 {
-    D_8006A134 = (PauseHookFn)a;
+    ConsolePauseHook = (PauseHookFn)a;
 }
 
 /* Loads the debug font into VRAM (if the rectangle can be reserved) and opens a text stream for the console.
@@ -117,7 +117,7 @@ void SendConsoleLinesToHook(u32 count)
     u16 line = ConsoleLastLine;
     u32 n = count;               /* only the low 16 bits are tested, but all of them are counted down */
 
-    D_80069F96++;
+    ConsoleFlushCount++;
     while ((s16)n > 0) {
         ConsoleOutputHook(8, (u16)(n - 1), ConsoleLines[(s16)line]);
         line = (line - 1) & 0x3F;
@@ -222,10 +222,10 @@ void EmptyDebugFunc2(void)
 // 0x8004D44C
 void HaltProgram(void)
 {
-    DebugPrintf((u32)D_80024AEC);
-    if (D_8006A130) {
+    DebugPrintf((u32)InternalErrorText);
+    if (ConsoleHaltHook) {
         for (;;) {
-            D_8006A130();
+            ConsoleHaltHook();
         }
     }
 }
@@ -234,9 +234,9 @@ void HaltProgram(void)
 // 0x8004D49C
 void DebugPause(void)
 {
-    if (D_8006A134) {
-        DebugPrintf((u32)D_80024B0C);
-        D_8006A134();
+    if (ConsolePauseHook) {
+        DebugPrintf((u32)ProgramPausedText);
+        ConsolePauseHook();
     }
 }
 

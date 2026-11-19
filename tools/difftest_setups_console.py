@@ -11,8 +11,8 @@ def _flags(ctx):
 def _hooks(ctx):
     rng = ctx.rng
     ctx.w32(ctx.sym['ConsoleOutputHook'], rng.choice([0, ctx.cb('ConOutFn'), ctx.cb('ConOutFn')]))
-    ctx.w32(ctx.sym['D_8006A130'], rng.choice([0, ctx.cb('HaltHookFn')]))
-    ctx.w32(ctx.sym['D_8006A134'], rng.choice([0, ctx.cb('PauseHookFn')]))
+    ctx.w32(ctx.sym['ConsoleHaltHook'], rng.choice([0, ctx.cb('HaltHookFn')]))
+    ctx.w32(ctx.sym['ConsolePauseHook'], rng.choice([0, ctx.cb('PauseHookFn')]))
 
 
 def con_flush(ctx):
@@ -130,7 +130,7 @@ def place_wrap(ctx):
 def slot_table(ctx):
     rng = ctx.rng
     n = rng.choice([0, 1, 4, 8, 64, 0x10001, 0xFFFF, 0x8000])
-    ctx.w16(ctx.sym['D_8006A144'], n)
+    ctx.w16(ctx.sym['TextureSlotRows'], n)
     tbl = ctx.scratch(0x200)
     ctx.w32(ctx.sym['TextureSlotTable'], tbl)
     for i in range(0x100):

@@ -60,7 +60,7 @@ extern char WildcardPattern[] FAR_DATA;       /* "*" */
 
 extern char *TextStrings[] FAR_DATA;      /* texts: [0] is the save file name, the others are labels */
 extern char *EmptySlotText FAR_DATA;        /* text of an empty slot */
-extern char *D_80071E20 FAR_DATA;
+extern char *CardLabelText FAR_DATA;
 extern u32 CardHwEvent0 FAR_DATA, CardHwEvent1 FAR_DATA, CardHwEvent2 FAR_DATA, CardHwEvent3 FAR_DATA;   /* card hardware events */
 extern u32 CardSwEvent0 FAR_DATA, CardSwEvent1 FAR_DATA, CardSwEvent2 FAR_DATA, CardSwEvent3 FAR_DATA;   /* card software events */
 

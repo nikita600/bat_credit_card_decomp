@@ -53,8 +53,8 @@ void DrawScreenQuad(s32 x, s32 y, const TexRect *tex, u32 bright_, u32 scale_, c
 // 0x800CD558
 /* Screen space spiral effect around the centre (0xA0, 0x78) of the screen: for the point `v` (x, y halfwords; ignored outside -0x20
  * .. 0x160) six rings are stepped; each ring moves the point along the ray from the centre by a pseudo random distance
- * (angle table SineTable, phase D_800D25AA, index modulo 400) and draws a flare quad (DrawScreenQuad) with texture
- * D_800D25AC[ring] and a colour from the wave table. `bright` is the overall brightness. */
+ * (angle table SineTable, phase FlarePhaseTable, index modulo 400) and draws a flare quad (DrawScreenQuad) with texture
+ * FlareRingIndexTable[ring] and a colour from the wave table. `bright` is the overall brightness. */
 void DrawFlareSpiral(s16 *v, int bright)
 {
     s32 x = v[0];
@@ -77,7 +77,7 @@ void DrawFlareSpiral(s16 *v, int bright)
         return;
     }
     tex = (u8 *)GetTextureOffset(6);
-    s0 = (s16 *)(D_800D25AA);
+    s0 = (s16 *)(FlarePhaseTable);
     s5 = 0xA;
     for (k = 5;; k--) {
         a1 = s4 * 3 + fp * 2 + *s0;
@@ -98,7 +98,7 @@ void DrawFlareSpiral(s16 *v, int bright)
         col[1] = (SineTable[(a1 * 17 + *s0) & 0xFFF] >> 8) + 0x20;
         col[2] = (SineTable[(a1 * 29 + *s0) & 0xFFF] >> 8) + 0x20;
         if (a3 != 0) {
-            idx = *(s16 *)((u8 *)D_800D25AC + s5);
+            idx = *(s16 *)((u8 *)FlareRingIndexTable + s5);
             DrawScreenQuad((s16)v[0], (s16)v[1], (const TexRect *)(tex + idx * 16), bright & 0xFFFF, a3 & 0xFFFF, col);
         }
         s0 = (s16 *)((u8 *)s0 - 2);
@@ -200,20 +200,20 @@ u32 MuzzleFlashState(Fsm *f)
     diff = EffectModeBits[0] & 3;
     if (AreaVariant[0] == 2) {
         if (diff == 0) {
-            tbl = D_800D25E8;
+            tbl = ScreenQuadTableB;
             n = 1;
         } else if (diff == 1) {
-            tbl = D_800D2648;
+            tbl = ScreenQuadTableD;
             n = 1;
         } else {
             return 2;
         }
     } else {
         if (diff == 0) {
-            tbl = D_800D25B8;
+            tbl = ScreenQuadTableA;
             n = 6;
         } else if (diff == 2) {
-            tbl = D_800D2618;
+            tbl = ScreenQuadTableC;
             n = 2;
         } else {
             return 2;

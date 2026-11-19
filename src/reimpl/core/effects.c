@@ -14,7 +14,7 @@ int ApproxDistance2D(int dx, int dz);
 
 extern u32 RenderCameraPosition[], RenderCameraPositionZ[];               /* position of the player */
 
-extern u8 D_8007D228[], D_8007CF68[];
+extern u8 ModelListIds[], ModelListSlots[];
 
 extern u16 ModelGeneration, RunningEffectCount;
 
@@ -26,11 +26,11 @@ extern u32 RenderCameraPositionY[];                                    /* camera
 
 u16 GetPlayerWord(void);                                     /* overlay function, TODO: name */
 
-extern s16 D_8006A0AA;
+extern s16 CameraAngle;
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-extern u8 D_80062938[], LightColourTable[];
+extern u8 GlobalLightSettings[], LightColourTable[];
 
 /* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
 
@@ -65,7 +65,7 @@ void InitEffectTable(void)
     ModelGeneration = 0;
     RunningEffectCount = 0;
     ModelEntryPool = NULL;
-    InitIdList(ModelList, 0x260, 0xAF, D_8007D228, (void **)D_8007CF68, (IListInitFn)ClearModelListEntry);
+    InitIdList(ModelList, 0x260, 0xAF, ModelListIds, (void **)ModelListSlots, (IListInitFn)ClearModelListEntry);
 }
 
 // 0x800397C0
@@ -199,7 +199,7 @@ void DrawEffects(void)
             req.f48 = a0 | 0x40;
         }
         if ((h24 & 0x7FFF) != 0) {
-            req.data = BlendGlobalLights(D_80062938 + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
+            req.data = BlendGlobalLights(GlobalLightSettings + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
         } else if (a2 != NULL) {
             req.data = BlendGlobalLights(obj->lightCol[a2->b6], 0xC00);
         } else {
@@ -432,7 +432,7 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
 
 /* Draws the 0x38 points of a shape as a polygon list: packs the (x, y) and z halfwords of its 8 byte entries at
  * 0x38 into the two arrays at +0x508 and +0x5E8 and hands them to the renderer with a shift (halfword 0x3C of
- * the request) of -0xE8 when the angle to D_8006A0AA is within 0x400, else 0. */
+ * the request) of -0xE8 when the angle to CameraAngle is within 0x400, else 0. */
 // 0x8003A4F4
 void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 {
@@ -471,7 +471,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        d = (s16)GetAngleDifference(GetObjectFacingAngle(shape), D_8006A0AA);
+        d = (s16)GetAngleDifference(GetObjectFacingAngle(shape), CameraAngle);
         if ((d < 0 ? -d : d) < 0x400) {
             req->s3C = -0xE8;
         } else {

@@ -230,7 +230,7 @@ FileSlot *CreateLift(MapObj *L, int idx)
     o->speed = 0;
     o->f1C = 0;
     o->target = o->y;
-    LookupActorCell(0, (Actor *)o, D_8008EA44);
+    LookupActorCell(0, (Actor *)o, CreateLiftName);
     RegisterActorInCell2((Actor *)o, 0);
     o->f20 = 0;
     o->f22 = 0;
@@ -565,10 +565,10 @@ int PickRandomResultByRow(int row)
 }
 
 // 0x800AB384
-/* Halfword at 0 of the 32 byte record D_800D2B44[obj[0xDD]]. */
+/* Halfword at 0 of the 32 byte record VehicleRecordTable[obj[0xDD]]. */
 s16 GetObjectRecordHalfword(Vehicle *obj)
 {
-    return *(s16 *)((u8 *)D_800D2B44 + (obj->bDD << 5));
+    return *(s16 *)((u8 *)VehicleRecordTable + (obj->bDD << 5));
 }
 
 // 0x800AB3A4
@@ -583,7 +583,7 @@ void ClearSavedStartPosition(void)
 
 // 0x800AB3D0
 /* Places the player for the level `level` (0xFF and 0x12 do nothing; only 0, 0x10 and 0x11 place anything): uses the saved
- * position SavedStartPositionX.. when it is valid (or is forced by D_800D29B4 bit 4), else snaps the player to the middle of its
+ * position SavedStartPositionX.. when it is valid (or is forced by MarkedBitSet[3] bit 4), else snaps the player to the middle of its
  * map cell; the fixed spot of cell (0x40, 0x42) gets a special start; then creates the player object with CreateNewVehicle
  * and remembers its position, hands it to the slot list VisibleObjectList and, for levels 0 / 0x10 / 0x11, also creates the
  * object of CreateVehicleSpawner in the list HitTimerSlotList. */
@@ -610,7 +610,7 @@ void PlacePlayerForLevel(u32 level)
             have = 1;
         }
         q = GetObjectRecordAtPos(SavedStartPositionX, SavedStartPositionZ);
-        if ((D_800D29B4 & 0x10) || q == 0) {
+        if ((MarkedBitSet[3] & 0x10) || q == 0) {
             if ((u16)have == 1) {
                 snap = 1;
             } else {
@@ -796,7 +796,7 @@ u32 TurnObjectYaw(int kind, Vehicle *obj)
 }
 
 // 0x800ABA94
-/* Looks up the grid cell codes for the direction pair (a, b) in the tables D_8008EAC4 / D_8008EAD4 and stores the two
+/* Looks up the grid cell codes for the direction pair (a, b) in the tables CellCodeTableA / CellCodeTableB and stores the two
  * target cell numbers in the object (0x10C from t1, 0x110 from t2; -1 when the table entry is negative); then moves the
  * first valid one by 4 (down for the directions 0 and 3, up otherwise). */
 void StoreGridCellCodes(int a, int b, Vehicle *obj, int t1, int t2, int unused)
@@ -805,9 +805,9 @@ void StoreGridCellCodes(int a, int b, Vehicle *obj, int t1, int t2, int unused)
     int ib = ((u8)b) >> 1;
     s32 v;
 
-    v = D_8008EAC4[ib];
+    v = CellCodeTableA[ib];
     obj->w10C = v < 0 ? -1 : t1 + v;
-    v = D_8008EAD4[ib];
+    v = CellCodeTableB[ib];
     obj->w110 = v < 0 ? -1 : t2 + v;
     if (ia == 0 || ia == 3) {
         if (obj->w10C == -1) {
@@ -825,10 +825,10 @@ void StoreGridCellCodes(int a, int b, Vehicle *obj, int t1, int t2, int unused)
 }
 
 // 0x800ABBBC
-/* Returns the byte D_800D28FA. */
+/* Returns the byte Var(0x5A). */
 u8 GetLevelVariantByte(void)
 {
-    return D_800D28FA;
+    return GlobalByteTable[0x5A];
 }
 
 // 0x800ABBCC
@@ -1074,7 +1074,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         o->z = (u32)P->z;
         a3 = (GetRandomNumber() & 0xFF) >= 0x81;
         if (ang == 8) {
-            a2 = ((s8 *)D_800D1300)[rnd * 4 + att];
+            a2 = ((s8 *)CellDirectionCodes)[rnd * 4 + att];
         } else {
             a2 = ang;
             ang = 8;
@@ -1172,7 +1172,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         o->b10B = 0;
         o->f120 = 0;
         o->f28 = -1;
-        LookupActorCell(0, (Actor *)o, D_8008EAE4);
+        LookupActorCell(0, (Actor *)o, CreateNewVehicleName);
         RegisterActorInCell2((Actor *)o, 0xB);
         ComputeVehicleSidePoints(o, o);
         rec1 = GetObjectRecordAtPos((u32)o->x, (u32)o->z);
@@ -1661,11 +1661,11 @@ int TestCellDirectionBit(int cell, int dir)
 }
 
 // 0x800AD978
-/* Looks through the four direction codes in row `row` of the table D_800D1300 (4 bytes per row) and returns the first
+/* Looks through the four direction codes in row `row` of the table CellDirectionCodes (4 bytes per row) and returns the first
  * one that TestCellDirectionBit accepts for the map cell `cell`; 0 when none does. */
 u8 FindOpenDirectionCode(int cell, int row)
 {
-    u8 *codes = D_800D1300 + ((u8)row << 2);
+    u8 *codes = CellDirectionCodes + ((u8)row << 2);
     u8 i = 0;
     u8 code;
 
@@ -3807,7 +3807,7 @@ int VehicleSlotState(FileSlot *slot)
         break;
     case 0x21:
         UpdateObjectLoopSound(v);
-        D_800D29B0 = D_800D29B0 & -5;
+        MarkedBitSet[2] = MarkedBitSet[2] & -5;
         if ((GetRandomNumber() & 0x1F) == 0) {
             int t = GetRandomNumber() & 3;
 
@@ -3842,7 +3842,7 @@ int VehicleSlotState(FileSlot *slot)
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) != 2) {
             FireTriggerPair((u32)slot, 4, 0, tile, act->tile, act->map);
         } else {
-            D_800D29B0 = D_800D29B0 | 4;
+            MarkedBitSet[2] = MarkedBitSet[2] | 4;
             return (s16)PlayerObjectSlotState(slot);
         }
         break;
@@ -3901,14 +3901,14 @@ int VehicleSlotState(FileSlot *slot)
 }
 
 // 0x800B26A0
-/* Loads the sub file D_8008EC94 of the file AssetTable[0] (size at least 0x280) into a fresh block and copies its 0x280
+/* Loads the sub file VcfgChunkName of the file AssetTable[0] (size at least 0x280) into a fresh block and copies its 0x280
  * bytes to VehicleKindRecords; fatal errors for a missing or small sub file, a failed allocation and a failed setup. */
 void VehicleHandler(void)
 {
     s32 size;
     u8 *buf;
 
-    size = GetSubFileSize((u32)AssetTable, D_8008EC94);
+    size = GetSubFileSize((u32)AssetTable, VcfgChunkName);
     if (size == 0) {
         CORE_FAIL(VehicleSourceName, 0x2291);
     }
@@ -3919,7 +3919,7 @@ void VehicleHandler(void)
     if (buf == 0) {
         CORE_FAIL(VehicleSourceName, 0x2295);
     }
-    if (LoadSubFile(AssetTable, buf, D_8008EC94) != 0) {
+    if (LoadSubFile(AssetTable, buf, VcfgChunkName) != 0) {
         CORE_FAIL(VehicleSourceName, 0x2298);
     }
     CopyBytes(VehicleKindRecords, buf, 0x280);

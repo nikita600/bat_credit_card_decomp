@@ -41,7 +41,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
         return;
     }
     if (SavedOrderingTable != 0) {
-        CORE_FAIL(D_8008F518, 0x2C6);
+        CORE_FAIL(BatcompPictureSourceName, 0x2C6);
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable += (u16)depth << 7;
@@ -267,15 +267,15 @@ void DrawInfoCoordinateLines(void)
         char buf[0x40];
 
         DrawModelAsPicture(0x9F, 0, s0, 2);
-        sprintf(buf, D_8008F624, D_80071EA8);
+        sprintf(buf, HintTriangleFormat, HintTriangleLabel);
         s1 = s0 + 0xC2;
         DrawText(1, 0xAA, s1, buf);
-        sprintf(buf, D_8008F62C, D_80071EAC);
+        sprintf(buf, HintCircleFormat, HintCircleLabel);
         DrawText(1, 0xDC, s1, buf);
-        sprintf(buf, D_8008F634, D_80071EB0);
+        sprintf(buf, HintSquareFormat, HintSquareLabel);
         s0 = s0 + 0xCC;
         DrawText(1, 0xAA, s0, buf);
-        sprintf(buf, D_8008F63C, D_80071EB4);
+        sprintf(buf, HintCrossFormat, HintCrossLabel);
         DrawText(1, 0xDC, s0, buf);
     }
 }
@@ -291,12 +291,12 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
     if (t == 0x1A || (t - 0x1D) < 2) {
         u32 *cells = Overlay5FunctionTable->f0C();
 
-        id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)D_800D1D1E, cells);
+        id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)PictureMapRect, cells);
         c->sel = id;
         if ((s16)id != 0xFF) {
             u32 w = GetLevelDataWord(id);
 
-            DrawText(0xFF, D_800D1D16, D_800D1D18, (const void *)w);
+            DrawText(0xFF, PictureTextX, PictureTextY, (const void *)w);
         }
     } else {
         s16 rect[4];

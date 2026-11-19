@@ -19,13 +19,13 @@ typedef struct VoiceSlot {
 
 extern VoiceSlot VoiceSlots[];   /* VOICES entries */
 
-extern SpuReverbAttr D_80082888[];            /* the reverb settings last applied (outside gp range: use [0]) */
+extern SpuReverbAttr LastReverbAttr[];            /* the reverb settings last applied (outside gp range: use [0]) */
 
 extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
 
 extern u16 NextGeneration[];         /* next generation number */
 
-extern char D_800829C8[];        /* SPU memory management table */
+extern char SpuMallocTable[];        /* SPU memory management table */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {
@@ -353,7 +353,7 @@ int SetVoiceReverb(int handle, int flag)
 // 0x8003F728
 void ApplyReverbSettings(const SpuReverbAttr *cfg)
 {
-    SpuReverbAttr *attr = &D_80082888[0];
+    SpuReverbAttr *attr = &LastReverbAttr[0];
 
     if (cfg->mode != attr->mode) {
         attr->mode = cfg->mode;
@@ -464,7 +464,7 @@ void StartSpu(void)
     FreeAllVoices();
     SpuInit();
     SpuStart();
-    SpuInitMalloc(0x10, D_800829C8);
+    SpuInitMalloc(0x10, SpuMallocTable);
     SpuSetTransferMode(0);
 
     common.mask = 0x3C3;

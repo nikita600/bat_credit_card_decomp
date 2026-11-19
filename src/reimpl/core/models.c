@@ -22,13 +22,13 @@
 /* The entry of model number `n`. */
 #define MODEL(n) (ModelEntryTable[0][ModelList[0].slots[(u16)(n)]])
 
-extern u32 D_8007C718[], ModelFileA[], ModelFileB[];     /* [0]: level number of the models, two model files (outside gp range) */
+extern u32 LevelModelGeneration[], ModelFileA[], ModelFileB[];     /* [0]: level number of the models, two model files (outside gp range) */
 
 extern u8 ModelSelectorA[], ModelSelectorB[];                    /* sub-file selectors of the two model files */
 
-extern u8 D_80062938[];                                  /* [0..2]: three limits, see LoadMcdModels */
+extern u8 GlobalLightSettings[];                                  /* [0..2]: three limits, see LoadMcdModels */
 
-extern u16 D_80062948[];
+extern u16 StartVariantOffsetZ[];
 
 extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPositionZ[];     /* camera position */
 
@@ -272,28 +272,28 @@ void *LoadModelsSubFile(int file, const u8 *sub)
     return buffer;
 }
 
-/* Loads the two model files of the scene and sets the three limits (D_80062938..A) to 0x3C/0x3C/0xC8; only a mode
+/* Loads the two model files of the scene and sets the three limits (GlobalLightSettings..A) to 0x3C/0x3C/0xC8; only a mode
  * other than 0, 0x10 and 0x11 in the area variant 1 uses 0x1E/0xA0/0xA. Then empties the actor table. */
 // 0x8003B1C0
 void LoadMcdModels(u32 mode)
 {
-    D_8007C718[0] = (u16)NextModelGeneration();
+    LevelModelGeneration[0] = (u16)NextModelGeneration();
     ModelFileA[0] = (u32)LoadModelsSubFile(TextureFileId[0], ModelSelectorA);
     ModelFileB[0] = (u32)LoadModelsSubFile(TextureFileId[0], ModelSelectorB);
     if ((u16)mode != 0 && (u16)(mode - 0x10) >= 2 && AreaVariant[0] == 1) {
-        D_80062938[0] = 0x1E;
-        D_80062938[1] = 0xA0;
-        D_80062938[2] = 0xA;
+        GlobalLightSettings[0] = 0x1E;
+        GlobalLightSettings[1] = 0xA0;
+        GlobalLightSettings[2] = 0xA;
     } else {
-        D_80062938[0] = 0x3C;
-        D_80062938[1] = 0x3C;
-        D_80062938[2] = 0xC8;
+        GlobalLightSettings[0] = 0x3C;
+        GlobalLightSettings[1] = 0x3C;
+        GlobalLightSettings[2] = 0xC8;
     }
     EmptyActorsFunc();
 }
 
 /* Releases the model files of the scene; mode 0xFE also releases all 0x260 models, any other mode except 0xFF the
- * models of the level D_8007C718. 0xFF does nothing. */
+ * models of the level LevelModelGeneration. 0xFF does nothing. */
 // 0x8003B2AC
 void ReleaseSceneModels(u32 mode)
 {
@@ -315,7 +315,7 @@ void ReleaseSceneModels(u32 mode)
             ReleaseModel((u16)i);
         }
     } else {
-        ReleaseModelsFromGeneration(*(u16 *)D_8007C718);
+        ReleaseModelsFromGeneration(*(u16 *)LevelModelGeneration);
     }
     EmptyActorsFunc();
 }
@@ -390,7 +390,7 @@ void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 ar
     if ((u16)kind == 5) {
         v[0] = 0;
         v[1] = 0;
-        v[2] = D_80062948[GetStartVariant()];
+        v[2] = StartVariantOffsetZ[GetStartVariant()];
         RotateVectorByAngles(&obj->f10, v, v);
         rec->sub[0] += v[0];
         rec->sub[1] += v[1];

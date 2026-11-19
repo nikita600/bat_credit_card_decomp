@@ -14,15 +14,15 @@ extern u32 HeapParams[];         /* 6 words */
 
 extern const u32 DefaultHeapParams[];   /* 6 words, see SetDefaultHeapParams */
 
-extern char D_80024D0C[], D_80024D24[], D_80024D3C[], D_80024D58[];
+extern char FreeLargestFormat[], UsedLargestFormat[], FreeLargestLineFormat[], UsedLargestLineFormat[];
 
 extern u16 MemorySerial;
 
 extern MemBlk *HeapCursor;
 
-extern char D_80024C94[], D_80024CB8[], D_80024CD4[], D_80024CE4[], D_80024CF8[], D_80069FE8[];
+extern char TrappedMemorySizeFormat[], NoMemoryForBlockFormat[], HeapDumpSeparator[], HeapFreeBlockFormat[], HeapUsedBlockFormat[], D_80069FE8[];
 
-extern u32 D_80069FEC, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
+extern u32 CdLoadSector, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u16 MemoryDebugFlags;
 
@@ -137,7 +137,7 @@ void *AllocMemory(u32 size)
 
     if (!(MemoryMinSize < len && len < MemoryMaxSize) || len == MemoryExcludedSize) {
         if (MemoryDebugFlags & 0x10) {
-            printf(D_80024C94, size, len);
+            printf(TrappedMemorySizeFormat, size, len);
         }
         return 0;
     }
@@ -167,9 +167,9 @@ void *AllocMemory(u32 size)
         if (blk == HeapCursor) {
             if (MemoryDebugFlags & 8) {
                 if (MemoryDebugFlags & 0x10) {
-                    printf(D_80024CB8, size);
+                    printf(NoMemoryForBlockFormat, size);
                 } else {
-                    DebugPrintf((u32)D_80024CB8, size);
+                    DebugPrintf((u32)NoMemoryForBlockFormat, size);
                 }
                 if (MemoryDebugFlags & 0x20) {
                     DumpHeap();
@@ -254,11 +254,11 @@ void DumpHeap(void)
     if (!(MemoryDebugFlags & 0x10)) {
         return;
     }
-    printf(D_80024CD4);
+    printf(HeapDumpSeparator);
     col = 0;
     blk = &HeapSentinel;
     do {
-        printf((blk->flags & 1) ? D_80024CE4 : D_80024CF8, blk->age, blk, blk->flags & ~1);
+        printf((blk->flags & 1) ? HeapFreeBlockFormat : HeapUsedBlockFormat, blk->age, blk, blk->flags & ~1);
         col++;
         if (col >= 3) {
             col = 0;
@@ -303,8 +303,8 @@ void ShowMemoryInfo(void)
     int freeMax, usedMax, freeCount, usedCount;
 
     GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
-    DebugPrintf((u32)D_80024D0C, freeCount, freeMax);
-    DebugPrintf((u32)D_80024D24, usedCount, usedMax);
+    DebugPrintf((u32)FreeLargestFormat, freeCount, freeMax);
+    DebugPrintf((u32)UsedLargestFormat, usedCount, usedMax);
 }
 
 // 0x8004F7F8
@@ -313,8 +313,8 @@ void PrintMemoryStats(void)
     int freeMax, usedMax, freeCount, usedCount;
 
     GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
-    printf(D_80024D3C, freeCount, freeMax);
-    printf(D_80024D58, usedCount, usedMax);
+    printf(FreeLargestLineFormat, freeCount, freeMax);
+    printf(UsedLargestLineFormat, usedCount, usedMax);
 }
 
 // 0x8004F854

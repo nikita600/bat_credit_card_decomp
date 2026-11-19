@@ -380,7 +380,7 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
             if (rec->state == 0) {
                 s1 = colA;
                 rec->state = 1;
-                rec->f08 = D_800D28A1[0];
+                rec->f08 = GlobalByteTable[VAR_RANDOM1];
             } else {
                 rec->state = 0;
                 s1 = colB;
@@ -411,7 +411,7 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
             }
             if (rec->state == 0) {
                 s1 = colA;
-                v = D_800D28A1[0];
+                v = GlobalByteTable[VAR_RANDOM1];
                 rec->state = 1;
             } else {
                 s1 = colB;
@@ -553,14 +553,14 @@ void UpdateMapLights(void)
 
 // 0x800B5E50
 /* Steps the 24 global light records GlobalLightRecords into the colour table LightColourTable, sets LastBlendAmount to 0x4000 and derives the
- * two light state bytes D_800D28FB / D_800D28FA (0 = off, 1, 2) from the record flags D_800D1489 / D_800D14D9 and
- * D_800D149D / D_800D14ED. */
+ * two light state bytes Var(0x5B) / Var(0x5A) (0 = off, 1, 2) from the record flags LightSlotAEnabled / LightSlotAAlt and
+ * LightSlotBEnabled / LightSlotBAlt. */
 void UpdateGlobalLights(void)
 {
     StepLightRecords(GlobalLightRecords, LightColourTable, 0x18);
     LastBlendAmount = 0x4000;
-    D_800D28FB = D_800D1489 ? (D_800D14D9 ? 1 : 2) : 0;
-    D_800D28FA = D_800D149D ? (D_800D14ED ? 1 : 2) : 0;
+    GlobalByteTable[0x5B] = LightSlotAEnabled ? (LightSlotAAlt ? 1 : 2) : 0;
+    GlobalByteTable[0x5A] = LightSlotBEnabled ? (LightSlotBAlt ? 1 : 2) : 0;
 }
 
 // 0x800B5EFC

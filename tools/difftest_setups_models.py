@@ -49,7 +49,7 @@ def release(ctx):
     ctx.args[0] = rng.choice([0xFF, 0xFE, 0, 1, 0x12, 0x100FE, 0x100FF, rng.getrandbits(16), rng.getrandbits(32)])
     for s in ('ModelFileA', 'ModelFileB'):
         ctx.w32(ctx.sym[s], rng.choice([0, 0, ctx.hscratch(16)]))
-    ctx.w32(ctx.sym['D_8007C718'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['LevelModelGeneration'], rng.getrandbits(32))
 
 
 def entry_arg(ctx):

@@ -97,13 +97,13 @@ void PollCardPorts(int second)
 /* Set up the front end backdrop: copy the sprite positions, fill the two background blits (BackdropBlitRequest request) and build the two full screen POLY_FT4 quads (320 x 240) at BackdropPrimA / BackdropPrimB. */
 void SetupFrontEndBackdrop(void)
 {
-    PolyFT4 *a = (PolyFT4 *)(D_80096990 - 8);       /* 0x80096988 */
-    PolyFT4 *b = (PolyFT4 *)(D_80096990 + 0x28);    /* 0x800969B8 */
+    PolyFT4 *a = (PolyFT4 *)(BackdropPrimPair - 8);       /* 0x80096988 */
+    PolyFT4 *b = (PolyFT4 *)(BackdropPrimPair + 0x28);    /* 0x800969B8 */
 
-    D_800965C8 = RD16(FrontEndImage2, 0);
-    D_800965CA = RD16(FrontEndImage2, 2);
-    D_800965DC = RD16(FrontEndImage3, 0);
-    D_800965DE = RD16(FrontEndImage3, 2);
+    FrontEndImage2W = RD16(FrontEndImage2, 0);
+    FrontEndImage2H = RD16(FrontEndImage2, 2);
+    FrontEndImage3W = RD16(FrontEndImage3, 0);
+    FrontEndImage3H = RD16(FrontEndImage3, 2);
     BuildGradientPalette(BackdropPaletteA);
     BuildGradientPalette(BackdropPaletteB);
     SetupPlasmaEffect(0, 0);
@@ -236,31 +236,31 @@ void InitFrontEnd(void)
     PaletteCacheRows = 0;
     InitDoubleBuffer();
     ShutdownSoundSystem();
-    SetupSfx(1, D_8008CEA4, 3);
+    SetupSfx(1, FrontEndSfxTag, 3);
     SetSoundVolume(0x1000);
     GameStateU = 3;
     FrontendModelGeneration = NextModelGeneration();
-    D_80096EE8 = NextMessageSerial();
+    FrontEndMessageGen = NextMessageSerial();
     if (LoadScreenMessages(0x30, &AssetTable[1], 0x45) != 0) {
         CORE_FAIL(FrontendSourceName, 0x74A);
     }
-    SetupTextureSet(7, 0x1F4, (TexRecord *)D_80096614);
-    LoadFrontEndAsset(&AssetTable[0], D_8008CEAC, D_8008CEB4);
+    SetupTextureSet(7, 0x1F4, (TexRecord *)TexSetRecords7);
+    LoadFrontEndAsset(&AssetTable[0], FrontEndAscbName, FrontEndAsctName);
     tex = (TexRect *)GetTextureOffset(7);
     SetFontWindow(0, (u8 *)tex, 0, 0x21);
     SetFontWindow(1, (u8 *)(tex + 0xD6), 0, 0x21);
     SetTextOption((u32)DrawTexturedSpritePlain);
     DrawTitleTextTwice();
     SetCurrentFontWindowIfAllowed(0);
-    SetupTextureSet(8, 0x200, (TexRecord *)D_80096634);
-    SetupTextureSet(6, 0x100, (TexRecord *)D_80096674);
-    SetupTextureSet(1, 0x100, (TexRecord *)D_80096694);
-    LoadFrontEndAsset(&AssetTable[1], D_8008CEBC, D_8008CEBC);
-    LoadModelsSubFile(1, D_8008CEC4);
+    SetupTextureSet(8, 0x200, (TexRecord *)TexSetRecords8);
+    SetupTextureSet(6, 0x100, (TexRecord *)TexSetRecords6);
+    SetupTextureSet(1, 0x100, (TexRecord *)TexSetRecords1);
+    LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
+    LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
     DeviceOps = (DevOps *)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, 0x80017000);
     DeviceOps->init();
-    InitPadPorts(D_8008DF20);
+    InitPadPorts(PadInitTable);
     EnableStickAsDpad();
     OrbitSpritesShown = 1;
     OrbitSpritesHidden = 0;
@@ -287,7 +287,7 @@ void ShutdownFrontEnd(void)
     ShutdownSoundSystem();
     UnloadAsset(&AssetTable[0]);
     UnloadAsset(&AssetTable[1]);
-    FreeMessageSlotsFromGeneration(D_80096EE8);
+    FreeMessageSlotsFromGeneration(FrontEndMessageGen);
     UnloadFrontEndImages();
     FreeAllPooledSlots();
     FreeAgedBlocks(FrontendBlockMark);
@@ -341,7 +341,7 @@ void RunFrontEnd(void)
         if ((u16)DisabledDebugHook() != 0) {
             VSync(0x1E);
         }
-        D_80096EEC = 0x78;
+        MenuTextY = 0x78;
         UpdateFrontEnd();
         GetRandomNumber();
     } while (CurrentScreen != 0xE);
@@ -356,8 +356,8 @@ void UpdateScreenDispatcher(void)
     if (PadHeldState[0] == 0xFFFF) {
         if ((s16)IdleTimer >= 0x385) {
             IdleTimer = 0;
-            D_80069D80++;
-            CurrentScreen = ((D_80069D80 & 7) == 3 || (D_80069D80 & 7) == 7) ? 1 : 7;
+            StartScreenToggleCounter++;
+            CurrentScreen = ((StartScreenToggleCounter & 7) == 3 || (StartScreenToggleCounter & 7) == 7) ? 1 : 7;
         }
     } else {
         IdleTimer = 0;
@@ -473,34 +473,34 @@ void DrawFrontEndBackdrop(void)
         DrawSprite3D(&out, posB, D_80096468, tex + 0xF, D_800966BC, 0x3000, 0);
         out->code |= 2;
     }
-    DrawText(0xFF, 0x40, 0xDA, D_8008CF0C);
+    DrawText(0xFF, 0x40, 0xDA, CopyrightText);
     DrawFlatSprite(&out, 0x62, 0x1E, tex + 0x11, WhiteRgb, (s16)OrbitSpriteDepth);
 }
 
 // 0x8008F244
 /* Per frame update of the front end: advance the two wobble phases (WobblePhaseB += 0x30, WobblePhaseA += 0x40) and derive the light point
- * D_80096ED8 / DA / DC from the sine table, then run the screen selected by CurrentScreen: 0 = start screen (enters the language / card
+ * LightPointX / DA / DC from the sine table, then run the screen selected by CurrentScreen: 0 = start screen (enters the language / card
  * list, depending on EnabledItemCount and D_80069D88), 2 / 3 / 9 / 10 / 12 = menu lists (UpdateMenuListScreens with their tables), 4 = scroll
  * animation, 11 = carousel, 13 = card status, 8 = backdrop only, 14 = nothing, others = leave (DrawTitleTextTwice, state 0xE).
  * Fatal error for a state >= 0x10. */
 void UpdateFrontEnd(void)
 {
     WobblePhaseB += 0x30;
-    D_80096EDA = ((s16)SineTable[WobblePhaseB & 0xFFF] >> 5) + 0x80;
+    LightPointY = ((s16)SineTable[WobblePhaseB & 0xFFF] >> 5) + 0x80;
     WobblePhaseA += 0x40;
-    D_80096EDC = OrbitSpriteDepth - 0x8C;
-    D_80096ED8 = (s16)SineTable[WobblePhaseA & 0xFFF] >> 4;
+    LightPointZ = OrbitSpriteDepth - 0x8C;
+    LightPointX = (s16)SineTable[WobblePhaseA & 0xFFF] >> 4;
     switch (CurrentScreen) {
     case 0:
         BackdropVisible = 1;
         if (EnabledItemCount < 2) {
             OptionsList = 6;
-            D_80096418 = (u32)D_800963D4;
+            CurrentMenuListTable = (u32)OptionsListAlt;
             CurrentScreen = 0xD;
             D_80069D88 = 1;
         } else {
             OptionsList = 7;
-            D_80096418 = (u32)D_800963C4;
+            CurrentMenuListTable = (u32)OptionsListDefault;
             BuildScreenMenu(D_80069D88 != 0 ? 2 : 0xB);
             CarouselIndex = 0;
             D_80069D88 = 1;
@@ -508,11 +508,11 @@ void UpdateFrontEnd(void)
         break;
     case 2:
         BackdropVisible = 1;
-        UpdateMenuListScreens((u32)D_800963BC, 3, 1);
+        UpdateMenuListScreens((u32)MenuList3EntriesA, 3, 1);
         break;
     case 3:
         BackdropVisible = 1;
-        UpdateMenuListScreens(D_80096418, OptionsList, 1);
+        UpdateMenuListScreens(CurrentMenuListTable, OptionsList, 1);
         break;
     case 4:
         BackdropVisible = 1;
@@ -524,11 +524,11 @@ void UpdateFrontEnd(void)
         EnterScreen();
         break;
     case 9:
-        UpdateMenuListScreens((u32)D_800963E8, 4, 1);
+        UpdateMenuListScreens((u32)MenuList4Entries, 4, 1);
         break;
     case 10:
         BackdropActive = 1;
-        UpdateMenuListScreens((u32)D_800963F0, 3, 1);
+        UpdateMenuListScreens((u32)MenuList3EntriesB, 3, 1);
         break;
     case 11:
         BackdropVisible = 1;
@@ -537,7 +537,7 @@ void UpdateFrontEnd(void)
         EnterScreen();
         break;
     case 12:
-        UpdateMenuListScreens((u32)D_800963F8, 6, 1);
+        UpdateMenuListScreens((u32)MenuList6Entries, 6, 1);
         break;
     case 13:
         CardStatusScreen();
@@ -800,7 +800,7 @@ int AdjustValueWithButtons(u16 *value, int step, int max)
 /* Settings screen (options list OptionsList entries): move the selection (MoveMenuSelection), in the adjust state 5 change the value of
  * the selected entry with the direction buttons (0 = music volume, 1 = sound volume, 3 = a 0..0xFF value; each step plays / stores
  * through the sound functions and sets a changed bit in OptionsChangedBits); a select button then acts on the entry: 0 / 1 / 3 open or
- * confirm the value (state 4 / 7 with the text of the entry and the start value for the slider D_800974B4 / B6), 2 = back to
+ * confirm the value (state 4 / 7 with the text of the entry and the start value for the slider OptionSliderMax / B6), 2 = back to
  * the main options (OpenSubMenu(4)), 4 = run the movie (credits) with the screen rebuilt afterwards, 5 = leave, others = back;
  * the back button always leaves to the previous screen. */
 void SettingsScreen(void)
@@ -847,27 +847,27 @@ void SettingsScreen(void)
                 if (ScreenState == 5) {
                     ScreenState = 4;
                     if (CurrentMenuEntry == 1) {
-                        PendingText = D_80071E8C;
+                        PendingText = OptionEntry1Text;
                     } else if (CurrentMenuEntry == 0) {
-                        PendingText = D_80071E88;
+                        PendingText = OptionEntry0Text;
                     } else if (CurrentMenuEntry == 3) {
-                        PendingText = D_80071E94;
+                        PendingText = OptionEntry3Text;
                     } else {
                         break;
                     }
                     PlaySoundFlat(0x56);
                 } else {
                     ScreenState = 7;
-                    PendingText = D_80096570;
+                    PendingText = OptionConfirmText;
                     if (CurrentMenuEntry == 1) {
                         OptionSliderValue = GetMasterVolumeSetting();
-                        D_800974B4 = 0x1000;
+                        OptionSliderMax = 0x1000;
                     } else if (CurrentMenuEntry == 0) {
                         OptionSliderValue = GetMusicVolume();
-                        D_800974B4 = 0x1000;
+                        OptionSliderMax = 0x1000;
                     } else if (CurrentMenuEntry == 3) {
                         OptionSliderValue = GetColourScale();
-                        D_800974B4 = 0xFF;
+                        OptionSliderMax = 0xFF;
                     } else {
                         break;
                     }
@@ -883,7 +883,7 @@ void SettingsScreen(void)
                 UnloadFrontEndImages();
                 MergeFreeBlocks();
                 ShowMemoryInfo();
-                PlayMovieAtTop(D_800968D4, 0);
+                PlayMovieAtTop(TopMovieDesc, 0);
                 SetDispMask(0);
                 DrawSync(0);
                 ClearOrderingTables();
@@ -967,20 +967,20 @@ void UpdateDebugCursor(void)
     if ((PadPorts[1].maskB[BTN_L2] & PadPorts[1].prev) == 0) {
         u16 old = ScrollStepAcceleration;
         ScrollMinPosition += old;
-        D_800966D2++;
-        if ((D_800966D2 & 0xF) == 0xF) {
+        ScrollBlinkCounter++;
+        if ((ScrollBlinkCounter & 0xF) == 0xF) {
             ScrollStepAcceleration = old * 2;
         }
     } else if ((PadPorts[1].maskB[BTN_L1] & PadPorts[1].prev) == 0) {
         u16 old = ScrollStepAcceleration;
         ScrollMinPosition -= old;
-        D_800966D2++;
-        if ((D_800966D2 & 0xF) == 0xF) {
+        ScrollBlinkCounter++;
+        if ((ScrollBlinkCounter & 0xF) == 0xF) {
             ScrollStepAcceleration = old * 2;
         }
     } else {
         ScrollStepAcceleration = 1;
-        D_800966D2 = 0;
+        ScrollBlinkCounter = 0;
     }
 }
 
@@ -1022,7 +1022,7 @@ void DrawDebugCursor(void)
     SetLineG3(p);
     p->y2 = y;
     OVL1_PRIM_LINK_AT(p, 0);
-    sprintf(buf, D_8008CF90, (s16)x, (s16)y, (s16)ScrollMinPosition);
+    sprintf(buf, ScrollDebugFormat, (s16)x, (s16)y, (s16)ScrollMinPosition);
     DrawText(1, 0x10, 0x10, buf);
 }
 
@@ -1077,16 +1077,16 @@ void OptionsScreen(void)
     }
     DpadDirection = DecodeDpadDirection();
     if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
-        D_80096EE5 = SelectedEntry - 1;
-        if ((s8)D_80096EE5 < 0) {
-            D_80096EE5 = 5;
+        PrevEntryIndex = SelectedEntry - 1;
+        if ((s8)PrevEntryIndex < 0) {
+            PrevEntryIndex = 5;
         }
         PlaySoundFlat(0x56);
         MenuCursorState = 3;
     } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
-        D_80096EE5 = SelectedEntry + 1;
-        if ((s8)D_80096EE5 == 6) {
-            D_80096EE5 = 0;
+        PrevEntryIndex = SelectedEntry + 1;
+        if ((s8)PrevEntryIndex == 6) {
+            PrevEntryIndex = 0;
         }
         PlaySoundFlat(0x56);
         MenuCursorState = 3;
@@ -1219,7 +1219,7 @@ void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
 }
 
 // 0x80090F70
-/* Draw the options screen: the page title "<n>" (D_8008CF9C with the page SelectedEntry + 1) with its frame at the top, then the 12 option
+/* Draw the options screen: the page title "<n>" (OptionsPageTitleFormat with the page SelectedEntry + 1) with its frame at the top, then the 12 option
  * boxes (records OptionBoxRecords): the text of every option (picked by the d-pad direction DpadDirection and the page from the tables
  * MenuTextIdRows / ButtonLayoutTable) is placed between the start and end point of its record, scaled by `progress` (ONE = at the end), aligned
  * by the record's mode, framed (DrawMenuShade, highlighted for the current option) and printed; with `draw` set the leader line to
@@ -1251,7 +1251,7 @@ void DrawOptionsScreen(int draw, int progress)
     SetGeomOffset(0xA0, 0x8C);
     SetRotMatrix(&mat);
     SetTransMatrix(&mat);
-    sprintf(buf, D_8008CF9C, D_80071F60, (s8)SelectedEntry + 1);
+    sprintf(buf, OptionsPageTitleFormat, OptionsPageTitleText, (s8)SelectedEntry + 1);
     MeasureText(0xFF, buf, &rect);
     rect.x = rect.x + 0x88;
     rect.y = rect.y + 0x1E - (((s16)progress * 15 * 2 + 0xA) >> 12);
@@ -1303,7 +1303,7 @@ void DrawOptionsScreen(int draw, int progress)
             DrawLeaderLine((const u16 *)&rect, (s16)sxy, (s16)(sxy >> 16), rec->mode);
         }
     }
-    DrawText(1, 0x24, 0xD4, D_80071F5C);
+    DrawText(1, 0x24, 0xD4, OptionsHintText);
     SetGeomOffset(0xA0, 0x78);
     PopMatrix();
 }
@@ -1371,7 +1371,7 @@ void UpdateScrollAnimation(void)
         if ((s16)ScrollBarPosition >= 0xCE4) {
             ScrollBarPosition = 0xCE4;
             MenuCursorState = 4;
-            SelectedEntry = D_80096EE5;
+            SelectedEntry = PrevEntryIndex;
         }
         base = (s16)ScrollMinPosition;
         q = (s16)((((s16)ScrollBarPosition - base) << 12) / (0xCE4 - base));
@@ -1474,7 +1474,7 @@ void EndFrontEndFrame(void)
     ob = (OtBuf *)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ob->f0C;
     CurrentOrderingTable = (u32)ob->ot;
-    D_8006A094 = 4;
+    OtBufferSlot = 4;
     PrimitiveBufferEnd = ob->f10;
 }
 
@@ -1513,8 +1513,8 @@ void DrawModelObject(Ovl1Obj *obj, u16 bright, u16 dark, const u8 *colour)
 /* Draw a model: for every face of the list (12 byte records, until one with bit 7 of flagA) transform its three or four vertices
  * (RotTransSV into camera space for the shading, RotNclip3 / 4 for the screen coordinates and the back face test); visible
  * faces get a flat shaded POLY_FT3 / FT4 (code 0x24 / 0x2C) whose colour comes from the angle between the face normal and the
- * direction to the light point D_80096ED8..DC: with a base colour (r->colour[0] != 0) the colour is lightened by the squared
- * and fourth power of the lighting factor, without one it is taken from the colour table D_8009638C.., optionally brightened /
+ * direction to the light point LightPointX..DC: with a base colour (r->colour[0] != 0) the colour is lightened by the squared
+ * and fourth power of the lighting factor, without one it is taken from the colour table LightBaseR.., optionally brightened /
  * darkened by r->flags. The primitive is linked into the ordering table at depth / 8. */
 void DrawModelFaces(Ovl1Model *r)
 {
@@ -1558,9 +1558,9 @@ void DrawModelFaces(Ovl1Model *r)
             e2.z = out[2].z - out[1].z;
             OuterProduct0(&e2, &e1, &cross);
             VectorNormal(&cross, &nrm);
-            e1.x = D_80096ED8 - out[0].x;
-            e1.y = D_80096EDA - out[0].y;
-            e1.z = D_80096EDC - out[0].z;
+            e1.x = LightPointX - out[0].x;
+            e1.y = LightPointY - out[0].y;
+            e1.z = LightPointZ - out[0].z;
             VectorNormal(&e1, &lnrm);
             dot = ((nrm.x * lnrm.x) >> 12) + ((nrm.y * lnrm.y) >> 12) + ((nrm.z * lnrm.z) >> 12);
             t = (dot + ONE) >> 1;
@@ -1596,14 +1596,14 @@ void DrawModelFaces(Ovl1Model *r)
             } else {
                 sq2 = (sq * sq) >> 12;
                 sq4 = (sq2 * sq2) >> 12;
-                col[0] = D_8009638C + ((u32)(D_80096398 * sq) >> 12);
-                col[1] = D_80096390 + ((u32)(D_8009639C * sq) >> 12);
-                col[2] = D_80096394 + ((u32)(D_800963A0 * sq) >> 12);
-                col[0] = col[0] + ((u32)(D_800963A4 * sq4) >> 12);
-                col[1] = col[1] + ((u32)(D_800963A8 * sq4) >> 12);
-                col[2] = col[2] + ((u32)(D_800963AC * sq4) >> 12);
+                col[0] = LightBaseR + ((u32)(LightSquareR * sq) >> 12);
+                col[1] = LightBaseG + ((u32)(LightSquareG * sq) >> 12);
+                col[2] = LightBaseB + ((u32)(LightSquareB * sq) >> 12);
+                col[0] = col[0] + ((u32)(LightQuarticR * sq4) >> 12);
+                col[1] = col[1] + ((u32)(LightQuarticG * sq4) >> 12);
+                col[2] = col[2] + ((u32)(LightQuarticB * sq4) >> 12);
                 if (r->flags & 1) {
-                    R = col[0] + D_800963B0;
+                    R = col[0] + LightBoostR;
                     if (R >= 0x100) {
                         R = 0xFF;
                     }
@@ -1613,14 +1613,14 @@ void DrawModelFaces(Ovl1Model *r)
                         G = 0xFF;
                     }
                     col[1] = G;
-                    B = col[1] + D_800963B8;
+                    B = col[1] + LightBoostB;
                     if (B >= 0x100) {
                         B = 0xFF;
                     }
                     col[2] = B;
                 }
                 if (r->flags & 2) {
-                    R = col[0] - D_800963B0;
+                    R = col[0] - LightBoostR;
                     if (R < 0x50) {
                         R = 0x50;
                     }
@@ -1630,7 +1630,7 @@ void DrawModelFaces(Ovl1Model *r)
                         G = 0x50;
                     }
                     col[1] = G;
-                    B = col[1] - D_800963B8;
+                    B = col[1] - LightBoostB;
                     if (B < 0x50) {
                         B = 0x50;
                     }
@@ -1801,8 +1801,8 @@ void DrawMenuEntryText(void)
     u8 c;
     const u8 *colour;
 
-    if (D_800974B4 != 0) {
-        blink = ((s8)cur->len * (s16)OptionSliderValue) / D_800974B4;
+    if (OptionSliderMax != 0) {
+        blink = ((s8)cur->len * (s16)OptionSliderValue) / OptionSliderMax;
     }
     len = (s8)cur->len;
     for (i = 0; i < len; i++) {
@@ -1824,15 +1824,15 @@ void DrawMenuEntryText(void)
     vec.z = 0;
     if ((GetCurrentMessageId() == 2 || GetCurrentMessageId() == 3) && CurrentScreen == 0xA) {
         if (selected) {
-            SetFontWindowColour(0xFF, D_800966EC, D_800966ED, D_800966EE);
+            SetFontWindowColour(0xFF, MenuSelTextColourR, MenuSelTextColourG, MenuSelTextColourB);
         } else {
-            SetFontWindowColour(0xFF, D_800966E8, D_800966E9, D_800966EA);
+            SetFontWindowColour(0xFF, MenuTextColourR, MenuTextColourG, MenuTextColourB);
         }
         FontWindowSwitchEnabled = 0;
-        DrawCentredText((s16)D_80096EEC, MenuCursors[CurrentMenuEntryText].text);
+        DrawCentredText((s16)MenuTextY, MenuCursors[CurrentMenuEntryText].text);
         FontWindowSwitchEnabled = 1;
         SetFontWindowColour(0xFF, 0x80, 0x80, 0x80);
-        D_80096EEC += 0xE;
+        MenuTextY += 0xE;
         return;
     }
     len = (s8)MenuCursors[CurrentMenuEntryText].len;
@@ -1849,10 +1849,10 @@ void DrawMenuEntryText(void)
             vec.x = vec.x + LetterWidths[c] + 4;
             obj.model = GetModelEntry(c);
             if (selected && (u16)(ScreenState - 5) < 2) {
-                colour = (blink > 0) ? D_800966DC : D_800966E0;
+                colour = (blink > 0) ? CursorBlinkColourA : CursorBlinkColourB;
                 blink--;
             } else {
-                colour = D_800966E4;
+                colour = CursorColour;
             }
             if (obj.model != 0) {
                 DrawModelObject(&obj, selected, MenuCursors[CurrentMenuEntryText].f16, colour);
@@ -1932,7 +1932,7 @@ void UpdateMenuListScreens(int unused, int count, int flag)
     if ((u16)done != 0) {
         switch (ScreenState) {
         case 2:
-            BuildScreenMenu(D_800974B8);
+            BuildScreenMenu(PendingScreenMenu);
             break;
         case 4:
             AttachPendingText();
@@ -1967,7 +1967,7 @@ void EnterScreen(void)
 /* Open a sub menu: store the selection a, play sound 0x59 and switch the screen state ScreenState to 2. */
 void OpenSubMenu(int a)
 {
-    D_800974B8 = a;
+    PendingScreenMenu = a;
     PlaySoundFlat(0x59);
     ScreenState = 2;
 }
@@ -2273,10 +2273,10 @@ void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 fla
     int pos = (s16)a0;
     int s;
 
-    rot[0] = D_8008D044[0];
-    rot[1] = D_8008D044[1];
-    rot[2] = D_8008D044[2];
-    rot[3] = D_8008D044[3];
+    rot[0] = CarouselRotation[0];
+    rot[1] = CarouselRotation[1];
+    rot[2] = CarouselRotation[2];
+    rot[3] = CarouselRotation[3];
     if (flag != 0) {
         col[0] = 0x96;
         col[1] = 0x96;
@@ -2463,15 +2463,15 @@ void PrintCardSlotStatus(int x, u16 kind, int a2, int a3)
 {
     char buf[0x68];
     if (kind == 0) {
-        sprintf(buf, D_80071F84, a2, a3);
+        sprintf(buf, CardAbsentFormat, a2, a3);
     } else if (a3 & 0x8000) {
-        sprintf(buf, D_80071F8C, a2, a3);
+        sprintf(buf, CardFlaggedFormat, a2, a3);
     } else if ((u16)a3 == 0) {
-        sprintf(buf, D_80071F80, a2, 0);
+        sprintf(buf, CardResult0Format, a2, 0);
     } else if ((u16)a3 == 1) {
-        sprintf(buf, D_80071F7C, a2, 1);
+        sprintf(buf, CardResult1Format, a2, 1);
     } else {
-        sprintf(buf, D_80071F78, a2, (u16)a3);
+        sprintf(buf, CardResultOtherFormat, a2, (u16)a3);
     }
     DrawCentredText((s16)x, buf);
 }
@@ -2534,23 +2534,23 @@ void CardStatusScreen(void)
             D_8009695C[1]--;
         }
         if (D_8009695C[0] == 0) {
-            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)D_80071DE4, (u16)CardReadResult0);
+            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)CardSlot1StatusText, (u16)CardReadResult0);
         } else {
-            sprintf(buf, D_80071DEC, 1);
+            sprintf(buf, CardSlotLabelFormat, 1);
             DrawCentredText(0x91, buf);
         }
         if (D_8009695C[1] == 0) {
-            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)D_80071DE8, (u16)CardReadResult1);
+            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)CardSlot2StatusText, (u16)CardReadResult1);
         } else {
-            sprintf(buf, D_80071DEC, 2);
+            sprintf(buf, CardSlotLabelFormat, 2);
             DrawCentredText(0x9B, buf);
         }
-        DrawCentredText(0x55, D_80071F64);
-        DrawCentredText(0x64, D_80071F68);
-        DrawCentredText(0x6E, D_80071F6C);
-        DrawCentredText(0x78, D_80071F70);
-        DrawCentredText(0x82, D_80071F74);
-        DrawCentredText(0xC3, D_80071F88);
+        DrawCentredText(0x55, CardMessageLine1);
+        DrawCentredText(0x64, CardMessageLine2);
+        DrawCentredText(0x6E, CardMessageLine3);
+        DrawCentredText(0x78, CardMessageLine4);
+        DrawCentredText(0x82, CardMessageLine5);
+        DrawCentredText(0xC3, CardPromptText);
     } else {
         BuildScreenMenu(2);
     }

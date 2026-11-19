@@ -89,10 +89,10 @@ def _anim(ctx):
 
 
 def _fmts(ctx):
-    """PrintCardSlotStatus(x, kind, a2, a3): the format pointers D_80071F78 ... point to printf formats."""
+    """PrintCardSlotStatus(x, kind, a2, a3): the format pointers CardResultOtherFormat ... point to printf formats."""
     rng = ctx.rng
-    for name, text in (('D_80071F78', b'N%d:%d\0'), ('D_80071F7C', b'ONE %d,%d\0'), ('D_80071F80', b'ZERO %d/%d\0'),
-                       ('D_80071F84', b'%d%d\0'), ('D_80071F8C', b'X%dY%d\0')):
+    for name, text in (('CardResultOtherFormat', b'N%d:%d\0'), ('CardResult1Format', b'ONE %d,%d\0'), ('CardResult0Format', b'ZERO %d/%d\0'),
+                       ('CardAbsentFormat', b'%d%d\0'), ('CardFlaggedFormat', b'X%dY%d\0')):
         p = ctx.scratch(32)
         ctx.wbytes(p, text)
         ctx.w32(ctx.sym[name], p)
@@ -232,8 +232,8 @@ def _menu(ctx):
     ctx.w16(ctx.sym['D_8009695E'], rng.choice([0, 1, 2, 10, 0xFFFF]))
     ctx.w32(ctx.sym['CardReadResult0'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['CardReadResult1'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
-    for n in ('D_80071DE4', 'D_80071DE8', 'D_80071DEC', 'D_80071F64', 'D_80071F68', 'D_80071F6C', 'D_80071F70',
-              'D_80071F74', 'D_80071F88', 'D_80071F78', 'D_80071F7C', 'D_80071F80', 'D_80071F84', 'D_80071F8C'):
+    for n in ('CardSlot1StatusText', 'CardSlot2StatusText', 'CardSlotLabelFormat', 'CardMessageLine1', 'CardMessageLine2', 'CardMessageLine3', 'CardMessageLine4',
+              'CardMessageLine5', 'CardPromptText', 'CardResultOtherFormat', 'CardResult1Format', 'CardResult0Format', 'CardAbsentFormat', 'CardFlaggedFormat'):
         p = ctx.scratch(32)
         ctx.wbytes(p, b'T%d' + bytes([ord('a') + len(n) % 7]) + b'%d' + bytes([0]))
         ctx.w32(ctx.sym[n], p)
@@ -281,7 +281,7 @@ def _teardown(ctx):
     else:
         ctx.w32(ctx.sym['DeviceOps'], 0)
     ctx.w16(ctx.sym['FrontendModelGeneration'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80096EE8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['FrontEndMessageGen'], rng.getrandbits(16))
     ctx.w32(ctx.sym['FrontendBlockMark'], rng.getrandbits(32))
     ctx.w32(ctx.sym['D_80062348'], rng.getrandbits(32))
 
@@ -309,7 +309,7 @@ def _dispatch(ctx):
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice(list(range(16)) + [16, 17, 0xFFFFFFFF]))
     ctx.w16(ctx.sym['IdleTimer'], rng.choice([0, 0x383, 0x384, 0x385, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, 0xFFFF, 0xFFFF, 0xFEFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80069D80'], rng.choice([2, 3, 6, 7, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['StartScreenToggleCounter'], rng.choice([2, 3, 6, 7, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 1, 2, 2, 3, 0xFFFF]))
     ctx.w8(ctx.sym['SavedSelection'], rng.getrandbits(8))
     ctx.w32(ctx.sym['PollFrameCounter'], rng.getrandbits(32))
@@ -388,7 +388,7 @@ def _debug_cursor(ctx):
     ctx.w16(ctx.sym['DebugCursorY'], rng.choice([0, 1, 7, 8, 0xF, 0x10, 0xEF, 0xE8, 0xDF, 0xF0, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['ScrollMinPosition'], rng.getrandbits(16))
     ctx.w16(ctx.sym['ScrollStepAcceleration'], rng.choice([0, 1, 2, 0x4000, 0x8000, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800966D2'], rng.choice([0, 0xE, 0xF, 0x1E, 0x1F, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['ScrollBlinkCounter'], rng.choice([0, 0xE, 0xF, 0x1E, 0x1F, 0xFFFF, rng.getrandbits(16)]))
 
 
 def _debug_draw(ctx):
@@ -522,7 +522,7 @@ def _noise(ctx):
     ctx.args[0] = rng.choice([1, 2, 3, 7, 0x100, 0xFFFFFFFF, rng.getrandbits(32) | 1])
     ctx.args[1] = rng.choice([0, 1, 0xFF, 0x100, 0x1FF, rng.getrandbits(16)])
     ctx.w32(ctx.sym['PlasmaRandomState'], rng.choice([0, 1, 0x80000000, 0x40000000, 0xFFFFFFFF, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_80096940'], rng.choice([0, 1, 0x10000, 0xFFFF, 0x7FFFFFFF, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['PlasmaNoiseScale'], rng.choice([0, 1, 0x10000, 0xFFFF, 0x7FFFFFFF, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['PlasmaEnabled'], rng.choice([0, 1]))
 
 
@@ -622,7 +622,7 @@ def _options(ctx):
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 0, 0, 1]))
     ctx.w32(ctx.sym['MenuCursorState'], rng.choice([0, 0, 0, 3, 6, 7, 7]))
     ctx.w8(ctx.sym['SelectedEntry'], rng.choice([0, 1, 4, 5, 6, 0xFF, 0x80, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['PrevEntryIndex'], rng.getrandbits(8))
     ctx.w16(ctx.sym['DpadDirection'], rng.getrandbits(16))
     ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(16))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.getrandbits(16))
@@ -672,7 +672,7 @@ def _scroll_anim(ctx):
     pos = rng.choice([base, base + 0xE6, base + 0xE7, 0xCE4, 0xCE4 - 0xE6, 0xCE4 - 0xE7, 0xCE4 + 0xE6, rng.randrange(-0x400, 0xE00)])
     ctx.w16(ctx.sym['ScrollBarPosition'], pos & 0xFFFF)
     ctx.w8(ctx.sym['SelectedEntry'], rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['PrevEntryIndex'], rng.getrandbits(8))
     ctx.w16(ctx.sym['OrbitSpritesShown'], rng.getrandbits(16))
 
 
@@ -683,7 +683,7 @@ def _list_update(ctx):
     ctx.args[2] = rng.getrandbits(16)
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.choice([0, 1, 2, 0xFFFF]))
-    ctx.w32(ctx.sym['D_800974B8'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['PendingScreenMenu'], rng.getrandbits(32))
     ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.choice([0, 0x10, 0x20, 0x7FFF]))
     for i in range(6):
         e = ctx.sym['MenuCursors'] + 0x18 * i
@@ -767,7 +767,7 @@ def _plasma(ctx):
     ctx.args[1] = rng.randrange(0, 20)
     ctx.args[2] = x0 + rng.choice([0, 1, 2, 3, 4, 5, 8, 9, 12])
     ctx.args[3] = ctx.args[1] + rng.choice([0, 1, 2, 3, 4, 8, 12])
-    ctx.w16(ctx.sym['D_80096944'], rng.choice([0, 1]))
+    ctx.w16(ctx.sym['PlasmaAverageEnabled'], rng.choice([0, 1]))
     ctx.rets['ReadPlasmaByte'] = lambda m: 0 if m.rng.random() < 0.5 else m.rng.getrandbits(8)
     ctx.rets['AverageColourBytes'] = lambda m: m.rng.getrandbits(8)
     ctx.rets['ManhattanDistance'] = lambda m: m.rng.randrange(-5, 40) & 0xFFFFFFFF
@@ -865,8 +865,8 @@ def _pal_step(ctx):
     ctx.w16(obj + 6, rng.choice([0, 1, 0x7F, 0xF0, 0xFF, 0x100, 0x101, 0xFFFF, rng.randrange(0, 0x100)]))
     ctx.wbytes(ctx.sym['AnimatedPalette'], bytes(rng.getrandbits(8) for _ in range(0x300)))
     ctx.w16(ctx.sym['PlasmaEnabled'], rng.choice([0, 1]))
-    ctx.w16(ctx.sym['D_800A80DA'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800A80DC'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['AnimatedPaletteX'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['AnimatedPaletteY'], rng.getrandbits(16))
     ctx.args[0] = obj
 
 
@@ -957,20 +957,20 @@ def _model_draw(ctx):
     ctx.w32(m + 0x2C, zt)
     ctx.w32(m + 0x30, faces)
     ctx.w32(m + 0x48, rng.choice([0, 1, 2, 3]))
-    for n in ('D_8009638C', 'D_80096390', 'D_80096394', 'D_80096398', 'D_8009639C', 'D_800963A0', 'D_800963A4', 'D_800963A8', 'D_800963AC',
-              'D_800963B0', 'SetPlayerH56Plus100', 'D_800963B8'):
+    for n in ('LightBaseR', 'LightBaseG', 'LightBaseB', 'LightSquareR', 'LightSquareG', 'LightSquareB', 'LightQuarticR', 'LightQuarticG', 'LightQuarticB',
+              'LightBoostR', 'SetPlayerH56Plus100', 'LightBoostB'):
         ctx.w32(ctx.sym[n], rng.choice([0, 0x10, 0x40, 0x80, 0x100, 0x1000, rng.randrange(0, 0x2000)]))
     if rng.random() < 0.4:                           # constant colours: hit the clamp limits (0x100 / 0x50) exactly
-        for n in ('D_80096398', 'D_8009639C', 'D_800963A0', 'D_800963A4', 'D_800963A8', 'D_800963AC'):
+        for n in ('LightSquareR', 'LightSquareG', 'LightSquareB', 'LightQuarticR', 'LightQuarticG', 'LightQuarticB'):
             ctx.w32(ctx.sym[n], 0)
         base = [rng.choice([0x80, 0xB0, 0xFF, 0x50]) for _ in range(3)]
-        for n, v in zip(('D_8009638C', 'D_80096390', 'D_80096394'), base):
+        for n, v in zip(('LightBaseR', 'LightBaseG', 'LightBaseB'), base):
             ctx.w32(ctx.sym[n], v)
-        ctx.w32(ctx.sym['D_800963B0'], rng.choice([0x100 - base[0], base[0] - 0x50, 0x101 - base[0], base[0] - 0x4F, 5]))
+        ctx.w32(ctx.sym['LightBoostR'], rng.choice([0x100 - base[0], base[0] - 0x50, 0x101 - base[0], base[0] - 0x4F, 5]))
         ctx.w32(ctx.sym['SetPlayerH56Plus100'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
-        ctx.w32(ctx.sym['D_800963B8'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
+        ctx.w32(ctx.sym['LightBoostB'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
         ctx.w8(col, 0)
-    for n in ('D_80096ED8', 'D_80096EDA', 'D_80096EDC'):
+    for n in ('LightPointX', 'LightPointY', 'LightPointZ'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
     ctx.args[0] = m
     ctx.rets['@insn_limit'] = 1000000
@@ -1024,7 +1024,7 @@ def _screen_step(ctx):
     ctx.w32(ctx.sym['WobblePhaseA'], rng.getrandbits(32))
     ctx.w32(ctx.sym['WobblePhaseB'], rng.getrandbits(32))
     ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_80096418'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['CurrentMenuListTable'], rng.getrandbits(32))
     ctx.w16(ctx.sym['OptionsList'], rng.getrandbits(16))
     for n in ('BackdropActive', 'BackdropVisible', 'CarouselIndex'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
@@ -1045,18 +1045,18 @@ def _menu_text(ctx):
     for off in (6, 8, 0xA, 0xE, 0x10, 0x12, 0x16):
         ctx.w16(e + off, rng.getrandbits(16))
     if rng.random() < 0.5:
-        ctx.w16(ctx.sym['D_800974B4'], rng.choice([1, 2, 3]))
+        ctx.w16(ctx.sym['OptionSliderMax'], rng.choice([1, 2, 3]))
         ctx.w16(ctx.sym['OptionSliderValue'], 1)
     else:
-        ctx.w16(ctx.sym['D_800974B4'], rng.choice([0, 1, 3, 0x10, 0xFFFF, rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['OptionSliderMax'], rng.choice([0, 1, 3, 0x10, 0xFFFF, rng.getrandbits(16)]))
         ctx.w16(ctx.sym['OptionSliderValue'], rng.choice([0, 1, 5, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice([0xA, 3, 9, 3, 9]))
     ctx.w16(ctx.sym['ScreenState'], rng.choice([5, 6, 5, 6, 4, 7, 0, 0xFFFF]))
-    ctx.w32(ctx.sym['D_80096EEC'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['MenuTextY'], rng.getrandbits(32))
     ctx.wbytes(ctx.sym['LetterWidths'], bytes(rng.getrandbits(8) for _ in range(0x100)))
     ctx.rets['GetCurrentMessageId'] = lambda m: m.rng.choice([0, 1, 2, 3, 2, 3])
     ctx.rets['GetModelEntry'] = lambda m: m.rng.choice([0, 0x80100000, 0x80100010])
-    for n in ('D_800966E8', 'D_800966E9', 'D_800966EA', 'D_800966EC', 'D_800966ED', 'D_800966EE'):
+    for n in ('MenuTextColourR', 'MenuTextColourG', 'MenuTextColourB', 'MenuSelTextColourR', 'MenuSelTextColourG', 'MenuSelTextColourB'):
         ctx.w8(ctx.sym[n], rng.getrandbits(8))
     ctx.w16(ctx.sym['FontWindowSwitchEnabled'], rng.getrandbits(16))
 
@@ -1086,7 +1086,7 @@ def _options_draw(ctx):
         texts.append(p)
     for k in range(0x300):
         ctx.w32(ctx.sym['TextStrings'] + 4 * k, rng.choice(texts))
-    for n in ('D_80071F60', 'D_80071F18', 'D_80071F5C'):
+    for n in ('OptionsPageTitleText', 'D_80071F18', 'OptionsHintText'):
         ctx.w32(ctx.sym[n], rng.choice(texts))
     ctx.w16(ctx.sym['DpadDirection'], rng.choice([0, 1, 2, 3, 4]))
     ctx.w8(ctx.sym['SelectedEntry'], rng.choice([0, 1, 2, 3, 4, 5, 0xFF, rng.getrandbits(8)]))
@@ -1120,10 +1120,10 @@ def _settings(ctx):
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 0, 5, 5, 4, 7, 1, 0xFFFF]))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['OptionsList'], rng.choice([6, 7, 7, 8, 1, 2]))
-    ctx.w16(ctx.sym['D_800974B4'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OptionSliderMax'], rng.getrandbits(16))
     ctx.w16(ctx.sym['OptionSliderValue'], rng.getrandbits(16))
     ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(16))
-    for n in ('D_80071E8C', 'D_80071E88', 'D_80071E94', 'D_80096570', 'PendingText'):
+    for n in ('OptionEntry1Text', 'OptionEntry0Text', 'OptionEntry3Text', 'OptionConfirmText', 'PendingText'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
     ctx.rets['GetMasterVolumeSetting'] = lambda m: m.rng.getrandbits(16)
     ctx.rets['GetMusicVolume'] = lambda m: m.rng.getrandbits(16)
@@ -1145,7 +1145,7 @@ def _front_init(ctx):
     ctx.w8(ctx.sym['SelectedEntry'], rng.getrandbits(8))
     for n in ('PaletteCacheRows',):
         ctx.w8(ctx.sym[n], rng.getrandbits(8))
-    for n in ('OrbitSpritesShown', 'OrbitSpritesHidden', 'OptionsChangedBits', 'D_80096EE8', 'FrontendModelGeneration'):
+    for n in ('OrbitSpritesShown', 'OrbitSpritesHidden', 'OptionsChangedBits', 'FrontEndMessageGen', 'FrontendModelGeneration'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 

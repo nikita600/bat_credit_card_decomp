@@ -68,7 +68,7 @@ def minimap_disc(ctx):
     ctx.rets['GetCurrentLevelId'] = lambda m, v=rng.choice([x, x, x, rng.getrandbits(16), x | 0x100]): v
     ctx.rets['GetVectorAngle'] = lambda m, v=rng.choice([0, 0x400, 0x800, 0xC00, rng.getrandbits(12), rng.getrandbits(15)]): v
     for off in range(0, 0x10, 4):
-        ctx.w32(ctx.sym['D_800D08EC'] + off, rng.getrandbits(32))
+        ctx.w32(ctx.sym['HudQuadRect'] + off, rng.getrandbits(32))
     _tex_block(ctx, 0x1000)
     ctx.args[:3] = [a, rng.getrandbits(16), p]
 
@@ -157,7 +157,7 @@ def bar(ctx):
             ctx.w8(pics + k, rng.randrange(0, 40))
             ctx.w8(pics + k + 4, rng.randrange(0, 140))
     for i in range(8):
-        ctx.w16(ctx.sym['D_800D074C'] + 2 * i, rng.randrange(0, 12))
+        ctx.w16(ctx.sym['HudPictureOffsetTable'] + 2 * i, rng.randrange(0, 12))
         ctx.w16(ctx.sym['HudPictureIndices'] + 2 * i, rng.randrange(0, 12))
     box = ctx.hscratch(0x20)
     for off in range(0, 0x20, 4):
@@ -174,7 +174,7 @@ def clock(ctx):
     ctx.w8(ctx.sym['ClockMinutes'], rng.choice([0, 1, 9, 10, 11, 59, 99, 0xFF, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['ClockSeconds'], rng.getrandbits(8))
     for i in range(5):
-        ctx.w8(ctx.sym['D_800D08F8'] + i, rng.choice([0, 8, 16, -3 & 0xFF, 0x7F, 0x80, rng.getrandbits(8)]))
+        ctx.w8(ctx.sym['HudOffsetTable'] + i, rng.choice([0, 8, 16, -3 & 0xFF, 0x7F, 0x80, rng.getrandbits(8)]))
     ctx.args[0] = rng.choice([0, 100, -5 & 0xFFFFFFFF, 0x7FF0, rng.randrange(0, 320)])
     ctx.args[1] = rng.choice([0, 20, -1 & 0xFFFFFFFF, rng.randrange(0, 240)])
 
@@ -231,7 +231,7 @@ def gauge(ctx):
     for off in range(0, 0x300, 4):
         ctx.w32(pics + off, rng.getrandbits(32))
     for i in range(8):
-        ctx.w16(ctx.sym['D_800D07A0'] + 2 * i, rng.randrange(0, 12))
+        ctx.w16(ctx.sym['HudGadgetPictureTable'] + 2 * i, rng.randrange(0, 12))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 2, 3]))
     val = lambda: rng.choice([0, 1, 2, 3, 14, 15, 16, 17, 29, 30, 44, 45, 59, 60, 149, 150, 151, 0xFFFF, rng.randrange(0, 160), rng.randrange(0, 160)])
@@ -299,7 +299,7 @@ def sprite_scaled(ctx):
     for off in range(0, 0x300, 4):
         ctx.w32(pics + off, rng.getrandbits(32))
     for i in range(8):
-        ctx.w16(ctx.sym['D_800D0788'] + 2 * i, rng.randrange(0, 12))
+        ctx.w16(ctx.sym['HudFramePictureTable'] + 2 * i, rng.randrange(0, 12))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 2, 3]))
     ctx.w8(ctx.sym['MissionProgress'], rng.choice([0, 1, 2, 3]))
@@ -316,7 +316,7 @@ def _hud_texts(ctx):
             ctx.w8(st + k, rng.choice([0x41 + i, 0x61 + k, 0x30 + k]))
         ctx.w8(st + 6, 0)
         ctx.w32(ctx.sym['TextStrings'] + 4 * i, st)
-    for nm in ('D_80071FC4', 'D_80071FC8'):
+    for nm in ('ValueLabelText', 'OptionalValueText'):
         st = ctx.hscratch(16)
         for k in range(5):
             ctx.w8(st + k, 0x58 + k)
@@ -557,8 +557,8 @@ def panel_text(ctx):
         for k in range(3):
             ctx.w16(ctx.sym['PanelTextIndices'] + 6 * i + 2 * k, rng.randrange(0, 8))
     for off in range(0, 8, 4):
-        ctx.w32(ctx.sym['D_800D0930'] + off, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D0938'], rng.getrandbits(32))
+        ctx.w32(ctx.sym['PanelTitleRect'] + off, rng.getrandbits(32))
+    ctx.w32(ctx.sym['PanelTitleColour'], rng.getrandbits(32))
     ctx.w16(ctx.sym['PanelSlidePhase'], rng.choice([0, 1, -1 & 0xFFFF, 0x1000, 0xFFF, 0x7FFF, 0x8000, 0xF000, rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([-1 & 0xFFFFFFFF, -1 & 0xFFFFFFFF, 0, 1, 2, 3, 6])
 
@@ -586,7 +586,7 @@ def gadget_screen(ctx):
     for i in range(3):
         ctx.w16(ctx.sym['GaugeColumnLines'] + 8 * i, rng.randrange(0, 8))
         ctx.w32(ctx.sym['GaugeColumnLines'] + 8 * i + 4, ctx.hscratch(8))
-    ctx.w32(ctx.sym['D_80071FD8'], ctx.hscratch(8))
+    ctx.w32(ctx.sym['PaneTitleTextA'], ctx.hscratch(8))
     ctx.w16(ctx.sym['PanelSlidePhase'], rng.choice([0, 1, -1 & 0xFFFF, 0x1000, 0xFFF, 0x7FFF, 0x8000, rng.getrandbits(16)]))
 
 
@@ -647,8 +647,8 @@ def pane_update(ctx):
 
 def title_pair(ctx):
     """UpdatePaneWithText1 / UpdatePaneWithText0(): the two title strings."""
-    ctx.w32(ctx.sym['D_80071FDC'], ctx.hscratch(8))
-    ctx.w32(ctx.sym['D_80071FE0'], ctx.hscratch(8))
+    ctx.w32(ctx.sym['PaneTitleText1'], ctx.hscratch(8))
+    ctx.w32(ctx.sym['PaneTitleText0'], ctx.hscratch(8))
 
 
 def pane_step(ctx):
@@ -746,9 +746,9 @@ def info_window(ctx):
     for i in range(4):
         ctx.w16(items + 0x1C * i + 4, rng.getrandbits(16))
     ctx.w16(pane + 0xA, rng.randrange(0, 4) << 8 | rng.getrandbits(8))
-    for nm in ('D_80071ED0', 'D_80071ED4', 'D_80071ED8', 'D_80072010', 'D_80071DD8', 'D_80071DDC', 'D_80071EBC'):
+    for nm in ('HintCrossText', 'HintUpText', 'HintDownText', 'HintLeftRightText', 'HintLeftRightTextA', 'HintLeftRightTextB', 'HintTriangleText'):
         ctx.w32(ctx.sym[nm], rng.choice([0, 1, 99, 0xFFFFFFFF, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['D_80071E7C'], ctx.hscratch(8))
+    ctx.w32(ctx.sym['FooterTitleText'], ctx.hscratch(8))
     ctx.w16(ctx.sym['PanelSlidePhase'], rng.choice([0, 1, 0xFFFF, 0x1000, 0x7FFF, 0x8000, rng.getrandbits(16)]))
     ctx.args[0] = pane
 
@@ -837,7 +837,7 @@ def option_help(ctx):
     rng = ctx.rng
     pane, _ = _pane(ctx)
     ctx.w16(pane + 0x20, rng.choice([0, 0, 1, 2, 0xFFFF, rng.getrandbits(16)]))
-    for nm in ('D_80071FFC', 'D_80072008', 'D_8007200C', 'D_80071FF8', 'D_80072004'):
+    for nm in ('GadgetMsgA', 'GadgetMsgLine1', 'GadgetMsgLine2', 'GadgetMsgB', 'GadgetMsgFooter'):
         ctx.w32(ctx.sym[nm], rng.getrandbits(32))
     ctx.args[:4] = [rng.getrandbits(32), rng.getrandbits(32), _hud_item(ctx), pane]
 

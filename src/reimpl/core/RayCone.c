@@ -386,7 +386,7 @@ void DrawVisibleCells(void)
     BuildRotationMatrix(CameraRotation, DefaultCameraMatrix);
     BuildRotationMatrix(CameraRotation2, matrix);
     MulMatrix2(matrix, DefaultCameraMatrix);
-    ScaleMatrix(DefaultCameraMatrix, D_80061B60);
+    ScaleMatrix(DefaultCameraMatrix, CameraScaleVector);
     SetRotMatrix(DefaultCameraMatrix);
     req.s3C = 0;
     req.f48 = 0xFFFF0480;
@@ -418,8 +418,8 @@ void DrawVisibleCells(void)
         v.x = obj->posX - (pos.x + cell->x);
         v.y = -pos.y;
         v.z = obj->posZ - (pos.z + cell->z);
-        ApplyMatrixLV(DefaultCameraMatrix, &v, D_80072218);
-        TransMatrix(DefaultCameraMatrix, D_80072218);
+        ApplyMatrixLV(DefaultCameraMatrix, &v, CameraTranslation);
+        TransMatrix(DefaultCameraMatrix, CameraTranslation);
         SetTransMatrix(DefaultCameraMatrix);
 
         req.f23C = obj->f23C;

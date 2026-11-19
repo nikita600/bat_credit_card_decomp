@@ -15,7 +15,7 @@ extern u32 GameSlotList[], ActorSlotList[];
 /* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
 int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) __asm__("IsRecordIndexInRange");
 
-extern char D_80023F44[], D_80023F50[], D_80023F68[];
+extern char AddPowerName[], SubPowerName[], IsPoweredName[];
 
 /* The messages come from a script slot: Fsm.obj is its EvScript, whose `piece` is the host map object. */
 #define MSG_SCRIPT(holder) ((EvScript *)(holder)->obj)
@@ -23,17 +23,17 @@ extern char D_80023F44[], D_80023F50[], D_80023F68[];
 
 #define HOST_REC(host, idx) ((host)->actors + (idx))
 
-extern char D_80023F74[], D_80069E8C[];
+extern char GiveWorldPosName[], DamageName[];
 
-extern char D_80023F5C[], D_80023F84[];
+extern char SetPowerName[], WaitTillName[];
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-extern char D_80069E94[];
+extern char CameraName[];
 
 extern u32 RecordStateFunctions[];
 
-extern char D_80023EE8[], D_80023F08[], D_80023F24[];
+extern char CreateObjFromChunkCameraName[], CreateObjFromChunkSmokeName[], CreateObjFromChunkDefaultName[];
 
 extern u32 GameSlotList[];
 
@@ -138,7 +138,7 @@ create:
     }
     if (rec->b8 == 0x59) {
         obj->f04 = rec->b11 << 5;
-        LookupActorCell(NULL, (u8 *)obj, D_80023F08);
+        LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkSmokeName);
         RegisterActorInCell((u8 *)obj, obj->f3C);
         obj->f20 = 0;
         obj->f22 = 0;
@@ -151,7 +151,7 @@ create:
         obj->f38 = 0x01010101;
     } else if (rec->b8 == 0x65) {
         obj->f04 = rec->b11 << 5;
-        LookupActorCell(NULL, (u8 *)obj, D_80023EE8);
+        LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkCameraName);
         RegisterActorInCell((u8 *)obj, 0);
         obj->f20 = 0;
         obj->f22 = 0;
@@ -166,7 +166,7 @@ create:
         obj->f3C = rec->b10;
         obj->f38 = (u32)GetModelEntry((u16)s0);
         SetupModelPlacement((u16)s0, (u8 *)obj);
-        LookupActorCell(NULL, (u8 *)obj, D_80023F24);
+        LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkDefaultName);
         RegisterActorInCell((u8 *)obj, obj->f3C);
         obj->f20 = 0;
         obj->f22 = 0;
@@ -224,7 +224,7 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F44)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, AddPowerName)) {
         return 3;
     }
     rec = HOST_REC(host, msg->a);
@@ -254,7 +254,7 @@ int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F50)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, SubPowerName)) {
         return 3;
     }
     rec = HOST_REC(host, msg->a);
@@ -279,7 +279,7 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F5C)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, SetPowerName)) {
         return 3;
     }
     rec = HOST_REC(host, msg->a);
@@ -313,7 +313,7 @@ int HandleQueryRecordMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F68)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, IsPoweredName)) {
         return 2;
     }
     if (HOST_REC(host, msg->a)->b13 < 0x80) {
@@ -330,7 +330,7 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
     MapObj *host = MSG_HOST(holder);
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F74)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, GiveWorldPosName)) {
         return 3;
     }
     actor = HOST_REC(host, msg->a)->slot;
@@ -353,7 +353,7 @@ int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
     MapObj *host = MSG_HOST(holder);
     u16 cond = 1;
 
-    if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F84)) {
+    if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, WaitTillName)) {
         FsmParams *rec = HOST_REC(host, msg->a);
         Fsm *actor = rec->slot;
 
@@ -390,7 +390,7 @@ int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
     FsmParams *rec;
     Fsm *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80069E8C)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, DamageName)) {
         return 3;
     }
     rec = HOST_REC(host, msg->a);
@@ -419,7 +419,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     }
     host = MSG_HOST(holder);
     level = (Actor *)CurrentScene[0]->field38;
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80069E94)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, CameraName)) {
         return 3;
     }
     rec = HOST_REC(host, msg->a);

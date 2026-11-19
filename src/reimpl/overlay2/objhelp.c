@@ -13,7 +13,7 @@
 // 0x800B2F4C
 /* Counts down the "hit" timer of an object's slot: finds the object's slot in the list HitTimerSlotList, and by the kind
  * (GetObjectVisibility) decrements byte 7 of its block for kind 1; otherwise byte 6, and for the kinds 6 and 8 also the global
- * counters D_800D2900 / D_800D28FF (each stops at 0). */
+ * counters Var(0x60) / Var(0x5F) (each stops at 0). */
 void DecrementObjectHitTimer(void *p)
 {
     Fsm *s = RewindListCursor(HitTimerSlotList);
@@ -36,9 +36,9 @@ void DecrementObjectHitTimer(void *p)
         o->count6--;
     }
     if (k == 6) {
-        cnt = &D_800D2900;
+        cnt = &GlobalByteTable[0x60];
     } else if (k == 8) {
-        cnt = &D_800D28FF;
+        cnt = &GlobalByteTable[0x5F];
     } else {
         return;
     }
@@ -223,7 +223,7 @@ u32 CollectDoorDirections(u8 *buf, s32 *pos)
 
 // 0x800B3560
 /* Places a freshly picked object on a free spot: PickVehicleSpawnPoint finds the position (sp+0x10) and the angle (sp+0x20); then
- * the object block gets state 0x1D in its slot, the start values from the kind table D_800D2B3A (speed 'x << 9 / 20 << 12'),
+ * the object block gets state 0x1D in its slot, the start values from the kind table ObjectKindStartTable (speed 'x << 9 / 20 << 12'),
  * the position and angle, the model index from AngleToDirectionNumber and cleared timers, runs the set-up calls (RegisterActorInCell,
  * ComputeVehicleSidePoints, TestObjectCollisions) and finally the ground height at that position. */
 void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
@@ -239,7 +239,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     }
     s1->state = 0x1D;
     k = o->bDD;
-    v1 = D_800D2B3A[k * 16] << 9;
+    v1 = ObjectKindStartTable[k * 16] << 9;
     o->fD8 = 0;
     o->b104 = 0;
     o->f116 &= 0xFFF9;
@@ -272,7 +272,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     o->f11C = o->f12;
     o->f118 = o->f12;
     o->b108 = o->b109;
-    LookupActorCell(NULL, (Actor *)o, D_8008ED10);
+    LookupActorCell(NULL, (Actor *)o, SendBatCarToPlayerName);
     RegisterActorInCell2((Actor *)o, 0xB);
     ComputeVehicleSidePoints(o, o);
     TestObjectCollisions(s1, 0);

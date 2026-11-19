@@ -187,7 +187,7 @@ int CluesHandler(u32 key, const u8 *sub)
 // 0x800BEB7C
 /* Reloads the clue data of the current level (AreaVariant) when it differs from the last loaded one (LastLoadedClueLevel): builds the
  * sub file name with sprintf from the level number, collects the sub types of the fired kind 7 events (unless `keep` is
- * 0xFF), runs CluesHandler(2, name), sets up D_80061CD8, re-fires the kind 7 events that were collected, then reshuffles
+ * 0xFF), runs CluesHandler(2, name), sets up ClueAssetEntry, re-fires the kind 7 events that were collected, then reshuffles
  * with ShuffleEventOrder. Always clears EventOrderCursor. */
 void ReloadClueData(u32 keepArg)
 {
@@ -204,7 +204,7 @@ void ReloadClueData(u32 keepArg)
     if (LastLoadedClueLevel != level) {
         LastLoadedClueLevel = level;
         n = 0;
-        sprintf(l.name, D_8008F510, level + 0x31);
+        sprintf(l.name, ClueFileNameFormat, level + 0x31);
         skip = (keep == 0xFF);
         if (!skip) {
             for (i = 0; i < 200; i++) {
@@ -217,7 +217,7 @@ void ReloadClueData(u32 keepArg)
         if (CluesHandler(2, (u8 *)l.name) != 0) {
             CORE_FAIL(ClueSourceName, 0x282);
         }
-        UnloadAsset(&D_80061CD8);
+        UnloadAsset(&ClueAssetEntry);
         if (!skip) {
             for (i = 0; i < 200; i++) {
                 if (EV_KIND(&EventRecords[i]) == 7 && n != 0) {

@@ -82,7 +82,7 @@ void LoadScreenHandler(u32 flags, u16 id)
 
     if ((u32)(GameState - 12) >= 2) {
         if (!(GameStateFlags[0] & 0x4000) && (flags & 4)) {
-            pick = (D_800D28DB[0] < 0x81) ? D_8007C76C[0] : D_8007C76E[0];
+            pick = (GlobalByteTable[0x3B] < 0x81) ? LoadScreenFileLow[0] : LoadScreenFileHigh[0];
         }
     }
 

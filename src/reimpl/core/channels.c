@@ -22,7 +22,7 @@ extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig
 
 extern u16 MusicStopping[];         /* 1 while the music is being stopped */
 
-extern u16 D_8006A0AA;           /* camera angle */
+extern u16 CameraAngle;           /* camera angle */
 
 extern s32 RenderCameraPosition[];         /* listener position (x, y, z) */
 
@@ -36,7 +36,6 @@ void RunMusicStateMachine(void);
 
 void UpdateChannels(void);        /* per frame update of the channels */
 
-extern u8 D_800D28B1[];          /* ticks per frame */
 
 int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
@@ -90,7 +89,7 @@ s32 ComputeSoundVolumePan(const s32 *pos, u16 *volume, s16 *pan)
     s32 left;
     s32 p;
 
-    AngleToVector((s16)(D_8006A0AA - 0x400), view);
+    AngleToVector((s16)(CameraAngle - 0x400), view);
     dist = GetPlaneDistance(RenderCameraPosition, pos, dir);
 
     left = 0x2C00 - dist;
@@ -372,10 +371,10 @@ void UpdateSound(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    VoiceTickCounter[0] += D_800D28B1[0];
+    VoiceTickCounter[0] += GlobalByteTable[VAR_FRAME_DELTA];
     UpdateVoices();
     if (GetMusicVolume() != 0) {
-        UpdateSongs(D_800D28B1[0]);
+        UpdateSongs(GlobalByteTable[VAR_FRAME_DELTA]);
     }
     UpdateChannels();
 }

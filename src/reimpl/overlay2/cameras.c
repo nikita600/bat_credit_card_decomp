@@ -115,7 +115,7 @@ void CellPositionToCameraPos(s32 *out, CameraBlock *c, Actor *a, const s32 *pos,
 // 0x800A75D8
 /* Debug view of an actor on the map: derives the cell position of actor `a` from its 15 bit position, calls
  * CellPositionToCameraPos to place the camera `c` and copies the new rotation back into the actor; then draws the position text
- * (format D_8008E50C) at (0x40, 0xA0). */
+ * (format CameraDebugFormat) at (0x40, 0xA0). */
 void DebugViewActorOnMap(CameraBlock *c, Actor *a)
 {
     s32 pos[3];
@@ -133,7 +133,7 @@ void DebugViewActorOnMap(CameraBlock *c, Actor *a)
     a->f14 = c->f6C;
     pos[0] = (pos[0] << 7) - 0x4000;
     pos[2] = (pos[2] << 7) - 0x4000;
-    DrawFormattedText(0xFF, 0x40, 0xA0, &r, D_8008E50C, yaw, pos[0], pos[2], pos[1], pitch);
+    DrawFormattedText(0xFF, 0x40, 0xA0, &r, CameraDebugFormat, yaw, pos[0], pos[2], pos[1], pitch);
 }
 
 // 0x800A7740
@@ -229,7 +229,7 @@ int CameraTask(FileSlot *slot)
             c->z += sz;
             c->y += sy;
         }
-        LookupActorCell(0, (Actor *)c, D_8008E548);
+        LookupActorCell(0, (Actor *)c, CameraTaskName);
         RegisterActorInCell2((Actor *)c, 0);
         return 0;
     }
@@ -240,7 +240,7 @@ int CameraTask(FileSlot *slot)
         c->x = c->f44;
         c->y = c->f48;
         c->z = c->f4C;
-        LookupActorCell(0, (Actor *)c, D_8008E548);
+        LookupActorCell(0, (Actor *)c, CameraTaskName);
         RegisterActorInCell2((Actor *)c, 0);
         slot->state = 0x1B;
         return 0;
@@ -377,7 +377,7 @@ int PlayerCameraTask(FileSlot *slot)
             c->f10 = (c->f10 + c->f6E) & 0xFFF;
             c->f12 = (c->f12 + c->f70) & 0xFFF;
         }
-        LookupActorCell(0, (Actor *)c, D_8008E58C);
+        LookupActorCell(0, (Actor *)c, PlayerCameraFollowName);
         RegisterActorInCell2((Actor *)c, 0);
         n = c->f82;
         if (n == 0) {
@@ -388,7 +388,7 @@ int PlayerCameraTask(FileSlot *slot)
             c->f82 = n;
             c->f7A = SineTable[(0x1000 - n * 409) & 0xFFF] / 64;
             c->f7E = SineTable[(c->f82 * 409) & 0xFFF] / 64;
-            c->f80 = D_800D28B8 - 0x80;
+            c->f80 = GlobalByteTable[VAR_SINE_WATER0] - 0x80;
             return 0;
         }
         if (c->f80 != 0) {
@@ -430,7 +430,7 @@ int PlayerCameraTask(FileSlot *slot)
         c->f72 = 0;
         c->f86 = 0;
         c->f84 = 0x100;
-        LookupActorCell(0, (Actor *)c, D_8008E554);
+        LookupActorCell(0, (Actor *)c, PlayerCameraInitialName);
     } else if (st == 0x1C) {
         c->f18 = 0;
         c->f1A = 0;
@@ -444,7 +444,7 @@ int PlayerCameraTask(FileSlot *slot)
         c->f10 = c->f68;
         c->f12 = c->f6A;
         c->f14 = c->f6C;
-        LookupActorCell(0, (Actor *)c, D_8008E570);
+        LookupActorCell(0, (Actor *)c, PlayerCameraSetTargetName);
     } else {
         return 0;
     }

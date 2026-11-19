@@ -23,9 +23,9 @@ def message(ctx):
     """QueueMessage(font, rect, src): the message queue; src has time markers sometimes."""
     rng = ctx.rng
     st = _state(ctx)
-    ctx.w16(ctx.sym['D_800159B2'], rng.choice([0, 1, 5, 5, 6, 7, rng.randrange(0, 8)]))
+    ctx.w16(ctx.sym['MessageRecordCount'], rng.choice([0, 1, 5, 5, 6, 7, rng.randrange(0, 8)]))
     ctx.w16(ctx.sym['D_800159B0'], rng.choice([0, 0, 0, 1]))
-    ctx.w16(ctx.sym['D_8001661C'], rng.choice([0, 1, 5, 6, 7, rng.randrange(0, 8)]))
+    ctx.w16(ctx.sym['MessageScanIndex'], rng.choice([0, 1, 5, 6, 7, rng.randrange(0, 8)]))
     ctx.w16(st + 0x14, rng.choice([0, 1, 5, 99, rng.getrandbits(16)]))
     ctx.w16(st + 0x16, rng.choice([0, 1, 59, 60, rng.getrandbits(16)]))
     buf = ctx.sym['MessageRecords']
@@ -87,7 +87,7 @@ def build_list(ctx):
         ctx.w16(r, rng.choice([0x1000, 0x1040, 0, 0x0FFF, rng.getrandbits(16)]))
     ctx.rets['GetEventRecord'] = lambda m: 0 if m.rng.random() < 0.2 else m.rng.choice(recs)
     ctx.args[0] = rng.choice([0, 1, 5, 50, 199, 200, 0xFFFF, rng.getrandbits(16)])
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
 
 
 def init_screen(ctx):
@@ -111,7 +111,7 @@ def load_sub(ctx):
     ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 1, lim[0], lim[1], lim[2], lim[0] - 1, lim[1] - 1, lim[2] - 1,
                                                               m.rng.getrandbits(32), 0xFFFFFFFF])
     ctx.rets['LoadSubFile'] = lambda m: m.rng.choice([0, 0, 0, 1])
-    ctx.w32(ctx.sym['D_80071DF0'], ctx.hscratch(0x20))
+    ctx.w32(ctx.sym['SystemMessageStrings'], ctx.hscratch(0x20))
     ctx.args[0] = ctx.hscratch(0x20)
     ctx.args[1] = rng.choice([0, 5, 0x1234, 0xFFFF, 0x11234, rng.getrandbits(16)])
     b0, b1 = ctx.hscratch(0xC0), ctx.hscratch(0xC0)
@@ -126,7 +126,7 @@ def menu_push(ctx):
     _state(ctx)
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = rng.getrandbits(32)
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
     for n in ('View3dSpinX', 'View3dSpinY', 'D_800159AC', 'D_80015886'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
@@ -145,7 +145,7 @@ def open_record(ctx):
     ctx.rets['GetEventRecord'] = lambda m: rec
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
     ctx.rets['LoadScreenSubFile'] = lambda m: 0
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
 
 
@@ -167,9 +167,9 @@ def strip_frame(ctx):
     ctx.w32(ctx.sym['ViewerDriverTable'], vt)
     ctx.w16(ctx.sym['PadSlot0State'], rng.choice([0, 0, 1, 5]))
     ctx.w16(ctx.sym['PadSlot1State'], rng.choice([0, 0, 1, 5]))
-    ctx.w16(ctx.sym['D_800155B4'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ViewerPadFlags'], rng.getrandbits(16))
     ctx.rets['IsScreenFxActive'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000])
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
 
 
 SETUPS = {

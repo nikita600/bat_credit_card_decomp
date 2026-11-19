@@ -67,8 +67,8 @@ def overlay_table(ctx, aligned=False):
         start = 0x80090000 + (rng.getrandbits(16) << 2)
         ctx.w32(base + 8 * i, start)
         ctx.w32(base + 8 * i + 4, start + rng.choice([0, 0x7FF, 0x800, 0x801, 0x1234, rng.getrandbits(16), 0xFFFFFFF0 - start if rng.random() < 0.1 else 0x4000]))
-    ctx.w32(ctx.sym['D_80069DE4'], rng.getrandbits(24))
-    ctx.w32(ctx.sym['D_80069DE8'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['HeapAreaStart'], rng.getrandbits(24))
+    ctx.w32(ctx.sym['HeapAreaEnd'], rng.getrandbits(32))
 
 
 def load_by_idx(ctx):

@@ -268,7 +268,7 @@ def save_buf(ctx):
     buf = ctx.hscratch(0xE20)
     ctx.args[0] = buf
     ctx.w8(ctx.sym['EventKind2Index'], ctx.rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_800D1B99'], ctx.rng.getrandbits(8))
+    ctx.w8(ctx.sym['EventKind3Index'], ctx.rng.getrandbits(8))
     ctx.w8(ctx.sym['EventOrderCursor'], ctx.rng.getrandbits(8))
 
 

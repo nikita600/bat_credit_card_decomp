@@ -19,17 +19,16 @@ extern u32 BatcompFileIds[] FAR_DATA;               /* file index by AreaVariant
 extern u32 MinimumSubFileSizes[] FAR_DATA;               /* minimum sub file size by AreaVariant */
 extern const char HexIdFormat[] FAR_DATA;        /* "%4.4x" */
 extern const char TwoStringsFormat[] FAR_DATA;        /* "%s   %s" */
-extern const char D_80010194[] FAR_DATA;        /* "%s (%s %d)" */
-extern const char D_800101A0[] FAR_DATA;        /* "%s" */
-extern const char D_800101A4[] FAR_DATA;        /* "%s%s%s" */
-extern const char D_800101EC[] FAR_DATA, D_800101F4[] FAR_DATA, D_800101FC[] FAR_DATA, D_8001020C[] FAR_DATA;
+extern const char ItemCountFormat[] FAR_DATA;        /* "%s (%s %d)" */
+extern const char StringFormat[] FAR_DATA;        /* "%s" */
+extern const char ThreeStringsFormat[] FAR_DATA;        /* "%s%s%s" */
+extern const char SmallModelNameFormat[] FAR_DATA, ModelNameFormat[] FAR_DATA, ClockFormat[] FAR_DATA, CmapChunkName[] FAR_DATA;
 
 /* EXE data. */
 extern u8 WhiteRgb[] FAR_DATA;                /* white colour triple for the texture quad drawer */
 extern const char *TextStrings[] FAR_DATA;       /* command name strings */
-extern u32 D_80071FC4 FAR_DATA, D_80071E24 FAR_DATA;
-extern u8 D_800D28B1 FAR_DATA, MissionProgress FAR_DATA, ClockHours FAR_DATA, ClockMinutes FAR_DATA, ClockSeconds FAR_DATA;
-extern u8 D_800D28AE FAR_DATA;
+extern u32 ValueLabelText FAR_DATA, NoControllerText FAR_DATA;
+extern u8 MissionProgress FAR_DATA, ClockHours FAR_DATA, ClockMinutes FAR_DATA, ClockSeconds FAR_DATA;
 extern u8 GlobalByteTable[] FAR_DATA;
 /* One entry of the controller button table (54 bytes): which command icons are lit and where the text / area boxes of the page lie. */
 typedef struct HintRecord {
@@ -52,7 +51,7 @@ typedef struct MessageRecord {
 } MessageRecord;
 typedef char MessageRecord_size_check[sizeof(MessageRecord) == 0x210 ? 1 : -1];
 extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
-extern s16 D_800D1C56 FAR_DATA, D_800D1C20 FAR_DATA, D_800D1C58 FAR_DATA, D_800D1C22 FAR_DATA;
+extern s16 ButtonCodeLeftA FAR_DATA, ButtonCodeLeftB FAR_DATA, ButtonCodeCursorA FAR_DATA, ButtonCodeCursorB FAR_DATA;
 extern u32 SavedOrderingTable FAR_DATA;                 /* saved ordering table pointer while the icon strip is drawn */
 extern u16 RememberedBatcompId FAR_DATA;
 extern u16 D_800D1BFA FAR_DATA, D_800D1BFC FAR_DATA;
@@ -60,8 +59,8 @@ extern u32 D_800D3DC8 FAR_DATA, D_800D3DCC FAR_DATA, D_800D3DD0 FAR_DATA;
 extern u32 GameFlags FAR_DATA;
 extern u16 PadButtons[] FAR_DATA;
 extern u16 PadHeldState FAR_DATA;
-extern AssetEntry D_8006232C[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
-extern const char *D_80071DEC FAR_DATA;
+extern AssetEntry ViewerAssetEntries[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
+extern const char *CardSlotLabelFormat FAR_DATA;
 
 /* One entry of the list that BuildEntryList builds from the bat computer's data records (0x1C bytes). */
 typedef struct BatCompEntry {
@@ -175,24 +174,23 @@ extern BatCompState *BatCompStateBlock FAR_DATA;
 extern BatCompVtbl *ViewerDriverTable FAR_DATA;
 extern BatCompEntry *BatcompEntries FAR_DATA;
 extern s16 D_800158A8 FAR_DATA;
-extern u16 D_800158AA FAR_DATA;
-extern u16 D_800159B0 FAR_DATA, D_800159B2 FAR_DATA, D_8001661C FAR_DATA;
+extern u16 EntryListPosition FAR_DATA;
+extern u16 D_800159B0 FAR_DATA, MessageRecordCount FAR_DATA, MessageScanIndex FAR_DATA;
 extern MessageRecord MessageRecords[] FAR_DATA;                /* 6 queued messages */
-extern u16 D_800158A0 FAR_DATA;                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
+extern u16 EntryListMenu FAR_DATA;                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
 extern u16 D_800158BA FAR_DATA, D_800158BC FAR_DATA, D_800158C0 FAR_DATA, D_800158C2 FAR_DATA;
-extern u8 D_800158C4[] FAR_DATA, D_800158F4[] FAR_DATA, D_80015954[] FAR_DATA;
+extern u8 EntryListMain[] FAR_DATA, EntryListSub[] FAR_DATA, EntryListAlt[] FAR_DATA;
 extern u16 View3dSpinX FAR_DATA, View3dSpinY FAR_DATA, D_800159AC FAR_DATA, D_80015886 FAR_DATA, D_80015874 FAR_DATA;
-extern u16 PadSlot0State FAR_DATA, PadSlot1State FAR_DATA, D_800155B4 FAR_DATA;
-extern u16 D_800155D0 FAR_DATA, D_80015654 FAR_DATA, D_80015670 FAR_DATA, D_80015772 FAR_DATA, D_80015784 FAR_DATA;
+extern u16 PadSlot0State FAR_DATA, PadSlot1State FAR_DATA, ViewerPadFlags FAR_DATA;
+extern u16 ViewerFlags FAR_DATA, MinigamePadFlagsA FAR_DATA, MinigamePadFlagsB FAR_DATA, D_80015772 FAR_DATA, D_80015784 FAR_DATA;
 extern u32 D_8001560C FAR_DATA;
 extern u16 D_80015610 FAR_DATA;
-extern s16 D_80015990[] FAR_DATA;
-extern u8 D_80015998[] FAR_DATA;                /* colour triple */
+extern s16 RecordImageTable[] FAR_DATA;
+extern u8 FlatQuadColour[] FAR_DATA;                /* colour triple */
 extern u8 BatcompIffHandlersA[] FAR_DATA, BatcompIffHandlersB[] FAR_DATA;     /* IFF chunk tables */
 extern u8 D_80015528[] FAR_DATA;
 /* Menu records of the screens. */
-extern u8 D_8001587C[] FAR_DATA, D_80015608[] FAR_DATA, D_8001568C[] FAR_DATA, D_8001572C[] FAR_DATA, D_8001578C[] FAR_DATA,
-          D_800157DC[] FAR_DATA;
+extern u8 BcMenuEntryList[] FAR_DATA, BcMenuTop[] FAR_DATA, BcMenuChoice[] FAR_DATA, BcMenuResult[] FAR_DATA, BcMenuMain[] FAR_DATA, BcMenuAlt[] FAR_DATA;
 
 /* EXE / driver functions called by the screens. */
 u16 CanStartEvent(u16 pad);

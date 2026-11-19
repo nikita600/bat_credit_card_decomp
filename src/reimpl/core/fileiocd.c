@@ -14,15 +14,15 @@ extern u32 MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u16 MemorySerial;
 
-extern char D_80024D74[], D_8006A000[];
+extern char SearchFailFormat[], SearchOkFormat[];
 
-extern u32 D_80069FEC, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
+extern u32 CdLoadSector, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u16 MemoryDebugFlags;
 
-extern AssetEntry *D_80069FF0;
+extern AssetEntry *CdLoadEntry;
 
-extern char D_80024D84[], D_80024DA4[], D_80024DC4[], D_80024DE8[], D_80024DF4[], D_80024E1C[];
+extern char CdSeekStartRetryFormat[], CdSeekErrorFormat[], CdLoadStartRetryFormat[], CdLoadedOkText[], CdReadErrorFormat[], CdSeriousErrorText[];
 
 extern u8 CdRetryCounter;            /* retry counter of the CD loader (gp) */
 
@@ -77,7 +77,7 @@ int SearchAssetOnCd(AssetEntry *entry)
         }
     }
     if (AssetDebugFlags & 1) {
-        DebugPrintf((u32)(found ? D_8006A000 : D_80024D74), (u32)name);
+        DebugPrintf((u32)(found ? SearchOkFormat : SearchFailFormat), (u32)name);
     }
     return found;
 }
@@ -102,7 +102,7 @@ u16 LoadAssetFromCd(void)
             CdRetryCounter = 0;
         } else {
             CdRetryCounter = CdRetryCounter + 1;
-            printf(D_80024D84, CdRetryCounter);
+            printf(CdSeekStartRetryFormat, CdRetryCounter);
         }
         break;
     case 1:
@@ -111,7 +111,7 @@ u16 LoadAssetFromCd(void)
         if (status == 5) {
             CdLoadState = 0;
             CdRetryCounter = CdRetryCounter + 1;
-            printf(D_80024DA4, CdRetryCounter);
+            printf(CdSeekErrorFormat, CdRetryCounter);
         } else if (status == 2) {
             if (CdRead(CdLoadSectors, CdLoadDest, 0x80) > 0) {
                 CdLoadState = 3;
@@ -128,7 +128,7 @@ u16 LoadAssetFromCd(void)
             CdRetryCounter = CdRetryCounter + 1;
             if (CdRetryCounter >= 6) {
                 CdLoadState = 0;
-                printf(D_80024DC4, CdRetryCounter);
+                printf(CdLoadStartRetryFormat, CdRetryCounter);
             }
         }
         break;
@@ -143,14 +143,14 @@ u16 LoadAssetFromCd(void)
                 CdRetryCounter = 0;
                 busy = 0;
                 if (AssetDebugFlags & 1) {
-                    DebugPrintf((u32)D_80024DE8);
+                    DebugPrintf((u32)CdLoadedOkText);
                 }
             }
         }
         if (status == -1) {
             CdLoadState = 0;
             CdRetryCounter = CdRetryCounter + 1;
-            printf(D_80024DF4, CdRetryCounter);
+            printf(CdReadErrorFormat, CdRetryCounter);
         }
         break;
     case 4:
@@ -163,7 +163,7 @@ u16 LoadAssetFromCd(void)
         CdFlush();
         CdLoadState = 0;
         CdRetryCounter = 0;
-        printf(D_80024E1C, 0);
+        printf(CdSeriousErrorText, 0);
     }
     return busy;
 }
@@ -181,13 +181,13 @@ int StartAssetRead(u32 key, u32 dest, int start, int sectors)
     if ((u16)SearchAssetOnCd(entry) == 0) {
         return 1;
     }
-    D_80069FEC = start;
-    D_80069FF0 = entry;
+    CdLoadSector = start;
+    CdLoadEntry = entry;
     CdIntToPos(CdPosToInt(entry->pos) + start, CdLoadPos);
     CdLoadSectors = sectors;
     CdLoadDest = dest;
     CdLoadState = 0;
-    D_80069FEC = D_80069FEC + sectors;
+    CdLoadSector = CdLoadSector + sectors;
     LoadAssetFromCd();
     return 0;
 }
@@ -259,7 +259,7 @@ int LoadAsset(AssetEntry *entry)
         entry->flags |= 1;
         if (AssetDebugFlags & 1) {
             sprintf(buf, LoadMessageFormat, entry->id);
-            DebugPrintf((u32)D_80024E68, buf, entry->size);
+            DebugPrintf((u32)AssetLoadedFormat, buf, entry->size);
         }
     }
     return result;

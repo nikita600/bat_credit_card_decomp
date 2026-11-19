@@ -6,11 +6,10 @@
 #include "objstate.h"
 #include "core/mapquery.h"
 
-extern u32 D_800627EC[];         /* [4]: offsets per quarter of the cell */
+extern u32 CellQuarterOffsetsA[];         /* [4]: offsets per quarter of the cell */
 
-extern u32 D_800627FC[];         /* [4] */
+extern u32 CellQuarterOffsetsB[];         /* [4] */
 
-extern u8 D_800D28B8[];
 
 int GetBlockFloorHeight(void);         /* overlay functions, TODO: names */
 
@@ -95,14 +94,14 @@ int GetMessageVerticalOffset(const TileRec *msg, int x, int z)
     base = msg->b4 << 5;
     kind = GetObjectTableByteForMessage(msg, x, z) & 0xFF;
     switch (kind) {
-    case 0x0E: return base + D_800627EC[3 - (pz >> 7)];
-    case 0x8E: return base + D_800627EC[pz >> 7];
-    case 0x4E: return base + D_800627EC[px >> 7];
-    case 0xCE: return base + D_800627EC[3 - (px >> 7)];
-    case 0x0F: return base + D_800627FC[3 - (pz >> 7)];
-    case 0x8F: return base + D_800627FC[pz >> 7];
-    case 0x4F: return base + D_800627FC[px >> 7];
-    case 0xCF: return base + D_800627FC[3 - (px >> 7)];
+    case 0x0E: return base + CellQuarterOffsetsA[3 - (pz >> 7)];
+    case 0x8E: return base + CellQuarterOffsetsA[pz >> 7];
+    case 0x4E: return base + CellQuarterOffsetsA[px >> 7];
+    case 0xCE: return base + CellQuarterOffsetsA[3 - (px >> 7)];
+    case 0x0F: return base + CellQuarterOffsetsB[3 - (pz >> 7)];
+    case 0x8F: return base + CellQuarterOffsetsB[pz >> 7];
+    case 0x4F: return base + CellQuarterOffsetsB[px >> 7];
+    case 0xCF: return base + CellQuarterOffsetsB[3 - (px >> 7)];
     case 0x0D: return pz < 0x101 ? base + 0x100 : base + 0x80;
     case 0x8D: return pz < 0x101 ? base + 0x80 : base + 0x100;
     case 0x4D: return px < 0x101 ? base + 0x80 : base + 0x100;
@@ -127,7 +126,7 @@ int GetMessageVerticalOffset(const TileRec *msg, int x, int z)
     case 0x2A: case 0x30: case 0x4A: case 0x50: case 0x51:
     case 0x6A: case 0x70: case 0x86: case 0x8A: case 0x90: case 0x91:
     case 0xAA: case 0xB0: case 0xCA: case 0xD0: case 0xD1: case 0xEA: case 0xF0:
-        return base + D_800D28B8[0] - 0x100;
+        return base + GlobalByteTable[VAR_SINE_WATER0] - 0x100;
     default:
         return base;
     }

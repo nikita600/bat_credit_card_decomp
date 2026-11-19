@@ -603,7 +603,7 @@ u32 ParticleLargeFallingEmber(Particle *p)
 
 // 0x800B9B68
 /* Particle update, animated 4 frame sprite: the first frame sets angles 0x400, size 0x80 x 0x40, life 4, flags 4 and remembers the
- * global frame phase D_800D28AA in the halfword 0x22; every frame the texture is 0x46 + ((D_800D28AA + phase) & 3) and the
+ * global frame phase Var(0x0A) in the halfword 0x22; every frame the texture is 0x46 + ((Var(0x0A) + phase) & 3) and the
  * particle follows the camera movement. Returns 1. */
 u32 ParticleAnimatedSprite(Particle *p)
 {
@@ -614,11 +614,11 @@ u32 ParticleAnimatedSprite(Particle *p)
         p->f12 = 0x40;
         p->b28 = 4;
         p->flags = 0;
-        p->b29 = D_800D28AA + 0x46;
+        p->b29 = GlobalByteTable[VAR_FRAME_AND_3] + 0x46;
         p->flags = p->flags | 4;
-        p->f22 = D_800D28AA;
+        p->f22 = GlobalByteTable[VAR_FRAME_AND_3];
     }
-    p->b29 = ((D_800D28AA + (u8)p->f22) & 3) + 0x46;
+    p->b29 = ((GlobalByteTable[VAR_FRAME_AND_3] + (u8)p->f22) & 3) + 0x46;
     p->x = (u16)p->x - MoveStepX;
     p->y = (u16)p->y - MoveStepY;
     p->z = (u16)p->z - MoveStepZ;

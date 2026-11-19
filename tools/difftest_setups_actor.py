@@ -11,7 +11,7 @@ def _s16(rng):
 def timers(ctx):
     rng = ctx.rng
     ctx.w8(ctx.sym['D_800D28AE'], rng.choice([0, 0, 1, 0x20, rng.getrandbits(8)]))
-    for s in ('TimeCounterA', 'TimeCounterB', 'D_8006A048', 'D_8006A04A'):
+    for s in ('TimeCounterA', 'TimeCounterB', 'MaxTimeCounterB', 'MaxTimeCounterA'):
         ctx.w16(ctx.sym[s], _s16(rng))
 
 
@@ -116,9 +116,9 @@ def start_move(ctx):
 def follow(ctx):
     rng = ctx.rng
     a = ctx.hscratch(0x1300)
-    ctx.w16(ctx.sym['D_80069D76'], rng.choice([0, 1, 1, 2]))
-    ctx.w32(ctx.sym['D_8006A040'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A044'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['FollowGlobalMotion'], rng.choice([0, 1, 1, 2]))
+    ctx.w32(ctx.sym['LastGlobalPosX'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['LastGlobalPosY'], rng.getrandbits(32))
     for off in (0xC, 0x10, 0x10E8, 0x10F0):
         ctx.w32(a + off, rng.getrandbits(32))
     ctx.args[0] = a
@@ -151,7 +151,7 @@ def view_setup(ctx):
 
 def angle_table(ctx):
     rng = ctx.rng
-    base = ctx.sym['D_8007C7F8']
+    base = ctx.sym['AngleScaleTable']
     n = rng.randrange(0, 5)
     off = 0
     for _ in range(n):
@@ -163,10 +163,10 @@ def angle_table(ctx):
     ctx.w16(base + off + 2, rng.getrandbits(16))
     idx = ((_s16v(-last & 0xFFFF) >> 1) + 0x400) & 0xFFF
     ctx.w16(ctx.sym['SineTable'] + 2 * idx, rng.choice([1, 0x1000, 0x4000, 0xF000, rng.randrange(1, 0x10000)]))
-    for sym in ('D_8007C7F0', 'D_8007C7F2', 'D_8007C7F4'):
+    for sym in ('FogNear', 'FogFar', 'DefaultRayLengthScale'):
         ctx.w16(ctx.sym[sym], rng.getrandbits(16))
     for i in range(9 * 0x28 // 4):
-        ctx.w32(ctx.sym['D_80061A1C'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['MocapSlotRecords'] + 4 * i, rng.getrandbits(32))
 
 
 def actors_select(ctx):
@@ -377,7 +377,7 @@ def anim_events(ctx):
     ctx.w16(a + 0x11B8, rng.getrandbits(16))
     ctx.w16(a + 0x11C4, rng.getrandbits(16))
     ctx.w32(a + 0x11BC, rng.getrandbits(32))
-    ctx.w8(ctx.sym['D_8006A038'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['MocapComboState'], rng.getrandbits(8))
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(32)
 
 

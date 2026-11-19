@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "pad_types.h"
+#include "vars.h"
 
 /* Declarations for code and data that still live in the original assembly.
  * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
@@ -76,7 +77,7 @@ extern s16 ActiveMessageId;           /* id of the current message, -1 = none */
 /* Outside gp range: array form. */
 extern u8 MessageShowCounts[];          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
 extern u32 MessageStringTable[];         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
-extern u32 D_80071DF0[];         /* [0]: the string of message 0xFF */
+extern u32 SystemMessageStrings[];         /* [0]: the string of message 0xFF */
 void ShowMessageFor(int id, int count);
 void ClearMessage(int id);
 
@@ -162,13 +163,13 @@ void FlushCache(void);
 
 /* source/core/mcdfile.c, source/core/fileiocd.c */
 
-extern char D_80024C1C[];        /* format printed when a memory card buffer cannot be allocated */
+extern char McdBufferAllocFailFormat[];        /* format printed when a memory card buffer cannot be allocated */
 extern char McdFileSourceName[];        /* "source/core/mcdfile.c" */
 extern char AssertFormat4[];        /* "%s" nl "%s, %ld" nl nl */
 extern char StringLineFormat[];        /* "%s" + newline (own copy of mcdfile.c) */
 extern u16 AssetDebugFlags;           /* debug flags, bit 1 = print memory statistics */
 extern const char *LoadMessageFormat;   /* format of the load message (gp) */
-extern char D_80024E68[];        /* "%s ... " debug print of a loaded asset */
+extern char AssetLoadedFormat[];        /* "%s ... " debug print of a loaded asset */
 extern u16 CardNameCharTable[];         /* character value table of the memory card file names */
 extern char FileioCdSourceName[];        /* "source/core/fileiocd.c" */
 extern char AssertFormat5[];        /* "%s" nl "%s, %ld" nl nl */
@@ -374,10 +375,10 @@ extern s32 GameState;           /* state of the main loop (0..17, 1 = leave the 
 extern u32 GameFlags;           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
 extern u16 D_80069D86;
 extern u8 OverlayLoadArea[];          /* start of the overlay load area, handed to the overlay init calls */
-extern u8 D_800968B0[];
-extern u8 D_800D0FD0[];
-extern u8 D_800D0FF4[];
-extern u8 D_800D1018[];
+extern u8 StandardMovieDesc[];
+extern u8 MovieDescState7A[];
+extern u8 MovieDescState7B[];
+extern u8 MovieDescState8[];
 /* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
 extern u8 AreaVariant[];
 extern u8 EffectModeBits[];
@@ -528,10 +529,9 @@ extern char PapFormat[];        /* "PAP%d" */
 extern u16 LoadingScreenInfo[];         /* loading screen description by id: low byte = number, bits 8..11 = file */
 extern u16 LoadingTarget[];         /* both lie outside gp range: array form, use [0] */
 extern u16 LoadingBarCounter[];
-extern u16 D_8007C76C[];
-extern u16 D_8007C76E[];
+extern u16 LoadScreenFileLow[];
+extern u16 LoadScreenFileHigh[];
 extern u32 GameStateFlags[];
-extern u8 D_800D28DB[];
 
 /* source/core/movie.c */
 extern char MovieSourceName[];        /* "source/core/movie.c" */
@@ -593,7 +593,7 @@ int CdSearchFile(void *file, const char *name);
 void DecDCTin(void *data, int mode);
 void DecDCTout(void *data, int size);
 extern char MoviePathFormat[];         /* movie path format */
-extern Rect D_800721A0[];        /* second draw buffer */
+extern Rect SecondDrawBuffer[];        /* second draw buffer */
 void StUnSetRing(void);
 typedef void (*DecoderCb)(void);
 void DecDCToutCallback(DecoderCb cb);
@@ -641,7 +641,7 @@ typedef struct DrawBuf {
 extern DrawBuf DisplayBuffers[2];
 extern DrawBuf *DisplayedBuffer;      /* buffer on screen */
 extern DrawBuf *DrawingBuffer;      /* buffer drawn into */
-extern u32 CurrentOrderingTable, D_8006A094, PrimitiveBufferCursor, PrimitiveBufferEnd, PrimitiveCount, MaxPrimitiveCount;
+extern u32 CurrentOrderingTable, OtBufferSlot, PrimitiveBufferCursor, PrimitiveBufferEnd, PrimitiveCount, MaxPrimitiveCount;
 
 void ClearOTagR(u32 *ot, int length);
 void DrawOTag(u32 *ot);
@@ -819,7 +819,7 @@ extern u8 D_80069F08;
 extern u16 TextureListKinds[];         /* kinds of texture lists handled by TextureHandler */
 extern u16 TextureRecords16[];         /* 16 entries of 4 u16 (x, y, type, kind) */
 extern u32 TextureFileId[];         /* file id of the texture file (outside gp range, use [0]) */
-extern u16 D_8007C762[], D_8007C764[], D_8007C766[], D_8007C768[];   /* number of textures per kind */
+extern u16 TexturesPlacedKind1[], TexturesPlacedKind4[], TexturesPlacedKind3[], TexturesPlacedKind9[];   /* number of textures per kind */
 extern u8 TextureHandlerTable[];          /* IFF handler table of a texture file */
 
 extern char TextureOverflowFormat[];        /* texture overflow message: name, count, used, limit */
@@ -902,7 +902,7 @@ extern s32 ViewDistance;           /* view distance */
 extern u8 *ModelIndexLists;           /* 9 * 0x800 bytes of model index lists */
 extern s32 ViewBoundsX[4];        /* x of the 4 corners of the bounding box of the view */
 extern s32 ViewBoundsZ[4];        /* z of the corners */
-extern u8 DefaultCameraMatrix[], D_80072218[], D_80061B60[];     /* MATRIX, VECTOR (translation result), scale VECTOR */
+extern u8 DefaultCameraMatrix[], CameraTranslation[], CameraScaleVector[];     /* MATRIX, VECTOR (translation result), scale VECTOR */
 /* Frame profiler: one (last, total) pair of root counter 2 samples per section. */
 typedef struct ProfTimer {
     u32 last;                    /* start time, then the elapsed time of the last run */
@@ -910,18 +910,7 @@ typedef struct ProfTimer {
 } ProfTimer;
 
 typedef enum ProfSection {
-    PROF_LOAD = 0,
-    PROF_MAP_VIEW,
-    PROF_EFFECTS_DRAW,
-    PROF_MAP_UPDATE,
-    PROF_MAIN_LOOP,
-    PROF_UPDATE,
-    PROF_WORLD,
-    PROF_LIGHTS,
-    PROF_SCRIPTS,
-    PROF_VISIBLE,
-    PROF_OBJECTS,
-    PROF_RENDER,
+    PROF_LOAD = 0, PROF_MAP_VIEW, PROF_EFFECTS_DRAW, PROF_MAP_UPDATE, PROF_MAIN_LOOP, PROF_UPDATE, PROF_WORLD, PROF_LIGHTS, PROF_SCRIPTS, PROF_VISIBLE, PROF_OBJECTS, PROF_RENDER,
 } ProfSection;
 
 extern ProfTimer RootCounterSamples[];
@@ -1057,12 +1046,12 @@ typedef struct MocapBone {
     u8 extra[8];                 /* 0x48 */
 } MocapBone;
 
-extern s16 D_80069D76;
-extern u32 D_8006A040, D_8006A044;
+extern s16 FollowGlobalMotion;
+extern u32 LastGlobalPosX, LastGlobalPosY;
 /* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
 extern u16 MiddleCellColumn, MiddleCellRow;     /* column / row of the middle cell in the map */
 /* text_80028E08: small math and state helpers */
-extern u8 D_8006A038;
+extern u8 MocapComboState;
 extern MocapObj ActorTable[];          /* six objects */
 
 /* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
@@ -1161,7 +1150,7 @@ extern void *EffectSlotList[];       /* [0]: list the file slots are appended to
 typedef int (*SoundCtlFn)(int a);
 extern SoundCtlFn SoundControlFunctions[4];
 extern void (*IdleHook)(void);
-extern char D_80024A14[];
+extern char InControllerPort1Text[];
 void SetPolyG4(void *prim);
 
 /* ---- map objects and units (source/core/map.c and the world code after it) ---- */
@@ -1396,7 +1385,7 @@ typedef struct ActorDef {
     s16 f24;                     /* 0x24 */
     u8 b26;                      /* 0x26: at most 100 */
     u8 b27;                      /* 0x27: kind of the character (0xE = ...) */
-    u32 f28;                     /* 0x28: flag word (bit 0x80000 = D_800D291B) */
+    u32 f28;                     /* 0x28: flag word (bit 0x80000 = GlobalByteTable[VAR_SCANNER_USES]) */
     u32 f2C, f30, f34;           /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by ApplyPlayerDamageOrHeal */
     u8 cnt38[0x16];              /* 0x38: counters of the status effects 0x00..0x15 (AddStatusEffect, flags f28) */
     u8 cnt4E[0x12];              /* 0x4E: counters of the second set (flags f2C) */

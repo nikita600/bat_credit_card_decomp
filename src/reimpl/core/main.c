@@ -117,18 +117,18 @@ void MainLoop(void)
             ShutdownLevel();
             if (GameState == 7) {
                 if (AreaVariant[0] == 1) {
-                    PlayMovieFullScreen(D_800D0FD0);
+                    PlayMovieFullScreen(MovieDescState7A);
                 } else {
-                    PlayMovieFullScreen(D_800D0FF4);
+                    PlayMovieFullScreen(MovieDescState7B);
                 }
             } else if (GameState == 8) {
-                PlayMovieFullScreen(D_800D1018);
+                PlayMovieFullScreen(MovieDescState8);
                 GameFlags |= 0x2000;
             }
         } else if (bit & STATES_LOAD) {
             LoadOverlayByIndex(0);
             if (state == 2) {
-                PlayStandardMovie(D_800968B0, D_80069D86 == 0 ? 0x780 : 0);
+                PlayStandardMovie(StandardMovieDesc, D_80069D86 == 0 ? 0x780 : 0);
                 LoadOverlayByIndex(0);
             }
             InitFrontEnd();

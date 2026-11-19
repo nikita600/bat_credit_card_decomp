@@ -19,9 +19,9 @@ extern u16 MasterVolumeSetting[];         /* channel volume scale, see SetChanne
 
 extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 
-extern char D_8002471C[], D_80024724[], D_8002472C[];    /* "%c..." formats of the sound config names */
+extern char SoundNameFormatMA[], SoundNameFormatRO[], SoundNameFormatGR[];    /* "%c..." formats of the sound config names */
 
-extern char D_80024734[];        /* default config name (4 characters + NUL) */
+extern char DefaultSoundName[];        /* default config name (4 characters + NUL) */
 
 extern u16 MusicStopping[];         /* 1 while the music is being stopped */
 
@@ -104,22 +104,22 @@ void LoadLevelSoundConfig(int id)
 by_mode:
     mode = EffectModeBits[0] & 3;
     if (mode == 0) {
-        sprintf(name, D_8002471C, a1 == 2 ? 0x33 : 0x4E);
+        sprintf(name, SoundNameFormatMA, a1 == 2 ? 0x33 : 0x4E);
     } else if (mode == 1) {
-        sprintf(name, D_8002472C, a1 == 2 ? 0x33 : 0x4C);
+        sprintf(name, SoundNameFormatGR, a1 == 2 ? 0x33 : 0x4C);
     } else if (mode == 2) {
-        sprintf(name, D_80024724, a1 == 2 ? 0x33 : 0x42);
+        sprintf(name, SoundNameFormatRO, a1 == 2 ? 0x33 : 0x42);
     } else {
         name[0] = 0;             /* the original leaves the buffer as it was (never happens) */
     }
     goto done;
 
 fallback:
-    name[0] = D_80024734[0];
-    name[1] = D_80024734[1];
-    name[2] = D_80024734[2];
-    name[3] = D_80024734[3];
-    name[4] = D_80024734[4];
+    name[0] = DefaultSoundName[0];
+    name[1] = DefaultSoundName[1];
+    name[2] = DefaultSoundName[2];
+    name[3] = DefaultSoundName[3];
+    name[4] = DefaultSoundName[4];
 
 done:
     if (name[0] != 0) {

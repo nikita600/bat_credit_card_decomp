@@ -12,7 +12,7 @@ extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig
 extern s32 RenderCameraPosition[];         /* listener position (x, y, z) */
 
 /* ---- sound requests of the game objects ---- */
-extern u16 D_800247D8[], D_800247E0[];    /* three sound numbers each (random picks) */
+extern u16 RandomSoundListA[], RandomSoundListB[];    /* three sound numbers each (random picks) */
 
 int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
@@ -292,7 +292,7 @@ void PlayRandomSoundOfThree(const void *pos)
 {
     u32 r = (u16)GetRandomNumber();
 
-    PlaySoundWithPitchSpread(pos, D_800247D8[r % 3], 0, 0xC8);
+    PlaySoundWithPitchSpread(pos, RandomSoundListA[r % 3], 0, 0xC8);
 }
 
 // 0x80042354
@@ -300,7 +300,7 @@ void PlayRandomSoundFromTable(const void *pos)
 {
     u32 r = (u16)GetRandomNumber();
 
-    PlaySoundWithPitchSpread(pos, D_800247E0[r % 3], 0, 0xC8);
+    PlaySoundWithPitchSpread(pos, RandomSoundListB[r % 3], 0, 0xC8);
 }
 
 /* Object sound by kind: 0 = once, 1 = looping (into *slot of PlaySoundAtSource with no slot), 2 = stop and play once. */

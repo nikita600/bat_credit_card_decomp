@@ -12,7 +12,7 @@ extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list e
 
 extern u16 PadButtons[];         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
 
-extern const u16 D_8002463C[];   /* button index -> mask slot */
+extern const u16 ButtonMaskSlotTable[];   /* button index -> mask slot */
 
 void PlayEffectSound14(void);
 
@@ -86,7 +86,7 @@ void RunMenuInput(u32 menu)
     }
     do {
         code = in->code;
-        mask = PadButtons[6 + D_8002463C[code & 0x1F]];
+        mask = PadButtons[6 + ButtonMaskSlotTable[code & 0x1F]];
         fire = 0;
         switch (code & 0xFF00) {
         case 0x0000:

@@ -77,29 +77,29 @@ void SetButtonCodes(int which, int btn)
 // 0x80010348
 void SetButtonMarkers(void)
 {
-    D_800D1C56 = 0x48;
-    D_800D1C20 = 0x48;
+    ButtonCodeLeftA = 0x48;
+    ButtonCodeLeftB = 0x48;
 }
 
 // 0x80010364
 void SetCursorMarkersOn(void)
 {
-    D_800D1C58 = 0x47;
-    D_800D1C22 = 0x47;
+    ButtonCodeCursorA = 0x47;
+    ButtonCodeCursorB = 0x47;
 }
 
 // 0x80010380
 void ClearLeftButtonCodes(void)
 {
-    D_800D1C56 = 0;
-    D_800D1C20 = 0;
+    ButtonCodeLeftA = 0;
+    ButtonCodeLeftB = 0;
 }
 
 // 0x80010398
 void ClearCursorMarkers(void)
 {
-    D_800D1C58 = 0;
-    D_800D1C22 = 0;
+    ButtonCodeCursorA = 0;
+    ButtonCodeCursorB = 0;
 }
 
 /* Draws the strip of five command icons with their names at x = 0xEC (the left one lit when the button table says so);
@@ -164,8 +164,8 @@ void DrawCommandIconStrip(int sel)
 void ResetMessageState(void)
 {
     D_800159B0 = 0;
-    D_800159B2 = 0;
-    D_8001661C = 0;
+    MessageRecordCount = 0;
+    MessageScanIndex = 0;
     BC->f18 = 0;
     BC->f1A = 0;
     BC->f1B = 0;
@@ -199,7 +199,7 @@ void ScrollMessageUp(void)
     int step;
 
     GetCharHeight(0xFF, 0x4D);
-    step = D_800D28B1;
+    step = GlobalByteTable[VAR_FRAME_DELTA];
     if (step <= 0) {
         step = 1;
     }
@@ -220,7 +220,7 @@ void ScrollMessageDown(void)
     s16 v;
 
     GetCharHeight(0xFF, 0x4D);
-    step = D_800D28B1;
+    step = GlobalByteTable[VAR_FRAME_DELTA];
     if (step <= 0) {
         step = 1;
     }
@@ -236,7 +236,7 @@ void ScrollMessageDown(void)
 
 /* Writes a message into the message box queue: `src` is copied to the text buffer (the marker "$t" followed by an
  * optional "-N" is replaced by the time MM:SS of the screen counters, minus N seconds), then it is word wrapped into
- * the box `r` with font `font` and stored as record D_800159B2 of MessageRecords (text, x, y, box, font). Messages are
+ * the box `r` with font `font` and stored as record MessageRecordCount of MessageRecords (text, x, y, box, font). Messages are
  * only queued while the counter is below 6. Afterwards the box is cleared, and one queued record per call is drawn. */
 // 0x800108DC
 void QueueMessage(u32 font, Rect *r, const char *src)
@@ -248,7 +248,7 @@ void QueueMessage(u32 font, Rect *r, const char *src)
     if (src == NULL) {
         return;
     }
-    if (D_800159B2 >= 6) {
+    if (MessageRecordCount >= 6) {
         return;
     }
     t0 = BC->text954;
@@ -287,23 +287,23 @@ void QueueMessage(u32 font, Rect *r, const char *src)
         }
         *t0 = 0;
         r->h <<= 2;
-        WrapText((u16)font, r, BC->text954, MessageRecords[D_800159B2].text);
+        WrapText((u16)font, r, BC->text954, MessageRecords[MessageRecordCount].text);
         r->h /= 4;
-        i = D_800159B2;
+        i = MessageRecordCount;
         rec = &MessageRecords[i];
         rec->x = r->x;
         rec->y = r->y;
         rec->font = font;
         CopyBytes((u8 *)&rec->box, (u8 *)r, 8);
-        D_800159B2 = i + 1;
+        MessageRecordCount = i + 1;
     }
     SetTextArea(r->x, (s16)(r->y - 6), (u16)r->w, (u16)(r->h + 0xC));
-    i = D_8001661C;
+    i = MessageScanIndex;
     if (i < 6) {
         rec = &MessageRecords[i];
         BC->f1B |= DrawText(rec->font, rec->box.x,
                              (s16)((u16)rec->box.y + BC->f18), rec->text);
-        D_8001661C++;
+        MessageScanIndex++;
     }
     SetTextArea(0, 0, 0x140, 0xF0);
 }
@@ -413,7 +413,7 @@ void ShowLine(char *s, u32 flag)
 }
 
 /* Builds the entry list from the data records 0..199 that have bit 12 set in their first halfword (see
- * GetEventRecord); `target` selects the entry whose list position goes into the high byte of D_800158AA. */
+ * GetEventRecord); `target` selects the entry whose list position goes into the high byte of EntryListPosition. */
 // 0x80010FE4
 void BuildEntryList(int target)
 {
@@ -445,7 +445,7 @@ void BuildEntryList(int target)
     } while ((s16)i < 200);
     D_800158A8 = s3;
     if ((u16)s4) {
-        D_800158AA = (u16)s5 << 8;
+        EntryListPosition = (u16)s5 << 8;
     }
 }
 
@@ -461,16 +461,16 @@ void InitScreen(void)
     }
     h1 = D_800D1BFA;
     h2 = D_800D1BFC;
-    D_800158A0 = 0;
+    EntryListMenu = 0;
     BatcompEntries = b;
     D_800158A8 = 0;
-    D_800158AA = 0;
+    EntryListPosition = 0;
     D_800158C0 = 0;
     D_800158C2 = 0;
     D_800158BA = h1 + 8;
     D_800158BC = h2 + 8;
     BuildEntryList(0);
-    ResetEntryList((u32)D_800158C4);
+    ResetEntryList((u32)EntryListMain);
 }
 
 /* Loads the sub file named by the 4 digit hex `id` into the screen's buffer (f20) and sets its IFF chunks up;
@@ -484,7 +484,7 @@ int LoadScreenSubFile(AssetEntry *entry, u32 id)
     if (BC->f4D8 == (u16)id) {
         return 0;
     }
-    ShowLine((char *)D_80071DF0[0], 1);
+    ShowLine((char *)SystemMessageStrings[0], 1);
     sprintf(name, HexIdFormat, (u16)id);
     if ((u32)GetSubFileSize((u32)entry, (u8 *)name) >= MinimumSubFileSizes[AreaVariant[0]]) {
         BC->f4D8 = -1;
@@ -513,8 +513,8 @@ void CloseMenuAndResetMessage(void)
 void OpenMenu(u32 a, u32 b)
 {
     PushMenu(a, b);
-    SetCurrentMenu(&D_800158A0);
-    LeaveViewerPage((u32)a, (Menu *)&D_800158A0);
+    SetCurrentMenu(&EntryListMenu);
+    LeaveViewerPage((u32)a, (Menu *)&EntryListMenu);
     View3dSpinX = 0;
     View3dSpinY = 0;
     D_800159AC = 0;
@@ -522,7 +522,7 @@ void OpenMenu(u32 a, u32 b)
     BC->f54A = 0;
     BC->f54C = 0;
     D_80015886 = 0;
-    D_800158AA &= 0xFF00;
+    EntryListPosition &= 0xFF00;
     ResetMessageState();
     ClearLeftButtonCodes();
     ClearCursorMarkers();
@@ -545,7 +545,7 @@ void OpenRecord(MenuItem *a, u32 b)
         PushMenu((int)a, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
-        SetCurrentMenu(D_8001587C);
+        SetCurrentMenu(BcMenuEntryList);
         PlaySoundFlat(0x69);
     }
     ResetMessageState();
@@ -553,7 +553,7 @@ void OpenRecord(MenuItem *a, u32 b)
     BC->f54A = 0;
     BC->f54C = 0;
     D_80015886 = 0;
-    D_800158AA &= 0xFF00;
+    EntryListPosition &= 0xFF00;
 }
 
 // 0x8001152C
@@ -593,7 +593,7 @@ void TiltViewDownStep(void)
 }
 
 /* Per-frame update of the strip screen (a->f14 low bits = frame phase): draws the strip, and every 8th frame polls the
- * two controller slots through the driver table ViewerDriverTable, switching the pad state flags (D_800155B4); a new press
+ * two controller slots through the driver table ViewerDriverTable, switching the pad state flags (ViewerPadFlags); a new press
  * clears the message line. */
 // 0x80011614
 void UpdateStripScreen(Menu *a)
@@ -604,7 +604,7 @@ void UpdateStripScreen(Menu *a)
     BC->f54A = 0;
     BC->f54C = 0;
     D_80015886 = 0;
-    D_800158AA &= 0xFF00;
+    EntryListPosition &= 0xFF00;
     if ((u16)IsScreenFxActive() == 0 && ((u16)a->f14 & 7) == 0) {
         u16 old0 = PadSlot0State;
         u16 old1 = PadSlot1State;
@@ -612,11 +612,11 @@ void UpdateStripScreen(Menu *a)
         PadSlot0State = ViewerDriverTable->fn1C(0);
         PadSlot1State = ViewerDriverTable->fn1C(1);
         if (PadSlot0State != 0 || (u16)PadSlot1State != 0) {
-            D_800155B4 = (D_800155B4 | 1) & 0xFFF7;
+            ViewerPadFlags = (ViewerPadFlags | 1) & 0xFFF7;
         } else {
-            D_800155B4 = (D_800155B4 & 0xFFFE) | 8;
+            ViewerPadFlags = (ViewerPadFlags & 0xFFFE) | 8;
         }
-        SelectFirstListEntry(D_80015608);
+        SelectFirstListEntry(BcMenuTop);
         if ((old0 == 0 && PadSlot0State != 0) || (old1 == 0 && PadSlot1State != 0)) {
             ShowLine(NULL, 0);
         }
@@ -698,7 +698,7 @@ void UpdateViewerPage(Menu *o)
                 continue;
             }
             rec = GetEventRecord((u16)*arr);
-            DrawRecordImage(D_80015990[s2], 0x77, rec, o);
+            DrawRecordImage(RecordImageTable[s2], 0x77, rec, o);
             if ((s16)s4 != 4) {
                 idx = ((rec->b0D << 8) & 0x300) | rec->b04;
                 QueueMessage(0xFF, &rect, BC->texts[idx]);
@@ -877,11 +877,11 @@ void LeaveViewerPage(u32 unused, Menu *b)
     u32 list;
 
     if (BC->f4DA != 0) {
-        list = (u32)D_80015954;
+        list = (u32)EntryListAlt;
         b->f20 = 3;
     } else {
         b->f20 = 0;
-        list = (u32)D_800158C4;
+        list = (u32)EntryListMain;
     }
     ResetEntryList(list);
     StopXaStreamNow();
@@ -890,7 +890,7 @@ void LeaveViewerPage(u32 unused, Menu *b)
     BC->f54A = 0;
     BC->f54C = 0;
     D_80015886 = 0;
-    D_800158AA &= 0xFF00;
+    EntryListPosition &= 0xFF00;
     BC->f4DA = 0;
 }
 
@@ -901,7 +901,7 @@ void EnterViewerPage(u32 unused, Menu *b)
 {
     BC->f4DA = (b->f20 == 3);
     b->f20 = 1;
-    ResetEntryList((u32)D_800158F4);
+    ResetEntryList((u32)EntryListSub);
     BC->f1E = 0;
     D_800D3DC8 = 0;
     D_800D3DCC = 0;
@@ -911,7 +911,7 @@ void EnterViewerPage(u32 unused, Menu *b)
     BC->f54A = 0;
     BC->f54C = 0;
     D_80015886 = 0;
-    D_800158AA &= 0xFF00;
+    EntryListPosition &= 0xFF00;
     ClearLeftButtonCodes();
     ClearCursorMarkers();
     ResetMessageState();
@@ -922,14 +922,14 @@ void EnterViewerPage(u32 unused, Menu *b)
 void EnterStripPage(u32 unused, Menu *b)
 {
     b->f20 = 3;
-    ResetEntryList((u32)D_80015954);
+    ResetEntryList((u32)EntryListAlt);
     ClearSelectedRecordsB();
     ClearSelectedRecordsA();
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
     D_80015886 = 0;
-    D_800158AA &= 0xFF00;
+    EntryListPosition &= 0xFF00;
     ResetMessageState();
 }
 
@@ -1412,7 +1412,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
             CurrentOrderingTable = SavedOrderingTable;
             SavedOrderingTable = SavedOrderingTable;
             CurrentOrderingTable = SavedOrderingTable + 0x880;
-            QueueFlatQuad(out, &rc, D_80015998, 0x800);
+            QueueFlatQuad(out, &rc, FlatQuadColour, 0x800);
             CurrentOrderingTable = SavedOrderingTable;
             SavedOrderingTable = SavedOrderingTable;
             CurrentOrderingTable = SavedOrderingTable + 0x800;
@@ -1428,9 +1428,9 @@ void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
                 u16 r0 = MapEventIdToIndex(rec->b02);
 
                 if ((u16)RecordKindHasPicture(rec->b02)) {
-                    sprintf(buf, D_80010194, s2str, D_80071FC4, GlobalByteTable[r0]);
+                    sprintf(buf, ItemCountFormat, s2str, ValueLabelText, GlobalByteTable[r0]);
                 } else {
-                    sprintf(buf, D_800101A0, s2str);
+                    sprintf(buf, StringFormat, s2str);
                 }
                 s2str = buf;
                 if (fp) {
@@ -1609,7 +1609,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x80;
-    sprintf(BC->line, D_800101A4, str2, str1, s7);
+    sprintf(BC->line, ThreeStringsFormat, str2, str1, s7);
     area.x = DisplayedBuffer->clipX + (u16)e->text.x;
     area.y = DisplayedBuffer->clipY + (u16)e->text.y;
     area.w = e->text.w;
@@ -1722,7 +1722,7 @@ void InitBatComputer(u32 a0)
     }
     s3 = (u16)s2;
     s2 = s3 + 0x31;
-    sprintf(BC->text954, D_800101EC, s2);
+    sprintf(BC->text954, SmallModelNameFormat, s2);
     size = GetSubFileSize((u32)s4, (u8 *)BC->text954);
     if (size == 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1013);
@@ -1735,21 +1735,21 @@ void InitBatComputer(u32 a0)
         CORE_FAIL(Batcomp2SourceName, 0x101B);
     }
     ParseIffFile(buf, (const IffChunkDef *)BatcompIffHandlersA, 0);
-    sprintf(BC->text954, D_800101F4, s2);
+    sprintf(BC->text954, ModelNameFormat, s2);
     LoadModelsSubFile(2, (u8 *)BC->text954);
     if (!(GameFlags & 0x200)) {
         BC->buf20 = AllocMemory(MinimumSubFileSizes[s3]);
         if (BC->buf20 == NULL) {
             CORE_FAIL(Batcomp2SourceName, 0x102F);
         }
-        D_800155D0 &= 0xFFFE;
+        ViewerFlags &= 0xFFFE;
     } else {
         BC->buf20 = NULL;
         D_8001560C = (u32)D_80015528;
         D_80015610 = 2;
     }
     InitScreen();
-    SetOnlyMenu((u32)D_80015608);
+    SetOnlyMenu((u32)BcMenuTop);
     BC->f544 = 0x140;
     BC->f546 = 0xF0;
     BC->f548 = 0;
@@ -1793,10 +1793,10 @@ void ExitBatComputer(void)
     FreeMessageSlotsFromGeneration2(BC->f04);
     ReleaseModelsFromGeneration(BC->f06);
     ViewerDriverTable->fn04();
-    D_8006232C[0].buffer = 0;
-    UnloadAsset(&D_8006232C[0]);
-    D_8006232C[1].buffer = 0;
-    UnloadAsset(&D_8006232C[1]);
+    ViewerAssetEntries[0].buffer = 0;
+    UnloadAsset(&ViewerAssetEntries[0]);
+    ViewerAssetEntries[1].buffer = 0;
+    UnloadAsset(&ViewerAssetEntries[1]);
     UnloadAsset(&AssetTable[3]);
     UnloadAsset(&AssetTable[4]);
     UnloadAsset(&AssetTable[5]);
@@ -1814,13 +1814,13 @@ void UpdateBatComputer(void)
 {
     BC->f1B = 0;
     if (BC->f4DC != 0) {
-        RunMenuInput((u32)D_8001578C);
-        DrawMenu(D_8001578C, -1, -1);
+        RunMenuInput((u32)BcMenuMain);
+        DrawMenu(BcMenuMain, -1, -1);
     } else {
         RunCurrentMenuInput();
     }
     DrawMenu(NULL, -1, -1);
-    if (GetCurrentMenu() != (u32)D_800157DC) {
+    if (GetCurrentMenu() != (u32)BcMenuAlt) {
         int t;
         int colon = 0x3A;
 
@@ -1830,11 +1830,11 @@ void UpdateBatComputer(void)
         if (!(ClockSeconds & 1)) {
             colon = 0x20;
         }
-        sprintf(BC->line, D_800101FC, t - t / 24 * 24, colon, ClockMinutes);
+        sprintf(BC->line, ClockFormat, t - t / 24 * 24, colon, ClockMinutes);
         DrawText(1, 0x110, 0x14, BC->line);
         SetFontWindowColour(1, 0x80, 0x80, 0x80);
         UpdateLineDisplayTime();
-        DrawModelAsPicture((MissionProgress == 0 || D_800D28AE < 0x21) ? 0x1F9 : 0x1FA, 0xF4, 0x34, 2);
+        DrawModelAsPicture((MissionProgress == 0 || GlobalByteTable[VAR_FRAME_AND_3F] < 0x21) ? 0x1F9 : 0x1FA, 0xF4, 0x34, 2);
         if (PadHeldState != 0xFFFF) {
             BC->f12 = 0;
             if (PadHeldState == BC->f1C) {
@@ -1850,9 +1850,9 @@ void UpdateBatComputer(void)
     if ((s8)BC->f1B != (s8)BC->f1A) {
         BC->f1A = BC->f1B;
     }
-    if (D_800159B2 != 0) {
+    if (MessageRecordCount != 0) {
         D_800159B0 = 1;
-        D_8001661C = 0;
+        MessageScanIndex = 0;
     }
 }
 
@@ -1863,17 +1863,17 @@ void ApplyPendingSpawnKind(void)
     RememberedBatcompId = 0xFF;
 }
 
-/* Starts the OVERLAY4 minigame table (loaded at 0x8001E000 through its own file entry D_8006232C), keeps its
+/* Starts the OVERLAY4 minigame table (loaded at 0x8001E000 through its own file entry ViewerAssetEntries), keeps its
  * function table in the screen state (BC + 0x9414), pushes the menu and runs the table's entry 0x40. */
 // 0x80014A18
 void StartMinigame(u32 a, u32 b)
 {
-    u32 tbl = LoadEntryToBuffer(&D_8006232C[0], 0x8001E000);
+    u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], 0x8001E000);
 
     BC->ovl4Table = (void (**)(void))tbl;
     if (tbl != 0) {
         PushMenu(a, b);
-        SetCurrentMenu(D_800157DC);
+        SetCurrentMenu(BcMenuAlt);
         ((void (**)(void))tbl)[0x40 / 4]();
     }
 }
@@ -1901,7 +1901,7 @@ void ShowSlotLineMessage(void)
     if (n != -1) {
         BC->f0C = 0x36;
         BC->f0E = 0x12;
-        sprintf(buf, D_80071DEC, n + 1);
+        sprintf(buf, CardSlotLabelFormat, n + 1);
         ShowLine(buf, 1);
     }
 }
@@ -1945,7 +1945,7 @@ void RunDriverAction(u32 a)
     BC->f550 = 0;
     r = ViewerDriverTable->fn0C((u16)a, BC->buf20);
     if (r == 0x11) {
-        SetCurrentMenu(D_80015608);
+        SetCurrentMenu(BcMenuTop);
     }
     InitPadPort(0);
     ShowDriverMessage(r);
@@ -1954,7 +1954,7 @@ void RunDriverAction(u32 a)
 /* Per-frame handler of the confirm / choice page `page` (page->f20 = state: 1 = waiting for the first choice, 2 =
  * second choice, page->f22 = remembered record): draws the strip, finishes the choice (D_80015784 == 1 means it was
  * taken), and every 32nd frame polls the two controller slots (driver slot 0x1C) and updates the pad state flags
- * D_80015654 / D_80015670; with no controller it shows the message D_80071E24 and returns to the main menu. */
+ * MinigamePadFlagsA / MinigamePadFlagsB; with no controller it shows the message NoControllerText and returns to the main menu. */
 // 0x80014CE8
 void ConfirmPageHandler(Menu *page)
 {
@@ -1971,7 +1971,7 @@ void ConfirmPageHandler(Menu *page)
                 RunDriverAction(page->f22);
                 page->f20 = 0;
             } else {
-                SetCurrentMenu(D_80015608);
+                SetCurrentMenu(BcMenuTop);
                 page->f20 = 0;
             }
             break;
@@ -1987,7 +1987,7 @@ void ConfirmPageHandler(Menu *page)
     }
     s1 = 0;
     if (((u16)page->f14 & 0x1F) == 0) {
-        if ((u8 *)page != D_8001568C) {
+        if ((u8 *)page != BcMenuChoice) {
             s1 = (u16)ViewerDriverTable->fn1C(BC->f4DE) == 0;
         } else {
             p0 = ViewerDriverTable->fn1C(0);
@@ -1995,31 +1995,31 @@ void ConfirmPageHandler(Menu *page)
             if (p0 == 0 && p1 == 0) {
                 BC->f0C = 0x36;
                 BC->f0E = 0x22;
-                ShowLine((char *)D_80071E24, 0);
+                ShowLine((char *)NoControllerText, 0);
                 PadHeldState = 0xFFFF;
                 BC->f0A = -1;
-                SetCurrentMenu(D_80015608);
+                SetCurrentMenu(BcMenuTop);
                 BC->f4DC = 0;
             } else {
                 if (p0 != 0) {
-                    D_80015654 = (D_80015654 | 1) & 0xFFF7;
+                    MinigamePadFlagsA = (MinigamePadFlagsA | 1) & 0xFFF7;
                 } else {
-                    D_80015654 = (D_80015654 & 0xFFFE) | 8;
+                    MinigamePadFlagsA = (MinigamePadFlagsA & 0xFFFE) | 8;
                 }
                 if (p1 != 0) {
-                    D_80015670 = (D_80015670 | 1) & 0xFFF7;
+                    MinigamePadFlagsB = (MinigamePadFlagsB | 1) & 0xFFF7;
                 } else {
-                    D_80015670 = (D_80015670 & 0xFFFE) | 8;
+                    MinigamePadFlagsB = (MinigamePadFlagsB & 0xFFFE) | 8;
                 }
             }
         }
         if (s1) {
             ShowDriverMessage(1);
-            SetCurrentMenu(D_80015608);
+            SetCurrentMenu(BcMenuTop);
             BC->f4DC = 0;
         }
     }
-    SelectFirstListEntry(D_8001568C);
+    SelectFirstListEntry(BcMenuChoice);
 }
 
 /* The item `item` of the page `page` was chosen: remembers it (page->f22), asks the driver (slots 0x20 / 0x24) whether
@@ -2056,7 +2056,7 @@ void ConfirmItemChosen(MenuItem *item, Menu *page)
 }
 
 /* A game slot item was selected: stores it (f4DE), shows its info line, and lets the driver (slots 0x1C / 0x14) check
- * and prepare it: failure clears the line, success opens the next menu (D_8001572C) or shows the result. */
+ * and prepare it: failure clears the line, success opens the next menu (BcMenuResult) or shows the result. */
 // 0x80015148
 void GameSlotSelected(MenuItem *item)
 {
@@ -2072,10 +2072,10 @@ void GameSlotSelected(MenuItem *item)
     BC->f4D8 = -1;
     r = ViewerDriverTable->fn14((u16)item->f14, BC->buf20);
     if (r == 0 || r == 5) {
-        SetCurrentMenu(D_8001572C);
+        SetCurrentMenu(BcMenuResult);
     } else {
         ShowDriverMessage(r);
-        SetCurrentMenu(D_80015608);
+        SetCurrentMenu(BcMenuTop);
         InitPadPort(0);
     }
 }
@@ -2089,20 +2089,20 @@ void PollControllersForMenu(void)
     u16 p1 = ViewerDriverTable->fn1C(1);
 
     if (p0 != 0 || p1 != 0) {
-        u16 v = D_80015654;
+        u16 v = MinigamePadFlagsA;
 
         if (p0 != 0) {
             v |= 1;
         }
-        D_80015654 = v;
-        v = D_80015670;
+        MinigamePadFlagsA = v;
+        v = MinigamePadFlagsB;
         if (p1 != 0) {
             v |= 1;
         }
-        D_80015670 = v;
+        MinigamePadFlagsB = v;
         BC->f4DE = (p0 == 0);
         ShowLine(NULL, 0);
-        SetCurrentMenu(D_8001568C);
+        SetCurrentMenu(BcMenuChoice);
     } else {
         InitPadPort(0);
         ShowDriverMessage(1);
@@ -2112,10 +2112,10 @@ void PollControllersForMenu(void)
 // 0x80015348
 void OpenControllerMenu(void)
 {
-    SetCurrentMenu(D_80015608);
+    SetCurrentMenu(BcMenuTop);
 }
 
-/* Loads the menu data file D_8001020C into the work buffer once (f550 remembers it) and returns the buffer. */
+/* Loads the menu data file CmapChunkName into the work buffer once (f550 remembers it) and returns the buffer. */
 // 0x80015370
 u32 LoadMenuDataFile(void)
 {
@@ -2123,7 +2123,7 @@ u32 LoadMenuDataFile(void)
         int r;
 
         BC->f4E0 = 0;
-        r = LoadSubFile(&AssetTable[48], BC->buf20, (u8 *)D_8001020C);
+        r = LoadSubFile(&AssetTable[48], BC->buf20, (u8 *)CmapChunkName);
         if (r != 0) {
             CORE_FAIL(Batcomp2SourceName, 0x131E);
         }

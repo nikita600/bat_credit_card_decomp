@@ -849,7 +849,7 @@ class Machine:
             except UcError:
                 pass
         raw = [self.reg(4 + i) for i in range(4)]
-        nbytes = STACK_ARGS.get(name, {})
+        nbytes = STACK_ARGS.get(MOD.name + ':' + name) or STACK_ARGS.get(name, {})    # '<module>:<name>' overrides
         def stack_arg(i, v):
             n = nbytes.get(i)
             if n is None: return ('stk', cstr(uc, v, 8))

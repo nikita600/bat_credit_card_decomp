@@ -675,7 +675,7 @@ def record_args(ctx):
     ctx.w32(p1 + 4, rec)
     ctx.w32(obj + 0x248, rng.getrandbits(32))
     ctx.w32(obj + 0x24C, rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80069E88'], rng.choice([0, obj, obj, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['DebugObjectUnit'], rng.choice([0, obj, obj, rng.getrandbits(32)]))
     ctx.args[0] = obj
     ctx.args[1] = rng.getrandbits(32)
     if rng.random() < 0.5:
@@ -684,7 +684,7 @@ def record_args(ctx):
         if who:
             ctx.w32(who + 4, rec)
         else:
-            ctx.w32(ctx.sym['D_80069E88'], rng.choice([0, obj_who(ctx, rec)]))
+            ctx.w32(ctx.sym['DebugObjectUnit'], rng.choice([0, obj_who(ctx, rec)]))
 
 
 def obj_who(ctx, rec):
@@ -865,7 +865,7 @@ def draw_part(ctx):
     for off in range(0, 0x700, 4):
         ctx.w32(shape + off, rng.getrandbits(32))
     ctx.w32(rec + 0x20, shape)
-    ctx.w32(ctx.sym['D_8006A0AA'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['CameraAngle'], rng.getrandbits(16))
     ctx.rets['GetObjectFacingAngle'] = lambda m: m.rng.choice([0, 0x100, 0x7FF, 0xFFF, 0x1234, m.rng.getrandbits(32)])
     ctx.rets['GetAngleDifference'] = lambda m: m.rng.choice([0, 0x3FF, 0x400, 0x401, -0x3FF & 0xFFFF, -0x400 & 0xFFFF, -0x401 & 0xFFFF, m.rng.getrandbits(16)])
 
@@ -1051,8 +1051,8 @@ def swing_object(ctx):
     ctx.w16(f + 0x32, rng.choice([3, 0x1A, 0x24, 0x24, 0x24, 5, 0xD, 0xE, 0x23, 0x19, 4, 0x10, 0x25, 2, rng.getrandbits(16)]))
     ctx.w8(ctx.sym['D_800D2924'], rng.randrange(0, 4))
     ctx.w8(ctx.sym['D_800D28B0'], rng.choice([0, 1, 2, 3, 4, 6, 8, 12, 24, 60, rng.getrandbits(8)]))
-    ctx.w16(ctx.sym['D_80069E7E'], rng.choice([0, 0x90, 0x96, 0x97, -0x96 & 0xFFFF, -0x97 & 0xFFFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80069E80'], rng.choice([0, 1, 5, 0x10, -5 & 0xFFFF, 0x96, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['WaveAccum'], rng.choice([0, 0x90, 0x96, 0x97, -0x96 & 0xFFFF, -0x97 & 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['WaveStep'], rng.choice([0, 1, 5, 0x10, -5 & 0xFFFF, 0x96, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_800D1A00'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot = ctx.scratch(0x40)

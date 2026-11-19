@@ -1148,8 +1148,8 @@ s16 WalkPathSide3Mode1State(EnemyObj *obj)
 
 // 0x800C40C4
 /* Enemy state function "attack on sight": returns 0x29 while the player is busy (GetVehicleMode not 0, or bit 0x20 of
- * D_800D29BC set); on the first call (byte 0x64 is 0) it needs byte 0x65 clear and the object close enough to its target
- * (word 0x4C against the table D_800D15D8 entry of GetEnemyRecordValue plus 0x200), then takes the animation 0x17 (GetKindRecordHalfword)
+ * MarkedBitSet[5] set); on the first call (byte 0x64 is 0) it needs byte 0x65 clear and the object close enough to its target
+ * (word 0x4C against the table EnemyDistanceTable entry of GetEnemyRecordValue plus 0x200), then takes the animation 0x17 (GetKindRecordHalfword)
  * and sets bit 0x8000 of word 0x58; afterwards returns 0x1B once bit 0x100 is set. Otherwise turns the object towards
  * halfword 0x50 and returns 0x1C. */
 int AttackOnSightState(EnemyObj *obj)
@@ -1160,7 +1160,7 @@ int AttackOnSightState(EnemyObj *obj)
     if (GetVehicleModeOf(obj) != 0) {
         return 0x29;
     }
-    if (D_800D29BC & 0x20) {
+    if (MarkedBitSet[5] & 0x20) {
         return 0x29;
     }
     if (obj->f64 == 0) {
@@ -1172,7 +1172,7 @@ int AttackOnSightState(EnemyObj *obj)
             idx = idx - 2;
         }
         idx = (u16)idx;
-        if (obj->f4C < *(u16 *)(D_800D15D8 + idx * 40) + 0x200) {
+        if (obj->f4C < *(u16 *)(EnemyDistanceTable + idx * 40) + 0x200) {
             return 0x29;
         }
         obj->f64 = obj->f64 + 1;
@@ -1187,7 +1187,7 @@ int AttackOnSightState(EnemyObj *obj)
 
 // 0x800C41EC
 /* Enemy state function "attack animation `anim`": returns 0x29 while the player is busy (GetVehicleMode not 0, or bit 0x20
- * of D_800D29BC set); hands over to EnemyTurnAnim6State when HasZeroKindLimit reports 1 for the scene and to WalkToPlayerAnim1State when the
+ * of MarkedBitSet[5] set); hands over to EnemyTurnAnim6State when HasZeroKindLimit reports 1 for the scene and to WalkToPlayerAnim1State when the
  * object is far (word 0x4C above 0x300); otherwise the first call takes the animation `anim` (GetKindRecordHalfword), sometimes
  * (random & 0x3F above 0x10) starts the effect 0xB (PlaySoundFromSource), and sets bit 0x8000 of word 0x58; later calls return 0x1B once
  * bit 0x100 is set. The object is turned towards halfword 0x50; returns 0x1C while going on. */
@@ -1198,7 +1198,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     if (GetVehicleModeOf(obj) != 0) {
         return 0x29;
     }
-    if (D_800D29BC & 0x20) {
+    if (MarkedBitSet[5] & 0x20) {
         return 0x29;
     }
     if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) == 1) {
@@ -1445,7 +1445,7 @@ int EnemyHitReactionState(EnemyObj *obj)
         obj->f58 = w | 0x10;
         obj->f64 = obj->f64 + 1;
         if (obj->f84 == -1) {
-            sprintf(buf, (const char *)D_8008F6CC, obj->mocap->f02, data->f1A, data->f18);
+            sprintf(buf, (const char *)IllegalDamageMoveFormat, obj->mocap->f02, data->f1A, data->f18);
             obj->f84 = 0xE4;
         }
         {
@@ -1787,7 +1787,7 @@ s16 TurnThenAnim2State(EnemyObj *obj)
  * When the target is close (flag 1 and distance below 0x300, or word 0x4C below 0x1000) the kind's halfword 0x1A is set from
  * its type in halfword 0x14 (0x31 gives 4, 0x33 gives 3, others 2). Returns 0x29 when the target is farther than 0xA00. The
  * first call takes the animation 1 for a distance above 0x300, otherwise a random animation 7..11 (+5 for the type 0x33,
- * +10 for 0x31; the random part is kept in D_800D3DD8) with bit 0x8000 of word 0x58; later calls return 0x1B once bit 0x100
+ * +10 for 0x31; the random part is kept in EnemyRandomPart) with bit 0x8000 of word 0x58; later calls return 0x1B once bit 0x100
  * is set. Turns the object towards the target angle and returns 0x1C while going on. */
 int StalkPlayerState(EnemyObj *obj)
 {
@@ -1829,7 +1829,7 @@ int StalkPlayerState(EnemyObj *obj)
             obj->f5E = GetKindRecordHalfword(1, ((u8)data->f1A));
         } else {
             r = (u16)GetRandomNumber() % 5;
-            D_800D3DD8 = r;
+            EnemyRandomPart = r;
             obj->f5E = GetKindRecordHalfword((u8)(r + k * 5 + 7), ((u8)data->f1A));
             obj->f58 |= 0x8000;
         }
@@ -1931,7 +1931,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     obj->f3C = GetModelEntry(model);
     obj->f86 = 0xFFFF;
     SetupModelPlacement(model, (u8 *)obj);
-    LookupActorCell(0, (Actor *)obj, D_8008F708);
+    LookupActorCell(0, (Actor *)obj, CreateEnemyFromChunkName);
     RegisterActorInCell2((Actor *)obj, rec->f0D);
     obj->f20 = 0;
     obj->f22 = 0;
@@ -2004,12 +2004,12 @@ void LoadEnemyData(u32 level)
     int size;
 
     D_800D2110 = 0;
-    size = GetSubFileSize((u32)AssetTable, D_8008F720);
+    size = GetSubFileSize((u32)AssetTable, NmesChunkName);
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(EnemySourceName, 0x1CBF);
     }
     base = (u8 *)((LevelDataArea *)LevelDataBase)->minimap;
-    if (LoadSubFile(AssetTable, base, D_8008F720) != 0) {
+    if (LoadSubFile(AssetTable, base, NmesChunkName) != 0) {
         CORE_FAIL(EnemySourceName, 0x1CCB);
     }
     k = CurrentLevelNumber[0];

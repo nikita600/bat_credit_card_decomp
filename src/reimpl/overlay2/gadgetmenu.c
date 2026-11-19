@@ -128,8 +128,8 @@ void DrawGadgetCarousel(HudPane *pane)
 }
 
 // 0x8009EA08
-/* Text line of a selected menu entry: counts the frame in the entry and prints "text, D_80071FC4, f16" with the format
- * D_8008D3F8, scrolling in with PanelSlidePhase at x = 96. */
+/* Text line of a selected menu entry: counts the frame in the entry and prints "text, ValueLabelText, f16" with the format
+ * MenuItemValueFormat, scrolling in with PanelSlidePhase at x = 96. */
 void DrawSelectedEntryText(int a, int b, HudItem *it)
 {
     char buf[64];
@@ -138,13 +138,13 @@ void DrawSelectedEntryText(int a, int b, HudItem *it)
         s16 v = it->f16;
 
         it->f18++;
-        sprintf(buf, D_8008D3F8, TextStrings[it->text], D_80071FC4, v);
+        sprintf(buf, MenuItemValueFormat, TextStrings[it->text], ValueLabelText, v);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
 
 // 0x8009EAB4
-/* Same for the variant with an optional value: prints the text and D_80071FC8 (or an empty string without bit 1). */
+/* Same for the variant with an optional value: prints the text and OptionalValueText (or an empty string without bit 1). */
 void DrawSelectedEntryValueText(int a, int b, HudItem *it)
 {
     char empty[1];
@@ -155,11 +155,11 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
     if (it->flags & 4) {
         it->f18++;
         if (it->flags & 2) {
-            arg = D_80071FC8;
+            arg = OptionalValueText;
         } else {
             arg = (u32)empty;
         }
-        sprintf(buf, D_8008D404, TextStrings[it->text], arg);
+        sprintf(buf, MenuItemTextFormat, TextStrings[it->text], arg);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
@@ -297,8 +297,8 @@ void DrawPanelDescription(int sel_)
         QueueTexturedQuadAt(&o[4], 0xC4, ofs + 0xD8, &tex[0xCE], WhiteRgb, 0);
         DrawText(0xFF, 0xD4, ofs + 0xD9, TextStrings[e[2]]);
     }
-    D_800D0930.y = (PanelSlidePhase * 250) / ONE + 0xD6;
-    QueueTexturedQuad(&o[2], &D_800D0930, (TexRect *)GetTextureOffset(6) + 0x17, D_800D0938, 0x800);
+    PanelTitleRect.y = (PanelSlidePhase * 250) / ONE + 0xD6;
+    QueueTexturedQuad(&o[2], &PanelTitleRect, (TexRect *)GetTextureOffset(6) + 0x17, PanelTitleColour, 0x800);
 }
 
 // 0x8009F03C
@@ -313,7 +313,7 @@ void DrawGadgetSelectionScreen(void)
     u16 i = 0;
     u8 *pics;
 
-    DrawSlidingTitle(D_80071FD8);
+    DrawSlidingTitle(PaneTitleTextA);
     DrawHudFrameSlideIn();
     pics = GetTextureOffset(5);
     do {
@@ -406,21 +406,21 @@ void UpdatePane(HudPane *pane)
 }
 
 // 0x8009F548
-/* Pane update, panel text 1, then the title string D_80071FDC. */
+/* Pane update, panel text 1, then the title string PaneTitleText1. */
 void UpdatePaneWithText1(void)
 {
     UpdatePane(0);
     DrawPanelDescription(1);
-    DrawSlidingTitle(D_80071FDC);
+    DrawSlidingTitle(PaneTitleText1);
 }
 
 // 0x8009F580
-/* Pane update, panel text 0, then the title string D_80071FE0. */
+/* Pane update, panel text 0, then the title string PaneTitleText0. */
 void UpdatePaneWithText0(void)
 {
     UpdatePane(0);
     DrawPanelDescription(0);
-    DrawSlidingTitle(D_80071FE0);
+    DrawSlidingTitle(PaneTitleText0);
 }
 
 // 0x8009F5B8
@@ -712,17 +712,17 @@ void DrawGadgetInfoWindow(HudPane *pane)
     }
     switch ((pane->items[pane->selw >> 8].f04 >> 4) & 3) {
     case 1:
-        sprintf(buf, D_8008D420, D_80071ED4, D_80071ED8, D_80072010);
+        sprintf(buf, HintUpDownLeftRightFormat, HintUpText, HintDownText, HintLeftRightText);
         break;
     case 0:
-        sprintf(buf, D_8008D40C, D_80071ED4, D_80071ED8, D_80071ED0);
+        sprintf(buf, HintUpDownCrossFormat, HintUpText, HintDownText, HintCrossText);
         break;
     case 2:
-        sprintf(buf, D_8008D438, D_80071DD8, D_80071DDC, D_80071ED0, D_80071EBC);
+        sprintf(buf, HintLeftRightCrossTriangleFormat, HintLeftRightTextA, HintLeftRightTextB, HintCrossText, HintTriangleText);
         break;
     }
     DrawCentredText((PanelSlidePhase * 250) / ONE + 0xD8, buf);
-    DrawSlidingTitle(D_80071E7C);
+    DrawSlidingTitle(FooterTitleText);
     col[0] = 0x28;
     col[1] = 0x28;
     col[2] = 0x3C;
@@ -878,7 +878,7 @@ void DrawHudSliderRow(u16 *x, u16 *y, HudItem *it)
         vol = GetMasterVolumeSetting();
     }
     pct = ((vol & 0xFFFF) * 100) / ONE;
-    DrawFormattedText(1, (s16)(*x + (PanelSlidePhase * 250) / ONE + 0x9C), (s16)ty, 0, D_8008D454, pct);
+    DrawFormattedText(1, (s16)(*x + (PanelSlidePhase * 250) / ONE + 0x9C), (s16)ty, 0, PercentFormat, pct);
     col[0] = 0x5A;
     col[1] = 0x1E;
     col[2] = 0;
@@ -920,13 +920,13 @@ void ActivateSoundSubMenu(HudItem *it)
 void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
 {
     if (pane->f20 == 0) {
-        DrawCentredText(0x5A, D_80071FFC);
-        DrawCentredText(0x78, D_80072008);
-        DrawCentredText(0x82, D_8007200C);
+        DrawCentredText(0x5A, GadgetMsgA);
+        DrawCentredText(0x78, GadgetMsgLine1);
+        DrawCentredText(0x82, GadgetMsgLine2);
     } else {
-        DrawCentredText(0x5A, D_80071FF8);
+        DrawCentredText(0x5A, GadgetMsgB);
     }
-    DrawCentredText(0x98, D_80072004);
+    DrawCentredText(0x98, GadgetMsgFooter);
     DrawCentredText(0xA2, TextStrings[it->f14 == 0 ? 9 : 8]);
 }
 

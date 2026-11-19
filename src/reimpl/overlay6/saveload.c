@@ -279,10 +279,10 @@ int FormatSaveResultMessage(int code, char *out)
         return 0;
     }
     if (CurrentCardIndex != -1) {
-        sprintf(out, CardNameNumberFormat, TextStrings[idx], D_80071E20, CurrentCardIndex + 1);
+        sprintf(out, CardNameNumberFormat, TextStrings[idx], CardLabelText, CurrentCardIndex + 1);
         return 1;
     }
-    sprintf(out, CardNameFormat, TextStrings[idx], D_80071E20);
+    sprintf(out, CardNameFormat, TextStrings[idx], CardLabelText);
     return 1;
 }
 

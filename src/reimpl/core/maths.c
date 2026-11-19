@@ -335,15 +335,15 @@ int AngleToDirectionNumber(int angle)
     return (angle < 0xE00) << 1;
 }
 
-/* Byte table lookup (8 bytes at D_80069E00); 0xFF when the index (low 8 bits) is 8 or more. */
+/* Byte table lookup (8 bytes at DirectionByteTable); 0xFF when the index (low 8 bits) is 8 or more. */
 // 0x8002E6E8
 u8 LookupDirectionByte(u32 index)
 {
-    extern const u8 D_80069E00[];
+    extern const u8 DirectionByteTable[];
 
     index &= 0xFF;
     if (index < 8) {
-        return D_80069E00[index];
+        return DirectionByteTable[index];
     }
     return 0xFF;
 }

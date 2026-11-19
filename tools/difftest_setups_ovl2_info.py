@@ -105,13 +105,13 @@ def _cbs(ctx):
 
 
 def info_text(ctx):
-    """DrawInfoCoordinateLines(): the four coordinate lines (strings behind D_80071EA8..) or the hint record 6."""
+    """DrawInfoCoordinateLines(): the four coordinate lines (strings behind HintTriangleLabel..) or the hint record 6."""
     rng = ctx.rng
     _cbs(ctx)
     _kind(ctx)
     ctx.w16(ctx.sym['PanelSlidePhase'], _s16(rng.choice([0, 884, 885, 886, 900, 901, 902, -885, -1, 1, 4000, -4000, 0x7FFF, -0x8000,
                                                      rng.randrange(-3000, 3000)])))
-    for i, sym in enumerate(('D_80071EA8', 'D_80071EAC', 'D_80071EB0', 'D_80071EB4')):
+    for i, sym in enumerate(('HintTriangleLabel', 'HintCircleLabel', 'HintSquareLabel', 'HintCrossLabel')):
         s = ctx.hscratch(16)
         txt = bytes(rng.choice(b'ABCXYZ019') for _ in range(rng.randrange(0, 7))) + b'\0'
         ctx.wbytes(s, txt)
@@ -128,8 +128,8 @@ def info_pick(ctx):
     _kind(ctx)
     ctx.w16(ctx.sym['PanelSlidePhase'], _s16(rng.choice([0, 884, 885, 886, 900, 901, 902, -885, -1, 1, 4000, -4000, 0x7FFF, -0x8000,
                                                      rng.randrange(-3000, 3000)])))
-    ctx.w16(ctx.sym['D_800D1D16'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800D1D18'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PictureTextX'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PictureTextY'], rng.getrandbits(16))
     ctx.rets['DrawOverviewMap'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 3, 0x1FF, 0xFFFF, m.rng.getrandbits(16)])
     ctx.rets['GetLevelDataWord'] = lambda m: m.rng.getrandbits(32)
     ctx.args[3] = _cursor(ctx)

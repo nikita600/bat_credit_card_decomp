@@ -42,10 +42,10 @@ def world_queue(ctx):
 def start_pos(ctx):
     """GetLevelStartPos(type, out)."""
     rng = ctx.rng
-    for name in ('StartPosX', 'StartPosZ', 'D_8007C728', 'D_8007C72C'):
+    for name in ('StartPosX', 'StartPosZ', 'DefaultStartX', 'DefaultStartZ'):
         ctx.w32(ctx.sym[name], rng.choice([0, 0, 1, 5, 0x7FFFFF, rng.getrandbits(32)]))
-    ctx.w16(ctx.sym['D_8007C880'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_8007C730'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['SavedStartRot'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['DefaultStartRot'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 0x10, 0x11, 0x12, 0xF, 1, 0x40, rng.getrandbits(16) | (rng.getrandbits(16) << 16)])
     if rng.random() < 0.5:
         ctx.args[0] = (ctx.args[0] & 0xFFFF) | (rng.getrandbits(16) << 16)
@@ -65,7 +65,7 @@ def start_pos_set(ctx):
     ctx.w16(rec + 0x12, rng.getrandbits(16))
     for name in ('StartPosX', 'StartPosZ'):
         ctx.w32(ctx.sym[name], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_8007C880'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['SavedStartRot'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 0x10, 0x11, 0x12, 0xF, 1, rng.getrandbits(16) | (rng.getrandbits(16) << 16)])
     ctx.args[1] = 0 if rng.random() < 0.08 else obj
 

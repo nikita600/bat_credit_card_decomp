@@ -3,7 +3,7 @@ points and the driver glue); merged by difftest_setups_ovl5.py."""
 from difftest_setups_ovl5 import _state
 from difftest_setups_ovl5_c import _rec, _page
 
-STACK_ARGS = {'DrawPrim': {0: 0x18}, 'QueueSpriteWithPageChange': {0: 0}, 'QueueTexturedQuad': {0: 0}, 'QueueFlatQuad': {0: 0, 1: 8, 2: 3}}
+STACK_ARGS = {'DrawPrim': {0: 0x18}, 'QueueSpriteWithPageChange': {0: 0}, 'ovl5:QueueTexturedQuad': {0: 0}, 'QueueFlatQuad': {0: 0, 1: 8, 2: 3}}
 
 STACK_TOP = 0x801F0000
 
@@ -56,7 +56,7 @@ def _big(ctx, strs=None):
     for name_off, nm in ((0x40, 'StopXaStreamNow'), (0x44, 'RunCurrentMenuInput'), (0x48, 'IsScreenFxActive')):
         ctx.w32(tbl + name_off, ctx.sym[nm])
     ctx.w32(st + 0x9414, tbl)
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
     return st
 
 
@@ -254,7 +254,7 @@ def line(ctx):
     ctx.rets['DrawRecordImage'] = lambda m: 0
     for i in range(0x100):
         ctx.w8(ctx.sym['GlobalByteTable'] + i, rng.getrandbits(8))
-    ctx.w32(ctx.sym['D_80071FC4'], rng.choice(_strings(ctx, 2)))
+    ctx.w32(ctx.sym['ValueLabelText'], rng.choice(_strings(ctx, 2)))
 
 
 def group(ctx):
@@ -345,7 +345,7 @@ def init_ovl(ctx):
         ctx.w32(vt + off, ctx.cb(name))
     ctx.rets['LoadEntryToBuffer'] = lambda m: vt
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x200, 0xFFFFFFFF, rng.getrandbits(32)]))
-    ctx.w16(ctx.sym['D_800155D0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ViewerFlags'], rng.getrandbits(16))
     ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 1, 0x10, rng.getrandbits(16)])
     ctx.rets['InitScreen'] = lambda m: 0
@@ -375,10 +375,10 @@ def frame(ctx):
     for n in ('ClockHours', 'ClockMinutes', 'ClockSeconds', 'MissionProgress', 'D_800D28AE'):
         ctx.w8(ctx.sym[n], rng.choice([0, 1, 5, 0x20, 0x21, 0x3B, 0xFF, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, 0xFFFF, 5, 0, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800159B2'], rng.choice([0, 0, 1, 3]))
+    ctx.w16(ctx.sym['MessageRecordCount'], rng.choice([0, 0, 1, 3]))
     ctx.w16(ctx.sym['D_800159B0'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_8001661C'], rng.getrandbits(16))
-    ctx.rets['GetCurrentMenu'] = lambda m: m.rng.choice([ctx.sym['D_800157DC'], 0x80100000, 0])
+    ctx.w16(ctx.sym['MessageScanIndex'], rng.getrandbits(16))
+    ctx.rets['GetCurrentMenu'] = lambda m: m.rng.choice([ctx.sym['BcMenuAlt'], 0x80100000, 0])
 
 
 def ovl4_call(ctx):
@@ -399,7 +399,7 @@ def message(ctx):
     rng = ctx.rng
     st = _big(ctx)
     ctx.w16(st + 0x4DE, rng.choice([0xFFFF, 0, 1, 7]))
-    ctx.w32(ctx.sym['D_80071DEC'], _fmt(ctx))
+    ctx.w32(ctx.sym['CardSlotLabelFormat'], _fmt(ctx))
     if ctx.args:
         ctx.args[0] = rng.choice([0, 1, 0x11, 0x10, 5, rng.getrandbits(16)])
     ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
@@ -422,17 +422,17 @@ def page_fn(ctx):
     st = _big(ctx)
     _zstack(ctx)
     _draw_state(ctx)
-    page = rng.choice([ctx.sym['D_8001568C'], ctx.hscratch(0x40)])
-    if page != ctx.sym['D_8001568C']:
+    page = rng.choice([ctx.sym['BcMenuChoice'], ctx.hscratch(0x40)])
+    if page != ctx.sym['BcMenuChoice']:
         for off in range(0, 0x40, 4):
             ctx.w32(page + off, rng.getrandbits(32))
     ctx.w16(page + 0x20, rng.choice([0, 1, 2, 3, 0xFFFF]))
     ctx.w16(page + 0x22, rng.getrandbits(16))
     ctx.w16(page + 0x14, rng.choice([0, 0x20, 0x40, 1, 0x1F, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80015784'], rng.choice([1, 1, 0, 2]))
-    ctx.w16(ctx.sym['D_80015654'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80015670'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_80071E24'], _fmt(ctx))
+    ctx.w16(ctx.sym['MinigamePadFlagsA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MinigamePadFlagsB'], rng.getrandbits(16))
+    ctx.w32(ctx.sym['NoControllerText'], _fmt(ctx))
     ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.args[0] = page
     for n in ('BatCompFn18', 'BatCompFn1C'):
@@ -460,8 +460,8 @@ def pads(ctx):
     """PollControllersForMenu()."""
     rng = ctx.rng
     _big(ctx)
-    ctx.w16(ctx.sym['D_80015654'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80015670'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MinigamePadFlagsA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MinigamePadFlagsB'], rng.getrandbits(16))
     ctx.rets['BatCompFn1C'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 5])
 
 

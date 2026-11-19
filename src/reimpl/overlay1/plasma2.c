@@ -57,13 +57,13 @@ u32 NextPlasmaRandom(void)
 }
 
 // 0x8009571C
-/* Plasma noise: a random value in 0 .. n - 1 (NextPlasmaRandom modulo n) scaled by D_80096940, its upper 16 bits added to (or, when
+/* Plasma noise: a random value in 0 .. n - 1 (NextPlasmaRandom modulo n) scaled by PlasmaNoiseScale, its upper 16 bits added to (or, when
  * PlasmaRandomState is negative, subtracted from) the low byte of `base`; the result is a byte, at least 1 when the 'no black' flag
  * PlasmaEnabled is set. */
 int GetPlasmaNoise(u32 n, int base)
 {
     u32 r = NextPlasmaRandom() % n;
-    u32 high = (r * D_80096940) >> 16;
+    u32 high = (r * PlasmaNoiseScale) >> 16;
     int v;
 
     if ((s32)PlasmaRandomState < 0) {
@@ -80,7 +80,7 @@ int GetPlasmaNoise(u32 n, int base)
 /* Plasma fractal (diamond-square style subdivision) of the rectangle (x0, y0)-(x1, y1) of the 256 x 256 colour map: the colours of
  * the four edge midpoints are the averages of their two corners, the centre colour the average of those; every midpoint and the centre
  * that is still empty (0) is filled with the matching colour plus noise scaled by the rectangle size (GetPlasmaNoise; the centre only
- * when D_80096944 is set), then the four quarters are processed recursively until the rectangle is thinner than 2. */
+ * when PlasmaAverageEnabled is set), then the four quarters are processed recursively until the rectangle is thinner than 2. */
 void SubdividePlasma(int x0, int y0, int x1, int y1)
 {
     int mx, my, size;
@@ -105,39 +105,39 @@ void SubdividePlasma(int x0, int y0, int x1, int y1)
     PlasmaEdgeColours[3] = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
     PlasmaCornerA = AverageColourBytes(PlasmaEdgeColours[0], PlasmaEdgeColours[1]);
     PlasmaCornerB = AverageColourBytes(PlasmaEdgeColours[2], PlasmaEdgeColours[3]);
-    D_800A80E4 = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
+    PlasmaMidAverage = AverageColourBytes(PlasmaCornerA, PlasmaCornerB);
 
     if (ReadPlasmaByte((u16)mx, (u16)my) == 0) {
-        if (D_80096944 != 0) {
+        if (PlasmaAverageEnabled != 0) {
             size = ManhattanDistance(x0, y0, x1, y1);
-            D_800A80E8 = size;
-            PlasmaMidValue = GetPlasmaNoise(size, D_800A80E4);
+            PlasmaLastSize = size;
+            PlasmaMidValue = GetPlasmaNoise(size, PlasmaMidAverage);
             WritePlasmaByte((u16)mx, (u16)my, PlasmaMidValue);
         } else {
-            WritePlasmaByte((u16)mx, (u16)my, D_800A80E4);
+            WritePlasmaByte((u16)mx, (u16)my, PlasmaMidAverage);
         }
     }
     if (ReadPlasmaByte((u16)mx, (u16)y0) == 0) {
         size = ManhattanDistance(x0, y0, x1, y1);
-        D_800A80E8 = size;
+        PlasmaLastSize = size;
         PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[0]);
         WritePlasmaByte((u16)mx, (u16)y0, PlasmaMidValue);
     }
     if (ReadPlasmaByte((u16)x1, (u16)my) == 0) {
         size = ManhattanDistance(x1, y0, x1, y1);
-        D_800A80E8 = size;
+        PlasmaLastSize = size;
         PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[1]);
         WritePlasmaByte((u16)x1, (u16)my, PlasmaMidValue);
     }
     if (ReadPlasmaByte((u16)mx, (u16)y1) == 0) {
         size = ManhattanDistance(x0, y1, x1, y1);
-        D_800A80E8 = size;
+        PlasmaLastSize = size;
         PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[2]);
         WritePlasmaByte((u16)mx, (u16)y1, PlasmaMidValue);
     }
     if (ReadPlasmaByte((u16)x0, (u16)my) == 0) {
         size = ManhattanDistance(x0, y0, x0, y1);
-        D_800A80E8 = size;
+        PlasmaLastSize = size;
         PlasmaMidValue = GetPlasmaNoise(size, PlasmaEdgeColours[3]);
         WritePlasmaByte((u16)x0, (u16)my, PlasmaMidValue);
     }
@@ -148,7 +148,7 @@ void SubdividePlasma(int x0, int y0, int x1, int y1)
 }
 
 // 0x80095BFC
-/* Generate a plasma texture from the request block `b`: seed the random generator (PlasmaRandomState / D_80096940 from b), put the four corner
+/* Generate a plasma texture from the request block `b`: seed the random generator (PlasmaRandomState / PlasmaNoiseScale from b), put the four corner
  * colours b->f10..13 into the map, fill the rectangle (b->f00, f04, f08, f0C) with SubdividePlasma, squeeze the 257 byte map rows to
  * 256 bytes (in place) and upload the 128 x 256 halfword image to VRAM at (b->x, b->y). */
 void GeneratePlasmaTexture(Ovl1Blit *b)
@@ -158,7 +158,7 @@ void GeneratePlasmaTexture(Ovl1Blit *b)
     Rect r;
 
     PlasmaRandomState = b->f18;
-    D_80096940 = b->f14;
+    PlasmaNoiseScale = b->f14;
     WritePlasmaByte((u16)b->f00, (u16)b->f04, b->f10);
     WritePlasmaByte((u16)b->f08, (u16)b->f04, b->col[0]);
     WritePlasmaByte((u16)b->f00, (u16)b->f0C, b->col[1]);
@@ -183,7 +183,7 @@ void GeneratePlasmaTexture(Ovl1Blit *b)
 
 // 0x80095DA0
 /* Palette animation step: shift the 256 colour palette AnimatedPalette down by obj->step entries (keeping entry 0 when PlasmaEnabled is
- * set), fill the freed tail from the colour list obj->src at position obj->pos, upload it as CLUT (LoadClut at D_800A80DA / DC)
+ * set), fill the freed tail from the colour list obj->src at position obj->pos, upload it as CLUT (LoadClut at AnimatedPaletteX / DC)
  * and advance pos by step. Returns 1 when pos has run past 0xFF (finished), else 0. */
 int StepPaletteAnimation(Ovl1PalStep *obj)
 {
@@ -203,7 +203,7 @@ int StepPaletteAnimation(Ovl1PalStep *obj)
             AnimatedPalette[j] = *src++;
         }
     }
-    LoadClut(AnimatedPalette, D_800A80DA, D_800A80DC);
+    LoadClut(AnimatedPalette, AnimatedPaletteX, AnimatedPaletteY);
     obj->pos = obj->pos + obj->step;
     return 0;
 }
@@ -219,7 +219,7 @@ void RotatePalette(Ovl1Grad *obj, int n)
     int i, m;
 
     if ((u16)(n - 1) >= 0x7F) {
-        CORE_FAIL(D_8008D640, 0x17E);
+        CORE_FAIL(Plasma2SourceName, 0x17E);
     }
     pal = obj->dst;
     m = (u16)(0x100 - n);
@@ -256,7 +256,7 @@ void SetPlasmaColourOffset(u16 a)
 /* Build a 256 colour palette from the gradient request `g`: the n key colours are blended into each other in a loop (256 / n steps
  * per key, 5 bit per channel, bit 15 set for black unless PlasmaColourOffset or when g->flag is set), written to AnimatedPalette (twice, at
  * entry 0 and 0x100, so it can be rotated) and to g->dst; with PlasmaEnabled set entry 0 becomes PlasmaRoughness. Uploads the result with
- * LoadClut at (g->x, g->y) and keeps the position for the palette animation in D_800A80DA / DC. */
+ * LoadClut at (g->x, g->y) and keeps the position for the palette animation in AnimatedPaletteX / DC. */
 void BuildGradientPalette(Ovl1Grad *g)
 {
     int steps, k, s;
@@ -266,8 +266,8 @@ void BuildGradientPalette(Ovl1Grad *g)
     u16 *dst;
     int c;
 
-    D_800A80DC = g->y;
-    D_800A80DA = g->x;
+    AnimatedPaletteY = g->y;
+    AnimatedPaletteX = g->x;
     steps = 0x100 / g->n;
     dst = g->dst;
     if (dst == 0) {

@@ -326,7 +326,7 @@ void ShowMessageFor(int id, int count)
     if (id16 == 0xFF) {
         MessageFramesLeft = 0x7D00;
         ActiveMessageId = (s16)id;
-        CurrentMessageString = D_80071DF0[0];
+        CurrentMessageString = SystemMessageStrings[0];
         return;
     }
 

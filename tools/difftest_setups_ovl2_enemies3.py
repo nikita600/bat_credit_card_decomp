@@ -40,10 +40,10 @@ def _globals(ctx):
     ctx.w8(ctx.sym['EnemyAlertMode'], rng.choice([0, 1, 1, 2]))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 3, 0x1A, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D2110'], rng.getrandbits(8))
-    _rnd(ctx, ctx.sym['D_800D15D8'], 40 * 0x30)
-    ctx.w16(ctx.sym['D_800D3DD8'], rng.getrandbits(16))
+    _rnd(ctx, ctx.sym['EnemyDistanceTable'], 40 * 0x30)
+    ctx.w16(ctx.sym['EnemyRandomPart'], rng.getrandbits(16))
     for i in range(0, 0x40 * 40, 40):
-        ctx.w16(ctx.sym['D_800D15D8'] + i, rng.choice([0, 0x100, 0x200, 0x1FF, rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['EnemyDistanceTable'] + i, rng.choice([0, 0x100, 0x200, 0x1FF, rng.getrandbits(16)]))
 
 
 def _obj(ctx):

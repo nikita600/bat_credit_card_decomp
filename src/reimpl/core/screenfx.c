@@ -92,11 +92,11 @@ int StepZoomTransition(void)
     }
 
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[D_8006A094])->f0C = PrimitiveBufferCursor;
+    ((OtBuf *)buf->slots[OtBufferSlot])->f0C = PrimitiveBufferCursor;
     ot = (OtBuf *)buf->slots[7];
     PrimitiveBufferCursor = ot->f0C;
     PrimitiveBufferEnd = ot->f10;
-    D_8006A094 = 7;
+    OtBufferSlot = 7;
     CurrentOrderingTable = (u32)ot->ot;
 
     tex = GetTextureOffset(6);
@@ -167,11 +167,11 @@ int StepZoomTransition(void)
 
     /* back to the first ordering table */
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[D_8006A094])->f0C = PrimitiveBufferCursor;
+    ((OtBuf *)buf->slots[OtBufferSlot])->f0C = PrimitiveBufferCursor;
     ot = (OtBuf *)buf->slots[4];
     PrimitiveBufferCursor = ot->f0C;
     PrimitiveBufferEnd = ot->f10;
-    D_8006A094 = 4;
+    OtBufferSlot = 4;
     CurrentOrderingTable = (u32)ot->ot;
 
     step = ScreenZoom / 30;
@@ -491,8 +491,8 @@ void DrawCentredText(int y, const void *str)
 int DrawMessageSetA(u32 draw)
 {
     if ((u16)draw) {
-        DrawCentredText(0x78, (const void *)D_80071DF0[1]);
-        DrawCentredText(0x80, (const void *)D_80071DF0[3]);
+        DrawCentredText(0x78, (const void *)SystemMessageStrings[1]);
+        DrawCentredText(0x80, (const void *)SystemMessageStrings[3]);
     }
     return PadPorts[0].state != 0;
 }
@@ -502,8 +502,8 @@ int DrawMessageSetA(u32 draw)
 int DrawMessageSetB(u32 draw)
 {
     if ((u16)draw) {
-        DrawCentredText(0x78, (const void *)D_80071DF0[2]);
-        DrawCentredText(0x80, D_80024A14);
+        DrawCentredText(0x78, (const void *)SystemMessageStrings[2]);
+        DrawCentredText(0x80, InControllerPort1Text);
     }
     return (PadPorts[0].state ^ 1) != 0;
 }

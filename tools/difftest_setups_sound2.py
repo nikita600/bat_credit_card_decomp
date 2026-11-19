@@ -105,7 +105,7 @@ def volume_pan(ctx):
     pos = ctx.scratch(12)
     ctx.args[0], ctx.args[1], ctx.args[2] = pos, ctx.scratch(4), ctx.scratch(4)
     ctx.w16(ctx.sym['MinChannelVolume'], rng.choice([0, 0x100, 0x1000, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_8006A0AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CameraAngle'], rng.getrandbits(16))
 
     shared = {}
 

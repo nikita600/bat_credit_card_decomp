@@ -20,7 +20,7 @@ extern u32 VramBlockCounter;
 
 extern s16 *TextureSlotTable;          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
 
-extern u16 D_8006A13C, D_8006A144;
+extern u16 TextureSlotCursor, TextureSlotRows;
 
 extern u8 VramCellMap[64][32];
 
@@ -30,7 +30,7 @@ u32 DebugPutChar(u32 col, u32 ch);
 
 /* ---- VRAM allocation map: 64 x 32 cells of 16 x 16 pixels (1024 x 512), one byte per cell: 0 = free, bit 7 = used
  * and the low 7 bits the owner number. ---- */
-extern char D_80069F9C[], D_80069FA0[], D_80069FA4[];
+extern char NewlineText[], EmptyCellText[], OwnerCellFormat[];
 
 int GetTPage(int tp, int abr, int x, int y);
 
@@ -50,9 +50,9 @@ void ResetVramMap(void)
         }
     }
     MarkVramRecord(VramEmptyEntry);
-    D_8006A144 = 0;
+    TextureSlotRows = 0;
     TextureSlotTable = 0;
-    D_8006A13C = 0;
+    TextureSlotCursor = 0;
 }
 
 /* (Re)creates the slot table with room for about `size` rows: frees the old table and its VRAM, reserves a
@@ -86,7 +86,7 @@ int CreateVramSlotTable(u32 size)
             table[i] = -1;
         }
     }
-    D_8006A144 = rows;
+    TextureSlotRows = rows;
     return 1;
 }
 
@@ -129,18 +129,18 @@ void PrintVramMap(void)
 {
     s16 r, c;
 
-    printf(D_80069F9C);
+    printf(NewlineText);
     for (r = 0; r < 32; r++) {
         for (c = 0; c < 64; c++) {
             u8 v = VramCellMap[c][r];
 
             if (!(v & 0x80)) {
-                printf(D_80069FA0);
+                printf(EmptyCellText);
             } else {
-                printf(D_80069FA4, (v & 0x7F) + 0x41);
+                printf(OwnerCellFormat, (v & 0x7F) + 0x41);
             }
         }
-        printf(D_80069F9C);
+        printf(NewlineText);
     }
 }
 
@@ -428,7 +428,7 @@ int AllocVramSlot(void *entryPtr)
     s16 found = -1;
     s16 i;
     u32 *dst, *src;
-    s16 n = D_8006A144;
+    s16 n = TextureSlotRows;
     int k;
 
     if (n == 0) {

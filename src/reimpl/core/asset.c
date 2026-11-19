@@ -19,7 +19,7 @@ int GetTPage(int tp, int abr, int x, int y);
 
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 
-extern char D_80024BD4[];
+extern char AssetSizeFormat[];
 
 // 0x8004E7B4
 u16 SetAssetTraceFlag(int a)
@@ -48,7 +48,7 @@ void UnloadAsset(AssetEntry *entry)
         return;
     }
     if (AssetDebugFlags & 1) {
-        DebugPrintf((u32)D_80024BD4, entry->id, entry->size);
+        DebugPrintf((u32)AssetSizeFormat, entry->id, entry->size);
     }
     if (entry->buffer) {
         FreeMemory((void *)entry->buffer);

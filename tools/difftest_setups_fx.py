@@ -38,7 +38,7 @@ def trans_step(ctx):
         ctx.w32(ob + 0x10, rng.getrandbits(32))
         ctx.w32(buf + 0x94 + 4 * i, ob)
     ctx.w32(ctx.sym['DrawingBuffer'], buf)
-    ctx.w32(ctx.sym['D_8006A094'], rng.choice([0, 4, 7, rng.randrange(8)]))
+    ctx.w32(ctx.sym['OtBufferSlot'], rng.choice([0, 4, 7, rng.randrange(8)]))
     tex = ctx.scratch(0x40)
     for i in range(0x40):
         ctx.w8(tex + i, rng.getrandbits(8))

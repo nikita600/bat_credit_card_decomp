@@ -53,7 +53,7 @@ extern u32 RenderCommandStats[];            /* [0]: commands handled, [3]: last 
 
 extern SubdivFn SubdivisionRoutines[];          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
 
-extern u16 D_80020D60[];               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
+extern u16 SubdividedFakeCommand[];               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
 
 extern u32 *D_80069D58;
 
@@ -61,7 +61,6 @@ extern u32 LightFlashTable[];
 
 extern u8 GlobalByteTable[];
 
-extern u8 D_800D28B8[];
 
 extern u32 SubdividedPrimCount;                 /* debug counter: subdivided primitives */
 
@@ -643,7 +642,7 @@ void RenderPolyHandlerColourIndexed(u32 *stk, RenderCtx *ctx, const u32 *colors,
 
 /* Handler: Gouraud quad with random brightness (flicker) and the vertices' y moved by a wave table. The command's four
  * vertices are copied (x/y and z) to the stack, jittered, and drawn through RenderPolyHandlerQuad with a fake command
- * 0, 1, 2, 3 (D_80020D60). `flags` & 7 selects the row of the vertex order table behind the fake command. */
+ * 0, 1, 2, 3 (SubdividedFakeCommand). `flags` & 7 selects the row of the vertex order table behind the fake command. */
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020D7C
 void RenderPolyHandlerSubdivided(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
@@ -654,7 +653,7 @@ void RenderPolyHandlerSubdivided(u32 *stk, RenderCtx *ctx, const u32 *colors, u3
     u16 *oldCmd = R_cmd;
     u16 *oldZ = R_vz;
     s32 *oldVtx = R_vtx;
-    const u8 *order = (const u8 *)D_80020D60 + 0xC + (flags & 7) * 4;
+    const u8 *order = (const u8 *)SubdividedFakeCommand + 0xC + (flags & 7) * 4;
     u16 uvRef = R_cmd[4];
     int i, v;
 
@@ -667,12 +666,12 @@ void RenderPolyHandlerSubdivided(u32 *stk, RenderCtx *ctx, const u32 *colors, u3
         z[i] = R_vz[R_cmd[i]];
     }
     for (i = 0; i < 4; i++) {
-        ((s16 *)&xy[order[i] & 3])[1] += D_800D28B8[i] - 0x80;
+        ((s16 *)&xy[order[i] & 3])[1] += GlobalByteTable[VAR_SINE_WATER0 + i] - 0x80;
     }
-    D_80020D60[4] = uvRef;
+    SubdividedFakeCommand[4] = uvRef;
     R_vtx = xy;
     R_vz = z;
-    R_cmd = D_80020D60;
+    R_cmd = SubdividedFakeCommand;
     RenderPolyHandlerQuad(stk, ctx, col, flags);
     R_cmd = oldCmd;
     R_vz = oldZ;

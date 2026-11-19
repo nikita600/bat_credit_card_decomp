@@ -286,7 +286,7 @@ def pick_code(ctx):
     """FindOpenDirectionCode(cell, row): the four codes of a row; TestCellDirectionBit (stub) accepts none / one of them."""
     rng = ctx.rng
     for i in range(0x20):
-        ctx.w32(ctx.sym['D_800D1300'] + 4 * i, rng.getrandbits(32))
+        ctx.w32(ctx.sym['CellDirectionCodes'] + 4 * i, rng.getrandbits(32))
     ctx.rets['TestCellDirectionBit'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 0x10001, 0xFFFF0000, 0x7FFF])
     ctx.args[0] = rng.choice([0, 5, 0x7F, 0x10000 + 5, rng.getrandbits(32)])
     ctx.args[1] = rng.choice([0, 1, 7, 0x100 + 3, rng.randrange(0, 0x20), rng.getrandbits(32) & 0x1F])

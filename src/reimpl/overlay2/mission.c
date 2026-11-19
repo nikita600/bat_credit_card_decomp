@@ -25,7 +25,7 @@ void FinishCurrentMission(void)
 // 0x800A2778
 /* Starts a mission for the current level record (unless it is the 0xFF terminator): MissionProgress = 1, the mission time
  * variable Var(0x56) = 40 + random % 30, gets the level state; when both bits 0x44 are set (current level, mission running)
- * it starts script 2 in the world objects; for a level record of kind 6 the time is 30 + 5 * D_800D292F; ends with ShuffleEventOrder. */
+ * it starts script 2 in the world objects; for a level record of kind 6 the time is 30 + 5 * Var(0x8F); ends with ShuffleEventOrder. */
 void StartMission(void)
 {
     u16 r;
@@ -38,7 +38,7 @@ void StartMission(void)
             StartScriptInAllPieces(2);
         }
         if (CurrentLevelRecord[0] == 6) {
-            GlobalByteTable[0x56] = D_800D292F * 5 + 0x1E;
+            GlobalByteTable[0x56] = GlobalByteTable[0x8F] * 5 + 0x1E;
         }
         ShuffleEventOrder();
     }
@@ -116,11 +116,11 @@ u16 LookupLevelPair(u32 level, u16 *a, u16 *b)
 }
 
 // 0x800A29E4
-/* Converts the game clock (ClockHours * 120 + ClockMinutes * 2 + D_800D28F6 half seconds) into the time of the current
+/* Converts the game clock (ClockHours * 120 + ClockMinutes * 2 + Var(0x56) half seconds) into the time of the current
  * level record: byte 2 = minutes (t / 120), byte 3 = seconds ((t / 2) % 60). */
 void StoreClockInLevelRecord(void)
 {
-    u32 t = ClockMinutes * 2 + ClockHours * 120 + D_800D28F6;
+    u32 t = ClockMinutes * 2 + ClockHours * 120 + GlobalByteTable[VAR_MISSION_COUNTDOWN];
 
     CurrentLevelRecord[2] = t / 120;
     CurrentLevelRecord[3] = (t >> 1) % 60;
@@ -129,7 +129,7 @@ void StoreClockInLevelRecord(void)
 // 0x800A2A68
 /* Advances the game clock by a (in 1/60 s ticks): ClockTicks ticks, ClockSeconds seconds, ClockMinutes minutes, ClockHours
  * hours (setting bits 0x22 of GameStateFlags after 12 hours). Whenever a second (resp. minute) passes it counts the two byte
- * timers D_800D28C0 / D_800D28BE down; the mission countdown D_800D28F6 runs per second, then the mission is started
+ * timers Var(0x20) / Var(0x1E) down; the mission countdown Var(0x56) runs per second, then the mission is started
  * (StartMission) when it reaches 0, while a running mission (MissionProgress) counts up to 0xFE and ends with bit 0x800 of
  * the record set (FinishCurrentMission) when the level state has bit 8. Stores the level state in LevelState and returns 1 when
  * a second boundary was passed at a point that counts, else 0. */
@@ -170,29 +170,29 @@ u16 AdvanceGameClock(int a)
         }
     }
     if (s1 != 0) {
-        if (D_800D28C0[0] != 0) {
-            D_800D28C0[0]--;
+        if (GlobalByteTable[VAR_TIMER_HALF0] != 0) {
+            GlobalByteTable[VAR_TIMER_HALF0]--;
         }
-        if (D_800D28C0[1] != 0) {
-            D_800D28C0[1]--;
+        if (GlobalByteTable[VAR_TIMER_HALF1] != 0) {
+            GlobalByteTable[VAR_TIMER_HALF1]--;
         }
         if (min != 0) {
-            if (D_800D28BE[0] != 0) {
-                D_800D28BE[0]--;
+            if (GlobalByteTable[VAR_TIMER_MINUTE0] != 0) {
+                GlobalByteTable[VAR_TIMER_MINUTE0]--;
             }
-            if (D_800D28BE[1] != 0) {
-                D_800D28BE[1]--;
+            if (GlobalByteTable[VAR_TIMER_MINUTE1] != 0) {
+                GlobalByteTable[VAR_TIMER_MINUTE1]--;
             }
         }
         c2 = MissionProgress;
         if (c2 == 0) {
-            if (D_800D28F6 != 0) {
-                D_800D28F6--;
+            if (GlobalByteTable[VAR_MISSION_COUNTDOWN] != 0) {
+                GlobalByteTable[VAR_MISSION_COUNTDOWN]--;
             }
             if (min != 0) {
                 StoreClockInLevelRecord();
             }
-            if (CurrentLevelRecord[0] != 0xFF && D_800D28F6 == 0) {
+            if (CurrentLevelRecord[0] != 0xFF && GlobalByteTable[VAR_MISSION_COUNTDOWN] == 0) {
                 StartMission();
             }
         } else {
@@ -215,11 +215,11 @@ u16 AdvanceGameClock(int a)
 
 // 0x800A2D10
 /* Per frame update of the game variables: measures the frames since the last call (VSync(-1), clamped to 1..5) into
- * Var(0x11), steps the counters D_800D28B0 (masked copies in D_800D28AA..AF), fills Var(0..7) with random numbers of
- * 2, 3, 4, 5, 6, 7 and 8 bits (Var(7) only when D_800D28AD is 0), builds the sine tables D_800D28B4..B7 (sine / 34 - 128) and
- * D_800D28B8..BB (sine / 128 - 128) from the counter, advances the game clock when `tick` is set (AdvanceGameClock) and, when a
- * second passed in the levels 0, 0x10, 0x11, counts the timers D_800D2947..D_800D295A down; then refreshes the level state,
- * copies the record flags to D_800D28CC and starts the record's level when it is the 0xFF record that is not done yet. */
+ * Var(0x11), steps the counters Var(0x10) (masked copies in Var(0x0A)..AF), fills Var(0..7) with random numbers of
+ * 2, 3, 4, 5, 6, 7 and 8 bits (Var(7) only when Var(0x0D) is 0), builds the sine tables Var(0x14)..B7 (sine / 34 - 128) and
+ * Var(0x18)..BB (sine / 128 - 128) from the counter, advances the game clock when `tick` is set (AdvanceGameClock) and, when a
+ * second passed in the levels 0, 0x10, 0x11, counts the timers Var(0xA7)..Var(0xBA) down; then refreshes the level state,
+ * copies the record flags to Var(0x2C) and starts the record's level when it is the 0xFF record that is not done yet. */
 void UpdateGameVariables(u32 tick)
 {
     int now, d;
@@ -239,14 +239,14 @@ void UpdateGameVariables(u32 tick)
         d = 1;
     }
     GlobalByteTable[0x11] = d;
-    b0 = D_800D28B0 + 1;
-    D_800D28AA = b0 & 3;
-    D_800D28AB = b0 & 7;
-    D_800D28AC = b0 & 0xF;
-    D_800D28AD = b0 & 0x1F;
-    D_800D28AE = b0 & 0x3F;
-    D_800D28AF = b0 & 0x7F;
-    D_800D28B0 = b0;
+    b0 = GlobalByteTable[VAR_FRAME_COUNTER] + 1;
+    GlobalByteTable[VAR_FRAME_AND_3] = b0 & 3;
+    GlobalByteTable[VAR_FRAME_AND_7] = b0 & 7;
+    GlobalByteTable[VAR_FRAME_AND_F] = b0 & 0xF;
+    GlobalByteTable[VAR_FRAME_AND_1F] = b0 & 0x1F;
+    GlobalByteTable[VAR_FRAME_AND_3F] = b0 & 0x3F;
+    GlobalByteTable[VAR_FRAME_AND_7F] = b0 & 0x7F;
+    GlobalByteTable[VAR_FRAME_COUNTER] = b0;
     GlobalByteTable[0] = GetRandomNumber() & 3;
     GlobalByteTable[1] = GetRandomNumber() & 7;
     GlobalByteTable[2] = GetRandomNumber() & 0xF;
@@ -254,18 +254,18 @@ void UpdateGameVariables(u32 tick)
     GlobalByteTable[4] = GetRandomNumber() & 0x3F;
     GlobalByteTable[5] = GetRandomNumber() & 0x7F;
     GlobalByteTable[6] = GetRandomNumber();
-    if (D_800D28AD == 0) {
+    if (GlobalByteTable[VAR_FRAME_AND_1F] == 0) {
         GlobalByteTable[7] = GetRandomNumber();
     }
     a0 = (b0 & 0xFF) << 7;
-    D_800D28B4 = SineTable[a0 & 0xFFF] / 34 - 0x80;
-    D_800D28B5 = SineTable[(a0 + 0x400) & 0xFFF] / 34 - 0x80;
-    D_800D28B6 = SineTable[(a0 + 0x800) & 0xFFF] / 34 - 0x80;
-    D_800D28B7 = SineTable[(a0 + 0xC00) & 0xFFF] / 34 - 0x80;
-    D_800D28B8 = SineTable[a0 & 0xFFF] / 128 - 0x80;
-    D_800D28B9 = SineTable[(a0 + 0x400) & 0xFFF] / 128 - 0x80;
-    D_800D28BA = SineTable[(a0 + 0x800) & 0xFFF] / 128 - 0x80;
-    D_800D28BB = SineTable[(a0 + 0xC00) & 0xFFF] / 128 - 0x80;
+    GlobalByteTable[VAR_SINE_FINE0] = SineTable[a0 & 0xFFF] / 34 - 0x80;
+    GlobalByteTable[VAR_SINE_FINE1] = SineTable[(a0 + 0x400) & 0xFFF] / 34 - 0x80;
+    GlobalByteTable[VAR_SINE_FINE2] = SineTable[(a0 + 0x800) & 0xFFF] / 34 - 0x80;
+    GlobalByteTable[VAR_SINE_FINE3] = SineTable[(a0 + 0xC00) & 0xFFF] / 34 - 0x80;
+    GlobalByteTable[VAR_SINE_WATER0] = SineTable[a0 & 0xFFF] / 128 - 0x80;
+    GlobalByteTable[VAR_SINE_WATER1] = SineTable[(a0 + 0x400) & 0xFFF] / 128 - 0x80;
+    GlobalByteTable[VAR_SINE_WATER2] = SineTable[(a0 + 0x800) & 0xFFF] / 128 - 0x80;
+    GlobalByteTable[VAR_SINE_WATER3] = SineTable[(a0 + 0xC00) & 0xFFF] / 128 - 0x80;
     r = 0;
     if ((u16)tick != 0) {
         r = AdvanceGameClock(GlobalByteTable[0x11]);
@@ -283,9 +283,9 @@ void UpdateGameVariables(u32 tick)
     }
     UpdateLevelState();
     if (LevelState & 0x10) {
-        D_800D28CC = *(u16 *)CurrentLevelRecord;
+        GlobalByteTable[0x2C] = *(u16 *)CurrentLevelRecord;
     } else {
-        D_800D28CC = 0;
+        GlobalByteTable[0x2C] = 0;
     }
     h = *(u16 *)CurrentLevelRecord;
     if ((h & 0xFF) == 0xFF && !(h & 0x1000) && !(GameStateFlags[0] & 0x80)) {
@@ -396,7 +396,7 @@ void ShuffleLevelTable(u32 lo, u32 hi)
  * RandomTimeStamp / RandomTimeStampPrev with VSync(-1), sets the current level to 0xFF with EffectModeBits = 0x41, clears the game clock and
  * the state flags, clears the three per level tables (halfword LevelStateBits, byte LevelVisitCounts, 5 bytes LevelProgressBytes per level, 33
  * levels), shuffles three groups of the level table (0..6, 8..13, 15..22) and starts at level 2 with the first level record
- * and a random countdown D_800D28F6 = 40 + rand % 20 (D_800D28F7 = 20). */
+ * and a random countdown Var(0x56) = 40 + rand % 20 (Var(0x57) = 20). */
 void ResetGameProgress(void)
 {
     s16 i, j;
@@ -432,17 +432,17 @@ void ResetGameProgress(void)
     CurrentLevelRecord = (u8 *)MissionLevelTableRound0;
     MissionProgress = 0;
     r = GetRandomNumber();
-    D_800D28F7 = 0x14;
+    GlobalByteTable[VAR_MISSION_LIMIT] = 0x14;
     CurrentLevelNumber[0] = 2;
     EffectModeBits[0] = 0;
-    D_800D28F6 = r % 20 + 0x28;
+    GlobalByteTable[VAR_MISSION_COUNTDOWN] = r % 20 + 0x28;
     StoreClockInLevelRecord();
 }
 
 // 0x800A35E4
 /* Resets the mission variables and flags for a level: clears Var(0x3C..0x4F) and Flag(0x3C..0x4F), for level 0 and the
  * levels 0x10 / 0x11 also Var(0xA7..0xBA); for a level other than 0xFF copies 5 bytes of LevelProgressBytes[level * 5] to CurrentLevelProgress
- * and sets or clears Flag(0x50..0x5F) from the bits of the halfword LevelStateBits[level]; finally D_800D28F5 =
+ * and sets or clears Flag(0x50..0x5F) from the bits of the halfword LevelStateBits[level]; finally Var(0x55) =
  * LevelVisitCounts[level]. */
 void ResetLevelMissionVars(u32 level)
 {
@@ -471,7 +471,7 @@ void ResetLevelMissionVars(u32 level)
             }
         }
     }
-    D_800D28F5 = LevelVisitCounts[(u16)level];
+    GlobalByteTable[VAR_LEVEL_VISITS] = LevelVisitCounts[(u16)level];
 }
 
 // 0x800A3804
@@ -568,15 +568,15 @@ void DrawGameStateDebugLine(int flag)
         }
     }
     st = GetLevelMissionState(CurrentLevelNumber[0]);
-    s1 = (st & 1) ? D_8008DE90 : D_8008DE94;
-    s2 = (st & 2) ? D_8008DE98 : D_8008DE94;
-    s3 = (st & 4) ? D_8008DE9C : D_8008DE94;
-    s4 = (st & 0x10) ? D_8008DEA0 : D_8008DE94;
-    s5 = (st & 0x40) ? D_8008DEA8 : D_8008DE94;
-    sprintf(buf, D_8008DE80, s1, s2, s3, s4, s5);
-    sprintf(out, D_8008DEB0, AreaVariant[0], ClockHours, ClockMinutes, ClockSeconds, (u16)st, buf,
-            (GameStateFlags[0] & 0x80) ? D_8008DF40 : D_8008DF4C, (GameStateFlags[0] & 0x40) ? D_8008DF54 : D_8008DE94, D_800D28F6,
-            D_800D28F7, MissionProgress, (s8)CurrentLevelRecord[2], (s8)CurrentLevelRecord[3]);
+    s1 = (st & 1) ? AlarmFlagBText : EmptyText;
+    s2 = (st & 2) ? AlarmFlagAText : EmptyText;
+    s3 = (st & 4) ? AlarmFlagDText : EmptyText;
+    s4 = (st & 0x10) ? AlarmText : EmptyText;
+    s5 = (st & 0x40) ? HereText : EmptyText;
+    sprintf(buf, AlarmFlagsFormat, s1, s2, s3, s4, s5);
+    sprintf(out, AlarmDebugFormat, AreaVariant[0], ClockHours, ClockMinutes, ClockSeconds, (u16)st, buf,
+            (GameStateFlags[0] & 0x80) ? CompleteText : FailText, (GameStateFlags[0] & 0x40) ? WinText : EmptyText, GlobalByteTable[VAR_MISSION_COUNTDOWN],
+            GlobalByteTable[VAR_MISSION_LIMIT], MissionProgress, (s8)CurrentLevelRecord[2], (s8)CurrentLevelRecord[3]);
     DrawText(0xFF, 0x10, 0xAA, out);
 }
 

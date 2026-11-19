@@ -18,13 +18,13 @@ extern u16 PadButtons[];
 
 extern u32 GameSlotList[], ActorSlotList[];
 
-extern u32 D_80069E88;
+extern u32 DebugObjectUnit;
 
 s16 GetAngleDifference(int from, int to);
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-extern char D_80023EB4[], D_80023ED0[];
+extern char RemoteCameraDisplayName[], RemoteCameraEndName[];
 
 extern u32 SecondCameraObject[];
 
@@ -202,7 +202,7 @@ int PlayerRollState(Fsm *f)
             s16 rot[3];
             s16 pos[3];
 
-            LookupActorCell(f, obj, D_80023EB4);
+            LookupActorCell(f, obj, RemoteCameraDisplayName);
             RegisterActorInCell(obj, 0);
             pos[0] = 0;
             pos[1] = 0;
@@ -228,7 +228,7 @@ int PlayerRollState(Fsm *f)
         obj->f12 = *(u32 *)&f->stack[f->sp];
         f->sp--;
         obj->f40 = *(u32 *)&f->stack[f->sp];
-        LookupActorCell(f, obj, D_80023ED0);
+        LookupActorCell(f, obj, RemoteCameraEndName);
         RegisterActorInCell(obj, 0);
         f->state = 0x1D;
         return 0;
@@ -374,7 +374,7 @@ void CallEmptyDebugFunc(MapObj *obj, int a1)
 {
     const MapHeader *rec = MAP_HEADER(obj);
 
-    D_80069E88 = 0;
+    DebugObjectUnit = 0;
     EmptyDebugFunc(a1, (s32)obj->pickups, (s32)obj->actors, rec->numPickups, rec->numActors);
 }
 
@@ -382,9 +382,9 @@ void CallEmptyDebugFunc(MapObj *obj, int a1)
 void SetDebugObject(MapUnit *who, int a1)
 {
     if (who != NULL) {
-        D_80069E88 = (u32)who;
+        DebugObjectUnit = (u32)who;
     } else {
-        who = (MapUnit *)D_80069E88;
+        who = (MapUnit *)DebugObjectUnit;
     }
     if (who != NULL) {
         const MapHeader *rec = (const MapHeader *)who->base;

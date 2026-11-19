@@ -331,7 +331,7 @@ void SetupGame(void)
         CORE_FAIL(GamePlaySourceName, 0x7D5);
     }
     InitDoubleBuffer();
-    SetupSfx(0, D_8008DF80, 1);
+    SetupSfx(0, GameSfxTag, 1);
     GameMessageGeneration = NextMessageSerial();
     if (LoadScreenMessages(0x30, AssetTable, 0x47)) {
         CORE_FAIL(GamePlaySourceName, 0x7E1);
@@ -352,14 +352,14 @@ void SetupGame(void)
     EffectSlotList[0] = AllocSlotList();
     VisibleObjectList = AllocSlotList();
     HitTimerSlotList = AllocSlotList();
-    SetupTextureSet(7, 0x1F4, D_800D10A8);
-    GamePlayHandler((u32)AssetTable, D_8008DF88, D_8008DF90);
-    SetupTextureSet(6, 0x64, D_800D10C8);
-    SetupTextureSet(2, 0xF6, D_800D10E8);
+    SetupTextureSet(7, 0x1F4, GameTexSetRecords7);
+    GamePlayHandler((u32)AssetTable, GameAscbName, GameAsctName);
+    SetupTextureSet(6, 0x64, GameTexSetRecords6);
+    SetupTextureSet(2, 0xF6, GameTexSetRecords2);
     SetTextureSetDepth(2, 0x100);
     SetTextureSetDepth(6, 0x10);
-    GamePlayHandler2((u32)AssetTable, D_8008DF98);
-    LoadModelsSubFile(0, D_8008DFA0);
+    GamePlayHandler2((u32)AssetTable, StartChunkName);
+    LoadModelsSubFile(0, PikmChunkName);
     VehicleHandler();
     SetTextOption((u32)DrawTexturedSpritePlain);
     tex = GetTextureOffset(7);
@@ -564,7 +564,7 @@ int ReturnThreeCallback(void)
  * the list MapUpdateQueue and map update), the per-state pad handling and the demo text. Bit 0 of GameStateFlags[0] (set when the scene byte changed) restarts the level, bit 1 ends the loop. A press of the exit button, a timeout
  * of the demo (0x12C1 frames) or a changed scene byte leaves the frame loop; the scene index advances modulo 12, the next
  * GameState is chosen from bits 6 / 5 of GameStateFlags[0] and the demo buffers are released. The original also keeps three
- * peak counters on its stack (the maxima of RootCounterSamples[PROF_SCRIPTS].total, the render command counter and D_800D28B1) that are never read. */
+ * peak counters on its stack (the maxima of RootCounterSamples[PROF_SCRIPTS].total, the render command counter and Var(0x11)) that are never read. */
 void GameMainLoop(void)
 {
     AssetEntry *file = NULL;
@@ -618,7 +618,7 @@ void GameMainLoop(void)
         PauseCountdown = 3;
         do {
             if (GameState < 9 || (GameState >= 0xC && GameState != 0x12)) {
-                mode = D_800D0F80;
+                mode = MainLoopVSyncMode;
             } else {
                 mode = 0;
             }
@@ -723,8 +723,8 @@ void GameMainLoop(void)
             if (peak3 < RenderCommandStats[0]) {
                 peak3 = RenderCommandStats[0];
             }
-            if (peak2 < D_800D28B1) {
-                peak2 = D_800D28B1;
+            if (peak2 < GlobalByteTable[VAR_FRAME_DELTA]) {
+                peak2 = GlobalByteTable[VAR_FRAME_DELTA];
             }
         } while ((u16)run != 0);
     }
@@ -797,7 +797,7 @@ void DrawMenuLineWithValue(const char *s, int idx)
 {
     char buf[0x40];
 
-    sprintf(buf, D_8008E328, s, DebugMenuLabels[idx]);
+    sprintf(buf, DebugLabelValueFormat, s, DebugMenuLabels[idx]);
     DrawText(0xFF, 0x14, MenuLineY, buf);
 }
 
@@ -810,13 +810,13 @@ void DrawMenuLineMode(const char *s, int idx)
 
     switch (idx) {
     case 0:
-        sprintf(buf, D_8008E330, s);
+        sprintf(buf, DebugLabelNoneFormat, s);
         break;
     case 1:
-        sprintf(buf, D_8008E33C, s);
+        sprintf(buf, DebugLabelAllFormat, s);
         break;
     case 2:
-        sprintf(buf, D_8008E344, s);
+        sprintf(buf, DebugLabelPolysFormat, s);
         break;
     default:
         break;
@@ -885,7 +885,7 @@ void DrawDebugMenu(void)
     for (i = 0; i < 4; i++) {
         MenuLineY = i * 8 + 0x18;
         if (i == DebugMenuCursor) {
-            DrawText(0xFF, 8, MenuLineY, D_8008E350);
+            DrawText(0xFF, 8, MenuLineY, MenuCursorArrowText);
         }
         e = &DebugMenuLines[i];
         e->draw(*e->obj, e->cur);
@@ -1059,7 +1059,7 @@ void LoadStartPointConfig(void)
     for (i = 0; i < 0x800; i++) {
         buf[i] = 0;
     }
-    LoadConfigFile(D_8008E354, buf);
+    LoadConfigFile(StartPointFileName, buf);
     if (buf[0] != 0) {
         x = ReadNextDecimal(buf);
         z = ReadNextDecimal(0);
@@ -1086,45 +1086,45 @@ void DrawCameraModeLine(void)
         mode = c->f86;
     }
     switch ((s16)mode) {
-    case 0x00: name = D_8008E360; break;
-    case 0x40: name = D_8008E368; break;
-    case 0x47: name = D_8008E378; break;
-    case 0x51: name = D_8008E388; break;
-    case 0x53: name = D_8008E398; break;
-    case 0x52: name = D_8008E3A0; break;
-    case 0x45: name = D_8008E3AC; break;
-    case 0x56: name = D_8008E3BC; break;
-    case 0x48: name = D_8008E3C8; break;
-    case 0x41: name = D_8008E3D4; break;
-    case 0x42: name = D_8008E3E4; break;
-    case 0x46: name = D_8008E3F0; break;
-    case 0x43: name = D_8008E400; break;
-    case 0x44: name = D_8008E414; break;
-    case 0x4A: name = D_8008E428; break;
-    case 0x49: name = D_8008E438; break;
-    case 0x50: name = D_8008E448; break;
-    case 0x4D: name = D_8008E454; break;
-    case 0x55: name = D_8008E464; break;
-    case 0x4E: name = D_8008E470; break;
-    case 0x4C: name = D_8008E478; break;
-    case 0xFF: name = D_8008E480; break;
-    case 0x4B: name = D_8008E488; break;
-    case 0x54: name = D_8008E490; break;
+    case 0x00: name = CamNameNone; break;
+    case 0x40: name = CamNameFollowPlayer; break;
+    case 0x47: name = CamNameOverShoulder; break;
+    case 0x51: name = CamNameBehindVehicle; break;
+    case 0x53: name = CamNameHelicam; break;
+    case 0x52: name = CamNameFollowBike; break;
+    case 0x45: name = CamNameFollowVehicle; break;
+    case 0x56: name = CamNameJhjVehicle; break;
+    case 0x48: name = CamNameFollowFar; break;
+    case 0x41: name = CamNameFollowClose; break;
+    case 0x42: name = CamNameFollowHigh; break;
+    case 0x46: name = CamNameFollowEnemy; break;
+    case 0x43: name = CamNameFollowPlayerNS; break;
+    case 0x44: name = CamNameFollowPlayerEW; break;
+    case 0x4A: name = CamNameLookAtFeet; break;
+    case 0x49: name = CamNameWatchSwitch; break;
+    case 0x50: name = CamNameSwimming; break;
+    case 0x4D: name = CamNameFirstPerson; break;
+    case 0x55: name = CamNameJhjFirst; break;
+    case 0x4E: name = CamNameCrawl; break;
+    case 0x4C: name = CamNameHold; break;
+    case 0xFF: name = CamNameSolid; break;
+    case 0x4B: name = CamNameLook; break;
+    case 0x54: name = CamNameNode; break;
     default:
         if ((s16)mode < 0x40 && c->f38 != 0) {
             u8 fl = c->f38->flags;
-            const char *a2 = (fl & 0x80) ? D_8008E4AC : D_8008E4B4;
-            const char *a3 = (fl & 0x40) ? D_8008E4BC : D_8008E4C4;
-            const char *a4 = (fl & 0x20) ? D_8008E4CC : D_8008E4D4;
+            const char *a2 = (fl & 0x80) ? CamFreeText : CamFixedText;
+            const char *a3 = (fl & 0x40) ? CamJumpToText : CamMoveToText;
+            const char *a4 = (fl & 0x20) ? CamClueSuffix : CamUnknownText;
 
-            sprintf(buf2, D_8008E498, a2, a3, a4);
+            sprintf(buf2, MappedCamFormat, a2, a3, a4);
             name = buf2;
         } else {
-            name = D_8008E4D8;
+            name = CamUnknownText2;
         }
         break;
     }
-    sprintf(buf, D_8008E4E0, (s16)mode, name);
+    sprintf(buf, CamLineFormat, (s16)mode, name);
     DrawText(0xFF, 0x14, 0xD2, buf);
 }
 

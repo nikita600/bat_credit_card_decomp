@@ -86,19 +86,19 @@ def sub_load(ctx):
     ctx.args[1] = rng.getrandbits(32)
     ctx.args[2] = ctx.scratch(8)
     ctx.args[3] = rng.choice([0, 0, 1, 7, 0x7FFF, 0xFFFF, rng.getrandbits(32)])
-    ctx.w32(ctx.sym['D_80069FC0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['SubFileRemaining'], rng.getrandbits(32))
 
 
 def sub_drop(ctx):
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_80069FC0'], rng.choice([0, 5, 0x1000, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['SubFileRemaining'], rng.choice([0, 5, 0x1000, rng.getrandbits(32)]))
     ctx.args[1] = rng.choice([0, 0, 1, 77, rng.getrandbits(32)])
 
 
 def timer_cb(ctx):
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_80069FD4'], rng.choice([0, 100, 0xFFFFFFFF, rng.getrandbits(32)]))
-    ctx.w32(ctx.sym['D_80069FD0'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['SubFileReadTimeMax'], rng.choice([0, 100, 0xFFFFFFFF, rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['SubFileReadTime'], rng.getrandbits(32))
     ctx.rets['GetRCnt'] = lambda m: m.rng.choice([0, 100, 0x7FFFFFFF, 0x80000000, m.rng.getrandbits(32)])
 
 
@@ -345,7 +345,7 @@ def load_mdt(ctx):
     ctx.args[2] = rng.choice([0, 1, 7, 0x7FFF, 0xFFFFFFFF, rng.getrandbits(32)])
     ctx.args[3] = rng.choice([0, 1, 7, 0x20, 0xFFFFFFFF, rng.getrandbits(32)])
     ctx.w32(ctx.sym['CdLoadState'], rng.choice([4, 4, 4, 0, 3, rng.getrandbits(32)]))
-    for sym in ('CdLoadDest', 'CdLoadSectors', 'D_80069FEC', 'D_80069FF0'):
+    for sym in ('CdLoadDest', 'CdLoadSectors', 'CdLoadSector', 'CdLoadEntry'):
         ctx.w32(ctx.sym[sym], rng.getrandbits(32))
     ctx.rets['SearchAssetOnCd'] = lambda m: m.rng.choice([0, 1, 1, 0x10000, 0x10001])
     ctx.rets['CdPosToInt'] = lambda m: m.rng.choice([0, 1, 0x1000, 0xFFFFFFFF, m.rng.getrandbits(32)])

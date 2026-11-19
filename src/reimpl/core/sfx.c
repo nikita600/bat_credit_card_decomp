@@ -26,7 +26,7 @@ typedef struct VoiceSlot {
 
 extern VoiceSlot VoiceSlots[];   /* VOICES entries */
 
-extern char D_800246FC[];        /* config file name */
+extern char SoundConfigFileName[];        /* config file name */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {
@@ -63,7 +63,7 @@ int LoadSoundConfig(void)
     do {
         *p++ = 0;
     } while (p < buf + 0x800);
-    LoadConfigFile(D_800246FC, buf);
+    LoadConfigFile(SoundConfigFileName, buf);
     return (u8)buf[0] == 0;
 }
 

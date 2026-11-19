@@ -13,11 +13,10 @@
 #include "mocap/skin.h"
 #include "core/debug.h"
 
-extern u8 D_800D28AE[];
 
-extern s16 D_8006A048, D_8006A04A;
+extern s16 MaxTimeCounterB, MaxTimeCounterA;
 
-extern u32 D_8006A040, D_8006A044;
+extern u32 LastGlobalPosX, LastGlobalPosY;
 
 void SwapBytePair(u8 *p);
 
@@ -28,11 +27,11 @@ extern u32 SavedStackPointer;           /* the stack pointer that SetSp returned
 
 extern u16 AngleTableSize;           /* size of the angle table in bytes */
 
-extern u16 D_8006A030, D_8006A032;
+extern u16 FogFarCurrent, FogNearCurrent;
 
-extern u16 D_8007C7F0[], D_8007C7F2[], D_8007C7F4[], D_8007C7F8[];     /* fog / view values and the angle table */
+extern u16 FogNear[], FogFar[], DefaultRayLengthScale[], AngleScaleTable[];     /* fog / view values and the angle table */
 
-extern u16 D_80061A1C[];         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
+extern u16 MocapSlotRecords[];         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
 
 extern u32 RenderCameraPosition[], RenderCameraPositionZ[];                                  /* camera position */
 
@@ -130,12 +129,12 @@ void SetupMapView(s16 sel)
     SetSp(SavedStackPointer);
 }
 
-/* Reads the table of (angle, scale) pairs at D_8007C7F8: remembers the table, the last angle and its size, derives the
+/* Reads the table of (angle, scale) pairs at AngleScaleTable: remembers the table, the last angle and its size, derives the
  * view distance from the largest scale and the cosine of the last angle, sets the fog and clears nine slots. */
 // 0x80026E80
 void SetupViewAngleTable(void)
 {
-    u16 *p = D_8007C7F8;
+    u16 *p = AngleScaleTable;
     s16 maxScale = 0;
     u16 angle;
     s16 scale;
@@ -154,14 +153,14 @@ void SetupViewAngleTable(void)
     } while ((s16)angle > 0);
     angle = -angle;
     ViewDistance = (maxScale << 22) / SineTable[((((s16)angle) >> 1) + 0x400) & 0xFFF];
-    D_8006A032 = D_8007C7F0[0];
-    D_8006A030 = D_8007C7F2[0];
+    FogNearCurrent = FogNear[0];
+    FogFarCurrent = FogFar[0];
     HalfViewAngle = angle;
-    RayLengthScale = D_8007C7F4[0];
-    SetFogNearFar(D_8007C7F0[0], D_8007C7F2[0], 0x100);
+    RayLengthScale = DefaultRayLengthScale[0];
+    SetFogNearFar(FogNear[0], FogFar[0], 0x100);
     for (i = 0; i < 9; i++) {
-        D_80061A1C[i * 0x14 + 1] = 0;
-        D_80061A1C[i * 0x14] = 0;
+        MocapSlotRecords[i * 0x14 + 1] = 0;
+        MocapSlotRecords[i * 0x14] = 0;
     }
 }
 
@@ -224,19 +223,19 @@ void ResetAllActors(void)
     }
 }
 
-/* Keeps the maximum of the two time counters (they are cleared every call; also while D_800D28AE is zero). */
+/* Keeps the maximum of the two time counters (they are cleared every call; also while Var(0x0E) is zero). */
 // 0x80027184
 void KeepMaxTimeCounters(void)
 {
-    if (D_800D28AE[0] == 0) {
-        D_8006A04A = 0;
-        D_8006A048 = 0;
+    if (GlobalByteTable[VAR_FRAME_AND_3F] == 0) {
+        MaxTimeCounterA = 0;
+        MaxTimeCounterB = 0;
     }
-    if (D_8006A04A < (s16)TimeCounterA) {
-        D_8006A04A = TimeCounterA;
+    if (MaxTimeCounterA < (s16)TimeCounterA) {
+        MaxTimeCounterA = TimeCounterA;
     }
-    if (D_8006A048 < (s16)TimeCounterB) {
-        D_8006A048 = TimeCounterB;
+    if (MaxTimeCounterB < (s16)TimeCounterB) {
+        MaxTimeCounterB = TimeCounterB;
     }
     TimeCounterA = 0;
     TimeCounterB = 0;
@@ -832,7 +831,7 @@ void BlendMatrices(Matrix *a, Matrix *b, Matrix *out, int weight)
 }
 
 /* Executes up to three event bytes packed in `cmds` (low byte first): 0x9n / 0xBn set / clear bit n of the actor's
- * mask (+0x11B8; 0xB also sets D_8006A038 = 3), 0xFC / 0xFD set D_8006A038 = 1 / 2, 0xFE calls LowerComboStep and sets
+ * mask (+0x11B8; 0xB also sets MocapComboState = 3), 0xFC / 0xFD set MocapComboState = 1 / 2, 0xFE calls LowerComboStep and sets
  * flag 0x100, 0x41 / 0x42 set / clear flag 0x400, 0x15 / 0x1D / 0x1E set the flags 0x8 / 0x8 (+ a timer) / 0x40 and any other
  * byte is stored in the actor's three byte event slots (+0x11BC). */
 // 0x8002847C
@@ -840,7 +839,7 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
 {
     u16 n;
 
-    D_8006A038 = 0;
+    MocapComboState = 0;
     for (n = 0; n < 3; n++) {
         u32 cur = cmds;
         u32 bit = cur & 0xF;
@@ -850,7 +849,7 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
         if ((cur & 0xF0) == 0x90) {
             a->f11B8 |= 1 << bit;
         } else if ((cur & 0xF0) == 0xB0) {
-            D_8006A038 = 3;
+            MocapComboState = 3;
             a->f11B8 &= ~(1 << bit);
         } else if (b == 0x41) {
             a->f00 |= 0x400;
@@ -868,9 +867,9 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
         } else if (b == 0x1E) {
             a->f00 |= 0x40;
         } else if (b == 0xFC) {
-            D_8006A038 = 1;
+            MocapComboState = 1;
         } else if (b == 0xFD) {
-            D_8006A038 = 2;
+            MocapComboState = 2;
         } else if (b == 0xFE) {
             LowerComboStep();
             a->f00 |= 0x100;
@@ -933,18 +932,18 @@ u32 FindAnimationKeySegment(MocapObj *a, u16 *out1, u16 *out2, u16 *out3, u16 *o
     return prev;
 }
 
-/* While D_80069D76 is 1: adds the change of the two global positions since the last call (/16) to the actor's
+/* While FollowGlobalMotion is 1: adds the change of the two global positions since the last call (/16) to the actor's
  * accumulators and remembers the new positions. */
 // 0x800287B4
 void AddGlobalPositionDelta(MocapObj *a)
 {
     u32 x, y;
 
-    if (D_80069D76 != 1) {
+    if (FollowGlobalMotion != 1) {
         return;
     }
-    x = D_8006A040;
-    y = D_8006A044;
+    x = LastGlobalPosX;
+    y = LastGlobalPosY;
     a->f10E8 += (s32)(x - a->f0C) >> 4;
     a->f10F0 += (s32)(y - a->f10) >> 4;
     a->f0C = x;
@@ -1087,13 +1086,13 @@ void DrawMocapCharacter(MocapObj *obj, const ModelEntry *desc, int unused, const
     PopMatrix();
 }
 
-/* Returns the flag in D_8006A038 and clears it. */
+/* Returns the flag in MocapComboState and clears it. */
 // 0x80028E08
 u8 ConsumeScriptFlag(void)
 {
-    u8 v = D_8006A038;
+    u8 v = MocapComboState;
 
-    D_8006A038 = 0;
+    MocapComboState = 0;
     return v;
 }
 

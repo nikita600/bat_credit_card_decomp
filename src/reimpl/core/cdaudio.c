@@ -17,7 +17,7 @@ extern s16 XaSectorOffset;
 
 extern u16 MusicVolume, XaVolumeTarget, XaVolumeCurrent;
 
-extern u8 D_800461E4[];
+extern u8 DefaultMusicMidi[];
 
 extern AssetEntry XaFileAsset;            /* the XA file */
 
@@ -36,7 +36,7 @@ extern u16 PlayingMusicFlags;                   /* what plays: 0x4000 = CDDA, 0x
 /* ---- music control around the CD layer ---- */
 extern u16 LevelMusicId[];                   /* music id (flags word for StartMusicByFlags) of the current level, 0xFFFF = none */
 
-extern s8 D_8006A0F0;
+extern s8 CdCurrentStream;
 
 typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
 
@@ -296,8 +296,8 @@ void ResetSoundSlots(void)
         CdStreams[i].handle = -1;
         CdStreams[i].data = 0;
     }
-    CdStreams[0].data = D_800461E4;
-    CdStreams[0].handle = LoadSong(D_800461E4, 0xC0);
+    CdStreams[0].data = DefaultMusicMidi;
+    CdStreams[0].handle = LoadSong(DefaultMusicMidi, 0xC0);
 }
 
 // 0x80042F38
@@ -336,7 +336,7 @@ void ResetCdAudio(void)
     ResetXaState();
     ResetSoundSlots();
     PlayingMusicFlags = 0;
-    D_8006A0F0 = -1;
+    CdCurrentStream = -1;
     SetCdVolume(0);
     SetMusicVolume(ONE);
 }

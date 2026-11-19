@@ -379,7 +379,7 @@ void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int time
         a = DrawBufferRects;
     }
     if (b == 0) {
-        b = D_800721A0;
+        b = SecondDrawBuffer;
     }
 
     sprintf(name, MoviePathFormat, AssetTable[movie->fileId].id);

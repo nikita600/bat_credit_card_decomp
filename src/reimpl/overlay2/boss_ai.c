@@ -416,7 +416,7 @@ next:
         MoveEnemyActor(f, (Actor *)s3, s1, &s1->move);
         FireTriggerPair((u32)f, 0xC, 0xC, (const TileRec *)old30, (const TileRec *)s3->f30, (MapObj *)s3->f2C);
     }
-    LookupActorCell(f, (Actor *)s3, D_8008F788);
+    LookupActorCell(f, (Actor *)s3, EnemyTask1Name);
     RegisterActorInCell2((Actor *)s3, 0xA);
     v = (s16)s3->f20;
     if (v != 0) {

@@ -16,7 +16,7 @@ extern OverlayDesc OverlayDescriptors[];     /* [3], 20 bytes each */
 
 extern s16 LoadedOverlayNumber;               /* number of the loaded overlay, -1 = none */
 
-extern u32 D_80069DE4, D_80069DE8;
+extern u32 HeapAreaStart, HeapAreaEnd;
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
  * or operator makes the test fail). The setups are in tools/difftest_setups.py. What the tests rely on:
@@ -102,7 +102,7 @@ void EndFrame(void)
     b = (OtBuf *)draw->slots[4];
     PrimitiveBufferCursor = b->f0C;
     CurrentOrderingTable = (u32)b->ot;
-    D_8006A094 = 4;
+    OtBufferSlot = 4;
     PrimitiveBufferEnd = ((OtBuf *)draw->slots[4])->f10;
     if ((s32)MaxPrimitiveCount < (s32)count) {
         MaxPrimitiveCount = count;
@@ -133,7 +133,7 @@ void ClearOrderingTables(void)
     b = (OtBuf *)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = b->f0C;
     CurrentOrderingTable = (u32)b->ot;
-    D_8006A094 = 4;
+    OtBufferSlot = 4;
     PrimitiveBufferEnd = ((OtBuf *)DrawingBuffer->slots[4])->f10;
 }
 
@@ -159,7 +159,7 @@ void LoadOverlayByIndex(int idx)
 }
 
 /* Gives all three overlay areas the size of the largest one (rounded up to 0x800) and hands what lies behind the
- * largest area, up to D_80069DE8 - D_80069DE4 (with bit 31), to InitMemoryHeap. */
+ * largest area, up to HeapAreaEnd - HeapAreaStart (with bit 31), to InitMemoryHeap. */
 // 0x8002D590
 void SizeOverlayAreas(void)
 {
@@ -178,7 +178,7 @@ void SizeOverlayAreas(void)
         OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
     }
     InitMemoryHeap((u8 *)OverlayAddressTable[which * 2 + 1],
-                  ((D_80069DE8 - D_80069DE4) | 0x80000000) - OverlayAddressTable[which * 2 + 1]);
+                  ((HeapAreaEnd - HeapAreaStart) | 0x80000000) - OverlayAddressTable[which * 2 + 1]);
 }
 
 // 0x8002D650
@@ -315,7 +315,7 @@ void InitDoubleBuffer(void)
     PrimitiveCount = 0;
     CurrentOrderingTable = (u32)ot->ot;
     PrimitiveBufferEnd = ot->f10;
-    D_8006A094 = 4;
+    OtBufferSlot = 4;
 }
 
 /* Frees the 8 pointers of each display buffer and lets ReleaseVramEntry handle both buffers. */

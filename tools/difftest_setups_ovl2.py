@@ -243,7 +243,7 @@ def main_loop(ctx):
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80082B78'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_800D0F80'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['MainLoopVSyncMode'], rng.getrandbits(32))
     ctx.w32(ctx.sym['DemoText'], 0x80100000)
     ctx.w16(ctx.sym['D_800D28B1'], rng.getrandbits(8))
     ctx.w32(ctx.sym['RenderCommandStats'], rng.getrandbits(32))

@@ -270,7 +270,7 @@ void DrawMinimapDisc(Actor *a, int b, Actor *p)
         rot[1] = 0;
         rot[2] = 0;
         tex = (TexRect *)GetTextureOffset(6);
-        QueueTexturedQuad(out, &D_800D08EC, &tex[0x4A], D_800D08F4, 0x800);
+        QueueTexturedQuad(out, &HudQuadRect, &tex[0x4A], HudQuadColour, 0x800);
         s = MinimapCenterX;
         c = SineTable[((s16)ang + 0x400) & 0xFFF];
         t = MinimapCenterZ;
@@ -453,7 +453,7 @@ void DrawHudBar(FlashRec *box, int value, TexRect *pics, int flag)
     if (AreaVariant[0] == 2) {
         idx += 3;
     }
-    rec = pics + D_800D074C[idx];
+    rec = pics + HudPictureOffsetTable[idx];
     cell = ((int)rec->u1 - rec->u0 - 10) / 6;
     ht = (int)rec->v2 - rec->v0 - 1;
     if ((u8)full != 0) {
@@ -539,7 +539,7 @@ void DrawHudClock(int x, int y)
     tex = (TexRect *)GetTextureOffset(7);
     for (i = 0; i < 5; i++) {
         if (digit[i] >= 0) {
-            int dx = D_800D08F8[i];
+            int dx = HudOffsetTable[i];
 
             if (digit[i] == 1) {
                 dx += 3;
@@ -673,12 +673,12 @@ void DrawHudCounters(TexRect *pics)
             base = 5;
             break;
         case 1:
-            val = D_800D2919;
+            val = GlobalByteTable[0x79];
             pic = 0x56;
             base = 6;
             break;
         case 2:
-            val = D_800D291A;
+            val = GlobalByteTable[0x7A];
             pic = 0x55;
             base = 0;
             break;
@@ -686,7 +686,7 @@ void DrawHudCounters(TexRect *pics)
             if (AreaVariant[0] == 1) {
                 val = AreaVariant[0x54];
                 pic = 0x5D;
-                rgb = D_800D0900;
+                rgb = HudRgbA;
                 base = 6;
             } else if (AreaVariant[0] == 2) {
                 val = AreaVariant[0x65];
@@ -702,7 +702,7 @@ void DrawHudCounters(TexRect *pics)
             if (AreaVariant[0] == 1) {
                 val = AreaVariant[0x62];
                 pic = 0x5D;
-                rgb = D_800D0904;
+                rgb = HudRgbB;
                 base = 6;
             } else if (AreaVariant[0] == 2) {
                 val = AreaVariant[0x6C];
@@ -739,9 +739,9 @@ void DrawHudGauge(TexRect *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y)
     if (AreaVariant[0] == 2) {
         idx += 3;
     }
-    tex = pics + D_800D07A0[idx];
+    tex = pics + HudGadgetPictureTable[idx];
     for (i = 0; i < 10; i++) {
-        QueueTexturedQuadAt(out0, (s16)x, (s16)(y - (i * 9 - 0x5A)), tex, D_800D0908, 0x800);
+        QueueTexturedQuadAt(out0, (s16)x, (s16)(y - (i * 9 - 0x5A)), tex, HudGadgetColour, 0x800);
     }
     for (pass = 0; pass < 2; pass++) {
         u16 v = pass == 0 ? v1 : v2;
@@ -761,17 +761,17 @@ void DrawHudGauge(TexRect *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y)
 }
 
 // 0x8009D3FC
-/* Selects the HUD message colour set 1..4 (pointer HudMessageColours -> D_800D0704 / 08 / 0C / 10), stores the id in
+/* Selects the HUD message colour set 1..4 (pointer HudMessageColours -> HudMessageColoursSet1 / 08 / 0C / 10), stores the id in
  * HudMessageId and the value 0x50 in HudMessageTimer. */
 void SelectHudMessageColours(u16 id)
 {
     HudMessageId = id;
     HudMessageTimer = 0x50;
     switch (id) {
-    case 1: HudMessageColours = D_800D0704; break;
-    case 2: HudMessageColours = D_800D0708; break;
+    case 1: HudMessageColours = HudMessageColoursSet1; break;
+    case 2: HudMessageColours = HudMessageColoursSet2; break;
     case 3: HudMessageColours = HudDefaultColours; break;
-    case 4: HudMessageColours = D_800D0710; break;
+    case 4: HudMessageColours = HudMessageColoursSet4; break;
     }
 }
 
@@ -784,13 +784,13 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
     int set = 0;
 
     if (a->f58 & 0x10) {
-        HudMessageColours = D_800D0710;
+        HudMessageColours = HudMessageColoursSet4;
         set = 4;
     } else if (a->b5C) {
-        HudMessageColours = D_800D0704;
+        HudMessageColours = HudMessageColoursSet1;
         set = 1;
     } else if (a->b5D) {
-        HudMessageColours = D_800D0708;
+        HudMessageColours = HudMessageColoursSet2;
         set = 2;
     } else if (a->b5E) {
         HudMessageColours = HudDefaultColours;
@@ -897,7 +897,7 @@ void DrawHudBoxFrames(void)
 }
 
 // 0x8009D9CC
-/* Draws a HUD picture of the block `pics` (picture chosen by the frame number via D_800D0788) as a sprite at x, y whose
+/* Draws a HUD picture of the block `pics` (picture chosen by the frame number via HudFramePictureTable) as a sprite at x, y whose
  * height is scaled by scale / ONE; with the effect state set the lit version (picture + 0x10) is drawn first. */
 void DrawHudPictureScaled(TexRect *pics, int x, int y, u16 scale)
 {
@@ -910,7 +910,7 @@ void DrawHudPictureScaled(TexRect *pics, int x, int y, u16 scale)
     if (AreaVariant[0] == 2) {
         idx += 3;
     }
-    tex = pics + D_800D0788[idx];
+    tex = pics + HudFramePictureTable[idx];
     r.x = x;
     r.y = y;
     r.w = tex->u1 - tex->u0;
@@ -987,11 +987,11 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
                 if (v >= 0x33) {
                     v = 0x32;
                 }
-                DrawHudBoxFrame(0, (s16)((v << 8) / 50), s4, D_800D0700, D_800D0700);
+                DrawHudBoxFrame(0, (s16)((v << 8) / 50), s4, HudBarSpecialColour, HudBarSpecialColour);
             }
             cur = HudBlendValue;
-            DrawHudBoxFrame(0, (s16)(cur < 0x64 ? (cur << 8) / 100 : 0x100), s4, (a->f58 & 0x200000) ? D_800D06FC : D_800D06F4,
-                          (a->f58 & 0x200000) ? D_800D06F8 : D_800D06EC);
+            DrawHudBoxFrame(0, (s16)(cur < 0x64 ? (cur << 8) / 100 : 0x100), s4, (a->f58 & 0x200000) ? HudBarFillColourAlt : HudBarFillColour,
+                          (a->f58 & 0x200000) ? HudBarBackColourAlt : HudBarBackColour);
             delta = s6->b26 - HudBlendValue;
         } else if (a->f4C != 0) {
             int a0 = a->f94;
@@ -999,7 +999,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             int a1;
 
             if (a0 > 0) {
-                DrawHudBoxFrame(0, (s16)((a0 << 8) / 200), s4, D_800D0700, D_800D0700);
+                DrawHudBoxFrame(0, (s16)((a0 << 8) / 200), s4, HudBarSpecialColour, HudBarSpecialColour);
             }
             {
                 u16 cur = HudBlendValue;
@@ -1007,8 +1007,8 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
                 a1 = cur < 0xFA ? (cur << 8) / 250 : 0x100;
             }
             delta = (u16)obj->fF6 - HudBlendValue;
-            if (HudBlendValue >= 0x3D || (D_800D28AA & 2)) {
-                DrawHudBoxFrame(0, (s16)a1, s4, D_800D06F4, D_800D06F0);
+            if (HudBlendValue >= 0x3D || (GlobalByteTable[VAR_FRAME_AND_3] & 2)) {
+                DrawHudBoxFrame(0, (s16)a1, s4, HudBarFillColour, HudBarFlashColour);
             }
         }
     }
@@ -1026,16 +1026,16 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         int a1;
 
         a1 = (obj->data->f18 << 8) / (s16)obj->f5C;
-        DrawHudBoxFrame(1, (s16)a1, s4, D_800D06F4, D_800D06F4);
+        DrawHudBoxFrame(1, (s16)a1, s4, HudBarFillColour, HudBarFillColour);
         if (SharedBossHitPoints > 0) {
             a1 = (SharedBossHitPoints << 8) / (s16)obj->f5C;
             DrawHudBoxFrame(4, (s16)a1, s4, HudDefaultColours, HudDefaultColours);
         }
     }
     if (a->f8C > 0) {
-        DrawHudBar(&D_800D0834, a->f8C, s4, 1);
+        DrawHudBar(&HudBarFlashRec, a->f8C, s4, 1);
     } else {
-        DrawHudBar(&D_800D0834, s6->f24, s4, 0);
+        DrawHudBar(&HudBarFlashRec, s6->f24, s4, 0);
     }
     DrawHudClockAndBoxes(s4, 0xF9, SharedBossHitPoints > 0 ? 0x31 : 0x22);
     DrawHudBoxFrames();
@@ -1047,21 +1047,21 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     lv = CurrentLevelNumber[0];
     if (lv == 0 || (u32)(lv - 0x10) < 2) {
         if (a->f58 & 4) {
-            u16 s0x = D_800D08D8;
-            u16 s7y = D_800D08DA;
+            u16 s0x = HudTileX;
+            u16 s7y = HudTileY;
             int x0, y0, x1, y1;
             TexRect *tile;
 
             idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
-            tile = s4 + D_800D07AC[idx];
+            tile = s4 + HudTileOffsetTable[idx];
             x0 = (s16)s0x;
             y0 = (s16)s7y;
-            QueueTexturedQuadAt(&o[2], x0, y0, tile, D_800D08D4, 0x800);
+            QueueTexturedQuadAt(&o[2], x0, y0, tile, HudTileColour, 0x800);
             x1 = (s16)(s0x + 0x26);
-            QueueTexturedQuadAt(&o[4], x1, y0, tile, D_800D08D4, 0x4800);
+            QueueTexturedQuadAt(&o[4], x1, y0, tile, HudTileColour, 0x4800);
             y1 = (s16)(s7y + 0x26);
-            QueueTexturedQuadAt(&o[6], x1, y1, tile, D_800D08D4, 0x6800);
-            QueueTexturedQuadAt(&o[8], x0, y1, tile, D_800D08D4, 0x2800);
+            QueueTexturedQuadAt(&o[6], x1, y1, tile, HudTileColour, 0x6800);
+            QueueTexturedQuadAt(&o[8], x0, y1, tile, HudTileColour, 0x2800);
         }
         DrawMinimapDisc(a, (int)slot, c);
     }
@@ -1077,14 +1077,14 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         if (m == 0x400 || m == 0x8000000) {
             s0 = 0x10;
         }
-        if (D_800D274A != s0) {
-            D_800D274A = s0;
-            D_800D274B = 0xA;
+        if (HudLastValueA != s0) {
+            HudLastValueA = s0;
+            HudBlinkTimerA = 0xA;
         }
-        if (D_800D274B != 0) {
-            D_800D274B--;
+        if (HudBlinkTimerA != 0) {
+            HudBlinkTimerA--;
         }
-        col = (D_800D274B & 1) ? D_800D0914 : WhiteRgb;
+        col = (HudBlinkTimerA & 1) ? HudBlinkColour : WhiteRgb;
         row = HudBoxRows + s0 * 6;
         idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
         QueueTexturedQuadAt(&o[2], 0x30, 0x2B, s4 + row[idx], col, 0);
@@ -1098,14 +1098,14 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             }
         }
     }
-    if (D_800D2748 != s0) {
-        D_800D2748 = s0;
-        D_800D2749 = 0xA;
+    if (HudLastValueB != s0) {
+        HudLastValueB = s0;
+        HudBlinkTimerB = 0xA;
     }
-    if (D_800D2749 != 0) {
-        D_800D2749--;
+    if (HudBlinkTimerB != 0) {
+        HudBlinkTimerB--;
     }
-    col = (D_800D2749 & 1) ? D_800D0914 : WhiteRgb;
+    col = (HudBlinkTimerB & 1) ? HudBlinkColour : WhiteRgb;
     row = HudBoxRows + s0 * 6;
     idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
     QueueTexturedQuadAt(&o[2], 0x18, 0x27, s4 + row[idx], col, 0);

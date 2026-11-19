@@ -39,8 +39,8 @@ def steer(ctx):
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0xFFFF, 0xFFFF]))
     ctx.w16(ctx.sym['WalkButtonMask'], rng.choice([0, 0x10, 0xFFFF]))
     ctx.w8(ctx.sym['StickYByte'], rng.choice([0x50, 0x4F, 0xB0, 0xB1, 0x80, 0, 0xFF, rng.getrandbits(8), 0x30, 0xC0]))
-    ctx.w32(ctx.sym['D_800CFEFC'], rng.choice([60, 100, 5, 400, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['D_800CFEF4'], rng.choice([0, 1, 3, 10, 50]))
+    ctx.w32(ctx.sym['TurnLimit'], rng.choice([60, 100, 5, 400, rng.getrandbits(8)]))
+    ctx.w32(ctx.sym['TurnSpeedStep'], rng.choice([0, 1, 3, 10, 50]))
     ctx.args[0], ctx.args[1] = a, b
 
 
@@ -121,7 +121,7 @@ def physics(ctx):
     ctx.rets['IsOnSlopeCellKindB'] = lambda m, v=rng.choice([0, 0, 1]): v
     ctx.rets['IsActorIdListed'] = lambda m, v=rng.choice([0, 0, 1]): v
     ctx.rets['StartActorAnimationAtSpeed'] = lambda m, v=rng.choice([0, 1]): v
-    ctx.w16(ctx.sym['D_800CFF40'], rng.choice([0, 1, 5]))
+    ctx.w16(ctx.sym['CameraModeTimer'], rng.choice([0, 1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], 0)
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0xFFFF]))
     ctx.w16(ctx.sym['D_80082B66'], rng.choice([0, 0xFFFF, 0x10]))
@@ -162,7 +162,7 @@ def particle(ctx):
 
 
 def slide(ctx):
-    """PlayerSlideFrame(slot, a): particle timers D_800CFF7E / D_800CFF7C, the kind flags, the particle list word 0x6C."""
+    """PlayerSlideFrame(slot, a): particle timers ParticleSpawnDelay / ParticleSequenceCounter, the kind flags, the particle list word 0x6C."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     slot = ctx.hscratch(0x40)
@@ -175,8 +175,8 @@ def slide(ctx):
     ctx.w32(a + 0x6C, rng.choice([0, 0, ctx.hscratch(0x20)]))
     ctx.w8(d + 0x26, rng.choice([0, 1, 5]))
     ctx.w32(d + 0x30, rng.choice([0, 1, 0x10, 0x11, rng.getrandbits(32)]))
-    ctx.w16(ctx.sym['D_800CFF7E'], rng.choice([0, 1, 2, 5, -1]))
-    ctx.w8(ctx.sym['D_800CFF7C'], rng.choice([0, 1, 0xFF, 7]))
+    ctx.w16(ctx.sym['ParticleSpawnDelay'], rng.choice([0, 1, 2, 5, -1]))
+    ctx.w8(ctx.sym['ParticleSequenceCounter'], rng.choice([0, 1, 0xFF, 7]))
     ctx.rets['MovePlayerActor'] = lambda m, v=rng.choice([0, 1]): v
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.getrandbits(16)
     ctx.rets['GetTextureOffset'] = lambda m: 0x80100000
@@ -274,7 +274,7 @@ def main_state(ctx):
     ctx.w16(ctx.sym['DeathSequenceState'], rng.choice([0, 1, 2, 0x3C]))
     ctx.w16(ctx.sym['PickupDelay'], rng.choice([0, 1, -1, 5]))
     ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 1, -1, 5]))
-    ctx.w16(ctx.sym['D_800CFFE6'], rng.choice([0, 1]))
+    ctx.w16(ctx.sym['DeathSequenceFlag'], rng.choice([0, 1]))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.w16(ctx.sym['PendingCommand'], rng.choice([0, 0x1E, 5, 0x13]))

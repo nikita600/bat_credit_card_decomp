@@ -7,11 +7,11 @@
 #include "core/fileiocd.h"
 #include "core/memory.h"
 
-extern u32 D_80069FC0;
+extern u32 SubFileRemaining;
 
-extern s32 D_80069FD0, D_80069FD4;
+extern s32 SubFileReadTime, SubFileReadTimeMax;
 
-extern char D_80024C64[], D_80024C7C[];
+extern char SubFileLoadTraceFormat[], SubFileAddTraceFormat[];
 
 /* Prints the lookup when the debug flags ask for it (flag 1 = DebugPrintf, flag 2 = also printf). */
 #define SUBFILE_TRACE(fmt) \
@@ -54,7 +54,7 @@ int OpenMcdEntry(AssetEntry *entry)
         entry->buffer = (u32)AllocMemory(0x800);
         if (entry->buffer == 0) {
             if (AssetDebugFlags & 2) {
-                printf(D_80024C1C, entry->id);
+                printf(McdBufferAllocFailFormat, entry->id);
                 PrintMemoryStats();
             }
             if (entry->buffer == 0) {
@@ -117,7 +117,7 @@ int LoadSubFile(AssetEntry *key, void *buffer, const u8 *sub)
 {
     s16 *entry;
 
-    SUBFILE_TRACE(D_80024C64);
+    SUBFILE_TRACE(SubFileLoadTraceFormat);
     entry = FindSubFileEntry((u32)key, sub);
     if (entry == 0) {
         return 4;
@@ -131,7 +131,7 @@ int LoadWholeSubFile(AssetEntry *key, u8 *buffer, const u8 *sub)
 {
     s16 *entry;
 
-    SUBFILE_TRACE(D_80024C7C);
+    SUBFILE_TRACE(SubFileAddTraceFormat);
     entry = FindSubFileEntry((u32)key, sub);
     if (entry == 0) {
         return 4;
@@ -151,7 +151,7 @@ int LoadSubFilePart(u32 key, u32 buffer, const u8 *sub, int skip)
     if (skip == 0) {
         skip = entry[0];
     }
-    D_80069FC0 = entry[0] - skip;
+    SubFileRemaining = entry[0] - skip;
     return StartAssetRead(key, buffer, entry[1], skip);
 }
 
@@ -159,9 +159,9 @@ int LoadSubFilePart(u32 key, u32 buffer, const u8 *sub, int skip)
 void AdvanceLoadTimer(u32 unused, u32 amount)
 {
     if (amount == 0) {
-        amount = D_80069FC0;
+        amount = SubFileRemaining;
     }
-    D_80069FC0 -= amount;
+    SubFileRemaining -= amount;
     AssetNoOp();
 }
 
@@ -169,9 +169,9 @@ void AdvanceLoadTimer(u32 unused, u32 amount)
 // 0x8004F10C
 void DrawSyncFrameCallback(void)
 {
-    D_80069FD0 = GetRCnt(0xF2000001);
-    if (D_80069FD4 < D_80069FD0) {
-        D_80069FD4 = D_80069FD0;
+    SubFileReadTime = GetRCnt(0xF2000001);
+    if (SubFileReadTimeMax < SubFileReadTime) {
+        SubFileReadTimeMax = SubFileReadTime;
     }
 }
 

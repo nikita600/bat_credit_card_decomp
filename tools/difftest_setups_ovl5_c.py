@@ -44,7 +44,7 @@ def viewer(ctx):
     for off in range(0, 8 * 54, 2):
         ctx.w16(tbl + off, rng.choice([0, 1, 0x20, 0x40, 0xF0, 0x100, rng.getrandbits(16)]))
     for i in range(4):
-        ctx.w16(ctx.sym['D_80015990'] + 2 * i, rng.getrandbits(16))
+        ctx.w16(ctx.sym['RecordImageTable'] + 2 * i, rng.getrandbits(16))
     b = ctx.hscratch(0xC0)
     for off in range(0, 0xC0, 4):
         ctx.w32(b + off, rng.getrandbits(32))
@@ -75,7 +75,7 @@ def record_fn(ctx):
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 4, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.rets['LookupLevelPair'] = lambda m: m.rng.choice([0, 1, 0x10000])
     ctx.rets['ArmEvent'] = lambda m: 0
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_800158A8'], rng.getrandbits(16))
 
 
@@ -95,7 +95,7 @@ def two_ptr(ctx):
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = b
     ctx.rets['GetCursorStep'] = lambda m: m.rng.choice([0, 8, -8 & 0xFFFFFFFF, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(16)])
-    ctx.w16(ctx.sym['D_800158AA'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
     for n in ('D_800D3DC8', 'D_800D3DCC', 'D_800D3DD0'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))

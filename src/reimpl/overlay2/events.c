@@ -380,7 +380,7 @@ u16 FireRandomUnfiredEvent(u16 b03, u16 b02, u16 kind)
 
 // 0x800BF7F4
 /* Fires an event of the kind 1 for the current slot GetCurrentMissionLevel: tries the sub types in the order EventOrder starting at
- * the index EventOrderCursor (wrapping at 4); a sub type with fewer than 2 candidates is marked in D_800D1B9F. Returns 1 on the
+ * the index EventOrderCursor (wrapping at 4); a sub type with fewer than 2 candidates is marked in EventSubTypeMarks. Returns 1 on the
  * first hit, 0 when none. */
 u16 FireKind1EventForSlot(void)
 {
@@ -396,7 +396,7 @@ u16 FireKind1EventForSlot(void)
         u16 n = FireRandomUnfiredEvent(slot, sub, 1);
 
         if (n < 2) {
-            D_800D1B9F[sub] = 1;
+            EventSubTypeMarks[sub] = 1;
         }
         if (n != 0) {
             return 1;
@@ -560,7 +560,7 @@ u16 FireNextKind0Event(void)
 }
 
 // 0x800BFD78
-/* Probably: clue pick-up test for the object `obj` (its pointer at 0x2C = the map record): plays a sound, counts D_800D291B
+/* Probably: clue pick-up test for the object `obj` (its pointer at 0x2C = the map record): plays a sound, counts Var(0x7B)
  * down, then walks the 64 six byte records behind obj's pointer at 0x258; every record with bit 0x20 in byte 4 whose point
  * is hit (WasTileSeen, position from the object's halfword 2 and the record bytes) fires a kind 7 event with the b02 of
  * byte 5. When nothing was hit, CheckKind6Event(0x1B) runs. */
@@ -576,8 +576,8 @@ void TestCluePickup(void *unused, u8 *obj_)
 
         StartScreenTransition(5, 0, 0, 0);
         PlaySoundFlat(0x33);
-        if (D_800D291B != 0) {
-            D_800D291B--;
+        if (GlobalByteTable[VAR_SCANNER_USES] != 0) {
+            GlobalByteTable[VAR_SCANNER_USES]--;
         }
         rec = map->views->views;
         for (i = 0; i < 0x40; i++, rec++) {
@@ -614,7 +614,7 @@ void ResetKind6Event1B(void)
 
 // 0x800BFF28
 /* Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three
- * counters EventKind2Index / D_800D1B99 / EventOrderCursor as halfwords (+0xE0C / +0xE0E / +0xE10). */
+ * counters EventKind2Index / EventKind3Index / EventOrderCursor as halfwords (+0xE0C / +0xE0E / +0xE10). */
 void SaveEventState(u8 *dst_)
 {
     SaveSlot *dst = (SaveSlot *)dst_;
@@ -623,13 +623,13 @@ void SaveEventState(u8 *dst_)
     CopyBytes(dst->evGroups, EventGroups, 0x258);
     CopyBytes(dst->evOrder, EventOrder, 4);
     dst->evCount0 = EventKind2Index;
-    dst->evCount1 = D_800D1B99;
+    dst->evCount1 = EventKind3Index;
     dst->evCount2 = EventOrderCursor;
 }
 
 // 0x800BFFAC
 /* Loads the event state from the buffer `src` (see SaveEventState): runs ReloadClueData for the current level, restores
- * records, groups, order bytes and counters, clears FiredEventCount and starts UnloadAsset on D_80061CD8. */
+ * records, groups, order bytes and counters, clears FiredEventCount and starts UnloadAsset on ClueAssetEntry. */
 void LoadEventState(void *buf)
 {
     SaveSlot *src = (SaveSlot *)buf;
@@ -647,8 +647,8 @@ void LoadEventState(void *buf)
     level = AreaVariant[0];
     FiredEventCount = 0;
     EventKind2Index = a;
-    D_800D1B99 = b;
+    EventKind3Index = b;
     EventOrderCursor = c;
     LastLoadedClueLevel = level;
-    UnloadAsset(&D_80061CD8);
+    UnloadAsset(&ClueAssetEntry);
 }

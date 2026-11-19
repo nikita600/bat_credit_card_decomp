@@ -173,14 +173,14 @@ void BuildBoneMatrices(const MocapHeader *hdr, const AnimBody *anim, int chan, M
         if (i != 0) {
             MultiplyMatricesGte(&a, &bone->after, dst);
         } else {
-            if (D_80069D76 == 1) {
+            if (FollowGlobalMotion == 1) {
                 u32 t0 = c.t[0];
                 u32 t2 = c.t[2];
 
                 c.t[0] = 0;
                 c.t[2] = 0;
-                D_8006A040 = t0;
-                D_8006A044 = t2;
+                LastGlobalPosX = t0;
+                LastGlobalPosY = t2;
             }
             MultiplyMatricesGte(out, &c, &b);
             MultiplyMatricesGte(&b, &a, dst);

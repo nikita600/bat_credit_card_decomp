@@ -28,7 +28,7 @@ void SaveGameProgress(u8 *buf)
 /* Draws the sky scenery band (7 tiles) when the view angle (rotation y of the work base, normalised to -0x800..0x800) is
  * negative: the tiles sit on a 170 unit grid scrolled by the angle (x from the remainder, tile index from the quotient mod
  * 12). In the levels 0, 0x10, 0x11 the tile at index 0 is the sprite of the scene object chain, else a random decoration
- * (0x40 | rand & 0x3D) from the table D_800D1060. */
+ * (0x40 | rand & 0x3D) from the table BackdropTileOffsets. */
 void DrawSkyScenery(void)
 {
     Actor *wb = GetCameraBlock();
@@ -62,11 +62,11 @@ void DrawSkyScenery(void)
             shade = 0x50;
             s0 = (u8 *)((Actor *)CurrentScene[0]->field38)->map->unit->ctx2[1] + 0x800;
         } else {
-            s0 = tex + ((s8)D_800D1060[(s16)s1 * 2] << 4);
+            s0 = tex + ((s8)BackdropTileOffsets[(s16)s1 * 2] << 4);
             shade = (GetRandomNumber() & 0x3D) | 0x40;
         }
         idx = (s16)s1 * 2;
-        QueueScaledTexturedQuad((s16)s2, (s16)(-D_800D1060[idx + 1] - s5), (const TexRect *)s0, shade, ONE);
+        QueueScaledTexturedQuad((s16)s2, (s16)(-BackdropTileOffsets[idx + 1] - s5), (const TexRect *)s0, shade, ONE);
         a1 = (s16)(s1 + 1);
         s1 = a1 % 12;
         s2 += 0x40;
@@ -113,7 +113,7 @@ void DrawScrollingBackground(void)
 void UpdateWipeBarHeight(void)
 {
     WipeBarHeight = 0x3C - GetCameraYawSpeed();
-    QueueGouraudQuadColours3(D_800D1088, D_800D1078, 0);
+    QueueGouraudQuadColours3(ProgressQuadColoursA, ProgressQuadColoursB, 0);
 }
 
 // 0x800A42B8
@@ -132,7 +132,7 @@ void UpdateWipeBarPosition(void)
         a = v;
     }
     WipeBarPosition = a - 0xF0;
-    QueueGouraudQuadColours3(D_800D10A0, D_800D1090, 0);
+    QueueGouraudQuadColours3(ProgressQuadColoursC, ProgressQuadColoursD, 0);
 }
 
 // 0x800A4334

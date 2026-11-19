@@ -477,10 +477,10 @@ void TextureHandler(void)
             int placed;
 
             switch (kind) {
-            case 1: placed = D_8007C762[0]; break;
-            case 4: placed = D_8007C764[0]; break;
-            case 3: placed = D_8007C766[0]; break;
-            case 9: placed = D_8007C768[0]; break;
+            case 1: placed = TexturesPlacedKind1[0]; break;
+            case 4: placed = TexturesPlacedKind4[0]; break;
+            case 3: placed = TexturesPlacedKind3[0]; break;
+            case 9: placed = TexturesPlacedKind9[0]; break;
             default: placed = 0; break;
             }
             if (placed != 0) {

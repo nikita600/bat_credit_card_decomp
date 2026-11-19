@@ -139,7 +139,7 @@ timer:
         if ((void *)out.f08 == (void *)CurrentScene[0]) {
             Actor *pl = (Actor *)((Fsm *)out.f08)->obj;
 
-            if (D_800D2927 == 0 && (EffectModeBits[0] & 3) != 1) {
+            if (GlobalByteTable[0x87] == 0 && (EffectModeBits[0] & 3) != 1) {
                 if (pl->f90 == 0) {
                     CreatePlayerGlow();
                 }
@@ -846,7 +846,7 @@ run:
         }
         if (s0->f04 < gc + 0x200) {
             if (v1 == NULL) {
-                D_800D29AC = D_800D29AC | 0x80000000;
+                MarkedBitSet[1] = MarkedBitSet[1] | 0x80000000;
                 f->state = 0x1F;
                 goto draw;
             }
@@ -1490,7 +1490,7 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
  * (0x34 bytes) onto itself each frame, moves 13/32 of the sine table in front of the target, looks for the nearest visible object
  * in its viewing cone (FindObjectInViewCone) and turns the steering heading GuidedHeading towards it by 16 per frame (or back to zero), then
  * flies 32 steps of MoveActorOfSlot per frame at the speed of the heading (homing speed 512 towards the object), leaving a particle
- * every 8th step (D_800D1B90), and reacts to a hit (ApplyHitRecord; hit class 0x900 starts NotifyPlayerOfSlotTarget). The player pays one
+ * every 8th step (BeamStepCounter), and reacts to a hit (ApplyHitRecord; hit class 0x900 starts NotifyPlayerOfSlotTarget). The player pays one
  * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in PadPorts[0].maskA[BTN_SQUARE] is pressed or the
  * points are used up (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
 u32 GuidedProjectileState(Fsm *f)
@@ -1544,8 +1544,8 @@ run:
     s0->f20 = 0;
     s0->f22 = 0;
     s0->f24 = 0;
-    D_800D1B91 = D_800D1B91 + 1;
-    if ((D_800D1B91 & 3) == 0) {
+    BeamTickCounter = BeamTickCounter + 1;
+    if ((BeamTickCounter & 3) == 0) {
         PlaySoundAtPosition((const s32 *)s0, 0x52);
     }
     {
@@ -1603,7 +1603,7 @@ run:
     }
     for (i = 0; i < 0x20; i++) {
         MoveActorOfSlot(f, (Actor *)s0, &out);
-        if (D_800D1B90 == 7) {
+        if (BeamStepCounter == 7) {
             p = AllocActorParticle((Actor *)s0, s6);
             if (p != NULL) {
                 p->b28 = 2;
@@ -1618,9 +1618,9 @@ run:
                 p->flags = 0xD;
                 p->z = s0->f08 - pos[2];
             }
-            D_800D1B90 = 0;
+            BeamStepCounter = 0;
         }
-        D_800D1B90 = D_800D1B90 + 1;
+        BeamStepCounter = BeamStepCounter + 1;
         if (out.h0 != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s0, fp);
             if (out.f08 != NULL && (((Fsm *)out.f08)->flags & 0xFF00) == 0x900) {
@@ -2068,9 +2068,9 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
         }
         if (rec->flags & 0x10) {
             if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0) {
-                D_800D2FDA = PadPorts[0].held;
+                LastHeldButtons = PadPorts[0].held;
             }
-            m = D_800D2FDA;
+            m = LastHeldButtons;
             vel[0] = m < 9 ? (u32)(m * vel[0]) >> 3 : vel[0];
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];

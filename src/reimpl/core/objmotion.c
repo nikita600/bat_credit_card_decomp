@@ -30,7 +30,7 @@ extern u32 VisibleObjectList[];
 
 extern u32 SteeringInputMask[];
 
-extern u32 D_800D29B4[];
+extern u32 MarkedBitSet[];
 
 extern u16 D_80069E82;
 
@@ -40,17 +40,16 @@ u16 TryIncrementEffectCounter(void);
 
 extern u32 GameSlotList[];
 
-extern u8 D_800D2924[], D_800D28B0[];
 
-extern u16 D_80062914[];
+extern u16 ShotIntervalTable[];
 
 extern u16 D_800D1A00[];
 
-extern u16 D_80069E7E, D_80069E80;
+extern u16 WaveAccum, WaveStep;
 
 /* State function of the swinging object: state 3 picks 0x19/0x23 (alive) or the hit reaction (dead), 0x1A starts
  * the dead state 0x24 with a sound, 5/0xD/0xE are hit reactions (HitReactionState), 0x24 swings the angle with the
- * triangle wave D_80069E7E/E80 (amplitude 0x96) and every few ticks throws a shot ahead of the object, 0x23 and
+ * triangle wave WaveAccum/E80 (amplitude 0x96) and every few ticks throws a shot ahead of the object, 0x23 and
  * all other states play the idle sound (StopSourceSound) and, except the others, run StartObjectModelEffect. Returns 0. */
 
 int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
@@ -91,21 +90,21 @@ int SwingingObjectState(Fsm *f)
         StopSourceSound(obj, -1);
         break;
     case 0x24: {
-        u16 a0 = D_80069E80;
-        int hit = D_800D28B0[0] % D_80062914[D_800D2924[0]] == 0;
+        u16 a0 = WaveStep;
+        int hit = GlobalByteTable[VAR_FRAME_COUNTER] % ShotIntervalTable[GlobalByteTable[0x84]] == 0;
         s16 sum;
         u16 angle;
 
-        D_80069E7E += a0;
-        sum = D_80069E7E;
+        WaveAccum += a0;
+        sum = WaveAccum;
         if (sum >= 0x97) {
-            D_80069E7E = 0x96;
-            D_80069E80 = -a0;
+            WaveAccum = 0x96;
+            WaveStep = -a0;
         } else if (sum < -0x96) {
-            D_80069E7E = -0x96;
-            D_80069E80 = -a0;
+            WaveAccum = -0x96;
+            WaveStep = -a0;
         }
-        angle = (obj->f12 + D_80069E7E) & 0xFFF;
+        angle = (obj->f12 + WaveAccum) & 0xFFF;
         obj->f12 = angle;
         if (hit) {
             s32 vec[3];
@@ -883,7 +882,7 @@ int SpecialMoveStateA(Fsm *f)
 // 0x80037B14
 int SpecialMoveStateB(Fsm *f)
 {
-    return (s16)SpecialMoveState(f, 0, (D_800D29B4[0] & 0x10) ? 0 : 1, (u32)SpecialMoveStateB);
+    return (s16)SpecialMoveState(f, 0, (MarkedBitSet[3] & 0x10) ? 0 : 1, (u32)SpecialMoveStateB);
 }
 
 /* Wandering state function: random wait (0x46..0x85, either sign) in state 0xF, then in 0x15 (and 5/0xE) turns

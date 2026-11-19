@@ -7,7 +7,7 @@
 #include "core/debug.h"
 #include "core/memory.h"
 
-extern u32 D_800848B4[];
+extern u32 DefaultSlotBlockSize[];
 
 typedef struct SlotPool {
     FileSlot *free;              /* free slots of this size */
@@ -38,7 +38,7 @@ void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size u
 // 0x8005030C
 void SetDefaultSlotBlockSize(u32 z)
 {
-    D_800848B4[0] = z;
+    DefaultSlotBlockSize[0] = z;
 }
 
 /* Reserves a pool for slots with a data block of `size` bytes (rounded up to 4) in the first unused entry 2..7. */

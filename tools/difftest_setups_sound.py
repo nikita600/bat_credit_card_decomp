@@ -97,7 +97,7 @@ def voice_tick(ctx):
 def reverb_set(ctx):
     """ApplyReverbSettings: new reverb settings, the mode the same as the current one or not."""
     rng = ctx.rng
-    attr = ctx.sym['D_80082888']
+    attr = ctx.sym['LastReverbAttr']
     cfg = ctx.scratch(0x14)
     mode = rng.choice([0, 1, 5, 9, rng.getrandbits(32)])
     ctx.w32(attr + 4, mode if rng.random() < 0.5 else rng.getrandbits(32))

@@ -63,7 +63,7 @@ extern AssetEntry LevelDataFile[];  /* level data file; its `buffer` word is D_8
 
 extern IffChunkDef LevelDataChunkHandlers[]; /* chunk handlers of the level data file */
 
-extern u8 D_8007C718[];
+extern u8 LevelModelGeneration[];
 
 void CopyBytes(void *dst, const void *src, u32 size);
 
@@ -78,9 +78,9 @@ extern u8 *LevelDataBase;           /* buffer of the map file (0x11980 bytes), N
 
 extern u8 LoadedMapId;            /* id of the map that is loaded */
 
-extern s16 D_80069E1E;           /* bit number set in MarkedBitSet for it, -1 = none */
+extern s16 MarkedBitIndex;           /* bit number set in MarkedBitSet for it, -1 = none */
 
-extern s16 D_80069E20;           /* result of NextModelGeneration when it was loaded, -1 = none */
+extern s16 MarkedModelGeneration;           /* result of NextModelGeneration when it was loaded, -1 = none */
 
 extern u32 MarkedBitSet[];         /* bit set, 32 per word (outside gp range) */
 
@@ -214,7 +214,7 @@ extern u16 CurrentLevelId;           /* a counter/state, 0xFF is never stored */
 
 extern u32 StartPosX[], StartPosZ[];       /* outside gp range: array form, use [0] */
 
-extern u16 D_8007C880[];
+extern u16 SavedStartRot[];
 
 s32 SquareRoot0(s32 v);
 
@@ -232,11 +232,11 @@ void SetFarColor(int r, int g, int b);
 
 void SetBackColor(int r, int g, int b);
 
-extern u32 D_8007C728[], D_8007C72C[];     /* default start position */
+extern u32 DefaultStartX[], DefaultStartZ[];     /* default start position */
 
-extern u16 D_8007C730[];
+extern u16 DefaultStartRot[];
 
-extern char D_800236C0[];        /* debug format string */
+extern char CellDebugFormat[];        /* debug format string */
 
 #define SQ() ((SlotQueue *)MapUpdateQueue[0])
 
@@ -248,11 +248,11 @@ u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay func
 
 u16 GetMissionTableByte(void);                                      /* overlay function, TODO: name */
 
-extern u8 D_800D28AE[], D_800D28AD[], MissionProgress[];
+extern u8 MissionProgress[];
 
 extern char D_800234FC[], D_800234FE[];
 
-extern u32 D_800627D4[];
+extern u32 MinimapGroupColours[];
 
 /* forward declarations: the functions are in address order */
 int LoadMapTexturesTask(MapLoadSlot *slot);
@@ -456,10 +456,10 @@ int MapFileLoadedCallback(FileSlot *slot)
         if (bit != 0) {
             s16 idx = bit;
 
-            D_80069E1E = idx;
+            MarkedBitIndex = idx;
             MarkedBitSet[idx / 32] |= 1 << (bit & 0x1F);
         }
-        D_80069E20 = NextModelGeneration();
+        MarkedModelGeneration = NextModelGeneration();
         SetModelPool(LevelDataBase + 0x9000, 0x800);
         ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers2, 0);
         ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers, 0);
@@ -481,13 +481,13 @@ int SwitchMap(u32 id)
     if (LoadedMapId == id) {
         return 1;
     }
-    if (D_80069E1E != -1) {
-        s16 bit = D_80069E1E;
+    if (MarkedBitIndex != -1) {
+        s16 bit = MarkedBitIndex;
 
         MarkedBitSet[bit / 32] &= ~(1 << (bit & 0x1F));
     }
-    if (D_80069E20 != -1) {
-        ReleaseModelsFromGeneration((u16)D_80069E20);
+    if (MarkedModelGeneration != -1) {
+        ReleaseModelsFromGeneration((u16)MarkedModelGeneration);
         ClearActorRecords(0x70, 0x10);
         EmptyActorsFunc();
     }
@@ -507,8 +507,8 @@ int SwitchMap(u32 id)
         result = 0;
     }
     LoadedMapId = id;
-    D_80069E1E = -1;
-    D_80069E20 = -1;
+    MarkedBitIndex = -1;
+    MarkedModelGeneration = -1;
     return result;
 }
 
@@ -1190,7 +1190,7 @@ void LoadLevelDataFile(u8 level)
     if (LoadAsset(&LevelDataFile[0])) {
         MAP_FAIL(0xC6C);
     }
-    ParseIffFile((const u8 *)LevelDataFile[0].buffer, LevelDataChunkHandlers, (u32)D_8007C718);
+    ParseIffFile((const u8 *)LevelDataFile[0].buffer, LevelDataChunkHandlers, (u32)LevelModelGeneration);
     UnloadAsset(&LevelDataFile[0]);
 }
 
@@ -1587,11 +1587,11 @@ void GetLevelStartPos(int type, StartPos *out)
     if (((u16)type == 0 || (u16)(type - 0x10) < 2) && (StartPosX[0] != 0 || StartPosZ[0] != 0)) {
         out->x = (StartPosX[0] << 9) + 0x100;
         out->z = (StartPosZ[0] << 9) + 0x100;
-        out->rot = D_8007C880[0];
+        out->rot = SavedStartRot[0];
     } else {
-        out->x = (D_8007C728[0] << 9) + 0x100;
-        out->z = (D_8007C72C[0] << 9) + 0x100;
-        out->rot = D_8007C730[0];
+        out->x = (DefaultStartX[0] << 9) + 0x100;
+        out->z = (DefaultStartZ[0] << 9) + 0x100;
+        out->rot = DefaultStartRot[0];
     }
 }
 
@@ -1601,7 +1601,7 @@ void ClearPlayerStartPoint(void)
 {
     StartPosX[0] = 0;
     StartPosZ[0] = 0;
-    D_8007C880[0] = 0;
+    SavedStartRot[0] = 0;
 }
 
 // 0x80032014
@@ -1609,7 +1609,7 @@ void StoreStartPos(u32 a, u32 b, int c)
 {
     StartPosX[0] = a;
     StartPosZ[0] = b;
-    D_8007C880[0] = c;
+    SavedStartRot[0] = c;
 }
 
 /* Remembers the position of an object as the start position of the level (kinds 0, 0x10, 0x11), or forgets it
@@ -1629,7 +1629,7 @@ void RememberLevelStartPos(int type, void *obj)
     if ((u16)type == 0 || (u16)(type - 0x10) < 2) {
         StartPosX[0] = rec->x >> 9;
         StartPosZ[0] = rec->z >> 9;
-        D_8007C880[0] = (rec->rot + 0x800) & 0xFFF;
+        SavedStartRot[0] = (rec->rot + 0x800) & 0xFFF;
     }
 }
 
@@ -1741,7 +1741,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
         int draw;
 
         if (s2 == 0x37) {
-            rgb[0] = D_800D28AE[0] <= 0x20 ? 0x8C : 0xF0;
+            rgb[0] = GlobalByteTable[VAR_FRAME_AND_3F] <= 0x20 ? 0x8C : 0xF0;
             rgb[1] = 0;
             rgb[2] = 0x50;
             tile = 0x4C;
@@ -1751,7 +1751,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
         } else if (s2 == 0x38) {
             rgb[0] = 0x64;
             rgb[1] = 0x64;
-            rgb[2] = D_800D28AE[0] <= 0x20 ? 0xFF : 0xC8;
+            rgb[2] = GlobalByteTable[VAR_FRAME_AND_3F] <= 0x20 ? 0xFF : 0xC8;
             switch (CurrentLevelNumber[0]) {
             case 2: case 9: case 0x1A: case 0x1D: case 0x1E:
                 if (StartPosX[0] != 0 || StartPosZ[0] != 0) {
@@ -1777,7 +1777,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
             default: break;
             }
             {
-                int v = D_800D28AD[0] >> 1;
+                int v = GlobalByteTable[VAR_FRAME_AND_1F] >> 1;
 
                 tile = 0x4A;
                 sw = v - 7 >= 0 ? v - 5 : 9 - v;
@@ -1817,7 +1817,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
                 best = d;
             }
         }
-        draw = MissionProgress[0] < 7 || current != s2 || D_800D28AE[0] < 0x20;
+        draw = MissionProgress[0] < 7 || current != s2 || GlobalByteTable[VAR_FRAME_AND_3F] < 0x20;
         if (draw) {
             Rect rect;
             void *out;
@@ -1915,7 +1915,7 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
                 } else if (id == 0x29) {
                     id = 0x62;
                 }
-                QueueSpriteQuad((void **)rgb, (s16)(sx - 6), (s16)(sy - 6), (const TexRect *)(tex + id * 16), (const u8 *)(D_800627D4 + group));
+                QueueSpriteQuad((void **)rgb, (s16)(sx - 6), (s16)(sy - 6), (const TexRect *)(tex + id * 16), (const u8 *)(MinimapGroupColours + group));
             }
         }
     }
@@ -2076,7 +2076,7 @@ void DrawCellWordDebug(LevelInfo *level)
         int idx = level->f28 + (s16)NeighbourCellOffsets[i];
         u32 cell = cells[idx];
 
-        sprintf(buf, D_800236C0, idx, cell, (cell >> 20) & 1 ? 0x4C : 0x20);
+        sprintf(buf, CellDebugFormat, idx, cell, (cell >> 20) & 1 ? 0x4C : 0x20);
         DrawText(0xFF, 200, y, buf);
         y += 8;
     }

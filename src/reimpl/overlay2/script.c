@@ -630,7 +630,7 @@ s16 ScriptSlotState(Fsm *f)
         u32 op = cmd[0];
 
         if (op >= 0x82) {
-            sprintf(D_800D29C8, D_8008DE58, s->num, s->line, op, s->pc[1], s->pc[2], s->pc[3]);
+            sprintf(DebugTextBuffer, ScriptDebugFormat, s->num, s->line, op, s->pc[1], s->pc[2], s->pc[3]);
             r = 3;
         } else {
             r = ScriptHandlerTable[op](cmd, f);
@@ -810,7 +810,7 @@ void StartScriptInAllPieces(int n)
 
 // 0x800A23E4
 /* Mission state bits of a level: 1 / 2 = not done / done (bit 0x1000 of its entry in MissionLevelTableRound0), 0x20 = no mission
- * running (MissionProgress == 0), 0x10 = a mission runs, 8 instead of 0x10 when it is overdue (D_800D28F7 < MissionProgress) and
+ * running (MissionProgress == 0), 0x10 = a mission runs, 8 instead of 0x10 when it is overdue (Var(0x57) < MissionProgress) and
  * the level is not the current one, 0x40 = current level, 4 instead of 1 / 2 when the current level has a mission.
  * During the attract replay states (GameState 12, 13) always 0x54. */
 int GetLevelMissionState(u32 level)
@@ -832,7 +832,7 @@ int GetLevelMissionState(u32 level)
         fl |= 0x20;
     } else {
         fl |= 0x10;
-        if (D_800D28F7 < MissionProgress && !cur) {
+        if (GlobalByteTable[VAR_MISSION_LIMIT] < MissionProgress && !cur) {
             fl = (fl & ~0x10) | 8;
         }
     }

@@ -214,8 +214,8 @@ def load_screen(ctx):
     ctx.w32(ctx.sym['GameState'], rng.choice([0, 6, 11, 12, 13, 14, 17]))
     ctx.w32(ctx.sym['GameStateFlags'], rng.choice([0, 0x4000, 0xffffffff, 0x3fff]))
     ctx.w8(ctx.sym['D_800D28DB'], rng.choice([0, 0x80, 0x81, 0xff]))
-    ctx.w16(ctx.sym['D_8007C76C'], rng.choice([0xffff, 0, 3, 9, 10, 11, 25, 99, 0x8000]))
-    ctx.w16(ctx.sym['D_8007C76E'], rng.choice([0xffff, 0, 1, 12, 100]))
+    ctx.w16(ctx.sym['LoadScreenFileLow'], rng.choice([0xffff, 0, 3, 9, 10, 11, 25, 99, 0x8000]))
+    ctx.w16(ctx.sym['LoadScreenFileHigh'], rng.choice([0xffff, 0, 1, 12, 100]))
     names = [ctx.scratch(16) for _ in range(4)]
     for a in names:
         ctx.wbytes(a, rng.choice([b'', b'A', b'LV01', b'XYZ12345', b'ABCDEFG'])[:7] + b'\x00')
@@ -470,7 +470,7 @@ def tex_handler(ctx):
         matches += kind in kinds and kinds.count(kind) > 0 and 0
         for k, v in enumerate((rng.getrandbits(10), rng.getrandbits(10), rng.choice([4, 8, 0x10]), kind)):
             ctx.w16(base + 8 * i + 2 * k, v)
-    for sym in ('D_8007C762', 'D_8007C764', 'D_8007C766', 'D_8007C768'):
+    for sym in ('TexturesPlacedKind1', 'TexturesPlacedKind4', 'TexturesPlacedKind3', 'TexturesPlacedKind9'):
         ctx.w16(ctx.sym[sym], rng.choice([0, 1, 5, 20]))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2, 9, 0xff]))
     ctx.w32(ctx.sym['TextureFileId'], rng.choice([0, 3, 17]))
@@ -552,7 +552,7 @@ def ray_cone(ctx):
     cam = sym['CameraPosition']
     for k in range(3):
         ctx.w16(cam + 2 * k, rng.choice([0x1000, 0x4000, 0x6fff, rng.randrange(0x1000, 0x7000), rng.randrange(0x1000, 0x7000)]))   # keeps the view inside the 3x3 cells
-    ctx.w16(sym['D_8006A0AA'], rng.getrandbits(16))
+    ctx.w16(sym['CameraAngle'], rng.getrandbits(16))
     ctx.w16(sym['HalfViewAngle'], rng.choice([0, 0x100, 0x155, 0x200, 0x7ff, rng.getrandbits(12)]))
     ctx.w16(sym['RayLengthScale'], rng.choice([0, 1, 4, 8, 16, 16]))
     ctx.w32(sym['ViewDistance'], rng.choice([0, 0x1000, 0x3000, 0x6000, rng.randrange(0, 0x6000)]))
@@ -664,9 +664,9 @@ def mocap_skeleton(ctx):
     ctx.args[:] = [hdr, track, rng.choice([0, 1, 2, 3, 7]), ctx.scratch(0x20), 0x800a5000]
     ctx.wbytes(ctx.args[3], rng.randbytes(0x20))
     ctx.wbytes(0x800a5000, rng.randbytes(0x20 * 34))
-    ctx.w16(ctx.sym['D_80069D76'], rng.choice([1, 1, 0, 2]))
-    ctx.w32(ctx.sym['D_8006A040'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_8006A044'], rng.getrandbits(32))
+    ctx.w16(ctx.sym['FollowGlobalMotion'], rng.choice([1, 1, 0, 2]))
+    ctx.w32(ctx.sym['LastGlobalPosX'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['LastGlobalPosY'], rng.getrandbits(32))
 
     def fill(arg):
         return lambda m: (m.uc.mem_write(m.reg(4 + arg) & 0x1fffffff, m.rng.randbytes(0x20)), 0)[1]
@@ -742,7 +742,7 @@ def ray_clear(ctx):
 
 
 def flag_byte(ctx):
-    ctx.w8(ctx.sym['D_8006A038'], ctx.rng.choice([0, 1, 5, 0xff, ctx.rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['MocapComboState'], ctx.rng.choice([0, 1, 5, 0xff, ctx.rng.getrandbits(8)]))
 
 
 def six_objects(ctx):

@@ -516,7 +516,7 @@ u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     a->x = mv.x;
     a->y = mv.y;
     a->z = mv.z;
-    LookupActorCell(0, a, D_8008D03C);
+    LookupActorCell(0, a, MoveActorName);
     RegisterActorInCell(a);
     return out->h0;
 }
@@ -549,7 +549,7 @@ u16 MoveActorSimple(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
         a->x = out->f0C;
         a->y = out->f10;
         a->z = out->f14;
-        LookupActorCell(0, a, D_8008D048);
+        LookupActorCell(0, a, MoveActorSimpleName);
         RegisterActorInCell(a);
     }
     return out->h0;
@@ -574,7 +574,7 @@ u16 MoveActorSimpleNonRotNonCollide(MoveReq *req, Actor *a, MoveOut *out)
     a->x = out->f0C;
     a->y = out->f10;
     a->z = out->f14;
-    LookupActorCell(0, a, D_8008D058);
+    LookupActorCell(0, a, MoveActorSimpleNonRotNonCollideName);
     RegisterActorInCell(a);
     return out->h0;
 }
@@ -668,7 +668,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
             a->y = MoveStepY;
             a->z = MoveStepZ;
             a->y = ClampToLineHeights(oldy, a);
-            LookupActorCell(0, a, D_8008D078);
+            LookupActorCell(0, a, MovePlayerActorName);
             RegisterActorInCell(a);
         }
     }
@@ -990,7 +990,7 @@ void TestHitPointsAgainstMap(HitObj *self, Actor *t, void *owner, MoveOut *out)
  * 0x1D..0x1F (negative) or 0x20..0x22 (positive) in x / z (blocks of 512 units, 64 per side), else 0. */
 void PushActorFromMapEdge(s16 *out, const Vec3 *pos)
 {
-    s16 loc[4] = {D_8008D088[0], D_8008D088[1], D_8008D088[2], D_8008D088[3]};
+    s16 loc[4] = {PushActorLocalInit[0], PushActorLocalInit[1], PushActorLocalInit[2], PushActorLocalInit[3]};
     int bx, bz;
 
     out[0] = 0;
@@ -1115,7 +1115,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
                 a->x = q.x;
                 a->y = q.y;
                 a->z = q.z;
-                LookupActorCell(0, a, D_8008D090);
+                LookupActorCell(0, a, MoveEnemyActorName);
                 RegisterActorInCell(a);
                 a->y = ClampToLineHeights(oldy, a);
                 dx = q.x - o->x;
@@ -1144,7 +1144,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
                 a->x = q.x;
                 a->y = q.y;
                 a->z = q.z;
-                LookupActorCell(0, a, D_8008D0A0);
+                LookupActorCell(0, a, MovePlayerActorResetName);
                 RegisterActorInCell(a);
             }
         }
@@ -1385,7 +1385,7 @@ void PlayerHandler(void)
     for (i = 0; i < 8; i++) {
         PlayerSlots[i] = 0;
     }
-    SetupTextureSet(5, 0x166, (TexRecord *)D_800CFF44);
+    SetupTextureSet(5, 0x166, (TexRecord *)PlayerTexSetRecords5);
     SetTextureSetDepth(5, 0x100);
     size = 0;
     for (i = 0; i < 9; i++) {
@@ -1506,7 +1506,7 @@ void SetPlayerStartPoint(Actor *a, StartPos *pos)
     a->f12 = pos->rot;
     CopyParentPlacement(((Fsm *)a->f50)->obj);
     a->cell = -1;
-    LookupActorCell(0, a, D_8008D1A0);
+    LookupActorCell(0, a, SetPlayerStartPointName);
     RegisterActorInCell2(a, a->f42);
 }
 
@@ -1549,9 +1549,9 @@ void MovePlayersToStart(u32 level, StartPos *pos)
 
 // 0x80092FA8
 /* Height and facing bookkeeping of the player `a`: the floor heights above / below it (from the tile record, 0xFA when
- * it stands on none) go to D_800D28CA / D_800D28C9 in units of 32; when the drop is more than 0x800 and the other
+ * it stands on none) go to Var(0x2A) / Var(0x29) in units of 32; when the drop is more than 0x800 and the other
  * actor (`player`) is not flagged 2 it calls SetReverbOption (and the sound SetXaVolumePercent with 0x4B or 0xC); the facing in
- * quarter turns goes to D_800D28CB; flags 2 / 4 / 1 of the player become bits 4 / 2 / 8 of MarkedBitSet. */
+ * quarter turns goes to Var(0x2B); flags 2 / 4 / 1 of the player become bits 4 / 2 / 8 of MarkedBitSet. */
 void UpdatePlayerHeightInfo(Actor *player, int unused, Actor *a)
 {
     int top = 0xFA;
@@ -1564,8 +1564,8 @@ void UpdatePlayerHeightInfo(Actor *player, int unused, Actor *a)
     } else {
         bottom = 0;
     }
-    D_800D28CA = (top - a->y) >> 5;
-    D_800D28C9 = (a->y - bottom) >> 5;
+    GlobalByteTable[0x2A] = (top - a->y) >> 5;
+    GlobalByteTable[0x29] = (a->y - bottom) >> 5;
     drop = 0;
     if (top - bottom >= 0x801) {
         drop = (player->f58 & 2) == 0;
@@ -1574,7 +1574,7 @@ void UpdatePlayerHeightInfo(Actor *player, int unused, Actor *a)
         SetReverbOption(drop);
     }
     SetXaVolumePercent(drop ? 0x4B : 0xC);
-    D_800D28CB = (int)((a->f12 + 0x200) & 0xFFF) >> 10;
+    GlobalByteTable[0x2B] = (int)((a->f12 + 0x200) & 0xFFF) >> 10;
     if (player->f58 & 2) {
         MarkedBitSet[0] |= 4;
     } else {
@@ -1652,7 +1652,7 @@ void ApplyPlayerDamageOrHeal(int amount)
 /* Per-frame status of the player actor `a` (its state machine is `f`, `p` is passed on to the sound calls): follows the
  * level-wide counters LevelTickCounter.. (a 20-frame tick that raises the energy def->b26 on level 0x20, the 'hurt' timers
  * 5C / 5D / 5E that restore the three colour bytes, the hit flash counter f48 / f94), keeps the model flags of
- * entries 0 and 6, mirrors D_800D291B / D_800D292E into the kind record and finally runs CountDownActorTimer. */
+ * entries 0 and 6, mirrors Var(0x7B) / Var(0x8E) into the kind record and finally runs CountDownActorTimer. */
 void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
 {
     ActorDef *def = a->def;
@@ -1692,8 +1692,8 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
             HitReactionHandler(f, a, 0xC);
         }
     }
-    D_800D26B2++;
-    if (CurrentLevelNumber[0] == 0x20 && (u8)D_800D26B2 % 20 == 0 && def->b26 < 100 && !(a->f58 & 2)) {
+    EnergyTickCounter++;
+    if (CurrentLevelNumber[0] == 0x20 && (u8)EnergyTickCounter % 20 == 0 && def->b26 < 100 && !(a->f58 & 2)) {
         def->b26++;
     }
     if (a->f58 & 2) {
@@ -1751,14 +1751,14 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     if (a->f46 < 0xFFFF) {
         a->f46++;
     }
-    def->cnt38[0x13] = D_800D291B;
-    if (D_800D291B != 0) {
+    def->cnt38[0x13] = GlobalByteTable[VAR_SCANNER_USES];
+    if (GlobalByteTable[VAR_SCANNER_USES] != 0) {
         def->f28 |= 0x80000;
     } else {
         def->f28 &= ~0x80000;
     }
-    def->cnt4E[1] = D_800D292E;
-    if (D_800D292E != 0) {
+    def->cnt4E[1] = GlobalByteTable[0x8E];
+    if (GlobalByteTable[0x8E] != 0) {
         def->f2C |= 2;
     } else {
         def->f2C &= ~2;
@@ -2454,14 +2454,14 @@ void FirePlayerSpecial(Actor *a, Actor *b)
 
 // 0x800950BC
 /* Throws a shot from the camera position at the object `b` when the current kind (0..2) has a charge, the actor has flag 0x40
- * and its f92 delay is zero; the shot goes to the game list, the charge is used up and f92 is set to 0x14. D_800D2FDA gets
+ * and its f92 delay is zero; the shot goes to the game list, the charge is used up and f92 is set to 0x14. LastHeldButtons gets
  * the pad word PadPorts[0].held. */
 void ThrowShotAtObject(Actor *a, Actor *b)
 {
     ActorDef *def = a->def;
     u32 k;
 
-    D_800D2FDA = PadPorts[0].held;
+    LastHeldButtons = PadPorts[0].held;
     k = def->b27;
     if (def->cnt38[k] == 0) {
         return;
@@ -2589,7 +2589,7 @@ void PushCarriedBackward(Actor *a, const void *b)
 }
 
 // 0x800954B4
-/* Turns the carried object (halfword 0x11A = 0x82, D_800CFF40 = 0xD) when its word 0x124 is at least 0x9E << 12 and the
+/* Turns the carried object (halfword 0x11A = 0x82, CameraModeTimer = 0xD) when its word 0x124 is at least 0x9E << 12 and the
  * halfword is within 0x1A of zero; with bit 0 of halfword 0x116 the word 0x124 is also divided by 4. */
 void TurnCarriedObject(Actor *a, const void *b)
 {
@@ -2599,7 +2599,7 @@ void TurnCarriedObject(Actor *a, const void *b)
         if ((u16)(obj->f11A + 0x1A) < 0x35) {
             obj->f11A = 0x82;
             PlayEffectSound3A(b);
-            D_800CFF40 = 0xD;
+            CameraModeTimer = 0xD;
         }
         if (obj->f116 & 1) {
             obj->f124 = obj->f124 >> 2;
@@ -2874,9 +2874,9 @@ void PlayerWalkHandler(Actor *a, Actor *b, int c)
 // 0x80095D44
 /* Turning with the analog stick: while a pad key of PadPorts[0].maskB[BTN_L1] is held (and the animation is not 0x4C / 0x1C) the stick byte
  * StickYByte outside its dead zone gives a signed turn command, scaled by 100 / 80, squared with its sign, divided by 100 and
- * multiplied by the turn limit D_800CFEFC (3 / 4 of it and of the turn speed f3C while the animation is 0x27); the speed f3C is
+ * multiplied by the turn limit TurnLimit (3 / 4 of it and of the turn speed f3C while the animation is 0x27); the speed f3C is
  * set from it (clamped to +-limit), the angle f12 of `b` turns by it (mod 0x1000) and, without a stick command, f3C decays by
- * D_800CFEF4 towards zero. */
+ * TurnSpeedStep towards zero. */
 void TurnWithStick(Actor *a, Actor *b)
 {
     u32 id;
@@ -2904,7 +2904,7 @@ void TurnWithStick(Actor *a, Actor *b)
             a->f3C = 0;
         }
     }
-    lim = D_800CFEFC;
+    lim = TurnLimit;
     if (id == 0x27) {
         v1 = (3 * a->f3C) / 4;
         lim = (3 * lim) / 4;
@@ -2941,12 +2941,12 @@ void TurnWithStick(Actor *a, Actor *b)
     h = a->f3C;
     if (h != 0) {
         if (h < 0) {
-            a->f3C = h + D_800CFEF4;
+            a->f3C = h + TurnSpeedStep;
             if ((s16)a->f3C > 0) {
                 a->f3C = 0;
             }
         } else {
-            a->f3C = h - D_800CFEF4;
+            a->f3C = h - TurnSpeedStep;
             if ((s16)a->f3C < 0) {
                 a->f3C = 0;
             }
@@ -2977,7 +2977,7 @@ void ClearTurnRamp(Actor *a)
 
 // 0x80096048
 /* Left turn ramp: sets flag 0x1000000 and, unless the flags 0x42 equal 0x40, counts the signed ramp byte 0x8B down to -0x14 and
- * sets the turn speed f3C by it: -TurnSpeed / 0 / TurnSpeed for ramp values -4..4, D_800CFEF0 * ramp / 4 below -4. */
+ * sets the turn speed f3C by it: -TurnSpeed / 0 / TurnSpeed for ramp values -4..4, TurnSpeedScale * ramp / 4 below -4. */
 void TurnRampLeft(Actor *a)
 {
     s8 v;
@@ -2996,7 +2996,7 @@ void TurnRampLeft(Actor *a)
     }
     v = a->b8B;
     if (v < -4) {
-        a->f3C = (s16)(D_800CFEF0 * v) / 4;
+        a->f3C = (s16)(TurnSpeedScale * v) / 4;
     } else if (v == 0) {
         a->f3C = 0;
     } else if (v > 0) {
@@ -3034,7 +3034,7 @@ void TurnRampRight(Actor *a)
             a->f3C = -TurnSpeed;
         }
     } else {
-        a->f3C = (s16)(D_800CFEF0 * v) / 4;
+        a->f3C = (s16)(TurnSpeedScale * v) / 4;
     }
 }
 
@@ -3146,7 +3146,7 @@ void CheckExitWater(Actor *a, Actor *b)
     b->z = z;
     StartActorMovement(a->mocap);
     a->f58 &= ~0x800000;
-    LookupActorCell(0, b, D_8008D288);
+    LookupActorCell(0, b, CheckExitWaterName);
     RegisterActorInCell2(b, a->f42);
     ResetCameraModes((CameraBlock *)CameraObjects[0]);
 }
@@ -3270,7 +3270,7 @@ void RunHandlerTableEntry(void)
 // 0x80096980
 /* Camera pan of the player: the two halfword offsets CameraPanOffsets[0..1] decay towards zero by half of CameraPanStepX / CameraPanStepY,
  * are clamped to +-StickMoveScaleX / +-StickMoveScaleY and added to the halfwords f34 / f36 of the actor `a`, which are then
- * clamped to D_800CFF18..D_800CFF14 and D_800CFF20..D_800CFF1C. */
+ * clamped to CameraClampXMin..CameraClampXMax and CameraClampYMin..CameraClampYMax. */
 void DecayCameraPan(void *unused1, void *unused2, Actor *a)
 {
     s16 h;
@@ -3326,24 +3326,24 @@ void DecayCameraPan(void *unused1, void *unused2, Actor *a)
     CameraPanOffsets[1] = y;
     a->f34 += x;
     a->f36 += y;
-    if (a->f34 < D_800CFF18) {
-        a->f34 = D_800CFF18;
+    if (a->f34 < CameraClampXMin) {
+        a->f34 = CameraClampXMin;
     }
-    if (D_800CFF14 < a->f34) {
-        a->f34 = D_800CFF14;
+    if (CameraClampXMax < a->f34) {
+        a->f34 = CameraClampXMax;
     }
-    if (a->f36 < D_800CFF20) {
-        a->f36 = D_800CFF20;
+    if (a->f36 < CameraClampYMin) {
+        a->f36 = CameraClampYMin;
     }
-    if (D_800CFF1C < a->f36) {
-        a->f36 = D_800CFF1C;
+    if (CameraClampYMax < a->f36) {
+        a->f36 = CameraClampYMax;
     }
 }
 
 // 0x80096BA0
 /* Camera control of the player for the frame: runs the pan DecayCameraPan and then, by the flags of the actor `a` (0x40 =
  * look mode, 4 = fixed camera, 1 = ...), selects the camera mode with SetCameraOverrideMode (0x51 / 0x4B with the extra camera of
- * SecondCameraObject / 0x55 / 0), counts down D_800CFF40 (mode 0x4C), and finally places the camera behind the actor `c`
+ * SecondCameraObject / 0x55 / 0), counts down CameraModeTimer (mode 0x4C), and finally places the camera behind the actor `c`
  * (SetupCameraFromActorAndJump in the states 3 and 0x1D, otherwise SetCameraTargetActor). */
 void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
 {
@@ -3378,8 +3378,8 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
         a->f38 = 0x800;
         SetCameraOverrideMode((CameraBlock *)CameraObjects[0], mode);
     }
-    if (D_800CFF40 != 0) {
-        D_800CFF40--;
+    if (CameraModeTimer != 0) {
+        CameraModeTimer--;
         SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4C);
     }
     if (a->f58 & 1) {
@@ -3521,13 +3521,13 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
             if (a->mocap->f02 != 0x1C) {
                 a->mocap->f00 &= 0xFFE7;
             }
-            D_800CFF40 = 0;
+            CameraModeTimer = 0;
         }
         if (a->f58 & 0x100000) {
             StartActorMovement(a->mocap);
             a->b88 = 0;
             StartIdleAnimation(a, a);
-            D_800CFF40 = 0;
+            CameraModeTimer = 0;
         }
         a->y = floor;
         a->f22 = 0;
@@ -3627,14 +3627,14 @@ u32 UpdateParticle(Particle *p)
 
 // 0x80097A58
 /* Frame of the player during a slide (flag 0x8000 dropped): decays the rotation speeds, moves the actor
- * (MovePlayerActor, TurnWithStick), spawns effect particles through AllocParticle (after a random delay D_800CFF7E, or
- * as the counted sequence D_800CFF7C when the kind has flag 1), runs the particle list with UpdateParticle and decays the
+ * (MovePlayerActor, TurnWithStick), spawns effect particles through AllocParticle (after a random delay ParticleSpawnDelay, or
+ * as the counted sequence ParticleSequenceCounter when the kind has flag 1), runs the particle list with UpdateParticle and decays the
  * three speeds by SpeedDecay. */
 void PlayerSlideFrame(Fsm *slot, Actor *a)
 {
     MoveOut out;
     TileRec *tile;
-    s16 *delay = &D_800CFF7E;
+    s16 *delay = &ParticleSpawnDelay;
 
     a->f58 &= ~0x8000;
     DECAY16(a->f20, SpeedDecay / 6);
@@ -3653,18 +3653,18 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
         }
         if (!skip && a->def->b26 != 0) {
             if (a->def->f30 & 1) {
-                u8 c = D_800CFF7C;
+                u8 c = ParticleSequenceCounter;
 
                 if (c == 0) {
                     *delay = 0x28;
-                    D_800CFF7C = 0xFF;
+                    ParticleSequenceCounter = 0xFF;
                 } else {
                     if (c == 0xFF) {
-                        D_800CFF7C = (GetRandomNumber() & 7) + 8;
+                        ParticleSequenceCounter = (GetRandomNumber() & 7) + 8;
                         PlaySoundAtPosition((const s32 *)a, 0x35);
                     }
                     AllocParticle(a, &a->f6C);
-                    D_800CFF7C = D_800CFF7C - 1;
+                    ParticleSequenceCounter = ParticleSequenceCounter - 1;
                     GetRandomNumber();
                     *delay = 1;
                 }
@@ -3902,8 +3902,8 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
 
 // 0x80098650
 /* Resets the actor kind record `a->def` for the current character: clears the flag words and the two byte arrays (0x38..0x4D,
- * 0x4E..0x5D), loads the default item lists with AddStatusEffect from the tables D_800CFFA4 / D_800CFFC8 (and the extra lists
- * of the characters 0..2: D_800CFF80 / D_800CFFD8, D_800CFF94 / D_800CFFE0, D_800CFF88 / D_800CFFDC) and sets the byte 0x22 to 6. */
+ * 0x4E..0x5D), loads the default item lists with AddStatusEffect from the tables DefaultGadgetItems / DefaultWeaponItems (and the extra lists
+ * of the characters 0..2: ExtraGadgetsBatman / ExtraWeaponBatman, ExtraGadgetsBatgirl / ExtraWeaponBatgirl, ExtraGadgetsRobin / ExtraWeaponRobin) and sets the byte 0x22 to 6. */
 void ResetActorKindRecord(Actor *a)
 {
     ActorDef *def = a->def;
@@ -3918,29 +3918,29 @@ void ResetActorKindRecord(Actor *a)
         def->cnt4E[i] = 0;
     }
     for (i = 0; i < 9; i++) {
-        AddStatusEffect(0xA, D_800CFFA4[i * 2], &def->f28, def->cnt38);
+        AddStatusEffect(0xA, DefaultGadgetItems[i * 2], &def->f28, def->cnt38);
     }
     for (i = 0; i < 4; i++) {
-        AddStatusEffect(1, D_800CFFC8[i * 2], &def->f2C, def->cnt4E);
+        AddStatusEffect(1, DefaultWeaponItems[i * 2], &def->f2C, def->cnt4E);
     }
     switch (EffectModeBits[0] & 3) {
     case 0:
         for (i = 0; i < 2; i++) {
-            AddStatusEffect(0xA, D_800CFF80[i * 2], &def->f28, def->cnt38);
+            AddStatusEffect(0xA, ExtraGadgetsBatman[i * 2], &def->f28, def->cnt38);
         }
-        AddStatusEffect(1, D_800CFFD8[0], &def->f2C, def->cnt4E);
+        AddStatusEffect(1, ExtraWeaponBatman[0], &def->f2C, def->cnt4E);
         break;
     case 1:
         for (i = 0; i < 4; i++) {
-            AddStatusEffect(0xA, D_800CFF94[i * 2], &def->f28, def->cnt38);
+            AddStatusEffect(0xA, ExtraGadgetsBatgirl[i * 2], &def->f28, def->cnt38);
         }
-        AddStatusEffect(1, D_800CFFE0[0], &def->f2C, def->cnt4E);
+        AddStatusEffect(1, ExtraWeaponBatgirl[0], &def->f2C, def->cnt4E);
         break;
     case 2:
         for (i = 0; i < 3; i++) {
-            AddStatusEffect(0xA, D_800CFF88[i * 2], &def->f28, def->cnt38);
+            AddStatusEffect(0xA, ExtraGadgetsRobin[i * 2], &def->f28, def->cnt38);
         }
-        AddStatusEffect(1, D_800CFFDC[0], &def->f2C, def->cnt4E);
+        AddStatusEffect(1, ExtraWeaponRobin[0], &def->f2C, def->cnt4E);
         break;
     default:
         break;
@@ -4135,11 +4135,11 @@ void UpdateActorFlag800000(Actor *a)
 /* Once: starts the death sequence of the scene's player: DeathSequenceState = 2, the state 0x1E and the animation 0xC with bit 0x80. */
 void StartPlayerDeathSequence(void)
 {
-    if (D_800CFFE4 == 0) {
+    if (DeathSequenceStarted == 0) {
         MainScene *sc;
         Actor *p;
 
-        D_800CFFE4 = 1;
+        DeathSequenceStarted = 1;
         DeathSequenceState = 2;
         sc = CurrentScene[0];
         p = (Actor *)sc->field38;
@@ -4152,7 +4152,7 @@ void StartPlayerDeathSequence(void)
 // 0x80098F88
 /* Main state function of the player slot `slot` (returns 0). Dispatches on the state number (3..0x20): 3 = set up the player
  * and go to 0x1B, 5..11 / 14 push the state on the state stack (HitReactionHandler; 12 does so and then runs the body), 0x1B = the
- * body (counters, command scripts D_800CFDCC / D_800CFA4C / D_800CFCEC / D_800CF6CC / D_800CF84C chosen by the flags, stick
+ * body (counters, command scripts ComboScript5 / ComboScript2 / ComboScript4 / ComboScript0 / ComboScript1 chosen by the flags, stick
  * movement ControlPlayerWithStick, animation end handling, physics UpdatePlayerPhysics / PlayerSlideFrame, map cell change), 0x1D = back to 0x1B
  * after the camera is reset, 0x1E / 0x1F / 0x20 = the countdowns of the death sequence (GameState = 7 at the end). Every
  * state except 0x1C then runs the camera PlayerCameraControl, the model update (SpawnMovingShapeEffect, UpdateCapeSimulation, StartShapeEffect) and
@@ -4203,16 +4203,16 @@ int PlayerMainState(FileSlot *slot)
             DeathSequenceState = 0x3C;
             slot->state = 0x1F;
             StartPieceScript(a->map, ScriptSlotList, (GetRandomNumber() & 3) | 0x50, 0, 0);
-            D_800CFFE6 = 1;
+            DeathSequenceFlag = 1;
         }
         break;
     case 0x1F:
-        if (D_800CFFE6 == 1) {
+        if (DeathSequenceFlag == 1) {
             int r = GetVehicleMode();
 
             if (r != 0) {
                 PlaceActorRelativeTo(a, (Actor *)r);
-                D_800CFFE6 = 0;
+                DeathSequenceFlag = 0;
             }
         }
         DeathSequenceState--;
@@ -4220,14 +4220,14 @@ int PlayerMainState(FileSlot *slot)
         if ((s16)DeathSequenceState == 0) {
             DeathSequenceState = 10;
             slot->state = 0x20;
-            D_800CFFE6 = 0;
+            DeathSequenceFlag = 0;
         }
         break;
     case 0x20:
         DeathSequenceState--;
         if ((u16)DeathSequenceState == 0) {
             GameState = 7;
-            D_800CFFE4 = 1;
+            DeathSequenceStarted = 1;
             GameStateFlags[0] |= 0x22;
         }
         break;
@@ -4266,19 +4266,19 @@ int PlayerMainState(FileSlot *slot)
         a->f58 &= 0xE6FF8FBF;
         r = GetScreenFxState();
         if (!(a->f58 & 0x80) && (u16)(r - 1) >= 2) {
-            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)D_800CFDCC);
+            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript5);
             f58 = a->f58;
             if (!(f58 & 0x40000)) {
                 if (f58 & 2) {
                     u16 cmd;
 
-                    RunComboScript(a, (int)a, (int)slot, (ScriptRec *)D_800CFA4C);
+                    RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript2);
                     cmd = PendingCommand;
                     PendingCommand = 0;
                     ReactToPadCommand(a, (s16)cmd);
                 } else if (f58 & 0x40) {
                     if (GetVehicleMode() == 0) {
-                        RunComboScript(a, (int)a, (int)slot, (ScriptRec *)D_800CFCEC);
+                        RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript4);
                     } else {
                         a->f58 &= ~0x40;
                     }
@@ -4290,9 +4290,9 @@ int PlayerMainState(FileSlot *slot)
                         u32 t = a->f58 & 0x2020;
 
                         if (t == 0x20 || t == 0x2000) {
-                            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)D_800CF6CC);
+                            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript0);
                         } else {
-                            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)D_800CF84C);
+                            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript1);
                         }
                     }
                 }
@@ -4418,7 +4418,7 @@ tail_start:
 // 0x80099968
 /* State function of the player slot `slot` while it carries / is held by something (returns 0): states 5..12 and 14 push the
  * state, 0x1D resets the camera and goes to 0x1B, and 0x1B runs the body: counters, the held entry's state 0x20 test (TestDropCarriedObject),
- * the command scripts D_800CFB4C and the kind's script, copying the held object's position to the actor (unless its state is 0x27),
+ * the command scripts ComboScript3 and the kind's script, copying the held object's position to the actor (unless its state is 0x27),
  * the map update and the camera (PlayerCameraControl, or mode 0x4C for state 0x27). Then the status calls and FireTriggerPair (mode 0xC). */
 int PlayerInVehicle(FileSlot *slot)
 {
@@ -4448,13 +4448,13 @@ int PlayerInVehicle(FileSlot *slot)
             }
             if (held->state == 0x20) {
                 TestDropCarriedObject(a, a, slot);
-                D_800D29B0 |= 8;
+                MarkedBitSet[2] |= 8;
             }
             oldf58 = a->f58;
             a->f58 &= ~0x1040;
             if (!(oldf58 & 0x80)) {
                 TakePendingCommand(a, (const s32 *)a);
-                RunComboScript(a, (int)a, (int)slot, (ScriptRec *)D_800CFB4C);
+                RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript3);
                 RunComboScript(a, (int)a, (int)slot, a->def->script);
                 if (a->f4C != 0) {
                     SetPlayerH54H56FromStick(a);
@@ -4467,7 +4467,7 @@ int PlayerInVehicle(FileSlot *slot)
                 a->z = hobj->z;
                 a->f12 = hobj->f12;
             }
-            LookupActorCell(0, a, D_8008D310);
+            LookupActorCell(0, a, PlayerInVehicleName);
             RegisterActorInCell2(a, 0xB);
             if (a->cell != cell) {
                 StartLoadingAroundCell(a->cell, (u32)MapUpdateQueue);
@@ -4522,7 +4522,7 @@ u32 Teleport(const ScriptCmd *cmd)
         RunSlotList((u32)MapUpdateQueue);
     }
     a->cell = -1;
-    LookupActorCell(0, a, D_8008D384);
+    LookupActorCell(0, a, TeleportName);
     RegisterActorInCell2(a, a->f42);
     switch (cmd->c) {
     case 0:
@@ -4607,7 +4607,7 @@ void ForceDuct(Actor *a, Actor *b, int dir)
     b->f12 = ang;
     b->x += dx;
     b->z += dz;
-    LookupActorCell(0, b, D_8008D390);
+    LookupActorCell(0, b, ForceDuctName);
     RegisterActorInCell2(b, a->f42);
     if (b->tile != 0) {
         b->y = GetMessageVerticalOffset(b->tile, b->x, b->z);

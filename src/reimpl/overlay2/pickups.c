@@ -843,7 +843,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     o->f04 = y;
     o->f38 = (u32)GetModelEntry(e->model);
     SetupModelPlacement(e->model, (u8 *)o);
-    LookupActorCell(NULL, (Actor *)o, D_8008F320);
+    LookupActorCell(NULL, (Actor *)o, CreatePickupName);
     RegisterActorInCell2((Actor *)o, o->f3C);
     ClampObjectHeight(o);
     o->f20 = 0;
@@ -942,7 +942,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
     u32 old;
     FileSlot *slot;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F330) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, AddPowerPickupName) == 0) {
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;
@@ -974,7 +974,7 @@ int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
     u32 old;
     FileSlot *slot;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F33C) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, SubPowerPickupName) == 0) {
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;
@@ -1005,7 +1005,7 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
     u32 old;
     FileSlot *slot;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F348) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, SetPowerPickupName) == 0) {
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;
@@ -1037,7 +1037,7 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     FxObj *t;
     u16 r1, r2;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F354) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, GiveWorldPosnName) == 0) {
         return 3;
     }
     slot = (((MapObj *)piece)->pickups + cmd->a)->slot;
@@ -1050,7 +1050,7 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     t->f04 = obj->pos[1] + 0x200;
     r2 = GetRandomNumber();
     t->f08 = obj->pos[2] - 0xDE + (u16)(r2 % 450);
-    LookupActorCell(NULL, (Actor *)t, D_8008F364);
+    LookupActorCell(NULL, (Actor *)t, GiveWorldPositionName);
     RegisterActorInCell2((Actor *)t, 0);
     return 3;
 }
@@ -1083,7 +1083,7 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
     u8 *piece = obj->piece;
     PickupEnt *e;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F378) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, WaitTillPickupName) == 0) {
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;
@@ -1101,7 +1101,7 @@ int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
     u8 *piece = obj->piece;
     PickupEnt *e;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F384) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, KillIfName) == 0) {
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;

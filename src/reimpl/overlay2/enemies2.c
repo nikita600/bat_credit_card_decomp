@@ -15,7 +15,7 @@
 // 0x800C6800
 /* Initialises the enemy object `o` from its record (+0x34) when it is created (probably): clears its flag word and counters, sets
  * the flags 0x1 / 0x100, and by the game mode CurrentLevelNumber (0x12: the global SharedBossHitPoints gets the record halfword 0x18 minus a share
- * of it by D_800D2923 and the flag 0x2000000), by the record type halfword 0x14 (0x2D: flag 0x4000000; 0x35: halfword 0x84 = 0xFD
+ * of it by Var(0x83) and the flag 0x2000000), by the record type halfword 0x14 (0x2D: flag 0x4000000; 0x35: halfword 0x84 = 0xFD
  * and flag 0x1000000, else 0x84 = -1; 0x29: flag 0x800000) and by the record flag 0x40 of halfword 0x16 (flag 0x40000 and halfword
  * 0xB2 = 0x800, else the position y of `p` gets 0x800 and GetMessageVerticalOffset is asked). Also sets the record angles (0x400 / 0x2800)
  * and stores GetKindRecordHalfword(4, record byte 0x1A) in halfword 0x5E. */
@@ -44,7 +44,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     rec = o->data;
     if (CurrentLevelNumber[0] == 0x12) {
         SharedBossHitPoints = rec->f18;
-        t = D_800D2923 * rec->f18;
+        t = GlobalByteTable[0x83] * rec->f18;
         SharedBossHitPoints = rec->f18 - t / 4;
         if ((s16)SharedBossHitPoints > (s32)(rec->f18 << 1)) {
             SharedBossHitPoints = 0;
@@ -203,7 +203,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     o->f7E = 0;
     o->f80 = 0;
     SetNearClipDistance((u32)f);
-    SetHudRightPicture(FLD32((u8 *)D_800D1FC0, rec->b08 * 12));
+    SetHudRightPicture(FLD32((u8 *)EnemyHudPictureTable, rec->b08 * 12));
     if (o->f84 == 0xEE) {
         kind = 0;
     }
