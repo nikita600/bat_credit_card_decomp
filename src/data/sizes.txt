@@ -1,0 +1,15 @@
+# Element counts of the game arrays that are declared without a length (`GVAR(type, name, [])`).
+# Needed for the real definitions (tools/gen_defs.py). One `Name count` per line; the count is in ELEMENTS of the declared type.
+# Checked against the original layout (string lengths include the terminating NUL); only lengths, no game content.
+# ovl6
+SaveloadSourceName 27
+SaveLabelFormat 26
+CardNameNumberFormat 8
+CardNameFormat 5
+CardPathFormat 5
+WildcardPattern 2
+SaveTitleSjis 32
+SaveIconImage 128
+SaveIconFrame2 128
+SaveIconPalette 32
+SlotLabels 96
