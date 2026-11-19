@@ -393,11 +393,11 @@ void DrawVisibleCells(void)
     i = *(u16 *)(CameraObjects[0] + 0x88);
     req.s44 = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
 
-    D_80084020[0] = GetRCnt(0xF2000001);
-    D_80084024[0] = 0;
-    i = GetRCnt(0xF2000001) - D_80084020[0];
-    D_80084024[0] += i;
-    D_80084020[0] = i;
+    RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001);
+    RootCounterSamples[PROF_RENDER].total = 0;
+    i = GetRCnt(0xF2000001) - RootCounterSamples[PROF_RENDER].last;
+    RootCounterSamples[PROF_RENDER].total += i;
+    RootCounterSamples[PROF_RENDER].last = i;
 
     for (j = 0; j < 9; j++) {
         RayCell *cell = &MapCells[j];
@@ -434,11 +434,11 @@ void DrawVisibleCells(void)
 
             do {
                 req.model = models + 12 * (s16)*list++;
-                RootCounterSamples[0x16] = GetRCnt(0xF2000001);
+                RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001);
                 RenderPolyCommands(&req);
-                i = GetRCnt(0xF2000001) - RootCounterSamples[0x16];
-                RootCounterSamples[0x17] += i;
-                RootCounterSamples[0x16] = i;
+                i = GetRCnt(0xF2000001) - RootCounterSamples[PROF_RENDER].last;
+                RootCounterSamples[PROF_RENDER].total += i;
+                RootCounterSamples[PROF_RENDER].last = i;
             } while (list < end);
         }
     }

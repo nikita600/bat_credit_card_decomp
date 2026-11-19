@@ -377,21 +377,21 @@ void ShutdownOverlay5(void)
 }
 
 // 0x800C0E30
-/* Runs overlay-5 function 2 once with the root counter timed: D_80083FF8 / D_80083FFC accumulate the elapsed counts. */
+/* Runs overlay-5 function 2 once with the root counter timed: RootCounterSamples[PROF_WORLD].last / RootCounterSamples[PROF_WORLD].total accumulate the elapsed counts. */
 void TimedRunOverlay5Function(void)
 {
     Ovl5Vtbl *t;
     u32 now;
 
-    D_80083FF8 = GetRCnt(0xF2000001);
-    D_80083FFC = 0;
+    RootCounterSamples[PROF_WORLD].last = GetRCnt(0xF2000001);
+    RootCounterSamples[PROF_WORLD].total = 0;
     UpdateGameVariables(1);
     t = Overlay5FunctionTable;
     FiredEventCount = 0;
     t->f08();
-    now = GetRCnt(0xF2000001) - D_80083FF8;
-    D_80083FFC = D_80083FFC + now;
-    D_80083FF8 = now;
+    now = GetRCnt(0xF2000001) - RootCounterSamples[PROF_WORLD].last;
+    RootCounterSamples[PROF_WORLD].total = RootCounterSamples[PROF_WORLD].total + now;
+    RootCounterSamples[PROF_WORLD].last = now;
 }
 
 // 0x800C0EC0

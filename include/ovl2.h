@@ -238,11 +238,7 @@ void MAP_LevelDataBND_Setup32(u32 level) __asm__("LoadLevelDataFile");
 void CMAP_func1(u32 level) __asm__("LoadCmapFile");
 void TextureHandler1(u32 level) __asm__("TextureHandler");
 /* ---- frame (RunGameFrame) ---- */
-extern u32 RootCounterSamples[] FAR_DATA;        /* profiling counters: pairs (time, total) of the frame sections */
-extern u32 D_80083FD0 FAR_DATA, D_80083FD4 FAR_DATA, D_80083FD8 FAR_DATA, D_80083FDC FAR_DATA;
-extern u32 D_80083FF0 FAR_DATA, D_80083FF4 FAR_DATA;
-extern u32 D_80084000 FAR_DATA, D_80084004 FAR_DATA, D_80084008 FAR_DATA, D_8008400C FAR_DATA;
-extern u32 D_80084010 FAR_DATA, D_80084014 FAR_DATA, D_80084018 FAR_DATA, D_8008401C FAR_DATA;
+extern ProfTimer RootCounterSamples[] FAR_DATA;        /* frame profiler timers, see ProfSection */
 extern u32 SavedStackPointer FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
 extern u16 ActiveObjectCount FAR_DATA;
 extern u8 ProfileFrameIndex FAR_DATA;
@@ -381,7 +377,6 @@ extern u32 StartPosX FAR_DATA, StartPosZ FAR_DATA;
 extern const char *TextStrings[] FAR_DATA;
 extern const char *D_80071EA8 FAR_DATA, *D_80071EAC FAR_DATA, *D_80071EB0 FAR_DATA, *D_80071EB4 FAR_DATA;
 extern const char D_8008F624[] FAR_DATA, D_8008F62C[] FAR_DATA, D_8008F634[] FAR_DATA, D_8008F63C[] FAR_DATA;
-extern u32 D_80083FF8 FAR_DATA, D_80083FFC FAR_DATA;
 extern u8 EnemyAlertMode FAR_DATA, GraphMarkByte FAR_DATA, GraphCount FAR_DATA, EncounterCount FAR_DATA;
 extern void *GraphList[] FAR_DATA;
 extern u32 EncounterTable[] FAR_DATA;

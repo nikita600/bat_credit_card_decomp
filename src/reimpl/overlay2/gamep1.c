@@ -48,20 +48,9 @@
  * the elapsed time to the total. */
 #define RCNT2 0xF2000001
 
-#define PROF_START(t, tot) \
-    do { \
-        (t) = GetRCnt(RCNT2); \
-        (tot) = 0; \
-    } while (0)
+#define PROF_START(s) do { RootCounterSamples[s].last = GetRCnt(RCNT2); RootCounterSamples[s].total = 0; } while (0)
 
-#define PROF_STOP(t, tot) \
-    do { \
-        u32 old_ = (t); \
-        u32 sum_ = (tot); \
-        u32 d_ = GetRCnt(RCNT2) - old_; \
-        (t) = d_; \
-        (tot) = sum_ + d_; \
-    } while (0)
+#define PROF_STOP(s) do { u32 old_ = RootCounterSamples[s].last; u32 sum_ = RootCounterSamples[s].total; u32 d_ = GetRCnt(RCNT2) - old_; RootCounterSamples[s].last = d_; RootCounterSamples[s].total = sum_ + d_; } while (0)
 
 #define SCRATCH_SP 0x1F8003F8
 
@@ -481,13 +470,13 @@ void HandlePause(void)
 /* One game frame with a per-section profiler: runs the slot lists of the game (GameSlotQueue, ScriptSlotList, ObjectQueue, the
  * three lists of ActiveObjectCount, VisibleObjectList / HitTimerSlotList, EffectSlotList) and the update helpers, each on the scratchpad stack
  * (SetSp 0x1F8003F8, the old sp is kept in SavedStackPointer) and timed with root counter 2 into the counter pairs
- * RootCounterSamples ... D_8008401C. ActiveObjectCount receives the number of objects of the three lists, ProfileFrameIndex is a frame
+ * RootCounterSamples ... RootCounterSamples[PROF_OBJECTS].total. ActiveObjectCount receives the number of objects of the three lists, ProfileFrameIndex is a frame
  * counter 0..5. The last section only runs for scenes 0, 0x10 and 0x11 (DrawTrail). */
 void RunGameFrame(void)
 {
     Actor *p;
 
-    PROF_START(D_80083FF0, D_80083FF4);
+    PROF_START(PROF_UPDATE);
     SavedStackPointer = SetSp(SCRATCH_SP);
     UpdateGameVariables(CurrentLevelNumber[0] != 0x20);
     RunSlotList((u32)GameSlotQueue[0]);
@@ -495,25 +484,25 @@ void RunGameFrame(void)
     p = GetCameraBlock();
     CopyCameraToRender(p);
     SetSp(SavedStackPointer);
-    PROF_STOP(D_80083FF0, D_80083FF4);
+    PROF_STOP(PROF_UPDATE);
     EmptyDebugFunc5();
-    PROF_START(D_80084008, D_8008400C);
+    PROF_START(PROF_SCRIPTS);
     SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)ScriptSlotList);
     SetSp(SavedStackPointer);
-    PROF_STOP(D_80084008, D_8008400C);
-    PROF_START(D_80083FD0, D_80083FD4);
+    PROF_STOP(PROF_SCRIPTS);
+    PROF_START(PROF_MAP_VIEW);
     if (p != NULL && p->cell != -1 && (((u32 *)OverlayLoadArea)[p->cell] & 0xF) != 0xF) {
         SetupMapView(p->cell);
     }
-    PROF_STOP(D_80083FD0, D_80083FD4);
-    PROF_START(RootCounterSamples[12], RootCounterSamples[13]);
-    PROF_START(D_80084018, D_8008401C);
+    PROF_STOP(PROF_MAP_VIEW);
+    PROF_START(PROF_WORLD);
+    PROF_START(PROF_OBJECTS);
     SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)ObjectQueue);
     ArrangeObjectsByNode();
     SetSp(SavedStackPointer);
-    PROF_STOP(D_80084018, D_8008401C);
+    PROF_STOP(PROF_OBJECTS);
     SavedStackPointer = SetSp(SCRATCH_SP);
     ActiveObjectCount = SumVisibleObjectBufferSizes();
     RunSlotList((u32)GameSlotList);
@@ -523,28 +512,28 @@ void RunGameFrame(void)
     RunSlotList((u32)PickupSlotList);
     ActiveObjectCount += ((SlotList *)PickupSlotList)->count;
     SetSp(SavedStackPointer);
-    PROF_START(D_80084010, D_80084014);
+    PROF_START(PROF_VISIBLE);
     SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)VisibleObjectList);
     RunSlotList((u32)HitTimerSlotList);
     SetSp(SavedStackPointer);
-    PROF_STOP(D_80084010, D_80084014);
+    PROF_STOP(PROF_VISIBLE);
     ProfileFrameIndex++;
     if (ProfileFrameIndex >= 6) {
         ProfileFrameIndex = 0;
     }
-    PROF_START(D_80084000, D_80084004);
+    PROF_START(PROF_LIGHTS);
     SavedStackPointer = SetSp(SCRATCH_SP);
     UpdateMapLights();
     UpdateGlobalLights();
     SetSp(SavedStackPointer);
-    PROF_STOP(D_80084000, D_80084004);
-    PROF_STOP(RootCounterSamples[12], RootCounterSamples[13]);
-    PROF_START(D_80083FD8, D_80083FDC);
+    PROF_STOP(PROF_LIGHTS);
+    PROF_STOP(PROF_WORLD);
+    PROF_START(PROF_EFFECTS_DRAW);
     SavedStackPointer = SetSp(SCRATCH_SP);
     DrawEffects();
     SetSp(SavedStackPointer);
-    PROF_STOP(D_80083FD8, D_80083FDC);
+    PROF_STOP(PROF_EFFECTS_DRAW);
     SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)EffectSlotList[0]);
     DrawMapEffects();
@@ -575,7 +564,7 @@ int ReturnThreeCallback(void)
  * the list MapUpdateQueue and map update), the per-state pad handling and the demo text. Bit 0 of GameStateFlags[0] (set when the scene byte changed) restarts the level, bit 1 ends the loop. A press of the exit button, a timeout
  * of the demo (0x12C1 frames) or a changed scene byte leaves the frame loop; the scene index advances modulo 12, the next
  * GameState is chosen from bits 6 / 5 of GameStateFlags[0] and the demo buffers are released. The original also keeps three
- * peak counters on its stack (the maxima of D_8008400C, the render command counter and D_800D28B1) that are never read. */
+ * peak counters on its stack (the maxima of RootCounterSamples[PROF_SCRIPTS].total, the render command counter and D_800D28B1) that are never read. */
 void GameMainLoop(void)
 {
     AssetEntry *file = NULL;
@@ -641,9 +630,9 @@ void GameMainLoop(void)
             }
             VisitedEntryCount = 0;
             KeepMaxTimeCounters();
-            PROF_START(RootCounterSamples[10], RootCounterSamples[11]);
+            PROF_START(PROF_UPDATE);
             RunSlotList((u32)StateSlotList);
-            PROF_STOP(RootCounterSamples[10], RootCounterSamples[11]);
+            PROF_STOP(PROF_UPDATE);
             if (GameState == 6 || GameState == 0xC || GameState == 0xD) {
                 RunGameFrame();
             } else if (GameState == 9) {
@@ -665,10 +654,10 @@ void GameMainLoop(void)
                     OpenPauseMenu();
                 }
             }
-            RootCounterSamples[8] = GetRCnt(RCNT2);
+            RootCounterSamples[PROF_MAIN_LOOP].last = GetRCnt(RCNT2);
             EmptyDebugFunc3();
-            PROF_STOP(RootCounterSamples[8], RootCounterSamples[9]);
-            PROF_START(RootCounterSamples[6], RootCounterSamples[7]);
+            PROF_STOP(PROF_MAIN_LOOP);
+            PROF_START(PROF_MAP_UPDATE);
             if (((SlotList *)MapUpdateQueue)->count != 0) {
                 u32 more;
 
@@ -686,7 +675,7 @@ void GameMainLoop(void)
             ClearMessage(0xFF);
             DrawLevelDebugInfo();
             LinkUnitContexts();
-            PROF_STOP(RootCounterSamples[6], RootCounterSamples[7]);
+            PROF_STOP(PROF_MAP_UPDATE);
             if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
                 if (GameState == 0xD && buf != NULL) {
                     EndPadRecording(0);
@@ -728,8 +717,8 @@ void GameMainLoop(void)
                 }
                 run = 0;
             }
-            if ((s16)peak1 < (s16)D_8008400C) {
-                peak1 = D_8008400C;
+            if ((s16)peak1 < (s16)RootCounterSamples[PROF_SCRIPTS].total) {
+                peak1 = RootCounterSamples[PROF_SCRIPTS].total;
             }
             if (peak3 < RenderCommandStats[0]) {
                 peak3 = RenderCommandStats[0];

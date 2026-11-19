@@ -903,8 +903,28 @@ extern u8 *ModelIndexLists;           /* 9 * 0x800 bytes of model index lists */
 extern s32 ViewBoundsX[4];        /* x of the 4 corners of the bounding box of the view */
 extern s32 ViewBoundsZ[4];        /* z of the corners */
 extern u8 DefaultCameraMatrix[], D_80072218[], D_80061B60[];     /* MATRIX, VECTOR (translation result), scale VECTOR */
-extern u32 RootCounterSamples[];         /* [0x16] = time of the last render call, [0x17] = their sum */
-extern u32 D_80084020[], D_80084024[];
+/* Frame profiler: one (last, total) pair of root counter 2 samples per section. */
+typedef struct ProfTimer {
+    u32 last;                    /* start time, then the elapsed time of the last run */
+    u32 total;                   /* sum of the elapsed times */
+} ProfTimer;
+
+typedef enum ProfSection {
+    PROF_LOAD = 0,
+    PROF_MAP_VIEW,
+    PROF_EFFECTS_DRAW,
+    PROF_MAP_UPDATE,
+    PROF_MAIN_LOOP,
+    PROF_UPDATE,
+    PROF_WORLD,
+    PROF_LIGHTS,
+    PROF_SCRIPTS,
+    PROF_VISIBLE,
+    PROF_OBJECTS,
+    PROF_RENDER,
+} ProfSection;
+
+extern ProfTimer RootCounterSamples[];
 extern u8 *CameraObjects[];         /* [0]: object with a u16 at 0x88 */
 
 int GetRCnt(u32 spec);

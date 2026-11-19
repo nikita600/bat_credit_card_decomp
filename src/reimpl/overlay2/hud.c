@@ -156,8 +156,8 @@ int BuildMinimapBuffer(void)
         u16 *tex;
         Rect rect;
 
-        RootCounterSamples[0] = GetRCnt(0xF2000001);
-        RootCounterSamples[1] = 0;
+        RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+        RootCounterSamples[PROF_LOAD].total = 0;
         scene = (Actor *)CurrentScene[0]->field38;
         GetCurrentLevelStartWorldPos(&pos);
         cx = (u32)pos.x >> 15;

@@ -122,7 +122,6 @@ extern u8 HexDigits[];          /* hex digit table */
 
 extern IffChunkDef MapChunkHandlers[]; /* chunk handlers of a map file */
 
-extern u32 RootCounterSamples[];         /* [0] = time of the last GetRCnt, [1] cleared (see also RayCone) */
 
 extern u32 MapFlags[];         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
 
@@ -676,8 +675,8 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
 
     switch (slot->state) {
     case 3:
-        RootCounterSamples[0] = GetRCnt(0xF2000001);
-        RootCounterSamples[1] = 0;
+        RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+        RootCounterSamples[PROF_LOAD].total = 0;
         MapFileFoundCallback((FileSlot *)slot);
         req->entry = &AssetTable[req->id];
         req->sub[0] = '0';
@@ -704,8 +703,8 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
         }
         return 1;
     case 7:
-        RootCounterSamples[0] = GetRCnt(0xF2000001);
-        RootCounterSamples[1] = 0;
+        RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+        RootCounterSamples[PROF_LOAD].total = 0;
         ParseIffFile(LevelDataBase, MapChunkHandlers, (u32)req);
         ctx->busy = 0;
         ctx->f00 = 2;
@@ -882,8 +881,8 @@ int LoadMapTask(MapLoadSlot *slot)
     MapUnit *unit = &MapUnits[req->f34];
     u32 *cells = (u32 *)OverlayLoadArea;
 
-    RootCounterSamples[0] = GetRCnt(0xF2000001);
-    RootCounterSamples[1] = 0;
+    RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+    RootCounterSamples[PROF_LOAD].total = 0;
     if (slot->state == 3) {
         slot->state = 5;
     } else if (slot->state != 5) {
@@ -1070,8 +1069,8 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         u32 cell = ((u32 *)OverlayLoadArea)[MAP_OBJ(objIdx)->f02];
         u32 tile = (cell & 0xFFF0) >> 4;
 
-        RootCounterSamples[0] = GetRCnt(0xF2000001);
-        RootCounterSamples[1] = 0;
+        RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+        RootCounterSamples[PROF_LOAD].total = 0;
         req->entry = &AssetTable[req->id];
         req->sub[0] = '0';
         req->sub[1] = '0';
@@ -1093,8 +1092,8 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         slot->state = 7;
         return 1;
     case 7:
-        RootCounterSamples[0] = GetRCnt(0xF2000001);
-        RootCounterSamples[1] = 0;
+        RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+        RootCounterSamples[PROF_LOAD].total = 0;
         if (LoadAssetFromCd() != 0) {
             return 1;
         }
