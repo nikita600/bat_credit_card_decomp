@@ -373,7 +373,7 @@ extern SoundRec SoundBankEntries[];
 extern char MainSourceName[];        /* "source/core/main.c" */
 extern s32 GameState;           /* state of the main loop (0..17, 1 = leave the loop) */
 extern u32 GameFlags;           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
-extern u16 D_80069D86;
+extern u16 CardStatusScreenDone;
 extern u8 OverlayLoadArea[];          /* start of the overlay load area, handed to the overlay init calls */
 extern u8 StandardMovieDesc[];
 extern u8 MovieDescState7A[];
@@ -633,7 +633,7 @@ typedef struct DrawBuf {
     u8 dtd, dfe, isbg, r0, g0, b0;
     u8 drawRest[0x70 - 0x30];
     Rect view;                   /* DrawBufferRects for buffer 0 */
-    Rect area;                   /* D_800720F0 for buffer 0 */
+    Rect area;                   /* at 0x800720F0 for buffer 0 */
     u8 pad80[0x94 - 0x80];
     u32 slots[8];                /* [4] = primitive buffer (OtBuf), [7] = second OtBuf, all zeroed at init */
     struct DrawBuf *next;        /* the other buffer */
@@ -814,8 +814,8 @@ typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends 
     u32 kind;
 } TexRecord;
 extern char TpgFormat[];        /* "TPG%d" */
-extern char DefaultTexturePageName[];        /* 4 chars + a 5th byte at D_80069F08: default texture page name */
-extern u8 D_80069F08;
+extern char DefaultTexturePageName[];        /* 4 chars + a 5th byte at DefaultTexturePageNameLast: default texture page name */
+extern u8 DefaultTexturePageNameLast;
 extern u16 TextureListKinds[];         /* kinds of texture lists handled by TextureHandler */
 extern u16 TextureRecords16[];         /* 16 entries of 4 u16 (x, y, type, kind) */
 extern u32 TextureFileId[];         /* file id of the texture file (outside gp range, use [0]) */

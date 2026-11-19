@@ -384,11 +384,11 @@ next:
             }
             s1->f58 = s1->f58 & ~0x100 & ~0x200;
         }
-        if (D_800D2110 == 1) {
+        if (EnemyHitPending == 1) {
             MocapObj *blk = s1->mocap;
 
             blk->f11B8 = blk->f11B8 | 0xFC0;
-            D_800D2110 = 0;
+            EnemyHitPending = 0;
         } else {
             MocapObj *blk = s1->mocap;
 

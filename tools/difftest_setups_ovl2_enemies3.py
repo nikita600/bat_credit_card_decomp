@@ -39,7 +39,7 @@ def _globals(ctx):
     ctx.w32(ctx.sym['D_800D29BC'], rng.choice([0, 0x20, 0x21, rng.getrandbits(32)]))
     ctx.w8(ctx.sym['EnemyAlertMode'], rng.choice([0, 1, 1, 2]))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 3, 0x1A, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D2110'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['EnemyHitPending'], rng.getrandbits(8))
     _rnd(ctx, ctx.sym['EnemyDistanceTable'], 40 * 0x30)
     ctx.w16(ctx.sym['EnemyRandomPart'], rng.getrandbits(16))
     for i in range(0, 0x40 * 40, 40):

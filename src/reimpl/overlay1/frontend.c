@@ -279,7 +279,7 @@ void ShutdownFrontEnd(void)
     FreeLevelSfxBank();
     if (DeviceOps != 0) {
         DeviceOps->close();
-        D_80062348 = 0;
+        DeviceOpsOpen = 0;
         UnloadAsset((AssetEntry *)DeviceOpsAsset);
     }
     LoadAllTextureSlots();
@@ -459,7 +459,7 @@ void DrawFrontEndBackdrop(void)
             posA[1] = (SineTable[b] >> 3) + 0xC8;
             posA[2] = OrbitSpriteDepth + (SineTable[b] >> 3) + 0x400;
         }
-        DrawSprite3D(&out, posA, D_80096468, tex + 0x10, D_800966BC, 0x3000, 0);
+        DrawSprite3D(&out, posA, OrbitSpriteDataA, tex + 0x10, OrbitSpriteDataB, 0x3000, 0);
         out->code |= 2;
         if (BackdropVisible != 0) {
             OrbitAnglesB[0] = OrbitAnglesB[0] + 0x37;
@@ -470,7 +470,7 @@ void DrawFrontEndBackdrop(void)
             posB[1] = (SineTable[b] >> 3) + 0xC8;
             posB[2] = OrbitSpriteDepth + (SineTable[b] >> 3) + 0x400;
         }
-        DrawSprite3D(&out, posB, D_80096468, tex + 0xF, D_800966BC, 0x3000, 0);
+        DrawSprite3D(&out, posB, OrbitSpriteDataA, tex + 0xF, OrbitSpriteDataB, 0x3000, 0);
         out->code |= 2;
     }
     DrawText(0xFF, 0x40, 0xDA, CopyrightText);
@@ -480,7 +480,7 @@ void DrawFrontEndBackdrop(void)
 // 0x8008F244
 /* Per frame update of the front end: advance the two wobble phases (WobblePhaseB += 0x30, WobblePhaseA += 0x40) and derive the light point
  * LightPointX / DA / DC from the sine table, then run the screen selected by CurrentScreen: 0 = start screen (enters the language / card
- * list, depending on EnabledItemCount and D_80069D88), 2 / 3 / 9 / 10 / 12 = menu lists (UpdateMenuListScreens with their tables), 4 = scroll
+ * list, depending on EnabledItemCount and OptionsMenuBuilt), 2 / 3 / 9 / 10 / 12 = menu lists (UpdateMenuListScreens with their tables), 4 = scroll
  * animation, 11 = carousel, 13 = card status, 8 = backdrop only, 14 = nothing, others = leave (DrawTitleTextTwice, state 0xE).
  * Fatal error for a state >= 0x10. */
 void UpdateFrontEnd(void)
@@ -497,13 +497,13 @@ void UpdateFrontEnd(void)
             OptionsList = 6;
             CurrentMenuListTable = (u32)OptionsListAlt;
             CurrentScreen = 0xD;
-            D_80069D88 = 1;
+            OptionsMenuBuilt = 1;
         } else {
             OptionsList = 7;
             CurrentMenuListTable = (u32)OptionsListDefault;
-            BuildScreenMenu(D_80069D88 != 0 ? 2 : 0xB);
+            BuildScreenMenu(OptionsMenuBuilt != 0 ? 2 : 0xB);
             CarouselIndex = 0;
-            D_80069D88 = 1;
+            OptionsMenuBuilt = 1;
         }
         break;
     case 2:
@@ -1257,7 +1257,7 @@ void DrawOptionsScreen(int draw, int progress)
     rect.y = rect.y + 0x1E - (((s16)progress * 15 * 2 + 0xA) >> 12);
     DrawMenuShade((int)buf, 0xFF, &rect, 0);
     DrawText(0xFF, rect.x, rect.y, buf);
-    text = D_80071F18;
+    text = OptionsItemText;
     for (i = 0; (s16)i < 12; i++) {
         switch (DpadDirection) {
         case 1:
@@ -2316,8 +2316,8 @@ void PlaceCarouselItem(int unused, u16 a1, int a2, int a3)
     int t2, per, t3, ang, sn, cs, x, y;
     s16 p2 = a2;
 
-    D_800966F2 = (D_800966F2 + 6) & 0xFFF;
-    t2 = D_800966F2;
+    CarouselSpinAngle = (CarouselSpinAngle + 6) & 0xFFF;
+    t2 = CarouselSpinAngle;
     per = ONE / EnabledItemCount;
     t3 = p2 / 256;
     ang = (((per * t3) & 0xFFF) + (per * (a2 & 0xFF)) / 256) & 0xFFF;
@@ -2381,7 +2381,7 @@ s16 StepCarousel(int a)
     } else {
         d = 0;
     }
-    D_800966F0 = d;
+    CarouselYOffset = d;
     a += d;
     if ((s16)a < 0) {
         a += EnabledItemCount << 8;
@@ -2412,20 +2412,20 @@ void CarouselStateMachine(void)
                 i++;
             } while (i < EnabledItemCount);
         }
-        D_800966F6 = -0x32;
+        CarouselSlidePos = -0x32;
         CarouselDirection = 4;
     }
     if (CarouselDirection == 4) {
-        if (D_800966F6 + 0xB < 0xA0) {
-            D_800966F6 = D_800966F6 + 0xB;
+        if (CarouselSlidePos + 0xB < 0xA0) {
+            CarouselSlidePos = CarouselSlidePos + 0xB;
         } else {
             CarouselIndex = 0;
-            D_800966F6 = 0xA0;
+            CarouselSlidePos = 0xA0;
             CarouselDirection = 3;
         }
     } else if (CarouselDirection == 5) {
-        if (D_800966F6 + 0xB < 0x136) {
-            D_800966F6 = D_800966F6 + 0xB;
+        if (CarouselSlidePos + 0xB < 0x136) {
+            CarouselSlidePos = CarouselSlidePos + 0xB;
         } else {
             CurrentScreen = 0xD;
             CarouselDirection = 0;
@@ -2438,7 +2438,7 @@ void CarouselStateMachine(void)
     if (EnabledItemCount > 0) {
         do {
             s0 = s0 % (EnabledItemCount << 8);
-            PlaceCarouselItem(0, ItemOrder[i], (s16)s0, D_800966F6);
+            PlaceCarouselItem(0, ItemOrder[i], (s16)s0, CarouselSlidePos);
             i++;
             s0 += 0x100;
         } while (i < EnabledItemCount);
@@ -2453,7 +2453,7 @@ void EnterCardScreenOnButton(void)
         PlaySoundFlat(0x56);
         BuildScreenMenu(2);
         OrbitSpritesShown = 1;
-        D_80069D86 = 1;
+        CardStatusScreenDone = 1;
     }
 }
 
@@ -2483,10 +2483,10 @@ void CardStatusScreen(void)
     char buf[0x90];
     u16 s0, s1;
 
-    if (D_80069D86 == 0) {
-        if (D_80096700 != 0) {
-            D_8009695C[0] = 0;
-            D_8009695C[1] = 0;
+    if (CardStatusScreenDone == 0) {
+        if (CardStatusInitPending != 0) {
+            CardSlotCooldown[0] = 0;
+            CardSlotCooldown[1] = 0;
             CardPresenceBits = 0;
             CardPresenceBits = (u16)DeviceOps->status(0) != 0;
             s1 = CardPresenceBits;
@@ -2496,50 +2496,50 @@ void CardStatusScreen(void)
             CardReadResult1 = (u16)DeviceOps->read(1, TextStrings[0]);
             EnableFrameTimerEvent();
             if ((CardPresenceBits & 1) && (CardReadResult0 >= 2 || (CardReadResult0 & 0x8000))) {
-                D_80069D86 = 1;
+                CardStatusScreenDone = 1;
                 BuildScreenMenu(2);
                 return;
             }
             if ((CardPresenceBits & 2) && (CardReadResult1 >= 2 || (CardReadResult1 & 0x8000))) {
-                D_80069D86 = 1;
+                CardStatusScreenDone = 1;
                 BuildScreenMenu(2);
                 return;
             }
-            D_80096700 = 0;
+            CardStatusInitPending = 0;
         }
         OrbitSpritesShown = 0;
         IdleTimer = 0;
         s0 = CardPresenceBits;
         PollCardPorts(1);
         if (((CardPresenceBits ^ s0) & 1) != 0) {
-            D_8009695C[0] = 10;
+            CardSlotCooldown[0] = 10;
         }
         if (((CardPresenceBits ^ s0) & 2) != 0) {
-            D_8009695C[1] = 10;
+            CardSlotCooldown[1] = 10;
         }
-        if (D_8009695C[0] == 1) {
+        if (CardSlotCooldown[0] == 1) {
             DisableFrameTimerEvent();
             CardReadResult0 = (u16)DeviceOps->read(0, TextStrings[0]);
             EnableFrameTimerEvent();
         }
-        if (D_8009695C[1] == 1) {
+        if (CardSlotCooldown[1] == 1) {
             DisableFrameTimerEvent();
             CardReadResult1 = (u16)DeviceOps->read(1, TextStrings[0]);
             EnableFrameTimerEvent();
         }
-        if (D_8009695C[0] > 0) {
-            D_8009695C[0]--;
+        if (CardSlotCooldown[0] > 0) {
+            CardSlotCooldown[0]--;
         }
-        if (D_8009695C[1] > 0) {
-            D_8009695C[1]--;
+        if (CardSlotCooldown[1] > 0) {
+            CardSlotCooldown[1]--;
         }
-        if (D_8009695C[0] == 0) {
+        if (CardSlotCooldown[0] == 0) {
             PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)CardSlot1StatusText, (u16)CardReadResult0);
         } else {
             sprintf(buf, CardSlotLabelFormat, 1);
             DrawCentredText(0x91, buf);
         }
-        if (D_8009695C[1] == 0) {
+        if (CardSlotCooldown[1] == 0) {
             PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)CardSlot2StatusText, (u16)CardReadResult1);
         } else {
             sprintf(buf, CardSlotLabelFormat, 2);

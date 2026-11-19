@@ -165,7 +165,7 @@ extern s32 CachedBlockX FAR_DATA;          /* cache of LookupCachedObjectRecord:
 extern s32 CachedBlockZ FAR_DATA;
 extern TileRec *CachedObjectRecord FAR_DATA;          /* cached result */
 extern u16 PickupDelay FAR_DATA;
-extern u16 D_800D26FC FAR_DATA;
+extern u16 PlayerActionDelay FAR_DATA;
 extern s16 PushActorLocalInit[] FAR_DATA;        /* initial value of the local offset triple of PushActorFromMapEdge */
 extern const u8 MoveActorSimpleNonRotNonCollideName[] FAR_DATA;
 
@@ -187,7 +187,7 @@ extern u16 GameMessageGeneration FAR_DATA;
 extern void *GameSlotList FAR_DATA, *ScriptSlotList FAR_DATA, *PickupSlotList FAR_DATA;
 extern void *ObjectQueue FAR_DATA, *MapUpdateQueue FAR_DATA, *ActorSlotList FAR_DATA, *HitTimerSlotList FAR_DATA;
 extern void *VisibleObjectList FAR_DATA, *StateSlotList FAR_DATA;
-extern u16 D_80069D8A FAR_DATA;
+extern u16 PadRecordActive FAR_DATA;
 extern u8 GameFileHandlers[] FAR_DATA;
 void FreeSlotList(void *list);
 int AllocVramRegionMode3(void *entry, int w, int h);
@@ -219,7 +219,7 @@ void ClearMapBuffers(void);
 void ResetMessageUsage(void);
 /* ---- level loading (ChangeLevel) ---- */
 extern u32 MapFlags[] FAR_DATA;        /* map flags */
-extern u16 D_80069E22 FAR_DATA;
+extern u16 LevelLoadedFlag FAR_DATA;
 void FreeHelperObject(void);
 void SetEffectMode(int a);
 void StoreStartPos(u32 a, u32 b, int c);
@@ -268,7 +268,7 @@ void EndPadReplay(s16 idx);
 void *FindObjectInBox(void *pos, void *list, int a, u32 b);
 extern const u8 MoveActorSimpleName[] FAR_DATA;
 extern u8 StickXByte FAR_DATA;
-extern void *D_800CF09C FAR_DATA;
+extern void *CurrentMoveOwner FAR_DATA;
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 u32 LookupActorCell(void *unused, Actor *a, const void *unused2);
 extern s32 MoveStepX FAR_DATA, MoveStepY FAR_DATA, MoveStepZ FAR_DATA;     /* distance moved by MoveActorOfSlot */
@@ -379,7 +379,7 @@ extern u8 EnemyAlertMode FAR_DATA, GraphMarkByte FAR_DATA, GraphCount FAR_DATA, 
 extern void *GraphList[] FAR_DATA;
 extern u32 EncounterTable[] FAR_DATA;
 extern FileSlot *EncounterSlot FAR_DATA;
-extern void *D_800D210C FAR_DATA;
+extern void *EncounterPointer FAR_DATA;
 /* 12 byte record per kind of a map object (MapObjectKindRecords). */
 typedef struct KindRec {
     u8 b00;
@@ -488,8 +488,8 @@ extern s16 DebugPage FAR_DATA;
 extern u8 DebugPageEnabled[] FAR_DATA;         /* 0x11 enable flags of the menu pages */
 extern const char *DebugMenuLabels[] FAR_DATA;
 extern u16 LevelNumberTable[] FAR_DATA;
-extern u16 D_800D2ACA FAR_DATA, D_800D2ACC FAR_DATA, D_800D2AC8 FAR_DATA;
-extern u32 D_800D12D4 FAR_DATA;
+extern u16 DebugMenuFlag FAR_DATA, DebugMenuValue FAR_DATA, DebugEffectModeSaved FAR_DATA;
+extern u32 DebugEffectModeCurrent FAR_DATA;
 extern char *NumberReaderCursor FAR_DATA;        /* cursor of the number reader ReadNextDecimal */
 extern u8 CharClassTable[];                  /* character class table, bit 4 = digit */
 extern u16 OptionsChangedBits;
@@ -534,7 +534,7 @@ extern const u8 CumulativeChanceRows[] FAR_DATA;   /* 7 byte rows of cumulative 
 extern const s16 DirectionBaseAngles[] FAR_DATA;  /* base angles of the direction codes */
 extern const s32 CellCodeTableA[] FAR_DATA, CellCodeTableB[] FAR_DATA;
 extern u32 SavedStartPositionX FAR_DATA, SavedStartPositionY FAR_DATA, SavedStartPositionZ FAR_DATA;
-extern u16 SavedStartYaw FAR_DATA, D_800D12E8 FAR_DATA;
+extern u16 SavedStartYaw FAR_DATA, ObjectFlickerRow FAR_DATA;
 extern s32 PlayerDistance FAR_DATA;
 extern s16 PlayerAngle FAR_DATA, PlayerAngleDifference FAR_DATA;
 extern u8 PlayerAngleDirection FAR_DATA, ObjectYawDirection FAR_DATA, ActorYawDirection FAR_DATA;
@@ -630,7 +630,7 @@ typedef struct HitTimerObj {
 } HitTimerObj;
 
 extern u32 CurrentVehicleMode FAR_DATA;
-extern u16 D_80010002[] FAR_DATA;        /* cell table words at 0x80010000, this is the upper halfword of word 0 */
+extern u16 MapCellFlagsWords[] FAR_DATA;        /* cell table words at 0x80010000, this is the upper halfword of word 0 */
 extern u8 VehicleTargetTable[] FAR_DATA;
 
 extern char VehicleSourceName[] FAR_DATA;        /* source file name of the vehicle code (assert strings) */
@@ -690,15 +690,15 @@ typedef struct ScriptRec {
     u16 wait;                    /* 0x1C: frames to wait */
     u16 pad1E;
 } ScriptRec;
-extern u8 D_800CFF74 FAR_DATA, LevelTickCounter FAR_DATA, D_800D26B1 FAR_DATA, EnergyTickCounter FAR_DATA;
+extern u8 LastTickPhase FAR_DATA, LevelTickCounter FAR_DATA, LevelTickPhase FAR_DATA, EnergyTickCounter FAR_DATA;
 extern u8 ClockSeconds FAR_DATA;
-extern const u8 D_800CF0A8[] FAR_DATA;
+extern const u8 HitSoundKindMasks[] FAR_DATA;
 extern u16 StickDpadBits FAR_DATA;
 extern const u16 PadMaskIndexByKey[] FAR_DATA;      /* pad button mask index by script key */
 typedef void (*ScriptFn)(Actor *a, int b, int c);
 extern ScriptFn ScriptCommandHandlers[] FAR_DATA;   /* handlers of the script command 0x500 */
 extern s32 StickMoveScaleX FAR_DATA, StickMoveScaleY FAR_DATA;
-extern s16 D_800CFF00 FAR_DATA;
+extern s16 PlayerTurnRate FAR_DATA;
 void PlaySoundWithPitchSpread(const s32 *p, int b, int c, int d);
 void StopSourceSound(const s32 *p, int b);
 void ResetActorsAndRecords(void);
@@ -711,7 +711,7 @@ void CountDownSpecialCharge(ActorDef *def);
 void EmptyActorFunc2(void);
 extern u16 LastHeldButtons FAR_DATA, CameraModeTimer FAR_DATA;
 extern u8 StickYByte FAR_DATA;
-extern s32 D_800CFF38 FAR_DATA;
+extern s32 LedgeFallThreshold FAR_DATA;
 
 /* effect particle (0x2C bytes) of the player slide / landing dust */
 typedef struct Particle {
@@ -727,7 +727,7 @@ typedef struct Particle {
 } Particle;
 extern s32 SpeedDecay FAR_DATA, TurnSpeedScale FAR_DATA, TurnSpeedStep FAR_DATA, TurnSpeed FAR_DATA, TurnLimit FAR_DATA;
 extern s32 CameraPanStepX FAR_DATA, CameraPanStepY FAR_DATA, CameraClampXMax FAR_DATA, CameraClampXMin FAR_DATA, CameraClampYMax FAR_DATA, CameraClampYMin FAR_DATA;
-extern s32 D_800CFF24 FAR_DATA, D_800CFF28 FAR_DATA, D_800CFF2C FAR_DATA, D_800CFF30 FAR_DATA, D_800CFF3C FAR_DATA, D_800CFF78 FAR_DATA;
+extern s32 GravityStep FAR_DATA, JumpPower FAR_DATA, MaxFallSpeed FAR_DATA, MaxFlightFallSpeed FAR_DATA, JumpAnimSpeed FAR_DATA, LedgeStepLimit FAR_DATA;
 extern u16 CameraPanOffsets[] FAR_DATA;
 extern s16 ParticleSpawnDelay FAR_DATA;
 extern u8 ParticleSequenceCounter FAR_DATA, PlayerHurtTimer FAR_DATA;
@@ -735,12 +735,12 @@ extern u16 DeathSequenceState FAR_DATA, DeathSequenceStarted FAR_DATA, DeathSequ
 extern const s16 DefaultGadgetItems[] FAR_DATA, DefaultWeaponItems[] FAR_DATA, ExtraGadgetsBatman[] FAR_DATA, ExtraWeaponBatman[] FAR_DATA, ExtraGadgetsBatgirl[] FAR_DATA;
 extern const s16 ExtraWeaponBatgirl[] FAR_DATA, ExtraGadgetsRobin[] FAR_DATA, ExtraWeaponRobin[] FAR_DATA;
 extern const u8 ComboScript5[] FAR_DATA, ComboScript2[] FAR_DATA, ComboScript4[] FAR_DATA, ComboScript0[] FAR_DATA, ComboScript1[] FAR_DATA;
-extern u32 D_800CF2E0 FAR_DATA;
+extern u32 LandAnimationList FAR_DATA;
 extern const u8 ComboScript3[] FAR_DATA;
 extern const u8 CheckExitWaterName[] FAR_DATA;
 extern u16 PendingCommand FAR_DATA;
-extern const u8 D_800D1110[] FAR_DATA;
-extern u32 D_800D15B8 FAR_DATA;
+extern const u8 CameraTargetParams[] FAR_DATA;
+extern u32 FocusActor FAR_DATA;
 void PlayerJumpStart(Actor *a, Actor *b);
 void ClearMusicState(void);
 u32 GetEffectMode(void);
@@ -753,7 +753,7 @@ int StepActorAnimation(MocapObj *a);
 int StartActorAnimationList(MocapObj *a, const AnimStep *list);
 void SplitActorPositionAccumulators(MocapObj *a, s16 *out);
 void RunPlayerCommandQueue(Fsm *f, Actor *a, Actor *b);
-extern const u8 D_8008FDB4[] FAR_DATA;
+extern const u8 PadPortInitTable[] FAR_DATA;
 void SaveActorKindRecords(u8 *base);
 u32 GetPlayerWord(void);
 void LowerComboStep(void);
@@ -763,7 +763,7 @@ extern u8 ComboHistoryPosition FAR_DATA;
 extern u16 ComboHistory[] FAR_DATA, ComboInput[] FAR_DATA;
 extern AnimStep ComboStepList[] FAR_DATA;       /* the running combo as an animation list */
 extern const u32 ComboStepTables[] FAR_DATA;
-extern s16 D_80069E82 FAR_DATA;
+extern s16 LastVerticalSpeed FAR_DATA;
 extern const u8 PlayerInVehicleName[] FAR_DATA, TeleportName[] FAR_DATA, ForceDuctName[] FAR_DATA;
 void ChangeSpawnKindWithFade(int type);
 
@@ -811,7 +811,7 @@ u32 GetEnemyRecordValue(void *obj);
 void PlaySoundFromSource(void *obj, int a);
 int StartObjectScript(void *obj, void *p, u32 c);
 u16 IsInMissionProgressWindow(u32 a, u32 len);
-extern u8 D_800D2110 FAR_DATA;
+extern u8 EnemyHitPending FAR_DATA;
 
 /* ---- text_8009B620: screen flashes, minimap, HUD (OVERLAY2 0x8009B620-0x800A4600) ---- */
 /* One screen flash / colour fade record (20 bytes, table FlashRecords): random colour ranges and a timer. */
@@ -905,7 +905,7 @@ typedef struct HudPane {
 typedef struct HudLine { u16 text; u16 pad; const u8 *rgb; } HudLine;
 extern HudLine GaugeColumnLines[] FAR_DATA;
 extern const char *PaneTitleTextA FAR_DATA, *PaneTitleText1 FAR_DATA, *PaneTitleText0 FAR_DATA;
-extern u16 D_800D2750 FAR_DATA;
+extern u16 PaneScrollStepY FAR_DATA;
 extern u32 LevelState FAR_DATA;
 void SelectNextListEntry(HudItem *it, HudPane *pane);
 void SelectPreviousListEntry(HudItem *it, HudPane *pane);
@@ -950,15 +950,15 @@ void StartPieceScripts(void *piece);
 
 /* ---- text_8009B620 part 5: pause / sound option menu (0x800A010C..0x800A0BC0) ---- */
 extern u8 MainPauseMenu[] FAR_DATA, SoundSubMenu[] FAR_DATA, SpinningModelScale[] FAR_DATA;
-extern u16 D_800D05E8 FAR_DATA, SpinningModelId FAR_DATA;
-extern s16 D_800D0662 FAR_DATA, SoundMenuCursor FAR_DATA, SoundMenuMode FAR_DATA, SpinningModelTimer FAR_DATA;
+extern u16 GadgetMenuFlags FAR_DATA, SpinningModelId FAR_DATA;
+extern s16 PanelSlideRange FAR_DATA, SoundMenuCursor FAR_DATA, SoundMenuMode FAR_DATA, SpinningModelTimer FAR_DATA;
 extern const char PercentFormat[] FAR_DATA;
 extern const char *GadgetMsgA FAR_DATA, *GadgetMsgLine1 FAR_DATA, *GadgetMsgLine2 FAR_DATA, *GadgetMsgB FAR_DATA, *GadgetMsgFooter FAR_DATA;
 void PauseSound(void);
 extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
 extern char *PauseText FAR_DATA;
 extern u16 ClockTicks FAR_DATA;
-extern u8 MissionsDone FAR_DATA, D_800D287A FAR_DATA, MissionLevelTableRound1[] FAR_DATA, MissionLevelTableRound2[] FAR_DATA, MissionTableBytes[] FAR_DATA;
+extern u8 MissionsDone FAR_DATA, MissionStartFlag FAR_DATA, MissionLevelTableRound1[] FAR_DATA, MissionLevelTableRound2[] FAR_DATA, MissionTableBytes[] FAR_DATA;
 
 /* ---- text_8009B620 part 6: mission tables (0x800A3190..) ---- */
 extern u8 CurrentLevelProgress[] FAR_DATA, LevelProgressBytes[] FAR_DATA, LevelVisitCounts[] FAR_DATA;
@@ -1014,7 +1014,7 @@ extern u8 ShotDamageRecords[] FAR_DATA, ProjectileKinds[] FAR_DATA;
 int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z);
 extern s32 MoveStepX FAR_DATA, MoveStepY FAR_DATA, MoveStepZ FAR_DATA;
 extern u16 ParticleAngleCounter FAR_DATA, EffectCounter FAR_DATA;
-extern u32 D_800D15B8 FAR_DATA;
+extern u32 FocusActor FAR_DATA;
 u32 TryIncrementEffectCounter(void);
 extern u8 ParticleColourR FAR_DATA, ParticleColourG FAR_DATA, ParticleColourB FAR_DATA, ParticleBaseColourR FAR_DATA, ParticleBaseColourG FAR_DATA, ParticleBaseColourB FAR_DATA;
 extern u32 ThrowSoundTick FAR_DATA;
@@ -1033,10 +1033,10 @@ extern const u8 BossParticleColours[] FAR_DATA;
 int GetNChunkValue(const MocapObj *m);
 u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);
 void PlayRandomSoundOfThree(u8 *p);
-extern u16 D_800D2128[] FAR_DATA;
+extern u16 HitReactionTable[] FAR_DATA;
 extern u8 ParticlePool[] FAR_DATA;
 extern Particle *ParticleFreeList FAR_DATA;
-extern u32 D_800D5438 FAR_DATA;
+extern u32 ParticleActiveCount FAR_DATA;
 long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 extern u8 ViewMatrix[] FAR_DATA;
 /* Descriptor of a particle emitter (34 bytes, table EmitterDescriptors). */

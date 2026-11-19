@@ -546,7 +546,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     if (o->def->f30 & 0x20) {
                         CreateEffectEmitter(s1, 0x4E);
                     }
-                    ApplyHit(s3, slot, dmg & 0xFFFF, D_800D2128[idx]);
+                    ApplyHit(s3, slot, dmg & 0xFFFF, HitReactionTable[idx]);
                     rec->f11B8 = rec->f11B8 & ~bit;
                     return s3;
                 }
@@ -599,7 +599,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
                     CreateEffectEmitter(s3, 0x18);
                 }
                 if (!(s0->f58 & 0x400000)) {
-                    ApplyHit(s2, src, dmg & 0xFFFF, D_800D2128[idx]);
+                    ApplyHit(s2, src, dmg & 0xFFFF, HitReactionTable[idx]);
                 }
                 s4->f11B8 = s4->f11B8 & ~bit;
                 return s2;
@@ -631,7 +631,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
                     return NULL;
                 }
                 PlayRandomSoundOfThree(wpn);
-                ApplyHit(s0, src, 0, D_800D2128[idx]);
+                ApplyHit(s0, src, 0, HitReactionTable[idx]);
                 o->f11B8 = o->f11B8 & ~bit;
                 return s0;
             }

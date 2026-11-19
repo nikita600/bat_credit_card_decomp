@@ -54,8 +54,8 @@ extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
 extern s16 ButtonCodeLeftA FAR_DATA, ButtonCodeLeftB FAR_DATA, ButtonCodeCursorA FAR_DATA, ButtonCodeCursorB FAR_DATA;
 extern u32 SavedOrderingTable FAR_DATA;                 /* saved ordering table pointer while the icon strip is drawn */
 extern u16 RememberedBatcompId FAR_DATA;
-extern u16 D_800D1BFA FAR_DATA, D_800D1BFC FAR_DATA;
-extern u32 D_800D3DC8 FAR_DATA, D_800D3DCC FAR_DATA, D_800D3DD0 FAR_DATA;
+extern u16 PanelOriginX FAR_DATA, PanelOriginY FAR_DATA;
+extern u32 Ovl5HookSlot2 FAR_DATA, Ovl5HookSlot3 FAR_DATA, Ovl5HookSlot4 FAR_DATA;
 extern u32 GameFlags FAR_DATA;
 extern u16 PadButtons[] FAR_DATA;
 extern u16 PadHeldState FAR_DATA;
@@ -173,22 +173,22 @@ typedef struct BatCompVtbl {
 extern BatCompState *BatCompStateBlock FAR_DATA;
 extern BatCompVtbl *ViewerDriverTable FAR_DATA;
 extern BatCompEntry *BatcompEntries FAR_DATA;
-extern s16 D_800158A8 FAR_DATA;
+extern s16 EntryListCount FAR_DATA;
 extern u16 EntryListPosition FAR_DATA;
-extern u16 D_800159B0 FAR_DATA, MessageRecordCount FAR_DATA, MessageScanIndex FAR_DATA;
+extern u16 MessageCopyMode FAR_DATA, MessageRecordCount FAR_DATA, MessageScanIndex FAR_DATA;
 extern MessageRecord MessageRecords[] FAR_DATA;                /* 6 queued messages */
 extern u16 EntryListMenu FAR_DATA;                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
-extern u16 D_800158BA FAR_DATA, D_800158BC FAR_DATA, D_800158C0 FAR_DATA, D_800158C2 FAR_DATA;
+extern u16 ListOriginX FAR_DATA, ListOriginY FAR_DATA, ListScrollX FAR_DATA, ListScrollY FAR_DATA;
 extern u8 EntryListMain[] FAR_DATA, EntryListSub[] FAR_DATA, EntryListAlt[] FAR_DATA;
-extern u16 View3dSpinX FAR_DATA, View3dSpinY FAR_DATA, D_800159AC FAR_DATA, D_80015886 FAR_DATA, D_80015874 FAR_DATA;
+extern u16 View3dSpinX FAR_DATA, View3dSpinY FAR_DATA, View3dSpinZ FAR_DATA, ListScrollPhase FAR_DATA, LastSelectedItemId FAR_DATA;
 extern u16 PadSlot0State FAR_DATA, PadSlot1State FAR_DATA, ViewerPadFlags FAR_DATA;
-extern u16 ViewerFlags FAR_DATA, MinigamePadFlagsA FAR_DATA, MinigamePadFlagsB FAR_DATA, D_80015772 FAR_DATA, D_80015784 FAR_DATA;
-extern u32 D_8001560C FAR_DATA;
-extern u16 D_80015610 FAR_DATA;
+extern u16 ViewerFlags FAR_DATA, MinigamePadFlagsA FAR_DATA, MinigamePadFlagsB FAR_DATA, DriverMessageId FAR_DATA, DriverMessageDone FAR_DATA;
+extern u32 ViewerBufferAddr FAR_DATA;
+extern u16 ViewerBufferMode FAR_DATA;
 extern s16 RecordImageTable[] FAR_DATA;
 extern u8 FlatQuadColour[] FAR_DATA;                /* colour triple */
 extern u8 BatcompIffHandlersA[] FAR_DATA, BatcompIffHandlersB[] FAR_DATA;     /* IFF chunk tables */
-extern u8 D_80015528[] FAR_DATA;
+extern u8 ViewerDefaultBuffer[] FAR_DATA;
 /* Menu records of the screens. */
 extern u8 BcMenuEntryList[] FAR_DATA, BcMenuTop[] FAR_DATA, BcMenuChoice[] FAR_DATA, BcMenuResult[] FAR_DATA, BcMenuMain[] FAR_DATA, BcMenuAlt[] FAR_DATA;
 

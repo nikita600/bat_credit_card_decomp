@@ -911,7 +911,7 @@ void StartNextDifficultyRound(void)
     ClearScriptFlags(0x8C, 0x96);
     ClearScriptFlags(0x99, 0xA8);
     ClearScriptFlags(0xAA, 0xFF);
-    D_800D287A = 0;
+    MissionStartFlag = 0;
     if (!(GameStateFlags[0] & 0x2000)) {
         ClearPlayerStartPoint();
     }

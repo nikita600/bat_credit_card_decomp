@@ -24,7 +24,7 @@ def message(ctx):
     rng = ctx.rng
     st = _state(ctx)
     ctx.w16(ctx.sym['MessageRecordCount'], rng.choice([0, 1, 5, 5, 6, 7, rng.randrange(0, 8)]))
-    ctx.w16(ctx.sym['D_800159B0'], rng.choice([0, 0, 0, 1]))
+    ctx.w16(ctx.sym['MessageCopyMode'], rng.choice([0, 0, 0, 1]))
     ctx.w16(ctx.sym['MessageScanIndex'], rng.choice([0, 1, 5, 6, 7, rng.randrange(0, 8)]))
     ctx.w16(st + 0x14, rng.choice([0, 1, 5, 99, rng.getrandbits(16)]))
     ctx.w16(st + 0x16, rng.choice([0, 1, 59, 60, rng.getrandbits(16)]))
@@ -95,8 +95,8 @@ def init_screen(ctx):
     block = ctx.hscratch(0x15E0 + 8)
     ctx.rets['AllocMemory'] = lambda m: 0 if m.rng.random() < 0.15 else block
     ctx.rets['GetEventRecord'] = lambda m: 0
-    ctx.w16(ctx.sym['D_800D1BFA'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800D1BFC'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PanelOriginX'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['PanelOriginY'], rng.getrandbits(16))
     ctx.w32(ctx.sym['BatcompEntries'], 0)
 
 
@@ -127,7 +127,7 @@ def menu_push(ctx):
     ctx.args[0] = rng.getrandbits(32)
     ctx.args[1] = rng.getrandbits(32)
     ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
-    for n in ('View3dSpinX', 'View3dSpinY', 'D_800159AC', 'D_80015886'):
+    for n in ('View3dSpinX', 'View3dSpinY', 'View3dSpinZ', 'ListScrollPhase'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 
@@ -146,7 +146,7 @@ def open_record(ctx):
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
     ctx.rets['LoadScreenSubFile'] = lambda m: 0
     ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ListScrollPhase'], rng.getrandbits(16))
 
 
 def clamp(ctx):

@@ -11,7 +11,7 @@
 
 // 0x800CA5D8
 /* Initialises the pool of 0x7F particles (44 bytes each at ParticlePool): links them into the free list ParticleFreeList (next pointer at
- * +0x24) and clears their state bytes (+0x28); also clears D_800D5438. */
+ * +0x24) and clears their state bytes (+0x28); also clears ParticleActiveCount. */
 void InitParticlePool(void)
 {
     u32 i;
@@ -23,7 +23,7 @@ void InitParticlePool(void)
         e->b28 = 0;
     }
     ParticleFreeList = (Particle *)ParticlePool;
-    D_800D5438 = 0;
+    ParticleActiveCount = 0;
 }
 
 // 0x800CA640

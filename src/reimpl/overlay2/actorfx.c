@@ -655,7 +655,7 @@ draw:
  * and a found target steers the object (SteerHomingProjectile); id 0x79 without target slows down by 16 per axis and drops a
  * PlayEffectSound13 effect every 16 frames once stopped. Leaves a trail particle (InitParticleAngle), moves with MoveActorOfSlot, a hit sets
  * state 0x1F, turns the model to the velocity (ratan2) and spawns the effect with the descriptor id. State 0x1F clears
- * D_800D15B8, waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
+ * FocusActor, waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 SeekingProjectileState(Fsm *f)
 {
     FxObj *s2 = (FxObj *)f->obj;
@@ -686,8 +686,8 @@ u32 SeekingProjectileState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (D_800D15B8 == (u32)s2) {
-            D_800D15B8 = 0;
+        if (FocusActor == (u32)s2) {
+            FocusActor = 0;
         }
         if (s2->f48 == 0) {
             if ((f->flags & 0xFF00) == 0x1200) {

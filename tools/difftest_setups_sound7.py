@@ -157,7 +157,7 @@ def _pad_ports(ctx):
     ctx.w32(s['PadRecordBuffers'], recs)
     ctx.w32(s['PadRecordCapacities'], rng.choice([0, 1, 3, 30, 39]))
     ctx.w16(s['StickDpadBits1'], rng.choice([0, 1, 1]))
-    ctx.w16(s['D_80069D8A'], rng.choice([0, 1, 1]))
+    ctx.w16(s['PadRecordActive'], rng.choice([0, 1, 1]))
 
 
 def pad_idx(ctx):
@@ -238,8 +238,8 @@ def pad_read(ctx):
     _pad_ports(ctx)
     rng = ctx.rng
     s = ctx.sym
-    ctx.w16(s['D_800629FA'], rng.choice([0, 1, 1, 1]))
-    ctx.w16(s['D_800629F6'], rng.choice([0, 1, 1]))
+    ctx.w16(s['PadPortsInitialised'], rng.choice([0, 1, 1, 1]))
+    ctx.w16(s['StickDpadDirty'], rng.choice([0, 1, 1]))
     ctx.w16(s['PadPorts'] + 0x8E, rng.choice([0, 1, 1, 2, rng.getrandbits(16)]))
     ctx.w16(s['PadPorts'] + 6, rng.choice([0, 0x40, 0x40, rng.getrandbits(16)]))
     ctx.rets['ReadRawPadBuffer'] = lambda m: m.rng.choice([0xFF, 0xFF, 0, 0x41, 0x1FF, m.rng.getrandbits(8)])

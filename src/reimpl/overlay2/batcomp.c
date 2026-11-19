@@ -632,10 +632,10 @@ void SetEncounterSlot(FileSlot *s)
 }
 
 // 0x800C1618
-/* Stores p in D_800D210C. */
+/* Stores p in EncounterPointer. */
 void SetEncounterPointer(void *p)
 {
-    D_800D210C = p;
+    EncounterPointer = p;
 }
 
 // 0x800C1628

@@ -711,7 +711,7 @@ u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
         req.f18 = 0x1012;
     }
     req.f0C = ONE * 16;
-    D_800CF09C = slot;
+    CurrentMoveOwner = slot;
     MoveActorSimple(&req, a, out, 1);
     MoveStepX = a->x - MoveStepX;
     MoveStepY = a->y - MoveStepY;
@@ -1016,7 +1016,7 @@ void PushActorFromMapEdge(s16 *out, const Vec3 *pos)
 
 // 0x80091F50
 /* Moves an actor with collision: builds a move request (angle limit 0x300, step height 0x142, the owner `owner`, also
- * kept in D_800CF09C) and runs MoveActorSimple; returns the result block type. */
+ * kept in CurrentMoveOwner) and runs MoveActorSimple; returns the result block type. */
 u16 MoveActorWithCollision(void *owner, Actor *a, int unused, MoveOut *out)
 {
     MoveReq req;
@@ -1024,7 +1024,7 @@ u16 MoveActorWithCollision(void *owner, Actor *a, int unused, MoveOut *out)
     req.f14 = 0x300;
     req.f18 = 0x142;
     req.f1C = owner;
-    D_800CF09C = owner;
+    CurrentMoveOwner = owner;
     req.f12 = 0;
     req.f00 = 0;
     req.f10 = 0;
@@ -1242,7 +1242,7 @@ u16 TestProbeAtPositionSimple(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
 // 0x800925EC
 /* Resets an actor's motion state: clears the velocity / angle / timer fields, drops the bits of the flag word that
  * belong to an action, clears bit 4 of its flag halfword, sets the 0x7530 counter, and clears the two overlay globals
- * D_800D26FC / PickupDelay; marks bit 2 of GameStateFlags[0]. */
+ * PlayerActionDelay / PickupDelay; marks bit 2 of GameStateFlags[0]. */
 void ResetActorMotion(Actor *a)
 {
     a->f3C = 0;
@@ -1264,7 +1264,7 @@ void ResetActorMotion(Actor *a)
     a->f38 = 0;
     a->f92 = 0;
     a->f8E = 0x7530;
-    D_800D26FC = 0;
+    PlayerActionDelay = 0;
     PickupDelay = 0;
     GameStateFlags[0] |= 4;
 }
@@ -1662,9 +1662,9 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     int i;
     struct ModelEntry *m;
 
-    if (cur != D_800CFF74) {
+    if (cur != LastTickPhase) {
         LevelTickCounter = 0;
-        D_800CFF74 = cur;
+        LastTickPhase = cur;
         if ((a->f58 & 0x10000000) && !(cur & 1)) {
             PlaySoundWithPitchSpread(p, 0x1F, 0, 0x96);
         }
@@ -1686,7 +1686,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
         if (a->b5E != 0 && --a->b5E == 0) {
             def->b21 = def->b1E;
         }
-        if ((a->f58 & 0x200000) && !(D_800CFF74 & 1)) {
+        if ((a->f58 & 0x200000) && !(LastTickPhase & 1)) {
             PUSHW(f, f->state);
             PUSHW(f, 1);
             HitReactionHandler(f, a, 0xC);
@@ -1714,7 +1714,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     sel = (u8)LevelTickCounter;
     sel = ((int)sel * 18) / 60;
     hits = 0;
-    if (sel != D_800D26B1) {
+    if (sel != LevelTickPhase) {
         hits = 0x40;
         if (sel == 0 || sel == 3) {
             hits = 0x60;
@@ -1722,14 +1722,14 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
         if (sel == 0) {
             hits |= 0x10;
         }
-        D_800D26B1 = sel;
+        LevelTickPhase = sel;
     }
     i = 0;
     if ((u8)hits != 0 && def->f30 != 0 && !(a->f58 & 4)) {
         u8 k;
 
         for (k = 0; k < 16; k++) {
-            if ((def->f30 & (1 << k)) && (hits & D_800CF0A8[k])) {
+            if ((def->f30 & (1 << k)) && (hits & HitSoundKindMasks[k])) {
                 i++;
             }
         }
@@ -2218,20 +2218,20 @@ void PassObjectPositionData(Actor *a, int b)
         Fsm *tgt = (Fsm *)a->f60;
 
         if (tgt != 0) {
-            TurnObjectTowards(b, (s16)((EnemyObj *)tgt->obj)->f52, D_800CFF00);
+            TurnObjectTowards(b, (s16)((EnemyObj *)tgt->obj)->f52, PlayerTurnRate);
         }
     }
 }
 
 // 0x80094A78
-/* Step handler of the player in front of the object `b`: unless D_800D26FC is positive, the actor is in a state 0x20 /
+/* Step handler of the player in front of the object `b`: unless PlayerActionDelay is positive, the actor is in a state 0x20 /
  * 0x2000 or TryGrabObject reports something, it asks FireTrigger for a reaction (with the object's map / tile) and then
  * starts either the effect SetAllObjectsDeadHitState (flag 2) or the animation 0x17 (StartActorAnimationAtSpeed with 0x2000). */
 void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
 {
     u32 t;
 
-    if ((s16)D_800D26FC > 0) {
+    if ((s16)PlayerActionDelay > 0) {
         return;
     }
     t = a->f58 & 0x2020;
@@ -2726,7 +2726,7 @@ void StartPlayerAnim45(Actor *a)
 
 // 0x8009586C
 /* Grab-the-ledge test: when the actor `a` is not in the states 0x140002 and GetPlayerFlagWord reports nothing, and `b` falls
- * (f1A above -D_800CFF38) more than 0x100 above the floor (GetMessageTargetHeight), it limits the fall speed f1A to 0x19, and (without a
+ * (f1A above -LedgeFallThreshold) more than 0x100 above the floor (GetMessageTargetHeight), it limits the fall speed f1A to 0x19, and (without a
  * carried object) starts the hang animation 0x4D (rate 0x4000), flag 0x100000, five sound calls on `b`'s position and animation
  * bits 0x80 / 0x10. */
 void TestGrabLedge(Actor *a, Actor *b)
@@ -2743,7 +2743,7 @@ void TestGrabLedge(Actor *a, Actor *b)
     }
     d = GetMessageTargetHeight(b->tile, b->x, b->z);
     h = b->f1A;
-    if (!(-D_800CFF38 < h)) {
+    if (!(-LedgeFallThreshold < h)) {
         return;
     }
     if ((s16)(b->y - d) <= 0x100) {
@@ -3116,7 +3116,7 @@ void SetPlayerH56Minus101(Actor *a)
 
 // 0x800963D8
 /* Tries to step the object `b` forward (one eighth of the sine table along its heading f12): when the tile there exists, is
- * not one of the blocking tile kinds and its floor is lower than D_800CFF78 above `b`, the object moves there, the animation
+ * not one of the blocking tile kinds and its floor is lower than LedgeStepLimit above `b`, the object moves there, the animation
  * is restarted (StartActorMovement), flag 0x800000 is cleared, the camera is told (ResetCameraModes) and the map lookup runs. */
 void CheckExitWater(Actor *a, Actor *b)
 {
@@ -3138,7 +3138,7 @@ void CheckExitWater(Actor *a, Actor *b)
         break;
     }
     y = GetMessageVerticalOffset(t, x, z);
-    if (!(y - b->y < D_800CFF78)) {
+    if (!(y - b->y < LedgeStepLimit)) {
         return;
     }
     b->x = x;
@@ -3153,7 +3153,7 @@ void CheckExitWater(Actor *a, Actor *b)
 
 // 0x800965E8
 /* Jump start: with flag 0x800000 it steps forward (CheckExitWater); otherwise it sets animation bit 8, takes the jump speed
- * f1A of `b` from D_800CFF28 (half of it times the kind byte 0x20 / 100 plus three quarters, times 107 / 100) and sets flag 0x200. */
+ * f1A of `b` from JumpPower (half of it times the kind byte 0x20 / 100 plus three quarters, times 107 / 100) and sets flag 0x200. */
 void PlayerJumpStart(Actor *a, Actor *b)
 {
     int d;
@@ -3165,7 +3165,7 @@ void PlayerJumpStart(Actor *a, Actor *b)
         return;
     }
     a->mocap->f00 |= 8;
-    d = D_800CFF28;
+    d = JumpPower;
     t = ((d / 2) * a->def->b20) / 100;
     u = (3 * d) / 4;
     b->f1A = (107 * (t + u)) / 100;
@@ -3175,7 +3175,7 @@ void PlayerJumpStart(Actor *a, Actor *b)
 // 0x800966D8
 /* Landing / jump decision for the actor `a` standing at `b`: when the floor under `b` is within 0x200, the state is free
  * (flags 0x100A00 clear, not 0x20 / 0x2000) and b88 is below 0x5B, it sets b88 = 0x5A and either starts the animation 3 (speed f1C of
- * `b` zero: with the value D_800CFF3C << 8 in the animation block word 0x10E0 and flag 0x200) or runs PlayerJumpStart and the
+ * `b` zero: with the value JumpAnimSpeed << 8 in the animation block word 0x10E0 and flag 0x200) or runs PlayerJumpStart and the
  * animation 0x27; otherwise TestGrabLedge unless flag 0x100000 is set. */
 void PlayerLandingDecision(Actor *a, Actor *b, int c)
 {
@@ -3187,7 +3187,7 @@ void PlayerLandingDecision(Actor *a, Actor *b, int c)
         a->b88 = 0x5A;
         if (b->f1C == 0) {
             StartActorAnimation(a->mocap, 3);
-            a->mocap->f10E0 = D_800CFF3C << 8;
+            a->mocap->f10E0 = JumpAnimSpeed << 8;
             a->f58 |= 0x200;
         } else {
             PlayerJumpStart(a, b);
@@ -3360,7 +3360,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
             GameStateFlags[0] |= 4;
             SetCurrentCameraBlock(CameraObjects[0]);
             SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4B);
-            if (D_800D15B8 != 0) {
+            if (FocusActor != 0) {
                 GameStateFlags[0] &= ~4;
                 SetCurrentCameraBlock((void *)SecondCameraObject);
             }
@@ -3394,7 +3394,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     if (slot->state == 3 || slot->state == 0x1D) {
         SetupCameraFromActorAndJump((CameraBlock *)CameraObjects[0], c, (const u16 *)v1, v2);
     } else {
-        SetCameraTargetActor3((s32)c, &a->f34, D_800D1110);
+        SetCameraTargetActor3((s32)c, &a->f34, CameraTargetParams);
     }
 }
 
@@ -3402,7 +3402,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
 /* Physics of the player actor `a` for one frame (`slot` is its state machine): moves it (MovePlayerActor), drops flag
  * 0x8000 when it is over its limits, finds the floor height s5 (GetMessageTargetHeight, rounded by ClampFloorHeight with flag 0x800000), and
  * (on the floor kinds 6 / level 0x11) turns the stick vector into the rotation speeds f20 / f24 (clamped to +-0x4D), decays all
- * speeds by SpeedDecay, applies gravity to f1A (the flight mode 0x100000 uses D_800CFF24 / D_800CFF30 and the pad key
+ * speeds by SpeedDecay, applies gravity to f1A (the flight mode 0x100000 uses GravityStep / MaxFlightFallSpeed and the pad key
  * PadPorts[0].maskA[BTN_DOWN] for forward speed f1C) and, on landing, clears the air flags, handles the fall height f8E (damage table by the
  * fall speed: starts the hurt animation 0xC with the damage on the state stack, or the landing animation 0x47) and
  * reports the new position state to FireTriggerPair. */
@@ -3492,21 +3492,21 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
     if (a->f58 & 0x100000) {
         s16 v;
 
-        a->f1A = (u16)a->f1A - (D_800CFF24 >> 2);
-        if (a->f1A < -D_800CFF30) {
-            a->f1A = -D_800CFF30;
+        a->f1A = (u16)a->f1A - (GravityStep >> 2);
+        if (a->f1A < -MaxFlightFallSpeed) {
+            a->f1A = -MaxFlightFallSpeed;
         }
         if ((PadHeldState[0] & PadPorts[0].maskA[BTN_DOWN]) && StickXByte < 0xB1) {
-            a->f1C = (u16)a->f1C + D_800CFF24;
+            a->f1C = (u16)a->f1C + GravityStep;
             v = a->f1C;
-            if (v > D_800CFF30 * 2) {
-                a->f1C = D_800CFF30 * 2;
+            if (v > MaxFlightFallSpeed * 2) {
+                a->f1C = MaxFlightFallSpeed * 2;
             }
         }
     } else {
-        a->f1A = (u16)a->f1A - D_800CFF24;
-        if (a->f1A < -D_800CFF2C) {
-            a->f1A = -D_800CFF2C;
+        a->f1A = (u16)a->f1A - GravityStep;
+        if (a->f1A < -MaxFallSpeed) {
+            a->f1A = -MaxFallSpeed;
         }
     }
     if (a->y >= 0 && (u32)floor < (u32)a->y) {
@@ -3705,7 +3705,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     u32 d;
     Vehicle *fp;
 
-    if ((u16)flag == 0 && (s16)D_800D26FC > 0) {
+    if ((u16)flag == 0 && (s16)PlayerActionDelay > 0) {
         return 0;
     }
     e = RewindListCursor(VisibleObjectList);
@@ -3765,7 +3765,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
         a->f54 = 0;
         a->f56 = 0;
     }
-    InitPadPorts(D_8008FDB4);
+    InitPadPorts(PadPortInitTable);
     return res;
 }
 
@@ -3787,7 +3787,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
         return;
     }
     obj = (Vehicle *)held->request;
-    D_800D26FC = 5;
+    PlayerActionDelay = 5;
     if (pos == 0) {
         v.x = obj->x;
         v.y = obj->y;
@@ -4242,8 +4242,8 @@ int PlayerMainState(FileSlot *slot)
         s16 cell;
         MocapObj *an;
 
-        if ((s16)D_800D26FC > 0) {
-            D_800D26FC--;
+        if ((s16)PlayerActionDelay > 0) {
+            PlayerActionDelay--;
         }
         if ((s16)PickupDelay > 0) {
             PickupDelay--;
@@ -4258,7 +4258,7 @@ int PlayerMainState(FileSlot *slot)
                 EnemyObj *o = FindSpecialModelObject();
 
                 if (o != 0) {
-                    TurnObjectTowards((int)a, (s16)o->f52, D_800CFF00);
+                    TurnObjectTowards((int)a, (s16)o->f52, PlayerTurnRate);
                 }
             }
         }
@@ -4307,7 +4307,7 @@ int PlayerMainState(FileSlot *slot)
             a->mocap->f00 &= ~8;
             a->mocap->f00 &= ~0x80;
             a->f58 &= ~0x100000;
-            StartActorAnimationList(a->mocap, (const AnimStep *)D_800CF2E0);
+            StartActorAnimationList(a->mocap, (const AnimStep *)LandAnimationList);
             ClearPlayerFlagWord();
             a->f58 |= 0x40000;
         }
@@ -4358,7 +4358,7 @@ int PlayerMainState(FileSlot *slot)
         RunPlayerCommandQueue((Fsm *)slot, a, a);
         cell = a->cell;
         if (a->f58 & 0x8000) {
-            s16 v = (u16)a->f1A + 2 + D_800CFF24;
+            s16 v = (u16)a->f1A + 2 + GravityStep;
 
             a->f1A = v;
             if (v > 0x80) {
@@ -4440,8 +4440,8 @@ int PlayerInVehicle(FileSlot *slot)
             u32 oldf58;
             s16 cell;
 
-            if ((s16)D_800D26FC > 0) {
-                D_800D26FC--;
+            if ((s16)PlayerActionDelay > 0) {
+                PlayerActionDelay--;
             }
             if ((s16)PickupDelay > 0) {
                 PickupDelay--;
@@ -4977,7 +4977,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
                 StartActorAnimationAtSpeed(a->mocap, 0x26, 0x4000);
                 a->mocap->f00 |= 0x80;
             } else {
-                StartActorAnimationList(a->mocap, (const AnimStep *)D_800CF2E0);
+                StartActorAnimationList(a->mocap, (const AnimStep *)LandAnimationList);
                 a->mocap->f00 |= 0x80;
                 a->f58 |= 0x40000;
             }
@@ -5081,13 +5081,13 @@ void ClearPlayerFlag8000(void)
 
 // 0x8009AF68
 /* Lets the player `a` grab (TryGrabObject with the flag) unless it already carries, sets the carried object's word 0x124
- * from D_80069E82 << 12 and the scene state to 0x1B. */
+ * from LastVerticalSpeed << 12 and the scene state to 0x1B. */
 void PlayerGrabAction(Actor *a)
 {
     if (!(a->f58 & 4)) {
         TryGrabObject(a, a, CurrentScene[0], 1);
     }
-    PLAYER_VEHICLE(a)->f124 = D_80069E82 << 12;
+    PLAYER_VEHICLE(a)->f124 = LastVerticalSpeed << 12;
     CurrentScene[0]->progress = 0x1B;
 }
 

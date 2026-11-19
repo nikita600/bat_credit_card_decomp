@@ -128,7 +128,7 @@ void MainLoop(void)
         } else if (bit & STATES_LOAD) {
             LoadOverlayByIndex(0);
             if (state == 2) {
-                PlayStandardMovie(StandardMovieDesc, D_80069D86 == 0 ? 0x780 : 0);
+                PlayStandardMovie(StandardMovieDesc, CardStatusScreenDone == 0 ? 0x780 : 0);
                 LoadOverlayByIndex(0);
             }
             InitFrontEnd();

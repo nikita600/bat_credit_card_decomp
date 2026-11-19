@@ -1335,7 +1335,7 @@ s16 AttackAnim16State(EnemyObj *obj)
 
 // 0x800C456C
 /* Enemy state function "get hit": the first call sets bit 0x10 of word 0x58, takes the animation 0x19 (when EnemyAlertMode is 1,
- * with bit 0x200000) or 0x1A (with bit 0x80000), sets D_800D2110 and the bits 0x300 on the object, then turns it towards
+ * with bit 0x200000) or 0x1A (with bit 0x80000), sets EnemyHitPending and the bits 0x300 on the object, then turns it towards
  * halfword 0x50 and returns 0x1C; later calls return 0x1B (clearing bits 0x280000 of word 0x58 and byte 0x56) once bit 0x100
  * is set, else turn and return 0x1C. */
 int EnemyGetHitState(EnemyObj *obj)
@@ -1347,11 +1347,11 @@ int EnemyGetHitState(EnemyObj *obj)
         obj->f58 |= 0x10;
         if (EnemyAlertMode == 1) {
             obj->f5E = GetKindRecordHalfword(0x19, ((u8)data->f1A));
-            D_800D2110 = 1;
+            EnemyHitPending = 1;
             obj->f58 |= 0x200000;
         } else {
             obj->f5E = GetKindRecordHalfword(0x1A, ((u8)data->f1A));
-            D_800D2110 = 1;
+            EnemyHitPending = 1;
             obj->f58 |= 0x80000;
         }
         obj->f58 |= 0x300;
@@ -1650,7 +1650,7 @@ int EnemyAnim1FState(EnemyObj *obj)
 }
 
 // 0x800C4D40
-/* Enemy state function "get hit" (variant of EnemyGetHitState without D_800D2110): the first call sets bit 0x10 of word 0x58,
+/* Enemy state function "get hit" (variant of EnemyGetHitState without EnemyHitPending): the first call sets bit 0x10 of word 0x58,
  * takes the animation 0x1A (EnemyAlertMode is 1) or 0x19 and sets bits 0x300; later calls clear bits 0x280000 and byte 0x56
  * and return 0x1B once bit 0x100 is set. Turns the object towards halfword 0x50, returns 0x1C while going on. */
 int EnemyGetHitStateVariant(EnemyObj *obj)
@@ -2003,7 +2003,7 @@ void LoadEnemyData(u32 level)
     u8 i;
     int size;
 
-    D_800D2110 = 0;
+    EnemyHitPending = 0;
     size = GetSubFileSize((u32)AssetTable, NmesChunkName);
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(EnemySourceName, 0x1CBF);
@@ -2103,7 +2103,7 @@ void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u
 
 // 0x800C5DE4
 /* Joins the border nodes of a path graph with the nodes of the neighbouring graphs: first clears the extra link (byte
- * 0xE) of all nodes; then, for each of the four sides whose bit is set in the cell's flags (D_80010002 of the map table,
+ * 0xE) of all nodes; then, for each of the four sides whose bit is set in the cell's flags (MapCellFlagsWords of the map table,
  * low 4 bits) and which has a graph in the neighbouring map cell (offsets in GraphNeighbourOffsets), every node on a border column /
  * row is offered to JoinNodeWithNeighbourGraph together with that graph. */
 void JoinBorderNodes(PathGraph *g)

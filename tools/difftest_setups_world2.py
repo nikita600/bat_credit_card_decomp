@@ -580,7 +580,7 @@ def fsm_special(ctx):
         ctx.args[1] = rng.choice([0, 1, 0x10000, 0x10001, rng.getrandbits(32)])
         ctx.args[2] = rng.choice([0, 1, 1, 0x10000, 0x10001, 2, rng.getrandbits(32)])
         ctx.args[3] = rng.choice([0x80037AE4, rng.getrandbits(32)])
-    ctx.w16(ctx.sym['D_80069E82'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['LastVerticalSpeed'], rng.getrandbits(16))
 
 
 def fsm_wander(ctx):
@@ -1053,7 +1053,7 @@ def swing_object(ctx):
     ctx.w8(ctx.sym['D_800D28B0'], rng.choice([0, 1, 2, 3, 4, 6, 8, 12, 24, 60, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['WaveAccum'], rng.choice([0, 0x90, 0x96, 0x97, -0x96 & 0xFFFF, -0x97 & 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['WaveStep'], rng.choice([0, 1, 5, 0x10, -5 & 0xFFFF, 0x96, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800D1A00'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ProjectileSpawnFlags'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
     slot = ctx.scratch(0x40)
     ctx.rets['SpawnProjectile'] = lambda m: 0 if m.rng.random() < 0.3 else slot

@@ -1,6 +1,6 @@
 module	address	kind	old_name	new_name	status	size	defined_in	refs	aliases	evidence	desc
 main	0x80010000	data	D_80010000	OverlayLoadArea	proposed		include/ovl1.h	49		guess; C comment: start of the overlay load area (original name unknown, original style)	
-main	0x80010002	data	D_80010002		unnamed		include/ovl2.h	3			
+main	0x80010002	data	D_80010002	MapCellFlagsWords	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x80010020	data	D_80010020		unnamed			1			
 main	0x8001544C	data	D_8001544C		unnamed			2			
 main	0x800155B4	data	D_800155B4	ViewerPadFlags	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -8,11 +8,11 @@ main	0x800155D0	data	D_800155D0	ViewerFlags	proposed			1		named from usage and c
 main	0x80015654	data	D_80015654	MinigamePadFlagsA	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80015670	data	D_80015670	MinigamePadFlagsB	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x8001568C	data	D_8001568C	BcMenuChoice	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80015784	data	D_80015784		unnamed			1			
+main	0x80015784	data	D_80015784	DriverMessageDone	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800157DC	data	D_800157DC	BcMenuAlt	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80015886	data	D_80015886		unnamed			3			
+main	0x80015886	data	D_80015886	ListScrollPhase	proposed			3		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x800158A4	data	D_800158A4	BatcompEntries	proposed			5		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800158A8	data	D_800158A8		unnamed			1			
+main	0x800158A8	data	D_800158A8	EntryListCount	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800158AA	data	D_800158AA	EntryListPosition	proposed			7		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x8001598C	data	D_8001598C	PadSlot0State	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl5	0x8001598E	data	D_8001598E	PadSlot1State	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -20,8 +20,8 @@ main	0x80015990	data	D_80015990	RecordImageTable	proposed			1		named from usage 
 main	0x800159A0	data	D_800159A0		unnamed			6			
 main	0x800159A8	data	D_800159A8	View3dSpinX	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800159AA	data	D_800159AA	View3dSpinY	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800159AC	data	D_800159AC		unnamed			1			
-main	0x800159B0	data	D_800159B0		unnamed			2			
+main	0x800159AC	data	D_800159AC	View3dSpinZ	proposed			1		guess; from usage in the code (original name unknown, original style)	
+main	0x800159B0	data	D_800159B0	MessageCopyMode	proposed			2		guess; from usage in the code (original name unknown, original style)	
 main	0x800159B2	data	D_800159B2	MessageRecordCount	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800159B8	data	D_800159B8	MessageRecords	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x8001661C	data	D_8001661C	MessageScanIndex	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -72,8 +72,8 @@ main	0x800234CC	data	D_800234CC	NeighbourCellOffsets	proposed			5		named from us
 main	0x800234D8	data	D_800234D8	TileGroupToTextureIndex	proposed			6		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800234E4	data	D_800234E4	HexDigits	proposed			5		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800234F4	data	D_800234F4	LevelTable	proposed			9		guess; C comment: start of the level and pointer to its data (original name unknown, original style)	
-main	0x800234FC	data	D_800234FC		unnamed			2			
-main	0x800234FE	data	D_800234FE		unnamed			2			
+main	0x800234FC	data	D_800234FC	FallbackStartCellX	proposed			2		guess; from usage in the code (original name unknown, original style)	
+main	0x800234FE	data	D_800234FE	FallbackStartCellZ	proposed			2		guess; from usage in the code (original name unknown, original style)	
 main	0x800236AC	data	D_800236AC	MapSourceName	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800236C0	data	D_800236C0	CellDebugFormat	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80023748	data	D_80023748	SlopePushStrengths	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -1349,7 +1349,7 @@ main	0x80062304	data	D_80062304	Overlay5Asset	proposed		include/ovl2.h	5		named 
 main	0x8006230C	data	D_8006230C		unnamed			1			
 main	0x8006232C	data	D_8006232C	ViewerAssetEntries	proposed		include/ovl5.h	7		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80062340	data	D_80062340	DeviceOpsAsset	proposed		include/ovl1.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x80062348	data	D_80062348		unnamed		include/ovl1.h	3			
+main	0x80062348	data	D_80062348	DeviceOpsOpen	proposed		include/ovl1.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x800625FC	data	D_800625FC	XaFileAsset	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800626EC	data	D_800626EC	MessageFileNames	proposed			10		guess; C comment: names indexed by the current message id (original name unknown, original style)	
 main	0x80062708	data	D_80062708	OverlayDescriptors	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -1373,10 +1373,10 @@ main	0x800629A6	data	D_800629A6	ReverbOption	proposed			3		named from usage and 
 main	0x800629A8	data	D_800629A8	XaChannelByAsset	proposed			4		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800629DC	data	D_800629DC	XaLevelTable	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800629F4	data	D_800629F4	StickDpadBits	proposed		include/ovl2.h	9		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800629F6	data	D_800629F6		unnamed			5			
+main	0x800629F6	data	D_800629F6	StickDpadDirty	proposed			5		guess; from usage in the code (original name unknown, original style)	
 main	0x800629F8	data	D_800629F8	StickDpadBits1	proposed			7		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800629FA	data	D_800629FA		unnamed			4			
-main	0x800629FC	data	D_800629FC		unnamed			2			
+main	0x800629FA	data	D_800629FA	PadPortsInitialised	proposed			4		guess; from usage in the code (original name unknown, original style)	
+main	0x800629FC	data	D_800629FC	PadLayoutTable	proposed			2		guess; from usage in the code (original name unknown, original style)	
 main	0x80062A20	data	D_80062A20	ReverbPresets	proposed			6		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80062AC8	data	D_80062AC8	PitchTable	proposed			8		guess; C comment: pitch table, 0x3C entries (original name unknown, original style)	
 main	0x80062B40	data	D_80062B40	TransitionArg0	proposed		include/game.h	4		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -1446,7 +1446,7 @@ main	0x80067ECC	data	K_cor_tbl	K_cor_tbl	confirmed			0		PsyQ SDK name (LIB symbo
 main	0x80067F0C	data	SQRT	SQRT	confirmed			0		PsyQ SDK name (LIB symbol), must stay	
 main	0x8006853C	data	ratan_tbl	ratan_tbl	confirmed			0		PsyQ SDK name (LIB symbol), must stay	
 main	0x80069C9D	data	D_80069C9D	CharClassTable	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x80069D58	data	D_80069D58		unnamed			2			
+main	0x80069D58	data	D_80069D58	GpAnchor	proposed			2		guess; from usage in the code (original name unknown, original style)	
 main	0x80069D5C	data	D_80069D5C	ModelIndexLists	proposed		include/game.h	8		guess; C comment: 9 * 0x800 bytes of model index lists (original name unknown, original style)	
 main	0x80069D76	data	D_80069D76	FollowGlobalMotion	proposed		include/game.h	6		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069D78	data	D_80069D78	DefaultSpriteColour	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -1454,9 +1454,9 @@ main	0x80069D7C	data	Core_Flags	GameFlags	proposed		include/ovl5.h	61	D_80069D7C
 main	0x80069D80	data	D_80069D80	StartScreenToggleCounter	proposed		include/ovl1.h	5		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069D82	data	D_80069D82	OptionsChangedBits	proposed		include/ovl1.h	20		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069D84	data	D_80069D84	PendingSelection	proposed		include/ovl1.h	6		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x80069D86	data	D_80069D86		unnamed		include/game.h	9			
-main	0x80069D88	data	D_80069D88		unnamed		include/ovl1.h	6			
-main	0x80069D8A	data	D_80069D8A		unnamed		include/ovl2.h	8			
+main	0x80069D86	data	D_80069D86	CardStatusScreenDone	proposed		include/game.h	9		guess; from usage in the code (original name unknown, original style)	
+main	0x80069D88	data	D_80069D88	OptionsMenuBuilt	proposed		include/ovl1.h	6		guess; from usage in the code (original name unknown, original style)	
+main	0x80069D8A	data	D_80069D8A	PadRecordActive	proposed		include/ovl2.h	8		guess; from usage in the code (original name unknown, original style)	
 main	0x80069D8C	data	D_80069D8C	SceneIndex	proposed		include/ovl2.h	8		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069D94	data	D_80069D94	MessageShowCounts	proposed		include/game.h	5		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069D9C	data	D_80069D9C	MessageFramesLeft	proposed		include/game.h	12		guess; C comment: frames left to show the current message (original name unknown, original style)	
@@ -1473,13 +1473,13 @@ main	0x80069E18	data	D_80069E18	LevelDataBase	proposed		include/ovl2.h	17		guess
 main	0x80069E1C	data	D_80069E1C	LoadedMapId	proposed			4		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069E1E	data	D_80069E1E	MarkedBitIndex	proposed			5		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069E20	data	D_80069E20	MarkedModelGeneration	proposed			5		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80069E22	data	D_80069E22		unnamed		include/ovl2.h	3			
+main	0x80069E22	data	D_80069E22	LevelLoadedFlag	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x80069E64	data	D_80069E64	MapSubFileNameA	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069E6C	data	D_80069E6C	MapSubFileNameB	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069E7E	data	D_80069E7E	WaveAccum	proposed			8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069E80	data	D_80069E80	WaveStep	proposed			5		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80069E82	data	D_80069E82		unnamed		include/ovl2.h	6			
-main	0x80069E84	data	D_80069E84		unnamed			4			
+main	0x80069E82	data	D_80069E82	LastVerticalSpeed	proposed		include/ovl2.h	6		guess; from usage in the code (original name unknown, original style)	
+main	0x80069E84	data	D_80069E84	EffectModeValue	proposed			4		guess; from usage in the code (original name unknown, original style)	
 main	0x80069E88	data	D_80069E88	DebugObjectUnit	proposed			6		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069E8C	data	D_80069E8C	DamageName	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069E94	data	D_80069E94	CameraName	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -1489,7 +1489,7 @@ main	0x80069EB8	data	D_80069EB8	ModelSelectorB	proposed			2		named from usage an
 main	0x80069EC0	data	D_80069EC0	ColourScale	proposed			10		guess; C comment: packed (value >> 1) + 0x60 (original name unknown, original style)	
 main	0x80069EFC	data	D_80069EFC	TpgFormat	proposed		include/game.h	2		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x80069F04	data	D_80069F04	DefaultTexturePageName	proposed		include/game.h	2		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x80069F08	data	D_80069F08		unnamed		include/game.h	3			
+main	0x80069F08	data	D_80069F08	DefaultTexturePageNameLast	proposed		include/game.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x80069F0C	data	D_80069F0C	FontWindowSwitchEnabled	proposed		include/ovl1.h	13		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069F10	data	Menus_Depth	MenuDepth	proposed			11		guess from behaviour (original name unknown), original style	
 main	0x80069F14	data	Menus_Current	CurrentMenu	proposed			17		guess from behaviour (original name unknown), original style	
@@ -1519,7 +1519,7 @@ main	0x80069F8C	data	Debug_FmtMessage	DebugMessageFormat	proposed			3		guess fro
 main	0x80069F90	data	Debug_FmtFileLine	DebugFileLineFormat	proposed			9		guess from behaviour (original name unknown), original style	
 main	0x80069F94	data	D_80069F94	ConsoleWriteLine	proposed			14		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069F96	data	D_80069F96	ConsoleFlushCount	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80069F98	data	D_80069F98		unnamed			3			
+main	0x80069F98	data	D_80069F98	DebugNullChar	proposed			3		guess; from usage in the code (original name unknown, original style)	
 main	0x80069F9C	data	D_80069F9C	NewlineText	proposed			3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069FA0	data	D_80069FA0	EmptyCellText	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069FA4	data	D_80069FA4	OwnerCellFormat	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -1537,7 +1537,7 @@ main	0x80069FD8	data	D_80069FD8	MemoryMinSize	proposed			6		named from usage and
 main	0x80069FDC	data	D_80069FDC	MemoryMaxSize	proposed			6		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069FE0	data	D_80069FE0	MemoryExcludedSize	proposed			6		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069FE4	data	D_80069FE4	MemoryDebugFlags	proposed			12		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80069FE8	data	D_80069FE8		unnamed			3			
+main	0x80069FE8	data	D_80069FE8	HeapDumpNewline	proposed			3		guess; from usage in the code (original name unknown, original style)	
 main	0x80069FEC	data	D_80069FEC	CdLoadSector	proposed			5		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069FF0	data	D_80069FF0	CdLoadEntry	proposed			3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80069FFC	data	D_80069FFC	LoadMessageFormat	proposed		include/game.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -1661,7 +1661,7 @@ main	0x80071EA8	data	D_80071EA8	HintTriangleLabel	proposed		include/ovl2.h	4		na
 main	0x80071EAC	data	D_80071EAC	HintCircleLabel	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80071EB0	data	D_80071EB0	HintSquareLabel	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80071EB4	data	D_80071EB4	HintCrossLabel	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x80071F18	data	D_80071F18		unnamed		include/ovl1.h	3			
+main	0x80071F18	data	D_80071F18	OptionsItemText	proposed		include/ovl1.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x80071F5C	data	D_80071F5C	OptionsHintText	proposed		include/ovl1.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80071F60	data	D_80071F60	OptionsPageTitleText	proposed		include/ovl1.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x80071F64	data	D_80071F64	CardMessageLine1	proposed		include/ovl1.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -1896,13 +1896,13 @@ main	0x800966EA	data	D_800966EA	MenuTextColourB	proposed			1		named from usage a
 main	0x800966EC	data	D_800966EC	MenuSelTextColourR	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800966ED	data	D_800966ED	MenuSelTextColourG	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800966EE	data	D_800966EE	MenuSelTextColourB	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x800966F0	data	D_800966F0		unnamed			1			
-main	0x800966F2	data	D_800966F2		unnamed			2			
+main	0x800966F0	data	D_800966F0	CarouselYOffset	proposed			1		guess; from usage in the code (original name unknown, original style)	
+main	0x800966F2	data	D_800966F2	CarouselSpinAngle	proposed			2		guess; from usage in the code (original name unknown, original style)	
 ovl1	0x800966F4	data	D_800966F4	CarouselPosition	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800966F6	data	D_800966F6		unnamed			1			
+main	0x800966F6	data	D_800966F6	CarouselSlidePos	proposed			1		guess; from usage in the code (original name unknown, original style)	
 ovl1	0x800966F8	data	D_800966F8	CardReadResult0	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl1	0x800966FC	data	D_800966FC	CardReadResult1	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x80096700	data	D_80096700		unnamed			1			
+main	0x80096700	data	D_80096700	CardStatusInitPending	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800968B0	data	D_800968B0	StandardMovieDesc	proposed		include/game.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x8009693C	data	D_8009693C		unnamed			2			
 main	0x80096940	data	D_80096940	PlasmaNoiseScale	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -1912,7 +1912,7 @@ main	0x80096948	data	D_80096948		unnamed			2
 main	0x8009694A	data	D_8009694A		unnamed			2			
 ovl1	0x80096950	data	D_80096950	FrontendHeapMark	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl1	0x80096958	data	D_80096958	ScrollBarPosition	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x8009695C	data	D_8009695C		unnamed			1			
+main	0x8009695C	data	D_8009695C	CardSlotCooldown	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x8009695E	data	D_8009695E		unnamed			1			
 main	0x80096968	data	D_80096968		unnamed			4			
 ovl1	0x80096988	data	D_80096988	BackdropPrimA	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -1950,12 +1950,11 @@ main	0x800974C0	data	D_800974C0		unnamed			2
 ovl1	0x800974C2	data	D_800974C2	FrontendModelGeneration	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800974C8	data	D_800974C8		unnamed			2			
 main	0x80097ED8	data	D_80097ED8		unnamed			2			
-main	0x8009B978	data	D_8009B978		unnamed			2			
 main	0x800A80DA	data	D_800A80DA	AnimatedPaletteX	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800A80DC	data	D_800A80DC	AnimatedPaletteY	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800A80F0	data	D_800A80F0		unnamed			2			
 main	0x800CF0A2	data	D_800CF0A2		unnamed			1			
-main	0x800CF0A8	data	D_800CF0A8		unnamed			1			
+main	0x800CF0A8	data	D_800CF0A8	HitSoundKindMasks	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800CF2E8	data	D_800CF2E8		unnamed			3			
 main	0x800CF2EA	data	D_800CF2EA		unnamed			2			
 main	0x800CF2EC	data	D_800CF2EC		unnamed			1			
@@ -1966,12 +1965,12 @@ main	0x800CFEF4	data	D_800CFEF4	TurnSpeedStep	proposed			1		named from usage and
 main	0x800CFEFC	data	D_800CFEFC	TurnLimit	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF04	data	D_800CFF04	StickMoveScaleX	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800CFF08	data	D_800CFF08	StickMoveScaleY	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800CFF28	data	D_800CFF28		unnamed			1			
-main	0x800CFF38	data	D_800CFF38		unnamed			2			
-main	0x800CFF3C	data	D_800CFF3C		unnamed			1			
+main	0x800CFF28	data	D_800CFF28	JumpPower	proposed			1		guess; from usage in the code (original name unknown, original style)	
+main	0x800CFF38	data	D_800CFF38	LedgeFallThreshold	proposed			2		guess; from usage in the code (original name unknown, original style)	
+main	0x800CFF3C	data	D_800CFF3C	JumpAnimSpeed	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800CFF40	data	D_800CFF40	CameraModeTimer	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x800CFF74	data	D_800CFF74		unnamed			2			
-main	0x800CFF78	data	D_800CFF78		unnamed			1			
+main	0x800CFF74	data	D_800CFF74	LastTickPhase	proposed			2		guess; from usage in the code (original name unknown, original style)	
+main	0x800CFF78	data	D_800CFF78	LedgeStepLimit	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800CFF7C	data	D_800CFF7C	ParticleSequenceCounter	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800CFF7E	data	D_800CFF7E	ParticleSpawnDelay	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800CFFE6	data	D_800CFFE6	DeathSequenceFlag	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -1992,7 +1991,7 @@ main	0x800D1292	data	D_800D1292	DebugMenuCursor	proposed			1		named from usage a
 ovl2	0x800D1294	data	D_800D1294	DebugPageEnabled	proposed			5		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D12DC	data	D_800D12DC		unnamed			3			
 main	0x800D12E0	data	D_800D12E0		unnamed			2			
-main	0x800D12E8	data	D_800D12E8		unnamed			1			
+main	0x800D12E8	data	D_800D12E8	ObjectFlickerRow	proposed			1		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D12EC	data	D_800D12EC	CurrentVehicleMode	proposed			4		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D12F0	data	D_800D12F0		unnamed			1			
 main	0x800D12F4	data	D_800D12F4		unnamed			1			
@@ -2001,7 +2000,7 @@ main	0x800D12FC	data	D_800D12FC		unnamed			2
 main	0x800D1300	data	D_800D1300	CellDirectionCodes	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D1320	data	D_800D1320	VehicleSpawnRows	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D15D8	data	D_800D15D8	EnemyDistanceTable	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x800D1A00	data	D_800D1A00		unnamed			5			
+main	0x800D1A00	data	D_800D1A00	ProjectileSpawnFlags	proposed			5		guess; from usage in the code (original name unknown, original style)	
 main	0x800D1B94	data	D_800D1B94		unnamed			1			
 main	0x800D1B96	data	D_800D1B96	EventKind0Index	proposed			3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800D1B97	data	D_800D1B97	EventOrderCursor	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -2012,8 +2011,8 @@ main	0x800D1BA0	data	D_800D1BA0	EventShuffleFlags	proposed			2		named from usage
 main	0x800D1BA4	data	D_800D1BA4		unnamed		include/ovl5.h	49			
 main	0x800D1BA8	data	D_800D1BA8	RememberedBatcompId	proposed		include/ovl5.h	8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D1BAC	data	D_800D1BAC	HintRecords	proposed		include/ovl5.h	16		named from usage and comments in the C code (2026-11-18 data pass)	
-main	0x800D1BFA	data	D_800D1BFA		unnamed		include/ovl5.h	3			
-main	0x800D1BFC	data	D_800D1BFC		unnamed		include/ovl5.h	3			
+main	0x800D1BFA	data	D_800D1BFA	PanelOriginX	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
+main	0x800D1BFC	data	D_800D1BFC	PanelOriginY	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x800D1C20	data	D_800D1C20	ButtonCodeLeftB	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800D1C22	data	D_800D1C22	ButtonCodeCursorB	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 main	0x800D1C56	data	D_800D1C56	ButtonCodeLeftA	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -2025,8 +2024,8 @@ main	0x800D1DE6	data	D_800D1DE6		unnamed			1
 ovl2	0x800D1F70	data	D_800D1F70	DefaultEnemyValues	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D1FB8	data	D_800D1FB8	MapObjectKindRecords	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D2108	data	D_800D2108		unnamed			2			
-main	0x800D210C	data	D_800D210C		unnamed			2			
-main	0x800D2110	data	D_800D2110		unnamed			1			
+main	0x800D210C	data	D_800D210C	EncounterPointer	proposed			2		guess; from usage in the code (original name unknown, original style)	
+main	0x800D2110	data	D_800D2110	EnemyHitPending	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800D2114	data	D_800D2114		unnamed			9			
 ovl2	0x800D2118	data	D_800D2118	GraphNeighbourOffsets	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D2122	data	D_800D2122	EncounterCount	proposed			2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -2035,14 +2034,14 @@ ovl2	0x800D26A0	data	D_800D26A0	MoveStepX	proposed			3		named from usage and com
 ovl2	0x800D26A4	data	D_800D26A4	MoveStepY	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D26A8	data	D_800D26A8	MoveStepZ	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D26B0	data	D_800D26B0	LevelTickCounter	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
-main	0x800D26B1	data	D_800D26B1		unnamed			1			
+main	0x800D26B1	data	D_800D26B1	LevelTickPhase	proposed			1		guess; from usage in the code (original name unknown, original style)	
 main	0x800D26B2	data	D_800D26B2	EnergyTickCounter	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D26B4	data	D_800D26B4	DeathSequenceState	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D26C0	data	D_800D26C0		unnamed			3			
 ovl2	0x800D26E0	data	D_800D26E0	ComboInput	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D26F4	data	D_800D26F4		unnamed			2			
 main	0x800D26F8	data	D_800D26F8	CurrentScene	proposed		include/game.h	139		guess; pointer to the scene object used by the main loop (original name unknown, original style)	
-main	0x800D26FC	data	D_800D26FC		unnamed			3			
+main	0x800D26FC	data	D_800D26FC	PlayerActionDelay	proposed			3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D2700	data	D_800D2700	ComboHistory	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D275E	data	D_800D275E	PanelSlidePhase	proposed			2		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D28A0	data	D_800D28A0	GlobalByteTable	proposed		include/ovl2.h	18		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -2101,9 +2100,9 @@ ovl2	0x800D3DB8	data	D_800D3DB8	SpinAngle0	proposed		include/ovl5.h	11		named fr
 ovl2	0x800D3DBA	data	D_800D3DBA	SpinAngle1	proposed		include/ovl5.h	7		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D3DBC	data	D_800D3DBC	SpinAngle2	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-18 data pass)	
 main	0x800D3DC0	data	D_800D3DC0		unnamed			1			
-main	0x800D3DC8	data	D_800D3DC8		unnamed		include/ovl5.h	3			
-main	0x800D3DCC	data	D_800D3DCC		unnamed		include/ovl5.h	3			
-main	0x800D3DD0	data	D_800D3DD0		unnamed		include/ovl5.h	3			
+main	0x800D3DC8	data	D_800D3DC8	Ovl5HookSlot2	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
+main	0x800D3DCC	data	D_800D3DCC	Ovl5HookSlot3	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
+main	0x800D3DD0	data	D_800D3DD0	Ovl5HookSlot4	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
 main	0x800D3DD8	data	D_800D3DD8	EnemyRandomPart	proposed			1		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D3DE4	data	D_800D3DE4	EnemyAlertMode	proposed			1		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D3DE5	data	D_800D3DE5	GraphMarkByte	proposed			3		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -2248,7 +2247,7 @@ ovl1	0x80096456	data	D_80096456	ScreenState	proposed		include/ovl1.h	29		guess; 
 ovl1	0x80096458	data	D_80096458	EnabledItemCount	proposed		include/ovl1.h	24		guess; C comment: number of entries of the item order table (original name unknown, original style)	
 ovl1	0x80096460	data	D_80096460	CarouselDirection	proposed		include/ovl1.h	20		guess; C comment: 1 = right, 2 = left (original name unknown, original style)	
 ovl1	0x80096464	data	D_80096464	PaletteCacheRows	proposed		include/ovl1.h	8		guess; C comment: rows used in the palette cache (original name unknown, original style)	
-ovl1	0x80096468	data	D_80096468		unnamed		include/ovl1.h	3			
+ovl1	0x80096468	data	D_80096468	OrbitSpriteDataA	proposed		include/ovl1.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl1	0x80096470	data	D_80096470	LetterWidths	proposed		include/ovl1.h	4		guess; C comment: width of each letter model (original name unknown, original style)	
 ovl1	0x80096570	data	D_80096570	OptionConfirmText	proposed		include/ovl1.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x80096574	data	D_80096574	CurrentScreen	proposed		include/ovl1.h	14		guess; screen id, 0xE = exit (original name unknown, original style)	
@@ -2270,7 +2269,7 @@ ovl1	0x80096694	data	D_80096694	TexSetRecords1	proposed		include/ovl1.h	3		named
 ovl1	0x800966B4	data	D_800966B4	OrbitAnglesA	proposed		include/ovl1.h	7		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x800966B6	data	D_800966B6		unnamed		include/ovl1.h	1			
 ovl1	0x800966B8	data	D_800966B8	OrbitAnglesB	proposed		include/ovl1.h	7		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl1	0x800966BC	data	D_800966BC		unnamed		include/ovl1.h	3			
+ovl1	0x800966BC	data	D_800966BC	OrbitSpriteDataB	proposed		include/ovl1.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl1	0x800966C8	data	D_800966C8	DebugCursorX	proposed		include/ovl1.h	10		guess; debug cursor position (original name unknown, original style)	
 ovl1	0x800966CA	data	D_800966CA	DebugCursorY	proposed		include/ovl1.h	10		guess; debug cursor position (original name unknown, original style)	
 ovl1	0x800966CC	data	D_800966CC	DebugCursorEnabled	proposed		include/ovl1.h	6		guess; debug cursor on / off (original name unknown, original style)	
@@ -2286,10 +2285,10 @@ ovl1	0x800966EA	data	D_800966EA	MenuTextColourB	proposed		include/ovl1.h	2		name
 ovl1	0x800966EC	data	D_800966EC	MenuSelTextColourR	proposed		include/ovl1.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x800966ED	data	D_800966ED	MenuSelTextColourG	proposed		include/ovl1.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x800966EE	data	D_800966EE	MenuSelTextColourB	proposed		include/ovl1.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl1	0x800966F0	data	D_800966F0		unnamed		include/ovl1.h	2			
-ovl1	0x800966F2	data	D_800966F2		unnamed		include/ovl1.h	4			
-ovl1	0x800966F6	data	D_800966F6		unnamed		include/ovl1.h	10			
-ovl1	0x80096700	data	D_80096700		unnamed		include/ovl1.h	3			
+ovl1	0x800966F0	data	D_800966F0	CarouselYOffset	proposed		include/ovl1.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl1	0x800966F2	data	D_800966F2	CarouselSpinAngle	proposed		include/ovl1.h	4		guess; from usage in the code (original name unknown, original style)	
+ovl1	0x800966F6	data	D_800966F6	CarouselSlidePos	proposed		include/ovl1.h	10		guess; from usage in the code (original name unknown, original style)	
+ovl1	0x80096700	data	D_80096700	CardStatusInitPending	proposed		include/ovl1.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl1	0x80096704	data	D_80096704	CreditsLines	proposed		include/ovl1.h	3		guess; C comment: 0x6B credits lines (original name unknown, original style)	
 ovl1	0x800968D4	data	D_800968D4	TopMovieDesc	proposed		include/ovl1.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x8009691C	data	D_8009691C	LogoTextureRecords	proposed		include/ovl1.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -2299,7 +2298,7 @@ ovl1	0x80096944	data	D_80096944	PlasmaAverageEnabled	proposed		include/ovl1.h	3	
 ovl1	0x80096946	data	D_80096946	PlasmaEnabled	proposed		include/ovl1.h	11		guess; plasma enable flag (original name unknown, original style)	
 ovl1	0x80096948	data	D_80096948	PlasmaColourOffset	proposed		include/ovl1.h	5		guess; plasma colour offset (original name unknown, original style)	
 ovl1	0x8009694A	data	D_8009694A	PlasmaRoughness	proposed		include/ovl1.h	6		guess; plasma roughness (original name unknown, original style)	
-ovl1	0x8009695C	data	D_8009695C		unnamed		include/ovl1.h	13			
+ovl1	0x8009695C	data	D_8009695C	CardSlotCooldown	proposed		include/ovl1.h	13		guess; from usage in the code (original name unknown, original style)	
 ovl1	0x80096968	data	D_80096968	ItemOrder	proposed		include/ovl1.h	9		guess; item order table, 7 entries (original name unknown, original style)	
 ovl1	0x80096990	data	D_80096990	BackdropPrimPair	proposed		include/ovl1.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x80096BB0	data	D_80096BB0	LanguageTextBuffer	proposed		include/ovl1.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -2341,8 +2340,8 @@ ovl1	0x800A80E7	data	D_800A80E7	PlasmaCornerB	proposed		include/ovl1.h	11		named
 ovl1	0x800A80E8	data	D_800A80E8	PlasmaLastSize	proposed		include/ovl1.h	6		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl1	0x800A80EC	data	D_800A80EC	PlasmaMidValue	proposed		include/ovl1.h	11		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl1	0x800A80F0	data	D_800A80F0	AnimatedPalette	proposed		include/ovl1.h	10		guess; C comment: 256 colour palette being animated (original name unknown, original style)	
-ovl1	0x800A82F0	data	D_800A82F0		unnamed		include/ovl1.h	2			
-ovl1	0x800A82F2	data	D_800A82F2		unnamed		include/ovl1.h	2			
+ovl1	0x800A82F0	data	D_800A82F0	PlasmaRoughnessLast	proposed		include/ovl1.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl1	0x800A82F2	data	D_800A82F2	PlasmaRoughnessSource	proposed		include/ovl1.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x8008D03C	data	D_8008D03C	MoveActorName	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x8008D048	data	D_8008D048	MoveActorSimpleName	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x8008D058	data	D_8008D058	MoveActorSimpleNonRotNonCollideName	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -2428,7 +2427,7 @@ ovl2	0x8008F664	data	D_8008F664	EnemySourceName	proposed		include/ovl2.h	12		nam
 ovl2	0x8008F6CC	data	D_8008F6CC	IllegalDamageMoveFormat	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x8008F708	data	D_8008F708	CreateEnemyFromChunkName	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x8008F720	data	D_8008F720	NmesChunkName	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x8008FDB4	data	D_8008FDB4		unnamed		include/ovl2.h	2			
+ovl2	0x8008FDB4	data	D_8008FDB4	PadPortInitTable	proposed		include/ovl2.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x8008FEA4	func	func_8008FEA4	SaveFrameState	proposed		src/reimpl/ovl2/ovl2_text_8008FEA4.c	3		guess; from description (original name unknown, original style)	Saves the current frame state (func_8004F854) in D_800D2688.
 ovl2	0x8008FECC	func	func_8008FECC	EndFrameAndRestore	proposed		src/reimpl/ovl2/ovl2_text_8008FEA4.c	1		guess; from description (original name unknown, original style)	Frame teardown: the three SDK / core calls that finish a frame, then restores the state saved by func_8008FEA4.
 ovl2	0x8008FF0C	func	func_8008FF0C	TestMoveCollision	proposed		src/reimpl/ovl2/ovl2_text_8008FEA4.c	21		guess; from description (original name unknown, original style)	Collision test of a move (the heart of the actor movement): checks the new position out->f0C/f14 against the map block record `rec` of the block it lies in and, when `rec` is not NULL, against the obj
@@ -3352,13 +3351,13 @@ ovl2	0x800CE5FC	func	func_800CE5FC	CreateOrbitingSparks	proposed					named from 
 ovl2	0x800CE678	func	func_800CE678	EndOrbitingSparks	proposed					named from the C description of the ported function (2026-11-18 pass)	
 ovl2	0x800CE718	func	func_800CE718	PlayerGlowState	proposed					named from the C description of the ported function (2026-11-18 pass)	
 ovl2	0x800CE87C	func	func_800CE87C	CreatePlayerGlow	proposed					named from the C description of the ported function (2026-11-18 pass)	
-ovl2	0x800CF09C	data	D_800CF09C		unnamed		include/ovl2.h	4			
+ovl2	0x800CF09C	data	D_800CF09C	CurrentMoveOwner	proposed		include/ovl2.h	4		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800CF0A0	data	D_800CF0A0	PlayerWord	proposed		include/ovl2.h	5		guess; word stored by SetPlayerWord (original name unknown, original style)	
 ovl2	0x800CF0A2	data	D_800CF0A2	PlayerFlagWord	proposed		include/ovl2.h	7		guess; flag word of the player (original name unknown, original style)	
 ovl2	0x800CF0A4	data	D_800CF0A4	CameraPanOffsets	proposed		include/ovl2.h	28		guess; two halfword camera pan offsets (original name unknown, original style)	
-ovl2	0x800CF0A8	data	D_800CF0A8		unnamed		include/ovl2.h	2			
+ovl2	0x800CF0A8	data	D_800CF0A8	HitSoundKindMasks	proposed		include/ovl2.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800CF28C	data	D_800CF28C	ComboStepTables	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
-ovl2	0x800CF2E0	data	D_800CF2E0		unnamed		include/ovl2.h	3			
+ovl2	0x800CF2E0	data	D_800CF2E0	LandAnimationList	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800CF2E8	data	D_800CF2E8	ComboHistoryPosition	proposed		include/ovl2.h	9		guess; position in the ring of the last five combo moves (original name unknown, original style)	
 ovl2	0x800CF2EA	data	D_800CF2EA	ComboStepCounter	proposed		include/ovl2.h	11		guess; combo step counter (original name unknown, original style)	
 ovl2	0x800CF2EC	data	D_800CF2EC	ComboRepeatCounter	proposed		include/ovl2.h	16		guess; combo counter (original name unknown, original style)	
@@ -3375,23 +3374,23 @@ ovl2	0x800CFEF0	data	D_800CFEF0	TurnSpeedScale	proposed		include/ovl2.h	4		named
 ovl2	0x800CFEF4	data	D_800CFEF4	TurnSpeedStep	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFEF8	data	D_800CFEF8	TurnSpeed	proposed		include/ovl2.h	7		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800CFEFC	data	D_800CFEFC	TurnLimit	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x800CFF00	data	D_800CFF00		unnamed		include/ovl2.h	3			
+ovl2	0x800CFF00	data	D_800CFF00	PlayerTurnRate	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800CFF0C	data	D_800CFF0C	CameraPanStepX	proposed		include/ovl2.h	8		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800CFF10	data	D_800CFF10	CameraPanStepY	proposed		include/ovl2.h	8		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800CFF14	data	D_800CFF14	CameraClampXMax	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF18	data	D_800CFF18	CameraClampXMin	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF1C	data	D_800CFF1C	CameraClampYMax	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF20	data	D_800CFF20	CameraClampYMin	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x800CFF24	data	D_800CFF24		unnamed		include/ovl2.h	6			
-ovl2	0x800CFF28	data	D_800CFF28		unnamed		include/ovl2.h	3			
-ovl2	0x800CFF2C	data	D_800CFF2C		unnamed		include/ovl2.h	3			
-ovl2	0x800CFF30	data	D_800CFF30		unnamed		include/ovl2.h	6			
-ovl2	0x800CFF38	data	D_800CFF38		unnamed		include/ovl2.h	3			
-ovl2	0x800CFF3C	data	D_800CFF3C		unnamed		include/ovl2.h	3			
+ovl2	0x800CFF24	data	D_800CFF24	GravityStep	proposed		include/ovl2.h	6		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800CFF28	data	D_800CFF28	JumpPower	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800CFF2C	data	D_800CFF2C	MaxFallSpeed	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800CFF30	data	D_800CFF30	MaxFlightFallSpeed	proposed		include/ovl2.h	6		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800CFF38	data	D_800CFF38	LedgeFallThreshold	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800CFF3C	data	D_800CFF3C	JumpAnimSpeed	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800CFF40	data	D_800CFF40	CameraModeTimer	proposed		include/ovl2.h	8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF44	data	D_800CFF44	PlayerTexSetRecords5	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x800CFF74	data	D_800CFF74		unnamed		include/ovl2.h	4			
-ovl2	0x800CFF78	data	D_800CFF78		unnamed		include/ovl2.h	3			
+ovl2	0x800CFF74	data	D_800CFF74	LastTickPhase	proposed		include/ovl2.h	4		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800CFF78	data	D_800CFF78	LedgeStepLimit	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800CFF7C	data	D_800CFF7C	ParticleSequenceCounter	proposed		include/ovl2.h	7		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF7E	data	D_800CFF7E	ParticleSpawnDelay	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800CFF80	data	D_800CFF80	ExtraGadgetsBatman	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -3414,22 +3413,22 @@ ovl2	0x800D10A8	data	D_800D10A8	GameTexSetRecords7	proposed		include/ovl2.h	2		n
 ovl2	0x800D10C8	data	D_800D10C8	GameTexSetRecords6	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D10E8	data	D_800D10E8	GameTexSetRecords2	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D1108	data	D_800D1108	ProfileFrameIndex	proposed		include/ovl2.h	6		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x800D1110	data	D_800D1110		unnamed		include/ovl2.h	2			
+ovl2	0x800D1110	data	D_800D1110	CameraTargetParams	proposed		include/ovl2.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D1118	data	D_800D1118	MenuLineY	proposed		include/ovl2.h	7		guess; C comment: y of the line being drawn (original name unknown, original style)	
 ovl2	0x800D1220	data	D_800D1220	DebugMenuLines	proposed		include/ovl2.h	9		guess; C comment: lines of the debug menu, 4 entries (original name unknown, original style)	
 ovl2	0x800D1292	data	D_800D1292	DebugMenuCursor	proposed		include/ovl2.h	13		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x800D12D4	data	D_800D12D4		unnamed		include/ovl2.h	2			
+ovl2	0x800D12D4	data	D_800D12D4	DebugEffectModeCurrent	proposed		include/ovl2.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D12DC	data	D_800D12DC	NumberReaderCursor	proposed		include/ovl2.h	9		guess; C comment: cursor of the number reader (original name unknown, original style)	
 ovl2	0x800D12E0	data	D_800D12E0	RequestedCameraMode	proposed		include/ovl2.h	5		guess; C comment: the camera mode that the game asked for (original name unknown, original style)	
 ovl2	0x800D12E4	data	D_800D12E4	CurrentCameraBlock	proposed		include/ovl2.h	5		guess; C comment: the current camera block (original name unknown, original style)	
-ovl2	0x800D12E8	data	D_800D12E8		unnamed		include/ovl2.h	5			
+ovl2	0x800D12E8	data	D_800D12E8	ObjectFlickerRow	proposed		include/ovl2.h	5		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D12F0	data	D_800D12F0	SavedStartPositionX	proposed		include/ovl2.h	14		guess; saved start position (original name unknown, original style)	
 ovl2	0x800D12F4	data	D_800D12F4	SavedStartPositionY	proposed		include/ovl2.h	7		guess; saved start position (original name unknown, original style)	
 ovl2	0x800D12F8	data	D_800D12F8	SavedStartPositionZ	proposed		include/ovl2.h	8		guess; saved start position (original name unknown, original style)	
 ovl2	0x800D12FC	data	D_800D12FC	SavedStartYaw	proposed		include/ovl2.h	10		guess; saved start yaw (original name unknown, original style)	
 ovl2	0x800D1300	data	D_800D1300	CellDirectionCodes	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D134C	data	D_800D134C	UpDirection	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
-ovl2	0x800D15B8	data	D_800D15B8		unnamed		include/ovl2.h	2			
+ovl2	0x800D15B8	data	D_800D15B8	FocusActor	proposed		include/ovl2.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D15D8	data	D_800D15D8	EnemyDistanceTable	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D1B94	data	D_800D1B94	LastLoadedClueLevel	proposed		include/ovl2.h	6		guess; level of the last loaded clue data (original name unknown, original style)	
 ovl2	0x800D1B96	data	D_800D1B96	EventKind0Index	proposed		include/ovl2.h	6		named from usage and comments in the C code (2026-11-19 data pass 2)	
@@ -3444,8 +3443,8 @@ ovl2	0x800D1D18	data	D_800D1D18	PictureTextY	proposed		include/ovl2.h	2		named f
 ovl2	0x800D1D1E	data	D_800D1D1E	PictureMapRect	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D1DCC	data	D_800D1DCC	CursorMenu	proposed		include/ovl2.h	6		guess; C comment: a menu with a cursor (original name unknown, original style)	
 ovl2	0x800D2108	data	D_800D2108	EncounterSlot	proposed		include/ovl2.h	8		guess; slot stored by SetEncounterSlot (original name unknown, original style)	
-ovl2	0x800D210C	data	D_800D210C		unnamed		include/ovl2.h	3			
-ovl2	0x800D2110	data	D_800D2110		unnamed		include/ovl2.h	6			
+ovl2	0x800D210C	data	D_800D210C	EncounterPointer	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D2110	data	D_800D2110	EnemyHitPending	proposed		include/ovl2.h	6		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D2114	data	D_800D2114	EnemyRecordTable	proposed		include/ovl2.h	16		guess; C comment: table of 210 byte records (original name unknown, original style)	
 ovl2	0x800D2122	data	D_800D2122	EncounterCount	proposed		include/ovl2.h	8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D2136	data	D_800D2136	VisitedEntryCount	proposed		include/ovl2.h	2		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -3454,13 +3453,13 @@ ovl2	0x800D2690	data	D_800D2690	CachedBlockX	proposed		include/ovl2.h	4		named f
 ovl2	0x800D2694	data	D_800D2694	CachedBlockZ	proposed		include/ovl2.h	4		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D2698	data	D_800D2698	CachedObjectRecord	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D26B0	data	D_800D26B0	LevelTickCounter	proposed		include/ovl2.h	5		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl2	0x800D26B1	data	D_800D26B1		unnamed		include/ovl2.h	3			
+ovl2	0x800D26B1	data	D_800D26B1	LevelTickPhase	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D26B2	data	D_800D26B2	EnergyTickCounter	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D26B3	data	D_800D26B3	PlayerHurtTimer	proposed		include/ovl2.h	7		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D26B8	data	D_800D26B8	PlayerFilesBuffer	proposed		include/ovl2.h	8		guess; C comment: buffer for the player files (original name unknown, original style)	
 ovl2	0x800D26C0	data	D_800D26C0	PlayerSlots	proposed		include/ovl2.h	10		guess; C comment: player slots, 0 = free (original name unknown, original style)	
 ovl2	0x800D26F4	data	D_800D26F4	PickupDelay	proposed		include/ovl2.h	10		guess; C comment: pickup delay (original name unknown, original style)	
-ovl2	0x800D26FC	data	D_800D26FC		unnamed		include/ovl2.h	11			
+ovl2	0x800D26FC	data	D_800D26FC	PlayerActionDelay	proposed		include/ovl2.h	11		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D2710	data	D_800D2710	ComboStepList	proposed		include/ovl2.h	3		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl2	0x800D28B1	data	D_800D28B1		unnamed		include/ovl2.h	4			
 ovl2	0x800D28B8	data	D_800D28B8		unnamed		include/ovl2.h	2			
@@ -3481,9 +3480,9 @@ ovl2	0x800D2AB4	data	D_800D2AB4	ActorSlotList	proposed		include/ovl2.h	6		named 
 ovl2	0x800D2AB8	data	D_800D2AB8	HitTimerSlotList	proposed		include/ovl2.h	10		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl2	0x800D2ABC	data	D_800D2ABC	VisibleObjectList	proposed		include/ovl2.h	25		guess; list of objects tested for visibility and collisions (original name unknown, original style)	
 ovl2	0x800D2AC0	data	D_800D2AC0	StateSlotList	proposed		include/ovl2.h	6		named from usage and comments in the C code (2026-11-18 data pass)	
-ovl2	0x800D2AC8	data	D_800D2AC8		unnamed		include/ovl2.h	2			
-ovl2	0x800D2ACA	data	D_800D2ACA		unnamed		include/ovl2.h	3			
-ovl2	0x800D2ACC	data	D_800D2ACC		unnamed		include/ovl2.h	3			
+ovl2	0x800D2AC8	data	D_800D2AC8	DebugEffectModeSaved	proposed		include/ovl2.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D2ACA	data	D_800D2ACA	DebugMenuFlag	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D2ACC	data	D_800D2ACC	DebugMenuValue	proposed		include/ovl2.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl2	0x800D2AD8	data	D_800D2AD8	PlayerDistance	proposed		include/ovl2.h	14		guess; distance of the player to the scene actor (original name unknown, original style)	
 ovl2	0x800D2ADC	data	D_800D2ADC	PlayerAngle	proposed		include/ovl2.h	7		guess; angle of the player relative to the scene actor (original name unknown, original style)	
 ovl2	0x800D2ADE	data	D_800D2ADE	PlayerAngleDifference	proposed		include/ovl2.h	11		guess; angle difference of the player (original name unknown, original style)	
@@ -3610,38 +3609,38 @@ ovl5	0x80015370	func	func_80015370	LoadMenuDataFile	proposed		src/reimpl/ovl5/ov
 ovl5	0x8001544C	data	D_8001544C	ViewerDriverTable	proposed		include/ovl5.h	22		guess; C comment: function table of the viewer driver overlay (original name unknown, original style)	
 ovl5	0x80015450	data	D_80015450	BatcompIffHandlersA	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-18 data pass)	
 ovl5	0x80015460	data	D_80015460	BatcompIffHandlersB	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-18 data pass)	
-ovl5	0x80015528	data	D_80015528		unnamed		include/ovl5.h	2			
+ovl5	0x80015528	data	D_80015528	ViewerDefaultBuffer	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x800155B4	data	D_800155B4	ViewerPadFlags	proposed		include/ovl5.h	6		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x800155D0	data	D_800155D0	ViewerFlags	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x80015608	data	D_80015608	BcMenuTop	proposed		include/ovl5.h	9		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl5	0x8001560C	data	D_8001560C		unnamed		include/ovl5.h	2			
-ovl5	0x80015610	data	D_80015610		unnamed		include/ovl5.h	2			
+ovl5	0x8001560C	data	D_8001560C	ViewerBufferAddr	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl5	0x80015610	data	D_80015610	ViewerBufferMode	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x80015654	data	D_80015654	MinigamePadFlagsA	proposed		include/ovl5.h	8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x80015670	data	D_80015670	MinigamePadFlagsB	proposed		include/ovl5.h	8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x8001568C	data	D_8001568C	BcMenuChoice	proposed		include/ovl5.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x8001572C	data	D_8001572C	BcMenuResult	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl5	0x80015772	data	D_80015772		unnamed		include/ovl5.h	3			
-ovl5	0x80015784	data	D_80015784		unnamed		include/ovl5.h	6			
+ovl5	0x80015772	data	D_80015772	DriverMessageId	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
+ovl5	0x80015784	data	D_80015784	DriverMessageDone	proposed		include/ovl5.h	6		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x8001578C	data	D_8001578C	BcMenuMain	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x800157DC	data	D_800157DC	BcMenuAlt	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl5	0x80015874	data	D_80015874		unnamed		include/ovl5.h	2			
+ovl5	0x80015874	data	D_80015874	LastSelectedItemId	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x8001587C	data	D_8001587C	BcMenuEntryList	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl5	0x80015886	data	D_80015886		unnamed		include/ovl5.h	7			
+ovl5	0x80015886	data	D_80015886	ListScrollPhase	proposed		include/ovl5.h	7		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x800158A0	data	D_800158A0	EntryListMenu	proposed		include/ovl5.h	4		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl5	0x800158A8	data	D_800158A8		unnamed		include/ovl5.h	3			
+ovl5	0x800158A8	data	D_800158A8	EntryListCount	proposed		include/ovl5.h	3		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x800158AA	data	D_800158AA	EntryListPosition	proposed		include/ovl5.h	10		named from usage and comments in the C code (2026-11-19 data pass 2)	
-ovl5	0x800158BA	data	D_800158BA		unnamed		include/ovl5.h	2			
-ovl5	0x800158BC	data	D_800158BC		unnamed		include/ovl5.h	2			
-ovl5	0x800158C0	data	D_800158C0		unnamed		include/ovl5.h	2			
-ovl5	0x800158C2	data	D_800158C2		unnamed		include/ovl5.h	2			
+ovl5	0x800158BA	data	D_800158BA	ListOriginX	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl5	0x800158BC	data	D_800158BC	ListOriginY	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl5	0x800158C0	data	D_800158C0	ListScrollX	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl5	0x800158C2	data	D_800158C2	ListScrollY	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x800158C4	data	D_800158C4	EntryListMain	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x800158F4	data	D_800158F4	EntryListSub	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x80015954	data	D_80015954	EntryListAlt	proposed		include/ovl5.h	3		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x80015990	data	D_80015990	RecordImageTable	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x80015998	data	D_80015998	FlatQuadColour	proposed		include/ovl5.h	2		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x800159A0	data	D_800159A0	BatCompStateBlock	proposed		include/ovl5.h	6		guess; C comment: pointer to the big state of the bat computer (original name unknown, original style)	
-ovl5	0x800159AC	data	D_800159AC		unnamed		include/ovl5.h	2			
-ovl5	0x800159B0	data	D_800159B0		unnamed		include/ovl5.h	4			
+ovl5	0x800159AC	data	D_800159AC	View3dSpinZ	proposed		include/ovl5.h	2		guess; from usage in the code (original name unknown, original style)	
+ovl5	0x800159B0	data	D_800159B0	MessageCopyMode	proposed		include/ovl5.h	4		guess; from usage in the code (original name unknown, original style)	
 ovl5	0x800159B2	data	D_800159B2	MessageRecordCount	proposed		include/ovl5.h	8		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl5	0x8001661C	data	D_8001661C	MessageScanIndex	proposed		include/ovl5.h	5		named from usage and comments in the C code (2026-11-19 data pass 2)	
 ovl6	0x80017038	data	D_80017038	SaveloadSourceName	proposed		include/ovl6.h	7		named from usage and comments in the C code (2026-11-18 data pass)	
@@ -4073,3 +4072,9 @@ types		type	s8	s8	confirmed		include/types.h	93		PsyQ / basic type name, keep
 types		type	u16	u16	confirmed		include/types.h	2645		PsyQ / basic type name, keep	
 types		type	u32	u32	confirmed		include/types.h	2514		PsyQ / basic type name, keep	
 types		type	u8	u8	confirmed		include/types.h	2506		PsyQ / basic type name, keep	
+ovl2	0x800D05E8	data	D_800D05E8	GadgetMenuFlags	proposed			1		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D0662	data	D_800D0662	PanelSlideRange	proposed			1		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D2128	data	D_800D2128	HitReactionTable	proposed			1		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D2750	data	D_800D2750	PaneScrollStepY	proposed			1		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D287A	data	D_800D287A	MissionStartFlag	proposed			1		guess; from usage in the code (original name unknown, original style)	
+ovl2	0x800D5438	data	D_800D5438	ParticleActiveCount	proposed			1		guess; from usage in the code (original name unknown, original style)	

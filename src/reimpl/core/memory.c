@@ -20,7 +20,7 @@ extern u16 MemorySerial;
 
 extern MemBlk *HeapCursor;
 
-extern char TrappedMemorySizeFormat[], NoMemoryForBlockFormat[], HeapDumpSeparator[], HeapFreeBlockFormat[], HeapUsedBlockFormat[], D_80069FE8[];
+extern char TrappedMemorySizeFormat[], NoMemoryForBlockFormat[], HeapDumpSeparator[], HeapFreeBlockFormat[], HeapUsedBlockFormat[], HeapDumpNewline[];
 
 extern u32 CdLoadSector, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
@@ -262,11 +262,11 @@ void DumpHeap(void)
         col++;
         if (col >= 3) {
             col = 0;
-            printf(D_80069FE8);
+            printf(HeapDumpNewline);
         }
         blk = blk->next;
     } while (blk != &HeapSentinel);
-    printf(D_80069FE8);
+    printf(HeapDumpNewline);
 }
 
 /* Largest free / used block and the numbers of free / used blocks of the heap (bit 0 of the flags = free). */

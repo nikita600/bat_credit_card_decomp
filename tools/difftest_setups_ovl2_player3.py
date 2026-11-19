@@ -63,8 +63,8 @@ def jump_start(ctx):
     ctx.w32(a + 0x58, rng.choice([0, 0x800000, 0x800000, rng.getrandbits(32)]))
     ctx.w16(b + 0x12, rng.getrandbits(16))
     ctx.w8(d + 0x20, rng.choice([0, 1, 50, 100, 255]))
-    ctx.w32(ctx.sym['D_800CFF28'], rng.choice([0, 1, 7, 100, 1000, rng.getrandbits(12)]))
-    ctx.w32(ctx.sym['D_800CFF78'], rng.choice([0, 100, 400, 0x1000]))
+    ctx.w32(ctx.sym['JumpPower'], rng.choice([0, 1, 7, 100, 1000, rng.getrandbits(12)]))
+    ctx.w32(ctx.sym['LedgeStepLimit'], rng.choice([0, 100, 400, 0x1000]))
     tile = ctx.hscratch(0x10)
     ctx.rets['GetObjectRecordAtPos'] = lambda m, v=rng.choice([0, tile, tile]): v
     ctx.rets['GetObjectTableByteForMessage'] = lambda m, v=rng.choice([0x0A, 0x11, 0x20, 0x6A, 0x2A, 0x40, 0x41, 0x50, 0x70, 0x99, 0xB0, 0xEA, 0xFF, 0]): v
@@ -86,7 +86,7 @@ def landing(ctx):
     floor = (fl - rng.choice([0, 0x1FF, 0x200, 0x201, 0x10, -5, 0x7FFF, 0x8000])) & 0xFFFFFFFF
     ctx.rets['GetMessageTargetHeight'] = lambda m, v=floor: v
     ctx.rets['GetStickAxis'] = lambda m, v=rng.choice([0, 7, 0x1000]): v
-    ctx.w32(ctx.sym['D_800CFF3C'], rng.choice([0, 1, 3, 0x40]))
+    ctx.w32(ctx.sym['JumpAnimSpeed'], rng.choice([0, 1, 3, 0x40]))
     ctx.rets['GetPlayerFlagWord'] = lambda m: 0
     ctx.rets['GetMessageTargetHeight'] = lambda m, v=floor: v
     ctx.args[0], ctx.args[1], ctx.args[2] = a, b, rng.getrandbits(8)
@@ -122,7 +122,7 @@ def physics(ctx):
     ctx.rets['IsActorIdListed'] = lambda m, v=rng.choice([0, 0, 1]): v
     ctx.rets['StartActorAnimationAtSpeed'] = lambda m, v=rng.choice([0, 1]): v
     ctx.w16(ctx.sym['CameraModeTimer'], rng.choice([0, 1, 5]))
-    ctx.w16(ctx.sym['D_800D26FC'], 0)
+    ctx.w16(ctx.sym['PlayerActionDelay'], 0)
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0, 0xFFFF]))
     ctx.w16(ctx.sym['D_80082B66'], rng.choice([0, 0xFFFF, 0x10]))
     ctx.w8(ctx.sym['StickXByte'], rng.choice([0x80, 0xB0, 0xB1, 0xFF]))
@@ -207,7 +207,7 @@ def grab(ctx):
     ctx.rets['TestHalvedDistance'] = lambda m: 1
     ctx.rets['GetObjectVisibility'] = lambda m, v=rng.choice([0, 1, 2]): v
     ctx.rets['PlaceObjectOnSpawnPoint'] = lambda m: 0
-    ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 0, 1, 3]))
+    ctx.w16(ctx.sym['PlayerActionDelay'], rng.choice([0, 0, 1, 3]))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.args[0], ctx.args[1], ctx.args[2], ctx.args[3] = a, b, slot, rng.choice([0, 0, 1, 0x10001])
 
@@ -273,7 +273,7 @@ def main_state(ctx):
     ctx.w8(a + 0x89, rng.choice([0xFF, 0, 5]))
     ctx.w16(ctx.sym['DeathSequenceState'], rng.choice([0, 1, 2, 0x3C]))
     ctx.w16(ctx.sym['PickupDelay'], rng.choice([0, 1, -1, 5]))
-    ctx.w16(ctx.sym['D_800D26FC'], rng.choice([0, 1, -1, 5]))
+    ctx.w16(ctx.sym['PlayerActionDelay'], rng.choice([0, 1, -1, 5]))
     ctx.w16(ctx.sym['DeathSequenceFlag'], rng.choice([0, 1]))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))

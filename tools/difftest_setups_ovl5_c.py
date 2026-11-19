@@ -76,7 +76,7 @@ def record_fn(ctx):
     ctx.rets['LookupLevelPair'] = lambda m: m.rng.choice([0, 1, 0x10000])
     ctx.rets['ArmEvent'] = lambda m: 0
     ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800158A8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['EntryListCount'], rng.getrandbits(16))
 
 
 def two_ptr(ctx):
@@ -96,8 +96,8 @@ def two_ptr(ctx):
     ctx.args[1] = b
     ctx.rets['GetCursorStep'] = lambda m: m.rng.choice([0, 8, -8 & 0xFFFFFFFF, 0x7FFF, 0xFFFF8000, m.rng.getrandbits(16)])
     ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80015886'], rng.getrandbits(16))
-    for n in ('D_800D3DC8', 'D_800D3DCC', 'D_800D3DD0'):
+    ctx.w16(ctx.sym['ListScrollPhase'], rng.getrandbits(16))
+    for n in ('Ovl5HookSlot2', 'Ovl5HookSlot3', 'Ovl5HookSlot4'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
     ctx.w32(ctx.sym['BatcompEntries'], ctx.hscratch(200 * 0x1C + 8))
     ctx.rets['GetEventRecord'] = lambda m: 0 if m.rng.random() < 0.2 else b + 0x10

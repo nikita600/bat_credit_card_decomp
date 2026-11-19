@@ -502,7 +502,7 @@ void TextureHandler(void)
     size = GetSubFileSize((u32)file, (const u8 *)name);
     if (size == 0) {
         name[0] = *(u32 *)DefaultTexturePageName;
-        ((char *)name)[4] = D_80069F08;
+        ((char *)name)[4] = DefaultTexturePageNameLast;
         size = GetSubFileSize((u32)file, (const u8 *)name);
         if (size == 0) {
             return;

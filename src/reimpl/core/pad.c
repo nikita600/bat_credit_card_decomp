@@ -8,7 +8,7 @@
 
 extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
 
-extern u32 D_800629FC[];         /* indexed by a signed halfword */
+extern u32 PadLayoutTable[];         /* indexed by a signed halfword */
 
 extern u16 MinChannelVolume;           /* minimum volume of a positioned sound */
 
@@ -24,7 +24,7 @@ extern u32 PadRecordCapacities[];                 /* [0]: its capacity */
 
 extern u16 DefaultButtonMasks[];                 /* default button masks */
 
-extern u16 D_800629F6, StickDpadBits1, D_800629FA, D_80069D8A;
+extern u16 StickDpadDirty, StickDpadBits1, PadPortsInitialised, PadRecordActive;
 
 void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2);
 
@@ -41,7 +41,7 @@ extern u16 ButtonLayoutTable[];                 /* rows of 16 indices into Defau
 // 0x800433B0
 u32 GetPadLayoutEntry(int a)
 {
-    return D_800629FC[(s16)a];
+    return PadLayoutTable[(s16)a];
 }
 
 // 0x800433CC
@@ -127,7 +127,7 @@ void PollPadPorts(void)
         }
     }
     InitPadPorts(0);
-    D_800629FA = 1;
+    PadPortsInitialised = 1;
 }
 
 // 0x800436DC
@@ -191,7 +191,7 @@ void UpdatePadPort(s16 idx)
     u32 a2;
     PadRec *rec;
 
-    D_800629F6 = 1;
+    StickDpadDirty = 1;
     if (RawPadBuffers[34 * idx] == 0xFF) {
         p->missing = p->missing + 1;
         if (p->state == 3) {
@@ -234,7 +234,7 @@ void UpdatePadPort(s16 idx)
                 }
             }
         }
-        if (p->state == 3 && D_80069D8A != 0) {
+        if (p->state == 3 && PadRecordActive != 0) {
             if (a2 == 0xFFFF) {
                 rec = PadRecordBuffers[0];
                 if (p->repeat == 0) {
@@ -514,11 +514,11 @@ void ReadPadsAndRunScripts(void)
     u8 sx, sy;
     u16 bits;
 
-    if (D_800629FA == 0) {
+    if (PadPortsInitialised == 0) {
         return;
     }
     for (i = 0; i < 2; i++) {
-        if (i == 0 && D_800629F6 != 0) {
+        if (i == 0 && StickDpadDirty != 0) {
             sx = PadPorts[0].stick[0];
             sy = PadPorts[0].stick[1];
             bits = (sx < 0x50) << 2;
@@ -532,7 +532,7 @@ void ReadPadsAndRunScripts(void)
                 bits |= 2;
             }
             StickDpadBits = bits;
-            D_800629F6 = 0;
+            StickDpadDirty = 0;
         }
         if (ReadRawPadBuffer(i) != 0xFF && i == 0) {
             if (PadPorts[0].f8E != 0) {

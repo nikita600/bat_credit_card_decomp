@@ -166,7 +166,7 @@ def main_loop(ctx):
     state = ctx.sym['GameState']
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 1, 2]))
-    ctx.w16(ctx.sym['D_80069D86'], rng.choice([0, 0, 1, 0x100]))
+    ctx.w16(ctx.sym['CardStatusScreenDone'], rng.choice([0, 0, 1, 0x100]))
     ctx.rets['LoadScreenMessages'] = lambda m: 0 if m.rng.random() < 0.85 else m.rng.choice([1, 0xffffffff])
 
     def pick(m):

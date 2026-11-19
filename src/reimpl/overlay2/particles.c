@@ -228,11 +228,11 @@ void DecrementEffectCounter(void)
 }
 
 // 0x800B8F28
-/* Clears the counter EffectCounter and the word D_800D15B8. */
+/* Clears the counter EffectCounter and the word FocusActor. */
 void ResetEffectCounters(void)
 {
     ResetEffectCounter();
-    D_800D15B8 = 0;
+    FocusActor = 0;
 }
 
 // 0x800B8F50

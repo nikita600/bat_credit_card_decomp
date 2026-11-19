@@ -193,7 +193,7 @@ void ChangeLevel(int id)
     MergeFreeBlocks();
     ShowMemoryInfo();
     s0 = (u16)s1;
-    D_80069E22 = 0;
+    LevelLoadedFlag = 0;
     LoadScreenHandler3(scene, s0, CurrentSceneId);
     SetLoadingProgress(0x28);
     FillOverlayArea();
@@ -268,7 +268,7 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x64);
     ShowMemoryInfo();
     FinishLoadingScreen();
-    D_80069E22 = 1;
+    LevelLoadedFlag = 1;
     GameStateFlags[0] &= ~0x4000;
     StartLevelMusic((u16)s1);
 }
@@ -547,11 +547,11 @@ void RunGameFrame(void)
 }
 
 // 0x800A5AE4
-/* Returns 3; in state 0xC (GameState) also sets D_80069D8A to 1. */
+/* Returns 3; in state 0xC (GameState) also sets PadRecordActive to 1. */
 int ReturnThreeCallback(void)
 {
     if (GameState == 0xC) {
-        D_80069D8A = 1;
+        PadRecordActive = 1;
     }
     return 3;
 }
@@ -585,7 +585,7 @@ void GameMainLoop(void)
         file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
         if (LoadAsset(file) == 0) {
             StartPadReplay(0, (void *)file->buffer, file->size);
-            D_80069D8A = 1;
+            PadRecordActive = 1;
         }
     } else if (GameState == 0xD) {
         buf = AllocMemory(0x400);
@@ -728,7 +728,7 @@ void GameMainLoop(void)
             }
         } while ((u16)run != 0);
     }
-    D_80069D8A = 0;
+    PadRecordActive = 0;
     SceneIndex = (u8)(SceneIndex + 1) % 12;
     ShutdownScene();
     if (GameStateFlags[0] & 0x40) {
@@ -839,10 +839,10 @@ void SetLevelFromMenu(int a)
 }
 
 // 0x800A6610
-/* Stores `a` in D_800D2ACC and returns it. */
+/* Stores `a` in DebugMenuValue and returns it. */
 int StoreMenuValue(int a)
 {
-    D_800D2ACC = a;
+    DebugMenuValue = a;
     return a;
 }
 
@@ -931,8 +931,8 @@ void DrawDebugMenu(void)
  * enabled pages of DebugPageEnabled, 0x11 of them) and page 0 / 1 are drawn by DrawDebugMenuPage / DrawDebugMenu + DrawGameStateDebugLine. */
 void DebugPauseLoop(void)
 {
-    D_800D2AC8 = EffectModeBits[0] & 3;
-    D_800D12D4 = EffectModeBits[0] & 3;
+    DebugEffectModeSaved = EffectModeBits[0] & 3;
+    DebugEffectModeCurrent = EffectModeBits[0] & 3;
     for (;;) {
         VSync(0);
         EndFrame();
@@ -1001,10 +1001,10 @@ void EmptyPlayerFunc2(void)
 }
 
 // 0x800A6BD4
-/* Clears D_800D2ACA. */
+/* Clears DebugMenuFlag. */
 void ClearDebugFlag(void)
 {
-    D_800D2ACA = 0;
+    DebugMenuFlag = 0;
 }
 
 // 0x800A6BE4

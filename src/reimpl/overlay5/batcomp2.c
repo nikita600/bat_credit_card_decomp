@@ -163,7 +163,7 @@ void DrawCommandIconStrip(int sel)
 // 0x80010734
 void ResetMessageState(void)
 {
-    D_800159B0 = 0;
+    MessageCopyMode = 0;
     MessageRecordCount = 0;
     MessageScanIndex = 0;
     BC->f18 = 0;
@@ -252,7 +252,7 @@ void QueueMessage(u32 font, Rect *r, const char *src)
         return;
     }
     t0 = BC->text954;
-    if (D_800159B0 == 0) {
+    if (MessageCopyMode == 0) {
         while (*src != 0) {
             if (*src == '$' && src[1] == 't') {
                 int t, m, sec, n = 0;
@@ -443,7 +443,7 @@ void BuildEntryList(int target)
         }
         i++;
     } while ((s16)i < 200);
-    D_800158A8 = s3;
+    EntryListCount = s3;
     if ((u16)s4) {
         EntryListPosition = (u16)s5 << 8;
     }
@@ -459,16 +459,16 @@ void InitScreen(void)
     if (b == NULL) {
         CORE_FAIL(Batcomp2SourceName, 0x680);
     }
-    h1 = D_800D1BFA;
-    h2 = D_800D1BFC;
+    h1 = PanelOriginX;
+    h2 = PanelOriginY;
     EntryListMenu = 0;
     BatcompEntries = b;
-    D_800158A8 = 0;
+    EntryListCount = 0;
     EntryListPosition = 0;
-    D_800158C0 = 0;
-    D_800158C2 = 0;
-    D_800158BA = h1 + 8;
-    D_800158BC = h2 + 8;
+    ListScrollX = 0;
+    ListScrollY = 0;
+    ListOriginX = h1 + 8;
+    ListOriginY = h2 + 8;
     BuildEntryList(0);
     ResetEntryList((u32)EntryListMain);
 }
@@ -517,11 +517,11 @@ void OpenMenu(u32 a, u32 b)
     LeaveViewerPage((u32)a, (Menu *)&EntryListMenu);
     View3dSpinX = 0;
     View3dSpinY = 0;
-    D_800159AC = 0;
+    View3dSpinZ = 0;
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
-    D_80015886 = 0;
+    ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
     ResetMessageState();
     ClearLeftButtonCodes();
@@ -541,7 +541,7 @@ void OpenRecord(MenuItem *a, u32 b)
         if (kind == 6) {
             LoadScreenSubFile(e, rec->b08);
         }
-        D_80015874 = (u16)a->f14;
+        LastSelectedItemId = (u16)a->f14;
         PushMenu((int)a, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
@@ -552,7 +552,7 @@ void OpenRecord(MenuItem *a, u32 b)
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
-    D_80015886 = 0;
+    ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
 }
 
@@ -603,7 +603,7 @@ void UpdateStripScreen(Menu *a)
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
-    D_80015886 = 0;
+    ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
     if ((u16)IsScreenFxActive() == 0 && ((u16)a->f14 & 7) == 0) {
         u16 old0 = PadSlot0State;
@@ -889,7 +889,7 @@ void LeaveViewerPage(u32 unused, Menu *b)
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
-    D_80015886 = 0;
+    ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
     BC->f4DA = 0;
 }
@@ -903,14 +903,14 @@ void EnterViewerPage(u32 unused, Menu *b)
     b->f20 = 1;
     ResetEntryList((u32)EntryListSub);
     BC->f1E = 0;
-    D_800D3DC8 = 0;
-    D_800D3DCC = 0;
-    D_800D3DD0 = 0;
+    Ovl5HookSlot2 = 0;
+    Ovl5HookSlot3 = 0;
+    Ovl5HookSlot4 = 0;
     PlaySoundFlat(0x69);
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
-    D_80015886 = 0;
+    ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
     ClearLeftButtonCodes();
     ClearCursorMarkers();
@@ -928,7 +928,7 @@ void EnterStripPage(u32 unused, Menu *b)
     BC->f548 = 0;
     BC->f54A = 0;
     BC->f54C = 0;
-    D_80015886 = 0;
+    ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
     ResetMessageState();
 }
@@ -1745,8 +1745,8 @@ void InitBatComputer(u32 a0)
         ViewerFlags &= 0xFFFE;
     } else {
         BC->buf20 = NULL;
-        D_8001560C = (u32)D_80015528;
-        D_80015610 = 2;
+        ViewerBufferAddr = (u32)ViewerDefaultBuffer;
+        ViewerBufferMode = 2;
     }
     InitScreen();
     SetOnlyMenu((u32)BcMenuTop);
@@ -1851,7 +1851,7 @@ void UpdateBatComputer(void)
         BC->f1A = BC->f1B;
     }
     if (MessageRecordCount != 0) {
-        D_800159B0 = 1;
+        MessageCopyMode = 1;
         MessageScanIndex = 0;
     }
 }
@@ -1952,7 +1952,7 @@ void RunDriverAction(u32 a)
 }
 
 /* Per-frame handler of the confirm / choice page `page` (page->f20 = state: 1 = waiting for the first choice, 2 =
- * second choice, page->f22 = remembered record): draws the strip, finishes the choice (D_80015784 == 1 means it was
+ * second choice, page->f22 = remembered record): draws the strip, finishes the choice (DriverMessageDone == 1 means it was
  * taken), and every 32nd frame polls the two controller slots (driver slot 0x1C) and updates the pad state flags
  * MinigamePadFlagsA / MinigamePadFlagsB; with no controller it shows the message NoControllerText and returns to the main menu. */
 // 0x80014CE8
@@ -1966,7 +1966,7 @@ void ConfirmPageHandler(Menu *page)
     if (BC->f4DC == 0) {
         switch (page->f20) {
         case 1:
-            if (D_80015784 == 1) {
+            if (DriverMessageDone == 1) {
                 ShowDriverMessage(ViewerDriverTable->fn18((u16)BC->f4DE));
                 RunDriverAction(page->f22);
                 page->f20 = 0;
@@ -1976,7 +1976,7 @@ void ConfirmPageHandler(Menu *page)
             }
             break;
         case 2:
-            if (D_80015784 == 1) {
+            if (DriverMessageDone == 1) {
                 RunDriverAction(page->f22);
             }
             page->f20 = 0;
@@ -2033,8 +2033,8 @@ void ConfirmItemChosen(MenuItem *item, Menu *page)
         if ((u16)ViewerDriverTable->fn24((u16)item->f14) != 0) {
             page->f20 = 2;
             BC->f4DC = 1;
-            D_80015772 = 0x4A;
-            D_80015784 = 0;
+            DriverMessageId = 0x4A;
+            DriverMessageDone = 0;
             while (PadHeldState != 0xFFFF) {
                 VSync(0);
                 UpdatePadPorts();
@@ -2045,8 +2045,8 @@ void ConfirmItemChosen(MenuItem *item, Menu *page)
     } else {
         page->f20 = 1;
         BC->f4DC = 1;
-        D_80015772 = 0x4B;
-        D_80015784 = 0;
+        DriverMessageId = 0x4B;
+        DriverMessageDone = 0;
         while (PadHeldState != 0xFFFF) {
             VSync(0);
             UpdatePadPorts();

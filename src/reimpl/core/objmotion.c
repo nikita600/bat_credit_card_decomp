@@ -10,7 +10,7 @@
 #include "core/objreact.h"
 #include "core/unpack.h"
 
-extern u16 D_80069E84;
+extern u16 EffectModeValue;
 
 void PlayEffectSound14(void);
 
@@ -32,7 +32,7 @@ extern u32 SteeringInputMask[];
 
 extern u32 MarkedBitSet[];
 
-extern u16 D_80069E82;
+extern u16 LastVerticalSpeed;
 
 extern u32 GameSlotList[], ActorSlotList[];
 
@@ -43,7 +43,7 @@ extern u32 GameSlotList[];
 
 extern u16 ShotIntervalTable[];
 
-extern u16 D_800D1A00[];
+extern u16 ProjectileSpawnFlags[];
 
 extern u16 WaveAccum, WaveStep;
 
@@ -118,10 +118,10 @@ int SwingingObjectState(Fsm *f)
             vec[0] = obj->x + ((half * SineTable[obj->f12 & 0xFFF]) >> 12);
             vec[2] = obj->z + ((half * SineTable[((s16)obj->f12 + 0x400) & 0xFFF]) >> 12);
             vec[1] = obj->y + 0x200;
-            saved = D_800D1A00[0];
-            D_800D1A00[0] = saved | 8;
+            saved = ProjectileSpawnFlags[0];
+            ProjectileSpawnFlags[0] = saved | 8;
             spawned = SpawnProjectile(obj, 0, vec, 0x1D);
-            D_800D1A00[0] = saved;
+            ProjectileSpawnFlags[0] = saved;
             if (spawned != NULL) {
                 InsertSlotAtFront((void *)GameSlotList[0], spawned);
                 PlaySoundAtPosition(&obj->x, 0x54);
@@ -737,13 +737,13 @@ int IsEffectEnabledByMode(void)
 // 0x800376C4
 void SetEffectMode(int a)
 {
-    D_80069E84 = a;
+    EffectModeValue = a;
 }
 
 // 0x800376D0
 u16 GetEffectMode(void)
 {
-    return D_80069E84;
+    return EffectModeValue;
 }
 
 /* Main state function of the player's special moves (state 0xF starts, 0x11 runs, 0x12 waits for the end):
@@ -831,7 +831,7 @@ run:
     } else if ((s16)*h1C < -limit) {
         *h1C = -limit;
     }
-    D_80069E82 = *h1C;
+    LastVerticalSpeed = *h1C;
     MoveActorWithoutCollision(f, obj, obj, out);
     if ((u16)IsEffectEnabledByMode() == 1) {
         UpdateHelperObject();

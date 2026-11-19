@@ -42,7 +42,7 @@ def _pa(ctx, with_obj=False):
 
 
 def status(ctx):
-    """UpdatePlayerStatus(actor, fsm, p): the level counter ClockSeconds against its old value D_800CFF74, tick counters at their edges."""
+    """UpdatePlayerStatus(actor, fsm, p): the level counter ClockSeconds against its old value LastTickPhase, tick counters at their edges."""
     rng = ctx.rng
     a, d, anim = _pa(ctx, with_obj=rng.random() < 0.6)
     ctx.w32(a + 0x58, rng.choice([0, 2, 4, 0x18, 0x10000000, 0x200000, 0x2020, 0x20, 0x2000, 0x1C, rng.getrandbits(32)]) | rng.choice([0, 0x200000, 2]))
@@ -56,17 +56,17 @@ def status(ctx):
     ctx.w32(d + 0x30, rng.choice([0, 1, 0xC0, 0x40, rng.getrandbits(16), rng.getrandbits(32)]))
     cur = rng.getrandbits(8)
     ctx.w8(ctx.sym['ClockSeconds'], cur)
-    ctx.w8(ctx.sym['D_800CFF74'], cur if rng.random() < 0.4 else rng.getrandbits(8))
+    ctx.w8(ctx.sym['LastTickPhase'], cur if rng.random() < 0.4 else rng.getrandbits(8))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0x20, 0x20, 0, 5]))
     ctx.w8(ctx.sym['EnergyTickCounter'], rng.choice([19, 39, 0, 255, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['LevelTickCounter'], rng.choice([0, 9, 10, 19, 20, 29, 30, 31, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D26B1'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['LevelTickPhase'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D291B'], rng.choice([0, 1, 5]))
     ctx.w8(ctx.sym['D_800D292E'], rng.choice([0, 1, 5]))
     ctx.w8(ctx.sym['EffectModeBits'], rng.getrandbits(8))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     for i in range(16):
-        ctx.w8(ctx.sym['D_800CF0A8'] + i, rng.choice([0, 0x10, 0x40, 0x60, 0x20, rng.getrandbits(8)]))
+        ctx.w8(ctx.sym['HitSoundKindMasks'] + i, rng.choice([0, 0x10, 0x40, 0x60, 0x20, rng.getrandbits(8)]))
     m0, m6 = ctx.hscratch(0x20), ctx.hscratch(0x20)
     _rnd(ctx, m0, 0x20)
     _rnd(ctx, m6, 0x20)
@@ -139,12 +139,12 @@ def pad_move(ctx):
 
 
 def grab_ledge(ctx):
-    """TestGrabLedge(actor, b): fall speed around -D_800CFF38, height above the floor around 0x100."""
+    """TestGrabLedge(actor, b): fall speed around -LedgeFallThreshold, height above the floor around 0x100."""
     rng = ctx.rng
     a, d, anim = _pa(ctx)
     b, _, _ = _pa(ctx)
     lim = rng.choice([0, 1, 5, 20])
-    ctx.w32(ctx.sym['D_800CFF38'], lim)
+    ctx.w32(ctx.sym['LedgeFallThreshold'], lim)
     ctx.w32(a + 0x58, rng.choice([0, 2, 0x100000, 0x40000, 0x140002, rng.getrandbits(32) & 0xFFFFF]))
     fl = rng.choice([-lim - 1, -lim, -lim + 1, 0, 0x18, 0x19, 0x1A, 0x1B, rng.randrange(-40, 40)])
     ctx.w16(b + 0x1A, fl)

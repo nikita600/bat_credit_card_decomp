@@ -41,7 +41,7 @@ extern PauseHookFn ConsolePauseHook;
 
 extern u32 FontStreamId;           /* font stream id */
 
-extern u8 D_80069F98;
+extern u8 DebugNullChar;
 
 extern s16 FontVramPosition[];         /* [0], [1]: position of the font in VRAM */
 
@@ -175,7 +175,7 @@ void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
         sprintf(buf, (const char *)fmt, a, b, c);
         break;
     default:
-        buf[0] = D_80069F98;
+        buf[0] = DebugNullChar;
         break;
     }
     AddDebugMessage((u32)buf);
@@ -198,7 +198,7 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
         sprintf(buf, (const char *)fmt, a, b, c);
         break;
     default:
-        buf[0] = D_80069F98;
+        buf[0] = DebugNullChar;
         break;
     }
     AddDebugMessage((u32)buf);

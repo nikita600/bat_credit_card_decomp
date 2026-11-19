@@ -376,7 +376,7 @@ def frame(ctx):
         ctx.w8(ctx.sym[n], rng.choice([0, 1, 5, 0x20, 0x21, 0x3B, 0xFF, rng.getrandbits(8)]))
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, 0xFFFF, 5, 0, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['MessageRecordCount'], rng.choice([0, 0, 1, 3]))
-    ctx.w16(ctx.sym['D_800159B0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MessageCopyMode'], rng.getrandbits(16))
     ctx.w16(ctx.sym['MessageScanIndex'], rng.getrandbits(16))
     ctx.rets['GetCurrentMenu'] = lambda m: m.rng.choice([ctx.sym['BcMenuAlt'], 0x80100000, 0])
 
@@ -429,7 +429,7 @@ def page_fn(ctx):
     ctx.w16(page + 0x20, rng.choice([0, 1, 2, 3, 0xFFFF]))
     ctx.w16(page + 0x22, rng.getrandbits(16))
     ctx.w16(page + 0x14, rng.choice([0, 0x20, 0x40, 1, 0x1F, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80015784'], rng.choice([1, 1, 0, 2]))
+    ctx.w16(ctx.sym['DriverMessageDone'], rng.choice([1, 1, 0, 2]))
     ctx.w16(ctx.sym['MinigamePadFlagsA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['MinigamePadFlagsB'], rng.getrandbits(16))
     ctx.w32(ctx.sym['NoControllerText'], _fmt(ctx))

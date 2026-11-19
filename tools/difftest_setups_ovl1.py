@@ -73,7 +73,7 @@ def _pad(ctx):
     ctx.w16(ctx.sym['D_80082B8E'], mask)
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 0xFFFF, ~mask & 0xFFFF, mask, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['OrbitSpritesShown'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80069D86'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CardStatusScreenDone'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
 
 
@@ -83,7 +83,7 @@ def _anim(ctx):
     n = rng.choice([0, 1, 2, 5, 7, 8, rng.randrange(0, 12)])
     ctx.w32(ctx.sym['EnabledItemCount'], n)
     ctx.w32(ctx.sym['CarouselDirection'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(32)]))
-    ctx.w16(ctx.sym['D_800966F0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CarouselYOffset'], rng.getrandbits(16))
     ctx.args[0] = rng.choice([0, 0xF0, 0x100, 0xFF, -0x10, -0x11, 0x10, n * 256, n * 256 - 0x10, n * 256 + 0x10, -n * 256, 0x70, 0x80, 0x170, n * 256 + 0x70, n * 256 + 0x80, 0xFF70,
                               rng.randrange(-0x900, 0x900)]) & 0xFFFFFFFF
 
@@ -168,7 +168,7 @@ def _spin(ctx):
     """PlaceCarouselItem(unused, a1, a2, a3): a2/a3 are s16 passed extended; EnabledItemCount is the (non-zero) entry count."""
     rng = ctx.rng
     ctx.w32(ctx.sym['EnabledItemCount'], rng.choice([1, 2, 3, 5, 7, 8, 13, rng.randrange(1, 40)]))
-    ctx.w16(ctx.sym['D_800966F2'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CarouselSpinAngle'], rng.getrandbits(16))
     ctx.args[1] = rng.randrange(0, 7)
     ctx.args[2] = rng.choice([0, 1, 0xFF, 0x100, -1, -0x100, -0x101, 0x7FFF, -0x8000, rng.randrange(-0x2000, 0x2000)]) & 0xFFFFFFFF
     ctx.args[3] = rng.choice([0, 1, -1, 0x7FFF, -0x8000, rng.randrange(-300, 300)]) & 0xFFFFFFFF
@@ -202,8 +202,8 @@ def _spinner(ctx):
     for i in range(7):
         ctx.w32(ctx.sym['ItemOrder'] + 4 * i, items[i])
     ctx.w16(ctx.sym['CarouselPosition'], rng.choice([0, 0x100, 0x7FFF, -0x100, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800966F6'], rng.choice([-0x32, 0, 0x90, 0x94, 0x95, 0x120, 0x12B, 0x12C, 0xA0, rng.randrange(-100, 400)]))
-    ctx.w16(ctx.sym['D_800966F2'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['CarouselSlidePos'], rng.choice([-0x32, 0, 0x90, 0x94, 0x95, 0x120, 0x12B, 0x12C, 0xA0, rng.randrange(-100, 400)]))
+    ctx.w16(ctx.sym['CarouselSpinAngle'], rng.getrandbits(16))
     ctx.w16(ctx.sym['CarouselIndex'], rng.getrandbits(16))
     ctx.w32(ctx.sym['CurrentScreen'], rng.getrandbits(32))
     ctx.rets['GetCurrentMessageId'] = lambda m: m.rng.choice(items + [m.rng.getrandbits(16)])
@@ -224,11 +224,11 @@ def _menu(ctx):
     """CardStatusScreen(): the memory card status screen."""
     rng = ctx.rng
     _dev(ctx)
-    ctx.w16(ctx.sym['D_80069D86'], rng.choice([0, 0, 0, 0, 0, 1]))
-    ctx.w16(ctx.sym['D_80096700'], rng.choice([0, 0, 1]))
+    ctx.w16(ctx.sym['CardStatusScreenDone'], rng.choice([0, 0, 0, 0, 0, 1]))
+    ctx.w16(ctx.sym['CardStatusInitPending'], rng.choice([0, 0, 1]))
     ctx.w16(ctx.sym['CardPresenceBits'], rng.getrandbits(2))
     ctx.w32(ctx.sym['PollFrameCounter'], rng.choice([3, 3, 0xB, 0x13, 0, 8, 0x1F, 4, 7, 0xF, rng.getrandbits(32)]))
-    ctx.w16(ctx.sym['D_8009695C'], rng.choice([0, 1, 2, 10, 0xFFFF]))
+    ctx.w16(ctx.sym['CardSlotCooldown'], rng.choice([0, 1, 2, 10, 0xFFFF]))
     ctx.w16(ctx.sym['D_8009695E'], rng.choice([0, 1, 2, 10, 0xFFFF]))
     ctx.w32(ctx.sym['CardReadResult0'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['CardReadResult1'], rng.choice([0, 1, 2, 0x8000, 0x8001, rng.getrandbits(16)]))
@@ -283,7 +283,7 @@ def _teardown(ctx):
     ctx.w16(ctx.sym['FrontendModelGeneration'], rng.getrandbits(16))
     ctx.w16(ctx.sym['FrontEndMessageGen'], rng.getrandbits(16))
     ctx.w32(ctx.sym['FrontendBlockMark'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_80062348'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['DeviceOpsOpen'], rng.getrandbits(32))
 
 
 def _load_subs(ctx):
@@ -1020,7 +1020,7 @@ def _screen_step(ctx):
     rng = ctx.rng
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice(list(range(16)) + [16, 17, 0xFFFFFFFF]))
     ctx.w32(ctx.sym['EnabledItemCount'], rng.choice([0, 1, 2, 3, 0xFFFFFFFF]))
-    ctx.w16(ctx.sym['D_80069D88'], rng.choice([0, 1, 7]))
+    ctx.w16(ctx.sym['OptionsMenuBuilt'], rng.choice([0, 1, 7]))
     ctx.w32(ctx.sym['WobblePhaseA'], rng.getrandbits(32))
     ctx.w32(ctx.sym['WobblePhaseB'], rng.getrandbits(32))
     ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.getrandbits(16))
@@ -1086,7 +1086,7 @@ def _options_draw(ctx):
         texts.append(p)
     for k in range(0x300):
         ctx.w32(ctx.sym['TextStrings'] + 4 * k, rng.choice(texts))
-    for n in ('OptionsPageTitleText', 'D_80071F18', 'OptionsHintText'):
+    for n in ('OptionsPageTitleText', 'OptionsItemText', 'OptionsHintText'):
         ctx.w32(ctx.sym[n], rng.choice(texts))
     ctx.w16(ctx.sym['DpadDirection'], rng.choice([0, 1, 2, 3, 4]))
     ctx.w8(ctx.sym['SelectedEntry'], rng.choice([0, 1, 2, 3, 4, 5, 0xFF, rng.getrandbits(8)]))

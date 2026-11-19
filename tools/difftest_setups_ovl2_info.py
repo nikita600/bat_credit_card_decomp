@@ -294,9 +294,9 @@ def slot_pair(ctx):
 
 
 def word_store(ctx):
-    """GetEncounterSlot / 15F8 / 1608 / 1618: a word of EncounterSlot / D_800D210C."""
+    """GetEncounterSlot / 15F8 / 1608 / 1618: a word of EncounterSlot / EncounterPointer."""
     ctx.w32(ctx.sym['EncounterSlot'], ctx.rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D210C'], ctx.rng.getrandbits(32))
+    ctx.w32(ctx.sym['EncounterPointer'], ctx.rng.getrandbits(32))
 
 
 def queue_walk(ctx, rets_limit):

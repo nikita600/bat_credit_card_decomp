@@ -16,7 +16,7 @@ extern u16 PlasmaRoughness FAR_DATA;
 extern u8 PlasmaMap[] FAR_DATA;        /* 256 rows of 257 bytes (a 256 x 256 map with one spare byte per row) */
 
 extern s32 CarouselDirection FAR_DATA;
-extern s16 D_800966F0 FAR_DATA;
+extern s16 CarouselYOffset FAR_DATA;
 extern u16 OrbitSpritesShown FAR_DATA;
 extern s32 ItemOrder[] FAR_DATA;
 extern u16 ItemOrderTable[] FAR_DATA;
@@ -35,7 +35,7 @@ extern u16 PaletteCache[] FAR_DATA;       /* palette cache: 4 rows of 257 u16 (c
 extern char FrontendSourceName[] FAR_DATA;      /* "source/overlay1/frontend.c"-like file name for asserts */
 extern u8 PaletteCacheRows FAR_DATA;          /* rows used in PaletteCache */
 extern u16 CarouselIndex FAR_DATA;
-extern u16 D_800966F2 FAR_DATA;
+extern u16 CarouselSpinAngle FAR_DATA;
 extern u16 CarouselRotation[] FAR_DATA;       /* 4 halfwords, an SVECTOR */
 
 int StoreImage(Rect *rect, void *data);
@@ -43,13 +43,13 @@ void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
 void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out);
 
 extern s16 CarouselPosition FAR_DATA;
-extern s16 D_800966F6 FAR_DATA;
+extern s16 CarouselSlidePos FAR_DATA;
 extern s32 CardReadResult0 FAR_DATA;
 extern s32 CardReadResult1 FAR_DATA;
-extern u16 D_80096700 FAR_DATA;
+extern u16 CardStatusInitPending FAR_DATA;
 extern s32 CurrentScreen FAR_DATA;
 extern u16 IdleTimer FAR_DATA;
-extern s16 D_8009695C[2] FAR_DATA;
+extern s16 CardSlotCooldown[2] FAR_DATA;
 extern s32 PollFrameCounter FAR_DATA;         /* frame counter of the device polling */
 extern u16 CardPresenceBits FAR_DATA;         /* bit 0 / 1: device in port 0 / 1 */
 extern char *CardMessageLine1 FAR_DATA, *CardMessageLine2 FAR_DATA, *CardMessageLine3 FAR_DATA, *CardMessageLine4 FAR_DATA, *CardMessageLine5 FAR_DATA, *CardPromptText FAR_DATA;
@@ -134,7 +134,7 @@ void FreeLevelSfxBank(void);
 void LoadAllTextureSlots(void);
 void FreeDisplayBuffers(void);
 extern u8 DeviceOpsAsset[] FAR_DATA;
-extern u32 D_80062348 FAR_DATA;
+extern u32 DeviceOpsOpen FAR_DATA;
 extern s32 MenuTextY FAR_DATA;
 extern u8 GameFileHandlers[] FAR_DATA;
 extern u16 FrontEndMessageGen FAR_DATA, FrontendModelGeneration FAR_DATA;
@@ -281,7 +281,7 @@ extern u16 MenuTextIdRows[] FAR_DATA;       /* rows of 16 text ids: by direction
 extern u16 ButtonLayoutTable[] FAR_DATA;       /* rows of 16 option numbers: which options each selection can reach */
 extern u16 PlayerJumpStart[] FAR_DATA;
 extern char OptionsPageTitleFormat[] FAR_DATA;
-extern char *OptionsPageTitleText FAR_DATA, *D_80071F18 FAR_DATA, *OptionsHintText FAR_DATA;
+extern char *OptionsPageTitleText FAR_DATA, *OptionsItemText FAR_DATA, *OptionsHintText FAR_DATA;
 void SetGeomOffset(int x, int y);
 long RotTransPers(Ovl1SVec *v0, s32 *sxy, s32 *p, s32 *flag);
 extern s16 OptionSliderMax FAR_DATA;
@@ -300,10 +300,10 @@ typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
 extern s32 WobblePhaseA FAR_DATA, WobblePhaseB FAR_DATA;
 extern u8 MenuList3EntriesA[] FAR_DATA, OptionsListDefault[] FAR_DATA, OptionsListAlt[] FAR_DATA, MenuList4Entries[] FAR_DATA, MenuList3EntriesB[] FAR_DATA, MenuList6Entries[] FAR_DATA;
 extern u32 CurrentMenuListTable FAR_DATA;
-extern u16 OptionsList FAR_DATA, D_80069D88;
+extern u16 OptionsList FAR_DATA, OptionsMenuBuilt;
 extern s32 EnabledItemCount FAR_DATA;         /* number of entries of ItemOrder */
-extern u16 OrbitAnglesA[2] FAR_DATA, OrbitAnglesB[2] FAR_DATA;     /* two orbit angles each (D_800966B6 / BA have no symbol of their own) */
-extern u8 D_80096468[] FAR_DATA, D_800966BC[] FAR_DATA, BackdropPrimA[] FAR_DATA, BackdropPrimB[] FAR_DATA;
+extern u16 OrbitAnglesA[2] FAR_DATA, OrbitAnglesB[2] FAR_DATA;     /* two orbit angles each (the words at 0x800966B6 / BA have no symbol of their own) */
+extern u8 OrbitSpriteDataA[] FAR_DATA, OrbitSpriteDataB[] FAR_DATA, BackdropPrimA[] FAR_DATA, BackdropPrimB[] FAR_DATA;
 extern char CopyrightText[] FAR_DATA;
 extern char LogosSourceName[] FAR_DATA;
 int AllocVramRegionMode3(void *entry, int w, int h);
@@ -324,7 +324,7 @@ typedef struct Ovl1PalStep {
     u16 step;                    /* 0x04: entries per step */
     u16 pos;                     /* 0x06: position in the list, 0x100 and more = finished */
 } Ovl1PalStep;
-extern u16 D_800A82F0 FAR_DATA, D_800A82F2 FAR_DATA;
+extern u16 PlasmaRoughnessLast FAR_DATA, PlasmaRoughnessSource FAR_DATA;
 int LoadClut(const u16 *clut, int x, int y);
 extern u8 ViewMatrix[] FAR_DATA;        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */
 int SubdividePolyC(void *prim, u32 ot, int flag);

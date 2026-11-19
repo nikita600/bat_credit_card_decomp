@@ -59,7 +59,7 @@ typedef struct MapArg {
 
 extern u32 MapBufferSize[];         /* [0]: size of the map buffer (outside gp range) */
 
-extern AssetEntry LevelDataFile[];  /* level data file; its `buffer` word is D_80061D6C */
+extern AssetEntry LevelDataFile[];  /* level data file; its `buffer` word is at 0x80061D6C */
 
 extern IffChunkDef LevelDataChunkHandlers[]; /* chunk handlers of the level data file */
 
@@ -240,7 +240,7 @@ extern char CellDebugFormat[];        /* debug format string */
 
 #define SQ() ((SlotQueue *)MapUpdateQueue[0])
 
-extern void D_8009B978(void);    /* callback in an overlay (TODO: name) */
+extern void BuildMinimapBuffer(void);    /* callback in OVL2 (the minimap buffer builder) */
 
 int ApproxDistance2D(int dx, int dz);
 
@@ -250,7 +250,7 @@ u16 GetMissionTableByte(void);                                      /* overlay f
 
 extern u8 MissionProgress[];
 
-extern char D_800234FC[], D_800234FE[];
+extern char FallbackStartCellX[], FallbackStartCellZ[];
 
 extern u32 MinimapGroupColours[];
 
@@ -1519,7 +1519,7 @@ void AgeMapObjects(void)
 // 0x80031D1C
 void QueueOverlayCallbackSlot(void)
 {
-    FileSlot *slot = AllocFileSlot((FileCb)D_8009B978, -1);
+    FileSlot *slot = AllocFileSlot((FileCb)BuildMinimapBuffer, -1);
 
     if (slot) {
         slot->flags = (u8)slot->flags | 0x1700;
@@ -1758,8 +1758,8 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
                     cx = StartPosX[0] >> 6;
                     cz = StartPosZ[0] >> 6;
                 } else {
-                    int a = *(u16 *)D_800234FC;
-                    int b = *(u16 *)D_800234FE;
+                    int a = *(u16 *)FallbackStartCellX;
+                    int b = *(u16 *)FallbackStartCellZ;
 
                     cx = (u32)(a - 0x20 < 0 ? a + 0x1F : a - 0x20) >> 6;
                     cz = (u32)(b - 0x20 < 0 ? b + 0x1F : b - 0x20) >> 6;

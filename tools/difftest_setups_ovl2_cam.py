@@ -883,7 +883,7 @@ def turn_yaw(ctx):
     for off in (0, 8):
         ctx.w32(o + off, rng.choice([0, 0x8000 * rng.randrange(0, 8) + rng.choice([0, 0x7FFF, 0x4000, 5, 0x2000, 0x7000]), rng.getrandbits(20)]))
     ctx.w16(o + 0x116, rng.choice([0, 0x200, 0xFFFF, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_800D12E8'], rng.randrange(0, 0x40))
+    ctx.w16(ctx.sym['ObjectFlickerRow'], rng.randrange(0, 0x40))
     ctx.args[0] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x100, 0x102, rng.getrandbits(32)])
     ctx.args[1] = o
     ctx.rets['GetObjectVisibility'] = lambda m: m.rng.choice([0xC, 0xC, 0, 1, 0x10C, m.rng.getrandbits(8)])

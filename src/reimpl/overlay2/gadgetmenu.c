@@ -376,13 +376,13 @@ void ClearPaneKeyRepeat(void *a0, HudPane *pane)
 }
 
 // 0x8009F3D4
-/* Per frame update of a pane: adds the scroll steps D_800D2750 / PaneScrollStep to the sums, moves the scroll position and, when it
+/* Per frame update of a pane: adds the scroll steps PaneScrollStepY / PaneScrollStep to the sums, moves the scroll position and, when it
  * leaves the +-0x100 range, passes the selection to the previous / next item (SelectNextListEntry / SelectPreviousListEntry) and clears the
  * step; then draws the panel (DrawModelAsPicture at the slid position) and the pane contents. */
 void UpdatePane(HudPane *pane)
 {
     GetTextureOffset(6);
-    pane->f1A += D_800D2750;
+    pane->f1A += PaneScrollStepY;
     pane->f1C += PaneScrollStep;
     if (PaneScrollStep != 0) {
         HudItem *it = pane->items + (pane->selw >> 8);
@@ -746,7 +746,7 @@ void RedrawGadgetBackdrop(void)
 
 // 0x800A014C
 /* Opens the pause menu from the game: pushes the current menu, activates MainPauseMenu, switches the main loop to state 10
- * (remembering the old state in PauseSavedState), sets or clears bit 0 of D_800D05E8 depending on the level (CurrentLevelNumber) and the
+ * (remembering the old state in PauseSavedState), sets or clears bit 0 of GadgetMenuFlags depending on the level (CurrentLevelNumber) and the
  * value of GetMissionTableByte, resets the panel phase and starts the level specific menu command. */
 void OpenPauseMenu(void)
 {
@@ -765,11 +765,11 @@ void OpenPauseMenu(void)
     lvl = CurrentLevelNumber[0];
     if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) != 0 || lvl == 2 || lvl == 9 || lvl == 0x1A || (u32)(CurrentLevelNumber[0] - 0x1D) < 2 ||
         (lvl == 8 && lv == 7) || (lvl == 1 && lv == 0) || lvl == 0x12 || lvl == 0x20 || lvl == 4) {
-        D_800D05E8 &= 0xFFFE;
+        GadgetMenuFlags &= 0xFFFE;
     } else {
-        D_800D05E8 |= 1;
+        GadgetMenuFlags |= 1;
     }
-    D_800D0662 = 0x500;
+    PanelSlideRange = 0x500;
     PanelSlidePhase = ONE;
     PanelSlideStep = -0x100;
     lvl = CurrentLevelNumber[0];

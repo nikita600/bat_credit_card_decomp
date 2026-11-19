@@ -632,13 +632,13 @@ def pane_clear(ctx):
 
 
 def pane_update(ctx):
-    """UpdatePane(pane): the steps D_800D2750 / PaneScrollStep and the position f22 build the +-0x100 boundary."""
+    """UpdatePane(pane): the steps PaneScrollStepY / PaneScrollStep and the position f22 build the +-0x100 boundary."""
     rng = ctx.rng
     pane, items = _pane(ctx)
     step = rng.choice([0, 0, 1, -1, 0x10, -0x10, 0x100, -0x100, 0x7FFF, -0x8000, rng.randrange(-300, 300)])
     pos_target = rng.choice([0xFF, 0x100, 0x101, 0xFEFF, 0xFF00, 0xFF01, 0, 0x80, 0xFFFF, rng.getrandbits(16)])
     ctx.w16(ctx.sym['PaneScrollStep'], step & 0xFFFF)
-    ctx.w16(ctx.sym['D_800D2750'], rng.choice([0, 1, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['PaneScrollStepY'], rng.choice([0, 1, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(pane + 0x22, (pos_target - step) & 0xFFFF)
     ctx.w16(ctx.sym['PanelSlidePhase'], rng.choice([0, 1, 0xFFFF, 0x1000, 0x7FFF, 0x8000, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], rng.getrandbits(32))
@@ -784,7 +784,7 @@ def menu_open(ctx):
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([1, 2, 4, 8, 9, 0x12, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0, 0xFF, rng.getrandbits(8)]))
     ctx.rets['GetMissionTableByte'] = lambda m, v=rng.choice([0, 7, 1, 0xFF, rng.getrandbits(8)]): v
     ctx.rets['HasZeroKindLimit'] = lambda m, v=rng.choice([0, 0, 1, 2, 0x10000]): v
-    ctx.w16(ctx.sym['D_800D05E8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['GadgetMenuFlags'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
     ctx.w32(ctx.sym['CurrentScene'], ctx.hscratch(0x60))
 

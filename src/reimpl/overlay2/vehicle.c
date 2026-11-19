@@ -777,7 +777,7 @@ u32 TurnObjectYaw(int kind, Vehicle *obj)
         return yaw & 0xFFF;
     }
     if ((GetObjectVisibility(obj) & 0xFF) == 0xC) {
-        row = D_800D12E8 + 0x20;
+        row = ObjectFlickerRow + 0x20;
     }
     if (obj->f116 & 0x200) {
         row += (s16)sgn * 4;
@@ -1657,7 +1657,7 @@ int TestCellDirectionBit(int cell, int dir)
     default:
         return 1;
     }
-    return (*(u16 *)((u8 *)D_80010002 + ((s16)cell << 2)) & mask) != 0;
+    return (*(u16 *)((u8 *)MapCellFlagsWords + ((s16)cell << 2)) & mask) != 0;
 }
 
 // 0x800AD978
@@ -3811,12 +3811,12 @@ int VehicleSlotState(FileSlot *slot)
         if ((GetRandomNumber() & 0x1F) == 0) {
             int t = GetRandomNumber() & 3;
 
-            D_800D12E8 = t;
+            ObjectFlickerRow = t;
             if (t >= 0) {
                 if (t < 2) {
-                    D_800D12E8 = -1;
+                    ObjectFlickerRow = -1;
                 } else if (t < 4) {
-                    D_800D12E8 = 1;
+                    ObjectFlickerRow = 1;
                 }
             }
         }

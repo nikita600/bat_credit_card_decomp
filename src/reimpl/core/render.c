@@ -55,7 +55,7 @@ extern SubdivFn SubdivisionRoutines[];          /* subdivision routines: FT4, FT
 
 extern u16 SubdividedFakeCommand[];               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
 
-extern u32 *D_80069D58;
+extern u32 *GpAnchor;
 
 extern u32 LightFlashTable[];
 
@@ -143,7 +143,7 @@ void RenderPolyCommands(RenderReq *req)
     R_vtx = ctx->verts;
     R_vz = ctx->vertZ;
     R_ot = (u32 *)CurrentOrderingTable;
-    R_tbl = D_80069D58;
+    R_tbl = GpAnchor;
     for (;;) {
         R_prim = ctx->prim;
         if (!((s32)R_prim < (s32)ctx->primEnd)) {

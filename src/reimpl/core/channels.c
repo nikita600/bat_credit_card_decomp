@@ -39,7 +39,7 @@ void UpdateChannels(void);        /* per frame update of the channels */
 
 int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
-extern u16 D_800629F6, StickDpadBits1, D_800629FA, D_80069D8A;
+extern u16 StickDpadDirty, StickDpadBits1, PadPortsInitialised, PadRecordActive;
 
 /* Sine and cosine of a 12-bit angle as a vector (x = sin, y = 0, z = cos). */
 

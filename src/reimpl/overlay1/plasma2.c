@@ -303,7 +303,7 @@ void BuildGradientPalette(Ovl1Grad *g)
     if (PlasmaEnabled != 0) {
         *g->dst = PlasmaRoughness;
         AnimatedPalette[0] = PlasmaRoughness;
-        D_800A82F0 = D_800A82F2;
+        PlasmaRoughnessLast = PlasmaRoughnessSource;
     }
     LoadClut(AnimatedPalette, g->x, g->y);
 }

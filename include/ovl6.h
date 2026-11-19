@@ -26,7 +26,7 @@ int _card_info(int chan);
 int _card_load(int chan);
 int _card_clear(int chan);
 
-/* The two card slots: "bu00:" / "bu10:" and their parameters (CardSlotParams .. D_80018B0F). */
+/* The two card slots: "bu00:" / "bu10:" and their parameters (CardSlotParams and the bytes after it). */
 typedef struct CardPort {
     char name[8];                /* 0x00: device name for the file names */
     s16 chan;                    /* 0x08: channel number for _card_info / _card_load / _card_clear (0x00, 0x10) */
