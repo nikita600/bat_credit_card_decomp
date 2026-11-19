@@ -48,4 +48,9 @@ typedef struct FuncSpace {       /* the registry of one module, sorted by addr *
  * it (the module's own, then the EXE). Words with no such function are left unchanged and counted in *unresolved. */
 int Reloc_ApplyFuncs(const RelocEntry *table, int count, const FuncSpace *spaces, int nspaces, int *unresolved);
 
+typedef struct OvlTabEntry {     /* a function word at the head of a loadable overlay (ovl4/5/6): byte offset and the host function (src/data/ovltab.c) */
+    u32 offset;
+    void *host;
+} OvlTabEntry;
+
 #endif

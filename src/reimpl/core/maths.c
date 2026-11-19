@@ -4,6 +4,9 @@
 #include "game.h"
 #include "core/maths.h"
 #include "core/fileiocd.h"
+#ifdef PLATFORM_PC
+#include "plat_host.h"
+#endif
 
 GVAR(s16, SineTable, []);         /* sine table, 4096 entries (outside gp range) */
 
@@ -44,7 +47,13 @@ int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
 {
     entry->buffer = buffer;
-    return LoadAsset(entry) ? 0 : buffer;
+    if (LoadAsset(entry)) {
+        return 0;
+    }
+#ifdef PLATFORM_PC
+    Plat_OverlayAssetLoaded(entry, buffer);   /* the overlay code is part of the program: patch its function table and data */
+#endif
+    return buffer;
 }
 
 /* Octagonal distance approximation: larger + smaller / 2. */

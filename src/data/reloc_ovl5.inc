@@ -53,6 +53,7 @@ const AddrReg Ovl5AddrReg[] = {
     { 0x800159AC, sizeof(View3dSpinZ), (void *)&View3dSpinZ },
     { 0x800159B0, sizeof(MessageCopyMode), (void *)&MessageCopyMode },
     { 0x800159B2, sizeof(MessageRecordCount), (void *)&MessageRecordCount },
+    { 0x800159B8, sizeof(MessageRecords), (void *)&MessageRecords },
     { 0x8001661C, sizeof(MessageScanIndex), (void *)&MessageScanIndex },
 };
 const int Ovl5AddrRegCount = (int)(sizeof(Ovl5AddrReg) / sizeof(Ovl5AddrReg[0]));

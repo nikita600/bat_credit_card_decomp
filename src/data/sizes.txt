@@ -21,3 +21,6 @@ MapContexts 6
 EffectModeBits 8
 PlasmaMap 65792
 DirectionByteTable 8
+# main
+AssetTable 131   # 0x80061CB0..0x800626EC, 20 bytes each; the symbols inside it are aliases (aliases.txt)
+TextStrings 176   # 0x80071DB8..0x80072078: the message text pointers; the named text variables inside are aliases (aliases.txt)

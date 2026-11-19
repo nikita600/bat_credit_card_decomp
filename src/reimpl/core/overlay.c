@@ -4,6 +4,9 @@
 #include "game.h"
 #include "core/debug.h"
 #include "core/fileiocd.h"
+#ifdef PLATFORM_PC
+#include "plat_host.h"
+#endif
 
 /* Makes `desc` the active overlay: the previous one is told to exit and marked unloaded, the new one is
  * loaded from disc, the caches are flushed and its init callback runs. Loading the overlay that is
@@ -42,6 +45,9 @@ int LoadOverlay(OverlayDesc *desc)
     FlushCache();
     ExitCriticalSection();
 
+#ifdef PLATFORM_PC
+    Plat_OverlayLoaded(desc);   /* the overlay code is part of the program: only its data comes from the file */
+#endif
     desc->init();
     CurrentOverlay = desc;
     return 0;

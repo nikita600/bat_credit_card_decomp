@@ -38,6 +38,17 @@ def load_sizes():
     return sizes
 
 
+def load_aliases():
+    out = {}
+    if os.path.exists('src/data/aliases.txt'):
+        for line in read('src/data/aliases.txt').splitlines():
+            line = line.split('#')[0].strip()
+            if line:
+                n, base, off = line.split()
+                out[n] = (base, int(off, 0))
+    return out
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if len(args) != 1:
@@ -113,8 +124,12 @@ def main():
     addrs = sorted(a for a, o in syms.values() if o == mod)
     est = 0
     exact_str = 0
+    aliases = load_aliases()
     for n in owned:
         t, d, far, p = decls[n]
+        if n in aliases:
+            lines.append('/* ALIAS (src/data/aliases.txt): %s is %s + 0x%X, defined by the linker */' % (n, aliases[n][0], aliases[n][1]))
+            continue
         if p.startswith('include/') and eligible(p) and p[len('include/'):] not in headers:
             headers.append(p[len('include/'):])
         addr = syms[n][0]

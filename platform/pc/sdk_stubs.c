@@ -9,21 +9,6 @@ void ApplyMatrixLV(void *m, Vec3 *in, void *out) { Plat_Unimplemented("ApplyMatr
 void ApplyMatrixSV(void *m, void *in, void *out) { Plat_Unimplemented("ApplyMatrixSV"); }
 void ApplyRotMatrix(s16 *v, s32 *out) { Plat_Unimplemented("ApplyRotMatrix"); }
 void ApplyRotMatrixLV(void *v, void *out) { Plat_Unimplemented("ApplyRotMatrixLV"); }
-int CdControl(u8 com, const u8 *param, u8 *result) { Plat_Unimplemented("CdControl"); return 0; }
-int CdControlB(u8 com, const u8 *param, u8 *result) { Plat_Unimplemented("CdControlB"); return 0; }
-int CdFlush(void) { Plat_Unimplemented("CdFlush"); return 0; }
-int CdInit(void) { Plat_Unimplemented("CdInit"); return 0; }
-u8 * CdIntToPos(int i, u8 *loc) { Plat_Unimplemented("CdIntToPos"); return NULL; }
-int CdMode(void) { Plat_Unimplemented("CdMode"); return 0; }
-int CdPlay(int mode, const int *tracks, int offset) { Plat_Unimplemented("CdPlay"); return 0; }
-int CdPosToInt(const u8 *loc) { Plat_Unimplemented("CdPosToInt"); return 0; }
-int CdRead(int sectors, u32 dest, int mode) { Plat_Unimplemented("CdRead"); return 0; }
-int CdRead2(int mode) { Plat_Unimplemented("CdRead2"); return 0; }
-int CdReadSync(int mode, u8 *result) { Plat_Unimplemented("CdReadSync"); return 0; }
-void * CdReadyCallback(void (*cb)(int)) { Plat_Unimplemented("CdReadyCallback"); return NULL; }
-int CdSearchFile(void *file, const char *name) { Plat_Unimplemented("CdSearchFile"); return 0; }
-void CdSetDebug(int level) { Plat_Unimplemented("CdSetDebug"); }
-int CdSync(int mode, u8 *result) { Plat_Unimplemented("CdSync"); return 0; }
 int ClearImage(Rect *rect, u8 r, u8 g, u8 b) { Plat_Unimplemented("ClearImage"); return 0; }
 void ClearOTagR(u32 *ot, int length) { Plat_Unimplemented("ClearOTagR"); }
 void DecDCTReset(int mode) { Plat_Unimplemented("DecDCTReset"); }
@@ -120,7 +105,6 @@ void SpuSetVoiceVolume(int voice, s16 left, s16 right) { Plat_Unimplemented("Spu
 void SpuStart(void) { Plat_Unimplemented("SpuStart"); }
 u32 SpuWrite(u8 *data, u32 size) { Plat_Unimplemented("SpuWrite"); return 0; }
 s32 SquareRoot0(s32 v) { Plat_Unimplemented("SquareRoot0"); return 0; }
-void StCdInterrupt(void) { Plat_Unimplemented("StCdInterrupt"); }
 void StFreeRing(u32 *addr) { Plat_Unimplemented("StFreeRing"); }
 int StGetNext(u32 **addr, u32 **header) { Plat_Unimplemented("StGetNext"); return 0; }
 void StSetRing(void *ring, int size) { Plat_Unimplemented("StSetRing"); }

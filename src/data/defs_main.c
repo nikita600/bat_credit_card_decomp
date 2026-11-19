@@ -123,14 +123,14 @@ u16 FrameTimerDisableCount[GAP_ELEMS(0x2, u16)];   /* 0x80061C84 */   /* size ES
 u16 LoadingTarget[GAP_ELEMS(0x2, u16)];   /* 0x80061C86 */   /* size ESTIMATED from the next symbol: review */
 u16 LoadingBarCounter[GAP_ELEMS(0x4, u16)];   /* 0x80061C88 */   /* size ESTIMATED from the next symbol: review */
 PolyG4 LoadingBarPrim;   /* 0x80061C8C */
-AssetEntry AssetTable[GAP_ELEMS(0x28, AssetEntry)];   /* 0x80061CB0 */   /* size ESTIMATED from the next symbol: review */
-AssetEntry ClueAssetEntry;   /* 0x80061CD8 */   /* declared only in ovl2.h */
-AssetEntry LevelDataFile[GAP_ELEMS(0x5A0, AssetEntry)];   /* 0x80061D64 */   /* size ESTIMATED from the next symbol: review */
-AssetEntry Overlay5Asset;   /* 0x80062304 */   /* declared only in ovl2.h */
-AssetEntry ViewerAssetEntries[GAP_ELEMS(0x14, AssetEntry)];   /* 0x8006232C */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl5.h */
-u8 DeviceOpsAsset[GAP_ELEMS(0x8, u8)];   /* 0x80062340 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl1.h */
-u32 DeviceOpsOpen;   /* 0x80062348 */   /* declared only in ovl1.h */
-AssetEntry XaFileAsset;   /* 0x800625FC */
+AssetEntry AssetTable[131];   /* 0x80061CB0 */
+/* ALIAS (src/data/aliases.txt): ClueAssetEntry is AssetTable + 0x28, defined by the linker */
+/* ALIAS (src/data/aliases.txt): LevelDataFile is AssetTable + 0xB4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): Overlay5Asset is AssetTable + 0x654, defined by the linker */
+/* ALIAS (src/data/aliases.txt): ViewerAssetEntries is AssetTable + 0x67C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DeviceOpsAsset is AssetTable + 0x690, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DeviceOpsOpen is AssetTable + 0x698, defined by the linker */
+/* ALIAS (src/data/aliases.txt): XaFileAsset is AssetTable + 0x94C, defined by the linker */
 u8 *MessageFileNames[GAP_ELEMS(0x1C, u8 *)];   /* 0x800626EC */   /* size ESTIMATED from the next symbol: review */
 OverlayDesc OverlayDescriptors[GAP_ELEMS(0x54, OverlayDesc)];   /* 0x80062708 */   /* size ESTIMATED from the next symbol: review */
 s32 ZeroVector[GAP_ELEMS(0x10, s32)];   /* 0x8006275C */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl2.h */
@@ -370,56 +370,56 @@ s16 SpriteCorners[GAP_ELEMS(0x20, s16)];   /* 0x80071C40 */   /* size ESTIMATED 
 u32 FrameTimerEventSlot[GAP_ELEMS(0x8, u32)];   /* 0x80071C60 */   /* size ESTIMATED from the next symbol: review */
 u32 MessageSlotTable[GAP_ELEMS(0x50, u32)];   /* 0x80071C68 */   /* size ESTIMATED from the next symbol: review */
 u32 MessageStringTable[GAP_ELEMS(0x100, u32)];   /* 0x80071CB8 */   /* size ESTIMATED from the next symbol: review */
-u32 TextStrings[GAP_ELEMS(0x20, u32)];   /* 0x80071DB8 */   /* size ESTIMATED from the next symbol: review */
-u32 HintLeftRightTextA;   /* 0x80071DD8 */   /* declared only in ovl2.h */
-u32 HintLeftRightTextB;   /* 0x80071DDC */   /* declared only in ovl2.h */
-char *EmptySlotText;   /* 0x80071DE0 */   /* declared only in ovl6.h */
-char *CardSlot1StatusText;   /* 0x80071DE4 */   /* declared only in ovl1.h */
-char *CardSlot2StatusText;   /* 0x80071DE8 */   /* declared only in ovl1.h */
-char *CardSlotLabelFormat;   /* 0x80071DEC */   /* declared only in ovl1.h; differs elsewhere: const char * in ovl5.h */
-u32 SystemMessageStrings[GAP_ELEMS(0x30, u32)];   /* 0x80071DF0 */   /* size ESTIMATED from the next symbol: review */
-char *CardLabelText;   /* 0x80071E20 */   /* declared only in ovl6.h */
-u32 NoControllerText;   /* 0x80071E24 */   /* declared only in ovl5.h */
-const char *DemoText;   /* 0x80071E28 */   /* declared only in ovl2.h */
-char *PauseText;   /* 0x80071E2C */   /* declared only in ovl1.h */
-const char *FooterTitleText;   /* 0x80071E7C */   /* declared only in ovl2.h */
-u32 SecondMessageLine[GAP_ELEMS(0x8, u32)];   /* 0x80071E80 */   /* size ESTIMATED from the next symbol: review */
-char *OptionEntry0Text;   /* 0x80071E88 */   /* declared only in ovl1.h */
-char *OptionEntry1Text;   /* 0x80071E8C */   /* declared only in ovl1.h */
-char *OptionEntry3Text;   /* 0x80071E94 */   /* declared only in ovl1.h */
-const char *HintTriangleLabel;   /* 0x80071EA8 */   /* declared only in ovl2.h */
-const char *HintCircleLabel;   /* 0x80071EAC */   /* declared only in ovl2.h */
-const char *HintSquareLabel;   /* 0x80071EB0 */   /* declared only in ovl2.h */
-const char *HintCrossLabel;   /* 0x80071EB4 */   /* declared only in ovl2.h */
-u32 HintTriangleText;   /* 0x80071EBC */   /* declared only in ovl2.h */
-u32 HintCrossText;   /* 0x80071ED0 */   /* declared only in ovl2.h */
-u32 HintUpText;   /* 0x80071ED4 */   /* declared only in ovl2.h */
-u32 HintDownText;   /* 0x80071ED8 */   /* declared only in ovl2.h */
-char *OptionsItemText;   /* 0x80071F18 */   /* declared only in ovl1.h */
-char *OptionsHintText;   /* 0x80071F5C */   /* declared only in ovl1.h */
-char *OptionsPageTitleText;   /* 0x80071F60 */   /* declared only in ovl1.h */
-char *CardMessageLine1;   /* 0x80071F64 */   /* declared only in ovl1.h */
-char *CardMessageLine2;   /* 0x80071F68 */   /* declared only in ovl1.h */
-char *CardMessageLine3;   /* 0x80071F6C */   /* declared only in ovl1.h */
-char *CardMessageLine4;   /* 0x80071F70 */   /* declared only in ovl1.h */
-char *CardMessageLine5;   /* 0x80071F74 */   /* declared only in ovl1.h */
-char *CardResultOtherFormat;   /* 0x80071F78 */   /* declared only in ovl1.h */
-char *CardResult1Format;   /* 0x80071F7C */   /* declared only in ovl1.h */
-char *CardResult0Format;   /* 0x80071F80 */   /* declared only in ovl1.h */
-char *CardAbsentFormat;   /* 0x80071F84 */   /* declared only in ovl1.h */
-char *CardPromptText;   /* 0x80071F88 */   /* declared only in ovl1.h */
-char *CardFlaggedFormat;   /* 0x80071F8C */   /* declared only in ovl1.h */
-u32 ValueLabelText;   /* 0x80071FC4 */   /* declared only in ovl2.h */
-u32 OptionalValueText;   /* 0x80071FC8 */   /* declared only in ovl2.h */
-const char *PaneTitleTextA;   /* 0x80071FD8 */   /* declared only in ovl2.h */
-const char *PaneTitleText1;   /* 0x80071FDC */   /* declared only in ovl2.h */
-const char *PaneTitleText0;   /* 0x80071FE0 */   /* declared only in ovl2.h */
-const char *GadgetMsgB;   /* 0x80071FF8 */   /* declared only in ovl2.h */
-const char *GadgetMsgA;   /* 0x80071FFC */   /* declared only in ovl2.h */
-const char *GadgetMsgFooter;   /* 0x80072004 */   /* declared only in ovl2.h */
-const char *GadgetMsgLine1;   /* 0x80072008 */   /* declared only in ovl2.h */
-const char *GadgetMsgLine2;   /* 0x8007200C */   /* declared only in ovl2.h */
-u32 HintLeftRightText;   /* 0x80072010 */   /* declared only in ovl2.h */
+u32 TextStrings[176];   /* 0x80071DB8 */
+/* ALIAS (src/data/aliases.txt): HintLeftRightTextA is TextStrings + 0x20, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintLeftRightTextB is TextStrings + 0x24, defined by the linker */
+/* ALIAS (src/data/aliases.txt): EmptySlotText is TextStrings + 0x28, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardSlot1StatusText is TextStrings + 0x2C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardSlot2StatusText is TextStrings + 0x30, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardSlotLabelFormat is TextStrings + 0x34, defined by the linker */
+/* ALIAS (src/data/aliases.txt): SystemMessageStrings is TextStrings + 0x38, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardLabelText is TextStrings + 0x68, defined by the linker */
+/* ALIAS (src/data/aliases.txt): NoControllerText is TextStrings + 0x6C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DemoText is TextStrings + 0x70, defined by the linker */
+/* ALIAS (src/data/aliases.txt): PauseText is TextStrings + 0x74, defined by the linker */
+/* ALIAS (src/data/aliases.txt): FooterTitleText is TextStrings + 0xC4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): SecondMessageLine is TextStrings + 0xC8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionEntry0Text is TextStrings + 0xD0, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionEntry1Text is TextStrings + 0xD4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionEntry3Text is TextStrings + 0xDC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintTriangleLabel is TextStrings + 0xF0, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintCircleLabel is TextStrings + 0xF4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintSquareLabel is TextStrings + 0xF8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintCrossLabel is TextStrings + 0xFC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintTriangleText is TextStrings + 0x104, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintCrossText is TextStrings + 0x118, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintUpText is TextStrings + 0x11C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintDownText is TextStrings + 0x120, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionsItemText is TextStrings + 0x160, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionsHintText is TextStrings + 0x1A4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionsPageTitleText is TextStrings + 0x1A8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardMessageLine1 is TextStrings + 0x1AC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardMessageLine2 is TextStrings + 0x1B0, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardMessageLine3 is TextStrings + 0x1B4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardMessageLine4 is TextStrings + 0x1B8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardMessageLine5 is TextStrings + 0x1BC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardResultOtherFormat is TextStrings + 0x1C0, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardResult1Format is TextStrings + 0x1C4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardResult0Format is TextStrings + 0x1C8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardAbsentFormat is TextStrings + 0x1CC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardPromptText is TextStrings + 0x1D0, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardFlaggedFormat is TextStrings + 0x1D4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): ValueLabelText is TextStrings + 0x20C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): OptionalValueText is TextStrings + 0x210, defined by the linker */
+/* ALIAS (src/data/aliases.txt): PaneTitleTextA is TextStrings + 0x220, defined by the linker */
+/* ALIAS (src/data/aliases.txt): PaneTitleText1 is TextStrings + 0x224, defined by the linker */
+/* ALIAS (src/data/aliases.txt): PaneTitleText0 is TextStrings + 0x228, defined by the linker */
+/* ALIAS (src/data/aliases.txt): GadgetMsgB is TextStrings + 0x240, defined by the linker */
+/* ALIAS (src/data/aliases.txt): GadgetMsgA is TextStrings + 0x244, defined by the linker */
+/* ALIAS (src/data/aliases.txt): GadgetMsgFooter is TextStrings + 0x24C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): GadgetMsgLine1 is TextStrings + 0x250, defined by the linker */
+/* ALIAS (src/data/aliases.txt): GadgetMsgLine2 is TextStrings + 0x254, defined by the linker */
+/* ALIAS (src/data/aliases.txt): HintLeftRightText is TextStrings + 0x258, defined by the linker */
 DrawBuf DisplayBuffers[2];   /* 0x80072078 */
 Rect DrawBufferRects[GAP_ELEMS(0x24, Rect)];   /* 0x800720E8 */   /* size ESTIMATED from the next symbol: review */
 Rect SecondDrawBuffer[GAP_ELEMS(0x48, Rect)];   /* 0x800721A0 */   /* size ESTIMATED from the next symbol: review */

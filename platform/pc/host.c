@@ -31,6 +31,9 @@ extern const int MainFuncRegCount;
 
 void GameMain(void);
 
+RelocSpace ExeSpace;
+FuncSpace ExeFuncSpace;
+
 u8 PlatScratch[1024];
 void (*IdleHook)(void);
 
@@ -104,7 +107,7 @@ static int MapPs1Ram(void)
 
 /* ---- start-up ---- */
 /* Game variables declared const (tables, strings) sit in a read-only section of the PE file although the loader has to fill them. */
-static void MakeWritable(const DataInit *table, int count)
+void Plat_MakeWritable(const DataInit *table, int count)
 {
 #ifdef _WIN32
     int i;
@@ -163,7 +166,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "cannot read %s (run from the repository root, with your own game files in disc/)\n", EXE_PATH);
         return 1;
     }
-    MakeWritable(MainDataInit, MainDataInitCount);
+    Plat_MakeWritable(MainDataInit, MainDataInitCount);
     n = DataInit_Apply(exe, (u32)len, MainDataInit, MainDataInitCount, &skipped);
     fprintf(stderr, "[host] EXE data: %d of %d variables filled, %d skipped\n", n, MainDataInitCount, skipped);
     sp.objs = MainAddrReg;
@@ -173,6 +176,7 @@ int main(int argc, char **argv)
     sp.length = (u32)len - EXE_HEADER;
     n = Reloc_Apply(MainReloc, MainRelocCount, &sp, 1, &bad);
     fprintf(stderr, "[host] data addresses: %d relocated, %d unresolved\n", n, bad);
+    ExeSpace = sp;
     fs.funcs = MainFuncReg;
     fs.count = MainFuncRegCount;
     n = Reloc_ApplyFuncs(MainRelocFunc, MainRelocFuncCount, &fs, 1, &bad);
