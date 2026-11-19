@@ -1307,7 +1307,7 @@ void SetActorKind(u32 actor, int kind)
 
 // 0x80092760
 /* Analog stick axis of the pad (0x50..0xB0 around the centre, scaled by 5/4) when the stick is active (the pad masks
- * D_80082B64 and D_80082B66 are held, and with actor flag 4 also D_80082B5E). With actor flag 4 it returns the raw value;
+ * PadPorts[0].maskA[BTN_UP] and PadPorts[0].maskA[BTN_DOWN] are held, and with actor flag 4 also PadPorts[0].maskA[BTN_CROSS]). With actor flag 4 it returns the raw value;
  * otherwise a positive value is clamped to 0x28..0x64 and taken as a percentage of a speed from the actor kind (byte
  * 0x21 << 10 / 100 + 0xC00), a value that is not positive gives the full speed. */
 u32 GetStickAxis(Actor *a)
@@ -1315,8 +1315,8 @@ u32 GetStickAxis(Actor *a)
     s32 v = 0;
     s32 sp;
 
-    if ((PadHeldState[0] & D_80082B64) && (PadHeldState[0] & D_80082B66) && (!(a->f58 & 4) || (PadHeldState[0] & D_80082B5E))) {
-        u32 y = D_80082B51;
+    if ((PadHeldState[0] & PadPorts[0].maskA[BTN_UP]) && (PadHeldState[0] & PadPorts[0].maskA[BTN_DOWN]) && (!(a->f58 & 4) || (PadHeldState[0] & PadPorts[0].maskA[BTN_CROSS]))) {
+        u32 y = PadPorts[0].stick[3];
         u32 x = StickXByte;
 
         if (y > 0xB0) {
@@ -2165,13 +2165,13 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
 // 0x800946B4
 /* Analog stick control of the player: while the camera mode word 0x86 is 0x4B the stick bytes StickXByte / StickYByte
  * (outside the dead zone 0x50..0xB0, scaled by 100 / 80 and StickMoveScaleX / StickMoveScaleY) move the actor's halfwords f34 / f36.
- * Otherwise a pressed key of WalkButtonMask starts the walk handler by the stick direction: PlayerWalkHandler / 80095554
+ * Otherwise a pressed key of PadPorts[0].maskB[BTN_L1] starts the walk handler by the stick direction: PlayerWalkHandler / 80095554
  * (or the f58 & 2 variants StartPlayerAnim34 / 80095B4C). */
 void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
 {
     u8 sy = StickYByte;
     u8 sx = StickXByte;
-    u8 sz = D_80082B51;
+    u8 sz = PadPorts[0].stick[3];
     Actor *cam = GetCameraBlock();
 
     if (cam->f86 == 0x4B) {
@@ -2193,7 +2193,7 @@ void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
 
             a->f36 += (StickMoveScaleY * t) / 100;
         }
-    } else if (WalkButtonMask & PadHeldState[0]) {
+    } else if (PadPorts[0].maskB[BTN_L1] & PadHeldState[0]) {
         if (!(a->f58 & 2)) {
             if (sx < 0x50 || sz < 0x50) {
                 PlayerWalkHandler(a, a1, a2);
@@ -2341,7 +2341,7 @@ void CountDownSpecialCharge(ActorDef *def)
 // 0x80094DD4
 /* TODO rename: the name FirePlayerSpecial is a wrong Ghidra label; proposed name: Player_FireSpecial.
  * Fires the special of the player's current kind (def->b27) at the object `b`: with flag 4 either the throw function
- * StartPlayerShot (button D_80082B58 up) or a new shot (SpawnProjectile id 0x25); otherwise, when a charge is left and the state
+ * StartPlayerShot (button PadPorts[0].maskA[BTN_R1] up) or a new shot (SpawnProjectile id 0x25); otherwise, when a charge is left and the state
  * is not 0x20 / 0x2000: with flag 0x40 a shot from the camera / object position (kinds 15, 18 and 19 have their own
  * actions), without it an animation (kinds 0..2, 7, 8, 10, 21 -> 0x15, 3..6, 9, 11..13 -> 0x2B, 15 / 18 -> 0x4C), a
  * spawned object (kind 14, id 0xE) or a new slot with ScreenColourSweepState (kind 20). New slots go to the game list GameSlotList and a used
@@ -2356,7 +2356,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
     u32 t;
 
     if (f58 & 4) {
-        if (!(D_80082B58 & PadHeldState[0])) {
+        if (!(PadPorts[0].maskA[BTN_R1] & PadHeldState[0])) {
             StartPlayerShot(a, b);
             return;
         }
@@ -2455,13 +2455,13 @@ void FirePlayerSpecial(Actor *a, Actor *b)
 // 0x800950BC
 /* Throws a shot from the camera position at the object `b` when the current kind (0..2) has a charge, the actor has flag 0x40
  * and its f92 delay is zero; the shot goes to the game list, the charge is used up and f92 is set to 0x14. D_800D2FDA gets
- * the pad word D_80082B4C. */
+ * the pad word PadPorts[0].held. */
 void ThrowShotAtObject(Actor *a, Actor *b)
 {
     ActorDef *def = a->def;
     u32 k;
 
-    D_800D2FDA = D_80082B4C;
+    D_800D2FDA = PadPorts[0].held;
     k = def->b27;
     if (def->cnt38[k] == 0) {
         return;
@@ -2872,7 +2872,7 @@ void PlayerWalkHandler(Actor *a, Actor *b, int c)
 }
 
 // 0x80095D44
-/* Turning with the analog stick: while a pad key of WalkButtonMask is held (and the animation is not 0x4C / 0x1C) the stick byte
+/* Turning with the analog stick: while a pad key of PadPorts[0].maskB[BTN_L1] is held (and the animation is not 0x4C / 0x1C) the stick byte
  * StickYByte outside its dead zone gives a signed turn command, scaled by 100 / 80, squared with its sign, divided by 100 and
  * multiplied by the turn limit D_800CFEFC (3 / 4 of it and of the turn speed f3C while the animation is 0x27); the speed f3C is
  * set from it (clamped to +-limit), the angle f12 of `b` turns by it (mod 0x1000) and, without a stick command, f3C decays by
@@ -2888,7 +2888,7 @@ void TurnWithStick(Actor *a, Actor *b)
     u8 stk;
 
     id = a->mocap->f02;
-    if (!(WalkButtonMask & PadHeldState[0])) {
+    if (!(PadPorts[0].maskB[BTN_L1] & PadHeldState[0])) {
         return;
     }
     if (id == 0x4C || id == 0x1C) {
@@ -3403,7 +3403,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
  * 0x8000 when it is over its limits, finds the floor height s5 (GetMessageTargetHeight, rounded by ClampFloorHeight with flag 0x800000), and
  * (on the floor kinds 6 / level 0x11) turns the stick vector into the rotation speeds f20 / f24 (clamped to +-0x4D), decays all
  * speeds by SpeedDecay, applies gravity to f1A (the flight mode 0x100000 uses D_800CFF24 / D_800CFF30 and the pad key
- * D_80082B66 for forward speed f1C) and, on landing, clears the air flags, handles the fall height f8E (damage table by the
+ * PadPorts[0].maskA[BTN_DOWN] for forward speed f1C) and, on landing, clears the air flags, handles the fall height f8E (damage table by the
  * fall speed: starts the hurt animation 0xC with the damage on the state stack, or the landing animation 0x47) and
  * reports the new position state to FireTriggerPair. */
 void UpdatePlayerPhysics(Fsm *slot, Actor *a)
@@ -3496,7 +3496,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         if (a->f1A < -D_800CFF30) {
             a->f1A = -D_800CFF30;
         }
-        if ((PadHeldState[0] & D_80082B66) && StickXByte < 0xB1) {
+        if ((PadHeldState[0] & PadPorts[0].maskA[BTN_DOWN]) && StickXByte < 0xB1) {
             a->f1C = (u16)a->f1C + D_800CFF24;
             v = a->f1C;
             if (v > D_800CFF30 * 2) {

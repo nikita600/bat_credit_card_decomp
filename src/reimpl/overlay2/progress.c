@@ -154,9 +154,9 @@ void DrawMapEffects(void)
 }
 
 // 0x800A43C8
-/* Polls the pad (UpdatePadPorts) and returns 1 when none of the buttons of D_80082B8E is held, else 0. */
+/* Polls the pad (UpdatePadPorts) and returns 1 when none of the buttons of PadPorts[0].maskB[BTN_START] is held, else 0. */
 int IsNoButtonHeld(void)
 {
     UpdatePadPorts();
-    return (D_80082B8E & PadButtons[0]) == 0;
+    return (PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0;
 }

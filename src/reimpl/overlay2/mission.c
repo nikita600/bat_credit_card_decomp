@@ -543,7 +543,7 @@ int ScriptWaitLevelState(const ScriptCmd *cmd, Fsm *f)
 
 // 0x800A3A20
 /* Debug status line of the game state: when the flag is set and the pad shows none of the wanted buttons it advances the
- * clock (AdvanceGameClock: 20 ticks, 10 times 60 ticks) and, unless a button of D_80082B80 is held, sets the round state
+ * clock (AdvanceGameClock: 20 ticks, 10 times 60 ticks) and, unless a button of PadPorts[0].maskB[BTN_SQUARE] is held, sets the round state
  * flags; then prints the state bits of the current level and the clock, mission and record values with two sprintf calls and
  * draws the text at (16, 170). */
 void DrawGameStateDebugLine(int flag)
@@ -555,15 +555,15 @@ void DrawGameStateDebugLine(int flag)
     const char *s1, *s2, *s3, *s4, *s5;
 
     if ((u16)flag != 0) {
-        if (!(PadHeldState[0] & WalkButtonMask)) {
+        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_L1])) {
             AdvanceGameClock(0x14);
         }
-        if (!(PadHeldState[0] & D_80082B76)) {
+        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_L2])) {
             for (i = 0; i < 10; i++) {
                 AdvanceGameClock(0x3C);
             }
         }
-        if (!(PadButtons[0] & D_80082B80)) {
+        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_SQUARE])) {
             SetRoundStateFlags();
         }
     }

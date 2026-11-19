@@ -60,7 +60,6 @@ extern u32 D_800D3DC8 FAR_DATA, D_800D3DCC FAR_DATA, D_800D3DD0 FAR_DATA;
 extern u32 GameFlags FAR_DATA;
 extern u16 PadButtons[] FAR_DATA;
 extern u16 PadHeldState FAR_DATA;
-extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA, PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA;
 extern AssetEntry D_8006232C[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
 extern const char *D_80071DEC FAR_DATA;
 

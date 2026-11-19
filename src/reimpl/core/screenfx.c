@@ -31,8 +31,6 @@ typedef struct TransTex {
     u8 u3, v3;
 } TransTex;
 
-extern u32 PadPorts[];         /* [0]: first word of the first pad port */
-
 /* Colour of one gradient corner: a wave table entry scaled by `scale` (fixed point, 12 bits). */
 static inline __attribute__((always_inline)) u8 fx_shade(u32 phase, int scale)
 {
@@ -496,7 +494,7 @@ int DrawMessageSetA(u32 draw)
         DrawCentredText(0x78, (const void *)D_80071DF0[1]);
         DrawCentredText(0x80, (const void *)D_80071DF0[3]);
     }
-    return PadPorts[0] != 0;
+    return PadPorts[0].state != 0;
 }
 
 /* Same with message set B (the second line is a fixed string); returns whether the first pad word is not 1. */
@@ -507,7 +505,7 @@ int DrawMessageSetB(u32 draw)
         DrawCentredText(0x78, (const void *)D_80071DF0[2]);
         DrawCentredText(0x80, D_80024A14);
     }
-    return (PadPorts[0] ^ 1) != 0;
+    return (PadPorts[0].state ^ 1) != 0;
 }
 
 /* Waits for the frame, renders it and puts a blue gradient quad over the whole screen at the back of the

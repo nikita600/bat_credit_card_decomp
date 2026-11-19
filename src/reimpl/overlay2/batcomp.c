@@ -318,7 +318,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
 }
 
 // 0x800C0C80
-/* Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons WalkButtonMask / B78 (/ B76 and B74) are held and the low
+/* Cursor step (probably): returns 16 * a, or 32 * a / 64 * a when pad buttons PadPorts[0].maskB[BTN_L1] / B78 (/ B76 and B74) are held and the low
  * bits of b are clear; no scaling when b < 0xFF and a < 0, or b > 0xFF00 and a > 0 (wrap-around of a counter). */
 int GetCursorStep(int a, u32 b)
 {
@@ -338,8 +338,8 @@ int GetCursorStep(int a, u32 b)
         return r;
     }
     pad = PadHeldState[0];
-    if ((WalkButtonMask & pad) != 0 && (D_80082B78 & pad) != 0) {
-        if ((D_80082B76 & pad) != 0 && (D_80082B74 & pad) != 0) {
+    if ((PadPorts[0].maskB[BTN_L1] & pad) != 0 && (PadPorts[0].maskB[BTN_R1] & pad) != 0) {
+        if ((PadPorts[0].maskB[BTN_L2] & pad) != 0 && (PadPorts[0].maskB[BTN_R2] & pad) != 0) {
             return r;
         }
         if ((b & 0x3F) == 0) {

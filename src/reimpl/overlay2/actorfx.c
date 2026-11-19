@@ -602,7 +602,7 @@ run:
     s3->f40 = s3->f40 + 1;
     if (s3->f3E > 0) {
         s3->f3E = (u16)s3->f3E - 1;
-    } else if (PadHeldState[0] & D_80082B60) {
+    } else if (PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE]) {
         pl->f58 = pl->f58 & 0xFFFF7FFF;
     }
     if (!(pl->f58 & 0x8000)) {
@@ -1491,7 +1491,7 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
  * in its viewing cone (FindObjectInViewCone) and turns the steering heading GuidedHeading towards it by 16 per frame (or back to zero), then
  * flies 32 steps of MoveActorOfSlot per frame at the speed of the heading (homing speed 512 towards the object), leaving a particle
  * every 8th step (D_800D1B90), and reacts to a hit (ApplyHitRecord; hit class 0x900 starts NotifyPlayerOfSlotTarget). The player pays one
- * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in D_80082B60 is pressed or the
+ * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in PadPorts[0].maskA[BTN_SQUARE] is pressed or the
  * points are used up (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
 u32 GuidedProjectileState(Fsm *f)
 {
@@ -1638,7 +1638,7 @@ run:
         rec->f24 = rec->f24 - 1;
         s3->f3E = 2;
     }
-    mask = PadHeldState[0] & D_80082B60;
+    mask = PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE];
     if (mask != 0 || s7->def->f24 <= 0) {
         f->state = 0x1F;
     }
@@ -1839,7 +1839,7 @@ spawn:
  * the camera, otherwise 0x1E in front of the player's view) and the beam is traced in 33 steps of MoveActorOfSlot from the start
  * position, leaving one particle per free step (green with descriptor id 0x73, red otherwise). A hit object gets ApplyHit
  * (every 160 frames for hit type 6, or - depending on the game mode CurrentLevelNumber / AreaVariant - with kind 0xD), then the start
- * position is restored. The beam ends when the pad mask D_80082B60 was held for 0x3C frames or the player's state flags 0x20 /
+ * position is restored. The beam ends when the pad mask PadPorts[0].maskA[BTN_SQUARE] was held for 0x3C frames or the player's state flags 0x20 /
  * 0x2000 are set or his halfword 0x46 is below 2 (clears the flags 0x88 of the record halfword 0, state 0x1F); every 6th frame it calls
  * ApplyPlayerDamageOrHeal(1). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 HeldBeamWeaponState(Fsm *f)
@@ -1985,7 +1985,7 @@ run:
     s3->f08 = start[2];
     n = (u16)fp->f3E + 1;
     fp->f3E = n;
-    if ((D_80082B60 & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
+    if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
         c = s4->f58 & 0x2020;
         if (!(c == 0x20 || c == 0x2000 || s4->f46 < 2)) {
             goto tick;
@@ -2067,8 +2067,8 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             EmptyPlayerEnergy((Actor *)tgt_slot);
         }
         if (rec->flags & 0x10) {
-            if ((D_80082B60 & PadHeldState[0]) == 0) {
-                D_800D2FDA = D_80082B4C;
+            if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0) {
+                D_800D2FDA = PadPorts[0].held;
             }
             m = D_800D2FDA;
             vel[0] = m < 9 ? (u32)(m * vel[0]) >> 3 : vel[0];

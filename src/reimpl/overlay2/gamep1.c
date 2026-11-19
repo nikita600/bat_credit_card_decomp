@@ -455,7 +455,7 @@ void HandlePause(void)
             PauseCountdown--;
             return;
         }
-        while ((PadHeldState[0] & D_80082B7E) == 0) {
+        while ((PadHeldState[0] & PadPorts[0].maskB[BTN_CROSS]) == 0) {
             WaitVblankAndPollPad();
         }
         while (PadButtons[0] & PadButtons[0x1B]) {
@@ -687,7 +687,7 @@ void GameMainLoop(void)
             DrawLevelDebugInfo();
             LinkUnitContexts();
             PROF_STOP(RootCounterSamples[6], RootCounterSamples[7]);
-            if ((D_80082B8E & PadButtons[0]) == 0) {
+            if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
                 if (GameState == 0xD && buf != NULL) {
                     EndPadRecording(0);
                     file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
@@ -697,7 +697,7 @@ void GameMainLoop(void)
                     GameState = 0xE;
                     GameStateFlags[0] |= 2;
                 } else if (GameState != 0xA) {
-                    if ((PadHeldState[0] & D_80082B78) && (GameFlags & 8)) {
+                    if ((PadHeldState[0] & PadPorts[0].maskB[BTN_R1]) && (GameFlags & 8)) {
                         DebugPauseLoop();
                     } else {
                         OpenPauseMenu();
@@ -866,7 +866,7 @@ int MenuIdentityGetter2(int a)
 
 // 0x800A662C
 /* Draws one page of the debug menu (counter DebugMenuCounter): sets the text window up (SetDebugLineIndex / SendConsoleLinesToHook) and,
- * when `a` is non-zero, steps DebugMenuCounter down / up (wrapping at 0x40) while the pad buttons of PadMaskPrevious / PadMaskNext
+ * when `a` is non-zero, steps DebugMenuCounter down / up (wrapping at 0x40) while the pad buttons of PadPorts[0].maskB[BTN_UP] / PadPorts[0].maskB[BTN_DOWN]
  * are not held. */
 void DrawDebugMenuPage(int a)
 {
@@ -875,10 +875,10 @@ void DrawDebugMenuPage(int a)
     SetDebugLineIndex(DebugMenuCounter);
     SendConsoleLinesToHook(0x19);
     if (on) {
-        if (!(PadHeldState[0] & PadMaskPrevious)) {
+        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_UP])) {
             DebugMenuCounter = (DebugMenuCounter - 1) & 0x3F;
         }
-        if (!(PadHeldState[0] & PadMaskNext)) {
+        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_DOWN])) {
             DebugMenuCounter = (DebugMenuCounter + 1) & 0x3F;
         }
     }
@@ -901,26 +901,26 @@ void DrawDebugMenu(void)
         e = &DebugMenuLines[i];
         e->draw(*e->obj, e->cur);
     }
-    if (!(PadButtons[0] & PadMaskPrevious)) {
+    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_UP])) {
         DebugMenuCursor--;
         if (DebugMenuCursor < 0) {
             DebugMenuCursor = 3;
         }
     }
-    if (!(PadButtons[0] & PadMaskNext)) {
+    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_DOWN])) {
         DebugMenuCursor++;
         if (DebugMenuCursor >= 4) {
             DebugMenuCursor = 0;
         }
     }
-    if (!(PadButtons[0] & PadMaskUp)) {
+    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_RIGHT])) {
         e = &DebugMenuLines[DebugMenuCursor];
         e->cur++;
         if (e->max < e->cur) {
             e->cur = e->min;
         }
     }
-    if (!(PadButtons[0] & PadMaskDown)) {
+    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_LEFT])) {
         e = &DebugMenuLines[DebugMenuCursor];
         e->cur--;
         if (e->cur < e->min) {
@@ -953,7 +953,7 @@ void DebugPauseLoop(void)
         if (!(PadButtons[0] & PadButtons[0x23])) {
             break;
         }
-        if (!(PadHeldState[0] & PadButtons[0x22]) && !(PadButtons[0] & D_80082B76)) {
+        if (!(PadHeldState[0] & PadButtons[0x22]) && !(PadButtons[0] & PadPorts[0].maskB[BTN_L2])) {
             u16 s = SetMemoryFlags(0x58);
 
             MergeFreeBlocks();
@@ -970,7 +970,7 @@ void DebugPauseLoop(void)
                 }
             } while (DebugPageEnabled[DebugPage] == 0);
         }
-        if (!(PadButtons[0] & D_80082B7E)) {
+        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_CROSS])) {
             do {
                 DebugPage--;
                 if (DebugPage < 0) {

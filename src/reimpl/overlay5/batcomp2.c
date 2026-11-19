@@ -370,7 +370,7 @@ void UpdateLineDisplayTime(void)
     if (t == -1) {
         u16 pad = PadButtons[0];
 
-        if (!(D_80082B7C & pad) || !(D_80082B7E & pad) || !(PadMaskPrevious & pad) || !(PadMaskNext & pad)) {
+        if (!(PadPorts[0].maskB[BTN_TRIANGLE] & pad) || !(PadPorts[0].maskB[BTN_CROSS] & pad) || !(PadPorts[0].maskB[BTN_UP] & pad) || !(PadPorts[0].maskB[BTN_DOWN] & pad)) {
             BC->f0C = 0x36;
             BC->f0A = 0;
             BC->f0E = 0x12;

@@ -14,7 +14,7 @@ extern u16 D_80069E84;
 
 void PlayEffectSound14(void);
 
-extern u16 PadButtons[], D_80082B7E[];
+extern u16 PadButtons[];
 
 extern u32 ObjectQueue[];
 
@@ -542,7 +542,7 @@ void PlayRollingSound(void)
     u8 scene = CurrentLevelNumber[0];
 
     if (scene == 2 || scene == 9) {
-        if (!(PadButtons[0] & D_80082B7E[0])) {
+        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_CROSS])) {
             PlayEffectSound14();
             ChangeSpawnKindWithFade(0);
         }

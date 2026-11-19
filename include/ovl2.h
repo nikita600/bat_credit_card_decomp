@@ -207,7 +207,6 @@ void ClearScreenFxCallback(void);
 void ClearSlotList(void *list);
 extern u16 PadHeldState[] FAR_DATA;        /* pad state words: [0] = this frame's held buttons, [0x1C] = mask */
 extern u16 PadButtons[] FAR_DATA;
-extern u16 D_80082B7E FAR_DATA;
 extern u16 PendingCommand FAR_DATA;
 extern u16 PauseCountdown FAR_DATA;          /* pause countdown */
 void PlaySoundFlat(u32 a);
@@ -257,8 +256,6 @@ extern u8 D_800D28B1 FAR_DATA;
 extern u16 VisitedEntryCount FAR_DATA;
 extern u32 D_800D0F80 FAR_DATA;          /* VSync mode of the main loop */
 extern const char *DemoText FAR_DATA;  /* text shown while the demo runs */
-extern u16 D_80082B78 FAR_DATA;
-extern u16 D_80082B8E FAR_DATA;
 extern u32 RenderCommandStats[] FAR_DATA;        /* word 0 of the render core: command counter */
 u32 PollControllers(u32 mask, u32 wait);
 void WaitForControllers(u32 mask);
@@ -275,8 +272,7 @@ void EndPadRecording(s16 idx);
 void EndPadReplay(s16 idx);
 void *FindObjectInBox(void *pos, void *list, int a, u32 b);
 extern const u8 D_8008D048[] FAR_DATA;
-extern u16 D_80082B64 FAR_DATA, D_80082B66 FAR_DATA, D_80082B5E FAR_DATA;
-extern u8 D_80082B51 FAR_DATA, StickXByte FAR_DATA;
+extern u8 StickXByte FAR_DATA;
 extern void *D_800CF09C FAR_DATA;
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 u32 LookupActorCell(void *unused, Actor *a, const void *unused2);
@@ -385,7 +381,6 @@ extern u32 StartPosX FAR_DATA, StartPosZ FAR_DATA;
 extern const char *TextStrings[] FAR_DATA;
 extern const char *D_80071EA8 FAR_DATA, *D_80071EAC FAR_DATA, *D_80071EB0 FAR_DATA, *D_80071EB4 FAR_DATA;
 extern const char D_8008F624[] FAR_DATA, D_8008F62C[] FAR_DATA, D_8008F634[] FAR_DATA, D_8008F63C[] FAR_DATA;
-extern u16 WalkButtonMask FAR_DATA, D_80082B76 FAR_DATA, D_80082B74 FAR_DATA;
 extern u32 D_80083FF8 FAR_DATA, D_80083FFC FAR_DATA;
 extern u8 EnemyAlertMode FAR_DATA, GraphMarkByte FAR_DATA, GraphCount FAR_DATA, EncounterCount FAR_DATA;
 extern void *GraphList[] FAR_DATA;
@@ -504,8 +499,6 @@ extern u16 D_800D2ACA FAR_DATA, D_800D2ACC FAR_DATA, D_800D2AC8 FAR_DATA;
 extern u32 D_800D12D4 FAR_DATA;
 extern char *NumberReaderCursor FAR_DATA;        /* cursor of the number reader ReadNextDecimal */
 extern u8 CharClassTable[];                  /* character class table, bit 4 = digit */
-extern u16 PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA, PadMaskDown FAR_DATA, PadMaskUp FAR_DATA;
-extern u16 D_80082B7E FAR_DATA;
 extern u16 OptionsChangedBits;
 extern char D_8008E328[] FAR_DATA, D_8008E330[] FAR_DATA, D_8008E33C[] FAR_DATA, D_8008E344[] FAR_DATA;
 extern char D_8008E350[] FAR_DATA, D_8008E354[] FAR_DATA;
@@ -719,7 +712,6 @@ typedef void (*ScriptFn)(Actor *a, int b, int c);
 extern ScriptFn ScriptCommandHandlers[] FAR_DATA;   /* handlers of the script command 0x500 */
 extern s32 StickMoveScaleX FAR_DATA, StickMoveScaleY FAR_DATA;
 extern s16 D_800CFF00 FAR_DATA;
-extern u16 WalkButtonMask FAR_DATA;
 void PlaySoundWithPitchSpread(const s32 *p, int b, int c, int d);
 void StopSourceSound(const s32 *p, int b);
 void ResetActorsAndRecords(void);
@@ -730,7 +722,7 @@ int SetActorAnimationMovement(MocapObj *a, u32 id, u32 speed);
 void PlayRandomSoundFromTable(const void *pos);
 void CountDownSpecialCharge(ActorDef *def);
 void EmptyActorFunc2(void);
-extern u16 D_800D2FDA FAR_DATA, D_80082B4C FAR_DATA, D_80082B58 FAR_DATA, D_800CFF40 FAR_DATA;
+extern u16 D_800D2FDA FAR_DATA, D_800CFF40 FAR_DATA;
 extern u8 StickYByte FAR_DATA;
 extern s32 D_800CFF38 FAR_DATA;
 
@@ -759,7 +751,7 @@ extern const u8 D_800CFDCC[] FAR_DATA, D_800CFA4C[] FAR_DATA, D_800CFCEC[] FAR_D
 extern u32 D_800CF2E0 FAR_DATA;
 extern const u8 D_800CFB4C[] FAR_DATA;
 extern const u8 D_8008D288[] FAR_DATA;
-extern u16 PendingCommand FAR_DATA, D_80082B66 FAR_DATA;
+extern u16 PendingCommand FAR_DATA;
 extern const u8 D_800D1110[] FAR_DATA;
 extern u32 D_800D15B8 FAR_DATA;
 void PlayerJumpStart(Actor *a, Actor *b);
@@ -990,7 +982,7 @@ extern u16 LevelStateBits[] FAR_DATA;
 void UpdateLevelState(void);
 void CopyBuffer(void *local, void *buf, int size, u32 mode);
 extern u32 RandomTimeStamp FAR_DATA, RandomTimeStampPrev FAR_DATA, NostalgiaHighScore FAR_DATA;
-extern u16 RememberedBatcompId FAR_DATA, D_80082B80 FAR_DATA;
+extern u16 RememberedBatcompId FAR_DATA;
 extern s16 WipeBarHeight FAR_DATA, WipeBarPosition FAR_DATA;
 extern u8 D_800D1088[] FAR_DATA, D_800D1078[] FAR_DATA, D_800D10A0[] FAR_DATA, D_800D1090[] FAR_DATA;
 extern const char D_8008DE80[] FAR_DATA, D_8008DE90[] FAR_DATA, D_8008DE94[] FAR_DATA, D_8008DE98[] FAR_DATA, D_8008DE9C[] FAR_DATA, D_8008DEA0[] FAR_DATA,
@@ -1051,7 +1043,6 @@ extern u32 ThrowSoundTick FAR_DATA;
 extern u8 D_800D2927 FAR_DATA;
 extern u32 D_800D29AC FAR_DATA;
 void PlayEffectSound13(u8 *p, int a);
-extern u16 D_80082B60 FAR_DATA;
 extern s16 GuidedHeading FAR_DATA;
 extern u8 D_800D1B91 FAR_DATA, D_800D1B90 FAR_DATA;
 extern u16 WindPhase FAR_DATA;

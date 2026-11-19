@@ -613,19 +613,19 @@ int WrapDeviceText(int a)
 }
 
 // 0x8008F688
-/* Move the menu selection CurrentMenuEntry with the two direction buttons (masks PadMaskPrevious = previous, PadMaskNext = next) while the screen
+/* Move the menu selection CurrentMenuEntry with the two direction buttons (masks PadPorts[0].maskB[BTN_UP] = previous, PadPorts[0].maskB[BTN_DOWN] = next) while the screen
  * is in state 0..2: plays sound 0x56 and wraps between `lo` and `hi`. */
 void MoveMenuSelection(int lo, int hi)
 {
     if (ScreenState < 2 || (s16)ScreenState == 2) {
-        if ((PadMaskPrevious & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_UP] & PadButtons[0]) == 0) {
             PlaySoundFlat(0x56);
             CurrentMenuEntry--;
             if ((s16)CurrentMenuEntry < (s16)lo) {
                 CurrentMenuEntry = hi;
             }
         }
-        if ((PadMaskNext & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_DOWN] & PadButtons[0]) == 0) {
             PlaySoundFlat(0x56);
             CurrentMenuEntry++;
             if ((s16)hi < (s16)CurrentMenuEntry) {
@@ -646,7 +646,7 @@ void MainMenuScreen(void)
     if (ScreenState != 0) {
         return;
     }
-    if ((D_80082B7E & PadButtons[0]) != 0 && (D_80082B8E & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
         return;
     }
     sel = CurrentMenuEntry;
@@ -712,12 +712,12 @@ void LoadFromCardScreen(void)
     }
     CardPresentFlag0 = (CardPresenceBits ^ 1) & 1;
     CardPresentFlag1 = ((CardPresenceBits >> 1) ^ 1) & 1;
-    if ((D_80082B7C & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
         CurrentMenuEntry = 2;
         OpenSubMenu(2);
         return;
     }
-    if ((D_80082B7E & PadButtons[0]) != 0 && (D_80082B8E & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
         return;
     }
     sel = CurrentMenuEntry;
@@ -748,12 +748,12 @@ void SaveToCardScreen(void)
     if (ScreenState != 0) {
         return;
     }
-    if ((D_80082B7C & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
         CurrentMenuEntry = 3;
         OpenSubMenu(2);
         return;
     }
-    if ((D_80082B7E & PadButtons[0]) != 0 && (D_80082B8E & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
         return;
     }
     sel = CurrentMenuEntry;
@@ -769,18 +769,18 @@ void SaveToCardScreen(void)
 }
 
 // 0x8008FD48
-/* Change the value *value with the two direction buttons (PadMaskDown = down by `step` but not below 0, PadMaskUp = up by `step`
+/* Change the value *value with the two direction buttons (PadPorts[0].maskB[BTN_LEFT] = down by `step` but not below 0, PadPorts[0].maskB[BTN_RIGHT] = up by `step`
  * but not above `max`), mirror it into OptionSliderValue and play sound 0x56 when it changed. Returns 1 when a button was pressed. */
 int AdjustValueWithButtons(u16 *value, int step, int max)
 {
     int cur = *value;
     int v;
 
-    if ((PadMaskDown & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
         v = cur - (u16)step >= 0 ? cur - step : 0;
         *value = v;
         OptionSliderValue = v;
-    } else if ((PadMaskUp & PadButtons[0]) == 0) {
+    } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
         v = cur + (u16)step;
         if (v >= (u16)max) {
             v = (u16)max;
@@ -838,7 +838,7 @@ void SettingsScreen(void)
                 }
             }
         }
-        if ((D_80082B7E & PadButtons[0]) == 0 || (D_80082B8E & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
             sel = CurrentMenuEntry;
             switch (sel) {
             case 0:
@@ -909,12 +909,12 @@ void SettingsScreen(void)
                 break;
             }
         }
-        if ((D_80082B7C & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
             OpenSubMenu(2);
             CurrentMenuEntry = OptionsList - 1;
         }
     }
-    if (ScreenState == 0 && (D_80082B7C & PadButtons[0]) == 0) {
+    if (ScreenState == 0 && (PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
         OpenSubMenu(2);
         CurrentMenuEntry = 6;
         CurrentMenuEntry = OptionsList - 1;
@@ -929,49 +929,49 @@ void UpdateDebugCursor(void)
 {
     int step;
 
-    if ((D_80082C60 & D_80082C2C) == 0) {
+    if ((PadPorts[1].maskB[BTN_TRIANGLE] & PadPorts[1].pressed) == 0) {
         DebugCursorEnabled = (DebugCursorEnabled == 0);
     }
     if (DebugCursorEnabled == 0) {
         return;
     }
-    if ((D_80082C64 & D_80082C2A) == 0) {
+    if ((PadPorts[1].maskB[BTN_SQUARE] & PadPorts[1].prev) == 0) {
         step = 0x10;
-    } else if ((D_80082C66 & D_80082C2A) != 0) {
+    } else if ((PadPorts[1].maskB[BTN_CIRCLE] & PadPorts[1].prev) != 0) {
         step = 1;
     } else {
         step = 8;
     }
-    if ((D_80082C6C & D_80082C2A) == 0) {
+    if ((PadPorts[1].maskB[BTN_LEFT] & PadPorts[1].prev) == 0) {
         DebugCursorX -= step;
         if ((s16)DebugCursorX < 0) {
             DebugCursorX = 0x13F;
         }
-    } else if ((D_80082C6E & D_80082C2A) == 0) {
+    } else if ((PadPorts[1].maskB[BTN_RIGHT] & PadPorts[1].prev) == 0) {
         DebugCursorX += step;
         if ((s16)DebugCursorX >= 0x140) {
             DebugCursorX = 0;
         }
     }
-    if ((D_80082C68 & D_80082C2A) == 0) {
+    if ((PadPorts[1].maskB[BTN_UP] & PadPorts[1].prev) == 0) {
         DebugCursorY -= step;
         if ((s16)DebugCursorY < 0) {
             DebugCursorY = 0xEF;
         }
-    } else if ((D_80082C6A & D_80082C2A) == 0) {
+    } else if ((PadPorts[1].maskB[BTN_DOWN] & PadPorts[1].prev) == 0) {
         DebugCursorY += step;
         if ((s16)DebugCursorY >= 0xF0) {
             DebugCursorY = 1;
         }
     }
-    if ((D_80082C5A & D_80082C2A) == 0) {
+    if ((PadPorts[1].maskB[BTN_L2] & PadPorts[1].prev) == 0) {
         u16 old = ScrollStepAcceleration;
         ScrollMinPosition += old;
         D_800966D2++;
         if ((D_800966D2 & 0xF) == 0xF) {
             ScrollStepAcceleration = old * 2;
         }
-    } else if ((D_80082C5E & D_80082C2A) == 0) {
+    } else if ((PadPorts[1].maskB[BTN_L1] & PadPorts[1].prev) == 0) {
         u16 old = ScrollStepAcceleration;
         ScrollMinPosition -= old;
         D_800966D2++;
@@ -1056,7 +1056,7 @@ int DecodeDpadDirection(void)
 // 0x80090838
 /* Screen 4 (options): in the idle state (MenuCursorState == 0) read the d-pad direction (DpadDirection) and step the selected entry
  * SelectedEntry through the six entries 0..5 with the two shoulder buttons (wrapping, click sound 0x56, state 3 = moving); run the debug
- * cursor; a confirm button (D_80082B8E, optionally saved through SelectPadLayout with the entry number and flag bit 0 of OptionsChangedBits)
+ * cursor; a confirm button (PadPorts[0].maskB[BTN_START], optionally saved through SelectPadLayout with the entry number and flag bit 0 of OptionsChangedBits)
  * or the other confirm / back buttons leave with state 6. State 7 returns to the main menu list (BuildScreenMenu(3)). */
 void OptionsScreen(void)
 {
@@ -1076,14 +1076,14 @@ void OptionsScreen(void)
         return;
     }
     DpadDirection = DecodeDpadDirection();
-    if ((PadMaskDown & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
         D_80096EE5 = SelectedEntry - 1;
         if ((s8)D_80096EE5 < 0) {
             D_80096EE5 = 5;
         }
         PlaySoundFlat(0x56);
         MenuCursorState = 3;
-    } else if ((PadMaskUp & PadButtons[0]) == 0) {
+    } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
         D_80096EE5 = SelectedEntry + 1;
         if ((s8)D_80096EE5 == 6) {
             D_80096EE5 = 0;
@@ -1092,9 +1092,9 @@ void OptionsScreen(void)
         MenuCursorState = 3;
     }
     UpdateDebugCursor();
-    if ((D_80082B8E & PadButtons[0]) == 0 || (D_80082B8C & PadButtons[0]) == 0 || (D_80082B7C & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_SELECT] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
         PlaySoundFlat(0x56);
-        if ((D_80082B8E & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
             SelectPadLayout((u16)(s8)SelectedEntry);
             OptionsChangedBits |= 1;
         }
@@ -1397,20 +1397,20 @@ void UpdateScrollAnimation(void)
 }
 
 // 0x80091794
-/* Leave the current screen (OpenSubMenu with state 2) as soon as any of the three 'back' buttons (masks D_80082B8E, D_80082B7C,
- * D_80082B7E) is pressed. */
+/* Leave the current screen (OpenSubMenu with state 2) as soon as any of the three 'back' buttons (masks PadPorts[0].maskB[BTN_START], PadPorts[0].maskB[BTN_TRIANGLE],
+ * PadPorts[0].maskB[BTN_CROSS]) is pressed. */
 void LeaveScreenOnBack(void)
 {
     u16 pad = PadButtons[0];
-    if ((D_80082B8E & pad) == 0 || (D_80082B7C & PadButtons[0]) == 0 || (D_80082B7E & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & pad) == 0 || (PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) == 0) {
         OpenSubMenu(2);
     }
 }
 
 // 0x80091810
-/* Input handling of the carousel screen: in states 1..3 the two shoulder-type buttons (masks PadMaskDown / PadMaskUp) start turning
- * the carousel (state 1 / 2, click sound 0x56); in state 3 (idle) the 'back' button (D_80082B7C) leaves with state 5, and the
- * 'select' buttons (D_80082B7E / D_80082B8E) confirm the front item: sound 0x56, state 5, SetCurrentMessageId with the item number and
+/* Input handling of the carousel screen: in states 1..3 the two shoulder-type buttons (masks PadPorts[0].maskB[BTN_LEFT] / PadPorts[0].maskB[BTN_RIGHT]) start turning
+ * the carousel (state 1 / 2, click sound 0x56); in state 3 (idle) the 'back' button (PadPorts[0].maskB[BTN_TRIANGLE]) leaves with state 5, and the
+ * 'select' buttons (PadPorts[0].maskB[BTN_CROSS] / PadPorts[0].maskB[BTN_START]) confirm the front item: sound 0x56, state 5, SetCurrentMessageId with the item number and
  * StartMusicByFlags(0x4000). */
 void CarouselInput(void)
 {
@@ -1418,11 +1418,11 @@ void CarouselInput(void)
 
     IdleTimer = 0;
     if (state < 4 && state != 0) {
-        if ((PadMaskDown & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
             CarouselDirection = 1;
             PlaySoundFlat(0x56);
         }
-        if ((PadMaskUp & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
             CarouselDirection = 2;
             PlaySoundFlat(0x56);
         }
@@ -1430,11 +1430,11 @@ void CarouselInput(void)
     if (CarouselDirection != 3) {
         return;
     }
-    if ((D_80082B7C & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
         CarouselDirection = 5;
         return;
     }
-    if ((D_80082B7E & PadButtons[0]) != 0 && (D_80082B8E & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
         return;
     }
     PlaySoundFlat(0x56);
@@ -2449,7 +2449,7 @@ void CarouselStateMachine(void)
 /* If no button of the mask is pressed: play sound 0x56, enter the memory card screen and set the 'card screen active' flags. */
 void EnterCardScreenOnButton(void)
 {
-    if ((D_80082B8E & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
         PlaySoundFlat(0x56);
         BuildScreenMenu(2);
         OrbitSpritesShown = 1;

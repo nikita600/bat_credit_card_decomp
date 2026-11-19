@@ -14,7 +14,7 @@ extern u32 ScriptSlotList[];
 
 void PlayEffectSound14(void);
 
-extern u16 PadButtons[], D_80082B7E[];
+extern u16 PadButtons[];
 
 extern u32 GameSlotList[], ActorSlotList[];
 
@@ -28,7 +28,6 @@ extern char D_80023EB4[], D_80023ED0[];
 
 extern u32 SecondCameraObject[];
 
-extern u16 D_80082B5E[];
 
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
 
@@ -163,7 +162,7 @@ int PlayerRollState(Fsm *f)
         goto run;
     case 0x1E:
     run:
-        if (first && !(*flags3C & 2) && !(PadButtons[0] & D_80082B5E[0])) {
+        if (first && !(*flags3C & 2) && !(PadButtons[0] & PadPorts[0].maskA[BTN_CROSS])) {
             PlayEffectSound14();
             *timer = 1;
         }

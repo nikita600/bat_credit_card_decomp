@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include "types.h"
+#include "pad_types.h"
 
 /* Declarations for code and data that still live in the original assembly.
  * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */

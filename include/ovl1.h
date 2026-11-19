@@ -24,7 +24,6 @@ extern u16 ItemIconTable[] FAR_DATA;
 extern u32 TextStrings[] FAR_DATA;
 extern u32 GameStateU __asm__("GameState") FAR_DATA;
 extern u16 PadButtons[];
-extern u16 D_80082B8E FAR_DATA;
 extern char *D_80071F78 FAR_DATA;
 extern char *D_80071F7C FAR_DATA;
 extern char *D_80071F80 FAR_DATA;
@@ -155,9 +154,6 @@ extern u8 D_80096614[] FAR_DATA, D_80096634[] FAR_DATA, D_80096674[] FAR_DATA, D
 void InitFrontEnd(void);
 
 /* Pad state words of the EXE (active low: a pressed button clears its bit) and the button masks of the controls. */
-extern u16 D_80082C2A FAR_DATA, D_80082C2C FAR_DATA;
-extern u16 D_80082C5A FAR_DATA, D_80082C5E FAR_DATA, D_80082C60 FAR_DATA, D_80082C64 FAR_DATA, D_80082C66 FAR_DATA;
-extern u16 D_80082C68 FAR_DATA, D_80082C6A FAR_DATA, D_80082C6C FAR_DATA, D_80082C6E FAR_DATA;
 extern u16 DebugCursorX FAR_DATA, DebugCursorY FAR_DATA, DebugCursorEnabled FAR_DATA, ScrollMinPosition FAR_DATA, ScrollStepAcceleration FAR_DATA, D_800966D2 FAR_DATA;
 
 /* PsyQ LINE_G3: gouraud shaded line strip of three points (0x20 bytes). */
@@ -175,14 +171,11 @@ typedef struct LineG3 {
 void SetLineG3(void *prim);
 extern char D_8008CF90[] FAR_DATA;
 
-extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA;
 extern u8 WhiteRgb[] FAR_DATA;
 extern char *PendingText FAR_DATA;
 
-extern u16 PadMaskDown FAR_DATA, PadMaskUp FAR_DATA;
 
 extern char WrappedTextLines[] FAR_DATA;      /* 6 lines of 128 characters */
-extern u16 PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA;
 void ShutdownSoundSystem(void);
 
 extern u32 D_80096940 FAR_DATA;
@@ -196,7 +189,6 @@ extern u16 CardPresentFlag0 FAR_DATA, CardPresentFlag1 FAR_DATA;
 
 extern u8 D_80096EE5 FAR_DATA;
 extern u16 OptionsChangedBits;
-extern u16 D_80082B8C FAR_DATA;
 extern u16 OrbitSpritesShown FAR_DATA;
 
 /* PsyQ TILE (flat rectangle, 0x10 bytes) and DR_MODE (draw mode change, 0xC bytes). */

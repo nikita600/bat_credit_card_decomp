@@ -20,7 +20,7 @@
 s16 MovieAbortCallback(void)
 {
     UpdatePadPorts();
-    if ((D_80082B8E & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
         GameStateU = 0xE;
         return 1;
     }
