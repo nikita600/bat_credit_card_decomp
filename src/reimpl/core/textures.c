@@ -16,15 +16,6 @@
 
 /* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
  * stored in its bytes 0, 1, 4 and 9. */
-typedef struct FontWin {
-    u8 *font;
-    u16 unk4;
-    u8 first;                    /* first character the font covers */
-    u8 range;                    /* width of the first glyph, set together with the font */
-    u8 r, g, b;
-    u8 pad0B;
-} FontWin;
-
 GVAR(FontWin, FontWindows, [8]);
 
 int MapLetterToControlCode(int unused, int ch);

@@ -9,18 +9,6 @@
 GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
 
 /* ---- debug console state ---- */
-typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
-
-typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
-
-typedef void (*HaltHookFn)(void);
-
-typedef void (*PauseHookFn)(void);
-
-#define CON_LINES 64
-
-#define CON_LINE_SIZE 60
-
 GVAR(u8, ConsoleLines, [CON_LINES][CON_LINE_SIZE]);     /* the text lines */
 
 GVAR(u16, ConsoleWriteLine);           /* line being written */

@@ -9,10 +9,15 @@
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
 
 /* MISSING SIZE (add to src/data/sizes.txt): u8 OverlayLoadArea[]; */
+u16 View3dSpinX;   /* 0x800159A8 */   /* declared only in ovl5.h */
+u16 View3dSpinY;   /* 0x800159AA */   /* declared only in ovl5.h */
+/* MISSING SIZE (add to src/data/sizes.txt): MessageRecord MessageRecords[]; */
 u32 RenderCommandStats[GAP_ELEMS(0x4, u32)];   /* 0x80020000 */   /* size ESTIMATED from the next symbol: review */
+SubdivFn SubdivisionRoutines[GAP_ELEMS(0x10, SubdivFn)];   /* 0x80020224 */   /* size ESTIMATED from the next symbol: review */
 u16 SubdividedFakeCommand[GAP_ELEMS(0x1C, u16)];   /* 0x80020D60 */   /* size ESTIMATED from the next symbol: review */
 char RayConeSourceName[22];   /* 0x80022A70 */   /* string: exact length incl. NUL */
 const u16 CommandSoundIds[GAP_ELEMS(0x10, const u16)];   /* 0x80022A88 */   /* size ESTIMATED from the next symbol: review */
+const u16 CommandSoundIdsB[GAP_ELEMS(0x20, const u16)];   /* 0x80022A98 */   /* size ESTIMATED from the next symbol: review */
 char MocapSourceName[21];   /* 0x80022AB8 */   /* string: exact length incl. NUL */
 char BsfBmcSourceName[23];   /* 0x80022AD0 */   /* string: exact length incl. NUL */
 char MainSourceName[19];   /* 0x80022B14 */   /* string: exact length incl. NUL */
@@ -24,19 +29,28 @@ u8 TileGroupToTextureIndex[GAP_ELEMS(0xC, u8)];   /* 0x800234D8 */   /* size EST
 u8 HexDigits[GAP_ELEMS(0x10, u8)];   /* 0x800234E4 */   /* size ESTIMATED from the next symbol: review */
 LevelRec LevelTable[GAP_ELEMS(0x8, LevelRec)];   /* 0x800234F4 */   /* size ESTIMATED from the next symbol: review */
 char FallbackStartCellX[GAP_ELEMS(0x2, char)];   /* 0x800234FC */   /* size ESTIMATED from the next symbol: review */
+char FallbackStartCellZ[GAP_ELEMS(0x1AE, char)];   /* 0x800234FE */   /* size ESTIMATED from the next symbol: review */
 char MapSourceName[18];   /* 0x800236AC */   /* string: exact length incl. NUL */
 char CellDebugFormat[18];   /* 0x800236C0 */   /* string: exact length incl. NUL */
 u16 SlopePushStrengths[GAP_ELEMS(0x14, u16)];   /* 0x80023748 */   /* size ESTIMATED from the next symbol: review */
 u16 SlopeStepLength[GAP_ELEMS(0x758, u16)];   /* 0x8002375C */   /* size ESTIMATED from the next symbol: review */
 char RemoteCameraDisplayName[25];   /* 0x80023EB4 */   /* string: exact length incl. NUL */
+char RemoteCameraEndName[21];   /* 0x80023ED0 */   /* string: exact length incl. NUL */
 char CreateObjFromChunkCameraName[29];   /* 0x80023EE8 */   /* string: exact length incl. NUL */
+char CreateObjFromChunkSmokeName[28];   /* 0x80023F08 */   /* string: exact length incl. NUL */
+char CreateObjFromChunkDefaultName[30];   /* 0x80023F24 */   /* string: exact length incl. NUL */
 char AddPowerName[10];   /* 0x80023F44 */   /* string: exact length incl. NUL */
+char SubPowerName[10];   /* 0x80023F50 */   /* string: exact length incl. NUL */
 char SetPowerName[10];   /* 0x80023F5C */   /* string: exact length incl. NUL */
+char IsPoweredName[11];   /* 0x80023F68 */   /* string: exact length incl. NUL */
 char GiveWorldPosName[15];   /* 0x80023F74 */   /* string: exact length incl. NUL */
+char WaitTillName[10];   /* 0x80023F84 */   /* string: exact length incl. NUL */
 char ModelsSourceName[21];   /* 0x80024290 */   /* string: exact length incl. NUL */
 char FileioSourceName[21];   /* 0x800242C8 */   /* string: exact length incl. NUL */
+u8 GameFileHandlers[GAP_ELEMS(0x20, u8)];   /* 0x800242E0 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl1.h */
 char TexturesSourceName[23];   /* 0x80024300 */   /* string: exact length incl. NUL */
 char BadTextureLetterMsg[21];   /* 0x80024318 */   /* string: exact length incl. NUL */
+char BadTextureLetterMsg2[20];   /* 0x80024330 */   /* string: exact length incl. NUL */
 char TextureOverflowFormat[43];   /* 0x80024344 */   /* string: exact length incl. NUL */
 u16 TextureListKinds[GAP_ELEMS(0x2CC, u16)];   /* 0x80024370 */   /* size ESTIMATED from the next symbol: review */
 const u16 ButtonMaskSlotTable[GAP_ELEMS(0x38, const u16)];   /* 0x8002463C */   /* size ESTIMATED from the next symbol: review */
@@ -47,8 +61,11 @@ EnvParams MusicEnvelopeParams[GAP_ELEMS(0x3C, EnvParams)];   /* 0x800246C0 */   
 char SoundConfigFileName[10];   /* 0x800246FC */   /* string: exact length incl. NUL */
 char SfxSourceName[18];   /* 0x80024708 */   /* string: exact length incl. NUL */
 char SoundNameFormatMA[6];   /* 0x8002471C */   /* string: exact length incl. NUL */
+char SoundNameFormatRO[6];   /* 0x80024724 */   /* string: exact length incl. NUL */
+char SoundNameFormatGR[6];   /* 0x8002472C */   /* string: exact length incl. NUL */
 char DefaultSoundName[5];   /* 0x80024734 */   /* string: exact length incl. NUL */
 u16 RandomSoundListA[GAP_ELEMS(0x8, u16)];   /* 0x800247D8 */   /* size ESTIMATED from the next symbol: review */
+u16 RandomSoundListB[GAP_ELEMS(0x24, u16)];   /* 0x800247E0 */   /* size ESTIMATED from the next symbol: review */
 u16 DefaultButtonMasks[GAP_ELEMS(0x7C, u16)];   /* 0x80024804 */   /* size ESTIMATED from the next symbol: review */
 u16 ButtonLayoutTable[GAP_ELEMS(0x158, u16)];   /* 0x80024880 */   /* size ESTIMATED from the next symbol: review */
 char IlistSourceName[20];   /* 0x800249D8 */   /* string: exact length incl. NUL */
@@ -60,6 +77,7 @@ char LoadscrSourceName[22];   /* 0x80024A70 */   /* string: exact length incl. N
 char OverlaySourceName[22];   /* 0x80024A88 */   /* string: exact length incl. NUL */
 char AssertFormat2[13];   /* 0x80024AA0 */   /* string: exact length incl. NUL */
 char InternalErrorText[31];   /* 0x80024AEC */   /* string: exact length incl. NUL */
+char ProgramPausedText[19];   /* 0x80024B0C */   /* string: exact length incl. NUL */
 char AssetSizeFormat[16];   /* 0x80024BD4 */   /* string: exact length incl. NUL */
 char NotIffFormMsg[16];   /* 0x80024BE4 */   /* string: exact length incl. NUL */
 char IffFileSourceName[22];   /* 0x80024BF4 */   /* string: exact length incl. NUL */
@@ -68,10 +86,23 @@ char McdBufferAllocFailFormat[30];   /* 0x80024C1C */   /* string: exact length 
 char McdFileSourceName[22];   /* 0x80024C3C */   /* string: exact length incl. NUL */
 char AssertFormat4[13];   /* 0x80024C54 */   /* string: exact length incl. NUL */
 char SubFileLoadTraceFormat[21];   /* 0x80024C64 */   /* string: exact length incl. NUL */
+char SubFileAddTraceFormat[21];   /* 0x80024C7C */   /* string: exact length incl. NUL */
 char TrappedMemorySizeFormat[36];   /* 0x80024C94 */   /* string: exact length incl. NUL */
+char NoMemoryForBlockFormat[25];   /* 0x80024CB8 */   /* string: exact length incl. NUL */
+char HeapDumpSeparator[16];   /* 0x80024CD4 */   /* string: exact length incl. NUL */
+char HeapFreeBlockFormat[17];   /* 0x80024CE4 */   /* string: exact length incl. NUL */
+char HeapUsedBlockFormat[17];   /* 0x80024CF8 */   /* string: exact length incl. NUL */
 char FreeLargestFormat[24];   /* 0x80024D0C */   /* string: exact length incl. NUL */
+char UsedLargestFormat[24];   /* 0x80024D24 */   /* string: exact length incl. NUL */
+char FreeLargestLineFormat[25];   /* 0x80024D3C */   /* string: exact length incl. NUL */
+char UsedLargestLineFormat[25];   /* 0x80024D58 */   /* string: exact length incl. NUL */
 char SearchFailFormat[14];   /* 0x80024D74 */   /* string: exact length incl. NUL */
 char CdSeekStartRetryFormat[31];   /* 0x80024D84 */   /* string: exact length incl. NUL */
+char CdSeekErrorFormat[32];   /* 0x80024DA4 */   /* string: exact length incl. NUL */
+char CdLoadStartRetryFormat[36];   /* 0x80024DC4 */   /* string: exact length incl. NUL */
+char CdLoadedOkText[10];   /* 0x80024DE8 */   /* string: exact length incl. NUL */
+char CdReadErrorFormat[37];   /* 0x80024DF4 */   /* string: exact length incl. NUL */
+char CdSeriousErrorText[35];   /* 0x80024E1C */   /* string: exact length incl. NUL */
 char FileioCdSourceName[23];   /* 0x80024E40 */   /* string: exact length incl. NUL */
 char AssertFormat5[13];   /* 0x80024E58 */   /* string: exact length incl. NUL */
 char AssetLoadedFormat[16];   /* 0x80024E68 */   /* string: exact length incl. NUL */
@@ -81,17 +112,26 @@ u32 OverlayAddressTable[GAP_ELEMS(0x18, u32)];   /* 0x8002BB00 */   /* size ESTI
 u8 DefaultMusicMidi[GAP_ELEMS(0x3EE4, u8)];   /* 0x800461E4 */   /* size ESTIMATED from the next symbol: review */
 RayCell MapCells[GAP_ELEMS(0x24, RayCell)];   /* 0x800619F8 */   /* size ESTIMATED from the next symbol: review */
 u16 MocapSlotRecords[GAP_ELEMS(0x144, u16)];   /* 0x80061A1C */   /* size ESTIMATED from the next symbol: review */
+u8 CameraScaleVector[GAP_ELEMS(0x10, u8)];   /* 0x80061B60 */   /* size ESTIMATED from the next symbol: review */
 s32 ScaleVectors[GAP_ELEMS(0x6C, s32)];   /* 0x80061B70 */   /* size ESTIMATED from the next symbol: review */
+u8 LevelIffHandlers[GAP_ELEMS(0x20, u8)];   /* 0x80061BDC */   /* size ESTIMATED from the next symbol: review */
 u8 ViewMatrix[GAP_ELEMS(0x4C, u8)];   /* 0x80061BFC */   /* size ESTIMATED from the next symbol: review */
+u8 SceneRecords[GAP_ELEMS(0x3C, u8)];   /* 0x80061C48 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl2.h */
 u16 FrameTimerDisableCount[GAP_ELEMS(0x2, u16)];   /* 0x80061C84 */   /* size ESTIMATED from the next symbol: review */
 u16 LoadingTarget[GAP_ELEMS(0x2, u16)];   /* 0x80061C86 */   /* size ESTIMATED from the next symbol: review */
 u16 LoadingBarCounter[GAP_ELEMS(0x4, u16)];   /* 0x80061C88 */   /* size ESTIMATED from the next symbol: review */
 PolyG4 LoadingBarPrim;   /* 0x80061C8C */
 AssetEntry AssetTable[GAP_ELEMS(0x28, AssetEntry)];   /* 0x80061CB0 */   /* size ESTIMATED from the next symbol: review */
+AssetEntry ClueAssetEntry;   /* 0x80061CD8 */   /* declared only in ovl2.h */
 AssetEntry LevelDataFile[GAP_ELEMS(0x5A0, AssetEntry)];   /* 0x80061D64 */   /* size ESTIMATED from the next symbol: review */
+AssetEntry Overlay5Asset;   /* 0x80062304 */   /* declared only in ovl2.h */
+AssetEntry ViewerAssetEntries[GAP_ELEMS(0x14, AssetEntry)];   /* 0x8006232C */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl5.h */
+u8 DeviceOpsAsset[GAP_ELEMS(0x8, u8)];   /* 0x80062340 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl1.h */
+u32 DeviceOpsOpen;   /* 0x80062348 */   /* declared only in ovl1.h */
 AssetEntry XaFileAsset;   /* 0x800625FC */
 u8 *MessageFileNames[GAP_ELEMS(0x1C, u8 *)];   /* 0x800626EC */   /* size ESTIMATED from the next symbol: review */
 OverlayDesc OverlayDescriptors[GAP_ELEMS(0x54, OverlayDesc)];   /* 0x80062708 */   /* size ESTIMATED from the next symbol: review */
+s32 ZeroVector[GAP_ELEMS(0x10, s32)];   /* 0x8006275C */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl2.h */
 IffChunkDef LevelDataChunkHandlers[GAP_ELEMS(0x18, IffChunkDef)];   /* 0x8006276C */   /* size ESTIMATED from the next symbol: review */
 IffChunkDef MapUnitChunkHandlers[GAP_ELEMS(0x10, IffChunkDef)];   /* 0x80062784 */   /* size ESTIMATED from the next symbol: review */
 IffChunkDef MapChunkHandlers[GAP_ELEMS(0x40, IffChunkDef)];   /* 0x80062794 */   /* size ESTIMATED from the next symbol: review */
@@ -107,14 +147,18 @@ u16 StartVariantOffsetZ[GAP_ELEMS(0xC, u16)];   /* 0x80062948 */   /* size ESTIM
 u8 TextureHandlerTable[GAP_ELEMS(0x40, u8)];   /* 0x80062954 */   /* size ESTIMATED from the next symbol: review */
 IffChunkDef SoundBankChunkHandlers[GAP_ELEMS(0x10, IffChunkDef)];   /* 0x80062994 */   /* size ESTIMATED from the next symbol: review */
 u16 MinChannelVolume;   /* 0x800629A4 */
+u16 ReverbOption;   /* 0x800629A6 */
 XaPair XaChannelByAsset[13];   /* 0x800629A8 */
 XaPair XaLevelTable[GAP_ELEMS(0x18, XaPair)];   /* 0x800629DC */   /* size ESTIMATED from the next symbol: review */
 u16 StickDpadBits;   /* 0x800629F4 */
 u16 StickDpadDirty;   /* 0x800629F6 */
+u16 StickDpadBits1;   /* 0x800629F8 */
+u16 PadPortsInitialised;   /* 0x800629FA */
 u32 PadLayoutTable[GAP_ELEMS(0x24, u32)];   /* 0x800629FC */   /* size ESTIMATED from the next symbol: review */
 ReverbPreset ReverbPresets[GAP_ELEMS(0xA8, ReverbPreset)];   /* 0x80062A20 */   /* size ESTIMATED from the next symbol: review */
 s16 PitchTable[GAP_ELEMS(0x78, s16)];   /* 0x80062AC8 */   /* size ESTIMATED from the next symbol: review */
 u32 TransitionArg0;   /* 0x80062B40 */
+u32 TransitionArg1;   /* 0x80062B44 */
 s32 ScreenZoom;   /* 0x80062B48 */
 s32 ZoomDirection;   /* 0x80062B4C */
 s32 TransitionDelay;   /* 0x80062B50 */
@@ -126,12 +170,19 @@ u16 CardNameCharTable[GAP_ELEMS(0x40, u16)];   /* 0x80062BF8 */   /* size ESTIMA
 const u32 DefaultHeapParams[GAP_ELEMS(0x18, const u32)];   /* 0x80062C38 */   /* size ESTIMATED from the next symbol: review */
 s16 SineTable[GAP_ELEMS(0x2000, s16)];   /* 0x80062C50 */   /* size ESTIMATED from the next symbol: review */
 s16 ArctanTable[GAP_ELEMS(0x5D0, s16)];   /* 0x80064C50 */   /* size ESTIMATED from the next symbol: review */
+u8 CharClassTable[GAP_ELEMS(0xBB, u8)];   /* 0x80069C9D */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl2.h */
 u32 *GpAnchor;   /* 0x80069D58 */
 u8 *ModelIndexLists;   /* 0x80069D5C */
 s16 FollowGlobalMotion;   /* 0x80069D76 */
 u8 DefaultSpriteColour[GAP_ELEMS(0x4, u8)];   /* 0x80069D78 */   /* size ESTIMATED from the next symbol: review */
 u32 GameFlags;   /* 0x80069D7C */
+u16 StartScreenToggleCounter;   /* 0x80069D80 */   /* declared only in ovl1.h */
+u16 OptionsChangedBits;   /* 0x80069D82 */   /* declared only in ovl1.h */
+s8 PendingSelection;   /* 0x80069D84 */   /* declared only in ovl1.h */
 u16 CardStatusScreenDone;   /* 0x80069D86 */
+u16 OptionsMenuBuilt;   /* 0x80069D88 */   /* declared only in ovl1.h */
+u16 PadRecordActive;   /* 0x80069D8A */
+u8 SceneIndex;   /* 0x80069D8C */   /* declared only in ovl2.h */
 u8 MessageShowCounts[GAP_ELEMS(0x8, u8)];   /* 0x80069D94 */   /* size ESTIMATED from the next symbol: review */
 u16 MessageFramesLeft;   /* 0x80069D9C */
 u32 CurrentMessageString;   /* 0x80069DA0 */
@@ -139,20 +190,26 @@ u16 MessageSerial;   /* 0x80069DA4 */
 s16 ActiveMessageId;   /* 0x80069DA6 */
 u8 MessageBoxColour[GAP_ELEMS(0x4, u8)];   /* 0x80069DE0 */   /* size ESTIMATED from the next symbol: review */
 u32 HeapAreaStart;   /* 0x80069DE4 */
+u32 HeapAreaEnd;   /* 0x80069DE8 */
 u8 WhiteRgb[GAP_ELEMS(0x12, u8)];   /* 0x80069DEC */   /* size ESTIMATED from the next symbol: review */
 s16 LoadedOverlayNumber;   /* 0x80069DFE */
 u8 *LevelDataBase;   /* 0x80069E18 */
 u8 LoadedMapId;   /* 0x80069E1C */
 s16 MarkedBitIndex;   /* 0x80069E1E */
 s16 MarkedModelGeneration;   /* 0x80069E20 */
+u16 LevelLoadedFlag;   /* 0x80069E22 */   /* declared only in ovl2.h */
 u8 MapSubFileNameA[GAP_ELEMS(0x8, u8)];   /* 0x80069E64 */   /* size ESTIMATED from the next symbol: review */
+u8 MapSubFileNameB[GAP_ELEMS(0x12, u8)];   /* 0x80069E6C */   /* size ESTIMATED from the next symbol: review */
 u16 WaveAccum;   /* 0x80069E7E */
+u16 WaveStep;   /* 0x80069E80 */
 u16 LastVerticalSpeed;   /* 0x80069E82 */
 u16 EffectModeValue;   /* 0x80069E84 */
 u32 DebugObjectUnit;   /* 0x80069E88 */
+char DamageName[7];   /* 0x80069E8C */   /* string: exact length incl. NUL */
 char CameraName[7];   /* 0x80069E94 */   /* string: exact length incl. NUL */
 struct ModelEntry *ModelEntryPool;   /* 0x80069E9C */
 u8 ModelSelectorA[GAP_ELEMS(0x8, u8)];   /* 0x80069EB0 */   /* size ESTIMATED from the next symbol: review */
+u8 ModelSelectorB[GAP_ELEMS(0x8, u8)];   /* 0x80069EB8 */   /* size ESTIMATED from the next symbol: review */
 u8 ColourScale;   /* 0x80069EC0 */
 char TpgFormat[6];   /* 0x80069EFC */   /* string: exact length incl. NUL */
 char DefaultTexturePageName[5];   /* 0x80069F04 */   /* string: exact length incl. NUL */
@@ -187,18 +244,27 @@ u16 ConsoleWriteLine;   /* 0x80069F94 */
 u16 ConsoleFlushCount;   /* 0x80069F96 */
 u8 DebugNullChar;   /* 0x80069F98 */
 char NewlineText[2];   /* 0x80069F9C */   /* string: exact length incl. NUL */
+char EmptyCellText[2];   /* 0x80069FA0 */   /* string: exact length incl. NUL */
+char OwnerCellFormat[3];   /* 0x80069FA4 */   /* string: exact length incl. NUL */
 u16 AssetDebugFlags;   /* 0x80069FAA */
 u16 AssetTraceFlags2;   /* 0x80069FAC */
 char FormId[5];   /* 0x80069FB0 */   /* string: exact length incl. NUL */
 char AssertFormatMsg[7];   /* 0x80069FB8 */   /* string: exact length incl. NUL */
 u32 SubFileRemaining;   /* 0x80069FC0 */
 char StringLineFormat[4];   /* 0x80069FC4 */   /* string: exact length incl. NUL */
+u32 PrimitiveCount;   /* 0x80069FC8 */
+u32 MaxPrimitiveCount;   /* 0x80069FCC */
 s32 SubFileReadTime;   /* 0x80069FD0 */
+s32 SubFileReadTimeMax;   /* 0x80069FD4 */
 u32 MemoryMinSize;   /* 0x80069FD8 */
+u32 MemoryMaxSize;   /* 0x80069FDC */
+u32 MemoryExcludedSize;   /* 0x80069FE0 */
 u16 MemoryDebugFlags;   /* 0x80069FE4 */
+char HeapDumpNewline[2];   /* 0x80069FE8 */   /* string: exact length incl. NUL */
 u32 CdLoadSector;   /* 0x80069FEC */
 AssetEntry *CdLoadEntry;   /* 0x80069FF0 */
 const char *LoadMessageFormat;   /* 0x80069FFC */
+char SearchOkFormat[5];   /* 0x8006A000 */   /* string: exact length incl. NUL */
 u8 CdRetryCounter;   /* 0x8006A005 */
 char AssertFormatNl2[4];   /* 0x8006A008 */   /* string: exact length incl. NUL */
 u32 SubdividedPrimCount;   /* 0x8006A010 */
@@ -206,18 +272,31 @@ u16 *ViewAngleTable;   /* 0x8006A018 */
 u16 RayLengthScale;   /* 0x8006A01C */
 u16 MapBaseIndex;   /* 0x8006A01E */
 u16 MiddleCellColumn;   /* 0x8006A020 */
+u16 MiddleCellRow;   /* 0x8006A022 */
 RayObj *MapSelectorObject;   /* 0x8006A024 */
 s16 HalfViewAngle;   /* 0x8006A028 */
 u16 AngleTableSize;   /* 0x8006A02A */
 s32 ViewDistance;   /* 0x8006A02C */
 u16 FogFarCurrent;   /* 0x8006A030 */
+u16 FogNearCurrent;   /* 0x8006A032 */
 u16 LastFramePrimCount;   /* 0x8006A034 */
 u8 MocapComboState;   /* 0x8006A038 */
+u16 TimeCounterA;   /* 0x8006A03A */
 u16 TimeCounterB;   /* 0x8006A03C */
 u32 LastGlobalPosX;   /* 0x8006A040 */
+u32 LastGlobalPosY;   /* 0x8006A044 */
 s16 MaxTimeCounterB;   /* 0x8006A048 */
+s16 MaxTimeCounterA;   /* 0x8006A04A */
 u32 CardHwEvent0;   /* 0x8006A050 */
+u32 CardHwEvent1;   /* 0x8006A054 */
+u32 CardHwEvent2;   /* 0x8006A058 */
+u32 CardHwEvent3;   /* 0x8006A05C */
+u32 CardSwEvent0;   /* 0x8006A060 */
+u32 CardSwEvent1;   /* 0x8006A064 */
+u32 CardSwEvent2;   /* 0x8006A068 */
+u32 CardSwEvent3;   /* 0x8006A06C */
 s32 GameState;   /* 0x8006A070 */
+s32 GadgetSavedState;   /* 0x8006A074 */   /* declared only in ovl2.h */
 u8 SavedSelection;   /* 0x8006A078 */
 u16 CurrentMessageId;   /* 0x8006A080 */
 u16 MessageGenSerial;   /* 0x8006A082 */
@@ -225,6 +304,9 @@ u32 TextStringTable;   /* 0x8006A084 */
 u32 SavedStackPointer;   /* 0x8006A088 */
 u32 CurrentOrderingTable;   /* 0x8006A08C */
 DrawBuf *DisplayedBuffer;   /* 0x8006A090 */
+u32 OtBufferSlot;   /* 0x8006A094 */
+u32 PrimitiveBufferCursor;   /* 0x8006A098 */
+u32 PrimitiveBufferEnd;   /* 0x8006A09C */
 DrawBuf *DrawingBuffer;   /* 0x8006A0A0 */
 s16 CameraRotation[GAP_ELEMS(0x2, s16)];   /* 0x8006A0A8 */   /* size ESTIMATED from the next symbol: review */
 u16 CameraAngle;   /* 0x8006A0AA */
@@ -232,14 +314,21 @@ s16 CameraPosition[GAP_ELEMS(0x8, s16)];   /* 0x8006A0B0 */   /* size ESTIMATED 
 s16 CameraRotation2[GAP_ELEMS(0x8, s16)];   /* 0x8006A0B8 */   /* size ESTIMATED from the next symbol: review */
 u16 CurrentLevelId;   /* 0x8006A0C0 */
 u16 ModelGeneration;   /* 0x8006A0C8 */
+u16 RunningEffectCount;   /* 0x8006A0CA */
 u32 GlyphDrawCallback;   /* 0x8006A0D0 */
 s16 TextAreaX;   /* 0x8006A0D8 */
+s16 TextAreaY;   /* 0x8006A0DA */
+s16 TextAreaWidth;   /* 0x8006A0DC */
+s16 TextAreaHeight;   /* 0x8006A0DE */
 u32 CurrentFontWindow;   /* 0x8006A0E0 */
 u16 TabStopWidth;   /* 0x8006A0E4 */
 u16 MusicVolume;   /* 0x8006A0E8 */
+u16 XaVolumeTarget;   /* 0x8006A0EA */
+u16 XaVolumeCurrent;   /* 0x8006A0EC */
 u16 PlayingMusicFlags;   /* 0x8006A0EE */
 s8 CdCurrentStream;   /* 0x8006A0F0 */
 s32 XaSectorCurrent;   /* 0x8006A0F4 */
+s32 XaSectorEnd;   /* 0x8006A0F8 */
 s16 XaSectorOffset;   /* 0x8006A0FC */
 u8 SongBasePan;   /* 0x8006A100 */
 NoteChan *ChannelConfigs;   /* 0x8006A104 */
@@ -249,11 +338,16 @@ s16 PitchBendPercent;   /* 0x8006A110 */
 u16 SoundNumberOffset;   /* 0x8006A112 */
 u8 SongMasterVolume;   /* 0x8006A114 */
 const ReverbPreset *CurrentReverbPreset;   /* 0x8006A118 */
+ConCharFn PrintCharHook;   /* 0x8006A120 */
 u32 FontStreamId;   /* 0x8006A124 */
 u16 ConsoleLastLine;   /* 0x8006A128 */
+ConOutFn ConsoleOutputHook;   /* 0x8006A12C */
+HaltHookFn ConsoleHaltHook;   /* 0x8006A130 */
+PauseHookFn ConsolePauseHook;   /* 0x8006A134 */
 u32 VramBlockCounter;   /* 0x8006A138 */
 u16 TextureSlotCursor;   /* 0x8006A13C */
 s16 *TextureSlotTable;   /* 0x8006A140 */
+u16 TextureSlotRows;   /* 0x8006A144 */
 MemBlk *HeapCursor;   /* 0x8006A150 */
 u16 MemorySerial;   /* 0x8006A154 */
 u8 CdSyncResult[GAP_ELEMS(0x8, u8)];   /* 0x8006A158 */   /* size ESTIMATED from the next symbol: review */
@@ -265,6 +359,7 @@ s32 SlotHeaderSize;   /* 0x8006A170 */
 s32 ViewBoundsX[4];   /* 0x8006A1D0 */
 s32 ViewBoundsZ[4];   /* 0x8006A1E0 */
 /* MISSING SIZE (add to src/data/sizes.txt): MocapObj ActorTable[]; */
+u32 WeiTable[GAP_ELEMS(0x30, u32)];   /* 0x80070CC0 */   /* size ESTIMATED from the next symbol: review */
 u32 SkeletonTable[GAP_ELEMS(0x30, u32)];   /* 0x80070CF0 */   /* size ESTIMATED from the next symbol: review */
 NChunkRec NChunkTable[GAP_ELEMS(0xB20, NChunkRec)];   /* 0x80070D20 */   /* size ESTIMATED from the next symbol: review */
 Matrix BlendedPose[32];   /* 0x80071840 */
@@ -273,21 +368,73 @@ u32 FrameTimerEventSlot[GAP_ELEMS(0x8, u32)];   /* 0x80071C60 */   /* size ESTIM
 u32 MessageSlotTable[GAP_ELEMS(0x50, u32)];   /* 0x80071C68 */   /* size ESTIMATED from the next symbol: review */
 u32 MessageStringTable[GAP_ELEMS(0x100, u32)];   /* 0x80071CB8 */   /* size ESTIMATED from the next symbol: review */
 u32 TextStrings[GAP_ELEMS(0x20, u32)];   /* 0x80071DB8 */   /* size ESTIMATED from the next symbol: review */
+u32 HintLeftRightTextA;   /* 0x80071DD8 */   /* declared only in ovl2.h */
+u32 HintLeftRightTextB;   /* 0x80071DDC */   /* declared only in ovl2.h */
+char *EmptySlotText;   /* 0x80071DE0 */   /* declared only in ovl6.h */
+char *CardSlot1StatusText;   /* 0x80071DE4 */   /* declared only in ovl1.h */
+char *CardSlot2StatusText;   /* 0x80071DE8 */   /* declared only in ovl1.h */
+char *CardSlotLabelFormat;   /* 0x80071DEC */   /* declared only in ovl1.h; differs elsewhere: const char * in ovl5.h */
 u32 SystemMessageStrings[GAP_ELEMS(0x30, u32)];   /* 0x80071DF0 */   /* size ESTIMATED from the next symbol: review */
+char *CardLabelText;   /* 0x80071E20 */   /* declared only in ovl6.h */
+u32 NoControllerText;   /* 0x80071E24 */   /* declared only in ovl5.h */
+const char *DemoText;   /* 0x80071E28 */   /* declared only in ovl2.h */
+char *PauseText;   /* 0x80071E2C */   /* declared only in ovl1.h */
+const char *FooterTitleText;   /* 0x80071E7C */   /* declared only in ovl2.h */
 u32 SecondMessageLine[GAP_ELEMS(0x8, u32)];   /* 0x80071E80 */   /* size ESTIMATED from the next symbol: review */
+char *OptionEntry0Text;   /* 0x80071E88 */   /* declared only in ovl1.h */
+char *OptionEntry1Text;   /* 0x80071E8C */   /* declared only in ovl1.h */
+char *OptionEntry3Text;   /* 0x80071E94 */   /* declared only in ovl1.h */
+const char *HintTriangleLabel;   /* 0x80071EA8 */   /* declared only in ovl2.h */
+const char *HintCircleLabel;   /* 0x80071EAC */   /* declared only in ovl2.h */
+const char *HintSquareLabel;   /* 0x80071EB0 */   /* declared only in ovl2.h */
+const char *HintCrossLabel;   /* 0x80071EB4 */   /* declared only in ovl2.h */
+u32 HintTriangleText;   /* 0x80071EBC */   /* declared only in ovl2.h */
+u32 HintCrossText;   /* 0x80071ED0 */   /* declared only in ovl2.h */
+u32 HintUpText;   /* 0x80071ED4 */   /* declared only in ovl2.h */
+u32 HintDownText;   /* 0x80071ED8 */   /* declared only in ovl2.h */
+char *OptionsItemText;   /* 0x80071F18 */   /* declared only in ovl1.h */
+char *OptionsHintText;   /* 0x80071F5C */   /* declared only in ovl1.h */
+char *OptionsPageTitleText;   /* 0x80071F60 */   /* declared only in ovl1.h */
+char *CardMessageLine1;   /* 0x80071F64 */   /* declared only in ovl1.h */
+char *CardMessageLine2;   /* 0x80071F68 */   /* declared only in ovl1.h */
+char *CardMessageLine3;   /* 0x80071F6C */   /* declared only in ovl1.h */
+char *CardMessageLine4;   /* 0x80071F70 */   /* declared only in ovl1.h */
+char *CardMessageLine5;   /* 0x80071F74 */   /* declared only in ovl1.h */
+char *CardResultOtherFormat;   /* 0x80071F78 */   /* declared only in ovl1.h */
+char *CardResult1Format;   /* 0x80071F7C */   /* declared only in ovl1.h */
+char *CardResult0Format;   /* 0x80071F80 */   /* declared only in ovl1.h */
+char *CardAbsentFormat;   /* 0x80071F84 */   /* declared only in ovl1.h */
+char *CardPromptText;   /* 0x80071F88 */   /* declared only in ovl1.h */
+char *CardFlaggedFormat;   /* 0x80071F8C */   /* declared only in ovl1.h */
+u32 ValueLabelText;   /* 0x80071FC4 */   /* declared only in ovl2.h */
+u32 OptionalValueText;   /* 0x80071FC8 */   /* declared only in ovl2.h */
+const char *PaneTitleTextA;   /* 0x80071FD8 */   /* declared only in ovl2.h */
+const char *PaneTitleText1;   /* 0x80071FDC */   /* declared only in ovl2.h */
+const char *PaneTitleText0;   /* 0x80071FE0 */   /* declared only in ovl2.h */
+const char *GadgetMsgB;   /* 0x80071FF8 */   /* declared only in ovl2.h */
+const char *GadgetMsgA;   /* 0x80071FFC */   /* declared only in ovl2.h */
+const char *GadgetMsgFooter;   /* 0x80072004 */   /* declared only in ovl2.h */
+const char *GadgetMsgLine1;   /* 0x80072008 */   /* declared only in ovl2.h */
+const char *GadgetMsgLine2;   /* 0x8007200C */   /* declared only in ovl2.h */
+u32 HintLeftRightText;   /* 0x80072010 */   /* declared only in ovl2.h */
 DrawBuf DisplayBuffers[2];   /* 0x80072078 */
 Rect DrawBufferRects[GAP_ELEMS(0x24, Rect)];   /* 0x800720E8 */   /* size ESTIMATED from the next symbol: review */
 Rect SecondDrawBuffer[GAP_ELEMS(0x48, Rect)];   /* 0x800721A0 */   /* size ESTIMATED from the next symbol: review */
 s32 RenderCameraPosition[GAP_ELEMS(0x4, s32)];   /* 0x800721E8 */   /* size ESTIMATED from the next symbol: review */
 u32 RenderCameraPositionY[GAP_ELEMS(0x4, u32)];   /* 0x800721EC */   /* size ESTIMATED from the next symbol: review */
+u32 RenderCameraPositionZ[GAP_ELEMS(0x8, u32)];   /* 0x800721F0 */   /* size ESTIMATED from the next symbol: review */
 u8 DefaultCameraMatrix[GAP_ELEMS(0x20, u8)];   /* 0x800721F8 */   /* size ESTIMATED from the next symbol: review */
+u8 CameraTranslation[GAP_ELEMS(0x10, u8)];   /* 0x80072218 */   /* size ESTIMATED from the next symbol: review */
 u8 MapColourTable[GAP_ELEMS(0x80, u8)];   /* 0x80072228 */   /* size ESTIMATED from the next symbol: review */
 MapUnit MapUnits[GAP_ELEMS(0x180, MapUnit)];   /* 0x800722A8 */   /* size ESTIMATED from the next symbol: review */
 /* MISSING SIZE (add to src/data/sizes.txt): MapCtx MapContexts[]; */
 RayObj WorldObjects[GAP_ELEMS(0x3540, RayObj)];   /* 0x800791D8 */   /* size ESTIMATED from the next symbol: review */
 u8 LevelModelGeneration[GAP_ELEMS(0x4, u8)];   /* 0x8007C718 */   /* size ESTIMATED from the next symbol: review */
+u32 ModelFileA[GAP_ELEMS(0x4, u32)];   /* 0x8007C71C */   /* size ESTIMATED from the next symbol: review */
+u32 ModelFileB[GAP_ELEMS(0x4, u32)];   /* 0x8007C720 */   /* size ESTIMATED from the next symbol: review */
 u32 MapFlags[GAP_ELEMS(0x4, u32)];   /* 0x8007C724 */   /* size ESTIMATED from the next symbol: review */
 u32 DefaultStartX[GAP_ELEMS(0x4, u32)];   /* 0x8007C728 */   /* size ESTIMATED from the next symbol: review */
+u32 DefaultStartZ[GAP_ELEMS(0x4, u32)];   /* 0x8007C72C */   /* size ESTIMATED from the next symbol: review */
 u16 DefaultStartRot[GAP_ELEMS(0x4, u16)];   /* 0x8007C730 */   /* size ESTIMATED from the next symbol: review */
 u32 MapDataFileId[GAP_ELEMS(0x4, u32)];   /* 0x8007C734 */   /* size ESTIMATED from the next symbol: review */
 u32 MapTextureFileIds[GAP_ELEMS(0x18, u32)];   /* 0x8007C738 */   /* size ESTIMATED from the next symbol: review */
@@ -297,18 +444,27 @@ u32 MapDataBufferSize[GAP_ELEMS(0x4, u32)];   /* 0x8007C758 */   /* size ESTIMAT
 u16 WorldObjectCount[GAP_ELEMS(0x2, u16)];   /* 0x8007C75C */   /* size ESTIMATED from the next symbol: review */
 u16 MapUnitsInUse[GAP_ELEMS(0x4, u16)];   /* 0x8007C75E */   /* size ESTIMATED from the next symbol: review */
 u16 TexturesPlacedKind1[GAP_ELEMS(0x2, u16)];   /* 0x8007C762 */   /* size ESTIMATED from the next symbol: review */
+u16 TexturesPlacedKind4[GAP_ELEMS(0x2, u16)];   /* 0x8007C764 */   /* size ESTIMATED from the next symbol: review */
+u16 TexturesPlacedKind3[GAP_ELEMS(0x2, u16)];   /* 0x8007C766 */   /* size ESTIMATED from the next symbol: review */
+u16 TexturesPlacedKind9[GAP_ELEMS(0x2, u16)];   /* 0x8007C768 */   /* size ESTIMATED from the next symbol: review */
 u16 LevelMusicId[GAP_ELEMS(0x2, u16)];   /* 0x8007C76A */   /* size ESTIMATED from the next symbol: review */
 u16 LoadScreenFileLow[GAP_ELEMS(0x2, u16)];   /* 0x8007C76C */   /* size ESTIMATED from the next symbol: review */
 u16 LoadScreenFileHigh[GAP_ELEMS(0x2, u16)];   /* 0x8007C76E */   /* size ESTIMATED from the next symbol: review */
 u16 TextureRecords16[GAP_ELEMS(0x80, u16)];   /* 0x8007C770 */   /* size ESTIMATED from the next symbol: review */
 u16 FogNear[GAP_ELEMS(0x2, u16)];   /* 0x8007C7F0 */   /* size ESTIMATED from the next symbol: review */
+u16 FogFar[GAP_ELEMS(0x2, u16)];   /* 0x8007C7F2 */   /* size ESTIMATED from the next symbol: review */
+u16 DefaultRayLengthScale[GAP_ELEMS(0x4, u16)];   /* 0x8007C7F4 */   /* size ESTIMATED from the next symbol: review */
+u16 AngleScaleTable[GAP_ELEMS(0x80, u16)];   /* 0x8007C7F8 */   /* size ESTIMATED from the next symbol: review */
 u32 StartPosX[GAP_ELEMS(0x4, u32)];   /* 0x8007C878 */   /* size ESTIMATED from the next symbol: review */
+u32 StartPosZ[GAP_ELEMS(0x4, u32)];   /* 0x8007C87C */   /* size ESTIMATED from the next symbol: review */
 u16 SavedStartRot[GAP_ELEMS(0x8, u16)];   /* 0x8007C880 */   /* size ESTIMATED from the next symbol: review */
 SpawnRec RunningEffects[GAP_ELEMS(0x6E0, SpawnRec)];   /* 0x8007C888 */   /* size ESTIMATED from the next symbol: review */
+u8 ModelListSlots[GAP_ELEMS(0x2C0, u8)];   /* 0x8007CF68 */   /* size ESTIMATED from the next symbol: review */
 u8 ModelListIds[GAP_ELEMS(0x260, u8)];   /* 0x8007D228 */   /* size ESTIMATED from the next symbol: review */
 IList ModelList[GAP_ELEMS(0x8, IList)];   /* 0x8007D488 */   /* size ESTIMATED from the next symbol: review */
 struct ModelEntry **ModelEntryTable[GAP_ELEMS(0x8, struct ModelEntry **)];   /* 0x8007D490 */   /* size ESTIMATED from the next symbol: review */
 TexSlot TextureSets[GAP_ELEMS(0x30C0, TexSlot)];   /* 0x8007D498 */   /* size ESTIMATED from the next symbol: review */
+FontWin FontWindows[8];   /* 0x80080558 */
 u32 MenuStack[GAP_ELEMS(0x18, u32)];   /* 0x800805B8 */   /* size ESTIMATED from the next symbol: review */
 s32 SfxHandles[GAP_ELEMS(0x60, s32)];   /* 0x800805D0 */   /* size ESTIMATED from the next symbol: review */
 SoundChan SoundChannels[GAP_ELEMS(0x240, SoundChan)];   /* 0x80080630 */   /* size ESTIMATED from the next symbol: review */
@@ -321,86 +477,43 @@ u16 SfxFlags[GAP_ELEMS(0x8, u16)];   /* 0x80082880 */   /* size ESTIMATED from t
 SpuReverbAttr LastReverbAttr[GAP_ELEMS(0x14, SpuReverbAttr)];   /* 0x80082888 */   /* size ESTIMATED from the next symbol: review */
 u32 VoiceTickCounter[GAP_ELEMS(0x4, u32)];   /* 0x8008289C */   /* size ESTIMATED from the next symbol: review */
 u16 NextGeneration[GAP_ELEMS(0x8, u16)];   /* 0x800828A0 */   /* size ESTIMATED from the next symbol: review */
+VoiceSlot VoiceSlots[GAP_ELEMS(0x120, VoiceSlot)];   /* 0x800828A8 */   /* size ESTIMATED from the next symbol: review */
 char SpuMallocTable[GAP_ELEMS(0x88, char)];   /* 0x800829C8 */   /* size ESTIMATED from the next symbol: review */
 CdStream CdStreams[2];   /* 0x80082A50 */
 PadRec *PadRecordBuffers[GAP_ELEMS(0x4, PadRec *)];   /* 0x80082A60 */   /* size ESTIMATED from the next symbol: review */
 u32 PadRecordCapacities[GAP_ELEMS(0x4, u32)];   /* 0x80082A64 */   /* size ESTIMATED from the next symbol: review */
 u8 RawPadBuffers[GAP_ELEMS(0x48, u8)];   /* 0x80082A68 */   /* size ESTIMATED from the next symbol: review */
 PadPort PadPorts[2];   /* 0x80082AB0 */
+u16 PendingCommand;   /* 0x80082B3C */   /* declared only in ovl2.h */
+u16 PadHeldState[GAP_ELEMS(0x2, u16)];   /* 0x80082B46 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl1.h; differs elsewhere: u16 in ovl5.h */
 u16 PadButtons[GAP_ELEMS(0x6, u16)];   /* 0x80082B48 */   /* size ESTIMATED from the next symbol: review */
+u8 StickYByte;   /* 0x80082B4E */   /* declared only in ovl2.h */
+u8 StickXByte;   /* 0x80082B4F */   /* declared only in ovl2.h */
 Song SongSlots[1];   /* 0x80082C78 */
 NoteSlot NoteSlots[24];   /* 0x80082EA8 */
 MovieCtx MovieContext;   /* 0x80083028 */
 u16 MovieStopCode[GAP_ELEMS(0x20, u16)];   /* 0x80083038 */   /* size ESTIMATED from the next symbol: review */
 MovieState CurrentMovieState;   /* 0x80083058 */
 s16 FontVramPosition[GAP_ELEMS(0x28, s16)];   /* 0x800830A0 */   /* size ESTIMATED from the next symbol: review */
+u8 ConsoleLines[CON_LINES][CON_LINE_SIZE];   /* 0x800830C8 */
 ProfTimer RootCounterSamples[GAP_ELEMS(0x90, ProfTimer)];   /* 0x80083FC8 */   /* size ESTIMATED from the next symbol: review */
 VramEntry VramEmptyEntry[GAP_ELEMS(0x28, VramEntry)];   /* 0x80084058 */   /* size ESTIMATED from the next symbol: review */
 u8 VramCellMap[64][32];   /* 0x80084080 */
 MemBlk HeapSentinel;   /* 0x80084880 */
 u32 HeapParams[GAP_ELEMS(0x18, u32)];   /* 0x80084890 */   /* size ESTIMATED from the next symbol: review */
+SlotPool FreeSlotLists[8];   /* 0x800848A8 */
 u32 DefaultSlotBlockSize[GAP_ELEMS(0x34, u32)];   /* 0x800848B4 */   /* size ESTIMATED from the next symbol: review */
 u32 StCdIntrFlag[GAP_ELEMS(0x4, u32)];   /* 0x8008492C */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState7A[GAP_ELEMS(0x24, u8)];   /* 0x800D0FD0 */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState7B[GAP_ELEMS(0x24, u8)];   /* 0x800D0FF4 */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState8[GAP_ELEMS(0xB90, u8)];   /* 0x800D1018 */   /* size ESTIMATED from the next symbol: review */
+s16 ButtonCodeLeftB;   /* 0x800D1C20 */   /* declared only in ovl5.h */
+s16 ButtonCodeCursorB;   /* 0x800D1C22 */   /* declared only in ovl5.h */
+s16 ButtonCodeLeftA;   /* 0x800D1C56 */   /* declared only in ovl5.h */
+s16 ButtonCodeCursorA;   /* 0x800D1C58 */   /* declared only in ovl5.h */
 MainScene *CurrentScene[GAP_ELEMS(0x1CB, MainScene *)];   /* 0x800D26F8 */   /* size ESTIMATED from the next symbol: review */
 u8 AreaVariant[GAP_ELEMS(0x4, u8)];   /* 0x800D28C3 */   /* size ESTIMATED from the next symbol: review */
 u8 CurrentLevelNumber[GAP_ELEMS(0x1, u8)];   /* 0x800D28C7 */   /* size ESTIMATED from the next symbol: review */
 /* MISSING SIZE (add to src/data/sizes.txt): u8 EffectModeBits[]; */
-/* NOT DEFINED: View3dSpinX (0x800159A8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: MessageRecords (0x800159B8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: SubdivisionRoutines (0x80020224) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: GameFileHandlers (0x800242E0) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: SceneRecords (0x80061C48) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ClueAssetEntry (0x80061CD8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: Overlay5Asset (0x80062304) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ViewerAssetEntries (0x8006232C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: DeviceOpsAsset (0x80062340) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: DeviceOpsOpen (0x80062348) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ZeroVector (0x8006275C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CharClassTable (0x80069C9D) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: StartScreenToggleCounter (0x80069D80) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: OptionsChangedBits (0x80069D82) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PendingSelection (0x80069D84) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PadRecordActive (0x80069D8A) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: SceneIndex (0x80069D8C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: LevelLoadedFlag (0x80069E22) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardSwEvent0 (0x8006A060) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: GadgetSavedState (0x8006A074) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PrimitiveBufferCursor (0x8006A098) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PrintCharHook (0x8006A120) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ConsoleOutputHook (0x8006A12C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ConsoleHaltHook (0x8006A130) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ConsolePauseHook (0x8006A134) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: EmptySlotText (0x80071DE0) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardSlot1StatusText (0x80071DE4) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardSlotLabelFormat (0x80071DEC) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardLabelText (0x80071E20) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: DemoText (0x80071E28) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PauseText (0x80071E2C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: FooterTitleText (0x80071E7C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: OptionEntry1Text (0x80071E8C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: HintTriangleLabel (0x80071EA8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: HintCrossText (0x80071ED0) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: OptionsPageTitleText (0x80071F60) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardMessageLine1 (0x80071F64) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardResultOtherFormat (0x80071F78) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardResult1Format (0x80071F7C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardResult0Format (0x80071F80) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardAbsentFormat (0x80071F84) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: CardFlaggedFormat (0x80071F8C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ValueLabelText (0x80071FC4) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PaneTitleTextA (0x80071FD8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: GadgetMsgA (0x80071FFC) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: FontWindows (0x80080558) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: VoiceSlots (0x800828A8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PendingCommand (0x80082B3C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PadHeldState (0x80082B46) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: StickYByte (0x80082B4E) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: StickXByte (0x80082B4F) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ConsoleLines (0x800830C8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: FreeSlotLists (0x800848A8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
 /* NOT DEFINED: RememberedBatcompId (0x800D1BA8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ButtonCodeLeftA (0x800D1C56) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
 /* NOT DEFINED: NostalgiaHighScore (0x800D1D5C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */

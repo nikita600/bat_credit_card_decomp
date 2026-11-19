@@ -22,7 +22,7 @@ TYPE_SIZE = {'u8': 1, 's8': 1, 'char': 1, 'u16': 2, 's16': 2, 'u32': 4, 's32': 4
              'unsigned': 4, 'short': 2}
 
 EXTERN = re.compile(r'^[ \t]*extern\s+([^;()=]*?)\b(\w+)\s*((?:\[[^\]]*\])*)\s*(?:FAR_DATA)?\s*;', re.M)
-GVARDECL = re.compile(r'^[ 	]*GVAR(?:_FAR)?\(\s*([^,]+?)\s*,\s*(\w+)\s*(?:,\s*((?:\[[^\]]*\]\s*)*))?\)\s*;', re.M)
+GVARDECL = re.compile(r'(?:^|(?<=;))[ 	]*GVAR(?:_FAR)?\(\s*([^,]+?)\s*,\s*(\w+)\s*(?:,\s*((?:\[[^\]]*\]\s*)*))?\)\s*;', re.M)
 SYM = re.compile(r'^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;(.*)$')
 
 

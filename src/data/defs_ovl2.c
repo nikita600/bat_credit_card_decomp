@@ -9,32 +9,94 @@
 const u8 MoveActorName[GAP_ELEMS(0xC, const u8)];   /* 0x8008D03C */   /* size ESTIMATED from the next symbol: review */
 const u8 MoveActorSimpleName[GAP_ELEMS(0x10, const u8)];   /* 0x8008D048 */   /* size ESTIMATED from the next symbol: review */
 const u8 MoveActorSimpleNonRotNonCollideName[GAP_ELEMS(0x20, const u8)];   /* 0x8008D058 */   /* size ESTIMATED from the next symbol: review */
+const u8 MovePlayerActorName[GAP_ELEMS(0x10, const u8)];   /* 0x8008D078 */   /* size ESTIMATED from the next symbol: review */
 s16 PushActorLocalInit[GAP_ELEMS(0x8, s16)];   /* 0x8008D088 */   /* size ESTIMATED from the next symbol: review */
+const u8 MoveEnemyActorName[GAP_ELEMS(0x10, const u8)];   /* 0x8008D090 */   /* size ESTIMATED from the next symbol: review */
+const u8 MovePlayerActorResetName[GAP_ELEMS(0xB8, const u8)];   /* 0x8008D0A0 */   /* size ESTIMATED from the next symbol: review */
 const u16 PadMaskIndexByKey[GAP_ELEMS(0x2C, const u16)];   /* 0x8008D158 */   /* size ESTIMATED from the next symbol: review */
 const u8 PlayerSourceName[GAP_ELEMS(0x1C, const u8)];   /* 0x8008D184 */   /* size ESTIMATED from the next symbol: review */
+const u8 SetPlayerStartPointName[GAP_ELEMS(0xE8, const u8)];   /* 0x8008D1A0 */   /* size ESTIMATED from the next symbol: review */
 const u8 CheckExitWaterName[GAP_ELEMS(0x88, const u8)];   /* 0x8008D288 */   /* size ESTIMATED from the next symbol: review */
 const u8 PlayerInVehicleName[GAP_ELEMS(0x74, const u8)];   /* 0x8008D310 */   /* size ESTIMATED from the next symbol: review */
+const u8 TeleportName[GAP_ELEMS(0xC, const u8)];   /* 0x8008D384 */   /* size ESTIMATED from the next symbol: review */
+const u8 ForceDuctName[GAP_ELEMS(0x4C, const u8)];   /* 0x8008D390 */   /* size ESTIMATED from the next symbol: review */
 const char IntFormat[3];   /* 0x8008D3DC */   /* string: exact length incl. NUL */
 const char MenuItemValueFormat[10];   /* 0x8008D3F8 */   /* string: exact length incl. NUL */
+const char MenuItemTextFormat[6];   /* 0x8008D404 */   /* string: exact length incl. NUL */
 const char HintUpDownCrossFormat[20];   /* 0x8008D40C */   /* string: exact length incl. NUL */
+const char HintUpDownLeftRightFormat[23];   /* 0x8008D420 */   /* string: exact length incl. NUL */
+const char HintLeftRightCrossTriangleFormat[27];   /* 0x8008D438 */   /* string: exact length incl. NUL */
 const char PercentFormat[5];   /* 0x8008D454 */   /* string: exact length incl. NUL */
 const char ScriptDebugFormat[20];   /* 0x8008DE58 */   /* string: exact length incl. NUL */
 const char AlarmFlagsFormat[13];   /* 0x8008DE80 */   /* string: exact length incl. NUL */
+const char AlarmFlagBText[2];   /* 0x8008DE90 */   /* string: exact length incl. NUL */
+const char EmptyText[1];   /* 0x8008DE94 */   /* string: exact length incl. NUL */
+const char AlarmFlagAText[2];   /* 0x8008DE98 */   /* string: exact length incl. NUL */
+const char AlarmFlagDText[2];   /* 0x8008DE9C */   /* string: exact length incl. NUL */
+const char AlarmText[6];   /* 0x8008DEA0 */   /* string: exact length incl. NUL */
+const char HereText[5];   /* 0x8008DEA8 */   /* string: exact length incl. NUL */
+const char AlarmDebugFormat[143];   /* 0x8008DEB0 */   /* string: exact length incl. NUL */
+const char CompleteText[9];   /* 0x8008DF40 */   /* string: exact length incl. NUL */
+const char FailText[5];   /* 0x8008DF4C */   /* string: exact length incl. NUL */
+const char WinText[4];   /* 0x8008DF54 */   /* string: exact length incl. NUL */
+u8 BackdropTileNumbers[GAP_ELEMS(0xC, u8)];   /* 0x8008DF58 */   /* size ESTIMATED from the next symbol: review */
 char GamePlaySourceName[25];   /* 0x8008DF64 */   /* string: exact length incl. NUL */
 u8 GameSfxTag[GAP_ELEMS(0x8, u8)];   /* 0x8008DF80 */   /* size ESTIMATED from the next symbol: review */
+u8 GameAscbName[GAP_ELEMS(0x8, u8)];   /* 0x8008DF88 */   /* size ESTIMATED from the next symbol: review */
+u8 GameAsctName[GAP_ELEMS(0x8, u8)];   /* 0x8008DF90 */   /* size ESTIMATED from the next symbol: review */
+u8 StartChunkName[GAP_ELEMS(0x8, u8)];   /* 0x8008DF98 */   /* size ESTIMATED from the next symbol: review */
+u8 PikmChunkName[GAP_ELEMS(0x388, u8)];   /* 0x8008DFA0 */   /* size ESTIMATED from the next symbol: review */
 char DebugLabelValueFormat[7];   /* 0x8008E328 */   /* string: exact length incl. NUL */
+char DebugLabelNoneFormat[9];   /* 0x8008E330 */   /* string: exact length incl. NUL */
+char DebugLabelAllFormat[8];   /* 0x8008E33C */   /* string: exact length incl. NUL */
+char DebugLabelPolysFormat[10];   /* 0x8008E344 */   /* string: exact length incl. NUL */
 char MenuCursorArrowText[3];   /* 0x8008E350 */   /* string: exact length incl. NUL */
+char StartPointFileName[12];   /* 0x8008E354 */   /* string: exact length incl. NUL */
 char CamNameNone[5];   /* 0x8008E360 */   /* string: exact length incl. NUL */
+char CamNameFollowPlayer[14];   /* 0x8008E368 */   /* string: exact length incl. NUL */
+char CamNameOverShoulder[14];   /* 0x8008E378 */   /* string: exact length incl. NUL */
+char CamNameBehindVehicle[15];   /* 0x8008E388 */   /* string: exact length incl. NUL */
+char CamNameHelicam[8];   /* 0x8008E398 */   /* string: exact length incl. NUL */
+char CamNameFollowBike[12];   /* 0x8008E3A0 */   /* string: exact length incl. NUL */
+char CamNameFollowVehicle[15];   /* 0x8008E3AC */   /* string: exact length incl. NUL */
+char CamNameJhjVehicle[12];   /* 0x8008E3BC */   /* string: exact length incl. NUL */
+char CamNameFollowFar[11];   /* 0x8008E3C8 */   /* string: exact length incl. NUL */
+char CamNameFollowClose[13];   /* 0x8008E3D4 */   /* string: exact length incl. NUL */
+char CamNameFollowHigh[12];   /* 0x8008E3E4 */   /* string: exact length incl. NUL */
+char CamNameFollowEnemy[13];   /* 0x8008E3F0 */   /* string: exact length incl. NUL */
+char CamNameFollowPlayerNS[17];   /* 0x8008E400 */   /* string: exact length incl. NUL */
+char CamNameFollowPlayerEW[17];   /* 0x8008E414 */   /* string: exact length incl. NUL */
+char CamNameLookAtFeet[13];   /* 0x8008E428 */   /* string: exact length incl. NUL */
+char CamNameWatchSwitch[13];   /* 0x8008E438 */   /* string: exact length incl. NUL */
+char CamNameSwimming[9];   /* 0x8008E448 */   /* string: exact length incl. NUL */
+char CamNameFirstPerson[13];   /* 0x8008E454 */   /* string: exact length incl. NUL */
+char CamNameJhjFirst[10];   /* 0x8008E464 */   /* string: exact length incl. NUL */
+char CamNameCrawl[6];   /* 0x8008E470 */   /* string: exact length incl. NUL */
+char CamNameHold[5];   /* 0x8008E478 */   /* string: exact length incl. NUL */
+char CamNameSolid[6];   /* 0x8008E480 */   /* string: exact length incl. NUL */
+char CamNameLook[5];   /* 0x8008E488 */   /* string: exact length incl. NUL */
+char CamNameNode[5];   /* 0x8008E490 */   /* string: exact length incl. NUL */
 char MappedCamFormat[17];   /* 0x8008E498 */   /* string: exact length incl. NUL */
 char CamFreeText[5];   /* 0x8008E4AC */   /* string: exact length incl. NUL */
+char CamFixedText[6];   /* 0x8008E4B4 */   /* string: exact length incl. NUL */
+char CamJumpToText[8];   /* 0x8008E4BC */   /* string: exact length incl. NUL */
+char CamMoveToText[8];   /* 0x8008E4C4 */   /* string: exact length incl. NUL */
 char CamClueSuffix[7];   /* 0x8008E4CC */   /* string: exact length incl. NUL */
+char CamUnknownText[1];   /* 0x8008E4D4 */   /* string: exact length incl. NUL */
+char CamUnknownText2[8];   /* 0x8008E4D8 */   /* string: exact length incl. NUL */
+char CamLineFormat[16];   /* 0x8008E4E0 */   /* string: exact length incl. NUL */
 char CameraSourceName[26];   /* 0x8008E4F0 */   /* string: exact length incl. NUL */
 char CameraDebugFormat[57];   /* 0x8008E50C */   /* string: exact length incl. NUL */
+char CameraTaskName[11];   /* 0x8008E548 */   /* string: exact length incl. NUL */
+char PlayerCameraInitialName[26];   /* 0x8008E554 */   /* string: exact length incl. NUL */
+char PlayerCameraSetTargetName[28];   /* 0x8008E570 */   /* string: exact length incl. NUL */
+char PlayerCameraFollowName[25];   /* 0x8008E58C */   /* string: exact length incl. NUL */
 s32 PlatformSpeeds[GAP_ELEMS(0x40, s32)];   /* 0x8008EA04 */   /* size ESTIMATED from the next symbol: review */
 char CreateLiftName[11];   /* 0x8008EA44 */   /* string: exact length incl. NUL */
 const u8 CumulativeChanceRows[GAP_ELEMS(0x64, const u8)];   /* 0x8008EA50 */   /* size ESTIMATED from the next symbol: review */
 const s16 DirectionBaseAngles[GAP_ELEMS(0x10, const s16)];   /* 0x8008EAB4 */   /* size ESTIMATED from the next symbol: review */
 const s32 CellCodeTableA[GAP_ELEMS(0x10, const s32)];   /* 0x8008EAC4 */   /* size ESTIMATED from the next symbol: review */
+const s32 CellCodeTableB[GAP_ELEMS(0x10, const s32)];   /* 0x8008EAD4 */   /* size ESTIMATED from the next symbol: review */
 char CreateNewVehicleName[17];   /* 0x8008EAE4 */   /* string: exact length incl. NUL */
 char VehicleSourceName[26];   /* 0x8008EAF8 */   /* string: exact length incl. NUL */
 const s16 RelativePlacementOffset[GAP_ELEMS(0xDC, const s16)];   /* 0x8008EBB8 */   /* size ESTIMATED from the next symbol: review */
@@ -43,55 +105,113 @@ const u8 SendBatCarToPlayerName[GAP_ELEMS(0x168, const u8)];   /* 0x8008ED10 */ 
 u32 PickupStateFunctions[GAP_ELEMS(0x4A8, u32)];   /* 0x8008EE78 */   /* size ESTIMATED from the next symbol: review */
 const u8 CreatePickupName[GAP_ELEMS(0x10, const u8)];   /* 0x8008F320 */   /* size ESTIMATED from the next symbol: review */
 const u8 AddPowerPickupName[GAP_ELEMS(0xC, const u8)];   /* 0x8008F330 */   /* size ESTIMATED from the next symbol: review */
+const u8 SubPowerPickupName[GAP_ELEMS(0xC, const u8)];   /* 0x8008F33C */   /* size ESTIMATED from the next symbol: review */
 const u8 SetPowerPickupName[GAP_ELEMS(0xC, const u8)];   /* 0x8008F348 */   /* size ESTIMATED from the next symbol: review */
+const u8 GiveWorldPosnName[GAP_ELEMS(0x10, const u8)];   /* 0x8008F354 */   /* size ESTIMATED from the next symbol: review */
+const u8 GiveWorldPositionName[GAP_ELEMS(0x14, const u8)];   /* 0x8008F364 */   /* size ESTIMATED from the next symbol: review */
+const u8 WaitTillPickupName[GAP_ELEMS(0xC, const u8)];   /* 0x8008F378 */   /* size ESTIMATED from the next symbol: review */
 const u8 KillIfName[GAP_ELEMS(0x174, const u8)];   /* 0x8008F384 */   /* size ESTIMATED from the next symbol: review */
 char ClueSourceName[24];   /* 0x8008F4F8 */   /* string: exact length incl. NUL */
 char ClueFileNameFormat[6];   /* 0x8008F510 */   /* string: exact length incl. NUL */
 char BatcompPictureSourceName[26];   /* 0x8008F518 */   /* string: exact length incl. NUL */
 const char HintTriangleFormat[6];   /* 0x8008F624 */   /* string: exact length incl. NUL */
+const char HintCircleFormat[6];   /* 0x8008F62C */   /* string: exact length incl. NUL */
+const char HintSquareFormat[6];   /* 0x8008F634 */   /* string: exact length incl. NUL */
+const char HintCrossFormat[6];   /* 0x8008F63C */   /* string: exact length incl. NUL */
 char EnemySourceName[26];   /* 0x8008F664 */   /* string: exact length incl. NUL */
+u8 IllegalDamageMoveFormat[GAP_ELEMS(0x3C, u8)];   /* 0x8008F6CC */   /* size ESTIMATED from the next symbol: review */
+u8 CreateEnemyFromChunkName[GAP_ELEMS(0x18, u8)];   /* 0x8008F708 */   /* size ESTIMATED from the next symbol: review */
 u8 NmesChunkName[GAP_ELEMS(0x68, u8)];   /* 0x8008F720 */   /* size ESTIMATED from the next symbol: review */
 const u8 EnemyTask1Name[GAP_ELEMS(0xA4, const u8)];   /* 0x8008F788 */   /* size ESTIMATED from the next symbol: review */
 const u8 BossParticleColours[GAP_ELEMS(0x588, const u8)];   /* 0x8008F82C */   /* size ESTIMATED from the next symbol: review */
 const u8 PadPortInitTable[GAP_ELEMS(0xF0, const u8)];   /* 0x8008FDB4 */   /* size ESTIMATED from the next symbol: review */
 void *CurrentMoveOwner;   /* 0x800CF09C */
 u16 PlayerWord;   /* 0x800CF0A0 */
+u16 PlayerFlagWord;   /* 0x800CF0A2 */
 u16 CameraPanOffsets[GAP_ELEMS(0x4, u16)];   /* 0x800CF0A4 */   /* size ESTIMATED from the next symbol: review */
 const u8 HitSoundKindMasks[GAP_ELEMS(0x1D8, const u8)];   /* 0x800CF0A8 */   /* size ESTIMATED from the next symbol: review */
 IdEnt ActorIdTable[GAP_ELEMS(0xC, IdEnt)];   /* 0x800CF280 */   /* size ESTIMATED from the next symbol: review */
 const u32 ComboStepTables[GAP_ELEMS(0x54, const u32)];   /* 0x800CF28C */   /* size ESTIMATED from the next symbol: review */
 u32 LandAnimationList;   /* 0x800CF2E0 */
 u8 ComboHistoryPosition;   /* 0x800CF2E8 */
+u16 ComboStepCounter;   /* 0x800CF2EA */
+u16 ComboRepeatCounter;   /* 0x800CF2EC */
 ActorDef ActorKindTable[GAP_ELEMS(0x18, ActorDef)];   /* 0x800CF4E8 */   /* size ESTIMATED from the next symbol: review */
 char PlayerFileNames[4];   /* 0x800CF500 */   /* string: exact length incl. NUL */
 ScriptFn ScriptCommandHandlers[GAP_ELEMS(0xC4, ScriptFn)];   /* 0x800CF608 */   /* size ESTIMATED from the next symbol: review */
+const u8 ComboScript0[GAP_ELEMS(0x180, const u8)];   /* 0x800CF6CC */   /* size ESTIMATED from the next symbol: review */
+const u8 ComboScript1[GAP_ELEMS(0x200, const u8)];   /* 0x800CF84C */   /* size ESTIMATED from the next symbol: review */
+const u8 ComboScript2[GAP_ELEMS(0x100, const u8)];   /* 0x800CFA4C */   /* size ESTIMATED from the next symbol: review */
 const u8 ComboScript3[GAP_ELEMS(0x1A0, const u8)];   /* 0x800CFB4C */   /* size ESTIMATED from the next symbol: review */
+const u8 ComboScript4[GAP_ELEMS(0xE0, const u8)];   /* 0x800CFCEC */   /* size ESTIMATED from the next symbol: review */
 const u8 ComboScript5[GAP_ELEMS(0x120, const u8)];   /* 0x800CFDCC */   /* size ESTIMATED from the next symbol: review */
 s32 SpeedDecay;   /* 0x800CFEEC */
+s32 TurnSpeedScale;   /* 0x800CFEF0 */
+s32 TurnSpeedStep;   /* 0x800CFEF4 */
+s32 TurnSpeed;   /* 0x800CFEF8 */
+s32 TurnLimit;   /* 0x800CFEFC */
 s16 PlayerTurnRate;   /* 0x800CFF00 */
 s32 StickMoveScaleX;   /* 0x800CFF04 */
+s32 StickMoveScaleY;   /* 0x800CFF08 */
 s32 CameraPanStepX;   /* 0x800CFF0C */
+s32 CameraPanStepY;   /* 0x800CFF10 */
+s32 CameraClampXMax;   /* 0x800CFF14 */
+s32 CameraClampXMin;   /* 0x800CFF18 */
+s32 CameraClampYMax;   /* 0x800CFF1C */
+s32 CameraClampYMin;   /* 0x800CFF20 */
 s32 GravityStep;   /* 0x800CFF24 */
+s32 JumpPower;   /* 0x800CFF28 */
+s32 MaxFallSpeed;   /* 0x800CFF2C */
+s32 MaxFlightFallSpeed;   /* 0x800CFF30 */
 s32 LedgeFallThreshold;   /* 0x800CFF38 */
+s32 JumpAnimSpeed;   /* 0x800CFF3C */
+u16 CameraModeTimer;   /* 0x800CFF40 */
 u8 PlayerTexSetRecords5[GAP_ELEMS(0x30, u8)];   /* 0x800CFF44 */   /* size ESTIMATED from the next symbol: review */
 u8 LastTickPhase;   /* 0x800CFF74 */
+s32 LedgeStepLimit;   /* 0x800CFF78 */
 u8 ParticleSequenceCounter;   /* 0x800CFF7C */
 s16 ParticleSpawnDelay;   /* 0x800CFF7E */
+const s16 ExtraGadgetsBatman[GAP_ELEMS(0x8, const s16)];   /* 0x800CFF80 */   /* size ESTIMATED from the next symbol: review */
+const s16 ExtraGadgetsRobin[GAP_ELEMS(0xC, const s16)];   /* 0x800CFF88 */   /* size ESTIMATED from the next symbol: review */
+const s16 ExtraGadgetsBatgirl[GAP_ELEMS(0x10, const s16)];   /* 0x800CFF94 */   /* size ESTIMATED from the next symbol: review */
 const s16 DefaultGadgetItems[GAP_ELEMS(0x24, const s16)];   /* 0x800CFFA4 */   /* size ESTIMATED from the next symbol: review */
+const s16 DefaultWeaponItems[GAP_ELEMS(0x10, const s16)];   /* 0x800CFFC8 */   /* size ESTIMATED from the next symbol: review */
+const s16 ExtraWeaponBatman[GAP_ELEMS(0x4, const s16)];   /* 0x800CFFD8 */   /* size ESTIMATED from the next symbol: review */
+const s16 ExtraWeaponRobin[GAP_ELEMS(0x4, const s16)];   /* 0x800CFFDC */   /* size ESTIMATED from the next symbol: review */
 const s16 ExtraWeaponBatgirl[GAP_ELEMS(0x4, const s16)];   /* 0x800CFFE0 */   /* size ESTIMATED from the next symbol: review */
+u16 DeathSequenceStarted;   /* 0x800CFFE4 */
+u16 DeathSequenceFlag;   /* 0x800CFFE6 */
+HudMenu SecondListMenu;   /* 0x800D0238 */
+s16 SecondListCount;   /* 0x800D0258 */
 HudMenu FirstListMenu;   /* 0x800D041C */
+s16 FirstListCount;   /* 0x800D043C */
 HudMenu ThirdMenu;   /* 0x800D048C */
 u16 GadgetMenuFlags;   /* 0x800D05E8 */
 u8 MainPauseMenu[GAP_ELEMS(0xA, u8)];   /* 0x800D0658 */   /* size ESTIMATED from the next symbol: review */
 s16 PanelSlideRange;   /* 0x800D0662 */
+s16 SoundMenuCursor;   /* 0x800D06C0 */
+u8 SoundSubMenu[GAP_ELEMS(0x20, u8)];   /* 0x800D06C8 */   /* size ESTIMATED from the next symbol: review */
+s16 SoundMenuMode;   /* 0x800D06E8 */
 u8 HudBarBackColour[GAP_ELEMS(0x4, u8)];   /* 0x800D06EC */   /* size ESTIMATED from the next symbol: review */
+u8 HudBarFlashColour[GAP_ELEMS(0x4, u8)];   /* 0x800D06F0 */   /* size ESTIMATED from the next symbol: review */
+u8 HudBarFillColour[GAP_ELEMS(0x4, u8)];   /* 0x800D06F4 */   /* size ESTIMATED from the next symbol: review */
+u8 HudBarBackColourAlt[GAP_ELEMS(0x4, u8)];   /* 0x800D06F8 */   /* size ESTIMATED from the next symbol: review */
+u8 HudBarFillColourAlt[GAP_ELEMS(0x4, u8)];   /* 0x800D06FC */   /* size ESTIMATED from the next symbol: review */
 u8 HudBarSpecialColour[GAP_ELEMS(0x4, u8)];   /* 0x800D0700 */   /* size ESTIMATED from the next symbol: review */
 u8 HudMessageColoursSet1[GAP_ELEMS(0x4, u8)];   /* 0x800D0704 */   /* size ESTIMATED from the next symbol: review */
+u8 HudMessageColoursSet2[GAP_ELEMS(0x4, u8)];   /* 0x800D0708 */   /* size ESTIMATED from the next symbol: review */
+u8 HudDefaultColours[GAP_ELEMS(0x4, u8)];   /* 0x800D070C */   /* size ESTIMATED from the next symbol: review */
+u8 HudMessageColoursSet4[GAP_ELEMS(0x4, u8)];   /* 0x800D0710 */   /* size ESTIMATED from the next symbol: review */
 u8 *HudMessageColours;   /* 0x800D0714 */
 s16 HudBlendValue;   /* 0x800D0718 */
 u16 HudGaugeValue;   /* 0x800D071A */
 u8 HudMessageTimer;   /* 0x800D071C */
+u8 HudMessageId;   /* 0x800D071D */
+s32 HudLeftPicture;   /* 0x800D0720 */
+s32 HudRightPicture;   /* 0x800D0724 */
 HudMenu *PreviousMenu;   /* 0x800D0728 */
+u16 SpinningModelId;   /* 0x800D072C */
+s16 SpinningModelTimer;   /* 0x800D072E */
 MapScrollCb MinimapScrollCallback;   /* 0x800D0730 */
 s16 HudBoxRows[GAP_ELEMS(0x18, s16)];   /* 0x800D0734 */   /* size ESTIMATED from the next symbol: review */
 s16 HudPictureOffsetTable[GAP_ELEMS(0x3C, s16)];   /* 0x800D074C */   /* size ESTIMATED from the next symbol: review */
@@ -102,21 +222,30 @@ s16 HudTileOffsetTable[GAP_ELEMS(0x54, s16)];   /* 0x800D07AC */   /* size ESTIM
 s16 HudPictureBlocks[GAP_ELEMS(0xC, s16)];   /* 0x800D0800 */   /* size ESTIMATED from the next symbol: review */
 FlashRec FlashRecords[GAP_ELEMS(0x28, FlashRec)];   /* 0x800D080C */   /* size ESTIMATED from the next symbol: review */
 FlashRec HudBarFlashRec;   /* 0x800D0834 */
+u8 HudTileColour[GAP_ELEMS(0x4, u8)];   /* 0x800D08D4 */   /* size ESTIMATED from the next symbol: review */
 u16 HudTileX;   /* 0x800D08D8 */
+u16 HudTileY;   /* 0x800D08DA */
 s32 NearClipDistance;   /* 0x800D08E8 */
 Rect HudQuadRect;   /* 0x800D08EC */
 u8 HudQuadColour[GAP_ELEMS(0x4, u8)];   /* 0x800D08F4 */   /* size ESTIMATED from the next symbol: review */
 s8 HudOffsetTable[GAP_ELEMS(0x8, s8)];   /* 0x800D08F8 */   /* size ESTIMATED from the next symbol: review */
 u8 HudRgbA[GAP_ELEMS(0x4, u8)];   /* 0x800D0900 */   /* size ESTIMATED from the next symbol: review */
+u8 HudRgbB[GAP_ELEMS(0x4, u8)];   /* 0x800D0904 */   /* size ESTIMATED from the next symbol: review */
 u8 HudGadgetColour[GAP_ELEMS(0x4, u8)];   /* 0x800D0908 */   /* size ESTIMATED from the next symbol: review */
 u16 HudBoxIds[GAP_ELEMS(0x8, u16)];   /* 0x800D090C */   /* size ESTIMATED from the next symbol: review */
+u8 HudBlinkColour[GAP_ELEMS(0x4, u8)];   /* 0x800D0914 */   /* size ESTIMATED from the next symbol: review */
 s16 PanelTextIndices[GAP_ELEMS(0x18, s16)];   /* 0x800D0918 */   /* size ESTIMATED from the next symbol: review */
 Rect PanelTitleRect;   /* 0x800D0930 */
 u8 PanelTitleColour[GAP_ELEMS(0x4, u8)];   /* 0x800D0938 */   /* size ESTIMATED from the next symbol: review */
 HudLine GaugeColumnLines[GAP_ELEMS(0x18, HudLine)];   /* 0x800D093C */   /* size ESTIMATED from the next symbol: review */
 s16 BackdropLightX;   /* 0x800D0954 */
+s16 BackdropLightY;   /* 0x800D0956 */
 u16 BackdropLightPhases[2];   /* 0x800D0958 */
+u8 SpinningModelScale[GAP_ELEMS(0x190, u8)];   /* 0x800D095C */   /* size ESTIMATED from the next symbol: review */
 u16 MissionLevelTableRound0[GAP_ELEMS(0x20, u16)];   /* 0x800D0AEC */   /* size ESTIMATED from the next symbol: review */
+u8 MissionLevelTableRound1[GAP_ELEMS(0x1C, u8)];   /* 0x800D0B0C */   /* size ESTIMATED from the next symbol: review */
+u8 MissionLevelTableRound2[GAP_ELEMS(0x24, u8)];   /* 0x800D0B28 */   /* size ESTIMATED from the next symbol: review */
+u8 MissionTableBytes[GAP_ELEMS(0x22C, u8)];   /* 0x800D0B4C */   /* size ESTIMATED from the next symbol: review */
 GameCmdFn ScriptHandlerTable[GAP_ELEMS(0x208, GameCmdFn)];   /* 0x800D0D78 */   /* size ESTIMATED from the next symbol: review */
 u32 MainLoopVSyncMode;   /* 0x800D0F80 */
 u16 CurrentSceneId;   /* 0x800D0F84 */
@@ -125,9 +254,15 @@ u8 MovieDescA[GAP_ELEMS(0x24, u8)];   /* 0x800D0F88 */   /* size ESTIMATED from 
 u8 MovieDescB[GAP_ELEMS(0x90, u8)];   /* 0x800D0FAC */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescC[GAP_ELEMS(0x24, u8)];   /* 0x800D103C */   /* size ESTIMATED from the next symbol: review */
 u8 BackdropTileOffsets[GAP_ELEMS(0x18, u8)];   /* 0x800D1060 */   /* size ESTIMATED from the next symbol: review */
+u8 ProgressQuadColoursB[GAP_ELEMS(0x10, u8)];   /* 0x800D1078 */   /* size ESTIMATED from the next symbol: review */
 u8 ProgressQuadColoursA[GAP_ELEMS(0x6, u8)];   /* 0x800D1088 */   /* size ESTIMATED from the next symbol: review */
 s16 WipeBarHeight;   /* 0x800D108E */
+u8 ProgressQuadColoursD[GAP_ELEMS(0x10, u8)];   /* 0x800D1090 */   /* size ESTIMATED from the next symbol: review */
+u8 ProgressQuadColoursC[GAP_ELEMS(0x2, u8)];   /* 0x800D10A0 */   /* size ESTIMATED from the next symbol: review */
+s16 WipeBarPosition;   /* 0x800D10A2 */
 TexRecord GameTexSetRecords7[GAP_ELEMS(0x20, TexRecord)];   /* 0x800D10A8 */   /* size ESTIMATED from the next symbol: review */
+TexRecord GameTexSetRecords6[GAP_ELEMS(0x20, TexRecord)];   /* 0x800D10C8 */   /* size ESTIMATED from the next symbol: review */
+TexRecord GameTexSetRecords2[GAP_ELEMS(0x20, TexRecord)];   /* 0x800D10E8 */   /* size ESTIMATED from the next symbol: review */
 u8 ProfileFrameIndex;   /* 0x800D1108 */
 s16 DebugPage;   /* 0x800D110C */
 const u8 CameraTargetParams[GAP_ELEMS(0x8, const u8)];   /* 0x800D1110 */   /* size ESTIMATED from the next symbol: review */
@@ -136,37 +271,62 @@ u16 LevelNumberTable[GAP_ELEMS(0x3C, u16)];   /* 0x800D111C */   /* size ESTIMAT
 const char *DebugMenuLabels[GAP_ELEMS(0xC8, const char *)];   /* 0x800D1158 */   /* size ESTIMATED from the next symbol: review */
 PauseEnt DebugMenuLines[GAP_ELEMS(0x70, PauseEnt)];   /* 0x800D1220 */   /* size ESTIMATED from the next symbol: review */
 s16 DebugMenuCounter;   /* 0x800D1290 */
+s16 DebugMenuCursor;   /* 0x800D1292 */
 u8 DebugPageEnabled[GAP_ELEMS(0x40, u8)];   /* 0x800D1294 */   /* size ESTIMATED from the next symbol: review */
 u32 DebugEffectModeCurrent;   /* 0x800D12D4 */
 char *NumberReaderCursor;   /* 0x800D12DC */
 u16 RequestedCameraMode;   /* 0x800D12E0 */
 void *CurrentCameraBlock;   /* 0x800D12E4 */
+u16 ObjectFlickerRow;   /* 0x800D12E8 */
 u32 CurrentVehicleMode;   /* 0x800D12EC */
 u32 SavedStartPositionX;   /* 0x800D12F0 */
+u32 SavedStartPositionY;   /* 0x800D12F4 */
+u32 SavedStartPositionZ;   /* 0x800D12F8 */
 u16 SavedStartYaw;   /* 0x800D12FC */
 u8 CellDirectionCodes[GAP_ELEMS(0x20, u8)];   /* 0x800D1300 */   /* size ESTIMATED from the next symbol: review */
 VehicleSpawn VehicleSpawnRows[GAP_ELEMS(0x2C, VehicleSpawn)];   /* 0x800D1320 */   /* size ESTIMATED from the next symbol: review */
 Vec3 UpDirection;   /* 0x800D134C */
+u32 ObjectKindSounds[GAP_ELEMS(0x18, u32)];   /* 0x800D135C */   /* size ESTIMATED from the next symbol: review */
 u32 CapeColourTables[GAP_ELEMS(0x18, u32)];   /* 0x800D1374 */   /* size ESTIMATED from the next symbol: review */
 u32 HelperObject;   /* 0x800D138C */
 u8 DefaultTriggerEntry[GAP_ELEMS(0x8, u8)];   /* 0x800D1390 */   /* size ESTIMATED from the next symbol: review */
 u32 LightFlashCursor;   /* 0x800D1398 */
 u8 GlobalLightRecords[GAP_ELEMS(0xED, u8)];   /* 0x800D139C */   /* size ESTIMATED from the next symbol: review */
 u8 LightSlotAEnabled;   /* 0x800D1489 */
+u8 LightSlotBEnabled;   /* 0x800D149D */
+u8 LightSlotAAlt;   /* 0x800D14D9 */
+u8 LightSlotBAlt;   /* 0x800D14ED */
+u8 LastBlendColour[GAP_ELEMS(0x4, u8)];   /* 0x800D157C */   /* size ESTIMATED from the next symbol: review */
 u16 LastBlendAmount;   /* 0x800D1580 */
 u32 FocusActor;   /* 0x800D15B8 */
+u8 ProjectileKinds[GAP_ELEMS(0x1C, u8)];   /* 0x800D15BC */   /* size ESTIMATED from the next symbol: review */
 u8 EnemyDistanceTable[GAP_ELEMS(0x8, u8)];   /* 0x800D15D8 */   /* size ESTIMATED from the next symbol: review */
 u8 ShotDamageRecords[GAP_ELEMS(0x420, u8)];   /* 0x800D15E0 */   /* size ESTIMATED from the next symbol: review */
+u16 ProjectileSpawnFlags[GAP_ELEMS(0x184, u16)];   /* 0x800D1A00 */   /* size ESTIMATED from the next symbol: review */   /* declared only in objmotion.c */
 u8 ParticleColourR;   /* 0x800D1B84 */
+u8 ParticleColourG;   /* 0x800D1B85 */
+u8 ParticleColourB;   /* 0x800D1B86 */
+u8 ParticleBaseColourR;   /* 0x800D1B88 */
+u8 ParticleBaseColourG;   /* 0x800D1B89 */
+u8 ParticleBaseColourB;   /* 0x800D1B8A */
 u32 ThrowSoundTick;   /* 0x800D1B8C */
+u8 BeamStepCounter;   /* 0x800D1B90 */
 u8 BeamTickCounter;   /* 0x800D1B91 */
 s16 GuidedHeading;   /* 0x800D1B92 */
 u16 LastLoadedClueLevel;   /* 0x800D1B94 */
 u8 EventKind0Index;   /* 0x800D1B96 */
+u8 EventOrderCursor;   /* 0x800D1B97 */
+u8 EventKind2Index;   /* 0x800D1B98 */
+u8 EventKind3Index;   /* 0x800D1B99 */
 u8 EventOrder[GAP_ELEMS(0x3, u8)];   /* 0x800D1B9C */   /* size ESTIMATED from the next symbol: review */
+u8 EventSubTypeMarks[GAP_ELEMS(0x1, u8)];   /* 0x800D1B9F */   /* size ESTIMATED from the next symbol: review */
+u8 EventShuffleFlags[GAP_ELEMS(0x4, u8)];   /* 0x800D1BA0 */   /* size ESTIMATED from the next symbol: review */
 u32 SavedOrderingTable;   /* 0x800D1BA4 */
 HintRec HintRecords[GAP_ELEMS(0x4E, HintRec)];   /* 0x800D1BAC */   /* size ESTIMATED from the next symbol: review */
+u16 PanelOriginX;   /* 0x800D1BFA */   /* declared only in ovl5.h */
+u16 PanelOriginY;   /* 0x800D1BFC */   /* declared only in ovl5.h */
 s16 PictureTextX;   /* 0x800D1D16 */
+s16 PictureTextY;   /* 0x800D1D18 */
 u8 PictureMapRect[GAP_ELEMS(0xAE, u8)];   /* 0x800D1D1E */   /* size ESTIMATED from the next symbol: review */
 MenuCursor CursorMenu;   /* 0x800D1DCC */
 u8 EnemyBehaviourFunctions[GAP_ELEMS(0x148, u8)];   /* 0x800D1DF0 */   /* size ESTIMATED from the next symbol: review */
@@ -179,38 +339,62 @@ void *EncounterPointer;   /* 0x800D210C */
 u8 EnemyHitPending;   /* 0x800D2110 */
 u8 *EnemyRecordTable;   /* 0x800D2114 */
 u16 GraphNeighbourOffsets[GAP_ELEMS(0xA, u16)];   /* 0x800D2118 */   /* size ESTIMATED from the next symbol: review */
+u8 EncounterCount;   /* 0x800D2122 */
 PathGraph *LastNumberedGraph;   /* 0x800D2124 */
 u16 HitReactionTable[GAP_ELEMS(0xE, u16)];   /* 0x800D2128 */   /* size ESTIMATED from the next symbol: review */
 u16 VisitedEntryCount;   /* 0x800D2136 */
 EmitterDesc EmitterDescriptors[GAP_ELEMS(0x3C2, EmitterDesc)];   /* 0x800D21E8 */   /* size ESTIMATED from the next symbol: review */
 s16 FlarePhaseTable[GAP_ELEMS(0x2, s16)];   /* 0x800D25AA */   /* size ESTIMATED from the next symbol: review */
+s16 FlareRingIndexTable[GAP_ELEMS(0xC, s16)];   /* 0x800D25AC */   /* size ESTIMATED from the next symbol: review */
 u8 ScreenQuadTableA[GAP_ELEMS(0x30, u8)];   /* 0x800D25B8 */   /* size ESTIMATED from the next symbol: review */
+u8 ScreenQuadTableB[GAP_ELEMS(0x30, u8)];   /* 0x800D25E8 */   /* size ESTIMATED from the next symbol: review */
+u8 ScreenQuadTableC[GAP_ELEMS(0x30, u8)];   /* 0x800D2618 */   /* size ESTIMATED from the next symbol: review */
+u8 ScreenQuadTableD[GAP_ELEMS(0x30, u8)];   /* 0x800D2648 */   /* size ESTIMATED from the next symbol: review */
 void *TrailBuffer;   /* 0x800D2678 */
 s16 TrailStart;   /* 0x800D267C */
+s16 TrailTail;   /* 0x800D267E */
 u32 TrailColour;   /* 0x800D2680 */
 u32 SavedFrameState;   /* 0x800D2688 */
 s32 CachedBlockX;   /* 0x800D2690 */
 s32 CachedBlockZ;   /* 0x800D2694 */
 TileRec *CachedObjectRecord;   /* 0x800D2698 */
 s32 MoveStepX;   /* 0x800D26A0 */
+s32 MoveStepY;   /* 0x800D26A4 */
+s32 MoveStepZ;   /* 0x800D26A8 */
+u8 LevelTickCounter;   /* 0x800D26B0 */
+u8 LevelTickPhase;   /* 0x800D26B1 */
+u8 EnergyTickCounter;   /* 0x800D26B2 */
+u8 PlayerHurtTimer;   /* 0x800D26B3 */
 u16 DeathSequenceState;   /* 0x800D26B4 */
 void *PlayerFilesBuffer;   /* 0x800D26B8 */
 FileSlot *PlayerSlots[8];   /* 0x800D26C0 */
+u16 ComboInput[GAP_ELEMS(0x14, u16)];   /* 0x800D26E0 */   /* size ESTIMATED from the next symbol: review */
 u16 PickupDelay;   /* 0x800D26F4 */
 u16 PlayerActionDelay;   /* 0x800D26FC */
 u16 ComboHistory[GAP_ELEMS(0x10, u16)];   /* 0x800D2700 */   /* size ESTIMATED from the next symbol: review */
 AnimStep ComboStepList[GAP_ELEMS(0x38, AnimStep)];   /* 0x800D2710 */   /* size ESTIMATED from the next symbol: review */
+u8 HudLastValueB;   /* 0x800D2748 */
+u8 HudBlinkTimerB;   /* 0x800D2749 */
 u8 HudLastValueA;   /* 0x800D274A */
+u8 HudBlinkTimerA;   /* 0x800D274B */
 u16 PaneScrollStepY;   /* 0x800D2750 */
 s16 PaneScrollStep;   /* 0x800D2752 */
 s16 MinimapCenterX;   /* 0x800D2758 */
+s16 MinimapCenterZ;   /* 0x800D275A */
+s16 PanelSlideStep;   /* 0x800D275C */
 s16 PanelSlidePhase;   /* 0x800D275E */
+s32 PauseSavedState;   /* 0x800D2760 */
 u8 *CurrentLevelRecord;   /* 0x800D2768 */
+u32 RandomTimeStampPrev;   /* 0x800D276C */
 u16 ClockTicks;   /* 0x800D2770 */
 u16 LevelStateBits[GAP_ELEMS(0x50, u16)];   /* 0x800D2778 */   /* size ESTIMATED from the next symbol: review */
+u8 LevelProgressBytes[GAP_ELEMS(0xB0, u8)];   /* 0x800D27C8 */   /* size ESTIMATED from the next symbol: review */
+u8 LevelVisitCounts[GAP_ELEMS(0x2, u8)];   /* 0x800D2878 */   /* size ESTIMATED from the next symbol: review */
+u8 MissionStartFlag;   /* 0x800D287A */
 u8 GlobalByteTable[GAP_ELEMS(0x22, u8)];   /* 0x800D28A0 */   /* size ESTIMATED from the next symbol: review */
 u8 MissionProgress;   /* 0x800D28C2 */
 u8 ClockHours;   /* 0x800D28C4 */
+u8 ClockMinutes;   /* 0x800D28C5 */
 u8 ClockSeconds;   /* 0x800D28C6 */
 u8 CurrentLevelProgress[GAP_ELEMS(0x1E, u8)];   /* 0x800D28F0 */   /* size ESTIMATED from the next symbol: review */
 u8 MissionsDone;   /* 0x800D290E */
@@ -222,16 +406,27 @@ u32 GameStateFlags[GAP_ELEMS(0x4, u32)];   /* 0x800D2A94 */   /* size ESTIMATED 
 u16 GameMessageGeneration;   /* 0x800D2A98 */
 u16 ActiveObjectCount;   /* 0x800D2A9A */
 void *GameSlotList;   /* 0x800D2A9C */
+void *ScriptSlotList;   /* 0x800D2AA0 */
+void *PickupSlotList;   /* 0x800D2AA4 */
 u32 GameSlotQueue[GAP_ELEMS(0x4, u32)];   /* 0x800D2AA8 */   /* size ESTIMATED from the next symbol: review */
 void *ObjectQueue;   /* 0x800D2AAC */
+void *MapUpdateQueue;   /* 0x800D2AB0 */
+void *ActorSlotList;   /* 0x800D2AB4 */
+void *HitTimerSlotList;   /* 0x800D2AB8 */
 void *VisibleObjectList;   /* 0x800D2ABC */
+void *StateSlotList;   /* 0x800D2AC0 */
 void *EffectSlotList[GAP_ELEMS(0x4, void *)];   /* 0x800D2AC4 */   /* size ESTIMATED from the next symbol: review */
+u16 DebugEffectModeSaved;   /* 0x800D2AC8 */
 u16 DebugMenuFlag;   /* 0x800D2ACA */
+u16 DebugMenuValue;   /* 0x800D2ACC */
 u32 SecondCameraObject;   /* 0x800D2AD0 */
 u8 *CameraObjects[GAP_ELEMS(0x4, u8 *)];   /* 0x800D2AD4 */   /* size ESTIMATED from the next symbol: review */
 s32 PlayerDistance;   /* 0x800D2AD8 */
 s16 PlayerAngle;   /* 0x800D2ADC */
+s16 PlayerAngleDifference;   /* 0x800D2ADE */
 u8 PlayerAngleDirection;   /* 0x800D2AE0 */
+u8 ObjectYawDirection;   /* 0x800D2AE1 */
+u8 ActorYawDirection;   /* 0x800D2AE2 */
 u8 CornerPoints[GAP_ELEMS(0x40, u8)];   /* 0x800D2AE8 */   /* size ESTIMATED from the next symbol: review */
 u8 VehicleKindRecords[GAP_ELEMS(0x10, u8)];   /* 0x800D2B28 */   /* size ESTIMATED from the next symbol: review */
 u8 VehicleTargetTable[GAP_ELEMS(0x2, u8)];   /* 0x800D2B38 */   /* size ESTIMATED from the next symbol: review */
@@ -241,29 +436,37 @@ s16 CrashSceneTimer;   /* 0x800D2DA8 */
 u32 SteeringInputMask;   /* 0x800D2DB0 */
 s16 VehicleContactSide;   /* 0x800D2DCC */
 u16 WindPhase;   /* 0x800D2DD0 */
+u8 BlendedLightColours[GAP_ELEMS(0x60, u8)];   /* 0x800D2DD8 */   /* size ESTIMATED from the next symbol: review */
+u8 LightColourTable[GAP_ELEMS(0x60, u8)];   /* 0x800D2E38 */   /* size ESTIMATED from the next symbol: review */
+u8 LightFlashSaved[GAP_ELEMS(0x40, u8)];   /* 0x800D2E98 */   /* size ESTIMATED from the next symbol: review */
 u8 LightFlashTable[GAP_ELEMS(0x100, u8)];   /* 0x800D2ED8 */   /* size ESTIMATED from the next symbol: review */
 u16 ParticleAngleCounter;   /* 0x800D2FD8 */
 u16 LastHeldButtons;   /* 0x800D2FDA */
+u16 EffectCounter;   /* 0x800D2FDC */
 EventRecord EventRecords[GAP_ELEMS(0xAF0, EventRecord)];   /* 0x800D2FE0 */   /* size ESTIMATED from the next symbol: review */
 EventGroup EventGroups[GAP_ELEMS(0x260, EventGroup)];   /* 0x800D3AD0 */   /* size ESTIMATED from the next symbol: review */
 EvPos EventPositions[GAP_ELEMS(0x80, EvPos)];   /* 0x800D3D30 */   /* size ESTIMATED from the next symbol: review */
+u8 FiredEventCount;   /* 0x800D3DB0 */
 s16 SpinAngle0;   /* 0x800D3DB8 */
+s16 SpinAngle1;   /* 0x800D3DBA */
+s16 SpinAngle2;   /* 0x800D3DBC */
 Ovl5Vtbl *Overlay5FunctionTable;   /* 0x800D3DC0 */
+u32 Ovl5HookSlot2;   /* 0x800D3DC8 */   /* declared only in ovl5.h */
+u32 Ovl5HookSlot3;   /* 0x800D3DCC */   /* declared only in ovl5.h */
+u32 Ovl5HookSlot4;   /* 0x800D3DD0 */   /* declared only in ovl5.h */
 u16 EnemyRandomPart;   /* 0x800D3DD8 */
 s16 EnemyCounter;   /* 0x800D3DDA */
 s16 BossValue;   /* 0x800D3DDC */
 u16 BossCounter;   /* 0x800D3DDE */
 u8 *BossObject;   /* 0x800D3DE0 */
 u8 EnemyAlertMode;   /* 0x800D3DE4 */
+u8 GraphMarkByte;   /* 0x800D3DE5 */
 void *GraphList[GAP_ELEMS(0x1C, void *)];   /* 0x800D3DE8 */   /* size ESTIMATED from the next symbol: review */
+u8 GraphCount;   /* 0x800D3E04 */
 u32 EncounterTable[GAP_ELEMS(0x28, u32)];   /* 0x800D3E08 */   /* size ESTIMATED from the next symbol: review */
 s16 SharedBossHitPoints;   /* 0x800D3E30 */
 Particle *ParticleFreeList;   /* 0x800D3E38 */
 u8 ParticlePool[GAP_ELEMS(0x15F8, u8)];   /* 0x800D3E40 */   /* size ESTIMATED from the next symbol: review */
 u32 ParticleActiveCount;   /* 0x800D5438 */
+/* NOT DEFINED: SetPlayerH56Plus100 (0x800963B4) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
 /* NOT DEFINED: PlayerJumpStart (0x800965E8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ProjectileSpawnFlags (0x800D1A00) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: PanelOriginX (0x800D1BFA) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: ScriptSlotList (0x800D2AA0) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: MapUpdateQueue (0x800D2AB0) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: Ovl5HookSlot2 (0x800D3DC8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */

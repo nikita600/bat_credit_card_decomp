@@ -9,11 +9,6 @@
 
 GVAR(u32, DefaultSlotBlockSize, []);
 
-typedef struct SlotPool {
-    FileSlot *free;              /* free slots of this size */
-    u32 size;                    /* data block size of the slots, 0 = not in use; [0] is always 0, [1] is the default */
-} SlotPool;
-
 GVAR(SlotPool, FreeSlotLists, [8]);
 
 GVAR(s32, SlotHeaderSize);           /* size of the slot header, 0x3C */

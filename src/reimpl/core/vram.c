@@ -8,10 +8,6 @@
 #include "core/memory.h"
 
 /* ---- debug console state ---- */
-typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
-
-typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
-
 GVAR(ConCharFn, PrintCharHook);
 
 GVAR(ConOutFn, ConsoleOutputHook);

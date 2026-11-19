@@ -1636,6 +1636,8 @@ struct MapRect;
 
 typedef struct Ovl1SVec { s16 x, y, z, pad; } Ovl1SVec;   /* PsyQ SVECTOR (used by the GTE prototypes) */
 
+#include "data_types.h"
+
 /* SDK / libc prototypes (the platform boundary); needs the types above. */
 #include "platform.h"
 

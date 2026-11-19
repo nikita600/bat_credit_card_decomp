@@ -10,47 +10,7 @@
 #include "core/unpack.h"
 #include "core/debug.h"
 
-typedef struct NostObj {
-    s32 x;                       /* 0x00 */
-    s32 y;                       /* 0x04 */
-    u8 pad08[0x10];
-    s16 vx;                      /* 0x18 */
-    s16 vy;                      /* 0x1A */
-    u8 pad1C[0x20];
-    s32 a;                       /* 0x3C: star red / animation frame / countdown, per object */
-    s32 b;                       /* 0x40: star green / frame timer / fire counter */
-    s32 c;                       /* 0x44: star blue / base x / message index */
-} NostObj;
-
-typedef struct NostSlot {
-    struct NostSlot *next;       /* 0x00 */
-    struct NostSlot *prev;       /* 0x04 */
-    int (*callback)(struct NostSlot *);   /* 0x08 */
-    u32 stack[9];                /* 0x0C: saved states */
-    u16 sp;                      /* 0x30 */
-    u16 state;                   /* 0x32 */
-    u16 pad34;
-    u16 flags;                   /* 0x36: low byte = object type */
-    NostObj *obj;                /* 0x38 */
-} NostSlot;
-
-typedef struct NostList {        /* same layout as SlotList of text_8005030C.c */
-    NostSlot *head;
-    NostSlot *tail;
-    NostSlot *cursor;            /* 0x08 */
-    s32 count;
-} NostList;
-
-typedef struct NostGame {
-    NostList *objects;           /* 0x00: player, enemies and bullets */
-    NostList *stars;             /* 0x04 */
-    u32 flags;                   /* 0x08: bit 0 = freeze (messages) */
-    u32 frame;                   /* 0x0C */
-    u32 spawnLock;               /* 0x10: no enemies are spawned while non-zero */
-    u32 score;                   /* 0x14 */
-    u32 shownScore;              /* 0x18 */
-    s32 lives;                   /* 0x1C */
-} NostGame;
+#include "ovl4.h"
 
 /* PsyQ TILE: flat rectangle. */
 typedef struct NostTile {
@@ -92,8 +52,6 @@ GVAR(const char, NostalgiaSourceName, []);  /* "source/overlay4/nostalga.c" */
 GVAR(const char, OneUpFormat, []);  /* "1UP %ld" */
 
 GVAR(const char, HighScoreFormat, []);  /* "HI %ld" */
-
-GVAR_FAR(NostGame *, NostalgiaGame);
 
 GVAR(const char *, StatusMessages, [3]);       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
 

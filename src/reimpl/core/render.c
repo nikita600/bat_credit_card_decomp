@@ -47,8 +47,6 @@ PLAT_GLOBAL_REG(u8 *, R_prim, "$23");        /* s7 */
 
 typedef void (*RenderFn)(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
 
-typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
-
 /* Words of the code area that the original uses as variables. */
 GVAR(u32, RenderCommandStats, []);            /* [0]: commands handled, [3]: last command number that was out of range */
 

@@ -14,21 +14,46 @@ const char ItemCountFormat[11];   /* 0x80010194 */   /* string: exact length inc
 const char StringFormat[3];   /* 0x800101A0 */   /* string: exact length incl. NUL */
 const char ThreeStringsFormat[7];   /* 0x800101A4 */   /* string: exact length incl. NUL */
 const char SmallModelNameFormat[6];   /* 0x800101EC */   /* string: exact length incl. NUL */
+const char ModelNameFormat[6];   /* 0x800101F4 */   /* string: exact length incl. NUL */
+const char ClockFormat[13];   /* 0x800101FC */   /* string: exact length incl. NUL */
+const char CmapChunkName[5];   /* 0x8001020C */   /* string: exact length incl. NUL */
 BatCompVtbl *ViewerDriverTable;   /* 0x8001544C */
 u8 BatcompIffHandlersA[GAP_ELEMS(0x10, u8)];   /* 0x80015450 */   /* size ESTIMATED from the next symbol: review */
+u8 BatcompIffHandlersB[GAP_ELEMS(0xC8, u8)];   /* 0x80015460 */   /* size ESTIMATED from the next symbol: review */
 u8 ViewerDefaultBuffer[GAP_ELEMS(0x8C, u8)];   /* 0x80015528 */   /* size ESTIMATED from the next symbol: review */
+u16 ViewerPadFlags;   /* 0x800155B4 */
 u16 ViewerFlags;   /* 0x800155D0 */
+u8 BcMenuTop[GAP_ELEMS(0x4, u8)];   /* 0x80015608 */   /* size ESTIMATED from the next symbol: review */
 u32 ViewerBufferAddr;   /* 0x8001560C */
 u16 ViewerBufferMode;   /* 0x80015610 */
+u16 MinigamePadFlagsA;   /* 0x80015654 */
+u16 MinigamePadFlagsB;   /* 0x80015670 */
+u8 BcMenuChoice[GAP_ELEMS(0xA0, u8)];   /* 0x8001568C */   /* size ESTIMATED from the next symbol: review */
+u8 BcMenuResult[GAP_ELEMS(0x46, u8)];   /* 0x8001572C */   /* size ESTIMATED from the next symbol: review */
+u16 DriverMessageId;   /* 0x80015772 */
+u16 DriverMessageDone;   /* 0x80015784 */
+u8 BcMenuMain[GAP_ELEMS(0x50, u8)];   /* 0x8001578C */   /* size ESTIMATED from the next symbol: review */
+u8 BcMenuAlt[GAP_ELEMS(0x98, u8)];   /* 0x800157DC */   /* size ESTIMATED from the next symbol: review */
+u16 LastSelectedItemId;   /* 0x80015874 */
 u8 BcMenuEntryList[GAP_ELEMS(0xA, u8)];   /* 0x8001587C */   /* size ESTIMATED from the next symbol: review */
+u16 ListScrollPhase;   /* 0x80015886 */
 u16 EntryListMenu;   /* 0x800158A0 */
 BatCompEntry *BatcompEntries;   /* 0x800158A4 */
 s16 EntryListCount;   /* 0x800158A8 */
 u16 EntryListPosition;   /* 0x800158AA */
 u16 ListOriginX;   /* 0x800158BA */
+u16 ListOriginY;   /* 0x800158BC */
+u16 ListScrollX;   /* 0x800158C0 */
+u16 ListScrollY;   /* 0x800158C2 */
 u8 EntryListMain[GAP_ELEMS(0x30, u8)];   /* 0x800158C4 */   /* size ESTIMATED from the next symbol: review */
+u8 EntryListSub[GAP_ELEMS(0x60, u8)];   /* 0x800158F4 */   /* size ESTIMATED from the next symbol: review */
+u8 EntryListAlt[GAP_ELEMS(0x38, u8)];   /* 0x80015954 */   /* size ESTIMATED from the next symbol: review */
 u16 PadSlot0State;   /* 0x8001598C */
+u16 PadSlot1State;   /* 0x8001598E */
 s16 RecordImageTable[GAP_ELEMS(0x8, s16)];   /* 0x80015990 */   /* size ESTIMATED from the next symbol: review */
 u8 FlatQuadColour[GAP_ELEMS(0x8, u8)];   /* 0x80015998 */   /* size ESTIMATED from the next symbol: review */
 BatCompState *BatCompStateBlock;   /* 0x800159A0 */
+u16 View3dSpinZ;   /* 0x800159AC */
 u16 MessageCopyMode;   /* 0x800159B0 */
+u16 MessageRecordCount;   /* 0x800159B2 */
+u16 MessageScanIndex;   /* 0x8001661C */

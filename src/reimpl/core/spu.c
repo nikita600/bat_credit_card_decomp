@@ -8,15 +8,6 @@
 #define VOICES 24
 
 /* Bookkeeping of one SPU voice (12 bytes). */
-typedef struct VoiceSlot {
-    u16 timeLeft;                /* 0x00: ticks left, 0 = free, 0xFFFF = endless */
-    u16 prio;                    /* 0x02 */
-    u16 sound;                   /* 0x04: index into SoundBankEntries */
-    u16 gen;                     /* 0x06: generation of the handle */
-    u16 vol;                     /* 0x08 */
-    u16 pitch;                   /* 0x0A */
-} VoiceSlot;
-
 GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
 
 GVAR(SpuReverbAttr, LastReverbAttr, []);            /* the reverb settings last applied (outside gp range: use [0]) */
