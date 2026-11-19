@@ -17,7 +17,7 @@
 
 #define FX_FAIL(line) CORE_ASSERT_FAIL(AssertFormatNl, AssertFormat, ScreenfxSourceName, line)
 
-extern u16 TransitionRunning, TransitionStarted, GradientEffectFlags;
+GVAR(u16, TransitionRunning); GVAR(u16, TransitionStarted); GVAR(u16, GradientEffectFlags);
 
 /* The texture the picture is read from (found by GetTextureOffset(6)): the UV corners are at +0x30. */
 typedef struct TransTex {

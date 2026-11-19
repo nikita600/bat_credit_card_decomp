@@ -12,7 +12,7 @@
 #include "core/spu.h"
 #include "core/debug.h"
 
-extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
+GVAR(u16, MinChannelVolume); GVAR(u16, ReverbOption); GVAR(u16, StickDpadBits1);
 
 /* Bookkeeping of one SPU voice (12 bytes). */
 typedef struct VoiceSlot {
@@ -24,9 +24,9 @@ typedef struct VoiceSlot {
     u16 pitch;                   /* 0x0A */
 } VoiceSlot;
 
-extern VoiceSlot VoiceSlots[];   /* VOICES entries */
+GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
 
-extern char SoundConfigFileName[];        /* config file name */
+GVAR(char, SoundConfigFileName, []);        /* config file name */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {

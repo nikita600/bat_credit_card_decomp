@@ -44,7 +44,7 @@
 /* ---- local to core_map.c (move to game.h, see above) ---- */
 #define MAP_FAIL(line) CORE_FAIL(MapSourceName, line)
 
-extern char MapSourceName[];        /* "source/core/map.c" */
+GVAR(char, MapSourceName, []);        /* "source/core/map.c" */
 
 /* MapEntry, MapClutDst, MapCtx, MapUnit, MapObj and MAP_OBJ are in game.h (section "map objects and units"). */
 /* The `arg` of the map chunk handlers. */
@@ -57,13 +57,13 @@ typedef struct MapArg {
     MapCtx *ctx;                 /* 0x20 */
 } MapArg;
 
-extern u32 MapBufferSize[];         /* [0]: size of the map buffer (outside gp range) */
+GVAR(u32, MapBufferSize, []);         /* [0]: size of the map buffer (outside gp range) */
 
-extern AssetEntry LevelDataFile[];  /* level data file; its `buffer` word is at 0x80061D6C */
+GVAR(AssetEntry, LevelDataFile, []);  /* level data file; its `buffer` word is at 0x80061D6C */
 
-extern IffChunkDef LevelDataChunkHandlers[]; /* chunk handlers of the level data file */
+GVAR(IffChunkDef, LevelDataChunkHandlers, []); /* chunk handlers of the level data file */
 
-extern u8 LevelModelGeneration[];
+GVAR(u8, LevelModelGeneration, []);
 
 void CopyBytes(void *dst, const void *src, u32 size);
 
@@ -74,15 +74,15 @@ typedef struct MapFileReq {
     u32 f34;                     /* 0x34: map id (0..5), read as a halfword */
 } MapFileReq;
 
-extern u8 *LevelDataBase;           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
+GVAR(u8 *, LevelDataBase);           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
 
-extern u8 LoadedMapId;            /* id of the map that is loaded */
+GVAR(u8, LoadedMapId);            /* id of the map that is loaded */
 
-extern s16 MarkedBitIndex;           /* bit number set in MarkedBitSet for it, -1 = none */
+GVAR(s16, MarkedBitIndex);           /* bit number set in MarkedBitSet for it, -1 = none */
 
-extern s16 MarkedModelGeneration;           /* result of NextModelGeneration when it was loaded, -1 = none */
+GVAR(s16, MarkedModelGeneration);           /* result of NextModelGeneration when it was loaded, -1 = none */
 
-extern u32 MarkedBitSet[];         /* bit set, 32 per word (outside gp range) */
+GVAR(u32, MarkedBitSet, []);         /* bit set, 32 per word (outside gp range) */
 
 /* Slot of the map load callbacks (a FileSlot with the state word at 0x32 and the request at 0x38). */
 typedef struct MapLoadReq {
@@ -116,36 +116,36 @@ typedef struct MapLoadSlot {
     MapLoadReq *req;             /* 0x38 */
 } MapLoadSlot;
 
-extern u32 MapDataBufferSize[];         /* [0]: size of the map data buffer */
+GVAR(u32, MapDataBufferSize, []);         /* [0]: size of the map data buffer */
 
-extern u8 HexDigits[];          /* hex digit table */
+GVAR(u8, HexDigits, []);          /* hex digit table */
 
-extern IffChunkDef MapChunkHandlers[]; /* chunk handlers of a map file */
+GVAR(IffChunkDef, MapChunkHandlers, []); /* chunk handlers of a map file */
 
 
-extern u32 MapFlags[];         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
+GVAR(u32, MapFlags, []);         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
 
-extern u16 WorldObjectCount[];         /* [0]: number of map objects in use */
+GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
 
-extern u16 MapUnitsInUse[];         /* [0]: number of map units in use */
+GVAR(u16, MapUnitsInUse, []);         /* [0]: number of map units in use */
 
-extern u32 MapDataFileId[];         /* [0]: file id (0xFFFF = none) of the map data file */
+GVAR(u32, MapDataFileId, []);         /* [0]: file id (0xFFFF = none) of the map data file */
 
-extern u32 MapTextureFileIds[];         /* [6]: file ids (0xFFFF = none) of the map texture files */
+GVAR(u32, MapTextureFileIds, []);         /* [6]: file ids (0xFFFF = none) of the map texture files */
 
-extern u32 MapUpdateQueue[];         /* [0]: queue handed to the file slot functions */
+GVAR(u32, MapUpdateQueue, []);         /* [0]: queue handed to the file slot functions */
 
-extern u16 NeighbourCellOffsets[];         /* [5]: cell index offsets of the neighbours that LoadCellNeighbourContexts looks at */
+GVAR(u16, NeighbourCellOffsets, []);         /* [5]: cell index offsets of the neighbours that LoadCellNeighbourContexts looks at */
 
-extern u8 TileGroupToTextureIndex[];          /* tile group -> index into MapTextureFileIds */
+GVAR(u8, TileGroupToTextureIndex, []);          /* tile group -> index into MapTextureFileIds */
 
-extern u8 MapColourTable[];          /* 32 colours of 4 bytes */
+GVAR(u8, MapColourTable, []);          /* 32 colours of 4 bytes */
 
-extern u8 MapSubFileNameA[], MapSubFileNameB[];   /* sub-file names of the map files */
+GVAR(u8, MapSubFileNameA, []); GVAR(u8, MapSubFileNameB, []); /* sub-file names of the map files */
 
-extern IffChunkDef MapUnitChunkHandlers[]; /* chunk handlers of a map unit file */
+GVAR(IffChunkDef, MapUnitChunkHandlers, []); /* chunk handlers of a map unit file */
 
-extern u16 TextureRecords16[];         /* 16 records of 4 halfwords (x, y, type, kind), see textures */
+GVAR(u16, TextureRecords16, []);         /* 16 records of 4 halfwords (x, y, type, kind), see textures */
 
 void ShowMessageFor(int a, int b);
 
@@ -210,13 +210,11 @@ typedef struct MapGridReq {
 } MapGridReq;
 
 /* ---- globals local to this file (scalars outside the gp range are declared as arrays, see game.h) ---- */
-extern u16 CurrentLevelId;           /* a counter/state, 0xFF is never stored */
+GVAR(u16, CurrentLevelId);           /* a counter/state, 0xFF is never stored */
 
-extern u32 StartPosX[], StartPosZ[];       /* outside gp range: array form, use [0] */
+GVAR(u32, StartPosX, []); GVAR(u32, StartPosZ, []); /* outside gp range: array form, use [0] */
 
-extern u16 SavedStartRot[];
-
-
+GVAR(u16, SavedStartRot, []);
 
 
 
@@ -224,11 +222,13 @@ extern u16 SavedStartRot[];
 
 
 
-extern u32 DefaultStartX[], DefaultStartZ[];     /* default start position */
 
-extern u16 DefaultStartRot[];
 
-extern char CellDebugFormat[];        /* debug format string */
+GVAR(u32, DefaultStartX, []); GVAR(u32, DefaultStartZ, []); /* default start position */
+
+GVAR(u16, DefaultStartRot, []);
+
+GVAR(char, CellDebugFormat, []);        /* debug format string */
 
 #define SQ() ((SlotQueue *)MapUpdateQueue[0])
 
@@ -240,11 +240,11 @@ u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay func
 
 u16 GetMissionTableByte(void);                                      /* overlay function, TODO: name */
 
-extern u8 MissionProgress[];
+GVAR(u8, MissionProgress, []);
 
-extern char FallbackStartCellX[], FallbackStartCellZ[];
+GVAR(char, FallbackStartCellX, []); GVAR(char, FallbackStartCellZ, []);
 
-extern u32 MinimapGroupColours[];
+GVAR(u32, MinimapGroupColours, []);
 
 /* forward declarations: the functions are in address order */
 int LoadMapTexturesTask(MapLoadSlot *slot);

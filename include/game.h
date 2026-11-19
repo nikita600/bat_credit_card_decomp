@@ -9,11 +9,11 @@
  * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
 
 /* source/core/strings.c */
-extern char StringsSourceName[];       /* "source/core/strings.c" */
-extern u16 CurrentMessageId;
-extern u16 MessageGenSerial;
-extern u32 TextStringTable;
-extern u32 MessageSlotTable[]; /* 4 entries of 5 words; first word 0 = free */
+GVAR(char, StringsSourceName, []);       /* "source/core/strings.c" */
+GVAR(u16, CurrentMessageId);
+GVAR(u16, MessageGenSerial);
+GVAR(u32, TextStringTable);
+GVAR(u32, MessageSlotTable, []); /* 4 entries of 5 words; first word 0 = free */
 
 /* A text slot of MessageSlotTable (20 bytes). */
 typedef struct StringSlot {
@@ -63,23 +63,23 @@ typedef struct PolyG4 {
     s16 x3, y3;
 } PolyG4;
 void __main(void);
-extern u8 SavedSelection;
+GVAR(u8, SavedSelection);
 void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
 
 /* source/core/strings.c: message state, small data */
-extern u16 MessageFramesLeft;           /* frames left to show the current message (0 = none) */
-extern u32 CurrentMessageString;           /* the message string (a 32-bit address) */
-extern u16 MessageSerial;           /* value of NextMessageSerial() taken by LoadMessageStrings */
-extern s16 ActiveMessageId;           /* id of the current message, -1 = none */
+GVAR(u16, MessageFramesLeft);           /* frames left to show the current message (0 = none) */
+GVAR(u32, CurrentMessageString);           /* the message string (a 32-bit address) */
+GVAR(u16, MessageSerial);           /* value of NextMessageSerial() taken by LoadMessageStrings */
+GVAR(s16, ActiveMessageId);           /* id of the current message, -1 = none */
 /* Outside gp range: array form. */
-extern u8 MessageShowCounts[];          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
-extern u32 MessageStringTable[];         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
-extern u32 SystemMessageStrings[];         /* [0]: the string of message 0xFF */
+GVAR(u8, MessageShowCounts, []);          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
+GVAR(u32, MessageStringTable, []);         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
+GVAR(u32, SystemMessageStrings, []);         /* [0]: the string of message 0xFF */
 void ShowMessageFor(int id, int count);
 void ClearMessage(int id);
 
 /* source/core/ilist.c */
-extern char IlistSourceName[];       /* "source/core/ilist.c" */
+GVAR(char, IlistSourceName, []);       /* "source/core/ilist.c" */
 
 /* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
 typedef struct IList {
@@ -98,11 +98,11 @@ typedef void (*ModelsFreeFn)(IList *list, int id);
 typedef void (*IListInitFn)(IList *list, u32 index);
 
 /* Debug text: these words hold pointers to constant strings. */
-extern char DebugLineFormat[];     /* "%s" + newline */
-extern u32 DebugAssertTitle;    /* -> "-Assert failed-" */
-extern u32 DebugFatalTitle;     /* -> "-Fatal Error-" */
-extern u32 DebugMessageFormat;     /* -> "Fail: %s" */
-extern u32 DebugFileLineFormat;    /* -> "%s, line: %d" */
+GVAR(char, DebugLineFormat, []);     /* "%s" + newline */
+GVAR(u32, DebugAssertTitle);    /* -> "-Assert failed-" */
+GVAR(u32, DebugFatalTitle);     /* -> "-Fatal Error-" */
+GVAR(u32, DebugMessageFormat);     /* -> "Fail: %s" */
+GVAR(u32, DebugFileLineFormat);    /* -> "%s, line: %d" */
 
 /* Report a fatal error the way the original asserts do, then halt. */
 #define CORE_FAIL(file, line) \
@@ -121,16 +121,16 @@ extern u32 DebugFileLineFormat;    /* -> "%s, line: %d" */
     } while (0)
 
 /* source/core/menus.c */
-extern char MenusNestedMsg[];        /* "Menus nested too deeply" */
-extern char MenusSourceName[];        /* "source/core/menus.c" */
-extern char MenuStackEmptyMsg[];        /* "Menu stack empty" */
-extern s16 MenuDepth;
-extern u32 CurrentMenu;
-extern u32 MenuStack[];        /* 6 entries */
+GVAR(char, MenusNestedMsg, []);        /* "Menus nested too deeply" */
+GVAR(char, MenusSourceName, []);        /* "source/core/menus.c" */
+GVAR(char, MenuStackEmptyMsg, []);        /* "Menu stack empty" */
+GVAR(s16, MenuDepth);
+GVAR(u32, CurrentMenu);
+GVAR(u32, MenuStack, []);        /* 6 entries */
 
 /* source/core/overlay.c */
-extern char OverlaySourceName[];        /* "source/core/overlay.c" */
-extern char AssertFormat2[];        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, OverlaySourceName, []);        /* "source/core/overlay.c" */
+GVAR(char, AssertFormat2, []);        /* "%s" nl "%s, %ld" nl nl */
 
 typedef void (*OverlayFn)(void);
 
@@ -150,26 +150,26 @@ typedef struct OverlayDesc {
     OverlayFn exit;              /* called when another overlay replaces this one */
     s16 id;
 } OverlayDesc;
-extern OverlayDesc *CurrentOverlay;
+GVAR(OverlayDesc *, CurrentOverlay);
 
 
 /* source/core/mcdfile.c, source/core/fileiocd.c */
 
-extern char McdBufferAllocFailFormat[];        /* format printed when a memory card buffer cannot be allocated */
-extern char McdFileSourceName[];        /* "source/core/mcdfile.c" */
-extern char AssertFormat4[];        /* "%s" nl "%s, %ld" nl nl */
-extern char StringLineFormat[];        /* "%s" + newline (own copy of mcdfile.c) */
-extern u16 AssetDebugFlags;           /* debug flags, bit 1 = print memory statistics */
-extern const char *LoadMessageFormat;   /* format of the load message (gp) */
-extern char AssetLoadedFormat[];        /* "%s ... " debug print of a loaded asset */
-extern u16 CardNameCharTable[];         /* character value table of the memory card file names */
-extern char FileioCdSourceName[];        /* "source/core/fileiocd.c" */
-extern char AssertFormat5[];        /* "%s" nl "%s, %ld" nl nl */
-extern char AssertFormatNl2[];        /* "%s" + newline (own copy of fileiocd.c) */
-extern u32 CdLoadState;
-extern u32 CdLoadDest;
-extern u32 CdLoadSectors;
-extern u8 CdLoadPos[4];
+GVAR(char, McdBufferAllocFailFormat, []);        /* format printed when a memory card buffer cannot be allocated */
+GVAR(char, McdFileSourceName, []);        /* "source/core/mcdfile.c" */
+GVAR(char, AssertFormat4, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, StringLineFormat, []);        /* "%s" + newline (own copy of mcdfile.c) */
+GVAR(u16, AssetDebugFlags);           /* debug flags, bit 1 = print memory statistics */
+GVAR(const char *, LoadMessageFormat);   /* format of the load message (gp) */
+GVAR(char, AssetLoadedFormat, []);        /* "%s ... " debug print of a loaded asset */
+GVAR(u16, CardNameCharTable, []);         /* character value table of the memory card file names */
+GVAR(char, FileioCdSourceName, []);        /* "source/core/fileiocd.c" */
+GVAR(char, AssertFormat5, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, AssertFormatNl2, []);        /* "%s" + newline (own copy of fileiocd.c) */
+GVAR(u32, CdLoadState);
+GVAR(u32, CdLoadDest);
+GVAR(u32, CdLoadSectors);
+GVAR(u8, CdLoadPos, [4]);
 
 /* Assert that was compiled with DebugPrintf: title, file and line, printed, then a trap and a pause.
  * `fmt1` and `fmt2` are the file's own "%s" + newline and "%s" nl "%s, %ld" nl nl strings. */
@@ -197,8 +197,8 @@ extern u8 CdLoadPos[4];
 /* libc and small helpers */
 
 /* source/core/fileio.c */
-extern char FileioSourceName[];        /* "source/core/fileio.c" */
-extern AssetEntry AssetTable[];  /* table indexed by file id (20 byte entries; element type assumed) */
+GVAR(char, FileioSourceName, []);        /* "source/core/fileio.c" */
+GVAR(AssetEntry, AssetTable, []);  /* table indexed by file id (20 byte entries; element type assumed) */
 
 typedef struct FileRequest {
     u16 id;
@@ -250,11 +250,11 @@ typedef void (*FileCb)(void);
 typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
 
 /* source/core/ifffile.c */
-extern char FormId[];        /* "FORM" */
-extern char AssertFormatMsg[];        /* "%s" nl "%s" nl */
-extern char NotIffFormMsg[];        /* "Not an iff form" */
-extern char IffFileSourceName[];        /* "source/core/ifffile.c" */
-extern char AssertFormat3[];        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, FormId, []);        /* "FORM" */
+GVAR(char, AssertFormatMsg, []);        /* "%s" nl "%s" nl */
+GVAR(char, NotIffFormMsg, []);        /* "Not an iff form" */
+GVAR(char, IffFileSourceName, []);        /* "source/core/ifffile.c" */
+GVAR(char, AssertFormat3, []);        /* "%s" nl "%s, %ld" nl nl */
 
 /* Returns non-zero (low 16 bits) to stop the walk. */
 typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, u32 arg);
@@ -264,10 +264,10 @@ typedef struct IffChunkDef {
 } IffChunkDef;
 
 /* source/core/sfx.c */
-extern char SfxSourceName[];        /* "source/core/sfx.c" */
-extern s32 SfxHandles[];        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
-extern u16 SfxFlags[];          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
-extern IffChunkDef SoundBankChunkHandlers[]; /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
+GVAR(char, SfxSourceName, []);        /* "source/core/sfx.c" */
+GVAR(s32, SfxHandles, []);        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
+GVAR(u16, SfxFlags, []);          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
+GVAR(IffChunkDef, SoundBankChunkHandlers, []); /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
 /* What the play functions are given: a sound and how to play it (-1 = use the default of the sound). */
 typedef struct VoiceCtx {
@@ -277,7 +277,7 @@ typedef struct VoiceCtx {
     s32 pitch;                   /* 0x0C */
     s32 reverb;                  /* 0x10: non-zero = send the voice to the reverb */
 } VoiceCtx;
-extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
+GVAR(u32, VoiceTickCounter, []);         /* ticks that passed since the last UpdateVoices */
 /* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
 typedef struct SpuVolume { s16 left, right; } SpuVolume;
 typedef struct SpuCommonAttr {
@@ -327,21 +327,21 @@ typedef struct SoundRec {
     u16 aMode, sMode, rMode;     /* 0x10 */
     u16 ar, dr, sr, rr, sl;      /* 0x16 */
 } SoundRec;
-extern SoundRec SoundBankEntries[];
+GVAR(SoundRec, SoundBankEntries, []);
 /* source/core/main.c */
-extern char MainSourceName[];        /* "source/core/main.c" */
-extern s32 GameState;           /* state of the main loop (0..17, 1 = leave the loop) */
-extern u32 GameFlags;           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
-extern u16 CardStatusScreenDone;
-extern u8 OverlayLoadArea[];          /* start of the overlay load area, handed to the overlay init calls */
-extern u8 StandardMovieDesc[];
-extern u8 MovieDescState7A[];
-extern u8 MovieDescState7B[];
-extern u8 MovieDescState8[];
+GVAR(char, MainSourceName, []);        /* "source/core/main.c" */
+GVAR(s32, GameState);           /* state of the main loop (0..17, 1 = leave the loop) */
+GVAR(u32, GameFlags);           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
+GVAR(u16, CardStatusScreenDone);
+GVAR(u8, OverlayLoadArea, []);          /* start of the overlay load area, handed to the overlay init calls */
+GVAR(u8, StandardMovieDesc, []);
+GVAR(u8, MovieDescState7A, []);
+GVAR(u8, MovieDescState7B, []);
+GVAR(u8, MovieDescState8, []);
 /* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
-extern u8 AreaVariant[];
-extern u8 EffectModeBits[];
-extern u32 GameSlotQueue[];
+GVAR(u8, AreaVariant, []);
+GVAR(u8, EffectModeBits, []);
+GVAR(u32, GameSlotQueue, []);
 
 /* One event record (14 bytes, 200 in EventRecords). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,
  * 0x8000 = disabled. */
@@ -440,7 +440,7 @@ typedef struct MainScene {
     u8 pad34[4];
     u32 field38;
 } MainScene;
-extern MainScene *CurrentScene[];   /* [0]: current scene object (outside gp range, see above) */
+GVAR(MainScene *, CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
 
 void SetActorKind(u32 a, int b);
 void LoadActorKindRecords(void *a);
@@ -470,23 +470,23 @@ typedef struct PolyF4 {
 } PolyF4;
 
 /* source/core/loadscr.c */
-extern char LoadscrSourceName[];        /* "source/core/loadscr.c" */
-extern Rect DrawBufferRects[];        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
-extern u16 LoadingScreenFileIds[];         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
-extern char LoadingScreenNameFormat[];        /* "LE%c%d" */
-extern char Lod0Name[];        /* "LOD0" */
-extern char PapFormat[];        /* "PAP%d" */
-extern u16 LoadingScreenInfo[];         /* loading screen description by id: low byte = number, bits 8..11 = file */
-extern u16 LoadingTarget[];         /* both lie outside gp range: array form, use [0] */
-extern u16 LoadingBarCounter[];
-extern u16 LoadScreenFileLow[];
-extern u16 LoadScreenFileHigh[];
-extern u32 GameStateFlags[];
+GVAR(char, LoadscrSourceName, []);        /* "source/core/loadscr.c" */
+GVAR(Rect, DrawBufferRects, []);        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
+GVAR(u16, LoadingScreenFileIds, []);         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
+GVAR(char, LoadingScreenNameFormat, []);        /* "LE%c%d" */
+GVAR(char, Lod0Name, []);        /* "LOD0" */
+GVAR(char, PapFormat, []);        /* "PAP%d" */
+GVAR(u16, LoadingScreenInfo, []);         /* loading screen description by id: low byte = number, bits 8..11 = file */
+GVAR(u16, LoadingTarget, []);         /* both lie outside gp range: array form, use [0] */
+GVAR(u16, LoadingBarCounter, []);
+GVAR(u16, LoadScreenFileLow, []);
+GVAR(u16, LoadScreenFileHigh, []);
+GVAR(u32, GameStateFlags, []);
 
 /* source/core/movie.c */
-extern char MovieSourceName[];        /* "source/core/movie.c" */
-extern void *MovieWorkBuffer;         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
-extern u16 MovieStopCode[];         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
+GVAR(char, MovieSourceName, []);        /* "source/core/movie.c" */
+GVAR(void *, MovieWorkBuffer);         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
+GVAR(u16, MovieStopCode, []);         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
 
 typedef struct MovieDesc {
     u16 fileId;                  /* index into AssetTable (PlayMovieFile builds the path from it) */
@@ -517,7 +517,7 @@ typedef struct MovieState {
     u32 outBuf[2];
     u8 disp[2][20];              /* DISPENV x 2 */
 } MovieState;
-extern MovieState CurrentMovieState;
+GVAR(MovieState, CurrentMovieState);
 
 /* Movie parameters copied from the MovieDesc (0x30 bytes in front of CurrentMovieState). */
 typedef struct MovieCtx {
@@ -534,17 +534,17 @@ typedef struct MovieCtx {
     Rect dest[2];                /* 0x18: where the decoded slices go, by buffer */
     Rect cur;                    /* 0x28: slice being uploaded */
 } MovieCtx;
-extern MovieCtx MovieContext;
+GVAR(MovieCtx, MovieContext);
 
 typedef s16 (*MovieCb)(void);    /* returns non-zero to stop playback */
 
-extern char MoviePathFormat[];         /* movie path format */
-extern Rect SecondDrawBuffer[];        /* second draw buffer */
+GVAR(char, MoviePathFormat, []);         /* movie path format */
+GVAR(Rect, SecondDrawBuffer, []);        /* second draw buffer */
 typedef void (*DecoderCb)(void);
-extern u32 StCdIntrFlag[];       /* outside gp range, use [0] */
+GVAR(u32, StCdIntrFlag, []);       /* outside gp range, use [0] */
 
 /* source/core/psx.c */
-extern char PsxSourceName[];        /* "source/core/psx.c" */
+GVAR(char, PsxSourceName, []);        /* "source/core/psx.c" */
 
 /* Ordering table + primitive buffer descriptor handed out by AllocOrderingTable. */
 typedef struct OtBuf {
@@ -572,22 +572,22 @@ typedef struct DrawBuf {
     u32 slots[8];                /* [4] = primitive buffer (OtBuf), [7] = second OtBuf, all zeroed at init */
     struct DrawBuf *next;        /* the other buffer */
 } DrawBuf;
-extern DrawBuf DisplayBuffers[2];
-extern DrawBuf *DisplayedBuffer;      /* buffer on screen */
-extern DrawBuf *DrawingBuffer;      /* buffer drawn into */
-extern u32 CurrentOrderingTable, OtBufferSlot, PrimitiveBufferCursor, PrimitiveBufferEnd, PrimitiveCount, MaxPrimitiveCount;
+GVAR(DrawBuf, DisplayBuffers, [2]);
+GVAR(DrawBuf *, DisplayedBuffer);      /* buffer on screen */
+GVAR(DrawBuf *, DrawingBuffer);      /* buffer drawn into */
+GVAR(u32, CurrentOrderingTable); GVAR(u32, OtBufferSlot); GVAR(u32, PrimitiveBufferCursor); GVAR(u32, PrimitiveBufferEnd); GVAR(u32, PrimitiveCount); GVAR(u32, MaxPrimitiveCount);
 
-extern u16 LastFramePrimCount;           /* primitive count of the last frame */
+GVAR(u16, LastFramePrimCount);           /* primitive count of the last frame */
 void DrawMessageBox(int flag);
 
 /* source/core/screenfx.c */
-extern char ScreenfxSourceName[];        /* "source/core/screenfx.c" */
-extern char AssertFormat[];        /* "%s" nl "%s, %ld" nl nl */
-extern char AssertFormatNl[];        /* "%s" nl */
-extern s16 SineTable[];         /* 4096 entries, a wave (sine-like) table */
-extern u16 LevelValueLimits[];         /* limit by level */
-extern u16 GradientEffectFlags;           /* flags, bit 1 is cleared when the effect hits its lower end */
-extern u8 CurrentLevelNumber[];          /* outside gp range, use [0] */
+GVAR(char, ScreenfxSourceName, []);        /* "source/core/screenfx.c" */
+GVAR(char, AssertFormat, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, AssertFormatNl, []);        /* "%s" nl */
+GVAR(s16, SineTable, []);         /* 4096 entries, a wave (sine-like) table */
+GVAR(u16, LevelValueLimits, []);         /* limit by level */
+GVAR(u16, GradientEffectFlags);           /* flags, bit 1 is cleared when the effect hits its lower end */
+GVAR(u8, CurrentLevelNumber, []);          /* outside gp range, use [0] */
 
 /* Effect object: a tiny stack machine (stack of 8 values at +0x0C, depth in sp) plus its state. */
 typedef struct ScreenFx {
@@ -650,12 +650,12 @@ struct MocapObj;
 void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
 
 /* source/core/models.c */
-extern char ModelsSourceName[];        /* "source/core/models.c" */
-extern IList ModelList[];       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
-extern struct ModelEntry **ModelEntryTable[];   /* entries by index, [0] */
-extern struct ModelEntry *ModelEntryPool;      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
-extern u16 ModelGeneration;           /* generation counter written to new entries */
-extern u8 LevelIffHandlers2[], LevelIffHandlers[];      /* IFF handler tables */
+GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
+GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
+GVAR(struct ModelEntry **, ModelEntryTable, []);   /* entries by index, [0] */
+GVAR(struct ModelEntry *, ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
+GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
+GVAR(u8, LevelIffHandlers2, []); GVAR(u8, LevelIffHandlers, []); /* IFF handler tables */
 
 /* One loaded model (0x28 bytes). */
 typedef struct ModelEntry {
@@ -692,8 +692,8 @@ typedef struct ModelFace {
 } ModelFace;
 
 /* source/core/textures.c */
-extern char TexturesSourceName[];        /* "source/core/textures.c" */
-extern char BadTextureLetterMsg[], BadTextureLetterMsg2[];   /* messages of the bad texture letter assert */
+GVAR(char, TexturesSourceName, []);        /* "source/core/textures.c" */
+GVAR(char, BadTextureLetterMsg, []); GVAR(char, BadTextureLetterMsg2, []); /* messages of the bad texture letter assert */
 
 /* A VRAM texture entry (0x24 bytes, the entries of a TexSlot and the picture / palette parts of a MapCtx).
  * The VRAM rectangle (x, y, w, h) comes first, so the entry can be handed to the Rect functions through `rect`. */
@@ -727,7 +727,7 @@ typedef struct TexSlot {
     s16 tex[10];                 /* 0x4CA: offset (in 16 byte units) of texture n in data, -1 = none */
     u16 pad4DE;
 } TexSlot;
-extern TexSlot TextureSets[];     /* outside gp range */
+GVAR(TexSlot, TextureSets, []);     /* outside gp range */
 
 
 /* Texture loading (continued) */
@@ -737,20 +737,20 @@ typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends 
     u32 type;                    /* 4 or 8 bit */
     u32 kind;
 } TexRecord;
-extern char TpgFormat[];        /* "TPG%d" */
-extern char DefaultTexturePageName[];        /* 4 chars + a 5th byte at DefaultTexturePageNameLast: default texture page name */
-extern u8 DefaultTexturePageNameLast;
-extern u16 TextureListKinds[];         /* kinds of texture lists handled by TextureHandler */
-extern u16 TextureRecords16[];         /* 16 entries of 4 u16 (x, y, type, kind) */
-extern u32 TextureFileId[];         /* file id of the texture file (outside gp range, use [0]) */
-extern u16 TexturesPlacedKind1[], TexturesPlacedKind4[], TexturesPlacedKind3[], TexturesPlacedKind9[];   /* number of textures per kind */
-extern u8 TextureHandlerTable[];          /* IFF handler table of a texture file */
+GVAR(char, TpgFormat, []);        /* "TPG%d" */
+GVAR(char, DefaultTexturePageName, []);        /* 4 chars + a 5th byte at DefaultTexturePageNameLast: default texture page name */
+GVAR(u8, DefaultTexturePageNameLast);
+GVAR(u16, TextureListKinds, []);         /* kinds of texture lists handled by TextureHandler */
+GVAR(u16, TextureRecords16, []);         /* 16 entries of 4 u16 (x, y, type, kind) */
+GVAR(u32, TextureFileId, []);         /* file id of the texture file (outside gp range, use [0]) */
+GVAR(u16, TexturesPlacedKind1, []); GVAR(u16, TexturesPlacedKind4, []); GVAR(u16, TexturesPlacedKind3, []); GVAR(u16, TexturesPlacedKind9, []); /* number of textures per kind */
+GVAR(u8, TextureHandlerTable, []);          /* IFF handler table of a texture file */
 
-extern char TextureOverflowFormat[];        /* texture overflow message: name, count, used, limit */
+GVAR(char, TextureOverflowFormat, []);        /* texture overflow message: name, count, used, limit */
 
 
 /* source/core/RayCone.c */
-extern char RayConeSourceName[];        /* "source/core/RayCone.c" */
+GVAR(char, RayConeSourceName, []);        /* "source/core/RayCone.c" */
 
 typedef struct Vec3 { s32 x, y, z, pad; } Vec3;     /* PsyQ VECTOR */
 
@@ -776,7 +776,7 @@ typedef struct RayObj {
     u32 colQuads;
     u8 pad66C[0x6A8 - 0x66C];
 } RayObj;
-extern RayObj WorldObjects[];      /* [8] */
+GVAR(RayObj, WorldObjects, []);      /* [8] */
 
 /* One of the 3x3 map cells around the camera (0x28 bytes, table MapCells, index 4 is the middle one). */
 typedef struct RayCell {
@@ -792,7 +792,7 @@ typedef struct RayCell {
     u16 present;                 /* 0x24: the map has an object for this cell */
     u16 visible;                 /* 0x26: a corner of the view lies in this cell */
 } RayCell;
-extern RayCell MapCells[];     /* [9] */
+GVAR(RayCell, MapCells, []);     /* [9] */
 
 /* Argument block of RenderPolyCommands (only the words set by the ray cone are known). */
 typedef struct RenderReq {
@@ -814,18 +814,18 @@ typedef struct RenderReq {
     u32 mode;                     /* 0xFFFF0480 */
 } RenderReq;
 
-extern s16 CameraRotation[];         /* camera rotation (SVECTOR), [1] = yaw */
-extern s16 CameraPosition[];         /* camera position x, y, z (s16 each) */
-extern s16 CameraRotation2[];         /* second rotation */
-extern u16 *ViewAngleTable;          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
-extern u16 RayLengthScale;           /* ray length scale */
-extern u16 MapBaseIndex;           /* base index into the map */
-extern s16 HalfViewAngle;           /* half of the view angle */
-extern s32 ViewDistance;           /* view distance */
-extern u8 *ModelIndexLists;           /* 9 * 0x800 bytes of model index lists */
-extern s32 ViewBoundsX[4];        /* x of the 4 corners of the bounding box of the view */
-extern s32 ViewBoundsZ[4];        /* z of the corners */
-extern u8 DefaultCameraMatrix[], CameraTranslation[], CameraScaleVector[];     /* MATRIX, VECTOR (translation result), scale VECTOR */
+GVAR(s16, CameraRotation, []);         /* camera rotation (SVECTOR), [1] = yaw */
+GVAR(s16, CameraPosition, []);         /* camera position x, y, z (s16 each) */
+GVAR(s16, CameraRotation2, []);         /* second rotation */
+GVAR(u16 *, ViewAngleTable);          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
+GVAR(u16, RayLengthScale);           /* ray length scale */
+GVAR(u16, MapBaseIndex);           /* base index into the map */
+GVAR(s16, HalfViewAngle);           /* half of the view angle */
+GVAR(s32, ViewDistance);           /* view distance */
+GVAR(u8 *, ModelIndexLists);           /* 9 * 0x800 bytes of model index lists */
+GVAR(s32, ViewBoundsX, [4]);        /* x of the 4 corners of the bounding box of the view */
+GVAR(s32, ViewBoundsZ, [4]);        /* z of the corners */
+GVAR(u8, DefaultCameraMatrix, []); GVAR(u8, CameraTranslation, []); GVAR(u8, CameraScaleVector, []); /* MATRIX, VECTOR (translation result), scale VECTOR */
 /* Frame profiler: one (last, total) pair of root counter 2 samples per section. */
 typedef struct ProfTimer {
     u32 last;                    /* start time, then the elapsed time of the last run */
@@ -836,8 +836,8 @@ typedef enum ProfSection {
     PROF_LOAD = 0, PROF_MAP_VIEW, PROF_EFFECTS_DRAW, PROF_MAP_UPDATE, PROF_MAIN_LOOP, PROF_UPDATE, PROF_WORLD, PROF_LIGHTS, PROF_SCRIPTS, PROF_VISIBLE, PROF_OBJECTS, PROF_RENDER,
 } ProfSection;
 
-extern ProfTimer RootCounterSamples[];
-extern u8 *CameraObjects[];         /* [0]: object with a u16 at 0x88 */
+GVAR(ProfTimer, RootCounterSamples, []);
+GVAR(u8 *, CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
 
 
 /* source/core/memory: heap block header. The blocks form a circular list that starts at the sentinel HeapSentinel. */
@@ -848,9 +848,9 @@ typedef struct MemBlk {
     struct MemBlk *next;         /* 0x08 */
     u8 unk0C;                    /* read by GetBlockSize */
 } MemBlk;
-extern MemBlk HeapSentinel;
+GVAR(MemBlk, HeapSentinel);
 /* source/mocap/mocap.c */
-extern char MocapSourceName[];        /* "source/mocap/mocap.c" */
+GVAR(char, MocapSourceName, []);        /* "source/mocap/mocap.c" */
 
 typedef struct Matrix { s16 m[3][3]; s16 pad; s32 t[3]; } Matrix;     /* PsyQ MATRIX */
 
@@ -930,12 +930,12 @@ typedef struct MocapObj {
 } MocapObj;
 typedef char MocapObj_size_check[sizeof(MocapObj) == 0x11CC ? 1 : -1];
 
-extern u32 SkeletonTable[], WeiTable[];     /* values by selector byte */
-extern s32 ScaleVectors[];         /* scale vectors, 3 words each */
-extern u16 TimeCounterB, TimeCounterA;         /* time counters */
+GVAR(u32, SkeletonTable, []); GVAR(u32, WeiTable, []); /* values by selector byte */
+GVAR(s32, ScaleVectors, []);         /* scale vectors, 3 words each */
+GVAR(u16, TimeCounterB); GVAR(u16, TimeCounterA); /* time counters */
 
 /* source/mocap/bsf_bmc.c */
-extern char BsfBmcSourceName[];        /* "source/mocap/bsf_bmc.c" */
+GVAR(char, BsfBmcSourceName, []);        /* "source/mocap/bsf_bmc.c" */
 
 /* Skeleton data: the header describes bone 0, bones 1..count follow, 0x50 bytes each. */
 typedef struct MocapHeader {
@@ -956,13 +956,13 @@ typedef struct MocapBone {
     u8 extra[8];                 /* 0x48 */
 } MocapBone;
 
-extern s16 FollowGlobalMotion;
-extern u32 LastGlobalPosX, LastGlobalPosY;
+GVAR(s16, FollowGlobalMotion);
+GVAR(u32, LastGlobalPosX); GVAR(u32, LastGlobalPosY);
 /* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
-extern u16 MiddleCellColumn, MiddleCellRow;     /* column / row of the middle cell in the map */
+GVAR(u16, MiddleCellColumn); GVAR(u16, MiddleCellRow); /* column / row of the middle cell in the map */
 /* text_80028E08: small math and state helpers */
-extern u8 MocapComboState;
-extern MocapObj ActorTable[];          /* six objects */
+GVAR(u8, MocapComboState);
+GVAR(MocapObj, ActorTable, []);          /* six objects */
 
 /* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
 void SuspendLevelAudio(void);
@@ -974,13 +974,13 @@ int SetupSong(int song, int mode, int flag, u8 vol);
 
 /* ---- state of the transition ---- */
 typedef void (*FxCallbackFn)(u32 a, u32 b);
-extern FxCallbackFn TransitionStartCallback;  /* run once when the transition is started, then cleared */
-extern u32 TransitionArg0, TransitionArg1;   /* the arguments for it */
-extern s32 ScreenZoom;           /* zoom: 512 = picture at full size */
-extern s32 ZoomDirection;           /* zoom direction: <0 shrinking, >0 growing */
-extern s32 TransitionDelay;           /* frames to wait before the transition starts to move */
-extern u16 TransitionRunning;           /* non-zero while the transition runs */
-extern u16 TransitionStarted;           /* 1 = started */
+GVAR(FxCallbackFn, TransitionStartCallback);  /* run once when the transition is started, then cleared */
+GVAR(u32, TransitionArg0); GVAR(u32, TransitionArg1); /* the arguments for it */
+GVAR(s32, ScreenZoom);           /* zoom: 512 = picture at full size */
+GVAR(s32, ZoomDirection);           /* zoom direction: <0 shrinking, >0 growing */
+GVAR(s32, TransitionDelay);           /* frames to wait before the transition starts to move */
+GVAR(u16, TransitionRunning);           /* non-zero while the transition runs */
+GVAR(u16, TransitionStarted);           /* 1 = started */
 
 /* Takes the next primitive of the given type from the primitive buffer. */
 #define PRIM_TAKE(p, type)     do {         (p) = (type *)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
@@ -1045,11 +1045,11 @@ typedef struct Menu {
 
 void RunCurrentMenuInput(void);
 void InsertSlotAtFront(void *list, void *node);
-extern void *EffectSlotList[];       /* [0]: list the file slots are appended to */
+GVAR(void *, EffectSlotList, []);       /* [0]: list the file slots are appended to */
 typedef int (*SoundCtlFn)(int a);
-extern SoundCtlFn SoundControlFunctions[4];
+GVAR(SoundCtlFn, SoundControlFunctions, [4]);
 extern void (*IdleHook)(void);
-extern char InControllerPort1Text[];
+GVAR(char, InControllerPort1Text, []);
 
 /* ---- map objects and units (source/core/map.c and the world code after it) ---- */
 /* One 16 byte record of a map context (only the two halfwords that are written are known). */
@@ -1080,7 +1080,7 @@ typedef struct MapCtx {
     u16 *table;                  /* 0xC4: remap table for chunk type '4' */
     MapEntry entries[0x118];     /* 0xC8 */
 } MapCtx;
-extern MapCtx MapContexts[];      /* [6] */
+GVAR(MapCtx, MapContexts, []);      /* [6] */
 
 /* Header of a map block (MapUnit.base); only the fields used so far. The counts belong to the tables that
  * ParseMapHeader copies into the MapObj: 0x5A -> MapObj.pickups (20 byte entries), 0x5C -> MapObj.actors (28 byte
@@ -1139,7 +1139,7 @@ typedef struct MapUnit {
     u8 flags;                    /* 0x48: 1 = free, 2 = loading, 4 = in use */
     u8 pad49[3];
 } MapUnit;
-extern MapUnit MapUnits[];     /* [5] */
+GVAR(MapUnit, MapUnits, []);     /* [5] */
 
 /* Head, tail and walker cursor of a list of slots (FileSlot.next links). */
 typedef struct SlotList {
@@ -1288,7 +1288,7 @@ typedef struct ActorDef {
     u8 cnt38[0x16];              /* 0x38: counters of the status effects 0x00..0x15 (AddStatusEffect, flags f28) */
     u8 cnt4E[0x12];              /* 0x4E: counters of the second set (flags f2C) */
 } ActorDef;
-extern ActorDef ActorKindTable[] FAR_DATA;
+GVAR_FAR(ActorDef, ActorKindTable, []);
 
 /* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
  * Only the fields used so far. */

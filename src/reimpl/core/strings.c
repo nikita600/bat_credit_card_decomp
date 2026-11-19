@@ -15,15 +15,15 @@
 
 #define SLOT_WORDS 5
 
-extern u32 TextStrings[];         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
+GVAR(u32, TextStrings, []);         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
 
-extern u8 *MessageFileNames[];         /* [7]: sub-file selectors (3 bytes each) of the message text files */
+GVAR(u8 *, MessageFileNames, []);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
 
-extern u8 MessageBoxColour[];          /* [0..2]: colour of the message box */
+GVAR(u8, MessageBoxColour, []);          /* [0..2]: colour of the message box */
 
-extern u16 PauseCountdown[];         /* [0]: selects whether the second message line (SecondMessageLine) is shown */
+GVAR(u16, PauseCountdown, []);         /* [0]: selects whether the second message line (SecondMessageLine) is shown */
 
-extern u32 SecondMessageLine[];         /* [0]: the second message line */
+GVAR(u32, SecondMessageLine, []);         /* [0]: the second message line */
 
 /* Name of the current message, NULL for the 0xFF "none" id. */
 

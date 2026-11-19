@@ -7,18 +7,18 @@
 #include "core/debug.h"
 #include "core/memory.h"
 
-extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
+GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
 
-extern u16 ConsoleWriteLine;           /* line being written */
+GVAR(u16, ConsoleWriteLine);           /* line being written */
 
-extern u16 ConsoleLastLine;           /* line written last */
+GVAR(u16, ConsoleLastLine);           /* line written last */
 
-extern VramEntry VramEmptyEntry[];   /* [0]: the empty template entry */
+GVAR(VramEntry, VramEmptyEntry, []);   /* [0]: the empty template entry */
 
 
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 
-extern char AssetSizeFormat[];
+GVAR(char, AssetSizeFormat, []);
 
 // 0x8004E7B4
 u16 SetAssetTraceFlag(int a)

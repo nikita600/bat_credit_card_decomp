@@ -5,15 +5,15 @@
 #include "reimpl_common.h"
 #include "core/font.h"
 
-extern u8 ColourScale;            /* packed: (value >> 1) + 0x60 */
+GVAR(u8, ColourScale);            /* packed: (value >> 1) + 0x60 */
 
-extern u32 GlyphDrawCallback;
+GVAR(u32, GlyphDrawCallback);
 
-extern s16 TextAreaX, TextAreaY, TextAreaWidth, TextAreaHeight;
+GVAR(s16, TextAreaX); GVAR(s16, TextAreaY); GVAR(s16, TextAreaWidth); GVAR(s16, TextAreaHeight);
 
-extern u32 CurrentFontWindow;
+GVAR(u32, CurrentFontWindow);
 
-extern u16 FontWindowSwitchEnabled;
+GVAR(u16, FontWindowSwitchEnabled);
 
 /* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
  * stored in its bytes 0, 1, 4 and 9. */
@@ -26,11 +26,11 @@ typedef struct FontWin {
     u8 pad0B;
 } FontWin;
 
-extern FontWin FontWindows[8];
+GVAR(FontWin, FontWindows, [8]);
 
-extern u32 GlyphDrawCallback, CurrentFontWindow;
+GVAR(u32, GlyphDrawCallback); GVAR(u32, CurrentFontWindow);
 
-extern u16 TabStopWidth;
+GVAR(u16, TabStopWidth);
 
 extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
 

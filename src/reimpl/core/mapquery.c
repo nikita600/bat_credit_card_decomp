@@ -6,9 +6,9 @@
 #include "objstate.h"
 #include "core/mapquery.h"
 
-extern u32 CellQuarterOffsetsA[];         /* [4]: offsets per quarter of the cell */
+GVAR(u32, CellQuarterOffsetsA, []);         /* [4]: offsets per quarter of the cell */
 
-extern u32 CellQuarterOffsetsB[];         /* [4] */
+GVAR(u32, CellQuarterOffsetsB, []);         /* [4] */
 
 
 int GetBlockFloorHeight(void);         /* overlay functions, TODO: names */
@@ -17,9 +17,9 @@ int GetBlockCeilingHeight(void);
 
 #define CLAMP_CELL(t) ((t) >= 0x200 ? 0x1FF : (t) < 0 ? 0 : (t))
 
-extern u16 SlopePushStrengths[];         /* slope push strength per step of 10 of the speed */
+GVAR(u16, SlopePushStrengths, []);         /* slope push strength per step of 10 of the speed */
 
-extern u16 SlopeStepLength[];         /* [0]: step length of a slope */
+GVAR(u16, SlopeStepLength, []);         /* [0]: step length of a slope */
 
 /* The map object of the cell at world position (x, z), NULL when the cell has none. */
 

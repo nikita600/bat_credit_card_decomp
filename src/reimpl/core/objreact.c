@@ -7,11 +7,11 @@
 #include "core/objreact.h"
 
 /* Fsm, FsmParams and StateStack are in game.h. */
-extern u32 ReactionStateTable[];         /* per reaction: state to switch to, 0 = none */
+GVAR(u32, ReactionStateTable, []);         /* per reaction: state to switch to, 0 = none */
 
-extern u32 MarkedBitSet[];
+GVAR(u32, MarkedBitSet, []);
 
-extern u32 ScriptSlotList[];
+GVAR(u32, ScriptSlotList, []);
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
@@ -25,7 +25,7 @@ extern u32 ScriptSlotList[];
 
 int ApproxDistance2D(int dx, int dz);
 
-extern u32 RenderCameraPosition[], RenderCameraPositionZ[];               /* position of the player */
+GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionZ, []); /* position of the player */
 
 /* Plays the effect at the position, raised by 0x200. */
 

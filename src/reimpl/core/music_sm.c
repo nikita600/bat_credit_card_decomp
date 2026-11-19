@@ -9,21 +9,21 @@
 #include "core/sfx.h"
 #include "core/spu.h"
 
-extern u16 SoundVolumeSetting[], MasterVolumeSetting[];
+GVAR(u16, SoundVolumeSetting, []); GVAR(u16, MasterVolumeSetting, []);
 
-extern u32 MapFlags[];         /* game options (bit 7 is passed to SetReverbOption) */
+GVAR(u32, MapFlags, []);         /* game options (bit 7 is passed to SetReverbOption) */
 
-extern u16 SoundVolumeSetting[];         /* master volume in percent-like units, see SetSoundVolume */
+GVAR(u16, SoundVolumeSetting, []);         /* master volume in percent-like units, see SetSoundVolume */
 
-extern u16 MasterVolumeSetting[];         /* channel volume scale, see SetChannelVolumeScale */
+GVAR(u16, MasterVolumeSetting, []);         /* channel volume scale, see SetChannelVolumeScale */
 
-extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
+GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 
-extern char SoundNameFormatMA[], SoundNameFormatRO[], SoundNameFormatGR[];    /* "%c..." formats of the sound config names */
+GVAR(char, SoundNameFormatMA, []); GVAR(char, SoundNameFormatRO, []); GVAR(char, SoundNameFormatGR, []); /* "%c..." formats of the sound config names */
 
-extern char DefaultSoundName[];        /* default config name (4 characters + NUL) */
+GVAR(char, DefaultSoundName, []);        /* default config name (4 characters + NUL) */
 
-extern u16 MusicStopping[];         /* 1 while the music is being stopped */
+GVAR(u16, MusicStopping, []);         /* 1 while the music is being stopped */
 
 #define ENV_ACC(e) (((u32)(e)->level << 16) | (e)->frac)
 

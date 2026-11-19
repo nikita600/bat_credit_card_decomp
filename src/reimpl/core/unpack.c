@@ -4,7 +4,7 @@
 #include "game.h"
 #include "core/unpack.h"
 
-extern u32 HeapParams[];         /* 6 words, see SetHeapParams */
+GVAR(u32, HeapParams, []);         /* 6 words, see SetHeapParams */
 
 /* One step of a lagged add-with-carry checksum over HeapParams[0..5]; returns the new low 16 bits. */
 // 0x8004F924

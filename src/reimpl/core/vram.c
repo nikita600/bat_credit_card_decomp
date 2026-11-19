@@ -12,25 +12,25 @@ typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into
 
 typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
 
-extern ConCharFn PrintCharHook;
+GVAR(ConCharFn, PrintCharHook);
 
-extern ConOutFn ConsoleOutputHook;
+GVAR(ConOutFn, ConsoleOutputHook);
 
-extern u32 VramBlockCounter;
+GVAR(u32, VramBlockCounter);
 
-extern s16 *TextureSlotTable;          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
+GVAR(s16 *, TextureSlotTable);          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
 
-extern u16 TextureSlotCursor, TextureSlotRows;
+GVAR(u16, TextureSlotCursor); GVAR(u16, TextureSlotRows);
 
-extern u8 VramCellMap[64][32];
+GVAR(u8, VramCellMap, [64][32]);
 
-extern VramEntry VramEmptyEntry[];   /* [0]: the empty template entry */
+GVAR(VramEntry, VramEmptyEntry, []);   /* [0]: the empty template entry */
 
 u32 DebugPutChar(u32 col, u32 ch);
 
 /* ---- VRAM allocation map: 64 x 32 cells of 16 x 16 pixels (1024 x 512), one byte per cell: 0 = free, bit 7 = used
  * and the low 7 bits the owner number. ---- */
-extern char NewlineText[], EmptyCellText[], OwnerCellFormat[];
+GVAR(char, NewlineText, []); GVAR(char, EmptyCellText, []); GVAR(char, OwnerCellFormat, []);
 
 
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);

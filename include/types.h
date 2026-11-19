@@ -28,4 +28,17 @@ typedef unsigned int u32;
 #define FAR_DATA   /* no gp window on a host: ordinary globals */
 #endif
 
+/* Declaration of a game variable that lives at a fixed place (data of the EXE or of an overlay, state of the game).
+ * GVAR(type, name) or GVAR(type, name, [dims]); GVAR_FAR is the same for data outside the gp window (see FAR_DATA).
+ * Normal build (PS1 image build, every .c file): an `extern` declaration, the variable itself is in the original image
+ * or is defined elsewhere. A file that defines GVAR_DEFINE before including the headers (src/data/defs.c, hosted
+ * platforms) gets the definition of every variable instead, so all of them become real C objects. */
+#ifdef GVAR_DEFINE
+#define GVAR(type, name, ...)      type name __VA_ARGS__
+#define GVAR_FAR(type, name, ...)  type name __VA_ARGS__
+#else
+#define GVAR(type, name, ...)      extern type name __VA_ARGS__
+#define GVAR_FAR(type, name, ...)  extern type name __VA_ARGS__ FAR_DATA
+#endif
+
 #endif

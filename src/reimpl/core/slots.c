@@ -7,20 +7,20 @@
 #include "core/debug.h"
 #include "core/memory.h"
 
-extern u32 DefaultSlotBlockSize[];
+GVAR(u32, DefaultSlotBlockSize, []);
 
 typedef struct SlotPool {
     FileSlot *free;              /* free slots of this size */
     u32 size;                    /* data block size of the slots, 0 = not in use; [0] is always 0, [1] is the default */
 } SlotPool;
 
-extern SlotPool FreeSlotLists[8];
+GVAR(SlotPool, FreeSlotLists, [8]);
 
-extern s32 SlotHeaderSize;           /* size of the slot header, 0x3C */
+GVAR(s32, SlotHeaderSize);           /* size of the slot header, 0x3C */
 
-extern char IllegalTaskFunctionFormat[];        /* "Illegal task function, %lx" */
+GVAR(char, IllegalTaskFunctionFormat, []);        /* "Illegal task function, %lx" */
 
-extern char StateTypeFormat[];        /* "State: %d, Type %x" */
+GVAR(char, StateTypeFormat, []);        /* "State: %d, Type %x" */
 
 void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
 

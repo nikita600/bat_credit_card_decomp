@@ -10,13 +10,13 @@
 #include "core/objreact.h"
 #include "core/unpack.h"
 
-extern u16 EffectModeValue;
+GVAR(u16, EffectModeValue);
 
 void PlayEffectSound14(void);
 
-extern u16 PadButtons[];
+GVAR(u16, PadButtons, []);
 
-extern u32 ObjectQueue[];
+GVAR(u32, ObjectQueue, []);
 
 FileSlot *RewindListCursor(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
 
@@ -26,26 +26,26 @@ void UpdateHelperObject(void);
 
 void FreeHelperObject(void);
 
-extern u32 VisibleObjectList[];
+GVAR(u32, VisibleObjectList, []);
 
-extern u32 SteeringInputMask[];
+GVAR(u32, SteeringInputMask, []);
 
-extern u32 MarkedBitSet[];
+GVAR(u32, MarkedBitSet, []);
 
-extern u16 LastVerticalSpeed;
+GVAR(u16, LastVerticalSpeed);
 
-extern u32 GameSlotList[], ActorSlotList[];
+GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
 
 u16 TryIncrementEffectCounter(void);
 
-extern u32 GameSlotList[];
+GVAR(u32, GameSlotList, []);
 
 
-extern u16 ShotIntervalTable[];
+GVAR(u16, ShotIntervalTable, []);
 
-extern u16 ProjectileSpawnFlags[];
+GVAR(u16, ProjectileSpawnFlags, []);
 
-extern u16 WaveAccum, WaveStep;
+GVAR(u16, WaveAccum); GVAR(u16, WaveStep);
 
 /* State function of the swinging object: state 3 picks 0x19/0x23 (alive) or the hit reaction (dead), 0x1A starts
  * the dead state 0x24 with a sound, 5/0xD/0xE are hit reactions (HitReactionState), 0x24 swings the angle with the

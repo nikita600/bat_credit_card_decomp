@@ -8,30 +8,30 @@
 #include "core/mapquery.h"
 #include "core/objreact.h"
 
-extern u16 WorldObjectCount[];         /* [0]: number of map objects in use */
+GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
 
-extern u32 ScriptSlotList[];
+GVAR(u32, ScriptSlotList, []);
 
 void PlayEffectSound14(void);
 
-extern u16 PadButtons[];
+GVAR(u16, PadButtons, []);
 
-extern u32 GameSlotList[], ActorSlotList[];
+GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
 
-extern u32 DebugObjectUnit;
+GVAR(u32, DebugObjectUnit);
 
 s16 GetAngleDifference(int from, int to);
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-extern char RemoteCameraDisplayName[], RemoteCameraEndName[];
+GVAR(char, RemoteCameraDisplayName, []); GVAR(char, RemoteCameraEndName, []);
 
-extern u32 SecondCameraObject[];
+GVAR(u32, SecondCameraObject, []);
 
 
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
 
-extern u32 GameSlotList[];
+GVAR(u32, GameSlotList, []);
 
 /* Reaction of a standing object: depending on the state (3, 5, 0xD, 0xE, 0x19, 0x1A, 0x23) goes on to
  * the state function HitReactionState or to the states 0x19/0x1A/0x1B/0x23 by the energy byte (0x13, >= 0x80 = dead)

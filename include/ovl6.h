@@ -36,27 +36,27 @@ typedef struct CardEntry {
     u8 pad[0xC];
 } CardEntry;
 
-extern u8 *SaveSlots FAR_DATA;          /* three save slots of 0x12E0 bytes (AllocMemory'ed, 0x3900 bytes) */
-extern s16 CurrentCardIndex FAR_DATA;          /* current card index, -1 = none */
-extern CardPort CardSlotParams[2] FAR_DATA;
-extern u8 SaveTitleSjis[] FAR_DATA;         /* 32 bytes: Shift-JIS title of the save file */
-extern u8 SaveIconImage[] FAR_DATA;         /* 128 bytes: save icon, first frame */
-extern u8 SaveIconFrame2[] FAR_DATA;         /* 128 bytes: save icon, second frame */
-extern u8 SaveIconPalette[] FAR_DATA;         /* 32 bytes: icon palette */
-extern char *SaveMessageTexts[19] FAR_DATA;    /* message texts of the save / load errors */
-extern char SlotLabels[] FAR_DATA;       /* three slot labels of 32 bytes (bss) */
-extern char SaveloadSourceName[] FAR_DATA;       /* "source/overlay6/saveload.c" */
-extern char SaveLabelFormat[] FAR_DATA;       /* "Day %d, %2.2d:%2.2d:%2.2d" */
-extern char CardNameNumberFormat[] FAR_DATA;       /* "%s%s %d" */
-extern char CardNameFormat[] FAR_DATA;       /* "%s%s" */
-extern char CardPathFormat[] FAR_DATA;       /* "%s%s" */
-extern char WildcardPattern[] FAR_DATA;       /* "*" */
+GVAR_FAR(u8 *, SaveSlots);          /* three save slots of 0x12E0 bytes (AllocMemory'ed, 0x3900 bytes) */
+GVAR_FAR(s16, CurrentCardIndex);          /* current card index, -1 = none */
+GVAR_FAR(CardPort, CardSlotParams, [2]);
+GVAR_FAR(u8, SaveTitleSjis, []);         /* 32 bytes: Shift-JIS title of the save file */
+GVAR_FAR(u8, SaveIconImage, []);         /* 128 bytes: save icon, first frame */
+GVAR_FAR(u8, SaveIconFrame2, []);         /* 128 bytes: save icon, second frame */
+GVAR_FAR(u8, SaveIconPalette, []);         /* 32 bytes: icon palette */
+GVAR_FAR(char *, SaveMessageTexts, [19]);    /* message texts of the save / load errors */
+GVAR_FAR(char, SlotLabels, []);       /* three slot labels of 32 bytes (bss) */
+GVAR_FAR(char, SaveloadSourceName, []);       /* "source/overlay6/saveload.c" */
+GVAR_FAR(char, SaveLabelFormat, []);       /* "Day %d, %2.2d:%2.2d:%2.2d" */
+GVAR_FAR(char, CardNameNumberFormat, []);       /* "%s%s %d" */
+GVAR_FAR(char, CardNameFormat, []);       /* "%s%s" */
+GVAR_FAR(char, CardPathFormat, []);       /* "%s%s" */
+GVAR_FAR(char, WildcardPattern, []);       /* "*" */
 
-extern char *TextStrings[] FAR_DATA;      /* texts: [0] is the save file name, the others are labels */
-extern char *EmptySlotText FAR_DATA;        /* text of an empty slot */
-extern char *CardLabelText FAR_DATA;
-extern u32 CardHwEvent0 FAR_DATA, CardHwEvent1 FAR_DATA, CardHwEvent2 FAR_DATA, CardHwEvent3 FAR_DATA;   /* card hardware events */
-extern u32 CardSwEvent0 FAR_DATA, CardSwEvent1 FAR_DATA, CardSwEvent2 FAR_DATA, CardSwEvent3 FAR_DATA;   /* card software events */
+GVAR_FAR(char *, TextStrings, []);      /* texts: [0] is the save file name, the others are labels */
+GVAR_FAR(char *, EmptySlotText);        /* text of an empty slot */
+GVAR_FAR(char *, CardLabelText);
+GVAR_FAR(u32, CardHwEvent0); GVAR_FAR(u32, CardHwEvent1); GVAR_FAR(u32, CardHwEvent2); GVAR_FAR(u32, CardHwEvent3); /* card hardware events */
+GVAR_FAR(u32, CardSwEvent0); GVAR_FAR(u32, CardSwEvent1); GVAR_FAR(u32, CardSwEvent2); GVAR_FAR(u32, CardSwEvent3); /* card software events */
 
 /* Functions of other overlays that pack / reset the game state of a save slot. */
 void SaveActorKindRecords(u8 *slot);

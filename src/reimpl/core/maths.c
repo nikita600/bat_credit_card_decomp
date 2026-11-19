@@ -5,9 +5,9 @@
 #include "core/maths.h"
 #include "core/fileiocd.h"
 
-extern s16 SineTable[];         /* sine table, 4096 entries (outside gp range) */
+GVAR(s16, SineTable, []);         /* sine table, 4096 entries (outside gp range) */
 
-extern s16 ArctanTable[];         /* arctangent table (outside gp range) */
+GVAR(s16, ArctanTable, []);         /* arctangent table (outside gp range) */
 
 void CopyBytes(void *dst, const void *src, u32 size);
 

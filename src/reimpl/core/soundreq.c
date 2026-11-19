@@ -7,12 +7,12 @@
 #include "core/spu.h"
 #include "core/unpack.h"
 
-extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
+GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 
-extern s32 RenderCameraPosition[];         /* listener position (x, y, z) */
+GVAR(s32, RenderCameraPosition, []);         /* listener position (x, y, z) */
 
 /* ---- sound requests of the game objects ---- */
-extern u16 RandomSoundListA[], RandomSoundListB[];    /* three sound numbers each (random picks) */
+GVAR(u16, RandomSoundListA, []); GVAR(u16, RandomSoundListB, []); /* three sound numbers each (random picks) */
 
 int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 

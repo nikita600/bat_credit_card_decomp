@@ -17,15 +17,15 @@ typedef struct VoiceSlot {
     u16 pitch;                   /* 0x0A */
 } VoiceSlot;
 
-extern VoiceSlot VoiceSlots[];   /* VOICES entries */
+GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
 
-extern SpuReverbAttr LastReverbAttr[];            /* the reverb settings last applied (outside gp range: use [0]) */
+GVAR(SpuReverbAttr, LastReverbAttr, []);            /* the reverb settings last applied (outside gp range: use [0]) */
 
-extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
+GVAR(u32, VoiceTickCounter, []);         /* ticks that passed since the last UpdateVoices */
 
-extern u16 NextGeneration[];         /* next generation number */
+GVAR(u16, NextGeneration, []);         /* next generation number */
 
-extern char SpuMallocTable[];        /* SPU memory management table */
+GVAR(char, SpuMallocTable, []);        /* SPU memory management table */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {

@@ -17,7 +17,7 @@ typedef struct SoundChan {
     u16 flags;                   /* 0x16: 1 = reverb, 2, 4 = 3D, 8 = left alone by SetChannelVolumeScale */
 } SoundChan;
 
-extern SoundChan SoundChannels[];   /* 24 */
+GVAR(SoundChan, SoundChannels, []);   /* 24 */
 
 /* A sound command (what the game code hands to PlaySoundCommand / ReleaseSoundChannels). */
 typedef struct SndCmd {
@@ -136,7 +136,7 @@ typedef struct SceneInfo {
 } SceneInfo;
 
 /* ---- the music player ---- */
-extern EnvParams MusicEnvelopeParams[];   /* rows of 0x14 bytes, indexed by MusicState.index */
+GVAR(EnvParams, MusicEnvelopeParams, []);   /* rows of 0x14 bytes, indexed by MusicState.index */
 
 /* ---- CD audio layer (XA / CDDA music and the streaming state around it) ---- */
 /* Two CD audio streams: a handle (-1 = none) and the data it was created from. */
@@ -145,11 +145,13 @@ typedef struct CdStream {
     const void *data;
 } CdStream;
 
-extern CdStream CdStreams[2];
+GVAR(CdStream, CdStreams, [2]);
 
-extern struct { u16 index, value; } XaChannelByAsset[13];    /* asset index -> XA channel + 1 */
+typedef struct XaPair { u16 index, value; } XaPair;   /* asset index + channel pair */
 
-extern struct { u16 index, value; } XaLevelTable[];    /* per level kind: XA asset + first channel */
+GVAR(XaPair, XaChannelByAsset, [13]);    /* asset index -> XA channel + 1 */
+
+GVAR(XaPair, XaLevelTable, []);    /* per level kind: XA asset + first channel */
 
 
 /* ---- pad scripts (button sequences / combos) ---- */
@@ -179,7 +181,7 @@ typedef struct NoteSlot {
     s32 timer;                   /* 0x0C: remaining ticks, -1 = until released */
 } NoteSlot;
 
-extern NoteSlot NoteSlots[24];
+GVAR(NoteSlot, NoteSlots, [24]);
 
 /* ---- starting notes, reverb presets ---- */
 /* Per channel setup of a song (8 bytes; ChannelConfigs points to the channels of the current song). */
@@ -199,11 +201,11 @@ typedef struct ReverbPreset {
     s16 delay, feedback;
 } ReverbPreset;
 
-extern NoteChan *ChannelConfigs;
+GVAR(NoteChan *, ChannelConfigs);
 
-extern ReverbPreset ReverbPresets[];
+GVAR(ReverbPreset, ReverbPresets, []);
 
-extern const ReverbPreset *CurrentReverbPreset;   /* preset in use */
+GVAR(const ReverbPreset *, CurrentReverbPreset);   /* preset in use */
 
 void SetDefaultNoteRecord(NoteChan *p);
 
@@ -250,7 +252,7 @@ void SetReverbPreset(NoteChan *p, u8 preset);
 void SetReverbDepth(u8 vol, int right);
 
 /* ---- song slots: loading, playing, stopping ---- */
-extern Song SongSlots[1];       /* the song slots (only one is used) */
+GVAR(Song, SongSlots, [1]);       /* the song slots (only one is used) */
 
 void CountDownSongNotes(int owner);
 

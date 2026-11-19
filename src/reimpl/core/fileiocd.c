@@ -8,27 +8,27 @@
 #include "core/memory.h"
 #include "core/unpack.h"
 
-extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
+GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
 
-extern u32 MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
+GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
 
-extern u16 MemorySerial;
+GVAR(u16, MemorySerial);
 
-extern char SearchFailFormat[], SearchOkFormat[];
+GVAR(char, SearchFailFormat, []); GVAR(char, SearchOkFormat, []);
 
-extern u32 CdLoadSector, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
+GVAR(u32, CdLoadSector); GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
 
-extern u16 MemoryDebugFlags;
+GVAR(u16, MemoryDebugFlags);
 
-extern AssetEntry *CdLoadEntry;
+GVAR(AssetEntry *, CdLoadEntry);
 
-extern char CdSeekStartRetryFormat[], CdSeekErrorFormat[], CdLoadStartRetryFormat[], CdLoadedOkText[], CdReadErrorFormat[], CdSeriousErrorText[];
+GVAR(char, CdSeekStartRetryFormat, []); GVAR(char, CdSeekErrorFormat, []); GVAR(char, CdLoadStartRetryFormat, []); GVAR(char, CdLoadedOkText, []); GVAR(char, CdReadErrorFormat, []); GVAR(char, CdSeriousErrorText, []);
 
-extern u8 CdRetryCounter;            /* retry counter of the CD loader (gp) */
+GVAR(u8, CdRetryCounter);            /* retry counter of the CD loader (gp) */
 
-extern u8 CdSyncResult[];          /* result byte of CdSync / CdReadSync */
+GVAR(u8, CdSyncResult, []);          /* result byte of CdSync / CdReadSync */
 
-extern u16 AssetTraceFlags2;
+GVAR(u16, AssetTraceFlags2);
 
 #define CD_RETRY_LIMIT 8
 

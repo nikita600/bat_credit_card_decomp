@@ -7,28 +7,28 @@
 #include "core/music.h"
 #include "core/spu.h"
 
-extern s32 CurrentSongOwner;
+GVAR(s32, CurrentSongOwner);
 
-extern s16 PitchTable[];         /* pitch table, 0x3C entries */
+GVAR(s16, PitchTable, []);         /* pitch table, 0x3C entries */
 
 /* Releases the voice of a note slot and marks the slot free. */
 #define NOTE_FREE(n)     do {         StopVoice((n)->handle);         (n)->handle = -1;         (n)->owner = -1;         (n)->timer = -1;         (n)->chan = 0xFF;     } while (0)
 
-extern u8 SongBasePan;            /* base pan of the song */
+GVAR(u8, SongBasePan);            /* base pan of the song */
 
-extern s16 PitchBendPercent;           /* pitch bend in percent */
+GVAR(s16, PitchBendPercent);           /* pitch bend in percent */
 
-extern u16 SoundNumberOffset;           /* sound number offset */
+GVAR(u16, SoundNumberOffset);           /* sound number offset */
 
-extern u8 SongMasterVolume;            /* master volume of the song */
+GVAR(u8, SongMasterVolume);            /* master volume of the song */
 
-extern s32 SongTempo;           /* tempo read from a tempo event */
+GVAR(s32, SongTempo);           /* tempo read from a tempo event */
 
 u32 ReadVarLengthNumber(const u8 **pp);
 
-extern const char TrackChunkId[];  /* track chunk id */
+GVAR(const char, TrackChunkId, []);  /* track chunk id */
 
-extern const char FileHeaderChunkId[];  /* file header chunk id */
+GVAR(const char, FileHeaderChunkId, []);  /* file header chunk id */
 
 u32 ReadBigEndianWord(const u8 **pp);
 

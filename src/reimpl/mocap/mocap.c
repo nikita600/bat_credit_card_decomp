@@ -15,26 +15,26 @@
 #include "core/debug.h"
 
 
-extern s16 MaxTimeCounterB, MaxTimeCounterA;
+GVAR(s16, MaxTimeCounterB); GVAR(s16, MaxTimeCounterA);
 
-extern u32 LastGlobalPosX, LastGlobalPosY;
+GVAR(u32, LastGlobalPosX); GVAR(u32, LastGlobalPosY);
 
 void SwapBytePair(u8 *p);
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
-extern RayObj *MapSelectorObject;       /* the world object of the current map selector */
+GVAR(RayObj *, MapSelectorObject);       /* the world object of the current map selector */
 
-extern u32 SavedStackPointer;           /* the stack pointer that SetSp returned */
+GVAR(u32, SavedStackPointer);           /* the stack pointer that SetSp returned */
 
-extern u16 AngleTableSize;           /* size of the angle table in bytes */
+GVAR(u16, AngleTableSize);           /* size of the angle table in bytes */
 
-extern u16 FogFarCurrent, FogNearCurrent;
+GVAR(u16, FogFarCurrent); GVAR(u16, FogNearCurrent);
 
-extern u16 FogNear[], FogFar[], DefaultRayLengthScale[], AngleScaleTable[];     /* fog / view values and the angle table */
+GVAR(u16, FogNear, []); GVAR(u16, FogFar, []); GVAR(u16, DefaultRayLengthScale, []); GVAR(u16, AngleScaleTable, []); /* fog / view values and the angle table */
 
-extern u16 MocapSlotRecords[];         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
+GVAR(u16, MocapSlotRecords, []);         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
 
-extern u32 RenderCameraPosition[], RenderCameraPositionZ[];                                  /* camera position */
+GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionZ, []); /* camera position */
 
 
 
@@ -55,7 +55,7 @@ int FindCEntryInMocapTable(MocapObj *obj);
 
 void AddGlobalPositionDelta(MocapObj *a);
 
-extern Matrix BlendedPose[32];          /* the blended pose: 32 matrices */
+GVAR(Matrix, BlendedPose, [32]);          /* the blended pose: 32 matrices */
 
 /* Three halfwords at byte offset `off` of out = a * (1 - w) + b * w (gpf, then gpl on top of it). */
 #define BLEND_HALVES(row)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, (u16)a->m[row][0]); GTE_MTC2(10, (u16)a->m[row][1]);         GTE_MTC2(11, (u16)a->m[row][2]);         GTE_GPF_PAD();         GTE_MTC2(8, weight);         GTE_MTC2(9, (u16)b->m[row][0]); GTE_MTC2(10, (u16)b->m[row][1]);         GTE_MTC2(11, (u16)b->m[row][2]);         GTE_GPL();         out->m[row][0] = GTE_MFC2(9); out->m[row][1] = GTE_MFC2(10);         out->m[row][2] = GTE_MFC2(11);     } while (0)
@@ -67,9 +67,9 @@ extern Matrix BlendedPose[32];          /* the blended pose: 32 matrices */
 #define COS(angle) WAVE((angle) + ANGLE_QUARTER)
 
 /* Command byte queues of the units (three bytes at 0x11BC of the state block) and their interpreters. */
-extern const u16 CommandSoundIds[], CommandSoundIdsB[];       /* sound ids by command nibble */
+GVAR(const u16, CommandSoundIds, []); GVAR(const u16, CommandSoundIdsB, []); /* sound ids by command nibble */
 
-extern u32 GameSlotList[];
+GVAR(u32, GameSlotList, []);
 
 void PlaySoundWithPitchSpread(const s32 *pos, int sound, int a, int b);
 

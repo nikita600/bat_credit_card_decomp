@@ -7,11 +7,11 @@
 #include "core/fileiocd.h"
 #include "core/memory.h"
 
-extern u32 SubFileRemaining;
+GVAR(u32, SubFileRemaining);
 
-extern s32 SubFileReadTime, SubFileReadTimeMax;
+GVAR(s32, SubFileReadTime); GVAR(s32, SubFileReadTimeMax);
 
-extern char SubFileLoadTraceFormat[], SubFileAddTraceFormat[];
+GVAR(char, SubFileLoadTraceFormat, []); GVAR(char, SubFileAddTraceFormat, []);
 
 /* Prints the lookup when the debug flags ask for it (flag 1 = DebugPrintf, flag 2 = also printf). */
 #define SUBFILE_TRACE(fmt) \

@@ -35,16 +35,16 @@
 #define STATES_LOAD   ((1u << 0) | (1u << 2) | (1u << 3) | (1u << 7) | (1u << 8) | (1u << 14)) /* overlay 0 runs */
 
 /* ---- thin wrappers and a few more small functions ---- */
-extern char ConfigFileName[];        /* config file name */
+GVAR(char, ConfigFileName, []);        /* config file name */
 
-extern u16 PadButtons[];         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
+GVAR(u16, PadButtons, []);         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
 
-extern u16 FrameTimerDisableCount[];         /* [0]: how many times the frame timer event is switched off */
+GVAR(u16, FrameTimerDisableCount, []);         /* [0]: how many times the frame timer event is switched off */
 
-extern u32 FrameTimerEventSlot[];         /* [0]: the frame timer event */
+GVAR(u32, FrameTimerEventSlot, []);         /* [0]: the frame timer event */
 
 /* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter LoadingBarCounter. */
-extern PolyG4 LoadingBarPrim;
+GVAR(PolyG4, LoadingBarPrim);
 
 /* Initialises the overlay area, waits until the loading progress of the scene object reaches 5
  * (feeding the loader in the meantime) and finishes the scene setup. */

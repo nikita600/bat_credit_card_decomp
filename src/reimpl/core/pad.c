@@ -6,35 +6,35 @@
 #include "sound_types.h"
 #include "core/pad.h"
 
-extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
+GVAR(u16, MinChannelVolume); GVAR(u16, ReverbOption); GVAR(u16, StickDpadBits1);
 
-extern u32 PadLayoutTable[];         /* indexed by a signed halfword */
+GVAR(u32, PadLayoutTable, []);         /* indexed by a signed halfword */
 
-extern u16 MinChannelVolume;           /* minimum volume of a positioned sound */
+GVAR(u16, MinChannelVolume);           /* minimum volume of a positioned sound */
 
 u32 GetObjectVisibility(void *obj);             /* overlay: non-zero low byte = the object is visible */
 
 typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
 
-extern QueueObj *MapUpdateQueue[];
+GVAR(QueueObj *, MapUpdateQueue, []);
 
-extern u8 RawPadBuffers[];                  /* two raw pad buffers of 0x22 bytes */
+GVAR(u8, RawPadBuffers, []);                  /* two raw pad buffers of 0x22 bytes */
 
-extern u32 PadRecordCapacities[];                 /* [0]: its capacity */
+GVAR(u32, PadRecordCapacities, []);                 /* [0]: its capacity */
 
-extern u16 DefaultButtonMasks[];                 /* default button masks */
+GVAR(u16, DefaultButtonMasks, []);                 /* default button masks */
 
-extern u16 StickDpadDirty, StickDpadBits1, PadPortsInitialised, PadRecordActive;
+GVAR(u16, StickDpadDirty); GVAR(u16, StickDpadBits1); GVAR(u16, PadPortsInitialised); GVAR(u16, PadRecordActive);
 
 
 
 void ResetPadMarkers(PadPort *p);
 
-extern u16 StickDpadBits;
+GVAR(u16, StickDpadBits);
 
-extern u8 SavedSelection;
+GVAR(u8, SavedSelection);
 
-extern u16 ButtonLayoutTable[];                 /* rows of 16 indices into DefaultButtonMasks */
+GVAR(u16, ButtonLayoutTable, []);                 /* rows of 16 indices into DefaultButtonMasks */
 
 // 0x800433B0
 u32 GetPadLayoutEntry(int a)

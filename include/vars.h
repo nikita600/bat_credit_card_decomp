@@ -53,6 +53,6 @@ typedef enum VarIndex {
     VAR_SCANNER_USES = 0x7B,
 } VarIndex;
 
-extern u8 GlobalByteTable[] FAR_DATA;
+GVAR_FAR(u8, GlobalByteTable, []);
 
 #endif

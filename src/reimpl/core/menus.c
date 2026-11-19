@@ -10,9 +10,9 @@
 
 extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
 
-extern u16 PadButtons[];         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
+GVAR(u16, PadButtons, []);         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
 
-extern const u16 ButtonMaskSlotTable[];   /* button index -> mask slot */
+GVAR(const u16, ButtonMaskSlotTable, []);   /* button index -> mask slot */
 
 void PlayEffectSound14(void);
 
@@ -28,7 +28,7 @@ typedef struct VoiceSlot {
     u16 pitch;                   /* 0x0A */
 } VoiceSlot;
 
-extern VoiceSlot VoiceSlots[];   /* VOICES entries */
+GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {

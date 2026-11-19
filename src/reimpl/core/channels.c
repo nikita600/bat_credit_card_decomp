@@ -10,25 +10,25 @@
 #include "core/sfx.h"
 #include "core/spu.h"
 
-extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
+GVAR(u16, MinChannelVolume); GVAR(u16, ReverbOption); GVAR(u16, StickDpadBits1);
 
-extern u16 SoundVolumeSetting[], MasterVolumeSetting[];
+GVAR(u16, SoundVolumeSetting, []); GVAR(u16, MasterVolumeSetting, []);
 
-extern u16 SoundVolumeSetting[];         /* master volume in percent-like units, see SetSoundVolume */
+GVAR(u16, SoundVolumeSetting, []);         /* master volume in percent-like units, see SetSoundVolume */
 
-extern u16 MasterVolumeSetting[];         /* channel volume scale, see SetChannelVolumeScale */
+GVAR(u16, MasterVolumeSetting, []);         /* channel volume scale, see SetChannelVolumeScale */
 
-extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
+GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 
-extern u16 MusicStopping[];         /* 1 while the music is being stopped */
+GVAR(u16, MusicStopping, []);         /* 1 while the music is being stopped */
 
-extern u16 CameraAngle;           /* camera angle */
+GVAR(u16, CameraAngle);           /* camera angle */
 
-extern s32 RenderCameraPosition[];         /* listener position (x, y, z) */
+GVAR(s32, RenderCameraPosition, []);         /* listener position (x, y, z) */
 
-extern s16 SineTable[];         /* sine table */
+GVAR(s16, SineTable, []);         /* sine table */
 
-extern u16 MinChannelVolume;           /* minimum volume of a positioned sound */
+GVAR(u16, MinChannelVolume);           /* minimum volume of a positioned sound */
 
 void StopMusic(void);
 
@@ -39,7 +39,7 @@ void UpdateChannels(void);        /* per frame update of the channels */
 
 int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
-extern u16 StickDpadDirty, StickDpadBits1, PadPortsInitialised, PadRecordActive;
+GVAR(u16, StickDpadDirty); GVAR(u16, StickDpadBits1); GVAR(u16, PadPortsInitialised); GVAR(u16, PadRecordActive);
 
 /* Sine and cosine of a 12-bit angle as a vector (x = sin, y = 0, z = cos). */
 

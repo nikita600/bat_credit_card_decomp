@@ -6,7 +6,7 @@
 #include "core/debug.h"
 #include "core/vram.h"
 
-extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
+GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
 
 /* ---- debug console state ---- */
 typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
@@ -21,36 +21,36 @@ typedef void (*PauseHookFn)(void);
 
 #define CON_LINE_SIZE 60
 
-extern u8 ConsoleLines[CON_LINES][CON_LINE_SIZE];     /* the text lines */
+GVAR(u8, ConsoleLines, [CON_LINES][CON_LINE_SIZE]);     /* the text lines */
 
-extern u16 ConsoleWriteLine;           /* line being written */
+GVAR(u16, ConsoleWriteLine);           /* line being written */
 
-extern u16 ConsoleLastLine;           /* line written last */
+GVAR(u16, ConsoleLastLine);           /* line written last */
 
-extern u16 ConsoleFlushCount;           /* number of console flushes */
+GVAR(u16, ConsoleFlushCount);           /* number of console flushes */
 
-extern u32 DebugConsoleFlags;           /* bit 0 = console on, bit 1 = hook output on */
+GVAR(u32, DebugConsoleFlags);           /* bit 0 = console on, bit 1 = hook output on */
 
-extern ConCharFn PrintCharHook;
+GVAR(ConCharFn, PrintCharHook);
 
-extern ConOutFn ConsoleOutputHook;
+GVAR(ConOutFn, ConsoleOutputHook);
 
-extern HaltHookFn ConsoleHaltHook;
+GVAR(HaltHookFn, ConsoleHaltHook);
 
-extern PauseHookFn ConsolePauseHook;
+GVAR(PauseHookFn, ConsolePauseHook);
 
-extern u32 FontStreamId;           /* font stream id */
+GVAR(u32, FontStreamId);           /* font stream id */
 
-extern u8 DebugNullChar;
+GVAR(u8, DebugNullChar);
 
-extern s16 FontVramPosition[];         /* [0], [1]: position of the font in VRAM */
+GVAR(s16, FontVramPosition, []);         /* [0], [1]: position of the font in VRAM */
 
-extern char InternalErrorText[], ProgramPausedText[];
+GVAR(char, InternalErrorText, []); GVAR(char, ProgramPausedText, []);
 
 u32 DebugPutChar(u32 col, u32 ch);
 
 /* ---- the printf of the debug console ---- */
-extern u8 DigitChars[][4];       /* digit characters, one per 4 byte entry (low byte) */
+GVAR(u8, DigitChars, [][4]);       /* digit characters, one per 4 byte entry (low byte) */
 
 /* Clears the console: no hooks, empty lines, character output function installed. */
 

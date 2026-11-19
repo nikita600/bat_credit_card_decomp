@@ -25,7 +25,7 @@ typedef struct FontWin {
     u8 pad0B;
 } FontWin;
 
-extern FontWin FontWindows[8];
+GVAR(FontWin, FontWindows, [8]);
 
 int MapLetterToControlCode(int unused, int ch);
 

@@ -64,8 +64,8 @@ typedef struct PadRaw {
     u8 stick[4];                 /* 0x04: right X, right Y, left X, left Y */
 } PadRaw;
 
-extern PadPort PadPorts[2];
+GVAR(PadPort, PadPorts, [2]);
 
-extern PadRec *PadRecordBuffers[];             /* [0]: recorded input */
+GVAR(PadRec *, PadRecordBuffers, []);             /* [0]: recorded input */
 
 #endif

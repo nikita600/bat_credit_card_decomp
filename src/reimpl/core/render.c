@@ -50,20 +50,20 @@ typedef void (*RenderFn)(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
 
 /* Words of the code area that the original uses as variables. */
-extern u32 RenderCommandStats[];            /* [0]: commands handled, [3]: last command number that was out of range */
+GVAR(u32, RenderCommandStats, []);            /* [0]: commands handled, [3]: last command number that was out of range */
 
-extern SubdivFn SubdivisionRoutines[];          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
+GVAR(SubdivFn, SubdivisionRoutines, []);          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
 
-extern u16 SubdividedFakeCommand[];               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
+GVAR(u16, SubdividedFakeCommand, []);               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
 
-extern u32 *GpAnchor;
+GVAR(u32 *, GpAnchor);
 
-extern u32 LightFlashTable[];
+GVAR(u32, LightFlashTable, []);
 
-extern u8 GlobalByteTable[];
+GVAR(u8, GlobalByteTable, []);
 
 
-extern u32 SubdividedPrimCount;                 /* debug counter: subdivided primitives */
+GVAR(u32, SubdividedPrimCount);                 /* debug counter: subdivided primitives */
 
 
 /* Hooks the primitive into the ordering table entry `ot` (PsyQ addPrim). */

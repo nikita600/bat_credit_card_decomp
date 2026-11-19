@@ -22,17 +22,17 @@
 /* The entry of model number `n`. */
 #define MODEL(n) (ModelEntryTable[0][ModelList[0].slots[(u16)(n)]])
 
-extern u32 LevelModelGeneration[], ModelFileA[], ModelFileB[];     /* [0]: level number of the models, two model files (outside gp range) */
+GVAR(u32, LevelModelGeneration, []); GVAR(u32, ModelFileA, []); GVAR(u32, ModelFileB, []); /* [0]: level number of the models, two model files (outside gp range) */
 
-extern u8 ModelSelectorA[], ModelSelectorB[];                    /* sub-file selectors of the two model files */
+GVAR(u8, ModelSelectorA, []); GVAR(u8, ModelSelectorB, []); /* sub-file selectors of the two model files */
 
-extern u8 GlobalLightSettings[];                                  /* [0..2]: three limits, see LoadMcdModels */
+GVAR(u8, GlobalLightSettings, []);                                  /* [0..2]: three limits, see LoadMcdModels */
 
-extern u16 StartVariantOffsetZ[];
+GVAR(u16, StartVariantOffsetZ, []);
 
-extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPositionZ[];     /* camera position */
+GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionY, []); GVAR(u32, RenderCameraPositionZ, []); /* camera position */
 
-extern u8 WhiteRgb[];
+GVAR(u8, WhiteRgb, []);
 
 u8 GetStartVariant(void);                                  /* overlay function, TODO: name */
 

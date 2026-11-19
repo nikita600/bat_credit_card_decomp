@@ -10,7 +10,7 @@ typedef struct LevelRec {
     u32 *data;
 } LevelRec;
 
-extern LevelRec LevelTable[];
+GVAR(LevelRec, LevelTable, []);
 
 /* Object that carries a position record at 0x38. */
 typedef struct PosRec {

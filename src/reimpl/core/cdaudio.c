@@ -13,34 +13,34 @@
 #include "core/strings.h"
 #include "core/unpack.h"
 
-extern s16 XaSectorOffset;
+GVAR(s16, XaSectorOffset);
 
-extern u16 MusicVolume, XaVolumeTarget, XaVolumeCurrent;
+GVAR(u16, MusicVolume); GVAR(u16, XaVolumeTarget); GVAR(u16, XaVolumeCurrent);
 
-extern u8 DefaultMusicMidi[];
+GVAR(u8, DefaultMusicMidi, []);
 
-extern AssetEntry XaFileAsset;            /* the XA file */
+GVAR(AssetEntry, XaFileAsset);            /* the XA file */
 
-extern AssetEntry AssetTable[];          /* asset table, 0x14 bytes per entry */
+GVAR(AssetEntry, AssetTable, []);          /* asset table, 0x14 bytes per entry */
 
-extern s32 CdTrackList;                   /* CDDA track list for CdPlay */
+GVAR(s32, CdTrackList);                   /* CDDA track list for CdPlay */
 
-extern void *PrevCdReadyCallback;                 /* previous CdReadyCallback */
+GVAR(void *, PrevCdReadyCallback);                 /* previous CdReadyCallback */
 
-extern u16 CdCallbackInstalled;                   /* 1 while our callback is installed */
+GVAR(u16, CdCallbackInstalled);                   /* 1 while our callback is installed */
 
-extern s32 XaSectorCurrent, XaSectorEnd;       /* current / end sector of the XA stream, -1 = none */
+GVAR(s32, XaSectorCurrent); GVAR(s32, XaSectorEnd); /* current / end sector of the XA stream, -1 = none */
 
-extern u16 PlayingMusicFlags;                   /* what plays: 0x4000 = CDDA, 0x2000 = XA, 0x8000 = streams; low byte = id */
+GVAR(u16, PlayingMusicFlags);                   /* what plays: 0x4000 = CDDA, 0x2000 = XA, 0x8000 = streams; low byte = id */
 
 /* ---- music control around the CD layer ---- */
-extern u16 LevelMusicId[];                   /* music id (flags word for StartMusicByFlags) of the current level, 0xFFFF = none */
+GVAR(u16, LevelMusicId, []);                   /* music id (flags word for StartMusicByFlags) of the current level, 0xFFFF = none */
 
-extern s8 CdCurrentStream;
+GVAR(s8, CdCurrentStream);
 
 typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
 
-extern QueueObj *MapUpdateQueue[];
+GVAR(QueueObj *, MapUpdateQueue, []);
 
 /* Adds XaSectorOffset to XaSectorCurrent when `a` is 1. */
 

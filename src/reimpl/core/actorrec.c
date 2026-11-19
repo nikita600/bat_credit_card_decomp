@@ -10,12 +10,12 @@
 #include "core/objreaction.h"
 #include "core/slots.h"
 
-extern u32 GameSlotList[], ActorSlotList[];
+GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
 
 /* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
 int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) __asm__("IsRecordIndexInRange");
 
-extern char AddPowerName[], SubPowerName[], IsPoweredName[];
+GVAR(char, AddPowerName, []); GVAR(char, SubPowerName, []); GVAR(char, IsPoweredName, []);
 
 /* The messages come from a script slot: Fsm.obj is its EvScript, whose `piece` is the host map object. */
 #define MSG_SCRIPT(holder) ((EvScript *)(holder)->obj)
@@ -23,19 +23,19 @@ extern char AddPowerName[], SubPowerName[], IsPoweredName[];
 
 #define HOST_REC(host, idx) ((host)->actors + (idx))
 
-extern char GiveWorldPosName[], DamageName[];
+GVAR(char, GiveWorldPosName, []); GVAR(char, DamageName, []);
 
-extern char SetPowerName[], WaitTillName[];
+GVAR(char, SetPowerName, []); GVAR(char, WaitTillName, []);
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-extern char CameraName[];
+GVAR(char, CameraName, []);
 
-extern u32 RecordStateFunctions[];
+GVAR(u32, RecordStateFunctions, []);
 
-extern char CreateObjFromChunkCameraName[], CreateObjFromChunkSmokeName[], CreateObjFromChunkDefaultName[];
+GVAR(char, CreateObjFromChunkCameraName, []); GVAR(char, CreateObjFromChunkSmokeName, []); GVAR(char, CreateObjFromChunkDefaultName, []);
 
-extern u32 GameSlotList[];
+GVAR(u32, GameSlotList, []);
 
 /* Creates the actor for record `index` of the host (see the record layout in HandleAddEnergyMessage): checks that the record
  * is alive or hidden (bit 2 of byte 9), picks the state function by the kind byte (0x58, 0x59, 0x65, 0x68, others

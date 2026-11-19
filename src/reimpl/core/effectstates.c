@@ -8,9 +8,9 @@
 #include "core/objreact.h"
 #include "core/unpack.h"
 
-extern u32 MarkedBitSet[];
+GVAR(u32, MarkedBitSet, []);
 
-extern u32 ScriptSlotList[];
+GVAR(u32, ScriptSlotList, []);
 
 #define FSM_RESTORE(f, obj)                                          \
     do {                                                             \

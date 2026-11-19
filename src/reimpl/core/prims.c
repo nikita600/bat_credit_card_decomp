@@ -8,22 +8,22 @@
 #include "core/maths.h"
 #include "core/textures.h"
 
-extern u8 DefaultSpriteColour[];          /* default colour of DrawTexturedSpriteDefaultColour */
+GVAR(u8, DefaultSpriteColour, []);          /* default colour of DrawTexturedSpriteDefaultColour */
 
-extern u32 CardHwEvent0, CardHwEvent1, CardHwEvent2, CardHwEvent3, CardSwEvent0, CardSwEvent1, CardSwEvent2, CardSwEvent3;
+GVAR(u32, CardHwEvent0); GVAR(u32, CardHwEvent1); GVAR(u32, CardHwEvent2); GVAR(u32, CardHwEvent3); GVAR(u32, CardSwEvent0); GVAR(u32, CardSwEvent1); GVAR(u32, CardSwEvent2); GVAR(u32, CardSwEvent3);
 
 
 
 #define FT4_RGB(p, c)      do {         (p)->r = (c)[0]; (p)->g = (c)[1]; (p)->b = (c)[2];     } while (0)
 
-extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPositionZ[];     /* camera position */
+GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionY, []); GVAR(u32, RenderCameraPositionZ, []); /* camera position */
 
-extern s16 SpriteCorners[];                                 /* four SVECTORs (8 bytes each): the corners of the sprite */
-
-
+GVAR(s16, SpriteCorners, []);                                 /* four SVECTORs (8 bytes each): the corners of the sprite */
 
 
-extern u8 ViewMatrix[];                                  /* the matrix the sprite's rotation is multiplied into */
+
+
+GVAR(u8, ViewMatrix, []);                                  /* the matrix the sprite's rotation is multiplied into */
 
 /* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so the GTE macros cannot run there); written from the asm.
  * Builds a camera-facing textured quad of half size (w, h) at the world position `pos` (the sprite for shadows and

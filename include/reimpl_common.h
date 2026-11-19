@@ -11,7 +11,7 @@ typedef struct NChunkRec {
     u16 pad06;
 } NChunkRec;
 
-extern NChunkRec NChunkTable[];
+GVAR(NChunkRec, NChunkTable, []);
 
 /* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
 typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;

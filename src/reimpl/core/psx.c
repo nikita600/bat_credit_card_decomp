@@ -10,13 +10,13 @@
 
 /* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
  * the function OverlayAddressTable (TODO: name, it is a table). */
-extern u32 OverlayAddressTable[];
+GVAR(u32, OverlayAddressTable, []);
 
-extern OverlayDesc OverlayDescriptors[];     /* [3], 20 bytes each */
+GVAR(OverlayDesc, OverlayDescriptors, []);     /* [3], 20 bytes each */
 
-extern s16 LoadedOverlayNumber;               /* number of the loaded overlay, -1 = none */
+GVAR(s16, LoadedOverlayNumber);               /* number of the loaded overlay, -1 = none */
 
-extern u32 HeapAreaStart, HeapAreaEnd;
+GVAR(u32, HeapAreaStart); GVAR(u32, HeapAreaEnd);
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
  * or operator makes the test fail). The setups are in tools/difftest_setups.py. What the tests rely on:

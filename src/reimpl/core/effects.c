@@ -12,25 +12,25 @@
 
 int ApproxDistance2D(int dx, int dz);
 
-extern u32 RenderCameraPosition[], RenderCameraPositionZ[];               /* position of the player */
+GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionZ, []); /* position of the player */
 
-extern u8 ModelListIds[], ModelListSlots[];
+GVAR(u8, ModelListIds, []); GVAR(u8, ModelListSlots, []);
 
-extern u16 ModelGeneration, RunningEffectCount;
+GVAR(u16, ModelGeneration); GVAR(u16, RunningEffectCount);
 
 s16 GetAngleDifference(int from, int to);
 
-extern SpawnRec RunningEffects[];
+GVAR(SpawnRec, RunningEffects, []);
 
-extern u32 RenderCameraPositionY[];                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
+GVAR(u32, RenderCameraPositionY, []);                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
 
 u16 GetPlayerWord(void);                                     /* overlay function, TODO: name */
 
-extern s16 CameraAngle;
+GVAR(s16, CameraAngle);
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-extern u8 GlobalLightSettings[], LightColourTable[];
+GVAR(u8, GlobalLightSettings, []); GVAR(u8, LightColourTable, []);
 
 /* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
 

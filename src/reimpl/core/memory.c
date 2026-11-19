@@ -6,27 +6,27 @@
 #include "core/memory.h"
 #include "core/debug.h"
 
-extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
+GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
 
-extern u32 MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
+GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
 
-extern u32 HeapParams[];         /* 6 words */
+GVAR(u32, HeapParams, []);         /* 6 words */
 
-extern const u32 DefaultHeapParams[];   /* 6 words, see SetDefaultHeapParams */
+GVAR(const u32, DefaultHeapParams, []);   /* 6 words, see SetDefaultHeapParams */
 
-extern char FreeLargestFormat[], UsedLargestFormat[], FreeLargestLineFormat[], UsedLargestLineFormat[];
+GVAR(char, FreeLargestFormat, []); GVAR(char, UsedLargestFormat, []); GVAR(char, FreeLargestLineFormat, []); GVAR(char, UsedLargestLineFormat, []);
 
-extern u16 MemorySerial;
+GVAR(u16, MemorySerial);
 
-extern MemBlk *HeapCursor;
+GVAR(MemBlk *, HeapCursor);
 
-extern char TrappedMemorySizeFormat[], NoMemoryForBlockFormat[], HeapDumpSeparator[], HeapFreeBlockFormat[], HeapUsedBlockFormat[], HeapDumpNewline[];
+GVAR(char, TrappedMemorySizeFormat, []); GVAR(char, NoMemoryForBlockFormat, []); GVAR(char, HeapDumpSeparator, []); GVAR(char, HeapFreeBlockFormat, []); GVAR(char, HeapUsedBlockFormat, []); GVAR(char, HeapDumpNewline, []);
 
-extern u32 CdLoadSector, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
+GVAR(u32, CdLoadSector); GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
 
-extern u16 MemoryDebugFlags;
+GVAR(u16, MemoryDebugFlags);
 
-extern u16 AssetTraceFlags2;
+GVAR(u16, AssetTraceFlags2);
 
 /* Byte copy, forwards. */
 

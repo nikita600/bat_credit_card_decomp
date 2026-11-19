@@ -62,7 +62,7 @@ typedef struct NostTile {
 } NostTile;
 
 /* Pad words (active low) and the button masks of the controls. */
-extern u16 PadButtons[];
+GVAR(u16, PadButtons, []);
 
 #define PAD_HELD        (*((volatile u16 *)PadButtons - 1))
 
@@ -85,17 +85,17 @@ extern u16 PadButtons[];
         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF); \
     } while (0)
 
-extern u32 NostalgiaHighScore FAR_DATA;           /* high score, kept in the EXE */
+GVAR_FAR(u32, NostalgiaHighScore);           /* high score, kept in the EXE */
 
-extern const char NostalgiaSourceName[];  /* "source/overlay4/nostalga.c" */
+GVAR(const char, NostalgiaSourceName, []);  /* "source/overlay4/nostalga.c" */
 
-extern const char OneUpFormat[];  /* "1UP %ld" */
+GVAR(const char, OneUpFormat, []);  /* "1UP %ld" */
 
-extern const char HighScoreFormat[];  /* "HI %ld" */
+GVAR(const char, HighScoreFormat, []);  /* "HI %ld" */
 
-extern NostGame *NostalgiaGame FAR_DATA;
+GVAR_FAR(NostGame *, NostalgiaGame);
 
-extern const char *StatusMessages[3];       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
+GVAR(const char *, StatusMessages, [3]);       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
 
 int StarState(NostSlot *slot);
 

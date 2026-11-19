@@ -14,22 +14,22 @@
     } while (0)
 
 /* Strings and tables of the overlay's own data (rodata head). */
-extern char Batcomp2SourceName[] FAR_DATA;              /* "source/overlay5/batcomp2.c" */
-extern u32 BatcompFileIds[] FAR_DATA;               /* file index by AreaVariant */
-extern u32 MinimumSubFileSizes[] FAR_DATA;               /* minimum sub file size by AreaVariant */
-extern const char HexIdFormat[] FAR_DATA;        /* "%4.4x" */
-extern const char TwoStringsFormat[] FAR_DATA;        /* "%s   %s" */
-extern const char ItemCountFormat[] FAR_DATA;        /* "%s (%s %d)" */
-extern const char StringFormat[] FAR_DATA;        /* "%s" */
-extern const char ThreeStringsFormat[] FAR_DATA;        /* "%s%s%s" */
-extern const char SmallModelNameFormat[] FAR_DATA, ModelNameFormat[] FAR_DATA, ClockFormat[] FAR_DATA, CmapChunkName[] FAR_DATA;
+GVAR_FAR(char, Batcomp2SourceName, []);              /* "source/overlay5/batcomp2.c" */
+GVAR_FAR(u32, BatcompFileIds, []);               /* file index by AreaVariant */
+GVAR_FAR(u32, MinimumSubFileSizes, []);               /* minimum sub file size by AreaVariant */
+GVAR_FAR(const char, HexIdFormat, []);        /* "%4.4x" */
+GVAR_FAR(const char, TwoStringsFormat, []);        /* "%s   %s" */
+GVAR_FAR(const char, ItemCountFormat, []);        /* "%s (%s %d)" */
+GVAR_FAR(const char, StringFormat, []);        /* "%s" */
+GVAR_FAR(const char, ThreeStringsFormat, []);        /* "%s%s%s" */
+GVAR_FAR(const char, SmallModelNameFormat, []); GVAR_FAR(const char, ModelNameFormat, []); GVAR_FAR(const char, ClockFormat, []); GVAR_FAR(const char, CmapChunkName, []);
 
 /* EXE data. */
-extern u8 WhiteRgb[] FAR_DATA;                /* white colour triple for the texture quad drawer */
-extern const char *TextStrings[] FAR_DATA;       /* command name strings */
-extern u32 ValueLabelText FAR_DATA, NoControllerText FAR_DATA;
-extern u8 MissionProgress FAR_DATA, ClockHours FAR_DATA, ClockMinutes FAR_DATA, ClockSeconds FAR_DATA;
-extern u8 GlobalByteTable[] FAR_DATA;
+GVAR_FAR(u8, WhiteRgb, []);                /* white colour triple for the texture quad drawer */
+GVAR_FAR(const char *, TextStrings, []);       /* command name strings */
+GVAR_FAR(u32, ValueLabelText); GVAR_FAR(u32, NoControllerText);
+GVAR_FAR(u8, MissionProgress); GVAR_FAR(u8, ClockHours); GVAR_FAR(u8, ClockMinutes); GVAR_FAR(u8, ClockSeconds);
+GVAR_FAR(u8, GlobalByteTable, []);
 /* One entry of the controller button table (54 bytes): which command icons are lit and where the text / area boxes of the page lie. */
 typedef struct HintRecord {
     u16 f00;
@@ -40,7 +40,7 @@ typedef struct HintRecord {
     Rect area;                   /* 0x2E: box of the picture area */
 } HintRecord;
 typedef char HintRecord_size_check[sizeof(HintRecord) == 54 ? 1 : -1];
-extern HintRecord HintRecords[] FAR_DATA;
+GVAR_FAR(HintRecord, HintRecords, []);
 
 /* A queued message of the message box (0x210 bytes, six of them at MessageRecords). */
 typedef struct MessageRecord {
@@ -50,17 +50,17 @@ typedef struct MessageRecord {
     u32 font;                    /* 0x20C */
 } MessageRecord;
 typedef char MessageRecord_size_check[sizeof(MessageRecord) == 0x210 ? 1 : -1];
-extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
-extern s16 ButtonCodeLeftA FAR_DATA, ButtonCodeLeftB FAR_DATA, ButtonCodeCursorA FAR_DATA, ButtonCodeCursorB FAR_DATA;
-extern u32 SavedOrderingTable FAR_DATA;                 /* saved ordering table pointer while the icon strip is drawn */
-extern u16 RememberedBatcompId FAR_DATA;
-extern u16 PanelOriginX FAR_DATA, PanelOriginY FAR_DATA;
-extern u32 Ovl5HookSlot2 FAR_DATA, Ovl5HookSlot3 FAR_DATA, Ovl5HookSlot4 FAR_DATA;
-extern u32 GameFlags FAR_DATA;
-extern u16 PadButtons[] FAR_DATA;
-extern u16 PadHeldState FAR_DATA;
-extern AssetEntry ViewerAssetEntries[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
-extern const char *CardSlotLabelFormat FAR_DATA;
+GVAR_FAR(s16, SpinAngle0); GVAR_FAR(s16, SpinAngle1); GVAR_FAR(s16, SpinAngle2);
+GVAR_FAR(s16, ButtonCodeLeftA); GVAR_FAR(s16, ButtonCodeLeftB); GVAR_FAR(s16, ButtonCodeCursorA); GVAR_FAR(s16, ButtonCodeCursorB);
+GVAR_FAR(u32, SavedOrderingTable);                 /* saved ordering table pointer while the icon strip is drawn */
+GVAR_FAR(u16, RememberedBatcompId);
+GVAR_FAR(u16, PanelOriginX); GVAR_FAR(u16, PanelOriginY);
+GVAR_FAR(u32, Ovl5HookSlot2); GVAR_FAR(u32, Ovl5HookSlot3); GVAR_FAR(u32, Ovl5HookSlot4);
+GVAR_FAR(u32, GameFlags);
+GVAR_FAR(u16, PadButtons, []);
+GVAR_FAR(u16, PadHeldState);
+GVAR_FAR(AssetEntry, ViewerAssetEntries, []);                /* file entry 83 of AssetTable (entry 84 follows) */
+GVAR_FAR(const char *, CardSlotLabelFormat);
 
 /* One entry of the list that BuildEntryList builds from the bat computer's data records (0x1C bytes). */
 typedef struct BatCompEntry {
@@ -170,27 +170,27 @@ typedef struct BatCompVtbl {
     BatCompFn28 fn28;
 } BatCompVtbl;
 
-extern BatCompState *BatCompStateBlock FAR_DATA;
-extern BatCompVtbl *ViewerDriverTable FAR_DATA;
-extern BatCompEntry *BatcompEntries FAR_DATA;
-extern s16 EntryListCount FAR_DATA;
-extern u16 EntryListPosition FAR_DATA;
-extern u16 MessageCopyMode FAR_DATA, MessageRecordCount FAR_DATA, MessageScanIndex FAR_DATA;
-extern MessageRecord MessageRecords[] FAR_DATA;                /* 6 queued messages */
-extern u16 EntryListMenu FAR_DATA;                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
-extern u16 ListOriginX FAR_DATA, ListOriginY FAR_DATA, ListScrollX FAR_DATA, ListScrollY FAR_DATA;
-extern u8 EntryListMain[] FAR_DATA, EntryListSub[] FAR_DATA, EntryListAlt[] FAR_DATA;
-extern u16 View3dSpinX FAR_DATA, View3dSpinY FAR_DATA, View3dSpinZ FAR_DATA, ListScrollPhase FAR_DATA, LastSelectedItemId FAR_DATA;
-extern u16 PadSlot0State FAR_DATA, PadSlot1State FAR_DATA, ViewerPadFlags FAR_DATA;
-extern u16 ViewerFlags FAR_DATA, MinigamePadFlagsA FAR_DATA, MinigamePadFlagsB FAR_DATA, DriverMessageId FAR_DATA, DriverMessageDone FAR_DATA;
-extern u32 ViewerBufferAddr FAR_DATA;
-extern u16 ViewerBufferMode FAR_DATA;
-extern s16 RecordImageTable[] FAR_DATA;
-extern u8 FlatQuadColour[] FAR_DATA;                /* colour triple */
-extern u8 BatcompIffHandlersA[] FAR_DATA, BatcompIffHandlersB[] FAR_DATA;     /* IFF chunk tables */
-extern u8 ViewerDefaultBuffer[] FAR_DATA;
+GVAR_FAR(BatCompState *, BatCompStateBlock);
+GVAR_FAR(BatCompVtbl *, ViewerDriverTable);
+GVAR_FAR(BatCompEntry *, BatcompEntries);
+GVAR_FAR(s16, EntryListCount);
+GVAR_FAR(u16, EntryListPosition);
+GVAR_FAR(u16, MessageCopyMode); GVAR_FAR(u16, MessageRecordCount); GVAR_FAR(u16, MessageScanIndex);
+GVAR_FAR(MessageRecord, MessageRecords, []);                /* 6 queued messages */
+GVAR_FAR(u16, EntryListMenu);                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
+GVAR_FAR(u16, ListOriginX); GVAR_FAR(u16, ListOriginY); GVAR_FAR(u16, ListScrollX); GVAR_FAR(u16, ListScrollY);
+GVAR_FAR(u8, EntryListMain, []); GVAR_FAR(u8, EntryListSub, []); GVAR_FAR(u8, EntryListAlt, []);
+GVAR_FAR(u16, View3dSpinX); GVAR_FAR(u16, View3dSpinY); GVAR_FAR(u16, View3dSpinZ); GVAR_FAR(u16, ListScrollPhase); GVAR_FAR(u16, LastSelectedItemId);
+GVAR_FAR(u16, PadSlot0State); GVAR_FAR(u16, PadSlot1State); GVAR_FAR(u16, ViewerPadFlags);
+GVAR_FAR(u16, ViewerFlags); GVAR_FAR(u16, MinigamePadFlagsA); GVAR_FAR(u16, MinigamePadFlagsB); GVAR_FAR(u16, DriverMessageId); GVAR_FAR(u16, DriverMessageDone);
+GVAR_FAR(u32, ViewerBufferAddr);
+GVAR_FAR(u16, ViewerBufferMode);
+GVAR_FAR(s16, RecordImageTable, []);
+GVAR_FAR(u8, FlatQuadColour, []);                /* colour triple */
+GVAR_FAR(u8, BatcompIffHandlersA, []); GVAR_FAR(u8, BatcompIffHandlersB, []); /* IFF chunk tables */
+GVAR_FAR(u8, ViewerDefaultBuffer, []);
 /* Menu records of the screens. */
-extern u8 BcMenuEntryList[] FAR_DATA, BcMenuTop[] FAR_DATA, BcMenuChoice[] FAR_DATA, BcMenuResult[] FAR_DATA, BcMenuMain[] FAR_DATA, BcMenuAlt[] FAR_DATA;
+GVAR_FAR(u8, BcMenuEntryList, []); GVAR_FAR(u8, BcMenuTop, []); GVAR_FAR(u8, BcMenuChoice, []); GVAR_FAR(u8, BcMenuResult, []); GVAR_FAR(u8, BcMenuMain, []); GVAR_FAR(u8, BcMenuAlt, []);
 
 /* EXE / driver functions called by the screens. */
 u16 CanStartEvent(u16 pad);
