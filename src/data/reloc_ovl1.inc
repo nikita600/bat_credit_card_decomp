@@ -134,8 +134,6 @@ const AddrReg Ovl1AddrReg[] = {
     { 0x80096EEA, sizeof(CurrentMenuEntry), (void *)&CurrentMenuEntry },
     { 0x80096EEC, sizeof(MenuTextY), (void *)&MenuTextY },
     { 0x80096EF0, sizeof(MenuCursors), (void *)&MenuCursors },
-    { 0x80096F06, sizeof(CardPresentFlag0), (void *)&CardPresentFlag0 },
-    { 0x80096F1E, sizeof(CardPresentFlag1), (void *)&CardPresentFlag1 },
     { 0x80096FB0, sizeof(WrappedTextLines), (void *)&WrappedTextLines },
     { 0x800972B0, sizeof(PaletteBuffer), (void *)&PaletteBuffer },
     { 0x800974B0, sizeof(FrontendBlockMark), (void *)&FrontendBlockMark },

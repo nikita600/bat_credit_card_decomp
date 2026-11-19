@@ -312,7 +312,11 @@ int RunSlotState(FileSlot *slot)
     if (slot->callback == NULL) {
         return 0;
     }
+#ifdef PLATFORM_PC
+    if (0) {   /* callbacks are host functions here, not PS1 addresses */
+#else
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
+#endif
         DebugPrintf((u32)IllegalTaskFunctionFormat, (u32)slot->callback);
         DebugPrintf((u32)StateTypeFormat, slot->state, slot->flags);
         PLAT_TRAP_V0_ZERO();   /* the trap leaves the last call's result (0) in v0 */

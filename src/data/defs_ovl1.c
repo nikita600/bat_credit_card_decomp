@@ -139,9 +139,9 @@ u16 DpadDirection;   /* 0x80096EE6 */
 u16 FrontEndMessageGen;   /* 0x80096EE8 */
 u16 CurrentMenuEntry;   /* 0x80096EEA */
 s32 MenuTextY;   /* 0x80096EEC */
-Ovl1Cursor MenuCursors[GAP_ELEMS(0x16, Ovl1Cursor)];   /* 0x80096EF0 */   /* size ESTIMATED from the next symbol: review */
-u16 CardPresentFlag0;   /* 0x80096F06 */
-u16 CardPresentFlag1;   /* 0x80096F1E */
+Ovl1Cursor MenuCursors[8];   /* 0x80096EF0 */
+/* ALIAS (src/data/aliases.txt): CardPresentFlag0 is MenuCursors + 0x16, defined by the linker */
+/* ALIAS (src/data/aliases.txt): CardPresentFlag1 is MenuCursors + 0x2E, defined by the linker */
 char WrappedTextLines[1];   /* 0x80096FB0 */   /* string: exact length incl. NUL */
 u16 PaletteBuffer[GAP_ELEMS(0x200, u16)];   /* 0x800972B0 */   /* size ESTIMATED from the next symbol: review */
 s32 FrontendBlockMark;   /* 0x800974B0 */

@@ -433,10 +433,10 @@ u8 PlayerAngleDirection;   /* 0x800D2AE0 */
 u8 ObjectYawDirection;   /* 0x800D2AE1 */
 u8 ActorYawDirection;   /* 0x800D2AE2 */
 u8 CornerPoints[GAP_ELEMS(0x40, u8)];   /* 0x800D2AE8 */   /* size ESTIMATED from the next symbol: review */
-u8 VehicleKindRecords[GAP_ELEMS(0x10, u8)];   /* 0x800D2B28 */   /* size ESTIMATED from the next symbol: review */
-u8 VehicleTargetTable[GAP_ELEMS(0x2, u8)];   /* 0x800D2B38 */   /* size ESTIMATED from the next symbol: review */
-s16 ObjectKindStartTable[GAP_ELEMS(0xA, s16)];   /* 0x800D2B3A */   /* size ESTIMATED from the next symbol: review */
-const s16 VehicleRecordTable[GAP_ELEMS(0x264, const s16)] GAME_RW;   /* 0x800D2B44 */   /* size ESTIMATED from the next symbol: review */
+u8 VehicleKindRecords[640];   /* 0x800D2B28 */
+/* ALIAS (src/data/aliases.txt): VehicleTargetTable is VehicleKindRecords + 0x10, defined by the linker */
+/* ALIAS (src/data/aliases.txt): ObjectKindStartTable is VehicleKindRecords + 0x12, defined by the linker */
+/* ALIAS (src/data/aliases.txt): VehicleRecordTable is VehicleKindRecords + 0x1C, defined by the linker */
 s16 CrashSceneTimer;   /* 0x800D2DA8 */
 u32 SteeringInputMask;   /* 0x800D2DB0 */
 s16 VehicleContactSide;   /* 0x800D2DCC */

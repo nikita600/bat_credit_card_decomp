@@ -152,6 +152,11 @@ void ReleaseModelsFromGeneration(u32 level)
     u16 i;
 
     for (i = 0; i < 0x260; i++) {
+#ifdef PLATFORM_PC
+        if (MODEL(i) == NULL) {
+            continue;   /* the PS1 reads low RAM (zeros) through a NULL entry; nothing to release */
+        }
+#endif
         if (!(MODEL(i)->level < (u8)level)) {
             ReleaseModel(i);
         }

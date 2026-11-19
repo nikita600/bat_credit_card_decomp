@@ -400,7 +400,6 @@ const AddrReg MainAddrReg[] = {
     { 0x8007CF68, sizeof(ModelListSlots), (void *)&ModelListSlots },
     { 0x8007D228, sizeof(ModelListIds), (void *)&ModelListIds },
     { 0x8007D488, sizeof(ModelList), (void *)&ModelList },
-    { 0x8007D490, sizeof(ModelEntryTable), (void *)&ModelEntryTable },
     { 0x8007D498, sizeof(TextureSets), (void *)&TextureSets },
     { 0x80080558, sizeof(FontWindows), (void *)&FontWindows },
     { 0x800805B8, sizeof(MenuStack), (void *)&MenuStack },

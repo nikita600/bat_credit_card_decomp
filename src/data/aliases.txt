@@ -57,3 +57,9 @@ GadgetMsgFooter TextStrings 0x24C
 GadgetMsgLine1 TextStrings 0x250
 GadgetMsgLine2 TextStrings 0x254
 HintLeftRightText TextStrings 0x258
+ModelEntryTable ModelList 0x8
+CardPresentFlag0 MenuCursors 0x16
+CardPresentFlag1 MenuCursors 0x2E
+VehicleTargetTable VehicleKindRecords 0x10
+ObjectKindStartTable VehicleKindRecords 0x12
+VehicleRecordTable VehicleKindRecords 0x1C

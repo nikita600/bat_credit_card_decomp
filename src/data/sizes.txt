@@ -24,3 +24,5 @@ DirectionByteTable 8
 # main
 AssetTable 131   # 0x80061CB0..0x800626EC, 20 bytes each; the symbols inside it are aliases (aliases.txt)
 TextStrings 176   # 0x80071DB8..0x80072078: the message text pointers; the named text variables inside are aliases (aliases.txt)
+MenuCursors 8   # 0x80096EF0..0x80096FB0, 0x18 bytes each; CardPresentFlag0/1 are the modelIdx of entries 0 and 1
+VehicleKindRecords 640   # 0x800D2B28, VcfgChunkName file is copied here whole (0x280 bytes); the tables inside are aliases

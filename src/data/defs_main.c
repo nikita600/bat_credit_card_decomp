@@ -465,7 +465,7 @@ SpawnRec RunningEffects[GAP_ELEMS(0x6E0, SpawnRec)];   /* 0x8007C888 */   /* siz
 u8 ModelListSlots[GAP_ELEMS(0x2C0, u8)];   /* 0x8007CF68 */   /* size ESTIMATED from the next symbol: review */
 u8 ModelListIds[GAP_ELEMS(0x260, u8)];   /* 0x8007D228 */   /* size ESTIMATED from the next symbol: review */
 IList ModelList[GAP_ELEMS(0x8, IList)];   /* 0x8007D488 */   /* size ESTIMATED from the next symbol: review */
-struct ModelEntry **ModelEntryTable[GAP_ELEMS(0x8, struct ModelEntry **)];   /* 0x8007D490 */   /* size ESTIMATED from the next symbol: review */
+/* ALIAS (src/data/aliases.txt): ModelEntryTable is ModelList + 0x8, defined by the linker */
 TexSlot TextureSets[GAP_ELEMS(0x30C0, TexSlot)];   /* 0x8007D498 */   /* size ESTIMATED from the next symbol: review */
 FontWin FontWindows[8];   /* 0x80080558 */
 u32 MenuStack[GAP_ELEMS(0x18, u32)];   /* 0x800805B8 */   /* size ESTIMATED from the next symbol: review */

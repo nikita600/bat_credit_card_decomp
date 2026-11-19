@@ -132,8 +132,6 @@ const DataInit Ovl1DataInit[] = {
     { (void *)&CurrentMenuEntry, 0xA25A, sizeof(CurrentMenuEntry), "CurrentMenuEntry" },
     { (void *)&MenuTextY, 0xA25C, sizeof(MenuTextY), "MenuTextY" },
     { (void *)&MenuCursors, 0xA260, sizeof(MenuCursors), "MenuCursors" },
-    { (void *)&CardPresentFlag0, 0xA276, sizeof(CardPresentFlag0), "CardPresentFlag0" },
-    { (void *)&CardPresentFlag1, 0xA28E, sizeof(CardPresentFlag1), "CardPresentFlag1" },
     { (void *)&WrappedTextLines, 0xA320, sizeof(WrappedTextLines), "WrappedTextLines" },
     { (void *)&PaletteBuffer, 0xA620, sizeof(PaletteBuffer), "PaletteBuffer" },
     { (void *)&FrontendBlockMark, 0xA820, sizeof(FrontendBlockMark), "FrontendBlockMark" },
