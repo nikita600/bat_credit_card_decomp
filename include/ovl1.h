@@ -255,7 +255,7 @@ long RotTransSV(Ovl1SVec *v0, Ovl1SVec *v1, s32 *flag);
 long RotNclip4(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, Ovl1SVec *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag);
 long RotNclip3(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *p, s32 *otz, s32 *flag);
 void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
-void VectorNormal(Vec3 *v0, Vec3 *v1);
+s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 void SetChannelVolumeScale(u16 volume);
 u8 GetColourScale(void);
 void SetColourScale(u8 v);
@@ -282,8 +282,8 @@ extern u16 ButtonLayoutTable[] FAR_DATA;       /* rows of 16 option numbers: whi
 extern u16 PlayerJumpStart[] FAR_DATA;
 extern char OptionsPageTitleFormat[] FAR_DATA;
 extern char *OptionsPageTitleText FAR_DATA, *OptionsItemText FAR_DATA, *OptionsHintText FAR_DATA;
-void SetGeomOffset(int x, int y);
-long RotTransPers(Ovl1SVec *v0, s32 *sxy, s32 *p, s32 *flag);
+void SetGeomOffset(s32 x, s32 y);
+long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag);
 extern s16 OptionSliderMax FAR_DATA;
 extern u8 LetterWidths[] FAR_DATA;        /* width of each letter model */
 extern u8 CursorBlinkColourA[] FAR_DATA, CursorBlinkColourB[] FAR_DATA, CursorColour[] FAR_DATA;

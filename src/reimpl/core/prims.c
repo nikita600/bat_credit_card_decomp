@@ -21,7 +21,7 @@ extern s16 SpriteCorners[];                                 /* four SVECTORs (8 
 
 void MulRotMatrix(Matrix *m);
 
-s32 RotTransPers4(s16 *v0, s16 *v1, s16 *v2, s16 *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
+long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 
 void DpqColor(const u8 *v, s32 p, u8 *out);
 

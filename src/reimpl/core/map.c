@@ -218,13 +218,13 @@ extern u16 SavedStartRot[];
 
 s32 SquareRoot0(s32 v);
 
-s32 VectorNormal(Vec3 *in, Vec3 *out);
+s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 
 void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);   /* out = m * in */
 
 void SetGraphDebug(int level);
 
-void SetGeomOffset(int x, int y);
+void SetGeomOffset(s32 x, s32 y);
 
 void SetGeomScreen(int h);
 

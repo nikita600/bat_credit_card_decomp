@@ -72,9 +72,7 @@ int StoreImage(Rect *rect, void *data);
 void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);
 void ApplyMatrixLV(void *m, Vec3 *in, void *out);
 void ApplyMatrixSV(void *m, void *in, void *out);
-/* CONFLICT: ApplyRotMatrix */
-/* void ApplyRotMatrix(s16 *sv, s32 *out); */
-/* void ApplyRotMatrix(s16 *v, s32 *out); */
+void ApplyRotMatrix(s16 *v, s32 *out);
 void ApplyRotMatrixLV(void *v, void *out);
 void DpqColor(const u8 *v, s32 p, u8 *out);
 void InitGeom(void);
@@ -88,47 +86,29 @@ void PopMatrix(void);
 void PushMatrix(void);
 long RotNclip3(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *p, s32 *otz, s32 *flag);
 long RotNclip4(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, Ovl1SVec *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag);
-/* CONFLICT: RotTransPers */
-/* long RotTransPers(Ovl1SVec *v0, s32 *sxy, s32 *p, s32 *flag); */
-/* long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag); */
-/* CONFLICT: RotTransPers4 */
-/* long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag); */
-/* s32 RotTransPers4(s16 *v0, s16 *v1, s16 *v2, s16 *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag); */
+long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag);
+long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 long RotTransSV(Ovl1SVec *v0, Ovl1SVec *v1, s32 *flag);
 void ScaleMatrix(void *m, void *scale);
 void ScaleMatrixL(Matrix *m, void *scale);
 void SetBackColor(int r, int g, int b);
 void SetFarColor(int r, int g, int b);
 void SetFogNearFar(int near, int far, int scr);
-/* CONFLICT: SetGeomOffset */
-/* void SetGeomOffset(int x, int y); */
-/* void SetGeomOffset(s32 x, s32 y); */
+void SetGeomOffset(s32 x, s32 y);
 void SetGeomScreen(int h);
 void SetRotMatrix(void *m);
 void SetTransMatrix(void *m);
-/* CONFLICT: SquareRoot0 */
-/* int SquareRoot0(int a); */
-/* return SquareRoot0(dx * dx + dy * dy + dz * dz); */
-/* return SquareRoot0(dx * dx + dz * dz + dy * dy); */
-/* return SquareRoot0(dx * dx + dz * dz); */
-/* return SquareRoot0(sq); */
-/* s32 SquareRoot0(s32 v); */
+s32 SquareRoot0(s32 v);
 void TransMatrix(void *m, void *t);
-/* CONFLICT: VectorNormal */
-/* s32 VectorNormal(Vec3 *in, Vec3 *out); */
-/* void VectorNormal(Vec3 *v0, Vec3 *v1); */
+s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 void VectorNormalSS(const void *v0, void *v1);
 int ratan2(int y, int x);
 
 /* ---- Libc ---- */
-/* CONFLICT: atol */
-/* int atol(const char *s); */
-/* return atol(buf); */
+int atol(const char *s);
 int printf(const char *fmt, ...);
 int putchar(int c);
-/* CONFLICT: sprintf */
-/* int sprintf(char *dst, const char *fmt, ...); */
-/* return sprintf(out, CardPathFormat, CardSlotParams[card].name, name); */
+int sprintf(char *dst, const char *fmt, ...);
 int strcmp(const char *a, const char *b);
 char * strcpy(char *dst, const char *src);
 u32 strlen(const char *s);
@@ -147,9 +127,7 @@ void DecDCTvlcSize2(int size);
 
 /* ---- Snd ---- */
 void SpuClearReverbWorkArea(s32 mode);
-/* CONFLICT: SpuFree */
-/* return SpuFree(addr); */
-/* s32 SpuFree(u32 addr); */
+s32 SpuFree(u32 addr);
 s32 SpuGetKeyStatus(u32 mask);
 void SpuInit(void);
 void SpuInitMalloc(s32 num, char *top);

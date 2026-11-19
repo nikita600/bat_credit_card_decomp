@@ -646,7 +646,7 @@ void UpdateObjectLoopSound(void *obj);
 struct AnimRec;
 extern s16 CrashSceneTimer FAR_DATA;
 s32 NormalizeVectorExact(Vec3 *v);
-int SquareRoot0(int a);
+s32 SquareRoot0(s32 v);
 void BreakModelIntoDebris(void *a, void *b);
 FileSlot *CreateEffectEmitter(void *a, int b);
 typedef struct SVec { s16 vx, vy, vz, pad; } SVec;     /* PsyQ SVECTOR */
@@ -659,7 +659,7 @@ int catan(int v);
 u8 LookupDirectionByte(u32 index);
 FileSlot *SpawnProjectile(Vehicle *v, int a, s32 *pos, int type);
 void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
-void VectorNormal(Vec3 *v0, Vec3 *v1);
+s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 extern Vec3 UpDirection FAR_DATA;         /* a constant direction vector (up?) */
 typedef struct VehicleSpawn {                /* rows of VehicleSpawnRows (4 bytes) */
     u16 kind;
@@ -1122,7 +1122,7 @@ typedef struct SmokeEmitterObj {
     Particle *list;              /* 0x58 */
 } SmokeEmitterObj;
 
-void ApplyRotMatrix(s16 *sv, s32 *out);
+void ApplyRotMatrix(s16 *v, s32 *out);
 extern s16 FlarePhaseTable[] FAR_DATA, FlareRingIndexTable[] FAR_DATA;
 long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag);
 void MulMatrix(void *a, void *b);

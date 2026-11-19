@@ -128,7 +128,7 @@ def main():
         for m in decl_re.finditer(texts[p]):
             if m.group(2) in names:
                 ret = re.sub(r'\s+', ' ', m.group(1)).strip()
-                if re.match(r'(return|else|case|goto)', ret):
+                if ret.split(' ')[0] in ('return', 'else', 'case', 'goto'):
                     continue
                 ret = re.sub(r'^extern\s+', '', ret)
                 args = re.sub(r'\s+', ' ', m.group(3)).strip() or 'void'

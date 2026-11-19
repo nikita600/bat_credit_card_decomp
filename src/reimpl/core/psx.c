@@ -51,7 +51,7 @@ int ResetGraph(int mode);
 
 void SetGraphDebug(int level);
 
-void SetGeomOffset(int x, int y);
+void SetGeomOffset(s32 x, s32 y);
 
 void SetGeomScreen(int h);
 
