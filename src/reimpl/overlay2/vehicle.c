@@ -1017,8 +1017,8 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     slot->flags = (u8)slot->flags | 0x900;
     o->bDD = kind;
     o->model = rec->model;
-    o->fE6 = rec->f10;
-    o->maxSpeed = ((rec->speed << 9) / 20) << 12;
+    o->speedLimit = rec->speedLimit;
+    o->targetSpeed = ((rec->speed << 9) / 20) << 12;
     o->fEC = rec->f14;
     o->fwdLimit = rec->fwdLimit;
     o->backLimit = rec->backLimit;
@@ -1053,7 +1053,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     }
     *(u32 *)&o->sub = (u32)GetModelEntry(rec->model);
     o->bDC = 0;
-    o->f122 = 0;
+    o->idleFrames = 0;
     o->b104 = 0;
     o->b105 = 1;
     rnd = GetRandomNumber() & 7;
@@ -1168,7 +1168,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         o->bumpY = 0;
         o->bumpZ = 0;
         o->steer = 0;
-        o->f11E = 0;
+        o->steer2 = 0;
         o->b10B = 0;
         o->timer = 0;
         o->cell = -1;
@@ -1717,7 +1717,7 @@ int CheckFrontPointState(Vehicle *v)
  * after f120 exceeds 0x960 switches fE8 to 0x233000 with the flag 0x10. Always returns 0. */
 int VehicleIdleState(Vehicle *v)
 {
-    v->maxSpeed = 0x133000;
+    v->targetSpeed = 0x133000;
     PickRandomVehicleTarget((Vehicle *)CurrentScene[0]->field38, v);
     if ((v->idleStep + 1) * 600 < v->timer) {
         if ((u16)SpawnDeferredPickup(v->map, (s32 *)v) == 1) {
@@ -1725,7 +1725,7 @@ int VehicleIdleState(Vehicle *v)
         }
     }
     if (v->timer > 0x960) {
-        v->maxSpeed = 0x233000;
+        v->targetSpeed = 0x233000;
         v->flags |= 0x10;
     }
     return 0;
@@ -1748,7 +1748,7 @@ int VehicleDriveStateA(Vehicle *v)
                 return 0;
             }
             v->flags |= 0x10;
-            v->maxSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0xFFFB4000;
+            v->targetSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0xFFFB4000;
             return 0;
         }
     }
@@ -1770,14 +1770,14 @@ int VehicleDriveStateB(Vehicle *v)
     if ((t < 0 ? -t : t) < 0x200) {
         if ((s8)ObjectYawDirection == (s8)ActorYawDirection && PlayerDistance > 0x1E00) {
             v->b104 = 8;
-            v->maxSpeed = 0;
+            v->targetSpeed = 0;
             v->steer = v->maxSteer;
             return 1;
         }
     }
     if (PlayerDistance < 0xA00) {
         v->flags |= 0x10;
-        v->maxSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x19000;
+        v->targetSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x19000;
     } else {
         v->flags &= 0xFFEF;
     }
@@ -1948,7 +1948,7 @@ void UpdateVehicleState(FileSlot *slot)
         }
         if (go) {
             v->b105 = 0;
-            v->maxSpeed = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
+            v->targetSpeed = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
         }
     }
     if ((s16)v->lastCell != v->cell) {
@@ -1974,7 +1974,7 @@ void UpdateVehicleState(FileSlot *slot)
     }
     LookupDirectionByte(v->b109);
     if ((u16)IsObjectVisibleInMode2(v) == 1) {
-        v->maxSpeed = 0;
+        v->targetSpeed = 0;
         v->flags |= 2;
         return;
     }
@@ -1985,16 +1985,16 @@ void UpdateVehicleState(FileSlot *slot)
         if (r < 0xA00) {
             int t;
 
-            v->maxSpeed = fv->speed - 0x33000;
+            v->targetSpeed = fv->speed - 0x33000;
             t = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
             if (t < v->speed) {
-                v->maxSpeed = t;
+                v->targetSpeed = t;
             }
         } else if (rel > 0 && r < 0x1400) {
-            v->maxSpeed = fv->speed;
+            v->targetSpeed = fv->speed;
         }
-        if (v->maxSpeed < 0) {
-            v->maxSpeed = 0;
+        if (v->targetSpeed < 0) {
+            v->targetSpeed = 0;
         }
         v->flags |= 2;
         return;
@@ -2197,7 +2197,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
     v->pitch = (u16)v->pitch & 0xFFF;
     if (v->flags & 1) {
         int steer = (-(v->steer << 9)) / v->maxSteer;
-        int lim = ((v->speed >> 12) << 9) / v->fE6;
+        int lim = ((v->speed >> 12) << 9) / v->speedLimit;
 
         steer = (s16)steer;
         if (steer < lim) {
@@ -2543,7 +2543,7 @@ void PickRandomVehicleTarget(Vehicle *o, Vehicle *v)
         v->flags &= 0xFFEF;
         return;
     }
-    v->maxSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x4C000;
+    v->targetSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x4C000;
     v->flags |= 0x10;
 }
 
@@ -2568,10 +2568,10 @@ void UpdateLaneChangeAndSteering(Vehicle *v)
         v->b10B = 0;
         if (v->b104 == 6) {
             v->b104 = 0;
-            v->maxSpeed = -v->maxSpeed;
+            v->targetSpeed = -v->targetSpeed;
         } else {
             v->b104 = 6;
-            v->maxSpeed = -v->maxSpeed;
+            v->targetSpeed = -v->targetSpeed;
             v->flags |= 2;
         }
         cell = v->cell;
@@ -2588,15 +2588,15 @@ void UpdateLaneChangeAndSteering(Vehicle *v)
     }
     if (v->b104 == 2 && (u16)s2 == 0) {
         if (!(v->flags & 0x20)) {
-            v->maxSpeed = 0x99999;
+            v->targetSpeed = 0x99999;
         }
     } else {
         if (v->b105 < 2) {
             if (!(v->flags & 2)) {
-                v->maxSpeed = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
+                v->targetSpeed = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
             }
         } else {
-            v->maxSpeed = 0;
+            v->targetSpeed = 0;
         }
     }
     if (v->b104 != 7) {
@@ -2652,7 +2652,7 @@ void StepVehicleAnimation(Vehicle *v)
         return;
     }
     n = 1;
-    if ((v->fE6 >> 1) < v->speed / 4096) {
+    if ((v->speedLimit >> 1) < v->speed / 4096) {
         n = 2;
     }
     do {
@@ -2785,21 +2785,21 @@ int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
 int ChangeVehicleSpeed(Vehicle *v)
 {
     int s1 = 0;
-    int t = v->maxSpeed;
+    int t = v->targetSpeed;
     int sp = v->speed;
     int diff;
 
     if (t >= 0 ? (sp - t < 0) : (sp + t >= 0 ? 0 : 1)) {
-        int a = v->maxSpeed;
+        int a = v->targetSpeed;
 
         if (a < 0) {
             a = -a;
         }
         diff = a - v->speed;
-    } else if (v->maxSpeed < 0) {
-        diff = v->speed + v->maxSpeed;
+    } else if (v->targetSpeed < 0) {
+        diff = v->speed + v->targetSpeed;
     } else {
-        diff = v->speed - v->maxSpeed;
+        diff = v->speed - v->targetSpeed;
     }
     if ((diff >> 12) < 7) {
         return s1;
@@ -2807,9 +2807,9 @@ int ChangeVehicleSpeed(Vehicle *v)
     if (v->flags & 0x800) {
         sp = -sp;
     }
-    if (sp < v->maxSpeed) {
+    if (sp < v->targetSpeed) {
         s1 = (((s16)v->fwdLimit << 9) / 400) << 12;
-    } else if (v->maxSpeed < sp) {
+    } else if (v->targetSpeed < sp) {
         s1 = -((((s16)v->backLimit << 9) / 400) << 12);
     }
     if (v->flags & 0x800) {
@@ -2930,13 +2930,13 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
     s0 = ((X * C - Z * S) >> 12) + SineTable[idx] * spd;
     s1 = ((X * S + Z * C) >> 12) + SineTable[(idx + 0x400) & 0xFFF] * spd;
     if (s1 >= 0) {
-        s4 = v->fE6 << 12;
+        s4 = v->speedLimit << 12;
         v->flags = v->flags & 0xF7FF;
     } else {
         if (v->flags & 1) {
-            s4 = v->fE6 << 9;
+            s4 = v->speedLimit << 9;
         } else {
-            s4 = v->fE6 << 10;
+            s4 = v->speedLimit << 10;
         }
         v->flags = v->flags | 0x800;
     }
@@ -3211,15 +3211,15 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
                 }
             }
         }
-        if (v->maxSpeed == 0 && v->b105 < 2) {
-            v->f122 = v->f122 + 1;
-            if (v->f122 >= 0x12D) {
+        if (v->targetSpeed == 0 && v->b105 < 2) {
+            v->idleFrames = v->idleFrames + 1;
+            if (v->idleFrames >= 0x12D) {
                 if ((u16)IsObjectVisibleInMode2(v) == 0) {
                     v->flags |= 0x20;
                 }
             }
-        } else if (v->f122 != 0) {
-            v->f122 = v->f122 - 1;
+        } else if (v->idleFrames != 0) {
+            v->idleFrames = v->idleFrames - 1;
         }
     }
     if ((u8)s4 == 0 && (v->flags & 0x1000)) {
@@ -3278,17 +3278,17 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
                 }
             }
         }
-        t = v->f11E;
+        t = v->steer2;
         if (t != 0) {
             if (t < 0) {
-                v->f11E = t + 7;
-                if (v->f11E > 0) {
-                    v->f11E = 0;
+                v->steer2 = t + 7;
+                if (v->steer2 > 0) {
+                    v->steer2 = 0;
                 }
             } else {
-                v->f11E = t - 7;
-                if (v->f11E < 0) {
-                    v->f11E = 0;
+                v->steer2 = t - 7;
+                if (v->steer2 < 0) {
+                    v->steer2 = 0;
                 }
             }
         }
@@ -3715,8 +3715,8 @@ int VehicleSlotState(FileSlot *slot)
         default:
             slot->state = 0x1D;
             if ((u16)IsObjectVisibleInMode2(v) == 1) {
-                v->fE6 = 0;
-                v->maxSpeed = 0;
+                v->speedLimit = 0;
+                v->targetSpeed = 0;
                 v->flags |= 2;
             }
             break;
@@ -3798,7 +3798,7 @@ int VehicleSlotState(FileSlot *slot)
         }
         /* fall through */
     case 0x20:
-        v->maxSpeed = 0;
+        v->targetSpeed = 0;
         v->flags = (v->flags | 2) & 0xEFFF;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) == 2) {
             return (s16)VehicleObjectVisibleState(slot, v);

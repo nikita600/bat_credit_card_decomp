@@ -70,7 +70,7 @@ u32 ThrownProjectileState(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s0 = s1;
     ProjKind *s2 = s1->proj;
-    u8 *s4 = (u8 *)&s1->f48;
+    u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
     s32 v;
@@ -85,7 +85,7 @@ u32 ThrownProjectileState(Fsm *f)
         goto start;
     }
     if (st == 0x1F) {
-        if (s1->f48 != 0) {
+        if (s1->particles != 0) {
             goto draw;
         }
         return 2;
@@ -259,7 +259,7 @@ u32 HomingMissileState(Fsm *f)
 {
     FxObj *s2 = (FxObj *)f->obj;
     FxObj *s0 = s2;
-    u8 *fp = (u8 *)&s2->f48;
+    u8 *fp = (u8 *)&s2->particles;
     ProjKind *s6 = s2->proj;
     Actor *s3 = (Actor *)CurrentScene[0]->field38;
     Actor *s4 = s3;
@@ -410,7 +410,7 @@ life:
     goto draw;
 
 finish:
-    if (s2->f48 == 0) {
+    if (s2->particles == 0) {
         if (s7) {
             EndOrbitingSparks(s2);
         }
@@ -432,7 +432,7 @@ u32 SimpleProjectileState(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s2 = s1;
     ProjKind *s4 = s1->proj;
-    u8 *s3 = (u8 *)&s1->f48;
+    u8 *s3 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
     u32 id;
@@ -452,7 +452,7 @@ u32 SimpleProjectileState(Fsm *f)
         goto move;
     }
     if (st == 0x1F) {
-        if (s1->f48 == 0) {
+        if (s1->particles == 0) {
             StopAllSourceSounds(s1);
             if ((f->flags & 0xFF00) == 0x1200) {
                 EndOrbitingSparks(s1);
@@ -489,7 +489,7 @@ u32 SparkBurstState(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s2 = s1;
     ProjKind *s6 = s1->proj;
-    u8 *s4 = (u8 *)&s1->f48;
+    u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
     Particle *a;
@@ -511,7 +511,7 @@ u32 SparkBurstState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (s1->f48 == 0) {
+        if (s1->particles == 0) {
             if ((f->flags & 0xFF00) == 0x1200) {
                 EndOrbitingSparks(s1);
             }
@@ -566,7 +566,7 @@ u32 PlayerChargeAuraState(Fsm *f)
     Actor *pl = (Actor *)CurrentScene[0]->field38;
     FxObj *s3 = (FxObj *)f->obj;
     FxObj *s1 = s3;
-    u8 *s5 = (u8 *)&s3->f48;
+    u8 *s5 = (u8 *)&s3->particles;
     MocapObj *rec = pl->mocap;
     u32 st = f->state;
     s16 v[3];
@@ -592,7 +592,7 @@ u32 PlayerChargeAuraState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (s3->f48 == 0) {
+        if (s3->particles == 0) {
             return 2;
         }
     }
@@ -661,7 +661,7 @@ u32 SeekingProjectileState(Fsm *f)
     FxObj *s2 = (FxObj *)f->obj;
     FxObj *s1 = s2;
     ProjKind *s4 = s2->proj;
-    u8 *s5 = (u8 *)&s2->f48;
+    u8 *s5 = (u8 *)&s2->particles;
     u32 st = f->state;
     MoveOut out;
     Particle *a;
@@ -689,7 +689,7 @@ u32 SeekingProjectileState(Fsm *f)
         if (FocusActor == (u32)s2) {
             FocusActor = 0;
         }
-        if (s2->f48 == 0) {
+        if (s2->particles == 0) {
             if ((f->flags & 0xFF00) == 0x1200) {
                 EndOrbitingSparks(s2);
             }
@@ -777,7 +777,7 @@ u32 LightningState(Fsm *f)
     FxObj *s2 = (FxObj *)f->obj;
     FxObj *s0 = s2;
     ProjKind *s3 = s2->proj;
-    u8 *s6 = (u8 *)&s2->f48;
+    u8 *s6 = (u8 *)&s2->particles;
     u32 st = f->state;
     MoveOut out;
     s32 gy, gc, t;
@@ -887,7 +887,7 @@ finish:
             }
         }
     }
-    if (s2->f48 == 0) {
+    if (s2->particles == 0) {
         DecrementEffectCounter();
         CopyParticleColour();
         if (s3->flags & 0x80) {
@@ -911,7 +911,7 @@ u32 ShortLivedProjectileState(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s3 = s1;
     ProjKind *s4 = s1->proj;
-    u8 *s2 = (u8 *)&s1->f48;
+    u8 *s2 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
     Actor *pl;
@@ -929,7 +929,7 @@ u32 ShortLivedProjectileState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (s1->f48 == 0) {
+        if (s1->particles == 0) {
             return 2;
         }
     }
@@ -1113,7 +1113,7 @@ u32 TimedExplosionState(Fsm *f)
     FxObj *s0 = (FxObj *)f->obj;
     FxObj *s3 = s0;
     ProjKind *s1 = s0->proj;
-    u8 *s4 = (u8 *)&s0->f48;
+    u8 *s4 = (u8 *)&s0->particles;
     u32 st = f->state;
     u32 t0 = 0;
     s32 n;
@@ -1138,7 +1138,7 @@ u32 TimedExplosionState(Fsm *f)
         goto draw;
     }
     if (st == 0x1F) {
-        if (s0->f48 == 0) {
+        if (s0->particles == 0) {
             return 2;
         }
         goto draw;
@@ -1196,7 +1196,7 @@ u32 SparkRingState(Fsm *f)
 {
     FxObj *s0 = (FxObj *)f->obj;
     ProjKind *s3 = s0->proj;
-    u8 *s5 = (u8 *)&s0->f48;
+    u8 *s5 = (u8 *)&s0->particles;
     u32 st = f->state;
     s32 i;
     Particle *p;
@@ -1239,7 +1239,7 @@ u32 SparkRingState(Fsm *f)
         goto draw;
     }
     if (st == 0x1F) {
-        if (s0->f48 == 0) {
+        if (s0->particles == 0) {
             return 2;
         }
     }
@@ -1277,7 +1277,7 @@ u32 SpiralSparkEmitterState(Fsm *f)
     FxObj *s0 = (FxObj *)f->obj;
     FxObj *s1 = s0;
     ProjKind *s3 = s0->proj;
-    u8 *s4 = (u8 *)&s0->f48;
+    u8 *s4 = (u8 *)&s0->particles;
     u32 st = f->state;
     Particle *p;
     s32 n, v;
@@ -1296,7 +1296,7 @@ u32 SpiralSparkEmitterState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (s0->f48 == 0) {
+        if (s0->particles == 0) {
             return 2;
         }
     }
@@ -1344,7 +1344,7 @@ u32 DrainBeamState(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s2 = s1;
     ProjKind *s5 = s1->proj;
-    u8 *s6 = (u8 *)&s1->f48;
+    u8 *s6 = (u8 *)&s1->particles;
     u32 st = f->state;
     Actor *s3, *s0;
     FileSlot *node;
@@ -1366,7 +1366,7 @@ u32 DrainBeamState(Fsm *f)
         goto generic;
     }
     if (st == 0x1F) {
-        if (s1->f48 == 0) {
+        if (s1->particles == 0) {
             return 2;
         }
     }
@@ -1501,7 +1501,7 @@ u32 GuidedProjectileState(Fsm *f)
     Fsm *tslot = (Fsm *)s7->attacker;
     ProjKind *fp = s3->proj;
     u8 *s1;
-    u8 *s6 = (u8 *)&s3->f48;
+    u8 *s6 = (u8 *)&s3->particles;
     s32 pos[3];
     s16 heading;
     u8 *near_obj;
@@ -1533,7 +1533,7 @@ u32 GuidedProjectileState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (s3->f48 == 0) {
+        if (s3->particles == 0) {
             return 2;
         }
     }
@@ -1659,7 +1659,7 @@ u32 BouncingThrownObjectState(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s0 = s1;
     ProjKind *s3 = s1->proj;
-    u8 *s4 = (u8 *)&s1->f48;
+    u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
     u32 r;
@@ -1737,7 +1737,7 @@ void HitOrAlertAllEnemies(u32 mode)
                 if ((mode & 0xFFFF) == 1) {
                     ApplyHit((FileSlot *)node, NULL, 0x200, 0xC);
                 } else {
-                    rec->f0A = 8;
+                    rec->facing = 8;
                 }
             }
         }
@@ -1791,7 +1791,7 @@ u32 BouncingThrownObjectState2(Fsm *f)
     FxObj *s1 = (FxObj *)f->obj;
     FxObj *s0 = s1;
     ProjKind *s3 = s1->proj;
-    u8 *s4 = (u8 *)&s1->f48;
+    u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
     u32 r;
@@ -1846,7 +1846,7 @@ u32 HeldBeamWeaponState(Fsm *f)
 {
     FxObj *s3 = (FxObj *)f->obj;
     FxObj *fp = s3;
-    u8 *list = (u8 *)&s3->f48;
+    u8 *list = (u8 *)&s3->particles;
     ProjKind *s7 = s3->proj;
     u32 st = f->state;
     Actor *s4;
@@ -1874,7 +1874,7 @@ u32 HeldBeamWeaponState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (s3->f48 == 0) {
+        if (s3->particles == 0) {
             return 2;
         }
     }
@@ -1917,11 +1917,11 @@ run:
         vb[2] = 0x1E;
         ang[1] = 0;
         ang[2] = 0;
-        ang[0] = ((u16)s4->moveX + (u16)s4->rotX - 0x800) & 0xFFF;
+        ang[0] = ((u16)s4->lookX + (u16)s4->rotX - 0x800) & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
         ang[0] = 0;
         ang[2] = 0;
-        ang[1] = ((u16)s4->moveY + (u16)s4->rotY - 0x800) & 0xFFF;
+        ang[1] = ((u16)s4->lookY + (u16)s4->rotY - 0x800) & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
     }
     start[0] = s3->x;
@@ -2095,11 +2095,11 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
         } else {
             ang[1] = 0;
             ang[2] = 0;
-            ang[0] = ((u16)tgt_slot->moveX + owner->rotX - 0x800) & 0xFFF;
+            ang[0] = ((u16)tgt_slot->lookX + owner->rotX - 0x800) & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
             ang[0] = 0;
             ang[2] = 0;
-            ang[1] = ((u16)tgt_slot->moveY + (u16)owner->rotY - 0x800) & 0xFFF;
+            ang[1] = ((u16)tgt_slot->lookY + (u16)owner->rotY - 0x800) & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
         }
     } else {

@@ -71,7 +71,7 @@ int GetObjectTableByteForMessage(const TileRec *msg, int x, int z)
     if (obj == NULL) {
         return 0x20;
     }
-    return obj->f680[msg->b3 >> 5];
+    return obj->tableBytes[msg->b3 >> 5];
 }
 
 /* Picks the vertical offset of a message object (msg[4] * 32 plus an adjustment) from the kind that
@@ -387,7 +387,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
             break;
         }
     }
-    if (plr && fp && !(pl->def->f30 & 0x10)) {
+    if (plr && fp && !(pl->def->activeMask & 0x10)) {
         obj->pushX = saved[0];
         obj->pushY = saved[1];
         obj->pushZ = saved[2];
@@ -426,7 +426,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     }
     a0 = 0;
     if (plr) {
-        a0 = (pl->def->f30 & 0xA) != 0;
+        a0 = (pl->def->activeMask & 0xA) != 0;
     }
     v = air && !hurt;            /* the player does not stand on it */
     switch (tile) {

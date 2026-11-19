@@ -135,7 +135,7 @@ void DrawSelectedEntryText(int a, int b, HudItem *it)
     char buf[64];
 
     if (it->flags & 4) {
-        s16 v = it->f16;
+        s16 v = it->value;
 
         it->frame++;
         sprintf(buf, MenuItemValueFormat, TextStrings[it->text], ValueLabelText, v);
@@ -172,7 +172,7 @@ void ClearMenuEntryFields(HudMenu *m)
     u16 i;
 
     for (i = 0; i < m->count; i++, it++) {
-        it->f16 = 0;
+        it->value = 0;
         it->flags &= 0xFFFC;
     }
 }
@@ -232,7 +232,7 @@ void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
         s16 k = it->key;
         u32 bit;
 
-        it->f16 = tbl[k];
+        it->value = tbl[k];
         bit = 1 << k;
         if (a1 & bit) {
             it->flags |= 1;
@@ -257,9 +257,9 @@ void RefreshHudItemLists(void)
         i++;
     } while (i < 0x16);
     if (p->boostTimer == 0) {
-        sel = p->f34;
+        sel = p->storedMask;
     } else {
-        sel = p->f30;
+        sel = p->activeMask;
     }
     i = 0;
     do {
@@ -470,9 +470,9 @@ void ToggleGadgetSelection(HudItem *it)
 
     ToggleMenuFlag();
     if (inv->boostTimer == 0) {
-        inv->f34 ^= 1 << it->key;
+        inv->storedMask ^= 1 << it->key;
     } else {
-        inv->f30 ^= 1 << it->key;
+        inv->activeMask ^= 1 << it->key;
     }
 }
 

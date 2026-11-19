@@ -401,7 +401,7 @@ typedef struct EventRecord {
 typedef char EventRecord_size_check[sizeof(EventRecord) == 14 ? 1 : -1];
 /* A group of up to four events (12 bytes, 50 in EventGroups). The low byte of an entry is the event id (0xFF = empty). */
 typedef struct EventGroup {
-    u16 f00;
+    u16 first;
     u16 ent[4];                  /* 0x02 */
     u16 flags;                   /* 0x0A: bits 0..2 = number of matches needed, 0x10 = skip, 0x20 = complete, 0x40 = done */
 } EventGroup;
@@ -419,8 +419,8 @@ typedef struct ActorKindSave {
     u8 b26;                      /* 0x06: energy */
     u8 b27;                      /* 0x07: kind */
     u8 b22, b23;                 /* 0x08: spare lives / shield charges */
-    u16 f24;                     /* 0x0A */
-    u32 flagsA, flagsB, f30;           /* 0x0C: flag words */
+    u16 boostTimer;                     /* 0x0A */
+    u32 flagsA, flagsB, activeMask;           /* 0x0C: flag words */
     u8 cnt38[0x16];              /* 0x18: counters of the status effects */
     u8 cnt4E[0x10];              /* 0x2E: counters of the second set */
     u8 pad3E[2];
@@ -761,7 +761,7 @@ typedef struct ModelHeader {
 /* A face of a model record (ModelEntry.data list, 12 bytes): four vertex indices, a phase and flags. */
 typedef struct ModelFace {
     u16 idx[4];                  /* 0x00 */
-    u16 f08;                     /* 0x08 */
+    u16 uv;                     /* 0x08 */
     u8 listFlags;                      /* 0x0A: bit 7 = last face of the list */
     u8 shapeFlags;                      /* 0x0B: bit 0 = triangle */
 } ModelFace;
@@ -848,9 +848,9 @@ typedef struct RayObj {
     u32 vertices;
     u32 heights;
     u8 pad244[0x660 - 0x244];
-    u32 f660;
+    u32 anims;
     u8 pad664[4];
-    u32 f668;
+    u32 colQuads;
     u8 pad66C[0x6A8 - 0x66C];
 } RayObj;
 extern RayObj WorldObjects[];      /* [8] */
@@ -863,7 +863,7 @@ typedef struct RayCell {
     s32 z;                       /* 0x08 */
     u16 *listStart;              /* 0x0C: model indices to draw, filled by the ray walker */
     u16 *listEnd;                /* 0x10 */
-    u32 f14;
+    u32 cellWords;
     RayObj *obj;                 /* 0x18: object of the cell, valid when `present` */
     s16 xLo, xHi, zLo, zHi;      /* 0x1C: visible part of the cell in 1/32ths (0..0x1F) */
     u16 present;                 /* 0x24: the map has an object for this cell */
@@ -876,8 +876,8 @@ typedef struct RenderReq {
     u32 params[6];               /* 0x00: from RayObj.params */
     u32 f18;
     u8 *data;                    /* 0x1C: RayObj.data */
-    u32 f660;                    /* 0x20 */
-    u32 f668;                    /* 0x24 */
+    u32 anims;                    /* 0x20 */
+    u32 colQuads;                    /* 0x24 */
     u32 vxy;                    /* 0x28 */
     u32 vz;                    /* 0x2C */
     u8 *model;                   /* 0x30: the model record to draw */
@@ -1118,7 +1118,7 @@ typedef struct MenuInput {
 
 typedef struct MenuItem {
     u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
-    u16 f02, f04, f06;           /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
+    u16 text2, text, f06;           /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
     MenuInput *input;            /* 0x08: input table */
     MenuItemFn onEnter;          /* 0x0C */
     MenuItemDrawFn onDraw;       /* 0x10 */
@@ -1141,7 +1141,7 @@ typedef struct Menu {
     u16 defY;                    /* 0x1C */
     u16 fired;                   /* 0x1E: number of handlers that fired in the last RunMenuInput */
     s16 pageMode;                     /* 0x20: page mode of the Batcomputer viewer screens */
-    u16 f22;                     /* 0x22 */
+    u16 action;                     /* 0x22 */
 } Menu;
 
 void RunCurrentMenuInput(void);
@@ -1195,7 +1195,7 @@ typedef struct MapHeader {
     u32 offTable;                /* 0x10: -> MapObj.table */
     u32 offCellWords;            /* 0x14: -> MapObj.cellWords */
     u32 offNodes;                /* 0x18: -> MapObj.nodes */
-    u32 f1C;                     /* 0x1C */
+    u32 chunkSize;                     /* 0x1C */
     u32 offViews;                /* 0x20: -> MapObj.views */
     u32 offEnemies;              /* 0x24: the next offsets are relative to the copied data part (MapObj.buffer) */
     u32 offPickups;              /* 0x28: pickup table */
@@ -1217,10 +1217,10 @@ typedef struct MapHeader {
     u16 numActors;               /* 0x5C */
     u16 f5E;                     /* 0x5E */
     u16 numPlats;                /* 0x60 */
-    u16 f62;                     /* 0x62: -> MapObj.f220 */
-    u16 f64;                     /* 0x64: -> MapObj.f214 */
+    u16 animCount;                     /* 0x62: -> MapObj.f220 */
+    u16 classCount;                     /* 0x64: -> MapObj.f214 */
     u16 recCount;                /* 0x66: -> MapObj.listCount (number of lists in MapObj.recs) */
-    u16 f68;                     /* 0x68: -> MapObj.f222 */
+    u16 colQuadCount;                     /* 0x68: -> MapObj.f222 */
     u8 pad6A[2];
     struct { u16 key, size; } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
 } MapHeader;
@@ -1257,17 +1257,17 @@ typedef struct MapObj {
     s16 cell;                     /* 0x02: index of the map cell it stands on (0xFFF = none) */
     u16 free;                     /* 0x04 */
     u16 loading;                     /* 0x06: 1 = being set up */
-    s16 f08;
+    s16 visible;
     u8 pad0A[2];
     u8 lightCol[(0x20C - 0x0C) / 4][4];   /* 0x0C: current colour (rgb + pad) of every light record */
     u32 colourEntry;                    /* 0x20C: -> MapColourTable colour table entry */
     u16 nodeCount;               /* 0x210: number of path nodes (MapObj.nodes) */
     u16 enemyCount;         /* 0x212 */
-    u16 f214, listCount;              /* 0x214: f216 = number of lists in recs */
+    u16 classCount, listCount;              /* 0x214: f216 = number of lists in recs */
     u16 width;                    /* 0x218: row length of the table */
     u16 height;                    /* 0x21A */
     u16 width256, height256;              /* 0x21C: f218 << 8, f21A << 8 */
-    u16 f220, f222;              /* 0x220 */
+    u16 animCount, colQuadCount;              /* 0x220 */
     u16 lightCount;              /* 0x224: number of light records */
     u8 pad226[2];
     MapUnit *unit;               /* 0x228 (RayObj.params) */
@@ -1284,15 +1284,15 @@ typedef struct MapObj {
     struct MapTrigger *triggers; /* 0x254: 6 byte trigger entries, indexed by byte 7 of a map tile record */
     struct CameraViewTable *views;   /* 0x258: camera views of the map object */
     const u16 *recs[(0x660 - 0x25C) / 4];   /* 0x25C: counted record lists (u16 count, then 4 byte entries) */
-    u8 *f660;                    /* 0x660 */
+    u8 *anims;                    /* 0x660 */
     struct MapLight *lights;     /* 0x664: 20 byte light records (count: lightCount) */
-    u8 *f668;                    /* 0x668 */
+    u8 *colQuads;                    /* 0x668 */
     u8 *buffer;                  /* 0x66C: AllocMemory'ed work buffer */
     union {
         SlotList slots;          /* 0x670: the slots that run on this map object */
         u8 req670[0x10];         /* the same memory handed to RunSlotList */
     };
-    u8 f680[8];                  /* 0x680 */
+    u8 tableBytes[8];                  /* 0x680 */
     u8 kindOverride[0x20];       /* 0x688: replacement block kinds for the kinds 0x64..0x83 (MAP_KIND_BYTE: base 0x624 + kind) */
 } MapObj;
 #define MAP_OBJ(i) (((MapObj *)WorldObjects) + (i))
@@ -1386,7 +1386,7 @@ typedef struct ActorDef {
     u8 b26;                      /* 0x26: at most 100 */
     u8 b27;                      /* 0x27: kind of the character (0xE = ...) */
     u32 flagsA;                     /* 0x28: flag word (bit 0x80000 = GlobalByteTable[VAR_SCANNER_USES]) */
-    u32 flagsB, f30, f34;           /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by ApplyPlayerDamageOrHeal */
+    u32 flagsB, activeMask, storedMask;           /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by ApplyPlayerDamageOrHeal */
     u8 cnt38[0x16];              /* 0x38: counters of the status effects 0x00..0x15 (AddStatusEffect, flags f28) */
     u8 cnt4E[0x12];              /* 0x4E: counters of the second set (flags f2C) */
 } ActorDef;
@@ -1417,7 +1417,7 @@ typedef struct FxObj {
         struct ProjKind *proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
         u32 w44;                 /* other effect objects keep a table pointer here */
     };
-    u32 f48;          /* 0x48 */
+    u32 particles;          /* 0x48 */
     union { u8 b4C[4]; u32 w4C; };   /* 0x4C: colour bytes / slot kind list */
     u16 spin;          /* 0x50 */
     u8 pad52[6];
@@ -1444,7 +1444,7 @@ typedef struct Actor {
     u16 pad2A;
     MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
     TileRec *tile;               /* 0x30: record of the map block under the actor */
-    s16 moveX, moveY, f38;       /* 0x34: accumulated stick move (moveX/Y, probably) */
+    s16 lookX, lookY, lookZ;       /* 0x34: camera look offsets (0x800 = centre), clamped by CameraClamp*; lookY is also read as the move request mode */
     s16 f3A;
     s16 turnRate;                     /* 0x3C */
     u16 baseFlags;                /* 0x3E: flags (ActorDef.baseFlags OR-ed in at set-up) */
@@ -1452,7 +1452,7 @@ typedef struct Actor {
     union { u16 kind; u8 b42; };  /* 0x42: kind of the actor (ActorDef.kind) */
     u16 floor;          /* 0x44 */
     u16 sinceHit;                     /* 0x46 */
-    u16 f48;          /* 0x48 */
+    u16 pushDelay;          /* 0x48 */
     u16 turnSpeed;          /* 0x4A */
     u32 attacker;                     /* 0x4C */
     u32 helper;                   /* 0x50: Fsm of the helper object (CreateHelperObject) */
@@ -1580,8 +1580,8 @@ typedef struct Vehicle {
     s16 bumpTimer;                     /* 0xDE */
     s32 sideLimit;                     /* 0xE0: lateral speed limit */
     u16 model;                     /* 0xE4 */
-    s16 fE6;                     /* 0xE6 */
-    s32 maxSpeed;                     /* 0xE8 */
+    s16 speedLimit;                     /* 0xE6 */
+    s32 targetSpeed;                     /* 0xE8 */
     u16 fEC;          /* 0xEC */
     s16 fwdLimit;                     /* 0xEE */
     s16 backLimit;                     /* 0xF0 */
@@ -1602,9 +1602,9 @@ typedef struct Vehicle {
     u16 bodyYaw;                    /* 0x118 */
     s16 steer;                    /* 0x11A: steering */
     u16 moveYaw;                    /* 0x11C */
-    s16 f11E;                    /* 0x11E */
+    s16 steer2;                    /* 0x11E */
     u16 timer;                    /* 0x120 */
-    u16 f122;                    /* 0x122 */
+    u16 idleFrames;                    /* 0x122 */
     s32 speed;                    /* 0x124: speed (ONE = 1.0) */
 } Vehicle;
 #define VEH_F114(v) (*(u32 *)&(v)->lastCell)

@@ -37,9 +37,9 @@ typedef struct PadPort {
     u16 recIndex;                /* 0x0E */
     u32 script;
     struct { u16 value; u8 state; u8 count; } slots[30];    /* 0x14: script slots: current command, state, repeat counter */
-    u16 f8C, timeout;
+    u16 scriptArg, timeout;
     u16 buttons;                 /* 0x90: raw buttons (active low) */
-    u16 f92, f94;
+    u16 newPressLow, newReleaseLow;
     u16 prev;                    /* 0x96 */
     u16 pressed;                 /* 0x98 */
     u16 released;                /* 0x9A */

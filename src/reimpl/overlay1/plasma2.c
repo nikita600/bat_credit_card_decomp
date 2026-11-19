@@ -157,9 +157,9 @@ void GeneratePlasmaTexture(Ovl1Blit *b)
     u8 *dst, *src;
     Rect r;
 
-    PlasmaRandomState = b->f18;
-    PlasmaNoiseScale = b->f14;
-    WritePlasmaByte((u16)b->x0, (u16)b->y0, b->f10);
+    PlasmaRandomState = b->seed;
+    PlasmaNoiseScale = b->noiseScale;
+    WritePlasmaByte((u16)b->x0, (u16)b->y0, b->colTL);
     WritePlasmaByte((u16)b->x1, (u16)b->y0, b->col[0]);
     WritePlasmaByte((u16)b->x0, (u16)b->y1, b->col[1]);
     WritePlasmaByte((u16)b->x1, (u16)b->y1, b->col[2]);

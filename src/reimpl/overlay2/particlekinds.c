@@ -794,11 +794,11 @@ u32 ParticleSparkShowerFolded(Particle *p)
     if (!(p->flags & 4)) {
         ParticleSparkShower(p);
         p->tpage = (u16)p->y;
-        p->f0E = p->angY;
-        p->f16 = (u16)p->h;
+        p->angY2 = p->angY;
+        p->h2 = (u16)p->h;
         p->z = (u16)p->x;
         p->angZ = p->angX;
-        p->f14 = (u16)p->w;
+        p->w2 = (u16)p->w;
     }
     r = ParticleSparkShower(p) & 0xFFFF;
     if (r != 0) {
@@ -857,11 +857,11 @@ u32 CreateDebrisParticle(Actor *a, void *list, const ModelFace *face, s16 *xy, u
         CORNER(3, face->idx[3]);
     } else {
         p->tpage = (u16)p->y;
-        p->f0E = p->angY;
-        p->f16 = (u16)p->h;
+        p->angY2 = p->angY;
+        p->h2 = (u16)p->h;
     }
 #undef CORNER
-    k = face->f08;
+    k = face->uv;
     p->flags = p->flags | 0x20;
     p->phase = k;
     p->b28 = (GetRandomNumber() & 7) + 0x14;

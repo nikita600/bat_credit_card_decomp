@@ -147,7 +147,7 @@ create:
         obj->velY = 0;
         obj->velZ = 0;
         obj->w44 = 0;
-        obj->f48 = 0;
+        obj->particles = 0;
         obj->model = 0x01010101;
     } else if (rec->b8 == 0x65) {
         obj->y = rec->b11 << 5;

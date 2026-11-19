@@ -98,7 +98,7 @@ SpawnRec *StartEffect(void *who_, int kind)
     if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
         MapObj *w = who->map;
 
-        cost = w ? (u16)w->f08 : 0;
+        cost = w ? (u16)w->visible : 0;
     } else {
         cost = WasTileSeenThunk((Vec3 *)who);
     }
@@ -207,8 +207,8 @@ void DrawEffects(void)
         }
         req.s3C = 0;
         req.s40 = 0;
-        req.f660 = (u32)obj->f660;
-        req.f668 = (u32)obj->f668;
+        req.anims = (u32)obj->anims;
+        req.colQuads = (u32)obj->colQuads;
         req.model = (u8 *)rec->model->data;
         ((void (*)(RenderReq *, SpawnRec *))rec->fn)(&req, rec);
     }

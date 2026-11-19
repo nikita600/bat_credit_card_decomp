@@ -93,14 +93,14 @@ u16 GetEnemyActivityFlag(Fsm *s)
     if (s == NULL) {
         return 0;
     }
-    return ((EnemyObj *)s->obj)->data->activity >> 7;
+    return ((EnemyObj *)s->obj)->data->power >> 7;
 }
 
 // 0x800C8630
 /* Returns the halfword 0x1E of the enemy record of `obj`. */
 u32 GetEnemyRecordValue(void *obj)
 {
-    return ((EnemyObj *)obj)->data->f1E;
+    return ((EnemyObj *)obj)->data->weapon;
 }
 
 // 0x800C8644
@@ -163,7 +163,7 @@ u32 IsSlotObjectFlag1000Clear(Fsm *s)
 /* Tells whether the record type (halfword 0x14) of `obj` is one of the boss types 0x29, 0x2A, 0x2C, 0x30. */
 u32 IsBossType(void *obj)
 {
-    u32 t = ((EnemyObj *)obj)->data->effect;
+    u32 t = ((EnemyObj *)obj)->data->model;
 
     if (t == 0x2C) {
         return 1;
@@ -271,7 +271,7 @@ void PlayRandomEnemySound(void)
 /* Tells whether the enemy record type (halfword 0x14) of the slot's object is 0x37. */
 u32 IsSlotEnemyType37(Fsm *s)
 {
-    return ((EnemyObj *)s->obj)->data->effect == 0x37;
+    return ((EnemyObj *)s->obj)->data->model == 0x37;
 }
 
 // 0x800C8B74
@@ -287,14 +287,14 @@ u32 IsEnemyRecordMark39(void *obj)
 /* Tells whether the record type (halfword 0x14) of `obj` is 0x37. */
 u32 IsObjectType37(void *obj)
 {
-    return ((EnemyObj *)obj)->data->effect == 0x37;
+    return ((EnemyObj *)obj)->data->model == 0x37;
 }
 
 // 0x800C8BD4
 /* Tells whether the enemy record type of the slot's object is 0x21 or 0x22. */
 u32 IsEnemyType21Or22(Fsm *s)
 {
-    return (u32)(((EnemyObj *)s->obj)->data->effect - 0x21) < 2;
+    return (u32)(((EnemyObj *)s->obj)->data->model - 0x21) < 2;
 }
 
 // 0x800C8BF8
@@ -370,7 +370,7 @@ void MarkObjectHitByExplosion(void *slot_)
         v = GetObjectVisibility(slot->obj);
     } else if (cls == 0x100) {
         s0 = (Actor *)slot->obj;
-        v = s0->def->f30 & 2;
+        v = s0->def->activeMask & 2;
     } else if (cls == 0x300 || cls == 0x1900 || cls == 0x1A00) {
         FsmParams *rec = ((MapActorObj *)slot->obj)->params;
 

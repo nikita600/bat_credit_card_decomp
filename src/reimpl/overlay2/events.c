@@ -244,7 +244,7 @@ u16 CountGroupMatches(const EventRecord *rec, const u16 *arr, u16 *out)
         return 0xFF;
     }
     *out = hits;
-    return g->f00;
+    return g->first;
 }
 
 // 0x800BF410

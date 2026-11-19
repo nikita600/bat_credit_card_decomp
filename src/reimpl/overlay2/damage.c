@@ -427,7 +427,7 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
             } else if (c == 0x500) {
                 v = (EnemyObj *)node->obj;
                 s1 = (MocapObj *)v->block;
-                if (v->data->activity < 0x80) {
+                if (v->data->power < 0x80) {
                     s1 = NULL;
                 }
             } else {
@@ -532,7 +532,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     if (hit != 0) {
                         a1 = 0xB;
-                    } else if ((o->def->f30 & 0x80) && s5 == 1) {
+                    } else if ((o->def->activeMask & 0x80) && s5 == 1) {
                         a1 = 0x4F;
                     } else if (s4->data->flags & 0x80) {
                         a1 = 0x54;
@@ -543,7 +543,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     CreateEffectEmitter(s1, a1);
                     PlayRandomSoundOfThree((u8 *)wpn);
-                    if (o->def->f30 & 0x20) {
+                    if (o->def->activeMask & 0x20) {
                         CreateEffectEmitter(s1, 0x4E);
                     }
                     ApplyHit(s3, slot, dmg & 0xFFFF, HitReactionTable[idx]);

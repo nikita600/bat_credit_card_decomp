@@ -87,25 +87,25 @@ typedef struct BatCompState {
     s16 lineTime;                     /* 0x0A */
     u16 rectX;                     /* 0x0C */
     u16 rectY;                     /* 0x0E */
-    u16 f10;                     /* 0x10 */
-    u16 f12;                     /* 0x12 */
-    u16 f14;                     /* 0x14 */
-    u16 f16;                     /* 0x16 */
+    u16 heldFrames;                     /* 0x10 */
+    u16 idleFrames;                     /* 0x12 */
+    u16 timeMin;                     /* 0x14 */
+    u16 timeSec;                     /* 0x16 */
     s16 scroll;                     /* 0x18 */
     u8 flags;                      /* 0x1A */
     u8 drawFlags;                      /* 0x1B */
     u16 lastPad;                     /* 0x1C */
-    s16 f1E;                     /* 0x1E */
+    s16 xaStarted;                     /* 0x1E */
     u8 *buf20;                   /* 0x20 */
     void *pics[300];             /* 0x24: packed 32x32 pictures by number (StorePictureSlot) */
     u32 curSrc;                    /* 0x4D4 */
     s16 curId;                    /* 0x4D8 */
     u16 multiSelect;                    /* 0x4DA */
-    u16 f4DC;                    /* 0x4DC */
+    u16 slotFlag;                    /* 0x4DC */
     s16 curItem;                    /* 0x4DE */
-    u16 f4E0;                    /* 0x4E0 */
+    u16 menuDataReady;                    /* 0x4E0 */
     u8 pad4E2[2];
-    u32 f4E4;                    /* 0x4E4 */
+    u32 groupText;                    /* 0x4E4 */
     u16 slotsA[4];                 /* 0x4E8 */
     u16 slotsB[4];                 /* 0x4F0 */
     u16 vramX;                    /* 0x4F8: VRAM record (0x24 bytes) */
@@ -125,11 +125,11 @@ typedef struct BatCompState {
     u16 viewY;
     s16 viewMaxX;
     s16 viewMaxY;
-    s16 f548;
+    s16 unused548;
     s16 cursorStep;
-    s16 f54C;
+    s16 unused54C;
     u8 pad54E[2];
-    u32 f550;
+    u32 menuData;
     void *subPics[256];          /* 0x554: large pictures by number (StoreSubPictureSlot) */
     union {
         char text954[0x400];     /* 0x954 */

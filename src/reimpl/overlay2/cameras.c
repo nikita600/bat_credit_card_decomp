@@ -1166,7 +1166,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         } else if (fl & 2) {
             pos[1] = pos[1] - 0x2D4;
         }
-        rot[0] = ((u16)p->moveX + a->rotX - 0x800) & 0xFFF;
+        rot[0] = ((u16)p->lookX + a->rotX - 0x800) & 0xFFF;
         rot[1] = 0;
         rot[2] = 0;
         in[0] = 0;
@@ -1177,7 +1177,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         in[1] = out[1];
         in[2] = out[2];
         rot[0] = 0;
-        rot[1] = ((u16)p->moveY + a->rotY - 0x800) & 0xFFF;
+        rot[1] = ((u16)p->lookY + a->rotY - 0x800) & 0xFFF;
         rot[2] = 0;
         RotateVectorByAngles(rot, in, out);
         pos[0] += out[0];

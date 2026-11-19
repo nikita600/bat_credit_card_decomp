@@ -286,7 +286,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         s1 = 0x60;
         if ((u16)s2 != 0) {
             if (c == 0) {
-                s0->f30 = s0->f34;
+                s0->activeMask = s0->storedMask;
             }
             s0->boostTimer = s0->boostTimer + (amount & 0xFFFF) * 60;
             if (s0->boostTimer > 0x168) {
@@ -1161,7 +1161,7 @@ void InitSlotObject(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
 
-    o->f48 = 0;
+    o->particles = 0;
     o->kind = 0;
     o->timer = 0;
     o->w44 = (u32)ProjectileKinds + (u8)s->flags * 40;

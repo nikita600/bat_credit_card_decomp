@@ -141,9 +141,9 @@ u32 IsNotInEncounterTable(u32 v)
 void ClearObjectHalfwords(EnemyObj *obj)
 {
     obj->stateFlags &= 0xFFFBFFFF;
-    obj->fAE = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
+    obj->fxOffX = 0;
+    obj->fxOffY = 0;
+    obj->fxOffZ = 0;
 }
 
 // 0x800C1D9C
@@ -1041,7 +1041,7 @@ int WanderState(EnemyObj *obj)
     if (obj->node == 0xFF) {
         MoveWalkerToNode(obj, ((PathGraph *)obj->map)->cell, r);
     }
-    if (obj->f90 == 0) {
+    if (obj->moveCode == 0) {
         d = GetSquaredDistanceToNode(obj, obj->node, &dx, &dz, obj);
         if ((u32)d > 0x10000) {
             p.x = obj->x + dx;
@@ -1383,7 +1383,7 @@ int EnemyStunnedState(EnemyObj *obj)
 
     if (obj->step == 0) {
         if (FLD32(((u8 *)CurrentScene[0]->field38), 0x4C) == 0) {
-            u8 k = data->f0C;
+            u8 k = data->event;
 
             if (k != 0 && k < 0x80) {
                 StartObjectScript(obj, ScriptSlotList, k);
@@ -1594,7 +1594,7 @@ int FaceThePlayerState(EnemyObj *obj)
         return 0x1B;
     }
     TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
-    if (obj->f90 != 0) {
+    if (obj->moveCode != 0) {
         return 0x29;
     }
     return 0x1C;
@@ -1768,7 +1768,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
         return 0x1B;
     }
     TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
-    if (obj->f90 != 0) {
+    if (obj->moveCode != 0) {
         return 0x29;
     }
     return 0x1C;
@@ -1801,7 +1801,7 @@ int StalkPlayerState(EnemyObj *obj)
 
     FindNearestOtherEnemy(&dist, &ang, obj, &flag);
     if ((flag == 1 && dist < 0x300) || obj->dist < 0x1000) {
-        u32 t = data->effect;
+        u32 t = data->model;
 
         if (t == 0x32) {
             k = 2;
@@ -1812,7 +1812,7 @@ int StalkPlayerState(EnemyObj *obj)
         }
         data->type = k;
     }
-    type = data->effect;
+    type = data->model;
     if (type == 0x32) {
         k = 0;
     } else if (type < 0x33) {
@@ -1851,14 +1851,14 @@ s16 PlayAnim134OnceState(EnemyObj *obj)
 /* State function: PlayAnimationOnceState with the animation 0x104 when halfword 0x14 of the kind data is 0x20, else 0x7C. */
 s16 PlayAnim104Or7CState(EnemyObj *obj)
 {
-    return PlayAnimationOnceState(obj, obj->data->effect == 0x20 ? 0x104 : 0x7C, 1);
+    return PlayAnimationOnceState(obj, obj->data->model == 0x20 ? 0x104 : 0x7C, 1);
 }
 
 // 0x800C5374
 /* State function: PlayAnimationOnceState with the animation 0x105 when halfword 0x14 of the kind data is 0x20, else 0x7D. */
 s16 PlayAnim105Or7DState(EnemyObj *obj)
 {
-    return PlayAnimationOnceState(obj, obj->data->effect == 0x20 ? 0x105 : 0x7D, 1);
+    return PlayAnimationOnceState(obj, obj->data->model == 0x20 ? 0x105 : 0x7D, 1);
 }
 
 // 0x800C53B4
@@ -1885,11 +1885,11 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     }
     rec = world->enemies + idx;
     if (!(rec->flags & 4)) {
-        if (rec->activity < 0x80) {
+        if (rec->power < 0x80) {
             return 0;
         }
     }
-    if ((u16)IsInMissionProgressWindow(rec->windowLo, rec->windowHi) == 0) {
+    if ((u16)IsInMissionProgressWindow(rec->from, rec->len) == 0) {
         return 0;
     }
     slot = AllocFileSlot((FileCb)EnemyAiHub, 0xC0);
@@ -1898,15 +1898,15 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     }
     obj = (EnemyObj *)slot->request;
     obj->data = rec;
-    model = rec->effect;
+    model = rec->model;
     rec->f00 = slot;
     slot->flags = idx | 0x500;
     obj->map = world;
     obj->prevCell = world->cell;
     obj->cell = world->cell;
     cell = world->cell;
-    obj->x = (((s32)((cell % 128) << 16)) >> 1) + rec->offX;
-    obj->z = ((cell / 128) << 15) + rec->offZ;
+    obj->x = (((s32)((cell % 128) << 16)) >> 1) + rec->x;
+    obj->z = ((cell / 128) << 15) + rec->z;
     obj->x = (obj->x & -0x200) + 0x100;
     obj->z = (obj->z & -0x200) + 0x100;
     if (rec->flags & 2) {
@@ -1923,7 +1923,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     obj->rotX = 0;
     obj->rotY = 0;
     obj->rotZ = 0;
-    obj->rotY = ((0x30 - rec->f0A) & 0x1F) << 7;
+    obj->rotY = ((0x30 - rec->facing) & 0x1F) << 7;
     if (GetObjectRecordAtPos(obj->x, obj->z) == 0) {
         ReleaseFileSlot(slot);
         return 0;

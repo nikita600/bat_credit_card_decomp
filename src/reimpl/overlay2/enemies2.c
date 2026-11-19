@@ -51,23 +51,23 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
         }
         o->stateFlags = o->stateFlags | 0x2000000;
     }
-    if (rec->effect == 0x2D) {
+    if (rec->model == 0x2D) {
         o->stateFlags = o->stateFlags | 0x4000000;
     }
     o->maxHp = FLD16((u8 *)o->data, 0x18);
     if (rec->flags & 0x40) {
-        o->fB2 = 0x800;
-        o->fAE = 0;
-        o->fB0 = 0;
+        o->fxOffZ = 0x800;
+        o->fxOffX = 0;
+        o->fxOffY = 0;
         o->stateFlags = o->stateFlags | 0x40000;
     } else {
-        o->fAE = 0;
-        o->fB0 = 0;
-        o->fB2 = 0;
+        o->fxOffX = 0;
+        o->fxOffY = 0;
+        o->fxOffZ = 0;
         p->y = 0x800;
         GetMessageVerticalOffset((const u8 *)p->tile, (u32)p->x, (u32)p->z);
     }
-    if (rec->effect == 0x35) {
+    if (rec->model == 0x35) {
         o->curAnim = 0xFD;
         o->stateFlags = o->stateFlags | 0x1000000;
     } else {
@@ -91,7 +91,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     o->knockY = 0;
     o->knockZ = 0;
     o->stateFlags = o->stateFlags & 0xFFBFFFFF;
-    if (rec->effect == 0x29) {
+    if (rec->model == 0x29) {
         o->stateFlags = o->stateFlags | 0x800000;
     } else {
         o->stateFlags = o->stateFlags & 0xFF7FFFFF;
@@ -278,7 +278,7 @@ void UpdateEnemyTimers(FileSlot *f, EnemyObj *o, u8 *tgt, u8 *pos)
     if (o->timerC != 0) {
         o->timerC = o->timerC - 1;
     }
-    v1 = rec->effect;
+    v1 = rec->model;
     if (v1 == 0x2C) {
         SetEncounterPointer(f);
     } else if (v1 == 0x2A || v1 == 0x30) {
@@ -331,7 +331,7 @@ u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
     if ((((u32 *)OverlayLoadArea)[(s16)m->prevCell] & 0xF) == 0xF) {
         return 1;
     }
-    if (GetModelEntry(rec->effect) == NULL) {
+    if (GetModelEntry(rec->model) == NULL) {
         return 1;
     }
     if ((s16)m->cell != (s16)m->prevCell) {
@@ -364,7 +364,7 @@ u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
     if (slot->state == 0x1A) {
         if (((u32)r->block) == 0) {
             *(u32 *)&r->block = (u32)ReleaseFirstActiveActor();
-            ((MocapObj *)r->block)->scaleIdx = MapCommandCodeToValue(rec->effect);
+            ((MocapObj *)r->block)->scaleIdx = MapCommandCodeToValue(rec->model);
             if (((u32)r->block) == 0) {
                 return 0;
             }

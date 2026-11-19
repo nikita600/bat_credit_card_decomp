@@ -132,7 +132,7 @@ typedef struct SoundObj {        /* what StartObjectLoopSound / UpdateObjectLoop
 
 typedef struct SceneInfo {
     u8 unk00[0x4C];
-    u32 f4C;
+    u32 paused;
 } SceneInfo;
 
 /* ---- the music player ---- */

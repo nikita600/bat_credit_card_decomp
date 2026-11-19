@@ -1203,7 +1203,7 @@ int TestProbeAtPosition(MoveOut *out, Actor *a, const Vec3 *ref, const Vec3 *pos
     req.radius = 0xFA;
     req.kind = 0;
     req.y = ref->y;
-    req.mode = (u16)a->moveY;
+    req.mode = (u16)a->lookY;
     req.objMask = 2;
     req.owner = a;
     req.maxDrop = ONE * 16;
@@ -1231,7 +1231,7 @@ u16 TestProbeAtPositionSimple(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
     req.radius = 0;
     req.kind = 0;
     req.y = pos->y;
-    req.mode = (u16)a->moveY;
+    req.mode = (u16)a->lookY;
     req.objMask = arg;
     req.owner = a;
     req.maxDrop = ONE * 16;
@@ -1259,9 +1259,9 @@ void ResetActorMotion(Actor *a)
     a->pushX = 0;
     a->pushY = 0;
     a->pushZ = 0;
-    a->moveX = 0;
-    a->moveY = 0;
-    a->f38 = 0;
+    a->lookX = 0;
+    a->lookY = 0;
+    a->lookZ = 0;
     a->cooldown = 0;
     a->fallVel = 0x7530;
     PlayerActionDelay = 0;
@@ -1639,11 +1639,11 @@ void ApplyPlayerDamageOrHeal(int amount)
 
         def->boostTimer = n;
         if ((s16)n <= 0) {
-            u32 v = def->f30;
+            u32 v = def->activeMask;
 
             def->boostTimer = 0;
-            def->f30 = 0;
-            def->f34 = v;
+            def->activeMask = 0;
+            def->storedMask = v;
         }
     }
 }
@@ -1699,12 +1699,12 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     if (a->stateFlags & 2) {
         int go = 1;
 
-        if (a->f48 != 0) {
-            a->f48--;
-            go = a->f48 == 0;
+        if (a->pushDelay != 0) {
+            a->pushDelay--;
+            go = a->pushDelay == 0;
         }
-        if (go && !(a->def->f30 & 1)) {
-            a->f48 = 10;
+        if (go && !(a->def->activeMask & 1)) {
+            a->pushDelay = 10;
             PUSHW(f, f->state);
             PUSHW(f, 1);
             HitReactionHandler(f, a, 0xC);
@@ -1725,11 +1725,11 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
         LevelTickPhase = sel;
     }
     i = 0;
-    if ((u8)hits != 0 && def->f30 != 0 && !(a->stateFlags & 4)) {
+    if ((u8)hits != 0 && def->activeMask != 0 && !(a->stateFlags & 4)) {
         u8 k;
 
         for (k = 0; k < 16; k++) {
-            if ((def->f30 & (1 << k)) && (hits & HitSoundKindMasks[k])) {
+            if ((def->activeMask & (1 << k)) && (hits & HitSoundKindMasks[k])) {
                 i++;
             }
         }
@@ -1774,7 +1774,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
         m->link |= 1;
     }
     m = GetModelEntry(6);
-    if (def->f30 & 1) {
+    if (def->activeMask & 1) {
         m->link = (m->link | 1) & ~2;
     } else {
         m->link = (m->link & ~1) | 2;
@@ -1784,7 +1784,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     } else {
         m->link &= ~8;
     }
-    if (def->f30 & 0xC0) {
+    if (def->activeMask & 0xC0) {
         m->link = (m->link | 0xC0) & ~0x20;
     } else {
         u32 fl = m->link & ~0x80;
@@ -1815,10 +1815,10 @@ void EmptyPlayerEnergy(Actor *a)
 
     a->energy = 0;
     if (def->boostTimer <= 0) {
-        u32 v = def->f30;
+        u32 v = def->activeMask;
 
-        def->f30 = 0;
-        def->f34 = v;
+        def->activeMask = 0;
+        def->storedMask = v;
     }
 }
 
@@ -2178,20 +2178,20 @@ void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
         if (sx > 0xB0) {
             s16 t = (100 * (sx - 0xB0)) / 80;
 
-            a->moveX += (StickMoveScaleX * t) / 100;
+            a->lookX += (StickMoveScaleX * t) / 100;
         } else if (sx < 0x50) {
             s16 t = (100 * (0x50 - sx)) / 80;
 
-            a->moveX -= (StickMoveScaleX * t) / 100;
+            a->lookX -= (StickMoveScaleX * t) / 100;
         }
         if (sy > 0xB0) {
             s16 t = (100 * (sy - 0xB0)) / 80;
 
-            a->moveY -= (StickMoveScaleY * t) / 100;
+            a->lookY -= (StickMoveScaleY * t) / 100;
         } else if (sy < 0x50) {
             s16 t = (100 * (0x50 - sy)) / 80;
 
-            a->moveY += (StickMoveScaleY * t) / 100;
+            a->lookY += (StickMoveScaleY * t) / 100;
         }
     } else if (PadPorts[0].maskB[BTN_L1] & PadHeldState[0]) {
         if (!(a->stateFlags & 2)) {
@@ -2301,7 +2301,7 @@ void UsePlayerSpare(Actor *a, const s32 *b)
         a->stateFlags &= ~0x200000;
         PlaySoundFlat(0xC);
         if (def->boostTimer == 0) {
-            def->f30 = def->f34;
+            def->activeMask = def->storedMask;
         }
     } else {
         if (def->b23 == 0) {
@@ -3324,19 +3324,19 @@ void DecayCameraPan(void *unused1, void *unused2, Actor *a)
     ok = v < lim;
     y = ok ? v : lim;
     CameraPanOffsets[1] = y;
-    a->moveX += x;
-    a->moveY += y;
-    if (a->moveX < CameraClampXMin) {
-        a->moveX = CameraClampXMin;
+    a->lookX += x;
+    a->lookY += y;
+    if (a->lookX < CameraClampXMin) {
+        a->lookX = CameraClampXMin;
     }
-    if (CameraClampXMax < a->moveX) {
-        a->moveX = CameraClampXMax;
+    if (CameraClampXMax < a->lookX) {
+        a->lookX = CameraClampXMax;
     }
-    if (a->moveY < CameraClampYMin) {
-        a->moveY = CameraClampYMin;
+    if (a->lookY < CameraClampYMin) {
+        a->lookY = CameraClampYMin;
     }
-    if (CameraClampYMax < a->moveY) {
-        a->moveY = CameraClampYMax;
+    if (CameraClampYMax < a->lookY) {
+        a->lookY = CameraClampYMax;
     }
 }
 
@@ -3373,9 +3373,9 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
         if (GameFlags & 2) {
             mode = 0x55;
         }
-        a->moveX = 0x800;
-        a->moveY = 0x800;
-        a->f38 = 0x800;
+        a->lookX = 0x800;
+        a->lookY = 0x800;
+        a->lookZ = 0x800;
         SetCameraOverrideMode((CameraBlock *)CameraObjects[0], mode);
     }
     if (CameraModeTimer != 0) {
@@ -3394,7 +3394,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     if (slot->state == 3 || slot->state == 0x1D) {
         SetupCameraFromActorAndJump((CameraBlock *)CameraObjects[0], c, (const u16 *)v1, v2);
     } else {
-        SetCameraTargetActor3((s32)c, &a->moveX, CameraTargetParams);
+        SetCameraTargetActor3((s32)c, &a->lookX, CameraTargetParams);
     }
 }
 
@@ -3458,7 +3458,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
     go = 0;
     if ((u32)(a->y - floor) < 0x28) {
         if ((k & 0xFF) == 6 || CurrentLevelNumber[0] == 0x11) {
-            if (!(a->def->f30 & 0x10)) {
+            if (!(a->def->activeMask & 0x10)) {
                 go = 1;
             }
         }
@@ -3652,7 +3652,7 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
             }
         }
         if (!skip && a->def->b26 != 0) {
-            if (a->def->f30 & 1) {
+            if (a->def->activeMask & 1) {
                 u8 c = ParticleSequenceCounter;
 
                 if (c == 0) {
@@ -4106,7 +4106,7 @@ EnemyObj *FindSpecialModelObject(void)
     l->cur = s;
     while (s != 0) {
         EnemyObj *obj = (EnemyObj *)s->request;
-        u32 h = obj->data->effect;
+        u32 h = obj->data->model;
 
         if (h == 0x2A || h == 0x30) {
             return obj;
@@ -4567,7 +4567,7 @@ u32 ScriptPushPlayer(const ScriptCmd *cmd)
     if (cmd->a == 1) {
         p->stateFlags = (p->stateFlags | 2) & 0xFF6FFDFF;
         MarkedBitSet[0] |= 4;
-        p->f48 = 100;
+        p->pushDelay = 100;
         ClearActorFlag20(p, (int)p, (int)sc);
     } else {
         p->stateFlags = (p->stateFlags & ~2) | 0x800000;
@@ -4747,13 +4747,13 @@ u16 GetHitStrength(Actor *a)
 
     v1 = (def->b21 * ((h >> 5) & 0x1F)) / 20 + (def->b1F * ((h >> 10) & 0x1F)) / 20;
     v1 += (def->b20 * (h & 0x1F)) / 20;
-    if (def->f30 & 0x80) {
+    if (def->activeMask & 0x80) {
         v1 = 0x28;
         if (a->energy > 0) {
             v1 = 0x32;
         }
     }
-    if (def->f30 & 0x60) {
+    if (def->activeMask & 0x60) {
         if (a->energy > 0) {
             v1 = (u16)v1 * 2;
         } else {
@@ -4894,7 +4894,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
         return 1;
     }
     hit = (u16)kind != 0xC;
-    if (def->f30 & 8) {
+    if (def->activeMask & 8) {
         switch (EffectModeBits[0] & 3) {
         case 0:
             id = 0x45;
@@ -4909,7 +4909,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
             break;
         }
         dmg = (u16)dmg >> 1;
-    } else if (def->f30 & 2) {
+    } else if (def->activeMask & 2) {
         id = 0x44;
         dmg = (u16)dmg >> 2;
     }
@@ -5004,11 +5004,11 @@ void LoadActorKindRecord(ActorDef *def, const ActorKindSave *src)
     def->b22 = src->b22;
     def->b23 = src->b23;
     def->b26 = src->b26;
-    def->boostTimer = src->f24;
+    def->boostTimer = src->boostTimer;
     def->b27 = src->b27;
     def->flagsA = src->flagsA;
     def->flagsB = src->flagsB;
-    def->f30 = src->f30;
+    def->activeMask = src->activeMask;
     for (i = 0; i < 0x16; i++) {
         def->cnt38[i] = src->cnt38[i];
     }
@@ -5032,11 +5032,11 @@ void SaveActorKindRecord(const ActorDef *def, ActorKindSave *dst)
     dst->b22 = def->b22;
     dst->b23 = def->b23;
     dst->b26 = def->b26;
-    dst->f24 = def->boostTimer;
+    dst->boostTimer = def->boostTimer;
     dst->b27 = def->b27;
     dst->flagsA = def->flagsA;
     dst->flagsB = def->flagsB;
-    dst->f30 = def->f30;
+    dst->activeMask = def->activeMask;
     for (i = 0; i < 0x16; i++) {
         dst->cnt38[i] = def->cnt38[i];
     }

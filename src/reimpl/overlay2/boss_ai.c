@@ -115,11 +115,11 @@ int EnemyAiHub(Fsm *f)
             IncrementEnemyCounter();
         }
         if (v == 0x3C) {
-            SpawnBossProjectileEffect((Actor *)s3, s5->effect);
+            SpawnBossProjectileEffect((Actor *)s3, s5->model);
         }
     }
     if ((u16)CleanupBossHelper(f, (u8 *)s3) == 1) {
-        u32 b = s5->f0C;
+        u32 b = s5->event;
 
         if (b != 0 && b < 0x80) {
             StartObjectScript(s3, ScriptSlotList, b);
@@ -464,10 +464,10 @@ next:
     if (s5->flags & 8) {
         mask |= 0x8000;
     }
-    if ((s16)s1->fAE != 0 || *(u32 *)&s1->fB0 != 0) {
-        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->effect, mask, s1->f86, (u32)s1);
+    if ((s16)s1->fxOffX != 0 || *(u32 *)&s1->fxOffY != 0) {
+        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, (u32)s1);
     } else {
-        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->effect, mask, s1->f86, 0);
+        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, 0);
     }
     ConsumeScriptFlag();
     TestEnemyAttackOnPlayer(s1, f, (u8 *)s3);
@@ -541,7 +541,7 @@ void RemoveEnemySlot(Fsm *s)
 {
     EnemyObj *o = (EnemyObj *)s->obj;
     EnemyRec *rec = o->data;
-    u32 t = rec->effect;
+    u32 t = rec->model;
     Actor *pl;
 
     if (t == 0x2C) {

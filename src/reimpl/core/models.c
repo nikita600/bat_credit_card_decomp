@@ -433,8 +433,8 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     req.s44 = 0x10;
     req.vxy = (u32)e->verts;
     req.data = WhiteRgb;
-    req.f660 = 0;
-    req.f668 = 0;
+    req.anims = 0;
+    req.colQuads = 0;
     req.vz = (u32)e->arr5;
     req.model = (u8 *)e->data;
     req.mode = 0xFFFF0040;
@@ -653,7 +653,7 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
     t = (ModelFace *)e->data;
     hdr = (const MapHeader *)unit->base;
     do {
-        v = t->f08;
+        v = t->uv;
         rest = v;
         idx = 0;
         if (!(rest < hdr->ctx[0].size)) {
@@ -664,7 +664,7 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
                 v = rest;
             } while (!((u16)rest < (hdr->ctx + (idx & 0xFFFF))->size));
         }
-        t->f08 = rest | (idx << 13);
+        t->uv = rest | (idx << 13);
         last = t->listFlags >> 7;
         t++;
     } while (!last);

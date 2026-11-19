@@ -569,7 +569,7 @@ void ResetMapObject(MapObj *obj)
     obj->cell = 0xFFF;
     obj->free = 1;
     obj->loading = 0;
-    obj->f08 = 0;
+    obj->visible = 0;
     obj->unit = 0;
     InitListCursor((u8 *)&obj->slots);
 }
@@ -610,10 +610,10 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     obj->nodeCount = hdr->nodeCount;
     obj->lightCount = hdr->lightCount;
     obj->enemyCount = hdr->enemyCount;
-    obj->f220 = hdr->f62;
-    obj->f214 = hdr->f64;
+    obj->animCount = hdr->animCount;
+    obj->classCount = hdr->classCount;
     obj->listCount = hdr->recCount;
-    obj->f222 = hdr->f68;
+    obj->colQuadCount = hdr->colQuadCount;
     obj->vertices = (s16 *)(base + hdr->offVertices);
     obj->heights = (s16 *)(base + hdr->offHeights);
     obj->models = (u8 *)(base + hdr->offModels);
@@ -631,8 +631,8 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     obj->plats = (struct PlatEnt *)(obj->buffer + hdr->offPlats);
     obj->triggers = (struct MapTrigger *)(obj->buffer + hdr->offTriggers);
     obj->lights = (struct MapLight *)(obj->buffer + hdr->offLights);
-    obj->f660 = obj->buffer + hdr->off660;
-    obj->f668 = obj->buffer + hdr->off668;
+    obj->anims = obj->buffer + hdr->off660;
+    obj->colQuads = obj->buffer + hdr->off668;
     p = obj->buffer + hdr->offRecs;
     obj->recs[0] = NULL;
     for (i = 0; i < obj->listCount; i++) {
@@ -642,7 +642,7 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     obj->width256 = obj->width << 8;
     obj->height256 = obj->height << 8;
     for (i = 0; i < 8; i++) {
-        obj->f680[i] = 0;
+        obj->tableBytes[i] = 0;
     }
     for (i = 0; i < 0x20; i++) {
         obj->kindOverride[i] = 0x40;
@@ -918,7 +918,7 @@ void ReleaseMapObject(u32 id, u32 flag)
     oldCell = obj->cell;
     obj->unit = NULL;
     obj->loading = 0;
-    obj->f08 = 0;
+    obj->visible = 0;
     obj->cell = 0xFFF;
     if ((flag & 0xFFFF) != 0 && MapUnitsInUse[0] != 0) {
         for (u = 0; u < MapUnitsInUse[0]; u++) {
@@ -1644,7 +1644,7 @@ u32 SumVisibleObjectBufferSizes(void)
     for (i = 0; i < WorldObjectCount[0]; i++) {
         MapObj *o = MAP_OBJ(i);
 
-        if (o->f08 != 0) {
+        if (o->visible != 0) {
             RunSlotList((u32)o->req670);
             sum += o->slots.count;
         }
@@ -1980,7 +1980,7 @@ int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot)
         MapObj *obj = ((MapLoadReq *)slot->request)->obj;
 
         if (obj != NULL) {
-            obj->f680[idx] = msg[2];
+            obj->tableBytes[idx] = msg[2];
         }
     }
     return 3;

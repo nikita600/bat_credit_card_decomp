@@ -47,23 +47,23 @@ typedef struct EnemyRec {
         void *f00;       /* 0x00 */
         struct FileSlot *slot;   /* the state machine of the spawned enemy, NULL = not spawned */
     };
-    u16 offX;          /* 0x04 */
-    u16 offZ;          /* 0x06 */
+    u16 x;          /* 0x04 */
+    u16 z;          /* 0x06 */
     u8 b08;           /* 0x08 */
-    u8 activity;           /* 0x09 */
-    u8 f0A;           /* 0x0A */
-    u8 windowLo;           /* 0x0B */
-    u8 f0C;                      /* 0x0C */
+    u8 power;           /* 0x09 */
+    u8 facing;           /* 0x0A */
+    u8 from;           /* 0x0B */
+    u8 event;                      /* 0x0C */
     u8 kind;           /* 0x0D */
     u8 pad0E[2];
     u16 range;          /* 0x10 */
     u16 f12;          /* 0x12 */
-    u16 effect;                     /* 0x14 */
+    u16 model;                     /* 0x14 */
     u16 flags;          /* 0x16 */
     u16 hp;                     /* 0x18 */
     union { u16 type; u8 b1A; };  /* 0x1A */
-    u16 windowHi;          /* 0x1C */
-    u16 f1E;                     /* 0x1E */
+    u16 len;          /* 0x1C */
+    u16 weapon;                     /* 0x1E */
     u8 b20;                      /* 0x20: health percentage (0 = 100) */
     u8 pad21[3];
 } EnemyRec;
@@ -128,12 +128,12 @@ typedef struct EnemyObj {
     u16 f86;          /* 0x86 */
     u32 stateWord;          /* 0x88 */
     u32 lastStateWord;          /* 0x8C */
-    union { u16 f90; MoveOut move; };   /* 0x90: result of MoveEnemyActor */
+    union { u16 moveCode; MoveOut move; };   /* 0x90: result of MoveEnemyActor */
     u8 padA8[4];
     u16 alert;          /* 0xAC */
-    u16 fAE;          /* 0xAE */
-    u16 fB0;          /* 0xB0 */
-    u16 fB2;          /* 0xB2 */
+    u16 fxOffX;         /* 0xAE: offset vector (x, y, z) handed to SpawnMovingShapeEffect, set by records with flag 0x40 (probably) */
+    u16 fxOffY;          /* 0xB0 */
+    u16 fxOffZ;          /* 0xB2 */
     u8 padB4[2];
     u16 timerA;          /* 0xB6 */
     u16 timerB;          /* 0xB8 */
@@ -593,7 +593,7 @@ typedef struct VehKind {
     u16 frictionA, frictionB;                /* 0x08: friction factors (Vehicle.frictionA / f102) */
     u16 maxSteer;                     /* 0x0C */
     u16 model;                   /* 0x0E: model number (also Vehicle.model) */
-    u16 f10;                     /* 0x10 */
+    u16 speedLimit;                     /* 0x10 */
     s16 speed;                     /* 0x12: speed */
     u16 f14, fwdLimit, backLimit, weight, hp; /* 0x14 */
     u8 pad1E[2];
@@ -716,8 +716,8 @@ extern s32 LedgeFallThreshold FAR_DATA;
 /* effect particle (0x2C bytes) of the player slide / landing dust */
 typedef struct Particle {
     union { struct { s16 x, y, z; u16 tpage; }; s16 vx[4]; };   /* 0x00: offset from the owner; quad particles: x of the 4 corners */
-    union { struct { u16 angX, angY, angZ, f0E; }; s16 vy[4]; }; /* 0x08: angles (sprites) / y of the 4 corners (quads) */
-    union { struct { s16 w, h; u16 f14, f16; }; s16 vz[4]; }; /* 0x10: sizes (sprites) / z of the 4 corners (quads) */
+    union { struct { u16 angX, angY, angZ, angY2; }; s16 vy[4]; }; /* 0x08: angles (sprites) / y of the 4 corners (quads) */
+    union { struct { s16 w, h; u16 w2, h2; }; s16 vz[4]; }; /* 0x10: sizes (sprites) / z of the 4 corners (quads) */
     u8 r, g, b, pad1B;           /* 0x18 */
     s16 velX, velY, velZ;           /* 0x1C */
     u16 phase;                     /* 0x22 */
@@ -870,7 +870,7 @@ typedef struct HudItem {
     u16 f04;                     /* 0x04: bits 4..5 = kind */
     u8 pad06[0xE];
     s16 key;                     /* 0x14: key / bit index */
-    s16 f16;                     /* 0x16 */
+    s16 value;                     /* 0x16 */
     u16 frame;                     /* 0x18: frame counter */
     u8 pad1A[2];
 } HudItem;

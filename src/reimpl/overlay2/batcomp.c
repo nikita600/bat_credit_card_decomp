@@ -66,7 +66,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
                 sy[j] = y + (-(c[j][1] + e->bound[4])) / 16;
             }
             PRIM_TAKE(p, PolyFT4);
-            t = tab + rec->f08;
+            t = tab + rec->uv;
             p->u0 = t->u0;
             p->v0 = t->v0;
             p->clut = t->clut;

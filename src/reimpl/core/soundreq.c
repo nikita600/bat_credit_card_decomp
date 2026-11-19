@@ -384,7 +384,7 @@ void UpdateObjectLoopSound(SoundObj *obj)
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->pos[0], RenderCameraPosition[2] - obj->pos[2]);
 
     if ((GetObjectVisibility(obj) & 0xFF) == 0) {
-        if (scene->f4C == 0) {
+        if (scene->paused == 0) {
             dist = 0x2C01;
         }
     } else if (dist < 0x1C00) {

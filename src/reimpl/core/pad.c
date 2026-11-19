@@ -57,7 +57,7 @@ void InitPadPorts(u32 a)
 
     for (i = 0; i < 2; i++) {
         PadPorts[i].script = a;
-        PadPorts[i].f8C = 0;
+        PadPorts[i].scriptArg = 0;
         PadPorts[i].timeout = 0;
         for (k = 0; k < 30; k++) {
             PadPorts[i].slots[k].value = 0;
@@ -141,8 +141,8 @@ void ResetPadRecording(s16 i)
     p->prev = 0xFFFF;
     p->pressed = 0xFFFF;
     p->released = 0xFFFF;
-    p->f92 = 0xFFFF;
-    p->f94 = 0xFFFF;
+    p->newPressLow = 0xFFFF;
+    p->newReleaseLow = 0xFFFF;
     p->buttons = 0xFFFF;
 }
 
@@ -272,8 +272,8 @@ u8 ReadRawPadBuffer(s16 idx)
         p->stick[1] = out.stick[1];
         p->stick[2] = out.stick[2];
         p->stick[3] = out.stick[3];
-        p->f92 = ~p->buttons | out.buttons;
-        p->f94 = ~out.buttons | p->buttons;
+        p->newPressLow = ~p->buttons | out.buttons;
+        p->newReleaseLow = ~out.buttons | p->buttons;
         p->buttons = out.buttons;
     }
     return first;
@@ -437,7 +437,7 @@ void RunPadScripts(PadPort *p)
         case 6:
             res = 2;
             p->timeout = 0x64;
-            p->f8C = s->f4;
+            p->scriptArg = s->f4;
             break;
         case 7:
             res = 2;
@@ -538,7 +538,7 @@ void ReadPadsAndRunScripts(void)
             if (PadPorts[0].timeout != 0) {
                 PadPorts[0].timeout = PadPorts[0].timeout - 1;
                 if (PadPorts[0].timeout == 0) {
-                    PadPorts[0].f8C = 0;
+                    PadPorts[0].scriptArg = 0;
                 }
             }
             if (PadPorts[0].flags & 0x40) {

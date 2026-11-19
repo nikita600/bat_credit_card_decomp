@@ -122,7 +122,7 @@ int CluesHandler(u32 key, const u8 *sub)
         EventRecords[i].flags = 0;
     }
     for (i = 0; i < 0x32; i++) {
-        EventGroups[i].f00 = 0xFF;
+        EventGroups[i].first = 0xFF;
         EventGroups[i].flags = 0x10;
     }
 

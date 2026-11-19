@@ -85,8 +85,8 @@ s16 GetAngleDifference(int a, int b);
 /* Argument block of GeneratePlasmaTexture (a screen fill / blit request). */
 typedef struct Ovl1Blit {
     s32 x0, y0, x1, y1;
-    u8 f10, col[3];
-    u32 f14, f18;
+    u8 colTL, col[3];
+    u32 noiseScale, seed;
     u16 x, y, f20;
 } Ovl1Blit;
 extern Ovl1Blit BackdropBlitRequest FAR_DATA;

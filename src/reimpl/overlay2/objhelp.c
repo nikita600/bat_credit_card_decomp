@@ -245,7 +245,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     o->flags &= 0xFFF9;
     o->b105 = 1;
     t = (v1 / 20) << 12;
-    o->maxSpeed = t;
+    o->targetSpeed = t;
     o->speed = t;
     o->x = pos[0];
     o->y = pos[1];
@@ -268,7 +268,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     o->yaw = 0;
     o->roll = 0;
     o->steer = 0;
-    o->f11E = 0;
+    o->steer2 = 0;
     o->moveYaw = o->rotY;
     o->bodyYaw = o->rotY;
     o->b108 = o->b109;
