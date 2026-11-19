@@ -19,18 +19,9 @@ int GetRCnt(u32 spec) { Plat_Unimplemented("GetRCnt"); return 0; }
 void InitCARD(int val) { Plat_Unimplemented("InitCARD"); }
 void ResetCallback(void) { Plat_Unimplemented("ResetCallback"); }
 void ResetRCnt(u32 arg) { Plat_Unimplemented("ResetRCnt"); }
-void SetDrawArea(void *p, Rect *r) { Plat_Unimplemented("SetDrawArea"); }
-void SetDrawMode(void *prim, int dfe, int dtd, int tpage, void *tw) { Plat_Unimplemented("SetDrawMode"); }
-void SetDrawTPage(void *p, int dfe, int dtd, int tpage) { Plat_Unimplemented("SetDrawTPage"); }
 void SetDumpFnt(int id) { Plat_Unimplemented("SetDumpFnt"); }
-void SetLineG3(void *prim) { Plat_Unimplemented("SetLineG3"); }
-void SetPolyFT4(void *prim) { Plat_Unimplemented("SetPolyFT4"); }
-void SetPolyG4(void *prim) { Plat_Unimplemented("SetPolyG4"); }
 int SetRCnt(u32 spec, u16 target, int mode) { Plat_Unimplemented("SetRCnt"); return 0; }
-void SetSemiTrans(void *prim, int on) { Plat_Unimplemented("SetSemiTrans"); }
 u32 SetSp(u32 sp) { Plat_Unimplemented("SetSp"); return 0; }
-void SetTexWindow(void *prim, Rect *r) { Plat_Unimplemented("SetTexWindow"); }
-void SetTile(void *prim) { Plat_Unimplemented("SetTile"); }
 int SetVideoMode(int mode) { Plat_Unimplemented("SetVideoMode"); return 0; }
 void SpuClearReverbWorkArea(s32 mode) { Plat_Unimplemented("SpuClearReverbWorkArea"); }
 s32 SpuFree(u32 addr) { Plat_Unimplemented("SpuFree"); return 0; }

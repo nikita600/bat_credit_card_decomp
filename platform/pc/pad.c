@@ -4,7 +4,10 @@
  *   right shift = select. No game headers (SDL only). */
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
+#include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
 
 static unsigned char *Buf[2];
 static int Len[2];
@@ -24,6 +27,32 @@ int StartPAD(void)
     return 1;
 }
 
+/* Debug aid: BATMAN_PRESS="start@600-610,cross@900-905" presses buttons for a range of pad updates (frames). Names: select start up
+ * right down left l2 r2 l1 r1 triangle circle cross square. */
+static unsigned short Scripted(void)
+{
+    static int frame;
+    static const char *names[] = { "select", 0, 0, "start", "up", "right", "down", "left", "l2", "r2", "l1", "r1", "triangle", "circle", "cross", "square" };
+    const char *e = getenv("BATMAN_PRESS");
+    unsigned short b = 0xFFFF;
+
+    frame++;
+    while (e != NULL && *e != 0) {
+        char name[16];
+        int i = 0, a, z, n = 0;
+
+        while (isalnum((unsigned char)*e) && i < 15) name[i++] = (char)tolower((unsigned char)*e++);
+        name[i] = 0;
+        if (*e != '@' || sscanf(e, "@%d-%d%n", &a, &z, &n) < 2) break;
+        e += n;
+        if (*e == ',') e++;
+        for (i = 0; i < 16; i++) {
+            if (names[i] != 0 && strcmp(names[i], name) == 0 && frame >= a && frame <= z) b &= (unsigned short)~(1u << i);
+        }
+    }
+    return b;
+}
+
 static unsigned short Buttons(void)
 {
     const Uint8 *k;
@@ -34,22 +63,22 @@ static unsigned short Buttons(void)
     }
     k = SDL_GetKeyboardState(NULL);
 #define KEY(sc, bit) if (k[sc]) b &= (unsigned short)~(bit)
-    KEY(SDL_SCANCODE_RSHIFT, 0x0001);
-    KEY(SDL_SCANCODE_RETURN, 0x0008);
-    KEY(SDL_SCANCODE_UP, 0x0010);
-    KEY(SDL_SCANCODE_RIGHT, 0x0020);
-    KEY(SDL_SCANCODE_DOWN, 0x0040);
-    KEY(SDL_SCANCODE_LEFT, 0x0080);
-    KEY(SDL_SCANCODE_E, 0x0100);
-    KEY(SDL_SCANCODE_R, 0x0200);
-    KEY(SDL_SCANCODE_Q, 0x0400);
-    KEY(SDL_SCANCODE_W, 0x0800);
-    KEY(SDL_SCANCODE_S, 0x1000);
-    KEY(SDL_SCANCODE_X, 0x2000);
-    KEY(SDL_SCANCODE_Z, 0x4000);
-    KEY(SDL_SCANCODE_A, 0x8000);
+    KEY(SDL_SCANCODE_Q, 0x0001);          /* select */
+    KEY(SDL_SCANCODE_E, 0x0008);          /* start */
+    KEY(SDL_SCANCODE_W, 0x0010);          /* d-pad up */
+    KEY(SDL_SCANCODE_D, 0x0020);          /* right */
+    KEY(SDL_SCANCODE_S, 0x0040);          /* down */
+    KEY(SDL_SCANCODE_A, 0x0080);          /* left */
+    KEY(SDL_SCANCODE_KP_7, 0x0100);       /* L2 */
+    KEY(SDL_SCANCODE_KP_9, 0x0200);       /* R2 */
+    KEY(SDL_SCANCODE_KP_4, 0x0400);       /* L1 */
+    KEY(SDL_SCANCODE_KP_6, 0x0800);       /* R1 */
+    KEY(SDL_SCANCODE_KP_5, 0x1000);       /* triangle */
+    KEY(SDL_SCANCODE_KP_3, 0x2000);       /* circle */
+    KEY(SDL_SCANCODE_KP_2, 0x4000);       /* cross */
+    KEY(SDL_SCANCODE_KP_1, 0x8000);       /* square */
 #undef KEY
-    return b;
+    return (unsigned short)(b & Scripted());
 }
 
 /* Called once per frame (from the vblank). */
@@ -61,8 +90,12 @@ void Pad_Update(void)
     SDL_PumpEvents();
     Buf[0][0] = 0x00;                       /* status: ok */
     Buf[0][1] = 0x41;                       /* digital pad, 1 halfword of data */
-    Buf[0][2] = (unsigned char)(Buttons() & 0xFF);
-    Buf[0][3] = (unsigned char)(Buttons() >> 8);
+    {
+        unsigned short bt = Buttons();
+
+        Buf[0][2] = (unsigned char)(bt & 0xFF);
+        Buf[0][3] = (unsigned char)(bt >> 8);
+    }
     if (Buf[1] != 0) {
         Buf[1][0] = 0xFF;                   /* no pad in port 2 */
     }

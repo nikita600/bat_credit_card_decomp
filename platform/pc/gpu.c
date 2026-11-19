@@ -661,3 +661,82 @@ void SetGraphDebug(int level)
 {
     (void)level;
 }
+
+/* ---- primitive setup helpers (PsyQ setXxx macros as functions) ---- */
+static void SetLenCode(void *prim, int len, int code)
+{
+    u8 *b = (u8 *)prim;
+
+    b[3] = (u8)len;
+    b[7] = (u8)code;
+}
+
+void SetPolyFT4(void *prim)
+{
+    SetLenCode(prim, 9, 0x2C);
+}
+
+void SetPolyG4(void *prim)
+{
+    SetLenCode(prim, 8, 0x38);
+}
+
+void SetTile(void *prim)
+{
+    SetLenCode(prim, 3, 0x60);
+}
+
+
+void SetLineG3(void *prim)
+{
+    u32 *p = (u32 *)prim;
+
+    SetLenCode(prim, 7, 0x58);
+    p[7] = 0x55555555;   /* polyline terminator */
+}
+
+void SetSemiTrans(void *prim, int on)
+{
+    u8 *b = (u8 *)prim;
+
+    if (on) b[7] |= 2; else b[7] &= (u8)~2;
+}
+
+void SetDrawMode(void *prim, int dfe, int dtd, int tpage, void *tw)
+{
+    u32 *p = (u32 *)prim;
+
+    ((u8 *)prim)[3] = 2;
+    p[1] = 0xE1000000u | (dtd ? 0x200u : 0) | (dfe ? 0x400u : 0) | ((u32)tpage & 0x1FF);
+    if (tw != NULL) {
+        const s16 *r = (const s16 *)tw;   /* RECT in texture window units of 8 pixels */
+        p[2] = 0xE2000000u | (((u32)(-r[2]) & 0xFF) >> 3) | ((((u32)r[0] & 0xFF) >> 3) << 10) | ((((u32)(-r[3]) & 0xFF) >> 3) << 5) | ((((u32)r[1] & 0xFF) >> 3) << 15);
+    } else {
+        p[2] = 0;
+    }
+}
+
+void SetDrawTPage(void *prim, int dfe, int dtd, int tpage)
+{
+    u32 *p = (u32 *)prim;
+
+    ((u8 *)prim)[3] = 1;
+    p[1] = 0xE1000000u | (dtd ? 0x200u : 0) | (dfe ? 0x400u : 0) | ((u32)tpage & 0x1FF);
+}
+
+void SetTexWindow(void *prim, Rc *r)
+{
+    u32 *p = (u32 *)prim;
+
+    ((u8 *)prim)[3] = 2;
+    p[1] = 0xE2000000u | (((u32)(-r->w) & 0xFF) >> 3) | ((((u32)r->x & 0xFF) >> 3) << 10) | ((((u32)(-r->h) & 0xFF) >> 3) << 5) | ((((u32)r->y & 0xFF) >> 3) << 15);
+}
+
+void SetDrawArea(void *prim, Rc *r)
+{
+    u32 *p = (u32 *)prim;
+
+    ((u8 *)prim)[3] = 2;
+    p[1] = 0xE3000000u | ((u32)r->x & 0x3FF) | (((u32)r->y & 0x1FF) << 10);
+    p[2] = 0xE4000000u | ((u32)(r->x + r->w - 1) & 0x3FF) | (((u32)(r->y + r->h - 1) & 0x1FF) << 10);
+}

@@ -37,6 +37,20 @@ GVAR(char, InternalErrorText, []); GVAR(char, ProgramPausedText, []);
 
 u32 DebugPutChar(u32 col, u32 ch);
 
+#ifdef PLATFORM_PC
+/* Host console mirror (platform/pc/host.c): every console line is also printed to the host's stderr, even when the
+ * game's own console is switched off. */
+void Plat_ConsoleLine(const char *text);
+void Plat_ConsoleChar(u32 ch);
+#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine((const char *)(text))
+#define PLAT_CONSOLE_CHAR(ch) Plat_ConsoleChar(ch)
+#define CONSOLE_IS_OFF() 0
+#else
+#define PLAT_CONSOLE_LINE(text) ((void)0)
+#define PLAT_CONSOLE_CHAR(ch) ((void)0)
+#define CONSOLE_IS_OFF() (!(DebugConsoleFlags & 1))
+#endif
+
 /* ---- the printf of the debug console ---- */
 GVAR(u8, DigitChars, [][4]);       /* digit characters, one per 4 byte entry (low byte) */
 
@@ -130,6 +144,7 @@ int GetDebugMessageIndex(void)
 // 0x8004D1AC
 void AddDebugMessage(u32 msg)
 {
+    PLAT_CONSOLE_LINE(msg);
     if (!(DebugConsoleFlags & 1)) {
         return;
     }
@@ -150,7 +165,7 @@ void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
 {
     char buf[0x40];
 
-    if (!(DebugConsoleFlags & 1)) {
+    if (CONSOLE_IS_OFF()) {
         return;
     }
     switch ((s16)kind) {
@@ -174,7 +189,7 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
 {
     char buf[0x40];
 
-    if (!(DebugConsoleFlags & 1)) {
+    if (CONSOLE_IS_OFF()) {
         return;
     }
     switch ((s16)kind) {
@@ -235,6 +250,7 @@ u32 DebugPutChar(u32 col, u32 ch)
 {
     u32 c;
 
+    PLAT_CONSOLE_CHAR(ch);
     if (!(DebugConsoleFlags & 1)) {
         return col;
     }

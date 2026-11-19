@@ -122,6 +122,33 @@ static u8 *ReadWholeFile(const char *path, long *len)
     return buf;
 }
 
+/* ---- game console mirror: the game's debug console lines go to the host's stderr (prefix "[game]") ---- */
+
+/* One complete console line (AddDebugMessage). */
+void Plat_ConsoleLine(const char *text)
+{
+    fprintf(stderr, "[game] %s\n", text);
+}
+
+/* One character of DebugPrintf (the character hook of the console): the line is printed at a line feed or a zero
+ * byte. */
+void Plat_ConsoleChar(unsigned int ch)
+{
+    static char line[256];
+    static unsigned int len;
+    unsigned int c = ch & 0xFF;
+
+    if (c == 0 || c == '\n') {
+        line[len] = 0;
+        if (len != 0) {
+            fprintf(stderr, "[game] %s\n", line);
+        }
+        len = 0;
+    } else if (len < sizeof(line) - 1) {
+        line[len++] = (char)c;
+    }
+}
+
 int main(int argc, char **argv)
 {
     long len;
@@ -132,6 +159,7 @@ int main(int argc, char **argv)
     (void)argc;
     (void)argv;
     setvbuf(stderr, NULL, _IONBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);   /* the game's own printf() goes to stdout: show it at once */
     if (!MapPs1Ram()) {
         return 1;
     }

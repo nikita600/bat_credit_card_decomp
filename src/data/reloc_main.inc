@@ -723,7 +723,7 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)&SoundControlFunctions, 0x4 },   /* -> DrawMessageSetB */
     { (void *)&SoundControlFunctions, 0xC },   /* -> DrawMessageSetA */
 };
-const int MainRelocFuncCount = 102;
+const int MainRelocFuncCount = 205;
 
 /* words of this module that point to a function of overlay ovl1: patched when that overlay is loaded (platform/pc/overlay_host.c) */
 const RelocEntry MainRelocToOvl1Func[] = {

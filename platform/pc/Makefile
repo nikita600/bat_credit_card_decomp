@@ -16,6 +16,9 @@ $(OUT)/src/reimpl/core/main.o: src/reimpl/core/main.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Dmain=GameMain -c $< -o $@
 
+# the software GPU / GTE are the hot spots
+$(OUT)/platform/pc/gpu.o $(OUT)/platform/pc/gte.o: CFLAGS += -O3
+
 $(OUT)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@

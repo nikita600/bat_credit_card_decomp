@@ -2,10 +2,18 @@
  * No game header is included on purpose, see tools/gen_funcs.py. Do not edit by hand. */
 #include "reloc.h"
 
+void RenderPolyHandler(void);
+void RenderPolyHandlerTextured(void);
+void RenderPolyHandler2(void);
+void RenderPolyHandlerUvOffset(void);
+void RenderPolyHandlerColourIndexed(void);
+void RenderPolyHandlerSubdivided(void);
+void RenderPolyHandlerScrolling(void);
 void SubdividePolyA(void);
 void SubdividePolyB(void);
 void SubdividePolyC(void);
 void SubdividePolyD(void);
+void ZeroWord(void);
 void WEIChunkHandler(void);
 void SkeletonChunkHandler(void);
 void NChunkHandler(void);
@@ -83,10 +91,18 @@ void DrawMessageSetA(void);
 void DrawMessageSetB(void);
 
 const FuncReg MainFuncReg[] = {
+    { 0x8002060C, (void *)&RenderPolyHandler },
+    { 0x80020934, (void *)&RenderPolyHandlerTextured },
+    { 0x80020A98, (void *)&RenderPolyHandler2 },
+    { 0x80020AA0, (void *)&RenderPolyHandlerUvOffset },
+    { 0x80020CCC, (void *)&RenderPolyHandlerColourIndexed },
+    { 0x80020D7C, (void *)&RenderPolyHandlerSubdivided },
+    { 0x80020F78, (void *)&RenderPolyHandlerScrolling },
     { 0x800211D8, (void *)&SubdividePolyA },
     { 0x800216AC, (void *)&SubdividePolyB },
     { 0x80021C38, (void *)&SubdividePolyC },
     { 0x80022060, (void *)&SubdividePolyD },
+    { 0x80025AD4, (void *)&ZeroWord },
     { 0x800272C8, (void *)&WEIChunkHandler },
     { 0x8002735C, (void *)&SkeletonChunkHandler },
     { 0x80027404, (void *)&NChunkHandler },
@@ -163,4 +179,4 @@ const FuncReg MainFuncReg[] = {
     { 0x8004B45C, (void *)&DrawMessageSetA },
     { 0x8004B4A4, (void *)&DrawMessageSetB },
 };
-const int MainFuncRegCount = 79;
+const int MainFuncRegCount = 87;

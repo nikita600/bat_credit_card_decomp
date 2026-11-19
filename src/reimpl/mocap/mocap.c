@@ -552,7 +552,12 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     MocapObj *a = (MocapObj *)obj;
     int i;
 
+#ifdef PLATFORM_PC
+    /* no animation yet: the PS1 reads zeros through NULL (condition false), so just carry on */
+    if (obj->anim != NULL && (s32)(obj->animPos >> 8) < obj->anim->length && (a->flags & 0x80)) {
+#else
     if ((s32)(obj->animPos >> 8) < obj->anim->length && (a->flags & 0x80)) {
+#endif
         return 0;
     }
     if ((u16)id == 0xFFFF) {
