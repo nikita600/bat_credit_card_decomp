@@ -6,7 +6,9 @@ const DataInit Ovl4DataInit[] = {
     { (void *)&OneUpFormat, 0x198, sizeof(OneUpFormat), "OneUpFormat" },
     { (void *)&HighScoreFormat, 0x1A0, sizeof(HighScoreFormat), "HighScoreFormat" },
     { (void *)&NostalgiaSourceName, 0x1A8, sizeof(NostalgiaSourceName), "NostalgiaSourceName" },
+#if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */
+    { (void *)&NostalgiaGame, 0x173C, sizeof(NostalgiaGame), "NostalgiaGame" },
+    { (void *)&StatusMessages, 0x1740, sizeof(StatusMessages), "StatusMessages" },
+#endif
 };
 const int Ovl4DataInitCount = (int)(sizeof(Ovl4DataInit) / sizeof(Ovl4DataInit[0]));
-
-/* Left out, they hold addresses and wait for the relocation step: NostalgiaGame, StatusMessages */

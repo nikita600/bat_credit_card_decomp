@@ -154,7 +154,11 @@ const DataInit Ovl1DataInit[] = {
     { (void *)&AnimatedPalette, 0x1B460, sizeof(AnimatedPalette), "AnimatedPalette" },
     { (void *)&PlasmaRoughnessLast, 0x1B660, sizeof(PlasmaRoughnessLast), "PlasmaRoughnessLast" },
     { (void *)&PlasmaRoughnessSource, 0x1B662, sizeof(PlasmaRoughnessSource), "PlasmaRoughnessSource" },
+#if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */
+    { (void *)&OptionConfirmText, 0x98E0, sizeof(OptionConfirmText), "OptionConfirmText" },
+    { (void *)&DeviceOps, 0x9954, sizeof(DeviceOps), "DeviceOps" },
+    { (void *)&CreditsLines, 0x9A74, sizeof(CreditsLines), "CreditsLines" },
+    { (void *)&PendingText, 0xA82C, sizeof(PendingText), "PendingText" },
+#endif
 };
 const int Ovl1DataInitCount = (int)(sizeof(Ovl1DataInit) / sizeof(Ovl1DataInit[0]));
-
-/* Left out, they hold addresses and wait for the relocation step: OptionConfirmText, DeviceOps, CreditsLines, PendingText */

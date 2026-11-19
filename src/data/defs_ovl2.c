@@ -2,6 +2,7 @@
  * (symbols of symbol_addrs_ovl2.txt). Do not edit by hand; no starting values here, see tools/gen_defs.py. */
 #include "game.h"
 #include "data_init.h"
+#include "reloc.h"
 #include "ovl2.h"
 
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
@@ -474,3 +475,5 @@ u32 ParticleActiveCount;   /* 0x800D5438 */
 
 /* where the starting values lie in the user's file (tools/gen_init.py) */
 #include "init_ovl2.inc"
+/* the address words of that data and the registry of the objects (tools/gen_reloc.py) */
+#include "reloc_ovl2.inc"

@@ -4,9 +4,14 @@
 #include "game.h"
 #include "ovl6.h"
 #include "data_init.h"
+#include "reloc.h"
 
 extern const DataInit Ovl6DataInit[];
 extern const int Ovl6DataInitCount;
+extern const AddrReg Ovl6AddrReg[];
+extern const int Ovl6AddrRegCount;
+extern const RelocEntry Ovl6Reloc[];
+extern const int Ovl6RelocCount;
 
 static long sys3(long n, long a, long b, long c)
 {
@@ -49,6 +54,15 @@ int main(int argc, char **argv)
     len = sys3(3, fd, (long)image, sizeof(image));
     n = DataInit_Apply(image, (u32)len, Ovl6DataInit, Ovl6DataInitCount, &skipped);
     out("file bytes "); num(len); out(", loaded "); num(n); out(" of "); num(Ovl6DataInitCount); out(" variables, skipped "); num(skipped); out("\n");
+    {
+        RelocSpace sp = { Ovl6AddrReg, Ovl6AddrRegCount, image, 0x80017000u, (u32)len };
+        int bad = 0;
+        int r = Reloc_Apply(Ovl6Reloc, Ovl6RelocCount, &sp, 1, &bad);
+        out("relocated "); num(r); out(" address words, unresolved "); num(bad); out("\n");
+        out("SaveMessageTexts[0] -> \""); out(SaveMessageTexts[0]); out("\"\n");
+        out("SaveMessageTexts[1] -> \""); out(SaveMessageTexts[1]); out("\"\n");
+        out("SaveMessageTexts[18] -> \""); out(SaveMessageTexts[18]); out("\"\n");
+    }
     out("SaveloadSourceName = \""); out(SaveloadSourceName); out("\"\n");
     out("SaveLabelFormat    = \""); out(SaveLabelFormat); out("\"\n");
     out("CardNameFormat     = \""); out(CardNameFormat); out("\"\n");

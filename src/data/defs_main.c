@@ -2,6 +2,7 @@
  * (symbols of symbol_addrs.txt). Do not edit by hand; no starting values here, see tools/gen_defs.py. */
 #include "game.h"
 #include "data_init.h"
+#include "reloc.h"
 #include "objstate.h"
 #include "sound_types.h"
 #include "reimpl_common.h"
@@ -521,3 +522,5 @@ u8 CurrentLevelNumber[GAP_ELEMS(0x1, u8)];   /* 0x800D28C7 */   /* size ESTIMATE
 
 /* where the starting values lie in the user's file (tools/gen_init.py) */
 #include "init_main.inc"
+/* the address words of that data and the registry of the objects (tools/gen_reloc.py) */
+#include "reloc_main.inc"

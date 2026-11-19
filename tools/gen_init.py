@@ -8,9 +8,9 @@ Output: a table `{ &variable, offset in the file, sizeof(variable), "name" }` fo
 part of the image (strings, tables, constants). bss variables start as zero and need no entry. The table holds the layout only,
 never any game content; the values are read at start-up from the user's own file (platform/pc/data_init.c).
 
-Variables that hold addresses (pointer types, function pointer typedefs) are left out and listed in a comment: a 32-bit PS1
-address is no valid pointer on a 64-bit host, they need the relocation step. u32 variables are copied as they are (they may
-or may not be addresses: the inventory flags them).
+Variables of pointer type (and function pointer typedefs) are copied raw on a 32-bit host only (`__SIZEOF_POINTER__ == 4`): the
+same four bytes as on the PS1, a PS1 address that tools/gen_reloc.py then lists for relocation. On a 64-bit host they are not
+loaded (no valid layout). u32 variables are copied as they are.
 """
 import os, re, sys
 
@@ -40,7 +40,7 @@ def main():
             bss += 1
             continue
         if '*' in t or t.endswith('Fn'):
-            ptrs.append(name)
+            ptrs.append((a, name))
             continue
         rows.append((a, name))
     rows.sort()
@@ -50,15 +50,18 @@ def main():
     out.append('const DataInit %sDataInit[] = {' % mod.capitalize())
     for a, name in rows:
         out.append('    { (void *)&%s, 0x%X, sizeof(%s), "%s" },' % (name, m.offset(a), name, name))
+    if ptrs:
+        ptrs.sort()
+        out.append('#if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */')
+        for a, name in ptrs:
+            out.append('    { (void *)&%s, 0x%X, sizeof(%s), "%s" },' % (name, m.offset(a), name, name))
+        out.append('#endif')
     out.append('};')
     out.append('const int %sDataInitCount = (int)(sizeof(%sDataInit) / sizeof(%sDataInit[0]));' % (mod.capitalize(), mod.capitalize(), mod.capitalize()))
-    if ptrs:
-        out.append('')
-        out.append('/* Left out, they hold addresses and wait for the relocation step: %s */' % ', '.join(ptrs))
     path = 'src/data/init_%s.inc' % mod
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(out) + '\n')
-    print('%s: %d entries, %d pointer variables left out, %d bss' % (path, len(rows), len(ptrs), bss))
+    print('%s: %d entries, %d pointer variables (32-bit hosts only), %d bss' % (path, len(rows), len(ptrs), bss))
 
 
 if __name__ == '__main__':

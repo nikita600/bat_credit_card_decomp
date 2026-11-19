@@ -15,7 +15,9 @@ const DataInit Ovl6DataInit[] = {
     { (void *)&SaveIconImage, 0x1B30, sizeof(SaveIconImage), "SaveIconImage" },
     { (void *)&SaveIconFrame2, 0x1BB0, sizeof(SaveIconFrame2), "SaveIconFrame2" },
     { (void *)&SaveIconPalette, 0x1C30, sizeof(SaveIconPalette), "SaveIconPalette" },
+#if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */
+    { (void *)&SaveSlots, 0x1AE8, sizeof(SaveSlots), "SaveSlots" },
+    { (void *)&SaveMessageTexts, 0x1C50, sizeof(SaveMessageTexts), "SaveMessageTexts" },
+#endif
 };
 const int Ovl6DataInitCount = (int)(sizeof(Ovl6DataInit) / sizeof(Ovl6DataInit[0]));
-
-/* Left out, they hold addresses and wait for the relocation step: SaveSlots, SaveMessageTexts */

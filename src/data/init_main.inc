@@ -326,7 +326,32 @@ const DataInit MainDataInit[] = {
     { (void *)&SlotHeaderSize, 0x5A970, sizeof(SlotHeaderSize), "SlotHeaderSize" },
     { (void *)&ViewBoundsX, 0x5A9D0, sizeof(ViewBoundsX), "ViewBoundsX" },
     { (void *)&ViewBoundsZ, 0x5A9E0, sizeof(ViewBoundsZ), "ViewBoundsZ" },
+#if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */
+    { (void *)&SubdivisionRoutines, 0x10A24, sizeof(SubdivisionRoutines), "SubdivisionRoutines" },
+    { (void *)&MessageFileNames, 0x52EEC, sizeof(MessageFileNames), "MessageFileNames" },
+    { (void *)&SoundControlFunctions, 0x53364, sizeof(SoundControlFunctions), "SoundControlFunctions" },
+    { (void *)&GpAnchor, 0x5A558, sizeof(GpAnchor), "GpAnchor" },
+    { (void *)&ModelIndexLists, 0x5A55C, sizeof(ModelIndexLists), "ModelIndexLists" },
+    { (void *)&LevelDataBase, 0x5A618, sizeof(LevelDataBase), "LevelDataBase" },
+    { (void *)&ModelEntryPool, 0x5A69C, sizeof(ModelEntryPool), "ModelEntryPool" },
+    { (void *)&PrevCdReadyCallback, 0x5A718, sizeof(PrevCdReadyCallback), "PrevCdReadyCallback" },
+    { (void *)&TransitionStartCallback, 0x5A738, sizeof(TransitionStartCallback), "TransitionStartCallback" },
+    { (void *)&MovieWorkBuffer, 0x5A74C, sizeof(MovieWorkBuffer), "MovieWorkBuffer" },
+    { (void *)&CurrentOverlay, 0x5A778, sizeof(CurrentOverlay), "CurrentOverlay" },
+    { (void *)&CdLoadEntry, 0x5A7F0, sizeof(CdLoadEntry), "CdLoadEntry" },
+    { (void *)&LoadMessageFormat, 0x5A7FC, sizeof(LoadMessageFormat), "LoadMessageFormat" },
+    { (void *)&ViewAngleTable, 0x5A818, sizeof(ViewAngleTable), "ViewAngleTable" },
+    { (void *)&MapSelectorObject, 0x5A824, sizeof(MapSelectorObject), "MapSelectorObject" },
+    { (void *)&DisplayedBuffer, 0x5A890, sizeof(DisplayedBuffer), "DisplayedBuffer" },
+    { (void *)&DrawingBuffer, 0x5A8A0, sizeof(DrawingBuffer), "DrawingBuffer" },
+    { (void *)&ChannelConfigs, 0x5A904, sizeof(ChannelConfigs), "ChannelConfigs" },
+    { (void *)&CurrentReverbPreset, 0x5A918, sizeof(CurrentReverbPreset), "CurrentReverbPreset" },
+    { (void *)&PrintCharHook, 0x5A920, sizeof(PrintCharHook), "PrintCharHook" },
+    { (void *)&ConsoleOutputHook, 0x5A92C, sizeof(ConsoleOutputHook), "ConsoleOutputHook" },
+    { (void *)&ConsoleHaltHook, 0x5A930, sizeof(ConsoleHaltHook), "ConsoleHaltHook" },
+    { (void *)&ConsolePauseHook, 0x5A934, sizeof(ConsolePauseHook), "ConsolePauseHook" },
+    { (void *)&TextureSlotTable, 0x5A940, sizeof(TextureSlotTable), "TextureSlotTable" },
+    { (void *)&HeapCursor, 0x5A950, sizeof(HeapCursor), "HeapCursor" },
+#endif
 };
 const int MainDataInitCount = (int)(sizeof(MainDataInit) / sizeof(MainDataInit[0]));
-
-/* Left out, they hold addresses and wait for the relocation step: SubdivisionRoutines, MessageFileNames, SoundControlFunctions, GpAnchor, ModelIndexLists, LevelDataBase, ModelEntryPool, PrevCdReadyCallback, TransitionStartCallback, MovieWorkBuffer, CurrentOverlay, CdLoadEntry, LoadMessageFormat, ViewAngleTable, MapSelectorObject, DisplayedBuffer, DrawingBuffer, ChannelConfigs, CurrentReverbPreset, PrintCharHook, ConsoleOutputHook, ConsoleHaltHook, ConsolePauseHook, TextureSlotTable, HeapCursor */

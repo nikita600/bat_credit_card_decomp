@@ -48,7 +48,9 @@ const DataInit Ovl5DataInit[] = {
     { (void *)&PadSlot1State, 0x598E, sizeof(PadSlot1State), "PadSlot1State" },
     { (void *)&RecordImageTable, 0x5990, sizeof(RecordImageTable), "RecordImageTable" },
     { (void *)&FlatQuadColour, 0x5998, sizeof(FlatQuadColour), "FlatQuadColour" },
+#if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */
+    { (void *)&ViewerDriverTable, 0x544C, sizeof(ViewerDriverTable), "ViewerDriverTable" },
+    { (void *)&BatcompEntries, 0x58A4, sizeof(BatcompEntries), "BatcompEntries" },
+#endif
 };
 const int Ovl5DataInitCount = (int)(sizeof(Ovl5DataInit) / sizeof(Ovl5DataInit[0]));
-
-/* Left out, they hold addresses and wait for the relocation step: ViewerDriverTable, BatcompEntries */
