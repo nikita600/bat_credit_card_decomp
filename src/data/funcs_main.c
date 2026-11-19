@@ -89,6 +89,17 @@ void GetNotePitchRate(void);
 void GetEnvelopeLevelFromRate(void);
 void DrawMessageSetA(void);
 void DrawMessageSetB(void);
+void open(void);
+void read(void);
+void write(void);
+void close(void);
+void format(void);
+void firstfile(void);
+void nextfile(void);
+void erase(void);
+void _card_info(void);
+void _card_load(void);
+void _card_clear(void);
 
 const FuncReg MainFuncReg[] = {
     { 0x8002060C, (void *)&RenderPolyHandler },
@@ -178,5 +189,16 @@ const FuncReg MainFuncReg[] = {
     { 0x80040368, (void *)&GetEnvelopeLevelFromRate },
     { 0x8004B45C, (void *)&DrawMessageSetA },
     { 0x8004B4A4, (void *)&DrawMessageSetB },
+    { 0x800540D0, (void *)&open },
+    { 0x800540E0, (void *)&read },
+    { 0x800540F0, (void *)&write },
+    { 0x80054100, (void *)&close },
+    { 0x80054110, (void *)&format },
+    { 0x80054120, (void *)&firstfile },
+    { 0x80054130, (void *)&nextfile },
+    { 0x80054140, (void *)&erase },
+    { 0x80061688, (void *)&_card_info },
+    { 0x80061698, (void *)&_card_load },
+    { 0x800616A8, (void *)&_card_clear },
 };
-const int MainFuncRegCount = 87;
+const int MainFuncRegCount = 98;

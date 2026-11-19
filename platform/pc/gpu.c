@@ -101,6 +101,21 @@ void Gpu_Present(void)
         const char *d = getenv("BATMAN_DUMP"), *q = getenv("BATMAN_QUIT");
 
         frame++;
+        {   /* BATMAN_CAMLOG=N: every N presented frames print the current camera block (position, target actor position, mode, override, flags) */
+            extern int *CurrentCameraBlock;
+            extern int *CameraObjects[];
+            extern int *SecondCameraObject;
+            const char *cl = getenv("BATMAN_CAMLOG");
+            int *c = CurrentCameraBlock, *t;
+
+            if (cl != NULL && c != NULL && frame % atoi(cl) == 0) {
+                t = (int *)c[0x34 / 4];
+                fprintf(stderr, "[cam] f%d cur=%s pos=%d,%d,%d tgt=%s tpos=%d,%d,%d mode=%X ovr=%X flags=%X goal=%d,%d,%d\n", frame,
+                        c == CameraObjects[0] ? "main" : c == SecondCameraObject ? "second" : "?", c[0], c[1], c[2],
+                        t == NULL ? "none" : "act", t ? t[0] : 0, t ? t[1] : 0, t ? t[2] : 0, ((unsigned short *)c)[0x86 / 2],
+                        ((unsigned short *)c)[0x88 / 2], c[0x60 / 4], c[0x44 / 4], c[0x48 / 4], c[0x4C / 4]);
+            }
+        }
         if (getenv("BATMAN_TRACE") != NULL && frame % 60 == 0) fprintf(stderr, "[gpu] present %d\n", frame);
         if (d != NULL && frame == atoi(d)) {
             int i, nz = 0;

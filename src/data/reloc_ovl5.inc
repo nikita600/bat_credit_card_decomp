@@ -73,6 +73,76 @@ const int Ovl5RelocCount = 9;
 
 /* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
 const RelocEntry Ovl5RelocFunc[] = {
-    { (void *)0, 0 },
+    { (void *)&BatcompIffHandlersA, 0x4 },   /* -> StoreSubPictureSlot */
+    { (void *)&BatcompIffHandlersB, 0x4 },   /* -> StorePictureSlot */
+    { (void *)&BatcompIffHandlersB, 0x14 },   /* -> OpenMenu */
+    { (void *)&BatcompIffHandlersB, 0x1C },   /* -> SelectPreviousListEntry */
+    { (void *)&BatcompIffHandlersB, 0x24 },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0x3C },   /* -> SelectPreviousListEntry */
+    { (void *)&BatcompIffHandlersB, 0x44 },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0x54 },   /* -> SelectPreviousListEntry */
+    { (void *)&BatcompIffHandlersB, 0x5C },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0x6C },   /* -> SelectPreviousListEntry */
+    { (void *)&BatcompIffHandlersB, 0x74 },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0x7C },   /* -> PollControllersForMenu */
+    { (void *)&BatcompIffHandlersB, 0x8C },   /* -> SelectPreviousListEntry */
+    { (void *)&BatcompIffHandlersB, 0x94 },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0x9C },   /* -> StartMinigame */
+    { (void *)&BatcompIffHandlersB, 0xAC },   /* -> SelectPreviousListEntry */
+    { (void *)&BatcompIffHandlersB, 0xB4 },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0xBC },   /* -> ApplyPendingSpawnKind */
+    { (void *)&ViewerDefaultBuffer, 0x10 },   /* -> DrawCommandButton */
+    { (void *)&ViewerDefaultBuffer, 0x2C },   /* -> DrawCommandButton */
+    { (void *)&ViewerDefaultBuffer, 0x48 },   /* -> DrawCommandButton */
+    { (void *)&ViewerDefaultBuffer, 0x64 },   /* -> DrawCommandButton */
+    { (void *)&ViewerDefaultBuffer, 0x80 },   /* -> DrawCommandButton */
+    { (void *)&BcMenuChoice, 0xC },   /* -> ConfirmPageHandler */
+    { (void *)&BcMenuChoice, 0x28 },   /* -> ConfirmItemChosen */
+    { (void *)&BcMenuChoice, 0x30 },   /* -> SelectPreviousListEntry */
+    { (void *)&BcMenuChoice, 0x38 },   /* -> SelectNextListEntry */
+    { (void *)&BcMenuChoice, 0x40 },   /* -> OpenControllerMenu */
+    { (void *)&BcMenuChoice, 0x5C },   /* -> DrawCaptionButton */
+    { (void *)&BcMenuChoice, 0x78 },   /* -> DrawCaptionButton */
+    { (void *)&BcMenuChoice, 0x94 },   /* -> DrawCaptionButton */
+    { (void *)&BcMenuResult, 0xC },   /* -> ConfirmPageHandler */
+    { (void *)&BcMenuResult, 0x28 },   /* -> MoveCursorBack */
+    { (void *)&BcMenuResult, 0x30 },   /* -> MoveCursorForward */
+    { (void *)&BcMenuResult, 0x38 },   /* -> ClearSlotFlag */
+    { (void *)&BcMenuMain, 0x28 },   /* -> CallMinigameExit */
+    { (void *)&BcMenuAlt, 0xC },   /* -> CallMinigameUpdate */
+    { (void *)&BcMenuAlt, 0x28 },   /* -> CloseMenuAndResetMessage */
+    { (void *)&BcMenuAlt, 0x30 },   /* -> BackButtonHandler */
+    { (void *)&BcMenuAlt, 0x38 },   /* -> RightButtonHandler */
+    { (void *)&BcMenuAlt, 0x40 },   /* -> UpButtonHandler */
+    { (void *)&BcMenuAlt, 0x48 },   /* -> DownButtonHandler */
+    { (void *)&BcMenuAlt, 0x50 },   /* -> RecordTouchTest */
+    { (void *)&BcMenuAlt, 0x58 },   /* -> RecordButtonHandler */
+    { (void *)&BcMenuAlt, 0x60 },   /* -> ScrollMessageUp */
+    { (void *)&BcMenuAlt, 0x68 },   /* -> ScrollMessageUp */
+    { (void *)&BcMenuAlt, 0x70 },   /* -> ScrollMessageDown */
+    { (void *)&BcMenuAlt, 0x78 },   /* -> ScrollMessageDown */
+    { (void *)&BcMenuAlt, 0x94 },   /* -> DrawListItem */
+    { (void *)&EntryListMain, 0x4 },   /* -> CloseMenuAndResetMessage */
+    { (void *)&EntryListMain, 0xC },   /* -> EnterViewerPage */
+    { (void *)&EntryListMain, 0x14 },   /* -> EnterStripPage */
+    { (void *)&EntryListMain, 0x1C },   /* -> PageUp */
+    { (void *)&EntryListMain, 0x24 },   /* -> PageDown */
+    { (void *)&EntryListSub, 0x4 },   /* -> LeaveViewerPage */
+    { (void *)&EntryListSub, 0xC },   /* -> TiltViewDownStep */
+    { (void *)&EntryListSub, 0x14 },   /* -> TiltViewUpStep */
+    { (void *)&EntryListSub, 0x1C },   /* -> OpenRecord */
+    { (void *)&EntryListSub, 0x24 },   /* -> SpinViewRightStep */
+    { (void *)&EntryListSub, 0x2C },   /* -> SpinViewLeftStep */
+    { (void *)&EntryListSub, 0x34 },   /* -> RecordButtonHandler */
+    { (void *)&EntryListSub, 0x3C },   /* -> ScrollMessageUp */
+    { (void *)&EntryListSub, 0x44 },   /* -> ScrollMessageUp */
+    { (void *)&EntryListSub, 0x4C },   /* -> ScrollMessageDown */
+    { (void *)&EntryListSub, 0x54 },   /* -> ScrollMessageDown */
+    { (void *)&EntryListAlt, 0x4 },   /* -> LeaveViewerPage */
+    { (void *)&EntryListAlt, 0xC },   /* -> EnterViewerPage */
+    { (void *)&EntryListAlt, 0x14 },   /* -> ToggleSelectedRecord */
+    { (void *)&EntryListAlt, 0x1C },   /* -> ApplyStripChoice */
+    { (void *)&EntryListAlt, 0x24 },   /* -> PageUp */
+    { (void *)&EntryListAlt, 0x2C },   /* -> PageDown */
 };
-const int Ovl5RelocFuncCount = 0;
+const int Ovl5RelocFuncCount = 71;

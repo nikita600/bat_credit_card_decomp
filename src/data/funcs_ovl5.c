@@ -2,8 +2,87 @@
  * No game header is included on purpose, see tools/gen_funcs.py. Do not edit by hand. */
 #include "reloc.h"
 
+void ScrollMessageUp(void);
+void ScrollMessageDown(void);
+void CloseMenuAndResetMessage(void);
+void OpenMenu(void);
+void OpenRecord(void);
+void SpinViewRightStep(void);
+void SpinViewLeftStep(void);
+void TiltViewUpStep(void);
+void TiltViewDownStep(void);
+void RecordButtonHandler(void);
+void RecordTouchTest(void);
+void ApplyStripChoice(void);
+void PageDown(void);
+void PageUp(void);
+void LeaveViewerPage(void);
+void EnterViewerPage(void);
+void EnterStripPage(void);
+void BackButtonHandler(void);
+void RightButtonHandler(void);
+void DownButtonHandler(void);
+void UpButtonHandler(void);
+void DrawCommandButton(void);
+void DrawCaptionButton(void);
+void ToggleSelectedRecord(void);
+void StorePictureSlot(void);
+void DrawListItem(void);
+void StoreSubPictureSlot(void);
+void ApplyPendingSpawnKind(void);
+void StartMinigame(void);
+void CallMinigameUpdate(void);
+void CallMinigameExit(void);
+void ClearSlotFlag(void);
+void ConfirmPageHandler(void);
+void ConfirmItemChosen(void);
+void PollControllersForMenu(void);
+void OpenControllerMenu(void);
+void MoveCursorBack(void);
+void MoveCursorForward(void);
+void SelectPreviousListEntry(void);
+void SelectNextListEntry(void);
 
 const FuncReg Ovl5FuncReg[] = {
-    { 0, (void *)0 },
+    { 0x800107E4, (void *)&ScrollMessageUp },
+    { 0x8001086C, (void *)&ScrollMessageDown },
+    { 0x8001133C, (void *)&CloseMenuAndResetMessage },
+    { 0x80011364, (void *)&OpenMenu },
+    { 0x80011410, (void *)&OpenRecord },
+    { 0x8001152C, (void *)&SpinViewRightStep },
+    { 0x80011568, (void *)&SpinViewLeftStep },
+    { 0x800115A4, (void *)&TiltViewUpStep },
+    { 0x800115DC, (void *)&TiltViewDownStep },
+    { 0x80011E14, (void *)&RecordButtonHandler },
+    { 0x80011EB8, (void *)&RecordTouchTest },
+    { 0x80011FFC, (void *)&ApplyStripChoice },
+    { 0x8001209C, (void *)&PageDown },
+    { 0x800120E8, (void *)&PageUp },
+    { 0x8001212C, (void *)&LeaveViewerPage },
+    { 0x800121C4, (void *)&EnterViewerPage },
+    { 0x80012288, (void *)&EnterStripPage },
+    { 0x80012300, (void *)&BackButtonHandler },
+    { 0x800123B4, (void *)&RightButtonHandler },
+    { 0x80012474, (void *)&DownButtonHandler },
+    { 0x80012534, (void *)&UpButtonHandler },
+    { 0x80012874, (void *)&DrawCommandButton },
+    { 0x800128B0, (void *)&DrawCaptionButton },
+    { 0x800129E0, (void *)&ToggleSelectedRecord },
+    { 0x80012A94, (void *)&StorePictureSlot },
+    { 0x80013F1C, (void *)&DrawListItem },
+    { 0x800140CC, (void *)&StoreSubPictureSlot },
+    { 0x800149DC, (void *)&ApplyPendingSpawnKind },
+    { 0x80014A18, (void *)&StartMinigame },
+    { 0x80014AAC, (void *)&CallMinigameUpdate },
+    { 0x80014AEC, (void *)&CallMinigameExit },
+    { 0x80014C4C, (void *)&ClearSlotFlag },
+    { 0x80014CE8, (void *)&ConfirmPageHandler },
+    { 0x80014FBC, (void *)&ConfirmItemChosen },
+    { 0x80015250, (void *)&PollControllersForMenu },
+    { 0x80015348, (void *)&OpenControllerMenu },
+    { 0x8003E838, (void *)&MoveCursorBack },
+    { 0x8003E890, (void *)&MoveCursorForward },
+    { 0x8003E994, (void *)&SelectPreviousListEntry },
+    { 0x8003EA20, (void *)&SelectNextListEntry },
 };
-const int Ovl5FuncRegCount = 0;
+const int Ovl5FuncRegCount = 40;

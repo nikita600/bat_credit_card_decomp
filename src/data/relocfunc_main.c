@@ -16,6 +16,17 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)0x80061BE0, 0 },
     { (void *)0x80061BE8, 0 },
     { (void *)0x80061BF0, 0 },
+    { (void *)0x80061C1C, 0 },
+    { (void *)0x80061C20, 0 },
+    { (void *)0x80061C24, 0 },
+    { (void *)0x80061C28, 0 },
+    { (void *)0x80061C2C, 0 },
+    { (void *)0x80061C30, 0 },
+    { (void *)0x80061C34, 0 },
+    { (void *)0x80061C38, 0 },
+    { (void *)0x80061C3C, 0 },
+    { (void *)0x80061C40, 0 },
+    { (void *)0x80061C44, 0 },
     { (void *)0x80062748, 0 },
     { (void *)0x80062750, 0 },
     { (void *)0x80062770, 0 },
@@ -209,7 +220,7 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)0x80022A58, 0 },
     { (void *)0x80022A68, 0 },
 };
-const int MainRelocFuncCount = 205;
+const int MainRelocFuncCount = 216;
 
 const RelocEntry MainRelocToOvl1Func[] = {
     { (void *)0x80062710, 0 },

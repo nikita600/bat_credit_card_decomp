@@ -633,6 +633,17 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)&LevelIffHandlers, 0x4 },   /* -> SkeletonChunkHandler */
     { (void *)&LevelIffHandlers, 0xC },   /* -> WEIChunkHandler */
     { (void *)&LevelIffHandlers, 0x14 },   /* -> NChunkHandler */
+    { (void *)&ViewMatrix, 0x20 },   /* -> _card_info */
+    { (void *)&ViewMatrix, 0x24 },   /* -> _card_clear */
+    { (void *)&ViewMatrix, 0x28 },   /* -> _card_load */
+    { (void *)&ViewMatrix, 0x2C },   /* -> firstfile */
+    { (void *)&ViewMatrix, 0x30 },   /* -> nextfile */
+    { (void *)&ViewMatrix, 0x34 },   /* -> erase */
+    { (void *)&ViewMatrix, 0x38 },   /* -> format */
+    { (void *)&ViewMatrix, 0x3C },   /* -> open */
+    { (void *)&ViewMatrix, 0x40 },   /* -> close */
+    { (void *)&ViewMatrix, 0x44 },   /* -> write */
+    { (void *)&ViewMatrix, 0x48 },   /* -> read */
     { (void *)&OverlayDescriptors, 0x40 },   /* -> StoreSecondWordChunkHandler */
     { (void *)&OverlayDescriptors, 0x48 },   /* -> StoreFirstWordChunkHandler */
     { (void *)&LevelDataChunkHandlers, 0x4 },   /* -> LevelDataChunkHandler */
@@ -723,7 +734,7 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)&SoundControlFunctions, 0x4 },   /* -> DrawMessageSetB */
     { (void *)&SoundControlFunctions, 0xC },   /* -> DrawMessageSetA */
 };
-const int MainRelocFuncCount = 205;
+const int MainRelocFuncCount = 216;
 
 /* words of this module that point to a function of overlay ovl1: patched when that overlay is loaded (platform/pc/overlay_host.c) */
 const RelocEntry MainRelocToOvl1Func[] = {

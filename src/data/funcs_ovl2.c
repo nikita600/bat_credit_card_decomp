@@ -14,6 +14,11 @@ void HandleCopyPositionMessage(void);
 void HandleRecordConditionMessage(void);
 void HandleHitActorMessage(void);
 void HandleRollActorMessage(void);
+void MoveCursorBack(void);
+void MoveCursorForward(void);
+void SelectPreviousListEntry(void);
+void SelectNextListEntry(void);
+void PopMenu(void);
 void HandleSoundRequest(void);
 void StartXaMusicCommand(void);
 void SaveFrameState(void);
@@ -76,6 +81,32 @@ void ScriptPlayerGrab(void);
 void ScriptCheckPlayerCell(void);
 void StartPlayerCombo(void);
 void ScriptCheckTileByte(void);
+void DrawSelectedEntryText(void);
+void DrawSelectedEntryValueText(void);
+void ResetPaneSelection(void);
+void DrawGadgetSelectionScreen(void);
+void StepPaneKeyRepeat(void);
+void ClearPaneKeyRepeat(void);
+void UpdatePaneWithText1(void);
+void UpdatePaneWithText0(void);
+void ScrollPanePrevious(void);
+void ScrollPaneNext(void);
+void SelectGadgetItem(void);
+void ToggleGadgetSelection(void);
+void StartGadgetPanelSlideOut(void);
+void StartOtherPanelSlide(void);
+void StartSecondListSlide(void);
+void StartFirstListSlide(void);
+void StartThirdMenuSlide(void);
+void DrawGadgetInfoWindow(void);
+void DrawHudItemName(void);
+void DrawHudSliderRow(void);
+void ActivateMainPauseMenu(void);
+void ActivateSoundSubMenu(void);
+void DrawSoundOptionHelp(void);
+void PauseMenuAction(void);
+void SliderStepUp(void);
+void SliderStepDown(void);
 void ScriptIllegalOpcode(void);
 void ScriptDebugMarker(void);
 void ScriptPressKey(void);
@@ -151,7 +182,114 @@ void ScriptWaitPickupTest(void);
 void ScriptBranchPickupTest(void);
 void ScriptGivePickup(void);
 void ScriptSetGameFlag(void);
+void ParticleGreyPuff(void);
+void ParticleBrightSpark(void);
+void ParticleFlash(void);
+void ParticleShrinkingSmoke(void);
+void ParticleGlow(void);
+void ParticleRingFlash1(void);
+void ParticleRingFlash2(void);
+void ParticleRingFlash3(void);
+void ParticleRingFlash4(void);
+void ParticleSparkle(void);
+void ParticleBurstFlash(void);
+void ParticleSparkleDrift(void);
+void ParticleSparkleShortLife(void);
+void ParticleSparkleLarge(void);
+void ParticleSparkleSmall(void);
+void ParticleShrinkingSparkle(void);
+void ParticleFallingEmber(void);
+void ParticleLargeFallingEmber(void);
+void ParticleAnimatedSprite(void);
+void ParticleInitOnly(void);
+void ParticleSpinningSprite(void);
+void ThrownProjectileState(void);
+void HomingMissileState(void);
+void SimpleProjectileState(void);
+void SparkBurstState(void);
+void PlayerChargeAuraState(void);
+void SeekingProjectileState(void);
+void LightningState(void);
+void ShortLivedProjectileState(void);
+void TimedExplosionState(void);
+void SparkRingState(void);
+void SpiralSparkEmitterState(void);
+void DrainBeamState(void);
+void GuidedProjectileState(void);
+void BouncingThrownObjectState(void);
+void BouncingThrownObjectState2(void);
+void HeldBeamWeaponState(void);
+void PlaceCursorOnPlayer(void);
+void PlaceCursorOnScene(void);
+void ApplyCursorEntry(void);
+void OpenCursorMenu(void);
+void MoveCursorLeft(void);
+void MoveCursorRight(void);
+void MoveCursorUp(void);
+void MoveCursorDown(void);
 void DrawInfoCoordinateLines(void);
+void FindMapEntryUnderCursor(void);
+void EnemyTurnState(void);
+void EnemyTurnAnim5State(void);
+void EnemyTurnAnim6State(void);
+void WanderState(void);
+void EnemyAnim4State(void);
+void WalkPathSide0Mode0State(void);
+void WalkPathSide1Mode0State(void);
+void WalkPathSide2Mode0State(void);
+void WalkPathSide3Mode0State(void);
+void WalkPathSide0Mode1State(void);
+void WalkPathSide1Mode1State(void);
+void WalkPathSide2Mode1State(void);
+void WalkPathSide3Mode1State(void);
+void AttackOnSightState(void);
+void AttackAnim07State(void);
+void AttackAnim08State(void);
+void AttackAnim09State(void);
+void AttackAnim0AState(void);
+void AttackAnim0BState(void);
+void AttackAnim0CState(void);
+void AttackAnim0DState(void);
+void AttackAnim0EState(void);
+void AttackAnim0FState(void);
+void AttackAnim10State(void);
+void AttackAnim11State(void);
+void AttackAnim12State(void);
+void AttackAnim13State(void);
+void AttackAnim14State(void);
+void AttackAnim15State(void);
+void AttackAnim16State(void);
+void EnemyGetHitState(void);
+void EnemyTurnStateThunk(void);
+void EnemyStunnedState(void);
+void EnemyHitReactionState(void);
+void PlayAnim1EState(void);
+void PlayAnim1FState(void);
+void PlayAnim20State(void);
+void PlayAnim21State(void);
+void PlayAnim22State(void);
+void PlayAnim6State(void);
+void EnemyAnim15CState(void);
+void NextStateFromHalfword68(void);
+void FaceThePlayerState(void);
+void RandomAnimState(void);
+void NextStateKeepWord88(void);
+void EnemyAnim1FState(void);
+void EnemyGetHitStateVariant(void);
+void TurnThenAnim45State(void);
+void TurnThenAnim46State(void);
+void TurnThenStoredAnimState(void);
+void PlayAnim154OnceStateA(void);
+void PlayAnim154OnceStateB(void);
+void PlayAnim154OnceStateC(void);
+void PlayAnim154OnceStateD(void);
+void WalkToPlayerAnim0State(void);
+void WalkToPlayerAnim1State(void);
+void TurnThenAnim2State(void);
+void StalkPlayerState(void);
+void PlayAnim134OnceState(void);
+void PlayAnim104Or7CState(void);
+void PlayAnim105Or7DState(void);
 void ScriptEnemyActivityAdd(void);
 void ScriptEnemyActivitySub(void);
 void ScriptEnemyActivitySet(void);
@@ -160,6 +298,27 @@ void ScriptWaitEnemyTest(void);
 void ScriptBranchEnemyTest(void);
 void ScriptRemoveAllEnemies(void);
 void MapParticleEmitterState(void);
+void ParticleFirePuff(void);
+void ParticleSmokePuff(void);
+void ParticleQuickPuff(void);
+void ParticleRisingDust(void);
+void ParticleExpandingRingTex13(void);
+void ParticleExpandingRingTex15(void);
+void ParticleExpandingRingTex14(void);
+void ParticleExpandingRingTex18(void);
+void ParticleFlicker(void);
+void ParticleFallingSpark(void);
+void ParticleSmokeRing(void);
+void ParticleTumblingDebris(void);
+void ParticleRingFlashTex13(void);
+void ParticleBigRingFlashA(void);
+void ParticleBigRingFlashB(void);
+void ParticleBigRingFlashC(void);
+void ParticleBigRingFlashTex43(void);
+void ParticleEmber(void);
+void ParticleGlowingEmber(void);
+void ParticleSpinningChip(void);
+void ParticleHotEmber(void);
 
 const FuncReg Ovl2FuncReg[] = {
     { 0x800293C0, (void *)&GetActorsActiveMode },
@@ -174,6 +333,11 @@ const FuncReg Ovl2FuncReg[] = {
     { 0x800393B4, (void *)&HandleRecordConditionMessage },
     { 0x800394E0, (void *)&HandleHitActorMessage },
     { 0x800395A0, (void *)&HandleRollActorMessage },
+    { 0x8003E838, (void *)&MoveCursorBack },
+    { 0x8003E890, (void *)&MoveCursorForward },
+    { 0x8003E994, (void *)&SelectPreviousListEntry },
+    { 0x8003EA20, (void *)&SelectNextListEntry },
+    { 0x8003EBCC, (void *)&PopMenu },
     { 0x80041C1C, (void *)&HandleSoundRequest },
     { 0x80042EAC, (void *)&StartXaMusicCommand },
     { 0x8008FEA4, (void *)&SaveFrameState },
@@ -236,6 +400,32 @@ const FuncReg Ovl2FuncReg[] = {
     { 0x8009A1A8, (void *)&ScriptCheckPlayerCell },
     { 0x8009A210, (void *)&StartPlayerCombo },
     { 0x8009A31C, (void *)&ScriptCheckTileByte },
+    { 0x8009EA08, (void *)&DrawSelectedEntryText },
+    { 0x8009EAB4, (void *)&DrawSelectedEntryValueText },
+    { 0x8009EE1C, (void *)&ResetPaneSelection },
+    { 0x8009F03C, (void *)&DrawGadgetSelectionScreen },
+    { 0x8009F348, (void *)&StepPaneKeyRepeat },
+    { 0x8009F3CC, (void *)&ClearPaneKeyRepeat },
+    { 0x8009F548, (void *)&UpdatePaneWithText1 },
+    { 0x8009F580, (void *)&UpdatePaneWithText0 },
+    { 0x8009F5B8, (void *)&ScrollPanePrevious },
+    { 0x8009F5E4, (void *)&ScrollPaneNext },
+    { 0x8009F610, (void *)&SelectGadgetItem },
+    { 0x8009F6A8, (void *)&ToggleGadgetSelection },
+    { 0x8009F768, (void *)&StartGadgetPanelSlideOut },
+    { 0x8009F834, (void *)&StartOtherPanelSlide },
+    { 0x8009F884, (void *)&StartSecondListSlide },
+    { 0x8009F8D4, (void *)&StartFirstListSlide },
+    { 0x8009F924, (void *)&StartThirdMenuSlide },
+    { 0x8009FEC8, (void *)&DrawGadgetInfoWindow },
+    { 0x800A046C, (void *)&DrawHudItemName },
+    { 0x800A05B8, (void *)&DrawHudSliderRow },
+    { 0x800A07AC, (void *)&ActivateMainPauseMenu },
+    { 0x800A07D4, (void *)&ActivateSoundSubMenu },
+    { 0x800A0814, (void *)&DrawSoundOptionHelp },
+    { 0x800A08CC, (void *)&PauseMenuAction },
+    { 0x800A0BA0, (void *)&SliderStepUp },
+    { 0x800A0BC0, (void *)&SliderStepDown },
     { 0x800A0C5C, (void *)&ScriptIllegalOpcode },
     { 0x800A0C64, (void *)&ScriptDebugMarker },
     { 0x800A0C6C, (void *)&ScriptPressKey },
@@ -311,7 +501,114 @@ const FuncReg Ovl2FuncReg[] = {
     { 0x800B82F4, (void *)&ScriptBranchPickupTest },
     { 0x800B8388, (void *)&ScriptGivePickup },
     { 0x800B83F4, (void *)&ScriptSetGameFlag },
+    { 0x800B88B8, (void *)&ParticleGreyPuff },
+    { 0x800B89B8, (void *)&ParticleBrightSpark },
+    { 0x800B8AD0, (void *)&ParticleFlash },
+    { 0x800B8B6C, (void *)&ParticleShrinkingSmoke },
+    { 0x800B8C64, (void *)&ParticleGlow },
+    { 0x800B8F50, (void *)&ParticleRingFlash1 },
+    { 0x800B8FD0, (void *)&ParticleRingFlash2 },
+    { 0x800B905C, (void *)&ParticleRingFlash3 },
+    { 0x800B90EC, (void *)&ParticleRingFlash4 },
+    { 0x800B91D0, (void *)&ParticleSparkle },
+    { 0x800B933C, (void *)&ParticleBurstFlash },
+    { 0x800B93C8, (void *)&ParticleSparkleDrift },
+    { 0x800B9518, (void *)&ParticleSparkleShortLife },
+    { 0x800B957C, (void *)&ParticleSparkleLarge },
+    { 0x800B95E0, (void *)&ParticleSparkleSmall },
+    { 0x800B9644, (void *)&ParticleShrinkingSparkle },
+    { 0x800B9898, (void *)&ParticleFallingEmber },
+    { 0x800B99D0, (void *)&ParticleLargeFallingEmber },
+    { 0x800B9B68, (void *)&ParticleAnimatedSprite },
+    { 0x800B9C3C, (void *)&ParticleInitOnly },
+    { 0x800B9C60, (void *)&ParticleSpinningSprite },
+    { 0x800B9DFC, (void *)&ThrownProjectileState },
+    { 0x800BA50C, (void *)&HomingMissileState },
+    { 0x800BAA8C, (void *)&SimpleProjectileState },
+    { 0x800BAC00, (void *)&SparkBurstState },
+    { 0x800BAE50, (void *)&PlayerChargeAuraState },
+    { 0x800BB1A0, (void *)&SeekingProjectileState },
+    { 0x800BB554, (void *)&LightningState },
+    { 0x800BB9E4, (void *)&ShortLivedProjectileState },
+    { 0x800BBFD0, (void *)&TimedExplosionState },
+    { 0x800BC264, (void *)&SparkRingState },
+    { 0x800BC510, (void *)&SpiralSparkEmitterState },
+    { 0x800BC780, (void *)&DrainBeamState },
+    { 0x800BCC48, (void *)&GuidedProjectileState },
+    { 0x800BD238, (void *)&BouncingThrownObjectState },
+    { 0x800BD624, (void *)&BouncingThrownObjectState2 },
+    { 0x800BD78C, (void *)&HeldBeamWeaponState },
+    { 0x800C0640, (void *)&PlaceCursorOnPlayer },
+    { 0x800C075C, (void *)&PlaceCursorOnScene },
+    { 0x800C0814, (void *)&ApplyCursorEntry },
+    { 0x800C0844, (void *)&OpenCursorMenu },
+    { 0x800C0894, (void *)&MoveCursorLeft },
+    { 0x800C08C0, (void *)&MoveCursorRight },
+    { 0x800C08EC, (void *)&MoveCursorUp },
+    { 0x800C0918, (void *)&MoveCursorDown },
     { 0x800C0944, (void *)&DrawInfoCoordinateLines },
+    { 0x800C0AB8, (void *)&FindMapEntryUnderCursor },
+    { 0x800C3B64, (void *)&EnemyTurnState },
+    { 0x800C3BE0, (void *)&EnemyTurnAnim5State },
+    { 0x800C3C40, (void *)&EnemyTurnAnim6State },
+    { 0x800C3CA0, (void *)&WanderState },
+    { 0x800C3EFC, (void *)&EnemyAnim4State },
+    { 0x800C3F84, (void *)&WalkPathSide0Mode0State },
+    { 0x800C3FAC, (void *)&WalkPathSide1Mode0State },
+    { 0x800C3FD4, (void *)&WalkPathSide2Mode0State },
+    { 0x800C3FFC, (void *)&WalkPathSide3Mode0State },
+    { 0x800C4024, (void *)&WalkPathSide0Mode1State },
+    { 0x800C404C, (void *)&WalkPathSide1Mode1State },
+    { 0x800C4074, (void *)&WalkPathSide2Mode1State },
+    { 0x800C409C, (void *)&WalkPathSide3Mode1State },
+    { 0x800C40C4, (void *)&AttackOnSightState },
+    { 0x800C432C, (void *)&AttackAnim07State },
+    { 0x800C4350, (void *)&AttackAnim08State },
+    { 0x800C4374, (void *)&AttackAnim09State },
+    { 0x800C4398, (void *)&AttackAnim0AState },
+    { 0x800C43BC, (void *)&AttackAnim0BState },
+    { 0x800C43E0, (void *)&AttackAnim0CState },
+    { 0x800C4404, (void *)&AttackAnim0DState },
+    { 0x800C4428, (void *)&AttackAnim0EState },
+    { 0x800C444C, (void *)&AttackAnim0FState },
+    { 0x800C4470, (void *)&AttackAnim10State },
+    { 0x800C4494, (void *)&AttackAnim11State },
+    { 0x800C44B8, (void *)&AttackAnim12State },
+    { 0x800C44DC, (void *)&AttackAnim13State },
+    { 0x800C4500, (void *)&AttackAnim14State },
+    { 0x800C4524, (void *)&AttackAnim15State },
+    { 0x800C4548, (void *)&AttackAnim16State },
+    { 0x800C456C, (void *)&EnemyGetHitState },
+    { 0x800C468C, (void *)&EnemyTurnStateThunk },
+    { 0x800C46B0, (void *)&EnemyStunnedState },
+    { 0x800C47F0, (void *)&EnemyHitReactionState },
+    { 0x800C49C0, (void *)&PlayAnim1EState },
+    { 0x800C49E8, (void *)&PlayAnim1FState },
+    { 0x800C4A10, (void *)&PlayAnim20State },
+    { 0x800C4A38, (void *)&PlayAnim21State },
+    { 0x800C4A60, (void *)&PlayAnim22State },
+    { 0x800C4A90, (void *)&PlayAnim6State },
+    { 0x800C4ADC, (void *)&EnemyAnim15CState },
+    { 0x800C4B20, (void *)&NextStateFromHalfword68 },
+    { 0x800C4B38, (void *)&FaceThePlayerState },
+    { 0x800C4C2C, (void *)&RandomAnimState },
+    { 0x800C4CC0, (void *)&NextStateKeepWord88 },
+    { 0x800C4CEC, (void *)&EnemyAnim1FState },
+    { 0x800C4D40, (void *)&EnemyGetHitStateVariant },
+    { 0x800C4E2C, (void *)&TurnThenAnim45State },
+    { 0x800C4E78, (void *)&TurnThenAnim46State },
+    { 0x800C4EC4, (void *)&TurnThenStoredAnimState },
+    { 0x800C4F18, (void *)&PlayAnim154OnceStateA },
+    { 0x800C4F40, (void *)&PlayAnim154OnceStateB },
+    { 0x800C4F68, (void *)&PlayAnim154OnceStateC },
+    { 0x800C4F90, (void *)&PlayAnim154OnceStateD },
+    { 0x800C4FB8, (void *)&WalkToPlayerAnim0State },
+    { 0x800C4FDC, (void *)&WalkToPlayerAnim1State },
+    { 0x800C50E0, (void *)&TurnThenAnim2State },
+    { 0x800C512C, (void *)&StalkPlayerState },
+    { 0x800C530C, (void *)&PlayAnim134OnceState },
+    { 0x800C5334, (void *)&PlayAnim104Or7CState },
+    { 0x800C5374, (void *)&PlayAnim105Or7DState },
     { 0x800C626C, (void *)&ScriptEnemyActivityAdd },
     { 0x800C6340, (void *)&ScriptEnemyActivitySub },
     { 0x800C63F0, (void *)&ScriptEnemyActivitySet },
@@ -320,5 +617,26 @@ const FuncReg Ovl2FuncReg[] = {
     { 0x800C6688, (void *)&ScriptBranchEnemyTest },
     { 0x800C6714, (void *)&ScriptRemoveAllEnemies },
     { 0x800CB540, (void *)&MapParticleEmitterState },
+    { 0x800CB828, (void *)&ParticleFirePuff },
+    { 0x800CB938, (void *)&ParticleSmokePuff },
+    { 0x800CBA04, (void *)&ParticleQuickPuff },
+    { 0x800CBAB8, (void *)&ParticleRisingDust },
+    { 0x800CBC60, (void *)&ParticleExpandingRingTex13 },
+    { 0x800CBC84, (void *)&ParticleExpandingRingTex15 },
+    { 0x800CBCA8, (void *)&ParticleExpandingRingTex14 },
+    { 0x800CBCCC, (void *)&ParticleExpandingRingTex18 },
+    { 0x800CBCF0, (void *)&ParticleFlicker },
+    { 0x800CBDBC, (void *)&ParticleFallingSpark },
+    { 0x800CBF0C, (void *)&ParticleSmokeRing },
+    { 0x800CC008, (void *)&ParticleTumblingDebris },
+    { 0x800CC158, (void *)&ParticleRingFlashTex13 },
+    { 0x800CC288, (void *)&ParticleBigRingFlashA },
+    { 0x800CC2AC, (void *)&ParticleBigRingFlashB },
+    { 0x800CC2D0, (void *)&ParticleBigRingFlashC },
+    { 0x800CC2F4, (void *)&ParticleBigRingFlashTex43 },
+    { 0x800CC318, (void *)&ParticleEmber },
+    { 0x800CC428, (void *)&ParticleGlowingEmber },
+    { 0x800CC564, (void *)&ParticleSpinningChip },
+    { 0x800CC6A4, (void *)&ParticleHotEmber },
 };
-const int Ovl2FuncRegCount = 158;
+const int Ovl2FuncRegCount = 317;
