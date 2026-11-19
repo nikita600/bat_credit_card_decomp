@@ -801,10 +801,10 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     u8 *cell;
     int v1, y;
 
-    if (!((u16)idx < FLD16(FLD32(FLD32(piece, 0x228), 4), 0x5A))) {
+    if (!((u16)idx < MAP_HEADER((MapObj *)piece)->numPickups)) {
         return NULL;
     }
-    e = (u8 *)FLD32(piece, 0x248) + (u16)idx * 20;
+    e = ((MapObj *)piece)->pickups + (u16)idx * 20;
     if (e[0xA] < 0x80) {
         return NULL;
     }
@@ -866,7 +866,7 @@ void SpawnPiecePickups(u8 *piece)
     s16 i;
 
     UpdateLevelState();
-    i = (s16)FLD16(FLD32(FLD32(piece, 0x228), 4), 0x5A);
+    i = (s16)MAP_HEADER((MapObj *)piece)->numPickups;
     if (i <= 0) {
         return;
     }
@@ -890,16 +890,16 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
     s16 n;
     s16 i;
 
-    if (piece == NULL || FLD32(piece, 0x228) == 0 || FLD32(FLD32(piece, 0x228), 4) == 0) {
+    if (piece == NULL || ((MapObj *)piece)->unit == 0 || ((MapObj *)piece)->unit->base == 0) {
         return 0;
     }
-    n = (s16)FLD16(FLD32(FLD32(piece, 0x228), 4), 0x5A);
+    n = (s16)MAP_HEADER((MapObj *)piece)->numPickups;
     if (n <= 0) {
         return 0;
     }
     i = n - 1;
     for (;;) {
-        u8 *e = (u8 *)FLD32(piece, 0x248) + i * 20;
+        u8 *e = ((MapObj *)piece)->pickups + i * 20;
 
         if (e[9] == 2) {
             Fsm *slot;
@@ -928,7 +928,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
 /* Tests whether idx is a valid index of the pickup table of the object's map piece (idx below the entry count). */
 u32 IsValidPickupIndex(void *unused, u8 *obj, u32 idx, const void *name)
 {
-    return (u16)idx < FLD16(FLD32(FLD32(FLD32(obj, 0x10), 0x228), 4), 0x5A);
+    return (u16)idx < MAP_HEADER((MapObj *)FLD32(obj, 0x10))->numPickups;
 }
 
 // 0x800B7E40
@@ -944,7 +944,7 @@ int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F330) == 0) {
         return 3;
     }
-    e = (u8 *)FLD32(piece, 0x248) + cmd[1] * 20;
+    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
     old = e[0xA];
     e[0xA] = old + cmd[2];
     slot = FLD32(e, 0);
@@ -975,7 +975,7 @@ int ScriptPickupActivitySub(const u8 *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F33C) == 0) {
         return 3;
     }
-    e = (u8 *)FLD32(piece, 0x248) + cmd[1] * 20;
+    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
     old = e[0xA];
     slot = FLD32(e, 0);
     e[0xA] = old - cmd[2];
@@ -1005,7 +1005,7 @@ int ScriptPickupActivitySet(const u8 *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F348) == 0) {
         return 3;
     }
-    e = (u8 *)FLD32(piece, 0x248) + cmd[1] * 20;
+    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
     old = e[0xA];
     e[0xA] = cmd[2];
     slot = FLD32(e, 0);
@@ -1037,7 +1037,7 @@ int ScriptMovePickupNearby(const u8 *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F354) == 0) {
         return 3;
     }
-    slot = FLD32((u8 *)FLD32(piece, 0x248) + cmd[1] * 20, 0);
+    slot = FLD32(((MapObj *)piece)->pickups + cmd[1] * 20, 0);
     if (slot == 0) {
         return 3;
     }
@@ -1083,7 +1083,7 @@ int ScriptWaitPickupTest(const u8 *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F378) == 0) {
         return 3;
     }
-    e = (u8 *)FLD32(piece, 0x248) + cmd[1] * 20;
+    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
     if ((u16)TestPickupEntry(cmd[2], FLD32(e, 0), e) == 0) {
         return 1;
     }
@@ -1101,7 +1101,7 @@ int ScriptBranchPickupTest(const u8 *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F384) == 0) {
         return 3;
     }
-    e = (u8 *)FLD32(piece, 0x248) + cmd[1] * 20;
+    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
     if ((u16)TestPickupEntry(cmd[2], FLD32(e, 0), e) == 0) {
         return 3;
     }

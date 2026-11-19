@@ -949,6 +949,17 @@ typedef struct MapCtx {
 } MapCtx;
 extern MapCtx MapContexts[];      /* [6] */
 
+/* Header of a map block (MapUnit.base); only the fields used so far. The counts belong to the tables that
+ * ParseMapHeader copies into the MapObj: 0x5A -> MapObj.pickups (20 byte entries), 0x5C -> MapObj.actors (28 byte
+ * records), 0x60 -> MapObj.plats (20 byte entries). */
+typedef struct MapHeader {
+    u8 pad00[0x5A];
+    u16 numPickups;              /* 0x5A */
+    u16 numActors;               /* 0x5C */
+    u16 f5E;                     /* 0x5E */
+    u16 numPlats;                /* 0x60 */
+} MapHeader;
+
 /* One loaded map block ("unit", 0x4C bytes, five of them at MapUnits). RayObj.params of an object points to
  * the unit the object shows. */
 typedef struct MapUnit {
@@ -989,9 +1000,13 @@ typedef struct MapObj {
     u8 pad238[4];
     s16 *vertices;               /* 0x23C: (x, y) pairs */
     s16 *heights;                /* 0x240: z values */
-    u8 pad244[0x250 - 0x244];
-    struct PlatEnt *plats;       /* 0x250: table of 20 byte platform entries (count: PLAT_COUNT) */
-    u8 pad254[0x66C - 0x254];
+    u8 *f244;                    /* 0x244: block pointer (header word 0x18) */
+    u8 *pickups;                 /* 0x248: 20 byte pickup entries (count: MapHeader.numPickups) */
+    u8 *actors;                  /* 0x24C: 28 byte actor records (count: MapHeader.numActors) */
+    struct PlatEnt *plats;       /* 0x250: 20 byte platform entries (count: MapHeader.numPlats) */
+    u8 *f254;                    /* 0x254 */
+    u8 *f258;                    /* 0x258 */
+    u8 pad25C[0x66C - 0x25C];
     u8 *buffer;                  /* 0x66C: AllocMemory'ed work buffer */
     u8 req670[0xC];             /* 0x670: handed to RunSlotList */
     u32 f67C;                    /* 0x67C */
@@ -999,6 +1014,8 @@ typedef struct MapObj {
     u8 pad688[0x6A8 - 0x688];
 } MapObj;
 #define MAP_OBJ(i) (((MapObj *)WorldObjects) + (i))
+/* The header of the block a map object shows (MapObj -> unit -> base). */
+#define MAP_HEADER(m) ((const MapHeader *)(m)->unit->base)
 #define MAP_UNIT_OF_OBJ(i) (MAP_OBJ(i)->unit)
 
 /* ---- source/core/map.c continued: text_80031BF0 ---- */

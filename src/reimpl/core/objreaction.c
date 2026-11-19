@@ -373,10 +373,10 @@ void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4)
 // 0x80038974
 void CallEmptyDebugFunc(u8 *obj, int a1)
 {
-    u8 *rec = *(u8 **)(*(u8 **)(obj + 0x228) + 4);
+    const MapHeader *rec = MAP_HEADER((MapObj *)obj);
 
     D_80069E88 = 0;
-    EmptyDebugFunc(a1, *(s32 *)(obj + 0x248), *(s32 *)(obj + 0x24C), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
+    EmptyDebugFunc(a1, (s32)((MapObj *)obj)->pickups, (s32)((MapObj *)obj)->actors, rec->numPickups, rec->numActors);
 }
 
 // 0x800389C4

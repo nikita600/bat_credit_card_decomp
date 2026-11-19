@@ -17,9 +17,9 @@ int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) _
 
 extern char D_80023F44[], D_80023F50[], D_80023F68[];
 
-#define MSG_HOST(holder) ((u32 *)((u32 *)((u32 *)(holder))[0x38 / 4])[0x10 / 4])
+#define MSG_HOST(holder) ((MapObj *)((u32 *)((u32 *)((u32 *)(holder))[0x38 / 4])[0x10 / 4]))
 
-#define HOST_REC(host, idx) ((u8 *)((u32 *)(host))[0x24C / 4] + (idx) * 28)
+#define HOST_REC(host, idx) ((host)->actors + (idx) * 28)
 
 extern char D_80023F74[], D_80069E8C[];
 
@@ -45,7 +45,7 @@ int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c *
 int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
 
 // 0x80038A30
-FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index)
+FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index)
 {
     u8 *rec;
     int angle;
@@ -56,16 +56,16 @@ FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index)
     int a, row;
     u8 *cell;
 
-    if (!((u16)index < *(u16 *)(*(u8 **)(*(u8 **)(host + 0x228) + 4) + 0x5C))) {
+    if (!((u16)index < MAP_HEADER(host)->numActors)) {
         return NULL;
     }
-    rec = (u8 *)((u32 *)host)[0x24C / 4] + (u16)index * 28;
+    rec = HOST_REC(host, (u16)index);
     angle = ((0x30 - rec[0x12]) & 0x1F) << 7;
     if (!(rec[9] & 4) && rec[0x13] < 0x80) {
         return NULL;
     }
     kind = rec[8];
-    a = *(s16 *)(host + 2);
+    a = host->f02;
     row = a / 128;
     if (kind == 0x65 || kind == 0x59) {
         goto create;
@@ -108,9 +108,9 @@ create:
         s0 = rec[0x11];
     }
     ((u32 *)obj)[0x2C / 4] = (u32)host;
-    *(u16 *)(obj + 0x2A) = *(u16 *)(host + 2);
-    *(u16 *)(obj + 0x28) = *(u16 *)(host + 2);
-    ((s32 *)obj)[0] = (int)((u32)(*(s16 *)(host + 2) - (row << 7)) << 16) / 2 + *(u16 *)(rec + 4);
+    *(u16 *)(obj + 0x2A) = (u16)host->f02;
+    *(u16 *)(obj + 0x28) = (u16)host->f02;
+    ((s32 *)obj)[0] = (int)((u32)(host->f02 - (row << 7)) << 16) / 2 + *(u16 *)(rec + 4);
     ((s32 *)obj)[2] = (row << 15) + *(u16 *)(rec + 6);
     if (rec[9] & 1) {
         ((s32 *)obj)[0] = (((s32 *)obj)[0] & -0x200) + 0x100;
@@ -175,7 +175,7 @@ create:
         MarkModelCells((u16)s0, ((u8 **)obj)[0x30 / 4], obj, 0);
     }
     if (queue != 0) {
-        InsertSlotAtFront((rec[9] & 2) ? (void *)(host + 0x670) : (void *)queue, slot);
+        InsertSlotAtFront((rec[9] & 2) ? (void *)host->req670 : (void *)queue, slot);
     }
     return slot;
 }
@@ -188,13 +188,13 @@ void ResetActorRecordState(void *a)
     u16 i;
 
     UpdateLevelState(obj);
-    n = *(s16 *)(*(u8 **)(*(u8 **)(obj + 0x228) + 4) + 0x5C);
+    n = (s16)MAP_HEADER((MapObj *)obj)->numActors;
     if (n > 0) {
         i = n - 1;
         for (;;) {
             s16 prev;
 
-            CreateActorFromRecord(D_800D2AB4[0], obj, i);
+            CreateActorFromRecord(D_800D2AB4[0], (MapObj *)obj, i);
             prev = i;
             i = prev - 1;
             if (!(prev > 0)) {
@@ -217,7 +217,7 @@ int IsRecordIndexInRange(void *unused, HostObj *obj, int index)
 // 0x80038FE4
 int HandleAddEnergyMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
     u8 *rec;
     u8 old;
     FileSlot *actor;
@@ -234,7 +234,7 @@ int HandleAddEnergyMessage(const u8 *msg, void *holder)
     }
     if (old < 0x80) {
         if (actor == NULL) {
-            CreateActorFromRecord(D_800D2AB4[0], (u8 *)host, msg[1]);
+            CreateActorFromRecord(D_800D2AB4[0], host, msg[1]);
             return 3;
         }
         actor->state = 0x1A;
@@ -247,7 +247,7 @@ int HandleAddEnergyMessage(const u8 *msg, void *holder)
 // 0x800390B8
 int HandleSubEnergyMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
     u8 *rec;
     u8 old;
     FileSlot *actor;
@@ -272,7 +272,7 @@ int HandleSubEnergyMessage(const u8 *msg, void *holder)
 // 0x8003917C
 int HandleSetEnergyMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
     u8 *rec;
     u8 old;
     FileSlot *actor;
@@ -289,7 +289,7 @@ int HandleSetEnergyMessage(const u8 *msg, void *holder)
             return 3;
         }
         if (actor == NULL) {
-            CreateActorFromRecord(D_800D2AB4[0], (u8 *)host, msg[1]);
+            CreateActorFromRecord(D_800D2AB4[0], host, msg[1]);
             return 3;
         }
         actor->state = 0x1A;
@@ -309,7 +309,7 @@ int HandleSetEnergyMessage(const u8 *msg, void *holder)
 // 0x80039270
 int HandleQueryRecordMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
 
     if (!(u16)IsRecordIndexInRange4(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F68)) {
         return 2;
@@ -325,7 +325,7 @@ int HandleQueryRecordMessage(const u8 *msg, void *holder)
 // 0x800392F8
 int HandleCopyPositionMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
     u32 *actor;
 
     if (!(u16)IsRecordIndexInRange4(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F74)) {
@@ -348,7 +348,7 @@ int HandleCopyPositionMessage(const u8 *msg, void *holder)
 // 0x800393B4
 int HandleRecordConditionMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
     u16 cond = 1;
 
     if ((u16)IsRecordIndexInRange4(host, (void *)((u32 *)holder)[0x38 / 4], msg[1], D_80023F84)) {
@@ -384,7 +384,7 @@ int HandleRecordConditionMessage(const u8 *msg, void *holder)
 // 0x800394E0
 int HandleHitActorMessage(const u8 *msg, void *holder)
 {
-    u32 *host = MSG_HOST(holder);
+    MapObj *host = MSG_HOST(holder);
     u8 *rec;
     Fsm *actor;
 
@@ -406,7 +406,7 @@ int HandleHitActorMessage(const u8 *msg, void *holder)
 // 0x800395A0
 int HandleRollActorMessage(const u8 *msg, void *holder)
 {
-    u32 *host;
+    MapObj *host;
     u8 *rec;
     Fsm *actor;
     u8 *obj;

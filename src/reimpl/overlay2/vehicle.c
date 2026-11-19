@@ -24,7 +24,7 @@
 #define PLAT_LEVEL(obj) ((MapObj *)FLD32((u8 *)FLD32((obj), 0x38), 0x10))
 
 /* Number of platform entries of the level object (halfword 0x60 of the block behind 0x228 -> 4). */
-#define PLAT_COUNT(L) FLD16((L)->unit->base, 0x60)
+#define PLAT_COUNT(L) (MAP_HEADER(L)->numPlats)
 
 #define PLAT_ENT(L, k) (&(L)->plats[(k)]) /* L: MapObj * */
 

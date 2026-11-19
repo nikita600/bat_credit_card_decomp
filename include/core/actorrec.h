@@ -4,7 +4,7 @@
 
 #include "game.h"
 
-FileSlot *CreateActorFromRecord(u32 queue, u8 *host, u32 index);
+FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index);
 int HandleAddEnergyMessage(const u8 *msg, void *holder);
 int HandleSubEnergyMessage(const u8 *msg, void *holder);
 int HandleSetEnergyMessage(const u8 *msg, void *holder);
