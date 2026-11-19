@@ -111,11 +111,11 @@ void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable)
 
     p->b29 = idx;
     if (f & 8) {
-        p->f06 = tex->tpage2;
+        p->tpage = tex->tpage2;
     } else if (f & 0x80) {
-        p->f06 = tex->tpage;
+        p->tpage = tex->tpage;
     } else {
-        p->f06 = tex->tpage3;
+        p->tpage = tex->tpage3;
     }
     if (f & 2) {
         p->x = (GetRandomNumber() & 0x7F) - 0x40;
@@ -330,7 +330,7 @@ void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void 
         DrawPerspectiveSprite((void **)&prim, pos, &p->r, (const u8 *)&tex[p->b29], p->w, p->h, ViewMatrix,
                       (const s16 *)&p->angX);
         if (prim != NULL) {
-            prim->tpage = p->f06;
+            prim->tpage = p->tpage;
             prim->code = prim->code | 2;
         }
         p->angZ = (p->angZ + p->phase) & 0xFFF;

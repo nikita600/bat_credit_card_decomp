@@ -565,9 +565,9 @@ FileSlot *StartExtraMapLoad(void)
 // 0x8002F1B0
 void ResetMapObject(MapObj *obj)
 {
-    obj->f00 = 0x800;
+    obj->priority = 0x800;
     obj->cell = 0xFFF;
-    obj->f04 = 1;
+    obj->free = 1;
     obj->loading = 0;
     obj->f08 = 0;
     obj->unit = 0;
@@ -893,7 +893,7 @@ int LoadMapTask(MapLoadSlot *slot)
     cells[req->f30] = (cells[req->f30] & ~0xF) | req->f2C;
     cells[req->f30] &= 0xFFEFFFFF;
     obj->loading = 0;
-    obj->f00 = 2;
+    obj->priority = 2;
     unit->priority = 2;
     obj->colourEntry = (u32)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
     if (!(MapFlags[0] & 4)) {
@@ -913,8 +913,8 @@ void ReleaseMapObject(u32 id, u32 flag)
     u16 u, k;
 
     ClearSlotList((u8 *)&obj->slots);
-    obj->f00 = 0x800;
-    obj->f04 = 1;
+    obj->priority = 0x800;
+    obj->free = 1;
     oldCell = obj->cell;
     obj->unit = NULL;
     obj->loading = 0;
@@ -970,11 +970,11 @@ int FindReusableMapObject(void)
             MapObj *obj = MAP_OBJ(i & 0xFF);
 
             if (obj->loading == 0) {
-                if (obj->f04 != 0) {
+                if (obj->free != 0) {
                     return i & 0xFF;
                 }
-                if (best < obj->f00) {
-                    best = obj->f00;
+                if (best < obj->priority) {
+                    best = obj->priority;
                     bestIdx = i;
                 }
             }
@@ -1001,7 +1001,7 @@ void FreeMapUnit(u32 idx)
         if (o != 0xF) {
             MapObj *obj = MAP_OBJ(o);
 
-            if (obj->f04 == 0) {
+            if (obj->free == 0) {
                 ReleaseCellObject(obj->cell, 0);
             }
             unit->objs[k] = 0xF;
@@ -1129,7 +1129,7 @@ void ReleaseAllMapObjects(void)
     for (i = 0; i < 8; i++) {
         MapObj *obj = MAP_OBJ(i);
 
-        if (obj->f04 == 0) {
+        if (obj->free == 0) {
             ReleaseCellObject(obj->cell, 1);
         }
     }
@@ -1389,7 +1389,7 @@ void UpdateMapFileSlots(void)
         do {
             MapObj *obj = MAP_OBJ(i);
 
-            if (obj->f04 == 0) {
+            if (obj->free == 0) {
                 RunMapSetupHooks(obj);
             }
             i++;
@@ -1475,8 +1475,8 @@ FileSlot *StartCellLoad(int cellArg)
         req->f34 = unitIdx;
     }
     unit = &MapUnits[unitIdx];
-    MAP_OBJ(obj)->f00 = 0;
-    MAP_OBJ(obj)->f04 = 0;
+    MAP_OBJ(obj)->priority = 0;
+    MAP_OBJ(obj)->free = 0;
     MAP_OBJ(obj)->loading = 1;
     MAP_OBJ(obj)->cell = cellIdx;
     MAP_OBJ(obj)->unit = unit;
@@ -1502,8 +1502,8 @@ void AgeMapObjects(void)
     for (i = 0; i < WorldObjectCount[0]; i++) {
         MapObj *o = MAP_OBJ(i);
 
-        if (o->f04 == 0 && o->loading == 0) {
-            o->f00++;
+        if (o->free == 0 && o->loading == 0) {
+            o->priority++;
         }
     }
     for (i = 0; i < MapUnitsInUse[0]; i++) {
@@ -2218,21 +2218,21 @@ void StartLoadingAroundCell(int cell, u32 queue)
         }
         obj = cells[list[i]] & 0xF;
         if (obj != 0xF) {
-            MAP_OBJ(obj)->f00 = 0;
+            MAP_OBJ(obj)->priority = 0;
             MAP_OBJ(obj)->unit->priority = 0;
             list[i] = -1;
         }
         slot = FindQueuedSlotForUnit(list[i], 0x1400, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
-            MAP_OBJ(obj)->f00 = 0;
+            MAP_OBJ(obj)->priority = 0;
             MAP_OBJ(obj)->unit->priority = 0;
             list[i] = -1;
         }
         slot = FindQueuedSlotForUnit(list[i], 0x1600, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
-            MAP_OBJ(obj)->f00 = 0;
+            MAP_OBJ(obj)->priority = 0;
             MAP_OBJ(obj)->unit->priority = 0;
             list[i] = -1;
         }

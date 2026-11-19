@@ -161,36 +161,36 @@ void SwitchOnMapLight(u32 idx, MapObj *piece)
     }
     switch (rec->mode & 0x7F) {
     case 0:
-        if ((s16)rec->f08 == 0) {
+        if ((s16)rec->timer == 0) {
             rec->state = 0;
-            rec->f0C = 0;
+            rec->phase = 0;
         } else {
-            rec->f0C = 1;
-            rec->f0E = 0;
+            rec->phase = 1;
+            rec->period = 0;
             rec->state = 1;
         }
         break;
     case 1:
-        rec->f0A = 1;
+        rec->repeats = 1;
         rec->state = 0;
-        rec->f08 = rec->f0E;
+        rec->timer = rec->period;
         break;
     case 2:
     case 5:
         rec->state = 0;
-        rec->f08 = GlobalByteTable[0];
+        rec->timer = GlobalByteTable[0];
         break;
     case 3:
         rec->state = 0;
-        rec->f0C = rec->f0A;
+        rec->phase = rec->repeats;
         break;
     case 6:
-        rec->f0A = 0;
+        rec->repeats = 0;
         rec->state = 1;
         break;
     case 7:
-        rec->f0A = 0;
-        if ((s16)rec->f0C == 0) {
+        rec->repeats = 0;
+        if ((s16)rec->phase == 0) {
             rec->state = 0;
         } else {
             rec->state = 1;
@@ -224,15 +224,15 @@ void SwitchOffMapLight(u32 idx, MapObj *piece)
     }
     mode = rec->mode & 0x7F;
     if (mode == 0) {
-        if ((s16)rec->f0A == 0) {
+        if ((s16)rec->repeats == 0) {
             rec->state = 1;
-            rec->f0C = 0;
+            rec->phase = 0;
         } else {
-            u16 v = rec->f0A;
+            u16 v = rec->repeats;
 
-            rec->f0C = (u16)-1;
+            rec->phase = (u16)-1;
             rec->state = 0;
-            rec->f0E = v;
+            rec->period = v;
         }
     } else if (mode < 8) {
         rec->state = 1;
@@ -343,7 +343,7 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
         u32 active;
 
         if (mode == 0) {
-            active = (s16)rec->f0C != 0;
+            active = (s16)rec->phase != 0;
         } else {
             active = !(rec->power < 0x80);
         }
@@ -352,61 +352,61 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
         }
         switch (mode) {
         case 1:
-            if (rec->f08 <= 0) {
+            if (rec->timer <= 0) {
                 break;
             }
-            rec->f0A = rec->f0A - 1;
+            rec->repeats = rec->repeats - 1;
             if (rec->state == 1) {
-                if ((s16)rec->f0A >= 0) {
+                if ((s16)rec->repeats >= 0) {
                     break;
                 }
-                rec->f08 = rec->f08 - 1;
+                rec->timer = rec->timer - 1;
                 s1 = colB;
                 rec->state = 0;
             } else {
-                if ((s16)rec->f0A >= 0) {
+                if ((s16)rec->repeats >= 0) {
                     break;
                 }
                 s1 = colA;
                 rec->state = 1;
             }
-            rec->f0A = GlobalByteTable[0] + 1;
+            rec->repeats = GlobalByteTable[0] + 1;
             break;
         case 2:
-            rec->f08 = rec->f08 - 1;
-            if (rec->f08 > 0) {
+            rec->timer = rec->timer - 1;
+            if (rec->timer > 0) {
                 break;
             }
             if (rec->state == 0) {
                 s1 = colA;
                 rec->state = 1;
-                rec->f08 = GlobalByteTable[VAR_RANDOM1];
+                rec->timer = GlobalByteTable[VAR_RANDOM1];
             } else {
                 rec->state = 0;
                 s1 = colB;
-                rec->f08 = GlobalByteTable[0];
+                rec->timer = GlobalByteTable[0];
             }
             break;
         case 3:
-            rec->f0C = rec->f0C - 1;
-            if ((s16)rec->f0C >= 0) {
+            rec->phase = rec->phase - 1;
+            if ((s16)rec->phase >= 0) {
                 break;
             }
             if (rec->state == 0) {
                 s1 = colA;
                 rec->state = 1;
-                rec->f0C = rec->f08;
+                rec->phase = rec->timer;
             } else {
                 s1 = colB;
                 rec->state = 0;
-                rec->f0C = rec->f0A;
+                rec->phase = rec->repeats;
             }
             break;
         case 5: {
             u32 v;
 
-            rec->f08 = rec->f08 - 1;
-            if (rec->f08 > 0) {
+            rec->timer = rec->timer - 1;
+            if (rec->timer > 0) {
                 break;
             }
             if (rec->state == 0) {
@@ -418,16 +418,16 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
                 v = GlobalByteTable[0];
                 rec->state = 0;
             }
-            rec->f08 = (s16)(v - 1) >> 1;
+            rec->timer = (s16)(v - 1) >> 1;
             break;
         }
         case 6: {
-            int b, c = (s16)rec->f0C;
+            int b, c = (s16)rec->phase;
 
-            rec->f0A = rec->f0A + 1;
-            b = (s16)rec->f0A;
-            if (!(b < c) && b < c + (s16)rec->f0E) {
-                int d = (s16)rec->f0E;
+            rec->repeats = rec->repeats + 1;
+            b = (s16)rec->repeats;
+            if (!(b < c) && b < c + (s16)rec->period) {
+                int d = (s16)rec->period;
                 int a3 = d / 2;
                 int v1, num;
 
@@ -435,7 +435,7 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
                 if (a3 <= 0) {
                     a3 = 2;
                 }
-                v1 = (s16)rec->f0A - (s16)rec->f0C;
+                v1 = (s16)rec->repeats - (s16)rec->phase;
                 if (v1 <= a3) {
                     num = v1 << 12;
                 } else {
@@ -445,11 +445,11 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
                 LoadAverageCol(colA, colB, ONE - a3, a3, out);
                 goto store;
             } else {
-                int a1 = (s16)rec->f0A;
-                int v1 = rec->f08;
+                int a1 = (s16)rec->repeats;
+                int v1 = rec->timer;
 
                 if (!(a1 < v1)) {
-                    rec->f0A = a1 - v1;
+                    rec->repeats = a1 - v1;
                 }
                 if (rec->state != 1) {
                     s1 = colA;
@@ -460,21 +460,21 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
         }
         case 7: {
             int a2 = 1;
-            u32 a1 = (u16)(rec->f0A + 1);
+            u32 a1 = (u16)(rec->repeats + 1);
             int a0 = (s16)a1;
-            int v1 = (s16)rec->f0C;
+            int v1 = (s16)rec->phase;
             u32 s0;
 
-            rec->f0A = a1;
+            rec->repeats = a1;
             if (!(a0 < v1)) {
-                a2 = !(a0 < v1 + (s16)rec->f0E);
+                a2 = !(a0 < v1 + (s16)rec->period);
             }
             s0 = rec->state;
             if (s0 != (u32)a2 || s0 == 1) {
-                int av = rec->f08;
+                int av = rec->timer;
 
                 if (!(a0 < av)) {
-                    rec->f0A = a1 - av;
+                    rec->repeats = a1 - av;
                 }
             }
             if (s0 != (u32)a2) {
@@ -489,31 +489,31 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
             break;
         }
         case 0: {
-            int c = (s16)rec->f0C;
+            int c = (s16)rec->phase;
             int num, den;
 
             if (c == 0) {
                 break;
             }
-            rec->f0E = rec->f0E + c;
-            if ((s16)rec->f0C > 0) {
-                if (!((s16)rec->f0E < rec->f08)) {
+            rec->period = rec->period + c;
+            if ((s16)rec->phase > 0) {
+                if (!((s16)rec->period < rec->timer)) {
                     s1 = colB;
                     rec->state = 0;
-                    rec->f0C = 0;
-                    rec->f0E = rec->f08;
+                    rec->phase = 0;
+                    rec->period = rec->timer;
                 }
-                num = (s16)rec->f0E << 12;
-                den = rec->f08;
+                num = (s16)rec->period << 12;
+                den = rec->timer;
             } else {
-                if ((s16)rec->f0E < 0) {
+                if ((s16)rec->period < 0) {
                     s1 = colA;
                     rec->state = 1;
-                    rec->f0C = 0;
-                    rec->f0E = 0;
+                    rec->phase = 0;
+                    rec->period = 0;
                 }
-                num = (s16)rec->f0E << 12;
-                den = (s16)rec->f0A;
+                num = (s16)rec->period << 12;
+                den = (s16)rec->repeats;
             }
             {
                 int a3 = num / den;
@@ -544,7 +544,7 @@ void UpdateMapLights(void)
     MapObj *piece = (MapObj *)WorldObjects;
 
     for (i = 0; i < (int)WorldObjectCount; i++, piece++) {
-        if (piece->f04 == 0 && piece->loading == 0) {
+        if (piece->free == 0 && piece->loading == 0) {
             StepLightRecords(piece->lights, piece->lightCol[0], piece->lightCount);
         }
     }
@@ -581,19 +581,19 @@ void ResetGlobalLights(void)
         rec->state = 1;
         switch (rec->mode & 0x7F) {
         case 0:
-            rec->f0E = 0;
+            rec->period = 0;
             break;
         case 1:
         case 6:
         case 7:
-            rec->f0A = 0;
+            rec->repeats = 0;
             break;
         case 2:
         case 5:
-            rec->f08 = 0;
+            rec->timer = 0;
             break;
         case 3:
-            rec->f0C = 0;
+            rec->phase = 0;
             break;
         default:
             break;

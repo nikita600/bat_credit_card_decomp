@@ -333,7 +333,7 @@ life:
     }
     MoveActorOfSlot(f, (Actor *)s0, &out);
     if (MoveStepX != 0 && MoveStepZ != 0) {
-        s2->f50 = (s2->f50 + 0x12C) & 0xFFF;
+        s2->spin = (s2->spin + 0x12C) & 0xFFF;
         tmp = f->sp;
         *(u32 *)&f->stack[(u16)(tmp - 1)] = 0x14;
     }
@@ -342,7 +342,7 @@ life:
         a->angX = 0x3EC;
         a->angY = 0;
         a->b29 = s6->b12;
-        a->angZ = s2->f50;
+        a->angZ = s2->spin;
     }
     if (out.h0 != 0) {
         u16 bounce = 0;
@@ -1159,7 +1159,7 @@ wait:
         goto draw;
     }
     dmg = (f->flags & 0xFF00) == 0x1200 ? s1->dmgEnemy : s1->dmg;
-    ApplyAreaDamage(f, (u8 *)s3, s1->f1C, dmg, t0);
+    ApplyAreaDamage(f, (u8 *)s3, s1->areaRadius, dmg, t0);
     f->state = 0x1F;
     StopAllSourceSounds(s3);
     goto draw;
@@ -1175,7 +1175,7 @@ repeat:
             }
         }
         dmg = (f->flags & 0xFF00) == 0x1200 ? s1->dmgEnemy : s1->dmg;
-        ApplyAreaDamage(f, (u8 *)s3, s1->f1C, dmg, t0);
+        ApplyAreaDamage(f, (u8 *)s3, s1->areaRadius, dmg, t0);
     }
     if (s0->timer <= 0) {
         f->state = 0x1F;
@@ -1213,7 +1213,7 @@ u32 SparkRingState(Fsm *f)
             }
         }
         dmg = (f->flags & 0xFF00) == 0x1200 ? s3->dmgEnemy : s3->dmg;
-        ApplyAreaDamage(f, (u8 *)s0, s3->f1C, dmg, 0x10);
+        ApplyAreaDamage(f, (u8 *)s0, s3->areaRadius, dmg, 0x10);
         f->state = 0x1F;
         StopAllSourceSounds(s0);
         goto draw;
@@ -1320,7 +1320,7 @@ run:
     n = s1->timer;
     if (n % 10 == 0) {
         dmg = (f->flags & 0xFF00) == 0x1200 ? s3->dmgEnemy : s3->dmg;
-        ApplyAreaDamage(f, (u8 *)s0, s3->f1C, dmg, 0x30001100);
+        ApplyAreaDamage(f, (u8 *)s0, s3->areaRadius, dmg, 0x30001100);
     }
     if (s1->timer <= 0) {
         f->state = 0x1F;
@@ -1393,14 +1393,14 @@ start:
     sv = SineTable[ang2 & 0xFFF];
     s1->z = s1->z - ((sv * 3) >> 3);
     rec = s3->def;
-    hp = rec->f24;
+    hp = rec->boostTimer;
     if (hp < 0xB) {
         if ((f->flags & 0xFF00) == 0x1200) {
             EndOrbitingSparks(s1);
         }
         return 2;
     }
-    rec->f24 = hp - 10;
+    rec->boostTimer = hp - 10;
     f->state = 0x1B;
 
 scan:
@@ -1435,7 +1435,7 @@ generic:
             goto spawn;
         }
     }
-    ApplyAreaDamage(f, (u8 *)s2, s5->f1C, s5->dmg, 0x100);
+    ApplyAreaDamage(f, (u8 *)s2, s5->areaRadius, s5->dmg, 0x100);
     CreateEffectEmitter(s2, s5->effect);
     f->state = 0x1F;
 spawn:
@@ -1526,7 +1526,7 @@ u32 GuidedProjectileState(Fsm *f)
         ClearParticleList(s6);
         s3->timer = 1;
         GuidedHeading = 0;
-        if (s7->def->f24 <= 0) {
+        if (s7->def->boostTimer <= 0) {
             return 2;
         }
         f->state = 0x1B;
@@ -1635,11 +1635,11 @@ run:
     if (s3->timer == 0) {
         ActorDef *rec = s7->def;
 
-        rec->f24 = rec->f24 - 1;
+        rec->boostTimer = rec->boostTimer - 1;
         s3->timer = 2;
     }
     mask = PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE];
-    if (mask != 0 || s7->def->f24 <= 0) {
+    if (mask != 0 || s7->def->boostTimer <= 0) {
         f->state = 0x1F;
     }
 draw:
@@ -1732,7 +1732,7 @@ void HitOrAlertAllEnemies(u32 mode)
     while (node != NULL) {
         next = (u8 *)node->next;
         if ((node->flags & 0xFF00) == 0x500 && node->state != 0x19) {
-            rec = (EnemyRec *)((EnemyObj *)node->obj)->f38;
+            rec = (EnemyRec *)((EnemyObj *)node->obj)->block;
             if (rec != NULL) {
                 if ((mode & 0xFFFF) == 1) {
                     ApplyHit((FileSlot *)node, NULL, 0x200, 0xC);
@@ -1987,7 +1987,7 @@ run:
     fp->timer = n;
     if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
         c = s4->stateFlags & 0x2020;
-        if (!(c == 0x20 || c == 0x2000 || s4->f46 < 2)) {
+        if (!(c == 0x20 || c == 0x2000 || s4->sinceHit < 2)) {
             goto tick;
         }
     }
@@ -2062,7 +2062,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     vel[2] = (u16)rec->velZ;
 
     if (tgt_slot != NULL) {
-        if (tgt_slot->f8C > 0) {
+        if (tgt_slot->energy > 0) {
             slot->flags = (u8)slot->flags | 0x1200;
             EmptyPlayerEnergy((Actor *)tgt_slot);
         }

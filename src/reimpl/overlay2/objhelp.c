@@ -269,7 +269,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     o->roll = 0;
     o->steer = 0;
     o->f11E = 0;
-    o->f11C = o->rotY;
+    o->moveYaw = o->rotY;
     o->bodyYaw = o->rotY;
     o->b108 = o->b109;
     LookupActorCell(NULL, (Actor *)o, SendBatCarToPlayerName);

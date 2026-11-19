@@ -691,7 +691,7 @@ u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
     }
     rec = EnemyRecordTable + obj->data->type * 210 + off;
     r = (u16)GetRandomNumber() % 255 + 1;
-    obj->f64 = 0;
+    obj->step = 0;
     if (mode == 1) {
         s->state = 0x29;
         return rec[0];
@@ -868,8 +868,8 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
     if (mode >= 2) {
         CORE_FAIL(EnemySourceName, 0x145E);
     }
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         if (mode == 0) {
             obj->anim = GetKindRecordHalfword(0, ((u8)obj->data->type));
         } else if (mode == 1) {
@@ -921,8 +921,8 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
  * halfword 0x5E and returns 0x1C; afterwards returns 0x1B once bit 0x100 of word 0x58 is set, else 0x1C. */
 int PlayAnimationState(EnemyObj *obj, u8 anim, u16 unused)
 {
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = GetKindRecordHalfword(anim, ((u8)obj->data->type));
         return 0x1C;
     }
@@ -937,8 +937,8 @@ int PlayAnimationState(EnemyObj *obj, u8 anim, u16 unused)
  * is not 0); afterwards returns 0x1B once bit 0x100 of word 0x58 is set. Returns 0x1C while going on. */
 int PlayAnimationOnceState(EnemyObj *obj, s16 anim, u16 flag)
 {
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = anim;
         if (flag != 0) {
             obj->stateFlags |= 0x8000;
@@ -955,10 +955,10 @@ int PlayAnimationOnceState(EnemyObj *obj, s16 anim, u16 flag)
 /* Like PlayAnimationOnceState, but the first call also sets bits 0x300 of word 0x58 (0x8300 with `flag`). */
 int PlayAnimationOnceStateAlt(EnemyObj *obj, s16 anim, u16 flag)
 {
-    if (obj->f64 == 0) {
+    if (obj->step == 0) {
         u32 w = obj->stateFlags;
 
-        obj->f64 = obj->f64 + 1;
+        obj->step = obj->step + 1;
         obj->anim = anim;
         obj->stateFlags = w | 0x300;
         if (flag != 0) {
@@ -1028,8 +1028,8 @@ int WanderState(EnemyObj *obj)
         s32 x, y, z;
     } p;
 
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = 0xE2;
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
@@ -1076,8 +1076,8 @@ int WanderState(EnemyObj *obj)
  * turns the object towards halfword 0x50 and returns 0x1B once that is done (or bit 0x100 of word 0x58 is set), else 0x1C. */
 int EnemyAnim4State(EnemyObj *obj)
 {
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = GetKindRecordHalfword(4, ((u8)obj->data->type));
         return 0x1C;
     }
@@ -1163,7 +1163,7 @@ int AttackOnSightState(EnemyObj *obj)
     if (MarkedBitSet[5] & 0x20) {
         return 0x29;
     }
-    if (obj->f64 == 0) {
+    if (obj->step == 0) {
         if (obj->timerC != 0) {
             return 0x29;
         }
@@ -1175,7 +1175,7 @@ int AttackOnSightState(EnemyObj *obj)
         if (obj->dist < *(u16 *)(EnemyDistanceTable + idx * 40) + 0x200) {
             return 0x29;
         }
-        obj->f64 = obj->f64 + 1;
+        obj->step = obj->step + 1;
         obj->anim = GetKindRecordHalfword(0x17, ((u8)data->type));
         obj->stateFlags |= 0x8000;
     } else if (obj->stateFlags & 0x100) {
@@ -1207,8 +1207,8 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     if (obj->dist > 0x300) {
         return (s16)WalkToPlayerAnim1State(obj);
     }
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = GetKindRecordHalfword(anim, ((u8)data->type));
         if ((GetRandomNumber() & 0x3F) >= 0x11) {
             PlaySoundFromSource(obj, 0xB);
@@ -1342,8 +1342,8 @@ int EnemyGetHitState(EnemyObj *obj)
 {
     EnemyRec *data = obj->data;
 
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->stateFlags |= 0x10;
         if (EnemyAlertMode == 1) {
             obj->anim = GetKindRecordHalfword(0x19, ((u8)data->type));
@@ -1381,7 +1381,7 @@ int EnemyStunnedState(EnemyObj *obj)
 {
     EnemyRec *data = obj->data;
 
-    if (obj->f64 == 0) {
+    if (obj->step == 0) {
         if (FLD32(((u8 *)CurrentScene[0]->field38), 0x4C) == 0) {
             u8 k = data->f0C;
 
@@ -1395,7 +1395,7 @@ int EnemyStunnedState(EnemyObj *obj)
         if (obj->stateFlags & 0x402000) {
             return 2;
         }
-        obj->f64 = obj->f64 + 1;
+        obj->step = obj->step + 1;
         obj->anim = GetKindRecordHalfword(0x1D, ((u8)data->type));
         obj->stateFlags |= 0x4200;
     } else {
@@ -1438,12 +1438,12 @@ int EnemyHitReactionState(EnemyObj *obj)
     if (w & 0x40000) {
         ClearObjectHalfwords(obj);
         obj->action = 0x3A;
-        obj->f64 = 0;
+        obj->step = 0;
         return 0x1C;
     }
-    if (obj->f64 == 0) {
+    if (obj->step == 0) {
         obj->stateFlags = w | 0x10;
-        obj->f64 = obj->f64 + 1;
+        obj->step = obj->step + 1;
         if (obj->curAnim == -1) {
             sprintf(buf, (const char *)IllegalDamageMoveFormat, obj->mocap->animId, data->type, data->hp);
             obj->curAnim = 0xE4;
@@ -1541,7 +1541,7 @@ s16 PlayAnim6State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 6, 0);
 
     if (r == 0x1B) {
-        obj->f64 = 0;
+        obj->step = 0;
         return 0x1C;
     }
     return r;
@@ -1552,8 +1552,8 @@ s16 PlayAnim6State(EnemyObj *obj)
  * set, else 0x1C. */
 int EnemyAnim15CState(EnemyObj *obj)
 {
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = 0x15C;
         return 0x1C;
     }
@@ -1583,8 +1583,8 @@ int FaceThePlayerState(EnemyObj *obj)
     if (obj->dist >= 0x1A00 || (u16)IsEnemyRecordMark39(obj) == 1) {
         return 0x29;
     }
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         if ((u16)IsObjectType37(obj) == 1) {
             obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type));
         } else {
@@ -1606,10 +1606,10 @@ int FaceThePlayerState(EnemyObj *obj)
  * set, else 0x1C. */
 int RandomAnimState(EnemyObj *obj)
 {
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = (GetRandomNumber() & 0xFFF) <= 0x800 ? 0x46 : 0x45;
-        obj->f8C = obj->f88;
+        obj->lastStateWord = obj->stateWord;
         obj->stateFlags |= 0x8300;
         return 0x1C;
     }
@@ -1625,7 +1625,7 @@ int RandomAnimState(EnemyObj *obj)
  * word 0x58; returns halfword 0x66. */
 s16 NextStateKeepWord88(EnemyObj *obj)
 {
-    obj->f8C = obj->f88;
+    obj->lastStateWord = obj->stateWord;
     obj->action = obj->savedAction;
     obj->stateFlags &= ~8;
     return obj->savedState;
@@ -1636,16 +1636,16 @@ s16 NextStateKeepWord88(EnemyObj *obj)
  * word 0x58 and returns 0x1B once bit 0x100 is set, else 0x1C. */
 int EnemyAnim1FState(EnemyObj *obj)
 {
-    if (obj->f64 != 0) {
+    if (obj->step != 0) {
         if (obj->stateFlags & 0x100) {
             obj->stateFlags &= ~8;
             return 0x1B;
         }
         return 0x1C;
     }
-    obj->f64 = obj->f64 + 1;
+    obj->step = obj->step + 1;
     obj->anim = 0x1F;
-    obj->f8C = obj->f88;
+    obj->lastStateWord = obj->stateWord;
     return 0x1C;
 }
 
@@ -1657,8 +1657,8 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
 {
     EnemyRec *data = obj->data;
 
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->stateFlags |= 0x10;
         if (EnemyAlertMode == 1) {
             obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type));
@@ -1761,8 +1761,8 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
             return 0x29;
         }
     }
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         obj->anim = GetKindRecordHalfword(anim, ((u8)data->type));
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
@@ -1823,8 +1823,8 @@ int StalkPlayerState(EnemyObj *obj)
     if (dist >= 0xA01) {
         return 0x29;
     }
-    if (obj->f64 == 0) {
-        obj->f64 = obj->f64 + 1;
+    if (obj->step == 0) {
+        obj->step = obj->step + 1;
         if (dist > 0x300) {
             obj->anim = GetKindRecordHalfword(1, ((u8)data->type));
         } else {
@@ -1885,11 +1885,11 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     }
     rec = world->enemies + idx;
     if (!(rec->flags & 4)) {
-        if (rec->f09 < 0x80) {
+        if (rec->activity < 0x80) {
             return 0;
         }
     }
-    if ((u16)IsInMissionProgressWindow(rec->f0B, rec->f1C) == 0) {
+    if ((u16)IsInMissionProgressWindow(rec->windowLo, rec->windowHi) == 0) {
         return 0;
     }
     slot = AllocFileSlot((FileCb)EnemyAiHub, 0xC0);
@@ -1918,7 +1918,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
         }
         extra[0xA] = MapCommandCodeToValue(model);
     } else {
-        obj->f38 = 0;
+        obj->block = 0;
     }
     obj->rotX = 0;
     obj->rotY = 0;
@@ -2019,7 +2019,7 @@ void LoadEnemyData(u32 level)
         for (w = 0; w < WorldObjectCount; w++) {
             MapObj *m = MAP_OBJ(w);
 
-            if (m->f04 == 0) {
+            if (m->free == 0) {
                 EnemyRec *recs = m->enemies;
 
                 for (i = 0; i < m->enemyCount; i++) {
@@ -2042,7 +2042,7 @@ void LoadEnemyData(u32 level)
             for (w = 0; w < WorldObjectCount; w++) {
                 MapObj *m = MAP_OBJ(w);
 
-                if (m->f04 == 0) {
+                if (m->free == 0) {
                     EnemyRec *recs = m->enemies;
 
                     for (i = 0; i < m->enemyCount; i++) {

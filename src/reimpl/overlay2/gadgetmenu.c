@@ -256,7 +256,7 @@ void RefreshHudItemLists(void)
         SetHudItemValue(FindHudItem(0x4000, i), p->flagsA, sel, p->cnt38);
         i++;
     } while (i < 0x16);
-    if (p->f24 == 0) {
+    if (p->boostTimer == 0) {
         sel = p->f34;
     } else {
         sel = p->f30;
@@ -469,7 +469,7 @@ void ToggleGadgetSelection(HudItem *it)
     ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
 
     ToggleMenuFlag();
-    if (inv->f24 == 0) {
+    if (inv->boostTimer == 0) {
         inv->f34 ^= 1 << it->key;
     } else {
         inv->f30 ^= 1 << it->key;

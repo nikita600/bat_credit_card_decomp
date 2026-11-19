@@ -54,7 +54,7 @@ u32 IsValidMeleeTarget(Fsm *s)
         return 0;
     }
     o = (EnemyObj *)s->obj;
-    p = (MocapObj *)o->f38;
+    p = (MocapObj *)o->block;
     if (p->stepX == 0 && p->stepRot == 0 && p->stepZ == 0) {
         return 0;
     }
@@ -78,7 +78,7 @@ u32 IsEnemyDeadOrMissing(Fsm *s)
         return 1;
     }
     o = (EnemyObj *)s->obj;
-    if (((MocapObj *)o->f38)->f11C4 > 0) {
+    if (((MocapObj *)o->block)->eventDelay > 0) {
         if (o->action == 0x20) {
             return 1;
         }
@@ -93,7 +93,7 @@ u16 GetEnemyActivityFlag(Fsm *s)
     if (s == NULL) {
         return 0;
     }
-    return ((EnemyObj *)s->obj)->data->f09 >> 7;
+    return ((EnemyObj *)s->obj)->data->activity >> 7;
 }
 
 // 0x800C8630
@@ -126,8 +126,8 @@ void PickLockOnTarget(Actor *a, Actor *unused)
             if (st - 0x1B < 0xD && !(st == 0x1D || st == 0x21 || st == 0x22 || st == 0x23)) {
                 o = (EnemyObj *)node->obj;
                 if ((s32)o->dist < bestd && o->counter < 2 && o->data->hp != 0 &&
-                    (u16)IsEnemyType21Or22(node) == 0 && ((MocapObj *)o->f38)->animId != 0xE5 &&
-                    ((MocapObj *)o->f38)->animId != 0xE0) {
+                    (u16)IsEnemyType21Or22(node) == 0 && ((MocapObj *)o->block)->animId != 0xE5 &&
+                    ((MocapObj *)o->block)->animId != 0xE0) {
                     best = node;
                     bestd = o->dist;
                 }
@@ -380,7 +380,7 @@ void MarkObjectHitByExplosion(void *slot_)
         return;
     }
     if (v == 0) {
-        s0->f8A = 0x10;
+        s0->hitTimer = 0x10;
         s0->stateFlags = s0->stateFlags | 0x10080;
     }
 }

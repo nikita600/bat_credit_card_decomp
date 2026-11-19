@@ -166,9 +166,9 @@ void ResetMessageState(void)
     MessageCopyMode = 0;
     MessageRecordCount = 0;
     MessageScanIndex = 0;
-    BC->f18 = 0;
+    BC->scroll = 0;
     BC->flags = 0;
-    BC->f1B = 0;
+    BC->drawFlags = 0;
 }
 
 // 0x8001076C
@@ -203,13 +203,13 @@ void ScrollMessageUp(void)
     if (step <= 0) {
         step = 1;
     }
-    if ((BC->flags & 8) == 0 && BC->f18 >= 0) {
+    if ((BC->flags & 8) == 0 && BC->scroll >= 0) {
         return;
     }
-    if (BC->f18 < -0x63) {
+    if (BC->scroll < -0x63) {
         return;
     }
-    BC->f18 = BC->f18 - step;
+    BC->scroll = BC->scroll - step;
 }
 
 /* Scrolls the message text back down towards 0 by the frame step. */
@@ -224,13 +224,13 @@ void ScrollMessageDown(void)
     if (step <= 0) {
         step = 1;
     }
-    v = BC->f18;
+    v = BC->scroll;
     if (v >= 0) {
         return;
     }
-    BC->f18 = v + step;
-    if (BC->f18 > 0) {
-        BC->f18 = 0;
+    BC->scroll = v + step;
+    if (BC->scroll > 0) {
+        BC->scroll = 0;
     }
 }
 
@@ -301,8 +301,8 @@ void QueueMessage(u32 font, Rect *r, const char *src)
     i = MessageScanIndex;
     if (i < 6) {
         rec = &MessageRecords[i];
-        BC->f1B |= DrawText(rec->font, rec->box.x,
-                             (s16)((u16)rec->box.y + BC->f18), rec->text);
+        BC->drawFlags |= DrawText(rec->font, rec->box.x,
+                             (s16)((u16)rec->box.y + BC->scroll), rec->text);
         MessageScanIndex++;
     }
     SetTextArea(0, 0, 0x140, 0xF0);
@@ -359,7 +359,7 @@ void DrawShadedLine(char *str, u32 flag)
 // 0x80010DB4
 void UpdateLineDisplayTime(void)
 {
-    s16 t = BC->f0A;
+    s16 t = BC->lineTime;
 
     if (t == 0) {
         return;
@@ -372,13 +372,13 @@ void UpdateLineDisplayTime(void)
 
         if (!(PadPorts[0].maskB[BTN_TRIANGLE] & pad) || !(PadPorts[0].maskB[BTN_CROSS] & pad) || !(PadPorts[0].maskB[BTN_UP] & pad) || !(PadPorts[0].maskB[BTN_DOWN] & pad)) {
             BC->rectX = 0x36;
-            BC->f0A = 0;
+            BC->lineTime = 0;
             BC->rectY = 0x12;
         }
     } else {
-        BC->f0A = t - 1;
+        BC->lineTime = t - 1;
     }
-    if (BC->f0A == 0) {
+    if (BC->lineTime == 0) {
         BC->text_D54[0] = 0;
         BC->rectX = 0x36;
         BC->rectY = 0x12;
@@ -392,7 +392,7 @@ void UpdateLineDisplayTime(void)
 void ShowLine(char *s, u32 flag)
 {
     if (s == NULL) {
-        BC->f0A = 0;
+        BC->lineTime = 0;
         BC->text_D54[0] = 0;
         return;
     }
@@ -408,7 +408,7 @@ void ShowLine(char *s, u32 flag)
         SetTextOption((u32)DrawTexturedSpritePlain);
     } else {
         strcpy(BC->text_D54, s);
-        BC->f0A = 200;
+        BC->lineTime = 200;
     }
 }
 
@@ -519,7 +519,7 @@ void OpenMenu(u32 a, u32 b)
     View3dSpinY = 0;
     View3dSpinZ = 0;
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
@@ -550,7 +550,7 @@ void OpenRecord(MenuItem *a, u32 b)
     }
     ResetMessageState();
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
@@ -601,7 +601,7 @@ void UpdateStripScreen(Menu *a)
     DrawHintRecord(4);
     DrawCommandIconStrip(4);
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
@@ -637,12 +637,12 @@ void UpdateViewerPage(Menu *o)
     Rect rect, area;
     s16 *arr;
 
-    if (((BC->flags & 8) || BC->f18 < 0) && BC->f18 >= -0x63) {
+    if (((BC->flags & 8) || BC->scroll < 0) && BC->scroll >= -0x63) {
         SetButtonMarkers();
     } else {
         ClearLeftButtonCodes();
     }
-    if (BC->f18 < 0) {
+    if (BC->scroll < 0) {
         SetCursorMarkersOn();
     } else {
         ClearCursorMarkers();
@@ -651,18 +651,18 @@ void UpdateViewerPage(Menu *o)
     if (o->pageMode == 3) {
         s6 = 5;
     }
-    if (BC->f54A < 0 && o->cursor <= 0x10) {
+    if (BC->cursorStep < 0 && o->cursor <= 0x10) {
         o->cursor = 0;
-        BC->f54A = 0;
+        BC->cursorStep = 0;
     }
-    if (BC->f54A > 0 && o->cursor > 0xFFF0) {
+    if (BC->cursorStep > 0 && o->cursor > 0xFFF0) {
         o->cursor = 0xFF00;
-        BC->f54A = 0;
+        BC->cursorStep = 0;
     }
-    o->cursor = o->cursor + BC->f54A;
+    o->cursor = o->cursor + BC->cursorStep;
     a1 = o->cursor & 0xFF;
     if (a1 == 0) {
-        BC->f54A = 0;
+        BC->cursorStep = 0;
     }
     switch (o->pageMode) {
     case 1:
@@ -841,7 +841,7 @@ void ApplyStripChoice(u32 unused, Menu *b)
     }
     ResetMessageState();
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
 }
 
@@ -852,7 +852,7 @@ void PageDown(u32 unused, Menu *b)
     u16 pos = b->cursor;
 
     if ((int)(pos >> 8) < (int)b->count - 1) {
-        BC->f54A = GetCursorStep(1, pos);
+        BC->cursorStep = GetCursorStep(1, pos);
         ResetMessageState();
     }
 }
@@ -864,7 +864,7 @@ void PageUp(u32 unused, Menu *b)
     u16 pos = b->cursor;
 
     if ((pos >> 8) != 0) {
-        BC->f54A = GetCursorStep(-1, pos);
+        BC->cursorStep = GetCursorStep(-1, pos);
         ResetMessageState();
     }
 }
@@ -876,7 +876,7 @@ void LeaveViewerPage(u32 unused, Menu *b)
 {
     u32 list;
 
-    if (BC->f4DA != 0) {
+    if (BC->multiSelect != 0) {
         list = (u32)EntryListAlt;
         b->pageMode = 3;
     } else {
@@ -887,11 +887,11 @@ void LeaveViewerPage(u32 unused, Menu *b)
     StopXaStreamNow();
     ResetMessageState();
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
-    BC->f4DA = 0;
+    BC->multiSelect = 0;
 }
 
 /* Enters the viewer page: remembers whether the previous page was 3 (f4DA), sets page mode 1 with the viewer's list
@@ -899,7 +899,7 @@ void LeaveViewerPage(u32 unused, Menu *b)
 // 0x800121C4
 void EnterViewerPage(u32 unused, Menu *b)
 {
-    BC->f4DA = (b->pageMode == 3);
+    BC->multiSelect = (b->pageMode == 3);
     b->pageMode = 1;
     ResetEntryList((u32)EntryListSub);
     BC->f1E = 0;
@@ -908,7 +908,7 @@ void EnterViewerPage(u32 unused, Menu *b)
     Ovl5HookSlot4 = 0;
     PlaySoundFlat(0x69);
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
@@ -926,7 +926,7 @@ void EnterStripPage(u32 unused, Menu *b)
     ClearSelectedRecordsB();
     ClearSelectedRecordsA();
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     ListScrollPhase = 0;
     EntryListPosition &= 0xFF00;
@@ -1753,7 +1753,7 @@ void InitBatComputer(u32 a0)
     BC->viewMaxX = 0x140;
     BC->viewMaxY = 0xF0;
     BC->f548 = 0;
-    BC->f54A = 0;
+    BC->cursorStep = 0;
     BC->f54C = 0;
     BC->viewX = 0;
     BC->viewY = 0;
@@ -1761,8 +1761,8 @@ void InitBatComputer(u32 a0)
     BC->text_D54[0] = 0;
     BC->rectX = 0x36;
     BC->rectY = 0x12;
-    BC->f0A = 0;
-    BC->f4DA = 0;
+    BC->lineTime = 0;
+    BC->multiSelect = 0;
     BC->f12 = 0;
     BC->f10 = 0;
     BC->f1E = 0;
@@ -1812,7 +1812,7 @@ void ExitBatComputer(void)
 // 0x8001474C
 void UpdateBatComputer(void)
 {
-    BC->f1B = 0;
+    BC->drawFlags = 0;
     if (BC->f4DC != 0) {
         RunMenuInput((u32)BcMenuMain);
         DrawMenu(BcMenuMain, -1, -1);
@@ -1847,8 +1847,8 @@ void UpdateBatComputer(void)
         }
         BC->lastPad = PadHeldState;
     }
-    if ((s8)BC->f1B != (s8)BC->flags) {
-        BC->flags = BC->f1B;
+    if ((s8)BC->drawFlags != (s8)BC->flags) {
+        BC->flags = BC->drawFlags;
     }
     if (MessageRecordCount != 0) {
         MessageCopyMode = 1;
@@ -1896,7 +1896,7 @@ void CallMinigameExit(u32 a, u32 b)
 void ShowSlotLineMessage(void)
 {
     char buf[0x40];
-    s16 n = BC->f4DE;
+    s16 n = BC->curItem;
 
     if (n != -1) {
         BC->rectX = 0x36;
@@ -1918,7 +1918,7 @@ void ShowDriverMessage(int a)
         BC->rectY = 0x22;
         ShowLine(buf, 0);
         PadHeldState = 0xFFFF;
-        BC->f0A = -1;
+        BC->lineTime = -1;
     } else {
         BC->rectX = 0x36;
         BC->rectY = 0x12;
@@ -1967,7 +1967,7 @@ void ConfirmPageHandler(Menu *page)
         switch (page->pageMode) {
         case 1:
             if (DriverMessageDone == 1) {
-                ShowDriverMessage(ViewerDriverTable->fn18((u16)BC->f4DE));
+                ShowDriverMessage(ViewerDriverTable->fn18((u16)BC->curItem));
                 RunDriverAction(page->f22);
                 page->pageMode = 0;
             } else {
@@ -1988,7 +1988,7 @@ void ConfirmPageHandler(Menu *page)
     s1 = 0;
     if (((u16)page->cursorPos & 0x1F) == 0) {
         if ((u8 *)page != BcMenuChoice) {
-            s1 = (u16)ViewerDriverTable->fn1C(BC->f4DE) == 0;
+            s1 = (u16)ViewerDriverTable->fn1C(BC->curItem) == 0;
         } else {
             p0 = ViewerDriverTable->fn1C(0);
             p1 = ViewerDriverTable->fn1C(1);
@@ -1997,7 +1997,7 @@ void ConfirmPageHandler(Menu *page)
                 BC->rectY = 0x22;
                 ShowLine((char *)NoControllerText, 0);
                 PadHeldState = 0xFFFF;
-                BC->f0A = -1;
+                BC->lineTime = -1;
                 SetCurrentMenu(BcMenuTop);
                 BC->f4DC = 0;
             } else {
@@ -2029,7 +2029,7 @@ void ConfirmPageHandler(Menu *page)
 void ConfirmItemChosen(MenuItem *item, Menu *page)
 {
     page->f22 = (u16)item->arg;
-    if ((u16)ViewerDriverTable->fn20((u16)BC->f4DE) != 0) {
+    if ((u16)ViewerDriverTable->fn20((u16)BC->curItem) != 0) {
         if ((u16)ViewerDriverTable->fn24((u16)item->arg) != 0) {
             page->pageMode = 2;
             BC->f4DC = 1;
@@ -2062,7 +2062,7 @@ void GameSlotSelected(MenuItem *item)
 {
     int r;
 
-    BC->f4DE = (u16)item->arg;
+    BC->curItem = (u16)item->arg;
     ShowSlotLineMessage();
     if ((u16)ViewerDriverTable->fn1C(item->arg) == 0) {
         ShowLine(NULL, 0);
@@ -2100,7 +2100,7 @@ void PollControllersForMenu(void)
             v |= 1;
         }
         MinigamePadFlagsB = v;
-        BC->f4DE = (p0 == 0);
+        BC->curItem = (p0 == 0);
         ShowLine(NULL, 0);
         SetCurrentMenu(BcMenuChoice);
     } else {

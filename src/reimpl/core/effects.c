@@ -194,9 +194,9 @@ void DrawEffects(void)
         a2 = (const TileRec *)rec->who->tile;
         a0 = (u32)rec->h26 << 16;
         a0 |= (h24 & 0x8000) ? 0xC00 : 0x400;
-        req.f48 = a0;
+        req.mode = a0;
         if (!(rec->model->flags & 0x40)) {
-            req.f48 = a0 | 0x40;
+            req.mode = a0 | 0x40;
         }
         if ((h24 & 0x7FFF) != 0) {
             req.data = BlendGlobalLights(GlobalLightSettings + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
@@ -253,8 +253,8 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        req->f23C = rec->wC;
-        req->f240 = rec->w10;
+        req->vxy = rec->wC;
+        req->vz = rec->w10;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -301,8 +301,8 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
-        req->f23C = rec->wC;
-        req->f240 = rec->w10;
+        req->vxy = rec->wC;
+        req->vz = rec->w10;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -359,9 +359,9 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         TransMatrix(m1, view);
         SetRotMatrix(rotm);
         SetTransMatrix(m1);
-        req->f23C = (u32)shape->vxy;
-        req->f240 = (u32)shape->vz;
-        req->f48 |= 0x40;
+        req->vxy = (u32)shape->vxy;
+        req->vz = (u32)shape->vz;
+        req->mode |= 0x40;
         RenderPolyCommands(req);
         PopMatrix();
         PlaceShapePoints(&who->x, shape, model);
@@ -422,8 +422,8 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
-        req->f23C = rec->wC;
-        req->f240 = rec->w10;
+        req->vxy = rec->wC;
+        req->vz = rec->w10;
         req->s40 = shape->bDC >> 1;
         RenderPolyCommands(req);
     }
@@ -444,7 +444,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     s32 dx, dz;
     int d;
 
-    req->f48 = 0xFFFF0440;
+    req->mode = 0xFFFF0440;
     req->f18 = (u32)shape->node;
     req->model = (u8 *)shape->quad;
     dx = who->x - RenderCameraPosition[0];
@@ -479,8 +479,8 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         }
         xy = shape->vxy;
         z = shape->vz;
-        req->f23C = (u32)xy;
-        req->f240 = (u32)z;
+        req->vxy = (u32)xy;
+        req->vz = (u32)z;
         src = shape->node;
         for (i = 0; i < 0x38; i++) {
             *xy++ = src->x;

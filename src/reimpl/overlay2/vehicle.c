@@ -1032,7 +1032,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     o->w54 = 0;
     o->frictionB = rec->frictionB;
     if (m == 7 || m == 9) {
-        o->f3E = 0;
+        o->idleStep = 0;
         o->flags |= 0x400;
     }
     o->bumped = 0;
@@ -1158,7 +1158,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             o->rotY = (u16)P->rotY;
         }
         o->b10A = o->b109;
-        o->f11C = (u16)o->rotY;
+        o->moveYaw = (u16)o->rotY;
         o->b108 = o->b109;
         o->bodyYaw = (u16)o->rotY;
         o->pitch = 0;
@@ -1719,9 +1719,9 @@ int VehicleIdleState(Vehicle *v)
 {
     v->maxSpeed = 0x133000;
     PickRandomVehicleTarget((Vehicle *)CurrentScene[0]->field38, v);
-    if ((v->f3E + 1) * 600 < v->timer) {
+    if ((v->idleStep + 1) * 600 < v->timer) {
         if ((u16)SpawnDeferredPickup(v->map, (s32 *)v) == 1) {
-            v->f3E = v->f3E + 1;
+            v->idleStep = v->idleStep + 1;
         }
     }
     if (v->timer > 0x960) {
@@ -2580,7 +2580,7 @@ void UpdateLaneChangeAndSteering(Vehicle *v)
         }
     }
     if (v->b104 == 2) {
-        int d = (s16)v->dirYaw - (s16)v->f11C;
+        int d = (s16)v->dirYaw - (s16)v->moveYaw;
 
         if ((d < 0 ? -d : d) < 0x37 && v->b109 == v->b10A) {
             s2 = 1;
@@ -2925,7 +2925,7 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
     p->pushZ = 0;
     C = SineTable[((s16)ang + 0x400) & 0xFFF];
     S = SineTable[ang & 0xFFF];
-    idx = ((u16)v->f11C + ang) & 0xFFF;
+    idx = ((u16)v->moveYaw + ang) & 0xFFF;
     spd = v->speed >> 12;
     s0 = ((X * C - Z * S) >> 12) + SineTable[idx] * spd;
     s1 = ((X * S + Z * C) >> 12) + SineTable[(idx + 0x400) & 0xFFF] * spd;
@@ -3013,9 +3013,9 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
         a0 = SquareRoot0((s1 >> 6) * (s1 >> 6) + (s0 >> 6) * (s0 >> 6)) << 6;
     }
     if (a0 != 0) {
-        v->f11C = (s5 + ((u16)v->bodyYaw + (u16)v->steer)) & 0xFFF;
+        v->moveYaw = (s5 + ((u16)v->bodyYaw + (u16)v->steer)) & 0xFFF;
     } else {
-        v->f11C = (u16)v->bodyYaw + (u16)v->steer;
+        v->moveYaw = (u16)v->bodyYaw + (u16)v->steer;
     }
     fr = s3 * 2;
     if (fr < 0) {
@@ -3036,8 +3036,8 @@ void FillVehicleRotationVectors(Vehicle *v, int unused, u16 *rot, u16 *vec)
     rot[1] = (v->bodyYaw + v->steer) & 0xFFF;
     speed = v->speed >> 12;
     vec[1] = 0;
-    vec[0] = (u32)(SineTable[v->f11C & 0xFFF] * speed) >> 12;
-    vec[2] = (u32)(SineTable[(v->f11C + 0x400) & 0xFFF] * speed) >> 12;
+    vec[0] = (u32)(SineTable[v->moveYaw & 0xFFF] * speed) >> 12;
+    vec[2] = (u32)(SineTable[(v->moveYaw + 0x400) & 0xFFF] * speed) >> 12;
     vec[0] = vec[0] + v->bumpX;
     vec[1] = vec[1] + v->bumpY;
     vec[2] = vec[2] + v->bumpZ;
@@ -3126,7 +3126,7 @@ void RespondToSurfaceContact(Vehicle *v, s32 *p1, SVec *n1, SVec *dir, int idx)
     v->speed = spd;
     gain = (int)((u32)(spd >> 12) << 19) >> 16;
     SteerFromContact(v, (s32 *)&v->pt[(s16)idx], p1, &side, gain);
-    v->f11C = (0x1400 - ratan2(dir->vz, dir->vx)) & 0xFFF;
+    v->moveYaw = (0x1400 - ratan2(dir->vz, dir->vx)) & 0xFFF;
 }
 
 // 0x800B0DD0
@@ -3318,28 +3318,28 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     if ((v->speed >> 12) > 0x80) {
         int skid = 0;
 
-        c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->bodyYaw);
+        c = (s16)GetAngleDifference((s16)v->moveYaw, (s16)v->bodyYaw);
         if (c < 0) {
-            c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->bodyYaw);
+            c = (s16)GetAngleDifference((s16)v->moveYaw, (s16)v->bodyYaw);
             if (!(-c < 0x175)) {
                 skid = 1;
             }
         } else {
-            c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->bodyYaw);
+            c = (s16)GetAngleDifference((s16)v->moveYaw, (s16)v->bodyYaw);
             if (!(c < 0x175)) {
                 skid = 1;
             }
         }
         if (skid) {
             skid = 0;
-            c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->bodyYaw + 0x800) & 0xFFF);
+            c = (s16)GetAngleDifference((s16)v->moveYaw, ((u16)v->bodyYaw + 0x800) & 0xFFF);
             if (c < 0) {
-                c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->bodyYaw + 0x800) & 0xFFF);
+                c = (s16)GetAngleDifference((s16)v->moveYaw, ((u16)v->bodyYaw + 0x800) & 0xFFF);
                 if (!(-c < 0x175)) {
                     skid = 1;
                 }
             } else {
-                c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->bodyYaw + 0x800) & 0xFFF);
+                c = (s16)GetAngleDifference((s16)v->moveYaw, ((u16)v->bodyYaw + 0x800) & 0xFFF);
                 if (!(c < 0x175)) {
                     skid = 1;
                 }
@@ -3734,7 +3734,7 @@ int VehicleSlotState(FileSlot *slot)
         break;
     case 0x1B:
         SteeringInputMask = 0;
-        v->b109 = AngleToDirectionNumber((s16)v->f11C);
+        v->b109 = AngleToDirectionNumber((s16)v->moveYaw);
         v->b108 = v->b109;
         FindNearestVisibleObject(slot, &other);
         VehicleCollisionResponse(slot, other);
@@ -3747,7 +3747,7 @@ int VehicleSlotState(FileSlot *slot)
             u8 *s3;
 
             if (pl->stateFlags & 0x10000) {
-                s5 = pl->f8A << 8;
+                s5 = pl->hitTimer << 8;
             }
             s3s = (Fsm *)pl->helper;
             if (s3s == 0) {

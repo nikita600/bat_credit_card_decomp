@@ -994,7 +994,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
                           (a->stateFlags & 0x200000) ? HudBarBackColourAlt : HudBarBackColour);
             delta = s6->b26 - HudBlendValue;
         } else if (a->attacker != 0) {
-            int a0 = a->f94;
+            int a0 = a->spareTimer;
             Vehicle *obj = (Vehicle *)((FileSlot *)a->attacker)->obj;
             int a1;
 
@@ -1032,10 +1032,10 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             DrawHudBoxFrame(4, (s16)a1, s4, HudDefaultColours, HudDefaultColours);
         }
     }
-    if (a->f8C > 0) {
-        DrawHudBar(&HudBarFlashRec, a->f8C, s4, 1);
+    if (a->energy > 0) {
+        DrawHudBar(&HudBarFlashRec, a->energy, s4, 1);
     } else {
-        DrawHudBar(&HudBarFlashRec, s6->f24, s4, 0);
+        DrawHudBar(&HudBarFlashRec, s6->boostTimer, s4, 0);
     }
     DrawHudClockAndBoxes(s4, 0xF9, SharedBossHitPoints > 0 ? 0x31 : 0x22);
     DrawHudBoxFrames();

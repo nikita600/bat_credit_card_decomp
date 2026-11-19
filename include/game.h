@@ -842,11 +842,11 @@ typedef struct RayObj {
     u8 pad220[8];
     u32 *params;                 /* 0x228: table, words 10..15 go to the renderer, must not be NULL */
     u8 pad22C[4];
-    u32 f230;
+    u32 cellWords;
     u8 *models;                  /* 0x234: table of 12 byte model records */
     u8 pad238[4];
-    u32 f23C;
-    u32 f240;
+    u32 vertices;
+    u32 heights;
     u8 pad244[0x660 - 0x244];
     u32 f660;
     u8 pad664[4];
@@ -878,8 +878,8 @@ typedef struct RenderReq {
     u8 *data;                    /* 0x1C: RayObj.data */
     u32 f660;                    /* 0x20 */
     u32 f668;                    /* 0x24 */
-    u32 f23C;                    /* 0x28 */
-    u32 f240;                    /* 0x2C */
+    u32 vxy;                    /* 0x28 */
+    u32 vz;                    /* 0x2C */
     u8 *model;                   /* 0x30: the model record to draw */
     u32 v34;                     /* 0x34: copy of PrimitiveBufferCursor */
     u32 v38;                     /* 0x38: PrimitiveBufferEnd - 0xA00 */
@@ -888,7 +888,7 @@ typedef struct RenderReq {
     union { u32 f40; s16 s40; };
     s16 s44;                     /* 0 or 0x40 */
     s16 pad46;
-    u32 f48;                     /* 0xFFFF0480 */
+    u32 mode;                     /* 0xFFFF0480 */
 } RenderReq;
 
 extern s16 CameraRotation[];         /* camera rotation (SVECTOR), [1] = yaw */
@@ -979,11 +979,11 @@ typedef struct MocapObj {
     u16 animId;          /* 0x02 */
     u16 speedScale;          /* 0x04 */
     u16 speed;          /* 0x06 */
-    u16 f08;          /* 0x08 */
+    u16 listPos;          /* 0x08 */
     u8 scaleIdx;                 /* 0x00A: index into the table of scale vectors ScaleVectors */
     u8 pad0B[1];
-    u32 f0C;          /* 0x0C */
-    u32 f10;          /* 0x10 */
+    u32 lastX;          /* 0x0C */
+    u32 lastY;          /* 0x10 */
     const AnimStep *list;        /* 0x14: the running animation list */
     const struct MocapHeader *skeleton;   /* 0x018: from SkeletonTable by the first selector */
     u32 skin;                     /* 0x01C: from WeiTable by the second selector */
@@ -1006,14 +1006,14 @@ typedef struct MocapObj {
     u8 pad10F4[4];
     Vec3 pt[12];                 /* 0x10F8: 16 byte points (1: aim, 2 / 3: hands?, 8: target) */
     u16 eventBits;        /* 0x11B8 */
-    u16 f11BA;        /* 0x11BA */
+    u16 lastKey;        /* 0x11BA */
     u8 queue[3];                 /* 0x11BC: queued event / command bytes */
-    s8 f11BF;         /* 0x11BF */
-    s16 f11C0;        /* 0x11C0 */
-    s16 f11C2;        /* 0x11C2 */
-    s16 f11C4;        /* 0x11C4 */
+    s8 heldIdx;         /* 0x11BF */
+    s16 blendLeft;        /* 0x11C0 */
+    s16 blendLen;        /* 0x11C2 */
+    s16 eventDelay;        /* 0x11C4 */
     u8 pad11C6[2];
-    s32 f11C8;        /* 0x11C8 */
+    s32 travelZ;        /* 0x11C8 */
 } MocapObj;
 typedef char MocapObj_size_check[sizeof(MocapObj) == 0x11CC ? 1 : -1];
 
@@ -1253,9 +1253,9 @@ typedef struct SlotList {
 /* A world object of the map (the RayObj of RayCone, 0x6A8 bytes, eight of them at WorldObjects); only the fields
  * this file uses. Index it through MAP_OBJ so the stride does not depend on the RayObj declaration. */
 typedef struct MapObj {
-    s16 f00;                     /* 0x00: 0x800 when idle, else 0 or 2 */
+    s16 priority;                     /* 0x00: 0x800 when idle, else 0 or 2 */
     s16 cell;                     /* 0x02: index of the map cell it stands on (0xFFF = none) */
-    u16 f04;                     /* 0x04 */
+    u16 free;                     /* 0x04 */
     u16 loading;                     /* 0x06: 1 = being set up */
     s16 f08;
     u8 pad0A[2];
@@ -1308,7 +1308,7 @@ typedef struct MapTrigger {
 typedef struct MapLight {
     u8 colA[4];                  /* 0x00: colour A (rgb + pad) */
     u8 colB[4];                  /* 0x04: colour B */
-    s16 f08, f0A, f0C, f0E;      /* 0x08: timers / counters of the mode */
+    s16 timer, repeats, phase, period;      /* 0x08: timers / counters of the mode */
     u8 mode;                     /* 0x10: bit 7 + mode number */
     u8 state;                    /* 0x11: 1 = colour A shown */
     u16 power;                   /* 0x12: on at 0x80 or more */
@@ -1362,7 +1362,7 @@ typedef struct ProjKind {
     s16 velY;                     /* 0x16 */
     s16 velZ;                     /* 0x18 */
     u8 pad1A[2];
-    u16 f1C;                     /* 0x1C */
+    u16 areaRadius;                     /* 0x1C */
     u16 effect;                  /* 0x1E: hit effect emitter */
     u16 sound;                   /* 0x20: hit sound */
     u16 launchSound;                     /* 0x22: launch sound */
@@ -1376,13 +1376,13 @@ typedef struct ActorDef {
     u16 baseFlags;                     /* 0x04: flag bits OR-ed into Actor.baseFlags */
     u8 pad06[6];
     struct ScriptRec *script;    /* 0x0C: the combo script of the kind */
-    const void *f10;             /* 0x10: handed to InitPadPorts */
+    const void *padScript;             /* 0x10: handed to InitPadPorts */
     const struct ComboRec *combos;   /* 0x14: the combo records of the kind (12 bytes each) */
     u8 pad18[4];
     u8 b1C, b1D, b1E;            /* 0x1C: three values (colour?) restored into 0x1F.. at set-up */
     u8 b1F, b20, b21;            /* 0x1F */
     u8 b22, b23;                 /* 0x22: kept over the player set-up */
-    s16 f24;                     /* 0x24 */
+    s16 boostTimer;                     /* 0x24 */
     u8 b26;                      /* 0x26: at most 100 */
     u8 b27;                      /* 0x27: kind of the character (0xE = ...) */
     u32 flagsA;                     /* 0x28: flag word (bit 0x80000 = GlobalByteTable[VAR_SCANNER_USES]) */
@@ -1408,7 +1408,7 @@ typedef struct FxObj {
     s16 prevCell;          /* 0x2A */
     u32 map;          /* 0x2C */
     u32 tile;          /* 0x30 */
-    u32 f34;          /* 0x34 */
+    u32 rec;          /* 0x34 */
     u32 model;          /* 0x38 */
     union { struct { u16 kind; s16 timer; }; u32 w3C; };   /* 0x3C */
     union { struct { u16 f40; u16 f42; }; u32 w40; };   /* 0x40 */
@@ -1419,14 +1419,14 @@ typedef struct FxObj {
     };
     u32 f48;          /* 0x48 */
     union { u8 b4C[4]; u32 w4C; };   /* 0x4C: colour bytes / slot kind list */
-    u16 f50;          /* 0x50 */
+    u16 spin;          /* 0x50 */
     u8 pad52[6];
     u32 flags;          /* 0x58 */
-    u8 f5C;           /* 0x5C */
-    u8 f5D;           /* 0x5D */
-    u8 f5E;           /* 0x5E */
+    u8 cool0;           /* 0x5C */
+    u8 cool1;           /* 0x5D */
+    u8 cool2;           /* 0x5E */
     u8 pad5F[5];
-    u32 f64;          /* 0x64 */
+    u32 def;          /* 0x64 */
     u8 pad68[0x18];
 } FxObj;
 
@@ -1446,12 +1446,12 @@ typedef struct Actor {
     TileRec *tile;               /* 0x30: record of the map block under the actor */
     s16 moveX, moveY, f38;       /* 0x34: accumulated stick move (moveX/Y, probably) */
     s16 f3A;
-    s16 f3C;                     /* 0x3C */
+    s16 turnRate;                     /* 0x3C */
     u16 baseFlags;                /* 0x3E: flags (ActorDef.baseFlags OR-ed in at set-up) */
-    u16 f40;          /* 0x40 */
+    u16 slotIdx;          /* 0x40 */
     union { u16 kind; u8 b42; };  /* 0x42: kind of the actor (ActorDef.kind) */
     u16 floor;          /* 0x44 */
-    u16 f46;                     /* 0x46 */
+    u16 sinceHit;                     /* 0x46 */
     u16 f48;          /* 0x48 */
     u16 turnSpeed;          /* 0x4A */
     u32 attacker;                     /* 0x4C */
@@ -1480,13 +1480,13 @@ typedef struct Actor {
     u8 pad84[2];
     u16 f86;          /* 0x86 */
     u8 b88, b89;                 /* 0x88: cleared / 0xFF at reset */
-    u8 f8A;           /* 0x8A */
+    u8 hitTimer;           /* 0x8A */
     u8 b8B;                      /* 0x8B */
-    s16 f8C;                     /* 0x8C */
-    s16 f8E;                     /* 0x8E: 0x7530 at reset */
+    s16 energy;                     /* 0x8C */
+    s16 fallVel;                     /* 0x8E: 0x7530 at reset */
     s16 timer;                     /* 0x90 */
     s16 cooldown;                     /* 0x92 */
-    s16 f94;                     /* 0x94 */
+    s16 spareTimer;                     /* 0x94 */
     u8 pad96[2];
     Vec3 pt98[6];                /* 0x98: the weapon points of the last frame (player: copy of MocapObj.pt) */
 } Actor;
@@ -1562,7 +1562,7 @@ typedef struct Vehicle {
     s16 pitch;                     /* 0x38: pitch */
     u16 yaw;                     /* 0x3A */
     s16 roll;                     /* 0x3C: roll */
-    s16 f3E;                     /* 0x3E */
+    s16 idleStep;                     /* 0x3E */
     u16 bumpX, bumpY, bumpZ;           /* 0x40 */
     s16 f46;                     /* 0x46 */
     union {
@@ -1601,7 +1601,7 @@ typedef struct Vehicle {
     u16 flags;                    /* 0x116: flag bits */
     u16 bodyYaw;                    /* 0x118 */
     s16 steer;                    /* 0x11A: steering */
-    u16 f11C;                    /* 0x11C */
+    u16 moveYaw;                    /* 0x11C */
     s16 f11E;                    /* 0x11E */
     u16 timer;                    /* 0x120 */
     u16 f122;                    /* 0x122 */

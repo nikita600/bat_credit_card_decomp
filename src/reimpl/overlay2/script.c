@@ -802,7 +802,7 @@ void StartScriptInAllPieces(int n)
     for (i = 0; i < WorldObjectCount; i++) {
         MapObj *o = MAP_OBJ(i);
 
-        if (o != NULL && *(u32 *)&o->f04 == 0) {
+        if (o != NULL && *(u32 *)&o->free == 0) {
             StartPieceScript(o, ScriptSlotList, (s16)n, 0, 0);
         }
     }

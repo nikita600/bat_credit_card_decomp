@@ -24,12 +24,12 @@ typedef struct PickupEnt {
 
 /* Request / result blocks of MoveActorSimpleNonRotNonCollide (0x24 and 0x18 bytes). */
 typedef struct MoveReq {
-    s32 f00, y;
+    s32 height, y;
     s32 step;                     /* 0x200 */
-    s32 f0C;                     /* ONE * 16 */
-    s16 f10, kind, f14;
+    s32 maxDrop;                     /* ONE * 16 */
+    s16 radius, kind, mode;
     u16 pad16;
-    s32 f18;
+    s32 objMask;
     void *owner;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
     const u8 *tile;               /* 0x20: block record the mover itself stands on */
 } MoveReq;
@@ -50,19 +50,19 @@ typedef struct EnemyRec {
     u16 offX;          /* 0x04 */
     u16 offZ;          /* 0x06 */
     u8 b08;           /* 0x08 */
-    u8 f09;           /* 0x09 */
+    u8 activity;           /* 0x09 */
     u8 f0A;           /* 0x0A */
-    u8 f0B;           /* 0x0B */
+    u8 windowLo;           /* 0x0B */
     u8 f0C;                      /* 0x0C */
     u8 kind;           /* 0x0D */
     u8 pad0E[2];
-    u16 f10;          /* 0x10 */
+    u16 range;          /* 0x10 */
     u16 f12;          /* 0x12 */
     u16 effect;                     /* 0x14 */
     u16 flags;          /* 0x16 */
     u16 hp;                     /* 0x18 */
     union { u16 type; u8 b1A; };  /* 0x1A */
-    u16 f1C;          /* 0x1C */
+    u16 windowHi;          /* 0x1C */
     u16 f1E;                     /* 0x1E */
     u8 b20;                      /* 0x20: health percentage (0 = 100) */
     u8 pad21[3];
@@ -91,7 +91,7 @@ typedef struct EnemyObj {
     u32 tile;          /* 0x30 */
     EnemyRec *data;             /* 0x34: kind record */
     union {
-        void *f38;       /* 0x38 */
+        void *block;       /* 0x38 */
         struct MocapObj *mocap;   /* the enemy's mocap block (the same pointer) */
     };
     void * model;       /* 0x3C */
@@ -111,7 +111,7 @@ typedef struct EnemyObj {
     s16 anim;          /* 0x5E */
     s16 pathCell;          /* 0x60 */
     u16 bossSavedState;          /* 0x62 */
-    u8 f64;           /* 0x64 */
+    u8 step;           /* 0x64 */
     u8 timerC;           /* 0x65 */
     u16 savedState;          /* 0x66 */
     u16 savedAction;          /* 0x68 */
@@ -126,8 +126,8 @@ typedef struct EnemyObj {
     u8 pad82[2];
     s16 curAnim;          /* 0x84 */
     u16 f86;          /* 0x86 */
-    u32 f88;          /* 0x88 */
-    u32 f8C;          /* 0x8C */
+    u32 stateWord;          /* 0x88 */
+    u32 lastStateWord;          /* 0x8C */
     union { u16 f90; MoveOut move; };   /* 0x90: result of MoveEnemyActor */
     u8 padA8[4];
     u16 alert;          /* 0xAC */
@@ -715,7 +715,7 @@ extern s32 LedgeFallThreshold FAR_DATA;
 
 /* effect particle (0x2C bytes) of the player slide / landing dust */
 typedef struct Particle {
-    union { struct { s16 x, y, z; u16 f06; }; s16 vx[4]; };   /* 0x00: offset from the owner; quad particles: x of the 4 corners */
+    union { struct { s16 x, y, z; u16 tpage; }; s16 vx[4]; };   /* 0x00: offset from the owner; quad particles: x of the 4 corners */
     union { struct { u16 angX, angY, angZ, f0E; }; s16 vy[4]; }; /* 0x08: angles (sprites) / y of the 4 corners (quads) */
     union { struct { s16 w, h; u16 f14, f16; }; s16 vz[4]; }; /* 0x10: sizes (sprites) / z of the 4 corners (quads) */
     u8 r, g, b, pad1B;           /* 0x18 */

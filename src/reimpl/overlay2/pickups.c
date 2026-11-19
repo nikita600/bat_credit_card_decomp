@@ -59,7 +59,7 @@ u32 AddStatusEffect(s32 step, u32 id, u32 *flags, u8 *cnt)
 u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
 {
     FxObj *s4 = (FxObj *)slot->obj;
-    ActorDef *s0 = (ActorDef *)s4->f64;
+    ActorDef *s0 = (ActorDef *)s4->def;
     u32 id = id_ & 0xFFFF;
     u32 s2 = 0;
     s32 s1 = -1;
@@ -195,7 +195,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             if (s0->b1C > 0x64) {
                 s0->b1C = 0x64;
             }
-            if (!restricted && s4->f5C == 0) {
+            if (!restricted && s4->cool0 == 0) {
                 s0->b1F = s0->b1C;
             }
             SelectHudMessageColours(1);
@@ -209,7 +209,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             if (s0->b1D > 0x64) {
                 s0->b1D = 0x64;
             }
-            if (!restricted && s4->f5D == 0) {
+            if (!restricted && s4->cool1 == 0) {
                 s0->b20 = s0->b1D;
             }
             SelectHudMessageColours(2);
@@ -223,7 +223,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             if (s0->b1E > 0x64) {
                 s0->b1E = 0x64;
             }
-            if (!restricted && s4->f5E == 0) {
+            if (!restricted && s4->cool2 == 0) {
                 s0->b21 = s0->b1E;
             }
             SelectHudMessageColours(3);
@@ -240,7 +240,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             s2 = s0->b1F < 0x96;
         }
         if ((u16)s2 != 0) {
-            s4->f5C = 0x3C;
+            s4->cool0 = 0x3C;
             s0->b1F = s0->b1F + (s0->b1C * (amount & 0xFFFF)) / 100;
             if (s0->b1F > 0x96) {
                 s0->b1F = 0x96;
@@ -254,7 +254,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             s2 = s0->b20 < 0x96;
         }
         if ((u16)s2 != 0) {
-            s4->f5D = 0x3C;
+            s4->cool1 = 0x3C;
             s0->b20 = s0->b20 + (s0->b1D * (amount & 0xFFFF)) / 100;
             if (s0->b20 > 0x96) {
                 s0->b20 = 0x96;
@@ -268,7 +268,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             s2 = s0->b21 < 0x96;
         }
         if ((u16)s2 != 0) {
-            s4->f5E = 0x3C;
+            s4->cool2 = 0x3C;
             s0->b21 = s0->b21 + (s0->b1E * (amount & 0xFFFF)) / 100;
             if (s0->b21 > 0x96) {
                 s0->b21 = 0x96;
@@ -281,16 +281,16 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         *o2 = 0x10;
         goto end;
     case 7:
-        c = s0->f24;
+        c = s0->boostTimer;
         s2 = (s32)c < 0x168;
         s1 = 0x60;
         if ((u16)s2 != 0) {
             if (c == 0) {
                 s0->f30 = s0->f34;
             }
-            s0->f24 = s0->f24 + (amount & 0xFFFF) * 60;
-            if (s0->f24 > 0x168) {
-                s0->f24 = 0x168;
+            s0->boostTimer = s0->boostTimer + (amount & 0xFFFF) * 60;
+            if (s0->boostTimer > 0x168) {
+                s0->boostTimer = 0x168;
             }
         }
         s5 = 5;
@@ -325,9 +325,9 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         s4->flags = s4->flags | 8;
         s0->b26 = 0x96;
         s2 = 1;
-        s4->f5E = 0;
-        s4->f5D = 0;
-        s4->f5C = 0;
+        s4->cool2 = 0;
+        s4->cool1 = 0;
+        s4->cool0 = 0;
         s4->flags = s4->flags & 0xFFDFFFFF;
         s0->b1F = s0->b1C;
         s0->b20 = s0->b1D;
@@ -344,9 +344,9 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         s0->b20 = 0x96;
         s0->b21 = 0x96;
         s0->b26 = 0x96;
-        s4->f5E = 0;
-        s4->f5D = 0;
-        s4->f5C = 0;
+        s4->cool2 = 0;
+        s4->cool1 = 0;
+        s4->cool0 = 0;
         s4->flags = s4->flags & ~8 & 0xFFDFFFFF;
         *o1 = 0x4B;
         *o2 = 0x12;
@@ -649,7 +649,7 @@ void ClampObjectHeight(FxObj *o)
 int PickupLogicState(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
-    PickupEnt *rec = (PickupEnt *)o->f34;
+    PickupEnt *rec = (PickupEnt *)o->rec;
     u16 drawn = 0;
     u16 st;
     FileSlot *player;
@@ -817,7 +817,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         return NULL;
     }
     o = (FxObj *)slot->obj;
-    o->f34 = (u32)e;
+    o->rec = (u32)e;
     e->slot = slot;
     slot->flags = (u16)idx | 0x200;
     o->map = (u32)piece;
@@ -1250,7 +1250,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
         }
         if (rec[1] != 0) {
             if (att->flags & 0x40) {
-                CheckEdgeModelRecords(rec + 3, (s16)att->f1C);
+                CheckEdgeModelRecords(rec + 3, (s16)att->areaRadius);
             }
             if (att->flags & 0x20) {
                 if (vo->map != 0) {

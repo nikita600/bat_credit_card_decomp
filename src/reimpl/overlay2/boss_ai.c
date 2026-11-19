@@ -47,8 +47,8 @@ void CountPlayerPush(EnemyObj *e)
     if ((u16)PushPointOutOfObjects((const Vec3 *)e, 0x400, (const Vec3 *)e, (Vec3 *)e) != 1) {
         return;
     }
-    if (obj->f11C4 > 0) {
-        obj->f11C4 = obj->f11C4 + 1;
+    if (obj->eventDelay > 0) {
+        obj->eventDelay = obj->eventDelay + 1;
     }
 }
 
@@ -159,7 +159,7 @@ int EnemyAiHub(Fsm *f)
     goto after_kind;
 set_kind:
     s1->action = kind;
-    s1->f64 = 0;
+    s1->step = 0;
     f->state = 0x1C;
     s1->stateFlags = s1->stateFlags | 0x300;
 after_kind:
@@ -168,7 +168,7 @@ after_kind:
     if ((u16)EndEnemyAttackReady(f, (u8 *)s1) == 0) {
         return 0;
     }
-    if (s1->f88 != s1->f8C && s0 != 1 && !(s1->stateFlags & 0x2008)) {
+    if (s1->stateWord != s1->lastStateWord && s0 != 1 && !(s1->stateFlags & 0x2008)) {
         s1->stateFlags = s1->stateFlags | 8;
         s1->savedState = f->state;
         s1->savedAction = s1->action;
@@ -179,8 +179,8 @@ after_kind:
     }
     a0 = s1->mocap;
     if (s1->timerB != 0) {
-        if (a0->animId == 0xE5 && a0->f11C4 > 0) {
-            a0->f11C4 = a0->f11C4 + 1;
+        if (a0->animId == 0xE5 && a0->eventDelay > 0) {
+            a0->eventDelay = a0->eventDelay + 1;
         }
     }
     a0 = s1->mocap;
@@ -190,15 +190,15 @@ after_kind:
     }
     a0 = s1->mocap;
     if (((s32)a0->animPos >> 8) < (s32)a0->anim->length) {
-        if ((a0->flags & 0x48) && a0->f11C4 <= 0) {
-            a0->f11C4 = 0xA;
+        if ((a0->flags & 0x48) && a0->eventDelay <= 0) {
+            a0->eventDelay = 0xA;
         }
     }
     RunActorCommandQueue((int)f, s1, (Actor *)s3);
     if ((s1->stateFlags & 0x20000) && (s4 & 0xFFFF) != 1 && s1->action != 0x21) {
         s1->action = 0x21;
         s1->curAnim = 0xE5;
-        s1->f64 = 0;
+        s1->step = 0;
         f->state = 0x1C;
     }
     s4 = 1;
@@ -231,7 +231,7 @@ dispatch:
             s0 = (flags & 0xB0) >> 5;
             if (k56 == 2) {
                 s1->action = 0x20;
-                s1->f64 = 0;
+                s1->step = 0;
                 f->state = 0x1C;
                 if ((u16)IsEnemyType21Or22(f) == 1) {
                     ShowMessageFor(0x19, 0x1E);
@@ -275,7 +275,7 @@ dispatch:
                     ClearObjectHalfwords((EnemyObj *)s1);
                     flagB = 1;
                     s1->action = 0x3A;
-                    s1->f64 = 0;
+                    s1->step = 0;
                     f->state = 0x1C;
                     goto post_state;
                 }
@@ -314,19 +314,19 @@ post_state:
     s1->bossSavedState = f->state;
     if (s1->stateFlags & 0x10000) {
         s1->action = 0x27;
-        s1->f64 = 0;
+        s1->step = 0;
         f->state = 0x1C;
         goto handler;
     }
     if (flagA == 1) {
         s1->action = 0;
-        s1->f64 = 0;
+        s1->step = 0;
         f->state = 0x1C;
         goto handler;
     }
     if (flagB == 1) {
         s1->action = 0x3A;
-        s1->f64 = 0;
+        s1->step = 0;
         f->state = 0x1C;
         goto handler;
     }
@@ -400,7 +400,7 @@ next:
         u32 clr = 1;
 
         if (s1->counter == 0 && !(s1->stateFlags & 0x2000)) {
-            GetScrollDelta(s1->f38, &s3->velX);
+            GetScrollDelta(s1->block, &s3->velX);
             if (!(s1->stateFlags & 0x800)) {
                 clr = 0;
             }
@@ -549,7 +549,7 @@ void RemoveEnemySlot(Fsm *s)
     } else if (t == 0x2A || t == 0x30) {
         SetEncounterSlot(NULL);
     }
-    ResetAndActivateActor(o->f38);
+    ResetAndActivateActor(o->block);
     pl = (Actor *)CurrentScene[0]->field38;
     rec->f00 = NULL;
     if ((FileSlot *)pl->target == s) {

@@ -711,7 +711,7 @@ void FindNearestEncounterObject(Actor *a)
                     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
 
                     if (GetDistance3DExact((const Vec3 *)a, obj, 0) < 0x1400) {
-                        obj->f88 = (u32)a;
+                        obj->stateWord = (u32)a;
                     }
                 }
             }

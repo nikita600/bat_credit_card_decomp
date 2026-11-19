@@ -99,7 +99,7 @@ create:
         return NULL;
     }
     obj = (FxObj *)slot->obj;
-    obj->f34 = (u32)rec;
+    obj->rec = (u32)rec;
     rec->slot = slot;
     slot->flags = (u16)(index | 0x300);
     s0 = rec->b11 + 0xA0;
@@ -161,7 +161,7 @@ create:
         obj->velY = rec->h1A;
         obj->f40 = (s8)rec->b10 - (s8)rec->b10 * 12;
     } else {
-        obj->f50 = 3;
+        obj->spin = 3;
         obj->w4C = 0;
         obj->kind = rec->b10;
         obj->model = (u32)GetModelEntry((u16)s0);

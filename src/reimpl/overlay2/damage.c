@@ -364,9 +364,9 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
                 s7 = (en->stateFlags >> 18) & 1;
                 if (en->stateFlags & 0x20000) {
                     a0 = NULL;
-                } else if (en->f38 != NULL) {
+                } else if (en->block != NULL) {
                     s3 = (kind >> 4) & 0xF;
-                    if (*(u16 *)en->f38 & 0x400) {
+                    if (*(u16 *)en->block & 0x400) {
                         s1 = a1->bound[1] / 2;
                     } else {
                         s1 = a1->bound[1];
@@ -426,8 +426,8 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
                 s1 = ((Actor *)node->obj)->mocap;
             } else if (c == 0x500) {
                 v = (EnemyObj *)node->obj;
-                s1 = (MocapObj *)v->f38;
-                if (v->data->f09 < 0x80) {
+                s1 = (MocapObj *)v->block;
+                if (v->data->activity < 0x80) {
                     s1 = NULL;
                 }
             } else {

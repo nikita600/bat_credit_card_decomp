@@ -103,13 +103,13 @@ typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by Bu
     char *text;                  /* 0x00 */
     u8 len;                      /* 0x04: text length */
     u8 pad05;
-    s16 f06;                     /* 0x06 */
+    s16 slideX;                     /* 0x06 */
     s16 posX, depth;                /* 0x08, 0x0A: position */
     u8 pad0C[2];
     u16 angle;                   /* 0x0E */
-    s16 f10, rotZ;                /* 0x10, 0x12 */
+    s16 rotY, rotZ;                /* 0x10, 0x12 */
     u8 pad14[2];
-    u16 f16;                     /* 0x16 */
+    u16 modelIdx;                     /* 0x16 */
 } Ovl1Cursor;
 typedef struct Ovl1Screen {      /* screen table entry, 0x10 bytes (ScreenTable, 5 entries) */
     u16 id, pad02;

@@ -348,10 +348,10 @@ u32 ParticleTumblingDebris(Particle *p)
         p->r = 0x50;
         p->g = 0x50;
         p->b = 0x50;
-        p->f06 = GetRandomNumber() & 0xFF;
+        p->tpage = GetRandomNumber() & 0xFF;
     }
-    p->angZ = (p->angZ + (s16)p->f06 / 2) & 0xFFF;
-    p->angX = (p->f06 + p->angX) & 0xFFF;
+    p->angZ = (p->angZ + (s16)p->tpage / 2) & 0xFFF;
+    p->angX = (p->tpage + p->angX) & 0xFFF;
     if (!(p->velY < -0x63)) {
         p->velY = (u16)p->velY - 0xA;
     }
@@ -793,7 +793,7 @@ u32 ParticleSparkShowerFolded(Particle *p)
 
     if (!(p->flags & 4)) {
         ParticleSparkShower(p);
-        p->f06 = (u16)p->y;
+        p->tpage = (u16)p->y;
         p->f0E = p->angY;
         p->f16 = (u16)p->h;
         p->z = (u16)p->x;
@@ -856,7 +856,7 @@ u32 CreateDebrisParticle(Actor *a, void *list, const ModelFace *face, s16 *xy, u
     if (!(face->shapeFlags & 1)) {
         CORNER(3, face->idx[3]);
     } else {
-        p->f06 = (u16)p->y;
+        p->tpage = (u16)p->y;
         p->f0E = p->angY;
         p->f16 = (u16)p->h;
     }
@@ -939,7 +939,7 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
     Actor *a = (Actor *)a_;
     EnemyObj *o = (EnemyObj *)o_;
     u32 mode = mode_ & 0xFFFF;
-    MocapObj *blk = (MocapObj *)o->f38;
+    MocapObj *blk = (MocapObj *)o->block;
     s32 pos[3];
     void *fn = NULL;
 

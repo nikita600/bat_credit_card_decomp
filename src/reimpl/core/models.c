@@ -431,13 +431,13 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     req.params[0] = (u32)e->unk;
     req.s3C = 0;
     req.s44 = 0x10;
-    req.f23C = (u32)e->verts;
+    req.vxy = (u32)e->verts;
     req.data = WhiteRgb;
     req.f660 = 0;
     req.f668 = 0;
-    req.f240 = (u32)e->arr5;
+    req.vz = (u32)e->arr5;
     req.model = (u8 *)e->data;
-    req.f48 = 0xFFFF0040;
+    req.mode = 0xFFFF0040;
     if (buf == NULL) {
         buf = WhiteRgb;
     }

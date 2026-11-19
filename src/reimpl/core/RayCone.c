@@ -316,7 +316,7 @@ void DrawVisibleCells(void)
         if (tile != 0xF) {
             cell->obj = &WorldObjects[tile];
             cell->present = 1;
-            cell->f14 = cell->obj->f230;
+            cell->f14 = cell->obj->cellWords;
         } else {
             cell->present = 0;
         }
@@ -389,7 +389,7 @@ void DrawVisibleCells(void)
     ScaleMatrix(DefaultCameraMatrix, CameraScaleVector);
     SetRotMatrix(DefaultCameraMatrix);
     req.s3C = 0;
-    req.f48 = 0xFFFF0480;
+    req.mode = 0xFFFF0480;
     i = *(u16 *)(CameraObjects[0] + 0x88);
     req.s44 = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
 
@@ -422,8 +422,8 @@ void DrawVisibleCells(void)
         TransMatrix(DefaultCameraMatrix, CameraTranslation);
         SetTransMatrix(DefaultCameraMatrix);
 
-        req.f23C = obj->f23C;
-        req.f240 = obj->f240;
+        req.vxy = obj->vertices;
+        req.vz = obj->heights;
         req.data = obj->data;
         req.f660 = obj->f660;
         req.f668 = obj->f668;

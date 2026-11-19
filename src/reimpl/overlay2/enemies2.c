@@ -83,10 +83,10 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
             rec->type = v - 0x1A;
         }
     }
-    o->f88 = 0;
-    o->f8C = 0;
+    o->stateWord = 0;
+    o->lastStateWord = 0;
     rec->f12 = 0x400;
-    rec->f10 = 0x2800;
+    rec->range = 0x2800;
     o->knockX = 0;
     o->knockY = 0;
     o->knockZ = 0;
@@ -133,7 +133,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     u32 tmp = f->sp;
     u32 s4, s6;
     u32 s7, a1v, kind;
-    MocapObj *scene = (MocapObj *)o->f38;
+    MocapObj *scene = (MocapObj *)o->block;
     u32 v;
     s32 vv;
     u32 flags;
@@ -306,7 +306,7 @@ void UpdateEnemyTimers(FileSlot *f, EnemyObj *o, u8 *tgt, u8 *pos)
     flags = o->stateFlags;
     if (d < 0x401) {
         flags = flags & ~0xE0;
-    } else if (!((s32)rec->f10 < d)) {
+    } else if (!((s32)rec->range < d)) {
         flags = (flags & ~0xE0) | 0x20;
     } else if (d < 0x3C01) {
         flags = (flags & ~0xE0) | 0x40;
@@ -345,10 +345,10 @@ u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
 u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 {
     if (slot->state == 0x19) {
-        if (((u32)r->f38) != 0) {
-            u8 *blk = (u8 *)r->f38;
+        if (((u32)r->block) != 0) {
+            u8 *blk = (u8 *)r->block;
 
-            *(u32 *)&r->f38 = 0;
+            *(u32 *)&r->block = 0;
             ResetAndActivateActor((MocapObj *)blk);
         }
         return 1;
@@ -362,10 +362,10 @@ u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
 {
     if (slot->state == 0x1A) {
-        if (((u32)r->f38) == 0) {
-            *(u32 *)&r->f38 = (u32)ReleaseFirstActiveActor();
-            ((MocapObj *)r->f38)->scaleIdx = MapCommandCodeToValue(rec->effect);
-            if (((u32)r->f38) == 0) {
+        if (((u32)r->block) == 0) {
+            *(u32 *)&r->block = (u32)ReleaseFirstActiveActor();
+            ((MocapObj *)r->block)->scaleIdx = MapCommandCodeToValue(rec->effect);
+            if (((u32)r->block) == 0) {
                 return 0;
             }
         }
@@ -427,7 +427,7 @@ u32 EndEnemyAttackReady(Fsm *f, EnemyObj *o)
         }
         o->stateFlags = flags & 0xFEFFFFFF;
         o->action = 0x34;
-        o->f64 = 0;
+        o->step = 0;
         f->state = 0x1C;
         BreakObjectIntoDebris(o, o, 4);
     }

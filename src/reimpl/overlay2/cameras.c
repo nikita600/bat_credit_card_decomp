@@ -757,8 +757,8 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
 
             if (r->flags & 0x800) {
                 int sp = ((s32)r->speed >> 12) << 3;
-                int sx = (WAVE(r->f11C) * sp) >> 12;
-                int sz = (WAVE((s16)r->f11C + 0x400) * sp) >> 12;
+                int sx = (WAVE(r->moveYaw) * sp) >> 12;
+                int sz = (WAVE((s16)r->moveYaw + 0x400) * sp) >> 12;
 
                 a->x += sx;
                 a->z += sz;

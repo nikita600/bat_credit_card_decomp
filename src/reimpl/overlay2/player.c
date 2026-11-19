@@ -116,14 +116,14 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
     }
     step = (u16)req->step;
     floor = GetMessageVerticalOffset(rec, out->x, out->z);
-    if (((u16)req->f14 & 0xFF00) == 0x100 && (((Actor *)CurrentScene[0]->field38)->stateFlags & 0x800000)) {
+    if (((u16)req->mode & 0xFF00) == 0x100 && (((Actor *)CurrentScene[0]->field38)->stateFlags & 0x800000)) {
         floor = ClampFloorHeight(floor);
     }
     ceil = MsgOffset3(rec, out->x, out->z);
     if (rec->b2 & 1) {
         obj = GetMapObjectAtPos(out->x, out->z);
         if (obj != NULL) {
-            obst = FindObjectInBox(&out->x, &obj->slots, req->f18, (u16)req->f00);
+            obst = FindObjectInBox(&out->x, &obj->slots, req->objMask, (u16)req->height);
             if (obst != NULL && obst != req->owner) {
                 out->h0 = 5;
                 out->tile = rec;
@@ -132,21 +132,21 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
             }
         }
     }
-    obst = FindObjectInBox(&out->x, ObjectQueue, req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->x, ObjectQueue, req->objMask, (u16)req->height);
     if (obst != NULL && obst != req->owner) {
         out->h0 = 6;
         out->tile = rec;
         out->obstacle = obst;
         return 1;
     }
-    obst = FindObjectInBox(&out->x, (void *)GameSlotQueue[0], req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->x, (void *)GameSlotQueue[0], req->objMask, (u16)req->height);
     if (obst != NULL && obst != req->owner) {
         out->h0 = 7;
         out->tile = rec;
         out->obstacle = obst;
         return 1;
     }
-    obst = FindObjectInBox(&out->x, VisibleObjectList, req->f18, (u16)req->f00);
+    obst = FindObjectInBox(&out->x, VisibleObjectList, req->objMask, (u16)req->height);
     if (obst != NULL && obst != req->owner) {
         out->h0 = 10;
         out->tile = rec;
@@ -157,7 +157,7 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
     if (b == 0x20) {
         MOVE_STOP(4);
     }
-    h14 = (u16)req->f14;
+    h14 = (u16)req->mode;
     /* kind: 0 = nothing special, 1 = floor byte table, 2 = 0x26 / 0xA6 check, 3 = 0x32 / 0x40 / 4..5 check */
     kind = 0;
     if (h14 == 0x500 || (h14 >= 0x100 && h14 <= 0x102)) {
@@ -194,12 +194,12 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
         case 0x60:
             MOVE_STOP(4);
         case 0x80:
-            if ((u16)req->f14 == 0x500) {
+            if ((u16)req->mode == 0x500) {
                 MOVE_STOP(4);
             }
             break;
         case 0x40:
-            if ((u16)req->f14 != 0x500) {
+            if ((u16)req->mode != 0x500) {
                 MOVE_STOP(4);
             }
             break;
@@ -237,7 +237,7 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
         case 4: case 5: case 7: case 8: case 11: case 13: case 14: case 15:
             break;
         default:
-            if (req->f0C < req->y - floor) {
+            if (req->maxDrop < req->y - floor) {
                 MOVE_STOP(4);
             }
             break;
@@ -246,7 +246,7 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
     if (ceil <= 0) {
         return 0;
     }
-    if (ceil < req->y + req->f00) {
+    if (ceil < req->y + req->height) {
         MOVE_STOP(3);
     }
     return 0;
@@ -321,9 +321,9 @@ int TestMoveAlongX(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
     const TileRec *rec;
 
     if ((u16)dir) {
-        off = -(u16)req->f10;
+        off = -(u16)req->radius;
     } else {
-        off = (u16)req->f10;
+        off = (u16)req->radius;
     }
     x += off;
     rec = LookupCachedObjectRecord(x, z);
@@ -348,9 +348,9 @@ int TestMoveAlongZ(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
     const TileRec *rec;
 
     if ((u16)dir) {
-        off = -(u16)req->f10;
+        off = -(u16)req->radius;
     } else {
-        off = (u16)req->f10;
+        off = (u16)req->radius;
     }
     z += off;
     rec = GetObjectRecordAtPos(x, z);
@@ -471,7 +471,7 @@ u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     }
     ceil = MsgOffset3(a->tile, a->x, a->z);
     floor = GetMessageTargetHeight(a->tile, a->x, a->z);
-    if ((u16)req->f14 != 0x500) {
+    if ((u16)req->mode != 0x500) {
         scene = (Actor *)CurrentScene[0]->field38;
         if ((u16)IsOnSlopeCellKindA(scene) == 1 && !(scene->stateFlags & 2)) {
             floor = ClampFloorHeight(floor);
@@ -485,8 +485,8 @@ u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
         out->h0 = 2;
         out->tile = a->tile;
     }
-    if (ceil < mv.y + req->f00) {
-        mv.y = ceil - req->f00;
+    if (ceil < mv.y + req->height) {
+        mv.y = ceil - req->height;
         a->velY = 0;
         out->h0 = 3;
         out->tile = a->tile;
@@ -503,11 +503,11 @@ u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     out->y = mv.y;
     out->z = mv.z;
     if (CurrentLevelNumber[0] == 0 || (u32)(CurrentLevelNumber[0] - 0x10) < 2) {
-        if ((u16)req->f14 == 0x500) {
+        if ((u16)req->mode == 0x500) {
             CopyPositionIfBlockChanged(a, (const Vec3 *)a, &mv);
         }
         if ((u16)IsSlotObjectActive((FileSlot *)req->owner) == 0) {
-            if ((u16)PushPointOutOfObjects((const Vec3 *)a, req->f00, (const Vec3 *)a, &mv) == 1) {
+            if ((u16)PushPointOutOfObjects((const Vec3 *)a, req->height, (const Vec3 *)a, &mv) == 1) {
                 out->h0 = 0xA;
             }
         }
@@ -616,35 +616,35 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
     MoveStepY = a->y;
     MoveStepZ = a->z;
     mode = (EffectModeBits[0] & 3) | 0x100;
-    req.f18 = 2;
+    req.objMask = 2;
     req.owner = slot;
     kind = p->kind;
     if ((p->stateFlags & 3) == 0) {
-        req.f00 = 0x399;
+        req.height = 0x399;
     } else {
-        req.f00 = 0x19C;
+        req.height = 0x19C;
     }
     req.step = 0x100;
     if (p->stateFlags & 2) {
-        req.f10 = 0x190;
+        req.radius = 0x190;
     } else {
-        req.f10 = 0xFA;
+        req.radius = 0xFA;
     }
     req.tile = a->tile;
     flags = p->stateFlags;
     if (flags & 2) {
-        req.f0C = 0x20000;
+        req.maxDrop = 0x20000;
     } else if (flags & 1) {
-        req.f0C = 0x10000;
+        req.maxDrop = 0x10000;
     } else if ((flags & 0x8000400) == 0x400 || (flags & 0x8000400) == 0x8000000) {
-        req.f0C = 0x10000;
+        req.maxDrop = 0x10000;
     } else if (flags & 0x108200) {
-        req.f0C = 0x10000;
+        req.maxDrop = 0x10000;
     } else {
-        req.f0C = 0x180;
+        req.maxDrop = 0x180;
     }
     req.kind = kind;
-    req.f14 = mode;
+    req.mode = mode;
     if ((u16)MoveActor(&req, a, out, 0) == 0xA && (u16)IsSlotObjectActive(slot) == 0) {
         a->pushX = 0;
         a->pushZ = 0;
@@ -675,7 +675,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
     LiftPlatformUnderActor(p, a);
     s = (s16)UpdateActorGroundInteraction(a, mode, p->def->b21, (int)slot);
     if (s > 0) {
-        if (p->f46 >= 0x15) {
+        if (p->sinceHit >= 0x15) {
             ApplyHit(slot, NULL, (u16)s, 0xC);
         }
     } else if (s < 0) {
@@ -696,21 +696,21 @@ u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
     MoveReq req;
 
     req.kind = 0;
-    req.f00 = 0;
-    req.f10 = 0;
+    req.height = 0;
+    req.radius = 0;
     req.step = 0;
-    req.f14 = 0x1000;
+    req.mode = 0x1000;
     req.owner = slot;
     req.tile = NULL;
     MoveStepX = a->x;
     MoveStepY = a->y;
     MoveStepZ = a->z;
     if ((slot->flags & 0xFF00) == 0x400) {
-        req.f18 = 0x1102;
+        req.objMask = 0x1102;
     } else {
-        req.f18 = 0x1012;
+        req.objMask = 0x1012;
     }
-    req.f0C = ONE * 16;
+    req.maxDrop = ONE * 16;
     CurrentMoveOwner = slot;
     MoveActorSimple(&req, a, out, 1);
     MoveStepX = a->x - MoveStepX;
@@ -951,15 +951,15 @@ void TestHitPointsAgainstMap(HitObj *self, Actor *t, void *owner, MoveOut *out)
     int i;
     u32 c;
 
-    req.f00 = self->model->bound[1];
-    req.f0C = ONE * 16;
-    req.f10 = 0;
+    req.height = self->model->bound[1];
+    req.maxDrop = ONE * 16;
+    req.radius = 0;
     req.kind = self->fF2;
-    req.f14 = 0x900;
+    req.mode = 0x900;
     req.tile = NULL;
     req.owner = owner;
     GetObjectVisibility_NoArg();
-    req.f18 = 2;
+    req.objMask = 2;
     c = GetObjectTableByteForMessage(t->tile, t->x, t->z) & 0x1F;
     if ((u32)(c - 4) < 2) {
         req.step = 0x200;
@@ -1021,15 +1021,15 @@ u16 MoveActorWithCollision(void *owner, Actor *a, int unused, MoveOut *out)
 {
     MoveReq req;
 
-    req.f14 = 0x300;
-    req.f18 = 0x142;
+    req.mode = 0x300;
+    req.objMask = 0x142;
     req.owner = owner;
     CurrentMoveOwner = owner;
     req.kind = 0;
-    req.f00 = 0;
-    req.f10 = 0;
+    req.height = 0;
+    req.radius = 0;
     req.step = 0;
-    req.f0C = ONE * 16;
+    req.maxDrop = ONE * 16;
     req.tile = NULL;
     MoveActorSimple(&req, a, out, 0);
     return out->h0;
@@ -1042,13 +1042,13 @@ u16 MoveActorWithoutCollision(void *owner, Actor *a, int unused, MoveOut *out)
 {
     MoveReq req;
 
-    req.f00 = 0;
+    req.height = 0;
     req.step = 0x200;
-    req.f0C = ONE * 16;
-    req.f10 = 0;
+    req.maxDrop = ONE * 16;
+    req.radius = 0;
     req.kind = 0;
-    req.f14 = 0x300;
-    req.f18 = 0;
+    req.mode = 0x300;
+    req.objMask = 0;
     req.owner = owner;
     req.tile = 0;
     MoveActorSimpleNonRotNonCollide(&req, a, out);
@@ -1075,18 +1075,18 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
     FileSlot *obj;
     Actor *o;
 
-    req.f00 = 0x400;
-    req.f10 = 0xFA;
+    req.height = 0x400;
+    req.radius = 0xFA;
     req.step = 0x100;
-    req.f14 = 0x500;
-    req.f18 = 2;
-    req.f0C = 0x600;
+    req.mode = 0x500;
+    req.objMask = 2;
+    req.maxDrop = 0x600;
     req.owner = slot;
     req.tile = NULL;
     req.kind = p->data->kind;
     big = (p->stateFlags >> 18) & 1;
     if (big == 1) {
-        req.f00 = ((ModelEntry *)p->model)->bound[1];
+        req.height = ((ModelEntry *)p->model)->bound[1];
     }
     q.x = a->x;
     q.y = a->y;
@@ -1171,7 +1171,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
         a->pushY = 0;
         a->velY = 0;
     }
-    dmg = (s16)UpdateActorGroundInteraction(a, req.f14, 0x1E, (int)slot);
+    dmg = (s16)UpdateActorGroundInteraction(a, req.mode, 0x1E, (int)slot);
     if (dmg > 0) {
         dmg = 0;
     }
@@ -1198,15 +1198,15 @@ int TestProbeAtPosition(MoveOut *out, Actor *a, const Vec3 *ref, const Vec3 *pos
     out->x = pos->x;
     out->y = pos->y;
     out->z = pos->z;
-    req.f00 = 0x399;
+    req.height = 0x399;
     req.step = 0x200;
-    req.f10 = 0xFA;
+    req.radius = 0xFA;
     req.kind = 0;
     req.y = ref->y;
-    req.f14 = (u16)a->moveY;
-    req.f18 = 2;
+    req.mode = (u16)a->moveY;
+    req.objMask = 2;
     req.owner = a;
-    req.f0C = ONE * 16;
+    req.maxDrop = ONE * 16;
     req.tile = NULL;
     rec = GetObjectRecordAtPos(pos->x, pos->z);
     if (rec != NULL) {
@@ -1226,15 +1226,15 @@ u16 TestProbeAtPositionSimple(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
     out->x = pos->x;
     out->y = pos->y;
     out->z = pos->z;
-    req.f00 = 0x18;
+    req.height = 0x18;
     req.step = 0;
-    req.f10 = 0;
+    req.radius = 0;
     req.kind = 0;
     req.y = pos->y;
-    req.f14 = (u16)a->moveY;
-    req.f18 = arg;
+    req.mode = (u16)a->moveY;
+    req.objMask = arg;
     req.owner = a;
-    req.f0C = ONE * 16;
+    req.maxDrop = ONE * 16;
     req.tile = NULL;
     return (u16)TestMoveCollision(&req, GetObjectRecordAtPos(pos->x, pos->z), out);
 }
@@ -1245,7 +1245,7 @@ u16 TestProbeAtPositionSimple(MoveOut *out, Actor *a, const Vec3 *pos, int arg)
  * PlayerActionDelay / PickupDelay; marks bit 2 of GameStateFlags[0]. */
 void ResetActorMotion(Actor *a)
 {
-    a->f3C = 0;
+    a->turnRate = 0;
     a->timer = 0;
     a->stateFlags &= 0xFD7BFD5C;
     a->mocap->flags &= 0xFFEF;
@@ -1263,7 +1263,7 @@ void ResetActorMotion(Actor *a)
     a->moveY = 0;
     a->f38 = 0;
     a->cooldown = 0;
-    a->f8E = 0x7530;
+    a->fallVel = 0x7530;
     PlayerActionDelay = 0;
     PickupDelay = 0;
     GameStateFlags[0] |= 4;
@@ -1296,13 +1296,13 @@ void SetActorKind(u32 actor, int kind)
     a->b5C = 0;
     a->b5D = 0;
     a->b5E = 0;
-    a->f8C = 0;
+    a->energy = 0;
     a->stateFlags &= ~0x38;
     a->baseFlags |= d->baseFlags;
     if (d->b26 > 100) {
         d->b26 = 100;
     }
-    InitPadPorts(d->f10);
+    InitPadPorts(d->padScript);
 }
 
 // 0x80092760
@@ -1368,7 +1368,7 @@ void InitActor(Actor *a)
     a->attacker = 0;
     a->b88 = 0;
     a->b89 = 0xFF;
-    a->f94 = 0;
+    a->spareTimer = 0;
 }
 
 // 0x800929AC
@@ -1462,7 +1462,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     InsertSlotAtFront((void *)GameSlotQueue[0], slot);
     PlayerSlots[s3] = slot;
     a = (Actor *)slot->request;
-    a->f40 = idx;
+    a->slotIdx = idx;
     anim = ReleaseFirstActiveActor();
     a->mocap = anim;
     if (anim == 0) {
@@ -1598,7 +1598,7 @@ void UpdatePlayerHeightInfo(Actor *player, int unused, Actor *a)
 void CountDownActorTimer(Actor *a)
 {
     if (a->stateFlags & 0x10000) {
-        if (--a->f8A == 0) {
+        if (--a->hitTimer == 0) {
             a->stateFlags = a->stateFlags & ~0x10000 & ~0x80;
             a->mocap->flags &= ~8;
         }
@@ -1614,34 +1614,34 @@ void ApplyPlayerDamageOrHeal(int amount)
     Actor *p = (Actor *)CurrentScene[0]->field38;
     ActorDef *def = p->def;
     int rest = amount;
-    s16 cur = p->f8C;
+    s16 cur = p->energy;
     s16 t;
 
     if (cur > 0 && (s16)amount > 0) {
         rest = cur - amount;
-        p->f8C = rest;
+        p->energy = rest;
         if ((s16)rest > 0) {
             rest = 0;
         } else {
-            p->f8C = 0;
+            p->energy = 0;
             MarkedBitSet[0] &= ~0x20;
-            if (def->f24 == 0) {
-                def->f24 = 1;
+            if (def->boostTimer == 0) {
+                def->boostTimer = 1;
                 rest = 1;
             } else {
                 rest = -rest;
             }
         }
     }
-    t = def->f24;
+    t = def->boostTimer;
     if (t > 0 && (s16)rest > 0) {
         int n = t - rest;
 
-        def->f24 = n;
+        def->boostTimer = n;
         if ((s16)n <= 0) {
             u32 v = def->f30;
 
-            def->f24 = 0;
+            def->boostTimer = 0;
             def->f30 = 0;
             def->f34 = v;
         }
@@ -1734,12 +1734,12 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
             }
         }
     }
-    if (a->f94 > 0) {
-        s16 v = a->f94 - 2;
+    if (a->spareTimer > 0) {
+        s16 v = a->spareTimer - 2;
 
-        a->f94 = v;
+        a->spareTimer = v;
         if (v <= 0) {
-            a->f94 = 0;
+            a->spareTimer = 0;
             if (a->attacker != 0) {
                 StopSourceSound(p, 0x30);
                 PLAYER_VEHICLE(a)->flags &= ~0x4000;
@@ -1748,8 +1748,8 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
         }
     }
     ApplyPlayerDamageOrHeal((s16)i);
-    if (a->f46 < 0xFFFF) {
-        a->f46++;
+    if (a->sinceHit < 0xFFFF) {
+        a->sinceHit++;
     }
     def->cnt38[0x13] = GlobalByteTable[VAR_SCANNER_USES];
     if (GlobalByteTable[VAR_SCANNER_USES] != 0) {
@@ -1813,8 +1813,8 @@ void EmptyPlayerEnergy(Actor *a)
 {
     ActorDef *def = a->def;
 
-    a->f8C = 0;
-    if (def->f24 <= 0) {
+    a->energy = 0;
+    if (def->boostTimer <= 0) {
         u32 v = def->f30;
 
         def->f30 = 0;
@@ -1874,7 +1874,7 @@ void SetupPlayer(void *scene, int mode)
     keepB = a->def->flagsB & ~0xE0;
     b22 = a->def->b22;
     b23 = a->def->b23;
-    h24 = a->def->f24;
+    h24 = a->def->boostTimer;
     strcpy((char *)name, PlayerFileNames + (s16)ch * 0x60);
     name[3] = 0x58;
     name[4] = 0;
@@ -1930,7 +1930,7 @@ void SetupPlayer(void *scene, int mode)
     a->def->flagsB |= keepB;
     a->def->b22 = b22;
     a->def->b23 = b23;
-    a->def->f24 = h24;
+    a->def->boostTimer = h24;
     switch (EffectModeBits[0] & 3) {
     case 0:
         anim->scaleIdx = 1;
@@ -2254,7 +2254,7 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
 void SetActorFlag20(Actor *a, int b, int c)
 {
     a->stateFlags |= 0x20;
-    InitPadPorts(a->def->f10);
+    InitPadPorts(a->def->padScript);
 }
 
 // 0x80094B74
@@ -2262,7 +2262,7 @@ void SetActorFlag20(Actor *a, int b, int c)
 void ClearActorFlag20(Actor *a, int b, int c)
 {
     a->stateFlags &= ~0x20;
-    InitPadPorts(a->def->f10);
+    InitPadPorts(a->def->padScript);
 }
 
 // 0x80094BAC
@@ -2287,31 +2287,31 @@ void UsePlayerSpare(Actor *a, const s32 *b)
     ActorDef *def = a->def;
 
     if (a->attacker == 0) {
-        if (a->f8C > 0 && def->b26 >= 100) {
+        if (a->energy > 0 && def->b26 >= 100) {
             return;
         }
         if (def->b22 == 0) {
             return;
         }
         def->b22--;
-        a->f8C = 0x168;
+        a->energy = 0x168;
         if (def->b26 < 100) {
             def->b26 = 100;
         }
         a->stateFlags &= ~0x200000;
         PlaySoundFlat(0xC);
-        if (def->f24 == 0) {
+        if (def->boostTimer == 0) {
             def->f30 = def->f34;
         }
     } else {
         if (def->b23 == 0) {
             return;
         }
-        if (a->f94 != 0) {
+        if (a->spareTimer != 0) {
             return;
         }
         def->b23--;
-        a->f94 = 0xC8;
+        a->spareTimer = 0xC8;
         MarkedBitSet[0] |= 0x20;
         PlaySoundFlat(0xC);
         PlaySoundAtPosition(b, 0x30);
@@ -2550,10 +2550,10 @@ void RefillCarriedCounter(Actor *a)
     ActorDef *def = a->def;
     Vehicle *obj = PLAYER_VEHICLE(a);
 
-    if (def->f24 >= 0x3C) {
+    if (def->boostTimer >= 0x3C) {
         if (obj->hp < 0xFA) {
             obj->hp = 0xFA;
-            def->f24 -= 0x3C;
+            def->boostTimer -= 0x3C;
             PlaySoundFlat(0xE);
         }
     }
@@ -2898,18 +2898,18 @@ void TurnWithStick(Actor *a, Actor *b)
     if (!(a->stateFlags & 0x40)) {
         if (stk > 0xB0) {
             t1 = 0xB0 - stk;
-            a->f3C = 0;
+            a->turnRate = 0;
         } else if (stk < 0x50) {
             t1 = 0x50 - stk;
-            a->f3C = 0;
+            a->turnRate = 0;
         }
     }
     lim = TurnLimit;
     if (id == 0x27) {
-        v1 = (3 * a->f3C) / 4;
+        v1 = (3 * a->turnRate) / 4;
         lim = (3 * lim) / 4;
     } else {
-        v1 = a->f3C;
+        v1 = a->turnRate;
     }
     a0 = (s16)t1;
     if (a0 != 0) {
@@ -2935,20 +2935,20 @@ void TurnWithStick(Actor *a, Actor *b)
         v1 = -lim;
     }
     if ((s16)t1 == 0) {
-        a->f3C = v1;
+        a->turnRate = v1;
     }
     b->rotY = (b->rotY + v1) & 0xFFF;
-    h = a->f3C;
+    h = a->turnRate;
     if (h != 0) {
         if (h < 0) {
-            a->f3C = h + TurnSpeedStep;
-            if ((s16)a->f3C > 0) {
-                a->f3C = 0;
+            a->turnRate = h + TurnSpeedStep;
+            if ((s16)a->turnRate > 0) {
+                a->turnRate = 0;
             }
         } else {
-            a->f3C = h - TurnSpeedStep;
-            if ((s16)a->f3C < 0) {
-                a->f3C = 0;
+            a->turnRate = h - TurnSpeedStep;
+            if ((s16)a->turnRate < 0) {
+                a->turnRate = 0;
             }
         }
     }
@@ -2996,13 +2996,13 @@ void TurnRampLeft(Actor *a)
     }
     v = a->b8B;
     if (v < -4) {
-        a->f3C = (s16)(TurnSpeedScale * v) / 4;
+        a->turnRate = (s16)(TurnSpeedScale * v) / 4;
     } else if (v == 0) {
-        a->f3C = 0;
+        a->turnRate = 0;
     } else if (v > 0) {
-        a->f3C = (u16)TurnSpeed;
+        a->turnRate = (u16)TurnSpeed;
     } else {
-        a->f3C = -TurnSpeed;
+        a->turnRate = -TurnSpeed;
     }
 }
 
@@ -3027,14 +3027,14 @@ void TurnRampRight(Actor *a)
     v = a->b8B;
     if (v < 5) {
         if (v == 0) {
-            a->f3C = 0;
+            a->turnRate = 0;
         } else if (v > 0) {
-            a->f3C = (u16)TurnSpeed;
+            a->turnRate = (u16)TurnSpeed;
         } else {
-            a->f3C = -TurnSpeed;
+            a->turnRate = -TurnSpeed;
         }
     } else {
-        a->f3C = (s16)(TurnSpeedScale * v) / 4;
+        a->turnRate = (s16)(TurnSpeedScale * v) / 4;
     }
 }
 
@@ -3510,12 +3510,12 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         }
     }
     if (a->y >= 0 && (u32)floor < (u32)a->y) {
-        if (a->f8E != 0x7530) {
-            a->f8E = a->velY;
+        if (a->fallVel != 0x7530) {
+            a->fallVel = a->velY;
         }
     } else {
-        if (a->f8E == 0x7530) {
-            a->f8E = 0;
+        if (a->fallVel == 0x7530) {
+            a->fallVel = 0;
         }
         if (a->stateFlags & 0x200) {
             if (a->mocap->animId != 0x1C) {
@@ -3535,7 +3535,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         a->stateFlags = a->stateFlags & ~0x200 & ~0x100000;
         if (!(a->stateFlags & 0x40000)) {
             if ((u16)IsOnSlopeCellKindB(a) == 0) {
-                s16 h = a->f8E;
+                s16 h = a->fallVel;
 
                 if (h < -0x186) {
                     dmg = 0x64;
@@ -3550,7 +3550,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
                 } else if (h < -0x10E) {
                     dmg = 5;
                 }
-                if (a->f8E < -0x66) {
+                if (a->fallVel < -0x66) {
                     mv = 2;
                     if ((u16)dmg != 0) {
                         StartActorAnimation(a->mocap, 0xC);
@@ -3565,7 +3565,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
                 }
             }
         }
-        a->f8E = a->velY;
+        a->fallVel = a->velY;
     }
     FireTriggerPair((u32)slot, a->y == floor ? a->baseFlags : (a->baseFlags | 0x800), (u8)(mv + a->b42), tile, a->tile, a->map);
 }
@@ -3825,14 +3825,14 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     SetHudBlendValue(a->def->b26);
     SetHudLeftPicture(0);
     EndMuzzleFlash(obj);
-    a->f94 = 0;
+    a->spareTimer = 0;
     obj->flags &= 0xBFFF;
     StopSourceSound((const s32 *)b, 0x30);
     ExchangeSoundOption(0);
     if ((EffectModeBits[0] & 3) == 0) {
         AttachToParent(((Fsm *)a->helper)->obj);
     }
-    InitPadPorts(a->def->f10);
+    InitPadPorts(a->def->padScript);
 }
 
 // 0x800983C0
@@ -4082,7 +4082,7 @@ int PlayerSlotState(FileSlot *slot)
         struct ModelEntry *m;
 
         if (a->stateFlags & 0x10000) {
-            s0 = a->f8A << 8;
+            s0 = a->hitTimer << 8;
         }
         m = GetModelEntry(6);
         SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s0, m->link, 0);
@@ -4333,7 +4333,7 @@ int PlayerMainState(FileSlot *slot)
             s32 v;
 
             lim = (t == 0x400 || t == 0x8000000) ? 0x300 : 0x200;
-            v = a->mocap->f11C8;
+            v = a->mocap->travelZ;
             if (v < 0) {
                 v = -v;
             }
@@ -4395,7 +4395,7 @@ tail_start:
     }
     s4 = 0;
     if (a->stateFlags & 0x10000) {
-        s4 = a->f8A << 8;
+        s4 = a->hitTimer << 8;
     }
     m = GetModelEntry(6);
     hidden = 0;
@@ -4749,12 +4749,12 @@ u16 GetHitStrength(Actor *a)
     v1 += (def->b20 * (h & 0x1F)) / 20;
     if (def->f30 & 0x80) {
         v1 = 0x28;
-        if (a->f8C > 0) {
+        if (a->energy > 0) {
             v1 = 0x32;
         }
     }
     if (def->f30 & 0x60) {
-        if (a->f8C > 0) {
+        if (a->energy > 0) {
             v1 = (u16)v1 * 2;
         } else {
             v1 = v1 + ((u16)v1 >> 1);
@@ -4939,7 +4939,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
     } else {
         def->b26 = 0;
     }
-    a->f46 = 0;
+    a->sinceHit = 0;
     if (hit) {
         SetCameraField82();
         if (!(a->stateFlags & 0x80000)) {
@@ -5004,7 +5004,7 @@ void LoadActorKindRecord(ActorDef *def, const ActorKindSave *src)
     def->b22 = src->b22;
     def->b23 = src->b23;
     def->b26 = src->b26;
-    def->f24 = src->f24;
+    def->boostTimer = src->f24;
     def->b27 = src->b27;
     def->flagsA = src->flagsA;
     def->flagsB = src->flagsB;
@@ -5032,7 +5032,7 @@ void SaveActorKindRecord(const ActorDef *def, ActorKindSave *dst)
     dst->b22 = def->b22;
     dst->b23 = def->b23;
     dst->b26 = def->b26;
-    dst->f24 = def->f24;
+    dst->f24 = def->boostTimer;
     dst->b27 = def->b27;
     dst->flagsA = def->flagsA;
     dst->flagsB = def->flagsB;
@@ -5159,7 +5159,7 @@ u32 StartComboStep(MocapObj *anim, u32 id, u32 rate, u32 mode)
     if (mode == 0) {
         p->stateFlags &= ~0x2000000;
         r = 0;
-        if (anim->f08 == 0 && !(anim->flags & 0x800)) {
+        if (anim->listPos == 0 && !(anim->flags & 0x800)) {
             r = StartActorAnimationAtSpeed(anim, id, (u16)rate);
         }
         if ((u16)r != 0) {
@@ -5171,8 +5171,8 @@ u32 StartComboStep(MocapObj *anim, u32 id, u32 rate, u32 mode)
         return (u16)r;
     }
     p->stateFlags |= 0x2000000;
-    if (mode == 1 && anim->f08 == 0) {
-        anim->f08 = 1;
+    if (mode == 1 && anim->listPos == 0) {
+        anim->listPos = 1;
     }
     SetObjectField14(anim, tab);
     return 1;

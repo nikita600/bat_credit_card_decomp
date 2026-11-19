@@ -29,10 +29,10 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     p = world->enemies + cmd->a;
-    old = p->f09;
-    p->f09 = old + cmd->b;
+    old = p->activity;
+    p->activity = old + cmd->b;
     e = p->slot;
-    if (p->f09 < 0x80) {
+    if (p->activity < 0x80) {
         return 3;
     }
     if (old < 0x80) {
@@ -60,13 +60,13 @@ int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     p = world->enemies + cmd->a;
-    old = p->f09;
+    old = p->activity;
     e = p->slot;
-    p->f09 = old - cmd->b;
+    p->activity = old - cmd->b;
     if (e == NULL) {
         return 3;
     }
-    if (p->f09 >= 0x80) {
+    if (p->activity >= 0x80) {
         return 3;
     }
     if (old < 0x80) {
@@ -91,10 +91,10 @@ int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     p = world->enemies + cmd->a;
-    old = p->f09;
-    p->f09 = cmd->b;
+    old = p->activity;
+    p->activity = cmd->b;
     e = p->slot;
-    if (p->f09 < 0x80) {
+    if (p->activity < 0x80) {
         if (old < 0x80) {
             return 3;
         }
@@ -147,9 +147,9 @@ u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
     case 1:
         return a1 == 0;
     case 2:
-        return p->f09 >> 7;
+        return p->activity >> 7;
     case 3:
-        return p->f09 < 0x80;
+        return p->activity < 0x80;
     case 4:
         return p->hp == 0;
     case 5:

@@ -194,19 +194,19 @@ void ResetAllActors(void)
         MocapObj *a = &ActorTable[i];
         u16 flags = a->flags;
 
-        a->f11C2 = 0x400;
+        a->blendLen = 0x400;
         a->anim = 0;
         a->animId = 0xFFFF;
         a->list = 0;
-        a->f08 = 0;
+        a->listPos = 0;
         a->speedScale = ONE;
         a->speed = ONE;
         a->f10D0 = 0xFFFF;
         a->f10D2 = 0xFFFF;
-        a->f11C0 = 0;
-        a->f11BF = 0xFF;
-        a->f0C = 0;
-        a->f10 = 0;
+        a->blendLeft = 0;
+        a->heldIdx = 0xFF;
+        a->lastX = 0;
+        a->lastY = 0;
         a->flags = flags | 1;
         for (j = 0; j < 3; j++) {
             a->queue[j] = 0;
@@ -360,20 +360,20 @@ MocapObj *ReleaseFirstActiveActor(void)
             a->anim = 0;
             a->animId = 0xFFFF;
             a->list = 0;
-            a->f08 = 0;
+            a->listPos = 0;
             a->animPos = 0;
             a->f10D0 = 0xFFFF;
             a->f10D2 = 0xFFFF;
-            a->f11BA = 0xFFFF;
-            a->f11BF = 0xFF;
-            a->f11C0 = 0;
-            a->f11C2 = 0x400;
+            a->lastKey = 0xFFFF;
+            a->heldIdx = 0xFF;
+            a->blendLeft = 0;
+            a->blendLen = 0x400;
             a->eventBits = 0;
             a->scaleIdx = 0;
-            a->f11C4 = 0xFFFF;
-            a->f0C = 0;
-            a->f10 = 0;
-            a->f11C8 = 0;
+            a->eventDelay = 0xFFFF;
+            a->lastX = 0;
+            a->lastY = 0;
+            a->travelZ = 0;
             for (j = 0; j < 3; j++) {
                 a->queue[j] = 0;
             }
@@ -397,16 +397,16 @@ void ResetActor(MocapObj *a)
     a->animId = 0xFFFF;
     a->f10D0 = 0xFFFF;
     a->f10D2 = 0xFFFF;
-    a->f11BA = 0xFFFF;
-    a->f11BF = 0xFF;
-    a->f11C2 = 0x400;
+    a->lastKey = 0xFFFF;
+    a->heldIdx = 0xFF;
+    a->blendLen = 0x400;
     a->anim = 0;
     a->list = 0;
-    a->f08 = 0;
+    a->listPos = 0;
     a->eventBits = 0;
     a->speed = ONE;
-    a->f0C = 0;
-    a->f10 = 0;
+    a->lastX = 0;
+    a->lastY = 0;
     for (i = 0; i < 3; i++) {
         a->queue[i] = 0;
     }
@@ -578,12 +578,12 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     if (a->flags & 8) {
         return 0;
     }
-    if (a->f11BF != -1 && a->f11C2 > 0) {
-        a->f11C0 = a->f11C2;
-        a->held[a->f11BF] = 0xFFFE;
-        a->held[1 - a->f11BF] = 0xFFFF;
+    if (a->heldIdx != -1 && a->blendLen > 0) {
+        a->blendLeft = a->blendLen;
+        a->held[a->heldIdx] = 0xFFFE;
+        a->held[1 - a->heldIdx] = 0xFFFF;
     } else {
-        a->f11C0 = 0;
+        a->blendLeft = 0;
         a->f10D0 = 0xFFFF;
         a->f10D2 = 0xFFFF;
     }
@@ -594,9 +594,9 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     a->accX = 0;
     a->accRot = 0;
     a->accZ = 0;
-    a->f0C = 0;
-    a->f10 = 0;
-    a->f11C8 = 0;
+    a->lastX = 0;
+    a->lastY = 0;
+    a->travelZ = 0;
     a->eventBits = 0;
     a->flags = (a->flags & 0xDB27) | 0x20;
     for (i = 0; (s16)i < 3; i++) {
@@ -614,7 +614,7 @@ int StartActorAnimation(MocapObj *a, u32 id)
     if (a->animId != (u16)id) {
         r = SwitchActorAnimation((MocapObj *)a, (u16)id, ONE) & 0xFFFF;
         a->list = 0;
-        a->f08 = 0;
+        a->listPos = 0;
     }
     return r;
 }
@@ -627,7 +627,7 @@ int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed)
         int r = SwitchActorAnimation((MocapObj *)a, (u16)id, (u16)speed) & 0xFFFF;
 
         a->list = 0;
-        a->f08 = 0;
+        a->listPos = 0;
         return r;
     }
     SetActorAnimationMovement(a, a->animId, (u16)speed);
@@ -670,7 +670,7 @@ int StartActorAnimationList(MocapObj *a, const AnimStep *list)
     cur = a->list;
     pos = 0;
     if (cur->id != 0xFFFF && cur->id == first) {
-        idx = a->f08;
+        idx = a->listPos;
         l = list;
         while (pos < idx) {
             l++;
@@ -681,13 +681,13 @@ int StartActorAnimationList(MocapObj *a, const AnimStep *list)
             }
         }
     }
-    a->f08 = pos;
+    a->listPos = pos;
     a->list = list;
     r = SwitchActorAnimation((MocapObj *)a, list[0].id, list[0].speed);
     if ((u16)r == 0) {
         return 0;
     }
-    a->f08++;
+    a->listPos++;
     return (u16)r;
 }
 
@@ -698,7 +698,7 @@ void StartActorMovement(MocapObj *obj)
     MocapObj *a = (MocapObj *)obj;
 
     if (obj->anim != 0 && (a->flags & 0x20)) {
-        a->f11C4 = 0;
+        a->eventDelay = 0;
         a->flags &= 0xF727;
         obj->animPos = obj->anim->length << 8;
     }
@@ -721,9 +721,9 @@ int StepActorAnimation(MocapObj *obj)
     if (!(a->flags & 0x20)) {
         return 1;
     }
-    if (a->f11C4 > 0) {
-        a->f11C4 = a->f11C4 - 1;
-        if (a->f11C4 == 0) {
+    if (a->eventDelay > 0) {
+        a->eventDelay = a->eventDelay - 1;
+        if (a->eventDelay == 0) {
             a->flags &= 0xF7B7;
         }
     }
@@ -734,10 +734,10 @@ int StepActorAnimation(MocapObj *obj)
         return 0;
     }
     step = (((s16)obj->anim->stepLen / 20 * a->speedScale) / ONE * a->speed) / ONE;
-    if (a->f11C0 > 0) {
-        a->f11C0 = a->f11C0 - step;
-        if (a->f11C0 < 0) {
-            a->f11C0 = 0;
+    if (a->blendLeft > 0) {
+        a->blendLeft = a->blendLeft - step;
+        if (a->blendLeft < 0) {
+            a->blendLeft = 0;
             if (a->f10D0 == 0xFFFE) {
                 a->f10D0 = 0xFFFF;
             }
@@ -754,12 +754,12 @@ int StepActorAnimation(MocapObj *obj)
             a->accRot += a->stepRot;
             a->accZ += a->stepZ;
         }
-        a->f11C8 += a->stepZ;
+        a->travelZ += a->stepZ;
     }
     t = a->animPos >> 8;
     flags = a->flags;
     if (flags & 0x100) {
-        u16 next = a->list[a->f08].id;
+        u16 next = a->list[a->listPos].id;
 
         if (next != 0xFFFF) {
             t = obj->anim->length;
@@ -781,18 +781,18 @@ int StepActorAnimation(MocapObj *obj)
         return 0;
     }
     if (a->list != 0) {
-        u16 pos = a->f08;
+        u16 pos = a->listPos;
         const AnimStep *e = a->list + pos;
         u16 id = e->id, speed = e->speed;
 
         if (id == 0xFFFF) {
-            a->f08 = 0;
+            a->listPos = 0;
             a->list = 0;
             a->animId = 0xFFFF;
             a->flags = flags & 0xFFDF;
             return 1;
         }
-        a->f08 = pos + 1;
+        a->listPos = pos + 1;
         t = SwitchActorAnimation(obj, id, speed);
         if ((u16)started) {
             a->animPos = FindCEntryInMocapTable(obj);
@@ -857,9 +857,9 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
             a->flags &= 0xFBFF;
         } else if (b == 0x1D) {
             if (a->animId == 0xE5) {
-                a->f11C4 = (u16)GetRandomNumber() % 40 + 0x14;
+                a->eventDelay = (u16)GetRandomNumber() % 40 + 0x14;
             } else {
-                a->f11C4 = 0x14;
+                a->eventDelay = 0x14;
             }
             a->flags |= 8;
         } else if (b == 0x15) {
@@ -892,7 +892,7 @@ u32 FindAnimationKeySegment(MocapObj *a, u16 *out1, u16 *out2, u16 *out3, u16 *o
     u32 cur, prev = 0, t2 = 0, v;
     u16 n, n1;
 
-    if (a->f11C0 > 0) {
+    if (a->blendLeft > 0) {
         *out2 = 0;
         *out4 = 0;
         *out1 = 0;
@@ -944,10 +944,10 @@ void AddGlobalPositionDelta(MocapObj *a)
     }
     x = LastGlobalPosX;
     y = LastGlobalPosY;
-    a->accX += (s32)(x - a->f0C) >> 4;
-    a->accZ += (s32)(y - a->f10) >> 4;
-    a->f0C = x;
-    a->f10 = y;
+    a->accX += (s32)(x - a->lastX) >> 4;
+    a->accZ += (s32)(y - a->lastY) >> 4;
+    a->lastX = x;
+    a->lastY = y;
 }
 
 /* Builds the pose of the actor for the current animation time: runs the event bytes when a new key was reached, keeps
@@ -967,8 +967,8 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
 
     cmds = FindAnimationKeySegment(a, &r1, &r2, &r3, &r4);
     s4 = -1;
-    if (a->f11BA != r3) {
-        a->f11BA = r3;
+    if (a->lastKey != r3) {
+        a->lastKey = r3;
         if (cmds != 0) {
             ExecuteActorEventBytes(a, cmds);
         }
@@ -998,12 +998,12 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
         }
         a->held[(s16)s4] = r4;
     }
-    slot = (u16)a->f11C0;
+    slot = (u16)a->blendLeft;
     if (slot > 0) {
-        d = a->f11C2 - slot;
+        d = a->blendLen - slot;
         a1 = (u32)(d >= 0 ? d : d + 0xFF) >> 8;
         r3 = 0;
-        d = a->f11C2;
+        d = a->blendLen;
         r4 = (d >= 0 ? d : d + 0xFF) >> 8;
         d = slot >> 8;
     } else {
@@ -1014,22 +1014,22 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
         d = r4 - time;
     }
     if ((u16)d == 0) {
-        a->f11BF = s4;
+        a->heldIdx = s4;
         p = a->pose[(s16)s4];
         AddGlobalPositionDelta(a);
         return p + 1;
     }
     if ((s16)a1 == 0) {
-        a->f11BF = s2;
+        a->heldIdx = s2;
         p = a->pose[(s16)s2];
         AddGlobalPositionDelta(a);
         return p + 1;
     }
     blend = (u16)(ONE / (r4 - r3 + 1)) * (s16)a1;
     if ((u16)blend < 0x801) {
-        a->f11BF = s2;
+        a->heldIdx = s2;
     } else {
-        a->f11BF = s4;
+        a->heldIdx = s4;
     }
     for (i = 0; (u16)i < 0x20; i++) {
         BlendMatrices(&a->pose[(s16)s2][(u16)i], &a->pose[(s16)s4][(u16)i], &BlendedPose[(u16)i], (s16)blend);
