@@ -134,7 +134,7 @@ void DrawObjectShadow(Actor *o, MocapObj *scene)
     slot = (TexRect *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
-    angles[2] = (0x1000 - (u16)o->f12) & 0xFFF;
+    angles[2] = (0x1000 - (u16)o->rotY) & 0xFFF;
     pos[0] = (scene->pt[2].x + scene->pt[3].x) / 2;
     pos[1] = height;
     pos[2] = (scene->pt[2].z + scene->pt[3].z) / 2;
@@ -179,7 +179,7 @@ void DrawShadowQuad(Actor *o, const s32 *pos, u32 size, const u8 *rgb)
     slot = (TexRect *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
-    angles[2] = (0x1000 - (u16)o->f12) & 0xFFF;
+    angles[2] = (0x1000 - (u16)o->rotY) & 0xFFF;
     p[0] = pos[0];
     p[1] = height + 0xC;
     p[2] = pos[2];

@@ -1770,7 +1770,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
                 cz = (u32)level->z >> 15;
                 break;
             }
-            switch (AngleToDirectionNumber(level->f12) & 0xFF) {
+            switch (AngleToDirectionNumber(level->rotY) & 0xFF) {
             case 0: flags = 0x2800; break;
             case 2: flags = 0x801; break;
             case 6: flags = 0x4801; break;

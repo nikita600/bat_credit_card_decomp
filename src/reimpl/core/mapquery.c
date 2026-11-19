@@ -322,16 +322,16 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     if ((speed & 0xFF) >= 0x97) {
         speed = 0x96;
     }
-    saved[0] = obj->f20;
-    saved[1] = obj->f22;
-    saved[2] = obj->f24;
-    obj->f22 = 0;
+    saved[0] = obj->pushX;
+    saved[1] = obj->pushY;
+    saved[2] = obj->pushZ;
+    obj->pushY = 0;
     if (obj->tile == NULL) {
         return 0;
     }
     pl = (Actor *)CurrentScene[0]->field38;
     if (plr) {
-        hurt = (pl->f58 & 0x800002) != 0;
+        hurt = (pl->stateFlags & 0x800002) != 0;
     }
     tile = GetObjectTableByteForMessage(obj->tile, obj->x, obj->z);
     h = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
@@ -354,9 +354,9 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
             }
             /* fall through */
         case 18: case 134: case 140: case 198:
-            RotateVectorByAngles(&obj->f10, &obj->f18, out);
-            obj->f20 = -(out[0] / 2);
-            obj->f24 = -(out[2] / 2);
+            RotateVectorByAngles(&obj->rotX, &obj->velX, out);
+            obj->pushX = -(out[0] / 2);
+            obj->pushZ = -(out[2] / 2);
             break;
         case 10: case 42: case 74: case 106: case 138: case 170: case 202: case 234:
             s1 = SlopePushStrengths[(speed & 0xFF) / 10] >> 1;
@@ -380,47 +380,47 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
             if (plr && CurrentLevelNumber[0] == 0x11 && !air) {
                 fp = 1;
             } else {
-                obj->f20 = saved[0];
-                obj->f22 = saved[1];
-                obj->f24 = saved[2];
+                obj->pushX = saved[0];
+                obj->pushY = saved[1];
+                obj->pushZ = saved[2];
             }
             break;
         }
     }
     if (plr && fp && !(pl->def->f30 & 0x10)) {
-        obj->f20 = saved[0];
-        obj->f22 = saved[1];
-        obj->f24 = saved[2];
+        obj->pushX = saved[0];
+        obj->pushY = saved[1];
+        obj->pushZ = saved[2];
     }
     if ((s16)s1 != 0) {
         switch (tile & 0xE0) {
         case 0x00:
-            obj->f24 = -s1;
+            obj->pushZ = -s1;
             break;
         case 0x20:
-            obj->f20 = s1;
-            obj->f24 = -s1;
+            obj->pushX = s1;
+            obj->pushZ = -s1;
             break;
         case 0x40:
-            obj->f20 = s1;
+            obj->pushX = s1;
             break;
         case 0x60:
-            obj->f20 = s1;
-            obj->f24 = s1;
+            obj->pushX = s1;
+            obj->pushZ = s1;
             break;
         case 0x80:
-            obj->f24 = s1;
+            obj->pushZ = s1;
             break;
         case 0xA0:
-            obj->f20 = -s1;
-            obj->f24 = s1;
+            obj->pushX = -s1;
+            obj->pushZ = s1;
             break;
         case 0xC0:
-            obj->f20 = -s1;
+            obj->pushX = -s1;
             break;
         case 0xE0:
-            obj->f20 = -s1;
-            obj->f24 = -s1;
+            obj->pushX = -s1;
+            obj->pushZ = -s1;
             break;
         }
     }
@@ -452,7 +452,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
         break;
     }
     if (res != 0) {
-        pl->f58 |= 0x10000000;
+        pl->stateFlags |= 0x10000000;
     }
     return res;
 }

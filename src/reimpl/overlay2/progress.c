@@ -32,7 +32,7 @@ void SaveGameProgress(u8 *buf)
 void DrawSkyScenery(void)
 {
     Actor *wb = GetCameraBlock();
-    int ang = wb->f10;
+    int ang = wb->rotX;
     u8 *tex;
     int s5, a2, a1, q1, x, s1, s2, s4, i;
 
@@ -44,7 +44,7 @@ void DrawSkyScenery(void)
     }
     tex = (u8 *)GetTextureOffset(6);
     s5 = GetCameraYawSpeed();
-    a2 = 0x1000 - (u16)wb->f12;
+    a2 = 0x1000 - (u16)wb->rotY;
     a1 = (s16)a2;
     q1 = (s16)(a1 / 170);
     x = (s16)(a1 - q1 * 170);
@@ -80,7 +80,7 @@ void DrawScrollingBackground(void)
 {
     Actor *wb = GetCameraBlock();
     u8 *tex = (u8 *)GetTextureOffset(9);
-    int v1 = (s16)(0x1000 - (u16)wb->f12);
+    int v1 = (s16)(0x1000 - (u16)wb->rotY);
     int q = v1 / 256;
     int s3 = q % 8;
     int t;
@@ -121,7 +121,7 @@ void UpdateWipeBarHeight(void)
  * 0..0xF0, stored minus 0xF0 in WipeBarPosition, then draws the bar (QueueGouraudQuadColours). */
 void UpdateWipeBarPosition(void)
 {
-    int v = (0x800 - ((GetCameraBlock()->f10 + 0x400) & 0xFFF)) >> 3;
+    int v = (0x800 - ((GetCameraBlock()->rotX + 0x400) & 0xFFF)) >> 3;
     int a;
 
     if (v > 0xF0) {

@@ -517,9 +517,9 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
         CreateEffectEmitter(from, 0x50);
         obj->f84 = 0xFFFF;
     }
-    vel[1] = from->f1A;
-    vel[0] = from->f18;
-    vel[2] = from->f1C;
+    vel[1] = from->velY;
+    vel[0] = from->velX;
+    vel[2] = from->velZ;
     while (!(ABS_(vel[0]) <= 0x80 && ABS_(vel[2]) <= 0x80)) {
         vel[0] = (vel[0] * 24) / 32;
         vel[2] = (vel[2] * 24) / 32;
@@ -636,7 +636,7 @@ int GetFacingCosine(const s32 *a, const s32 *b)
     fwd[0] = 0;
     fwd[1] = 0;
     fwd[2] = ONE;
-    BuildRotationMatrix(&((const Actor *)a)->f10, &m);
+    BuildRotationMatrix(&((const Actor *)a)->rotX, &m);
     ApplyMatrix(&m, fwd, &f);
     d.x = b[0] - a[0];
     d.y = b[1] - a[1];

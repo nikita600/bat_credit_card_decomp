@@ -370,9 +370,9 @@ u32 CreateHelperObject(Actor *a)
         o->x = a->x;
         o->y = a->y;
         o->z = a->z;
-        o->f10 = a->f10;
-        o->f12 = a->f12;
-        v = (u16)a->f14;
+        o->f10 = a->rotX;
+        o->f12 = a->rotY;
+        v = (u16)a->rotZ;
         o->f20 = 0;
         o->f22 = 0;
         o->f24 = 0;
@@ -402,7 +402,7 @@ void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
     int cond;
 
     if (HelperObject == 0) {
-        cond = (s0->f58 >> 2) & 1;
+        cond = (s0->stateFlags >> 2) & 1;
     } else {
         cond = id == (u32)((FileSlot *)HelperObject)->obj;
     }

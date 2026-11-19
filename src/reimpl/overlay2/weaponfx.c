@@ -223,7 +223,7 @@ u32 MuzzleFlashState(Fsm *f)
     BuildRotationMatrix((s16 *)&s4->f10, mat);
     s1 = (Actor *)CurrentScene[0]->field38;
     s6 = NULL;
-    if (s7->w3C != 0 || !(s1->f58 & 4)) {
+    if (s7->w3C != 0 || !(s1->stateFlags & 4)) {
         fp = 1;
     } else {
         s6 = (Vehicle *)((Fsm *)s1->f4C)->obj;
@@ -233,7 +233,7 @@ u32 MuzzleFlashState(Fsm *f)
         ang[0] = (-ang[0]) & 0xFFF;
         BuildRotationMatrix(ang, mat2);
         MulMatrix(mat, mat2);
-        fp = (s16)s1->f56 > 0;
+        fp = (s16)s1->stickY > 0;
     }
     s2 = (Particle *)s7->f58;
     for (i = 0; i < n; i++) {

@@ -139,15 +139,15 @@ void PickLockOnTarget(Actor *a, Actor *unused)
         }
         node = ((SlotList *)ObjectQueue)->cur;
     }
-    cur = (FileSlot *)a->f60;
+    cur = (FileSlot *)a->target;
     if (cur == NULL) {
-        a->f60 = (u32)best;
+        a->target = (u32)best;
     } else if (best == NULL) {
-        a->f60 = 0;
+        a->target = 0;
     } else {
         diff = ((EnemyObj *)cur->obj)->f4C - ((EnemyObj *)best->obj)->f4C;
         if (diff > 0 && diff >= 0x97) {
-            a->f60 = (u32)best;
+            a->target = (u32)best;
         }
     }
 }
@@ -156,7 +156,7 @@ void PickLockOnTarget(Actor *a, Actor *unused)
 /* Returns 1 when the flag 0x1000 of the slot's object flag word is clear. */
 u32 IsSlotObjectFlag1000Clear(Fsm *s)
 {
-    return ((((Actor *)s->obj)->f58 >> 12) ^ 1) & 1;
+    return ((((Actor *)s->obj)->stateFlags >> 12) ^ 1) & 1;
 }
 
 // 0x800C8854
@@ -190,7 +190,7 @@ u32 IsEnemyRecordMarkNot27(Fsm *s)
 /* Returns bit 0 of halfword 0x5A in the slot's object block. */
 u32 GetSlotObjectFlag5A(Fsm *s)
 {
-    return ((Actor *)s->obj)->f58hi & 1;
+    return ((Actor *)s->obj)->stateFlagsHi & 1;
 }
 
 // 0x800C890C
@@ -381,6 +381,6 @@ void MarkObjectHitByExplosion(void *slot_)
     }
     if (v == 0) {
         s0->f8A = 0x10;
-        s0->f58 = s0->f58 | 0x10080;
+        s0->stateFlags = s0->stateFlags | 0x10080;
     }
 }

@@ -115,7 +115,7 @@ SpawnRec *StartEffect(void *who_, int kind)
     r->sub[0] = 0;
     r->sub[1] = 0;
     r->sub[2] = 0;
-    r->fn = who->f10 ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
+    r->fn = who->rotX ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
     r->h24 = 0;
     RunningEffectCount = n + 1;
     r->w08 = (u32)model->unk;
@@ -248,7 +248,7 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0 || (az < 0x400 && ax < 0x400)) {
-        BuildRotationMatrix(&who->f10, m);
+        BuildRotationMatrix(&who->rotX, m);
         MulMatrix2(DefaultCameraMatrix, m);
         SetRotMatrix(m);
         TransMatrix(m, view);
@@ -290,11 +290,11 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
     if (view[2] > 0) {
         r[0] = 0;
         r[2] = 0;
-        r[1] = (u16)who->f12;
+        r[1] = (u16)who->rotY;
         BuildRotationMatrix(r, m1);
         r[1] = 0;
         r[2] = 0;
-        r[0] = (u16)who->f10;
+        r[0] = (u16)who->rotX;
         BuildRotationMatrix(r, m2);
         MulMatrix2(m1, m2);
         MulMatrix2(DefaultCameraMatrix, m2);
@@ -347,7 +347,7 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     if (view[2] > 0) {
         u8 *rotm = m1;
 
-        BuildRotationMatrix(&who->f10, m1);
+        BuildRotationMatrix(&who->rotX, m1);
         if (rec->w20 != 0) {
             BuildRotationMatrix(rec->angled->rot, m2);
             MulMatrix2(m1, m2);
@@ -415,7 +415,7 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     ang[1] = shape->f3A;
     ang[2] = (u16)shape->f3C;
     if (view[2] > 0) {
-        BuildRotationMatrix(&who->f10, m1);
+        BuildRotationMatrix(&who->rotX, m1);
         BuildRotationMatrix(ang, m2);
         MulMatrix2(m1, m2);
         MulMatrix2(DefaultCameraMatrix, m2);
@@ -466,7 +466,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         CapeNode *src;
         int i;
 
-        BuildRotationMatrix(&who->f10, m);
+        BuildRotationMatrix(&who->rotX, m);
         MulMatrix2(DefaultCameraMatrix, m);
         SetRotMatrix(m);
         TransMatrix(m, view);

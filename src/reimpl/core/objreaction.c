@@ -155,7 +155,7 @@ int PlayerRollState(Fsm *f)
             PUSHW(f, 0xFF);
         }
         if (!(*flags3C & 1)) {
-            lvl->f58 |= 0x80;
+            lvl->stateFlags |= 0x80;
         }
         f->state = 0x1E;
         first = 0;
@@ -196,7 +196,7 @@ int PlayerRollState(Fsm *f)
             obj->y += delta[1];
             obj->z += delta[2];
         } else if (*flags3C & 8) {
-            lvl->f58 &= ~0x80u;
+            lvl->stateFlags &= ~0x80u;
         }
         {
             s16 rot[3];
@@ -282,10 +282,10 @@ int HitByPlayerAttackState(Fsm *f)
             } else {
                 dBack = GetAngleDifference(obj->f12 & 0xFFF, ahead);
             }
-            if (GetAngleDifference(lvl->f12, (s16)dir) < 0) {
-                dFront = -GetAngleDifference(lvl->f12, (s16)dir);
+            if (GetAngleDifference(lvl->rotY, (s16)dir) < 0) {
+                dFront = -GetAngleDifference(lvl->rotY, (s16)dir);
             } else {
-                dFront = GetAngleDifference(lvl->f12, (s16)dir);
+                dFront = GetAngleDifference(lvl->rotY, (s16)dir);
             }
             if (p->b8 == 0x66) {
                 maxReach = 0x240;

@@ -552,8 +552,8 @@ void RemoveEnemySlot(Fsm *s)
     ResetAndActivateActor(o->f38);
     pl = (Actor *)CurrentScene[0]->field38;
     rec->f00 = NULL;
-    if ((FileSlot *)pl->f60 == s) {
-        pl->f60 = 0;
+    if ((FileSlot *)pl->target == s) {
+        pl->target = 0;
     }
     ResetNearClipIfMatches((int)s);
 }

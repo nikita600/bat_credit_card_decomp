@@ -445,7 +445,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
         SetCurrentCameraBlock((u32)CameraObjects[0]);
         GameStateFlags[0] |= 4;
         ResetCameraModes((u32)CameraObjects[0]);
-        level->f58 &= ~0x80u;
+        level->stateFlags &= ~0x80u;
         return 3;
     case 0x19:
     case 0x23:

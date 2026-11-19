@@ -165,7 +165,7 @@ void LiftPlatformUnderActor(Actor *p, Actor *a)
         return;
     }
     def = (PlatObj *)e->obj;
-    limit = a->y + ((p->f58 & 3) ? 0x280 : 0x480);
+    limit = a->y + ((p->stateFlags & 3) ? 0x280 : 0x480);
     st = e->state;
     if (st >= 0x1E || st < 0x1C) {
         return;
@@ -540,10 +540,10 @@ void UpdatePlayerRelativeInfo(Actor *a)
 
     PlayerDistance = ApproxDistanceXZ(a, p);
     PlayerAngle = GetDirectionAngleXZ(a, p);
-    PlayerAngleDifference = GetAngleDifference(PlayerAngle, (s16)a->f12);
+    PlayerAngleDifference = GetAngleDifference(PlayerAngle, (s16)a->rotY);
     PlayerAngleDirection = AngleToDirectionNumber(PlayerAngle);
-    ObjectYawDirection = AngleToDirectionNumber(p->f12);
-    ActorYawDirection = AngleToDirectionNumber((s16)a->f12);
+    ObjectYawDirection = AngleToDirectionNumber(p->rotY);
+    ActorYawDirection = AngleToDirectionNumber((s16)a->rotY);
 }
 
 // 0x800AB2C8
@@ -599,7 +599,7 @@ void PlacePlayerForLevel(u32 level)
     if (lv == 0xFF || lv == 0x12) {
         return;
     }
-    yaw = (u16)P->f12;
+    yaw = (u16)P->rotY;
     if (lv == 0 || (u16)(lv - 0x10) < 2) {
         Fsm *o;
         TileRec *q;
@@ -614,7 +614,7 @@ void PlacePlayerForLevel(u32 level)
             if ((u16)have == 1) {
                 snap = 1;
             } else {
-                P->f12 = 0;
+                P->rotY = 0;
             }
             have = 0;
         }
@@ -624,7 +624,7 @@ void PlacePlayerForLevel(u32 level)
         if ((u16)have != 0) {
             P->x = SavedStartPositionX;
             P->y = SavedStartPositionY;
-            P->f12 = SavedStartYaw;
+            P->rotY = SavedStartYaw;
             P->z = SavedStartPositionZ;
         } else if ((u16)snap == 1) {
             s32 x = P->x, z = P->z;
@@ -637,13 +637,13 @@ void PlacePlayerForLevel(u32 level)
             P->x = 0x204223;
             P->y = 0x400;
             P->z = 0x219CE4;
-            P->f12 = 0x304;
+            P->rotY = 0x304;
         }
         o = CreateNewVehicle(GetStartVariant() & 0xFF, (void *)P, 0, 0, 0, 0x400);
         if ((u16)have != 0) {
             P->x = save[0];
             P->y = save[1];
-            P->f12 = yaw;
+            P->rotY = yaw;
             P->z = save[2];
         }
         if (o != 0) {
@@ -1155,7 +1155,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             o->z = z;
             o->b109 = AngleToDirectionNumber((s16)y30);
         } else if (m == 0) {
-            o->f12 = (u16)P->f12;
+            o->f12 = (u16)P->rotY;
         }
         o->b10A = o->b109;
         o->f11C = (u16)o->f12;
@@ -1702,8 +1702,8 @@ int CheckFrontPointState(Vehicle *v)
     }
     ang = SavedStartYaw;
     a2 = (Actor *)CurrentScene[0]->field38;
-    vec[0] = a2->x + (a2->f1C * (SineTable[ang & 0xFFF] * 3) >> 12);
-    vec[2] = a2->z + (a2->f1C * (SineTable[((s16)ang + 0x400) & 0xFFF] * 3) >> 12);
+    vec[0] = a2->x + (a2->velZ * (SineTable[ang & 0xFFF] * 3) >> 12);
+    vec[2] = a2->z + (a2->velZ * (SineTable[((s16)ang + 0x400) & 0xFFF] * 3) >> 12);
     vec[1] = a2->y;
     v->f106 = GetDirectionAngleXZ(v, vec);
     v->b104 = 7;
@@ -1873,7 +1873,7 @@ void UpdateVehicleState(FileSlot *slot)
     Vehicle *ov;
     Vehicle *fv;
 
-    if (((Actor *)CurrentScene[0]->field38)->f58 & 4) {
+    if (((Actor *)CurrentScene[0]->field38)->stateFlags & 4) {
         switch (MapVisibilityToVehicleState(v)) {
         case 1:
             CheckFrontPointState(v);
@@ -3195,7 +3195,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     }
     s4 = GetObjectVisibility(v);
     if ((u8)s4 != 0) {
-        if ((u8)s4 < 2 || !(((Actor *)CurrentScene[0]->field38)->f58 & 4)) {
+        if ((u8)s4 < 2 || !(((Actor *)CurrentScene[0]->field38)->stateFlags & 4)) {
             if (GetGroundDistanceShifted((const Vec3 *)o, (const Vec3 *)act) > 0x3C00) {
                 u32 *n = *(u32 **)VisibleObjectList;
                 int idx = 0;
@@ -3255,9 +3255,9 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     } else {
         v->f116 = v->f116 & 0xFEFF;
         v->f118 = (v->f118 + v->f11A) & 0xFFF;
-        act->f12 = v->f118;
+        act->rotY = v->f118;
     }
-    act->f1C = v->f124 / 4096;
+    act->velZ = v->f124 / 4096;
     StepVehicleAnimation(v);
     act->x += (s16)vec[0];
     act->y += (s16)vec[1];
@@ -3364,11 +3364,11 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     } else {
         v->f116 = v->f116 & 0x7FFF;
     }
-    if (act->f22 >= -0x7F) {
-        act->f22 = act->f22 - 8;
+    if (act->pushY >= -0x7F) {
+        act->pushY = act->pushY - 8;
     }
-    if (act->f22 < -0x80) {
-        act->f22 = -0x80;
+    if (act->pushY < -0x80) {
+        act->pushY = -0x80;
     }
     if (slot->state != 0x27) {
         PlaceVehicleOnGround((Vehicle *)act);
@@ -3412,7 +3412,7 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
     def = actor->def;
     if ((s32)(u16)dmg < v->fF6) {
         if ((GetObjectVisibility(v) & 0xFF) != 0 ||
-            ((actor->f58 & 4) && !(v->f116 & 0x4000) && !(GameFlags & 1))) {
+            ((actor->stateFlags & 4) && !(v->f116 & 0x4000) && !(GameFlags & 1))) {
             v->fF6 = (u16)v->fF6 - dmg;
         }
     } else if ((GetObjectVisibility(v) & 0xFF) == 0xC) {
@@ -3604,14 +3604,14 @@ void PlaceActorRelativeTo(Actor *out, Actor *src)
     out->x = src->x;
     out->y = src->y;
     out->z = src->z;
-    RotateVectorByAngles(&src->f10, loc.h, vec);
+    RotateVectorByAngles(&src->rotX, loc.h, vec);
     out->x += vec[0];
     out->y += vec[1];
-    out->f20 = 0;
-    out->f22 = 0;
-    out->f24 = 0;
+    out->pushX = 0;
+    out->pushY = 0;
+    out->pushZ = 0;
     out->z += vec[2];
-    out->f12 = (src->f12 + 0xC00) & 0xFFF;
+    out->rotY = (src->rotY + 0xC00) & 0xFFF;
 }
 
 // 0x800B1CD4
@@ -3746,10 +3746,10 @@ int VehicleSlotState(FileSlot *slot)
             Fsm *s3s;
             u8 *s3;
 
-            if (pl->f58 & 0x10000) {
+            if (pl->stateFlags & 0x10000) {
                 s5 = pl->f8A << 8;
             }
-            s3s = (Fsm *)pl->f50;
+            s3s = (Fsm *)pl->helper;
             if (s3s == 0) {
                 CORE_FAIL(VehicleSourceName, 0x20E2);
             }
@@ -3760,9 +3760,9 @@ int VehicleSlotState(FileSlot *slot)
             pl->x = act->x;
             pl->y = act->y;
             pl->z = act->z;
-            pl->f10 = act->f10;
-            pl->f12 = act->f12;
-            pl->f14 = act->f14;
+            pl->rotX = act->rotX;
+            pl->rotY = act->rotY;
+            pl->rotZ = act->rotZ;
             UpdateCapeSimulation(s3);
             StartShapeEffect(s3, s5);
         }
@@ -3772,8 +3772,8 @@ int VehicleSlotState(FileSlot *slot)
         SavedStartPositionX = act->x;
         SavedStartPositionY = act->y;
         SavedStartPositionZ = act->z;
-        SavedStartYaw = act->f12;
-        ObjectYawDirection = AngleToDirectionNumber(act->f12);
+        SavedStartYaw = act->rotY;
+        ObjectYawDirection = AngleToDirectionNumber(act->rotY);
         break;
     case 0x1D:
         UpdateObjectLoopSound(v);
@@ -3826,8 +3826,8 @@ int VehicleSlotState(FileSlot *slot)
             if ((GetRandomNumber() & 0x3F) < 0x21) {
                 s32 pos[3];
 
-                pos[0] = act->x + (SineTable[(u16)act->f12 & 0xFFF] >> 3);
-                pos[2] = act->z + (SineTable[(act->f12 + 0x400) & 0xFFF] >> 3);
+                pos[0] = act->x + (SineTable[(u16)act->rotY & 0xFFF] >> 3);
+                pos[2] = act->z + (SineTable[(act->rotY + 0x400) & 0xFFF] >> 3);
                 pos[1] = act->y + 0x200;
                 e = SpawnProjectile((Vehicle *)act, 0, pos, 0x26);
             } else {
@@ -3883,7 +3883,7 @@ int VehicleSlotState(FileSlot *slot)
         break;
     }
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
-        if (((Actor *)CurrentScene[0]->field38)->f58 & 0x10000) {
+        if (((Actor *)CurrentScene[0]->field38)->stateFlags & 0x10000) {
             s7 = GetRandomNumber() & 0xFFF;
         }
     } else if (v->f116 & 0x400) {
@@ -4009,7 +4009,7 @@ int PickVehicleSpawnPoint(s32 *pos, s16 *aux, int mode)
     pos[0] = act->x;
     pos[1] = act->y;
     pos[2] = act->z;
-    s1 = AngleToDirectionNumber(act->f12);
+    s1 = AngleToDirectionNumber(act->rotY);
     a0 = ClassifyMapMiddleArea(pos);
     if ((u8)a0 == 8) {
         a0 = LookupDirectionByte(s1);

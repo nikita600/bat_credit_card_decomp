@@ -289,7 +289,7 @@ u32 HomingMissileState(Fsm *f)
 
 start:
     f->state = 0x1B;
-    s2->b4C[0] = (s3->f58 & 0x40) ? 0xFE : 0xFF;
+    s2->b4C[0] = (s3->stateFlags & 0x40) ? 0xFE : 0xFF;
     s2->b4C[1] = 0xFF;
     s2->b4C[2] = 0xFF;
     s2->b4C[3] = 0xFF;
@@ -325,8 +325,8 @@ life:
             if (ApproxDistanceXZ(s4, s0) < 0x200) {
                 AddPlayerStatusEffect((u8)f->flags);
                 f->state = 0x1F;
-                s3->f20 = s0->f18 / 5;
-                s3->f24 = s0->f1C / 5;
+                s3->pushX = s0->f18 / 5;
+                s3->pushZ = s0->f1C / 5;
                 goto draw;
             }
         }
@@ -583,7 +583,7 @@ u32 PlayerChargeAuraState(Fsm *f)
         }
         ClearParticleList(s5);
         f->state = 0x1B;
-        pl->f58 = pl->f58 | 0x8200;
+        pl->stateFlags = pl->stateFlags | 0x8200;
         StartActorAnimation(rec, 2);
         s3->f20 = 0;
         s3->f22 = 0;
@@ -603,9 +603,9 @@ run:
     if (s3->f3E > 0) {
         s3->f3E = (u16)s3->f3E - 1;
     } else if (PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE]) {
-        pl->f58 = pl->f58 & 0xFFFF7FFF;
+        pl->stateFlags = pl->stateFlags & 0xFFFF7FFF;
     }
-    if (!(pl->f58 & 0x8000)) {
+    if (!(pl->stateFlags & 0x8000)) {
         f->state = 0x1F;
         StopAllSourceSounds(s1);
     }
@@ -945,7 +945,7 @@ run:
         ApplyHitRecord((u32 *)&out, f, (u8 *)s3, s4);
         if (out.h0 == 7) {
             pl = (Actor *)(u8 *)CurrentScene[0]->field38;
-            pl->f58 = pl->f58 | 0x200000;
+            pl->stateFlags = pl->stateFlags | 0x200000;
         }
         f->state = 0x1F;
     } else {
@@ -1375,12 +1375,12 @@ u32 DrainBeamState(Fsm *f)
 start:
     ClearParticleList(s6);
     s3 = (Actor *)(u8 *)CurrentScene[0]->field38;
-    if (!(s3->f58 & 4)) {
+    if (!(s3->stateFlags & 4)) {
         return 2;
     }
     s0 = (Actor *)((Fsm *)s3->f4C)->obj;
     s1->f3E = (GetRandomNumber() & 0x1F) + 0x50;
-    ang = s0->f12;
+    ang = s0->rotY;
     s1->f18 = 0;
     s1->f1A = 0;
     s1->f1C = 0;
@@ -1466,7 +1466,7 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
             d = ApproxDistanceXZ(a, o);
             if (d < 0x3C00 && d < best) {
                 an = GetDirectionAngleXZ(a, o);
-                df = GetAngleDifference((s16)an, (s16)a->f12);
+                df = GetAngleDifference((s16)an, (s16)a->rotY);
                 if ((df < 0 ? -df : df) < 0xAA) {
                     best = d;
                     found = 1;
@@ -1886,9 +1886,9 @@ run:
     s3->f00 = rec->pt[1].x;
     s3->f04 = rec->pt[1].y;
     s3->f08 = rec->pt[1].z;
-    s3->f10 = (u16)s4->f10;
-    s3->f12 = (u16)s4->f12;
-    s3->f14 = (u16)s4->f14;
+    s3->f10 = (u16)s4->rotX;
+    s3->f12 = (u16)s4->rotY;
+    s3->f14 = (u16)s4->rotZ;
     cam = (CameraBlock *)GetCameraBlock();
     if (cam->f86 == 0x4B) {
         vb[0] = 0;
@@ -1917,11 +1917,11 @@ run:
         vb[2] = 0x1E;
         ang[1] = 0;
         ang[2] = 0;
-        ang[0] = ((u16)s4->f34 + (u16)s4->f10 - 0x800) & 0xFFF;
+        ang[0] = ((u16)s4->moveX + (u16)s4->rotX - 0x800) & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
         ang[0] = 0;
         ang[2] = 0;
-        ang[1] = ((u16)s4->f36 + (u16)s4->f12 - 0x800) & 0xFFF;
+        ang[1] = ((u16)s4->moveY + (u16)s4->rotY - 0x800) & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
     }
     start[0] = s3->f00;
@@ -1986,7 +1986,7 @@ run:
     n = (u16)fp->f3E + 1;
     fp->f3E = n;
     if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
-        c = s4->f58 & 0x2020;
+        c = s4->stateFlags & 0x2020;
         if (!(c == 0x20 || c == 0x2000 || s4->f46 < 2)) {
             goto tick;
         }
@@ -2075,8 +2075,8 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
-        if (tgt_slot->f60 != 0 && !(((u32)rec->fn) & 0x18)) {
-            tobj = (Actor *)((Fsm *)tgt_slot->f60)->obj;
+        if (tgt_slot->target != 0 && !(((u32)rec->fn) & 0x18)) {
+            tobj = (Actor *)((Fsm *)tgt_slot->target)->obj;
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;
             d.z = tobj->z - (u32)owner->z;
@@ -2095,11 +2095,11 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
         } else {
             ang[1] = 0;
             ang[2] = 0;
-            ang[0] = ((u16)tgt_slot->f34 + owner->f10 - 0x800) & 0xFFF;
+            ang[0] = ((u16)tgt_slot->moveX + owner->f10 - 0x800) & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
             ang[0] = 0;
             ang[2] = 0;
-            ang[1] = ((u16)tgt_slot->f36 + (u16)owner->f12 - 0x800) & 0xFFF;
+            ang[1] = ((u16)tgt_slot->moveY + (u16)owner->f12 - 0x800) & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
         }
     } else {
@@ -2107,7 +2107,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
 
         slot->flags = (u8)slot->flags | 0x400;
         if (!(rec->flags & 8)) {
-            s32 up = (pl->f58 & 4) ? 0x100 : 0x200;
+            s32 up = (pl->stateFlags & 4) ? 0x100 : 0x200;
 
             d.x = (u32)pl->x - pos[0];
             d.y = (u32)pl->y - pos[1] + up;

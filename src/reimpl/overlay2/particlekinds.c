@@ -903,7 +903,7 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     obj->fn = (u32 (*)(Particle *))fn;
     face = (const ModelFace *)m->data;
     PushMatrix();
-    BuildRotationMatrix(&a->f10, &mat);
+    BuildRotationMatrix(&a->rotX, &mat);
     SetRotMatrix(&mat);
     if (!(face->f0A & 0x80)) {
         i = 0;

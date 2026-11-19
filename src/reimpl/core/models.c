@@ -568,7 +568,7 @@ void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *pos)
 // 0x8003BAFC
 void RotateModelRect(const ModelEntry *a, const Actor *obj, s16 *out16, s32 *out32)
 {
-    int r = (obj->f12 / 512) & 7;
+    int r = (obj->rotY / 512) & 7;
     s32 x = obj->x, z = obj->z;
     int w = a->bound[0], h = a->bound[2];
     int o1 = a->bound[3], o2 = a->bound[5];

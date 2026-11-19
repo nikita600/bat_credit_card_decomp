@@ -748,7 +748,7 @@ int StepActorAnimation(MocapObj *obj)
     } else {
         a->f10D4 += step;
         if (a->f00 & 0x2000) {
-            ((Actor *)CurrentScene[0]->field38)->f12 += a->f10DC;
+            ((Actor *)CurrentScene[0]->field38)->rotY += a->f10DC;
         } else {
             a->f10E8 += a->f10D8;
             a->f10EC += a->f10DC;
@@ -1111,11 +1111,11 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
         if (cmd >= 0xD8) {
             if (cmd >= 0xF0) {
                 if (cmd == 0xF9) {
-                    pos->f12 = ((u16)pos->f12 - ANGLE_QUARTER) & (ANGLE_FULL - 1);
+                    pos->rotY = ((u16)pos->rotY - ANGLE_QUARTER) & (ANGLE_FULL - 1);
                 } else if (cmd == 0xF8) {
-                    pos->f12 = ((u16)pos->f12 + ANGLE_QUARTER) & (ANGLE_FULL - 1);
+                    pos->rotY = ((u16)pos->rotY + ANGLE_QUARTER) & (ANGLE_FULL - 1);
                 } else if (cmd == 0xFA) {
-                    pos->f12 = ((u16)pos->f12 + (ANGLE_FULL / 2)) & (ANGLE_FULL - 1);
+                    pos->rotY = ((u16)pos->rotY + (ANGLE_FULL / 2)) & (ANGLE_FULL - 1);
                 }
             } else if (cmd >= 0xE8) {
                 ModelEntry *e = GetModelEntry(6);
@@ -1146,9 +1146,9 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
         } else if (cmd == 0x44) {
             PlayerJumpStart(obj, &pos->x);
         } else if (cmd >= 0xD0 && cmd < 0xD2) {
-            if (!(obj->f58 & 0x200)) {
+            if (!(obj->stateFlags & 0x200)) {
                 state->f00 |= 0x1000;
-                PlaySoundWithPitchSpread(&pos->x, (obj->f58 & 1) ? 0x24 : CommandSoundIds[low], 0, 0x96);
+                PlaySoundWithPitchSpread(&pos->x, (obj->stateFlags & 1) ? 0x24 : CommandSoundIds[low], 0, 0x96);
             }
         }
         state->queue[i] = 0;

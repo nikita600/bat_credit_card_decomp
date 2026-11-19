@@ -122,15 +122,15 @@ void DebugViewActorOnMap(CameraBlock *c, Actor *a)
     Rect r;
     u32 yaw, pitch;
 
-    yaw = (((s16)a->f12 / 128) + 0x40) & 0x1F;
+    yaw = (((s16)a->rotY / 128) + 0x40) & 0x1F;
     pos[0] = (a->x & 0x7FFF) / 128;
     pos[2] = (a->z & 0x7FFF) / 128;
     pos[1] = a->y >> 5;
     pitch = (((s16)c->f6A / 128) + 0x10) & 0x1F;
     CellPositionToCameraPos((s32 *)a, c, a, pos, yaw, pitch, 1);
-    a->f10 = c->f68;
-    a->f12 = c->f6A;
-    a->f14 = c->f6C;
+    a->rotX = c->f68;
+    a->rotY = c->f6A;
+    a->rotZ = c->f6C;
     pos[0] = (pos[0] << 7) - 0x4000;
     pos[2] = (pos[2] << 7) - 0x4000;
     DrawFormattedText(0xFF, 0x40, 0xA0, &r, CameraDebugFormat, yaw, pos[0], pos[2], pos[1], pitch);
@@ -149,9 +149,9 @@ void SetupCameraFromActor(CameraBlock *c, Actor *src, const u16 *rot, const void
             return;
         }
     }
-    c->f10 = src->f10;
-    c->f12 = src->f12;
-    c->f14 = src->f14;
+    c->f10 = src->rotX;
+    c->f12 = src->rotY;
+    c->f14 = src->rotZ;
     c->f3C = rot[0];
     c->f3E = rot[1];
     c->f40 = rot[2];
@@ -307,7 +307,7 @@ s16 GetCameraTransitionFrames(CameraBlock *c)
     if (m == 0x45 || m == 0x52) {
         Actor *o = (Actor *)CurrentScene[0]->field38;
 
-        if (o->f58 & 4) {
+        if (o->stateFlags & 4) {
             Vehicle *q = (Vehicle *)((FileSlot *)o->f4C)->obj;
 
             return (q->f116 & 0x4000) ? 4 : 3;
@@ -643,7 +643,7 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
     if (r == 0) {
         Actor *p = (Actor *)CurrentScene[0]->field38;
 
-        if (p->f58 & 4) {
+        if (p->stateFlags & 4) {
             if ((EffectModeBits[0] & 3) == 0) {
                 r = (GameFlags & 2) ? 0x56 : 0x45;
             } else {
@@ -682,7 +682,7 @@ void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
         in[2] = dir[2];
     }
     rot[0] = 0;
-    rot[1] = a->f12;
+    rot[1] = a->rotY;
     rot[2] = 0;
     RotateVectorByAngles(rot, in, (s16 *)&out);
     pos[0] = a->x;
@@ -710,7 +710,7 @@ void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
 void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c, u16 mode)
 {
     Actor *p = (Actor *)CurrentScene[0]->field38;
-    u32 fl = p->f58;
+    u32 fl = p->stateFlags;
     int h = ((fl & 0x2020) == 0x20 || (fl & 0x2020) == 0x2000) ? 0x514 : 0x3B6;
     u16 d[3];
     s16 in[3], out[3];
@@ -779,7 +779,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         in[0] = 0;
         in[1] = 0x200;
         in[2] = -0x200;
-        RotateVectorByAngles(&a->f10, in, out);
+        RotateVectorByAngles(&a->rotX, in, out);
         pos[0] += out[0];
         pos[1] += out[1];
         pos[2] += out[2];
@@ -825,17 +825,17 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         break;
     case 0x43:
     case 0x44: {
-        u16 old = a->f12;
+        u16 old = a->rotY;
 
         if (mode == 0x43) {
-            a->f12 = ((u32)(old - 0x401) < 0x7FF) ? 0x800 : 0;
+            a->rotY = ((u32)(old - 0x401) < 0x7FF) ? 0x800 : 0;
         } else {
-            a->f12 = ((u32)(old - 1) < 0x7FF) ? 0x400 : 0xC00;
+            a->rotY = ((u32)(old - 1) < 0x7FF) ? 0x400 : 0xC00;
         }
         pos[1] = a->y + h;
         PlaceCameraBehindActor(a, pos, 6, 0);
         FitCameraHeight(pos, 0x200, 0x100);
-        a->f12 = old;
+        a->rotY = old;
         break;
     }
     case 0x4A:
@@ -909,7 +909,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
             pos[1] = a->y + 0x64;
         }
         if (c->f60 & 1) {
-            u16 yaw = a->f12;
+            u16 yaw = a->rotY;
             s32 v[3];
 
             v[0] = a->x + (WAVE(yaw) >> 3);
@@ -963,7 +963,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
                     v[0] = e->x + bx;
                     v[2] = e->z + bz;
                     ang = GetDirectionAngleXZ(v, a);
-                    dd = GetAngleDifference(ang, (s16)a->f12);
+                    dd = GetAngleDifference(ang, (s16)a->rotY);
                     if (dd < 0) {
                         dd = -dd;
                     }
@@ -1007,7 +1007,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         if (a2 == 0) {
             a2 = rp;
         }
-        bit = 1 << (7 - (((a->f12 + 0x700) & 0xFFF) >> 9));
+        bit = 1 << (7 - (((a->rotY + 0x700) & 0xFFF) >> 9));
         for (k = 0; k < cnt; k++, rp++) {
             if (rp->dirMask & bit) {
                 a2 = rp;
@@ -1049,23 +1049,23 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
     case 0x43:
     case 0x44:
         pos[1] += 0x28A;
-        pos[0] += WAVE3(a->f12);
-        pos[2] += WAVE3((s16)a->f12 + 0x400);
+        pos[0] += WAVE3(a->rotY);
+        pos[2] += WAVE3((s16)a->rotY + 0x400);
         break;
     case 0x41:
         pos[1] += 0x338;
-        pos[0] += WAVE3(a->f12);
-        pos[2] += WAVE3((s16)a->f12 + 0x400);
+        pos[0] += WAVE3(a->rotY);
+        pos[2] += WAVE3((s16)a->rotY + 0x400);
         break;
     case 0x42:
         pos[1] += 0x438;
-        pos[0] += WAVE3(a->f12);
-        pos[2] += WAVE3((s16)a->f12 + 0x400);
+        pos[0] += WAVE3(a->rotY);
+        pos[2] += WAVE3((s16)a->rotY + 0x400);
         break;
     case 0x50:
         pos[1] += 0x200;
-        pos[0] += WAVE3(a->f12);
-        pos[2] += WAVE3((s16)a->f12 + 0x400);
+        pos[0] += WAVE3(a->rotY);
+        pos[2] += WAVE3((s16)a->rotY + 0x400);
         break;
     case 0x47:
         pos[1] += -0xC8;
@@ -1079,7 +1079,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         Actor *p = (Actor *)CurrentScene[0]->field38;
 
         pos[1] += 0x438;
-        if ((p->f58 & 4) && c->f86 != 0x4C) {
+        if ((p->stateFlags & 4) && c->f86 != 0x4C) {
             Vehicle *r = (Vehicle *)((FileSlot *)p->f4C)->obj;
             int sp = (s32)r->f124 >> 12;
             int lo = r->f11A * sp;
@@ -1127,7 +1127,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         in[1] = 0;
         in[2] = 0x200;
     rotate:
-        RotateVectorByAngles(&a->f10, in, out);
+        RotateVectorByAngles(&a->rotX, in, out);
         pos[0] += out[0];
         pos[1] += out[1];
         pos[2] += out[2];
@@ -1160,13 +1160,13 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         pos[1] = a->y + 0x338;
         pos[0] += MoveStepX;
         pos[2] += MoveStepZ;
-        fl = p->f58;
+        fl = p->stateFlags;
         if (fl & 0x800000) {
             pos[1] = pos[1] + 0xE00 - ClampFloorHeight(0x1000);
         } else if (fl & 2) {
             pos[1] = pos[1] - 0x2D4;
         }
-        rot[0] = ((u16)p->f34 + a->f10 - 0x800) & 0xFFF;
+        rot[0] = ((u16)p->moveX + a->rotX - 0x800) & 0xFFF;
         rot[1] = 0;
         rot[2] = 0;
         in[0] = 0;
@@ -1177,7 +1177,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         in[1] = out[1];
         in[2] = out[2];
         rot[0] = 0;
-        rot[1] = ((u16)p->f36 + a->f12 - 0x800) & 0xFFF;
+        rot[1] = ((u16)p->moveY + a->rotY - 0x800) & 0xFFF;
         rot[2] = 0;
         RotateVectorByAngles(rot, in, out);
         pos[0] += out[0];

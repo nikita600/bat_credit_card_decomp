@@ -48,7 +48,7 @@ void ApplyHit(Fsm *target, Fsm *src, int amount_, int newst_)
             break;
         case 0x100:
             s2 = (Actor *)src->obj;
-            s3 = (s2->f58 >> 25) & 1;
+            s3 = (s2->stateFlags >> 25) & 1;
             break;
         case 0x400:
         case 0x1200:
@@ -233,7 +233,7 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
  * flag 2 snaps the box to the 0x200 grid, flag 1 gives it as it is, otherwise a 0x200 x 0x200 cell around the position. */
 void BuildCollisionBox(Actor *obj, ModelEntry *rec, s32 *out, u32 flags)
 {
-    s32 ang = obj->f12;
+    s32 ang = obj->rotY;
     s32 t1, t2, t4, t5;
     s32 px, pz;
     s32 sector;
@@ -500,7 +500,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     if (swing != 0) {
                         TestProbeAtPositionSimple(&mo, (Actor *)slot, s1, 2);
                         code = mo.h0;
-                        if (!(o->f58 & 0x100000) && code != 0) {
+                        if (!(o->stateFlags & 0x100000) && code != 0) {
                             CreateEffectEmitter(s1, 0xB);
                             PlayRandomSoundOfThree((u8 *)wpn);
                             StartActorMovement((MocapObj *)rec);
@@ -590,15 +590,15 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
                 }
                 s0 = (Actor *)s2->obj;
                 dmg = GetScaledEnemyHealth(slot);
-                if (hit == 1 || (s0->f58 & 0x400000)) {
+                if (hit == 1 || (s0->stateFlags & 0x400000)) {
                     dmg = (dmg & 0xFFFF) / 5;
-                    s0->f58 = s0->f58 | 0x80000;
+                    s0->stateFlags = s0->stateFlags | 0x80000;
                     PlaySoundWithPitchSpread((const s32 *)s0, 0x20, 0, 0x96);
                 } else {
                     PlayRandomSoundOfThree(wpn);
                     CreateEffectEmitter(s3, 0x18);
                 }
-                if (!(s0->f58 & 0x400000)) {
+                if (!(s0->stateFlags & 0x400000)) {
                     ApplyHit(s2, src, dmg & 0xFFFF, HitReactionTable[idx]);
                 }
                 s4->f11B8 = s4->f11B8 & ~bit;

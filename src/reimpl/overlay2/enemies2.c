@@ -28,7 +28,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     o->f58 = 0;
     o->f65 = 0;
     o->f58 = o->f58 | 1;
-    p->f12 = 0;
+    p->rotY = 0;
     o->f4A = 0x80;
     o->f42 = 0;
     o->f54 = 0xFF;
@@ -191,13 +191,13 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     v = rec->f18;
     StartScreenFlash(1, 0xA, 0x40, 0x80, 0, v < 0x80 ? (0x80 - v) & 0xFF : 0, 0, 0);
     if (!(o->f58 & 0x40000) && (kind_ & 0xFF) != 2) {
-        m->f20 = (u16)o->f7C;
-        m->f22 = o->f7E;
-        m->f24 = (u16)o->f80;
+        m->pushX = (u16)o->f7C;
+        m->pushY = o->f7E;
+        m->pushZ = (u16)o->f80;
     } else {
-        m->f20 = 0;
-        m->f22 = 0;
-        m->f24 = 0;
+        m->pushX = 0;
+        m->pushY = 0;
+        m->pushZ = 0;
     }
     o->f7C = 0;
     o->f7E = 0;
@@ -225,9 +225,9 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
             u32 st = f->state;
 
             if (st == 6) {
-                m->f12 = (u16)m->f12 + 0xC8;
+                m->rotY = (u16)m->rotY + 0xC8;
             } else if (st == 7) {
-                m->f12 = (u16)m->f12 - 0xC8;
+                m->rotY = (u16)m->rotY - 0xC8;
             }
             f->state = 0x27;
             if (o->f84 == -1) {

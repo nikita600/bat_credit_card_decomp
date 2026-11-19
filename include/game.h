@@ -1371,9 +1371,9 @@ typedef struct ProjKind {
 
 struct Particle;
 typedef struct ActorDef {
-    u16 f00;                     /* 0x00: copied to Actor.f42 */
+    u16 kind;                     /* 0x00: copied to Actor.f42 */
     u16 pad02;
-    u16 f04;                     /* 0x04: flag bits OR-ed into Actor.f3E */
+    u16 baseFlags;                     /* 0x04: flag bits OR-ed into Actor.f3E */
     u8 pad06[6];
     struct ScriptRec *script;    /* 0x0C: the combo script of the kind */
     const void *f10;             /* 0x10: handed to InitPadPorts */
@@ -1434,45 +1434,45 @@ typedef struct FxObj {
 typedef struct Actor {
     s32 x, y, z;                 /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */
     u8 pad0C[4];
-    s16 f10, f12, f14;           /* 0x10 */
+    s16 rotX, rotY, rotZ;       /* 0x10: angles (0..0xFFF) */
     u16 pad16;
-    s16 f18, f1A, f1C;           /* 0x18 */
+    s16 velX, velY, velZ;       /* 0x18: velocity, rotated by rot into the move */
     u16 pad1E;
-    s16 f20, f22, f24;           /* 0x20 */
+    s16 pushX, pushY, pushZ;    /* 0x20: extra offset added to the rotated velocity (probably) */
     u16 pad26;
     s16 cell;                    /* 0x28: map cell index of `map`, -1 = none */
     u16 pad2A;
     MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
     TileRec *tile;               /* 0x30: record of the map block under the actor */
-    s16 f34, f36, f38;           /* 0x34 */
+    s16 moveX, moveY, f38;       /* 0x34: accumulated stick move (moveX/Y, probably) */
     s16 f3A;
     s16 f3C;                     /* 0x3C */
-    u16 f3E;                     /* 0x3E: flags */
+    u16 baseFlags;                /* 0x3E: flags (ActorDef.baseFlags OR-ed in at set-up) */
     u16 f40;          /* 0x40 */
-    union { u16 f42; u8 b42; };  /* 0x42 */
+    union { u16 kind; u8 b42; };  /* 0x42: kind of the actor (ActorDef.kind) */
     u16 f44;          /* 0x44 */
     u16 f46;                     /* 0x46 */
     u16 f48;          /* 0x48 */
     u16 f4A;          /* 0x4A */
     u32 f4C;                     /* 0x4C */
-    u32 f50;          /* 0x50 */
-    u16 f54;          /* 0x54 */
-    u16 f56;          /* 0x56 */
+    u32 helper;                   /* 0x50: Fsm of the helper object (CreateHelperObject) */
+    u16 stickX;                   /* 0x54: normalised stick input, -100..100 (probably) */
+    u16 stickY;                   /* 0x56 */
     union {
-        u32 f58;                 /* 0x58: flag bits */
-        struct { u16 f58lo, f58hi; };
+        u32 stateFlags;            /* 0x58: state flag bits */
+        struct { u16 stateFlagsLo, stateFlagsHi; };
     };
     u8 b5C, b5D, b5E, b5F;       /* 0x5C */
-    u32 f60;                     /* 0x60 */
+    u32 target;                   /* 0x60: Fsm of the target actor, 0 = none */
     struct ActorDef *def;        /* 0x64 */
     union {
         u16 *f68;                /* 0x68: halfword of flags, bit 4 is cleared at reset */
         struct MocapObj *mocap;  /* the actor's mocap block (the same pointer) */
     };
-    u32 f6C;          /* 0x6C */
-    u16 f70;          /* 0x70 */
-    u16 f72;          /* 0x72 */
-    u16 f74;          /* 0x74 */
+    u32 particle;          /* 0x6C */
+    u16 knockX;          /* 0x70 */
+    u16 knockY;          /* 0x72 */
+    u16 knockZ;          /* 0x74 */
     u8 pad76[2];
     u32 f78;          /* 0x78 */
     u32 f7C;          /* 0x7C */

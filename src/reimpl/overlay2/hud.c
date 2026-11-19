@@ -253,7 +253,7 @@ void StartMinimapScroll(MapScrollCb cb)
  * the arrow is drawn twice (coloured, then grey) and its primitive gets bit 1 of byte 7 set. */
 void DrawMinimapDisc(Actor *a, int b, Actor *p)
 {
-    if (a->f58 & 4) {
+    if (a->stateFlags & 4) {
         int same;
         u16 ang;
         s16 rot[3];
@@ -265,7 +265,7 @@ void DrawMinimapDisc(Actor *a, int b, Actor *p)
         int s, c, t;
 
         same = (u16)(GetMissionTableByte() ^ GetCurrentLevelId()) == 0;
-        ang = (u16)p->f12;
+        ang = (u16)p->rotY;
         rot[0] = 0;
         rot[1] = 0;
         rot[2] = 0;
@@ -783,7 +783,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
 {
     int set = 0;
 
-    if (a->f58 & 0x10) {
+    if (a->stateFlags & 0x10) {
         HudMessageColours = HudMessageColoursSet4;
         set = 4;
     } else if (a->b5C) {
@@ -955,7 +955,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     fp = tex6 + 0x50;
     s4 = (TexRect *)GetTextureOffset(5);
     s6 = a->def;
-    if (!(a->f58 & 4)) {
+    if (!(a->stateFlags & 4)) {
         DrawHudQuadRow(s6->b22, 0xDA);
     } else {
         DrawHudQuadRow(s6->b23, 0xDB);
@@ -978,7 +978,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     DrawHudPictureScaled(s4, 0x84, 0x10, ONE);
     delta = 0;
     if (s6->b26 != 0xFE) {
-        if (!(a->f58 & 4)) {
+        if (!(a->stateFlags & 4)) {
             u16 cur = HudBlendValue;
 
             if (cur >= 0x65) {
@@ -990,8 +990,8 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
                 DrawHudBoxFrame(0, (s16)((v << 8) / 50), s4, HudBarSpecialColour, HudBarSpecialColour);
             }
             cur = HudBlendValue;
-            DrawHudBoxFrame(0, (s16)(cur < 0x64 ? (cur << 8) / 100 : 0x100), s4, (a->f58 & 0x200000) ? HudBarFillColourAlt : HudBarFillColour,
-                          (a->f58 & 0x200000) ? HudBarBackColourAlt : HudBarBackColour);
+            DrawHudBoxFrame(0, (s16)(cur < 0x64 ? (cur << 8) / 100 : 0x100), s4, (a->stateFlags & 0x200000) ? HudBarFillColourAlt : HudBarFillColour,
+                          (a->stateFlags & 0x200000) ? HudBarBackColourAlt : HudBarBackColour);
             delta = s6->b26 - HudBlendValue;
         } else if (a->f4C != 0) {
             int a0 = a->f94;
@@ -1041,12 +1041,12 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     DrawHudBoxFrames();
     DrawSpinningModel();
     DrawHudPictures(s4);
-    if ((a->f58 & 0x44) == 0x40) {
+    if ((a->stateFlags & 0x44) == 0x40) {
         QueueTexturedQuadAt(&o[2], 0x98, 0x70, fp, (u8 *)FlashRecords, 0x800);
     }
     lv = CurrentLevelNumber[0];
     if (lv == 0 || (u32)(lv - 0x10) < 2) {
-        if (a->f58 & 4) {
+        if (a->stateFlags & 4) {
             u16 s0x = HudTileX;
             u16 s7y = HudTileY;
             int x0, y0, x1, y1;
@@ -1070,8 +1070,8 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         QueueTexturedQuadAt(&o[2], 0x48, 0x29, tex6 + 0x39, WhiteRgb, 0x800);
     }
     s0 = 0xE;
-    if (!(a->f58 & 4)) {
-        u32 m = a->f58 & 0x8000400;
+    if (!(a->stateFlags & 4)) {
+        u32 m = a->stateFlags & 0x8000400;
 
         s0 = 0xF;
         if (m == 0x400 || m == 0x8000000) {
@@ -1089,8 +1089,8 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
         QueueTexturedQuadAt(&o[2], 0x30, 0x2B, s4 + row[idx], col, 0);
         s0 = 0xD;
-        if (!(a->f58 & 2)) {
-            u32 m2 = a->f58 & 0x2020;
+        if (!(a->stateFlags & 2)) {
+            u32 m2 = a->stateFlags & 0x2020;
 
             s0 = 0xC;
             if (m2 == 0x20 || m2 == 0x2000) {

@@ -118,7 +118,7 @@ void ShutdownScene(void)
 
     while (LoadAssetFromCd() != 0) {
     }
-    if (obj->f58 & 4) {
+    if (obj->stateFlags & 4) {
         ReleaseCarriedObject(obj, obj, CurrentScene[0], 0);
     }
     UpdateCdAudioChannels();

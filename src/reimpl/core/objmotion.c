@@ -238,7 +238,7 @@ int BigEnemyState(Fsm *f)
             return (s16)EffectDoneState(f);
         }
         if (d < 0x300 && !(level->def->f30 & 1)) {
-            level->f58 |= 0x200000;
+            level->stateFlags |= 0x200000;
             goto done;
         }
         goto done;
@@ -778,7 +778,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         flags = &obj->mocap->f02;
         *flags &= 0xFDFF;
         scene = (Actor *)CurrentScene[0]->field38;
-        scene->f58 &= 0xFFEFFFFF;
+        scene->stateFlags &= 0xFFEFFFFF;
         if ((u16)IsEffectEnabledByMode() == 1) {
             ReplaceHelperObject(obj);
         }

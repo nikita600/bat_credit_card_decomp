@@ -966,7 +966,7 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
         return;
     }
     GameFlags &= ~0xA70;
-    if (obj->f58 & 4) {
+    if (obj->stateFlags & 4) {
         FileSlot *p = (FileSlot *)obj->f4C;
         Vehicle *q = (Vehicle *)p->obj;
 

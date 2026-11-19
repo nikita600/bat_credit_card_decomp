@@ -25,7 +25,7 @@ u32 FillObjectVertexCache(CapeObj *o)
 #define PZ(i) t2[(i)]
     GetPlayerModelTables((u32)o, (u32 *)&t1, (u32 *)&t2, (u32 *)&m);
     if (m != NULL) {
-        i0 = (s0->f58 & 0x100000) ? m->w02 : m->w3E;
+        i0 = (s0->stateFlags & 0x100000) ? m->w02 : m->w3E;
         o->node[0].z = PZ(i0);
         o->node[0].x = PX(i0);
         o->node[0].y = PY(i0);
@@ -49,12 +49,12 @@ u32 FillObjectVertexCache(CapeObj *o)
         o->node[5].z = PZ(i4);
         o->node[5].x = PX(i4);
         o->node[5].y = PY(i4);
-        i5 = (s0->f58 & 0x100000) ? m->w00 : m->w34;
+        i5 = (s0->stateFlags & 0x100000) ? m->w00 : m->w34;
         o->node[6].z = PZ(i5);
         o->node[6].x = PX(i5);
         o->node[6].y = PY(i5);
     }
-    if (s0->f58 & 4) {
+    if (s0->stateFlags & 4) {
         Vehicle *s4 = (Vehicle *)((Fsm *)s0->f4C)->obj;
         s16 ang[3];
         Matrix mat;
@@ -92,7 +92,7 @@ u32 GetObjectFacingAngle(CapeObj *o)
     v2[1] = o->node[5].y;
     v2[2] = o->node[5].z;
     r = GetDirectionAngleXZ2(v2, v1);
-    return (o->parent->f12 + r + 0x400) & 0xFFF;
+    return (o->parent->rotY + r + 0x400) & 0xFFF;
 }
 
 // 0x800B3F18
@@ -151,7 +151,7 @@ u16 BuildCapeMesh(void *obj)
     default:
         return 0;
     }
-    if (((Actor *)CurrentScene[0]->field38)->f58 & 4) {
+    if (((Actor *)CurrentScene[0]->field38)->stateFlags & 4) {
         o->base -= 2;
     }
     for (t1 = 0; (u8)t1 < 7; t1++) {
@@ -205,9 +205,9 @@ void CopyParentPlacement(CapeObj *o)
     o->x = p->x;
     o->y = p->y;
     o->z = p->z;
-    o->f10 = p->f10;
-    o->f12 = p->f12;
-    o->f14 = p->f14;
+    o->f10 = p->rotX;
+    o->f12 = p->rotY;
+    o->f14 = p->rotZ;
 }
 
 // 0x800B42B8
@@ -398,7 +398,7 @@ void UpdateCapeSimulation(void *obj)
     moved = 0;
     ang[3] = 0;
     ang[2] = 0;
-    ang[1] = par->f12 - b->f12;
+    ang[1] = par->rotY - b->f12;
     if (d[0] != 0 || d[1] != 0 || d[2] != 0 || ang[1] != 0) {
         moved = 1;
     }
@@ -411,7 +411,7 @@ void UpdateCapeSimulation(void *obj)
     }
     ang[0] = 0;
     ang[2] = 0;
-    ang[1] = 0x1000 - par->f12;
+    ang[1] = 0x1000 - par->rotY;
     RotateVectorByAngles(ang, d, rv);
     for (row = 1; row < 8; row++) {
         for (col = 0; col < 7; col++) {
@@ -421,13 +421,13 @@ void UpdateCapeSimulation(void *obj)
             node->z = node->z - rv[2];
         }
     }
-    b->f10 = par->f10;
-    b->f12 = par->f12;
-    b->f14 = par->f14;
+    b->f10 = par->rotX;
+    b->f12 = par->rotY;
+    b->f14 = par->rotZ;
     b->x = par->x;
     b->y = par->y;
     b->z = par->z;
-    if (pl->f58 & 4) {
+    if (pl->stateFlags & 4) {
         DragRopeToModelEntry0(b);
     } else {
         DragRopeToBodyModel(b, pl);
@@ -436,8 +436,8 @@ void UpdateCapeSimulation(void *obj)
     WindPhase = WindPhase + (rnd % 420) + 0x1A4;
     {
         s32 yaw = (s16)b->f12;
-        s32 v20 = par->f20;
-        s32 v24 = par->f24;
+        s32 v20 = par->pushX;
+        s32 v24 = par->pushZ;
         s32 cs = SineTable[(yaw + 0x400) & 0xFFF];
         s32 sn = SineTable[yaw & 0xFFF];
 
@@ -445,7 +445,7 @@ void UpdateCapeSimulation(void *obj)
         wind[1][0] = (u32)(v20 * sn + v24 * cs) >> 11;
     }
     fp = (s16)(b->x - b->z);
-    t3 = (pl->f58 & 0x100000) ? 7 : 0x1E;
+    t3 = (pl->stateFlags & 0x100000) ? 7 : 0x1E;
     for (row = 1; row < 8; row++) {
         for (col = 0; col < 7; col++) {
             s32 wt, dz, k, idx;
@@ -453,7 +453,7 @@ void UpdateCapeSimulation(void *obj)
             node = &b->node[row * 7 + col];
             prev = &b->node[(row - 1) * 7 + col];
             wt = b->weight[row * 7 + col];
-            if (pl->f58 & 2) {
+            if (pl->stateFlags & 2) {
                 wt = (s16)wt >> 2;
                 node->x = node->x + (u16)wind[0][0];
                 node->z = node->z + (u16)wind[1][0];
@@ -486,10 +486,10 @@ void UpdateCapeSimulation(void *obj)
                     node->y = w + sum;
                 }
             }
-            if (pl->f58 & 4) {
+            if (pl->stateFlags & 4) {
                 node->z = -(row * 5 << 4) - 0x12C;
             }
-            if (pl->f58 & 2) {
+            if (pl->stateFlags & 2) {
                 s32 a = k < 0 ? -k : k;
 
                 node->y = 0x190 - a * 5 * 8;
