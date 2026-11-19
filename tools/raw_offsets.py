@@ -13,8 +13,8 @@ CAST = re.compile(
     r'([A-Za-z_][\w\.\->]*(?:\[[^\]]*\])?)\s*\+\s*(0x[0-9A-Fa-f]+|\d+)\s*\)')
 CAST_DEREF = re.compile(  # *(T *)(*(u8 **)(base + N) + M): nested pointer chain
     r'\*\s*\(\s*(\w+)\s*\*\s*\)\s*\(\s*\*\s*\(\s*u8\s*\*\*\s*\)\s*\(\s*(\w+)\s*\+\s*(0x[0-9A-Fa-f]+|\d+)\s*\)\s*\+\s*(0x[0-9A-Fa-f]+|\d+)\s*\)')
-FLDM = re.compile(r'FLD(8|16|32|P)\(\s*([^,()]+(?:\([^()]*\))?[^,()]*?)\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*\)')
-FLDT = re.compile(r'FLD\(\s*([^,()]+?)\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*,\s*(\w+)\s*\)')
+FLDM = re.compile(r'FLD(8|16|32|P)\(\s*([^,()]+(?:\([^()]*\))?[^,()]*?)\s*,\s*(0x[0-9A-Fa-f]+|\d+)(?:\s*\+\s*(?:[^()]|\([^()]*\))*?)?\s*\)')
+FLDT = re.compile(r'FLD\(\s*([^,()]+?)\s*,\s*(0x[0-9A-Fa-f]+|\d+)(?:\s*\+\s*(?:[^(),]|\([^()]*\))*?)?\s*,\s*(\w+)\s*\)')
 IDX = re.compile(r'\b([A-Za-z_]\w*)\s*\[\s*(0x[0-9A-Fa-f]{3,})\s*\]')
 # word / halfword index through a cast: ((u32 *)base)[0x34 / 4], ((s16 *)base)[5]
 SCALAR = r'(?:u8|s8|u16|s16|u32|s32|int|short|char|void)'
@@ -47,6 +47,8 @@ def scan(path):
                 if m:
                     func = m.group(1)
             if DECL_ARR.match(line) or 'pad' in line and '[0x' in line:
+                continue
+            if line.lstrip().startswith(('*', '/*', '//')):
                 continue
             used = []
 

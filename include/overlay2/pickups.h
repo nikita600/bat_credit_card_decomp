@@ -26,6 +26,6 @@ int ScriptGivePickup(const u8 *cmd, Fsm *f);
 int ScriptSetGameFlag(const u8 *cmd, Fsm *f);
 s16 GetShotDamageIndex(s16 idx);
 void InitSlotObject(Fsm *s);
-void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo, u8 *att);
+void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo, const ProjKind *att);
 
 #endif

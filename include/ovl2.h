@@ -25,43 +25,6 @@ typedef struct ActorDef {
 } ActorDef;
 extern ActorDef ActorKindTable[] FAR_DATA;
 
-/* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
- * Only the fields used so far. */
-typedef struct FxObj {
-    u32 f00;          /* 0x00 */
-    s32 f04;          /* 0x04 */
-    u32 f08;          /* 0x08 */
-    u8 pad0C[4];
-    union { struct { u16 f10, f12, f14; }; s16 rot[3]; };   /* 0x10 */
-    u8 pad16[2];
-    union { struct { s16 f18; u16 f1A; s16 f1C; }; s16 vel[3]; };   /* 0x18 */
-    u8 pad1E[2];
-    union { struct { u16 f20, f22, f24; }; s16 acc[3]; };   u8 pad26[2];
-    s16 f28;          /* 0x28 */
-    s16 f2A;          /* 0x2A */
-    u32 f2C;          /* 0x2C */
-    u32 f30;          /* 0x30 */
-    u32 f34;          /* 0x34 */
-    u32 f38;          /* 0x38 */
-    union { struct { u16 f3C; s16 f3E; }; u32 w3C; };   /* 0x3C */
-    union { struct { u16 f40; u16 f42; }; u32 w40; };   /* 0x40 */
-    union {
-        struct Actor *target;    /* 0x44: the actor it homes in on / belongs to */
-        u32 w44;                 /* other effect objects keep a table pointer here */
-    };
-    u32 f48;          /* 0x48 */
-    union { u8 b4C[4]; u32 w4C; };   /* 0x4C: colour bytes / slot kind list */
-    u16 f50;          /* 0x50 */
-    u8 pad52[6];
-    u32 f58;          /* 0x58 */
-    u8 f5C;           /* 0x5C */
-    u8 f5D;           /* 0x5D */
-    u8 f5E;           /* 0x5E */
-    u8 pad5F[5];
-    u32 f64;          /* 0x64 */
-    u8 pad68[0x18];
-} FxObj;
-
 /* Entry of the pickup table of a map piece (MapObj.pickups, 20 bytes). */
 typedef struct PickupEnt {
     struct FileSlot *slot;       /* 0x00: the pickup's state machine, NULL = no object */
@@ -79,18 +42,26 @@ typedef struct PickupEnt {
 
 /* Record of the table ProjectileKinds / ShotDamageRecords (40 bytes); only the fields used so far. */
 typedef struct ProjKind {
-    u16 f00;                     /* 0x00 (ShotDamageRecords: index) */
-    u8 pad02[0x0A];
+    union {
+        u16 f00;                 /* 0x00 (ShotDamageRecords: index) */
+        u32 w00;                 /* ProjectileKinds: state function of the projectile */
+    };
+    u32 f04;          /* 0x04 */
+    u32 (*fn)(struct Particle *); /* 0x08: particle function of the projectile's particle list */
     u16 flags;                   /* 0x0C: 0x20/0x40/0x100 = hit effects, bit 9 = no sound stop */
     u16 dmg;                     /* 0x0E: damage (players) */
     u16 f10;                     /* 0x10: id / icon */
-    u8 pad12;
+    u8 b12;                      /* 0x12 */
     u8 dmgEnemy;                 /* 0x13: damage against enemies */
-    u8 pad14[8];
+    s16 f14;                     /* 0x14: velocity / speed values (SpawnProjectile) */
+    s16 f16;                     /* 0x16 */
+    s16 f18;                     /* 0x18 */
+    u8 pad1A[2];
     u16 f1C;                     /* 0x1C */
     u16 effect;                  /* 0x1E: hit effect emitter */
     u16 sound;                   /* 0x20: hit sound */
-    u8 pad22[6];
+    u16 f22;                     /* 0x22: launch sound */
+    u8 pad24[4];
 } ProjKind;
 
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
@@ -98,17 +69,19 @@ typedef struct EnemyRec {
     void * f00;       /* 0x00 */
     u16 f04;          /* 0x04 */
     u16 f06;          /* 0x06 */
-    u8 pad08[1];
+    u8 b08;           /* 0x08 */
     u8 f09;           /* 0x09 */
     u8 f0A;           /* 0x0A */
     u8 f0B;           /* 0x0B */
     u8 f0C;                      /* 0x0C */
     u8 f0D;           /* 0x0D */
-    u8 pad0E[6];
+    u8 pad0E[2];
+    u16 f10;          /* 0x10 */
+    u16 f12;          /* 0x12 */
     u16 f14;                     /* 0x14 */
     u16 f16;          /* 0x16 */
     u16 f18;                     /* 0x18 */
-    u16 f1A;                     /* 0x1A */
+    union { u16 f1A; u8 b1A; };  /* 0x1A */
     u16 f1C;          /* 0x1C */
     u8 pad1E[6];
 } EnemyRec;
@@ -137,17 +110,19 @@ typedef struct EnemyObj {
     EnemyRec *data;             /* 0x34: kind record */
     void * f38;       /* 0x38 */
     void * f3C;       /* 0x3C */
-    u8 pad40[0xa];
+    u8 pad40[2];
+    u16 f42;          /* 0x42 */
+    u8 pad44[6];
     s16 f4A;          /* 0x4A */
     s32 f4C;          /* 0x4C */
     s16 f50;          /* 0x50 */
-    u8 pad52[2];
+    u16 f52;          /* 0x52 */
     u8 f54;           /* 0x54 */
     u8 f55;           /* 0x55 */
     u8 f56;           /* 0x56 */
     u8 f57;           /* 0x57 */
     u32 f58;          /* 0x58 */
-    u8 pad5C[2];
+    u16 f5C;          /* 0x5C */
     s16 f5E;          /* 0x5E */
     s16 f60;          /* 0x60 */
     u16 f62;          /* 0x62 */
@@ -179,59 +154,6 @@ typedef struct EnemyObj {
     u16 fB8;          /* 0xB8 */
     u8 padBA[6];
 } EnemyObj;
-
-/* An object that moves on the map (the player, enemies, ...). Only the fields used so far. */
-typedef struct Actor {
-    s32 x, y, z;                 /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */
-    u8 pad0C[4];
-    s16 f10, f12, f14;           /* 0x10 */
-    u16 pad16;
-    s16 f18, f1A, f1C;           /* 0x18 */
-    u16 pad1E;
-    s16 f20, f22, f24;           /* 0x20 */
-    u16 pad26;
-    s16 cell;                    /* 0x28: map cell index of `map`, -1 = none */
-    u16 pad2A;
-    MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
-    u8 *tile;                    /* 0x30: 8 byte record of the map block under the actor */
-    s16 f34, f36, f38;           /* 0x34 */
-    s16 f3A;
-    s16 f3C;                     /* 0x3C */
-    u16 f3E;                     /* 0x3E: flags */
-    u16 f40;          /* 0x40 */
-    u16 f42;                     /* 0x42 */
-    u16 f44;          /* 0x44 */
-    u16 f46;                     /* 0x46 */
-    u16 f48;          /* 0x48 */
-    u16 f4A;          /* 0x4A */
-    u32 f4C;                     /* 0x4C */
-    u32 f50;          /* 0x50 */
-    u16 f54;          /* 0x54 */
-    u16 f56;          /* 0x56 */
-    u32 f58;                     /* 0x58: flag bits */
-    u8 b5C, b5D, b5E, b5F;       /* 0x5C */
-    u32 f60;                     /* 0x60 */
-    ActorDef *def;               /* 0x64 */
-    u16 *f68;                    /* 0x68: halfword of flags, bit 4 is cleared at reset */
-    u32 f6C;          /* 0x6C */
-    u16 f70;          /* 0x70 */
-    u16 f72;          /* 0x72 */
-    u16 f74;          /* 0x74 */
-    u8 pad76[2];
-    u32 f78;          /* 0x78 */
-    u32 f7C;          /* 0x7C */
-    u32 f80;          /* 0x80 */
-    u8 pad84[2];
-    u16 f86;          /* 0x86 */
-    u8 b88, b89;                 /* 0x88: cleared / 0xFF at reset */
-    u8 f8A;           /* 0x8A */
-    u8 pad8B[1];
-    s16 f8C;                     /* 0x8C */
-    s16 f8E;                     /* 0x8E: 0x7530 at reset */
-    s16 f90;                     /* 0x90 */
-    s16 f92;                     /* 0x92 */
-    s16 f94;                     /* 0x94 */
-} Actor;
 
 /* Request / result blocks of MoveActorSimpleNonRotNonCollide (0x24 and 0x18 bytes). */
 typedef struct MoveReq {
@@ -637,7 +559,7 @@ u8 AngleToDirectionNumber(int a);
 int ApproxDistance2D(int dx, int dz);
 void StopAllSourceSounds(void *p);
 void CreatePlatforms(MapObj *L);
-void StoreStartPositionToSave(void *a);
+void StoreStartPositionToSave(SaveSlot *a);
 u8 GetStartVariant(void);
 void RegisterActorInCell2(Actor *a, int b) __asm__("RegisterActorInCell");
 extern u8 VehicleKindRecords[] FAR_DATA;
@@ -680,18 +602,88 @@ typedef struct PlatObj {
     s32 target;                  /* 0x40: target height */
 } PlatObj;
 
+/* Record of VehicleKindRecords (32 bytes, one per vehicle / passer-by kind): copied into the vehicle block at spawn. */
+typedef struct VehKind {
+    s32 w00, w04;                /* 0x00: the two values for Vehicle.fF8 / fFC (lateral speed limits) */
+    u16 f08, f0A;                /* 0x08: friction factors (Vehicle.f100 / f102) */
+    u16 f0C;                     /* 0x0C */
+    u16 model;                   /* 0x0E: model number (also Vehicle.fE4) */
+    u16 f10;                     /* 0x10 */
+    s16 f12;                     /* 0x12: speed */
+    u16 f14, f16, f18, f1A, f1C; /* 0x14 */
+    u8 pad1E[2];
+} VehKind;
+
+/* Init record of a vehicle spawner (8 bytes) and the spawner's object (VehicleSpawnerState). */
+typedef struct SpawnerRec {
+    u16 lo, hi;                  /* 0x00: range of the delay between two spawns (random in [lo, hi)) */
+    u8 b04, b05;                 /* 0x04 */
+    u8 pad06[2];
+} SpawnerRec;
+typedef struct SpawnerObj {
+    u16 lo, hi;                  /* 0x00 */
+    u8 b04, b05, b06, b07;       /* 0x04 */
+    u8 b08;                      /* 0x08: 10 */
+    u8 budget;                   /* 0x09: how many more heavy vehicles may be spawned */
+    u16 timer;                   /* 0x0A: refills budget when it runs out */
+    u16 wait;                    /* 0x0C: frames until the next spawn */
+} SpawnerObj;
+
+/* ---- ovl2 cape.c: the cloth / cape object of the player ---- */
+typedef struct CapeNode { s16 x, y, z, w; } CapeNode;         /* one vertex of the cloth grid (8 bytes) */
+typedef struct CapeQuad {
+    u16 v[4];                    /* 0x00: vertex indices */
+    u16 colour;                  /* 0x08 */
+    u8 b0A;                      /* 0x0A */
+    u8 b0B;                      /* 0x0B: 4 */
+} CapeQuad;                      /* 12 bytes */
+/* Vertex indices into the player model tables (the start of the table GetPlayerModelTables returns). */
+typedef struct PlayerVertIdx {
+    u16 w00, w02;                /* 0x00 / 0x02: used instead of 0x34 / 0x3E when the player flag bit 20 is set */
+    u8 pad04[0x34 - 0x04];
+    u16 w34, w36, w38, w3A, w3C, w3E;   /* 0x34 */
+} PlayerVertIdx;
+/* The cloth object: an 8 x 7 grid of nodes (row 0 = anchor row) hanging from the parent actor. */
+typedef struct CapeObj {
+    s32 x, y, z;                 /* 0x00 */
+    u8 pad0C[4];
+    u16 f10, f12, f14;           /* 0x10: angles */
+    u8 pad16[0x28 - 0x16];
+    s16 f28, f2A;                /* 0x28: copied from the parent */
+    MapObj *f2C;                 /* 0x2C */
+    const u8 *f30;               /* 0x30 */
+    Actor *parent;               /* 0x34 */
+    CapeNode node[56];           /* 0x38 */
+    CapeQuad quad[42];           /* 0x1F8 */
+    u8 pad3F0[0x498 - 0x3F0];
+    s16 weight[56];              /* 0x498: per node downward pull */
+    u8 pad508[0x658 - 0x508];
+    u16 attached;                /* 0x658: non-zero while the cape is simulated */
+    u8 base;                     /* 0x65A: rest distance of the rows */
+} CapeObj;
+
 /* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
 typedef struct VehicleSub {          /* the block behind Vehicle.f34 (dimensions of the vehicle?) */
-    u8 pad00[0x1C];
+    u16 f00;                     /* 0x00 */
+    u16 flags;                   /* 0x02: bit 8 cleared / bit 9 set by PlacePlayerForLevel */
+    u8 pad04[8];
+    u32 w0C;                     /* 0x0C */
+    u8 pad10[0xC];
     s16 f1C;                     /* 0x1C */
     u16 pad1E;
     s16 f20;                     /* 0x20 */
 } VehicleSub;
 typedef struct Vehicle {
     s32 x, y, z;                 /* 0x00: position */
-    u8 pad0C[0x12 - 0x0C];
+    u8 pad0C[4];
+    u16 f10;          /* 0x10 */
     s16 f12;                     /* 0x12 */
-    u8 pad14[0x20 - 0x14];
+    u16 f14;          /* 0x14 */
+    u8 pad16[2];
+    u16 f18;          /* 0x18 */
+    u16 f1A;          /* 0x1A */
+    u16 f1C;          /* 0x1C */
+    u8 pad1E[2];
     s16 f20;                     /* 0x20 */
     s16 f22;                     /* 0x22: vertical speed */
     s16 f24;                     /* 0x24 */
@@ -702,17 +694,20 @@ typedef struct Vehicle {
     const u8 *f30;               /* 0x30: map block record under the vehicle */
     VehicleSub *f34;                 /* 0x34 */
     s16 f38;                     /* 0x38: pitch */
-    u16 pad3A;
+    u16 f3A;                     /* 0x3A */
     s16 f3C;                     /* 0x3C: roll */
     s16 f3E;                     /* 0x3E */
     u16 f40, f42, f44;           /* 0x40 */
     s16 f46;                     /* 0x46 */
-    u8 pad48[0x4C - 0x48];
-    u32 f4C;                     /* 0x4C */
-    u8 pad50[0x54 - 0x50];
-    s16 f54;                     /* 0x54 */
-    s16 f56;                     /* 0x56 */
-    u8 pad58[0xD8 - 0x58];
+    union {
+        Vec3 pt[9];              /* 0x48: nine side points of the vehicle, 16 bytes each (ComputeVehicleSidePoints) */
+        struct {
+            u8 pad48[0x4C - 0x48];
+            u32 f4C;             /* 0x4C */
+            u8 pad50[0x54 - 0x50];
+            union { struct { s16 f54, f56; }; s32 w54; };   /* 0x54 */
+        };
+    };
     u32 fD8;                     /* 0xD8: the other object last bumped into */
     s8 bDC;                      /* 0xDC: frame counter 0..5 */
     u8 bDD;                      /* 0xDD: kind (GetObjectVisibility, speed tables) */
@@ -721,7 +716,7 @@ typedef struct Vehicle {
     u16 fE4;                     /* 0xE4 */
     s16 fE6;                     /* 0xE6 */
     s32 fE8;                     /* 0xE8 */
-    u8 padEC[0xEE - 0xEC];
+    u16 fEC;          /* 0xEC */
     s16 fEE;                     /* 0xEE */
     s16 fF0;                     /* 0xF0 */
     s16 fF2;                     /* 0xF2 */
@@ -1043,28 +1038,6 @@ void DrawCentredText(int x, char *s);
 void SuspendLevelAudio(void);
 void ResumeLevelAudio(void);
 
-/* ---- text_8009B620 part 4: map script interpreter (see docs/file_formats/map_scripts.md) ---- */
-/* Texture animation record of a map piece (12 bytes, table at piece + 0x660, count at piece + 0x220). */
-typedef struct AnimRec {
-    u16 script;                  /* 0x00: script number of its loop (>= 0x100 = none) */
-    u16 power;                   /* 0x02: >= 0x80 = running */
-    u16 uvBase;                  /* 0x04: base uv reference */
-    u16 uv;                      /* 0x06: current uv reference */
-    Fsm *slot;                   /* 0x08: slot running the loop script, NULL = none */
-} AnimRec;
-/* Running script, the parameter block (Fsm.obj) of a script slot. */
-typedef struct EvScript {
-    u16 *base;                   /* 0x00: script: u16 count, u16 reserved, count x 4 byte commands */
-    u8 *pc;                      /* 0x04: current command */
-    s16 line;                    /* 0x08: index of the current command */
-    s16 cell;                    /* 0x0A: map cell of the piece when started */
-    s16 num;                     /* 0x0C: script number */
-    u16 pad0E;
-    u8 *piece;                   /* 0x10: map piece (MapObj) that owns the script */
-    s32 pos[3];                  /* 0x14: position handed to the start call */
-    u32 debug;                   /* 0x20: "Turn on full debugging" */
-    AnimRec *anim;               /* 0x24: animation record of a loop script */
-} EvScript;
 #define PIECE_SCRIPT(p, n) (((u16 **)((u8 *)(p) + 0x25C))[n])
 #define PIECE_ANIMS(p) (*(AnimRec **)((u8 *)(p) + 0x660))
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
@@ -1129,11 +1102,11 @@ void StartMusic(u32 a, void *b);
 void ReplaceHelperObject(Actor *a);
 void FreeHelperObject(void);
 void UpdateHelperObject(void);
-u32 GetObjectFacingAngle(u8 *o);
+u32 GetObjectFacingAngle(CapeObj *o);
 void ApplyMatrixSV(void *m, void *in, void *out);
 extern u32 CapeColourTables[] FAR_DATA;
 extern u8 DefaultTriggerEntry[] FAR_DATA;
-void UpdatePieceLights(u8 *piece);
+void UpdatePieceLights(MapObj *piece);
 extern u8 D_800D28A1[] FAR_DATA;
 extern u8 GlobalLightRecords[] FAR_DATA, LightColourTable[] FAR_DATA, BlendedLightColours[] FAR_DATA, LastBlendColour[] FAR_DATA;
 extern u8 D_800D1489 FAR_DATA, D_800D14D9 FAR_DATA, D_800D149D FAR_DATA, D_800D14ED FAR_DATA, D_800D28FB FAR_DATA, D_800D28FA FAR_DATA;
@@ -1188,6 +1161,13 @@ long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag);
 void MulMatrix(void *a, void *b);
 extern u8 D_800D25B8[] FAR_DATA, D_800D2618[] FAR_DATA, D_800D25E8[] FAR_DATA, D_800D2648[] FAR_DATA;
 void ApplyRotMatrixLV(void *v, void *out);
+/* One segment of the weapon trail ring buffer (32 bytes, TrailBuffer): from a[] to b[], live != 0 while it is drawn. */
+typedef struct TrailSeg {
+    s32 a[3];                    /* 0x00 */
+    s32 live;                    /* 0x0C */
+    s32 b[3];                    /* 0x10 */
+    s32 pad1C;
+} TrailSeg;
 extern void *TrailBuffer FAR_DATA;
 extern s16 TrailStart FAR_DATA, D_800D267E FAR_DATA;
 extern u32 TrailColour FAR_DATA;

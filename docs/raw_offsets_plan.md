@@ -68,3 +68,22 @@ Unverifiable GTE code (text_a1/a2, func_8002A160) is converted last, with the ma
 - Platforms (2026-11-19): `PlatEnt` (20 byte entry of `MapObj.plats`, 0x250) and `PlatObj` (the object of a PlatformState slot, starts like an Actor, `ent` 0x34, `rec` 0x38, `snd` 0x3E, `target` 0x40) cover the lift code of overlay2/vehicle.c (296 -> 212 raw hits; all 13 platform functions pass difftest -n 600). Lesson: a `u32` field compared with an `s32` is an unsigned compare; typing it `s32` turns `sltu` into `slt`, so keep a `(u32)` cast. Left in vehicle.c: the `Vehicle`/object code (`obj` 0x104-0x124 direction bytes, `FLD` on `o`/`obj`), start position save block (0x12C8).
 - Scanner widened (2026-11-19): `tools/raw_offsets.py` now also counts `((u32 *)p)[0x34 / 4]` / `((s16 *)p)[n]`, `p[0x34 / 4]`, `(u8 *)p + 0xN` without a dereference, `*(T **)(..)`, nested `*(T *)(*(u8 **)(..) + N)` chains and two digit `p[0x13]`; matches are de-duplicated by position. `--loose` adds `rec[0xA]` and plain `ptr + 0xNN` (may be real arrays or integers). The total is therefore not comparable with the older numbers: **2399 with the old scanner = 3199 with the new one (strict), 3823 loose**. Biggest now: vehicle.c 245, actorfx.c 244, weaponfx.c 231, pickups.c 188, enemies2.c 181, triggers_lights.c 169, cape.c 167, player.c 153, batcomp2.c 136.
 - Map block header (2026-11-19): `MapHeader` (counts at 0x5A pickups / 0x5C actor records / 0x60 platforms) and the table pointers of `MapObj` 0x244-0x258 (`pickups` 0x248, `actors` 0x24C, `plats` 0x250, from ParseMapHeader); `MAP_HEADER(m)` replaces `*(u8 **)(*(u8 **)(obj + 0x228) + 4)` chains (actorrec.c, objreaction.c, pickups.c, vehicle.c). `MapUnit.base` stays `const u8 *` because map.c does byte arithmetic on it. Trap met again: after retyping `host` to `MapObj *`, `host + 2` / `host + 0x670` scaled by sizeof (3408 instead of 2) - rewrite_check showed `lh 3408(r)`; use fields (`host->f02`, `host->req670`). difftest: all actorrec / objreaction / pickups functions pass except SpawnPiecePickups and GetShotDamageIndex, which fail identically at HEAD.
+
+## Pass over all files (2026-11-19, in progress): method and state
+Method (user rule: file by file, finish one before the next): read the file, decide the type of every variable from its initialiser,
+convert with `tools/raw_to_fields.py --var V --type T --func F --retype --extend --index-bytes` where the variable is simple and by hand
+(script files in the scratchpad: exact `str.replace` with a count assertion) where it is not; then `python3 tools/rewrite_check.py --norm FILE`,
+build the module, `python3 tools/difftest.py -m ovl2 -n 600 -j 3 --no-sym --no-cache <all functions of the file>`; compare failures with
+HEAD (`git stash`, rebuild, same difftest) - several functions fail at HEAD already and are not regressions.
+Done: pickups.c, actorrec.c, vehicle.c, actorfx.c, weaponfx.c, enemies2.c, cape.c (scanner shows 0 or an explained rest).
+New shared types: `PickupEnt`, `ProjKind` (40 byte ProjectileKinds / ShotDamageRecords record), `PlatEnt`/`PlatObj`, `VehKind`, `SpawnerRec`/`SpawnerObj`, `CapeObj`/`CapeNode`/`CapeQuad`,
+`MapHeader` (+ `MAP_HEADER(m)`), `SaveSlot` (game.h); `FxObj`, `Actor`, `EvScript` moved to game.h so core files can use them;
+`FsmParams` is the 28 byte actor record; `Vehicle.pt[9]` and `MocapObj.pt[12]` (at 0x10F8) are 16 byte `Vec3` point arrays;
+`Actor.mocap` is `Actor.f68` as `MocapObj *`; `FxObj.proj` is the projectile kind record at 0x44.
+Traps met: (1) after a retype `p + N` scales by sizeof (use fields / `(u8 *)p + N`); (2) a `u32` field compared with an `s32` is an unsigned compare - keep
+a `(u32)` cast; (3) a union `{u16 f00; u32 w00;}` is 4 bytes, so a following `pad02[2]` shifts the whole struct - difftest found it; (4) GCC store merging
+of adjacent field stores faults on the stub's bogus unaligned pointers: `-fno-store-merging` in the file cflags (weaponfx.c); (5) tools/raw_to_fields.py
+`--extend` can mis-order fields when two offsets are added in one run: read the struct afterwards.
+Known failures at HEAD that are NOT regressions (ovl2): SpawnPiecePickups, GetShotDamageIndex, AllocActorParticle, AddPlayerStatusEffect, GuidedProjectileState,
+BouncingThrownObjectState(2), SpawnProjectile, DrawFlareSpiral, MuzzleFlashState, InitEnemyObject, EnemyHitState, CleanupBossHelper, FillObjectVertexCache.
+Scanner: now also counts computed offsets `FLD*(p, 0xN + expr)`, ignores comment lines, `--loose` adds `rec[0xA]` and `ptr + 0xNN`.

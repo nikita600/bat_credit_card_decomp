@@ -368,7 +368,7 @@ void MarkObjectHitByExplosion(void *slot_)
     u32 v;
 
     if (cls == 0x900) {
-        s0 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
+        s0 = (u8 *)CurrentScene[0]->field38;
         v = GetObjectVisibility((void *)slot->obj);
     } else if (cls == 0x100) {
         s0 = slot->obj;

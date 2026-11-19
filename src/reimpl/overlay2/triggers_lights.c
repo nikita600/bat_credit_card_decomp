@@ -11,10 +11,10 @@
  * byte 7 of a3 and a4; the default DefaultTriggerEntry) and, for the entry whose flags match the mask (bits & 0x2AA for the first,
  * & 0x555 for the second; the 0x7000 group must agree) and whose level byte passes, counts its repeat byte down and starts
  * the script of the entry (StartPieceScript). Returns 1 when any entry fired, else 0. */
-u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
+u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const TileRec *a4, MapObj *piece)
 {
-    u8 *s0;
-    u8 *t0;
+    MapTrigger *s0;
+    MapTrigger *t0;
     u32 i3, i4;
     u16 s1 = 0;
     u16 s2 = 0;
@@ -24,27 +24,27 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
         return 0;
     }
     if (a4 == NULL) {
-        a4 = DefaultTriggerEntry;
+        a4 = (const TileRec *)DefaultTriggerEntry;
     }
     if (a3 == NULL) {
-        a3 = DefaultTriggerEntry;
+        a3 = (const TileRec *)DefaultTriggerEntry;
     }
-    i3 = a3[7];
-    s0 = (u8 *)FLD32(piece, 0x254) + i3 * 6;
-    if ((mask & 0x800) && !(FLD16(s0, 0) & 0x800)) {
+    i3 = a3->trigger;
+    s0 = piece->triggers + i3;
+    if ((mask & 0x800) && !(s0->flags & 0x800)) {
         i3 = 0;
     }
-    i4 = a4[7];
-    t0 = (u8 *)FLD32(piece, 0x254) + i4 * 6;
-    if ((mask & 0x800) && !(FLD16(t0, 0) & 0x800)) {
+    i4 = a4->trigger;
+    t0 = piece->triggers + i4;
+    if ((mask & 0x800) && !(t0->flags & 0x800)) {
         i4 = 0;
     }
     if (i4 == i3) {
         return 0;
     }
     grp = mask & 0x7000;
-    if (i3 != 0 && s0[4] != 0) {
-        u32 fl = FLD16(s0, 0);
+    if (i3 != 0 && s0->repeat != 0) {
+        u32 fl = s0->flags;
         u32 a0 = (fl & mask) & 0x2AA;
 
         if (grp != 0 && !(grp & (fl & 0x7000))) {
@@ -53,13 +53,13 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
         if (a0 != 0) {
             if (!(a0 & 0x80)) {
                 s2 = 1;
-            } else if ((u8)lvl < s0[3]) {
+            } else if ((u8)lvl < s0->level) {
                 s2 = 1;
             }
         }
     }
-    if (i4 != 0 && t0[4] != 0) {
-        u32 fl = FLD16(t0, 0);
+    if (i4 != 0 && t0->repeat != 0) {
+        u32 fl = t0->flags;
         u32 a0 = (fl & mask) & 0x555;
 
         if (grp != 0 && !(grp & (fl & 0x7000))) {
@@ -68,22 +68,22 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
         if (a0 != 0) {
             if (!(a0 & 0x40)) {
                 s1 = 1;
-            } else if (t0[3] < (u8)lvl) {
+            } else if (t0->level < (u8)lvl) {
                 s1 = 1;
             }
         }
     }
     if (s1 != 0) {
-        if (t0[4] != 0xFF) {
-            t0[4]--;
+        if (t0->repeat != 0xFF) {
+            t0->repeat--;
         }
-        StartPieceScript(piece, ScriptSlotList, t0[2], 0, 0);
+        StartPieceScript(piece, ScriptSlotList, t0->script, 0, 0);
     }
     if (s2 != 0) {
-        if (s0[4] != 0xFF) {
-            s0[4]--;
+        if (s0->repeat != 0xFF) {
+            s0->repeat--;
         }
-        StartPieceScript(piece, ScriptSlotList, s0[2], 0, 0);
+        StartPieceScript(piece, ScriptSlotList, s0->script, 0, 0);
     }
     return s1 != 0 || s2 != 0;
 }
@@ -92,9 +92,9 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece)
 /* Single record version of FireTriggerPair: tests the trigger entry of a3 (index in byte 7, entry byte 5 must be non-zero)
  * against the mask (bits 0x40 etc., the 0x7000 group must agree), counts the repeat byte down and starts the entry's script
  * (byte 5). Returns 1 when it fired. */
-u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece)
+u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
 {
-    u8 *ent;
+    MapTrigger *ent;
     u16 s0 = 0;
     u32 grp;
 
@@ -102,15 +102,15 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece)
         return 0;
     }
     grp = mask & 0x7000;
-    if (a3[7] == 0) {
+    if (a3->trigger == 0) {
         return 0;
     }
-    ent = (u8 *)FLD32(piece, 0x254) + a3[7] * 6;
-    if (ent[5] == 0) {
+    ent = piece->triggers + a3->trigger;
+    if (ent->script2 == 0) {
         return 0;
     }
-    if (ent[4] != 0) {
-        u32 fl = FLD16(ent, 0);
+    if (ent->repeat != 0) {
+        u32 fl = ent->flags;
         u32 v1 = fl & mask;
 
         if (grp != 0 && !(grp & (fl & 0x7000))) {
@@ -119,16 +119,16 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece)
         if (v1 != 0) {
             if (!(v1 & 0x40)) {
                 s0 = 1;
-            } else if (ent[3] < (u8)lvl) {
+            } else if (ent->level < (u8)lvl) {
                 s0 = 1;
             }
         }
     }
     if (s0 != 0) {
-        if (ent[4] != 0xFF) {
-            ent[4]--;
+        if (ent->repeat != 0xFF) {
+            ent->repeat--;
         }
-        StartPieceScript(piece, ScriptSlotList, ent[5], 0, 0);
+        StartPieceScript(piece, ScriptSlotList, ent->script2, 0, 0);
     }
     return s0;
 }
@@ -138,10 +138,10 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece)
  * command[2]; returns 3. */
 int ScriptSetTriggerRepeat(const u8 *cmd, Fsm *f)
 {
-    u8 *p = (u8 *)FLD32(((u32)f->obj), 0x10);
+    MapObj *p = (MapObj *)((EvScript *)f->obj)->piece;
 
     if (p != NULL) {
-        *((u8 *)FLD32(p, 0x254) + cmd[1] * 6 + 4) = cmd[2];
+        p->triggers[cmd[1]].repeat = cmd[2];
     }
     return 3;
 }
@@ -151,118 +151,120 @@ int ScriptSetTriggerRepeat(const u8 *cmd, Fsm *f)
  * colours A at +0 and B at +4, mode in byte 0x10 & 0x7F, state byte 0x11) runs the mode's transition when a change is pending
  * (state non-zero), then copies the colour that belongs to the state (A when it is 1, else B) to the piece's light colour
  * table at piece + 0xC + idx * 4. */
-void SwitchOnMapLight(u32 idx, u8 *piece)
+void SwitchOnMapLight(u32 idx, MapObj *piece)
 {
-    u8 *rec = (u8 *)FLD32(piece, 0x664) + (u16)idx * 20;
+    MapLight *rec = piece->lights + (u16)idx;
     u8 *dst;
 
-    if (rec[0x11] == 0) {
+    if (rec->state == 0) {
         return;
     }
-    switch (rec[0x10] & 0x7F) {
+    switch (rec->mode & 0x7F) {
     case 0:
-        if ((s16)FLD16(rec, 8) == 0) {
-            rec[0x11] = 0;
-            FLD16(rec, 0xC) = 0;
+        if ((s16)rec->f08 == 0) {
+            rec->state = 0;
+            rec->f0C = 0;
         } else {
-            FLD16(rec, 0xC) = 1;
-            FLD16(rec, 0xE) = 0;
-            rec[0x11] = 1;
+            rec->f0C = 1;
+            rec->f0E = 0;
+            rec->state = 1;
         }
         break;
     case 1:
-        FLD16(rec, 0xA) = 1;
-        rec[0x11] = 0;
-        FLD16(rec, 8) = FLD16(rec, 0xE);
+        rec->f0A = 1;
+        rec->state = 0;
+        rec->f08 = rec->f0E;
         break;
     case 2:
     case 5:
-        rec[0x11] = 0;
-        FLD16(rec, 8) = GlobalByteTable[0];
+        rec->state = 0;
+        rec->f08 = GlobalByteTable[0];
         break;
     case 3:
-        rec[0x11] = 0;
-        FLD16(rec, 0xC) = FLD16(rec, 0xA);
+        rec->state = 0;
+        rec->f0C = rec->f0A;
         break;
     case 6:
-        FLD16(rec, 0xA) = 0;
-        rec[0x11] = 1;
+        rec->f0A = 0;
+        rec->state = 1;
         break;
     case 7:
-        FLD16(rec, 0xA) = 0;
-        if ((s16)FLD16(rec, 0xC) == 0) {
-            rec[0x11] = 0;
+        rec->f0A = 0;
+        if ((s16)rec->f0C == 0) {
+            rec->state = 0;
         } else {
-            rec[0x11] = 1;
+            rec->state = 1;
         }
         break;
     default:
         break;
     }
-    if (rec[0x11] != 1) {
-        rec += 4;
+    {
+        const u8 *col = rec->state != 1 ? rec->colB : rec->colA;
+
+        dst = piece->lightCol[(u16)idx];
+        dst[0] = col[0];
+        dst[1] = col[1];
+        dst[2] = col[2];
     }
-    dst = piece + 0xC + (u16)idx * 4;
-    dst[0] = rec[0];
-    dst[1] = rec[1];
-    dst[2] = rec[2];
 }
 
 // 0x800B5540
 /* Map light colour animation, switching off: for a record whose state is not 1 mode 0 either sets state 1 (halfword 0xA
  * zero) or starts the fade (0xC = -1, saves 0xA in 0xE), the modes 1..7 set state 1; then copies the colour of the state to
  * the piece's colour table like SwitchOnMapLight. */
-void SwitchOffMapLight(u32 idx, u8 *piece)
+void SwitchOffMapLight(u32 idx, MapObj *piece)
 {
-    u8 *rec = (u8 *)FLD32(piece, 0x664) + (u16)idx * 20;
+    MapLight *rec = piece->lights + (u16)idx;
     u8 *dst;
     u32 mode;
 
-    if (rec[0x11] == 1) {
+    if (rec->state == 1) {
         return;
     }
-    mode = rec[0x10] & 0x7F;
+    mode = rec->mode & 0x7F;
     if (mode == 0) {
-        if ((s16)FLD16(rec, 0xA) == 0) {
-            rec[0x11] = 1;
-            FLD16(rec, 0xC) = 0;
+        if ((s16)rec->f0A == 0) {
+            rec->state = 1;
+            rec->f0C = 0;
         } else {
-            u16 v = FLD16(rec, 0xA);
+            u16 v = rec->f0A;
 
-            FLD16(rec, 0xC) = (u16)-1;
-            rec[0x11] = 0;
-            FLD16(rec, 0xE) = v;
+            rec->f0C = (u16)-1;
+            rec->state = 0;
+            rec->f0E = v;
         }
     } else if (mode < 8) {
-        rec[0x11] = 1;
+        rec->state = 1;
     }
-    if (rec[0x11] != 1) {
-        rec += 4;
+    {
+        const u8 *col = rec->state != 1 ? rec->colB : rec->colA;
+
+        dst = piece->lightCol[(u16)idx];
+        dst[0] = col[0];
+        dst[1] = col[1];
+        dst[2] = col[2];
     }
-    dst = piece + 0xC + (u16)idx * 4;
-    dst[0] = rec[0];
-    dst[1] = rec[1];
-    dst[2] = rec[2];
 }
 
 // 0x800B560C
 /* Per frame update of the map piece's light records: fades the colours of the records with the state bits 0x80 (colour B)
  * and 0x40 (colour A) towards the piece's ambient colour (word 0x20C, halfway), advances the record's power
  * (ResolveAnimPower) and applies the switch on / off transition for power >= 0x80 or below. */
-void UpdatePieceLights(u8 *piece)
+void UpdatePieceLights(MapObj *piece)
 {
-    u8 *rec = (u8 *)FLD32(piece, 0x664);
+    MapLight *rec = piece->lights;
     int i;
 
-    for (i = 0; i < (int)FLD16(piece, 0x224); i++, rec += 0x14) {
-        if (rec[0x11] & 0x80) {
-            LoadAverageCol(rec + 4, (u8 *)FLD32(piece, 0x20C), 0x800, 0x800, rec + 4);
+    for (i = 0; i < (int)piece->lightCount; i++, rec++) {
+        if (rec->state & 0x80) {
+            LoadAverageCol(rec->colB, (u8 *)piece->f20C, 0x800, 0x800, rec->colB);
         }
-        if (rec[0x11] & 0x40) {
-            LoadAverageCol(rec, (u8 *)FLD32(piece, 0x20C), 0x800, 0x800, rec);
+        if (rec->state & 0x40) {
+            LoadAverageCol(rec->colA, (u8 *)piece->f20C, 0x800, 0x800, rec->colA);
         }
-        FLD16(rec, 0x12) = ResolveAnimPower(FLD16(rec, 0x12));
-        if (FLD16(rec, 0x12) >= 0x80) {
+        rec->power = ResolveAnimPower(rec->power);
+        if (rec->power >= 0x80) {
             SwitchOnMapLight((u16)i, piece);
         } else {
             SwitchOffMapLight((u16)i, piece);
@@ -275,12 +277,12 @@ void UpdatePieceLights(u8 *piece)
  * the switch on transition runs (SwitchOnMapLight). Returns 3. */
 int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f)
 {
-    u8 *piece = (u8 *)FLD32(((u32)f->obj), 0x10);
-    u8 *rec = (u8 *)FLD32(piece, 0x664) + cmd[1] * 20;
-    u16 old = FLD16(rec, 0x12);
+    MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
+    MapLight *rec = piece->lights + cmd[1];
+    u16 old = rec->power;
 
-    FLD16(rec, 0x12) = old + cmd[2];
-    if (FLD16(rec, 0x12) >= 0x80 && old < 0x80) {
+    rec->power = old + cmd[2];
+    if (rec->power >= 0x80 && old < 0x80) {
         SwitchOnMapLight(cmd[1], piece);
     }
     return 3;
@@ -291,12 +293,12 @@ int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f)
  * transition runs (SwitchOffMapLight). Returns 3. */
 int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f)
 {
-    u8 *piece = (u8 *)FLD32(((u32)f->obj), 0x10);
-    u8 *rec = (u8 *)FLD32(piece, 0x664) + cmd[1] * 20;
-    u16 old = FLD16(rec, 0x12);
+    MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
+    MapLight *rec = piece->lights + cmd[1];
+    u16 old = rec->power;
 
-    FLD16(rec, 0x12) = old - cmd[2];
-    if (FLD16(rec, 0x12) < 0x80 && old >= 0x80) {
+    rec->power = old - cmd[2];
+    if (rec->power < 0x80 && old >= 0x80) {
         SwitchOffMapLight(cmd[1], piece);
     }
     return 3;
@@ -307,12 +309,12 @@ int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f)
  * transition when it crosses 0x80. Returns 3. */
 int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f)
 {
-    u8 *piece = (u8 *)FLD32(((u32)f->obj), 0x10);
-    u8 *rec = (u8 *)FLD32(piece, 0x664) + cmd[1] * 20;
-    u16 old = FLD16(rec, 0x12);
+    MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
+    MapLight *rec = piece->lights + cmd[1];
+    u16 old = rec->power;
 
-    FLD16(rec, 0x12) = ResolveAnimPower(cmd[2]);
-    if (FLD16(rec, 0x12) >= 0x80) {
+    rec->power = ResolveAnimPower(cmd[2]);
+    if (rec->power >= 0x80) {
         if (old < 0x80) {
             SwitchOnMapLight(cmd[1], piece);
         }
@@ -329,111 +331,111 @@ int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f)
  * Modes: 0 = fade between the colours by the timer 0xE, 1 = blink a counted number of times, 2 / 5 = alternate with random
  * periods, 3 = alternate with the periods 8 / 0xA, 4 = static, 6 = blend while the timer 0xA is inside the window,
  * 7 = on inside a window of the timer. */
-void StepLightRecords(u8 *rec, u8 *out, int n)
+void StepLightRecords(MapLight *rec, u8 *out, int n)
 {
     int i;
 
-    for (i = 0; i < n; i++, rec += 0x14, out += 4) {
+    for (i = 0; i < n; i++, rec++, out += 4) {
         u8 *s1 = NULL;
-        u8 *colA = rec;
-        u8 *colB = rec + 4;
-        u8 mode = rec[0x10] & 0x7F;
+        u8 *colA = rec->colA;
+        u8 *colB = rec->colB;
+        u8 mode = rec->mode & 0x7F;
         u32 active;
 
         if (mode == 0) {
-            active = (s16)FLD16(rec, 0xC) != 0;
+            active = (s16)rec->f0C != 0;
         } else {
-            active = !(FLD16(rec, 0x12) < 0x80);
+            active = !(rec->power < 0x80);
         }
         if (active == 0) {
             goto store;
         }
         switch (mode) {
         case 1:
-            if ((s16)FLD16(rec, 8) <= 0) {
+            if (rec->f08 <= 0) {
                 break;
             }
-            FLD16(rec, 0xA) = FLD16(rec, 0xA) - 1;
-            if (rec[0x11] == 1) {
-                if ((s16)FLD16(rec, 0xA) >= 0) {
+            rec->f0A = rec->f0A - 1;
+            if (rec->state == 1) {
+                if ((s16)rec->f0A >= 0) {
                     break;
                 }
-                FLD16(rec, 8) = FLD16(rec, 8) - 1;
+                rec->f08 = rec->f08 - 1;
                 s1 = colB;
-                rec[0x11] = 0;
+                rec->state = 0;
             } else {
-                if ((s16)FLD16(rec, 0xA) >= 0) {
+                if ((s16)rec->f0A >= 0) {
                     break;
                 }
                 s1 = colA;
-                rec[0x11] = 1;
+                rec->state = 1;
             }
-            FLD16(rec, 0xA) = GlobalByteTable[0] + 1;
+            rec->f0A = GlobalByteTable[0] + 1;
             break;
         case 2:
-            FLD16(rec, 8) = FLD16(rec, 8) - 1;
-            if ((s16)FLD16(rec, 8) > 0) {
+            rec->f08 = rec->f08 - 1;
+            if (rec->f08 > 0) {
                 break;
             }
-            if (rec[0x11] == 0) {
+            if (rec->state == 0) {
                 s1 = colA;
-                rec[0x11] = 1;
-                FLD16(rec, 8) = D_800D28A1[0];
+                rec->state = 1;
+                rec->f08 = D_800D28A1[0];
             } else {
-                rec[0x11] = 0;
+                rec->state = 0;
                 s1 = colB;
-                FLD16(rec, 8) = GlobalByteTable[0];
+                rec->f08 = GlobalByteTable[0];
             }
             break;
         case 3:
-            FLD16(rec, 0xC) = FLD16(rec, 0xC) - 1;
-            if ((s16)FLD16(rec, 0xC) >= 0) {
+            rec->f0C = rec->f0C - 1;
+            if ((s16)rec->f0C >= 0) {
                 break;
             }
-            if (rec[0x11] == 0) {
+            if (rec->state == 0) {
                 s1 = colA;
-                rec[0x11] = 1;
-                FLD16(rec, 0xC) = FLD16(rec, 8);
+                rec->state = 1;
+                rec->f0C = rec->f08;
             } else {
                 s1 = colB;
-                rec[0x11] = 0;
-                FLD16(rec, 0xC) = FLD16(rec, 0xA);
+                rec->state = 0;
+                rec->f0C = rec->f0A;
             }
             break;
         case 5: {
             u32 v;
 
-            FLD16(rec, 8) = FLD16(rec, 8) - 1;
-            if ((s16)FLD16(rec, 8) > 0) {
+            rec->f08 = rec->f08 - 1;
+            if (rec->f08 > 0) {
                 break;
             }
-            if (rec[0x11] == 0) {
+            if (rec->state == 0) {
                 s1 = colA;
                 v = D_800D28A1[0];
-                rec[0x11] = 1;
+                rec->state = 1;
             } else {
                 s1 = colB;
                 v = GlobalByteTable[0];
-                rec[0x11] = 0;
+                rec->state = 0;
             }
-            FLD16(rec, 8) = (s16)(v - 1) >> 1;
+            rec->f08 = (s16)(v - 1) >> 1;
             break;
         }
         case 6: {
-            int b, c = (s16)FLD16(rec, 0xC);
+            int b, c = (s16)rec->f0C;
 
-            FLD16(rec, 0xA) = FLD16(rec, 0xA) + 1;
-            b = (s16)FLD16(rec, 0xA);
-            if (!(b < c) && b < c + (s16)FLD16(rec, 0xE)) {
-                int d = (s16)FLD16(rec, 0xE);
+            rec->f0A = rec->f0A + 1;
+            b = (s16)rec->f0A;
+            if (!(b < c) && b < c + (s16)rec->f0E) {
+                int d = (s16)rec->f0E;
                 int a3 = d / 2;
                 int v1, num;
 
-                rec[0x11] = 0;
+                rec->state = 0;
                 if (a3 <= 0) {
                     a3 = 2;
                 }
-                v1 = (s16)FLD16(rec, 0xA) - (s16)FLD16(rec, 0xC);
+                v1 = (s16)rec->f0A - (s16)rec->f0C;
                 if (v1 <= a3) {
                     num = v1 << 12;
                 } else {
@@ -443,75 +445,75 @@ void StepLightRecords(u8 *rec, u8 *out, int n)
                 LoadAverageCol(colA, colB, ONE - a3, a3, out);
                 goto store;
             } else {
-                int a1 = (s16)FLD16(rec, 0xA);
-                int v1 = (s16)FLD16(rec, 8);
+                int a1 = (s16)rec->f0A;
+                int v1 = rec->f08;
 
                 if (!(a1 < v1)) {
-                    FLD16(rec, 0xA) = a1 - v1;
+                    rec->f0A = a1 - v1;
                 }
-                if (rec[0x11] != 1) {
+                if (rec->state != 1) {
                     s1 = colA;
-                    rec[0x11] = 1;
+                    rec->state = 1;
                 }
             }
             break;
         }
         case 7: {
             int a2 = 1;
-            u32 a1 = (u16)(FLD16(rec, 0xA) + 1);
+            u32 a1 = (u16)(rec->f0A + 1);
             int a0 = (s16)a1;
-            int v1 = (s16)FLD16(rec, 0xC);
+            int v1 = (s16)rec->f0C;
             u32 s0;
 
-            FLD16(rec, 0xA) = a1;
+            rec->f0A = a1;
             if (!(a0 < v1)) {
-                a2 = !(a0 < v1 + (s16)FLD16(rec, 0xE));
+                a2 = !(a0 < v1 + (s16)rec->f0E);
             }
-            s0 = rec[0x11];
+            s0 = rec->state;
             if (s0 != (u32)a2 || s0 == 1) {
-                int av = (s16)FLD16(rec, 8);
+                int av = rec->f08;
 
                 if (!(a0 < av)) {
-                    FLD16(rec, 0xA) = a1 - av;
+                    rec->f0A = a1 - av;
                 }
             }
             if (s0 != (u32)a2) {
                 if (s0 != 0) {
-                    rec[0x11] = 0;
+                    rec->state = 0;
                     s1 = colB;
                 } else {
                     s1 = colA;
-                    rec[0x11] = 1;
+                    rec->state = 1;
                 }
             }
             break;
         }
         case 0: {
-            int c = (s16)FLD16(rec, 0xC);
+            int c = (s16)rec->f0C;
             int num, den;
 
             if (c == 0) {
                 break;
             }
-            FLD16(rec, 0xE) = FLD16(rec, 0xE) + c;
-            if ((s16)FLD16(rec, 0xC) > 0) {
-                if (!((s16)FLD16(rec, 0xE) < (s16)FLD16(rec, 8))) {
+            rec->f0E = rec->f0E + c;
+            if ((s16)rec->f0C > 0) {
+                if (!((s16)rec->f0E < rec->f08)) {
                     s1 = colB;
-                    rec[0x11] = 0;
-                    FLD16(rec, 0xC) = 0;
-                    FLD16(rec, 0xE) = FLD16(rec, 8);
+                    rec->state = 0;
+                    rec->f0C = 0;
+                    rec->f0E = rec->f08;
                 }
-                num = (s16)FLD16(rec, 0xE) << 12;
-                den = (s16)FLD16(rec, 8);
+                num = (s16)rec->f0E << 12;
+                den = rec->f08;
             } else {
-                if ((s16)FLD16(rec, 0xE) < 0) {
+                if ((s16)rec->f0E < 0) {
                     s1 = colA;
-                    rec[0x11] = 1;
-                    FLD16(rec, 0xC) = 0;
-                    FLD16(rec, 0xE) = 0;
+                    rec->state = 1;
+                    rec->f0C = 0;
+                    rec->f0E = 0;
                 }
-                num = (s16)FLD16(rec, 0xE) << 12;
-                den = (s16)FLD16(rec, 0xA);
+                num = (s16)rec->f0E << 12;
+                den = (s16)rec->f0A;
             }
             {
                 int a3 = num / den;
@@ -539,12 +541,11 @@ void StepLightRecords(u8 *rec, u8 *out, int n)
 void UpdateMapLights(void)
 {
     int i;
-    u8 *piece = (u8 *)WorldObjects;
-    u8 *out = piece + 0xC;
+    MapObj *piece = (MapObj *)WorldObjects;
 
-    for (i = 0; i < (int)WorldObjectCount; i++, piece += 0x6A8, out += 0x6A8) {
-        if (FLD16(piece, 4) == 0 && FLD16(piece, 6) == 0) {
-            StepLightRecords((u8 *)FLD32(piece, 0x664), out, FLD16(piece, 0x224));
+    for (i = 0; i < (int)WorldObjectCount; i++, piece++) {
+        if (piece->f04 == 0 && piece->f06 == 0) {
+            StepLightRecords(piece->lights, piece->lightCol[0], piece->lightCount);
         }
     }
     UpdateLightFlashes();
@@ -571,28 +572,28 @@ void ResetGlobalLights(void)
     s16 i;
 
     for (i = 0; i < 0x18; i++) {
-        u8 *rec = GlobalLightRecords + i * 20;
+        MapLight *rec = (MapLight *)GlobalLightRecords + i;
         u8 *out = LightColourTable + i * 4;
 
-        out[0] = rec[0];
-        out[1] = rec[1];
-        out[2] = rec[2];
-        rec[0x11] = 1;
-        switch (rec[0x10] & 0x7F) {
+        out[0] = rec->colA[0];
+        out[1] = rec->colA[1];
+        out[2] = rec->colA[2];
+        rec->state = 1;
+        switch (rec->mode & 0x7F) {
         case 0:
-            FLD16(rec, 0xE) = 0;
+            rec->f0E = 0;
             break;
         case 1:
         case 6:
         case 7:
-            FLD16(rec, 0xA) = 0;
+            rec->f0A = 0;
             break;
         case 2:
         case 5:
-            FLD16(rec, 8) = 0;
+            rec->f08 = 0;
             break;
         case 3:
-            FLD16(rec, 0xC) = 0;
+            rec->f0C = 0;
             break;
         default:
             break;
@@ -624,11 +625,11 @@ u8 *BlendGlobalLights(u8 *col, u32 t)
         LastBlendAmount = t;
         LastBlendColour[2] = col[2];
         for (i = 0; i < 0x18; i++) {
-            u8 *rec = GlobalLightRecords + i * 20;
+            MapLight *rec = (MapLight *)GlobalLightRecords + i;
             u8 *a = LightColourTable + i * 4;
             u8 *o = BlendedLightColours + i * 4;
 
-            if (!(rec[0x10] & 0x80)) {
+            if (!(rec->mode & 0x80)) {
                 LoadAverageCol(a, col, ONE - s2, s2, o);
             } else {
                 o[0] = a[0];
@@ -718,10 +719,10 @@ void ClearLightFlashes(void)
  * spot is marked started, the previous byte is saved in LightFlashSaved. Stops when no entry is free. */
 void StartCellLightFlashes(s32 *pos, u32 limit)
 {
-    u8 *c = (u8 *)GetMapObjectAtPos(pos[0], pos[2]);
+    MapObj *c = (MapObj *)GetMapObjectAtPos(pos[0], pos[2]);
     int lim = (s16)limit;
     int bx, bz;
-    u8 *s1, *s0;
+    CellModelRec *s1;
     s32 p[3];
     u32 term;
 
@@ -730,33 +731,31 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
     }
     bx = ((pos[0] >> 15) << 15) + 0x4000;
     bz = ((pos[2] >> 15) << 15) + 0x4000;
-    s1 = (u8 *)FLD32(c, 0x234) +
-         ((FLD32(FLD32(c, 0x230) + ((pos[2] >> 3) & 0xF80), (pos[0] >> 8) & 0x7C) >> 4) & 0x1FFF) * 12;
-    s0 = s1 + 0xA;
+    s1 = (CellModelRec *)(c->models +
+         ((*(u32 *)(c->f230 + ((pos[2] >> 3) & 0xF80) + ((pos[0] >> 8) & 0x7C)) >> 4) & 0x1FFF) * 12);
     do {
-        if (!(FLD16(s0, -4) & 0x8000)) {
-            u8 *vt = (u8 *)FLD32(c, 0x23C);
-            u32 a = FLD16(s1, 0);
-            u32 b = FLD16(s0, -6);
+        if (!(s1->flags & 0x8000)) {
+            s16 *vt = c->vertices;
+            u32 a = s1->v0;
+            u32 b = s1->v1;
             int d, slot;
 
-            p[0] = (((s16)FLD16(vt + a * 4, 0) + (s16)FLD16(vt + b * 4, 0)) >> 1) + bx;
-            p[1] = ((s16)FLD16(vt + a * 4, 2) + (s16)FLD16(vt + b * 4, 2)) >> 1;
-            p[2] = (s16)FLD16(FLD32(c, 0x240), a * 2) + bz;
+            p[0] = ((vt[a * 2] + vt[b * 2]) >> 1) + bx;
+            p[1] = (vt[a * 2 + 1] + vt[b * 2 + 1]) >> 1;
+            p[2] = c->heights[a] + bz;
             d = ApproxDistance3D(pos, p);
             if (d < lim) {
                 slot = AllocLightFlash();
                 if ((s16)slot == -1) {
                     return;
                 }
-                LightFlashSaved[(s16)slot] = s0[0];
-                s0[0] = slot | (s0[0] & 0x80);
-                FLD16(s0, -4) = FLD16(s0, -4) | 0x8000;
+                LightFlashSaved[(s16)slot] = s1->light;
+                s1->light = slot | (s1->light & 0x80);
+                s1->flags = s1->flags | 0x8000;
             }
         }
-        term = s0[0xC];
-        s0 += 0x18;
-        s1 += 0x18;
+        term = s1->last;
+        s1++;
     } while (!(term & 0x80));
 }
 
@@ -794,14 +793,14 @@ u32 IsPointInBox(s32 *a, s32 *b, s16 *box)
 void *GetPlayerIfInHitBox(s32 *pos)
 {
     s16 box[3];
-    u8 *p;
+    Actor *p;
     int v1;
 
     if (CurrentScene[0] == NULL) {
         return NULL;
     }
-    p = (u8 *)FLD32(CurrentScene[0], 0x38);
-    v1 = FLD32(p, 0x4C) != 0 ? 0x400 : 0x200;
+    p = (Actor *)CurrentScene[0]->field38;
+    v1 = p->f4C != 0 ? 0x400 : 0x200;
     box[0] = v1;
     box[1] = 0x300;
     box[2] = v1;

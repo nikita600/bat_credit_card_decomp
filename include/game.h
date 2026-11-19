@@ -360,6 +360,35 @@ extern u8 AreaVariant[];
 extern u8 EffectModeBits[];
 extern u32 GameSlotQueue[];
 
+/* A game save slot (0x12E0 bytes): slot of the memory card buffer, and the same layout that the loader hands to the
+ * overlay-2 load / store routines. Only the fields known so far are named (see docs/raw_offsets_structs.md). */
+typedef struct SaveSlot {
+    u16 used;                    /* 0x00: non-zero when the slot holds a game */
+    u8 pad02[2];
+    u8 actorDefs[3][0x40];       /* 0x04: kind records 0 / 2 / 1 */
+    u8 evRecords[0xBB4 - 0x0C4]; /* 0x0C4: event records (0xAF0 bytes) */
+    u8 evGroups[0x258];          /* 0xBB4: event groups */
+    u16 evCount0;                /* 0xE0C */
+    u16 evCount1;                /* 0xE0E */
+    u16 evCount2;                /* 0xE10 */
+    u8 pad0E12[2];
+    u8 evOrder[4];               /* 0xE14 */
+    u8 pad0E18[0xE3B - 0xE18];
+    u8 playDay;                  /* 0xE3B: shown as day + 1 */
+    u8 playHour;                 /* 0xE3C: shown as (hour + 19) % 24 */
+    u8 playMin;                  /* 0xE3D */
+    u8 playSec;                  /* 0xE3E */
+    u8 pad0E3F[0x12C8 - 0xE3F];
+    s32 startX, startY, startZ;  /* 0x12C8: saved start position (SavedStartPositionX..Z) */
+    u16 startYaw;                /* 0x12D4: SavedStartYaw */
+    u8 pad12D6[2];
+    u16 optSfx;                  /* 0x12D8 */
+    u16 optMusic;                /* 0x12DA */
+    u16 opt12DC;                 /* 0x12DC */
+    s8 opt12DE;                  /* 0x12DE */
+    u8 opt12DF;                  /* 0x12DF */
+} SaveSlot;
+
 /* Object that CurrentScene points to: only the fields used by the main loop are known. */
 typedef struct MainScene {
     u8 pad0[0x32];
@@ -373,7 +402,7 @@ int VSync(int mode);
 void SetActorKind(u32 a, int b);
 void LoadActorKindRecords(void *a);
 void LoadGameProgress(void *a);
-void LoadStartPositionFromSave(void *a);
+void LoadStartPositionFromSave(SaveSlot *a);
 void RestoreSoundVideoSettings(void *a);
 void LoadEventState(void *a);
 void InitFrontEnd(void);
@@ -802,7 +831,8 @@ typedef struct MocapObj {
     u32 f14;          /* 0x14 */
     u32 f18;                     /* 0x018: from SkeletonTable by the first selector */
     u32 f1C;                     /* 0x01C: from WeiTable by the second selector */
-    u8 pad20[0x8CC - 0x20];
+    s16 vxy[(0x5E8 - 0x20) / 2]; /* 0x20: model vertex x / y pairs (4 bytes per vertex) */
+    s16 vz[(0x8CC - 0x5E8) / 2]; /* 0x5E8: vertex z values */
     u32 f8CC;                    /* 0x8CC: no drawing while 0 */
     u8 pad8D0[0x800];
     u16 f10D0;        /* 0x10D0 */
@@ -815,7 +845,8 @@ typedef struct MocapObj {
     s32 f10E8;        /* 0x10E8 */
     s32 f10EC;        /* 0x10EC */
     s32 f10F0;        /* 0x10F0 */
-    u8 pad10F4[0xc4];
+    u8 pad10F4[4];
+    Vec3 pt[12];                 /* 0x10F8: 16 byte points (1: aim, 2 / 3: hands?, 8: target) */
     u16 f11B8;        /* 0x11B8 */
     u16 f11BA;        /* 0x11BA */
     u8 pad11BC[3];
@@ -899,6 +930,12 @@ extern u16 TransitionStarted;           /* 1 = started */
 
 /* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
 #define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)CurrentOrderingTable;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+
+/* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
+#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+
+/* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
+#define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)
 
 typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* GlyphDrawCallback: draws one glyph */
 typedef void (*MenuInputFn)(void *item, void *menu);
@@ -986,13 +1023,18 @@ typedef struct MapObj {
     u16 f04;                     /* 0x04 */
     u16 f06;                     /* 0x06: 1 = being set up */
     s16 f08;
-    u8 pad0A[0x20C - 0x0A];
+    u8 pad0A[2];
+    u8 lightCol[(0x20C - 0x0C) / 4][4];   /* 0x0C: current colour (rgb + pad) of every light record */
     u32 f20C;                    /* 0x20C: -> MapColourTable colour table entry */
     u8 pad210[2];
     u16 f212;         /* 0x212 */
     u8 pad214[4];
     u16 f218;                    /* 0x218: row length of the table */
-    u8 pad21A[0x228 - 0x21A];
+    u16 f21A;                    /* 0x21A */
+    u16 f21C, f21E;              /* 0x21C: f218 << 8, f21A << 8 */
+    u16 f220, f222;              /* 0x220 */
+    u16 lightCount;              /* 0x224: number of light records */
+    u8 pad226[2];
     MapUnit *unit;               /* 0x228 (RayObj.params) */
     u8 *table;                   /* 0x22C: 8 byte records */
     u8 *f230;                    /* 0x230: table of words indexed by cell position */
@@ -1002,11 +1044,14 @@ typedef struct MapObj {
     s16 *heights;                /* 0x240: z values */
     u8 *f244;                    /* 0x244: block pointer (header word 0x18) */
     struct PickupEnt *pickups;   /* 0x248: 20 byte pickup entries (count: MapHeader.numPickups) */
-    u8 *actors;                  /* 0x24C: 28 byte actor records (count: MapHeader.numActors) */
+    struct FsmParams *actors;    /* 0x24C: 28 byte actor records (count: MapHeader.numActors) */
     struct PlatEnt *plats;       /* 0x250: 20 byte platform entries (count: MapHeader.numPlats) */
-    u8 *f254;                    /* 0x254 */
+    struct MapTrigger *triggers; /* 0x254: 6 byte trigger entries, indexed by byte 7 of a map tile record */
     u8 *f258;                    /* 0x258 */
-    u8 pad25C[0x66C - 0x25C];
+    u8 pad25C[0x660 - 0x25C];
+    u8 *f660;                    /* 0x660 */
+    struct MapLight *lights;     /* 0x664: 20 byte light records (count: lightCount) */
+    u8 *f668;                    /* 0x668 */
     u8 *buffer;                  /* 0x66C: AllocMemory'ed work buffer */
     u8 req670[0xC];             /* 0x670: handed to RunSlotList */
     u32 f67C;                    /* 0x67C */
@@ -1014,8 +1059,161 @@ typedef struct MapObj {
     u8 pad688[0x6A8 - 0x688];
 } MapObj;
 #define MAP_OBJ(i) (((MapObj *)WorldObjects) + (i))
+/* One trigger entry of a map object (6 bytes, MapObj.triggers). */
+typedef struct MapTrigger {
+    u16 flags;                   /* 0x00: event mask bits (0x2AA / 0x555), group 0x7000 */
+    u8 script;                   /* 0x02: script started by the second record of a pair */
+    u8 level;                    /* 0x03 */
+    u8 repeat;                   /* 0x04: how many times it may still fire, 0xFF = forever */
+    u8 script2;                  /* 0x05: script of the single record test */
+} MapTrigger;
+/* One light record of a map object / of GlobalLightRecords (20 bytes). */
+typedef struct MapLight {
+    u8 colA[4];                  /* 0x00: colour A (rgb + pad) */
+    u8 colB[4];                  /* 0x04: colour B */
+    s16 f08, f0A, f0C, f0E;      /* 0x08: timers / counters of the mode */
+    u8 mode;                     /* 0x10: bit 7 + mode number */
+    u8 state;                    /* 0x11: 1 = colour A shown */
+    u16 power;                   /* 0x12: on at 0x80 or more */
+} MapLight;
+/* Model record walked by StartCellLightFlashes (0x18 bytes per step, the last one has bit 7 of byte 0x16). */
+typedef struct CellModelRec {
+    u16 v0;                      /* 0x00: first vertex */
+    u8 pad02[2];
+    u16 v1;                      /* 0x04: second vertex */
+    u16 flags;                   /* 0x06: bit 15 = flashing */
+    u8 pad08[2];
+    u8 light;                    /* 0x0A: light flash slot / light index (bit 7 kept) */
+    u8 pad0B[0x16 - 0x0B];
+    u8 last;                     /* 0x16: bit 7 = last record of the cell */
+    u8 pad17;
+} CellModelRec;
+/* 8 byte block record of the map (MapObj.table, Actor.tile). */
+typedef struct TileRec {
+    u8 b0, b1, b2, b3, b4, b5, b6;
+    u8 trigger;                  /* 0x07: index into MapObj.triggers, 0 = none */
+} TileRec;
+
 /* The header of the block a map object shows (MapObj -> unit -> base). */
 #define MAP_HEADER(m) ((const MapHeader *)(m)->unit->base)
+
+/* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
+ * Only the fields used so far. */
+typedef struct FxObj {
+    u32 f00;          /* 0x00 */
+    s32 f04;          /* 0x04 */
+    u32 f08;          /* 0x08 */
+    u8 pad0C[4];
+    union { struct { u16 f10, f12, f14; }; s16 rot[3]; };   /* 0x10 */
+    u8 pad16[2];
+    union { struct { s16 f18; u16 f1A; s16 f1C; }; s16 vel[3]; };   /* 0x18 */
+    u8 pad1E[2];
+    union { struct { u16 f20, f22, f24; }; s16 acc[3]; };   u8 pad26[2];
+    s16 f28;          /* 0x28 */
+    s16 f2A;          /* 0x2A */
+    u32 f2C;          /* 0x2C */
+    u32 f30;          /* 0x30 */
+    u32 f34;          /* 0x34 */
+    u32 f38;          /* 0x38 */
+    union { struct { u16 f3C; s16 f3E; }; u32 w3C; };   /* 0x3C */
+    union { struct { u16 f40; u16 f42; }; u32 w40; };   /* 0x40 */
+    union {
+        struct Actor *target;    /* 0x44: the actor it homes in on / belongs to */
+        struct ProjKind *proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
+        u32 w44;                 /* other effect objects keep a table pointer here */
+    };
+    u32 f48;          /* 0x48 */
+    union { u8 b4C[4]; u32 w4C; };   /* 0x4C: colour bytes / slot kind list */
+    u16 f50;          /* 0x50 */
+    u8 pad52[6];
+    u32 f58;          /* 0x58 */
+    u8 f5C;           /* 0x5C */
+    u8 f5D;           /* 0x5D */
+    u8 f5E;           /* 0x5E */
+    u8 pad5F[5];
+    u32 f64;          /* 0x64 */
+    u8 pad68[0x18];
+} FxObj;
+
+/* An object that moves on the map (the player, enemies, ...). Only the fields used so far. */
+typedef struct Actor {
+    s32 x, y, z;                 /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */
+    u8 pad0C[4];
+    s16 f10, f12, f14;           /* 0x10 */
+    u16 pad16;
+    s16 f18, f1A, f1C;           /* 0x18 */
+    u16 pad1E;
+    s16 f20, f22, f24;           /* 0x20 */
+    u16 pad26;
+    s16 cell;                    /* 0x28: map cell index of `map`, -1 = none */
+    u16 pad2A;
+    MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
+    u8 *tile;                    /* 0x30: 8 byte record of the map block under the actor */
+    s16 f34, f36, f38;           /* 0x34 */
+    s16 f3A;
+    s16 f3C;                     /* 0x3C */
+    u16 f3E;                     /* 0x3E: flags */
+    u16 f40;          /* 0x40 */
+    union { u16 f42; u8 b42; };  /* 0x42 */
+    u16 f44;          /* 0x44 */
+    u16 f46;                     /* 0x46 */
+    u16 f48;          /* 0x48 */
+    u16 f4A;          /* 0x4A */
+    u32 f4C;                     /* 0x4C */
+    u32 f50;          /* 0x50 */
+    u16 f54;          /* 0x54 */
+    u16 f56;          /* 0x56 */
+    u32 f58;                     /* 0x58: flag bits */
+    u8 b5C, b5D, b5E, b5F;       /* 0x5C */
+    u32 f60;                     /* 0x60 */
+    struct ActorDef *def;        /* 0x64 */
+    union {
+        u16 *f68;                /* 0x68: halfword of flags, bit 4 is cleared at reset */
+        struct MocapObj *mocap;  /* the actor's mocap block (the same pointer) */
+    };
+    u32 f6C;          /* 0x6C */
+    u16 f70;          /* 0x70 */
+    u16 f72;          /* 0x72 */
+    u16 f74;          /* 0x74 */
+    u8 pad76[2];
+    u32 f78;          /* 0x78 */
+    u32 f7C;          /* 0x7C */
+    u32 f80;          /* 0x80 */
+    u8 pad84[2];
+    u16 f86;          /* 0x86 */
+    u8 b88, b89;                 /* 0x88: cleared / 0xFF at reset */
+    u8 f8A;           /* 0x8A */
+    u8 b8B;                      /* 0x8B */
+    s16 f8C;                     /* 0x8C */
+    s16 f8E;                     /* 0x8E: 0x7530 at reset */
+    s16 f90;                     /* 0x90 */
+    s16 f92;                     /* 0x92 */
+    s16 f94;                     /* 0x94 */
+} Actor;
+
+/* ---- text_8009B620 part 4: map script interpreter (see docs/file_formats/map_scripts.md) ---- */
+/* Texture animation record of a map piece (12 bytes, table at piece + 0x660, count at piece + 0x220). */
+typedef struct AnimRec {
+    u16 script;                  /* 0x00: script number of its loop (>= 0x100 = none) */
+    u16 power;                   /* 0x02: >= 0x80 = running */
+    u16 uvBase;                  /* 0x04: base uv reference */
+    u16 uv;                      /* 0x06: current uv reference */
+    Fsm *slot;                   /* 0x08: slot running the loop script, NULL = none */
+} AnimRec;
+/* Running script, the parameter block (Fsm.obj) of a script slot. */
+typedef struct EvScript {
+    u16 *base;                   /* 0x00: script: u16 count, u16 reserved, count x 4 byte commands */
+    u8 *pc;                      /* 0x04: current command */
+    s16 line;                    /* 0x08: index of the current command */
+    s16 cell;                    /* 0x0A: map cell of the piece when started */
+    s16 num;                     /* 0x0C: script number */
+    u16 pad0E;
+    u8 *piece;                   /* 0x10: map piece (MapObj) that owns the script */
+    s32 pos[3];                  /* 0x14: position handed to the start call */
+    u32 debug;                   /* 0x20: "Turn on full debugging" */
+    struct AnimRec *anim;              /* 0x24: animation record of a loop script */
+} EvScript;
+
 #define MAP_UNIT_OF_OBJ(i) (MAP_OBJ(i)->unit)
 
 /* ---- source/core/map.c continued: text_80031BF0 ---- */
@@ -1034,14 +1232,19 @@ void ChangeSpawnKindWithFade(int type);
 void PlaySoundAtPosition(const s32 *pos, int sound);
 
 typedef struct FsmParams {
-    u32 w0;                      /* 0x00 */
-    u8 pad4[4];
+    union {
+        u32 w0;                  /* 0x00 */
+        FileSlot *slot;          /* the state machine of the record's actor, NULL = none */
+    };
+    u16 x, z;                    /* 0x04: position inside the map block (low bits) */
     u8 b8;                       /* 0x08: effect id */
     u8 b9;                       /* bit 4/5/7 select the behaviour */
     u8 bA, bB;
     u8 bC, bD, bE, bF;
-    u8 pad10[3];
-    u8 b13;
+    u8 b10;                      /* 0x10: angle / model variant */
+    u8 b11;                      /* 0x11: model number / height in 32ths */
+    u8 b12;                      /* 0x12: angle in steps of 1/32 turn */
+    u8 b13;                      /* 0x13: energy (>= 0x80 = dead) */
     u8 b14;
     u8 pad15;
     u16 h16;                     /* 0x16: energy */

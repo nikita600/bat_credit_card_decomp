@@ -79,7 +79,7 @@ int EnemyAiHub(Fsm *f)
     EnemyObj *s3 = (EnemyObj *)f->obj;
     EnemyObj *s1 = s3;
     u8 *s5 = (u8 *)s3->data;
-    u8 *s6 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
+    u8 *s6 = (u8 *)CurrentScene[0]->field38;
     u32 s4 = 0;
     u32 fp = 0;
     u32 s7 = 0;
@@ -100,7 +100,7 @@ int EnemyAiHub(Fsm *f)
     u8 *a0;
     u32 mask;
 
-    if ((u16)IsEnemyModelNotReady(f, (s16 *)s3, s5) != 0) {
+    if ((u16)IsEnemyModelNotReady(f, (EnemyObj *)s3, s5) != 0) {
         goto remove;
     }
     if (!(s3->f58 & 1)) {
@@ -550,7 +550,7 @@ void RemoveEnemySlot(Fsm *s)
         SetEncounterSlot(NULL);
     }
     ResetAndActivateActor(o->f38);
-    pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
+    pl = (u8 *)CurrentScene[0]->field38;
     FLD32(rec, 0) = 0;
     if ((FileSlot *)FLD32(pl, 0x60) == s) {
         FLD32(pl, 0x60) = 0;

@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-optimize-sibling-calls -fno-tree-switch-conversion -fno-jump-tables -fno-ipa-cp -fno-ipa-sra */
+/* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-optimize-sibling-calls -fno-tree-switch-conversion -fno-jump-tables -fno-ipa-cp -fno-ipa-sra -fno-store-merging */
 /* OVL2 0x800CD3E4-0x800CF09C: hypothetical source file overlay2/weaponfx.c (guess; extent and name are ours) - name is a guess */
 
 #include "ovl2.h"
@@ -16,41 +16,38 @@
  * (u0 / v0 at +0 / +1, u1 / v1 at +4 / +9, uv words at +0, +4, halfwords +8 / +0xC), its size is the record's size times `scale` /
  * 4096, the colour is `col` times `bright` / 4096. The primitive goes to the first slot of the ordering table CurrentOrderingTable. Nothing
  * is drawn when the primitive buffer is nearly full. */
-void DrawScreenQuad(s32 x, s32 y, const u8 *tex, u32 bright_, u32 scale_, const u8 *col)
+void DrawScreenQuad(s32 x, s32 y, const TexRect *tex, u32 bright_, u32 scale_, const u8 *col)
 {
-    u8 *prim = (u8 *)PrimitiveBufferCursor;
+    PolyFT4 *prim = (PolyFT4 *)PrimitiveBufferCursor;
     u32 scale = scale_ & 0xFFFF;
     u32 bright = bright_ & 0xFFFF;
     s32 dw, dh;
-    u8 *ot;
 
     if (!(PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd)) {
         return;
     }
     PrimitiveBufferCursor = PrimitiveBufferCursor + 0x28;
     PrimitiveCount = PrimitiveCount + 1;
-    dw = (tex[4] - tex[0]) * scale;
-    dh = (tex[9] - tex[1]) * scale;
-    FLD32(prim, 0xC) = FLD32(tex, 0);
-    FLD32(prim, 0x14) = FLD32(tex, 4);
-    FLD32(prim, 0x1C) = FLD16(tex, 8);
-    FLD32(prim, 0x24) = FLD16(tex, 0xC);
-    FLD16(prim, 8) = x;
-    FLD16(prim, 0xA) = y;
-    FLD16(prim, 0x12) = y;
-    FLD16(prim, 0x18) = x;
-    FLD16(prim, 0x10) = x + (dw >> 12);
-    FLD16(prim, 0x20) = x + (dw >> 12);
-    FLD16(prim, 0x1A) = y + (dh >> 12);
-    FLD16(prim, 0x22) = y + (dh >> 12);
-    prim[4] = (col[0] * bright) >> 12;
-    prim[5] = (col[1] * bright) >> 12;
-    prim[3] = 9;
-    prim[7] = 0x2E;
-    prim[6] = (col[2] * bright) >> 12;
-    ot = (u8 *)CurrentOrderingTable;
-    FLD32(prim, 0) = (FLD32(prim, 0) & 0xFF000000) | (FLD32(ot, 0) & 0xFFFFFF);
-    FLD32(ot, 0) = (FLD32(ot, 0) & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+    dw = (tex->u1 - tex->u0) * scale;
+    dh = (tex->v2 - tex->v0) * scale;
+    *(u32 *)&prim->u0 = *(const u32 *)&tex->u0;
+    *(u32 *)&prim->u1 = *(const u32 *)&tex->u1;
+    *(u32 *)&prim->u2 = *(const u16 *)&tex->u2;
+    *(u32 *)&prim->u3 = *(const u16 *)&tex->u3;
+    prim->x0 = (u16)x;
+    prim->y0 = (u16)y;
+    prim->y1 = (u16)y;
+    prim->x2 = (u16)x;
+    prim->x1 = (u16)(x + (dw >> 12));
+    prim->x3 = (u16)(x + (dw >> 12));
+    prim->y2 = (u16)(y + (dh >> 12));
+    prim->y3 = (u16)(y + (dh >> 12));
+    prim->r = (col[0] * bright) >> 12;
+    prim->g = (col[1] * bright) >> 12;
+    prim->len = 9;
+    prim->code = 0x2E;
+    prim->b = (col[2] * bright) >> 12;
+    PRIM_LINK(prim);
 }
 
 // 0x800CD558
@@ -102,7 +99,7 @@ void DrawFlareSpiral(s16 *v, int bright)
         col[2] = (SineTable[(a1 * 29 + *s0) & 0xFFF] >> 8) + 0x20;
         if (a3 != 0) {
             idx = *(s16 *)((u8 *)D_800D25AC + s5);
-            DrawScreenQuad((s16)v[0], (s16)v[1], tex + idx * 16, bright & 0xFFFF, a3 & 0xFFFF, col);
+            DrawScreenQuad((s16)v[0], (s16)v[1], (const TexRect *)(tex + idx * 16), bright & 0xFFFF, a3 & 0xFFFF, col);
         }
         s0 = (s16 *)((u8 *)s0 - 2);
         s5 -= 2;
@@ -115,45 +112,48 @@ void DrawFlareSpiral(s16 *v, int bright)
 // 0x800CD850
 /* Projects the world position `pos` to the screen with the camera matrix (relative to the camera, GTE RotTransPers) and, when it lies
  * in front of the camera and within x -0x20 .. 0x160, runs the flare effect (DrawFlareSpiral) at that screen point with brightness `bright`. */
-void DrawFlareAtWorldPos(u8 *pos, int bright)
+void DrawFlareAtWorldPos(const s32 *pos, int bright)
 {
     s16 sv[4];
-    s32 sxy[2];
+    struct {
+        s16 x, y;
+        s32 pad;
+    } sxy;
     s32 p, flag;
     long r;
 
     PushMatrix();
-    sv[0] = FLD32(pos, 0) - RenderCameraPosition[0];
-    sv[1] = FLD32(pos, 4) - RenderCameraPosition[1];
-    sv[2] = FLD32(pos, 8) - RenderCameraPosition[2];
+    sv[0] = pos[0] - RenderCameraPosition[0];
+    sv[1] = pos[1] - RenderCameraPosition[1];
+    sv[2] = pos[2] - RenderCameraPosition[2];
     TransMatrix(DefaultCameraMatrix, ZeroVector);
     SetRotMatrix(DefaultCameraMatrix);
     SetTransMatrix(DefaultCameraMatrix);
-    r = RotTransPers((void *)sv, sxy, &p, &flag);
+    r = RotTransPers((void *)sv, (s32 *)&sxy, &p, &flag);
     PopMatrix();
-    if (r > 0 && (u16)(((u16 *)sxy)[0] + 0x20) < 0x181) {
-        DrawFlareSpiral((s16 *)sxy, (s16)bright);
+    if (r > 0 && (u16)((u16)sxy.x + 0x20) < 0x181) {
+        DrawFlareSpiral((s16 *)&sxy, (s16)bright);
     }
 }
 
 // 0x800CD93C
 /* Particle update: on the first frame only marks it initialised; afterwards (flag 2) the size shrinks to three quarters (+1) and the
  * green / blue colour fades by 0x10 per frame. Returns 1. */
-u32 ParticleShrinkFade(u8 *p)
+u32 ParticleShrinkFade(Particle *p)
 {
-    u32 f = FLD16(p, 0x2A);
+    u32 f = p->flags;
 
     if (!(f & 4)) {
-        FLD16(p, 0x2A) = f | 4;
+        p->flags = f | 4;
         return 1;
     }
-    FLD16(p, 0x2A) = f | 2;
-    FLD16(p, 0x10) = ((s16)FLD16(p, 0x10) * 3) >> 2;
-    FLD16(p, 0x12) = ((s16)FLD16(p, 0x12) * 3) >> 2;
-    p[0x19] = p[0x19] - 0x10;
-    p[0x1A] = p[0x1A] - 0x10;
-    FLD16(p, 0x10) = FLD16(p, 0x10) + 1;
-    FLD16(p, 0x12) = FLD16(p, 0x12) + 1;
+    p->flags = f | 2;
+    p->f10 = (p->f10 * 3) >> 2;
+    p->f12 = (p->f12 * 3) >> 2;
+    p->g = p->g - 0x10;
+    p->b = p->b - 0x10;
+    p->f10 = (u16)p->f10 + 1;
+    p->f12 = (u16)p->f12 + 1;
     return 1;
 }
 
@@ -168,8 +168,8 @@ u32 ParticleShrinkFade(u8 *p)
 u32 MuzzleFlashState(Fsm *f)
 {
     FxObj *s7 = (FxObj *)f->obj;
-    u8 *s4 = (u8 *)s7->w4C;
-    u8 *s5 = (u8 *)(u8 *)(u8 *)s7 + 0x58;
+    FxObj *s4 = (FxObj *)s7->w4C;
+    u8 *s5 = (u8 *)&s7->f58;
     u32 st = f->state;
     u8 *tbl;
     u32 n;
@@ -179,7 +179,9 @@ u32 MuzzleFlashState(Fsm *f)
     s16 sv[4];
     s16 ang[4];
     u16 yaw;
-    u8 *s1, *s6, *s2, *s0, *s1p;
+    Actor *s1;
+    Vehicle *s6;
+    Particle *s2, *s0, *s1p;
     u32 fp, i;
     s32 z;
 
@@ -217,127 +219,127 @@ u32 MuzzleFlashState(Fsm *f)
             return 2;
         }
     }
-    yaw = FLD16(s4, 0x12);
-    BuildRotationMatrix(s4 + 0x10, mat);
-    s1 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
+    yaw = s4->f12;
+    BuildRotationMatrix((s16 *)&s4->f10, mat);
+    s1 = (Actor *)CurrentScene[0]->field38;
     s6 = NULL;
-    if (s7->w3C != 0 || !(FLD32(s1, 0x58) & 4)) {
+    if (s7->w3C != 0 || !(s1->f58 & 4)) {
         fp = 1;
     } else {
-        s6 = (u8 *)FLD32((u8 *)FLD32(s1, 0x4C), 0x38);
-        ang[0] = FLD16(s6, 0x38);
-        ang[1] = FLD16(s6, 0x3A);
-        ang[2] = FLD16(s6, 0x3C);
+        s6 = (Vehicle *)((Fsm *)s1->f4C)->obj;
+        ang[0] = s6->f38;
+        ang[1] = s6->f3A;
+        ang[2] = s6->f3C;
         ang[0] = (-ang[0]) & 0xFFF;
         BuildRotationMatrix(ang, mat2);
         MulMatrix(mat, mat2);
-        fp = (s16)FLD16(s1, 0x56) > 0;
+        fp = (s16)s1->f56 > 0;
     }
-    s2 = (u8 *)FLD32(s5, 0);
+    s2 = (Particle *)s7->f58;
     for (i = 0; i < n; i++) {
         sv[0] = FLD16(tbl, i * 8);
         sv[1] = FLD16(tbl, i * 8 + 2);
         sv[2] = FLD16(tbl, i * 8 + 4);
         if (s7->w3C != 0) {
-            z = (s16)FLD16((u8 *)FLD32(s4, 0x38), 0x20);
+            z = ((ModelEntry *)s4->f38)->bound[2];
             sv[2] = sv[2] + z / 3;
         }
         s0 = s2;
         if (s2 != NULL) {
-            s2 = (u8 *)FLD32(s2, 0x24);
+            s2 = (Particle *)s2->f24;
         } else {
-            s0 = (u8 *)AllocParticle((Actor *)s4, s5);
+            s0 = (Particle *)AllocParticle((Actor *)s4, s5);
         }
         if (s0 != NULL) {
-            FLD16(s0, 8) = 0;
-            FLD16(s0, 0xA) = 0;
-            FLD16(s0, 0xC) = 0;
-            FLD16(s0, 0x1C) = 0;
-            FLD16(s0, 0x1E) = 0;
-            FLD16(s0, 0x20) = 0;
-            s0[0x18] = (GetRandomNumber() & 0x3F) + 0xB4;
-            s0[0x19] = (GetRandomNumber() & 0x3F) + 0xB4;
-            s0[0x1A] = 0x80;
+            s0->f08 = 0;
+            s0->f0A = 0;
+            s0->f0C = 0;
+            s0->f1C = 0;
+            s0->f1E = 0;
+            s0->f20 = 0;
+            s0->r = (GetRandomNumber() & 0x3F) + 0xB4;
+            s0->g = (GetRandomNumber() & 0x3F) + 0xB4;
+            s0->b = 0x80;
             if ((fp & 0xFFFF) == 0) {
-                s0[0x18] = s0[0x18] >> 1;
-                s0[0x1A] = s0[0x1A] >> 1;
-                s0[0x19] = s0[0x19] >> 1;
+                s0->r = s0->r >> 1;
+                s0->b = s0->b >> 1;
+                s0->g = s0->g >> 1;
             }
-            FLD16(s0, 0x10) = 0x80;
-            FLD16(s0, 0x12) = 0x80;
-            FLD16(s0, 0xC) = GetRandomNumber() & 0xFFF;
-            s0[0x29] = 0x3F;
-            FLD16(s0, 0x2A) = 0;
-            s0[0x28] = 3;
-            ApplyMatrixSV(mat, sv, s0);
+            s0->f10 = 0x80;
+            s0->f12 = 0x80;
+            s0->f0C = GetRandomNumber() & 0xFFF;
+            s0->b29 = 0x3F;
+            s0->flags = 0;
+            s0->b28 = 3;
+            ApplyMatrixSV(mat, sv, (u8 *)s0);
         }
         if ((fp & 0xFFFF) != 0) {
             s0 = s2;
             if (s0 != NULL) {
-                s2 = (u8 *)FLD32(s0, 0x24);
+                s2 = (Particle *)s0->f24;
                 s1p = s2;
             } else {
-                s0 = (u8 *)AllocParticle((Actor *)s4, s5);
+                s0 = (Particle *)AllocParticle((Actor *)s4, s5);
                 s1p = s2;
             }
             if (s1p != NULL) {
-                s2 = (u8 *)FLD32(s1p, 0x24);
+                s2 = (Particle *)s1p->f24;
             } else {
-                s1p = (u8 *)AllocParticle((Actor *)s4, s5);
+                s1p = (Particle *)AllocParticle((Actor *)s4, s5);
             }
             if (s0 != NULL) {
                 if (s1p == NULL) {
-                    FLD16(s0, 0x1C) = 0;
-                    s0[0x28] = 0;
+                    s0->f1C = 0;
+                    s0->b28 = 0;
                 } else {
                     u32 c;
 
-                    FLD16(s0, 0x1C) = 0;
-                    FLD16(s0, 0x1E) = 0;
-                    FLD16(s0, 0x20) = 0;
-                    FLD16(s1p, 0x1C) = 0;
-                    FLD16(s1p, 0x1E) = 0;
-                    FLD16(s1p, 0x20) = 0;
+                    s0->f1C = 0;
+                    s0->f1E = 0;
+                    s0->f20 = 0;
+                    s1p->f1C = 0;
+                    s1p->f1E = 0;
+                    s1p->f20 = 0;
                     c = (GetRandomNumber() & 0x3F) | 0x80;
-                    s0[0x18] = c;
-                    s1p[0x18] = c;
+                    s0->r = c;
+                    s1p->r = c;
                     c = (GetRandomNumber() & 0x3F) | 0x80;
-                    s0[0x19] = c;
-                    s1p[0x19] = c;
-                    s0[0x1A] = 0x80;
-                    s1p[0x1A] = 0x80;
+                    s0->g = c;
+                    s1p->g = c;
+                    s0->b = 0x80;
+                    s1p->b = 0x80;
                     c = (GetRandomNumber() & 7) | 0x20;
-                    s0[0x29] = c;
-                    s1p[0x29] = c;
-                    FLD16(s0, 0x2A) = 1;
-                    FLD16(s1p, 0x2A) = 1;
-                    s0[0x28] = 3;
-                    s1p[0x28] = 3;
+                    s0->b29 = c;
+                    s1p->b29 = c;
+                    s0->flags = 1;
+                    s1p->flags = 1;
+                    s0->b28 = 3;
+                    s1p->b28 = 3;
                     {
                         u32 hgt;
 
-                        if (s6 != NULL && (FLD16(s6, 0x116) & 0x4000)) {
+                        if (s6 != NULL && (s6->f116 & 0x4000)) {
                             hgt = 0x180;
                             sv[2] = sv[2] - 0x16D;
                         } else {
                             hgt = 0x100;
                             sv[2] = sv[2] - 0xDB;
                         }
-                        FLD16(s0, 0x10) = 0x40;
-                        FLD16(s1p, 0x10) = 0x40;
-                        FLD16(s0, 0x12) = hgt;
-                        FLD16(s1p, 0x12) = hgt;
+                        s0->f10 = 0x40;
+                        s1p->f10 = 0x40;
+                        s0->f12 = hgt;
+                        s1p->f12 = hgt;
                     }
-                    ApplyMatrixSV(mat, sv, s0);
-                    FLD16(s1p, 0) = FLD16(s0, 0);
-                    FLD16(s1p, 2) = FLD16(s0, 2);
-                    FLD16(s1p, 4) = FLD16(s0, 4);
-                    FLD16(s0, 8) = 0;
-                    FLD16(s0, 0xA) = yaw + 0x400;
-                    FLD16(s0, 0xC) = 0x400;
-                    FLD16(s1p, 8) = 0x400;
-                    FLD16(s1p, 0xA) = 0;
-                    FLD16(s1p, 0xC) = 0x1000 - yaw;
+                    ApplyMatrixSV(mat, sv, (u8 *)s0);
+                    s1p->x = (u16)s0->x;
+                    s1p->y = (u16)s0->y;
+                    s1p->z = (u16)s0->z;
+                    s0->f08 = 0;
+                    s0->f0A = yaw + 0x400;
+                    s0->f0C = 0x400;
+                    s1p->f08 = 0x400;
+                    s1p->f0A = 0;
+                    s1p->f0C = 0x1000 - yaw;
                 }
             }
         }
@@ -356,7 +358,7 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
 {
     u32 param = param_;
     Fsm *s;
-    u8 *blk;
+    FxObj *blk;
 
     if (GameFlags & 0x40) {
         return NULL;
@@ -367,9 +369,9 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
     }
     s->w08 = (u32)MuzzleFlashState;
     s->flags = (u8)s->flags | 0x1100;
-    blk = s->obj;
-    FLD32(blk, 0x3C) = param & 0xFFFF;
-    FLD32(blk, 0x4C) = (u32)owner;
+    blk = (FxObj *)s->obj;
+    blk->w3C = param & 0xFFFF;
+    blk->w4C = (u32)owner;
     s->state = 3;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
@@ -383,7 +385,7 @@ void EndMuzzleFlash(void *owner)
     Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
-        if ((n->flags & 0xFF00) == 0x1100 && FLD32(n->obj, 0x4C) == (u32)owner) {
+        if ((n->flags & 0xFF00) == 0x1100 && ((FxObj *)n->obj)->w4C == (u32)owner) {
             n->state = 0x19;
             return;
         }
@@ -394,19 +396,19 @@ void EndMuzzleFlash(void *owner)
 // 0x800CE06C
 /* Particle update: marks it initialised on the first frame; afterwards the size shrinks by 0x15 per frame and the colour fades
  * (red -6, green -3, blue -0x12). Returns 1. */
-u32 ParticleShrinkFade2(u8 *p)
+u32 ParticleShrinkFade2(Particle *p)
 {
-    u32 f = FLD16(p, 0x2A);
+    u32 f = p->flags;
 
     if (!(f & 4)) {
-        FLD16(p, 0x2A) = f | 4;
+        p->flags = f | 4;
         return 1;
     }
-    FLD16(p, 0x12) = FLD16(p, 0x12) - 0x15;
-    p[0x18] = p[0x18] - 6;
-    FLD16(p, 0x10) = FLD16(p, 0x10) - 0x15;
-    p[0x1A] = p[0x1A] - 0x12;
-    p[0x19] = p[0x19] - 3;
+    p->f12 = (u16)p->f12 - 0x15;
+    p->r = p->r - 6;
+    p->f10 = (u16)p->f10 - 0x15;
+    p->b = p->b - 0x12;
+    p->g = p->g - 3;
     return 1;
 }
 
@@ -417,18 +419,20 @@ u32 ParticleShrinkFade2(u8 *p)
  * player record, ages the list with ParticleShrinkFade2 and draws it. State 0x19 waits for the list to run out. Returns 0 (running) or 2. */
 u32 WeaponGlowState(Fsm *f)
 {
-    u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
+    Actor *pl = (Actor *)CurrentScene[0]->field38;
     FxObj *obj = (FxObj *)f->obj;
-    u8 *rec = (u8 *)FLD32(pl, 0x68);
-    u8 *list = (u8 *)obj + 0x58;
+    MocapObj *rec = pl->mocap;
+    u8 *list = (u8 *)&obj->f58;
     u32 st;
     u32 i;
-    u8 *p, *src, *w;
+    Particle *p;
+    Vec3 *src;
+    u16 *w;
     void *tex;
 
-    obj->f00 = FLD32(pl, 0);
-    obj->f04 = FLD32(pl, 4);
-    obj->f08 = FLD32(pl, 8);
+    obj->f00 = pl->x;
+    obj->f04 = pl->y;
+    obj->f08 = pl->z;
     st = f->state;
     if (st == 0x19) {
         goto draw;
@@ -438,38 +442,38 @@ u32 WeaponGlowState(Fsm *f)
         f->state = 0x1A;
     }
     obj->f38 = (u32)GetTextureOffset(6);
-    w = (u8 *)FLD32(rec, 0x14);
+    w = (u16 *)rec->f14;
     if (w == NULL) {
         goto draw;
     }
-    if ((u32)(FLD16(w, 0) - 0x43) < 2) {
+    if ((u32)(*w - 0x43) < 2) {
         goto draw;
     }
     for (i = 0; i < 6; i++) {
         u32 bit = 1u << i;
 
-        if ((FLD16((u8 *)FLD32(pl, 0x68), 0x11B8) & bit) == (bit & 0xFFFF)) {
-            p = (u8 *)AllocParticle((Actor *)obj, list);
+        if ((pl->mocap->f11B8 & bit) == (bit & 0xFFFF)) {
+            p = (Particle *)AllocParticle((Actor *)obj, list);
             if (p != NULL) {
-                src = rec + 0x10F8 + i * 16;
-                FLD16(p, 0) = FLD32(src, 0) - obj->f00;
-                FLD16(p, 2) = FLD32(src, 4) - (u32)obj->f04;
-                FLD16(p, 0x12) = 0xAA;
-                FLD16(p, 0x10) = 0xAA;
-                FLD16(p, 0x1C) = 0;
-                FLD16(p, 0x1E) = 0;
-                FLD16(p, 0x20) = 0;
-                FLD16(p, 8) = 0;
-                FLD16(p, 0xA) = 0;
-                FLD16(p, 0xC) = 0;
-                p[0x29] = 0x3F;
-                FLD16(p, 4) = FLD32(src, 8) - obj->f08;
-                p[0x18] = (GetRandomNumber() & 0x1F) + 0x32;
-                p[0x19] = (GetRandomNumber() & 0x1F) + 0x1E;
-                p[0x1A] = (GetRandomNumber() & 0x1F) + 0x96;
-                p[0x28] = 8;
-                FLD16(p, 0x22) = i;
-                FLD16(p, 0x2A) = FLD16(p, 0x2A) | 0x202;
+                src = &rec->pt[i];
+                p->x = src->x - obj->f00;
+                p->y = src->y - (u32)obj->f04;
+                p->f12 = 0xAA;
+                p->f10 = 0xAA;
+                p->f1C = 0;
+                p->f1E = 0;
+                p->f20 = 0;
+                p->f08 = 0;
+                p->f0A = 0;
+                p->f0C = 0;
+                p->b29 = 0x3F;
+                p->z = src->z - obj->f08;
+                p->r = (GetRandomNumber() & 0x1F) + 0x32;
+                p->g = (GetRandomNumber() & 0x1F) + 0x1E;
+                p->b = (GetRandomNumber() & 0x1F) + 0x96;
+                p->b28 = 8;
+                p->f22 = i;
+                p->flags = p->flags | 0x202;
             }
         }
     }
@@ -483,24 +487,24 @@ draw:
 // 0x800CE304
 /* Particle update, bright flicker: the first frame sets texture 0x3E, size 0x80, life 8, flags 6 and clears the angles and velocity;
  * every frame the colour is (0x80 + rand & 0x7F) * life / 8 per channel. Returns 1. */
-u32 ParticleBrightFlicker(u8 *p)
+u32 ParticleBrightFlicker(Particle *p)
 {
-    if (!(FLD16(p, 0x2A) & 4)) {
-        p[0x29] = 0x3E;
-        FLD16(p, 0x10) = 0x80;
-        FLD16(p, 0x12) = 0x80;
-        FLD16(p, 8) = 0;
-        FLD16(p, 0xA) = 0;
-        FLD16(p, 0xC) = 0;
-        FLD16(p, 0x1C) = 0;
-        FLD16(p, 0x1E) = 0;
-        FLD16(p, 0x20) = 0;
-        p[0x28] = 8;
-        FLD16(p, 0x2A) = FLD16(p, 0x2A) | 6;
+    if (!(p->flags & 4)) {
+        p->b29 = 0x3E;
+        p->f10 = 0x80;
+        p->f12 = 0x80;
+        p->f08 = 0;
+        p->f0A = 0;
+        p->f0C = 0;
+        p->f1C = 0;
+        p->f1E = 0;
+        p->f20 = 0;
+        p->b28 = 8;
+        p->flags = p->flags | 6;
     }
-    p[0x18] = (s32)((GetRandomNumber() & 0x7F) + 0x80) * p[0x28] / 8;
-    p[0x19] = (s32)((GetRandomNumber() & 0x7F) + 0x80) * p[0x28] / 8;
-    p[0x1A] = (s32)((GetRandomNumber() & 0x7F) + 0x80) * p[0x28] / 8;
+    p->r = (s32)((GetRandomNumber() & 0x7F) + 0x80) * p->b28 / 8;
+    p->g = (s32)((GetRandomNumber() & 0x7F) + 0x80) * p->b28 / 8;
+    p->b = (s32)((GetRandomNumber() & 0x7F) + 0x80) * p->b28 / 8;
     return 1;
 }
 
@@ -513,9 +517,9 @@ u32 OrbitingSparksState(Fsm *f)
 {
     FxObj *s0 = (FxObj *)f->obj;
     u8 *s4 = (u8 *)s0->w4C;
-    u8 *s3 = (u8 *)(u8 *)(u8 *)s0 + 0x58;
+    u8 *s3 = (u8 *)&s0->f58;
     u32 st = f->state;
-    u8 *p;
+    Particle *p;
     u8 *head;
     s32 i, a0, ang;
 
@@ -544,9 +548,9 @@ u32 OrbitingSparksState(Fsm *f)
             a0 = (s32)((u32)i << 24) >> 12;
             a0 = a0 / 3;
             ang = (a0 + (s32)s0->w3C) & 0xFFF;
-            FLD16(p, 0) = SineTable[ang] >> 4;
-            FLD16(p, 4) = SineTable[(ang + 0x400) & 0xFFF] >> 4;
-            FLD16(p, 2) = SineTable[(a0 + (s32)s0->w40) & 0xFFF] >> 4;
+            p->x = SineTable[ang] >> 4;
+            p->z = SineTable[(ang + 0x400) & 0xFFF] >> 4;
+            p->y = SineTable[(a0 + (s32)s0->w40) & 0xFFF] >> 4;
         }
     }
 draw:
@@ -561,15 +565,15 @@ draw:
 FileSlot *CreateOrbitingSparks(void *owner)
 {
     Fsm *s = AllocFileSlot(NULL, -1);
-    u8 *blk;
+    FxObj *blk;
 
     if (s == NULL) {
         return NULL;
     }
     s->w08 = (u32)OrbitingSparksState;
     s->flags = (u8)s->flags | 0x1300;
-    blk = s->obj;
-    FLD32(blk, 0x4C) = (u32)owner;
+    blk = (FxObj *)s->obj;
+    blk->w4C = (u32)owner;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
@@ -582,7 +586,7 @@ void EndOrbitingSparks(void *owner)
     Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
-        if ((n->flags & 0xFF00) == 0x1300 && FLD32(n->obj, 0x4C) == (u32)owner) {
+        if ((n->flags & 0xFF00) == 0x1300 && ((FxObj *)n->obj)->w4C == (u32)owner) {
             n->state = 0x19;
             return;
         }
@@ -597,12 +601,12 @@ void EndOrbitingSparks(void *owner)
  * list is empty (returns 2). Returns 0 or 2. */
 u32 PlayerGlowState(Fsm *f)
 {
-    u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
+    Actor *pl = (Actor *)CurrentScene[0]->field38;
     FxObj *s3 = (FxObj *)f->obj;
-    u8 *s2 = (u8 *)s3 + 0x58;
-    u8 *s4 = (u8 *)FLD32(pl, 0x68);
+    u8 *s2 = (u8 *)&s3->f58;
+    MocapObj *s4 = pl->mocap;
     u32 st = f->state;
-    u8 *p;
+    Particle *p;
     s32 pos[3];
 
     if (st == 0x19) {
@@ -618,28 +622,28 @@ u32 PlayerGlowState(Fsm *f)
     }
     p = AllocParticle((Actor *)pl, s2);
     if (p != NULL) {
-        p[0x18] = 0x80;
-        p[0x19] = 0x80;
-        p[0x1A] = 0x80;
-        FLD16(p, 0) = 0;
-        FLD16(p, 2) = 0;
-        FLD16(p, 4) = 0;
-        FLD16(p, 8) = 0;
-        FLD16(p, 0xA) = 0;
-        FLD16(p, 0xC) = 0;
-        FLD16(p, 0x1C) = 0;
-        FLD16(p, 0x1E) = 0;
-        FLD16(p, 0x20) = 0;
-        FLD16(p, 0x2A) = 2;
+        p->r = 0x80;
+        p->g = 0x80;
+        p->b = 0x80;
+        p->x = 0;
+        p->y = 0;
+        p->z = 0;
+        p->f08 = 0;
+        p->f0A = 0;
+        p->f0C = 0;
+        p->f1C = 0;
+        p->f1E = 0;
+        p->f20 = 0;
+        p->flags = 2;
     }
-    if (FLD16(pl, 0x90) == 0) {
+    if (pl->f90 == 0) {
         f->state = 0x19;
     }
 draw:
     UpdateParticleChain(s2, (u32 (*)(Particle *))ParticleFallingEmber);
-    pos[0] = FLD32(s4, 0x1158);
-    pos[1] = FLD32(s4, 0x115C) - 0x100;
-    pos[2] = FLD32(s4, 0x1160);
+    pos[0] = s4->pt[6].x;
+    pos[1] = s4->pt[6].y - 0x100;
+    pos[2] = s4->pt[6].z;
     DrawParticleChain((Actor *)pos, (void *)s3->f38, s2);
     return 0;
 }
@@ -689,7 +693,7 @@ void AddTrailSegment(void *a_, const void *b_)
     const s32 *b = (const s32 *)b_;
     s32 dx, dz, d;
     s32 tail, idx;
-    u8 *e;
+    TrailSeg *e;
 
     if (TrailBuffer == NULL) {
         return;
@@ -711,14 +715,14 @@ void AddTrailSegment(void *a_, const void *b_)
         return;
     }
     tail = D_800D267E;
-    e = (u8 *)TrailBuffer + (tail << 5);
-    FLD32(e, 0x10) = b[0];
-    FLD32(e, 0x14) = b[1];
-    FLD32(e, 0x18) = b[2];
-    FLD32(e, 0) = a[0];
-    FLD32(e, 4) = a[1];
-    FLD32(e, 8) = a[2];
-    FLD32(e, 0xC) = 1;
+    e = (TrailSeg *)TrailBuffer + tail;
+    e->b[0] = b[0];
+    e->b[1] = b[1];
+    e->b[2] = b[2];
+    e->a[0] = a[0];
+    e->a[1] = a[1];
+    e->a[2] = a[2];
+    e->live = 1;
     idx = (tail + 1) & 0x7F;
     if (idx == TrailStart) {
         TrailStart = (idx + 1) & 0x7F;
@@ -735,14 +739,14 @@ void AddTrailSegment(void *a_, const void *b_)
 void DrawTrail(void)
 {
     s32 i, head;
-    u8 *e;
+    TrailSeg *e;
     s32 rel[3];
     s32 out[3];
     s16 sv[4][4];
-    u8 *tex;
-    u8 *prim;
-    u8 *prim2;
-    u8 *ot;
+    TexRect *tex;
+    PolyF4 *prim;
+    u32 *prim2;
+    u32 *ot;
     s32 dx, dz, ax, az, d, t1, t0;
     s32 pp, flag;
     s32 otz;
@@ -751,7 +755,7 @@ void DrawTrail(void)
     if (TrailBuffer == NULL) {
         return;
     }
-    tex = (u8 *)GetTextureOffset(6);
+    tex = (TexRect *)GetTextureOffset(6);
     PushMatrix();
     SetRotMatrix(DefaultCameraMatrix);
     head = (s16)TrailStart;
@@ -763,15 +767,15 @@ void DrawTrail(void)
     }
     i = head;
     for (;;) {
-        e = (u8 *)TrailBuffer + ((s16)i << 5);
-        if (FLD32(e, 0xC) != 0) {
+        e = (TrailSeg *)TrailBuffer + (s16)i;
+        if (e->live != 0) {
             if (ApproxDistanceXZ(RenderCameraPosition, e) >= 0x7E01) {
-                FLD32(e, 0xC) = 0;
+                e->live = 0;
                 goto old;
             }
-            rel[0] = FLD32(e, 0x10) - RenderCameraPosition[0];
-            rel[1] = FLD32(e, 0x14) - RenderCameraPosition[1];
-            rel[2] = FLD32(e, 0x18) - RenderCameraPosition[2];
+            rel[0] = e->b[0] - RenderCameraPosition[0];
+            rel[1] = e->b[1] - RenderCameraPosition[1];
+            rel[2] = e->b[2] - RenderCameraPosition[2];
             ApplyRotMatrixLV(rel, out);
             ax = rel[0] < 0 ? -rel[0] : rel[0];
             az = rel[2] < 0 ? -rel[2] : rel[2];
@@ -780,12 +784,12 @@ void DrawTrail(void)
             }
             TransMatrix(DefaultCameraMatrix, out);
             SetTransMatrix(DefaultCameraMatrix);
-            sv[0][0] = FLD32(e, 0) - RenderCameraPosition[0] - rel[0];
-            sv[0][1] = FLD32(e, 4) - RenderCameraPosition[1] - rel[1];
-            sv[0][2] = FLD32(e, 8) - RenderCameraPosition[2] - rel[2];
-            sv[1][0] = FLD32(e, 0x10) - RenderCameraPosition[0] - rel[0];
-            sv[1][1] = FLD32(e, 0x14) - RenderCameraPosition[1] - rel[1];
-            sv[1][2] = FLD32(e, 0x18) - RenderCameraPosition[2] - rel[2];
+            sv[0][0] = e->a[0] - RenderCameraPosition[0] - rel[0];
+            sv[0][1] = e->a[1] - RenderCameraPosition[1] - rel[1];
+            sv[0][2] = e->a[2] - RenderCameraPosition[2] - rel[2];
+            sv[1][0] = e->b[0] - RenderCameraPosition[0] - rel[0];
+            sv[1][1] = e->b[1] - RenderCameraPosition[1] - rel[1];
+            sv[1][2] = e->b[2] - RenderCameraPosition[2] - rel[2];
             dx = sv[1][0] - sv[0][0];
             dz = sv[1][2] - sv[0][2];
             ax = dx < 0 ? -dx : dx;
@@ -803,34 +807,32 @@ void DrawTrail(void)
             sv[2][2] = sv[0][2] + t0;
             sv[3][0] = sv[1][0] - t1;
             sv[3][2] = sv[1][2] + t0;
-            prim = (u8 *)PrimitiveBufferCursor;
+            prim = (PolyF4 *)PrimitiveBufferCursor;
             PrimitiveBufferCursor = PrimitiveBufferCursor + 0x18;
             PrimitiveCount = PrimitiveCount + 1;
-            otz = RotTransPers4(&sv[0], &sv[1], &sv[2], &sv[3], (s32 *)(prim + 8), (s32 *)(prim + 0xC), (s32 *)(prim + 0x10),
-                                (s32 *)(prim + 0x14), &pp, &flag);
-            prim[3] = 5;
-            FLD32(prim, 4) = TrailColour;
-            prim[7] = 0x2A;
+            otz = RotTransPers4(&sv[0], &sv[1], &sv[2], &sv[3], (s32 *)&prim->x0, (s32 *)&prim->x1, (s32 *)&prim->x2,
+                                (s32 *)&prim->x3, &pp, &flag);
+            prim->len = 5;
+            *(u32 *)&prim->r = TrailColour;
+            prim->code = 0x2A;
             if (!(otz < 0x65)) {
                 otz -= 0x40;
             }
             if (otz < 0) {
                 otz += 7;
             }
-            ot = (u8 *)CurrentOrderingTable + (otz >> 3) * 4;
-            FLD32(prim, 0) = (FLD32(prim, 0) & 0xFF000000) | (FLD32(ot, 0) & 0xFFFFFF);
-            FLD32(ot, 0) = (FLD32(ot, 0) & 0xFF000000) | ((u32)prim & 0xFFFFFF);
-            prim2 = (u8 *)PrimitiveBufferCursor;
+            ot = (u32 *)((u8 *)CurrentOrderingTable + (otz >> 3) * 4);
+            PRIM_LINK_AT(prim, ot);
+            prim2 = (u32 *)PrimitiveBufferCursor;
             PrimitiveBufferCursor = PrimitiveBufferCursor + 8;
             PrimitiveCount = PrimitiveCount + 1;
             if (AreaVariant[0] == 2) {
-                tpage = FLD16(tex, 6);
+                tpage = tex->tpage;
             } else {
-                tpage = FLD16(tex, 0xA);
+                tpage = tex->pad2;
             }
             SetDrawTPage(prim2, 1, 1, tpage);
-            FLD32(prim2, 0) = (FLD32(prim2, 0) & 0xFF000000) | (FLD32(ot, 0) & 0xFFFFFF);
-            FLD32(ot, 0) = (FLD32(ot, 0) & 0xFF000000) | ((u32)prim2 & 0xFFFFFF);
+            PRIM_LINK_AT(prim2, ot);
             goto next;
         }
     old:

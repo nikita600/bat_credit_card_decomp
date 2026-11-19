@@ -1174,9 +1174,8 @@ void InitSlotObject(Fsm *s)
  * match. Tells the attacker (ApplyHit, with a bonus pickup in some cases), spawns hit effects (ApplyAreaDamage,
  * CreateEffectEmitter) for enemies, plays the attack sound / sprite and script triggers (CheckEdgeModelRecords, FireTriggerPair), and
  * starts the victim's hit reaction (StopAllSourceSounds, CreateEffectEmitter, PlaySoundWithPitchSpread). */
-void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, u8 *att_)
+void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
 {
-    const ProjKind *att = (const ProjKind *)att_;
     FxObj *vo = (FxObj *)vo_;
     u16 isEnemy = (vs->flags & 0xFF00) == 0x1200;
     u32 dmg;

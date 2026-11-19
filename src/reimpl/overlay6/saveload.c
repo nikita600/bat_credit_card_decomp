@@ -115,7 +115,7 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
     SaveActorKindRecords(SaveSlots + off);
     SaveGameProgress(SaveSlots + off);
     SaveEventState(SaveSlots + off);
-    StoreStartPositionToSave(SaveSlots + off);
+    StoreStartPositionToSave((SaveSlot *)(SaveSlots + off));
     SaveSoundVideoSettings(SaveSlots + off);
     *(u16 *)(SaveSlots + off) = 1;
     DisableFrameTimerEvent();

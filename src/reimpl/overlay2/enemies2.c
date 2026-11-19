@@ -19,84 +19,84 @@
  * and flag 0x1000000, else 0x84 = -1; 0x29: flag 0x800000) and by the record flag 0x40 of halfword 0x16 (flag 0x40000 and halfword
  * 0xB2 = 0x800, else the position y of `p` gets 0x800 and GetMessageVerticalOffset is asked). Also sets the record angles (0x400 / 0x2800)
  * and stores GetKindRecordHalfword(4, record byte 0x1A) in halfword 0x5E. */
-void InitEnemyObject(void *arg0, u8 *o, u8 *p)
+void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
 {
-    u8 *rec;
+    EnemyRec *rec;
     u32 v;
     s32 t;
 
-    FLD32(o, 0x58) = 0;
-    o[0x65] = 0;
-    FLD32(o, 0x58) = FLD32(o, 0x58) | 1;
-    FLD16(p, 0x12) = 0;
-    FLD16(o, 0x4A) = 0x80;
-    FLD16(o, 0x42) = 0;
-    o[0x54] = 0xFF;
-    o[0x55] = 0xFF;
-    o[0x57] = 0;
-    FLD16(o, 0xAC) = 0;
-    FLD16(o, 0x60) = 0;
-    o[0x56] = 0;
+    o->f58 = 0;
+    o->f65 = 0;
+    o->f58 = o->f58 | 1;
+    p->f12 = 0;
+    o->f4A = 0x80;
+    o->f42 = 0;
+    o->f54 = 0xFF;
+    o->f55 = 0xFF;
+    o->f57 = 0;
+    o->fAC = 0;
+    o->f60 = 0;
+    o->f56 = 0;
     MarkEnemyInRound2(arg0, o);
-    FLD16(o, 0xB6) = 0;
-    FLD16(o, 0xB8) = 0;
-    FLD32(o, 0x58) = FLD32(o, 0x58) | 0x100;
-    rec = (u8 *)FLD32(o, 0x34);
+    o->fB6 = 0;
+    o->fB8 = 0;
+    o->f58 = o->f58 | 0x100;
+    rec = o->data;
     if (CurrentLevelNumber[0] == 0x12) {
-        D_800D3E30 = FLD16(rec, 0x18);
-        t = D_800D2923 * FLD16(rec, 0x18);
-        D_800D3E30 = FLD16(rec, 0x18) - t / 4;
-        if ((s16)D_800D3E30 > (s32)(FLD16(rec, 0x18) << 1)) {
+        D_800D3E30 = rec->f18;
+        t = D_800D2923 * rec->f18;
+        D_800D3E30 = rec->f18 - t / 4;
+        if ((s16)D_800D3E30 > (s32)(rec->f18 << 1)) {
             D_800D3E30 = 0;
         }
-        FLD32(o, 0x58) = FLD32(o, 0x58) | 0x2000000;
+        o->f58 = o->f58 | 0x2000000;
     }
-    if (FLD16(rec, 0x14) == 0x2D) {
-        FLD32(o, 0x58) = FLD32(o, 0x58) | 0x4000000;
+    if (rec->f14 == 0x2D) {
+        o->f58 = o->f58 | 0x4000000;
     }
-    FLD16(o, 0x5C) = FLD16((u8 *)FLD32(o, 0x34), 0x18);
-    if (FLD16(rec, 0x16) & 0x40) {
-        FLD16(o, 0xB2) = 0x800;
-        FLD16(o, 0xAE) = 0;
-        FLD16(o, 0xB0) = 0;
-        FLD32(o, 0x58) = FLD32(o, 0x58) | 0x40000;
+    o->f5C = FLD16((u8 *)o->data, 0x18);
+    if (rec->f16 & 0x40) {
+        o->fB2 = 0x800;
+        o->fAE = 0;
+        o->fB0 = 0;
+        o->f58 = o->f58 | 0x40000;
     } else {
-        FLD16(o, 0xAE) = 0;
-        FLD16(o, 0xB0) = 0;
-        FLD16(o, 0xB2) = 0;
-        FLD32(p, 4) = 0x800;
-        GetMessageVerticalOffset((const u8 *)FLD32(p, 0x30), FLD32(p, 0), FLD32(p, 8));
+        o->fAE = 0;
+        o->fB0 = 0;
+        o->fB2 = 0;
+        p->y = 0x800;
+        GetMessageVerticalOffset((const u8 *)p->tile, (u32)p->x, (u32)p->z);
     }
-    if (FLD16(rec, 0x14) == 0x35) {
-        FLD16(o, 0x84) = 0xFD;
-        FLD32(o, 0x58) = FLD32(o, 0x58) | 0x1000000;
+    if (rec->f14 == 0x35) {
+        o->f84 = 0xFD;
+        o->f58 = o->f58 | 0x1000000;
     } else {
-        FLD16(o, 0x84) = -1;
-        FLD32(o, 0x58) = FLD32(o, 0x58) & 0xFEFFFFFF;
+        o->f84 = -1;
+        o->f58 = o->f58 & 0xFEFFFFFF;
     }
-    FLD32(o, 0x58) = FLD32(o, 0x58) & 0xFFFFEFFF;
-    v = FLD16(rec, 0x1A);
+    o->f58 = o->f58 & 0xFFFFEFFF;
+    v = rec->f1A;
     if (v >= 0x1A) {
         u32 c = CurrentLevelNumber[0];
 
         if (c == 0 || (u32)(c - 0x10) < 2) {
-            FLD16(rec, 0x1A) = v - 0x1A;
+            rec->f1A = v - 0x1A;
         }
     }
-    FLD32(o, 0x88) = 0;
-    FLD32(o, 0x8C) = 0;
-    FLD16(rec, 0x12) = 0x400;
-    FLD16(rec, 0x10) = 0x2800;
-    FLD16(o, 0x7C) = 0;
-    FLD16(o, 0x7E) = 0;
-    FLD16(o, 0x80) = 0;
-    FLD32(o, 0x58) = FLD32(o, 0x58) & 0xFFBFFFFF;
-    if (FLD16(rec, 0x14) == 0x29) {
-        FLD32(o, 0x58) = FLD32(o, 0x58) | 0x800000;
+    o->f88 = 0;
+    o->f8C = 0;
+    rec->f12 = 0x400;
+    rec->f10 = 0x2800;
+    o->f7C = 0;
+    o->f7E = 0;
+    o->f80 = 0;
+    o->f58 = o->f58 & 0xFFBFFFFF;
+    if (rec->f14 == 0x29) {
+        o->f58 = o->f58 | 0x800000;
     } else {
-        FLD32(o, 0x58) = FLD32(o, 0x58) & 0xFF7FFFFF;
+        o->f58 = o->f58 & 0xFF7FFFFF;
     }
-    FLD16(o, 0x5E) = GetKindRecordHalfword(4, rec[0x1A]);
+    o->f5E = GetKindRecordHalfword(4, rec->b1A);
 }
 
 // 0x800C6AA4
@@ -128,12 +128,12 @@ u32 IsOtherObjectFlagged(FileSlot *self)
  * 0x27 (0x27 shoves the angle by +-0xC8 in states 6 / 7) and animation GetKindRecordHalfword(0x1C / 0x1B), the flag 0x100000 plays back
  * to state 0x1C). Shows the flash (StartScreenFlash), passes the move offsets (+0x7C..0x80) to `m` and updates the near clip / palette.
  * Returns 0 when the enemy is already dead (byte 0x56 at least 2: state 0x1C), else 1. */
-u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
+u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
 {
     u32 tmp = f->sp;
     u32 s4, s6;
     u32 s7, a1v, kind;
-    u8 *scene = (u8 *)FLD32(o, 0x38);
+    MocapObj *scene = (MocapObj *)o->f38;
     u32 v;
     s32 vv;
     u32 flags;
@@ -142,106 +142,106 @@ u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
     s4 = FLD16(f, 0xC + ((tmp - 1) & 0xFFFF) * 4);
     f->sp = tmp - 2;
     s6 = FLD16(f, 0xC + ((tmp - 2) & 0xFFFF) * 4);
-    a1v = FLD16(scene, 2);
+    a1v = scene->f02;
     s7 = 0;
     if (a1v == 0xE5 || a1v == 0xE0) {
         s7 = 1;
     }
     kind = kind_ & 0xFF;
-    if (FLD32(o, 0x58) & 0x2000) {
-        s4 = FLD16(rec, 0x18);
+    if (o->f58 & 0x2000) {
+        s4 = rec->f18;
     }
     if ((u16)s4 != 0) {
         if ((u16)IsBossType(o) == 0) {
-            FLD16(o, 0xAC) = FLD16(o, 0xAC) + 0x3C;
-            if (FLD16(o, 0xAC) >= 0xC9) {
-                FLD16(o, 0xAC) = 0x190;
+            o->fAC = o->fAC + 0x3C;
+            if (o->fAC >= 0xC9) {
+                o->fAC = 0x190;
             }
         }
     }
-    if (o[0x56] >= 2) {
+    if (o->f56 >= 2) {
         f->state = 0x1C;
         return 0;
     }
-    v = FLD16(rec, 0x18);
+    v = rec->f18;
     if (v != 0x3E8) {
-        flags = FLD32(o, 0x58);
+        flags = o->f58;
         if ((flags & 0x12000000) == 0x12000000) {
             vv = (s16)D_800D3E30;
             if ((s32)(s4 & 0xFFFF) < vv) {
                 D_800D3E30 = vv - s4;
             } else {
-                FLD32(o, 0x58) = flags & 0xFDFFFFFF;
+                o->f58 = flags & 0xFDFFFFFF;
                 D_800D3E30 = 0;
-                InitRingEntries(EnemyRecordTable + FLD16(rec, 0x1A) * 210);
+                InitRingEntries(EnemyRecordTable + rec->f1A * 210);
             }
         } else if ((s4 & 0xFFFF) < (v & 0xFFFF)) {
-            FLD16(rec, 0x18) = v - s4;
+            rec->f18 = v - s4;
         } else if ((u16)IsEnemyRecordMarkNot27((FileSlot *)f) == 0) {
-            FLD16(rec, 0x18) = 1;
+            rec->f18 = 1;
             if ((u16)IsOtherObjectFlagged((FileSlot *)f) == 0 && GetBossObject() == NULL) {
-                FLD32(o, 0x58) = FLD32(o, 0x58) | 0x10000;
+                o->f58 = o->f58 | 0x10000;
                 ClampEnemyCounter();
             }
         } else {
-            FLD16(rec, 0x18) = 0;
+            rec->f18 = 0;
         }
     }
-    FLD32(o, 0x58) = FLD32(o, 0x58) & 0xEFFFFFFF;
-    v = FLD16(rec, 0x18);
+    o->f58 = o->f58 & 0xEFFFFFFF;
+    v = rec->f18;
     StartScreenFlash(1, 0xA, 0x40, 0x80, 0, v < 0x80 ? (0x80 - v) & 0xFF : 0, 0, 0);
-    if (!(FLD32(o, 0x58) & 0x40000) && (kind_ & 0xFF) != 2) {
-        FLD16(m, 0x20) = FLD16(o, 0x7C);
-        FLD16(m, 0x22) = FLD16(o, 0x7E);
-        FLD16(m, 0x24) = FLD16(o, 0x80);
+    if (!(o->f58 & 0x40000) && (kind_ & 0xFF) != 2) {
+        m->f20 = (u16)o->f7C;
+        m->f22 = o->f7E;
+        m->f24 = (u16)o->f80;
     } else {
-        FLD16(m, 0x20) = 0;
-        FLD16(m, 0x22) = 0;
-        FLD16(m, 0x24) = 0;
+        m->f20 = 0;
+        m->f22 = 0;
+        m->f24 = 0;
     }
-    FLD16(o, 0x7C) = 0;
-    FLD16(o, 0x7E) = 0;
-    FLD16(o, 0x80) = 0;
+    o->f7C = 0;
+    o->f7E = 0;
+    o->f80 = 0;
     SetNearClipDistance((u32)f);
-    SetHudRightPicture(FLD32((u8 *)D_800D1FC0, rec[8] * 12));
-    if ((s16)FLD16(o, 0x84) == 0xEE) {
+    SetHudRightPicture(FLD32((u8 *)D_800D1FC0, rec->b08 * 12));
+    if (o->f84 == 0xEE) {
         kind = 0;
     }
-    if (FLD16(rec, 0x18) == 0) {
-        o[0x56] = 2;
+    if (rec->f18 == 0) {
+        o->f56 = 2;
         f->state = 0x1B;
     } else if ((kind & 0xFF) == 2) {
-        o[0x56] = 0;
+        o->f56 = 0;
         f->state = s6;
-    } else if (FLD32(o, 0x58) & 0x100000) {
-        o[0x56] = 0;
-        FLD32(o, 0x58) = FLD32(o, 0x58) & 0xFFEFFFFF;
+    } else if (o->f58 & 0x100000) {
+        o->f56 = 0;
+        o->f58 = o->f58 & 0xFFEFFFFF;
         f->state = 0x1C;
     } else {
-        s32 half = (s16)FLD16(o, 0x5C);
+        s32 half = (s16)o->f5C;
 
         half = half / 2;
         if ((s32)(s4 & 0xFFFF) < half && (kind & 0xFF) != 1) {
             u32 st = f->state;
 
             if (st == 6) {
-                FLD16(m, 0x12) = FLD16(m, 0x12) + 0xC8;
+                m->f12 = (u16)m->f12 + 0xC8;
             } else if (st == 7) {
-                FLD16(m, 0x12) = FLD16(m, 0x12) - 0xC8;
+                m->f12 = (u16)m->f12 - 0xC8;
             }
             f->state = 0x27;
-            if ((s16)FLD16(o, 0x84) == -1) {
-                FLD16(o, 0x84) = 1;
-                GetKindRecordHalfword(0x1C, rec[0x1A]);
+            if (o->f84 == -1) {
+                o->f84 = 1;
+                GetKindRecordHalfword(0x1C, rec->b1A);
             }
-            o[0x56] = 1;
+            o->f56 = 1;
         } else {
             f->state = 0x26;
-            if ((s16)FLD16(o, 0x84) == -1) {
-                FLD16(o, 0x84) = 1;
-                GetKindRecordHalfword(0x1B, rec[0x1A]);
+            if (o->f84 == -1) {
+                o->f84 = 1;
+                GetKindRecordHalfword(0x1B, rec->b1A);
             }
-            o[0x56] = 1;
+            o->f56 = 1;
         }
     }
     if ((s7 & 0xFFFF) == 1) {
@@ -257,84 +257,84 @@ u32 EnemyHitState(Fsm *f, u8 *m, u8 *o, u8 *rec, u32 kind_)
  * +0x52) and sets the awareness flags: 0x10 / 0x2 (target close or in the view cone: flag 2 is cleared outside the near zone when
  * the angle is in the front cone), the range class in 0xE0 (none below 0x401, 0x20 within the record range halfword 0x10, 0x40
  * up to 0x3C00, 0x60 beyond) and clears 0x800. */
-void UpdateEnemyTimers(FileSlot *f, u8 *o, u8 *tgt, u8 *pos)
+void UpdateEnemyTimers(FileSlot *f, EnemyObj *o, u8 *tgt, u8 *pos)
 {
-    u8 *rec = (u8 *)FLD32(o, 0x34);
+    EnemyRec *rec = o->data;
     u32 v1;
     s32 d;
     s32 r;
     u32 flags;
     Vec3 tmp;
 
-    if (FLD16(o, 0xB6) != 0) {
-        FLD16(o, 0xB6) = FLD16(o, 0xB6) - 1;
-        if (FLD16(o, 0xB6) == 0) {
+    if (o->fB6 != 0) {
+        o->fB6 = o->fB6 - 1;
+        if (o->fB6 == 0) {
             ClearWalkerNodes((EnemyObj *)o);
         }
     }
-    if (FLD16(o, 0xB8) != 0) {
-        FLD16(o, 0xB8) = FLD16(o, 0xB8) - 1;
+    if (o->fB8 != 0) {
+        o->fB8 = o->fB8 - 1;
     }
-    if (o[0x65] != 0) {
-        o[0x65] = o[0x65] - 1;
+    if (o->f65 != 0) {
+        o->f65 = o->f65 - 1;
     }
-    v1 = FLD16(rec, 0x14);
+    v1 = rec->f14;
     if (v1 == 0x2C) {
         SetEncounterPointer(f);
     } else if (v1 == 0x2A || v1 == 0x30) {
         SetEncounterSlot(f);
     }
-    if (FLD16(o, 0xAC) != 0) {
-        FLD16(o, 0xAC) = FLD16(o, 0xAC) - 1;
+    if (o->fAC != 0) {
+        o->fAC = o->fAC - 1;
     }
-    FLD32(o, 0x4C) = GetGroundDistanceShifted(tgt, pos);
-    if ((s32)FLD32(o, 0x4C) < 0x5000) {
+    o->f4C = GetGroundDistanceShifted(tgt, pos);
+    if (o->f4C < 0x5000) {
         r = GetGroundDistance((const Vec3 *)tgt, (const Vec3 *)pos, &tmp);
-        FLD32(o, 0x4C) = r;
-        FLD16(o, 0x50) = GetAngleToTarget((EnemyObj *)tgt, pos);
-        FLD16(o, 0x52) = GetAngleToTarget((EnemyObj *)pos, tgt);
-        v1 = FLD32(o, 0x58);
-        d = (s32)FLD32(o, 0x4C);
-        FLD32(o, 0x58) = v1 | 0x10;
-        if (d >= 0x800 && (u16)(FLD16(o, 0x50) - 0x3DE) < 0x845) {
-            FLD32(o, 0x58) = FLD32(o, 0x58) & ~2;
+        o->f4C = r;
+        o->f50 = GetAngleToTarget((EnemyObj *)tgt, pos);
+        o->f52 = GetAngleToTarget((EnemyObj *)pos, tgt);
+        v1 = o->f58;
+        d = o->f4C;
+        o->f58 = v1 | 0x10;
+        if (d >= 0x800 && (u16)((u16)o->f50 - 0x3DE) < 0x845) {
+            o->f58 = o->f58 & ~2;
         } else {
-            FLD32(o, 0x58) = v1 | 0x12;
+            o->f58 = v1 | 0x12;
         }
     }
-    d = (s32)FLD32(o, 0x4C);
-    flags = FLD32(o, 0x58);
+    d = o->f4C;
+    flags = o->f58;
     if (d < 0x401) {
         flags = flags & ~0xE0;
-    } else if (!((s32)FLD16(rec, 0x10) < d)) {
+    } else if (!((s32)rec->f10 < d)) {
         flags = (flags & ~0xE0) | 0x20;
     } else if (d < 0x3C01) {
         flags = (flags & ~0xE0) | 0x40;
     } else {
         flags = (flags & ~0xE0) | 0x60;
     }
-    FLD32(o, 0x58) = flags;
-    FLD32(o, 0x58) = FLD32(o, 0x58) & ~0x800;
+    o->f58 = flags;
+    o->f58 = o->f58 & ~0x800;
 }
 
 // 0x800C722C
 /* Probably tests whether the model of an enemy is not ready yet: in game modes 0, 0x10 and 0x11 it returns 1 when the entry of the
  * model list word OverlayLoadArea[halfword 0x2A] has the low nibble 0xF, when the model (record type 0x14) is not loaded, or when the
  * halfwords 0x28 and 0x2A of `m` differ; else 0. Other modes give 0. */
-u32 IsEnemyModelNotReady(void *unused, s16 *m, u8 *rec)
+u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
 {
     u32 c = CurrentLevelNumber[0];
 
     if (c != 0 && !((u32)(c - 0x10) < 2)) {
         return 0;
     }
-    if ((((u32 *)OverlayLoadArea)[m[0x2A / 2]] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[(s16)m->f2A] & 0xF) == 0xF) {
         return 1;
     }
-    if (GetModelEntry(FLD16(rec, 0x14)) == NULL) {
+    if (GetModelEntry(rec->f14) == NULL) {
         return 1;
     }
-    if (m[0x28 / 2] != m[0x2A / 2]) {
+    if ((s16)m->f28 != (s16)m->f2A) {
         return 1;
     }
     return 0;
@@ -342,13 +342,13 @@ u32 IsEnemyModelNotReady(void *unused, s16 *m, u8 *rec)
 
 // 0x800C72C0
 /* In state 0x19 of the slot releases the block of the record `r` (field 0x38 via ResetAndActivateActor) and returns 1; else returns 0. */
-u32 ReleaseEnemyBlock(Fsm *slot, u8 *r)
+u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 {
     if (slot->state == 0x19) {
-        if (FLD32(r, 0x38) != 0) {
-            u8 *blk = (u8 *)FLD32(r, 0x38);
+        if (((u32)r->f38) != 0) {
+            u8 *blk = (u8 *)r->f38;
 
-            FLD32(r, 0x38) = 0;
+            *(u32 *)&r->f38 = 0;
             ResetAndActivateActor((MocapObj *)blk);
         }
         return 1;
@@ -359,13 +359,13 @@ u32 ReleaseEnemyBlock(Fsm *slot, u8 *r)
 // 0x800C7318
 /* In state 0x1A of the slot creates the block of the record `r` (ReleaseFirstActiveActor, byte 0xA = MapCommandCodeToValue of the type halfword 0x14
  * of `rec`) when it does not exist and goes to state 0x1B. Returns 0 when the block cannot be created, else 1. */
-u32 CreateEnemyBlock(Fsm *slot, u8 *r, u8 *rec)
+u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
 {
     if (slot->state == 0x1A) {
-        if (FLD32(r, 0x38) == 0) {
-            FLD32(r, 0x38) = (u32)ReleaseFirstActiveActor();
-            ((u8 *)FLD32(r, 0x38))[0xA] = MapCommandCodeToValue(FLD16(rec, 0x14));
-            if (FLD32(r, 0x38) == 0) {
+        if (((u32)r->f38) == 0) {
+            *(u32 *)&r->f38 = (u32)ReleaseFirstActiveActor();
+            ((MocapObj *)r->f38)->scaleIdx = MapCommandCodeToValue(rec->f14);
+            if (((u32)r->f38) == 0) {
                 return 0;
             }
         }
@@ -378,7 +378,7 @@ u32 CreateEnemyBlock(Fsm *slot, u8 *r, u8 *rec)
 /* Switches an enemy to its alert reaction (state 0x24 / 0x25 by EnemyAlertMode = 1 / 2) when it is calm: needs none of the flags 0x20
  * / 0x80 / 0x280000, a distance of at most 0x300 to the player, both angles (+0x50, +0x52) outside the front cone and `mode`
  * different from 1; remembers byte 0x57 in halfword 0x68 and the old state in halfword 0x66. */
-void TriggerEnemyAlert(Fsm *f, u8 *o, u32 mode)
+void TriggerEnemyAlert(Fsm *f, EnemyObj *o, u32 mode)
 {
     u32 a3 = EnemyAlertMode;
     u32 flags;
@@ -386,7 +386,7 @@ void TriggerEnemyAlert(Fsm *f, u8 *o, u32 mode)
     if (!((a3 - 1) < 2)) {
         return;
     }
-    flags = FLD32(o, 0x58);
+    flags = o->f58;
     if ((flags & 0xB0) >> 5) {
         return;
     }
@@ -396,17 +396,17 @@ void TriggerEnemyAlert(Fsm *f, u8 *o, u32 mode)
     if (flags & 0x280000) {
         return;
     }
-    if (!((s32)FLD32(o, 0x4C) < 0x301)) {
+    if (!(o->f4C < 0x301)) {
         return;
     }
-    if ((u16)(FLD16(o, 0x50) - 0x3DE) < 0x845) {
+    if ((u16)((u16)o->f50 - 0x3DE) < 0x845) {
         return;
     }
-    if ((u16)(FLD16(o, 0x52) - 0x3DE) < 0x845) {
+    if ((u16)(o->f52 - 0x3DE) < 0x845) {
         return;
     }
-    FLD16(o, 0x68) = o[0x57];
-    FLD16(o, 0x66) = f->state;
+    o->f68 = o->f57;
+    o->f66 = f->state;
     if (a3 == 1) {
         f->state = 0x24;
     } else if (a3 == 2) {
@@ -417,17 +417,17 @@ void TriggerEnemyAlert(Fsm *f, u8 *o, u32 mode)
 // 0x800C7480
 /* Ends the "attack ready" flag 0x1000000 of an enemy (when none of the flags 0x20 / 0x80 is set): clears it, sets byte 0x57 to 0x34,
  * byte 0x64 to 0, state 0x1C and calls BreakObjectIntoDebris(o, o, 4). Returns 1 (0 when the flags 0x20 / 0x80 block it). */
-u32 EndEnemyAttackReady(Fsm *f, u8 *o)
+u32 EndEnemyAttackReady(Fsm *f, EnemyObj *o)
 {
-    u32 flags = FLD32(o, 0x58);
+    u32 flags = o->f58;
 
     if (flags & 0x1000000) {
         if ((flags & 0xB0) >> 5) {
             return 0;
         }
-        FLD32(o, 0x58) = flags & 0xFEFFFFFF;
-        o[0x57] = 0x34;
-        o[0x64] = 0;
+        o->f58 = flags & 0xFEFFFFFF;
+        o->f57 = 0x34;
+        o->f64 = 0;
         f->state = 0x1C;
         BreakObjectIntoDebris(o, o, 4);
     }
@@ -438,7 +438,7 @@ u32 EndEnemyAttackReady(Fsm *f, u8 *o)
 /* Marks the cleanup of the boss helper: when `o` is the object BossObject points to (GetBossObject) and the counter BossCounter
  * is 1 it resets the three globals and EnemyCounter to -1 and returns 1; otherwise it stores the counter into halfword 0x1A of `o`
  * when it is positive. Returns 0 in all other cases. */
-u32 CleanupBossHelper(void *unused, u8 *o)
+u32 CleanupBossHelper(void *unused, EnemyObj *o)
 {
     u32 r;
 
@@ -455,7 +455,7 @@ u32 CleanupBossHelper(void *unused, u8 *o)
     }
     GetBossValue();
     if ((s16)r > 0) {
-        FLD16(o, 0x1A) = r;
+        o->f1A = r;
     }
     return 0;
 }

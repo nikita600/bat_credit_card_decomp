@@ -4,17 +4,17 @@
 
 #include "ovl2.h"
 
-u32 FillObjectVertexCache(u8 *o);
-u16 ClearObjectVertexCache(u8 *o);
+u32 FillObjectVertexCache(CapeObj *o);
+u16 ClearObjectVertexCache(CapeObj *o);
 u16 BuildCapeMesh(void *obj);
-void CopyParentPlacement(u8 *o);
-void AttachToParent(u8 *o);
-void DetachFromParent(u8 *o);
-u32 FindNearestCacheVertex(u8 *o, s16 *v);
+void CopyParentPlacement(CapeObj *o);
+void AttachToParent(CapeObj *o);
+void DetachFromParent(CapeObj *o);
+u32 FindNearestCacheVertex(CapeObj *o, s16 *v);
 void PullPointTowards(u16 *dst, s16 *src, u32 dist);
-u32 StepRopeVertex(u8 *o, s16 *v);
-void DragRopeToBodyModel(u8 *o, u8 *player);
-void DragRopeToModelEntry0(u8 *o);
+u32 StepRopeVertex(CapeObj *o, s16 *v);
+void DragRopeToBodyModel(CapeObj *o, Actor *player);
+void DragRopeToModelEntry0(CapeObj *o);
 void UpdateCapeSimulation(void *obj);
 int ClothHelperState(Fsm *s);
 

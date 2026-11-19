@@ -68,7 +68,7 @@ extern u32 CardSwEvent0 FAR_DATA, CardSwEvent1 FAR_DATA, CardSwEvent2 FAR_DATA, 
 void SaveActorKindRecords(u8 *slot);
 void SaveGameProgress(u8 *slot);
 void SaveEventState(u8 *slot);
-void StoreStartPositionToSave(u8 *slot);
+void StoreStartPositionToSave(SaveSlot *slot);
 void SaveSoundVideoSettings(u8 *slot);
 
 /* This overlay. */

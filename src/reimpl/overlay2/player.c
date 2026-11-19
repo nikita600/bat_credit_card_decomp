@@ -1501,7 +1501,7 @@ void SetPlayerStartPoint(Actor *a, StartPos *pos)
     a->z = pos->z;
     a->y = 0xA28;
     a->f12 = pos->rot;
-    CopyParentPlacement(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+    CopyParentPlacement(((Fsm *)a->f50)->obj);
     a->cell = -1;
     LookupActorCell(0, a, D_8008D1A0);
     RegisterActorInCell2(a, a->f42);
@@ -1739,7 +1739,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
             a->f94 = 0;
             if (a->f4C != 0) {
                 StopSourceSound(p, 0x30);
-                *(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) &= ~0x4000;
+                *(u16 *)(((Fsm *)a->f4C)->obj + 0x116) &= ~0x4000;
                 MarkedBitSet[0] &= ~0x20;
             }
         }
@@ -1830,7 +1830,7 @@ void SetupPlayer(void *scene, int mode)
 {
     Actor *a = (Actor *)((MainScene *)scene)->field38;
     u8 *anim = (u8 *)a->f68;
-    void *obj = *(void **)((u8 *)FLDP(a, 0x50) + 0x38);
+    void *obj = ((Fsm *)a->f50)->obj;
     int ch = mode & ~4;
     u8 name[8];
     u8 save1[22];
@@ -2238,7 +2238,7 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
     if ((u16)TryGrabObject(a, b, (void *)c, 0) != 0) {
         return;
     }
-    FireTrigger(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
+    FireTrigger(c, a->f3E, a->b42, b->tile, b->map);
     if (a->f58 & 2) {
         SetAllObjectsDeadHitState();
     } else {
@@ -2312,7 +2312,7 @@ void UsePlayerSpare(Actor *a, const s32 *b)
         MarkedBitSet[0] |= 0x20;
         PlaySoundFlat(0xC);
         PlaySoundAtPosition(b, 0x30);
-        *(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) |= 0x4000;
+        *(u16 *)(((Fsm *)a->f4C)->obj + 0x116) |= 0x4000;
     }
 }
 
@@ -2545,7 +2545,7 @@ void FirePlayerSpecialThunk(Actor *a, Actor *b)
 void RefillCarriedCounter(Actor *a)
 {
     ActorDef *def = a->def;
-    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+    u8 *obj = ((Fsm *)a->f4C)->obj;
 
     if (def->f24 >= 0x3C) {
         if (*(s16 *)(obj + 0xF6) < 0xFA) {
@@ -2561,7 +2561,7 @@ void RefillCarriedCounter(Actor *a)
  * within 0x1A of zero; calls PlayEffectSound3A(b). */
 void PushCarriedForward(Actor *a, const void *b)
 {
-    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+    u8 *obj = ((Fsm *)a->f4C)->obj;
 
     if (((s32)FLD32(obj, 0x124) >> 12) >= 0x9E) {
         if ((u16)(FLD16(obj, 0x11A) + 0x1A) < 0x35) {
@@ -2575,7 +2575,7 @@ void PushCarriedForward(Actor *a, const void *b)
 /* Like PushCarriedForward but pushes backwards (halfword 0x11A = -0x5C). */
 void PushCarriedBackward(Actor *a, const void *b)
 {
-    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+    u8 *obj = ((Fsm *)a->f4C)->obj;
 
     if (((s32)FLD32(obj, 0x124) >> 12) >= 0x9E) {
         if ((u16)(FLD16(obj, 0x11A) + 0x1A) < 0x35) {
@@ -2590,7 +2590,7 @@ void PushCarriedBackward(Actor *a, const void *b)
  * halfword is within 0x1A of zero; with bit 0 of halfword 0x116 the word 0x124 is also divided by 4. */
 void TurnCarriedObject(Actor *a, const void *b)
 {
-    u8 *obj = *(u8 **)((u8 *)a->f4C + 0x38);
+    u8 *obj = ((Fsm *)a->f4C)->obj;
 
     if (((s32)FLD32(obj, 0x124) >> 12) >= 0x9E) {
         if ((u16)(FLD16(obj, 0x11A) + 0x1A) < 0x35) {
@@ -2775,7 +2775,7 @@ void LandingPush(Actor *a, Actor *b, int c)
         cond = ((b->y + 0x200) >> 5) < (int)lim;
     }
     if ((u16)cond) {
-        FireTrigger(c, a->f3E, FLD8(a, 0x42), b->tile, b->map);
+        FireTrigger(c, a->f3E, a->b42, b->tile, b->map);
     }
     b->f1A += 0x16;
     if (b->f1A >= 0x1F) {
@@ -2969,7 +2969,7 @@ void StartPlayerAnim46IfLow(Actor *a)
 /* Clears the byte 0x8B (turn ramp) of the actor. */
 void ClearTurnRamp(Actor *a)
 {
-    FLD8(a, 0x8B) = 0;
+    a->b8B = 0;
 }
 
 // 0x80096048
@@ -2983,15 +2983,15 @@ void TurnRampLeft(Actor *a)
     if ((a->f58 & 0x42) == 0x40) {
         return;
     }
-    v = FLD8(a, 0x8B);
+    v = a->b8B;
     if (v > 0) {
-        FLD8(a, 0x8B) = 0;
-        v = FLD8(a, 0x8B);
+        a->b8B = 0;
+        v = a->b8B;
     }
     if (!(v < -0x13)) {
-        FLD8(a, 0x8B) = v - 1;
+        a->b8B = v - 1;
     }
-    v = FLD8(a, 0x8B);
+    v = a->b8B;
     if (v < -4) {
         a->f3C = (s16)(D_800CFEF0 * v) / 4;
     } else if (v == 0) {
@@ -3013,15 +3013,15 @@ void TurnRampRight(Actor *a)
     if ((a->f58 & 0x42) == 0x40) {
         return;
     }
-    v = FLD8(a, 0x8B);
+    v = a->b8B;
     if (v < 0) {
-        FLD8(a, 0x8B) = 0;
-        v = FLD8(a, 0x8B);
+        a->b8B = 0;
+        v = a->b8B;
     }
     if (v < 0x14) {
-        FLD8(a, 0x8B) = v + 1;
+        a->b8B = v + 1;
     }
-    v = FLD8(a, 0x8B);
+    v = a->b8B;
     if (v < 5) {
         if (v == 0) {
             a->f3C = 0;
@@ -3040,7 +3040,7 @@ void TurnRampRight(Actor *a)
 void SetPlayerH54Positive(Actor *a)
 {
     a->f54 = 0x64;
-    if (a->f4C != 0 && (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800)) {
+    if (a->f4C != 0 && (*(u16 *)(((Fsm *)a->f4C)->obj + 0x116) & 0x800)) {
         a->f54 = -0x64;
     }
 }
@@ -3050,7 +3050,7 @@ void SetPlayerH54Positive(Actor *a)
 void SetPlayerH54Negative(Actor *a)
 {
     a->f54 = -0x64;
-    if (a->f4C != 0 && (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800)) {
+    if (a->f4C != 0 && (*(u16 *)(((Fsm *)a->f4C)->obj + 0x116) & 0x800)) {
         a->f54 = 0x64;
     }
 }
@@ -3078,7 +3078,7 @@ void SetPlayerH54H56FromStick(Actor *a)
         int h = (-(100 * s)) / 100;
 
         a->f54 = h;
-        if (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800) {
+        if (*(u16 *)(((Fsm *)a->f4C)->obj + 0x116) & 0x800) {
             a->f54 = -h;
         }
     }
@@ -3564,7 +3564,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         }
         a->f8E = a->f1A;
     }
-    FireTriggerPair((FileSlot *)slot, a->y == floor ? a->f3E : (a->f3E | 0x800), (u8)(mv + FLD8(a, 0x42)), tile, a->tile, a->map);
+    FireTriggerPair((FileSlot *)slot, a->y == floor ? a->f3E : (a->f3E | 0x800), (u8)(mv + a->b42), tile, a->tile, a->map);
 }
 
 // 0x80097724
@@ -3681,7 +3681,7 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
     DECAY16(a->f18, SpeedDecay);
     DECAY16(a->f1C, SpeedDecay);
     DECAY16(a->f1A, SpeedDecay);
-    FireTriggerPair((FileSlot *)slot, a->f3E | 0x800, FLD8(a, 0x42), tile, a->tile, a->map);
+    FireTriggerPair((FileSlot *)slot, a->f3E | 0x800, a->b42, tile, a->tile, a->map);
 }
 
 // 0x80097EC8
@@ -3740,7 +3740,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     b->f1A = 0;
     b->f1C = 0;
     if ((EffectModeBits[0] & 3) == 0) {
-        DetachFromParent(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+        DetachFromParent(((Fsm *)a->f50)->obj);
     }
     CreateMuzzleFlash(fp, 0);
     SetHudBlendValue(FLD16(obj, 0xF6));
@@ -3827,7 +3827,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     StopSourceSound((const s32 *)b, 0x30);
     ExchangeSoundOption(0);
     if ((EffectModeBits[0] & 3) == 0) {
-        AttachToParent(*(void **)((u8 *)FLDP(a, 0x50) + 0x38));
+        AttachToParent(((Fsm *)a->f50)->obj);
     }
     InitPadPorts(a->def->f10);
 }
@@ -3850,7 +3850,7 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
     if (a->f4C == 0) {
         return;
     }
-    obj = *(u8 **)((u8 *)a->f4C + 0x38);
+    obj = ((Fsm *)a->f4C)->obj;
     h = FLD16(obj, 0x38);
     ang = h > 0x800 ? 0x1000 - h : h;
     if ((s32)FLD32(obj, 0x124) <= 0xBFFF) {
@@ -4032,7 +4032,7 @@ void StartIdleAnimation(Actor *a, Actor *b)
 int PlayerSlotState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    u8 *obj5 = *(u8 **)((u8 *)FLDP(a, 0x50) + 0x38);
+    u8 *obj5 = *(u8 **)((u8 *)((void *)a->f50) + 0x38);
     int flag4 = a->def->b26 == 0xFE;
     int d = GetMessageTargetHeight(a->tile, a->x, a->z);
 
@@ -4157,7 +4157,7 @@ void StartPlayerDeathSequence(void)
 int PlayerMainState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    u8 *owner = (u8 *)FLDP(a, 0x50);
+    u8 *owner = (u8 *)((void *)a->f50);
     u8 *obj5;
     u32 s4;
     int hidden;
@@ -4251,7 +4251,7 @@ int PlayerMainState(FileSlot *slot)
         }
         if ((u16)a->f90 != 0) {
             a->f90 = (u16)a->f90 - 1;
-            if ((s8)FLD8(a, 0x8B) == 0) {
+            if ((s8)a->b8B == 0) {
                 u8 *o = FindSpecialModelObject();
 
                 if (o != 0) {
@@ -5082,7 +5082,7 @@ void PlayerGrabAction(Actor *a)
     if (!(a->f58 & 4)) {
         TryGrabObject(a, a, CurrentScene[0], 1);
     }
-    FLD32(*(u8 **)((u8 *)a->f4C + 0x38), 0x124) = D_80069E82 << 12;
+    FLD32(((Fsm *)a->f4C)->obj, 0x124) = D_80069E82 << 12;
     CurrentScene[0]->progress = 0x1B;
 }
 

@@ -60,7 +60,7 @@ void DrawSkyScenery(void)
 
         if ((lv == 0 || (u32)(lv - 0x10) < 2) && (s16)s1 == 0 && s4) {
             shade = 0x50;
-            s0 = (u8 *)FLD32(FLD32(FLD32(FLD32(CurrentScene[0], 0x38), 0x2C), 0x228), 0x2C) + 0x800;
+            s0 = (u8 *)FLD32(FLD32(FLD32(CurrentScene[0]->field38, 0x2C), 0x228), 0x2C) + 0x800;
         } else {
             s0 = tex + ((s8)D_800D1060[(s16)s1 * 2] << 4);
             shade = (GetRandomNumber() & 0x3D) | 0x40;

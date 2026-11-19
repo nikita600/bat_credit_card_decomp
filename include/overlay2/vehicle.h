@@ -5,7 +5,7 @@
 #include "ovl2.h"
 
 int PlatformState(FileSlot *slot);
-void LiftPlatformUnderActor(void *p, Actor *a);
+void LiftPlatformUnderActor(Actor *p, Actor *a);
 FileSlot *CreateLift(MapObj *L, int idx);
 int HandleAddPlatformCounterEvent(const u8 *rec, void *obj);
 int HandleSubPlatformCounterEvent(const u8 *rec, void *obj);
@@ -20,7 +20,7 @@ int MoveValueTowards(int a, int b, int step);
 int MoveValueDownTowards(int a, int b, int step);
 void UpdatePlayerRelativeInfo(Actor *a);
 int PickRandomResultByRow(int row);
-s16 GetObjectRecordHalfword(u8 *obj);
+s16 GetObjectRecordHalfword(Vehicle *obj);
 void ClearSavedStartPosition(void);
 void PlacePlayerForLevel(u32 level);
 int PlayerObjectSlotState(Fsm *slot);
@@ -29,15 +29,15 @@ void ForwardRotatingPartEffect(u8 *who, u8 *obj, int kind, int unused, int arg5)
 int GetTableRowAddress(int i, int base);
 s16 GetDirectionBaseAngle(int idx);
 int GetTurnStep(int d);
-u32 TurnObjectYaw(int kind, s32 *obj);
-void StoreGridCellCodes(int a, int b, u8 *obj, int t1, int t2, int unused);
+u32 TurnObjectYaw(int kind, Vehicle *obj);
+void StoreGridCellCodes(int a, int b, Vehicle *obj, int t1, int t2, int unused);
 u8 GetLevelVariantByte(void);
-void ComputeCellNumbers(int a, int b, u8 *obj, u8 *pos, int w);
-void SetObjectDirectionState(int kind, int unused, u8 *obj, u8 *src, int w);
+void ComputeCellNumbers(int a, int b, Vehicle *obj, Vehicle *pos, int w);
+void SetObjectDirectionState(int kind, int unused, Vehicle *obj, Vehicle *src, int w);
 void DetachCarriedObject(Fsm *s);
 int TestObjectCollisions(Fsm *slot, int stop);
 int FindFarVisibleObject(void);
-FileSlot *CreateNewVehicle(int kind, void *P, int mode, int x, int z, int yaw);
+FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw);
 u32 TestHalvedDistance(const Vec3 *p, const Vec3 *pos, s32 *o1, s32 *o2, int *lim);
 void VehicleCollisionResponse(FileSlot *slot, FileSlot *b);
 int TestCellDirectionBit(int cell, int dir);

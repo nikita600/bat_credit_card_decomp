@@ -315,7 +315,7 @@ void NotifyPlayerOfSlotTarget(Fsm *slot, u32 flag)
     }
     a2 = FLD16(o, 0xE4) == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)FLD32(FLD32(CurrentScene[0], 0x38), 0x4C);
+        FileSlot *q = (FileSlot *)FLD32(CurrentScene[0]->field38, 0x4C);
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);
@@ -397,7 +397,7 @@ u32 CreateHelperObject(Actor *a)
  * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
 {
-    u8 *s0 = (u8 *)FLD32(CurrentScene[0], 0x38);
+    u8 *s0 = (u8 *)CurrentScene[0]->field38;
     u8 *m;
     int cond;
 

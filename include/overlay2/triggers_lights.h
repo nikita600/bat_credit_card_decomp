@@ -4,15 +4,15 @@
 
 #include "ovl2.h"
 
-u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *a4, u8 *piece);
-u32 FireTrigger(u32 unused, u32 mask, u32 lvl, u8 *a3, u8 *piece);
+u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const TileRec *a4, MapObj *piece);
+u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece);
 int ScriptSetTriggerRepeat(const u8 *cmd, Fsm *f);
-void SwitchOnMapLight(u32 idx, u8 *piece);
-void SwitchOffMapLight(u32 idx, u8 *piece);
+void SwitchOnMapLight(u32 idx, MapObj *piece);
+void SwitchOffMapLight(u32 idx, MapObj *piece);
 int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f);
 int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f);
 int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f);
-void StepLightRecords(u8 *rec, u8 *out, int n);
+void StepLightRecords(MapLight *rec, u8 *out, int n);
 void UpdateMapLights(void);
 void UpdateMapLights(void);
 void UpdateGlobalLights(void);

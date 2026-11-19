@@ -11,11 +11,7 @@ extern u8 DefaultSpriteColour[];          /* default colour of DrawTexturedSprit
 
 extern u32 CardHwEvent0, CardHwEvent1, CardHwEvent2, CardHwEvent3, CardSwEvent0, CardSwEvent1, CardSwEvent2, CardSwEvent3;
 
-/* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
-#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
 
-/* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
-#define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)
 
 #define FT4_RGB(p, c)      do {         (p)->r = (c)[0]; (p)->g = (c)[1]; (p)->b = (c)[2];     } while (0)
 

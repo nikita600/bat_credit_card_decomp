@@ -5,13 +5,13 @@
 #include "game.h"
 
 FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index);
-int HandleAddEnergyMessage(const u8 *msg, void *holder);
-int HandleSubEnergyMessage(const u8 *msg, void *holder);
-int HandleSetEnergyMessage(const u8 *msg, void *holder);
-int HandleQueryRecordMessage(const u8 *msg, void *holder);
-int HandleCopyPositionMessage(const u8 *msg, void *holder);
-int HandleRecordConditionMessage(const u8 *msg, void *holder);
-int HandleHitActorMessage(const u8 *msg, void *holder);
-int HandleRollActorMessage(const u8 *msg, void *holder);
+int HandleAddEnergyMessage(const u8 *msg, Fsm *holder);
+int HandleSubEnergyMessage(const u8 *msg, Fsm *holder);
+int HandleSetEnergyMessage(const u8 *msg, Fsm *holder);
+int HandleQueryRecordMessage(const u8 *msg, Fsm *holder);
+int HandleCopyPositionMessage(const u8 *msg, Fsm *holder);
+int HandleRecordConditionMessage(const u8 *msg, Fsm *holder);
+int HandleHitActorMessage(const u8 *msg, Fsm *holder);
+int HandleRollActorMessage(const u8 *msg, Fsm *holder);
 
 #endif

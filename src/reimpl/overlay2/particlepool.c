@@ -443,7 +443,7 @@ u32 ParticleEmitterState(Fsm *f)
 
     if (st == 0x19) {
         if (FLD16(e, 2) & 0x100) {
-            DrawFlareAtWorldPos(s4, 0x2000);
+            DrawFlareAtWorldPos((const s32 *)s4, 0x2000);
         }
         if (FLD32(s0, 0x58) == 0) {
             return 2;
@@ -459,7 +459,7 @@ u32 ParticleEmitterState(Fsm *f)
             PlayEffectSoundAt((const s32 *)s0, FLD16(e, 0x12));
         }
         if (FLD16(e, 2) & 0x100) {
-            DrawFlareAtWorldPos(s4, 0x2000);
+            DrawFlareAtWorldPos((const s32 *)s4, 0x2000);
         }
         v = (s32)FLD32(s0, 0x3C) - 1;
         FLD32(s0, 0x3C) = v;
