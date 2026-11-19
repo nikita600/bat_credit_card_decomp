@@ -328,7 +328,7 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     if (rec->w20 == 0) {
         shadow = GetPlayerWord() != 0;
     }
-    if (shape == NULL || shape->f02 == 0xFFFF) {
+    if (shape == NULL || shape->animId == 0xFFFF) {
         return;
     }
     dx = who->x - RenderCameraPosition[0];
@@ -411,9 +411,9 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     pos[1] = p[1] - RenderCameraPositionY[0];
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
-    ang[0] = -(u16)shape->f38 & 0xFFF;
-    ang[1] = shape->f3A;
-    ang[2] = (u16)shape->f3C;
+    ang[0] = -(u16)shape->pitch & 0xFFF;
+    ang[1] = shape->yaw;
+    ang[2] = (u16)shape->roll;
     if (view[2] > 0) {
         BuildRotationMatrix(&who->rotX, m1);
         BuildRotationMatrix(ang, m2);

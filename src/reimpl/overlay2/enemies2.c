@@ -25,41 +25,41 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     u32 v;
     s32 t;
 
-    o->f58 = 0;
-    o->f65 = 0;
-    o->f58 = o->f58 | 1;
+    o->stateFlags = 0;
+    o->timerC = 0;
+    o->stateFlags = o->stateFlags | 1;
     p->rotY = 0;
-    o->f4A = 0x80;
-    o->f42 = 0;
-    o->f54 = 0xFF;
-    o->f55 = 0xFF;
-    o->f57 = 0;
-    o->fAC = 0;
-    o->f60 = 0;
-    o->f56 = 0;
+    o->turnSpeed = 0x80;
+    o->kind = 0;
+    o->prevNode = 0xFF;
+    o->node = 0xFF;
+    o->action = 0;
+    o->alert = 0;
+    o->pathCell = 0;
+    o->counter = 0;
     MarkEnemyInRound2(arg0, o);
-    o->fB6 = 0;
-    o->fB8 = 0;
-    o->f58 = o->f58 | 0x100;
+    o->timerA = 0;
+    o->timerB = 0;
+    o->stateFlags = o->stateFlags | 0x100;
     rec = o->data;
     if (CurrentLevelNumber[0] == 0x12) {
-        SharedBossHitPoints = rec->f18;
-        t = GlobalByteTable[0x83] * rec->f18;
-        SharedBossHitPoints = rec->f18 - t / 4;
-        if ((s16)SharedBossHitPoints > (s32)(rec->f18 << 1)) {
+        SharedBossHitPoints = rec->hp;
+        t = GlobalByteTable[0x83] * rec->hp;
+        SharedBossHitPoints = rec->hp - t / 4;
+        if ((s16)SharedBossHitPoints > (s32)(rec->hp << 1)) {
             SharedBossHitPoints = 0;
         }
-        o->f58 = o->f58 | 0x2000000;
+        o->stateFlags = o->stateFlags | 0x2000000;
     }
-    if (rec->f14 == 0x2D) {
-        o->f58 = o->f58 | 0x4000000;
+    if (rec->effect == 0x2D) {
+        o->stateFlags = o->stateFlags | 0x4000000;
     }
-    o->f5C = FLD16((u8 *)o->data, 0x18);
-    if (rec->f16 & 0x40) {
+    o->maxHp = FLD16((u8 *)o->data, 0x18);
+    if (rec->flags & 0x40) {
         o->fB2 = 0x800;
         o->fAE = 0;
         o->fB0 = 0;
-        o->f58 = o->f58 | 0x40000;
+        o->stateFlags = o->stateFlags | 0x40000;
     } else {
         o->fAE = 0;
         o->fB0 = 0;
@@ -67,36 +67,36 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
         p->y = 0x800;
         GetMessageVerticalOffset((const u8 *)p->tile, (u32)p->x, (u32)p->z);
     }
-    if (rec->f14 == 0x35) {
-        o->f84 = 0xFD;
-        o->f58 = o->f58 | 0x1000000;
+    if (rec->effect == 0x35) {
+        o->curAnim = 0xFD;
+        o->stateFlags = o->stateFlags | 0x1000000;
     } else {
-        o->f84 = -1;
-        o->f58 = o->f58 & 0xFEFFFFFF;
+        o->curAnim = -1;
+        o->stateFlags = o->stateFlags & 0xFEFFFFFF;
     }
-    o->f58 = o->f58 & 0xFFFFEFFF;
-    v = rec->f1A;
+    o->stateFlags = o->stateFlags & 0xFFFFEFFF;
+    v = rec->type;
     if (v >= 0x1A) {
         u32 c = CurrentLevelNumber[0];
 
         if (c == 0 || (u32)(c - 0x10) < 2) {
-            rec->f1A = v - 0x1A;
+            rec->type = v - 0x1A;
         }
     }
     o->f88 = 0;
     o->f8C = 0;
     rec->f12 = 0x400;
     rec->f10 = 0x2800;
-    o->f7C = 0;
-    o->f7E = 0;
-    o->f80 = 0;
-    o->f58 = o->f58 & 0xFFBFFFFF;
-    if (rec->f14 == 0x29) {
-        o->f58 = o->f58 | 0x800000;
+    o->knockX = 0;
+    o->knockY = 0;
+    o->knockZ = 0;
+    o->stateFlags = o->stateFlags & 0xFFBFFFFF;
+    if (rec->effect == 0x29) {
+        o->stateFlags = o->stateFlags | 0x800000;
     } else {
-        o->f58 = o->f58 & 0xFF7FFFFF;
+        o->stateFlags = o->stateFlags & 0xFF7FFFFF;
     }
-    o->f5E = GetKindRecordHalfword(4, rec->b1A);
+    o->anim = GetKindRecordHalfword(4, rec->b1A);
 }
 
 // 0x800C6AA4
@@ -142,83 +142,83 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     s4 = FLD16(f, 0xC + ((tmp - 1) & 0xFFFF) * 4);
     f->sp = tmp - 2;
     s6 = FLD16(f, 0xC + ((tmp - 2) & 0xFFFF) * 4);
-    a1v = scene->f02;
+    a1v = scene->animId;
     s7 = 0;
     if (a1v == 0xE5 || a1v == 0xE0) {
         s7 = 1;
     }
     kind = kind_ & 0xFF;
-    if (o->f58 & 0x2000) {
-        s4 = rec->f18;
+    if (o->stateFlags & 0x2000) {
+        s4 = rec->hp;
     }
     if ((u16)s4 != 0) {
         if ((u16)IsBossType(o) == 0) {
-            o->fAC = o->fAC + 0x3C;
-            if (o->fAC >= 0xC9) {
-                o->fAC = 0x190;
+            o->alert = o->alert + 0x3C;
+            if (o->alert >= 0xC9) {
+                o->alert = 0x190;
             }
         }
     }
-    if (o->f56 >= 2) {
+    if (o->counter >= 2) {
         f->state = 0x1C;
         return 0;
     }
-    v = rec->f18;
+    v = rec->hp;
     if (v != 0x3E8) {
-        flags = o->f58;
+        flags = o->stateFlags;
         if ((flags & 0x12000000) == 0x12000000) {
             vv = (s16)SharedBossHitPoints;
             if ((s32)(s4 & 0xFFFF) < vv) {
                 SharedBossHitPoints = vv - s4;
             } else {
-                o->f58 = flags & 0xFDFFFFFF;
+                o->stateFlags = flags & 0xFDFFFFFF;
                 SharedBossHitPoints = 0;
-                InitRingEntries(ENEMY_LEVEL_REC(rec->f1A));
+                InitRingEntries(ENEMY_LEVEL_REC(rec->type));
             }
         } else if ((s4 & 0xFFFF) < (v & 0xFFFF)) {
-            rec->f18 = v - s4;
+            rec->hp = v - s4;
         } else if ((u16)IsEnemyRecordMarkNot27((FileSlot *)f) == 0) {
-            rec->f18 = 1;
+            rec->hp = 1;
             if ((u16)IsOtherObjectFlagged((FileSlot *)f) == 0 && GetBossObject() == NULL) {
-                o->f58 = o->f58 | 0x10000;
+                o->stateFlags = o->stateFlags | 0x10000;
                 ClampEnemyCounter();
             }
         } else {
-            rec->f18 = 0;
+            rec->hp = 0;
         }
     }
-    o->f58 = o->f58 & 0xEFFFFFFF;
-    v = rec->f18;
+    o->stateFlags = o->stateFlags & 0xEFFFFFFF;
+    v = rec->hp;
     StartScreenFlash(1, 0xA, 0x40, 0x80, 0, v < 0x80 ? (0x80 - v) & 0xFF : 0, 0, 0);
-    if (!(o->f58 & 0x40000) && (kind_ & 0xFF) != 2) {
-        m->pushX = (u16)o->f7C;
-        m->pushY = o->f7E;
-        m->pushZ = (u16)o->f80;
+    if (!(o->stateFlags & 0x40000) && (kind_ & 0xFF) != 2) {
+        m->pushX = (u16)o->knockX;
+        m->pushY = o->knockY;
+        m->pushZ = (u16)o->knockZ;
     } else {
         m->pushX = 0;
         m->pushY = 0;
         m->pushZ = 0;
     }
-    o->f7C = 0;
-    o->f7E = 0;
-    o->f80 = 0;
+    o->knockX = 0;
+    o->knockY = 0;
+    o->knockZ = 0;
     SetNearClipDistance((u32)f);
     SetHudRightPicture(FLD32((u8 *)EnemyHudPictureTable, rec->b08 * 12));
-    if (o->f84 == 0xEE) {
+    if (o->curAnim == 0xEE) {
         kind = 0;
     }
-    if (rec->f18 == 0) {
-        o->f56 = 2;
+    if (rec->hp == 0) {
+        o->counter = 2;
         f->state = 0x1B;
     } else if ((kind & 0xFF) == 2) {
-        o->f56 = 0;
+        o->counter = 0;
         f->state = s6;
-    } else if (o->f58 & 0x100000) {
-        o->f56 = 0;
-        o->f58 = o->f58 & 0xFFEFFFFF;
+    } else if (o->stateFlags & 0x100000) {
+        o->counter = 0;
+        o->stateFlags = o->stateFlags & 0xFFEFFFFF;
         f->state = 0x1C;
     } else {
-        s32 half = (s16)o->f5C;
+        s32 half = (s16)o->maxHp;
 
         half = half / 2;
         if ((s32)(s4 & 0xFFFF) < half && (kind & 0xFF) != 1) {
@@ -230,18 +230,18 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
                 m->rotY = (u16)m->rotY - 0xC8;
             }
             f->state = 0x27;
-            if (o->f84 == -1) {
-                o->f84 = 1;
+            if (o->curAnim == -1) {
+                o->curAnim = 1;
                 GetKindRecordHalfword(0x1C, rec->b1A);
             }
-            o->f56 = 1;
+            o->counter = 1;
         } else {
             f->state = 0x26;
-            if (o->f84 == -1) {
-                o->f84 = 1;
+            if (o->curAnim == -1) {
+                o->curAnim = 1;
                 GetKindRecordHalfword(0x1B, rec->b1A);
             }
-            o->f56 = 1;
+            o->counter = 1;
         }
     }
     if ((s7 & 0xFFFF) == 1) {
@@ -266,44 +266,44 @@ void UpdateEnemyTimers(FileSlot *f, EnemyObj *o, u8 *tgt, u8 *pos)
     u32 flags;
     Vec3 tmp;
 
-    if (o->fB6 != 0) {
-        o->fB6 = o->fB6 - 1;
-        if (o->fB6 == 0) {
+    if (o->timerA != 0) {
+        o->timerA = o->timerA - 1;
+        if (o->timerA == 0) {
             ClearWalkerNodes((EnemyObj *)o);
         }
     }
-    if (o->fB8 != 0) {
-        o->fB8 = o->fB8 - 1;
+    if (o->timerB != 0) {
+        o->timerB = o->timerB - 1;
     }
-    if (o->f65 != 0) {
-        o->f65 = o->f65 - 1;
+    if (o->timerC != 0) {
+        o->timerC = o->timerC - 1;
     }
-    v1 = rec->f14;
+    v1 = rec->effect;
     if (v1 == 0x2C) {
         SetEncounterPointer(f);
     } else if (v1 == 0x2A || v1 == 0x30) {
         SetEncounterSlot(f);
     }
-    if (o->fAC != 0) {
-        o->fAC = o->fAC - 1;
+    if (o->alert != 0) {
+        o->alert = o->alert - 1;
     }
-    o->f4C = GetGroundDistanceShifted(tgt, pos);
-    if (o->f4C < 0x5000) {
+    o->dist = GetGroundDistanceShifted(tgt, pos);
+    if (o->dist < 0x5000) {
         r = GetGroundDistance((const Vec3 *)tgt, (const Vec3 *)pos, &tmp);
-        o->f4C = r;
-        o->f50 = GetAngleToTarget((EnemyObj *)tgt, pos);
-        o->f52 = GetAngleToTarget((EnemyObj *)pos, tgt);
-        v1 = o->f58;
-        d = o->f4C;
-        o->f58 = v1 | 0x10;
-        if (d >= 0x800 && (u16)((u16)o->f50 - 0x3DE) < 0x845) {
-            o->f58 = o->f58 & ~2;
+        o->dist = r;
+        o->goalAngle = GetAngleToTarget((EnemyObj *)tgt, pos);
+        o->targetAngle = GetAngleToTarget((EnemyObj *)pos, tgt);
+        v1 = o->stateFlags;
+        d = o->dist;
+        o->stateFlags = v1 | 0x10;
+        if (d >= 0x800 && (u16)((u16)o->goalAngle - 0x3DE) < 0x845) {
+            o->stateFlags = o->stateFlags & ~2;
         } else {
-            o->f58 = v1 | 0x12;
+            o->stateFlags = v1 | 0x12;
         }
     }
-    d = o->f4C;
-    flags = o->f58;
+    d = o->dist;
+    flags = o->stateFlags;
     if (d < 0x401) {
         flags = flags & ~0xE0;
     } else if (!((s32)rec->f10 < d)) {
@@ -313,8 +313,8 @@ void UpdateEnemyTimers(FileSlot *f, EnemyObj *o, u8 *tgt, u8 *pos)
     } else {
         flags = (flags & ~0xE0) | 0x60;
     }
-    o->f58 = flags;
-    o->f58 = o->f58 & ~0x800;
+    o->stateFlags = flags;
+    o->stateFlags = o->stateFlags & ~0x800;
 }
 
 // 0x800C722C
@@ -328,13 +328,13 @@ u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
     if (c != 0 && !((u32)(c - 0x10) < 2)) {
         return 0;
     }
-    if ((((u32 *)OverlayLoadArea)[(s16)m->f2A] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[(s16)m->prevCell] & 0xF) == 0xF) {
         return 1;
     }
-    if (GetModelEntry(rec->f14) == NULL) {
+    if (GetModelEntry(rec->effect) == NULL) {
         return 1;
     }
-    if ((s16)m->f28 != (s16)m->f2A) {
+    if ((s16)m->cell != (s16)m->prevCell) {
         return 1;
     }
     return 0;
@@ -364,7 +364,7 @@ u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
     if (slot->state == 0x1A) {
         if (((u32)r->f38) == 0) {
             *(u32 *)&r->f38 = (u32)ReleaseFirstActiveActor();
-            ((MocapObj *)r->f38)->scaleIdx = MapCommandCodeToValue(rec->f14);
+            ((MocapObj *)r->f38)->scaleIdx = MapCommandCodeToValue(rec->effect);
             if (((u32)r->f38) == 0) {
                 return 0;
             }
@@ -386,7 +386,7 @@ void TriggerEnemyAlert(Fsm *f, EnemyObj *o, u32 mode)
     if (!((a3 - 1) < 2)) {
         return;
     }
-    flags = o->f58;
+    flags = o->stateFlags;
     if ((flags & 0xB0) >> 5) {
         return;
     }
@@ -396,17 +396,17 @@ void TriggerEnemyAlert(Fsm *f, EnemyObj *o, u32 mode)
     if (flags & 0x280000) {
         return;
     }
-    if (!(o->f4C < 0x301)) {
+    if (!(o->dist < 0x301)) {
         return;
     }
-    if ((u16)((u16)o->f50 - 0x3DE) < 0x845) {
+    if ((u16)((u16)o->goalAngle - 0x3DE) < 0x845) {
         return;
     }
-    if ((u16)(o->f52 - 0x3DE) < 0x845) {
+    if ((u16)(o->targetAngle - 0x3DE) < 0x845) {
         return;
     }
-    o->f68 = o->f57;
-    o->f66 = f->state;
+    o->savedAction = o->action;
+    o->savedState = f->state;
     if (a3 == 1) {
         f->state = 0x24;
     } else if (a3 == 2) {
@@ -419,14 +419,14 @@ void TriggerEnemyAlert(Fsm *f, EnemyObj *o, u32 mode)
  * byte 0x64 to 0, state 0x1C and calls BreakObjectIntoDebris(o, o, 4). Returns 1 (0 when the flags 0x20 / 0x80 block it). */
 u32 EndEnemyAttackReady(Fsm *f, EnemyObj *o)
 {
-    u32 flags = o->f58;
+    u32 flags = o->stateFlags;
 
     if (flags & 0x1000000) {
         if ((flags & 0xB0) >> 5) {
             return 0;
         }
-        o->f58 = flags & 0xFEFFFFFF;
-        o->f57 = 0x34;
+        o->stateFlags = flags & 0xFEFFFFFF;
+        o->action = 0x34;
         o->f64 = 0;
         f->state = 0x1C;
         BreakObjectIntoDebris(o, o, 4);
@@ -455,7 +455,7 @@ u32 CleanupBossHelper(void *unused, EnemyObj *o)
     }
     GetBossValue();
     if ((s16)r > 0) {
-        o->f1A = r;
+        o->velY = r;
     }
     return 0;
 }

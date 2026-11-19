@@ -403,6 +403,6 @@ void UpdateObjectLoopSound(SoundObj *obj)
     } else {
         SoundChan *chan = &SoundChannels[obj->slot];
 
-        SetVoicePitch(chan->handle, (GetSoundEntryPitch((u16)obj->slot) & 0xFFFF) + (obj->f124 >> 12) - 0xC8);
+        SetVoicePitch(chan->handle, (GetSoundEntryPitch((u16)obj->slot) & 0xFFFF) + (obj->pitchOffset >> 12) - 0xC8);
     }
 }

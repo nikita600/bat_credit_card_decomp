@@ -1081,9 +1081,9 @@ void DrawCameraModeLine(void)
     char buf[0x50];
     char buf2[0x50];
 
-    mode = c->f88;
+    mode = c->override;
     if (mode == 0) {
-        mode = c->f86;
+        mode = c->mode;
     }
     switch ((s16)mode) {
     case 0x00: name = CamNameNone; break;
@@ -1111,8 +1111,8 @@ void DrawCameraModeLine(void)
     case 0x4B: name = CamNameLook; break;
     case 0x54: name = CamNameNode; break;
     default:
-        if ((s16)mode < 0x40 && c->f38 != 0) {
-            u8 fl = c->f38->flags;
+        if ((s16)mode < 0x40 && c->view != 0) {
+            u8 fl = c->view->flags;
             const char *a2 = (fl & 0x80) ? CamFreeText : CamFixedText;
             const char *a3 = (fl & 0x40) ? CamJumpToText : CamMoveToText;
             const char *a4 = (fl & 0x20) ? CamClueSuffix : CamUnknownText;
@@ -1132,7 +1132,7 @@ void DrawCameraModeLine(void)
 /* Sets the field 0x82 of the first camera block (CameraObjects[0]) to 10. */
 void SetCameraField82(void)
 {
-    ((CameraBlock *)CameraObjects[0])->f82 = 10;
+    ((CameraBlock *)CameraObjects[0])->waveStep = 10;
 }
 
 // 0x800A71F8
@@ -1142,33 +1142,33 @@ void ResetCameraBlock(void *req, FileSlot *slot)
 {
     CameraBlock *c = (CameraBlock *)req;
 
-    c->f44 = 0;
-    c->f48 = 0;
-    c->f4C = 0;
-    c->f68 = 0;
-    c->f6A = 0;
-    c->f6C = 0;
+    c->goalX = 0;
+    c->goalY = 0;
+    c->goalZ = 0;
+    c->aimX = 0;
+    c->aimY = 0;
+    c->aimZ = 0;
     c->x = 0;
     c->y = 0;
     c->z = 0;
-    c->f18 = 0;
-    c->f1A = 0;
-    c->f1C = 0;
-    c->f54 = 0;
-    c->f58 = 0;
-    c->f5C = 0;
-    c->f7A = 0;
-    c->f7C = 0;
-    c->f7E = 0;
-    c->f82 = 0;
-    c->f80 = 0;
-    c->f60 &= ~2;
+    c->velX = 0;
+    c->velY = 0;
+    c->velZ = 0;
+    c->savedX = 0;
+    c->savedY = 0;
+    c->savedZ = 0;
+    c->shakeX = 0;
+    c->shakeY = 0;
+    c->shakeZ = 0;
+    c->waveStep = 0;
+    c->rollWave = 0;
+    c->flags &= ~2;
     slot->flags = (u8)slot->flags | 0x600;
-    c->f28 = -1;
-    c->f2A = -1;
-    c->f2C = 0;
-    c->f30 = 0;
-    c->f86 = 0x40;
-    c->f88 = 0;
-    c->f34 = 0;
+    c->cell = -1;
+    c->prevCell = -1;
+    c->map = 0;
+    c->tile = 0;
+    c->mode = 0x40;
+    c->override = 0;
+    c->target = 0;
 }

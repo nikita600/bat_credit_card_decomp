@@ -127,7 +127,7 @@ typedef struct SoundObj {        /* what StartObjectLoopSound / UpdateObjectLoop
     u8 unk48[0xCE];
     u16 flags;                   /* 0x116: bit 6 = special sound set */
     u8 unk118[0x0C];
-    s32 f124;                    /* 0x124: pitch offset in 1/4096 */
+    s32 pitchOffset;                    /* 0x124: pitch offset in 1/4096 */
 } SoundObj;
 
 typedef struct SceneInfo {

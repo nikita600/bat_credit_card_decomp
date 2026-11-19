@@ -372,9 +372,9 @@ void StartRandomXaAmbience(void)
     int idx, r;
 
     if (kind == 0 || kind == 0x10) {
-        if (level->f4C == 0 && MapUpdateQueue[0]->field0C == 0 && XaSectorCurrent == -1 &&
+        if (level->paused == 0 && MapUpdateQueue[0]->field0C == 0 && XaSectorCurrent == -1 &&
             (GetRandomNumber() & 0x3F) == 0) {
-            idx = (u8)MapCellTypeToByte(level->f28);
+            idx = (u8)MapCellTypeToByte(level->cell);
             SetCdVolume(0);
             XaVolumeTarget = 0;
             XaVolumeCurrent = 0;

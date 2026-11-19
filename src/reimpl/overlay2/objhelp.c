@@ -126,9 +126,9 @@ void UpdateObjectDifficultyFlag(void)
     o = (Vehicle *)s->obj;
     if ((r == 2 && AreaVariant[0] != 2) || (r != 2 && r == 1) || (u8)GetObjectVisibility(o) == 6 || (u8)GetObjectVisibility(o) == 2 ||
         (u8)GetObjectVisibility(o) == 8) {
-        o->f116 |= 1;
+        o->flags |= 1;
     } else {
-        o->f116 &= 0xFFFE;
+        o->flags &= 0xFFFE;
     }
 }
 
@@ -240,43 +240,43 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     s1->state = 0x1D;
     k = o->bDD;
     v1 = ObjectKindStartTable[k * 16] << 9;
-    o->fD8 = 0;
+    o->bumped = 0;
     o->b104 = 0;
-    o->f116 &= 0xFFF9;
+    o->flags &= 0xFFF9;
     o->b105 = 1;
     t = (v1 / 20) << 12;
-    o->fE8 = t;
-    o->f124 = t;
+    o->maxSpeed = t;
+    o->speed = t;
     o->x = pos[0];
     o->y = pos[1];
-    o->f10 = 0;
-    o->f12 = 0;
-    o->f14 = 0;
-    o->f18 = 0;
-    o->f1A = 0;
-    o->f1C = 0;
-    o->f20 = 0;
-    o->f22 = 0;
-    o->f24 = 0;
-    o->f22 = -8;
-    o->f12 = aux[0];
+    o->rotX = 0;
+    o->rotY = 0;
+    o->rotZ = 0;
+    o->velX = 0;
+    o->velY = 0;
+    o->velZ = 0;
+    o->pushX = 0;
+    o->pushY = 0;
+    o->pushZ = 0;
+    o->pushY = -8;
+    o->rotY = aux[0];
     o->z = pos[2];
     r = AngleToDirectionNumber(aux[0]);
     o->b109 = r;
     o->b10A = r;
-    o->f38 = 0;
-    o->f3A = 0;
-    o->f3C = 0;
-    o->f11A = 0;
+    o->pitch = 0;
+    o->yaw = 0;
+    o->roll = 0;
+    o->steer = 0;
     o->f11E = 0;
-    o->f11C = o->f12;
-    o->f118 = o->f12;
+    o->f11C = o->rotY;
+    o->bodyYaw = o->rotY;
     o->b108 = o->b109;
     LookupActorCell(NULL, (Actor *)o, SendBatCarToPlayerName);
     RegisterActorInCell2((Actor *)o, 0xB);
     ComputeVehicleSidePoints(o, o);
     TestObjectCollisions(s1, 0);
-    o->y = GetMessageVerticalOffset(o->f30, o->x, o->z);
+    o->y = GetMessageVerticalOffset(o->tile, o->x, o->z);
 }
 
 // 0x800B36EC
@@ -313,9 +313,9 @@ void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
     if ((u16)flag != 1 && (u8)GetObjectVisibility(o) != 1) {
         return;
     }
-    a2 = o->fE4 == 0x26 ? 5 : 3;
+    a2 = o->model == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)((Actor *)CurrentScene[0]->field38)->f4C;
+        FileSlot *q = (FileSlot *)((Actor *)CurrentScene[0]->field38)->attacker;
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);
@@ -370,22 +370,22 @@ u32 CreateHelperObject(Actor *a)
         o->x = a->x;
         o->y = a->y;
         o->z = a->z;
-        o->f10 = a->rotX;
-        o->f12 = a->rotY;
+        o->rotX = a->rotX;
+        o->rotY = a->rotY;
         v = (u16)a->rotZ;
-        o->f20 = 0;
-        o->f22 = 0;
-        o->f24 = 0;
-        o->f18 = 0;
-        o->f1A = 0;
-        o->f1C = 0;
-        o->f14 = v;
-        o->f28 = a->cell;
-        o->f2C = a->map;
+        o->pushX = 0;
+        o->pushY = 0;
+        o->pushZ = 0;
+        o->velX = 0;
+        o->velY = 0;
+        o->velZ = 0;
+        o->rotZ = v;
+        o->cell = a->cell;
+        o->map = a->map;
         v = (u32)a->tile;
         o->parent = a;
         o->attached = 0;
-        o->f30 = (const u8 *)v;
+        o->tile = (const u8 *)v;
         InsertSlotAtFront(GameSlotQueue, s1);
     }
     return (u32)s1;

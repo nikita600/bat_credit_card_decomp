@@ -172,7 +172,7 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
             while (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && s0->state != 0x19) {
                     en = (const EnemyObj *)s0->obj;
-                    if (!(fp && (en->data->f16 & 0x81))) {
+                    if (!(fp && (en->data->flags & 0x81))) {
                         d = ApproxDistance2D(en->x - vo->x, en->z - vo->z);
                         if (!(radius < d)) {
                             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -330,7 +330,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
                 s1 = a1->bound[1];
                 a0 = (Actor *)pr;
                 if (kind & 0x40000000) {
-                    if (pr->f18 > 0 || pr->f1C > 0 || pr->f1A > 0) {
+                    if (pr->velX > 0 || pr->velZ > 0 || pr->velY > 0) {
                         a0 = NULL;
                     }
                 }
@@ -360,9 +360,9 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             case 0x500:
                 en = (EnemyObj *)node->obj;
                 a0 = (Actor *)en;
-                a1 = (ModelEntry *)en->f3C;
-                s7 = (en->f58 >> 18) & 1;
-                if (en->f58 & 0x20000) {
+                a1 = (ModelEntry *)en->model;
+                s7 = (en->stateFlags >> 18) & 1;
+                if (en->stateFlags & 0x20000) {
                     a0 = NULL;
                 } else if (en->f38 != NULL) {
                     s3 = (kind >> 4) & 0xF;
@@ -442,7 +442,7 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
                     if (d < best) {
                         bestn = node;
                         best = d;
-                        if (s1->f11B8 & bit) {
+                        if (s1->eventBits & bit) {
                             *outHit = 1;
                         } else {
                             *outHit = 0;
@@ -486,7 +486,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
         for (s5 = 0; s5 < 6; s5++) {
             u32 bit = 1u << s5;
 
-            if (rec->f11B8 & bit) {
+            if (rec->eventBits & bit) {
                 if (pass == 0) {
                     s1 = &rec->pt[s5];
                 } else {
@@ -522,7 +522,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         s4 = (EnemyObj *)s3->obj;
                         if (hit == 1) {
                             dmg = 0;
-                            s4->f58 = s4->f58 | 0x100000;
+                            s4->stateFlags = s4->stateFlags | 0x100000;
                             PlaySoundFromSource(s4, 0xC);
                         } else {
                             PlaySoundFromSource(s4, (GetRandomNumber() & 1) ? 9 : 8);
@@ -534,9 +534,9 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         a1 = 0xB;
                     } else if ((o->def->f30 & 0x80) && s5 == 1) {
                         a1 = 0x4F;
-                    } else if (s4->data->f16 & 0x80) {
+                    } else if (s4->data->flags & 0x80) {
                         a1 = 0x54;
-                    } else if (s4->data->f16 & 0x1) {
+                    } else if (s4->data->flags & 0x1) {
                         a1 = 0x18;
                     } else {
                         a1 = 0x53;
@@ -547,7 +547,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         CreateEffectEmitter(s1, 0x4E);
                     }
                     ApplyHit(s3, slot, dmg & 0xFFFF, HitReactionTable[idx]);
-                    rec->f11B8 = rec->f11B8 & ~bit;
+                    rec->eventBits = rec->eventBits & ~bit;
                     return s3;
                 }
             }
@@ -580,7 +580,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
 
     for (i = 0; i < 6;) {
         bit = 1u << i;
-        if (s4->f11B8 & bit) {
+        if (s4->eventBits & bit) {
             s3 = &s4->pt[i];
             s2 = FindObjectByBodyCapsules(s3, (void *)GameSlotQueue[0], 0x100, &idx, NULL, &hit);
             if (s2 != NULL) {
@@ -601,7 +601,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
                 if (!(s0->stateFlags & 0x400000)) {
                     ApplyHit(s2, src, dmg & 0xFFFF, HitReactionTable[idx]);
                 }
-                s4->f11B8 = s4->f11B8 & ~bit;
+                s4->eventBits = s4->eventBits & ~bit;
                 return s2;
             }
         }
@@ -624,7 +624,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
 
     for (i = 0; i < 6; i++) {
         bit = 1u << i;
-        if (o->f11B8 & bit) {
+        if (o->eventBits & bit) {
             s0 = FindObjectByBodyCapsules(&o->pt[i], ObjectQueue, 0x500, &idx, NULL, &hit);
             if (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s0) == 1) {
@@ -632,7 +632,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
                 }
                 PlayRandomSoundOfThree(wpn);
                 ApplyHit(s0, src, 0, HitReactionTable[idx]);
-                o->f11B8 = o->f11B8 & ~bit;
+                o->eventBits = o->eventBits & ~bit;
                 return s0;
             }
         }

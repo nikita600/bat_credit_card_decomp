@@ -45,12 +45,12 @@ void DrawGadgetCarousel(HudPane *pane)
     SpinAngle1 = (SpinAngle1 + 0x14) & 0xFFF;
     SpinAngle0 = (SpinAngle0 + 0xA) & 0xFFF;
     SpinAngle2 = (SpinAngle2 + 3) & 0xFFF;
-    if (pane->f20 != 0) {
-        step = 0x1000 / pane->f20;
+    if (pane->repeatDelay != 0) {
+        step = 0x1000 / pane->repeatDelay;
     } else {
         step = 0x1000;
     }
-    s4 = (((s16)step * (s16)pane->f22) / 256) & 0xFFF;
+    s4 = (((s16)step * (s16)pane->scrollPos) / 256) & 0xFFF;
     s3 = pane->selw >> 8;
     s2 = pane->items + s3;
     BuildRotationMatrix(&SpinAngle0, &m);
@@ -137,7 +137,7 @@ void DrawSelectedEntryText(int a, int b, HudItem *it)
     if (it->flags & 4) {
         s16 v = it->f16;
 
-        it->f18++;
+        it->frame++;
         sprintf(buf, MenuItemValueFormat, TextStrings[it->text], ValueLabelText, v);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
@@ -153,7 +153,7 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
 
     empty[0] = 0;
     if (it->flags & 4) {
-        it->f18++;
+        it->frame++;
         if (it->flags & 2) {
             arg = OptionalValueText;
         } else {
@@ -203,7 +203,7 @@ HudItem *FindMenuEntry(HudMenu *m, u16 mask, s16 key)
 
     if (n != 0) {
         for (i = 0; i < n; i++, it++) {
-            if ((mask & it->flags) == mask && it->f14 == key) {
+            if ((mask & it->flags) == mask && it->key == key) {
                 return it;
             }
         }
@@ -229,7 +229,7 @@ HudItem *FindHudItem(u16 mask, s16 key)
 void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
 {
     if (it != 0) {
-        s16 k = it->f14;
+        s16 k = it->key;
         u32 bit;
 
         it->f16 = tbl[k];
@@ -253,7 +253,7 @@ void RefreshHudItemLists(void)
     u32 sel = 1 << p->b27;
 
     do {
-        SetHudItemValue(FindHudItem(0x4000, i), p->f28, sel, p->cnt38);
+        SetHudItemValue(FindHudItem(0x4000, i), p->flagsA, sel, p->cnt38);
         i++;
     } while (i < 0x16);
     if (p->f24 == 0) {
@@ -263,7 +263,7 @@ void RefreshHudItemLists(void)
     }
     i = 0;
     do {
-        SetHudItemValue(FindHudItem(0x2000, i), p->f2C, sel, p->cnt4E);
+        SetHudItemValue(FindHudItem(0x2000, i), p->flagsB, sel, p->cnt4E);
         i++;
     } while (i < 0x10);
 }
@@ -274,7 +274,7 @@ void ResetPaneSelection(HudPane *a)
 {
     SelectFirstListEntry(a);
     PaneScrollStep = 0;
-    a->f22 = 0;
+    a->scrollPos = 0;
 }
 
 // 0x8009EE50
@@ -352,12 +352,12 @@ void DrawGadgetSelectionScreen(void)
  * LevelState is set, AdvanceGameClock(0x3C) is called until ClockMinutes changes, then PlayEffectSound14. */
 void StepPaneKeyRepeat(void *a0, HudPane *pane)
 {
-    if (pane->f20 > 0) {
-        pane->f20--;
+    if (pane->repeatDelay > 0) {
+        pane->repeatDelay--;
     } else {
         u8 old;
 
-        pane->f20 = 0xF;
+        pane->repeatDelay = 0xF;
         old = ClockMinutes;
         if ((LevelState & 0x10) == 0) {
             do {
@@ -372,7 +372,7 @@ void StepPaneKeyRepeat(void *a0, HudPane *pane)
 /* Clears the repeat delay of the pane. */
 void ClearPaneKeyRepeat(void *a0, HudPane *pane)
 {
-    pane->f20 = 0;
+    pane->repeatDelay = 0;
 }
 
 // 0x8009F3D4
@@ -382,21 +382,21 @@ void ClearPaneKeyRepeat(void *a0, HudPane *pane)
 void UpdatePane(HudPane *pane)
 {
     GetTextureOffset(6);
-    pane->f1A += PaneScrollStepY;
-    pane->f1C += PaneScrollStep;
+    pane->scrollSumY += PaneScrollStepY;
+    pane->scrollSumX += PaneScrollStep;
     if (PaneScrollStep != 0) {
         HudItem *it = pane->items + (pane->selw >> 8);
 
-        pane->f22 += PaneScrollStep;
-        if ((u16)(pane->f22 + 0xFF) >= 0x1FF) {
-            pane->f22 = 0;
+        pane->scrollPos += PaneScrollStep;
+        if ((u16)(pane->scrollPos + 0xFF) >= 0x1FF) {
+            pane->scrollPos = 0;
             if (PaneScrollStep < 0) {
                 SelectNextListEntry(it, pane);
             } else {
                 SelectPreviousListEntry(it, pane);
             }
             PaneScrollStep = 0;
-            pane->items[pane->selw >> 8].f18 = 0;
+            pane->items[pane->selw >> 8].frame = 0;
         }
     }
     CurrentOrderingTable += 0x28;
@@ -427,14 +427,14 @@ void UpdatePaneWithText0(void)
 /* Asks GetCursorStep for a scroll step towards the previous item from the pane's position and stores it in PaneScrollStep. */
 void ScrollPanePrevious(void *a0, HudPane *pane)
 {
-    PaneScrollStep = GetCursorStep(-1, pane->f22);
+    PaneScrollStep = GetCursorStep(-1, pane->scrollPos);
 }
 
 // 0x8009F5E4
 /* Same towards the next item. */
 void ScrollPaneNext(void *a0, HudPane *pane)
 {
-    PaneScrollStep = GetCursorStep(1, pane->f22);
+    PaneScrollStep = GetCursorStep(1, pane->scrollPos);
 }
 
 // 0x8009F610
@@ -459,7 +459,7 @@ void SelectGadgetItem(HudItem *it)
         k++;
     } while (k < 2);
     it->flags |= 2;
-    inv->b27 = it->f14;
+    inv->b27 = it->key;
 }
 
 // 0x8009F6A8
@@ -470,9 +470,9 @@ void ToggleGadgetSelection(HudItem *it)
 
     ToggleMenuFlag();
     if (inv->f24 == 0) {
-        inv->f34 ^= 1 << it->f14;
+        inv->f34 ^= 1 << it->key;
     } else {
-        inv->f30 ^= 1 << it->f14;
+        inv->f30 ^= 1 << it->key;
     }
 }
 
@@ -919,7 +919,7 @@ void ActivateSoundSubMenu(HudItem *it)
  * one; then the common line at y = 0x98 and the item text 8 or 9 (the item key f14 decides) at y = 0xA2. */
 void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
 {
-    if (pane->f20 == 0) {
+    if (pane->repeatDelay == 0) {
         DrawCentredText(0x5A, GadgetMsgA);
         DrawCentredText(0x78, GadgetMsgLine1);
         DrawCentredText(0x82, GadgetMsgLine2);
@@ -927,7 +927,7 @@ void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
         DrawCentredText(0x5A, GadgetMsgB);
     }
     DrawCentredText(0x98, GadgetMsgFooter);
-    DrawCentredText(0xA2, TextStrings[it->f14 == 0 ? 9 : 8]);
+    DrawCentredText(0xA2, TextStrings[it->key == 0 ? 9 : 8]);
 }
 
 // 0x800A08CC
@@ -944,11 +944,11 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
     int i;
     int c;
 
-    if (it->f14 == 0) {
+    if (it->key == 0) {
         SetCurrentMenu(MainPauseMenu);
         return;
     }
-    if (pane->f20 == 1) {
+    if (pane->repeatDelay == 1) {
         PopMenu(0, 0);
         SetCurrentMenu(0);
         GameStateFlags[0] |= 2;
@@ -961,19 +961,19 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
         return;
     }
     GameState = 10;
-    if (pane->f20 != 0) {
+    if (pane->repeatDelay != 0) {
         ChangeSpawnKindWithFade(0x1A);
         return;
     }
     GameFlags &= ~0xA70;
     if (obj->stateFlags & 4) {
-        FileSlot *p = (FileSlot *)obj->f4C;
+        FileSlot *p = (FileSlot *)obj->attacker;
         Vehicle *q = (Vehicle *)p->obj;
 
-        q->f124 = 0;
-        q->f20 = 0;
-        q->f22 = 0;
-        q->f24 = 0;
+        q->speed = 0;
+        q->pushX = 0;
+        q->pushY = 0;
+        q->pushZ = 0;
         TestDropCarriedObject(obj, obj, scene);
     }
     GameStateFlags[0] |= 0x1000;

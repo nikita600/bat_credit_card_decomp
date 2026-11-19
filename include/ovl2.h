@@ -24,21 +24,21 @@ typedef struct PickupEnt {
 
 /* Request / result blocks of MoveActorSimpleNonRotNonCollide (0x24 and 0x18 bytes). */
 typedef struct MoveReq {
-    s32 f00, f04;
-    s32 f08;                     /* 0x200 */
+    s32 f00, y;
+    s32 step;                     /* 0x200 */
     s32 f0C;                     /* ONE * 16 */
-    s16 f10, f12, f14;
+    s16 f10, kind, f14;
     u16 pad16;
     s32 f18;
-    void *f1C;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
-    const u8 *f20;               /* 0x20: block record the mover itself stands on */
+    void *owner;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
+    const u8 *tile;               /* 0x20: block record the mover itself stands on */
 } MoveReq;
 typedef struct MoveOut {
     u16 h0;
     u16 pad2;
-    const TileRec *f04;          /* 0x04: block record that stopped the move */
-    void *f08;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
-    s32 f0C, f10, f14;           /* 0x0C: new position */
+    const TileRec *tile;          /* 0x04: block record that stopped the move */
+    void *obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
+    s32 x, y, z;           /* 0x0C: new position */
 } MoveOut;
 
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
@@ -47,21 +47,21 @@ typedef struct EnemyRec {
         void *f00;       /* 0x00 */
         struct FileSlot *slot;   /* the state machine of the spawned enemy, NULL = not spawned */
     };
-    u16 f04;          /* 0x04 */
-    u16 f06;          /* 0x06 */
+    u16 offX;          /* 0x04 */
+    u16 offZ;          /* 0x06 */
     u8 b08;           /* 0x08 */
     u8 f09;           /* 0x09 */
     u8 f0A;           /* 0x0A */
     u8 f0B;           /* 0x0B */
     u8 f0C;                      /* 0x0C */
-    u8 f0D;           /* 0x0D */
+    u8 kind;           /* 0x0D */
     u8 pad0E[2];
     u16 f10;          /* 0x10 */
     u16 f12;          /* 0x12 */
-    u16 f14;                     /* 0x14 */
-    u16 f16;          /* 0x16 */
-    u16 f18;                     /* 0x18 */
-    union { u16 f1A; u8 b1A; };  /* 0x1A */
+    u16 effect;                     /* 0x14 */
+    u16 flags;          /* 0x16 */
+    u16 hp;                     /* 0x18 */
+    union { u16 type; u8 b1A; };  /* 0x1A */
     u16 f1C;          /* 0x1C */
     u16 f1E;                     /* 0x1E */
     u8 b20;                      /* 0x20: health percentage (0 = 100) */
@@ -73,70 +73,70 @@ typedef struct EnemyRec {
 typedef struct EnemyObj {
     s32 x, y, z;                 /* 0x00: position, as Actor */
     u8 pad0C[4];
-    u16 f10;          /* 0x10 */
-    u16 f12;          /* 0x12 */
-    u16 f14;          /* 0x14 */
+    u16 rotX;          /* 0x10 */
+    u16 rotY;          /* 0x12 */
+    u16 rotZ;          /* 0x14 */
     u8 pad16[2];
-    u16 f18;          /* 0x18 */
-    u16 f1A;          /* 0x1A */
-    u16 f1C;          /* 0x1C */
+    u16 velX;          /* 0x18 */
+    u16 velY;          /* 0x1A */
+    u16 velZ;          /* 0x1C */
     u8 pad1E[2];
-    u16 f20;          /* 0x20 */
-    u16 f22;          /* 0x22 */
-    u16 f24;          /* 0x24 */
+    u16 pushX;          /* 0x20 */
+    u16 pushY;          /* 0x22 */
+    u16 pushZ;          /* 0x24 */
     u8 pad26[2];
-    u16 f28;          /* 0x28 */
-    u16 f2A;          /* 0x2A */
-    void * f2C;       /* 0x2C */
-    u32 f30;          /* 0x30 */
+    u16 cell;          /* 0x28 */
+    u16 prevCell;          /* 0x2A */
+    void * map;       /* 0x2C */
+    u32 tile;          /* 0x30 */
     EnemyRec *data;             /* 0x34: kind record */
     union {
         void *f38;       /* 0x38 */
         struct MocapObj *mocap;   /* the enemy's mocap block (the same pointer) */
     };
-    void * f3C;       /* 0x3C */
+    void * model;       /* 0x3C */
     u8 pad40[2];
-    u16 f42;          /* 0x42 */
+    u16 kind;          /* 0x42 */
     u8 pad44[6];
-    s16 f4A;          /* 0x4A */
-    s32 f4C;          /* 0x4C */
-    s16 f50;          /* 0x50 */
-    u16 f52;          /* 0x52 */
-    u8 f54;           /* 0x54 */
-    u8 f55;           /* 0x55 */
-    u8 f56;           /* 0x56 */
-    u8 f57;           /* 0x57 */
-    u32 f58;          /* 0x58 */
-    u16 f5C;          /* 0x5C */
-    s16 f5E;          /* 0x5E */
-    s16 f60;          /* 0x60 */
-    u16 f62;          /* 0x62 */
+    s16 turnSpeed;          /* 0x4A */
+    s32 dist;          /* 0x4C */
+    s16 goalAngle;          /* 0x50 */
+    u16 targetAngle;          /* 0x52 */
+    u8 prevNode;           /* 0x54 */
+    u8 node;           /* 0x55 */
+    u8 counter;           /* 0x56 */
+    u8 action;           /* 0x57 */
+    u32 stateFlags;          /* 0x58 */
+    u16 maxHp;          /* 0x5C */
+    s16 anim;          /* 0x5E */
+    s16 pathCell;          /* 0x60 */
+    u16 bossSavedState;          /* 0x62 */
     u8 f64;           /* 0x64 */
-    u8 f65;           /* 0x65 */
-    u16 f66;          /* 0x66 */
-    u16 f68;          /* 0x68 */
+    u8 timerC;           /* 0x65 */
+    u16 savedState;          /* 0x66 */
+    u16 savedAction;          /* 0x68 */
     u8 pad6A[2];
-    u32 f6C;          /* 0x6C */
-    u32 f70;          /* 0x70 */
-    u32 f74;          /* 0x74 */
+    u32 fromX;          /* 0x6C */
+    u32 fromY;          /* 0x70 */
+    u32 fromZ;          /* 0x74 */
     u8 pad78[4];
-    s16 f7C;          /* 0x7C */
-    u16 f7E;          /* 0x7E */
-    s16 f80;          /* 0x80 */
+    s16 knockX;          /* 0x7C */
+    u16 knockY;          /* 0x7E */
+    s16 knockZ;          /* 0x80 */
     u8 pad82[2];
-    s16 f84;          /* 0x84 */
+    s16 curAnim;          /* 0x84 */
     u16 f86;          /* 0x86 */
     u32 f88;          /* 0x88 */
     u32 f8C;          /* 0x8C */
     union { u16 f90; MoveOut move; };   /* 0x90: result of MoveEnemyActor */
     u8 padA8[4];
-    u16 fAC;          /* 0xAC */
+    u16 alert;          /* 0xAC */
     u16 fAE;          /* 0xAE */
     u16 fB0;          /* 0xB0 */
     u16 fB2;          /* 0xB2 */
     u8 padB4[2];
-    u16 fB6;          /* 0xB6 */
-    u16 fB8;          /* 0xB8 */
+    u16 timerA;          /* 0xB6 */
+    u16 timerB;          /* 0xB8 */
     u8 padBA[6];
 } EnemyObj;
 
@@ -144,9 +144,9 @@ typedef struct EnemyObj {
 typedef struct PropObj {
     s32 x, y, z;                 /* 0x00 */
     u8 pad0C[4];
-    s16 f10, f12, f14;           /* 0x10 */
+    s16 rotX, rotY, rotZ;           /* 0x10 */
     u16 pad16;
-    s16 f18, f1A, f1C;           /* 0x18: speeds, all 0 while it stands still */
+    s16 velX, velY, velZ;           /* 0x18: speeds, all 0 while it stands still */
     u8 pad1E[0x16];
     struct ModelEntry *model;    /* 0x34 */
 } PropObj;
@@ -287,7 +287,7 @@ typedef struct ComboRec {
     u8 type;                     /* 0x00: 1 = animation, 2 = pair from ComboStepTables */
     u8 minB88;                   /* 0x01: minimum value of Actor.b88 */
     u16 id;                      /* 0x02: animation number / table number */
-    u16 f4A;                     /* 0x04: value handed to Actor.f4A */
+    u16 turnSpeed;                     /* 0x04: value handed to Actor.turnSpeed */
     u8 len;                      /* 0x06: number of keys / steps */
     u8 pad07;
     const u8 *keys;              /* 0x08: the key list of the move */
@@ -335,7 +335,7 @@ void SaveEventState(u8 *dst);
 /* ---- text_800C0530: info screen (cursor, hint text) and the path node graph ---- */
 /* A hint record (54 bytes, table HintRecords): a text index and two sprite entries. */
 typedef struct HintRec {
-    u16 f00;                     /* 0x00: text index into TextStrings, 0 = none */
+    u16 text;                     /* 0x00: text index into TextStrings, 0 = none */
     u8 pad02[0x16 - 0x02];
     struct HintEnt {
         u16 id;                  /* 0x16: sprite id, 0 = none */
@@ -363,7 +363,7 @@ typedef struct Ovl5Vtbl {
     Ovl5Fn00 run;                /* 0x00 */
     Ovl5Fn04 clear;              /* 0x04 */
     Ovl5Fn08 f08;                /* 0x08 */
-    Ovl5Fn0C f0C;                /* 0x0C: returns the cell table handed to DrawOverviewMap */
+    Ovl5Fn0C getCells;                /* 0x0C: returns the cell table handed to DrawOverviewMap */
     Ovl5Fn10 f10;                /* 0x10 */
 } Ovl5Vtbl;
 extern Ovl5Vtbl *Overlay5FunctionTable FAR_DATA;
@@ -398,7 +398,7 @@ typedef struct PathNode {
 } PathNode;
 typedef struct PathGraph {
     u8 pad00[2];
-    s16 cell;             /* 0x02: index of the map cell of the graph (MapObj.f02) */
+    s16 cell;             /* 0x02: index of the map cell of the graph (MapObj.cell) */
     u8 pad04[0x210 - 4];
     u16 count;                   /* 0x210: number of nodes */
     u8 pad212[0x244 - 0x212];
@@ -447,27 +447,27 @@ typedef struct MapRefObj { u8 pad00[0x10]; MapObj *map; } MapRefObj;
 typedef struct CameraBlock {
     s32 x, y, z;                 /* 0x00 */
     u8 pad0C[4];
-    u16 f10, f12, f14;           /* 0x10: rotation */
+    u16 rotX, rotY, rotZ;           /* 0x10: rotation */
     u16 pad16;
-    s16 f18, f1A, f1C;           /* 0x18 */
+    s16 velX, velY, velZ;           /* 0x18 */
     u8 pad1E[0x28 - 0x1E];
-    s16 f28, f2A;                /* 0x28: -1 at reset */
-    s32 f2C, f30, f34;           /* 0x2C */
-    const CameraView *f38;       /* 0x38: the view in use (NULL = none) */
-    u16 f3C, f3E, f40;           /* 0x3C: second rotation */
+    s16 cell, prevCell;                /* 0x28: -1 at reset */
+    s32 map, tile, target;           /* 0x2C */
+    const CameraView *view;       /* 0x38: the view in use (NULL = none) */
+    u16 rot2X, rot2Y, rot2Z;           /* 0x3C: second rotation */
     u16 pad42;
-    s32 f44, f48, f4C;           /* 0x44 */
+    s32 goalX, goalY, goalZ;           /* 0x44 */
     u8 pad50[4];
-    s32 f54, f58, f5C;           /* 0x54 */
-    u32 f60;                     /* 0x60: flag bits */
-    u32 f64;                     /* 0x64 */
-    s16 f68, f6A, f6C;           /* 0x68 */
-    s16 f6E, f70, f72;           /* 0x6E: rotation speed */
+    s32 savedX, savedY, savedZ;           /* 0x54 */
+    u32 flags;                     /* 0x60: flag bits */
+    u32 targetDist;                     /* 0x64 */
+    s16 aimX, aimY, aimZ;           /* 0x68 */
+    s16 rotSpeedX, rotSpeedY, rotSpeedZ;           /* 0x6E: rotation speed */
     u8 pad74[6];
-    s16 f7A, f7C, f7E;           /* 0x7A */
-    s16 f80, f82;                /* 0x80 */
-    u16 f84;                     /* 0x84: 0x100 at reset */
-    u16 f86, f88;                /* 0x86: current mode (0x40 at reset), 0x88: override (0 = none) */
+    s16 shakeX, shakeY, shakeZ;           /* 0x7A */
+    s16 rollWave, waveStep;                /* 0x80 */
+    u16 savedMode;                     /* 0x84: 0x100 at reset */
+    u16 mode, override;                /* 0x86: current mode (0x40 at reset), 0x88: override (0 = none) */
 } CameraBlock;
 
 typedef void (*PauseDrawFn)(u32 a, s32 b);
@@ -569,15 +569,15 @@ typedef struct PlatEnt {
 typedef struct PlatObj {
     s32 x, y, z;                 /* 0x00 */
     u8 pad0C[4];
-    s16 f10, f12, f14;           /* 0x10 */
+    s16 rotX, rotY, rotZ;           /* 0x10 */
     u16 pad16;
     s16 f18;                     /* 0x18 */
     s16 speed;                   /* 0x1A: vertical speed */
     s16 f1C;                     /* 0x1C */
     u16 pad1E;
-    s16 f20, f22, f24;           /* 0x20 */
+    s16 pushX, pushY, pushZ;           /* 0x20 */
     u16 pad26;
-    s16 f28, f2A;                /* 0x28 */
+    s16 cell, prevCell;                /* 0x28 */
     MapObj *map;                 /* 0x2C: the map object the platform belongs to */
     u8 pad30[4];
     PlatEnt *ent;                /* 0x34 */
@@ -589,13 +589,13 @@ typedef struct PlatObj {
 
 /* Record of VehicleKindRecords (32 bytes, one per vehicle / passer-by kind): copied into the vehicle block at spawn. */
 typedef struct VehKind {
-    s32 w00, w04;                /* 0x00: the two values for Vehicle.fF8 / fFC (lateral speed limits) */
-    u16 f08, f0A;                /* 0x08: friction factors (Vehicle.f100 / f102) */
-    u16 f0C;                     /* 0x0C */
-    u16 model;                   /* 0x0E: model number (also Vehicle.fE4) */
+    s32 w00, w04;                /* 0x00: the two values for Vehicle.sideLimitA / fFC (lateral speed limits) */
+    u16 frictionA, frictionB;                /* 0x08: friction factors (Vehicle.frictionA / f102) */
+    u16 maxSteer;                     /* 0x0C */
+    u16 model;                   /* 0x0E: model number (also Vehicle.model) */
     u16 f10;                     /* 0x10 */
-    s16 f12;                     /* 0x12: speed */
-    u16 f14, f16, f18, f1A, f1C; /* 0x14 */
+    s16 speed;                     /* 0x12: speed */
+    u16 f14, fwdLimit, backLimit, weight, hp; /* 0x14 */
     u8 pad1E[2];
 } VehKind;
 
@@ -716,12 +716,12 @@ extern s32 LedgeFallThreshold FAR_DATA;
 /* effect particle (0x2C bytes) of the player slide / landing dust */
 typedef struct Particle {
     union { struct { s16 x, y, z; u16 f06; }; s16 vx[4]; };   /* 0x00: offset from the owner; quad particles: x of the 4 corners */
-    union { struct { u16 f08, f0A, f0C, f0E; }; s16 vy[4]; }; /* 0x08: angles (sprites) / y of the 4 corners (quads) */
-    union { struct { s16 f10, f12; u16 f14, f16; }; s16 vz[4]; }; /* 0x10: sizes (sprites) / z of the 4 corners (quads) */
+    union { struct { u16 angX, angY, angZ, f0E; }; s16 vy[4]; }; /* 0x08: angles (sprites) / y of the 4 corners (quads) */
+    union { struct { s16 w, h; u16 f14, f16; }; s16 vz[4]; }; /* 0x10: sizes (sprites) / z of the 4 corners (quads) */
     u8 r, g, b, pad1B;           /* 0x18 */
-    s16 f1C, f1E, f20;           /* 0x1C */
-    u16 f22;                     /* 0x22 */
-    u32 f24;                     /* 0x24 */
+    s16 velX, velY, velZ;           /* 0x1C */
+    u16 phase;                     /* 0x22 */
+    u32 next;                     /* 0x24 */
     u8 b28, b29;                 /* 0x28 */
     u16 flags;                   /* 0x2A: bit 2 = started */
 } Particle;
@@ -770,7 +770,7 @@ void ChangeSpawnKindWithFade(int type);
 /* ---- ovl2_enemies: enemies (list of scene objects, sorting, per kind tables) ---- */
 extern char EnemySourceName[] FAR_DATA;       /* source file name of the enemy code (assert strings) */
 extern u8 *EnemyRecordTable FAR_DATA;          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
-/* One record of EnemyRecordTable (210 bytes), picked by EnemyRec.f1A. */
+/* One record of EnemyRecordTable (210 bytes), picked by EnemyRec.type. */
 typedef struct RingEntry {       /* 4 bytes, set up by InitRingEntry */
     u8 b0, b1, b2, b3;
 } RingEntry;
@@ -869,9 +869,9 @@ typedef struct HudItem {
     u16 text;                    /* 0x02: index into the text table TextStrings */
     u16 f04;                     /* 0x04: bits 4..5 = kind */
     u8 pad06[0xE];
-    s16 f14;                     /* 0x14: key / bit index */
+    s16 key;                     /* 0x14: key / bit index */
     s16 f16;                     /* 0x16 */
-    u16 f18;                     /* 0x18: frame counter */
+    u16 frame;                     /* 0x18: frame counter */
     u8 pad1A[2];
 } HudItem;
 typedef struct HudMenu {
@@ -897,10 +897,10 @@ typedef struct HudPane {
     u16 count;                   /* 0x08 */
     u16 selw;                    /* 0x0A: selected item << 8 */
     u8 pad0C[0xE];
-    u16 f1A, f1C;                /* 0x1A, 0x1C: running sums of the scroll steps */
+    u16 scrollSumY, scrollSumX;                /* 0x1A, 0x1C: running sums of the scroll steps */
     u8 pad1E[2];
-    s16 f20;                     /* 0x20: repeat delay */
-    u16 f22;                     /* 0x22: scroll position */
+    s16 repeatDelay;                     /* 0x20: repeat delay */
+    u16 scrollPos;                     /* 0x22: scroll position */
 } HudPane;
 typedef struct HudLine { u16 text; u16 pad; const u8 *rgb; } HudLine;
 extern HudLine GaugeColumnLines[] FAR_DATA;

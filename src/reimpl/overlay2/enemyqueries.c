@@ -55,10 +55,10 @@ u32 IsValidMeleeTarget(Fsm *s)
     }
     o = (EnemyObj *)s->obj;
     p = (MocapObj *)o->f38;
-    if (p->f10D8 == 0 && p->f10DC == 0 && p->f10E0 == 0) {
+    if (p->stepX == 0 && p->stepRot == 0 && p->stepZ == 0) {
         return 0;
     }
-    k = o->f57 - 3;
+    k = o->action - 3;
     if (k < 0x30) {
         if (k == 0 || (k >= 2 && k <= 9) || k == 36 || k == 46 || k == 47) {
             return 1;
@@ -79,11 +79,11 @@ u32 IsEnemyDeadOrMissing(Fsm *s)
     }
     o = (EnemyObj *)s->obj;
     if (((MocapObj *)o->f38)->f11C4 > 0) {
-        if (o->f57 == 0x20) {
+        if (o->action == 0x20) {
             return 1;
         }
     }
-    return (o->f56 < 2) ^ 1;
+    return (o->counter < 2) ^ 1;
 }
 
 // 0x800C8604
@@ -125,11 +125,11 @@ void PickLockOnTarget(Actor *a, Actor *unused)
             st = node->state;
             if (st - 0x1B < 0xD && !(st == 0x1D || st == 0x21 || st == 0x22 || st == 0x23)) {
                 o = (EnemyObj *)node->obj;
-                if ((s32)o->f4C < bestd && o->f56 < 2 && o->data->f18 != 0 &&
-                    (u16)IsEnemyType21Or22(node) == 0 && ((MocapObj *)o->f38)->f02 != 0xE5 &&
-                    ((MocapObj *)o->f38)->f02 != 0xE0) {
+                if ((s32)o->dist < bestd && o->counter < 2 && o->data->hp != 0 &&
+                    (u16)IsEnemyType21Or22(node) == 0 && ((MocapObj *)o->f38)->animId != 0xE5 &&
+                    ((MocapObj *)o->f38)->animId != 0xE0) {
                     best = node;
-                    bestd = o->f4C;
+                    bestd = o->dist;
                 }
             }
         }
@@ -145,7 +145,7 @@ void PickLockOnTarget(Actor *a, Actor *unused)
     } else if (best == NULL) {
         a->target = 0;
     } else {
-        diff = ((EnemyObj *)cur->obj)->f4C - ((EnemyObj *)best->obj)->f4C;
+        diff = ((EnemyObj *)cur->obj)->dist - ((EnemyObj *)best->obj)->dist;
         if (diff > 0 && diff >= 0x97) {
             a->target = (u32)best;
         }
@@ -163,7 +163,7 @@ u32 IsSlotObjectFlag1000Clear(Fsm *s)
 /* Tells whether the record type (halfword 0x14) of `obj` is one of the boss types 0x29, 0x2A, 0x2C, 0x30. */
 u32 IsBossType(void *obj)
 {
-    u32 t = ((EnemyObj *)obj)->data->f14;
+    u32 t = ((EnemyObj *)obj)->data->effect;
 
     if (t == 0x2C) {
         return 1;
@@ -183,7 +183,7 @@ u32 IsEnemyRecordMarkNot27(Fsm *s)
 {
     EnemyRec *rec = ((EnemyObj *)s->obj)->data;
 
-    return (ENEMY_LEVEL_REC(rec->f1A)->mark ^ 0x27) != 0;
+    return (ENEMY_LEVEL_REC(rec->type)->mark ^ 0x27) != 0;
 }
 
 // 0x800C88F8
@@ -228,10 +228,10 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
         }
         node = ((SlotList *)ObjectQueue)->cur;
     }
-    own = obj->f4C;
+    own = obj->dist;
     if (best == 0x7A120 || own < best) {
         *dist = own;
-        a = (u16)obj->f50;
+        a = (u16)obj->goalAngle;
         f = 1;
     } else {
         *dist = best;
@@ -271,7 +271,7 @@ void PlayRandomEnemySound(void)
 /* Tells whether the enemy record type (halfword 0x14) of the slot's object is 0x37. */
 u32 IsSlotEnemyType37(Fsm *s)
 {
-    return ((EnemyObj *)s->obj)->data->f14 == 0x37;
+    return ((EnemyObj *)s->obj)->data->effect == 0x37;
 }
 
 // 0x800C8B74
@@ -280,21 +280,21 @@ u32 IsEnemyRecordMark39(void *obj)
 {
     EnemyRec *rec = ((EnemyObj *)obj)->data;
 
-    return ENEMY_LEVEL_REC(rec->f1A)->mark == 0x39;
+    return ENEMY_LEVEL_REC(rec->type)->mark == 0x39;
 }
 
 // 0x800C8BB8
 /* Tells whether the record type (halfword 0x14) of `obj` is 0x37. */
 u32 IsObjectType37(void *obj)
 {
-    return ((EnemyObj *)obj)->data->f14 == 0x37;
+    return ((EnemyObj *)obj)->data->effect == 0x37;
 }
 
 // 0x800C8BD4
 /* Tells whether the enemy record type of the slot's object is 0x21 or 0x22. */
 u32 IsEnemyType21Or22(Fsm *s)
 {
-    return (u32)(((EnemyObj *)s->obj)->data->f14 - 0x21) < 2;
+    return (u32)(((EnemyObj *)s->obj)->data->effect - 0x21) < 2;
 }
 
 // 0x800C8BF8
@@ -329,7 +329,7 @@ u32 ScaleDamageByLevelRecord(Fsm *slot, u32 mode_, u32 amount_)
     u32 mode = mode_ & 0xFF;
     u32 amount = amount_ & 0xFFFF;
     EnemyRec *rec = ((EnemyObj *)slot->obj)->data;
-    EnemyLevelRec *lvl = ENEMY_LEVEL_REC(rec->f1A);
+    EnemyLevelRec *lvl = ENEMY_LEVEL_REC(rec->type);
     s32 pct;
     s32 prod;
     s32 r;

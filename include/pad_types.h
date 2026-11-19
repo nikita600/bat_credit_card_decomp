@@ -30,14 +30,14 @@ typedef enum PadBtn {
 typedef struct PadPort {
     u32 state;                   /* 0x00: 0 = none, 1 = unsupported pad, 2 = after init, 3 = replay, 4 = recording */
     s16 type;                    /* 0x04: pad type (high nibble of the id byte), 0xFF = none */
-    u16 f06;                     /* 0x06: 0x40 */
+    u16 flags;                     /* 0x06: 0x40 */
     u16 missing;                 /* 0x08: frames without a pad */
     u16 repeat;                  /* 0x0A: remaining repeats of the current recorded entry */
     u16 recLast;                 /* 0x0C: last recorded buttons, 0xFFFF = none */
     u16 recIndex;                /* 0x0E */
-    u32 f10;
-    struct { u16 value; u8 state; u8 count; } f14[30];    /* 0x14: script slots: current command, state, repeat counter */
-    u16 f8C, f8E;
+    u32 script;
+    struct { u16 value; u8 state; u8 count; } slots[30];    /* 0x14: script slots: current command, state, repeat counter */
+    u16 f8C, timeout;
     u16 buttons;                 /* 0x90: raw buttons (active low) */
     u16 f92, f94;
     u16 prev;                    /* 0x96 */

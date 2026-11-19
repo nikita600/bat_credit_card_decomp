@@ -56,12 +56,12 @@ void InitPadPorts(u32 a)
     int i, k;
 
     for (i = 0; i < 2; i++) {
-        PadPorts[i].f10 = a;
+        PadPorts[i].script = a;
         PadPorts[i].f8C = 0;
-        PadPorts[i].f8E = 0;
+        PadPorts[i].timeout = 0;
         for (k = 0; k < 30; k++) {
-            PadPorts[i].f14[k].value = 0;
-            PadPorts[i].f14[k].state = 7;
+            PadPorts[i].slots[k].value = 0;
+            PadPorts[i].slots[k].state = 7;
         }
     }
 }
@@ -109,7 +109,7 @@ void PollPadPorts(void)
         p->missing = 0;
         p->recIndex = 0;
         p->held = 0;
-        p->f06 = 0x40;
+        p->flags = 0x40;
     }
     InitPAD(RawPadBuffers, 0x22, RawPadBuffers + 0x22, 0x22);
     StartPAD();
@@ -384,7 +384,7 @@ void EndPadReplay(s16 idx)
 void RunPadScripts(PadPort *p)
 {
     u16 cur = ((u32)(GameState - 0xC) < 2) ? p->prev : p->buttons;
-    PadScript *s = (PadScript *)p->f10;
+    PadScript *s = (PadScript *)p->script;
     PadCmd *rec;
     int k = 0;
     int a, res;
@@ -394,10 +394,10 @@ void RunPadScripts(PadPort *p)
         return;
     }
     while (30 - k > 0) {
-        rec = s->cmds + (s16)p->f14[k].value;
+        rec = s->cmds + (s16)p->slots[k].value;
         a = 4;
         res = 4;
-        switch ((u8)p->f14[k].state < 9 ? p->f14[k].state : 99) {
+        switch ((u8)p->slots[k].state < 9 ? p->slots[k].state : 99) {
         case 0:
             if (((cur ^ rec->value) & rec->mask) == 0) {
                 res = 0;
@@ -419,7 +419,7 @@ void RunPadScripts(PadPort *p)
             goto advance;
         case 4:
             if (((cur ^ rec[1].value) & rec[1].mask) == 0) {
-                v = p->f14[k].value;
+                v = p->slots[k].value;
                 a = 0;
                 goto set_value;
             }
@@ -431,12 +431,12 @@ void RunPadScripts(PadPort *p)
             if (((cur ^ rec->value) & rec->mask) != 0) {
                 goto advance;
             }
-            p->f14[k].count = p->f14[k].count - 1;
-            res = (p->f14[k].count != 0) ? 4 : 3;
+            p->slots[k].count = p->slots[k].count - 1;
+            res = (p->slots[k].count != 0) ? 4 : 3;
             break;
         case 6:
             res = 2;
-            p->f8E = 0x64;
+            p->timeout = 0x64;
             p->f8C = s->f4;
             break;
         case 7:
@@ -453,47 +453,47 @@ void RunPadScripts(PadPort *p)
         goto stage2;
 
     dec_count:
-        p->f14[k].count = p->f14[k].count - 1;
-        if (p->f14[k].count != 0) {
+        p->slots[k].count = p->slots[k].count - 1;
+        if (p->slots[k].count != 0) {
             res = a;
             goto stage2;
         }
     advance:
-        v = p->f14[k].value;
+        v = p->slots[k].value;
         a = 1;
     set_value:
-        p->f14[k].value = v + 1;
+        p->slots[k].value = v + 1;
         res = a;
 
     stage2:
         switch (res) {
         case 0:
-            rec = s->cmds + (s16)p->f14[k].value;
-            p->f14[k].state = rec->kind;
-            p->f14[k].count = rec->count;
+            rec = s->cmds + (s16)p->slots[k].value;
+            p->slots[k].state = rec->kind;
+            p->slots[k].count = rec->count;
             break;
         case 1:
-            rec = s->cmds + (s16)p->f14[k].value;
+            rec = s->cmds + (s16)p->slots[k].value;
             if (rec->kind == 8) {
                 if (((cur ^ (u16)~p->maskA[rec->value]) & rec->mask) != 0) {
-                    p->f14[k].state = 0;
-                    p->f14[k].value = 0;
+                    p->slots[k].state = 0;
+                    p->slots[k].value = 0;
                     break;
                 }
             } else if (((cur ^ rec->value) & rec->mask) != 0) {
-                p->f14[k].state = 0;
-                p->f14[k].value = 0;
+                p->slots[k].state = 0;
+                p->slots[k].value = 0;
                 break;
             }
-            p->f14[k].state = rec->kind;
-            p->f14[k].count = rec->count;
+            p->slots[k].state = rec->kind;
+            p->slots[k].count = rec->count;
             break;
         case 2:
-            p->f14[k].state = 0;
-            p->f14[k].value = 0;
+            p->slots[k].state = 0;
+            p->slots[k].value = 0;
             break;
         case 3:
-            p->f14[k].state = 1;
+            p->slots[k].state = 1;
             break;
         default:
             break;
@@ -535,13 +535,13 @@ void ReadPadsAndRunScripts(void)
             StickDpadDirty = 0;
         }
         if (ReadRawPadBuffer(i) != 0xFF && i == 0) {
-            if (PadPorts[0].f8E != 0) {
-                PadPorts[0].f8E = PadPorts[0].f8E - 1;
-                if (PadPorts[0].f8E == 0) {
+            if (PadPorts[0].timeout != 0) {
+                PadPorts[0].timeout = PadPorts[0].timeout - 1;
+                if (PadPorts[0].timeout == 0) {
                     PadPorts[0].f8C = 0;
                 }
             }
-            if (PadPorts[0].f06 & 0x40) {
+            if (PadPorts[0].flags & 0x40) {
                 RunPadScripts(&PadPorts[0]);
             }
         }

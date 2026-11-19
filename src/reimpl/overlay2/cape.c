@@ -55,19 +55,19 @@ u32 FillObjectVertexCache(CapeObj *o)
         o->node[6].y = PY(i5);
     }
     if (s0->stateFlags & 4) {
-        Vehicle *s4 = (Vehicle *)((Fsm *)s0->f4C)->obj;
+        Vehicle *s4 = (Vehicle *)((Fsm *)s0->attacker)->obj;
         s16 ang[3];
         Matrix mat;
         int i;
 
-        ang[0] = s4->f38;
-        ang[1] = s4->f3A;
-        ang[0] = (-(int)s4->f38) & 0xFFF;
-        ang[2] = s4->f3C;
+        ang[0] = s4->pitch;
+        ang[1] = s4->yaw;
+        ang[0] = (-(int)s4->pitch) & 0xFFF;
+        ang[2] = s4->roll;
         BuildRotationMatrix(ang, &mat);
         for (i = 0; i < 7; i++) {
             ApplyMatrixSV(&mat, &o->node[i], &o->node[i]);
-            o->node[i].z = o->node[i].z - s4->f34->f20 / 6;
+            o->node[i].z = o->node[i].z - s4->sub->length / 6;
         }
     }
     return m != NULL;
@@ -205,9 +205,9 @@ void CopyParentPlacement(CapeObj *o)
     o->x = p->x;
     o->y = p->y;
     o->z = p->z;
-    o->f10 = p->rotX;
-    o->f12 = p->rotY;
-    o->f14 = p->rotZ;
+    o->rotX = p->rotX;
+    o->rotY = p->rotY;
+    o->rotZ = p->rotZ;
 }
 
 // 0x800B42B8
@@ -386,10 +386,10 @@ void UpdateCapeSimulation(void *obj)
     }
     par = b->parent;
     pl = (Actor *)CurrentScene[0]->field38;
-    b->f28 = par->cell;
-    b->f2A = par->pad2A;
-    b->f2C = par->map;
-    b->f30 = par->tile;
+    b->cell = par->cell;
+    b->prevCell = par->pad2A;
+    b->map = par->map;
+    b->tile = par->tile;
     FillObjectVertexCache(b);
     d[0] = par->x - b->x;
     d[1] = par->y - b->y;
@@ -398,7 +398,7 @@ void UpdateCapeSimulation(void *obj)
     moved = 0;
     ang[3] = 0;
     ang[2] = 0;
-    ang[1] = par->rotY - b->f12;
+    ang[1] = par->rotY - b->rotY;
     if (d[0] != 0 || d[1] != 0 || d[2] != 0 || ang[1] != 0) {
         moved = 1;
     }
@@ -421,9 +421,9 @@ void UpdateCapeSimulation(void *obj)
             node->z = node->z - rv[2];
         }
     }
-    b->f10 = par->rotX;
-    b->f12 = par->rotY;
-    b->f14 = par->rotZ;
+    b->rotX = par->rotX;
+    b->rotY = par->rotY;
+    b->rotZ = par->rotZ;
     b->x = par->x;
     b->y = par->y;
     b->z = par->z;
@@ -435,7 +435,7 @@ void UpdateCapeSimulation(void *obj)
     rnd = GetRandomNumber() & 0xFFFF;
     WindPhase = WindPhase + (rnd % 420) + 0x1A4;
     {
-        s32 yaw = (s16)b->f12;
+        s32 yaw = (s16)b->rotY;
         s32 v20 = par->pushX;
         s32 v24 = par->pushZ;
         s32 cs = SineTable[(yaw + 0x400) & 0xFFF];

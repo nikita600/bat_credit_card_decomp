@@ -76,7 +76,7 @@ void RunMenuInput(u32 menu)
             return;
         }
     }
-    ((Menu *)CurrentMenu)->f14++;
+    ((Menu *)CurrentMenu)->cursorPos++;
     item = m->items + (m->cursor >> 8);
     item->flags |= 4;
     m->fired = 0;
@@ -131,12 +131,12 @@ void MoveCursorBack(Menu *c)
 {
     s16 min = c->min;
 
-    c->f14--;
-    if (c->f14 < min) {
+    c->cursorPos--;
+    if (c->cursorPos < min) {
         if (c->flags & 0x20) {
-            c->f14 = c->max;
+            c->cursorPos = c->max;
         } else {
-            c->f14 = min;
+            c->cursorPos = min;
         }
     }
 }
@@ -147,12 +147,12 @@ void MoveCursorForward(Menu *c)
 {
     s16 max = c->max;
 
-    c->f14++;
-    if (max < c->f14) {
+    c->cursorPos++;
+    if (max < c->cursorPos) {
         if (c->flags & 0x20) {
-            c->f14 = c->min;
+            c->cursorPos = c->min;
         } else {
-            c->f14 = max;
+            c->cursorPos = max;
         }
     }
 }
@@ -307,7 +307,7 @@ u32 SetCurrentMenu(Menu *menu)
     if (menu == NULL) {
         return old;
     }
-    menu->f14 = 0;
+    menu->cursorPos = 0;
     if (menu->onSelect != NULL) {
         menu->onSelect(menu);
     }

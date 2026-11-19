@@ -192,22 +192,22 @@ void ResetAllActors(void)
 
     for (i = 0; i < 6; i++) {
         MocapObj *a = &ActorTable[i];
-        u16 flags = a->f00;
+        u16 flags = a->flags;
 
         a->f11C2 = 0x400;
         a->anim = 0;
-        a->f02 = 0xFFFF;
+        a->animId = 0xFFFF;
         a->list = 0;
         a->f08 = 0;
-        a->f04 = ONE;
-        a->f06 = ONE;
+        a->speedScale = ONE;
+        a->speed = ONE;
         a->f10D0 = 0xFFFF;
         a->f10D2 = 0xFFFF;
         a->f11C0 = 0;
         a->f11BF = 0xFF;
         a->f0C = 0;
         a->f10 = 0;
-        a->f00 = flags | 1;
+        a->flags = flags | 1;
         for (j = 0; j < 3; j++) {
             a->queue[j] = 0;
         }
@@ -351,24 +351,24 @@ MocapObj *ReleaseFirstActiveActor(void)
     for (i = 0; i < 6; i++) {
         MocapObj *a = &ActorTable[i];
 
-        if (a->f00 & 1) {
-            a->f04 = ONE;
-            a->f06 = ONE;
-            a->f00 = 0;
-            a->f18 = 0;
-            a->f1C = 0;
+        if (a->flags & 1) {
+            a->speedScale = ONE;
+            a->speed = ONE;
+            a->flags = 0;
+            a->skeleton = 0;
+            a->skin = 0;
             a->anim = 0;
-            a->f02 = 0xFFFF;
+            a->animId = 0xFFFF;
             a->list = 0;
             a->f08 = 0;
-            a->f10D4 = 0;
+            a->animPos = 0;
             a->f10D0 = 0xFFFF;
             a->f10D2 = 0xFFFF;
             a->f11BA = 0xFFFF;
             a->f11BF = 0xFF;
             a->f11C0 = 0;
             a->f11C2 = 0x400;
-            a->f11B8 = 0;
+            a->eventBits = 0;
             a->scaleIdx = 0;
             a->f11C4 = 0xFFFF;
             a->f0C = 0;
@@ -394,7 +394,7 @@ void ResetActor(MocapObj *a)
 {
     int i;
 
-    a->f02 = 0xFFFF;
+    a->animId = 0xFFFF;
     a->f10D0 = 0xFFFF;
     a->f10D2 = 0xFFFF;
     a->f11BA = 0xFFFF;
@@ -403,14 +403,14 @@ void ResetActor(MocapObj *a)
     a->anim = 0;
     a->list = 0;
     a->f08 = 0;
-    a->f11B8 = 0;
-    a->f06 = ONE;
+    a->eventBits = 0;
+    a->speed = ONE;
     a->f0C = 0;
     a->f10 = 0;
     for (i = 0; i < 3; i++) {
         a->queue[i] = 0;
     }
-    a->f00 &= 0xFFD5;
+    a->flags &= 0xFFD5;
 }
 
 /* Resets an actor and sets its bit 0 (active). */
@@ -418,7 +418,7 @@ void ResetActor(MocapObj *a)
 void ResetAndActivateActor(MocapObj *a)
 {
     ResetActor(a);
-    a->f00 |= 1;
+    a->flags |= 1;
 }
 
 /* Resets the six actors of ActorTable. */
@@ -469,7 +469,7 @@ void SelectActors(u16 which)
     for (i = 0; i < 6; i++) {
         MocapObj *a = &ActorTable[i];
 
-        if (!(a->f00 & 4)) {
+        if (!(a->flags & 4)) {
             ResetAndActivateActor(a);
         }
     }
@@ -493,10 +493,10 @@ void ResetActorsAndRecords(void)
 // 0x80027898
 void SplitActorPositionAccumulators(MocapObj *a, s16 *out)
 {
-    out[0] = a->f10E8 / 256;
-    out[2] = a->f10F0 / 256;
-    a->f10E8 -= out[0] << 8;
-    a->f10F0 -= out[2] << 8;
+    out[0] = a->accX / 256;
+    out[2] = a->accZ / 256;
+    a->accX -= out[0] << 8;
+    a->accZ -= out[2] << 8;
 }
 
 // 0x800278FC
@@ -512,9 +512,9 @@ void GetScrollDelta(ScrollObj *obj, ScrollOut *out)
 // 0x80027930
 int GetNChunkValue(const MocapObj *m)
 {
-    const AnimChunk *rec = NChunkTable[m->f02].data;
+    const AnimChunk *rec = NChunkTable[m->animId].data;
 
-    return rec != 0 ? rec->f04 : 0;
+    return rec != 0 ? rec->value : 0;
 }
 
 /* Fixed chain of scalings: a * 127 * 1024 / 100 * 90 / 60 * 256 / 10000. */
@@ -538,22 +538,22 @@ int SetActorAnimationMovement(MocapObj *a, u32 id, u32 speed)
     int step, len;
     s32 q;
 
-    a->f06 = speed;
-    step = (s16)(((s16)((s16)rec->body.stepLen / 20) * a->f04) / ONE);
+    a->speed = speed;
+    step = (s16)(((s16)((s16)rec->body.stepLen / 20) * a->speedScale) / ONE);
     len = (step * (u16)speed) / ONE;
-    if (a->f00 & 0x2000) {
+    if (a->flags & 0x2000) {
         q = (s16)(((rec->body.length + 1) << 8) / (s16)len);
-        a->f10D8 = 0;
-        a->f10E0 = 0;
-        a->f10DC = 0x800 / (q + 1);
+        a->stepX = 0;
+        a->stepZ = 0;
+        a->stepRot = 0x800 / (q + 1);
     } else {
         len = (s16)len;
-        a->f10D8 = ScaleSpeedValue(rec->f00) * len / 256;
-        a->f10E0 = ScaleSpeedValue(rec->f02) * len / 256;
-        a->f10DC = 0;
+        a->stepX = ScaleSpeedValue(rec->speedA) * len / 256;
+        a->stepZ = ScaleSpeedValue(rec->speedB) * len / 256;
+        a->stepRot = 0;
     }
-    if ((a->f00 & 0x800) && a->f02 != 1) {
-        a->f10E0 += 0x7D0;
+    if ((a->flags & 0x800) && a->animId != 1) {
+        a->stepZ += 0x7D0;
     }
     return (s16)len;
 }
@@ -566,7 +566,7 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     MocapObj *a = (MocapObj *)obj;
     int i;
 
-    if ((s32)(obj->f10D4 >> 8) < obj->anim->length && (a->f00 & 0x80)) {
+    if ((s32)(obj->animPos >> 8) < obj->anim->length && (a->flags & 0x80)) {
         return 0;
     }
     if ((u16)id == 0xFFFF) {
@@ -575,7 +575,7 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     if (!(u16)NChunkExists((u16)id)) {
         return 0;
     }
-    if (a->f00 & 8) {
+    if (a->flags & 8) {
         return 0;
     }
     if (a->f11BF != -1 && a->f11C2 > 0) {
@@ -587,18 +587,18 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
         a->f10D0 = 0xFFFF;
         a->f10D2 = 0xFFFF;
     }
-    a->f10D4 = 0;
-    a->f02 = id;
+    a->animPos = 0;
+    a->animId = id;
     obj->anim = &NChunkTable[(u16)id].data->body;
     SetActorAnimationMovement(a, (u16)id, (u16)speed);
-    a->f10E8 = 0;
-    a->f10EC = 0;
-    a->f10F0 = 0;
+    a->accX = 0;
+    a->accRot = 0;
+    a->accZ = 0;
     a->f0C = 0;
     a->f10 = 0;
     a->f11C8 = 0;
-    a->f11B8 = 0;
-    a->f00 = (a->f00 & 0xDB27) | 0x20;
+    a->eventBits = 0;
+    a->flags = (a->flags & 0xDB27) | 0x20;
     for (i = 0; (s16)i < 3; i++) {
         a->queue[(s16)i] = 0;
     }
@@ -611,7 +611,7 @@ int StartActorAnimation(MocapObj *a, u32 id)
 {
     int r = 0;
 
-    if (a->f02 != (u16)id) {
+    if (a->animId != (u16)id) {
         r = SwitchActorAnimation((MocapObj *)a, (u16)id, ONE) & 0xFFFF;
         a->list = 0;
         a->f08 = 0;
@@ -623,14 +623,14 @@ int StartActorAnimation(MocapObj *a, u32 id)
 // 0x80027DC4
 int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed)
 {
-    if (a->f02 != (u16)id) {
+    if (a->animId != (u16)id) {
         int r = SwitchActorAnimation((MocapObj *)a, (u16)id, (u16)speed) & 0xFFFF;
 
         a->list = 0;
         a->f08 = 0;
         return r;
     }
-    SetActorAnimationMovement(a, a->f02, (u16)speed);
+    SetActorAnimationMovement(a, a->animId, (u16)speed);
     return 0;
 }
 
@@ -660,11 +660,11 @@ int StartActorAnimationList(MocapObj *a, const AnimStep *list)
     if (first == 0xFFFF) {
         return 0;
     }
-    if (list[1].id != 0xFFFF && first == a->f02) {
-        u16 flags = a->f00;
+    if (list[1].id != 0xFFFF && first == a->animId) {
+        u16 flags = a->flags;
 
         if (flags & 0x200) {
-            a->f00 = (flags & 0xFDFF) | 0x100;
+            a->flags = (flags & 0xFDFF) | 0x100;
         }
     }
     cur = a->list;
@@ -697,10 +697,10 @@ void StartActorMovement(MocapObj *obj)
 {
     MocapObj *a = (MocapObj *)obj;
 
-    if (obj->anim != 0 && (a->f00 & 0x20)) {
+    if (obj->anim != 0 && (a->flags & 0x20)) {
         a->f11C4 = 0;
-        a->f00 &= 0xF727;
-        obj->f10D4 = obj->anim->length << 8;
+        a->flags &= 0xF727;
+        obj->animPos = obj->anim->length << 8;
     }
 }
 
@@ -718,22 +718,22 @@ int StepActorAnimation(MocapObj *obj)
     if (obj->anim == 0) {
         return 1;
     }
-    if (!(a->f00 & 0x20)) {
+    if (!(a->flags & 0x20)) {
         return 1;
     }
     if (a->f11C4 > 0) {
         a->f11C4 = a->f11C4 - 1;
         if (a->f11C4 == 0) {
-            a->f00 &= 0xF7B7;
+            a->flags &= 0xF7B7;
         }
     }
-    if ((*(u32 *)&a->f00 & 0xFFFF0840) == 0x10840) {
-        a->f00 &= 0xF7FF;
+    if ((*(u32 *)&a->flags & 0xFFFF0840) == 0x10840) {
+        a->flags &= 0xF7FF;
     }
-    if (*(u32 *)&a->f00 & 0x48) {
+    if (*(u32 *)&a->flags & 0x48) {
         return 0;
     }
-    step = (((s16)obj->anim->stepLen / 20 * a->f04) / ONE * a->f06) / ONE;
+    step = (((s16)obj->anim->stepLen / 20 * a->speedScale) / ONE * a->speed) / ONE;
     if (a->f11C0 > 0) {
         a->f11C0 = a->f11C0 - step;
         if (a->f11C0 < 0) {
@@ -746,18 +746,18 @@ int StepActorAnimation(MocapObj *obj)
             }
         }
     } else {
-        a->f10D4 += step;
-        if (a->f00 & 0x2000) {
-            ((Actor *)CurrentScene[0]->field38)->rotY += a->f10DC;
+        a->animPos += step;
+        if (a->flags & 0x2000) {
+            ((Actor *)CurrentScene[0]->field38)->rotY += a->stepRot;
         } else {
-            a->f10E8 += a->f10D8;
-            a->f10EC += a->f10DC;
-            a->f10F0 += a->f10E0;
+            a->accX += a->stepX;
+            a->accRot += a->stepRot;
+            a->accZ += a->stepZ;
         }
-        a->f11C8 += a->f10E0;
+        a->f11C8 += a->stepZ;
     }
-    t = a->f10D4 >> 8;
-    flags = a->f00;
+    t = a->animPos >> 8;
+    flags = a->flags;
     if (flags & 0x100) {
         u16 next = a->list[a->f08].id;
 
@@ -765,19 +765,19 @@ int StepActorAnimation(MocapObj *obj)
             t = obj->anim->length;
             started = 1;
         }
-        a->f00 = flags & 0xFEFF;
+        a->flags = flags & 0xFEFF;
     }
     if (t < (s32)obj->anim->length) {
         return 0;
     }
-    flags = a->f00;
+    flags = a->flags;
     if (flags & 2) {
-        a->f10D4 = 0;
+        a->animPos = 0;
         return 0;
     }
     if (flags & 0x10) {
-        a->f00 = flags | 8;
-        a->f10D4 = (obj->anim->length - 1) << 8;
+        a->flags = flags | 8;
+        a->animPos = (obj->anim->length - 1) << 8;
         return 0;
     }
     if (a->list != 0) {
@@ -788,19 +788,19 @@ int StepActorAnimation(MocapObj *obj)
         if (id == 0xFFFF) {
             a->f08 = 0;
             a->list = 0;
-            a->f02 = 0xFFFF;
-            a->f00 = flags & 0xFFDF;
+            a->animId = 0xFFFF;
+            a->flags = flags & 0xFFDF;
             return 1;
         }
         a->f08 = pos + 1;
         t = SwitchActorAnimation(obj, id, speed);
         if ((u16)started) {
-            a->f10D4 = FindCEntryInMocapTable(obj);
+            a->animPos = FindCEntryInMocapTable(obj);
         }
         return (u16)t == 0;
     }
-    a->f02 = 0xFFFF;
-    a->f00 = flags & 0xFFDF;
+    a->animId = 0xFFFF;
+    a->flags = flags & 0xFFDF;
     return 1;
 }
 
@@ -847,32 +847,32 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
 
         cmds >>= 8;
         if ((cur & 0xF0) == 0x90) {
-            a->f11B8 |= 1 << bit;
+            a->eventBits |= 1 << bit;
         } else if ((cur & 0xF0) == 0xB0) {
             MocapComboState = 3;
-            a->f11B8 &= ~(1 << bit);
+            a->eventBits &= ~(1 << bit);
         } else if (b == 0x41) {
-            a->f00 |= 0x400;
+            a->flags |= 0x400;
         } else if (b == 0x42) {
-            a->f00 &= 0xFBFF;
+            a->flags &= 0xFBFF;
         } else if (b == 0x1D) {
-            if (a->f02 == 0xE5) {
+            if (a->animId == 0xE5) {
                 a->f11C4 = (u16)GetRandomNumber() % 40 + 0x14;
             } else {
                 a->f11C4 = 0x14;
             }
-            a->f00 |= 8;
+            a->flags |= 8;
         } else if (b == 0x15) {
-            a->f00 |= 8;
+            a->flags |= 8;
         } else if (b == 0x1E) {
-            a->f00 |= 0x40;
+            a->flags |= 0x40;
         } else if (b == 0xFC) {
             MocapComboState = 1;
         } else if (b == 0xFD) {
             MocapComboState = 2;
         } else if (b == 0xFE) {
             LowerComboStep();
-            a->f00 |= 0x100;
+            a->flags |= 0x100;
         } else {
             a->queue[n] = b;
         }
@@ -886,7 +886,7 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
 // 0x800286A4
 u32 FindAnimationKeySegment(MocapObj *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4)
 {
-    u32 time = a->f10D4 >> 8;
+    u32 time = a->animPos >> 8;
     const AnimBody *rec;
     const AnimKey *key;
     u32 cur, prev = 0, t2 = 0, v;
@@ -944,8 +944,8 @@ void AddGlobalPositionDelta(MocapObj *a)
     }
     x = LastGlobalPosX;
     y = LastGlobalPosY;
-    a->f10E8 += (s32)(x - a->f0C) >> 4;
-    a->f10F0 += (s32)(y - a->f10) >> 4;
+    a->accX += (s32)(x - a->f0C) >> 4;
+    a->accZ += (s32)(y - a->f10) >> 4;
     a->f0C = x;
     a->f10 = y;
 }
@@ -959,7 +959,7 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
 {
     MocapObj *a = (MocapObj *)obj;
     u16 r1, r2, r3, r4;
-    u32 cmds, time = obj->f10D4 >> 8;
+    u32 cmds, time = obj->animPos >> 8;
     u16 total = obj->anim->length;
     int s2, s4, i, a1, d, blend;
     s16 slot;
@@ -987,14 +987,14 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     if ((s16)s2 == -1) {
         s2 = ((s16)s4 == (s16)s2) ? 0 : 1 - s4;
         if (r3 != 0xFFFE) {
-            BuildBoneMatrices(a->f18, a->anim, r1, out, a->pose[(s16)s2]);
+            BuildBoneMatrices(a->skeleton, a->anim, r1, out, a->pose[(s16)s2]);
         }
         a->held[(s16)s2] = r3;
     }
     if ((s16)s4 == -1) {
         s4 = 1 - s2;
         if (r4 != 0xFFFE) {
-            BuildBoneMatrices(a->f18, a->anim, r2, out, a->pose[(s16)s4]);
+            BuildBoneMatrices(a->skeleton, a->anim, r2, out, a->pose[(s16)s4]);
         }
         a->held[(s16)s4] = r4;
     }
@@ -1053,8 +1053,8 @@ void DrawMocapCharacter(MocapObj *obj, const ModelEntry *desc, int unused, const
     if (desc == 0 || desc->f6 == 0xFF || desc->f7 == 0xFF || obj->anim == 0) {
         return;
     }
-    obj->f18 = (const MocapHeader *)SkeletonTable[desc->f6];
-    obj->f1C = WeiTable[desc->f7];
+    obj->skeleton = (const MocapHeader *)SkeletonTable[desc->f6];
+    obj->skin = WeiTable[desc->f7];
     PushMatrix();
     if (pose == 0) {
         SetIdentityMatrix(&m);
@@ -1072,7 +1072,7 @@ void DrawMocapCharacter(MocapObj *obj, const ModelEntry *desc, int unused, const
         m.t[1] = pose->t[1];
         m.t[2] = pose->t[2];
     }
-    if (obj->f10D4 == 0xFFFF) {
+    if (obj->animPos == 0xFFFF) {
         CORE_FAIL(MocapSourceName, 2954);
     }
     prims = BuildActorPose(obj, &m);
@@ -1147,7 +1147,7 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
             PlayerJumpStart(obj, &pos->x);
         } else if (cmd >= 0xD0 && cmd < 0xD2) {
             if (!(obj->stateFlags & 0x200)) {
-                state->f00 |= 0x1000;
+                state->flags |= 0x1000;
                 PlaySoundWithPitchSpread(&pos->x, (obj->stateFlags & 1) ? 0x24 : CommandSoundIds[low], 0, 0x96);
             }
         }
@@ -1219,7 +1219,7 @@ int GetActorsActiveMode(void)
     int i, n = 0;
 
     for (i = 0; i < 6; i++) {
-        if (ActorTable[i].f00 & 1) {
+        if (ActorTable[i].flags & 1) {
             n++;
         }
     }

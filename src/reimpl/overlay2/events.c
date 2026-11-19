@@ -583,7 +583,7 @@ void TestCluePickup(void *unused, u8 *obj_)
         for (i = 0; i < 0x40; i++, rec++) {
             if (rec->flags & 0x20) {
                 Vec3 v;
-                s32 pos = map->f02;
+                s32 pos = map->cell;
                 s32 cell = pos / 0x80;
 
                 v.x = ((pos - cell * 0x80) << 15) + (rec->x << 7);

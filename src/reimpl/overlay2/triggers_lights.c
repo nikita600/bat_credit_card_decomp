@@ -258,10 +258,10 @@ void UpdatePieceLights(MapObj *piece)
 
     for (i = 0; i < (int)piece->lightCount; i++, rec++) {
         if (rec->state & 0x80) {
-            LoadAverageCol(rec->colB, (u8 *)piece->f20C, 0x800, 0x800, rec->colB);
+            LoadAverageCol(rec->colB, (u8 *)piece->colourEntry, 0x800, 0x800, rec->colB);
         }
         if (rec->state & 0x40) {
-            LoadAverageCol(rec->colA, (u8 *)piece->f20C, 0x800, 0x800, rec->colA);
+            LoadAverageCol(rec->colA, (u8 *)piece->colourEntry, 0x800, 0x800, rec->colA);
         }
         rec->power = ResolveAnimPower(rec->power);
         if (rec->power >= 0x80) {
@@ -544,7 +544,7 @@ void UpdateMapLights(void)
     MapObj *piece = (MapObj *)WorldObjects;
 
     for (i = 0; i < (int)WorldObjectCount; i++, piece++) {
-        if (piece->f04 == 0 && piece->f06 == 0) {
+        if (piece->f04 == 0 && piece->loading == 0) {
             StepLightRecords(piece->lights, piece->lightCol[0], piece->lightCount);
         }
     }
@@ -799,7 +799,7 @@ void *GetPlayerIfInHitBox(s32 *pos)
         return NULL;
     }
     p = (Actor *)CurrentScene[0]->field38;
-    v1 = p->f4C != 0 ? 0x400 : 0x200;
+    v1 = p->attacker != 0 ? 0x400 : 0x200;
     box[0] = v1;
     box[1] = 0x300;
     box[2] = v1;

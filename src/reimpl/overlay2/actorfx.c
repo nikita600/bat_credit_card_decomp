@@ -33,12 +33,12 @@ Particle *AllocActorParticle(Actor *a, void *list)
         p->x = 0;
         p->y = 0;
         p->z = 0;
-        p->f08 = 0;
-        p->f0A = 0;
-        p->f0C = 0;
-        p->f1C = 0;
-        p->f1E = 0;
-        p->f20 = 0;
+        p->angX = 0;
+        p->angY = 0;
+        p->angZ = 0;
+        p->velX = 0;
+        p->velY = 0;
+        p->velZ = 0;
         p->flags = 2;
     }
     return p;
@@ -93,42 +93,42 @@ u32 ThrownProjectileState(Fsm *f)
     goto draw;
 
 start:
-    s1->f3E = 0x28;
+    s1->timer = 0x28;
     f->state = 0x1B;
     ClearParticleList(s4);
 timer:
-    if (s1->f3E > 0) {
-        s1->f3E = (u16)s1->f3E - 1;
+    if (s1->timer > 0) {
+        s1->timer = (u16)s1->timer - 1;
     }
-    v = s0->f1C;
+    v = s0->velZ;
     if (v != 0) {
         if (v < 0) {
-            s0->f1C = v + 1;
+            s0->velZ = v + 1;
             if ((s16)(v + 1) > 0) {
-                s0->f1C = 0;
+                s0->velZ = 0;
             }
         } else {
-            s0->f1C = v - 1;
+            s0->velZ = v - 1;
             if ((s16)(v - 1) < 0) {
-                s0->f1C = 0;
+                s0->velZ = 0;
             }
         }
     }
-    v = s0->f18;
+    v = s0->velX;
     if (v != 0) {
         if (v < 0) {
-            s0->f18 = v + 1;
+            s0->velX = v + 1;
             if ((s16)(v + 1) > 0) {
-                s0->f18 = 0;
+                s0->velX = 0;
             }
         } else {
-            s0->f18 = v - 1;
+            s0->velX = v - 1;
             if ((s16)(v - 1) < 0) {
-                s0->f18 = 0;
+                s0->velX = 0;
             }
         }
     }
-    if (s1->f3E <= 0) {
+    if (s1->timer <= 0) {
         f->state = 0x1F;
     }
     MoveActorOfSlot(f, (Actor *)s0, &out);
@@ -136,21 +136,21 @@ timer:
     AllocActorParticle((Actor *)s0, s4);
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s2);
-        if ((void *)out.f08 == (void *)CurrentScene[0]) {
-            Actor *pl = (Actor *)((Fsm *)out.f08)->obj;
+        if ((void *)out.obstacle == (void *)CurrentScene[0]) {
+            Actor *pl = (Actor *)((Fsm *)out.obstacle)->obj;
 
             if (GlobalByteTable[0x87] == 0 && (EffectModeBits[0] & 3) != 1) {
-                if (pl->f90 == 0) {
+                if (pl->timer == 0) {
                     CreatePlayerGlow();
                 }
-                pl->f90 = 0xC8;
+                pl->timer = 0xC8;
             }
         }
         f->state = 0x1F;
     }
-    s0->f20 = 0;
-    s0->f22 = 0;
-    s0->f24 = 0;
+    s0->accX = 0;
+    s0->accY = 0;
+    s0->accZ = 0;
 draw:
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
@@ -175,14 +175,14 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
         rec = ((Actor *)s->obj)->mocap;
         break;
     case 0x500:
-        rec = (MocapObj *)((FxObj *)s->obj)->f38;
+        rec = (MocapObj *)((FxObj *)s->obj)->model;
         break;
     default:
         return;
     }
-    d[0] = rec->pt[8].x - (s32)p->f00;
-    d[1] = rec->pt[8].y - (s32)p->f04;
-    d[2] = rec->pt[8].z - (s32)p->f08;
+    d[0] = rec->pt[8].x - (s32)p->x;
+    d[1] = rec->pt[8].y - (s32)p->y;
+    d[2] = rec->pt[8].z - (s32)p->z;
 
     ax = d[0] < 0 ? -d[0] : d[0];
     ay = d[1];
@@ -213,11 +213,11 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
         return;
     }
     for (k = 0; k < 3; k++) {
-        t[k] = ((s32 *)&p->f00)[k] + d[k] * 204 / m;
+        t[k] = ((s32 *)&p->x)[k] + d[k] * 204 / m;
     }
-    q[0] = (s32)p->f00 + p->vel[0];
-    q[1] = (s32)p->f04 + p->vel[1];
-    q[2] = (s32)p->f08 + p->vel[2];
+    q[0] = (s32)p->x + p->vel[0];
+    q[1] = (s32)p->y + p->vel[1];
+    q[2] = (s32)p->z + p->vel[2];
     for (k = 0; k < 3; k++) {
         c = t[k] - q[k];
         if (c > 16) {
@@ -296,7 +296,7 @@ start:
     ClearParticleList(fp);
     if (s7) {
         CreateOrbitingSparks(s0);
-        s2->f3E = 0;
+        s2->timer = 0;
     }
     *(u32 *)&f->stack[f->sp] = 0x14;
     f->sp = f->sp + 1;
@@ -320,13 +320,13 @@ life:
     if (s5 != NULL) {
         SteerHomingProjectile(s0, s5);
     } else {
-        if ((u16)s2->f3E != 0) {
+        if ((u16)s2->timer != 0) {
             SteerHomingProjectile(s0, (FileSlot *)CurrentScene[0]);
             if (ApproxDistanceXZ(s4, s0) < 0x200) {
                 AddPlayerStatusEffect((u8)f->flags);
                 f->state = 0x1F;
-                s3->pushX = s0->f18 / 5;
-                s3->pushZ = s0->f1C / 5;
+                s3->pushX = s0->velX / 5;
+                s3->pushZ = s0->velZ / 5;
                 goto draw;
             }
         }
@@ -339,20 +339,20 @@ life:
     }
     a = AllocActorParticle((Actor *)s0, fp);
     if (a != NULL) {
-        a->f08 = 0x3EC;
-        a->f0A = 0;
+        a->angX = 0x3EC;
+        a->angY = 0;
         a->b29 = s6->b12;
-        a->f0C = s2->f50;
+        a->angZ = s2->f50;
     }
     if (out.h0 != 0) {
         u16 bounce = 0;
         u16 mark = 0;
 
-        s2->f3E = 1;
-        if (out.f08 != NULL) {
-            switch (((Fsm *)out.f08)->flags & 0xFF00) {
+        s2->timer = 1;
+        if (out.obstacle != NULL) {
+            switch (((Fsm *)out.obstacle)->flags & 0xFF00) {
             case 0x500:
-                if (IsSlotKindListed(s2->b4C, (FileSlot *)out.f08) == 0) {
+                if (IsSlotKindListed(s2->b4C, (FileSlot *)out.obstacle) == 0) {
                     ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
                     mark = 1;
                     if (!s7 || flagB == 0) {
@@ -363,21 +363,21 @@ life:
             case 0x300:
             case 0x900:
                 ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
-                ApplyHit((FileSlot *)out.f08, f, 0xF, 5);
+                ApplyHit((FileSlot *)out.obstacle, f, 0xF, 5);
                 mark = 1;
                 bounce = 1;
                 break;
             default:
                 break;
             }
-        } else if (out.f14 != 0) {
+        } else if (out.z != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
             mark = 1;
             bounce = 1;
         }
         if (bounce) {
-            s0->f18 = -s0->f18 >> 1;
-            s0->f1C = -s0->f1C >> 1;
+            s0->velX = -s0->velX >> 1;
+            s0->velZ = -s0->velZ >> 1;
         }
         if (mark) {
             for (i = 0; i < 4; i++) {
@@ -388,25 +388,25 @@ life:
             }
         }
         if (out.h0 == 3) {
-            cur = s0->f04;
-            r = MsgOffset3((const u8 *)s0->f30, s0->f00, s0->f08);
+            cur = s0->y;
+            r = MsgOffset3((const u8 *)s0->tile, s0->x, s0->z);
             if (!(cur < r)) {
-                s0->f04 = r - 0x20;
-                s0->f1A = -0x80;
+                s0->y = r - 0x20;
+                s0->velY = -0x80;
             }
         }
         if (out.h0 == 2) {
-            cur = s0->f04;
-            r = GetMessageTargetHeight((const u8 *)s0->f30, s0->f00, s0->f08);
+            cur = s0->y;
+            r = GetMessageTargetHeight((const u8 *)s0->tile, s0->x, s0->z);
             if (!(r < cur)) {
-                s0->f04 = r + 0x20;
-                s0->f1A = 0x80;
+                s0->y = r + 0x20;
+                s0->velY = 0x80;
             }
         }
     }
-    s0->f20 = 0;
-    s0->f22 = 0;
-    s0->f24 = 0;
+    s0->accX = 0;
+    s0->accY = 0;
+    s0->accZ = 0;
     goto draw;
 
 finish:
@@ -469,7 +469,7 @@ move:
         ApplyHitRecord((u32 *)&out, f, (u8 *)s2, s4);
         f->state = 0x1F;
     }
-    id = s4->f10;
+    id = s4->id;
     if (id != 0) {
         StartModelEffectThunk((u32)s1, (u8 *)s2, id, 0);
         goto draw;
@@ -504,7 +504,7 @@ u32 SparkBurstState(Fsm *f)
         }
         f->state = 0x1B;
         ClearParticleList(s4);
-        s1->f3E = 0;
+        s1->timer = 0;
         if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s1);
         }
@@ -521,11 +521,11 @@ u32 SparkBurstState(Fsm *f)
     goto draw;
 
 run:
-    s1->f3E = (u16)s1->f3E + 0x12C;
+    s1->timer = (u16)s1->timer + 0x12C;
     for (i = 0; i < 3; i++) {
         a = AllocActorParticle((Actor *)s2, s4);
         if (a != NULL) {
-            s32 w = s1->f3E;
+            s32 w = s1->timer;
 
             ang = (((i << 12) / 3) + w) & 0xFFF;
             rad = w < 0x1000 ? w >> 4 : 0x100;
@@ -534,8 +534,8 @@ run:
             a->g = 0x50;
             a->b = 0x50;
             a->b29 = 0x45;
-            a->f10 = 0x2A;
-            a->f12 = 0x2A;
+            a->w = 0x2A;
+            a->h = 0x2A;
             a->b28 = 0xF;
             a->z = (rad * SineTable[(ang + 0x400) & 0xFFF]) >> 12;
         }
@@ -546,9 +546,9 @@ run:
         f->state = 0x1F;
         StopAllSourceSounds(s2);
     }
-    s2->f20 = 0;
-    s2->f22 = 0;
-    s2->f24 = 0;
+    s2->accX = 0;
+    s2->accY = 0;
+    s2->accZ = 0;
 draw:
     DrawActorParticles((Actor *)s2, NULL, s4, (u8 *)s1);
     return 0;
@@ -585,10 +585,10 @@ u32 PlayerChargeAuraState(Fsm *f)
         f->state = 0x1B;
         pl->stateFlags = pl->stateFlags | 0x8200;
         StartActorAnimation(rec, 2);
-        s3->f20 = 0;
-        s3->f22 = 0;
-        s3->f24 = 0;
-        s3->f3E = 0x14;
+        s3->accX = 0;
+        s3->accY = 0;
+        s3->accZ = 0;
+        s3->timer = 0x14;
         goto run;
     }
     if (st == 0x1F) {
@@ -600,8 +600,8 @@ u32 PlayerChargeAuraState(Fsm *f)
 
 run:
     s3->f40 = s3->f40 + 1;
-    if (s3->f3E > 0) {
-        s3->f3E = (u16)s3->f3E - 1;
+    if (s3->timer > 0) {
+        s3->timer = (u16)s3->timer - 1;
     } else if (PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE]) {
         pl->stateFlags = pl->stateFlags & 0xFFFF7FFF;
     }
@@ -609,23 +609,23 @@ run:
         f->state = 0x1F;
         StopAllSourceSounds(s1);
     }
-    s1->f00 = (u32)pl->x;
-    s1->f04 = (u32)pl->y;
-    s1->f08 = (u32)pl->z;
+    s1->x = (u32)pl->x;
+    s1->y = (u32)pl->y;
+    s1->z = (u32)pl->z;
     for (i = 0; i < 2; i++) {
         a1 = i == 0 ? &rec->pt[2] : &rec->pt[3];
-        v[0] = a1->x - s1->f00;
-        v[1] = a1->y - (u32)s1->f04 - 0x100;
-        v[2] = a1->z - s1->f08;
+        v[0] = a1->x - s1->x;
+        v[1] = a1->y - (u32)s1->y - 0x100;
+        v[2] = a1->z - s1->z;
         p = AllocActorParticle((Actor *)s1, s5);
         if (p != NULL) {
             p->x = v[0];
             p->y = v[1];
             p->z = v[2];
             p->b28 = 2;
-            p->f10 = 0x40;
-            p->f12 = 0x100;
-            p->f0C = 0x800;
+            p->w = 0x40;
+            p->h = 0x100;
+            p->angZ = 0x800;
             p->b29 = (((u8)s3->f40 + (i << 2)) & 7) + 0x20;
         }
         p = AllocActorParticle((Actor *)s1, s5);
@@ -634,11 +634,11 @@ run:
             p->y = v[1];
             p->b28 = 0x20;
             d = 0x200;
-            p->f10 = d / p->b28;
-            p->f12 = d / p->b28;
+            p->w = d / p->b28;
+            p->h = d / p->b28;
             p->b29 = 2;
             p->z = v[2];
-            p->f0C = GetRandomNumber() & 0xFFF;
+            p->angZ = GetRandomNumber() & 0xFFF;
             p->r = 0x50;
             p->g = 0x50;
             p->b = 0x50;
@@ -682,7 +682,7 @@ u32 SeekingProjectileState(Fsm *f)
         if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s2);
         }
-        s2->f3E = 0;
+        s2->timer = 0;
         goto run;
     }
     if (st == 0x1F) {
@@ -699,12 +699,12 @@ u32 SeekingProjectileState(Fsm *f)
     goto draw;
 
 run:
-    s2->f3E = (u16)s2->f3E + 1;
-    if (s2->f3E >= 0xFB) {
+    s2->timer = (u16)s2->timer + 1;
+    if (s2->timer >= 0xFB) {
         f->state = 0x1F;
         StopAllSourceSounds(s1);
     }
-    switch (s4->f10) {
+    switch (s4->id) {
     case 0x78:
         kind = 4;
         break;
@@ -724,7 +724,7 @@ run:
     tgt = FindTargetForObject((u8 *)s1, kind, NULL, 0x2800);
     if (tgt != NULL) {
         SteerHomingProjectile(s1, (FileSlot *)tgt);
-    } else if (s4->f10 == 0x79) {
+    } else if (s4->id == 0x79) {
         for (k = 0; k < 3; k++) {
             v = (s16)s1->vel[k];
             if (v < 0) {
@@ -737,7 +737,7 @@ run:
                 s1->vel[k] = v < 0x11 ? 0 : v - 0x10;
             }
         }
-        if (((u16)s2->f3E & 0xF) == 0 && *(u32 *)&s1->vel[0] == 0 && s1->f1C == 0) {
+        if (((u16)s2->timer & 0xF) == 0 && *(u32 *)&s1->vel[0] == 0 && s1->velZ == 0) {
             PlayEffectSound13((u8 *)s1, 0);
         }
     }
@@ -752,13 +752,13 @@ run:
         ApplyHitRecord((u32 *)&out, f, (u8 *)s1, s4);
         f->state = 0x1F;
     }
-    s1->f20 = 0;
-    s1->f22 = 0;
-    s1->f24 = 0;
-    s1->f12 = ratan2(s1->f18, s1->f1C) & 0xFFF;
-    s1->f10 = 0;
-    s1->f14 = 0;
-    StartModelEffectThunk((u32)s2, (u8 *)s1, s4->f10, 0);
+    s1->accX = 0;
+    s1->accY = 0;
+    s1->accZ = 0;
+    s1->rotY = ratan2(s1->velX, s1->velZ) & 0xFFF;
+    s1->rotX = 0;
+    s1->rotZ = 0;
+    StartModelEffectThunk((u32)s2, (u8 *)s1, s4->id, 0);
 draw:
     DrawActorParticles((Actor *)s1, NULL, s5, (u8 *)s2);
     return 0;
@@ -795,7 +795,7 @@ u32 LightningState(Fsm *f)
             goto draw;
         }
         f->state = 0x1B;
-        s2->f3E = 0;
+        s2->timer = 0;
         ClearParticleList(s6);
         goto run;
     }
@@ -805,8 +805,8 @@ u32 LightningState(Fsm *f)
     goto draw;
 
 run:
-    s2->f3E = (u16)s2->f3E + 1;
-    if (s2->f3E >= 0x51) {
+    s2->timer = (u16)s2->timer + 1;
+    if (s2->timer >= 0x51) {
         f->state = 0x1F;
         if (s3->flags & 0x80) {
             SetBossCounter(1);
@@ -814,17 +814,17 @@ run:
         }
     }
     if (s3->flags & 0x80) {
-        s0->f04 = (u32)s0->f04 + (s16)s0->f1A;
-        MoveStepY = (s16)s0->f1A;
+        s0->y = (u32)s0->y + (s16)s0->velY;
+        MoveStepY = (s16)s0->velY;
         RegisterActorInCell2((Actor *)s0, 0);
     } else {
         MoveActorOfSlot(f, (Actor *)s0, &out);
     }
-    gc = GetMessageVerticalOffset((const u8 *)s0->f30, s0->f00, s0->f08);
-    gy = MsgOffset3((const u8 *)s0->f30, s0->f00, s0->f08);
-    vec[0] = s0->f00;
-    vec[2] = s0->f08;
-    t = (((gy - s0->f04) * 255) / (gy - gc)) & 0xFF;
+    gc = GetMessageVerticalOffset((const u8 *)s0->tile, s0->x, s0->z);
+    gy = MsgOffset3((const u8 *)s0->tile, s0->x, s0->z);
+    vec[0] = s0->x;
+    vec[2] = s0->z;
+    t = (((gy - s0->y) * 255) / (gy - gc)) & 0xFF;
     col[0] = (t * 100) / 255;
     col[1] = (t * 100) / 255;
     col[2] = (t * 180) / 255;
@@ -834,30 +834,30 @@ run:
     if (p != NULL) {
         old = p->flags;
         p->flags = old | 0x40;
-        if ((u16)s2->f3E & 2) {
+        if ((u16)s2->timer & 2) {
             p->flags = old | 0xC0;
         }
     }
     if (s3->flags & 0x80) {
         v1 = GetBossObject();
         if (v1 != NULL) {
-            s0->f00 = ((Actor *)v1)->x;
-            s0->f08 = ((Actor *)v1)->z;
+            s0->x = ((Actor *)v1)->x;
+            s0->z = ((Actor *)v1)->z;
         }
-        if (s0->f04 < gc + 0x200) {
+        if (s0->y < gc + 0x200) {
             if (v1 == NULL) {
                 MarkedBitSet[1] = MarkedBitSet[1] | 0x80000000;
                 f->state = 0x1F;
                 goto draw;
             }
-            if ((s16)s0->f1A >= 0) {
+            if ((s16)s0->velY >= 0) {
                 goto draw;
             }
-            s0->f1A = -(s16)s0->f1A;
-            SetBossValue((s16)s0->f1A);
+            s0->velY = -(s16)s0->velY;
+            SetBossValue((s16)s0->velY);
             goto draw;
         }
-        if (s0->f04 < gy) {
+        if (s0->y < gy) {
             goto draw;
         }
         SetBossCounter(1);
@@ -868,22 +868,22 @@ run:
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s3);
         f->state = 0x1F;
-        if (out.f08 != NULL) {
-            MarkObjectHitByExplosion(out.f08);
+        if (out.obstacle != NULL) {
+            MarkObjectHitByExplosion(out.obstacle);
         }
     }
     goto draw;
 
 finish:
-    s2->f18 = 0;
-    s2->f1A = 0;
-    s2->f1C = 0;
-    if (CurrentLevelNumber[0] == 0x11 && s3->f16 != 0) {
+    s2->velX = 0;
+    s2->velY = 0;
+    s2->velZ = 0;
+    if (CurrentLevelNumber[0] == 0x11 && s3->velY != 0) {
         MoveActorOfSlot(f, (Actor *)s2, &out);
         if (out.h0 != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s2, s3);
-            if (out.f08 != NULL) {
-                MarkObjectHitByExplosion(out.f08);
+            if (out.obstacle != NULL) {
+                MarkObjectHitByExplosion(out.obstacle);
             }
         }
     }
@@ -936,8 +936,8 @@ u32 ShortLivedProjectileState(Fsm *f)
     goto draw;
 
 run:
-    s1->f3E = (u16)s1->f3E + 1;
-    if (s1->f3E >= 0x51) {
+    s1->timer = (u16)s1->timer + 1;
+    if (s1->timer >= 0x51) {
         f->state = 0x1F;
     }
     MoveActorOfSlot(f, (Actor *)s3, &out);
@@ -983,14 +983,14 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
 
     v = a->vel[1];
     if (!(v < -0xCB)) {
-        a->f1A = v - 0x10;
+        a->velY = v - 0x10;
     }
     MoveActorOfSlot(f, (Actor *)a, out);
-    floor_ = GetMessageTargetHeight((const u8 *)a->f30, a->f00, a->f08);
-    ceil_ = MsgOffset3((const u8 *)a->f30, a->f00, a->f08);
-    a->f20 = 0;
-    a->f22 = 0;
-    a->f24 = 0;
+    floor_ = GetMessageTargetHeight((const u8 *)a->tile, a->x, a->z);
+    ceil_ = MsgOffset3((const u8 *)a->tile, a->x, a->z);
+    a->accX = 0;
+    a->accY = 0;
+    a->accZ = 0;
     if (out->h0 == 0) {
         goto rest;
     }
@@ -1011,21 +1011,21 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
         wall = 1;
         break;
     case 2:
-        if (a->f04 < floor_) {
-            MoveStepY = MoveStepY + (floor_ - a->f04);
-            a->f04 = floor_;
-            a->f18 = a->f18 / 2;
-            a->f1A = -(a->vel[1] / 2);
-            a->f1C = a->f1C / 2;
+        if (a->y < floor_) {
+            MoveStepY = MoveStepY + (floor_ - a->y);
+            a->y = floor_;
+            a->velX = a->velX / 2;
+            a->velY = -(a->vel[1] / 2);
+            a->velZ = a->velZ / 2;
             wall = 0;
         } else {
             wall = 1;
         }
         break;
     case 3:
-        if (ceil_ < a->f04) {
-            a->f1A = -0x14;
-            a->f04 = (u32)a->f04 - 0x14;
+        if (ceil_ < a->y) {
+            a->velY = -0x14;
+            a->y = (u32)a->y - 0x14;
             MoveStepY = MoveStepY - 0x14;
             wall = 0;
         } else {
@@ -1045,11 +1045,11 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
         if ((f->flags & 0xFF00) != 0x1000) {
             goto stop;
         }
-        if ((u8)GetObjectVisibility((void *)FLD32((u8 *)out->f08, 0x38)) == 0) {
+        if ((u8)GetObjectVisibility((void *)FLD32((u8 *)out->obstacle, 0x38)) == 0) {
             wall = 1;
             break;
         }
-        a->f18 = 0;
+        a->velX = 0;
         goto stop_keep;
     default:
         wall = 0;
@@ -1058,46 +1058,46 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
     if (wall) {
         u16 changed = 0;
 
-        if (((s32)(a->f00 << 7) >> 16) != ((s32)(out->f0C << 7) >> 16)) {
-            a->f18 = -(a->f18 / 4);
+        if (((s32)(a->x << 7) >> 16) != ((s32)(out->x << 7) >> 16)) {
+            a->velX = -(a->velX / 4);
             changed = 1;
         }
-        if (((s32)(a->f08 << 7) >> 16) != ((s32)(out->f14 << 7) >> 16)) {
-            a->f1C = -(a->f1C / 4);
+        if (((s32)(a->z << 7) >> 16) != ((s32)(out->z << 7) >> 16)) {
+            a->velZ = -(a->velZ / 4);
             changed = 1;
         }
         if (!changed) {
-            a->f18 = -(a->f18 / 4);
-            a->f1C = -(a->f1C / 4);
+            a->velX = -(a->velX / 4);
+            a->velZ = -(a->velZ / 4);
         }
     }
 rest:
     {
-        s32 ax = a->f18;
+        s32 ax = a->velX;
         s32 ay = a->vel[1];
-        s32 az = a->f1C;
-        s32 dy = floor_ - a->f04;
+        s32 az = a->velZ;
+        s32 dy = floor_ - a->y;
 
         if ((ax < 0 ? -ax : ax) < 8 && (ay < 0 ? -ay : ay) < 8 && (az < 0 ? -az : az) < 8 &&
             (dy < 0 ? -dy : dy) < 8) {
-            a->f18 = 0;
-            a->f1A = 0;
-            a->f1C = 0;
-            a->f10 = 0;
-            a->f12 = 0;
-            a->f14 = 0;
+            a->velX = 0;
+            a->velY = 0;
+            a->velZ = 0;
+            a->rotX = 0;
+            a->rotY = 0;
+            a->rotZ = 0;
             return 1;
         }
         return 0;
     }
 stop:
-    a->f18 = 0;
+    a->velX = 0;
 stop_keep:
-    a->f1A = 0;
-    a->f1C = 0;
-    a->f10 = 0;
-    a->f12 = 0;
-    a->f14 = 0;
+    a->velY = 0;
+    a->velZ = 0;
+    a->rotX = 0;
+    a->rotY = 0;
+    a->rotZ = 0;
     return 2;
 }
 
@@ -1126,13 +1126,13 @@ u32 TimedExplosionState(Fsm *f)
         if (st != 3) {
             goto draw;
         }
-        s0->f04 = (u32)s0->f04 + 0x40;
+        s0->y = (u32)s0->y + 0x40;
         CreateEffectEmitter(s0, s1->effect);
-        if (s1->f10 == 0x6E) {
-            s0->f3E = 0x78;
+        if (s1->id == 0x6E) {
+            s0->timer = 0x78;
             f->state = 0x20;
         } else {
-            s0->f3E = 0xA;
+            s0->timer = 0xA;
             f->state = 0x1E;
         }
         goto draw;
@@ -1149,13 +1149,13 @@ u32 TimedExplosionState(Fsm *f)
     goto draw;
 
 wait:
-    if (s0->f3E > 0) {
-        s0->f3E = (u16)s0->f3E - 1;
+    if (s0->timer > 0) {
+        s0->timer = (u16)s0->timer - 1;
     }
-    if (s1->f10 == 0x9A) {
+    if (s1->id == 0x9A) {
         t0 = 0x10;
     }
-    if (s0->f3E > 0) {
+    if (s0->timer > 0) {
         goto draw;
     }
     dmg = (f->flags & 0xFF00) == 0x1200 ? s1->dmgEnemy : s1->dmg;
@@ -1165,11 +1165,11 @@ wait:
     goto draw;
 
 repeat:
-    n = (s16)((u16)s0->f3E - 1);
-    s0->f3E = (u16)s0->f3E - 1;
+    n = (s16)((u16)s0->timer - 1);
+    s0->timer = (u16)s0->timer - 1;
     if ((s16)(n % 20) == 0) {
         t0 = 0x10001001;
-        if (s1->f10 == 0x6E) {
+        if (s1->id == 0x6E) {
             if (FLD32((u8 *)FLD32((u8 *)CurrentScene[0]->field38, 0x64), 0x30) & 1) {
                 t0 = 0x10001101;
             }
@@ -1177,7 +1177,7 @@ repeat:
         dmg = (f->flags & 0xFF00) == 0x1200 ? s1->dmgEnemy : s1->dmg;
         ApplyAreaDamage(f, (u8 *)s3, s1->f1C, dmg, t0);
     }
-    if (s0->f3E <= 0) {
+    if (s0->timer <= 0) {
         f->state = 0x1F;
         StopAllSourceSounds(s3);
     }
@@ -1205,9 +1205,9 @@ u32 SparkRingState(Fsm *f)
     u32 dmg;
 
     if (st == 0x1E) {
-        v = s0->f3E;
+        v = s0->timer;
         if (v > 0) {
-            s0->f3E = v - 1;
+            s0->timer = v - 1;
             if ((s16)(v - 1) > 0) {
                 goto draw;
             }
@@ -1221,16 +1221,16 @@ u32 SparkRingState(Fsm *f)
     if (st < 0x1F) {
         if (st == 3) {
             FreeParticleChain(s5);
-            s0->f3E = 5;
-            s0->f04 = (u32)s0->f04 + 0x40;
+            s0->timer = 5;
+            s0->y = (u32)s0->y + 0x40;
             for (i = 0; i < 0x10; i++) {
                 p = AllocActorParticle((Actor *)s0, s5);
                 if (p != NULL) {
                     ang = (s16)(i << 16 >> 8);
                     p->flags = p->flags | 0x40;
-                    p->f1C = (SineTable[ang & 0xFFF] * 51) >> 12;
-                    p->f1E = 0;
-                    p->f20 = (SineTable[(ang + 0x400) & 0xFFF] * 51) >> 12;
+                    p->velX = (SineTable[ang & 0xFFF] * 51) >> 12;
+                    p->velY = 0;
+                    p->velZ = (SineTable[(ang + 0x400) & 0xFFF] * 51) >> 12;
                 }
             }
             PlaySoundWithPitchSpread((const s32 *)s0, s3->sound, 0, 0x32);
@@ -1255,8 +1255,8 @@ draw:
 u32 ParticleRandomSpeck(Particle *p)
 {
     if (!(p->flags & 4)) {
-        p->f10 = 0x100;
-        p->f12 = 0x100;
+        p->w = 0x100;
+        p->h = 0x100;
         p->b29 = 0x3F;
         p->flags = p->flags | 4;
     }
@@ -1291,7 +1291,7 @@ u32 SpiralSparkEmitterState(Fsm *f)
             goto tail;
         }
         ClearParticleList(s4);
-        s0->f3E = 0x12C;
+        s0->timer = 0x12C;
         f->state = 0x1E;
         goto run;
     }
@@ -1305,28 +1305,28 @@ u32 SpiralSparkEmitterState(Fsm *f)
 run:
     p = AllocActorParticle((Actor *)s0, s4);
     if (p != NULL) {
-        n = s1->f3E;
-        p->f1C = (SineTable[((n * 760) & 0x1FF8) >> 1] * 19) >> 10;
-        p->f1E = 0x4C;
+        n = s1->timer;
+        p->velX = (SineTable[((n * 760) & 0x1FF8) >> 1] * 19) >> 10;
+        p->velY = 0x4C;
         p->b28 = 0x10;
         p->flags = 2;
-        n = s1->f3E;
-        p->f20 = (SineTable[(n * 380 + 0x400) & 0xFFF] * 19) >> 10;
+        n = s1->timer;
+        p->velZ = (SineTable[(n * 380 + 0x400) & 0xFFF] * 19) >> 10;
     }
-    v = s1->f3E;
+    v = s1->timer;
     if (v > 0) {
-        s1->f3E = v - 1;
+        s1->timer = v - 1;
     }
-    n = s1->f3E;
+    n = s1->timer;
     if (n % 10 == 0) {
         dmg = (f->flags & 0xFF00) == 0x1200 ? s3->dmgEnemy : s3->dmg;
         ApplyAreaDamage(f, (u8 *)s0, s3->f1C, dmg, 0x30001100);
     }
-    if (s1->f3E <= 0) {
+    if (s1->timer <= 0) {
         f->state = 0x1F;
     }
 tail:
-    StartModelEffectThunk((u32)s1, (u8 *)s0, s3->f10, 0);
+    StartModelEffectThunk((u32)s1, (u8 *)s0, s3->id, 0);
     UpdateParticleChain(s4, (u32 (*)(Particle *))ParticleRandomSpeck);
     DrawParticleChain((Actor *)s0, GetTextureOffset(6), s4);
     return 0;
@@ -1378,20 +1378,20 @@ start:
     if (!(s3->stateFlags & 4)) {
         return 2;
     }
-    s0 = (Actor *)((Fsm *)s3->f4C)->obj;
-    s1->f3E = (GetRandomNumber() & 0x1F) + 0x50;
+    s0 = (Actor *)((Fsm *)s3->attacker)->obj;
+    s1->timer = (GetRandomNumber() & 0x1F) + 0x50;
     ang = s0->rotY;
-    s1->f18 = 0;
-    s1->f1A = 0;
-    s1->f1C = 0;
-    s1->f00 = s0->x;
-    s1->f04 = s0->y;
-    s1->f08 = s0->z;
+    s1->velX = 0;
+    s1->velY = 0;
+    s1->velZ = 0;
+    s1->x = s0->x;
+    s1->y = s0->y;
+    s1->z = s0->z;
     sv = SineTable[ang & 0xFFF];
     ang2 = (s16)ang + 0x400;
-    s1->f00 = s1->f00 - ((sv * 3) >> 3);
+    s1->x = s1->x - ((sv * 3) >> 3);
     sv = SineTable[ang2 & 0xFFF];
-    s1->f08 = s1->f08 - ((sv * 3) >> 3);
+    s1->z = s1->z - ((sv * 3) >> 3);
     rec = s3->def;
     hp = rec->f24;
     if (hp < 0xB) {
@@ -1410,7 +1410,7 @@ scan:
     while (node != NULL) {
         s0 = (Actor *)node->obj;
         if ((u8)GetObjectVisibility(s0) != 0 && (u32)ApproxDistanceXZ(s2, s0) < 0x200) {
-            s1->f3E = 1;
+            s1->timer = 1;
             break;
         }
         lst = (SlotList *)VisibleObjectList;
@@ -1420,17 +1420,17 @@ scan:
         node = ((SlotList *)VisibleObjectList)->cur;
     }
     AllocActorParticle((Actor *)s2, s6);
-    s2->f10 = (s2->f10 + 0x40) & 0xFFF;
-    s2->f12 = (s2->f12 + 0x4A) & 0xFFF;
-    s2->f14 = (s2->f14 + 0x5E) & 0xFFF;
+    s2->rotX = (s2->rotX + 0x40) & 0xFFF;
+    s2->rotY = (s2->rotY + 0x4A) & 0xFFF;
+    s2->rotZ = (s2->rotZ + 0x5E) & 0xFFF;
 
 generic:
     if (f->state == 0x1F) {
         goto draw;
     }
-    n = s1->f3E;
+    n = s1->timer;
     if (n > 0) {
-        s1->f3E = n - 1;
+        s1->timer = n - 1;
         if ((s16)(n - 1) > 0) {
             goto spawn;
         }
@@ -1439,7 +1439,7 @@ generic:
     CreateEffectEmitter(s2, s5->effect);
     f->state = 0x1F;
 spawn:
-    StartModelEffectThunk((u32)s1, (u8 *)s2, s5->f10, 0);
+    StartModelEffectThunk((u32)s1, (u8 *)s2, s5->id, 0);
 draw:
     DrawActorParticles((Actor *)s2, NULL, s6, (u8 *)s1);
     return 0;
@@ -1498,7 +1498,7 @@ u32 GuidedProjectileState(Fsm *f)
     FxObj *s3 = (FxObj *)f->obj;
     FxObj *s0 = s3;
     Actor *s7 = (Actor *)CurrentScene[0]->field38;
-    Fsm *tslot = (Fsm *)s7->f4C;
+    Fsm *tslot = (Fsm *)s7->attacker;
     ProjKind *fp = s3->proj;
     u8 *s1;
     u8 *s6 = (u8 *)&s3->f48;
@@ -1524,7 +1524,7 @@ u32 GuidedProjectileState(Fsm *f)
             goto draw;
         }
         ClearParticleList(s6);
-        s3->f3E = 1;
+        s3->timer = 1;
         GuidedHeading = 0;
         if (s7->def->f24 <= 0) {
             return 2;
@@ -1541,29 +1541,29 @@ u32 GuidedProjectileState(Fsm *f)
 
 run:
     CopyBytes(s0, s1, 0x34);
-    s0->f20 = 0;
-    s0->f22 = 0;
-    s0->f24 = 0;
+    s0->accX = 0;
+    s0->accY = 0;
+    s0->accZ = 0;
     BeamTickCounter = BeamTickCounter + 1;
     if ((BeamTickCounter & 3) == 0) {
         PlaySoundAtPosition((const s32 *)s0, 0x52);
     }
     {
-        u16 a3 = s0->f12;
+        u16 a3 = s0->rotY;
 
         sv = SineTable[a3 & 0xFFF];
-        s0->f00 = s0->f00 + ((sv * 13) >> 5);
-        s0->f04 = (u32)s0->f04 + 0x100;
+        s0->x = s0->x + ((sv * 13) >> 5);
+        s0->y = (u32)s0->y + 0x100;
         sv = SineTable[((s16)a3 + 0x400) & 0xFFF];
-        s0->f08 = s0->f08 + ((sv * 13) >> 5);
-        pos[0] = s0->f00;
-        pos[1] = (u32)s0->f04;
-        pos[2] = s0->f08;
+        s0->z = s0->z + ((sv * 13) >> 5);
+        pos[0] = s0->x;
+        pos[1] = (u32)s0->y;
+        pos[2] = s0->z;
         heading = a3;
     }
     near_obj = NULL;
     if ((u16)FindObjectInViewCone((u8 *)s0, (u16 *)&heading, &near_obj) != 0) {
-        d = GetAngleDifference(heading, (s16)s0->f12);
+        d = GetAngleDifference(heading, (s16)s0->rotY);
         cur = GuidedHeading;
         heading = d;
         if (cur < (s16)d - 0x10) {
@@ -1583,23 +1583,23 @@ run:
         }
     }
     if (heading == GuidedHeading && near_obj != NULL) {
-        dx = ((Actor *)near_obj)->x - (s32)s0->f00;
-        dz = ((Actor *)near_obj)->z - (s32)s0->f08;
+        dx = ((Actor *)near_obj)->x - (s32)s0->x;
+        dz = ((Actor *)near_obj)->z - (s32)s0->z;
         dist = SquareRoot0(dx * dx + dz * dz);
         if (dist == 0) {
             dist = 1;
         }
-        s0->f1C = (dz << 9) / dist;
-        s0->f1A = 0;
-        s0->f18 = (dx << 9) / dist;
-        heading = s0->f12 - (u16)GuidedHeading;
+        s0->velZ = (dz << 9) / dist;
+        s0->velY = 0;
+        s0->velX = (dx << 9) / dist;
+        heading = s0->rotY - (u16)GuidedHeading;
     } else {
-        u16 v1 = s0->f12 - (u16)GuidedHeading;
+        u16 v1 = s0->rotY - (u16)GuidedHeading;
 
-        s0->f18 = SineTable[v1 & 0xFFF] >> 3;
+        s0->velX = SineTable[v1 & 0xFFF] >> 3;
         heading = v1;
-        s0->f1A = 0;
-        s0->f1C = SineTable[((s16)v1 + 0x400) & 0xFFF] >> 3;
+        s0->velY = 0;
+        s0->velZ = SineTable[((s16)v1 + 0x400) & 0xFFF] >> 3;
     }
     for (i = 0; i < 0x20; i++) {
         MoveActorOfSlot(f, (Actor *)s0, &out);
@@ -1608,35 +1608,35 @@ run:
             if (p != NULL) {
                 p->b28 = 2;
                 p->b29 = 0x54;
-                p->x = s0->f00 - pos[0];
+                p->x = s0->x - pos[0];
                 p->y = 0;
-                p->f08 = 0x400;
-                p->f0A = 0;
-                p->f0C = 0x1800 - (u16)heading;
-                p->f10 = 0x40;
-                p->f12 = 0x200;
+                p->angX = 0x400;
+                p->angY = 0;
+                p->angZ = 0x1800 - (u16)heading;
+                p->w = 0x40;
+                p->h = 0x200;
                 p->flags = 0xD;
-                p->z = s0->f08 - pos[2];
+                p->z = s0->z - pos[2];
             }
             BeamStepCounter = 0;
         }
         BeamStepCounter = BeamStepCounter + 1;
         if (out.h0 != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s0, fp);
-            if (out.f08 != NULL && (((Fsm *)out.f08)->flags & 0xFF00) == 0x900) {
+            if (out.obstacle != NULL && (((Fsm *)out.obstacle)->flags & 0xFF00) == 0x900) {
                 NotifyPlayerOfSlotTarget((ContactRec *)&out, 0);
             }
             break;
         }
     }
-    if (s3->f3E > 0) {
-        s3->f3E = (u16)s3->f3E - 1;
+    if (s3->timer > 0) {
+        s3->timer = (u16)s3->timer - 1;
     }
-    if (s3->f3E == 0) {
+    if (s3->timer == 0) {
         ActorDef *rec = s7->def;
 
         rec->f24 = rec->f24 - 1;
-        s3->f3E = 2;
+        s3->timer = 2;
     }
     mask = PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE];
     if (mask != 0 || s7->def->f24 <= 0) {
@@ -1675,12 +1675,12 @@ u32 BouncingThrownObjectState(Fsm *f)
         if ((f->flags & 0xFF00) == 0x1200) {
             CreateOrbitingSparks(s1);
         }
-        s1->f3E = (GetRandomNumber() & 0x1F) + 0x50;
+        s1->timer = (GetRandomNumber() & 0x1F) + 0x50;
         f->state = 0x1B;
         goto move;
     }
     if (st == 0x1D) {
-        if (s3->f10 == 0) {
+        if (s3->id == 0) {
             AllocActorParticle((Actor *)s1, s4);
         }
     }
@@ -1691,17 +1691,17 @@ move:
     if (r == 1) {
         f->state = 0x1D;
     } else if (r == 2) {
-        s1->f3E = 1;
+        s1->timer = 1;
         f->state = 0x1D;
     }
     AllocActorParticle((Actor *)s0, s4);
-    s0->f10 = (s0->f10 + 0x40) & 0xFFF;
-    s0->f12 = (s0->f12 + 0x4A) & 0xFFF;
-    s0->f14 = (s0->f14 + 0x5E) & 0xFFF;
+    s0->rotX = (s0->rotX + 0x40) & 0xFFF;
+    s0->rotY = (s0->rotY + 0x4A) & 0xFFF;
+    s0->rotZ = (s0->rotZ + 0x5E) & 0xFFF;
 count:
-    if (s1->f3E > 0) {
-        s1->f3E = (u16)s1->f3E - 1;
-        if (s1->f3E > 0) {
+    if (s1->timer > 0) {
+        s1->timer = (u16)s1->timer - 1;
+        if (s1->timer > 0) {
             goto spawn;
         }
     }
@@ -1711,8 +1711,8 @@ count:
     f->state = 3;
     f->w08 = s3->f04;
 spawn:
-    if (s3->f10 != 0) {
-        StartModelEffectThunk((u32)s1, (u8 *)s0, s3->f10, 0);
+    if (s3->id != 0) {
+        StartModelEffectThunk((u32)s1, (u8 *)s0, s3->id, 0);
     }
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
@@ -1756,13 +1756,13 @@ u32 ScreenColourSweepState(Fsm *f)
     u32 st = f->state;
 
     if (st == 0x1C) {
-        if (o->f3E > 0) {
-            o->f3E = (u16)o->f3E - 1;
+        if (o->timer > 0) {
+            o->timer = (u16)o->timer - 1;
         }
         ScaleVectors[24] = ScaleVectors[24] + 0xFA;
         ScaleVectors[26] = ScaleVectors[26] + 0xFA;
         ScaleVectors[25] = ScaleVectors[25] + 0x50;
-        if (o->f3E > 0) {
+        if (o->timer > 0) {
             return 0;
         }
         HitOrAlertAllEnemies(1);
@@ -1771,7 +1771,7 @@ u32 ScreenColourSweepState(Fsm *f)
     }
     if (st == 3) {
         GameStateFlags[0] = GameStateFlags[0] | 0x200;
-        o->f3E = 0x1E;
+        o->timer = 0x1E;
         HitOrAlertAllEnemies(0);
         ScaleVectors[24] = ScaleVectors[0];
         ScaleVectors[25] = ScaleVectors[1];
@@ -1797,7 +1797,7 @@ u32 BouncingThrownObjectState2(Fsm *f)
     u32 r;
 
     if (st == 3) {
-        s1->f3E = 0x14;
+        s1->timer = 0x14;
         f->state = 0x1B;
         goto move;
     }
@@ -1811,24 +1811,24 @@ move:
     if (r == 1) {
         f->state = 0x1D;
     } else if (r == 2) {
-        s1->f3E = 1;
+        s1->timer = 1;
         f->state = 0x1D;
     }
-    s0->f10 = (s0->f10 + 0x40) & 0xFFF;
-    s0->f12 = (s0->f12 + 0x4A) & 0xFFF;
-    s0->f14 = (s0->f14 + 0x5E) & 0xFFF;
+    s0->rotX = (s0->rotX + 0x40) & 0xFFF;
+    s0->rotY = (s0->rotY + 0x4A) & 0xFFF;
+    s0->rotZ = (s0->rotZ + 0x5E) & 0xFFF;
     AllocActorParticle((Actor *)s0, s4);
 count:
-    if (s1->f3E > 0) {
-        s1->f3E = (u16)s1->f3E - 1;
-        if (s1->f3E > 0) {
+    if (s1->timer > 0) {
+        s1->timer = (u16)s1->timer - 1;
+        if (s1->timer > 0) {
             goto spawn;
         }
     }
     f->state = 3;
     f->w08 = s3->f04;
 spawn:
-    StartModelEffectThunk((u32)s1, (u8 *)s0, s3->f10, 0);
+    StartModelEffectThunk((u32)s1, (u8 *)s0, s3->id, 0);
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
 }
@@ -1869,7 +1869,7 @@ u32 HeldBeamWeaponState(Fsm *f)
             goto draw;
         }
         ClearParticleList(list);
-        s3->f3E = 0;
+        s3->timer = 0;
         f->state = 0x1B;
         goto run;
     }
@@ -1883,34 +1883,34 @@ u32 HeldBeamWeaponState(Fsm *f)
 run:
     s4 = (Actor *)(u8 *)CurrentScene[0]->field38;
     rec = s4->mocap;
-    s3->f00 = rec->pt[1].x;
-    s3->f04 = rec->pt[1].y;
-    s3->f08 = rec->pt[1].z;
-    s3->f10 = (u16)s4->rotX;
-    s3->f12 = (u16)s4->rotY;
-    s3->f14 = (u16)s4->rotZ;
+    s3->x = rec->pt[1].x;
+    s3->y = rec->pt[1].y;
+    s3->z = rec->pt[1].z;
+    s3->rotX = (u16)s4->rotX;
+    s3->rotY = (u16)s4->rotY;
+    s3->rotZ = (u16)s4->rotZ;
     cam = (CameraBlock *)GetCameraBlock();
-    if (cam->f86 == 0x4B) {
+    if (cam->mode == 0x4B) {
         vb[0] = 0;
         vb[1] = 0;
         vb[2] = 0x3C0;
         ang[1] = 0;
         ang[2] = 0;
-        ang[0] = cam->f10 & 0xFFF;
+        ang[0] = cam->rotX & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
         ang[0] = 0;
-        ang[1] = cam->f12 & 0xFFF;
-        ang[2] = cam->f14 & 0xFFF;
+        ang[1] = cam->rotY & 0xFFF;
+        ang[2] = cam->rotZ & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
         tgt[0] = cam->x + vb[0];
         tgt[1] = cam->y + vb[1];
         tgt[2] = cam->z + vb[2];
-        vb[0] = (tgt[0] - (s32)s3->f00) >> 5;
-        vb[1] = (tgt[1] - s3->f04) >> 5;
-        vb[2] = (tgt[2] - (s32)s3->f08) >> 5;
-        s3->f18 = vb[0];
-        s3->f1A = vb[1];
-        s3->f1C = vb[2];
+        vb[0] = (tgt[0] - (s32)s3->x) >> 5;
+        vb[1] = (tgt[1] - s3->y) >> 5;
+        vb[2] = (tgt[2] - (s32)s3->z) >> 5;
+        s3->velX = vb[0];
+        s3->velY = vb[1];
+        s3->velZ = vb[2];
     } else {
         vb[0] = 0;
         vb[1] = 0;
@@ -1924,20 +1924,20 @@ run:
         ang[1] = ((u16)s4->moveY + (u16)s4->rotY - 0x800) & 0xFFF;
         RotateVectorByAngles(ang, vb, vb);
     }
-    start[0] = s3->f00;
-    start[1] = (u32)s3->f04;
-    start[2] = s3->f08;
+    start[0] = s3->x;
+    start[1] = (u32)s3->y;
+    start[2] = s3->z;
     for (i = 0; i < 0x21; i++) {
         MoveActorOfSlot(f, (Actor *)s3, &out);
         if (out.h0 == 0) {
             p = AllocActorParticle((Actor *)s3, list);
             if (p != NULL) {
-                p->x = s3->f00 - start[0];
-                p->y = (u32)s3->f04 - start[1];
-                p->f10 = 0x20;
-                p->f12 = 0x20;
-                p->z = s3->f08 - start[2];
-                if (s7->f10 == 0x73) {
+                p->x = s3->x - start[0];
+                p->y = (u32)s3->y - start[1];
+                p->w = 0x20;
+                p->h = 0x20;
+                p->z = s3->z - start[2];
+                if (s7->id == 0x73) {
                     p->r = 0;
                     p->g = (GetRandomNumber() & 0x7F) + 0x64;
                 } else {
@@ -1948,17 +1948,17 @@ run:
             }
             continue;
         }
-        hit = (Fsm *)out.f08;
+        hit = (Fsm *)out.obstacle;
         if (hit == NULL) {
             break;
         }
-        n = fp->f3E;
+        n = fp->timer;
         if (out.h0 == 6 && n % 160 == 0) {
             EnemyObj *hrec = (EnemyObj *)hit->obj;
 
-            if (s7->f10 == 0x73) {
+            if (s7->id == 0x73) {
                 a2 = 1;
-                if (hrec->data->f16 & 0x80) {
+                if (hrec->data->flags & 0x80) {
                     a2 = 2;
                 }
             } else {
@@ -1968,7 +1968,7 @@ run:
             break;
         }
         c = CurrentLevelNumber[0];
-        if (s7->f10 == 0x73) {
+        if (s7->id == 0x73) {
             if (c == 0 || (u32)(c - 0x10) < 2 || AreaVariant[0] != 1) {
                 break;
             }
@@ -1980,11 +1980,11 @@ run:
         ApplyHit(hit, f, 0, 0xD);
         break;
     }
-    s3->f00 = start[0];
-    s3->f04 = start[1];
-    s3->f08 = start[2];
-    n = (u16)fp->f3E + 1;
-    fp->f3E = n;
+    s3->x = start[0];
+    s3->y = start[1];
+    s3->z = start[2];
+    n = (u16)fp->timer + 1;
+    fp->timer = n;
     if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
         c = s4->stateFlags & 0x2020;
         if (!(c == 0x20 || c == 0x2000 || s4->f46 < 2)) {
@@ -1999,7 +1999,7 @@ run:
         StopAllSourceSounds(s3);
     }
 tick:
-    if (fp->f3E % 6 == 0) {
+    if (fp->timer % 6 == 0) {
         ApplyPlayerDamageOrHeal(1);
     }
 draw:
@@ -2045,21 +2045,21 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
         InitSlotObject(slot);
     }
     obj = (FxObj *)slot->obj;
-    obj->f00 = pos[0];
-    obj->f04 = pos[1];
-    obj->f08 = pos[2];
-    obj->f10 = owner->f10;
-    obj->f12 = (u16)owner->f12;
-    obj->f20 = 0;
-    obj->f22 = 0;
-    obj->f24 = 0;
-    obj->f18 = 0;
-    obj->f1A = 0;
-    obj->f1C = 0;
-    obj->f14 = owner->f14;
-    vel[0] = rec->f10;
-    vel[1] = rec->f16;
-    vel[2] = (u16)rec->f18;
+    obj->x = pos[0];
+    obj->y = pos[1];
+    obj->z = pos[2];
+    obj->rotX = owner->rotX;
+    obj->rotY = (u16)owner->rotY;
+    obj->accX = 0;
+    obj->accY = 0;
+    obj->accZ = 0;
+    obj->velX = 0;
+    obj->velY = 0;
+    obj->velZ = 0;
+    obj->rotZ = owner->rotZ;
+    vel[0] = rec->id;
+    vel[1] = rec->velY;
+    vel[2] = (u16)rec->velZ;
 
     if (tgt_slot != NULL) {
         if (tgt_slot->f8C > 0) {
@@ -2083,23 +2083,23 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             goto aim;
         }
         cam = (CameraBlock *)GetCameraBlock();
-        if (cam->f86 == 0x4B) {
+        if (cam->mode == 0x4B) {
             ang[1] = 0;
             ang[2] = 0;
-            ang[0] = cam->f10 & 0xFFF;
+            ang[0] = cam->rotX & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
             ang[0] = 0;
             ang[2] = 0;
-            ang[1] = cam->f12 & 0xFFF;
+            ang[1] = cam->rotY & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
         } else {
             ang[1] = 0;
             ang[2] = 0;
-            ang[0] = ((u16)tgt_slot->moveX + owner->f10 - 0x800) & 0xFFF;
+            ang[0] = ((u16)tgt_slot->moveX + owner->rotX - 0x800) & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
             ang[0] = 0;
             ang[2] = 0;
-            ang[1] = ((u16)tgt_slot->moveY + (u16)owner->f12 - 0x800) & 0xFFF;
+            ang[1] = ((u16)tgt_slot->moveY + (u16)owner->rotY - 0x800) & 0xFFF;
             RotateVectorByAngles(ang, vel, vel);
         }
     } else {
@@ -2114,35 +2114,35 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             d.z = (u32)pl->z - pos[2];
             goto aim;
         } else {
-            s32 sp_ = rec->f18;
-            s32 s1 = SineTable[(u16)owner->f12 & 0xFFF];
-            s32 c1 = SineTable[(owner->f12 + 0x400) & 0xFFF];
-            s32 w = (s16)rec->f10;
+            s32 sp_ = rec->velZ;
+            s32 s1 = SineTable[(u16)owner->rotY & 0xFFF];
+            s32 c1 = SineTable[(owner->rotY + 0x400) & 0xFFF];
+            s32 w = (s16)rec->id;
 
             vel[0] = ((sp_ * s1) >> 12) + ((w * c1) >> 12);
             vel[2] = ((sp_ * c1) >> 12) + ((w * s1) >> 12);
-            vel[1] = rec->f16;
+            vel[1] = rec->velY;
         }
     }
     goto check;
 
 aim:
     NormalizeAndClampVector(&d);
-    vel[0] = (d.x * rec->f18) / 4096;
-    vel[1] = (d.y * rec->f18) / 4096;
-    vel[2] = (d.z * rec->f18) / 4096;
+    vel[0] = (d.x * rec->velZ) / 4096;
+    vel[1] = (d.y * rec->velZ) / 4096;
+    vel[2] = (d.z * rec->velZ) / 4096;
 
 check:
     if ((vel[0] < 0 ? -vel[0] : vel[0]) >= 0x3E8 || (vel[2] < 0 ? -vel[2] : vel[2]) >= 0x3E8) {
         ReleaseFileSlot(slot);
         return NULL;
     }
-    obj->f18 = vel[0];
-    obj->f1A = vel[1];
-    obj->f1C = vel[2];
-    obj->f28 = (u16)owner->f28;
-    obj->f2C = ((u32)owner->f2C);
-    obj->f30 = ((u32)owner->f30);
+    obj->velX = vel[0];
+    obj->velY = vel[1];
+    obj->velZ = vel[2];
+    obj->cell = (u16)owner->cell;
+    obj->map = ((u32)owner->map);
+    obj->tile = ((u32)owner->tile);
     if ((s16)rec->effect != 0) {
         PlaySoundAtPosition((const s32 *)obj, rec->effect & 0xFFFF);
     }
@@ -2182,19 +2182,19 @@ void *FindTargetForObject(u8 *obj, u32 kind_, u8 *excl, u32 range)
                 ok = IsValidMeleeTarget((FileSlot *)node);
                 break;
             case 2:
-                ok = rec->f16 >> 7;
+                ok = rec->flags >> 7;
                 break;
             case 3:
-                ok = rec->f16 & 1;
+                ok = rec->flags & 1;
                 break;
             case 4:
-                ok = (rec->f16 & 0x81) == 0;
+                ok = (rec->flags & 0x81) == 0;
                 break;
             default:
                 ok = 1;
                 break;
             }
-            if ((u16)(o->f52 - 0x400) < 0x801) {
+            if ((u16)(o->targetAngle - 0x400) < 0x801) {
                 ok = 0;
             }
             if ((u16)IsEnemyDeadOrMissing((FileSlot *)node) != 0) {

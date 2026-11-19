@@ -80,51 +80,51 @@ typedef struct BatCompEntry {
 /* The big state of the bat computer (BatCompStateBlock points to it, 0x9418 bytes). Only the fields the ported code uses;
  * 0x24: 300 picture pointers, 0x554: 256 sub picture pointers, 0x8DD4: text pointer table, 0x9414: OVERLAY4 table. */
 typedef struct BatCompState {
-    u32 f00;                     /* 0x00: saved frame state (NextMemorySerial) */
-    u16 f04;                     /* 0x04: saved NextMessageSerial result */
-    u16 f06;                     /* 0x06: saved level */
+    u32 serialMem;                     /* 0x00: saved frame state (NextMemorySerial) */
+    u16 serialMsg;                     /* 0x04: saved NextMessageSerial result */
+    u16 modelGen;                     /* 0x06: saved level */
     u8 pad08[2];
     s16 f0A;                     /* 0x0A */
-    u16 f0C;                     /* 0x0C */
-    u16 f0E;                     /* 0x0E */
+    u16 rectX;                     /* 0x0C */
+    u16 rectY;                     /* 0x0E */
     u16 f10;                     /* 0x10 */
     u16 f12;                     /* 0x12 */
     u16 f14;                     /* 0x14 */
     u16 f16;                     /* 0x16 */
     s16 f18;                     /* 0x18 */
-    u8 f1A;                      /* 0x1A */
+    u8 flags;                      /* 0x1A */
     u8 f1B;                      /* 0x1B */
-    u16 f1C;                     /* 0x1C */
+    u16 lastPad;                     /* 0x1C */
     s16 f1E;                     /* 0x1E */
     u8 *buf20;                   /* 0x20 */
     void *pics[300];             /* 0x24: packed 32x32 pictures by number (StorePictureSlot) */
-    u32 f4D4;                    /* 0x4D4 */
-    s16 f4D8;                    /* 0x4D8 */
+    u32 curSrc;                    /* 0x4D4 */
+    s16 curId;                    /* 0x4D8 */
     u16 f4DA;                    /* 0x4DA */
     u16 f4DC;                    /* 0x4DC */
     s16 f4DE;                    /* 0x4DE */
     u16 f4E0;                    /* 0x4E0 */
     u8 pad4E2[2];
     u32 f4E4;                    /* 0x4E4 */
-    u16 f4E8[4];                 /* 0x4E8 */
-    u16 f4F0[4];                 /* 0x4F0 */
-    u16 f4F8;                    /* 0x4F8: VRAM record (0x24 bytes) */
-    u16 f4FA;
+    u16 slotsA[4];                 /* 0x4E8 */
+    u16 slotsB[4];                 /* 0x4F0 */
+    u16 vramX;                    /* 0x4F8: VRAM record (0x24 bytes) */
+    u16 vramY;
     u8 pad4FC[0x508 - 0x4FC];
-    u16 f508;
-    u16 f50A;
+    u16 texU;
+    u16 texV;
     u8 pad50C[0x512 - 0x50C];
-    u16 f512;
+    u16 tpage;
     u8 pad514[0x51C - 0x514];
-    u16 f51C;                    /* 0x51C: second VRAM record */
-    u16 f51E;
+    u16 vram2X;                    /* 0x51C: second VRAM record */
+    u16 vram2Y;
     u8 pad520[0x538 - 0x520];
-    u16 f538;
+    u16 clut;
     u8 pad53A[0x540 - 0x53A];
-    u16 f540;
-    u16 f542;
-    s16 f544;
-    s16 f546;
+    u16 viewX;
+    u16 viewY;
+    s16 viewMaxX;
+    s16 viewMaxY;
     s16 f548;
     s16 f54A;
     s16 f54C;

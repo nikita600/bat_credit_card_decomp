@@ -11,7 +11,7 @@
 /* Returns 1 when the enemy record number `idx` exists in the world object (below the count at +0x212). */
 u32 EnemyRecordExists(MapObj *world, void *unused, u32 idx)
 {
-    return (idx & 0xFFFF) < world->f212;
+    return (idx & 0xFFFF) < world->enemyCount;
 }
 
 // 0x800C626C
@@ -151,9 +151,9 @@ u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
     case 3:
         return p->f09 < 0x80;
     case 4:
-        return p->f18 == 0;
+        return p->hp == 0;
     case 5:
-        return p->f18 != 0;
+        return p->hp != 0;
     default:
         return 1;
     }

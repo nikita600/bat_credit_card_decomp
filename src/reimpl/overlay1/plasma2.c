@@ -159,11 +159,11 @@ void GeneratePlasmaTexture(Ovl1Blit *b)
 
     PlasmaRandomState = b->f18;
     PlasmaNoiseScale = b->f14;
-    WritePlasmaByte((u16)b->f00, (u16)b->f04, b->f10);
-    WritePlasmaByte((u16)b->f08, (u16)b->f04, b->col[0]);
-    WritePlasmaByte((u16)b->f00, (u16)b->f0C, b->col[1]);
-    WritePlasmaByte((u16)b->f08, (u16)b->f0C, b->col[2]);
-    SubdividePlasma(b->f00, b->f04, b->f08, b->f0C);
+    WritePlasmaByte((u16)b->x0, (u16)b->y0, b->f10);
+    WritePlasmaByte((u16)b->x1, (u16)b->y0, b->col[0]);
+    WritePlasmaByte((u16)b->x0, (u16)b->y1, b->col[1]);
+    WritePlasmaByte((u16)b->x1, (u16)b->y1, b->col[2]);
+    SubdividePlasma(b->x0, b->y0, b->x1, b->y1);
     dst = PlasmaMap + 0x100;
     src = PlasmaMap + 0x101;
     for (row = 0; row < 0x100; row++) {

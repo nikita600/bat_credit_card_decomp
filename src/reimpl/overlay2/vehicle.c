@@ -220,9 +220,9 @@ FileSlot *CreateLift(MapObj *L, int idx)
     ent->slot = slot;
     slot->flags = idx | 0x700;
     o->map = L;
-    o->f2A = L->f02;
-    o->f28 = L->f02;
-    hh = L->f02;
+    o->prevCell = L->cell;
+    o->cell = L->cell;
+    hh = L->cell;
     o->x = ((s16)(hh - (hh / 128) * 128) << 15) + ent->x;
     o->z = ((hh / 128) << 15) + ent->z;
     o->y = ent->height << 5;
@@ -232,12 +232,12 @@ FileSlot *CreateLift(MapObj *L, int idx)
     o->target = o->y;
     LookupActorCell(0, (Actor *)o, CreateLiftName);
     RegisterActorInCell2((Actor *)o, 0);
-    o->f20 = 0;
-    o->f22 = 0;
-    o->f24 = 0;
-    o->f10 = 0;
-    o->f12 = 0;
-    o->f14 = 0;
+    o->pushX = 0;
+    o->pushY = 0;
+    o->pushZ = 0;
+    o->rotX = 0;
+    o->rotY = 0;
+    o->rotZ = 0;
     rec = GetObjectRecordAtPos(o->x - (ent->bx << 8), o->z - (ent->bz << 8));
     o->rec = rec;
     if (rec == 0) {
@@ -653,16 +653,16 @@ void PlacePlayerForLevel(u32 level)
             SavedStartPositionX = (u32)obj->x;
             SavedStartPositionY = (u32)obj->y;
             SavedStartPositionZ = (u32)obj->z;
-            def = obj->f34;
+            def = obj->sub;
             def->flags &= 0xFEFF;
-            def = obj->f34;
-            SavedStartYaw = (u16)obj->f12;
+            def = obj->sub;
+            SavedStartYaw = (u16)obj->rotY;
             def->flags |= 0x200;
             if ((u16)have != 0) {
-                obj->f118 = (u16)obj->f12;
+                obj->bodyYaw = (u16)obj->rotY;
             }
             InsertSlotAtFront(VisibleObjectList, o);
-            if (P->f4C == 0) {
+            if (P->attacker == 0) {
                 TryGrabObject(P, P, scene, 0);
             }
         }
@@ -686,7 +686,7 @@ int PlayerObjectSlotState(Fsm *slot)
 
     StopAllSourceSounds(((void*)slot->obj));
     DecrementObjectHitTimer(((void*)slot->obj));
-    if (P->f4C == (u32)slot) {
+    if (P->attacker == (u32)slot) {
         ReleaseCarriedObject(P, P, CurrentScene[0], 0);
     }
     return 2;
@@ -779,7 +779,7 @@ u32 TurnObjectYaw(int kind, Vehicle *obj)
     if ((GetObjectVisibility(obj) & 0xFF) == 0xC) {
         row = ObjectFlickerRow + 0x20;
     }
-    if (obj->f116 & 0x200) {
+    if (obj->flags & 0x200) {
         row += (s16)sgn * 4;
     }
     rowpos = GetTableRowAddress((s16)row, ref);
@@ -840,7 +840,7 @@ void ComputeCellNumbers(int a, int b, Vehicle *obj, Vehicle *pos, int w)
     s32 z = pos->z / 0x8000;
 
     StoreGridCellCodes((u8)a, (u8)b, obj, x << 6, z << 6, (u16)w);
-    obj->f114lo = (u16)pos->f28;
+    obj->lastCell = (u16)pos->cell;
 }
 
 // 0x800ABC50
@@ -849,7 +849,7 @@ void ComputeCellNumbers(int a, int b, Vehicle *obj, Vehicle *pos, int w)
  * ComputeCellNumbers. */
 void SetObjectDirectionState(int kind, int unused, Vehicle *obj, Vehicle *src, int w)
 {
-    int yaw = src->f12;
+    int yaw = src->rotY;
     int newyaw = yaw;
     u8 oldcode, newcode;
     u8 k = kind;
@@ -903,12 +903,12 @@ u8 GetStartVariant(void)
 void DetachCarriedObject(Fsm *s)
 {
     Vehicle *o = (Vehicle *)s->obj;
-    Fsm *c = (Fsm *)o->fD8;
+    Fsm *c = (Fsm *)o->bumped;
 
     if (c != 0) {
-        ((Vehicle *)c->obj)->fD8 = 0;
+        ((Vehicle *)c->obj)->bumped = 0;
     }
-    o->f116 |= 0x2008;
+    o->flags |= 0x2008;
 }
 
 // 0x800ABDEC
@@ -919,7 +919,7 @@ void DetachCarriedObject(Fsm *s)
 int TestObjectCollisions(Fsm *slot, int stop)
 {
     Vehicle *O = (Vehicle *)slot->obj;
-    int half = O->f34->f1C / 2;
+    int half = O->sub->width / 2;
     Fsm *s = RewindListCursor(VisibleObjectList);
 
     if (s == 0) {
@@ -931,7 +931,7 @@ int TestObjectCollisions(Fsm *slot, int stop)
 
             if (ApproxDistanceXZ(O, o) < 0x2800) {
                 s32 o1 = 0, o2 = 0, lim;
-                int r = half + (o->f34->f1C >> 1);
+                int r = half + (o->sub->width >> 1);
 
                 lim = r * r;
                 TestHalvedDistance(&O->pt[6], &o->pt[6], &o1, &o2, &lim);
@@ -960,7 +960,7 @@ int FindFarVisibleObject(void)
     while (s != 0) {
         Vehicle *o = (Vehicle *)s->obj;
 
-        if ((GetObjectVisibility(o) & 0xFF) == 1 && o->f120 >= 0x12D && GetGroundDistance((Vec3 *)P, (Vec3 *)o, 0) > 0x3C00) {
+        if ((GetObjectVisibility(o) & 0xFF) == 1 && o->timer >= 0x12D && GetGroundDistance((Vec3 *)P, (Vec3 *)o, 0) > 0x3C00) {
             DetachCarriedObject(s);
             return 1;
         }
@@ -1016,42 +1016,42 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     o = (Vehicle *)slot->obj;
     slot->flags = (u8)slot->flags | 0x900;
     o->bDD = kind;
-    o->fE4 = rec->model;
+    o->model = rec->model;
     o->fE6 = rec->f10;
-    o->fE8 = ((rec->f12 << 9) / 20) << 12;
+    o->maxSpeed = ((rec->speed << 9) / 20) << 12;
     o->fEC = rec->f14;
-    o->fEE = rec->f16;
-    o->fF0 = rec->f18;
-    o->fF2 = rec->f1A;
-    o->fF4 = rec->f0C;
-    o->fF6 = rec->f1C;
-    o->fF8 = rec->w00;
-    o->fFC = rec->w04;
-    o->f100 = rec->f08;
-    o->f116 = 8;
+    o->fwdLimit = rec->fwdLimit;
+    o->backLimit = rec->backLimit;
+    o->weight = rec->weight;
+    o->maxSteer = rec->maxSteer;
+    o->hp = rec->hp;
+    o->sideLimitA = rec->w00;
+    o->sideLimitB = rec->w04;
+    o->frictionA = rec->frictionA;
+    o->flags = 8;
     o->w54 = 0;
-    o->f102 = rec->f0A;
+    o->frictionB = rec->frictionB;
     if (m == 7 || m == 9) {
         o->f3E = 0;
-        o->f116 |= 0x400;
+        o->flags |= 0x400;
     }
-    o->fD8 = 0;
-    o->f116 &= 0xEFFF;
-    v = o->fE4;
+    o->bumped = 0;
+    o->flags &= 0xEFFF;
+    v = o->model;
     if (v == 0x28 || v == 0x29 || v == 0x2B) {
-        o->f116 |= 1;
+        o->flags |= 1;
     } else if (v == 0) {
         int m4 = EffectModeBits[0] & 3;
 
         if (m4 == 0 || (m4 == 2 && AreaVariant[0] == 2)) {
-            o->f116 &= 0xFFFE;
+            o->flags &= 0xFFFE;
         } else {
-            o->f116 |= 1;
+            o->flags |= 1;
         }
     } else {
-        o->f116 &= 0xFFFE;
+        o->flags &= 0xFFFE;
     }
-    *(u32 *)&o->f34 = (u32)GetModelEntry(rec->model);
+    *(u32 *)&o->sub = (u32)GetModelEntry(rec->model);
     o->bDC = 0;
     o->f122 = 0;
     o->b104 = 0;
@@ -1079,16 +1079,16 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             a2 = ang;
             ang = 8;
         }
-        o->f10 = 0;
-        o->f12 = 0;
-        o->f14 = 0;
-        o->f18 = 0;
-        o->f1A = 0;
-        o->f1C = 0;
-        o->f20 = 0;
-        o->f22 = 0;
-        o->f24 = 0;
-        o->f124 = 0;
+        o->rotX = 0;
+        o->rotY = 0;
+        o->rotZ = 0;
+        o->velX = 0;
+        o->velY = 0;
+        o->velZ = 0;
+        o->pushX = 0;
+        o->pushY = 0;
+        o->pushZ = 0;
+        o->speed = 0;
         X = (o->x / 0x8000) << 6;
         Z = (o->z / 0x8000) << 6;
         if (m == 1 && fp == 0) {
@@ -1098,24 +1098,24 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
                 if (back) {
                     o->z = (Z + 0x7F) << 9;
                     o->x = (X + 0x21) << 9;
-                    o->f12 = 0x800;
+                    o->rotY = 0x800;
                     o->b109 = 4;
                 } else {
                     o->z = (Z + 0x7F) << 9;
                     o->x = (X + 0x1E) << 9;
-                    o->f12 = 0;
+                    o->rotY = 0;
                     o->b109 = 0;
                 }
                 break;
             case 2:
                 if (back) {
                     o->x = (X - 0x40) << 9;
-                    o->f12 = 0x400;
+                    o->rotY = 0x400;
                     o->z = (Z + 0x21) << 9;
                     o->b109 = 6;
                 } else {
                     o->x = (X - 0x40) << 9;
-                    o->f12 = 0xC00;
+                    o->rotY = 0xC00;
                     o->z = (Z + 0x1E) << 9;
                     o->b109 = 2;
                 }
@@ -1124,11 +1124,11 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
                 if (back) {
                     o->z = (Z - 0x40) << 9;
                     o->x = (X + 0x1E) << 9;
-                    o->f12 = 0;
+                    o->rotY = 0;
                     o->b109 = 0;
                 } else {
                     o->z = (Z - 0x40) << 9;
-                    o->f12 = 0x800;
+                    o->rotY = 0x800;
                     o->x = (X + 0x21) << 9;
                     o->b109 = 4;
                 }
@@ -1136,12 +1136,12 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             case 6:
                 if (back) {
                     o->x = (X + 0x7F) << 9;
-                    o->f12 = 0xC00;
+                    o->rotY = 0xC00;
                     o->z = (Z + 0x1E) << 9;
                     o->b109 = 2;
                 } else {
                     o->x = (X + 0x7F) << 9;
-                    o->f12 = 0x400;
+                    o->rotY = 0x400;
                     o->z = (Z + 0x21) << 9;
                     o->b109 = 6;
                 }
@@ -1151,27 +1151,27 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             }
         } else if (m >= 2 || fp == 1) {
             o->x = x;
-            o->f12 = y30;
+            o->rotY = y30;
             o->z = z;
             o->b109 = AngleToDirectionNumber((s16)y30);
         } else if (m == 0) {
-            o->f12 = (u16)P->rotY;
+            o->rotY = (u16)P->rotY;
         }
         o->b10A = o->b109;
-        o->f11C = (u16)o->f12;
+        o->f11C = (u16)o->rotY;
         o->b108 = o->b109;
-        o->f118 = (u16)o->f12;
-        o->f38 = 0;
-        o->f3A = 0;
-        o->f3C = 0;
-        o->f40 = 0;
-        o->f42 = 0;
-        o->f44 = 0;
-        o->f11A = 0;
+        o->bodyYaw = (u16)o->rotY;
+        o->pitch = 0;
+        o->yaw = 0;
+        o->roll = 0;
+        o->bumpX = 0;
+        o->bumpY = 0;
+        o->bumpZ = 0;
+        o->steer = 0;
         o->f11E = 0;
         o->b10B = 0;
-        o->f120 = 0;
-        o->f28 = -1;
+        o->timer = 0;
+        o->cell = -1;
         LookupActorCell(0, (Actor *)o, CreateNewVehicleName);
         RegisterActorInCell2((Actor *)o, 0xB);
         ComputeVehicleSidePoints(o, o);
@@ -1191,19 +1191,19 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         }
     }
     SetupModelPlacement(rec->model, o);
-    if (o->f34->w0C == 0 && o->fE4 == 0) {
+    if (o->sub->w0C == 0 && o->model == 0) {
         ReleaseFileSlot(slot);
         return 0;
     }
     if (m == 0) {
-        u16 h = o->f116;
+        u16 h = o->flags;
 
-        o->f116 = h | 0x40;
+        o->flags = h | 0x40;
         if ((EffectModeBits[0] & 3) == 0 && AreaVariant[0] != 2) {
-            o->f116 = h | 0xC0;
+            o->flags = h | 0xC0;
         }
     }
-    o->y = GetMessageVerticalOffset(o->f30, (u32)o->x, (u32)o->z);
+    o->y = GetMessageVerticalOffset(o->tile, (u32)o->x, (u32)o->z);
     GetObjectVisibility(o);
     return slot;
 }
@@ -1274,10 +1274,10 @@ void HandleObjectContact(FileSlot *a, FileSlot *b, int unused, void *d)
     } else if ((GetObjectVisibility(d) & 0xFF) == 10) {
         strong = a;
     }
-    if ((u32)a == scene->f4C) {
+    if ((u32)a == scene->attacker) {
         hit = a;
         other = b;
-    } else if ((u32)b == scene->f4C) {
+    } else if ((u32)b == scene->attacker) {
         hit = b;
         other = a;
     }
@@ -1295,7 +1295,7 @@ void HandleObjectContact(FileSlot *a, FileSlot *b, int unused, void *d)
 /* Sets the halfword 0xDE of the vehicle to 30 * value / 512 (rounded towards zero). */
 void SetVehicleScaledValue(Vehicle *v, int value)
 {
-    v->fDE = (value * 30) / 512;
+    v->bumpTimer = (value * 30) / 512;
 }
 
 // 0x800ACA60
@@ -1336,20 +1336,20 @@ void SteerFromContact(Vehicle *v, const s32 *p2, const s32 *p1, Vec3 *dir, int g
     px = dx * n.x;
     dz = p1[2] - p2[2];
     pz = dz * n.z;
-    den = v->fF2 * v->f34->f20;
+    den = v->weight * v->sub->length;
     t = (s16)((px >> 12) + (pz >> 12)) * 2;
     s = (s16)gain * t / (den + 1);
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
         s = s >> 1;
     }
-    s = v->f11A + s;
+    s = v->steer + s;
     if (s >= 0x12D) {
         s = 0x12C;
     }
     if (s < -0x12C) {
         s = -0x12C;
     }
-    v->f11A = s;
+    v->steer = s;
 }
 
 // 0x800ACC6C
@@ -1400,7 +1400,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
             return;
         }
     }
-    half = ((s16)va->f34->f1C >> 1) + ((s16)vb->f34->f1C >> 1);
+    half = ((s16)va->sub->width >> 1) + ((s16)vb->sub->width >> 1);
     lim = half * half;
     TestHalvedDistance(&va->pt[6], &vb->pt[7], (s32 *)&p, (s32 *)&q, &lim);
     TestHalvedDistance(&va->pt[6], &vb->pt[6], (s32 *)&p, (s32 *)&q, &lim);
@@ -1424,15 +1424,15 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     if (p == 0) {
         return;
     }
-    if (va->f116 & 0x100) {
+    if (va->flags & 0x100) {
         a0 = 1;
         a1 = 0;
-    } else if (vb->f116 & 0x100) {
+    } else if (vb->flags & 0x100) {
         a0 = 0;
         a1 = 1;
     } else {
-        a0 = (u16)va->fF2;
-        a1 = (u16)vb->fF2;
+        a0 = (u16)va->weight;
+        a1 = (u16)vb->weight;
     }
     w2 = ((s16)a1 << 12) / (s16)(a0 + a1);
     n.x = q[0] - p[0];
@@ -1450,25 +1450,25 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     bx = (dx * g1) >> 12;
     bz = (dz * g1) >> 12;
     len = (s16)len;
-    va->f40 = va->f40 - ax;
-    va->f44 = va->f44 - az;
-    vb->f40 = vb->f40 + bx;
-    vb->f44 = vb->f44 + bz;
+    va->bumpX = va->bumpX - ax;
+    va->bumpZ = va->bumpZ - az;
+    vb->bumpX = vb->bumpX + bx;
+    vb->bumpZ = vb->bumpZ + bz;
     SteerFromContact(va, p, (s32 *)va, &n, len);
     n.x = -n.x;
     n.y = -n.y;
     n.z = -n.z;
     SteerFromContact(vb, q, (s32 *)vb, &n, len);
-    va->f20 = va->f20 - (ax << 3);
-    va->f24 = va->f24 - (az << 3);
-    vb->f20 = vb->f20 + (bx << 3);
-    vb->f24 = vb->f24 + (bz << 3);
-    vb->fD8 = (u32)a;
+    va->pushX = va->pushX - (ax << 3);
+    va->pushZ = va->pushZ - (az << 3);
+    vb->pushX = vb->pushX + (bx << 3);
+    vb->pushZ = vb->pushZ + (bz << 3);
+    vb->bumped = (u32)a;
     n.x = (q[0] + p[0]) >> 1;
     n.z = (q[2] + p[2]) >> 1;
     n.y = vb->y + 0x200;
     CreateEffectEmitter(&n, 0xB);
-    if (vb->fDE != 0) {
+    if (vb->bumpTimer != 0) {
         return;
     }
     SetVehicleScaledValue(vb, 0x100);
@@ -1480,9 +1480,9 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
         StartObjectLoopSound(va, 3);
         va->w54 = 5;
     }
-    if (va->f116 & 0x4000) {
+    if (va->flags & 0x4000) {
         ApplyHit(b, 0, 0x201, 5);
-    } else if (vb->f116 & 0x4000) {
+    } else if (vb->flags & 0x4000) {
         ApplyHit(a, 0, 0x201, 5);
     } else {
         HandleObjectContact(b, a, (int)vb, vb);
@@ -1546,38 +1546,38 @@ hit:
             goto done;
         }
     }
-    if (v->f124 > 0x99999) {
+    if (v->speed > 0x99999) {
         int x = (v->x >> 9) & 0x3F;
         int z = (v->z >> 9) & 0x3F;
-        int a = (u16)v->fF4;
+        int a = (u16)v->maxSteer;
 
         switch (v->b109) {
         case 0:
-            v->f11A = a;
+            v->steer = a;
             if (!(x < 0x20)) {
-                v->f11A = -a;
+                v->steer = -a;
             }
             break;
         case 2:
-            v->f11A = a;
+            v->steer = a;
             if (!(z < 0x20)) {
-                v->f11A = -a;
+                v->steer = -a;
             }
             break;
         case 4:
-            v->f11A = a;
+            v->steer = a;
             if (x < 0x20) {
-                v->f11A = -a;
+                v->steer = -a;
             }
             break;
         case 6:
-            v->f11A = a;
+            v->steer = a;
             if (z < 0x20) {
-                v->f11A = -a;
+                v->steer = -a;
             }
             break;
         default:
-            v->f11A = a;
+            v->steer = a;
             break;
         }
     }
@@ -1597,7 +1597,7 @@ void PickRandomLaneChoice(u8 *obj, Vehicle *v)
     int kind = 0;
     int w;
 
-    switch (v->f30->b3) {
+    switch (v->tile->b3) {
     case 0x13:
         w = 0;
         if (n < 10) {
@@ -1705,9 +1705,9 @@ int CheckFrontPointState(Vehicle *v)
     vec[0] = a2->x + (a2->velZ * (SineTable[ang & 0xFFF] * 3) >> 12);
     vec[2] = a2->z + (a2->velZ * (SineTable[((s16)ang + 0x400) & 0xFFF] * 3) >> 12);
     vec[1] = a2->y;
-    v->f106 = GetDirectionAngleXZ(v, vec);
+    v->dirYaw = GetDirectionAngleXZ(v, vec);
     v->b104 = 7;
-    v->f116 |= 0x20;
+    v->flags |= 0x20;
     return 0;
 }
 
@@ -1717,16 +1717,16 @@ int CheckFrontPointState(Vehicle *v)
  * after f120 exceeds 0x960 switches fE8 to 0x233000 with the flag 0x10. Always returns 0. */
 int VehicleIdleState(Vehicle *v)
 {
-    v->fE8 = 0x133000;
+    v->maxSpeed = 0x133000;
     PickRandomVehicleTarget((Vehicle *)CurrentScene[0]->field38, v);
-    if ((v->f3E + 1) * 600 < v->f120) {
-        if ((u16)SpawnDeferredPickup(v->f2C, (s32 *)v) == 1) {
+    if ((v->f3E + 1) * 600 < v->timer) {
+        if ((u16)SpawnDeferredPickup(v->map, (s32 *)v) == 1) {
             v->f3E = v->f3E + 1;
         }
     }
-    if (v->f120 > 0x960) {
-        v->fE8 = 0x233000;
-        v->f116 |= 0x10;
+    if (v->timer > 0x960) {
+        v->maxSpeed = 0x233000;
+        v->flags |= 0x10;
     }
     return 0;
 }
@@ -1747,12 +1747,12 @@ int VehicleDriveStateA(Vehicle *v)
             if (PlayerDistance <= 0x1E00) {
                 return 0;
             }
-            v->f116 |= 0x10;
-            v->fE8 = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0xFFFB4000;
+            v->flags |= 0x10;
+            v->maxSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0xFFFB4000;
             return 0;
         }
     }
-    v->f116 &= 0xFFEF;
+    v->flags &= 0xFFEF;
     return 0;
 }
 
@@ -1770,16 +1770,16 @@ int VehicleDriveStateB(Vehicle *v)
     if ((t < 0 ? -t : t) < 0x200) {
         if ((s8)ObjectYawDirection == (s8)ActorYawDirection && PlayerDistance > 0x1E00) {
             v->b104 = 8;
-            v->fE8 = 0;
-            v->f11A = v->fF4;
+            v->maxSpeed = 0;
+            v->steer = v->maxSteer;
             return 1;
         }
     }
     if (PlayerDistance < 0xA00) {
-        v->f116 |= 0x10;
-        v->fE8 = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x19000;
+        v->flags |= 0x10;
+        v->maxSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x19000;
     } else {
-        v->f116 &= 0xFFEF;
+        v->flags &= 0xFFEF;
     }
     return 0;
 }
@@ -1796,7 +1796,7 @@ int MapVisibilityToVehicleState(Vehicle *v)
     case 6:
     case 8:
         r = 3;
-        if (v->f116 & 0x400) {
+        if (v->flags & 0x400) {
             r = 4;
         }
         break;
@@ -1849,7 +1849,7 @@ void ChooseVehicleLane(Vehicle *v, Actor *a)
     v->b104 = 5;
     v->w10C = -1;
     v->w110 = -1;
-    v->f114lo = a->cell;
+    v->lastCell = a->cell;
 }
 
 // 0x800AE07C
@@ -1902,14 +1902,14 @@ void UpdateVehicleState(FileSlot *slot)
     }
     if (v->b109 != v->b10A) {
         if (v->b104 == 1) {
-            if (v->f30->b3 == 0x57 && !(v->f116 & 4)) {
+            if (v->tile->b3 == 0x57 && !(v->flags & 4)) {
                 v->b109 = (v->b109 != 0) ? v->b109 - 1 : 7;
-                v->f116 |= 4;
+                v->flags |= 4;
             }
             if (v->b104 == 1) {
-                if (v->f30->b3 == 0x77 && !(v->f116 & 4)) {
+                if (v->tile->b3 == 0x77 && !(v->flags & 4)) {
                     v->b109 = (v->b109 < 7) ? v->b109 + 1 : 0;
-                    v->f116 |= 4;
+                    v->flags |= 4;
                 }
             }
         }
@@ -1918,21 +1918,21 @@ void UpdateVehicleState(FileSlot *slot)
         CheckLaneChangeAtEdge(v, (const s32 *)v);
     }
     if (v->b104 == 1) {
-        if (v->f30->b3 == 0x17 || v->w110 == bz || v->w10C == bx) {
+        if (v->tile->b3 == 0x17 || v->w110 == bz || v->w10C == bx) {
             u8 d = v->b109;
             u8 e = v->b10A;
 
             v->b104 = 2;
             v->b108 = d;
             v->b109 = e;
-            v->f116 = v->f116 & 0xFFFB;
+            v->flags = v->flags & 0xFFFB;
         }
     }
-    if (!(v->f116 & 0x20)) {
-        if (v->f30->b3 == 0x37 && v->b105 != 0) {
+    if (!(v->flags & 0x20)) {
+        if (v->tile->b3 == 0x37 && v->b105 != 0) {
             v->b105 = ((s16)s2 != 0) ? 2 : 0;
         }
-        if (v->f30->b3 == 0xD7 && v->b105 != 0) {
+        if (v->tile->b3 == 0xD7 && v->b105 != 0) {
             v->b105 = ((s16)s2 == 2) ? 0 : 3;
         }
     }
@@ -1948,20 +1948,20 @@ void UpdateVehicleState(FileSlot *slot)
         }
         if (go) {
             v->b105 = 0;
-            v->fE8 = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
+            v->maxSpeed = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
         }
     }
-    if ((s16)v->f114lo != v->f28) {
-        v->f114lo = v->f28;
+    if ((s16)v->lastCell != v->cell) {
+        v->lastCell = v->cell;
         v->b104 = 0;
         v->b105 = 1;
-        v->f116 = v->f116 & 0xFFFB;
+        v->flags = v->flags & 0xFFFB;
     }
     front = FindNearestVisibleObject(slot, &other);
     if (other != 0) {
         ov = (Vehicle *)other->request;
-        if ((ov->f116 & 8) || (v->f116 & 8) || v->fD8 == (u32)other) {
-            v->fD8 = 0;
+        if ((ov->flags & 8) || (v->flags & 8) || v->bumped == (u32)other) {
+            v->bumped = 0;
         } else {
             VehicleCollisionResponse(slot, other);
         }
@@ -1974,29 +1974,29 @@ void UpdateVehicleState(FileSlot *slot)
     }
     LookupDirectionByte(v->b109);
     if ((u16)IsObjectVisibleInMode2(v) == 1) {
-        v->fE8 = 0;
-        v->f116 |= 2;
+        v->maxSpeed = 0;
+        v->flags |= 2;
         return;
     }
-    if (fv != 0 && !(v->f116 & 0x20)) {
-        int rel = v->f124 - fv->f124;
+    if (fv != 0 && !(v->flags & 0x20)) {
+        int rel = v->speed - fv->speed;
 
         r = GetApproxDistanceXZ((s32 *)v, (s32 *)fv);
         if (r < 0xA00) {
             int t;
 
-            v->fE8 = fv->f124 - 0x33000;
+            v->maxSpeed = fv->speed - 0x33000;
             t = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
-            if (t < v->f124) {
-                v->fE8 = t;
+            if (t < v->speed) {
+                v->maxSpeed = t;
             }
         } else if (rel > 0 && r < 0x1400) {
-            v->fE8 = fv->f124;
+            v->maxSpeed = fv->speed;
         }
-        if (v->fE8 < 0) {
-            v->fE8 = 0;
+        if (v->maxSpeed < 0) {
+            v->maxSpeed = 0;
         }
-        v->f116 |= 2;
+        v->flags |= 2;
         return;
     }
     {
@@ -2007,15 +2007,15 @@ void UpdateVehicleState(FileSlot *slot)
             if (cls == 6 || cls == 8 || cls == 2 || cls == 4) {
                 if (ApproxDistanceXZ(v, ov) < 0xE00) {
                     int h = (s16)GetDirectionAngleXZ(v, ov);
-                    int c = (s16)GetAngleDifference(((u16)v->f12 - 0x3F0) & 0xFFF, h);
+                    int c = (s16)GetAngleDifference(((u16)v->rotY - 0x3F0) & 0xFFF, h);
 
                     if (c < 0) {
-                        c = (s16)GetAngleDifference(((u16)v->f12 - 0x3F0) & 0xFFF, h);
+                        c = (s16)GetAngleDifference(((u16)v->rotY - 0x3F0) & 0xFFF, h);
                         if (-c < 0x400) {
                             near = 1;
                         }
                     } else {
-                        c = (s16)GetAngleDifference(((u16)v->f12 - 0x3F0) & 0xFFF, h);
+                        c = (s16)GetAngleDifference(((u16)v->rotY - 0x3F0) & 0xFFF, h);
                         if (c < 0x400) {
                             near = 1;
                         }
@@ -2024,15 +2024,15 @@ void UpdateVehicleState(FileSlot *slot)
             }
         }
         if ((u16)near != 0) {
-            v->f116 |= 0x200;
+            v->flags |= 0x200;
         } else {
-            v->f116 &= 0xFDFF;
+            v->flags &= 0xFDFF;
         }
     }
     if ((VEH_F114(v) & 0x04100000) != 0 || v->b104 == 6 || v->b104 == 8 || slot->state == 0x20) {
-        v->f116 |= 2;
+        v->flags |= 2;
     } else {
-        v->f116 &= 0xFFFD;
+        v->flags &= 0xFFFD;
     }
 }
 
@@ -2077,16 +2077,16 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     rot[0] = 0;
     rot[2] = 0;
     rot[1] = (u16)yaw;
-    s3 = (u16)v->f34->f1C;
-    if (v->f116 & 0x80) {
-        t0 = v->f34->f20 / 6;
+    s3 = (u16)v->sub->width;
+    if (v->flags & 0x80) {
+        t0 = v->sub->length / 6;
     }
     if ((EffectModeBits[0] & 3) == 0 && AreaVariant[0] == 2) {
-        v->f34->f1C = (s16)s3 / 2;
+        v->sub->width = (s16)s3 / 2;
     }
-    A = (v->f34->f1C * 2) / 5;
-    B = (v->f34->f20 * 2) / 5;
-    C = (-v->f34->f20) / 6;
+    A = (v->sub->width * 2) / 5;
+    B = (v->sub->length * 2) / 5;
+    C = (-v->sub->length) / 6;
     vec[1] = 0;
     switch ((u16)mode) {
     case 0:
@@ -2130,7 +2130,7 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     out[0] = base[0] + vec[0];
     out[1] = base[1] + vec[1];
     out[2] = base[2] + vec[2];
-    v->f34->f1C = s3;
+    v->sub->width = s3;
 }
 
 // 0x800AEADC
@@ -2142,16 +2142,16 @@ void ComputeVehicleSidePoints(void *a, void *base_)
     Vehicle *v = a;
     const s32 *base = base_;
 
-    GetVehicleSidePoint(0, (s32 *)&v->pt[0], v, base, (s16)v->f118);
-    GetVehicleSidePoint(1, (s32 *)&v->pt[1], v, base, (s16)v->f118);
-    GetVehicleSidePoint(2, (s32 *)&v->pt[2], v, base, (s16)v->f118);
-    GetVehicleSidePoint(3, (s32 *)&v->pt[3], v, base, (s16)v->f118);
-    GetVehicleSidePoint(6, (s32 *)&v->pt[6], v, base, (s16)v->f118);
-    GetVehicleSidePoint(7, (s32 *)&v->pt[7], v, base, (s16)v->f118);
-    GetVehicleSidePoint(8, (s32 *)&v->pt[8], v, base, (s16)v->f118);
+    GetVehicleSidePoint(0, (s32 *)&v->pt[0], v, base, (s16)v->bodyYaw);
+    GetVehicleSidePoint(1, (s32 *)&v->pt[1], v, base, (s16)v->bodyYaw);
+    GetVehicleSidePoint(2, (s32 *)&v->pt[2], v, base, (s16)v->bodyYaw);
+    GetVehicleSidePoint(3, (s32 *)&v->pt[3], v, base, (s16)v->bodyYaw);
+    GetVehicleSidePoint(6, (s32 *)&v->pt[6], v, base, (s16)v->bodyYaw);
+    GetVehicleSidePoint(7, (s32 *)&v->pt[7], v, base, (s16)v->bodyYaw);
+    GetVehicleSidePoint(8, (s32 *)&v->pt[8], v, base, (s16)v->bodyYaw);
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
-        GetVehicleSidePoint(4, (s32 *)&v->pt[4], v, base, (s16)v->f118);
-        GetVehicleSidePoint(5, (s32 *)&v->pt[5], v, base, (s16)v->f118);
+        GetVehicleSidePoint(4, (s32 *)&v->pt[4], v, base, (s16)v->bodyYaw);
+        GetVehicleSidePoint(5, (s32 *)&v->pt[5], v, base, (s16)v->bodyYaw);
     } else {
         v->pt[4].x = v->pt[0].x;
         v->pt[4].y = v->pt[0].y;
@@ -2176,7 +2176,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
     int r1, r2, r3, r4;
     int a, b, in;
 
-    ground = GetMessageVerticalOffset(r->f30, r->x, r->z);
+    ground = GetMessageVerticalOffset(r->tile, r->x, r->z);
     if ((GetObjectVisibility(v) & 0xFF) == 0 && ground < (u32)r->y) {
         SteeringInputMask |= 0x10;
     }
@@ -2190,31 +2190,31 @@ void FollowGround(Vehicle *v, Vehicle *r)
     a = (s16)(((r1 + r2) << 15) >> 16);
     b = (s16)(((r3 + r4) << 15) >> 16);
     if (a == b) {
-        v->f38 = 0;
+        v->pitch = 0;
     } else {
-        v->f38 = catan(((a - b) << 12) / v->f34->f20);
+        v->pitch = catan(((a - b) << 12) / v->sub->length);
     }
-    v->f38 = (u16)v->f38 & 0xFFF;
-    if (v->f116 & 1) {
-        int steer = (-(v->f11A << 9)) / v->fF4;
-        int lim = ((v->f124 >> 12) << 9) / v->fE6;
+    v->pitch = (u16)v->pitch & 0xFFF;
+    if (v->flags & 1) {
+        int steer = (-(v->steer << 9)) / v->maxSteer;
+        int lim = ((v->speed >> 12) << 9) / v->fE6;
 
         steer = (s16)steer;
         if (steer < lim) {
             lim = steer;
         }
         in = lim;
-        if (v->f116 & 0x800) {
+        if (v->flags & 0x800) {
             in = -((s16)lim >> 2);
         }
     } else {
-        in = (u16)v->f11A & 0xFFF;
+        in = (u16)v->steer & 0xFFF;
     }
     {
-        int cur = v->f3C;
+        int cur = v->roll;
         int d = GetAngleDifference(cur, (s16)in);
 
-        v->f3C = MoveValueTowards(cur, (s16)(cur + d), 0x55) & 0xFFF;
+        v->roll = MoveValueTowards(cur, (s16)(cur + d), 0x55) & 0xFFF;
     }
 }
 
@@ -2529,7 +2529,7 @@ int ProbeVehicleSide(void *veh_, void *base, void *c_, s16 *d, u16 side)
     d[1] = 0;
     d[0] = pos[0] - rec[0];
     d[2] = pos[2] - rec[2];
-    c[1] = v->f118;
+    c[1] = v->bodyYaw;
     return 1;
 }
 
@@ -2540,11 +2540,11 @@ int ProbeVehicleSide(void *veh_, void *base, void *c_, s16 *d, u16 side)
 void PickRandomVehicleTarget(Vehicle *o, Vehicle *v)
 {
     if (o->f4C == 0 || PlayerDistance > 0x2000) {
-        v->f116 &= 0xFFEF;
+        v->flags &= 0xFFEF;
         return;
     }
-    v->fE8 = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x4C000;
-    v->f116 |= 0x10;
+    v->maxSpeed = (*(s16 *)(VehicleTargetTable + (u8)GetStartVariant() * 32) << 12) + 0x4C000;
+    v->flags |= 0x10;
 }
 
 // 0x800AF998
@@ -2559,7 +2559,7 @@ void UpdateLaneChangeAndSteering(Vehicle *v)
     int s1, s3, a0, a1, a2, v1;
     int cond;
 
-    if (v->b104 == 6 && (s16)v->f106 == (s16)v->f118) {
+    if (v->b104 == 6 && (s16)v->dirYaw == (s16)v->bodyYaw) {
         v->b10B = 4;
     }
     if (v->b10B >= 4) {
@@ -2568,77 +2568,77 @@ void UpdateLaneChangeAndSteering(Vehicle *v)
         v->b10B = 0;
         if (v->b104 == 6) {
             v->b104 = 0;
-            v->fE8 = -v->fE8;
+            v->maxSpeed = -v->maxSpeed;
         } else {
             v->b104 = 6;
-            v->fE8 = -v->fE8;
-            v->f116 |= 2;
+            v->maxSpeed = -v->maxSpeed;
+            v->flags |= 2;
         }
-        cell = v->f28;
+        cell = v->cell;
         if ((u16)TestCellDirectionBit(cell, v->b109) == 0) {
             v->b109 = FindOpenDirectionCode(cell, v->b109);
         }
     }
     if (v->b104 == 2) {
-        int d = (s16)v->f106 - (s16)v->f11C;
+        int d = (s16)v->dirYaw - (s16)v->f11C;
 
         if ((d < 0 ? -d : d) < 0x37 && v->b109 == v->b10A) {
             s2 = 1;
         }
     }
     if (v->b104 == 2 && (u16)s2 == 0) {
-        if (!(v->f116 & 0x20)) {
-            v->fE8 = 0x99999;
+        if (!(v->flags & 0x20)) {
+            v->maxSpeed = 0x99999;
         }
     } else {
         if (v->b105 < 2) {
-            if (!(v->f116 & 2)) {
-                v->fE8 = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
+            if (!(v->flags & 2)) {
+                v->maxSpeed = ((*(s16 *)(VehicleTargetTable + 2 + v->bDD * 32) << 9) / 20) << 12;
             }
         } else {
-            v->fE8 = 0;
+            v->maxSpeed = 0;
         }
     }
     if (v->b104 != 7) {
-        v->f106 = TurnObjectYaw(v->b109, (s32 *)v);
+        v->dirYaw = TurnObjectYaw(v->b109, (s32 *)v);
     }
     if (v->b104 == 8) {
-        v->f11A = MoveValueTowards(v->f11A, 0, (s16)v->fF4 >> 4);
+        v->steer = MoveValueTowards(v->steer, 0, (s16)v->maxSteer >> 4);
         return;
     }
-    if ((v->f124 >> 12) < 0x1A) {
+    if ((v->speed >> 12) < 0x1A) {
         return;
     }
-    s3 = GetAngleDifference((s16)v->f118, (s16)v->f106);
+    s3 = GetAngleDifference((s16)v->bodyYaw, (s16)v->dirYaw);
     if ((s16)s3 == 0) {
         return;
     }
-    s1 = (s16)v->fF4 >> 2;
+    s1 = (s16)v->maxSteer >> 2;
     s2 = s1;
-    if ((s16)GetAngleDifference((s16)v->f118, (s16)v->f106) < 0) {
-        cond = -(s16)GetAngleDifference((s16)v->f118, (s16)v->f106) < s1;
+    if ((s16)GetAngleDifference((s16)v->bodyYaw, (s16)v->dirYaw) < 0) {
+        cond = -(s16)GetAngleDifference((s16)v->bodyYaw, (s16)v->dirYaw) < s1;
     } else {
-        cond = (s16)GetAngleDifference((s16)v->f118, (s16)v->f106) < s1;
+        cond = (s16)GetAngleDifference((s16)v->bodyYaw, (s16)v->dirYaw) < s1;
     }
     if (cond) {
-        if (!((s16)s2 < v->f11A)) {
-            v->f118 = v->f106;
-            v->f11A = 0;
+        if (!((s16)s2 < v->steer)) {
+            v->bodyYaw = v->dirYaw;
+            v->steer = 0;
             return;
         }
     }
-    a0 = v->f124 >> 12;
+    a0 = v->speed >> 12;
     if (a0 < 0x19) {
-        v1 = (s16)((s16)v->fF4 * a0) / 25;
+        v1 = (s16)((s16)v->maxSteer * a0) / 25;
     } else {
-        v1 = (u16)v->fF4;
+        v1 = (u16)v->maxSteer;
     }
     a1 = v1;
     if (!((s16)s3 > 0)) {
         a1 = -a1;
     }
     a2 = (s16)v1 >> 2;
-    v->f11A = MoveValueTowards(v->f11A, (s16)a1, a2);
+    v->steer = MoveValueTowards(v->steer, (s16)a1, a2);
 }
 
 // 0x800AFD1C
@@ -2648,15 +2648,15 @@ void StepVehicleAnimation(Vehicle *v)
 {
     int n;
 
-    if (v->f124 == 0) {
+    if (v->speed == 0) {
         return;
     }
     n = 1;
-    if ((v->fE6 >> 1) < v->f124 / 4096) {
+    if ((v->fE6 >> 1) < v->speed / 4096) {
         n = 2;
     }
     do {
-        int sp = v->f124 / 4096;
+        int sp = v->speed / 4096;
         int c = v->bDC;
 
         if (sp == 0) {
@@ -2681,7 +2681,7 @@ void StepVehicleAnimation(Vehicle *v)
  * amount scaled with the product of limit and input / 100; otherwise decays f11A towards 0 by a step of at most fF4 / 8. */
 void ReturnSteering(Vehicle *o, Vehicle *v)
 {
-    int sp = v->f124 >> 12;
+    int sp = v->speed >> 12;
     int div = 0x80 - sp;
     int lim;
     int steer;
@@ -2691,12 +2691,12 @@ void ReturnSteering(Vehicle *o, Vehicle *v)
     if (div < 0x10) {
         div = 0x10;
     }
-    lim = (v->fF4 << 4) / div;
+    lim = (v->maxSteer << 4) / div;
     if ((VEH_F114(v) & 0x08010000) == 0x08010000) {
         lim = lim << 1;
     }
-    steer = v->f11A;
-    in = o->f54;
+    steer = v->steer;
+    in = o->stickX;
     if (sp != 0 && in != 0 && !(steer < -(s16)lim) && !(steer > (s16)lim)) {
         int prod;
 
@@ -2712,31 +2712,31 @@ void ReturnSteering(Vehicle *o, Vehicle *v)
                 step = step << 2;
             }
         }
-        v->f11A = MoveValueTowards(steer, (s16)(prod / 100), (s16)step);
+        v->steer = MoveValueTowards(steer, (s16)(prod / 100), (s16)step);
         return;
     }
     {
         int a = steer < 0 ? -steer : steer;
 
-        if (a < v->fF4 && a < (s16)lim * 2) {
+        if (a < v->maxSteer && a < (s16)lim * 2) {
             step = (s16)lim >> 3;
             if (step <= 0) {
                 step = 1;
             }
         } else {
-            step = v->fF4 >> 3;
+            step = v->maxSteer >> 3;
         }
     }
-    if (v->f11A != 0) {
-        if (v->f11A < 0) {
-            v->f11A = v->f11A + step;
-            if (v->f11A > 0) {
-                v->f11A = 0;
+    if (v->steer != 0) {
+        if (v->steer < 0) {
+            v->steer = v->steer + step;
+            if (v->steer > 0) {
+                v->steer = 0;
             }
         } else {
-            v->f11A = v->f11A - step;
-            if (v->f11A < 0) {
-                v->f11A = 0;
+            v->steer = v->steer - step;
+            if (v->steer < 0) {
+                v->steer = 0;
             }
         }
     }
@@ -2749,8 +2749,8 @@ void ReturnSteering(Vehicle *o, Vehicle *v)
  * the vehicle stands still gives 0. Returns the strength. */
 int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
 {
-    int in = o->f56;
-    int a = ((((s16)v->fEE << 9) / 400) * in) / 100;
+    int in = o->stickY;
+    int a = ((((s16)v->fwdLimit << 9) / 400) * in) / 100;
 
     if (in > 0) {
         if (side > 0) {
@@ -2766,12 +2766,12 @@ int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
             a = a >> 1;
             SteeringInputMask |= 0x40;
         }
-        if (o->f56 == -0x65) {
-            if ((v->f116 & 0x800) || v->f124 == 0) {
+        if (o->stickY == -0x65) {
+            if ((v->flags & 0x800) || v->speed == 0) {
                 a = 0;
             }
         }
-    } else if (v->f124 != 0) {
+    } else if (v->speed != 0) {
         SteeringInputMask |= 1;
     }
     return a;
@@ -2785,34 +2785,34 @@ int ApplySteeringFeedback(Vehicle *o, Vehicle *v, int side)
 int ChangeVehicleSpeed(Vehicle *v)
 {
     int s1 = 0;
-    int t = v->fE8;
-    int sp = v->f124;
+    int t = v->maxSpeed;
+    int sp = v->speed;
     int diff;
 
     if (t >= 0 ? (sp - t < 0) : (sp + t >= 0 ? 0 : 1)) {
-        int a = v->fE8;
+        int a = v->maxSpeed;
 
         if (a < 0) {
             a = -a;
         }
-        diff = a - v->f124;
-    } else if (v->fE8 < 0) {
-        diff = v->f124 + v->fE8;
+        diff = a - v->speed;
+    } else if (v->maxSpeed < 0) {
+        diff = v->speed + v->maxSpeed;
     } else {
-        diff = v->f124 - v->fE8;
+        diff = v->speed - v->maxSpeed;
     }
     if ((diff >> 12) < 7) {
         return s1;
     }
-    if (v->f116 & 0x800) {
+    if (v->flags & 0x800) {
         sp = -sp;
     }
-    if (sp < v->fE8) {
-        s1 = (((s16)v->fEE << 9) / 400) << 12;
-    } else if (v->fE8 < sp) {
-        s1 = -((((s16)v->fF0 << 9) / 400) << 12);
+    if (sp < v->maxSpeed) {
+        s1 = (((s16)v->fwdLimit << 9) / 400) << 12;
+    } else if (v->maxSpeed < sp) {
+        s1 = -((((s16)v->backLimit << 9) / 400) << 12);
     }
-    if (v->f116 & 0x800) {
+    if (v->flags & 0x800) {
         s1 = s1 >> 1;
     }
     if ((GetObjectVisibility(v) & 0xFF) < 2) {
@@ -2861,9 +2861,9 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
         d->y = v->y;
         d->z = v->z;
         d->y += hB;
-        Y = hA - (v->f34->f20 / 6);
-        cosv = SineTable[(v->f12 + 0x400) & 0xFFF];
-        sinv = SineTable[v->f12 & 0xFFF];
+        Y = hA - (v->sub->length / 6);
+        cosv = SineTable[(v->rotY + 0x400) & 0xFFF];
+        sinv = SineTable[v->rotY & 0xFFF];
         d->x = d->x - ((X * cosv - Y * sinv) >> 12);
         d->z = d->z + ((X * sinv + Y * cosv) >> 12);
     }
@@ -2916,35 +2916,35 @@ void PickRandomVehicleShape(Vehicle *v)
  * (MoveValueDownTowards towards the length of the vector, stepped by |2 * s3|). */
 void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
 {
-    int ang = -((u16)v->f118 + (u16)v->f11A);
-    int X = (s16)p->f20;
-    int Z = (s16)p->f24;
+    int ang = -((u16)v->bodyYaw + (u16)v->steer);
+    int X = (s16)p->pushX;
+    int Z = (s16)p->pushZ;
     int C, S, idx, spd, s0, s1, s3, s4, v1, a0, fr, lim, clamp, s5;
 
-    p->f20 = 0;
-    p->f24 = 0;
+    p->pushX = 0;
+    p->pushZ = 0;
     C = SineTable[((s16)ang + 0x400) & 0xFFF];
     S = SineTable[ang & 0xFFF];
     idx = ((u16)v->f11C + ang) & 0xFFF;
-    spd = v->f124 >> 12;
+    spd = v->speed >> 12;
     s0 = ((X * C - Z * S) >> 12) + SineTable[idx] * spd;
     s1 = ((X * S + Z * C) >> 12) + SineTable[(idx + 0x400) & 0xFFF] * spd;
     if (s1 >= 0) {
         s4 = v->fE6 << 12;
-        v->f116 = v->f116 & 0xF7FF;
+        v->flags = v->flags & 0xF7FF;
     } else {
-        if (v->f116 & 1) {
+        if (v->flags & 1) {
             s4 = v->fE6 << 9;
         } else {
             s4 = v->fE6 << 10;
         }
-        v->f116 = v->f116 | 0x800;
+        v->flags = v->flags | 0x800;
     }
     if (o != 0) {
         int r = ApplySteeringFeedback(o, v, s1);
 
         s3 = r << 12;
-        if (v->f116 & 0x4000) {
+        if (v->flags & 0x4000) {
             int t;
 
             s4 = (s4 * 315) >> 8;
@@ -2957,7 +2957,7 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
         s3 = ChangeVehicleSpeed(v);
     }
     s1 += s3 * 3;
-    fr = ((s1 < 0 ? -s1 : s1) * v->f100) >> 12;
+    fr = ((s1 < 0 ? -s1 : s1) * v->frictionA) >> 12;
     fr = fr * 3;
     if (s1 != 0) {
         if (s1 < 0) {
@@ -2972,11 +2972,11 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
             }
         }
     }
-    lim = v->fE0;
+    lim = v->sideLimit;
     {
         int over = s0 >= 0 ? lim < s0 : lim < -s0;
 
-        fr = (((s0 < 0 ? -s0 : s0) * v->f102) >> 12) * 3;
+        fr = (((s0 < 0 ? -s0 : s0) * v->frictionB) >> 12) * 3;
         if (s0 != 0) {
             if (s0 < 0) {
                 s0 += fr;
@@ -2990,16 +2990,16 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
                 }
             }
         }
-        v->fE0 = over ? v->fFC : v->fF8;
+        v->sideLimit = over ? v->sideLimitB : v->sideLimitA;
     }
     if (s0 >= 0) {
-        a0 = v->fE0;
+        a0 = v->sideLimit;
         v1 = s0;
         if (a0 < s0) {
             v1 = a0;
         }
     } else {
-        a0 = -v->fE0;
+        a0 = -v->sideLimit;
         v1 = s0;
         if (s0 < a0) {
             v1 = a0;
@@ -3013,15 +3013,15 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
         a0 = SquareRoot0((s1 >> 6) * (s1 >> 6) + (s0 >> 6) * (s0 >> 6)) << 6;
     }
     if (a0 != 0) {
-        v->f11C = (s5 + ((u16)v->f118 + (u16)v->f11A)) & 0xFFF;
+        v->f11C = (s5 + ((u16)v->bodyYaw + (u16)v->steer)) & 0xFFF;
     } else {
-        v->f11C = (u16)v->f118 + (u16)v->f11A;
+        v->f11C = (u16)v->bodyYaw + (u16)v->steer;
     }
     fr = s3 * 2;
     if (fr < 0) {
         fr = -fr;
     }
-    v->f124 = MoveValueDownTowards(a0, s4, fr);
+    v->speed = MoveValueDownTowards(a0, s4, fr);
 }
 
 // 0x800B0A28
@@ -3033,14 +3033,14 @@ void FillVehicleRotationVectors(Vehicle *v, int unused, u16 *rot, u16 *vec)
 
     rot[0] = 0;
     rot[2] = 0;
-    rot[1] = (v->f118 + v->f11A) & 0xFFF;
-    speed = v->f124 >> 12;
+    rot[1] = (v->bodyYaw + v->steer) & 0xFFF;
+    speed = v->speed >> 12;
     vec[1] = 0;
     vec[0] = (u32)(SineTable[v->f11C & 0xFFF] * speed) >> 12;
     vec[2] = (u32)(SineTable[(v->f11C + 0x400) & 0xFFF] * speed) >> 12;
-    vec[0] = vec[0] + v->f40;
-    vec[1] = vec[1] + v->f42;
-    vec[2] = vec[2] + v->f44;
+    vec[0] = vec[0] + v->bumpX;
+    vec[1] = vec[1] + v->bumpY;
+    vec[2] = vec[2] + v->bumpZ;
 }
 
 // 0x800B0AEC
@@ -3083,9 +3083,9 @@ int TryVehicleDirections(void *obj, void *b, void *c, s16 *vec, u16 *dir)
  * does nothing without a block record. */
 void PlaceVehicleOnGround(Vehicle *v)
 {
-    if (v->f30) {
-        v->y = GetMessageVerticalOffset(v->f30, v->x, v->z);
-        v->f22 = 0;
+    if (v->tile) {
+        v->y = GetMessageVerticalOffset(v->tile, v->x, v->z);
+        v->pushY = 0;
     }
 }
 
@@ -3122,8 +3122,8 @@ void RespondToSurfaceContact(Vehicle *v, s32 *p1, SVec *n1, SVec *dir, int idx)
     VectorNormalSS(n1, &a);
     VectorNormalSS(dir, &b);
     dot = a.vx * b.vx + a.vy * b.vy + a.vz * b.vz;
-    spd = (v->f124 >> 12) * ((dot >> 14) + 0x800);
-    v->f124 = spd;
+    spd = (v->speed >> 12) * ((dot >> 14) + 0x800);
+    v->speed = spd;
     gain = (int)((u32)(spd >> 12) << 19) >> 16;
     SteerFromContact(v, (s32 *)&v->pt[(s16)idx], p1, &side, gain);
     v->f11C = (0x1400 - ratan2(dir->vz, dir->vx)) & 0xFFF;
@@ -3158,7 +3158,7 @@ void RegisterVehicleInCell(Actor *a)
         }
     }
     if (a->map != NULL) {
-        a->tile = a->map->table + a->map->f218 * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
+        a->tile = a->map->table + a->map->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
     }
 }
 
@@ -3211,18 +3211,18 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
                 }
             }
         }
-        if (v->fE8 == 0 && v->b105 < 2) {
+        if (v->maxSpeed == 0 && v->b105 < 2) {
             v->f122 = v->f122 + 1;
             if (v->f122 >= 0x12D) {
                 if ((u16)IsObjectVisibleInMode2(v) == 0) {
-                    v->f116 |= 0x20;
+                    v->flags |= 0x20;
                 }
             }
         } else if (v->f122 != 0) {
             v->f122 = v->f122 - 1;
         }
     }
-    if ((u8)s4 == 0 && (v->f116 & 0x1000)) {
+    if ((u8)s4 == 0 && (v->flags & 0x1000)) {
         ReturnSteering((Vehicle *)o, v);
         IntegrateVehicleMovement((Vehicle *)o, v, (Vehicle *)act);
     } else {
@@ -3239,42 +3239,42 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         vec[1] = 0;
         vec[2] = 0;
     } else if (r == 1) {
-        spd = v->f124 >> 12;
+        spd = v->speed >> 12;
         RespondToSurfaceContact(v, (s32 *)act, (SVec *)vec2, (SVec *)vec, (s16)dir);
         if (v->w54 == 0) {
             StartObjectLoopSound(v, 3);
             v->w54 = 5;
         }
         v->b10B = v->b10B + 1;
-        v->f116 |= 0x100;
+        v->flags |= 0x100;
         if ((u8)s4 == 0) {
             SteeringInputMask |= 0x20;
-        } else if (spd - (v->f124 >> 12) >= 0x81) {
+        } else if (spd - (v->speed >> 12) >= 0x81) {
             ApplyHit(slot, 0, 0x201, 5);
         }
     } else {
-        v->f116 = v->f116 & 0xFEFF;
-        v->f118 = (v->f118 + v->f11A) & 0xFFF;
-        act->rotY = v->f118;
+        v->flags = v->flags & 0xFEFF;
+        v->bodyYaw = (v->bodyYaw + v->steer) & 0xFFF;
+        act->rotY = v->bodyYaw;
     }
-    act->velZ = v->f124 / 4096;
+    act->velZ = v->speed / 4096;
     StepVehicleAnimation(v);
     act->x += (s16)vec[0];
     act->y += (s16)vec[1];
     act->z += (s16)vec[2];
     if ((u8)s4 != 0) {
-        int t = v->f11A;
+        int t = v->steer;
 
         if (t != 0) {
             if (t < 0) {
-                v->f11A = t + 7;
-                if (v->f11A > 0) {
-                    v->f11A = 0;
+                v->steer = t + 7;
+                if (v->steer > 0) {
+                    v->steer = 0;
                 }
             } else {
-                v->f11A = t - 7;
-                if (v->f11A < 0) {
-                    v->f11A = 0;
+                v->steer = t - 7;
+                if (v->steer < 0) {
+                    v->steer = 0;
                 }
             }
         }
@@ -3298,10 +3298,10 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         return 2;
     }
     ComputeVehicleSidePoints(v, act);
-    if (v->f124 != 0) {
+    if (v->speed != 0) {
         Veh_HitTest(v, (Vec3 *)act, slot);
     }
-    if (v->fDE == 0 && v->f124 != 0) {
+    if (v->bumpTimer == 0 && v->speed != 0) {
         Veh_Probe(v, act, slot, &hit);
         if (hit.flag != 0) {
             if (v->w54 == 0) {
@@ -3315,40 +3315,40 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         }
     }
     FollowGround(v, (Vehicle *)act);
-    if ((v->f124 >> 12) > 0x80) {
+    if ((v->speed >> 12) > 0x80) {
         int skid = 0;
 
-        c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->f118);
+        c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->bodyYaw);
         if (c < 0) {
-            c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->f118);
+            c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->bodyYaw);
             if (!(-c < 0x175)) {
                 skid = 1;
             }
         } else {
-            c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->f118);
+            c = (s16)GetAngleDifference((s16)v->f11C, (s16)v->bodyYaw);
             if (!(c < 0x175)) {
                 skid = 1;
             }
         }
         if (skid) {
             skid = 0;
-            c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->f118 + 0x800) & 0xFFF);
+            c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->bodyYaw + 0x800) & 0xFFF);
             if (c < 0) {
-                c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->f118 + 0x800) & 0xFFF);
+                c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->bodyYaw + 0x800) & 0xFFF);
                 if (!(-c < 0x175)) {
                     skid = 1;
                 }
             } else {
-                c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->f118 + 0x800) & 0xFFF);
+                c = (s16)GetAngleDifference((s16)v->f11C, ((u16)v->bodyYaw + 0x800) & 0xFFF);
                 if (!(c < 0x175)) {
                     skid = 1;
                 }
             }
         }
         if (skid) {
-            if (!(v->f116 & 0x8000)) {
+            if (!(v->flags & 0x8000)) {
                 if ((u8)s4 == 0) {
-                    if (v->f124 > 0x180000) {
+                    if (v->speed > 0x180000) {
                         PlayEffectSound3C(v);
                     } else {
                         PlayEffectSound3B(v);
@@ -3357,12 +3357,12 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
                     PlayEffectSound3A(v);
                 }
             }
-            v->f116 = v->f116 | 0x8000;
+            v->flags = v->flags | 0x8000;
         } else {
-            v->f116 = v->f116 & 0x7FFF;
+            v->flags = v->flags & 0x7FFF;
         }
     } else {
-        v->f116 = v->f116 & 0x7FFF;
+        v->flags = v->flags & 0x7FFF;
     }
     if (act->pushY >= -0x7F) {
         act->pushY = act->pushY - 8;
@@ -3373,20 +3373,20 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     if (slot->state != 0x27) {
         PlaceVehicleOnGround((Vehicle *)act);
     }
-    v->f40 = 0;
-    v->f42 = 0;
-    v->f44 = 0;
+    v->bumpX = 0;
+    v->bumpY = 0;
+    v->bumpZ = 0;
     if ((u8)s4 == 0) {
         PickRandomVehicleShape(v);
     }
-    v->f116 = v->f116 & 0xFFF7;
+    v->flags = v->flags & 0xFFF7;
     return 0;
 }
 
 // 0x800B15F8
 /* Damage handling of the vehicle: pops two entries of the value stack `stk` (count at 0x30, entries from 0xC; the second
  * one is kept in the halfword 0x32) and takes the first, a damage value, off the hit points fF6 of the vehicle: when it is
- * below fF6, only if GetObjectVisibility is non-zero or the player is flagged (bit 4 of Actor.f58, no 0x4000 flag, GameFlags bit 0
+ * below fF6, only if GetObjectVisibility is non-zero or the player is flagged (bit 4 of Actor.stateFlags, no 0x4000 flag, GameFlags bit 0
  * clear); otherwise fF6 becomes 1 (GetObjectVisibility class 12) or 0. With fF6 at 0 the vehicle is destroyed: effect calls for
  * `obj` (BreakModelIntoDebris, CreateEffectEmitter) and, when GetObjectVisibility is 0, the player is stopped (speed and angles cleared,
  * ReleaseCarriedObject / ApplyHit, def byte 0x26 = 0xFE) and the scene switches to state 0xF with PlayerSlotState. Returns 1 when
@@ -3404,39 +3404,39 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
     dmg = *(u32 *)&stk->stack[(u16)(cnt - 1)];
     stk->sp = cnt - 2;
     stk->state = stk->stack[(u16)(cnt - 2)].value;
-    if (v->f116 & 0x400) {
+    if (v->flags & 0x400) {
         return 0;
     }
     scene = (FileSlot *)CurrentScene[0];
     actor = (Actor *)CurrentScene[0]->field38;
     def = actor->def;
-    if ((s32)(u16)dmg < v->fF6) {
+    if ((s32)(u16)dmg < v->hp) {
         if ((GetObjectVisibility(v) & 0xFF) != 0 ||
-            ((actor->stateFlags & 4) && !(v->f116 & 0x4000) && !(GameFlags & 1))) {
-            v->fF6 = (u16)v->fF6 - dmg;
+            ((actor->stateFlags & 4) && !(v->flags & 0x4000) && !(GameFlags & 1))) {
+            v->hp = (u16)v->hp - dmg;
         }
     } else if ((GetObjectVisibility(v) & 0xFF) == 0xC) {
-        v->fF6 = 1;
+        v->hp = 1;
     } else {
-        v->fF6 = 0;
+        v->hp = 0;
     }
-    if (v->fF6 != 0) {
+    if (v->hp != 0) {
         return 0;
     }
     pos[0] = obj[0];
     pos[1] = obj[1];
     pos[2] = obj[2];
-    BreakModelIntoDebris(obj, v->f34);
+    BreakModelIntoDebris(obj, v->sub);
     pos[1] += 0x200;
     CreateEffectEmitter(obj, 0x12);
     CreateEffectEmitter(obj, 4);
     CreateEffectEmitter(obj, 0x13);
     CreateEffectEmitter(pos, 0x42);
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
-        v->f124 = 0;
-        v->f20 = 0;
-        v->f22 = 0;
-        v->f24 = 0;
+        v->speed = 0;
+        v->pushX = 0;
+        v->pushY = 0;
+        v->pushZ = 0;
         ReleaseCarriedObject(actor, actor, CurrentScene[0], (int)obj);
         ApplyHit((FileSlot *)CurrentScene[0], 0, 0x200, 5);
         def->b26 = 0xFE;
@@ -3458,7 +3458,7 @@ void SpawnVehicleDust(Vehicle *v, int kind)
     if (GetVehicleMode() != 0) {
         return;
     }
-    if ((v->f120 & 0x1F) != 0) {
+    if ((v->timer & 0x1F) != 0) {
         return;
     }
     if (v->b104 == 8) {
@@ -3577,14 +3577,14 @@ int GetSceneDirectionCode(void)
  * and f12 is reduced by 0x9B. */
 void VehicleFall(Vehicle *v)
 {
-    if (v->f22 >= -0x7F) {
-        v->f22 = v->f22 - 0x1C;
+    if (v->pushY >= -0x7F) {
+        v->pushY = v->pushY - 0x1C;
     }
-    if (v->f22 < -0x80) {
-        v->f22 = -0x80;
+    if (v->pushY < -0x80) {
+        v->pushY = -0x80;
     }
-    v->y += v->f22;
-    v->f12 = v->f12 - 0x9B;
+    v->y += v->pushY;
+    v->rotY = v->rotY - 0x9B;
 }
 
 // 0x800B1BFC
@@ -3666,13 +3666,13 @@ int VehicleSlotState(FileSlot *slot)
         skip = 1;
     } else if (slot->state == 0x1D && (GetObjectVisibility(v) & 0xFF) == 0) {
         if (GetApproxDistanceXZ((s32 *)v, (s32 *)pl) < 0x2800) {
-            v->f116 = v->f116 & 0xEFFF;
+            v->flags = v->flags & 0xEFFF;
             slot->state = 0x20;
         }
         skip = 1;
     }
     if (!skip) {
-        if (v->f116 & 0x2000) {
+        if (v->flags & 0x2000) {
             return (s16)PlayerObjectSlotState(slot);
         }
         if ((GetObjectVisibility(v) & 0xFF) == 0 && CurrentScene[0]->progress == 0x1C) {
@@ -3682,10 +3682,10 @@ int VehicleSlotState(FileSlot *slot)
     if (v->w54 > 0) {
         v->w54 = v->w54 - 1;
     }
-    if (v->fDE != 0) {
-        v->fDE = v->fDE - 1;
+    if (v->bumpTimer != 0) {
+        v->bumpTimer = v->bumpTimer - 1;
     }
-    v->f120 = v->f120 + 1;
+    v->timer = v->timer + 1;
     switch (slot->state) {
     case 3:
         v->f46 = -1;
@@ -3696,18 +3696,18 @@ int VehicleSlotState(FileSlot *slot)
             break;
         case 12:
             slot->state = 0x21;
-            v->f116 |= 0x20;
+            v->flags |= 0x20;
             break;
         case 2:
         case 6:
         case 8:
             slot->state = 0x25;
-            v->f116 |= 0x20;
+            v->flags |= 0x20;
             break;
         case 4:
         case 5:
             slot->state = 0x22;
-            v->f116 |= 0x20;
+            v->flags |= 0x20;
             break;
         case 10:
             slot->state = 0x23;
@@ -3716,8 +3716,8 @@ int VehicleSlotState(FileSlot *slot)
             slot->state = 0x1D;
             if ((u16)IsObjectVisibleInMode2(v) == 1) {
                 v->fE6 = 0;
-                v->fE8 = 0;
-                v->f116 |= 2;
+                v->maxSpeed = 0;
+                v->flags |= 2;
             }
             break;
         }
@@ -3766,7 +3766,7 @@ int VehicleSlotState(FileSlot *slot)
             UpdateCapeSimulation(s3);
             StartShapeEffect(s3, s5);
         }
-        if (v->f116 & 0x4000) {
+        if (v->flags & 0x4000) {
             ForwardRotatingPartEffect((u8 *)act, (u8 *)v, 5, 0, 0);
         }
         SavedStartPositionX = act->x;
@@ -3798,12 +3798,12 @@ int VehicleSlotState(FileSlot *slot)
         }
         /* fall through */
     case 0x20:
-        v->fE8 = 0;
-        v->f116 = (v->f116 | 2) & 0xEFFF;
+        v->maxSpeed = 0;
+        v->flags = (v->flags | 2) & 0xEFFF;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) == 2) {
             return (s16)VehicleObjectVisibleState(slot, v);
         }
-        v->f11A = MoveValueTowards(v->f11A, 0, (s16)v->fF4 >> 4);
+        v->steer = MoveValueTowards(v->steer, 0, (s16)v->maxSteer >> 4);
         break;
     case 0x21:
         UpdateObjectLoopSound(v);
@@ -3857,7 +3857,7 @@ int VehicleSlotState(FileSlot *slot)
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) == 2) {
             return (s16)VehicleObjectVisibleState(slot, v);
         }
-        if (v->f116 & 0x400) {
+        if (v->flags & 0x400) {
             FireTriggerPair((u32)slot, 4, 0, tile, act->tile, act->map);
         }
         break;
@@ -3886,16 +3886,16 @@ int VehicleSlotState(FileSlot *slot)
         if (((Actor *)CurrentScene[0]->field38)->stateFlags & 0x10000) {
             s7 = GetRandomNumber() & 0xFFF;
         }
-    } else if (v->f116 & 0x400) {
+    } else if (v->flags & 0x400) {
         s7 = 0x2FFF;
     }
     if (GameFlags & 2) {
-        if ((GetObjectVisibility(v) & 0xFF) == 0 && pl->f4C == (u32)slot) {
+        if ((GetObjectVisibility(v) & 0xFF) == 0 && pl->attacker == (u32)slot) {
             s6 = 0;
         }
     }
     if ((u16)s6 != 0) {
-        ForwardRotatingPartEffect((u8 *)act, (u8 *)v, v->fE4, 0, s7);
+        ForwardRotatingPartEffect((u8 *)act, (u8 *)v, v->model, 0, s7);
     }
     return 0;
 }

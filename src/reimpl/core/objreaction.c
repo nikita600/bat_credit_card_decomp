@@ -51,7 +51,7 @@ int StandingReactionState(Fsm *f, u32 ground, u32 unused)
     FsmParams *p = obj->params;
     u16 run = 1;
 
-    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
     switch (f->state) {
@@ -132,12 +132,12 @@ int PlayerRollState(Fsm *f)
     lvl = (Actor *)CurrentScene[0]->field38;
     obj = (MapActor *)f->obj;
     p = obj->params;
-    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
     s6 = p->bD * 2;
-    timer = (s16 *)&obj->f3E;
-    flags3C = &obj->f3C;
+    timer = (s16 *)&obj->timer;
+    flags3C = &obj->flags;
     switch (f->state) {
     case 3:
         f->state = 0x1C;
@@ -145,7 +145,7 @@ int PlayerRollState(Fsm *f)
     case 0x20:
         *(u16 *)timer += s6 + 1;
         PUSHW(f, (s16)obj->f40);
-        PUSHW(f, (s16)obj->f12);
+        PUSHW(f, (s16)obj->rotY);
         PUSHW(f, obj->z);
         PUSHW(f, obj->y);
         PUSHW(f, obj->x);
@@ -190,8 +190,8 @@ int PlayerRollState(Fsm *f)
             s16 delta[3];
 
             obj->f40 = (obj->f40 - (s8)p->b14) & 0xFFF;
-            obj->f12 = (obj->f12 - (s8)p->bB) & 0xFFF;
-            RotateVectorByAngles(&obj->f10, (const s16 *)&obj->f18, delta);
+            obj->rotY = (obj->rotY - (s8)p->bB) & 0xFFF;
+            RotateVectorByAngles(&obj->rotX, (const s16 *)&obj->velX, delta);
             obj->x += delta[0];
             obj->y += delta[1];
             obj->z += delta[2];
@@ -225,7 +225,7 @@ int PlayerRollState(Fsm *f)
         f->sp--;
         obj->z = *(u32 *)&f->stack[f->sp];
         f->sp--;
-        obj->f12 = *(u32 *)&f->stack[f->sp];
+        obj->rotY = *(u32 *)&f->stack[f->sp];
         f->sp--;
         obj->f40 = *(u32 *)&f->stack[f->sp];
         LookupActorCell(f, obj, RemoteCameraEndName);
@@ -246,7 +246,7 @@ int HitReactionEntryState(Fsm *f)
     if (f->state == 5) {
         if ((u16)HitReactionState(f, obj, obj, p) != 0) {
             p->b13 = 0x7F;
-            obj->f50 = 0x19;
+            obj->savedState = 0x19;
         }
     }
     return (s16)StandingReactionStateA(f);
@@ -262,7 +262,7 @@ int HitByPlayerAttackState(Fsm *f)
     MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = obj->params;
 
-    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
     if (f->state == 0x1C) {
@@ -277,10 +277,10 @@ int HitByPlayerAttackState(Fsm *f)
             int dFront;
             int limit, maxReach, quiet;
 
-            if (GetAngleDifference(obj->f12 & 0xFFF, ahead) < 0) {
-                dBack = -GetAngleDifference(obj->f12 & 0xFFF, ahead);
+            if (GetAngleDifference(obj->rotY & 0xFFF, ahead) < 0) {
+                dBack = -GetAngleDifference(obj->rotY & 0xFFF, ahead);
             } else {
-                dBack = GetAngleDifference(obj->f12 & 0xFFF, ahead);
+                dBack = GetAngleDifference(obj->rotY & 0xFFF, ahead);
             }
             if (GetAngleDifference(lvl->rotY, (s16)dir) < 0) {
                 dFront = -GetAngleDifference(lvl->rotY, (s16)dir);

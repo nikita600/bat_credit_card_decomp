@@ -92,10 +92,10 @@ int StepZoomTransition(void)
     }
 
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[OtBufferSlot])->f0C = PrimitiveBufferCursor;
+    ((OtBuf *)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
     ot = (OtBuf *)buf->slots[7];
-    PrimitiveBufferCursor = ot->f0C;
-    PrimitiveBufferEnd = ot->f10;
+    PrimitiveBufferCursor = ot->primCursor;
+    PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 7;
     CurrentOrderingTable = (u32)ot->ot;
 
@@ -167,10 +167,10 @@ int StepZoomTransition(void)
 
     /* back to the first ordering table */
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[OtBufferSlot])->f0C = PrimitiveBufferCursor;
+    ((OtBuf *)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
     ot = (OtBuf *)buf->slots[4];
-    PrimitiveBufferCursor = ot->f0C;
-    PrimitiveBufferEnd = ot->f10;
+    PrimitiveBufferCursor = ot->primCursor;
+    PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
     CurrentOrderingTable = (u32)ot->ot;
 
@@ -259,7 +259,7 @@ int UpdateGradientEffect(ScreenFx *fx)
     Rect rect;
     u8 colours[16];
 
-    if (!(level->f58 & 2)) {
+    if (!(level->flags & 2)) {
         GradientEffectFlags &= 0xFFFE;
         return 2;
     }
@@ -308,7 +308,7 @@ int UpdateScreenEffect(ScreenFx *fx)
     u8 colors[16];
 
     if (CurrentLevelNumber[0] != 0x12) {
-        levelIdx = MapCellTypeToByte(level->f28);
+        levelIdx = MapCellTypeToByte(level->cell);
     }
 
     if (fx->state == 3) {
@@ -416,7 +416,7 @@ void UpdateScreenTransition(void)
 
     level = (LevelInfo *)CurrentScene[0]->field38;
 
-    if (!(GradientEffectFlags & 1) && (level->f58 & 2)) {
+    if (!(GradientEffectFlags & 1) && (level->flags & 2)) {
         slot = AllocFileSlot((FileCb)UpdateGradientEffect, -1);
         if (slot) {
             GradientEffectFlags |= 1;
@@ -427,7 +427,7 @@ void UpdateScreenTransition(void)
     if (!(GradientEffectFlags & 2)) {
         on = 0;
         if (CurrentLevelNumber[0] == 0 || (u8)(CurrentLevelNumber[0] - 0x10) < 2) {
-            if ((MapCellTypeToByte(level->f28) & 0xFF) == 3 || (MapCellTypeToByte(level->f28) & 0xFF) == 5) {
+            if ((MapCellTypeToByte(level->cell) & 0xFF) == 3 || (MapCellTypeToByte(level->cell) & 0xFF) == 5) {
                 on = 1;
             }
         }

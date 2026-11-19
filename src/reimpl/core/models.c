@@ -364,8 +364,8 @@ void SetEffectOffset(SpawnRec *rec, void *obj_)
 
     v[0] = 0;
     v[1] = 0;
-    v[2] = -obj->f34->f20 / 6;
-    RotateVectorByAngles(&obj->f10, v, v);
+    v[2] = -obj->sub->length / 6;
+    RotateVectorByAngles(&obj->rotX, v, v);
     rec->sub[0] = v[0];
     rec->sub[1] = v[1];
     rec->sub[2] = v[2];
@@ -391,7 +391,7 @@ void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 ar
         v[0] = 0;
         v[1] = 0;
         v[2] = StartVariantOffsetZ[GetStartVariant()];
-        RotateVectorByAngles(&obj->f10, v, v);
+        RotateVectorByAngles(&obj->rotX, v, v);
         rec->sub[0] += v[0];
         rec->sub[1] += v[1];
         rec->sub[2] += v[2];
@@ -556,7 +556,7 @@ void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *pos)
     if (r->b9 & 0x10) {
         size = ONE;
         if (f->state == 0x10) {
-            size = o->f3E;
+            size = o->timer;
         }
         rec->h24 = size >> 1;
     }
@@ -665,7 +665,7 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
             } while (!((u16)rest < (hdr->ctx + (idx & 0xFFFF))->size));
         }
         t->f08 = rest | (idx << 13);
-        last = t->f0A >> 7;
+        last = t->listFlags >> 7;
         t++;
     } while (!last);
     e->flags |= 1;

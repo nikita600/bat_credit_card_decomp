@@ -14,7 +14,7 @@ extern u32 ScriptSlotList[];
 
 #define FSM_RESTORE(f, obj)                                          \
     do {                                                             \
-        (f)->state = (obj)->f50;                                     \
+        (f)->state = (obj)->savedState;                                     \
         (f)->w08 = (obj)->w4C;                                       \
         (obj)->w4C = 0;                                              \
         StartObjectModelEffect((f), (obj), (obj), 0);                \
@@ -135,12 +135,12 @@ int ReactionLevelDurationState(Fsm *f)
     BreakModelIntoDebris(obj, obj->model);
     PlayEffectAtPosition(&obj->x, 0x40);
     PlayEffectAtPosition(&obj->x, 0x42);
-    if (level->f4C == 0) {
+    if (level->attacker == 0) {
         time = level->def->b26 >> 1;
         who = (u32)CurrentScene[0];
     } else {
-        time = ((HpObj *)((FileSlot *)level->f4C)->obj)->hp >> 1;
-        who = level->f4C;
+        time = ((HpObj *)((FileSlot *)level->attacker)->obj)->hp >> 1;
+        who = level->attacker;
     }
     if (time == 0) {
         time = 1;
@@ -179,7 +179,7 @@ int NearFocusEffectState(Fsm *f)
         if (!(MarkedBitSet[0] & 2)) {
             ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
-            ApplyHit((void *)level->f4C, NULL, 5, 5);
+            ApplyHit((void *)level->attacker, NULL, 5, 5);
         }
     }
     FSM_RESTORE(f, obj);
@@ -224,11 +224,11 @@ int RandomDelayState(Fsm *f)
     MapActor *obj = (MapActor *)f->obj;
 
     if (f->state == 0xF) {
-        obj->f3E = (GetRandomNumber() & 0x3F) + 0x14;
+        obj->timer = (GetRandomNumber() & 0x3F) + 0x14;
         f->state = 0x11;
     } else if (f->state == 0x11) {
-        obj->f3E--;
-        if ((s16)obj->f3E <= 0) {
+        obj->timer--;
+        if ((s16)obj->timer <= 0) {
             BreakModelIntoDebris(obj, obj->model);
             PlayEffectAtPosition(&obj->x, 0x41);
             ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
@@ -248,14 +248,14 @@ int LongTimerState(Fsm *f)
     FsmParams *p = obj->params;
 
     if (f->state == 0xF) {
-        obj->f3E = 0x1000;
+        obj->timer = 0x1000;
         f->state = 0x10;
     }
     if (f->state == 0x10) {
-        obj->f3E -= 0x40;
-        if ((s16)obj->f3E <= 0) {
+        obj->timer -= 0x40;
+        if ((s16)obj->timer <= 0) {
             p->b9 &= 0xEF;
-            f->state = obj->f50;
+            f->state = obj->savedState;
             f->w08 = obj->w4C;
             obj->w4C = 0;
         }
@@ -276,19 +276,19 @@ int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 time
     offset[1] = 0;
     offset[2] = 0;
     if (f->state == 0xF) {
-        obj->f3E = (u16)timer;
+        obj->timer = (u16)timer;
         f->state = 0x11;
     }
     if (f->state == 0x11) {
-        obj->f3E--;
-        if ((s16)obj->f3E > 0) {
+        obj->timer--;
+        if ((s16)obj->timer > 0) {
             offset[0] = (GetRandomNumber() & 0x3F) - 0x20;
             offset[2] = (GetRandomNumber() & 0x3F) - 0x20;
         } else if ((u16)flag != 0) {
             BreakModelIntoDebris(obj2, obj->model);
             return (s16)EffectDoneState(f);
         } else {
-            f->state = obj->f50;
+            f->state = obj->savedState;
             f->w08 = obj->w4C;
             obj->w4C = 0;
         }

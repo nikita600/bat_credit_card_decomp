@@ -148,12 +148,12 @@ u32 ParticleShrinkFade(Particle *p)
         return 1;
     }
     p->flags = f | 2;
-    p->f10 = (p->f10 * 3) >> 2;
-    p->f12 = (p->f12 * 3) >> 2;
+    p->w = (p->w * 3) >> 2;
+    p->h = (p->h * 3) >> 2;
     p->g = p->g - 0x10;
     p->b = p->b - 0x10;
-    p->f10 = (u16)p->f10 + 1;
-    p->f12 = (u16)p->f12 + 1;
+    p->w = (u16)p->w + 1;
+    p->h = (u16)p->h + 1;
     return 1;
 }
 
@@ -169,7 +169,7 @@ u32 MuzzleFlashState(Fsm *f)
 {
     FxObj *s7 = (FxObj *)f->obj;
     FxObj *s4 = (FxObj *)s7->w4C;
-    u8 *s5 = (u8 *)&s7->f58;
+    u8 *s5 = (u8 *)&s7->flags;
     u32 st = f->state;
     u8 *tbl;
     u32 n;
@@ -186,13 +186,13 @@ u32 MuzzleFlashState(Fsm *f)
     s32 z;
 
     if (st == 0x19) {
-        if (s7->f58 != 0) {
+        if (s7->flags != 0) {
             goto draw;
         }
         return 2;
     }
     if (st < 0x1A && st == 3) {
-        s7->f38 = (u32)GetTextureOffset(6);
+        s7->model = (u32)GetTextureOffset(6);
         f->state = 0x1A;
         ClearParticleList(s5);
     }
@@ -219,44 +219,44 @@ u32 MuzzleFlashState(Fsm *f)
             return 2;
         }
     }
-    yaw = s4->f12;
-    BuildRotationMatrix((s16 *)&s4->f10, mat);
+    yaw = s4->rotY;
+    BuildRotationMatrix((s16 *)&s4->rotX, mat);
     s1 = (Actor *)CurrentScene[0]->field38;
     s6 = NULL;
     if (s7->w3C != 0 || !(s1->stateFlags & 4)) {
         fp = 1;
     } else {
-        s6 = (Vehicle *)((Fsm *)s1->f4C)->obj;
-        ang[0] = s6->f38;
-        ang[1] = s6->f3A;
-        ang[2] = s6->f3C;
+        s6 = (Vehicle *)((Fsm *)s1->attacker)->obj;
+        ang[0] = s6->pitch;
+        ang[1] = s6->yaw;
+        ang[2] = s6->roll;
         ang[0] = (-ang[0]) & 0xFFF;
         BuildRotationMatrix(ang, mat2);
         MulMatrix(mat, mat2);
         fp = (s16)s1->stickY > 0;
     }
-    s2 = (Particle *)s7->f58;
+    s2 = (Particle *)s7->flags;
     for (i = 0; i < n; i++) {
         sv[0] = FLD16(tbl, i * 8);
         sv[1] = FLD16(tbl, i * 8 + 2);
         sv[2] = FLD16(tbl, i * 8 + 4);
         if (s7->w3C != 0) {
-            z = ((ModelEntry *)s4->f38)->bound[2];
+            z = ((ModelEntry *)s4->model)->bound[2];
             sv[2] = sv[2] + z / 3;
         }
         s0 = s2;
         if (s2 != NULL) {
-            s2 = (Particle *)s2->f24;
+            s2 = (Particle *)s2->next;
         } else {
             s0 = (Particle *)AllocParticle((Actor *)s4, s5);
         }
         if (s0 != NULL) {
-            s0->f08 = 0;
-            s0->f0A = 0;
-            s0->f0C = 0;
-            s0->f1C = 0;
-            s0->f1E = 0;
-            s0->f20 = 0;
+            s0->angX = 0;
+            s0->angY = 0;
+            s0->angZ = 0;
+            s0->velX = 0;
+            s0->velY = 0;
+            s0->velZ = 0;
             s0->r = (GetRandomNumber() & 0x3F) + 0xB4;
             s0->g = (GetRandomNumber() & 0x3F) + 0xB4;
             s0->b = 0x80;
@@ -265,9 +265,9 @@ u32 MuzzleFlashState(Fsm *f)
                 s0->b = s0->b >> 1;
                 s0->g = s0->g >> 1;
             }
-            s0->f10 = 0x80;
-            s0->f12 = 0x80;
-            s0->f0C = GetRandomNumber() & 0xFFF;
+            s0->w = 0x80;
+            s0->h = 0x80;
+            s0->angZ = GetRandomNumber() & 0xFFF;
             s0->b29 = 0x3F;
             s0->flags = 0;
             s0->b28 = 3;
@@ -276,30 +276,30 @@ u32 MuzzleFlashState(Fsm *f)
         if ((fp & 0xFFFF) != 0) {
             s0 = s2;
             if (s0 != NULL) {
-                s2 = (Particle *)s0->f24;
+                s2 = (Particle *)s0->next;
                 s1p = s2;
             } else {
                 s0 = (Particle *)AllocParticle((Actor *)s4, s5);
                 s1p = s2;
             }
             if (s1p != NULL) {
-                s2 = (Particle *)s1p->f24;
+                s2 = (Particle *)s1p->next;
             } else {
                 s1p = (Particle *)AllocParticle((Actor *)s4, s5);
             }
             if (s0 != NULL) {
                 if (s1p == NULL) {
-                    s0->f1C = 0;
+                    s0->velX = 0;
                     s0->b28 = 0;
                 } else {
                     u32 c;
 
-                    s0->f1C = 0;
-                    s0->f1E = 0;
-                    s0->f20 = 0;
-                    s1p->f1C = 0;
-                    s1p->f1E = 0;
-                    s1p->f20 = 0;
+                    s0->velX = 0;
+                    s0->velY = 0;
+                    s0->velZ = 0;
+                    s1p->velX = 0;
+                    s1p->velY = 0;
+                    s1p->velZ = 0;
                     c = (GetRandomNumber() & 0x3F) | 0x80;
                     s0->r = c;
                     s1p->r = c;
@@ -318,35 +318,35 @@ u32 MuzzleFlashState(Fsm *f)
                     {
                         u32 hgt;
 
-                        if (s6 != NULL && (s6->f116 & 0x4000)) {
+                        if (s6 != NULL && (s6->flags & 0x4000)) {
                             hgt = 0x180;
                             sv[2] = sv[2] - 0x16D;
                         } else {
                             hgt = 0x100;
                             sv[2] = sv[2] - 0xDB;
                         }
-                        s0->f10 = 0x40;
-                        s1p->f10 = 0x40;
-                        s0->f12 = hgt;
-                        s1p->f12 = hgt;
+                        s0->w = 0x40;
+                        s1p->w = 0x40;
+                        s0->h = hgt;
+                        s1p->h = hgt;
                     }
                     ApplyMatrixSV(mat, sv, (u8 *)s0);
                     s1p->x = (u16)s0->x;
                     s1p->y = (u16)s0->y;
                     s1p->z = (u16)s0->z;
-                    s0->f08 = 0;
-                    s0->f0A = yaw + 0x400;
-                    s0->f0C = 0x400;
-                    s1p->f08 = 0x400;
-                    s1p->f0A = 0;
-                    s1p->f0C = 0x1000 - yaw;
+                    s0->angX = 0;
+                    s0->angY = yaw + 0x400;
+                    s0->angZ = 0x400;
+                    s1p->angX = 0x400;
+                    s1p->angY = 0;
+                    s1p->angZ = 0x1000 - yaw;
                 }
             }
         }
     }
 draw:
     UpdateParticleChain(s5, (u32 (*)(Particle *))ParticleShrinkFade);
-    DrawParticleChain((Actor *)s4, (void *)s7->f38, s5);
+    DrawParticleChain((Actor *)s4, (void *)s7->model, s5);
     return 0;
 }
 
@@ -404,9 +404,9 @@ u32 ParticleShrinkFade2(Particle *p)
         p->flags = f | 4;
         return 1;
     }
-    p->f12 = (u16)p->f12 - 0x15;
+    p->h = (u16)p->h - 0x15;
     p->r = p->r - 6;
-    p->f10 = (u16)p->f10 - 0x15;
+    p->w = (u16)p->w - 0x15;
     p->b = p->b - 0x12;
     p->g = p->g - 3;
     return 1;
@@ -422,7 +422,7 @@ u32 WeaponGlowState(Fsm *f)
     Actor *pl = (Actor *)CurrentScene[0]->field38;
     FxObj *obj = (FxObj *)f->obj;
     MocapObj *rec = pl->mocap;
-    u8 *list = (u8 *)&obj->f58;
+    u8 *list = (u8 *)&obj->flags;
     u32 st;
     u32 i;
     Particle *p;
@@ -430,9 +430,9 @@ u32 WeaponGlowState(Fsm *f)
     u16 *w;
     void *tex;
 
-    obj->f00 = pl->x;
-    obj->f04 = pl->y;
-    obj->f08 = pl->z;
+    obj->x = pl->x;
+    obj->y = pl->y;
+    obj->z = pl->z;
     st = f->state;
     if (st == 0x19) {
         goto draw;
@@ -441,7 +441,7 @@ u32 WeaponGlowState(Fsm *f)
         ClearParticleList(list);
         f->state = 0x1A;
     }
-    obj->f38 = (u32)GetTextureOffset(6);
+    obj->model = (u32)GetTextureOffset(6);
     w = (u16 *)rec->list;
     if (w == NULL) {
         goto draw;
@@ -452,27 +452,27 @@ u32 WeaponGlowState(Fsm *f)
     for (i = 0; i < 6; i++) {
         u32 bit = 1u << i;
 
-        if ((pl->mocap->f11B8 & bit) == (bit & 0xFFFF)) {
+        if ((pl->mocap->eventBits & bit) == (bit & 0xFFFF)) {
             p = (Particle *)AllocParticle((Actor *)obj, list);
             if (p != NULL) {
                 src = &rec->pt[i];
-                p->x = src->x - obj->f00;
-                p->y = src->y - (u32)obj->f04;
-                p->f12 = 0xAA;
-                p->f10 = 0xAA;
-                p->f1C = 0;
-                p->f1E = 0;
-                p->f20 = 0;
-                p->f08 = 0;
-                p->f0A = 0;
-                p->f0C = 0;
+                p->x = src->x - obj->x;
+                p->y = src->y - (u32)obj->y;
+                p->h = 0xAA;
+                p->w = 0xAA;
+                p->velX = 0;
+                p->velY = 0;
+                p->velZ = 0;
+                p->angX = 0;
+                p->angY = 0;
+                p->angZ = 0;
                 p->b29 = 0x3F;
-                p->z = src->z - obj->f08;
+                p->z = src->z - obj->z;
                 p->r = (GetRandomNumber() & 0x1F) + 0x32;
                 p->g = (GetRandomNumber() & 0x1F) + 0x1E;
                 p->b = (GetRandomNumber() & 0x1F) + 0x96;
                 p->b28 = 8;
-                p->f22 = i;
+                p->phase = i;
                 p->flags = p->flags | 0x202;
             }
         }
@@ -491,14 +491,14 @@ u32 ParticleBrightFlicker(Particle *p)
 {
     if (!(p->flags & 4)) {
         p->b29 = 0x3E;
-        p->f10 = 0x80;
-        p->f12 = 0x80;
-        p->f08 = 0;
-        p->f0A = 0;
-        p->f0C = 0;
-        p->f1C = 0;
-        p->f1E = 0;
-        p->f20 = 0;
+        p->w = 0x80;
+        p->h = 0x80;
+        p->angX = 0;
+        p->angY = 0;
+        p->angZ = 0;
+        p->velX = 0;
+        p->velY = 0;
+        p->velZ = 0;
         p->b28 = 8;
         p->flags = p->flags | 6;
     }
@@ -517,15 +517,15 @@ u32 OrbitingSparksState(Fsm *f)
 {
     FxObj *s0 = (FxObj *)f->obj;
     u8 *s4 = (u8 *)s0->w4C;
-    u8 *s3 = (u8 *)&s0->f58;
+    u8 *s3 = (u8 *)&s0->flags;
     u32 st = f->state;
     Particle *p;
     u8 *head;
     s32 i, a0, ang;
 
-    s0->f38 = (u32)GetTextureOffset(6);
+    s0->model = (u32)GetTextureOffset(6);
     if (st == 0x19) {
-        head = (u8 *)s0->f58;
+        head = (u8 *)s0->flags;
         if (head == NULL) {
             return 2;
         }
@@ -555,7 +555,7 @@ u32 OrbitingSparksState(Fsm *f)
     }
 draw:
     UpdateParticleChain(s3, (u32 (*)(Particle *))ParticleBrightFlicker);
-    DrawParticleChain((Actor *)s4, (void *)s0->f38, s3);
+    DrawParticleChain((Actor *)s4, (void *)s0->model, s3);
     return 0;
 }
 
@@ -603,21 +603,21 @@ u32 PlayerGlowState(Fsm *f)
 {
     Actor *pl = (Actor *)CurrentScene[0]->field38;
     FxObj *s3 = (FxObj *)f->obj;
-    u8 *s2 = (u8 *)&s3->f58;
+    u8 *s2 = (u8 *)&s3->flags;
     MocapObj *s4 = pl->mocap;
     u32 st = f->state;
     Particle *p;
     s32 pos[3];
 
     if (st == 0x19) {
-        if (s3->f58 == 0) {
+        if (s3->flags == 0) {
             return 2;
         }
         goto draw;
     }
     if (st < 0x1A && st == 3) {
         ClearParticleList(s2);
-        s3->f38 = (u32)GetTextureOffset(6);
+        s3->model = (u32)GetTextureOffset(6);
         f->state = 0x1A;
     }
     p = AllocParticle((Actor *)pl, s2);
@@ -628,15 +628,15 @@ u32 PlayerGlowState(Fsm *f)
         p->x = 0;
         p->y = 0;
         p->z = 0;
-        p->f08 = 0;
-        p->f0A = 0;
-        p->f0C = 0;
-        p->f1C = 0;
-        p->f1E = 0;
-        p->f20 = 0;
+        p->angX = 0;
+        p->angY = 0;
+        p->angZ = 0;
+        p->velX = 0;
+        p->velY = 0;
+        p->velZ = 0;
         p->flags = 2;
     }
-    if (pl->f90 == 0) {
+    if (pl->timer == 0) {
         f->state = 0x19;
     }
 draw:
@@ -644,7 +644,7 @@ draw:
     pos[0] = s4->pt[6].x;
     pos[1] = s4->pt[6].y - 0x100;
     pos[2] = s4->pt[6].z;
-    DrawParticleChain((Actor *)pos, (void *)s3->f38, s2);
+    DrawParticleChain((Actor *)pos, (void *)s3->model, s2);
     return 0;
 }
 

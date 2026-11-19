@@ -113,10 +113,10 @@ void SetupFrontEndBackdrop(void)
     BackdropBlitRequest.col[1] = 130;
     BackdropBlitRequest.col[2] = 200;
     BackdropBlitRequest.f10 = 0;
-    BackdropBlitRequest.f00 = 0;
-    BackdropBlitRequest.f08 = 255;
-    BackdropBlitRequest.f0C = 255;
-    BackdropBlitRequest.f04 = 0;
+    BackdropBlitRequest.x0 = 0;
+    BackdropBlitRequest.x1 = 255;
+    BackdropBlitRequest.y1 = 255;
+    BackdropBlitRequest.y0 = 0;
     BackdropBlitRequest.f14 = 0x10000;
     BackdropBlitRequest.f20 = 1;
     BackdropBlitRequest.f18 = 0xDFB38D2;
@@ -1468,14 +1468,14 @@ void EndFrontEndFrame(void)
         ob = (OtBuf *)DrawingBuffer->slots[i];
         if (ob != 0) {
             ClearOTagR(ob->ot, ob->length);
-            ob->f0C = ob->f08;
+            ob->primCursor = ob->primStart;
         }
     }
     ob = (OtBuf *)DrawingBuffer->slots[4];
-    PrimitiveBufferCursor = ob->f0C;
+    PrimitiveBufferCursor = ob->primCursor;
     CurrentOrderingTable = (u32)ob->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ob->f10;
+    PrimitiveBufferEnd = ob->primEnd;
 }
 
 // 0x80091AE0
@@ -1682,8 +1682,8 @@ int SlideMenuEntryIn(int i)
         rest = 0;
     }
     cur = &MenuCursors[i];
-    if (cur->f0A < OrbitSpriteDepth) {
-        cur->f0A = cur->f0A + OrbitSpriteDepth / 4;
+    if (cur->depth < OrbitSpriteDepth) {
+        cur->depth = cur->depth + OrbitSpriteDepth / 4;
         return 0;
     }
     if ((u16)(cur->f10 - 1) < 0xFF || (s16)cur->f10 >= 0xF01) {
@@ -1732,11 +1732,11 @@ int FlyOutMenuEntry(int i)
         return rest;
     }
     d = (s16)OrbitSpriteDepth / 12;
-    cur->f0A = cur->f0A - d;
-    if ((s16)d < (s16)cur->f0A) {
-        q = (s16)cur->f0A / (s16)d;
+    cur->depth = cur->depth - d;
+    if ((s16)d < (s16)cur->depth) {
+        q = (s16)cur->depth / (s16)d;
         if (q != 0) {
-            cur->f08 = (s16)cur->f08 - (s16)cur->f08 / q;
+            cur->posX = (s16)cur->posX - (s16)cur->posX / q;
         }
         DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x12, WhiteRgb, ONE, 0);
         return 0;
@@ -1745,8 +1745,8 @@ int FlyOutMenuEntry(int i)
     colour[1] = HighlightColour[1];
     colour[2] = HighlightColour[2];
     colour[3] = HighlightColour[3];
-    cur->f0A = 0;
-    cur->f08 = 0;
+    cur->depth = 0;
+    cur->posX = 0;
     DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x12, colour, ONE / 2, 1);
     return rest;
 }
@@ -1817,7 +1817,7 @@ void DrawMenuEntryText(void)
     cur = &MenuCursors[CurrentMenuEntryText];
     obj.rot[0] = cur->angle;
     obj.rot[1] = cur->f10;
-    obj.rot[2] = cur->f12;
+    obj.rot[2] = cur->rotZ;
     BuildRotationMatrix(&cur->angle, mat);
     vec.x = -((u16)width >> 1);
     vec.y = 0;
@@ -1844,8 +1844,8 @@ void DrawMenuEntryText(void)
             ApplyMatrixSV(mat, &vec, &outv);
             cur = &MenuCursors[CurrentMenuEntryText];
             obj.pos[0] = cur->f06 + outv.x;
-            obj.pos[1] = cur->f08 + outv.y;
-            obj.pos[2] = cur->f0A + outv.z;
+            obj.pos[1] = cur->posX + outv.y;
+            obj.pos[2] = cur->depth + outv.z;
             vec.x = vec.x + LetterWidths[c] + 4;
             obj.model = GetModelEntry(c);
             if (selected && (u16)(ScreenState - 5) < 2) {
@@ -2026,10 +2026,10 @@ void BuildScreenMenu(int screen)
             cur->f06 = -(0x50 + 0x28 * i);
         }
         cur->angle = 0x800;
-        cur->f08 = ScreenTable[idx].xbase + 0x3C * i;
-        cur->f0A = -(OrbitSpriteDepth * (i + 1));
+        cur->posX = ScreenTable[idx].xbase + 0x3C * i;
+        cur->depth = -(OrbitSpriteDepth * (i + 1));
         cur->f10 = (i & 1) ? 0xC20 : 0x3E0;
-        cur->f12 = 0;
+        cur->rotZ = 0;
     }
 }
 

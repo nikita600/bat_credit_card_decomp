@@ -19,7 +19,7 @@ void InitParticlePool(void)
 
     for (i = 0; i < 0x7F; i++) {
         e = (Particle *)(ParticlePool + i * 44);
-        e->f24 = (u32)(e + 1);
+        e->next = (u32)(e + 1);
         e->b28 = 0;
     }
     ParticleFreeList = (Particle *)ParticlePool;
@@ -40,10 +40,10 @@ void FreeParticleChain(void *list)
         }
     }
     while (p != NULL) {
-        Particle *next = (Particle *)p->f24;
+        Particle *next = (Particle *)p->next;
 
         p->b28 = 0;
-        p->f24 = (u32)ParticleFreeList;
+        p->next = (u32)ParticleFreeList;
         ParticleFreeList = p;
         p = next;
     }
@@ -87,10 +87,10 @@ void *AllocParticle(Actor *a, void *head_)
     if (n == NULL) {
         return NULL;
     }
-    ParticleFreeList = (Particle *)n->f24;
+    ParticleFreeList = (Particle *)n->next;
     n->b28 = 2;
     n->flags = 0;
-    n->f24 = (u32)*head;
+    n->next = (u32)*head;
     *head = n;
     return n;
 }
@@ -126,48 +126,48 @@ void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable)
     }
     p->y = 0;
     if (e->flags & 4) {
-        p->f0C = GetRandomNumber() & 0xFFF;
+        p->angZ = GetRandomNumber() & 0xFFF;
     } else {
-        p->f0C = 0;
+        p->angZ = 0;
     }
-    p->f08 = 0;
-    p->f0A = 0;
+    p->angX = 0;
+    p->angY = 0;
     if (e->flags & 0x10) {
         v = e->vx;
         if (v != 0) {
             r = GetRandomNumber() & 0xFFFF;
-            p->f1C = ((v + (v < 0)) >> 1) - (r % v);
+            p->velX = ((v + (v < 0)) >> 1) - (r % v);
         } else {
-            p->f1C = 0;
+            p->velX = 0;
         }
     } else {
-        p->f1C = e->vx;
+        p->velX = e->vx;
     }
     if (e->flags & 0x20) {
-        p->f1E = e->vy + (GetRandomNumber() & 0x1F);
+        p->velY = e->vy + (GetRandomNumber() & 0x1F);
     } else {
-        p->f1E = e->vy;
+        p->velY = e->vy;
     }
     if (e->flags & 0x40) {
         v = e->vz;
         if (v != 0) {
             r = GetRandomNumber() & 0xFFFF;
-            p->f20 = ((v + (v < 0)) >> 1) - (r % v);
+            p->velZ = ((v + (v < 0)) >> 1) - (r % v);
         } else {
-            p->f20 = 0;
+            p->velZ = 0;
         }
     } else {
-        p->f20 = e->vz;
+        p->velZ = e->vz;
     }
     p->r = e->r;
     p->g = e->g;
     p->b = e->b;
-    p->f10 = e->size;
-    p->f12 = e->size;
+    p->w = e->size;
+    p->h = e->size;
     r = GetRandomNumber();
     a1 = e->phase;
     v = (s16)a1;
-    p->f22 = ((v + (v < 0)) >> 1) - (a1 & r);
+    p->phase = ((v + (v < 0)) >> 1) - (a1 & r);
     p->flags = 0;
     p->b28 = e->life;
 }
@@ -191,7 +191,7 @@ void DrawParticleChain(Actor *a, void *tex_, void *list)
             return;
         }
     }
-    for (; p != NULL; p = (Particle *)p->f24) {
+    for (; p != NULL; p = (Particle *)p->next) {
         if (p->b28 == 0) {
             continue;
         }
@@ -202,8 +202,8 @@ void DrawParticleChain(Actor *a, void *tex_, void *list)
             pos[3] = 0xF0F0F0F0;
         }
         mat = (p->flags & 1) ? DefaultCameraMatrix : ViewMatrix;
-        DrawPerspectiveSprite((void **)&prim, pos, &p->r, (const u8 *)&tex[p->b29], p->f10, p->f12, mat,
-                      (const s16 *)&p->f08);
+        DrawPerspectiveSprite((void **)&prim, pos, &p->r, (const u8 *)&tex[p->b29], p->w, p->h, mat,
+                      (const s16 *)&p->angX);
         if (prim == NULL) {
             continue;
         }
@@ -252,7 +252,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)dv, rv);
     if (rv[2] > 0 && p != NULL) {
-        for (; p != NULL; p = (Particle *)p->f24) {
+        for (; p != NULL; p = (Particle *)p->next) {
             if (p->b28 == 0) {
                 continue;
             }
@@ -267,7 +267,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
                 SetTransMatrix(ViewMatrix);
             }
             if (tex == NULL) {
-                u32 t = p->f22;
+                u32 t = p->phase;
 
                 rec = o->rec;
                 if (rec == NULL) {
@@ -327,22 +327,22 @@ void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void 
         pos[0] = a[0] + p->x;
         pos[1] = a[1] + p->y;
         pos[2] = a[2] + p->z;
-        DrawPerspectiveSprite((void **)&prim, pos, &p->r, (const u8 *)&tex[p->b29], p->f10, p->f12, ViewMatrix,
-                      (const s16 *)&p->f08);
+        DrawPerspectiveSprite((void **)&prim, pos, &p->r, (const u8 *)&tex[p->b29], p->w, p->h, ViewMatrix,
+                      (const s16 *)&p->angX);
         if (prim != NULL) {
             prim->tpage = p->f06;
             prim->code = prim->code | 2;
         }
-        p->f0C = (p->f0C + p->f22) & 0xFFF;
-        p->f10 = (u16)p->f10 + d->growW;
-        p->f12 = (u16)p->f12 + d->growH;
+        p->angZ = (p->angZ + p->phase) & 0xFFF;
+        p->w = (u16)p->w + d->growW;
+        p->h = (u16)p->h + d->growH;
         if (!(d->fadeR < p->r)) {
             p->b28 = 1;
         }
         p->r = p->r - d->fadeR;
         p->g = p->g - d->fadeG;
         p->b = p->b - d->fadeB;
-        p = (Particle *)p->f24;
+        p = (Particle *)p->next;
     }
 }
 
@@ -372,14 +372,14 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
                 *list = NULL;
                 return;
             }
-            next = (Particle *)p->f24;
+            next = (Particle *)p->next;
             if (p == *list) {
                 *list = next;
             }
             if (prev != NULL) {
-                prev->f24 = (u32)next;
+                prev->next = (u32)next;
             }
-            p->f24 = (u32)ParticleFreeList;
+            p->next = (u32)ParticleFreeList;
             ParticleFreeList = p;
             p = next;
             continue;
@@ -392,17 +392,17 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
         f = p->flags;
         if (f & 0x20) {
             for (i = 0; (i & 0xFFFF) < 4; i++) {
-                p->vx[i & 0xFFFF] = p->vx[i & 0xFFFF] + p->f1C;
-                p->vy[i & 0xFFFF] = p->vy[i & 0xFFFF] + p->f1E;
-                p->vz[i & 0xFFFF] = p->vz[i & 0xFFFF] + p->f20;
+                p->vx[i & 0xFFFF] = p->vx[i & 0xFFFF] + p->velX;
+                p->vy[i & 0xFFFF] = p->vy[i & 0xFFFF] + p->velY;
+                p->vz[i & 0xFFFF] = p->vz[i & 0xFFFF] + p->velZ;
             }
         } else if (!(f & 0x100)) {
-            p->x = (u16)p->x + (u16)p->f1C;
-            p->y = (u16)p->y + (u16)p->f1E;
-            p->z = (u16)p->z + (u16)p->f20;
+            p->x = (u16)p->x + (u16)p->velX;
+            p->y = (u16)p->y + (u16)p->velY;
+            p->z = (u16)p->z + (u16)p->velZ;
         }
         prev = p;
-        p = (Particle *)p->f24;
+        p = (Particle *)p->next;
     }
 }
 

@@ -704,7 +704,7 @@ s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *an
     s->num = n;
     s->piece = p;
     s->anim = anim;
-    s->cell = ((MapObj *)p)->f02;
+    s->cell = ((MapObj *)p)->cell;
     if (anim != NULL) {
         anim->slot = (Fsm *)slot;
     }
@@ -749,7 +749,7 @@ int StartObjectScript(void *obj, void *p, u32 c)
     if (n == 0xFF) {
         return 1;
     }
-    k = ((u32 *)OverlayLoadArea)[((MapActor *)obj)->f2A] & 0xF;
+    k = ((u32 *)OverlayLoadArea)[((MapActor *)obj)->prevCell] & 0xF;
     if (k == 0xF) {
         return 1;
     }

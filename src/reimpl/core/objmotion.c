@@ -78,7 +78,7 @@ int SwingingObjectState(Fsm *f)
     case 0x1A:
     dead:
         f->state = 0x24;
-        obj->f12 = 0;
+        obj->rotY = 0;
         PlaySoundAtPosition(&obj->x, 0x55);
         break;
     case 5:
@@ -104,8 +104,8 @@ int SwingingObjectState(Fsm *f)
             WaveAccum = -0x96;
             WaveStep = -a0;
         }
-        angle = (obj->f12 + WaveAccum) & 0xFFF;
-        obj->f12 = angle;
+        angle = (obj->rotY + WaveAccum) & 0xFFF;
+        obj->rotY = angle;
         if (hit) {
             s32 vec[3];
             int half;
@@ -115,8 +115,8 @@ int SwingingObjectState(Fsm *f)
             half = obj->model->bound[2];
             half = (half + ((u16)half >> 15)) >> 1;
             half += 1;
-            vec[0] = obj->x + ((half * SineTable[obj->f12 & 0xFFF]) >> 12);
-            vec[2] = obj->z + ((half * SineTable[((s16)obj->f12 + 0x400) & 0xFFF]) >> 12);
+            vec[0] = obj->x + ((half * SineTable[obj->rotY & 0xFFF]) >> 12);
+            vec[2] = obj->z + ((half * SineTable[((s16)obj->rotY + 0x400) & 0xFFF]) >> 12);
             vec[1] = obj->y + 0x200;
             saved = ProjectileSpawnFlags[0];
             ProjectileSpawnFlags[0] = saved | 8;
@@ -171,7 +171,7 @@ int BigEnemyState(Fsm *f)
     int d;
     s32 tmp[3];
 
-    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
     big = (u8)(p->bA - 9) < 2;
@@ -317,15 +317,15 @@ int FallingObjectState(Fsm *f)
     MapActor *obj = (MapActor *)f->obj;
     u16 out[2];
     int ground = 0;
-    u16 *speed = &obj->f22;
-    u16 *timer = &obj->f3E;
+    u16 *speed = &obj->accY;
+    u16 *timer = &obj->timer;
 
     if (f->state == 0xF) {
         *speed = 0xC0;
         f->state = 0x11;
         *timer = 6;
     } else if (f->state == 0x12) {
-        f->state = obj->f50;
+        f->state = obj->savedState;
         f->w08 = obj->w4C;
         obj->w4C = 0;
         StartObjectModelEffect(f, obj, obj, 0);
@@ -341,7 +341,7 @@ int FallingObjectState(Fsm *f)
             out[0] = 2;
         }
     }
-    obj->f12 = (obj->f12 + 0x5A) & 0xFFF;
+    obj->rotY = (obj->rotY + 0x5A) & 0xFFF;
     if (out[0] == 2) {
         *speed = 0;
         obj->y = ground;
@@ -370,7 +370,7 @@ int TwoPhaseState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
     u16 out[2];
-    u16 *timer = &obj->f3E;
+    u16 *timer = &obj->timer;
 
     if (f->state == 0xF) {
         f->state = 0x11;
@@ -382,7 +382,7 @@ int TwoPhaseState(Fsm *f)
         if (out[0] == 0) {
             (*timer)--;
             if ((s16)*timer <= 0) {
-                f->state = obj->f50;
+                f->state = obj->savedState;
                 f->w08 = obj->w4C;
                 obj->w4C = 0;
                 PlayObjectSoundByKind(obj, obj, 2);
@@ -401,7 +401,7 @@ int TwoPhaseState(Fsm *f)
 int RollingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 *dir = &obj->f12;
+    u16 *dir = &obj->rotY;
     s16 step = obj->f40;
     s32 limit[3];
 
@@ -422,18 +422,18 @@ int RollingObjectState(Fsm *f)
             int diff, absstep;
 
             *dir = (*dir + obj->f40) & 0xFFF;
-            diff = *dir - (s16)obj->f3E;
+            diff = *dir - (s16)obj->timer;
             if (diff < 0) {
                 diff = -diff;
             }
             absstep = step < 0 ? -step : step;
             if (!(absstep < diff)) {
                 PlayObjectSoundByKind(obj, obj, 2);
-                *dir = obj->f3E;
+                *dir = obj->timer;
                 if ((f->flags & 0xFF00) == 0x1A00) {
                     f->state = 0x12;
                 } else {
-                    f->state = obj->f50;
+                    f->state = obj->savedState;
                     f->w08 = obj->w4C;
                     obj->w4C = 0;
                 }
@@ -444,7 +444,7 @@ int RollingObjectState(Fsm *f)
         limit[1] = 0x600;
         limit[2] = 0x600;
         if (FindObjectNearPoint(obj, GameSlotQueue[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue[0], limit) == 0) {
-            f->state = obj->f50;
+            f->state = obj->savedState;
             f->w08 = obj->w4C;
             obj->w4C = 0;
             f->flags = (u8)f->flags | 0x1900;
@@ -459,10 +459,10 @@ int StartObjectMove(Fsm *f, const u16 *v, int timer)
 {
     MapActor *obj = (MapActor *)f->obj;
 
-    obj->f3E = timer;
-    obj->f18 = v[0];
-    obj->f1A = v[1];
-    obj->f1C = v[2];
+    obj->timer = timer;
+    obj->velX = v[0];
+    obj->velY = v[1];
+    obj->velZ = v[2];
     f->w08 = (u32)TwoPhaseState;
     return (s16)TwoPhaseState(f);
 }
@@ -477,7 +477,7 @@ int StartRolling(Fsm *f, int turn, int wait)
     FsmParams *p = obj->params;
 
     obj->f40 = wait;
-    obj->f3E = (obj->f12 + turn) & 0xFFF;
+    obj->timer = (obj->rotY + turn) & 0xFFF;
     f->w08 = (u32)RollingObjectState;
     PlayObjectSoundByKind(obj, obj, 0);
     if ((u16)IsKindInEffectRange(p->b8)) {
@@ -582,7 +582,7 @@ int RollingFollowStateEntry(Fsm *f)
 int SinkAndRiseState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    s16 *target = (s16 *)&obj->f3E;
+    s16 *target = (s16 *)&obj->timer;
 
     PlayRollingSound();
     if (f->state == 0xF) {
@@ -594,7 +594,7 @@ int SinkAndRiseState(Fsm *f)
     } else if (f->state == 0x11) {
         obj->y += 0x11;
         if (!(obj->y < *target)) {
-            f->state = obj->f50;
+            f->state = obj->savedState;
             f->w08 = obj->w4C;
             obj->w4C = 0;
         }
@@ -609,19 +609,19 @@ int SinkAndRiseState(Fsm *f)
 int RiseAndSinkState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 *speed = &obj->f10;
+    u16 *speed = &obj->rotX;
 
     PlayRollingSound();
     if (f->state == 0xF) {
         f->state = 0x12;
-        obj->f3E = obj->y + 0x66;
+        obj->timer = obj->y + 0x66;
     } else if (f->state == 0x12) {
         *speed -= 0xA;
-        if (!((s16)obj->f3E < obj->y)) {
+        if (!((s16)obj->timer < obj->y)) {
             obj->y += 0x11;
         }
         if ((s16)*speed < -0x238) {
-            f->state = obj->f50;
+            f->state = obj->savedState;
             f->w08 = obj->w4C;
             obj->w4C = 0;
         }
@@ -753,8 +753,8 @@ u16 GetEffectMode(void)
 int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 *h1C = &obj->f1C;
-    u16 *timer = &obj->f3E;
+    u16 *h1C = &obj->velZ;
+    u16 *timer = &obj->timer;
     u16 a = flagA;
     u16 b = flagB;
     u16 out[2];
@@ -773,9 +773,9 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         if (b == 1) {
             SetEffectMode(0);
         }
-        flags = &obj->mocap->f02;
+        flags = &obj->mocap->animId;
         *flags |= 0x100;
-        flags = &obj->mocap->f02;
+        flags = &obj->mocap->animId;
         *flags &= 0xFDFF;
         scene = (Actor *)CurrentScene[0]->field38;
         scene->stateFlags &= 0xFFEFFFFF;
@@ -892,7 +892,7 @@ int SpecialMoveStateB(Fsm *f)
 int WanderingState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    s16 *counter = (s16 *)&obj->f3E;
+    s16 *counter = (s16 *)&obj->timer;
 
     switch (f->state) {
     case 0xE:
@@ -934,7 +934,7 @@ pop:
         }
     }
 turn:
-    obj->f12 = (obj->f12 + (*counter / 2)) & 0xFFF;
+    obj->rotY = (obj->rotY + (*counter / 2)) & 0xFFF;
     if (*counter != 0) {
         if (*counter < 0) {
             (*counter)++;
@@ -951,7 +951,7 @@ turn:
             goto call;
         }
     }
-    f->state = obj->f50;
+    f->state = obj->savedState;
     f->w08 = obj->w4C;
     obj->w4C = 0;
 call:

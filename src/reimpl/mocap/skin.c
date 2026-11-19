@@ -19,7 +19,7 @@
 
 #define GTE_GPL()        __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")   /* gpl sf=1, after the two nops the GTE wants */
 
-/* The skin data of a mocap model (the "WEI" chunk, MocapObj.f1C): per bone a run header, then the blended vertices. */
+/* The skin data of a mocap model (the "WEI" chunk, MocapObj.skin): per bone a run header, then the blended vertices. */
 typedef struct SkinBone {
     u16 count;                   /* 0x00: vertices transformed straight into the lists */
     u16 numBlend;                /* 0x02: number of SkinBlend entries that follow */
@@ -46,7 +46,7 @@ typedef struct SkinData {
 // 0x80022500
 void SkinMocapVertices(void *mats, MocapObj *obj, const ModelEntry *desc)
 {
-    const SkinData *data = (const SkinData *)obj->f1C;
+    const SkinData *data = (const SkinData *)obj->skin;
     const SkinBone *bone = data->bones;
     const SkinBlend *blend;
     const u32 *src = (const u32 *)desc->verts;

@@ -46,9 +46,9 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable += (u16)depth << 7;
     do {
-        int last = rec->f0A >> 7;
+        int last = rec->listFlags >> 7;
 
-        if (!(rec->f0B & 1)) {
+        if (!(rec->shapeFlags & 1)) {
             PolyFT4 *p;
             const TexRect *t;
             u32 *ot;
@@ -79,7 +79,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             p->u3 = t->u3;
             p->v3 = t->v3;
             p->pad26 = 0;
-            if (rec->f0B & 2) {
+            if (rec->shapeFlags & 2) {
                 u8 a = p->u1;
                 u8 b = p->u0;
 
@@ -139,9 +139,9 @@ void DrawHintRecord(u16 id)
         }
     }
     r = &HintRecords[id];
-    if (r->f00 != 0) {
+    if (r->text != 0) {
         SetFontWindowColour(1, 0, 0, 0);
-        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), TextStrings[r->f00]);
+        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), TextStrings[r->text]);
     }
 }
 
@@ -289,7 +289,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
     u16 id;
 
     if (t == 0x1A || (t - 0x1D) < 2) {
-        u32 *cells = Overlay5FunctionTable->f0C();
+        u32 *cells = Overlay5FunctionTable->getCells();
 
         id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)PictureMapRect, cells);
         c->sel = id;
@@ -424,7 +424,7 @@ int MapCommandCodeToValue(u16 a)
 /* Returns 1 for an object with flag 0x2000, else byte 0 of the 12 byte kind record of its model (byte 8 of the record at +0x34). */
 int GetObjectKindByte(void *obj)
 {
-    if (((EnemyObj *)obj)->f58 & 0x2000) {
+    if (((EnemyObj *)obj)->stateFlags & 0x2000) {
         return 1;
     }
     return MapObjectKindRecords[((EnemyObj *)obj)->data->b08].b00;
@@ -596,10 +596,10 @@ void MarkNeighbourNodes(PathGraph *g)
 u32 GetPartnerNodeStep(FileSlot *s)
 {
     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
-    PathGraph *g = (PathGraph *)obj->f2C;
+    PathGraph *g = (PathGraph *)obj->map;
 
     if (IsKnownGraph(g)) {
-        if (obj->fAC < 0xC9) {
+        if (obj->alert < 0xC9) {
             u8 i = GetBlockRecordByte1(obj);
 
             if (i < g->count) {
@@ -647,7 +647,7 @@ int CheckEncounterHeight(void)
     if (s == 0) {
         return 1;
     }
-    return ((EnemyObj *)OBJ_OF(s))->f4C >= 0x600;
+    return ((EnemyObj *)OBJ_OF(s))->dist >= 0x600;
 }
 
 // 0x800C166C
@@ -666,9 +666,9 @@ void MarkNearbyObjects(u32 limit, Actor *a)
                     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
 
                     if ((EnemyObj *)a != obj) {
-                        if ((obj->f58 & 0x20000) == 0) {
+                        if ((obj->stateFlags & 0x20000) == 0) {
                             if ((u32)GetDistance3DExact((const Vec3 *)a, obj, 0) < limit) {
-                                obj->f58 |= 0x20000;
+                                obj->stateFlags |= 0x20000;
                             }
                         }
                     }

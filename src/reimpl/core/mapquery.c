@@ -51,7 +51,7 @@ TileRec *GetObjectRecordAtPos(int x, int z)
         return NULL;
     }
     o = MAP_OBJ(obj);
-    return o->table + o->f218 * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
+    return o->table + o->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
 }
 
 /* Byte `(msg[3] >> 5)` of the table at 0x680 of the object under (x, z), when the message is of kind 0x15;

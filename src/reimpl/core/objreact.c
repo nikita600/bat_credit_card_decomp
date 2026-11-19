@@ -16,7 +16,7 @@ extern u32 ScriptSlotList[];
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
         if ((obj)->w4C == 0) {                                       \
-            (obj)->f50 = (s3);                                       \
+            (obj)->savedState = (s3);                                       \
             (obj)->w4C = (f)->w08;                                   \
         }                                                            \
         (f)->state = 0xF;                                            \
@@ -167,7 +167,7 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
         PlayEffectAtPosition(&obj->x, (u16)id2);
         obj->y -= (s16)y2;
     }
-    f->state = obj->f50;
+    f->state = obj->savedState;
     f->w08 = obj->w4C;
     obj->w4C = 0;
     StartObjectModelEffect(f, obj, obj, 0);
@@ -184,23 +184,23 @@ int MovingObjectProximityState(Fsm *f)
     int e = p->bA == 0xB;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->x, RenderCameraPositionZ[0] - obj->z);
 
-    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
     switch (f->state) {
     case 0x03:
-        obj->f3E = -1;
+        obj->timer = -1;
         f->state = p->b13 < 0x80 ? 0x22 : 0x1A;
         break;
     case 0x1A:
         if (dist < 0x2C00) {
-            PlaySoundAtSource(obj, p->h1A, (s16 *)&obj->f3E, e);
+            PlaySoundAtSource(obj, p->h1A, (s16 *)&obj->timer, e);
             f->state = 0x1B;
         }
         break;
     case 0x19:
     case 0x23:
-        StopSourceSoundInSlot(obj, -1, (s16 *)&obj->f3E);
+        StopSourceSoundInSlot(obj, -1, (s16 *)&obj->timer);
         f->state = 0x22;
         break;
     case 0x22:
@@ -210,7 +210,7 @@ int MovingObjectProximityState(Fsm *f)
         break;
     case 0x1B:
         if (dist > 0x2C00) {
-            StopSourceSoundInSlot(obj, -1, (s16 *)&obj->f3E);
+            StopSourceSoundInSlot(obj, -1, (s16 *)&obj->timer);
             f->state = 0x1A;
         }
         break;

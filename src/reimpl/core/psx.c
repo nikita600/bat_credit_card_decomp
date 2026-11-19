@@ -91,7 +91,7 @@ void EndFrame(void)
         if (b2 != NULL) {
             ClearOTagR(b2->ot, ((OtBuf *)DrawingBuffer->slots[i])->length);
             b2 = (OtBuf *)DisplayedBuffer->slots[i];
-            b2->f0C = b2->f08;
+            b2->primCursor = b2->primStart;
         }
     }
     draw = DrawingBuffer->next;
@@ -100,10 +100,10 @@ void EndFrame(void)
     DisplayedBuffer = show;
     DrawingBuffer = draw;
     b = (OtBuf *)draw->slots[4];
-    PrimitiveBufferCursor = b->f0C;
+    PrimitiveBufferCursor = b->primCursor;
     CurrentOrderingTable = (u32)b->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)draw->slots[4])->f10;
+    PrimitiveBufferEnd = ((OtBuf *)draw->slots[4])->primEnd;
     if ((s32)MaxPrimitiveCount < (s32)count) {
         MaxPrimitiveCount = count;
     }
@@ -124,17 +124,17 @@ void ClearOrderingTables(void)
             if (b != NULL) {
                 ClearOTagR(b->ot, ((OtBuf *)DrawingBuffer->slots[i])->length);
                 b = (OtBuf *)DisplayedBuffer->slots[i];
-                b->f0C = b->f08;
+                b->primCursor = b->primStart;
             }
         }
         DisplayedBuffer = DisplayedBuffer->next;
         DrawingBuffer = DrawingBuffer->next;
     }
     b = (OtBuf *)DrawingBuffer->slots[4];
-    PrimitiveBufferCursor = b->f0C;
+    PrimitiveBufferCursor = b->primCursor;
     CurrentOrderingTable = (u32)b->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)DrawingBuffer->slots[4])->f10;
+    PrimitiveBufferEnd = ((OtBuf *)DrawingBuffer->slots[4])->primEnd;
 }
 
 // 0x8002D4E0
@@ -203,7 +203,7 @@ OtBuf *AllocOrderingTable(int count, int size)
     if (b == NULL) {
         return NULL;
     }
-    b->f08 = 0;
+    b->primStart = 0;
     b->ot = NULL;
     b->length = count;
     b->flags = 0;
@@ -212,11 +212,11 @@ OtBuf *AllocOrderingTable(int count, int size)
         b->flags |= 4;
     }
     if (size != 0) {
-        b->f08 = (u32)((u8 *)(b + 1) + count * 4);
+        b->primStart = (u32)((u8 *)(b + 1) + count * 4);
         b->flags |= 2;
     }
-    b->f0C = b->f08;
-    b->f10 = b->f08 + size;
+    b->primCursor = b->primStart;
+    b->primEnd = b->primStart + size;
     return b;
 }
 
@@ -310,11 +310,11 @@ void InitDoubleBuffer(void)
     PutDrawEnv(&DisplayedBuffer->clipX);
 
     ot = (OtBuf *)DrawingBuffer->slots[4];
-    PrimitiveBufferCursor = ot->f0C;
+    PrimitiveBufferCursor = ot->primCursor;
     MaxPrimitiveCount = 0;
     PrimitiveCount = 0;
     CurrentOrderingTable = (u32)ot->ot;
-    PrimitiveBufferEnd = ot->f10;
+    PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
 }
 

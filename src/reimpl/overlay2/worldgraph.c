@@ -70,7 +70,7 @@ void InitWorldAfterLoad(MapObj *world)
     SharedBossHitPoints = 0;
     LastNumberedGraph = NULL;
     UpdateLevelState();
-    idx = world->f212;
+    idx = world->enemyCount;
     EnemyCounter = -1;
     if ((s16)idx > 0) {
         do {

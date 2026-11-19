@@ -67,7 +67,7 @@ FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index)
         return NULL;
     }
     kind = rec->b8;
-    a = host->f02;
+    a = host->cell;
     row = a / 128;
     if (kind == 0x65 || kind == 0x59) {
         goto create;
@@ -109,72 +109,72 @@ create:
     } else if (rec->b8 == 0x58) {
         s0 = rec->b11;
     }
-    obj->f2C = (u32)host;
-    obj->f2A = (u16)host->f02;
-    obj->f28 = (u16)host->f02;
-    obj->f00 = (int)((u32)(host->f02 - (row << 7)) << 16) / 2 + rec->x;
-    obj->f08 = (row << 15) + rec->z;
+    obj->map = (u32)host;
+    obj->prevCell = (u16)host->cell;
+    obj->cell = (u16)host->cell;
+    obj->x = (int)((u32)(host->cell - (row << 7)) << 16) / 2 + rec->x;
+    obj->z = (row << 15) + rec->z;
     if (rec->b9 & 1) {
-        obj->f00 = (obj->f00 & -0x200) + 0x100;
-        obj->f08 = (obj->f08 & -0x200) + 0x100;
+        obj->x = (obj->x & -0x200) + 0x100;
+        obj->z = (obj->z & -0x200) + 0x100;
     }
-    obj->f10 = 0;
-    obj->f12 = 0;
-    obj->f14 = 0;
-    obj->f12 = angle;
-    cell = GetObjectRecordAtPos(obj->f00, obj->f08);
-    obj->f30 = (u32)cell;
+    obj->rotX = 0;
+    obj->rotY = 0;
+    obj->rotZ = 0;
+    obj->rotY = angle;
+    cell = GetObjectRecordAtPos(obj->x, obj->z);
+    obj->tile = (u32)cell;
     if (cell == NULL) {
         ReleaseFileSlot(slot);
         return NULL;
     }
     if (rec->b9 & 0x40) {
-        obj->f04 = GetMessageOffset(cell);
+        obj->y = GetMessageOffset(cell);
     } else {
-        obj->f04 = GetMessageVerticalOffset(cell, obj->f00, obj->f08);
+        obj->y = GetMessageVerticalOffset(cell, obj->x, obj->z);
     }
     if (CurrentLevelNumber[0] == 0x11) {
         rec->b9 |= 0x10;
     }
     if (rec->b8 == 0x59) {
-        obj->f04 = rec->b11 << 5;
+        obj->y = rec->b11 << 5;
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkSmokeName);
-        RegisterActorInCell((u8 *)obj, obj->f3C);
-        obj->f20 = 0;
-        obj->f22 = 0;
-        obj->f24 = 0;
-        obj->f18 = 0;
-        obj->f1A = 0;
-        obj->f1C = 0;
+        RegisterActorInCell((u8 *)obj, obj->kind);
+        obj->accX = 0;
+        obj->accY = 0;
+        obj->accZ = 0;
+        obj->velX = 0;
+        obj->velY = 0;
+        obj->velZ = 0;
         obj->w44 = 0;
         obj->f48 = 0;
-        obj->f38 = 0x01010101;
+        obj->model = 0x01010101;
     } else if (rec->b8 == 0x65) {
-        obj->f04 = rec->b11 << 5;
+        obj->y = rec->b11 << 5;
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkCameraName);
         RegisterActorInCell((u8 *)obj, 0);
-        obj->f20 = 0;
-        obj->f22 = 0;
-        obj->f24 = 0;
-        obj->f1C = rec->h16;
-        obj->f18 = 0;
-        obj->f1A = rec->h1A;
+        obj->accX = 0;
+        obj->accY = 0;
+        obj->accZ = 0;
+        obj->velZ = rec->h16;
+        obj->velX = 0;
+        obj->velY = rec->h1A;
         obj->f40 = (s8)rec->b10 - (s8)rec->b10 * 12;
     } else {
         obj->f50 = 3;
         obj->w4C = 0;
-        obj->f3C = rec->b10;
-        obj->f38 = (u32)GetModelEntry((u16)s0);
+        obj->kind = rec->b10;
+        obj->model = (u32)GetModelEntry((u16)s0);
         SetupModelPlacement((u16)s0, (u8 *)obj);
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkDefaultName);
-        RegisterActorInCell((u8 *)obj, obj->f3C);
-        obj->f20 = 0;
-        obj->f22 = 0;
-        obj->f24 = 0;
-        obj->f18 = 0;
-        obj->f1A = 0;
-        obj->f1C = 0;
-        MarkModelCells((u16)s0, (TileRec *)obj->f30, obj, 0);
+        RegisterActorInCell((u8 *)obj, obj->kind);
+        obj->accX = 0;
+        obj->accY = 0;
+        obj->accZ = 0;
+        obj->velX = 0;
+        obj->velY = 0;
+        obj->velZ = 0;
+        MarkModelCells((u16)s0, (TileRec *)obj->tile, obj, 0);
     }
     if (queue != 0) {
         InsertSlotAtFront((rec->b9 & 2) ? (void *)host->req670 : (void *)queue, slot);
@@ -338,9 +338,9 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
         EvScript *src = MSG_SCRIPT(holder);
         FxObj *dst = (FxObj *)actor->obj;
 
-        dst->f00 = src->pos[0];
-        dst->f04 = src->pos[1];
-        dst->f08 = src->pos[2];
+        dst->x = src->pos[0];
+        dst->y = src->pos[1];
+        dst->z = src->pos[2];
     }
     return 3;
 }
@@ -433,10 +433,10 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     }
     switch (actor->state) {
     case 0x1C:
-        obj->f3E = msg->b << 1;
+        obj->timer = msg->b << 1;
         actor->state = 0x20;
         SetVehicleMode((u8 *)obj);
-        obj->f3C = msg->c;
+        obj->kind = msg->c;
         PlayerRollState(actor);
         return 1;
     case 0x1D:

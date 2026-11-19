@@ -993,9 +993,9 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             DrawHudBoxFrame(0, (s16)(cur < 0x64 ? (cur << 8) / 100 : 0x100), s4, (a->stateFlags & 0x200000) ? HudBarFillColourAlt : HudBarFillColour,
                           (a->stateFlags & 0x200000) ? HudBarBackColourAlt : HudBarBackColour);
             delta = s6->b26 - HudBlendValue;
-        } else if (a->f4C != 0) {
+        } else if (a->attacker != 0) {
             int a0 = a->f94;
-            Vehicle *obj = (Vehicle *)((FileSlot *)a->f4C)->obj;
+            Vehicle *obj = (Vehicle *)((FileSlot *)a->attacker)->obj;
             int a1;
 
             if (a0 > 0) {
@@ -1006,7 +1006,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
 
                 a1 = cur < 0xFA ? (cur << 8) / 250 : 0x100;
             }
-            delta = (u16)obj->fF6 - HudBlendValue;
+            delta = (u16)obj->hp - HudBlendValue;
             if (HudBlendValue >= 0x3D || (GlobalByteTable[VAR_FRAME_AND_3] & 2)) {
                 DrawHudBoxFrame(0, (s16)a1, s4, HudBarFillColour, HudBarFlashColour);
             }
@@ -1025,10 +1025,10 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         EnemyObj *obj = (EnemyObj *)((FileSlot *)(u32)NearClipDistance)->obj;
         int a1;
 
-        a1 = (obj->data->f18 << 8) / (s16)obj->f5C;
+        a1 = (obj->data->hp << 8) / (s16)obj->maxHp;
         DrawHudBoxFrame(1, (s16)a1, s4, HudBarFillColour, HudBarFillColour);
         if (SharedBossHitPoints > 0) {
-            a1 = (SharedBossHitPoints << 8) / (s16)obj->f5C;
+            a1 = (SharedBossHitPoints << 8) / (s16)obj->maxHp;
             DrawHudBoxFrame(4, (s16)a1, s4, HudDefaultColours, HudDefaultColours);
         }
     }

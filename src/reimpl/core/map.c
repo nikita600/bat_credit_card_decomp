@@ -280,7 +280,7 @@ static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, i
                 MapLoadSlot *ls;
                 MapLoadReq *req;
 
-                ctx->f00 = 0;
+                ctx->priority = 0;
                 ctx->count = 0;
                 ctx->busy = 1;
                 ctx->key = key;
@@ -566,9 +566,9 @@ FileSlot *StartExtraMapLoad(void)
 void ResetMapObject(MapObj *obj)
 {
     obj->f00 = 0x800;
-    obj->f02 = 0xFFF;
+    obj->cell = 0xFFF;
     obj->f04 = 1;
-    obj->f06 = 0;
+    obj->loading = 0;
     obj->f08 = 0;
     obj->unit = 0;
     InitListCursor((u8 *)&obj->slots);
@@ -580,7 +580,7 @@ void InitMapUnit(MapUnit *unit)
 {
     s16 i;
 
-    unit->f0A = 0x800;
+    unit->priority = 0x800;
     unit->users = 0;
     unit->id = 0;
     unit->base = NULL;
@@ -605,14 +605,14 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     const u8 *p;
     s16 i;
 
-    obj->f218 = hdr->f50;
-    obj->f21A = hdr->f52;
+    obj->width = hdr->width;
+    obj->height = hdr->height;
     obj->nodeCount = hdr->nodeCount;
     obj->lightCount = hdr->lightCount;
-    obj->f212 = hdr->f58;
+    obj->enemyCount = hdr->enemyCount;
     obj->f220 = hdr->f62;
     obj->f214 = hdr->f64;
-    obj->f216 = hdr->recCount;
+    obj->listCount = hdr->recCount;
     obj->f222 = hdr->f68;
     obj->vertices = (s16 *)(base + hdr->offVertices);
     obj->heights = (s16 *)(base + hdr->offHeights);
@@ -635,12 +635,12 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     obj->f668 = obj->buffer + hdr->off668;
     p = obj->buffer + hdr->offRecs;
     obj->recs[0] = NULL;
-    for (i = 0; i < obj->f216; i++) {
+    for (i = 0; i < obj->listCount; i++) {
         obj->recs[i] = (const u16 *)p;
         p += *(const u16 *)p * 4 + 4;
     }
-    obj->f21C = obj->f218 << 8;
-    obj->f21E = obj->f21A << 8;
+    obj->width256 = obj->width << 8;
+    obj->height256 = obj->height << 8;
     for (i = 0; i < 8; i++) {
         obj->f680[i] = 0;
     }
@@ -707,7 +707,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
         RootCounterSamples[PROF_LOAD].total = 0;
         ParseIffFile(LevelDataBase, MapChunkHandlers, (u32)req);
         ctx->busy = 0;
-        ctx->f00 = 2;
+        ctx->priority = 2;
         DrawSync(0);
         return 2;
     default:
@@ -752,8 +752,8 @@ MapCtx *PickFreeMapContext(u32 flags)
         if (c->kind != want) {
             continue;
         }
-        if (best < (int)c->f00) {
-            best = c->f00;
+        if (best < (int)c->priority) {
+            best = c->priority;
             bestIdx = i;
         }
     }
@@ -782,7 +782,7 @@ int LoadCellNeighbourContexts(MapLoadSlot *slot)
         return 2;
     }
     for (i = 0; i < 6; i++) {
-        MapContexts[i].f00++;
+        MapContexts[i].priority++;
     }
     want = ((((cell >> 16) & 0xF) | 0x10) & req->mask) & 0xFF;
     for (i = 0; i < 5; i++) {
@@ -814,7 +814,7 @@ int LoadCellNeighbourContexts(MapLoadSlot *slot)
             MapCtx *ctx = FindMbxContext(UNIT_KEY(units[i], j));
 
             if (ctx != NULL) {
-                ctx->f00 = 2;
+                ctx->priority = 2;
             }
         }
     }
@@ -842,7 +842,7 @@ int BindUnitWindowContexts(MapLoadSlot *slot)
     int x, z;
 
     for (i = 0; i < 6; i++) {
-        MapContexts[i].f00++;
+        MapContexts[i].priority++;
     }
     for (x = 0; x < 8; x++) {
         for (z = 0; z < 8; z++) {
@@ -892,10 +892,10 @@ int LoadMapTask(MapLoadSlot *slot)
     unit->flags &= 0xFB;
     cells[req->f30] = (cells[req->f30] & ~0xF) | req->f2C;
     cells[req->f30] &= 0xFFEFFFFF;
-    obj->f06 = 0;
+    obj->loading = 0;
     obj->f00 = 2;
-    unit->f0A = 2;
-    obj->f20C = (u32)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
+    unit->priority = 2;
+    obj->colourEntry = (u32)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
     if (!(MapFlags[0] & 4)) {
         RunMapSetupHooks(obj);
     }
@@ -915,11 +915,11 @@ void ReleaseMapObject(u32 id, u32 flag)
     ClearSlotList((u8 *)&obj->slots);
     obj->f00 = 0x800;
     obj->f04 = 1;
-    oldCell = obj->f02;
+    oldCell = obj->cell;
     obj->unit = NULL;
-    obj->f06 = 0;
+    obj->loading = 0;
     obj->f08 = 0;
-    obj->f02 = 0xFFF;
+    obj->cell = 0xFFF;
     if ((flag & 0xFFFF) != 0 && MapUnitsInUse[0] != 0) {
         for (u = 0; u < MapUnitsInUse[0]; u++) {
             MapUnit *unit = &MapUnits[u];
@@ -969,7 +969,7 @@ int FindReusableMapObject(void)
         do {
             MapObj *obj = MAP_OBJ(i & 0xFF);
 
-            if (obj->f06 == 0) {
+            if (obj->loading == 0) {
                 if (obj->f04 != 0) {
                     return i & 0xFF;
                 }
@@ -983,7 +983,7 @@ int FindReusableMapObject(void)
     }
     idx = bestIdx & 0xFF;
     if (idx != 0xF) {
-        ReleaseCellObject(MAP_OBJ(idx)->f02, 1);
+        ReleaseCellObject(MAP_OBJ(idx)->cell, 1);
     }
     return idx;
 }
@@ -1002,12 +1002,12 @@ void FreeMapUnit(u32 idx)
             MapObj *obj = MAP_OBJ(o);
 
             if (obj->f04 == 0) {
-                ReleaseCellObject(obj->f02, 0);
+                ReleaseCellObject(obj->cell, 0);
             }
             unit->objs[k] = 0xF;
         }
     }
-    unit->f0A = 0x800;
+    unit->priority = 0x800;
     unit->users = 0;
     unit->id = 0;
     unit->flags = 1;
@@ -1034,8 +1034,8 @@ int FindFreeMapUnit(int unused, u32 flag)
             if (fl & 1) {
                 return i & 0xFF;
             }
-            if (!(fl & 4) && !(fl & 2) && flag != 0 && bestVal < unit->f0A) {
-                bestVal = unit->f0A;
+            if (!(fl & 4) && !(fl & 2) && flag != 0 && bestVal < unit->priority) {
+                bestVal = unit->priority;
                 best = i;
             }
             i++;
@@ -1066,7 +1066,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         slot->state = 5;
         /* fall through */
     case 5: {
-        u32 cell = ((u32 *)OverlayLoadArea)[MAP_OBJ(objIdx)->f02];
+        u32 cell = ((u32 *)OverlayLoadArea)[MAP_OBJ(objIdx)->cell];
         u32 tile = (cell & 0xFFF0) >> 4;
 
         RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
@@ -1130,7 +1130,7 @@ void ReleaseAllMapObjects(void)
         MapObj *obj = MAP_OBJ(i);
 
         if (obj->f04 == 0) {
-            ReleaseCellObject(obj->f02, 1);
+            ReleaseCellObject(obj->cell, 1);
         }
     }
 }
@@ -1151,7 +1151,7 @@ void ClearMapBuffers(void)
         MapCtx *ctx = &MapContexts[i];
         s16 k;
 
-        ctx->f00 = 0x800;
+        ctx->priority = 0x800;
         ctx->busy = 0;
         ctx->key = 0xFFFF;
         ctx->index = i;
@@ -1266,7 +1266,7 @@ void ResetMapContexts(void)
     for (i = 0; i < 6; i++) {
         MapCtx *c = &MapContexts[i];
 
-        c->f00 = 0x800;
+        c->priority = 0x800;
         c->busy = 0;
         c->count = 0;
         c->key = 0xFFFF;
@@ -1477,10 +1477,10 @@ FileSlot *StartCellLoad(int cellArg)
     unit = &MapUnits[unitIdx];
     MAP_OBJ(obj)->f00 = 0;
     MAP_OBJ(obj)->f04 = 0;
-    MAP_OBJ(obj)->f06 = 1;
-    MAP_OBJ(obj)->f02 = cellIdx;
+    MAP_OBJ(obj)->loading = 1;
+    MAP_OBJ(obj)->cell = cellIdx;
     MAP_OBJ(obj)->unit = unit;
-    unit->f0A = 0;
+    unit->priority = 0;
     unit->flags = (unit->flags | 4) & 0xFE;
     unit->users++;
     for (i = 0; i < 8; i++) {
@@ -1502,7 +1502,7 @@ void AgeMapObjects(void)
     for (i = 0; i < WorldObjectCount[0]; i++) {
         MapObj *o = MAP_OBJ(i);
 
-        if (o->f04 == 0 && o->f06 == 0) {
+        if (o->f04 == 0 && o->loading == 0) {
             o->f00++;
         }
     }
@@ -1510,7 +1510,7 @@ void AgeMapObjects(void)
         MapUnit *u = &MapUnits[i];
 
         if ((u->flags & 7) == 0) {
-            u->f0A++;
+            u->priority++;
         }
     }
 }
@@ -2035,19 +2035,19 @@ void DrawLoaderDebugInfo(LevelInfo *level)
 
     if (x < 5) {
         found = 1;
-        busy = (cells[level->f28 - 1] >> 20) & 1;
+        busy = (cells[level->cell - 1] >> 20) & 1;
     }
     if (x >= 0x3C) {
         found = 1;
-        busy = (cells[level->f28 + 1] >> 20) & 1;
+        busy = (cells[level->cell + 1] >> 20) & 1;
     }
     if (z < 5) {
         found = 1;
-        busy = (cells[level->f28 - 0x80] >> 20) & 1;
+        busy = (cells[level->cell - 0x80] >> 20) & 1;
     }
     if (z >= 0x3C) {
         found = 1;
-        busy = (cells[level->f28 + 0x80] >> 20) & 1;
+        busy = (cells[level->cell + 0x80] >> 20) & 1;
     }
     if (found && (u32)queued >= 4) {
         busy = 1;
@@ -2073,7 +2073,7 @@ void DrawCellWordDebug(LevelInfo *level)
     int y = 0xB4;
 
     for (i = 0; i < 5; i++) {
-        int idx = level->f28 + (s16)NeighbourCellOffsets[i];
+        int idx = level->cell + (s16)NeighbourCellOffsets[i];
         u32 cell = cells[idx];
 
         sprintf(buf, CellDebugFormat, idx, cell, (cell >> 20) & 1 ? 0x4C : 0x20);
@@ -2219,21 +2219,21 @@ void StartLoadingAroundCell(int cell, u32 queue)
         obj = cells[list[i]] & 0xF;
         if (obj != 0xF) {
             MAP_OBJ(obj)->f00 = 0;
-            MAP_OBJ(obj)->unit->f0A = 0;
+            MAP_OBJ(obj)->unit->priority = 0;
             list[i] = -1;
         }
         slot = FindQueuedSlotForUnit(list[i], 0x1400, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
             MAP_OBJ(obj)->f00 = 0;
-            MAP_OBJ(obj)->unit->f0A = 0;
+            MAP_OBJ(obj)->unit->priority = 0;
             list[i] = -1;
         }
         slot = FindQueuedSlotForUnit(list[i], 0x1600, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
             MAP_OBJ(obj)->f00 = 0;
-            MAP_OBJ(obj)->unit->f0A = 0;
+            MAP_OBJ(obj)->unit->priority = 0;
             list[i] = -1;
         }
     }

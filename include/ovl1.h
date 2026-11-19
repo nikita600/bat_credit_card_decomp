@@ -84,7 +84,7 @@ s16 GetAngleDifference(int a, int b);
 
 /* Argument block of GeneratePlasmaTexture (a screen fill / blit request). */
 typedef struct Ovl1Blit {
-    s32 f00, f04, f08, f0C;
+    s32 x0, y0, x1, y1;
     u8 f10, col[3];
     u32 f14, f18;
     u16 x, y, f20;
@@ -104,10 +104,10 @@ typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by Bu
     u8 len;                      /* 0x04: text length */
     u8 pad05;
     s16 f06;                     /* 0x06 */
-    s16 f08, f0A;                /* 0x08, 0x0A: position */
+    s16 posX, depth;                /* 0x08, 0x0A: position */
     u8 pad0C[2];
     u16 angle;                   /* 0x0E */
-    s16 f10, f12;                /* 0x10, 0x12 */
+    s16 f10, rotZ;                /* 0x10, 0x12 */
     u8 pad14[2];
     u16 f16;                     /* 0x16 */
 } Ovl1Cursor;
