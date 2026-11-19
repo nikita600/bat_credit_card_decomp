@@ -13,3 +13,11 @@ SaveIconImage 128
 SaveIconFrame2 128
 SaveIconPalette 32
 SlotLabels 96
+# hosted-build milestone (2026-11-19)
+OverlayLoadArea 511120
+MessageRecords 6
+ActorTable 6
+MapContexts 6
+EffectModeBits 8
+PlasmaMap 65792
+DirectionByteTable 8

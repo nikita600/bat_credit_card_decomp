@@ -28,6 +28,16 @@ typedef unsigned int u32;
 #define FAR_DATA   /* no gp window on a host: ordinary globals */
 #endif
 
+/* Second C name of a function or variable (the symbol of the asm label is the one the linker sees). The PS1 toolchain adds no
+ * prefix to C names; some hosts do (mingw32 adds an underscore), so the label gets the same prefix as C names there. */
+#ifndef PLATFORM_PC
+#define PLAT_LABEL(s)   __asm__(s)
+#else
+#define PLAT_STR2_(x)   #x
+#define PLAT_STR_(x)    PLAT_STR2_(x)
+#define PLAT_LABEL(s)   __asm__(PLAT_STR_(__USER_LABEL_PREFIX__) s)
+#endif
+
 /* Declaration of a game variable that lives at a fixed place (data of the EXE or of an overlay, state of the game).
  * GVAR(type, name) or GVAR(type, name, [dims]); GVAR_FAR is the same for data outside the gp window (see FAR_DATA).
  * Always an `extern` declaration: in the PS1 image build the variable is in the original image, on a hosted platform it

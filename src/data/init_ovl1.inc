@@ -143,6 +143,7 @@ const DataInit Ovl1DataInit[] = {
     { (void *)&CurrentMenuEntryText, 0xA830, sizeof(CurrentMenuEntryText), "CurrentMenuEntryText" },
     { (void *)&FrontendModelGeneration, 0xA832, sizeof(FrontendModelGeneration), "FrontendModelGeneration" },
     { (void *)&PaletteCache, 0xA838, sizeof(PaletteCache), "PaletteCache" },
+    { (void *)&PlasmaMap, 0xB248, sizeof(PlasmaMap), "PlasmaMap" },
     { (void *)&AnimatedPaletteX, 0x1B44A, sizeof(AnimatedPaletteX), "AnimatedPaletteX" },
     { (void *)&AnimatedPaletteY, 0x1B44C, sizeof(AnimatedPaletteY), "AnimatedPaletteY" },
     { (void *)&PlasmaEdgeColours, 0x1B450, sizeof(PlasmaEdgeColours), "PlasmaEdgeColours" },

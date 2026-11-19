@@ -333,8 +333,6 @@ int AngleToDirectionNumber(int angle)
 // 0x8002E6E8
 u8 LookupDirectionByte(u32 index)
 {
-    extern const u8 DirectionByteTable[];
-
     index &= 0xFF;
     if (index < 8) {
         return DirectionByteTable[index];

@@ -325,12 +325,14 @@ u8 EventOrder[GAP_ELEMS(0x3, u8)];   /* 0x800D1B9C */   /* size ESTIMATED from t
 u8 EventSubTypeMarks[GAP_ELEMS(0x1, u8)];   /* 0x800D1B9F */   /* size ESTIMATED from the next symbol: review */
 u8 EventShuffleFlags[GAP_ELEMS(0x4, u8)];   /* 0x800D1BA0 */   /* size ESTIMATED from the next symbol: review */
 u32 SavedOrderingTable;   /* 0x800D1BA4 */
+u16 RememberedBatcompId;   /* 0x800D1BA8 */
 HintRec HintRecords[GAP_ELEMS(0x4E, HintRec)];   /* 0x800D1BAC */   /* size ESTIMATED from the next symbol: review */
 u16 PanelOriginX;   /* 0x800D1BFA */   /* declared only in ovl5.h */
 u16 PanelOriginY;   /* 0x800D1BFC */   /* declared only in ovl5.h */
 s16 PictureTextX;   /* 0x800D1D16 */
 s16 PictureTextY;   /* 0x800D1D18 */
-u8 PictureMapRect[GAP_ELEMS(0xAE, u8)];   /* 0x800D1D1E */   /* size ESTIMATED from the next symbol: review */
+u8 PictureMapRect[GAP_ELEMS(0x3E, u8)];   /* 0x800D1D1E */   /* size ESTIMATED from the next symbol: review */
+u32 NostalgiaHighScore;   /* 0x800D1D5C */
 MenuCursor CursorMenu;   /* 0x800D1DCC */
 u8 EnemyBehaviourFunctions[GAP_ELEMS(0x148, u8)];   /* 0x800D1DF0 */   /* size ESTIMATED from the next symbol: review */
 SmokeDesc SmokeEmitterDescriptors[GAP_ELEMS(0x38, SmokeDesc)];   /* 0x800D1F38 */   /* size ESTIMATED from the next symbol: review */

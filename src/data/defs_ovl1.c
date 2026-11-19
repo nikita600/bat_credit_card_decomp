@@ -152,7 +152,7 @@ char *PendingText;   /* 0x800974BC */
 u16 CurrentMenuEntryText;   /* 0x800974C0 */
 u16 FrontendModelGeneration;   /* 0x800974C2 */
 u16 PaletteCache[GAP_ELEMS(0xA10, u16)];   /* 0x800974C8 */   /* size ESTIMATED from the next symbol: review */
-/* MISSING SIZE (add to src/data/sizes.txt): u8 PlasmaMap[]; */
+u8 PlasmaMap[65792];   /* 0x80097ED8 */
 u16 AnimatedPaletteX;   /* 0x800A80DA */
 u16 AnimatedPaletteY;   /* 0x800A80DC */
 u8 PlasmaEdgeColours[4];   /* 0x800A80E0 */

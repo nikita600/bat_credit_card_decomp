@@ -1401,3 +1401,5 @@ PanelOriginY = 0x800D1BFC;
 Ovl5HookSlot2 = 0x800D3DC8;
 Ovl5HookSlot3 = 0x800D3DCC;
 Ovl5HookSlot4 = 0x800D3DD0;
+RememberedBatcompId = 0x800D1BA8;
+NostalgiaHighScore = 0x800D1D5C;

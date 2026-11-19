@@ -59,6 +59,7 @@ BatCompState *BatCompStateBlock;   /* 0x800159A0 */
 u16 View3dSpinZ;   /* 0x800159AC */
 u16 MessageCopyMode;   /* 0x800159B0 */
 u16 MessageRecordCount;   /* 0x800159B2 */
+MessageRecord MessageRecords[6];   /* 0x800159B8 */
 u16 MessageScanIndex;   /* 0x8001661C */
 
 /* where the starting values lie in the user's file (tools/gen_init.py) */

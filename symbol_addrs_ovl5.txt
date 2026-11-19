@@ -124,3 +124,4 @@ ListScrollX = 0x800158C0;
 ListScrollY = 0x800158C2;
 View3dSpinZ = 0x800159AC;
 MessageCopyMode = 0x800159B0;
+MessageRecords = 0x800159B8;

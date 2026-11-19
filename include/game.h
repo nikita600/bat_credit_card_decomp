@@ -341,6 +341,7 @@ GVAR(u8, MovieDescState8, []);
 /* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
 GVAR(u8, AreaVariant, []);
 GVAR(u8, EffectModeBits, []);
+GVAR(const u8, DirectionByteTable, []);   /* 8 byte direction lookup table */
 GVAR(u32, GameSlotQueue, []);
 
 /* One event record (14 bytes, 200 in EventRecords). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,

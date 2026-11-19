@@ -11,10 +11,9 @@
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
 #define GAME_RW __attribute__((section(".data.gamevar")))   /* writable although the object is const */
 
-/* MISSING SIZE (add to src/data/sizes.txt): u8 OverlayLoadArea[]; */
+u8 OverlayLoadArea[511120];   /* 0x80010000 */
 u16 View3dSpinX;   /* 0x800159A8 */   /* declared only in ovl5.h */
 u16 View3dSpinY;   /* 0x800159AA */   /* declared only in ovl5.h */
-/* MISSING SIZE (add to src/data/sizes.txt): MessageRecord MessageRecords[]; */
 u32 RenderCommandStats[GAP_ELEMS(0x4, u32)];   /* 0x80020000 */   /* size ESTIMATED from the next symbol: review */
 SubdivFn SubdivisionRoutines[GAP_ELEMS(0x10, SubdivFn)];   /* 0x80020224 */   /* size ESTIMATED from the next symbol: review */
 u16 SubdividedFakeCommand[GAP_ELEMS(0x1C, u16)];   /* 0x80020D60 */   /* size ESTIMATED from the next symbol: review */
@@ -196,6 +195,7 @@ u32 HeapAreaStart;   /* 0x80069DE4 */
 u32 HeapAreaEnd;   /* 0x80069DE8 */
 u8 WhiteRgb[GAP_ELEMS(0x12, u8)];   /* 0x80069DEC */   /* size ESTIMATED from the next symbol: review */
 s16 LoadedOverlayNumber;   /* 0x80069DFE */
+const u8 DirectionByteTable[8] GAME_RW;   /* 0x80069E00 */
 u8 *LevelDataBase;   /* 0x80069E18 */
 u8 LoadedMapId;   /* 0x80069E1C */
 s16 MarkedBitIndex;   /* 0x80069E1E */
@@ -361,7 +361,7 @@ u8 CdLoadPos[4];   /* 0x8006A16C */
 s32 SlotHeaderSize;   /* 0x8006A170 */
 s32 ViewBoundsX[4];   /* 0x8006A1D0 */
 s32 ViewBoundsZ[4];   /* 0x8006A1E0 */
-/* MISSING SIZE (add to src/data/sizes.txt): MocapObj ActorTable[]; */
+MocapObj ActorTable[6];   /* 0x8006A1F0 */
 u32 WeiTable[GAP_ELEMS(0x30, u32)];   /* 0x80070CC0 */   /* size ESTIMATED from the next symbol: review */
 u32 SkeletonTable[GAP_ELEMS(0x30, u32)];   /* 0x80070CF0 */   /* size ESTIMATED from the next symbol: review */
 NChunkRec NChunkTable[GAP_ELEMS(0xB20, NChunkRec)];   /* 0x80070D20 */   /* size ESTIMATED from the next symbol: review */
@@ -430,7 +430,7 @@ u8 DefaultCameraMatrix[GAP_ELEMS(0x20, u8)];   /* 0x800721F8 */   /* size ESTIMA
 u8 CameraTranslation[GAP_ELEMS(0x10, u8)];   /* 0x80072218 */   /* size ESTIMATED from the next symbol: review */
 u8 MapColourTable[GAP_ELEMS(0x80, u8)];   /* 0x80072228 */   /* size ESTIMATED from the next symbol: review */
 MapUnit MapUnits[GAP_ELEMS(0x180, MapUnit)];   /* 0x800722A8 */   /* size ESTIMATED from the next symbol: review */
-/* MISSING SIZE (add to src/data/sizes.txt): MapCtx MapContexts[]; */
+MapCtx MapContexts[6];   /* 0x80072428 */
 RayObj WorldObjects[GAP_ELEMS(0x3540, RayObj)];   /* 0x800791D8 */   /* size ESTIMATED from the next symbol: review */
 u8 LevelModelGeneration[GAP_ELEMS(0x4, u8)];   /* 0x8007C718 */   /* size ESTIMATED from the next symbol: review */
 u32 ModelFileA[GAP_ELEMS(0x4, u32)];   /* 0x8007C71C */   /* size ESTIMATED from the next symbol: review */
@@ -509,7 +509,7 @@ u32 DefaultSlotBlockSize[GAP_ELEMS(0x34, u32)];   /* 0x800848B4 */   /* size EST
 u32 StCdIntrFlag[GAP_ELEMS(0x4, u32)];   /* 0x8008492C */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState7A[GAP_ELEMS(0x24, u8)];   /* 0x800D0FD0 */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState7B[GAP_ELEMS(0x24, u8)];   /* 0x800D0FF4 */   /* size ESTIMATED from the next symbol: review */
-u8 MovieDescState8[GAP_ELEMS(0xB90, u8)];   /* 0x800D1018 */   /* size ESTIMATED from the next symbol: review */
+u8 MovieDescState8[GAP_ELEMS(0xC08, u8)];   /* 0x800D1018 */   /* size ESTIMATED from the next symbol: review */
 s16 ButtonCodeLeftB;   /* 0x800D1C20 */   /* declared only in ovl5.h */
 s16 ButtonCodeCursorB;   /* 0x800D1C22 */   /* declared only in ovl5.h */
 s16 ButtonCodeLeftA;   /* 0x800D1C56 */   /* declared only in ovl5.h */
@@ -517,9 +517,7 @@ s16 ButtonCodeCursorA;   /* 0x800D1C58 */   /* declared only in ovl5.h */
 MainScene *CurrentScene[GAP_ELEMS(0x1CB, MainScene *)];   /* 0x800D26F8 */   /* size ESTIMATED from the next symbol: review */
 u8 AreaVariant[GAP_ELEMS(0x4, u8)];   /* 0x800D28C3 */   /* size ESTIMATED from the next symbol: review */
 u8 CurrentLevelNumber[GAP_ELEMS(0x1, u8)];   /* 0x800D28C7 */   /* size ESTIMATED from the next symbol: review */
-/* MISSING SIZE (add to src/data/sizes.txt): u8 EffectModeBits[]; */
-/* NOT DEFINED: RememberedBatcompId (0x800D1BA8) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
-/* NOT DEFINED: NostalgiaHighScore (0x800D1D5C) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */
+u8 EffectModeBits[8];   /* 0x800D28C8 */
 
 /* where the starting values lie in the user's file (tools/gen_init.py) */
 #include "init_main.inc"

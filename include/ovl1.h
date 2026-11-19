@@ -22,7 +22,7 @@ GVAR_FAR(s32, ItemOrder, []);
 GVAR_FAR(u16, ItemOrderTable, []);
 GVAR_FAR(u16, ItemIconTable, []);
 GVAR_FAR(u32, TextStrings, []);
-extern u32 GameStateU __asm__("GameState") FAR_DATA;
+extern u32 GameStateU PLAT_LABEL("GameState") FAR_DATA;
 GVAR(u16, PadButtons, []);
 GVAR_FAR(char *, CardResultOtherFormat);
 GVAR_FAR(char *, CardResult1Format);

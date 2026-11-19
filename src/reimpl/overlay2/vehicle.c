@@ -28,9 +28,9 @@
 
 #define PLAT_ENT(L, k) (&(L)->plats[(k)]) /* L: MapObj * */
 
-int Veh_HitTest(void *a, const Vec3 *b, FileSlot *owner) __asm__("TestHitAgainstActiveObjects");
+int Veh_HitTest(void *a, const Vec3 *b, FileSlot *owner) PLAT_LABEL("TestHitAgainstActiveObjects");
 
-void Veh_Probe(void *self, Actor *t, void *owner, void *out) __asm__("TestHitPointsAgainstMap");
+void Veh_Probe(void *self, Actor *t, void *owner, void *out) PLAT_LABEL("TestHitPointsAgainstMap");
 
 typedef struct Q4 {
     s16 h[4];

@@ -175,7 +175,7 @@ void InitPadPorts(const void *a);
 void NormalizeAndClampVector(Vec3 *v);
 void RegisterActorInCell(Actor *a);
 /* GetMessageOffset ignores its 2nd / 3rd argument, but this overlay passes them (same function, 3 argument prototype). */
-int MsgOffset3(const TileRec *msg, int x, int z) __asm__("GetMessageOffset");
+int MsgOffset3(const TileRec *msg, int x, int z) PLAT_LABEL("GetMessageOffset");
 struct ModelEntry *GetModelEntry(int id);
 
 /* ---- ovl2_gamep1: game play handlers ---- */
@@ -233,10 +233,10 @@ void SetCurrentCameraBlock(void *a);
 void SetupViewAngleTable(u32 level);
 void FinishLoadingScreen(void);
 /* The callee ignores or takes more arguments than its (older) prototype says; same functions, wider prototypes. */
-void LoadScreenHandler3(u32 flags, u32 id, u32 level) __asm__("LoadScreenHandler");
-void MAP_LevelDataBND_Setup32(u32 level) __asm__("LoadLevelDataFile");
-void CMAP_func1(u32 level) __asm__("LoadCmapFile");
-void TextureHandler1(u32 level) __asm__("TextureHandler");
+void LoadScreenHandler3(u32 flags, u32 id, u32 level) PLAT_LABEL("LoadScreenHandler");
+void MAP_LevelDataBND_Setup32(u32 level) PLAT_LABEL("LoadLevelDataFile");
+void CMAP_func1(u32 level) PLAT_LABEL("LoadCmapFile");
+void TextureHandler1(u32 level) PLAT_LABEL("TextureHandler");
 /* ---- frame (RunGameFrame) ---- */
 GVAR_FAR(ProfTimer, RootCounterSamples, []);        /* frame profiler timers, see ProfSection */
 GVAR_FAR(u32, SavedStackPointer);          /* the stack pointer saved while a section runs on the scratchpad stack */
@@ -254,7 +254,7 @@ GVAR_FAR(u32, RenderCommandStats, []);        /* word 0 of the render core: comm
 u32 PollControllers(u32 mask, u32 wait);
 void WaitForControllers(u32 mask);
 void KeepMaxTimeCounters(void);
-int ReturnZeroStub3(AssetEntry *e, void *buf, u32 size) __asm__("ReturnZeroStub");
+int ReturnZeroStub3(AssetEntry *e, void *buf, u32 size) PLAT_LABEL("ReturnZeroStub");
 GVAR_FAR(u8, GlobalByteTable, []);
 void SetTextOption(u32 a);
 void SetFontWindow(int index, u8 *font, u16 a, u8 first);
@@ -293,7 +293,7 @@ typedef struct ComboRec {
 } ComboRec;
 FileSlot *RewindListCursor(void *cursor);
 FileSlot *AdvanceListCursor(void *cursor);
-int GetGroundDistanceShifted_1(const Vec3 *pos) __asm__("GetGroundDistanceShifted");
+int GetGroundDistanceShifted_1(const Vec3 *pos) PLAT_LABEL("GetGroundDistanceShifted");
 int GetGroundDistance(const Vec3 *a, const Vec3 *b, Vec3 *out);
 void ApplyHit(Fsm *target, Fsm *src, int a, int b);
 #define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
@@ -303,7 +303,7 @@ void ApplyHit(Fsm *target, Fsm *src, int a, int b);
 GVAR_FAR(const u8, MoveActorName, []); GVAR_FAR(const u8, MovePlayerActorName, []); GVAR_FAR(const u8, MoveEnemyActorName, []); GVAR_FAR(const u8, MovePlayerActorResetName, []);
 FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q);
 u32 IsEnemyDeadOrMissing(Fsm *s);
-void GetObjectVisibility_NoArg(void) __asm__("GetObjectVisibility");
+void GetObjectVisibility_NoArg(void) PLAT_LABEL("GetObjectVisibility");
 void FreeModelLists(void);
 
 /* ---- event / trigger records (text_800BED5C; EventRecord and EventGroup are in game.h) ---- */
@@ -537,14 +537,14 @@ GVAR_FAR(s32, PlayerDistance);
 GVAR_FAR(s16, PlayerAngle); GVAR_FAR(s16, PlayerAngleDifference);
 GVAR_FAR(u8, PlayerAngleDirection); GVAR_FAR(u8, ObjectYawDirection); GVAR_FAR(u8, ActorYawDirection);
 GVAR_FAR(const s16, VehicleRecordTable, []);
-u32 GetObjectVisibility(void *obj) __asm__("GetObjectVisibility");
+u32 GetObjectVisibility(void *obj) PLAT_LABEL("GetObjectVisibility");
 u8 AngleToDirectionNumber(int a);
 int ApproxDistance2D(int dx, int dz);
 void StopAllSourceSounds(void *p);
 void CreatePlatforms(MapObj *L);
 void StoreStartPositionToSave(SaveSlot *a);
 u8 GetStartVariant(void);
-void RegisterActorInCell2(Actor *a, int b) __asm__("RegisterActorInCell");
+void RegisterActorInCell2(Actor *a, int b) PLAT_LABEL("RegisterActorInCell");
 GVAR_FAR(u8, VehicleKindRecords, []);
 GVAR_FAR(u8, CellDirectionCodes, []);
 GVAR_FAR(char, CreateNewVehicleName, []);
@@ -635,7 +635,7 @@ GVAR_FAR(char, VehicleSourceName, []);        /* source file name of the vehicle
 GVAR_FAR(u8, VcfgChunkName, []);
 GVAR_FAR(const s16, RelativePlacementOffset, []);  /* 8 bytes: an offset vector (3 halfwords) for PlaceActorRelativeTo */
 GVAR_FAR(u32, SteeringInputMask);          /* bit mask of the input directions seen by ApplySteeringFeedback */
-int GetGroundDistanceShifted(const Vec3 *a, const Vec3 *b) __asm__("GetGroundDistanceShifted");
+int GetGroundDistanceShifted(const Vec3 *a, const Vec3 *b) PLAT_LABEL("GetGroundDistanceShifted");
 s16 StartObjectLoopSound(void *obj, int kind);
 void PlayEffectSound3B(const void *pos);
 void PlayEffectSound3A(const void *pos);
@@ -695,7 +695,7 @@ GVAR_FAR(s16, PlayerTurnRate);
 void PlaySoundWithPitchSpread(const s32 *p, int b, int c, int d);
 void StopSourceSound(const s32 *p, int b);
 void ResetActorsAndRecords(void);
-FileSlot *SpawnProjectileForActor(Actor *b, Actor *a, void *pos, int kind) __asm__("SpawnProjectile");
+FileSlot *SpawnProjectileForActor(Actor *b, Actor *a, void *pos, int kind) PLAT_LABEL("SpawnProjectile");
 int StartActorAnimation(MocapObj *a, u32 id);
 int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed);
 int SetActorAnimationMovement(MocapObj *a, u32 id, u32 speed);
@@ -740,7 +740,7 @@ u32 GetEffectMode(void);
 void EndMuzzleFlash(void *obj);
 void UpdateParticleChain(void *list, u32 (*fn)(Particle *));
 FileSlot *CreateMuzzleFlash(void *obj, int a);
-void SetCameraTargetActor3(s32 a, s16 *b, const void *c) __asm__("SetCameraTargetActor");
+void SetCameraTargetActor3(s32 a, s16 *b, const void *c) PLAT_LABEL("SetCameraTargetActor");
 void StartActorMovement(MocapObj *a);
 int StepActorAnimation(MocapObj *a);
 int StartActorAnimationList(MocapObj *a, const AnimStep *list);
@@ -785,8 +785,8 @@ typedef struct EnemyLevelRec {
 #define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(EnemyRecordTable + (i) * 210))
 GVAR_FAR(u16, DefaultEnemyValues, []);        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
 typedef s8 (*EnemyCmp)(u32 a, u32 b);
-int GetDirectionAngleXZ2(const void *a, const void *b) __asm__("GetDirectionAngleXZ");
-int GetVehicleModeOf(void *obj) __asm__("GetVehicleMode");
+int GetDirectionAngleXZ2(const void *a, const void *b) PLAT_LABEL("GetDirectionAngleXZ");
+int GetVehicleModeOf(void *obj) PLAT_LABEL("GetVehicleMode");
 GVAR_FAR(PathGraph *, LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
 GVAR_FAR(u8, EnemyDistanceTable, []);         /* table of 40 byte records (halfword 0 = distance) */
 GVAR_FAR(u16, GraphNeighbourOffsets, []);        /* four neighbour cell offsets */
@@ -964,7 +964,7 @@ GVAR_FAR(u8, ProgressQuadColoursA, []); GVAR_FAR(u8, ProgressQuadColoursB, []); 
 GVAR_FAR(const char, AlarmFlagsFormat, []); GVAR_FAR(const char, AlarmFlagBText, []); GVAR_FAR(const char, EmptyText, []); GVAR_FAR(const char, AlarmFlagAText, []); GVAR_FAR(const char, AlarmFlagDText, []); GVAR_FAR(const char, AlarmText, []); GVAR_FAR(const char, HereText, []); GVAR_FAR(const char, AlarmDebugFormat, []); GVAR_FAR(const char, CompleteText, []); GVAR_FAR(const char, FailText, []); GVAR_FAR(const char, WinText, []);
 void LoadGameProgress(void *buf);
 void SaveGameProgress(u8 *buf);
-void QueueGouraudQuadColours3(const void *r, const void *rgb, int unused) __asm__("QueueGouraudQuadColours");
+void QueueGouraudQuadColours3(const void *r, const void *rgb, int unused) PLAT_LABEL("QueueGouraudQuadColours");
 GVAR_FAR(u8, BackdropTileOffsets, []); GVAR_FAR(u8, BackdropTileNumbers, []);
 GVAR_FAR(u8, HudBarBackColour, []); GVAR_FAR(u8, HudBarFlashColour, []); GVAR_FAR(u8, HudBarBackColourAlt, []); GVAR_FAR(u8, HudBarFillColourAlt, []); GVAR_FAR(u8, HudBlinkColour, []); GVAR_FAR(u8, HudTileColour, []);
 GVAR_FAR(s16, HudTileOffsetTable, []);

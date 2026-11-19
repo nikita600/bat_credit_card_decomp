@@ -3,6 +3,7 @@
  * used by DataInit_Apply (platform/pc/data_init.c). Do not edit by hand. */
 
 const DataInit MainDataInit[] = {
+    { (void *)&OverlayLoadArea, 0x800, sizeof(OverlayLoadArea), "OverlayLoadArea" },
     { (void *)&View3dSpinX, 0x61A8, sizeof(View3dSpinX), "View3dSpinX" },
     { (void *)&View3dSpinY, 0x61AA, sizeof(View3dSpinY), "View3dSpinY" },
     { (void *)&RenderCommandStats, 0x10800, sizeof(RenderCommandStats), "RenderCommandStats" },
@@ -181,6 +182,7 @@ const DataInit MainDataInit[] = {
     { (void *)&HeapAreaEnd, 0x5A5E8, sizeof(HeapAreaEnd), "HeapAreaEnd" },
     { (void *)&WhiteRgb, 0x5A5EC, sizeof(WhiteRgb), "WhiteRgb" },
     { (void *)&LoadedOverlayNumber, 0x5A5FE, sizeof(LoadedOverlayNumber), "LoadedOverlayNumber" },
+    { (void *)&DirectionByteTable, 0x5A600, sizeof(DirectionByteTable), "DirectionByteTable" },
     { (void *)&LoadedMapId, 0x5A61C, sizeof(LoadedMapId), "LoadedMapId" },
     { (void *)&MarkedBitIndex, 0x5A61E, sizeof(MarkedBitIndex), "MarkedBitIndex" },
     { (void *)&MarkedModelGeneration, 0x5A620, sizeof(MarkedModelGeneration), "MarkedModelGeneration" },
@@ -326,6 +328,7 @@ const DataInit MainDataInit[] = {
     { (void *)&SlotHeaderSize, 0x5A970, sizeof(SlotHeaderSize), "SlotHeaderSize" },
     { (void *)&ViewBoundsX, 0x5A9D0, sizeof(ViewBoundsX), "ViewBoundsX" },
     { (void *)&ViewBoundsZ, 0x5A9E0, sizeof(ViewBoundsZ), "ViewBoundsZ" },
+    { (void *)&ActorTable, 0x5A9F0, sizeof(ActorTable), "ActorTable" },
 #if __SIZEOF_POINTER__ == 4   /* a pointer variable is a 32-bit word like on the PS1: copied raw, then relocated (reloc.h) */
     { (void *)&SubdivisionRoutines, 0x10A24, sizeof(SubdivisionRoutines), "SubdivisionRoutines" },
     { (void *)&MessageFileNames, 0x52EEC, sizeof(MessageFileNames), "MessageFileNames" },

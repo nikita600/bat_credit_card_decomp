@@ -13,7 +13,7 @@
 GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
 
 /* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
-int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) __asm__("IsRecordIndexInRange");
+int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) PLAT_LABEL("IsRecordIndexInRange");
 
 GVAR(char, AddPowerName, []); GVAR(char, SubPowerName, []); GVAR(char, IsPoweredName, []);
 
