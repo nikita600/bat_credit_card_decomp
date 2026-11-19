@@ -16,6 +16,8 @@ void HandleHitActorMessage(void);
 void HandleRollActorMessage(void);
 void HandleSoundRequest(void);
 void StartXaMusicCommand(void);
+void SaveFrameState(void);
+void EndFrameAndRestore(void);
 void PassObjectPositionData(void);
 void PlayerInFrontOfObjectStep(void);
 void SetActorFlag20(void);
@@ -157,6 +159,7 @@ void ScriptMoveEnemyToScriptObject(void);
 void ScriptWaitEnemyTest(void);
 void ScriptBranchEnemyTest(void);
 void ScriptRemoveAllEnemies(void);
+void MapParticleEmitterState(void);
 
 const FuncReg Ovl2FuncReg[] = {
     { 0x800293C0, (void *)&GetActorsActiveMode },
@@ -173,6 +176,8 @@ const FuncReg Ovl2FuncReg[] = {
     { 0x800395A0, (void *)&HandleRollActorMessage },
     { 0x80041C1C, (void *)&HandleSoundRequest },
     { 0x80042EAC, (void *)&StartXaMusicCommand },
+    { 0x8008FEA4, (void *)&SaveFrameState },
+    { 0x8008FECC, (void *)&EndFrameAndRestore },
     { 0x80094A20, (void *)&PassObjectPositionData },
     { 0x80094A78, (void *)&PlayerInFrontOfObjectStep },
     { 0x80094B40, (void *)&SetActorFlag20 },
@@ -314,5 +319,6 @@ const FuncReg Ovl2FuncReg[] = {
     { 0x800C65FC, (void *)&ScriptWaitEnemyTest },
     { 0x800C6688, (void *)&ScriptBranchEnemyTest },
     { 0x800C6714, (void *)&ScriptRemoveAllEnemies },
+    { 0x800CB540, (void *)&MapParticleEmitterState },
 };
-const int Ovl2FuncRegCount = 155;
+const int Ovl2FuncRegCount = 158;

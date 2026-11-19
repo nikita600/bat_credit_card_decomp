@@ -2,8 +2,11 @@
  * No game header is included on purpose, see tools/gen_funcs.py. Do not edit by hand. */
 #include "reloc.h"
 
+void RememberFrontEndHeapMark(void);
+void ReleaseFrontEndHeap(void);
 
 const FuncReg Ovl1FuncReg[] = {
-    { 0, (void *)0 },
+    { 0x8008E010, (void *)&RememberFrontEndHeapMark },
+    { 0x8008E038, (void *)&ReleaseFrontEndHeap },
 };
-const int Ovl1FuncRegCount = 0;
+const int Ovl1FuncRegCount = 2;

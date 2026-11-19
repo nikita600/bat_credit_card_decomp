@@ -3,14 +3,6 @@
 #include "game.h"
 #include "plat_host.h"
 
-void AddPrim(void *ot, void *prim) { Plat_Unimplemented("AddPrim"); }
-void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out) { Plat_Unimplemented("ApplyMatrix"); }
-void ApplyMatrixLV(void *m, Vec3 *in, void *out) { Plat_Unimplemented("ApplyMatrixLV"); }
-void ApplyMatrixSV(void *m, void *in, void *out) { Plat_Unimplemented("ApplyMatrixSV"); }
-void ApplyRotMatrix(s16 *v, s32 *out) { Plat_Unimplemented("ApplyRotMatrix"); }
-void ApplyRotMatrixLV(void *v, void *out) { Plat_Unimplemented("ApplyRotMatrixLV"); }
-int ClearImage(Rect *rect, u8 r, u8 g, u8 b) { Plat_Unimplemented("ClearImage"); return 0; }
-void ClearOTagR(u32 *ot, int length) { Plat_Unimplemented("ClearOTagR"); }
 void DecDCTReset(int mode) { Plat_Unimplemented("DecDCTReset"); }
 void DecDCTin(void *data, int mode) { Plat_Unimplemented("DecDCTin"); }
 void DecDCTout(void *data, int size) { Plat_Unimplemented("DecDCTout"); }
@@ -18,71 +10,27 @@ void DecDCToutCallback(DecoderCb cb) { Plat_Unimplemented("DecDCToutCallback"); 
 void DecDCTvlc2(u32 *bs, u32 *out, void *table) { Plat_Unimplemented("DecDCTvlc2"); }
 int DecDCTvlcBuild(void *buf) { Plat_Unimplemented("DecDCTvlcBuild"); return 0; }
 void DecDCTvlcSize2(int size) { Plat_Unimplemented("DecDCTvlcSize2"); }
-int DisableEvent(u32 ev) { Plat_Unimplemented("DisableEvent"); return 0; }
-void DpqColor(const u8 *v, s32 p, u8 *out) { Plat_Unimplemented("DpqColor"); }
-void DrawOTag(u32 *ot) { Plat_Unimplemented("DrawOTag"); }
-void DrawPrim(void *prim) { Plat_Unimplemented("DrawPrim"); }
-int DrawSync(int mode) { Plat_Unimplemented("DrawSync"); return 0; }
-void * DrawSyncCallback(void (*cb)(void)) { Plat_Unimplemented("DrawSyncCallback"); return NULL; }
-int EnableEvent(u32 ev) { Plat_Unimplemented("EnableEvent"); return 0; }
 void EnterCriticalSection(void) { Plat_Unimplemented("EnterCriticalSection"); }
 void ExitCriticalSection(void) { Plat_Unimplemented("ExitCriticalSection"); }
 void FlushCache(void) { Plat_Unimplemented("FlushCache"); }
 int FntLoad(int x, int y) { Plat_Unimplemented("FntLoad"); return 0; }
 int FntOpen(int x, int y, int w, int h, int isbg, int n) { Plat_Unimplemented("FntOpen"); return 0; }
-u16 GetClut(int x, int y) { Plat_Unimplemented("GetClut"); return 0; }
 int GetRCnt(u32 spec) { Plat_Unimplemented("GetRCnt"); return 0; }
-int GetTPage(int tp, int abr, int x, int y) { Plat_Unimplemented("GetTPage"); return 0; }
 void InitCARD(int val) { Plat_Unimplemented("InitCARD"); }
-void InitGeom(void) { Plat_Unimplemented("InitGeom"); }
-void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2) { Plat_Unimplemented("InitPAD"); }
-void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out) { Plat_Unimplemented("LoadAverage12"); }
-void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out) { Plat_Unimplemented("LoadAverageCol"); }
-int LoadClut(const u16 *clut, int x, int y) { Plat_Unimplemented("LoadClut"); return 0; }
-void LoadImage(Rect *rect, void *data) { Plat_Unimplemented("LoadImage"); }
-void MulMatrix(void *a, void *b) { Plat_Unimplemented("MulMatrix"); }
-void MulMatrix2(void *m0, void *m1) { Plat_Unimplemented("MulMatrix2"); }
-void MulRotMatrix(Matrix *m) { Plat_Unimplemented("MulRotMatrix"); }
-u32 OpenEvent(u32 desc, int spec, int mode, void *func) { Plat_Unimplemented("OpenEvent"); return 0; }
-void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2) { Plat_Unimplemented("OuterProduct0"); }
-void PopMatrix(void) { Plat_Unimplemented("PopMatrix"); }
-void PushMatrix(void) { Plat_Unimplemented("PushMatrix"); }
-void PutDispEnv(void *env) { Plat_Unimplemented("PutDispEnv"); }
-void PutDrawEnv(void *env) { Plat_Unimplemented("PutDrawEnv"); }
 void ResetCallback(void) { Plat_Unimplemented("ResetCallback"); }
-int ResetGraph(int mode) { Plat_Unimplemented("ResetGraph"); return 0; }
 void ResetRCnt(u32 arg) { Plat_Unimplemented("ResetRCnt"); }
-long RotNclip3(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *p, s32 *otz, s32 *flag) { Plat_Unimplemented("RotNclip3"); return 0; }
-long RotNclip4(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, Ovl1SVec *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag) { Plat_Unimplemented("RotNclip4"); return 0; }
-long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag) { Plat_Unimplemented("RotTransPers"); return 0; }
-long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag) { Plat_Unimplemented("RotTransPers4"); return 0; }
-long RotTransSV(Ovl1SVec *v0, Ovl1SVec *v1, s32 *flag) { Plat_Unimplemented("RotTransSV"); return 0; }
-void ScaleMatrix(void *m, void *scale) { Plat_Unimplemented("ScaleMatrix"); }
-void ScaleMatrixL(Matrix *m, void *scale) { Plat_Unimplemented("ScaleMatrixL"); }
-void SetBackColor(int r, int g, int b) { Plat_Unimplemented("SetBackColor"); }
-void SetDefDispEnv(void *env, int x, int y, int w, int h) { Plat_Unimplemented("SetDefDispEnv"); }
-void SetDefDrawEnv(void *env, int x, int y, int w, int h) { Plat_Unimplemented("SetDefDrawEnv"); }
-void SetDefaultSlotBlockSizeRounded(u32 size) { Plat_Unimplemented("SetDefaultSlotBlockSizeRounded"); }
-void SetDispMask(int mask) { Plat_Unimplemented("SetDispMask"); }
 void SetDrawArea(void *p, Rect *r) { Plat_Unimplemented("SetDrawArea"); }
 void SetDrawMode(void *prim, int dfe, int dtd, int tpage, void *tw) { Plat_Unimplemented("SetDrawMode"); }
 void SetDrawTPage(void *p, int dfe, int dtd, int tpage) { Plat_Unimplemented("SetDrawTPage"); }
 void SetDumpFnt(int id) { Plat_Unimplemented("SetDumpFnt"); }
-void SetFarColor(int r, int g, int b) { Plat_Unimplemented("SetFarColor"); }
-void SetFogNearFar(int near, int far, int scr) { Plat_Unimplemented("SetFogNearFar"); }
-void SetGeomOffset(s32 x, s32 y) { Plat_Unimplemented("SetGeomOffset"); }
-void SetGeomScreen(int h) { Plat_Unimplemented("SetGeomScreen"); }
-void SetGraphDebug(int level) { Plat_Unimplemented("SetGraphDebug"); }
 void SetLineG3(void *prim) { Plat_Unimplemented("SetLineG3"); }
 void SetPolyFT4(void *prim) { Plat_Unimplemented("SetPolyFT4"); }
 void SetPolyG4(void *prim) { Plat_Unimplemented("SetPolyG4"); }
 int SetRCnt(u32 spec, u16 target, int mode) { Plat_Unimplemented("SetRCnt"); return 0; }
-void SetRotMatrix(void *m) { Plat_Unimplemented("SetRotMatrix"); }
 void SetSemiTrans(void *prim, int on) { Plat_Unimplemented("SetSemiTrans"); }
 u32 SetSp(u32 sp) { Plat_Unimplemented("SetSp"); return 0; }
 void SetTexWindow(void *prim, Rect *r) { Plat_Unimplemented("SetTexWindow"); }
 void SetTile(void *prim) { Plat_Unimplemented("SetTile"); }
-void SetTransMatrix(void *m) { Plat_Unimplemented("SetTransMatrix"); }
 int SetVideoMode(int mode) { Plat_Unimplemented("SetVideoMode"); return 0; }
 void SpuClearReverbWorkArea(s32 mode) { Plat_Unimplemented("SpuClearReverbWorkArea"); }
 s32 SpuFree(u32 addr) { Plat_Unimplemented("SpuFree"); return 0; }
@@ -104,20 +52,13 @@ void SpuSetVoiceAttr(SpuVoiceAttr *attr) { Plat_Unimplemented("SpuSetVoiceAttr")
 void SpuSetVoiceVolume(int voice, s16 left, s16 right) { Plat_Unimplemented("SpuSetVoiceVolume"); }
 void SpuStart(void) { Plat_Unimplemented("SpuStart"); }
 u32 SpuWrite(u8 *data, u32 size) { Plat_Unimplemented("SpuWrite"); return 0; }
-s32 SquareRoot0(s32 v) { Plat_Unimplemented("SquareRoot0"); return 0; }
 void StFreeRing(u32 *addr) { Plat_Unimplemented("StFreeRing"); }
 int StGetNext(u32 **addr, u32 **header) { Plat_Unimplemented("StGetNext"); return 0; }
 void StSetRing(void *ring, int size) { Plat_Unimplemented("StSetRing"); }
 void StSetStream(int is24, u32 start, u32 end, void *f1, void *f2) { Plat_Unimplemented("StSetStream"); }
 void StUnSetRing(void) { Plat_Unimplemented("StUnSetRing"); }
 void StartCARD(void) { Plat_Unimplemented("StartCARD"); }
-int StartPAD(void) { Plat_Unimplemented("StartPAD"); return 0; }
 int StartRCnt(u32 spec) { Plat_Unimplemented("StartRCnt"); return 0; }
-int StoreImage(Rect *rect, void *data) { Plat_Unimplemented("StoreImage"); return 0; }
-int TestEvent(u32 event) { Plat_Unimplemented("TestEvent"); return 0; }
-void TransMatrix(void *m, void *t) { Plat_Unimplemented("TransMatrix"); }
-s32 VectorNormal(Vec3 *v0, Vec3 *v1) { Plat_Unimplemented("VectorNormal"); return 0; }
-void VectorNormalSS(const void *v0, void *v1) { Plat_Unimplemented("VectorNormalSS"); }
 void __main(void) { Plat_Unimplemented("__main"); }
 void _bu_init(void) { Plat_Unimplemented("_bu_init"); }
 int _card_clear(int chan) { Plat_Unimplemented("_card_clear"); return 0; }

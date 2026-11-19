@@ -2,18 +2,15 @@
 #   C:\msys64\mingw32\bin\mingw32-make.exe -f platform/pc/Makefile
 # Needs your own game files in disc/ at run time (not at build time). Output: build/pc/batman.exe
 CC      ?= gcc
-CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude -fno-strict-aliasing -MMD -MP -std=gnu99 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int -Wno-error=return-mismatch
-# MapCellFlagsWords is a view of the map table 2 bytes into OverlayLoadArea (two names for one place; C names carry the target's label prefix)
-PFX     := $(shell echo | $(CC) -dM -E - | sed -n 's/^\#define __USER_LABEL_PREFIX__ *//p')
-ALIASES := $(shell awk '!/^\#/ && NF==3 {printf "-Wl,--defsym,$(PFX)%s=$(PFX)%s+%s ", $$1, $$2, $$3}' src/data/aliases.txt)
-# defsym aliases are absolute symbols (no relocation): the image must load at its preferred base, so ASLR is off
-LDFLAGS += $(ALIASES) -Wl,--disable-dynamicbase -Wl,--large-address-aware -Wl,--defsym,$(PFX)MapCellFlagsWords=$(PFX)OverlayLoadArea+2
+CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude $(shell sdl2-config --cflags) -fno-strict-aliasing -MMD -MP -std=gnu99 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int -Wno-error=return-mismatch
+# the game variables are absolute symbols at their PS1 addresses (src/data/syms.ld, tools/gen_syms.py); the PS1 RAM is mapped there at start-up
+LDFLAGS += -Wl,--disable-dynamicbase -Wl,--large-address-aware
 OUT     := build/pc
-SRCS    := $(shell find src -name '*.c') $(wildcard platform/pc/*.c)
+SRCS    := $(filter-out src/data/defs_%,$(shell find src -name '*.c')) $(wildcard platform/pc/*.c)
 OBJS    := $(patsubst %.c,$(OUT)/%.o,$(SRCS))
 
-$(OUT)/batman.exe: $(OBJS)
-	$(CC) -o $@ $(OBJS) -lm $(LDFLAGS)
+$(OUT)/batman.exe: $(OBJS) src/data/syms.ld
+	$(CC) -o $@ $(OBJS) src/data/syms.ld -lm $(LDFLAGS) $(shell sdl2-config --libs)
 
 $(OUT)/src/reimpl/core/main.o: src/reimpl/core/main.c
 	@mkdir -p $(dir $@)

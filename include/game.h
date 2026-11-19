@@ -656,7 +656,7 @@ GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number t
 GVAR(struct ModelEntry **, ModelEntryTable, []);   /* entries by index, [0] */
 GVAR(struct ModelEntry *, ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
 GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
-GVAR(u8, LevelIffHandlers2, []); GVAR(u8, LevelIffHandlers, []); /* IFF handler tables */
+GVAR(IffChunkDef, LevelIffHandlers2, []); GVAR(IffChunkDef, LevelIffHandlers, []); /* IFF handler tables */
 
 /* One loaded model (0x28 bytes). */
 typedef struct ModelEntry {
@@ -745,7 +745,7 @@ GVAR(u16, TextureListKinds, []);         /* kinds of texture lists handled by Te
 GVAR(u16, TextureRecords16, []);         /* 16 entries of 4 u16 (x, y, type, kind) */
 GVAR(u32, TextureFileId, []);         /* file id of the texture file (outside gp range, use [0]) */
 GVAR(u16, TexturesPlacedKind1, []); GVAR(u16, TexturesPlacedKind4, []); GVAR(u16, TexturesPlacedKind3, []); GVAR(u16, TexturesPlacedKind9, []); /* number of textures per kind */
-GVAR(u8, TextureHandlerTable, []);          /* IFF handler table of a texture file */
+GVAR(IffChunkDef, TextureHandlerTable, []);          /* IFF handler table of a texture file */
 
 GVAR(char, TextureOverflowFormat, []);        /* texture overflow message: name, count, used, limit */
 

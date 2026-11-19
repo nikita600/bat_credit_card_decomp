@@ -6,6 +6,9 @@ void SubdividePolyA(void);
 void SubdividePolyB(void);
 void SubdividePolyC(void);
 void SubdividePolyD(void);
+void WEIChunkHandler(void);
+void SkeletonChunkHandler(void);
+void NChunkHandler(void);
 void StoreSecondWordChunkHandler(void);
 void StoreFirstWordChunkHandler(void);
 void NullChunkHandler(void);
@@ -68,6 +71,11 @@ void StandingReactionStateC(void);
 void PlayerRollState(void);
 void HitReactionEntryState(void);
 void HitByPlayerAttackState(void);
+void ModelChunkHandler2(void);
+void ModelChunkHandlerLarge(void);
+void TextureBoundsHandler(void);
+void TextureImageHandler(void);
+void TextureClutHandler(void);
 void SfxChunkHandler(void);
 void GetNotePitchRate(void);
 void GetEnvelopeLevelFromRate(void);
@@ -79,6 +87,9 @@ const FuncReg MainFuncReg[] = {
     { 0x800216AC, (void *)&SubdividePolyB },
     { 0x80021C38, (void *)&SubdividePolyC },
     { 0x80022060, (void *)&SubdividePolyD },
+    { 0x800272C8, (void *)&WEIChunkHandler },
+    { 0x8002735C, (void *)&SkeletonChunkHandler },
+    { 0x80027404, (void *)&NChunkHandler },
     { 0x8002DD94, (void *)&StoreSecondWordChunkHandler },
     { 0x8002DDA0, (void *)&StoreFirstWordChunkHandler },
     { 0x8002E978, (void *)&NullChunkHandler },
@@ -141,10 +152,15 @@ const FuncReg MainFuncReg[] = {
     { 0x80037F64, (void *)&PlayerRollState },
     { 0x800384BC, (void *)&HitReactionEntryState },
     { 0x8003853C, (void *)&HitByPlayerAttackState },
+    { 0x8003AFD4, (void *)&ModelChunkHandler2 },
+    { 0x8003AFF4, (void *)&ModelChunkHandlerLarge },
+    { 0x8003CBA8, (void *)&TextureBoundsHandler },
+    { 0x8003CE64, (void *)&TextureImageHandler },
+    { 0x8003CF08, (void *)&TextureClutHandler },
     { 0x8003FC54, (void *)&SfxChunkHandler },
     { 0x80040308, (void *)&GetNotePitchRate },
     { 0x80040368, (void *)&GetEnvelopeLevelFromRate },
     { 0x8004B45C, (void *)&DrawMessageSetA },
     { 0x8004B4A4, (void *)&DrawMessageSetB },
 };
-const int MainFuncRegCount = 71;
+const int MainFuncRegCount = 79;

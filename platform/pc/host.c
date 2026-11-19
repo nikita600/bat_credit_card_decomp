@@ -1,8 +1,9 @@
 /* PC backend: program entry, start-up data and the small pieces every host build needs.
  *
- * main() reads the user's own SLUS_003.93, fills the game variables of the EXE with their starting values, turns the PS1
- * addresses inside that data into host pointers, then runs the game's own entry function (GameMain = main of
- * src/reimpl/core/main.c, renamed at compile time). The overlays are loaded by the game itself, later.
+ * main() maps the 2 MB of PS1 main RAM at their real addresses, copies the user's own SLUS_003.93 into it (so every game variable,
+ * which is an absolute symbol at its PS1 address, has its starting value and every PS1 address stored in game data is a valid
+ * pointer), replaces the function addresses in the game data with the host functions, then runs the game's own entry function
+ * (GameMain = main of src/reimpl/core/main.c, renamed at compile time). The overlays are loaded by the game itself, later.
  * Needs a 32-bit build for now (game structs hold pointers in u32 fields). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +13,6 @@
 #include <windows.h>
 #endif
 #include "types.h"
-#include "data_init.h"
 #include "reloc.h"
 #include "plat_host.h"
 
@@ -20,18 +20,13 @@
 #define EXE_HEADER 0x800u
 #define EXE_BASE   0x80010000u
 
-extern const DataInit MainDataInit[];
-extern const int MainDataInitCount;
-extern const AddrReg MainAddrReg[];
-extern const int MainAddrRegCount;
-extern const RelocEntry MainReloc[], MainRelocFunc[];
-extern const int MainRelocCount, MainRelocFuncCount;
+extern const RelocEntry MainRelocFunc[];
+extern const int MainRelocFuncCount;
 extern const FuncReg MainFuncReg[];
 extern const int MainFuncRegCount;
 
 void GameMain(void);
 
-RelocSpace ExeSpace;
 FuncSpace ExeFuncSpace;
 
 u8 PlatScratch[1024];
@@ -106,22 +101,6 @@ static int MapPs1Ram(void)
 }
 
 /* ---- start-up ---- */
-/* Game variables declared const (tables, strings) sit in a read-only section of the PE file although the loader has to fill them. */
-void Plat_MakeWritable(const DataInit *table, int count)
-{
-#ifdef _WIN32
-    int i;
-    DWORD old;
-
-    for (i = 0; i < count; i++) {
-        VirtualProtect(table[i].var, table[i].size, PAGE_READWRITE, &old);
-    }
-#else
-    (void)table;
-    (void)count;
-#endif
-}
-
 static u8 *ReadWholeFile(const char *path, long *len)
 {
     FILE *f = fopen(path, "rb");
@@ -147,8 +126,7 @@ int main(int argc, char **argv)
 {
     long len;
     u8 *exe;
-    int skipped = 0, bad = 0, n;
-    RelocSpace sp;
+    int bad = 0, n;
     FuncSpace fs;
 
     (void)argc;
@@ -166,19 +144,11 @@ int main(int argc, char **argv)
         fprintf(stderr, "cannot read %s (run from the repository root, with your own game files in disc/)\n", EXE_PATH);
         return 1;
     }
-    Plat_MakeWritable(MainDataInit, MainDataInitCount);
-    n = DataInit_Apply(exe, (u32)len, MainDataInit, MainDataInitCount, &skipped);
-    fprintf(stderr, "[host] EXE data: %d of %d variables filled, %d skipped\n", n, MainDataInitCount, skipped);
-    sp.objs = MainAddrReg;
-    sp.count = MainAddrRegCount;
-    sp.image = exe + EXE_HEADER;
-    sp.base = EXE_BASE;
-    sp.length = (u32)len - EXE_HEADER;
-    n = Reloc_Apply(MainReloc, MainRelocCount, &sp, 1, &bad);
-    fprintf(stderr, "[host] data addresses: %d relocated, %d unresolved\n", n, bad);
-    ExeSpace = sp;
+    memcpy((void *)EXE_BASE, exe + EXE_HEADER, (size_t)len - EXE_HEADER);   /* the EXE image at its load address */
+    free(exe);
     fs.funcs = MainFuncReg;
     fs.count = MainFuncRegCount;
+    ExeFuncSpace = fs;
     n = Reloc_ApplyFuncs(MainRelocFunc, MainRelocFuncCount, &fs, 1, &bad);
     fprintf(stderr, "[host] function addresses: %d relocated, %d unresolved\n", n, bad);
     fprintf(stderr, "[host] starting the game\n");

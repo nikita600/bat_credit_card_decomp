@@ -11,9 +11,19 @@ GVAR(u32, CellQuarterOffsetsA, []);         /* [4]: offsets per quarter of the c
 GVAR(u32, CellQuarterOffsetsB, []);         /* [4] */
 
 
+#ifdef PLATFORM_PC
+/* the originals pass a0..a2 through untouched registers; a hosted build has to pass them */
+int GetBlockFloorHeight(const TileRec *rec, int x, int z);
+int GetBlockCeilingHeight(const TileRec *rec, int x, int z);
+#define BLOCK_FLOOR_HEIGHT() GetBlockFloorHeight(msg, x, z)
+#define BLOCK_CEILING_HEIGHT() GetBlockCeilingHeight(msg, 0, 0)
+#else
 int GetBlockFloorHeight(void);         /* overlay functions, TODO: names */
 
 int GetBlockCeilingHeight(void);
+#define BLOCK_FLOOR_HEIGHT() GetBlockFloorHeight()
+#define BLOCK_CEILING_HEIGHT() GetBlockCeilingHeight()
+#endif
 
 #define CLAMP_CELL(t) ((t) >= 0x200 ? 0x1FF : (t) < 0 ? 0 : (t))
 
@@ -87,7 +97,7 @@ int GetMessageVerticalOffset(const TileRec *msg, int x, int z)
         return 0;
     }
     if (msg->b2 & 4) {
-        return GetBlockFloorHeight();
+        return BLOCK_FLOOR_HEIGHT();
     }
     px = x & 0x1FF;
     pz = z & 0x1FF;
@@ -171,7 +181,7 @@ int GetMessageOffset(const TileRec *msg)
         return 0x8000;
     }
     if (msg->b2 & 8) {
-        return GetBlockCeilingHeight();
+        return BLOCK_CEILING_HEIGHT();
     }
     v = msg->b5 << 5;
     return v != 0 ? v : 0x8000;

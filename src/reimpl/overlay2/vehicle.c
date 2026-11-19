@@ -55,7 +55,11 @@ int PlatformState(FileSlot *slot)
 
     if (def->model != 0xFF) {
         u8 *e = (u8 *)GetModelEntry(def->model + 0x160);
+#ifdef PLATFORM_PC
+        u32 v = e != NULL ? (e[0] >> 2) & 0xF : 0;   /* the PS1 reads zeros through NULL */
+#else
         u32 v = (e[0] >> 2) & 0xF;
+#endif
 
         if (v != 0) {
             anim = (v - 1) * 3 + 0x5E;

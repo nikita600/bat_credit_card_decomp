@@ -49,7 +49,7 @@ char GiveWorldPosName[15];   /* 0x80023F74 */   /* string: exact length incl. NU
 char WaitTillName[10];   /* 0x80023F84 */   /* string: exact length incl. NUL */
 char ModelsSourceName[21];   /* 0x80024290 */   /* string: exact length incl. NUL */
 char FileioSourceName[21];   /* 0x800242C8 */   /* string: exact length incl. NUL */
-u8 GameFileHandlers[GAP_ELEMS(0x20, u8)];   /* 0x800242E0 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl1.h */
+IffChunkDef GameFileHandlers[GAP_ELEMS(0x20, IffChunkDef)];   /* 0x800242E0 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl1.h */
 char TexturesSourceName[23];   /* 0x80024300 */   /* string: exact length incl. NUL */
 char BadTextureLetterMsg[21];   /* 0x80024318 */   /* string: exact length incl. NUL */
 char BadTextureLetterMsg2[20];   /* 0x80024330 */   /* string: exact length incl. NUL */
@@ -116,7 +116,7 @@ RayCell MapCells[GAP_ELEMS(0x24, RayCell)];   /* 0x800619F8 */   /* size ESTIMAT
 u16 MocapSlotRecords[GAP_ELEMS(0x144, u16)];   /* 0x80061A1C */   /* size ESTIMATED from the next symbol: review */
 u8 CameraScaleVector[GAP_ELEMS(0x10, u8)];   /* 0x80061B60 */   /* size ESTIMATED from the next symbol: review */
 s32 ScaleVectors[GAP_ELEMS(0x6C, s32)];   /* 0x80061B70 */   /* size ESTIMATED from the next symbol: review */
-u8 LevelIffHandlers[GAP_ELEMS(0x20, u8)];   /* 0x80061BDC */   /* size ESTIMATED from the next symbol: review */
+IffChunkDef LevelIffHandlers[GAP_ELEMS(0x20, IffChunkDef)];   /* 0x80061BDC */   /* size ESTIMATED from the next symbol: review */
 u8 ViewMatrix[GAP_ELEMS(0x4C, u8)];   /* 0x80061BFC */   /* size ESTIMATED from the next symbol: review */
 u8 SceneRecords[GAP_ELEMS(0x3C, u8)];   /* 0x80061C48 */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl2.h */
 u16 FrameTimerDisableCount[GAP_ELEMS(0x2, u16)];   /* 0x80061C84 */   /* size ESTIMATED from the next symbol: review */
@@ -143,10 +143,10 @@ u32 CellQuarterOffsetsB[GAP_ELEMS(0x10, u32)];   /* 0x800627FC */   /* size ESTI
 u32 ReactionStateTable[GAP_ELEMS(0xD4, u32)];   /* 0x8006280C */   /* size ESTIMATED from the next symbol: review */
 u32 RecordStateFunctions[GAP_ELEMS(0x34, u32)];   /* 0x800628E0 */   /* size ESTIMATED from the next symbol: review */
 u16 ShotIntervalTable[GAP_ELEMS(0xC, u16)];   /* 0x80062914 */   /* size ESTIMATED from the next symbol: review */
-u8 LevelIffHandlers2[GAP_ELEMS(0x18, u8)];   /* 0x80062920 */   /* size ESTIMATED from the next symbol: review */
+IffChunkDef LevelIffHandlers2[GAP_ELEMS(0x18, IffChunkDef)];   /* 0x80062920 */   /* size ESTIMATED from the next symbol: review */
 u8 GlobalLightSettings[GAP_ELEMS(0x10, u8)];   /* 0x80062938 */   /* size ESTIMATED from the next symbol: review */
 u16 StartVariantOffsetZ[GAP_ELEMS(0xC, u16)];   /* 0x80062948 */   /* size ESTIMATED from the next symbol: review */
-u8 TextureHandlerTable[GAP_ELEMS(0x40, u8)];   /* 0x80062954 */   /* size ESTIMATED from the next symbol: review */
+IffChunkDef TextureHandlerTable[GAP_ELEMS(0x40, IffChunkDef)];   /* 0x80062954 */   /* size ESTIMATED from the next symbol: review */
 IffChunkDef SoundBankChunkHandlers[GAP_ELEMS(0x10, IffChunkDef)];   /* 0x80062994 */   /* size ESTIMATED from the next symbol: review */
 u16 MinChannelVolume;   /* 0x800629A4 */
 u16 ReverbOption;   /* 0x800629A6 */
@@ -432,32 +432,32 @@ u8 MapColourTable[GAP_ELEMS(0x80, u8)];   /* 0x80072228 */   /* size ESTIMATED f
 MapUnit MapUnits[GAP_ELEMS(0x180, MapUnit)];   /* 0x800722A8 */   /* size ESTIMATED from the next symbol: review */
 MapCtx MapContexts[6];   /* 0x80072428 */
 RayObj WorldObjects[GAP_ELEMS(0x3540, RayObj)];   /* 0x800791D8 */   /* size ESTIMATED from the next symbol: review */
-u8 LevelModelGeneration[GAP_ELEMS(0x4, u8)];   /* 0x8007C718 */   /* size ESTIMATED from the next symbol: review */
-u32 ModelFileA[GAP_ELEMS(0x4, u32)];   /* 0x8007C71C */   /* size ESTIMATED from the next symbol: review */
-u32 ModelFileB[GAP_ELEMS(0x4, u32)];   /* 0x8007C720 */   /* size ESTIMATED from the next symbol: review */
-u32 MapFlags[GAP_ELEMS(0x4, u32)];   /* 0x8007C724 */   /* size ESTIMATED from the next symbol: review */
-u32 DefaultStartX[GAP_ELEMS(0x4, u32)];   /* 0x8007C728 */   /* size ESTIMATED from the next symbol: review */
-u32 DefaultStartZ[GAP_ELEMS(0x4, u32)];   /* 0x8007C72C */   /* size ESTIMATED from the next symbol: review */
-u16 DefaultStartRot[GAP_ELEMS(0x4, u16)];   /* 0x8007C730 */   /* size ESTIMATED from the next symbol: review */
-u32 MapDataFileId[GAP_ELEMS(0x4, u32)];   /* 0x8007C734 */   /* size ESTIMATED from the next symbol: review */
-u32 MapTextureFileIds[GAP_ELEMS(0x18, u32)];   /* 0x8007C738 */   /* size ESTIMATED from the next symbol: review */
-u32 TextureFileId[GAP_ELEMS(0x4, u32)];   /* 0x8007C750 */   /* size ESTIMATED from the next symbol: review */
-u32 MapBufferSize[GAP_ELEMS(0x4, u32)];   /* 0x8007C754 */   /* size ESTIMATED from the next symbol: review */
-u32 MapDataBufferSize[GAP_ELEMS(0x4, u32)];   /* 0x8007C758 */   /* size ESTIMATED from the next symbol: review */
-u16 WorldObjectCount[GAP_ELEMS(0x2, u16)];   /* 0x8007C75C */   /* size ESTIMATED from the next symbol: review */
-u16 MapUnitsInUse[GAP_ELEMS(0x4, u16)];   /* 0x8007C75E */   /* size ESTIMATED from the next symbol: review */
-u16 TexturesPlacedKind1[GAP_ELEMS(0x2, u16)];   /* 0x8007C762 */   /* size ESTIMATED from the next symbol: review */
-u16 TexturesPlacedKind4[GAP_ELEMS(0x2, u16)];   /* 0x8007C764 */   /* size ESTIMATED from the next symbol: review */
-u16 TexturesPlacedKind3[GAP_ELEMS(0x2, u16)];   /* 0x8007C766 */   /* size ESTIMATED from the next symbol: review */
-u16 TexturesPlacedKind9[GAP_ELEMS(0x2, u16)];   /* 0x8007C768 */   /* size ESTIMATED from the next symbol: review */
-u16 LevelMusicId[GAP_ELEMS(0x2, u16)];   /* 0x8007C76A */   /* size ESTIMATED from the next symbol: review */
-u16 LoadScreenFileLow[GAP_ELEMS(0x2, u16)];   /* 0x8007C76C */   /* size ESTIMATED from the next symbol: review */
-u16 LoadScreenFileHigh[GAP_ELEMS(0x2, u16)];   /* 0x8007C76E */   /* size ESTIMATED from the next symbol: review */
-u16 TextureRecords16[GAP_ELEMS(0x80, u16)];   /* 0x8007C770 */   /* size ESTIMATED from the next symbol: review */
-u16 FogNear[GAP_ELEMS(0x2, u16)];   /* 0x8007C7F0 */   /* size ESTIMATED from the next symbol: review */
-u16 FogFar[GAP_ELEMS(0x2, u16)];   /* 0x8007C7F2 */   /* size ESTIMATED from the next symbol: review */
-u16 DefaultRayLengthScale[GAP_ELEMS(0x4, u16)];   /* 0x8007C7F4 */   /* size ESTIMATED from the next symbol: review */
-u16 AngleScaleTable[GAP_ELEMS(0x80, u16)];   /* 0x8007C7F8 */   /* size ESTIMATED from the next symbol: review */
+u8 LevelModelGeneration[480];   /* 0x8007C718 */
+/* ALIAS (src/data/aliases.txt): ModelFileA is LevelModelGeneration + 0x4, defined by the linker */
+/* ALIAS (src/data/aliases.txt): ModelFileB is LevelModelGeneration + 0x8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): MapFlags is LevelModelGeneration + 0xC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DefaultStartX is LevelModelGeneration + 0x10, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DefaultStartZ is LevelModelGeneration + 0x14, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DefaultStartRot is LevelModelGeneration + 0x18, defined by the linker */
+/* ALIAS (src/data/aliases.txt): MapDataFileId is LevelModelGeneration + 0x1C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): MapTextureFileIds is LevelModelGeneration + 0x20, defined by the linker */
+/* ALIAS (src/data/aliases.txt): TextureFileId is LevelModelGeneration + 0x38, defined by the linker */
+/* ALIAS (src/data/aliases.txt): MapBufferSize is LevelModelGeneration + 0x3C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): MapDataBufferSize is LevelModelGeneration + 0x40, defined by the linker */
+/* ALIAS (src/data/aliases.txt): WorldObjectCount is LevelModelGeneration + 0x44, defined by the linker */
+/* ALIAS (src/data/aliases.txt): MapUnitsInUse is LevelModelGeneration + 0x46, defined by the linker */
+/* ALIAS (src/data/aliases.txt): TexturesPlacedKind1 is LevelModelGeneration + 0x4A, defined by the linker */
+/* ALIAS (src/data/aliases.txt): TexturesPlacedKind4 is LevelModelGeneration + 0x4C, defined by the linker */
+/* ALIAS (src/data/aliases.txt): TexturesPlacedKind3 is LevelModelGeneration + 0x4E, defined by the linker */
+/* ALIAS (src/data/aliases.txt): TexturesPlacedKind9 is LevelModelGeneration + 0x50, defined by the linker */
+/* ALIAS (src/data/aliases.txt): LevelMusicId is LevelModelGeneration + 0x52, defined by the linker */
+/* ALIAS (src/data/aliases.txt): LoadScreenFileLow is LevelModelGeneration + 0x54, defined by the linker */
+/* ALIAS (src/data/aliases.txt): LoadScreenFileHigh is LevelModelGeneration + 0x56, defined by the linker */
+/* ALIAS (src/data/aliases.txt): TextureRecords16 is LevelModelGeneration + 0x58, defined by the linker */
+/* ALIAS (src/data/aliases.txt): FogNear is LevelModelGeneration + 0xD8, defined by the linker */
+/* ALIAS (src/data/aliases.txt): FogFar is LevelModelGeneration + 0xDA, defined by the linker */
+/* ALIAS (src/data/aliases.txt): DefaultRayLengthScale is LevelModelGeneration + 0xDC, defined by the linker */
+/* ALIAS (src/data/aliases.txt): AngleScaleTable is LevelModelGeneration + 0xE0, defined by the linker */
 u32 StartPosX[GAP_ELEMS(0x4, u32)];   /* 0x8007C878 */   /* size ESTIMATED from the next symbol: review */
 u32 StartPosZ[GAP_ELEMS(0x4, u32)];   /* 0x8007C87C */   /* size ESTIMATED from the next symbol: review */
 u16 SavedStartRot[GAP_ELEMS(0x8, u16)];   /* 0x8007C880 */   /* size ESTIMATED from the next symbol: review */
@@ -505,7 +505,7 @@ u8 VramCellMap[64][32];   /* 0x80084080 */
 MemBlk HeapSentinel;   /* 0x80084880 */
 u32 HeapParams[GAP_ELEMS(0x18, u32)];   /* 0x80084890 */   /* size ESTIMATED from the next symbol: review */
 SlotPool FreeSlotLists[8];   /* 0x800848A8 */
-u32 DefaultSlotBlockSize[GAP_ELEMS(0x34, u32)];   /* 0x800848B4 */   /* size ESTIMATED from the next symbol: review */
+/* ALIAS (src/data/aliases.txt): DefaultSlotBlockSize is FreeSlotLists + 0xC, defined by the linker */
 u32 StCdIntrFlag[GAP_ELEMS(0x4, u32)];   /* 0x8008492C */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState7A[GAP_ELEMS(0x24, u8)];   /* 0x800D0FD0 */   /* size ESTIMATED from the next symbol: review */
 u8 MovieDescState7B[GAP_ELEMS(0x24, u8)];   /* 0x800D0FF4 */   /* size ESTIMATED from the next symbol: review */

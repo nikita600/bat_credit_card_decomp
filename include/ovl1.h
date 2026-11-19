@@ -133,7 +133,7 @@ void FreeDisplayBuffers(void);
 GVAR_FAR(u8, DeviceOpsAsset, []);
 GVAR_FAR(u32, DeviceOpsOpen);
 GVAR_FAR(s32, MenuTextY);
-GVAR_FAR(u8, GameFileHandlers, []);
+GVAR_FAR(IffChunkDef, GameFileHandlers, []);
 GVAR_FAR(u16, FrontEndMessageGen); GVAR_FAR(u16, FrontendModelGeneration);
 GVAR_FAR(s32, FrontendBlockMark);
 

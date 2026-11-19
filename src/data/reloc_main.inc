@@ -368,31 +368,6 @@ const AddrReg MainAddrReg[] = {
     { 0x80072428, sizeof(MapContexts), (void *)&MapContexts },
     { 0x800791D8, sizeof(WorldObjects), (void *)&WorldObjects },
     { 0x8007C718, sizeof(LevelModelGeneration), (void *)&LevelModelGeneration },
-    { 0x8007C71C, sizeof(ModelFileA), (void *)&ModelFileA },
-    { 0x8007C720, sizeof(ModelFileB), (void *)&ModelFileB },
-    { 0x8007C724, sizeof(MapFlags), (void *)&MapFlags },
-    { 0x8007C728, sizeof(DefaultStartX), (void *)&DefaultStartX },
-    { 0x8007C72C, sizeof(DefaultStartZ), (void *)&DefaultStartZ },
-    { 0x8007C730, sizeof(DefaultStartRot), (void *)&DefaultStartRot },
-    { 0x8007C734, sizeof(MapDataFileId), (void *)&MapDataFileId },
-    { 0x8007C738, sizeof(MapTextureFileIds), (void *)&MapTextureFileIds },
-    { 0x8007C750, sizeof(TextureFileId), (void *)&TextureFileId },
-    { 0x8007C754, sizeof(MapBufferSize), (void *)&MapBufferSize },
-    { 0x8007C758, sizeof(MapDataBufferSize), (void *)&MapDataBufferSize },
-    { 0x8007C75C, sizeof(WorldObjectCount), (void *)&WorldObjectCount },
-    { 0x8007C75E, sizeof(MapUnitsInUse), (void *)&MapUnitsInUse },
-    { 0x8007C762, sizeof(TexturesPlacedKind1), (void *)&TexturesPlacedKind1 },
-    { 0x8007C764, sizeof(TexturesPlacedKind4), (void *)&TexturesPlacedKind4 },
-    { 0x8007C766, sizeof(TexturesPlacedKind3), (void *)&TexturesPlacedKind3 },
-    { 0x8007C768, sizeof(TexturesPlacedKind9), (void *)&TexturesPlacedKind9 },
-    { 0x8007C76A, sizeof(LevelMusicId), (void *)&LevelMusicId },
-    { 0x8007C76C, sizeof(LoadScreenFileLow), (void *)&LoadScreenFileLow },
-    { 0x8007C76E, sizeof(LoadScreenFileHigh), (void *)&LoadScreenFileHigh },
-    { 0x8007C770, sizeof(TextureRecords16), (void *)&TextureRecords16 },
-    { 0x8007C7F0, sizeof(FogNear), (void *)&FogNear },
-    { 0x8007C7F2, sizeof(FogFar), (void *)&FogFar },
-    { 0x8007C7F4, sizeof(DefaultRayLengthScale), (void *)&DefaultRayLengthScale },
-    { 0x8007C7F8, sizeof(AngleScaleTable), (void *)&AngleScaleTable },
     { 0x8007C878, sizeof(StartPosX), (void *)&StartPosX },
     { 0x8007C87C, sizeof(StartPosZ), (void *)&StartPosZ },
     { 0x8007C880, sizeof(SavedStartRot), (void *)&SavedStartRot },
@@ -439,7 +414,6 @@ const AddrReg MainAddrReg[] = {
     { 0x80084880, sizeof(HeapSentinel), (void *)&HeapSentinel },
     { 0x80084890, sizeof(HeapParams), (void *)&HeapParams },
     { 0x800848A8, sizeof(FreeSlotLists), (void *)&FreeSlotLists },
-    { 0x800848B4, sizeof(DefaultSlotBlockSize), (void *)&DefaultSlotBlockSize },
     { 0x8008492C, sizeof(StCdIntrFlag), (void *)&StCdIntrFlag },
     { 0x800D0FD0, sizeof(MovieDescState7A), (void *)&MovieDescState7A },
     { 0x800D0FF4, sizeof(MovieDescState7B), (void *)&MovieDescState7B },
@@ -457,6 +431,12 @@ const int MainAddrRegCount = (int)(sizeof(MainAddrReg) / sizeof(MainAddrReg[0]))
 
 const RelocEntry MainReloc[] = {
     { (void *)&LevelTable, 0x4 },
+    { (void *)&GameFileHandlers, 0x0 },
+    { (void *)&GameFileHandlers, 0x8 },
+    { (void *)&GameFileHandlers, 0x10 },
+    { (void *)&LevelIffHandlers, 0x0 },
+    { (void *)&LevelIffHandlers, 0x8 },
+    { (void *)&LevelIffHandlers, 0x10 },
     { (void *)&AssetTable, 0x0 },
     { (void *)&AssetTable, 0x14 },
     { (void *)&AssetTable, 0x28 },
@@ -610,6 +590,15 @@ const RelocEntry MainReloc[] = {
     { (void *)&MapChunkHandlers, 0x20 },
     { (void *)&MapChunkHandlers, 0x28 },
     { (void *)&MapChunkHandlers, 0x30 },
+    { (void *)&LevelIffHandlers2, 0x0 },
+    { (void *)&LevelIffHandlers2, 0x8 },
+    { (void *)&TextureHandlerTable, 0x0 },
+    { (void *)&TextureHandlerTable, 0x8 },
+    { (void *)&TextureHandlerTable, 0x10 },
+    { (void *)&TextureHandlerTable, 0x18 },
+    { (void *)&TextureHandlerTable, 0x20 },
+    { (void *)&TextureHandlerTable, 0x28 },
+    { (void *)&TextureHandlerTable, 0x30 },
     { (void *)&SoundBankChunkHandlers, 0x0 },
     { (void *)&PadLayoutTable, 0x0 },
     { (void *)&PadLayoutTable, 0x4 },
@@ -627,7 +616,7 @@ const RelocEntry MainReloc[] = {
     { (void *)&DebugFileLineFormat, 0x0 },
     { (void *)&LoadMessageFormat, 0x0 },
 };
-const int MainRelocCount = 170;
+const int MainRelocCount = 185;
 
 /* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
 const RelocEntry MainRelocFunc[] = {
@@ -635,9 +624,15 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)&SubdivisionRoutines, 0x4 },   /* -> SubdividePolyD */
     { (void *)&SubdivisionRoutines, 0x8 },   /* -> SubdividePolyA */
     { (void *)&SubdivisionRoutines, 0xC },   /* -> SubdividePolyB */
+    { (void *)&GameFileHandlers, 0x4 },   /* -> TextureBoundsHandler */
+    { (void *)&GameFileHandlers, 0xC },   /* -> TextureBoundsHandler */
+    { (void *)&GameFileHandlers, 0x14 },   /* -> NullChunkHandler */
     { (void *)&MusicEnvelopeParams, 0x10 },   /* -> GetNotePitchRate */
     { (void *)&MusicEnvelopeParams, 0x24 },   /* -> GetEnvelopeLevelFromRate */
     { (void *)&MusicEnvelopeParams, 0x38 },   /* -> GetEnvelopeLevelFromRate */
+    { (void *)&LevelIffHandlers, 0x4 },   /* -> SkeletonChunkHandler */
+    { (void *)&LevelIffHandlers, 0xC },   /* -> WEIChunkHandler */
+    { (void *)&LevelIffHandlers, 0x14 },   /* -> NChunkHandler */
     { (void *)&OverlayDescriptors, 0x40 },   /* -> StoreSecondWordChunkHandler */
     { (void *)&OverlayDescriptors, 0x48 },   /* -> StoreFirstWordChunkHandler */
     { (void *)&LevelDataChunkHandlers, 0x4 },   /* -> LevelDataChunkHandler */
@@ -714,11 +709,35 @@ const RelocEntry MainRelocFunc[] = {
     { (void *)&RecordStateFunctions, 0x28 },   /* -> BigEnemyState */
     { (void *)&RecordStateFunctions, 0x2C },   /* -> MovingObjectProximityState */
     { (void *)&RecordStateFunctions, 0x30 },   /* -> BigEnemyState */
+    { (void *)&LevelIffHandlers2, 0x4 },   /* -> ModelChunkHandler2 */
+    { (void *)&LevelIffHandlers2, 0xC },   /* -> ModelChunkHandlerLarge */
+    { (void *)&TextureHandlerTable, 0x4 },   /* -> TextureBoundsHandler */
+    { (void *)&TextureHandlerTable, 0xC },   /* -> TextureBoundsHandler */
+    { (void *)&TextureHandlerTable, 0x14 },   /* -> TextureImageHandler */
+    { (void *)&TextureHandlerTable, 0x1C },   /* -> TextureImageHandler */
+    { (void *)&TextureHandlerTable, 0x24 },   /* -> TextureClutHandler */
+    { (void *)&TextureHandlerTable, 0x2C },   /* -> TextureClutHandler */
+    { (void *)&TextureHandlerTable, 0x34 },   /* -> NullChunkHandler */
     { (void *)&SoundBankChunkHandlers, 0x4 },   /* -> SfxChunkHandler */
     { (void *)&SoundControlFunctions, 0x0 },   /* -> DrawMessageSetA */
     { (void *)&SoundControlFunctions, 0x4 },   /* -> DrawMessageSetB */
     { (void *)&SoundControlFunctions, 0xC },   /* -> DrawMessageSetA */
 };
-const int MainRelocFuncCount = 87;
+const int MainRelocFuncCount = 102;
 
-/* Words that point to nothing known: 13, e.g. OverlayAddressTable+0x0, OverlayAddressTable+0x4, OverlayAddressTable+0x8, OverlayAddressTable+0xC, OverlayAddressTable+0x10, OverlayAddressTable+0x14, OverlayDescriptors+0x8, OverlayDescriptors+0xC */
+/* words of this module that point to a function of overlay ovl1: patched when that overlay is loaded (platform/pc/overlay_host.c) */
+const RelocEntry MainRelocToOvl1Func[] = {
+    { (void *)&OverlayDescriptors, 0x8 },   /* -> RememberFrontEndHeapMark */
+    { (void *)&OverlayDescriptors, 0xC },   /* -> ReleaseFrontEndHeap */
+};
+const int MainRelocToOvl1FuncCount = 2;
+
+/* words of this module that point to a function of overlay ovl2: patched when that overlay is loaded (platform/pc/overlay_host.c) */
+const RelocEntry MainRelocToOvl2Func[] = {
+    { (void *)&OverlayDescriptors, 0x1C },   /* -> SaveFrameState */
+    { (void *)&OverlayDescriptors, 0x20 },   /* -> EndFrameAndRestore */
+    { (void *)&RecordStateFunctions, 0x18 },   /* -> MapParticleEmitterState */
+};
+const int MainRelocToOvl2FuncCount = 3;
+
+/* Words that point to nothing known: 8, e.g. OverlayAddressTable+0x0, OverlayAddressTable+0x4, OverlayAddressTable+0x8, OverlayAddressTable+0xC, OverlayAddressTable+0x10, OverlayAddressTable+0x14, OverlayDescriptors+0x30, OverlayDescriptors+0x34 */

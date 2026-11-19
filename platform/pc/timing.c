@@ -1,7 +1,9 @@
 /* PC backend: the vertical blank clock. VSync counts frames of a 60 Hz display from the program start and, like the PsyQ
  * call, can wait for them: VSync(0) until the next frame boundary, VSync(n > 1) until n frames passed since the last call,
  * VSync(1) / VSync(-1) only report the counter. No game headers here (windows.h clashes with them). */
+#include <stdio.h>
 #include <windows.h>
+#undef OpenEvent   /* the PsyQ call has the name of a Win32 macro */
 
 #define FRAME_HZ 60
 
@@ -22,10 +24,84 @@ static int FramesNow(void)
     return (int)(((t.QuadPart - Start.QuadPart) * FRAME_HZ) / Freq.QuadPart);
 }
 
+/* ---- events: the game registers a callback on the vblank root counter (OpenEvent 0xF2000003 ...). The callbacks run on the
+ * main thread, from VSync, once per elapsed frame (at most 4 in a row after a long stall). */
+#define MAX_EVENTS 16
+static struct { unsigned desc; void (*func)(void); int used, enabled; } Events[MAX_EVENTS];
+static int LastDispatch;
+
+unsigned OpenEvent(unsigned desc, int spec, int mode, void *func)
+{
+    int i;
+
+    (void)spec;
+    (void)mode;
+    for (i = 0; i < MAX_EVENTS; i++) {
+        if (!Events[i].used) {
+            Events[i].used = 1;
+            Events[i].enabled = 0;
+            Events[i].desc = desc;
+            Events[i].func = (void (*)(void))func;
+            return 0xF1000000u + (unsigned)i;
+        }
+    }
+    return 0;
+}
+
+int EnableEvent(unsigned ev)
+{
+    unsigned i = ev & 0xFFFF;
+
+    if ((ev >> 24) == 0xF1 && i < MAX_EVENTS) {
+        Events[i].enabled = 1;
+    }
+    return 1;
+}
+
+int DisableEvent(unsigned ev)
+{
+    unsigned i = ev & 0xFFFF;
+
+    if ((ev >> 24) == 0xF1 && i < MAX_EVENTS) {
+        Events[i].enabled = 0;
+    }
+    return 1;
+}
+
+int TestEvent(unsigned ev)
+{
+    (void)ev;
+    return 0;
+}
+
+void Pad_Update(void);
+
+static void Dispatch(int now)
+{
+    int f, i, n = 0;
+
+    if (now - LastDispatch > 4) {
+        LastDispatch = now - 4;
+    }
+    for (f = LastDispatch; f < now; f++) {
+        Pad_Update();   /* before the callbacks: they read the pad buffers */
+        for (i = 0; i < MAX_EVENTS; i++) {
+            if (Events[i].used && Events[i].enabled && Events[i].desc == 0xF2000003u && Events[i].func != 0) {
+                Events[i].func();
+            }
+        }
+        n++;
+    }
+    LastDispatch = now;
+    (void)n;
+}
+
 int VSync(int mode)
 {
     int now = FramesNow();
     int target;
+
+    Dispatch(now);
 
     if (mode < 0) {
         return now;
@@ -37,9 +113,13 @@ int VSync(int mode)
     if (target <= now) {
         target = now + 1;
     }
+    if (target - now > 120) {
+        fprintf(stderr, "[timing] VSync(%d) waits %d frames\n", mode, target - now);
+    }
     while (FramesNow() < target) {
         Sleep(1);
     }
     LastCall = FramesNow();
+    Dispatch(LastCall);
     return 0;
 }

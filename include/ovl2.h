@@ -188,7 +188,7 @@ GVAR_FAR(void *, GameSlotList); GVAR_FAR(void *, ScriptSlotList); GVAR_FAR(void 
 GVAR_FAR(void *, ObjectQueue); GVAR_FAR(void *, MapUpdateQueue); GVAR_FAR(void *, ActorSlotList); GVAR_FAR(void *, HitTimerSlotList);
 GVAR_FAR(void *, VisibleObjectList); GVAR_FAR(void *, StateSlotList);
 GVAR_FAR(u16, PadRecordActive);
-GVAR_FAR(u8, GameFileHandlers, []);
+GVAR_FAR(IffChunkDef, GameFileHandlers, []);
 void FreeSlotList(void *list);
 int AllocVramRegionMode3(void *entry, int w, int h);
 void LoadAllTextureSlots(void);
