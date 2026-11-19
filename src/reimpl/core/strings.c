@@ -115,7 +115,7 @@ void ResetMessageSlots(void)
     }
     CurrentMessageId = 0xFF;
     D_8006A082 = 0;
-    D_8006A084 = (u32)TextStrings;
+    TextStringTable = (u32)TextStrings;
 }
 
 /* Sets all 8 message usage counters to 3. */
@@ -168,7 +168,7 @@ int GetMessageFileSize(int id, int kind)
 
 /* Loads the message file `id` (sub-file number `index` of the table, with `kind`) into `buf` and makes the slot
  * describe it: the zero-terminated strings in `str` (a list ended by an empty string) are entered into the string
- * table D_8006A084 from entry `a` on, `count` in the slot. Returns the result of the setup (non-zero = failed). */
+ * table TextStringTable from entry `a` on, `count` in the slot. Returns the result of the setup (non-zero = failed). */
 // 0x8002C944
 int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c)
 {
@@ -190,7 +190,7 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
         return r;
     }
     slot->kind = kind;
-    tab = (u32 *)D_8006A084;
+    tab = (u32 *)TextStringTable;
     slot->c = c;
     slot->a = a;
     slot->id = id;
@@ -238,10 +238,10 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
         CORE_FAIL(StringsSourceName, 0x214);
     }
 
-    saved = D_8006A084;
-    D_8006A084 = value;
+    saved = TextStringTable;
+    TextStringTable = value;
     result = LoadMessageSlot(slot, buf, id, kind, (u16)a, CurrentMessageId, D_8006A082);
-    D_8006A084 = saved;
+    TextStringTable = saved;
 
     if (result == 0) {
         return 0;
@@ -254,7 +254,7 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
 int LoadScreenMessages(int a, AssetEntry *entry, int b)
 {
     /* The loaders take the asset by address in an int, as the original does (32-bit target). */
-    return LoadMessages((u16)a, (int)entry, (s8)b, D_8006A084);
+    return LoadMessages((u16)a, (int)entry, (s8)b, TextStringTable);
 }
 
 /* 0x8002CC0C */

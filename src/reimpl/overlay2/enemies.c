@@ -97,14 +97,14 @@ s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
 // 0x800C1C10
 /* Walks the object list ObjectQueue: every object of class 5 (flags high byte) that passes IsEnemyDeadOrMissing / GetEnemyActivityFlag
  * and stands on a node graph (IsKnownGraph == 1) is handed to AppendEncounterEntry; when that collected something
- * (D_800D2122), the table EncounterTable is sorted with CompareSceneObjects. */
+ * (EncounterCount), the table EncounterTable is sorted with CompareSceneObjects. */
 void ArrangeObjectsByNode(void)
 {
     SlotList *list = (SlotList *)ObjectQueue;
     FileSlot *s;
 
     s = list->head;
-    D_800D2122 = 0;
+    EncounterCount = 0;
     list->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
@@ -117,8 +117,8 @@ void ArrangeObjectsByNode(void)
         }
         s = ((SlotList *)ObjectQueue)->cur;
     }
-    if (D_800D2122 != 0) {
-        InsertionSortWords(EncounterTable, D_800D2122, (EnemyCmp)CompareSceneObjects);
+    if (EncounterCount != 0) {
+        InsertionSortWords(EncounterTable, EncounterCount, (EnemyCmp)CompareSceneObjects);
     }
 }
 

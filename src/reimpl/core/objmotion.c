@@ -34,7 +34,7 @@ extern u32 D_800D29B4[];
 
 extern u16 D_80069E82;
 
-extern u32 GameSlotList[], D_800D2AB4[];
+extern u32 GameSlotList[], ActorSlotList[];
 
 u16 TryIncrementEffectCounter(void);
 

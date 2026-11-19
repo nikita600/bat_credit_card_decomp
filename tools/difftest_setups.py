@@ -104,7 +104,7 @@ def strings_func(ctx):
     rng = ctx.rng
     ctx.w16(ctx.sym['CurrentMessageId'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_8006A082'], rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_8006A084'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['TextStringTable'], rng.getrandbits(32))
 
 
 def mcd_setup_entry(ctx):

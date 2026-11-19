@@ -80,7 +80,7 @@ void ShuffleEventOrder(void)
 
 // 0x800BEEF8
 /* Fires an event: kind 6 records run ChangeEventRecordCounter first; a record that has not fired yet gets 0x1000 / 0x80 set and bumps
- * the counter D_800D3DB0. Returns 1 when it fired just now, 0 when it had fired before. */
+ * the counter FiredEventCount. Returns 1 when it fired just now, 0 when it had fired before. */
 u16 FireEvent(u16 id)
 {
     EventRecord *r = &EventRecords[id];
@@ -93,7 +93,7 @@ u16 FireEvent(u16 id)
     }
     r->flags |= 0x1000;
     r->b0B |= 0x80;
-    D_800D3DB0++;
+    FiredEventCount++;
     return 1;
 }
 
@@ -380,7 +380,7 @@ u16 FireRandomUnfiredEvent(u16 b03, u16 b02, u16 kind)
 
 // 0x800BF7F4
 /* Fires an event of the kind 1 for the current slot GetCurrentMissionLevel: tries the sub types in the order EventOrder starting at
- * the index D_800D1B97 (wrapping at 4); a sub type with fewer than 2 candidates is marked in D_800D1B9F. Returns 1 on the
+ * the index EventOrderCursor (wrapping at 4); a sub type with fewer than 2 candidates is marked in D_800D1B9F. Returns 1 on the
  * first hit, 0 when none. */
 u16 FireKind1EventForSlot(void)
 {
@@ -390,9 +390,9 @@ u16 FireKind1EventForSlot(void)
     if (slot == 0xFF) {
         return 0;
     }
-    start = D_800D1B97;
+    start = EventOrderCursor;
     for (;;) {
-        u8 sub = EventOrder[D_800D1B97];
+        u8 sub = EventOrder[EventOrderCursor];
         u16 n = FireRandomUnfiredEvent(slot, sub, 1);
 
         if (n < 2) {
@@ -401,8 +401,8 @@ u16 FireKind1EventForSlot(void)
         if (n != 0) {
             return 1;
         }
-        D_800D1B97 = (D_800D1B97 + 1) & 3;
-        if (start == D_800D1B97) {
+        EventOrderCursor = (EventOrderCursor + 1) & 3;
+        if (start == EventOrderCursor) {
             return 0;
         }
     }
@@ -434,17 +434,17 @@ u16 FireFirstUnfiredEvent(u16 kind, s16 b02)
 }
 
 // 0x800BF954
-/* Fires the next event of kind 2 with b02 = D_800D1B98, resets the first fired kind 3 one with the same b02 and advances
- * D_800D1B98. Returns the result of the kind 2 lookup. */
+/* Fires the next event of kind 2 with b02 = EventKind2Index, resets the first fired kind 3 one with the same b02 and advances
+ * EventKind2Index. Returns the result of the kind 2 lookup. */
 u16 FireNextKind2Event(void)
 {
     u16 list[0x20];
-    u16 first = FireFirstUnfiredEvent(2, D_800D1B98);
+    u16 first = FireFirstUnfiredEvent(2, EventKind2Index);
 
-    if (CollectFiredEvents(list, 0x20, 0xFF, D_800D1B98, 3) != 0) {
+    if (CollectFiredEvents(list, 0x20, 0xFF, EventKind2Index, 3) != 0) {
         ResetEvent(list[0]);
     }
-    D_800D1B98++;
+    EventKind2Index++;
     return first;
 }
 
@@ -543,19 +543,19 @@ u16 FireRandomKind0Event(void)
 }
 
 // 0x800BFCEC
-/* Walks b02 = D_800D1B96 upwards (to 0x3F) until an unfired kind 0 event with that b02 exists and fires it. Returns 1 then. */
+/* Walks b02 = EventKind0Index upwards (to 0x3F) until an unfired kind 0 event with that b02 exists and fires it. Returns 1 then. */
 u16 FireNextKind0Event(void)
 {
     u16 list[0x20];
     u16 hit;
 
     do {
-        hit = CollectUnfiredEvents(list, 0x20, 0xFF, D_800D1B96, 0) != 0;
+        hit = CollectUnfiredEvents(list, 0x20, 0xFF, EventKind0Index, 0) != 0;
         if (hit) {
             FireEvent(list[0]);
         }
-        D_800D1B96 = D_800D1B96 + 1;
-    } while (!hit && D_800D1B96 < 0x40);
+        EventKind0Index = EventKind0Index + 1;
+    } while (!hit && EventKind0Index < 0x40);
     return hit;
 }
 
@@ -614,7 +614,7 @@ void ResetKind6Event1B(void)
 
 // 0x800BFF28
 /* Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three
- * counters D_800D1B98 / D_800D1B99 / D_800D1B97 as halfwords (+0xE0C / +0xE0E / +0xE10). */
+ * counters EventKind2Index / D_800D1B99 / EventOrderCursor as halfwords (+0xE0C / +0xE0E / +0xE10). */
 void SaveEventState(u8 *dst_)
 {
     SaveSlot *dst = (SaveSlot *)dst_;
@@ -622,14 +622,14 @@ void SaveEventState(u8 *dst_)
     CopyBytes(dst->evRecords, EventRecords, 0xAF0);
     CopyBytes(dst->evGroups, EventGroups, 0x258);
     CopyBytes(dst->evOrder, EventOrder, 4);
-    dst->evCount0 = D_800D1B98;
+    dst->evCount0 = EventKind2Index;
     dst->evCount1 = D_800D1B99;
-    dst->evCount2 = D_800D1B97;
+    dst->evCount2 = EventOrderCursor;
 }
 
 // 0x800BFFAC
 /* Loads the event state from the buffer `src` (see SaveEventState): runs ReloadClueData for the current level, restores
- * records, groups, order bytes and counters, clears D_800D3DB0 and starts UnloadAsset on D_80061CD8. */
+ * records, groups, order bytes and counters, clears FiredEventCount and starts UnloadAsset on D_80061CD8. */
 void LoadEventState(void *buf)
 {
     SaveSlot *src = (SaveSlot *)buf;
@@ -645,10 +645,10 @@ void LoadEventState(void *buf)
     b = src->evCount1;
     c = src->evCount2;
     level = AreaVariant[0];
-    D_800D3DB0 = 0;
-    D_800D1B98 = a;
+    FiredEventCount = 0;
+    EventKind2Index = a;
     D_800D1B99 = b;
-    D_800D1B97 = c;
+    EventOrderCursor = c;
     LastLoadedClueLevel = level;
     UnloadAsset(&D_80061CD8);
 }

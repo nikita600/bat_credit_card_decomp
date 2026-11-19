@@ -10,7 +10,7 @@
 extern char StringsSourceName[];       /* "source/core/strings.c" */
 extern u16 CurrentMessageId;
 extern u16 D_8006A082;
-extern u32 D_8006A084;
+extern u32 TextStringTable;
 extern u32 MessageSlotTable[]; /* 4 entries of 5 words; first word 0 = free */
 
 /* A text slot of MessageSlotTable (20 bytes). */
@@ -460,7 +460,7 @@ typedef struct SaveSlot {
     u32 levelRecordIndex;        /* 0x12B0: index of CurrentLevelRecord in the mission level table */
     u32 nostalgiaScore;          /* 0x12B4: NostalgiaHighScore */
     u8 startPos[0xC];            /* 0x12B8: StartPosX.. (12 bytes) */
-    u16 d1BA8;                   /* 0x12C4: D_800D1BA8 */
+    u16 d1BA8;                   /* 0x12C4: RememberedBatcompId */
     u8 pad12C6[2];
     s32 startX, startY, startZ;  /* 0x12C8: saved start position (SavedStartPositionX..Z) */
     u16 startYaw;                /* 0x12D4: SavedStartYaw */

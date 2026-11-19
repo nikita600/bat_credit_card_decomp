@@ -6,11 +6,11 @@
 #include "sound_types.h"
 #include "core/pad.h"
 
-extern u16 D_800629A4, D_800629A6, StickDpadBits1;
+extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
 
 extern u32 D_800629FC[];         /* indexed by a signed halfword */
 
-extern u16 D_800629A4;           /* minimum volume of a positioned sound */
+extern u16 MinChannelVolume;           /* minimum volume of a positioned sound */
 
 u32 GetObjectVisibility(void *obj);             /* overlay: non-zero low byte = the object is visible */
 

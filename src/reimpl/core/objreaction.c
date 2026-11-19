@@ -16,7 +16,7 @@ void PlayEffectSound14(void);
 
 extern u16 PadButtons[], D_80082B7E[];
 
-extern u32 GameSlotList[], D_800D2AB4[];
+extern u32 GameSlotList[], ActorSlotList[];
 
 extern u32 D_80069E88;
 
@@ -350,7 +350,7 @@ void SetAllObjectsDeadHitState(void)
         SetDeadSlotsToHitState((SlotQueue *)MAP_OBJ(i)->req670);
     }
     SetDeadSlotsToHitState((SlotQueue *)GameSlotList[0]);
-    SetDeadSlotsToHitState((SlotQueue *)D_800D2AB4[0]);
+    SetDeadSlotsToHitState((SlotQueue *)ActorSlotList[0]);
 }
 
 /* Empty debug function of the original: the arguments are not used, only two countdown loops of the original

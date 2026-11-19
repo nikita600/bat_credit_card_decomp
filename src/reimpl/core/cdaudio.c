@@ -13,9 +13,9 @@
 #include "core/strings.h"
 #include "core/unpack.h"
 
-extern s16 D_8006A0FC;
+extern s16 XaSectorOffset;
 
-extern u16 D_8006A0E8, D_8006A0EA, D_8006A0EC;
+extern u16 MusicVolume, XaVolumeTarget, XaVolumeCurrent;
 
 extern u8 D_800461E4[];
 
@@ -29,7 +29,7 @@ extern void *PrevCdReadyCallback;                 /* previous CdReadyCallback */
 
 extern u16 CdCallbackInstalled;                   /* 1 while our callback is installed */
 
-extern s32 D_8006A0F4, D_8006A0F8;       /* current / end sector of the XA stream, -1 = none */
+extern s32 XaSectorCurrent, XaSectorEnd;       /* current / end sector of the XA stream, -1 = none */
 
 extern u16 PlayingMusicFlags;                   /* what plays: 0x4000 = CDDA, 0x2000 = XA, 0x8000 = streams; low byte = id */
 
@@ -42,23 +42,23 @@ typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
 
 extern QueueObj *MapUpdateQueue[];
 
-/* Adds D_8006A0FC to D_8006A0F4 when `a` is 1. */
+/* Adds XaSectorOffset to XaSectorCurrent when `a` is 1. */
 
 // 0x80042710
 void AdvanceXaPosition(int a)
 {
     if (a == 1) {
-        D_8006A0F4 += D_8006A0FC;
+        XaSectorCurrent += XaSectorOffset;
     }
 }
 
 // 0x80042738
 void ResetXaState(void)
 {
-    D_8006A0F4 = -1;
-    D_8006A0F8 = -1;
-    D_8006A0EA = 0;
-    D_8006A0EC = 0;
+    XaSectorCurrent = -1;
+    XaSectorEnd = -1;
+    XaVolumeTarget = 0;
+    XaVolumeCurrent = 0;
 }
 
 /* Plays CDDA track 0..2 (2 = the first of the game tracks, plus the caller's offset). */
@@ -109,13 +109,13 @@ void StartXaFile(AssetEntry *entry, int a1)
     if ((u16)IsCdAvailable() == 0) {
         return;
     }
-    D_8006A0FC = -1;
+    XaSectorOffset = -1;
     for (i = 0; i < 13; i++) {
         if (entry == &AssetTable[XaChannelByAsset[i].index]) {
-            D_8006A0FC = XaChannelByAsset[i].value + 1;
+            XaSectorOffset = XaChannelByAsset[i].value + 1;
         }
     }
-    if (D_8006A0FC == -1) {
+    if (XaSectorOffset == -1) {
         return;
     }
     loc[0] = entry->pos[0];
@@ -123,8 +123,8 @@ void StartXaFile(AssetEntry *entry, int a1)
     loc[2] = entry->pos[2];
     loc[3] = entry->pos[3];
     start = CdPosToInt(loc);
-    D_8006A0F4 = start;
-    D_8006A0F8 = start + (entry->size >> 5) / 73;
+    XaSectorCurrent = start;
+    XaSectorEnd = start + (entry->size >> 5) / 73;
     CdIntToPos(start, loc2);
     PrevCdReadyCallback = CdReadyCallback(AdvanceXaPosition);
     CdCallbackInstalled = 1;
@@ -142,9 +142,9 @@ void StopXaStream(void)
 {
     if ((u16)IsCdAvailable() != 0) {
         SetCdVolume(0);
-        D_8006A0EA = 0;
-        D_8006A0EC = 0;
-        if (D_8006A0F4 != -1) {
+        XaVolumeTarget = 0;
+        XaVolumeCurrent = 0;
+        if (XaSectorCurrent != -1) {
             if (CdCallbackInstalled != 0) {
                 CdReadyCallback((void (*)(int))PrevCdReadyCallback);
                 PrevCdReadyCallback = 0;
@@ -153,14 +153,14 @@ void StopXaStream(void)
             PauseCdAudio();
         }
     }
-    D_8006A0F4 = -1;
-    D_8006A0F8 = -1;
+    XaSectorCurrent = -1;
+    XaSectorEnd = -1;
 }
 
 // 0x80042A80
 void StopXaStreamIfActive(void)
 {
-    if ((u16)IsCdAvailable() != 0 && D_8006A0F4 != -1) {
+    if ((u16)IsCdAvailable() != 0 && XaSectorCurrent != -1) {
         StopXaStream();
         PlayingMusicFlags = 0;
     }
@@ -170,24 +170,24 @@ void StopXaStreamIfActive(void)
 // 0x80042AC8
 void UpdateXaVolume(void)
 {
-    if (D_8006A0F4 == -1) {
+    if (XaSectorCurrent == -1) {
         return;
     }
-    if ((s16)D_8006A0EA < (s16)D_8006A0EC) {
-        D_8006A0EC = D_8006A0EC - 0x80;
-        if (!((s16)D_8006A0EA < (s16)D_8006A0EC)) {
-            D_8006A0EC = D_8006A0EA;
+    if ((s16)XaVolumeTarget < (s16)XaVolumeCurrent) {
+        XaVolumeCurrent = XaVolumeCurrent - 0x80;
+        if (!((s16)XaVolumeTarget < (s16)XaVolumeCurrent)) {
+            XaVolumeCurrent = XaVolumeTarget;
         }
-        SetCdVolume(D_8006A0EC);
+        SetCdVolume(XaVolumeCurrent);
     }
-    if ((s16)D_8006A0EC < (s16)D_8006A0EA) {
-        D_8006A0EC = D_8006A0EC + 0x80;
-        if (!((s16)D_8006A0EC < (s16)D_8006A0EA)) {
-            D_8006A0EC = D_8006A0EA;
+    if ((s16)XaVolumeCurrent < (s16)XaVolumeTarget) {
+        XaVolumeCurrent = XaVolumeCurrent + 0x80;
+        if (!((s16)XaVolumeCurrent < (s16)XaVolumeTarget)) {
+            XaVolumeCurrent = XaVolumeTarget;
         }
-        SetCdVolume(D_8006A0EC);
+        SetCdVolume(XaVolumeCurrent);
     }
-    if (!(D_8006A0F4 < D_8006A0F8)) {
+    if (!(XaSectorCurrent < XaSectorEnd)) {
         StopXaStreamIfActive();
         StartLevelMusic(CurrentLevelNumber[0]);
     }
@@ -312,7 +312,7 @@ void SetMusicVolume(u16 volume)
 {
     int i;
 
-    D_8006A0E8 = volume;
+    MusicVolume = volume;
     if (PlayingMusicFlags & 0x6000) {
         SetCdVolume(volume);
     }
@@ -326,7 +326,7 @@ void SetMusicVolume(u16 volume)
 // 0x80043030
 u16 GetMusicVolume(void)
 {
-    return D_8006A0E8;
+    return MusicVolume;
 }
 
 /* Resets the CD layer and sets the default volumes. */
@@ -357,8 +357,8 @@ void SetXaVolumePercent(int a)
     u32 kind = CurrentLevelNumber[0];
 
     if (kind == 0 || kind - 0x10 < 2) {
-        if (D_8006A0F4 != -1) {
-            D_8006A0EA = (GetMasterVolumeSetting() * a) / 100;
+        if (XaSectorCurrent != -1) {
+            XaVolumeTarget = (GetMasterVolumeSetting() * a) / 100;
         }
     }
 }
@@ -372,12 +372,12 @@ void StartRandomXaAmbience(void)
     int idx, r;
 
     if (kind == 0 || kind == 0x10) {
-        if (level->f4C == 0 && MapUpdateQueue[0]->field0C == 0 && D_8006A0F4 == -1 &&
+        if (level->f4C == 0 && MapUpdateQueue[0]->field0C == 0 && XaSectorCurrent == -1 &&
             (GetRandomNumber() & 0x3F) == 0) {
             idx = (u8)MapCellTypeToByte(level->f28);
             SetCdVolume(0);
-            D_8006A0EA = 0;
-            D_8006A0EC = 0;
+            XaVolumeTarget = 0;
+            XaVolumeCurrent = 0;
             r = GetRandomNumber();
             StartXaFile(&AssetTable[XaLevelTable[idx].index], (u16)(XaLevelTable[idx].value + (r & 1)));
         }
@@ -417,9 +417,9 @@ void PlayXaChannel(int n)
         first = 0x6D; second = 0x6E;
     }
     StopXaStreamIfActive();
-    D_8006A0EA = GetMasterVolumeSetting();
-    D_8006A0EC = D_8006A0EA;
-    SetCdVolume(D_8006A0EA);
+    XaVolumeTarget = GetMasterVolumeSetting();
+    XaVolumeCurrent = XaVolumeTarget;
+    SetCdVolume(XaVolumeTarget);
     ch = (u16)s0;
     if (ch < 0xF) {
         StartXaFile(&AssetTable[first], ch);

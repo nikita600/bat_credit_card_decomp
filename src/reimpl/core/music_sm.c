@@ -9,13 +9,13 @@
 #include "core/sfx.h"
 #include "core/spu.h"
 
-extern u16 D_80080870[], D_80080872[];
+extern u16 SoundVolumeSetting[], MasterVolumeSetting[];
 
 extern u32 MapFlags[];         /* game options (bit 7 is passed to SetReverbOption) */
 
-extern u16 D_80080870[];         /* master volume in percent-like units, see SetSoundVolume */
+extern u16 SoundVolumeSetting[];         /* master volume in percent-like units, see SetSoundVolume */
 
-extern u16 D_80080872[];         /* channel volume scale, see SetChannelVolumeScale */
+extern u16 MasterVolumeSetting[];         /* channel volume scale, see SetChannelVolumeScale */
 
 extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 
@@ -154,27 +154,27 @@ void FreeLevelSfxBank(void)
 // 0x80040120
 u16 GetSoundVolumeSetting(void)
 {
-    return D_80080870[0];
+    return SoundVolumeSetting[0];
 }
 
 // 0x80040130
 void SetSoundVolume(int percent)
 {
-    D_80080870[0] = percent;
+    SoundVolumeSetting[0] = percent;
     SetSpuMasterVolume((u16)percent * 3);
 }
 
 // 0x80040160
 u16 GetMasterVolumeSetting(void)
 {
-    return D_80080872[0];
+    return MasterVolumeSetting[0];
 }
 
 /* Master volume scaled by `percent`/100. */
 // 0x80040170
 void SetMasterVolumePercent(int percent)
 {
-    s32 scaled = (s32)((u32)D_80080870[0] * (u16)percent);
+    s32 scaled = (s32)((u32)SoundVolumeSetting[0] * (u16)percent);
 
     SetSpuMasterVolume((scaled / 100) * 3);
 }
@@ -186,10 +186,10 @@ void SetChannelVolumeScale(int scale)
     SoundChan *chan = &SoundChannels[23];
     int i;
 
-    D_80080872[0] = scale;
+    MasterVolumeSetting[0] = scale;
     for (i = 23; i >= 0; i--, chan--) {
         if (chan->active != 0 && !(chan->flags & 8)) {
-            SetVoiceVolumePan(chan->handle, (((u32)chan->vol * D_80080872[0]) >> 12) << 2, chan->pan << 2);
+            SetVoiceVolumePan(chan->handle, (((u32)chan->vol * MasterVolumeSetting[0]) >> 12) << 2, chan->pan << 2);
         }
     }
 }
@@ -199,7 +199,7 @@ void SetChannelVolumeScale(int scale)
 void UpdateChannelVoice(SoundChan *chan)
 {
     SetVoicePitch(chan->handle, chan->pitch);
-    SetVoiceVolumePan(chan->handle, (((u32)chan->vol * D_80080872[0]) >> 12) << 2, chan->pan << 2);
+    SetVoiceVolumePan(chan->handle, (((u32)chan->vol * MasterVolumeSetting[0]) >> 12) << 2, chan->pan << 2);
 }
 
 // 0x800402DC

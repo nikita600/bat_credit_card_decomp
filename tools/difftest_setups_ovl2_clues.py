@@ -53,7 +53,7 @@ def clues_reload(ctx):
     level = rng.getrandbits(8)
     ctx.w8(ctx.sym['AreaVariant'], level)
     ctx.w16(ctx.sym['LastLoadedClueLevel'], level if rng.random() < 0.15 else rng.choice([0, 1, 0xFF, rng.getrandbits(16)]))
-    ctx.w8(ctx.sym['D_800D1B97'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['EventOrderCursor'], rng.getrandbits(8))
     if rng.random() < 0.7:
         # many fired kind 7 events, the sub types drawn from a small set so the lists meet
         base = ctx.sym['EventRecords']

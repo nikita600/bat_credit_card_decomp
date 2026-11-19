@@ -264,7 +264,7 @@ def gauge_update(ctx):
 
 
 def frame_quads(ctx):
-    """DrawHudBoxFrames(): the four box ids (also 4 with D_800D3E30 on both sides of 0), box records random, room for 0..4 quads."""
+    """DrawHudBoxFrames(): the four box ids (also 4 with SharedBossHitPoints on both sides of 0), box records random, room for 0..4 quads."""
     rng = ctx.rng
     buf = ctx.hscratch(0x200)
     ctx.w32(ctx.sym['PrimitiveBufferCursor'], buf)
@@ -276,7 +276,7 @@ def frame_quads(ctx):
         ctx.w32(buf + off, rng.getrandbits(32))
     for i in range(4):
         ctx.w16(ctx.sym['HudBoxIds'] + 2 * i, rng.choice([4, 0, 1, 2, 3, 5, 6, 7, rng.randrange(0, 8)]))
-    ctx.w16(ctx.sym['D_800D3E30'], rng.choice([0, 1, -1 & 0xFFFF, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['SharedBossHitPoints'], rng.choice([0, 1, -1 & 0xFFFF, 0x7FFF, 0x8000, rng.getrandbits(16)]))
     for i in range(8):
         for off in range(0, 20, 4):
             ctx.w32(ctx.sym['FlashRecords'] + 20 * i + off, rng.getrandbits(32))
@@ -1143,7 +1143,7 @@ def progress_buffer(ctx):
     buf = ctx.hscratch(0x1400)
     for off in range(0, 0x1400, 4):
         ctx.w32(buf + off, rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_800D1BA8'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['RememberedBatcompId'], rng.getrandbits(16))
     ctx.w32(ctx.sym['NostalgiaHighScore'], rng.getrandbits(32))
     ctx.w32(ctx.sym['GameStateFlags'], rng.getrandbits(32))
     ctx.w32(ctx.sym['StartPosX'], rng.getrandbits(32))

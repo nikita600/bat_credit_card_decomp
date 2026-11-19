@@ -583,7 +583,7 @@ void DrawGameStateDebugLine(int flag)
 // 0x800A3CB0
 /* Copies the game progress between the variables and a save buffer: Var table (0x100 bytes at +0xE18), flags (+0xF18), the
  * per level tables (+0xF5A, +0xF9C, +0xF38), the level table MissionLevelTableRound0 (+0x11AC), StartPosX (+0x12B8) and with mode 1 (save)
- * also D_800D1BA8 (+0x12C4), the state flags (+0x12AC), the level record index (+0x12B0) and NostalgiaHighScore (+0x12B4); mode 0
+ * also RememberedBatcompId (+0x12C4), the state flags (+0x12AC), the level record index (+0x12B0) and NostalgiaHighScore (+0x12B4); mode 0
  * restores them. */
 void CopyGameProgress(u8 *buf, u32 mode)
 {
@@ -598,12 +598,12 @@ void CopyGameProgress(u8 *buf, u32 mode)
     CopyBuffer(MissionLevelTableRound0, s->missionLevels, 0x60, mode);
     CopyBuffer(&StartPosX, s->startPos, 0xC, mode);
     if (mode != 0) {
-        s->d1BA8 = D_800D1BA8;
+        s->d1BA8 = RememberedBatcompId;
         s->stateFlags = GameStateFlags[0];
         s->levelRecordIndex = ((u8 *)CurrentLevelRecord - (u8 *)MissionLevelTableRound0) >> 2;
         s->nostalgiaScore = NostalgiaHighScore;
     } else {
-        D_800D1BA8 = s->d1BA8;
+        RememberedBatcompId = s->d1BA8;
         GameStateFlags[0] = s->stateFlags;
         CurrentLevelRecord = (u8 *)MissionLevelTableRound0 + (s->levelRecordIndex << 2);
         NostalgiaHighScore = s->nostalgiaScore;

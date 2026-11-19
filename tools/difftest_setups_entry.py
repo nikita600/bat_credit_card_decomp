@@ -112,7 +112,7 @@ def load_texts(ctx):
         ctx.w8(text + pos + n, 0)
         pos += n + 1
     ctx.w8(text + pos, 0)
-    ctx.w32(ctx.sym['D_8006A084'], tab)
+    ctx.w32(ctx.sym['TextStringTable'], tab)
     ctx.args[0], ctx.args[1] = s, text
     ctx.args[4] = rng.choice([0, 1, 5, 0x40, rng.getrandbits(8)]) | (rng.getrandbits(16) << 16 if rng.random() < 0.2 else 0)
     ctx.args[5] = rng.randrange(0, 7) | (rng.getrandbits(16) << 16 if rng.random() < 0.2 else 0)

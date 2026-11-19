@@ -4029,7 +4029,7 @@ void StartIdleAnimation(Actor *a, Actor *b)
 
 // 0x80098B18
 /* State function of the player slot `slot` (returns 0): follows the ground height (animation flag 8 while above it, flag
- * 2 adds to the fall speed), handles the hurt state 0xF (timer D_800D26B3, back to state 0x11) and the countdown D_800D26B3
+ * 2 adds to the fall speed), handles the hurt state 0xF (timer PlayerHurtTimer, back to state 0x11) and the countdown PlayerHurtTimer
  * of the death sequence (sets the game state 7), runs the physics (UpdatePlayerPhysics / PlayerSlideFrame), the camera, the model
  * set-up calls and the status / floor info of the actor. */
 int PlayerSlotState(FileSlot *slot)
@@ -4047,7 +4047,7 @@ int PlayerSlotState(FileSlot *slot)
         a->mocap->f00 &= ~8;
     }
     if (slot->state == 0xF) {
-        D_800D26B3 = (u16)flag4 ? 0x3C : 0x80;
+        PlayerHurtTimer = (u16)flag4 ? 0x3C : 0x80;
         a->f58 &= ~0x100000;
         slot->state = 0x11;
     } else {
@@ -4063,11 +4063,11 @@ int PlayerSlotState(FileSlot *slot)
                 PlayerSlideFrame((Fsm *)slot, a);
             }
         }
-        D_800D26B3--;
-        if (D_800D26B3 == 0x50) {
+        PlayerHurtTimer--;
+        if (PlayerHurtTimer == 0x50) {
             PlayRandomEnemySound();
         }
-        if (D_800D26B3 == 0) {
+        if (PlayerHurtTimer == 0) {
             if ((u32)(GameState - 0xC) < 2) {
                 GameStateFlags[0] |= 2;
             } else {

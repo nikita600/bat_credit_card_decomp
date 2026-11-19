@@ -7,11 +7,11 @@
 #include "core/debug.h"
 #include "core/memory.h"
 
-extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
+extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
 
-extern u16 D_80069F94;           /* line being written */
+extern u16 ConsoleWriteLine;           /* line being written */
 
-extern u16 D_8006A128;           /* line written last */
+extern u16 ConsoleLastLine;           /* line written last */
 
 extern VramEntry VramEmptyEntry[];   /* [0]: the empty template entry */
 
@@ -33,9 +33,9 @@ u16 SetAssetTraceFlag(int a)
 // 0x8004E7C4
 u16 SetAssetTraceFlag2(int a)
 {
-    u16 old = D_80069FAC;
+    u16 old = AssetTraceFlags2;
 
-    D_80069FAC = a;
+    AssetTraceFlags2 = a;
     return old;
 }
 

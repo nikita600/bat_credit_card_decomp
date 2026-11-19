@@ -9,11 +9,11 @@ extern u8 ColourScale;            /* packed: (value >> 1) + 0x60 */
 
 extern u32 GlyphDrawCallback;
 
-extern s16 D_8006A0D8, D_8006A0DA, D_8006A0DC, D_8006A0DE;
+extern s16 TextAreaX, TextAreaY, TextAreaWidth, TextAreaHeight;
 
 extern u32 CurrentFontWindow;
 
-extern u16 D_80069F0C;
+extern u16 FontWindowSwitchEnabled;
 
 /* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
  * stored in its bytes 0, 1, 4 and 9. */
@@ -109,10 +109,10 @@ void ResetFontWindows(void)
         FontWindows[i].g = 0x80;
         FontWindows[i].b = 0x80;
     }
-    D_8006A0DC = 320;
-    D_8006A0DE = 240;
-    D_8006A0D8 = 0;
-    D_8006A0DA = 0;
+    TextAreaWidth = 320;
+    TextAreaHeight = 240;
+    TextAreaX = 0;
+    TextAreaY = 0;
     GlyphDrawCallback = 0;
     CurrentFontWindow = 0;
     TabStopWidth = 8;
@@ -147,10 +147,10 @@ void SetTextOption(u32 a)
 // 0x8003D730
 void SetTextArea(int a, int b, int c, int d)
 {
-    D_8006A0D8 = a;
-    D_8006A0DA = b;
-    D_8006A0DC = c;
-    D_8006A0DE = d;
+    TextAreaX = a;
+    TextAreaY = b;
+    TextAreaWidth = c;
+    TextAreaHeight = d;
 }
 
 /* Sets the colour of window `index` (0xFF = the current one, CurrentFontWindow). */
@@ -168,13 +168,13 @@ void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b)
     w->b = b;
 }
 
-/* Replaces CurrentFontWindow only while D_80069F0C is non-zero; returns the previous value. */
+/* Replaces CurrentFontWindow only while FontWindowSwitchEnabled is non-zero; returns the previous value. */
 // 0x8003D780
 u32 SetCurrentFontWindowIfAllowed(u32 a)
 {
     u32 old = CurrentFontWindow;
 
-    if (D_80069F0C != 0) {
+    if (FontWindowSwitchEnabled != 0) {
         CurrentFontWindow = a;
     }
     return old;
@@ -240,8 +240,8 @@ int MapLetterToControlCode(int unused, int ch)
 /* Text drawer. Walks the string and draws it glyph by glyph with the callback GlyphDrawCallback (0 = only measure), at
  * x/y with the font window `font` (0xFF = the current one). Codes: '\n' and backslash-n start a new line, ' '
  * skips the width of the first glyph, '\t' advances to the next tab stop (TabStopWidth characters), "|<letter>"
- * draws a special glyph (MapLetterToControlCode) and "|0".."|3" switch the font window (if D_80069F0C is set). Glyphs that
- * are not completely inside the clip rectangle (D_8006A0D8..D_8006A0DE) are not drawn; the result collects the
+ * draws a special glyph (MapLetterToControlCode) and "|0".."|3" switch the font window (if FontWindowSwitchEnabled is set). Glyphs that
+ * are not completely inside the clip rectangle (TextAreaX..TextAreaHeight) are not drawn; the result collects the
  * sides that were hit (1 = left, 2 = top, 4 = right, 8 = bottom). `out` (or NULL) receives the rectangle that the
  * text covers. */
 // 0x8003D8FC
@@ -297,7 +297,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
                 draw = 1;
                 break;
             case '0': case '1': case '2': case '3':
-                if (D_80069F0C != 0) {
+                if (FontWindowSwitchEnabled != 0) {
                     font = c - '0';
                     w = &FontWindows[font];
                 }
@@ -314,14 +314,14 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
             width = glyph[4] - glyph[0];
             height = glyph[9] - glyph[1];
             if (GlyphDrawCallback != 0) {
-                v = (s16)curX < D_8006A0D8;
-                if ((s16)curY < D_8006A0DA) {
+                v = (s16)curX < TextAreaX;
+                if ((s16)curY < TextAreaY) {
                     v |= 2;
                 }
-                if (!((s16)curX + (width & 0xFF) < D_8006A0DC + D_8006A0D8)) {
+                if (!((s16)curX + (width & 0xFF) < TextAreaWidth + TextAreaX)) {
                     v |= 4;
                 }
-                if (!((s16)curY + (height & 0xFF) < D_8006A0DE + D_8006A0DA)) {
+                if (!((s16)curY + (height & 0xFF) < TextAreaHeight + TextAreaY)) {
                     v |= 8;
                 }
                 clip |= v;
@@ -496,7 +496,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
                     tmp[0] = MapLetterToControlCode(font, c & 0xFF);
                     break;
                 case '0': case '1': case '2': case '3':
-                    if (D_80069F0C != 0) {
+                    if (FontWindowSwitchEnabled != 0) {
                         font = c - '0';
                         w = &FontWindows[font];
                     }
@@ -522,14 +522,14 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             width = glyph[4] - glyph[0];
             height = glyph[9] - glyph[1];
             if (GlyphDrawCallback != 0) {
-                v = (s16)curX < D_8006A0D8;
-                if ((s16)curY < D_8006A0DA) {
+                v = (s16)curX < TextAreaX;
+                if ((s16)curY < TextAreaY) {
                     v |= 2;
                 }
-                if (!((s16)curX + (width & 0xFF) < D_8006A0DC + D_8006A0D8)) {
+                if (!((s16)curX + (width & 0xFF) < TextAreaWidth + TextAreaX)) {
                     v |= 4;
                 }
-                if (!((s16)curY + (height & 0xFF) < D_8006A0DE + D_8006A0DA)) {
+                if (!((s16)curY + (height & 0xFF) < TextAreaHeight + TextAreaY)) {
                     v |= 8;
                 }
                 clip |= v;

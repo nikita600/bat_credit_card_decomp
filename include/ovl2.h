@@ -184,8 +184,8 @@ extern u8 MovieDescA[] FAR_DATA;         /* movie descriptors */
 extern u8 MovieDescB[] FAR_DATA;
 extern u8 MovieDescC[] FAR_DATA;
 extern u16 GameMessageGeneration FAR_DATA;
-extern void *GameSlotList FAR_DATA, *ScriptSlotList FAR_DATA, *D_800D2AA4 FAR_DATA;
-extern void *ObjectQueue FAR_DATA, *MapUpdateQueue FAR_DATA, *D_800D2AB4 FAR_DATA, *D_800D2AB8 FAR_DATA;
+extern void *GameSlotList FAR_DATA, *ScriptSlotList FAR_DATA, *PickupSlotList FAR_DATA;
+extern void *ObjectQueue FAR_DATA, *MapUpdateQueue FAR_DATA, *ActorSlotList FAR_DATA, *HitTimerSlotList FAR_DATA;
 extern void *VisibleObjectList FAR_DATA, *StateSlotList FAR_DATA;
 extern u16 D_80069D8A FAR_DATA;
 extern u8 GameFileHandlers[] FAR_DATA;
@@ -245,7 +245,7 @@ extern u32 D_80083FF0 FAR_DATA, D_80083FF4 FAR_DATA;
 extern u32 D_80084000 FAR_DATA, D_80084004 FAR_DATA, D_80084008 FAR_DATA, D_8008400C FAR_DATA;
 extern u32 D_80084010 FAR_DATA, D_80084014 FAR_DATA, D_80084018 FAR_DATA, D_8008401C FAR_DATA;
 extern u32 SavedStackPointer FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
-extern u16 D_800D2A9A FAR_DATA;
+extern u16 ActiveObjectCount FAR_DATA;
 extern u8 D_800D1108 FAR_DATA;
 u32 SetSp(u32 sp);
 void DrawMessageBox(int flag);
@@ -322,7 +322,7 @@ extern EventRecord EventRecords[] FAR_DATA;
 extern EventGroup EventGroups[] FAR_DATA;
 extern EvPos EventPositions[] FAR_DATA;
 extern u8 EventOrder[] FAR_DATA, D_800D1BA0[] FAR_DATA, D_800D1B9F[] FAR_DATA;
-extern u8 D_800D1B96 FAR_DATA, D_800D1B97 FAR_DATA, D_800D1B98 FAR_DATA, D_800D1B99 FAR_DATA, D_800D3DB0 FAR_DATA;
+extern u8 EventKind0Index FAR_DATA, EventOrderCursor FAR_DATA, EventKind2Index FAR_DATA, D_800D1B99 FAR_DATA, FiredEventCount FAR_DATA;
 extern u8 D_800D291B FAR_DATA;
 extern u16 LastLoadedClueLevel FAR_DATA;
 extern AssetEntry D_80061CD8 FAR_DATA;
@@ -387,7 +387,7 @@ extern const char *D_80071EA8 FAR_DATA, *D_80071EAC FAR_DATA, *D_80071EB0 FAR_DA
 extern const char D_8008F624[] FAR_DATA, D_8008F62C[] FAR_DATA, D_8008F634[] FAR_DATA, D_8008F63C[] FAR_DATA;
 extern u16 WalkButtonMask FAR_DATA, D_80082B76 FAR_DATA, D_80082B74 FAR_DATA;
 extern u32 D_80083FF8 FAR_DATA, D_80083FFC FAR_DATA;
-extern u8 EnemyAlertMode FAR_DATA, GraphMarkByte FAR_DATA, GraphCount FAR_DATA, D_800D2122 FAR_DATA;
+extern u8 EnemyAlertMode FAR_DATA, GraphMarkByte FAR_DATA, GraphCount FAR_DATA, EncounterCount FAR_DATA;
 extern void *GraphList[] FAR_DATA;
 extern u32 EncounterTable[] FAR_DATA;
 extern FileSlot *EncounterSlot FAR_DATA;
@@ -495,7 +495,7 @@ typedef struct PauseEnt {
 } PauseEnt;
 extern PauseEnt DebugMenuLines[] FAR_DATA;
 extern s16 MenuLineY FAR_DATA;          /* y of the line being drawn */
-extern s16 DebugMenuCounter FAR_DATA, D_800D1292 FAR_DATA;
+extern s16 DebugMenuCounter FAR_DATA, DebugMenuCursor FAR_DATA;
 extern s16 DebugPage FAR_DATA;
 extern u8 DebugPageEnabled[] FAR_DATA;         /* 0x11 enable flags of the menu pages */
 extern const char *DebugMenuLabels[] FAR_DATA;
@@ -640,7 +640,7 @@ typedef struct ContactRec {
     FileSlot *who;               /* 0x08: the slot that was touched */
 } ContactRec;
 
-/* Object of the slot at the head of D_800D2AB8: live counters of the vehicle spawner (byte 7 for kind 1, byte 6 for the rest). */
+/* Object of the slot at the head of HitTimerSlotList: live counters of the vehicle spawner (byte 7 for kind 1, byte 6 for the rest). */
 typedef struct HitTimerObj {
     u8 pad00[6];
     u8 count6, count7;           /* 0x06 */
@@ -751,7 +751,7 @@ extern s32 CameraPanStepX FAR_DATA, CameraPanStepY FAR_DATA, D_800CFF14 FAR_DATA
 extern s32 D_800CFF24 FAR_DATA, D_800CFF28 FAR_DATA, D_800CFF2C FAR_DATA, D_800CFF30 FAR_DATA, D_800CFF3C FAR_DATA, D_800CFF78 FAR_DATA;
 extern u16 CameraPanOffsets[] FAR_DATA;
 extern s16 D_800CFF7E FAR_DATA;
-extern u8 D_800CFF7C FAR_DATA, D_800D26B3 FAR_DATA;
+extern u8 D_800CFF7C FAR_DATA, PlayerHurtTimer FAR_DATA;
 extern u16 DeathSequenceState FAR_DATA, D_800CFFE4 FAR_DATA, D_800CFFE6 FAR_DATA;
 extern const s16 D_800CFFA4[] FAR_DATA, D_800CFFC8[] FAR_DATA, D_800CFF80[] FAR_DATA, D_800CFFD8[] FAR_DATA, D_800CFF94[] FAR_DATA;
 extern const s16 D_800CFFE0[] FAR_DATA, D_800CFF88[] FAR_DATA, D_800CFFDC[] FAR_DATA;
@@ -884,7 +884,7 @@ extern s16 D_800D07A0[] FAR_DATA;
 extern u8 D_800D0908[] FAR_DATA;
 extern u16 HudGaugeValue FAR_DATA;
 extern u16 HudBoxIds[] FAR_DATA;
-extern s16 D_800D3E30 FAR_DATA;
+extern s16 SharedBossHitPoints FAR_DATA;
 extern s16 D_800D0788[] FAR_DATA;
 /* One entry of a HUD list menu (0x1C bytes). */
 typedef struct HudItem {
@@ -990,7 +990,7 @@ extern u16 LevelStateBits[] FAR_DATA;
 void UpdateLevelState(void);
 void CopyBuffer(void *local, void *buf, int size, u32 mode);
 extern u32 RandomTimeStamp FAR_DATA, D_800D276C FAR_DATA, NostalgiaHighScore FAR_DATA;
-extern u16 D_800D1BA8 FAR_DATA, D_80082B80 FAR_DATA;
+extern u16 RememberedBatcompId FAR_DATA, D_80082B80 FAR_DATA;
 extern s16 WipeBarHeight FAR_DATA, WipeBarPosition FAR_DATA;
 extern u8 D_800D1088[] FAR_DATA, D_800D1078[] FAR_DATA, D_800D10A0[] FAR_DATA, D_800D1090[] FAR_DATA;
 extern const char D_8008DE80[] FAR_DATA, D_8008DE90[] FAR_DATA, D_8008DE94[] FAR_DATA, D_8008DE98[] FAR_DATA, D_8008DE9C[] FAR_DATA, D_8008DEA0[] FAR_DATA,
@@ -1169,7 +1169,7 @@ typedef struct TrailSeg {
     s32 pad1C;
 } TrailSeg;
 extern void *TrailBuffer FAR_DATA;
-extern s16 TrailStart FAR_DATA, D_800D267E FAR_DATA;
+extern s16 TrailStart FAR_DATA, TrailTail FAR_DATA;
 extern u32 TrailColour FAR_DATA;
 extern u8 EnemyBehaviourFunctions[] FAR_DATA;
 extern const u8 D_8008F788[] FAR_DATA;

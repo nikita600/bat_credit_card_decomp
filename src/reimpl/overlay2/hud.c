@@ -668,7 +668,7 @@ void DrawHudCounters(TexRect *pics)
         switch ((s16)i) {
         default:
         case 0:
-            val = D_800D3DB0;
+            val = FiredEventCount;
             pic = 0x58;
             base = 5;
             break;
@@ -826,7 +826,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
 }
 
 // 0x8009D6F8
-/* Draws the four frame pieces of the HUD boxes listed in HudBoxIds (the entry 4 only while D_800D3E30 > 0): one black
+/* Draws the four frame pieces of the HUD boxes listed in HudBoxIds (the entry 4 only while SharedBossHitPoints > 0): one black
  * textured quad per box, sized by the picture record of the box and placed at the box position; stops when the
  * primitive buffer is full. */
 void DrawHudBoxFrames(void)
@@ -845,7 +845,7 @@ void DrawHudBoxFrames(void)
         s16 *sel;
         int idx, rw, rh, dy;
 
-        if (id == 4 && D_800D3E30 <= 0) {
+        if (id == 4 && SharedBossHitPoints <= 0) {
             continue;
         }
         box = &FlashRecords[id];
@@ -967,7 +967,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);
         QueueTexturedQuadAt(&o[0], (s16)rec->x, (s16)rec->y, s4 + row[idx], (const u8 *)rec, rec->flags);
     }
-    if (D_800D3E30 > 0) {
+    if (SharedBossHitPoints > 0) {
         FlashRec *rec = &FlashRecords[4];
 
         row = HudBoxRows + i * 6;
@@ -1027,8 +1027,8 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
 
         a1 = (obj->data->f18 << 8) / (s16)obj->f5C;
         DrawHudBoxFrame(1, (s16)a1, s4, D_800D06F4, D_800D06F4);
-        if (D_800D3E30 > 0) {
-            a1 = (D_800D3E30 << 8) / (s16)obj->f5C;
+        if (SharedBossHitPoints > 0) {
+            a1 = (SharedBossHitPoints << 8) / (s16)obj->f5C;
             DrawHudBoxFrame(4, (s16)a1, s4, D_800D070C, D_800D070C);
         }
     }
@@ -1037,7 +1037,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     } else {
         DrawHudBar(&D_800D0834, s6->f24, s4, 0);
     }
-    DrawHudClockAndBoxes(s4, 0xF9, D_800D3E30 > 0 ? 0x31 : 0x22);
+    DrawHudClockAndBoxes(s4, 0xF9, SharedBossHitPoints > 0 ? 0x31 : 0x22);
     DrawHudBoxFrames();
     DrawSpinningModel();
     DrawHudPictures(s4);

@@ -10,13 +10,13 @@
 #include "core/sfx.h"
 #include "core/spu.h"
 
-extern u16 D_800629A4, D_800629A6, StickDpadBits1;
+extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
 
-extern u16 D_80080870[], D_80080872[];
+extern u16 SoundVolumeSetting[], MasterVolumeSetting[];
 
-extern u16 D_80080870[];         /* master volume in percent-like units, see SetSoundVolume */
+extern u16 SoundVolumeSetting[];         /* master volume in percent-like units, see SetSoundVolume */
 
-extern u16 D_80080872[];         /* channel volume scale, see SetChannelVolumeScale */
+extern u16 MasterVolumeSetting[];         /* channel volume scale, see SetChannelVolumeScale */
 
 extern u32 CurrentMusicState[];         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
 
@@ -28,7 +28,7 @@ extern s32 RenderCameraPosition[];         /* listener position (x, y, z) */
 
 extern s16 SineTable[];         /* sine table */
 
-extern u16 D_800629A4;           /* minimum volume of a positioned sound */
+extern u16 MinChannelVolume;           /* minimum volume of a positioned sound */
 
 void StopMusic(void);
 
@@ -79,7 +79,7 @@ s32 GetPlaneDistance(const s32 *from, const s32 *to, s16 *dir)
     return dist;
 }
 
-/* Volume (distance falloff over 0x2C00 units, at least D_800629A4) and pan (-4096..4096, from the direction
+/* Volume (distance falloff over 0x2C00 units, at least MinChannelVolume) and pan (-4096..4096, from the direction
  * against the camera) of a sound at `pos`. Returns the distance. */
 // 0x80041024
 s32 ComputeSoundVolumePan(const s32 *pos, u16 *volume, s16 *pan)
@@ -99,8 +99,8 @@ s32 ComputeSoundVolumePan(const s32 *pos, u16 *volume, s16 *pan)
     } else {
         *volume = (left << 12) / 0x2C00;
     }
-    if (*volume < D_800629A4) {
-        *volume = D_800629A4;
+    if (*volume < MinChannelVolume) {
+        *volume = MinChannelVolume;
     }
     if (dist < 0x200) {
         *pan = 0;
@@ -120,13 +120,13 @@ s32 ComputeSoundVolumePan(const s32 *pos, u16 *volume, s16 *pan)
 // 0x80041178
 u16 GetReverbOption(void)
 {
-    return D_800629A6;
+    return ReverbOption;
 }
 
 // 0x80041188
 void SetReverbOption(int a)
 {
-    D_800629A6 = a;
+    ReverbOption = a;
 }
 
 /* Does the command ask for reverb? Bit 0 = yes, bit 1 = if the reverb option (GetReverbOption) is on. */
@@ -187,13 +187,13 @@ void PlaySoundCommand(SndCmd *cmd)
     case 2:
     case 3:
         ComputeSoundVolumePan((const s32 *)cmd->pos, &distVolume, &distPan);
-        ctx.vol = (((((u32)distVolume * (s16)vol) >> 12) * D_80080872[0]) >> 12) << 2;
+        ctx.vol = (((((u32)distVolume * (s16)vol) >> 12) * MasterVolumeSetting[0]) >> 12) << 2;
         ctx.pan = cmd->op == 3 ? 0 : distPan << 2;
         break;
     case 4:
     case 5:
         ComputeSoundVolumePan((const s32 *)cmd->pos, &distVolume, &distPan);
-        ctx.vol = (((((u32)distVolume * (s16)vol) >> 12) * D_80080872[0]) >> 12) << 2;
+        ctx.vol = (((((u32)distVolume * (s16)vol) >> 12) * MasterVolumeSetting[0]) >> 12) << 2;
         ctx.pan = cmd->op == 5 ? 0 : distPan << 2;
         break;
     case 10:
@@ -202,7 +202,7 @@ void PlaySoundCommand(SndCmd *cmd)
         ComputeSoundVolumePan((const s32 *)cmd->pos, &distVolume, &distPan);
         break;
     default:
-        ctx.vol = (((u32)(s16)vol * D_80080872[0]) >> 12) << 2;
+        ctx.vol = (((u32)(s16)vol * MasterVolumeSetting[0]) >> 12) << 2;
         ctx.pan = cmd->pan << 2;
         break;
     }
@@ -316,7 +316,7 @@ void UpdateChannels(void)
         case 5:
             ComputeSoundVolumePan((const s32 *)chan->pos, &distVolume, &distPan);
             SetVoiceVolumePan(chan->handle,
-                          (((((u32)distVolume * chan->vol) >> 12) * D_80080872[0]) >> 12) << 2,
+                          (((((u32)distVolume * chan->vol) >> 12) * MasterVolumeSetting[0]) >> 12) << 2,
                           chan->active == 4 ? distPan << 2 : 0);
             /* fall through */
         case 9:

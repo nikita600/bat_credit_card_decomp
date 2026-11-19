@@ -586,7 +586,7 @@ void ClearSavedStartPosition(void)
  * position SavedStartPositionX.. when it is valid (or is forced by D_800D29B4 bit 4), else snaps the player to the middle of its
  * map cell; the fixed spot of cell (0x40, 0x42) gets a special start; then creates the player object with CreateNewVehicle
  * and remembers its position, hands it to the slot list VisibleObjectList and, for levels 0 / 0x10 / 0x11, also creates the
- * object of CreateVehicleSpawner in the list D_800D2AB8. */
+ * object of CreateVehicleSpawner in the list HitTimerSlotList. */
 void PlacePlayerForLevel(u32 level)
 {
     u8 *scene = (u8 *)CurrentScene[0];
@@ -672,7 +672,7 @@ void PlacePlayerForLevel(u32 level)
         v.b05 = 0x13;
         s = CreateVehicleSpawner(&v);
         if (s != 0) {
-            InsertSlotAtFront(D_800D2AB8, s);
+            InsertSlotAtFront(HitTimerSlotList, s);
         }
     }
 }
@@ -4179,7 +4179,7 @@ int VehicleSpawnerState(FileSlot *slot)
 }
 
 // 0x800B2EA8
-/* Reads byte 6 (index 0) or 7 (index 1) of the request block of the slot found for D_800D2AB8 (RewindListCursor); 0 when
+/* Reads byte 6 (index 0) or 7 (index 1) of the request block of the slot found for HitTimerSlotList (RewindListCursor); 0 when
  * there is no slot. An index of 2 or more is a fatal error. */
 u8 GetSpawnerByte(u8 idx)
 {
@@ -4188,7 +4188,7 @@ u8 GetSpawnerByte(u8 idx)
     if (idx >= 2) {
         CORE_FAIL(VehicleSourceName, 0x2479);
     }
-    s = RewindListCursor(D_800D2AB8);
+    s = RewindListCursor(HitTimerSlotList);
     if (s) {
         u8 *req = (u8 *)s->request;
 

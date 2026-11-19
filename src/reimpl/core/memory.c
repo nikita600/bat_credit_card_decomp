@@ -6,7 +6,7 @@
 #include "core/memory.h"
 #include "core/debug.h"
 
-extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
+extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
 
 extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
 
@@ -16,7 +16,7 @@ extern const u32 DefaultHeapParams[];   /* 6 words, see SetDefaultHeapParams */
 
 extern char D_80024D0C[], D_80024D24[], D_80024D3C[], D_80024D58[];
 
-extern u16 D_8006A154;
+extern u16 MemorySerial;
 
 extern MemBlk *HeapCursor;
 
@@ -24,9 +24,9 @@ extern char D_80024C94[], D_80024CB8[], D_80024CD4[], D_80024CE4[], D_80024CF8[]
 
 extern u32 D_80069FEC, D_80069FD8, D_80069FDC, D_80069FE0;
 
-extern u16 D_80069FE4;
+extern u16 MemoryDebugFlags;
 
-extern u16 D_80069FAC;
+extern u16 AssetTraceFlags2;
 
 /* Byte copy, forwards. */
 
@@ -61,9 +61,9 @@ void ClearBytes(u8 *dst, u32 n)
 // 0x8004F1F8
 u16 SetMemoryFlags(int a)
 {
-    u16 old = D_80069FE4;
+    u16 old = MemoryDebugFlags;
 
-    D_80069FE4 = a;
+    MemoryDebugFlags = a;
     return old;
 }
 
@@ -74,7 +74,7 @@ void InitMemoryHeap(u8 *area, int size)
     MemBlk *blk = (MemBlk *)area;
     int i;
 
-    D_8006A154 = 2;
+    MemorySerial = 2;
     for (i = 0; i < size; i++) {
         area[i] = 0xFF;
     }
@@ -126,7 +126,7 @@ void SetMemoryLimits(int a, int b, int c)
 /* Allocates `size` bytes (rounded up to 4) from the heap: first fit starting at the allocation cursor, merging free
  * neighbours on the way and splitting the block when more than 24 bytes remain. The memory is filled with 1.
  * Returns 0 when the size is out of the allowed range (D_80069FD8 .. D_80069FDC, and not D_80069FE0) or when no
- * block is large enough; the debug flags in D_80069FE4 select the messages. */
+ * block is large enough; the debug flags in MemoryDebugFlags select the messages. */
 // 0x8004F318
 void *AllocMemory(u32 size)
 {
@@ -136,7 +136,7 @@ void *AllocMemory(u32 size)
     u8 *data, *p;
 
     if (!(D_80069FD8 < len && len < D_80069FDC) || len == D_80069FE0) {
-        if (D_80069FE4 & 0x10) {
+        if (MemoryDebugFlags & 0x10) {
             printf(D_80024C94, size, len);
         }
         return 0;
@@ -165,13 +165,13 @@ void *AllocMemory(u32 size)
         }
         blk = blk->next;
         if (blk == HeapCursor) {
-            if (D_80069FE4 & 8) {
-                if (D_80069FE4 & 0x10) {
+            if (MemoryDebugFlags & 8) {
+                if (MemoryDebugFlags & 0x10) {
                     printf(D_80024CB8, size);
                 } else {
                     DebugPrintf((u32)D_80024CB8, size);
                 }
-                if (D_80069FE4 & 0x20) {
+                if (MemoryDebugFlags & 0x20) {
                     DumpHeap();
                 }
             }
@@ -190,7 +190,7 @@ void *AllocMemory(u32 size)
         rest->age = 0;
     }
     blk->flags &= ~1u;
-    blk->age = D_8006A154;
+    blk->age = MemorySerial;
     data = (u8 *)blk + 12;
     if (len != 0) {
         for (p = data; p < data + len; p++) {
@@ -251,7 +251,7 @@ void DumpHeap(void)
     MemBlk *blk;
     s16 col;
 
-    if (!(D_80069FE4 & 0x10)) {
+    if (!(MemoryDebugFlags & 0x10)) {
         return;
     }
     printf(D_80024CD4);
@@ -320,7 +320,7 @@ void PrintMemoryStats(void)
 // 0x8004F854
 u16 NextMemorySerial(void)
 {
-    return ++D_8006A154;
+    return ++MemorySerial;
 }
 
 /* Sets the free bit (and clears the age) of every block that has not aged below `limit`; remembers the limit. */
@@ -338,7 +338,7 @@ void FreeAgedBlocks(u32 limit)
         }
         blk = blk->next;
     } while (blk != &HeapSentinel);
-    D_8006A154 = limit;
+    MemorySerial = limit;
 }
 
 // 0x8004F8CC

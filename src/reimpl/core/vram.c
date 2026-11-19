@@ -16,7 +16,7 @@ extern ConCharFn PrintCharHook;
 
 extern ConOutFn D_8006A12C;
 
-extern u32 D_8006A138;
+extern u32 VramBlockCounter;
 
 extern s16 *TextureSlotTable;          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
 
@@ -43,7 +43,7 @@ void ResetVramMap(void)
 {
     s16 r, c;
 
-    D_8006A138 = 0;
+    VramBlockCounter = 0;
     for (r = 0; r < 32; r++) {
         for (c = 0; c < 64; c++) {
             VramCellMap[c][r] = 0;
@@ -232,8 +232,8 @@ void MarkVramCells(Rect *r, u32 value)
 // 0x8004E098
 void ReserveVramRect(Rect *r)
 {
-    MarkVramCells(r, (D_8006A138 | 0x80) & 0xFF);
-    D_8006A138 = (D_8006A138 + 1) & 0x7F;
+    MarkVramCells(r, (VramBlockCounter | 0x80) & 0xFF);
+    VramBlockCounter = (VramBlockCounter + 1) & 0x7F;
 }
 
 /* Frees the cells of an entry in the map (marks them 0). */
@@ -247,13 +247,13 @@ void FreeVramCells(VramEntry *entry)
 // 0x8004E0F4
 u32 NextVramSerial(void)
 {
-    return D_8006A138++;
+    return VramBlockCounter++;
 }
 
 // 0x8004E10C
 void SetVramOption(u32 a)
 {
-    D_8006A138 = a;
+    VramBlockCounter = a;
 }
 
 /* Looks for a place for a picture of w x h pixels in VRAM and reserves it. `mode` selects the colour depth

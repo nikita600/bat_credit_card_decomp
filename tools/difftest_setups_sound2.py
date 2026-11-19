@@ -104,7 +104,7 @@ def volume_pan(ctx):
     rng = ctx.rng
     pos = ctx.scratch(12)
     ctx.args[0], ctx.args[1], ctx.args[2] = pos, ctx.scratch(4), ctx.scratch(4)
-    ctx.w16(ctx.sym['D_800629A4'], rng.choice([0, 0x100, 0x1000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MinChannelVolume'], rng.choice([0, 0x100, 0x1000, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_8006A0AA'], rng.getrandbits(16))
 
     shared = {}
@@ -146,7 +146,7 @@ def play_cmd(ctx):
     ctx.w16(cmd + 0xE, rng.getrandbits(16))
     ctx.w16(cmd + 0x10, rng.getrandbits(16))
     ctx.w16(cmd + 0x12, rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80080872'], rng.choice([0, 0x1000, 0x2000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MasterVolumeSetting'], rng.choice([0, 0x1000, 0x2000, rng.getrandbits(16)]))
     _chans(ctx, 0.5)
     ctx.args[0] = cmd
 

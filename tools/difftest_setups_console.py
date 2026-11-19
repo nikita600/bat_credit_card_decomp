@@ -20,7 +20,7 @@ def con_flush(ctx):
     rng = ctx.rng
     _flags(ctx)
     ctx.w32(ctx.sym['D_8006A12C'], ctx.cb('ConOutFn'))
-    ctx.w16(ctx.sym['D_8006A128'], rng.choice([0, 1, 63, 64, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['ConsoleLastLine'], rng.choice([0, 1, 63, 64, rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([0, 1, 2, 5, 64, 70, 0x7FFF, 0xFFFF, 0x8000, 0x10003, rng.getrandbits(32)])
     # the argument is a 16 bit value: keep the loop short
     if (ctx.args[0] & 0xFFFF) < 0x8000:
@@ -30,7 +30,7 @@ def con_flush(ctx):
 def with_hooks(ctx):
     _flags(ctx)
     _hooks(ctx)
-    ctx.w16(ctx.sym['D_80069F94'], ctx.rng.choice([0, 1, 62, 63, 64, ctx.rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['ConsoleWriteLine'], ctx.rng.choice([0, 1, 62, 63, 64, ctx.rng.getrandbits(16)]))
 
 
 def exception_msg(ctx):
@@ -85,7 +85,7 @@ def vram_rect(ctx):
     ctx.args[0] = _vram_rect(ctx)
     if len(ctx.args) > 1:
         ctx.args[1] = ctx.rng.getrandbits(32)
-    ctx.w32(ctx.sym['D_8006A138'], ctx.rng.choice([0, 1, 0x7F, 0x80, ctx.rng.getrandbits(32)]))
+    ctx.w32(ctx.sym['VramBlockCounter'], ctx.rng.choice([0, 1, 0x7F, 0x80, ctx.rng.getrandbits(32)]))
 
 
 def cells_out(ctx):

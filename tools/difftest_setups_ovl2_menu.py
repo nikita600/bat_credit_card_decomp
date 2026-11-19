@@ -112,7 +112,7 @@ def menu_lines(ctx):
     """DrawDebugMenu(): the four lines, the selection and value changes by the pad, the init call on a changed value."""
     rng = ctx.rng
     _entries(ctx)
-    ctx.w16(ctx.sym['D_800D1292'], rng.randrange(4))
+    ctx.w16(ctx.sym['DebugMenuCursor'], rng.randrange(4))
     ctx.w16(ctx.sym['MenuLineY'], rng.randrange(-8, 0x100))
     _pad_masks(ctx, (0x1E, 0x1F, 0x20, 0x21))
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0xFFFF, 0xFFFF, rng.getrandbits(16), rng.getrandbits(16) & rng.getrandbits(16)]))

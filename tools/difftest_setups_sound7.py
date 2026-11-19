@@ -14,14 +14,14 @@ def cd_common(ctx):
     rng = ctx.rng
     s = ctx.sym
     start = rng.choice([-1, -1, 0, 0x1000, rng.randrange(0, 0x100000)])
-    ctx.w32(s['D_8006A0F4'], start)
-    ctx.w32(s['D_8006A0F8'], rng.choice([-1, start, start + 1, start - 1, start + rng.randrange(0, 0x400), rng.getrandbits(32)]))
+    ctx.w32(s['XaSectorCurrent'], start)
+    ctx.w32(s['XaSectorEnd'], rng.choice([-1, start, start + 1, start - 1, start + rng.randrange(0, 0x400), rng.getrandbits(32)]))
     ea = rng.choice([0, 0x80, 0x100, 0x7F, 0x81, 0xFF80, 0x3C0, rng.getrandbits(16)])
     ec = rng.choice([ea, (ea + 0x80) & 0xFFFF, (ea - 0x80) & 0xFFFF, (ea + 0x40) & 0xFFFF, (ea - 0x40) & 0xFFFF,
                      0, rng.getrandbits(16)])
-    ctx.w16(s['D_8006A0EA'], ea)
-    ctx.w16(s['D_8006A0EC'], ec)
-    ctx.w16(s['D_8006A0E8'], rng.choice([0, 1, 0x100, 0x1000, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(s['XaVolumeTarget'], ea)
+    ctx.w16(s['XaVolumeCurrent'], ec)
+    ctx.w16(s['MusicVolume'], rng.choice([0, 1, 0x100, 0x1000, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(s['PlayingMusicFlags'], rng.choice([0, 0x2000, 0x4000, 0x8000, 0x2001, 0x4005, 0x8001, 0x6000, rng.getrandbits(16)]))
     ctx.w16(s['CdCallbackInstalled'], rng.choice([0, 1]))
     ctx.w32(s['PrevCdReadyCallback'], rng.getrandbits(32))
@@ -106,7 +106,7 @@ def cd_music(ctx):
     s = ctx.sym
     ctx.w8(s['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 1, 9, rng.getrandbits(8)]))
     ctx.w16(s['LevelMusicId'], rng.choice([0xFFFF, 0, 1, 0x2005, 0x4000, rng.getrandbits(16)]))
-    ctx.w16(s['D_80080872'], rng.choice([0, 0x1000, 0x800, rng.getrandbits(16)]))
+    ctx.w16(s['MasterVolumeSetting'], rng.choice([0, 0x1000, 0x800, rng.getrandbits(16)]))
     level = ctx.scratch(0x60)
     ctx.w16(level + 0x28, rng.getrandbits(16))
     ctx.w32(level + 0x4C, rng.choice([0, 0, 1]))
@@ -116,7 +116,7 @@ def cd_music(ctx):
     queue = ctx.scratch(0x20)
     ctx.w32(queue + 0xC, rng.choice([0, 0, 1]))
     ctx.w32(s['MapUpdateQueue'], queue)
-    ctx.w32(s['D_8006A0F4'], rng.choice([-1, -1, 5]))
+    ctx.w32(s['XaSectorCurrent'], rng.choice([-1, -1, 5]))
     if ctx.args:
         ctx.args[0] = rng.choice([0, 0xFF, 1, 50, 100, 0xFFFF, 14, 15, 16, 17, rng.getrandbits(8), rng.getrandbits(32)])
     ctx.rets['GetCurrentMessageId'] = lambda m: m.rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0x10000, m.rng.getrandbits(16)])
@@ -124,7 +124,7 @@ def cd_music(ctx):
     ctx.rets['MapCellTypeToByte'] = lambda m: m.rng.choice([0, 1, 2, 3, 0xFF, m.rng.getrandbits(32)])
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 0x40, 1, 0x3F, 0x41, 0x20, 0x1F, m.rng.getrandbits(32)])
     if ctx.rng.random() < 0.5:
-        ctx.w32(s['D_8006A0F4'], -1)
+        ctx.w32(s['XaSectorCurrent'], -1)
 
 
 def _pad_ports(ctx):

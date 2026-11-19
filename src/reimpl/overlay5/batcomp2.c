@@ -1679,7 +1679,7 @@ int StoreSubPictureSlot(u32 data, const char *name)
 
 /* Entry point 0 of the overlay: allocates the screen state (0x9418 bytes), loads the data of the disc version
  * (AreaVariant) - the viewer overlay table, the picture tables (sub file "%d" of file 2), the models - and sets the
- * screen up: cursor limits, scroll values, texts, then draws the first state. `a0` is the id remembered in D_800D1BA8
+ * screen up: cursor limits, scroll values, texts, then draws the first state. `a0` is the id remembered in RememberedBatcompId
  * when none was set. */
 // 0x80014114
 void InitBatComputer(u32 a0)
@@ -1771,8 +1771,8 @@ void InitBatComputer(u32 a0)
     BC->f4E0 = 0;
     BC->f1C = PadHeldState;
     ResetMessageState();
-    if (D_800D1BA8 == 0xFF) {
-        D_800D1BA8 = a0;
+    if (RememberedBatcompId == 0xFF) {
+        RememberedBatcompId = a0;
     }
     ClearSelectedRecordsB();
     ClearSelectedRecordsA();
@@ -1859,8 +1859,8 @@ void UpdateBatComputer(void)
 // 0x800149DC
 void ApplyPendingSpawnKind(void)
 {
-    ChangeSpawnKindWithFade(D_800D1BA8);
-    D_800D1BA8 = 0xFF;
+    ChangeSpawnKindWithFade(RememberedBatcompId);
+    RememberedBatcompId = 0xFF;
 }
 
 /* Starts the OVERLAY4 minigame table (loaded at 0x8001E000 through its own file entry D_8006232C), keeps its

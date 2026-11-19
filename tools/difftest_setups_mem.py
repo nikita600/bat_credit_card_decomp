@@ -38,7 +38,7 @@ def mem_stats_nostack(ctx):
 def age_scan(ctx):
     _ring(ctx)
     ctx.args[0] = ctx.rng.choice([0, 1, 2, 3, 0x10000, 0x10002, ctx.rng.getrandbits(16), ctx.rng.getrandbits(32)])
-    ctx.w16(ctx.sym['D_8006A154'], ctx.rng.getrandbits(16))
+    ctx.w16(ctx.sym['MemorySerial'], ctx.rng.getrandbits(16))
     ctx.w32(ctx.sym['HeapCursor'], ctx.rng.getrandbits(32))
 
 
@@ -48,7 +48,7 @@ def heap_init(ctx):
     ctx.args[1] = rng.choice([0, 1, 11, 12, 13, 16, 17, 0x20, 0x41, 0x100, 0x1FF, 0x200, 0x7FFFFFFF * 0, rng.randrange(0, 0x300)])
     for sym in ('HeapSentinel', 'HeapCursor'):
         ctx.w32(ctx.sym[sym], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_8006A154'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MemorySerial'], rng.getrandbits(16))
 
 
 def block_sum(ctx):
@@ -312,7 +312,7 @@ def _heap(ctx):
         ctx.w16(a + 4, rng.getrandbits(16))
         ctx.w32(a + 8, addrs[i + 1] if i + 1 < n else head)
     ctx.w32(ctx.sym['HeapCursor'], rng.choice([head] + addrs))
-    ctx.w16(ctx.sym['D_8006A154'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MemorySerial'], rng.getrandbits(16))
     return sizes
 
 
@@ -325,14 +325,14 @@ def mem_alloc(ctx):
     ctx.w32(ctx.sym['D_80069FD8'], lo)
     ctx.w32(ctx.sym['D_80069FDC'], hi)
     ctx.w32(ctx.sym['D_80069FE0'], rng.choice([0, 0x20, 0x40, size & ~3, (size + 3) & ~3, rng.getrandbits(8) & ~3]))
-    ctx.w16(ctx.sym['D_80069FE4'], rng.choice([0, 8, 0x10, 0x18, 0x28, 0x38, 0x20, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MemoryDebugFlags'], rng.choice([0, 8, 0x10, 0x18, 0x28, 0x38, 0x20, rng.getrandbits(16)]))
     ctx.args[0] = size
 
 
 def heap_dump(ctx):
     rng = ctx.rng
     _ring(ctx)
-    ctx.w16(ctx.sym['D_80069FE4'], rng.choice([0, 0x10, 0x10, 0x30, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MemoryDebugFlags'], rng.choice([0, 0x10, 0x10, 0x30, rng.getrandbits(16)]))
 
 
 def load_mdt(ctx):
@@ -361,7 +361,7 @@ def cd_load(ctx):
     ctx.w32(ctx.sym['CdLoadDest'], rng.getrandbits(32))
     for i in range(4):
         w(ctx.sym['CdLoadPos'] + i, rng.getrandbits(8))
-    ctx.w16(ctx.sym['D_80069FAC'], rng.choice([0, 0, 1, 0x80, 0xFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['AssetTraceFlags2'], rng.choice([0, 0, 1, 0x80, 0xFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['AssetDebugFlags'], rng.choice([0, 1, 3, rng.getrandbits(16)]))
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 0x80, 0xFF, 0x100, 0x1FF, m.rng.getrandbits(32)])
     ctx.rets['CdControl'] = lambda m: m.rng.choice([0, 1, 1])

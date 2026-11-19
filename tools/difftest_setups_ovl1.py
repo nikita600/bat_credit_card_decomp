@@ -72,7 +72,7 @@ def _pad(ctx):
     mask = rng.choice([0, 0x8, 0x100, 0xFFFF, rng.getrandbits(16)])
     ctx.w16(ctx.sym['D_80082B8E'], mask)
     ctx.w16(ctx.sym['PadButtons'], rng.choice([0, 0xFFFF, ~mask & 0xFFFF, mask, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OrbitSpritesShown'], rng.getrandbits(16))
     ctx.w16(ctx.sym['D_80069D86'], rng.getrandbits(16))
     ctx.w32(ctx.sym['GameState'], rng.getrandbits(32))
 
@@ -307,7 +307,7 @@ def _dispatch(ctx):
     """UpdateScreenDispatcher(): the front end state dispatcher (CurrentScreen = screen, 0..15)."""
     rng = ctx.rng
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice(list(range(16)) + [16, 17, 0xFFFFFFFF]))
-    ctx.w16(ctx.sym['D_80096578'], rng.choice([0, 0x383, 0x384, 0x385, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['IdleTimer'], rng.choice([0, 0x383, 0x384, 0x385, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['PadHeldState'], rng.choice([0xFFFF, 0xFFFF, 0xFFFF, 0xFEFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['D_80069D80'], rng.choice([2, 3, 6, 7, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 1, 2, 2, 3, 0xFFFF]))
@@ -421,7 +421,7 @@ def _scroll_marker(ctx):
     rng = ctx.rng
     base = rng.choice([0, 0x10, -0x40, 0x100, rng.randrange(-0x400, 0xCE0)])
     ctx.w16(ctx.sym['ScrollMinPosition'], base & 0xFFFF)
-    ctx.w16(ctx.sym['D_80096454'], rng.choice([0, 0x10, 0x20, 0x7FFF, 0x8000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.choice([0, 0x10, 0x20, 0x7FFF, 0x8000, rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([base, base + 1, 0xCE4, 0xCE3, 0x600, -0x100, rng.randrange(-0x2000, 0x2000)]) & 0xFFFFFFFF
     tex = ctx.hscratch(0x200)
     ctx.rets['GetTextureOffset'] = lambda m: tex
@@ -433,7 +433,7 @@ def _entry_step(ctx):
     ctx.args[0] = i
     e = ctx.sym['MenuCursors'] + 0x18 * i
     spacing = rng.choice([0, 4, 0x10, 0x20, 0x7FFF, -8, rng.randrange(-100, 100)])
-    ctx.w16(ctx.sym['D_80096454'], spacing & 0xFFFF)
+    ctx.w16(ctx.sym['OrbitSpriteDepth'], spacing & 0xFFFF)
     ctx.w16(e + 6, rng.choice([0, 5, -5, 10, -10, 0x50, -0x50, rng.getrandbits(16)]))
     ctx.w16(e + 0xA, rng.choice([0, spacing - 1, spacing, spacing + 1, -1, rng.getrandbits(16)]) & 0xFFFF)
     ctx.w16(e + 0x10, rng.choice([0, 1, 0xFF, 0x100, 0x101, 0xF00, 0xF01, 0x1000, 0xFFFF, 0x8000, 0x200, rng.getrandbits(16)]))
@@ -461,7 +461,7 @@ def _carousel_input(ctx):
             pad &= ~m & 0xFFFF
     ctx.w16(ctx.sym['PadButtons'], pad)
     ctx.w32(ctx.sym['CarouselDirection'], rng.choice([0, 1, 2, 3, 3, 3, 4, 5, 6]))
-    ctx.w16(ctx.sym['D_80096578'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['IdleTimer'], rng.getrandbits(16))
     ctx.w16(ctx.sym['CarouselIndex'], rng.randrange(0, 7))
     for i in range(7):
         ctx.w32(ctx.sym['ItemOrder'] + 4 * i, rng.getrandbits(32))
@@ -549,7 +549,7 @@ def _stepper(ctx):
     ctx.args[0] = p
     ctx.args[1] = rng.choice([0, 1, 5, 10, 0xFFFF, rng.getrandbits(16)])
     ctx.args[2] = mx
-    ctx.w16(ctx.sym['D_800974B6'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OptionSliderValue'], rng.getrandbits(16))
 
 
 def _main_menu(ctx):
@@ -575,8 +575,8 @@ def _card_screen(ctx):
     ctx.rets['DevStatusFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
     ctx.rets['DevPortFn'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 0, 0, 1, 2]))
-    ctx.w16(ctx.sym['D_80096ECE'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80096ED2'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['BackdropVisible'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OrbitSpritesHidden'], rng.getrandbits(16))
 
 
 def _card_select(ctx):
@@ -626,7 +626,7 @@ def _options(ctx):
     ctx.w16(ctx.sym['DpadDirection'], rng.getrandbits(16))
     ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(16))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OrbitSpritesShown'], rng.getrandbits(16))
 
 
 def _shade(ctx):
@@ -673,7 +673,7 @@ def _scroll_anim(ctx):
     ctx.w16(ctx.sym['ScrollBarPosition'], pos & 0xFFFF)
     ctx.w8(ctx.sym['SelectedEntry'], rng.getrandbits(8))
     ctx.w8(ctx.sym['D_80096EE5'], rng.getrandbits(8))
-    ctx.w16(ctx.sym['D_80096ED0'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OrbitSpritesShown'], rng.getrandbits(16))
 
 
 def _list_update(ctx):
@@ -684,7 +684,7 @@ def _list_update(ctx):
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.choice([0, 1, 2, 0xFFFF]))
     ctx.w32(ctx.sym['D_800974B8'], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_80096454'], rng.choice([0, 0x10, 0x20, 0x7FFF]))
+    ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.choice([0, 0x10, 0x20, 0x7FFF]))
     for i in range(6):
         e = ctx.sym['MenuCursors'] + 0x18 * i
         for off in (6, 8, 0xA, 0xE, 0x10):
@@ -724,19 +724,19 @@ def _sprite3d(ctx):
 
 
 def _fly_out(ctx):
-    """FlyOutMenuEntry(i): the entry spins until 0xC00, then drifts; D_80096454 (spacing) never in 0 .. 11 (a division by d)."""
+    """FlyOutMenuEntry(i): the entry spins until 0xC00, then drifts; OrbitSpriteDepth (spacing) never in 0 .. 11 (a division by d)."""
     rng = ctx.rng
     _quad_env(ctx)
     ctx.args[0] = rng.randrange(0, 4)
     ctx.w16(ctx.sym['ScreenState'], rng.choice([2, 2, 2, 2, 1, 3]))
-    ctx.w16(ctx.sym['D_80096454'], rng.choice([12, 24, 0x100, 0x7FFF, 0xFFF4, 0x8000, rng.randrange(12, 0x400)]))
+    ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.choice([12, 24, 0x100, 0x7FFF, 0xFFF4, 0x8000, rng.randrange(12, 0x400)]))
     tex = ctx.hscratch(0x200)
     ctx.rets['GetTextureOffset'] = lambda m: tex
     e = ctx.sym['MenuCursors'] + 0x18 * ctx.args[0]
     ctx.w16(e + 0xE, rng.choice([0, 0x600, 0x601, 0x700, 0x701, 0x7FF, 0x800, 0xAFF, 0xB01, 0xBFF, 0xC00, 0xCFF, 0xD00, 0xFFFF, rng.getrandbits(16)]))
     for off in (6, 8, 0xA):
         ctx.w16(e + off, rng.choice([0, 1, 5, 0x40, 0xFFF0, 0x7FFF, rng.getrandbits(16)]))
-    sp = ctx.r32(ctx.sym['D_80096454']) & 0xFFFF
+    sp = ctx.r32(ctx.sym['OrbitSpriteDepth']) & 0xFFFF
     d = (sp - 0x10000 if sp & 0x8000 else sp) // 12
     ctx.w16(e + 0xA, rng.choice([0, 0x10, 0x20, 0x100, 0xFFFF, 2 * d, 2 * d + 1, 2 * d - 1, rng.randrange(0, 0x400)]) & 0xFFFF)
 
@@ -991,24 +991,24 @@ def _draw_object(ctx):
 
 
 def _backdrop(ctx):
-    """DrawFrontEndBackdrop(): flags D_80096ECC / ECE / ED0 / ED2; the quads BackdropPrimA / BackdropPrimB are linked into OT slots 0x3FE / 0x3FF."""
+    """DrawFrontEndBackdrop(): flags BackdropActive / ECE / ED0 / ED2; the quads BackdropPrimA / BackdropPrimB are linked into OT slots 0x3FE / 0x3FF."""
     rng = ctx.rng
     area = ctx.hscratch(0x2000)
     ot = area + 0x100
     for k in range(0x400):
         ctx.w32(ot + 4 * k, rng.choice([0, 0x00FFFFFF, 0x80123456, rng.getrandbits(32)]))
     ctx.w32(ctx.sym['CurrentOrderingTable'], ot)
-    ctx.w16(ctx.sym['D_80096ECC'], rng.choice([0, 1, 1, 1]))
-    ctx.w16(ctx.sym['D_80096ECE'], rng.choice([0, 1, 1, 1]))
-    ctx.w16(ctx.sym['D_80096ED0'], rng.choice([0, 1, 1, 1]))
+    ctx.w16(ctx.sym['BackdropActive'], rng.choice([0, 1, 1, 1]))
+    ctx.w16(ctx.sym['BackdropVisible'], rng.choice([0, 1, 1, 1]))
+    ctx.w16(ctx.sym['OrbitSpritesShown'], rng.choice([0, 1, 1, 1]))
     ed2 = rng.choice([0, 0, 1])
-    ctx.w16(ctx.sym['D_80096ED2'], ed2)
-    if not ed2 and ctx.r32(ctx.sym['D_80096ECE']) & 0xFFFF == 0:
-        ctx.w16(ctx.sym['D_80096ECE'], 1)            # the original reads uninitialised stack positions otherwise
+    ctx.w16(ctx.sym['OrbitSpritesHidden'], ed2)
+    if not ed2 and ctx.r32(ctx.sym['BackdropVisible']) & 0xFFFF == 0:
+        ctx.w16(ctx.sym['BackdropVisible'], 1)            # the original reads uninitialised stack positions otherwise
     for n in ('D_800966B4', 'D_800966B8'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
         ctx.w16(ctx.sym[n] + 2, rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_80096454'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.getrandbits(16))
     tex = ctx.hscratch(0x200)
     ctx.rets['GetTextureOffset'] = lambda m: tex
     for n in ('BackdropPrimA', 'BackdropPrimB'):
@@ -1023,10 +1023,10 @@ def _screen_step(ctx):
     ctx.w16(ctx.sym['D_80069D88'], rng.choice([0, 1, 7]))
     ctx.w32(ctx.sym['WobblePhaseA'], rng.getrandbits(32))
     ctx.w32(ctx.sym['WobblePhaseB'], rng.getrandbits(32))
-    ctx.w16(ctx.sym['D_80096454'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.getrandbits(16))
     ctx.w32(ctx.sym['D_80096418'], rng.getrandbits(32))
     ctx.w16(ctx.sym['OptionsList'], rng.getrandbits(16))
-    for n in ('D_80096ECC', 'D_80096ECE', 'CarouselIndex'):
+    for n in ('BackdropActive', 'BackdropVisible', 'CarouselIndex'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 
@@ -1046,10 +1046,10 @@ def _menu_text(ctx):
         ctx.w16(e + off, rng.getrandbits(16))
     if rng.random() < 0.5:
         ctx.w16(ctx.sym['D_800974B4'], rng.choice([1, 2, 3]))
-        ctx.w16(ctx.sym['D_800974B6'], 1)
+        ctx.w16(ctx.sym['OptionSliderValue'], 1)
     else:
         ctx.w16(ctx.sym['D_800974B4'], rng.choice([0, 1, 3, 0x10, 0xFFFF, rng.getrandbits(16)]))
-        ctx.w16(ctx.sym['D_800974B6'], rng.choice([0, 1, 5, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
+        ctx.w16(ctx.sym['OptionSliderValue'], rng.choice([0, 1, 5, 0x7FFF, 0xFFFF, rng.getrandbits(16)]))
     ctx.w32(ctx.sym['CurrentScreen'], rng.choice([0xA, 3, 9, 3, 9]))
     ctx.w16(ctx.sym['ScreenState'], rng.choice([5, 6, 5, 6, 4, 7, 0, 0xFFFF]))
     ctx.w32(ctx.sym['D_80096EEC'], rng.getrandbits(32))
@@ -1058,7 +1058,7 @@ def _menu_text(ctx):
     ctx.rets['GetModelEntry'] = lambda m: m.rng.choice([0, 0x80100000, 0x80100010])
     for n in ('D_800966E8', 'D_800966E9', 'D_800966EA', 'D_800966EC', 'D_800966ED', 'D_800966EE'):
         ctx.w8(ctx.sym[n], rng.getrandbits(8))
-    ctx.w16(ctx.sym['D_80069F0C'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['FontWindowSwitchEnabled'], rng.getrandbits(16))
 
 
 def _options_draw(ctx):
@@ -1121,7 +1121,7 @@ def _settings(ctx):
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 0xFFFF, rng.getrandbits(16)]))
     ctx.w16(ctx.sym['OptionsList'], rng.choice([6, 7, 7, 8, 1, 2]))
     ctx.w16(ctx.sym['D_800974B4'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_800974B6'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['OptionSliderValue'], rng.getrandbits(16))
     ctx.w16(ctx.sym['OptionsChangedBits'], rng.getrandbits(16))
     for n in ('D_80071E8C', 'D_80071E88', 'D_80071E94', 'D_80096570', 'PendingText'):
         ctx.w32(ctx.sym[n], rng.getrandbits(32))
@@ -1145,7 +1145,7 @@ def _front_init(ctx):
     ctx.w8(ctx.sym['SelectedEntry'], rng.getrandbits(8))
     for n in ('PaletteCacheRows',):
         ctx.w8(ctx.sym[n], rng.getrandbits(8))
-    for n in ('D_80096ED0', 'D_80096ED2', 'OptionsChangedBits', 'D_80096EE8', 'FrontendModelGeneration'):
+    for n in ('OrbitSpritesShown', 'OrbitSpritesHidden', 'OptionsChangedBits', 'D_80096EE8', 'FrontendModelGeneration'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
 
 

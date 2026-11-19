@@ -10,7 +10,7 @@
 #include "core/objreaction.h"
 #include "core/slots.h"
 
-extern u32 GameSlotList[], D_800D2AB4[];
+extern u32 GameSlotList[], ActorSlotList[];
 
 /* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
 int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) __asm__("IsRecordIndexInRange");
@@ -196,7 +196,7 @@ void ResetActorRecordState(void *a)
         for (;;) {
             s16 prev;
 
-            CreateActorFromRecord(D_800D2AB4[0], (MapObj *)obj, i);
+            CreateActorFromRecord(ActorSlotList[0], (MapObj *)obj, i);
             prev = i;
             i = prev - 1;
             if (!(prev > 0)) {
@@ -236,7 +236,7 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     if (old < 0x80) {
         if (actor == NULL) {
-            CreateActorFromRecord(D_800D2AB4[0], host, msg->a);
+            CreateActorFromRecord(ActorSlotList[0], host, msg->a);
             return 3;
         }
         actor->state = 0x1A;
@@ -291,7 +291,7 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
             return 3;
         }
         if (actor == NULL) {
-            CreateActorFromRecord(D_800D2AB4[0], host, msg->a);
+            CreateActorFromRecord(ActorSlotList[0], host, msg->a);
             return 3;
         }
         actor->state = 0x1A;

@@ -59,7 +59,7 @@ void MakeNodeGraphSymmetric(MapObj *world)
 }
 
 // 0x800C61D0
-/* Sets up the world object after loading: builds the symmetric node graph (MakeNodeGraphSymmetric), clears D_800D3E30 / LastNumberedGraph,
+/* Sets up the world object after loading: builds the symmetric node graph (MakeNodeGraphSymmetric), clears SharedBossHitPoints / LastNumberedGraph,
  * runs UpdateLevelState, resets EnemyCounter to -1 and creates the enemies (CreateEnemyFromChunk) from the last record (halfword 0x212 =
  * count) down to the first. */
 void InitWorldAfterLoad(MapObj *world)
@@ -67,7 +67,7 @@ void InitWorldAfterLoad(MapObj *world)
     s32 idx;
 
     MakeNodeGraphSymmetric(world);
-    D_800D3E30 = 0;
+    SharedBossHitPoints = 0;
     LastNumberedGraph = NULL;
     UpdateLevelState();
     idx = world->f212;

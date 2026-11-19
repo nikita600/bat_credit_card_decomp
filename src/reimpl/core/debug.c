@@ -6,7 +6,7 @@
 #include "core/debug.h"
 #include "core/vram.h"
 
-extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
+extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
 
 /* ---- debug console state ---- */
 typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
@@ -23,9 +23,9 @@ typedef void (*PauseHookFn)(void);
 
 extern u8 ConsoleLines[CON_LINES][CON_LINE_SIZE];     /* the text lines */
 
-extern u16 D_80069F94;           /* line being written */
+extern u16 ConsoleWriteLine;           /* line being written */
 
-extern u16 D_8006A128;           /* line written last */
+extern u16 ConsoleLastLine;           /* line written last */
 
 extern u16 D_80069F96;           /* number of console flushes */
 
@@ -65,8 +65,8 @@ void ResetDebugConsole(void)
     for (i = 0; i < CON_LINES; i++) {
         ConsoleLines[i][0] = 0;
     }
-    D_80069F94 = 0;
-    D_8006A128 = 0;
+    ConsoleWriteLine = 0;
+    ConsoleLastLine = 0;
     DebugConsoleFlags = 0;
     PrintCharHook = (ConCharFn)DebugPutChar;
 }
@@ -114,7 +114,7 @@ int InitDebugConsole(void)
 // 0x8004D0F8
 void SendConsoleLinesToHook(u32 count)
 {
-    u16 line = D_8006A128;
+    u16 line = ConsoleLastLine;
     u32 n = count;               /* only the low 16 bits are tested, but all of them are counted down */
 
     D_80069F96++;
@@ -128,13 +128,13 @@ void SendConsoleLinesToHook(u32 count)
 // 0x8004D190
 void SetDebugLineIndex(int a)
 {
-    D_8006A128 = a & 0x3F;
+    ConsoleLastLine = a & 0x3F;
 }
 
 // 0x8004D1A0
 int GetDebugMessageIndex(void)
 {
-    return D_80069F94 & 0x3F;
+    return ConsoleWriteLine & 0x3F;
 }
 
 /* Stores `msg` as the next console line (cut to 59 characters) and advances. Does nothing when the console is
@@ -146,13 +146,13 @@ void AddDebugMessage(u32 msg)
         return;
     }
     if (strlen((const char *)msg) < 0x3D) {
-        strcpy((char *)ConsoleLines[(s16)D_80069F94], (const char *)msg);
+        strcpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)msg);
     } else {
-        strncpy((char *)ConsoleLines[(s16)D_80069F94], (const char *)msg, 0x3B);
-        ConsoleLines[(s16)D_80069F94][0x3B] = 0;
+        strncpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)msg, 0x3B);
+        ConsoleLines[(s16)ConsoleWriteLine][0x3B] = 0;
     }
-    D_8006A128 = D_80069F94;
-    D_80069F94 = (D_80069F94 + 1) & 0x3F;
+    ConsoleLastLine = ConsoleWriteLine;
+    ConsoleWriteLine = (ConsoleWriteLine + 1) & 0x3F;
 }
 
 /* printf-like message into the console: `kind` is the number of values that follow the format (0..2; the
@@ -252,10 +252,10 @@ u32 DebugPutChar(u32 col, u32 ch)
     }
     c = ch & 0xFF;
     if (c != '\n') {
-        ConsoleLines[(s16)D_80069F94][col] = ch;
+        ConsoleLines[(s16)ConsoleWriteLine][col] = ch;
     }
     if (c == 0 || c == '\n') {
-        D_80069F94 = (D_80069F94 + 1) & 0x3F;
+        ConsoleWriteLine = (ConsoleWriteLine + 1) & 0x3F;
         return 0;
     }
     return col + 1;

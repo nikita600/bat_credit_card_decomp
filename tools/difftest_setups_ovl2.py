@@ -223,7 +223,7 @@ def frame(ctx):
         lst = ctx.hscratch(0x20)
         ctx.w32(lst + 0xC, rng.choice([0, 1, 7, rng.getrandbits(16), rng.getrandbits(32)]))
         ctx.w32(ctx.sym['D_800D' + n], lst)
-    ctx.w16(ctx.sym['D_800D2A9A'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['ActiveObjectCount'], rng.getrandbits(16))
 
 
 def main_loop(ctx):

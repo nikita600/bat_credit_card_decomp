@@ -670,7 +670,7 @@ void AllocTrailBuffer(void)
 {
     TrailBuffer = AllocMemory(0x1000);
     TrailStart = 0;
-    D_800D267E = 0;
+    TrailTail = 0;
 }
 
 // 0x800CE91C
@@ -681,7 +681,7 @@ void FreeTrailBuffer(void)
         FreeMemory(TrailBuffer);
     }
     TrailStart = 0;
-    D_800D267E = 0;
+    TrailTail = 0;
 }
 
 // 0x800CE958
@@ -714,7 +714,7 @@ void AddTrailSegment(void *a_, const void *b_)
     if (d < 0x81) {
         return;
     }
-    tail = D_800D267E;
+    tail = TrailTail;
     e = (TrailSeg *)TrailBuffer + tail;
     e->b[0] = b[0];
     e->b[1] = b[1];
@@ -727,7 +727,7 @@ void AddTrailSegment(void *a_, const void *b_)
     if (idx == TrailStart) {
         TrailStart = (idx + 1) & 0x7F;
     }
-    D_800D267E = idx;
+    TrailTail = idx;
 }
 
 // 0x800CEA8C
@@ -759,7 +759,7 @@ void DrawTrail(void)
     PushMatrix();
     SetRotMatrix(DefaultCameraMatrix);
     head = (s16)TrailStart;
-    if (head == (s16)D_800D267E) {
+    if (head == (s16)TrailTail) {
         goto done;
     }
     if (!(PrimitiveBufferCursor + 0xA0 < PrimitiveBufferEnd)) {
@@ -841,7 +841,7 @@ void DrawTrail(void)
         }
     next:
         i = ((s16)i + 1) & 0x7F;
-        if (i == (s16)D_800D267E) {
+        if (i == (s16)TrailTail) {
             break;
         }
         if (!(PrimitiveBufferCursor + 0xA0 < PrimitiveBufferEnd)) {

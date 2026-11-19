@@ -54,7 +54,7 @@ typedef char MessageRecord_size_check[sizeof(MessageRecord) == 0x210 ? 1 : -1];
 extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
 extern s16 D_800D1C56 FAR_DATA, D_800D1C20 FAR_DATA, D_800D1C58 FAR_DATA, D_800D1C22 FAR_DATA;
 extern u32 SavedOrderingTable FAR_DATA;                 /* saved ordering table pointer while the icon strip is drawn */
-extern u16 D_800D1BA8 FAR_DATA;
+extern u16 RememberedBatcompId FAR_DATA;
 extern u16 D_800D1BFA FAR_DATA, D_800D1BFC FAR_DATA;
 extern u32 D_800D3DC8 FAR_DATA, D_800D3DCC FAR_DATA, D_800D3DD0 FAR_DATA;
 extern u32 GameFlags FAR_DATA;

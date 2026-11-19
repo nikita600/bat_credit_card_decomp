@@ -244,7 +244,7 @@ def sound_chan(ctx):
     ctx.w16(c + 0xC, rng.getrandbits(16))
     ctx.w16(c + 0xE, rng.getrandbits(16))
     ctx.w16(c + 0x10, rng.getrandbits(16))
-    ctx.w32(ctx.sym['D_80080870'] + 2, rng.choice([0, 0x1000, 0x2000, rng.getrandbits(16)]) & 0xFFFF)
+    ctx.w32(ctx.sym['SoundVolumeSetting'] + 2, rng.choice([0, 0x1000, 0x2000, rng.getrandbits(16)]) & 0xFFFF)
     ctx.args[0] = c
 
 

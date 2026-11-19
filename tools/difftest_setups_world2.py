@@ -654,7 +654,7 @@ def dead_all(ctx):
     rng = ctx.rng
     _world(ctx)
     ctx.w32(ctx.sym['GameSlotList'], rng.getrandbits(32))
-    ctx.w32(ctx.sym['D_800D2AB4'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['ActorSlotList'], rng.getrandbits(32))
 
 
 def delay_loop(ctx):
@@ -715,7 +715,7 @@ def host_msg(ctx):
         ctx.w32(r, rng.choice([0, actor, actor]))
         ctx.w8(r + 9, rng.getrandbits(8))
         ctx.w8(r + 0x13, rng.choice([0, 1, 0x7F, 0x80, 0x81, 0xFE, 0xFF, rng.getrandbits(8)]))
-    ctx.w32(ctx.sym['D_800D2AB4'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['ActorSlotList'], rng.getrandbits(32))
     ctx.args[0], ctx.args[1] = msg, holder
     ctx.rets['IsRecordIndexInRange'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
 
@@ -727,7 +727,7 @@ def host_all(ctx):
     ctx.w32(obj + 0x228, p1)
     ctx.w32(p1 + 4, rec)
     ctx.w16(rec + 0x5C, rng.choice([0, 1, 2, 3, 5, -1 & 0xFFFF, -3 & 0xFFFF, 0x8000]))
-    ctx.w32(ctx.sym['D_800D2AB4'], rng.getrandbits(32))
+    ctx.w32(ctx.sym['ActorSlotList'], rng.getrandbits(32))
     ctx.args[0] = obj
 
 

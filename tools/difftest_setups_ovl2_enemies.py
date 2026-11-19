@@ -86,7 +86,7 @@ def obj_walk(ctx):
     ctx.w32(lst, slots[0] if slots else 0)
     ctx.w32(lst + 4, slots[-1] if slots else 0)
     ctx.w32(lst + 8, rng.getrandbits(32))
-    ctx.w8(ctx.sym['D_800D2122'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['EncounterCount'], rng.getrandbits(8))
     ctx.rets['IsEnemyDeadOrMissing'] = lambda m: m.rng.choice([0, 0, 0, 1, 0x10000, 0x10001])
     ctx.rets['GetEnemyActivityFlag'] = lambda m: m.rng.choice([0, 1, 1, 1, 0x10000, 0x10001])
     ctx.rets['IsKnownGraph'] = lambda m: m.rng.choice([0, 1, 1, 1, 2, 0x10001, 0x10000])

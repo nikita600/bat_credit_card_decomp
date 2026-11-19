@@ -387,7 +387,7 @@ void TimedRunOverlay5Function(void)
     D_80083FFC = 0;
     UpdateGameVariables(1);
     t = Overlay5FunctionTable;
-    D_800D3DB0 = 0;
+    FiredEventCount = 0;
     t->f08();
     now = GetRCnt(0xF2000001) - D_80083FF8;
     D_80083FFC = D_80083FFC + now;
@@ -725,13 +725,13 @@ void FindNearestEncounterObject(Actor *a)
 }
 
 // 0x800C18D8
-/* Appends v to the table EncounterTable (at most 10 entries, count in D_800D2122). */
+/* Appends v to the table EncounterTable (at most 10 entries, count in EncounterCount). */
 void AppendEncounterEntry(u32 v)
 {
-    u8 n = D_800D2122;
+    u8 n = EncounterCount;
 
     if (n < 10) {
         EncounterTable[n] = v;
-        D_800D2122 = n + 1;
+        EncounterCount = n + 1;
     }
 }

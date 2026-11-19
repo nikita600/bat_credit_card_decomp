@@ -19,7 +19,7 @@ def channel_update(ctx):
         ctx.w16(a + 0xE, rng.getrandbits(16))
         ctx.w16(a + 0x14, rng.choice([0, 1, 2, 3, rng.getrandbits(16)]))
         ctx.w16(a + 0x16, rng.choice([0, 1, 8, 9, rng.getrandbits(16)]))
-    ctx.w16(ctx.sym['D_80080872'], rng.choice([0, 0x1000, rng.getrandbits(16)]))
+    ctx.w16(ctx.sym['MasterVolumeSetting'], rng.choice([0, 0x1000, rng.getrandbits(16)]))
 
     def volpan(m):                                # ComputeSoundVolumePan(pos, &volume, &pan)
         _put(m, m.reg(5), '<H', m.rng.choice([0, 0x1000, m.rng.getrandbits(16)]))

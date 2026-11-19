@@ -113,7 +113,7 @@ int CluesHandler(u32 key, const u8 *sub)
     u32 *tag;
     u8 *data;
 
-    D_800D3DB0 = 0;
+    FiredEventCount = 0;
     for (i = 0; i < 0x20; i++) {
         EventPositions[i].x = 0;
         EventPositions[i].y = 0;
@@ -188,7 +188,7 @@ int CluesHandler(u32 key, const u8 *sub)
 /* Reloads the clue data of the current level (AreaVariant) when it differs from the last loaded one (LastLoadedClueLevel): builds the
  * sub file name with sprintf from the level number, collects the sub types of the fired kind 7 events (unless `keep` is
  * 0xFF), runs CluesHandler(2, name), sets up D_80061CD8, re-fires the kind 7 events that were collected, then reshuffles
- * with ShuffleEventOrder. Always clears D_800D1B97. */
+ * with ShuffleEventOrder. Always clears EventOrderCursor. */
 void ReloadClueData(u32 keepArg)
 {
     struct {
@@ -234,5 +234,5 @@ void ReloadClueData(u32 keepArg)
         }
         ShuffleEventOrder();
     }
-    D_800D1B97 = 0;
+    EventOrderCursor = 0;
 }

@@ -17,7 +17,7 @@ extern u8 PlasmaMap[] FAR_DATA;        /* 256 rows of 257 bytes (a 256 x 256 map
 
 extern s32 CarouselDirection FAR_DATA;
 extern s16 D_800966F0 FAR_DATA;
-extern u16 D_80096ED0 FAR_DATA;
+extern u16 OrbitSpritesShown FAR_DATA;
 extern s32 ItemOrder[] FAR_DATA;
 extern u16 ItemOrderTable[] FAR_DATA;
 extern u16 ItemIconTable[] FAR_DATA;
@@ -49,7 +49,7 @@ extern s32 CardReadResult0 FAR_DATA;
 extern s32 CardReadResult1 FAR_DATA;
 extern u16 D_80096700 FAR_DATA;
 extern s32 CurrentScreen FAR_DATA;
-extern u16 D_80096578 FAR_DATA;
+extern u16 IdleTimer FAR_DATA;
 extern s16 D_8009695C[2] FAR_DATA;
 extern s32 PollFrameCounter FAR_DATA;         /* frame counter of the device polling */
 extern u16 CardPresenceBits FAR_DATA;         /* bit 0 / 1: device in port 0 / 1 */
@@ -96,7 +96,7 @@ extern u16 D_800965C8 FAR_DATA, D_800965CA FAR_DATA, D_800965DC FAR_DATA, D_8009
 extern char *PauseText FAR_DATA;
 
 void UpdateChannels(void);
-extern u16 DpadDirection FAR_DATA, D_80096ECC FAR_DATA, ScreenState FAR_DATA;
+extern u16 DpadDirection FAR_DATA, BackdropActive FAR_DATA, ScreenState FAR_DATA;
 extern s32 MenuCursorState FAR_DATA, D_800974B8 FAR_DATA;
 extern u8 SelectedEntry FAR_DATA;
 extern u16 PadHeldState[];
@@ -122,7 +122,7 @@ typedef struct Ovl1Screen {      /* screen table entry, 0x10 bytes (ScreenTable,
 } Ovl1Screen;
 extern Ovl1Screen ScreenTable[5] FAR_DATA;
 extern u8 LanguageTextBuffer[] FAR_DATA;
-extern s16 D_80096454 FAR_DATA;
+extern s16 OrbitSpriteDepth FAR_DATA;
 extern u16 CurrentMenuEntry FAR_DATA;
 
 /* Hooks the primitive into the ordering table slot `n` of the current table (PsyQ addPrim, no bounds check). */
@@ -187,9 +187,9 @@ void ShutdownSoundSystem(void);
 
 extern u32 D_80096940 FAR_DATA;
 extern u32 SelectionColours[] FAR_DATA;
-extern u16 D_800974B6 FAR_DATA;
+extern u16 OptionSliderValue FAR_DATA;
 
-extern u16 D_80096ECE FAR_DATA, D_80096ED2 FAR_DATA;
+extern u16 BackdropVisible FAR_DATA, OrbitSpritesHidden FAR_DATA;
 
 extern u8 OverlayLoadArea[];
 extern u16 CardPresentFlag0 FAR_DATA, CardPresentFlag1 FAR_DATA;
@@ -197,7 +197,7 @@ extern u16 CardPresentFlag0 FAR_DATA, CardPresentFlag1 FAR_DATA;
 extern u8 D_80096EE5 FAR_DATA;
 extern u16 OptionsChangedBits;
 extern u16 D_80082B8C FAR_DATA;
-extern u16 D_80096ED0 FAR_DATA;
+extern u16 OrbitSpritesShown FAR_DATA;
 
 /* PsyQ TILE (flat rectangle, 0x10 bytes) and DR_MODE (draw mode change, 0xC bytes). */
 typedef struct Ovl1Tile {
@@ -296,7 +296,7 @@ extern s16 D_800974B4 FAR_DATA;
 extern u8 LetterWidths[] FAR_DATA;        /* width of each letter model */
 extern u8 D_800966DC[] FAR_DATA, D_800966E0[] FAR_DATA, D_800966E4[] FAR_DATA;
 extern u8 D_800966E8 FAR_DATA, D_800966E9 FAR_DATA, D_800966EA FAR_DATA, D_800966EC FAR_DATA, D_800966ED FAR_DATA, D_800966EE FAR_DATA;
-extern u16 D_80069F0C;
+extern u16 FontWindowSwitchEnabled;
 void ApplyMatrixSV(void *m, void *in, void *out);
 typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
     s32 pos[3];                  /* 0x00 */

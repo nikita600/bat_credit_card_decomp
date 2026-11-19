@@ -43,10 +43,10 @@ def _recs(ctx):
     for i in range(0x100):
         ctx.w16(tb + 4 * i, rng.getrandbits(16))
         ctx.w16(tb + 4 * i + 2, rng.getrandbits(16))
-    for sym, n in (('EventOrder', 8), ('D_800D1B96', 5), ('GlobalByteTable', 0x100)):
+    for sym, n in (('EventOrder', 8), ('EventKind0Index', 5), ('GlobalByteTable', 0x100)):
         for k in range(n):
             ctx.w8(ctx.sym[sym] + k, rng.choice([0, 1, 2, 3, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D3DB0'], rng.getrandbits(8))
+    ctx.w8(ctx.sym['FiredEventCount'], rng.getrandbits(8))
     ctx.w8(ctx.sym['D_800D291B'], rng.choice([0, 1, 5, 0xFF]))
     for k in range(4):
         ctx.w8(ctx.sym['D_800D1BA0'] + k, rng.choice([0, 1, 1]))
@@ -267,9 +267,9 @@ def save_buf(ctx):
     _recs(ctx)
     buf = ctx.hscratch(0xE20)
     ctx.args[0] = buf
-    ctx.w8(ctx.sym['D_800D1B98'], ctx.rng.getrandbits(8))
+    ctx.w8(ctx.sym['EventKind2Index'], ctx.rng.getrandbits(8))
     ctx.w8(ctx.sym['D_800D1B99'], ctx.rng.getrandbits(8))
-    ctx.w8(ctx.sym['D_800D1B97'], ctx.rng.getrandbits(8))
+    ctx.w8(ctx.sym['EventOrderCursor'], ctx.rng.getrandbits(8))
 
 
 def load_buf(ctx):
@@ -287,11 +287,11 @@ def none(ctx):
 
 
 def order_walk(ctx):
-    """FireKind1EventForSlot / FireNextKind2Event / FireNextKind0Event: the counters in D_800D1B96..B99."""
+    """FireKind1EventForSlot / FireNextKind2Event / FireNextKind0Event: the counters in EventKind0Index..B99."""
     _recs(ctx)
     rng = ctx.rng
     for k in range(4):
-        ctx.w8(ctx.sym['D_800D1B96'] + k, rng.choice([0, 1, 2, 3, 0x3E, 0x3F, 0x40, 0xFF, rng.getrandbits(8)]))
+        ctx.w8(ctx.sym['EventKind0Index'] + k, rng.choice([0, 1, 2, 3, 0x3E, 0x3F, 0x40, 0xFF, rng.getrandbits(8)]))
 
 
 SETUPS = {

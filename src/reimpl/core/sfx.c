@@ -12,7 +12,7 @@
 #include "core/spu.h"
 #include "core/debug.h"
 
-extern u16 D_800629A4, D_800629A6, StickDpadBits1;
+extern u16 MinChannelVolume, ReverbOption, StickDpadBits1;
 
 /* Bookkeeping of one SPU voice (12 bytes). */
 typedef struct VoiceSlot {
@@ -71,9 +71,9 @@ int LoadSoundConfig(void)
 // 0x8003FBE4
 u16 ExchangeSoundOption(int a)
 {
-    u16 old = D_800629A4;
+    u16 old = MinChannelVolume;
 
-    D_800629A4 = a;
+    MinChannelVolume = a;
     return old;
 }
 

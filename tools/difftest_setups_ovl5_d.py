@@ -320,7 +320,7 @@ def init_ovl(ctx):
     """InitBatComputer(a0): the entry point that loads everything."""
     rng = ctx.rng
     _zstack(ctx)
-    ctx.w16(ctx.sym['D_800D1BA8'], rng.choice([0xFF, 0xFF, 0, 5]))
+    ctx.w16(ctx.sym['RememberedBatcompId'], rng.choice([0xFF, 0xFF, 0, 5]))
     ctx.w8(ctx.sym['AreaVariant'], rng.choice([0, 1, 2]))
     state = ctx.hscratch(0x9430)
     for off in range(0, 0x9430, 4):
@@ -496,7 +496,7 @@ SETUPS = {
     'InitBatComputer': init_ovl,
     'ExitBatComputer': exit_ovl,
     'UpdateBatComputer': frame,
-    'ApplyPendingSpawnKind': lambda ctx: ctx.w16(ctx.sym['D_800D1BA8'], ctx.rng.getrandbits(16)),
+    'ApplyPendingSpawnKind': lambda ctx: ctx.w16(ctx.sym['RememberedBatcompId'], ctx.rng.getrandbits(16)),
     'StartMinigame': ovl4_call,
     'CallMinigameUpdate': ovl4_call,
     'CallMinigameExit': ovl4_call,

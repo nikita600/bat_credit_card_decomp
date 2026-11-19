@@ -159,14 +159,14 @@ void ShutdownScene(void)
     ClearScreenFxCallback();
     ClearSlotList(MapUpdateQueue);
     ClearSlotList(GameSlotList);
-    ClearSlotList(D_800D2AB4);
-    ClearSlotList(D_800D2AA4);
+    ClearSlotList(ActorSlotList);
+    ClearSlotList(PickupSlotList);
     ClearSlotList(ObjectQueue);
     ClearSlotList(ScriptSlotList);
     ClearSlotList(EffectSlotList[0]);
     ClearSlotList(StateSlotList);
     ClearSlotList(VisibleObjectList);
-    ClearSlotList(D_800D2AB8);
+    ClearSlotList(HitTimerSlotList);
     FreeAllPooledSlots();
     FreeEnemyTable();
     MergeFreeBlocks();
@@ -354,15 +354,15 @@ void SetupGame(void)
     ResetMessageUsage();
     StateSlotList = AllocSlotList();
     GameSlotList = AllocSlotList();
-    D_800D2AB4 = AllocSlotList();
-    D_800D2AA4 = AllocSlotList();
+    ActorSlotList = AllocSlotList();
+    PickupSlotList = AllocSlotList();
     MapUpdateQueue = AllocSlotList();
     GameSlotQueue[0] = (u32)AllocSlotList();
     ObjectQueue = AllocSlotList();
     ScriptSlotList = AllocSlotList();
     EffectSlotList[0] = AllocSlotList();
     VisibleObjectList = AllocSlotList();
-    D_800D2AB8 = AllocSlotList();
+    HitTimerSlotList = AllocSlotList();
     SetupTextureSet(7, 0x1F4, D_800D10A8);
     GamePlayHandler((u32)AssetTable, D_8008DF88, D_8008DF90);
     SetupTextureSet(6, 0x64, D_800D10C8);
@@ -419,15 +419,15 @@ void ShutdownLevel(void)
     UnloadAsset(AssetTable);
     FreeSlotList(StateSlotList);
     FreeSlotList(GameSlotList);
-    FreeSlotList(D_800D2AB4);
-    FreeSlotList(D_800D2AA4);
+    FreeSlotList(ActorSlotList);
+    FreeSlotList(PickupSlotList);
     FreeSlotList(MapUpdateQueue);
     FreeSlotList((void *)GameSlotQueue[0]);
     FreeSlotList(ObjectQueue);
     FreeSlotList(ScriptSlotList);
     FreeSlotList(EffectSlotList[0]);
     FreeSlotList(VisibleObjectList);
-    FreeSlotList(D_800D2AB8);
+    FreeSlotList(HitTimerSlotList);
     FreeAllPooledSlots();
     FreeModelLists();
 }
@@ -479,9 +479,9 @@ void HandlePause(void)
 
 // 0x800A557C
 /* One game frame with a per-section profiler: runs the slot lists of the game (GameSlotQueue, ScriptSlotList, ObjectQueue, the
- * three lists of D_800D2A9A, VisibleObjectList / D_800D2AB8, EffectSlotList) and the update helpers, each on the scratchpad stack
+ * three lists of ActiveObjectCount, VisibleObjectList / HitTimerSlotList, EffectSlotList) and the update helpers, each on the scratchpad stack
  * (SetSp 0x1F8003F8, the old sp is kept in SavedStackPointer) and timed with root counter 2 into the counter pairs
- * RootCounterSamples ... D_8008401C. D_800D2A9A receives the number of objects of the three lists, D_800D1108 is a frame
+ * RootCounterSamples ... D_8008401C. ActiveObjectCount receives the number of objects of the three lists, D_800D1108 is a frame
  * counter 0..5. The last section only runs for scenes 0, 0x10 and 0x11 (DrawTrail). */
 void RunGameFrame(void)
 {
@@ -515,18 +515,18 @@ void RunGameFrame(void)
     SetSp(SavedStackPointer);
     PROF_STOP(D_80084018, D_8008401C);
     SavedStackPointer = SetSp(SCRATCH_SP);
-    D_800D2A9A = SumVisibleObjectBufferSizes();
+    ActiveObjectCount = SumVisibleObjectBufferSizes();
     RunSlotList((u32)GameSlotList);
-    D_800D2A9A += ((SlotList *)GameSlotList)->count;
-    RunSlotList((u32)D_800D2AB4);
-    D_800D2A9A += ((SlotList *)D_800D2AB4)->count;
-    RunSlotList((u32)D_800D2AA4);
-    D_800D2A9A += ((SlotList *)D_800D2AA4)->count;
+    ActiveObjectCount += ((SlotList *)GameSlotList)->count;
+    RunSlotList((u32)ActorSlotList);
+    ActiveObjectCount += ((SlotList *)ActorSlotList)->count;
+    RunSlotList((u32)PickupSlotList);
+    ActiveObjectCount += ((SlotList *)PickupSlotList)->count;
     SetSp(SavedStackPointer);
     PROF_START(D_80084010, D_80084014);
     SavedStackPointer = SetSp(SCRATCH_SP);
     RunSlotList((u32)VisibleObjectList);
-    RunSlotList((u32)D_800D2AB8);
+    RunSlotList((u32)HitTimerSlotList);
     SetSp(SavedStackPointer);
     PROF_STOP(D_80084010, D_80084014);
     D_800D1108++;
@@ -895,44 +895,44 @@ void DrawDebugMenu(void)
 
     for (i = 0; i < 4; i++) {
         MenuLineY = i * 8 + 0x18;
-        if (i == D_800D1292) {
+        if (i == DebugMenuCursor) {
             DrawText(0xFF, 8, MenuLineY, D_8008E350);
         }
         e = &DebugMenuLines[i];
         e->draw(*e->obj, e->cur);
     }
     if (!(PadButtons[0] & PadMaskPrevious)) {
-        D_800D1292--;
-        if (D_800D1292 < 0) {
-            D_800D1292 = 3;
+        DebugMenuCursor--;
+        if (DebugMenuCursor < 0) {
+            DebugMenuCursor = 3;
         }
     }
     if (!(PadButtons[0] & PadMaskNext)) {
-        D_800D1292++;
-        if (D_800D1292 >= 4) {
-            D_800D1292 = 0;
+        DebugMenuCursor++;
+        if (DebugMenuCursor >= 4) {
+            DebugMenuCursor = 0;
         }
     }
     if (!(PadButtons[0] & PadMaskUp)) {
-        e = &DebugMenuLines[D_800D1292];
+        e = &DebugMenuLines[DebugMenuCursor];
         e->cur++;
         if (e->max < e->cur) {
             e->cur = e->min;
         }
     }
     if (!(PadButtons[0] & PadMaskDown)) {
-        e = &DebugMenuLines[D_800D1292];
+        e = &DebugMenuLines[DebugMenuCursor];
         e->cur--;
         if (e->cur < e->min) {
             e->cur = e->max;
         }
     }
-    e = &DebugMenuLines[D_800D1292];
+    e = &DebugMenuLines[DebugMenuCursor];
     if (e->cur != e->prev) {
         s32 r = e->init();
 
-        DebugMenuLines[D_800D1292].cur = r;
-        DebugMenuLines[D_800D1292].prev = r;
+        DebugMenuLines[DebugMenuCursor].cur = r;
+        DebugMenuLines[DebugMenuCursor].prev = r;
     }
 }
 

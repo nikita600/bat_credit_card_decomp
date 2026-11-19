@@ -170,7 +170,7 @@ def ovl5_timed(ctx):
     """TimedRunOverlay5Function(): two GetRCnt reads around overlay-5 function 2."""
     _cbs(ctx)
     ctx.rets['GetRCnt'] = lambda m: m.rng.choice([0, 5, 0xFFFFFFFF, m.rng.getrandbits(32)])
-    ctx.w32(ctx.sym['D_800D3DB0'], ctx.rng.getrandbits(8))
+    ctx.w32(ctx.sym['FiredEventCount'], ctx.rng.getrandbits(8))
 
 
 def cmd_code(ctx):
@@ -351,7 +351,7 @@ def actor_setup(ctx):
 def table_add(ctx):
     """AppendEncounterEntry(v): the table EncounterTable takes at most 10 entries."""
     rng = ctx.rng
-    ctx.w8(ctx.sym['D_800D2122'], rng.choice([0, 1, 5, 9, 10, 11, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['EncounterCount'], rng.choice([0, 1, 5, 9, 10, 11, 0xFF, rng.getrandbits(8)]))
     ctx.args[0] = rng.getrandbits(32)
 
 

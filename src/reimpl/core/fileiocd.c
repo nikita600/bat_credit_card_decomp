@@ -8,17 +8,17 @@
 #include "core/memory.h"
 #include "core/unpack.h"
 
-extern u16 D_8006A128, D_80069F94, AssetDebugFlags, D_80069FAC, D_80069FE4, D_8006A154;
+extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
 
 extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
 
-extern u16 D_8006A154;
+extern u16 MemorySerial;
 
 extern char D_80024D74[], D_8006A000[];
 
 extern u32 D_80069FEC, D_80069FD8, D_80069FDC, D_80069FE0;
 
-extern u16 D_80069FE4;
+extern u16 MemoryDebugFlags;
 
 extern AssetEntry *D_80069FF0;
 
@@ -28,7 +28,7 @@ extern u8 CdRetryCounter;            /* retry counter of the CD loader (gp) */
 
 extern u8 CdSyncResult[];          /* result byte of CdSync / CdReadSync */
 
-extern u16 D_80069FAC;
+extern u16 AssetTraceFlags2;
 
 #define CD_RETRY_LIMIT 8
 
@@ -85,14 +85,14 @@ int SearchAssetOnCd(AssetEntry *entry)
 /* CD loader state machine, one step per call: 0 = start seeking to CdLoadPos, 1 = wait for the seek, 2 = start
  * reading, 3 = wait for the read, 4 = idle/finished. Returns 1 while the loader is busy and 0 once the transfer is
  * done (or the loader was idle). Failing steps are retried; too many retries restart the CD library. Does nothing
- * (returns 1) while the checksum byte of GetRandomNumber does not exceed D_80069FAC. */
+ * (returns 1) while the checksum byte of GetRandomNumber does not exceed AssetTraceFlags2. */
 // 0x8004FD58
 u16 LoadAssetFromCd(void)
 {
     int busy = 1;
     int status;
 
-    if (!(D_80069FAC < (GetRandomNumber() & 0xFF))) {
+    if (!(AssetTraceFlags2 < (GetRandomNumber() & 0xFF))) {
         return 1;
     }
     switch (CdLoadState) {

@@ -11,12 +11,12 @@
 #include "overlay2/vehicle.h"
 
 // 0x800B2F4C
-/* Counts down the "hit" timer of an object's slot: finds the object's slot in the list D_800D2AB8, and by the kind
+/* Counts down the "hit" timer of an object's slot: finds the object's slot in the list HitTimerSlotList, and by the kind
  * (GetObjectVisibility) decrements byte 7 of its block for kind 1; otherwise byte 6, and for the kinds 6 and 8 also the global
  * counters D_800D2900 / D_800D28FF (each stops at 0). */
 void DecrementObjectHitTimer(void *p)
 {
-    Fsm *s = RewindListCursor(D_800D2AB8);
+    Fsm *s = RewindListCursor(HitTimerSlotList);
     HitTimerObj *o;
     u8 k;
     u8 *cnt;
@@ -51,7 +51,7 @@ void DecrementObjectHitTimer(void *p)
 /* Counts up the timer of an object's slot (the counterpart of DecrementObjectHitTimer): byte 7 of the block for kind 1, else byte 6. */
 void IncrementObjectHitTimer(void *p)
 {
-    Fsm *s = RewindListCursor(D_800D2AB8);
+    Fsm *s = RewindListCursor(HitTimerSlotList);
     HitTimerObj *o;
 
     if (s != NULL) {

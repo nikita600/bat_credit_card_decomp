@@ -14,7 +14,7 @@
 
 // 0x800C6800
 /* Initialises the enemy object `o` from its record (+0x34) when it is created (probably): clears its flag word and counters, sets
- * the flags 0x1 / 0x100, and by the game mode CurrentLevelNumber (0x12: the global D_800D3E30 gets the record halfword 0x18 minus a share
+ * the flags 0x1 / 0x100, and by the game mode CurrentLevelNumber (0x12: the global SharedBossHitPoints gets the record halfword 0x18 minus a share
  * of it by D_800D2923 and the flag 0x2000000), by the record type halfword 0x14 (0x2D: flag 0x4000000; 0x35: halfword 0x84 = 0xFD
  * and flag 0x1000000, else 0x84 = -1; 0x29: flag 0x800000) and by the record flag 0x40 of halfword 0x16 (flag 0x40000 and halfword
  * 0xB2 = 0x800, else the position y of `p` gets 0x800 and GetMessageVerticalOffset is asked). Also sets the record angles (0x400 / 0x2800)
@@ -43,11 +43,11 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     o->f58 = o->f58 | 0x100;
     rec = o->data;
     if (CurrentLevelNumber[0] == 0x12) {
-        D_800D3E30 = rec->f18;
+        SharedBossHitPoints = rec->f18;
         t = D_800D2923 * rec->f18;
-        D_800D3E30 = rec->f18 - t / 4;
-        if ((s16)D_800D3E30 > (s32)(rec->f18 << 1)) {
-            D_800D3E30 = 0;
+        SharedBossHitPoints = rec->f18 - t / 4;
+        if ((s16)SharedBossHitPoints > (s32)(rec->f18 << 1)) {
+            SharedBossHitPoints = 0;
         }
         o->f58 = o->f58 | 0x2000000;
     }
@@ -122,7 +122,7 @@ u32 IsOtherObjectFlagged(FileSlot *self)
 
 // 0x800C6B58
 /* State routine of an enemy that was hit (probably): pops two values from the state stack (the damage `s4` and the follow-up state
- * `s6`), accounts the damage into the record halfword 0x18 (a boss with 0x3E8 hit points is immune; with D_800D3E30 for the
+ * `s6`), accounts the damage into the record halfword 0x18 (a boss with 0x3E8 hit points is immune; with SharedBossHitPoints for the
  * two flag case 0x12000000, which also resets the wave records through InitRingEntries; otherwise the record points drop, 0 points
  * kill the enemy (state 0x1B, byte 0x56 = 2), a hit at less than half of the health (halfword 0x5C) or by kind 1 gives state 0x26 /
  * 0x27 (0x27 shoves the angle by +-0xC8 in states 6 / 7) and animation GetKindRecordHalfword(0x1C / 0x1B), the flag 0x100000 plays back
@@ -167,12 +167,12 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     if (v != 0x3E8) {
         flags = o->f58;
         if ((flags & 0x12000000) == 0x12000000) {
-            vv = (s16)D_800D3E30;
+            vv = (s16)SharedBossHitPoints;
             if ((s32)(s4 & 0xFFFF) < vv) {
-                D_800D3E30 = vv - s4;
+                SharedBossHitPoints = vv - s4;
             } else {
                 o->f58 = flags & 0xFDFFFFFF;
-                D_800D3E30 = 0;
+                SharedBossHitPoints = 0;
                 InitRingEntries(ENEMY_LEVEL_REC(rec->f1A));
             }
         } else if ((s4 & 0xFFFF) < (v & 0xFFFF)) {

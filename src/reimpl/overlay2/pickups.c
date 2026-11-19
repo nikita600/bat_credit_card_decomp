@@ -860,7 +860,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
 
 // 0x800B7C9C
 /* Spawns all pickups of a map piece: refreshes the level state (UpdateLevelState), then creates the object of every entry of
- * the piece's pickup table, from the last to the first (CreatePickupObject with the list D_800D2AA4). */
+ * the piece's pickup table, from the last to the first (CreatePickupObject with the list PickupSlotList). */
 void SpawnPiecePickups(u8 *piece)
 {
     s16 i;
@@ -874,7 +874,7 @@ void SpawnPiecePickups(u8 *piece)
     for (;;) {
         s16 cur = i;
 
-        CreatePickupObject(D_800D2AA4, piece, (u16)cur);
+        CreatePickupObject(PickupSlotList, piece, (u16)cur);
         if (!(cur > 0)) {
             break;
         }
@@ -906,7 +906,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
 
             e->kind = 0;
             e->active = 0x80;
-            slot = CreatePickupObject(D_800D2AA4, piece, (u16)i);
+            slot = CreatePickupObject(PickupSlotList, piece, (u16)i);
             if (slot != NULL) {
                 FxObj *o = (FxObj *)slot->obj;
 
@@ -959,7 +959,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
         slot->state = 0x1A;
         return 3;
     }
-    CreatePickupObject(D_800D2AA4, piece, cmd->a);
+    CreatePickupObject(PickupSlotList, piece, cmd->a);
     return 3;
 }
 
@@ -1017,7 +1017,7 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
             if (slot != 0) {
                 slot->state = 0x1A;
             } else {
-                CreatePickupObject(D_800D2AA4, piece, cmd->a);
+                CreatePickupObject(PickupSlotList, piece, cmd->a);
             }
         }
     } else if (old >= 0x80 && slot != 0) {
