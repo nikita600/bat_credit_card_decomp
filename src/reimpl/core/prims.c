@@ -2,6 +2,7 @@
 /* MAIN 0x8002A160-0x8002BC98: hypothetical source file core/prims.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "gte.h"
 #include "core/prims.h"
 #include "core/mapquery.h"
 #include "core/maths.h"
@@ -21,9 +22,6 @@ extern s16 SpriteCorners[];                                 /* four SVECTORs (8 
 
 
 
-
-/* PsyQ gte_SetRotMatrix(m): loads the rotation matrix (five words at m) into the GTE control registers 0..4. */
-#define GTE_SET_ROT(m)      __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tctc2 $12, $0\n\tctc2 $13, $1\n\t"                          "lw $12, 8(%0)\n\tlw $13, 12(%0)\n\tlw $14, 16(%0)\n\tctc2 $12, $2\n\tctc2 $13, $3\n\tctc2 $14, $4"                          : : "r"(m) : "$12", "$13", "$14", "memory")
 
 extern u8 ViewMatrix[];                                  /* the matrix the sprite's rotation is multiplied into */
 

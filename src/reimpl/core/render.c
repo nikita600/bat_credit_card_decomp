@@ -2,6 +2,7 @@
 /* MAIN 0x80020000-0x80022500: hypothetical source file core/render.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "gte.h"
 #include "render_sub.h"
 #include "core/render.h"
 #include "core/unpack.h"
@@ -64,23 +65,6 @@ extern u8 GlobalByteTable[];
 
 extern u32 SubdividedPrimCount;                 /* debug counter: subdivided primitives */
 
-
-/* GTE access (the PsyQ gte_* macros). The asm statements are volatile so the GTE state follows program order. */
-#define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
-
-#define GTE_MTC2(n, v)   __asm__ volatile("mtc2 %0, $" #n : : "r"(v))
-
-#define GTE_MFC2(n)      ({ u32 v_; __asm__ volatile("mfc2 %0, $" #n : "=r"(v_)); v_; })
-
-#define GTE_RTPS()       __asm__ volatile(".word 0x4A180001")
-
-#define GTE_NCLIP()      __asm__ volatile(".word 0x4B400006")
-
-#define GTE_RTPT()       __asm__ volatile(".word 0x4A280030")
-
-#define GTE_DPCS()       __asm__ volatile(".word 0x4A780010")
-
-#define GTE_DPCT()       __asm__ volatile(".word 0x4AF8002A")
 
 /* Hooks the primitive into the ordering table entry `ot` (PsyQ addPrim). */
 #define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)

@@ -2,6 +2,7 @@
 /* MAIN 0x80026DAC-0x80028B88: hypothetical source file mocap/mocap.c (guess; extent and name are ours) */
 
 #include "game.h"
+#include "gte.h"
 #include "reimpl_common.h"
 #include "mocap/mocap.h"
 #include "core/RayCone.h"
@@ -56,21 +57,8 @@ void AddGlobalPositionDelta(MocapObj *a);
 
 extern Matrix BlendedPose[32];          /* the blended pose: 32 matrices */
 
-/* GTE access, as in text_a1.c (volatile asm keeps the GTE state in program order). */
-#define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
-
-#define GTE_SWC2(n, p)   __asm__ volatile("swc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
-
-#define GTE_MTC2(n, v)   __asm__ volatile("mtc2 %0, $" #n : : "r"(v))
-
-#define GTE_MFC2(n)      ({ u32 v_; __asm__ volatile("mfc2 %0, $" #n : "=r"(v_)); v_; })
-
-#define GTE_GPF()        __asm__ volatile("nop\n\tnop\n\t.word 0x4B98003D")   /* gpf sf=1 */
-
-#define GTE_GPL()        __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")   /* gpl sf=1 */
-
 /* Three halfwords at byte offset `off` of out = a * (1 - w) + b * w (gpf, then gpl on top of it). */
-#define BLEND_HALVES(row)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, (u16)a->m[row][0]); GTE_MTC2(10, (u16)a->m[row][1]);         GTE_MTC2(11, (u16)a->m[row][2]);         GTE_GPF();         GTE_MTC2(8, weight);         GTE_MTC2(9, (u16)b->m[row][0]); GTE_MTC2(10, (u16)b->m[row][1]);         GTE_MTC2(11, (u16)b->m[row][2]);         GTE_GPL();         out->m[row][0] = GTE_MFC2(9); out->m[row][1] = GTE_MFC2(10);         out->m[row][2] = GTE_MFC2(11);     } while (0)
+#define BLEND_HALVES(row)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, (u16)a->m[row][0]); GTE_MTC2(10, (u16)a->m[row][1]);         GTE_MTC2(11, (u16)a->m[row][2]);         GTE_GPF_PAD();         GTE_MTC2(8, weight);         GTE_MTC2(9, (u16)b->m[row][0]); GTE_MTC2(10, (u16)b->m[row][1]);         GTE_MTC2(11, (u16)b->m[row][2]);         GTE_GPL();         out->m[row][0] = GTE_MFC2(9); out->m[row][1] = GTE_MFC2(10);         out->m[row][2] = GTE_MFC2(11);     } while (0)
 
 #define MUL(a, b) ((s32)((u32)(a) * (u32)(b)))
 
@@ -817,7 +805,7 @@ void BlendMatrices(Matrix *a, Matrix *b, Matrix *out, int weight)
     GTE_LWC2(9, &a->t[0]);
     GTE_LWC2(10, &a->t[1]);
     GTE_LWC2(11, &a->t[2]);
-    GTE_GPF();
+    GTE_GPF_PAD();
     GTE_MTC2(8, weight);
     GTE_LWC2(9, &b->t[0]);
     GTE_LWC2(10, &b->t[1]);

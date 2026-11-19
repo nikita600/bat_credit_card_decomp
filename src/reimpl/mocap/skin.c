@@ -2,22 +2,9 @@
 /* MAIN 0x80022500-0x800226E8: hypothetical source file mocap/skin.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "gte.h"
 #include "render_sub.h"
 #include "mocap/skin.h"
-
-#define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
-
-#define GTE_MTC2(n, v)   __asm__ volatile("mtc2 %0, $" #n : : "r"(v))
-
-#define GTE_MFC2(n)      ({ u32 v_; __asm__ volatile("mfc2 %0, $" #n : "=r"(v_)); v_; })
-
-#define GTE_CTC2(n, v)   __asm__ volatile("ctc2 %0, $" #n : : "r"(v))
-
-#define GTE_MVMVA()      __asm__ volatile(".word 0x4A480012")   /* mvmva sf=1, rotation matrix, V0, translation */
-
-#define GTE_GPF()        __asm__ volatile(".word 0x4B98003D")   /* gpf sf=1 */
-
-#define GTE_GPL()        __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")   /* gpl sf=1, after the two nops the GTE wants */
 
 /* The skin data of a mocap model (the "WEI" chunk, MocapObj.skin): per bone a run header, then the blended vertices. */
 typedef struct SkinBone {

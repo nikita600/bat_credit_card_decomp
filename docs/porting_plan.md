@@ -171,6 +171,9 @@ C files (Gfx 31, Gte 34, Snd 20, Sys 23, Cd 20, Libc 10, Mdec 7, Card 2); 9 func
 different headers (must be unified before the switch to platform.h); inline asm in 11 files, the global register
 variables only in text_a1.c, scratchpad address 0x1F8003F8 in 3 files and 0x1F800000 in render_sub.h.
 
+Step 1b done (2026-11-19): all SDK / libc prototypes live in `include/platform.h` only (181 duplicates removed from the headers and C files, the file is hand-edited now, `platform_inventory.py --header` writes nothing); it is included at the end of `game.h`.
+Step 2 done (2026-11-19): every GTE access goes through the macros of `include/gte.h` (`GTE_LWC2/SWC2/MTC2/MFC2/CTC2`, `GTE_SET_ROT`, `GTE_RTPS/RTPT/NCLIP/DPCS/DPCT/MVMVA/GPF/GPF_PAD/GPL`); the four files render.c, prims.c, mocap.c, skin.c no longer define their own. PS1 branch = the old inline asm (all 7 modules byte-identical), `PLATFORM_PC` branch = prototypes of a software GTE `Gte_*` (platform/pc/gte.c, not written). Still PS1-only in game code: the render state in global register variables (`R_cmd` .. `R_prim`, render.c), the scratchpad addresses 0x1F800000 (render_sub.h `SUB_GRID`) and 0x1F8003F8 (`SetSp`, 3 files), `break` traps in game.h / slots.c.
+
 Steps 1-3 are safe for the matching build (the PS1 backend gives the same bytes; difftest confirms).
 
 ## Rules that keep it safe
