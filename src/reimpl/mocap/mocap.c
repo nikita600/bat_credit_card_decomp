@@ -109,10 +109,10 @@ void SetupMapView(s16 sel)
     MiddleCellRow = row;
     MapBaseIndex = col + (row << 7);
     MapSelectorObject = &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF];
-    SavedStackPointer = SetSp(0x1F8003F8);
+    PLAT_STACK_ENTER();
     ClearSeenTiles();
     DrawVisibleCells();
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
 }
 
 /* Reads the table of (angle, scale) pairs at AngleScaleTable: remembers the table, the last angle and its size, derives the

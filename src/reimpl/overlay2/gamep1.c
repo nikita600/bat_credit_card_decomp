@@ -52,7 +52,6 @@
 
 #define PROF_STOP(s) do { u32 old_ = RootCounterSamples[s].last; u32 sum_ = RootCounterSamples[s].total; u32 d_ = GetRCnt(RCNT2) - old_; RootCounterSamples[s].last = d_; RootCounterSamples[s].total = sum_ + d_; } while (0)
 
-#define SCRATCH_SP 0x1F8003F8
 
 // 0x800A4404
 /* Plays the movie `movie` full screen over the current draw buffer: gets a VRAM area of 320 x 256 (fatal error when none),
@@ -477,19 +476,19 @@ void RunGameFrame(void)
     Actor *p;
 
     PROF_START(PROF_UPDATE);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     UpdateGameVariables(CurrentLevelNumber[0] != 0x20);
     RunSlotList((u32)GameSlotQueue[0]);
     DrawMessageBox(0);
     p = GetCameraBlock();
     CopyCameraToRender(p);
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_STOP(PROF_UPDATE);
     EmptyDebugFunc5();
     PROF_START(PROF_SCRIPTS);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     RunSlotList((u32)ScriptSlotList);
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_STOP(PROF_SCRIPTS);
     PROF_START(PROF_MAP_VIEW);
     if (p != NULL && p->cell != -1 && (((u32 *)OverlayLoadArea)[p->cell] & 0xF) != 0xF) {
@@ -498,12 +497,12 @@ void RunGameFrame(void)
     PROF_STOP(PROF_MAP_VIEW);
     PROF_START(PROF_WORLD);
     PROF_START(PROF_OBJECTS);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     RunSlotList((u32)ObjectQueue);
     ArrangeObjectsByNode();
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_STOP(PROF_OBJECTS);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     ActiveObjectCount = SumVisibleObjectBufferSizes();
     RunSlotList((u32)GameSlotList);
     ActiveObjectCount += ((SlotList *)GameSlotList)->count;
@@ -511,37 +510,37 @@ void RunGameFrame(void)
     ActiveObjectCount += ((SlotList *)ActorSlotList)->count;
     RunSlotList((u32)PickupSlotList);
     ActiveObjectCount += ((SlotList *)PickupSlotList)->count;
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_START(PROF_VISIBLE);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     RunSlotList((u32)VisibleObjectList);
     RunSlotList((u32)HitTimerSlotList);
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_STOP(PROF_VISIBLE);
     ProfileFrameIndex++;
     if (ProfileFrameIndex >= 6) {
         ProfileFrameIndex = 0;
     }
     PROF_START(PROF_LIGHTS);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     UpdateMapLights();
     UpdateGlobalLights();
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_STOP(PROF_LIGHTS);
     PROF_STOP(PROF_WORLD);
     PROF_START(PROF_EFFECTS_DRAW);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     DrawEffects();
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     PROF_STOP(PROF_EFFECTS_DRAW);
-    SavedStackPointer = SetSp(SCRATCH_SP);
+    PLAT_STACK_ENTER();
     RunSlotList((u32)EffectSlotList[0]);
     DrawMapEffects();
-    SetSp(SavedStackPointer);
+    PLAT_STACK_LEAVE();
     if (CurrentLevelNumber[0] == 0 || (u8)(CurrentLevelNumber[0] - 0x10) < 2) {
-        SavedStackPointer = SetSp(SCRATCH_SP);
+        PLAT_STACK_ENTER();
         DrawTrail();
-        SetSp(SavedStackPointer);
+        PLAT_STACK_LEAVE();
         StartRandomXaAmbience();
     }
 }

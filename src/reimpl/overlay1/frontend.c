@@ -1925,9 +1925,9 @@ void UpdateMenuListScreens(int unused, int count, int flag)
             break;
         }
         CurrentMenuEntryText = i;
-        SavedStackPointer = SetSp(0x1F8003F8);
+        PLAT_STACK_ENTER();
         DrawMenuEntryText();
-        SetSp(SavedStackPointer);
+        PLAT_STACK_LEAVE();
     }
     if ((u16)done != 0) {
         switch (ScreenState) {

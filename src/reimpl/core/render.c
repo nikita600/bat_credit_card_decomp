@@ -29,21 +29,21 @@ typedef struct RenderCtx {
     u32 mask;          /* 0x48: render flag mask, the high half selects which flags apply */
 } RenderCtx;
 
-register u16 *R_cmd asm("$16");        /* s0 */
+PLAT_GLOBAL_REG(u16 *, R_cmd, "$16");        /* s0 */
 
-register RenderCtx *R_ctx asm("$17");  /* s1 */
+PLAT_GLOBAL_REG(RenderCtx *, R_ctx, "$17");  /* s1 */
 
-register u32 *R_tbl asm("$18");        /* s2 */
+PLAT_GLOBAL_REG(u32 *, R_tbl, "$18");        /* s2 */
 
-register u16 *R_vz asm("$19");         /* s3 */
+PLAT_GLOBAL_REG(u16 *, R_vz, "$19");         /* s3 */
 
-register u32 R_op asm("$20");          /* s4 */
+PLAT_GLOBAL_REG(u32, R_op, "$20");          /* s4 */
 
-register s32 *R_vtx asm("$21");        /* s5 */
+PLAT_GLOBAL_REG(s32 *, R_vtx, "$21");        /* s5 */
 
-register u32 *R_ot asm("$22");         /* s6 */
+PLAT_GLOBAL_REG(u32 *, R_ot, "$22");         /* s6 */
 
-register u8 *R_prim asm("$23");        /* s7 */
+PLAT_GLOBAL_REG(u8 *, R_prim, "$23");        /* s7 */
 
 typedef void (*RenderFn)(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags);
 

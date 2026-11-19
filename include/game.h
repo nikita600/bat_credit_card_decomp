@@ -179,7 +179,7 @@ extern u8 CdLoadPos[4];
         DebugPrintf(DebugFileLineFormat, (u32)(file), (line)); \
         printf((fmt1), DebugAssertTitle); \
         printf((fmt2), DebugFileLineFormat, (file), (line)); \
-        __asm__ volatile("break 1, 7"); \
+        PLAT_TRAP(); \
         DebugPause(); \
     } while (0)
 
@@ -190,7 +190,7 @@ extern u8 CdLoadPos[4];
         DebugPrintf(DebugFileLineFormat, (u32)(file), (line)); \
         printf((fmt1), DebugAssertTitle, (msg)); \
         printf((fmt2), DebugFileLineFormat, (file), (line)); \
-        __asm__ volatile("break 1, 7"); \
+        PLAT_TRAP(); \
         DebugPause(); \
     } while (0)
 

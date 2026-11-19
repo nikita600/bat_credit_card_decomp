@@ -320,11 +320,7 @@ int RunSlotState(FileSlot *slot)
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
         DebugPrintf((u32)IllegalTaskFunctionFormat, (u32)slot->callback);
         DebugPrintf((u32)StateTypeFormat, slot->state, slot->flags);
-        {
-            register int zero __asm__("v0") = 0;   /* the trap leaves the last call's result in v0 */
-
-            __asm__ volatile("break 1, 7" : : "r"(zero));
-        }
+        PLAT_TRAP_V0_ZERO();   /* the trap leaves the last call's result (0) in v0 */
         return 0;
     }
     result = (s16)slot->callback(slot);

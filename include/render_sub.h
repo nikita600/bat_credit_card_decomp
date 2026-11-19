@@ -15,7 +15,7 @@ typedef struct GridVtx {
     u32 pad;
 } GridVtx;
 
-#define SUB_GRID            ((GridVtx *)0x1F800000)
+#define SUB_GRID            ((GridVtx *)PLAT_SCRATCH)
 #define SUB_XY(g)           (*(u32 *)&(g)->x)
 #define SUB_MID_UV(d, a, b)    do {         (d)->x = ((a)->x + (b)->x) >> 1; (d)->y = ((a)->y + (b)->y) >> 1;         (d)->u = ((a)->u + (b)->u) >> 1; (d)->v = ((a)->v + (b)->v) >> 1;     } while (0)
 #define SUB_MID_UVRGB(d, a, b) do {         SUB_MID_UV(d, a, b);         (d)->rgb = ((u32)((s32)((a)->rgb + (b)->rgb) >> 1)) & 0xFEFEFE;     } while (0)
