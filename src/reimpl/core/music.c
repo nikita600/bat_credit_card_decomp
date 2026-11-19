@@ -180,7 +180,7 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
         ReleaseSongNotes(chan, (u8)idx);
         return;
     }
-    cfg = &D_8006A104[chan];
+    cfg = &ChannelConfigs[chan];
     pan = (SongBasePan - 0x40) + cfg->pan;
     if (pan >= 0x80) {
         pan = 0x7F;
@@ -338,10 +338,10 @@ int ExecuteChannelEvent(SongTrack *t)
     case 0xB0:
         ctrl = *t->cursor++;
         val = *t->cursor++;
-        ApplyChannelController(&D_8006A104[chan], ctrl, val);
+        ApplyChannelController(&ChannelConfigs[chan], ctrl, val);
         break;
     case 0xC0:
-        D_8006A104[chan].sound = *t->cursor++;
+        ChannelConfigs[chan].sound = *t->cursor++;
         break;
     case 0xD0:
         t->cursor++;
@@ -429,7 +429,7 @@ int AdvanceSong(Song *s)
     int i, a0, a1;
 
     SongTempo = 0;
-    D_8006A104 = s->chans;
+    ChannelConfigs = s->chans;
     SongMasterVolume = s->volume;
     SoundNumberOffset = s->soundBase;
     PitchBendPercent = s->bend;

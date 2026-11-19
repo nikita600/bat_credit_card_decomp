@@ -165,3 +165,5 @@ BackdropVisible = 0x80096ECE;
 OrbitSpritesShown = 0x80096ED0;
 OrbitSpritesHidden = 0x80096ED2;
 OptionSliderValue = 0x800974B6;
+OrbitAnglesA = 0x800966B4;
+OrbitAnglesB = 0x800966B8;

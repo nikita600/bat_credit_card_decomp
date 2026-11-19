@@ -216,7 +216,7 @@ def frame(ctx):
     ctx.w32(0x80010000 + 4 * idx, rng.choice([0xF, 0x1F, 0xFFFFFFFF, 0, 7, rng.getrandbits(32)]))
     ctx.rets['GetCameraBlock'] = lambda m: 0 if m.rng.random() < 0.2 else actor
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 0x20, 0x0F, 1, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D1108'], rng.choice([0, 4, 5, 6, 0xFF, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['ProfileFrameIndex'], rng.choice([0, 4, 5, 6, 0xFF, rng.getrandbits(8)]))
     for n in ('2AA0', '2AA8', '2AAC', '2ABC', '2AB8', '2AC4'):        # lists that are only handed on: distinct values
         ctx.w32(ctx.sym['D_800D' + n], 0x80100000 + rng.getrandbits(16) * 8)
     for n in ('2A9C', '2AA4', '2AB4'):

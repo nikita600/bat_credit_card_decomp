@@ -229,9 +229,9 @@ void UpdateGameVariables(u32 tick)
     u8 *p;
     u16 h;
 
-    D_800D276C = RandomTimeStamp;
+    RandomTimeStampPrev = RandomTimeStamp;
     now = VSync(-1);
-    d = now - D_800D276C;
+    d = now - RandomTimeStampPrev;
     RandomTimeStamp = now;
     if (d >= 6) {
         d = 5;
@@ -393,7 +393,7 @@ void ShuffleLevelTable(u32 lo, u32 hi)
 
 // 0x800A33D4
 /* Resets the whole game progress for a new game: clears Var(0..0xFF) and the flag words, seeds the random time stamps
- * RandomTimeStamp / D_800D276C with VSync(-1), sets the current level to 0xFF with EffectModeBits = 0x41, clears the game clock and
+ * RandomTimeStamp / RandomTimeStampPrev with VSync(-1), sets the current level to 0xFF with EffectModeBits = 0x41, clears the game clock and
  * the state flags, clears the three per level tables (halfword LevelStateBits, byte LevelVisitCounts, 5 bytes LevelProgressBytes per level, 33
  * levels), shuffles three groups of the level table (0..6, 8..13, 15..22) and starts at level 2 with the first level record
  * and a random countdown D_800D28F6 = 40 + rand % 20 (D_800D28F7 = 20). */
@@ -411,7 +411,7 @@ void ResetGameProgress(void)
     }
     t = VSync(-1);
     RandomTimeStamp = t;
-    D_800D276C = t;
+    RandomTimeStampPrev = t;
     EffectModeBits[0] = 0x41;
     CurrentLevelNumber[0] = 0xFF;
     ClockTicks = 0;

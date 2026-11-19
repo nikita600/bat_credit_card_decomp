@@ -322,9 +322,9 @@ def mem_alloc(ctx):
     size = rng.choice([0, 1, 2, 3, 4, 5, 8, 0x10, 0x11, 0x20, 0x30, 0x40, 0x7F, 0x100, 0x1000, rng.randrange(0, 0x120), 0xFFFFFFFF, 0xFFFFFFFD])
     lo = rng.choice([0, 0, 1, 3, 4, 0x10])
     hi = rng.choice([0x1000, 0x1000, 0x100000, 0x40, 0xFFFFFFFF])
-    ctx.w32(ctx.sym['D_80069FD8'], lo)
-    ctx.w32(ctx.sym['D_80069FDC'], hi)
-    ctx.w32(ctx.sym['D_80069FE0'], rng.choice([0, 0x20, 0x40, size & ~3, (size + 3) & ~3, rng.getrandbits(8) & ~3]))
+    ctx.w32(ctx.sym['MemoryMinSize'], lo)
+    ctx.w32(ctx.sym['MemoryMaxSize'], hi)
+    ctx.w32(ctx.sym['MemoryExcludedSize'], rng.choice([0, 0x20, 0x40, size & ~3, (size + 3) & ~3, rng.getrandbits(8) & ~3]))
     ctx.w16(ctx.sym['MemoryDebugFlags'], rng.choice([0, 8, 0x10, 0x18, 0x28, 0x38, 0x20, rng.getrandbits(16)]))
     ctx.args[0] = size
 

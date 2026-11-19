@@ -312,7 +312,7 @@ def note_on(ctx):
     chans = ctx.scratch(8 * 16)
     for i in range(16 * 8):
         ctx.w8(chans + i, rng.getrandbits(8))
-    ctx.w32(sy['D_8006A104'], chans)
+    ctx.w32(sy['ChannelConfigs'], chans)
     ctx.w8(sy['SongBasePan'], rng.choice([0x40, 0, 0xFF, rng.getrandbits(8)]))
     ctx.w16(sy['PitchBendPercent'], rng.choice([0, 1, 0xFFFF, 50, rng.getrandbits(16)]))
     ctx.w16(sy['SoundNumberOffset'], rng.getrandbits(16))

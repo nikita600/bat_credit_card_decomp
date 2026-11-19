@@ -33,7 +33,7 @@ extern u32 DebugConsoleFlags;           /* bit 0 = console on, bit 1 = hook outp
 
 extern ConCharFn PrintCharHook;
 
-extern ConOutFn D_8006A12C;
+extern ConOutFn ConsoleOutputHook;
 
 extern HaltHookFn D_8006A130;
 
@@ -61,7 +61,7 @@ void ResetDebugConsole(void)
 
     D_8006A130 = 0;
     D_8006A134 = 0;
-    D_8006A12C = 0;
+    ConsoleOutputHook = 0;
     for (i = 0; i < CON_LINES; i++) {
         ConsoleLines[i][0] = 0;
     }
@@ -80,7 +80,7 @@ void SetDebugOutputFunc(u32 fn)
 // 0x8004D040
 void SetDebugFlagWord(u32 a)
 {
-    D_8006A12C = (ConOutFn)a;
+    ConsoleOutputHook = (ConOutFn)a;
 }
 
 // 0x8004D04C
@@ -119,7 +119,7 @@ void SendConsoleLinesToHook(u32 count)
 
     D_80069F96++;
     while ((s16)n > 0) {
-        D_8006A12C(8, (u16)(n - 1), ConsoleLines[(s16)line]);
+        ConsoleOutputHook(8, (u16)(n - 1), ConsoleLines[(s16)line]);
         line = (line - 1) & 0x3F;
         n--;
     }
@@ -209,7 +209,7 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
 void SendHookCommand(u32 arg)
 {
     if (DebugConsoleFlags & 2) {
-        D_8006A12C(8, 0x18, (void *)arg);
+        ConsoleOutputHook(8, 0x18, (void *)arg);
     }
 }
 

@@ -298,42 +298,42 @@ u32 ParticleRingFlash4(Particle *p)
 }
 
 // 0x800B916C
-/* Sets the particle colour D_800D1B84..86 from the three bytes at rgb. */
+/* Sets the particle colour ParticleColourR..86 from the three bytes at rgb. */
 void SetParticleColour(const u8 *rgb)
 {
-    D_800D1B84 = rgb[0];
-    D_800D1B85 = rgb[1];
-    D_800D1B86 = rgb[2];
+    ParticleColourR = rgb[0];
+    ParticleColourG = rgb[1];
+    ParticleColourB = rgb[2];
 }
 
 // 0x800B9198
-/* Copies the colour D_800D1B88..8A to the particle colour D_800D1B84..86 (the last store is in the following fragment
+/* Copies the colour ParticleBaseColourR..8A to the particle colour ParticleColourR..86 (the last store is in the following fragment
  * SetColourBlue of the original, which is a mis-split label). */
 void CopyParticleColour(void)
 {
-    D_800D1B84 = D_800D1B88;
-    D_800D1B85 = D_800D1B89;
-    D_800D1B86 = D_800D1B8A;
+    ParticleColourR = ParticleBaseColourR;
+    ParticleColourG = ParticleBaseColourG;
+    ParticleColourB = ParticleBaseColourB;
 }
 
 // 0x800B91C0
 /* Tail of CopyParticleColour (store of the blue byte); the symbol name is a wrong Ghidra label. */
 void SetColourBlue(u8 b)
 {
-    D_800D1B86 = b;
+    ParticleColourB = b;
 }
 
 // 0x800B91D0
-/* Particle update, sparkle: the first frame sets colour (the colour D_800D1B84..86 for flag 0x40, else 0x80, 0xA0, 0xFF), size
+/* Particle update, sparkle: the first frame sets colour (the colour ParticleColourR..86 for flag 0x40, else 0x80, 0xA0, 0xFF), size
  * 0x80, a random angle and life 0xA; every frame turns the angle (by rand with flag 0x40, else 0xC8) and drifts with half the
  * camera movement. Returns 1. */
 u32 ParticleSparkle(Particle *p)
 {
     if (!(p->flags & 4)) {
         if (p->flags & 0x40) {
-            p->r = D_800D1B84;
-            p->g = D_800D1B85;
-            p->b = D_800D1B86;
+            p->r = ParticleColourR;
+            p->g = ParticleColourG;
+            p->b = ParticleColourB;
             p->f10 = 0x80;
             p->f12 = 0x80;
             p->b29 = 0x44;

@@ -770,7 +770,7 @@ void SelectHudMessageColours(u16 id)
     switch (id) {
     case 1: HudMessageColours = D_800D0704; break;
     case 2: HudMessageColours = D_800D0708; break;
-    case 3: HudMessageColours = D_800D070C; break;
+    case 3: HudMessageColours = HudDefaultColours; break;
     case 4: HudMessageColours = D_800D0710; break;
     }
 }
@@ -793,7 +793,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
         HudMessageColours = D_800D0708;
         set = 2;
     } else if (a->b5E) {
-        HudMessageColours = D_800D070C;
+        HudMessageColours = HudDefaultColours;
         set = 3;
     }
     if (set != 0) {
@@ -1029,7 +1029,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         DrawHudBoxFrame(1, (s16)a1, s4, D_800D06F4, D_800D06F4);
         if (SharedBossHitPoints > 0) {
             a1 = (SharedBossHitPoints << 8) / (s16)obj->f5C;
-            DrawHudBoxFrame(4, (s16)a1, s4, D_800D070C, D_800D070C);
+            DrawHudBoxFrame(4, (s16)a1, s4, HudDefaultColours, HudDefaultColours);
         }
     }
     if (a->f8C > 0) {

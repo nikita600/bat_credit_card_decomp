@@ -7,12 +7,12 @@ from difftest_setups_sound2 import _sfx_on
 
 
 def _chans8(ctx):
-    """Channel setups of the current song (D_8006A104) and the id of the song (CurrentSongOwner)."""
+    """Channel setups of the current song (ChannelConfigs) and the id of the song (CurrentSongOwner)."""
     rng = ctx.rng
     chans = ctx.scratch(8 * 16)
     for i in range(16 * 8):
         ctx.w8(chans + i, rng.getrandbits(8))
-    ctx.w32(ctx.sym['D_8006A104'], chans)
+    ctx.w32(ctx.sym['ChannelConfigs'], chans)
     ctx.w32(ctx.sym['CurrentSongOwner'], rng.randrange(4))
     return chans
 

@@ -36,7 +36,7 @@ extern u16 StickDpadBits;
 
 extern u8 SavedSelection;
 
-extern u16 D_80024880[];                 /* rows of 16 indices into DefaultButtonMasks */
+extern u16 ButtonLayoutTable[];                 /* rows of 16 indices into DefaultButtonMasks */
 
 // 0x800433B0
 u32 GetPadLayoutEntry(int a)
@@ -560,7 +560,7 @@ void EnableStickAsDpad(void)
     StickDpadBits1 = 1;
 }
 
-/* Selects button layout `a` for port 0 (rows of D_80024880). */
+/* Selects button layout `a` for port 0 (rows of ButtonLayoutTable). */
 // 0x80044484
 void SelectPadLayout(u16 a)
 {
@@ -568,6 +568,6 @@ void SelectPadLayout(u16 a)
 
     SavedSelection = a;
     for (k = 0; k < 16; k++) {
-        PadPorts[0].maskA[k] = DefaultButtonMasks[D_80024880[a * 16 + k]];
+        PadPorts[0].maskA[k] = DefaultButtonMasks[ButtonLayoutTable[a * 16 + k]];
     }
 }

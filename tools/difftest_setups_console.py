@@ -10,7 +10,7 @@ def _flags(ctx):
 
 def _hooks(ctx):
     rng = ctx.rng
-    ctx.w32(ctx.sym['D_8006A12C'], rng.choice([0, ctx.cb('ConOutFn'), ctx.cb('ConOutFn')]))
+    ctx.w32(ctx.sym['ConsoleOutputHook'], rng.choice([0, ctx.cb('ConOutFn'), ctx.cb('ConOutFn')]))
     ctx.w32(ctx.sym['D_8006A130'], rng.choice([0, ctx.cb('HaltHookFn')]))
     ctx.w32(ctx.sym['D_8006A134'], rng.choice([0, ctx.cb('PauseHookFn')]))
 
@@ -19,7 +19,7 @@ def con_flush(ctx):
     """SendConsoleLinesToHook(count): the output hook must exist."""
     rng = ctx.rng
     _flags(ctx)
-    ctx.w32(ctx.sym['D_8006A12C'], ctx.cb('ConOutFn'))
+    ctx.w32(ctx.sym['ConsoleOutputHook'], ctx.cb('ConOutFn'))
     ctx.w16(ctx.sym['ConsoleLastLine'], rng.choice([0, 1, 63, 64, rng.getrandbits(16)]))
     ctx.args[0] = rng.choice([0, 1, 2, 5, 64, 70, 0x7FFF, 0xFFFF, 0x8000, 0x10003, rng.getrandbits(32)])
     # the argument is a 16 bit value: keep the loop short

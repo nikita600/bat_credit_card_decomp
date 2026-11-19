@@ -49,7 +49,7 @@ def _recs(ctx):
     ctx.w8(ctx.sym['FiredEventCount'], rng.getrandbits(8))
     ctx.w8(ctx.sym['D_800D291B'], rng.choice([0, 1, 5, 0xFF]))
     for k in range(4):
-        ctx.w8(ctx.sym['D_800D1BA0'] + k, rng.choice([0, 1, 1]))
+        ctx.w8(ctx.sym['EventShuffleFlags'] + k, rng.choice([0, 1, 1]))
     ctx.w32(ctx.sym['GameFlags'], rng.getrandbits(32))
     ctx.rets['GetRandomNumber'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x1F, 0x20, m.rng.getrandbits(16), m.rng.getrandbits(32)])
     ctx.rets['FireEvent'] = lambda m: m.rng.choice([0, 1, 1, m.rng.getrandbits(16)])
@@ -103,7 +103,7 @@ def rec_arg(ctx):
 
 def fire_rec(ctx):
     """FireEvent / ResetEvent / IsEventReadyToArm / ArmEvent: records of kind 6 (sub types 0xD / 0x10) and of kind 1
-    (sub types 1..5, the flag bytes D_800D1BA0)."""
+    (sub types 1..5, the flag bytes EventShuffleFlags)."""
     _recs(ctx)
     rng = ctx.rng
     r = rng.randrange(0, 200)

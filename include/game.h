@@ -9,7 +9,7 @@
 /* source/core/strings.c */
 extern char StringsSourceName[];       /* "source/core/strings.c" */
 extern u16 CurrentMessageId;
-extern u16 D_8006A082;
+extern u16 MessageGenSerial;
 extern u32 TextStringTable;
 extern u32 MessageSlotTable[]; /* 4 entries of 5 words; first word 0 = free */
 

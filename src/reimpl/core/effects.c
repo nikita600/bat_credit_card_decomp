@@ -16,7 +16,7 @@ extern u32 RenderCameraPosition[], RenderCameraPositionZ[];               /* pos
 
 extern u8 D_8007D228[], D_8007CF68[];
 
-extern u16 ModelGeneration, D_8006A0CA;
+extern u16 ModelGeneration, RunningEffectCount;
 
 s16 GetAngleDifference(int from, int to);
 
@@ -63,7 +63,7 @@ void ClearModelListEntry(IList *list, int id)
 void InitEffectTable(void)
 {
     ModelGeneration = 0;
-    D_8006A0CA = 0;
+    RunningEffectCount = 0;
     ModelEntryPool = NULL;
     InitIdList(ModelList, 0x260, 0xAF, D_8007D228, (void **)D_8007CF68, (IListInitFn)ClearModelListEntry);
 }
@@ -92,7 +92,7 @@ SpawnRec *StartEffect(void *who_, int kind)
     if (model->data == NULL) {
         return NULL;
     }
-    if (D_8006A0CA >= 0x28) {
+    if (RunningEffectCount >= 0x28) {
         return NULL;
     }
     if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
@@ -105,7 +105,7 @@ SpawnRec *StartEffect(void *who_, int kind)
     if (cost == 0) {
         return NULL;
     }
-    n = D_8006A0CA;
+    n = RunningEffectCount;
     r = &RunningEffects[n];
     r->model = model;
     r->who = who;
@@ -117,7 +117,7 @@ SpawnRec *StartEffect(void *who_, int kind)
     r->sub[2] = 0;
     r->fn = who->f10 ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
     r->h24 = 0;
-    D_8006A0CA = n + 1;
+    RunningEffectCount = n + 1;
     r->w08 = (u32)model->unk;
     r->h26 = model->link;
     return r;
@@ -171,7 +171,7 @@ void DrawEffects(void)
     req.v34 = PrimitiveBufferCursor;
     req.v38 = PrimitiveBufferEnd - 0xA00;
     req.s3E = PrimitiveCount;
-    for (i = 0; i < D_8006A0CA; i++) {
+    for (i = 0; i < RunningEffectCount; i++) {
         SpawnRec *rec = &RunningEffects[i];
         MapObj *obj = rec->who->map;
         u32 a0;
@@ -212,7 +212,7 @@ void DrawEffects(void)
         req.model = (u8 *)rec->model->data;
         ((void (*)(RenderReq *, SpawnRec *))rec->fn)(&req, rec);
     }
-    D_8006A0CA = 0;
+    RunningEffectCount = 0;
     PrimitiveBufferCursor = savedPool;
     PrimitiveCount = savedCount;
 }

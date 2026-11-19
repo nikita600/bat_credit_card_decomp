@@ -1650,7 +1650,7 @@ void ApplyPlayerDamageOrHeal(int amount)
 
 // 0x800932E4
 /* Per-frame status of the player actor `a` (its state machine is `f`, `p` is passed on to the sound calls): follows the
- * level-wide counters D_800D26B0.. (a 20-frame tick that raises the energy def->b26 on level 0x20, the 'hurt' timers
+ * level-wide counters LevelTickCounter.. (a 20-frame tick that raises the energy def->b26 on level 0x20, the 'hurt' timers
  * 5C / 5D / 5E that restore the three colour bytes, the hit flash counter f48 / f94), keeps the model flags of
  * entries 0 and 6, mirrors D_800D291B / D_800D292E into the kind record and finally runs CountDownActorTimer. */
 void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
@@ -1663,7 +1663,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     struct ModelEntry *m;
 
     if (cur != D_800CFF74) {
-        D_800D26B0 = 0;
+        LevelTickCounter = 0;
         D_800CFF74 = cur;
         if ((a->f58 & 0x10000000) && !(cur & 1)) {
             PlaySoundWithPitchSpread(p, 0x1F, 0, 0x96);
@@ -1710,8 +1710,8 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
             HitReactionHandler(f, a, 0xC);
         }
     }
-    D_800D26B0++;
-    sel = (u8)D_800D26B0;
+    LevelTickCounter++;
+    sel = (u8)LevelTickCounter;
     sel = ((int)sel * 18) / 60;
     hits = 0;
     if (sel != D_800D26B1) {

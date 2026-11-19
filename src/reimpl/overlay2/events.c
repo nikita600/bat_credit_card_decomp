@@ -56,7 +56,7 @@ u16 GetEventPositionHalfword(u16 id)
 }
 
 // 0x800BEE44
-/* Shuffles the four bytes of EventOrder with three random swaps and sets the three bytes D_800D1BA0.. to bit 2 of GameFlags. */
+/* Shuffles the four bytes of EventOrder with three random swaps and sets the three bytes EventShuffleFlags.. to bit 2 of GameFlags. */
 void ShuffleEventOrder(void)
 {
     int i;
@@ -73,7 +73,7 @@ void ShuffleEventOrder(void)
             EventOrder[a] = t;
         }
     }
-    for (p = D_800D1BA0; p < D_800D1BA0 + 3; p++) {
+    for (p = EventShuffleFlags; p < EventShuffleFlags + 3; p++) {
         *p = (GameFlags >> 2) & 1;
     }
 }
@@ -144,7 +144,7 @@ u16 CanStartEvent(u16 id)
 
 // 0x800BF0D4
 /* Probably: is the fired, not yet armed event ready to be armed. A kind 1 record whose sub type 1..4 has a zero flag in
- * D_800D1BA0 gives 0; otherwise 1 when the record is fired (0x1000, not armed 0x2000) and its mode is non-zero. */
+ * EventShuffleFlags gives 0; otherwise 1 when the record is fired (0x1000, not armed 0x2000) and its mode is non-zero. */
 u16 IsEventReadyToArm(u16 id)
 {
     EventRecord *r = &EventRecords[id];
@@ -153,7 +153,7 @@ u16 IsEventReadyToArm(u16 id)
     if (EV_KIND(r) == 1) {
         u32 sub = (u8)(r->b02 - 1);
 
-        if (sub < 4 && D_800D1BA0[sub] == 0) {
+        if (sub < 4 && EventShuffleFlags[sub] == 0) {
             return 0;
         }
     }

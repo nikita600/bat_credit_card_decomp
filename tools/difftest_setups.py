@@ -103,7 +103,7 @@ def strings_func(ctx):
     """Globals of strings.c that live in the initialised data area."""
     rng = ctx.rng
     ctx.w16(ctx.sym['CurrentMessageId'], rng.getrandbits(16))
-    ctx.w16(ctx.sym['D_8006A082'], rng.getrandbits(16))
+    ctx.w16(ctx.sym['MessageGenSerial'], rng.getrandbits(16))
     ctx.w32(ctx.sym['TextStringTable'], rng.getrandbits(32))
 
 

@@ -658,10 +658,10 @@ def try_dirs(ctx):
 
 
 def contact_response(ctx):
-    """RespondToSurfaceContact(veh, p1, n1, dir, idx): the side code D_800D2DCC 0..4, speed of both signs, corner index around 0."""
+    """RespondToSurfaceContact(veh, p1, n1, dir, idx): the side code VehicleContactSide 0..4, speed of both signs, corner index around 0."""
     rng = ctx.rng
     v = _veh(ctx)
-    ctx.w16(ctx.sym['D_800D2DCC'], rng.choice([0, 1, 2, 3, 4, -1, 0x7FFF]))
+    ctx.w16(ctx.sym['VehicleContactSide'], rng.choice([0, 1, 2, 3, 4, -1, 0x7FFF]))
     ctx.w32(v + 0x124, rng.choice([0, 0x1000, -0x1000, 0x12345, rng.getrandbits(32), rng.randrange(-0x100000, 0x100000)]) & 0xFFFFFFFF)
     n1 = ctx.hscratch(8)
     d = ctx.hscratch(8)
@@ -1026,7 +1026,7 @@ def vehicle_physics(ctx):
     head = ctx.hscratch(8)
     ctx.w32(head, slots[0])
     ctx.w32(ctx.sym['VisibleObjectList'], head)
-    ctx.w8(ctx.sym['D_800D1108'], rng.randrange(0, 6))
+    ctx.w8(ctx.sym['ProfileFrameIndex'], rng.randrange(0, 6))
     ctx.w32(v + 0xE8, rng.choice([0, 0, 1, rng.getrandbits(32)]))
     ctx.w8(v + 0x105, rng.choice([0, 1, 2, 3]))
     ctx.w16(v + 0x122, rng.choice([0, 1, 0x12B, 0x12C, 0x12D, 0xFFFF, rng.getrandbits(16)]))

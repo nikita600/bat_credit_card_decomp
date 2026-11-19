@@ -1005,7 +1005,7 @@ def _backdrop(ctx):
     ctx.w16(ctx.sym['OrbitSpritesHidden'], ed2)
     if not ed2 and ctx.r32(ctx.sym['BackdropVisible']) & 0xFFFF == 0:
         ctx.w16(ctx.sym['BackdropVisible'], 1)            # the original reads uninitialised stack positions otherwise
-    for n in ('D_800966B4', 'D_800966B8'):
+    for n in ('OrbitAnglesA', 'OrbitAnglesB'):
         ctx.w16(ctx.sym[n], rng.getrandbits(16))
         ctx.w16(ctx.sym[n] + 2, rng.getrandbits(16))
     ctx.w16(ctx.sym['OrbitSpriteDepth'], rng.getrandbits(16))
@@ -1102,7 +1102,7 @@ def _options_draw(ctx):
             ctx.w32(rec + 0xC, rng.choice([0, 1, 2, 3, 0xFFFFFFFF]))
         for r in range(2):                           # the option rows: put the box number i at index 15 sometimes
             for k in range(16):
-                ctx.w16(ctx.sym['D_80024880'] + 32 * r + 2 * k, rng.choice([k % 12, rng.randrange(0, 14), 15 if k == 15 else 0]))
+                ctx.w16(ctx.sym['ButtonLayoutTable'] + 32 * r + 2 * k, rng.choice([k % 12, rng.randrange(0, 14), 15 if k == 15 else 0]))
     ctx.rets['@insn_limit'] = 600000
 
 

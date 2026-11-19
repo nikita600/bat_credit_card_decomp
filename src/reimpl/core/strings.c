@@ -39,11 +39,11 @@ char *GetCurrentMessageName(void)
 // 0x8002C59C
 u16 NextMessageSerial(void)
 {
-    return ++D_8006A082;
+    return ++MessageGenSerial;
 }
 
 /* Frees the text slots that were loaded with a generation counter >= `gen`: clears their entries in the string
- * table and releases the file buffer. Remembers `gen` in D_8006A082. */
+ * table and releases the file buffer. Remembers `gen` in MessageGenSerial. */
 // 0x8002C5B4
 void FreeMessageSlots(u32 gen)
 {
@@ -68,7 +68,7 @@ void FreeMessageSlots(u32 gen)
         FreeMemory((void *)slot->buffer);
         slot->buffer = 0;
     }
-    D_8006A082 = gen;
+    MessageGenSerial = gen;
 }
 
 // 0x8002C6C0
@@ -114,7 +114,7 @@ void ResetMessageSlots(void)
         MessageStringTable[i] = 0;
     }
     CurrentMessageId = 0xFF;
-    D_8006A082 = 0;
+    MessageGenSerial = 0;
     TextStringTable = (u32)TextStrings;
 }
 
@@ -240,7 +240,7 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
 
     saved = TextStringTable;
     TextStringTable = value;
-    result = LoadMessageSlot(slot, buf, id, kind, (u16)a, CurrentMessageId, D_8006A082);
+    result = LoadMessageSlot(slot, buf, id, kind, (u16)a, CurrentMessageId, MessageGenSerial);
     TextStringTable = saved;
 
     if (result == 0) {

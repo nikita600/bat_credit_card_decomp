@@ -794,7 +794,7 @@ def spawn_effect(ctx):
     rng = ctx.rng
     who, w2c, models = ctx.scratch(0x40), ctx.scratch(0x10), ctx.hscratch(0x40)
     slots, table = ctx.sym['ModelList'], ctx.sym['ModelEntryTable']
-    ctx.w16(ctx.sym['D_8006A0CA'], rng.choice([0, 1, 0x26, 0x27, 0x28, 0x29, rng.getrandbits(16) & 0x3F]))
+    ctx.w16(ctx.sym['RunningEffectCount'], rng.choice([0, 1, 0x26, 0x27, 0x28, 0x29, rng.getrandbits(16) & 0x3F]))
     model_list = [ctx.hscratch(0x20) for _ in range(3)] + [0]
     for m in model_list:
         if m:
@@ -875,7 +875,7 @@ def draw_all(ctx):
     rng = ctx.rng
     base = ctx.sym['RunningEffects']
     n = rng.choice([0, 1, 2, 3, 5, rng.randrange(0, 8)])
-    ctx.w16(ctx.sym['D_8006A0CA'], n)
+    ctx.w16(ctx.sym['RunningEffectCount'], n)
     fns = [ctx.sym[x] for x in ('DrawEffectModel', 'DrawEffectModelNoOffset', 'DrawMovingShapeEffect', 'DrawRotatingPartEffect', 'DrawShapePolygons')]
     for i in range(n):
         r = base + 0x2C * i

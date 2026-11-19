@@ -286,7 +286,7 @@ typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an optio
 } Ovl1Slot16;
 extern Ovl1Slot16 OptionBoxRecords[] FAR_DATA;
 extern u16 MenuTextIdRows[] FAR_DATA;       /* rows of 16 text ids: by direction / selection */
-extern u16 D_80024880[] FAR_DATA;       /* rows of 16 option numbers: which options each selection can reach */
+extern u16 ButtonLayoutTable[] FAR_DATA;       /* rows of 16 option numbers: which options each selection can reach */
 extern u16 PlayerJumpStart[] FAR_DATA;
 extern char D_8008CF9C[] FAR_DATA;
 extern char *D_80071F60 FAR_DATA, *D_80071F18 FAR_DATA, *D_80071F5C FAR_DATA;
@@ -310,7 +310,7 @@ extern u8 D_800963BC[] FAR_DATA, D_800963C4[] FAR_DATA, D_800963D4[] FAR_DATA, D
 extern u32 D_80096418 FAR_DATA;
 extern u16 OptionsList FAR_DATA, D_80069D88;
 extern s32 EnabledItemCount FAR_DATA;         /* number of entries of ItemOrder */
-extern u16 D_800966B4[2] FAR_DATA, D_800966B8[2] FAR_DATA;     /* two orbit angles each (D_800966B6 / BA have no symbol of their own) */
+extern u16 OrbitAnglesA[2] FAR_DATA, OrbitAnglesB[2] FAR_DATA;     /* two orbit angles each (D_800966B6 / BA have no symbol of their own) */
 extern u8 D_80096468[] FAR_DATA, D_800966BC[] FAR_DATA, BackdropPrimA[] FAR_DATA, BackdropPrimB[] FAR_DATA;
 extern char D_8008CF0C[] FAR_DATA;
 extern char D_8008D618[] FAR_DATA;

@@ -451,10 +451,10 @@ void DrawFrontEndBackdrop(void)
     }
     if (OrbitSpritesHidden == 0) {
         if (BackdropVisible != 0) {
-            D_800966B4[0] = D_800966B4[0] + 0x28;
-            D_800966B4[1] = D_800966B4[1] + 0x32;
-            a = D_800966B4[0] & 0xFFF;
-            b = ((s16)D_800966B4[1] + ANGLE_QUARTER) & 0xFFF;
+            OrbitAnglesA[0] = OrbitAnglesA[0] + 0x28;
+            OrbitAnglesA[1] = OrbitAnglesA[1] + 0x32;
+            a = OrbitAnglesA[0] & 0xFFF;
+            b = ((s16)OrbitAnglesA[1] + ANGLE_QUARTER) & 0xFFF;
             posA[0] = SineTable[a] >> 3;
             posA[1] = (SineTable[b] >> 3) + 0xC8;
             posA[2] = OrbitSpriteDepth + (SineTable[b] >> 3) + 0x400;
@@ -462,10 +462,10 @@ void DrawFrontEndBackdrop(void)
         DrawSprite3D(&out, posA, D_80096468, tex + 0x10, D_800966BC, 0x3000, 0);
         out->code |= 2;
         if (BackdropVisible != 0) {
-            D_800966B8[0] = D_800966B8[0] + 0x37;
-            D_800966B8[1] = D_800966B8[1] - 0x23;
-            a = ((s16)D_800966B8[0] + ANGLE_QUARTER) & 0xFFF;
-            b = D_800966B8[1] & 0xFFF;
+            OrbitAnglesB[0] = OrbitAnglesB[0] + 0x37;
+            OrbitAnglesB[1] = OrbitAnglesB[1] - 0x23;
+            a = ((s16)OrbitAnglesB[0] + ANGLE_QUARTER) & 0xFFF;
+            b = OrbitAnglesB[1] & 0xFFF;
             posB[0] = SineTable[a] >> 3;
             posB[1] = (SineTable[b] >> 3) + 0xC8;
             posB[2] = OrbitSpriteDepth + (SineTable[b] >> 3) + 0x400;
@@ -1221,7 +1221,7 @@ void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
 // 0x80090F70
 /* Draw the options screen: the page title "<n>" (D_8008CF9C with the page SelectedEntry + 1) with its frame at the top, then the 12 option
  * boxes (records OptionBoxRecords): the text of every option (picked by the d-pad direction DpadDirection and the page from the tables
- * MenuTextIdRows / D_80024880) is placed between the start and end point of its record, scaled by `progress` (ONE = at the end), aligned
+ * MenuTextIdRows / ButtonLayoutTable) is placed between the start and end point of its record, scaled by `progress` (ONE = at the end), aligned
  * by the record's mode, framed (DrawMenuShade, highlighted for the current option) and printed; with `draw` set the leader line to
  * the option's vertex of the model 0x136 is drawn too (DrawLeaderLine). Finally the footer text and the restored screen offset. */
 void DrawOptionsScreen(int draw, int progress)
@@ -1266,7 +1266,7 @@ void DrawOptionsScreen(int draw, int progress)
             break;
         default:
             for (k = 0; (s16)k < 16; k++) {
-                if ((s16)i == D_80024880[(s8)SelectedEntry * 16 + k]) {
+                if ((s16)i == ButtonLayoutTable[(s8)SelectedEntry * 16 + k]) {
                     text = (const char *)TextStrings[MenuTextIdRows[DpadDirection * 16 + k]];
                     break;
                 }

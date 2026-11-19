@@ -8,7 +8,7 @@
 
 extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
 
-extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
+extern u32 MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u32 HeapParams[];         /* 6 words */
 
@@ -22,7 +22,7 @@ extern MemBlk *HeapCursor;
 
 extern char D_80024C94[], D_80024CB8[], D_80024CD4[], D_80024CE4[], D_80024CF8[], D_80069FE8[];
 
-extern u32 D_80069FEC, D_80069FD8, D_80069FDC, D_80069FE0;
+extern u32 D_80069FEC, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u16 MemoryDebugFlags;
 
@@ -113,19 +113,19 @@ u16 GetBlockSize(MemBlk *blk)
 void SetMemoryLimits(int a, int b, int c)
 {
     if (a != -1) {
-        D_80069FD8 = a;
+        MemoryMinSize = a;
     }
     if (b != -1) {
-        D_80069FDC = b;
+        MemoryMaxSize = b;
     }
     if (c != -1) {
-        D_80069FE0 = c;
+        MemoryExcludedSize = c;
     }
 }
 
 /* Allocates `size` bytes (rounded up to 4) from the heap: first fit starting at the allocation cursor, merging free
  * neighbours on the way and splitting the block when more than 24 bytes remain. The memory is filled with 1.
- * Returns 0 when the size is out of the allowed range (D_80069FD8 .. D_80069FDC, and not D_80069FE0) or when no
+ * Returns 0 when the size is out of the allowed range (MemoryMinSize .. MemoryMaxSize, and not MemoryExcludedSize) or when no
  * block is large enough; the debug flags in MemoryDebugFlags select the messages. */
 // 0x8004F318
 void *AllocMemory(u32 size)
@@ -135,7 +135,7 @@ void *AllocMemory(u32 size)
     u32 left;
     u8 *data, *p;
 
-    if (!(D_80069FD8 < len && len < D_80069FDC) || len == D_80069FE0) {
+    if (!(MemoryMinSize < len && len < MemoryMaxSize) || len == MemoryExcludedSize) {
         if (MemoryDebugFlags & 0x10) {
             printf(D_80024C94, size, len);
         }

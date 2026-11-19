@@ -10,13 +10,13 @@
 
 extern u16 ConsoleLastLine, ConsoleWriteLine, AssetDebugFlags, AssetTraceFlags2, MemoryDebugFlags, MemorySerial;
 
-extern u32 D_80069FD8, D_80069FDC, D_80069FE0;
+extern u32 MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u16 MemorySerial;
 
 extern char D_80024D74[], D_8006A000[];
 
-extern u32 D_80069FEC, D_80069FD8, D_80069FDC, D_80069FE0;
+extern u32 D_80069FEC, MemoryMinSize, MemoryMaxSize, MemoryExcludedSize;
 
 extern u16 MemoryDebugFlags;
 

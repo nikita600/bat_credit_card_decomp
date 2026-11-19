@@ -246,7 +246,7 @@ extern u32 D_80084000 FAR_DATA, D_80084004 FAR_DATA, D_80084008 FAR_DATA, D_8008
 extern u32 D_80084010 FAR_DATA, D_80084014 FAR_DATA, D_80084018 FAR_DATA, D_8008401C FAR_DATA;
 extern u32 SavedStackPointer FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
 extern u16 ActiveObjectCount FAR_DATA;
-extern u8 D_800D1108 FAR_DATA;
+extern u8 ProfileFrameIndex FAR_DATA;
 u32 SetSp(u32 sp);
 void DrawMessageBox(int flag);
 void SetupMapView(s16 sel);
@@ -321,7 +321,7 @@ typedef struct EvPos { u8 x, y; u16 w; } EvPos;   /* 4 byte records of EventPosi
 extern EventRecord EventRecords[] FAR_DATA;
 extern EventGroup EventGroups[] FAR_DATA;
 extern EvPos EventPositions[] FAR_DATA;
-extern u8 EventOrder[] FAR_DATA, D_800D1BA0[] FAR_DATA, D_800D1B9F[] FAR_DATA;
+extern u8 EventOrder[] FAR_DATA, EventShuffleFlags[] FAR_DATA, D_800D1B9F[] FAR_DATA;
 extern u8 EventKind0Index FAR_DATA, EventOrderCursor FAR_DATA, EventKind2Index FAR_DATA, D_800D1B99 FAR_DATA, FiredEventCount FAR_DATA;
 extern u8 D_800D291B FAR_DATA;
 extern u16 LastLoadedClueLevel FAR_DATA;
@@ -669,7 +669,7 @@ void BreakModelIntoDebris(void *a, void *b);
 FileSlot *CreateEffectEmitter(void *a, int b);
 typedef struct SVec { s16 vx, vy, vz, pad; } SVec;     /* PsyQ SVECTOR */
 extern u8 CornerPoints[] FAR_DATA;         /* 4 records of 16 bytes: the corner points of the vehicle */
-extern s16 D_800D2DCC FAR_DATA;
+extern s16 VehicleContactSide FAR_DATA;
 void VectorNormalSS(const void *v0, void *v1);
 int ratan2(int y, int x);
 s16 GetAngleDifference(int a, int b);
@@ -709,7 +709,7 @@ typedef struct ScriptRec {
     u16 wait;                    /* 0x1C: frames to wait */
     u16 pad1E;
 } ScriptRec;
-extern u8 D_800CFF74 FAR_DATA, D_800D26B0 FAR_DATA, D_800D26B1 FAR_DATA, D_800D26B2 FAR_DATA;
+extern u8 D_800CFF74 FAR_DATA, LevelTickCounter FAR_DATA, D_800D26B1 FAR_DATA, D_800D26B2 FAR_DATA;
 extern u8 D_800D291B FAR_DATA, D_800D292E FAR_DATA;
 extern u8 ClockSeconds FAR_DATA;
 extern const u8 D_800CF0A8[] FAR_DATA;
@@ -870,7 +870,7 @@ extern u32 PrimitiveBufferCursor FAR_DATA, PrimitiveBufferEnd FAR_DATA, Primitiv
 extern u8 AreaVariant[] FAR_DATA, CurrentLevelNumber[] FAR_DATA, EffectModeBits[] FAR_DATA;
 extern s16 HudPictureIndices[] FAR_DATA;
 extern u8 HudMessageTimer FAR_DATA, HudMessageId FAR_DATA;
-extern u8 D_800D0704[] FAR_DATA, D_800D0708[] FAR_DATA, D_800D070C[] FAR_DATA, D_800D0710[] FAR_DATA;
+extern u8 D_800D0704[] FAR_DATA, D_800D0708[] FAR_DATA, HudDefaultColours[] FAR_DATA, D_800D0710[] FAR_DATA;
 extern u8 *HudMessageColours FAR_DATA;
 extern s16 HudBoxRows[] FAR_DATA;
 extern u32 CurrentOrderingTable FAR_DATA;
@@ -989,7 +989,7 @@ extern u8 CurrentLevelProgress[] FAR_DATA, LevelProgressBytes[] FAR_DATA, LevelV
 extern u16 LevelStateBits[] FAR_DATA;
 void UpdateLevelState(void);
 void CopyBuffer(void *local, void *buf, int size, u32 mode);
-extern u32 RandomTimeStamp FAR_DATA, D_800D276C FAR_DATA, NostalgiaHighScore FAR_DATA;
+extern u32 RandomTimeStamp FAR_DATA, RandomTimeStampPrev FAR_DATA, NostalgiaHighScore FAR_DATA;
 extern u16 RememberedBatcompId FAR_DATA, D_80082B80 FAR_DATA;
 extern s16 WipeBarHeight FAR_DATA, WipeBarPosition FAR_DATA;
 extern u8 D_800D1088[] FAR_DATA, D_800D1078[] FAR_DATA, D_800D10A0[] FAR_DATA, D_800D1090[] FAR_DATA;
@@ -1046,7 +1046,7 @@ extern s32 MoveStepX FAR_DATA, MoveStepY FAR_DATA, MoveStepZ FAR_DATA;
 extern u16 ParticleAngleCounter FAR_DATA, EffectCounter FAR_DATA;
 extern u32 D_800D15B8 FAR_DATA;
 u32 TryIncrementEffectCounter(void);
-extern u8 D_800D1B84 FAR_DATA, D_800D1B85 FAR_DATA, D_800D1B86 FAR_DATA, D_800D1B88 FAR_DATA, D_800D1B89 FAR_DATA, D_800D1B8A FAR_DATA;
+extern u8 ParticleColourR FAR_DATA, ParticleColourG FAR_DATA, ParticleColourB FAR_DATA, ParticleBaseColourR FAR_DATA, ParticleBaseColourG FAR_DATA, ParticleBaseColourB FAR_DATA;
 extern u32 ThrowSoundTick FAR_DATA;
 extern u8 D_800D2927 FAR_DATA;
 extern u32 D_800D29AC FAR_DATA;

@@ -481,7 +481,7 @@ void HandlePause(void)
 /* One game frame with a per-section profiler: runs the slot lists of the game (GameSlotQueue, ScriptSlotList, ObjectQueue, the
  * three lists of ActiveObjectCount, VisibleObjectList / HitTimerSlotList, EffectSlotList) and the update helpers, each on the scratchpad stack
  * (SetSp 0x1F8003F8, the old sp is kept in SavedStackPointer) and timed with root counter 2 into the counter pairs
- * RootCounterSamples ... D_8008401C. ActiveObjectCount receives the number of objects of the three lists, D_800D1108 is a frame
+ * RootCounterSamples ... D_8008401C. ActiveObjectCount receives the number of objects of the three lists, ProfileFrameIndex is a frame
  * counter 0..5. The last section only runs for scenes 0, 0x10 and 0x11 (DrawTrail). */
 void RunGameFrame(void)
 {
@@ -529,9 +529,9 @@ void RunGameFrame(void)
     RunSlotList((u32)HitTimerSlotList);
     SetSp(SavedStackPointer);
     PROF_STOP(D_80084010, D_80084014);
-    D_800D1108++;
-    if (D_800D1108 >= 6) {
-        D_800D1108 = 0;
+    ProfileFrameIndex++;
+    if (ProfileFrameIndex >= 6) {
+        ProfileFrameIndex = 0;
     }
     PROF_START(D_80084000, D_80084004);
     SavedStackPointer = SetSp(SCRATCH_SP);

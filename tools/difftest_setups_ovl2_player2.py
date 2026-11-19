@@ -59,7 +59,7 @@ def status(ctx):
     ctx.w8(ctx.sym['D_800CFF74'], cur if rng.random() < 0.4 else rng.getrandbits(8))
     ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0x20, 0x20, 0, 5]))
     ctx.w8(ctx.sym['D_800D26B2'], rng.choice([19, 39, 0, 255, rng.getrandbits(8)]))
-    ctx.w8(ctx.sym['D_800D26B0'], rng.choice([0, 9, 10, 19, 20, 29, 30, 31, rng.getrandbits(8)]))
+    ctx.w8(ctx.sym['LevelTickCounter'], rng.choice([0, 9, 10, 19, 20, 29, 30, 31, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D26B1'], rng.choice([0, 1, 2, 3, 4, rng.getrandbits(8)]))
     ctx.w8(ctx.sym['D_800D291B'], rng.choice([0, 1, 5]))
     ctx.w8(ctx.sym['D_800D292E'], rng.choice([0, 1, 5]))

@@ -2460,7 +2460,7 @@ int StepSideProbe(u16 *flag, u8 *code, s32 *pos, s16 *vec, s16 *o1, s16 *o2)
  * the offset lies (GetVehicleSidePoint into `out`), then walks the probe through StepSideProbe step by step: every step that
  * reports a hit (result 1) with a direction code (not 8) moves the position by the returned offset and nudges it by one
  * unit along the direction (0: z + 1, 1: x - 1, 2: z - 1, 3: x + 1) while it is still blocked, a clear hit stores the
- * direction in D_800D2DCC; the walk ends at the first step without a hit. When any step hit, the offset `d` is the
+ * direction in VehicleContactSide; the walk ends at the first step without a hit. When any step hit, the offset `d` is the
  * distance from the side point to the final position and c[1] the yaw; returns 1, otherwise 0. */
 int ProbeVehicleSide(void *veh_, void *base, void *c_, s16 *d, u16 side)
 {
@@ -2506,7 +2506,7 @@ int ProbeVehicleSide(void *veh_, void *base, void *c_, s16 *d, u16 side)
             vec[2] = a3;
             pos[2] = a2;
             if (a50 == 0) {
-                D_800D2DCC = code;
+                VehicleContactSide = code;
                 hit = 1;
             } else if (code == r) {
                 pos[0] = t1 - 1;
@@ -3092,7 +3092,7 @@ void PlaceVehicleOnGround(Vehicle *v)
 // 0x800B0C50
 /* Contact response of the vehicle against a surface: normalises the vectors `n1` and `dir` (VectorNormalSS) and scales
  * the speed f124 by ((their dot product >> 14) + 0x800) / 4096, hands the corner point `idx` (16 byte records from
- * offset 0x48 of the block) to SteerFromContact with a gain from the new speed and a unit vector for the side D_800D2DCC
+ * offset 0x48 of the block) to SteerFromContact with a gain from the new speed and a unit vector for the side VehicleContactSide
  * (0: +z, 1: -x, 2: -z, 3: +x), and sets the angle f11C from the direction `dir` (ratan2). */
 void RespondToSurfaceContact(Vehicle *v, s32 *p1, SVec *n1, SVec *dir, int idx)
 {
@@ -3103,7 +3103,7 @@ void RespondToSurfaceContact(Vehicle *v, s32 *p1, SVec *n1, SVec *dir, int idx)
     side.x = 0;
     side.y = 0;
     side.z = 0;
-    switch (D_800D2DCC) {
+    switch (VehicleContactSide) {
     case 1:
         side.x = -ONE;
         break;
@@ -3206,7 +3206,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
                         idx++;
                     } while ((FileSlot *)n != slot);
                 }
-                if ((u8)idx % 6 != D_800D1108) {
+                if ((u8)idx % 6 != ProfileFrameIndex) {
                     return 0;
                 }
             }

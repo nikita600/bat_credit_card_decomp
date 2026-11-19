@@ -224,7 +224,7 @@ typedef struct NoteSlot {
 extern NoteSlot NoteSlots[24];
 
 /* ---- starting notes, reverb presets ---- */
-/* Per channel setup of a song (8 bytes; D_8006A104 points to the channels of the current song). */
+/* Per channel setup of a song (8 bytes; ChannelConfigs points to the channels of the current song). */
 typedef struct NoteChan {
     u8 sound;                    /* 0x00: sound offset */
     u8 volume;                   /* 0x01 */
@@ -241,7 +241,7 @@ typedef struct ReverbPreset {
     s16 delay, feedback;
 } ReverbPreset;
 
-extern NoteChan *D_8006A104;
+extern NoteChan *ChannelConfigs;
 
 extern ReverbPreset ReverbPresets[];
 
