@@ -989,7 +989,9 @@ typedef struct MapObj {
     u8 pad238[4];
     s16 *vertices;               /* 0x23C: (x, y) pairs */
     s16 *heights;                /* 0x240: z values */
-    u8 pad244[0x66C - 0x244];
+    u8 pad244[0x250 - 0x244];
+    struct PlatEnt *plats;       /* 0x250: table of 20 byte platform entries (count: PLAT_COUNT) */
+    u8 pad254[0x66C - 0x254];
     u8 *buffer;                  /* 0x66C: AllocMemory'ed work buffer */
     u8 req670[0xC];             /* 0x670: handed to RunSlotList */
     u32 f67C;                    /* 0x67C */

@@ -603,13 +603,49 @@ u32 GetObjectVisibility(void *obj) __asm__("GetObjectVisibility");
 u8 AngleToDirectionNumber(int a);
 int ApproxDistance2D(int dx, int dz);
 void StopAllSourceSounds(void *p);
-void CreatePlatforms(u8 *L);
+void CreatePlatforms(MapObj *L);
 void StoreStartPositionToSave(void *a);
 u8 GetStartVariant(void);
 void RegisterActorInCell2(Actor *a, int b) __asm__("RegisterActorInCell");
 extern u8 VehicleKindRecords[] FAR_DATA;
 extern u8 D_800D1300[] FAR_DATA;
 extern char D_8008EAE4[] FAR_DATA;
+
+/* ---- moving platforms / lifts (overlay2/vehicle.c) ---- */
+/* Entry of the platform table of a map object (MapObj.plats, 20 bytes). */
+typedef struct PlatEnt {
+    struct FileSlot *slot;       /* 0x00: the PlatformState slot, NULL until CreateLift made one */
+    u16 x, z;                    /* 0x04: start position inside the map block (low bits of the world position) */
+    u16 lo, hi;                  /* 0x08: lower and upper height */
+    u8 bx, bz;                   /* 0x0C: block size in cells (x, z) */
+    u8 dmg;                      /* 0x0E: damage argument of ApplyHit */
+    u8 flags;                    /* 0x0F: 1 = hits, 0x40 = carries the player, bit 5 = argument of MarkMapCellBlock */
+    u8 counter;                  /* 0x10: event counter */
+    u8 model;                    /* 0x11: model number - 0x160, 0xFF = none */
+    u8 speedIdx;                 /* 0x12: index into PlatformSpeeds for speed kind 0 */
+    u8 height;                   /* 0x13: start height in units of 32 */
+} PlatEnt;
+/* The object of a platform (FileSlot.obj / request of the PlatformState slot). It starts like an Actor. */
+typedef struct PlatObj {
+    s32 x, y, z;                 /* 0x00 */
+    u8 pad0C[4];
+    s16 f10, f12, f14;           /* 0x10 */
+    u16 pad16;
+    s16 f18;                     /* 0x18 */
+    s16 speed;                   /* 0x1A: vertical speed */
+    s16 f1C;                     /* 0x1C */
+    u16 pad1E;
+    s16 f20, f22, f24;           /* 0x20 */
+    u16 pad26;
+    s16 f28, f2A;                /* 0x28 */
+    MapObj *map;                 /* 0x2C: the map object the platform belongs to */
+    u8 pad30[4];
+    PlatEnt *ent;                /* 0x34 */
+    u8 *rec;                     /* 0x38: map block record under the platform */
+    u8 pad3C[2];
+    u8 snd[2];                   /* 0x3E: sound slot (ClearSoundSlot / PlaySoundAtSource) */
+    s32 target;                  /* 0x40: target height */
+} PlatObj;
 
 /* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
 typedef struct VehicleSub {          /* the block behind Vehicle.f34 (dimensions of the vehicle?) */

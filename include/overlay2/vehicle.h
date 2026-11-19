@@ -6,13 +6,13 @@
 
 int PlatformState(FileSlot *slot);
 void LiftPlatformUnderActor(void *p, Actor *a);
-FileSlot *CreateLift(u8 *L, int idx);
+FileSlot *CreateLift(MapObj *L, int idx);
 int HandleAddPlatformCounterEvent(const u8 *rec, void *obj);
 int HandleSubPlatformCounterEvent(const u8 *rec, void *obj);
 int HandleSetPlatformCounterEvent(const u8 *rec, void *obj);
 int CheckPlatformCounterEvent(const u8 *rec, void *obj);
 int CheckPlatformAtRestEvent(const u8 *rec, void *obj);
-int StartPlatformMove(int kind, const u8 *ent, FileSlot *plat, u8 *def);
+int StartPlatformMove(int kind, const PlatEnt *ent, FileSlot *plat, PlatObj *def);
 int HandleMovePlatformEvent(const u8 *rec, void *obj);
 int HandleMovePlatformFractionEvent(const u8 *rec, void *obj);
 int HandleSetPlatformModelEvent(const u8 *rec, void *obj);

@@ -21,12 +21,12 @@
 #include "core/debug.h"
 
 /* The level object `L` that a platform handler reaches through its file slot: slot->request (0x38) -> 0x10. */
-#define PLAT_LEVEL(obj) ((u8 *)FLD32((u8 *)FLD32((obj), 0x38), 0x10))
+#define PLAT_LEVEL(obj) ((MapObj *)FLD32((u8 *)FLD32((obj), 0x38), 0x10))
 
 /* Number of platform entries of the level object (halfword 0x60 of the block behind 0x228 -> 4). */
-#define PLAT_COUNT(L) FLD16((u8 *)FLD32((u8 *)FLD32((L), 0x228), 4), 0x60)
+#define PLAT_COUNT(L) FLD16((L)->unit->base, 0x60)
 
-#define PLAT_ENT(L, k) ((u8 *)FLD32((L), 0x250) + (k) * 20)
+#define PLAT_ENT(L, k) (&(L)->plats[(k)]) /* L: MapObj * */
 
 int Veh_HitTest(void *a, const Vec3 *b, FileSlot *owner) __asm__("TestHitAgainstActiveObjects");
 
@@ -45,16 +45,16 @@ int GetSceneDirectionCode(void);
  * player along while he stands on it (definition flag 0x40) and hands over to ApplyHit at the end (flag 1). */
 int PlatformState(FileSlot *slot)
 {
-    u8 *o = (u8 *)slot->request;
-    u8 *def = (u8 *)FLD32(o, 0x34);
+    PlatObj *o = (PlatObj *)slot->obj;
+    PlatEnt *def = o->ent;
     Actor *pl = (Actor *)CurrentScene[0]->field38;
     u16 st;
     int anim = 0x100;
     int carry = 0;
     int a1;
 
-    if (def[0x11] != 0xFF) {
-        u8 *e = (u8 *)GetModelEntry(def[0x11] + 0x160);
+    if (def->model != 0xFF) {
+        u8 *e = (u8 *)GetModelEntry(def->model + 0x160);
         u32 v = (e[0] >> 2) & 0xF;
 
         if (v != 0) {
@@ -63,7 +63,7 @@ int PlatformState(FileSlot *slot)
     }
     st = slot->state;
     if (st == 3) {
-        ClearSoundSlot(o + 0x3E);
+        ClearSoundSlot(o->snd);
         slot->state = 0x1B;
         goto finish;
     }
@@ -76,19 +76,19 @@ int PlatformState(FileSlot *slot)
     if (st == 0x1D) {
         if ((u16)anim != 0x100) {
             PlaySoundAtPosition((s32 *)o, (u16)anim);
-            PlaySoundAtSource((s32 *)o, (s16)(anim + 1), o + 0x3E, 0);
+            PlaySoundAtSource((s32 *)o, (s16)(anim + 1), o->snd, 0);
         }
         slot->state = 0x1C;
         goto run;
     }
 idle:
-    if (FLD32(o, 4) != FLD32(o, 0x40)) {
+    if (o->y != o->target) {
         slot->state = 0x1D;
     }
     goto finish;
 run:
-    if (def[0xF] & 0x40) {
-        s32 d = (u32)pl->y - FLD32(o, 4);
+    if (def->flags & 0x40) {
+        s32 d = (u32)pl->y - o->y;
 
         if (d < 0) {
             d = -d;
@@ -98,39 +98,39 @@ run:
         }
     }
     {
-        s32 y = (s32)FLD32(o, 4);
-        s32 tgt = (s32)FLD32(o, 0x40);
+        s32 y = o->y;
+        s32 tgt = o->target;
         int s0 = y == tgt ? 0 : (y - tgt > 0 ? 1 : -1);
         int s1;
 
-        FLD32(o, 4) = y + (s16)FLD16(o, 0x1A);
+        o->y = y + o->speed;
         if (carry) {
-            pl->y = FLD32(o, 4);
+            pl->y = o->y;
         }
-        y = (s32)FLD32(o, 4);
+        y = o->y;
         s1 = y == tgt ? 0 : (y - tgt > 0 ? 1 : -1);
         if (s0 != s1) {
             if ((u16)anim != 0x100) {
-                StopSourceSoundInSlot((s32 *)o, -1, o + 0x3E);
+                StopSourceSoundInSlot((s32 *)o, -1, (s16 *)o->snd);
                 PlaySoundAtPosition((s32 *)o, (u16)(anim + 2));
             }
             slot->state = 0x1B;
-            FLD16(o, 0x1A) = 0;
-            FLD32(o, 4) = FLD32(o, 0x40);
+            o->speed = 0;
+            o->y = o->target;
             if (carry) {
-                pl->y = FLD32(o, 4);
+                pl->y = o->y;
             }
         }
     }
-    if (def[0xF] & 1) {
-        ApplyHit((FileSlot *)CurrentScene[0], slot, def[0xE], 0xC);
+    if (def->flags & 1) {
+        ApplyHit((FileSlot *)CurrentScene[0], slot, def->dmg, 0xC);
     }
 finish:
-    a1 = def[0x11];
+    a1 = def->model;
     if (a1 != 0xFF) {
-        StartModelEffect(o, a1 + 0x160, 0);
+        StartModelEffect((u8 *)o, a1 + 0x160, 0);
     }
-    def[0xF] &= 0xBE;
+    def->flags &= 0xBE;
     return 0;
 }
 
@@ -142,7 +142,9 @@ finish:
 void LiftPlatformUnderActor(void *p, Actor *a)
 {
     u8 *t = a->tile;
-    u8 *ent, *e, *def;
+    PlatEnt *ent;
+    FileSlot *e;
+    PlatObj *def;
     u32 k;
     s32 limit;
     u16 st;
@@ -157,37 +159,37 @@ void LiftPlatformUnderActor(void *p, Actor *a)
     } else {
         return;
     }
-    ent = (u8 *)FLD32(a->map, 0x250) + k * 20;
-    e = (u8 *)FLD32(ent, 0);
+    ent = PLAT_ENT(a->map, k);
+    e = ent->slot;
     if (e == 0) {
         return;
     }
-    def = (u8 *)FLD32(e, 0x38);
+    def = (PlatObj *)e->obj;
     limit = a->y + ((FLD32(p, 0x58) & 3) ? 0x280 : 0x480);
-    st = FLD16(e, 0x32);
+    st = e->state;
     if (st >= 0x1E || st < 0x1C) {
         return;
     }
-    if ((s16)FLD16(def, 0x1A) >= 0) {
+    if (def->speed >= 0) {
         return;
     }
     if (a->tile[2] & 8) {
-        if (FLD32(def, 4) >= limit) {
+        if ((u32)def->y >= (u32)limit) {
             return;
         }
         limit += 0x32;
-        FLD32(def, 0x40) = limit;
-        if (FLD32(def, 4) < limit) {
-            s16 s = FLD16(def, 0x1A);
+        def->target = limit;
+        if ((u32)def->y < (u32)limit) {
+            s16 s = def->speed;
 
             if (s < 0) {
                 s = -s;
             }
-            FLD16(def, 0x1A) = s;
+            def->speed = s;
         }
-        ent[0xF] |= 1;
+        ent->flags |= 1;
     } else {
-        ent[0xF] |= 0x40;
+        ent->flags |= 0x40;
     }
 }
 
@@ -196,12 +198,12 @@ void LiftPlatformUnderActor(void *p, Actor *a)
  * file slot with the state function PlatformState and its request block, placed at the entry's start position, with its
  * map block record looked up and the cells it covers marked by MarkMapCellBlock. Returns the new slot or NULL (no such
  * entry, no free slot, no block under the platform). */
-FileSlot *CreateLift(u8 *L, int idx)
+FileSlot *CreateLift(MapObj *L, int idx)
 {
     u16 id = idx;
-    u8 *ent;
+    PlatEnt *ent;
     FileSlot *slot;
-    u8 *o;
+    PlatObj *o;
     int hh;
     u8 *rec;
 
@@ -213,46 +215,46 @@ FileSlot *CreateLift(u8 *L, int idx)
     if (slot == 0) {
         return slot;
     }
-    o = (u8 *)slot->request;
-    FLD32(o, 0x34) = (u32)ent;
-    FLD32(ent, 0) = (u32)slot;
+    o = (PlatObj *)slot->obj;
+    o->ent = ent;
+    ent->slot = slot;
     slot->flags = idx | 0x700;
-    FLD32(o, 0x2C) = (u32)L;
-    FLD16(o, 0x2A) = FLD16(L, 2);
-    FLD16(o, 0x28) = FLD16(L, 2);
-    hh = (s16)FLD16(L, 2);
-    FLD32(o, 0) = ((s16)(hh - (hh / 128) * 128) << 15) + FLD16(ent, 4);
-    FLD32(o, 8) = ((hh / 128) << 15) + FLD16(ent, 6);
-    FLD32(o, 4) = ent[0x13] << 5;
-    FLD16(o, 0x18) = 0;
-    FLD16(o, 0x1A) = 0;
-    FLD16(o, 0x1C) = 0;
-    FLD32(o, 0x40) = FLD32(o, 4);
+    o->map = L;
+    o->f2A = L->f02;
+    o->f28 = L->f02;
+    hh = L->f02;
+    o->x = ((s16)(hh - (hh / 128) * 128) << 15) + ent->x;
+    o->z = ((hh / 128) << 15) + ent->z;
+    o->y = ent->height << 5;
+    o->f18 = 0;
+    o->speed = 0;
+    o->f1C = 0;
+    o->target = o->y;
     LookupActorCell(0, (Actor *)o, D_8008EA44);
     RegisterActorInCell2((Actor *)o, 0);
-    FLD16(o, 0x20) = 0;
-    FLD16(o, 0x22) = 0;
-    FLD16(o, 0x24) = 0;
-    FLD16(o, 0x10) = 0;
-    FLD16(o, 0x12) = 0;
-    FLD16(o, 0x14) = 0;
-    rec = GetObjectRecordAtPos(FLD32(o, 0) - (ent[0xC] << 8), FLD32(o, 8) - (ent[0xD] << 8));
-    FLDP(o, 0x38) = rec;
+    o->f20 = 0;
+    o->f22 = 0;
+    o->f24 = 0;
+    o->f10 = 0;
+    o->f12 = 0;
+    o->f14 = 0;
+    rec = GetObjectRecordAtPos(o->x - (ent->bx << 8), o->z - (ent->bz << 8));
+    o->rec = rec;
     if (rec == 0) {
         ReleaseFileSlot(slot);
         return 0;
     }
-    if (ent[0x11] != 0xFF) {
-        SetupModelPlacement(ent[0x11] + 0x160, o);
+    if (ent->model != 0xFF) {
+        SetupModelPlacement(ent->model + 0x160, (u8 *)o);
     }
-    MarkMapCellBlock(id, (u8 *)FLDP(o, 0x38), ent[0xC], ent[0xD], (ent[0xF] >> 5) & 1);
+    MarkMapCellBlock(id, o->rec, ent->bx, ent->bz, (ent->flags >> 5) & 1);
     return slot;
 }
 
 // 0x800AABA4
 /* Creates all platforms of the level object `L` (from the last entry down to 0) and puts each new slot into the game
  * slot list GameSlotList. */
-void CreatePlatforms(u8 *L)
+void CreatePlatforms(MapObj *L)
 {
     u16 n = PLAT_COUNT(L);
 
@@ -274,13 +276,13 @@ void CreatePlatforms(u8 *L)
  * exist); returns 3. */
 int HandleAddPlatformCounterEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *e = PLAT_ENT(L, k);
+        PlatEnt *e = PLAT_ENT(L, k);
 
-        e[0x10] += rec[2];
+        e->counter += rec[2];
     }
     return 3;
 }
@@ -289,13 +291,13 @@ int HandleAddPlatformCounterEvent(const u8 *rec, void *obj)
 /* Event handler: subtracts rec[2] from the counter byte 0x10 of platform entry rec[1]; returns 3. */
 int HandleSubPlatformCounterEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *e = PLAT_ENT(L, k);
+        PlatEnt *e = PLAT_ENT(L, k);
 
-        e[0x10] -= rec[2];
+        e->counter -= rec[2];
     }
     return 3;
 }
@@ -304,13 +306,13 @@ int HandleSubPlatformCounterEvent(const u8 *rec, void *obj)
 /* Event handler: sets the counter byte 0x10 of platform entry rec[1] to rec[2]; returns 3. */
 int HandleSetPlatformCounterEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *e = PLAT_ENT(L, k);
+        PlatEnt *e = PLAT_ENT(L, k);
 
-        e[0x10] = rec[2];
+        e->counter = rec[2];
     }
     return 3;
 }
@@ -320,13 +322,13 @@ int HandleSetPlatformCounterEvent(const u8 *rec, void *obj)
  * the entry does not exist). */
 int CheckPlatformCounterEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *e = PLAT_ENT(L, k);
+        PlatEnt *e = PLAT_ENT(L, k);
 
-        if (e[0x10] >= 0x80) {
+        if (e->counter >= 0x80) {
             return 3;
         }
     }
@@ -338,16 +340,16 @@ int CheckPlatformCounterEvent(const u8 *rec, void *obj)
  * rest), 2 when it has no platform yet, else 1. */
 int CheckPlatformAtRestEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *p = (u8 *)FLD32(PLAT_ENT(L, k), 0);
+        FileSlot *p = PLAT_ENT(L, k)->slot;
 
         if (p == 0) {
             return 2;
         }
-        if (FLD16(p, 0x32) == 0x1B) {
+        if (p->state == 0x1B) {
             return 3;
         }
         return 1;
@@ -359,29 +361,29 @@ int CheckPlatformAtRestEvent(const u8 *rec, void *obj)
 /* Starts a platform move to its target height 0x40 (definition `def`): sets the speed 0x1A to the table speed
  * PlatformSpeeds[kind - 1] (kind 0 uses the entry's own speed byte 0x12; kind 0xFF jumps to the target at once) with the
  * direction of the move; returns the speed (0 when already there). */
-int StartPlatformMove(int kind, const u8 *ent, FileSlot *plat, u8 *def)
+int StartPlatformMove(int kind, const PlatEnt *ent, FileSlot *plat, PlatObj *def)
 {
-    s32 y = (s32)FLD32(def, 4);
-    s32 tgt = (s32)FLD32(def, 0x40);
+    s32 y = def->y;
+    s32 tgt = def->target;
     int dir, idx;
     u8 k;
 
-    FLD16(def, 0x1A) = 0;
+    def->speed = 0;
     if (y == tgt) {
-        return (s16)FLD16(def, 0x1A);
+        return def->speed;
     }
     dir = tgt < y ? -1 : 1;
     k = kind;
     if (k == 0) {
-        idx = ent[0x12];
+        idx = ent->speedIdx;
     } else if (k == 0xFF) {
-        FLD32(def, 4) = tgt;
-        return (s16)FLD16(def, 0x1A);
+        def->y = tgt;
+        return def->speed;
     } else {
         idx = (k - 1) & 0xF;
     }
-    FLD16(def, 0x1A) = dir * PlatformSpeeds[idx];
-    return (s16)FLD16(def, 0x1A);
+    def->speed = dir * PlatformSpeeds[idx];
+    return def->speed;
 }
 
 // 0x800AAEB4
@@ -390,36 +392,36 @@ int StartPlatformMove(int kind, const u8 *ent, FileSlot *plat, u8 *def)
  * 3. */
 int HandleMovePlatformEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *ent = PLAT_ENT(L, k);
-        u8 *p = (u8 *)FLD32(ent, 0);
+        PlatEnt *ent = PLAT_ENT(L, k);
+        FileSlot *p = ent->slot;
 
         if (p != 0) {
             u8 sub = rec[2];
-            u8 *def = (u8 *)FLD32(p, 0x38);
+            PlatObj *def = (PlatObj *)p->obj;
             int v = 0;
 
             if (sub == 1) {
-                FLD32(def, 0x40) = FLD16(ent, 0xA);
-                v = StartPlatformMove(rec[3], ent, (FileSlot *)p, def);
+                def->target = ent->hi;
+                v = StartPlatformMove(rec[3], ent, p, def);
             } else if (sub == 0) {
-                FLD32(def, 0x40) = FLD16(ent, 8);
-                v = StartPlatformMove(rec[3], ent, (FileSlot *)p, def);
+                def->target = ent->lo;
+                v = StartPlatformMove(rec[3], ent, p, def);
             } else if (sub == 0xFF) {
-                u32 a = FLD16(ent, 0xA);
+                u32 a = ent->hi;
 
-                if (FLD32(def, 0x40) != a) {
-                    FLD32(def, 0x40) = a;
+                if (def->target != a) {
+                    def->target = a;
                 } else {
-                    FLD32(def, 0x40) = FLD16(ent, 8);
+                    def->target = ent->lo;
                 }
-                v = StartPlatformMove(rec[3], ent, (FileSlot *)p, def);
+                v = StartPlatformMove(rec[3], ent, p, def);
             }
             if (v != 0) {
-                FLD16(p, 0x32) = 0x1D;
+                p->state = 0x1D;
             }
         }
     }
@@ -431,21 +433,21 @@ int HandleMovePlatformEvent(const u8 *rec, void *obj)
  * lower (0x8) and upper (0xA) position and starts the move (speed kind rec[3]). Returns 3. */
 int HandleMovePlatformFractionEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *ent = PLAT_ENT(L, k);
-        u8 *p = (u8 *)FLD32(ent, 0);
+        PlatEnt *ent = PLAT_ENT(L, k);
+        FileSlot *p = ent->slot;
 
         if (p != 0) {
-            int t = (int)(FLD16(ent, 0xA) - FLD16(ent, 8)) * rec[2];
-            u8 *def = (u8 *)FLD32(p, 0x38);
+            int t = (int)(ent->hi - ent->lo) * rec[2];
+            PlatObj *def = (PlatObj *)p->obj;
 
-            FLD32(def, 0x40) = t / 256;
-            FLD32(def, 0x40) = (t / 256) + FLD16(ent, 8);
-            if (StartPlatformMove(rec[3], ent, (FileSlot *)p, def) != 0) {
-                FLD16(p, 0x32) = 0x1D;
+            def->target = t / 256;
+            def->target = (t / 256) + ent->lo;
+            if (StartPlatformMove(rec[3], ent, p, def) != 0) {
+                p->state = 0x1D;
             }
         }
     }
@@ -457,19 +459,19 @@ int HandleMovePlatformFractionEvent(const u8 *rec, void *obj)
  * platform exists, starts that model's animation on it (SetupModelPlacement). Returns 3. */
 int HandleSetPlatformModelEvent(const u8 *rec, void *obj)
 {
-    u8 *L = PLAT_LEVEL(obj);
+    MapObj *L = PLAT_LEVEL(obj);
     u32 k = rec[1];
 
     if (k < PLAT_COUNT(L)) {
-        u8 *ent = PLAT_ENT(L, k);
+        PlatEnt *ent = PLAT_ENT(L, k);
         u8 v = rec[2];
 
-        ent[0x11] = v;
+        ent->model = v;
         if (v != 0xFF) {
-            u8 *p = (u8 *)FLD32(ent, 0);
+            FileSlot *p = ent->slot;
 
             if (p != 0) {
-                SetupModelPlacement(v + 0x160, (u8 *)FLD32(p, 0x38));
+                SetupModelPlacement(v + 0x160, p->obj);
             }
         }
     }
