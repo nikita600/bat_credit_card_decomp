@@ -26,9 +26,7 @@ extern u16 DefaultButtonMasks[];                 /* default button masks */
 
 extern u16 StickDpadDirty, StickDpadBits1, PadPortsInitialised, PadRecordActive;
 
-void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2);
 
-int StartPAD(void);
 
 void ResetPadMarkers(PadPort *p);
 

@@ -277,9 +277,8 @@ def write_header(by_sub, protos, sdk):
                     h.append('/* ' + s + ' */')
     h.append('')
     h.append('#endif')
-    with open(os.path.join(ROOT, 'include/platform.h'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(h) + '\n')
-    print('include/platform.h written')
+    # include/platform.h is hand-maintained since the prototypes live in it: never overwrite it.
+    print('include/platform.h is hand-edited now; --header writes nothing')
 
 
 if __name__ == '__main__':

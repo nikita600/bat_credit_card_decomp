@@ -32,7 +32,6 @@ u32 DebugPutChar(u32 col, u32 ch);
  * and the low 7 bits the owner number. ---- */
 extern char NewlineText[], EmptyCellText[], OwnerCellFormat[];
 
-int GetTPage(int tp, int abr, int x, int y);
 
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 

@@ -19,11 +19,8 @@ extern u32 RenderCameraPosition[], RenderCameraPositionY[], RenderCameraPosition
 
 extern s16 SpriteCorners[];                                 /* four SVECTORs (8 bytes each): the corners of the sprite */
 
-void MulRotMatrix(Matrix *m);
 
-long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 
-void DpqColor(const u8 *v, s32 p, u8 *out);
 
 /* PsyQ gte_SetRotMatrix(m): loads the rotation matrix (five words at m) into the GTE control registers 0..4. */
 #define GTE_SET_ROT(m)      __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tctc2 $12, $0\n\tctc2 $13, $1\n\t"                          "lw $12, 8(%0)\n\tlw $13, 12(%0)\n\tlw $14, 16(%0)\n\tctc2 $12, $2\n\tctc2 $13, $3\n\tctc2 $14, $4"                          : : "r"(m) : "$12", "$13", "$14", "memory")

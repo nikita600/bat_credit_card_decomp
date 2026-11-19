@@ -74,7 +74,6 @@ void EndMuzzleFlash(void *obj);
 
 void UpdateLevelState(void *obj);                              /* overlay function, TODO: name */
 
-void ApplyRotMatrix(s16 *v, s32 *out);                  /* PsyQ: rotates the vector by the GTE rotation matrix */
 
 s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b);
 
@@ -117,6 +116,5 @@ int AngleToDirectionNumber(int angle);
 /* A rectangle of the screen as the minimap functions use it (x, y, w, h). */
 typedef struct MapRect { u16 x, y, w, h; } MapRect;
 
-void SetDrawArea(void *p, Rect *r);                           /* PsyQ */
 
 #endif

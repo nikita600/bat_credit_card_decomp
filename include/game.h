@@ -65,9 +65,6 @@ typedef struct PolyG4 {
 void __main(void);
 extern u8 SavedSelection;
 void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
-u32 OpenEvent(u32 desc, int spec, int mode, void *func);
-int EnableEvent(u32 ev);
-int DisableEvent(u32 ev);
 
 /* source/core/strings.c: message state, small data */
 extern u16 MessageFramesLeft;           /* frames left to show the current message (0 = none) */
@@ -155,11 +152,6 @@ typedef struct OverlayDesc {
 } OverlayDesc;
 extern OverlayDesc *CurrentOverlay;
 
-int printf(const char *fmt, ...);
-int DrawSync(int mode);
-void EnterCriticalSection(void);
-void ExitCriticalSection(void);
-void FlushCache(void);
 
 /* source/core/mcdfile.c, source/core/fileiocd.c */
 
@@ -203,15 +195,6 @@ extern u8 CdLoadPos[4];
     } while (0)
 
 /* libc and small helpers */
-int strcmp(const char *a, const char *b);
-int strncmp(const char *a, const char *b, int n);
-char *strcpy(char *dst, const char *src);
-u32 strlen(const char *s);
-char *strncpy(char *dst, const char *src, u32 n);
-int putchar(int c);
-int FntLoad(int x, int y);
-int FntOpen(int x, int y, int w, int h, int isbg, int n);
-void SetDumpFnt(int id);
 
 /* source/core/fileio.c */
 extern char FileioSourceName[];        /* "source/core/fileio.c" */
@@ -285,8 +268,6 @@ extern char SfxSourceName[];        /* "source/core/sfx.c" */
 extern s32 SfxHandles[];        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
 extern u16 SfxFlags[];          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
 extern IffChunkDef SoundBankChunkHandlers[]; /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
-s32 SpuMalloc(s32 size);
-s32 SpuFree(u32 addr);
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
 /* What the play functions are given: a sound and how to play it (-1 = use the default of the sound). */
 typedef struct VoiceCtx {
@@ -296,11 +277,7 @@ typedef struct VoiceCtx {
     s32 pitch;                   /* 0x0C */
     s32 reverb;                  /* 0x10: non-zero = send the voice to the reverb */
 } VoiceCtx;
-s32 SquareRoot0(s32 v);
 extern u32 VoiceTickCounter[];         /* ticks that passed since the last UpdateVoices */
-void SetGeomOffset(s32 x, s32 y);
-int CdInit(void);
-void CdSetDebug(int level);
 /* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
 typedef struct SpuVolume { s16 left, right; } SpuVolume;
 typedef struct SpuCommonAttr {
@@ -311,7 +288,6 @@ typedef struct SpuCommonAttr {
     struct { SpuVolume volume; s32 reverb; s32 mix; } cd;     /* 0x10 */
     struct { SpuVolume volume; s32 reverb; s32 mix; } ext;    /* 0x1C */
 } SpuCommonAttr;
-void SpuSetCommonAttr(SpuCommonAttr *attr);
 /* PsyQ SpuVoiceAttr (0x3A bytes); `mask` says which fields the call applies. */
 typedef struct SpuVoiceAttr {
     u32 voice;                   /* 0x00: bit mask of voices */
@@ -338,23 +314,6 @@ typedef struct SpuReverbAttr {
     s32 delay;
     s32 feedback;
 } SpuReverbAttr;
-void SpuInit(void);
-void SpuStart(void);
-void SpuInitMalloc(s32 num, char *top);
-void SpuSetTransferMode(s32 mode);
-s32 SpuSetReverb(s32 on);
-s32 SpuReserveReverbWorkArea(s32 on);
-void SpuSetReverbModeParam(SpuReverbAttr *attr);
-void SpuClearReverbWorkArea(s32 mode);
-void SpuSetVoiceAttr(SpuVoiceAttr *attr);
-void SpuSetKey(s32 onOff, u32 mask);
-void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
-s32 SpuGetKeyStatus(u32 mask);
-void SpuSetReverbVoice(s32 onOff, u32 mask);
-void SpuSetVoiceVolume(int voice, s16 left, s16 right);
-u32 SpuSetTransferStartAddr(u32 addr);
-u32 SpuWrite(u8 *data, u32 size);
-s32 SpuIsTransferCompleted(s32 mode);
 
 /* One sound of the loaded sound banks, 32 bytes each, 256 of them at SoundBankEntries (filled by LoadSoundBank). */
 typedef struct SoundRec {
@@ -483,7 +442,6 @@ typedef struct MainScene {
 } MainScene;
 extern MainScene *CurrentScene[];   /* [0]: current scene object (outside gp range, see above) */
 
-int VSync(int mode);
 void SetActorKind(u32 a, int b);
 void LoadActorKindRecords(void *a);
 void LoadGameProgress(void *a);
@@ -502,14 +460,6 @@ void PlayMovieFullScreen(void *a);
 
 /* PsyQ calls used by the loading screen (the SDK itself is not part of this repository). */
 typedef struct Rect { s16 x, y, w, h; } Rect;      /* PsyQ RECT */
-int sprintf(char *dst, const char *fmt, ...);
-void DrawPrim(void *prim);
-void SetDispMask(int mask);
-void LoadImage(Rect *rect, void *data);
-void SetDefDispEnv(void *env, int x, int y, int w, int h);
-void SetDefDrawEnv(void *env, int x, int y, int w, int h);
-void PutDispEnv(void *env);
-void PutDrawEnv(void *env);
 
 /* PsyQ POLY_F4: flat shaded quad; `len` is the number of words after the tag. */
 typedef struct PolyF4 {
@@ -588,25 +538,9 @@ extern MovieCtx MovieContext;
 
 typedef s16 (*MovieCb)(void);    /* returns non-zero to stop playback */
 
-int DecDCTvlcBuild(void *buf);
-int CdSearchFile(void *file, const char *name);
-void DecDCTin(void *data, int mode);
-void DecDCTout(void *data, int size);
 extern char MoviePathFormat[];         /* movie path format */
 extern Rect SecondDrawBuffer[];        /* second draw buffer */
-void StUnSetRing(void);
 typedef void (*DecoderCb)(void);
-void DecDCToutCallback(DecoderCb cb);
-int ClearImage(Rect *rect, u8 r, u8 g, u8 b);
-int CdRead2(int mode);
-int StGetNext(u32 **addr, u32 **header);
-void DecDCTvlc2(u32 *bs, u32 *out, void *table);
-void StFreeRing(u32 *addr);
-void DecDCTReset(int mode);
-void DecDCTvlcSize2(int size);
-void StSetRing(void *ring, int size);
-void StSetStream(int is24, u32 start, u32 end, void *f1, void *f2);
-void StCdInterrupt(void);
 extern u32 StCdIntrFlag[];       /* outside gp range, use [0] */
 
 /* source/core/psx.c */
@@ -643,9 +577,6 @@ extern DrawBuf *DisplayedBuffer;      /* buffer on screen */
 extern DrawBuf *DrawingBuffer;      /* buffer drawn into */
 extern u32 CurrentOrderingTable, OtBufferSlot, PrimitiveBufferCursor, PrimitiveBufferEnd, PrimitiveCount, MaxPrimitiveCount;
 
-void ClearOTagR(u32 *ot, int length);
-void DrawOTag(u32 *ot);
-void ResetRCnt(u32 arg);
 extern u16 LastFramePrimCount;           /* primitive count of the last frame */
 void DrawMessageBox(int flag);
 
@@ -701,9 +632,6 @@ typedef struct PolyFT4 {
     u8 u3, v3;
     u16 pad26;
 } PolyFT4;
-void SetPolyFT4(void *prim);
-void SetSemiTrans(void *prim, int on);
-void AddPrim(void *ot, void *prim);
 /* Texture rectangle of a sprite (16 bytes): the four corners u/v, the clut and the texture page. */
 typedef struct TexRect {
     u8 u0, v0;
@@ -716,9 +644,6 @@ typedef struct TexRect {
     u16 tpage3;                  /* 0x0E: texture page variant */
 } TexRect;
 typedef char TexRect_size_check[sizeof(TexRect) == 0x10 ? 1 : -1];
-void SetDrawTPage(void *p, int dfe, int dtd, int tpage);
-void InitCARD(int val);
-void StartCARD(void);
 void _bu_init(void);
 struct Actor;
 struct MocapObj;
@@ -804,7 +729,6 @@ typedef struct TexSlot {
 } TexSlot;
 extern TexSlot TextureSets[];     /* outside gp range */
 
-int tolower(int c);
 
 /* Texture loading (continued) */
 typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends with type == 0 */
@@ -824,7 +748,6 @@ extern u8 TextureHandlerTable[];          /* IFF handler table of a texture file
 
 extern char TextureOverflowFormat[];        /* texture overflow message: name, count, used, limit */
 
-u16 GetClut(int x, int y);
 
 /* source/core/RayCone.c */
 extern char RayConeSourceName[];        /* "source/core/RayCone.c" */
@@ -916,10 +839,6 @@ typedef enum ProfSection {
 extern ProfTimer RootCounterSamples[];
 extern u8 *CameraObjects[];         /* [0]: object with a u16 at 0x88 */
 
-int GetRCnt(u32 spec);
-int SetRCnt(u32 spec, u16 target, int mode);
-int StartRCnt(u32 spec);
-void *DrawSyncCallback(void (*cb)(void));
 
 /* source/core/memory: heap block header. The blocks form a circular list that starts at the sentinel HeapSentinel. */
 typedef struct MemBlk {
@@ -930,12 +849,6 @@ typedef struct MemBlk {
     u8 unk0C;                    /* read by GetBlockSize */
 } MemBlk;
 extern MemBlk HeapSentinel;
-void MulMatrix2(void *m0, void *m1);
-void ScaleMatrix(void *m, void *scale);
-void SetRotMatrix(void *m);
-void SetTransMatrix(void *m);
-void TransMatrix(void *m, void *t);
-void ApplyMatrixLV(void *m, Vec3 *in, void *out);
 /* source/mocap/mocap.c */
 extern char MocapSourceName[];        /* "source/mocap/mocap.c" */
 
@@ -1021,9 +934,6 @@ extern u32 SkeletonTable[], WeiTable[];     /* values by selector byte */
 extern s32 ScaleVectors[];         /* scale vectors, 3 words each */
 extern u16 TimeCounterB, TimeCounterA;         /* time counters */
 
-void PushMatrix(void);
-void PopMatrix(void);
-void ScaleMatrixL(Matrix *m, void *scale);
 /* source/mocap/bsf_bmc.c */
 extern char BsfBmcSourceName[];        /* "source/mocap/bsf_bmc.c" */
 
@@ -1055,17 +965,6 @@ extern u8 MocapComboState;
 extern MocapObj ActorTable[];          /* six objects */
 
 /* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
-int CdControl(u8 com, const u8 *param, u8 *result);
-int CdControlB(u8 com, const u8 *param, u8 *result);
-int CdMode(void);
-int CdPlay(int mode, const int *tracks, int offset);
-int CdSync(int mode, u8 *result);
-int CdReadSync(int mode, u8 *result);
-int CdFlush(void);
-int CdRead(int sectors, u32 dest, int mode);   /* dest is a memory address */
-int CdPosToInt(const u8 *loc);
-u8 *CdIntToPos(int i, u8 *loc);
-void *CdReadyCallback(void (*cb)(int));
 void SuspendLevelAudio(void);
 void ResumeLevelAudio(void);
 void SetMusicVolume(u16 volume);
@@ -1151,7 +1050,6 @@ typedef int (*SoundCtlFn)(int a);
 extern SoundCtlFn SoundControlFunctions[4];
 extern void (*IdleHook)(void);
 extern char InControllerPort1Text[];
-void SetPolyG4(void *prim);
 
 /* ---- map objects and units (source/core/map.c and the world code after it) ---- */
 /* One 16 byte record of a map context (only the two halfwords that are written are known). */
@@ -1735,5 +1633,10 @@ void MarkModelCells(int model, TileRec *cell, void *obj, int a);
 void SetupModelPlacement(int model, void *obj);
 
 struct MapRect;
+
+typedef struct Ovl1SVec { s16 x, y, z, pad; } Ovl1SVec;   /* PsyQ SVECTOR (used by the GTE prototypes) */
+
+/* SDK / libc prototypes (the platform boundary); needs the types above. */
+#include "platform.h"
 
 #endif

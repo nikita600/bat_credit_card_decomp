@@ -224,8 +224,6 @@ void InitPadPort(int a);
 int IsScreenFxActive(void);
 void PushMenu(int unused, u32 menu);
 void PopMenu(void);
-void SetDrawArea(void *p, Rect *r);
-int GetTPage(int tp, int abr, int x, int y);
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 
 /* Functions of the overlay itself, used before their definition or by several files. */

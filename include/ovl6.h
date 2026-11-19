@@ -13,15 +13,9 @@ struct DIRENTRY {
     char system[6];
 };
 
-int open(const char *name, int flags);
 int close(int fd);
-int read(int fd, void *buf, int n);
-int write(int fd, const void *buf, int n);
 int format(const char *dev);
 int erase(const char *name);
-struct DIRENTRY *firstfile(const char *pattern, struct DIRENTRY *dir);
-struct DIRENTRY *nextfile(struct DIRENTRY *dir);
-int TestEvent(u32 event);
 int _card_info(int chan);
 int _card_load(int chan);
 int _card_clear(int chan);

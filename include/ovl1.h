@@ -38,9 +38,6 @@ extern u16 CarouselIndex FAR_DATA;
 extern u16 CarouselSpinAngle FAR_DATA;
 extern u16 CarouselRotation[] FAR_DATA;       /* 4 halfwords, an SVECTOR */
 
-int StoreImage(Rect *rect, void *data);
-void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
-void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out);
 
 extern s16 CarouselPosition FAR_DATA;
 extern s16 CarouselSlidePos FAR_DATA;
@@ -168,7 +165,6 @@ typedef struct LineG3 {
     s16 x2, y2;
     u32 pad;
 } LineG3;
-void SetLineG3(void *prim);
 extern char ScrollDebugFormat[] FAR_DATA;
 
 extern u8 WhiteRgb[] FAR_DATA;
@@ -198,25 +194,19 @@ typedef struct Ovl1Tile {
     u8 r, g, b, code;
     s16 x, y, w, h;
 } Ovl1Tile;
-int GetTPage(int tp, int abr, int x, int y);
-void SetTile(void *prim);
-void SetDrawMode(void *prim, int dfe, int dtd, int tpage, void *tw);
 
 extern u16 ScrollBarPosition FAR_DATA;
 
 extern u16 CurrentMenuEntryText FAR_DATA;
 extern u32 SavedStackPointer FAR_DATA;
-u32 SetSp(u32 sp);
 
 extern s16 SpriteCorners[16] FAR_DATA;     /* four SVECTORs: the corners of the sprite quad */
 extern u8 MenuRotationAngles[] FAR_DATA;        /* rotation angles (SVECTOR) of the menu models */
 extern u8 HighlightColour[] FAR_DATA;
-long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 
 extern char *CreditsLines[] FAR_DATA;      /* 0x6B credits lines */
 void DrawCredits(void);
 /* PsyQ SVECTOR / POLY_FT3 and the data of DrawModelFaces. */
-typedef struct Ovl1SVec { s16 x, y, z, pad; } Ovl1SVec;
 typedef struct Ovl1PolyFT3 {
     u8 tagPad[3];
     u8 len;
@@ -251,11 +241,6 @@ typedef struct Ovl1Model {       /* draw request of DrawModelFaces, built by Dra
 extern s32 LightBaseR FAR_DATA, LightBaseG FAR_DATA, LightBaseB FAR_DATA, LightSquareR FAR_DATA, LightSquareG FAR_DATA, LightSquareB FAR_DATA;
 extern s32 LightQuarticR FAR_DATA, LightQuarticG FAR_DATA, LightQuarticB FAR_DATA, LightBoostR FAR_DATA, SetPlayerH56Plus100 FAR_DATA, LightBoostB FAR_DATA;
 extern s16 LightPointX FAR_DATA, LightPointY FAR_DATA, LightPointZ FAR_DATA;
-long RotTransSV(Ovl1SVec *v0, Ovl1SVec *v1, s32 *flag);
-long RotNclip4(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, Ovl1SVec *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag);
-long RotNclip3(Ovl1SVec *v0, Ovl1SVec *v1, Ovl1SVec *v2, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *p, s32 *otz, s32 *flag);
-void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
-s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 void SetChannelVolumeScale(u16 volume);
 u8 GetColourScale(void);
 void SetColourScale(u8 v);
@@ -282,14 +267,11 @@ extern u16 ButtonLayoutTable[] FAR_DATA;       /* rows of 16 option numbers: whi
 extern u16 PlayerJumpStart[] FAR_DATA;
 extern char OptionsPageTitleFormat[] FAR_DATA;
 extern char *OptionsPageTitleText FAR_DATA, *OptionsItemText FAR_DATA, *OptionsHintText FAR_DATA;
-void SetGeomOffset(s32 x, s32 y);
-long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag);
 extern s16 OptionSliderMax FAR_DATA;
 extern u8 LetterWidths[] FAR_DATA;        /* width of each letter model */
 extern u8 CursorBlinkColourA[] FAR_DATA, CursorBlinkColourB[] FAR_DATA, CursorColour[] FAR_DATA;
 extern u8 MenuTextColourR FAR_DATA, MenuTextColourG FAR_DATA, MenuTextColourB FAR_DATA, MenuSelTextColourR FAR_DATA, MenuSelTextColourG FAR_DATA, MenuSelTextColourB FAR_DATA;
 extern u16 FontWindowSwitchEnabled;
-void ApplyMatrixSV(void *m, void *in, void *out);
 typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
     s32 pos[3];                  /* 0x00 */
     s32 pad0C;
@@ -325,10 +307,8 @@ typedef struct Ovl1PalStep {
     u16 pos;                     /* 0x06: position in the list, 0x100 and more = finished */
 } Ovl1PalStep;
 extern u16 PlasmaRoughnessLast FAR_DATA, PlasmaRoughnessSource FAR_DATA;
-int LoadClut(const u16 *clut, int x, int y);
 extern u8 ViewMatrix[] FAR_DATA;        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */
 int SubdividePolyC(void *prim, u32 ot, int flag);
-void SetPolyFT4(void *prim);
 typedef struct Ovl1Spin {        /* data block of a spinning logo object (FileSlot::request) */
     u8 pad00[0x10];
     u16 rot[3];                  /* 0x10: rotation angles */

@@ -43,27 +43,17 @@ extern u32 HeapAreaStart, HeapAreaEnd;
 /* ---- local to text_8002DBF0.c (move to game.h, see above) ---- */
 void CopyBytes(void *dst, const void *src, u32 size);
 
-void ResetCallback(void);
 
-void InitGeom(void);
 
-int ResetGraph(int mode);
 
-void SetGraphDebug(int level);
 
-void SetGeomOffset(s32 x, s32 y);
 
-void SetGeomScreen(int h);
 
 void StartFrameTimer(void);
 
-int SetVideoMode(int mode);
 
-void SetFarColor(int r, int g, int b);
 
-void SetBackColor(int r, int g, int b);
 
-void SetFogNearFar(int near, int far, int scr);
 
 /* Ends the frame: waits for the drawing, shows the buffer that was drawn into, draws its ordering tables, clears
  * the ones of the other buffer, swaps the two and starts the next frame in the new draw buffer (primitive pool

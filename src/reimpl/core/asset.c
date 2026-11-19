@@ -15,7 +15,6 @@ extern u16 ConsoleLastLine;           /* line written last */
 
 extern VramEntry VramEmptyEntry[];   /* [0]: the empty template entry */
 
-int GetTPage(int tp, int abr, int x, int y);
 
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 

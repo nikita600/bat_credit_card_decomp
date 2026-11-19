@@ -64,7 +64,6 @@ extern u8 GlobalByteTable[];
 
 extern u32 SubdividedPrimCount;                 /* debug counter: subdivided primitives */
 
-void SetTexWindow(void *prim, Rect *r);
 
 /* GTE access (the PsyQ gte_* macros). The asm statements are volatile so the GTE state follows program order. */
 #define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")

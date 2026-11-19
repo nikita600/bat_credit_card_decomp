@@ -11,17 +11,11 @@ extern s16 ArctanTable[];         /* arctangent table (outside gp range) */
 
 void CopyBytes(void *dst, const void *src, u32 size);
 
-s32 SquareRoot0(s32 v);
 
-s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 
-void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);   /* out = m * in */
 
-void SetGeomOffset(s32 x, s32 y);
 
-void SetFarColor(int r, int g, int b);
 
-void SetBackColor(int r, int g, int b);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 

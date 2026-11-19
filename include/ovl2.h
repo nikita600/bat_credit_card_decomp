@@ -242,7 +242,6 @@ extern ProfTimer RootCounterSamples[] FAR_DATA;        /* frame profiler timers,
 extern u32 SavedStackPointer FAR_DATA;          /* the stack pointer saved while a section runs on the scratchpad stack */
 extern u16 ActiveObjectCount FAR_DATA;
 extern u8 ProfileFrameIndex FAR_DATA;
-u32 SetSp(u32 sp);
 void DrawMessageBox(int flag);
 void SetupMapView(s16 sel);
 /* ---- main loop of the game (GameMainLoop) ---- */
@@ -507,7 +506,6 @@ u8 GetColourScale(void);
 void SetDebugLineIndex(int a);
 void SendConsoleLinesToHook(u32 count);
 void PrintVramMapCompact(void);
-int atol(const char *s);
 void SaveSoundVideoSettings(u8 *slot);
 
 /* ---- ovl2_text_800A73C8: camera code ---- */
@@ -646,20 +644,15 @@ void UpdateObjectLoopSound(void *obj);
 struct AnimRec;
 extern s16 CrashSceneTimer FAR_DATA;
 s32 NormalizeVectorExact(Vec3 *v);
-s32 SquareRoot0(s32 v);
 void BreakModelIntoDebris(void *a, void *b);
 FileSlot *CreateEffectEmitter(void *a, int b);
 typedef struct SVec { s16 vx, vy, vz, pad; } SVec;     /* PsyQ SVECTOR */
 extern u8 CornerPoints[] FAR_DATA;         /* 4 records of 16 bytes: the corner points of the vehicle */
 extern s16 VehicleContactSide FAR_DATA;
-void VectorNormalSS(const void *v0, void *v1);
-int ratan2(int y, int x);
 s16 GetAngleDifference(int a, int b);
 int catan(int v);
 u8 LookupDirectionByte(u32 index);
 FileSlot *SpawnProjectile(Vehicle *v, int a, s32 *pos, int type);
-void OuterProduct0(Vec3 *v0, Vec3 *v1, Vec3 *v2);
-s32 VectorNormal(Vec3 *v0, Vec3 *v1);
 extern Vec3 UpDirection FAR_DATA;         /* a constant direction vector (up?) */
 typedef struct VehicleSpawn {                /* rows of VehicleSpawnRows (4 bytes) */
     u16 kind;
@@ -792,7 +785,6 @@ typedef struct EnemyLevelRec {
 #define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(EnemyRecordTable + (i) * 210))
 extern u16 DefaultEnemyValues[] FAR_DATA;        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
 typedef s8 (*EnemyCmp)(u32 a, u32 b);
-void ApplyMatrix(Matrix *m, const s16 *in, Vec3 *out);
 int GetDirectionAngleXZ2(const void *a, const void *b) __asm__("GetDirectionAngleXZ");
 int GetVehicleModeOf(void *obj) __asm__("GetVehicleMode");
 extern PathGraph *LastNumberedGraph FAR_DATA;   /* the path graph whose numbering RebuildNodeNumbering built last */
@@ -974,8 +966,6 @@ void LoadGameProgress(void *buf);
 void SaveGameProgress(u8 *buf);
 void QueueGouraudQuadColours3(const void *r, const void *rgb, int unused) __asm__("QueueGouraudQuadColours");
 extern u8 BackdropTileOffsets[] FAR_DATA, BackdropTileNumbers[] FAR_DATA;
-void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out);
-void LoadAverage12(s32 *a, s32 *b, int pa, int pb, s32 *out);
 extern u8 HudBarBackColour[] FAR_DATA, HudBarFlashColour[] FAR_DATA, HudBarBackColourAlt[] FAR_DATA, HudBarFillColourAlt[] FAR_DATA, HudBlinkColour[] FAR_DATA, HudTileColour[] FAR_DATA;
 extern s16 HudTileOffsetTable[] FAR_DATA;
 extern u16 HudTileX FAR_DATA, HudTileY FAR_DATA;
@@ -993,7 +983,6 @@ void ReplaceHelperObject(Actor *a);
 void FreeHelperObject(void);
 void UpdateHelperObject(void);
 u32 GetObjectFacingAngle(CapeObj *o);
-void ApplyMatrixSV(void *m, void *in, void *out);
 extern u32 CapeColourTables[] FAR_DATA;
 extern u8 DefaultTriggerEntry[] FAR_DATA;
 void UpdatePieceLights(MapObj *piece);
@@ -1037,7 +1026,6 @@ extern u16 HitReactionTable[] FAR_DATA;
 extern u8 ParticlePool[] FAR_DATA;
 extern Particle *ParticleFreeList FAR_DATA;
 extern u32 ParticleActiveCount FAR_DATA;
-long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *sxy0, s32 *sxy1, s32 *sxy2, s32 *sxy3, s32 *p, s32 *flag);
 extern u8 ViewMatrix[] FAR_DATA;
 /* Descriptor of a particle emitter (34 bytes, table EmitterDescriptors). */
 typedef struct EmitterDesc {
@@ -1122,12 +1110,8 @@ typedef struct SmokeEmitterObj {
     Particle *list;              /* 0x58 */
 } SmokeEmitterObj;
 
-void ApplyRotMatrix(s16 *v, s32 *out);
 extern s16 FlarePhaseTable[] FAR_DATA, FlareRingIndexTable[] FAR_DATA;
-long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag);
-void MulMatrix(void *a, void *b);
 extern u8 ScreenQuadTableA[] FAR_DATA, ScreenQuadTableC[] FAR_DATA, ScreenQuadTableB[] FAR_DATA, ScreenQuadTableD[] FAR_DATA;
-void ApplyRotMatrixLV(void *v, void *out);
 /* One segment of the weapon trail ring buffer (32 bytes, TrailBuffer): from a[] to b[], live != 0 while it is drawn. */
 typedef struct TrailSeg {
     s32 a[3];                    /* 0x00 */

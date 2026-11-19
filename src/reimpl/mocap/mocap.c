@@ -35,9 +35,7 @@ extern u16 MocapSlotRecords[];         /* nine entries of 0x28 bytes, the first 
 
 extern u32 RenderCameraPosition[], RenderCameraPositionZ[];                                  /* camera position */
 
-u32 SetSp(u32 sp);
 
-void SetFogNearFar(int near, int far, int scr);
 
 int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed);
 
