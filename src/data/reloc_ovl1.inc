@@ -281,3 +281,9 @@ const RelocEntry Ovl1Reloc[] = {
     { (void *)&CreditsLines, 0x1A8 },
 };
 const int Ovl1RelocCount = 118;
+
+/* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
+const RelocEntry Ovl1RelocFunc[] = {
+    { (void *)0, 0 },
+};
+const int Ovl1RelocFuncCount = 0;

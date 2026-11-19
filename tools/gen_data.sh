@@ -4,6 +4,7 @@
 #   2. sizes  (nm -S of the compiled defs)   exact object sizes for the next two steps
 #   3. init   (tools/gen_init.py)   where the starting values lie in the user's files
 #   4. reloc  (tools/gen_reloc.py)  the address words and the registry of the objects
+#   5. funcs  (tools/gen_funcs.py)  the registry of the functions that game data points at
 # The defs files include init_/reloc_ files, so those are generated first as they are and compiled again at the end.
 cd "$(dirname "$0")/.." || exit 1
 MODS="ovl4 ovl5 ovl6 ovl1 ovl2 main"
@@ -15,6 +16,7 @@ for m in $MODS; do
   nm -S build/reloc/d_$m.o | grep -E " [BDCR] " | awk '{print $4, strtonum("0x"$2)}' > build/reloc/sizes_$m.txt
 done
 for m in $MODS; do python3 tools/gen_init.py $m; python3 tools/gen_reloc.py $m; done
+python3 tools/gen_funcs.py > /dev/null
 for m in $MODS; do
   printf "%s: " $m; gcc $F src/data/defs_$m.c -o build/reloc/d_$m.o 2>&1 | grep -c error
 done

@@ -627,6 +627,96 @@ const RelocEntry MainReloc[] = {
 };
 const int MainRelocCount = 116;
 
-/* Words that point to a function (next step): 87, e.g. SubdivisionRoutines+0x0, SubdivisionRoutines+0x4, SubdivisionRoutines+0x8, SubdivisionRoutines+0xC, MusicEnvelopeParams+0x10, MusicEnvelopeParams+0x24, MusicEnvelopeParams+0x38, OverlayDescriptors+0x40 */
+/* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
+const RelocEntry MainRelocFunc[] = {
+    { (void *)&SubdivisionRoutines, 0x0 },   /* -> SubdividePolyC */
+    { (void *)&SubdivisionRoutines, 0x4 },   /* -> SubdividePolyD */
+    { (void *)&SubdivisionRoutines, 0x8 },   /* -> SubdividePolyA */
+    { (void *)&SubdivisionRoutines, 0xC },   /* -> SubdividePolyB */
+    { (void *)&MusicEnvelopeParams, 0x10 },   /* -> GetNotePitchRate */
+    { (void *)&MusicEnvelopeParams, 0x24 },   /* -> GetEnvelopeLevelFromRate */
+    { (void *)&MusicEnvelopeParams, 0x38 },   /* -> GetEnvelopeLevelFromRate */
+    { (void *)&OverlayDescriptors, 0x40 },   /* -> StoreSecondWordChunkHandler */
+    { (void *)&OverlayDescriptors, 0x48 },   /* -> StoreFirstWordChunkHandler */
+    { (void *)&LevelDataChunkHandlers, 0x4 },   /* -> LevelDataChunkHandler */
+    { (void *)&LevelDataChunkHandlers, 0xC },   /* -> NullChunkHandler */
+    { (void *)&MapUnitChunkHandlers, 0x4 },   /* -> MapChunkHandler */
+    { (void *)&MapChunkHandlers, 0x4 },   /* -> MTPChunkHandler */
+    { (void *)&MapChunkHandlers, 0xC },   /* -> MTPChunkHandler */
+    { (void *)&MapChunkHandlers, 0x14 },   /* -> MCLChunkHandler */
+    { (void *)&MapChunkHandlers, 0x1C },   /* -> MCLChunkHandler */
+    { (void *)&MapChunkHandlers, 0x24 },   /* -> MBXChunkHandler */
+    { (void *)&MapChunkHandlers, 0x2C },   /* -> MBXChunkHandler */
+    { (void *)&MapChunkHandlers, 0x34 },   /* -> NullChunkHandler */
+    { (void *)&ReactionStateTable, 0x4 },   /* -> PlayStoredEffectState */
+    { (void *)&ReactionStateTable, 0x8 },   /* -> ReactionEffectState */
+    { (void *)&ReactionStateTable, 0xC },   /* -> LongTimerState */
+    { (void *)&ReactionStateTable, 0x10 },   /* -> ShortCountdownState */
+    { (void *)&ReactionStateTable, 0x14 },   /* -> FallingObjectState */
+    { (void *)&ReactionStateTable, 0x18 },   /* -> WanderingState */
+    { (void *)&ReactionStateTable, 0x1C },   /* -> PlayEffect13State */
+    { (void *)&ReactionStateTable, 0x20 },   /* -> PlayEffect5State */
+    { (void *)&ReactionStateTable, 0x24 },   /* -> EffectDoneState */
+    { (void *)&ReactionStateTable, 0x28 },   /* -> ClearEffectByteState */
+    { (void *)&ReactionStateTable, 0x2C },   /* -> PlayEffect41State */
+    { (void *)&ReactionStateTable, 0x30 },   /* -> PlayEffects40And42State */
+    { (void *)&ReactionStateTable, 0x34 },   /* -> RandomDelayState */
+    { (void *)&ReactionStateTable, 0x38 },   /* -> PlayEffect1BState */
+    { (void *)&ReactionStateTable, 0x3C },   /* -> PlayEffect11State */
+    { (void *)&ReactionStateTable, 0x40 },   /* -> PlayEffect12State */
+    { (void *)&ReactionStateTable, 0x44 },   /* -> PlayEffect4CState */
+    { (void *)&ReactionStateTable, 0x48 },   /* -> ReactionLevelDurationState */
+    { (void *)&ReactionStateTable, 0x4C },   /* -> ReleaseObjectState */
+    { (void *)&ReactionStateTable, 0x50 },   /* -> StartRollQuarterBackSlow */
+    { (void *)&ReactionStateTable, 0x54 },   /* -> StartTurnOverTime */
+    { (void *)&ReactionStateTable, 0x58 },   /* -> StartRollQuarterBackFast */
+    { (void *)&ReactionStateTable, 0x5C },   /* -> StartRollQuarterFast */
+    { (void *)&ReactionStateTable, 0x60 },   /* -> StartRollHalfBackFast */
+    { (void *)&ReactionStateTable, 0x64 },   /* -> StartRollHalfFast */
+    { (void *)&ReactionStateTable, 0x68 },   /* -> StartMoveBy */
+    { (void *)&ReactionStateTable, 0x6C },   /* -> StartMovePlusZ */
+    { (void *)&ReactionStateTable, 0x70 },   /* -> StartMovePlusX */
+    { (void *)&ReactionStateTable, 0x74 },   /* -> StartMoveMinusX */
+    { (void *)&ReactionStateTable, 0x78 },   /* -> StartMoveMinusZ */
+    { (void *)&ReactionStateTable, 0x7C },   /* -> StartMovePlusZSecond */
+    { (void *)&ReactionStateTable, 0x80 },   /* -> StartMovePlusXSecond */
+    { (void *)&ReactionStateTable, 0x84 },   /* -> StartMoveMinusXSecond */
+    { (void *)&ReactionStateTable, 0x88 },   /* -> StartRollHalfBackSlow */
+    { (void *)&ReactionStateTable, 0x8C },   /* -> StartRollHalfSlow */
+    { (void *)&ReactionStateTable, 0x90 },   /* -> RollingFollowStateEntry */
+    { (void *)&ReactionStateTable, 0x94 },   /* -> SpecialMoveStateA */
+    { (void *)&ReactionStateTable, 0x98 },   /* -> SinkAndRiseState */
+    { (void *)&ReactionStateTable, 0x9C },   /* -> RiseAndSinkState */
+    { (void *)&ReactionStateTable, 0xA0 },   /* -> SpecialMoveStateB */
+    { (void *)&ReactionStateTable, 0xA4 },   /* -> PlayEffect17State */
+    { (void *)&ReactionStateTable, 0xA8 },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xAC },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xB0 },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xB4 },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xB8 },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xBC },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xC0 },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xC4 },   /* -> NoOpReturnZero */
+    { (void *)&ReactionStateTable, 0xC8 },   /* -> NearFocusEffectState */
+    { (void *)&ReactionStateTable, 0xCC },   /* -> EffectDoneStateThunk */
+    { (void *)&ReactionStateTable, 0xD0 },   /* -> EffectBurstState */
+    { (void *)&RecordStateFunctions, 0x0 },   /* -> StandingReactionStateA */
+    { (void *)&RecordStateFunctions, 0x4 },   /* -> HitByPlayerAttackState */
+    { (void *)&RecordStateFunctions, 0x8 },   /* -> MovingObjectProximityState */
+    { (void *)&RecordStateFunctions, 0xC },   /* -> StandingReactionStateB */
+    { (void *)&RecordStateFunctions, 0x10 },   /* -> PlayerRollState */
+    { (void *)&RecordStateFunctions, 0x14 },   /* -> HitReactionEntryState */
+    { (void *)&RecordStateFunctions, 0x1C },   /* -> StandingReactionStateC */
+    { (void *)&RecordStateFunctions, 0x20 },   /* -> SwingingObjectState */
+    { (void *)&RecordStateFunctions, 0x24 },   /* -> BigEnemyState */
+    { (void *)&RecordStateFunctions, 0x28 },   /* -> BigEnemyState */
+    { (void *)&RecordStateFunctions, 0x2C },   /* -> MovingObjectProximityState */
+    { (void *)&RecordStateFunctions, 0x30 },   /* -> BigEnemyState */
+    { (void *)&SoundBankChunkHandlers, 0x4 },   /* -> SfxChunkHandler */
+    { (void *)&SoundControlFunctions, 0x0 },   /* -> DrawMessageSetA */
+    { (void *)&SoundControlFunctions, 0x4 },   /* -> DrawMessageSetB */
+    { (void *)&SoundControlFunctions, 0xC },   /* -> DrawMessageSetA */
+};
+const int MainRelocFuncCount = 87;
 
 /* Words that point to nothing known: 14, e.g. LevelTable+0x4, OverlayAddressTable+0x0, OverlayAddressTable+0x4, OverlayAddressTable+0x8, OverlayAddressTable+0xC, OverlayAddressTable+0x10, OverlayAddressTable+0x14, OverlayDescriptors+0x8 */

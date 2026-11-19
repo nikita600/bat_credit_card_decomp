@@ -69,3 +69,9 @@ const RelocEntry Ovl5Reloc[] = {
     { (void *)&ViewerBufferAddr, 0x0 },
 };
 const int Ovl5RelocCount = 9;
+
+/* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
+const RelocEntry Ovl5RelocFunc[] = {
+    { (void *)0, 0 },
+};
+const int Ovl5RelocFuncCount = 0;

@@ -44,12 +44,12 @@ static void hex2(unsigned v)
 
 static u8 image[0x10000];
 
-int main(int argc, char **argv)
+int main(void)   /* entry point without a C runtime: no argc / argv */
 {
     int skipped = 0, n;
     long fd, len;
 
-    fd = sys3(5, (long)(argc > 1 ? argv[1] : "disc/file_system/MISC/OVERLAY6.OVL"), 0, 0);
+    fd = sys3(5, (long)"disc/file_system/MISC/OVERLAY6.OVL", 0, 0);
     if (fd < 0) { out("cannot open the overlay file\n"); return 1; }
     len = sys3(3, fd, (long)image, sizeof(image));
     n = DataInit_Apply(image, (u32)len, Ovl6DataInit, Ovl6DataInitCount, &skipped);

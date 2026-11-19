@@ -19,7 +19,7 @@ os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from modules import Module  # noqa: E402
 
-DEF = re.compile(r'^([A-Za-z_][\w ]*?[ \*]+)(\w+)((?:\[[^;]*\])?);   /\* 0x([0-9A-F]{8}) \*/', re.M)
+DEF = re.compile(r'^([A-Za-z_][\w ]*?[ \*]+)(\w+)((?:\[[^;]*\])?)(?: GAME_RW)?;   /\* 0x([0-9A-F]{8}) \*/', re.M)
 
 
 def main():

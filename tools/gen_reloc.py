@@ -38,7 +38,11 @@ def main():
         _, _, mbase, mlength = image_of('main')
         spaces.append((mn, mbase, mlength))
     sorted_objs = {id(o): sorted((a, s, n) for n, (a, s, t) in o.items()) for o, _, _ in spaces}
-    funcs = {a for src in (['main'] if mod == 'main' else ['main', mod]) for (a, k, sz) in symbols(src).values() if k == 'func'}
+    func_at = {}                                           # PS1 address -> (module, name); the module's own symbols win
+    for src in (['main'] if mod == 'main' else ['main', mod]):
+        for n_, (a_, k_, sz_) in symbols(src).items():
+            if k_ == 'func':
+                func_at[a_] = (src, n_)
 
     def resolves(v):
         for objs, b, ln in spaces:
@@ -63,8 +67,8 @@ def main():
             v = struct.unpack_from('<I', img, off + k)[0]
             if not (LO <= v < HI):
                 continue
-            if v in funcs:
-                skipped_func.append('%s+0x%X' % (name, k))
+            if v in func_at:
+                skipped_func.append((name, k, v))
             elif resolves(v):
                 entries.append((name, k))
             else:
@@ -85,16 +89,28 @@ def main():
         out.append('    { (void *)0, 0 },')
     out.append('};')
     out.append('const int %sRelocCount = %d;' % (cap, len(entries)))
-    if skipped_func:
-        out.append('')
-        out.append('/* Words that point to a function (next step): %d, e.g. %s */' % (len(skipped_func), ', '.join(skipped_func[:8])))
+    out.append('')
+    out.append('/* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */')
+    out.append('const RelocEntry %sRelocFunc[] = {' % cap)
+    for n, k, v in skipped_func:
+        out.append('    { (void *)&%s, 0x%X },   /* -> %s */' % (n, k, func_at[v][1]))
+    if not skipped_func:
+        out.append('    { (void *)0, 0 },')
+    out.append('};')
+    out.append('const int %sRelocFuncCount = %d;' % (cap, len(skipped_func)))
+    targets = {}
+    for n, k, v in skipped_func:
+        targets.setdefault(func_at[v][0], set()).add(v)
+    import json
+    os.makedirs('build/reloc', exist_ok=True)
+    json.dump({t: sorted(a) for t, a in targets.items()}, open('build/reloc/functargets_%s.json' % mod, 'w'))
     if skipped_unknown:
         out.append('')
         out.append('/* Words that point to nothing known: %d, e.g. %s */' % (len(skipped_unknown), ', '.join(skipped_unknown[:8])))
     path = 'src/data/reloc_%s.inc' % mod
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(out) + '\n')
-    print('%s: %d words, %d to functions, %d unknown, %d registry objects' % (path, len(entries), len(skipped_func), len(skipped_unknown), len(own)))
+    print('%s: %d words, %d to functions (RelocFunc), %d unknown, %d registry objects' % (path, len(entries), len(skipped_func), len(skipped_unknown), len(own)))
 
 
 if __name__ == '__main__':

@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from modules import Module, NAMES  # noqa: E402
 
 LO, HI = 0x80010000, 0x80200000
-DEF = re.compile(r'^([A-Za-z_][\w ]*?[ \*]+)(\w+)((?:\[[^;]*\])?);   /\* 0x([0-9A-F]{8}) \*/', re.M)
+DEF = re.compile(r'^([A-Za-z_][\w ]*?[ \*]+)(\w+)((?:\[[^;]*\])?)(?: GAME_RW)?;   /\* 0x([0-9A-F]{8}) \*/', re.M)
 SYMRE = re.compile(r'^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;(.*)$')
 SMALL = {'u8', 's8', 'char', 'u16', 's16', 'const char', 'short', 'unsigned char'}
 

@@ -6,6 +6,7 @@
 #include "ovl1.h"
 
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
+#define GAME_RW __attribute__((section(".data.gamevar")))   /* writable although the object is const */
 
 u16 MenuTextIdRows[GAP_ELEMS(0xE0, u16)];   /* 0x8008CCA8 */   /* size ESTIMATED from the next symbol: review */
 Ovl1Slot16 OptionBoxRecords[GAP_ELEMS(0x100, Ovl1Slot16)];   /* 0x8008CD88 */   /* size ESTIMATED from the next symbol: review */

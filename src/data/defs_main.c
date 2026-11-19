@@ -9,6 +9,7 @@
 #include "pad_types.h"
 
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
+#define GAME_RW __attribute__((section(".data.gamevar")))   /* writable although the object is const */
 
 /* MISSING SIZE (add to src/data/sizes.txt): u8 OverlayLoadArea[]; */
 u16 View3dSpinX;   /* 0x800159A8 */   /* declared only in ovl5.h */
@@ -18,8 +19,8 @@ u32 RenderCommandStats[GAP_ELEMS(0x4, u32)];   /* 0x80020000 */   /* size ESTIMA
 SubdivFn SubdivisionRoutines[GAP_ELEMS(0x10, SubdivFn)];   /* 0x80020224 */   /* size ESTIMATED from the next symbol: review */
 u16 SubdividedFakeCommand[GAP_ELEMS(0x1C, u16)];   /* 0x80020D60 */   /* size ESTIMATED from the next symbol: review */
 char RayConeSourceName[22];   /* 0x80022A70 */   /* string: exact length incl. NUL */
-const u16 CommandSoundIds[GAP_ELEMS(0x10, const u16)];   /* 0x80022A88 */   /* size ESTIMATED from the next symbol: review */
-const u16 CommandSoundIdsB[GAP_ELEMS(0x20, const u16)];   /* 0x80022A98 */   /* size ESTIMATED from the next symbol: review */
+const u16 CommandSoundIds[GAP_ELEMS(0x10, const u16)] GAME_RW;   /* 0x80022A88 */   /* size ESTIMATED from the next symbol: review */
+const u16 CommandSoundIdsB[GAP_ELEMS(0x20, const u16)] GAME_RW;   /* 0x80022A98 */   /* size ESTIMATED from the next symbol: review */
 char MocapSourceName[21];   /* 0x80022AB8 */   /* string: exact length incl. NUL */
 char BsfBmcSourceName[23];   /* 0x80022AD0 */   /* string: exact length incl. NUL */
 char MainSourceName[19];   /* 0x80022B14 */   /* string: exact length incl. NUL */
@@ -55,7 +56,7 @@ char BadTextureLetterMsg[21];   /* 0x80024318 */   /* string: exact length incl.
 char BadTextureLetterMsg2[20];   /* 0x80024330 */   /* string: exact length incl. NUL */
 char TextureOverflowFormat[43];   /* 0x80024344 */   /* string: exact length incl. NUL */
 u16 TextureListKinds[GAP_ELEMS(0x2CC, u16)];   /* 0x80024370 */   /* size ESTIMATED from the next symbol: review */
-const u16 ButtonMaskSlotTable[GAP_ELEMS(0x38, const u16)];   /* 0x8002463C */   /* size ESTIMATED from the next symbol: review */
+const u16 ButtonMaskSlotTable[GAP_ELEMS(0x38, const u16)] GAME_RW;   /* 0x8002463C */   /* size ESTIMATED from the next symbol: review */
 char MenusNestedMsg[24];   /* 0x80024674 */   /* string: exact length incl. NUL */
 char MenusSourceName[20];   /* 0x8002468C */   /* string: exact length incl. NUL */
 char MenuStackEmptyMsg[17];   /* 0x800246A0 */   /* string: exact length incl. NUL */
@@ -169,7 +170,7 @@ SoundCtlFn SoundControlFunctions[4];   /* 0x80062B64 */
 u16 LoadingScreenInfo[GAP_ELEMS(0x44, u16)];   /* 0x80062B74 */   /* size ESTIMATED from the next symbol: review */
 u8 DigitChars[GAP_ELEMS(0x40, u8[4])][4];   /* 0x80062BB8 */   /* size ESTIMATED from the next symbol: review */
 u16 CardNameCharTable[GAP_ELEMS(0x40, u16)];   /* 0x80062BF8 */   /* size ESTIMATED from the next symbol: review */
-const u32 DefaultHeapParams[GAP_ELEMS(0x18, const u32)];   /* 0x80062C38 */   /* size ESTIMATED from the next symbol: review */
+const u32 DefaultHeapParams[GAP_ELEMS(0x18, const u32)] GAME_RW;   /* 0x80062C38 */   /* size ESTIMATED from the next symbol: review */
 s16 SineTable[GAP_ELEMS(0x2000, s16)];   /* 0x80062C50 */   /* size ESTIMATED from the next symbol: review */
 s16 ArctanTable[GAP_ELEMS(0x5D0, s16)];   /* 0x80064C50 */   /* size ESTIMATED from the next symbol: review */
 u8 CharClassTable[GAP_ELEMS(0xBB, u8)];   /* 0x80069C9D */   /* size ESTIMATED from the next symbol: review */   /* declared only in ovl2.h */
@@ -222,8 +223,8 @@ u32 CurrentMenu;   /* 0x80069F14 */
 void *PrevCdReadyCallback;   /* 0x80069F18 */
 u16 CdCallbackInstalled;   /* 0x80069F1C */
 s32 CdTrackList;   /* 0x80069F20 */
-const char TrackChunkId[5];   /* 0x80069F28 */   /* string: exact length incl. NUL */
-const char FileHeaderChunkId[5];   /* 0x80069F30 */   /* string: exact length incl. NUL */
+const char TrackChunkId[5] GAME_RW;   /* 0x80069F28 */   /* string: exact length incl. NUL */
+const char FileHeaderChunkId[5] GAME_RW;   /* 0x80069F30 */   /* string: exact length incl. NUL */
 FxCallbackFn TransitionStartCallback;   /* 0x80069F38 */
 u16 TransitionRunning;   /* 0x80069F3C */
 u16 TransitionStarted;   /* 0x80069F3E */

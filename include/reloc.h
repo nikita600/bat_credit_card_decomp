@@ -34,4 +34,18 @@ typedef struct RelocSpace {      /* what a PS1 address can refer to: the objects
  * words patched; *unresolved (may be NULL) counts the words whose target is in none of the spaces, they are left unchanged. */
 int Reloc_Apply(const RelocEntry *table, int count, const RelocSpace *spaces, int nspaces, int *unresolved);
 
+typedef struct FuncReg {         /* one function: its PS1 address and the host function (generated: src/data/funcs_<module>.c) */
+    u32 addr;
+    void *host;
+} FuncReg;
+
+typedef struct FuncSpace {       /* the registry of one module, sorted by addr */
+    const FuncReg *funcs;
+    int count;
+} FuncSpace;
+
+/* Same for the words that hold the address of a function: each is replaced by the host function found in the first space that has
+ * it (the module's own, then the EXE). Words with no such function are left unchanged and counted in *unresolved. */
+int Reloc_ApplyFuncs(const RelocEntry *table, int count, const FuncSpace *spaces, int nspaces, int *unresolved);
+
 #endif

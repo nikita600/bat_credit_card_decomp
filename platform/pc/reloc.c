@@ -49,3 +49,47 @@ int Reloc_Apply(const RelocEntry *table, int count, const RelocSpace *spaces, in
     }
     return done;
 }
+
+static void *ResolveFunc(u32 v, const FuncSpace *spaces, int nspaces)
+{
+    int s;
+
+    for (s = 0; s < nspaces; s++) {
+        int lo = 0, hi = spaces[s].count - 1;
+
+        while (lo <= hi) {
+            int mid = (lo + hi) / 2;
+
+            if (spaces[s].funcs[mid].addr == v) {
+                return spaces[s].funcs[mid].host;
+            }
+            if (spaces[s].funcs[mid].addr < v) {
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+    }
+    return NULL;
+}
+
+int Reloc_ApplyFuncs(const RelocEntry *table, int count, const FuncSpace *spaces, int nspaces, int *unresolved)
+{
+    int i, done = 0, bad = 0;
+
+    for (i = 0; i < count; i++) {
+        u32 *word = (u32 *)((u8 *)table[i].var + table[i].offset);
+        void *p = ResolveFunc(*word, spaces, nspaces);
+
+        if (p == NULL) {
+            bad++;
+            continue;
+        }
+        *word = (u32)(unsigned long)p;
+        done++;
+    }
+    if (unresolved != NULL) {
+        *unresolved = bad;
+    }
+    return done;
+}

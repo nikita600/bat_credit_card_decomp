@@ -6,10 +6,11 @@
 #include "ovl4.h"
 
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
+#define GAME_RW __attribute__((section(".data.gamevar")))   /* writable although the object is const */
 
-const char OneUpFormat[8];   /* 0x8001E198 */   /* string: exact length incl. NUL */
-const char HighScoreFormat[7];   /* 0x8001E1A0 */   /* string: exact length incl. NUL */
-const char NostalgiaSourceName[27];   /* 0x8001E1A8 */   /* string: exact length incl. NUL */
+const char OneUpFormat[8] GAME_RW;   /* 0x8001E198 */   /* string: exact length incl. NUL */
+const char HighScoreFormat[7] GAME_RW;   /* 0x8001E1A0 */   /* string: exact length incl. NUL */
+const char NostalgiaSourceName[27] GAME_RW;   /* 0x8001E1A8 */   /* string: exact length incl. NUL */
 NostGame *NostalgiaGame;   /* 0x8001F73C */
 const char *StatusMessages[3];   /* 0x8001F740 */
 

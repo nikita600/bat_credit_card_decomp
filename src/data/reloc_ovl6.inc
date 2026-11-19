@@ -42,3 +42,9 @@ const RelocEntry Ovl6Reloc[] = {
     { (void *)&SaveMessageTexts, 0x48 },
 };
 const int Ovl6RelocCount = 19;
+
+/* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
+const RelocEntry Ovl6RelocFunc[] = {
+    { (void *)0, 0 },
+};
+const int Ovl6RelocFuncCount = 0;

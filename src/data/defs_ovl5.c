@@ -6,19 +6,20 @@
 #include "ovl5.h"
 
 #define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
+#define GAME_RW __attribute__((section(".data.gamevar")))   /* writable although the object is const */
 
 u32 BatcompFileIds[GAP_ELEMS(0xC, u32)];   /* 0x80010014 */   /* size ESTIMATED from the next symbol: review */
 u32 MinimumSubFileSizes[GAP_ELEMS(0x3C, u32)];   /* 0x80010020 */   /* size ESTIMATED from the next symbol: review */
 char Batcomp2SourceName[27];   /* 0x8001005C */   /* string: exact length incl. NUL */
-const char HexIdFormat[6];   /* 0x80010078 */   /* string: exact length incl. NUL */
-const char TwoStringsFormat[8];   /* 0x80010104 */   /* string: exact length incl. NUL */
-const char ItemCountFormat[11];   /* 0x80010194 */   /* string: exact length incl. NUL */
-const char StringFormat[3];   /* 0x800101A0 */   /* string: exact length incl. NUL */
-const char ThreeStringsFormat[7];   /* 0x800101A4 */   /* string: exact length incl. NUL */
-const char SmallModelNameFormat[6];   /* 0x800101EC */   /* string: exact length incl. NUL */
-const char ModelNameFormat[6];   /* 0x800101F4 */   /* string: exact length incl. NUL */
-const char ClockFormat[13];   /* 0x800101FC */   /* string: exact length incl. NUL */
-const char CmapChunkName[5];   /* 0x8001020C */   /* string: exact length incl. NUL */
+const char HexIdFormat[6] GAME_RW;   /* 0x80010078 */   /* string: exact length incl. NUL */
+const char TwoStringsFormat[8] GAME_RW;   /* 0x80010104 */   /* string: exact length incl. NUL */
+const char ItemCountFormat[11] GAME_RW;   /* 0x80010194 */   /* string: exact length incl. NUL */
+const char StringFormat[3] GAME_RW;   /* 0x800101A0 */   /* string: exact length incl. NUL */
+const char ThreeStringsFormat[7] GAME_RW;   /* 0x800101A4 */   /* string: exact length incl. NUL */
+const char SmallModelNameFormat[6] GAME_RW;   /* 0x800101EC */   /* string: exact length incl. NUL */
+const char ModelNameFormat[6] GAME_RW;   /* 0x800101F4 */   /* string: exact length incl. NUL */
+const char ClockFormat[13] GAME_RW;   /* 0x800101FC */   /* string: exact length incl. NUL */
+const char CmapChunkName[5] GAME_RW;   /* 0x8001020C */   /* string: exact length incl. NUL */
 BatCompVtbl *ViewerDriverTable;   /* 0x8001544C */
 u8 BatcompIffHandlersA[GAP_ELEMS(0x10, u8)];   /* 0x80015450 */   /* size ESTIMATED from the next symbol: review */
 u8 BatcompIffHandlersB[GAP_ELEMS(0xC8, u8)];   /* 0x80015460 */   /* size ESTIMATED from the next symbol: review */
