@@ -20,7 +20,8 @@ typedef struct ActorDef {
     u8 b27;                      /* 0x27: kind of the character (0xE = ...) */
     u32 f28;                     /* 0x28: flag word (bit 0x80000 = D_800D291B) */
     u32 f2C, f30, f34;           /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by ApplyPlayerDamageOrHeal */
-    u8 pad38[0x60 - 0x38];
+    u8 cnt38[0x16];              /* 0x38: counters of the status effects 0x00..0x15 (AddStatusEffect, flags f28) */
+    u8 cnt4E[0x12];              /* 0x4E: counters of the second set (flags f2C) */
 } ActorDef;
 extern ActorDef ActorKindTable[] FAR_DATA;
 
@@ -35,9 +36,10 @@ typedef struct FxObj {
     u8 pad16[2];
     union { struct { s16 f18; u16 f1A; s16 f1C; }; s16 vel[3]; };   /* 0x18 */
     u8 pad1E[2];
-    union { struct { u16 f20, f22, f24; }; s16 acc[3]; };   u8 pad26[4];
+    union { struct { u16 f20, f22, f24; }; s16 acc[3]; };   u8 pad26[2];
+    s16 f28;          /* 0x28 */
     s16 f2A;          /* 0x2A */
-    u8 pad2C[4];
+    u32 f2C;          /* 0x2C */
     u32 f30;          /* 0x30 */
     u32 f34;          /* 0x34 */
     u32 f38;          /* 0x38 */
@@ -59,6 +61,37 @@ typedef struct FxObj {
     u32 f64;          /* 0x64 */
     u8 pad68[0x18];
 } FxObj;
+
+/* Entry of the pickup table of a map piece (MapObj.pickups, 20 bytes). */
+typedef struct PickupEnt {
+    struct FileSlot *slot;       /* 0x00: the pickup's state machine, NULL = no object */
+    u16 x, z;                    /* 0x04: position inside the map block */
+    u8 b08;                      /* 0x08 */
+    u8 kind;                     /* 0x09: index into PickupStateFunctions, 2 = created later */
+    u8 active;                   /* 0x0A: >= 0x80 = active */
+    u8 flags;                    /* 0x0B: bit 6 = hangs below the ceiling */
+    u8 script;                   /* 0x0C: script started when it is picked up */
+    u8 prog0, prog1;             /* 0x0D: mission progress window (IsInMissionProgressWindow) */
+    u8 id;                       /* 0x0F: pickup id for ApplyPickupToPlayer */
+    u16 model;                   /* 0x10: model number */
+    u16 amount;                  /* 0x12 */
+} PickupEnt;
+
+/* Record of the table ProjectileKinds / ShotDamageRecords (40 bytes); only the fields used so far. */
+typedef struct ProjKind {
+    u16 f00;                     /* 0x00 (ShotDamageRecords: index) */
+    u8 pad02[0x0A];
+    u16 flags;                   /* 0x0C: 0x20/0x40/0x100 = hit effects, bit 9 = no sound stop */
+    u16 dmg;                     /* 0x0E: damage (players) */
+    u16 f10;                     /* 0x10: id / icon */
+    u8 pad12;
+    u8 dmgEnemy;                 /* 0x13: damage against enemies */
+    u8 pad14[8];
+    u16 f1C;                     /* 0x1C */
+    u16 effect;                  /* 0x1E: hit effect emitter */
+    u16 sound;                   /* 0x20: hit sound */
+    u8 pad22[6];
+} ProjKind;
 
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
 typedef struct EnemyRec {

@@ -6,20 +6,20 @@
 
 u32 AddStatusEffect(s32 step, u32 id, u32 *flags, u8 *cnt);
 u16 ApplyPickupToPlayer(Fsm *slot, u32 id, u32 amount, s16 *o1, s16 *o2);
-u32 RemapPickupIdByRound(u8 *p, u32 id);
-u32 GivePickupRecord(FileSlot *player, u8 *unused, u8 *o, u8 *rec);
-void ClampObjectHeight(u8 *o);
+u32 RemapPickupIdByRound(PickupEnt *p, u32 id);
+u32 GivePickupRecord(FileSlot *player, u8 *unused, FxObj *o, PickupEnt *rec);
+void ClampObjectHeight(FxObj *o);
 int PickupLogicState(Fsm *s);
 int HoveringPickupState(Fsm *s);
 int FallingPickupState(Fsm *s);
 FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx);
 u32 SpawnDeferredPickup(u8 *piece, s32 *pos);
-u32 IsValidPickupIndex(void *unused, u8 *obj, u32 idx, const void *name);
+u32 IsValidPickupIndex(void *unused, EvScript *obj, u32 idx, const void *name);
 int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f);
 int ScriptPickupActivitySub(const u8 *cmd, Fsm *f);
 int ScriptPickupActivitySet(const u8 *cmd, Fsm *f);
 int ScriptMovePickupNearby(const u8 *cmd, Fsm *f);
-u32 TestPickupEntry(u32 mode, u32 value, u8 *e);
+u32 TestPickupEntry(u32 mode, u32 value, PickupEnt *e);
 int ScriptWaitPickupTest(const u8 *cmd, Fsm *f);
 int ScriptBranchPickupTest(const u8 *cmd, Fsm *f);
 int ScriptGivePickup(const u8 *cmd, Fsm *f);

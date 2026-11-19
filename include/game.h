@@ -1001,7 +1001,7 @@ typedef struct MapObj {
     s16 *vertices;               /* 0x23C: (x, y) pairs */
     s16 *heights;                /* 0x240: z values */
     u8 *f244;                    /* 0x244: block pointer (header word 0x18) */
-    u8 *pickups;                 /* 0x248: 20 byte pickup entries (count: MapHeader.numPickups) */
+    struct PickupEnt *pickups;   /* 0x248: 20 byte pickup entries (count: MapHeader.numPickups) */
     u8 *actors;                  /* 0x24C: 28 byte actor records (count: MapHeader.numActors) */
     struct PlatEnt *plats;       /* 0x250: 20 byte platform entries (count: MapHeader.numPlats) */
     u8 *f254;                    /* 0x254 */

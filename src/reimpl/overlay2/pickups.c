@@ -59,7 +59,7 @@ u32 AddStatusEffect(s32 step, u32 id, u32 *flags, u8 *cnt)
 u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
 {
     FxObj *s4 = (FxObj *)slot->obj;
-    u8 *s0 = (u8 *)s4->f64;
+    ActorDef *s0 = (ActorDef *)s4->f64;
     u32 id = id_ & 0xFFFF;
     u32 s2 = 0;
     s32 s1 = -1;
@@ -94,8 +94,8 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             *o1 = 0x48;
             s1 = 0xA;
         }
-        flags = (u32 *)(s0 + 0x28);
-        cnt = s0 + 0x38;
+        flags = &s0->f28;
+        cnt = s0->cnt38;
         goto collect;
     case 33:
         diff = EffectModeBits[0] & 3;
@@ -112,8 +112,8 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             *o1 = 0x48;
             s1 = 0xC;
         }
-        flags = (u32 *)(s0 + 0x28);
-        cnt = s0 + 0x38;
+        flags = &s0->f28;
+        cnt = s0->cnt38;
         goto collect;
     case 57:
         diff = EffectModeBits[0] & 3;
@@ -128,8 +128,8 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             *o1 = 0x48;
         }
         s1 = 0xB;
-        flags = (u32 *)(s0 + 0x2C);
-        cnt = s0 + 0x4E;
+        flags = &s0->f2C;
+        cnt = s0->cnt4E;
     collect:
         step = (s16)amount;
         s2 = AddStatusEffect(step, a1, flags, cnt);
@@ -142,15 +142,15 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
     case 16: case 17: case 18: case 19: case 20: case 21: case 22: case 23:
     case 24: case 25: case 26: case 27: case 28: case 29: case 30: case 31:
     case 34: case 36: case 37:
-        s2 = AddStatusEffect((s16)amount, (s16)(id - 0x10), (u32 *)(s0 + 0x28), s0 + 0x38);
+        s2 = AddStatusEffect((s16)amount, (s16)(id - 0x10), &s0->f28, s0->cnt38);
         if ((u16)s2 == 0) {
             return 0;
         }
-        s1 = *(u16 *)(ProjectileKinds + (id - 0x10) * 40 + 0x10);
+        s1 = ((const ProjKind *)(ProjectileKinds + (id - 0x10) * 40))->f10;
         s5 = 1;
         goto set_m2;
     case 48: case 49: case 51: case 52: case 53: case 54: case 55: case 56:
-        s2 = AddStatusEffect((s16)amount, (s16)(id - 0x30), (u32 *)(s0 + 0x2C), s0 + 0x4E);
+        s2 = AddStatusEffect((s16)amount, (s16)(id - 0x30), &s0->f2C, s0->cnt4E);
         if ((u16)s2 == 0) {
             return 0;
         }
@@ -164,15 +164,15 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
     case 0:
         s2 = 0;
         if (!restricted) {
-            s2 = s0[0x26] < 0x64;
+            s2 = s0->b26 < 0x64;
         }
         if ((u16)s2 != 0) {
             if ((amount & 0xFFFF) == 0xA) {
                 amount <<= 1;
             }
-            s0[0x26] = s0[0x26] + amount;
-            if (s0[0x26] > 0x64) {
-                s0[0x26] = 0x64;
+            s0->b26 = s0->b26 + amount;
+            if (s0->b26 > 0x64) {
+                s0->b26 = 0x64;
             }
             s4->f58 = s4->f58 & 0xFFDFFFFF;
         }
@@ -189,42 +189,42 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         *o2 = 0xE;
         goto end;
     case 1:
-        s2 = s0[0x1C] < 0x64;
+        s2 = s0->b1C < 0x64;
         if ((u16)s2 != 0) {
-            s0[0x1C] = amount + s0[0x1C];
-            if (s0[0x1C] > 0x64) {
-                s0[0x1C] = 0x64;
+            s0->b1C = amount + s0->b1C;
+            if (s0->b1C > 0x64) {
+                s0->b1C = 0x64;
             }
             if (!restricted && s4->f5C == 0) {
-                s0[0x1F] = s0[0x1C];
+                s0->b1F = s0->b1C;
             }
             SelectHudMessageColours(1);
         }
         s1 = 0x67;
         goto bar;
     case 2:
-        s2 = s0[0x1D] < 0x64;
+        s2 = s0->b1D < 0x64;
         if ((u16)s2 != 0) {
-            s0[0x1D] = amount + s0[0x1D];
-            if (s0[0x1D] > 0x64) {
-                s0[0x1D] = 0x64;
+            s0->b1D = amount + s0->b1D;
+            if (s0->b1D > 0x64) {
+                s0->b1D = 0x64;
             }
             if (!restricted && s4->f5D == 0) {
-                s0[0x20] = s0[0x1D];
+                s0->b20 = s0->b1D;
             }
             SelectHudMessageColours(2);
         }
         s1 = 0x66;
         goto bar;
     case 3:
-        s2 = s0[0x1E] < 0x64;
+        s2 = s0->b1E < 0x64;
         if ((u16)s2 != 0) {
-            s0[0x1E] = amount + s0[0x1E];
-            if (s0[0x1E] > 0x64) {
-                s0[0x1E] = 0x64;
+            s0->b1E = amount + s0->b1E;
+            if (s0->b1E > 0x64) {
+                s0->b1E = 0x64;
             }
             if (!restricted && s4->f5E == 0) {
-                s0[0x21] = s0[0x1E];
+                s0->b21 = s0->b1E;
             }
             SelectHudMessageColours(3);
         }
@@ -237,13 +237,13 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
     case 4:
         s2 = 0;
         if (!restricted) {
-            s2 = s0[0x1F] < 0x96;
+            s2 = s0->b1F < 0x96;
         }
         if ((u16)s2 != 0) {
             s4->f5C = 0x3C;
-            s0[0x1F] = s0[0x1F] + (s0[0x1C] * (amount & 0xFFFF)) / 100;
-            if (s0[0x1F] > 0x96) {
-                s0[0x1F] = 0x96;
+            s0->b1F = s0->b1F + (s0->b1C * (amount & 0xFFFF)) / 100;
+            if (s0->b1F > 0x96) {
+                s0->b1F = 0x96;
             }
         }
         s1 = 0x64;
@@ -251,13 +251,13 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
     case 5:
         s2 = 0;
         if (!restricted) {
-            s2 = s0[0x20] < 0x96;
+            s2 = s0->b20 < 0x96;
         }
         if ((u16)s2 != 0) {
             s4->f5D = 0x3C;
-            s0[0x20] = s0[0x20] + (s0[0x1D] * (amount & 0xFFFF)) / 100;
-            if (s0[0x20] > 0x96) {
-                s0[0x20] = 0x96;
+            s0->b20 = s0->b20 + (s0->b1D * (amount & 0xFFFF)) / 100;
+            if (s0->b20 > 0x96) {
+                s0->b20 = 0x96;
             }
         }
         s1 = 0x63;
@@ -265,13 +265,13 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
     case 6:
         s2 = 0;
         if (!restricted) {
-            s2 = s0[0x21] < 0x96;
+            s2 = s0->b21 < 0x96;
         }
         if ((u16)s2 != 0) {
             s4->f5E = 0x3C;
-            s0[0x21] = s0[0x21] + (s0[0x1E] * (amount & 0xFFFF)) / 100;
-            if (s0[0x21] > 0x96) {
-                s0[0x21] = 0x96;
+            s0->b21 = s0->b21 + (s0->b1E * (amount & 0xFFFF)) / 100;
+            if (s0->b21 > 0x96) {
+                s0->b21 = 0x96;
             }
         }
         s1 = 0x62;
@@ -281,36 +281,36 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         *o2 = 0x10;
         goto end;
     case 7:
-        c = (s16)FLD16(s0, 0x24);
+        c = s0->f24;
         s2 = (s32)c < 0x168;
         s1 = 0x60;
         if ((u16)s2 != 0) {
             if (c == 0) {
-                FLD32(s0, 0x30) = FLD32(s0, 0x34);
+                s0->f30 = s0->f34;
             }
-            FLD16(s0, 0x24) = FLD16(s0, 0x24) + (amount & 0xFFFF) * 60;
-            if ((s16)FLD16(s0, 0x24) > 0x168) {
-                FLD16(s0, 0x24) = 0x168;
+            s0->f24 = s0->f24 + (amount & 0xFFFF) * 60;
+            if (s0->f24 > 0x168) {
+                s0->f24 = 0x168;
             }
         }
         s5 = 5;
         goto set_m2;
     case 8:
-        s2 = s0[0x22] < 6;
+        s2 = s0->b22 < 6;
         if ((u16)s2 != 0) {
-            s0[0x22] = amount + s0[0x22];
-            if (s0[0x22] > 6) {
-                s0[0x22] = 6;
+            s0->b22 = amount + s0->b22;
+            if (s0->b22 > 6) {
+                s0->b22 = 6;
             }
         }
         s1 = 0x61;
         goto set_m12;
     case 11:
-        s2 = s0[0x23] < 6;
+        s2 = s0->b23 < 6;
         if ((u16)s2 != 0) {
-            s0[0x23] = s0[0x23] + 1;
-            if (s0[0x23] > 6) {
-                s0[0x23] = 6;
+            s0->b23 = s0->b23 + 1;
+            if (s0->b23 > 6) {
+                s0->b23 = 6;
             }
         }
         s1 = 0x7C;
@@ -323,15 +323,15 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
             return 0;
         }
         s4->f58 = s4->f58 | 8;
-        s0[0x26] = 0x96;
+        s0->b26 = 0x96;
         s2 = 1;
         s4->f5E = 0;
         s4->f5D = 0;
         s4->f5C = 0;
         s4->f58 = s4->f58 & 0xFFDFFFFF;
-        s0[0x1F] = s0[0x1C];
-        s0[0x20] = s0[0x1D];
-        s0[0x21] = s0[0x1E];
+        s0->b1F = s0->b1C;
+        s0->b20 = s0->b1D;
+        s0->b21 = s0->b1E;
         s1 = 0x6A;
         *o1 = 0x4B;
         *o2 = 0x11;
@@ -340,10 +340,10 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         s2 = 1;
         s4->f58 = s4->f58 | 0x10;
         s1 = 0x6B;
-        s0[0x1F] = 0x96;
-        s0[0x20] = 0x96;
-        s0[0x21] = 0x96;
-        s0[0x26] = 0x96;
+        s0->b1F = 0x96;
+        s0->b20 = 0x96;
+        s0->b21 = 0x96;
+        s0->b26 = 0x96;
         s4->f5E = 0;
         s4->f5D = 0;
         s4->f5C = 0;
@@ -511,10 +511,10 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         *o2 = 0xE;
         s2 = 1;
         s1 = 0x68;
-        s0[0x26] = s0[0x26] + 5;
+        s0->b26 = s0->b26 + 5;
         s5 = 4;
-        if (s0[0x26] > 0x64) {
-            s0[0x26] = 0x64;
+        if (s0->b26 > 0x64) {
+            s0->b26 = 0x64;
         }
         s4->f58 = s4->f58 & 0xFFDFFFFF;
         goto end;
@@ -544,7 +544,7 @@ done:
  * become 0x20 in rounds 0 and up, 20, 22, 23, 25, 27, 29, 33 become 0x20 from round 1, 9 becomes 7 (round 0 up) and 10 becomes 7
  * (from round 1); when the id was remapped and a slot p is given, ids 7 and 0x20 are stored there (halfword 0x12 = 1, byte 0xF =
  * the id). Returns the (possibly new) id. */
-u32 RemapPickupIdByRound(u8 *p, u32 id)
+u32 RemapPickupIdByRound(PickupEnt *p, u32 id)
 {
     int a2 = -1;
     int v1 = -1;
@@ -600,8 +600,8 @@ u32 RemapPickupIdByRound(u8 *p, u32 id)
     }
     if (changed && p != NULL) {
         if ((u16)a1 == 7 || (u16)a1 == 0x20) {
-            FLD16(p, 0x12) = 1;
-            p[0xF] = a1;
+            p->amount = 1;
+            p->id = a1;
         }
     }
     return (u16)a1;
@@ -610,14 +610,14 @@ u32 RemapPickupIdByRound(u8 *p, u32 id)
 // 0x800B754C
 /* Applies the pickup record rec (id in byte 0xF, amount in halfword 0x12) to the player slot with ApplyPickupToPlayer; when it takes
  * effect stores the two result halfwords (message sprite and sound) in the object block o at 0x40 and 0x3C. Returns the result. */
-u32 GivePickupRecord(FileSlot *player, u8 *unused, u8 *o, u8 *rec)
+u32 GivePickupRecord(FileSlot *player, u8 *unused, FxObj *o, PickupEnt *rec)
 {
     s16 sound[2];
-    u32 r = (u16)ApplyPickupToPlayer(player, rec[0xF], FLD16(rec, 0x12), &sound[0], &sound[1]);
+    u32 r = (u16)ApplyPickupToPlayer(player, rec->id, rec->amount, &sound[0], &sound[1]);
 
     if (r != 0) {
-        FLD16(o, 0x40) = sound[0];
-        FLD16(o, 0x3C) = sound[1];
+        o->f40 = sound[0];
+        o->f3C = sound[1];
     }
     return r;
 }
@@ -625,18 +625,18 @@ u32 GivePickupRecord(FileSlot *player, u8 *unused, u8 *o, u8 *rec)
 // 0x800B75A8
 /* Keeps the object's height (word 4) at or below the ground: raises it to GetMessageVerticalOffset's floor when it is under it, else
  * lowers it to the ceiling GetMessageOffset - 0x200 when it is above that. */
-void ClampObjectHeight(u8 *o)
+void ClampObjectHeight(FxObj *o)
 {
-    int h = GetMessageVerticalOffset((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
+    int h = GetMessageVerticalOffset((const u8 *)o->f30, o->f00, o->f08);
     int c;
 
-    if ((s32)FLD32(o, 4) < h) {
-        FLD32(o, 4) = h;
+    if (o->f04 < h) {
+        o->f04 = h;
         return;
     }
-    c = MsgOffset3((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8)) - 0x200;
-    if (c < (s32)FLD32(o, 4)) {
-        FLD32(o, 4) = c;
+    c = MsgOffset3((const u8 *)o->f30, o->f00, o->f08) - 0x200;
+    if (c < o->f04) {
+        o->f04 = c;
     }
 }
 
@@ -649,7 +649,7 @@ void ClampObjectHeight(u8 *o)
 int PickupLogicState(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
-    u8 *rec = (u8 *)o->f34;
+    PickupEnt *rec = (PickupEnt *)o->f34;
     u16 drawn = 0;
     u16 st;
     FileSlot *player;
@@ -660,7 +660,7 @@ int PickupLogicState(Fsm *s)
     st = s->state;
     switch (st) {
     case 0x19:
-        if (rec[0xA] >= 0x80) {
+        if (rec->active >= 0x80) {
             s->state = 0x1B;
         }
         break;
@@ -672,13 +672,13 @@ int PickupLogicState(Fsm *s)
         drawn = 1;
         player = (FileSlot *)GetPlayerIfInHitBox((s32 *)o);
         if (player != NULL) {
-            if ((u16)GivePickupRecord(player, (u8 *)o, (u8 *)o, rec) != 0) {
-                StartObjectScript(o, ScriptSlotList, rec[0xC]);
+            if ((u16)GivePickupRecord(player, (u8 *)o, o, rec) != 0) {
+                StartObjectScript(o, ScriptSlotList, rec->script);
                 o->f3E = 0;
                 s->state = 0x1C;
             }
         }
-        ClampObjectHeight((u8 *)o);
+        ClampObjectHeight(o);
         break;
     case 0x1C: {
         s16 v;
@@ -698,12 +698,12 @@ int PickupLogicState(Fsm *s)
             v = o->f40;
             if (v == -2) {
                 BreakModelIntoDebris(o, o->f38);
-                FLD32(rec, 0) = 0;
+                rec->slot = NULL;
             } else {
                 if (v != -1) {
                     CreateEffectEmitter(o, (u16)v);
                 }
-                FLD32(rec, 0) = 0;
+                rec->slot = NULL;
             }
             return 2;
         }
@@ -713,7 +713,7 @@ int PickupLogicState(Fsm *s)
         break;
     }
     if (drawn != 0) {
-        StartModelEffectThunk((u32)o, (u8 *)o, FLD16(rec, 0x10), 0);
+        StartModelEffectThunk((u32)o, (u8 *)o, rec->model, 0);
     }
     return 0;
 }
@@ -795,63 +795,63 @@ int FallingPickupState(Fsm *s)
  * puts the slot into the list. Returns the slot or NULL. */
 FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
 {
-    u8 *e;
+    PickupEnt *e;
     Fsm *slot;
-    u8 *o;
+    FxObj *o;
     u8 *cell;
     int v1, y;
 
     if (!((u16)idx < MAP_HEADER((MapObj *)piece)->numPickups)) {
         return NULL;
     }
-    e = ((MapObj *)piece)->pickups + (u16)idx * 20;
-    if (e[0xA] < 0x80) {
+    e = ((MapObj *)piece)->pickups + (u16)idx;
+    if (e->active < 0x80) {
         return NULL;
     }
-    if ((u16)IsInMissionProgressWindow(e[0xD], e[0xE]) == 0) {
+    if ((u16)IsInMissionProgressWindow(e->prog0, e->prog1) == 0) {
         return NULL;
     }
-    RemapPickupIdByRound(e, e[0xF]);
-    slot = AllocFileSlot((FileCb)PickupStateFunctions[e[9]], -1);
+    RemapPickupIdByRound(e, e->id);
+    slot = AllocFileSlot((FileCb)PickupStateFunctions[e->kind], -1);
     if (slot == NULL) {
         return NULL;
     }
-    o = slot->obj;
-    FLD32(o, 0x34) = (u32)e;
-    FLD32(e, 0) = (u32)slot;
+    o = (FxObj *)slot->obj;
+    o->f34 = (u32)e;
+    e->slot = slot;
     slot->flags = (u16)idx | 0x200;
-    FLD32(o, 0x2C) = (u32)piece;
-    FLD16(o, 0x2A) = FLD16(piece, 2);
-    FLD16(o, 0x28) = FLD16(piece, 2);
-    v1 = (s16)FLD16(piece, 2);
-    FLD32(o, 0) = ((s16)(v1 - ((v1 / 128) << 7)) << 15) + FLD16(e, 4);
-    FLD32(o, 8) = (((s16)FLD16(piece, 2) / 128) << 15) + FLD16(e, 6);
-    FLD16(o, 0x10) = 0;
-    FLD16(o, 0x12) = 0;
-    FLD16(o, 0x14) = 0;
-    FLD16(o, 0x3C) = 0;
-    cell = GetObjectRecordAtPos(FLD32(o, 0), FLD32(o, 8));
+    o->f2C = (u32)piece;
+    o->f2A = ((MapObj *)piece)->f02;
+    o->f28 = ((MapObj *)piece)->f02;
+    v1 = ((MapObj *)piece)->f02;
+    o->f00 = ((s16)(v1 - ((v1 / 128) << 7)) << 15) + e->x;
+    o->f08 = ((((MapObj *)piece)->f02 / 128) << 15) + e->z;
+    o->f10 = 0;
+    o->f12 = 0;
+    o->f14 = 0;
+    o->f3C = 0;
+    cell = GetObjectRecordAtPos(o->f00, o->f08);
     if (cell == NULL) {
         ReleaseFileSlot(slot);
         return NULL;
     }
-    if (e[0xB] & 0x40) {
-        y = MsgOffset3(cell, FLD32(o, 0), FLD32(o, 8)) - 0x500;
+    if (e->flags & 0x40) {
+        y = MsgOffset3(cell, o->f00, o->f08) - 0x500;
     } else {
-        y = GetMessageVerticalOffset(cell, FLD32(o, 0), FLD32(o, 8));
+        y = GetMessageVerticalOffset(cell, o->f00, o->f08);
     }
-    FLD32(o, 4) = y;
-    FLD32(o, 0x38) = (u32)GetModelEntry(FLD16(e, 0x10));
-    SetupModelPlacement(FLD16(e, 0x10), o);
+    o->f04 = y;
+    o->f38 = (u32)GetModelEntry(e->model);
+    SetupModelPlacement(e->model, (u8 *)o);
     LookupActorCell(NULL, (Actor *)o, D_8008F320);
-    RegisterActorInCell2((Actor *)o, FLD16(o, 0x3C));
+    RegisterActorInCell2((Actor *)o, o->f3C);
     ClampObjectHeight(o);
-    FLD16(o, 0x20) = 0;
-    FLD16(o, 0x22) = 0;
-    FLD16(o, 0x24) = 0;
-    FLD16(o, 0x18) = 0;
-    FLD16(o, 0x1A) = 0;
-    FLD16(o, 0x1C) = 0;
+    o->f20 = 0;
+    o->f22 = 0;
+    o->f24 = 0;
+    o->f18 = 0;
+    o->f1A = 0;
+    o->f1C = 0;
     if (list != NULL) {
         InsertSlotAtFront(list, slot);
     }
@@ -899,13 +899,13 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
     }
     i = n - 1;
     for (;;) {
-        u8 *e = ((MapObj *)piece)->pickups + i * 20;
+        PickupEnt *e = ((MapObj *)piece)->pickups + i;
 
-        if (e[9] == 2) {
+        if (e->kind == 2) {
             Fsm *slot;
 
-            e[9] = 0;
-            e[0xA] = 0x80;
+            e->kind = 0;
+            e->active = 0x80;
             slot = CreatePickupObject(D_800D2AA4, piece, (u16)i);
             if (slot != NULL) {
                 FxObj *o = (FxObj *)slot->obj;
@@ -926,9 +926,9 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
 
 // 0x800B7E18
 /* Tests whether idx is a valid index of the pickup table of the object's map piece (idx below the entry count). */
-u32 IsValidPickupIndex(void *unused, u8 *obj, u32 idx, const void *name)
+u32 IsValidPickupIndex(void *unused, EvScript *obj, u32 idx, const void *name)
 {
-    return (u16)idx < MAP_HEADER((MapObj *)FLD32(obj, 0x10))->numPickups;
+    return (u16)idx < MAP_HEADER((MapObj *)obj->piece)->numPickups;
 }
 
 // 0x800B7E40
@@ -936,26 +936,27 @@ u32 IsValidPickupIndex(void *unused, u8 *obj, u32 idx, const void *name)
  * 0x80 the entry's object is woken (state 0x1A) or created (CreatePickupObject). Returns 3. */
 int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f)
 {
-    u8 *obj = f->obj;
-    u8 *piece = (u8 *)FLD32(obj, 0x10);
-    u8 *e;
-    u32 old, slot;
+    EvScript *obj = (EvScript *)f->obj;
+    u8 *piece = obj->piece;
+    PickupEnt *e;
+    u32 old;
+    FileSlot *slot;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F330) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
-    old = e[0xA];
-    e[0xA] = old + cmd[2];
-    slot = FLD32(e, 0);
-    if (e[0xA] < 0x80) {
+    e = ((MapObj *)piece)->pickups + cmd[1];
+    old = e->active;
+    e->active = old + cmd[2];
+    slot = e->slot;
+    if (e->active < 0x80) {
         return 3;
     }
     if (!(old < 0x80)) {
         return 3;
     }
     if (slot != 0) {
-        FLD16(slot, 0x32) = 0x1A;
+        slot->state = 0x1A;
         return 3;
     }
     CreatePickupObject(D_800D2AA4, piece, cmd[1]);
@@ -967,28 +968,29 @@ int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f)
  * object (if any) goes to state 0x19. Returns 3. */
 int ScriptPickupActivitySub(const u8 *cmd, Fsm *f)
 {
-    u8 *obj = f->obj;
-    u8 *piece = (u8 *)FLD32(obj, 0x10);
-    u8 *e;
-    u32 old, slot;
+    EvScript *obj = (EvScript *)f->obj;
+    u8 *piece = obj->piece;
+    PickupEnt *e;
+    u32 old;
+    FileSlot *slot;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F33C) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
-    old = e[0xA];
-    slot = FLD32(e, 0);
-    e[0xA] = old - cmd[2];
+    e = ((MapObj *)piece)->pickups + cmd[1];
+    old = e->active;
+    slot = e->slot;
+    e->active = old - cmd[2];
     if (slot == 0) {
         return 3;
     }
-    if (e[0xA] >= 0x80) {
+    if (e->active >= 0x80) {
         return 3;
     }
     if (old < 0x80) {
         return 3;
     }
-    FLD16(slot, 0x32) = 0x19;
+    slot->state = 0x19;
     return 3;
 }
 
@@ -997,28 +999,29 @@ int ScriptPickupActivitySub(const u8 *cmd, Fsm *f)
  * entry's object (state 0x1A) or creates it, crossing downwards sends it to state 0x19. Returns 3. */
 int ScriptPickupActivitySet(const u8 *cmd, Fsm *f)
 {
-    u8 *obj = f->obj;
-    u8 *piece = (u8 *)FLD32(obj, 0x10);
-    u8 *e;
-    u32 old, slot;
+    EvScript *obj = (EvScript *)f->obj;
+    u8 *piece = obj->piece;
+    PickupEnt *e;
+    u32 old;
+    FileSlot *slot;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F348) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
-    old = e[0xA];
-    e[0xA] = cmd[2];
-    slot = FLD32(e, 0);
-    if (e[0xA] >= 0x80) {
+    e = ((MapObj *)piece)->pickups + cmd[1];
+    old = e->active;
+    e->active = cmd[2];
+    slot = e->slot;
+    if (e->active >= 0x80) {
         if (old < 0x80) {
             if (slot != 0) {
-                FLD16(slot, 0x32) = 0x1A;
+                slot->state = 0x1A;
             } else {
                 CreatePickupObject(D_800D2AA4, piece, cmd[1]);
             }
         }
     } else if (old >= 0x80 && slot != 0) {
-        FLD16(slot, 0x32) = 0x19;
+        slot->state = 0x19;
     }
     return 3;
 }
@@ -1028,25 +1031,25 @@ int ScriptPickupActivitySet(const u8 *cmd, Fsm *f)
  * (x, z within 450 units from -0xDE, y + 0x200) and refreshes it (LookupActorCell, RegisterActorInCell). Returns 3. */
 int ScriptMovePickupNearby(const u8 *cmd, Fsm *f)
 {
-    u8 *obj = f->obj;
-    u8 *piece = (u8 *)FLD32(obj, 0x10);
-    u32 slot;
-    u8 *t;
+    EvScript *obj = (EvScript *)f->obj;
+    u8 *piece = obj->piece;
+    FileSlot *slot;
+    FxObj *t;
     u16 r1, r2;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F354) == 0) {
         return 3;
     }
-    slot = FLD32(((MapObj *)piece)->pickups + cmd[1] * 20, 0);
+    slot = (((MapObj *)piece)->pickups + cmd[1])->slot;
     if (slot == 0) {
         return 3;
     }
-    t = (u8 *)FLD32(slot, 0x38);
+    t = (FxObj *)slot->obj;
     r1 = GetRandomNumber();
-    FLD32(t, 0) = FLD32(obj, 0x14) - 0xDE + (u16)(r1 % 450);
-    FLD32(t, 4) = FLD32(obj, 0x18) + 0x200;
+    t->f00 = obj->pos[0] - 0xDE + (u16)(r1 % 450);
+    t->f04 = obj->pos[1] + 0x200;
     r2 = GetRandomNumber();
-    FLD32(t, 8) = FLD32(obj, 0x1C) - 0xDE + (u16)(r2 % 450);
+    t->f08 = obj->pos[2] - 0xDE + (u16)(r2 % 450);
     LookupActorCell(NULL, (Actor *)t, D_8008F364);
     RegisterActorInCell2((Actor *)t, 0);
     return 3;
@@ -1055,7 +1058,7 @@ int ScriptMovePickupNearby(const u8 *cmd, Fsm *f)
 // 0x800B81F8
 /* Condition of a script test on a pickup entry: mode 0 = value non-zero, 1 = value zero, 2 = the entry is active (byte 0xA
  * >= 0x80), 3 = it is inactive; any other mode is true. */
-u32 TestPickupEntry(u32 mode, u32 value, u8 *e)
+u32 TestPickupEntry(u32 mode, u32 value, PickupEnt *e)
 {
     switch ((u16)mode) {
     case 0:
@@ -1063,9 +1066,9 @@ u32 TestPickupEntry(u32 mode, u32 value, u8 *e)
     case 1:
         return value == 0;
     case 2:
-        return e[0xA] >> 7;
+        return e->active >> 7;
     case 3:
-        return e[0xA] < 0x80;
+        return e->active < 0x80;
     default:
         return 1;
     }
@@ -1076,15 +1079,15 @@ u32 TestPickupEntry(u32 mode, u32 value, u8 *e)
  * returns 3 (go on) when it holds or the entry does not exist, else 1 (wait). */
 int ScriptWaitPickupTest(const u8 *cmd, Fsm *f)
 {
-    u8 *obj = f->obj;
-    u8 *piece = (u8 *)FLD32(obj, 0x10);
-    u8 *e;
+    EvScript *obj = (EvScript *)f->obj;
+    u8 *piece = obj->piece;
+    PickupEnt *e;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F378) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
-    if ((u16)TestPickupEntry(cmd[2], FLD32(e, 0), e) == 0) {
+    e = ((MapObj *)piece)->pickups + cmd[1];
+    if ((u16)TestPickupEntry(cmd[2], (u32)e->slot, e) == 0) {
         return 1;
     }
     return 3;
@@ -1094,15 +1097,15 @@ int ScriptWaitPickupTest(const u8 *cmd, Fsm *f)
 /* Script condition like ScriptWaitPickupTest but returns 2 (branch) when the test holds, else 3 (go on). */
 int ScriptBranchPickupTest(const u8 *cmd, Fsm *f)
 {
-    u8 *obj = f->obj;
-    u8 *piece = (u8 *)FLD32(obj, 0x10);
-    u8 *e;
+    EvScript *obj = (EvScript *)f->obj;
+    u8 *piece = obj->piece;
+    PickupEnt *e;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F384) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1] * 20;
-    if ((u16)TestPickupEntry(cmd[2], FLD32(e, 0), e) == 0) {
+    e = ((MapObj *)piece)->pickups + cmd[1];
+    if ((u16)TestPickupEntry(cmd[2], (u32)e->slot, e) == 0) {
         return 3;
     }
     return 2;
@@ -1138,7 +1141,7 @@ int ScriptSetGameFlag(const u8 *cmd, Fsm *f)
         SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
     }
     if (GameFlags & 0x1000) {
-        ResetActorKindRecord((Actor *)FLD32((u8 *)CurrentScene[0], 0x38));
+        ResetActorKindRecord((Actor *)CurrentScene[0]->field38);
         GameFlags = GameFlags & ~0x1000;
     }
     return 3;
@@ -1148,7 +1151,7 @@ int ScriptSetGameFlag(const u8 *cmd, Fsm *f)
 /* Halfword 0 of the 40 byte record idx of the table ShotDamageRecords. */
 s16 GetShotDamageIndex(s16 idx)
 {
-    return *(s16 *)((u8 *)ShotDamageRecords + idx * 40);
+    return ((const ProjKind *)(ShotDamageRecords + idx * 40))->f00;
 }
 
 // 0x800B8520
@@ -1161,7 +1164,7 @@ void InitSlotObject(Fsm *s)
     o->f48 = 0;
     o->f3C = 0;
     o->f3E = 0;
-    o->w44 = (u32)ProjectileKinds + *((u8 *)s + 0x36) * 40;
+    o->w44 = (u32)ProjectileKinds + (u8)s->flags * 40;
 }
 
 // 0x800B8558
@@ -1171,28 +1174,30 @@ void InitSlotObject(Fsm *s)
  * match. Tells the attacker (ApplyHit, with a bonus pickup in some cases), spawns hit effects (ApplyAreaDamage,
  * CreateEffectEmitter) for enemies, plays the attack sound / sprite and script triggers (CheckEdgeModelRecords, FireTriggerPair), and
  * starts the victim's hit reaction (StopAllSourceSounds, CreateEffectEmitter, PlaySoundWithPitchSpread). */
-void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo, u8 *att)
+void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, u8 *att_)
 {
+    const ProjKind *att = (const ProjKind *)att_;
+    FxObj *vo = (FxObj *)vo_;
     u16 isEnemy = (vs->flags & 0xFF00) == 0x1200;
     u32 dmg;
     u16 flag6 = 0;
 
     if (isEnemy) {
-        dmg = att[0x13];
+        dmg = att->dmgEnemy;
     } else {
-        dmg = FLD16(att, 0xE);
+        dmg = att->dmg;
     }
     if (isEnemy) {
-        flag6 = (FLD16(att, 0xC) >> 9) & 1;
+        flag6 = (att->flags >> 9) & 1;
     }
     if (*(u16 *)rec != 0) {
         Fsm *attacker;
 
         if (*(u16 *)rec == 6) {
-            u8 *ao = (u8 *)FLD32(rec[2], 0x38);
-            u32 id = FLD16(att, 0x10);
+            EnemyObj *ao = (EnemyObj *)((FileSlot *)rec[2])->obj;
+            u32 id = att->f10;
             u32 k;
-            u8 *cr = (u8 *)FLD32(ao, 0x34);
+            EnemyRec *cr = ao->data;
 
             if (id == 0x78) {
                 k = 4;
@@ -1205,17 +1210,17 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo, u8 *att)
             }
             switch (k) {
             case 2:
-                if (FLD16(cr, 0x16) & 0x80) {
+                if (cr->f16 & 0x80) {
                     dmg = ((u16)dmg * 5) >> 2;
                 }
                 break;
             case 3:
-                if (FLD16(cr, 0x16) & 1) {
+                if (cr->f16 & 1) {
                     dmg = ((u16)dmg * 5) >> 2;
                 }
                 break;
             case 4:
-                if (!(FLD16(cr, 0x16) & 0x81)) {
+                if (!(cr->f16 & 0x81)) {
                     dmg = ((u16)dmg * 5) >> 2;
                 }
                 break;
@@ -1225,43 +1230,43 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo, u8 *att)
         }
         attacker = (FileSlot *)rec[2];
         if (attacker != NULL) {
-            if ((GameFlags & 0x100) && (attacker->flags & 0xFF00) == 0x500 && FLD16(att, 0x10) == 4) {
+            if ((GameFlags & 0x100) && (attacker->flags & 0xFF00) == 0x500 && att->f10 == 4) {
                 s16 out[2];
 
                 ApplyPickupToPlayer((FileSlot *)CurrentScene[0], 0x55, 0x84, &out[0], &out[1]);
             }
             ApplyHit(attacker, vs, (u16)dmg, 5);
         }
-        if (isEnemy && (FLD16(att, 0xC) & 0x100)) {
+        if (isEnemy && (att->flags & 0x100)) {
             s32 p[3];
 
-            ApplyAreaDamage(vs, vo, 0xA00, (u16)dmg, 0);
-            p[0] = FLD32(vo, 0);
-            p[1] = FLD32(vo, 4);
-            p[2] = FLD32(vo, 8);
+            ApplyAreaDamage(vs, vo_, 0xA00, (u16)dmg, 0);
+            p[0] = vo->f00;
+            p[1] = vo->f04;
+            p[2] = vo->f08;
             CreateEffectEmitter(p, 0x40);
             p[1] = p[1] + 0x200;
             CreateEffectEmitter(p, 0x42);
             CreateEffectEmitter(p, 0x42);
         }
         if (rec[1] != 0) {
-            if (FLD16(att, 0xC) & 0x40) {
-                CheckEdgeModelRecords(rec + 3, (s16)FLD16(att, 0x1C));
+            if (att->flags & 0x40) {
+                CheckEdgeModelRecords(rec + 3, (s16)att->f1C);
             }
-            if (FLD16(att, 0xC) & 0x20) {
-                if (FLD32(vo, 0x2C) != 0) {
-                    FireTriggerPair((u32)vs, 0x100, 0, NULL, (u8 *)rec[1], (u8 *)FLD32(vo, 0x2C));
+            if (att->flags & 0x20) {
+                if (vo->f2C != 0) {
+                    FireTriggerPair((u32)vs, 0x100, 0, NULL, (u8 *)rec[1], (u8 *)vo->f2C);
                 }
             }
         }
     }
     if (flag6 == 0) {
-        StopAllSourceSounds(vo);
+        StopAllSourceSounds(vo_);
     }
-    if (FLD16(att, 0x1E) != 0) {
-        CreateEffectEmitter(rec + 3, FLD16(att, 0x1E));
+    if (att->effect != 0) {
+        CreateEffectEmitter(rec + 3, att->effect);
     }
-    if ((s16)FLD16(att, 0x20) != 0) {
-        PlaySoundWithPitchSpread((const s32 *)vo, FLD16(att, 0x20), 0, 0x96);
+    if ((s16)att->sound != 0) {
+        PlaySoundWithPitchSpread((const s32 *)vo_, att->sound, 0, 0x96);
     }
 }
