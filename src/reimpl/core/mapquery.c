@@ -52,48 +52,50 @@ u8 *GetObjectRecordAtPos(int x, int z)
         return NULL;
     }
     o = MAP_OBJ(obj);
-    return o->table + o->f218 * ((z & 0x7FFF) >> 9) * 8 + (((u32)x >> 6) & 0x1F8);
+    return (u8 *)(o->table + o->f218 * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F));
 }
 
 /* Byte `(msg[3] >> 5)` of the table at 0x680 of the object under (x, z), when the message is of kind 0x15;
  * msg[3] itself for other kinds; 0x20 when there is no message or no object. */
 // 0x80033864
-int GetObjectTableByteForMessage(const u8 *msg, int x, int z)
+int GetObjectTableByteForMessage(const u8 *msg_, int x, int z)
 {
+    const TileRec *msg = (const TileRec *)msg_;
     MapObj *obj;
 
     if (msg == NULL) {
         return 0x20;
     }
-    if ((msg[3] & 0x1F) != 0x15) {
-        return msg[3];
+    if ((msg->b3 & 0x1F) != 0x15) {
+        return msg->b3;
     }
     obj = GetMapObjectAtPos(x, z);
     if (obj == NULL) {
         return 0x20;
     }
-    return obj->f680[msg[3] >> 5];
+    return obj->f680[msg->b3 >> 5];
 }
 
 /* Picks the vertical offset of a message object (msg[4] * 32 plus an adjustment) from the kind that
  * GetObjectTableByteForMessage reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
  * offset tables or add/subtract the position. Messages with bit 2 set in byte 2 are handled by the overlay. */
 // 0x800338DC
-int GetMessageVerticalOffset(const u8 *msg, int x, int z)
+int GetMessageVerticalOffset(const u8 *msg_, int x, int z)
 {
+    const TileRec *msg = (const TileRec *)msg_;
     u32 px, pz, base;
     u32 kind;
 
     if (msg == NULL) {
         return 0;
     }
-    if (msg[2] & 4) {
+    if (msg->b2 & 4) {
         return GetBlockFloorHeight();
     }
     px = x & 0x1FF;
     pz = z & 0x1FF;
-    base = msg[4] << 5;
-    kind = GetObjectTableByteForMessage(msg, x, z) & 0xFF;
+    base = msg->b4 << 5;
+    kind = GetObjectTableByteForMessage(msg_, x, z) & 0xFF;
     switch (kind) {
     case 0x0E: return base + D_800627EC[3 - (pz >> 7)];
     case 0x8E: return base + D_800627EC[pz >> 7];
@@ -140,7 +142,7 @@ int GetMessageTargetHeight(const u8 *msg, int x, int z)
 {
     int y = GetMessageVerticalOffset(msg, x, z);
 
-    if (msg != NULL && (msg[2] & 1)) {
+    if (msg != NULL && (((const TileRec *)msg)->b2 & 1)) {
         s32 pos[3];
         MapObj *obj;
         FileSlot *slot;
@@ -155,7 +157,7 @@ int GetMessageTargetHeight(const u8 *msg, int x, int z)
                 if ((slot->flags & 0xFF00) == 0x1A00) {
                     return y;
                 }
-                y += *(s16 *)((u8 *)((u32 *)slot->request)[0x38 / 4] + 0x1E);
+                y += ((MapActor *)slot->obj)->model->bound[1];
             }
         }
     }
@@ -164,17 +166,18 @@ int GetMessageTargetHeight(const u8 *msg, int x, int z)
 
 /* Offset (byte 5 * 32) of a message, 0x8000 when it is zero or there is no message. */
 // 0x80033B94
-int GetMessageOffset(const u8 *msg)
+int GetMessageOffset(const u8 *msg_)
 {
+    const TileRec *msg = (const TileRec *)msg_;
     int v;
 
     if (msg == NULL) {
         return 0x8000;
     }
-    if (msg[2] & 8) {
+    if (msg->b2 & 8) {
         return GetBlockCeilingHeight();
     }
-    v = msg[5] << 5;
+    v = msg->b5 << 5;
     return v != 0 ? v : 0x8000;
 }
 
@@ -304,11 +307,11 @@ int GetCellSlopeByX(const u8 *rec, int a, int b)
  * push along the cell's slope) and the result code (0: nothing, 5/10/15: edge kinds, -1: too deep below), which is
  * also flagged in the player's flags (bit 0x10000000). `flags` selects the player mode when its high byte is 1. */
 // 0x800344E4
-int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
+int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
 {
     s16 saved[3];
     s16 out[4];
-    u8 *pl;
+    Actor *pl;
     u8 tile;
     int h;
     int plr = (flags & 0xFF00) == 0x100;
@@ -323,20 +326,20 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
     if ((speed & 0xFF) >= 0x97) {
         speed = 0x96;
     }
-    saved[0] = *(s16 *)(obj + 0x20);
-    saved[1] = *(s16 *)(obj + 0x22);
-    saved[2] = *(s16 *)(obj + 0x24);
-    *(s16 *)(obj + 0x22) = 0;
-    if (*(u32 *)(obj + 0x30) == 0) {
+    saved[0] = obj->f20;
+    saved[1] = obj->f22;
+    saved[2] = obj->f24;
+    obj->f22 = 0;
+    if (obj->tile == NULL) {
         return 0;
     }
-    pl = (u8 *)CurrentScene[0]->field38;
+    pl = (Actor *)CurrentScene[0]->field38;
     if (plr) {
-        hurt = (*(u32 *)(pl + 0x58) & 0x800002) != 0;
+        hurt = (pl->f58 & 0x800002) != 0;
     }
-    tile = GetObjectTableByteForMessage(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
-    h = GetMessageVerticalOffset(*(const u8 **)(obj + 0x30), *(s32 *)obj, *(s32 *)(obj + 8));
-    air = (u32)(*(s32 *)(obj + 4) - h) >= 0x29;
+    tile = GetObjectTableByteForMessage(obj->tile, obj->x, obj->z);
+    h = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+    air = (u32)(obj->y - h) >= 0x29;
     if (!plr && (u16)IsEnemyDeadOrMissing(a3) == 1) {
         switch (tile) {
         case 0x4E: case 0x0E: case 0x8E: case 0xCE:
@@ -355,9 +358,9 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
             }
             /* fall through */
         case 18: case 134: case 140: case 198:
-            RotateVectorByAngles(obj + 0x10, (const s16 *)(obj + 0x18), out);
-            *(s16 *)(obj + 0x20) = -(out[0] / 2);
-            *(s16 *)(obj + 0x24) = -(out[2] / 2);
+            RotateVectorByAngles(&obj->f10, &obj->f18, out);
+            obj->f20 = -(out[0] / 2);
+            obj->f24 = -(out[2] / 2);
             break;
         case 10: case 42: case 74: case 106: case 138: case 170: case 202: case 234:
             s1 = SlopePushStrengths[(speed & 0xFF) / 10] >> 1;
@@ -381,53 +384,53 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
             if (plr && CurrentLevelNumber[0] == 0x11 && !air) {
                 fp = 1;
             } else {
-                *(s16 *)(obj + 0x20) = saved[0];
-                *(s16 *)(obj + 0x22) = saved[1];
-                *(s16 *)(obj + 0x24) = saved[2];
+                obj->f20 = saved[0];
+                obj->f22 = saved[1];
+                obj->f24 = saved[2];
             }
             break;
         }
     }
-    if (plr && fp && !(*(u32 *)(*(u8 **)(pl + 0x64) + 0x30) & 0x10)) {
-        *(s16 *)(obj + 0x20) = saved[0];
-        *(s16 *)(obj + 0x22) = saved[1];
-        *(s16 *)(obj + 0x24) = saved[2];
+    if (plr && fp && !(pl->def->f30 & 0x10)) {
+        obj->f20 = saved[0];
+        obj->f22 = saved[1];
+        obj->f24 = saved[2];
     }
     if ((s16)s1 != 0) {
         switch (tile & 0xE0) {
         case 0x00:
-            *(s16 *)(obj + 0x24) = -s1;
+            obj->f24 = -s1;
             break;
         case 0x20:
-            *(s16 *)(obj + 0x20) = s1;
-            *(s16 *)(obj + 0x24) = -s1;
+            obj->f20 = s1;
+            obj->f24 = -s1;
             break;
         case 0x40:
-            *(s16 *)(obj + 0x20) = s1;
+            obj->f20 = s1;
             break;
         case 0x60:
-            *(s16 *)(obj + 0x20) = s1;
-            *(s16 *)(obj + 0x24) = s1;
+            obj->f20 = s1;
+            obj->f24 = s1;
             break;
         case 0x80:
-            *(s16 *)(obj + 0x24) = s1;
+            obj->f24 = s1;
             break;
         case 0xA0:
-            *(s16 *)(obj + 0x20) = -s1;
-            *(s16 *)(obj + 0x24) = s1;
+            obj->f20 = -s1;
+            obj->f24 = s1;
             break;
         case 0xC0:
-            *(s16 *)(obj + 0x20) = -s1;
+            obj->f20 = -s1;
             break;
         case 0xE0:
-            *(s16 *)(obj + 0x20) = -s1;
-            *(s16 *)(obj + 0x24) = -s1;
+            obj->f20 = -s1;
+            obj->f24 = -s1;
             break;
         }
     }
     a0 = 0;
     if (plr) {
-        a0 = (*(u32 *)(*(u8 **)(pl + 0x64) + 0x30) & 0xA) != 0;
+        a0 = (pl->def->f30 & 0xA) != 0;
     }
     v = air && !hurt;            /* the player does not stand on it */
     switch (tile) {
@@ -447,13 +450,13 @@ int UpdateActorGroundInteraction(u8 *obj, int flags, int speed, int a3)
         }
         break;
     case 0x6C:
-        if (!((u32)(h + 0x200) < *(u32 *)(obj + 4) && !hurt)) {
+        if (!((u32)(h + 0x200) < (u32)obj->y && !hurt)) {
             res = -1;
         }
         break;
     }
     if (res != 0) {
-        *(u32 *)(pl + 0x58) |= 0x10000000;
+        pl->f58 |= 0x10000000;
     }
     return res;
 }
@@ -498,7 +501,7 @@ void CheckEdgeModelRecords(const s32 *obj, int range)
     s32 x, z;
     s32 baseX, baseZ;
     s16 limit = range;
-    u8 *rec;
+    CellModelRec *rec;
 
     if (o == NULL) {
         return;
@@ -507,28 +510,28 @@ void CheckEdgeModelRecords(const s32 *obj, int range)
     z = obj[2];
     baseX = ((x >> 15) << 15) + 0x4000;
     baseZ = ((z >> 15) << 15) + 0x4000;
-    rec = o->models + ((*(u32 *)(o->f230 + ((z >> 3) & 0xF80) + ((x >> 8) & 0x7C)) >> 4) & 0x1FFF) * 12;
+    rec = MAP_CELL_MODELS(o, x, z);
     for (;;) {
-        u8 kind = rec[0xB];
+        u8 kind = rec->kind;
 
         if (kind == 0x38 || kind == 0x3A) {
-            s16 *a = o->vertices + *(u16 *)rec * 2;
-            s16 *b = o->vertices + *(u16 *)(rec + 4) * 2;
+            s16 *a = o->vertices + rec->v0 * 2;
+            s16 *b = o->vertices + rec->v1 * 2;
             s32 pos[3];
 
             pos[0] = ((a[0] + b[0]) >> 1) + baseX;
             pos[1] = (a[1] + b[1]) >> 1;
-            pos[2] = o->heights[*(u16 *)rec] + baseZ;
+            pos[2] = o->heights[rec->v0] + baseZ;
             if (ApproxDistance3D(obj, pos) < limit) {
-                (*(u16 *)(rec + 8))++;
-                rec[0xB] = kind == 0x3A ? 0x32 : 0x30;
+                rec->hits++;
+                rec->kind = kind == 0x3A ? 0x32 : 0x30;
                 CreateEffectEmitter(pos, 0x52);
             }
         }
-        if (rec[0x16] & 0x80) {
+        if (rec->last & 0x80) {
             break;
         }
-        rec += 0x18;
+        rec++;
     }
 }
 
@@ -550,17 +553,17 @@ int IsOnSlopeCellKindB(const void *obj)
 // 0x80034FB4
 int IsOnSlopeCellKind(const void *obj, int flag)
 {
-    const s32 *o = (const s32 *)obj;
-    const u8 *rec = (const u8 *)o[0x30 / 4];
+    const Actor *o = (const Actor *)obj;
+    const u8 *rec = o->tile;
     u32 kind;
     u32 height;
 
     if (rec == NULL) {
         return 0;
     }
-    kind = GetObjectTableByteForMessage(rec, o[0], o[2]);
-    height = GetMessageVerticalOffset(rec, o[0], o[2]);
-    if (o[1] >= 0 && height < (u32)o[1] && (u16)flag == 1) {
+    kind = GetObjectTableByteForMessage(rec, o->x, o->z);
+    height = GetMessageVerticalOffset(rec, o->x, o->z);
+    if (o->y >= 0 && height < (u32)o->y && (u16)flag == 1) {
         return 0;
     }
     switch (kind & 0xFF) {

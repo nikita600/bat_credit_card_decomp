@@ -829,7 +829,7 @@ void DrawTrail(void)
             if (AreaVariant[0] == 2) {
                 tpage = tex->tpage;
             } else {
-                tpage = tex->pad2;
+                tpage = tex->tpage2;
             }
             SetDrawTPage(prim2, 1, 1, tpage);
             PRIM_LINK_AT(prim2, ot);

@@ -17,9 +17,9 @@ u16 WalkCameraRay(CameraBlock *c);
 s16 GetCameraTransitionFrames(CameraBlock *c);
 void CameraFollowStep(CameraBlock *c, CameraBlock *d);
 int PlayerCameraTask(FileSlot *slot);       /* camera state functions (not ported yet) */
-u8 GetBlockKindAtPosition(const u8 *rec, const Vec3 *pos);
-u16 CanCameraStayAt(const u8 *rec, const Vec3 *pos);
-int MoveCameraBySpeed(s32 *pos, s16 *v);
+u8 GetBlockKindAtPosition(const TileRec *rec, const Vec3 *pos);
+u16 CanCameraStayAt(const TileRec *rec, const Vec3 *pos);
+int MoveCameraBySpeed(s32 *pos, CamStep *v);
 int PushCameraOutOfWalls(s32 *pos);
 void FitCameraHeight(s32 *pos, int lo, int hi);
 u16 GetCameraModeForActor(Actor *a, CameraBlock *c);
@@ -31,6 +31,6 @@ int ShouldCameraCut(CameraBlock *c, int from, int to);
 void UpdateCameraTowardsTarget(CameraBlock *c);
 void SetCameraOverrideMode(CameraBlock *c, int mode);
 int HandleSetMapObjectByteEvent(const u8 *rec, void *obj);
-void MarkMapCellBlock(int val, u8 *base, int cnt, int rows, int flag);
+void MarkMapCellBlock(int val, TileRec *base, int cnt, int rows, int flag);
 
 #endif

@@ -215,7 +215,7 @@ void DetachModelEntries(void)
 ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 arg)
 {
     int num = ParseDecimal(id + 1);
-    u8 *data = (u8 *)hdr + 0x14;
+    u8 *data = (u8 *)(hdr + 1);
     s16 *verts = (s16 *)(data + hdr->size * 12);
     void *arrB = (u8 *)verts + (hdr->count & 0xFFF) * 4;
     void *arr6 = NULL;
@@ -357,14 +357,15 @@ SpawnRec *StartModelEffect(u8 *who, u32 kind, u32 arg)
 /* Sets the offset (halfwords 0x18..0x1C) of the effect: the vector (0, 0, -h / 6), h = halfword 0x20 of the object's
  * record at 0x34, rotated by the object's angles (obj + 0x10). */
 // 0x8003B424
-void SetEffectOffset(SpawnRec *rec, u8 *obj)
+void SetEffectOffset(SpawnRec *rec, void *obj_)
 {
+    Vehicle *obj = (Vehicle *)obj_;
     s16 v[3];
 
     v[0] = 0;
     v[1] = 0;
-    v[2] = -(*(s16 *)(*(u8 **)(obj + 0x34) + 0x20)) / 6;
-    RotateVectorByAngles(obj + 0x10, v, v);
+    v[2] = -obj->f34->f20 / 6;
+    RotateVectorByAngles(&obj->f10, v, v);
     rec->sub[0] = v[0];
     rec->sub[1] = v[1];
     rec->sub[2] = v[2];
@@ -373,8 +374,9 @@ void SetEffectOffset(SpawnRec *rec, u8 *obj)
 /* Starts the effect `kind` for `who` with the draw function DrawRotatingPartEffect and the object `obj`; kind 5 also adds a
  * second offset taken from a table by a value from the overlay. */
 // 0x8003B4AC
-void StartRotatingPartEffect(u8 *who, u8 *obj, u32 kind, u32 unused, u32 arg5)
+void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 arg5)
 {
+    Vehicle *obj = (Vehicle *)obj_;
     SpawnRec *rec = StartEffect(who, (u16)kind);
     s16 v[3];
 
@@ -382,14 +384,14 @@ void StartRotatingPartEffect(u8 *who, u8 *obj, u32 kind, u32 unused, u32 arg5)
         return;
     }
     rec->fn = (u32)DrawRotatingPartEffect;
-    rec->w20 = (u32)obj;
+    rec->vehicle = obj;
     SetEffectOffset(rec, obj);
     rec->h24 = arg5;
     if ((u16)kind == 5) {
         v[0] = 0;
         v[1] = 0;
         v[2] = D_80062948[GetStartVariant()];
-        RotateVectorByAngles(obj + 0x10, v, v);
+        RotateVectorByAngles(&obj->f10, v, v);
         rec->sub[0] += v[0];
         rec->sub[1] += v[1];
         rec->sub[2] += v[2];
@@ -416,15 +418,13 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
         return;
     }
     if (e->unk == NULL) {
-        u8 *scene = (u8 *)CurrentScene[0]->field38;
-        u8 *obj = *(u8 **)(scene + 0x2C);
+        MapObj *obj = ((Actor *)CurrentScene[0]->field38)->map;
 
         if (obj != NULL) {
-            u32 *src = *(u32 **)(obj + 0x228) + 0x28 / 4;
             int i;
 
             for (i = 0; i < 6; i++) {
-                req.params[i] = src[i];
+                req.params[i] = (u32)obj->unit->ctx2[i];
             }
         }
     }
@@ -462,14 +462,15 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
 
 /* Starts the effect DrawShapePolygons for `who` when it has the halfword 0x658 set; `arg` goes to the halfword 0x24. */
 // 0x8003B7B4
-void StartShapeEffect(u8 *who, u32 arg)
+void StartShapeEffect(void *who, u32 arg)
 {
+    CapeObj *cape = (CapeObj *)who;
     SpawnRec *rec;
 
-    if (*(u16 *)(who + 0x658) != 0) {
+    if (cape->attached != 0) {
         rec = StartEffect(who, 6);
         if (rec != NULL) {
-            rec->w20 = (u32)who;
+            rec->cape = cape;
             rec->fn = (u32)DrawShapePolygons;
             rec->h24 = arg;
         }
@@ -507,14 +508,14 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
             k = (u16)k + 0x20;
         }
     }
-    rec = StartEffect((u8 *)pos, (u16)k);
+    rec = StartEffect(pos, (u16)k);
     if (rec == NULL) {
         return;
     }
     DrawMocapCharacter(mo, (const u8 *)rec->model, 0, NULL);
-    rec->wC = (u32)mo + 0x20;
-    rec->w10 = (u32)mo + 0x5E8;
-    rec->w14 = (u32)mo;
+    rec->wC = (u32)mo->vxy;
+    rec->w10 = (u32)mo->vz;
+    rec->shape = mo;
     rec->fn = (u32)DrawMovingShapeEffect;
     rec->h24 = a3;
     rec->h26 = a4;
@@ -525,25 +526,25 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
  * shifted by 0x1E0 for the record types 0x5A..0x63, unshifted for 0x58, by 0xA0 otherwise), places it at the three halfwords `pos` and,
  * when the record has the flag 0x10 in its byte 9, sets the size from the object. */
 // 0x8003B9F0
-void StartObjectModelEffect(Fsm *f, u32 *obj, u32 *obj2, s16 *pos)
+void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *pos)
 {
-    u8 *o = (u8 *)obj;
-    u8 *r = *(u8 **)(o + 0x34);
+    MapActor *o = (MapActor *)obj;
+    FsmParams *r = o->params;
     SpawnRec *rec;
     u32 kind;
     u32 size;
 
-    if (r == NULL || r[0x11] == 0xFF) {
+    if (r == NULL || r->b11 == 0xFF) {
         return;
     }
-    if ((u32)(r[8] - 0x5A) < 0xA) {
-        kind = r[0x11] + 0x1E0;
-    } else if (r[8] == 0x58) {
-        kind = r[0x11];
+    if ((u32)(r->b8 - 0x5A) < 0xA) {
+        kind = r->b11 + 0x1E0;
+    } else if (r->b8 == 0x58) {
+        kind = r->b11;
     } else {
-        kind = r[0x11] + 0xA0;
+        kind = r->b11 + 0xA0;
     }
-    rec = StartEffect((u8 *)obj2, kind);
+    rec = StartEffect(obj2, kind);
     if (rec == NULL) {
         return;
     }
@@ -552,10 +553,10 @@ void StartObjectModelEffect(Fsm *f, u32 *obj, u32 *obj2, s16 *pos)
         rec->sub[1] = pos[1];
         rec->sub[2] = pos[2];
     }
-    if (r[9] & 0x10) {
+    if (r->b9 & 0x10) {
         size = ONE;
         if (f->state == 0x10) {
-            size = *(u16 *)(o + 0x3E);
+            size = o->f3E;
         }
         rec->h24 = size >> 1;
     }
@@ -565,12 +566,12 @@ void StartObjectModelEffect(Fsm *f, u32 *obj, u32 *obj2, s16 *pos)
  * `obj` by its angle (halfword 0x12, quarter turns of 0x200 in 8 steps) and snaps it to the 0x200 grid: the
  * corner goes to out32[0] and out32[2] (x, z), the extent in cells to out16[0] and out16[2]. */
 // 0x8003BAFC
-void RotateModelRect(const u8 *a, const u8 *obj, s16 *out16, s32 *out32)
+void RotateModelRect(const ModelEntry *a, const Actor *obj, s16 *out16, s32 *out32)
 {
-    int r = (*(s16 *)(obj + 0x12) / 512) & 7;
-    s32 x = *(s32 *)obj, z = *(s32 *)(obj + 8);
-    int w = *(s16 *)(a + 0x1C), h = *(s16 *)(a + 0x20);
-    int o1 = *(s16 *)(a + 0x22), o2 = *(s16 *)(a + 0x26);
+    int r = (obj->f12 / 512) & 7;
+    s32 x = obj->x, z = obj->z;
+    int w = a->bound[0], h = a->bound[2];
+    int o1 = a->bound[3], o2 = a->bound[5];
     s32 cx, cz;
     int e0, e1;
 
@@ -604,13 +605,13 @@ void RotateModelRect(const u8 *a, const u8 *obj, s16 *out16, s32 *out32)
 /* Marks the world cells under the model `model` placed at `obj` (cell `cell`): with `a` set only the flag of the
  * cell itself (bit 0 of its byte 2), otherwise every cell of the rotated footprint. */
 // 0x8003BC64
-void MarkModelCells(int model, u8 *cell, u8 *obj, int a)
+void MarkModelCells(int model, TileRec *cell, void *obj, int a)
 {
     ModelEntry *e;
     s16 ext[4];
     s32 org[4];
     int n, i, j;
-    u8 *c;
+    TileRec *c;
 
     if (cell == NULL) {
         return;
@@ -620,16 +621,16 @@ void MarkModelCells(int model, u8 *cell, u8 *obj, int a)
         return;
     }
     if ((u16)a != 0) {
-        cell[2] |= 1;
+        cell->b2 |= 1;
         return;
     }
-    RotateModelRect((const u8 *)e, obj, ext, org);
+    RotateModelRect(e, (const Actor *)obj, ext, org);
     n = ext[2] < ext[0] ? ext[0] : ext[2];
     for (i = 0; i < n; i += 0x200) {
         for (j = 0; j < n; j += 0x200) {
-            c = GetObjectRecordAtPos(j + org[0], i + org[2]);
+            c = (TileRec *)GetObjectRecordAtPos(j + org[0], i + org[2]);
             if (c != NULL) {
-                c[2] |= 1;
+                c->b2 |= 1;
             }
         }
     }
@@ -639,42 +640,43 @@ void MarkModelCells(int model, u8 *cell, u8 *obj, int a)
  * is reduced by the sizes in the table of the object's model (halfwords 0x6E, stride 4) until it fits; the walk
  * ends at the entry with bit 7 of its byte set. Marks the record done (bit 0 of its flags). */
 // 0x8003BD80
-void PackModelHalfwords(ModelEntry *e, u8 *obj)
+void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
 {
-    u8 *t;
-    u8 *tab;
+    ModelFace *t;
+    const MapHeader *hdr;
     u32 v, rest, idx, size;
     int last;
 
-    if (obj == NULL || (e->flags & 1)) {
+    if (unit == NULL || (e->flags & 1)) {
         return;
     }
-    t = (u8 *)e->data + 0xA;
-    tab = *(u8 **)(obj + 4);
+    t = (ModelFace *)e->data;
+    hdr = (const MapHeader *)unit->base;
     do {
-        v = *(u16 *)(t - 2);
+        v = t->f08;
         rest = v;
         idx = 0;
-        if (!(rest < *(u16 *)(tab + 0x6E))) {
+        if (!(rest < hdr->ctx[0].size)) {
             do {
-                size = *(u16 *)(tab + (idx & 0xFFFF) * 4 + 0x6E);
+                size = (hdr->ctx + (idx & 0xFFFF))->size;
                 idx++;
                 rest = v - size;
                 v = rest;
-            } while (!((u16)rest < *(u16 *)(tab + (idx & 0xFFFF) * 4 + 0x6E)));
+            } while (!((u16)rest < (hdr->ctx + (idx & 0xFFFF))->size));
         }
-        *(u16 *)(t - 2) = rest | (idx << 13);
-        last = *t >> 7;
-        t += 0xC;
+        t->f08 = rest | (idx << 13);
+        last = t->f0A >> 7;
+        t++;
     } while (!last);
     e->flags |= 1;
 }
 
 // 0x8003BE30
-void SetupModelPlacement(int model, u8 *obj)
+void SetupModelPlacement(int model, void *obj_)
 {
+    Actor *obj = (Actor *)obj_;
     ModelEntry *e = GetModelEntry((u16)model);
-    u8 *w;
+    MapObj *w;
 
     if (e == NULL) {
         return;
@@ -686,11 +688,11 @@ void SetupModelPlacement(int model, u8 *obj)
     if ((e->flags & 1) || obj == NULL) {
         return;
     }
-    w = *(u8 **)(obj + 0x2C);
+    w = obj->map;
     if (w == NULL) {
         return;
     }
-    PackModelHalfwords(e, *(u8 **)(w + 0x228));
+    PackModelHalfwords(e, w->unit);
 }
 
 /* File slot state function of a model load: state 3 calls the request's callback (result 2 = done at once), starts

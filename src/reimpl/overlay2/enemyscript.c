@@ -9,9 +9,9 @@
 
 // 0x800C625C
 /* Returns 1 when the enemy record number `idx` exists in the world object (below the count at +0x212). */
-u32 EnemyRecordExists(u8 *world, void *unused, u32 idx)
+u32 EnemyRecordExists(MapObj *world, void *unused, u32 idx)
 {
-    return (idx & 0xFFFF) < FLD16(world, 0x212);
+    return (idx & 0xFFFF) < world->f212;
 }
 
 // 0x800C626C
@@ -19,26 +19,27 @@ u32 EnemyRecordExists(u8 *world, void *unused, u32 idx)
  * created (CreateEnemyFromChunk) or, when it exists, put in state 0x1A. Returns 3. */
 int ScriptEnemyActivityAdd(const u8 *cmd, Fsm *f)
 {
-    u8 *world = (u8 *)FLD32(f->obj, 0x10);
-    u8 *p;
+    EvScript *sc = (EvScript *)f->obj;
+    MapObj *world = (MapObj *)sc->piece;
+    EnemyRec *p;
     u32 old;
-    u8 *e;
+    FileSlot *e;
 
     if (!EnemyRecordExists(world, f->obj, cmd[1])) {
         return 3;
     }
-    p = (u8 *)FLD32(world, 0x238) + cmd[1] * 36;
-    old = p[9];
-    p[9] = old + cmd[2];
-    e = (u8 *)FLD32(p, 0);
-    if (p[9] < 0x80) {
+    p = world->enemies + cmd[1];
+    old = p->f09;
+    p->f09 = old + cmd[2];
+    e = p->slot;
+    if (p->f09 < 0x80) {
         return 3;
     }
     if (old < 0x80) {
         if (e != NULL) {
-            FLD16(e, 0x32) = 0x1A;
+            e->state = 0x1A;
         } else {
-            CreateEnemyFromChunk(ObjectQueue, (MapObj *)world, cmd[1]);
+            CreateEnemyFromChunk(ObjectQueue, world, cmd[1]);
         }
     }
     return 3;
@@ -49,28 +50,29 @@ int ScriptEnemyActivityAdd(const u8 *cmd, Fsm *f)
  * a living enemy is put in state 0x19. Returns 3. */
 int ScriptEnemyActivitySub(const u8 *cmd, Fsm *f)
 {
-    u8 *world = (u8 *)FLD32(f->obj, 0x10);
-    u8 *p;
+    EvScript *sc = (EvScript *)f->obj;
+    MapObj *world = (MapObj *)sc->piece;
+    EnemyRec *p;
     u32 old;
-    u8 *e;
+    FileSlot *e;
 
     if (!EnemyRecordExists(world, f->obj, cmd[1])) {
         return 3;
     }
-    p = (u8 *)FLD32(world, 0x238) + cmd[1] * 36;
-    old = p[9];
-    e = (u8 *)FLD32(p, 0);
-    p[9] = old - cmd[2];
+    p = world->enemies + cmd[1];
+    old = p->f09;
+    e = p->slot;
+    p->f09 = old - cmd[2];
     if (e == NULL) {
         return 3;
     }
-    if (p[9] >= 0x80) {
+    if (p->f09 >= 0x80) {
         return 3;
     }
     if (old < 0x80) {
         return 3;
     }
-    FLD16(e, 0x32) = 0x19;
+    e->state = 0x19;
     return 3;
 }
 
@@ -79,32 +81,33 @@ int ScriptEnemyActivitySub(const u8 *cmd, Fsm *f)
  * puts it in state 0x1A, crossing it downwards puts a living enemy in state 0x19. Returns 3. */
 int ScriptEnemyActivitySet(const u8 *cmd, Fsm *f)
 {
-    u8 *world = (u8 *)FLD32(f->obj, 0x10);
-    u8 *p;
+    EvScript *sc = (EvScript *)f->obj;
+    MapObj *world = (MapObj *)sc->piece;
+    EnemyRec *p;
     u32 old;
-    u8 *e;
+    FileSlot *e;
 
     if (!EnemyRecordExists(world, f->obj, cmd[1])) {
         return 3;
     }
-    p = (u8 *)FLD32(world, 0x238) + cmd[1] * 36;
-    old = p[9];
-    p[9] = cmd[2];
-    e = (u8 *)FLD32(p, 0);
-    if (p[9] < 0x80) {
+    p = world->enemies + cmd[1];
+    old = p->f09;
+    p->f09 = cmd[2];
+    e = p->slot;
+    if (p->f09 < 0x80) {
         if (old < 0x80) {
             return 3;
         }
         if (e != NULL) {
-            FLD16(e, 0x32) = 0x19;
+            e->state = 0x19;
         }
         return 3;
     }
     if (old < 0x80) {
         if (e != NULL) {
-            FLD16(e, 0x32) = 0x1A;
+            e->state = 0x1A;
         } else {
-            CreateEnemyFromChunk(ObjectQueue, (MapObj *)world, cmd[1]);
+            CreateEnemyFromChunk(ObjectQueue, world, cmd[1]);
         }
     }
     return 3;
@@ -115,19 +118,20 @@ int ScriptEnemyActivitySet(const u8 *cmd, Fsm *f)
  * object itself. Returns 3. */
 int ScriptMoveEnemyToScriptObject(const u8 *cmd, Fsm *f)
 {
-    u8 *world = (u8 *)FLD32(f->obj, 0x10);
-    u8 *e;
-    u8 *dst;
+    EvScript *sc = (EvScript *)f->obj;
+    MapObj *world = (MapObj *)sc->piece;
+    FileSlot *e;
+    Actor *dst;
 
     if (!EnemyRecordExists(world, f->obj, cmd[1])) {
         return 3;
     }
-    e = (u8 *)FLD32((u8 *)FLD32(world, 0x238) + cmd[1] * 36, 0);
+    e = world->enemies[cmd[1]].slot;
     if (e != NULL) {
-        dst = (u8 *)FLD32(e, 0x38);
-        FLD32(dst, 0) = FLD32(f->obj, 0x14);
-        FLD32(dst, 4) = FLD32(f->obj, 0x18);
-        FLD32(dst, 8) = FLD32(f->obj, 0x1C);
+        dst = (Actor *)e->obj;
+        dst->x = sc->pos[0];
+        dst->y = sc->pos[1];
+        dst->z = sc->pos[2];
     }
     return 3;
 }
@@ -135,7 +139,7 @@ int ScriptMoveEnemyToScriptObject(const u8 *cmd, Fsm *f)
 // 0x800C6588
 /* Condition test for the enemy record `p` with its slot `a1`: mode 0 -> a1 != 0, 1 -> a1 == 0, 2 -> activity byte 9 >= 0x80,
  * 3 -> byte 9 < 0x80, 4 -> halfword 0x18 == 0, 5 -> halfword 0x18 != 0; other modes give 1. */
-u32 TestEnemyRecord(u32 mode, u32 a1, u8 *p)
+u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
 {
     switch (mode & 0xFFFF) {
     case 0:
@@ -143,13 +147,13 @@ u32 TestEnemyRecord(u32 mode, u32 a1, u8 *p)
     case 1:
         return a1 == 0;
     case 2:
-        return p[9] >> 7;
+        return p->f09 >> 7;
     case 3:
-        return p[9] < 0x80;
+        return p->f09 < 0x80;
     case 4:
-        return FLD16(p, 0x18) == 0;
+        return p->f18 == 0;
     case 5:
-        return FLD16(p, 0x18) != 0;
+        return p->f18 != 0;
     default:
         return 1;
     }
@@ -160,14 +164,14 @@ u32 TestEnemyRecord(u32 mode, u32 a1, u8 *p)
  * else 1 (also 1 for an unknown record). */
 int ScriptWaitEnemyTest(const u8 *cmd, Fsm *f)
 {
-    u8 *world = (u8 *)FLD32(f->obj, 0x10);
-    u8 *p;
+    MapObj *world = (MapObj *)((EvScript *)f->obj)->piece;
+    EnemyRec *p;
 
     if (!EnemyRecordExists(world, f->obj, cmd[1])) {
         return 1;
     }
-    p = (u8 *)FLD32(world, 0x238) + cmd[1] * 36;
-    if ((u16)TestEnemyRecord(cmd[2], FLD32(p, 0), p) != 0) {
+    p = world->enemies + cmd[1];
+    if ((u16)TestEnemyRecord(cmd[2], (u32)p->slot, p) != 0) {
         return 3;
     }
     return 1;
@@ -177,14 +181,14 @@ int ScriptWaitEnemyTest(const u8 *cmd, Fsm *f)
 /* Script command (condition): like ScriptWaitEnemyTest but returns 2 when the test holds, else 3 (3 also for an unknown record). */
 int ScriptBranchEnemyTest(const u8 *cmd, Fsm *f)
 {
-    u8 *world = (u8 *)FLD32(f->obj, 0x10);
-    u8 *p;
+    MapObj *world = (MapObj *)((EvScript *)f->obj)->piece;
+    EnemyRec *p;
 
     if (!EnemyRecordExists(world, f->obj, cmd[1])) {
         return 3;
     }
-    p = (u8 *)FLD32(world, 0x238) + cmd[1] * 36;
-    if ((u16)TestEnemyRecord(cmd[2], FLD32(p, 0), p) != 0) {
+    p = world->enemies + cmd[1];
+    if ((u16)TestEnemyRecord(cmd[2], (u32)p->slot, p) != 0) {
         return 2;
     }
     return 3;
@@ -196,39 +200,37 @@ int ScriptBranchEnemyTest(const u8 *cmd, Fsm *f)
 int ScriptRemoveAllEnemies(void)
 {
     SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)lst->head;
-    u8 *next;
+    FileSlot *node = lst->head;
+    FileSlot *next;
 
-    *(u32 *)&lst->cur = (u32)node;
+    lst->cur = node;
     while (node != NULL) {
-        next = (u8 *)node->next;
+        next = node->next;
         if ((node->flags & 0xFF00) == 0x500) {
-            RemoveEnemySlot((FileSlot *)node);
+            RemoveEnemySlot(node);
             UnlinkSlot((u32)ObjectQueue, node);
         }
-        node = (FileSlot *)next;
+        node = next;
     }
     return 3;
 }
 
 // 0x800C679C
 /* Initialises a 4 byte ring entry: byte 0 = 0, byte 1 = 1, byte 2 = 9, byte 3 = 0xFF. */
-void InitRingEntry(u8 *p)
+void InitRingEntry(RingEntry *p)
 {
-    p[1] = 1;
-    p[2] = 9;
-    p[0] = 0;
-    p[3] = 0xFF;
+    p->b1 = 1;
+    p->b2 = 9;
+    p->b0 = 0;
+    p->b3 = 0xFF;
 }
 
 // 0x800C67BC
 /* Initialises the four ring entries at +0x84, +0x4, +0x3E and +0x4C of a block (InitRingEntry). */
-void InitRingEntries(void *rec)
+void InitRingEntries(EnemyLevelRec *rec)
 {
-    u8 *b = (u8 *)rec;
-
-    InitRingEntry(b + 0x84);
-    InitRingEntry(b + 0x4);
-    InitRingEntry(b + 0x3E);
-    InitRingEntry(b + 0x4C);
+    InitRingEntry(&rec->ring84);
+    InitRingEntry(&rec->ring04);
+    InitRingEntry(&rec->ring3E);
+    InitRingEntry(&rec->ring4C);
 }

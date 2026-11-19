@@ -14,10 +14,10 @@ extern u32 ScriptSlotList[];
 
 #define FSM_RESTORE(f, obj)                                          \
     do {                                                             \
-        (f)->state = *(u16 *)((u8 *)(obj) + 0x50);                   \
-        (f)->w08 = (obj)[0x4C / 4];                                  \
-        (obj)[0x4C / 4] = 0;                                         \
-        StartObjectModelEffect((f), (obj), (obj), 0);                         \
+        (f)->state = (obj)->f50;                                     \
+        (f)->w08 = (obj)->w4C;                                       \
+        (obj)->w4C = 0;                                              \
+        StartObjectModelEffect((f), (obj), (obj), 0);                \
     } while (0)
 
 /* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
@@ -32,8 +32,8 @@ int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
 // 0x800357D8
 s32 EffectDoneState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
 
     if (p->bC != 0 && p->bC < 0x80) {
         StartObjectScript(obj, ScriptSlotList[0], p->bC);
@@ -48,8 +48,8 @@ s32 EffectDoneState(Fsm *f)
 // 0x80035844
 int PlayStoredEffectState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
 
     if (f->state == 0xF && p->bC != 0 && p->bC < 0x80) {
         StartObjectScript(obj, ScriptSlotList[0], p->bC);
@@ -61,16 +61,16 @@ int PlayStoredEffectState(Fsm *f)
 // 0x800358F8
 int ReleaseObjectEffectDoneState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj->model);
     return (s16)EffectDoneState(f);
 }
 
 // 0x80035940
 int ClearEffectByteState(Fsm *f)
 {
-    FsmParams *p = (FsmParams *)((u32 *)f->obj)[0x34 / 4];
+    FsmParams *p = ((MapActor *)f->obj)->params;
 
     p->bC = 0xFF;
     return (s16)PlayStoredEffectState(f);
@@ -81,10 +81,10 @@ int ClearEffectByteState(Fsm *f)
 // 0x80035974
 int ReactionEffectState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    PlayEffectAtPosition((s32 *)obj, 0x41);
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
+    PlayEffectAtPosition(&obj->x, 0x41);
+    BreakModelIntoDebris(obj, obj->model);
     ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
     return (s16)EffectDoneState(f);
 }
@@ -92,10 +92,10 @@ int ReactionEffectState(Fsm *f)
 // 0x800359E4
 int PlayEffect17State(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    PlayEffectAtPosition((s32 *)obj, 0x17);
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
+    PlayEffectAtPosition(&obj->x, 0x17);
+    BreakModelIntoDebris(obj, obj->model);
     ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
     return (s16)EffectDoneState(f);
 }
@@ -103,20 +103,20 @@ int PlayEffect17State(Fsm *f)
 // 0x80035A54
 int ReleaseObjectState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
+    BreakModelIntoDebris(obj, obj->model);
     return (s16)EffectDoneState(f);
 }
 
 // 0x80035A9C
 int PlayEffects40And42State(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
-    PlayEffectAtPosition((s32 *)obj, 0x40);
-    PlayEffectAtPosition((s32 *)obj, 0x42);
+    BreakModelIntoDebris(obj, obj->model);
+    PlayEffectAtPosition(&obj->x, 0x40);
+    PlayEffectAtPosition(&obj->x, 0x42);
     ApplyAreaDamage(f, obj, 0xA00, 0x14, 0);
     return (s16)EffectDoneState(f);
 }
@@ -127,20 +127,20 @@ int PlayEffects40And42State(Fsm *f)
 // 0x80035B1C
 int ReactionLevelDurationState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    u32 *level = (u32 *)CurrentScene[0]->field38;
+    MapActor *obj = (MapActor *)f->obj;
+    Actor *level = (Actor *)CurrentScene[0]->field38;
     u32 who;
     u32 time;
 
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
-    PlayEffectAtPosition((s32 *)obj, 0x40);
-    PlayEffectAtPosition((s32 *)obj, 0x42);
-    if (level[0x4C / 4] == 0) {
-        time = *(u8 *)(level[0x64 / 4] + 0x26) >> 1;
+    BreakModelIntoDebris(obj, obj->model);
+    PlayEffectAtPosition(&obj->x, 0x40);
+    PlayEffectAtPosition(&obj->x, 0x42);
+    if (level->f4C == 0) {
+        time = level->def->b26 >> 1;
         who = (u32)CurrentScene[0];
     } else {
-        time = *(u16 *)(((u32 *)level[0x4C / 4])[0x38 / 4] + 0xF6) >> 1;
-        who = level[0x4C / 4];
+        time = ((HpObj *)((FileSlot *)level->f4C)->obj)->hp >> 1;
+        who = level->f4C;
     }
     if (time == 0) {
         time = 1;
@@ -152,11 +152,11 @@ int ReactionLevelDurationState(Fsm *f)
 // 0x80035C04
 int PlayEffect41State(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    ((FsmParams *)obj[0x34 / 4])->bC = 0xFF;
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
-    PlayEffectAtPosition((s32 *)obj, 0x41);
+    obj->params->bC = 0xFF;
+    BreakModelIntoDebris(obj, obj->model);
+    PlayEffectAtPosition(&obj->x, 0x41);
     ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
     return (s16)EffectDoneState(f);
 }
@@ -172,14 +172,14 @@ int NoOpReturnZero(void)
 // 0x80035C8C
 int NearFocusEffectState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    u32 *level = (u32 *)CurrentScene[0]->field38;
+    MapActor *obj = (MapActor *)f->obj;
+    Actor *level = (Actor *)CurrentScene[0]->field38;
 
     if (GetGroundDistanceShifted(obj, level) < 0xA00) {
         if (!(MarkedBitSet[0] & 2)) {
             ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
-            ApplyHit((void *)level[0x4C / 4], NULL, 5, 5);
+            ApplyHit((void *)level->f4C, NULL, 5, 5);
         }
     }
     FSM_RESTORE(f, obj);
@@ -196,23 +196,23 @@ s16 EffectDoneStateThunk(Fsm *f)
 // 0x80035D80
 int EffectBurstState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
     StopSourceSound(obj, -1);
-    BreakModelIntoDebris(obj, obj[0x38 / 4]);
-    PlayEffectAtPosition((s32 *)obj, 0x40);
-    PlayEffectAtPosition((s32 *)obj, 0x42);
-    PlayEffectAtPosition((s32 *)obj, 0x1A);
-    obj[0] += 0x400;
-    PlayEffectAtPosition((s32 *)obj, 0x19);
-    obj[0] -= 0x800;
-    PlayEffectAtPosition((s32 *)obj, 0x19);
-    obj[0] += 0x400;
-    obj[2] += 0x400;
-    PlayEffectAtPosition((s32 *)obj, 0x19);
-    obj[2] -= 0x800;
-    PlayEffectAtPosition((s32 *)obj, 0x19);
-    obj[2] += 0x400;
+    BreakModelIntoDebris(obj, obj->model);
+    PlayEffectAtPosition(&obj->x, 0x40);
+    PlayEffectAtPosition(&obj->x, 0x42);
+    PlayEffectAtPosition(&obj->x, 0x1A);
+    obj->x += 0x400;
+    PlayEffectAtPosition(&obj->x, 0x19);
+    obj->x -= 0x800;
+    PlayEffectAtPosition(&obj->x, 0x19);
+    obj->x += 0x400;
+    obj->z += 0x400;
+    PlayEffectAtPosition(&obj->x, 0x19);
+    obj->z -= 0x800;
+    PlayEffectAtPosition(&obj->x, 0x19);
+    obj->z += 0x400;
     return (s16)EffectDoneState(f);
 }
 
@@ -221,17 +221,16 @@ int EffectBurstState(Fsm *f)
 // 0x80035E74
 int RandomDelayState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    s16 *timer = (s16 *)((u8 *)obj + 0x3E);
+    MapActor *obj = (MapActor *)f->obj;
 
     if (f->state == 0xF) {
-        *timer = (GetRandomNumber() & 0x3F) + 0x14;
+        obj->f3E = (GetRandomNumber() & 0x3F) + 0x14;
         f->state = 0x11;
     } else if (f->state == 0x11) {
-        (*(u16 *)timer)--;
-        if (*timer <= 0) {
-            BreakModelIntoDebris(obj, obj[0x38 / 4]);
-            PlayEffectAtPosition((s32 *)obj, 0x41);
+        obj->f3E--;
+        if ((s16)obj->f3E <= 0) {
+            BreakModelIntoDebris(obj, obj->model);
+            PlayEffectAtPosition(&obj->x, 0x41);
             ApplyAreaDamage(f, obj, 0x600, 0xA, 0);
             return (s16)EffectDoneState(f);
         }
@@ -245,21 +244,20 @@ int RandomDelayState(Fsm *f)
 // 0x80035F6C
 int LongTimerState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    FsmParams *p = (FsmParams *)obj[0x34 / 4];
-    s16 *timer = (s16 *)((u8 *)obj + 0x3E);
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
 
     if (f->state == 0xF) {
-        *timer = 0x1000;
+        obj->f3E = 0x1000;
         f->state = 0x10;
     }
     if (f->state == 0x10) {
-        *(u16 *)timer -= 0x40;
-        if (*timer <= 0) {
+        obj->f3E -= 0x40;
+        if ((s16)obj->f3E <= 0) {
             p->b9 &= 0xEF;
-            f->state = *(u16 *)((u8 *)obj + 0x50);
-            f->w08 = obj[0x4C / 4];
-            obj[0x4C / 4] = 0;
+            f->state = obj->f50;
+            f->w08 = obj->w4C;
+            obj->w4C = 0;
         }
     }
     StartObjectModelEffect(f, obj, obj, 0);
@@ -270,30 +268,29 @@ int LongTimerState(Fsm *f)
  * timer runs it jitters the object by up to +-0x20 in x and z (the offset vector goes to StartObjectModelEffect). When it
  * runs out, `flag` set = hand obj2 to the overlay and run the state function, else restore the stored state. */
 // 0x80036010
-int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag)
+int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 timer, u32 flag)
 {
     s16 offset[3];
-    u16 *t = (u16 *)((u8 *)obj + 0x3E);
 
     offset[0] = 0;
     offset[1] = 0;
     offset[2] = 0;
     if (f->state == 0xF) {
-        *t = (u16)timer;
+        obj->f3E = (u16)timer;
         f->state = 0x11;
     }
     if (f->state == 0x11) {
-        (*t)--;
-        if ((s16)*t > 0) {
+        obj->f3E--;
+        if ((s16)obj->f3E > 0) {
             offset[0] = (GetRandomNumber() & 0x3F) - 0x20;
             offset[2] = (GetRandomNumber() & 0x3F) - 0x20;
         } else if ((u16)flag != 0) {
-            BreakModelIntoDebris(obj2, obj[0x38 / 4]);
+            BreakModelIntoDebris(obj2, obj->model);
             return (s16)EffectDoneState(f);
         } else {
-            f->state = *(u16 *)((u8 *)obj + 0x50);
-            f->w08 = obj[0x4C / 4];
-            obj[0x4C / 4] = 0;
+            f->state = obj->f50;
+            f->w08 = obj->w4C;
+            obj->w4C = 0;
         }
     }
     StartObjectModelEffect(f, obj, obj2, offset);
@@ -303,9 +300,9 @@ int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 fla
 // 0x8003612C
 int ShortCountdownState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
-    return (s16)CountdownState(f, obj, (FsmParams *)obj[0x34 / 4], obj, 0xF, 0);
+    return (s16)CountdownState(f, obj, obj->params, obj, 0xF, 0);
 }
 
 // 0x80036164

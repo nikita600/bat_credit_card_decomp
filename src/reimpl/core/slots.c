@@ -14,13 +14,6 @@ typedef struct SlotPool {
     u32 size;                    /* data block size of the slots, 0 = not in use; [0] is always 0, [1] is the default */
 } SlotPool;
 
-typedef struct SlotList {
-    FileSlot *head;
-    FileSlot *tail;
-    FileSlot *cursor;            /* rewound to the previous node when its node is removed */
-    s32 count;
-} SlotList;
-
 extern SlotPool FreeSlotLists[8];
 
 extern s32 SlotHeaderSize;           /* size of the slot header, 0x3C */
@@ -179,8 +172,8 @@ SlotList *AllocSlotList(void)
         return NULL;
     }
     list->head = NULL;
-    list->tail = NULL;
-    list->cursor = NULL;
+    list->last = NULL;
+    list->cur = NULL;
     list->count = 0;
     return list;
 }
@@ -241,8 +234,8 @@ void InsertSlotAtFront(void *listp, void *nodep)
         list->head->prev = node;
     }
     list->head = node;
-    if (list->tail == NULL) {
-        list->tail = node;
+    if (list->last == NULL) {
+        list->last = node;
     }
     list->count++;
 }
@@ -255,14 +248,14 @@ void AppendSlot(u32 queue, void *nodep)
     FileSlot *node = nodep;
 
     node->next = NULL;
-    node->prev = list->tail;
-    if (list->tail != NULL) {
-        list->tail->next = node;
+    node->prev = list->last;
+    if (list->last != NULL) {
+        list->last->next = node;
     }
     if (list->head == NULL) {
         list->head = node;
     }
-    list->tail = node;
+    list->last = node;
     list->count++;
 }
 
@@ -278,11 +271,11 @@ void UnlinkSlot(u32 queue, void *nodep)
     if (list->head == node) {
         list->head = next;
     }
-    if (list->tail == node) {
-        list->tail = prev;
+    if (list->last == node) {
+        list->last = prev;
     }
-    if (list->cursor == node) {
-        list->cursor = prev;
+    if (list->cur == node) {
+        list->cur = prev;
     }
     if (prev != NULL) {
         prev->next = next;

@@ -670,7 +670,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
         }
     }
     LiftPlatformUnderActor(p, a);
-    s = (s16)UpdateActorGroundInteraction((u8 *)a, mode, ((ActorDef *)FLDP(p, 0x64))->b21, (int)slot);
+    s = (s16)UpdateActorGroundInteraction(a, mode, ((ActorDef *)FLDP(p, 0x64))->b21, (int)slot);
     if (s > 0) {
         if (FLD16(p, 0x46) >= 0x15) {
             ApplyHit(slot, NULL, (u16)s, 0xC);
@@ -1168,7 +1168,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, void *p, MoveOut *out)
         a->f22 = 0;
         a->f1A = 0;
     }
-    dmg = (s16)UpdateActorGroundInteraction((u8 *)a, req.f14, 0x1E, (int)slot);
+    dmg = (s16)UpdateActorGroundInteraction(a, req.f14, 0x1E, (int)slot);
     if (dmg > 0) {
         dmg = 0;
     }
@@ -3758,7 +3758,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
         FLD16(obj, 0x116) &= 0xEFFF;
     } else {
         e->state = 0x1B;
-        StartObjectKindSound(obj);
+        StartObjectKindSound((Vehicle *)obj);
         a->f54 = 0;
         a->f56 = 0;
     }

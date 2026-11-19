@@ -123,13 +123,13 @@ int PlayLevelMovie(u32 a, u32 b)
  * slot lists) and the heap marks; the batcomputer / screen helpers are cleared for the levels that have them. */
 void ShutdownScene(void)
 {
-    u8 *obj = (u8 *)CurrentScene[0]->field38;
+    Actor *obj = (Actor *)CurrentScene[0]->field38;
     u32 cmd;
     u32 flags;
 
     while (LoadAssetFromCd() != 0) {
     }
-    if (*(u32 *)(obj + 0x58) & 4) {
+    if (obj->f58 & 4) {
         ReleaseCarriedObject(obj, obj, CurrentScene[0], 0);
     }
     UpdateCdAudioChannels();
@@ -248,7 +248,7 @@ void ChangeLevel(int id)
         StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)MapUpdateQueue);
     }
     SetLoadingProgress(0x58);
-    while (*(u32 *)((u8 *)MapUpdateQueue + 0xC) != 0) {
+    while (((SlotList *)MapUpdateQueue)->count != 0) {
         RunSlotList((u32)MapUpdateQueue);
     }
     SetLoadingProgress(0x5D);
@@ -375,7 +375,7 @@ void SetupGame(void)
     SetTextOption((u32)DrawTexturedSpritePlain);
     tex = GetTextureOffset(7);
     SetFontWindow(0, tex, 0, 0x21);
-    SetFontWindow(1, (u8 *)tex + 0xD60, 0, 0x21);
+    SetFontWindow(1, (u8 *)((TexRect *)tex + 0xD6), 0, 0x21);
     SearchAssetOnCd((AssetEntry *)(files + 0x94C));
     SearchAssetOnCd((AssetEntry *)(files + 0x960));
     SearchAssetOnCd((AssetEntry *)(files + 0x974));
@@ -517,11 +517,11 @@ void RunGameFrame(void)
     SavedStackPointer = SetSp(SCRATCH_SP);
     D_800D2A9A = SumVisibleObjectBufferSizes();
     RunSlotList((u32)GameSlotList);
-    D_800D2A9A += *(u32 *)((u8 *)GameSlotList + 0xC);
+    D_800D2A9A += ((SlotList *)GameSlotList)->count;
     RunSlotList((u32)D_800D2AB4);
-    D_800D2A9A += *(u32 *)((u8 *)D_800D2AB4 + 0xC);
+    D_800D2A9A += ((SlotList *)D_800D2AB4)->count;
     RunSlotList((u32)D_800D2AA4);
-    D_800D2A9A += *(u32 *)((u8 *)D_800D2AA4 + 0xC);
+    D_800D2A9A += ((SlotList *)D_800D2AA4)->count;
     SetSp(SavedStackPointer);
     PROF_START(D_80084010, D_80084014);
     SavedStackPointer = SetSp(SCRATCH_SP);
@@ -669,7 +669,7 @@ void GameMainLoop(void)
             EmptyDebugFunc3();
             PROF_STOP(RootCounterSamples[8], RootCounterSamples[9]);
             PROF_START(RootCounterSamples[6], RootCounterSamples[7]);
-            if (*(u32 *)((u8 *)MapUpdateQueue + 0xC) != 0) {
+            if (((SlotList *)MapUpdateQueue)->count != 0) {
                 u32 more;
 
                 do {
@@ -677,7 +677,7 @@ void GameMainLoop(void)
                     DrawLevelDebugInfo();
                     if (GameStateFlags[0] & 0x400) {
                         VSync(0);
-                        more = *(u32 *)((u8 *)MapUpdateQueue + 0xC) != 0;
+                        more = ((SlotList *)MapUpdateQueue)->count != 0;
                     } else {
                         more = 0;
                     }
@@ -762,35 +762,37 @@ void GameMainLoop(void)
  * calls UnloadAsset on the second file entry. */
 void RestoreSoundVideoSettings(void *a)
 {
-    u8 *p = (u8 *)a;
+    SaveSlot *p = (SaveSlot *)a;
 
     if (!(OptionsChangedBits & 4)) {
-        SetMusicVolume(*(u16 *)(p + 0x12D8));
+        SetMusicVolume(p->optSfx);
     }
     if (!(OptionsChangedBits & 8)) {
-        SetChannelVolumeScale(*(u16 *)(p + 0x12DA));
+        SetChannelVolumeScale(p->optMusic);
     }
     if (!(OptionsChangedBits & 1)) {
-        SelectPadLayout((u16)(s8)p[0x12DE]);
+        SelectPadLayout((u16)p->opt12DE);
     }
     if (!(OptionsChangedBits & 2)) {
-        SetColourScale(p[0x12DF]);
+        SetColourScale(p->opt12DF);
     }
     if (!(OptionsChangedBits & 0x10)) {
-        SetCurrentMessageId(*(u16 *)(p + 0x12DC));
+        SetCurrentMessageId(p->opt12DC);
         UnloadAsset(&AssetTable[1]);
     }
 }
 
 // 0x800A6474
 /* Saves the current sound / video settings into the block `slot` (the counterpart of RestoreSoundVideoSettings). */
-void SaveSoundVideoSettings(u8 *slot)
+void SaveSoundVideoSettings(u8 *slot_)
 {
-    *(u16 *)(slot + 0x12D8) = GetMusicVolume();
-    *(u16 *)(slot + 0x12DA) = GetMasterVolumeSetting();
-    slot[0x12DE] = SavedSelection;
-    slot[0x12DF] = GetColourScale();
-    *(u16 *)(slot + 0x12DC) = GetCurrentMessageId();
+    SaveSlot *slot = (SaveSlot *)slot_;
+
+    slot->optSfx = GetMusicVolume();
+    slot->optMusic = GetMasterVolumeSetting();
+    slot->opt12DE = SavedSelection;
+    slot->opt12DF = GetColourScale();
+    slot->opt12DC = GetCurrentMessageId();
 }
 
 // 0x800A64C4
@@ -1121,7 +1123,7 @@ void DrawCameraModeLine(void)
     case 0x54: name = D_8008E490; break;
     default:
         if ((s16)mode < 0x40 && c->f38 != 0) {
-            u8 fl = c->f38[4];
+            u8 fl = c->f38->flags;
             const char *a2 = (fl & 0x80) ? D_8008E4AC : D_8008E4B4;
             const char *a3 = (fl & 0x40) ? D_8008E4BC : D_8008E4C4;
             const char *a4 = (fl & 0x20) ? D_8008E4CC : D_8008E4D4;

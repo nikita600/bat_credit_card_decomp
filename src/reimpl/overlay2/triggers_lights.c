@@ -731,8 +731,7 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
     }
     bx = ((pos[0] >> 15) << 15) + 0x4000;
     bz = ((pos[2] >> 15) << 15) + 0x4000;
-    s1 = (CellModelRec *)(c->models +
-         ((*(u32 *)(c->f230 + ((pos[2] >> 3) & 0xF80) + ((pos[0] >> 8) & 0x7C)) >> 4) & 0x1FFF) * 12);
+    s1 = MAP_CELL_MODELS(c, pos[0], pos[2]);
     do {
         if (!(s1->flags & 0x8000)) {
             s16 *vt = c->vertices;

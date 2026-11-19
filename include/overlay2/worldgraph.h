@@ -5,6 +5,6 @@
 #include "ovl2.h"
 
 u32 AddGraphNeighbour(u32 id, u8 *e);
-void MakeNodeGraphSymmetric(u8 *world);
+void MakeNodeGraphSymmetric(MapObj *world);
 
 #endif

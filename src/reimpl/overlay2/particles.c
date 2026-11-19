@@ -152,7 +152,7 @@ u32 ParticleGlow(Particle *p)
  * is free (0xFF), i.e. 0 when a free entry exists... (returns whether the list holds no free entry). */
 u32 IsSlotKindListed(u8 *list, FileSlot *s)
 {
-    u32 key = *((u8 *)s + 0x36);
+    u32 key = (u8)s->flags;
     u32 free = 0;
     u8 *p;
 

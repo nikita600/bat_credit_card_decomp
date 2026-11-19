@@ -247,7 +247,7 @@ FileSlot *CreateLift(MapObj *L, int idx)
     if (ent->model != 0xFF) {
         SetupModelPlacement(ent->model + 0x160, (u8 *)o);
     }
-    MarkMapCellBlock(id, o->rec, ent->bx, ent->bz, (ent->flags >> 5) & 1);
+    MarkMapCellBlock(id, (TileRec *)o->rec, ent->bx, ent->bz, (ent->flags >> 5) & 1);
     return slot;
 }
 
@@ -1375,11 +1375,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     Vec3 n;
     int len, depth, dx, dz, ax, az, bx, bz, g0, g1;
     int a0, a1;
-    struct {
-        u16 kind;
-        u16 pad[3];
-        FileSlot *who;
-    } rec;
+    ContactRec rec;
 
     if (b == 0 || b->state == 0x1F) {
         return;
@@ -1500,7 +1496,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     }
     if (rec.who != 0) {
         rec.kind = 0xA;
-        NotifyPlayerOfSlotTarget((Fsm *)&rec, 1);
+        NotifyPlayerOfSlotTarget(&rec, 1);
     }
 }
 

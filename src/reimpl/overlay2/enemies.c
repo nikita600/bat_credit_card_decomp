@@ -77,8 +77,8 @@ void InsertionSortWords(u32 *arr, u16 count, EnemyCmp cmp)
  * their objects. Returns -1, 0 or 1. */
 s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
 {
-    u8 *oa = (u8 *)a->request;
-    u8 *ob = (u8 *)b->request;
+    EnemyObj *oa = (EnemyObj *)a->obj;
+    EnemyObj *ob = (EnemyObj *)b->obj;
     u8 sa = GetPartnerNodeStep(a);
     u8 sb = GetPartnerNodeStep(b);
 
@@ -88,10 +88,10 @@ s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
     if (sb < sa) {
         return 1;
     }
-    if (FLD32(oa, 0x4C) == FLD32(ob, 0x4C)) {
+    if (oa->f4C == ob->f4C) {
         return 0;
     }
-    return FLD32(oa, 0x4C) < FLD32(ob, 0x4C) ? -1 : 1;
+    return (u32)oa->f4C < (u32)ob->f4C ? -1 : 1;
 }
 
 // 0x800C1C10
@@ -108,7 +108,7 @@ void ArrangeObjectsByNode(void)
     list->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
-            (u16)IsKnownGraph(FLDP(s->request, 0x2C)) == 1) {
+            (u16)IsKnownGraph(((EnemyObj *)s->obj)->f2C) == 1) {
             AppendEncounterEntry((u32)s);
         }
         list = (SlotList *)ObjectQueue;
@@ -366,11 +366,12 @@ void GetNeighbourCellOffset(s32 *x, s32 *z, s16 a, s16 b)
 int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *other)
 {
     PathGraph *g = (PathGraph *)obj->f2C;
+    EnemyObj *oth = (EnemyObj *)other;
     s32 dx, dz;
     PathNode *node;
     s32 a, b;
 
-    if ((s16)FLD16(other, 0x60) == g->cell) {
+    if (oth->f60 == g->cell) {
         dx = 0;
         dz = 0;
         node = g->nodes + idx;
@@ -383,15 +384,15 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
         if ((u8)(CurrentLevelNumber[0] - 0x10) < 2) {
             return 0;
         }
-        cell = ((u32 *)OverlayLoadArea)[(s16)FLD16(other, 0x60)] & 0xF;
+        cell = ((u32 *)OverlayLoadArea)[oth->f60] & 0xF;
         if (cell == 0xF) {
             return 0;
         }
         node = ((PathGraph *)MAP_OBJ(cell))->nodes + idx;
-        GetNeighbourCellOffset(&dx, &dz, g->cell, (s16)FLD16(other, 0x60));
+        GetNeighbourCellOffset(&dx, &dz, g->cell, oth->f60);
     }
-    a = *(s32 *)node + dx - (obj->x % 0x8000);
-    b = *((s32 *)node + 1) + dz - (obj->z % 0x8000);
+    a = node->x + dx - (obj->x % 0x8000);
+    b = node->z + dz - (obj->z % 0x8000);
     *outA = a;
     *outB = b;
     return (s16)a * (s16)a + (s16)b * (s16)b;
@@ -489,12 +490,12 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
         return;
     }
     if (cls == 0x900) {
-        u8 *so = (u8 *)src->request;
+        PropObj *so = (PropObj *)src->obj;
 
         rot[0] = 0;
-        rot[1] = FLD16(so, 0x12) & 0xFFF;
+        rot[1] = (u16)so->f12 & 0xFFF;
         rot[2] = 0;
-        RotateVectorByAngles(rot, (const s16 *)(so + 0x18), out);
+        RotateVectorByAngles(rot, &so->f18, out);
         obj->f7E = 0x32;
         obj->f7C = out[0] >> 1;
         obj->f80 = out[2] >> 1;
@@ -510,7 +511,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
     obj->f58 = w;
     if (w & 0x4000000) {
         obj->f58 = w & 0xFBFFFFFF;
-        InitRingEntries(EnemyRecordTable + data->f1A * 210);
+        InitRingEntries(ENEMY_LEVEL_REC(data->f1A));
     }
     if (obj->f58 & 0x2000000) {
         CreateEffectEmitter(from, 0x50);
@@ -635,7 +636,7 @@ int GetFacingCosine(const s32 *a, const s32 *b)
     fwd[0] = 0;
     fwd[1] = 0;
     fwd[2] = ONE;
-    BuildRotationMatrix((const u8 *)a + 0x10, &m);
+    BuildRotationMatrix(&((const Actor *)a)->f10, &m);
     ApplyMatrix(&m, fwd, &f);
     d.x = b[0] - a[0];
     d.y = b[1] - a[1];
@@ -818,8 +819,8 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
  * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
 int RebuildNodeNumbering(void)
 {
-    u8 *scene = (u8 *)CurrentScene[0]->field38;
-    PathGraph *g = (PathGraph *)FLDP(scene, 0x2C);
+    Actor *scene = (Actor *)CurrentScene[0]->field38;
+    PathGraph *g = (PathGraph *)scene->map;
     u32 start;
     u8 i;
 
@@ -1444,7 +1445,7 @@ int EnemyHitReactionState(EnemyObj *obj)
         obj->f58 = w | 0x10;
         obj->f64 = obj->f64 + 1;
         if (obj->f84 == -1) {
-            sprintf(buf, (const char *)D_8008F6CC, FLD16(obj->f38, 2), data->f1A, data->f18);
+            sprintf(buf, (const char *)D_8008F6CC, obj->mocap->f02, data->f1A, data->f18);
             obj->f84 = 0xE4;
         }
         {
@@ -1453,7 +1454,7 @@ int EnemyHitReactionState(EnemyObj *obj)
             obj->f84 = 0xFFFF;
             obj->f5E = anim;
         }
-        if (FLD16(obj->f38, 2) != 0xEE) {
+        if (obj->mocap->f02 != 0xEE) {
             obj->f58 |= 0x300;
         }
         obj->f58 |= 0x8000;
@@ -1882,7 +1883,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     if (!(idx < world->f212)) {
         return 0;
     }
-    rec = (EnemyRec *)(*(u8 **)((u8 *)world + 0x238) + idx * 36);
+    rec = world->enemies + idx;
     if (!(rec->f16 & 4)) {
         if (rec->f09 < 0x80) {
             return 0;
@@ -2007,7 +2008,7 @@ void LoadEnemyData(u32 level)
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(EnemySourceName, 0x1CBF);
     }
-    base = (u8 *)LevelDataBase + 0x9800;
+    base = (u8 *)((LevelDataArea *)LevelDataBase)->minimap;
     if (LoadSubFile(AssetTable, base, D_8008F720) != 0) {
         CORE_FAIL(EnemySourceName, 0x1CCB);
     }
@@ -2019,10 +2020,10 @@ void LoadEnemyData(u32 level)
             MapObj *m = MAP_OBJ(w);
 
             if (m->f04 == 0) {
-                u8 *recs = *(u8 **)((u8 *)m + 0x238);
+                EnemyRec *recs = m->enemies;
 
                 for (i = 0; i < m->f212; i++) {
-                    n += AddToByteList(recs[i * 36 + 0x1A], list, (u8)n);
+                    n += AddToByteList(recs[i].b1A, list, (u8)n);
                 }
             }
         }
@@ -2042,12 +2043,12 @@ void LoadEnemyData(u32 level)
                 MapObj *m = MAP_OBJ(w);
 
                 if (m->f04 == 0) {
-                    u8 *recs = *(u8 **)((u8 *)m + 0x238);
+                    EnemyRec *recs = m->enemies;
 
                     for (i = 0; i < m->f212; i++) {
-                        u8 *rec = recs + i * 36;
+                        EnemyRec *rec = &recs[i];
 
-                        FLD16(rec, 0x1A) = (u8)FindInByteList(rec[0x1A], list, (u8)n);
+                        rec->f1A = (u8)FindInByteList(rec->b1A, list, (u8)n);
                     }
                 }
             }
@@ -2070,7 +2071,7 @@ u32 FindGraphNodeAt(u8 col, u8 row, PathGraph *g)
     for (i = 0; i < g->count; i++) {
         PathNode *n = g->nodes + i;
 
-        if (((s32 *)n)[0] / 512 == col && ((s32 *)n)[1] / 512 == row) {
+        if (n->x / 512 == col && n->z / 512 == row) {
             return i;
         }
     }
@@ -2107,7 +2108,7 @@ void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u
  * row is offered to JoinNodeWithNeighbourGraph together with that graph. */
 void JoinBorderNodes(PathGraph *g)
 {
-    u8 count = *(u8 *)((u8 *)g + 0x210);
+    u8 count = (u8)g->count;
     u8 i;
     u8 side;
     u8 mask;
@@ -2120,10 +2121,10 @@ void JoinBorderNodes(PathGraph *g)
         g->nodes[i].b0E = 0xFF;
     }
     cell = g->cell;
-    mask = (*(u16 *)(OverlayLoadArea + cell * 4 + 2) & 0xF) | 0x10;
+    mask = ((((u32 *)OverlayLoadArea)[cell] >> 16) & 0xF) | 0x10;
     for (side = 0; side < 4; side++) {
         u32 bit = 1 << side;
-        u32 w = *(u32 *)(OverlayLoadArea + (s16)(cell + GraphNeighbourOffsets[side]) * 4);
+        u32 w = ((u32 *)OverlayLoadArea)[(s16)(cell + GraphNeighbourOffsets[side])];
 
         __asm__ volatile("" : "+r"(w)); /* the original reads the cell word before testing the side bit */
         if ((mask & bit) == bit && (w & 0xFFF0) != 0 && (w & 0xF) != 0xF) {
@@ -2131,8 +2132,8 @@ void JoinBorderNodes(PathGraph *g)
 
             for (i = 0; i < count; i++) {
                 PathNode *n = g->nodes + i;
-                u8 col = ((s32 *)n)[0] / 512;
-                u8 row = ((s32 *)n)[1] / 512;
+                u8 col = n->x / 512;
+                u8 row = n->z / 512;
 
                 if (col == 0x3F || row == 0x3F || col == 0 || row == 0) {
                     JoinNodeWithNeighbourGraph(i, mask & bit, g, g2, col, row);

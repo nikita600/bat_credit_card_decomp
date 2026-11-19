@@ -749,7 +749,7 @@ int StartObjectScript(void *obj, void *p, u32 c)
     if (n == 0xFF) {
         return 1;
     }
-    k = ((u32 *)OverlayLoadArea)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF;
+    k = ((u32 *)OverlayLoadArea)[((MapActor *)obj)->f2A] & 0xF;
     if (k == 0xF) {
         return 1;
     }

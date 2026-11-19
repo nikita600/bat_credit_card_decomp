@@ -25,8 +25,8 @@
 void DrawModelAsPicture(int id, int x, int y, int depth)
 {
     ModelEntry *e = GetModelEntry((u16)id);
-    u8 *rec;
-    u8 *tab;
+    const ModelFace *rec;
+    TexRect *tab;
     s16 sx[4];
     s16 sy[4];
     s16 c[4][3];
@@ -35,8 +35,8 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
     if (e == 0) {
         return;
     }
-    rec = (u8 *)e->data;
-    tab = (u8 *)e->unk;
+    rec = (const ModelFace *)e->data;
+    tab = (TexRect *)e->unk;
     if (tab == 0) {
         return;
     }
@@ -46,16 +46,16 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable += (u16)depth << 7;
     do {
-        int last = rec[0xA] >> 7;
+        int last = rec->f0A >> 7;
 
-        if (!(rec[0xB] & 1)) {
+        if (!(rec->f0B & 1)) {
             PolyFT4 *p;
-            u8 *t;
+            const TexRect *t;
             u32 *ot;
             int k;
 
             for (k = 0; k < 4; k++) {
-                s16 idx = *(s16 *)(rec + k * 2);
+                s16 idx = rec->idx[k];
 
                 c[3 - k][0] = ((u16 *)e->verts)[idx * 2];
                 c[3 - k][1] = ((u16 *)e->verts)[idx * 2 + 1];
@@ -66,12 +66,20 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
                 sy[j] = y + (-(c[j][1] + e->bound[4])) / 16;
             }
             PRIM_TAKE(p, PolyFT4);
-            t = tab + *(u16 *)(rec + 8) * 16;
-            *(u32 *)&p->u0 = *(u32 *)(t + 0);
-            *(u32 *)&p->u2 = *(u16 *)(t + 8);
-            *(u32 *)&p->u1 = *(u32 *)(t + 4);
-            *(u32 *)&p->u3 = *(u16 *)(t + 0xC);
-            if (rec[0xB] & 2) {
+            t = tab + rec->f08;
+            p->u0 = t->u0;
+            p->v0 = t->v0;
+            p->clut = t->clut;
+            p->u2 = t->u2;
+            p->v2 = t->v2;
+            p->pad1E = 0;
+            p->u1 = t->u1;
+            p->v1 = t->v1;
+            p->tpage = t->tpage;
+            p->u3 = t->u3;
+            p->v3 = t->v3;
+            p->pad26 = 0;
+            if (rec->f0B & 2) {
                 u8 a = p->u1;
                 u8 b = p->u0;
 
@@ -108,7 +116,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             *(u32 *)p = (*(u32 *)p & 0xFF000000) | (*ot & 0xFFFFFF);
             *ot = (*ot & 0xFF000000) | ((u32)p & 0xFFFFFF);
         }
-        rec += 0xC;
+        rec++;
         if (last) {
             break;
         }
@@ -416,17 +424,17 @@ int MapCommandCodeToValue(u16 a)
 /* Returns 1 for an object with flag 0x2000, else byte 0 of the 12 byte kind record of its model (byte 8 of the record at +0x34). */
 int GetObjectKindByte(void *obj)
 {
-    if (FLD32(obj, 0x58) & 0x2000) {
+    if (((EnemyObj *)obj)->f58 & 0x2000) {
         return 1;
     }
-    return MapObjectKindRecords[FLD8(FLDP(obj, 0x34), 8)].b00;
+    return MapObjectKindRecords[((EnemyObj *)obj)->data->b08].b00;
 }
 
 // 0x800C0F6C
 /* Returns word 4 of the 12 byte kind record of the object's model (byte 8 of the record at +0x34). */
 int GetObjectKindWord(void *obj)
 {
-    return MapObjectKindRecords[FLD8(FLDP(obj, 0x34), 8)].w04;
+    return MapObjectKindRecords[((EnemyObj *)obj)->data->b08].w04;
 }
 
 // 0x800C0F9C
@@ -587,11 +595,11 @@ void MarkNeighbourNodes(PathGraph *g)
 /* Returns the step number (0..0x7F) of the node the scene object's partner stands on, or 0xFF when there is none. */
 u32 GetPartnerNodeStep(FileSlot *s)
 {
-    u8 *obj = OBJ_OF(s);
-    PathGraph *g = (PathGraph *)FLDP(obj, 0x2C);
+    EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
+    PathGraph *g = (PathGraph *)obj->f2C;
 
     if (IsKnownGraph(g)) {
-        if (FLD16(obj, 0xAC) < 0xC9) {
+        if (obj->fAC < 0xC9) {
             u8 i = GetBlockRecordByte1(obj);
 
             if (i < g->count) {
@@ -639,7 +647,7 @@ int CheckEncounterHeight(void)
     if (s == 0) {
         return 1;
     }
-    return *(s32 *)(OBJ_OF(s) + 0x4C) >= 0x600;
+    return ((EnemyObj *)OBJ_OF(s))->f4C >= 0x600;
 }
 
 // 0x800C166C
@@ -655,12 +663,12 @@ void MarkNearbyObjects(u32 limit, Actor *a)
         if ((s->flags & 0xFF00) == 0x500) {
             if ((u16)IsEnemyDeadOrMissing(s) == 0) {
                 if (GetEnemyActivityFlag(s) != 0) {
-                    u8 *obj = OBJ_OF(s);
+                    EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
 
-                    if ((u8 *)a != obj) {
-                        if ((FLD32(obj, 0x58) & 0x20000) == 0) {
+                    if ((EnemyObj *)a != obj) {
+                        if ((obj->f58 & 0x20000) == 0) {
                             if ((u32)GetDistance3DExact((const Vec3 *)a, obj, 0) < limit) {
-                                FLD32(obj, 0x58) |= 0x20000;
+                                obj->f58 |= 0x20000;
                             }
                         }
                     }
@@ -700,10 +708,10 @@ void FindNearestEncounterObject(Actor *a)
         if ((s->flags & 0xFF00) == 0x500) {
             if ((u16)IsEnemyDeadOrMissing(s) == 0) {
                 if (GetEnemyActivityFlag(s) != 0) {
-                    u8 *obj = OBJ_OF(s);
+                    EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
 
                     if (GetDistance3DExact((const Vec3 *)a, obj, 0) < 0x1400) {
-                        FLDP(obj, 0x88) = a;
+                        obj->f88 = (u32)a;
                     }
                 }
             }

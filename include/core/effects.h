@@ -7,7 +7,7 @@
 u32 AddModelListEntry(IList *list, int id, int arg);
 void ClearModelListEntry(IList *list, int id);
 void InitEffectTable(void);
-void PlaceShapePoints(const s32 *pos, u8 *obj, u8 *rec);
+void PlaceShapePoints(const s32 *pos, struct MocapObj *obj, struct ModelEntry *rec);
 void DrawEffects(void);
 void DrawEffectModel(RenderReq *req, struct SpawnRec *rec);
 void DrawEffectModelNoOffset(RenderReq *req, struct SpawnRec *rec);

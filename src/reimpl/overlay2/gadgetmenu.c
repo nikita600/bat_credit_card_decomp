@@ -52,7 +52,7 @@ void DrawGadgetCarousel(HudPane *pane)
     }
     s4 = (((s16)step * (s16)pane->f22) / 256) & 0xFFF;
     s3 = pane->selw >> 8;
-    s2 = (HudItem *)((u8 *)pane->items + s3 * 0x1C);
+    s2 = pane->items + s3;
     BuildRotationMatrix(&SpinAngle0, &m);
     m.t[2] = 0x100;
     m.t[0] = 0;
@@ -68,7 +68,7 @@ void DrawGadgetCarousel(HudPane *pane)
     fp = 0;
     s3 &= 0xFFFF;
     do {
-        s2 = (HudItem *)((u8 *)pane->items + s3 * 0x1C);
+        s2 = pane->items + s3;
         if (s2->flags & 1) {
             int cosv = SineTable[(s4 + 0x400) & 0xFFF];
             int sinv = SineTable[s4];
@@ -114,7 +114,7 @@ void DrawGadgetCarousel(HudPane *pane)
             } else {
                 SetScreenOffset((s16)(s5 + 0xA0), (s16)(s1 + 0x8E));
                 v = (int)GetTextureOffset(6);
-                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)(v + (s2->f04 << 4)), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
+                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)((TexRect *)v + s2->f04), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
                 SetDefaultScreenOffset();
             }
             s4 = (s4 + (u16)step) & 0xFFF;
@@ -248,33 +248,33 @@ void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
  * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
 void RefreshHudItemLists(void)
 {
-    u8 *p = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
+    ActorDef *p = ((Actor *)CurrentScene[0]->field38)->def;
     u16 i = 0;
-    u32 sel = 1 << p[0x27];
+    u32 sel = 1 << p->b27;
 
     do {
-        SetHudItemValue(FindHudItem(0x4000, i), *(u32 *)(p + 0x28), sel, p + 0x38);
+        SetHudItemValue(FindHudItem(0x4000, i), p->f28, sel, p->cnt38);
         i++;
     } while (i < 0x16);
-    if (*(s16 *)(p + 0x24) == 0) {
-        sel = *(u32 *)(p + 0x34);
+    if (p->f24 == 0) {
+        sel = p->f34;
     } else {
-        sel = *(u32 *)(p + 0x30);
+        sel = p->f30;
     }
     i = 0;
     do {
-        SetHudItemValue(FindHudItem(0x2000, i), *(u32 *)(p + 0x2C), sel, p + 0x4E);
+        SetHudItemValue(FindHudItem(0x2000, i), p->f2C, sel, p->cnt4E);
         i++;
     } while (i < 0x10);
 }
 
 // 0x8009EE1C
 /* Calls SelectFirstListEntry on the pane, clears PaneScrollStep and the halfword at +0x22 of the pane. */
-void ResetPaneSelection(u8 *a)
+void ResetPaneSelection(HudPane *a)
 {
     SelectFirstListEntry(a);
     PaneScrollStep = 0;
-    *(u16 *)(a + 0x22) = 0;
+    a->f22 = 0;
 }
 
 // 0x8009EE50
@@ -283,22 +283,22 @@ void ResetPaneSelection(u8 *a)
 void DrawPanelDescription(int sel_)
 {
     s16 sel = sel_;
-    u8 *tex = GetTextureOffset(7);
+    TexRect *tex = (TexRect *)GetTextureOffset(7);
     int ofs = (PanelSlidePhase * 250) / ONE;
     void *o[6];
     s16 *e;
 
     if (sel != -1) {
         e = PanelTextIndices + sel * 3;
-        QueueTexturedQuadAt(&o[0], 0x16, ofs + 0xD8, (const TexRect *)(tex + 0xD20), WhiteRgb, 0);
+        QueueTexturedQuadAt(&o[0], 0x16, ofs + 0xD8, &tex[0xD2], WhiteRgb, 0);
         DrawText(0xFF, 0x26, ofs + 0xD9, TextStrings[e[0]]);
-        QueueTexturedQuadAt(&o[2], 0x6D, ofs + 0xD8, (const TexRect *)(tex + 0xD40), WhiteRgb, 0);
+        QueueTexturedQuadAt(&o[2], 0x6D, ofs + 0xD8, &tex[0xD4], WhiteRgb, 0);
         DrawText(0xFF, 0x7D, ofs + 0xD9, TextStrings[e[1]]);
-        QueueTexturedQuadAt(&o[4], 0xC4, ofs + 0xD8, (const TexRect *)(tex + 0xCE0), WhiteRgb, 0);
+        QueueTexturedQuadAt(&o[4], 0xC4, ofs + 0xD8, &tex[0xCE], WhiteRgb, 0);
         DrawText(0xFF, 0xD4, ofs + 0xD9, TextStrings[e[2]]);
     }
     D_800D0930.y = (PanelSlidePhase * 250) / ONE + 0xD6;
-    QueueTexturedQuad(&o[2], &D_800D0930, (u8 *)GetTextureOffset(6) + 0x170, D_800D0938, 0x800);
+    QueueTexturedQuad(&o[2], &D_800D0930, (TexRect *)GetTextureOffset(6) + 0x17, D_800D0938, 0x800);
 }
 
 // 0x8009F03C
@@ -307,7 +307,7 @@ void DrawPanelDescription(int sel_)
  * everything slides with the panel phase PanelSlidePhase. */
 void DrawGadgetSelectionScreen(void)
 {
-    u8 *inv = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
+    ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
     int x = 0x28;
     int y = 0x36;
     u16 i = 0;
@@ -322,29 +322,29 @@ void DrawGadgetSelectionScreen(void)
         s16 sx;
 
         if (i == 1) {
-            b = inv[0x21];
-            a = inv[0x1E];
+            b = inv->b21;
+            a = inv->b1E;
         } else if (i == 2) {
-            b = inv[0x20];
-            a = inv[0x1D];
+            b = inv->b20;
+            a = inv->b1D;
         } else {
-            b = inv[0x1F];
-            a = inv[0x1C];
+            b = inv->b1F;
+            a = inv->b1C;
         }
         sx = x;
         ln = &GaugeColumnLines[i];
-        DrawHudGauge(pics, ln->rgb, a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
-        DrawHudGauge(pics, ln->rgb, a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
+        DrawHudGauge((TexRect *)pics, ln->rgb, a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
+        DrawHudGauge((TexRect *)pics, ln->rgb, a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
         DrawText(0xFF, (s16)(x - ((PanelSlidePhase * 250) / ONE - 0x14)), (s16)(y + 0xD), TextStrings[ln->text]);
         DrawFormattedText(1, (s16)(x - (PanelSlidePhase * 250) / ONE), (s16)(y + 0x66), 0, IntFormat, b);
         x += 0x3E;
         i++;
         y += 0x10;
     } while (i < 3);
-    DrawHudClockAndBoxes(pics, 0xF9, 0x16 - (PanelSlidePhase * 250) / ONE);
+    DrawHudClockAndBoxes((TexRect *)pics, 0xF9, 0x16 - (PanelSlidePhase * 250) / ONE);
     DrawPanelDescription(2);
-    DrawHudPictureScaled(pics, 0x12, 0x16 - (PanelSlidePhase * 250) / ONE, 0x999);
-    DrawHudCounters(GetTextureOffset(6));
+    DrawHudPictureScaled((TexRect *)pics, 0x12, 0x16 - (PanelSlidePhase * 250) / ONE, 0x999);
+    DrawHudCounters((TexRect *)GetTextureOffset(6));
 }
 
 // 0x8009F348
@@ -442,7 +442,7 @@ void ScrollPaneNext(void *a0, HudPane *pane)
  * byte 0x27 of the inventory block. */
 void SelectGadgetItem(HudItem *it)
 {
-    u8 *inv = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
+    ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
     HudMenu *m = &SecondListMenu;
     u16 k = 0;
 
@@ -459,20 +459,20 @@ void SelectGadgetItem(HudItem *it)
         k++;
     } while (k < 2);
     it->flags |= 2;
-    inv[0x27] = it->f14;
+    inv->b27 = it->f14;
 }
 
 // 0x8009F6A8
 /* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
 void ToggleGadgetSelection(HudItem *it)
 {
-    u8 *inv = (u8 *)*(u32 *)((u8 *)CurrentScene[0]->field38 + 0x64);
+    ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
 
     ToggleMenuFlag();
-    if (*(s16 *)(inv + 0x24) == 0) {
-        *(u32 *)(inv + 0x34) ^= 1 << it->f14;
+    if (inv->f24 == 0) {
+        inv->f34 ^= 1 << it->f14;
     } else {
-        *(u32 *)(inv + 0x30) ^= 1 << it->f14;
+        inv->f30 ^= 1 << it->f14;
     }
 }
 
@@ -572,61 +572,60 @@ void StartThirdMenuSlide(void)
 void DrawTiledBackdrop(u16 cx, u16 cy, s16 scale, u16 idx)
 {
     u32 saved = CurrentOrderingTable;
-    u8 *rec;
+    const TexRect *rec;
     int w, h, x, y;
 
     CurrentOrderingTable = saved + 0x800;
-    rec = (u8 *)GetTextureOffset(2) + (idx << 4);
-    w = rec[4] - rec[0];
-    h = rec[9] - rec[1];
+    rec = (TexRect *)GetTextureOffset(2) + idx;
+    w = rec->u1 - rec->u0;
+    h = rec->v2 - rec->v0;
     x = 0;
     do {
         y = 0;
         do {
             if (PrimitiveBufferCursor + 0xB4 < PrimitiveBufferEnd) {
-                u8 *p = (u8 *)PrimitiveBufferCursor;
+                PolyGT4 *p;
                 int dx0 = cx - x;
                 int dx1 = cx - (x + w);
                 int dy0 = cy - y;
                 int dy1 = cy - (y + h);
                 int k;
 
-                PrimitiveBufferCursor = (u32)(p + 0x34);
-                PrimitiveCount++;
+                PRIM_TAKE(p, PolyGT4);
                 for (k = 0; k < 4; k++) {
                     int dx = (k & 1) ? dx1 : dx0;
                     int dy = (k < 2) ? dy0 : dy1;
                     int v = 0x80 - SquareRoot0((s16)dx * (s16)dx + (s16)dy * (s16)dy);
-                    u8 *c = p + 4 + k * 12;
+                    GtVert *c = &p->v[k];
 
                     if (v < 0) {
                         v = 0;
                     }
                     v = ((v + 0x40) * scale) / ONE;
-                    c[0] = v;
-                    c[1] = v;
-                    c[2] = v;
+                    c->r = v;
+                    c->g = v;
+                    c->b = v;
                 }
-                p[0xC] = rec[0];
-                p[0xD] = rec[1];
-                p[0x18] = rec[0] + w;
-                p[0x19] = rec[1];
-                p[0x24] = rec[0];
-                p[0x25] = rec[1] + h;
-                p[0x30] = rec[0] + w;
-                p[0x31] = rec[1] + h;
-                *(u16 *)(p + 0x8) = x;
-                *(u16 *)(p + 0xA) = y;
-                *(u16 *)(p + 0x14) = x + w;
-                *(u16 *)(p + 0x16) = y;
-                *(u16 *)(p + 0x20) = x;
-                *(u16 *)(p + 0x22) = y + h;
-                *(u16 *)(p + 0x2C) = x + w;
-                *(u16 *)(p + 0x2E) = y + h;
-                *(u16 *)(p + 0xE) = *(u16 *)(rec + 2);
-                p[3] = 0xC;
-                p[7] = 0x3C;
-                *(u16 *)(p + 0x1A) = *(u16 *)(rec + 6);
+                p->v[0].u = rec->u0;
+                p->v[0].v = rec->v0;
+                p->v[1].u = rec->u0 + w;
+                p->v[1].v = rec->v0;
+                p->v[2].u = rec->u0;
+                p->v[2].v = rec->v0 + h;
+                p->v[3].u = rec->u0 + w;
+                p->v[3].v = rec->v0 + h;
+                p->v[0].x = x;
+                p->v[0].y = y;
+                p->v[1].x = x + w;
+                p->v[1].y = y;
+                p->v[2].x = x;
+                p->v[2].y = y + h;
+                p->v[3].x = x + w;
+                p->v[3].y = y + h;
+                p->v[0].extra = rec->clut;
+                p->len = 0xC;
+                p->v[0].pad = 0x3C;
+                p->v[1].extra = rec->tpage;
                 PRIM_LINK(p);
             }
             y += h;
@@ -940,7 +939,7 @@ void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
 void PauseMenuAction(HudItem *it, HudPane *pane)
 {
     FileSlot *scene = (FileSlot *)CurrentScene[0];
-    u8 *obj = (u8 *)((MainScene *)scene)->field38;
+    Actor *obj = (Actor *)((MainScene *)scene)->field38;
     u16 flag = 0;
     int i;
     int c;
@@ -967,15 +966,15 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
         return;
     }
     GameFlags &= ~0xA70;
-    if (FLD32(obj, 0x58) & 4) {
-        u8 *p = (u8 *)FLD32(obj, 0x4C);
-        u8 *q = (u8 *)FLD32(p, 0x38);
+    if (obj->f58 & 4) {
+        FileSlot *p = (FileSlot *)obj->f4C;
+        Vehicle *q = (Vehicle *)p->obj;
 
-        FLD32(q, 0x124) = 0;
-        *(u16 *)(q + 0x20) = 0;
-        *(u16 *)(q + 0x22) = 0;
-        *(u16 *)(q + 0x24) = 0;
-        TestDropCarriedObject((Actor *)obj, (Actor *)obj, scene);
+        q->f124 = 0;
+        q->f20 = 0;
+        q->f22 = 0;
+        q->f24 = 0;
+        TestDropCarriedObject(obj, obj, scene);
     }
     GameStateFlags[0] |= 0x1000;
     ClearPlayerStartPoint();

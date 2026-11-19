@@ -36,21 +36,21 @@ int ApproxDistance3D(const void *obj, void *pos);
 
 void StartObjectScript(void *pos, u32 a, int b);              /* overlay function, TODO: name */
 
-void StartObjectModelEffect(Fsm *f, u32 *obj, u32 *obj2, s16 *offset);
+void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *offset);
 
-int CountdownState(Fsm *f, u32 *obj, FsmParams *p, u32 *obj2, u32 timer, u32 flag);
+int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 timer, u32 flag);
 
-void PlaySoundAtSource(u32 *obj, int a, s16 *slot, int flag);
+void PlaySoundAtSource(const void *obj, int a, s16 *slot, int flag);
 
-void StopSourceSoundInSlot(u32 *obj, int a, s16 *slot);
+void StopSourceSoundInSlot(const void *obj, int a, s16 *slot);
 
-void BreakModelIntoDebris(u32 *obj, u32 a);                 /* overlay function, TODO: name */
+void BreakModelIntoDebris(void *obj, void *model);                 /* overlay function, TODO: name */
 
-void ApplyAreaDamage(Fsm *f, u32 *obj, int a, int b, int c);      /* overlay functions, TODO: names */
+void ApplyAreaDamage(Fsm *f, void *obj, int a, int b, int c);      /* overlay functions, TODO: names */
 
 void ApplyHit(void *who, Fsm *f, int a, int b);
 
-u32 GetGroundDistanceShifted(u32 *obj, u32 *level);                   /* overlay function, TODO: name */
+u32 GetGroundDistanceShifted(const void *obj, const void *level);                   /* overlay function, TODO: name */
 
 void StopSourceSound(const void *pos, int sound);
 
@@ -58,19 +58,19 @@ void PlayObjectSoundByKind(const void *pos, void *obj, int kind);
 
 int IsKindInEffectRange(int a);
 
-void MoveActorWithoutCollision(Fsm *f, u32 *obj, u32 *obj2, u16 *out);           /* overlay function, TODO: name */
+void MoveActorWithoutCollision(Fsm *f, void *obj, void *obj2, u16 *out);           /* overlay function, TODO: name */
 
-int FindObjectNearPoint(u32 *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
+int FindObjectNearPoint(void *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
 
-void MoveActorWithCollision(Fsm *f, u32 *obj, u32 *obj2, u16 *out);
+void MoveActorWithCollision(Fsm *f, void *obj, void *obj2, u16 *out);
 
 void SetEffectMode(int a);
 
-void ReplaceHelperObject(u32 *obj);                              /* overlay functions, TODO: names */
+void ReplaceHelperObject(void *obj);                              /* overlay functions, TODO: names */
 
-void CreateMuzzleFlash(u32 *obj, int a);
+void CreateMuzzleFlash(void *obj, int a);
 
-void EndMuzzleFlash(u32 *obj);
+void EndMuzzleFlash(void *obj);
 
 void UpdateLevelState(void *obj);                              /* overlay function, TODO: name */
 
@@ -80,17 +80,17 @@ s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b);
 
 s32 GetDirectionAngleXZ(const Vec3 *a, const Vec3 *b);
 
-void DrawObjectShadow(u8 *who, u32 *shape);
+void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
 
-s16 GetObjectFacingAngle(u8 *shape);                                /* overlay function, TODO: name */
+s16 GetObjectFacingAngle(struct CapeObj *shape);                                /* overlay function, TODO: name */
 
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 
-void LookupActorCell(Fsm *f, u8 *obj, const void *table);       /* overlay functions, TODO: names */
+void LookupActorCell(Fsm *f, void *obj, const void *table);       /* overlay functions, TODO: names */
 
-void RegisterActorInCell(u8 *obj, int a);
+void RegisterActorInCell(void *obj, int a);
 
-void SetupCameraFromActorAndJump(u32 a, u8 *obj, s16 *rot, s16 *pos);
+void SetupCameraFromActorAndJump(u32 a, void *obj, s16 *rot, s16 *pos);
 
 void SetCurrentCameraBlock(u32 a);
 
@@ -102,15 +102,15 @@ FileSlot *SpawnObjectOfType(u16 a, int x, int z, int angle);     /* overlay func
 
 u16 IsInMissionProgressWindow(u8 a, u8 b);
 
-void SetupModelPlacement(int model, u8 *obj);
+void SetupModelPlacement(int model, void *obj);
 
-void MarkModelCells(int model, u8 *cell, u8 *obj, int a);
+void MarkModelCells(int model, TileRec *cell, void *obj, int a);
 
 void InsertSlotAtFront(void *list, void *node);
 
-u32 GetGroundDistance(u8 *obj, u8 *level, s32 *out);
+u32 GetGroundDistance(const void *obj, const void *level, s32 *out);
 
-FileSlot *SpawnProjectile(u8 *obj, int a, s32 *pos, int kind);
+FileSlot *SpawnProjectile(void *obj, int a, s32 *pos, int kind);
 
 int AngleToDirectionNumber(int angle);
 

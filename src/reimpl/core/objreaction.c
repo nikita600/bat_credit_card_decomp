@@ -48,11 +48,11 @@ int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
 // 0x80037D74
 int StandingReactionState(Fsm *f, u32 ground, u32 unused)
 {
-    u32 *obj = (u32 *)f->obj;
-    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
     u16 run = 1;
 
-    if ((((u32 *)OverlayLoadArea)[*(s16 *)((u8 *)obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
         return 2;
     }
     switch (f->state) {
@@ -85,8 +85,8 @@ int StandingReactionState(Fsm *f, u32 ground, u32 unused)
     default:
         break;
     }
-    if ((u16)ground != 0 && obj[0x30 / 4] != 0) {
-        obj[1] = GetMessageVerticalOffset((u8 *)obj[0x30 / 4], obj[0], obj[2]);
+    if ((u16)ground != 0 && obj->tile != 0) {
+        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
     }
     if (run) {
         StartObjectModelEffect(f, obj, obj, 0);
@@ -119,8 +119,8 @@ int StandingReactionStateC(Fsm *f)
 // 0x80037F64
 int PlayerRollState(Fsm *f)
 {
-    u8 *lvl;
-    u8 *obj;
+    Actor *lvl;
+    MapActor *obj;
     FsmParams *p;
     int first = 1;
     int s6;
@@ -130,33 +130,33 @@ int PlayerRollState(Fsm *f)
     if (CurrentScene[0] == NULL) {
         return 0;
     }
-    lvl = (u8 *)CurrentScene[0]->field38;
-    obj = f->obj;
-    p = (FsmParams *)((u32 *)obj)[0x34 / 4];
-    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    lvl = (Actor *)CurrentScene[0]->field38;
+    obj = (MapActor *)f->obj;
+    p = obj->params;
+    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
         return 2;
     }
     s6 = p->bD * 2;
-    timer = (s16 *)(obj + 0x3E);
-    flags3C = (u16 *)(obj + 0x3C);
+    timer = (s16 *)&obj->f3E;
+    flags3C = &obj->f3C;
     switch (f->state) {
     case 3:
         f->state = 0x1C;
         return 0;
     case 0x20:
         *(u16 *)timer += s6 + 1;
-        PUSHW(f, *(s16 *)(obj + 0x40));
-        PUSHW(f, *(s16 *)(obj + 0x12));
-        PUSHW(f, ((u32 *)obj)[2]);
-        PUSHW(f, ((u32 *)obj)[1]);
-        PUSHW(f, ((u32 *)obj)[0]);
-        if (((u32 *)lvl)[0x30 / 4] != 0) {
-            PUSHW(f, *(u8 *)((u32 *)lvl)[0x30 / 4]);
+        PUSHW(f, (s16)obj->f40);
+        PUSHW(f, (s16)obj->f12);
+        PUSHW(f, obj->z);
+        PUSHW(f, obj->y);
+        PUSHW(f, obj->x);
+        if (lvl->tile != NULL) {
+            PUSHW(f, *lvl->tile);
         } else {
             PUSHW(f, 0xFF);
         }
         if (!(*flags3C & 1)) {
-            ((u32 *)lvl)[0x58 / 4] |= 0x80;
+            lvl->f58 |= 0x80;
         }
         f->state = 0x1E;
         first = 0;
@@ -178,7 +178,7 @@ int PlayerRollState(Fsm *f)
 
             f->sp--;
             top = *(u8 *)&f->stack[f->sp].value;
-            if (((u32 *)lvl)[0x30 / 4] != 0 && top == *(u8 *)((u32 *)lvl)[0x30 / 4]) {
+            if (lvl->tile != NULL && top == *lvl->tile) {
                 *timer = 1;
             }
             PUSHW(f, top);
@@ -190,14 +190,14 @@ int PlayerRollState(Fsm *f)
         if (s6 < *timer) {
             s16 delta[3];
 
-            *(u16 *)(obj + 0x40) = (*(u16 *)(obj + 0x40) - (s8)p->b14) & 0xFFF;
-            *(u16 *)(obj + 0x12) = (*(u16 *)(obj + 0x12) - (s8)p->bB) & 0xFFF;
-            RotateVectorByAngles(obj + 0x10, (const s16 *)(obj + 0x18), delta);
-            ((s32 *)obj)[0] += delta[0];
-            ((s32 *)obj)[1] += delta[1];
-            ((s32 *)obj)[2] += delta[2];
+            obj->f40 = (obj->f40 - (s8)p->b14) & 0xFFF;
+            obj->f12 = (obj->f12 - (s8)p->bB) & 0xFFF;
+            RotateVectorByAngles(&obj->f10, (const s16 *)&obj->f18, delta);
+            obj->x += delta[0];
+            obj->y += delta[1];
+            obj->z += delta[2];
         } else if (*flags3C & 8) {
-            ((u32 *)lvl)[0x58 / 4] &= ~0x80u;
+            lvl->f58 &= ~0x80u;
         }
         {
             s16 rot[3];
@@ -208,7 +208,7 @@ int PlayerRollState(Fsm *f)
             pos[0] = 0;
             pos[1] = 0;
             pos[2] = p->bC << 8;
-            rot[0] = *(u16 *)(obj + 0x40);
+            rot[0] = obj->f40;
             rot[1] = 0;
             rot[2] = 0;
             SetupCameraFromActorAndJump(SecondCameraObject[0], obj, rot, pos);
@@ -220,15 +220,15 @@ int PlayerRollState(Fsm *f)
         return 0;
     case 0x22:
         f->sp -= 2;
-        ((u32 *)obj)[0] = *(u32 *)&f->stack[f->sp];
+        obj->x = *(u32 *)&f->stack[f->sp];
         f->sp--;
-        ((u32 *)obj)[1] = *(u32 *)&f->stack[f->sp];
+        obj->y = *(u32 *)&f->stack[f->sp];
         f->sp--;
-        ((u32 *)obj)[2] = *(u32 *)&f->stack[f->sp];
+        obj->z = *(u32 *)&f->stack[f->sp];
         f->sp--;
-        *(u16 *)(obj + 0x12) = *(u32 *)&f->stack[f->sp];
+        obj->f12 = *(u32 *)&f->stack[f->sp];
         f->sp--;
-        *(u16 *)(obj + 0x40) = *(u32 *)&f->stack[f->sp];
+        obj->f40 = *(u32 *)&f->stack[f->sp];
         LookupActorCell(f, obj, D_80023ED0);
         RegisterActorInCell(obj, 0);
         f->state = 0x1D;
@@ -241,13 +241,13 @@ int PlayerRollState(Fsm *f)
 // 0x800384BC
 int HitReactionEntryState(Fsm *f)
 {
-    u32 *obj = (u32 *)f->obj;
-    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
 
     if (f->state == 5) {
         if ((u16)HitReactionState(f, obj, obj, p) != 0) {
             p->b13 = 0x7F;
-            *(u16 *)((u8 *)obj + 0x50) = 0x19;
+            obj->f50 = 0x19;
         }
     }
     return (s16)StandingReactionStateA(f);
@@ -260,17 +260,17 @@ int HitReactionEntryState(Fsm *f)
 // 0x8003853C
 int HitByPlayerAttackState(Fsm *f)
 {
-    u8 *obj = f->obj;
-    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
 
-    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
         return 2;
     }
     if (f->state == 0x1C) {
         f->sp--;
         f->state = f->stack[f->sp].value;
         if (p->h1A != 0 && p->h1A != 0xFF && CurrentScene[0] != NULL) {
-            u8 *lvl = (u8 *)CurrentScene[0]->field38;
+            Actor *lvl = (Actor *)CurrentScene[0]->field38;
             s32 reach = ApproxDistanceXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             s32 dir = GetDirectionAngleXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             int ahead = (s16)(dir + 0x800);
@@ -278,15 +278,15 @@ int HitByPlayerAttackState(Fsm *f)
             int dFront;
             int limit, maxReach, quiet;
 
-            if (GetAngleDifference(*(u16 *)(obj + 0x12) & 0xFFF, ahead) < 0) {
-                dBack = -GetAngleDifference(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
+            if (GetAngleDifference(obj->f12 & 0xFFF, ahead) < 0) {
+                dBack = -GetAngleDifference(obj->f12 & 0xFFF, ahead);
             } else {
-                dBack = GetAngleDifference(*(u16 *)(obj + 0x12) & 0xFFF, ahead);
+                dBack = GetAngleDifference(obj->f12 & 0xFFF, ahead);
             }
-            if (GetAngleDifference(*(s16 *)(lvl + 0x12), (s16)dir) < 0) {
-                dFront = -GetAngleDifference(*(s16 *)(lvl + 0x12), (s16)dir);
+            if (GetAngleDifference(lvl->f12, (s16)dir) < 0) {
+                dFront = -GetAngleDifference(lvl->f12, (s16)dir);
             } else {
-                dFront = GetAngleDifference(*(s16 *)(lvl + 0x12), (s16)dir);
+                dFront = GetAngleDifference(lvl->f12, (s16)dir);
             }
             if (p->b8 == 0x66) {
                 maxReach = 0x240;
@@ -300,7 +300,7 @@ int HitByPlayerAttackState(Fsm *f)
             if ((s16)dFront < limit && (s16)dBack < limit && reach < maxReach) {
                 StartObjectScript(obj, ScriptSlotList[0], p->h1A);
                 if (!quiet) {
-                    PlaySoundAtPosition((const s32 *)obj, 4);
+                    PlaySoundAtPosition(&obj->x, 4);
                 }
                 if (p->b13 != 0xFF) {
                     p->b13 = p->b13 - 1;
@@ -324,7 +324,7 @@ void SetDeadSlotsToHitState(SlotQueue *q)
     q->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x300) {
-            FsmParams *p = (FsmParams *)((u32 *)node->request)[0x34 / 4];
+            FsmParams *p = ((MapActor *)node->obj)->params;
 
             if ((u8)(p->b8 - 0x66) < 2 && p->b13 >= 0x80 && node->state != 0x1C) {
                 Fsm *m = (Fsm *)node;
@@ -371,26 +371,26 @@ void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4)
 }
 
 // 0x80038974
-void CallEmptyDebugFunc(u8 *obj, int a1)
+void CallEmptyDebugFunc(MapObj *obj, int a1)
 {
-    const MapHeader *rec = MAP_HEADER((MapObj *)obj);
+    const MapHeader *rec = MAP_HEADER(obj);
 
     D_80069E88 = 0;
-    EmptyDebugFunc(a1, (s32)((MapObj *)obj)->pickups, (s32)((MapObj *)obj)->actors, rec->numPickups, rec->numActors);
+    EmptyDebugFunc(a1, (s32)obj->pickups, (s32)obj->actors, rec->numPickups, rec->numActors);
 }
 
 // 0x800389C4
-void SetDebugObject(u8 *who, int a1)
+void SetDebugObject(MapUnit *who, int a1)
 {
     if (who != NULL) {
         D_80069E88 = (u32)who;
     } else {
-        who = (u8 *)D_80069E88;
+        who = (MapUnit *)D_80069E88;
     }
     if (who != NULL) {
-        u8 *rec = *(u8 **)(who + 4);
-        u8 *base = rec + *(u32 *)rec;
+        const MapHeader *rec = (const MapHeader *)who->base;
+        const u8 *base = (const u8 *)rec + rec->dataOffset;
 
-        EmptyDebugFunc(a1, (s32)(base + *(u32 *)(rec + 0x28)), (s32)(base + *(u32 *)(rec + 0x2C)), *(u16 *)(rec + 0x5A), *(u16 *)(rec + 0x5C));
+        EmptyDebugFunc(a1, (s32)(base + rec->offPickups), (s32)(base + rec->offActors), rec->numPickups, rec->numActors);
     }
 }

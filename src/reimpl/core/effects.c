@@ -78,9 +78,10 @@ void SetModelPool(struct ModelEntry *pool)
  * and that the table is not full, takes the cost from the object (a halfword of its word 0x2C in areas 2 and 9,
  * WasTileSeenThunk otherwise; nothing without cost) and fills the next table entry. Returns it, or NULL. */
 // 0x800397CC
-SpawnRec *StartEffect(u8 *who, int kind)
+SpawnRec *StartEffect(void *who_, int kind)
 {
-    u32 *model = (u32 *)ModelEntryTable[0][ModelList[0].slots[(u16)kind]];
+    Actor *who = (Actor *)who_;
+    ModelEntry *model = ModelEntryTable[0][ModelList[0].slots[(u16)kind]];
     u16 cost;
     u16 n;
     SpawnRec *r;
@@ -88,16 +89,16 @@ SpawnRec *StartEffect(u8 *who, int kind)
     if (model == NULL) {
         return NULL;
     }
-    if (model[8 / 4] == 0) {
+    if (model->data == NULL) {
         return NULL;
     }
     if (D_8006A0CA >= 0x28) {
         return NULL;
     }
     if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
-        u32 w = ((u32 *)who)[0x2C / 4];
+        MapObj *w = who->map;
 
-        cost = w ? *(u16 *)(w + 8) : 0;
+        cost = w ? (u16)w->f08 : 0;
     } else {
         cost = WasTileSeenThunk((Vec3 *)who);
     }
@@ -108,27 +109,27 @@ SpawnRec *StartEffect(u8 *who, int kind)
     r = &RunningEffects[n];
     r->model = model;
     r->who = who;
-    r->wC = model[0x10 / 4];
-    r->w10 = model[0x14 / 4];
+    r->wC = (u32)model->verts;
+    r->w10 = (u32)model->arr5;
     r->w14 = 0;
     r->sub[0] = 0;
     r->sub[1] = 0;
     r->sub[2] = 0;
-    r->fn = *(s16 *)(who + 0x10) ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
+    r->fn = who->f10 ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
     r->h24 = 0;
     D_8006A0CA = n + 1;
-    r->w08 = model[0xC / 4];
-    r->h26 = *(u16 *)((u8 *)model + 2);
+    r->w08 = (u32)model->unk;
+    r->h26 = model->link;
     return r;
 }
 
 /* Places the (up to 12) rotated points of the shape `rec` around the position `pos`: each point is a vertex of
  * the object (x, y at 0x20 + 4*i, z at 0x5E8 + 2*i), rotated into the 16 byte slot i at 0x10F8 and moved by pos. */
 // 0x8003998C
-void PlaceShapePoints(const s32 *pos, u8 *obj, u8 *rec)
+void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
 {
-    int n = rec[5];
-    const u16 *list = *(const u16 **)(rec + 0x18);
+    int n = rec->tag;
+    const u16 *list = (const u16 *)rec->arr6;
     int i;
 
     if (n >= 0xD) {
@@ -136,11 +137,11 @@ void PlaceShapePoints(const s32 *pos, u8 *obj, u8 *rec)
     }
     for (i = 0; i < n; i++) {
         s16 v[3];
-        s32 *out = (s32 *)(obj + 0x10F8 + 0x10 * i);
+        s32 *out = &obj->pt[i].x;
 
-        v[0] = *(u16 *)(obj + 0x20 + list[i] * 4);
-        v[1] = *(u16 *)(obj + 0x22 + list[i] * 4);
-        v[2] = *(u16 *)(obj + 0x5E8 + list[i] * 2);
+        v[0] = obj->vxy[list[i] * 2];
+        v[1] = obj->vxy[list[i] * 2 + 1];
+        v[2] = obj->vz[list[i]];
         ApplyRotMatrix(v, out);
         out[0] += pos[0];
         out[1] += pos[1];
@@ -172,10 +173,10 @@ void DrawEffects(void)
     req.s3E = PrimitiveCount;
     for (i = 0; i < D_8006A0CA; i++) {
         SpawnRec *rec = &RunningEffects[i];
-        u8 *obj = (u8 *)((u32 *)rec->who)[0x2C / 4];
+        MapObj *obj = rec->who->map;
         u32 a0;
         u16 h24;
-        u8 *a2;
+        const TileRec *a2;
 
         if (obj == NULL) {
             continue;
@@ -186,29 +187,29 @@ void DrawEffects(void)
             u16 k;
 
             for (k = 0; k < 6; k++) {
-                req.params[k] = ((u32 *)*(u32 *)(obj + 0x228))[0x28 / 4 + k];
+                req.params[k] = (u32)obj->unit->ctx2[k];
             }
         }
         h24 = rec->h24;
-        a2 = (u8 *)((u32 *)rec->who)[0x30 / 4];
+        a2 = (const TileRec *)rec->who->tile;
         a0 = (u32)rec->h26 << 16;
         a0 |= (h24 & 0x8000) ? 0xC00 : 0x400;
         req.f48 = a0;
-        if (!(*(u8 *)rec->model & 0x40)) {
+        if (!(rec->model->flags & 0x40)) {
             req.f48 = a0 | 0x40;
         }
         if ((h24 & 0x7FFF) != 0) {
             req.data = BlendGlobalLights(D_80062938 + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
         } else if (a2 != NULL) {
-            req.data = BlendGlobalLights(obj + a2[6] * 4 + 0xC, 0xC00);
+            req.data = BlendGlobalLights(obj->lightCol[a2->b6], 0xC00);
         } else {
             req.data = LightColourTable;
         }
         req.s3C = 0;
-        *(s16 *)((u8 *)&req + 0x40) = 0;
-        req.f660 = ((u32 *)obj)[0x660 / 4];
-        req.f668 = ((u32 *)obj)[0x668 / 4];
-        req.model = (u8 *)rec->model[8 / 4];
+        req.s40 = 0;
+        req.f660 = (u32)obj->f660;
+        req.f668 = (u32)obj->f668;
+        req.model = (u8 *)rec->model->data;
         ((void (*)(RenderReq *, SpawnRec *))rec->fn)(&req, rec);
     }
     D_8006A0CA = 0;
@@ -222,12 +223,12 @@ void DrawEffects(void)
 // 0x80039D64
 void DrawEffectModel(RenderReq *req, SpawnRec *rec)
 {
-    u8 *who = rec->who;
+    Actor *who = rec->who;
     s32 view[4];
     s32 pos[3];
     u8 m[0x20];
     u32 ax, az;
-    s32 dx = ((s32 *)who)[0] - RenderCameraPosition[0] + (s16)rec->sub[0];
+    s32 dx = who->x - RenderCameraPosition[0] + (s16)rec->sub[0];
     s32 dz;
     s32 dy;
 
@@ -236,24 +237,24 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
     if (!(ax < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0] + (s16)rec->sub[2];
+    dz = who->z - RenderCameraPositionZ[0] + (s16)rec->sub[2];
     az = dz < 0 ? -dz : dz;
     pos[2] = dz;
     if (!(az < 0x4000)) {
         return;
     }
-    dy = ((s32 *)who)[1] - RenderCameraPositionY[0] + (s16)rec->sub[1];
+    dy = who->y - RenderCameraPositionY[0] + (s16)rec->sub[1];
     pos[1] = dy;
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0 || (az < 0x400 && ax < 0x400)) {
-        BuildRotationMatrix(who + 0x10, m);
+        BuildRotationMatrix(&who->f10, m);
         MulMatrix2(DefaultCameraMatrix, m);
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        ((u32 *)req)[0x28 / 4] = rec->wC;
-        ((u32 *)req)[0x2C / 4] = rec->w10;
+        req->f23C = rec->wC;
+        req->f240 = rec->w10;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -264,12 +265,12 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
 // 0x80039ED4
 void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
 {
-    u8 *who = rec->who;
+    Actor *who = rec->who;
     s32 view[4];
     s32 pos[3];
     u8 m1[0x20], m2[0x20];
     s16 r[3];
-    s32 dx = ((s32 *)who)[0] - RenderCameraPosition[0];
+    s32 dx = who->x - RenderCameraPosition[0];
     s32 dz;
     s32 dy;
 
@@ -277,31 +278,31 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0];
+    dz = who->z - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    dy = ((s32 *)who)[1] - RenderCameraPositionY[0];
+    dy = who->y - RenderCameraPositionY[0];
     pos[1] = dy;
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0) {
         r[0] = 0;
         r[2] = 0;
-        r[1] = *(u16 *)(who + 0x12);
+        r[1] = (u16)who->f12;
         BuildRotationMatrix(r, m1);
         r[1] = 0;
         r[2] = 0;
-        r[0] = *(u16 *)(who + 0x10);
+        r[0] = (u16)who->f10;
         BuildRotationMatrix(r, m2);
         MulMatrix2(m1, m2);
         MulMatrix2(DefaultCameraMatrix, m2);
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
-        ((u32 *)req)[0x28 / 4] = rec->wC;
-        ((u32 *)req)[0x2C / 4] = rec->w10;
+        req->f23C = rec->wC;
+        req->f240 = rec->w10;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -314,9 +315,9 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
 // 0x8003A088
 void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
 {
-    u8 *who = rec->who;
-    u32 *shape = (u32 *)rec->w14;
-    u32 *model = rec->model;
+    Actor *who = rec->who;
+    MocapObj *shape = rec->shape;
+    ModelEntry *model = rec->model;
     s32 view[4];
     s32 pos[3];
     u8 m1[0x20], m2[0x20];
@@ -327,28 +328,28 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     if (rec->w20 == 0) {
         shadow = GetPlayerWord() != 0;
     }
-    if (shape == NULL || *(u16 *)((u8 *)shape + 2) == 0xFFFF) {
+    if (shape == NULL || shape->f02 == 0xFFFF) {
         return;
     }
-    dx = ((s32 *)who)[0] - RenderCameraPosition[0];
+    dx = who->x - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0];
+    dz = who->z - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    pos[1] = ((s32 *)who)[1] - RenderCameraPositionY[0];
+    pos[1] = who->y - RenderCameraPositionY[0];
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0) {
         u8 *rotm = m1;
 
-        BuildRotationMatrix(who + 0x10, m1);
+        BuildRotationMatrix(&who->f10, m1);
         if (rec->w20 != 0) {
-            BuildRotationMatrix((u8 *)rec->w20 + 0xAE, m2);
+            BuildRotationMatrix(rec->angled->rot, m2);
             MulMatrix2(m1, m2);
             rotm = m2;
         }
@@ -358,12 +359,12 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         TransMatrix(m1, view);
         SetRotMatrix(rotm);
         SetTransMatrix(m1);
-        ((u32 *)req)[0x28 / 4] = (u32)shape + 0x20;
-        ((u32 *)req)[0x2C / 4] = (u32)shape + 0x5E8;
-        ((u32 *)req)[0x48 / 4] |= 0x40;
+        req->f23C = (u32)shape->vxy;
+        req->f240 = (u32)shape->vz;
+        req->f48 |= 0x40;
         RenderPolyCommands(req);
         PopMatrix();
-        PlaceShapePoints((const s32 *)who, (u8 *)shape, (u8 *)model);
+        PlaceShapePoints(&who->x, shape, model);
         PrimitiveBufferCursor = req->v34;
         PrimitiveCount = req->s3E;
         if ((u16)shadow == 1) {
@@ -382,8 +383,8 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
 // 0x8003A2E8
 void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
 {
-    u8 *who = rec->who;
-    u8 *shape = (u8 *)rec->w20;
+    Actor *who = rec->who;
+    Vehicle *shape = rec->vehicle;
     s32 p[3];
     s32 pos[3];
     s32 view[4];
@@ -391,9 +392,9 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     u8 m1[0x20], m2[0x20];
     s32 dx, dz;
 
-    p[0] = ((s32 *)who)[0];
-    p[1] = ((s32 *)who)[1];
-    p[2] = ((s32 *)who)[2];
+    p[0] = who->x;
+    p[1] = who->y;
+    p[2] = who->z;
     p[0] += (s16)rec->sub[0];
     p[1] += (s16)rec->sub[1];
     p[2] += (s16)rec->sub[2];
@@ -410,20 +411,20 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     pos[1] = p[1] - RenderCameraPositionY[0];
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
-    ang[0] = -*(u16 *)(shape + 0x38) & 0xFFF;
-    ang[1] = *(u16 *)(shape + 0x3A);
-    ang[2] = *(u16 *)(shape + 0x3C);
+    ang[0] = -(u16)shape->f38 & 0xFFF;
+    ang[1] = shape->f3A;
+    ang[2] = (u16)shape->f3C;
     if (view[2] > 0) {
-        BuildRotationMatrix(who + 0x10, m1);
+        BuildRotationMatrix(&who->f10, m1);
         BuildRotationMatrix(ang, m2);
         MulMatrix2(m1, m2);
         MulMatrix2(DefaultCameraMatrix, m2);
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
-        ((u32 *)req)[0x28 / 4] = rec->wC;
-        ((u32 *)req)[0x2C / 4] = rec->w10;
-        *(s16 *)((u8 *)req + 0x40) = (s8)shape[0xDC] >> 1;
+        req->f23C = rec->wC;
+        req->f240 = rec->w10;
+        req->s40 = shape->bDC >> 1;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -435,37 +436,37 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
 // 0x8003A4F4
 void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 {
-    u8 *who = rec->who;
-    u8 *shape = (u8 *)rec->w20;
+    Actor *who = rec->who;
+    CapeObj *shape = rec->cape;
     s32 pos[3];
     s32 view[4];
     u8 m[0x20];
     s32 dx, dz;
     int d;
 
-    ((u32 *)req)[0x48 / 4] = 0xFFFF0440;
-    req->f18 = (u32)(shape + 0x38);
-    ((u32 *)req)[0x30 / 4] = (u32)(shape + 0x1F8);
-    dx = ((s32 *)who)[0] - RenderCameraPosition[0];
+    req->f48 = 0xFFFF0440;
+    req->f18 = (u32)shape->node;
+    req->model = (u8 *)shape->quad;
+    dx = who->x - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0];
+    dz = who->z - RenderCameraPositionZ[0];
     pos[2] = dz;
     if (!((dz < 0 ? -dz : dz) < 0x4000)) {
         return;
     }
-    pos[1] = ((s32 *)who)[1] - RenderCameraPositionY[0];
+    pos[1] = who->y - RenderCameraPositionY[0];
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
     if (view[2] > 0) {
-        u16 *xy;
-        u16 *z;
-        u8 *src;
+        s16 *xy;
+        s16 *z;
+        CapeNode *src;
         int i;
 
-        BuildRotationMatrix(who + 0x10, m);
+        BuildRotationMatrix(&who->f10, m);
         MulMatrix2(DefaultCameraMatrix, m);
         SetRotMatrix(m);
         TransMatrix(m, view);
@@ -476,16 +477,16 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         } else {
             req->s3C = 0;
         }
-        xy = (u16 *)(shape + 0x508);
-        z = (u16 *)(shape + 0x5E8);
-        ((u32 *)req)[0x28 / 4] = (u32)xy;
-        ((u32 *)req)[0x2C / 4] = (u32)z;
-        src = shape;
+        xy = shape->vxy;
+        z = shape->vz;
+        req->f23C = (u32)xy;
+        req->f240 = (u32)z;
+        src = shape->node;
         for (i = 0; i < 0x38; i++) {
-            *xy++ = *(u16 *)(src + 0x38);
-            *xy++ = *(u16 *)(src + 0x3A);
-            *z++ = *(u16 *)(src + 0x3C);
-            src += 8;
+            *xy++ = src->x;
+            *xy++ = src->y;
+            *z++ = src->z;
+            src++;
         }
         RenderPolyCommands(req);
     }

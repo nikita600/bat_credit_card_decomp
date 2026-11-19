@@ -18,13 +18,13 @@ void LoadMcdModels(u32 mode);
 void ReleaseSceneModels(u32 mode);
 void *GetModelData(u32 id);
 u16 ModifyModelFlags(u32 id, u32 clear, u32 set);
-void SetEffectOffset(struct SpawnRec *rec, u8 *obj);
-void StartRotatingPartEffect(u8 *who, u8 *obj, u32 kind, u32 unused, u32 arg5);
+void SetEffectOffset(struct SpawnRec *rec, void *obj);
+void StartRotatingPartEffect(void *who, void *obj, u32 kind, u32 unused, u32 arg5);
 void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag);
-void StartShapeEffect(u8 *who, u32 arg);
+void StartShapeEffect(void *who, u32 arg);
 void SpawnMovingShapeEffect(struct MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u32 a5);
-void RotateModelRect(const u8 *a, const u8 *obj, s16 *out16, s32 *out32);
-void PackModelHalfwords(struct ModelEntry *entry, u8 *obj);
+void RotateModelRect(const struct ModelEntry *a, const struct Actor *obj, s16 *out16, s32 *out32);
+void PackModelHalfwords(struct ModelEntry *entry, MapUnit *unit);
 int ModelLoadTask(FileSlot *slot);
 
 #endif

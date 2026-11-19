@@ -5,15 +5,14 @@
 #include "ovl2.h"
 
 void InitParticlePool(void);
-void InitParticlePool(void);
-void FreeParticleChain(u8 *list);
-void ClearParticleList(u8 *list);
+void FreeParticleChain(void *list);
+void ClearParticleList(void *list);
 void *AllocParticle(Actor *a, void *list);
-void InitParticleFromEmitter(Particle *p, u8 *e, u8 *tex_);
+void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable);
 void DrawParticleChain(Actor *a, void *tex, void *list);
-void DrawParticleQuads(Actor *a_, u8 *o, u8 *tex, void *list);
-void DrawFadingParticleSprites(u8 *d, u8 *a, u8 *tex, void *list);
-void AgeParticleChain(u8 *list);
+void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list);
+void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void *list);
+void AgeParticleChain(void *list);
 void PlayEffectSoundAt(const s32 *pos, u32 id);
 u32 ParticleEmitterState(Fsm *f);
 u32 MapParticleEmitterState(Fsm *f);

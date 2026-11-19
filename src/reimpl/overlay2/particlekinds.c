@@ -582,55 +582,53 @@ u32 ParticleHotEmber(Particle *p)
  * stops the effect when the list is empty and returns 2. Returns 0 or 2. */
 u32 SmokeEmitterState(Fsm *f)
 {
-    u8 *s1 = f->obj;
-    u8 *s2 = s1;
-    u8 *e = SmokeEmitterDescriptors + (s16)FLD16(s1, 0x34) * 8;
-    u8 *s5 = s1 + 0x58;
+    SmokeEmitterObj *o = (SmokeEmitterObj *)f->obj;
+    SmokeDesc *e = SmokeEmitterDescriptors + o->desc;
     u32 st = f->state;
     s32 dist, v;
     u32 cnt, i;
     Particle *p;
 
     if (st == 0x19) {
-        if (FLD32(s1, 0x58) == 0) {
-            StopSourceSoundInSlot((const s32 *)s1, e[6], NULL);
+        if (o->list == NULL) {
+            StopSourceSoundInSlot(&o->x, e->soundId, NULL);
             return 2;
         }
     } else {
         if (st == 3) {
-            FLD32(s1, 0x38) = (u32)GetTextureOffset(6);
-            FLD32(s1, 0x4C) = 0;
-            FLD32(s1, 0x3C) = e[4];
-            FLD32(s1, 0x40) = 1;
-            FLD32(s1, 0x58) = 0;
-            FLD32(s1, 0x44) = e[5];
-            ClearParticleList(s5);
+            o->tex = GetTextureOffset(6);
+            o->snd = 0;
+            o->count = e->count;
+            o->timer = 1;
+            o->list = NULL;
+            o->interval = e->interval;
+            ClearParticleList(&o->list);
             f->state = 0x1A;
         }
-        if (FLD16(e, 6) != 0) {
-            dist = ApproxDistance2D(RenderCameraPosition[0] - FLD32(s2, 0), RenderCameraPosition[2] - FLD32(s2, 8));
-            if (FLD32(s1, 0x4C) == 0) {
+        if (e->sound != 0) {
+            dist = ApproxDistance2D(RenderCameraPosition[0] - o->x, RenderCameraPosition[2] - o->z);
+            if (o->snd == 0) {
                 if (dist < 0x2600) {
-                    PlayEffectSoundAt((const s32 *)s2, FLD16(e, 6));
-                    FLD32(s1, 0x4C) = (u32)s2;
+                    PlayEffectSoundAt(&o->x, e->sound);
+                    o->snd = (u32)o;
                 }
             } else if (dist > 0x2800) {
-                StopSourceSoundInSlot((const s32 *)s2, e[6], NULL);
-                FLD32(s1, 0x4C) = 0;
+                StopSourceSoundInSlot(&o->x, e->soundId, NULL);
+                o->snd = 0;
             }
         }
-        v = (s32)FLD32(s1, 0x3C) - 1;
-        FLD32(s1, 0x3C) = v;
+        v = o->count - 1;
+        o->count = v;
         if (!(v > 0)) {
-            StopAllSourceSounds(s2);
+            StopAllSourceSounds(o);
             f->state = 0x19;
         }
-        v = (s32)FLD32(s1, 0x40) - 1;
-        FLD32(s1, 0x40) = v;
+        v = o->timer - 1;
+        o->timer = v;
         if (!(v > 0)) {
-            s32 k = (s16)(FLD16(s1, 0x34) - 0x4C);
+            s32 k = (s16)(o->desc - 0x4C);
 
-            FLD32(s1, 0x40) = FLD32(s1, 0x44);
+            o->timer = o->interval;
             switch (k) {
             case 0:
             case 6:
@@ -646,15 +644,15 @@ u32 SmokeEmitterState(Fsm *f)
                 break;
             }
             for (i = 0; i < cnt; i++) {
-                p = AllocParticle((Actor *)s2, s5);
+                p = AllocParticle((Actor *)o, &o->list);
                 if (p != NULL) {
                     p->f22 = 0;
                 }
             }
         }
     }
-    UpdateParticleChain(s5, (u32 (*)(Particle *))FLD32(e, 0));
-    DrawParticleChain((Actor *)s2, (void *)FLD32(s1, 0x38), s5);
+    UpdateParticleChain(&o->list, e->fn);
+    DrawParticleChain((Actor *)o, o->tex, &o->list);
     return 0;
 }
 
@@ -668,7 +666,7 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     const s32 *pos = (const s32 *)pos_;
     Fsm *s0 = AllocFileSlot(NULL, -1);
     u32 id = id_;
-    u8 *blk;
+    ParticleEmitterObj *blk;
     u32 t;
 
     if (s0 == NULL) {
@@ -688,11 +686,11 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     } else {
         s0->w08 = (u32)SmokeEmitterState;
     }
-    blk = s0->obj;
-    FLD32(blk, 0) = pos[0];
-    FLD32(blk, 4) = pos[1];
-    FLD16(blk, 0x34) = id;
-    FLD32(blk, 8) = pos[2];
+    blk = (ParticleEmitterObj *)s0->obj;
+    blk->x = pos[0];
+    blk->y = pos[1];
+    blk->desc = id;
+    blk->z = pos[2];
     InsertSlotAtFront(EffectSlotList[0], s0);
     return s0;
 }
@@ -705,7 +703,6 @@ u32 ParticleSparkShower(Particle *p)
 {
     u32 f = p->flags;
     u32 i;
-    u8 *q;
 
     if (!(f & 4)) {
         p->flags = f | 1;
@@ -726,10 +723,9 @@ u32 ParticleSparkShower(Particle *p)
     p->b = p->b - 2;
     p->g = p->g - 2;
     for (i = 0; (i & 0xFFFF) < 4; i++) {
-        q = (u8 *)p + (i & 0xFFFF) * 2;
-        FLD16(q, 0) = FLD16(q, 0) + (GetRandomNumber() & 0x1F) + 0xFFF1;
-        FLD16(q, 8) = FLD16(q, 8) + (GetRandomNumber() & 0x1F) + 0xFFF1;
-        FLD16(q, 0x10) = FLD16(q, 0x10) + (GetRandomNumber() & 0x1F) + 0xFFF1;
+        p->vx[i & 0xFFFF] = p->vx[i & 0xFFFF] + (GetRandomNumber() & 0x1F) + 0xFFF1;
+        p->vy[i & 0xFFFF] = p->vy[i & 0xFFFF] + (GetRandomNumber() & 0x1F) + 0xFFF1;
+        p->vz[i & 0xFFFF] = p->vz[i & 0xFFFF] + (GetRandomNumber() & 0x1F) + 0xFFF1;
     }
     return 1;
 }
@@ -817,14 +813,13 @@ u32 ParticleSparkShowerFolded(Particle *p)
  * function stored in +0x4C (UpdateParticleChain) and drawn as quads (DrawParticleQuads). Returns 0. */
 u32 DebrisCloudState(Fsm *f)
 {
-    u8 *o = f->obj;
-    u8 *list = o + 0x58;
+    QuadObj *o = (QuadObj *)f->obj;
 
     if (f->state == 3) {
         f->state = 0x19;
     }
-    UpdateParticleChain(list, (u32 (*)(Particle *))FLD32(o, 0x4C));
-    DrawParticleQuads((Actor *)o, o, NULL, list);
+    UpdateParticleChain(&o->list, o->fn);
+    DrawParticleQuads((Actor *)o, o, NULL, &o->list);
     return 0;
 }
 
@@ -833,9 +828,9 @@ u32 DebrisCloudState(Fsm *f)
  * flag bit 0 of byte 0xB = triangle): each corner is the vertex (x, y from `xy`, z from `zs`) rotated by the current GTE matrix
  * (ApplyRotMatrix) and stored in the particle's corner tables (+0, +8, +0x10 halfwords); the particle gets flag 0x20, the face halfword
  * 8 as phase and a life of 0x14 + rand & 7. Returns 1, or 0 when no particle is free. */
-u32 CreateDebrisParticle(Actor *a, void *list, u16 *face, s16 *xy, u16 *zs)
+u32 CreateDebrisParticle(Actor *a, void *list, const ModelFace *face, s16 *xy, u16 *zs)
 {
-    Particle *p = (u8 *)AllocParticle(a, list);
+    Particle *p = (Particle *)AllocParticle(a, list);
     s16 sv[4];
     s32 out[4];
     u32 idx;
@@ -851,22 +846,22 @@ u32 CreateDebrisParticle(Actor *a, void *list, u16 *face, s16 *xy, u16 *zs)
         sv[0] = xy[idx * 2];                                                                                        \
         sv[1] = xy[idx * 2 + 1];                                                                                    \
         ApplyRotMatrix(sv, out);                                                                                    \
-        FLD16(p, (n) * 2) = out[0];                                                                                 \
-        FLD16(p, 8 + (n) * 2) = out[1];                                                                             \
-        FLD16(p, 0x10 + (n) * 2) = out[2];                                                                          \
+        p->vx[n] = out[0];                                                                                          \
+        p->vy[n] = out[1];                                                                                          \
+        p->vz[n] = out[2];                                                                                          \
     } while (0)
-    CORNER(0, face[1]);
-    CORNER(1, face[0]);
-    CORNER(2, face[2]);
-    if (!(((u8 *)face)[0xB] & 1)) {
-        CORNER(3, face[3]);
+    CORNER(0, face->idx[1]);
+    CORNER(1, face->idx[0]);
+    CORNER(2, face->idx[2]);
+    if (!(face->f0B & 1)) {
+        CORNER(3, face->idx[3]);
     } else {
         p->f06 = (u16)p->y;
         p->f0E = p->f0A;
         p->f16 = (u16)p->f12;
     }
 #undef CORNER
-    k = face[4];
+    k = face->f08;
     p->flags = p->flags | 0x20;
     p->f22 = k;
     p->b28 = (GetRandomNumber() & 7) + 0x14;
@@ -878,17 +873,14 @@ u32 CreateDebrisParticle(Actor *a, void *list, u16 *face, s16 *xy, u16 *zs)
  * stores the particle function `fn` in +0x4C and the model data (word 0xC, or the owner record's word 0x228) in the block, then
  * turns every second face of the face list (model +8; ends at the face with bit 0x80 in byte 0xA) into a particle (CreateDebrisParticle with
  * the rotation matrix of the actor angles at +0x10 loaded into the GTE) and links the object into the list GameSlotList. */
-void SpawnDebrisCloud(Actor *a_, void *m_, s16 *xy, u16 *zs, void *fn)
+void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
 {
-    u8 *a = (u8 *)a_;
-    u8 *m = (u8 *)m_;
     Fsm *slot;
-    u8 *obj;
-    u8 *s3;
-    u8 *face;
-    u32 owner;
+    QuadObj *obj;
+    const ModelFace *face;
+    MapObj *owner;
     u32 i;
-    u8 mat[32];
+    Matrix mat;
 
     if (m == NULL) {
         return;
@@ -897,32 +889,31 @@ void SpawnDebrisCloud(Actor *a_, void *m_, s16 *xy, u16 *zs, void *fn)
     if (slot == NULL) {
         return;
     }
-    obj = slot->obj;
-    owner = FLD32(a, 0x2C);
-    FLD32(obj, 0x50) = 0;
-    FLD32(obj, 0x38) = FLD32(m, 0xC);
-    s3 = obj + 0x58;
-    if (FLD32(m, 0xC) == 0 && owner != 0) {
-        FLD32(obj, 0x50) = FLD32((u8 *)owner, 0x228);
+    obj = (QuadObj *)slot->obj;
+    owner = a->map;
+    obj->model = NULL;
+    obj->rec = m->unk;
+    if (m->unk == NULL && owner != NULL) {
+        obj->model = (QuadTexOwner *)owner->unit;
     }
-    FLD32(obj, 0) = FLD32(a, 0);
-    FLD32(obj, 4) = FLD32(a, 4);
-    FLD32(obj, 8) = FLD32(a, 8);
-    ClearParticleList(s3);
-    FLD32(obj, 0x4C) = (u32)fn;
-    face = (u8 *)FLD32(m, 8);
+    obj->x = a->x;
+    obj->y = a->y;
+    obj->z = a->z;
+    ClearParticleList(&obj->list);
+    obj->fn = (u32 (*)(Particle *))fn;
+    face = (const ModelFace *)m->data;
     PushMatrix();
-    BuildRotationMatrix(a + 0x10, mat);
-    SetRotMatrix(mat);
-    if (!(face[0xA] & 0x80)) {
+    BuildRotationMatrix(&a->f10, &mat);
+    SetRotMatrix(&mat);
+    if (!(face->f0A & 0x80)) {
         i = 0;
         do {
             if (!(i & 1)) {
-                CreateDebrisParticle((Actor *)obj, s3, (u16 *)face, xy, zs);
+                CreateDebrisParticle((Actor *)obj, &obj->list, face, xy, zs);
             }
-            face += 0xC;
+            face++;
             i++;
-        } while (!(face[0xA] & 0x80));
+        } while (!(face->f0A & 0x80));
     }
     PopMatrix();
     InsertSlotAtFront(GameSlotList, slot);
@@ -933,9 +924,9 @@ void SpawnDebrisCloud(Actor *a_, void *m_, s16 *xy, u16 *zs, void *fn)
  * vertex tables at +0x10 / +0x14). */
 void BreakModelIntoDebris(void *a, void *m_)
 {
-    u8 *m = (u8 *)m_;
+    ModelEntry *m = (ModelEntry *)m_;
 
-    SpawnDebrisCloud((Actor *)a, m, (s16 *)FLD32(m, 0x10), (u16 *)FLD32(m, 0x14), (void *)ParticleSparkShower);
+    SpawnDebrisCloud((Actor *)a, m, (s16 *)m->verts, (u16 *)m->arr5, (void *)ParticleSparkShower);
 }
 
 // 0x800CD2DC
@@ -945,10 +936,10 @@ void BreakModelIntoDebris(void *a, void *m_)
  * from 6 on do nothing. */
 void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
 {
-    u8 *a = (u8 *)a_;
-    u8 *o = (u8 *)o_;
+    Actor *a = (Actor *)a_;
+    EnemyObj *o = (EnemyObj *)o_;
     u32 mode = mode_ & 0xFFFF;
-    u8 *blk = (u8 *)FLD32(o, 0x38);
+    MocapObj *blk = (MocapObj *)o->f38;
     s32 pos[3];
     void *fn = NULL;
 
@@ -971,12 +962,12 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
         return;
     }
     if (mode != 4) {
-        SpawnDebrisCloud((Actor *)a_, (void *)FLD32(o, 0x3C), (s16 *)(blk + 0x20), (u16 *)(blk + 0x5E8), fn);
+        SpawnDebrisCloud(a, (ModelEntry *)o->f3C, blk->vxy, (u16 *)blk->vz, fn);
     }
     if (mode == 2 || mode == 4) {
-        pos[0] = FLD32(a, 0);
-        pos[1] = FLD32(a, 4) + 0x200;
-        pos[2] = FLD32(a, 8);
+        pos[0] = a->x;
+        pos[1] = a->y + 0x200;
+        pos[2] = a->z;
         CreateEffectEmitter(pos, 0x4C);
         pos[1] = pos[1] + 0x200;
         CreateEffectEmitter(pos, 0x4C);

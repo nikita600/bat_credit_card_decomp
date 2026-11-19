@@ -1651,7 +1651,7 @@ u32 SumVisibleObjectBufferSizes(void)
 
         if (o->f08 != 0) {
             RunSlotList((u32)o->req670);
-            sum += o->f67C;
+            sum += o->slots.count;
         }
     }
     return sum;

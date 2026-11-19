@@ -173,7 +173,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
             } else {
                 o->f58 = flags & 0xFDFFFFFF;
                 D_800D3E30 = 0;
-                InitRingEntries(EnemyRecordTable + rec->f1A * 210);
+                InitRingEntries(ENEMY_LEVEL_REC(rec->f1A));
             }
         } else if ((s4 & 0xFFFF) < (v & 0xFFFF)) {
             rec->f18 = v - s4;

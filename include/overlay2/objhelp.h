@@ -13,8 +13,8 @@ u32 AppendByteToBuffer(u8 *buf, u8 v, u32 n, u32 max);
 int FindByteInBuffer(u32 key, u8 *buf, u32 n);
 u32 CollectDoorDirections(u8 *buf, s32 *pos);
 void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused);
-u32 StartObjectKindSound(u8 *o);
-void NotifyPlayerOfSlotTarget(Fsm *slot, u32 flag);
+u32 StartObjectKindSound(Vehicle *o);
+void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag);
 u32 CreateHelperObject(Actor *a);
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3);
 

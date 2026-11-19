@@ -13,6 +13,9 @@
 
 #define WAVE(i) ((int)SineTable[(i) & 0xFFF])
 
+/* The block record at a map position as a TileRec. */
+#define REC_AT(x, z) ((const TileRec *)GetObjectRecordAtPos((x), (z)))
+
 #define WAVE3(i) (SineTable[(i) & 0xFFF] >> 3)
 
 // 0x800A7290
@@ -97,7 +100,7 @@ void CopyCameraToRender(Actor *a)
  * angle `yawStep`). */
 void CellPositionToCameraPos(s32 *out, CameraBlock *c, Actor *a, const s32 *pos, u32 yawStep, int pitchStep, u16 set)
 {
-    s16 h = *(s16 *)((u8 *)a->map + 2);
+    s16 h = a->map->f02;
 
     out[0] = ((s16)(h - (h / 128) * 128) << 15) + (pos[0] << 7);
     out[1] = pos[1] << 5;
@@ -278,7 +281,7 @@ u16 WalkCameraRay(CameraBlock *c)
     p[2] = c->z;
     if ((s16)cnt != 0) {
         do {
-            u16 r = CanCameraStayAt(GetObjectRecordAtPos(p[0], p[2]), (Vec3 *)p);
+            u16 r = CanCameraStayAt(REC_AT(p[0], p[2]), (Vec3 *)p);
 
             cnt--;
             if (r != 0) {
@@ -302,12 +305,12 @@ s16 GetCameraTransitionFrames(CameraBlock *c)
     u16 m = c->f86;
 
     if (m == 0x45 || m == 0x52) {
-        u8 *o = (u8 *)CurrentScene[0]->field38;
+        Actor *o = (Actor *)CurrentScene[0]->field38;
 
-        if (FLD32(o, 0x58) & 4) {
-            u8 *q = (u8 *)FLD32((u8 *)FLD32(o, 0x4C), 0x38);
+        if (o->f58 & 4) {
+            Vehicle *q = (Vehicle *)((FileSlot *)o->f4C)->obj;
 
-            return (FLD16(q, 0x116) & 0x4000) ? 4 : 3;
+            return (q->f116 & 0x4000) ? 4 : 3;
         }
         return 7;
     }
@@ -453,18 +456,18 @@ int PlayerCameraTask(FileSlot *slot)
 // 0x800A82CC
 /* Map block kind at the position `pos` for the block record `rec` (NULL gives 0x40): kinds 0x64-0x83 are replaced by a
  * byte of the table at 0x624 of the map object found at (x, z); other kinds are returned unchanged. */
-u8 GetBlockKindAtPosition(const u8 *rec, const Vec3 *pos)
+u8 GetBlockKindAtPosition(const TileRec *rec, const Vec3 *pos)
 {
     u8 k = 0x40;
 
     if (rec != 0) {
         MapObj *o;
 
-        k = rec[0];
+        k = rec->b0;
         if ((u32)(k - 0x64) < 0x20) {
             o = GetMapObjectAtPos(pos->x, pos->z);
             if (o != 0) {
-                k = ((u8 *)o)[0x624 + k];
+                k = MAP_KIND_BYTE(o, k);
             }
         }
     }
@@ -474,14 +477,14 @@ u8 GetBlockKindAtPosition(const u8 *rec, const Vec3 *pos)
 // 0x800A8330
 /* Returns 1 when the camera may stay at `pos` inside the block record `rec` (always for NULL, kind 0xFF and the
  * type 0x20), 0 when the block's height 0x4 * 32 is not above pos->y. */
-u16 CanCameraStayAt(const u8 *rec, const Vec3 *pos)
+u16 CanCameraStayAt(const TileRec *rec, const Vec3 *pos)
 {
     if (rec != 0) {
         if (GetBlockKindAtPosition(rec, pos) != 0xFF) {
-            if (rec[3] == 0x20) {
+            if (rec->b3 == 0x20) {
                 return 1;
             }
-            return (rec[4] * 32 - pos->y) > 0;
+            return (rec->b4 * 32 - pos->y) > 0;
         }
     }
     return 1;
@@ -492,63 +495,63 @@ u16 CanCameraStayAt(const u8 *rec, const Vec3 *pos)
  * spot is blocked (CanCameraStayAt) the position is snapped to the 0x200 grid (-0x180 or +0x380 depending on the move
  * direction), a direction flag (0x1000 / 0x100 for x, 1 / 0x10 for z) is set and the speed is turned onto the other
  * axis. Returns 0. */
-int MoveCameraBySpeed(s32 *pos, s16 *v)
+int MoveCameraBySpeed(s32 *pos, CamStep *v)
 {
     int t;
 
-    pos[0] += v[0];
-    if (CanCameraStayAt(GetObjectRecordAtPos(pos[0], pos[2]), (Vec3 *)pos)) {
+    pos[0] += v->x;
+    if (CanCameraStayAt(REC_AT(pos[0], pos[2]), (Vec3 *)pos)) {
         t = pos[0] & -0x200;
-        if (v[0] > 0) {
+        if (v->x > 0) {
             pos[0] = t - 0x180;
-            *(u16 *)&v[3] |= 0x1000;
+            v->flags |= 0x1000;
         } else {
             pos[0] = t + 0x380;
-            *(u16 *)&v[3] |= 0x100;
+            v->flags |= 0x100;
         }
-        t = v[2];
+        t = v->z;
         if (t == 0) {
-            int a = v[0];
+            int a = v->x;
 
-            if (*(u16 *)&v[3] & 0x10) {
-                v[2] = a < 0 ? -a : a;
+            if (v->flags & 0x10) {
+                v->z = a < 0 ? -a : a;
             } else {
-                v[2] = a < 0 ? a : -a;
+                v->z = a < 0 ? a : -a;
             }
         } else {
-            int a = v[0];
+            int a = v->x;
             int m = a < 0 ? -a : a;
 
-            v[2] = t > 0 ? t + m : t - m;
+            v->z = t > 0 ? t + m : t - m;
         }
-        v[0] = 0;
+        v->x = 0;
     }
-    pos[2] += v[2];
-    if (CanCameraStayAt(GetObjectRecordAtPos(pos[0], pos[2]), (Vec3 *)pos)) {
+    pos[2] += v->z;
+    if (CanCameraStayAt(REC_AT(pos[0], pos[2]), (Vec3 *)pos)) {
         t = pos[2] & -0x200;
-        if (v[2] > 0) {
+        if (v->z > 0) {
             pos[2] = t - 0x180;
-            *(u16 *)&v[3] |= 1;
+            v->flags |= 1;
         } else {
             pos[2] = t + 0x380;
-            *(u16 *)&v[3] |= 0x10;
+            v->flags |= 0x10;
         }
-        t = v[0];
+        t = v->x;
         if (t == 0) {
-            int a = v[2];
+            int a = v->z;
 
-            if (*(u16 *)&v[3] & 0x1000) {
-                v[0] = a < 0 ? a : -a;
+            if (v->flags & 0x1000) {
+                v->x = a < 0 ? a : -a;
             } else {
-                v[0] = a < 0 ? -a : a;
+                v->x = a < 0 ? -a : a;
             }
         } else {
-            int a = v[2];
+            int a = v->z;
             int m = a < 0 ? -a : a;
 
-            v[0] = t > 0 ? t + m : t - m;
+            v->x = t > 0 ? t + m : t - m;
         }
-        v[2] = 0;
+        v->z = 0;
     }
     return 0;
 }
@@ -570,7 +573,7 @@ int PushCameraOutOfWalls(s32 *pos)
         p[0] = x;
         p[1] = pos[2];
         p[2] = pos[1];
-        if (CanCameraStayAt(GetObjectRecordAtPos(x, pos[2]), (Vec3 *)p)) {
+        if (CanCameraStayAt(REC_AT(x, pos[2]), (Vec3 *)p)) {
             hit = 1;
             if (s > 0) {
                 pos[0] = pos[0] - (x & 0x1FF);
@@ -587,7 +590,7 @@ int PushCameraOutOfWalls(s32 *pos)
         p[0] = pos[0];
         p[1] = z;
         p[2] = pos[1];
-        if (CanCameraStayAt(GetObjectRecordAtPos(pos[0], z), (Vec3 *)p)) {
+        if (CanCameraStayAt(REC_AT(pos[0], z), (Vec3 *)p)) {
             hit = 1;
             if (s > 0) {
                 pos[2] = pos[2] - (z & 0x1FF);
@@ -605,13 +608,13 @@ int PushCameraOutOfWalls(s32 *pos)
  * gap is at most 0x400 the height goes to the middle. */
 void FitCameraHeight(s32 *pos, int lo, int hi)
 {
-    u8 *rec = GetObjectRecordAtPos(pos[0], pos[2]);
+    const TileRec *rec = REC_AT(pos[0], pos[2]);
 
     if (rec != 0) {
-        int floor = GetMessageVerticalOffset(rec, pos[0], pos[2]);
-        int ceil = MsgOffset3(rec, pos[0], pos[2]);
+        int floor = GetMessageVerticalOffset((const u8 *)rec, pos[0], pos[2]);
+        int ceil = MsgOffset3((const u8 *)rec, pos[0], pos[2]);
 
-        if (rec[2] & 8) {
+        if (rec->b2 & 8) {
             ceil = 0x1FE00;
         }
         if (ceil - floor < 0x401) {
@@ -638,16 +641,16 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
     }
     r = c->f88;
     if (r == 0) {
-        u8 *p = (u8 *)CurrentScene[0]->field38;
+        Actor *p = (Actor *)CurrentScene[0]->field38;
 
-        if (FLD32(p, 0x58) & 4) {
+        if (p->f58 & 4) {
             if ((EffectModeBits[0] & 3) == 0) {
                 r = (GameFlags & 2) ? 0x56 : 0x45;
             } else {
                 r = 0x52;
             }
         } else {
-            r = GetBlockKindAtPosition(a->tile, (Vec3 *)a);
+            r = GetBlockKindAtPosition((const TileRec *)a->tile, (Vec3 *)a);
         }
     }
     if (r == 0x100 || r == 0) {
@@ -665,7 +668,8 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
  * block hit) and finally pushes it out of walls (PushCameraOutOfWalls). */
 void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
 {
-    s16 in[3], rot[3], out[4];
+    s16 in[3], rot[3];
+    CamStep out;
     int i;
 
     if (dir == 0) {
@@ -680,15 +684,15 @@ void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
     rot[0] = 0;
     rot[1] = a->f12;
     rot[2] = 0;
-    RotateVectorByAngles(rot, in, out);
+    RotateVectorByAngles(rot, in, (s16 *)&out);
     pos[0] = a->x;
     pos[2] = a->z;
-    out[3] = 0;
+    out.flags = 0;
     n = (s16)n;
     if (n > 0) {
         i = 0;
         do {
-            if ((u16)MoveCameraBySpeed(pos, out)) {
+            if ((u16)MoveCameraBySpeed(pos, &out)) {
                 break;
             }
             i++;
@@ -705,8 +709,8 @@ void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
  * ray behind the actor, `dir` is the ray direction) and then fit its height with FitCameraHeight. */
 void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c, u16 mode)
 {
-    u8 *p = (u8 *)CurrentScene[0]->field38;
-    u32 fl = FLD32(p, 0x58);
+    Actor *p = (Actor *)CurrentScene[0]->field38;
+    u32 fl = p->f58;
     int h = ((fl & 0x2020) == 0x20 || (fl & 0x2020) == 0x2000) ? 0x514 : 0x3B6;
     u16 d[3];
     s16 in[3], out[3];
@@ -749,12 +753,12 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         d[0] = 0;
         d[1] = 0;
         if (fl & 4) {
-            u8 *r = (u8 *)FLD32((u8 *)FLD32(p, 0x4C), 0x38);
+            Vehicle *r = (Vehicle *)((FileSlot *)p->f4C)->obj;
 
-            if (FLD16(r, 0x116) & 0x800) {
-                int sp = ((s32)FLD32(r, 0x124) >> 12) << 3;
-                int sx = (WAVE(FLD16(r, 0x11C)) * sp) >> 12;
-                int sz = (WAVE((s16)FLD16(r, 0x11C) + 0x400) * sp) >> 12;
+            if (r->f116 & 0x800) {
+                int sp = ((s32)r->f124 >> 12) << 3;
+                int sx = (WAVE(r->f11C) * sp) >> 12;
+                int sz = (WAVE((s16)r->f11C + 0x400) * sp) >> 12;
 
                 a->x += sx;
                 a->z += sz;
@@ -864,9 +868,9 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         }
         break;
     case 0x55: {
-        u8 *q = (u8 *)FLD32(p, 0x68);
-        s32 qx = *(s32 *)(q + 0x1158);
-        s32 qz = *(s32 *)(q + 0x1160);
+        MocapObj *q = p->mocap;
+        s32 qx = q->pt[6].x;
+        s32 qz = q->pt[6].z;
         s32 dx = a->x - qx;
         s32 dz = a->z - qz;
         int near = (dx < 0 ? -dx : dx) < 0xA01;
@@ -876,7 +880,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         }
         if (near) {
             pos[0] = qx;
-            pos[1] = *(s32 *)(q + 0x115C);
+            pos[1] = q->pt[6].y;
             pos[2] = qz;
         } else {
             pos[0] = a->x;
@@ -911,12 +915,12 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
             v[0] = a->x + (WAVE(yaw) >> 3);
             v[2] = a->z + (WAVE(yaw + 0x400) >> 3);
             v[1] = pos[1];
-            if (CanCameraStayAt(GetObjectRecordAtPos(v[0], v[2]), (Vec3 *)v) != 0) {
+            if (CanCameraStayAt(REC_AT(v[0], v[2]), (Vec3 *)v) != 0) {
                 v[0] = a->x + (WAVE(yaw + 0x800) >> 3);
                 v[2] = a->z + (WAVE(yaw + 0x800 + 0x400) >> 3);
                 v[1] = pos[1];
                 PushCameraOutOfWalls(v);
-                if (CanCameraStayAt(GetObjectRecordAtPos(v[0], v[2]), (Vec3 *)v) == 0) {
+                if (CanCameraStayAt(REC_AT(v[0], v[2]), (Vec3 *)v) == 0) {
                     pos[0] = v[0];
                     pos[2] = v[2];
                     break;
@@ -933,15 +937,15 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         break;
     }
     case 0x54: {
-        u8 *best = 0;
+        PathNode *best = 0;
         s32 bx = 0, bz = 0;
-        u8 *rec = GetObjectRecordAtPos(a->x, a->z);
-        u8 *o = (u8 *)GetMapObjectAtPos(a->x, a->z);
+        const TileRec *rec = REC_AT(a->x, a->z);
+        MapObj *o = GetMapObjectAtPos(a->x, a->z);
 
-        if (o != 0 && rec != 0 && rec[1] != 0xFF) {
-            u8 *tbl = (u8 *)FLD32(o, 0x244);
-            u8 *base = tbl + rec[1] * 16;
-            s16 hh = *(s16 *)(o + 2);
+        if (o != 0 && rec != 0 && rec->b1 != 0xFF) {
+            PathNode *tbl = o->nodes;
+            PathNode *base = tbl + rec->b1;
+            s16 hh = o->f02;
             s32 q = hh / 128;
             s32 bd = 0x1000;
             s16 i;
@@ -949,15 +953,15 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
             bx = (s16)(hh - q * 128) << 15;
             bz = q << 15;
             for (i = 0; i < 4; i++) {
-                u8 idx = base[0xA + i];
+                u8 idx = base->link[i];
 
                 if (idx != 0xFF) {
-                    u8 *e = tbl + idx * 16;
+                    PathNode *e = tbl + idx;
                     s32 v[3];
                     int ang, dd;
 
-                    v[0] = *(s32 *)e + bx;
-                    v[2] = *(s32 *)(e + 4) + bz;
+                    v[0] = e->x + bx;
+                    v[2] = e->z + bz;
                     ang = GetDirectionAngleXZ(v, a);
                     dd = GetAngleDifference(ang, (s16)a->f12);
                     if (dd < 0) {
@@ -976,16 +980,17 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
             pos[1] = c->f48;
             pos[2] = c->f4C;
         } else {
-            pos[0] = *(s32 *)best + bx;
-            pos[2] = *(s32 *)(best + 4) + bz;
+            pos[0] = best->x + bx;
+            pos[2] = best->z + bz;
             pos[1] = a->y + h;
             FitCameraHeight(pos, 0x200, 0x80);
         }
         break;
     }
     default: {
-        u8 *map = (u8 *)a->map;
-        u8 *tbl, *e, *rp, *a2;
+        MapObj *map = a->map;
+        CameraViewTable *tbl;
+        const CameraView *rp, *a2;
         u32 bit;
         int hh, k, cnt;
 
@@ -995,29 +1000,28 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         c->f3C = 0;
         c->f3E = 0;
         c->f40 = 0;
-        tbl = (u8 *)FLD32(map, 0x258);
-        a2 = (u8 *)c->f38;
-        e = tbl + mode;
-        cnt = e[0x40];
-        rp = tbl + 0x80 + e[0] * 6;
+        tbl = map->views;
+        cnt = ((u8 *)tbl->count)[mode];
+        rp = tbl->views + ((u8 *)tbl->first)[mode];
+        a2 = c->f38;
         if (a2 == 0) {
             a2 = rp;
         }
         bit = 1 << (7 - (((a->f12 + 0x700) & 0xFFF) >> 9));
-        for (k = 0; k < cnt; k++, rp += 6) {
-            if (rp[3] & bit) {
+        for (k = 0; k < cnt; k++, rp++) {
+            if (rp->dirMask & bit) {
                 a2 = rp;
             }
         }
         c->f38 = a2;
-        hh = *(s16 *)(map + 2);
-        pos[0] = ((s16)(hh - (hh / 128) * 128) << 15) + (a2[0] << 7);
-        pos[1] = a2[2] << 5;
-        pos[2] = ((hh / 128) << 15) + (a2[1] << 7);
-        if (!(a2[4] & 0x80)) {
-            c->f6A = ((0x30 - (a2[4] & 0x1F)) & 0x1F) << 7;
+        hh = map->f02;
+        pos[0] = ((s16)(hh - (hh / 128) * 128) << 15) + (a2->x << 7);
+        pos[1] = a2->y << 5;
+        pos[2] = ((hh / 128) << 15) + (a2->z << 7);
+        if (!(a2->flags & 0x80)) {
+            c->f6A = ((0x30 - (a2->flags & 0x1F)) & 0x1F) << 7;
             c->f6C = 0;
-            c->f68 = ((a2[5] - 0x80) << 3) & 0xFFF;
+            c->f68 = ((a2->pitch - 0x80) << 3) & 0xFFF;
         }
         break;
     }
@@ -1072,13 +1076,13 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
     case 0x45:
     case 0x52:
     case 0x53: {
-        u8 *p = (u8 *)CurrentScene[0]->field38;
+        Actor *p = (Actor *)CurrentScene[0]->field38;
 
         pos[1] += 0x438;
-        if ((FLD32(p, 0x58) & 4) && c->f86 != 0x4C) {
-            u8 *r = (u8 *)FLD32((u8 *)FLD32(p, 0x4C), 0x38);
-            int sp = (s32)FLD32(r, 0x124) >> 12;
-            int lo = (s16)FLD16(r, 0x11A) * sp;
+        if ((p->f58 & 4) && c->f86 != 0x4C) {
+            Vehicle *r = (Vehicle *)((FileSlot *)p->f4C)->obj;
+            int sp = (s32)r->f124 >> 12;
+            int lo = r->f11A * sp;
 
             c->f40 = c->f40 + lo / 510;
         }
@@ -1129,15 +1133,15 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         pos[2] += out[2];
         break;
     case 0x46: {
-        u8 *o;
+        FileSlot *o;
 
         pos[1] += 0x238;
         o = FindNearestEnemy();
         if (o != 0) {
-            s32 *q = (s32 *)FLD32(o, 0x38);
-            s16 d0 = (pos[0] - q[0]) / 2;
-            s16 d1 = (pos[1] - q[1]) / 2;
-            s16 d2 = (pos[2] - q[2]) / 2;
+            Actor *q = (Actor *)o->obj;
+            s16 d0 = (pos[0] - q->x) / 2;
+            s16 d1 = (pos[1] - q->y) / 2;
+            s16 d2 = (pos[2] - q->z) / 2;
 
             pos[0] += d0;
             pos[1] += d1;
@@ -1150,19 +1154,19 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         pos[1] += 0x238;
         break;
     case 0x4B: {
-        u8 *p = (u8 *)CurrentScene[0]->field38;
+        Actor *p = (Actor *)CurrentScene[0]->field38;
         u32 fl;
 
         pos[1] = a->y + 0x338;
         pos[0] += MoveStepX;
         pos[2] += MoveStepZ;
-        fl = FLD32(p, 0x58);
+        fl = p->f58;
         if (fl & 0x800000) {
             pos[1] = pos[1] + 0xE00 - ClampFloorHeight(0x1000);
         } else if (fl & 2) {
             pos[1] = pos[1] - 0x2D4;
         }
-        rot[0] = (FLD16(p, 0x34) + a->f10 - 0x800) & 0xFFF;
+        rot[0] = ((u16)p->f34 + a->f10 - 0x800) & 0xFFF;
         rot[1] = 0;
         rot[2] = 0;
         in[0] = 0;
@@ -1173,7 +1177,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         in[1] = out[1];
         in[2] = out[2];
         rot[0] = 0;
-        rot[1] = (FLD16(p, 0x36) + a->f12 - 0x800) & 0xFFF;
+        rot[1] = ((u16)p->f36 + a->f12 - 0x800) & 0xFFF;
         rot[2] = 0;
         RotateVectorByAngles(rot, in, out);
         pos[0] += out[0];
@@ -1200,7 +1204,7 @@ void SetCameraTargetActor(s32 a)
  * 0x4B, 0x4D, 0x4E or 0x55 / 0x56; 0 when the modes are equal. */
 int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
 {
-    const u8 *rec;
+    const CameraView *rec;
     u16 from = fromArg, to = toArg;
     u16 t = to;
 
@@ -1212,7 +1216,7 @@ int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
     }
     rec = c->f38;
     if (rec != 0) {
-        if (rec[4] & 0x40) {
+        if (rec->flags & 0x40) {
             return 1;
         }
     }
@@ -1322,7 +1326,7 @@ void UpdateCameraTowardsTarget(CameraBlock *c)
         }
     }
     GetCameraModeOffset(pos2, c->f64, t, c, c, m);
-    if (!(c->f38 != 0 && !(c->f38[4] & 0x80))) {
+    if (!(c->f38 != 0 && !(c->f38->flags & 0x80))) {
         s32 v[3];
 
         v[2] = GetDistanceXZ(c, pos2);
@@ -1381,10 +1385,10 @@ int HandleSetMapObjectByteEvent(const u8 *rec, void *obj)
     u32 k = rec[1];
 
     if (k < 0x84) {
-        u8 *t = (u8 *)FLD32((u8 *)FLD32(obj, 0x38), 0x10);
+        MapObj *t = ((MapRefObj *)((FileSlot *)obj)->obj)->map;
 
         if (t != 0) {
-            t[0x624 + k] = rec[2];
+            MAP_KIND_BYTE(t, k) = rec[2];
         }
     }
     return 3;
@@ -1412,73 +1416,73 @@ s16 GetCameraYawSpeed(void)
 // 0x800AA3D0
 /* Marks a block of map cells: `rows` rows of `cnt` 8 byte entries (row stride 0x200); each entry gets bit 8 and the
  * byte val at +5 when `flag` is set, else bit 4 and val at +4. */
-void MarkMapCellBlock(int val, u8 *base, int cnt, int rows, int flag)
+void MarkMapCellBlock(int val, TileRec *base, int cnt, int rows, int flag)
 {
     u16 r, i;
-    u8 *p;
+    TileRec *p;
     u8 n = cnt, nr = rows;
 
     for (r = 0; r < nr; r++) {
-        p = base + 4;
+        p = base;
         for (i = 0; i < n; i++) {
             if ((u16)flag != 0) {
-                p[-2] |= 8;
-                p[1] = val;
+                p->b2 |= 8;
+                p->b5 = val;
             } else {
-                p[-2] |= 4;
-                p[0] = val;
+                p->b2 |= 4;
+                p->b4 = val;
             }
-            p += 8;
+            p++;
         }
-        base += 0x200;
+        base += 0x200 / sizeof(TileRec);
     }
 }
 
 // 0x800AA468
 /* Floor height of the block record `rec` at the map position (x, z): rec[4] * 32, or, when bit 4 of rec[2] is set,
  * the height of the platform object rec[4] of the map object (0 when there is none). */
-int GetBlockFloorHeight(const u8 *rec, int x, int z)
+int GetBlockFloorHeight(const TileRec *rec, int x, int z)
 {
-    if (!(rec[2] & 4)) {
-        return rec[4] << 5;
+    if (!(rec->b2 & 4)) {
+        return rec->b4 << 5;
     } else {
-        u8 k = rec[4];
-        u8 *o = (u8 *)GetMapObjectAtPos(x, z);
-        u8 *e;
+        u8 k = rec->b4;
+        MapObj *o = GetMapObjectAtPos(x, z);
+        FileSlot *e;
 
         if (o == 0) {
             return 0;
         }
-        e = (u8 *)FLD32((u8 *)FLD32(o, 0x250) + k * 20, 0);
+        e = o->plats[k].slot;
         if (e == 0) {
             return 0;
         }
-        return *(s32 *)((u8 *)FLD32(e, 0x38) + 4);
+        return ((PlatObj *)e->obj)->y;
     }
 }
 
 // 0x800AA4FC
 /* Ceiling height of the block record `rec` at (x, z): rec[5] * 32 (0 = none = 0x8000), or, when bit 8 of rec[2] is set,
  * the height of the platform object rec[5] of the map object (0x8000 when there is none). */
-int GetBlockCeilingHeight(const u8 *rec, int x, int z)
+int GetBlockCeilingHeight(const TileRec *rec, int x, int z)
 {
-    if (!(rec[2] & 8)) {
-        if (rec[5] == 0) {
+    if (!(rec->b2 & 8)) {
+        if (rec->b5 == 0) {
             return 0x8000;
         }
-        return rec[5] << 5;
+        return rec->b5 << 5;
     } else {
-        u8 k = rec[5];
-        u8 *o = (u8 *)GetMapObjectAtPos(x, z);
-        u8 *e;
+        u8 k = rec->b5;
+        MapObj *o = GetMapObjectAtPos(x, z);
+        FileSlot *e;
 
         if (o == 0) {
             return 0x8000;
         }
-        e = (u8 *)FLD32((u8 *)FLD32(o, 0x250) + k * 20, 0);
+        e = o->plats[k].slot;
         if (e == 0) {
             return 0x8000;
         }
-        return *(s32 *)((u8 *)FLD32(e, 0x38) + 4);
+        return ((PlatObj *)e->obj)->y;
     }
 }

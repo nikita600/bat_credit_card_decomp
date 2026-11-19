@@ -13,7 +13,7 @@ HudItem *FindMenuEntry(HudMenu *m, u16 mask, s16 key);
 HudItem *FindHudItem(u16 mask, s16 key);
 void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl);
 void RefreshHudItemLists(void);
-void ResetPaneSelection(u8 *a);
+void ResetPaneSelection(HudPane *a);
 void DrawPanelDescription(int sel);
 void DrawGadgetSelectionScreen(void);
 void StepPaneKeyRepeat(void *a0, HudPane *pane);

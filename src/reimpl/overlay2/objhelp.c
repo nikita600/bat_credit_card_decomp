@@ -17,23 +17,23 @@
 void DecrementObjectHitTimer(void *p)
 {
     Fsm *s = RewindListCursor(D_800D2AB8);
-    u8 *o;
+    HitTimerObj *o;
     u8 k;
     u8 *cnt;
 
     if (s == NULL) {
         return;
     }
-    o = s->obj;
+    o = (HitTimerObj *)s->obj;
     k = GetObjectVisibility(p);
     if (k == 1) {
-        if (o[7] != 0) {
-            o[7]--;
+        if (o->count7 != 0) {
+            o->count7--;
         }
         return;
     }
-    if (o[6] != 0) {
-        o[6]--;
+    if (o->count6 != 0) {
+        o->count6--;
     }
     if (k == 6) {
         cnt = &D_800D2900;
@@ -52,14 +52,14 @@ void DecrementObjectHitTimer(void *p)
 void IncrementObjectHitTimer(void *p)
 {
     Fsm *s = RewindListCursor(D_800D2AB8);
-    u8 *o;
+    HitTimerObj *o;
 
     if (s != NULL) {
-        o = s->obj;
+        o = (HitTimerObj *)s->obj;
         if ((u8)GetObjectVisibility(p) == 1) {
-            o[7]++;
+            o->count7++;
         } else {
-            o[6]++;
+            o->count6++;
         }
     }
 }
@@ -70,7 +70,7 @@ void IncrementObjectHitTimer(void *p)
  * line (IsFacingWithinLimit with 0xF74); *out receives the plain closest object (distance < 0x1600). */
 FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
 {
-    s32 *me = (s32 *)slot->obj;
+    Actor *me = (Actor *)slot->obj;
     int bestAny = 0x1600;
     int bestSee = 0x1600;
     s16 zero[3] = {0, 0, 0};
@@ -81,13 +81,13 @@ FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
 
     *out = NULL;
     for (s = RewindListCursor(VisibleObjectList); s != NULL; s = AdvanceListCursor(VisibleObjectList)) {
-        s32 *other = (s32 *)s->obj;
+        Actor *other = (Actor *)s->obj;
         int d;
 
         if (other == me) {
             continue;
         }
-        d = GetApproxDistanceXZ(other, me);
+        d = GetApproxDistanceXZ((const s32 *)other, (const s32 *)me);
         if (d < bestAny) {
             bestAny = d;
             *out = s;
@@ -95,12 +95,12 @@ FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
         if (d < 0x2800) {
             int r;
 
-            diff[0] = me[0] - other[0];
-            diff[1] = me[1] - other[1];
-            diff[2] = me[2] - other[2];
+            diff[0] = me->x - other->x;
+            diff[1] = me->y - other->y;
+            diff[2] = me->z - other->z;
             r = GetSVectorDistance(zero, diff, sub);
             if (r < bestSee) {
-                if ((u16)IsFacingWithinLimit(me, other, 0xF74) != 0) {
+                if ((u16)IsFacingWithinLimit((const s32 *)me, (const s32 *)other, 0xF74) != 0) {
                     res = s;
                     bestSee = r;
                 }
@@ -116,19 +116,19 @@ FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
 void UpdateObjectDifficultyFlag(void)
 {
     Fsm *s = RewindListCursor(VisibleObjectList);
-    u8 *o;
+    Vehicle *o;
     int r;
 
     if (s == NULL) {
         return;
     }
     r = EffectModeBits[0] & 3;
-    o = s->obj;
+    o = (Vehicle *)s->obj;
     if ((r == 2 && AreaVariant[0] != 2) || (r != 2 && r == 1) || (u8)GetObjectVisibility(o) == 6 || (u8)GetObjectVisibility(o) == 2 ||
         (u8)GetObjectVisibility(o) == 8) {
-        FLD16(o, 0x116) |= 1;
+        o->f116 |= 1;
     } else {
-        FLD16(o, 0x116) &= 0xFFFE;
+        o->f116 &= 0xFFFE;
     }
 }
 
@@ -141,7 +141,7 @@ u16 IsCellTypeInDirection(u32 dir, s32 *pos, u32 flag)
     int xs = (pos[0] / 0x8000) << 6;
     int zs = (pos[2] / 0x8000) << 6;
     int x, z;
-    u8 *r;
+    TileRec *r;
 
     switch ((u8)dir) {
     case 0:
@@ -163,14 +163,14 @@ u16 IsCellTypeInDirection(u32 dir, s32 *pos, u32 flag)
     default:
         return 0;
     }
-    r = (u8 *)GetObjectRecordAtPos(x, z);
+    r = (TileRec *)GetObjectRecordAtPos(x, z);
     if (r == NULL) {
         return 0;
     }
-    if (r[3] == 0xD3) {
+    if (r->b3 == 0xD3) {
         return 1;
     }
-    if (r[3] == 0xF3 && (u16)flag != 0) {
+    if (r->b3 == 0xF3 && (u16)flag != 0) {
         return 1;
     }
     return 0;
@@ -229,61 +229,61 @@ u32 CollectDoorDirections(u8 *buf, s32 *pos)
 void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
 {
     s32 pos[3];
-    s32 aux[3];
-    u8 *o = s1->obj;
+    s16 aux[6];
+    Vehicle *o = (Vehicle *)s1->obj;
     u8 k;
     int v1, t, r;
 
-    if ((u16)PickVehicleSpawnPoint(pos, (s16 *)aux, 1) == 0) {
+    if ((u16)PickVehicleSpawnPoint(pos, aux, 1) == 0) {
         return;
     }
     s1->state = 0x1D;
-    k = o[0xDD];
+    k = o->bDD;
     v1 = D_800D2B3A[k * 16] << 9;
-    FLD32(o, 0xD8) = 0;
-    o[0x104] = 0;
-    FLD16(o, 0x116) &= 0xFFF9;
-    o[0x105] = 1;
+    o->fD8 = 0;
+    o->b104 = 0;
+    o->f116 &= 0xFFF9;
+    o->b105 = 1;
     t = (v1 / 20) << 12;
-    FLD32(o, 0xE8) = t;
-    FLD32(o, 0x124) = t;
-    FLD32(o, 0) = pos[0];
-    FLD32(o, 4) = pos[1];
-    FLD16(o, 0x10) = 0;
-    FLD16(o, 0x12) = 0;
-    FLD16(o, 0x14) = 0;
-    FLD16(o, 0x18) = 0;
-    FLD16(o, 0x1A) = 0;
-    FLD16(o, 0x1C) = 0;
-    FLD16(o, 0x20) = 0;
-    FLD16(o, 0x22) = 0;
-    FLD16(o, 0x24) = 0;
-    FLD16(o, 0x22) = (u16)-8;
-    FLD16(o, 0x12) = *(u16 *)&aux[0];
-    FLD32(o, 8) = pos[2];
-    r = AngleToDirectionNumber((s16)aux[0]);
-    o[0x109] = r;
-    o[0x10A] = r;
-    FLD16(o, 0x38) = 0;
-    FLD16(o, 0x3A) = 0;
-    FLD16(o, 0x3C) = 0;
-    FLD16(o, 0x11A) = 0;
-    FLD16(o, 0x11E) = 0;
-    FLD16(o, 0x11C) = FLD16(o, 0x12);
-    FLD16(o, 0x118) = FLD16(o, 0x12);
-    o[0x108] = o[0x109];
+    o->fE8 = t;
+    o->f124 = t;
+    o->x = pos[0];
+    o->y = pos[1];
+    o->f10 = 0;
+    o->f12 = 0;
+    o->f14 = 0;
+    o->f18 = 0;
+    o->f1A = 0;
+    o->f1C = 0;
+    o->f20 = 0;
+    o->f22 = 0;
+    o->f24 = 0;
+    o->f22 = -8;
+    o->f12 = aux[0];
+    o->z = pos[2];
+    r = AngleToDirectionNumber(aux[0]);
+    o->b109 = r;
+    o->b10A = r;
+    o->f38 = 0;
+    o->f3A = 0;
+    o->f3C = 0;
+    o->f11A = 0;
+    o->f11E = 0;
+    o->f11C = o->f12;
+    o->f118 = o->f12;
+    o->b108 = o->b109;
     LookupActorCell(NULL, (Actor *)o, D_8008ED10);
     RegisterActorInCell2((Actor *)o, 0xB);
     ComputeVehicleSidePoints(o, o);
     TestObjectCollisions(s1, 0);
-    FLD32(o, 4) = GetMessageVerticalOffset((const u8 *)FLD32(o, 0x30), FLD32(o, 0), FLD32(o, 8));
+    o->y = GetMessageVerticalOffset(o->f30, o->x, o->z);
 }
 
 // 0x800B36EC
 /* Starts the sound of an object's kind (ObjectKindSounds[kind] for kinds 0..6, buffer SteeringInputMask); returns 1, or 0 for other kinds. */
-u32 StartObjectKindSound(u8 *o)
+u32 StartObjectKindSound(Vehicle *o)
 {
-    u8 k = o[0xDD];
+    u8 k = o->bDD;
 
     if (k < 7) {
         StartMusic(ObjectKindSounds[k], &SteeringInputMask);
@@ -296,26 +296,26 @@ u32 StartObjectKindSound(u8 *o)
 /* Camera shake / hint reaction to a slot of state 0xA with a target: when the target's object is the player (flag == 1) or
  * of kind 1 and the level flag bit 1 is set, tells the player's object (ApplyHit) with strength 3, or 5 when the
  * target's halfword 0xE4 is 0x26. */
-void NotifyPlayerOfSlotTarget(Fsm *slot, u32 flag)
+void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
 {
     Fsm *target;
-    u8 *o;
+    Vehicle *o;
     int a2;
 
-    if (*(u16 *)slot != 0xA) {
+    if (rec->kind != 0xA) {
         return;
     }
-    target = (FileSlot *)slot->w08;
+    target = rec->who;
     if (target == NULL) {
         return;
     }
-    o = target->obj;
+    o = (Vehicle *)target->obj;
     if ((u16)flag != 1 && (u8)GetObjectVisibility(o) != 1) {
         return;
     }
-    a2 = FLD16(o, 0xE4) == 0x26 ? 5 : 3;
+    a2 = o->fE4 == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)FLD32(CurrentScene[0]->field38, 0x4C);
+        FileSlot *q = (FileSlot *)((Actor *)CurrentScene[0]->field38)->f4C;
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);
@@ -349,8 +349,8 @@ void FreeHelperObject(void)
 void UpdateHelperObject(void)
 {
     if (HelperObject != 0) {
-        UpdateCapeSimulation((void *)FLD32(HelperObject, 0x38));
-        StartShapeEffect((u8 *)FLD32(HelperObject, 0x38), 0);
+        UpdateCapeSimulation(((FileSlot *)HelperObject)->obj);
+        StartShapeEffect(((FileSlot *)HelperObject)->obj, 0);
     }
 }
 
@@ -361,31 +361,31 @@ void UpdateHelperObject(void)
 u32 CreateHelperObject(Actor *a)
 {
     Fsm *s1 = AllocFileSlot((FileCb)ClothHelperState, 0x65C);
-    u8 *o;
+    CapeObj *o;
     u32 v;
 
     if (s1 != NULL) {
-        s1->flags = *((u8 *)s1 + 0x36) | 0xB00;
-        o = s1->obj;
-        FLD32(o, 0) = (u32)a->x;
-        FLD32(o, 4) = (u32)a->y;
-        FLD32(o, 8) = (u32)a->z;
-        FLD16(o, 0x10) = (u16)a->f10;
-        FLD16(o, 0x12) = (u16)a->f12;
+        s1->flags = (u8)s1->flags | 0xB00;
+        o = (CapeObj *)s1->obj;
+        o->x = a->x;
+        o->y = a->y;
+        o->z = a->z;
+        o->f10 = a->f10;
+        o->f12 = a->f12;
         v = (u16)a->f14;
-        FLD16(o, 0x20) = 0;
-        FLD16(o, 0x22) = 0;
-        FLD16(o, 0x24) = 0;
-        FLD16(o, 0x18) = 0;
-        FLD16(o, 0x1A) = 0;
-        FLD16(o, 0x1C) = 0;
-        FLD16(o, 0x14) = v;
-        FLD16(o, 0x28) = (u16)a->cell;
-        FLD32(o, 0x2C) = ((u32)a->map);
-        v = ((u32)a->tile);
-        FLD32(o, 0x34) = (u32)a;
-        FLD16(o, 0x658) = 0;
-        FLD32(o, 0x30) = v;
+        o->f20 = 0;
+        o->f22 = 0;
+        o->f24 = 0;
+        o->f18 = 0;
+        o->f1A = 0;
+        o->f1C = 0;
+        o->f14 = v;
+        o->f28 = a->cell;
+        o->f2C = a->map;
+        v = (u32)a->tile;
+        o->parent = a;
+        o->attached = 0;
+        o->f30 = (const u8 *)v;
         InsertSlotAtFront(GameSlotQueue, s1);
     }
     return (u32)s1;
@@ -397,23 +397,25 @@ u32 CreateHelperObject(Actor *a)
  * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
 {
-    u8 *s0 = (u8 *)CurrentScene[0]->field38;
-    u8 *m;
+    Actor *s0 = (Actor *)CurrentScene[0]->field38;
+    ModelEntry *m;
     int cond;
 
     if (HelperObject == 0) {
-        cond = (FLD32(s0, 0x58) >> 2) & 1;
+        cond = (s0->f58 >> 2) & 1;
     } else {
-        cond = id == FLD32(HelperObject, 0x38);
+        cond = id == (u32)((FileSlot *)HelperObject)->obj;
     }
     if ((u16)cond != 0) {
-        m = (u8 *)GetModelEntry(0);
-        *a1 = FLD32(m, 0x10);
-        *a2 = FLD32(m, 0x14);
+        m = GetModelEntry(0);
+        *a1 = (u32)m->verts;
+        *a2 = (u32)m->arr5;
     } else {
-        m = (u8 *)GetModelEntry(6);
-        *a1 = FLD32(s0, 0x68) + 0x20;
-        *a2 = FLD32(s0, 0x68) + 0x5E8;
+        m = GetModelEntry(6);
+        *a1 = (u32)s0->mocap->vxy;
+        __asm__ volatile("" ::: "memory");   /* the original reloads the pointer: *a1 may alias it */
+        *a2 = (u32)s0->mocap->vz;
     }
-    *a3 = FLD32(m, 0x18);
+    __asm__ volatile("" ::: "memory");   /* keep the order of the stores and the load of the original */
+    *a3 = (u32)m->arr6;
 }

@@ -828,7 +828,7 @@ run:
     col[0] = (t * 100) / 255;
     col[1] = (t * 100) / 255;
     col[2] = (t * 180) / 255;
-    DrawShadowQuad((u8 *)s0, vec, 0x1E0, col);
+    DrawShadowQuad((Actor *)s0, vec, 0x1E0, col);
     AllocActorParticle((Actor *)s0, s6);
     p = AllocActorParticle((Actor *)s0, s6);
     if (p != NULL) {
@@ -1624,7 +1624,7 @@ run:
         if (out.h0 != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s0, fp);
             if (out.f08 != NULL && (((Fsm *)out.f08)->flags & 0xFF00) == 0x900) {
-                NotifyPlayerOfSlotTarget((FileSlot *)&out, 0);
+                NotifyPlayerOfSlotTarget((ContactRec *)&out, 0);
             }
             break;
         }

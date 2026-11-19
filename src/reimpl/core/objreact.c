@@ -15,12 +15,12 @@ extern u32 ScriptSlotList[];
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
-        if ((obj)[0x4C / 4] == 0) {                                  \
-            *(u16 *)((u8 *)(obj) + 0x50) = (s3);                     \
-            (obj)[0x4C / 4] = (f)->w08;                              \
+        if ((obj)->w4C == 0) {                                       \
+            (obj)->f50 = (s3);                                       \
+            (obj)->w4C = (f)->w08;                                   \
         }                                                            \
         (f)->state = 0xF;                                            \
-        (f)->w08 = ReactionStateTable[s2];                                   \
+        (f)->w08 = ReactionStateTable[s2];                           \
     } while (0)
 
 int ApproxDistance2D(int dx, int dz);
@@ -48,12 +48,12 @@ int PlayEffectAtPosition(const s32 *pos, int a)
 
 /* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
 // 0x80035184
-void PlayObjectRecordSound(const s32 *pos, const void *obj)
+void PlayObjectRecordSound(const s32 *pos, const MapActor *obj)
 {
-    const u8 *rec = (const u8 *)((const u32 *)obj)[0x38 / 4];
+    const ModelEntry *rec = obj->model;
 
     if (rec != NULL) {
-        PlaySoundAtPosition(pos, ((rec[0] >> 2) & 0xF) + 0x3E);
+        PlaySoundAtPosition(pos, ((rec->flags >> 2) & 0xF) + 0x3E);
     }
 }
 
@@ -61,7 +61,7 @@ void PlayObjectRecordSound(const s32 *pos, const void *obj)
  * carries (limit from the parameter block, lower energy), plays the effect and switches to the reaction state
  * of the table. Returns 1 when it switched. */
 // 0x800351C4
-int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
+int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
 {
     u32 a1, s3, lim, s0;
     u32 s2;
@@ -127,8 +127,8 @@ int HitReactionState(Fsm *f, void *pos, u32 *obj, FsmParams *p)
 // 0x80035430
 void ReactToHit(Fsm *f, u32 amount, u32 flags)
 {
-    u32 *obj = (u32 *)f->obj;
-    FsmParams *p = (FsmParams *)obj[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
     u32 s2;
 
     if (f->state == 0x19 || f->state == 0x23 || (u32)(f->state - 0xF) < 5) {
@@ -143,7 +143,7 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
     }
     s2 = flags & 0x3F;
     if (flags & 0x80) {
-        PlayObjectRecordSound((s32 *)obj, obj);
+        PlayObjectRecordSound(&obj->x, obj);
     }
     if (ReactionStateTable[s2] != 0) {
         FSM_SWITCH(f, obj, f->state, s2);
@@ -155,21 +155,21 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
 // 0x80035534
 int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 {
-    u32 *obj = (u32 *)f->obj;
+    MapActor *obj = (MapActor *)f->obj;
 
     if ((s16)id1 != -1) {
-        obj[1] += (s16)y1;
-        PlayEffectAtPosition((s32 *)obj, (u16)id1);
-        obj[1] -= (s16)y1;
+        obj->y += (s16)y1;
+        PlayEffectAtPosition(&obj->x, (u16)id1);
+        obj->y -= (s16)y1;
     }
     if ((s16)id2 != -1) {
-        obj[1] += (s16)y2;
-        PlayEffectAtPosition((s32 *)obj, (u16)id2);
-        obj[1] -= (s16)y2;
+        obj->y += (s16)y2;
+        PlayEffectAtPosition(&obj->x, (u16)id2);
+        obj->y -= (s16)y2;
     }
-    f->state = *(u16 *)((u8 *)obj + 0x50);
-    f->w08 = obj[0x4C / 4];
-    obj[0x4C / 4] = 0;
+    f->state = obj->f50;
+    f->w08 = obj->w4C;
+    obj->w4C = 0;
     StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }
@@ -179,28 +179,28 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 // 0x80035654
 int MovingObjectProximityState(Fsm *f)
 {
-    u8 *obj = f->obj;
-    FsmParams *p = (FsmParams *)((u32 *)obj)[0x34 / 4];
+    MapActor *obj = (MapActor *)f->obj;
+    FsmParams *p = obj->params;
     int e = p->bA == 0xB;
-    int dist = ApproxDistance2D(RenderCameraPosition[0] - ((u32 *)obj)[0], RenderCameraPositionZ[0] - ((u32 *)obj)[2]);
+    int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->x, RenderCameraPositionZ[0] - obj->z);
 
-    if ((((u32 *)OverlayLoadArea)[*(s16 *)(obj + 0x2A)] & 0xF) == 0xF) {
+    if ((((u32 *)OverlayLoadArea)[obj->f2A] & 0xF) == 0xF) {
         return 2;
     }
     switch (f->state) {
     case 0x03:
-        *(s16 *)(obj + 0x3E) = -1;
+        obj->f3E = -1;
         f->state = p->b13 < 0x80 ? 0x22 : 0x1A;
         break;
     case 0x1A:
         if (dist < 0x2C00) {
-            PlaySoundAtSource((u32 *)obj, p->h1A, (s16 *)(obj + 0x3E), e);
+            PlaySoundAtSource(obj, p->h1A, (s16 *)&obj->f3E, e);
             f->state = 0x1B;
         }
         break;
     case 0x19:
     case 0x23:
-        StopSourceSoundInSlot((u32 *)obj, -1, (s16 *)(obj + 0x3E));
+        StopSourceSoundInSlot(obj, -1, (s16 *)&obj->f3E);
         f->state = 0x22;
         break;
     case 0x22:
@@ -210,7 +210,7 @@ int MovingObjectProximityState(Fsm *f)
         break;
     case 0x1B:
         if (dist > 0x2C00) {
-            StopSourceSoundInSlot((u32 *)obj, -1, (s16 *)(obj + 0x3E));
+            StopSourceSoundInSlot(obj, -1, (s16 *)&obj->f3E);
             f->state = 0x1A;
         }
         break;

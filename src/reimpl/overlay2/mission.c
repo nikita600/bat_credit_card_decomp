@@ -587,23 +587,25 @@ void DrawGameStateDebugLine(int flag)
  * restores them. */
 void CopyGameProgress(u8 *buf, u32 mode)
 {
+    SaveSlot *s = (SaveSlot *)buf;
+
     mode &= 0xFFFF;
-    CopyBuffer(GlobalByteTable, buf + 0xE18, 0x100, mode);
-    CopyBuffer(MarkedBitSet, buf + 0xF18, 0x20, mode);
-    CopyBuffer(LevelStateBits, buf + 0xF5A, 0x42, mode);
-    CopyBuffer(LevelProgressBytes, buf + 0xF9C, 0xA5, mode);
-    CopyBuffer(LevelVisitCounts, buf + 0xF38, 0x21, mode);
-    CopyBuffer(MissionLevelTableRound0, buf + 0x11AC, 0x60, mode);
-    CopyBuffer(&StartPosX, buf + 0x12B8, 0xC, mode);
+    CopyBuffer(GlobalByteTable, s->vars, 0x100, mode);
+    CopyBuffer(MarkedBitSet, s->markedBits, 0x20, mode);
+    CopyBuffer(LevelStateBits, s->levelStateBits, 0x42, mode);
+    CopyBuffer(LevelProgressBytes, s->levelProgress, 0xA5, mode);
+    CopyBuffer(LevelVisitCounts, s->levelVisits, 0x21, mode);
+    CopyBuffer(MissionLevelTableRound0, s->missionLevels, 0x60, mode);
+    CopyBuffer(&StartPosX, s->startPos, 0xC, mode);
     if (mode != 0) {
-        *(u16 *)(buf + 0x12C4) = D_800D1BA8;
-        FLD32(buf, 0x12AC) = GameStateFlags[0];
-        FLD32(buf, 0x12B0) = ((u8 *)CurrentLevelRecord - (u8 *)MissionLevelTableRound0) >> 2;
-        FLD32(buf, 0x12B4) = NostalgiaHighScore;
+        s->d1BA8 = D_800D1BA8;
+        s->stateFlags = GameStateFlags[0];
+        s->levelRecordIndex = ((u8 *)CurrentLevelRecord - (u8 *)MissionLevelTableRound0) >> 2;
+        s->nostalgiaScore = NostalgiaHighScore;
     } else {
-        D_800D1BA8 = *(u16 *)(buf + 0x12C4);
-        GameStateFlags[0] = FLD32(buf, 0x12AC);
-        CurrentLevelRecord = (u8 *)MissionLevelTableRound0 + (FLD32(buf, 0x12B0) << 2);
-        NostalgiaHighScore = FLD32(buf, 0x12B4);
+        D_800D1BA8 = s->d1BA8;
+        GameStateFlags[0] = s->stateFlags;
+        CurrentLevelRecord = (u8 *)MissionLevelTableRound0 + (s->levelRecordIndex << 2);
+        NostalgiaHighScore = s->nostalgiaScore;
     }
 }

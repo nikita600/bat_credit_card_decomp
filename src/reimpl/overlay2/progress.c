@@ -31,8 +31,8 @@ void SaveGameProgress(u8 *buf)
  * (0x40 | rand & 0x3D) from the table D_800D1060. */
 void DrawSkyScenery(void)
 {
-    u8 *wb = (u8 *)GetCameraBlock();
-    int ang = (s16)FLD16(wb, 0x10);
+    Actor *wb = GetCameraBlock();
+    int ang = wb->f10;
     u8 *tex;
     int s5, a2, a1, q1, x, s1, s2, s4, i;
 
@@ -44,7 +44,7 @@ void DrawSkyScenery(void)
     }
     tex = (u8 *)GetTextureOffset(6);
     s5 = GetCameraYawSpeed();
-    a2 = 0x1000 - FLD16(wb, 0x12);
+    a2 = 0x1000 - (u16)wb->f12;
     a1 = (s16)a2;
     q1 = (s16)(a1 / 170);
     x = (s16)(a1 - q1 * 170);
@@ -60,7 +60,7 @@ void DrawSkyScenery(void)
 
         if ((lv == 0 || (u32)(lv - 0x10) < 2) && (s16)s1 == 0 && s4) {
             shade = 0x50;
-            s0 = (u8 *)FLD32(FLD32(FLD32(CurrentScene[0]->field38, 0x2C), 0x228), 0x2C) + 0x800;
+            s0 = (u8 *)((Actor *)CurrentScene[0]->field38)->map->unit->ctx2[1] + 0x800;
         } else {
             s0 = tex + ((s8)D_800D1060[(s16)s1 * 2] << 4);
             shade = (GetRandomNumber() & 0x3D) | 0x40;
@@ -78,9 +78,9 @@ void DrawSkyScenery(void)
  * row) shifted by the view angle (rotation y of the work base) and the scene height GetCameraYawSpeed(). */
 void DrawScrollingBackground(void)
 {
-    u8 *wb = (u8 *)GetCameraBlock();
+    Actor *wb = GetCameraBlock();
     u8 *tex = (u8 *)GetTextureOffset(9);
-    int v1 = (s16)(0x1000 - FLD16(wb, 0x12));
+    int v1 = (s16)(0x1000 - (u16)wb->f12);
     int q = v1 / 256;
     int s3 = q % 8;
     int t;
@@ -121,7 +121,7 @@ void UpdateWipeBarHeight(void)
  * 0..0xF0, stored minus 0xF0 in WipeBarPosition, then draws the bar (QueueGouraudQuadColours). */
 void UpdateWipeBarPosition(void)
 {
-    int v = (0x800 - (((s16)FLD16(GetCameraBlock(), 0x10) + 0x400) & 0xFFF)) >> 3;
+    int v = (0x800 - ((GetCameraBlock()->f10 + 0x400) & 0xFFF)) >> 3;
     int a;
 
     if (v > 0xF0) {

@@ -90,7 +90,7 @@ void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 
                         p->u1 = t->u1; p->v1 = t->v1; p->tpage = t->tpage;
                         p->u2 = t->u2; p->v2 = t->v2; p->pad1E = 0;
                         p->u3 = t->u3; p->v3 = t->v3; p->pad26 = 0;
-                        DpqColor(rgb, prio, (u8 *)p + 4);
+                        DpqColor(rgb, prio, &p->r);
                         p->len = 9;
                         p->code = 0x2E;
                         ot = (u32 *)CurrentOrderingTable + depth / 8;
@@ -108,41 +108,41 @@ void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 
 /* Draws a shadow quad under the object `o` (ground height from GetMessageVerticalOffset): the effect DrawPerspectiveSprite with the
  * size from the surface type, unless the terrain type at the object is one of the ones without shadow. */
 // 0x8002A4A8
-void DrawObjectShadow(u8 *o, u32 *shape)
+void DrawObjectShadow(Actor *o, MocapObj *scene)
 {
-    u8 *scene = (u8 *)shape;
     u32 kind;
-    u8 *slot;
+    const TileRec *tile = (const TileRec *)o->tile;
+    TexRect *slot;
     int height;
     s16 angles[3];
     s32 pos[3];
     u8 rgb[3];
-    void *prim;
+    PolyFT4 *prim;
     int hw;
     u32 m, c;
-    u8 *rec;
+    const u8 *rec;
 
-    if (*(u32 *)(o + 0x30) == 0 || *(u32 *)(o + 0x2C) == 0) {
+    if (o->tile == NULL || o->map == NULL) {
         return;
     }
-    kind = (u8)GetObjectTableByteForMessage((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
+    kind = (u8)GetObjectTableByteForMessage(o->tile, o->x, o->z);
     if (kind == 0x86 || kind == 0x2A || kind == 0x0A || kind == 0x11 || kind == 0x51 || kind == 0x4A || kind == 0x6A ||
         kind == 0xAA || kind == 0x8C || kind == 0x8A || kind == 0x91 || kind == 0xD1 || kind == 0xCA || kind == 0xEA) {
         return;
     }
-    height = GetMessageVerticalOffset((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
-    slot = (u8 *)GetTextureOffset(6);
+    height = GetMessageVerticalOffset(o->tile, o->x, o->z);
+    slot = (TexRect *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
-    angles[2] = (0x1000 - *(u16 *)(o + 0x12)) & 0xFFF;
-    pos[0] = (*(s32 *)(scene + 0x1118) + *(s32 *)(scene + 0x1128)) / 2;
+    angles[2] = (0x1000 - (u16)o->f12) & 0xFFF;
+    pos[0] = (scene->pt[2].x + scene->pt[3].x) / 2;
     pos[1] = height;
-    pos[2] = (*(s32 *)(scene + 0x1120) + *(s32 *)(scene + 0x1130)) / 2;
-    hw = 0x100 - ((*(u32 *)(o + 4) - height) >> 3);
+    pos[2] = (scene->pt[2].z + scene->pt[3].z) / 2;
+    hw = 0x100 - (((u32)o->y - height) >> 3);
     if ((s16)hw < 0x10) {
         hw = 0x10;
     }
-    rec = (u8 *)*(u32 *)(o + 0x2C) + (*(u8 *)(*(u32 *)(o + 0x30) + 6) * 4 + 0xC);
+    rec = o->map->lightCol[tile->b6];
     m = rec[0];
     c = rec[1];
     if (m < c) {
@@ -156,38 +156,38 @@ void DrawObjectShadow(u8 *o, u32 *shape)
     rgb[1] = (m >> 2) + 0x20;
     rgb[2] = (m >> 2) + 0x20;
     prim = NULL;
-    DrawPerspectiveSprite(&prim, (const s32 *)pos, rgb, slot + 0x160, (s16)hw, (s16)hw, NULL, angles);
+    DrawPerspectiveSprite((void **)&prim, (const s32 *)pos, rgb, (const u8 *)&slot[0x16], (s16)hw, (s16)hw, NULL, angles);
     if (prim != NULL) {
-        *(u16 *)((u8 *)prim + 0x16) = *(u16 *)(slot + 0x16A);
+        prim->tpage = slot[0x16].tpage2;
     }
 }
 
 /* Draws a semi-transparent shadow of size `size` under the object `o` at the position `pos` (x and z). */
 // 0x8002A704
-void DrawShadowQuad(u8 *o, const s32 *pos, u32 size, const u8 *rgb)
+void DrawShadowQuad(Actor *o, const s32 *pos, u32 size, const u8 *rgb)
 {
     int height;
-    u8 *slot;
+    TexRect *slot;
     s16 angles[3];
     s32 p[3];
-    void *prim;
+    PolyFT4 *prim;
 
-    if (*(u32 *)(o + 0x30) == 0 || *(u32 *)(o + 0x2C) == 0) {
+    if (o->tile == NULL || o->map == NULL) {
         return;
     }
-    height = GetMessageVerticalOffset((const u8 *)*(u32 *)(o + 0x30), *(s32 *)o, *(s32 *)(o + 8));
-    slot = (u8 *)GetTextureOffset(6);
+    height = GetMessageVerticalOffset(o->tile, o->x, o->z);
+    slot = (TexRect *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
-    angles[2] = (0x1000 - *(u16 *)(o + 0x12)) & 0xFFF;
+    angles[2] = (0x1000 - (u16)o->f12) & 0xFFF;
     p[0] = pos[0];
     p[1] = height + 0xC;
     p[2] = pos[2];
     prim = NULL;
-    DrawPerspectiveSprite(&prim, (const s32 *)p, rgb, slot + 0x160, (s16)size, (s16)size, NULL, angles);
+    DrawPerspectiveSprite((void **)&prim, (const s32 *)p, rgb, (const u8 *)&slot[0x16], (s16)size, (s16)size, NULL, angles);
     if (prim != NULL) {
         SetSemiTrans(prim, 1);
-        *(u16 *)((u8 *)prim + 0x16) = *(u16 *)(slot + 0x16A);
+        prim->tpage = slot[0x16].tpage2;
     }
 }
 
@@ -210,8 +210,8 @@ void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u
         trans[0] = 0;
         trans[1] = 0;
         trans[2] = (s16)z;
-        hw = ((int)tex[4] - (int)tex[0]) * (s16)scale / ONE;
-        hh = ((int)tex[9] - (int)tex[1]) * (s16)scale / ONE;
+        hw = ((int)t->u1 - (int)t->u0) * (s16)scale / ONE;
+        hh = ((int)t->v2 - (int)t->v0) * (s16)scale / ONE;
         PushMatrix();
         BuildRotationMatrix(ang, &m);
         SpriteCorners[0] = -hw;
@@ -394,25 +394,25 @@ void QueueTexturedQuad(void **out, Rect *r, void *tex, const u8 *rgb, u32 flags)
 // 0x8002B0A0
 void **QueueSpriteWithPageChange(void **out, int x, int y, const TexRect *t, const u8 *rgb)
 {
-    u8 *p = NULL;
+    PolySprt *p = NULL;
     u8 *m;
 
     if (PrimitiveBufferCursor + 0x9C < PrimitiveBufferEnd) {
-        p = (u8 *)PrimitiveBufferCursor;
+        p = (PolySprt *)PrimitiveBufferCursor;
         PrimitiveBufferCursor += 0x14;
         PrimitiveCount++;
-        *(s16 *)(p + 0x8) = x;
-        *(s16 *)(p + 0xA) = y;
-        *(s16 *)(p + 0x10) = (u8)(t->u1 - t->u0);
-        *(s16 *)(p + 0x12) = (u8)(t->v2 - t->v0);
-        p[0xC] = t->u0;
-        p[0xD] = t->v0;
-        *(u16 *)(p + 0xE) = t->clut;
-        p[4] = rgb[0];
-        p[5] = rgb[1];
-        p[6] = rgb[2];
-        p[3] = 4;
-        p[7] = 0x64;
+        p->x0 = x;
+        p->y0 = y;
+        p->w = (u8)(t->u1 - t->u0);
+        p->h = (u8)(t->v2 - t->v0);
+        p->u0 = t->u0;
+        p->v0 = t->v0;
+        p->clut = t->clut;
+        p->r = rgb[0];
+        p->g = rgb[1];
+        p->b = rgb[2];
+        p->len = 4;
+        p->code = 0x64;
         PRIM_LINK(p);
         m = (u8 *)PrimitiveBufferCursor;
         PrimitiveBufferCursor += 8;
@@ -630,7 +630,7 @@ void QueueGouraudQuad(Rect *r, const u8 *rgb, int flags)
             m = (u8 *)PrimitiveBufferCursor;
             PrimitiveBufferCursor += 8;
             PrimitiveCount++;
-            SetDrawTPage(m, 1, 1, *(u16 *)(slot + 6));
+            SetDrawTPage(m, 1, 1, ((TexRect *)slot)->tpage);
             PRIM_LINK(m);
         }
     }

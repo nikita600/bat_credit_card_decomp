@@ -14,7 +14,7 @@ int HitByPlayerAttackState(Fsm *f);
 void SetDeadSlotsToHitState(SlotQueue *q);
 void SetAllObjectsDeadHitState(void);
 void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4);
-void CallEmptyDebugFunc(u8 *obj, int a1);
-void SetDebugObject(u8 *who, int a1);
+void CallEmptyDebugFunc(MapObj *obj, int a1);
+void SetDebugObject(MapUnit *who, int a1);
 
 #endif

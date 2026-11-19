@@ -564,13 +564,14 @@ u16 FireNextKind0Event(void)
  * down, then walks the 64 six byte records behind obj's pointer at 0x258; every record with bit 0x20 in byte 4 whose point
  * is hit (WasTileSeen, position from the object's halfword 2 and the record bytes) fires a kind 7 event with the b02 of
  * byte 5. When nothing was hit, CheckKind6Event(0x1B) runs. */
-void TestCluePickup(void *unused, u8 *obj)
+void TestCluePickup(void *unused, u8 *obj_)
 {
-    u8 *map = *(u8 **)(obj + 0x2C);
+    Actor *obj = (Actor *)obj_;
+    MapObj *map = obj->map;
     u16 hit = 0;
 
     if (map != 0) {
-        u8 *rec;
+        CameraView *rec;
         s32 i;
 
         StartScreenTransition(5, 0, 0, 0);
@@ -578,19 +579,19 @@ void TestCluePickup(void *unused, u8 *obj)
         if (D_800D291B != 0) {
             D_800D291B--;
         }
-        rec = *(u8 **)(map + 0x258);
-        for (i = 0; i < 0x40; i++, rec += 6) {
-            if (rec[0x84] & 0x20) {
+        rec = map->views->views;
+        for (i = 0; i < 0x40; i++, rec++) {
+            if (rec->flags & 0x20) {
                 Vec3 v;
-                s32 pos = *(s16 *)(map + 2);
+                s32 pos = map->f02;
                 s32 cell = pos / 0x80;
 
-                v.x = ((pos - cell * 0x80) << 15) + (rec[0x80] << 7);
-                v.y = rec[0x82] << 5;
-                v.z = (cell << 15) + (rec[0x81] << 7);
+                v.x = ((pos - cell * 0x80) << 15) + (rec->x << 7);
+                v.y = rec->y << 5;
+                v.z = (cell << 15) + (rec->z << 7);
                 if ((u16)WasTileSeen(&v) != 0) {
                     hit = 1;
-                    FireKind7Event(rec[0x85]);
+                    FireKind7Event(rec->pitch);
                 }
             }
         }
@@ -614,14 +615,16 @@ void ResetKind6Event1B(void)
 // 0x800BFF28
 /* Saves the event state into the buffer `dst`: records (+0xC4), groups (+0xBB4), the four order bytes (+0xE14) and the three
  * counters D_800D1B98 / D_800D1B99 / D_800D1B97 as halfwords (+0xE0C / +0xE0E / +0xE10). */
-void SaveEventState(u8 *dst)
+void SaveEventState(u8 *dst_)
 {
-    CopyBytes(dst + 0xC4, EventRecords, 0xAF0);
-    CopyBytes(dst + 0xBB4, EventGroups, 0x258);
-    CopyBytes(dst + 0xE14, EventOrder, 4);
-    *(u16 *)(dst + 0xE0C) = D_800D1B98;
-    *(u16 *)(dst + 0xE0E) = D_800D1B99;
-    *(u16 *)(dst + 0xE10) = D_800D1B97;
+    SaveSlot *dst = (SaveSlot *)dst_;
+
+    CopyBytes(dst->evRecords, EventRecords, 0xAF0);
+    CopyBytes(dst->evGroups, EventGroups, 0x258);
+    CopyBytes(dst->evOrder, EventOrder, 4);
+    dst->evCount0 = D_800D1B98;
+    dst->evCount1 = D_800D1B99;
+    dst->evCount2 = D_800D1B97;
 }
 
 // 0x800BFFAC
@@ -629,18 +632,18 @@ void SaveEventState(u8 *dst)
  * records, groups, order bytes and counters, clears D_800D3DB0 and starts UnloadAsset on D_80061CD8. */
 void LoadEventState(void *buf)
 {
-    u8 *src = (u8 *)buf;
+    SaveSlot *src = (SaveSlot *)buf;
     u8 level;
     u16 a, b, c;
 
     LastLoadedClueLevel = 0xFF;
     ReloadClueData(AreaVariant[0]);
-    CopyBytes(EventRecords, src + 0xC4, 0xAF0);
-    CopyBytes(EventGroups, src + 0xBB4, 0x258);
-    CopyBytes(EventOrder, src + 0xE14, 4);
-    a = *(u16 *)(src + 0xE0C);
-    b = *(u16 *)(src + 0xE0E);
-    c = *(u16 *)(src + 0xE10);
+    CopyBytes(EventRecords, src->evRecords, 0xAF0);
+    CopyBytes(EventGroups, src->evGroups, 0x258);
+    CopyBytes(EventOrder, src->evOrder, 4);
+    a = src->evCount0;
+    b = src->evCount1;
+    c = src->evCount2;
     level = AreaVariant[0];
     D_800D3DB0 = 0;
     D_800D1B98 = a;

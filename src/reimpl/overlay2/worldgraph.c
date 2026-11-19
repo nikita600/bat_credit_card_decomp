@@ -37,25 +37,25 @@ u32 AddGraphNeighbour(u32 id, u8 *e)
 // 0x800C60D4
 /* Makes the node graph of a world object symmetric: every neighbour link a -> b is mirrored as b -> a (AddGraphNeighbour) for the
  * nodes 0.. (halfword 0x210) of the 16 byte node table at +0x244. */
-void MakeNodeGraphSymmetric(u8 *world)
+void MakeNodeGraphSymmetric(MapObj *world)
 {
     u32 i;
     u32 k;
-    u8 *e;
+    PathNode *e;
 
-    if (FLD16(world, 0x210) == 0) {
+    if (world->nodeCount == 0) {
         return;
     }
     i = 0;
     do {
-        e = (u8 *)FLD32(world, 0x244) + (i & 0xFF) * 16;
-        for (k = 0xA; k <= 0xD; k++) {
-            if (e[k] != 0xFF) {
-                AddGraphNeighbour(i & 0xFF, (u8 *)FLD32(world, 0x244) + e[k] * 16);
+        e = world->nodes + (i & 0xFF);
+        for (k = 0; k < 4; k++) {
+            if (e->link[k] != 0xFF) {
+                AddGraphNeighbour(i & 0xFF, (u8 *)(world->nodes + e->link[k]));
             }
         }
         i++;
-    } while ((i & 0xFF) < FLD16(world, 0x210));
+    } while ((i & 0xFF) < world->nodeCount);
 }
 
 // 0x800C61D0
@@ -66,7 +66,7 @@ void InitWorldAfterLoad(MapObj *world)
 {
     s32 idx;
 
-    MakeNodeGraphSymmetric((u8 *)world);
+    MakeNodeGraphSymmetric(world);
     D_800D3E30 = 0;
     LastNumberedGraph = NULL;
     UpdateLevelState();

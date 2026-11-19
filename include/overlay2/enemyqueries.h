@@ -4,7 +4,7 @@
 
 #include "ovl2.h"
 
-void SpawnBossProjectileEffect(s32 *pos, u32 kind_);
+void SpawnBossProjectileEffect(Actor *boss, u32 kind_);
 u32 IsValidMeleeTarget(Fsm *s);
 u16 GetEnemyActivityFlag(Fsm *s);
 void PickLockOnTarget(Actor *a, Actor *b);

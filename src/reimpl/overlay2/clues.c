@@ -94,7 +94,7 @@ u16 ChangeEventCounter(u32 id_, int delta, int unused)
 /* Event counter access for the event record r (type byte at +2): ChangeEventCounter with the signed step `dir`. */
 u16 ChangeEventRecordCounter(EventRecord *r, int dir)
 {
-    return ChangeEventCounter(((u8 *)r)[2], (s16)dir, 0) & 0xFFFF;
+    return ChangeEventCounter(r->b02, (s16)dir, 0) & 0xFFFF;
 }
 
 // 0x800BE780

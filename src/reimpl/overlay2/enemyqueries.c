@@ -12,33 +12,33 @@
 /* Spawns the boss projectile effect 0x21 at the position `pos` lowered by 0x200 below the ground (GetMessageOffset): with the kind
  * 0x2A / 0x2C / 0x30 first sets the particle colour from the table BossParticleColours; marks the new slot's descriptor flag 0x80, puts it
  * into the list GameSlotList and remembers `pos` as the boss object (SetBossObject). */
-void SpawnBossProjectileEffect(s32 *pos, u32 kind_)
+void SpawnBossProjectileEffect(Actor *boss, u32 kind_)
 {
     u32 kind = kind_ & 0xFFFF;
     u8 col[4];
     s32 vec[3];
     Fsm *r;
-    u8 *desc;
+    ProjKind *desc;
     const u8 *src = BossParticleColours;
 
     col[0] = src[0];
     col[1] = src[1];
     col[2] = src[2];
     col[3] = src[3];
-    vec[0] = pos[0];
-    vec[1] = pos[1];
-    vec[2] = pos[2];
-    vec[1] = MsgOffset3((const u8 *)pos[0x30 / 4], pos[0], pos[2]) - 0x200;
+    vec[0] = boss->x;
+    vec[1] = boss->y;
+    vec[2] = boss->z;
+    vec[1] = MsgOffset3(boss->tile, boss->x, boss->z) - 0x200;
     if (kind == 0x30 || kind == 0x2A || kind == 0x2C) {
         SetParticleColour(col);
     }
-    r = SpawnProjectile((Vehicle *)pos, 0, vec, 0x21);
+    r = SpawnProjectile((Vehicle *)boss, 0, vec, 0x21);
     if (r != NULL) {
-        desc = (u8 *)FLD32(r->obj, 0x44);
-        FLD16(desc, 0xC) = FLD16(desc, 0xC) | 0x80;
+        desc = ((FxObj *)r->obj)->proj;
+        desc->flags = desc->flags | 0x80;
         InsertSlotAtFront(GameSlotList, r);
     }
-    SetBossObject((int)pos);
+    SetBossObject((int)boss);
 }
 
 // 0x800C8528
@@ -46,19 +46,19 @@ void SpawnBossProjectileEffect(s32 *pos, u32 kind_)
  * block to be set, then the enemy kinds (byte 0x57 minus 3) 0, 2..9, 36, 46 and 47 count. */
 u32 IsValidMeleeTarget(Fsm *s)
 {
-    u8 *o;
-    u8 *p;
+    EnemyObj *o;
+    MocapObj *p;
     u32 k;
 
     if (s == NULL) {
         return 0;
     }
-    o = s->obj;
-    p = (u8 *)FLD32(o, 0x38);
-    if (FLD32(p, 0x10D8) == 0 && FLD32(p, 0x10DC) == 0 && FLD32(p, 0x10E0) == 0) {
+    o = (EnemyObj *)s->obj;
+    p = (MocapObj *)o->f38;
+    if (p->f10D8 == 0 && p->f10DC == 0 && p->f10E0 == 0) {
         return 0;
     }
-    k = o[0x57] - 3;
+    k = o->f57 - 3;
     if (k < 0x30) {
         if (k == 0 || (k >= 2 && k <= 9) || k == 36 || k == 46 || k == 47) {
             return 1;
@@ -72,18 +72,18 @@ u32 IsValidMeleeTarget(Fsm *s)
  * with enemy state byte 0x57 == 0x20 counts; otherwise it is the byte 0x56 being at least 2. */
 u32 IsEnemyDeadOrMissing(Fsm *s)
 {
-    u8 *o;
+    EnemyObj *o;
 
     if (s == NULL) {
         return 1;
     }
-    o = s->obj;
-    if ((s16)FLD16((u8 *)FLD32(o, 0x38), 0x11C4) > 0) {
-        if (o[0x57] == 0x20) {
+    o = (EnemyObj *)s->obj;
+    if (((MocapObj *)o->f38)->f11C4 > 0) {
+        if (o->f57 == 0x20) {
             return 1;
         }
     }
-    return (o[0x56] < 2) ^ 1;
+    return (o->f56 < 2) ^ 1;
 }
 
 // 0x800C8604
@@ -93,14 +93,14 @@ u16 GetEnemyActivityFlag(Fsm *s)
     if (s == NULL) {
         return 0;
     }
-    return ((u8 *)FLD32(s->obj, 0x34))[9] >> 7;
+    return ((EnemyObj *)s->obj)->data->f09 >> 7;
 }
 
 // 0x800C8630
 /* Returns the halfword 0x1E of the enemy record of `obj`. */
 u32 GetEnemyRecordValue(void *obj)
 {
-    return FLD16((u8 *)FLD32(obj, 0x34), 0x1E);
+    return ((EnemyObj *)obj)->data->f1E;
 }
 
 // 0x800C8644
@@ -110,45 +110,44 @@ u32 GetEnemyRecordValue(void *obj)
  * when the new one is at least 0x97 closer; with no candidate the target is cleared. */
 void PickLockOnTarget(Actor *a, Actor *unused)
 {
-    u8 *pl = (u8 *)a;
     SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)lst->head;
-    u8 *best = NULL;
+    FileSlot *node = lst->head;
+    FileSlot *best = NULL;
     s32 bestd = 0x601;
-    u8 *cur;
-    u8 *o;
+    FileSlot *cur;
+    EnemyObj *o;
     u32 st;
     s32 diff;
 
-    *(u32 *)&lst->cur = (u32)node;
+    lst->cur = node;
     while (node != NULL) {
-        if ((node->flags & 0xFF00) == 0x500 && (u16)IsEnemyType21Or22((FileSlot *)node) == 0) {
+        if ((node->flags & 0xFF00) == 0x500 && (u16)IsEnemyType21Or22(node) == 0) {
             st = node->state;
             if (st - 0x1B < 0xD && !(st == 0x1D || st == 0x21 || st == 0x22 || st == 0x23)) {
-                o = node->obj;
-                if ((s32)FLD32(o, 0x4C) < bestd && o[0x56] < 2 && FLD16((u8 *)FLD32(o, 0x34), 0x18) != 0 &&
-                    (u16)IsEnemyType21Or22((FileSlot *)node) == 0 && FLD16((u8 *)FLD32(o, 0x38), 2) != 0xE5 &&
-                    FLD16((u8 *)FLD32(o, 0x38), 2) != 0xE0) {
-                    best = (u8 *)node;
-                    bestd = FLD32(o, 0x4C);
+                o = (EnemyObj *)node->obj;
+                if ((s32)o->f4C < bestd && o->f56 < 2 && o->data->f18 != 0 &&
+                    (u16)IsEnemyType21Or22(node) == 0 && ((MocapObj *)o->f38)->f02 != 0xE5 &&
+                    ((MocapObj *)o->f38)->f02 != 0xE0) {
+                    best = node;
+                    bestd = o->f4C;
                 }
             }
         }
-        lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)lst->cur) != 0) {
-            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
+        lst = (SlotList *)ObjectQueue;
+        if (lst->cur != NULL) {
+            lst->cur = lst->cur->next;
         }
-        node = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = ((SlotList *)ObjectQueue)->cur;
     }
-    cur = (u8 *)FLD32(pl, 0x60);
+    cur = (FileSlot *)a->f60;
     if (cur == NULL) {
-        FLD32(pl, 0x60) = (u32)best;
+        a->f60 = (u32)best;
     } else if (best == NULL) {
-        FLD32(pl, 0x60) = 0;
+        a->f60 = 0;
     } else {
-        diff = (s32)FLD32((u8 *)FLD32(cur, 0x38), 0x4C) - (s32)FLD32((u8 *)FLD32(best, 0x38), 0x4C);
+        diff = ((EnemyObj *)cur->obj)->f4C - ((EnemyObj *)best->obj)->f4C;
         if (diff > 0 && diff >= 0x97) {
-            FLD32(pl, 0x60) = (u32)best;
+            a->f60 = (u32)best;
         }
     }
 }
@@ -157,14 +156,14 @@ void PickLockOnTarget(Actor *a, Actor *unused)
 /* Returns 1 when the flag 0x1000 of the slot's object flag word is clear. */
 u32 IsSlotObjectFlag1000Clear(Fsm *s)
 {
-    return ((FLD32(s->obj, 0x58) >> 12) ^ 1) & 1;
+    return ((((Actor *)s->obj)->f58 >> 12) ^ 1) & 1;
 }
 
 // 0x800C8854
 /* Tells whether the record type (halfword 0x14) of `obj` is one of the boss types 0x29, 0x2A, 0x2C, 0x30. */
 u32 IsBossType(void *obj)
 {
-    u32 t = FLD16((u8 *)FLD32(obj, 0x34), 0x14);
+    u32 t = ((EnemyObj *)obj)->data->f14;
 
     if (t == 0x2C) {
         return 1;
@@ -182,16 +181,16 @@ u32 IsBossType(void *obj)
 /* Tells whether the level record (EnemyRecordTable + 210 * record byte 0x1A halfword) has a byte 0x30 other than 0x27. */
 u32 IsEnemyRecordMarkNot27(Fsm *s)
 {
-    u8 *rec = (u8 *)FLD32(s->obj, 0x34);
+    EnemyRec *rec = ((EnemyObj *)s->obj)->data;
 
-    return (EnemyRecordTable[FLD16(rec, 0x1A) * 210 + 0x30] ^ 0x27) != 0;
+    return (ENEMY_LEVEL_REC(rec->f1A)->mark ^ 0x27) != 0;
 }
 
 // 0x800C88F8
 /* Returns bit 0 of halfword 0x5A in the slot's object block. */
 u32 GetSlotObjectFlag5A(Fsm *s)
 {
-    return FLD16(s->obj, 0x5A) & 1;
+    return ((Actor *)s->obj)->f58hi & 1;
 }
 
 // 0x800C890C
@@ -200,21 +199,21 @@ u32 GetSlotObjectFlag5A(Fsm *s)
  * else the found distance and GetAngleToTarget towards it with *flag = 0. (The original loops forever on a non-enemy entry.) */
 void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
 {
-    u8 *obj = (u8 *)obj_;
+    EnemyObj *obj = (EnemyObj *)obj_;
     SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)lst->head;
-    u8 *nearest = NULL;
+    FileSlot *node = lst->head;
+    EnemyObj *nearest = NULL;
     u32 best = 0x7A120;
     u32 own;
     u32 d;
     u32 f = 0;
-    u8 *o;
+    EnemyObj *o;
     u32 a;
 
-    *(u32 *)&lst->cur = (u32)node;
+    lst->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x500) {
-            o = node->obj;
+            o = (EnemyObj *)node->obj;
             if (obj != o) {
                 d = GetDistance3DExact((const Vec3 *)obj, o, 0);
                 if (d < best) {
@@ -223,20 +222,20 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
                 }
             }
         }
-        lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)lst->cur) != 0) {
-            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
+        lst = (SlotList *)ObjectQueue;
+        if (lst->cur != NULL) {
+            lst->cur = lst->cur->next;
         }
-        node = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = ((SlotList *)ObjectQueue)->cur;
     }
-    own = FLD32(obj, 0x4C);
+    own = obj->f4C;
     if (best == 0x7A120 || own < best) {
         *dist = own;
-        a = FLD16(obj, 0x50);
+        a = (u16)obj->f50;
         f = 1;
     } else {
         *dist = best;
-        a = GetAngleToTarget((EnemyObj *)obj, nearest);
+        a = GetAngleToTarget(obj, nearest);
     }
     *ang = a;
     *flag = f;
@@ -246,8 +245,8 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
 /* Picks a random enemy of the list ObjectQueue (random number modulo the list count at +0xC) and applies PlaySoundFromSource(block, 2). */
 void PlayRandomEnemySound(void)
 {
-    u8 *lst = (u8 *)ObjectQueue;
-    u32 cnt = FLD32(lst, 0xC);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    u32 cnt = lst->count;
     u32 idx;
     u32 i;
     Fsm *n;
@@ -255,12 +254,12 @@ void PlayRandomEnemySound(void)
     if (cnt == 0) {
         return;
     }
-    idx = (GetRandomNumber() & 0xFFFF) % FLD32((u8 *)ObjectQueue, 0xC);
+    idx = (GetRandomNumber() & 0xFFFF) % ((SlotList *)ObjectQueue)->count;
     i = 0;
     n = RewindListCursor(ObjectQueue);
     while (n != NULL) {
         if ((i & 0xFFFF) == (idx & 0xFFFF)) {
-            PlaySoundFromSource((void *)n->obj, 2);
+            PlaySoundFromSource(n->obj, 2);
             break;
         }
         n = AdvanceListCursor(ObjectQueue);
@@ -272,30 +271,30 @@ void PlayRandomEnemySound(void)
 /* Tells whether the enemy record type (halfword 0x14) of the slot's object is 0x37. */
 u32 IsSlotEnemyType37(Fsm *s)
 {
-    return FLD16((u8 *)FLD32(s->obj, 0x34), 0x14) == 0x37;
+    return ((EnemyObj *)s->obj)->data->f14 == 0x37;
 }
 
 // 0x800C8B74
 /* Tells whether the level record (EnemyRecordTable + 210 * record halfword 0x1A) of `obj` has byte 0x30 equal to 0x39. */
 u32 IsEnemyRecordMark39(void *obj)
 {
-    u8 *rec = (u8 *)FLD32(obj, 0x34);
+    EnemyRec *rec = ((EnemyObj *)obj)->data;
 
-    return EnemyRecordTable[FLD16(rec, 0x1A) * 210 + 0x30] == 0x39;
+    return ENEMY_LEVEL_REC(rec->f1A)->mark == 0x39;
 }
 
 // 0x800C8BB8
 /* Tells whether the record type (halfword 0x14) of `obj` is 0x37. */
 u32 IsObjectType37(void *obj)
 {
-    return FLD16((u8 *)FLD32(obj, 0x34), 0x14) == 0x37;
+    return ((EnemyObj *)obj)->data->f14 == 0x37;
 }
 
 // 0x800C8BD4
 /* Tells whether the enemy record type of the slot's object is 0x21 or 0x22. */
 u32 IsEnemyType21Or22(Fsm *s)
 {
-    return (u32)(FLD16((u8 *)FLD32(s->obj, 0x34), 0x14) - 0x21) < 2;
+    return (u32)(((EnemyObj *)s->obj)->data->f14 - 0x21) < 2;
 }
 
 // 0x800C8BF8
@@ -329,18 +328,18 @@ u32 ScaleDamageByLevelRecord(Fsm *slot, u32 mode_, u32 amount_)
 {
     u32 mode = mode_ & 0xFF;
     u32 amount = amount_ & 0xFFFF;
-    u8 *rec = (u8 *)FLD32(slot->obj, 0x34);
-    u8 *lvl = EnemyRecordTable + FLD16(rec, 0x1A) * 210;
+    EnemyRec *rec = ((EnemyObj *)slot->obj)->data;
+    EnemyLevelRec *lvl = ENEMY_LEVEL_REC(rec->f1A);
     s32 pct;
     s32 prod;
     s32 r;
 
     if (mode == 0) {
-        pct = lvl[0];
+        pct = lvl->dmgPct[0];
     } else if (mode == 1) {
-        pct = lvl[1];
+        pct = lvl->dmgPct[1];
     } else if (mode == 2) {
-        pct = lvl[2];
+        pct = lvl->dmgPct[2];
     } else {
         pct = 0;
     }
@@ -363,25 +362,25 @@ void MarkObjectHitByExplosion(void *slot_)
 {
     Fsm *slot = (FileSlot *)slot_;
     u32 cls = slot->flags & 0xFF00;
-    u8 *s0;
-    u8 *rec;
+    Actor *s0;
     u32 v;
 
     if (cls == 0x900) {
-        s0 = (u8 *)CurrentScene[0]->field38;
-        v = GetObjectVisibility((void *)slot->obj);
+        s0 = (Actor *)CurrentScene[0]->field38;
+        v = GetObjectVisibility(slot->obj);
     } else if (cls == 0x100) {
-        s0 = slot->obj;
-        v = FLD32((u8 *)FLD32(s0, 0x64), 0x30) & 2;
+        s0 = (Actor *)slot->obj;
+        v = s0->def->f30 & 2;
     } else if (cls == 0x300 || cls == 0x1900 || cls == 0x1A00) {
-        rec = (u8 *)FLD32(slot->obj, 0x34);
-        rec[9] = rec[9] | 0x10;
+        FsmParams *rec = ((MapActorObj *)slot->obj)->params;
+
+        rec->b9 = rec->b9 | 0x10;
         return;
     } else {
         return;
     }
     if (v == 0) {
-        s0[0x8A] = 0x10;
-        FLD32(s0, 0x58) = FLD32(s0, 0x58) | 0x10080;
+        s0->f8A = 0x10;
+        s0->f58 = s0->f58 | 0x10080;
     }
 }

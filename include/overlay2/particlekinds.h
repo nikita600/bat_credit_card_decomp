@@ -34,8 +34,8 @@ u32 ParticleRisingWisp(Particle *p);
 u32 ParticleSparkShowerBlue(Particle *p);
 u32 ParticleSparkShowerFolded(Particle *p);
 u32 DebrisCloudState(Fsm *f);
-u32 CreateDebrisParticle(Actor *a, void *list, u16 *face, s16 *xy, u16 *zs);
-void SpawnDebrisCloud(Actor *a_, void *m_, s16 *xy, u16 *zs, void *fn);
+u32 CreateDebrisParticle(Actor *a, void *list, const ModelFace *face, s16 *xy, u16 *zs);
+void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn);
 void BreakObjectIntoDebris(void *a, void *b, int c);
 
 #endif

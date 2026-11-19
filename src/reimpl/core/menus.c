@@ -8,9 +8,6 @@
 
 #define MENUS_MAX_DEPTH 6
 
-/* Field `off` of the object `o` as type T (the structure is not known yet). */
-#define FLD(o, off, T) (*(T *)((u8 *)(o) + (off)))
-
 extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
 
 extern u16 PadButtons[];         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
@@ -68,25 +65,36 @@ typedef void (*MenuItemFn)(struct MenuItem *item, struct Menu *menu);
 
 typedef void (*MenuItemDrawFn)(s16 *x, s16 *y, struct MenuItem *item, struct Menu *menu);
 
+/* One entry of the input table of a menu item (8 bytes, the table ends with a NULL handler). */
+typedef struct MenuInput {
+    u16 code;                    /* 0x00: kind in the high byte (0 always, 1 pressed, 3 / 4 held ..), pad button index in the low 5 bits */
+    u16 pad02;
+    MenuInputFn fn;              /* 0x04: handler (item, menu) */
+} MenuInput;
+
 typedef struct MenuItem {
     u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
-    u8 pad02[0x0A];
+    u8 pad02[6];
+    MenuInput *input;            /* 0x08: input table */
     MenuItemFn onEnter;          /* 0x0C */
     MenuItemDrawFn onDraw;       /* 0x10 */
     u8 pad14[8];
 } MenuItem;
 
 typedef struct Menu {
-    u8 pad00[4];
+    u16 flags;                   /* 0x00: bit 0 = list wraps the other way, bit 5 = the cursor wraps around */
+    u8 pad02[2];
     MenuItem *items;             /* 0x04 */
     u16 count;                   /* 0x08 */
     u16 cursor;                  /* 0x0A: selected item in the high byte */
     MenuFn onUpdate;             /* 0x0C */
     MenuFn onSelect;             /* 0x10 */
-    u16 f14;
-    u8 pad16[4];
+    s16 f14;                     /* 0x14: cursor position (counts the frames in CurrentMenu) */
+    s16 min;                     /* 0x16 */
+    s16 max;                     /* 0x18 */
     u16 defX;                    /* 0x1A */
     u16 defY;                    /* 0x1C */
+    u16 fired;                   /* 0x1E: number of handlers that fired in the last RunMenuInput */
 } Menu;
 
 // 0x8003E5BC
@@ -99,28 +107,28 @@ void EmptyMenuFunc(void)
 // 0x8003E5C4
 void RunMenuInput(u32 menu)
 {
-    u32 m = menu;
-    u8 *item, *ent, *hnd;
+    Menu *m = (Menu *)menu;
+    MenuItem *item;
+    MenuInput *in;
     u16 code, mask;
     int fire;
 
-    if (m == 0) {
-        m = CurrentMenu;
-        if (m == 0) {
+    if (m == NULL) {
+        m = (Menu *)CurrentMenu;
+        if (m == NULL) {
             return;
         }
     }
-    FLD(CurrentMenu, 0x14, u16)++;
-    item = (u8 *)FLD(m, 4, u32) + (FLD(m, 0xA, u16) >> 8) * 28;
-    FLD(item, 0, u16) |= 4;
-    FLD(m, 0x1E, u16) = 0;
-    ent = (u8 *)FLD(item, 8, u32);
-    if (FLD(ent, 4, u32) == 0) {
+    ((Menu *)CurrentMenu)->f14++;
+    item = m->items + (m->cursor >> 8);
+    item->flags |= 4;
+    m->fired = 0;
+    in = item->input;
+    if (in->fn == NULL) {
         return;
     }
-    hnd = ent + 4;
     do {
-        code = FLD(ent, 0, u16);
+        code = in->code;
         mask = PadButtons[6 + D_8002463C[code & 0x1F]];
         fire = 0;
         switch (code & 0xFF00) {
@@ -144,13 +152,12 @@ void RunMenuInput(u32 menu)
             break;
         }
         if (fire) {
-            ((MenuInputFn)FLD(hnd, 0, u32))(item, (void *)m);
-            FLD(m, 0x1E, u16)++;
+            in->fn(item, m);
+            m->fired++;
         }
-        FLD(item, 0, u16) &= 0xFFFB;
-        hnd += 8;
-        ent += 8;
-    } while (FLD(hnd, 0, u32) != 0);
+        item->flags &= 0xFFFB;
+        in++;
+    } while (in->fn != NULL);
 }
 
 /* Runs the input table of the current menu. */
@@ -163,32 +170,32 @@ void RunCurrentMenuInput(void)
 /* Moves the cursor (+0x14) one back; below the minimum (+0x16) it wraps to the maximum (+0x18) when bit 5 of the
  * flags is set, otherwise it stays at the minimum. */
 // 0x8003E838
-void MoveCursorBack(u8 *c)
+void MoveCursorBack(Menu *c)
 {
-    s16 min = FLD(c, 0x16, s16);
+    s16 min = c->min;
 
-    FLD(c, 0x14, u16)--;
-    if (FLD(c, 0x14, s16) < min) {
-        if (FLD(c, 0, u16) & 0x20) {
-            FLD(c, 0x14, u16) = FLD(c, 0x18, u16);
+    c->f14--;
+    if (c->f14 < min) {
+        if (c->flags & 0x20) {
+            c->f14 = c->max;
         } else {
-            FLD(c, 0x14, u16) = min;
+            c->f14 = min;
         }
     }
 }
 
 /* Moves the cursor one forward, see MoveCursorBack. */
 // 0x8003E890
-void MoveCursorForward(u8 *c)
+void MoveCursorForward(Menu *c)
 {
-    s16 max = FLD(c, 0x18, s16);
+    s16 max = c->max;
 
-    FLD(c, 0x14, u16)++;
-    if (max < FLD(c, 0x14, s16)) {
-        if (FLD(c, 0, u16) & 0x20) {
-            FLD(c, 0x14, u16) = FLD(c, 0x16, u16);
+    c->f14++;
+    if (max < c->f14) {
+        if (c->flags & 0x20) {
+            c->f14 = c->min;
         } else {
-            FLD(c, 0x14, u16) = max;
+            c->f14 = max;
         }
     }
 }
@@ -208,40 +215,40 @@ int IsListEntrySelectable(const u16 *flags)
 /* Keeps the selection (high byte of +0xA) inside the list of +8 entries; 0xFF means "before the first" and wraps
  * to the last entry, an overrun wraps to the first (bit 0 of the flags switches the directions). */
 // 0x8003E918
-void ClampListSelection(u8 *l)
+void ClampListSelection(Menu *l)
 {
-    u32 sel = FLD(l, 0xA, u16) >> 8;
-    u32 count = FLD(l, 8, u16);
+    u32 sel = l->cursor >> 8;
+    u32 count = l->count;
 
     if (sel == 0xFF) {
         sel = 0;
-        if (FLD(l, 0, u16) & 1) {
+        if (l->flags & 1) {
             sel = count - 1;
         }
     }
     if ((s32)(count - 1) < (s32)(sel & 0xFFFF)) {
-        sel = (FLD(l, 0, u16) & 1) ? 0 : count - 1;
+        sel = (l->flags & 1) ? 0 : count - 1;
         sel &= 0xFFFF;
     } else {
         sel &= 0xFFFF;
     }
-    FLD(l, 0xA, u16) = sel << 8;
+    l->cursor = sel << 8;
 }
 
 /* Steps the selection of the list `l` back (wrapping, ClampListSelection) until a selectable entry (28 bytes each, table
  * at +4) is found or one full round has been made. The first argument is unused. */
 // 0x8003E994
-void SelectPreviousListEntry(int unused, u8 *l)
+void SelectPreviousListEntry(int unused, Menu *l)
 {
-    int left = FLD(l, 8, u16);
+    int left = l->count;
     int more;
 
     do {
-        FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) - 0x100;
+        l->cursor = (l->cursor & 0xFF00) - 0x100;
         ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)IsListEntrySelectable((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) != 0) {
+        if ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -249,17 +256,17 @@ void SelectPreviousListEntry(int unused, u8 *l)
 
 /* Like SelectPreviousListEntry, forwards. */
 // 0x8003EA20
-void SelectNextListEntry(int unused, u8 *l)
+void SelectNextListEntry(int unused, Menu *l)
 {
-    int left = FLD(l, 8, u16);
+    int left = l->count;
     int more;
 
     do {
-        FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) + 0x100;
+        l->cursor = (l->cursor & 0xFF00) + 0x100;
         ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)IsListEntrySelectable((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) != 0) {
+        if ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -267,16 +274,16 @@ void SelectNextListEntry(int unused, u8 *l)
 
 /* Moves the selection forwards to the first selectable entry (starting with the current one). */
 // 0x8003EAAC
-void SelectFirstListEntry(u8 *l)
+void SelectFirstListEntry(Menu *l)
 {
-    int left = FLD(l, 8, u16);
+    int left = l->count;
 
-    while ((u16)IsListEntrySelectable((const u16 *)(FLD(l, 4, u8 *) + (FLD(l, 0xA, u16) >> 8) * 28)) == 0) {
+    while ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) == 0) {
         if ((s16)left <= 0) {
             break;
         }
         left--;
-        FLD(l, 0xA, u16) = (FLD(l, 0xA, u16) & 0xFF00) + 0x100;
+        l->cursor = (l->cursor & 0xFF00) + 0x100;
         ClampListSelection(l);
     }
 }

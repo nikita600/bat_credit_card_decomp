@@ -174,7 +174,7 @@ create:
         obj->f18 = 0;
         obj->f1A = 0;
         obj->f1C = 0;
-        MarkModelCells((u16)s0, (u8 *)obj->f30, (u8 *)obj, 0);
+        MarkModelCells((u16)s0, (TileRec *)obj->f30, obj, 0);
     }
     if (queue != 0) {
         InsertSlotAtFront((rec->b9 & 2) ? (void *)host->req670 : (void *)queue, slot);
