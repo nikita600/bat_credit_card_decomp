@@ -2176,6 +2176,12 @@ void UnloadUnusedSlots(FileSlot **keep)
         cur = SQ()->cur;
     } while (cur != NULL);
 }
+#ifdef PLATFORM_PC
+#define CLEAR_UNIT_PRIORITY(o) do { if (MAP_OBJ(o)->unit != NULL) MAP_OBJ(o)->unit->priority = 0; } while (0)   /* the PS1 writes through NULL harmlessly */
+#else
+#define CLEAR_UNIT_PRIORITY(o) (MAP_OBJ(o)->unit->priority = 0)
+#endif
+
 
 /* Starts loading everything around the cell `cell`: first the neighbours that are wanted (flag bits 16..19 of the
  * cell and bit 4), dropping the objects that already show the cell and the slots that already load them. Class
@@ -2211,21 +2217,21 @@ void StartLoadingAroundCell(int cell, u32 queue)
         obj = cells[list[i]] & 0xF;
         if (obj != 0xF) {
             MAP_OBJ(obj)->priority = 0;
-            MAP_OBJ(obj)->unit->priority = 0;
+            CLEAR_UNIT_PRIORITY(obj);
             list[i] = -1;
         }
         slot = FindQueuedSlotForUnit(list[i], 0x1400, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
             MAP_OBJ(obj)->priority = 0;
-            MAP_OBJ(obj)->unit->priority = 0;
+            CLEAR_UNIT_PRIORITY(obj);
             list[i] = -1;
         }
         slot = FindQueuedSlotForUnit(list[i], 0x1600, &obj);
         if (slot != NULL) {
             keys[n++] = slot;
             MAP_OBJ(obj)->priority = 0;
-            MAP_OBJ(obj)->unit->priority = 0;
+            CLEAR_UNIT_PRIORITY(obj);
             list[i] = -1;
         }
     }

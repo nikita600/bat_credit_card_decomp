@@ -116,7 +116,6 @@ int StartRCnt(u32 spec) { Plat_Unimplemented("StartRCnt"); return 0; }
 int StoreImage(Rect *rect, void *data) { Plat_Unimplemented("StoreImage"); return 0; }
 int TestEvent(u32 event) { Plat_Unimplemented("TestEvent"); return 0; }
 void TransMatrix(void *m, void *t) { Plat_Unimplemented("TransMatrix"); }
-int VSync(int mode) { Plat_Unimplemented("VSync"); return 0; }
 s32 VectorNormal(Vec3 *v0, Vec3 *v1) { Plat_Unimplemented("VectorNormal"); return 0; }
 void VectorNormalSS(const void *v0, void *v1) { Plat_Unimplemented("VectorNormalSS"); }
 void __main(void) { Plat_Unimplemented("__main"); }

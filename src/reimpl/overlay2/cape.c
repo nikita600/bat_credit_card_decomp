@@ -329,6 +329,11 @@ void DragRopeToBodyModel(CapeObj *o, Actor *player)
     s16 i;
     s16 v[3];
 
+#ifdef PLATFORM_PC
+    if (idx == NULL) {
+        return;   /* model not loaded yet: the PS1 reads low RAM through NULL */
+    }
+#endif
     for (i = 0xC; i < 0x16; i++) {
         int k = idx[i];
 
