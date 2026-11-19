@@ -103,17 +103,17 @@ void InitEnemyObject(void *arg0, u8 *o, u8 *p)
 /* Returns 1 when some other object (not `self`) of the list ObjectQueue satisfies GetSlotObjectFlag5A, else 0. */
 u32 IsOtherObjectFlagged(FileSlot *self)
 {
-    u8 *lst = (u8 *)ObjectQueue;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    u8 *node = (u8 *)lst->head;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
         if (node != (u8 *)self && (u16)GetSlotObjectFlag5A((FileSlot *)node) == 1) {
             return 1;
         }
-        lst = (u8 *)ObjectQueue;
-        if (FLD32(lst, 8) != 0) {
-            FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+        lst = (SlotList *)(u8 *)ObjectQueue;
+        if (((u32)lst->cur) != 0) {
+            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
         node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
     }
@@ -269,7 +269,7 @@ void UpdateEnemyTimers(FileSlot *f, u8 *o, u8 *tgt, u8 *pos)
     if (FLD16(o, 0xB6) != 0) {
         FLD16(o, 0xB6) = FLD16(o, 0xB6) - 1;
         if (FLD16(o, 0xB6) == 0) {
-            ClearWalkerNodes(o);
+            ClearWalkerNodes((EnemyObj *)o);
         }
     }
     if (FLD16(o, 0xB8) != 0) {
@@ -291,8 +291,8 @@ void UpdateEnemyTimers(FileSlot *f, u8 *o, u8 *tgt, u8 *pos)
     if ((s32)FLD32(o, 0x4C) < 0x5000) {
         r = GetGroundDistance((const Vec3 *)tgt, (const Vec3 *)pos, &tmp);
         FLD32(o, 0x4C) = r;
-        FLD16(o, 0x50) = GetAngleToTarget(tgt, pos);
-        FLD16(o, 0x52) = GetAngleToTarget(pos, tgt);
+        FLD16(o, 0x50) = GetAngleToTarget((EnemyObj *)tgt, pos);
+        FLD16(o, 0x52) = GetAngleToTarget((EnemyObj *)pos, tgt);
         v1 = FLD32(o, 0x58);
         d = (s32)FLD32(o, 0x4C);
         FLD32(o, 0x58) = v1 | 0x10;
@@ -349,7 +349,7 @@ u32 ReleaseEnemyBlock(Fsm *slot, u8 *r)
             u8 *blk = (u8 *)FLD32(r, 0x38);
 
             FLD32(r, 0x38) = 0;
-            ResetAndActivateActor(blk);
+            ResetAndActivateActor((MocapObj *)blk);
         }
         return 1;
     }

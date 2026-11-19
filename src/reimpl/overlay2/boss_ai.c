@@ -76,9 +76,9 @@ void MarkEnemyInRound2(void *arg0, u8 *o)
  * enemy lives and 2 when it was removed. */
 int EnemyAiHub(Fsm *f)
 {
-    u8 *s3 = f->obj;
-    u8 *s1 = s3;
-    u8 *s5 = (u8 *)FLD32(s3, 0x34);
+    EnemyObj *s3 = (EnemyObj *)f->obj;
+    EnemyObj *s1 = s3;
+    u8 *s5 = (u8 *)s3->data;
     u8 *s6 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     u32 s4 = 0;
     u32 fp = 0;
@@ -103,9 +103,9 @@ int EnemyAiHub(Fsm *f)
     if ((u16)IsEnemyModelNotReady(f, (s16 *)s3, s5) != 0) {
         goto remove;
     }
-    if (!(FLD32(s3, 0x58) & 1)) {
-        InitEnemyObject(f, s3, s3);
-        if (FLD32(s3, 0x58) & 0x800000) {
+    if (!(s3->f58 & 1)) {
+        InitEnemyObject(f, (u8 *)s3, (u8 *)s3);
+        if (s3->f58 & 0x800000) {
             s7 = 1;
         }
     }
@@ -118,7 +118,7 @@ int EnemyAiHub(Fsm *f)
             SpawnBossProjectileEffect((s32 *)s3, FLD16(s5, 0x14));
         }
     }
-    if ((u16)CleanupBossHelper(f, s3) == 1) {
+    if ((u16)CleanupBossHelper(f, (u8 *)s3) == 1) {
         u32 b = s5[0xC];
 
         if (b != 0 && b < 0x80) {
@@ -127,21 +127,21 @@ int EnemyAiHub(Fsm *f)
         FLD16(s5, 0x18) = 0;
         goto remove;
     }
-    if ((u16)ReleaseEnemyBlock(f, s1) == 1) {
+    if ((u16)ReleaseEnemyBlock(f, (u8 *)s1) == 1) {
         return 0;
     }
-    if ((u16)CreateEnemyBlock(f, s1, s5) == 0) {
+    if ((u16)CreateEnemyBlock(f, (u8 *)s1, s5) == 0) {
         return 2;
     }
-    s0 = (FLD32(s1, 0x58) & 0xB0) >> 5;
-    UpdateEnemyTimers(f, s1, s3, s6);
-    if (s1[0x56] != 0 || (u32)(f->state - 5) < 0xA) {
+    s0 = (s1->f58 & 0xB0) >> 5;
+    UpdateEnemyTimers(f, (u8 *)s1, (u8 *)s3, s6);
+    if (s1->f56 != 0 || (u32)(f->state - 5) < 0xA) {
         s4 = 1;
     }
-    flags = FLD32(s1, 0x58);
+    flags = s1->f58;
     if (flags & 0x800000) {
         if (((flags & 0xB0) >> 5) == 0 && (s0 & 0xFF) == 1) {
-            if (s1[0x57] != 0x3B && s4 != 1) {
+            if (s1->f57 != 0x3B && s4 != 1) {
                 kind = 0x3B;
                 goto set_kind;
             }
@@ -151,54 +151,54 @@ int EnemyAiHub(Fsm *f)
         kind = 0x3C;
         goto set_kind;
     }
-    flags = FLD32(s1, 0x58);
-    if ((flags & 0x800000) && ((flags & 0xB0) >> 5) == 1 && s0 == 0 && s1[0x57] != 0x3C && s4 != 1) {
+    flags = s1->f58;
+    if ((flags & 0x800000) && ((flags & 0xB0) >> 5) == 1 && s0 == 0 && s1->f57 != 0x3C && s4 != 1) {
         kind = 0x3C;
         goto set_kind;
     }
     goto after_kind;
 set_kind:
-    s1[0x57] = kind;
-    s1[0x64] = 0;
+    s1->f57 = kind;
+    s1->f64 = 0;
     f->state = 0x1C;
-    FLD32(s1, 0x58) = FLD32(s1, 0x58) | 0x300;
+    s1->f58 = s1->f58 | 0x300;
 after_kind:
     s0 = s4 & 0xFFFF;
-    TriggerEnemyAlert(f, s1, s0);
-    if ((u16)EndEnemyAttackReady(f, s1) == 0) {
+    TriggerEnemyAlert(f, (u8 *)s1, s0);
+    if ((u16)EndEnemyAttackReady(f, (u8 *)s1) == 0) {
         return 0;
     }
-    if (FLD32(s1, 0x88) != FLD32(s1, 0x8C) && s0 != 1 && !(FLD32(s1, 0x58) & 0x2008)) {
-        FLD32(s1, 0x58) = FLD32(s1, 0x58) | 8;
-        FLD16(s1, 0x66) = f->state;
-        FLD16(s1, 0x68) = s1[0x57];
+    if (s1->f88 != s1->f8C && s0 != 1 && !(s1->f58 & 0x2008)) {
+        s1->f58 = s1->f58 | 8;
+        s1->f66 = f->state;
+        s1->f68 = s1->f57;
         f->state = 0x23;
     }
     if (CurrentLevelNumber[0] == 0 || (u32)(CurrentLevelNumber[0] - 0x10) < 2) {
         CountPlayerPush((FileSlot *)s1);
     }
-    a0 = (u8 *)FLD32(s1, 0x38);
-    if (FLD16(s1, 0xB8) != 0) {
+    a0 = (u8 *)s1->f38;
+    if (s1->fB8 != 0) {
         if (FLD16(a0, 2) == 0xE5 && (s16)FLD16(a0, 0x11C4) > 0) {
             FLD16(a0, 0x11C4) = FLD16(a0, 0x11C4) + 1;
         }
     }
-    a0 = (u8 *)FLD32(s1, 0x38);
+    a0 = (u8 *)s1->f38;
     savedModel = FLD16(a0, 2);
     if ((u16)StepActorAnimation(a0) == 1) {
-        FLD32(s1, 0x58) = FLD32(s1, 0x58) | 0x100;
+        s1->f58 = s1->f58 | 0x100;
     }
-    a0 = (u8 *)FLD32(s1, 0x38);
+    a0 = (u8 *)s1->f38;
     if (((s32)FLD32(a0, 0x10D4) >> 8) < (s32)FLD16((u8 *)FLD32(a0, 0x8CC), 0)) {
         if ((FLD32(a0, 0) & 0x48) && (s16)FLD16(a0, 0x11C4) <= 0) {
             FLD16(a0, 0x11C4) = 0xA;
         }
     }
-    RunActorCommandQueue((int)f, s1, (s32 *)s3);
-    if ((FLD32(s1, 0x58) & 0x20000) && (s4 & 0xFFFF) != 1 && s1[0x57] != 0x21) {
-        s1[0x57] = 0x21;
-        FLD16(s1, 0x84) = 0xE5;
-        s1[0x64] = 0;
+    RunActorCommandQueue((int)f, (u8 *)s1, (s32 *)s3);
+    if ((s1->f58 & 0x20000) && (s4 & 0xFFFF) != 1 && s1->f57 != 0x21) {
+        s1->f57 = 0x21;
+        s1->f84 = 0xE5;
+        s1->f64 = 0;
         f->state = 0x1C;
     }
     s4 = 1;
@@ -220,18 +220,18 @@ dispatch:
         case 14:
             kind = 1;
         hit_react:
-            EnemyHitState((Fsm *)f, s3, s1, s5, kind);
+            EnemyHitState((Fsm *)f, (u8 *)s3, (u8 *)s1, s5, kind);
             goto next;
         case 0x1B:
             if (flagA == 1 || GetVehicleMode() != 0) {
                 f->state = 0x28;
             }
-            flags = FLD32(s1, 0x58);
-            k56 = s1[0x56];
+            flags = s1->f58;
+            k56 = s1->f56;
             s0 = (flags & 0xB0) >> 5;
             if (k56 == 2) {
-                s1[0x57] = 0x20;
-                s1[0x64] = 0;
+                s1->f57 = 0x20;
+                s1->f64 = 0;
                 f->state = 0x1C;
                 if ((u16)IsEnemyType21Or22(f) == 1) {
                     ShowMessageFor(0x19, 0x1E);
@@ -240,7 +240,7 @@ dispatch:
                 goto next;
             }
             if (k56 >= 3) {
-                s1[0x57] = 0x20;
+                s1->f57 = 0x20;
                 f->state = 0x1C;
                 goto next;
             }
@@ -261,21 +261,21 @@ dispatch:
                 newst = 0x28;
                 goto set_state;
             }
-            if (!(FLD16(s1, 0xAC) < 0xC9)) {
+            if (!(s1->fAC < 0xC9)) {
                 newst = 0x28;
                 goto set_state;
             }
-            flags = FLD32(s1, 0x58);
+            flags = s1->f58;
             if (!(flags & 0x10)) {
                 newst = 0x1D;
                 goto set_state;
             }
             if (s0 == 0) {
                 if (flags & 0x40000) {
-                    ClearObjectHalfwords(s1);
+                    ClearObjectHalfwords((EnemyObj *)s1);
                     flagB = 1;
-                    s1[0x57] = 0x3A;
-                    s1[0x64] = 0;
+                    s1->f57 = 0x3A;
+                    s1->f64 = 0;
                     f->state = 0x1C;
                     goto post_state;
                 }
@@ -311,45 +311,45 @@ dispatch:
     goto next;
 
 post_state:
-    FLD16(s1, 0x62) = f->state;
-    if (FLD32(s1, 0x58) & 0x10000) {
-        s1[0x57] = 0x27;
-        s1[0x64] = 0;
+    s1->f62 = f->state;
+    if (s1->f58 & 0x10000) {
+        s1->f57 = 0x27;
+        s1->f64 = 0;
         f->state = 0x1C;
         goto handler;
     }
     if (flagA == 1) {
-        s1[0x57] = 0;
-        s1[0x64] = 0;
+        s1->f57 = 0;
+        s1->f64 = 0;
         f->state = 0x1C;
         goto handler;
     }
     if (flagB == 1) {
-        s1[0x57] = 0x3A;
-        s1[0x64] = 0;
+        s1->f57 = 0x3A;
+        s1->f64 = 0;
         f->state = 0x1C;
         goto handler;
     }
     if ((fp & 0xFFFF) != 0) {
         fp = 0;
-        s1[0x57] = PickWeightedValue(f, (s16)f->state, 1);
+        s1->f57 = PickWeightedValue(f, (s16)f->state, 1);
     } else {
-        s1[0x57] = PickWeightedValue(f, (s16)f->state, 0);
+        s1->f57 = PickWeightedValue(f, (s16)f->state, 0);
     }
 handler:
-    k57 = s1[0x57];
+    k57 = s1->f57;
     if (k57 != 0xFF) {
         if (!(k57 < 0x3D)) {
             goto remove;
         }
-        r = ((u32 (*)(u8 *))FLD32(EnemyBehaviourFunctions, k57 * 4))(s1);
+        r = ((u32 (*)(u8 *))FLD32(EnemyBehaviourFunctions, k57 * 4))((u8 *)s1);
         f->state = r;
         if ((r & 0xFFFF) == 2) {
             goto destroy;
         }
         if ((r & 0xFFFF) == 0x29) {
             fp = 1;
-            f->state = FLD16(s1, 0x62);
+            f->state = s1->f62;
         }
     }
 next:
@@ -364,115 +364,115 @@ next:
         goto dispatch;
     }
 
-    flags = FLD32(s1, 0x58);
+    flags = s1->f58;
     if (flags & 0x300) {
         if (!(flags & 0x400)) {
-            if (savedModel == FLD16(s1, 0x5E)) {
-                FLD16((u8 *)FLD32(s1, 0x38), 0) = FLD16((u8 *)FLD32(s1, 0x38), 0) | 0x20;
-                FLD32((u8 *)FLD32(s1, 0x38), 0x10D4) = 0;
-                FLD16((u8 *)FLD32(s1, 0x38), 2) = FLD16(s1, 0x5E);
+            if (savedModel == (u16)s1->f5E) {
+                FLD16((u8 *)s1->f38, 0) = FLD16((u8 *)s1->f38, 0) | 0x20;
+                FLD32((u8 *)s1->f38, 0x10D4) = 0;
+                FLD16((u8 *)s1->f38, 2) = (u16)s1->f5E;
             }
-            if (FLD32(s1, 0x58) & 0x8000) {
-                StartActorAnimationAtSpeed((u8 *)FLD32(s1, 0x38), FLD16(s1, 0x5E), 0x1800);
-                FLD32(s1, 0x58) = FLD32(s1, 0x58) & 0xFFFF7FFF;
+            if (s1->f58 & 0x8000) {
+                StartActorAnimationAtSpeed((MocapObj *)(u8 *)s1->f38, (u16)s1->f5E, 0x1800);
+                s1->f58 = s1->f58 & 0xFFFF7FFF;
             } else {
-                StartActorAnimation((u8 *)FLD32(s1, 0x38), FLD16(s1, 0x5E));
+                StartActorAnimation((MocapObj *)(u8 *)s1->f38, (u16)s1->f5E);
             }
-            if (FLD32(s1, 0x58) & 0x4000) {
-                FLD16((u8 *)FLD32(s1, 0x38), 0) = FLD16((u8 *)FLD32(s1, 0x38), 0) | 0x10;
-                FLD32(s1, 0x58) = FLD32(s1, 0x58) & ~0x4000;
+            if (s1->f58 & 0x4000) {
+                FLD16((u8 *)s1->f38, 0) = FLD16((u8 *)s1->f38, 0) | 0x10;
+                s1->f58 = s1->f58 & ~0x4000;
             }
-            FLD32(s1, 0x58) = FLD32(s1, 0x58) & ~0x100 & ~0x200;
+            s1->f58 = s1->f58 & ~0x100 & ~0x200;
         }
         if (D_800D2110 == 1) {
-            u8 *blk = (u8 *)FLD32(s1, 0x38);
+            u8 *blk = (u8 *)s1->f38;
 
             FLD16(blk, 0x11B8) = FLD16(blk, 0x11B8) | 0xFC0;
             D_800D2110 = 0;
         } else {
-            u8 *blk = (u8 *)FLD32(s1, 0x38);
+            u8 *blk = (u8 *)s1->f38;
 
             FLD16(blk, 0x11B8) = FLD16(blk, 0x11B8) & 0xF03F;
-            FLD32(s1, 0x58) = FLD32(s1, 0x58) & 0xFFDFFFFF & 0xFFF7FFFF;
+            s1->f58 = s1->f58 & 0xFFDFFFFF & 0xFFF7FFFF;
         }
     }
     {
         u32 clr = 1;
 
-        if (s1[0x56] == 0 && !(FLD32(s1, 0x58) & 0x2000)) {
-            GetScrollDelta((void *)FLD32(s1, 0x38), (void *)(s3 + 0x18));
-            if (!(FLD32(s1, 0x58) & 0x800)) {
+        if (s1->f56 == 0 && !(s1->f58 & 0x2000)) {
+            GetScrollDelta(s1->f38, (void *)((u8 *)s3 + 0x18));
+            if (!(s1->f58 & 0x800)) {
                 clr = 0;
             }
         }
         if (clr) {
-            FLD16(s3, 0x18) = 0;
-            FLD16(s3, 0x1C) = 0;
+            s3->f18 = 0;
+            s3->f1C = 0;
         }
     }
     {
-        u32 old30 = FLD32(s3, 0x30);
+        u32 old30 = s3->f30;
 
-        MoveEnemyActor(f, (Actor *)s3, s1, (MoveOut *)(s1 + 0x90));
-        FireTriggerPair((u32)f, 0xC, 0xC, (u8 *)old30, (u8 *)FLD32(s3, 0x30), (u8 *)FLD32(s3, 0x2C));
+        MoveEnemyActor(f, (Actor *)s3, s1, (MoveOut *)((u8 *)s1 + 0x90));
+        FireTriggerPair((u32)f, 0xC, 0xC, (u8 *)old30, (u8 *)s3->f30, (u8 *)s3->f2C);
     }
     LookupActorCell(f, (Actor *)s3, D_8008F788);
     RegisterActorInCell2((Actor *)s3, 0xA);
-    v = (s16)FLD16(s3, 0x20);
+    v = (s16)s3->f20;
     if (v != 0) {
         if (v >= 0) {
-            FLD16(s3, 0x20) = v - 7;
+            s3->f20 = v - 7;
             if ((s16)(v - 7) < 0) {
-                FLD16(s3, 0x20) = 0;
+                s3->f20 = 0;
             }
         } else {
-            FLD16(s3, 0x20) = v + 7;
+            s3->f20 = v + 7;
             if ((s16)(v + 7) > 0) {
-                FLD16(s3, 0x20) = 0;
+                s3->f20 = 0;
             }
         }
     }
-    v = (s16)FLD16(s3, 0x24);
+    v = (s16)s3->f24;
     if (v != 0) {
         if (v >= 0) {
-            FLD16(s3, 0x24) = v - 7;
+            s3->f24 = v - 7;
             if ((s16)(v - 7) < 0) {
-                FLD16(s3, 0x24) = 0;
+                s3->f24 = 0;
             }
         } else {
-            FLD16(s3, 0x24) = v + 7;
+            s3->f24 = v + 7;
             if ((s16)(v + 7) > 0) {
-                FLD16(s3, 0x24) = 0;
+                s3->f24 = 0;
             }
         }
     }
-    v = (s16)FLD16(s3, 0x22);
+    v = (s16)s3->f22;
     if (v != 0) {
         if (v >= 0) {
-            FLD16(s3, 0x22) = v - 7;
+            s3->f22 = v - 7;
             if ((s16)(v - 7) < 0) {
-                FLD16(s3, 0x22) = 0;
+                s3->f22 = 0;
             }
         } else {
-            FLD16(s3, 0x22) = v + 7;
+            s3->f22 = v + 7;
             if ((s16)(v + 7) > 0) {
-                FLD16(s3, 0x22) = 0;
+                s3->f22 = 0;
             }
         }
     }
-    mask = (FLD32(s1, 0x58) & 0x2000) ? 0xCCC : 0;
+    mask = (s1->f58 & 0x2000) ? 0xCCC : 0;
     if (FLD16(s5, 0x16) & 8) {
         mask |= 0x8000;
     }
-    if ((s16)FLD16(s1, 0xAE) != 0 || FLD32(s1, 0xB0) != 0) {
-        SpawnMovingShapeEffect((struct MocapObj *)FLD32(s1, 0x38), (s32 *)s3, FLD16(s5, 0x14), mask, FLD16(s1, 0x86), (u32)s1);
+    if ((s16)s1->fAE != 0 || *(u32 *)&s1->fB0 != 0) {
+        SpawnMovingShapeEffect((struct MocapObj *)s1->f38, (s32 *)s3, FLD16(s5, 0x14), mask, s1->f86, (u32)s1);
     } else {
-        SpawnMovingShapeEffect((struct MocapObj *)FLD32(s1, 0x38), (s32 *)s3, FLD16(s5, 0x14), mask, FLD16(s1, 0x86), 0);
+        SpawnMovingShapeEffect((struct MocapObj *)s1->f38, (s32 *)s3, FLD16(s5, 0x14), mask, s1->f86, 0);
     }
     ConsumeScriptFlag();
-    TestEnemyAttackOnPlayer((FileSlot *)s1, f, s3);
-    if (s1[0x57] == 0x39) {
-        TestPlayerAttackOnEnemies((FileSlot *)s1, f, s3);
+    TestEnemyAttackOnPlayer((FileSlot *)s1, f, (u8 *)s3);
+    if (s1->f57 == 0x39) {
+        TestPlayerAttackOnEnemies((FileSlot *)s1, f, (u8 *)s3);
     }
     return 0;
 
@@ -509,26 +509,26 @@ u32 GetScaledEnemyHealth(FileSlot *slot)
  * 0x7A120, or NULL. (The original loops forever on an entry of another class; here such an entry is skipped.) */
 u8 *FindNearestEnemy(void)
 {
-    u8 *lst = (u8 *)ObjectQueue;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    FileSlot *node = (FileSlot *)lst->head;
     u8 *res = NULL;
     u32 best = 0x7A120;
     u32 d;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
-        if ((FLD16(node, 0x36) & 0xFF00) == 0x500) {
-            d = FLD32((u8 *)FLD32(node, 0x38), 0x4C);
+        if ((node->flags & 0xFF00) == 0x500) {
+            d = FLD32(node->obj, 0x4C);
             if (d < best) {
                 best = d;
-                res = node;
+                res = (u8 *)node;
             }
         }
-        lst = (u8 *)ObjectQueue;
-        if (FLD32(lst, 8) != 0) {
-            FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+        lst = (SlotList *)(u8 *)ObjectQueue;
+        if (((u32)lst->cur) != 0) {
+            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
-        node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
     }
     return res;
 }
@@ -539,8 +539,8 @@ u8 *FindNearestEnemy(void)
  * enemy and calls ResetNearClipIfMatches(s). */
 void RemoveEnemySlot(Fsm *s)
 {
-    u8 *o = s->obj;
-    u8 *rec = (u8 *)FLD32(o, 0x34);
+    EnemyObj *o = (EnemyObj *)s->obj;
+    u8 *rec = (u8 *)o->data;
     u32 t = FLD16(rec, 0x14);
     u8 *pl;
 
@@ -549,7 +549,7 @@ void RemoveEnemySlot(Fsm *s)
     } else if (t == 0x2A || t == 0x30) {
         SetEncounterSlot(NULL);
     }
-    ResetAndActivateActor((void *)FLD32(o, 0x38));
+    ResetAndActivateActor(o->f38);
     pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     FLD32(rec, 0) = 0;
     if ((FileSlot *)FLD32(pl, 0x60) == s) {

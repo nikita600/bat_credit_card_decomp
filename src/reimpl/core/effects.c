@@ -227,7 +227,7 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
     s32 pos[3];
     u8 m[0x20];
     u32 ax, az;
-    s32 dx = ((s32 *)who)[0] - RenderCameraPosition[0] + *(s16 *)((u8 *)rec + 0x18);
+    s32 dx = ((s32 *)who)[0] - RenderCameraPosition[0] + (s16)rec->sub[0];
     s32 dz;
     s32 dy;
 
@@ -236,13 +236,13 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
     if (!(ax < 0x4000)) {
         return;
     }
-    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0] + *(s16 *)((u8 *)rec + 0x1C);
+    dz = ((s32 *)who)[2] - RenderCameraPositionZ[0] + (s16)rec->sub[2];
     az = dz < 0 ? -dz : dz;
     pos[2] = dz;
     if (!(az < 0x4000)) {
         return;
     }
-    dy = ((s32 *)who)[1] - RenderCameraPositionY[0] + *(s16 *)((u8 *)rec + 0x1A);
+    dy = ((s32 *)who)[1] - RenderCameraPositionY[0] + (s16)rec->sub[1];
     pos[1] = dy;
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)pos, view);
@@ -394,9 +394,9 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     p[0] = ((s32 *)who)[0];
     p[1] = ((s32 *)who)[1];
     p[2] = ((s32 *)who)[2];
-    p[0] += *(s16 *)((u8 *)rec + 0x18);
-    p[1] += *(s16 *)((u8 *)rec + 0x1A);
-    p[2] += *(s16 *)((u8 *)rec + 0x1C);
+    p[0] += (s16)rec->sub[0];
+    p[1] += (s16)rec->sub[1];
+    p[2] += (s16)rec->sub[2];
     dx = p[0] - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
@@ -472,9 +472,9 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         SetTransMatrix(m);
         d = (s16)GetAngleDifference(GetObjectFacingAngle(shape), D_8006A0AA);
         if ((d < 0 ? -d : d) < 0x400) {
-            *(s16 *)((u8 *)req + 0x3C) = -0xE8;
+            req->s3C = -0xE8;
         } else {
-            *(s16 *)((u8 *)req + 0x3C) = 0;
+            req->s3C = 0;
         }
         xy = (u16 *)(shape + 0x508);
         z = (u16 *)(shape + 0x5E8);

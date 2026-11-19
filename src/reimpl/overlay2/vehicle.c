@@ -47,7 +47,7 @@ int PlatformState(FileSlot *slot)
 {
     u8 *o = (u8 *)slot->request;
     u8 *def = (u8 *)FLD32(o, 0x34);
-    u8 *pl = (u8 *)CurrentScene[0]->field38;
+    Actor *pl = (Actor *)CurrentScene[0]->field38;
     u16 st;
     int anim = 0x100;
     int carry = 0;
@@ -88,7 +88,7 @@ idle:
     goto finish;
 run:
     if (def[0xF] & 0x40) {
-        s32 d = FLD32(pl, 4) - FLD32(o, 4);
+        s32 d = (u32)pl->y - FLD32(o, 4);
 
         if (d < 0) {
             d = -d;
@@ -105,7 +105,7 @@ run:
 
         FLD32(o, 4) = y + (s16)FLD16(o, 0x1A);
         if (carry) {
-            FLD32(pl, 4) = FLD32(o, 4);
+            pl->y = FLD32(o, 4);
         }
         y = (s32)FLD32(o, 4);
         s1 = y == tgt ? 0 : (y - tgt > 0 ? 1 : -1);
@@ -118,7 +118,7 @@ run:
             FLD16(o, 0x1A) = 0;
             FLD32(o, 4) = FLD32(o, 0x40);
             if (carry) {
-                FLD32(pl, 4) = FLD32(o, 4);
+                pl->y = FLD32(o, 4);
             }
         }
     }
@@ -534,13 +534,13 @@ int MoveValueDownTowards(int a, int b, int step)
  * and its difference to the actor's yaw PlayerAngleDifference, and the direction codes of these angles (PlayerAngleDirection / 1 / 2). */
 void UpdatePlayerRelativeInfo(Actor *a)
 {
-    u8 *p = (u8 *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)CurrentScene[0]->field38;
 
     PlayerDistance = ApproxDistanceXZ(a, p);
     PlayerAngle = GetDirectionAngleXZ(a, p);
     PlayerAngleDifference = GetAngleDifference(PlayerAngle, (s16)a->f12);
     PlayerAngleDirection = AngleToDirectionNumber(PlayerAngle);
-    ObjectYawDirection = AngleToDirectionNumber((s16)FLD16(p, 0x12));
+    ObjectYawDirection = AngleToDirectionNumber(p->f12);
     ActorYawDirection = AngleToDirectionNumber((s16)a->f12);
 }
 
@@ -588,7 +588,7 @@ void ClearSavedStartPosition(void)
 void PlacePlayerForLevel(u32 level)
 {
     u8 *scene = (u8 *)CurrentScene[0];
-    u8 *P = (u8 *)FLD32(scene, 0x38);
+    Actor *P = (Actor *)FLD32(scene, 0x38);
     u16 lv = level;
     int have = 0, snap = 0;
     u16 yaw;
@@ -597,7 +597,7 @@ void PlacePlayerForLevel(u32 level)
     if (lv == 0xFF || lv == 0x12) {
         return;
     }
-    yaw = FLD16(P, 0x12);
+    yaw = (u16)P->f12;
     if (lv == 0 || (u16)(lv - 0x10) < 2) {
         Fsm *o;
         u8 *q;
@@ -612,37 +612,37 @@ void PlacePlayerForLevel(u32 level)
             if ((u16)have == 1) {
                 snap = 1;
             } else {
-                FLD16(P, 0x12) = 0;
+                P->f12 = 0;
             }
             have = 0;
         }
-        save[0] = FLD32(P, 0);
-        save[1] = FLD32(P, 4);
-        save[2] = FLD32(P, 8);
+        save[0] = (u32)P->x;
+        save[1] = (u32)P->y;
+        save[2] = (u32)P->z;
         if ((u16)have != 0) {
-            FLD32(P, 0) = SavedStartPositionX;
-            FLD32(P, 4) = SavedStartPositionY;
-            FLD16(P, 0x12) = SavedStartYaw;
-            FLD32(P, 8) = SavedStartPositionZ;
+            P->x = SavedStartPositionX;
+            P->y = SavedStartPositionY;
+            P->f12 = SavedStartYaw;
+            P->z = SavedStartPositionZ;
         } else if ((u16)snap == 1) {
-            s32 x = (s32)FLD32(P, 0), z = (s32)FLD32(P, 8);
+            s32 x = P->x, z = P->z;
 
             have = 1;
-            FLD32(P, 0) = (x / 0x8000) * 0x8000 + 0x4000;
-            FLD32(P, 8) = (z / 0x8000) * 0x8000 + 0x4000;
+            P->x = (x / 0x8000) * 0x8000 + 0x4000;
+            P->z = (z / 0x8000) * 0x8000 + 0x4000;
         }
-        if ((s32)FLD32(P, 0) / 0x8000 == 0x40 && (s32)FLD32(P, 8) / 0x8000 == 0x42) {
-            FLD32(P, 0) = 0x204223;
-            FLD32(P, 4) = 0x400;
-            FLD32(P, 8) = 0x219CE4;
-            FLD16(P, 0x12) = 0x304;
+        if (P->x / 0x8000 == 0x40 && P->z / 0x8000 == 0x42) {
+            P->x = 0x204223;
+            P->y = 0x400;
+            P->z = 0x219CE4;
+            P->f12 = 0x304;
         }
         o = CreateNewVehicle(GetStartVariant() & 0xFF, (void *)P, 0, 0, 0, 0x400);
         if ((u16)have != 0) {
-            FLD32(P, 0) = save[0];
-            FLD32(P, 4) = save[1];
-            FLD16(P, 0x12) = yaw;
-            FLD32(P, 8) = save[2];
+            P->x = save[0];
+            P->y = save[1];
+            P->f12 = yaw;
+            P->z = save[2];
         }
         if (o != 0) {
             u8 *obj = (u8 *)((void*)o->obj);
@@ -660,7 +660,7 @@ void PlacePlayerForLevel(u32 level)
                 FLD16(obj, 0x118) = FLD16(obj, 0x12);
             }
             InsertSlotAtFront(VisibleObjectList, o);
-            if (FLD32(P, 0x4C) == 0) {
+            if (P->f4C == 0) {
                 TryGrabObject(P, P, scene, 0);
             }
         }
@@ -680,11 +680,11 @@ void PlacePlayerForLevel(u32 level)
  * it is the player's current object (P + 0x4C), lets ReleaseCarriedObject reset the player. Returns 2. */
 int PlayerObjectSlotState(Fsm *slot)
 {
-    u8 *P = (u8 *)CurrentScene[0]->field38;
+    Actor *P = (Actor *)CurrentScene[0]->field38;
 
     StopAllSourceSounds(((void*)slot->obj));
     DecrementObjectHitTimer(((void*)slot->obj));
-    if (FLD32(P, 0x4C) == (u32)slot) {
+    if (P->f4C == (u32)slot) {
         ReleaseCarriedObject(P, P, CurrentScene[0], 0);
     }
     return 2;
@@ -1500,7 +1500,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     }
     if (rec.who != 0) {
         rec.kind = 0xA;
-        NotifyPlayerOfSlotTarget(&rec, 1);
+        NotifyPlayerOfSlotTarget((Fsm *)&rec, 1);
     }
 }
 
@@ -1724,7 +1724,7 @@ int VehicleIdleState(Vehicle *v)
     v->fE8 = 0x133000;
     PickRandomVehicleTarget(*(Vehicle **)((u8 *)CurrentScene[0] + 0x38), v);
     if ((v->f3E + 1) * 600 < v->f120) {
-        if ((u16)SpawnDeferredPickup(v->f2C, v) == 1) {
+        if ((u16)SpawnDeferredPickup(v->f2C, (s32 *)v) == 1) {
             v->f3E = v->f3E + 1;
         }
     }
@@ -1851,8 +1851,8 @@ void ChooseVehicleLane(Vehicle *v, Actor *a)
     }
     v->b10A = lane;
     v->b104 = 5;
-    *(s32 *)((u8 *)v + 0x10C) = -1;
-    *(s32 *)((u8 *)v + 0x110) = -1;
+    v->w10C = -1;
+    v->w110 = -1;
     v->f114lo = a->cell;
 }
 
@@ -3844,7 +3844,7 @@ int VehicleSlotState(FileSlot *slot)
         UpdateVehicleState(slot);
         tile = act->tile;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) != 2) {
-            FireTriggerPair(slot, 4, 0, tile, act->tile, act->map);
+            FireTriggerPair(slot, 4, 0, tile, act->tile, (u8 *)act->map);
         } else {
             D_800D29B0 = D_800D29B0 | 4;
             return (s16)PlayerObjectSlotState(slot);
@@ -3862,7 +3862,7 @@ int VehicleSlotState(FileSlot *slot)
             return (s16)VehicleObjectVisibleState(slot, v);
         }
         if (v->f116 & 0x400) {
-            FireTriggerPair(slot, 4, 0, tile, act->tile, act->map);
+            FireTriggerPair(slot, 4, 0, tile, act->tile, (u8 *)act->map);
         }
         break;
     case 0x28:

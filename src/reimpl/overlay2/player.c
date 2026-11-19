@@ -1459,7 +1459,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     InsertSlotAtFront((void *)GameSlotQueue[0], slot);
     PlayerSlots[s3] = slot;
     a = (Actor *)slot->request;
-    FLD16(a, 0x40) = idx;
+    a->f40 = idx;
     anim = ReleaseFirstActiveActor();
     a->f68 = (u16 *)anim;
     if (anim == 0) {
@@ -1468,7 +1468,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     *a->f68 |= 4;
     InitActor(a);
     DetachModelEntries();
-    FLD32(a, 0x50) = CreateHelperObject(a);
+    a->f50 = CreateHelperObject(a);
     if (CountPlayerSlots() == 1) {
         CurrentScene[0] = (MainScene *)slot;
     }
@@ -1595,7 +1595,7 @@ void UpdatePlayerHeightInfo(Actor *player, int unused, Actor *a)
 void CountDownActorTimer(Actor *a)
 {
     if (a->f58 & 0x10000) {
-        if (--FLD8(a, 0x8A) == 0) {
+        if (--a->f8A == 0) {
             a->f58 = a->f58 & ~0x10000 & ~0x80;
             *a->f68 &= ~8;
         }
@@ -1696,12 +1696,12 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     if (a->f58 & 2) {
         int go = 1;
 
-        if (FLD16(a, 0x48) != 0) {
-            FLD16(a, 0x48)--;
-            go = FLD16(a, 0x48) == 0;
+        if (a->f48 != 0) {
+            a->f48--;
+            go = a->f48 == 0;
         }
         if (go && !(a->def->f30 & 1)) {
-            FLD16(a, 0x48) = 10;
+            a->f48 = 10;
             PUSHW(f, f->state);
             PUSHW(f, 1);
             HitReactionHandler(f, a, 0xC);
@@ -1762,43 +1762,43 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
     }
     m = GetModelEntry(0);
     GameFlags &= ~0x180;
-    FLD16(m, 2) &= ~1;
+    m->link &= ~1;
     if ((EffectModeBits[0] & 3) == 1 && DEF8(def, 0x4C) != 0) {
         GameFlags |= 0x80;
     }
     if ((EffectModeBits[0] & 3) != 0 && DEF8(def, 0x4D) != 0) {
         GameFlags |= 0x100;
-        FLD16(m, 2) |= 1;
+        m->link |= 1;
     }
     m = GetModelEntry(6);
     if (def->f30 & 1) {
-        FLD16(m, 2) = (FLD16(m, 2) | 1) & ~2;
+        m->link = (m->link | 1) & ~2;
     } else {
-        FLD16(m, 2) = (FLD16(m, 2) & ~1) | 2;
+        m->link = (m->link & ~1) | 2;
     }
     if (def->b27 == 0xE) {
-        FLD16(m, 2) |= 8;
+        m->link |= 8;
     } else {
-        FLD16(m, 2) &= ~8;
+        m->link &= ~8;
     }
     if (def->f30 & 0xC0) {
-        FLD16(m, 2) = (FLD16(m, 2) | 0xC0) & ~0x20;
+        m->link = (m->link | 0xC0) & ~0x20;
     } else {
-        u32 fl = FLD16(m, 2) & ~0x80;
+        u32 fl = m->link & ~0x80;
         u32 t = a->f58 & 0x2020;
 
         if (t == 0x20 || t == 0x2000) {
-            FLD16(m, 2) = (fl | 0x40) & ~0x20;
+            m->link = (fl | 0x40) & ~0x20;
         } else {
-            FLD16(m, 2) = (fl | 0x20) & ~0x40;
+            m->link = (fl | 0x20) & ~0x40;
         }
     }
     switch (def->b27) {
     case 9: case 11: case 12: case 13: case 15: case 18:
-        FLD16(m, 2) |= 4;
+        m->link |= 4;
         break;
     default:
-        FLD16(m, 2) &= ~4;
+        m->link &= ~4;
         break;
     }
     CountDownActorTimer(a);
@@ -1942,7 +1942,7 @@ void SetupPlayer(void *scene, int mode)
     UpdateObjectDifficultyFlag();
     BuildCapeMesh(obj);
     SetHudLeftPicture(0);
-    FLD32(a, 0x6C) = 0;
+    a->f6C = 0;
     FreeMemory(buf);
 }
 
@@ -2171,7 +2171,7 @@ void ControlPlayerWithStick(Actor *a, s16 *a1, int a2)
     u8 sz = D_80082B51;
     Actor *cam = GetCameraBlock();
 
-    if (FLD16(cam, 0x86) == 0x4B) {
+    if (cam->f86 == 0x4B) {
         if (sx > 0xB0) {
             s16 t = (100 * (sx - 0xB0)) / 80;
 
@@ -2400,7 +2400,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
                 Vec3 v;
                 Actor *cam = GetCameraBlock();
 
-                if (FLD16(cam, 0x86) == 0x4B) {
+                if (cam->f86 == 0x4B) {
                     v.x = cam->x;
                     v.y = cam->y;
                     v.z = cam->z;
@@ -2511,7 +2511,7 @@ void StartPlayerAnim1F(Actor *a)
             StartActorAnimationAtSpeed(anim, 0x1F, 0x1800);
             FLD16(a->f68, 0x11B8) |= 0x2C0;
             FLD16(a->f68, 0x11B8) |= 0xD00;
-            FLD8(a, 0x89) = 0x14;
+            a->b89 = 0x14;
         }
     }
 }
@@ -2527,7 +2527,7 @@ void StartPlayerAnim20(Actor *a)
             StartActorAnimationAtSpeed(anim, 0x20, 0x1800);
             FLD16(a->f68, 0x11B8) |= 0xD00;
             FLD16(a->f68, 0x11B8) |= 0x2C0;
-            FLD8(a, 0x89) = 0x15;
+            a->b89 = 0x15;
         }
     }
 }
@@ -2750,7 +2750,7 @@ void TestGrabLedge(Actor *a, Actor *b)
     if (a->f4C != 0) {
         return;
     }
-    FLD16(a, 0x4A) = 0x400;
+    a->f4A = 0x400;
     a->f58 |= 0x100000;
     *a->f68 &= 0xF7F7;
     StartActorAnimationAtSpeed((u8 *)a->f68, 0x4D, 0x4000);
@@ -3039,9 +3039,9 @@ void TurnRampRight(Actor *a)
 /* Sets the value h54 to 100, or -100 when the carried object has the model flag 0x800. */
 void SetPlayerH54Positive(Actor *a)
 {
-    FLD16(a, 0x54) = 0x64;
+    a->f54 = 0x64;
     if (a->f4C != 0 && (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800)) {
-        FLD16(a, 0x54) = -0x64;
+        a->f54 = -0x64;
     }
 }
 
@@ -3049,9 +3049,9 @@ void SetPlayerH54Positive(Actor *a)
 /* Mirror of SetPlayerH54Positive: -100, or 100 with the model flag 0x800. */
 void SetPlayerH54Negative(Actor *a)
 {
-    FLD16(a, 0x54) = -0x64;
+    a->f54 = -0x64;
     if (a->f4C != 0 && (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800)) {
-        FLD16(a, 0x54) = 0x64;
+        a->f54 = 0x64;
     }
 }
 
@@ -3077,16 +3077,16 @@ void SetPlayerH54H56FromStick(Actor *a)
     if (s != 0) {
         int h = (-(100 * s)) / 100;
 
-        FLD16(a, 0x54) = h;
+        a->f54 = h;
         if (*(u16 *)(*(u8 **)((u8 *)a->f4C + 0x38) + 0x116) & 0x800) {
-            FLD16(a, 0x54) = -h;
+            a->f54 = -h;
         }
     }
     r = (s16)GetStickAxis(a);
     if (r != 0) {
         int sq = r >= 0 ? r * r : r * -r;
 
-        FLD16(a, 0x56) = sq / 100;
+        a->f56 = sq / 100;
     }
 }
 
@@ -3094,21 +3094,21 @@ void SetPlayerH54H56FromStick(Actor *a)
 /* Sets h56 of the actor to 100. */
 void SetPlayerH56Plus100(Actor *a)
 {
-    FLD16(a, 0x56) = 0x64;
+    a->f56 = 0x64;
 }
 
 // 0x800963C0
 /* Sets h56 of the actor to -100. */
 void SetPlayerH56Minus100(Actor *a)
 {
-    FLD16(a, 0x56) = -0x64;
+    a->f56 = -0x64;
 }
 
 // 0x800963CC
 /* Sets h56 of the actor to -101. */
 void SetPlayerH56Minus101(Actor *a)
 {
-    FLD16(a, 0x56) = -0x65;
+    a->f56 = -0x65;
 }
 
 // 0x800963D8
@@ -3485,7 +3485,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
     }
     DECAY16(a->f18, SpeedDecay);
     DECAY16(a->f1C, SpeedDecay);
-    FLD16(a, 0x44) = floor;
+    a->f44 = floor;
     if (a->f58 & 0x100000) {
         s16 v;
 
@@ -3671,7 +3671,7 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
             }
         }
     }
-    if (FLD32(a, 0x6C) != 0) {
+    if (a->f6C != 0) {
         void *list = (u8 *)a + 0x6C;
         void *tex = GetTextureOffset(6);
 
@@ -3750,7 +3750,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     ExchangeSoundOption(0x400);
     a->f58 |= 4;
     slot->w08 = (u32)PlayerInVehicle;
-    FLD16(a, 0x54) = 0;
+    a->f54 = 0;
     obj = (u8 *)e->request;
     PickupDelay = 5;
     if ((u8)GetObjectVisibility(obj) == 1) {
@@ -3759,8 +3759,8 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     } else {
         e->state = 0x1B;
         StartObjectKindSound(obj);
-        FLD16(a, 0x54) = 0;
-        FLD16(a, 0x56) = 0;
+        a->f54 = 0;
+        a->f56 = 0;
     }
     InitPadPorts(D_8008FDB4);
     return res;
@@ -3980,7 +3980,7 @@ u32 ReactToPadCommand(Actor *a, int mode)
     if ((s16)c >= 0x13) {
         return 0;
     }
-    if (FLD16(a, 0x90) != 0 && (u16)CheckEncounterHeight() == 0) {
+    if ((u16)a->f90 != 0 && (u16)CheckEncounterHeight() == 0) {
         return 0;
     }
     AddComboInput((s16)c);
@@ -4079,10 +4079,10 @@ int PlayerSlotState(FileSlot *slot)
         struct ModelEntry *m;
 
         if (a->f58 & 0x10000) {
-            s0 = FLD8(a, 0x8A) << 8;
+            s0 = a->f8A << 8;
         }
         m = GetModelEntry(6);
-        SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s0, FLD16(m, 2), 0);
+        SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s0, m->link, 0);
         UpdateCapeSimulation(obj5);
         StartShapeEffect(obj5, (u16)s0);
         UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
@@ -4249,8 +4249,8 @@ int PlayerMainState(FileSlot *slot)
         if ((s16)a->f92 > 0) {
             a->f92--;
         }
-        if (FLD16(a, 0x90) != 0) {
-            FLD16(a, 0x90) = FLD16(a, 0x90) - 1;
+        if ((u16)a->f90 != 0) {
+            a->f90 = (u16)a->f90 - 1;
             if ((s8)FLD8(a, 0x8B) == 0) {
                 u8 *o = FindSpecialModelObject();
 
@@ -4392,14 +4392,14 @@ tail_start:
     }
     s4 = 0;
     if (a->f58 & 0x10000) {
-        s4 = FLD8(a, 0x8A) << 8;
+        s4 = a->f8A << 8;
     }
     m = GetModelEntry(6);
     hidden = 0;
     if ((a->f58 & 0x41) || (GameFlags & 2)) {
         hidden = 1;
     }
-    SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s4, hidden ? 0 : FLD16(m, 2), 0);
+    SpawnMovingShapeEffect((struct MocapObj *)a->f68, (s32 *)a, 6, (u16)s4, hidden ? 0 : m->link, 0);
     SetOverlay5Byte(ConsumeScriptFlag());
     UpdateCapeSimulation(obj5);
     if (!(u16)hidden) {
@@ -4425,8 +4425,8 @@ int PlayerInVehicle(FileSlot *slot)
     u8 *tile0 = a->tile;
     int idx;
 
-    FLD16(a, 0x54) = 0;
-    FLD16(a, 0x56) = 0;
+    a->f54 = 0;
+    a->f56 = 0;
     idx = slot->state - 5;
     if ((u32)idx < 0x19) {
         switch (idx) {
@@ -4564,7 +4564,7 @@ u32 ScriptPushPlayer(const u8 *cmd)
     if (cmd[1] == 1) {
         p->f58 = (p->f58 | 2) & 0xFF6FFDFF;
         MarkedBitSet[0] |= 4;
-        FLD16(p, 0x48) = 100;
+        p->f48 = 100;
         ClearActorFlag20(p, (int)p, (int)sc);
     } else {
         p->f58 = (p->f58 & ~2) | 0x800000;
@@ -4738,7 +4738,7 @@ u32 ScriptCheckTileByte(const u8 *cmd)
  * above zero) or raised by half. Returns it as a halfword. */
 u16 GetHitStrength(Actor *a)
 {
-    u32 h = FLD16(a, 0x4A);
+    u32 h = a->f4A;
     ActorDef *def = a->def;
     int v1;
 
@@ -4772,14 +4772,14 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
     u32 idx;
 
     if (c == 0 || def->b26 == 0) {
-        FLD16(obj, 0x70) = 0;
-        FLD16(obj, 0x72) = 0;
-        FLD16(obj, 0x74) = 0;
+        obj->f70 = 0;
+        obj->f72 = 0;
+        obj->f74 = 0;
         return;
     }
-    FLD32(obj, 0x78) = p->x;
-    FLD32(obj, 0x7C) = p->y;
-    FLD32(obj, 0x80) = p->z;
+    obj->f78 = p->x;
+    obj->f7C = p->y;
+    obj->f80 = p->z;
     if ((c->flags & 0xFF00) == 0x900) {
         ScaleKnockBack(obj);
         return;
@@ -4788,9 +4788,9 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
     if (idx < 9) {
         switch (idx) {
         case 5: case 6:
-            FLD16(obj, 0x70) = 0;
-            FLD16(obj, 0x72) = 0;
-            FLD16(obj, 0x74) = 0;
+            obj->f70 = 0;
+            obj->f72 = 0;
+            obj->f74 = 0;
             return;
         case 8: case 0: case 1: case 2: case 3: case 4: {
             Vec3 v;
@@ -4816,9 +4816,9 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
                 }
             }
             k = (k * 0x200) / 20;
-            FLD16(obj, 0x70) = (-v.x * k) / 4096;
-            FLD16(obj, 0x72) = 0;
-            FLD16(obj, 0x74) = (-v.z * k) / 4096;
+            obj->f70 = (-v.x * k) / 4096;
+            obj->f72 = 0;
+            obj->f74 = (-v.z * k) / 4096;
             return;
         }
         default:
@@ -4830,16 +4830,16 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
         s16 rot[3];
         s16 out[3];
 
-        in[0] = FLD16(p, 0x18);
+        in[0] = (u16)p->f18;
         in[1] = 0;
-        in[2] = FLD16(p, 0x1C);
+        in[2] = (u16)p->f1C;
         rot[0] = 0;
         rot[1] = 0;
         rot[2] = 0;
         RotateVectorByAngles(rot, in, out);
-        FLD16(obj, 0x70) = out[0];
-        FLD16(obj, 0x72) = out[1];
-        FLD16(obj, 0x74) = out[2];
+        obj->f70 = out[0];
+        obj->f72 = out[1];
+        obj->f74 = out[2];
     }
 }
 
@@ -4936,7 +4936,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
     } else {
         def->b26 = 0;
     }
-    FLD16(a, 0x46) = 0;
+    a->f46 = 0;
     if (hit) {
         SetCameraField82();
         if (!(a->f58 & 0x80000)) {
@@ -4944,9 +4944,9 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
         }
     }
     if ((u16)kind != 0xC) {
-        FLD16(a, 0x20) = FLD16(a, 0x70);
-        FLD16(a, 0x22) = FLD16(a, 0x72);
-        FLD16(a, 0x24) = FLD16(a, 0x74);
+        a->f20 = a->f70;
+        a->f22 = a->f72;
+        a->f24 = a->f74;
     }
     if ((u16)dmg < 0xA) {
         hit = 0;
@@ -5251,7 +5251,7 @@ void StartComboCommand(int cmd)
     }
     if ((u16)started != 0) {
         p->b88 = rec[1];
-        FLD16(p, 0x4A) = *(const u16 *)(rec + 4);
+        p->f4A = *(const u16 *)(rec + 4);
         if (!((u16)step < 4)) {
             p->f58 |= 0x400000;
         }

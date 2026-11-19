@@ -220,10 +220,10 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
     void *arrB = (u8 *)verts + (hdr->count & 0xFFF) * 4;
     void *arr6 = NULL;
 
-    if (*(u16 *)((u8 *)hdr + 0x12) != 0) {
+    if (hdr->f12 != 0) {
         arr6 = (u8 *)verts + (hdr->count & 0xFFF) * 6;
     }
-    SetupModel((u16)num, *(u16 *)((u8 *)hdr + 0x12), data, verts, arrB, arr6,
+    SetupModel((u16)num, hdr->f12, data, verts, arrB, arr6,
                 GetTextureOffset(GetTexturePageIndex(hdr->texture)), hdr);
     return ModelEntryTable[0][ModelList[0].slots[(s16)num]];     /* signed index, unlike MODEL() */
 }

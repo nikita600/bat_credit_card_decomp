@@ -167,9 +167,9 @@ u32 ParticleShrinkFade(u8 *p)
  * The list is drawn with ParticleShrinkFade and DrawParticleChain. Returns 0 (running) or 2 (done). */
 u32 MuzzleFlashState(Fsm *f)
 {
-    u8 *s7 = f->obj;
-    u8 *s4 = (u8 *)FLD32(s7, 0x4C);
-    u8 *s5 = s7 + 0x58;
+    FxObj *s7 = (FxObj *)f->obj;
+    u8 *s4 = (u8 *)s7->w4C;
+    u8 *s5 = (u8 *)(u8 *)(u8 *)s7 + 0x58;
     u32 st = f->state;
     u8 *tbl;
     u32 n;
@@ -184,13 +184,13 @@ u32 MuzzleFlashState(Fsm *f)
     s32 z;
 
     if (st == 0x19) {
-        if (FLD32(s7, 0x58) != 0) {
+        if (s7->f58 != 0) {
             goto draw;
         }
         return 2;
     }
     if (st < 0x1A && st == 3) {
-        FLD32(s7, 0x38) = (u32)GetTextureOffset(6);
+        s7->f38 = (u32)GetTextureOffset(6);
         f->state = 0x1A;
         ClearParticleList(s5);
     }
@@ -221,7 +221,7 @@ u32 MuzzleFlashState(Fsm *f)
     BuildRotationMatrix(s4 + 0x10, mat);
     s1 = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
     s6 = NULL;
-    if (FLD32(s7, 0x3C) != 0 || !(FLD32(s1, 0x58) & 4)) {
+    if (s7->w3C != 0 || !(FLD32(s1, 0x58) & 4)) {
         fp = 1;
     } else {
         s6 = (u8 *)FLD32((u8 *)FLD32(s1, 0x4C), 0x38);
@@ -238,7 +238,7 @@ u32 MuzzleFlashState(Fsm *f)
         sv[0] = FLD16(tbl, i * 8);
         sv[1] = FLD16(tbl, i * 8 + 2);
         sv[2] = FLD16(tbl, i * 8 + 4);
-        if (FLD32(s7, 0x3C) != 0) {
+        if (s7->w3C != 0) {
             z = (s16)FLD16((u8 *)FLD32(s4, 0x38), 0x20);
             sv[2] = sv[2] + z / 3;
         }
@@ -344,7 +344,7 @@ u32 MuzzleFlashState(Fsm *f)
     }
 draw:
     UpdateParticleChain(s5, (u32 (*)(Particle *))ParticleShrinkFade);
-    DrawParticleChain((Actor *)s4, (void *)FLD32(s7, 0x38), s5);
+    DrawParticleChain((Actor *)s4, (void *)s7->f38, s5);
     return 0;
 }
 
@@ -418,17 +418,17 @@ u32 ParticleShrinkFade2(u8 *p)
 u32 WeaponGlowState(Fsm *f)
 {
     u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
-    u8 *obj = f->obj;
+    FxObj *obj = (FxObj *)f->obj;
     u8 *rec = (u8 *)FLD32(pl, 0x68);
-    u8 *list = obj + 0x58;
+    u8 *list = (u8 *)obj + 0x58;
     u32 st;
     u32 i;
     u8 *p, *src, *w;
     void *tex;
 
-    FLD32(obj, 0) = FLD32(pl, 0);
-    FLD32(obj, 4) = FLD32(pl, 4);
-    FLD32(obj, 8) = FLD32(pl, 8);
+    obj->f00 = FLD32(pl, 0);
+    obj->f04 = FLD32(pl, 4);
+    obj->f08 = FLD32(pl, 8);
     st = f->state;
     if (st == 0x19) {
         goto draw;
@@ -437,7 +437,7 @@ u32 WeaponGlowState(Fsm *f)
         ClearParticleList(list);
         f->state = 0x1A;
     }
-    FLD32(obj, 0x38) = (u32)GetTextureOffset(6);
+    obj->f38 = (u32)GetTextureOffset(6);
     w = (u8 *)FLD32(rec, 0x14);
     if (w == NULL) {
         goto draw;
@@ -452,8 +452,8 @@ u32 WeaponGlowState(Fsm *f)
             p = (u8 *)AllocParticle((Actor *)obj, list);
             if (p != NULL) {
                 src = rec + 0x10F8 + i * 16;
-                FLD16(p, 0) = FLD32(src, 0) - FLD32(obj, 0);
-                FLD16(p, 2) = FLD32(src, 4) - FLD32(obj, 4);
+                FLD16(p, 0) = FLD32(src, 0) - obj->f00;
+                FLD16(p, 2) = FLD32(src, 4) - (u32)obj->f04;
                 FLD16(p, 0x12) = 0xAA;
                 FLD16(p, 0x10) = 0xAA;
                 FLD16(p, 0x1C) = 0;
@@ -463,7 +463,7 @@ u32 WeaponGlowState(Fsm *f)
                 FLD16(p, 0xA) = 0;
                 FLD16(p, 0xC) = 0;
                 p[0x29] = 0x3F;
-                FLD16(p, 4) = FLD32(src, 8) - FLD32(obj, 8);
+                FLD16(p, 4) = FLD32(src, 8) - obj->f08;
                 p[0x18] = (GetRandomNumber() & 0x1F) + 0x32;
                 p[0x19] = (GetRandomNumber() & 0x1F) + 0x1E;
                 p[0x1A] = (GetRandomNumber() & 0x1F) + 0x96;
@@ -511,17 +511,17 @@ u32 ParticleBrightFlicker(u8 *p)
  * 0x19 ends when the list head is NULL or outside the pool (returns 2). Returns 0 or 2. */
 u32 OrbitingSparksState(Fsm *f)
 {
-    u8 *s0 = f->obj;
-    u8 *s4 = (u8 *)FLD32(s0, 0x4C);
-    u8 *s3 = s0 + 0x58;
+    FxObj *s0 = (FxObj *)f->obj;
+    u8 *s4 = (u8 *)s0->w4C;
+    u8 *s3 = (u8 *)(u8 *)(u8 *)s0 + 0x58;
     u32 st = f->state;
     u8 *p;
     u8 *head;
     s32 i, a0, ang;
 
-    FLD32(s0, 0x38) = (u32)GetTextureOffset(6);
+    s0->f38 = (u32)GetTextureOffset(6);
     if (st == 0x19) {
-        head = (u8 *)FLD32(s0, 0x58);
+        head = (u8 *)s0->f58;
         if (head == NULL) {
             return 2;
         }
@@ -533,25 +533,25 @@ u32 OrbitingSparksState(Fsm *f)
     if (st != 0x1A) {
         ClearParticleList(s3);
         f->state = 0x1A;
-        FLD32(s0, 0x3C) = GetRandomNumber() & 0xFFF;
-        FLD32(s0, 0x40) = GetRandomNumber() & 0xFFF;
+        s0->w3C = GetRandomNumber() & 0xFFF;
+        s0->w40 = GetRandomNumber() & 0xFFF;
     }
-    FLD32(s0, 0x3C) = FLD32(s0, 0x3C) + 0x15E;
-    FLD32(s0, 0x40) = FLD32(s0, 0x40) + 0x1C2;
+    s0->w3C = s0->w3C + 0x15E;
+    s0->w40 = s0->w40 + 0x1C2;
     for (i = 0; (s8)i < 3; i++) {
         p = AllocParticle((Actor *)s4, s3);
         if (p != NULL) {
             a0 = (s32)((u32)i << 24) >> 12;
             a0 = a0 / 3;
-            ang = (a0 + (s32)FLD32(s0, 0x3C)) & 0xFFF;
+            ang = (a0 + (s32)s0->w3C) & 0xFFF;
             FLD16(p, 0) = SineTable[ang] >> 4;
             FLD16(p, 4) = SineTable[(ang + 0x400) & 0xFFF] >> 4;
-            FLD16(p, 2) = SineTable[(a0 + (s32)FLD32(s0, 0x40)) & 0xFFF] >> 4;
+            FLD16(p, 2) = SineTable[(a0 + (s32)s0->w40) & 0xFFF] >> 4;
         }
     }
 draw:
     UpdateParticleChain(s3, (u32 (*)(Particle *))ParticleBrightFlicker);
-    DrawParticleChain((Actor *)s4, (void *)FLD32(s0, 0x38), s3);
+    DrawParticleChain((Actor *)s4, (void *)s0->f38, s3);
     return 0;
 }
 
@@ -598,22 +598,22 @@ void EndOrbitingSparks(void *owner)
 u32 PlayerGlowState(Fsm *f)
 {
     u8 *pl = (u8 *)FLD32((u8 *)CurrentScene[0], 0x38);
-    u8 *s3 = f->obj;
-    u8 *s2 = s3 + 0x58;
+    FxObj *s3 = (FxObj *)f->obj;
+    u8 *s2 = (u8 *)s3 + 0x58;
     u8 *s4 = (u8 *)FLD32(pl, 0x68);
     u32 st = f->state;
     u8 *p;
     s32 pos[3];
 
     if (st == 0x19) {
-        if (FLD32(s3, 0x58) == 0) {
+        if (s3->f58 == 0) {
             return 2;
         }
         goto draw;
     }
     if (st < 0x1A && st == 3) {
         ClearParticleList(s2);
-        FLD32(s3, 0x38) = (u32)GetTextureOffset(6);
+        s3->f38 = (u32)GetTextureOffset(6);
         f->state = 0x1A;
     }
     p = AllocParticle((Actor *)pl, s2);
@@ -640,7 +640,7 @@ draw:
     pos[0] = FLD32(s4, 0x1158);
     pos[1] = FLD32(s4, 0x115C) - 0x100;
     pos[2] = FLD32(s4, 0x1160);
-    DrawParticleChain((Actor *)pos, (void *)FLD32(s3, 0x38), s2);
+    DrawParticleChain((Actor *)pos, (void *)s3->f38, s2);
     return 0;
 }
 

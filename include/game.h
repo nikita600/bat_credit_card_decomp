@@ -636,7 +636,7 @@ typedef struct ModelHeader {
     u8 texture;                  /* texture page index */
     u8 pad5;
     u16 b[6];                    /* 6: bounds */
-    u8 pad12[2];                 /* 0x12 as u16: flag, see ModelChunkHandler */
+    u16 f12;          /* 0x12 */
 } ModelHeader;
 
 /* source/core/textures.c */
@@ -790,15 +790,42 @@ typedef struct Matrix { s16 m[3][3]; s16 pad; s32 t[3]; } Matrix;     /* PsyQ MA
 
 /* A character that is drawn with motion capture data (0x10D8+ bytes); only the fields used here are known. */
 typedef struct MocapObj {
-    u8 pad0[0xA];
+    u16 f00;          /* 0x00 */
+    u16 f02;          /* 0x02 */
+    u16 f04;          /* 0x04 */
+    u16 f06;          /* 0x06 */
+    u16 f08;          /* 0x08 */
     u8 scaleIdx;                 /* 0x00A: index into the table of scale vectors ScaleVectors */
-    u8 pad0B[0x18 - 0x0B];
+    u8 pad0B[1];
+    u32 f0C;          /* 0x0C */
+    u32 f10;          /* 0x10 */
+    u32 f14;          /* 0x14 */
     u32 f18;                     /* 0x018: from SkeletonTable by the first selector */
     u32 f1C;                     /* 0x01C: from WeiTable by the second selector */
     u8 pad20[0x8CC - 0x20];
     u32 f8CC;                    /* 0x8CC: no drawing while 0 */
-    u8 pad8D0[0x10D4 - 0x8D0];
+    u8 pad8D0[0x800];
+    u16 f10D0;        /* 0x10D0 */
+    u16 f10D2;        /* 0x10D2 */
     u32 f10D4;                   /* 0x10D4: 0xFFFF = not set up (fatal) */
+    s32 f10D8;        /* 0x10D8 */
+    s32 f10DC;        /* 0x10DC */
+    s32 f10E0;        /* 0x10E0 */
+    u8 pad10E4[4];
+    s32 f10E8;        /* 0x10E8 */
+    s32 f10EC;        /* 0x10EC */
+    s32 f10F0;        /* 0x10F0 */
+    u8 pad10F4[0xc4];
+    u16 f11B8;        /* 0x11B8 */
+    u16 f11BA;        /* 0x11BA */
+    u8 pad11BC[3];
+    s8 f11BF;         /* 0x11BF */
+    s16 f11C0;        /* 0x11C0 */
+    s16 f11C2;        /* 0x11C2 */
+    s16 f11C4;        /* 0x11C4 */
+    u8 pad11C6[2];
+    s32 f11C8;        /* 0x11C8 */
+    u8 pad11CC[4];
 } MocapObj;
 
 extern u32 SkeletonTable[], WeiTable[];     /* values by selector byte */
@@ -950,7 +977,9 @@ typedef struct MapObj {
     s16 f08;
     u8 pad0A[0x20C - 0x0A];
     u32 f20C;                    /* 0x20C: -> MapColourTable colour table entry */
-    u8 pad210[8];
+    u8 pad210[2];
+    u16 f212;         /* 0x212 */
+    u8 pad214[4];
     u16 f218;                    /* 0x218: row length of the table */
     u8 pad21A[0x228 - 0x21A];
     MapUnit *unit;               /* 0x228 (RayObj.params) */

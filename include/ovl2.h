@@ -24,6 +24,42 @@ typedef struct ActorDef {
 } ActorDef;
 extern ActorDef ActorKindTable[] FAR_DATA;
 
+/* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
+ * Only the fields used so far. */
+typedef struct FxObj {
+    u32 f00;          /* 0x00 */
+    s32 f04;          /* 0x04 */
+    u32 f08;          /* 0x08 */
+    u8 pad0C[4];
+    union { struct { u16 f10, f12, f14; }; s16 rot[3]; };   /* 0x10 */
+    u8 pad16[2];
+    union { struct { s16 f18; u16 f1A; s16 f1C; }; s16 vel[3]; };   /* 0x18 */
+    u8 pad1E[2];
+    union { struct { u16 f20, f22, f24; }; s16 acc[3]; };   u8 pad26[4];
+    s16 f2A;          /* 0x2A */
+    u8 pad2C[4];
+    u32 f30;          /* 0x30 */
+    u32 f34;          /* 0x34 */
+    u32 f38;          /* 0x38 */
+    union { struct { u16 f3C; s16 f3E; }; u32 w3C; };   /* 0x3C */
+    union { struct { u16 f40; u16 f42; }; u32 w40; };   /* 0x40 */
+    union {
+        struct Actor *target;    /* 0x44: the actor it homes in on / belongs to */
+        u32 w44;                 /* other effect objects keep a table pointer here */
+    };
+    u32 f48;          /* 0x48 */
+    union { u8 b4C[4]; u32 w4C; };   /* 0x4C: colour bytes / slot kind list */
+    u16 f50;          /* 0x50 */
+    u8 pad52[6];
+    u32 f58;          /* 0x58 */
+    u8 f5C;           /* 0x5C */
+    u8 f5D;           /* 0x5D */
+    u8 f5E;           /* 0x5E */
+    u8 pad5F[5];
+    u32 f64;          /* 0x64 */
+    u8 pad68[0x18];
+} FxObj;
+
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
 typedef struct EnemyRec {
     void * f00;       /* 0x00 */
@@ -64,7 +100,7 @@ typedef struct EnemyObj {
     u16 f28;          /* 0x28 */
     u16 f2A;          /* 0x2A */
     void * f2C;       /* 0x2C */
-    u8 pad30[4];
+    u32 f30;          /* 0x30 */
     EnemyRec *data;             /* 0x34: kind record */
     void * f38;       /* 0x38 */
     void * f3C;       /* 0x3C */
@@ -81,7 +117,7 @@ typedef struct EnemyObj {
     u8 pad5C[2];
     s16 f5E;          /* 0x5E */
     s16 f60;          /* 0x60 */
-    u8 pad62[2];
+    u16 f62;          /* 0x62 */
     u8 f64;           /* 0x64 */
     u8 f65;           /* 0x65 */
     u16 f66;          /* 0x66 */
@@ -100,7 +136,8 @@ typedef struct EnemyObj {
     u32 f88;          /* 0x88 */
     u32 f8C;          /* 0x8C */
     u16 f90;          /* 0x90 */
-    u8 pad92[0x1c];
+    u8 pad92[0x1a];
+    u16 fAC;          /* 0xAC */
     u16 fAE;          /* 0xAE */
     u16 fB0;          /* 0xB0 */
     u16 fB2;          /* 0xB2 */
@@ -128,21 +165,34 @@ typedef struct Actor {
     s16 f3A;
     s16 f3C;                     /* 0x3C */
     u16 f3E;                     /* 0x3E: flags */
-    u8 pad40[2];
+    u16 f40;          /* 0x40 */
     u16 f42;                     /* 0x42 */
-    u8 pad44[2];
+    u16 f44;          /* 0x44 */
     u16 f46;                     /* 0x46 */
-    u8 pad48[4];
+    u16 f48;          /* 0x48 */
+    u16 f4A;          /* 0x4A */
     u32 f4C;                     /* 0x4C */
-    u8 pad50[0x58 - 0x50];
+    u32 f50;          /* 0x50 */
+    u16 f54;          /* 0x54 */
+    u16 f56;          /* 0x56 */
     u32 f58;                     /* 0x58: flag bits */
     u8 b5C, b5D, b5E, b5F;       /* 0x5C */
     u32 f60;                     /* 0x60 */
     ActorDef *def;               /* 0x64 */
     u16 *f68;                    /* 0x68: halfword of flags, bit 4 is cleared at reset */
-    u8 pad6C[0x88 - 0x6C];
+    u32 f6C;          /* 0x6C */
+    u16 f70;          /* 0x70 */
+    u16 f72;          /* 0x72 */
+    u16 f74;          /* 0x74 */
+    u8 pad76[2];
+    u32 f78;          /* 0x78 */
+    u32 f7C;          /* 0x7C */
+    u32 f80;          /* 0x80 */
+    u8 pad84[2];
+    u16 f86;          /* 0x86 */
     u8 b88, b89;                 /* 0x88: cleared / 0xFF at reset */
-    u8 pad8A[2];
+    u8 f8A;           /* 0x8A */
+    u8 pad8B[1];
     s16 f8C;                     /* 0x8C */
     s16 f8E;                     /* 0x8E: 0x7530 at reset */
     s16 f90;                     /* 0x90 */
@@ -677,8 +727,8 @@ extern u8 D_800D28C9 FAR_DATA, D_800D28CA FAR_DATA, D_800D28CB FAR_DATA;
 extern u32 MarkedBitSet[] FAR_DATA;            /* bit set */
 extern const u8 PlayerSourceName[] FAR_DATA, D_8008D1A0[] FAR_DATA;
 void AllocSfxSpuMemory(u32 size);
-u8 *ReleaseFirstActiveActor(void);
-void ResetActor(u8 *a);
+MocapObj *ReleaseFirstActiveActor(void);
+void ResetActor(MocapObj *a);
 
 #define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
 /* Pushes a word on the state stack of an Fsm. */
@@ -706,9 +756,9 @@ void PlaySoundWithPitchSpread(const s32 *p, int b, int c, int d);
 void StopSourceSound(const s32 *p, int b);
 void ResetActorsAndRecords(void);
 FileSlot *SpawnProjectileForActor(Actor *b, Actor *a, void *pos, int kind) __asm__("SpawnProjectile");
-int StartActorAnimation(u8 *a, u32 id);
-int StartActorAnimationAtSpeed(u8 *a, u32 id, u32 speed);
-int SetActorAnimationMovement(u8 *a, u32 id, u32 speed);
+int StartActorAnimation(MocapObj *a, u32 id);
+int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed);
+int SetActorAnimationMovement(MocapObj *a, u32 id, u32 speed);
 void PlayRandomSoundFromTable(const void *pos);
 void CountDownSpecialCharge(ActorDef *def);
 void EmptyActorFunc2(void);
@@ -764,8 +814,8 @@ FileSlot *CreateMuzzleFlash(void *obj, int a);
 void SetCameraTargetActor3(s32 a, s16 *b, const void *c) __asm__("SetCameraTargetActor");
 void StartActorMovement(u8 *a);
 int StepActorAnimation(u8 *a);
-int StartActorAnimationList(u8 *a, const u16 *list);
-void SplitActorPositionAccumulators(u8 *a, s16 *out);
+int StartActorAnimationList(MocapObj *a, const u16 *list);
+void SplitActorPositionAccumulators(MocapObj *a, s16 *out);
 void RunPlayerCommandQueue(Fsm *f, Actor *a, Actor *b);
 extern const u8 D_8008FDB4[] FAR_DATA;
 void SaveActorKindRecords(u8 *base);
@@ -1050,7 +1100,7 @@ extern u8 D_800D2923 FAR_DATA, D_800D1FC0[] FAR_DATA;
 extern u16 BossCounter FAR_DATA;
 extern s16 BossValue FAR_DATA;
 extern u8 *BossObject FAR_DATA;
-void ResetAndActivateActor(void *p);
+void ResetAndActivateActor(MocapObj *p);
 extern const u8 BossParticleColours[] FAR_DATA;
 int GetNChunkValue(const u16 *p);
 u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);

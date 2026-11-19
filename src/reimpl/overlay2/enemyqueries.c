@@ -111,8 +111,8 @@ u32 GetEnemyRecordValue(void *obj)
 void PickLockOnTarget(Actor *a, Actor *unused)
 {
     u8 *pl = (u8 *)a;
-    u8 *lst = (u8 *)ObjectQueue;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    FileSlot *node = (FileSlot *)lst->head;
     u8 *best = NULL;
     s32 bestd = 0x601;
     u8 *cur;
@@ -120,25 +120,25 @@ void PickLockOnTarget(Actor *a, Actor *unused)
     u32 st;
     s32 diff;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
-        if ((FLD16(node, 0x36) & 0xFF00) == 0x500 && (u16)IsEnemyType21Or22((FileSlot *)node) == 0) {
-            st = FLD16(node, 0x32);
+        if ((node->flags & 0xFF00) == 0x500 && (u16)IsEnemyType21Or22((FileSlot *)node) == 0) {
+            st = node->state;
             if (st - 0x1B < 0xD && !(st == 0x1D || st == 0x21 || st == 0x22 || st == 0x23)) {
-                o = (u8 *)FLD32(node, 0x38);
+                o = node->obj;
                 if ((s32)FLD32(o, 0x4C) < bestd && o[0x56] < 2 && FLD16((u8 *)FLD32(o, 0x34), 0x18) != 0 &&
                     (u16)IsEnemyType21Or22((FileSlot *)node) == 0 && FLD16((u8 *)FLD32(o, 0x38), 2) != 0xE5 &&
                     FLD16((u8 *)FLD32(o, 0x38), 2) != 0xE0) {
-                    best = node;
+                    best = (u8 *)node;
                     bestd = FLD32(o, 0x4C);
                 }
             }
         }
-        lst = (u8 *)ObjectQueue;
-        if (FLD32(lst, 8) != 0) {
-            FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+        lst = (SlotList *)(u8 *)ObjectQueue;
+        if (((u32)lst->cur) != 0) {
+            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
-        node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
     }
     cur = (u8 *)FLD32(pl, 0x60);
     if (cur == NULL) {
@@ -201,8 +201,8 @@ u32 GetSlotObjectFlag5A(Fsm *s)
 void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
 {
     u8 *obj = (u8 *)obj_;
-    u8 *lst = (u8 *)ObjectQueue;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    FileSlot *node = (FileSlot *)lst->head;
     u8 *nearest = NULL;
     u32 best = 0x7A120;
     u32 own;
@@ -211,10 +211,10 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
     u8 *o;
     u32 a;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
-        if ((FLD16(node, 0x36) & 0xFF00) == 0x500) {
-            o = (u8 *)FLD32(node, 0x38);
+        if ((node->flags & 0xFF00) == 0x500) {
+            o = node->obj;
             if (obj != o) {
                 d = GetDistance3DExact((const Vec3 *)obj, o, 0);
                 if (d < best) {
@@ -223,11 +223,11 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
                 }
             }
         }
-        lst = (u8 *)ObjectQueue;
-        if (FLD32(lst, 8) != 0) {
-            FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+        lst = (SlotList *)(u8 *)ObjectQueue;
+        if (((u32)lst->cur) != 0) {
+            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
-        node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
     }
     own = FLD32(obj, 0x4C);
     if (best == 0x7A120 || own < best) {
@@ -236,7 +236,7 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
         f = 1;
     } else {
         *dist = best;
-        a = GetAngleToTarget(obj, nearest);
+        a = GetAngleToTarget((EnemyObj *)obj, nearest);
     }
     *ang = a;
     *flag = f;

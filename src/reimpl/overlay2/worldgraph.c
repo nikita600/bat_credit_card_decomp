@@ -70,7 +70,7 @@ void InitWorldAfterLoad(MapObj *world)
     D_800D3E30 = 0;
     LastNumberedGraph = NULL;
     UpdateLevelState();
-    idx = FLD16(world, 0x212);
+    idx = world->f212;
     EnemyCounter = -1;
     if ((s16)idx > 0) {
         do {

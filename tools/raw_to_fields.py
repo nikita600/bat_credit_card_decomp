@@ -187,7 +187,16 @@ def access_type(kind, cast):
 
 
 def lookup(st, off, typ, prefix=''):
-    """-> expression suffix (e.g. '->state', '->pos[1]') or None."""
+    """-> expression suffix (e.g. '->state', '->pos[1]') or None. An exact type match wins over a pointer field (@PTR)."""
+    r = _lookup(st, off, typ, prefix)
+    if r is not None and r.endswith('@PTR'):
+        r2 = _lookup(st, off, typ, prefix, no_ptr=True)
+        if r2 is not None:
+            return r2
+    return r
+
+
+def _lookup(st, off, typ, prefix='', no_ptr=False):
     typ = norm(typ)
     for f in st.fields:
         total = f.size * f.count
@@ -202,7 +211,7 @@ def lookup(st, off, typ, prefix=''):
         if ft in SIZES or ft.endswith('*'):
             if inner:
                 continue
-            ok = ft == typ or (typ == 'void*' and ft.endswith('*')) or (typ == 'u32' and ft.endswith('*'))
+            ok = ft == typ or (not no_ptr and ((typ == 'void*' and ft.endswith('*')) or (typ == 'u32' and ft.endswith('*'))))
             if typ == 'void*' and not ft.endswith('*'):
                 ok = False
             if not ok:
@@ -210,7 +219,7 @@ def lookup(st, off, typ, prefix=''):
             return prefix + f.name + ('[%d]' % idx if f.count > 1 else '') + ('@PTR' if ft != typ else '')
         sub = find_struct(ft)
         if sub:
-            r = lookup(sub, inner, typ, prefix + f.name + ('[%d]' % idx if f.count > 1 else '') + '.')
+            r = _lookup(sub, inner, typ, prefix + f.name + ('[%d]' % idx if f.count > 1 else '') + '.', no_ptr)
             if r is not None:
                 return r
     return None
@@ -431,10 +440,9 @@ def main():
         new.append(region[last:start])
         if sfx.endswith('@PTR'):
             if STORE.match(region[e:e + 4]):
-                miss[(off, typ)] = miss.get((off, typ), 0) + 1
-                new.pop()
-                continue
-            new.append('((%s)%s->%s)' % (typ, a.var, sfx[:-4]))
+                new.append('*(%s *)&%s->%s' % (typ, a.var, sfx[:-4]))     # store of a 32 bit value into a pointer field
+            else:
+                new.append('((%s)%s->%s)' % (typ, a.var, sfx[:-4]))
         else:
             new.append('%s%s->%s' % (pre, a.var, sfx))
         last = e
@@ -463,6 +471,11 @@ def main():
             m = ms[0]
             const = 'const ' if m.group(1).startswith('const ') else ''
             region2 = region2[:m.start()] + '%s%s *%s' % (const, a.type, a.var) + region2[m.end():]
+    if a.retype and miss and not a.dry:
+        print('%s %s: %d offsets have no field -> nothing written (atomic with --retype)' % (a.file, a.var, sum(miss.values())))
+        for (off, typ), c in sorted(miss.items()):
+            print('   missing 0x%X %s x%d' % (off, typ, c))
+        return
     if a.retype and n and not miss and a.func and not a.dry:
         patch_prototypes(region2, a.func, a.var, a.type)
     if a.from_types and not a.func and not a.dry and not miss:

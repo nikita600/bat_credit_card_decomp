@@ -49,6 +49,7 @@ def main():
     ap.add_argument('--base', default='HEAD')
     ap.add_argument('--show', help='print the instruction diff of this function')
     ap.add_argument('--show-all', action='store_true', help='print the instruction diff of every differing function')
+    ap.add_argument('--norm', action='store_true', help='ignore register names and branch targets when comparing')
     ap.add_argument('files', nargs='*')
     a = ap.parse_args()
     files = a.files
@@ -66,6 +67,12 @@ def main():
                 print('%s: cannot compile (%s)' % (rel, (e1 or e2 or '').strip().split('\n')[-1][:150]))
                 bad += 1
                 continue
+            if a.norm:
+                def nz(fs):
+                    rg = re.compile(r'\b(zero|at|v[01]|a[0-3]|t[0-9]|s[0-8]|k[01]|gp|sp|fp|ra)\b')
+                    tg = re.compile(r'\s[0-9a-f]+ <[^>]*>')
+                    return {k: [tg.sub(' L', rg.sub('r', x)) for x in v] for k, v in fs.items()}
+                cur_funcs, old_funcs = nz(cur_funcs), nz(old_funcs)
             diff = [n for n in cur_funcs if n in old_funcs and cur_funcs[n] != old_funcs[n]]
             diff += ['(missing) ' + n for n in old_funcs if n not in cur_funcs]
             for sn in ([a.show] if a.show else (sorted(diff) if a.show_all else [])):

@@ -4,7 +4,7 @@
 
 #include "ovl2.h"
 
-u8 *AllocActorParticle(Actor *a, void *list);
+Particle *AllocActorParticle(Actor *a, void *list);
 void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc);
 u32 ThrownProjectileState(Fsm *f);
 void SteerHomingProjectile(u8 *p, Fsm *s);

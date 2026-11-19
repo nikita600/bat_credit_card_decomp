@@ -195,18 +195,18 @@ int ScriptBranchEnemyTest(const u8 *cmd, Fsm *f)
  * Returns 3. */
 int ScriptRemoveAllEnemies(void)
 {
-    u8 *lst = (u8 *)ObjectQueue;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    FileSlot *node = (FileSlot *)lst->head;
     u8 *next;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
-        next = (u8 *)FLD32(node, 0);
-        if ((FLD16(node, 0x36) & 0xFF00) == 0x500) {
+        next = (u8 *)node->next;
+        if ((node->flags & 0xFF00) == 0x500) {
             RemoveEnemySlot((FileSlot *)node);
             UnlinkSlot((u32)ObjectQueue, node);
         }
-        node = next;
+        node = (FileSlot *)next;
     }
     return 3;
 }

@@ -118,8 +118,8 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z)
     u32 fp;
     u32 s2;
     u8 *s1;
-    u8 *s0;
-    u8 *lst;
+    FileSlot *s0;
+    SlotList *lst;
     u32 cls;
     s32 d;
     u32 dm;
@@ -131,12 +131,12 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z)
             fp = z & 0x20000000;
             for (w = 0; (w & 0xFFFF) < WorldObjectCount; w++) {
                 s1 = (u8 *)WorldObjects + (w & 0xFFFF) * 1704;
-                s0 = (u8 *)FLD32(s1, 0x670);
+                s0 = (FileSlot *)(u8 *)FLD32(s1, 0x670);
                 FLD32(s1, 0x678) = (u32)s0;
                 while (s0 != NULL) {
-                    cls = FLD16(s0, 0x36) & 0xFF00;
-                    if ((cls == 0x300 || cls == 0x1900 || cls == 0x1A00) && FLD16(s0, 0x32) != 0x19) {
-                        o = (u8 *)FLD32(s0, 0x38);
+                    cls = s0->flags & 0xFF00;
+                    if ((cls == 0x300 || cls == 0x1900 || cls == 0x1A00) && s0->state != 0x19) {
+                        o = s0->obj;
                         d = ApproxDistance2D(FLD32(o, 0) - FLD32(vo, 0), FLD32(o, 8) - FLD32(vo, 8));
                         if (!(radius < d)) {
                             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -151,21 +151,21 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z)
                     if (FLD32(s1, 0x678) != 0) {
                         FLD32(s1, 0x678) = FLD32((u8 *)FLD32(s1, 0x678), 0);
                     }
-                    s0 = (u8 *)FLD32(s1, 0x678);
+                    s0 = (FileSlot *)(u8 *)FLD32(s1, 0x678);
                 }
             }
         }
     }
     if (!(z & 0x10)) {
-        lst = (u8 *)ObjectQueue;
-        s0 = (u8 *)FLD32(lst, 0);
+        lst = (SlotList *)(u8 *)ObjectQueue;
+        s0 = (FileSlot *)(u8 *)lst->head;
         if (s0 != NULL) {
             fp = z & 0x20000000;
             s2 = z & 0x10000000;
-            FLD32(lst, 8) = (u32)s0;
+            *(u32 *)&lst->cur = (u32)s0;
             while (s0 != NULL) {
-                if ((FLD16(s0, 0x36) & 0xFF00) == 0x500 && FLD16(s0, 0x32) != 0x19) {
-                    o = (u8 *)FLD32(s0, 0x38);
+                if ((s0->flags & 0xFF00) == 0x500 && s0->state != 0x19) {
+                    o = s0->obj;
                     if (!(fp && (FLD32((u8 *)FLD32(o, 0x34), 0x14) & 0x810000))) {
                         d = ApproxDistance2D(FLD32(o, 0) - FLD32(vo, 0), FLD32(o, 8) - FLD32(vo, 8));
                         if (!(radius < d)) {
@@ -175,22 +175,22 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z)
                         }
                     }
                 }
-                lst = (u8 *)ObjectQueue;
-                if (FLD32(lst, 8) != 0) {
-                    FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+                lst = (SlotList *)(u8 *)ObjectQueue;
+                if (((u32)lst->cur) != 0) {
+                    *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
                 }
-                s0 = (u8 *)FLD32((u8 *)ObjectQueue, 8);
+                s0 = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
             }
         }
     }
     if (!(z & 0x1000)) {
-        lst = (u8 *)VisibleObjectList;
-        s0 = (u8 *)FLD32(lst, 0);
+        lst = (SlotList *)(u8 *)VisibleObjectList;
+        s0 = (FileSlot *)(u8 *)lst->head;
         if (s0 != NULL) {
-            FLD32(lst, 8) = (u32)s0;
+            *(u32 *)&lst->cur = (u32)s0;
             while (s0 != NULL) {
-                if ((FLD16(s0, 0x36) & 0xFF00) == 0x900 && FLD16(s0, 0x32) != 0x19) {
-                    o = (u8 *)FLD32(s0, 0x38);
+                if ((s0->flags & 0xFF00) == 0x900 && s0->state != 0x19) {
+                    o = s0->obj;
                     d = ApproxDistance2D(FLD32(o, 0) - FLD32(vo, 0), FLD32(o, 8) - FLD32(vo, 8));
                     if (!(radius < d)) {
                         dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -198,11 +198,11 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo, int radius, u32 dmg, int z)
                         count++;
                     }
                 }
-                lst = (u8 *)VisibleObjectList;
-                if (FLD32(lst, 8) != 0) {
-                    FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+                lst = (SlotList *)(u8 *)VisibleObjectList;
+                if (((u32)lst->cur) != 0) {
+                    *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
                 }
-                s0 = (u8 *)FLD32((u8 *)VisibleObjectList, 8);
+                s0 = (FileSlot *)(u8 *)FLD32((u8 *)VisibleObjectList, 8);
             }
         }
     }
@@ -300,7 +300,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
     s32 fp = pos[0];
     s32 s5 = pos[1];
     s32 s6 = pos[2];
-    u8 *node = (u8 *)FLD32(list, 0);
+    FileSlot *node = (FileSlot *)FLD32(list, 0);
     u32 s7 = 0;
     u32 s3, s1;
     u8 *a0, *a1, *o, *a2;
@@ -311,11 +311,11 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
         VisitedEntryCount = VisitedEntryCount + 1;
         s3 = 0;
         s1 = 0;
-        if (FLD16(node, 0x32) != 0x19) {
-            switch (FLD16(node, 0x36) & 0xFF00) {
+        if (node->state != 0x19) {
+            switch (node->flags & 0xFF00) {
             case 0x900:
                 s3 = (kind >> 12) & 0xF;
-                o = (u8 *)FLD32(node, 0x38);
+                o = node->obj;
                 a1 = (u8 *)FLD32(o, 0x34);
                 s1 = (s16)FLD16(a1, 0x1E);
                 a0 = o;
@@ -328,13 +328,13 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             case 0x300:
             case 0x1900:
             case 0x1A00:
-                a0 = (u8 *)FLD32(node, 0x38);
+                a0 = node->obj;
                 a1 = (u8 *)FLD32(a0, 0x38);
                 s1 = (s16)FLD16(a1, 0x1E);
                 s3 = (((u8 *)FLD32(a0, 0x34))[9] & 8) ? (kind & 0xF) : 4;
                 break;
             case 0x100:
-                a0 = (u8 *)FLD32(node, 0x38);
+                a0 = node->obj;
                 a1 = (u8 *)GetModelEntry(6);
                 a2 = (u8 *)FLD32(a0, 0x68);
                 if (a2 != NULL) {
@@ -347,7 +347,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
                 }
                 break;
             case 0x500:
-                a0 = (u8 *)FLD32(node, 0x38);
+                a0 = node->obj;
                 a1 = (u8 *)FLD32(a0, 0x3C);
                 s7 = (FLD32(a0, 0x58) >> 18) & 1;
                 if (FLD32(a0, 0x58) & 0x20000) {
@@ -382,7 +382,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
                 }
             }
         }
-        node = (u8 *)FLD32(node, 0);
+        node = (FileSlot *)(u8 *)node->next;
     }
     return NULL;
 }
@@ -394,8 +394,8 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
  * Returns the object. */
 FileSlot *FindObjectByBodyCapsules(const s32 *pos, void *list, u32 cls, u16 *outIdx, FileSlot *skip, u16 *outHit)
 {
-    u8 *lst = (u8 *)list;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)list;
+    FileSlot *node = (FileSlot *)lst->head;
     u32 best = 0x100;
     u32 fp = 0;
     u8 *bestn = NULL;
@@ -405,15 +405,15 @@ FileSlot *FindObjectByBodyCapsules(const s32 *pos, void *list, u32 cls, u16 *out
     u32 d;
     u32 i;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
-        if ((FLD16(node, 0x36) & 0xFF00) == (cls & 0xFFFF) && node != (u8 *)skip) {
-            u32 c = FLD16(node, 0x36) & 0xFF00;
+        if ((node->flags & 0xFF00) == (cls & 0xFFFF) && node != (u8 *)skip) {
+            u32 c = node->flags & 0xFF00;
 
             if (c == 0x100) {
-                s1 = (u8 *)FLD32((u8 *)FLD32(node, 0x38), 0x68);
+                s1 = (u8 *)FLD32(node->obj, 0x68);
             } else if (c == 0x500) {
-                v = (u8 *)FLD32(node, 0x38);
+                v = node->obj;
                 s1 = (u8 *)FLD32(v, 0x38);
                 if (((u8 *)FLD32(v, 0x34))[9] < 0x80) {
                     s1 = NULL;
@@ -428,7 +428,7 @@ FileSlot *FindObjectByBodyCapsules(const s32 *pos, void *list, u32 cls, u16 *out
                     d = GetDistance3D(pos, (const s32 *)(s1 + 0x1158 + i * 16), vec);
                     fp = i;
                     if (d < best) {
-                        bestn = node;
+                        bestn = (u8 *)node;
                         best = d;
                         if (FLD16(s1, 0x11B8) & bit) {
                             *outHit = 1;
@@ -439,10 +439,10 @@ FileSlot *FindObjectByBodyCapsules(const s32 *pos, void *list, u32 cls, u16 *out
                 }
             }
         }
-        if (FLD32(lst, 8) != 0) {
-            FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+        if (((u32)lst->cur) != 0) {
+            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
-        node = (u8 *)FLD32(lst, 8);
+        node = (FileSlot *)(u8 *)lst->cur;
     }
     *outIdx = fp;
     return (FileSlot *)bestn;
@@ -643,7 +643,7 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
 {
     const s32 *pos = (const s32 *)a;
     const s32 *ext = (const s32 *)q;
-    u8 *node = (u8 *)FLD32(list, 0);
+    FileSlot *node = (FileSlot *)FLD32(list, 0);
     s32 px = pos[0];
     s32 pz = pos[2];
     s32 py = pos[1];
@@ -652,10 +652,10 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
     s32 dx, dz;
 
     while (node != NULL) {
-        if (FLD16(node, 0x32) != 0x19) {
-            cls = FLD16(node, 0x36) & 0xFF00;
+        if (node->state != 0x19) {
+            cls = node->flags & 0xFF00;
             if (cls == 0x900 || cls == 0x300 || cls == 0x100 || cls == 0x500 || cls == 0x1A00 || cls == 0x1900) {
-                b = (u8 *)FLD32(node, 0x38);
+                b = node->obj;
             } else {
                 b = NULL;
             }
@@ -675,7 +675,7 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
                 }
             }
         }
-        node = (u8 *)FLD32(node, 0);
+        node = (FileSlot *)(u8 *)node->next;
     }
     return NULL;
 }
@@ -686,18 +686,18 @@ FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
 {
     const s32 *pos = (const s32 *)a;
     const s32 *ext = (const s32 *)q;
-    u8 *lst = (u8 *)ObjectQueue;
-    u8 *node = (u8 *)FLD32(lst, 0);
+    SlotList *lst = (SlotList *)ObjectQueue;
+    FileSlot *node = (FileSlot *)lst->head;
     s32 px = pos[0];
     s32 pz = pos[2];
     s32 py = pos[1];
     u8 *b;
     s32 dx, dz;
 
-    FLD32(lst, 8) = (u32)node;
+    *(u32 *)&lst->cur = (u32)node;
     while (node != NULL) {
-        if (FLD16(node, 0x32) != 0x19) {
-            b = (u8 *)FLD32(node, 0x38);
+        if (node->state != 0x19) {
+            b = node->obj;
             if ((u8 *)skip == node) {
                 b = NULL;
             }
@@ -717,11 +717,11 @@ FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
                 }
             }
         }
-        lst = (u8 *)ObjectQueue;
-        if (FLD32(lst, 8) != 0) {
-            FLD32(lst, 8) = FLD32((u8 *)FLD32(lst, 8), 0);
+        lst = (SlotList *)(u8 *)ObjectQueue;
+        if (((u32)lst->cur) != 0) {
+            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
-        node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = (FileSlot *)(u8 *)FLD32((u8 *)ObjectQueue, 8);
     }
     return NULL;
 }

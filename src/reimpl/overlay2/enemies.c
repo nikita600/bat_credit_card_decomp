@@ -1879,7 +1879,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     if (world == 0) {
         return 0;
     }
-    if (!(idx < *(u16 *)((u8 *)world + 0x212))) {
+    if (!(idx < world->f212)) {
         return 0;
     }
     rec = (EnemyRec *)(*(u8 **)((u8 *)world + 0x238) + idx * 36);
@@ -2021,7 +2021,7 @@ void LoadEnemyData(u32 level)
             if (m->f04 == 0) {
                 u8 *recs = *(u8 **)((u8 *)m + 0x238);
 
-                for (i = 0; i < *(u16 *)((u8 *)m + 0x212); i++) {
+                for (i = 0; i < m->f212; i++) {
                     n += AddToByteList(recs[i * 36 + 0x1A], list, (u8)n);
                 }
             }
@@ -2044,7 +2044,7 @@ void LoadEnemyData(u32 level)
                 if (m->f04 == 0) {
                     u8 *recs = *(u8 **)((u8 *)m + 0x238);
 
-                    for (i = 0; i < *(u16 *)((u8 *)m + 0x212); i++) {
+                    for (i = 0; i < m->f212; i++) {
                         u8 *rec = recs + i * 36;
 
                         FLD16(rec, 0x1A) = (u8)FindInByteList(rec[0x1A], list, (u8)n);
