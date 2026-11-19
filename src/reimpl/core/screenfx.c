@@ -515,7 +515,7 @@ int DrawMessageSetB(u32 draw)
 // 0x8004B4F4
 void DrawBlueGradientFrame(void)
 {
-    u8 *p;
+    PolyG4 *p;
     u32 *ot;
     u32 *tag;
 
@@ -523,26 +523,26 @@ void DrawBlueGradientFrame(void)
     EndFrame();
     UpdatePadPorts();
 
-    p = (u8 *)PrimitiveBufferCursor;
+    p = (PolyG4 *)PrimitiveBufferCursor;
     PrimitiveBufferCursor += 0x24;
     PrimitiveCount++;
-    p[0x06] = 0x6E;
-    p[0x0E] = 0x82;
-    p[0x16] = 0x14;
-    p[0x1E] = 0x28;
-    p[0x04] = p[0x05] = 0;
-    p[0x0C] = p[0x0D] = 0;
-    p[0x14] = p[0x15] = 0;
-    p[0x1C] = p[0x1D] = 0;
+    p->b0 = 0x6E;
+    p->b1 = 0x82;
+    p->b2 = 0x14;
+    p->b3 = 0x28;
+    p->r0 = p->g0 = 0;
+    p->r1 = p->g1 = 0;
+    p->r2 = p->g2 = 0;
+    p->r3 = p->g3 = 0;
     SetPolyG4(p);
-    *(s16 *)(p + 0x10) = 0x140;
-    *(s16 *)(p + 0x20) = 0x140;
-    *(s16 *)(p + 0x08) = 0;
-    *(s16 *)(p + 0x0A) = 0;
-    *(s16 *)(p + 0x12) = 0;
-    *(s16 *)(p + 0x18) = 0;
-    *(s16 *)(p + 0x1A) = 0xF0;
-    *(s16 *)(p + 0x22) = 0xF0;
+    p->x1 = 0x140;
+    p->x3 = 0x140;
+    p->x0 = 0;
+    p->y0 = 0;
+    p->y1 = 0;
+    p->x2 = 0;
+    p->y2 = 0xF0;
+    p->y3 = 0xF0;
 
     ot = (u32 *)(CurrentOrderingTable + 0x800);
     tag = (u32 *)p;

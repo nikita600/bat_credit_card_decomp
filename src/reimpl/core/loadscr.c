@@ -13,7 +13,7 @@
 #include "core/debug.h"
 
 /* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
-#define DRAWBUF(i) ((Rect *)((u8 *)DrawBufferRects + (i) * 0xB8))
+#define DRAWBUF(i) (&DisplayBuffers[i].view)
 
 /* Returns which of the two draw buffers DrawBufferRects[] is the one to draw into: the two display rectangles
  * must share their y and lie side by side, anything else is fatal. */

@@ -151,7 +151,7 @@ int PlayerRollState(Fsm *f)
         PUSHW(f, obj->y);
         PUSHW(f, obj->x);
         if (lvl->tile != NULL) {
-            PUSHW(f, *lvl->tile);
+            PUSHW(f, lvl->tile->b0);
         } else {
             PUSHW(f, 0xFF);
         }
@@ -178,7 +178,7 @@ int PlayerRollState(Fsm *f)
 
             f->sp--;
             top = *(u8 *)&f->stack[f->sp].value;
-            if (lvl->tile != NULL && top == *lvl->tile) {
+            if (lvl->tile != NULL && top == lvl->tile->b0) {
                 *timer = 1;
             }
             PUSHW(f, top);

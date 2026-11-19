@@ -4,13 +4,14 @@
 
 #include "game.h"
 
-/* 8 byte records at NChunkTable, the first word is non-zero when the asset exists. */
-typedef struct AssetRec8 {
-    u32 data;
-    u32 unk4;
-} AssetRec8;
+/* 8 byte records at NChunkTable, `data` is non-zero when the animation chunk exists. */
+typedef struct NChunkRec {
+    AnimChunk *data;
+    u16 f04;
+    u16 pad06;
+} NChunkRec;
 
-extern AssetRec8 NChunkTable[];
+extern NChunkRec NChunkTable[];
 
 /* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
 typedef struct SizeTable { u8 pad00[0x5C]; u16 count; } SizeTable;

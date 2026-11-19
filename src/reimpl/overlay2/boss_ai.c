@@ -185,16 +185,16 @@ after_kind:
     }
     a0 = s1->mocap;
     savedModel = a0->f02;
-    if ((u16)StepActorAnimation((u8 *)a0) == 1) {
+    if ((u16)StepActorAnimation(a0) == 1) {
         s1->f58 = s1->f58 | 0x100;
     }
     a0 = s1->mocap;
-    if (((s32)a0->f10D4 >> 8) < (s32)*(u16 *)a0->f8CC) {
+    if (((s32)a0->f10D4 >> 8) < (s32)a0->anim->length) {
         if ((a0->f00 & 0x48) && a0->f11C4 <= 0) {
             a0->f11C4 = 0xA;
         }
     }
-    RunActorCommandQueue((int)f, (u8 *)s1, (s32 *)s3);
+    RunActorCommandQueue((int)f, s1, (Actor *)s3);
     if ((s1->f58 & 0x20000) && (s4 & 0xFFFF) != 1 && s1->f57 != 0x21) {
         s1->f57 = 0x21;
         s1->f84 = 0xE5;
@@ -497,7 +497,7 @@ u32 GetScaledEnemyHealth(EnemyObj *e)
         return 0;
     }
     pct = rec->b20;
-    base = GetNChunkValue((const u16 *)e->mocap) & 0xFFFF;
+    base = GetNChunkValue(e->mocap) & 0xFFFF;
     if (pct == 0) {
         pct = 0x64;
     }

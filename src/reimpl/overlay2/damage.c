@@ -503,7 +503,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         if (!(o->f58 & 0x100000) && code != 0) {
                             CreateEffectEmitter(s1, 0xB);
                             PlayRandomSoundOfThree((u8 *)wpn);
-                            StartActorMovement((u8 *)rec);
+                            StartActorMovement((MocapObj *)rec);
                         }
                         idx = 6;
                     }
@@ -514,7 +514,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     dmg = GetHitStrength(o);
                     if (cls == 0x300) {
-                        if (o->mocap->f14 != 0) {
+                        if (o->mocap->list != 0) {
                             dmg = (dmg & 0xFFFF) << 1;
                         }
                     }

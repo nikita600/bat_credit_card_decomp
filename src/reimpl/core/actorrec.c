@@ -217,26 +217,26 @@ int IsRecordIndexInRange(void *unused, HostObj *obj, int index)
  * (< 0x80) over the limit... i.e. kills it: a record with an actor gets state 0x1A, one without is cleared via
  * CreateActorFromRecord. Always returns 3. */
 // 0x80038FE4
-int HandleAddEnergyMessage(const u8 *msg, Fsm *holder)
+int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
     FsmParams *rec;
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80023F44)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F44)) {
         return 3;
     }
-    rec = HOST_REC(host, msg[1]);
+    rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    rec->b13 = old + msg[2];
+    rec->b13 = old + msg->b;
     actor = rec->slot;
     if (rec->b13 < 0x80) {
         return 3;
     }
     if (old < 0x80) {
         if (actor == NULL) {
-            CreateActorFromRecord(D_800D2AB4[0], host, msg[1]);
+            CreateActorFromRecord(D_800D2AB4[0], host, msg->a);
             return 3;
         }
         actor->state = 0x1A;
@@ -247,20 +247,20 @@ int HandleAddEnergyMessage(const u8 *msg, Fsm *holder)
 /* The opposite message: subtracts; a dead record that gets back to life (< 0x80) gets the state 0x19, or 0x23
  * when bit 2 of byte 9 is set. Always returns 3. */
 // 0x800390B8
-int HandleSubEnergyMessage(const u8 *msg, Fsm *holder)
+int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
     FsmParams *rec;
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80023F50)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F50)) {
         return 3;
     }
-    rec = HOST_REC(host, msg[1]);
+    rec = HOST_REC(host, msg->a);
     old = rec->b13;
     actor = rec->slot;
-    rec->b13 = old - msg[2];
+    rec->b13 = old - msg->b;
     if (actor == NULL || rec->b13 >= 0x80 || old < 0x80) {
         return 3;
     }
@@ -272,26 +272,26 @@ int HandleSubEnergyMessage(const u8 *msg, Fsm *holder)
  * cleared via CreateActorFromRecord when it has no actor), one that comes back to life gets 0x19 / 0x23 (bit 2 of byte 9).
  * Always returns 3. */
 // 0x8003917C
-int HandleSetEnergyMessage(const u8 *msg, Fsm *holder)
+int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
     FsmParams *rec;
     u8 old;
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80023F5C)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F5C)) {
         return 3;
     }
-    rec = HOST_REC(host, msg[1]);
+    rec = HOST_REC(host, msg->a);
     old = rec->b13;
     actor = rec->slot;
-    rec->b13 = msg[2];
+    rec->b13 = msg->b;
     if (rec->b13 >= 0x80) {
         if (old >= 0x80) {
             return 3;
         }
         if (actor == NULL) {
-            CreateActorFromRecord(D_800D2AB4[0], host, msg[1]);
+            CreateActorFromRecord(D_800D2AB4[0], host, msg->a);
             return 3;
         }
         actor->state = 0x1A;
@@ -309,14 +309,14 @@ int HandleSetEnergyMessage(const u8 *msg, Fsm *holder)
 
 /* 2 when the record does not exist, 3 when it exists and is dead (>= 0x80), else 2. */
 // 0x80039270
-int HandleQueryRecordMessage(const u8 *msg, Fsm *holder)
+int HandleQueryRecordMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80023F68)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F68)) {
         return 2;
     }
-    if (HOST_REC(host, msg[1])->b13 < 0x80) {
+    if (HOST_REC(host, msg->a)->b13 < 0x80) {
         return 2;
     }
     return 3;
@@ -325,15 +325,15 @@ int HandleQueryRecordMessage(const u8 *msg, Fsm *holder)
 /* Message: copies the three position words (0x14..0x1C) of the sender's object to the object of the actor of
  * record msg[1] of the host. Always returns 3. */
 // 0x800392F8
-int HandleCopyPositionMessage(const u8 *msg, Fsm *holder)
+int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
     FileSlot *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80023F74)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F74)) {
         return 3;
     }
-    actor = HOST_REC(host, msg[1])->slot;
+    actor = HOST_REC(host, msg->a)->slot;
     if (actor != NULL) {
         EvScript *src = MSG_SCRIPT(holder);
         FxObj *dst = (FxObj *)actor->obj;
@@ -348,16 +348,16 @@ int HandleCopyPositionMessage(const u8 *msg, Fsm *holder)
 /* Condition message: asks something about record msg[1] depending on msg[2] (0 has an actor, 1 has none, 2 dead,
  * 3 alive, 4 actor busy, 5 actor not busy; others true); returns 3 when the condition holds, else 1. */
 // 0x800393B4
-int HandleRecordConditionMessage(const u8 *msg, Fsm *holder)
+int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
     u16 cond = 1;
 
-    if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80023F84)) {
-        FsmParams *rec = HOST_REC(host, msg[1]);
+    if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80023F84)) {
+        FsmParams *rec = HOST_REC(host, msg->a);
         Fsm *actor = rec->slot;
 
-        switch (msg[2]) {
+        switch (msg->b) {
         case 0: cond = actor != NULL; break;
         case 1: cond = actor == NULL; break;
         case 2: cond = rec->b13 >> 7; break;
@@ -384,21 +384,21 @@ int HandleRecordConditionMessage(const u8 *msg, Fsm *holder)
 /* Message: tells the actor of record msg[1] (when it is alive and not busy: state outside 0xF..0x18) to react to
  * a hit of strength msg[3] with the flags msg[2]. Always returns 3. */
 // 0x800394E0
-int HandleHitActorMessage(const u8 *msg, Fsm *holder)
+int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
     FsmParams *rec;
     Fsm *actor;
 
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80069E8C)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80069E8C)) {
         return 3;
     }
-    rec = HOST_REC(host, msg[1]);
+    rec = HOST_REC(host, msg->a);
     actor = rec->slot;
     if (actor == NULL || (u32)(actor->state - 0xF) < 0xA || rec->b13 < 0x80) {
         return 3;
     }
-    ReactToHit(actor, msg[3], msg[2]);
+    ReactToHit(actor, msg->c, msg->b);
     return 3;
 }
 
@@ -406,7 +406,7 @@ int HandleHitActorMessage(const u8 *msg, Fsm *holder)
  * 0x1C) of the actor of record msg[1] when its type byte (0xA) is 4. Returns 1 when the roll was started or the state
  * is not one of those handled, else 3. */
 // 0x800395A0
-int HandleRollActorMessage(const u8 *msg, Fsm *holder)
+int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host;
     FsmParams *rec;
@@ -419,10 +419,10 @@ int HandleRollActorMessage(const u8 *msg, Fsm *holder)
     }
     host = MSG_HOST(holder);
     level = (Actor *)CurrentScene[0]->field38;
-    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg[1], D_80069E94)) {
+    if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, D_80069E94)) {
         return 3;
     }
-    rec = HOST_REC(host, msg[1]);
+    rec = HOST_REC(host, msg->a);
     actor = rec->slot;
     if (actor == NULL) {
         return 3;
@@ -433,10 +433,10 @@ int HandleRollActorMessage(const u8 *msg, Fsm *holder)
     }
     switch (actor->state) {
     case 0x1C:
-        obj->f3E = msg[2] << 1;
+        obj->f3E = msg->b << 1;
         actor->state = 0x20;
         SetVehicleMode((u8 *)obj);
-        obj->f3C = msg[3];
+        obj->f3C = msg->c;
         PlayerRollState(actor);
         return 1;
     case 0x1D:

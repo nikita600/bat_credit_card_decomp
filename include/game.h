@@ -382,12 +382,55 @@ extern u8 AreaVariant[];
 extern u8 EffectModeBits[];
 extern u32 GameSlotQueue[];
 
+/* One event record (14 bytes, 200 in EventRecords). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,
+ * 0x8000 = disabled. */
+typedef struct EventRecord {
+    u16 flags;                   /* 0x00 */
+    u8 b02;                      /* 0x02: sub type / selector */
+    u8 b03;                      /* 0x03: selector (matched by the search functions) */
+    u8 b04;                      /* 0x04: Batcomputer: low byte of the title text number */
+    u8 group;                    /* 0x05: index into EventGroups, 0xFF = none */
+    u8 b06, b07, b08, b09;       /* 0x06: Batcomputer: model / picture / sound numbers of the views */
+    u8 b0A;                      /* 0x0A */
+    u8 b0B;                      /* 0x0B: bit 7 set when fired */
+    u8 b0C;                      /* 0x0C: 0xFF = no condition */
+    u8 b0D;                      /* 0x0D: Batcomputer: high bits of the text numbers */
+} EventRecord;
+typedef char EventRecord_size_check[sizeof(EventRecord) == 14 ? 1 : -1];
+/* A group of up to four events (12 bytes, 50 in EventGroups). The low byte of an entry is the event id (0xFF = empty). */
+typedef struct EventGroup {
+    u16 f00;
+    u16 ent[4];                  /* 0x02 */
+    u16 flags;                   /* 0x0A: bits 0..2 = number of matches needed, 0x10 = skip, 0x20 = complete, 0x40 = done */
+} EventGroup;
+
+/* One command of a map script / event list (4 bytes): the command number and three operands. */
+typedef struct ScriptCmd {
+    u8 op;                       /* 0x00 */
+    u8 a, b, c;                  /* 0x01: operands */
+} ScriptCmd;
+typedef char ScriptCmd_size_check[sizeof(ScriptCmd) == 4 ? 1 : -1];
+
+/* An actor kind record as it is saved (0x40 bytes, see ActorDef; Load/SaveActorKindRecord). */
+typedef struct ActorKindSave {
+    u8 b1C, b1D, b1E, b1F, b20, b21;   /* 0x00: the colour bytes and their working copies */
+    u8 b26;                      /* 0x06: energy */
+    u8 b27;                      /* 0x07: kind */
+    u8 b22, b23;                 /* 0x08: spare lives / shield charges */
+    u16 f24;                     /* 0x0A */
+    u32 f28, f2C, f30;           /* 0x0C: flag words */
+    u8 cnt38[0x16];              /* 0x18: counters of the status effects */
+    u8 cnt4E[0x10];              /* 0x2E: counters of the second set */
+    u8 pad3E[2];
+} ActorKindSave;
+typedef char ActorKindSave_size_check[sizeof(ActorKindSave) == 0x40 ? 1 : -1];
+
 /* A game save slot (0x12E0 bytes): slot of the memory card buffer, and the same layout that the loader hands to the
  * overlay-2 load / store routines. Only the fields known so far are named (see docs/raw_offsets_structs.md). */
 typedef struct SaveSlot {
     u16 used;                    /* 0x00: non-zero when the slot holds a game */
     u8 pad02[2];
-    u8 actorDefs[3][0x40];       /* 0x04: kind records 0 / 2 / 1 */
+    ActorKindSave actorDefs[3];  /* 0x04: kind records 0 / 2 / 1 */
     u8 evRecords[0xBB4 - 0x0C4]; /* 0x0C4: event records (0xAF0 bytes) */
     u8 evGroups[0x258];          /* 0xBB4: event groups */
     u16 evCount0;                /* 0xE0C */
@@ -581,7 +624,10 @@ typedef struct OtBuf {
 /* One of the two display buffers (0xB8 bytes each, at DisplayBuffers). */
 typedef struct DrawBuf {
     u8 disp[0x14];               /* DISPENV */
-    s16 clipX, clipY, clipW, clipH;   /* DRAWENV.clip, the DRAWENV (0x5C bytes) starts here */
+    union {
+        struct { s16 clipX, clipY, clipW, clipH; };
+        Rect clip;
+    };                           /* DRAWENV.clip, the DRAWENV (0x5C bytes) starts here */
     u8 drawPad[0x2A - 0x1C];
     u8 dtd, dfe, isbg, r0, g0, b0;
     u8 drawRest[0x70 - 0x30];
@@ -668,6 +714,7 @@ typedef struct TexRect {
     u8 u3, v3;
     u16 tpage3;                  /* 0x0E: texture page variant */
 } TexRect;
+typedef char TexRect_size_check[sizeof(TexRect) == 0x10 ? 1 : -1];
 void SetDrawTPage(void *p, int dfe, int dtd, int tpage);
 void InitCARD(int val);
 void StartCARD(void);
@@ -722,14 +769,31 @@ typedef struct ModelFace {
 extern char TexturesSourceName[];        /* "source/core/textures.c" */
 extern char BadTextureLetterMsg[], BadTextureLetterMsg2[];   /* messages of the bad texture letter assert */
 
+/* A VRAM texture entry (0x24 bytes, the entries of a TexSlot and the picture / palette parts of a MapCtx).
+ * The VRAM rectangle (x, y, w, h) comes first, so the entry can be handed to the Rect functions through `rect`. */
+typedef struct VramEntry {
+    union {
+        Rect rect;               /* 0x00: rectangle in VRAM (pixels as the GPU sees them) */
+        struct { s16 x, y, w, h; };
+    };
+    s16 cellX, cellY;            /* 0x08: position as given to the cell map */
+    u16 pixW, pixH;              /* 0x0C: size of the picture in pixels */
+    s16 pageX, pageY;            /* 0x10: position inside the texture page (x % 64, y % 256) */
+    u16 tpage[4];                /* 0x14: texture page words for the four blend modes */
+    u16 clut;                    /* 0x1C */
+    u16 slot;                    /* 0x1E: index in the slot table TextureSlotTable */
+    u32 state;                   /* 0x20: 0..3 allocated in VRAM, 4/5 slot only, 6 = empty */
+} VramEntry;
+typedef char VramEntry_size_check[sizeof(VramEntry) == 0x24 ? 1 : -1];
+
 /* One texture set (0x4E0 bytes, ten of them at TextureSets). */
 typedef struct TexSlot {
     void *data;                  /* 0x000: loaded texture data, NULL = empty */
     void *data2;                 /* 0x004: copy of data */
-    u8 entriesA[7][0x24];        /* 0x008 */
-    u8 entriesB[14][0x24];       /* 0x104 */
-    u8 *curA;                    /* 0x2FC: next free entry of entriesA */
-    u8 *curB;                    /* 0x300: next free entry of entriesB */
+    VramEntry entriesA[7];       /* 0x008: the pictures */
+    VramEntry entriesB[14];      /* 0x104: the palettes */
+    VramEntry *curA;             /* 0x2FC: next free entry of entriesA */
+    VramEntry *curB;             /* 0x300: next free entry of entriesB */
     u16 clut[14][16];            /* 0x304: CLUT ids, 16 per palette */
     u16 mode;                    /* 0x4C4: 4 or 8 bit */
     u16 count;                   /* 0x4C6 */
@@ -867,7 +931,39 @@ extern char MocapSourceName[];        /* "source/mocap/mocap.c" */
 
 typedef struct Matrix { s16 m[3][3]; s16 pad; s32 t[3]; } Matrix;     /* PsyQ MATRIX */
 
-/* A character that is drawn with motion capture data (0x10D8+ bytes); only the fields used here are known. */
+/* One key of an animation: the time (in frames) and three packed event bytes. */
+typedef struct AnimKey {
+    u8 time;
+    u8 cmd[3];                   /* event bytes of the key (a letter 'C' marks the end of a combo step) */
+} AnimKey;
+typedef char AnimKey_size_check[sizeof(AnimKey) == 4 ? 1 : -1];
+
+/* The key frame table of an animation (the body of an "N" chunk, MocapObj.anim). The tracks BuildBoneMatrices reads follow it. */
+typedef struct AnimBody {
+    u16 length;                  /* 0x00: number of frames */
+    u16 numKeys;                 /* 0x02 */
+    u16 stepLen;                 /* 0x04: step length of the animation (/ 20 * scale) */
+    u8 pad06[2];
+    AnimKey keys[1];             /* 0x08: numKeys keys */
+} AnimBody;
+
+/* A registered "N" chunk (NChunkTable): ground speed angles, the step values and the body at +8. */
+typedef struct AnimChunk {
+    s16 f00, f02;                /* 0x00: angles of the two ground speeds */
+    u16 f04;                     /* 0x04: GetNChunkValue */
+    u8 pad06[2];
+    AnimBody body;               /* 0x08 */
+} AnimChunk;
+
+/* One step of an animation list: animation number and speed (a list ends with id 0xFFFF). */
+typedef struct AnimStep {
+    u16 id;
+    u16 speed;
+} AnimStep;
+
+struct MocapHeader;
+
+/* A character that is drawn with motion capture data (0x11CC bytes, six of them at ActorTable); only the fields used here are known. */
 typedef struct MocapObj {
     u16 f00;          /* 0x00 */
     u16 f02;          /* 0x02 */
@@ -878,15 +974,17 @@ typedef struct MocapObj {
     u8 pad0B[1];
     u32 f0C;          /* 0x0C */
     u32 f10;          /* 0x10 */
-    u32 f14;          /* 0x14 */
-    u32 f18;                     /* 0x018: from SkeletonTable by the first selector */
+    const AnimStep *list;        /* 0x14: the running animation list */
+    const struct MocapHeader *f18;   /* 0x018: from SkeletonTable by the first selector */
     u32 f1C;                     /* 0x01C: from WeiTable by the second selector */
     s16 vxy[(0x5E8 - 0x20) / 2]; /* 0x20: model vertex x / y pairs (4 bytes per vertex) */
     s16 vz[(0x8CC - 0x5E8) / 2]; /* 0x5E8: vertex z values */
-    u32 f8CC;                    /* 0x8CC: no drawing while 0 */
-    u8 pad8D0[0x800];
-    u16 f10D0;        /* 0x10D0 */
-    u16 f10D2;        /* 0x10D2 */
+    const AnimBody *anim;        /* 0x8CC: the running animation, no drawing while NULL */
+    Matrix pose[2][32];          /* 0x8D0: the two cached poses (bone matrices) */
+    union {
+        struct { u16 f10D0, f10D2; };   /* 0x10D0 */
+        u16 held[2];             /* the key numbers the cached poses were built for */
+    };
     u32 f10D4;                   /* 0x10D4: 0xFFFF = not set up (fatal) */
     s32 f10D8;        /* 0x10D8 */
     s32 f10DC;        /* 0x10DC */
@@ -899,15 +997,15 @@ typedef struct MocapObj {
     Vec3 pt[12];                 /* 0x10F8: 16 byte points (1: aim, 2 / 3: hands?, 8: target) */
     u16 f11B8;        /* 0x11B8 */
     u16 f11BA;        /* 0x11BA */
-    u8 pad11BC[3];
+    u8 queue[3];                 /* 0x11BC: queued event / command bytes */
     s8 f11BF;         /* 0x11BF */
     s16 f11C0;        /* 0x11C0 */
     s16 f11C2;        /* 0x11C2 */
     s16 f11C4;        /* 0x11C4 */
     u8 pad11C6[2];
     s32 f11C8;        /* 0x11C8 */
-    u8 pad11CC[4];
 } MocapObj;
+typedef char MocapObj_size_check[sizeof(MocapObj) == 0x11CC ? 1 : -1];
 
 extern u32 SkeletonTable[], WeiTable[];     /* values by selector byte */
 extern s32 ScaleVectors[];         /* scale vectors, 3 words each */
@@ -944,7 +1042,7 @@ extern u32 D_8006A040, D_8006A044;
 extern u16 MiddleCellColumn, MiddleCellRow;     /* column / row of the middle cell in the map */
 /* text_80028E08: small math and state helpers */
 extern u8 D_8006A038;
-extern u8 ActorTable[];          /* six objects 0x11CC bytes apart, a u16 flag word at the start of each */
+extern MocapObj ActorTable[];          /* six objects */
 
 /* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
 int CdControl(u8 com, const u8 *param, u8 *result);
@@ -989,6 +1087,53 @@ extern u16 TransitionStarted;           /* 1 = started */
 
 typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* GlyphDrawCallback: draws one glyph */
 typedef void (*MenuInputFn)(void *item, void *menu);
+
+/* ---- menus (core/menus.c): a Menu holds MenuItems of 0x1C bytes, each with a table of input handlers ---- */
+struct Menu;
+
+struct MenuItem;
+
+typedef void (*MenuFn)(struct Menu *menu);
+
+typedef void (*MenuItemFn)(struct MenuItem *item, struct Menu *menu);
+
+typedef void (*MenuItemDrawFn)(s16 *x, s16 *y, struct MenuItem *item, struct Menu *menu);
+
+/* One entry of the input table of a menu item (8 bytes, the table ends with a NULL handler). */
+typedef struct MenuInput {
+    u16 code;                    /* 0x00: kind in the high byte (0 always, 1 pressed, 3 / 4 held ..), pad button index in the low 5 bits */
+    u16 pad02;
+    MenuInputFn fn;              /* 0x04: handler (item, menu) */
+} MenuInput;
+
+typedef struct MenuItem {
+    u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
+    u16 f02, f04, f06;           /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
+    MenuInput *input;            /* 0x08: input table */
+    MenuItemFn onEnter;          /* 0x0C */
+    MenuItemDrawFn onDraw;       /* 0x10 */
+    s16 f14;                     /* 0x14: argument of the item (the record number in the Batcomputer lists) */
+    u8 pad16[6];
+} MenuItem;
+
+typedef struct Menu {
+    u16 flags;                   /* 0x00: bit 0 = list wraps the other way, bit 5 = the cursor wraps around */
+    u8 pad02[2];
+    MenuItem *items;             /* 0x04 */
+    u16 count;                   /* 0x08 */
+    u16 cursor;                  /* 0x0A: selected item in the high byte */
+    MenuFn onUpdate;             /* 0x0C */
+    MenuFn onSelect;             /* 0x10 */
+    s16 f14;                     /* 0x14: cursor position (counts the frames in CurrentMenu) */
+    s16 min;                     /* 0x16 */
+    s16 max;                     /* 0x18 */
+    u16 defX;                    /* 0x1A */
+    u16 defY;                    /* 0x1C */
+    u16 fired;                   /* 0x1E: number of handlers that fired in the last RunMenuInput */
+    s16 f20;                     /* 0x20: page mode of the Batcomputer viewer screens */
+    u16 f22;                     /* 0x22 */
+} Menu;
+
 void RunCurrentMenuInput(void);
 void InsertSlotAtFront(void *list, void *node);
 extern void *EffectSlotList[];       /* [0]: list the file slots are appended to */
@@ -1008,22 +1153,15 @@ typedef struct MapEntry {
     u8 pad8[8];
 } MapEntry;
 
-/* Destination of a palette block in video memory: 0x24 byte records, x/y at +8/+0xA (a Rect-like prefix). */
-typedef struct MapClutDst {
-    u8 pad0[8];
-    u16 x;                       /* 0x08 */
-    u16 y;                       /* 0x0A */
-    u8 pad0C[0x10];
-    u16 f1C;                     /* 0x1C: only meaningful for record 0, MBXChunkHandler reads it as ctx->f44 */
-    u8 pad1E[6];
-} MapClutDst;
+/* Destination of a palette block in video memory: the palette entries of a MapCtx are VRAM entries
+ * (cellX / cellY give the place, `clut` is only meaningful for record 0, MBXChunkHandler reads it as ctx->f44). */
+typedef VramEntry MapClutDst;
 
 /* Map loading context, six of them at MapContexts (0x1248 bytes each). */
 typedef struct MapCtx {
     u16 f00;                     /* 0x00: priority, PickFreeMapContext picks the highest */
-    u8 pad02[0x16];
-    u16 f18;                     /* 0x18 */
-    u8 pad1A[0x0E];
+    u8 pad02[2];
+    VramEntry pic;               /* 0x04: the picture of the context (pic.tpage[0] is the value MBX/MCL entries get as `b`) */
     MapClutDst clut[4];          /* 0x28: ends at 0xB8; clut[0].f1C is the word at 0x44 */
     u16 busy;                    /* 0xB8: non-zero = in use */
     u16 key;                     /* 0xBA: FindMbxContext looks the context up by this */
@@ -1041,15 +1179,39 @@ extern MapCtx MapContexts[];      /* [6] */
  * records), 0x60 -> MapObj.plats (20 byte entries). */
 typedef struct MapHeader {
     u32 dataOffset;              /* 0x00: the tables below are relative to header + dataOffset */
-    u8 pad04[0x24];
+    u32 offVertices;             /* 0x04: -> MapObj.vertices (relative to the block base) */
+    u32 offHeights;              /* 0x08: -> MapObj.heights */
+    u32 offModels;               /* 0x0C: -> MapObj.models */
+    u32 offTable;                /* 0x10: -> MapObj.table */
+    u32 offCellWords;            /* 0x14: -> MapObj.cellWords */
+    u32 offNodes;                /* 0x18: -> MapObj.nodes */
+    u32 f1C;                     /* 0x1C */
+    u32 offViews;                /* 0x20: -> MapObj.views */
+    u32 offEnemies;              /* 0x24: the next offsets are relative to the copied data part (MapObj.buffer) */
     u32 offPickups;              /* 0x28: pickup table */
     u32 offActors;               /* 0x2C: actor record table */
-    u8 pad30[0x2A];
+    u32 offPlats;                /* 0x30 */
+    u32 offTriggers;             /* 0x34 */
+    u32 offRecs;                 /* 0x38: the chain of counted record lists (MapObj.recs) */
+    u32 offLights;               /* 0x3C */
+    u32 off660;                  /* 0x40 */
+    u32 off668;                  /* 0x44 */
+    u32 dataSize;                /* 0x48: size of the data part that is copied to MapObj.buffer */
+    u8 pad4C[4];
+    u16 f50;                     /* 0x50: -> MapObj.f218 */
+    u16 f52;                     /* 0x52: -> MapObj.f21A */
+    u16 nodeCount;               /* 0x54 */
+    u16 lightCount;              /* 0x56 */
+    u16 f58;                     /* 0x58: -> MapObj.f212 */
     u16 numPickups;              /* 0x5A */
     u16 numActors;               /* 0x5C */
     u16 f5E;                     /* 0x5E */
     u16 numPlats;                /* 0x60 */
-    u8 pad62[0x6C - 0x62];
+    u16 f62;                     /* 0x62: -> MapObj.f220 */
+    u16 f64;                     /* 0x64: -> MapObj.f214 */
+    u16 recCount;                /* 0x66: -> MapObj.f216 (number of lists in MapObj.recs) */
+    u16 f68;                     /* 0x68: -> MapObj.f222 */
+    u8 pad6A[2];
     struct { u16 key, size; } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
 } MapHeader;
 
@@ -1091,7 +1253,7 @@ typedef struct MapObj {
     u32 f20C;                    /* 0x20C: -> MapColourTable colour table entry */
     u16 nodeCount;               /* 0x210: number of path nodes (MapObj.nodes) */
     u16 f212;         /* 0x212 */
-    u8 pad214[4];
+    u16 f214, f216;              /* 0x214: f216 = number of lists in recs */
     u16 f218;                    /* 0x218: row length of the table */
     u16 f21A;                    /* 0x21A */
     u16 f21C, f21E;              /* 0x21C: f218 << 8, f21A << 8 */
@@ -1111,7 +1273,7 @@ typedef struct MapObj {
     struct PlatEnt *plats;       /* 0x250: 20 byte platform entries (count: MapHeader.numPlats) */
     struct MapTrigger *triggers; /* 0x254: 6 byte trigger entries, indexed by byte 7 of a map tile record */
     struct CameraViewTable *views;   /* 0x258: camera views of the map object */
-    u8 pad25C[0x660 - 0x25C];
+    const u16 *recs[(0x660 - 0x25C) / 4];   /* 0x25C: counted record lists (u16 count, then 4 byte entries) */
     u8 *f660;                    /* 0x660 */
     struct MapLight *lights;     /* 0x664: 20 byte light records (count: lightCount) */
     u8 *f668;                    /* 0x668 */
@@ -1159,9 +1321,15 @@ typedef struct CellModelRec {
     ((CellModelRec *)((o)->models + (((o)->cellWords[(((z) >> 5) & 0x3E0) + (((x) >> 10) & 0x1F)] >> 4) & 0x1FFF) * 12))
 /* 8 byte block record of the map (MapObj.table, Actor.tile). */
 typedef struct TileRec {
-    u8 b0, b1, b2, b3, b4, b5, b6;
+    u8 b0, b1;
+    u8 b2;                       /* 0x02: flags (1 = object on the block, 4 / 8 = floor / ceiling from the overlay) */
+    u8 b3;                       /* 0x03: block kind (low 5 bits) and slope direction */
+    u8 b4;                       /* 0x04: floor height / 32 */
+    u8 b5;                       /* 0x05: ceiling height / 32, 0 = none */
+    u8 b6;
     u8 trigger;                  /* 0x07: index into MapObj.triggers, 0 = none */
 } TileRec;
+typedef char TileRec_size_check[sizeof(TileRec) == 8 ? 1 : -1];
 
 /* The header of the block a map object shows (MapObj -> unit -> base). */
 #define MAP_HEADER(m) ((const MapHeader *)(m)->unit->base)
@@ -1196,9 +1364,11 @@ typedef struct ActorDef {
     u16 f00;                     /* 0x00: copied to Actor.f42 */
     u16 pad02;
     u16 f04;                     /* 0x04: flag bits OR-ed into Actor.f3E */
-    u8 pad06[0x10 - 0x06];
+    u8 pad06[6];
+    struct ScriptRec *script;    /* 0x0C: the combo script of the kind */
     const void *f10;             /* 0x10: handed to InitPadPorts */
-    u8 pad14[0x1C - 0x14];
+    const struct ComboRec *combos;   /* 0x14: the combo records of the kind (12 bytes each) */
+    u8 pad18[4];
     u8 b1C, b1D, b1E;            /* 0x1C: three values (colour?) restored into 0x1F.. at set-up */
     u8 b1F, b20, b21;            /* 0x1F */
     u8 b22, b23;                 /* 0x22: kept over the player set-up */
@@ -1263,7 +1433,7 @@ typedef struct Actor {
     s16 cell;                    /* 0x28: map cell index of `map`, -1 = none */
     u16 pad2A;
     MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
-    u8 *tile;                    /* 0x30: 8 byte record of the map block under the actor */
+    TileRec *tile;               /* 0x30: record of the map block under the actor */
     s16 f34, f36, f38;           /* 0x34 */
     s16 f3A;
     s16 f3C;                     /* 0x3C */
@@ -1377,7 +1547,7 @@ typedef struct Vehicle {
     s16 f28;                     /* 0x28: map cell index */
     u16 pad2A;
     void *f2C;                   /* 0x2C: world object of the cell */
-    const u8 *f30;               /* 0x30: map block record under the vehicle */
+    const TileRec *f30;          /* 0x30: map block record under the vehicle */
     VehicleSub *f34;                 /* 0x34 */
     s16 f38;                     /* 0x38: pitch */
     u16 f3A;                     /* 0x3A */
@@ -1499,7 +1669,7 @@ typedef struct MapActor {
     s16 f28;                     /* 0x28 */
     s16 f2A;                     /* 0x2A: index of the cell word in OverlayLoadArea */
     struct MapObj *map;          /* 0x2C */
-    const u8 *tile;              /* 0x30: block record under the object */
+    const TileRec *tile;         /* 0x30: block record under the object */
     FsmParams *params;           /* 0x34 */
     union {
         struct ModelEntry *model;   /* 0x38 */

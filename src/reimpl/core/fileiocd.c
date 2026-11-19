@@ -52,7 +52,11 @@ int IsCdAvailable(void)
 int SearchAssetOnCd(AssetEntry *entry)
 {
     u8 name[0x40];
-    u8 file[0x20];             /* CdlFILE: position (4), size (4), name */
+    struct {
+        u8 pos[4];
+        u32 size;
+        char name[0x18];
+    } file;                    /* CdlFILE: position (4), size (4), name */
     int found = 0;
     int tries;
 
@@ -61,14 +65,14 @@ int SearchAssetOnCd(AssetEntry *entry)
     }
     sprintf((char *)name, LoadMessageFormat, entry->id);
     for (tries = 0; tries < 3; tries++) {
-        if (CdSearchFile(file, (char *)name) != 0) {
-            entry->pos[0] = file[0];
-            entry->pos[1] = file[1];
-            entry->pos[2] = file[2];
-            entry->pos[3] = file[3];
+        if (CdSearchFile(&file, (char *)name) != 0) {
+            entry->pos[0] = file.pos[0];
+            entry->pos[1] = file.pos[1];
+            entry->pos[2] = file.pos[2];
+            entry->pos[3] = file.pos[3];
             found = 1;
             entry->flags |= 2;
-            entry->size = *(u32 *)(file + 4);
+            entry->size = file.size;
             break;
         }
     }

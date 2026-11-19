@@ -61,15 +61,15 @@ void ResetEntryList(u32 v)
 // 0x80010264
 void SetButtonCodes(int which, int btn)
 {
-    u8 *e;
+    HintRecord *e;
 
     if ((u16)which == 3) {
-        e = HintRecords + (u16)which * 54;
-        *(u16 *)(e + 4) = CanStartEvent((u16)btn) ? 0x45 : 0;
-        *(u16 *)(e + 6) = IsEventReadyToArm((u16)btn) ? 0x42 : 0;
+        e = &HintRecords[(u16)which];
+        e->lit[1] = CanStartEvent((u16)btn) ? 0x45 : 0;
+        e->lit[2] = IsEventReadyToArm((u16)btn) ? 0x42 : 0;
     } else if ((u16)which == 2) {
-        e = HintRecords + (u16)which * 54;
-        *(u16 *)(e + 6) = IsEventReadyToArm((u16)btn) ? 0x42 : 0;
+        e = &HintRecords[(u16)which];
+        e->lit[2] = IsEventReadyToArm((u16)btn) ? 0x42 : 0;
     }
 }
 
@@ -109,36 +109,36 @@ void ClearCursorMarkers(void)
 void DrawCommandIconStrip(int sel)
 {
     void *out[6];
-    u8 *tex;
-    u16 *pad;
-    u8 *s1;
+    TexRect *tex;
+    HintRecord *pad;
+    TexRect *s1;
     int s2, i, lit;
 
     if (SavedOrderingTable != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x44A);
     }
     SavedOrderingTable = CurrentOrderingTable;
-    tex = GetTextureOffset(1);
+    tex = (TexRect *)GetTextureOffset(1);
     if (SavedOrderingTable == 0) {
         CORE_FAIL(Batcomp2SourceName, 0x44E);
     }
     i = 0;
     CurrentOrderingTable = SavedOrderingTable + 0x600;
-    QueueSpriteWithPageChange(&out[0], 0xEC, 100, (TexRect *)(tex + 0x30), WhiteRgb);
-    pad = (u16 *)(HintRecords + (u16)sel * 54);
-    s2 = 100 + (tex[0x3D] - tex[0x31]);
+    QueueSpriteWithPageChange(&out[0], 0xEC, 100, tex + 3, WhiteRgb);
+    pad = &HintRecords[(u16)sel];
+    s2 = 100 + (tex[3].v3 - tex[3].v0);
     do {
-        lit = pad[i + 1] != 0;
-        s1 = tex + (lit ? 0x40 : 0x50);
+        lit = pad->lit[i] != 0;
+        s1 = tex + (lit ? 4 : 5);
         QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, (TexRect *)s1, WhiteRgb);
         if (lit) {
             if (SavedOrderingTable == 0) {
                 CORE_FAIL(Batcomp2SourceName, 0x46B);
             }
             CurrentOrderingTable = SavedOrderingTable + 0x180;
-            QueueSpriteWithPageChange(&out[4], 0xEC | 3, (s16)(s2 + 3), (TexRect *)(tex + (pad[i + 6] << 4)), WhiteRgb);
+            QueueSpriteWithPageChange(&out[4], 0xEC | 3, (s16)(s2 + 3), tex + pad->icon[i], WhiteRgb);
             SetFontWindowColour(1, 0, 0, 0);
-            DrawText(1, 0xEC + 0x18, (s16)(s2 + 6), TextStrings[pad[i + 1]]);
+            DrawText(1, 0xEC + 0x18, (s16)(s2 + 6), TextStrings[pad->lit[i]]);
             SetFontWindowColour(1, 0x80, 0x80, 0x80);
             if (SavedOrderingTable == 0) {
                 CORE_FAIL(Batcomp2SourceName, 0x483);
@@ -148,9 +148,9 @@ void DrawCommandIconStrip(int sel)
         } else {
             i++;
         }
-        s2 += s1[0xD] - s1[1];
+        s2 += s1->v3 - s1->v0;
     } while ((s16)i < 5);
-    QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, (TexRect *)(tex + 0x60), WhiteRgb);
+    QueueSpriteWithPageChange(&out[2], 0xEC, (s16)s2, tex + 6, WhiteRgb);
     {
         u32 v = SavedOrderingTable;
 
@@ -242,7 +242,7 @@ void ScrollMessageDown(void)
 void QueueMessage(u32 font, Rect *r, const char *src)
 {
     char *t0;
-    u8 *rec;
+    MessageRecord *rec;
     u16 i;
 
     if (src == NULL) {
@@ -287,22 +287,22 @@ void QueueMessage(u32 font, Rect *r, const char *src)
         }
         *t0 = 0;
         r->h <<= 2;
-        WrapText((u16)font, r, BC->text954, (char *)MessageRecords + D_800159B2 * 0x210);
+        WrapText((u16)font, r, BC->text954, MessageRecords[D_800159B2].text);
         r->h /= 4;
         i = D_800159B2;
-        rec = MessageRecords + i * 0x210;
-        *(u16 *)(rec + 0x200) = r->x;
-        *(u16 *)(rec + 0x202) = r->y;
-        *(u32 *)(rec + 0x20C) = font;
-        CopyBytes(rec + 0x204, (u8 *)r, 8);
+        rec = &MessageRecords[i];
+        rec->x = r->x;
+        rec->y = r->y;
+        rec->font = font;
+        CopyBytes((u8 *)&rec->box, (u8 *)r, 8);
         D_800159B2 = i + 1;
     }
     SetTextArea(r->x, (s16)(r->y - 6), (u16)r->w, (u16)(r->h + 0xC));
     i = D_8001661C;
     if (i < 6) {
-        rec = MessageRecords + i * 0x210;
-        BC->f1B |= DrawText(*(u32 *)(rec + 0x20C), *(s16 *)(rec + 0x204),
-                             (s16)(*(u16 *)(rec + 0x206) + BC->f18), rec);
+        rec = &MessageRecords[i];
+        BC->f1B |= DrawText(rec->font, rec->box.x,
+                             (s16)((u16)rec->box.y + BC->f18), rec->text);
         D_8001661C++;
     }
     SetTextArea(0, 0, 0x140, 0xF0);
@@ -400,9 +400,9 @@ void ShowLine(char *s, u32 flag)
         SetTextOption((u32)DrawTexturedSpriteFlagged);
         DisplayedBuffer->isbg = 0;
         DrawingBuffer->isbg = 0;
-        PutDrawEnv((u8 *)DisplayedBuffer + 0x14);
+        PutDrawEnv(&DisplayedBuffer->clip);
         DrawShadedLine(s, 1);
-        PutDrawEnv((u8 *)DisplayedBuffer->next + 0x14);
+        PutDrawEnv(&DisplayedBuffer->next->clip);
         DisplayedBuffer->isbg = 1;
         DrawingBuffer->isbg = 1;
         SetTextOption((u32)DrawTexturedSpritePlain);
@@ -423,9 +423,9 @@ void BuildEntryList(int target)
     s16 t = target;
 
     do {
-        u16 *rec = GetEventRecord(i);
+        EventRecord *rec = GetEventRecord(i);
 
-        if (rec != NULL && (*rec & 0x1000)) {
+        if (rec != NULL && (rec->flags & 0x1000)) {
             if ((s16)i == t) {
                 s5 = s3;
                 s4 = 1;
@@ -514,7 +514,7 @@ void OpenMenu(u32 a, u32 b)
 {
     PushMenu(a, b);
     SetCurrentMenu(&D_800158A0);
-    LeaveViewerPage(a, (u8 *)&D_800158A0);
+    LeaveViewerPage((u32)a, (Menu *)&D_800158A0);
     View3dSpinX = 0;
     View3dSpinY = 0;
     D_800159AC = 0;
@@ -531,17 +531,17 @@ void OpenMenu(u32 a, u32 b)
 /* Opens the data record behind menu item `a` (a->f14 = record index): record kind (bits 6..8 of its first halfword)
  * 6 loads its sub file; any non-zero kind pushes the menu `b` with the entry's menu. */
 // 0x80011410
-void OpenRecord(u8 *a, u32 b)
+void OpenRecord(MenuItem *a, u32 b)
 {
     AssetEntry *e = &AssetTable[BatcompFileIds[AreaVariant[0]]];
-    u16 *rec = GetEventRecord(*(u16 *)(a + 0x14));
-    u32 kind = (*rec >> 6) & 7;
+    EventRecord *rec = GetEventRecord((u16)a->f14);
+    u32 kind = (rec->flags >> 6) & 7;
 
     if (kind != 0) {
         if (kind == 6) {
-            LoadScreenSubFile(e, *((u8 *)rec + 8));
+            LoadScreenSubFile(e, rec->b08);
         }
-        D_80015874 = *(u16 *)(a + 0x14);
+        D_80015874 = (u16)a->f14;
         PushMenu((int)a, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
@@ -596,7 +596,7 @@ void TiltViewDownStep(void)
  * two controller slots through the driver table ViewerDriverTable, switching the pad state flags (D_800155B4); a new press
  * clears the message line. */
 // 0x80011614
-void UpdateStripScreen(u8 *a)
+void UpdateStripScreen(Menu *a)
 {
     DrawHintRecord(4);
     DrawCommandIconStrip(4);
@@ -605,7 +605,7 @@ void UpdateStripScreen(u8 *a)
     BC->f54C = 0;
     D_80015886 = 0;
     D_800158AA &= 0xFF00;
-    if ((u16)IsScreenFxActive() == 0 && (*(u16 *)(a + 0x14) & 7) == 0) {
+    if ((u16)IsScreenFxActive() == 0 && ((u16)a->f14 & 7) == 0) {
         u16 old0 = PadSlot0State;
         u16 old1 = PadSlot1State;
 
@@ -629,11 +629,11 @@ void UpdateStripScreen(u8 *a)
  * list f4F0), 1 and 2 spin the 3D view by View3dSpinX / View3dSpinY with decay; page 0 also clips the screen with two
  * draw areas. Probably the main per-frame function of the record viewer. */
 // 0x800117CC
-void UpdateViewerPage(u8 *o)
+void UpdateViewerPage(Menu *o)
 {
     int s4, s2, s6, s7, idx;
     u16 a1;
-    u8 *e;
+    HintRecord *e;
     Rect rect, area;
     s16 *arr;
 
@@ -648,23 +648,23 @@ void UpdateViewerPage(u8 *o)
         ClearCursorMarkers();
     }
     s6 = 1;
-    if (*(s16 *)(o + 0x20) == 3) {
+    if (o->f20 == 3) {
         s6 = 5;
     }
-    if (BC->f54A < 0 && *(u16 *)(o + 0xA) <= 0x10) {
-        *(u16 *)(o + 0xA) = 0;
+    if (BC->f54A < 0 && o->cursor <= 0x10) {
+        o->cursor = 0;
         BC->f54A = 0;
     }
-    if (BC->f54A > 0 && *(u16 *)(o + 0xA) > 0xFFF0) {
-        *(u16 *)(o + 0xA) = 0xFF00;
+    if (BC->f54A > 0 && o->cursor > 0xFFF0) {
+        o->cursor = 0xFF00;
         BC->f54A = 0;
     }
-    *(u16 *)(o + 0xA) = *(u16 *)(o + 0xA) + BC->f54A;
-    a1 = *(u16 *)(o + 0xA) & 0xFF;
+    o->cursor = o->cursor + BC->f54A;
+    a1 = o->cursor & 0xFF;
     if (a1 == 0) {
         BC->f54A = 0;
     }
-    switch (*(s16 *)(o + 0x20)) {
+    switch (o->f20) {
     case 1:
         goto scroll1;
     case 2:
@@ -686,22 +686,22 @@ void UpdateViewerPage(u8 *o)
             s7 = BC->f4E4;
             arr = (s16 *)BC->f4F0;
         }
-        e = HintRecords + (u16)s6 * 54;
-        rect.x = *(u16 *)(e + 0x26);
-        rect.y = *(u16 *)(e + 0x28);
-        rect.w = *(u16 *)(e + 0x2A);
-        rect.h = *(u16 *)(e + 0x2C);
+        e = &HintRecords[(u16)s6];
+        rect.x = (u16)e->text.x;
+        rect.y = (u16)e->text.y;
+        rect.w = (u16)e->text.w;
+        rect.h = (u16)e->text.h;
         for (s2 = 0; s2 < 4; s2++, arr++) {
-            u8 *rec;
+            EventRecord *rec;
 
             if (*arr == 0xFF) {
                 continue;
             }
-            rec = (u8 *)GetEventRecord((u16)*arr);
+            rec = GetEventRecord((u16)*arr);
             DrawRecordImage(D_80015990[s2], 0x77, rec, o);
             if ((s16)s4 != 4) {
-                idx = ((rec[0xD] << 8) & 0x300) | rec[4];
-                QueueMessage(0xFF, &rect, *(char **)((u8 *)BC + 0x8DD4 + idx * 4));
+                idx = ((rec->b0D << 8) & 0x300) | rec->b04;
+                QueueMessage(0xFF, &rect, BC->texts[idx]);
                 rect.y = rect.y + 8;
             }
         }
@@ -712,11 +712,11 @@ void UpdateViewerPage(u8 *o)
     case 0: {
         u8 *prim;
 
-        e = HintRecords + (u16)s6 * 54;
-        area.x = DisplayedBuffer->clipX + *(u16 *)(e + 0x2E);
-        area.y = DisplayedBuffer->clipY + *(u16 *)(e + 0x30);
-        area.w = *(u16 *)(e + 0x32);
-        area.h = *(u16 *)(e + 0x34);
+        e = &HintRecords[(u16)s6];
+        area.x = DisplayedBuffer->clipX + (u16)e->area.x;
+        area.y = DisplayedBuffer->clipY + (u16)e->area.y;
+        area.w = (u16)e->area.w;
+        area.h = (u16)e->area.h;
         DrawHintRecord((u16)s6);
         DrawCommandIconStrip((u16)s6);
         prim = (u8 *)PrimitiveBufferCursor;
@@ -727,7 +727,7 @@ void UpdateViewerPage(u8 *o)
         prim = (u8 *)PrimitiveBufferCursor;
         PrimitiveBufferCursor = (u32)(prim + 0xC);
         PrimitiveCount++;
-        SetDrawArea(prim, (Rect *)((u8 *)DisplayedBuffer + 0x14));
+        SetDrawArea(prim, &DisplayedBuffer->clip);
         AddPrim((u8 *)CurrentOrderingTable + 0x700, prim);
         break;
     }
@@ -756,21 +756,21 @@ void UpdateViewerPage(u8 *o)
  * (record kind 3: byte 0xA of the record, kind 5: plays sound byte 0xA first) and resets the message state.
  * Only records with bit 13 set do anything. */
 // 0x80011E14
-void RecordButtonHandler(u8 *a)
+void RecordButtonHandler(MenuItem *a)
 {
-    u8 *rec = (u8 *)GetEventRecord(*(u16 *)(a + 0x14));
-    u16 idx = *(u16 *)(a + 0x14);
+    EventRecord *rec = GetEventRecord((u16)a->f14);
+    u16 idx = (u16)a->f14;
     u16 v;
     u32 k;
 
     ArmEvent(idx);
-    v = *(u16 *)rec;
+    v = rec->flags;
     if (v & 0x2000) {
         k = (v >> 3) & 7;
         if (k == 3) {
-            idx = rec[0xA];
+            idx = rec->b0A;
         } else if (k == 5) {
-            PlayXaChannel(rec[0xA]);
+            PlayXaChannel(rec->b0A);
         }
         BuildEntryList((s16)idx);
         ResetMessageState();
@@ -782,21 +782,21 @@ void RecordButtonHandler(u8 *a)
  * a hit sets bit 15 of the record (also when GameFlags has bit 2 set, or LookupLevelPair accepts it) and resets the
  * message state. */
 // 0x80011EB8
-void RecordTouchTest(u8 *a)
+void RecordTouchTest(MenuItem *a)
 {
-    u8 *rec = (u8 *)GetEventRecord(*(u16 *)(a + 0x14));
+    EventRecord *rec = GetEventRecord((u16)a->f14);
     s16 pt[4];
     int hit, dx, dy, cx, cy;
 
-    if ((u16)CanStartEvent(*(u16 *)(a + 0x14)) == 0) {
+    if ((u16)CanStartEvent((u16)a->f14) == 0) {
         return;
     }
-    if ((*(u16 *)rec & 7) == 2) {
+    if ((rec->flags & 7) == 2) {
         hit = 1;
     } else {
         cx = (s16)BC->f540 + 0x60;
         cy = (s16)BC->f542 + 0x30;
-        GetEventMapPosition(rec[0xC], &pt[0], &pt[1]);
+        GetEventMapPosition(rec->b0C, &pt[0], &pt[1]);
         dx = pt[0] - cx;
         if (dx < 0) {
             dx = -dx;
@@ -812,10 +812,10 @@ void RecordTouchTest(u8 *a)
     }
     if ((u16)hit) {
         if (GameFlags & 4) {
-            *(u16 *)rec |= 0x8000;
+            rec->flags |= 0x8000;
         }
-        if ((u16)LookupLevelPair(rec[3], (u16 *)&pt[2], (u16 *)&pt[3])) {
-            *(u16 *)rec |= 0x8000;
+        if ((u16)LookupLevelPair(rec->b03, (u16 *)&pt[2], (u16 *)&pt[3])) {
+            rec->flags |= 0x8000;
         }
         ResetMessageState();
     }
@@ -823,12 +823,12 @@ void RecordTouchTest(u8 *a)
 
 /* Takes the choice made in the strip (byte 0xA of `b` must be 0) and rebuilds the entry list for it. */
 // 0x80011FFC
-void ApplyStripChoice(u32 unused, u8 *b)
+void ApplyStripChoice(u32 unused, Menu *b)
 {
     u16 out[2];
     u16 r;
 
-    if (b[0xA] != 0) {
+    if ((u8)b->cursor != 0) {
         return;
     }
     r = PickBestMatchingGroup(BC->f4E8, &out[0]);
@@ -847,11 +847,11 @@ void ApplyStripChoice(u32 unused, u8 *b)
 
 /* Page down: when the page counter (fA >> 8) of `b` is below the page count (f8) - 1, starts the scroll kick. */
 // 0x8001209C
-void PageDown(u32 unused, u8 *b)
+void PageDown(u32 unused, Menu *b)
 {
-    u16 pos = *(u16 *)(b + 0xA);
+    u16 pos = b->cursor;
 
-    if ((int)(pos >> 8) < (int)*(u16 *)(b + 8) - 1) {
+    if ((int)(pos >> 8) < (int)b->count - 1) {
         BC->f54A = GetCursorStep(1, pos);
         ResetMessageState();
     }
@@ -859,9 +859,9 @@ void PageDown(u32 unused, u8 *b)
 
 /* Page up: starts the scroll kick backwards when the page counter of `b` is not 0. */
 // 0x800120E8
-void PageUp(u32 unused, u8 *b)
+void PageUp(u32 unused, Menu *b)
 {
-    u16 pos = *(u16 *)(b + 0xA);
+    u16 pos = b->cursor;
 
     if ((pos >> 8) != 0) {
         BC->f54A = GetCursorStep(-1, pos);
@@ -872,15 +872,15 @@ void PageUp(u32 unused, u8 *b)
 /* Leaves the viewer page: selects the list set (page 3 when the viewer flag f4DA was set, else page 0), resets the
  * scroll values and clears the viewer flag. `b->f20` is the page mode. */
 // 0x8001212C
-void LeaveViewerPage(u32 unused, u8 *b)
+void LeaveViewerPage(u32 unused, Menu *b)
 {
     u32 list;
 
     if (BC->f4DA != 0) {
         list = (u32)D_80015954;
-        *(s16 *)(b + 0x20) = 3;
+        b->f20 = 3;
     } else {
-        *(s16 *)(b + 0x20) = 0;
+        b->f20 = 0;
         list = (u32)D_800158C4;
     }
     ResetEntryList(list);
@@ -897,10 +897,10 @@ void LeaveViewerPage(u32 unused, u8 *b)
 /* Enters the viewer page: remembers whether the previous page was 3 (f4DA), sets page mode 1 with the viewer's list
  * and resets the 3D view state and scroll values. */
 // 0x800121C4
-void EnterViewerPage(u32 unused, u8 *b)
+void EnterViewerPage(u32 unused, Menu *b)
 {
-    BC->f4DA = (*(s16 *)(b + 0x20) == 3);
-    *(s16 *)(b + 0x20) = 1;
+    BC->f4DA = (b->f20 == 3);
+    b->f20 = 1;
     ResetEntryList((u32)D_800158F4);
     BC->f1E = 0;
     D_800D3DC8 = 0;
@@ -919,9 +919,9 @@ void EnterViewerPage(u32 unused, u8 *b)
 
 /* Sets page mode 3 (the strip page) with its list, clears both button lists and the scroll values. */
 // 0x80012288
-void EnterStripPage(u32 unused, u8 *b)
+void EnterStripPage(u32 unused, Menu *b)
 {
-    *(s16 *)(b + 0x20) = 3;
+    b->f20 = 3;
     ResetEntryList((u32)D_80015954);
     ClearSelectedRecordsB();
     ClearSelectedRecordsA();
@@ -936,11 +936,11 @@ void EnterStripPage(u32 unused, u8 *b)
 /* Back button: depending on the kind (bits 6..8 of the first halfword) of the record behind `a`: kind 6 lowers the
  * cursor offset f540 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs SpinViewRightStep. */
 // 0x80012300
-void BackButtonHandler(u8 *a, u8 *b)
+void BackButtonHandler(MenuItem *a, Menu *b)
 {
-    u16 *rec = GetEventRecord(*(u16 *)(a + 0x14));
+    EventRecord *rec = GetEventRecord((u16)a->f14);
 
-    switch ((*rec >> 6) & 7) {
+    switch ((rec->flags >> 6) & 7) {
     case 6:
         BC->f540 -= 0x20;
         if ((s16)BC->f540 < 0) {
@@ -959,11 +959,11 @@ void BackButtonHandler(u8 *a, u8 *b)
 /* Right button: kind 6 raises the cursor offset f540 by 0x20 (not above the limit f544) and plays sound 0x68,
  * kind 2 runs SpinViewLeftStep (view spin). */
 // 0x800123B4
-void RightButtonHandler(u8 *a, u8 *b)
+void RightButtonHandler(MenuItem *a, Menu *b)
 {
-    u16 *rec = GetEventRecord(*(u16 *)(a + 0x14));
+    EventRecord *rec = GetEventRecord((u16)a->f14);
 
-    switch ((*rec >> 6) & 7) {
+    switch ((rec->flags >> 6) & 7) {
     case 6:
         BC->f540 += 0x20;
         if (BC->f544 < (s16)BC->f540) {
@@ -982,11 +982,11 @@ void RightButtonHandler(u8 *a, u8 *b)
 /* Down button: kind 6 raises the cursor offset f542 by 0x20 (not above the limit f546) and plays sound 0x68,
  * kind 2 runs TiltViewUpStep. */
 // 0x80012474
-void DownButtonHandler(u8 *a, u8 *b)
+void DownButtonHandler(MenuItem *a, Menu *b)
 {
-    u16 *rec = GetEventRecord(*(u16 *)(a + 0x14));
+    EventRecord *rec = GetEventRecord((u16)a->f14);
 
-    switch ((*rec >> 6) & 7) {
+    switch ((rec->flags >> 6) & 7) {
     case 6:
         BC->f542 += 0x20;
         if (BC->f546 < (s16)BC->f542) {
@@ -1005,11 +1005,11 @@ void DownButtonHandler(u8 *a, u8 *b)
 /* Up button: kind 6 lowers the cursor offset f542 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs
  * TiltViewDownStep. */
 // 0x80012534
-void UpButtonHandler(u8 *a, u8 *b)
+void UpButtonHandler(MenuItem *a, Menu *b)
 {
-    u16 *rec = GetEventRecord(*(u16 *)(a + 0x14));
+    EventRecord *rec = GetEventRecord((u16)a->f14);
 
-    switch ((*rec >> 6) & 7) {
+    switch ((rec->flags >> 6) & 7) {
     case 6:
         BC->f542 -= 0x20;
         if ((s16)BC->f542 < 0) {
@@ -1080,46 +1080,46 @@ void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 fl
 
 /* Draws the button of the record `c` (f4 = index into the command name table) at (*x, *y) with the plain button. */
 // 0x80012874
-void DrawCommandButton(u16 *x, u16 *y, u8 *c)
+void DrawCommandButton(u16 *x, u16 *y, MenuItem *c)
 {
-    DrawButton(x, y, (u16 *)c, 0, (const char *)TextStrings[*(u16 *)(c + 4)], 0);
+    DrawButton(x, y, &c->flags, 0, (const char *)TextStrings[c->f04], 0);
 }
 
 /* Draws the button of the record `rec` with the caption that the driver table (ViewerDriverTable, slot 2) returns for the
  * record's index (`rec->f14`), plain (no stretching). */
 // 0x800128B0
-void DrawCaptionButton(u16 *x, u16 *y, u8 *rec, u32 unused)
+void DrawCaptionButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
-    const char *text = ViewerDriverTable->fn08(*(u16 *)(rec + 0x14));
+    const char *text = ViewerDriverTable->fn08((u16)rec->f14);
 
-    DrawButton(x, y, (u16 *)rec, unused, text, 0);
+    DrawButton(x, y, &rec->flags, unused, text, 0);
 }
 
 /* Draws the button of the record `rec` stretched, with the caption "<name>   <name>" built from the command names of
  * the record's two indices (f2, and 8 or 9 depending on f14). */
 // 0x8001292C
-void DrawStretchedButton(u16 *x, u16 *y, u8 *rec, u32 unused)
+void DrawStretchedButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
     char buf[0x40];
     int v1 = 8;
 
-    if (*(s16 *)(rec + 0x14) == 0) {
+    if (rec->f14 == 0) {
         v1 = 9;
     }
-    sprintf(buf, TwoStringsFormat, TextStrings[*(u16 *)(rec + 2)], TextStrings[v1]);
-    DrawButton(x, y, (u16 *)rec, unused, buf, 1);
+    sprintf(buf, TwoStringsFormat, TextStrings[rec->f02], TextStrings[v1]);
+    DrawButton(x, y, &rec->flags, unused, buf, 1);
 }
 
 /* Toggles the record `rec` in the list of four selected records (f4E8): removes it when it is in the list, otherwise
  * puts it into the first free (0xFF) slot; resets the message state. */
 // 0x800129E0
-void ToggleSelectedRecord(u8 *rec)
+void ToggleSelectedRecord(MenuItem *rec)
 {
     int i;
     u16 found = 0;
 
     for (i = 0; i < 4; i++) {
-        if ((s16)BC->f4E8[i] == *(s16 *)(rec + 0x14)) {
+        if ((s16)BC->f4E8[i] == rec->f14) {
             BC->f4E8[i] = 0xFF;
             found = 1;
         }
@@ -1128,7 +1128,7 @@ void ToggleSelectedRecord(u8 *rec)
         i = 0;
         do {
             if ((s16)BC->f4E8[i] == 0xFF) {
-                BC->f4E8[i] = *(u16 *)(rec + 0x14);
+                BC->f4E8[i] = (u16)rec->f14;
                 break;
             }
             i++;
@@ -1148,7 +1148,7 @@ int StorePictureSlot(u32 data, const char *name)
     if (n >= 0x12C) {
         CORE_FAIL(Batcomp2SourceName, 0xBAD);
     }
-    *(u32 *)((u8 *)BC + 0x24 + n * 4) = data;
+    BC->pics[n] = (void *)data;
     return r;
 }
 
@@ -1161,13 +1161,13 @@ void DrawPackedPicture32(s16 x, s16 y, void *src)
     PolyFT4 p;
     u8 u, v;
 
-    UnpackData(src, (u8 *)BC + 0xDD4);
+    UnpackData(src, BC->picBuf);
     BC->f4D4 = 0;
     rc.x = BC->f4F8;
     rc.y = BC->f4FA;
     rc.w = 0x20;
     rc.h = 0x20;
-    LoadImage(&rc, (u8 *)BC + 0xDD4);
+    LoadImage(&rc, BC->picBuf);
     p.r = 0x80;
     p.g = 0x80;
     p.b = 0x80;
@@ -1232,7 +1232,7 @@ void DrawPictureGrid(int x0, int y0, s16 *pos)
             if ((s16)v1 < 0x14 && s1 < 0xF) {
                 idx = (s16)(v1 + s3);
                 DrawPackedPicture32((s16)(x0 + ((s16)s0 << 5)), (s16)(y0 + ((s16)s2 << 5)),
-                              *(void **)((u8 *)BC + 0x24 + idx * 4));
+                              BC->pics[idx]);
             }
             s0 = s0 + 1;
         } while ((s16)s0 < 6);
@@ -1245,7 +1245,7 @@ void DrawPictureGrid(int x0, int y0, s16 *pos)
 // 0x80012DE4
 void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
 {
-    void *src = *(void **)((u8 *)BC + 0x554 + (u16)which * 4);
+    void *src = BC->subPics[(u16)which];
     Rect rc;
     PolyFT4 p;
     u32 a2, a1;
@@ -1255,7 +1255,7 @@ void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
         return;
     }
     if (BC->f4D4 != (u32)src) {
-        UnpackData(src, (u8 *)BC + 0xDD4);
+        UnpackData(src, BC->picBuf);
         BC->f4D4 = (u32)src;
         BC->f4E0 = 0;
     }
@@ -1263,12 +1263,12 @@ void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
     rc.y = BC->f4FA;
     rc.w = 0x28;
     rc.h = 0x3C;
-    LoadImage(&rc, (u8 *)BC + 0xFD8);
+    LoadImage(&rc, BC->picBuf + 0x204);
     rc.x = BC->f51C;
     rc.y = BC->f51E;
     rc.w = 0x100;
     rc.h = 1;
-    LoadImage(&rc, (u8 *)BC + 0xDD8);
+    LoadImage(&rc, BC->picBuf + 4);
     p.r = 0x80;
     p.g = 0x80;
     p.b = 0x80;
@@ -1307,20 +1307,20 @@ void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
  * 0x780 + (byte 0xB & 0x1F) * 16) at (x, y); kind 2 draws the model with id byte 6 + 0xE0 scaled by a fixed matrix
  * turned by SpinAngle0 (the spinning 3D view), at (x + 0x18, y + 0x18). */
 // 0x80013050
-void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
+void DrawRecordImage(int x, int y, EventRecord *rec, Menu *obj)
 {
-    u8 *tex;
+    TexRect *tex;
     void *out[2];
     Matrix m;
     Vec3 scale;
 
     GetTextureOffset(9);
-    tex = GetTextureOffset(1);
-    switch (*(u16 *)rec & 7) {
+    tex = (TexRect *)GetTextureOffset(1);
+    switch (rec->flags & 7) {
     case 5:
     case 6:
     case 7:
-        QueueSpriteWithPageChange(out, (s16)x, (s16)y, (TexRect *)(tex + ((rec[0xB] & 0x1F) << 4) + 0x780), WhiteRgb);
+        QueueSpriteWithPageChange(out, (s16)x, (s16)y, tex + (rec->b0B & 0x1F) + 0x78, WhiteRgb);
         break;
     case 2:
         BuildRotationMatrix(&SpinAngle0, &m);
@@ -1331,7 +1331,7 @@ void DrawRecordImage(int x, int y, u8 *rec, u8 *obj)
         scale.y = ONE / 4;
         scale.z = ONE / 4;
         ScaleMatrixL(&m, &scale);
-        DrawModelAtScreenPos((s16)(x + 0x18), (s16)(y + 0x18), rec[6] + 0xE0, &m, WhiteRgb, 0);
+        DrawModelAtScreenPos((s16)(x + 0x18), (s16)(y + 0x18), rec->b06 + 0xE0, &m, WhiteRgb, 0);
         break;
     default:
         break;
@@ -1364,13 +1364,15 @@ int RecordKindHasPicture(u32 id)
  * strip's slot marker. Items outside the visible window are skipped. `item` is the list entry, `page` the page object
  * (page->f20 == 3 is the strip page, page->fA the scroll position). */
 // 0x80013200
-void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
+void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
 {
-    u16 fp = (*(s16 *)(page + 0x20) == 3);
+    u16 fp = (page->f20 == 3);
     u16 pidx = 1;
-    u16 t0 = *(u16 *)(page + 0xA);
+    u16 t0 = page->cursor;
     int a2, a1, s2, s4, s5, s0, vis = 1;
-    u8 *e, *tex, *rec;
+    HintRecord *e;
+    TexRect *tex;
+    EventRecord *rec;
     char buf[0x80];
     const char *s2str = NULL;
     void *out[2];
@@ -1381,9 +1383,9 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
         pidx = 5;
     }
     a2 = (0x100 - (t0 & 0xFF)) >> 2;
-    e = HintRecords + pidx * 54;
-    a1 = *(u16 *)(e + 0x2E) + (s16)*(u16 *)(e + 0x32) / 2 - 0x40;
-    s4 = *(u16 *)(e + 0x30) + (s16)*(u16 *)(e + 0x34) / 2;
+    e = &HintRecords[pidx];
+    a1 = (u16)e->area.x + e->area.w / 2 - 0x40;
+    s4 = (u16)e->area.y + e->area.h / 2;
     s5 = s4 - 0x18;
     s2 = *yp + a2 + a1 - ((t0 >> 8) << 6);
     s0 = s2 - 0x32;
@@ -1394,15 +1396,15 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
         vis = 0;
     }
     if (vis) {
-        tex = GetTextureOffset(1);
-        rec = (u8 *)GetEventRecord(*(u16 *)(item + 0x14));
+        tex = (TexRect *)GetTextureOffset(1);
+        rec = GetEventRecord((u16)item->f14);
         if (SavedOrderingTable != 0) {
             CORE_FAIL(Batcomp2SourceName, 0xDB4);
         }
         SavedOrderingTable = CurrentOrderingTable;
         CurrentOrderingTable = SavedOrderingTable + 0x800;
         DrawRecordImage((s16)s0, (s16)s5, rec, page);
-        if (rec[0xB] & 0x80) {
+        if (rec->b0B & 0x80) {
             rc.x = s2 - 0x35;
             rc.y = s4 - 0x1B;
             rc.w = 0x35;
@@ -1418,14 +1420,14 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
         CurrentOrderingTable = SavedOrderingTable;
         SavedOrderingTable = SavedOrderingTable;
         CurrentOrderingTable = SavedOrderingTable + 0x80;
-        if ((*(u16 *)item & 4) && page[0xA] == 0) {
-            int idx = ((rec[0xD] << 8) & 0x300) | rec[4];
+        if ((item->flags & 4) && (u8)page->cursor == 0) {
+            int idx = ((rec->b0D << 8) & 0x300) | rec->b04;
 
-            s2str = *(char **)((u8 *)BC + 0x8DD4 + idx * 4);
-            if (((*(u16 *)rec >> 9) & 7) == 6) {
-                u16 r0 = MapEventIdToIndex(rec[2]);
+            s2str = BC->texts[idx];
+            if (((rec->flags >> 9) & 7) == 6) {
+                u16 r0 = MapEventIdToIndex(rec->b02);
 
-                if ((u16)RecordKindHasPicture(rec[2])) {
+                if ((u16)RecordKindHasPicture(rec->b02)) {
                     sprintf(buf, D_80010194, s2str, D_80071FC4, GlobalByteTable[r0]);
                 } else {
                     sprintf(buf, D_800101A0, s2str);
@@ -1445,21 +1447,21 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
                     }
                 }
             }
-            SetButtonCodes(2, *(u16 *)(item + 0x14));
-            SetButtonCodes(3, *(u16 *)(item + 0x14));
+            SetButtonCodes(2, (u16)item->f14);
+            SetButtonCodes(3, (u16)item->f14);
             if (fp) {
                 LoadRecordGroup(rec);
                 SetFontWindowColour(1, 0, 0, 0);
                 DrawText(1, 0x54, 0x24, s2str);
                 SetFontWindowColour(1, 0x80, 0x80, 0x80);
             } else {
-                e = HintRecords + pidx * 54;
-                DrawText(0xFF, *(s16 *)(e + 0x26), *(s16 *)(e + 0x28), s2str);
+                e = &HintRecords[pidx];
+                DrawText(0xFF, e->text.x, e->text.y, s2str);
             }
-            col[0] = *(u16 *)(page + 0x14) << 2;
+            col[0] = (u16)page->f14 << 2;
             col[1] = col[0];
             col[2] = col[0];
-            QueueSpriteWithPageChange(out, (s16)s0, (s16)s5, (TexRect *)(tex + 0x70), col);
+            QueueSpriteWithPageChange(out, (s16)s0, (s16)s5, tex + 7, col);
         }
         {
             u32 v = SavedOrderingTable;
@@ -1475,23 +1477,23 @@ void DrawRecordListLine(u16 *yp, u32 unused, u8 *item, u8 *page)
  * bit 6 set in its flags, its four member bytes go into the fallback list f4F0, and a group of kind 1 (bits 13..15)
  * gives the description pointer for f4E4 (BC + 0x8DD4 table by the low 10 bits of its first halfword); else f4E4 = 0. */
 // 0x8001372C
-void LoadRecordGroup(u8 *rec)
+void LoadRecordGroup(EventRecord *rec)
 {
     u32 s0 = 0;
-    u8 *g;
+    EventGroup *g;
 
     ClearSelectedRecordsB();
-    g = GetEventGroup(rec[5]);
-    if (g != NULL && (*(u16 *)(g + 0xA) & 0x40)) {
+    g = GetEventGroup(rec->group);
+    if (g != NULL && (g->flags & 0x40)) {
         u16 i;
         u16 first;
 
         for (i = 0; i < 4; i++) {
-            BC->f4F0[i] = g[2 + i * 2];
+            BC->f4F0[i] = (u8)g->ent[i];
         }
-        first = *(u16 *)g;
+        first = g->f00;
         if ((first >> 13) == 1) {
-            s0 = *(u32 *)((u8 *)BC + 0x8DD4 + (first & 0x3FF) * 4);
+            s0 = (u32)BC->texts[first & 0x3FF];
         }
     }
     BC->f4E4 = s0;
@@ -1503,18 +1505,18 @@ void LoadRecordGroup(u8 *rec)
  * (flags bit 15: name of the group, bit 13: text of a kind 1 record) is formatted into BC + 0xB54 as "%s%s%s" with
  * `sel` selecting the title text, and drawn clipped to the page's text box with QueueMessage. */
 // 0x800137FC
-void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u32 arg_, u32 sel_, u32 extra)
+void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32 mode_, u32 arg_, u32 sel_, u32 extra)
 {
     u16 arg = arg_;
     u16 pidx = pidx_;
     u16 mode = mode_;
     u16 sel = sel_;
-    u8 *e = HintRecords + pidx * 54;
+    HintRecord *e = &HintRecords[pidx];
     char buf[16];
     const char *str1 = buf;
     const char *str2 = NULL;
     u32 s7 = 0;
-    u32 kind = (*(u16 *)rec >> 3) & 7;
+    u32 kind = (rec->flags >> 3) & 7;
     u16 r2930;
     int cx, cy;
     Rect area;
@@ -1523,17 +1525,17 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     Vec3 scale;
 
     buf[0] = 0;
-    cx = *(u16 *)(e + 0x2E) + (s16)*(u16 *)(e + 0x32) / 2;
-    cy = *(u16 *)(e + 0x30) + (s16)*(u16 *)(e + 0x34) / 2;
+    cx = (u16)e->area.x + e->area.w / 2;
+    cy = (u16)e->area.y + e->area.h / 2;
     if (sel != 0xFF) {
-        str2 = *(char **)((u8 *)BC + 0x8DD4 + sel * 4);
+        str2 = BC->texts[sel];
     }
     if (SavedOrderingTable != 0) {
         CORE_FAIL(Batcomp2SourceName, 0xEA7);
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x800;
-    r2930 = LookupLevelPair(rec[3], &BC->f14, &BC->f16);
+    r2930 = LookupLevelPair(rec->b03, &BC->f14, &BC->f16);
     switch (mode) {
     case 5:
         if (BC->f1E == 0) {
@@ -1544,7 +1546,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     case 6:
         BC->f544 = 0x1C0;
         BC->f546 = 0x180;
-        DrawPictureGrid(*(s16 *)(e + 0x2E), *(s16 *)(e + 0x30), (s16 *)&BC->f540);
+        DrawPictureGrid(e->area.x, e->area.y, (s16 *)&BC->f540);
         break;
     case 7:
         DrawLargePicture((s16)cx, (s16)cy, 0x1666, 0x1666, arg);
@@ -1566,14 +1568,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
         scale.y = sc;
         scale.z = sc;
         ScaleMatrixL(&m, &scale);
-        area.x = DisplayedBuffer->clipX + *(u16 *)(e + 0x2E);
-        area.y = DisplayedBuffer->clipY + *(u16 *)(e + 0x30);
-        area.w = *(u16 *)(e + 0x32);
-        area.h = *(u16 *)(e + 0x34);
+        area.x = DisplayedBuffer->clipX + (u16)e->area.x;
+        area.y = DisplayedBuffer->clipY + (u16)e->area.y;
+        area.w = e->area.w;
+        area.h = e->area.h;
         prim = (u8 *)PrimitiveBufferCursor;
         PrimitiveBufferCursor = (u32)(prim + 0xC);
         PrimitiveCount++;
-        SetDrawArea(prim, (Rect *)((u8 *)DisplayedBuffer + 0x14));
+        SetDrawArea(prim, &DisplayedBuffer->clip);
         PRIM_LINK_AT(prim, -0x80);
         DrawModelAtScreenPos((s16)cx, (s16)cy, (u16)(arg + 0xE0), &m, WhiteRgb, 0);
         prim = (u8 *)PrimitiveBufferCursor;
@@ -1592,14 +1594,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
         SavedOrderingTable = 0;
         CurrentOrderingTable = v;
     }
-    if (*(u16 *)rec & 0x2000) {
+    if (rec->flags & 0x2000) {
         if (kind == 1) {
-            s7 = *(u32 *)((u8 *)BC + 0x8DD4 + (rec[0xA] | ((rec[0xD] << 2) & 0x300)) * 4);
+            s7 = (u32)BC->texts[rec->b0A | ((rec->b0D << 2) & 0x300)];
         }
     }
-    if (*(u16 *)rec & 0x8000) {
+    if (rec->flags & 0x8000) {
         if (r2930 != 0 || (GameFlags & 4)) {
-            str1 = *(char **)((u8 *)BC + 0x8DD4 + (u16)GetEventPositionHalfword(rec[0xC]) * 4);
+            str1 = BC->texts[(u16)GetEventPositionHalfword(rec->b0C)];
         }
     }
     if (SavedOrderingTable != 0) {
@@ -1607,17 +1609,17 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x80;
-    sprintf((char *)BC + 0xB54, D_800101A4, str2, str1, s7);
-    area.x = DisplayedBuffer->clipX + *(u16 *)(e + 0x26);
-    area.y = DisplayedBuffer->clipY + *(u16 *)(e + 0x28);
-    area.w = *(u16 *)(e + 0x2A);
-    area.h = *(u16 *)(e + 0x2C);
+    sprintf(BC->line, D_800101A4, str2, str1, s7);
+    area.x = DisplayedBuffer->clipX + (u16)e->text.x;
+    area.y = DisplayedBuffer->clipY + (u16)e->text.y;
+    area.w = e->text.w;
+    area.h = e->text.h;
     prim = (u8 *)PrimitiveBufferCursor;
     PrimitiveBufferCursor = (u32)(prim + 0xC);
     PrimitiveCount++;
-    SetDrawArea(prim, (Rect *)((u8 *)DisplayedBuffer + 0x14));
+    SetDrawArea(prim, &DisplayedBuffer->clip);
     PRIM_LINK_AT(prim, 0);
-    QueueMessage(1, (Rect *)(e + 0x26), (char *)BC + 0xB54);
+    QueueMessage(1, &e->text, BC->line);
     prim = (u8 *)PrimitiveBufferCursor;
     PrimitiveBufferCursor = (u32)(prim + 0xC);
     PrimitiveCount++;
@@ -1635,28 +1637,28 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, u8 *rec, u32 mode_, u
  * plain list lines (DrawRecordListLine); mode 1 / 2 show the selected record's detail view (DrawRecordDetail) for the left /
  * right page, only when the item is selected (flags bit 2); mode 1 also drops the highlight bit 7 of the record. */
 // 0x80013F1C
-void DrawListItem(u32 a0, u32 a1, u8 *item, u8 *page)
+void DrawListItem(u32 a0, u32 a1, MenuItem *item, Menu *page)
 {
-    u8 *rec = (u8 *)GetEventRecord(*(u16 *)(item + 0x14));
+    EventRecord *rec = GetEventRecord((u16)item->f14);
 
-    switch (*(s16 *)(page + 0x20)) {
+    switch (page->f20) {
     case 0:
     case 3:
         DrawRecordListLine((u16 *)a0, a1, item, page);
         break;
     case 1:
-        if (*(u16 *)item & 4) {
-            SetButtonCodes(2, *(u16 *)(item + 0x14));
-            SetButtonCodes(3, *(u16 *)(item + 0x14));
-            DrawRecordDetail(2, a0, a1, rec, *(u16 *)rec & 7, rec[6], rec[7] | ((rec[0xD] << 6) & 0x300), 0);
-            rec[0xB] &= 0x7F;
+        if (item->flags & 4) {
+            SetButtonCodes(2, (u16)item->f14);
+            SetButtonCodes(3, (u16)item->f14);
+            DrawRecordDetail(2, a0, a1, rec, rec->flags & 7, rec->b06, rec->b07 | ((rec->b0D << 6) & 0x300), 0);
+            rec->b0B &= 0x7F;
         }
         break;
     case 2:
-        if (*(u16 *)item & 4) {
-            SetButtonCodes(2, *(u16 *)(item + 0x14));
-            SetButtonCodes(3, *(u16 *)(item + 0x14));
-            DrawRecordDetail(3, a0, a1, rec, (*(u16 *)rec >> 6) & 7, rec[8], rec[9] | ((rec[0xD] << 4) & 0x300), 1);
+        if (item->flags & 4) {
+            SetButtonCodes(2, (u16)item->f14);
+            SetButtonCodes(3, (u16)item->f14);
+            DrawRecordDetail(3, a0, a1, rec, (rec->flags >> 6) & 7, rec->b08, rec->b09 | ((rec->b0D << 4) & 0x300), 1);
         }
         break;
     default:
@@ -1671,7 +1673,7 @@ int StoreSubPictureSlot(u32 data, const char *name)
 {
     u16 n = ParseDecimal(name + 1);
 
-    *(u32 *)((u8 *)BC + 0x554 + n * 4) = data;
+    BC->subPics[n] = (void *)data;
     return 0;
 }
 
@@ -1696,7 +1698,7 @@ void InitBatComputer(u32 a0)
         CORE_FAIL(Batcomp2SourceName, 0xFD3);
     }
     BC->f04 = NextMessageSerial();
-    *(u32 *)BC = NextMemorySerial();
+    BC->f00 = NextMemorySerial();
     BC->f06 = NextModelGeneration();
     s2 = AreaVariant[0];
     MarkVramRecord((Rect *)&BC->f4F8);
@@ -1713,9 +1715,9 @@ void InitBatComputer(u32 a0)
     ViewerDriverTable->fn00();
     BC->f4D4 = 0;
     for (i = 0; (u16)i < 0x100; i++) {
-        *(u32 *)((u8 *)BC + 0x554 + (u16)i * 4) = 0;
+        BC->subPics[(u16)i] = 0;
     }
-    if (LoadMessagesByIdKind((int)(u32)s4, (s8)(s2 + 0x31), (u32)((u8 *)BC + 0x8DD4)) != 0) {
+    if (LoadMessagesByIdKind((int)(u32)s4, (s8)(s2 + 0x31), (u32)BC->texts) != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1009);
     }
     s3 = (u16)s2;
@@ -1787,14 +1789,14 @@ void ExitBatComputer(void)
 
     ResetKind6Event1B();
     SetFontWindowColour(1, 0x80, 0x80, 0x80);
-    s2 = *(u32 *)BC;
+    s2 = BC->f00;
     FreeMessageSlotsFromGeneration2(BC->f04);
     ReleaseModelsFromGeneration(BC->f06);
     ViewerDriverTable->fn04();
-    *(u32 *)(D_8006232C + 8) = 0;
-    UnloadAsset((AssetEntry *)D_8006232C);
-    *(u32 *)(D_8006232C + 0x1C) = 0;
-    UnloadAsset((AssetEntry *)(D_8006232C + 0x14));
+    D_8006232C[0].buffer = 0;
+    UnloadAsset(&D_8006232C[0]);
+    D_8006232C[1].buffer = 0;
+    UnloadAsset(&D_8006232C[1]);
     UnloadAsset(&AssetTable[3]);
     UnloadAsset(&AssetTable[4]);
     UnloadAsset(&AssetTable[5]);
@@ -1828,8 +1830,8 @@ void UpdateBatComputer(void)
         if (!(ClockSeconds & 1)) {
             colon = 0x20;
         }
-        sprintf((char *)BC + 0xB54, D_800101FC, t - t / 24 * 24, colon, ClockMinutes);
-        DrawText(1, 0x110, 0x14, (char *)BC + 0xB54);
+        sprintf(BC->line, D_800101FC, t - t / 24 * 24, colon, ClockMinutes);
+        DrawText(1, 0x110, 0x14, BC->line);
         SetFontWindowColour(1, 0x80, 0x80, 0x80);
         UpdateLineDisplayTime();
         DrawModelAsPicture((MissionProgress == 0 || D_800D28AE < 0x21) ? 0x1F9 : 0x1FA, 0xF4, 0x34, 2);
@@ -1866,9 +1868,9 @@ void ApplyPendingSpawnKind(void)
 // 0x80014A18
 void StartMinigame(u32 a, u32 b)
 {
-    u32 tbl = LoadEntryToBuffer((AssetEntry *)D_8006232C, 0x8001E000);
+    u32 tbl = LoadEntryToBuffer(&D_8006232C[0], 0x8001E000);
 
-    *(u32 *)((u8 *)BC + 0x9414) = tbl;
+    BC->ovl4Table = (void (**)(void))tbl;
     if (tbl != 0) {
         PushMenu(a, b);
         SetCurrentMenu(D_800157DC);
@@ -1879,13 +1881,13 @@ void StartMinigame(u32 a, u32 b)
 // 0x80014AAC
 void CallMinigameUpdate(void)
 {
-    ((void (**)(void))*(u32 *)((u8 *)BC + 0x9414))[0x48 / 4]();
+    BC->ovl4Table[0x48 / 4]();
 }
 
 // 0x80014AEC
 void CallMinigameExit(u32 a, u32 b)
 {
-    ((void (**)(void))*(u32 *)((u8 *)BC + 0x9414))[0x44 / 4]();
+    BC->ovl4Table[0x44 / 4]();
     PopMenu();
 }
 
@@ -1954,7 +1956,7 @@ void RunDriverAction(u32 a)
  * taken), and every 32nd frame polls the two controller slots (driver slot 0x1C) and updates the pad state flags
  * D_80015654 / D_80015670; with no controller it shows the message D_80071E24 and returns to the main menu. */
 // 0x80014CE8
-void ConfirmPageHandler(u8 *page)
+void ConfirmPageHandler(Menu *page)
 {
     u16 s1;
     u16 p0, p1;
@@ -1962,30 +1964,30 @@ void ConfirmPageHandler(u8 *page)
     DrawHintRecord(7);
     DrawCommandIconStrip(7);
     if (BC->f4DC == 0) {
-        switch (*(s16 *)(page + 0x20)) {
+        switch (page->f20) {
         case 1:
             if (D_80015784 == 1) {
                 ShowDriverMessage(ViewerDriverTable->fn18((u16)BC->f4DE));
-                RunDriverAction(*(u16 *)(page + 0x22));
-                *(s16 *)(page + 0x20) = 0;
+                RunDriverAction(page->f22);
+                page->f20 = 0;
             } else {
                 SetCurrentMenu(D_80015608);
-                *(s16 *)(page + 0x20) = 0;
+                page->f20 = 0;
             }
             break;
         case 2:
             if (D_80015784 == 1) {
-                RunDriverAction(*(u16 *)(page + 0x22));
+                RunDriverAction(page->f22);
             }
-            *(s16 *)(page + 0x20) = 0;
+            page->f20 = 0;
             break;
         default:
             break;
         }
     }
     s1 = 0;
-    if ((*(u16 *)(page + 0x14) & 0x1F) == 0) {
-        if (page != D_8001568C) {
+    if (((u16)page->f14 & 0x1F) == 0) {
+        if ((u8 *)page != D_8001568C) {
             s1 = (u16)ViewerDriverTable->fn1C(BC->f4DE) == 0;
         } else {
             p0 = ViewerDriverTable->fn1C(0);
@@ -2024,12 +2026,12 @@ void ConfirmPageHandler(u8 *page)
  * the slot is empty or full and enters the matching wait state (page->f20 = 1 / 2) with the controller released, else
  * runs the action directly. */
 // 0x80014FBC
-void ConfirmItemChosen(u8 *item, u8 *page)
+void ConfirmItemChosen(MenuItem *item, Menu *page)
 {
-    *(u16 *)(page + 0x22) = *(u16 *)(item + 0x14);
+    page->f22 = (u16)item->f14;
     if ((u16)ViewerDriverTable->fn20((u16)BC->f4DE) != 0) {
-        if ((u16)ViewerDriverTable->fn24(*(u16 *)(item + 0x14)) != 0) {
-            *(s16 *)(page + 0x20) = 2;
+        if ((u16)ViewerDriverTable->fn24((u16)item->f14) != 0) {
+            page->f20 = 2;
             BC->f4DC = 1;
             D_80015772 = 0x4A;
             D_80015784 = 0;
@@ -2038,10 +2040,10 @@ void ConfirmItemChosen(u8 *item, u8 *page)
                 UpdatePadPorts();
             }
         } else {
-            RunDriverAction(*(u16 *)(page + 0x22));
+            RunDriverAction(page->f22);
         }
     } else {
-        *(s16 *)(page + 0x20) = 1;
+        page->f20 = 1;
         BC->f4DC = 1;
         D_80015772 = 0x4B;
         D_80015784 = 0;
@@ -2056,19 +2058,19 @@ void ConfirmItemChosen(u8 *item, u8 *page)
 /* A game slot item was selected: stores it (f4DE), shows its info line, and lets the driver (slots 0x1C / 0x14) check
  * and prepare it: failure clears the line, success opens the next menu (D_8001572C) or shows the result. */
 // 0x80015148
-void GameSlotSelected(u8 *item)
+void GameSlotSelected(MenuItem *item)
 {
     int r;
 
-    BC->f4DE = *(u16 *)(item + 0x14);
+    BC->f4DE = (u16)item->f14;
     ShowSlotLineMessage();
-    if ((u16)ViewerDriverTable->fn1C(*(s16 *)(item + 0x14)) == 0) {
+    if ((u16)ViewerDriverTable->fn1C(item->f14) == 0) {
         ShowLine(NULL, 0);
         return;
     }
     BC->f4E0 = 1;
     BC->f4D8 = -1;
-    r = ViewerDriverTable->fn14(*(u16 *)(item + 0x14), BC->buf20);
+    r = ViewerDriverTable->fn14((u16)item->f14, BC->buf20);
     if (r == 0 || r == 5) {
         SetCurrentMenu(D_8001572C);
     } else {

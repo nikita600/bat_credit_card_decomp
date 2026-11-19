@@ -30,7 +30,7 @@ void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2);
 
 int StartPAD(void);
 
-void ResetPadMarkers(u8 *obj);
+void ResetPadMarkers(PadPort *p);
 
 extern u16 StickDpadBits;
 
@@ -68,22 +68,22 @@ void InitPadPorts(u32 a)
 
 /* Resets the "none" markers of an object. */
 // 0x80043484
-void ResetPadMarkers(u8 *obj)
+void ResetPadMarkers(PadPort *p)
 {
-    *(u16 *)(obj + 0x98) = 0xFFFF;
-    *(u16 *)(obj + 0x9A) = 0xFFFF;
-    *(u16 *)(obj + 0x96) = 0xFFFF;
-    *(u16 *)(obj + 0x0C) = 0xFFFF;
-    obj[0x9E] = 0x80;
-    obj[0x9F] = 0x80;
-    obj[0xA0] = 0x80;
-    obj[0xA1] = 0x80;
+    p->pressed = 0xFFFF;
+    p->released = 0xFFFF;
+    p->prev = 0xFFFF;
+    p->recLast = 0xFFFF;
+    p->stick[0] = 0x80;
+    p->stick[1] = 0x80;
+    p->stick[2] = 0x80;
+    p->stick[3] = 0x80;
 }
 
 // 0x800434B4
 void InitPadPort(u16 idx)
 {
-    ResetPadMarkers((u8 *)&PadPorts[idx]);
+    ResetPadMarkers(&PadPorts[idx]);
 }
 
 // 0x800434F4
@@ -148,23 +148,23 @@ void ResetPadRecording(s16 i)
 
 /* Decodes a raw pad buffer (digital pad 4, analog 7) into buttons and sticks. */
 // 0x80043738
-void DecodePadBuffer(PadPort *p, const u8 *raw, PadOut *out)
+void DecodePadBuffer(PadPort *p, const PadRaw *raw, PadOut *out)
 {
-    u32 type = raw[1] >> 4;
+    u32 type = raw->id >> 4;
 
     p->type = type;
     if (type == 4) {
-        out->buttons = *(const u16 *)(raw + 2);
+        out->buttons = raw->buttons;
         out->stick[0] = 0x80;
         out->stick[1] = 0x80;
         out->stick[2] = 0x80;
         out->stick[3] = 0x80;
     } else if (type == 7) {
-        out->buttons = *(const u16 *)(raw + 2);
-        out->stick[0] = raw[6];
-        out->stick[1] = raw[7];
-        out->stick[2] = raw[4];
-        out->stick[3] = raw[5];
+        out->buttons = raw->buttons;
+        out->stick[0] = raw->stick[2];
+        out->stick[1] = raw->stick[3];
+        out->stick[2] = raw->stick[0];
+        out->stick[3] = raw->stick[1];
         if (~out->buttons & 2) {
             out->buttons = out->buttons & ~p->maskA[5];
         }
@@ -267,7 +267,7 @@ u8 ReadRawPadBuffer(s16 idx)
     PadOut out;
 
     if (first != 0xFF) {
-        DecodePadBuffer(p, raw, &out);
+        DecodePadBuffer(p, (const PadRaw *)raw, &out);
         p->stick[0] = out.stick[0];
         p->stick[1] = out.stick[1];
         p->stick[2] = out.stick[2];
@@ -293,7 +293,7 @@ void UpdatePadPorts(void)
                 p->state = 2;
             }
             UpdatePadPort(i);
-            ResetPadMarkers((u8 *)p);
+            ResetPadMarkers(p);
         } else if (p->state == 2) {
             UpdatePadPort(i);
         } else if (p->state == 3 || p->state == 4) {
@@ -310,7 +310,7 @@ void UpdatePadPorts(void)
             } else if (p->state != 3) {
                 p->state = 2;
             }
-            ResetPadMarkers((u8 *)p);
+            ResetPadMarkers(p);
         }
     }
 }

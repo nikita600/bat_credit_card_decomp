@@ -442,7 +442,7 @@ u32 WeaponGlowState(Fsm *f)
         f->state = 0x1A;
     }
     obj->f38 = (u32)GetTextureOffset(6);
-    w = (u16 *)rec->f14;
+    w = (u16 *)rec->list;
     if (w == NULL) {
         goto draw;
     }

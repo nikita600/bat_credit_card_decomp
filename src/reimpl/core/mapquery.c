@@ -42,7 +42,7 @@ MapObj *GetMapObjectAtPos(int x, int z)
 /* Address of the 8 byte record of the object's table (RayObj.params) that belongs to position (x, z) inside the
  * cell; NULL when the cell has no object. */
 // 0x800337C8
-u8 *GetObjectRecordAtPos(int x, int z)
+TileRec *GetObjectRecordAtPos(int x, int z)
 {
     u32 *cells = (u32 *)OverlayLoadArea;
     u32 obj = cells[(s16)((x >> 15) + ((z >> 15) << 7))] & 0xF;
@@ -52,15 +52,14 @@ u8 *GetObjectRecordAtPos(int x, int z)
         return NULL;
     }
     o = MAP_OBJ(obj);
-    return (u8 *)(o->table + o->f218 * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F));
+    return o->table + o->f218 * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
 }
 
 /* Byte `(msg[3] >> 5)` of the table at 0x680 of the object under (x, z), when the message is of kind 0x15;
  * msg[3] itself for other kinds; 0x20 when there is no message or no object. */
 // 0x80033864
-int GetObjectTableByteForMessage(const u8 *msg_, int x, int z)
+int GetObjectTableByteForMessage(const TileRec *msg, int x, int z)
 {
-    const TileRec *msg = (const TileRec *)msg_;
     MapObj *obj;
 
     if (msg == NULL) {
@@ -80,9 +79,8 @@ int GetObjectTableByteForMessage(const u8 *msg_, int x, int z)
  * GetObjectTableByteForMessage reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
  * offset tables or add/subtract the position. Messages with bit 2 set in byte 2 are handled by the overlay. */
 // 0x800338DC
-int GetMessageVerticalOffset(const u8 *msg_, int x, int z)
+int GetMessageVerticalOffset(const TileRec *msg, int x, int z)
 {
-    const TileRec *msg = (const TileRec *)msg_;
     u32 px, pz, base;
     u32 kind;
 
@@ -95,7 +93,7 @@ int GetMessageVerticalOffset(const u8 *msg_, int x, int z)
     px = x & 0x1FF;
     pz = z & 0x1FF;
     base = msg->b4 << 5;
-    kind = GetObjectTableByteForMessage(msg_, x, z) & 0xFF;
+    kind = GetObjectTableByteForMessage(msg, x, z) & 0xFF;
     switch (kind) {
     case 0x0E: return base + D_800627EC[3 - (pz >> 7)];
     case 0x8E: return base + D_800627EC[pz >> 7];
@@ -138,11 +136,11 @@ int GetMessageVerticalOffset(const u8 *msg_, int x, int z)
 /* GetMessageVerticalOffset plus the height of the object that the message points at, when message bit 0 is set and the
  * overlay finds a slot for it. */
 // 0x80033ACC
-int GetMessageTargetHeight(const u8 *msg, int x, int z)
+int GetMessageTargetHeight(const TileRec *msg, int x, int z)
 {
     int y = GetMessageVerticalOffset(msg, x, z);
 
-    if (msg != NULL && (((const TileRec *)msg)->b2 & 1)) {
+    if (msg != NULL && (msg->b2 & 1)) {
         s32 pos[3];
         MapObj *obj;
         FileSlot *slot;
@@ -166,9 +164,8 @@ int GetMessageTargetHeight(const u8 *msg, int x, int z)
 
 /* Offset (byte 5 * 32) of a message, 0x8000 when it is zero or there is no message. */
 // 0x80033B94
-int GetMessageOffset(const u8 *msg_)
+int GetMessageOffset(const TileRec *msg)
 {
-    const TileRec *msg = (const TileRec *)msg_;
     int v;
 
     if (msg == NULL) {
@@ -186,7 +183,7 @@ int GetMessageOffset(const u8 *msg_)
  * (max), the same kinds xor 0xC0 and the kinds 0x81/0xC1 lower it (min); 1 and 0x41 are the diagonals. Returns x
  * with its position inside the cell replaced. Other kinds leave x as it is. `rec` NULL = look it up. */
 // 0x80033BEC
-int GetCellSlopeByZ(const u8 *rec, int x, int z)
+int GetCellSlopeByZ(const TileRec *rec, int x, int z)
 {
     int px = x & 0x1FF;
     int pz = z & 0x1FF;
@@ -247,7 +244,7 @@ int GetCellSlopeByZ(const u8 *rec, int x, int z)
  * coordinate) to the line (max), 0x42/0x62/0xC2/0xE2/0x43/0x63/0xC3/0xE3 lower it (min); 1/0xC1 and 0x41/0x81 are
  * the diagonals. */
 // 0x80034050
-int GetCellSlopeByX(const u8 *rec, int a, int b)
+int GetCellSlopeByX(const TileRec *rec, int a, int b)
 {
     int l = a & 0x1FF;
     int c = b & 0x1FF;
@@ -464,7 +461,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
 /* Step vector of a slope cell: the length (SlopeStepLength, or half of it, depending on the kind of the cell) is
  * stored with signs chosen by the top three bits of the kind into out[0] / out[2]. */
 // 0x80034B74
-void GetSlopeStepVector(const u8 *rec, const s32 *pos, s16 *out)
+void GetSlopeStepVector(const TileRec *rec, const s32 *pos, s16 *out)
 {
     u32 kind = GetObjectTableByteForMessage(rec, pos[0], pos[2]);
     int step;
@@ -554,7 +551,7 @@ int IsOnSlopeCellKindB(const void *obj)
 int IsOnSlopeCellKind(const void *obj, int flag)
 {
     const Actor *o = (const Actor *)obj;
-    const u8 *rec = o->tile;
+    const TileRec *rec = o->tile;
     u32 kind;
     u32 height;
 

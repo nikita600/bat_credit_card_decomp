@@ -13,18 +13,6 @@ extern u16 D_80069F94;           /* line being written */
 
 extern u16 D_8006A128;           /* line written last */
 
-/* ---- VRAM texture entries (0x24 bytes, the entries of a TexSlot) ---- */
-typedef struct VramEntry {
-    s16 x, y, w, h;              /* 0x00: rectangle in VRAM (pixels as the GPU sees them) */
-    s16 cellX, cellY;            /* 0x08: position as given to the cell map */
-    u16 pixW, pixH;              /* 0x0C: size of the picture in pixels */
-    s16 pageX, pageY;            /* 0x10: position inside the texture page (x % 64, y % 256) */
-    u16 tpage[4];                /* 0x14: texture page words for the four blend modes */
-    u16 clut;                    /* 0x1C */
-    u16 slot;                    /* 0x1E: index in the slot table TextureSlotTable */
-    u32 state;                   /* 0x20: 0..3 allocated in VRAM, 4/5 slot only, 6 = empty */
-} VramEntry;
-
 extern VramEntry VramEmptyEntry[];   /* [0]: the empty template entry */
 
 int GetTPage(int tp, int abr, int x, int y);

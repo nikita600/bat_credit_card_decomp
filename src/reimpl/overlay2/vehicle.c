@@ -141,7 +141,7 @@ finish:
  * in byte 0xF of the table entry). `p` is the player's file (flags 0x58). */
 void LiftPlatformUnderActor(Actor *p, Actor *a)
 {
-    u8 *t = a->tile;
+    TileRec *t = a->tile;
     PlatEnt *ent;
     FileSlot *e;
     PlatObj *def;
@@ -152,10 +152,10 @@ void LiftPlatformUnderActor(Actor *p, Actor *a)
     if (t == 0) {
         return;
     }
-    if (t[2] & 8) {
-        k = t[5];
-    } else if (t[2] & 4) {
-        k = t[4];
+    if (t->b2 & 8) {
+        k = t->b5;
+    } else if (t->b2 & 4) {
+        k = t->b4;
     } else {
         return;
     }
@@ -173,7 +173,7 @@ void LiftPlatformUnderActor(Actor *p, Actor *a)
     if (def->speed >= 0) {
         return;
     }
-    if (a->tile[2] & 8) {
+    if (a->tile->b2 & 8) {
         if ((u32)def->y >= (u32)limit) {
             return;
         }
@@ -205,7 +205,7 @@ FileSlot *CreateLift(MapObj *L, int idx)
     FileSlot *slot;
     PlatObj *o;
     int hh;
-    u8 *rec;
+    TileRec *rec;
 
     if (!(id < PLAT_COUNT(L))) {
         return 0;
@@ -274,45 +274,45 @@ void CreatePlatforms(MapObj *L)
 // 0x800AAC24
 /* Event handler: adds rec[2] to the counter byte 0x10 of platform entry rec[1] of the level object (the entry must
  * exist); returns 3. */
-int HandleAddPlatformCounterEvent(const u8 *rec, void *obj)
+int HandleAddPlatformCounterEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *e = PLAT_ENT(L, k);
 
-        e->counter += rec[2];
+        e->counter += rec->b;
     }
     return 3;
 }
 
 // 0x800AAC88
 /* Event handler: subtracts rec[2] from the counter byte 0x10 of platform entry rec[1]; returns 3. */
-int HandleSubPlatformCounterEvent(const u8 *rec, void *obj)
+int HandleSubPlatformCounterEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *e = PLAT_ENT(L, k);
 
-        e->counter -= rec[2];
+        e->counter -= rec->b;
     }
     return 3;
 }
 
 // 0x800AACEC
 /* Event handler: sets the counter byte 0x10 of platform entry rec[1] to rec[2]; returns 3. */
-int HandleSetPlatformCounterEvent(const u8 *rec, void *obj)
+int HandleSetPlatformCounterEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *e = PLAT_ENT(L, k);
 
-        e->counter = rec[2];
+        e->counter = rec->b;
     }
     return 3;
 }
@@ -320,10 +320,10 @@ int HandleSetPlatformCounterEvent(const u8 *rec, void *obj)
 // 0x800AAD44
 /* Event condition: 3 (true) when the counter byte 0x10 of platform entry rec[1] is at least 0x80, else 2 (also when
  * the entry does not exist). */
-int CheckPlatformCounterEvent(const u8 *rec, void *obj)
+int CheckPlatformCounterEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *e = PLAT_ENT(L, k);
@@ -338,10 +338,10 @@ int CheckPlatformCounterEvent(const u8 *rec, void *obj)
 // 0x800AADAC
 /* Event condition on platform entry rec[1]: 3 when the entry does not exist or its platform is in state 0x1B (at
  * rest), 2 when it has no platform yet, else 1. */
-int CheckPlatformAtRestEvent(const u8 *rec, void *obj)
+int CheckPlatformAtRestEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         FileSlot *p = PLAT_ENT(L, k)->slot;
@@ -390,26 +390,26 @@ int StartPlatformMove(int kind, const PlatEnt *ent, FileSlot *plat, PlatObj *def
 /* Event action on platform entry rec[1]: rec[2] chooses the target (0 = lower position 0x8, 1 = upper position 0xA,
  * 0xFF = toggle between them), rec[3] the speed kind; a moving platform is switched to the move state 0x1D. Returns
  * 3. */
-int HandleMovePlatformEvent(const u8 *rec, void *obj)
+int HandleMovePlatformEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
         FileSlot *p = ent->slot;
 
         if (p != 0) {
-            u8 sub = rec[2];
+            u8 sub = rec->b;
             PlatObj *def = (PlatObj *)p->obj;
             int v = 0;
 
             if (sub == 1) {
                 def->target = ent->hi;
-                v = StartPlatformMove(rec[3], ent, p, def);
+                v = StartPlatformMove(rec->c, ent, p, def);
             } else if (sub == 0) {
                 def->target = ent->lo;
-                v = StartPlatformMove(rec[3], ent, p, def);
+                v = StartPlatformMove(rec->c, ent, p, def);
             } else if (sub == 0xFF) {
                 u32 a = ent->hi;
 
@@ -418,7 +418,7 @@ int HandleMovePlatformEvent(const u8 *rec, void *obj)
                 } else {
                     def->target = ent->lo;
                 }
-                v = StartPlatformMove(rec[3], ent, p, def);
+                v = StartPlatformMove(rec->c, ent, p, def);
             }
             if (v != 0) {
                 p->state = 0x1D;
@@ -431,22 +431,22 @@ int HandleMovePlatformEvent(const u8 *rec, void *obj)
 // 0x800AAFB8
 /* Event action on platform entry rec[1]: sets the target height 0x40 to the point rec[2] / 256 of the way between the
  * lower (0x8) and upper (0xA) position and starts the move (speed kind rec[3]). Returns 3. */
-int HandleMovePlatformFractionEvent(const u8 *rec, void *obj)
+int HandleMovePlatformFractionEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
         FileSlot *p = ent->slot;
 
         if (p != 0) {
-            int t = (int)(ent->hi - ent->lo) * rec[2];
+            int t = (int)(ent->hi - ent->lo) * rec->b;
             PlatObj *def = (PlatObj *)p->obj;
 
             def->target = t / 256;
             def->target = (t / 256) + ent->lo;
-            if (StartPlatformMove(rec[3], ent, p, def) != 0) {
+            if (StartPlatformMove(rec->c, ent, p, def) != 0) {
                 p->state = 0x1D;
             }
         }
@@ -457,14 +457,14 @@ int HandleMovePlatformFractionEvent(const u8 *rec, void *obj)
 // 0x800AB088
 /* Event action: stores the model number rec[2] in byte 0x11 of platform entry rec[1] and, unless it is 0xFF and the
  * platform exists, starts that model's animation on it (SetupModelPlacement). Returns 3. */
-int HandleSetPlatformModelEvent(const u8 *rec, void *obj)
+int HandleSetPlatformModelEvent(const ScriptCmd *rec, void *obj)
 {
     MapObj *L = PLAT_LEVEL(obj);
-    u32 k = rec[1];
+    u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
-        u8 v = rec[2];
+        u8 v = rec->b;
 
         ent->model = v;
         if (v != 0xFF) {
@@ -602,7 +602,7 @@ void PlacePlayerForLevel(u32 level)
     yaw = (u16)P->f12;
     if (lv == 0 || (u16)(lv - 0x10) < 2) {
         Fsm *o;
-        u8 *q;
+        TileRec *q;
         SpawnerRec v;
         FileSlot *s;
 
@@ -990,7 +990,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     int v;
     s8 att = -1;
     u8 rnd;
-    u8 *rec1;
+    TileRec *rec1;
 
     if (x != 0 || z != 0) {
         if (m == 1) {
@@ -1181,7 +1181,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         }
         /* the original reads byte 3 even when there is no block (address 3), so the load must stay */
         __asm__ volatile("" : "+r"(rec1));
-        b3 = rec1[3];
+        b3 = rec1->b3;
         __asm__ volatile("" : "+r"(rec1));
         if (b3 != 0xD3 && m == 1 && fp == 0) {
             rec1 = 0;
@@ -1597,7 +1597,7 @@ void PickRandomLaneChoice(u8 *obj, Vehicle *v)
     int kind = 0;
     int w;
 
-    switch (v->f30[3]) {
+    switch (v->f30->b3) {
     case 0x13:
         w = 0;
         if (n < 10) {
@@ -1902,12 +1902,12 @@ void UpdateVehicleState(FileSlot *slot)
     }
     if (v->b109 != v->b10A) {
         if (v->b104 == 1) {
-            if (v->f30[3] == 0x57 && !(v->f116 & 4)) {
+            if (v->f30->b3 == 0x57 && !(v->f116 & 4)) {
                 v->b109 = (v->b109 != 0) ? v->b109 - 1 : 7;
                 v->f116 |= 4;
             }
             if (v->b104 == 1) {
-                if (v->f30[3] == 0x77 && !(v->f116 & 4)) {
+                if (v->f30->b3 == 0x77 && !(v->f116 & 4)) {
                     v->b109 = (v->b109 < 7) ? v->b109 + 1 : 0;
                     v->f116 |= 4;
                 }
@@ -1918,7 +1918,7 @@ void UpdateVehicleState(FileSlot *slot)
         CheckLaneChangeAtEdge(v, (const s32 *)v);
     }
     if (v->b104 == 1) {
-        if (v->f30[3] == 0x17 || v->w110 == bz || v->w10C == bx) {
+        if (v->f30->b3 == 0x17 || v->w110 == bz || v->w10C == bx) {
             u8 d = v->b109;
             u8 e = v->b10A;
 
@@ -1929,10 +1929,10 @@ void UpdateVehicleState(FileSlot *slot)
         }
     }
     if (!(v->f116 & 0x20)) {
-        if (v->f30[3] == 0x37 && v->b105 != 0) {
+        if (v->f30->b3 == 0x37 && v->b105 != 0) {
             v->b105 = ((s16)s2 != 0) ? 2 : 0;
         }
-        if (v->f30[3] == 0xD7 && v->b105 != 0) {
+        if (v->f30->b3 == 0xD7 && v->b105 != 0) {
             v->b105 = ((s16)s2 == 2) ? 0 : 3;
         }
     }
@@ -2042,11 +2042,11 @@ void UpdateVehicleState(FileSlot *slot)
  * 0x200 above `h` is rejected. Without a block, or when rejected, *type is 0 and `h` is returned. */
 int ProbeGroundType(void *unused, const s32 *pos, void *unused2, int h, u8 *type)
 {
-    const u8 *blk = GetObjectRecordAtPos(pos[0], pos[2]);
+    const TileRec *blk = GetObjectRecordAtPos(pos[0], pos[2]);
     u32 y = 0;
 
     if (blk) {
-        *type = blk[3];
+        *type = blk->b3;
         y = GetMessageVerticalOffset(blk, pos[0], pos[2]);
         if ((*type & 0x3E) != 4) {
             if ((u32)(h + 0x200) < y) {
@@ -2222,7 +2222,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
 /* Returns the low byte of the value GetObjectTableByteForMessage gives for the map block at the vehicle x / z, 0 without a block. */
 u8 GetBlockTypeByte(Vehicle *v)
 {
-    const u8 *blk = GetObjectRecordAtPos(v->x, v->z);
+    const TileRec *blk = GetObjectRecordAtPos(v->x, v->z);
 
     if (blk) {
         return GetObjectTableByteForMessage(blk, v->x, v->z);
@@ -3158,7 +3158,7 @@ void RegisterVehicleInCell(Actor *a)
         }
     }
     if (a->map != NULL) {
-        a->tile = a->map->table + a->map->f218 * ((z & 0x7FFF) >> 9) * 8 + (((u32)x >> 6) & 0x1F8);
+        a->tile = a->map->table + a->map->f218 * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
     }
 }
 
@@ -3196,7 +3196,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     s4 = GetObjectVisibility(v);
     if ((u8)s4 != 0) {
         if ((u8)s4 < 2 || !(((Actor *)CurrentScene[0]->field38)->f58 & 4)) {
-            if (GetGroundDistanceShifted(o, act) > 0x3C00) {
+            if (GetGroundDistanceShifted((const Vec3 *)o, (const Vec3 *)act) > 0x3C00) {
                 u32 *n = *(u32 **)VisibleObjectList;
                 int idx = 0;
 
@@ -3840,7 +3840,7 @@ int VehicleSlotState(FileSlot *slot)
         UpdateVehicleState(slot);
         tile = act->tile;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) != 2) {
-            FireTriggerPair(slot, 4, 0, tile, act->tile, (u8 *)act->map);
+            FireTriggerPair((u32)slot, 4, 0, tile, act->tile, act->map);
         } else {
             D_800D29B0 = D_800D29B0 | 4;
             return (s16)PlayerObjectSlotState(slot);
@@ -3858,7 +3858,7 @@ int VehicleSlotState(FileSlot *slot)
             return (s16)VehicleObjectVisibleState(slot, v);
         }
         if (v->f116 & 0x400) {
-            FireTriggerPair(slot, 4, 0, tile, act->tile, (u8 *)act->map);
+            FireTriggerPair((u32)slot, 4, 0, tile, act->tile, act->map);
         }
         break;
     case 0x28:

@@ -17,7 +17,7 @@ u32 EnemyRecordExists(MapObj *world, void *unused, u32 idx)
 // 0x800C626C
 /* Script command: adds cmd[2] to the activity byte 9 of the enemy record cmd[1]; when it reaches 0x80 (from below) the enemy is
  * created (CreateEnemyFromChunk) or, when it exists, put in state 0x1A. Returns 3. */
-int ScriptEnemyActivityAdd(const u8 *cmd, Fsm *f)
+int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)sc->piece;
@@ -25,12 +25,12 @@ int ScriptEnemyActivityAdd(const u8 *cmd, Fsm *f)
     u32 old;
     FileSlot *e;
 
-    if (!EnemyRecordExists(world, f->obj, cmd[1])) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    p = world->enemies + cmd[1];
+    p = world->enemies + cmd->a;
     old = p->f09;
-    p->f09 = old + cmd[2];
+    p->f09 = old + cmd->b;
     e = p->slot;
     if (p->f09 < 0x80) {
         return 3;
@@ -39,7 +39,7 @@ int ScriptEnemyActivityAdd(const u8 *cmd, Fsm *f)
         if (e != NULL) {
             e->state = 0x1A;
         } else {
-            CreateEnemyFromChunk(ObjectQueue, world, cmd[1]);
+            CreateEnemyFromChunk(ObjectQueue, world, cmd->a);
         }
     }
     return 3;
@@ -48,7 +48,7 @@ int ScriptEnemyActivityAdd(const u8 *cmd, Fsm *f)
 // 0x800C6340
 /* Script command: subtracts cmd[2] from the activity byte 9 of the enemy record cmd[1]; when it falls below 0x80 (from above)
  * a living enemy is put in state 0x19. Returns 3. */
-int ScriptEnemyActivitySub(const u8 *cmd, Fsm *f)
+int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)sc->piece;
@@ -56,13 +56,13 @@ int ScriptEnemyActivitySub(const u8 *cmd, Fsm *f)
     u32 old;
     FileSlot *e;
 
-    if (!EnemyRecordExists(world, f->obj, cmd[1])) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    p = world->enemies + cmd[1];
+    p = world->enemies + cmd->a;
     old = p->f09;
     e = p->slot;
-    p->f09 = old - cmd[2];
+    p->f09 = old - cmd->b;
     if (e == NULL) {
         return 3;
     }
@@ -79,7 +79,7 @@ int ScriptEnemyActivitySub(const u8 *cmd, Fsm *f)
 // 0x800C63F0
 /* Script command: sets the activity byte 9 of the enemy record cmd[1] to cmd[2]; crossing 0x80 upwards creates the enemy or
  * puts it in state 0x1A, crossing it downwards puts a living enemy in state 0x19. Returns 3. */
-int ScriptEnemyActivitySet(const u8 *cmd, Fsm *f)
+int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)sc->piece;
@@ -87,12 +87,12 @@ int ScriptEnemyActivitySet(const u8 *cmd, Fsm *f)
     u32 old;
     FileSlot *e;
 
-    if (!EnemyRecordExists(world, f->obj, cmd[1])) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    p = world->enemies + cmd[1];
+    p = world->enemies + cmd->a;
     old = p->f09;
-    p->f09 = cmd[2];
+    p->f09 = cmd->b;
     e = p->slot;
     if (p->f09 < 0x80) {
         if (old < 0x80) {
@@ -107,7 +107,7 @@ int ScriptEnemyActivitySet(const u8 *cmd, Fsm *f)
         if (e != NULL) {
             e->state = 0x1A;
         } else {
-            CreateEnemyFromChunk(ObjectQueue, world, cmd[1]);
+            CreateEnemyFromChunk(ObjectQueue, world, cmd->a);
         }
     }
     return 3;
@@ -116,17 +116,17 @@ int ScriptEnemyActivitySet(const u8 *cmd, Fsm *f)
 // 0x800C64CC
 /* Script command: puts the living enemy of the record cmd[1] at the position stored in the words 0x14..0x1C of the script
  * object itself. Returns 3. */
-int ScriptMoveEnemyToScriptObject(const u8 *cmd, Fsm *f)
+int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)sc->piece;
     FileSlot *e;
     Actor *dst;
 
-    if (!EnemyRecordExists(world, f->obj, cmd[1])) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    e = world->enemies[cmd[1]].slot;
+    e = world->enemies[cmd->a].slot;
     if (e != NULL) {
         dst = (Actor *)e->obj;
         dst->x = sc->pos[0];
@@ -162,16 +162,16 @@ u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
 // 0x800C65FC
 /* Script command (condition): tests the enemy record cmd[1] with the mode cmd[2] (TestEnemyRecord). Returns 3 when it holds,
  * else 1 (also 1 for an unknown record). */
-int ScriptWaitEnemyTest(const u8 *cmd, Fsm *f)
+int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *world = (MapObj *)((EvScript *)f->obj)->piece;
     EnemyRec *p;
 
-    if (!EnemyRecordExists(world, f->obj, cmd[1])) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 1;
     }
-    p = world->enemies + cmd[1];
-    if ((u16)TestEnemyRecord(cmd[2], (u32)p->slot, p) != 0) {
+    p = world->enemies + cmd->a;
+    if ((u16)TestEnemyRecord(cmd->b, (u32)p->slot, p) != 0) {
         return 3;
     }
     return 1;
@@ -179,16 +179,16 @@ int ScriptWaitEnemyTest(const u8 *cmd, Fsm *f)
 
 // 0x800C6688
 /* Script command (condition): like ScriptWaitEnemyTest but returns 2 when the test holds, else 3 (3 also for an unknown record). */
-int ScriptBranchEnemyTest(const u8 *cmd, Fsm *f)
+int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *world = (MapObj *)((EvScript *)f->obj)->piece;
     EnemyRec *p;
 
-    if (!EnemyRecordExists(world, f->obj, cmd[1])) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    p = world->enemies + cmd[1];
-    if ((u16)TestEnemyRecord(cmd[2], (u32)p->slot, p) != 0) {
+    p = world->enemies + cmd->a;
+    if ((u16)TestEnemyRecord(cmd->b, (u32)p->slot, p) != 0) {
         return 2;
     }
     return 3;

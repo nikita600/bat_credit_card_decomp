@@ -136,12 +136,12 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
 // 0x800B53CC
 /* Script command: sets the repeat counter (byte 4) of the trigger entry command[1] of the map piece of the slot's object to
  * command[2]; returns 3. */
-int ScriptSetTriggerRepeat(const u8 *cmd, Fsm *f)
+int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *p = (MapObj *)((EvScript *)f->obj)->piece;
 
     if (p != NULL) {
-        p->triggers[cmd[1]].repeat = cmd[2];
+        p->triggers[cmd->a].repeat = cmd->b;
     }
     return 3;
 }
@@ -275,15 +275,15 @@ void UpdatePieceLights(MapObj *piece)
 // 0x800B56FC
 /* Script command: adds command[2] to the power of light record command[1] of the map piece; when it crosses 0x80 upwards
  * the switch on transition runs (SwitchOnMapLight). Returns 3. */
-int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f)
+int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
-    MapLight *rec = piece->lights + cmd[1];
+    MapLight *rec = piece->lights + cmd->a;
     u16 old = rec->power;
 
-    rec->power = old + cmd[2];
+    rec->power = old + cmd->b;
     if (rec->power >= 0x80 && old < 0x80) {
-        SwitchOnMapLight(cmd[1], piece);
+        SwitchOnMapLight(cmd->a, piece);
     }
     return 3;
 }
@@ -291,15 +291,15 @@ int ScriptMapLightPowerAdd(const u8 *cmd, Fsm *f)
 // 0x800B5774
 /* Script command: subtracts command[2] from the power of light record command[1]; when it falls below 0x80 the switch off
  * transition runs (SwitchOffMapLight). Returns 3. */
-int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f)
+int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
-    MapLight *rec = piece->lights + cmd[1];
+    MapLight *rec = piece->lights + cmd->a;
     u16 old = rec->power;
 
-    rec->power = old - cmd[2];
+    rec->power = old - cmd->b;
     if (rec->power < 0x80 && old >= 0x80) {
-        SwitchOffMapLight(cmd[1], piece);
+        SwitchOffMapLight(cmd->a, piece);
     }
     return 3;
 }
@@ -307,19 +307,19 @@ int ScriptMapLightPowerSub(const u8 *cmd, Fsm *f)
 // 0x800B57EC
 /* Script command: sets the power of light record command[1] to ResolveAnimPower(command[2]) and runs the switch on / off
  * transition when it crosses 0x80. Returns 3. */
-int ScriptMapLightPowerSet(const u8 *cmd, Fsm *f)
+int ScriptMapLightPowerSet(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
-    MapLight *rec = piece->lights + cmd[1];
+    MapLight *rec = piece->lights + cmd->a;
     u16 old = rec->power;
 
-    rec->power = ResolveAnimPower(cmd[2]);
+    rec->power = ResolveAnimPower(cmd->b);
     if (rec->power >= 0x80) {
         if (old < 0x80) {
-            SwitchOnMapLight(cmd[1], piece);
+            SwitchOnMapLight(cmd->a, piece);
         }
     } else if (old >= 0x80) {
-        SwitchOffMapLight(cmd[1], piece);
+        SwitchOffMapLight(cmd->a, piece);
     }
     return 3;
 }

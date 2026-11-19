@@ -16,9 +16,9 @@ void ResetGameProgress(void);
 void ResetLevelMissionVars(u32 level);
 void StoreLeftLevelState(u32 a);
 void SetRoundStateFlags(void);
-int ScriptSetRoundStateFlags(const u8 *cmd, Fsm *f);
-int ScriptEnterState7(const u8 *cmd, Fsm *f);
-int ScriptWaitLevelState(const u8 *cmd, Fsm *f);
+int ScriptSetRoundStateFlags(const ScriptCmd *cmd, Fsm *f);
+int ScriptEnterState7(const ScriptCmd *cmd, Fsm *f);
+int ScriptWaitLevelState(const ScriptCmd *cmd, Fsm *f);
 void DrawGameStateDebugLine(int a);
 void CopyGameProgress(u8 *buf, u32 mode);
 

@@ -13,9 +13,6 @@
 #include "mocap/skin.h"
 #include "core/debug.h"
 
-/* Field `off` of the object `o` as type T (the full actor structure is not known yet). */
-#define FLD(o, off, T) (*(T *)((u8 *)(o) + (off)))
-
 extern u8 D_800D28AE[];
 
 extern s16 D_8006A048, D_8006A04A;
@@ -23,8 +20,6 @@ extern s16 D_8006A048, D_8006A04A;
 extern u32 D_8006A040, D_8006A044;
 
 void SwapBytePair(u8 *p);
-
-extern u8 ActorTable[];          /* six actors, 0x11CC bytes each */
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
 extern RayObj *MapSelectorObject;       /* the world object of the current map selector */
@@ -62,7 +57,7 @@ int FindCEntryInMocapTable(MocapObj *obj);
 
 void AddGlobalPositionDelta(MocapObj *a);
 
-extern u8 BlendedPose[];          /* the blended pose: 32 matrices of 32 bytes */
+extern Matrix BlendedPose[32];          /* the blended pose: 32 matrices */
 
 /* GTE access, as in text_a1.c (volatile asm keeps the GTE state in program order). */
 #define GTE_LWC2(n, p)   __asm__ volatile("lwc2 $" #n ", 0(%0)" : : "r"(p) : "memory")
@@ -78,7 +73,7 @@ extern u8 BlendedPose[];          /* the blended pose: 32 matrices of 32 bytes *
 #define GTE_GPL()        __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")   /* gpl sf=1 */
 
 /* Three halfwords at byte offset `off` of out = a * (1 - w) + b * w (gpf, then gpl on top of it). */
-#define BLEND_HALVES(off)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, *(u16 *)((u8 *)a + (off))); GTE_MTC2(10, *(u16 *)((u8 *)a + (off) + 2));         GTE_MTC2(11, *(u16 *)((u8 *)a + (off) + 4));         GTE_GPF();         GTE_MTC2(8, weight);         GTE_MTC2(9, *(u16 *)((u8 *)b + (off))); GTE_MTC2(10, *(u16 *)((u8 *)b + (off) + 2));         GTE_MTC2(11, *(u16 *)((u8 *)b + (off) + 4));         GTE_GPL();         *(u16 *)((u8 *)out + (off)) = GTE_MFC2(9); *(u16 *)((u8 *)out + (off) + 2) = GTE_MFC2(10);         *(u16 *)((u8 *)out + (off) + 4) = GTE_MFC2(11);     } while (0)
+#define BLEND_HALVES(row)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, (u16)a->m[row][0]); GTE_MTC2(10, (u16)a->m[row][1]);         GTE_MTC2(11, (u16)a->m[row][2]);         GTE_GPF();         GTE_MTC2(8, weight);         GTE_MTC2(9, (u16)b->m[row][0]); GTE_MTC2(10, (u16)b->m[row][1]);         GTE_MTC2(11, (u16)b->m[row][2]);         GTE_GPL();         out->m[row][0] = GTE_MFC2(9); out->m[row][1] = GTE_MFC2(10);         out->m[row][2] = GTE_MFC2(11);     } while (0)
 
 #define MUL(a, b) ((s32)((u32)(a) * (u32)(b)))
 
@@ -105,7 +100,15 @@ void SetupEncounter(void *obj);                                             /* o
 
 int GetEnemyRecordValue(void *obj);                                              /* overlay function, TODO: name */
 
-#define QBYTE(state, i) (((u8 *)(state))[0x11BC + (i)])
+/* The part of an enemy object the command queue uses (the layout of EnemyObj in ovl2.h). */
+typedef struct CmdActor {
+    u8 pad00[0x38];
+    MocapObj *mocap;             /* 0x38 */
+    u8 pad3C[0x29];
+    u8 f65;                      /* 0x65: set to 0x3C after an attack */
+    u8 pad66[0x20];
+    u16 f86;                     /* 0x86: ability bit mask */
+} CmdActor;
 
 /* Finds the middle cell of the map from the camera position, picks the world object of map selector `sel` and runs the
  * two view set-up steps on the stack of the scratchpad. */
@@ -189,13 +192,13 @@ void ResetAllActors(void)
     s16 i, j;
 
     for (i = 0; i < 6; i++) {
-        MocapObj *a = (MocapObj *)(ActorTable + i * 0x11CC);
+        MocapObj *a = &ActorTable[i];
         u16 flags = a->f00;
 
         a->f11C2 = 0x400;
-        a->f8CC = 0;
+        a->anim = 0;
         a->f02 = 0xFFFF;
-        a->f14 = 0;
+        a->list = 0;
         a->f08 = 0;
         a->f04 = ONE;
         a->f06 = ONE;
@@ -207,7 +210,7 @@ void ResetAllActors(void)
         a->f10 = 0;
         a->f00 = flags | 1;
         for (j = 0; j < 3; j++) {
-            FLD(a, 0x11BC + j, u8) = 0;
+            a->queue[j] = 0;
         }
     }
     for (i = 0; i < 0x164; i++) {
@@ -244,17 +247,17 @@ void KeepMaxTimeCounters(void)
 // 0x800271EC
 int FindCEntryInMocapTable(MocapObj *obj)
 {
-    u8 *table = (u8 *)obj->f8CC;
+    const AnimBody *table = obj->anim;
     int i;
 
     if (table != 0) {
-        int count = FLD(table, 2, u16);
+        int count = table->numKeys;
 
         for (i = 0; i < count; i++) {
-            u8 *e = table + 8 + i * 4;
+            const AnimKey *e = &table->keys[i];
 
-            if (e[1] == 'C' || e[2] == 'C' || e[3] == 'C') {
-                return e[0] << 8;
+            if (e->cmd[0] == 'C' || e->cmd[1] == 'C' || e->cmd[2] == 'C') {
+                return e->time << 8;
             }
         }
     }
@@ -334,8 +337,8 @@ int NChunkHandler(u8 *data, const char *id, u32 size, u32 arg)
     SwapBytePair(data + 2);
     SwapBytePair(data + 4);
     SwapBytePair(data + 6);
-    NChunkTable[num].data = (u32)data;
-    FLD(&NChunkTable[num], 4, u16) = 0;
+    NChunkTable[num].data = (AnimChunk *)data;
+    NChunkTable[num].f04 = 0;
     return 0;
 }
 
@@ -347,7 +350,7 @@ MocapObj *ReleaseFirstActiveActor(void)
     s16 i, j;
 
     for (i = 0; i < 6; i++) {
-        MocapObj *a = (MocapObj *)(ActorTable + i * 0x11CC);
+        MocapObj *a = &ActorTable[i];
 
         if (a->f00 & 1) {
             a->f04 = ONE;
@@ -355,9 +358,9 @@ MocapObj *ReleaseFirstActiveActor(void)
             a->f00 = 0;
             a->f18 = 0;
             a->f1C = 0;
-            a->f8CC = 0;
+            a->anim = 0;
             a->f02 = 0xFFFF;
-            a->f14 = 0;
+            a->list = 0;
             a->f08 = 0;
             a->f10D4 = 0;
             a->f10D0 = 0xFFFF;
@@ -373,12 +376,12 @@ MocapObj *ReleaseFirstActiveActor(void)
             a->f10 = 0;
             a->f11C8 = 0;
             for (j = 0; j < 3; j++) {
-                FLD(a, 0x11BC + j, u8) = 0;
+                a->queue[j] = 0;
             }
             for (j = 0; j < 12; j++) {
-                FLD(a, 0x10F8 + j * 16, u32) = 0;
-                FLD(a, 0x10FC + j * 16, u32) = 0;
-                FLD(a, 0x1100 + j * 16, u32) = 0;
+                a->pt[j].x = 0;
+                a->pt[j].y = 0;
+                a->pt[j].z = 0;
             }
             return a;
         }
@@ -398,15 +401,15 @@ void ResetActor(MocapObj *a)
     a->f11BA = 0xFFFF;
     a->f11BF = 0xFF;
     a->f11C2 = 0x400;
-    a->f8CC = 0;
-    a->f14 = 0;
+    a->anim = 0;
+    a->list = 0;
     a->f08 = 0;
     a->f11B8 = 0;
     a->f06 = ONE;
     a->f0C = 0;
     a->f10 = 0;
     for (i = 0; i < 3; i++) {
-        FLD(a, 0x11BC + i, u8) = 0;
+        a->queue[i] = 0;
     }
     a->f00 &= 0xFFD5;
 }
@@ -426,7 +429,7 @@ void ResetActorSet(void)
     s16 i;
 
     for (i = 0; i < 6; i++) {
-        ResetActor((MocapObj *)(ActorTable + i * 0x11CC));
+        ResetActor(&ActorTable[i]);
     }
 }
 
@@ -465,7 +468,7 @@ void SelectActors(u16 which)
         return;
     }
     for (i = 0; i < 6; i++) {
-        MocapObj *a = (MocapObj *)(ActorTable + i * 0x11CC);
+        MocapObj *a = &ActorTable[i];
 
         if (!(a->f00 & 4)) {
             ResetAndActivateActor(a);
@@ -508,11 +511,11 @@ void GetScrollDelta(ScrollObj *obj, ScrollOut *out)
 
 /* Second value of the registered record the u16 at +2 points to, 0 if there is none. */
 // 0x80027930
-int GetNChunkValue(const u16 *p)
+int GetNChunkValue(const MocapObj *m)
 {
-    u8 *rec = (u8 *)NChunkTable[p[1]].data;
+    const AnimChunk *rec = NChunkTable[m->f02].data;
 
-    return rec != 0 ? FLD(rec, 4, u16) : 0;
+    return rec != 0 ? rec->f04 : 0;
 }
 
 /* Fixed chain of scalings: a * 127 * 1024 / 100 * 90 / 60 * 256 / 10000. */
@@ -532,22 +535,22 @@ int ScaleSpeedValue(int a)
 // 0x800279EC
 int SetActorAnimationMovement(MocapObj *a, u32 id, u32 speed)
 {
-    u8 *rec = (u8 *)NChunkTable[(u16)id].data;
+    const AnimChunk *rec = NChunkTable[(u16)id].data;
     int step, len;
     s32 q;
 
     a->f06 = speed;
-    step = (s16)(((s16)((s16)FLD(rec, 0xC, u16) / 20) * a->f04) / ONE);
+    step = (s16)(((s16)((s16)rec->body.stepLen / 20) * a->f04) / ONE);
     len = (step * (u16)speed) / ONE;
     if (a->f00 & 0x2000) {
-        q = (s16)(((FLD(rec, 8, u16) + 1) << 8) / (s16)len);
+        q = (s16)(((rec->body.length + 1) << 8) / (s16)len);
         a->f10D8 = 0;
         a->f10E0 = 0;
         a->f10DC = 0x800 / (q + 1);
     } else {
         len = (s16)len;
-        a->f10D8 = ScaleSpeedValue((s16)FLD(rec, 0, u16)) * len / 256;
-        a->f10E0 = ScaleSpeedValue((s16)FLD(rec, 2, u16)) * len / 256;
+        a->f10D8 = ScaleSpeedValue(rec->f00) * len / 256;
+        a->f10E0 = ScaleSpeedValue(rec->f02) * len / 256;
         a->f10DC = 0;
     }
     if ((a->f00 & 0x800) && a->f02 != 1) {
@@ -564,7 +567,7 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     MocapObj *a = (MocapObj *)obj;
     int i;
 
-    if ((s32)(obj->f10D4 >> 8) < FLD(obj->f8CC, 0, u16) && (a->f00 & 0x80)) {
+    if ((s32)(obj->f10D4 >> 8) < obj->anim->length && (a->f00 & 0x80)) {
         return 0;
     }
     if ((u16)id == 0xFFFF) {
@@ -578,8 +581,8 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     }
     if (a->f11BF != -1 && a->f11C2 > 0) {
         a->f11C0 = a->f11C2;
-        FLD(a, 0x10D0 + a->f11BF * 2, u16) = 0xFFFE;
-        FLD(a, 0x10D0 + (1 - a->f11BF) * 2, u16) = 0xFFFF;
+        a->held[a->f11BF] = 0xFFFE;
+        a->held[1 - a->f11BF] = 0xFFFF;
     } else {
         a->f11C0 = 0;
         a->f10D0 = 0xFFFF;
@@ -587,7 +590,7 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     }
     a->f10D4 = 0;
     a->f02 = id;
-    obj->f8CC = NChunkTable[(u16)id].data + 8;
+    obj->anim = &NChunkTable[(u16)id].data->body;
     SetActorAnimationMovement(a, (u16)id, (u16)speed);
     a->f10E8 = 0;
     a->f10EC = 0;
@@ -598,7 +601,7 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     a->f11B8 = 0;
     a->f00 = (a->f00 & 0xDB27) | 0x20;
     for (i = 0; (s16)i < 3; i++) {
-        FLD(a, 0x11BC + (s16)i, u8) = 0;
+        a->queue[(s16)i] = 0;
     }
     return 1;
 }
@@ -611,7 +614,7 @@ int StartActorAnimation(MocapObj *a, u32 id)
 
     if (a->f02 != (u16)id) {
         r = SwitchActorAnimation((MocapObj *)a, (u16)id, ONE) & 0xFFFF;
-        a->f14 = 0;
+        a->list = 0;
         a->f08 = 0;
     }
     return r;
@@ -624,7 +627,7 @@ int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed)
     if (a->f02 != (u16)id) {
         int r = SwitchActorAnimation((MocapObj *)a, (u16)id, (u16)speed) & 0xFFFF;
 
-        a->f14 = 0;
+        a->list = 0;
         a->f08 = 0;
         return r;
     }
@@ -632,11 +635,11 @@ int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed)
     return 0;
 }
 
-/* Stores `value` at offset 0x14 of `obj` (called from the player code in OVL2). */
+/* Sets the animation list of `obj` (called from the player code in OVL2). */
 // 0x80027E24
-void SetObjectField14(u32 *obj, u32 value)
+void SetObjectField14(MocapObj *obj, const AnimStep *value)
 {
-    obj[5] = value;
+    obj->list = value;
 }
 
 /* Starts a list of (animation, speed) pairs (4 bytes each, ended by 0xFFFF). When the list begins with the running
@@ -644,44 +647,44 @@ void SetObjectField14(u32 *obj, u32 value)
  * as far as the new list agrees with the old one up to the old position, the position stays. Returns the result of
  * SwitchActorAnimation for the first entry (0 if refused or empty). */
 // 0x80027E2C
-int StartActorAnimationList(MocapObj *a, const u16 *list)
+int StartActorAnimationList(MocapObj *a, const AnimStep *list)
 {
-    const u16 *cur;
-    const u16 *l;
+    const AnimStep *cur;
+    const AnimStep *l;
     u16 first;
     int pos, idx, r;
 
     if (list == 0) {
         return 0;
     }
-    first = list[0];
+    first = list[0].id;
     if (first == 0xFFFF) {
         return 0;
     }
-    if (list[2] != 0xFFFF && first == a->f02) {
+    if (list[1].id != 0xFFFF && first == a->f02) {
         u16 flags = a->f00;
 
         if (flags & 0x200) {
             a->f00 = (flags & 0xFDFF) | 0x100;
         }
     }
-    cur = FLD(a, 0x14, const u16 *);
+    cur = a->list;
     pos = 0;
-    if (*cur != 0xFFFF && *cur == first) {
+    if (cur->id != 0xFFFF && cur->id == first) {
         idx = a->f08;
         l = list;
         while (pos < idx) {
-            l += 2;
-            cur += 2;
+            l++;
+            cur++;
             pos++;
-            if (*cur == 0xFFFF || *cur != *l) {
+            if (cur->id == 0xFFFF || cur->id != l->id) {
                 break;
             }
         }
     }
     a->f08 = pos;
-    FLD(a, 0x14, const u16 *) = list;
-    r = SwitchActorAnimation((MocapObj *)a, list[0], list[1]);
+    a->list = list;
+    r = SwitchActorAnimation((MocapObj *)a, list[0].id, list[0].speed);
     if ((u16)r == 0) {
         return 0;
     }
@@ -695,10 +698,10 @@ void StartActorMovement(MocapObj *obj)
 {
     MocapObj *a = (MocapObj *)obj;
 
-    if (obj->f8CC != 0 && (a->f00 & 0x20)) {
+    if (obj->anim != 0 && (a->f00 & 0x20)) {
         a->f11C4 = 0;
         a->f00 &= 0xF727;
-        obj->f10D4 = FLD(obj->f8CC, 0, u16) << 8;
+        obj->f10D4 = obj->anim->length << 8;
     }
 }
 
@@ -713,7 +716,7 @@ int StepActorAnimation(MocapObj *obj)
     int step, t;
     u32 flags;
 
-    if (obj->f8CC == 0) {
+    if (obj->anim == 0) {
         return 1;
     }
     if (!(a->f00 & 0x20)) {
@@ -731,7 +734,7 @@ int StepActorAnimation(MocapObj *obj)
     if (*(u32 *)&a->f00 & 0x48) {
         return 0;
     }
-    step = (((s16)FLD(obj->f8CC, 4, u16) / 20 * a->f04) / ONE * a->f06) / ONE;
+    step = (((s16)obj->anim->stepLen / 20 * a->f04) / ONE * a->f06) / ONE;
     if (a->f11C0 > 0) {
         a->f11C0 = a->f11C0 - step;
         if (a->f11C0 < 0) {
@@ -746,7 +749,7 @@ int StepActorAnimation(MocapObj *obj)
     } else {
         a->f10D4 += step;
         if (a->f00 & 0x2000) {
-            FLD(FLD(CurrentScene[0], 0x38, u8 *), 0x12, u16) += a->f10DC;
+            ((Actor *)CurrentScene[0]->field38)->f12 += a->f10DC;
         } else {
             a->f10E8 += a->f10D8;
             a->f10EC += a->f10DC;
@@ -757,15 +760,15 @@ int StepActorAnimation(MocapObj *obj)
     t = a->f10D4 >> 8;
     flags = a->f00;
     if (flags & 0x100) {
-        u16 next = FLD(FLD(a, 0x14, u8 *) + a->f08 * 4, 0, u16);
+        u16 next = a->list[a->f08].id;
 
         if (next != 0xFFFF) {
-            t = FLD(obj->f8CC, 0, u16);
+            t = obj->anim->length;
             started = 1;
         }
         a->f00 = flags & 0xFEFF;
     }
-    if (t < (s32)FLD(obj->f8CC, 0, u16)) {
+    if (t < (s32)obj->anim->length) {
         return 0;
     }
     flags = a->f00;
@@ -775,17 +778,17 @@ int StepActorAnimation(MocapObj *obj)
     }
     if (flags & 0x10) {
         a->f00 = flags | 8;
-        a->f10D4 = (FLD(obj->f8CC, 0, u16) - 1) << 8;
+        a->f10D4 = (obj->anim->length - 1) << 8;
         return 0;
     }
-    if (a->f14 != 0) {
+    if (a->list != 0) {
         u16 pos = a->f08;
-        u8 *e = FLD(a, 0x14, u8 *) + pos * 4;
-        u16 id = FLD(e, 0, u16), speed = FLD(e, 2, u16);
+        const AnimStep *e = a->list + pos;
+        u16 id = e->id, speed = e->speed;
 
         if (id == 0xFFFF) {
             a->f08 = 0;
-            a->f14 = 0;
+            a->list = 0;
             a->f02 = 0xFFFF;
             a->f00 = flags & 0xFFDF;
             return 1;
@@ -811,21 +814,21 @@ void BlendMatrices(Matrix *a, Matrix *b, Matrix *out, int weight)
     int inv = ONE - weight;
 
     BLEND_HALVES(0);
-    BLEND_HALVES(6);
-    BLEND_HALVES(0xC);
+    BLEND_HALVES(1);
+    BLEND_HALVES(2);
     GTE_MTC2(8, inv);
-    GTE_LWC2(9, (u8 *)a + 0x14);
-    GTE_LWC2(10, (u8 *)a + 0x18);
-    GTE_LWC2(11, (u8 *)a + 0x1C);
+    GTE_LWC2(9, &a->t[0]);
+    GTE_LWC2(10, &a->t[1]);
+    GTE_LWC2(11, &a->t[2]);
     GTE_GPF();
     GTE_MTC2(8, weight);
-    GTE_LWC2(9, (u8 *)b + 0x14);
-    GTE_LWC2(10, (u8 *)b + 0x18);
-    GTE_LWC2(11, (u8 *)b + 0x1C);
+    GTE_LWC2(9, &b->t[0]);
+    GTE_LWC2(10, &b->t[1]);
+    GTE_LWC2(11, &b->t[2]);
     GTE_GPL();
-    GTE_SWC2(9, (u8 *)out + 0x14);
-    GTE_SWC2(10, (u8 *)out + 0x18);
-    GTE_SWC2(11, (u8 *)out + 0x1C);
+    GTE_SWC2(9, &out->t[0]);
+    GTE_SWC2(10, &out->t[1]);
+    GTE_SWC2(11, &out->t[2]);
 }
 
 /* Executes up to three event bytes packed in `cmds` (low byte first): 0x9n / 0xBn set / clear bit n of the actor's
@@ -872,7 +875,7 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
             LowerComboStep();
             a->f00 |= 0x100;
         } else {
-            FLD(a, 0x11BC + n, u8) = b;
+            a->queue[n] = b;
         }
     }
 }
@@ -885,8 +888,8 @@ void ExecuteActorEventBytes(MocapObj *a, u32 cmds)
 u32 FindAnimationKeySegment(MocapObj *a, u16 *out1, u16 *out2, u16 *out3, u16 *out4)
 {
     u32 time = a->f10D4 >> 8;
-    u8 *rec;
-    u8 *key, *tm;
+    const AnimBody *rec;
+    const AnimKey *key;
     u32 cur, prev = 0, t2 = 0, v;
     u16 n, n1;
 
@@ -897,27 +900,25 @@ u32 FindAnimationKeySegment(MocapObj *a, u16 *out1, u16 *out2, u16 *out3, u16 *o
         *out3 = 0xFFFE;
         return 0;
     }
-    rec = FLD(a, 0x8CC, u8 *);
-    if (FLD(rec, 0, u16) == FLD(rec, 2, u16)) {
+    rec = a->anim;
+    if (rec->length == rec->numKeys) {
         *out2 = time;
         *out1 = time;
         *out4 = time;
         *out3 = time;
         return 0;
     }
-    tm = rec + 8;
-    key = rec + 0xB;
-    cur = rec[9] | (rec[10] << 8) | (rec[0xB] << 16);
+    key = rec->keys;
+    cur = key->cmd[0] | (key->cmd[1] << 8) | (key->cmd[2] << 16);
     *out1 = 0;
     *out2 = 0;
     *out4 = 0;
     *out3 = 0;
     do {
         *out3 = t2;
-        v = key[-2] | (key[-1] << 8) | ((key[0] << 16) & 0xFF0000);
-        key += 4;
-        t2 = *tm;
-        tm += 4;
+        v = key->cmd[0] | (key->cmd[1] << 8) | (key->cmd[2] << 16);
+        t2 = key->time;
+        key++;
         prev = cur;
         cur = v;
         *out4 = t2;
@@ -960,10 +961,10 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     MocapObj *a = (MocapObj *)obj;
     u16 r1, r2, r3, r4;
     u32 cmds, time = obj->f10D4 >> 8;
-    u16 total = FLD(obj->f8CC, 0, u16);
+    u16 total = obj->anim->length;
     int s2, s4, i, a1, d, blend;
     s16 slot;
-    u8 *p;
+    Matrix *p;
 
     cmds = FindAnimationKeySegment(a, &r1, &r2, &r3, &r4);
     s4 = -1;
@@ -975,7 +976,7 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     }
     s2 = -1;
     for (i = 0; (u16)i < 2; i++) {
-        u16 held = FLD(a, 0x10D0 + (u16)i * 2, u16);
+        u16 held = a->held[(u16)i];
 
         if (r3 == held) {
             s2 = i;
@@ -987,18 +988,16 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     if ((s16)s2 == -1) {
         s2 = ((s16)s4 == (s16)s2) ? 0 : 1 - s4;
         if (r3 != 0xFFFE) {
-            BuildBoneMatrices(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r1, out,
-                          (Matrix *)((u8 *)a + 0x8D0 + ((s16)s2 << 10)));
+            BuildBoneMatrices(a->f18, a->anim, r1, out, a->pose[(s16)s2]);
         }
-        FLD(a, 0x10D0 + (s16)s2 * 2, u16) = r3;
+        a->held[(s16)s2] = r3;
     }
     if ((s16)s4 == -1) {
         s4 = 1 - s2;
         if (r4 != 0xFFFE) {
-            BuildBoneMatrices(FLD(a, 0x18, MocapHeader *), FLD(a, 0x8CC, const u8 *), r2, out,
-                          (Matrix *)((u8 *)a + 0x8D0 + ((s16)s4 << 10)));
+            BuildBoneMatrices(a->f18, a->anim, r2, out, a->pose[(s16)s4]);
         }
-        FLD(a, 0x10D0 + (s16)s4 * 2, u16) = r4;
+        a->held[(s16)s4] = r4;
     }
     slot = (u16)a->f11C0;
     if (slot > 0) {
@@ -1017,15 +1016,15 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     }
     if ((u16)d == 0) {
         a->f11BF = s4;
-        p = (u8 *)a + 0x8D0 + ((s16)s4 << 10);
+        p = a->pose[(s16)s4];
         AddGlobalPositionDelta(a);
-        return p + 0x20;
+        return p + 1;
     }
     if ((s16)a1 == 0) {
         a->f11BF = s2;
-        p = (u8 *)a + 0x8D0 + ((s16)s2 << 10);
+        p = a->pose[(s16)s2];
         AddGlobalPositionDelta(a);
-        return p + 0x20;
+        return p + 1;
     }
     blend = (u16)(ONE / (r4 - r3 + 1)) * (s16)a1;
     if ((u16)blend < 0x801) {
@@ -1034,18 +1033,17 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
         a->f11BF = s4;
     }
     for (i = 0; (u16)i < 0x20; i++) {
-        BlendMatrices((Matrix *)((u8 *)a + 0x8D0 + ((s16)s2 << 10)) + (u16)i, (Matrix *)((u8 *)a + 0x8D0 + ((s16)s4 << 10)) + (u16)i,
-                      (Matrix *)BlendedPose + (u16)i, (s16)blend);
+        BlendMatrices(&a->pose[(s16)s2][(u16)i], &a->pose[(s16)s4][(u16)i], &BlendedPose[(u16)i], (s16)blend);
     }
     AddGlobalPositionDelta(a);
-    return BlendedPose + 0x20;
+    return &BlendedPose[1];
 }
 
 /* Draws one character: picks its two values by the selector bytes of `desc`, sets up the matrix (from the
  * 3x3 pose with a translation behind it, or a plain scale when there is none) and hands it on to the
  * drawing code, adding the elapsed time to two counters. */
 // 0x80028B88
-void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *pose)
+void DrawMocapCharacter(MocapObj *obj, const ModelEntry *desc, int unused, const Matrix *pose)
 {
     Matrix m;
     void *prims;
@@ -1053,11 +1051,11 @@ void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *po
 
     RootCounterSamples[0] = GetRCnt(0xF2000001);
     RootCounterSamples[1] = 0;
-    if (desc == 0 || desc[6] == 0xFF || desc[7] == 0xFF || obj->f8CC == 0) {
+    if (desc == 0 || desc->f6 == 0xFF || desc->f7 == 0xFF || obj->anim == 0) {
         return;
     }
-    obj->f18 = SkeletonTable[desc[6]];
-    obj->f1C = WeiTable[desc[7]];
+    obj->f18 = (const MocapHeader *)SkeletonTable[desc->f6];
+    obj->f1C = WeiTable[desc->f7];
     PushMatrix();
     if (pose == 0) {
         SetIdentityMatrix(&m);
@@ -1068,12 +1066,12 @@ void DrawMocapCharacter(MocapObj *obj, const u8 *desc, int unused, const u16 *po
     } else {
         for (i = 0; i < 3; i++) {
             for (j = 0; j < 3; j++) {
-                m.m[i][j] = pose[i * 3 + j];
+                m.m[i][j] = pose->m[i][j];
             }
         }
-        m.t[0] = ((s32 *)pose)[5];
-        m.t[1] = ((s32 *)pose)[6];
-        m.t[2] = ((s32 *)pose)[7];
+        m.t[0] = pose->t[0];
+        m.t[1] = pose->t[1];
+        m.t[2] = pose->t[2];
     }
     if (obj->f10D4 == 0xFFFF) {
         CORE_FAIL(MocapSourceName, 2954);
@@ -1101,24 +1099,24 @@ u8 ConsumeScriptFlag(void)
 
 /* Runs the three queued command bytes of the player's state block (obj + 0x68), clearing each one. */
 // 0x80028E18
-void RunPlayerCommandQueue(int unused, u8 *obj, s32 *pos)
+void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
 {
-    u8 *info = *(u8 **)(obj + 0x64);
-    u8 *state = *(u8 **)(obj + 0x68);
+    ActorDef *info = obj->def;
+    MocapObj *state = obj->mocap;
     u16 i;
 
     for (i = 0; i < 3; i++) {
-        int cmd = QBYTE(state, i);
+        int cmd = state->queue[i];
         int low = cmd & 0xF;
 
         if (cmd >= 0xD8) {
             if (cmd >= 0xF0) {
                 if (cmd == 0xF9) {
-                    ((s16 *)pos)[9] = (((u16 *)pos)[9] - ANGLE_QUARTER) & (ANGLE_FULL - 1);
+                    pos->f12 = ((u16)pos->f12 - ANGLE_QUARTER) & (ANGLE_FULL - 1);
                 } else if (cmd == 0xF8) {
-                    ((s16 *)pos)[9] = (((u16 *)pos)[9] + ANGLE_QUARTER) & (ANGLE_FULL - 1);
+                    pos->f12 = ((u16)pos->f12 + ANGLE_QUARTER) & (ANGLE_FULL - 1);
                 } else if (cmd == 0xFA) {
-                    ((s16 *)pos)[9] = (((u16 *)pos)[9] + (ANGLE_FULL / 2)) & (ANGLE_FULL - 1);
+                    pos->f12 = ((u16)pos->f12 + (ANGLE_FULL / 2)) & (ANGLE_FULL - 1);
                 }
             } else if (cmd >= 0xE8) {
                 ModelEntry *e = GetModelEntry(6);
@@ -1127,16 +1125,16 @@ void RunPlayerCommandQueue(int unused, u8 *obj, s32 *pos)
                 ModelEntry *e = GetModelEntry(6);
                 e->link |= 1 << (low & 7);
             } else {
-                PlaySoundAtPosition(pos, CommandSoundIds[low]);
+                PlaySoundAtPosition(&pos->x, CommandSoundIds[low]);
             }
         } else if (cmd >= 0xD2) {
-            PlaySoundAtPosition(pos, CommandSoundIds[low]);
+            PlaySoundAtPosition(&pos->x, CommandSoundIds[low]);
         } else if (cmd == 0x20 || (cmd >= 0x10 && cmd < 0x13)) {
-            if (info[0x38 + info[0x27]] != 0) {
-                u32 *q = (u32 *)(state + 0x1108);
+            if (info->cnt38[info->b27] != 0) {
+                Vec3 *q = &state->pt[1];
 
-                if (q[0] != 0 || q[1] != 0 || q[2] != 0) {
-                    void *r = SpawnProjectile(pos, obj, q, info[0x27]);
+                if (q->x != 0 || q->y != 0 || q->z != 0) {
+                    void *r = SpawnProjectile(&pos->x, obj, q, info->b27);
 
                     if (r != NULL) {
                         InsertSlotAtFront((void *)GameSlotList[0], r);
@@ -1147,26 +1145,27 @@ void RunPlayerCommandQueue(int unused, u8 *obj, s32 *pos)
         } else if (cmd == 0x1F) {
             SetAllObjectsDeadHitState();
         } else if (cmd == 0x44) {
-            PlayerJumpStart(obj, pos);
+            PlayerJumpStart(obj, &pos->x);
         } else if (cmd >= 0xD0 && cmd < 0xD2) {
-            if (!(*(u32 *)(obj + 0x58) & 0x200)) {
-                *(u16 *)state |= 0x1000;
-                PlaySoundWithPitchSpread(pos, (*(u32 *)(obj + 0x58) & 1) ? 0x24 : CommandSoundIds[low], 0, 0x96);
+            if (!(obj->f58 & 0x200)) {
+                state->f00 |= 0x1000;
+                PlaySoundWithPitchSpread(&pos->x, (obj->f58 & 1) ? 0x24 : CommandSoundIds[low], 0, 0x96);
             }
         }
-        QBYTE(state, i) = 0;
+        state->queue[i] = 0;
     }
 }
 
 /* Same for an enemy/actor: the queue is at obj + 0x38, results go to the flags u16 at 0x86. */
 // 0x8002914C
-void RunActorCommandQueue(int unused, u8 *obj, s32 *pos)
+void RunActorCommandQueue(int unused, void *obj_, Actor *pos)
 {
-    u8 *state = *(u8 **)(obj + 0x38);
+    CmdActor *obj = (CmdActor *)obj_;
+    MocapObj *state = obj->mocap;
     u16 i;
 
     for (i = 0; i < 3; i++) {
-        int cmd = QBYTE(state, i);
+        int cmd = state->queue[i];
         int low = cmd & 0xF;
         int attack = 0;
 
@@ -1176,41 +1175,41 @@ void RunActorCommandQueue(int unused, u8 *obj, s32 *pos)
                     SetupEncounter(obj);
                 }
             } else if (cmd >= 0xE8) {
-                *(u16 *)(obj + 0x86) &= ~(1 << (low - 8));
+                obj->f86 &= ~(1 << (low - 8));
             } else if (cmd >= 0xE0) {
-                *(u16 *)(obj + 0x86) |= 1 << low;
+                obj->f86 |= 1 << low;
             } else {
                 PlaySoundFromSource(obj, CommandSoundIdsB[low]);
             }
         } else if (cmd >= 0xD0) {
-            PlaySoundAtPosition(pos, CommandSoundIds[low]);
+            PlaySoundAtPosition(&pos->x, CommandSoundIds[low]);
         } else if (cmd == 0x14 || cmd == 0x40 || (cmd >= 0x10 && cmd < 0x13)) {
             attack = 1;
         } else if (cmd == 0x18) {
-            *(u16 *)(obj + 0x86) = 0xFFFF;
+            obj->f86 = 0xFFFF;
         } else if (cmd == 0x17) {
-            *(u16 *)(obj + 0x86) = 0;
+            obj->f86 = 0;
         }
         if (attack) {
             u16 id = 0x19;
 
-            if (QBYTE(state, i) != 0x14) {
+            if (state->queue[i] != 0x14) {
                 id = GetEnemyRecordValue(obj);
             }
             if (id != 0xFF) {
-                u32 *q = (u32 *)(state + (QBYTE(state, i) == 0x40 ? 0x1148 : 0x1108));
+                Vec3 *q = &state->pt[state->queue[i] == 0x40 ? 5 : 1];
 
-                if (q[0] != 0 || q[1] != 0 || q[2] != 0) {
-                    void *r = SpawnProjectile(pos, NULL, q, id);
+                if (q->x != 0 || q->y != 0 || q->z != 0) {
+                    void *r = SpawnProjectile(&pos->x, NULL, q, id);
 
                     if (r != NULL) {
                         InsertSlotAtFront((void *)GameSlotList[0], r);
                     }
                 }
-                obj[0x65] = 0x3C;
+                obj->f65 = 0x3C;
             }
         }
-        QBYTE(state, i) = 0;
+        state->queue[i] = 0;
     }
 }
 
@@ -1221,7 +1220,7 @@ int GetActorsActiveMode(void)
     int i, n = 0;
 
     for (i = 0; i < 6; i++) {
-        if (*(u16 *)(ActorTable + 0x11CC * i) & 1) {
+        if (ActorTable[i].f00 & 1) {
             n++;
         }
     }
@@ -1348,7 +1347,7 @@ void BuildRotationMatrixXYZ(int a, int b, int c, Matrix *m)
 
 /* Symmetric matrix 1 + k * p * p^T for a vector p of three 16-bit values, scaled by value - ONE. */
 // 0x80029750
-void BuildSymmetricMatrix(int value, void *extra, Matrix *m)
+void BuildSymmetricMatrix(int value, const void *extra, Matrix *m)
 {
     const s16 *p = (const s16 *)extra;
     int k = value - ONE;

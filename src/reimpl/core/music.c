@@ -9,8 +9,6 @@
 
 extern s32 CurrentSongOwner;
 
-extern u8 SongStates[];          /* songs, 560 bytes each, the first word is the tick */
-
 extern s16 PitchTable[];         /* pitch table, 0x3C entries */
 
 /* Releases the voice of a note slot and marks the slot free. */
@@ -23,10 +21,6 @@ extern s16 PitchBendPercent;           /* pitch bend in percent */
 extern u16 SoundNumberOffset;           /* sound number offset */
 
 extern u8 SongMasterVolume;            /* master volume of the song */
-
-extern u8 D_80082E28[];          /* per song: 16 channel setups of 8 bytes at 560 byte stride */
-
-extern s32 D_80082C80[];         /* songs, 560 bytes each, the word before the tick (see SongStates): tempo */
 
 extern s32 SongTempo;           /* tempo read from a tempo event */
 
@@ -89,13 +83,13 @@ u32 ReadBigEndianWord(const u8 **pp)
 
 /* Default values of a 5 byte record. */
 // 0x800445DC
-void SetDefaultNoteRecord(u8 *p)
+void SetDefaultNoteRecord(NoteChan *p)
 {
-    p[1] = 0x7F;
-    p[0] = 0;
-    p[2] = 0x40;
-    p[3] = 0;
-    p[4] = 0;
+    p->volume = 0x7F;
+    p->sound = 0;
+    p->pan = 0x40;
+    p->reverb = 0;
+    p->bank = 0;
 }
 
 /* Pitch of table entry `idx`, moved by `percent` towards its next (percent > 0) or previous neighbour. */
@@ -144,7 +138,7 @@ void ReleaseSongNotes(u8 chan, u8 note)
 // 0x800447A4
 void CountDownSongNotes(int owner)
 {
-    s32 tick = *(s32 *)((u8 *)SongStates + 560 * owner);
+    s32 tick = SongSlots[owner].step;
     int i;
 
     for (i = 0; i < 24; i++) {
@@ -210,7 +204,7 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
         if (len == -1) {
             slot->timer = len;
         } else {
-            slot->timer = len * *(s32 *)((u8 *)D_80082C80 + 560 * CurrentSongOwner);
+            slot->timer = len * SongSlots[CurrentSongOwner].scale;
         }
     }
 }
@@ -222,23 +216,23 @@ void ResetSongChannels(int song)
     int i;
 
     for (i = 0; i < 16; i++) {
-        SetDefaultNoteRecord(D_80082E28 + 560 * song + 8 * i);
+        SetDefaultNoteRecord(&SongSlots[song].chans[i]);
     }
     FreeSongNotes(song);
 }
 
-/* Sets reverb preset `preset` (0 = off, 1..13), remembering the flag at p[3]. */
+/* Sets reverb preset `preset` (0 = off, 1..13), remembering the flag in p->reverb. */
 // 0x80044B58
-void SetReverbPreset(u8 *p, u8 preset)
+void SetReverbPreset(NoteChan *p, u8 preset)
 {
     SpuReverbAttr attr;
     const ReverbPreset *cfg;
 
     if (preset == 0) {
-        p[3] = 0;
+        p->reverb = 0;
         return;
     }
-    p[3] = 1;
+    p->reverb = 1;
     if (preset < 0xE) {
         cfg = &ReverbPresets[preset];
         if (cfg != CurrentReverbPreset) {
@@ -287,7 +281,7 @@ void ApplyChannelController(NoteChan *c, u8 ctrl, u8 val)
         c->pan = val;
         break;
     case 11:
-        SetReverbPreset((u8 *)c, val);
+        SetReverbPreset(c, val);
         break;
     case 12:
         SetReverbDepth(val, 0);

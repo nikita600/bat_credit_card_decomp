@@ -41,8 +41,6 @@ extern u32 D_80069DE4, D_80069DE8;
  *      NormalizeVectorExact same, returns the length
  */
 /* ---- local to text_8002DBF0.c (move to game.h, see above) ---- */
-extern void *DisplayBufferPointers[];       /* 8 pointers per display buffer; the second buffer's list is 0xB8 bytes further */
-
 void CopyBytes(void *dst, const void *src, u32 size);
 
 void ResetCallback(void);
@@ -210,11 +208,11 @@ OtBuf *AllocOrderingTable(int count, int size)
     b->length = count;
     b->flags = 0;
     if (count != 0) {
-        b->ot = (u32 *)((u8 *)b + 0x18);
+        b->ot = (u32 *)(b + 1);
         b->flags |= 4;
     }
     if (size != 0) {
-        b->f08 = (u32)((u8 *)b + count * 4 + 0x18);
+        b->f08 = (u32)((u8 *)(b + 1) + count * 4);
         b->flags |= 2;
     }
     b->f0C = b->f08;
@@ -324,21 +322,20 @@ void InitDoubleBuffer(void)
 // 0x8002DBF0
 void FreeDisplayBuffers(void)
 {
-    void **second = (void **)((u8 *)DisplayBufferPointers + 0xB8);
     int i;
 
     for (i = 0; i < 8; i++) {
-        if (DisplayBufferPointers[i] != NULL) {
-            FreeMemory(DisplayBufferPointers[i]);
-            DisplayBufferPointers[i] = NULL;
+        if (DisplayBuffers[0].slots[i] != 0) {
+            FreeMemory((void *)DisplayBuffers[0].slots[i]);
+            DisplayBuffers[0].slots[i] = 0;
         }
-        if (second[i] != NULL) {
-            FreeMemory(second[i]);
-            second[i] = NULL;
+        if (DisplayBuffers[1].slots[i] != 0) {
+            FreeMemory((void *)DisplayBuffers[1].slots[i]);
+            DisplayBuffers[1].slots[i] = 0;
         }
     }
-    ReleaseVramEntry(DrawBufferRects);
-    ReleaseVramEntry((u8 *)DrawBufferRects + 0xB8);
+    ReleaseVramEntry(&DisplayBuffers[0].view);
+    ReleaseVramEntry(&DisplayBuffers[1].view);
 }
 
 /* Initialises the GPU and the GTE and clears the whole frame buffer (1024 x 512). */

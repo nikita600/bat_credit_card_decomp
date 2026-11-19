@@ -934,7 +934,7 @@ u32 IsValidPickupIndex(void *unused, EvScript *obj, u32 idx, const void *name)
 // 0x800B7E40
 /* Script command: adds command[2] to the activity byte (0xA) of pickup entry command[1] of the map piece; when it reaches
  * 0x80 the entry's object is woken (state 0x1A) or created (CreatePickupObject). Returns 3. */
-int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f)
+int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *obj = (EvScript *)f->obj;
     u8 *piece = obj->piece;
@@ -942,12 +942,12 @@ int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f)
     u32 old;
     FileSlot *slot;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F330) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F330) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1];
+    e = ((MapObj *)piece)->pickups + cmd->a;
     old = e->active;
-    e->active = old + cmd[2];
+    e->active = old + cmd->b;
     slot = e->slot;
     if (e->active < 0x80) {
         return 3;
@@ -959,14 +959,14 @@ int ScriptPickupActivityAdd(const u8 *cmd, Fsm *f)
         slot->state = 0x1A;
         return 3;
     }
-    CreatePickupObject(D_800D2AA4, piece, cmd[1]);
+    CreatePickupObject(D_800D2AA4, piece, cmd->a);
     return 3;
 }
 
 // 0x800B7F14
 /* Script command: subtracts command[2] from the activity byte of pickup entry command[1]; when it falls below 0x80 the entry's
  * object (if any) goes to state 0x19. Returns 3. */
-int ScriptPickupActivitySub(const u8 *cmd, Fsm *f)
+int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *obj = (EvScript *)f->obj;
     u8 *piece = obj->piece;
@@ -974,13 +974,13 @@ int ScriptPickupActivitySub(const u8 *cmd, Fsm *f)
     u32 old;
     FileSlot *slot;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F33C) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F33C) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1];
+    e = ((MapObj *)piece)->pickups + cmd->a;
     old = e->active;
     slot = e->slot;
-    e->active = old - cmd[2];
+    e->active = old - cmd->b;
     if (slot == 0) {
         return 3;
     }
@@ -997,7 +997,7 @@ int ScriptPickupActivitySub(const u8 *cmd, Fsm *f)
 // 0x800B7FC4
 /* Script command: sets the activity byte (0xA) of pickup entry command[1] to command[2]; crossing 0x80 upwards wakes the
  * entry's object (state 0x1A) or creates it, crossing downwards sends it to state 0x19. Returns 3. */
-int ScriptPickupActivitySet(const u8 *cmd, Fsm *f)
+int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *obj = (EvScript *)f->obj;
     u8 *piece = obj->piece;
@@ -1005,19 +1005,19 @@ int ScriptPickupActivitySet(const u8 *cmd, Fsm *f)
     u32 old;
     FileSlot *slot;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F348) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F348) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1];
+    e = ((MapObj *)piece)->pickups + cmd->a;
     old = e->active;
-    e->active = cmd[2];
+    e->active = cmd->b;
     slot = e->slot;
     if (e->active >= 0x80) {
         if (old < 0x80) {
             if (slot != 0) {
                 slot->state = 0x1A;
             } else {
-                CreatePickupObject(D_800D2AA4, piece, cmd[1]);
+                CreatePickupObject(D_800D2AA4, piece, cmd->a);
             }
         }
     } else if (old >= 0x80 && slot != 0) {
@@ -1029,7 +1029,7 @@ int ScriptPickupActivitySet(const u8 *cmd, Fsm *f)
 // 0x800B80A0
 /* Script command: moves the object of pickup entry command[1] (if it exists) to a random spot near the script's object
  * (x, z within 450 units from -0xDE, y + 0x200) and refreshes it (LookupActorCell, RegisterActorInCell). Returns 3. */
-int ScriptMovePickupNearby(const u8 *cmd, Fsm *f)
+int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *obj = (EvScript *)f->obj;
     u8 *piece = obj->piece;
@@ -1037,10 +1037,10 @@ int ScriptMovePickupNearby(const u8 *cmd, Fsm *f)
     FxObj *t;
     u16 r1, r2;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F354) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F354) == 0) {
         return 3;
     }
-    slot = (((MapObj *)piece)->pickups + cmd[1])->slot;
+    slot = (((MapObj *)piece)->pickups + cmd->a)->slot;
     if (slot == 0) {
         return 3;
     }
@@ -1077,17 +1077,17 @@ u32 TestPickupEntry(u32 mode, u32 value, PickupEnt *e)
 // 0x800B8268
 /* Script condition: tests pickup entry command[1] with the mode command[2] (TestPickupEntry on the entry's slot pointer);
  * returns 3 (go on) when it holds or the entry does not exist, else 1 (wait). */
-int ScriptWaitPickupTest(const u8 *cmd, Fsm *f)
+int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *obj = (EvScript *)f->obj;
     u8 *piece = obj->piece;
     PickupEnt *e;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F378) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F378) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1];
-    if ((u16)TestPickupEntry(cmd[2], (u32)e->slot, e) == 0) {
+    e = ((MapObj *)piece)->pickups + cmd->a;
+    if ((u16)TestPickupEntry(cmd->b, (u32)e->slot, e) == 0) {
         return 1;
     }
     return 3;
@@ -1095,17 +1095,17 @@ int ScriptWaitPickupTest(const u8 *cmd, Fsm *f)
 
 // 0x800B82F4
 /* Script condition like ScriptWaitPickupTest but returns 2 (branch) when the test holds, else 3 (go on). */
-int ScriptBranchPickupTest(const u8 *cmd, Fsm *f)
+int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *obj = (EvScript *)f->obj;
     u8 *piece = obj->piece;
     PickupEnt *e;
 
-    if ((u16)IsValidPickupIndex(piece, obj, cmd[1], D_8008F384) == 0) {
+    if ((u16)IsValidPickupIndex(piece, obj, cmd->a, D_8008F384) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd[1];
-    if ((u16)TestPickupEntry(cmd[2], (u32)e->slot, e) == 0) {
+    e = ((MapObj *)piece)->pickups + cmd->a;
+    if ((u16)TestPickupEntry(cmd->b, (u32)e->slot, e) == 0) {
         return 3;
     }
     return 2;
@@ -1114,14 +1114,14 @@ int ScriptBranchPickupTest(const u8 *cmd, Fsm *f)
 // 0x800B8388
 /* Script command: gives the player the pickup with the id command[1] (remapped by the round, RemapPickupIdByRound) and the amount
  * command[2] (ApplyPickupToPlayer), when a player exists. Returns 3. */
-int ScriptGivePickup(const u8 *cmd, Fsm *f)
+int ScriptGivePickup(const ScriptCmd *cmd, Fsm *f)
 {
     s16 out[2];
 
     if (CurrentScene[0] != NULL) {
-        u32 id = RemapPickupIdByRound(NULL, cmd[1]);
+        u32 id = RemapPickupIdByRound(NULL, cmd->a);
 
-        ApplyPickupToPlayer((FileSlot *)CurrentScene[0], (u16)id, cmd[2], &out[0], &out[1]);
+        ApplyPickupToPlayer((FileSlot *)CurrentScene[0], (u16)id, cmd->b, &out[0], &out[1]);
     }
     return 3;
 }
@@ -1130,14 +1130,14 @@ int ScriptGivePickup(const u8 *cmd, Fsm *f)
 /* Script command: switches the game flag bit cmd[1] of GameFlags off (cmd[2] == 0) or on. Flag 0x40 in game mode 9 re-sets
  * the player up (SetupPlayer with the difficulty EffectModeBits & 3); a pending flag 0x1000 runs ResetActorKindRecord for the player object
  * and is cleared. Returns 3. */
-int ScriptSetGameFlag(const u8 *cmd, Fsm *f)
+int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    if (cmd[2] == 0) {
-        GameFlags = GameFlags & ~(1 << cmd[1]);
+    if (cmd->b == 0) {
+        GameFlags = GameFlags & ~(1 << cmd->a);
     } else {
-        GameFlags = GameFlags | (1 << cmd[1]);
+        GameFlags = GameFlags | (1 << cmd->a);
     }
-    if ((1 << cmd[1]) == 0x40 && CurrentLevelNumber[0] == 9) {
+    if ((1 << cmd->a) == 0x40 && CurrentLevelNumber[0] == 9) {
         SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
     }
     if (GameFlags & 0x1000) {

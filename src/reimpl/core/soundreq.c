@@ -18,7 +18,7 @@ int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
 u32 GetObjectVisibility(void *obj);             /* overlay: non-zero low byte = the object is visible */
 
-void ResetPadMarkers(u8 *obj);
+void ResetPadMarkers(PadPort *p);
 
 // 0x80041B14
 void PlaySoundFromSource(SoundSource *source, int offset)

@@ -512,7 +512,7 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
     if (rec == NULL) {
         return;
     }
-    DrawMocapCharacter(mo, (const u8 *)rec->model, 0, NULL);
+    DrawMocapCharacter(mo, (const ModelEntry *)rec->model, 0, NULL);
     rec->wC = (u32)mo->vxy;
     rec->w10 = (u32)mo->vz;
     rec->shape = mo;

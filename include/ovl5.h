@@ -31,7 +31,26 @@ extern u32 D_80071FC4 FAR_DATA, D_80071E24 FAR_DATA;
 extern u8 D_800D28B1 FAR_DATA, MissionProgress FAR_DATA, ClockHours FAR_DATA, ClockMinutes FAR_DATA, ClockSeconds FAR_DATA;
 extern u8 D_800D28AE FAR_DATA;
 extern u8 GlobalByteTable[] FAR_DATA;
-extern u8 HintRecords[] FAR_DATA;                /* controller button table, 54 bytes per entry */
+/* One entry of the controller button table (54 bytes): which command icons are lit and where the text / area boxes of the page lie. */
+typedef struct HintRecord {
+    u16 f00;
+    u16 lit[5];                  /* 0x02: button codes of the five command icons (non-zero = lit) */
+    u16 icon[5];                 /* 0x0C: texture rectangle of the lit icon */
+    u8 pad16[0x26 - 0x16];
+    Rect text;                   /* 0x26: box of the text */
+    Rect area;                   /* 0x2E: box of the picture area */
+} HintRecord;
+typedef char HintRecord_size_check[sizeof(HintRecord) == 54 ? 1 : -1];
+extern HintRecord HintRecords[] FAR_DATA;
+
+/* A queued message of the message box (0x210 bytes, six of them at MessageRecords). */
+typedef struct MessageRecord {
+    char text[0x200];            /* 0x000: the word wrapped text */
+    s16 x, y;                    /* 0x200: position of the box */
+    Rect box;                    /* 0x204: the box the text is wrapped into */
+    u32 font;                    /* 0x20C */
+} MessageRecord;
+typedef char MessageRecord_size_check[sizeof(MessageRecord) == 0x210 ? 1 : -1];
 extern s16 SpinAngle0 FAR_DATA, SpinAngle1 FAR_DATA, SpinAngle2 FAR_DATA;
 extern s16 D_800D1C56 FAR_DATA, D_800D1C20 FAR_DATA, D_800D1C58 FAR_DATA, D_800D1C22 FAR_DATA;
 extern u32 SavedOrderingTable FAR_DATA;                 /* saved ordering table pointer while the icon strip is drawn */
@@ -42,7 +61,7 @@ extern u32 GameFlags FAR_DATA;
 extern u16 PadButtons[] FAR_DATA;
 extern u16 PadHeldState FAR_DATA;
 extern u16 D_80082B7C FAR_DATA, D_80082B7E FAR_DATA, PadMaskPrevious FAR_DATA, PadMaskNext FAR_DATA;
-extern u8 D_8006232C[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
+extern AssetEntry D_8006232C[] FAR_DATA;                /* file entry 83 of AssetTable (entry 84 follows) */
 extern const char *D_80071DEC FAR_DATA;
 
 /* One entry of the list that BuildEntryList builds from the bat computer's data records (0x1C bytes). */
@@ -80,7 +99,7 @@ typedef struct BatCompState {
     u16 f1C;                     /* 0x1C */
     s16 f1E;                     /* 0x1E */
     u8 *buf20;                   /* 0x20 */
-    u8 pad24[0x4D4 - 0x24];
+    void *pics[300];             /* 0x24: packed 32x32 pictures by number (StorePictureSlot) */
     u32 f4D4;                    /* 0x4D4 */
     s16 f4D8;                    /* 0x4D8 */
     u16 f4DA;                    /* 0x4DA */
@@ -113,10 +132,20 @@ typedef struct BatCompState {
     s16 f54C;
     u8 pad54E[2];
     u32 f550;
-    u8 pad554[0x954 - 0x554];
-    char text954[0x400];         /* 0x954 */
-    char text_D54[1];            /* 0xD54: name / text buffer */
+    void *subPics[256];          /* 0x554: large pictures by number (StoreSubPictureSlot) */
+    union {
+        char text954[0x400];     /* 0x954 */
+        struct {
+            char pad954[0x200];
+            char line[0x200];    /* 0xB54: formatting buffer of the info line */
+        };
+    };
+    char text_D54[0x80];         /* 0xD54: name / text buffer */
+    u8 picBuf[0x8000];           /* 0xDD4: unpacked picture data (UnpackData) */
+    char *texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
+    void (**ovl4Table)(void);    /* 0x9414: the OVERLAY4 function table */
 } BatCompState;
+typedef char BatCompState_size_check[sizeof(BatCompState) == 0x9418 ? 1 : -1];
 
 /* Function table of the viewer driver overlay (OVERLAY6 area, returned by LoadEntryToBuffer; ViewerDriverTable). */
 typedef void (*BatCompFn00)(void);
@@ -149,7 +178,7 @@ extern BatCompEntry *BatcompEntries FAR_DATA;
 extern s16 D_800158A8 FAR_DATA;
 extern u16 D_800158AA FAR_DATA;
 extern u16 D_800159B0 FAR_DATA, D_800159B2 FAR_DATA, D_8001661C FAR_DATA;
-extern u8 MessageRecords[] FAR_DATA;                /* 6 records of 0x210 bytes (text lines of the message box) */
+extern MessageRecord MessageRecords[] FAR_DATA;                /* 6 queued messages */
 extern u16 D_800158A0 FAR_DATA;                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
 extern u16 D_800158BA FAR_DATA, D_800158BC FAR_DATA, D_800158C0 FAR_DATA, D_800158C2 FAR_DATA;
 extern u8 D_800158C4[] FAR_DATA, D_800158F4[] FAR_DATA, D_80015954[] FAR_DATA;
@@ -169,8 +198,8 @@ extern u8 D_8001587C[] FAR_DATA, D_80015608[] FAR_DATA, D_8001568C[] FAR_DATA, D
 /* EXE / driver functions called by the screens. */
 u16 CanStartEvent(u16 pad);
 u16 IsEventReadyToArm(u16 pad);
-u16 *GetEventRecord(u16 id);
-u8 *GetEventGroup(u8 id);
+EventRecord *GetEventRecord(u16 id);
+EventGroup *GetEventGroup(u8 id);
 u16 GetEventPositionHalfword(u8 id);
 u16 MapEventIdToIndex(u16 id);
 void GetEventMapPosition(u8 id, s16 *x, s16 *y);

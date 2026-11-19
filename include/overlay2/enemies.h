@@ -11,7 +11,7 @@ void ArrangeObjectsByNode(void);
 u32 IsNotInEncounterTable(u32 v);
 void ClearObjectHalfwords(EnemyObj *obj);
 s16 GetKindRecordHalfword(u8 a, u8 b);
-int ClassifyEdgeColumn(s32 *p);
+int ClassifyEdgeColumn(const PathNode *p);
 int TurnObjectTowards(int a, int b, int c);
 u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode);
 u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out);

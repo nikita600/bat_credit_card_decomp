@@ -58,21 +58,21 @@ u16 CompareScriptValues(u32 a, u32 op, u32 b)
 
 // 0x800A0C5C
 /* Script command handler of the illegal opcodes: does nothing, goes on with the next command (3). */
-int ScriptIllegalOpcode(const u8 *cmd, Fsm *f)
+int ScriptIllegalOpcode(const ScriptCmd *cmd, Fsm *f)
 {
     return 3;
 }
 
 // 0x800A0C64
 /* Script command "Debug Marker (a)": does nothing, returns 3. */
-int ScriptDebugMarker(const u8 *cmd, Fsm *f)
+int ScriptDebugMarker(const ScriptCmd *cmd, Fsm *f)
 {
     return 3;
 }
 
 // 0x800A0C6C
 /* Script command "Press a key...": calls WaitForButtons (probably waits for a key), returns 3. */
-int ScriptPressKey(const u8 *cmd, Fsm *f)
+int ScriptPressKey(const ScriptCmd *cmd, Fsm *f)
 {
     WaitForButtons();
     return 3;
@@ -80,32 +80,32 @@ int ScriptPressKey(const u8 *cmd, Fsm *f)
 
 // 0x800A0C8C
 /* Script command "Wait until Var(a) [b] c": 3 (go on) when the relation holds, else 1 (run again next frame). */
-int ScriptWaitVarCompare(const u8 *cmd, Fsm *f)
+int ScriptWaitVarCompare(const ScriptCmd *cmd, Fsm *f)
 {
-    return CompareScriptValues(GlobalByteTable[cmd[1]], cmd[2], cmd[3]) ? 3 : 1;
+    return CompareScriptValues(GlobalByteTable[cmd->a], cmd->b, cmd->c) ? 3 : 1;
 }
 
 // 0x800A0CD8
 /* Script command "Terminate if Var(a) [b] c": 2 (terminate) when the relation holds, else 3. */
-int ScriptTerminateIfVar(const u8 *cmd, Fsm *f)
+int ScriptTerminateIfVar(const ScriptCmd *cmd, Fsm *f)
 {
-    return CompareScriptValues(GlobalByteTable[cmd[1]], cmd[2], cmd[3]) ? 2 : 3;
+    return CompareScriptValues(GlobalByteTable[cmd->a], cmd->b, cmd->c) ? 2 : 3;
 }
 
 // 0x800A0D24
 /* Script command "Terminate if Var(a) [b] Var(c)": 2 when the relation holds, else 3. */
-int ScriptTerminateIfVarVar(const u8 *cmd, Fsm *f)
+int ScriptTerminateIfVarVar(const ScriptCmd *cmd, Fsm *f)
 {
-    return CompareScriptValues(GlobalByteTable[cmd[1]], cmd[2], GlobalByteTable[cmd[3]]) ? 2 : 3;
+    return CompareScriptValues(GlobalByteTable[cmd->a], cmd->b, GlobalByteTable[cmd->c]) ? 2 : 3;
 }
 
 // 0x800A0D8C
 /* Script command "Wait until Flag(a) = b": 3 when flag a has the state b (b = 1: set, else clear), else 1. */
-int ScriptWaitFlag(const u8 *cmd, Fsm *f)
+int ScriptWaitFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    u16 set = EV_FLAG(cmd[1]);
+    u16 set = EV_FLAG(cmd->a);
 
-    if (cmd[2] == 1) {
+    if (cmd->b == 1) {
         return set ? 3 : 1;
     }
     return set ? 1 : 3;
@@ -113,11 +113,11 @@ int ScriptWaitFlag(const u8 *cmd, Fsm *f)
 
 // 0x800A0DF4
 /* Script command "Terminate if Flag(a) = b": 2 when flag a has the state b, else 3. */
-int ScriptTerminateIfFlag(const u8 *cmd, Fsm *f)
+int ScriptTerminateIfFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    u16 set = EV_FLAG(cmd[1]);
+    u16 set = EV_FLAG(cmd->a);
 
-    if (cmd[2] == 1) {
+    if (cmd->b == 1) {
         return set ? 2 : 3;
     }
     return set ? 3 : 2;
@@ -125,17 +125,17 @@ int ScriptTerminateIfFlag(const u8 *cmd, Fsm *f)
 
 // 0x800A0E5C
 /* Script command "Loop (a) {": pushes the line after the command and the loop count a on the slot stack; returns 3. */
-int ScriptLoopBegin(const u8 *cmd, Fsm *f)
+int ScriptLoopBegin(const ScriptCmd *cmd, Fsm *f)
 {
     PUSHW(f, EVS(f)->line + 1);
-    PUSHW(f, cmd[1]);
+    PUSHW(f, cmd->a);
     return 3;
 }
 
 // 0x800A0EAC
 /* Script command "} EndLoop": pops count and line; a count of 0xFF loops forever, otherwise it is decremented. While it
  * is not 0 the script jumps back to the line (returns 0) and both are pushed again; at 0 the loop ends (3). */
-int ScriptLoopEnd(const u8 *cmd, Fsm *f)
+int ScriptLoopEnd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
     u32 cnt, line, n;
@@ -161,9 +161,9 @@ int ScriptLoopEnd(const u8 *cmd, Fsm *f)
 
 // 0x800A0F6C
 /* Script command "Wait (a * 1/10 sec)": waits 2 * a frames; returns 4 (next command in the next frame). */
-int ScriptWaitTenths(const u8 *cmd, Fsm *f)
+int ScriptWaitTenths(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
 
     EV_WAIT(f, n * 2);
     return 4;
@@ -171,9 +171,9 @@ int ScriptWaitTenths(const u8 *cmd, Fsm *f)
 
 // 0x800A0FB8
 /* Script command "Wait (a seconds)": waits 20 * a frames; returns 4. */
-int ScriptWaitSeconds(const u8 *cmd, Fsm *f)
+int ScriptWaitSeconds(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
 
     EV_WAIT(f, n * 20);
     return 4;
@@ -181,67 +181,67 @@ int ScriptWaitSeconds(const u8 *cmd, Fsm *f)
 
 // 0x800A100C
 /* Script command "Wait (a frames)"; returns 4. */
-int ScriptWaitFrames(const u8 *cmd, Fsm *f)
+int ScriptWaitFrames(const ScriptCmd *cmd, Fsm *f)
 {
-    EV_WAIT(f, cmd[1]);
+    EV_WAIT(f, cmd->a);
     return 4;
 }
 
 // 0x800A1058
 /* Script command "Var(a) += b"; returns 3. */
-int ScriptVarAdd(const u8 *cmd, Fsm *f)
+int ScriptVarAdd(const ScriptCmd *cmd, Fsm *f)
 {
-    GlobalByteTable[cmd[1]] += cmd[2];
+    GlobalByteTable[cmd->a] += cmd->b;
     return 3;
 }
 
 // 0x800A1084
 /* Script command "Var(c) = Var(a) + Var(b)"; returns 3. */
-int ScriptVarAddVars(const u8 *cmd, Fsm *f)
+int ScriptVarAddVars(const ScriptCmd *cmd, Fsm *f)
 {
-    GlobalByteTable[cmd[3]] = GlobalByteTable[cmd[1]] + GlobalByteTable[cmd[2]];
+    GlobalByteTable[cmd->c] = GlobalByteTable[cmd->a] + GlobalByteTable[cmd->b];
     return 3;
 }
 
 // 0x800A10BC
 /* Script command "Var(a) = Random(0 -> b)"; returns 3. */
-int ScriptVarRandom(const u8 *cmd, Fsm *f)
+int ScriptVarRandom(const ScriptCmd *cmd, Fsm *f)
 {
     u16 r = GetRandomNumber();
 
-    GlobalByteTable[cmd[1]] = r % (u32)(cmd[2] + 1);
+    GlobalByteTable[cmd->a] = r % (u32)(cmd->b + 1);
     return 3;
 }
 
 // 0x800A1118
 /* Script command "Var(a) -= b"; returns 3. */
-int ScriptVarSub(const u8 *cmd, Fsm *f)
+int ScriptVarSub(const ScriptCmd *cmd, Fsm *f)
 {
-    GlobalByteTable[cmd[1]] -= cmd[2];
+    GlobalByteTable[cmd->a] -= cmd->b;
     return 3;
 }
 
 // 0x800A1144
 /* Script command "Var(a) = b"; returns 3. */
-int ScriptVarSet(const u8 *cmd, Fsm *f)
+int ScriptVarSet(const ScriptCmd *cmd, Fsm *f)
 {
-    GlobalByteTable[cmd[1]] = cmd[2];
+    GlobalByteTable[cmd->a] = cmd->b;
     return 3;
 }
 
 // 0x800A1160
 /* Script command "Var(a) -> Var(b)" (copies Var(a) into Var(b)); returns 3. */
-int ScriptVarCopy(const u8 *cmd, Fsm *f)
+int ScriptVarCopy(const ScriptCmd *cmd, Fsm *f)
 {
-    GlobalByteTable[cmd[2]] = GlobalByteTable[cmd[1]];
+    GlobalByteTable[cmd->b] = GlobalByteTable[cmd->a];
     return 3;
 }
 
 // 0x800A1188
 /* Script command "Set Flag(a)"; returns 3. */
-int ScriptSetFlag(const u8 *cmd, Fsm *f)
+int ScriptSetFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
 
     MarkedBitSet[n >> 5] |= 1 << (n & 0x1F);
     return 3;
@@ -249,9 +249,9 @@ int ScriptSetFlag(const u8 *cmd, Fsm *f)
 
 // 0x800A11C0
 /* Script command "Clear Flag(a)"; returns 3. */
-int ScriptClearFlag(const u8 *cmd, Fsm *f)
+int ScriptClearFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
 
     MarkedBitSet[n >> 5] &= ~(1 << (n & 0x1F));
     return 3;
@@ -259,9 +259,9 @@ int ScriptClearFlag(const u8 *cmd, Fsm *f)
 
 // 0x800A11FC
 /* Script command "Toggle Flag(a)"; returns 3. */
-int ScriptToggleFlag(const u8 *cmd, Fsm *f)
+int ScriptToggleFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
     u32 bit = 1 << (n & 0x1F);
 
     if (MarkedBitSet[n >> 5] & bit) {
@@ -274,31 +274,31 @@ int ScriptToggleFlag(const u8 *cmd, Fsm *f)
 
 // 0x800A1278
 /* Script command "Start event (a)": starts script a of the piece in a new slot of the list ScriptSlotList; returns 3. */
-int ScriptStartEvent(const u8 *cmd, Fsm *f)
+int ScriptStartEvent(const ScriptCmd *cmd, Fsm *f)
 {
-    StartPieceScript(EVS(f)->piece, ScriptSlotList, cmd[1], 0, 0);
+    StartPieceScript(EVS(f)->piece, ScriptSlotList, cmd->a, 0, 0);
     return 3;
 }
 
 // 0x800A12B0
 /* Script command "Never run event (a)": sets the command count of script a of the piece to 0; returns 3. */
-int ScriptDisableEvent(const u8 *cmd, Fsm *f)
+int ScriptDisableEvent(const ScriptCmd *cmd, Fsm *f)
 {
-    PIECE_SCRIPT(EVS(f)->piece, cmd[1])[0] = 0;
+    PIECE_SCRIPT(EVS(f)->piece, cmd->a)[0] = 0;
     return 3;
 }
 
 // 0x800A12D8
 /* Script command "Stop event (a)": removes every slot of the list ScriptSlotList that runs event script a (flags 0x0Caa) of
  * the same map cell. Returns 2 when a is 0xFF or the calling slot itself is one of them, else 3. */
-int ScriptStopEvent(const u8 *cmd, Fsm *f)
+int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
 {
     SlotQueue *q;
     EvScript *s;
     FileSlot *it;
     int r;
 
-    if (cmd[1] == 0xFF) {
+    if (cmd->a == 0xFF) {
         return 2;
     }
     q = ScriptSlotList;
@@ -309,7 +309,7 @@ int ScriptStopEvent(const u8 *cmd, Fsm *f)
     while (it != NULL) {
         u16 fl = it->flags;
 
-        if ((fl & 0xFF00) == 0xC00 && (fl & 0xFF) == cmd[1] && ((EvScript *)it->request)->cell == s->cell) {
+        if ((fl & 0xFF00) == 0xC00 && (fl & 0xFF) == cmd->a && ((EvScript *)it->request)->cell == s->cell) {
             if (it == (FileSlot *)f) {
                 r = 2;
             } else {
@@ -327,7 +327,7 @@ int ScriptStopEvent(const u8 *cmd, Fsm *f)
 
 // 0x800A13F0
 /* Makes the slot run script n of its piece from command `line`. Returns 2 when the line is past the end, else 0. */
-int JumpToScriptLine(const u8 *cmd, Fsm *f, int n, int line)
+int JumpToScriptLine(const ScriptCmd *cmd, Fsm *f, int n, int line)
 {
     EvScript *s = EVS(f);
     u16 *scr = PIECE_SCRIPT(s->piece, (u16)n);
@@ -344,19 +344,19 @@ int JumpToScriptLine(const u8 *cmd, Fsm *f, int n, int line)
 
 // 0x800A144C
 /* Script command "Goto event (a)": continues with script a from its first command. */
-int ScriptGotoEvent(const u8 *cmd, Fsm *f)
+int ScriptGotoEvent(const ScriptCmd *cmd, Fsm *f)
 {
-    return JumpToScriptLine(cmd, f, cmd[1], 0);
+    return JumpToScriptLine(cmd, f, cmd->a, 0);
 }
 
 // 0x800A1470
 /* Script command "if Var(a) = b, goto line c". */
-int ScriptIfVarEqualGoto(const u8 *cmd, Fsm *f)
+int ScriptIfVarEqualGoto(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 line = cmd[3];
+    u32 line = cmd->c;
     EvScript *s = EVS(f);
 
-    if (GlobalByteTable[cmd[1]] == cmd[2]) {
+    if (GlobalByteTable[cmd->a] == cmd->b) {
         EV_GOTO_LINE(s, line);
     }
     return 3;
@@ -364,12 +364,12 @@ int ScriptIfVarEqualGoto(const u8 *cmd, Fsm *f)
 
 // 0x800A14E8
 /* Script command "if Var(a) <> b, goto line c". */
-int ScriptIfVarNotEqualGoto(const u8 *cmd, Fsm *f)
+int ScriptIfVarNotEqualGoto(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 line = cmd[3];
+    u32 line = cmd->c;
     EvScript *s = EVS(f);
 
-    if (GlobalByteTable[cmd[1]] != cmd[2]) {
+    if (GlobalByteTable[cmd->a] != cmd->b) {
         EV_GOTO_LINE(s, line);
     }
     return 3;
@@ -377,11 +377,11 @@ int ScriptIfVarNotEqualGoto(const u8 *cmd, Fsm *f)
 
 // 0x800A1568
 /* Script command "if Flag(a) = SET, goto line b". */
-int ScriptIfFlagSetGoto(const u8 *cmd, Fsm *f)
+int ScriptIfFlagSetGoto(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
     EvScript *s = EVS(f);
-    u32 line = cmd[2];
+    u32 line = cmd->b;
 
     if (EV_FLAG(n)) {
         EV_GOTO_LINE(s, line);
@@ -391,11 +391,11 @@ int ScriptIfFlagSetGoto(const u8 *cmd, Fsm *f)
 
 // 0x800A15FC
 /* Script command "if Flag(a) = CLEAR, goto line b". */
-int ScriptIfFlagClearGoto(const u8 *cmd, Fsm *f)
+int ScriptIfFlagClearGoto(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
     EvScript *s = EVS(f);
-    u32 line = cmd[2];
+    u32 line = cmd->b;
 
     if (!EV_FLAG(n)) {
         EV_GOTO_LINE(s, line);
@@ -405,12 +405,12 @@ int ScriptIfFlagClearGoto(const u8 *cmd, Fsm *f)
 
 // 0x800A1688
 /* Script command "Goto if Flag(a) = b, event c": continues with script c when flag a has the state b, else returns 3. */
-int ScriptGotoEventIfFlag(const u8 *cmd, Fsm *f)
+int ScriptGotoEventIfFlag(const ScriptCmd *cmd, Fsm *f)
 {
-    u16 set = EV_FLAG(cmd[1]);
+    u16 set = EV_FLAG(cmd->a);
     u16 hit;
 
-    if (cmd[2] == 1) {
+    if (cmd->b == 1) {
         hit = set;
     } else {
         hit = !set;
@@ -418,14 +418,14 @@ int ScriptGotoEventIfFlag(const u8 *cmd, Fsm *f)
     if (!hit) {
         return 3;
     }
-    return JumpToScriptLine(cmd, f, cmd[3], 0);
+    return JumpToScriptLine(cmd, f, cmd->c, 0);
 }
 
 // 0x800A1718
 /* Script command "Start Anim a": starts the loop script of animation a when it is powered (>= 0x80); returns 3. */
-int ScriptStartAnim(const u8 *cmd, Fsm *f)
+int ScriptStartAnim(const ScriptCmd *cmd, Fsm *f)
 {
-    u32 n = cmd[1];
+    u32 n = cmd->a;
     u8 *piece = EVS(f)->piece;
 
     if (PIECE_ANIMS(piece)[n].power >= 0x80) {
@@ -436,41 +436,41 @@ int ScriptStartAnim(const u8 *cmd, Fsm *f)
 
 // 0x800A1774
 /* Script command "Force Anim a": powers animation a (0x80) and starts its loop script; returns 3. */
-int ScriptForceAnim(const u8 *cmd, Fsm *f)
+int ScriptForceAnim(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
 
-    PIECE_ANIMS(s->piece)[cmd[1]].power = 0x80;
-    StartAnimLoopScript(s->piece, ScriptSlotList, cmd[1]);
+    PIECE_ANIMS(s->piece)[cmd->a].power = 0x80;
+    StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
     return 3;
 }
 
 // 0x800A17D0
 /* Script command "Frame L:a, H:b, wait(c)": sets the uv reference of the slot's animation to a | b << 8 and waits c
  * frames; returns 4. */
-int ScriptSetFrame(const u8 *cmd, Fsm *f)
+int ScriptSetFrame(const ScriptCmd *cmd, Fsm *f)
 {
-    EVS(f)->anim->uv = cmd[1] + (cmd[2] << 8);
-    EV_WAIT(f, cmd[3]);
+    EVS(f)->anim->uv = cmd->a + (cmd->b << 8);
+    EV_WAIT(f, cmd->c);
     return 4;
 }
 
 // 0x800A1838
 /* Script command "Anim(a).Power += b": when the power crosses 0x80 upwards the loop is resumed (state 0x1A) or
  * started; returns 4. */
-int ScriptAnimPowerAdd(const u8 *cmd, Fsm *f)
+int ScriptAnimPowerAdd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
-    AnimRec *r = &PIECE_ANIMS(s->piece)[cmd[1]];
+    AnimRec *r = &PIECE_ANIMS(s->piece)[cmd->a];
     u16 old = r->power;
-    u16 v = old + cmd[2];
+    u16 v = old + cmd->b;
 
     r->power = v;
     if (old < 0x80 && v >= 0x80) {
         if (r->slot != NULL) {
             r->slot->state = 0x1A;
         } else {
-            StartAnimLoopScript(s->piece, ScriptSlotList, cmd[1]);
+            StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
         }
     }
     return 4;
@@ -478,11 +478,11 @@ int ScriptAnimPowerAdd(const u8 *cmd, Fsm *f)
 
 // 0x800A18D4
 /* Script command "Anim(a).Power -= b": when the power crosses 0x80 downwards the loop slot is parked; returns 4. */
-int ScriptAnimPowerSub(const u8 *cmd, Fsm *f)
+int ScriptAnimPowerSub(const ScriptCmd *cmd, Fsm *f)
 {
-    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd[1]];
+    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd->a];
     u16 old = r->power;
-    u16 v = old - cmd[2];
+    u16 v = old - cmd->b;
 
     r->power = v;
     if (old >= 0x80 && v < 0x80 && r->slot != NULL) {
@@ -510,23 +510,23 @@ u16 ResolveAnimPower(u32 v)
 // 0x800A1A24
 /* Script command "Anim(a).Power = b" (a = 0xFF: the slot's own animation; b < 100 is a chance, see ResolveAnimPower):
  * parks the loop when the power drops below 0x80, resumes or starts it when it rises to 0x80; returns 4. */
-int ScriptAnimPowerSet(const u8 *cmd, Fsm *f)
+int ScriptAnimPowerSet(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
     AnimRec *r;
     u32 wasOff;
     u16 v;
 
-    if (cmd[1] == 0xFF) {
+    if (cmd->a == 0xFF) {
         r = s->anim;
         if (r == NULL) {
             return 4;
         }
     } else {
-        r = &PIECE_ANIMS(s->piece)[cmd[1]];
+        r = &PIECE_ANIMS(s->piece)[cmd->a];
     }
     wasOff = r->power < 0x80;
-    v = ResolveAnimPower(cmd[2]);
+    v = ResolveAnimPower(cmd->b);
     r->power = v;
     if (!wasOff) {
         if (v < 0x80 && r->slot != NULL) {
@@ -536,7 +536,7 @@ int ScriptAnimPowerSet(const u8 *cmd, Fsm *f)
         if (r->slot != NULL) {
             r->slot->state = 0x1A;
         } else {
-            StartAnimLoopScript(s->piece, ScriptSlotList, cmd[1]);
+            StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
         }
     }
     return 4;
@@ -545,12 +545,12 @@ int ScriptAnimPowerSet(const u8 *cmd, Fsm *f)
 // 0x800A1B80
 /* Script command "Frame L:a, H:b, wait(Random(c))": sets the uv reference like 0x6A and waits 1 + one of the random
  * bytes Var(0..3) (c = 3, 7, 15, other); returns 4. */
-int ScriptSetFrameRandomWait(const u8 *cmd, Fsm *f)
+int ScriptSetFrameRandomWait(const ScriptCmd *cmd, Fsm *f)
 {
     u32 v;
 
-    EVS(f)->anim->uv = cmd[1] + (cmd[2] << 8);
-    switch (cmd[3]) {
+    EVS(f)->anim->uv = cmd->a + (cmd->b << 8);
+    switch (cmd->c) {
     case 3:
         v = GlobalByteTable[0];
         break;
@@ -570,9 +570,9 @@ int ScriptSetFrameRandomWait(const u8 *cmd, Fsm *f)
 
 // 0x800A1C64
 /* Script command "Reset Animation a": copies the base uv reference of animation a back; returns 4. */
-int ScriptResetAnim(const u8 *cmd, Fsm *f)
+int ScriptResetAnim(const ScriptCmd *cmd, Fsm *f)
 {
-    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd[1]];
+    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd->a];
 
     r->uv = r->uvBase;
     return 4;
@@ -580,7 +580,7 @@ int ScriptResetAnim(const u8 *cmd, Fsm *f)
 
 // 0x800A1C98
 /* Script command "Turn on full debugging": sets the debug word of the script; returns 3. */
-int ScriptFullDebugging(const u8 *cmd, Fsm *f)
+int ScriptFullDebugging(const ScriptCmd *cmd, Fsm *f)
 {
     EVS(f)->debug = 1;
     return 3;

@@ -185,26 +185,26 @@ void GeneratePlasmaTexture(Ovl1Blit *b)
 /* Palette animation step: shift the 256 colour palette AnimatedPalette down by obj->step entries (keeping entry 0 when PlasmaEnabled is
  * set), fill the freed tail from the colour list obj->src at position obj->pos, upload it as CLUT (LoadClut at D_800A80DA / DC)
  * and advance pos by step. Returns 1 when pos has run past 0xFF (finished), else 0. */
-int StepPaletteAnimation(u16 *obj)
+int StepPaletteAnimation(Ovl1PalStep *obj)
 {
     const u16 *src;
     int i, j;
 
-    if (obj[3] >= 0x100) {
+    if (obj->pos >= 0x100) {
         return 1;
     }
-    src = *(const u16 **)obj + obj[3];
+    src = obj->src + obj->pos;
     for (i = (PlasmaEnabled != 0) ? 1 : 0; i < 0x100; i++) {
-        AnimatedPalette[i] = AnimatedPalette[i + obj[2]];
+        AnimatedPalette[i] = AnimatedPalette[i + obj->step];
     }
-    j = 0x100 - obj[2];
+    j = 0x100 - obj->step;
     if (j < 0x100) {
         for (; j < 0x100; j++) {
             AnimatedPalette[j] = *src++;
         }
     }
     LoadClut(AnimatedPalette, D_800A80DA, D_800A80DC);
-    obj[3] = obj[3] + obj[2];
+    obj->pos = obj->pos + obj->step;
     return 0;
 }
 
@@ -212,7 +212,7 @@ int StepPaletteAnimation(u16 *obj)
 /* Rotate the 256 colour palette of the animation object `obj` (palette pointer at +8) left by n entries (1..0x7F; fatal error
  * otherwise): the first n colours are saved, the rest moves down and the saved ones are appended; then the palette is uploaded with
  * LoadClut at the position stored in the object (+0xC, +0xE). */
-void RotatePalette(u8 *obj, int n)
+void RotatePalette(Ovl1Grad *obj, int n)
 {
     u16 tmp[0x80];
     u16 *pal;
@@ -221,7 +221,7 @@ void RotatePalette(u8 *obj, int n)
     if ((u16)(n - 1) >= 0x7F) {
         CORE_FAIL(D_8008D640, 0x17E);
     }
-    pal = *(u16 **)(obj + 8);
+    pal = obj->dst;
     m = (u16)(0x100 - n);
     for (i = 0; (u16)i < (s16)n; i++) {
         tmp[i] = pal[i];
@@ -232,7 +232,7 @@ void RotatePalette(u8 *obj, int n)
     for (i = m; (u16)i < 0x100; i++) {
         pal[i] = tmp[i - m];
     }
-    LoadClut(pal, *(u16 *)(obj + 0xC), *(u16 *)(obj + 0xE));
+    LoadClut(pal, obj->x, obj->y);
 }
 
 // 0x800960A0

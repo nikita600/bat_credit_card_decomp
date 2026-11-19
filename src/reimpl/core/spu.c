@@ -51,38 +51,6 @@ typedef struct SfxBank {
     SfxEntry entries[1];
 } SfxBank;
 
-/* Menu with items of 0x1C bytes. */
-struct Menu;
-
-struct MenuItem;
-
-typedef void (*MenuFn)(struct Menu *menu);
-
-typedef void (*MenuItemFn)(struct MenuItem *item, struct Menu *menu);
-
-typedef void (*MenuItemDrawFn)(s16 *x, s16 *y, struct MenuItem *item, struct Menu *menu);
-
-typedef struct MenuItem {
-    u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
-    u8 pad02[0x0A];
-    MenuItemFn onEnter;          /* 0x0C */
-    MenuItemDrawFn onDraw;       /* 0x10 */
-    u8 pad14[8];
-} MenuItem;
-
-typedef struct Menu {
-    u8 pad00[4];
-    MenuItem *items;             /* 0x04 */
-    u16 count;                   /* 0x08 */
-    u16 cursor;                  /* 0x0A: selected item in the high byte */
-    MenuFn onUpdate;             /* 0x0C */
-    MenuFn onSelect;             /* 0x10 */
-    u16 f14;
-    u8 pad16[4];
-    u16 defX;                    /* 0x1A */
-    u16 defY;                    /* 0x1C */
-} Menu;
-
 /* Per frame: ages the voices by the ticks that passed and keys off voices that ended by themselves. */
 
 // 0x8003EE5C

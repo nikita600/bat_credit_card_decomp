@@ -36,7 +36,7 @@ typedef struct MoveReq {
 typedef struct MoveOut {
     u16 h0;
     u16 pad2;
-    const u8 *f04;               /* 0x04: block record that stopped the move */
+    const TileRec *f04;          /* 0x04: block record that stopped the move */
     void *f08;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
     s32 f0C, f10, f14;           /* 0x0C: new position */
 } MoveOut;
@@ -163,7 +163,7 @@ typedef struct MapActorObj {
 extern u32 SavedFrameState FAR_DATA;          /* frame state saved by SaveFrameState (NextMemorySerial) */
 extern s32 CachedBlockX FAR_DATA;          /* cache of LookupCachedObjectRecord: block of the last lookup (x, z) */
 extern s32 CachedBlockZ FAR_DATA;
-extern u8 *CachedObjectRecord FAR_DATA;          /* cached result */
+extern TileRec *CachedObjectRecord FAR_DATA;          /* cached result */
 extern u16 PickupDelay FAR_DATA;
 extern u16 D_800D26FC FAR_DATA;
 extern s16 D_8008D088[] FAR_DATA;        /* initial value of the local offset triple of PushActorFromMapEdge */
@@ -175,7 +175,7 @@ void InitPadPorts(const void *a);
 void NormalizeAndClampVector(Vec3 *v);
 void RegisterActorInCell(Actor *a);
 /* GetMessageOffset ignores its 2nd / 3rd argument, but this overlay passes them (same function, 3 argument prototype). */
-int MsgOffset3(const u8 *msg, int x, int z) __asm__("GetMessageOffset");
+int MsgOffset3(const TileRec *msg, int x, int z) __asm__("GetMessageOffset");
 struct ModelEntry *GetModelEntry(int id);
 
 /* ---- ovl2_gamep1: game play handlers ---- */
@@ -284,10 +284,23 @@ extern s32 MoveStepX FAR_DATA, MoveStepY FAR_DATA, MoveStepZ FAR_DATA;     /* di
 /* An object with a model pointer and three hit points (enemies, vehicles); only what the hit tests read. */
 typedef struct HitObj {
     u8 pad00[0x34];
-    const u8 *model;             /* 0x34: model data (halfword 0x1C = width, 0x1E = height) */
+    const ModelEntry *model;     /* 0x34: model entry (bound[0] = width, bound[1] = height) */
     u8 pad38[0x48 - 0x38];
     Vec3 pts[9];                 /* 0x48: nine points (stride 0x10); the last three (0xA8) are the hit points */
+    u8 padD8[0xF2 - 0xD8];
+    u16 fF2;                     /* 0xF2 */
 } HitObj;
+
+/* One combo move of an actor kind (12 bytes, ActorDef.combos). */
+typedef struct ComboRec {
+    u8 type;                     /* 0x00: 1 = animation, 2 = pair from ComboStepTables */
+    u8 minB88;                   /* 0x01: minimum value of Actor.b88 */
+    u16 id;                      /* 0x02: animation number / table number */
+    u16 f4A;                     /* 0x04: value handed to Actor.f4A */
+    u8 len;                      /* 0x06: number of keys / steps */
+    u8 pad07;
+    const u8 *keys;              /* 0x08: the key list of the move */
+} ComboRec;
 FileSlot *RewindListCursor(void *cursor);
 FileSlot *AdvanceListCursor(void *cursor);
 int GetGroundDistanceShifted_1(const Vec3 *pos) __asm__("GetGroundDistanceShifted");
@@ -303,27 +316,7 @@ u32 IsEnemyDeadOrMissing(Fsm *s);
 void GetObjectVisibility_NoArg(void) __asm__("GetObjectVisibility");
 void FreeModelLists(void);
 
-/* ---- event / trigger records (text_800BED5C) ---- */
-/* One event record (14 bytes, 200 in EventRecords). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,
- * 0x8000 = disabled. */
-typedef struct EventRecord {
-    u16 flags;                   /* 0x00 */
-    u8 b02;                      /* 0x02: sub type / selector */
-    u8 b03;                      /* 0x03: selector (matched by the search functions) */
-    u8 pad04;
-    u8 group;                    /* 0x05: index into EventGroups, 0xFF = none */
-    u8 pad06[4];
-    u8 b0A;                      /* 0x0A */
-    u8 b0B;                      /* 0x0B: bit 7 set when fired */
-    u8 b0C;                      /* 0x0C: 0xFF = no condition */
-    u8 pad0D;
-} EventRecord;
-/* A group of up to four events (12 bytes, 50 in EventGroups). The low byte of an entry is the event id (0xFF = empty). */
-typedef struct EventGroup {
-    u16 f00;
-    u16 ent[4];                  /* 0x02 */
-    u16 flags;                   /* 0x0A: bits 0..2 = number of matches needed, 0x10 = skip, 0x20 = complete, 0x40 = done */
-} EventGroup;
+/* ---- event / trigger records (text_800BED5C; EventRecord and EventGroup are in game.h) ---- */
 typedef struct EvPos { u8 x, y; u16 w; } EvPos;   /* 4 byte records of EventPositions */
 extern EventRecord EventRecords[] FAR_DATA;
 extern EventGroup EventGroups[] FAR_DATA;
@@ -605,7 +598,7 @@ typedef struct PlatObj {
     MapObj *map;                 /* 0x2C: the map object the platform belongs to */
     u8 pad30[4];
     PlatEnt *ent;                /* 0x34 */
-    u8 *rec;                     /* 0x38: map block record under the platform */
+    TileRec *rec;                /* 0x38: map block record under the platform */
     u8 pad3C[2];
     u8 snd[2];                   /* 0x3E: sound slot (ClearSoundSlot / PlaySoundAtSource) */
     s32 target;                  /* 0x40: target height */
@@ -661,7 +654,7 @@ extern char VehicleSourceName[] FAR_DATA;        /* source file name of the vehi
 extern u8 D_8008EC94[] FAR_DATA;
 extern const s16 RelativePlacementOffset[] FAR_DATA;  /* 8 bytes: an offset vector (3 halfwords) for PlaceActorRelativeTo */
 extern u32 SteeringInputMask FAR_DATA;          /* bit mask of the input directions seen by ApplySteeringFeedback */
-int GetGroundDistanceShifted(const void *a, const void *b) __asm__("GetGroundDistanceShifted");
+int GetGroundDistanceShifted(const Vec3 *a, const Vec3 *b) __asm__("GetGroundDistanceShifted");
 s16 StartObjectLoopSound(void *obj, int kind);
 void PlayEffectSound3B(const void *pos);
 void PlayEffectSound3A(const void *pos);
@@ -776,19 +769,20 @@ void EndMuzzleFlash(void *obj);
 void UpdateParticleChain(void *list, u32 (*fn)(Particle *));
 FileSlot *CreateMuzzleFlash(void *obj, int a);
 void SetCameraTargetActor3(s32 a, s16 *b, const void *c) __asm__("SetCameraTargetActor");
-void StartActorMovement(u8 *a);
-int StepActorAnimation(u8 *a);
-int StartActorAnimationList(MocapObj *a, const u16 *list);
+void StartActorMovement(MocapObj *a);
+int StepActorAnimation(MocapObj *a);
+int StartActorAnimationList(MocapObj *a, const AnimStep *list);
 void SplitActorPositionAccumulators(MocapObj *a, s16 *out);
 void RunPlayerCommandQueue(Fsm *f, Actor *a, Actor *b);
 extern const u8 D_8008FDB4[] FAR_DATA;
 void SaveActorKindRecords(u8 *base);
 u32 GetPlayerWord(void);
 void LowerComboStep(void);
-void SetObjectField14(u8 *a, const u16 *tab);
+void SetObjectField14(MocapObj *a, const AnimStep *tab);
 extern u16 PlayerWord FAR_DATA, PlayerFlagWord FAR_DATA, ComboStepCounter FAR_DATA, ComboRepeatCounter FAR_DATA;
 extern u8 ComboHistoryPosition FAR_DATA;
-extern u16 ComboHistory[] FAR_DATA, ComboStepList[] FAR_DATA, ComboInput[] FAR_DATA;
+extern u16 ComboHistory[] FAR_DATA, ComboInput[] FAR_DATA;
+extern AnimStep ComboStepList[] FAR_DATA;       /* the running combo as an animation list */
 extern const u32 ComboStepTables[] FAR_DATA;
 extern s16 D_80069E82 FAR_DATA;
 extern u32 D_800D29B0 FAR_DATA;
@@ -967,7 +961,7 @@ void ResumeLevelAudio(void);
 #define PIECE_ANIMS(p) (*(AnimRec **)((u8 *)(p) + 0x660))
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
 #define EVS(f) ((EvScript *)(f)->obj)
-typedef int (*GameCmdFn)(const u8 *cmd, Fsm *f);
+typedef int (*GameCmdFn)(const ScriptCmd *cmd, Fsm *f);
 extern GameCmdFn ScriptHandlerTable[] FAR_DATA;  /* handler per opcode 0x00..0x81 */
 extern char D_800D29C8[] FAR_DATA;       /* debug text buffer */
 extern const char D_8008DE58[] FAR_DATA; /* "%d:%d (%d,%d,%d,%d)..." */
@@ -1069,7 +1063,7 @@ extern s16 BossValue FAR_DATA;
 extern u8 *BossObject FAR_DATA;
 void ResetAndActivateActor(MocapObj *p);
 extern const u8 BossParticleColours[] FAR_DATA;
-int GetNChunkValue(const u16 *p);
+int GetNChunkValue(const MocapObj *m);
 u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);
 void PlayRandomSoundOfThree(u8 *p);
 extern u16 D_800D2128[] FAR_DATA;
@@ -1180,6 +1174,6 @@ extern u32 TrailColour FAR_DATA;
 extern u8 EnemyBehaviourFunctions[] FAR_DATA;
 extern const u8 D_8008F788[] FAR_DATA;
 void GetScrollDelta(void *obj, void *out);
-void RunActorCommandQueue(int unused, u8 *obj, s32 *pos);
+void RunActorCommandQueue(int unused, void *obj, Actor *pos);
 
 #endif

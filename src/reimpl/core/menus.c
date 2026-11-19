@@ -54,49 +54,6 @@ typedef struct SfxBank {
     SfxEntry entries[1];
 } SfxBank;
 
-/* Menu with items of 0x1C bytes. */
-struct Menu;
-
-struct MenuItem;
-
-typedef void (*MenuFn)(struct Menu *menu);
-
-typedef void (*MenuItemFn)(struct MenuItem *item, struct Menu *menu);
-
-typedef void (*MenuItemDrawFn)(s16 *x, s16 *y, struct MenuItem *item, struct Menu *menu);
-
-/* One entry of the input table of a menu item (8 bytes, the table ends with a NULL handler). */
-typedef struct MenuInput {
-    u16 code;                    /* 0x00: kind in the high byte (0 always, 1 pressed, 3 / 4 held ..), pad button index in the low 5 bits */
-    u16 pad02;
-    MenuInputFn fn;              /* 0x04: handler (item, menu) */
-} MenuInput;
-
-typedef struct MenuItem {
-    u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
-    u8 pad02[6];
-    MenuInput *input;            /* 0x08: input table */
-    MenuItemFn onEnter;          /* 0x0C */
-    MenuItemDrawFn onDraw;       /* 0x10 */
-    u8 pad14[8];
-} MenuItem;
-
-typedef struct Menu {
-    u16 flags;                   /* 0x00: bit 0 = list wraps the other way, bit 5 = the cursor wraps around */
-    u8 pad02[2];
-    MenuItem *items;             /* 0x04 */
-    u16 count;                   /* 0x08 */
-    u16 cursor;                  /* 0x0A: selected item in the high byte */
-    MenuFn onUpdate;             /* 0x0C */
-    MenuFn onSelect;             /* 0x10 */
-    s16 f14;                     /* 0x14: cursor position (counts the frames in CurrentMenu) */
-    s16 min;                     /* 0x16 */
-    s16 max;                     /* 0x18 */
-    u16 defX;                    /* 0x1A */
-    u16 defY;                    /* 0x1C */
-    u16 fired;                   /* 0x1E: number of handlers that fired in the last RunMenuInput */
-} Menu;
-
 // 0x8003E5BC
 void EmptyMenuFunc(void)
 {

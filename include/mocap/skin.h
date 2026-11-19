@@ -4,6 +4,6 @@
 
 #include "game.h"
 
-void SkinMocapVertices(void *a, MocapObj *obj, const u8 *desc);
+void SkinMocapVertices(void *mats, MocapObj *obj, const ModelEntry *desc);
 
 #endif

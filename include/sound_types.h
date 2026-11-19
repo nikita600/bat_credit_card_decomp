@@ -182,6 +182,14 @@ typedef struct PadRec { u16 value; u16 count; } PadRec;
 
 typedef struct PadOut { u16 buttons; u8 stick[4]; } PadOut;
 
+/* The 34 byte buffer of a controller port as the BIOS fills it (buttons are active low). */
+typedef struct PadRaw {
+    u8 status;                   /* 0x00: 0xFF = no pad */
+    u8 id;                       /* 0x01: pad type in the high nibble (4 = digital, 7 = analog) */
+    u16 buttons;                 /* 0x02 */
+    u8 stick[4];                 /* 0x04: right X, right Y, left X, left Y */
+} PadRaw;
+
 extern PadPort PadPorts[2];
 
 extern PadRec *PadRecordBuffers[];             /* [0]: recorded input */
@@ -239,7 +247,7 @@ extern ReverbPreset ReverbPresets[];
 
 extern const ReverbPreset *CurrentReverbPreset;   /* preset in use */
 
-void SetDefaultNoteRecord(u8 *p);
+void SetDefaultNoteRecord(NoteChan *p);
 
 /* ---- the music script interpreter (MIDI-like tracks) ---- */
 /* One track of a song (0x14 bytes, 20 per song from offset 0x20; track 0 holds the tempo events). */
@@ -279,7 +287,7 @@ void FreeSongNotes(int owner);
 
 void StartSongNote(u8 chan, u8 note, u8 vel, int len);
 
-void SetReverbPreset(u8 *p, u8 preset);
+void SetReverbPreset(NoteChan *p, u8 preset);
 
 void SetReverbDepth(u8 vol, int right);
 

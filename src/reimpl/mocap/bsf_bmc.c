@@ -7,14 +7,27 @@
 #include "mocap/mocap.h"
 #include "core/debug.h"
 
-/* One animated value of a track: a 16-bit base plus a fraction (the byte of the channel times a scale). */
-#define TRACK_SUM(t, chan) ((int)*(const u16 *)((t) + 2) + (((t)[(chan) + 6] * *(const u16 *)((t) + 4)) >> 8))
+/* One record of the track data of a frame (variable size, the records follow each other). A rotation value is a 16-bit base
+ * plus a fraction (the byte of the channel times a scale), a translation value is a plain halfword per channel. */
+typedef struct TrackRec {
+    s16 size;                    /* 0x00: bytes up to the next record */
+    union {
+        struct {
+            u16 base;            /* 0x02 */
+            u16 scale;           /* 0x04 */
+            u8 chan[0x40];       /* 0x06: one byte per channel */
+        } rot;
+        s16 move[0x20];          /* 0x02: one halfword per channel */
+    };
+} TrackRec;
+
+#define TRACK_SUM(t, chan) ((int)(t)->rot.base + (((t)->rot.chan[chan] * (t)->rot.scale) >> 8))
 
 #define TRACK_ANGLE(t, chan) ((TRACK_SUM(t, chan) & 0xFFFF) >> 4)
 
-#define TRACK_MOVE(t, chan) ((int)*(const s16 *)((t) + 2 * (chan) + 2) << 6)
+#define TRACK_MOVE(t, chan) ((int)(t)->move[chan] << 6)
 
-#define NEXT_TRACK(t) ((t) += *(const s16 *)(t))
+#define NEXT_TRACK(t) ((t) = (const TrackRec *)((const u8 *)(t) + (t)->size))
 
 static void copy_matrix(void *dst, const void *src)
 {
@@ -33,8 +46,10 @@ static void copy_matrix(void *dst, const void *src)
  * on its own instead). A bone with no commands is a copy of its parent's matrix. The result of bone i is
  * written to bones[i]; bone 0 is combined with `out`. */
 // 0x80029ABC
-void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones)
+void BuildBoneMatrices(const MocapHeader *hdr, const AnimBody *anim, int chan, Matrix *out, Matrix *bones)
 {
+    const TrackRec *track;
+    const MocapBone *skel = (const MocapBone *)hdr;
     Matrix a, b, c;
     s16 rot[3];
     int count = hdr->count;
@@ -43,14 +58,14 @@ void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out,
     if (count >= 0x20) {
         CORE_FAIL(BsfBmcSourceName, 567);
     }
-    if (((const u16 *)track)[0] == ((const u16 *)track)[1]) {
-        track += 8;
+    if (anim->length == anim->numKeys) {
+        track = (const TrackRec *)anim->keys;
     } else {
-        track += 8 + (((const u16 *)track)[1] << 2);
+        track = (const TrackRec *)(anim->keys + anim->numKeys);
     }
 
     for (i = 0; i <= count; i++) {
-        MocapBone *bone = (MocapBone *)((u8 *)hdr + 0x50 * i);
+        const MocapBone *bone = &skel[i];
         Matrix *dst = &bones[i];
         const u8 *cmd;
         int ncmd;
@@ -58,15 +73,15 @@ void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out,
         if (i == 0) {
             SetIdentityMatrix(&a);
             SetIdentityMatrix(&c);
-            cmd = (u8 *)hdr + 9;
+            cmd = hdr->cmds;
             ncmd = hdr->ncmd;
         } else {
             ncmd = bone->ncmd;
             if (ncmd == 0) {
-                copy_matrix(dst, (u8 *)bones + (bone->parent << 5) + 0x20);
+                copy_matrix(dst, &bones[bone->parent + 1]);
                 continue;
             }
-            MultiplyMatricesGte((Matrix *)((u8 *)bones + (bone->parent << 5) + 0x20), &bone->local, &a);
+            MultiplyMatricesGte(&bones[bone->parent + 1], &bone->local, &a);
             cmd = bone->cmds;
         }
 
@@ -99,7 +114,7 @@ void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out,
                 BuildRotationMatrixZ(TRACK_ANGLE(track, chan), &b);
                 break;
             case 6:
-                BuildSymmetricMatrix(TRACK_MOVE(track, chan), (u8 *)hdr + 0x50 * i + 0x48, &b);
+                BuildSymmetricMatrix(TRACK_MOVE(track, chan), bone->extra, &b);
                 break;
             case 7:
                 SetIdentityMatrix(&b);

@@ -55,13 +55,13 @@ void ResetAllTextureSets(void)
         t->count = 0;
         t->limit = 0;
         for (j = 0; j < 7; j++) {
-            MarkVramRecord((Rect *)t->entriesA[j]);
+            MarkVramRecord(&t->entriesA[j].rect);
         }
         for (j = 0; j < 10; j++) {
             t->tex[j] = -1;
         }
         for (j = 0; j < 14; j++) {
-            MarkVramRecord((Rect *)t->entriesB[j]);
+            MarkVramRecord(&t->entriesB[j].rect);
         }
     }
 }
@@ -93,13 +93,13 @@ void SetupTextureSet(int kind, int limit, TexRecord *recs)
         slot->data = NULL;
         slot->data2 = NULL;
         for (i = 0; i < 7; i++) {
-            ReleaseVramEntry(slot->entriesA[i]);
+            ReleaseVramEntry(&slot->entriesA[i]);
         }
         for (i = 9; i >= 0; i--) {
             slot->tex[i] = -1;
         }
         for (i = 0; i < 14; i++) {
-            FreeVramEntry(slot->entriesB[i]);
+            FreeVramEntry(&slot->entriesB[i]);
         }
     }
     if (limit == 0) {
@@ -110,8 +110,8 @@ void SetupTextureSet(int kind, int limit, TexRecord *recs)
     if (slot->data == NULL) {
         TEX_FAIL(0x15C);
     }
-    slot->curA = slot->entriesA[0];
-    slot->curB = slot->entriesB[0];
+    slot->curA = &slot->entriesA[0];
+    slot->curB = &slot->entriesB[0];
     slot->mode = 0;
     slot->data2 = slot->data;
     if (recs == NULL || recs->type == 0) {
@@ -119,11 +119,11 @@ void SetupTextureSet(int kind, int limit, TexRecord *recs)
     }
 
     for (rec = recs; rec->type != 0; rec++) {
-        u8 *entryA = slot->curA;
-        u8 *entryB = slot->curB;
+        VramEntry *entryA = slot->curA;
+        VramEntry *entryB = slot->curB;
 
-        slot->curA += 0x24;
-        slot->curB += 0x24;
+        slot->curA++;
+        slot->curB++;
         if (rec->type == 4) {
             slot->mode = 4;
             if ((u16)AllocVramPictureAligned(entryA, (s16)rec->x, (s16)rec->y) == 0) {
@@ -133,7 +133,7 @@ void SetupTextureSet(int kind, int limit, TexRecord *recs)
                 TEX_FAIL(0x191);
             }
             for (i = 0; i < 16; i++) {
-                ((u16 *)slot->clut)[(palette << 4) + i] = GetClut(*(s16 *)entryB + (i << 4), *(s16 *)(entryB + 2));
+                ((u16 *)slot->clut)[(palette << 4) + i] = GetClut(entryB->x + (i << 4), entryB->y);
             }
             palette++;
         } else if (rec->type == 8) {
@@ -166,16 +166,16 @@ void FreeTextureSet(int id)
     }
     slot->data2 = NULL;
     for (i = 0; i < 7; i++) {
-        ReleaseVramEntry(slot->entriesA[i]);
+        ReleaseVramEntry(&slot->entriesA[i]);
     }
     for (i = 0; i < 10; i++) {
         slot->tex[i] = -1;
     }
     for (i = 0; i < 14; i++) {
-        FreeVramEntry(slot->entriesB[i]);
+        FreeVramEntry(&slot->entriesB[i]);
     }
-    slot->curA = slot->entriesA[0];
-    slot->curB = slot->entriesB[0];
+    slot->curA = &slot->entriesA[0];
+    slot->curB = &slot->entriesB[0];
     slot->limit = 0;
     slot->count = 0;
 }
@@ -195,8 +195,8 @@ void ResetTextureSet(int id)
     if (slot->data != NULL) {
         slot->data2 = slot->data;
     }
-    slot->curA = slot->entriesA[0];
-    slot->curB = slot->entriesB[0];
+    slot->curA = &slot->entriesA[0];
+    slot->curB = &slot->entriesB[0];
     slot->count = 0;
     for (i = 0; i < 10; i++) {
         slot->tex[i] = -1;
@@ -298,6 +298,13 @@ int GetTextureNumberFromName(const u8 *p)
     return p[3] - 0x30;
 }
 
+/* One texture rectangle of the list TextureBoundsHandler reads (6 bytes). */
+typedef struct TexBound {
+    u8 u, v, w, h;
+    u8 clut;                     /* palette number inside the set */
+    u8 pad;
+} TexBound;
+
 /* Texture chunk handler: turns a list of texture rectangles (6 bytes each: u, v, width, height, CLUT number,
  * unused) into texture coordinate records (16 bytes each) of the texture set the entry `name` belongs
  * to, appending them at the set's write pointer. Records are checked against the limit of the set. */
@@ -308,9 +315,8 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
     int shared = 0;
     int slotIdx, n, count;
     TexSlot *slot;
-    u8 *dst;
-    const u8 *src;
-    u8 *ent;
+    TexRect *dst;
+    const TexBound *src;
     char msg[0x40];
 
     if ((u32)(page - 0x80) < 10) {
@@ -321,7 +327,7 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
     slot = &TextureSets[slotIdx];
     count = *(s16 *)list;
     dst = slot->data2;
-    src = list + 2;
+    src = (const TexBound *)(list + 2);
     if (dst == NULL) {
         return 0;
     }
@@ -336,27 +342,28 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
     }
 
     if (count > 0) {
-        ent = (u8 *)slot + n * 0x24;
+        const VramEntry *ent = slot->entriesA + n;
+
         do {
-            dst[0] = src[0] + ent[0x18];
-            dst[1] = src[1] + ent[0x1A];
-            dst[4] = dst[0] + src[2];
-            dst[5] = dst[1];
-            dst[8] = dst[0];
-            dst[9] = dst[1] + src[3];
-            dst[0xC] = dst[4];
-            dst[0xD] = dst[9];
+            dst->u0 = src->u + ent->pageX;
+            dst->v0 = src->v + ent->pageY;
+            dst->u1 = dst->u0 + src->w;
+            dst->v1 = dst->v0;
+            dst->u2 = dst->u0;
+            dst->v2 = dst->v0 + src->h;
+            dst->u3 = dst->u1;
+            dst->v3 = dst->v2;
             if ((s8)name[1] == 0x38) {
-                *(u16 *)(dst + 2) = *(u16 *)(ent + 0x120);
+                dst->clut = slot->entriesB[n].clut;
             } else {
-                *(u16 *)(dst + 2) = ((u16 *)((u8 *)slot + 0x304))[n * 16 + src[4]];
+                dst->clut = ((u16 *)slot->clut)[n * 16 + src->clut];
             }
             count--;
-            dst += 0x10;
-            *(u16 *)(dst - 0x10 + 6) = *(u16 *)(ent + 0x1E);
-            *(u16 *)(dst - 0x10 + 0xA) = *(u16 *)(ent + 0x20);
-            *(u16 *)(dst - 0x10 + 0xE) = *(u16 *)(ent + 0x22);
-            src += 6;
+            dst++;
+            dst[-1].tpage = ent->tpage[1];
+            dst[-1].tpage2 = ent->tpage[2];
+            dst[-1].tpage3 = ent->tpage[3];
+            src++;
         } while (count > 0);
     }
     TextureSets[slotIdx].data2 = dst;
@@ -370,10 +377,10 @@ int TextureImageHandler(void *data, const u8 *name)
 {
     int slot = MapTextureSlot(GetTextureSetFromName(name));
     int n = GetTextureNumberFromName(name);
-    u8 *entry = (u8 *)&TextureSets[slot] + 8 + n * 0x24;
+    VramEntry *entry = &TextureSets[slot].entriesA[n];
 
-    if (*(u32 *)(entry + 0x20) != 6) {
-        LoadImage((Rect *)entry, data);
+    if (entry->state != 6) {
+        LoadImage(&entry->rect, data);
     }
     return 0;
 }
@@ -390,19 +397,19 @@ int TextureClutHandler(u8 *data, const u8 *name)
     u8 *cursor = data + 4;
     int block = 0;
     int blocks = 2;
-    u8 *slot8 = (u8 *)&TextureSets[slotIdx];
+    TexSlot *ts = &TextureSets[slotIdx];
     Rect rect;
 
-    if (*(u32 *)(slot8 + 0x124 + n * 0x24) == 6) {
+    if (ts->entriesB[n].state == 6) {
         return 0;
     }
     while (colours > 0 && blocks != 0) {
-        u8 *entry = slot8 + 0x104 + (n + block) * 0x24;
+        VramEntry *entry = &ts->entriesB[n + block];
         int width, index, mask, k;
         u8 *p;
 
-        rect.x = *(u16 *)(entry + 0);
-        rect.y = *(u16 *)(entry + 2);
+        rect.x = entry->x;
+        rect.y = entry->y;
         width = 0x200;
         if ((s8)name[1] == 0x34 && colours < 0x10) {
             width = colours << 5;
@@ -417,7 +424,7 @@ int TextureClutHandler(u8 *data, const u8 *name)
                 if (index == 0) {
                     p[0] = 0;
                     p[1] = 0;
-                } else if (((TexSlot *)slot8)->mode >= (u32)index) {
+                } else if (ts->mode >= (u32)index) {
                     p[1] |= 0x80;
                 } else if (p[0] == 0 && p[1] == 0) {
                     p[0] = 0x21;

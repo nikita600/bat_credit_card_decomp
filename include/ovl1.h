@@ -93,7 +93,6 @@ typedef struct Ovl1Blit {
 extern Ovl1Blit BackdropBlitRequest FAR_DATA;
 extern u8 D_80096990[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
 extern u16 D_800965C8 FAR_DATA, D_800965CA FAR_DATA, D_800965DC FAR_DATA, D_800965DE FAR_DATA;
-extern u8 BackdropPaletteA[] FAR_DATA, BackdropPaletteB[] FAR_DATA;
 extern char *PauseText FAR_DATA;
 
 void UpdateChannels(void);
@@ -247,7 +246,7 @@ typedef struct Ovl1Face {        /* one 12 byte face of a model */
     u8 flagB;                    /* 0x0B: bit 0 = triangle, else quad */
 } Ovl1Face;
 typedef struct Ovl1Model {       /* draw request of DrawModelFaces, built by DrawModelObject */
-    const u8 *tex;               /* 0x00: texture rectangles, 16 bytes each */
+    const TexRect *tex;          /* 0x00: texture rectangles, 16 bytes each */
     u8 pad04[0x18];
     const u8 *colour;            /* 0x1C: base colour (r, g, b) or 0 */
     u8 pad20[8];
@@ -304,7 +303,7 @@ typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
     s32 pad0C;
     s16 rot[3];                  /* 0x10 */
     u8 pad16[0x1E];
-    void *model;                 /* 0x34 */
+    struct ModelEntry *model;    /* 0x34 */
 } Ovl1Obj;
 extern s32 WobblePhaseA FAR_DATA, WobblePhaseB FAR_DATA;
 extern u8 D_800963BC[] FAR_DATA, D_800963C4[] FAR_DATA, D_800963D4[] FAR_DATA, D_800963E8[] FAR_DATA, D_800963F0[] FAR_DATA, D_800963F8[] FAR_DATA;
@@ -326,6 +325,13 @@ typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping c
     u16 x, y;                    /* 0x0C, 0x0E: CLUT position in VRAM */
     u16 flag;                    /* 0x10: set bit 15 (semi transparent) on every colour */
 } Ovl1Grad;
+extern Ovl1Grad BackdropPaletteA[] FAR_DATA, BackdropPaletteB[] FAR_DATA;
+/* Object of StepPaletteAnimation: a colour list fed into the animated palette. */
+typedef struct Ovl1PalStep {
+    const u16 *src;              /* 0x00: the colours */
+    u16 step;                    /* 0x04: entries per step */
+    u16 pos;                     /* 0x06: position in the list, 0x100 and more = finished */
+} Ovl1PalStep;
 extern u16 D_800A82F0 FAR_DATA, D_800A82F2 FAR_DATA;
 int LoadClut(const u16 *clut, int x, int y);
 extern u8 ViewMatrix[] FAR_DATA;        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */

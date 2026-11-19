@@ -516,7 +516,7 @@ void SetRoundStateFlags(void)
 
 // 0x800A39A0
 /* Script command: sets the round state flags (SetRoundStateFlags), goes on with the next command (3). */
-int ScriptSetRoundStateFlags(const u8 *cmd, Fsm *f)
+int ScriptSetRoundStateFlags(const ScriptCmd *cmd, Fsm *f)
 {
     SetRoundStateFlags();
     return 3;
@@ -524,7 +524,7 @@ int ScriptSetRoundStateFlags(const u8 *cmd, Fsm *f)
 
 // 0x800A39C0
 /* Script command: switches the main loop to state 7, sets the state flags 0x22 in GameStateFlags, returns 3. */
-int ScriptEnterState7(const u8 *cmd, Fsm *f)
+int ScriptEnterState7(const ScriptCmd *cmd, Fsm *f)
 {
     GameState = 7;
     GameStateFlags[0] |= 0x22;
@@ -533,9 +533,9 @@ int ScriptEnterState7(const u8 *cmd, Fsm *f)
 
 // 0x800A39E8
 /* Script condition: returns 3 (go on) when the level in byte 1 of the command has both state bits 0x41, otherwise 1 (wait). */
-int ScriptWaitLevelState(const u8 *cmd, Fsm *f)
+int ScriptWaitLevelState(const ScriptCmd *cmd, Fsm *f)
 {
-    if ((GetLevelMissionState(cmd[1]) & 0x41) == 0x41) {
+    if ((GetLevelMissionState(cmd->a) & 0x41) == 0x41) {
         return 3;
     }
     return 1;

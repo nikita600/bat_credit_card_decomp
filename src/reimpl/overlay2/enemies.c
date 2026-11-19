@@ -161,9 +161,9 @@ s16 GetKindRecordHalfword(u8 a, u8 b)
 // 0x800C1E04
 /* Classifies the position (two words, units of 512) at `p`: x column 0 gives -1, x column 0x3F gives 1; otherwise the z
  * column 0 gives -0x80 and 0x3F gives 0x80, anything else 0. */
-int ClassifyEdgeColumn(s32 *p)
+int ClassifyEdgeColumn(const PathNode *p)
 {
-    int x = p[0] / 512;
+    int x = p->x / 512;
 
     if (x == 0) {
         return -1;
@@ -172,7 +172,7 @@ int ClassifyEdgeColumn(s32 *p)
         return 1;
     }
     {
-        int z = p[1] / 512;
+        int z = p->z / 512;
 
         if (z == 0) {
             return -0x80;
@@ -274,7 +274,7 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
         }
         if (eStep < cur) {
             res = node->b0E;
-            *out = ClassifyEdgeColumn((s32 *)node);
+            *out = ClassifyEdgeColumn(node);
         }
     } else {
         if (eStep == 0xFF) {
@@ -285,7 +285,7 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
         }
         if (cur < eStep) {
             res = node->b0E;
-            *out = ClassifyEdgeColumn((s32 *)node);
+            *out = ClassifyEdgeColumn(node);
         }
     }
     return res;
@@ -329,7 +329,7 @@ u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out)
         return node->link[pick];
     }
     if (pick == 4) {
-        *out = ClassifyEdgeColumn((s32 *)node);
+        *out = ClassifyEdgeColumn(node);
         return node->b0E;
     }
     return 0xFF;
@@ -402,7 +402,7 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
 /* Returns byte 1 of the 8 byte map block record under the position (words 0 and 2) of the object. */
 u32 GetBlockRecordByte1(EnemyObj *obj)
 {
-    return GetObjectRecordAtPos(obj->x, obj->z)[1];
+    return GetObjectRecordAtPos(obj->x, obj->z)->b1;
 }
 
 // 0x800C2720
@@ -595,10 +595,10 @@ int GetGroundDistance(const Vec3 *a, const Vec3 *b, Vec3 *out)
 
 // 0x800C2E30
 /* Ground distance between two points computed on values shifted down by 7 bits, scaled back up (no overflow for far points). */
-int GetGroundDistanceShifted(const void *a, const void *b)
+int GetGroundDistanceShifted(const Vec3 *a, const Vec3 *b)
 {
-    s32 dx = (((const s32 *)a)[0] - ((const s32 *)b)[0]) >> 7;
-    s32 dz = (((const s32 *)a)[2] - ((const s32 *)b)[2]) >> 7;
+    s32 dx = (a->x - b->x) >> 7;
+    s32 dz = (a->z - b->z) >> 7;
 
     return SquareRoot0(dx * dx + dz * dz) << 7;
 }
@@ -1911,7 +1911,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     obj->z = (obj->z & -0x200) + 0x100;
     if (rec->f16 & 2) {
         extra = ReleaseFirstActiveActor();
-        obj->f38 = extra;
+        obj->mocap = extra;
         if (extra == 0) {
             ReleaseFileSlot(slot);
             return 0;

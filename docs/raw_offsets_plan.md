@@ -87,3 +87,24 @@ of adjacent field stores faults on the stub's bogus unaligned pointers: `-fno-st
 Known failures at HEAD that are NOT regressions (ovl2): SpawnPiecePickups, GetShotDamageIndex, AllocActorParticle, AddPlayerStatusEffect, GuidedProjectileState,
 BouncingThrownObjectState(2), SpawnProjectile, DrawFlareSpiral, MuzzleFlashState, InitEnemyObject, EnemyHitState, CleanupBossHelper, FillObjectVertexCache.
 Scanner: now also counts computed offsets `FLD*(p, 0xN + expr)`, ignores comment lines, `--loose` adds `rec[0xA]` and `ptr + 0xNN`.
+
+## Status 2026-11-19 (manual pass over the remaining sources)
+Scanner hits 450 -> ~90. Converted by reading every line: core (map, textures, vram/asset, pad, screenfx, fileiocd, music, psx,
+loadscr, mapquery, menus/sfx/spu), mocap (mocap, bsf_bmc, skin), overlay1 (frontend, plasma2), overlay2 (player, vehicle, enemies and the
+script handlers), overlay4 (nostalga), overlay5 (batcomp2), overlay6 (saveload).
+
+New shared types in `game.h`: `VramEntry` (TexSlot entries, MapCtx.pic/clut), `Menu`/`MenuItem`/`MenuInput` (one definition instead of
+three), `AnimKey`/`AnimBody`/`AnimChunk`/`AnimStep` (mocap animations; `MocapObj.anim/list/pose/held/queue/pt`), `EventRecord`/`EventGroup`,
+`ActorKindSave`, `ScriptCmd` (4 byte script / message command: op, a, b, c), `TileRec` for every block record pointer (`Actor.tile`,
+`Vehicle.f30`, mapquery API), `Vehicle` is the object a player carries (`Actor.f4C`).
+In the overlays: `HintRecord`/`MessageRecord`/full `BatCompState` (ovl5.h), `Ovl1Grad`/`Ovl1PalStep` (ovl1.h), `ComboRec`, `HitObj.model`.
+
+Left on purpose:
+- Hand-written GTE render core (`core/render.c` PRIM_H/PRIM_W macros, `RayCone.c`, the byte offsets of `skin.c` GTE loads) - cannot be verified,
+  planned for a final pass.
+- Index constants into data tables, not struct fields: `GlobalByteTable[N]` (script Var numbers), `AreaVariant[0x54..]`, `PadButtons[]` /
+  `PadHeldState` byte views (they are one pad state struct spread over several symbols: needs a symbol-file change), `D_800627xx` tables.
+
+Lesson: a pointer whose pointee type changes (`MapObj.table` became `TileRec *`) silently rescales pointer arithmetic written in bytes:
+`player.c` / `vehicle.c` kept `table + a * 8 + b * 8` (8x too far). A difftest of work tree vs HEAD cannot see a bug that is already in
+HEAD: compare against the original asm (difftest default) or against an older tree. Check a type change with a full `difftest -m <module>`.

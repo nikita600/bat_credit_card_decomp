@@ -4,6 +4,6 @@
 
 #include "game.h"
 
-void BuildBoneMatrices(MocapHeader *hdr, const u8 *track, int chan, Matrix *out, Matrix *bones);
+void BuildBoneMatrices(const MocapHeader *hdr, const AnimBody *anim, int chan, Matrix *out, Matrix *bones);
 
 #endif

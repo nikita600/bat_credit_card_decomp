@@ -104,8 +104,8 @@ void SetupFrontEndBackdrop(void)
     D_800965CA = RD16(FrontEndImage2, 2);
     D_800965DC = RD16(FrontEndImage3, 0);
     D_800965DE = RD16(FrontEndImage3, 2);
-    BuildGradientPalette((Ovl1Grad *)BackdropPaletteA);
-    BuildGradientPalette((Ovl1Grad *)BackdropPaletteB);
+    BuildGradientPalette(BackdropPaletteA);
+    BuildGradientPalette(BackdropPaletteB);
     SetupPlasmaEffect(0, 0);
     SetPlasmaColourOffset(0);
     ClearPlasmaMap();
@@ -221,7 +221,7 @@ void PlayRandomFrontEndSound(void)
 void InitFrontEnd(void)
 {
     int saved = PendingSelection;
-    u8 *tex;
+    TexRect *tex;
 
     if (saved != -1) {
         SelectedEntry = saved;
@@ -246,9 +246,9 @@ void InitFrontEnd(void)
     }
     SetupTextureSet(7, 0x1F4, (TexRecord *)D_80096614);
     LoadFrontEndAsset(&AssetTable[0], D_8008CEAC, D_8008CEB4);
-    tex = (u8 *)GetTextureOffset(7);
-    SetFontWindow(0, tex, 0, 0x21);
-    SetFontWindow(1, tex + 0xD60, 0, 0x21);
+    tex = (TexRect *)GetTextureOffset(7);
+    SetFontWindow(0, (u8 *)tex, 0, 0x21);
+    SetFontWindow(1, (u8 *)(tex + 0xD6), 0, 0x21);
     SetTextOption((u32)DrawTexturedSpritePlain);
     DrawTitleTextTwice();
     SetCurrentFontWindowIfAllowed(0);
@@ -431,7 +431,7 @@ void UpdateScreenDispatcher(void)
  * marker. */
 void DrawFrontEndBackdrop(void)
 {
-    u8 *tex = (u8 *)GetTextureOffset(8);
+    TexRect *tex = (TexRect *)GetTextureOffset(8);
     s16 posA[3], posB[3];
     PolyFT4 *out;
     int a, b;
@@ -459,8 +459,8 @@ void DrawFrontEndBackdrop(void)
             posA[1] = (SineTable[b] >> 3) + 0xC8;
             posA[2] = D_80096454 + (SineTable[b] >> 3) + 0x400;
         }
-        DrawSprite3D(&out, posA, D_80096468, tex + 0x100, D_800966BC, 0x3000, 0);
-        ((u8 *)out)[7] |= 2;
+        DrawSprite3D(&out, posA, D_80096468, tex + 0x10, D_800966BC, 0x3000, 0);
+        out->code |= 2;
         if (D_80096ECE != 0) {
             D_800966B8[0] = D_800966B8[0] + 0x37;
             D_800966B8[1] = D_800966B8[1] - 0x23;
@@ -470,11 +470,11 @@ void DrawFrontEndBackdrop(void)
             posB[1] = (SineTable[b] >> 3) + 0xC8;
             posB[2] = D_80096454 + (SineTable[b] >> 3) + 0x400;
         }
-        DrawSprite3D(&out, posB, D_80096468, tex + 0xF0, D_800966BC, 0x3000, 0);
-        ((u8 *)out)[7] |= 2;
+        DrawSprite3D(&out, posB, D_80096468, tex + 0xF, D_800966BC, 0x3000, 0);
+        out->code |= 2;
     }
     DrawText(0xFF, 0x40, 0xDA, D_8008CF0C);
-    DrawFlatSprite(&out, 0x62, 0x1E, tex + 0x110, WhiteRgb, (s16)D_80096454);
+    DrawFlatSprite(&out, 0x62, 0x1E, tex + 0x11, WhiteRgb, (s16)D_80096454);
 }
 
 // 0x8008F244
@@ -1226,12 +1226,12 @@ void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
  * the option's vertex of the model 0x136 is drawn too (DrawLeaderLine). Finally the footer text and the restored screen offset. */
 void DrawOptionsScreen(int draw, int progress)
 {
-    const u32 *model = (const u32 *)GetModelEntry(0x136);
-    const s16 *vtxIdx = (const s16 *)model[6];
-    const u8 *xy = (const u8 *)model[4];
-    const u8 *zt = (const u8 *)model[5];
+    const ModelEntry *model = (const ModelEntry *)GetModelEntry(0x136);
+    const s16 *vtxIdx = (const s16 *)model->arr6;
+    const u16 *xy = (const u16 *)model->verts;
+    const u16 *zt = (const u16 *)model->arr5;
     s16 rot[3];
-    u8 mat[0x20];
+    Matrix mat;
     char buf[0x20];
     Rect rect;
     Ovl1SVec sv;
@@ -1243,14 +1243,14 @@ void DrawOptionsScreen(int draw, int progress)
     rot[0] = -ANGLE_QUARTER;
     rot[1] = 0;
     rot[2] = 0;
-    BuildRotationMatrix(rot, mat);
-    ((s32 *)(mat + 0x14))[0] = 0;
-    ((s32 *)(mat + 0x14))[1] = 0;
-    ((s32 *)(mat + 0x14))[2] = (s16)ScrollMinPosition;
+    BuildRotationMatrix(rot, &mat);
+    mat.t[0] = 0;
+    mat.t[1] = 0;
+    mat.t[2] = (s16)ScrollMinPosition;
     PushMatrix();
     SetGeomOffset(0xA0, 0x8C);
-    SetRotMatrix(mat);
-    SetTransMatrix(mat);
+    SetRotMatrix(&mat);
+    SetTransMatrix(&mat);
     sprintf(buf, D_8008CF9C, D_80071F60, (s8)SelectedEntry + 1);
     MeasureText(0xFF, buf, &rect);
     rect.x = rect.x + 0x88;
@@ -1296,9 +1296,9 @@ void DrawOptionsScreen(int draw, int progress)
         if ((u16)draw != 0) {
             rec = &OptionBoxRecords[(s16)i];
             k = vtxIdx[rec->vtx];
-            sv.x = *(const u16 *)(xy + k * 4);
-            sv.y = *(const u16 *)(xy + k * 4 + 2);
-            sv.z = *(const u16 *)(zt + k * 2);
+            sv.x = xy[k * 2];
+            sv.y = xy[k * 2 + 1];
+            sv.z = zt[k];
             RotTransPers(&sv, &sxy, &pp, &pp);
             DrawLeaderLine((const u16 *)&rect, (s16)sxy, (s16)(sxy >> 16), rec->mode);
         }
@@ -1317,9 +1317,9 @@ void DrawScrollBarMarker(int pos)
     int frac = (s16)((((s16)pos - base) << 12) / (0xCE4 - base));
     int y = ((frac * 39) >> 11) - 0x30;
     PolyFT4 *prim;
-    u8 *tex = GetTextureOffset(8);
+    TexRect *tex = GetTextureOffset(8);
 
-    DrawFlatSprite(&prim, 0x62, y, tex + 0x110, WhiteRgb, D_80096454);
+    DrawFlatSprite(&prim, 0x62, y, tex + 0x11, WhiteRgb, D_80096454);
 }
 
 // 0x800914B4
@@ -1482,28 +1482,28 @@ void EndFrontEndFrame(void)
 /* Draw the 3D object `obj` (position VECTOR at +0, rotation at +0x10, model header pointer at +0x34) when it is far enough in front
  * (z > 0x100): build the draw request from the model header (texture rectangles, vertex tables, faces) and the flags
  * (bit 0 = `bright` != 0, bit 1 = `dark` != 0), set the rotation / translation matrices and render it with DrawModelFaces. */
-void DrawModelObject(u8 *obj, u16 bright, u16 dark, const u8 *colour)
+void DrawModelObject(Ovl1Obj *obj, u16 bright, u16 dark, const u8 *colour)
 {
     Ovl1Model req;
-    u8 mat[0x20];
-    const u32 *hdr = *(const u32 **)(obj + 0x34);
+    Matrix mat;
+    const ModelEntry *hdr = obj->model;
     u32 flags = (bright != 0);
 
     if (dark != 0) {
         flags |= 2;
     }
-    req.tex = (const u8 *)hdr[3];
+    req.tex = (const TexRect *)hdr->unk;
     req.colour = colour;
-    req.xy = (const u16 *)hdr[4];
-    req.z = (const u16 *)hdr[5];
-    req.faces = (const Ovl1Face *)hdr[2];
+    req.xy = (const u16 *)hdr->verts;
+    req.z = (const u16 *)hdr->arr5;
+    req.faces = (const Ovl1Face *)hdr->data;
     req.flags = flags;
     PushMatrix();
-    if (*(s32 *)(obj + 8) > 0x100) {
-        BuildRotationMatrix(obj + 0x10, mat);
-        TransMatrix(mat, obj);
-        SetRotMatrix(mat);
-        SetTransMatrix(mat);
+    if (obj->pos[2] > 0x100) {
+        BuildRotationMatrix(obj->rot, &mat);
+        TransMatrix(&mat, obj->pos);
+        SetRotMatrix(&mat);
+        SetTransMatrix(&mat);
         DrawModelFaces(&req);
     }
     PopMatrix();
@@ -1526,27 +1526,27 @@ void DrawModelFaces(Ovl1Model *r)
     long nclip;
     u8 col[4];
     int n, i, t, sq, sq2, sq4, dot, R, G, B;
-    const u8 *tex;
-    u32 *prim;
+    const TexRect *tex;
+    PolyFT4 *prim;
 
     do {
         n = (face->flagB & 1) ? 3 : 4;
         for (i = 0; i < n; i++) {
-            in[i].x = *(const u16 *)((const u8 *)r->xy + face->idx[i] * 4);
-            in[i].y = *(const u16 *)((const u8 *)r->xy + face->idx[i] * 4 + 2) - 0x18;
-            in[i].z = *(const u16 *)((const u8 *)r->z + face->idx[i] * 2);
+            in[i].x = r->xy[face->idx[i] * 2];
+            in[i].y = r->xy[face->idx[i] * 2 + 1] - 0x18;
+            in[i].z = r->z[face->idx[i]];
             RotTransSV(&in[i], &out[i], &flag);
         }
         if (n == 4) {
             PolyFT4 *p;
             PRIM_TAKE(p, PolyFT4);
-            prim = (u32 *)p;
+            prim = p;
             nclip = RotNclip4(&in[1], &in[0], &in[2], &in[3], (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x2, (s32 *)&p->x3, &nclipP,
                               &otz, &flag);
         } else {
             Ovl1PolyFT3 *p;
             PRIM_TAKE(p, Ovl1PolyFT3);
-            prim = (u32 *)p;
+            prim = (PolyFT4 *)p;
             nclip = RotNclip3(&in[1], &in[0], &in[2], (s32 *)&p->x0, (s32 *)&p->x1, (s32 *)&p->x2, &nclipP, &otz, &flag);
         }
         if (nclip > 0) {
@@ -1637,18 +1637,28 @@ void DrawModelFaces(Ovl1Model *r)
                     col[2] = B;
                 }
             }
-            tex = r->tex + (face->tex & 0x1FFF) * 16;
-            prim[1] = *(u32 *)col;
-            prim[3] = *(const u32 *)tex;
-            prim[5] = *(const u32 *)(tex + 4);
-            prim[7] = *(const u16 *)(tex + 8);
+            tex = r->tex + (face->tex & 0x1FFF);
+            prim->r = col[0];
+            prim->g = col[1];
+            prim->b = col[2];
+            prim->u0 = tex->u0;
+            prim->v0 = tex->v0;
+            prim->clut = tex->clut;
+            prim->u1 = tex->u1;
+            prim->v1 = tex->v1;
+            prim->tpage = tex->tpage;
+            prim->u2 = tex->u2;
+            prim->v2 = tex->v2;
+            prim->pad1E = 0;
             if (n == 4) {
-                prim[9] = *(const u16 *)(tex + 0xC);
-                ((u8 *)prim)[3] = 9;
-                ((u8 *)prim)[7] = 0x2C;
+                prim->u3 = tex->u3;
+                prim->v3 = tex->v3;
+                prim->pad26 = 0;
+                prim->len = 9;
+                prim->code = 0x2C;
             } else {
-                ((u8 *)prim)[3] = 7;
-                ((u8 *)prim)[7] = 0x24;
+                prim->len = 7;
+                prim->code = 0x24;
             }
             OVL1_PRIM_LINK_AT(prim, otz / 8);
         }
@@ -1696,7 +1706,7 @@ int SlideMenuEntryIn(int i)
 int FlyOutMenuEntry(int i)
 {
     int rest = 1;
-    u8 *tex;
+    TexRect *tex;
     Ovl1Cursor *cur;
     PolyFT4 *out;
     int a, step, d, q;
@@ -1705,7 +1715,7 @@ int FlyOutMenuEntry(int i)
     if (ScreenState != 2) {
         CORE_FAIL(FrontendSourceName, 0x1154);
     }
-    tex = (u8 *)GetTextureOffset(8);
+    tex = (TexRect *)GetTextureOffset(8);
     cur = &MenuCursors[i];
     if ((u32)((cur->angle & 0xFFF) - 0xB01) < 0x1FF) {
         cur->angle = 0xC00;
@@ -1718,7 +1728,7 @@ int FlyOutMenuEntry(int i)
         if (step < 0) {
             step = a - 0x701;
         }
-        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, WhiteRgb, (int)((u32)(step >> 8) << 26) >> 16, 0);
+        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x12, WhiteRgb, (int)((u32)(step >> 8) << 26) >> 16, 0);
         return rest;
     }
     d = (s16)D_80096454 / 12;
@@ -1728,7 +1738,7 @@ int FlyOutMenuEntry(int i)
         if (q != 0) {
             cur->f08 = (s16)cur->f08 - (s16)cur->f08 / q;
         }
-        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, WhiteRgb, ONE, 0);
+        DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x12, WhiteRgb, ONE, 0);
         return 0;
     }
     colour[0] = HighlightColour[0];
@@ -1737,7 +1747,7 @@ int FlyOutMenuEntry(int i)
     colour[3] = HighlightColour[3];
     cur->f0A = 0;
     cur->f08 = 0;
-    DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x120, colour, ONE / 2, 1);
+    DrawSprite3D(&out, &cur->f06, MenuRotationAngles, tex + 0x12, colour, ONE / 2, 1);
     return rest;
 }
 
@@ -1845,7 +1855,7 @@ void DrawMenuEntryText(void)
                 colour = D_800966E4;
             }
             if (obj.model != 0) {
-                DrawModelObject((u8 *)&obj, selected, MenuCursors[CurrentMenuEntryText].f16, colour);
+                DrawModelObject(&obj, selected, MenuCursors[CurrentMenuEntryText].f16, colour);
             }
         }
         len = (s8)MenuCursors[CurrentMenuEntryText].len;
@@ -2027,28 +2037,28 @@ void BuildScreenMenu(int screen)
 /* Draw a flat textured sprite (POLY_FT4, code 0x2C): take a primitive from the buffer, fill the quad at (x, y) with the size of the texture
  * rectangle `tex` (u0, v0 at 0/1, u1 at 4, v1 at 9, clut at 2, tpage at 6), tint `rgb`, link it into the ordering table at depth / 32
  * (no bounds check on the low side) and store the primitive pointer in *out. Returns `out`. */
-PolyFT4 **DrawFlatSprite(PolyFT4 **out, int x, int y, const u8 *tex, const u8 *rgb, int depth)
+PolyFT4 **DrawFlatSprite(PolyFT4 **out, int x, int y, const TexRect *tex, const u8 *rgb, int depth)
 {
     PolyFT4 *p;
-    int w = (u8)(tex[4] - tex[0] + 1);
-    int h = (u8)(tex[9] - tex[1] + 1);
+    int w = (u8)(tex->u1 - tex->u0 + 1);
+    int h = (u8)(tex->v2 - tex->v0 + 1);
     int slot;
 
     PRIM_TAKE(p, PolyFT4);
-    p->u0 = tex[0];
-    p->v0 = tex[1];
-    p->u1 = tex[0] + (tex[4] - tex[0] + 1);
-    p->v1 = tex[1];
-    p->u2 = tex[0];
-    p->v2 = tex[1] + (tex[9] - tex[1] + 1);
-    p->u3 = tex[0] + (tex[4] - tex[0] + 1);
-    p->v3 = tex[1] + (tex[9] - tex[1] + 1);
-    p->clut = *(u16 *)(tex + 2);
+    p->u0 = tex->u0;
+    p->v0 = tex->v0;
+    p->u1 = tex->u0 + (tex->u1 - tex->u0 + 1);
+    p->v1 = tex->v0;
+    p->u2 = tex->u0;
+    p->v2 = tex->v0 + (tex->v2 - tex->v0 + 1);
+    p->u3 = tex->u0 + (tex->u1 - tex->u0 + 1);
+    p->v3 = tex->v0 + (tex->v2 - tex->v0 + 1);
+    p->clut = tex->clut;
     p->x0 = x;
     p->y0 = y;
     p->x1 = x + w;
     p->y1 = y;
-    p->tpage = *(u16 *)(tex + 6);
+    p->tpage = tex->tpage;
     p->x2 = x;
     p->y2 = y + h;
     p->x3 = x + w;
@@ -2073,14 +2083,14 @@ PolyFT4 **DrawFlatSprite(PolyFT4 **out, int x, int y, const u8 *tex, const u8 *r
  * `rot` and moved to `pos` with the GTE (BuildRotationMatrix + RotTransPers4); the quad is a semi-transparent POLY_FT4 (code 0x2E) with the
  * colour word of `rgb`, linked into the ordering table at depth / 8 + 1. In mode != 0 the texture rectangle is shrunk to the
  * scaled size around its centre, otherwise the whole rectangle is used. The primitive pointer is returned in *out. */
-void DrawSprite3D(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex, const u8 *rgb, int scale, u16 mode)
+void DrawSprite3D(PolyFT4 **out, const s16 *pos, const void *rot, const TexRect *tex, const u8 *rgb, int scale, u16 mode)
 {
     s32 vec[3];
-    u8 mat[0x20];
+    Matrix mat;
     s32 sink0, sink1;
     PolyFT4 *p;
-    int w = tex[4] - tex[0];
-    int h = tex[9] - tex[1];
+    int w = tex->u1 - tex->u0;
+    int h = tex->v2 - tex->v0;
     int sw, sh;
     long otz;
 
@@ -2103,10 +2113,10 @@ void DrawSprite3D(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex,
     SpriteCorners[9] = sh;
     SpriteCorners[13] = sh;
     PushMatrix();
-    TransMatrix(mat, vec);
-    SetTransMatrix(mat);
-    BuildRotationMatrix(rot, mat);
-    SetRotMatrix(mat);
+    TransMatrix(&mat, vec);
+    SetTransMatrix(&mat);
+    BuildRotationMatrix(rot, &mat);
+    SetRotMatrix(&mat);
     PRIM_TAKE(p, PolyFT4);
     otz = RotTransPers4(&SpriteCorners[4], &SpriteCorners[0], &SpriteCorners[8], &SpriteCorners[12], (s32 *)&p->x1, (s32 *)&p->x0,
                         (s32 *)&p->x2, (s32 *)&p->x3, &sink0, &sink1);
@@ -2115,21 +2125,29 @@ void DrawSprite3D(PolyFT4 **out, const s16 *pos, const void *rot, const u8 *tex,
         int dw = ((u16)w - (u16)sw) >> 1;
         int dh = ((u16)h - (u16)sh) >> 1;
 
-        p->u0 = tex[0] + dw;
-        p->v0 = tex[1] + dh;
-        p->u1 = tex[4] - dw;
-        p->v1 = tex[5] + dh;
-        p->u2 = tex[8] + dw;
-        p->v2 = tex[9] - dh;
-        p->u3 = tex[12] - dw;
-        p->v3 = tex[13] - dh;
-        p->clut = *(const u16 *)(tex + 2);
-        p->tpage = *(const u16 *)(tex + 6);
+        p->u0 = tex->u0 + dw;
+        p->v0 = tex->v0 + dh;
+        p->u1 = tex->u1 - dw;
+        p->v1 = tex->v1 + dh;
+        p->u2 = tex->u2 + dw;
+        p->v2 = tex->v2 - dh;
+        p->u3 = tex->u3 - dw;
+        p->v3 = tex->v3 - dh;
+        p->clut = tex->clut;
+        p->tpage = tex->tpage;
     } else {
-        *(u32 *)&p->u0 = *(const u32 *)tex;
-        *(u32 *)&p->u1 = *(const u32 *)(tex + 4);
-        *(u32 *)&p->u2 = *(const u16 *)(tex + 8);
-        *(u32 *)&p->u3 = *(const u16 *)(tex + 12);
+        p->u0 = tex->u0;
+        p->v0 = tex->v0;
+        p->clut = tex->clut;
+        p->u1 = tex->u1;
+        p->v1 = tex->v1;
+        p->tpage = tex->tpage;
+        p->u2 = tex->u2;
+        p->v2 = tex->v2;
+        p->pad1E = 0;
+        p->u3 = tex->u3;
+        p->v3 = tex->v3;
+        p->pad26 = 0;
     }
     p->len = 9;
     p->code = 0x2E;
@@ -2178,9 +2196,9 @@ void ReuploadTexturePalettes(int set)
     TexSlot *ts = &TextureSets[set];
     u8 n;
     for (n = 0; n < 14; n++) {
-        u8 *e = ts->entriesB[n];
-        Rect *r = (Rect *)e;
-        if (*(s32 *)(e + 0x20) != 6) {
+        VramEntry *e = &ts->entriesB[n];
+        Rect *r = &e->rect;
+        if (e->state != 6) {
             u16 *row;
             s16 k;
             StoreImage(r, PaletteBuffer);

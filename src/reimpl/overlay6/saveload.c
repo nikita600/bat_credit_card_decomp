@@ -65,12 +65,12 @@ void BuildSlotLabels(void)
     char *label = SlotLabels;
 
     for (i = 0; i < 3; i++) {
-        u8 *slot = SaveSlots + i * SLOT_SIZE;
+        SaveSlot *slot = (SaveSlot *)(SaveSlots + i * SLOT_SIZE);
 
-        if (*(u16 *)slot != 0) {
-            int t = slot[0xE3C] + 0x13;
+        if (slot->used != 0) {
+            int t = slot->playHour + 0x13;
 
-            sprintf(label, SaveLabelFormat, slot[0xE3B] + 1, t % 24, slot[0xE3D], slot[0xE3E]);
+            sprintf(label, SaveLabelFormat, slot->playDay + 1, t % 24, slot->playMin, slot->playSec);
         } else {
             strcpy(label, EmptySlotText);
         }

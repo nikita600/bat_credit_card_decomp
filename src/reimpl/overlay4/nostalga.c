@@ -213,7 +213,7 @@ void DrawCentredLine(const char *str)
 void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
 {
     PolyFT4 *p;
-    u8 *tex;
+    TexRect *tex;
     int cx, cy, w, h, sw, sh, left, top;
 
     if (PrimitiveBufferCursor + 0x98 >= PrimitiveBufferEnd) {
@@ -222,23 +222,23 @@ void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
     cx = pos->x / 16;
     cy = pos->y / 16;
     PRIM_TAKE(p, PolyFT4);
-    tex = (u8 *)GetTextureOffset(6) + frame * 16;
-    w = (u8)(tex[4] - tex[0] + 1);
-    h = (u8)(tex[9] - tex[1] + 1);
-    p->u0 = tex[0];
-    p->v0 = tex[1];
-    p->u1 = tex[0] + w;
-    p->v1 = tex[1];
-    p->u2 = tex[0];
-    p->v2 = tex[1] + h;
-    p->u3 = tex[0] + w;
-    p->v3 = tex[1] + h;
+    tex = (TexRect *)GetTextureOffset(6) + frame;
+    w = (u8)(tex->u1 - tex->u0 + 1);
+    h = (u8)(tex->v2 - tex->v0 + 1);
+    p->u0 = tex->u0;
+    p->v0 = tex->v0;
+    p->u1 = tex->u0 + w;
+    p->v1 = tex->v0;
+    p->u2 = tex->u0;
+    p->v2 = tex->v0 + h;
+    p->u3 = tex->u0 + w;
+    p->v3 = tex->v0 + h;
     sw = (u8)(w * scaleX / 4096);
     sh = (u8)(h * scaleY / 4096);
     left = cx - sw / 2;
     top = cy - sh / 2;
-    p->clut = *(u16 *)(tex + 2);
-    p->tpage = *(u16 *)(tex + 6);
+    p->clut = tex->clut;
+    p->tpage = tex->tpage;
     p->len = 9;
     p->x0 = left;
     p->y0 = top;
