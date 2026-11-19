@@ -118,7 +118,7 @@ void SetupFrontEndBackdrop(void)
     BackdropBlitRequest.y1 = 255;
     BackdropBlitRequest.y0 = 0;
     BackdropBlitRequest.noiseScale = 0x10000;
-    BackdropBlitRequest.f20 = 1;
+    BackdropBlitRequest.unused20 = 1;
     BackdropBlitRequest.seed = 0xDFB38D2;
     BackdropBlitRequest.x = RD16(FrontEndImage0, 0);
     BackdropBlitRequest.y = RD16(FrontEndImage0, 2);

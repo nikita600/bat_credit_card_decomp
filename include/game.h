@@ -874,7 +874,7 @@ extern RayCell MapCells[];     /* [9] */
 /* Argument block of RenderPolyCommands (only the words set by the ray cone are known). */
 typedef struct RenderReq {
     u32 params[6];               /* 0x00: from RayObj.params */
-    u32 f18;
+    u32 unused18;
     u8 *data;                    /* 0x1C: RayObj.data */
     u32 anims;                    /* 0x20 */
     u32 colQuads;                    /* 0x24 */
@@ -1118,7 +1118,7 @@ typedef struct MenuInput {
 
 typedef struct MenuItem {
     u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
-    u16 text2, text, f06;           /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
+    u16 text2, text, unused06;           /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
     MenuInput *input;            /* 0x08: input table */
     MenuItemFn onEnter;          /* 0x0C */
     MenuItemDrawFn onDraw;       /* 0x10 */
@@ -1215,7 +1215,7 @@ typedef struct MapHeader {
     u16 enemyCount;                     /* 0x58: -> MapObj.enemyCount */
     u16 numPickups;              /* 0x5A */
     u16 numActors;               /* 0x5C */
-    u16 f5E;                     /* 0x5E */
+    u16 unused5E;                     /* 0x5E */
     u16 numPlats;                /* 0x60 */
     u16 animCount;                     /* 0x62: -> MapObj.f220 */
     u16 classCount;                     /* 0x64: -> MapObj.f214 */
@@ -1411,7 +1411,7 @@ typedef struct FxObj {
     u32 rec;          /* 0x34 */
     u32 model;          /* 0x38 */
     union { struct { u16 kind; s16 timer; }; u32 w3C; };   /* 0x3C */
-    union { struct { u16 f40; u16 f42; }; u32 w40; };   /* 0x40 */
+    union { struct { u16 f40; u16 unused42; }; u32 w40; };   /* 0x40 */
     union {
         struct Actor *target;    /* 0x44: the actor it homes in on / belongs to */
         struct ProjKind *proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
@@ -1445,7 +1445,7 @@ typedef struct Actor {
     MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
     TileRec *tile;               /* 0x30: record of the map block under the actor */
     s16 lookX, lookY, lookZ;       /* 0x34: camera look offsets (0x800 = centre), clamped by CameraClamp*; lookY is also read as the move request mode */
-    s16 f3A;
+    s16 unused3A;
     s16 turnRate;                     /* 0x3C */
     u16 baseFlags;                /* 0x3E: flags (ActorDef.baseFlags OR-ed in at set-up) */
     u16 slotIdx;          /* 0x40 */
@@ -1530,7 +1530,7 @@ typedef struct CapeObj {
 
 /* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
 typedef struct VehicleSub {          /* the block behind Vehicle.sub (dimensions of the vehicle?) */
-    u16 f00;                     /* 0x00 */
+    u16 unused00;                     /* 0x00 */
     u16 flags;                   /* 0x02: bit 8 cleared / bit 9 set by PlacePlayerForLevel */
     u8 pad04[8];
     u32 w0C;                     /* 0x0C */
@@ -1564,7 +1564,7 @@ typedef struct Vehicle {
     s16 roll;                     /* 0x3C: roll */
     s16 idleStep;                     /* 0x3E */
     u16 bumpX, bumpY, bumpZ;           /* 0x40 */
-    s16 f46;                     /* 0x46 */
+    s16 unused46;                     /* 0x46 */
     union {
         Vec3 pt[9];              /* 0x48: nine side points of the vehicle, 16 bytes each (ComputeVehicleSidePoints) */
         struct {
@@ -1582,7 +1582,7 @@ typedef struct Vehicle {
     u16 model;                     /* 0xE4 */
     s16 speedLimit;                     /* 0xE6 */
     s32 targetSpeed;                     /* 0xE8 */
-    u16 fEC;          /* 0xEC */
+    u16 unusedEC;          /* 0xEC */
     s16 fwdLimit;                     /* 0xEE */
     s16 backLimit;                     /* 0xF0 */
     s16 weight;                     /* 0xF2 */

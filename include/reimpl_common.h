@@ -7,7 +7,7 @@
 /* 8 byte records at NChunkTable, `data` is non-zero when the animation chunk exists. */
 typedef struct NChunkRec {
     AnimChunk *data;
-    u16 f04;
+    u16 unused04;
     u16 pad06;
 } NChunkRec;
 

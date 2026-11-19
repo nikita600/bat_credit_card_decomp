@@ -445,7 +445,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     int d;
 
     req->mode = 0xFFFF0440;
-    req->f18 = (u32)shape->node;
+    req->unused18 = (u32)shape->node;
     req->model = (u8 *)shape->quad;
     dx = who->x - RenderCameraPosition[0];
     pos[0] = dx;

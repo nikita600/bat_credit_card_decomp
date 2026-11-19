@@ -87,7 +87,7 @@ typedef struct Ovl1Blit {
     s32 x0, y0, x1, y1;
     u8 colTL, col[3];
     u32 noiseScale, seed;
-    u16 x, y, f20;
+    u16 x, y, unused20;
 } Ovl1Blit;
 extern Ovl1Blit BackdropBlitRequest FAR_DATA;
 extern u8 BackdropPrimPair[] FAR_DATA;        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */

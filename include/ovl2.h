@@ -57,7 +57,7 @@ typedef struct EnemyRec {
     u8 kind;           /* 0x0D */
     u8 pad0E[2];
     u16 range;          /* 0x10 */
-    u16 f12;          /* 0x12 */
+    u16 unused12;          /* 0x12 */
     u16 model;                     /* 0x14 */
     u16 flags;          /* 0x16 */
     u16 hp;                     /* 0x18 */
@@ -571,9 +571,9 @@ typedef struct PlatObj {
     u8 pad0C[4];
     s16 rotX, rotY, rotZ;           /* 0x10 */
     u16 pad16;
-    s16 f18;                     /* 0x18 */
+    s16 unused18;                     /* 0x18 */
     s16 speed;                   /* 0x1A: vertical speed */
-    s16 f1C;                     /* 0x1C */
+    s16 unused1C;                     /* 0x1C */
     u16 pad1E;
     s16 pushX, pushY, pushZ;           /* 0x20 */
     u16 pad26;
@@ -595,7 +595,7 @@ typedef struct VehKind {
     u16 model;                   /* 0x0E: model number (also Vehicle.model) */
     u16 speedLimit;                     /* 0x10 */
     s16 speed;                     /* 0x12: speed */
-    u16 f14, fwdLimit, backLimit, weight, hp; /* 0x14 */
+    u16 unused14, fwdLimit, backLimit, weight, hp; /* 0x14 */
     u8 pad1E[2];
 } VehKind;
 

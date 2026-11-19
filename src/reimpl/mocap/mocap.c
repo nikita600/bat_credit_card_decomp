@@ -337,7 +337,7 @@ int NChunkHandler(u8 *data, const char *id, u32 size, u32 arg)
     SwapBytePair(data + 4);
     SwapBytePair(data + 6);
     NChunkTable[num].data = (AnimChunk *)data;
-    NChunkTable[num].f04 = 0;
+    NChunkTable[num].unused04 = 0;
     return 0;
 }
 

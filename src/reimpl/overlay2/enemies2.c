@@ -85,7 +85,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     }
     o->stateWord = 0;
     o->lastStateWord = 0;
-    rec->f12 = 0x400;
+    rec->unused12 = 0x400;
     rec->range = 0x2800;
     o->knockX = 0;
     o->knockY = 0;

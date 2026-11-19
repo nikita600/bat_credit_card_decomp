@@ -226,9 +226,9 @@ FileSlot *CreateLift(MapObj *L, int idx)
     o->x = ((s16)(hh - (hh / 128) * 128) << 15) + ent->x;
     o->z = ((hh / 128) << 15) + ent->z;
     o->y = ent->height << 5;
-    o->f18 = 0;
+    o->unused18 = 0;
     o->speed = 0;
-    o->f1C = 0;
+    o->unused1C = 0;
     o->target = o->y;
     LookupActorCell(0, (Actor *)o, CreateLiftName);
     RegisterActorInCell2((Actor *)o, 0);
@@ -1019,7 +1019,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     o->model = rec->model;
     o->speedLimit = rec->speedLimit;
     o->targetSpeed = ((rec->speed << 9) / 20) << 12;
-    o->fEC = rec->f14;
+    o->unusedEC = rec->unused14;
     o->fwdLimit = rec->fwdLimit;
     o->backLimit = rec->backLimit;
     o->weight = rec->weight;
@@ -3688,7 +3688,7 @@ int VehicleSlotState(FileSlot *slot)
     v->timer = v->timer + 1;
     switch (slot->state) {
     case 3:
-        v->f46 = -1;
+        v->unused46 = -1;
         s6 = 0;
         switch (GetObjectVisibility(v) & 0xFF) {
         case 0:

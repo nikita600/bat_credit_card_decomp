@@ -431,13 +431,13 @@ void BuildEntryList(int target)
                 s4 = 1;
             }
             e->id = 1;
-            e->f02 = 0;
-            e->f04 = 0;
+            e->unused02 = 0;
+            e->unused04 = 0;
             e->w0C = 0;
             e->fn = (int (*)(void))DrawListItem;
             e->index = i;
-            e->f16 = 0;
-            e->f18 = 0;
+            e->unused16 = 0;
+            e->unused18 = 0;
             e++;
             s3++;
         }

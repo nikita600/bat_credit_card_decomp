@@ -65,15 +65,15 @@ extern const char *CardSlotLabelFormat FAR_DATA;
 /* One entry of the list that BuildEntryList builds from the bat computer's data records (0x1C bytes). */
 typedef struct BatCompEntry {
     s16 id;                      /* 0x00 */
-    s16 f02;
-    s16 f04;
+    s16 unused02;
+    s16 unused04;
     s16 pad06;
     u32 w08;                     /* 0x08 */
     u32 w0C;
     int (*fn)(void);             /* 0x10 */
     s16 index;                   /* 0x14: index of the record */
-    s16 f16;
-    s16 f18;
+    s16 unused16;
+    s16 unused18;
     s16 pad1A;
 } BatCompEntry;
 
