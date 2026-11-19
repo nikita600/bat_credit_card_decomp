@@ -21,7 +21,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from data_inventory import GVARDECL, SYM, read, load_symbols  # noqa: E402
+from modules import Module  # noqa: E402
 import glob
+
+MAX_GAP = 0x4000     # a bigger distance to the next symbol is not believed (unnamed data in between): size stays missing
 
 
 def load_sizes():
@@ -42,38 +45,108 @@ def main():
     mod = args[0]
     syms, _ = load_symbols()
     sizes = load_sizes()
-    decls = {}                      # name -> (type, dims, far, file)
-    files = sorted(glob.glob('include/**/*.h', recursive=True) + glob.glob('src/**/*.c', recursive=True))
+    alldecls = {}                   # name -> [(type, dims, far, file)]
+    files = sorted(f.replace(chr(92), '/') for f in glob.glob('include/**/*.h', recursive=True) + glob.glob('src/**/*.c', recursive=True))
     for p in files:
         txt = read(p)
-        for m in re.finditer(r'^[ \t]*(GVAR(?:_FAR)?)\(\s*([^,]+?)\s*,\s*(\w+)\s*(?:,\s*((?:\[[^\]]*\]\s*)*))?\)\s*;',
+        for m in re.finditer(r'^[ 	]*(GVAR(?:_FAR)?)\(\s*([^,]+?)\s*,\s*(\w+)\s*(?:,\s*((?:\[[^\]]*\]\s*)*))?\)\s*;',
                              txt, re.M):
-            if m[3] not in decls:
-                decls[m[3]] = (re.sub(r'\s+', ' ', m[2]), (m[4] or '').strip(), m[1] == 'GVAR_FAR', p.replace('\\', '/'))
+            alldecls.setdefault(m[3], []).append((re.sub(r'\s+', ' ', m[2]), (m[4] or '').strip(), m[1] == 'GVAR_FAR',
+                                                 p.replace(chr(92), '/')))
+
+    def eligible(f):
+        """May the generated file of `mod` use a declaration found in file f? Only shared and own files: the
+        headers / sources of another overlay declare the same names with their own types."""
+        if f.startswith('include/'):
+            h = os.path.basename(f)
+            m = re.match(r'ovl(\d)\.h$', h)
+            return not m or ('ovl' + m[1]) == mod
+        if f.startswith('src/reimpl/'):
+            d = f.split('/')[2]
+            return d == 'overlay' + mod[3:] if mod != 'main' else not d.startswith('overlay')
+        return False
+
+    known = set('void char short int long unsigned signed const volatile struct union enum float double'.split())
+    known |= set(re.findall(r'typedef\s+(?:struct|union|enum)\s+(\w+)', ' '.join(read(f) for f in files if f.startswith('include/'))))
+    for f in files:
+        if f.startswith('include/') and eligible(f.replace(chr(92), '/')):
+            t_ = read(f)
+            known |= set(re.findall(r'}\s*(\w+)\s*;', t_))
+            known |= set(re.findall(r'typedef\s+[^;{]*?(\w+)\s*(?:\[[^\]]*\])?\s*;', t_))
+            known |= set(re.findall(r'typedef\s+[^;{]*?\(\s*\*\s*(\w+)\s*\)', t_))
+            known |= set(re.findall(r'struct\s+(\w+)', t_))
+
+    macros = set()
+    for f in files:
+        if f.startswith('include/') and eligible(f):
+            macros |= set(re.findall(r'^[ 	]*#[ 	]*define[ 	]+(\w+)', read(f), re.M))
+
+    def dims_known(d):
+        return all(w in macros for w in re.findall(r'[A-Za-z_]\w*', d))
+
+    def type_known(t):
+        return all(w in known for w in re.findall(r'[A-Za-z_]\w*', t))
+
+    decls, unresolved = {}, []
+    for n, lst in alldecls.items():
+        if n in syms and syms[n][1] == mod:
+            ok = [x for x in lst if eligible(x[3]) and type_known(x[0]) and dims_known(x[1])]
+            ok.sort(key=lambda x: (not x[3].startswith('include/'),))     # headers first
+            if ok:
+                decls[n] = ok[0]
+            else:
+                unresolved.append(n)
     owned = sorted((n for n in decls if n in syms and syms[n][1] == mod), key=lambda n: syms[n][0])
     lines, headers, missing = [], [], []
+    img = None
+    m_ = Module(mod)
+    if os.path.exists(m_.orig):
+        img = open(m_.orig, 'rb').read()
+    addrs = sorted(a for a, o in syms.values() if o == mod)
+    est = 0
+    exact_str = 0
     for n in owned:
         t, d, far, p = decls[n]
         if p.startswith('include/') and p[len('include/'):] not in headers:
             headers.append(p[len('include/'):])
-        if d == '[]' or d == '':
-            dim = d
-            if d == '[]':
-                if n not in sizes:
+        addr = syms[n][0]
+        dim, note = d, ''
+        if d == '[]':
+            if n in sizes:
+                dim = '[%d]' % sizes[n]
+            else:
+                nxt = next((a for a in addrs if a > addr), None)
+                gap = (nxt - addr) if nxt else None
+                strlen = None
+                if t in ('char', 'const char') and img is not None:
+                    off = m_.offset(addr)
+                    if 0 <= off < len(img):
+                        e = img.find(bytes([0]), off)
+                        if e >= 0 and e - off < 0x400 and all(32 <= c < 127 or c in (9, 10, 13) for c in img[off:e]):
+                            strlen = e - off + 1
+                if strlen:
+                    dim, note = '[%d]' % strlen, '   /* string: exact length incl. NUL */'
+                    exact_str += 1
+                elif gap and gap <= MAX_GAP:
+                    dim = '[GAP_ELEMS(0x%X, %s)]' % (gap, t)
+                    note = '   /* size ESTIMATED from the next symbol: review */'
+                    est += 1
+                else:
                     missing.append(n)
                     lines.append('/* MISSING SIZE (add to src/data/sizes.txt): %s %s%s; */' % (t, n, d))
                     continue
-                dim = '[%d]' % sizes[n]
-        else:
-            dim = d
         sep = '' if t.endswith('*') else ' '
-        lines.append('%s%s%s%s;   /* 0x%08X */' % (t, sep, n, dim, syms[n][0]))
+        lines.append('%s%s%s%s;   /* 0x%08X */%s' % (t, sep, n, dim, addr, note))
     out = ['/* GENERATED by tools/gen_defs.py %s: the definitions of the game variables owned by module %s' % (mod, mod),
            ' * (symbols of %s). Do not edit by hand; no starting values here, see tools/gen_defs.py. */' %
            ('symbol_addrs.txt' if mod == 'main' else 'symbol_addrs_%s.txt' % mod), '#include "game.h"']
     for h in headers:
         if h != 'game.h':
             out.append('#include "%s"' % h)
+    for n in sorted(unresolved, key=lambda x: syms[x][0]):
+        lines.append('/* NOT DEFINED: %s (0x%08X) is declared only in code of another module; move its declaration (or its type, now defined in a .c file) to a shared header */' % (n, syms[n][0]))
+    out.append('')
+    out.append('#define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */')
     out.append('')
     out += lines
     text = '\n'.join(out) + '\n'
@@ -85,7 +158,7 @@ def main():
     os.makedirs('src/data', exist_ok=True)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
-    print('%s: %d definitions, %d without a size' % (path, len(owned) - len(missing), len(missing)))
+    print('%s: %d definitions (%d exact strings, %d estimated sizes), %d without a size' % (path, len(owned) - len(missing), exact_str, est, len(missing)))
     for n in missing:
         print('  missing size:', n)
 

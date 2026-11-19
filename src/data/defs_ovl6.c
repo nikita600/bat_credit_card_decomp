@@ -3,6 +3,8 @@
 #include "game.h"
 #include "ovl6.h"
 
+#define GAP_ELEMS(bytes, type) (((bytes) + sizeof(type) - 1) / sizeof(type))   /* elements that fill `bytes` */
+
 char SaveloadSourceName[27];   /* 0x80017038 */
 char SaveLabelFormat[26];   /* 0x80017054 */
 char CardNameNumberFormat[8];   /* 0x80017070 */
