@@ -15,8 +15,7 @@ typedef struct DataLayout_ovl6 {
     char CardPathFormat[5];
     u8 pad_800171DD[3];
     char WildcardPattern[2];
-    u8 pad_800171E2[6406];
-    P32(u8) SaveSlots;
+    u8 pad_800171E2[6410];
     s16 CurrentCardIndex;
     u8 pad_80018AEE[2];
     CardPort CardSlotParams[2];
@@ -25,12 +24,11 @@ typedef struct DataLayout_ovl6 {
     u8 SaveIconFrame2[128];
     u8 SaveIconPalette[32];
     P32(char) SaveMessageTexts[19];
-    char SlotLabels[96];
 } DataLayout_ovl6;
 
 DataLayout_ovl6 Dataovl6 __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x80017000 */
 const unsigned DataBase_ovl6 = 0x80017000;
-const unsigned DataSize_ovl6 = 7420;
+const unsigned DataSize_ovl6 = 7324;
 const unsigned DataScan_ovl6[][2] = {
     { 0x0, 0x1E4 },
     { 0x1AE8, 0x1C9C },
@@ -51,8 +49,6 @@ _Static_assert(offsetof(DataLayout_ovl6, CardPathFormat) == 0x1D8, "CardPathForm
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->CardPathFormat) == 5, "CardPathFormat sz");
 _Static_assert(offsetof(DataLayout_ovl6, WildcardPattern) == 0x1E0, "WildcardPattern");
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->WildcardPattern) == 2, "WildcardPattern sz");
-_Static_assert(offsetof(DataLayout_ovl6, SaveSlots) == 0x1AE8, "SaveSlots");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveSlots) == 4, "SaveSlots sz");
 _Static_assert(offsetof(DataLayout_ovl6, CurrentCardIndex) == 0x1AEC, "CurrentCardIndex");
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->CurrentCardIndex) == 2, "CurrentCardIndex sz");
 _Static_assert(offsetof(DataLayout_ovl6, CardSlotParams) == 0x1AF0, "CardSlotParams");
@@ -67,5 +63,3 @@ _Static_assert(offsetof(DataLayout_ovl6, SaveIconPalette) == 0x1C30, "SaveIconPa
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveIconPalette) == 32, "SaveIconPalette sz");
 _Static_assert(offsetof(DataLayout_ovl6, SaveMessageTexts) == 0x1C50, "SaveMessageTexts");
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveMessageTexts) == 76, "SaveMessageTexts sz");
-_Static_assert(offsetof(DataLayout_ovl6, SlotLabels) == 0x1C9C, "SlotLabels");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SlotLabels) == 96, "SlotLabels sz");

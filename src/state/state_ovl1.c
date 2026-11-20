@@ -7,16 +7,39 @@ u16 ScreenState;
 s32 EnabledItemCount;
 s32 CarouselDirection;
 u8 PaletteCacheRows;
+u8 OrbitSpriteDataA[8];
+s32 CurrentScreen;
+u16 IdleTimer;
+P32(struct_DevOps) DeviceOps;
+u16 OrbitAnglesA[2];
 u16 OrbitAnglesB[2];
+s32 WobblePhaseA;
+s32 WobblePhaseB;
+u16 DebugCursorEnabled;
+u16 ScrollBlinkCounter;
+u8 MenuRotationAngles[8];
+u8 CursorColour[4];
 s16 CarouselYOffset;
 u16 CarouselSpinAngle;
 s16 CarouselPosition;
 s16 CarouselSlidePos;
 s32 CardReadResult0;
 s32 CardReadResult1;
+u16 PlasmaAverageEnabled;
+u16 PlasmaEnabled;
+u16 PlasmaColourOffset;
 u32 FrontendHeapMark;
 u16 ScrollBarPosition;
 s16 CardSlotCooldown[2];
+s32 ItemOrder[8];
+u8 FrontEndImage0[48];
+u8 FrontEndImage1[48];
+u8 FrontEndImage2[48];
+u8 FrontEndImage3[36];
+u16 BackdropActive;
+u16 BackdropVisible;
+u16 OrbitSpritesShown;
+u16 OrbitSpritesHidden;
 s16 LightPointX;
 s16 LightPointY;
 s16 LightPointZ;
@@ -27,6 +50,18 @@ u16 DpadDirection;
 u16 FrontEndMessageGen;
 u16 CurrentMenuEntry;
 s32 MenuTextY;
+char WrappedTextLines[768];
+u16 PaletteBuffer[256];
+s32 FrontendBlockMark;
+s16 OptionSliderMax;
+u16 OptionSliderValue;
+s32 PendingScreenMenu;
+P32(char) PendingText;
+u16 CurrentMenuEntryText;
+u16 FrontendModelGeneration;
+u8 PlasmaMap[66050];
+u16 AnimatedPaletteX;
+u16 AnimatedPaletteY;
 u8 PlasmaEdgeColours[4];
 u8 PlasmaMidAverage;
 u8 PlasmaCornerA;
@@ -37,37 +72,79 @@ u8 PlasmaMidValue;
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
 typedef struct { unsigned addr, size; void *host; } StateObj_;
 const StateObj_ StateObjs_ovl1[] = {
-    { 0x800963E4, sizeof(PollFrameCounter), (void *)&PollFrameCounter },
-    { 0x80096456, sizeof(ScreenState), (void *)&ScreenState },
-    { 0x80096458, sizeof(EnabledItemCount), (void *)&EnabledItemCount },
-    { 0x80096460, sizeof(CarouselDirection), (void *)&CarouselDirection },
-    { 0x80096464, sizeof(PaletteCacheRows), (void *)&PaletteCacheRows },
-    { 0x800966B8, sizeof(OrbitAnglesB), (void *)&OrbitAnglesB },
-    { 0x800966F0, sizeof(CarouselYOffset), (void *)&CarouselYOffset },
-    { 0x800966F2, sizeof(CarouselSpinAngle), (void *)&CarouselSpinAngle },
-    { 0x800966F4, sizeof(CarouselPosition), (void *)&CarouselPosition },
-    { 0x800966F6, sizeof(CarouselSlidePos), (void *)&CarouselSlidePos },
-    { 0x800966F8, sizeof(CardReadResult0), (void *)&CardReadResult0 },
-    { 0x800966FC, sizeof(CardReadResult1), (void *)&CardReadResult1 },
-    { 0x80096950, sizeof(FrontendHeapMark), (void *)&FrontendHeapMark },
-    { 0x80096958, sizeof(ScrollBarPosition), (void *)&ScrollBarPosition },
-    { 0x8009695C, sizeof(CardSlotCooldown), (void *)&CardSlotCooldown },
-    { 0x80096ED8, sizeof(LightPointX), (void *)&LightPointX },
-    { 0x80096EDA, sizeof(LightPointY), (void *)&LightPointY },
-    { 0x80096EDC, sizeof(LightPointZ), (void *)&LightPointZ },
-    { 0x80096EE0, sizeof(MenuCursorState), (void *)&MenuCursorState },
-    { 0x80096EE4, sizeof(SelectedEntry), (void *)&SelectedEntry },
-    { 0x80096EE5, sizeof(PrevEntryIndex), (void *)&PrevEntryIndex },
-    { 0x80096EE6, sizeof(DpadDirection), (void *)&DpadDirection },
-    { 0x80096EE8, sizeof(FrontEndMessageGen), (void *)&FrontEndMessageGen },
-    { 0x80096EEA, sizeof(CurrentMenuEntry), (void *)&CurrentMenuEntry },
-    { 0x80096EEC, sizeof(MenuTextY), (void *)&MenuTextY },
-    { 0x800A80E0, sizeof(PlasmaEdgeColours), (void *)&PlasmaEdgeColours },
-    { 0x800A80E4, sizeof(PlasmaMidAverage), (void *)&PlasmaMidAverage },
-    { 0x800A80E6, sizeof(PlasmaCornerA), (void *)&PlasmaCornerA },
-    { 0x800A80E7, sizeof(PlasmaCornerB), (void *)&PlasmaCornerB },
-    { 0x800A80E8, sizeof(PlasmaLastSize), (void *)&PlasmaLastSize },
-    { 0x800A80EC, sizeof(PlasmaMidValue), (void *)&PlasmaMidValue },
+    { 0x800963E4, 4, (void *)&PollFrameCounter },
+    { 0x80096456, 2, (void *)&ScreenState },
+    { 0x80096458, 4, (void *)&EnabledItemCount },
+    { 0x80096460, 4, (void *)&CarouselDirection },
+    { 0x80096464, 1, (void *)&PaletteCacheRows },
+    { 0x80096468, 8, (void *)&OrbitSpriteDataA },
+    { 0x80096574, 4, (void *)&CurrentScreen },
+    { 0x80096578, 2, (void *)&IdleTimer },
+    { 0x800965E4, 4, (void *)&DeviceOps },
+    { 0x800966B4, 4, (void *)&OrbitAnglesA },
+    { 0x800966B8, 4, (void *)&OrbitAnglesB },
+    { 0x800966C0, 4, (void *)&WobblePhaseA },
+    { 0x800966C4, 4, (void *)&WobblePhaseB },
+    { 0x800966CC, 2, (void *)&DebugCursorEnabled },
+    { 0x800966D2, 2, (void *)&ScrollBlinkCounter },
+    { 0x800966D4, 8, (void *)&MenuRotationAngles },
+    { 0x800966E4, 4, (void *)&CursorColour },
+    { 0x800966F0, 2, (void *)&CarouselYOffset },
+    { 0x800966F2, 2, (void *)&CarouselSpinAngle },
+    { 0x800966F4, 2, (void *)&CarouselPosition },
+    { 0x800966F6, 2, (void *)&CarouselSlidePos },
+    { 0x800966F8, 4, (void *)&CardReadResult0 },
+    { 0x800966FC, 4, (void *)&CardReadResult1 },
+    { 0x80096944, 2, (void *)&PlasmaAverageEnabled },
+    { 0x80096946, 2, (void *)&PlasmaEnabled },
+    { 0x80096948, 2, (void *)&PlasmaColourOffset },
+    { 0x80096950, 4, (void *)&FrontendHeapMark },
+    { 0x80096958, 2, (void *)&ScrollBarPosition },
+    { 0x8009695C, 4, (void *)&CardSlotCooldown },
+    { 0x80096968, 32, (void *)&ItemOrder },
+    { 0x80096E18, 48, (void *)&FrontEndImage0 },
+    { 0x80096E48, 48, (void *)&FrontEndImage1 },
+    { 0x80096E78, 48, (void *)&FrontEndImage2 },
+    { 0x80096EA8, 36, (void *)&FrontEndImage3 },
+    { 0x80096ECC, 2, (void *)&BackdropActive },
+    { 0x80096ECE, 2, (void *)&BackdropVisible },
+    { 0x80096ED0, 2, (void *)&OrbitSpritesShown },
+    { 0x80096ED2, 2, (void *)&OrbitSpritesHidden },
+    { 0x80096ED8, 2, (void *)&LightPointX },
+    { 0x80096EDA, 2, (void *)&LightPointY },
+    { 0x80096EDC, 2, (void *)&LightPointZ },
+    { 0x80096EE0, 4, (void *)&MenuCursorState },
+    { 0x80096EE4, 1, (void *)&SelectedEntry },
+    { 0x80096EE5, 1, (void *)&PrevEntryIndex },
+    { 0x80096EE6, 2, (void *)&DpadDirection },
+    { 0x80096EE8, 2, (void *)&FrontEndMessageGen },
+    { 0x80096EEA, 2, (void *)&CurrentMenuEntry },
+    { 0x80096EEC, 4, (void *)&MenuTextY },
+    { 0x80096FB0, 768, (void *)&WrappedTextLines },
+    { 0x800972B0, 512, (void *)&PaletteBuffer },
+    { 0x800974B0, 4, (void *)&FrontendBlockMark },
+    { 0x800974B4, 2, (void *)&OptionSliderMax },
+    { 0x800974B6, 2, (void *)&OptionSliderValue },
+    { 0x800974B8, 4, (void *)&PendingScreenMenu },
+    { 0x800974BC, 4, (void *)&PendingText },
+    { 0x800974C0, 2, (void *)&CurrentMenuEntryText },
+    { 0x800974C2, 2, (void *)&FrontendModelGeneration },
+    { 0x80097ED8, 66050, (void *)&PlasmaMap },
+    { 0x800A80DA, 2, (void *)&AnimatedPaletteX },
+    { 0x800A80DC, 2, (void *)&AnimatedPaletteY },
+    { 0x800A80E0, 4, (void *)&PlasmaEdgeColours },
+    { 0x800A80E4, 1, (void *)&PlasmaMidAverage },
+    { 0x800A80E6, 1, (void *)&PlasmaCornerA },
+    { 0x800A80E7, 1, (void *)&PlasmaCornerB },
+    { 0x800A80E8, 4, (void *)&PlasmaLastSize },
+    { 0x800A80EC, 1, (void *)&PlasmaMidValue },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl1 = 31;
+const int StateObjCount_ovl1 = 66;
+
+/* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
+typedef struct { void *page; const char *name; } StateGuard_;
+const StateGuard_ StateGuards_ovl1[] = {
+    { 0, 0 }
+};
+const int StateGuardCount_ovl1 = 0;

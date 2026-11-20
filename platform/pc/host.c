@@ -151,6 +151,9 @@ static void Report(EXCEPTION_RECORD *er, CONTEXT *c, const char *title)
         len += (size_t)sprintf(text + len, " (%s address 0x%08lX)", er->ExceptionInformation[0] == 0 ? "read of" : er->ExceptionInformation[0] == 1 ? "write to" : "execute at",
                                (unsigned long)er->ExceptionInformation[1]);
     }
+    if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2 && Plat_GuardName((const void *)er->ExceptionInformation[1]) != NULL) {
+        len += (size_t)sprintf(text + len, "\nOVERRUN: past the end of the state object %s", Plat_GuardName((const void *)er->ExceptionInformation[1]));
+    }
     len += (size_t)sprintf(text + len, "\neax=%08lX ebx=%08lX ecx=%08lX edx=%08lX\nesi=%08lX edi=%08lX ebp=%08lX esp=%08lX\n\n",
                            c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
     /* the faulting address first, then every stack word that points into the program's code (candidates for the call chain) */
@@ -289,6 +292,7 @@ int main(int argc, char **argv)
         return 1;
     }
     Data_Init();
+    Plat_ProtectGuards();
     Data_LoadImage(DATA_MAIN, exe + EXE_HEADER, (u32)len - EXE_HEADER);   /* the starting data of the EXE into its host object */
     free(exe);
     fs.funcs = MainFuncReg;

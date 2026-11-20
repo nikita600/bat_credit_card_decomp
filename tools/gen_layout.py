@@ -71,22 +71,29 @@ def probe(mod, vs, heads):
 
 def known_objects():
     """src/data/known_objects.txt: true element counts of arrays with unknown length, and names that are only views of another object"""
-    sizes, alias = {}, set()
+    sizes, alias, hold = {}, set(), set()
     for line in open('src/data/known_objects.txt', encoding='utf-8'):
         t = line.split('#')[0].split()
         if len(t) == 3 and t[0] == 'SIZE':
             sizes[t[1]] = int(t[2])
         elif len(t) >= 2 and t[0] == 'ALIAS':
             alias.add(t[1])
-    return sizes, alias
+        elif len(t) == 2 and t[0] == 'HOLD':
+            hold.add(t[1])
+    return sizes, alias, hold
 
 
-KNOWN_SIZES, KNOWN_ALIASES = known_objects()
+KNOWN_SIZES, KNOWN_ALIASES, KNOWN_HOLD = known_objects()
+
+
+STATE_LIMIT = next((int(a.split('=')[1]) for a in sys.argv if a.startswith('--limit=')), 10 ** 9)   # debugging: only the first N state candidates (bisecting a difference)
+STATE_COUNT = [0]
+GUARD = '--guard' in sys.argv   # debug flavour: every state object gets its own page-aligned memory ending at an unreadable guard page (see docs/native_plan.md)
 
 
 def main():
     rows = list(csv.DictReader(open('build/data_inventory.tsv'), delimiter='\t'))
-    mods = sys.argv[1:] or [n for n in NAMES if any(r['module'] == n for r in rows)]
+    mods = [a for a in sys.argv[1:] if not a.startswith('--')] or [n for n in NAMES if any(r['module'] == n for r in rows)]
     report = []
     for mod in mods:
         vs = [r for r in rows if r['module'] == mod]
@@ -118,7 +125,8 @@ def main():
             r['typed'] = (not symdim) and (r['hdr'] in safe) or (not symdim and b0.replace('const', '').split()[-1] in BASIC)
         probe(mod, vs, heads)
         imgdata = open(mo.orig, 'rb').read() if os.path.exists(mo.orig) else b''
-        statedefs, stateobjs = [], []
+        statedefs, stateobjs, guards, guard_ld = [], [], [], []
+        hold_chain = False
         chain = False                                 # the previous variable (or a run of adjacent ones) starts at an array of unknown length
         held_back = []
         fields, asserts = [], []
@@ -172,14 +180,30 @@ def main():
                 child = nxt is not None and r['a'] + size > nxt          # another variable lies inside: not independent
                 est_arr = bool(counts) and not all(c.strip().isdigit() for c in counts)     # length from the next symbol: the code may index past it
                 claimed = chain
+                held = hold_chain or r['name'] in KNOWN_HOLD
+                hold_chain = held and nxt is not None and r['a'] + size >= nxt
                 chain = est_arr or (claimed and nxt is not None and r['a'] + size >= nxt - 0 and not (counts and all(c.strip().isdigit() for c in counts)))
                 if zero and claimed:
                     held_back.append(r['name'])
-                if zero and not child and not est_arr and not claimed and r['name'] not in KNOWN_ALIASES and r['name'] not in KNOWN_SIZES and 'const' not in base_t and mod in STATE_MODULES:
+                eligible = (zero and not child and r['name'] not in KNOWN_ALIASES and 'const' not in base_t and mod in STATE_MODULES and
+                            not held)   # arrays of unknown length: validated by the guard pages (tools/guard_check.ps1), not assumed
+                if eligible:
+                    STATE_COUNT[0] += 1
+                    eligible = STATE_COUNT[0] <= STATE_LIMIT
+                if eligible:
                     if padded:
                         fields.pop()                                     # no field: the next variable pads over it
-                    statedefs.append('%s;' % expr)                       # state: an ordinary C global, not a field of the image
-                    stateobjs.append((r['name'], r['a']))
+                    n_ = r['name']
+                    if GUARD:
+                        pre = (4096 - size % 4096) % 4096
+                        member = expr.replace(' ' + n_, ' ' + n_ + '_v', 1)
+                        statedefs.append('struct { char pre[%d]; %s; char post[4096]; } __attribute__((aligned(4096))) %s_G;' % (pre, member, n_))
+                        statedefs.append('_Static_assert(sizeof(%s_G.%s_v) == %d, "%s");' % (n_, n_, size, n_))
+                        guard_ld.append('_%s = _%s_G + %d;' % (n_, n_, pre))
+                        guards.append((n_, '&%s_G.post' % n_))
+                    else:
+                        statedefs.append('%s;' % expr)                   # state: an ordinary C global, not a field of the image
+                    stateobjs.append((r['name'], r['a'], '%s_G.%s_v' % (n_, n_) if GUARD else n_, size))
                     objrows.append((r['name'], r['a'], size, r['type']))
                     continue
                 fields.append('    %s;' % expr)
@@ -213,14 +237,22 @@ def main():
               '#include "game.h"'] + ['#include "%s"' % h.replace('include/', '') for h in heads if h != 'include/game.h'] + [''] + statedefs + [
               '', '/* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */',
               'typedef struct { unsigned addr, size; void *host; } StateObj_;',
-              'const StateObj_ StateObjs_%s[] = {' % mod] + ['    { 0x%08X, sizeof(%s), (void *)&%s },' % (a_, n_, n_) for n_, a_ in sorted(stateobjs, key=lambda x: x[1])] + [
-              '    { 0, 0, 0 }', '};', 'const int StateObjCount_%s = %d;' % (mod, len(stateobjs)), '']
+              'const StateObj_ StateObjs_%s[] = {' % mod] + ['    { 0x%08X, %d, (void *)&%s },' % (a_, sz_, ref_) for n_, a_, ref_, sz_ in sorted(stateobjs, key=lambda x: x[1])] + [
+              '    { 0, 0, 0 }', '};', 'const int StateObjCount_%s = %d;' % (mod, len(stateobjs)), '',
+              '/* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */',
+              'typedef struct { void *page; const char *name; } StateGuard_;',
+              'const StateGuard_ StateGuards_%s[] = {' % mod] + ['    { (void *)%s, "%s" },' % (g_, n_) for n_, g_ in guards] + ['    { 0, 0 }', '};', 'const int StateGuardCount_%s = %d;' % (mod, len(guards)), '']
         open('src/state/state_%s.c' % mod, 'w', encoding='utf-8', newline=NL).write(NL.join(st))
+        gp = 'src/state/state_guard_%s.ld' % mod
+        if guard_ld:
+            open(gp, 'w', encoding='utf-8', newline=NL).write(NL.join(['/* GENERATED by tools/gen_layout.py --guard %s. Do not edit. */' % mod] + guard_ld) + NL)
+        elif os.path.exists(gp):
+            os.remove(gp)
         os.makedirs('build/reloc', exist_ok=True)
         with open('build/reloc/objects_%s.tsv' % mod, 'w', encoding='utf-8', newline=NL) as f:   # for tools/gen_reloc.py
             for n_, a_, sz_, t_ in objrows:
                 f.write(TAB.join([n_, '0x%08X' % a_, str(sz_), t_]) + NL)
-        print('%s: %d variables, %d bytes, %d blobs, base 0x%08X, %d state globals (%d zero variables kept in the image behind arrays of unknown length)' % (mod, len(vs), total, len(blobs), lo, len(stateobjs), len(held_back)))
+        print('%s: %d variables, %d bytes, %d blobs, base 0x%08X, %d state globals (%d zero variables kept in the image (held together with a block, const or typeless))' % (mod, len(vs), total, len(blobs), lo, len(stateobjs), len(held_back)))
     for l in report:
         print(l)
 

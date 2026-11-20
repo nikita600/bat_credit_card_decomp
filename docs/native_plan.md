@@ -34,13 +34,16 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
 ## Steps (each ends with the replay comparison identical)
 
 - [x] N0 Reference + replay harness (HEAD of 2026-11-20, `build/ref/batman_ref.exe` = the last build with the PS1 memory image, copied before N1) (this file, `tools/replay_compare.py`, `BATMAN_VIRTUALTIME` / `BATMAN_FRAMEHASH`).
-- [~] N1 **State as plain C globals** (started 2026-11-20: 219 of 585 state variables, replay identical for 3000 frames). `tools/gen_layout.py` defines every state variable
-      (zero in the game file, typed, scalar or fixed-length array, no other variable inside, not behind an array of unknown length) as an ordinary C global in
-      `src/state/state_<module>.c`; it is no longer a field of the image (the field becomes padding), `StateObjs_<module>` maps PS1 addresses of address words to the globals,
-      loading an overlay zeroes its state globals (`Data_ResetState`, as overwriting its data area did). Facts the symbol files hide (true lengths of arrays declared without
-      a length, names that are only views into another object) live in `src/data/known_objects.txt`; it already exposed a latent overflow (`SlotLabels` was 1 byte, written 96).
-      Open: the 366 state variables behind arrays of unknown length (tables the symbol files split into several names: each such table needs its real extent and the
-      views merged into it, listed by `gen_layout.py`'s count), variables whose type is only visible in one .c file (26 blobs), const / estimated-length arrays.
+- [~] N1 **State as plain C globals** (2026-11-20: 452 of 585 state variables, replay identical for 3000 frames). `tools/gen_layout.py` defines every state variable
+      (zero in the game file, typed, no other variable inside, not const, not an alias) as an ordinary C global in `src/state/state_<module>.c`; it is no longer a field
+      of the image (the field becomes padding), `StateObjs_<module>` maps PS1 addresses of address words to the globals, loading an overlay zeroes its state globals
+      (`Data_ResetState`, as overwriting its data area did). Facts the symbol files hide live in `src/data/known_objects.txt`: `SIZE` (true length of an array declared
+      without one), `ALIAS` (a name that is only a view into another object), `HOLD` (a block of several names that the code treats as one memory: it and the variables adjacent
+      behind it stay together in the image). They were found with two tools: `powershell -File tools\guard_check.ps1` (guard flavour: every state object ends at an unreadable
+      page, a touched page is logged with the source line; found 10 blocks and a latent overflow, `SlotLabels` was 1 byte and written 96) and a bisect of the replay
+      (`gen_layout.py --limit=N`; found `BackdropPrimA`, reached as `BackdropPrimPair - 8`, an underrun the guard pages do not see).
+      Open: 133 state variables stay in the image (HOLD blocks and what follows them, const, types visible only in one .c file: 26 blobs). Coverage of the guard / replay
+      runs is the first 3000 frames (front end, start of level 1): overruns on other paths are not found yet, run `guard_check.ps1` with longer scripted play.
 - [ ] N2 **Typed import of the 601 data variables** (one table per module generated from the symbol files and types, filled from the user's files at start-up
       per variable, address words resolved by name, not by image offset). Then the image copy (`Data_LoadImage`, `Data_TranslateWords`, `DataLayout_*`) goes away.
 - [ ] N3 **Real pointers**: replace `P32` / `uptr` / `(u32)` pointer casts by real pointers (structs get native layout; padding fields and raw offsets become named fields

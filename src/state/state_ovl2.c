@@ -2,15 +2,28 @@
 #include "game.h"
 #include "ovl2.h"
 
+s16 PushActorLocalInit[4];
+char CamUnknownText[4];
 P32(void) CurrentMoveOwner;
 u16 PlayerFlagWord;
+u16 CameraPanOffsets[2];
 u8 ComboHistoryPosition;
 u16 ComboStepCounter;
 u16 ComboRepeatCounter;
 u16 CameraModeTimer;
+u8 LastTickPhase;
+u16 DeathSequenceStarted;
+u16 DeathSequenceFlag;
 s16 SecondListCount;
 s16 FirstListCount;
+s16 PanelSlideRange;
 s16 SoundMenuCursor;
+s16 SoundMenuMode;
+P32(u8) HudMessageColours;
+s16 HudBlendValue;
+u16 HudGaugeValue;
+u8 HudMessageTimer;
+u8 HudMessageId;
 s32 HudLeftPicture;
 s32 HudRightPicture;
 P32(struct_HudMenu) PreviousMenu;
@@ -18,6 +31,12 @@ u16 SpinningModelId;
 s16 SpinningModelTimer;
 P32F(MapScrollCb) MinimapScrollCallback;
 s32 NearClipDistance;
+u8 ProgressQuadColoursC[2];
+s16 WipeBarPosition;
+u8 ProfileFrameIndex;
+s16 DebugMenuCounter;
+s16 DebugMenuCursor;
+u32 DebugEffectModeCurrent;
 P32(char) NumberReaderCursor;
 P32(void) CurrentCameraBlock;
 u16 ObjectFlickerRow;
@@ -25,6 +44,9 @@ u32 CurrentVehicleMode;
 u32 SavedStartPositionX;
 u32 SavedStartPositionY;
 u32 SavedStartPositionZ;
+u32 HelperObject;
+u32 LightFlashCursor;
+u8 LightSlotAEnabled;
 u8 LightSlotBEnabled;
 u8 LightSlotAAlt;
 u8 LightSlotBAlt;
@@ -36,8 +58,20 @@ s16 GuidedHeading;
 u8 EventOrderCursor;
 u8 EventKind2Index;
 u8 EventKind3Index;
+u8 EventShuffleFlags[4];
+u32 SavedOrderingTable;
+u32 NostalgiaHighScore;
+SmokeDesc SmokeEmitterDescriptors[7];
+P32(struct_FileSlot) EncounterSlot;
+P32(void) EncounterPointer;
+u8 EnemyHitPending;
 P32(u8) EnemyRecordTable;
+u8 EncounterCount;
 P32(struct_PathGraph) LastNumberedGraph;
+u16 VisitedEntryCount;
+P32(void) TrailBuffer;
+s16 TrailStart;
+s16 TrailTail;
 u32 SavedFrameState;
 s32 CachedBlockX;
 s32 CachedBlockZ;
@@ -52,7 +86,15 @@ u8 PlayerHurtTimer;
 u16 DeathSequenceState;
 P32(void) PlayerFilesBuffer;
 P32(struct_FileSlot) PlayerSlots[8];
+u16 ComboInput[10];
+u16 PickupDelay;
 u16 PlayerActionDelay;
+u16 ComboHistory[8];
+AnimStep ComboStepList[14];
+u8 HudLastValueB;
+u8 HudBlinkTimerB;
+u8 HudLastValueA;
+u8 HudBlinkTimerA;
 u16 PaneScrollStepY;
 s16 PaneScrollStep;
 s16 MinimapCenterX;
@@ -63,17 +105,58 @@ s32 PauseSavedState;
 P32(u8) CurrentLevelRecord;
 u32 RandomTimeStampPrev;
 u16 ClockTicks;
+u16 LevelStateBits[40];
+u8 LevelProgressBytes[176];
 u8 ClockHours;
 u8 ClockMinutes;
 u8 ClockSeconds;
+u8 CurrentLevelProgress[30];
+u8 MissionsDone;
 u32 RandomTimeStamp;
+u32 MarkedBitSet[8];
+char DebugTextBuffer[200];
+u32 LevelState;
+u32 GameStateFlags[1];
+u16 GameMessageGeneration;
+u16 ActiveObjectCount;
+P32(void) GameSlotList;
+P32(void) ScriptSlotList;
+P32(void) PickupSlotList;
+u32 GameSlotQueue[1];
+P32(void) ObjectQueue;
+P32(void) MapUpdateQueue;
+P32(void) ActorSlotList;
+P32(void) HitTimerSlotList;
+P32(void) VisibleObjectList;
+P32(void) StateSlotList;
+P32(void) EffectSlotList[1];
+u16 DebugEffectModeSaved;
+u16 DebugMenuFlag;
+u16 DebugMenuValue;
 u32 SecondCameraObject;
+P32(u8) CameraObjects[1];
+s32 PlayerDistance;
+s16 PlayerAngle;
+s16 PlayerAngleDifference;
+u8 PlayerAngleDirection;
+u8 ObjectYawDirection;
+u8 ActorYawDirection;
+u8 CornerPoints[64];
+s16 CrashSceneTimer;
 u32 SteeringInputMask;
 s16 VehicleContactSide;
 u16 WindPhase;
-s16 SpinAngle0;
-s16 SpinAngle1;
-s16 SpinAngle2;
+u8 BlendedLightColours[96];
+u8 LightColourTable[96];
+u8 LightFlashSaved[64];
+u8 LightFlashTable[256];
+u16 ParticleAngleCounter;
+u16 LastHeldButtons;
+u16 EffectCounter;
+EventRecord EventRecords[200];
+EventGroup EventGroups[50];
+EvPos EventPositions[32];
+u8 FiredEventCount;
 P32(struct_Ovl5Vtbl) Overlay5FunctionTable;
 u32 Ovl5HookSlot2;
 u32 Ovl5HookSlot3;
@@ -85,95 +168,197 @@ u16 BossCounter;
 P32(u8) BossObject;
 u8 EnemyAlertMode;
 u8 GraphMarkByte;
+P32(void) GraphList[7];
+u8 GraphCount;
+u32 EncounterTable[10];
+s16 SharedBossHitPoints;
 P32(struct_Particle) ParticleFreeList;
+u8 ParticlePool[5624];
+u32 ParticleActiveCount;
 
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
 typedef struct { unsigned addr, size; void *host; } StateObj_;
 const StateObj_ StateObjs_ovl2[] = {
-    { 0x800CF09C, sizeof(CurrentMoveOwner), (void *)&CurrentMoveOwner },
-    { 0x800CF0A2, sizeof(PlayerFlagWord), (void *)&PlayerFlagWord },
-    { 0x800CF2E8, sizeof(ComboHistoryPosition), (void *)&ComboHistoryPosition },
-    { 0x800CF2EA, sizeof(ComboStepCounter), (void *)&ComboStepCounter },
-    { 0x800CF2EC, sizeof(ComboRepeatCounter), (void *)&ComboRepeatCounter },
-    { 0x800CFF40, sizeof(CameraModeTimer), (void *)&CameraModeTimer },
-    { 0x800D0258, sizeof(SecondListCount), (void *)&SecondListCount },
-    { 0x800D043C, sizeof(FirstListCount), (void *)&FirstListCount },
-    { 0x800D06C0, sizeof(SoundMenuCursor), (void *)&SoundMenuCursor },
-    { 0x800D0720, sizeof(HudLeftPicture), (void *)&HudLeftPicture },
-    { 0x800D0724, sizeof(HudRightPicture), (void *)&HudRightPicture },
-    { 0x800D0728, sizeof(PreviousMenu), (void *)&PreviousMenu },
-    { 0x800D072C, sizeof(SpinningModelId), (void *)&SpinningModelId },
-    { 0x800D072E, sizeof(SpinningModelTimer), (void *)&SpinningModelTimer },
-    { 0x800D0730, sizeof(MinimapScrollCallback), (void *)&MinimapScrollCallback },
-    { 0x800D08E8, sizeof(NearClipDistance), (void *)&NearClipDistance },
-    { 0x800D12DC, sizeof(NumberReaderCursor), (void *)&NumberReaderCursor },
-    { 0x800D12E4, sizeof(CurrentCameraBlock), (void *)&CurrentCameraBlock },
-    { 0x800D12E8, sizeof(ObjectFlickerRow), (void *)&ObjectFlickerRow },
-    { 0x800D12EC, sizeof(CurrentVehicleMode), (void *)&CurrentVehicleMode },
-    { 0x800D12F0, sizeof(SavedStartPositionX), (void *)&SavedStartPositionX },
-    { 0x800D12F4, sizeof(SavedStartPositionY), (void *)&SavedStartPositionY },
-    { 0x800D12F8, sizeof(SavedStartPositionZ), (void *)&SavedStartPositionZ },
-    { 0x800D149D, sizeof(LightSlotBEnabled), (void *)&LightSlotBEnabled },
-    { 0x800D14D9, sizeof(LightSlotAAlt), (void *)&LightSlotAAlt },
-    { 0x800D14ED, sizeof(LightSlotBAlt), (void *)&LightSlotBAlt },
-    { 0x800D15B8, sizeof(FocusActor), (void *)&FocusActor },
-    { 0x800D1B8C, sizeof(ThrowSoundTick), (void *)&ThrowSoundTick },
-    { 0x800D1B90, sizeof(BeamStepCounter), (void *)&BeamStepCounter },
-    { 0x800D1B91, sizeof(BeamTickCounter), (void *)&BeamTickCounter },
-    { 0x800D1B92, sizeof(GuidedHeading), (void *)&GuidedHeading },
-    { 0x800D1B97, sizeof(EventOrderCursor), (void *)&EventOrderCursor },
-    { 0x800D1B98, sizeof(EventKind2Index), (void *)&EventKind2Index },
-    { 0x800D1B99, sizeof(EventKind3Index), (void *)&EventKind3Index },
-    { 0x800D2114, sizeof(EnemyRecordTable), (void *)&EnemyRecordTable },
-    { 0x800D2124, sizeof(LastNumberedGraph), (void *)&LastNumberedGraph },
-    { 0x800D2688, sizeof(SavedFrameState), (void *)&SavedFrameState },
-    { 0x800D2690, sizeof(CachedBlockX), (void *)&CachedBlockX },
-    { 0x800D2694, sizeof(CachedBlockZ), (void *)&CachedBlockZ },
-    { 0x800D2698, sizeof(CachedObjectRecord), (void *)&CachedObjectRecord },
-    { 0x800D26A0, sizeof(MoveStepX), (void *)&MoveStepX },
-    { 0x800D26A4, sizeof(MoveStepY), (void *)&MoveStepY },
-    { 0x800D26A8, sizeof(MoveStepZ), (void *)&MoveStepZ },
-    { 0x800D26B0, sizeof(LevelTickCounter), (void *)&LevelTickCounter },
-    { 0x800D26B1, sizeof(LevelTickPhase), (void *)&LevelTickPhase },
-    { 0x800D26B2, sizeof(EnergyTickCounter), (void *)&EnergyTickCounter },
-    { 0x800D26B3, sizeof(PlayerHurtTimer), (void *)&PlayerHurtTimer },
-    { 0x800D26B4, sizeof(DeathSequenceState), (void *)&DeathSequenceState },
-    { 0x800D26B8, sizeof(PlayerFilesBuffer), (void *)&PlayerFilesBuffer },
-    { 0x800D26C0, sizeof(PlayerSlots), (void *)&PlayerSlots },
-    { 0x800D26FC, sizeof(PlayerActionDelay), (void *)&PlayerActionDelay },
-    { 0x800D2750, sizeof(PaneScrollStepY), (void *)&PaneScrollStepY },
-    { 0x800D2752, sizeof(PaneScrollStep), (void *)&PaneScrollStep },
-    { 0x800D2758, sizeof(MinimapCenterX), (void *)&MinimapCenterX },
-    { 0x800D275A, sizeof(MinimapCenterZ), (void *)&MinimapCenterZ },
-    { 0x800D275C, sizeof(PanelSlideStep), (void *)&PanelSlideStep },
-    { 0x800D275E, sizeof(PanelSlidePhase), (void *)&PanelSlidePhase },
-    { 0x800D2760, sizeof(PauseSavedState), (void *)&PauseSavedState },
-    { 0x800D2768, sizeof(CurrentLevelRecord), (void *)&CurrentLevelRecord },
-    { 0x800D276C, sizeof(RandomTimeStampPrev), (void *)&RandomTimeStampPrev },
-    { 0x800D2770, sizeof(ClockTicks), (void *)&ClockTicks },
-    { 0x800D28C4, sizeof(ClockHours), (void *)&ClockHours },
-    { 0x800D28C5, sizeof(ClockMinutes), (void *)&ClockMinutes },
-    { 0x800D28C6, sizeof(ClockSeconds), (void *)&ClockSeconds },
-    { 0x800D29A0, sizeof(RandomTimeStamp), (void *)&RandomTimeStamp },
-    { 0x800D2AD0, sizeof(SecondCameraObject), (void *)&SecondCameraObject },
-    { 0x800D2DB0, sizeof(SteeringInputMask), (void *)&SteeringInputMask },
-    { 0x800D2DCC, sizeof(VehicleContactSide), (void *)&VehicleContactSide },
-    { 0x800D2DD0, sizeof(WindPhase), (void *)&WindPhase },
-    { 0x800D3DB8, sizeof(SpinAngle0), (void *)&SpinAngle0 },
-    { 0x800D3DBA, sizeof(SpinAngle1), (void *)&SpinAngle1 },
-    { 0x800D3DBC, sizeof(SpinAngle2), (void *)&SpinAngle2 },
-    { 0x800D3DC0, sizeof(Overlay5FunctionTable), (void *)&Overlay5FunctionTable },
-    { 0x800D3DC8, sizeof(Ovl5HookSlot2), (void *)&Ovl5HookSlot2 },
-    { 0x800D3DCC, sizeof(Ovl5HookSlot3), (void *)&Ovl5HookSlot3 },
-    { 0x800D3DD0, sizeof(Ovl5HookSlot4), (void *)&Ovl5HookSlot4 },
-    { 0x800D3DD8, sizeof(EnemyRandomPart), (void *)&EnemyRandomPart },
-    { 0x800D3DDA, sizeof(EnemyCounter), (void *)&EnemyCounter },
-    { 0x800D3DDC, sizeof(BossValue), (void *)&BossValue },
-    { 0x800D3DDE, sizeof(BossCounter), (void *)&BossCounter },
-    { 0x800D3DE0, sizeof(BossObject), (void *)&BossObject },
-    { 0x800D3DE4, sizeof(EnemyAlertMode), (void *)&EnemyAlertMode },
-    { 0x800D3DE5, sizeof(GraphMarkByte), (void *)&GraphMarkByte },
-    { 0x800D3E38, sizeof(ParticleFreeList), (void *)&ParticleFreeList },
+    { 0x8008D088, 8, (void *)&PushActorLocalInit },
+    { 0x8008E4D4, 4, (void *)&CamUnknownText },
+    { 0x800CF09C, 4, (void *)&CurrentMoveOwner },
+    { 0x800CF0A2, 2, (void *)&PlayerFlagWord },
+    { 0x800CF0A4, 4, (void *)&CameraPanOffsets },
+    { 0x800CF2E8, 1, (void *)&ComboHistoryPosition },
+    { 0x800CF2EA, 2, (void *)&ComboStepCounter },
+    { 0x800CF2EC, 2, (void *)&ComboRepeatCounter },
+    { 0x800CFF40, 2, (void *)&CameraModeTimer },
+    { 0x800CFF74, 1, (void *)&LastTickPhase },
+    { 0x800CFFE4, 2, (void *)&DeathSequenceStarted },
+    { 0x800CFFE6, 2, (void *)&DeathSequenceFlag },
+    { 0x800D0258, 2, (void *)&SecondListCount },
+    { 0x800D043C, 2, (void *)&FirstListCount },
+    { 0x800D0662, 2, (void *)&PanelSlideRange },
+    { 0x800D06C0, 2, (void *)&SoundMenuCursor },
+    { 0x800D06E8, 2, (void *)&SoundMenuMode },
+    { 0x800D0714, 4, (void *)&HudMessageColours },
+    { 0x800D0718, 2, (void *)&HudBlendValue },
+    { 0x800D071A, 2, (void *)&HudGaugeValue },
+    { 0x800D071C, 1, (void *)&HudMessageTimer },
+    { 0x800D071D, 1, (void *)&HudMessageId },
+    { 0x800D0720, 4, (void *)&HudLeftPicture },
+    { 0x800D0724, 4, (void *)&HudRightPicture },
+    { 0x800D0728, 4, (void *)&PreviousMenu },
+    { 0x800D072C, 2, (void *)&SpinningModelId },
+    { 0x800D072E, 2, (void *)&SpinningModelTimer },
+    { 0x800D0730, 4, (void *)&MinimapScrollCallback },
+    { 0x800D08E8, 4, (void *)&NearClipDistance },
+    { 0x800D10A0, 2, (void *)&ProgressQuadColoursC },
+    { 0x800D10A2, 2, (void *)&WipeBarPosition },
+    { 0x800D1108, 1, (void *)&ProfileFrameIndex },
+    { 0x800D1290, 2, (void *)&DebugMenuCounter },
+    { 0x800D1292, 2, (void *)&DebugMenuCursor },
+    { 0x800D12D4, 4, (void *)&DebugEffectModeCurrent },
+    { 0x800D12DC, 4, (void *)&NumberReaderCursor },
+    { 0x800D12E4, 4, (void *)&CurrentCameraBlock },
+    { 0x800D12E8, 2, (void *)&ObjectFlickerRow },
+    { 0x800D12EC, 4, (void *)&CurrentVehicleMode },
+    { 0x800D12F0, 4, (void *)&SavedStartPositionX },
+    { 0x800D12F4, 4, (void *)&SavedStartPositionY },
+    { 0x800D12F8, 4, (void *)&SavedStartPositionZ },
+    { 0x800D138C, 4, (void *)&HelperObject },
+    { 0x800D1398, 4, (void *)&LightFlashCursor },
+    { 0x800D1489, 1, (void *)&LightSlotAEnabled },
+    { 0x800D149D, 1, (void *)&LightSlotBEnabled },
+    { 0x800D14D9, 1, (void *)&LightSlotAAlt },
+    { 0x800D14ED, 1, (void *)&LightSlotBAlt },
+    { 0x800D15B8, 4, (void *)&FocusActor },
+    { 0x800D1B8C, 4, (void *)&ThrowSoundTick },
+    { 0x800D1B90, 1, (void *)&BeamStepCounter },
+    { 0x800D1B91, 1, (void *)&BeamTickCounter },
+    { 0x800D1B92, 2, (void *)&GuidedHeading },
+    { 0x800D1B97, 1, (void *)&EventOrderCursor },
+    { 0x800D1B98, 1, (void *)&EventKind2Index },
+    { 0x800D1B99, 1, (void *)&EventKind3Index },
+    { 0x800D1BA0, 4, (void *)&EventShuffleFlags },
+    { 0x800D1BA4, 4, (void *)&SavedOrderingTable },
+    { 0x800D1D5C, 4, (void *)&NostalgiaHighScore },
+    { 0x800D1F38, 56, (void *)&SmokeEmitterDescriptors },
+    { 0x800D2108, 4, (void *)&EncounterSlot },
+    { 0x800D210C, 4, (void *)&EncounterPointer },
+    { 0x800D2110, 1, (void *)&EnemyHitPending },
+    { 0x800D2114, 4, (void *)&EnemyRecordTable },
+    { 0x800D2122, 1, (void *)&EncounterCount },
+    { 0x800D2124, 4, (void *)&LastNumberedGraph },
+    { 0x800D2136, 2, (void *)&VisitedEntryCount },
+    { 0x800D2678, 4, (void *)&TrailBuffer },
+    { 0x800D267C, 2, (void *)&TrailStart },
+    { 0x800D267E, 2, (void *)&TrailTail },
+    { 0x800D2688, 4, (void *)&SavedFrameState },
+    { 0x800D2690, 4, (void *)&CachedBlockX },
+    { 0x800D2694, 4, (void *)&CachedBlockZ },
+    { 0x800D2698, 4, (void *)&CachedObjectRecord },
+    { 0x800D26A0, 4, (void *)&MoveStepX },
+    { 0x800D26A4, 4, (void *)&MoveStepY },
+    { 0x800D26A8, 4, (void *)&MoveStepZ },
+    { 0x800D26B0, 1, (void *)&LevelTickCounter },
+    { 0x800D26B1, 1, (void *)&LevelTickPhase },
+    { 0x800D26B2, 1, (void *)&EnergyTickCounter },
+    { 0x800D26B3, 1, (void *)&PlayerHurtTimer },
+    { 0x800D26B4, 2, (void *)&DeathSequenceState },
+    { 0x800D26B8, 4, (void *)&PlayerFilesBuffer },
+    { 0x800D26C0, 32, (void *)&PlayerSlots },
+    { 0x800D26E0, 20, (void *)&ComboInput },
+    { 0x800D26F4, 2, (void *)&PickupDelay },
+    { 0x800D26FC, 2, (void *)&PlayerActionDelay },
+    { 0x800D2700, 16, (void *)&ComboHistory },
+    { 0x800D2710, 56, (void *)&ComboStepList },
+    { 0x800D2748, 1, (void *)&HudLastValueB },
+    { 0x800D2749, 1, (void *)&HudBlinkTimerB },
+    { 0x800D274A, 1, (void *)&HudLastValueA },
+    { 0x800D274B, 1, (void *)&HudBlinkTimerA },
+    { 0x800D2750, 2, (void *)&PaneScrollStepY },
+    { 0x800D2752, 2, (void *)&PaneScrollStep },
+    { 0x800D2758, 2, (void *)&MinimapCenterX },
+    { 0x800D275A, 2, (void *)&MinimapCenterZ },
+    { 0x800D275C, 2, (void *)&PanelSlideStep },
+    { 0x800D275E, 2, (void *)&PanelSlidePhase },
+    { 0x800D2760, 4, (void *)&PauseSavedState },
+    { 0x800D2768, 4, (void *)&CurrentLevelRecord },
+    { 0x800D276C, 4, (void *)&RandomTimeStampPrev },
+    { 0x800D2770, 2, (void *)&ClockTicks },
+    { 0x800D2778, 80, (void *)&LevelStateBits },
+    { 0x800D27C8, 176, (void *)&LevelProgressBytes },
+    { 0x800D28C4, 1, (void *)&ClockHours },
+    { 0x800D28C5, 1, (void *)&ClockMinutes },
+    { 0x800D28C6, 1, (void *)&ClockSeconds },
+    { 0x800D28F0, 30, (void *)&CurrentLevelProgress },
+    { 0x800D290E, 1, (void *)&MissionsDone },
+    { 0x800D29A0, 4, (void *)&RandomTimeStamp },
+    { 0x800D29A8, 32, (void *)&MarkedBitSet },
+    { 0x800D29C8, 200, (void *)&DebugTextBuffer },
+    { 0x800D2A90, 4, (void *)&LevelState },
+    { 0x800D2A94, 4, (void *)&GameStateFlags },
+    { 0x800D2A98, 2, (void *)&GameMessageGeneration },
+    { 0x800D2A9A, 2, (void *)&ActiveObjectCount },
+    { 0x800D2A9C, 4, (void *)&GameSlotList },
+    { 0x800D2AA0, 4, (void *)&ScriptSlotList },
+    { 0x800D2AA4, 4, (void *)&PickupSlotList },
+    { 0x800D2AA8, 4, (void *)&GameSlotQueue },
+    { 0x800D2AAC, 4, (void *)&ObjectQueue },
+    { 0x800D2AB0, 4, (void *)&MapUpdateQueue },
+    { 0x800D2AB4, 4, (void *)&ActorSlotList },
+    { 0x800D2AB8, 4, (void *)&HitTimerSlotList },
+    { 0x800D2ABC, 4, (void *)&VisibleObjectList },
+    { 0x800D2AC0, 4, (void *)&StateSlotList },
+    { 0x800D2AC4, 4, (void *)&EffectSlotList },
+    { 0x800D2AC8, 2, (void *)&DebugEffectModeSaved },
+    { 0x800D2ACA, 2, (void *)&DebugMenuFlag },
+    { 0x800D2ACC, 2, (void *)&DebugMenuValue },
+    { 0x800D2AD0, 4, (void *)&SecondCameraObject },
+    { 0x800D2AD4, 4, (void *)&CameraObjects },
+    { 0x800D2AD8, 4, (void *)&PlayerDistance },
+    { 0x800D2ADC, 2, (void *)&PlayerAngle },
+    { 0x800D2ADE, 2, (void *)&PlayerAngleDifference },
+    { 0x800D2AE0, 1, (void *)&PlayerAngleDirection },
+    { 0x800D2AE1, 1, (void *)&ObjectYawDirection },
+    { 0x800D2AE2, 1, (void *)&ActorYawDirection },
+    { 0x800D2AE8, 64, (void *)&CornerPoints },
+    { 0x800D2DA8, 2, (void *)&CrashSceneTimer },
+    { 0x800D2DB0, 4, (void *)&SteeringInputMask },
+    { 0x800D2DCC, 2, (void *)&VehicleContactSide },
+    { 0x800D2DD0, 2, (void *)&WindPhase },
+    { 0x800D2DD8, 96, (void *)&BlendedLightColours },
+    { 0x800D2E38, 96, (void *)&LightColourTable },
+    { 0x800D2E98, 64, (void *)&LightFlashSaved },
+    { 0x800D2ED8, 256, (void *)&LightFlashTable },
+    { 0x800D2FD8, 2, (void *)&ParticleAngleCounter },
+    { 0x800D2FDA, 2, (void *)&LastHeldButtons },
+    { 0x800D2FDC, 2, (void *)&EffectCounter },
+    { 0x800D2FE0, 2800, (void *)&EventRecords },
+    { 0x800D3AD0, 600, (void *)&EventGroups },
+    { 0x800D3D30, 128, (void *)&EventPositions },
+    { 0x800D3DB0, 1, (void *)&FiredEventCount },
+    { 0x800D3DC0, 4, (void *)&Overlay5FunctionTable },
+    { 0x800D3DC8, 4, (void *)&Ovl5HookSlot2 },
+    { 0x800D3DCC, 4, (void *)&Ovl5HookSlot3 },
+    { 0x800D3DD0, 4, (void *)&Ovl5HookSlot4 },
+    { 0x800D3DD8, 2, (void *)&EnemyRandomPart },
+    { 0x800D3DDA, 2, (void *)&EnemyCounter },
+    { 0x800D3DDC, 2, (void *)&BossValue },
+    { 0x800D3DDE, 2, (void *)&BossCounter },
+    { 0x800D3DE0, 4, (void *)&BossObject },
+    { 0x800D3DE4, 1, (void *)&EnemyAlertMode },
+    { 0x800D3DE5, 1, (void *)&GraphMarkByte },
+    { 0x800D3DE8, 28, (void *)&GraphList },
+    { 0x800D3E04, 1, (void *)&GraphCount },
+    { 0x800D3E08, 40, (void *)&EncounterTable },
+    { 0x800D3E30, 2, (void *)&SharedBossHitPoints },
+    { 0x800D3E38, 4, (void *)&ParticleFreeList },
+    { 0x800D3E40, 5624, (void *)&ParticlePool },
+    { 0x800D5438, 4, (void *)&ParticleActiveCount },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl2 = 84;
+const int StateObjCount_ovl2 = 173;
+
+/* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
+typedef struct { void *page; const char *name; } StateGuard_;
+const StateGuard_ StateGuards_ovl2[] = {
+    { 0, 0 }
+};
+const int StateGuardCount_ovl2 = 0;

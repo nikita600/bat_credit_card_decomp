@@ -8,6 +8,7 @@
  * No game.h here (windows.h). */
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "types.h"
 #include "plat_host.h"
 
@@ -85,4 +86,71 @@ u32 *Plat_ResolveTag(u32 tag)
 int Plat_InArena(const void *p)
 {
     return (const u8 *)p >= Arena && (const u8 *)p < Arena + ArenaSize;
+}
+
+/* ---- debug flavour of the state objects (tools/gen_layout.py --guard): the page behind each object is unreadable, an overrun faults at once ---- */
+typedef struct { void *page; const char *name; } StateGuard;
+#define GDECL(M) extern const StateGuard StateGuards_##M[]; extern const int StateGuardCount_##M;
+GDECL(main) GDECL(ovl1) GDECL(ovl2) GDECL(ovl4) GDECL(ovl5) GDECL(ovl6)
+static const StateGuard *const GuardTabs[] = { StateGuards_main, StateGuards_ovl1, StateGuards_ovl2, StateGuards_ovl4, StateGuards_ovl5, StateGuards_ovl6 };
+static const int *const GuardCounts[] = { &StateGuardCount_main, &StateGuardCount_ovl1, &StateGuardCount_ovl2, &StateGuardCount_ovl4, &StateGuardCount_ovl5, &StateGuardCount_ovl6 };
+
+/* A touched guard page is reported once (name, access, code address in build/guard.txt) and opened, so one run lists every overrun. */
+static LONG CALLBACK GuardHandler(EXCEPTION_POINTERS *ep)
+{
+    EXCEPTION_RECORD *er = ep->ExceptionRecord;
+    const char *name;
+
+    if (er->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || er->NumberParameters < 2) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    name = Plat_GuardName((const void *)er->ExceptionInformation[1]);
+    if (name == NULL) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    {
+        DWORD old;
+        FILE *f = fopen("build/guard.txt", "a");
+
+        if (f != NULL) {
+            fprintf(f, "%s %s 0x%lX\n", name, er->ExceptionInformation[0] == 0 ? "read" : "write", (unsigned long)(size_t)er->ExceptionAddress);
+            fclose(f);
+        }
+        VirtualProtect((void *)((size_t)er->ExceptionInformation[1] & ~(size_t)0xFFF), 4096, PAGE_READWRITE, &old);
+    }
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
+void Plat_ProtectGuards(void)
+{
+    int m, i, n = 0;
+    DWORD old;
+
+    for (m = 0; m < 6; m++) {
+        for (i = 0; i < *GuardCounts[m]; i++) {
+            VirtualProtect(GuardTabs[m][i].page, 4096, PAGE_NOACCESS, &old);
+            n++;
+        }
+    }
+    if (n != 0) {
+        if (getenv("BATMAN_GUARDLOG") != NULL) {
+            AddVectoredExceptionHandler(1, GuardHandler);
+        }
+        fprintf(stderr, "[host] %d state objects have a guard page\n", n);
+    }
+}
+
+/* Name of the state object whose guard page contains `addr` (an access past its end), else NULL. */
+const char *Plat_GuardName(const void *addr)
+{
+    int m, i;
+
+    for (m = 0; m < 6; m++) {
+        for (i = 0; i < *GuardCounts[m]; i++) {
+            if ((const u8 *)addr >= (const u8 *)GuardTabs[m][i].page && (const u8 *)addr < (const u8 *)GuardTabs[m][i].page + 4096) {
+                return GuardTabs[m][i].name;
+            }
+        }
+    }
+    return NULL;
 }

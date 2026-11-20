@@ -10,7 +10,7 @@ OUT     := build/pc
 SRCS    := $(shell find src -name '*.c') $(wildcard platform/pc/*.c)
 OBJS    := $(patsubst %.c,$(OUT)/%.o,$(SRCS))
 
-LAYOUT_LD := $(wildcard src/data/layout_*.ld)
+LAYOUT_LD := $(wildcard src/data/layout_*.ld) $(wildcard src/state/*.ld)
 EXE     ?= $(OUT)/batman.exe
 $(EXE): $(OBJS) $(LAYOUT_LD)
 	$(CC) -o $@ $(OBJS) $(LAYOUT_LD) -lm $(LDFLAGS) $(shell sdl2-config --libs)

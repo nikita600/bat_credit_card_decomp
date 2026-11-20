@@ -8,8 +8,7 @@ typedef struct DataLayout_ovl4 {
     const char OneUpFormat[8];
     const char HighScoreFormat[8];
     const char NostalgiaSourceName[28];
-    u8 pad_8001E1C4[5496];
-    P32(struct_NostGame) NostalgiaGame;
+    u8 pad_8001E1C4[5500];
     u8 StatusMessages[1];   /* type not available here (src/reimpl/overlay4/nostalga.c) */
 } DataLayout_ovl4;
 
@@ -30,5 +29,3 @@ _Static_assert(offsetof(DataLayout_ovl4, HighScoreFormat) == 0x1A0, "HighScoreFo
 _Static_assert(sizeof(((DataLayout_ovl4 *)0)->HighScoreFormat) == 8, "HighScoreFormat sz");
 _Static_assert(offsetof(DataLayout_ovl4, NostalgiaSourceName) == 0x1A8, "NostalgiaSourceName");
 _Static_assert(sizeof(((DataLayout_ovl4 *)0)->NostalgiaSourceName) == 28, "NostalgiaSourceName sz");
-_Static_assert(offsetof(DataLayout_ovl4, NostalgiaGame) == 0x173C, "NostalgiaGame");
-_Static_assert(sizeof(((DataLayout_ovl4 *)0)->NostalgiaGame) == 4, "NostalgiaGame sz");

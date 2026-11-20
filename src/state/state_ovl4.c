@@ -2,10 +2,19 @@
 #include "game.h"
 #include "ovl4.h"
 
+P32(struct_NostGame) NostalgiaGame;
 
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
 typedef struct { unsigned addr, size; void *host; } StateObj_;
 const StateObj_ StateObjs_ovl4[] = {
+    { 0x8001F73C, 4, (void *)&NostalgiaGame },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl4 = 0;
+const int StateObjCount_ovl4 = 1;
+
+/* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
+typedef struct { void *page; const char *name; } StateGuard_;
+const StateGuard_ StateGuards_ovl4[] = {
+    { 0, 0 }
+};
+const int StateGuardCount_ovl4 = 0;

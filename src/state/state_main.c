@@ -5,19 +5,64 @@
 #include "reimpl_common.h"
 #include "sound_types.h"
 
+u16 FrameTimerDisableCount[1];
+u16 LoadingTarget[1];
+u16 LoadingBarCounter[2];
+s32 ZeroVector[4];
+u16 MinChannelVolume;
+u16 ReverbOption;
+u16 StickDpadBits;
+u16 StickDpadBits1;
+u16 PadPortsInitialised;
+u32 TransitionArg0;
+u32 TransitionArg1;
+s32 ScreenZoom;
+s32 ZoomDirection;
+s32 TransitionDelay;
+P32(u8) ModelIndexLists;
 s16 FollowGlobalMotion;
+u32 GameFlags;
+u16 StartScreenToggleCounter;
+u16 OptionsChangedBits;
 u16 CardStatusScreenDone;
 u16 OptionsMenuBuilt;
 u16 PadRecordActive;
 u8 SceneIndex;
+u16 MessageFramesLeft;
 u32 CurrentMessageString;
 u16 MessageSerial;
 u16 LevelLoadedFlag;
+s16 LastVerticalSpeed;
 u32 DebugObjectUnit;
+P32(struct_ModelEntry) ModelEntryPool;
+u8 DefaultTexturePageNameLast;
 s16 MenuDepth;
 u32 CurrentMenu;
 u16 CdCallbackInstalled;
 s32 CdTrackList;
+P32F(FxCallbackFn) TransitionStartCallback;
+u16 TransitionRunning;
+u16 TransitionStarted;
+u16 GradientEffectFlags;
+P32(void) MovieWorkBuffer;
+P32(struct_OverlayDesc) CurrentOverlay;
+u32 DebugConsoleFlags;
+u16 ConsoleWriteLine;
+u16 ConsoleFlushCount;
+u8 DebugNullChar;
+u16 AssetDebugFlags;
+u16 AssetTraceFlags2;
+u32 SubFileRemaining;
+u32 PrimitiveCount;
+u32 MaxPrimitiveCount;
+s32 SubFileReadTime;
+s32 SubFileReadTimeMax;
+u32 MemoryMinSize;
+u32 MemoryExcludedSize;
+u16 MemoryDebugFlags;
+u32 CdLoadSector;
+u8 CdRetryCounter;
+u32 SubdividedPrimCount;
 P32(u16) ViewAngleTable;
 u16 RayLengthScale;
 u16 MapBaseIndex;
@@ -57,6 +102,9 @@ u32 OtBufferSlot;
 u32 PrimitiveBufferCursor;
 u32 PrimitiveBufferEnd;
 P32(struct_DrawBuf) DrawingBuffer;
+s16 CameraPosition[4];
+s16 CameraRotation2[4];
+u16 CurrentLevelId;
 u16 ModelGeneration;
 u16 RunningEffectCount;
 u32 GlyphDrawCallback;
@@ -88,111 +136,262 @@ u32 VramBlockCounter;
 u16 TextureSlotCursor;
 u16 TextureSlotRows;
 u16 MemorySerial;
+u8 CdSyncResult[8];
+u32 CdLoadState;
+u32 CdLoadDest;
+u32 CdLoadSectors;
+u8 CdLoadPos[4];
 s32 SlotHeaderSize;
 s32 ViewBoundsX[4];
 s32 ViewBoundsZ[4];
+MocapObj ActorTable[6];
+u32 WeiTable[12];
+u32 SkeletonTable[12];
+NChunkRec NChunkTable[356];
+s16 SpriteCorners[16];
+u32 FrameTimerEventSlot[2];
+u32 MessageSlotTable[20];
+u32 MessageStringTable[64];
+MapCtx MapContexts[6];
+RayObj WorldObjects[8];
+u8 ModelListSlots[704];
+u8 ModelListIds[608];
+TexSlot TextureSets[10];
+u32 MenuStack[6];
+s32 SfxHandles[24];
+SoundChan SoundChannels[24];
+u16 SoundVolumeSetting[1];
+u16 MasterVolumeSetting[1];
+u16 MusicStopping[2];
+u32 CurrentMusicState[2];
+SoundRec SoundBankEntries[256];
+u16 SfxFlags[4];
+u32 VoiceTickCounter[1];
+u16 NextGeneration[4];
+char SpuMallocTable[136];
+CdStream CdStreams[2];
+P32(struct_PadRec) PadRecordBuffers[1];
+u32 PadRecordCapacities[1];
+u8 RawPadBuffers[72];
 Song SongSlots[1];
 NoteSlot NoteSlots[24];
 MovieState CurrentMovieState;
+s16 FontVramPosition[20];
+ProfTimer RootCounterSamples[18];
+u8 VramCellMap[64][32];
 MemBlk HeapSentinel;
+u32 HeapParams[6];
+u32 StCdIntrFlag[1];
+u8 MovieDescState7A[36];
+u8 MovieDescState7B[36];
+u8 MovieDescState8[240];
+s16 ButtonCodeLeftB;
+s16 ButtonCodeCursorB;
 s16 ButtonCodeLeftA;
 s16 ButtonCodeCursorA;
+P32(struct_MainScene) CurrentScene[114];
+u8 AreaVariant[4];
+u8 CurrentLevelNumber[1];
+u8 EffectModeBits[8];
 
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
 typedef struct { unsigned addr, size; void *host; } StateObj_;
 const StateObj_ StateObjs_main[] = {
-    { 0x80069D76, sizeof(FollowGlobalMotion), (void *)&FollowGlobalMotion },
-    { 0x80069D86, sizeof(CardStatusScreenDone), (void *)&CardStatusScreenDone },
-    { 0x80069D88, sizeof(OptionsMenuBuilt), (void *)&OptionsMenuBuilt },
-    { 0x80069D8A, sizeof(PadRecordActive), (void *)&PadRecordActive },
-    { 0x80069D8C, sizeof(SceneIndex), (void *)&SceneIndex },
-    { 0x80069DA0, sizeof(CurrentMessageString), (void *)&CurrentMessageString },
-    { 0x80069DA4, sizeof(MessageSerial), (void *)&MessageSerial },
-    { 0x80069E22, sizeof(LevelLoadedFlag), (void *)&LevelLoadedFlag },
-    { 0x80069E88, sizeof(DebugObjectUnit), (void *)&DebugObjectUnit },
-    { 0x80069F10, sizeof(MenuDepth), (void *)&MenuDepth },
-    { 0x80069F14, sizeof(CurrentMenu), (void *)&CurrentMenu },
-    { 0x80069F1C, sizeof(CdCallbackInstalled), (void *)&CdCallbackInstalled },
-    { 0x80069F20, sizeof(CdTrackList), (void *)&CdTrackList },
-    { 0x8006A018, sizeof(ViewAngleTable), (void *)&ViewAngleTable },
-    { 0x8006A01C, sizeof(RayLengthScale), (void *)&RayLengthScale },
-    { 0x8006A01E, sizeof(MapBaseIndex), (void *)&MapBaseIndex },
-    { 0x8006A020, sizeof(MiddleCellColumn), (void *)&MiddleCellColumn },
-    { 0x8006A022, sizeof(MiddleCellRow), (void *)&MiddleCellRow },
-    { 0x8006A028, sizeof(HalfViewAngle), (void *)&HalfViewAngle },
-    { 0x8006A02A, sizeof(AngleTableSize), (void *)&AngleTableSize },
-    { 0x8006A02C, sizeof(ViewDistance), (void *)&ViewDistance },
-    { 0x8006A030, sizeof(FogFarCurrent), (void *)&FogFarCurrent },
-    { 0x8006A032, sizeof(FogNearCurrent), (void *)&FogNearCurrent },
-    { 0x8006A034, sizeof(LastFramePrimCount), (void *)&LastFramePrimCount },
-    { 0x8006A038, sizeof(MocapComboState), (void *)&MocapComboState },
-    { 0x8006A03A, sizeof(TimeCounterA), (void *)&TimeCounterA },
-    { 0x8006A03C, sizeof(TimeCounterB), (void *)&TimeCounterB },
-    { 0x8006A040, sizeof(LastGlobalPosX), (void *)&LastGlobalPosX },
-    { 0x8006A044, sizeof(LastGlobalPosY), (void *)&LastGlobalPosY },
-    { 0x8006A048, sizeof(MaxTimeCounterB), (void *)&MaxTimeCounterB },
-    { 0x8006A04A, sizeof(MaxTimeCounterA), (void *)&MaxTimeCounterA },
-    { 0x8006A050, sizeof(CardHwEvent0), (void *)&CardHwEvent0 },
-    { 0x8006A054, sizeof(CardHwEvent1), (void *)&CardHwEvent1 },
-    { 0x8006A058, sizeof(CardHwEvent2), (void *)&CardHwEvent2 },
-    { 0x8006A05C, sizeof(CardHwEvent3), (void *)&CardHwEvent3 },
-    { 0x8006A060, sizeof(CardSwEvent0), (void *)&CardSwEvent0 },
-    { 0x8006A064, sizeof(CardSwEvent1), (void *)&CardSwEvent1 },
-    { 0x8006A068, sizeof(CardSwEvent2), (void *)&CardSwEvent2 },
-    { 0x8006A06C, sizeof(CardSwEvent3), (void *)&CardSwEvent3 },
-    { 0x8006A070, sizeof(GameState), (void *)&GameState },
-    { 0x8006A074, sizeof(GadgetSavedState), (void *)&GadgetSavedState },
-    { 0x8006A078, sizeof(SavedSelection), (void *)&SavedSelection },
-    { 0x8006A080, sizeof(CurrentMessageId), (void *)&CurrentMessageId },
-    { 0x8006A082, sizeof(MessageGenSerial), (void *)&MessageGenSerial },
-    { 0x8006A084, sizeof(TextStringTable), (void *)&TextStringTable },
-    { 0x8006A088, sizeof(SavedStackPointer), (void *)&SavedStackPointer },
-    { 0x8006A08C, sizeof(CurrentOrderingTable), (void *)&CurrentOrderingTable },
-    { 0x8006A090, sizeof(DisplayedBuffer), (void *)&DisplayedBuffer },
-    { 0x8006A094, sizeof(OtBufferSlot), (void *)&OtBufferSlot },
-    { 0x8006A098, sizeof(PrimitiveBufferCursor), (void *)&PrimitiveBufferCursor },
-    { 0x8006A09C, sizeof(PrimitiveBufferEnd), (void *)&PrimitiveBufferEnd },
-    { 0x8006A0A0, sizeof(DrawingBuffer), (void *)&DrawingBuffer },
-    { 0x8006A0C8, sizeof(ModelGeneration), (void *)&ModelGeneration },
-    { 0x8006A0CA, sizeof(RunningEffectCount), (void *)&RunningEffectCount },
-    { 0x8006A0D0, sizeof(GlyphDrawCallback), (void *)&GlyphDrawCallback },
-    { 0x8006A0D8, sizeof(TextAreaX), (void *)&TextAreaX },
-    { 0x8006A0DA, sizeof(TextAreaY), (void *)&TextAreaY },
-    { 0x8006A0DC, sizeof(TextAreaWidth), (void *)&TextAreaWidth },
-    { 0x8006A0DE, sizeof(TextAreaHeight), (void *)&TextAreaHeight },
-    { 0x8006A0E0, sizeof(CurrentFontWindow), (void *)&CurrentFontWindow },
-    { 0x8006A0E4, sizeof(TabStopWidth), (void *)&TabStopWidth },
-    { 0x8006A0E8, sizeof(MusicVolume), (void *)&MusicVolume },
-    { 0x8006A0EA, sizeof(XaVolumeTarget), (void *)&XaVolumeTarget },
-    { 0x8006A0EC, sizeof(XaVolumeCurrent), (void *)&XaVolumeCurrent },
-    { 0x8006A0EE, sizeof(PlayingMusicFlags), (void *)&PlayingMusicFlags },
-    { 0x8006A0F0, sizeof(CdCurrentStream), (void *)&CdCurrentStream },
-    { 0x8006A0F4, sizeof(XaSectorCurrent), (void *)&XaSectorCurrent },
-    { 0x8006A0F8, sizeof(XaSectorEnd), (void *)&XaSectorEnd },
-    { 0x8006A0FC, sizeof(XaSectorOffset), (void *)&XaSectorOffset },
-    { 0x8006A100, sizeof(SongBasePan), (void *)&SongBasePan },
-    { 0x8006A104, sizeof(ChannelConfigs), (void *)&ChannelConfigs },
-    { 0x8006A108, sizeof(SongTempo), (void *)&SongTempo },
-    { 0x8006A10C, sizeof(CurrentSongOwner), (void *)&CurrentSongOwner },
-    { 0x8006A110, sizeof(PitchBendPercent), (void *)&PitchBendPercent },
-    { 0x8006A112, sizeof(SoundNumberOffset), (void *)&SoundNumberOffset },
-    { 0x8006A114, sizeof(SongMasterVolume), (void *)&SongMasterVolume },
-    { 0x8006A118, sizeof(CurrentReverbPreset), (void *)&CurrentReverbPreset },
-    { 0x8006A124, sizeof(FontStreamId), (void *)&FontStreamId },
-    { 0x8006A128, sizeof(ConsoleLastLine), (void *)&ConsoleLastLine },
-    { 0x8006A138, sizeof(VramBlockCounter), (void *)&VramBlockCounter },
-    { 0x8006A13C, sizeof(TextureSlotCursor), (void *)&TextureSlotCursor },
-    { 0x8006A144, sizeof(TextureSlotRows), (void *)&TextureSlotRows },
-    { 0x8006A154, sizeof(MemorySerial), (void *)&MemorySerial },
-    { 0x8006A170, sizeof(SlotHeaderSize), (void *)&SlotHeaderSize },
-    { 0x8006A1D0, sizeof(ViewBoundsX), (void *)&ViewBoundsX },
-    { 0x8006A1E0, sizeof(ViewBoundsZ), (void *)&ViewBoundsZ },
-    { 0x80082C78, sizeof(SongSlots), (void *)&SongSlots },
-    { 0x80082EA8, sizeof(NoteSlots), (void *)&NoteSlots },
-    { 0x80083058, sizeof(CurrentMovieState), (void *)&CurrentMovieState },
-    { 0x80084880, sizeof(HeapSentinel), (void *)&HeapSentinel },
-    { 0x800D1C56, sizeof(ButtonCodeLeftA), (void *)&ButtonCodeLeftA },
-    { 0x800D1C58, sizeof(ButtonCodeCursorA), (void *)&ButtonCodeCursorA },
+    { 0x80061C84, 2, (void *)&FrameTimerDisableCount },
+    { 0x80061C86, 2, (void *)&LoadingTarget },
+    { 0x80061C88, 4, (void *)&LoadingBarCounter },
+    { 0x8006275C, 16, (void *)&ZeroVector },
+    { 0x800629A4, 2, (void *)&MinChannelVolume },
+    { 0x800629A6, 2, (void *)&ReverbOption },
+    { 0x800629F4, 2, (void *)&StickDpadBits },
+    { 0x800629F8, 2, (void *)&StickDpadBits1 },
+    { 0x800629FA, 2, (void *)&PadPortsInitialised },
+    { 0x80062B40, 4, (void *)&TransitionArg0 },
+    { 0x80062B44, 4, (void *)&TransitionArg1 },
+    { 0x80062B48, 4, (void *)&ScreenZoom },
+    { 0x80062B4C, 4, (void *)&ZoomDirection },
+    { 0x80062B50, 4, (void *)&TransitionDelay },
+    { 0x80069D5C, 4, (void *)&ModelIndexLists },
+    { 0x80069D76, 2, (void *)&FollowGlobalMotion },
+    { 0x80069D7C, 4, (void *)&GameFlags },
+    { 0x80069D80, 2, (void *)&StartScreenToggleCounter },
+    { 0x80069D82, 2, (void *)&OptionsChangedBits },
+    { 0x80069D86, 2, (void *)&CardStatusScreenDone },
+    { 0x80069D88, 2, (void *)&OptionsMenuBuilt },
+    { 0x80069D8A, 2, (void *)&PadRecordActive },
+    { 0x80069D8C, 1, (void *)&SceneIndex },
+    { 0x80069D9C, 2, (void *)&MessageFramesLeft },
+    { 0x80069DA0, 4, (void *)&CurrentMessageString },
+    { 0x80069DA4, 2, (void *)&MessageSerial },
+    { 0x80069E22, 2, (void *)&LevelLoadedFlag },
+    { 0x80069E82, 2, (void *)&LastVerticalSpeed },
+    { 0x80069E88, 4, (void *)&DebugObjectUnit },
+    { 0x80069E9C, 4, (void *)&ModelEntryPool },
+    { 0x80069F08, 1, (void *)&DefaultTexturePageNameLast },
+    { 0x80069F10, 2, (void *)&MenuDepth },
+    { 0x80069F14, 4, (void *)&CurrentMenu },
+    { 0x80069F1C, 2, (void *)&CdCallbackInstalled },
+    { 0x80069F20, 4, (void *)&CdTrackList },
+    { 0x80069F38, 4, (void *)&TransitionStartCallback },
+    { 0x80069F3C, 2, (void *)&TransitionRunning },
+    { 0x80069F3E, 2, (void *)&TransitionStarted },
+    { 0x80069F40, 2, (void *)&GradientEffectFlags },
+    { 0x80069F4C, 4, (void *)&MovieWorkBuffer },
+    { 0x80069F78, 4, (void *)&CurrentOverlay },
+    { 0x80069F80, 4, (void *)&DebugConsoleFlags },
+    { 0x80069F94, 2, (void *)&ConsoleWriteLine },
+    { 0x80069F96, 2, (void *)&ConsoleFlushCount },
+    { 0x80069F98, 1, (void *)&DebugNullChar },
+    { 0x80069FAA, 2, (void *)&AssetDebugFlags },
+    { 0x80069FAC, 2, (void *)&AssetTraceFlags2 },
+    { 0x80069FC0, 4, (void *)&SubFileRemaining },
+    { 0x80069FC8, 4, (void *)&PrimitiveCount },
+    { 0x80069FCC, 4, (void *)&MaxPrimitiveCount },
+    { 0x80069FD0, 4, (void *)&SubFileReadTime },
+    { 0x80069FD4, 4, (void *)&SubFileReadTimeMax },
+    { 0x80069FD8, 4, (void *)&MemoryMinSize },
+    { 0x80069FE0, 4, (void *)&MemoryExcludedSize },
+    { 0x80069FE4, 2, (void *)&MemoryDebugFlags },
+    { 0x80069FEC, 4, (void *)&CdLoadSector },
+    { 0x8006A005, 1, (void *)&CdRetryCounter },
+    { 0x8006A010, 4, (void *)&SubdividedPrimCount },
+    { 0x8006A018, 4, (void *)&ViewAngleTable },
+    { 0x8006A01C, 2, (void *)&RayLengthScale },
+    { 0x8006A01E, 2, (void *)&MapBaseIndex },
+    { 0x8006A020, 2, (void *)&MiddleCellColumn },
+    { 0x8006A022, 2, (void *)&MiddleCellRow },
+    { 0x8006A028, 2, (void *)&HalfViewAngle },
+    { 0x8006A02A, 2, (void *)&AngleTableSize },
+    { 0x8006A02C, 4, (void *)&ViewDistance },
+    { 0x8006A030, 2, (void *)&FogFarCurrent },
+    { 0x8006A032, 2, (void *)&FogNearCurrent },
+    { 0x8006A034, 2, (void *)&LastFramePrimCount },
+    { 0x8006A038, 1, (void *)&MocapComboState },
+    { 0x8006A03A, 2, (void *)&TimeCounterA },
+    { 0x8006A03C, 2, (void *)&TimeCounterB },
+    { 0x8006A040, 4, (void *)&LastGlobalPosX },
+    { 0x8006A044, 4, (void *)&LastGlobalPosY },
+    { 0x8006A048, 2, (void *)&MaxTimeCounterB },
+    { 0x8006A04A, 2, (void *)&MaxTimeCounterA },
+    { 0x8006A050, 4, (void *)&CardHwEvent0 },
+    { 0x8006A054, 4, (void *)&CardHwEvent1 },
+    { 0x8006A058, 4, (void *)&CardHwEvent2 },
+    { 0x8006A05C, 4, (void *)&CardHwEvent3 },
+    { 0x8006A060, 4, (void *)&CardSwEvent0 },
+    { 0x8006A064, 4, (void *)&CardSwEvent1 },
+    { 0x8006A068, 4, (void *)&CardSwEvent2 },
+    { 0x8006A06C, 4, (void *)&CardSwEvent3 },
+    { 0x8006A070, 4, (void *)&GameState },
+    { 0x8006A074, 4, (void *)&GadgetSavedState },
+    { 0x8006A078, 1, (void *)&SavedSelection },
+    { 0x8006A080, 2, (void *)&CurrentMessageId },
+    { 0x8006A082, 2, (void *)&MessageGenSerial },
+    { 0x8006A084, 4, (void *)&TextStringTable },
+    { 0x8006A088, 4, (void *)&SavedStackPointer },
+    { 0x8006A08C, 4, (void *)&CurrentOrderingTable },
+    { 0x8006A090, 4, (void *)&DisplayedBuffer },
+    { 0x8006A094, 4, (void *)&OtBufferSlot },
+    { 0x8006A098, 4, (void *)&PrimitiveBufferCursor },
+    { 0x8006A09C, 4, (void *)&PrimitiveBufferEnd },
+    { 0x8006A0A0, 4, (void *)&DrawingBuffer },
+    { 0x8006A0B0, 8, (void *)&CameraPosition },
+    { 0x8006A0B8, 8, (void *)&CameraRotation2 },
+    { 0x8006A0C0, 2, (void *)&CurrentLevelId },
+    { 0x8006A0C8, 2, (void *)&ModelGeneration },
+    { 0x8006A0CA, 2, (void *)&RunningEffectCount },
+    { 0x8006A0D0, 4, (void *)&GlyphDrawCallback },
+    { 0x8006A0D8, 2, (void *)&TextAreaX },
+    { 0x8006A0DA, 2, (void *)&TextAreaY },
+    { 0x8006A0DC, 2, (void *)&TextAreaWidth },
+    { 0x8006A0DE, 2, (void *)&TextAreaHeight },
+    { 0x8006A0E0, 4, (void *)&CurrentFontWindow },
+    { 0x8006A0E4, 2, (void *)&TabStopWidth },
+    { 0x8006A0E8, 2, (void *)&MusicVolume },
+    { 0x8006A0EA, 2, (void *)&XaVolumeTarget },
+    { 0x8006A0EC, 2, (void *)&XaVolumeCurrent },
+    { 0x8006A0EE, 2, (void *)&PlayingMusicFlags },
+    { 0x8006A0F0, 1, (void *)&CdCurrentStream },
+    { 0x8006A0F4, 4, (void *)&XaSectorCurrent },
+    { 0x8006A0F8, 4, (void *)&XaSectorEnd },
+    { 0x8006A0FC, 2, (void *)&XaSectorOffset },
+    { 0x8006A100, 1, (void *)&SongBasePan },
+    { 0x8006A104, 4, (void *)&ChannelConfigs },
+    { 0x8006A108, 4, (void *)&SongTempo },
+    { 0x8006A10C, 4, (void *)&CurrentSongOwner },
+    { 0x8006A110, 2, (void *)&PitchBendPercent },
+    { 0x8006A112, 2, (void *)&SoundNumberOffset },
+    { 0x8006A114, 1, (void *)&SongMasterVolume },
+    { 0x8006A118, 4, (void *)&CurrentReverbPreset },
+    { 0x8006A124, 4, (void *)&FontStreamId },
+    { 0x8006A128, 2, (void *)&ConsoleLastLine },
+    { 0x8006A138, 4, (void *)&VramBlockCounter },
+    { 0x8006A13C, 2, (void *)&TextureSlotCursor },
+    { 0x8006A144, 2, (void *)&TextureSlotRows },
+    { 0x8006A154, 2, (void *)&MemorySerial },
+    { 0x8006A158, 8, (void *)&CdSyncResult },
+    { 0x8006A160, 4, (void *)&CdLoadState },
+    { 0x8006A164, 4, (void *)&CdLoadDest },
+    { 0x8006A168, 4, (void *)&CdLoadSectors },
+    { 0x8006A16C, 4, (void *)&CdLoadPos },
+    { 0x8006A170, 4, (void *)&SlotHeaderSize },
+    { 0x8006A1D0, 16, (void *)&ViewBoundsX },
+    { 0x8006A1E0, 16, (void *)&ViewBoundsZ },
+    { 0x8006A1F0, 27336, (void *)&ActorTable },
+    { 0x80070CC0, 48, (void *)&WeiTable },
+    { 0x80070CF0, 48, (void *)&SkeletonTable },
+    { 0x80070D20, 2848, (void *)&NChunkTable },
+    { 0x80071C40, 32, (void *)&SpriteCorners },
+    { 0x80071C60, 8, (void *)&FrameTimerEventSlot },
+    { 0x80071C68, 80, (void *)&MessageSlotTable },
+    { 0x80071CB8, 256, (void *)&MessageStringTable },
+    { 0x80072428, 28080, (void *)&MapContexts },
+    { 0x800791D8, 13632, (void *)&WorldObjects },
+    { 0x8007CF68, 704, (void *)&ModelListSlots },
+    { 0x8007D228, 608, (void *)&ModelListIds },
+    { 0x8007D498, 12480, (void *)&TextureSets },
+    { 0x800805B8, 24, (void *)&MenuStack },
+    { 0x800805D0, 96, (void *)&SfxHandles },
+    { 0x80080630, 576, (void *)&SoundChannels },
+    { 0x80080870, 2, (void *)&SoundVolumeSetting },
+    { 0x80080872, 2, (void *)&MasterVolumeSetting },
+    { 0x80080874, 4, (void *)&MusicStopping },
+    { 0x80080878, 8, (void *)&CurrentMusicState },
+    { 0x80080880, 8192, (void *)&SoundBankEntries },
+    { 0x80082880, 8, (void *)&SfxFlags },
+    { 0x8008289C, 4, (void *)&VoiceTickCounter },
+    { 0x800828A0, 8, (void *)&NextGeneration },
+    { 0x800829C8, 136, (void *)&SpuMallocTable },
+    { 0x80082A50, 16, (void *)&CdStreams },
+    { 0x80082A60, 4, (void *)&PadRecordBuffers },
+    { 0x80082A64, 4, (void *)&PadRecordCapacities },
+    { 0x80082A68, 72, (void *)&RawPadBuffers },
+    { 0x80082C78, 560, (void *)&SongSlots },
+    { 0x80082EA8, 384, (void *)&NoteSlots },
+    { 0x80083058, 68, (void *)&CurrentMovieState },
+    { 0x800830A0, 40, (void *)&FontVramPosition },
+    { 0x80083FC8, 144, (void *)&RootCounterSamples },
+    { 0x80084080, 2048, (void *)&VramCellMap },
+    { 0x80084880, 16, (void *)&HeapSentinel },
+    { 0x80084890, 24, (void *)&HeapParams },
+    { 0x8008492C, 4, (void *)&StCdIntrFlag },
+    { 0x800D0FD0, 36, (void *)&MovieDescState7A },
+    { 0x800D0FF4, 36, (void *)&MovieDescState7B },
+    { 0x800D1018, 240, (void *)&MovieDescState8 },
+    { 0x800D1C20, 2, (void *)&ButtonCodeLeftB },
+    { 0x800D1C22, 2, (void *)&ButtonCodeCursorB },
+    { 0x800D1C56, 2, (void *)&ButtonCodeLeftA },
+    { 0x800D1C58, 2, (void *)&ButtonCodeCursorA },
+    { 0x800D26F8, 456, (void *)&CurrentScene },
+    { 0x800D28C3, 4, (void *)&AreaVariant },
+    { 0x800D28C7, 1, (void *)&CurrentLevelNumber },
+    { 0x800D28C8, 8, (void *)&EffectModeBits },
     { 0, 0, 0 }
 };
-const int StateObjCount_main = 92;
+const int StateObjCount_main = 188;
+
+/* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
+typedef struct { void *page; const char *name; } StateGuard_;
+const StateGuard_ StateGuards_main[] = {
+    { 0, 0 }
+};
+const int StateGuardCount_main = 0;

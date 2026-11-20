@@ -1,5 +1,7 @@
 # Facts about game objects that the symbol files do not show (found by running the game; only sizes and relations, no game content).
 # SIZE Name count     element count of an array declared without a length (the symbol files only give the distance to the next name)
+# HOLD Name           Name is (or starts) a block of several names that the code treats as one memory (found with `gen_layout.py --guard` + BATMAN_GUARDLOG=1):
+#                     it and the variables adjacent behind it stay together in the image
 # ALIAS Name Base off  Name is only a view of a part of Base (one memory, two names); Base is the real object
 
 SIZE SaveloadSourceName 27
@@ -113,3 +115,16 @@ ALIAS FogFar LevelModelGeneration 0xDA
 ALIAS DefaultRayLengthScale LevelModelGeneration 0xDC
 ALIAS AngleScaleTable LevelModelGeneration 0xE0
 ALIAS DefaultSlotBlockSize FreeSlotLists 0xC
+
+# found by the guard pages (2026-11-20)
+SIZE AnimatedPalette 512   # two palettes of 256 colours, the second one is written with an offset of 0x100
+SIZE PlasmaMap 66050   # 256 rows of 257 bytes, the smoothing reads one row past the last
+HOLD BackdropPrimB
+HOLD BackdropPrimPair
+HOLD CameraRotation
+HOLD RenderCameraPosition
+HOLD GlobalByteTable
+HOLD LevelVisitCounts
+HOLD RenderCommandStats
+HOLD SpinAngle0
+HOLD BackdropPrimA   # the front end code addresses it as BackdropPrimPair - 8 (a prim split into two names)

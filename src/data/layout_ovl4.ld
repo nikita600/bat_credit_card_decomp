@@ -2,5 +2,4 @@
 _OneUpFormat = _Dataovl4 + 0x198;
 _HighScoreFormat = _Dataovl4 + 0x1A0;
 _NostalgiaSourceName = _Dataovl4 + 0x1A8;
-_NostalgiaGame = _Dataovl4 + 0x173C;
 _StatusMessages = _Dataovl4 + 0x1740;
