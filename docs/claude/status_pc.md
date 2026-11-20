@@ -1,5 +1,7 @@
 # Status: PC (hosted) port
 
+> **Update (2026-11-20): steps 1-2 of `docs/pc_port_plan.md` are done: game data are typed host objects (`src/data/layout_<mod>.c`), no mapped PS1 RAM, `syms.ld` / `defs_*.c` are gone; the milestone paragraphs below that mention fixed PS1 addresses, `syms.ld`, `defs_*.c`, `sizes.txt` or `aliases.txt` are history.**
+>
 > **Direction change (2026-11-20): the fixed-PS1-address hosted approach described below is being replaced by a real port, see `docs/pc_port_plan.md` (data as ordinary C objects, real pointers, PS1 build unchanged). The milestones below describe what exists now; the safety nets added on 2026-11-20 are `platform/pc/lowmem.c`, the crash window (`build/crash.txt`), the hang watchdog, `platform/pc/spu.c` (SPU mixer, works) and `run.bat` (`BATMAN_GDB=1` runs under gdb).**
 
 - [x] **First hosted milestone (2026-11-19): `build/pc/batman.exe` links and runs to the main loop.** Build: MSYS2 `mingw32` toolchain (`pacman -S mingw-w64-i686-gcc mingw-w64-i686-SDL2 mingw-w64-i686-make mingw-w64-i686-gdb`), from the repository root: `mingw32-make -f platform/pc/Makefile` (`-k -j8`; the PATH needs `/mingw32/bin`, run through `MSYSTEM=MINGW32 bash -lc`). Run `build/pc/batman.exe` from the repository root (it reads `disc/file_system/SLUS_003.93`). All 93 C files (`src/reimpl`, `src/data`) + `platform/pc/*.c` are compiled with `-DPLATFORM_PC -std=gnu99` and the GCC 14+ errors for old C idioms downgraded (implicit declarations, pointer/int conversions).

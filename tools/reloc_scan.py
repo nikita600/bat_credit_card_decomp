@@ -8,7 +8,7 @@ relocation this tool answers: how many words of the initialised variables look l
 they point to?  data-start / data-inside: a variable that has a host definition (src/data/defs_*.c), func: a function symbol,
 named-no-object: a symbol of the symbol files that has no host object (data that is not declared with GVAR), unknown: nothing known.
 
-Needs build/reloc/sizes_<module>.txt (name size, from `nm -S` of the compiled defs files) and the module images in build/.
+Needs build/reloc/objects_<module>.tsv (tools/gen_layout.py) and the module images in build/.
 """
 import collections, os, re, struct, sys
 
@@ -35,22 +35,17 @@ def symbols(mod):
 
 
 def objects(mod):
-    """name -> (address, size, type) of the variables that have a host definition."""
-    sizes = {}
-    p = 'build/reloc/sizes_%s.txt' % mod
-    for line in open(p):
-        n, s = line.split()
-        sizes[n] = int(s)
+    """name -> (address, size, type) of the game variables of a module (build/reloc/objects_<module>.tsv, written by tools/gen_layout.py)."""
     res = {}
-    for t, name, dims, addr in DEF.findall(open('src/data/defs_%s.c' % mod, encoding='utf-8').read()):
-        if name in sizes:
-            res[name] = (int(addr, 16), sizes[name], t.strip())
+    for line in open('build/reloc/objects_%s.tsv' % mod, encoding='utf-8'):
+        n, a, sz, t = line.rstrip(chr(10)).split(chr(9))
+        res[n] = (int(a, 16), int(sz), t.strip())
     return res
 
 
 def main():
     mods = sys.argv[1:] or [n for n in NAMES]
-    objs = {n: objects(n) for n in NAMES if os.path.exists('build/reloc/sizes_%s.txt' % n)}
+    objs = {n: objects(n) for n in NAMES if os.path.exists('build/reloc/objects_%s.tsv' % n)}
     syms = {n: symbols(n) for n in NAMES}
     report = []
     total = collections.Counter()

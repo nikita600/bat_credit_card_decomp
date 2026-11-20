@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate src/data/reloc_<module>.inc: which words of the starting data are PS1 addresses, and the registry of the module's objects.
+"""Generate src/data/relocfunc_<module>.c: the function words and the address words (PS1 address of each word) of a module's data.
 
     python tools/gen_reloc.py ovl6
 
@@ -196,10 +196,7 @@ def main():
         emit('%sRelocTo%sFunc' % (cap, om.capitalize()), lst)
     with open('src/data/relocfunc_%s.c' % mod, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(fo))
-    path = 'src/data/reloc_%s.inc' % mod
-    with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(out) + '\n')
-    print('%s: %d words, %d to functions (RelocFunc), %d unknown, %d registry objects' % (path, len(entries), len(skipped_func), len(skipped_unknown), len(own)))
+    print('%s: %d words, %d to functions (RelocFunc), %d unknown, %d registry objects' % (mod, len(entries), len(skipped_func), len(skipped_unknown), len(own)))
 
 
 if __name__ == '__main__':

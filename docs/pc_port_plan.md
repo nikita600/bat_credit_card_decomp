@@ -78,6 +78,9 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   linker aliases into `OverlayLoadArea` / `Dataovl5`. `Data_TranslateWords` also scans all data regions for PS1 address words (tables without a symbol, found by a crash in the pad script table of ovl1),
   after the function words, with main's space clipped at 0x8008CC90 (main's object overlaps the overlay areas). PS1 build: `make reimpl`, `reimpl-ovl1`, `reimpl-ovl5` build; difftest of
   `SizeOverlayAreas` (proved) and `StartMinigame` OK. Hosted result = Step 1c (front end renders; the old pause-menu hang with `BATMAN_PRESS` is unchanged).
-  Left from the old approach: `platform/pc/lowmem.c` (needs `--large-address-aware`), `VirtualAlloc` of the arena only. Dead and removable now: `src/data/syms.ld`, `tools/gen_syms.py`, `defs_*.c`, `init_*.inc`, `sizes.txt`, `aliases.txt`,
-  the unused parts of `gen_data.sh`.
-- [ ] Step 3 (pointers in `u32`), step 4 (automatic checks), step 5 (systems): not started.
+  Left from the old approach: `platform/pc/lowmem.c` (needs `--large-address-aware`), `VirtualAlloc` of the arena only.
+- [x] Cleanup (2026-11-20): removed `syms.ld`, `gen_syms.py`, `gen_defs.py`, `gen_init.py`, `defs_*.c`, `init_*.inc`, `reloc_*.inc`, `sizes.txt`, `aliases.txt`, `data_init*`, the two freestanding host tests.
+  `tools/gen_data.sh` is now: inventory -> `gen_layout.py` (also writes `build/reloc/objects_<mod>.tsv`, the size source of `gen_reloc.py`) -> `gen_reloc.py` -> `gen_funcs.py` -> `gen_ovltab.py`.
+- [ ] Step 3 (pointers in `u32`): measured with `tools/ptr_audit.py` (mingw64 `-fsyntax-only`, counts pointer <-> 32 bit integer casts): **891 casts (429 pointer->int, 462 int->pointer) in 66 of 81 files**,
+  biggest: overlay2/player.c 96, overlay1/frontend.c 57, overlay5/batcomp2.c 54, core/prims.c 39, overlay2/vehicle.c 38, core/map.c 37. The 32 bit hosted build is not affected; goal of the step = this number to 0.
+- [ ] Step 4 (automatic checks), step 5 (systems): not started.

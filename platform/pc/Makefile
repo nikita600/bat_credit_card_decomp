@@ -7,7 +7,7 @@ CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude $(shell sdl2-config --cflags) -fno-
 # the PS1 RAM window (heap, load areas) is still mapped at its address until step 2 of docs/pc_port_plan.md
 LDFLAGS += -Wl,--disable-dynamicbase -Wl,--large-address-aware   # fixed image base: the crash window resolves addresses with addr2line; LAA only for the lowmem mirror at 0x80000000 (platform/pc/lowmem.c)
 OUT     := build/pc
-SRCS    := $(filter-out src/data/defs_%,$(shell find src -name '*.c')) $(wildcard platform/pc/*.c)
+SRCS    := $(shell find src -name '*.c') $(wildcard platform/pc/*.c)
 OBJS    := $(patsubst %.c,$(OUT)/%.o,$(SRCS))
 
 LAYOUT_LD := $(wildcard src/data/layout_*.ld)

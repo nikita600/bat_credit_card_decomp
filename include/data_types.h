@@ -1,5 +1,5 @@
 /* data_types.h: small types and sizes of game variables that used to be defined inside single .c files.
- * They are needed wherever the variable is declared or defined (src/data/defs_main.c), so they live in a header. */
+ * They are needed wherever the variable is declared or defined (src/data/layout_main.c), so they live in a header. */
 #ifndef DATA_TYPES_H
 #define DATA_TYPES_H
 #include "types.h"

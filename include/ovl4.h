@@ -1,4 +1,4 @@
-/* ovl4.h: types of the Nostalgia mini game (OVERLAY4); the game state is declared here so that src/data/defs_ovl4.c can define it. */
+/* ovl4.h: types of the Nostalgia mini game (OVERLAY4); the game state is declared here so that src/data/layout_ovl4.c can place it. */
 #ifndef OVL4_H
 #define OVL4_H
 #include "game.h"

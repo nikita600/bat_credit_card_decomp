@@ -10,8 +10,6 @@ const RelocEntry Ovl4RelocFunc[] = {
 const int Ovl4RelocFuncCount = 3;
 
 const RelocEntry Ovl4RelocData[] = {
-    { (void *)0x8001F740, 0 },
-    { (void *)0x8001F744, 0 },
-    { (void *)0x8001F748, 0 },
+    { (void *)0, 0 },
 };
-const int Ovl4RelocDataCount = 3;
+const int Ovl4RelocDataCount = 0;
