@@ -739,7 +739,8 @@ int TestBallHit(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, co
     s32 o1, o2;
     int dist;
 
-    if (GetGroundDistanceShifted_1(pos) >= 0x1E01) {
+    /* The original passes only `pos`; its second argument is whatever a1 still holds, i.e. `b`. */
+    if (GetGroundDistanceShifted(pos, b) >= 0x1E01) {
         return 0;
     }
     if (b->y + P32_GET(a->model)->bound[1] < c->y) {

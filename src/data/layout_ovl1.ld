@@ -29,6 +29,7 @@ _LightQuarticR = _Dataovl1 + 0x9714;
 _LightQuarticG = _Dataovl1 + 0x9718;
 _LightQuarticB = _Dataovl1 + 0x971C;
 _LightBoostR = _Dataovl1 + 0x9720;
+_LightBoostG = _Dataovl1 + 0x9724;
 _LightBoostB = _Dataovl1 + 0x9728;
 _MenuList3EntriesA = _Dataovl1 + 0x972C;
 _OptionsListDefault = _Dataovl1 + 0x9734;

@@ -124,9 +124,7 @@ typedef struct DataLayout_ovl2 {
     const u8 EnemyTask1Name[164];
     const u8 BossParticleColours[1416];
     const u8 PadPortInitTable[240];
-    u8 pad_8008FEA4[25872];
-    s32 SetPlayerH56Plus100;
-    u8 pad_800963B8[232680];
+    u8 pad_8008FEA4[258556];
     u16 PlayerWord;
     u8 pad_800CF0A2[6];
     const u8 HitSoundKindMasks[472];
@@ -592,8 +590,6 @@ _Static_assert(offsetof(DataLayout_ovl2, BossParticleColours) == 0x2B9C, "BossPa
 _Static_assert(sizeof(((DataLayout_ovl2 *)0)->BossParticleColours) == 1416, "BossParticleColours sz");
 _Static_assert(offsetof(DataLayout_ovl2, PadPortInitTable) == 0x3124, "PadPortInitTable");
 _Static_assert(sizeof(((DataLayout_ovl2 *)0)->PadPortInitTable) == 240, "PadPortInitTable sz");
-_Static_assert(offsetof(DataLayout_ovl2, SetPlayerH56Plus100) == 0x9724, "SetPlayerH56Plus100");
-_Static_assert(sizeof(((DataLayout_ovl2 *)0)->SetPlayerH56Plus100) == 4, "SetPlayerH56Plus100 sz");
 _Static_assert(offsetof(DataLayout_ovl2, PlayerWord) == 0x42410, "PlayerWord");
 _Static_assert(sizeof(((DataLayout_ovl2 *)0)->PlayerWord) == 2, "PlayerWord sz");
 _Static_assert(offsetof(DataLayout_ovl2, HitSoundKindMasks) == 0x42418, "HitSoundKindMasks");

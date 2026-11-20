@@ -1608,7 +1608,7 @@ void DrawModelFaces(Ovl1Model *r)
                         R = 0xFF;
                     }
                     col[0] = R;
-                    G = col[1] + SetPlayerH56Plus100;
+                    G = col[1] + LightBoostG;
                     if (G >= 0x100) {
                         G = 0xFF;
                     }
@@ -1625,7 +1625,7 @@ void DrawModelFaces(Ovl1Model *r)
                         R = 0x50;
                     }
                     col[0] = R;
-                    G = col[1] - SetPlayerH56Plus100;
+                    G = col[1] - LightBoostG;
                     if (G < 0x50) {
                         G = 0x50;
                     }

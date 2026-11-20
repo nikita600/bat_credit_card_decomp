@@ -247,7 +247,7 @@ typedef struct Ovl1Model {       /* draw request of DrawModelFaces, built by Dra
     u32 flags;                   /* 0x48: bit 0 = brighten, bit 1 = darken */
 } Ovl1Model;
 GVAR_FAR(s32, LightBaseR); GVAR_FAR(s32, LightBaseG); GVAR_FAR(s32, LightBaseB); GVAR_FAR(s32, LightSquareR); GVAR_FAR(s32, LightSquareG); GVAR_FAR(s32, LightSquareB);
-GVAR_FAR(s32, LightQuarticR); GVAR_FAR(s32, LightQuarticG); GVAR_FAR(s32, LightQuarticB); GVAR_FAR(s32, LightBoostR); GVAR_FAR(s32, SetPlayerH56Plus100); GVAR_FAR(s32, LightBoostB);
+GVAR_FAR(s32, LightQuarticR); GVAR_FAR(s32, LightQuarticG); GVAR_FAR(s32, LightQuarticB); GVAR_FAR(s32, LightBoostR); GVAR_FAR(s32, LightBoostG); GVAR_FAR(s32, LightBoostB);
 GVAR_FAR(s16, LightPointX); GVAR_FAR(s16, LightPointY); GVAR_FAR(s16, LightPointZ);
 void SetChannelVolumeScale(u16 volume);
 u8 GetColourScale(void);

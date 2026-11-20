@@ -191,6 +191,7 @@ LightQuarticR = 0x800963A4;
 LightQuarticG = 0x800963A8;
 LightQuarticB = 0x800963AC;
 LightBoostR = 0x800963B0;
+LightBoostG = 0x800963B4;
 LightBoostB = 0x800963B8;
 MenuList3EntriesA = 0x800963BC;
 OptionsListDefault = 0x800963C4;

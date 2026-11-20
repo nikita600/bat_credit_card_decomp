@@ -958,7 +958,7 @@ def _model_draw(ctx):
     ctx.w32(m + 0x30, faces)
     ctx.w32(m + 0x48, rng.choice([0, 1, 2, 3]))
     for n in ('LightBaseR', 'LightBaseG', 'LightBaseB', 'LightSquareR', 'LightSquareG', 'LightSquareB', 'LightQuarticR', 'LightQuarticG', 'LightQuarticB',
-              'LightBoostR', 'SetPlayerH56Plus100', 'LightBoostB'):
+              'LightBoostR', 'LightBoostG', 'LightBoostB'):
         ctx.w32(ctx.sym[n], rng.choice([0, 0x10, 0x40, 0x80, 0x100, 0x1000, rng.randrange(0, 0x2000)]))
     if rng.random() < 0.4:                           # constant colours: hit the clamp limits (0x100 / 0x50) exactly
         for n in ('LightSquareR', 'LightSquareG', 'LightSquareB', 'LightQuarticR', 'LightQuarticG', 'LightQuarticB'):
@@ -967,7 +967,7 @@ def _model_draw(ctx):
         for n, v in zip(('LightBaseR', 'LightBaseG', 'LightBaseB'), base):
             ctx.w32(ctx.sym[n], v)
         ctx.w32(ctx.sym['LightBoostR'], rng.choice([0x100 - base[0], base[0] - 0x50, 0x101 - base[0], base[0] - 0x4F, 5]))
-        ctx.w32(ctx.sym['SetPlayerH56Plus100'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
+        ctx.w32(ctx.sym['LightBoostG'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
         ctx.w32(ctx.sym['LightBoostB'], rng.choice([0x100 - base[1], base[1] - 0x50, 0x101 - base[1], base[1] - 0x4F, 5]))
         ctx.w8(col, 0)
     for n in ('LightPointX', 'LightPointY', 'LightPointZ'):

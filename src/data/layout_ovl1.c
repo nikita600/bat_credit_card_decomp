@@ -36,7 +36,7 @@ typedef struct DataLayout_ovl1 {
     s32 LightQuarticG;
     s32 LightQuarticB;
     s32 LightBoostR;
-    u8 pad_800963B4[4];
+    s32 LightBoostG;
     s32 LightBoostB;
     u8 MenuList3EntriesA[8];
     u8 OptionsListDefault[16];
@@ -179,6 +179,8 @@ _Static_assert(offsetof(DataLayout_ovl1, LightQuarticB) == 0x971C, "LightQuartic
 _Static_assert(sizeof(((DataLayout_ovl1 *)0)->LightQuarticB) == 4, "LightQuarticB sz");
 _Static_assert(offsetof(DataLayout_ovl1, LightBoostR) == 0x9720, "LightBoostR");
 _Static_assert(sizeof(((DataLayout_ovl1 *)0)->LightBoostR) == 4, "LightBoostR sz");
+_Static_assert(offsetof(DataLayout_ovl1, LightBoostG) == 0x9724, "LightBoostG");
+_Static_assert(sizeof(((DataLayout_ovl1 *)0)->LightBoostG) == 4, "LightBoostG sz");
 _Static_assert(offsetof(DataLayout_ovl1, LightBoostB) == 0x9728, "LightBoostB");
 _Static_assert(sizeof(((DataLayout_ovl1 *)0)->LightBoostB) == 4, "LightBoostB sz");
 _Static_assert(offsetof(DataLayout_ovl1, MenuList3EntriesA) == 0x972C, "MenuList3EntriesA");

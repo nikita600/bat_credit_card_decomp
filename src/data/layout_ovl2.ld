@@ -117,7 +117,6 @@ _NmesChunkName = _Dataovl2 + 0x2A90;
 _EnemyTask1Name = _Dataovl2 + 0x2AF8;
 _BossParticleColours = _Dataovl2 + 0x2B9C;
 _PadPortInitTable = _Dataovl2 + 0x3124;
-_SetPlayerH56Plus100 = _Dataovl2 + 0x9724;
 _PlayerWord = _Dataovl2 + 0x42410;
 _HitSoundKindMasks = _Dataovl2 + 0x42418;
 _ActorIdTable = _Dataovl2 + 0x425F0;
