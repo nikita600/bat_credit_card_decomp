@@ -115,6 +115,8 @@ static void Dispatch(int now)
     (void)n;
 }
 
+volatile unsigned long HostVSyncs;   /* VSync waits done (the watchdog: a game that still waits in VSync is alive, e.g. the pause screen) */
+
 int VSync(int mode)
 {
     int now = FramesNow();
@@ -142,6 +144,7 @@ int VSync(int mode)
         Sleep(1);
     }
     LastCall = FramesNow();
+    HostVSyncs++;
     Dispatch(LastCall);
     return 0;
 }

@@ -81,6 +81,7 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   Left from the old approach: `platform/pc/lowmem.c` (needs `--large-address-aware`), `VirtualAlloc` of the arena only.
 - [x] Cleanup (2026-11-20): removed `syms.ld`, `gen_syms.py`, `gen_defs.py`, `gen_init.py`, `defs_*.c`, `init_*.inc`, `reloc_*.inc`, `sizes.txt`, `aliases.txt`, `data_init*`, the two freestanding host tests.
   `tools/gen_data.sh` is now: inventory -> `gen_layout.py` (also writes `build/reloc/objects_<mod>.tsv`, the size source of `gen_reloc.py`) -> `gen_reloc.py` -> `gen_funcs.py` -> `gen_ovltab.py`.
+- Note (2026-11-20): the "pause-menu hang" seen with `BATMAN_PRESS` is NOT a bug: the level start shows tutorial hints that wait for several presses of X (no frame is drawn meanwhile). The watchdog (`host.c`) now also counts VSync waits (`HostVSyncs`), so a game that waits in VSync is alive. Repro that reaches gameplay: `start@100-105` + `cross@N-N+4` every 40 pad updates from 300 (`BATMAN_DUMP=900`): Batman at the Batmobile with HUD renders on the new data layer.
 - [ ] Step 3 (pointers in `u32`): measured with `tools/ptr_audit.py` (mingw64 `-fsyntax-only`, counts pointer <-> 32 bit integer casts): **891 casts (429 pointer->int, 462 int->pointer) in 66 of 81 files**,
   biggest: overlay2/player.c 96, overlay1/frontend.c 57, overlay5/batcomp2.c 54, core/prims.c 39, overlay2/vehicle.c 38, core/map.c 37. The 32 bit hosted build is not affected; goal of the step = this number to 0.
 - [ ] Step 4 (automatic checks), step 5 (systems): not started.

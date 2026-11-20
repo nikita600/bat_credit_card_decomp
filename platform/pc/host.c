@@ -197,20 +197,22 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS *ep)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-/* Watchdog: no frame shown for 8 seconds (an endless loop in the game) -> the same report with the place where the main thread is stuck. */
-extern volatile unsigned long HostFrames;
+/* Watchdog: neither a frame shown nor a VSync wait for 8 seconds (an endless loop in the game) -> the same report with the place where the main thread is stuck.
+ * A game that still waits in VSync is alive (the tutorial hints and the pause screen wait for a button without drawing). */
+extern volatile unsigned long HostFrames, HostVSyncs;
 static HANDLE MainThread;
 
 static DWORD WINAPI Watchdog(LPVOID arg)
 {
-    unsigned long last = HostFrames;
+    unsigned long last = HostFrames, lastSync = HostVSyncs;
     int still = 0;
 
     (void)arg;
     for (;;) {
         Sleep(1000);
-        if (HostFrames != last) {
+        if (HostFrames != last || HostVSyncs != lastSync) {
             last = HostFrames;
+            lastSync = HostVSyncs;
             still = 0;
             continue;
         }
