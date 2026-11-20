@@ -61,10 +61,15 @@ static void EnsureWindow(void)
 
 /* Shows the display area of VRAM (15 bit) in the window and handles the window events. */
 volatile unsigned long HostFrames;   /* shown frames (read by the watchdog in host.c) */
+static int Refreshing;               /* 1 while Gpu_Refresh re-shows the display: no frame counting, hashes or dumps */
+static int PresentedSinceVSync;
 
 void Gpu_Present(void)
 {
-    HostFrames++;
+    if (!Refreshing) {
+        HostFrames++;
+        PresentedSinceVSync = 1;
+    }
     SDL_Event ev;
     void *pix;
     int pitch, x, y;
@@ -96,7 +101,7 @@ void Gpu_Present(void)
             hinit = 1;
             hf = hp != NULL ? fopen(hp, "w") : NULL;
         }
-        if (hf != NULL) {
+        if (hf != NULL && !Refreshing) {
             unsigned hv = 2166136261u;
 
             for (y = 0; y < h; y++) {
@@ -124,7 +129,7 @@ void Gpu_Present(void)
         }
         SDL_UnlockTexture(Tex);
     }
-    {   /* debugging aid: BATMAN_DUMP=N writes the display of presented frame N to build/frame.ppm and BATMAN_QUIT=M exits at frame M */
+    if (!Refreshing) {   /* debugging aid: BATMAN_DUMP=N writes the display of presented frame N to build/frame.ppm and BATMAN_QUIT=M exits at frame M */
         static int frame;
         const char *d = getenv("BATMAN_DUMP"), *q = getenv("BATMAN_QUIT");
 
@@ -177,6 +182,29 @@ void Gpu_Present(void)
     SDL_RenderClear(Ren);
     SDL_RenderCopy(Ren, Tex, NULL, NULL);
     SDL_RenderPresent(Ren);
+}
+
+/* The real display shows VRAM continuously, here the window is only updated by PutDispEnv. Gpu_Refresh shows the display area
+ * again with the current mask, so changes made after the last PutDispEnv become visible (loading screen: SetDispMask(0),
+ * PutDispEnv, progress bar, SetDispMask(1) and then a long load without frames). Called by SetDispMask and, when no frame was
+ * presented since the previous call, by VSync. */
+void Gpu_Refresh(void)
+{
+    if (Ren == NULL) {
+        return;
+    }
+    Refreshing = 1;
+    Gpu_Present();
+    Refreshing = 0;
+}
+
+void Gpu_VSyncRefresh(void)
+{
+    if (PresentedSinceVSync) {
+        PresentedSinceVSync = 0;
+        return;
+    }
+    Gpu_Refresh();
 }
 
 /* ---- pixels ---- */
@@ -733,7 +761,12 @@ int ResetGraph(int mode)
 
 void SetDispMask(int mask)
 {
-    DispOn = mask != 0;
+    int on = mask != 0;
+
+    if (on != DispOn) {
+        DispOn = on;
+        Gpu_Refresh();   /* the real display follows the mask at once, not at the next PutDispEnv */
+    }
 }
 
 int DrawSync(int mode)
