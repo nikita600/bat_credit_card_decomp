@@ -2,6 +2,7 @@
  * Register numbers and command words are the hardware's (see include/gte.h). Only the commands the game issues are implemented
  * (RTPS, RTPT, NCLIP, MVMVA, DPCS, DPCT, GPF, GPL); saturation flags are not tracked (FLAG stays 0). The libgte functions work on
  * raw pointers (no game headers): MATRIX = { s16 m[3][3]; s16 pad; s32 t[3]; }, SVECTOR = { s16 x, y, z, pad }, VECTOR = { s32 x, y, z }. */
+#include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include "gte.h"
@@ -191,6 +192,14 @@ static void Rtps(int n, int sf, int lm)
         }
     }
     q = div;
+    {   /* TEMP DEBUG */
+        static int dn;
+        s64 xx = ((s64)(s32)C[24] + (s64)IR(1) * q) >> 16, yy = ((s64)(s32)C[25] + (s64)IR(2) * q) >> 16;
+        if (dn < 14 && ((vx == 0 && vy == 6016 && vz == 11776) || (vx == 0 && vy == 5632 && vz == 11772) || (vx == 1024 && vy == 6016 && vz == 11776) || (vx == 768 && vy == 5632 && vz == 11690))) {
+            dn++;
+            fprintf(stderr, "[dbgg] v %d,%d,%d m %d,%d,%d sz3 %u q %d ofx %d ofy %d ir %d,%d -> %d,%d rot %08X %08X %08X %08X %08X tr %d %d %d%c", (int)vx, (int)vy, (int)vz, (int)m[0], (int)m[1], (int)m[2], D[19], (int)q, (s32)C[24] >> 16, (s32)C[25] >> 16, IR(1), IR(2), (int)xx, (int)yy, C[0], C[1], C[2], C[3], C[4], (int)C[5], (int)C[6], (int)C[7], 10);
+        }
+    }
     PushSxy(((s64)(s32)C[24] + (s64)IR(1) * q) >> 16, ((s64)(s32)C[25] + (s64)IR(2) * q) >> 16);
     {
         s64 m0 = (s64)(s32)C[28] + (s64)(s32)C[27] * q;

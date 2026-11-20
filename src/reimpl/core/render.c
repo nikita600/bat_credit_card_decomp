@@ -1,3 +1,4 @@
+#include <stdio.h>
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-jump-tables -fno-reorder-functions -fno-strict-aliasing -fno-shrink-wrap -fno-ipa-cp -fno-ipa-sra */
 /* MAIN 0x80020000-0x80022500: hypothetical source file core/render.c (guess; extent and name are ours) - name is a guess */
 
@@ -6,6 +7,14 @@
 #include "render_sub.h"
 #include "core/render.h"
 #include "core/unpack.h"
+
+/* Host debug aid (F1..F4 in the PC window): bit 0 = no depth cull, 1 = no off-screen cull, 2 = no backface cull, 3 = no subdivision. */
+#ifdef PLATFORM_PC
+int CullDebug;
+#define CULL_OFF(b) (CullDebug & (b))
+#else
+#define CULL_OFF(b) 0
+#endif
 
 typedef unsigned long long u64;      /* returned in v0/v1: GetMinMaxZ hands back two values */
 
@@ -224,6 +233,9 @@ void SubdivideClosePrimitive(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s
     u32 level = 1;
     u32 words;
 
+    if (CULL_OFF(8)) {
+        goto plain;
+    }
     if (!(flags & 0x8000) && ot == R_ot) {
         return;
     }
@@ -349,7 +361,7 @@ void RenderPolyHandler(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     GTE_NCLIP();
     PRIM_H(prim, 0xE, uv[1]);
     PRIM_H(prim, 0x16, uv[3]);
-    if ((flags & 0x8000) && (s32)GTE_MFC2(24) < 0) {
+    if ((flags & 0x8000) && !CULL_OFF(4) && (s32)GTE_MFC2(24) < 0) {
         return;
     }
     u0 = uv[0]; u1 = uv[2]; u2 = uv[4]; u3 = uv[6];
@@ -391,10 +403,10 @@ void RenderPolyHandler(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
     }
     max += ctx->zOff;
     min += ctx->zOff;
-    if (min < (s32)ctx->zMin) {
+    if (!CULL_OFF(1) && min < (s32)ctx->zMin) {
         return;
     }
-    if (IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
+    if (!CULL_OFF(2) && IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
         return;
     }
     PRIM_W(prim, 0x18, xy3);
@@ -468,7 +480,7 @@ void RenderPolyHandlerTextured(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 
     GTE_NCLIP();
     PRIM_H(prim, 0xE, uv[1]);
     PRIM_H(prim, 0x16, uv[3]);
-    if ((flags & 0x8000) && (s32)GTE_MFC2(24) < 0) {
+    if ((flags & 0x8000) && !CULL_OFF(4) && (s32)GTE_MFC2(24) < 0) {
         return;
     }
     ir0 = GTE_MFC2(8);
@@ -488,10 +500,10 @@ void RenderPolyHandlerTextured(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 
     max = (u32)mm + ctx->zOff;
     min = (mm >> 32) + ctx->zOff;
     GTE_DPCS();
-    if (min < (s32)ctx->zMin) {
+    if (!CULL_OFF(1) && min < (s32)ctx->zMin) {
         return;
     }
-    if (ClassifyScreenPoint(xy0, 0x140, 0xF0) != 0 && ClassifyScreenPoint(xy1, 0x140, 0xF0) != 0 &&
+    if (!CULL_OFF(2) && ClassifyScreenPoint(xy0, 0x140, 0xF0) != 0 && ClassifyScreenPoint(xy1, 0x140, 0xF0) != 0 &&
         ClassifyScreenPoint(xy2, 0x140, 0xF0) != 0) {
         return;
     }
@@ -543,7 +555,7 @@ void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flag
     GTE_NCLIP();
     PRIM_H(prim, 0xE, uv[1]);
     PRIM_H(prim, 0x1A, uv[3]);
-    if ((flags & 0x8000) && (s32)GTE_MFC2(24) < 0) {
+    if ((flags & 0x8000) && !CULL_OFF(4) && (s32)GTE_MFC2(24) < 0) {
         return;
     }
     u0 = uv[0]; u1 = uv[2]; u2 = uv[4]; u3 = uv[6];
@@ -572,6 +584,14 @@ void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flag
     PRIM_W(prim, 0x2C, xy2);
     z4 = GTE_MFC2(19);
     xy3 = GTE_MFC2(14);
+    {   /* TEMP DEBUG */
+        static int dn; int yy0 = (s16)(xy0 >> 16), yy1 = (s16)(xy1 >> 16), yy2 = (s16)(xy2 >> 16), yy3 = (s16)(xy3 >> 16);
+        if (dn < 6 && ((yy0 == -1) + (yy1 == -1) + (yy2 == -1) + (yy3 == -1)) >= 3) {
+            int k; dn++;
+            fprintf(stderr, "[dbgq] idx %d %d %d %d xy (%d,%d) (%d,%d) (%d,%d) (%d,%d) z %d %d %d %d%c", cmd[3], cmd[2], cmd[1], cmd[0], (s16)xy0, yy0, (s16)xy1, yy1, (s16)xy2, yy2, (s16)xy3, yy3, (int)z1, (int)z2, (int)z3, (int)z4, 10);
+            for (k = 0; k < 4; k++) { int ix = cmd[3 - k]; fprintf(stderr, "   vtx[%d] = %d,%d  z %d%c", ix, (s16)R_vtx[ix], (s16)(R_vtx[ix] >> 16), (s16)R_vz[ix], 10); }
+        }
+    }
     GTE_LWC2(20, colors);
     GTE_LWC2(21, colors + 1);
     GTE_LWC2(22, colors + 2);
@@ -587,7 +607,7 @@ void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flag
     }
     max += ctx->zOff;
     min += ctx->zOff;
-    if (min < (s32)ctx->zMin) {
+    if (!CULL_OFF(1) && min < (s32)ctx->zMin) {
         return;
     }
     GTE_LWC2(6, colors + 3);
@@ -595,7 +615,7 @@ void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flag
     PRIM_W(prim, 0x10, GTE_MFC2(21));
     PRIM_W(prim, 0x1C, GTE_MFC2(22));
     GTE_DPCS();
-    if (IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
+    if (!CULL_OFF(2) && IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
         return;
     }
     PRIM_W(prim, 0x20, xy3);
@@ -720,7 +740,7 @@ void RenderPolyHandlerScrolling(u32 *stk, RenderCtx *ctx, const u32 *colors, u32
     PRIM_H(prim, 0x14, u1);
     PRIM_H(prim, 0x1C, u2);
     PRIM_H(prim, 0x24, u3);
-    if ((flags & 0x8000) && (s32)GTE_MFC2(24) < 0) {
+    if ((flags & 0x8000) && !CULL_OFF(4) && (s32)GTE_MFC2(24) < 0) {
         return;
     }
     ir0 = GTE_MFC2(8);
@@ -753,10 +773,10 @@ void RenderPolyHandlerScrolling(u32 *stk, RenderCtx *ctx, const u32 *colors, u32
     }
     max += ctx->zOff;
     min += ctx->zOff;
-    if (min < (s32)ctx->zMin) {
+    if (!CULL_OFF(1) && min < (s32)ctx->zMin) {
         return;
     }
-    if (IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
+    if (!CULL_OFF(2) && IsQuadOffScreen(xy0, xy1, xy3, xy2) != 0) {
         return;
     }
     PRIM_W(prim, 0x18, xy3);

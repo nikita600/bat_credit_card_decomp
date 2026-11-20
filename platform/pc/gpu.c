@@ -75,6 +75,11 @@ void Gpu_Present(void)
         if (ev.type == SDL_QUIT) {
             exit(0);
         }
+        if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym >= SDLK_F1 && ev.key.keysym.sym <= SDLK_F4) {
+            extern int CullDebug;
+            CullDebug ^= 1 << (ev.key.keysym.sym - SDLK_F1);
+            fprintf(stderr, "[cull] disabled mask %X (F1 depth, F2 off-screen, F3 backface, F4 subdivision)%c", CullDebug, 10);
+        }
     }
     if (w > VW) w = VW;
     if (h > VH) h = VH;
@@ -301,11 +306,30 @@ static void Triangle(Vtx a, Vtx b, Vtx c, const Mode *m)
             if (w0 < 0 || w1 < 0 || w2 < 0) {
                 continue;
             }
-            /* top-left fill rule, simplified: skip pixels exactly on the edge b-c and c-a */
-            if ((w0 == 0 && ((c.y - b.y) < 0 || ((c.y - b.y) == 0 && (c.x - b.x) > 0))) ||
-                (w1 == 0 && ((a.y - c.y) < 0 || ((a.y - c.y) == 0 && (a.x - c.x) > 0))) ||
-                (w2 == 0 && ((b.y - a.y) < 0 || ((b.y - a.y) == 0 && (b.x - a.x) > 0)))) {
-                continue;
+            /* top-left fill rule: with area > 0 the triangle runs clockwise on screen (y down), so
+               the top edges (dy == 0, dx > 0) and left edges (dy < 0) are owned by the triangle;
+               pixels exactly on a bottom / right edge are skipped */
+            /* BATMAN_EDGE (debug): 0 = old inverted rule, 1 = top-left (default), 2 = all edges drawn */
+            {
+                static int mode = -1;
+                int sgn = 1;
+
+                if (mode < 0) {
+                    const char *e = getenv("BATMAN_EDGE");
+
+                    mode = e ? atoi(e) : 1;
+                }
+                if (mode == 2) {
+                    sgn = 0;
+                } else if (mode == 0) {
+                    sgn = -1;
+                }
+                if (sgn != 0 &&
+                    ((w0 == 0 && ((c.y - b.y) * sgn > 0 || ((c.y - b.y) == 0 && (c.x - b.x) * sgn < 0))) ||
+                     (w1 == 0 && ((a.y - c.y) * sgn > 0 || ((a.y - c.y) == 0 && (a.x - c.x) * sgn < 0))) ||
+                     (w2 == 0 && ((b.y - a.y) * sgn > 0 || ((b.y - a.y) == 0 && (b.x - a.x) * sgn < 0))))) {
+                    continue;
+                }
             }
             if (m->gouraud || m->textured) {
                 int r = (w0 * a.r + w1 * b.r + w2 * c.r) / area;
