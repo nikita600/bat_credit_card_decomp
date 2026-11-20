@@ -77,7 +77,7 @@ int SearchAssetOnCd(AssetEntry *entry)
         }
     }
     if (AssetDebugFlags & 1) {
-        DebugPrintf((u32)(found ? SearchOkFormat : SearchFailFormat), (u32)name);
+        DebugPrintf((u32)(uptr)(found ? SearchOkFormat : SearchFailFormat), (u32)(uptr)name);
     }
     return found;
 }
@@ -143,7 +143,7 @@ u16 LoadAssetFromCd(void)
                 CdRetryCounter = 0;
                 busy = 0;
                 if (AssetDebugFlags & 1) {
-                    DebugPrintf((u32)CdLoadedOkText);
+                    DebugPrintf((u32)(uptr)CdLoadedOkText);
                 }
             }
         }
@@ -173,7 +173,7 @@ u16 LoadAssetFromCd(void)
 // 0x8004FFD8
 int StartAssetRead(u32 key, u32 dest, int start, int sectors)
 {
-    AssetEntry *entry = (AssetEntry *)key;
+    AssetEntry *entry = (AssetEntry *)(uptr)(u32)key;
 
     if (CdLoadState != 4) {
         return 3;
@@ -201,7 +201,7 @@ int AssetNoOp(void)
 // 0x800500A8
 int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b)
 {
-    int result = StartAssetRead((u32)entry, buffer, a, b);
+    int result = StartAssetRead((u32)(uptr)entry, buffer, a, b);
 
     if (result == 0) {
         while ((u16)LoadAssetFromCd() != 0) {
@@ -227,7 +227,7 @@ int BeginLoadAsset(AssetEntry *entry)
     }
 
     if (entry->buffer == 0) {
-        entry->buffer = (u32)AllocMemory(((entry->size + 0x7FF) >> 11) << 11);
+        entry->buffer = (u32)(uptr)AllocMemory(((entry->size + 0x7FF) >> 11) << 11);
         if (entry->buffer == 0) {
             CORE_ASSERT_FAIL(AssertFormatNl2, AssertFormat5, FileioCdSourceName, 0x19D);
         }
@@ -259,7 +259,7 @@ int LoadAsset(AssetEntry *entry)
         entry->flags |= 1;
         if (AssetDebugFlags & 1) {
             sprintf(buf, LoadMessageFormat, entry->id);
-            DebugPrintf((u32)AssetLoadedFormat, buf, entry->size);
+            DebugPrintf((u32)(uptr)AssetLoadedFormat, buf, entry->size);
         }
     }
     return result;

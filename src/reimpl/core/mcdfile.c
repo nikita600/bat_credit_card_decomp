@@ -19,7 +19,7 @@ GVAR(char, SubFileLoadTraceFormat, []); GVAR(char, SubFileAddTraceFormat, []);
         char buf[0x40]; \
         if (AssetDebugFlags & 1) { \
             sprintf(buf, (fmt), key->id, sub[0], sub[1], sub[2], sub[3]); \
-            DebugPrintf((u32)buf); \
+            DebugPrintf((u32)(uptr)buf); \
             if (AssetDebugFlags & 2) { \
                 printf(StringLineFormat, buf); \
             } \
@@ -51,7 +51,7 @@ int OpenMcdEntry(AssetEntry *entry)
     }
 
     if (entry->buffer == 0) {
-        entry->buffer = (u32)AllocMemory(0x800);
+        entry->buffer = (u32)(uptr)AllocMemory(0x800);
         if (entry->buffer == 0) {
             if (AssetDebugFlags & 2) {
                 printf(McdBufferAllocFailFormat, entry->id);
@@ -77,7 +77,7 @@ int OpenMcdEntry(AssetEntry *entry)
 // 0x8004ED40
 s16 *FindSubFileEntry(u32 key, const u8 *sub)
 {
-    AssetEntry *entry = (AssetEntry *)key;
+    AssetEntry *entry = (AssetEntry *)(uptr)(u32)key;
     int idx;
     u32 probes;
     u8 *slot;
@@ -87,7 +87,7 @@ s16 *FindSubFileEntry(u32 key, const u8 *sub)
     }
 
     idx = HashSubFileName(sub);
-    slot = (u8 *)entry->buffer + ((s16)idx << 3);
+    slot = (u8 *)(uptr)(u32)entry->buffer + ((s16)idx << 3);
     for (probes = 0; probes < 0x21; probes++) {
         if (slot[4] == sub[0] && slot[5] == sub[1] && slot[6] == sub[2] && slot[7] == sub[3]) {
             return (s16 *)slot;
@@ -96,7 +96,7 @@ s16 *FindSubFileEntry(u32 key, const u8 *sub)
         slot += 8;
         if ((s16)idx >= 0x100) {
             idx = 0;
-            slot = (u8 *)entry->buffer;
+            slot = (u8 *)(uptr)(u32)entry->buffer;
         }
     }
     return 0;
@@ -118,11 +118,11 @@ int LoadSubFile(AssetEntry *key, void *buffer, const u8 *sub)
     s16 *entry;
 
     SUBFILE_TRACE(SubFileLoadTraceFormat);
-    entry = FindSubFileEntry((u32)key, sub);
+    entry = FindSubFileEntry((u32)(uptr)key, sub);
     if (entry == 0) {
         return 4;
     }
-    return ReadAssetHeader(key, (u32)buffer, entry[1], entry[0]);
+    return ReadAssetHeader(key, (u32)(uptr)buffer, entry[1], entry[0]);
 }
 
 /* Loads the whole sub file `sub` into `buffer` (StartAssetRead). Returns 4 when it is not found. */
@@ -132,11 +132,11 @@ int LoadWholeSubFile(AssetEntry *key, u8 *buffer, const u8 *sub)
     s16 *entry;
 
     SUBFILE_TRACE(SubFileAddTraceFormat);
-    entry = FindSubFileEntry((u32)key, sub);
+    entry = FindSubFileEntry((u32)(uptr)key, sub);
     if (entry == 0) {
         return 4;
     }
-    return StartAssetRead((u32)key, (u32)buffer, entry[1], entry[0]);
+    return StartAssetRead((u32)(uptr)key, (u32)(uptr)buffer, entry[1], entry[0]);
 }
 
 /* Loads a sub file (from byte `skip` on; 0 = from the start) with StartAssetRead. Returns 4 when it is not found. */

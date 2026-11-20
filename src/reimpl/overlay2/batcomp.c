@@ -109,12 +109,12 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             p->b = 0x80;
             p->len = 9;
             p->code = 0x2C;
-            ot = (u32 *)CurrentOrderingTable - c[0][2] / 8;
-            if ((u32)ot < SavedOrderingTable) {
-                ot = (u32 *)SavedOrderingTable;
+            ot = (u32 *)(uptr)(u32)CurrentOrderingTable - c[0][2] / 8;
+            if ((u32)(uptr)ot < SavedOrderingTable) {
+                ot = (u32 *)(uptr)(u32)SavedOrderingTable;
             }
             *(u32 *)p = (*(u32 *)p & 0xFF000000) | (*ot & 0xFFFFFF);
-            *ot = (*ot & 0xFF000000) | ((u32)p & 0xFFFFFF);
+            *ot = (*ot & 0xFF000000) | ((u32)(uptr)p & 0xFFFFFF);
         }
         rec++;
         if (last) {
@@ -150,7 +150,7 @@ void DrawHintRecord(u16 id)
  * StartPosX / StartPosZ or the position of the actor at CurrentScene[0]->field38, for the others from the scene position. */
 void PlaceCursorOnPlayer(int unused, MenuCursor *c)
 {
-    const s32 *obj = (const s32 *)CurrentScene[0]->field38;
+    const s32 *obj = (const s32 *)(uptr)(u32)CurrentScene[0]->field38;
     u32 t = CurrentLevelNumber[0] - 2;
 
     if (t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C)) {
@@ -296,7 +296,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
         if ((s16)id != 0xFF) {
             u32 w = GetLevelDataWord(id);
 
-            DrawText(0xFF, PictureTextX, PictureTextY, (const void *)w);
+            DrawText(0xFF, PictureTextX, PictureTextY, (const void *)(uptr)(u32)w);
         }
     } else {
         s16 rect[4];
@@ -312,7 +312,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
         if ((s16)id != 0xFF) {
             u32 w = GetLevelDataWord(id);
 
-            DrawText(1, 0x20, (PanelSlidePhase * 250) / 4096 + 0xC8, (const void *)w);
+            DrawText(1, 0x20, (PanelSlidePhase * 250) / 4096 + 0xC8, (const void *)(uptr)(u32)w);
         }
     }
 }
@@ -359,7 +359,7 @@ int GetCursorStep(int a, u32 b)
 void RunOverlay5(u32 level)
 {
     EnableStickAsDpad();
-    Overlay5FunctionTable = (Ovl5Vtbl *)LoadEntryToBuffer(&Overlay5Asset, (u32)OverlayLoadArea);
+    Overlay5FunctionTable = (Ovl5Vtbl *)(uptr)(u32)LoadEntryToBuffer(&Overlay5Asset, (u32)(uptr)OverlayLoadArea);
     if (Overlay5FunctionTable != 0) {
         Overlay5FunctionTable->run(level);
     }
@@ -455,7 +455,7 @@ u16 IsKnownGraph(const void *g)
 {
     u8 i;
 
-    if (g == FLDP((u8 *)CurrentScene[0]->field38, 0x2C)) {
+    if (g == FLDP((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x2C)) {
         return 1;
     }
     for (i = 0; i < GraphCount; i++) {
@@ -711,7 +711,7 @@ void FindNearestEncounterObject(Actor *a)
                     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
 
                     if (GetDistance3DExact((const Vec3 *)a, obj, 0) < 0x1400) {
-                        obj->stateWord = (u32)a;
+                        obj->stateWord = (u32)(uptr)a;
                     }
                 }
             }

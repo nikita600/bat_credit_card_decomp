@@ -129,7 +129,7 @@ int PlayerRollState(Fsm *f)
     if (CurrentScene[0] == NULL) {
         return 0;
     }
-    lvl = (Actor *)CurrentScene[0]->field38;
+    lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     obj = (MapActor *)f->obj;
     p = obj->params;
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
@@ -269,7 +269,7 @@ int HitByPlayerAttackState(Fsm *f)
         f->sp--;
         f->state = f->stack[f->sp].value;
         if (p->h1A != 0 && p->h1A != 0xFF && CurrentScene[0] != NULL) {
-            Actor *lvl = (Actor *)CurrentScene[0]->field38;
+            Actor *lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
             s32 reach = ApproxDistanceXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             s32 dir = GetDirectionAngleXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             int ahead = (s16)(dir + 0x800);
@@ -348,8 +348,8 @@ void SetAllObjectsDeadHitState(void)
     for (i = 0; i < WorldObjectCount[0]; i++) {
         SetDeadSlotsToHitState((SlotQueue *)MAP_OBJ(i)->req670);
     }
-    SetDeadSlotsToHitState((SlotQueue *)GameSlotList[0]);
-    SetDeadSlotsToHitState((SlotQueue *)ActorSlotList[0]);
+    SetDeadSlotsToHitState((SlotQueue *)(uptr)(u32)GameSlotList[0]);
+    SetDeadSlotsToHitState((SlotQueue *)(uptr)(u32)ActorSlotList[0]);
 }
 
 /* Empty debug function of the original: the arguments are not used, only two countdown loops of the original
@@ -375,21 +375,21 @@ void CallEmptyDebugFunc(MapObj *obj, int a1)
     const MapHeader *rec = MAP_HEADER(obj);
 
     DebugObjectUnit = 0;
-    EmptyDebugFunc(a1, (s32)obj->pickups, (s32)obj->actors, rec->numPickups, rec->numActors);
+    EmptyDebugFunc(a1, (s32)(uptr)obj->pickups, (s32)(uptr)obj->actors, rec->numPickups, rec->numActors);
 }
 
 // 0x800389C4
 void SetDebugObject(MapUnit *who, int a1)
 {
     if (who != NULL) {
-        DebugObjectUnit = (u32)who;
+        DebugObjectUnit = (u32)(uptr)who;
     } else {
-        who = (MapUnit *)DebugObjectUnit;
+        who = (MapUnit *)(uptr)(u32)DebugObjectUnit;
     }
     if (who != NULL) {
         const MapHeader *rec = (const MapHeader *)who->base;
         const u8 *base = (const u8 *)rec + rec->dataOffset;
 
-        EmptyDebugFunc(a1, (s32)(base + rec->offPickups), (s32)(base + rec->offActors), rec->numPickups, rec->numActors);
+        EmptyDebugFunc(a1, (s32)(uptr)(base + rec->offPickups), (s32)(uptr)(base + rec->offActors), rec->numPickups, rec->numActors);
     }
 }

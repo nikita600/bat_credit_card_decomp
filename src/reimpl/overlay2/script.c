@@ -313,7 +313,7 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
             if (it == (FileSlot *)f) {
                 r = 2;
             } else {
-                UnlinkSlot((u32)ScriptSlotList, it);
+                UnlinkSlot((u32)(uptr)ScriptSlotList, it);
             }
         }
         q = ScriptSlotList;
@@ -718,7 +718,7 @@ s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *an
         s->pos[2] = ((const s32 *)pos)[2];
     }
     s->debug = 0;
-    AppendSlot((u32)queue, slot);
+    AppendSlot((u32)(uptr)queue, slot);
     return 0;
 }
 

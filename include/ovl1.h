@@ -122,7 +122,7 @@ GVAR_FAR(s16, OrbitSpriteDepth);
 GVAR_FAR(u16, CurrentMenuEntry);
 
 /* Hooks the primitive into the ordering table slot `n` of the current table (PsyQ addPrim, no bounds check). */
-#define OVL1_PRIM_LINK_AT(p, n)     do {         u32 *ot_ = (u32 *)CurrentOrderingTable + (n);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+#define OVL1_PRIM_LINK_AT(p, n)     do {         u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable + (n);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF);     } while (0)
 GVAR_FAR(Ovl1Cursor, MenuCursors, []);
 
 void DisableStickAsDpad(void);

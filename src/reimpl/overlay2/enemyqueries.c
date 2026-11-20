@@ -38,7 +38,7 @@ void SpawnBossProjectileEffect(Actor *boss, u32 kind_)
         desc->flags = desc->flags | 0x80;
         InsertSlotAtFront(GameSlotList, r);
     }
-    SetBossObject((int)boss);
+    SetBossObject((int)(uptr)boss);
 }
 
 // 0x800C8528
@@ -139,15 +139,15 @@ void PickLockOnTarget(Actor *a, Actor *unused)
         }
         node = ((SlotList *)ObjectQueue)->cur;
     }
-    cur = (FileSlot *)a->target;
+    cur = (FileSlot *)(uptr)(u32)a->target;
     if (cur == NULL) {
-        a->target = (u32)best;
+        a->target = (u32)(uptr)best;
     } else if (best == NULL) {
         a->target = 0;
     } else {
         diff = ((EnemyObj *)cur->obj)->dist - ((EnemyObj *)best->obj)->dist;
         if (diff > 0 && diff >= 0x97) {
-            a->target = (u32)best;
+            a->target = (u32)(uptr)best;
         }
     }
 }
@@ -366,7 +366,7 @@ void MarkObjectHitByExplosion(void *slot_)
     u32 v;
 
     if (cls == 0x900) {
-        s0 = (Actor *)CurrentScene[0]->field38;
+        s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         v = GetObjectVisibility(slot->obj);
     } else if (cls == 0x100) {
         s0 = (Actor *)slot->obj;

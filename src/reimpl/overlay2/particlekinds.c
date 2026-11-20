@@ -610,7 +610,7 @@ u32 SmokeEmitterState(Fsm *f)
             if (o->snd == 0) {
                 if (dist < 0x2600) {
                     PlayEffectSoundAt(&o->x, e->sound);
-                    o->snd = (u32)o;
+                    o->snd = (u32)(uptr)o;
                 }
             } else if (dist > 0x2800) {
                 StopSourceSoundInSlot(&o->x, e->soundId, NULL);
@@ -680,11 +680,11 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     s0->flags = id | 0xE00;
     t = id & 0xFFFF;
     if (t == 0x7F) {
-        s0->w08 = (u32)WeaponGlowState;
+        s0->w08 = (u32)(uptr)WeaponGlowState;
     } else if (t < 0x40) {
-        s0->w08 = (u32)ParticleEmitterState;
+        s0->w08 = (u32)(uptr)ParticleEmitterState;
     } else {
-        s0->w08 = (u32)SmokeEmitterState;
+        s0->w08 = (u32)(uptr)SmokeEmitterState;
     }
     blk = (ParticleEmitterObj *)s0->obj;
     blk->x = pos[0];

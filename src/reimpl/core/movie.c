@@ -63,9 +63,9 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
             int count = GetDisplayDepthMode();             /* may switch the buffers: read the index afterwards */
             int size;
 
-            DecDCTin((void *)CurrentMovieState.inBuf[CurrentMovieState.inIdx], (u16)count);
+            DecDCTin((void *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], (u16)count);
             size = GetMdecSliceSize();
-            DecDCTout((void *)CurrentMovieState.outBuf[CurrentMovieState.outIdx], size);
+            DecDCTout((void *)(uptr)(u32)CurrentMovieState.outBuf[CurrentMovieState.outIdx], size);
 
             frame = GetNextMovieFrame();
             if (frame == 0) {
@@ -117,13 +117,13 @@ void MdecOutputCallback(void)
         StCdIntrFlag[0] = 0;
     }
 
-    LoadImage(&MovieContext.cur, (void *)CurrentMovieState.outBuf[CurrentMovieState.outIdx]);
+    LoadImage(&MovieContext.cur, (void *)(uptr)(u32)CurrentMovieState.outBuf[CurrentMovieState.outIdx]);
     CurrentMovieState.outIdx ^= 1;
     MovieContext.cur.x += MovieContext.cur.w;
 
     if ((s16)MovieContext.cur.x <
         MovieContext.dest[CurrentMovieState.shown].x + MovieContext.dest[CurrentMovieState.shown].w) {
-        DecDCTout((void *)CurrentMovieState.outBuf[CurrentMovieState.outIdx], GetMdecSliceSize());
+        DecDCTout((void *)(uptr)(u32)CurrentMovieState.outBuf[CurrentMovieState.outIdx], GetMdecSliceSize());
     } else {
         MOVIE_READY = 1;
     }
@@ -190,16 +190,16 @@ void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b)
     MovieContext.cur.w = PixelsToVramUnits(16);
 
     bufSize = movie->inSize ? movie->inSize : 0x20400;
-    CurrentMovieState.inBuf[0] = (u32)AllocMemory2(bufSize);
-    CurrentMovieState.inBuf[1] = (u32)AllocMemory2(bufSize);
+    CurrentMovieState.inBuf[0] = (u32)(uptr)AllocMemory2(bufSize);
+    CurrentMovieState.inBuf[1] = (u32)(uptr)AllocMemory2(bufSize);
 
     if (MovieContext.depth) {
         outSize = (s16)movie->frameH * 3 * 16;
     } else {
         outSize = (s16)movie->frameH * 32;
     }
-    CurrentMovieState.outBuf[0] = (u32)AllocMemory2(outSize);
-    CurrentMovieState.outBuf[1] = (u32)AllocMemory2(outSize);
+    CurrentMovieState.outBuf[0] = (u32)(uptr)AllocMemory2(outSize);
+    CurrentMovieState.outBuf[1] = (u32)(uptr)AllocMemory2(outSize);
 
     DecDCTReset(0);
     DecDCTvlcSize2(0);
@@ -301,7 +301,7 @@ void DecodeMovieFrame(u32 *stream)
 {
     if (stream) {
         CurrentMovieState.inIdx ^= 1;
-        DecDCTvlc2(stream, (u32 *)CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
+        DecDCTvlc2(stream, (u32 *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
         StFreeRing(stream);
     }
 }

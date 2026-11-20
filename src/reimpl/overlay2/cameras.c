@@ -40,7 +40,7 @@ void CreateCameraSlots(void)
     }
     ResetCameraBlock(slot->request, slot);
     AppendSlot(GameSlotQueue[0], slot);
-    SecondCameraObject = (u32)slot->request;
+    SecondCameraObject = (u32)(uptr)slot->request;
     SetCurrentCameraBlock(CameraObjects[0]);
 }
 
@@ -155,9 +155,9 @@ void SetupCameraFromActor(CameraBlock *c, Actor *src, const u16 *rot, const void
     c->rot2X = rot[0];
     c->rot2Y = rot[1];
     c->rot2Z = rot[2];
-    c->map = (s32)src->map;
+    c->map = (s32)(uptr)src->map;
     c->cell = src->cell;
-    c->tile = (s32)src->tile;
+    c->tile = (s32)(uptr)src->tile;
     RotateVectorByAnglesAdd(&c->rotX, m, src, out);
     c->goalX = out[0];
     c->goalY = out[1];
@@ -305,10 +305,10 @@ s16 GetCameraTransitionFrames(CameraBlock *c)
     u16 m = c->mode;
 
     if (m == 0x45 || m == 0x52) {
-        Actor *o = (Actor *)CurrentScene[0]->field38;
+        Actor *o = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         if (o->stateFlags & 4) {
-            Vehicle *q = (Vehicle *)((FileSlot *)o->attacker)->obj;
+            Vehicle *q = (Vehicle *)((FileSlot *)(uptr)(u32)o->attacker)->obj;
 
             return (q->flags & 0x4000) ? 4 : 3;
         }
@@ -641,7 +641,7 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
     }
     r = c->override;
     if (r == 0) {
-        Actor *p = (Actor *)CurrentScene[0]->field38;
+        Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         if (p->stateFlags & 4) {
             if ((EffectModeBits[0] & 3) == 0) {
@@ -709,7 +709,7 @@ void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
  * ray behind the actor, `dir` is the ray direction) and then fit its height with FitCameraHeight. */
 void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c, u16 mode)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 fl = p->stateFlags;
     int h = ((fl & 0x2020) == 0x20 || (fl & 0x2020) == 0x2000) ? 0x514 : 0x3B6;
     u16 d[3];
@@ -753,7 +753,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         d[0] = 0;
         d[1] = 0;
         if (fl & 4) {
-            Vehicle *r = (Vehicle *)((FileSlot *)p->attacker)->obj;
+            Vehicle *r = (Vehicle *)((FileSlot *)(uptr)(u32)p->attacker)->obj;
 
             if (r->flags & 0x800) {
                 int sp = ((s32)r->speed >> 12) << 3;
@@ -1076,11 +1076,11 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
     case 0x45:
     case 0x52:
     case 0x53: {
-        Actor *p = (Actor *)CurrentScene[0]->field38;
+        Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         pos[1] += 0x438;
         if ((p->stateFlags & 4) && c->mode != 0x4C) {
-            Vehicle *r = (Vehicle *)((FileSlot *)p->attacker)->obj;
+            Vehicle *r = (Vehicle *)((FileSlot *)(uptr)(u32)p->attacker)->obj;
             int sp = (s32)r->speed >> 12;
             int lo = r->steer * sp;
 
@@ -1154,7 +1154,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         pos[1] += 0x238;
         break;
     case 0x4B: {
-        Actor *p = (Actor *)CurrentScene[0]->field38;
+        Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         u32 fl;
 
         pos[1] = a->y + 0x338;
@@ -1245,7 +1245,7 @@ int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
  * (rotation 0x68 / 0x6A). The modes 0x40 / 0x54 cut when the target is close and almost straight ahead. */
 void UpdateCameraTowardsTarget(CameraBlock *c)
 {
-    Actor *t = (Actor *)c->target;
+    Actor *t = (Actor *)(uptr)(u32)c->target;
     s32 pos[3], pos2[3];
     u16 m;
     int s6, cut;

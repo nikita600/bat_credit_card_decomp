@@ -175,7 +175,7 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
         rec = ((Actor *)s->obj)->mocap;
         break;
     case 0x500:
-        rec = (MocapObj *)((FxObj *)s->obj)->model;
+        rec = (MocapObj *)(uptr)(u32)((FxObj *)s->obj)->model;
         break;
     default:
         return;
@@ -243,7 +243,7 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
  * (field 0x64 of the current scene object block). */
 void AddPlayerStatusEffect(s16 x)
 {
-    u8 *rec = (u8 *)FLD32((u8 *)CurrentScene[0]->field38, 0x64);
+    u8 *rec = (u8 *)(uptr)(u32)FLD32((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x64);
 
     AddStatusEffect(1, x, (u32 *)(rec + 0x28), rec + 0x38);
 }
@@ -261,7 +261,7 @@ u32 HomingMissileState(Fsm *f)
     FxObj *s0 = s2;
     u8 *fp = (u8 *)&s2->particles;
     ProjKind *s6 = s2->proj;
-    Actor *s3 = (Actor *)CurrentScene[0]->field38;
+    Actor *s3 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     Actor *s4 = s3;
     u16 flagB = (s6->flags >> 9) & 1;
     u16 s7 = (f->flags & 0xFF00) == 0x1200;
@@ -389,7 +389,7 @@ life:
         }
         if (out.h0 == 3) {
             cur = s0->y;
-            r = MsgOffset3((const u8 *)s0->tile, s0->x, s0->z);
+            r = MsgOffset3((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
             if (!(cur < r)) {
                 s0->y = r - 0x20;
                 s0->velY = -0x80;
@@ -397,7 +397,7 @@ life:
         }
         if (out.h0 == 2) {
             cur = s0->y;
-            r = GetMessageTargetHeight((const u8 *)s0->tile, s0->x, s0->z);
+            r = GetMessageTargetHeight((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
             if (!(r < cur)) {
                 s0->y = r + 0x20;
                 s0->velY = 0x80;
@@ -471,7 +471,7 @@ move:
     }
     id = s4->id;
     if (id != 0) {
-        StartModelEffectThunk((u32)s1, (u8 *)s2, id, 0);
+        StartModelEffectThunk((u32)(uptr)s1, (u8 *)s2, id, 0);
         goto draw;
     }
 draw:
@@ -563,7 +563,7 @@ draw:
  * Returns 0 (running) or 2 (done). */
 u32 PlayerChargeAuraState(Fsm *f)
 {
-    Actor *pl = (Actor *)CurrentScene[0]->field38;
+    Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     FxObj *s3 = (FxObj *)f->obj;
     FxObj *s1 = s3;
     u8 *s5 = (u8 *)&s3->particles;
@@ -686,7 +686,7 @@ u32 SeekingProjectileState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (FocusActor == (u32)s2) {
+        if (FocusActor == (u32)(uptr)s2) {
             FocusActor = 0;
         }
         if (s2->particles == 0) {
@@ -758,7 +758,7 @@ run:
     s1->rotY = ratan2(s1->velX, s1->velZ) & 0xFFF;
     s1->rotX = 0;
     s1->rotZ = 0;
-    StartModelEffectThunk((u32)s2, (u8 *)s1, s4->id, 0);
+    StartModelEffectThunk((u32)(uptr)s2, (u8 *)s1, s4->id, 0);
 draw:
     DrawActorParticles((Actor *)s1, NULL, s5, (u8 *)s2);
     return 0;
@@ -820,8 +820,8 @@ run:
     } else {
         MoveActorOfSlot(f, (Actor *)s0, &out);
     }
-    gc = GetMessageVerticalOffset((const u8 *)s0->tile, s0->x, s0->z);
-    gy = MsgOffset3((const u8 *)s0->tile, s0->x, s0->z);
+    gc = GetMessageVerticalOffset((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
+    gy = MsgOffset3((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
     vec[0] = s0->x;
     vec[2] = s0->z;
     t = (((gy - s0->y) * 255) / (gy - gc)) & 0xFF;
@@ -944,7 +944,7 @@ run:
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, (u8 *)s3, s4);
         if (out.h0 == 7) {
-            pl = (Actor *)(u8 *)CurrentScene[0]->field38;
+            pl = (Actor *)(u8 *)(uptr)(u32)CurrentScene[0]->field38;
             pl->stateFlags = pl->stateFlags | 0x200000;
         }
         f->state = 0x1F;
@@ -986,8 +986,8 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
         a->velY = v - 0x10;
     }
     MoveActorOfSlot(f, (Actor *)a, out);
-    floor_ = GetMessageTargetHeight((const u8 *)a->tile, a->x, a->z);
-    ceil_ = MsgOffset3((const u8 *)a->tile, a->x, a->z);
+    floor_ = GetMessageTargetHeight((const u8 *)(uptr)(u32)a->tile, a->x, a->z);
+    ceil_ = MsgOffset3((const u8 *)(uptr)(u32)a->tile, a->x, a->z);
     a->accX = 0;
     a->accY = 0;
     a->accZ = 0;
@@ -1045,7 +1045,7 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
         if ((f->flags & 0xFF00) != 0x1000) {
             goto stop;
         }
-        if ((u8)GetObjectVisibility((void *)FLD32((u8 *)out->obstacle, 0x38)) == 0) {
+        if ((u8)GetObjectVisibility((void *)(uptr)(u32)FLD32((u8 *)out->obstacle, 0x38)) == 0) {
             wall = 1;
             break;
         }
@@ -1170,7 +1170,7 @@ repeat:
     if ((s16)(n % 20) == 0) {
         t0 = 0x10001001;
         if (s1->id == 0x6E) {
-            if (FLD32((u8 *)FLD32((u8 *)CurrentScene[0]->field38, 0x64), 0x30) & 1) {
+            if (FLD32((u8 *)(uptr)(u32)FLD32((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x64), 0x30) & 1) {
                 t0 = 0x10001101;
             }
         }
@@ -1326,7 +1326,7 @@ run:
         f->state = 0x1F;
     }
 tail:
-    StartModelEffectThunk((u32)s1, (u8 *)s0, s3->id, 0);
+    StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
     UpdateParticleChain(s4, (u32 (*)(Particle *))ParticleRandomSpeck);
     DrawParticleChain((Actor *)s0, GetTextureOffset(6), s4);
     return 0;
@@ -1374,11 +1374,11 @@ u32 DrainBeamState(Fsm *f)
 
 start:
     ClearParticleList(s6);
-    s3 = (Actor *)(u8 *)CurrentScene[0]->field38;
+    s3 = (Actor *)(u8 *)(uptr)(u32)CurrentScene[0]->field38;
     if (!(s3->stateFlags & 4)) {
         return 2;
     }
-    s0 = (Actor *)((Fsm *)s3->attacker)->obj;
+    s0 = (Actor *)((Fsm *)(uptr)(u32)s3->attacker)->obj;
     s1->timer = (GetRandomNumber() & 0x1F) + 0x50;
     ang = s0->rotY;
     s1->velX = 0;
@@ -1439,7 +1439,7 @@ generic:
     CreateEffectEmitter(s2, s5->effect);
     f->state = 0x1F;
 spawn:
-    StartModelEffectThunk((u32)s1, (u8 *)s2, s5->id, 0);
+    StartModelEffectThunk((u32)(uptr)s1, (u8 *)s2, s5->id, 0);
 draw:
     DrawActorParticles((Actor *)s2, NULL, s6, (u8 *)s1);
     return 0;
@@ -1476,7 +1476,7 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
             }
         }
         lst = (SlotList *)(u8 *)VisibleObjectList;
-        if (((u32)lst->cur) != 0) {
+        if (((u32)(uptr)lst->cur) != 0) {
             lst->cur = lst->cur->next;
         }
         node = ((SlotList *)VisibleObjectList)->cur;
@@ -1497,8 +1497,8 @@ u32 GuidedProjectileState(Fsm *f)
 {
     FxObj *s3 = (FxObj *)f->obj;
     FxObj *s0 = s3;
-    Actor *s7 = (Actor *)CurrentScene[0]->field38;
-    Fsm *tslot = (Fsm *)s7->attacker;
+    Actor *s7 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Fsm *tslot = (Fsm *)(uptr)(u32)s7->attacker;
     ProjKind *fp = s3->proj;
     u8 *s1;
     u8 *s6 = (u8 *)&s3->particles;
@@ -1712,7 +1712,7 @@ count:
     f->w08 = s3->f04;
 spawn:
     if (s3->id != 0) {
-        StartModelEffectThunk((u32)s1, (u8 *)s0, s3->id, 0);
+        StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
     }
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
@@ -1828,7 +1828,7 @@ count:
     f->state = 3;
     f->w08 = s3->f04;
 spawn:
-    StartModelEffectThunk((u32)s1, (u8 *)s0, s3->id, 0);
+    StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
 }
@@ -1881,7 +1881,7 @@ u32 HeldBeamWeaponState(Fsm *f)
     goto draw;
 
 run:
-    s4 = (Actor *)(u8 *)CurrentScene[0]->field38;
+    s4 = (Actor *)(u8 *)(uptr)(u32)CurrentScene[0]->field38;
     rec = s4->mocap;
     s3->x = rec->pt[1].x;
     s3->y = rec->pt[1].y;
@@ -2020,7 +2020,7 @@ draw:
 FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
 {
     Vehicle *owner = owner_;
-    Actor *tgt_slot = (Actor *)(u32)tgt_;
+    Actor *tgt_slot = (Actor *)(uptr)(u32)(u32)tgt_;
     u32 kind = kind_;
     ProjKind *rec;
     Fsm *slot;
@@ -2036,7 +2036,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
         kind = kind_ - 2;
     }
     rec = (ProjKind *)ProjectileKinds + (kind & 0xFFFF);
-    slot = AllocFileSlot((FileCb)rec->w00, -1);
+    slot = AllocFileSlot((FileCb)(uptr)(u32)rec->w00, -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -2075,8 +2075,8 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
-        if (tgt_slot->target != 0 && !(((u32)rec->fn) & 0x18)) {
-            tobj = (Actor *)((Fsm *)tgt_slot->target)->obj;
+        if (tgt_slot->target != 0 && !(((u32)(uptr)rec->fn) & 0x18)) {
+            tobj = (Actor *)((Fsm *)(uptr)(u32)tgt_slot->target)->obj;
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;
             d.z = tobj->z - (u32)owner->z;
@@ -2103,7 +2103,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             RotateVectorByAngles(ang, vel, vel);
         }
     } else {
-        Actor *pl = (Actor *)CurrentScene[0]->field38;
+        Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         slot->flags = (u8)slot->flags | 0x400;
         if (!(rec->flags & 8)) {
@@ -2141,8 +2141,8 @@ check:
     obj->velY = vel[1];
     obj->velZ = vel[2];
     obj->cell = (u16)owner->cell;
-    obj->map = ((u32)owner->map);
-    obj->tile = ((u32)owner->tile);
+    obj->map = ((u32)(uptr)owner->map);
+    obj->tile = ((u32)(uptr)owner->tile);
     if ((s16)rec->effect != 0) {
         PlaySoundAtPosition((const s32 *)obj, rec->effect & 0xFFFF);
     }
@@ -2214,7 +2214,7 @@ void *FindTargetForObject(u8 *obj, u32 kind_, u8 *excl, u32 range)
             }
         }
         lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)lst->cur) != 0) {
+        if (((u32)(uptr)lst->cur) != 0) {
             lst->cur = lst->cur->next;
         }
         node = ((SlotList *)ObjectQueue)->cur;

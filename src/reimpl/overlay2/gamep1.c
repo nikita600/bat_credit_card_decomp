@@ -111,7 +111,7 @@ int PlayLevelMovie(u32 a, u32 b)
  * slot lists) and the heap marks; the batcomputer / screen helpers are cleared for the levels that have them. */
 void ShutdownScene(void)
 {
-    Actor *obj = (Actor *)CurrentScene[0]->field38;
+    Actor *obj = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 cmd;
     u32 flags;
 
@@ -231,13 +231,13 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x50);
     flags = MapFlags[0];
     if (flags & 1) {
-        QueueMapBlockSlots((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)MapUpdateQueue, (flags & 2) ? 8 : 0, 0);
+        QueueMapBlockSlots((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)(uptr)MapUpdateQueue, (flags & 2) ? 8 : 0, 0);
     } else {
-        StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)MapUpdateQueue);
+        StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)(uptr)MapUpdateQueue);
     }
     SetLoadingProgress(0x58);
     while (((SlotList *)MapUpdateQueue)->count != 0) {
-        RunSlotList((u32)MapUpdateQueue);
+        RunSlotList((u32)(uptr)MapUpdateQueue);
     }
     SetLoadingProgress(0x5D);
     s0 = (u16)s1;
@@ -251,7 +251,7 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x62);
     slot = AllocFileSlot((FileCb)BuildMinimapBuffer, -1);
     if (slot != NULL) {
-        AppendSlot((u32)MapUpdateQueue, slot);
+        AppendSlot((u32)(uptr)MapUpdateQueue, slot);
     }
     SetCurrentCameraBlock(CameraObjects[0]);
     ResetGlobalLights();
@@ -282,7 +282,7 @@ void GamePlayHandler(u32 key, const u8 *a, const u8 *b)
 
     if (size) {
         buf = AllocMemory(size);
-        if (LoadSubFile((AssetEntry *)key, buf, a)) {
+        if (LoadSubFile((AssetEntry *)(uptr)(u32)key, buf, a)) {
             CORE_FAIL(GamePlaySourceName, 0x765);
         }
         ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
@@ -291,7 +291,7 @@ void GamePlayHandler(u32 key, const u8 *a, const u8 *b)
     size = GetSubFileSize(key, b);
     if (size) {
         buf = AllocMemory(size);
-        if (LoadSubFile((AssetEntry *)key, buf, b)) {
+        if (LoadSubFile((AssetEntry *)(uptr)(u32)key, buf, b)) {
             CORE_FAIL(GamePlaySourceName, 0x778);
         }
         ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
@@ -308,7 +308,7 @@ void GamePlayHandler2(u32 key, const u8 *sub)
 
     if (size) {
         buf = AllocMemory(size);
-        if (LoadSubFile((AssetEntry *)key, buf, sub)) {
+        if (LoadSubFile((AssetEntry *)(uptr)(u32)key, buf, sub)) {
             CORE_FAIL(GamePlaySourceName, 0x796);
         }
         ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
@@ -345,22 +345,22 @@ void SetupGame(void)
     ActorSlotList = AllocSlotList();
     PickupSlotList = AllocSlotList();
     MapUpdateQueue = AllocSlotList();
-    GameSlotQueue[0] = (u32)AllocSlotList();
+    GameSlotQueue[0] = (u32)(uptr)AllocSlotList();
     ObjectQueue = AllocSlotList();
     ScriptSlotList = AllocSlotList();
     EffectSlotList[0] = AllocSlotList();
     VisibleObjectList = AllocSlotList();
     HitTimerSlotList = AllocSlotList();
     SetupTextureSet(7, 0x1F4, GameTexSetRecords7);
-    GamePlayHandler((u32)AssetTable, GameAscbName, GameAsctName);
+    GamePlayHandler((u32)(uptr)AssetTable, GameAscbName, GameAsctName);
     SetupTextureSet(6, 0x64, GameTexSetRecords6);
     SetupTextureSet(2, 0xF6, GameTexSetRecords2);
     SetTextureSetDepth(2, 0x100);
     SetTextureSetDepth(6, 0x10);
-    GamePlayHandler2((u32)AssetTable, StartChunkName);
+    GamePlayHandler2((u32)(uptr)AssetTable, StartChunkName);
     LoadModelsSubFile(0, PikmChunkName);
     VehicleHandler();
-    SetTextOption((u32)DrawTexturedSpritePlain);
+    SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
     tex = GetTextureOffset(7);
     SetFontWindow(0, tex, 0, 0x21);
     SetFontWindow(1, (u8 *)((TexRect *)tex + 0xD6), 0, 0x21);
@@ -410,7 +410,7 @@ void ShutdownLevel(void)
     FreeSlotList(ActorSlotList);
     FreeSlotList(PickupSlotList);
     FreeSlotList(MapUpdateQueue);
-    FreeSlotList((void *)GameSlotQueue[0]);
+    FreeSlotList((void *)(uptr)(u32)GameSlotQueue[0]);
     FreeSlotList(ObjectQueue);
     FreeSlotList(ScriptSlotList);
     FreeSlotList(EffectSlotList[0]);
@@ -487,7 +487,7 @@ void RunGameFrame(void)
     EmptyDebugFunc5();
     PROF_START(PROF_SCRIPTS);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)ScriptSlotList);
+    RunSlotList((u32)(uptr)ScriptSlotList);
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_SCRIPTS);
     PROF_START(PROF_MAP_VIEW);
@@ -498,23 +498,23 @@ void RunGameFrame(void)
     PROF_START(PROF_WORLD);
     PROF_START(PROF_OBJECTS);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)ObjectQueue);
+    RunSlotList((u32)(uptr)ObjectQueue);
     ArrangeObjectsByNode();
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_OBJECTS);
     PLAT_STACK_ENTER();
     ActiveObjectCount = SumVisibleObjectBufferSizes();
-    RunSlotList((u32)GameSlotList);
+    RunSlotList((u32)(uptr)GameSlotList);
     ActiveObjectCount += ((SlotList *)GameSlotList)->count;
-    RunSlotList((u32)ActorSlotList);
+    RunSlotList((u32)(uptr)ActorSlotList);
     ActiveObjectCount += ((SlotList *)ActorSlotList)->count;
-    RunSlotList((u32)PickupSlotList);
+    RunSlotList((u32)(uptr)PickupSlotList);
     ActiveObjectCount += ((SlotList *)PickupSlotList)->count;
     PLAT_STACK_LEAVE();
     PROF_START(PROF_VISIBLE);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)VisibleObjectList);
-    RunSlotList((u32)HitTimerSlotList);
+    RunSlotList((u32)(uptr)VisibleObjectList);
+    RunSlotList((u32)(uptr)HitTimerSlotList);
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_VISIBLE);
     ProfileFrameIndex++;
@@ -534,7 +534,7 @@ void RunGameFrame(void)
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_EFFECTS_DRAW);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)EffectSlotList[0]);
+    RunSlotList((u32)(uptr)EffectSlotList[0]);
     DrawMapEffects();
     PLAT_STACK_LEAVE();
     if (CurrentLevelNumber[0] == 0 || (u8)(CurrentLevelNumber[0] - 0x10) < 2) {
@@ -583,7 +583,7 @@ void GameMainLoop(void)
     if (GameState == 0xC) {
         file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
         if (LoadAsset(file) == 0) {
-            StartPadReplay(0, (void *)file->buffer, file->size);
+            StartPadReplay(0, (void *)(uptr)(u32)file->buffer, file->size);
             PadRecordActive = 1;
         }
     } else if (GameState == 0xD) {
@@ -630,7 +630,7 @@ void GameMainLoop(void)
             VisitedEntryCount = 0;
             KeepMaxTimeCounters();
             PROF_START(PROF_UPDATE);
-            RunSlotList((u32)StateSlotList);
+            RunSlotList((u32)(uptr)StateSlotList);
             PROF_STOP(PROF_UPDATE);
             if (GameState == 6 || GameState == 0xC || GameState == 0xD) {
                 RunGameFrame();
@@ -661,7 +661,7 @@ void GameMainLoop(void)
                 u32 more;
 
                 do {
-                    RunSlotList((u32)MapUpdateQueue);
+                    RunSlotList((u32)(uptr)MapUpdateQueue);
                     DrawLevelDebugInfo();
                     if (GameStateFlags[0] & 0x400) {
                         VSync(0);

@@ -106,16 +106,16 @@ u32 IsOtherObjectFlagged(FileSlot *self)
     SlotList *lst = (SlotList *)ObjectQueue;
     u8 *node = (u8 *)lst->head;
 
-    *(u32 *)&lst->cur = (u32)node;
+    *(u32 *)&lst->cur = (u32)(uptr)node;
     while (node != NULL) {
         if (node != (u8 *)self && (u16)GetSlotObjectFlag5A((FileSlot *)node) == 1) {
             return 1;
         }
         lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)lst->cur) != 0) {
+        if (((u32)(uptr)lst->cur) != 0) {
             *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
         }
-        node = (u8 *)FLD32((u8 *)ObjectQueue, 8);
+        node = (u8 *)(uptr)(u32)FLD32((u8 *)ObjectQueue, 8);
     }
     return 0;
 }
@@ -202,7 +202,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     o->knockX = 0;
     o->knockY = 0;
     o->knockZ = 0;
-    SetNearClipDistance((u32)f);
+    SetNearClipDistance((u32)(uptr)f);
     SetHudRightPicture(FLD32((u8 *)EnemyHudPictureTable, rec->b08 * 12));
     if (o->curAnim == 0xEE) {
         kind = 0;
@@ -345,7 +345,7 @@ u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
 u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 {
     if (slot->state == 0x19) {
-        if (((u32)r->block) != 0) {
+        if (((u32)(uptr)r->block) != 0) {
             u8 *blk = (u8 *)r->block;
 
             *(u32 *)&r->block = 0;
@@ -362,10 +362,10 @@ u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
 {
     if (slot->state == 0x1A) {
-        if (((u32)r->block) == 0) {
-            *(u32 *)&r->block = (u32)ReleaseFirstActiveActor();
+        if (((u32)(uptr)r->block) == 0) {
+            *(u32 *)&r->block = (u32)(uptr)ReleaseFirstActiveActor();
             ((MocapObj *)r->block)->scaleIdx = MapCommandCodeToValue(rec->model);
-            if (((u32)r->block) == 0) {
+            if (((u32)(uptr)r->block) == 0) {
                 return 0;
             }
         }

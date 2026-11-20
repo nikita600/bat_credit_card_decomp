@@ -30,7 +30,7 @@ void CopyBytes(void *dst, const void *src, u32 size);
 // 0x8002DD94
 int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    ((const u8 **)arg)[1] = data;
+    ((const u8 **)(uptr)(u32)arg)[1] = data;
     return 0;
 }
 
@@ -38,7 +38,7 @@ int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, u32 ar
 // 0x8002DDA0
 int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    ((const u8 **)arg)[0] = data;
+    ((const u8 **)(uptr)(u32)arg)[0] = data;
     return 0;
 }
 

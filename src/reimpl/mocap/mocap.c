@@ -274,7 +274,7 @@ int WEIChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
     if (entry != 0) {
         for (i = 0; i < 10; i++) {
             if (WeiTable[i] == 0) {
-                WeiTable[i] = (u32)data;
+                WeiTable[i] = (u32)(uptr)data;
                 entry->f7 = i;
                 break;
             }
@@ -293,7 +293,7 @@ int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
     if (entry != 0) {
         for (i = 0; i < 10; i++) {
             if (SkeletonTable[i] == 0) {
-                SkeletonTable[i] = (u32)data;
+                SkeletonTable[i] = (u32)(uptr)data;
                 entry->f6 = i;
                 break;
             }
@@ -739,7 +739,7 @@ int StepActorAnimation(MocapObj *obj)
     } else {
         a->animPos += step;
         if (a->flags & 0x2000) {
-            ((Actor *)CurrentScene[0]->field38)->rotY += a->stepRot;
+            ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->rotY += a->stepRot;
         } else {
             a->accX += a->stepX;
             a->accRot += a->stepRot;
@@ -1044,7 +1044,7 @@ void DrawMocapCharacter(MocapObj *obj, const ModelEntry *desc, int unused, const
     if (desc == 0 || desc->f6 == 0xFF || desc->f7 == 0xFF || obj->anim == 0) {
         return;
     }
-    obj->skeleton = (const MocapHeader *)SkeletonTable[desc->f6];
+    obj->skeleton = (const MocapHeader *)(uptr)(u32)SkeletonTable[desc->f6];
     obj->skin = WeiTable[desc->f7];
     PushMatrix();
     if (pose == 0) {
@@ -1127,7 +1127,7 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
                     void *r = SpawnProjectile(&pos->x, obj, q, info->b27);
 
                     if (r != NULL) {
-                        InsertSlotAtFront((void *)GameSlotList[0], r);
+                        InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], r);
                         CountDownSpecialCharge(info);
                     }
                 }
@@ -1193,7 +1193,7 @@ void RunActorCommandQueue(int unused, void *obj_, Actor *pos)
                     void *r = SpawnProjectile(&pos->x, NULL, q, id);
 
                     if (r != NULL) {
-                        InsertSlotAtFront((void *)GameSlotList[0], r);
+                        InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], r);
                     }
                 }
                 obj->f65 = 0x3C;

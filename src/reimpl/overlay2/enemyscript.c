@@ -171,7 +171,7 @@ int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
         return 1;
     }
     p = world->enemies + cmd->a;
-    if ((u16)TestEnemyRecord(cmd->b, (u32)p->slot, p) != 0) {
+    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)p->slot, p) != 0) {
         return 3;
     }
     return 1;
@@ -188,7 +188,7 @@ int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     p = world->enemies + cmd->a;
-    if ((u16)TestEnemyRecord(cmd->b, (u32)p->slot, p) != 0) {
+    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)p->slot, p) != 0) {
         return 2;
     }
     return 3;
@@ -208,7 +208,7 @@ int ScriptRemoveAllEnemies(void)
         next = node->next;
         if ((node->flags & 0xFF00) == 0x500) {
             RemoveEnemySlot(node);
-            UnlinkSlot((u32)ObjectQueue, node);
+            UnlinkSlot((u32)(uptr)ObjectQueue, node);
         }
         node = next;
     }

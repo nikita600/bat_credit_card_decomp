@@ -113,8 +113,8 @@ void DrawGadgetCarousel(HudPane *pane)
                 DrawModelAtScreenPos((s16)(s5 + 0xA0), (s16)(s1 + 0x8E), s2->f04, &m, colC, 0);
             } else {
                 SetScreenOffset((s16)(s5 + 0xA0), (s16)(s1 + 0x8E));
-                v = (int)GetTextureOffset(6);
-                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)((TexRect *)v + s2->f04), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
+                v = (int)(uptr)GetTextureOffset(6);
+                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)((TexRect *)(uptr)(u32)v + s2->f04), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
                 SetDefaultScreenOffset();
             }
             s4 = (s4 + (u16)step) & 0xFFF;
@@ -157,7 +157,7 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
         if (it->flags & 2) {
             arg = OptionalValueText;
         } else {
-            arg = (u32)empty;
+            arg = (u32)(uptr)empty;
         }
         sprintf(buf, MenuItemTextFormat, TextStrings[it->text], arg);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
@@ -248,7 +248,7 @@ void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
  * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
 void RefreshHudItemLists(void)
 {
-    ActorDef *p = ((Actor *)CurrentScene[0]->field38)->def;
+    ActorDef *p = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def;
     u16 i = 0;
     u32 sel = 1 << p->b27;
 
@@ -307,7 +307,7 @@ void DrawPanelDescription(int sel_)
  * everything slides with the panel phase PanelSlidePhase. */
 void DrawGadgetSelectionScreen(void)
 {
-    ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
+    ActorDef *inv = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def;
     int x = 0x28;
     int y = 0x36;
     u16 i = 0;
@@ -442,7 +442,7 @@ void ScrollPaneNext(void *a0, HudPane *pane)
  * byte 0x27 of the inventory block. */
 void SelectGadgetItem(HudItem *it)
 {
-    ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
+    ActorDef *inv = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def;
     HudMenu *m = &SecondListMenu;
     u16 k = 0;
 
@@ -466,7 +466,7 @@ void SelectGadgetItem(HudItem *it)
 /* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
 void ToggleGadgetSelection(HudItem *it)
 {
-    ActorDef *inv = ((Actor *)CurrentScene[0]->field38)->def;
+    ActorDef *inv = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def;
 
     ToggleMenuFlag();
     if (inv->boostTimer == 0) {
@@ -756,7 +756,7 @@ void OpenPauseMenu(void)
 
     ClearOrderingTables();
     lv = GetMissionTableByte();
-    PushMenu(0, (u32)GetCurrentMenu());
+    PushMenu(0, (u32)(uptr)GetCurrentMenu());
     SetCurrentMenu(MainPauseMenu);
     EnableStickAsDpad();
     old = GameState;
@@ -939,7 +939,7 @@ void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
 void PauseMenuAction(HudItem *it, HudPane *pane)
 {
     FileSlot *scene = (FileSlot *)CurrentScene[0];
-    Actor *obj = (Actor *)((MainScene *)scene)->field38;
+    Actor *obj = (Actor *)(uptr)(u32)((MainScene *)scene)->field38;
     u16 flag = 0;
     int i;
     int c;
@@ -967,7 +967,7 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
     }
     GameFlags &= ~0xA70;
     if (obj->stateFlags & 4) {
-        FileSlot *p = (FileSlot *)obj->attacker;
+        FileSlot *p = (FileSlot *)(uptr)(u32)obj->attacker;
         Vehicle *q = (Vehicle *)p->obj;
 
         q->speed = 0;

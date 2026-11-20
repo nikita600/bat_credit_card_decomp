@@ -91,7 +91,7 @@ s16 GetSoundEntryPitch(int i)
 // 0x8003FC54
 int SfxChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    const u16 *slot = (const u16 *)arg;
+    const u16 *slot = (const u16 *)(uptr)(u32)arg;
     s32 handle;
     s16 number;
 
@@ -129,7 +129,7 @@ void SetupSfx(int file, const u8 *sub, int slot)
     }
 
     entry = &AssetTable[file];
-    size = GetSubFileSize((u32)entry, sub);
+    size = GetSubFileSize((u32)(uptr)entry, sub);
     if (!(SfxFlags[0] & 1)) {
         return;
     }
@@ -144,6 +144,6 @@ void SetupSfx(int file, const u8 *sub, int slot)
     if (LoadSubFile(entry, buffer, sub) != 0) {
         CORE_FAIL(SfxSourceName, 0x32E);
     }
-    ParseIffFile(buffer, SoundBankChunkHandlers, (u32)&slot16);
+    ParseIffFile(buffer, SoundBankChunkHandlers, (u32)(uptr)&slot16);
     FreeMemory(buffer);
 }

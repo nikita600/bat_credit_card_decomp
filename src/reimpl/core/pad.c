@@ -382,7 +382,7 @@ void EndPadReplay(s16 idx)
 void RunPadScripts(PadPort *p)
 {
     u16 cur = ((u32)(GameState - 0xC) < 2) ? p->prev : p->buttons;
-    PadScript *s = (PadScript *)p->script;
+    PadScript *s = (PadScript *)(uptr)(u32)p->script;
     PadCmd *rec;
     int k = 0;
     int a, res;

@@ -71,7 +71,7 @@ u32 WasTileSeen(Vec3 *p)
     if (cell->visible == 0) {
         return 0;
     }
-    return ((u32 *)cell->cellWords)[((x >> 10) & 0x1F) | ((z >> 5) & 0x3E0)] >> 31;
+    return ((u32 *)(uptr)(u32)cell->cellWords)[((x >> 10) & 0x1F) | ((z >> 5) & 0x3E0)] >> 31;
 }
 
 /* 0x80025BC8 */
@@ -94,7 +94,7 @@ void ClearSeenTiles(void)
         if (cell->present != 1 || cell->visible != 1) {
             continue;
         }
-        row = (u32 *)cell->cellWords + (cell->zLo << 5) + cell->xLo;
+        row = (u32 *)(uptr)(u32)cell->cellWords + (cell->zLo << 5) + cell->xLo;
         rows = (s16)(cell->zHi - cell->zLo + 1);
         cols = (s16)(cell->xHi - cell->xLo + 1);
         if (rows <= 0) {
@@ -175,7 +175,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
     if (cell->present == 0) {
         return;
     }
-    tiles = (u32 *)cell->cellWords;
+    tiles = (u32 *)(uptr)(u32)cell->cellWords;
     majI = ((zMajor ? z : x) >> 10) & 0x1F;
     minI = ((zMajor ? x : z) >> 10) & 0x1F;
 
@@ -194,7 +194,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
                     return;
                 }
                 cell = next;
-                tiles = (u32 *)cell->cellWords;
+                tiles = (u32 *)(uptr)(u32)cell->cellWords;
                 majI &= 0x1F;
             }
             mn += slope;
@@ -209,7 +209,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
                         return;
                     }
                     cell = next;
-                    tiles = (u32 *)cell->cellWords;
+                    tiles = (u32 *)(uptr)(u32)cell->cellWords;
                 }
                 minI = (mn >> 10) & 0x1F;
             }

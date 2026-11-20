@@ -116,7 +116,7 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
 
     if (!reuse) {
         if (isNew) {
-            AddModelEntry(ModelList, (u16)num, (int)&slot, AddModelListEntry);
+            AddModelEntry(ModelList, (u16)num, (int)(uptr)&slot, AddModelListEntry);
         } else {
             MODEL_FAIL(0x706);
         }
@@ -188,7 +188,7 @@ void CreateEmptyModelEntries(void)
         if (MODEL(i) != NULL) {
             MODEL_FAIL(0x78C);
         }
-        AddModelEntry(ModelList, i, (int)&entry, AddModelListEntry);
+        AddModelEntry(ModelList, i, (int)(uptr)&entry, AddModelListEntry);
     }
 }
 
@@ -260,7 +260,7 @@ void *LoadModelsSubFile(int file, const u8 *sub)
 {
     AssetEntry *entry = &AssetTable[file];
     void *buffer = NULL;
-    u32 size = GetSubFileSize((u32)entry, sub);
+    u32 size = GetSubFileSize((u32)(uptr)entry, sub);
 
     if (size != 0) {
         buffer = AllocMemory(size);
@@ -283,8 +283,8 @@ void *LoadModelsSubFile(int file, const u8 *sub)
 void LoadMcdModels(u32 mode)
 {
     LevelModelGeneration[0] = (u16)NextModelGeneration();
-    ModelFileA[0] = (u32)LoadModelsSubFile(TextureFileId[0], ModelSelectorA);
-    ModelFileB[0] = (u32)LoadModelsSubFile(TextureFileId[0], ModelSelectorB);
+    ModelFileA[0] = (u32)(uptr)LoadModelsSubFile(TextureFileId[0], ModelSelectorA);
+    ModelFileB[0] = (u32)(uptr)LoadModelsSubFile(TextureFileId[0], ModelSelectorB);
     if ((u16)mode != 0 && (u16)(mode - 0x10) >= 2 && AreaVariant[0] == 1) {
         GlobalLightSettings[0] = 0x1E;
         GlobalLightSettings[1] = 0xA0;
@@ -308,11 +308,11 @@ void ReleaseSceneModels(u32 mode)
         return;
     }
     if (ModelFileA[0] != 0) {
-        FreeMemory((void *)ModelFileA[0]);
+        FreeMemory((void *)(uptr)(u32)ModelFileA[0]);
         ModelFileA[0] = 0;
     }
     if (ModelFileB[0] != 0) {
-        FreeMemory((void *)ModelFileB[0]);
+        FreeMemory((void *)(uptr)(u32)ModelFileB[0]);
         ModelFileB[0] = 0;
     }
     if ((u16)mode == 0xFE) {
@@ -388,7 +388,7 @@ void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 ar
     if (rec == NULL) {
         return;
     }
-    rec->fn = (u32)DrawRotatingPartEffect;
+    rec->fn = (u32)(uptr)DrawRotatingPartEffect;
     rec->vehicle = obj;
     SetEffectOffset(rec, obj);
     rec->h24 = arg5;
@@ -423,24 +423,24 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
         return;
     }
     if (e->unk == NULL) {
-        MapObj *obj = ((Actor *)CurrentScene[0]->field38)->map;
+        MapObj *obj = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->map;
 
         if (obj != NULL) {
             int i;
 
             for (i = 0; i < 6; i++) {
-                req.params[i] = (u32)obj->unit->ctx2[i];
+                req.params[i] = (u32)(uptr)obj->unit->ctx2[i];
             }
         }
     }
-    req.params[0] = (u32)e->unk;
+    req.params[0] = (u32)(uptr)e->unk;
     req.s3C = 0;
     req.s44 = 0x10;
-    req.vxy = (u32)e->verts;
+    req.vxy = (u32)(uptr)e->verts;
     req.data = WhiteRgb;
     req.anims = 0;
     req.colQuads = 0;
-    req.vz = (u32)e->arr5;
+    req.vz = (u32)(uptr)e->arr5;
     req.model = (u8 *)e->data;
     req.mode = 0xFFFF0040;
     if (buf == NULL) {
@@ -476,7 +476,7 @@ void StartShapeEffect(void *who, u32 arg)
         rec = StartEffect(who, 6);
         if (rec != NULL) {
             rec->cape = cape;
-            rec->fn = (u32)DrawShapePolygons;
+            rec->fn = (u32)(uptr)DrawShapePolygons;
             rec->h24 = arg;
         }
     }
@@ -518,10 +518,10 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
         return;
     }
     DrawMocapCharacter(mo, (const ModelEntry *)rec->model, 0, NULL);
-    rec->wC = (u32)mo->vxy;
-    rec->w10 = (u32)mo->vz;
+    rec->wC = (u32)(uptr)mo->vxy;
+    rec->w10 = (u32)(uptr)mo->vz;
     rec->shape = mo;
-    rec->fn = (u32)DrawMovingShapeEffect;
+    rec->fn = (u32)(uptr)DrawMovingShapeEffect;
     rec->h24 = a3;
     rec->h26 = a4;
     rec->w20 = a5;
@@ -711,13 +711,13 @@ int ModelLoadTask(FileSlot *slot)
     switch (slot->state) {
     case 3:
         if (req->arg1c != 0) {
-            if ((s16)((FileReqFn)req->arg1c)(slot) == 2) {
+            if ((s16)((FileReqFn)(uptr)(u32)req->arg1c)(slot) == 2) {
                 return 2;
             }
         }
         if ((s8)req->sub[0] != 0) {
             StopXaForLevelKind();
-            LoadWholeSubFile(req->entry, (u8 *)req->buffer, req->sub);
+            LoadWholeSubFile(req->entry, (u8 *)(uptr)(u32)req->buffer, req->sub);
         }
         slot->state = 5;
         /* fall through */
@@ -728,7 +728,7 @@ int ModelLoadTask(FileSlot *slot)
         if (req->arg14 == 0) {
             return 2;
         }
-        slot->callback = (int (*)(FileSlot *))req->arg14;
+        slot->callback = (int (*)(FileSlot *))(uptr)(u32)req->arg14;
         slot->state = 3;
         return 1;
     default:

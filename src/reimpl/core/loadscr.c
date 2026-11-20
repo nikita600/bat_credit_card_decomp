@@ -119,7 +119,7 @@ void LoadScreenHandler(u32 flags, u16 id)
     if (name[0] == 0) {
         CORE_FAIL(LoadscrSourceName, 0x126);
     }
-    packed = AllocMemory(GetSubFileSize((u32)entry, (const u8 *)name));
+    packed = AllocMemory(GetSubFileSize((u32)(uptr)entry, (const u8 *)name));
     if (LoadSubFile(entry, packed, (const u8 *)name) != 0) {
         CORE_FAIL(LoadscrSourceName, 0x12B);
     }
@@ -130,7 +130,7 @@ void LoadScreenHandler(u32 flags, u16 id)
     UnpackData(packed, unpacked);
 
     if (name2[0] != 0) {
-        packed2 = AllocMemory(GetSubFileSize((u32)entry, (const u8 *)name2));
+        packed2 = AllocMemory(GetSubFileSize((u32)(uptr)entry, (const u8 *)name2));
         if (LoadSubFile(entry, packed2, (const u8 *)name2) != 0) {
             CORE_FAIL(LoadscrSourceName, 0x13C);
         }

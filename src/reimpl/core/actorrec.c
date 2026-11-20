@@ -94,12 +94,12 @@ create:
     if (!(rec->bA < 0xD)) {
         return NULL;
     }
-    slot = AllocFileSlot((FileCb)RecordStateFunctions[rec->bA], -1);
+    slot = AllocFileSlot((FileCb)(uptr)(u32)RecordStateFunctions[rec->bA], -1);
     if (slot == NULL) {
         return NULL;
     }
     obj = (FxObj *)slot->obj;
-    obj->rec = (u32)rec;
+    obj->rec = (u32)(uptr)rec;
     rec->slot = slot;
     slot->flags = (u16)(index | 0x300);
     s0 = rec->b11 + 0xA0;
@@ -109,7 +109,7 @@ create:
     } else if (rec->b8 == 0x58) {
         s0 = rec->b11;
     }
-    obj->map = (u32)host;
+    obj->map = (u32)(uptr)host;
     obj->prevCell = (u16)host->cell;
     obj->cell = (u16)host->cell;
     obj->x = (int)((u32)(host->cell - (row << 7)) << 16) / 2 + rec->x;
@@ -123,7 +123,7 @@ create:
     obj->rotZ = 0;
     obj->rotY = angle;
     cell = GetObjectRecordAtPos(obj->x, obj->z);
-    obj->tile = (u32)cell;
+    obj->tile = (u32)(uptr)cell;
     if (cell == NULL) {
         ReleaseFileSlot(slot);
         return NULL;
@@ -174,10 +174,10 @@ create:
         obj->velX = 0;
         obj->velY = 0;
         obj->velZ = 0;
-        MarkModelCells((u16)s0, (TileRec *)obj->tile, obj, 0);
+        MarkModelCells((u16)s0, (TileRec *)(uptr)(u32)obj->tile, obj, 0);
     }
     if (queue != 0) {
-        InsertSlotAtFront((rec->b9 & 2) ? (void *)host->req670 : (void *)queue, slot);
+        InsertSlotAtFront((rec->b9 & 2) ? (void *)host->req670 : (void *)(uptr)(u32)queue, slot);
     }
     return slot;
 }
@@ -418,7 +418,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     host = MSG_HOST(holder);
-    level = (Actor *)CurrentScene[0]->field38;
+    level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, CameraName)) {
         return 3;
     }
@@ -442,9 +442,9 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     case 0x1D:
         actor->state = 0x1C;
         SetVehicleMode(NULL);
-        SetCurrentCameraBlock((u32)CameraObjects[0]);
+        SetCurrentCameraBlock((u32)(uptr)CameraObjects[0]);
         GameStateFlags[0] |= 4;
-        ResetCameraModes((u32)CameraObjects[0]);
+        ResetCameraModes((u32)(uptr)CameraObjects[0]);
         level->stateFlags &= ~0x80u;
         return 3;
     case 0x19:

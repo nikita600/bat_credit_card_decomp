@@ -58,14 +58,14 @@ void FreeMessageSlots(u32 gen)
         }
         idx = slot->a;
         if (slot->unk10 != 0) {
-            tab = (u32 *)slot->unk4;
+            tab = (u32 *)(uptr)(u32)slot->unk4;
             do {
                 tab[(u16)idx] = 0;
                 slot->unk10--;
                 idx++;
             } while (slot->unk10 != 0);
         }
-        FreeMemory((void *)slot->buffer);
+        FreeMemory((void *)(uptr)(u32)slot->buffer);
         slot->buffer = 0;
     }
     MessageGenSerial = gen;
@@ -115,7 +115,7 @@ void ResetMessageSlots(void)
     }
     CurrentMessageId = 0xFF;
     MessageGenSerial = 0;
-    TextStringTable = (u32)TextStrings;
+    TextStringTable = (u32)(uptr)TextStrings;
 }
 
 /* Sets all 8 message usage counters to 3. */
@@ -185,23 +185,23 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
     sub[2] = MessageFileNames[index][2];
     sub[3] = kind;
     sub[4] = 0;
-    r = LoadSubFile((AssetEntry *)id, str, sub);
+    r = LoadSubFile((AssetEntry *)(uptr)(u32)id, str, sub);
     if (r != 0) {
         return r;
     }
     slot->kind = kind;
-    tab = (u32 *)TextStringTable;
+    tab = (u32 *)(uptr)(u32)TextStringTable;
     slot->c = c;
     slot->a = a;
     slot->id = id;
-    slot->buffer = (u32)str;
-    slot->unk4 = (u32)tab;
+    slot->buffer = (u32)(uptr)str;
+    slot->unk4 = (u32)(uptr)tab;
     p = (s8 *)str;
     idx = a;
     count = 0;
     if (*p != 0) {
         do {
-            tab[(u16)idx] = (u32)p;
+            tab[(u16)idx] = (u32)(uptr)p;
             idx++;
             while (*p != 0) {
                 p++;
@@ -254,7 +254,7 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
 int LoadScreenMessages(int a, AssetEntry *entry, int b)
 {
     /* The loaders take the asset by address in an int, as the original does (32-bit target). */
-    return LoadMessages((u16)a, (int)entry, (s8)b, TextStringTable);
+    return LoadMessages((u16)a, (int)(uptr)entry, (s8)b, TextStringTable);
 }
 
 /* 0x8002CC0C */
@@ -274,7 +274,7 @@ int LoadMessageStrings(int which)
     MessageSerial = NextMessageSerial();
 
     if ((u16)which != 0xFF) {
-        result = LoadMessages(0, (int)&AssetTable[TextureFileId[0]], 0x30, (u32)MessageStringTable);
+        result = LoadMessages(0, (int)(uptr)&AssetTable[TextureFileId[0]], 0x30, (u32)(uptr)MessageStringTable);
     }
 
     MessageFramesLeft = 0;
@@ -292,7 +292,7 @@ int LoadMessageIntoFreeSlot(int arg)
 
     for (i = 0; i < 4; i++, slot++) {
         if (slot->buffer != 0) {
-            int r = LoadMessageSlot((u32 *)slot, (void *)slot->buffer, slot->id, slot->kind,
+            int r = LoadMessageSlot((u32 *)slot, (void *)(uptr)(u32)slot->buffer, slot->id, slot->kind,
                                   slot->a, (u16)arg, slot->c);
             if (r != 0) {
                 return r;
@@ -372,7 +372,7 @@ void DrawMessageBox(int flag)
         return;
     }
     MessageFramesLeft--;
-    MeasureText(0xFF, (const void *)CurrentMessageString, &r);
+    MeasureText(0xFF, (const void *)(uptr)(u32)CurrentMessageString, &r);
     r.x = 0xA0 - r.w / 2;
     if (f != 0) {
         r.y = 0xAA - r.h;
@@ -380,7 +380,7 @@ void DrawMessageBox(int flag)
         r.y = 0xD0 - r.h;
     }
     if (f != 0) {
-        SetTextOption((u32)DrawTexturedSpriteFlagged);
+        SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
         DisplayedBuffer->isbg = 0;
         DrawingBuffer->isbg = 0;
         PutDrawEnv(&DisplayedBuffer->clipX);
@@ -400,12 +400,12 @@ void DrawMessageBox(int flag)
         DrawPrim(&p);
         DrawSync(0);
     }
-    DrawText(0xFF, r.x, r.y, (const void *)CurrentMessageString);
+    DrawText(0xFF, r.x, r.y, (const void *)(uptr)(u32)CurrentMessageString);
     if (f != 0) {
         PutDrawEnv(&DisplayedBuffer->next->clipX);
         DisplayedBuffer->isbg = 1;
         DrawingBuffer->isbg = 1;
-        SetTextOption((u32)DrawTexturedSpritePlain);
+        SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
         return;
     }
     {
@@ -419,11 +419,11 @@ void DrawMessageBox(int flag)
         if (PauseCountdown[0] < 3) {
             s16 y = r.y - 0x20;
 
-            MeasureText(1, (const void *)SecondMessageLine[0], &r);
+            MeasureText(1, (const void *)(uptr)(u32)SecondMessageLine[0], &r);
             r.y = y;
             r.x = 0xA0 - r.w / 2;
             SetFontWindowColour(1, 0x8C, 0x8C, 0);
-            DrawText(1, r.x, r.y, (const void *)SecondMessageLine[0]);
+            DrawText(1, r.x, r.y, (const void *)(uptr)(u32)SecondMessageLine[0]);
             SetFontWindowColour(1, 0x80, 0x80, 0x80);
             r.x -= 4;
             r.y -= 2;

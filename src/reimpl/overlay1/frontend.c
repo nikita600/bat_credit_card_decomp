@@ -249,7 +249,7 @@ void InitFrontEnd(void)
     tex = (TexRect *)GetTextureOffset(7);
     SetFontWindow(0, (u8 *)tex, 0, 0x21);
     SetFontWindow(1, (u8 *)(tex + 0xD6), 0, 0x21);
-    SetTextOption((u32)DrawTexturedSpritePlain);
+    SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
     DrawTitleTextTwice();
     SetCurrentFontWindowIfAllowed(0);
     SetupTextureSet(8, 0x200, (TexRecord *)TexSetRecords8);
@@ -258,7 +258,7 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
     LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
-    DeviceOps = (DevOps *)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6);
+    DeviceOps = (DevOps *)(uptr)(u32)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6);
     DeviceOps->init();
     InitPadPorts(PadInitTable);
     EnableStickAsDpad();
@@ -302,7 +302,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
     void *buf;
 
     SetTextureSetDepth(8, 0x100);
-    size = GetSubFileSize((u32)entry, subA);
+    size = GetSubFileSize((u32)(uptr)entry, subA);
     if (size != 0) {
         buf = AllocMemory(size);
         if (LoadSubFile(entry, buf, subA) != 0) {
@@ -311,7 +311,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
         ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
         FreeMemory(buf);
     }
-    size = GetSubFileSize((u32)entry, subB);
+    size = GetSubFileSize((u32)(uptr)entry, subB);
     if (size != 0) {
         buf = AllocMemory(size);
         if (LoadSubFile(entry, buf, subB) != 0) {
@@ -495,12 +495,12 @@ void UpdateFrontEnd(void)
         BackdropVisible = 1;
         if (EnabledItemCount < 2) {
             OptionsList = 6;
-            CurrentMenuListTable = (u32)OptionsListAlt;
+            CurrentMenuListTable = (u32)(uptr)OptionsListAlt;
             CurrentScreen = 0xD;
             OptionsMenuBuilt = 1;
         } else {
             OptionsList = 7;
-            CurrentMenuListTable = (u32)OptionsListDefault;
+            CurrentMenuListTable = (u32)(uptr)OptionsListDefault;
             BuildScreenMenu(OptionsMenuBuilt != 0 ? 2 : 0xB);
             CarouselIndex = 0;
             OptionsMenuBuilt = 1;
@@ -508,7 +508,7 @@ void UpdateFrontEnd(void)
         break;
     case 2:
         BackdropVisible = 1;
-        UpdateMenuListScreens((u32)MenuList3EntriesA, 3, 1);
+        UpdateMenuListScreens((u32)(uptr)MenuList3EntriesA, 3, 1);
         break;
     case 3:
         BackdropVisible = 1;
@@ -524,11 +524,11 @@ void UpdateFrontEnd(void)
         EnterScreen();
         break;
     case 9:
-        UpdateMenuListScreens((u32)MenuList4Entries, 4, 1);
+        UpdateMenuListScreens((u32)(uptr)MenuList4Entries, 4, 1);
         break;
     case 10:
         BackdropActive = 1;
-        UpdateMenuListScreens((u32)MenuList3EntriesB, 3, 1);
+        UpdateMenuListScreens((u32)(uptr)MenuList3EntriesB, 3, 1);
         break;
     case 11:
         BackdropVisible = 1;
@@ -537,7 +537,7 @@ void UpdateFrontEnd(void)
         EnterScreen();
         break;
     case 12:
-        UpdateMenuListScreens((u32)MenuList6Entries, 6, 1);
+        UpdateMenuListScreens((u32)(uptr)MenuList6Entries, 6, 1);
         break;
     case 13:
         CardStatusScreen();
@@ -1159,7 +1159,7 @@ void DrawMenuShade(int unused0, int unused1, const Rect *box, int shadow)
     SetTile(tile);
     tile->code |= 2;
     OVL1_PRIM_LINK_AT(tile, 3);
-    mode = (u32 *)PrimitiveBufferCursor;
+    mode = (u32 *)(uptr)(u32)PrimitiveBufferCursor;
     PrimitiveBufferCursor += 0xC;
     PrimitiveCount++;
     SetDrawMode(mode, 0, 1, tpage, 0);
@@ -1226,7 +1226,7 @@ void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
  * the option's vertex of the model 0x136 is drawn too (DrawLeaderLine). Finally the footer text and the restored screen offset. */
 void DrawOptionsScreen(int draw, int progress)
 {
-    const ModelEntry *model = (const ModelEntry *)GetModelEntry(0x136);
+    const ModelEntry *model = (const ModelEntry *)(uptr)(u32)GetModelEntry(0x136);
     const s16 *vtxIdx = (const s16 *)model->arr6;
     const u16 *xy = (const u16 *)model->verts;
     const u16 *zt = (const u16 *)model->arr5;
@@ -1255,19 +1255,19 @@ void DrawOptionsScreen(int draw, int progress)
     MeasureText(0xFF, buf, &rect);
     rect.x = rect.x + 0x88;
     rect.y = rect.y + 0x1E - (((s16)progress * 15 * 2 + 0xA) >> 12);
-    DrawMenuShade((int)buf, 0xFF, &rect, 0);
+    DrawMenuShade((int)(uptr)buf, 0xFF, &rect, 0);
     DrawText(0xFF, rect.x, rect.y, buf);
     text = OptionsItemText;
     for (i = 0; (s16)i < 12; i++) {
         switch (DpadDirection) {
         case 1:
         case 2:
-            text = (const char *)TextStrings[MenuTextIdRows[DpadDirection * 16 + i]];
+            text = (const char *)(uptr)(u32)TextStrings[MenuTextIdRows[DpadDirection * 16 + i]];
             break;
         default:
             for (k = 0; (s16)k < 16; k++) {
                 if ((s16)i == ButtonLayoutTable[(s8)SelectedEntry * 16 + k]) {
-                    text = (const char *)TextStrings[MenuTextIdRows[DpadDirection * 16 + k]];
+                    text = (const char *)(uptr)(u32)TextStrings[MenuTextIdRows[DpadDirection * 16 + k]];
                     break;
                 }
             }
@@ -1291,7 +1291,7 @@ void DrawOptionsScreen(int draw, int progress)
         if ((s16)i < 5) {
             flag = (DpadDirection == MenuDpadDirections[(s16)i]);
         }
-        DrawMenuShade((int)text, 1, &rect, flag);
+        DrawMenuShade((int)(uptr)text, 1, &rect, flag);
         DrawText(1, (s16)x, (s16)y, text);
         if ((u16)draw != 0) {
             rec = &OptionBoxRecords[(s16)i];
@@ -1461,19 +1461,19 @@ void EndFrontEndFrame(void)
     DisplayedBuffer = DisplayedBuffer->next;
     DrawingBuffer = DrawingBuffer->next;
     for (i = 0; i < 8; i++) {
-        ob = (OtBuf *)DisplayedBuffer->slots[i];
+        ob = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
         if (ob != 0) {
             DrawOTag(ob->ot + ob->length - 1);
         }
-        ob = (OtBuf *)DrawingBuffer->slots[i];
+        ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
         if (ob != 0) {
             ClearOTagR(ob->ot, ob->length);
             ob->primCursor = ob->primStart;
         }
     }
-    ob = (OtBuf *)DrawingBuffer->slots[4];
+    ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ob->primCursor;
-    CurrentOrderingTable = (u32)ob->ot;
+    CurrentOrderingTable = (u32)(uptr)ob->ot;
     OtBufferSlot = 4;
     PrimitiveBufferEnd = ob->primEnd;
 }
@@ -2010,7 +2010,7 @@ void BuildScreenMenu(int screen)
                 cur->text = (char *)LanguageTextBuffer + id * 0x80;
             }
         } else {
-            cur->text = (char *)TextStrings[id];
+            cur->text = (char *)(uptr)(u32)TextStrings[id];
         }
         text = cur->text;
         if (*text != 0) {
@@ -2304,8 +2304,8 @@ void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 fla
             }
         }
         str = GetMenuItemText(a1);
-        MeasureText(0xFF, (void *)str, &box);
-        DrawText(0xFF, (s16)(0xA0 - box.w / 2), 0xC0, (void *)str);
+        MeasureText(0xFF, (void *)(uptr)(u32)str, &box);
+        DrawText(0xFF, (s16)(0xA0 - box.w / 2), 0xC0, (void *)(uptr)(u32)str);
     }
 }
 
@@ -2534,13 +2534,13 @@ void CardStatusScreen(void)
             CardSlotCooldown[1]--;
         }
         if (CardSlotCooldown[0] == 0) {
-            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)CardSlot1StatusText, (u16)CardReadResult0);
+            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)(uptr)CardSlot1StatusText, (u16)CardReadResult0);
         } else {
             sprintf(buf, CardSlotLabelFormat, 1);
             DrawCentredText(0x91, buf);
         }
         if (CardSlotCooldown[1] == 0) {
-            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)CardSlot2StatusText, (u16)CardReadResult1);
+            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)(uptr)CardSlot2StatusText, (u16)CardReadResult1);
         } else {
             sprintf(buf, CardSlotLabelFormat, 2);
             DrawCentredText(0x9B, buf);

@@ -169,7 +169,7 @@ void *AllocMemory(u32 size)
                 if (MemoryDebugFlags & 0x10) {
                     printf(NoMemoryForBlockFormat, size);
                 } else {
-                    DebugPrintf((u32)NoMemoryForBlockFormat, size);
+                    DebugPrintf((u32)(uptr)NoMemoryForBlockFormat, size);
                 }
                 if (MemoryDebugFlags & 0x20) {
                     DumpHeap();
@@ -303,8 +303,8 @@ void ShowMemoryInfo(void)
     int freeMax, usedMax, freeCount, usedCount;
 
     GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
-    DebugPrintf((u32)FreeLargestFormat, freeCount, freeMax);
-    DebugPrintf((u32)UsedLargestFormat, usedCount, usedMax);
+    DebugPrintf((u32)(uptr)FreeLargestFormat, freeCount, freeMax);
+    DebugPrintf((u32)(uptr)UsedLargestFormat, usedCount, usedMax);
 }
 
 // 0x8004F7F8

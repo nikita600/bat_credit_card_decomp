@@ -230,7 +230,7 @@ GVAR(u16, DefaultStartRot, []);
 
 GVAR(char, CellDebugFormat, []);        /* debug format string */
 
-#define SQ() ((SlotQueue *)MapUpdateQueue[0])
+#define SQ() ((SlotQueue *)(uptr)(u32)MapUpdateQueue[0])
 
 extern void BuildMinimapBuffer(void);    /* callback in OVL2 (the minimap buffer builder) */
 
@@ -308,7 +308,7 @@ int NullChunkHandler(void)
 // 0x8002E980
 int MTPChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    LoadImage(((MapArg *)arg)->rect, (void *)data);
+    LoadImage(((MapArg *)(uptr)(u32)arg)->rect, (void *)data);
     return 0;
 }
 
@@ -323,7 +323,7 @@ int MBXChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
     if (size > 0x1180) {
         MAP_FAIL(0x33F);
     }
-    ctx = ((MapArg *)arg)->ctx;
+    ctx = ((MapArg *)(uptr)(u32)arg)->ctx;
     ctx->count = size >> 4;
     CopyBytes(ctx->entries, data, size);
     if (id[3] == MAP_TYPE_4) {
@@ -350,7 +350,7 @@ int MBXChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 // 0x8002EB00
 int MCLChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    MapArg *a = (MapArg *)arg;
+    MapArg *a = (MapArg *)(uptr)(u32)arg;
     MapCtx *ctx = a->ctx;
     int count = ReadLittleEndianU32((void *)data);     /* number of palettes */
     u16 *src = (u16 *)(data + 4);                /* converted in place */
@@ -415,7 +415,7 @@ int MCLChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 // 0x8002ED50
 int MapChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    ((MapArg *)arg)->data = data;
+    ((MapArg *)(uptr)(u32)arg)->data = data;
     if (MapBufferSize[0] < size + 8) {
         MAP_FAIL(0x457);
     }
@@ -528,7 +528,7 @@ FileSlot *StartMapLoad(u32 arg)
             name[1] = 'M';
             name[2] = 'E';
             name[3] = arg + '0';
-            slot = FileIoHandler((s16)TextureFileId[0], name, (u32)buffer, (u32)MapFileLoadedCallback, (u32)MapFileFoundCallback);
+            slot = FileIoHandler((s16)TextureFileId[0], name, (u32)(uptr)buffer, (u32)(uptr)MapFileLoadedCallback, (u32)(uptr)MapFileFoundCallback);
             if (slot != NULL) {
                 ((MapFileReq *)slot->request)->f34 = id;
             }
@@ -675,7 +675,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
         req->sub[1] = '0';
         req->sub[2] = HexDigits[(req->f2C >> 4) & 0xF];
         req->sub[3] = HexDigits[req->f2C & 0xF];
-        req->size = GetSubFileSize((u32)req->entry, req->sub);
+        req->size = GetSubFileSize((u32)(uptr)req->entry, req->sub);
         if (req->size <= 0) {
             MAP_FAIL(0x6EA);
         }
@@ -697,7 +697,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
     case 7:
         RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
         RootCounterSamples[PROF_LOAD].total = 0;
-        ParseIffFile(LevelDataBase, MapChunkHandlers, (u32)req);
+        ParseIffFile(LevelDataBase, MapChunkHandlers, (u32)(uptr)req);
         ctx->busy = 0;
         ctx->priority = 2;
         DrawSync(0);
@@ -887,7 +887,7 @@ int LoadMapTask(MapLoadSlot *slot)
     obj->loading = 0;
     obj->priority = 2;
     unit->priority = 2;
-    obj->colourEntry = (u32)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
+    obj->colourEntry = (u32)(uptr)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
     if (!(MapFlags[0] & 4)) {
         RunMapSetupHooks(obj);
     }
@@ -1068,7 +1068,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         req->sub[1] = '0';
         req->sub[2] = HexDigits[(tile >> 4) & 0xF];
         req->sub[3] = HexDigits[tile & 0xF];
-        req->size = GetSubFileSize((u32)req->entry, req->sub);
+        req->size = GetSubFileSize((u32)(uptr)req->entry, req->sub);
         if (req->size == 0) {
             MAP_FAIL(0xB5F);
         }
@@ -1091,7 +1091,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         }
         slot->state = 8;
         unit = &MapUnits[unitIdx];
-        ParseIffFile(unit->data, MapUnitChunkHandlers, (u32)unit);
+        ParseIffFile(unit->data, MapUnitChunkHandlers, (u32)(uptr)unit);
         unit->flags &= 0xFD;
         {
             u32 old = req->f2C;
@@ -1101,7 +1101,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
             req->f30 = old;
         }
         slot->state = 5;
-        slot->callback = (u32)LoadMapTask;
+        slot->callback = (u32)(uptr)LoadMapTask;
         slot->flags36 = (u8)slot->flags36 | 0x1600;
         if (!(GameStateFlags[0] & 0x400)) {
             result = 0;
@@ -1162,7 +1162,7 @@ void ClearMapBuffers(void)
 // 0x80030C20
 int LevelDataChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
-    u8 *dst = (u8 *)arg;
+    u8 *dst = (u8 *)(uptr)(u32)arg;
 
     if ((id[2] - '0') * 10 + (id[3] - '0') != CurrentLevelNumber[0]) {
         return 0;
@@ -1182,7 +1182,7 @@ void LoadLevelDataFile(u8 level)
     if (LoadAsset(&LevelDataFile[0])) {
         MAP_FAIL(0xC6C);
     }
-    ParseIffFile((const u8 *)LevelDataFile[0].buffer, LevelDataChunkHandlers, (u32)LevelModelGeneration);
+    ParseIffFile((const u8 *)(uptr)(u32)LevelDataFile[0].buffer, LevelDataChunkHandlers, (u32)(uptr)LevelModelGeneration);
     UnloadAsset(&LevelDataFile[0]);
 }
 
@@ -1209,7 +1209,7 @@ void LoadCmapFile(void)
         MapColourTable[i * 4 + 1] = 0x80;
         MapColourTable[i * 4 + 2] = 0x80;
     }
-    size = GetSubFileSize((u32)entry, MapSubFileNameB);
+    size = GetSubFileSize((u32)(uptr)entry, MapSubFileNameB);
     if (size > 0) {
         buffer = AllocMemory(size);
         if (buffer == NULL) {
@@ -1637,7 +1637,7 @@ u32 SumVisibleObjectBufferSizes(void)
         MapObj *o = MAP_OBJ(i);
 
         if (o->visible != 0) {
-            RunSlotList((u32)o->req670);
+            RunSlotList((u32)(uptr)o->req670);
             sum += o->slots.count;
         }
     }
@@ -1714,7 +1714,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
     u16 nearest = 0xFF;
     u16 current;
     u8 *tex;
-    Actor *level = (Actor *)CurrentScene[0]->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int halfX = (s16)px / 2;
     int halfZ = (s16)pz / 2;
     int s2;
@@ -1855,26 +1855,26 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
     if ((s16)r->y >= 0xF0) {
         return 0xFF;
     }
-    saveOt = (u32 *)CurrentOrderingTable;
+    saveOt = (u32 *)(uptr)(u32)CurrentOrderingTable;
     area.x = (u16)DisplayedBuffer->clipX + r->x;
     area.y = (u16)DisplayedBuffer->clipY + r->y;
     area.w = r->w;
     area.h = r->h;
-    prim = (u8 *)PrimitiveBufferCursor;
-    CurrentOrderingTable = (u32)(saveOt + 0x10);
+    prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+    CurrentOrderingTable = (u32)(uptr)(saveOt + 0x10);
     PrimitiveCount += 1;
     PrimitiveBufferCursor += 0xC;
     SetDrawArea(prim, &area);
-    ot = (u32 *)CurrentOrderingTable;
+    ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[1] & 0xFFFFFF);
-    ot[1] = (ot[1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
-    prim = (u8 *)PrimitiveBufferCursor;
+    ot[1] = (ot[1] & 0xFF000000) | ((u32)(uptr)prim & 0xFFFFFF);
+    prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
     PrimitiveCount += 1;
     PrimitiveBufferCursor += 0xC;
     SetDrawArea(prim, &DisplayedBuffer->clip);
-    ot = (u32 *)CurrentOrderingTable;
+    ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[-1] & 0xFFFFFF);
-    ot[-1] = (ot[-1] & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+    ot[-1] = (ot[-1] & 0xFF000000) | ((u32)(uptr)prim & 0xFFFFFF);
     nearest = DrawMapMarkers(r, px, (s16)z);
     tex = (u8 *)GetTextureOffset(2) + 0x920;
     halfX = (px + ((u16)x >> 15)) >> 1;
@@ -1911,7 +1911,7 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
             }
         }
     }
-    CurrentOrderingTable = (u32)saveOt;
+    CurrentOrderingTable = (u32)(uptr)saveOt;
     return nearest;
 }
 
@@ -2081,7 +2081,7 @@ void DrawLevelDebugInfo(void)
 
     if (scene == 0 || (u8)(scene - 0x10) < 2) {
         if (CurrentScene[0] != NULL) {
-            DrawLoaderDebugInfo((LevelInfo *)CurrentScene[0]->field38);
+            DrawLoaderDebugInfo((LevelInfo *)(uptr)(u32)CurrentScene[0]->field38);
         }
     }
 }

@@ -19,7 +19,7 @@ void InitParticlePool(void)
 
     for (i = 0; i < 0x7F; i++) {
         e = (Particle *)(ParticlePool + i * 44);
-        e->next = (u32)(e + 1);
+        e->next = (u32)(uptr)(e + 1);
         e->b28 = 0;
     }
     ParticleFreeList = (Particle *)ParticlePool;
@@ -40,10 +40,10 @@ void FreeParticleChain(void *list)
         }
     }
     while (p != NULL) {
-        Particle *next = (Particle *)p->next;
+        Particle *next = (Particle *)(uptr)(u32)p->next;
 
         p->b28 = 0;
-        p->next = (u32)ParticleFreeList;
+        p->next = (u32)(uptr)ParticleFreeList;
         ParticleFreeList = p;
         p = next;
     }
@@ -87,10 +87,10 @@ void *AllocParticle(Actor *a, void *head_)
     if (n == NULL) {
         return NULL;
     }
-    ParticleFreeList = (Particle *)n->next;
+    ParticleFreeList = (Particle *)(uptr)(u32)n->next;
     n->b28 = 2;
     n->flags = 0;
-    n->next = (u32)*head;
+    n->next = (u32)(uptr)*head;
     *head = n;
     return n;
 }
@@ -191,7 +191,7 @@ void DrawParticleChain(Actor *a, void *tex_, void *list)
             return;
         }
     }
-    for (; p != NULL; p = (Particle *)p->next) {
+    for (; p != NULL; p = (Particle *)(uptr)(u32)p->next) {
         if (p->b28 == 0) {
             continue;
         }
@@ -252,7 +252,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
     PushMatrix();
     ApplyMatrixLV(DefaultCameraMatrix, (Vec3 *)dv, rv);
     if (rv[2] > 0 && p != NULL) {
-        for (; p != NULL; p = (Particle *)p->next) {
+        for (; p != NULL; p = (Particle *)(uptr)(u32)p->next) {
             if (p->b28 == 0) {
                 continue;
             }
@@ -305,7 +305,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
             if (otz < 0) {
                 otz += 7;
             }
-            ot = (u32 *)((u8 *)CurrentOrderingTable + (otz >> 3) * 4);
+            ot = (u32 *)((u8 *)(uptr)(u32)CurrentOrderingTable + (otz >> 3) * 4);
             PRIM_LINK_AT(prim, ot);
         }
     }
@@ -342,7 +342,7 @@ void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void 
         p->r = p->r - d->fadeR;
         p->g = p->g - d->fadeG;
         p->b = p->b - d->fadeB;
-        p = (Particle *)p->next;
+        p = (Particle *)(uptr)(u32)p->next;
     }
 }
 
@@ -372,14 +372,14 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
                 *list = NULL;
                 return;
             }
-            next = (Particle *)p->next;
+            next = (Particle *)(uptr)(u32)p->next;
             if (p == *list) {
                 *list = next;
             }
             if (prev != NULL) {
-                prev->next = (u32)next;
+                prev->next = (u32)(uptr)next;
             }
-            p->next = (u32)ParticleFreeList;
+            p->next = (u32)(uptr)ParticleFreeList;
             ParticleFreeList = p;
             p = next;
             continue;
@@ -402,7 +402,7 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
             p->z = (u16)p->z + (u16)p->velZ;
         }
         prev = p;
-        p = (Particle *)p->next;
+        p = (Particle *)(uptr)(u32)p->next;
     }
 }
 

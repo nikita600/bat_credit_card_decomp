@@ -48,7 +48,7 @@ u32 AddModelListEntry(IList *list, int id, int arg)
     if (*entry != NULL) {
         return 0;
     }
-    *entry = *(void **)arg;
+    *entry = *(void **)(uptr)(u32)arg;
     return 1;
 }
 
@@ -109,16 +109,16 @@ SpawnRec *StartEffect(void *who_, int kind)
     r = &RunningEffects[n];
     r->model = model;
     r->who = who;
-    r->wC = (u32)model->verts;
-    r->w10 = (u32)model->arr5;
+    r->wC = (u32)(uptr)model->verts;
+    r->w10 = (u32)(uptr)model->arr5;
     r->w14 = 0;
     r->sub[0] = 0;
     r->sub[1] = 0;
     r->sub[2] = 0;
-    r->fn = who->rotX ? (u32)DrawEffectModelNoOffset : (u32)DrawEffectModel;
+    r->fn = who->rotX ? (u32)(uptr)DrawEffectModelNoOffset : (u32)(uptr)DrawEffectModel;
     r->h24 = 0;
     RunningEffectCount = n + 1;
-    r->w08 = (u32)model->unk;
+    r->w08 = (u32)(uptr)model->unk;
     r->h26 = model->link;
     return r;
 }
@@ -187,7 +187,7 @@ void DrawEffects(void)
             u16 k;
 
             for (k = 0; k < 6; k++) {
-                req.params[k] = (u32)obj->unit->ctx2[k];
+                req.params[k] = (u32)(uptr)obj->unit->ctx2[k];
             }
         }
         h24 = rec->h24;
@@ -207,10 +207,10 @@ void DrawEffects(void)
         }
         req.s3C = 0;
         req.s40 = 0;
-        req.anims = (u32)obj->anims;
-        req.colQuads = (u32)obj->colQuads;
+        req.anims = (u32)(uptr)obj->anims;
+        req.colQuads = (u32)(uptr)obj->colQuads;
         req.model = (u8 *)rec->model->data;
-        ((void (*)(RenderReq *, SpawnRec *))rec->fn)(&req, rec);
+        ((void (*)(RenderReq *, SpawnRec *))(uptr)(u32)rec->fn)(&req, rec);
     }
     RunningEffectCount = 0;
     PrimitiveBufferCursor = savedPool;
@@ -359,8 +359,8 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         TransMatrix(m1, view);
         SetRotMatrix(rotm);
         SetTransMatrix(m1);
-        req->vxy = (u32)shape->vxy;
-        req->vz = (u32)shape->vz;
+        req->vxy = (u32)(uptr)shape->vxy;
+        req->vz = (u32)(uptr)shape->vz;
         req->mode |= 0x40;
         RenderPolyCommands(req);
         PopMatrix();
@@ -445,7 +445,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     int d;
 
     req->mode = 0xFFFF0440;
-    req->unused18 = (u32)shape->node;
+    req->unused18 = (u32)(uptr)shape->node;
     req->model = (u8 *)shape->quad;
     dx = who->x - RenderCameraPosition[0];
     pos[0] = dx;
@@ -479,8 +479,8 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         }
         xy = shape->vxy;
         z = shape->vz;
-        req->vxy = (u32)xy;
-        req->vz = (u32)z;
+        req->vxy = (u32)(uptr)xy;
+        req->vz = (u32)(uptr)z;
         src = shape->node;
         for (i = 0; i < 0x38; i++) {
             *xy++ = src->x;

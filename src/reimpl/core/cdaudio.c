@@ -367,7 +367,7 @@ void SetXaVolumePercent(int a)
 // 0x80043144
 void StartRandomXaAmbience(void)
 {
-    LevelInfo *level = (LevelInfo *)CurrentScene[0]->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
     u32 kind = CurrentLevelNumber[0];
     int idx, r;
 

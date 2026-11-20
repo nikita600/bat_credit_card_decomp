@@ -33,7 +33,7 @@ typedef struct SkinData {
 // 0x80022500
 void SkinMocapVertices(void *mats, MocapObj *obj, const ModelEntry *desc)
 {
-    const SkinData *data = (const SkinData *)obj->skin;
+    const SkinData *data = (const SkinData *)(uptr)(u32)obj->skin;
     const SkinBone *bone = data->bones;
     const SkinBlend *blend;
     const u32 *src = (const u32 *)desc->verts;

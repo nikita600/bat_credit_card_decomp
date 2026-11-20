@@ -55,19 +55,19 @@ void EmptyMenuFunc(void)
 // 0x8003E5C4
 void RunMenuInput(u32 menu)
 {
-    Menu *m = (Menu *)menu;
+    Menu *m = (Menu *)(uptr)(u32)menu;
     MenuItem *item;
     MenuInput *in;
     u16 code, mask;
     int fire;
 
     if (m == NULL) {
-        m = (Menu *)CurrentMenu;
+        m = (Menu *)(uptr)(u32)CurrentMenu;
         if (m == NULL) {
             return;
         }
     }
-    ((Menu *)CurrentMenu)->cursorPos++;
+    ((Menu *)(uptr)(u32)CurrentMenu)->cursorPos++;
     item = m->items + (m->cursor >> 8);
     item->flags |= 4;
     m->fired = 0;
@@ -294,7 +294,7 @@ u32 SetCurrentMenu(Menu *menu)
 {
     u32 old = CurrentMenu;
 
-    CurrentMenu = (u32)menu;
+    CurrentMenu = (u32)(uptr)menu;
     if (menu == NULL) {
         return old;
     }
@@ -316,7 +316,7 @@ void DrawMenu(Menu *menu, int x, int y)
     pos[0] = x;
     pos[1] = y;
     if (menu == NULL) {
-        menu = (Menu *)CurrentMenu;
+        menu = (Menu *)(uptr)(u32)CurrentMenu;
         if (menu == NULL) {
             return;
         }

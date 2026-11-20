@@ -7,6 +7,7 @@ typedef signed short s16;
 typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
+typedef __UINTPTR_TYPE__ uptr;   /* pointer-sized unsigned integer: u32 on the PS1; casts pointer <-> u32 go through it (docs/pc_port_plan.md, step 3) */
 
 #ifndef NULL
 #define NULL ((void *)0)

@@ -127,7 +127,7 @@ int CluesHandler(u32 key, const u8 *sub)
     }
 
     entry = &AssetTable[key];
-    size = GetSubFileSize((u32)entry, sub);
+    size = GetSubFileSize((u32)(uptr)entry, sub);
     if (size == 0) {
         CORE_FAIL(ClueSourceName, 0x1E2);
     }

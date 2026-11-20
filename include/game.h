@@ -176,7 +176,7 @@ GVAR(u8, CdLoadPos, [4]);
 #define CORE_ASSERT_FAIL(fmt1, fmt2, file, line) \
     do { \
         DebugPrintf(DebugAssertTitle); \
-        DebugPrintf(DebugFileLineFormat, (u32)(file), (line)); \
+        DebugPrintf(DebugFileLineFormat, (u32)(uptr)(file), (line)); \
         printf((fmt1), DebugAssertTitle); \
         printf((fmt2), DebugFileLineFormat, (file), (line)); \
         PLAT_TRAP(); \
@@ -186,8 +186,8 @@ GVAR(u8, CdLoadPos, [4]);
 /* Same with a message (used by ifffile.c). */
 #define CORE_ASSERT_MSG_FAIL(fmt1, fmt2, msg, file, line) \
     do { \
-        DebugPrintf(DebugMessageFormat, (u32)(msg)); \
-        DebugPrintf(DebugFileLineFormat, (u32)(file), (line)); \
+        DebugPrintf(DebugMessageFormat, (u32)(uptr)(msg)); \
+        DebugPrintf(DebugFileLineFormat, (u32)(uptr)(file), (line)); \
         printf((fmt1), DebugAssertTitle, (msg)); \
         printf((fmt2), DebugFileLineFormat, (file), (line)); \
         PLAT_TRAP(); \
@@ -335,8 +335,8 @@ GVAR(u32, GameFlags);           /* global game flags (bit 0x80 / 0x8 / 0x2000 ar
 GVAR(u16, CardStatusScreenDone);
 GVAR(u8, OverlayLoadArea, []);          /* start of the overlay load area, handed to the overlay init calls */
 /* The load areas of OVERLAY4 / OVERLAY6 (and the buffer of the device ops) lie inside the load area: offsets 0xE000 / 0x7000 (PS1 0x8001E000 / 0x80017000). */
-#define OVERLAY_AREA_6 ((u32)OverlayLoadArea + 0x7000)
-#define OVERLAY_AREA_4 ((u32)OverlayLoadArea + 0xE000)
+#define OVERLAY_AREA_6 ((u32)(uptr)OverlayLoadArea + 0x7000)
+#define OVERLAY_AREA_4 ((u32)(uptr)OverlayLoadArea + 0xE000)
 /* Top of the memory the heap may use (the PS1: end of the 2 MB RAM minus the HeapAreaStart reserve; a hosted platform: the end of its arena). */
 #ifdef PLATFORM_PC
 u32 Plat_HeapTop(void);
@@ -994,13 +994,13 @@ GVAR(u16, TransitionRunning);           /* non-zero while the transition runs */
 GVAR(u16, TransitionStarted);           /* 1 = started */
 
 /* Takes the next primitive of the given type from the primitive buffer. */
-#define PRIM_TAKE(p, type)     do {         (p) = (type *)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
+#define PRIM_TAKE(p, type)     do {         (p) = (type *)(uptr)(u32)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
 
 /* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
-#define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)CurrentOrderingTable;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+#define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF);     } while (0)
 
 /* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
-#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF);     } while (0)
 
 /* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
 #define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)

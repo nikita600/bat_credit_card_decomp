@@ -42,7 +42,7 @@
 #include "core/debug.h"
 
 /* The vehicle the actor `a` rides (the object of the slot in Actor.f4C). */
-#define PLAYER_VEHICLE(a) ((Vehicle *)((Fsm *)(a)->attacker)->obj)
+#define PLAYER_VEHICLE(a) ((Vehicle *)((Fsm *)(uptr)(u32)(a)->attacker)->obj)
 
 /* Pad test of the script commands: true when the pad word `held` has the button mask of function key `k`. */
 #define PAD_KEY(held, k) ((PadHeldState[7 + PadMaskIndexByKey[k]] & (held)) != 0)
@@ -120,7 +120,7 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
     }
     step = (u16)req->step;
     floor = GetMessageVerticalOffset(rec, out->x, out->z);
-    if (((u16)req->mode & 0xFF00) == 0x100 && (((Actor *)CurrentScene[0]->field38)->stateFlags & 0x800000)) {
+    if (((u16)req->mode & 0xFF00) == 0x100 && (((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 0x800000)) {
         floor = ClampFloorHeight(floor);
     }
     ceil = MsgOffset3(rec, out->x, out->z);
@@ -143,7 +143,7 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
         out->obstacle = obst;
         return 1;
     }
-    obst = FindObjectInBox(&out->x, (void *)GameSlotQueue[0], req->objMask, (u16)req->height);
+    obst = FindObjectInBox(&out->x, (void *)(uptr)(u32)GameSlotQueue[0], req->objMask, (u16)req->height);
     if (obst != NULL && obst != req->owner) {
         out->h0 = 7;
         out->tile = rec;
@@ -476,7 +476,7 @@ u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     ceil = MsgOffset3(a->tile, a->x, a->z);
     floor = GetMessageTargetHeight(a->tile, a->x, a->z);
     if ((u16)req->mode != 0x500) {
-        scene = (Actor *)CurrentScene[0]->field38;
+        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         if ((u16)IsOnSlopeCellKindA(scene) == 1 && !(scene->stateFlags & 2)) {
             floor = ClampFloorHeight(floor);
             plr = 1;
@@ -677,7 +677,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
         }
     }
     LiftPlatformUnderActor(p, a);
-    s = (s16)UpdateActorGroundInteraction(a, mode, p->def->b21, (int)slot);
+    s = (s16)UpdateActorGroundInteraction(a, mode, p->def->b21, (int)(uptr)slot);
     if (s > 0) {
         if (p->sinceHit >= 0x15) {
             ApplyHit(slot, NULL, (u16)s, 0xC);
@@ -1100,7 +1100,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
     w.x = dist;
     w.y = req.y;
     w.z = dist;
-    obj = FindObjectNearPoint(a, (void *)GameSlotQueue[0], &w);
+    obj = FindObjectNearPoint(a, (void *)(uptr)(u32)GameSlotQueue[0], &w);
     if (obj != NULL) {
         o = (Actor *)obj->request;
         if ((u16)GetSlotObjectFlag5A(slot) && (o->stateFlags & 0x40000)) {
@@ -1175,7 +1175,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
         a->pushY = 0;
         a->velY = 0;
     }
-    dmg = (s16)UpdateActorGroundInteraction(a, req.mode, 0x1E, (int)slot);
+    dmg = (s16)UpdateActorGroundInteraction(a, req.mode, 0x1E, (int)(uptr)slot);
     if (dmg > 0) {
         dmg = 0;
     }
@@ -1286,7 +1286,7 @@ int HasZeroKindLimit(FileSlot *slot)
  * registers InitPadPorts for the kind's 0x10 pointer. */
 void SetActorKind(u32 actor, int kind)
 {
-    Actor *a = (Actor *)actor;
+    Actor *a = (Actor *)(uptr)(u32)actor;
     ActorDef *d = &ActorKindTable[(u16)kind];
 
     a->def = d;
@@ -1358,7 +1358,7 @@ void InitActor(Actor *a)
     ResetActorMotion(a);
     a->baseFlags = 0xC3;
     a->stateFlags = 0;
-    SetActorKind((u32)a, 0);
+    SetActorKind((u32)(uptr)a, 0);
     a->cell = -1;
     a->pad2A = 0xFFFF;
     a->x = 0;
@@ -1401,7 +1401,7 @@ void PlayerHandler(void)
         if (var == 1 || var == 2) {
             name[2] = 0x33;
         }
-        n = GetSubFileSize((u32)AssetTable, name);
+        n = GetSubFileSize((u32)(uptr)AssetTable, name);
         if (size < n) {
             size = n;
         }
@@ -1417,7 +1417,7 @@ void PlayerHandler(void)
         strcpy((char *)name, PlayerFileNames + i * 0x60);
         name[3] = 0x58;
         name[4] = 0;
-        n = GetSubFileSize((u32)AssetTable, name);
+        n = GetSubFileSize((u32)(uptr)AssetTable, name);
         if (size < n) {
             size = n;
         }
@@ -1462,8 +1462,8 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     }
     slot->flags = (u8)slot->flags | 0x100;
     slot2 = AllocFileSlot(RebuildNodeNumbering, -1);
-    InsertSlotAtFront((void *)GameSlotQueue[0], slot2);
-    InsertSlotAtFront((void *)GameSlotQueue[0], slot);
+    InsertSlotAtFront((void *)(uptr)(u32)GameSlotQueue[0], slot2);
+    InsertSlotAtFront((void *)(uptr)(u32)GameSlotQueue[0], slot);
     PlayerSlots[s3] = slot;
     a = (Actor *)slot->request;
     a->slotIdx = idx;
@@ -1508,7 +1508,7 @@ void SetPlayerStartPoint(Actor *a, StartPos *pos)
     a->z = pos->z;
     a->y = 0xA28;
     a->rotY = pos->rot;
-    CopyParentPlacement(((Fsm *)a->helper)->obj);
+    CopyParentPlacement(((Fsm *)(uptr)(u32)a->helper)->obj);
     a->cell = -1;
     LookupActorCell(0, a, SetPlayerStartPointName);
     RegisterActorInCell2(a, a->kind);
@@ -1615,7 +1615,7 @@ void CountDownActorTimer(Actor *a)
  * overflow is taken off def->f24 and, when that reaches zero, the pair def->f30 moves to def->f34. */
 void ApplyPlayerDamageOrHeal(int amount)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     ActorDef *def = p->def;
     int rest = amount;
     s16 cur = p->energy;
@@ -1835,9 +1835,9 @@ void EmptyPlayerEnergy(Actor *a)
  * mode byte 0xA by the character (0 -> 1, 1 -> 3, 2 -> 2). */
 void SetupPlayer(void *scene, int mode)
 {
-    Actor *a = (Actor *)((MainScene *)scene)->field38;
+    Actor *a = (Actor *)(uptr)(u32)((MainScene *)scene)->field38;
     MocapObj *anim = a->mocap;
-    void *obj = ((Fsm *)a->helper)->obj;
+    void *obj = ((Fsm *)(uptr)(u32)a->helper)->obj;
     int ch = mode & ~4;
     u8 name[8];
     u8 save1[22];
@@ -1889,7 +1889,7 @@ void SetupPlayer(void *scene, int mode)
         name[2] = 0x33;
     }
     name[3] = 0x54;
-    size = GetSubFileSize((u32)AssetTable, name);
+    size = GetSubFileSize((u32)(uptr)AssetTable, name);
     if (size <= 0) {
         CORE_FAIL(PlayerSourceName, 0x10A4);
     }
@@ -1919,7 +1919,7 @@ void SetupPlayer(void *scene, int mode)
         FreeLevelSfxBank();
         LoadLevelSoundConfig(CurrentLevelNumber[0]);
     }
-    SetActorKind((u32)a, EffectModeBits[0] & 3);
+    SetActorKind((u32)(uptr)a, EffectModeBits[0] & 3);
     for (i = 0; i < 0x16; i++) {
         if (!((1 << i) & 0x3F00)) {
             a->def->cnt38[i] = save1[i];
@@ -2085,7 +2085,7 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 break;
             case 0x500:
 #ifdef PLATFORM_PC
-                if ((u32)ScriptCommandHandlers[lo] < 0x401000u || (u32)ScriptCommandHandlers[lo] >= 0x1000000u) {
+                if ((u32)(uptr)ScriptCommandHandlers[lo] < 0x401000u || (u32)(uptr)ScriptCommandHandlers[lo] >= 0x1000000u) {
                     int k;
 
                     fprintf(stderr, "[script] handler %d is %p (not a host function); table:", (int)lo, (void *)ScriptCommandHandlers[lo]);
@@ -2230,7 +2230,7 @@ void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
 void PassObjectPositionData(Actor *a, int b)
 {
     if (!(a->stateFlags & 0x1001000)) {
-        Fsm *tgt = (Fsm *)a->target;
+        Fsm *tgt = (Fsm *)(uptr)(u32)a->target;
 
         if (tgt != 0) {
             TurnObjectTowards(b, (s16)((EnemyObj *)tgt->obj)->targetAngle, PlayerTurnRate);
@@ -2253,7 +2253,7 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
     if (t == 0x20 || t == 0x2000) {
         return;
     }
-    if ((u16)TryGrabObject(a, b, (void *)c, 0) != 0) {
+    if ((u16)TryGrabObject(a, b, (void *)(uptr)(u32)c, 0) != 0) {
         return;
     }
     FireTrigger(c, a->baseFlags, a->b42, b->tile, b->map);
@@ -3377,7 +3377,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
             SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4B);
             if (FocusActor != 0) {
                 GameStateFlags[0] &= ~4;
-                SetCurrentCameraBlock((void *)SecondCameraObject);
+                SetCurrentCameraBlock((void *)(uptr)(u32)SecondCameraObject);
             }
         }
     } else if (f58 & 4) {
@@ -3409,7 +3409,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     if (slot->state == 3 || slot->state == 0x1D) {
         SetupCameraFromActorAndJump((CameraBlock *)CameraObjects[0], c, (const u16 *)v1, v2);
     } else {
-        SetCameraTargetActor3((s32)c, &a->lookX, CameraTargetParams);
+        SetCameraTargetActor3((s32)(uptr)c, &a->lookX, CameraTargetParams);
     }
 }
 
@@ -3582,7 +3582,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         }
         a->fallVel = a->velY;
     }
-    FireTriggerPair((u32)slot, a->y == floor ? a->baseFlags : (a->baseFlags | 0x800), (u8)(mv + a->b42), tile, a->tile, a->map);
+    FireTriggerPair((u32)(uptr)slot, a->y == floor ? a->baseFlags : (a->baseFlags | 0x800), (u8)(mv + a->b42), tile, a->tile, a->map);
 }
 
 // 0x80097724
@@ -3593,7 +3593,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
  * particle's position is inside the floor. Returns that result. */
 u32 UpdateParticle(Particle *p)
 {
-    Actor *player = (Actor *)CurrentScene[0]->field38;
+    Actor *player = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     TileRec *t;
     Vec3 pos;
 
@@ -3699,7 +3699,7 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
     DECAY16(a->velX, SpeedDecay);
     DECAY16(a->velZ, SpeedDecay);
     DECAY16(a->velY, SpeedDecay);
-    FireTriggerPair((u32)slot, a->baseFlags | 0x800, a->b42, tile, a->tile, a->map);
+    FireTriggerPair((u32)(uptr)slot, a->baseFlags | 0x800, a->b42, tile, a->tile, a->map);
 }
 
 // 0x80097EC8
@@ -3750,7 +3750,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     if (a->stateFlags & 0x100000) {
         return 0;
     }
-    a->attacker = (u32)e;
+    a->attacker = (u32)(uptr)e;
     obj->flags |= 0x1000;
     obj->sub->flags |= 0x100;
     obj->sub->flags &= 0xFDFF;
@@ -3758,7 +3758,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     b->velY = 0;
     b->velZ = 0;
     if ((EffectModeBits[0] & 3) == 0) {
-        DetachFromParent(((Fsm *)a->helper)->obj);
+        DetachFromParent(((Fsm *)(uptr)(u32)a->helper)->obj);
     }
     CreateMuzzleFlash(fp, 0);
     SetHudBlendValue((u16)obj->hp);
@@ -3767,7 +3767,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     StopXaForLevelKind();
     ExchangeSoundOption(0x400);
     a->stateFlags |= 4;
-    slot->w08 = (u32)PlayerInVehicle;
+    slot->w08 = (u32)(uptr)PlayerInVehicle;
     a->stickX = 0;
     obj = (Vehicle *)e->request;
     PickupDelay = 5;
@@ -3793,8 +3793,8 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     Actor *a = a_;
     Actor *b = b_;
     FileSlot *c = c_;
-    const Vec3 *pos = (const Vec3 *)pos_;
-    FileSlot *held = (FileSlot *)a->attacker;
+    const Vec3 *pos = (const Vec3 *)(uptr)(u32)pos_;
+    FileSlot *held = (FileSlot *)(uptr)(u32)a->attacker;
     Vehicle *obj;
     Vec3 v;
 
@@ -3845,7 +3845,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     StopSourceSound((const s32 *)b, 0x30);
     ExchangeSoundOption(0);
     if ((EffectModeBits[0] & 3) == 0) {
-        AttachToParent(((Fsm *)a->helper)->obj);
+        AttachToParent(((Fsm *)(uptr)(u32)a->helper)->obj);
     }
     InitPadPorts(a->def->padScript);
 }
@@ -3904,7 +3904,7 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
                 pos.x += d[0];
                 pos.z += d[2];
                 if ((u16)TestProbeAtPosition(&out, (Actor *)c, (const Vec3 *)b, &pos) != 0) {
-                    ReleaseCarriedObject(a, b, c, (int)&pos);
+                    ReleaseCarriedObject(a, b, c, (int)(uptr)&pos);
                     return;
                 }
             }
@@ -4050,7 +4050,7 @@ void StartIdleAnimation(Actor *a, Actor *b)
 int PlayerSlotState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    u8 *obj5 = ((Fsm *)a->helper)->obj;
+    u8 *obj5 = ((Fsm *)(uptr)(u32)a->helper)->obj;
     int flag4 = a->def->b26 == 0xFE;
     int d = GetMessageTargetHeight(a->tile, a->x, a->z);
 
@@ -4106,7 +4106,7 @@ int PlayerSlotState(FileSlot *slot)
         UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
     }
     DrawActorHud(a, slot, a);
-    UpdatePlayerHeightInfo(a, (int)slot, a);
+    UpdatePlayerHeightInfo(a, (int)(uptr)slot, a);
     return 0;
 }
 
@@ -4157,7 +4157,7 @@ void StartPlayerDeathSequence(void)
         DeathSequenceStarted = 1;
         DeathSequenceState = 2;
         sc = CurrentScene[0];
-        p = (Actor *)sc->field38;
+        p = (Actor *)(uptr)(u32)sc->field38;
         sc->progress = 0x1E;
         StartActorAnimation(p->mocap, 0xC);
         p->mocap->flags |= 0x80;
@@ -4175,7 +4175,7 @@ void StartPlayerDeathSequence(void)
 int PlayerMainState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    Fsm *owner = (Fsm *)a->helper;
+    Fsm *owner = (Fsm *)(uptr)(u32)a->helper;
     u8 *obj5;
     u32 s4;
     int hidden;
@@ -4226,7 +4226,7 @@ int PlayerMainState(FileSlot *slot)
             int r = GetVehicleMode();
 
             if (r != 0) {
-                PlaceActorRelativeTo(a, (Actor *)r);
+                PlaceActorRelativeTo(a, (Actor *)(uptr)(u32)r);
                 DeathSequenceFlag = 0;
             }
         }
@@ -4273,7 +4273,7 @@ int PlayerMainState(FileSlot *slot)
                 EnemyObj *o = FindSpecialModelObject();
 
                 if (o != 0) {
-                    TurnObjectTowards((int)a, (s16)o->targetAngle, PlayerTurnRate);
+                    TurnObjectTowards((int)(uptr)a, (s16)o->targetAngle, PlayerTurnRate);
                 }
             }
         }
@@ -4281,19 +4281,19 @@ int PlayerMainState(FileSlot *slot)
         a->stateFlags &= 0xE6FF8FBF;
         r = GetScreenFxState();
         if (!(a->stateFlags & 0x80) && (u16)(r - 1) >= 2) {
-            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript5);
+            RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript5);
             f58 = a->stateFlags;
             if (!(f58 & 0x40000)) {
                 if (f58 & 2) {
                     u16 cmd;
 
-                    RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript2);
+                    RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript2);
                     cmd = PendingCommand;
                     PendingCommand = 0;
                     ReactToPadCommand(a, (s16)cmd);
                 } else if (f58 & 0x40) {
                     if (GetVehicleMode() == 0) {
-                        RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript4);
+                        RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript4);
                     } else {
                         a->stateFlags &= ~0x40;
                     }
@@ -4305,13 +4305,13 @@ int PlayerMainState(FileSlot *slot)
                         u32 t = a->stateFlags & 0x2020;
 
                         if (t == 0x20 || t == 0x2000) {
-                            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript0);
+                            RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript0);
                         } else {
-                            RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript1);
+                            RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript1);
                         }
                     }
                 }
-                ControlPlayerWithStick(a, a, (int)slot);
+                ControlPlayerWithStick(a, a, (int)(uptr)slot);
             }
         }
         if (a->stateFlags & 0x10000) {
@@ -4322,7 +4322,7 @@ int PlayerMainState(FileSlot *slot)
             a->mocap->flags &= ~8;
             a->mocap->flags &= ~0x80;
             a->stateFlags &= ~0x100000;
-            StartActorAnimationList(a->mocap, (const AnimStep *)LandAnimationList);
+            StartActorAnimationList(a->mocap, (const AnimStep *)(uptr)(u32)LandAnimationList);
             ClearPlayerFlagWord();
             a->stateFlags |= 0x40000;
         }
@@ -4400,13 +4400,13 @@ int PlayerMainState(FileSlot *slot)
             UpdatePlayerPhysics((Fsm *)slot, a);
         }
         if (a->cell != cell) {
-            StartLoadingAroundCell(a->cell, (u32)MapUpdateQueue);
+            StartLoadingAroundCell(a->cell, (u32)(uptr)MapUpdateQueue);
         }
     }
 tail_start:
     PlayerCameraControl(slot, a, a);
     if ((a->stateFlags & 0x2020) == 0x20 || (a->stateFlags & 0x2020) == 0x2000) {
-        PassObjectPositionData(a, (int)a);
+        PassObjectPositionData(a, (int)(uptr)a);
     }
     s4 = 0;
     if (a->stateFlags & 0x10000) {
@@ -4425,7 +4425,7 @@ tail_start:
     }
     DrawActorHud(a, slot, a);
     UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
-    UpdatePlayerHeightInfo(a, (int)slot, a);
+    UpdatePlayerHeightInfo(a, (int)(uptr)slot, a);
     TestWeaponSwingHit(a, slot, a);
     return 0;
 }
@@ -4438,7 +4438,7 @@ tail_start:
 int PlayerInVehicle(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    FileSlot *held = (FileSlot *)a->attacker;
+    FileSlot *held = (FileSlot *)(uptr)(u32)a->attacker;
     Vehicle *hobj = (Vehicle *)held->request;
     TileRec *tile0 = a->tile;
     int idx;
@@ -4469,8 +4469,8 @@ int PlayerInVehicle(FileSlot *slot)
             a->stateFlags &= ~0x1040;
             if (!(oldf58 & 0x80)) {
                 TakePendingCommand(a, (const s32 *)a);
-                RunComboScript(a, (int)a, (int)slot, (ScriptRec *)ComboScript3);
-                RunComboScript(a, (int)a, (int)slot, a->def->script);
+                RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript3);
+                RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, a->def->script);
                 if (a->attacker != 0) {
                     SetPlayerH54H56FromStick(a);
                 }
@@ -4485,7 +4485,7 @@ int PlayerInVehicle(FileSlot *slot)
             LookupActorCell(0, a, PlayerInVehicleName);
             RegisterActorInCell2(a, 0xB);
             if (a->cell != cell) {
-                StartLoadingAroundCell(a->cell, (u32)MapUpdateQueue);
+                StartLoadingAroundCell(a->cell, (u32)(uptr)MapUpdateQueue);
             }
             if (held->state != 0x27) {
                 PlayerCameraControl(slot, a, a);
@@ -4504,9 +4504,9 @@ int PlayerInVehicle(FileSlot *slot)
     }
     DrawActorHud(a, slot, a);
     UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
-    UpdatePlayerHeightInfo(a, (int)slot, a);
+    UpdatePlayerHeightInfo(a, (int)(uptr)slot, a);
     CountDownActorTimer(a);
-    FireTriggerPair((u32)slot, a->baseFlags, 0xC, tile0, a->tile, a->map);
+    FireTriggerPair((u32)(uptr)slot, a->baseFlags, 0xC, tile0, a->tile, a->map);
     return 0;
 }
 
@@ -4526,15 +4526,15 @@ u32 Teleport(const ScriptCmd *cmd)
         return 3;
     }
     sc = CurrentScene[0];
-    a = (Actor *)sc->field38;
+    a = (Actor *)(uptr)(u32)sc->field38;
     a->stateFlags &= ~0x40;
     x = (cmd->a << 15) + (a->x & 0x7FFF);
     z = (cmd->b << 15) + (a->z & 0x7FFF);
     a->x = x;
     a->z = z;
-    StartLoadingAroundCell((s16)((x >> 15) + ((z >> 15) << 7)), (u32)MapUpdateQueue);
+    StartLoadingAroundCell((s16)((x >> 15) + ((z >> 15) << 7)), (u32)(uptr)MapUpdateQueue);
     while (((SlotList *)MapUpdateQueue)->count != 0) {
-        RunSlotList((u32)MapUpdateQueue);
+        RunSlotList((u32)(uptr)MapUpdateQueue);
     }
     a->cell = -1;
     LookupActorCell(0, a, TeleportName);
@@ -4577,13 +4577,13 @@ u32 ScriptRunPlayerFunction(const ScriptCmd *cmd)
 u32 ScriptPushPlayer(const ScriptCmd *cmd)
 {
     MainScene *sc = CurrentScene[0];
-    Actor *p = (Actor *)sc->field38;
+    Actor *p = (Actor *)(uptr)(u32)sc->field38;
 
     if (cmd->a == 1) {
         p->stateFlags = (p->stateFlags | 2) & 0xFF6FFDFF;
         MarkedBitSet[0] |= 4;
         p->pushDelay = 100;
-        ClearActorFlag20(p, (int)p, (int)sc);
+        ClearActorFlag20(p, (int)(uptr)p, (int)(uptr)sc);
     } else {
         p->stateFlags = (p->stateFlags & ~2) | 0x800000;
         MarkedBitSet[0] &= ~4;
@@ -4633,7 +4633,7 @@ void ForceDuct(Actor *a, Actor *b, int dir)
 /* Script command: when flag 1 of the scene's player is clear, sets it, calls SetPlayerWord(0) and steps in the direction of byte 1. Returns 3. */
 u32 ScriptStepForward(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (!(p->stateFlags & 1)) {
         SetPlayerWord(0);
@@ -4647,7 +4647,7 @@ u32 ScriptStepForward(const ScriptCmd *cmd)
 /* Script command: the inverse of ScriptStepForward (clears flag 1, SetPlayerWord(1), steps). Returns 3. */
 u32 ScriptStepBack(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (p->stateFlags & 1) {
         SetPlayerWord(1);
@@ -4677,7 +4677,7 @@ u32 ScriptSetSceneState(const ScriptCmd *cmd)
 /* Script command: runs PlayerGrabAction for the scene's player. Returns 3. */
 u32 ScriptPlayerGrab(const ScriptCmd *cmd)
 {
-    PlayerGrabAction((Actor *)CurrentScene[0]->field38);
+    PlayerGrabAction((Actor *)(uptr)(u32)CurrentScene[0]->field38);
     return 3;
 }
 
@@ -4685,7 +4685,7 @@ u32 ScriptPlayerGrab(const ScriptCmd *cmd)
 /* Script condition: the scene player's map cell (x = cell % 128, z = cell / 128) equals the command bytes 1 / 2: returns 3, else 2. */
 u32 ScriptCheckPlayerCell(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int cell = p->cell;
     int z = cell / 128;
     s16 x = cell - z * 128;
@@ -4706,13 +4706,13 @@ u32 ScriptCheckPlayerCell(const ScriptCmd *cmd)
 u32 StartPlayerCombo(const ScriptCmd *cmd)
 {
     s16 v = cmd->a;
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (v >= 0x80) {
         u32 idx = v & 0x7F;
 
         if (idx < 0x31) {
-            ScriptCommandHandlers[idx](p, (int)p, (int)CurrentScene[0]);
+            ScriptCommandHandlers[idx](p, (int)(uptr)p, (int)(uptr)CurrentScene[0]);
         }
         return 3;
     }
@@ -4738,7 +4738,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
 /* Script condition: byte 7 of the scene player's map tile equals the command byte 1 (3), else 2 (also without a tile). */
 u32 ScriptCheckTileByte(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     const TileRec *t = p->tile;
 
     if (t == 0) {
@@ -4814,7 +4814,7 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
             Vec3 v;
             int k;
 
-            GetDistance3DExact((const Vec3 *)p, obj, (int)&v);
+            GetDistance3DExact((const Vec3 *)p, obj, (int)(uptr)&v);
             NormalizeAndClampVector(&v);
             k = (u16)(x / 10);
             if (idx == 8) {
@@ -4904,7 +4904,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
         return 0;
     }
     if (a->stateFlags & 4) {
-        ApplyHit((FileSlot *)a->attacker, 0, (u16)dmg, 5);
+        ApplyHit((FileSlot *)(uptr)(u32)a->attacker, 0, (u16)dmg, 5);
         slot->state = saved;
         return 1;
     }
@@ -4992,7 +4992,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
                 StartActorAnimationAtSpeed(a->mocap, 0x26, 0x4000);
                 a->mocap->flags |= 0x80;
             } else {
-                StartActorAnimationList(a->mocap, (const AnimStep *)LandAnimationList);
+                StartActorAnimationList(a->mocap, (const AnimStep *)(uptr)(u32)LandAnimationList);
                 a->mocap->flags |= 0x80;
                 a->stateFlags |= 0x40000;
             }
@@ -5086,7 +5086,7 @@ void SaveActorKindRecords(u8 *base_)
 /* Unless flag 0x40000 is set on the scene player, clears its flag 0x8000 and sets PlayerFlagWord = 1. */
 void ClearPlayerFlag8000(void)
 {
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (!(p->stateFlags & 0x40000)) {
         p->stateFlags &= ~0x8000;
@@ -5170,7 +5170,7 @@ u32 StartComboStep(MocapObj *anim, u32 id, u32 rate, u32 mode)
     tab[mode].speed = rate;
     tab[mode + 1].id = 0xFFFF;
     AppendComboHistory(id);
-    p = (Actor *)CurrentScene[0]->field38;
+    p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     if (mode == 0) {
         p->stateFlags &= ~0x2000000;
         r = 0;
@@ -5239,7 +5239,7 @@ int CountRepeatedMoves(void)
 void StartComboCommand(int cmd)
 {
     u32 step = (u16)ComboRepeatCounter - 1;
-    Actor *p = (Actor *)CurrentScene[0]->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 f58 = p->stateFlags;
     MocapObj *anim = p->mocap;
     u32 started = 0;
@@ -5262,7 +5262,7 @@ void StartComboCommand(int cmd)
             id = rec->id;
             rate = 0x1800;
         } else if (rec->type == 2) {
-            const u16 *e = (const u16 *)(ComboStepTables[rec->id] + (u16)step * 4);
+            const u16 *e = (const u16 *)(uptr)(u32)(ComboStepTables[rec->id] + (u16)step * 4);
 
             id = e[0];
             rate = e[1];
@@ -5295,7 +5295,7 @@ void AddComboInput(int cmd)
     if (!((s16)ComboRepeatCounter < 0xA)) {
         CORE_FAIL(PlayerSourceName, 0x2B33);
     }
-    tbl = ((Actor *)CurrentScene[0]->field38)->def->combos;
+    tbl = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def->combos;
     for (i = 0; (s16)i < 0xE; i++) {
         const ComboRec *e = tbl + i;
         s16 cnt = ComboRepeatCounter;

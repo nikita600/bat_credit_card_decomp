@@ -397,7 +397,7 @@ void ShowLine(char *s, u32 flag)
         return;
     }
     if ((u16)flag) {
-        SetTextOption((u32)DrawTexturedSpriteFlagged);
+        SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
         DisplayedBuffer->isbg = 0;
         DrawingBuffer->isbg = 0;
         PutDrawEnv(&DisplayedBuffer->clip);
@@ -405,7 +405,7 @@ void ShowLine(char *s, u32 flag)
         PutDrawEnv(&DisplayedBuffer->next->clip);
         DisplayedBuffer->isbg = 1;
         DrawingBuffer->isbg = 1;
-        SetTextOption((u32)DrawTexturedSpritePlain);
+        SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
     } else {
         strcpy(BC->text_D54, s);
         BC->lineTime = 200;
@@ -470,7 +470,7 @@ void InitScreen(void)
     ListOriginX = h1 + 8;
     ListOriginY = h2 + 8;
     BuildEntryList(0);
-    ResetEntryList((u32)EntryListMain);
+    ResetEntryList((u32)(uptr)EntryListMain);
 }
 
 /* Loads the sub file named by the 4 digit hex `id` into the screen's buffer (f20) and sets its IFF chunks up;
@@ -484,9 +484,9 @@ int LoadScreenSubFile(AssetEntry *entry, u32 id)
     if (BC->curId == (u16)id) {
         return 0;
     }
-    ShowLine((char *)SystemMessageStrings[0], 1);
+    ShowLine((char *)(uptr)(u32)SystemMessageStrings[0], 1);
     sprintf(name, HexIdFormat, (u16)id);
-    if ((u32)GetSubFileSize((u32)entry, (u8 *)name) >= MinimumSubFileSizes[AreaVariant[0]]) {
+    if ((u32)GetSubFileSize((u32)(uptr)entry, (u8 *)name) >= MinimumSubFileSizes[AreaVariant[0]]) {
         BC->curId = -1;
         return 0;
     }
@@ -542,7 +542,7 @@ void OpenRecord(MenuItem *a, u32 b)
             LoadScreenSubFile(e, rec->b08);
         }
         LastSelectedItemId = (u16)a->arg;
-        PushMenu((int)a, b);
+        PushMenu((int)(uptr)a, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
         SetCurrentMenu(BcMenuEntryList);
@@ -706,7 +706,7 @@ void UpdateViewerPage(Menu *o)
             }
         }
         if ((s16)s4 == 4) {
-            QueueMessage(0xFF, &rect, (char *)s7);
+            QueueMessage(0xFF, &rect, (char *)(uptr)(u32)s7);
         }
         /* fall through */
     case 0: {
@@ -719,16 +719,16 @@ void UpdateViewerPage(Menu *o)
         area.h = (u16)e->area.h;
         DrawHintRecord((u16)s6);
         DrawCommandIconStrip((u16)s6);
-        prim = (u8 *)PrimitiveBufferCursor;
-        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
         SetDrawArea(prim, &area);
-        AddPrim((u8 *)CurrentOrderingTable + 0x900, prim);
-        prim = (u8 *)PrimitiveBufferCursor;
-        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        AddPrim((u8 *)(uptr)(u32)CurrentOrderingTable + 0x900, prim);
+        prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
         SetDrawArea(prim, &DisplayedBuffer->clip);
-        AddPrim((u8 *)CurrentOrderingTable + 0x700, prim);
+        AddPrim((u8 *)(uptr)(u32)CurrentOrderingTable + 0x700, prim);
         break;
     }
     scroll1:
@@ -877,11 +877,11 @@ void LeaveViewerPage(u32 unused, Menu *b)
     u32 list;
 
     if (BC->multiSelect != 0) {
-        list = (u32)EntryListAlt;
+        list = (u32)(uptr)EntryListAlt;
         b->pageMode = 3;
     } else {
         b->pageMode = 0;
-        list = (u32)EntryListMain;
+        list = (u32)(uptr)EntryListMain;
     }
     ResetEntryList(list);
     StopXaStreamNow();
@@ -901,7 +901,7 @@ void EnterViewerPage(u32 unused, Menu *b)
 {
     BC->multiSelect = (b->pageMode == 3);
     b->pageMode = 1;
-    ResetEntryList((u32)EntryListSub);
+    ResetEntryList((u32)(uptr)EntryListSub);
     BC->xaStarted = 0;
     Ovl5HookSlot2 = 0;
     Ovl5HookSlot3 = 0;
@@ -922,7 +922,7 @@ void EnterViewerPage(u32 unused, Menu *b)
 void EnterStripPage(u32 unused, Menu *b)
 {
     b->pageMode = 3;
-    ResetEntryList((u32)EntryListAlt);
+    ResetEntryList((u32)(uptr)EntryListAlt);
     ClearSelectedRecordsB();
     ClearSelectedRecordsA();
     BC->unused548 = 0;
@@ -1148,7 +1148,7 @@ int StorePictureSlot(u32 data, const char *name)
     if (n >= 0x12C) {
         CORE_FAIL(Batcomp2SourceName, 0xBAD);
     }
-    BC->pics[n] = (void *)data;
+    BC->pics[n] = (void *)(uptr)(u32)data;
     return r;
 }
 
@@ -1254,9 +1254,9 @@ void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
     if (src == NULL) {
         return;
     }
-    if (BC->curSrc != (u32)src) {
+    if (BC->curSrc != (u32)(uptr)src) {
         UnpackData(src, BC->picBuf);
-        BC->curSrc = (u32)src;
+        BC->curSrc = (u32)(uptr)src;
         BC->menuDataReady = 0;
     }
     rc.x = BC->vramX;
@@ -1493,7 +1493,7 @@ void LoadRecordGroup(EventRecord *rec)
         }
         first = g->first;
         if ((first >> 13) == 1) {
-            s0 = (u32)BC->texts[first & 0x3FF];
+            s0 = (u32)(uptr)BC->texts[first & 0x3FF];
         }
     }
     BC->groupText = s0;
@@ -1572,14 +1572,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
         area.y = DisplayedBuffer->clipY + (u16)e->area.y;
         area.w = e->area.w;
         area.h = e->area.h;
-        prim = (u8 *)PrimitiveBufferCursor;
-        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
         SetDrawArea(prim, &DisplayedBuffer->clip);
         PRIM_LINK_AT(prim, -0x80);
         DrawModelAtScreenPos((s16)cx, (s16)cy, (u16)(arg + 0xE0), &m, WhiteRgb, 0);
-        prim = (u8 *)PrimitiveBufferCursor;
-        PrimitiveBufferCursor = (u32)(prim + 0xC);
+        prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+        PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
         SetDrawArea(prim, &area);
         PRIM_LINK_AT(prim, 0x80);
@@ -1596,7 +1596,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     }
     if (rec->flags & 0x2000) {
         if (kind == 1) {
-            s7 = (u32)BC->texts[rec->b0A | ((rec->b0D << 2) & 0x300)];
+            s7 = (u32)(uptr)BC->texts[rec->b0A | ((rec->b0D << 2) & 0x300)];
         }
     }
     if (rec->flags & 0x8000) {
@@ -1614,14 +1614,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     area.y = DisplayedBuffer->clipY + (u16)e->text.y;
     area.w = e->text.w;
     area.h = e->text.h;
-    prim = (u8 *)PrimitiveBufferCursor;
-    PrimitiveBufferCursor = (u32)(prim + 0xC);
+    prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+    PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
     PrimitiveCount++;
     SetDrawArea(prim, &DisplayedBuffer->clip);
     PRIM_LINK_AT(prim, 0);
     QueueMessage(1, &e->text, BC->line);
-    prim = (u8 *)PrimitiveBufferCursor;
-    PrimitiveBufferCursor = (u32)(prim + 0xC);
+    prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
+    PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
     PrimitiveCount++;
     SetDrawArea(prim, &area);
     PRIM_LINK_AT(prim, 0);
@@ -1644,7 +1644,7 @@ void DrawListItem(u32 a0, u32 a1, MenuItem *item, Menu *page)
     switch (page->pageMode) {
     case 0:
     case 3:
-        DrawRecordListLine((u16 *)a0, a1, item, page);
+        DrawRecordListLine((u16 *)(uptr)(u32)a0, a1, item, page);
         break;
     case 1:
         if (item->flags & 4) {
@@ -1673,7 +1673,7 @@ int StoreSubPictureSlot(u32 data, const char *name)
 {
     u16 n = ParseDecimal(name + 1);
 
-    BC->subPics[n] = (void *)data;
+    BC->subPics[n] = (void *)(uptr)(u32)data;
     return 0;
 }
 
@@ -1711,19 +1711,19 @@ void InitBatComputer(u32 a0)
         CORE_FAIL(Batcomp2SourceName, 0xFF0);
     }
     tbl = LoadEntryToBuffer(&AssetTable[84], OVERLAY_AREA_6);
-    ViewerDriverTable = (BatCompVtbl *)tbl;
+    ViewerDriverTable = (BatCompVtbl *)(uptr)(u32)tbl;
     ViewerDriverTable->fn00();
     BC->curSrc = 0;
     for (i = 0; (u16)i < 0x100; i++) {
         BC->subPics[(u16)i] = 0;
     }
-    if (LoadMessagesByIdKind((int)(u32)s4, (s8)(s2 + 0x31), (u32)BC->texts) != 0) {
+    if (LoadMessagesByIdKind((int)(u32)(uptr)s4, (s8)(s2 + 0x31), (u32)(uptr)BC->texts) != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1009);
     }
     s3 = (u16)s2;
     s2 = s3 + 0x31;
     sprintf(BC->text954, SmallModelNameFormat, s2);
-    size = GetSubFileSize((u32)s4, (u8 *)BC->text954);
+    size = GetSubFileSize((u32)(uptr)s4, (u8 *)BC->text954);
     if (size == 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1013);
     }
@@ -1745,11 +1745,11 @@ void InitBatComputer(u32 a0)
         ViewerFlags &= 0xFFFE;
     } else {
         BC->buf20 = NULL;
-        ViewerBufferAddr = (u32)ViewerDefaultBuffer;
+        ViewerBufferAddr = (u32)(uptr)ViewerDefaultBuffer;
         ViewerBufferMode = 2;
     }
     InitScreen();
-    SetOnlyMenu((u32)BcMenuTop);
+    SetOnlyMenu((u32)(uptr)BcMenuTop);
     BC->viewMaxX = 0x140;
     BC->viewMaxY = 0xF0;
     BC->unused548 = 0;
@@ -1814,13 +1814,13 @@ void UpdateBatComputer(void)
 {
     BC->drawFlags = 0;
     if (BC->slotFlag != 0) {
-        RunMenuInput((u32)BcMenuMain);
+        RunMenuInput((u32)(uptr)BcMenuMain);
         DrawMenu(BcMenuMain, -1, -1);
     } else {
         RunCurrentMenuInput();
     }
     DrawMenu(NULL, -1, -1);
-    if (GetCurrentMenu() != (u32)BcMenuAlt) {
+    if (GetCurrentMenu() != (u32)(uptr)BcMenuAlt) {
         int t;
         int colon = 0x3A;
 
@@ -1870,11 +1870,11 @@ void StartMinigame(u32 a, u32 b)
 {
     u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], OVERLAY_AREA_4);
 
-    BC->ovl4Table = (void (**)(void))tbl;
+    BC->ovl4Table = (void (**)(void))(uptr)(u32)tbl;
     if (tbl != 0) {
         PushMenu(a, b);
         SetCurrentMenu(BcMenuAlt);
-        ((void (**)(void))tbl)[0x40 / 4]();
+        ((void (**)(void))(uptr)(u32)tbl)[0x40 / 4]();
     }
 }
 
@@ -1995,7 +1995,7 @@ void ConfirmPageHandler(Menu *page)
             if (p0 == 0 && p1 == 0) {
                 BC->rectX = 0x36;
                 BC->rectY = 0x22;
-                ShowLine((char *)NoControllerText, 0);
+                ShowLine((char *)(uptr)(u32)NoControllerText, 0);
                 PadHeldState = 0xFFFF;
                 BC->lineTime = -1;
                 SetCurrentMenu(BcMenuTop);
@@ -2129,7 +2129,7 @@ u32 LoadMenuDataFile(void)
         }
         BC->menuDataReady = 1;
         BC->curId = -1;
-        BC->menuData = (u32)BC->buf20;
+        BC->menuData = (u32)(uptr)BC->buf20;
         UnloadAsset(&AssetTable[48]);
     }
     return BC->menuData;

@@ -17,13 +17,13 @@ u32 FillObjectVertexCache(CapeObj *o)
 {
     u16 *t1, *t2;
     PlayerVertIdx *m;
-    Actor *s0 = (Actor *)CurrentScene[0]->field38;
+    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int i0, i1, i2, i3, i4, i5;
 
 #define PX(i) t1[(i) * 2]
 #define PY(i) t1[(i) * 2 + 1]
 #define PZ(i) t2[(i)]
-    GetPlayerModelTables((u32)o, (u32 *)&t1, (u32 *)&t2, (u32 *)&m);
+    GetPlayerModelTables((u32)(uptr)o, (u32 *)&t1, (u32 *)&t2, (u32 *)&m);
     if (m != NULL) {
         i0 = (s0->stateFlags & 0x100000) ? m->w02 : m->w3E;
         o->node[0].z = PZ(i0);
@@ -55,7 +55,7 @@ u32 FillObjectVertexCache(CapeObj *o)
         o->node[6].y = PY(i5);
     }
     if (s0->stateFlags & 4) {
-        Vehicle *s4 = (Vehicle *)((Fsm *)s0->attacker)->obj;
+        Vehicle *s4 = (Vehicle *)((Fsm *)(uptr)(u32)s0->attacker)->obj;
         s16 ang[3];
         Matrix mat;
         int i;
@@ -137,21 +137,21 @@ u16 BuildCapeMesh(void *obj)
     }
     switch (EffectModeBits[0] & 3) {
     case 0:
-        tab = (u8 *)CapeColourTables[round == 2 ? 3 : 0];
+        tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 3 : 0];
         o->base = 100;
         break;
     case 1:
-        tab = (u8 *)CapeColourTables[round == 2 ? 5 : 2];
+        tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 5 : 2];
         o->base = 0x37;
         break;
     case 2:
-        tab = (u8 *)CapeColourTables[round == 2 ? 4 : 1];
+        tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 4 : 1];
         o->base = 0x50;
         break;
     default:
         return 0;
     }
-    if (((Actor *)CurrentScene[0]->field38)->stateFlags & 4) {
+    if (((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 4) {
         o->base -= 2;
     }
     for (t1 = 0; (u8)t1 < 7; t1++) {
@@ -390,7 +390,7 @@ void UpdateCapeSimulation(void *obj)
         return;
     }
     par = b->parent;
-    pl = (Actor *)CurrentScene[0]->field38;
+    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     b->cell = par->cell;
     b->prevCell = par->pad2A;
     b->map = par->map;

@@ -65,7 +65,7 @@ GVAR(u32, SubdividedPrimCount);                 /* debug counter: subdivided pri
 
 
 /* Hooks the primitive into the ordering table entry `ot` (PsyQ addPrim). */
-#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF);     } while (0)
+#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF);     } while (0)
 
 #define PRIM_W(p, off, v)    (*(u32 *)((u8 *)(p) + (off)) = (v))
 
@@ -111,8 +111,8 @@ void RenderPolyCommands(RenderReq *req)
 {
     RenderCtx *ctx = (RenderCtx *)req;     /* same layout, see RenderReq in game.h */
     u32 stk[10];
-    u32 sv0 = (u32)R_cmd, sv1 = (u32)R_ctx, sv2 = (u32)R_tbl, sv3 = (u32)R_vz;
-    u32 sv4 = R_op, sv5 = (u32)R_vtx, sv6 = (u32)R_ot, sv7 = (u32)R_prim;
+    u32 sv0 = (u32)(uptr)R_cmd, sv1 = (u32)(uptr)R_ctx, sv2 = (u32)(uptr)R_tbl, sv3 = (u32)(uptr)R_vz;
+    u32 sv4 = R_op, sv5 = (u32)(uptr)R_vtx, sv6 = (u32)(uptr)R_ot, sv7 = (u32)(uptr)R_prim;
     u32 num, mask, flags, sel, idx;
     const u32 *colors;
     const u32 *entry;
@@ -123,11 +123,11 @@ void RenderPolyCommands(RenderReq *req)
     R_cmd = ctx->cmd;
     R_vtx = ctx->verts;
     R_vz = ctx->vertZ;
-    R_ot = (u32 *)CurrentOrderingTable;
+    R_ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
     R_tbl = GpAnchor;
     for (;;) {
         R_prim = ctx->prim;
-        if (!((s32)R_prim < (s32)ctx->primEnd)) {
+        if (!((s32)(uptr)R_prim < (s32)(uptr)ctx->primEnd)) {
             break;
         }
         RenderCommandStats[0]++;
@@ -153,7 +153,7 @@ void RenderPolyCommands(RenderReq *req)
                     rec[3] = 0;
                 }
             }
-            ((RenderFn)entry[0])(stk, ctx, (const u32 *)((u8 *)colors + idx), flags);
+            ((RenderFn)(uptr)(u32)entry[0])(stk, ctx, (const u32 *)((u8 *)colors + idx), flags);
         }
         R_cmd += 6;
         ctx->cmd = R_cmd;
@@ -162,8 +162,8 @@ void RenderPolyCommands(RenderReq *req)
             break;
         }
     }
-    R_cmd = (u16 *)sv0; R_ctx = (RenderCtx *)sv1; R_tbl = (u32 *)sv2; R_vz = (u16 *)sv3;
-    R_op = sv4; R_vtx = (s32 *)sv5; R_ot = (u32 *)sv6; R_prim = (u8 *)sv7;
+    R_cmd = (u16 *)(uptr)(u32)sv0; R_ctx = (RenderCtx *)(uptr)(u32)sv1; R_tbl = (u32 *)(uptr)(u32)sv2; R_vz = (u16 *)(uptr)(u32)sv3;
+    R_op = sv4; R_vtx = (s32 *)(uptr)(u32)sv5; R_ot = (u32 *)(uptr)(u32)sv6; R_prim = (u8 *)(uptr)(u32)sv7;
 }
 
 /* Links a primitive into the ordering table and counts it: `size` bytes of the buffer are used. It falls through
@@ -818,7 +818,7 @@ u32 SubdividePolyA(u8 *prim, u32 *ot, u32 level)
             words += 0xD;
             link = *ot & 0xFFFFFF;
             *(u32 *)prim = 0x0C000000 | link;
-            *ot = (u32)prim & 0xFFFFFF;
+            *ot = (u32)(uptr)prim & 0xFFFFFF;
             prim += 0x34;
         }
         p0 += rowSkip; p1 += rowSkip; p2 += rowSkip; p3 += rowSkip;
@@ -870,7 +870,7 @@ u32 SubdividePolyB(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 0xA;
             *(u32 *)prim = 0x09000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)prim & 0xFFFFFF;
+            *ot = (u32)(uptr)prim & 0xFFFFFF;
             prim += 0x28;
             if (k == 0) {
                 continue;
@@ -889,7 +889,7 @@ u32 SubdividePolyB(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 0xA;
             *(u32 *)prim = 0x09000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)prim & 0xFFFFFF;
+            *ot = (u32)(uptr)prim & 0xFFFFFF;
             prim += 0x28;
         }
         r0 += rowSkip;
@@ -935,7 +935,7 @@ u32 SubdividePolyC(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0x16) = tpage;
             words += 0xA;
             *(u32 *)prim = 0x09000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)prim & 0xFFFFFF;
+            *ot = (u32)(uptr)prim & 0xFFFFFF;
             prim += 0x28;
         }
         p0 += rowSkip; p1 += rowSkip; p2 += rowSkip; p3 += rowSkip;
@@ -981,7 +981,7 @@ u32 SubdividePolyD(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 8;
             *(u32 *)prim = 0x07000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)prim & 0xFFFFFF;
+            *ot = (u32)(uptr)prim & 0xFFFFFF;
             prim += 0x20;
             if (k == 0) {
                 continue;
@@ -994,7 +994,7 @@ u32 SubdividePolyD(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 8;
             *(u32 *)prim = 0x07000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)prim & 0xFFFFFF;
+            *ot = (u32)(uptr)prim & 0xFFFFFF;
             prim += 0x20;
         }
         r0 += rowSkip;

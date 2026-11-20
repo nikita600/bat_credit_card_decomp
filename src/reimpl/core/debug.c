@@ -42,7 +42,7 @@ u32 DebugPutChar(u32 col, u32 ch);
  * game's own console is switched off. */
 void Plat_ConsoleLine(const char *text);
 void Plat_ConsoleChar(u32 ch);
-#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine((const char *)(text))
+#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine((const char *)(uptr)(u32)(text))
 #define PLAT_CONSOLE_CHAR(ch) Plat_ConsoleChar(ch)
 #define CONSOLE_IS_OFF() 0
 #else
@@ -76,25 +76,25 @@ void ResetDebugConsole(void)
 // 0x8004D034
 void SetDebugOutputFunc(u32 fn)
 {
-    PrintCharHook = (ConCharFn)fn;
+    PrintCharHook = (ConCharFn)(uptr)(u32)fn;
 }
 
 // 0x8004D040
 void SetDebugFlagWord(u32 a)
 {
-    ConsoleOutputHook = (ConOutFn)a;
+    ConsoleOutputHook = (ConOutFn)(uptr)(u32)a;
 }
 
 // 0x8004D04C
 void SetHaltFunc(u32 a)
 {
-    ConsoleHaltHook = (HaltHookFn)a;
+    ConsoleHaltHook = (HaltHookFn)(uptr)(u32)a;
 }
 
 // 0x8004D058
 void SetPauseFunc(u32 a)
 {
-    ConsolePauseHook = (PauseHookFn)a;
+    ConsolePauseHook = (PauseHookFn)(uptr)(u32)a;
 }
 
 /* Loads the debug font into VRAM (if the rectangle can be reserved) and opens a text stream for the console.
@@ -148,10 +148,10 @@ void AddDebugMessage(u32 msg)
     if (!(DebugConsoleFlags & 1)) {
         return;
     }
-    if (strlen((const char *)msg) < 0x3D) {
-        strcpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)msg);
+    if (strlen((const char *)(uptr)(u32)msg) < 0x3D) {
+        strcpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)(uptr)(u32)msg);
     } else {
-        strncpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)msg, 0x3B);
+        strncpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)(uptr)(u32)msg, 0x3B);
         ConsoleLines[(s16)ConsoleWriteLine][0x3B] = 0;
     }
     ConsoleLastLine = ConsoleWriteLine;
@@ -172,16 +172,16 @@ void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
     case 0:
     case 1:
     case 2:
-        sprintf(buf, (const char *)fmt, a, b);
+        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b);
         break;
     case 3:
-        sprintf(buf, (const char *)fmt, a, b, c);
+        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b, c);
         break;
     default:
         buf[0] = DebugNullChar;
         break;
     }
-    AddDebugMessage((u32)buf);
+    AddDebugMessage((u32)(uptr)buf);
 }
 
 // 0x8004D350
@@ -195,16 +195,16 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
     switch ((s16)kind) {
     case 0:
     case 1:
-        sprintf(buf, (const char *)fmt, a, b);
+        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b);
         break;
     case 2:
-        sprintf(buf, (const char *)fmt, a, b, c);
+        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b, c);
         break;
     default:
         buf[0] = DebugNullChar;
         break;
     }
-    AddDebugMessage((u32)buf);
+    AddDebugMessage((u32)(uptr)buf);
 }
 
 /* Passes `arg` to the output hook (command 0x18) when hook output is on. */
@@ -212,7 +212,7 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
 void SendHookCommand(u32 arg)
 {
     if (DebugConsoleFlags & 2) {
-        ConsoleOutputHook(8, 0x18, (void *)arg);
+        ConsoleOutputHook(8, 0x18, (void *)(uptr)(u32)arg);
     }
 }
 
@@ -225,7 +225,7 @@ void EmptyDebugFunc2(void)
 // 0x8004D44C
 void HaltProgram(void)
 {
-    DebugPrintf((u32)InternalErrorText);
+    DebugPrintf((u32)(uptr)InternalErrorText);
     if (ConsoleHaltHook) {
         for (;;) {
             ConsoleHaltHook();
@@ -238,7 +238,7 @@ void HaltProgram(void)
 void DebugPause(void)
 {
     if (ConsolePauseHook) {
-        DebugPrintf((u32)ProgramPausedText);
+        DebugPrintf((u32)(uptr)ProgramPausedText);
         ConsolePauseHook();
     }
 }
@@ -286,7 +286,7 @@ u32 ConsolePutChar(u32 col, u32 ch)
 void DebugPrintf(u32 fmt, ...)
 {
     __builtin_va_list ap;
-    const u8 *p = (const u8 *)fmt;
+    const u8 *p = (const u8 *)(uptr)(u32)fmt;
     u32 col = 0;
     u32 digit = 0;
 
@@ -311,7 +311,7 @@ void DebugPrintf(u32 fmt, ...)
             break;
         }
         case 's': {
-            const u8 *s = (const u8 *)__builtin_va_arg(ap, u32);
+            const u8 *s = (const u8 *)(uptr)(u32)__builtin_va_arg(ap, u32);
             u32 ch;
 
             p++;

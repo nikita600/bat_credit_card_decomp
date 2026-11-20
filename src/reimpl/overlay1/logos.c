@@ -281,7 +281,7 @@ void RunLogoScene(void)
             a->state = 3;
             b->state = 3;
         }
-        RunSlotList((u32)list);
+        RunSlotList((u32)(uptr)list);
     }
     FreeSlotList(list);
     FreeTextureSet(6);

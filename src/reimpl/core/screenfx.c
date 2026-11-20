@@ -92,12 +92,12 @@ int StepZoomTransition(void)
     }
 
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
-    ot = (OtBuf *)buf->slots[7];
+    ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
+    ot = (OtBuf *)(uptr)(u32)buf->slots[7];
     PrimitiveBufferCursor = ot->primCursor;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 7;
-    CurrentOrderingTable = (u32)ot->ot;
+    CurrentOrderingTable = (u32)(uptr)ot->ot;
 
     tex = GetTextureOffset(6);
     w = tex->u1 - tex->u0 + 1;
@@ -131,7 +131,7 @@ int StepZoomTransition(void)
     p->tpage = tex->tpage;
     SetPolyFT4(p);
     SetSemiTrans(p, 1);
-    AddPrim((void *)CurrentOrderingTable, p);
+    AddPrim((void *)(uptr)(u32)CurrentOrderingTable, p);
 
     /* right half: the texture mirrored */
     PRIM_TAKE(p, PolyFT4);
@@ -157,7 +157,7 @@ int StepZoomTransition(void)
     p->tpage = tex->tpage;
     SetPolyFT4(p);
     SetSemiTrans(p, 1);
-    AddPrim((void *)CurrentOrderingTable, p);
+    AddPrim((void *)(uptr)(u32)CurrentOrderingTable, p);
 
     /* black bars around the picture */
     DrawBlackRect(0, 0, left, 0xF0);
@@ -167,12 +167,12 @@ int StepZoomTransition(void)
 
     /* back to the first ordering table */
     buf = DrawingBuffer;
-    ((OtBuf *)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
-    ot = (OtBuf *)buf->slots[4];
+    ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
+    ot = (OtBuf *)(uptr)(u32)buf->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
-    CurrentOrderingTable = (u32)ot->ot;
+    CurrentOrderingTable = (u32)(uptr)ot->ot;
 
     step = ScreenZoom / 30;
     if (step < 3) {
@@ -254,7 +254,7 @@ void StartTransitionCallback(void)
 // 0x8004A784
 int UpdateGradientEffect(ScreenFx *fx)
 {
-    LevelInfo *level = (LevelInfo *)CurrentScene[0]->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
     u32 *n = fx->noise;
     Rect rect;
     u8 colours[16];
@@ -301,7 +301,7 @@ int UpdateGradientEffect(ScreenFx *fx)
 int UpdateScreenEffect(ScreenFx *fx)
 {
     u32 *noise = fx->noise;
-    LevelInfo *level = (LevelInfo *)CurrentScene[0]->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
     int levelIdx = 3;
     int value, delta, mult, i;
     Rect rect;
@@ -414,7 +414,7 @@ void UpdateScreenTransition(void)
         break;
     }
 
-    level = (LevelInfo *)CurrentScene[0]->field38;
+    level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (!(GradientEffectFlags & 1) && (level->flags & 2)) {
         slot = AllocFileSlot((FileCb)UpdateGradientEffect, -1);
@@ -491,8 +491,8 @@ void DrawCentredText(int y, const void *str)
 int DrawMessageSetA(u32 draw)
 {
     if ((u16)draw) {
-        DrawCentredText(0x78, (const void *)SystemMessageStrings[1]);
-        DrawCentredText(0x80, (const void *)SystemMessageStrings[3]);
+        DrawCentredText(0x78, (const void *)(uptr)(u32)SystemMessageStrings[1]);
+        DrawCentredText(0x80, (const void *)(uptr)(u32)SystemMessageStrings[3]);
     }
     return PadPorts[0].state != 0;
 }
@@ -502,7 +502,7 @@ int DrawMessageSetA(u32 draw)
 int DrawMessageSetB(u32 draw)
 {
     if ((u16)draw) {
-        DrawCentredText(0x78, (const void *)SystemMessageStrings[2]);
+        DrawCentredText(0x78, (const void *)(uptr)(u32)SystemMessageStrings[2]);
         DrawCentredText(0x80, InControllerPort1Text);
     }
     return (PadPorts[0].state ^ 1) != 0;
@@ -521,7 +521,7 @@ void DrawBlueGradientFrame(void)
     EndFrame();
     UpdatePadPorts();
 
-    p = (PolyG4 *)PrimitiveBufferCursor;
+    p = (PolyG4 *)(uptr)(u32)PrimitiveBufferCursor;
     PrimitiveBufferCursor += 0x24;
     PrimitiveCount++;
     p->b0 = 0x6E;
@@ -542,16 +542,16 @@ void DrawBlueGradientFrame(void)
     p->y2 = 0xF0;
     p->y3 = 0xF0;
 
-    ot = (u32 *)(CurrentOrderingTable + 0x800);
+    ot = (u32 *)(uptr)(u32)(CurrentOrderingTable + 0x800);
     tag = (u32 *)p;
     *tag = (*tag & 0xFF000000) | (*ot & 0xFFFFFF);
-    *ot = (*ot & 0xFF000000) | ((u32)p & 0xFFFFFF);
+    *ot = (*ot & 0xFF000000) | ((u32)(uptr)p & 0xFFFFFF);
 }
 
 // 0x8004B604
 void SetScreenFxCallback(u32 a)
 {
-    IdleHook = (void (*)(void))a;
+    IdleHook = (void (*)(void))(uptr)(u32)a;
 }
 
 // 0x8004B610

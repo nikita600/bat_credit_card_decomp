@@ -376,7 +376,7 @@ void RunMusicStateMachine(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    music = (MusicState *)CurrentMusicState[0];
+    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
     params = &MusicEnvelopeParams[music->index];
 
     switch (music->state) {
@@ -502,7 +502,7 @@ void StartMusic(int mode, MusicState *music)
     music->index = mode;
     music->resume = 0;
     MusicStopping[0] = 1;
-    CurrentMusicState[0] = (u32)music;
+    CurrentMusicState[0] = (u32)(uptr)music;
     if (mode == 1) {
         music->state = 2;
     } else if (mode == 2) {
@@ -525,7 +525,7 @@ void StopMusic(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    music = (MusicState *)CurrentMusicState[0];
+    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
     if (music == NULL || music->state == 0) {
         return;
     }
@@ -561,7 +561,7 @@ void ClearMusicState(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    music = (MusicState *)CurrentMusicState[0];
+    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
     if (music != NULL && music->state != 0) {
         music->state = 6;
     }

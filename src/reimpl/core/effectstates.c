@@ -128,7 +128,7 @@ int PlayEffects40And42State(Fsm *f)
 int ReactionLevelDurationState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    Actor *level = (Actor *)CurrentScene[0]->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 who;
     u32 time;
 
@@ -137,15 +137,15 @@ int ReactionLevelDurationState(Fsm *f)
     PlayEffectAtPosition(&obj->x, 0x42);
     if (level->attacker == 0) {
         time = level->def->b26 >> 1;
-        who = (u32)CurrentScene[0];
+        who = (u32)(uptr)CurrentScene[0];
     } else {
-        time = ((HpObj *)((FileSlot *)level->attacker)->obj)->hp >> 1;
+        time = ((HpObj *)((FileSlot *)(uptr)(u32)level->attacker)->obj)->hp >> 1;
         who = level->attacker;
     }
     if (time == 0) {
         time = 1;
     }
-    ApplyHit((void *)who, f, time, 5);
+    ApplyHit((void *)(uptr)(u32)who, f, time, 5);
     return (s16)EffectDoneState(f);
 }
 
@@ -173,13 +173,13 @@ int NoOpReturnZero(void)
 int NearFocusEffectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    Actor *level = (Actor *)CurrentScene[0]->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (GetGroundDistanceShifted(obj, level) < 0xA00) {
         if (!(MarkedBitSet[0] & 2)) {
             ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
-            ApplyHit((void *)level->attacker, NULL, 5, 5);
+            ApplyHit((void *)(uptr)(u32)level->attacker, NULL, 5, 5);
         }
     }
     FSM_RESTORE(f, obj);

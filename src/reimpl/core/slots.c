@@ -242,7 +242,7 @@ void InsertSlotAtFront(void *listp, void *nodep)
 // 0x800507C8
 void AppendSlot(u32 queue, void *nodep)
 {
-    SlotList *list = (SlotList *)queue;
+    SlotList *list = (SlotList *)(uptr)(u32)queue;
     FileSlot *node = nodep;
 
     node->next = NULL;
@@ -261,7 +261,7 @@ void AppendSlot(u32 queue, void *nodep)
 // 0x80050814
 void UnlinkSlot(u32 queue, void *nodep)
 {
-    SlotList *list = (SlotList *)queue;
+    SlotList *list = (SlotList *)(uptr)(u32)queue;
     FileSlot *node = nodep;
     FileSlot *prev = node->prev;
     FileSlot *next = node->next;
@@ -317,14 +317,14 @@ int RunSlotState(FileSlot *slot)
     }
 #ifdef PLATFORM_PC
     /* callbacks are host functions here, not PS1 addresses: valid = inside the program's code */
-    if ((u32)slot->callback < 0x401000u || (u32)slot->callback >= 0x1000000u) {
+    if ((u32)(uptr)slot->callback < 0x401000u || (u32)(uptr)slot->callback >= 0x1000000u) {
         fprintf(stderr, "[slots] illegal task function %p in slot %p (state %d, flags 0x%X, pool 0x%X)\n", (void *)slot->callback, (void *)slot,
                 (int)slot->state, (unsigned)slot->flags, (unsigned)slot->pool);
 #else
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
 #endif
-        DebugPrintf((u32)IllegalTaskFunctionFormat, (u32)slot->callback);
-        DebugPrintf((u32)StateTypeFormat, slot->state, slot->flags);
+        DebugPrintf((u32)(uptr)IllegalTaskFunctionFormat, (u32)(uptr)slot->callback);
+        DebugPrintf((u32)(uptr)StateTypeFormat, slot->state, slot->flags);
         PLAT_TRAP_V0_ZERO();   /* the trap leaves the last call's result (0) in v0 */
         return 0;
     }
@@ -339,7 +339,7 @@ int RunSlotState(FileSlot *slot)
 // 0x800509EC
 void RunSlotList(u32 a)
 {
-    SlotList *list = (SlotList *)a;
+    SlotList *list = (SlotList *)(uptr)(u32)a;
     FileSlot *n = list->head;
     int result = 0;
 
@@ -351,7 +351,7 @@ void RunSlotList(u32 a)
         }
         if (n->state == 1) {
             next = n->next;
-            UnlinkSlot((u32)list, n);
+            UnlinkSlot((u32)(uptr)list, n);
         } else {
             result = RunSlotState(n);
             next = n->next;

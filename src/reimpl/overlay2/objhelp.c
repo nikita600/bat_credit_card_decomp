@@ -315,7 +315,7 @@ void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
     }
     a2 = o->model == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)((Actor *)CurrentScene[0]->field38)->attacker;
+        FileSlot *q = (FileSlot *)(uptr)(u32)((Actor *)(uptr)(u32)CurrentScene[0]->field38)->attacker;
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);
@@ -339,7 +339,7 @@ void ReplaceHelperObject(Actor *a)
 void FreeHelperObject(void)
 {
     if (HelperObject != 0) {
-        UnlinkSlot(GameSlotQueue[0], (void *)HelperObject);
+        UnlinkSlot(GameSlotQueue[0], (void *)(uptr)(u32)HelperObject);
         HelperObject = 0;
     }
 }
@@ -349,8 +349,8 @@ void FreeHelperObject(void)
 void UpdateHelperObject(void)
 {
     if (HelperObject != 0) {
-        UpdateCapeSimulation(((FileSlot *)HelperObject)->obj);
-        StartShapeEffect(((FileSlot *)HelperObject)->obj, 0);
+        UpdateCapeSimulation(((FileSlot *)(uptr)(u32)HelperObject)->obj);
+        StartShapeEffect(((FileSlot *)(uptr)(u32)HelperObject)->obj, 0);
     }
 }
 
@@ -382,13 +382,13 @@ u32 CreateHelperObject(Actor *a)
         o->rotZ = v;
         o->cell = a->cell;
         o->map = a->map;
-        v = (u32)a->tile;
+        v = (u32)(uptr)a->tile;
         o->parent = a;
         o->attached = 0;
-        o->tile = (const u8 *)v;
-        InsertSlotAtFront((void *)GameSlotQueue[0], s1);
+        o->tile = (const u8 *)(uptr)(u32)v;
+        InsertSlotAtFront((void *)(uptr)(u32)GameSlotQueue[0], s1);
     }
-    return (u32)s1;
+    return (u32)(uptr)s1;
 }
 
 // 0x800B39E8
@@ -397,25 +397,25 @@ u32 CreateHelperObject(Actor *a)
  * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
 {
-    Actor *s0 = (Actor *)CurrentScene[0]->field38;
+    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     ModelEntry *m;
     int cond;
 
     if (HelperObject == 0) {
         cond = (s0->stateFlags >> 2) & 1;
     } else {
-        cond = id == (u32)((FileSlot *)HelperObject)->obj;
+        cond = id == (u32)(uptr)((FileSlot *)(uptr)(u32)HelperObject)->obj;
     }
     if ((u16)cond != 0) {
         m = GetModelEntry(0);
-        *a1 = (u32)m->verts;
-        *a2 = (u32)m->arr5;
+        *a1 = (u32)(uptr)m->verts;
+        *a2 = (u32)(uptr)m->arr5;
     } else {
         m = GetModelEntry(6);
-        *a1 = (u32)s0->mocap->vxy;
+        *a1 = (u32)(uptr)s0->mocap->vxy;
         __asm__ volatile("" ::: "memory");   /* the original reloads the pointer: *a1 may alias it */
-        *a2 = (u32)s0->mocap->vz;
+        *a2 = (u32)(uptr)s0->mocap->vz;
     }
     __asm__ volatile("" ::: "memory");   /* keep the order of the stores and the load of the original */
-    *a3 = (u32)m->arr6;
+    *a3 = (u32)(uptr)m->arr6;
 }

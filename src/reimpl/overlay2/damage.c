@@ -470,7 +470,7 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
 FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
 {
     MocapObj *rec = o->mocap;
-    u32 swing = (u32)wpn->map;
+    u32 swing = (u32)(uptr)wpn->map;
     u32 pass, s5;
     Vec3 mid;
     Vec3 *s1;
@@ -582,7 +582,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
         bit = 1u << i;
         if (s4->eventBits & bit) {
             s3 = &s4->pt[i];
-            s2 = FindObjectByBodyCapsules(s3, (void *)GameSlotQueue[0], 0x100, &idx, NULL, &hit);
+            s2 = FindObjectByBodyCapsules(s3, (void *)(uptr)(u32)GameSlotQueue[0], 0x100, &idx, NULL, &hit);
             if (s2 != NULL) {
                 if ((u16)HasZeroKindLimit(s2) != 0) {
                     i++;

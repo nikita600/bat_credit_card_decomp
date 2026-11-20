@@ -109,7 +109,7 @@ void ArrangeObjectsByNode(void)
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
             (u16)IsKnownGraph(((EnemyObj *)s->obj)->map) == 1) {
-            AppendEncounterEntry((u32)s);
+            AppendEncounterEntry((u32)(uptr)s);
         }
         list = (SlotList *)ObjectQueue;
         if (list->cur != 0) {
@@ -187,7 +187,7 @@ int ClassifyEdgeColumn(const PathNode *p)
  * is still turning. */
 int TurnObjectTowards(int a, int b, int c)
 {
-    EnemyObj *obj = (void *)a;
+    EnemyObj *obj = (void *)(uptr)(u32)a;
     u32 t = b & 0xFFF;
     s16 step = c;
     int r;
@@ -444,7 +444,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
     obj->fromY = from->y;
     obj->fromZ = from->z;
     if (src == 0) {
-        GetDistance3DExact((const Vec3 *)from, obj, (int)&v);
+        GetDistance3DExact((const Vec3 *)from, obj, (int)(uptr)&v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 10) + 3;
         if (k < 2) {
@@ -475,7 +475,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
             obj->knockZ = 0;
             return;
         }
-        GetDistance3DExact((const Vec3 *)src->request, obj, (int)&v);
+        GetDistance3DExact((const Vec3 *)src->request, obj, (int)(uptr)&v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 5);
         if (k < 2) {
@@ -556,7 +556,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
 int GetDistance3DExact(const Vec3 *a, const void *obj, int c)
 {
     const Vec3 *b = (const Vec3 *)obj;
-    s32 *out = (s32 *)c;
+    s32 *out = (s32 *)(uptr)(u32)c;
     s32 dx = a->x - b->x;
     s32 dy;
     s32 dz;
@@ -819,7 +819,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
  * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
 int RebuildNodeNumbering(void)
 {
-    Actor *scene = (Actor *)CurrentScene[0]->field38;
+    Actor *scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     PathGraph *g = (PathGraph *)scene->map;
     u32 start;
     u8 i;
@@ -896,7 +896,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
         if ((u32)(ang - 0xBB) >= 0xE8B) {
             return 0x1C;
         }
-        TurnObjectTowards((int)obj, ang, obj->turnSpeed);
+        TurnObjectTowards((int)(uptr)obj, ang, obj->turnSpeed);
         obj->stateFlags |= 0x800;
         return 0x1C;
     }
@@ -981,7 +981,7 @@ s16 EnemyTurnState(EnemyObj *obj)
     int r = PlayAnimationState(obj, 4, 0);
 
     if ((s16)r == 0x1C && !(obj->stateFlags & 0x2000)) {
-        TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -993,7 +993,7 @@ s16 EnemyTurnAnim5State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 5, 0);
 
     if (r == 0x1C) {
-        TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1005,7 +1005,7 @@ s16 EnemyTurnAnim6State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 6, 0);
 
     if (r == 0x1C) {
-        TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1051,7 +1051,7 @@ int WanderState(EnemyObj *obj)
             if ((u32)(ang - 0xBB) >= 0xE8B) {
                 return 0x1C;
             }
-            TurnObjectTowards((int)obj, ang, obj->turnSpeed);
+            TurnObjectTowards((int)(uptr)obj, ang, obj->turnSpeed);
             obj->stateFlags |= 0x800;
             return 0x1C;
         }
@@ -1084,7 +1084,7 @@ int EnemyAnim4State(EnemyObj *obj)
     if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    if ((u16)TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed) != 0) {
+    if ((u16)TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed) != 0) {
         return 0x1B;
     }
     return 0x1C;
@@ -1181,7 +1181,7 @@ int AttackOnSightState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1217,7 +1217,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1360,7 +1360,7 @@ int EnemyGetHitState(EnemyObj *obj)
         obj->counter = 0;
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1382,7 +1382,7 @@ int EnemyStunnedState(EnemyObj *obj)
     EnemyRec *data = obj->data;
 
     if (obj->step == 0) {
-        if (FLD32(((u8 *)CurrentScene[0]->field38), 0x4C) == 0) {
+        if (FLD32(((u8 *)(uptr)(u32)CurrentScene[0]->field38), 0x4C) == 0) {
             u8 k = data->event;
 
             if (k != 0 && k < 0x80) {
@@ -1593,7 +1593,7 @@ int FaceThePlayerState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     if (obj->moveCode != 0) {
         return 0x29;
     }
@@ -1671,7 +1671,7 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
         obj->counter = 0;
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1679,7 +1679,7 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x45 and the flag. */
 s16 TurnThenAnim45State(EnemyObj *obj)
 {
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationOnceState(obj, 0x45, 1);
 }
 
@@ -1687,7 +1687,7 @@ s16 TurnThenAnim45State(EnemyObj *obj)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x46 and the flag. */
 s16 TurnThenAnim46State(EnemyObj *obj)
 {
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationOnceState(obj, 0x46, 1);
 }
 
@@ -1698,7 +1698,7 @@ s16 TurnThenStoredAnimState(EnemyObj *obj)
 {
     s16 r;
 
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     r = PlayAnimationOnceState(obj, (u16)obj->curAnim, 1);
     obj->curAnim = 0xFFFF;
     return r;
@@ -1767,7 +1767,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     if (obj->moveCode != 0) {
         return 0x29;
     }
@@ -1778,7 +1778,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationState with the animation 2. */
 s16 TurnThenAnim2State(EnemyObj *obj)
 {
-    TurnObjectTowards((int)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationState(obj, 2, 0);
 }
 
@@ -1836,7 +1836,7 @@ int StalkPlayerState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)obj, ang, obj->turnSpeed);
+    TurnObjectTowards((int)(uptr)obj, ang, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -2004,7 +2004,7 @@ void LoadEnemyData(u32 level)
     int size;
 
     EnemyHitPending = 0;
-    size = GetSubFileSize((u32)AssetTable, NmesChunkName);
+    size = GetSubFileSize((u32)(uptr)AssetTable, NmesChunkName);
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(EnemySourceName, 0x1CBF);
     }

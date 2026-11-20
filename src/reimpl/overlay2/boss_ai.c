@@ -19,7 +19,7 @@
 /* Sets the global object pointer BossObject. */
 void SetBossObject(int a)
 {
-    BossObject = (u8 *)a;
+    BossObject = (u8 *)(uptr)(u32)a;
 }
 
 // 0x800C75D4
@@ -79,7 +79,7 @@ int EnemyAiHub(Fsm *f)
     EnemyObj *s3 = (EnemyObj *)f->obj;
     EnemyObj *s1 = s3;
     EnemyRec *s5 = s3->data;
-    u8 *s6 = (u8 *)CurrentScene[0]->field38;
+    u8 *s6 = (u8 *)(uptr)(u32)CurrentScene[0]->field38;
     u32 s4 = 0;
     u32 fp = 0;
     u32 s7 = 0;
@@ -199,7 +199,7 @@ after_kind:
             a0->eventDelay = 0xA;
         }
     }
-    RunActorCommandQueue((int)f, s1, (Actor *)s3);
+    RunActorCommandQueue((int)(uptr)f, s1, (Actor *)s3);
     if ((s1->stateFlags & 0x20000) && (s4 & 0xFFFF) != 1 && s1->action != 0x21) {
         s1->action = 0x21;
         s1->curAnim = 0xE5;
@@ -262,7 +262,7 @@ dispatch:
                 f->state = 0x20;
                 goto post_state;
             }
-            if ((u16)IsNotInEncounterTable((u32)f) == 1) {
+            if ((u16)IsNotInEncounterTable((u32)(uptr)f) == 1) {
                 newst = 0x28;
                 goto set_state;
             }
@@ -347,7 +347,7 @@ handler:
         if (!(k57 < 0x3D)) {
             goto remove;
         }
-        r = ((u32 (*)(u8 *))FLD32(EnemyBehaviourFunctions, k57 * 4))((u8 *)s1);
+        r = ((u32 (*)(u8 *))(uptr)(u32)FLD32(EnemyBehaviourFunctions, k57 * 4))((u8 *)s1);
         f->state = r;
         if ((r & 0xFFFF) == 2) {
             goto destroy;
@@ -419,7 +419,7 @@ next:
         u32 old30 = s3->tile;
 
         MoveEnemyActor(f, (Actor *)s3, s1, &s1->move);
-        FireTriggerPair((u32)f, 0xC, 0xC, (const TileRec *)old30, (const TileRec *)s3->tile, (MapObj *)s3->map);
+        FireTriggerPair((u32)(uptr)f, 0xC, 0xC, (const TileRec *)(uptr)(u32)old30, (const TileRec *)(uptr)(u32)s3->tile, (MapObj *)s3->map);
     }
     LookupActorCell(f, (Actor *)s3, EnemyTask1Name);
     RegisterActorInCell2((Actor *)s3, 0xA);
@@ -470,7 +470,7 @@ next:
         mask |= 0x8000;
     }
     if ((s16)s1->fxOffX != 0 || *(u32 *)&s1->fxOffY != 0) {
-        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, (u32)s1);
+        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, (u32)(uptr)s1);
     } else {
         SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, 0);
     }
@@ -555,10 +555,10 @@ void RemoveEnemySlot(Fsm *s)
         SetEncounterSlot(NULL);
     }
     ResetAndActivateActor(o->block);
-    pl = (Actor *)CurrentScene[0]->field38;
+    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     rec->f00 = NULL;
-    if ((FileSlot *)pl->target == s) {
+    if ((FileSlot *)(uptr)(u32)pl->target == s) {
         pl->target = 0;
     }
-    ResetNearClipIfMatches((int)s);
+    ResetNearClipIfMatches((int)(uptr)s);
 }

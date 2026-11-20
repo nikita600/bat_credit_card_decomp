@@ -59,7 +59,7 @@ u32 AddStatusEffect(s32 step, u32 id, u32 *flags, u8 *cnt)
 u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
 {
     FxObj *s4 = (FxObj *)slot->obj;
-    ActorDef *s0 = (ActorDef *)s4->def;
+    ActorDef *s0 = (ActorDef *)(uptr)(u32)s4->def;
     u32 id = id_ & 0xFFFF;
     u32 s2 = 0;
     s32 s1 = -1;
@@ -627,14 +627,14 @@ u32 GivePickupRecord(FileSlot *player, u8 *unused, FxObj *o, PickupEnt *rec)
  * lowers it to the ceiling GetMessageOffset - 0x200 when it is above that. */
 void ClampObjectHeight(FxObj *o)
 {
-    int h = GetMessageVerticalOffset((const u8 *)o->tile, o->x, o->z);
+    int h = GetMessageVerticalOffset((const u8 *)(uptr)(u32)o->tile, o->x, o->z);
     int c;
 
     if (o->y < h) {
         o->y = h;
         return;
     }
-    c = MsgOffset3((const u8 *)o->tile, o->x, o->z) - 0x200;
+    c = MsgOffset3((const u8 *)(uptr)(u32)o->tile, o->x, o->z) - 0x200;
     if (c < o->y) {
         o->y = c;
     }
@@ -649,7 +649,7 @@ void ClampObjectHeight(FxObj *o)
 int PickupLogicState(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
-    PickupEnt *rec = (PickupEnt *)o->rec;
+    PickupEnt *rec = (PickupEnt *)(uptr)(u32)o->rec;
     u16 drawn = 0;
     u16 st;
     FileSlot *player;
@@ -713,7 +713,7 @@ int PickupLogicState(Fsm *s)
         break;
     }
     if (drawn != 0) {
-        StartModelEffectThunk((u32)o, (u8 *)o, rec->model, 0);
+        StartModelEffectThunk((u32)(uptr)o, (u8 *)o, rec->model, 0);
     }
     return 0;
 }
@@ -761,7 +761,7 @@ int FallingPickupState(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
     s32 y0 = (u32)o->y;
-    int h = GetMessageVerticalOffset((const u8 *)o->tile, o->x, o->z);
+    int h = GetMessageVerticalOffset((const u8 *)(uptr)(u32)o->tile, o->x, o->z);
     int d = (u32)o->y - h;
     int a1;
     int r;
@@ -782,7 +782,7 @@ int FallingPickupState(Fsm *s)
     }
     if (y0 == o->y) {
         s->state = 3;
-        s->w08 = (u32)HoveringPickupState;
+        s->w08 = (u32)(uptr)HoveringPickupState;
     }
     return (s16)r;
 }
@@ -812,15 +812,15 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         return NULL;
     }
     RemapPickupIdByRound(e, e->id);
-    slot = AllocFileSlot((FileCb)PickupStateFunctions[e->kind], -1);
+    slot = AllocFileSlot((FileCb)(uptr)(u32)PickupStateFunctions[e->kind], -1);
     if (slot == NULL) {
         return NULL;
     }
     o = (FxObj *)slot->obj;
-    o->rec = (u32)e;
+    o->rec = (u32)(uptr)e;
     e->slot = slot;
     slot->flags = (u16)idx | 0x200;
-    o->map = (u32)piece;
+    o->map = (u32)(uptr)piece;
     o->prevCell = ((MapObj *)piece)->cell;
     o->cell = ((MapObj *)piece)->cell;
     v1 = ((MapObj *)piece)->cell;
@@ -841,7 +841,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         y = GetMessageVerticalOffset(cell, o->x, o->z);
     }
     o->y = y;
-    o->model = (u32)GetModelEntry(e->model);
+    o->model = (u32)(uptr)GetModelEntry(e->model);
     SetupModelPlacement(e->model, (u8 *)o);
     LookupActorCell(NULL, (Actor *)o, CreatePickupName);
     RegisterActorInCell2((Actor *)o, o->kind);
@@ -1087,7 +1087,7 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)e->slot, e) == 0) {
+    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
         return 1;
     }
     return 3;
@@ -1105,7 +1105,7 @@ int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     e = ((MapObj *)piece)->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)e->slot, e) == 0) {
+    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
         return 3;
     }
     return 2;
@@ -1141,7 +1141,7 @@ int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f)
         SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
     }
     if (GameFlags & 0x1000) {
-        ResetActorKindRecord((Actor *)CurrentScene[0]->field38);
+        ResetActorKindRecord((Actor *)(uptr)(u32)CurrentScene[0]->field38);
         GameFlags = GameFlags & ~0x1000;
     }
     return 3;
@@ -1164,7 +1164,7 @@ void InitSlotObject(Fsm *s)
     o->particles = 0;
     o->kind = 0;
     o->timer = 0;
-    o->w44 = (u32)ProjectileKinds + (u8)s->flags * 40;
+    o->w44 = (u32)(uptr)ProjectileKinds + (u8)s->flags * 40;
 }
 
 // 0x800B8558
@@ -1193,7 +1193,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
         Fsm *attacker;
 
         if (*(u16 *)rec == 6) {
-            EnemyObj *ao = (EnemyObj *)((FileSlot *)rec[2])->obj;
+            EnemyObj *ao = (EnemyObj *)((FileSlot *)(uptr)(u32)rec[2])->obj;
             u32 id = att->id;
             u32 k;
             EnemyRec *cr = ao->data;
@@ -1227,7 +1227,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
                 break;
             }
         }
-        attacker = (FileSlot *)rec[2];
+        attacker = (FileSlot *)(uptr)(u32)rec[2];
         if (attacker != NULL) {
             if ((GameFlags & 0x100) && (attacker->flags & 0xFF00) == 0x500 && att->id == 4) {
                 s16 out[2];
@@ -1254,7 +1254,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
             }
             if (att->flags & 0x20) {
                 if (vo->map != 0) {
-                    FireTriggerPair((u32)vs, 0x100, 0, NULL, (u8 *)rec[1], (u8 *)vo->map);
+                    FireTriggerPair((u32)(uptr)vs, 0x100, 0, NULL, (u8 *)(uptr)(u32)rec[1], (u8 *)(uptr)(u32)vo->map);
                 }
             }
         }

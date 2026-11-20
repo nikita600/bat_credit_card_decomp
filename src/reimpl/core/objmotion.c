@@ -123,7 +123,7 @@ int SwingingObjectState(Fsm *f)
             spawned = SpawnProjectile(obj, 0, vec, 0x1D);
             ProjectileSpawnFlags[0] = saved;
             if (spawned != NULL) {
-                InsertSlotAtFront((void *)GameSlotList[0], spawned);
+                InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], spawned);
                 PlaySoundAtPosition(&obj->x, 0x54);
             }
         }
@@ -166,7 +166,7 @@ int BigEnemyState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = obj->params;
-    Actor *level = (Actor *)CurrentScene[0]->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int big;
     int d;
     s32 tmp[3];
@@ -276,7 +276,7 @@ int BigEnemyState(Fsm *f)
                 } else {
                     *w &= 0xFF7F;
                 }
-                InsertSlotAtFront((void *)GameSlotList[0], spawned);
+                InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], spawned);
             }
             if (p->b13 != 0xFF) {
                 goto done;
@@ -463,7 +463,7 @@ int StartObjectMove(Fsm *f, const u16 *v, int timer)
     obj->velX = v[0];
     obj->velY = v[1];
     obj->velZ = v[2];
-    f->w08 = (u32)TwoPhaseState;
+    f->w08 = (u32)(uptr)TwoPhaseState;
     return (s16)TwoPhaseState(f);
 }
 
@@ -478,7 +478,7 @@ int StartRolling(Fsm *f, int turn, int wait)
 
     obj->f40 = wait;
     obj->timer = (obj->rotY + turn) & 0xFFF;
-    f->w08 = (u32)RollingObjectState;
+    f->w08 = (u32)(uptr)RollingObjectState;
     PlayObjectSoundByKind(obj, obj, 0);
     if ((u16)IsKindInEffectRange(p->b8)) {
         f->flags = (u8)f->flags | 0x1A00;
@@ -572,7 +572,7 @@ int RollingFollowState(Fsm *f, u32 next)
 // 0x800372D0
 int RollingFollowStateEntry(Fsm *f)
 {
-    return (s16)RollingFollowState(f, (u32)RollingFollowStateEntry);
+    return (s16)RollingFollowState(f, (u32)(uptr)RollingFollowStateEntry);
 }
 
 /* Rolling object that sinks 0x66 below its height and rises again: state 0xF stores the target (obj+0x3E) and
@@ -777,7 +777,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         *flags |= 0x100;
         flags = &obj->mocap->animId;
         *flags &= 0xFDFF;
-        scene = (Actor *)CurrentScene[0]->field38;
+        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         scene->stateFlags &= 0xFFEFFFFF;
         if ((u16)IsEffectEnabledByMode() == 1) {
             ReplaceHelperObject(obj);
@@ -876,13 +876,13 @@ call:
 // 0x80037AE4
 int SpecialMoveStateA(Fsm *f)
 {
-    return (s16)SpecialMoveState(f, 1, 0, (u32)SpecialMoveStateA);
+    return (s16)SpecialMoveState(f, 1, 0, (u32)(uptr)SpecialMoveStateA);
 }
 
 // 0x80037B14
 int SpecialMoveStateB(Fsm *f)
 {
-    return (s16)SpecialMoveState(f, 0, (MarkedBitSet[3] & 0x10) ? 0 : 1, (u32)SpecialMoveStateB);
+    return (s16)SpecialMoveState(f, 0, (MarkedBitSet[3] & 0x10) ? 0 : 1, (u32)(uptr)SpecialMoveStateB);
 }
 
 /* Wandering state function: random wait (0x46..0x85, either sign) in state 0xF, then in 0x15 (and 5/0xE) turns

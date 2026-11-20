@@ -39,10 +39,10 @@ GVAR(u16, PadButtons, []);
 /* Hooks the primitive into the ordering table slot `n` of the current table. */
 #define PRIM_LINK_AT(p, n) \
     do { \
-        u32 *ot_ = (u32 *)CurrentOrderingTable + (n); \
+        u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable + (n); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
-        *ot_ = (*ot_ & 0xFF000000) | ((u32)(p) & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
     } while (0)
 
 GVAR_FAR(u32, NostalgiaHighScore);           /* high score, kept in the EXE */
@@ -566,8 +566,8 @@ void UpdateNostalgia(void)
     NostSlot *s;
 
     NostalgiaGame->frame++;
-    RunSlotList((u32)NostalgiaGame->stars);
-    RunSlotList((u32)NostalgiaGame->objects);
+    RunSlotList((u32)(uptr)NostalgiaGame->stars);
+    RunSlotList((u32)(uptr)NostalgiaGame->objects);
     DrawNostalgiaHud();
     if (NostalgiaGame->spawnLock == 0 && NostalgiaGame->frame % 20 == 0) {
         s = SLOT_NEW(EnemyUfoState);

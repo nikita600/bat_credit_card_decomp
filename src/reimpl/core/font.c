@@ -317,7 +317,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
                 }
                 clip |= v;
                 if (v == 0) {
-                    ((TextDrawFn)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
+                    ((TextDrawFn)(uptr)(u32)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
                 }
             }
             curX += width & 0xFF;
@@ -453,7 +453,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
                 FormatNumber((char *)tmp, value, flags & 0xFFFF);
                 break;
             case 's':
-                p = (const u8 *)__builtin_va_arg(ap, int);
+                p = (const u8 *)(uptr)(u32)__builtin_va_arg(ap, int);
                 break;
             case 'c':
                 tmp[0] = __builtin_va_arg(ap, int);
@@ -525,7 +525,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
                 }
                 clip |= v;
                 if (v == 0) {
-                    ((TextDrawFn)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
+                    ((TextDrawFn)(uptr)(u32)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
                 }
             }
             curX += width & 0xFF;

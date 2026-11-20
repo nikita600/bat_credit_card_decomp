@@ -162,7 +162,7 @@ void PrintVramMapCompact(void)
             }
         }
         line[n] = 0;
-        DebugPrintf((u32)line);
+        DebugPrintf((u32)(uptr)line);
     }
 }
 

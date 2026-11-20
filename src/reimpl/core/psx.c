@@ -73,14 +73,14 @@ void EndFrame(void)
     PutDispEnv(DisplayedBuffer);
     PutDrawEnv(&DisplayedBuffer->clipX);
     for (i = 0; i < 8; i++) {
-        b = (OtBuf *)DrawingBuffer->slots[i];
+        b = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
         if (b != NULL) {
             DrawOTag(b->ot + b->length - 1);
         }
-        b2 = (OtBuf *)DisplayedBuffer->slots[i];
+        b2 = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
         if (b2 != NULL) {
-            ClearOTagR(b2->ot, ((OtBuf *)DrawingBuffer->slots[i])->length);
-            b2 = (OtBuf *)DisplayedBuffer->slots[i];
+            ClearOTagR(b2->ot, ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[i])->length);
+            b2 = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
             b2->primCursor = b2->primStart;
         }
     }
@@ -89,11 +89,11 @@ void EndFrame(void)
     count = PrimitiveCount;
     DisplayedBuffer = show;
     DrawingBuffer = draw;
-    b = (OtBuf *)draw->slots[4];
+    b = (OtBuf *)(uptr)(u32)draw->slots[4];
     PrimitiveBufferCursor = b->primCursor;
-    CurrentOrderingTable = (u32)b->ot;
+    CurrentOrderingTable = (u32)(uptr)b->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)draw->slots[4])->primEnd;
+    PrimitiveBufferEnd = ((OtBuf *)(uptr)(u32)draw->slots[4])->primEnd;
     if ((s32)MaxPrimitiveCount < (s32)count) {
         MaxPrimitiveCount = count;
     }
@@ -110,21 +110,21 @@ void ClearOrderingTables(void)
 
     for (k = 0; k < 2; k++) {
         for (i = 0; i < 8; i++) {
-            b = (OtBuf *)DisplayedBuffer->slots[i];
+            b = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
             if (b != NULL) {
-                ClearOTagR(b->ot, ((OtBuf *)DrawingBuffer->slots[i])->length);
-                b = (OtBuf *)DisplayedBuffer->slots[i];
+                ClearOTagR(b->ot, ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[i])->length);
+                b = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
                 b->primCursor = b->primStart;
             }
         }
         DisplayedBuffer = DisplayedBuffer->next;
         DrawingBuffer = DrawingBuffer->next;
     }
-    b = (OtBuf *)DrawingBuffer->slots[4];
+    b = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = b->primCursor;
-    CurrentOrderingTable = (u32)b->ot;
+    CurrentOrderingTable = (u32)(uptr)b->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)DrawingBuffer->slots[4])->primEnd;
+    PrimitiveBufferEnd = ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[4])->primEnd;
 }
 
 // 0x8002D4E0
@@ -167,7 +167,7 @@ void SizeOverlayAreas(void)
     for (i = 0; i < 3; i++) {
         OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
     }
-    InitMemoryHeap((u8 *)OverlayAddressTable[which * 2 + 1],
+    InitMemoryHeap((u8 *)(uptr)(u32)OverlayAddressTable[which * 2 + 1],
                   HEAP_TOP_ADDRESS - OverlayAddressTable[which * 2 + 1]);
 }
 
@@ -202,7 +202,7 @@ OtBuf *AllocOrderingTable(int count, int size)
         b->flags |= 4;
     }
     if (size != 0) {
-        b->primStart = (u32)((u8 *)(b + 1) + count * 4);
+        b->primStart = (u32)(uptr)((u8 *)(b + 1) + count * 4);
         b->flags |= 2;
     }
     b->primCursor = b->primStart;
@@ -253,11 +253,11 @@ void InitDoubleBuffer(void)
     buf0->clipX = buf0->area.x;
     buf0->clipY = buf0->area.y;
     ot = AllocOrderingTable(0x400, 0x13880);
-    buf0->slots[4] = (u32)ot;
+    buf0->slots[4] = (u32)(uptr)ot;
     if (ot == NULL) {
         CORE_FAIL(PsxSourceName, 0x27E);
     }
-    buf0->slots[7] = (u32)AllocOrderingTable(2, 0x800);
+    buf0->slots[7] = (u32)(uptr)AllocOrderingTable(2, 0x800);
     if (buf0->slots[7] == 0) {
         CORE_FAIL(PsxSourceName, 0x283);
     }
@@ -271,16 +271,16 @@ void InitDoubleBuffer(void)
     buf1->clipW = 0x140;
     buf1->clipX = buf1->area.x;
     buf1->clipY = buf1->area.y;
-    buf1->slots[4] = (u32)AllocOrderingTable(0x400, 0x13880);
+    buf1->slots[4] = (u32)(uptr)AllocOrderingTable(0x400, 0x13880);
     if (buf1->slots[4] == 0) {
         CORE_FAIL(PsxSourceName, 0x29E);
     }
-    buf1->slots[7] = (u32)AllocOrderingTable(2, 0x800);
+    buf1->slots[7] = (u32)(uptr)AllocOrderingTable(2, 0x800);
     if (buf1->slots[7] == 0) {
         CORE_FAIL(PsxSourceName, 0x2A3);
     }
 
-    ot = (OtBuf *)buf0->slots[4];
+    ot = (OtBuf *)(uptr)(u32)buf0->slots[4];
     buf1->r0 = buf1->g0 = buf1->b0 = 0;
     buf1->isbg = 1;
     buf1->dtd = 1;
@@ -289,21 +289,21 @@ void InitDoubleBuffer(void)
     DrawingBuffer = buf1;
 
     ClearOTagR(ot->ot, ot->length);
-    ot = (OtBuf *)buf1->slots[4];
+    ot = (OtBuf *)(uptr)(u32)buf1->slots[4];
     ClearOTagR(ot->ot, ot->length);
-    ot = (OtBuf *)buf0->slots[7];
+    ot = (OtBuf *)(uptr)(u32)buf0->slots[7];
     ClearOTagR(ot->ot, ot->length);
-    ot = (OtBuf *)buf1->slots[7];
+    ot = (OtBuf *)(uptr)(u32)buf1->slots[7];
     ClearOTagR(ot->ot, ot->length);
 
     PutDispEnv(DisplayedBuffer);
     PutDrawEnv(&DisplayedBuffer->clipX);
 
-    ot = (OtBuf *)DrawingBuffer->slots[4];
+    ot = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
     MaxPrimitiveCount = 0;
     PrimitiveCount = 0;
-    CurrentOrderingTable = (u32)ot->ot;
+    CurrentOrderingTable = (u32)(uptr)ot->ot;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
 }
@@ -316,11 +316,11 @@ void FreeDisplayBuffers(void)
 
     for (i = 0; i < 8; i++) {
         if (DisplayBuffers[0].slots[i] != 0) {
-            FreeMemory((void *)DisplayBuffers[0].slots[i]);
+            FreeMemory((void *)(uptr)(u32)DisplayBuffers[0].slots[i]);
             DisplayBuffers[0].slots[i] = 0;
         }
         if (DisplayBuffers[1].slots[i] != 0) {
-            FreeMemory((void *)DisplayBuffers[1].slots[i]);
+            FreeMemory((void *)(uptr)(u32)DisplayBuffers[1].slots[i]);
             DisplayBuffers[1].slots[i] = 0;
         }
     }
