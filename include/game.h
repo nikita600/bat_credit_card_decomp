@@ -82,7 +82,7 @@ void ClearMessage(int id);
 GVAR(char, IlistSourceName, []);       /* "source/core/ilist.c" */
 
 /* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
-typedef void *VoidPtr;   /* entry of P32_GET(IList.entries) */
+typedef void *VoidPtr;   /* entry of IList.entries */
 P32_DEFINE(VoidPtr);
 typedef struct IList {
     u16 size;                   /* bytes in `slots` */
@@ -147,7 +147,7 @@ typedef struct AssetEntry {
 } AssetEntry;
 
 typedef struct OverlayDesc {
-    u32 address;                 /* load address, copied to P32_GET(request->buffer) */
+    u32 address;                 /* load address, copied to request->buffer */
     P32(struct_AssetEntry) request;
     P32F(OverlayFn) init;              /* called after loading */
     P32F(OverlayFn) exit;              /* called when another overlay replaces this one */
@@ -225,7 +225,7 @@ typedef struct StateStack {
  * (callback, size, request) and as the state machine of an actor, an Fsm (pending argument, stack of 9 states, current
  * state at 0x32, the object it runs on at 0x38). The overlapping parts are anonymous unions. */
 struct FileSlot;
-typedef int (*FileSlotFn)(struct FileSlot *);   /* P32_GET(FileSlot.callback): the state function */
+typedef int (*FileSlotFn)(struct FileSlot *);   /* FileSlot.callback: the state function */
 P32_DEFINE_F(FileSlotFn);
 typedef struct FileSlot {
     P32(struct_FileSlot) next;       /* 0x00: queue link */
@@ -437,7 +437,7 @@ typedef struct SaveSlot {
     u8 missionLevels[0x60];      /* 0x11AC: MissionLevelTableRound0 */
     u8 pad120C[0x12AC - 0x120C];
     u32 stateFlags;              /* 0x12AC: GameStateFlags */
-    u32 levelRecordIndex;        /* 0x12B0: index of P32_GET(CurrentLevelRecord) in the mission level table */
+    u32 levelRecordIndex;        /* 0x12B0: index of CurrentLevelRecord in the mission level table */
     u32 nostalgiaScore;          /* 0x12B4: NostalgiaHighScore */
     u8 startPos[0xC];            /* 0x12B8: StartPosX.. (12 bytes) */
     u16 d1BA8;                   /* 0x12C4: RememberedBatcompId */
@@ -670,7 +670,7 @@ void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
 
 /* source/core/models.c */
 GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
-GVAR(IList, ModelList, []);       /* model list; P32_GET([0].slots) maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
+GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
 GVAR(struct ModelEntry **, ModelEntryTable, []);   /* entries by index, [0] */
 GVAR(P32(struct_ModelEntry), ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
 GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
@@ -815,9 +815,9 @@ GVAR(RayCell, MapCells, []);     /* [9] */
 
 /* Argument block of RenderPolyCommands (only the words set by the ray cone are known). */
 typedef struct RenderReq {
-    u32 params[6];               /* 0x00: from P32_GET(RayObj.params) */
+    u32 params[6];               /* 0x00: from RayObj.params */
     u32 unused18;
-    P32(u8) data;                    /* 0x1C: P32_GET(RayObj.data) */
+    P32(u8) data;                    /* 0x1C: RayObj.data */
     u32 anims;                    /* 0x20 */
     u32 colQuads;                    /* 0x24 */
     u32 vxy;                    /* 0x28 */
@@ -1112,24 +1112,24 @@ GVAR(MapCtx, MapContexts, []);      /* [6] */
  * records), 0x60 -> MapObj.plats (20 byte entries). */
 typedef struct MapHeader {
     u32 dataOffset;              /* 0x00: the tables below are relative to header + dataOffset */
-    u32 offVertices;             /* 0x04: P32_GET(-> MapObj.vertices) (relative to the block base) */
-    u32 offHeights;              /* 0x08: P32_GET(-> MapObj.heights) */
-    u32 offModels;               /* 0x0C: P32_GET(-> MapObj.models) */
-    u32 offTable;                /* 0x10: P32_GET(-> MapObj.table) */
-    u32 offCellWords;            /* 0x14: P32_GET(-> MapObj.cellWords) */
-    u32 offNodes;                /* 0x18: P32_GET(-> MapObj.nodes) */
+    u32 offVertices;             /* 0x04: -> MapObj.vertices (relative to the block base) */
+    u32 offHeights;              /* 0x08: -> MapObj.heights */
+    u32 offModels;               /* 0x0C: -> MapObj.models */
+    u32 offTable;                /* 0x10: -> MapObj.table */
+    u32 offCellWords;            /* 0x14: -> MapObj.cellWords */
+    u32 offNodes;                /* 0x18: -> MapObj.nodes */
     u32 chunkSize;                     /* 0x1C */
-    u32 offViews;                /* 0x20: P32_GET(-> MapObj.views) */
-    u32 offEnemies;              /* 0x24: the next offsets are relative to the copied data part (P32_GET(MapObj.buffer)) */
+    u32 offViews;                /* 0x20: -> MapObj.views */
+    u32 offEnemies;              /* 0x24: the next offsets are relative to the copied data part (MapObj.buffer) */
     u32 offPickups;              /* 0x28: pickup table */
     u32 offActors;               /* 0x2C: actor record table */
     u32 offPlats;                /* 0x30 */
     u32 offTriggers;             /* 0x34 */
-    u32 offRecs;                 /* 0x38: the chain of counted record lists (P32_GET(MapObj.recs)) */
+    u32 offRecs;                 /* 0x38: the chain of counted record lists (MapObj.recs) */
     u32 offLights;               /* 0x3C */
     u32 off660;                  /* 0x40 */
     u32 off668;                  /* 0x44 */
-    u32 dataSize;                /* 0x48: size of the data part that is copied to P32_GET(MapObj.buffer) */
+    u32 dataSize;                /* 0x48: size of the data part that is copied to MapObj.buffer */
     u8 pad4C[4];
     u16 width;                     /* 0x50: -> MapObj.width */
     u16 height;                     /* 0x52: -> MapObj.height */
@@ -1142,7 +1142,7 @@ typedef struct MapHeader {
     u16 numPlats;                /* 0x60 */
     u16 animCount;                     /* 0x62: -> MapObj.f220 */
     u16 classCount;                     /* 0x64: -> MapObj.f214 */
-    u16 recCount;                /* 0x66: -> MapObj.listCount (number of lists in P32_GET(MapObj.recs)) */
+    u16 recCount;                /* 0x66: -> MapObj.listCount (number of lists in MapObj.recs) */
     u16 colQuadCount;                     /* 0x68: -> MapObj.f222 */
     u8 pad6A[2];
     struct { u16 key, size; } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
@@ -1184,7 +1184,7 @@ typedef struct MapObj {
     u8 pad0A[2];
     u8 lightCol[(0x20C - 0x0C) / 4][4];   /* 0x0C: current colour (rgb + pad) of every light record */
     u32 colourEntry;                    /* 0x20C: -> MapColourTable colour table entry */
-    u16 nodeCount;               /* 0x210: number of path nodes (P32_GET(MapObj.nodes)) */
+    u16 nodeCount;               /* 0x210: number of path nodes (MapObj.nodes) */
     u16 enemyCount;         /* 0x212 */
     u16 classCount, listCount;              /* 0x214: f216 = number of lists in recs */
     u16 width;                    /* 0x218: row length of the table */
@@ -1193,7 +1193,7 @@ typedef struct MapObj {
     u16 animCount, colQuadCount;              /* 0x220 */
     u16 lightCount;              /* 0x224: number of light records */
     u8 pad226[2];
-    P32(struct_MapUnit) unit;               /* 0x228 (P32_GET(RayObj.params)) */
+    P32(struct_MapUnit) unit;               /* 0x228 (RayObj.params) */
     P32(struct_TileRec) table;       /* 0x22C: 8 byte block records, f218 per row */
     P32(u32) cellWords;              /* 0x230: table of words indexed by cell position (bits 4.. = index of the cell's model records) */
     P32(u8) models;                  /* 0x234: table of 12 byte records */
@@ -1260,7 +1260,7 @@ typedef struct TileRec {
     u8 b4;                       /* 0x04: floor height / 32 */
     u8 b5;                       /* 0x05: ceiling height / 32, 0 = none */
     u8 b6;
-    u8 trigger;                  /* 0x07: index into P32_GET(MapObj.triggers), 0 = none */
+    u8 trigger;                  /* 0x07: index into MapObj.triggers, 0 = none */
 } TileRec;
 typedef char TileRec_size_check[sizeof(TileRec) == 8 ? 1 : -1];
 
@@ -1455,7 +1455,7 @@ typedef struct CapeObj {
 } CapeObj;
 
 /* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
-typedef struct VehicleSub {          /* the block behind P32_GET(Vehicle.sub) (dimensions of the vehicle?) */
+typedef struct VehicleSub {          /* the block behind Vehicle.sub (dimensions of the vehicle?) */
     u16 unused00;                     /* 0x00 */
     u16 flags;                   /* 0x02: bit 8 cleared / bit 9 set by PlacePlayerForLevel */
     u8 pad04[8];

@@ -24,8 +24,12 @@ NOERR = ['-Wno-error=implicit-function-declaration', '-Wno-error=incompatible-po
 BASIC = {'void', 'char', 'u8', 's8', 'u16', 's16', 'u32', 's32'}
 
 
+PLATFORM_HEADERS = {'include/types.h', 'include/p32_types.h', 'include/reloc.h', 'include/plat_host.h', 'include/data_layer.h', 'include/platform.h'}
+
+
 def sources():
-    return sorted(glob.glob('src/reimpl/**/*.c', recursive=True) + glob.glob('include/**/*.h', recursive=True))
+    return sorted(f for f in (glob.glob('src/reimpl/**/*.c', recursive=True) + glob.glob('include/**/*.h', recursive=True))
+                  if f.replace(chr(92), '/') not in PLATFORM_HEADERS)
 
 
 def read(p):

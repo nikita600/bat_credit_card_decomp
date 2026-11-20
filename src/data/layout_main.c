@@ -122,15 +122,7 @@ typedef struct DataLayout_main {
     u16 LoadingTarget[1];
     u16 LoadingBarCounter[2];
     u8 LoadingBarPrim[36];   /* type not available here (src/reimpl/core/main.c) */
-    AssetEntry AssetTable[2];
-    u8 ClueAssetEntry[140];   /* type not available here (include/ovl2.h) */
-    u8 LevelDataFile[1440];   /* type not available here (src/reimpl/core/map.c) */
-    u8 Overlay5Asset[40];   /* type not available here (include/ovl2.h) */
-    u8 ViewerAssetEntries[20];   /* type not available here (include/ovl5.h) */
-    u8 DeviceOpsAsset[8];
-    u32 DeviceOpsOpen;
-    u8 pad_8006234C[688];
-    u8 XaFileAsset[240];   /* type not available here (src/reimpl/core/cdaudio.c) */
+    AssetEntry AssetTable[131];
     u8 MessageFileNames[28];   /* type not available here (src/reimpl/core/strings.c) */
     u8 OverlayDescriptors[84];   /* type not available here (src/reimpl/core/psx.c) */
     s32 ZeroVector[4];
@@ -177,24 +169,16 @@ typedef struct DataLayout_main {
     u8 CharClassTable[187];
     u8 GpAnchor[4];   /* type not available here (src/reimpl/core/render.c) */
     P32(u8) ModelIndexLists;
-    u8 pad_80069D60[22];
-    s16 FollowGlobalMotion;
+    u8 pad_80069D60[24];
     u8 DefaultSpriteColour[4];
     u32 GameFlags;
     u16 StartScreenToggleCounter;
     u16 OptionsChangedBits;
     s8 PendingSelection;
-    u8 pad_80069D85[1];
-    u16 CardStatusScreenDone;
-    u16 OptionsMenuBuilt;
-    u16 PadRecordActive;
-    u8 SceneIndex;
-    u8 pad_80069D8D[7];
+    u8 pad_80069D85[15];
     u8 MessageShowCounts[8];
     u16 MessageFramesLeft;
-    u8 pad_80069D9E[2];
-    u32 CurrentMessageString;
-    u16 MessageSerial;
+    u8 pad_80069D9E[8];
     s16 ActiveMessageId;
     u8 pad_80069DA8[56];
     u8 MessageBoxColour[4];
@@ -202,22 +186,21 @@ typedef struct DataLayout_main {
     u32 HeapAreaEnd;
     u8 WhiteRgb[18];
     s16 LoadedOverlayNumber;
-    const u8 DirectionByteTable[24];
+    const u8 DirectionByteTable[8];
+    u8 pad_80069E08[16];
     u8 LevelDataBase[4];   /* type not available here (include/ovl2.h) */
     u8 LoadedMapId;
     u8 pad_80069E1D[1];
     s16 MarkedBitIndex;
     s16 MarkedModelGeneration;
-    u16 LevelLoadedFlag;
-    u8 pad_80069E24[64];
+    u8 pad_80069E22[66];
     u8 MapSubFileNameA[8];
     u8 MapSubFileNameB[18];
     u16 WaveAccum;
     u16 WaveStep;
     s16 LastVerticalSpeed;
     u16 EffectModeValue;
-    u8 pad_80069E86[2];
-    u32 DebugObjectUnit;
+    u8 pad_80069E86[6];
     char DamageName[8];
     char CameraName[8];
     P32(struct_ModelEntry) ModelEntryPool;
@@ -231,15 +214,9 @@ typedef struct DataLayout_main {
     u8 DefaultTexturePageNameLast;
     u8 pad_80069F09[3];
     u16 FontWindowSwitchEnabled;
-    u8 pad_80069F0E[2];
-    s16 MenuDepth;
-    u8 pad_80069F12[2];
-    u32 CurrentMenu;
+    u8 pad_80069F0E[10];
     u8 PrevCdReadyCallback[4];   /* type not available here (src/reimpl/core/cdaudio.c) */
-    u16 CdCallbackInstalled;
-    u8 pad_80069F1E[2];
-    s32 CdTrackList;
-    u8 pad_80069F24[4];
+    u8 pad_80069F1C[12];
     const char TrackChunkId[8];
     const char FileHeaderChunkId[8];
     P32F(FxCallbackFn) TransitionStartCallback;
@@ -295,118 +272,32 @@ typedef struct DataLayout_main {
     u8 pad_8006A006[2];
     char AssertFormatNl2[8];
     u32 SubdividedPrimCount;
-    u8 pad_8006A014[4];
-    P32(u16) ViewAngleTable;
-    u16 RayLengthScale;
-    u16 MapBaseIndex;
-    u16 MiddleCellColumn;
-    u16 MiddleCellRow;
+    u8 pad_8006A014[16];
     u8 MapSelectorObject[4];   /* type not available here (src/reimpl/mocap/mocap.c) */
-    s16 HalfViewAngle;
-    u16 AngleTableSize;
-    s32 ViewDistance;
-    u16 FogFarCurrent;
-    u16 FogNearCurrent;
-    u16 LastFramePrimCount;
-    u8 pad_8006A036[2];
-    u8 MocapComboState;
-    u8 pad_8006A039[1];
-    u16 TimeCounterA;
-    u16 TimeCounterB;
-    u8 pad_8006A03E[2];
-    u32 LastGlobalPosX;
-    u32 LastGlobalPosY;
-    s16 MaxTimeCounterB;
-    s16 MaxTimeCounterA;
-    u8 pad_8006A04C[4];
-    u32 CardHwEvent0;
-    u32 CardHwEvent1;
-    u32 CardHwEvent2;
-    u32 CardHwEvent3;
-    u32 CardSwEvent0;
-    u32 CardSwEvent1;
-    u32 CardSwEvent2;
-    u32 CardSwEvent3;
-    s32 GameState;
-    s32 GadgetSavedState;
-    u8 SavedSelection;
-    u8 pad_8006A079[7];
-    u16 CurrentMessageId;
-    u16 MessageGenSerial;
-    u32 TextStringTable;
-    u32 SavedStackPointer;
-    u32 CurrentOrderingTable;
-    P32(struct_DrawBuf) DisplayedBuffer;
-    u32 OtBufferSlot;
-    u32 PrimitiveBufferCursor;
-    u32 PrimitiveBufferEnd;
-    P32(struct_DrawBuf) DrawingBuffer;
-    u8 pad_8006A0A4[4];
+    u8 pad_8006A028[128];
     s16 CameraRotation[1];
     u16 CameraAngle;
     u8 pad_8006A0AC[4];
     s16 CameraPosition[4];
     s16 CameraRotation2[4];
     u16 CurrentLevelId;
-    u8 pad_8006A0C2[6];
-    u16 ModelGeneration;
-    u16 RunningEffectCount;
-    u8 pad_8006A0CC[4];
-    u32 GlyphDrawCallback;
-    u8 pad_8006A0D4[4];
-    s16 TextAreaX;
-    s16 TextAreaY;
-    s16 TextAreaWidth;
-    s16 TextAreaHeight;
-    u32 CurrentFontWindow;
-    u16 TabStopWidth;
-    u8 pad_8006A0E6[2];
-    u16 MusicVolume;
-    u16 XaVolumeTarget;
-    u16 XaVolumeCurrent;
-    u16 PlayingMusicFlags;
-    s8 CdCurrentStream;
-    u8 pad_8006A0F1[3];
-    s32 XaSectorCurrent;
-    s32 XaSectorEnd;
-    s16 XaSectorOffset;
-    u8 pad_8006A0FE[2];
-    u8 SongBasePan;
-    u8 pad_8006A101[3];
-    P32(struct_NoteChan) ChannelConfigs;
-    s32 SongTempo;
-    s32 CurrentSongOwner;
-    s16 PitchBendPercent;
-    u16 SoundNumberOffset;
-    u8 SongMasterVolume;
-    u8 pad_8006A115[3];
-    P32(cstruct_ReverbPreset) CurrentReverbPreset;
-    u8 pad_8006A11C[4];
+    u8 pad_8006A0C2[94];
     u8 PrintCharHook[4];   /* type not available here (src/reimpl/core/debug.c) */
-    u32 FontStreamId;
-    u16 ConsoleLastLine;
-    u8 pad_8006A12A[2];
+    u8 pad_8006A124[8];
     u8 ConsoleOutputHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u8 ConsoleHaltHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u8 ConsolePauseHook[4];   /* type not available here (src/reimpl/core/debug.c) */
-    u32 VramBlockCounter;
-    u16 TextureSlotCursor;
-    u8 pad_8006A13E[2];
+    u8 pad_8006A138[8];
     u8 TextureSlotTable[4];   /* type not available here (src/reimpl/core/vram.c) */
-    u16 TextureSlotRows;
-    u8 pad_8006A146[10];
+    u8 pad_8006A144[12];
     u8 HeapCursor[4];   /* type not available here (src/reimpl/core/memory.c) */
-    u16 MemorySerial;
-    u8 pad_8006A156[2];
+    u8 pad_8006A154[4];
     u8 CdSyncResult[8];
     u32 CdLoadState;
     u32 CdLoadDest;
     u32 CdLoadSectors;
     u8 CdLoadPos[4];
-    s32 SlotHeaderSize;
-    u8 pad_8006A174[92];
-    s32 ViewBoundsX[4];
-    s32 ViewBoundsZ[4];
+    u8 pad_8006A170[128];
     MocapObj ActorTable[6];
     u8 pad_80070CB8[8];
     u32 WeiTable[12];
@@ -417,68 +308,7 @@ typedef struct DataLayout_main {
     u32 FrameTimerEventSlot[2];
     u32 MessageSlotTable[20];
     u32 MessageStringTable[64];
-    u32 TextStrings[8];
-    u32 HintLeftRightTextA;
-    u32 HintLeftRightTextB;
-    u8 EmptySlotText[4];   /* type not available here (include/ovl6.h) */
-    u8 CardSlot1StatusText[4];   /* type not available here (include/ovl1.h) */
-    u8 CardSlot2StatusText[4];   /* type not available here (include/ovl1.h) */
-    u8 CardSlotLabelFormat[4];   /* type not available here (include/ovl1.h) */
-    u32 SystemMessageStrings[12];
-    u8 CardLabelText[4];   /* type not available here (include/ovl6.h) */
-    u32 NoControllerText;
-    u8 DemoText[4];   /* type not available here (include/ovl2.h) */
-    u8 PauseText[4];   /* type not available here (include/ovl1.h) */
-    u8 pad_80071E30[76];
-    u8 FooterTitleText[4];   /* type not available here (include/ovl2.h) */
-    u32 SecondMessageLine[2];
-    u8 OptionEntry0Text[4];   /* type not available here (include/ovl1.h) */
-    u8 OptionEntry1Text[4];   /* type not available here (include/ovl1.h) */
-    u8 pad_80071E90[4];
-    u8 OptionEntry3Text[4];   /* type not available here (include/ovl1.h) */
-    u8 pad_80071E98[16];
-    u8 HintTriangleLabel[4];   /* type not available here (include/ovl2.h) */
-    u8 HintCircleLabel[4];   /* type not available here (include/ovl2.h) */
-    u8 HintSquareLabel[4];   /* type not available here (include/ovl2.h) */
-    u8 HintCrossLabel[4];   /* type not available here (include/ovl2.h) */
-    u8 pad_80071EB8[4];
-    u32 HintTriangleText;
-    u8 pad_80071EC0[16];
-    u32 HintCrossText;
-    u32 HintUpText;
-    u32 HintDownText;
-    u8 pad_80071EDC[60];
-    u8 OptionsItemText[4];   /* type not available here (include/ovl1.h) */
-    u8 pad_80071F1C[64];
-    u8 OptionsHintText[4];   /* type not available here (include/ovl1.h) */
-    u8 OptionsPageTitleText[4];   /* type not available here (include/ovl1.h) */
-    u8 CardMessageLine1[4];   /* type not available here (include/ovl1.h) */
-    u8 CardMessageLine2[4];   /* type not available here (include/ovl1.h) */
-    u8 CardMessageLine3[4];   /* type not available here (include/ovl1.h) */
-    u8 CardMessageLine4[4];   /* type not available here (include/ovl1.h) */
-    u8 CardMessageLine5[4];   /* type not available here (include/ovl1.h) */
-    u8 CardResultOtherFormat[4];   /* type not available here (include/ovl1.h) */
-    u8 CardResult1Format[4];   /* type not available here (include/ovl1.h) */
-    u8 CardResult0Format[4];   /* type not available here (include/ovl1.h) */
-    u8 CardAbsentFormat[4];   /* type not available here (include/ovl1.h) */
-    u8 CardPromptText[4];   /* type not available here (include/ovl1.h) */
-    u8 CardFlaggedFormat[4];   /* type not available here (include/ovl1.h) */
-    u8 pad_80071F90[52];
-    u32 ValueLabelText;
-    u32 OptionalValueText;
-    u8 pad_80071FCC[12];
-    u8 PaneTitleTextA[4];   /* type not available here (include/ovl2.h) */
-    u8 PaneTitleText1[4];   /* type not available here (include/ovl2.h) */
-    u8 PaneTitleText0[4];   /* type not available here (include/ovl2.h) */
-    u8 pad_80071FE4[20];
-    u8 GadgetMsgB[4];   /* type not available here (include/ovl2.h) */
-    u8 GadgetMsgA[4];   /* type not available here (include/ovl2.h) */
-    u8 pad_80072000[4];
-    u8 GadgetMsgFooter[4];   /* type not available here (include/ovl2.h) */
-    u8 GadgetMsgLine1[4];   /* type not available here (include/ovl2.h) */
-    u8 GadgetMsgLine2[4];   /* type not available here (include/ovl2.h) */
-    u32 HintLeftRightText;
-    u8 pad_80072014[100];
+    u32 TextStrings[176];
     DrawBuf DisplayBuffers[2];
     s32 RenderCameraPosition[1];
     u32 RenderCameraPositionY[1];
@@ -490,36 +320,8 @@ typedef struct DataLayout_main {
     u8 pad_80072424[4];
     MapCtx MapContexts[6];
     RayObj WorldObjects[8];
-    u8 LevelModelGeneration[4];
-    u32 ModelFileA[1];
-    u32 ModelFileB[1];
-    u32 MapFlags[1];
-    u32 DefaultStartX[1];
-    u32 DefaultStartZ[1];
-    u16 DefaultStartRot[2];
-    u32 MapDataFileId[1];
-    u32 MapTextureFileIds[6];
-    u32 TextureFileId[1];
-    u32 MapBufferSize[1];
-    u32 MapDataBufferSize[1];
-    u16 WorldObjectCount;
-    u16 MapUnitsInUse[2];
-    u16 TexturesPlacedKind1[1];
-    u16 TexturesPlacedKind4[1];
-    u16 TexturesPlacedKind3[1];
-    u16 TexturesPlacedKind9[1];
-    u16 LevelMusicId[1];
-    u16 LoadScreenFileLow[1];
-    u16 LoadScreenFileHigh[1];
-    u16 TextureRecords16[64];
-    u16 FogNear[1];
-    u16 FogFar[1];
-    u16 DefaultRayLengthScale[2];
-    u16 AngleScaleTable[64];
-    u32 StartPosX;
-    u32 StartPosZ;
-    u16 SavedStartRot[4];
-    u8 RunningEffects[1760];   /* type not available here (src/reimpl/core/effects.c) */
+    u8 LevelModelGeneration[480];
+    u8 pad_8007C8F8[1648];
     u8 ModelListSlots[704];
     u8 ModelListIds[608];
     IList ModelList[1];
@@ -545,17 +347,15 @@ typedef struct DataLayout_main {
     u32 PadRecordCapacities[1];
     u8 RawPadBuffers[72];
     PadPort PadPorts[2];
-    Song SongSlots[1];
-    NoteSlot NoteSlots[24];
+    u8 pad_80082C78[944];
     MovieCtx MovieContext;
-    MovieState CurrentMovieState;
-    u8 pad_8008309C[4];
+    u8 pad_80083058[72];
     s16 FontVramPosition[20];
     u8 ConsoleLines[3840];   /* type not available here (src/reimpl/core/debug.c) */
     ProfTimer RootCounterSamples[18];
     u8 VramEmptyEntry[40];   /* type not available here (src/reimpl/core/asset.c) */
     u8 VramCellMap[64][32];
-    MemBlk HeapSentinel;
+    u8 pad_80084880[16];
     u32 HeapParams[6];
     u8 FreeSlotLists[12];   /* type not available here (src/reimpl/core/slots.c) */
     u32 DefaultSlotBlockSize[13];
@@ -568,20 +368,17 @@ typedef struct DataLayout_main {
     u8 pad_800D1108[2840];
     s16 ButtonCodeLeftB;
     s16 ButtonCodeCursorB;
-    u8 pad_800D1C24[50];
-    s16 ButtonCodeLeftA;
-    s16 ButtonCodeCursorA;
-    u8 pad_800D1C5A[2718];
+    u8 pad_800D1C24[2772];
     P32(struct_MainScene) CurrentScene[114];
     u8 pad_800D28C0[3];
     u8 AreaVariant[4];
     u8 CurrentLevelNumber[1];
-    u8 EffectModeBits[466];
+    u8 EffectModeBits[8];
 } DataLayout_main;
 
 DataLayout_main Datamain __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x80020000 */
 const unsigned DataBase_main = 0x80020000;
-const unsigned DataSize_main = 731802;
+const unsigned DataSize_main = 731344;
 const unsigned DataScan_main[][2] = {
     { 0x26E8, 0x5AD4 },
     { 0x261E4, 0x2A0C8 },
@@ -802,11 +599,7 @@ _Static_assert(sizeof(((DataLayout_main *)0)->LoadingTarget) == 2, "LoadingTarge
 _Static_assert(offsetof(DataLayout_main, LoadingBarCounter) == 0x41C88, "LoadingBarCounter");
 _Static_assert(sizeof(((DataLayout_main *)0)->LoadingBarCounter) == 4, "LoadingBarCounter sz");
 _Static_assert(offsetof(DataLayout_main, AssetTable) == 0x41CB0, "AssetTable");
-_Static_assert(sizeof(((DataLayout_main *)0)->AssetTable) == 40, "AssetTable sz");
-_Static_assert(offsetof(DataLayout_main, DeviceOpsAsset) == 0x42340, "DeviceOpsAsset");
-_Static_assert(sizeof(((DataLayout_main *)0)->DeviceOpsAsset) == 8, "DeviceOpsAsset sz");
-_Static_assert(offsetof(DataLayout_main, DeviceOpsOpen) == 0x42348, "DeviceOpsOpen");
-_Static_assert(sizeof(((DataLayout_main *)0)->DeviceOpsOpen) == 4, "DeviceOpsOpen sz");
+_Static_assert(sizeof(((DataLayout_main *)0)->AssetTable) == 2620, "AssetTable sz");
 _Static_assert(offsetof(DataLayout_main, ZeroVector) == 0x4275C, "ZeroVector");
 _Static_assert(sizeof(((DataLayout_main *)0)->ZeroVector) == 16, "ZeroVector sz");
 _Static_assert(offsetof(DataLayout_main, MinimapGroupColours) == 0x427D4, "MinimapGroupColours");
@@ -883,8 +676,6 @@ _Static_assert(offsetof(DataLayout_main, CharClassTable) == 0x49C9D, "CharClassT
 _Static_assert(sizeof(((DataLayout_main *)0)->CharClassTable) == 187, "CharClassTable sz");
 _Static_assert(offsetof(DataLayout_main, ModelIndexLists) == 0x49D5C, "ModelIndexLists");
 _Static_assert(sizeof(((DataLayout_main *)0)->ModelIndexLists) == 4, "ModelIndexLists sz");
-_Static_assert(offsetof(DataLayout_main, FollowGlobalMotion) == 0x49D76, "FollowGlobalMotion");
-_Static_assert(sizeof(((DataLayout_main *)0)->FollowGlobalMotion) == 2, "FollowGlobalMotion sz");
 _Static_assert(offsetof(DataLayout_main, DefaultSpriteColour) == 0x49D78, "DefaultSpriteColour");
 _Static_assert(sizeof(((DataLayout_main *)0)->DefaultSpriteColour) == 4, "DefaultSpriteColour sz");
 _Static_assert(offsetof(DataLayout_main, GameFlags) == 0x49D7C, "GameFlags");
@@ -895,22 +686,10 @@ _Static_assert(offsetof(DataLayout_main, OptionsChangedBits) == 0x49D82, "Option
 _Static_assert(sizeof(((DataLayout_main *)0)->OptionsChangedBits) == 2, "OptionsChangedBits sz");
 _Static_assert(offsetof(DataLayout_main, PendingSelection) == 0x49D84, "PendingSelection");
 _Static_assert(sizeof(((DataLayout_main *)0)->PendingSelection) == 1, "PendingSelection sz");
-_Static_assert(offsetof(DataLayout_main, CardStatusScreenDone) == 0x49D86, "CardStatusScreenDone");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardStatusScreenDone) == 2, "CardStatusScreenDone sz");
-_Static_assert(offsetof(DataLayout_main, OptionsMenuBuilt) == 0x49D88, "OptionsMenuBuilt");
-_Static_assert(sizeof(((DataLayout_main *)0)->OptionsMenuBuilt) == 2, "OptionsMenuBuilt sz");
-_Static_assert(offsetof(DataLayout_main, PadRecordActive) == 0x49D8A, "PadRecordActive");
-_Static_assert(sizeof(((DataLayout_main *)0)->PadRecordActive) == 2, "PadRecordActive sz");
-_Static_assert(offsetof(DataLayout_main, SceneIndex) == 0x49D8C, "SceneIndex");
-_Static_assert(sizeof(((DataLayout_main *)0)->SceneIndex) == 1, "SceneIndex sz");
 _Static_assert(offsetof(DataLayout_main, MessageShowCounts) == 0x49D94, "MessageShowCounts");
 _Static_assert(sizeof(((DataLayout_main *)0)->MessageShowCounts) == 8, "MessageShowCounts sz");
 _Static_assert(offsetof(DataLayout_main, MessageFramesLeft) == 0x49D9C, "MessageFramesLeft");
 _Static_assert(sizeof(((DataLayout_main *)0)->MessageFramesLeft) == 2, "MessageFramesLeft sz");
-_Static_assert(offsetof(DataLayout_main, CurrentMessageString) == 0x49DA0, "CurrentMessageString");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentMessageString) == 4, "CurrentMessageString sz");
-_Static_assert(offsetof(DataLayout_main, MessageSerial) == 0x49DA4, "MessageSerial");
-_Static_assert(sizeof(((DataLayout_main *)0)->MessageSerial) == 2, "MessageSerial sz");
 _Static_assert(offsetof(DataLayout_main, ActiveMessageId) == 0x49DA6, "ActiveMessageId");
 _Static_assert(sizeof(((DataLayout_main *)0)->ActiveMessageId) == 2, "ActiveMessageId sz");
 _Static_assert(offsetof(DataLayout_main, MessageBoxColour) == 0x49DE0, "MessageBoxColour");
@@ -924,15 +703,13 @@ _Static_assert(sizeof(((DataLayout_main *)0)->WhiteRgb) == 18, "WhiteRgb sz");
 _Static_assert(offsetof(DataLayout_main, LoadedOverlayNumber) == 0x49DFE, "LoadedOverlayNumber");
 _Static_assert(sizeof(((DataLayout_main *)0)->LoadedOverlayNumber) == 2, "LoadedOverlayNumber sz");
 _Static_assert(offsetof(DataLayout_main, DirectionByteTable) == 0x49E00, "DirectionByteTable");
-_Static_assert(sizeof(((DataLayout_main *)0)->DirectionByteTable) == 24, "DirectionByteTable sz");
+_Static_assert(sizeof(((DataLayout_main *)0)->DirectionByteTable) == 8, "DirectionByteTable sz");
 _Static_assert(offsetof(DataLayout_main, LoadedMapId) == 0x49E1C, "LoadedMapId");
 _Static_assert(sizeof(((DataLayout_main *)0)->LoadedMapId) == 1, "LoadedMapId sz");
 _Static_assert(offsetof(DataLayout_main, MarkedBitIndex) == 0x49E1E, "MarkedBitIndex");
 _Static_assert(sizeof(((DataLayout_main *)0)->MarkedBitIndex) == 2, "MarkedBitIndex sz");
 _Static_assert(offsetof(DataLayout_main, MarkedModelGeneration) == 0x49E20, "MarkedModelGeneration");
 _Static_assert(sizeof(((DataLayout_main *)0)->MarkedModelGeneration) == 2, "MarkedModelGeneration sz");
-_Static_assert(offsetof(DataLayout_main, LevelLoadedFlag) == 0x49E22, "LevelLoadedFlag");
-_Static_assert(sizeof(((DataLayout_main *)0)->LevelLoadedFlag) == 2, "LevelLoadedFlag sz");
 _Static_assert(offsetof(DataLayout_main, MapSubFileNameA) == 0x49E64, "MapSubFileNameA");
 _Static_assert(sizeof(((DataLayout_main *)0)->MapSubFileNameA) == 8, "MapSubFileNameA sz");
 _Static_assert(offsetof(DataLayout_main, MapSubFileNameB) == 0x49E6C, "MapSubFileNameB");
@@ -945,8 +722,6 @@ _Static_assert(offsetof(DataLayout_main, LastVerticalSpeed) == 0x49E82, "LastVer
 _Static_assert(sizeof(((DataLayout_main *)0)->LastVerticalSpeed) == 2, "LastVerticalSpeed sz");
 _Static_assert(offsetof(DataLayout_main, EffectModeValue) == 0x49E84, "EffectModeValue");
 _Static_assert(sizeof(((DataLayout_main *)0)->EffectModeValue) == 2, "EffectModeValue sz");
-_Static_assert(offsetof(DataLayout_main, DebugObjectUnit) == 0x49E88, "DebugObjectUnit");
-_Static_assert(sizeof(((DataLayout_main *)0)->DebugObjectUnit) == 4, "DebugObjectUnit sz");
 _Static_assert(offsetof(DataLayout_main, DamageName) == 0x49E8C, "DamageName");
 _Static_assert(sizeof(((DataLayout_main *)0)->DamageName) == 8, "DamageName sz");
 _Static_assert(offsetof(DataLayout_main, CameraName) == 0x49E94, "CameraName");
@@ -967,14 +742,6 @@ _Static_assert(offsetof(DataLayout_main, DefaultTexturePageNameLast) == 0x49F08,
 _Static_assert(sizeof(((DataLayout_main *)0)->DefaultTexturePageNameLast) == 1, "DefaultTexturePageNameLast sz");
 _Static_assert(offsetof(DataLayout_main, FontWindowSwitchEnabled) == 0x49F0C, "FontWindowSwitchEnabled");
 _Static_assert(sizeof(((DataLayout_main *)0)->FontWindowSwitchEnabled) == 2, "FontWindowSwitchEnabled sz");
-_Static_assert(offsetof(DataLayout_main, MenuDepth) == 0x49F10, "MenuDepth");
-_Static_assert(sizeof(((DataLayout_main *)0)->MenuDepth) == 2, "MenuDepth sz");
-_Static_assert(offsetof(DataLayout_main, CurrentMenu) == 0x49F14, "CurrentMenu");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentMenu) == 4, "CurrentMenu sz");
-_Static_assert(offsetof(DataLayout_main, CdCallbackInstalled) == 0x49F1C, "CdCallbackInstalled");
-_Static_assert(sizeof(((DataLayout_main *)0)->CdCallbackInstalled) == 2, "CdCallbackInstalled sz");
-_Static_assert(offsetof(DataLayout_main, CdTrackList) == 0x49F20, "CdTrackList");
-_Static_assert(sizeof(((DataLayout_main *)0)->CdTrackList) == 4, "CdTrackList sz");
 _Static_assert(offsetof(DataLayout_main, TrackChunkId) == 0x49F28, "TrackChunkId");
 _Static_assert(sizeof(((DataLayout_main *)0)->TrackChunkId) == 8, "TrackChunkId sz");
 _Static_assert(offsetof(DataLayout_main, FileHeaderChunkId) == 0x49F30, "FileHeaderChunkId");
@@ -1069,84 +836,6 @@ _Static_assert(offsetof(DataLayout_main, AssertFormatNl2) == 0x4A008, "AssertFor
 _Static_assert(sizeof(((DataLayout_main *)0)->AssertFormatNl2) == 8, "AssertFormatNl2 sz");
 _Static_assert(offsetof(DataLayout_main, SubdividedPrimCount) == 0x4A010, "SubdividedPrimCount");
 _Static_assert(sizeof(((DataLayout_main *)0)->SubdividedPrimCount) == 4, "SubdividedPrimCount sz");
-_Static_assert(offsetof(DataLayout_main, ViewAngleTable) == 0x4A018, "ViewAngleTable");
-_Static_assert(sizeof(((DataLayout_main *)0)->ViewAngleTable) == 4, "ViewAngleTable sz");
-_Static_assert(offsetof(DataLayout_main, RayLengthScale) == 0x4A01C, "RayLengthScale");
-_Static_assert(sizeof(((DataLayout_main *)0)->RayLengthScale) == 2, "RayLengthScale sz");
-_Static_assert(offsetof(DataLayout_main, MapBaseIndex) == 0x4A01E, "MapBaseIndex");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapBaseIndex) == 2, "MapBaseIndex sz");
-_Static_assert(offsetof(DataLayout_main, MiddleCellColumn) == 0x4A020, "MiddleCellColumn");
-_Static_assert(sizeof(((DataLayout_main *)0)->MiddleCellColumn) == 2, "MiddleCellColumn sz");
-_Static_assert(offsetof(DataLayout_main, MiddleCellRow) == 0x4A022, "MiddleCellRow");
-_Static_assert(sizeof(((DataLayout_main *)0)->MiddleCellRow) == 2, "MiddleCellRow sz");
-_Static_assert(offsetof(DataLayout_main, HalfViewAngle) == 0x4A028, "HalfViewAngle");
-_Static_assert(sizeof(((DataLayout_main *)0)->HalfViewAngle) == 2, "HalfViewAngle sz");
-_Static_assert(offsetof(DataLayout_main, AngleTableSize) == 0x4A02A, "AngleTableSize");
-_Static_assert(sizeof(((DataLayout_main *)0)->AngleTableSize) == 2, "AngleTableSize sz");
-_Static_assert(offsetof(DataLayout_main, ViewDistance) == 0x4A02C, "ViewDistance");
-_Static_assert(sizeof(((DataLayout_main *)0)->ViewDistance) == 4, "ViewDistance sz");
-_Static_assert(offsetof(DataLayout_main, FogFarCurrent) == 0x4A030, "FogFarCurrent");
-_Static_assert(sizeof(((DataLayout_main *)0)->FogFarCurrent) == 2, "FogFarCurrent sz");
-_Static_assert(offsetof(DataLayout_main, FogNearCurrent) == 0x4A032, "FogNearCurrent");
-_Static_assert(sizeof(((DataLayout_main *)0)->FogNearCurrent) == 2, "FogNearCurrent sz");
-_Static_assert(offsetof(DataLayout_main, LastFramePrimCount) == 0x4A034, "LastFramePrimCount");
-_Static_assert(sizeof(((DataLayout_main *)0)->LastFramePrimCount) == 2, "LastFramePrimCount sz");
-_Static_assert(offsetof(DataLayout_main, MocapComboState) == 0x4A038, "MocapComboState");
-_Static_assert(sizeof(((DataLayout_main *)0)->MocapComboState) == 1, "MocapComboState sz");
-_Static_assert(offsetof(DataLayout_main, TimeCounterA) == 0x4A03A, "TimeCounterA");
-_Static_assert(sizeof(((DataLayout_main *)0)->TimeCounterA) == 2, "TimeCounterA sz");
-_Static_assert(offsetof(DataLayout_main, TimeCounterB) == 0x4A03C, "TimeCounterB");
-_Static_assert(sizeof(((DataLayout_main *)0)->TimeCounterB) == 2, "TimeCounterB sz");
-_Static_assert(offsetof(DataLayout_main, LastGlobalPosX) == 0x4A040, "LastGlobalPosX");
-_Static_assert(sizeof(((DataLayout_main *)0)->LastGlobalPosX) == 4, "LastGlobalPosX sz");
-_Static_assert(offsetof(DataLayout_main, LastGlobalPosY) == 0x4A044, "LastGlobalPosY");
-_Static_assert(sizeof(((DataLayout_main *)0)->LastGlobalPosY) == 4, "LastGlobalPosY sz");
-_Static_assert(offsetof(DataLayout_main, MaxTimeCounterB) == 0x4A048, "MaxTimeCounterB");
-_Static_assert(sizeof(((DataLayout_main *)0)->MaxTimeCounterB) == 2, "MaxTimeCounterB sz");
-_Static_assert(offsetof(DataLayout_main, MaxTimeCounterA) == 0x4A04A, "MaxTimeCounterA");
-_Static_assert(sizeof(((DataLayout_main *)0)->MaxTimeCounterA) == 2, "MaxTimeCounterA sz");
-_Static_assert(offsetof(DataLayout_main, CardHwEvent0) == 0x4A050, "CardHwEvent0");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardHwEvent0) == 4, "CardHwEvent0 sz");
-_Static_assert(offsetof(DataLayout_main, CardHwEvent1) == 0x4A054, "CardHwEvent1");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardHwEvent1) == 4, "CardHwEvent1 sz");
-_Static_assert(offsetof(DataLayout_main, CardHwEvent2) == 0x4A058, "CardHwEvent2");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardHwEvent2) == 4, "CardHwEvent2 sz");
-_Static_assert(offsetof(DataLayout_main, CardHwEvent3) == 0x4A05C, "CardHwEvent3");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardHwEvent3) == 4, "CardHwEvent3 sz");
-_Static_assert(offsetof(DataLayout_main, CardSwEvent0) == 0x4A060, "CardSwEvent0");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardSwEvent0) == 4, "CardSwEvent0 sz");
-_Static_assert(offsetof(DataLayout_main, CardSwEvent1) == 0x4A064, "CardSwEvent1");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardSwEvent1) == 4, "CardSwEvent1 sz");
-_Static_assert(offsetof(DataLayout_main, CardSwEvent2) == 0x4A068, "CardSwEvent2");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardSwEvent2) == 4, "CardSwEvent2 sz");
-_Static_assert(offsetof(DataLayout_main, CardSwEvent3) == 0x4A06C, "CardSwEvent3");
-_Static_assert(sizeof(((DataLayout_main *)0)->CardSwEvent3) == 4, "CardSwEvent3 sz");
-_Static_assert(offsetof(DataLayout_main, GameState) == 0x4A070, "GameState");
-_Static_assert(sizeof(((DataLayout_main *)0)->GameState) == 4, "GameState sz");
-_Static_assert(offsetof(DataLayout_main, GadgetSavedState) == 0x4A074, "GadgetSavedState");
-_Static_assert(sizeof(((DataLayout_main *)0)->GadgetSavedState) == 4, "GadgetSavedState sz");
-_Static_assert(offsetof(DataLayout_main, SavedSelection) == 0x4A078, "SavedSelection");
-_Static_assert(sizeof(((DataLayout_main *)0)->SavedSelection) == 1, "SavedSelection sz");
-_Static_assert(offsetof(DataLayout_main, CurrentMessageId) == 0x4A080, "CurrentMessageId");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentMessageId) == 2, "CurrentMessageId sz");
-_Static_assert(offsetof(DataLayout_main, MessageGenSerial) == 0x4A082, "MessageGenSerial");
-_Static_assert(sizeof(((DataLayout_main *)0)->MessageGenSerial) == 2, "MessageGenSerial sz");
-_Static_assert(offsetof(DataLayout_main, TextStringTable) == 0x4A084, "TextStringTable");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextStringTable) == 4, "TextStringTable sz");
-_Static_assert(offsetof(DataLayout_main, SavedStackPointer) == 0x4A088, "SavedStackPointer");
-_Static_assert(sizeof(((DataLayout_main *)0)->SavedStackPointer) == 4, "SavedStackPointer sz");
-_Static_assert(offsetof(DataLayout_main, CurrentOrderingTable) == 0x4A08C, "CurrentOrderingTable");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentOrderingTable) == 4, "CurrentOrderingTable sz");
-_Static_assert(offsetof(DataLayout_main, DisplayedBuffer) == 0x4A090, "DisplayedBuffer");
-_Static_assert(sizeof(((DataLayout_main *)0)->DisplayedBuffer) == 4, "DisplayedBuffer sz");
-_Static_assert(offsetof(DataLayout_main, OtBufferSlot) == 0x4A094, "OtBufferSlot");
-_Static_assert(sizeof(((DataLayout_main *)0)->OtBufferSlot) == 4, "OtBufferSlot sz");
-_Static_assert(offsetof(DataLayout_main, PrimitiveBufferCursor) == 0x4A098, "PrimitiveBufferCursor");
-_Static_assert(sizeof(((DataLayout_main *)0)->PrimitiveBufferCursor) == 4, "PrimitiveBufferCursor sz");
-_Static_assert(offsetof(DataLayout_main, PrimitiveBufferEnd) == 0x4A09C, "PrimitiveBufferEnd");
-_Static_assert(sizeof(((DataLayout_main *)0)->PrimitiveBufferEnd) == 4, "PrimitiveBufferEnd sz");
-_Static_assert(offsetof(DataLayout_main, DrawingBuffer) == 0x4A0A0, "DrawingBuffer");
-_Static_assert(sizeof(((DataLayout_main *)0)->DrawingBuffer) == 4, "DrawingBuffer sz");
 _Static_assert(offsetof(DataLayout_main, CameraRotation) == 0x4A0A8, "CameraRotation");
 _Static_assert(sizeof(((DataLayout_main *)0)->CameraRotation) == 2, "CameraRotation sz");
 _Static_assert(offsetof(DataLayout_main, CameraAngle) == 0x4A0AA, "CameraAngle");
@@ -1157,68 +846,6 @@ _Static_assert(offsetof(DataLayout_main, CameraRotation2) == 0x4A0B8, "CameraRot
 _Static_assert(sizeof(((DataLayout_main *)0)->CameraRotation2) == 8, "CameraRotation2 sz");
 _Static_assert(offsetof(DataLayout_main, CurrentLevelId) == 0x4A0C0, "CurrentLevelId");
 _Static_assert(sizeof(((DataLayout_main *)0)->CurrentLevelId) == 2, "CurrentLevelId sz");
-_Static_assert(offsetof(DataLayout_main, ModelGeneration) == 0x4A0C8, "ModelGeneration");
-_Static_assert(sizeof(((DataLayout_main *)0)->ModelGeneration) == 2, "ModelGeneration sz");
-_Static_assert(offsetof(DataLayout_main, RunningEffectCount) == 0x4A0CA, "RunningEffectCount");
-_Static_assert(sizeof(((DataLayout_main *)0)->RunningEffectCount) == 2, "RunningEffectCount sz");
-_Static_assert(offsetof(DataLayout_main, GlyphDrawCallback) == 0x4A0D0, "GlyphDrawCallback");
-_Static_assert(sizeof(((DataLayout_main *)0)->GlyphDrawCallback) == 4, "GlyphDrawCallback sz");
-_Static_assert(offsetof(DataLayout_main, TextAreaX) == 0x4A0D8, "TextAreaX");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextAreaX) == 2, "TextAreaX sz");
-_Static_assert(offsetof(DataLayout_main, TextAreaY) == 0x4A0DA, "TextAreaY");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextAreaY) == 2, "TextAreaY sz");
-_Static_assert(offsetof(DataLayout_main, TextAreaWidth) == 0x4A0DC, "TextAreaWidth");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextAreaWidth) == 2, "TextAreaWidth sz");
-_Static_assert(offsetof(DataLayout_main, TextAreaHeight) == 0x4A0DE, "TextAreaHeight");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextAreaHeight) == 2, "TextAreaHeight sz");
-_Static_assert(offsetof(DataLayout_main, CurrentFontWindow) == 0x4A0E0, "CurrentFontWindow");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentFontWindow) == 4, "CurrentFontWindow sz");
-_Static_assert(offsetof(DataLayout_main, TabStopWidth) == 0x4A0E4, "TabStopWidth");
-_Static_assert(sizeof(((DataLayout_main *)0)->TabStopWidth) == 2, "TabStopWidth sz");
-_Static_assert(offsetof(DataLayout_main, MusicVolume) == 0x4A0E8, "MusicVolume");
-_Static_assert(sizeof(((DataLayout_main *)0)->MusicVolume) == 2, "MusicVolume sz");
-_Static_assert(offsetof(DataLayout_main, XaVolumeTarget) == 0x4A0EA, "XaVolumeTarget");
-_Static_assert(sizeof(((DataLayout_main *)0)->XaVolumeTarget) == 2, "XaVolumeTarget sz");
-_Static_assert(offsetof(DataLayout_main, XaVolumeCurrent) == 0x4A0EC, "XaVolumeCurrent");
-_Static_assert(sizeof(((DataLayout_main *)0)->XaVolumeCurrent) == 2, "XaVolumeCurrent sz");
-_Static_assert(offsetof(DataLayout_main, PlayingMusicFlags) == 0x4A0EE, "PlayingMusicFlags");
-_Static_assert(sizeof(((DataLayout_main *)0)->PlayingMusicFlags) == 2, "PlayingMusicFlags sz");
-_Static_assert(offsetof(DataLayout_main, CdCurrentStream) == 0x4A0F0, "CdCurrentStream");
-_Static_assert(sizeof(((DataLayout_main *)0)->CdCurrentStream) == 1, "CdCurrentStream sz");
-_Static_assert(offsetof(DataLayout_main, XaSectorCurrent) == 0x4A0F4, "XaSectorCurrent");
-_Static_assert(sizeof(((DataLayout_main *)0)->XaSectorCurrent) == 4, "XaSectorCurrent sz");
-_Static_assert(offsetof(DataLayout_main, XaSectorEnd) == 0x4A0F8, "XaSectorEnd");
-_Static_assert(sizeof(((DataLayout_main *)0)->XaSectorEnd) == 4, "XaSectorEnd sz");
-_Static_assert(offsetof(DataLayout_main, XaSectorOffset) == 0x4A0FC, "XaSectorOffset");
-_Static_assert(sizeof(((DataLayout_main *)0)->XaSectorOffset) == 2, "XaSectorOffset sz");
-_Static_assert(offsetof(DataLayout_main, SongBasePan) == 0x4A100, "SongBasePan");
-_Static_assert(sizeof(((DataLayout_main *)0)->SongBasePan) == 1, "SongBasePan sz");
-_Static_assert(offsetof(DataLayout_main, ChannelConfigs) == 0x4A104, "ChannelConfigs");
-_Static_assert(sizeof(((DataLayout_main *)0)->ChannelConfigs) == 4, "ChannelConfigs sz");
-_Static_assert(offsetof(DataLayout_main, SongTempo) == 0x4A108, "SongTempo");
-_Static_assert(sizeof(((DataLayout_main *)0)->SongTempo) == 4, "SongTempo sz");
-_Static_assert(offsetof(DataLayout_main, CurrentSongOwner) == 0x4A10C, "CurrentSongOwner");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentSongOwner) == 4, "CurrentSongOwner sz");
-_Static_assert(offsetof(DataLayout_main, PitchBendPercent) == 0x4A110, "PitchBendPercent");
-_Static_assert(sizeof(((DataLayout_main *)0)->PitchBendPercent) == 2, "PitchBendPercent sz");
-_Static_assert(offsetof(DataLayout_main, SoundNumberOffset) == 0x4A112, "SoundNumberOffset");
-_Static_assert(sizeof(((DataLayout_main *)0)->SoundNumberOffset) == 2, "SoundNumberOffset sz");
-_Static_assert(offsetof(DataLayout_main, SongMasterVolume) == 0x4A114, "SongMasterVolume");
-_Static_assert(sizeof(((DataLayout_main *)0)->SongMasterVolume) == 1, "SongMasterVolume sz");
-_Static_assert(offsetof(DataLayout_main, CurrentReverbPreset) == 0x4A118, "CurrentReverbPreset");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentReverbPreset) == 4, "CurrentReverbPreset sz");
-_Static_assert(offsetof(DataLayout_main, FontStreamId) == 0x4A124, "FontStreamId");
-_Static_assert(sizeof(((DataLayout_main *)0)->FontStreamId) == 4, "FontStreamId sz");
-_Static_assert(offsetof(DataLayout_main, ConsoleLastLine) == 0x4A128, "ConsoleLastLine");
-_Static_assert(sizeof(((DataLayout_main *)0)->ConsoleLastLine) == 2, "ConsoleLastLine sz");
-_Static_assert(offsetof(DataLayout_main, VramBlockCounter) == 0x4A138, "VramBlockCounter");
-_Static_assert(sizeof(((DataLayout_main *)0)->VramBlockCounter) == 4, "VramBlockCounter sz");
-_Static_assert(offsetof(DataLayout_main, TextureSlotCursor) == 0x4A13C, "TextureSlotCursor");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextureSlotCursor) == 2, "TextureSlotCursor sz");
-_Static_assert(offsetof(DataLayout_main, TextureSlotRows) == 0x4A144, "TextureSlotRows");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextureSlotRows) == 2, "TextureSlotRows sz");
-_Static_assert(offsetof(DataLayout_main, MemorySerial) == 0x4A154, "MemorySerial");
-_Static_assert(sizeof(((DataLayout_main *)0)->MemorySerial) == 2, "MemorySerial sz");
 _Static_assert(offsetof(DataLayout_main, CdSyncResult) == 0x4A158, "CdSyncResult");
 _Static_assert(sizeof(((DataLayout_main *)0)->CdSyncResult) == 8, "CdSyncResult sz");
 _Static_assert(offsetof(DataLayout_main, CdLoadState) == 0x4A160, "CdLoadState");
@@ -1229,12 +856,6 @@ _Static_assert(offsetof(DataLayout_main, CdLoadSectors) == 0x4A168, "CdLoadSecto
 _Static_assert(sizeof(((DataLayout_main *)0)->CdLoadSectors) == 4, "CdLoadSectors sz");
 _Static_assert(offsetof(DataLayout_main, CdLoadPos) == 0x4A16C, "CdLoadPos");
 _Static_assert(sizeof(((DataLayout_main *)0)->CdLoadPos) == 4, "CdLoadPos sz");
-_Static_assert(offsetof(DataLayout_main, SlotHeaderSize) == 0x4A170, "SlotHeaderSize");
-_Static_assert(sizeof(((DataLayout_main *)0)->SlotHeaderSize) == 4, "SlotHeaderSize sz");
-_Static_assert(offsetof(DataLayout_main, ViewBoundsX) == 0x4A1D0, "ViewBoundsX");
-_Static_assert(sizeof(((DataLayout_main *)0)->ViewBoundsX) == 16, "ViewBoundsX sz");
-_Static_assert(offsetof(DataLayout_main, ViewBoundsZ) == 0x4A1E0, "ViewBoundsZ");
-_Static_assert(sizeof(((DataLayout_main *)0)->ViewBoundsZ) == 16, "ViewBoundsZ sz");
 _Static_assert(offsetof(DataLayout_main, ActorTable) == 0x4A1F0, "ActorTable");
 _Static_assert(sizeof(((DataLayout_main *)0)->ActorTable) == 27336, "ActorTable sz");
 _Static_assert(offsetof(DataLayout_main, WeiTable) == 0x50CC0, "WeiTable");
@@ -1252,31 +873,7 @@ _Static_assert(sizeof(((DataLayout_main *)0)->MessageSlotTable) == 80, "MessageS
 _Static_assert(offsetof(DataLayout_main, MessageStringTable) == 0x51CB8, "MessageStringTable");
 _Static_assert(sizeof(((DataLayout_main *)0)->MessageStringTable) == 256, "MessageStringTable sz");
 _Static_assert(offsetof(DataLayout_main, TextStrings) == 0x51DB8, "TextStrings");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextStrings) == 32, "TextStrings sz");
-_Static_assert(offsetof(DataLayout_main, HintLeftRightTextA) == 0x51DD8, "HintLeftRightTextA");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintLeftRightTextA) == 4, "HintLeftRightTextA sz");
-_Static_assert(offsetof(DataLayout_main, HintLeftRightTextB) == 0x51DDC, "HintLeftRightTextB");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintLeftRightTextB) == 4, "HintLeftRightTextB sz");
-_Static_assert(offsetof(DataLayout_main, SystemMessageStrings) == 0x51DF0, "SystemMessageStrings");
-_Static_assert(sizeof(((DataLayout_main *)0)->SystemMessageStrings) == 48, "SystemMessageStrings sz");
-_Static_assert(offsetof(DataLayout_main, NoControllerText) == 0x51E24, "NoControllerText");
-_Static_assert(sizeof(((DataLayout_main *)0)->NoControllerText) == 4, "NoControllerText sz");
-_Static_assert(offsetof(DataLayout_main, SecondMessageLine) == 0x51E80, "SecondMessageLine");
-_Static_assert(sizeof(((DataLayout_main *)0)->SecondMessageLine) == 8, "SecondMessageLine sz");
-_Static_assert(offsetof(DataLayout_main, HintTriangleText) == 0x51EBC, "HintTriangleText");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintTriangleText) == 4, "HintTriangleText sz");
-_Static_assert(offsetof(DataLayout_main, HintCrossText) == 0x51ED0, "HintCrossText");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintCrossText) == 4, "HintCrossText sz");
-_Static_assert(offsetof(DataLayout_main, HintUpText) == 0x51ED4, "HintUpText");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintUpText) == 4, "HintUpText sz");
-_Static_assert(offsetof(DataLayout_main, HintDownText) == 0x51ED8, "HintDownText");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintDownText) == 4, "HintDownText sz");
-_Static_assert(offsetof(DataLayout_main, ValueLabelText) == 0x51FC4, "ValueLabelText");
-_Static_assert(sizeof(((DataLayout_main *)0)->ValueLabelText) == 4, "ValueLabelText sz");
-_Static_assert(offsetof(DataLayout_main, OptionalValueText) == 0x51FC8, "OptionalValueText");
-_Static_assert(sizeof(((DataLayout_main *)0)->OptionalValueText) == 4, "OptionalValueText sz");
-_Static_assert(offsetof(DataLayout_main, HintLeftRightText) == 0x52010, "HintLeftRightText");
-_Static_assert(sizeof(((DataLayout_main *)0)->HintLeftRightText) == 4, "HintLeftRightText sz");
+_Static_assert(sizeof(((DataLayout_main *)0)->TextStrings) == 704, "TextStrings sz");
 _Static_assert(offsetof(DataLayout_main, DisplayBuffers) == 0x52078, "DisplayBuffers");
 _Static_assert(sizeof(((DataLayout_main *)0)->DisplayBuffers) == 368, "DisplayBuffers sz");
 _Static_assert(offsetof(DataLayout_main, RenderCameraPosition) == 0x521E8, "RenderCameraPosition");
@@ -1298,63 +895,7 @@ _Static_assert(sizeof(((DataLayout_main *)0)->MapContexts) == 28080, "MapContext
 _Static_assert(offsetof(DataLayout_main, WorldObjects) == 0x591D8, "WorldObjects");
 _Static_assert(sizeof(((DataLayout_main *)0)->WorldObjects) == 13632, "WorldObjects sz");
 _Static_assert(offsetof(DataLayout_main, LevelModelGeneration) == 0x5C718, "LevelModelGeneration");
-_Static_assert(sizeof(((DataLayout_main *)0)->LevelModelGeneration) == 4, "LevelModelGeneration sz");
-_Static_assert(offsetof(DataLayout_main, ModelFileA) == 0x5C71C, "ModelFileA");
-_Static_assert(sizeof(((DataLayout_main *)0)->ModelFileA) == 4, "ModelFileA sz");
-_Static_assert(offsetof(DataLayout_main, ModelFileB) == 0x5C720, "ModelFileB");
-_Static_assert(sizeof(((DataLayout_main *)0)->ModelFileB) == 4, "ModelFileB sz");
-_Static_assert(offsetof(DataLayout_main, MapFlags) == 0x5C724, "MapFlags");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapFlags) == 4, "MapFlags sz");
-_Static_assert(offsetof(DataLayout_main, DefaultStartX) == 0x5C728, "DefaultStartX");
-_Static_assert(sizeof(((DataLayout_main *)0)->DefaultStartX) == 4, "DefaultStartX sz");
-_Static_assert(offsetof(DataLayout_main, DefaultStartZ) == 0x5C72C, "DefaultStartZ");
-_Static_assert(sizeof(((DataLayout_main *)0)->DefaultStartZ) == 4, "DefaultStartZ sz");
-_Static_assert(offsetof(DataLayout_main, DefaultStartRot) == 0x5C730, "DefaultStartRot");
-_Static_assert(sizeof(((DataLayout_main *)0)->DefaultStartRot) == 4, "DefaultStartRot sz");
-_Static_assert(offsetof(DataLayout_main, MapDataFileId) == 0x5C734, "MapDataFileId");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapDataFileId) == 4, "MapDataFileId sz");
-_Static_assert(offsetof(DataLayout_main, MapTextureFileIds) == 0x5C738, "MapTextureFileIds");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapTextureFileIds) == 24, "MapTextureFileIds sz");
-_Static_assert(offsetof(DataLayout_main, TextureFileId) == 0x5C750, "TextureFileId");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextureFileId) == 4, "TextureFileId sz");
-_Static_assert(offsetof(DataLayout_main, MapBufferSize) == 0x5C754, "MapBufferSize");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapBufferSize) == 4, "MapBufferSize sz");
-_Static_assert(offsetof(DataLayout_main, MapDataBufferSize) == 0x5C758, "MapDataBufferSize");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapDataBufferSize) == 4, "MapDataBufferSize sz");
-_Static_assert(offsetof(DataLayout_main, WorldObjectCount) == 0x5C75C, "WorldObjectCount");
-_Static_assert(sizeof(((DataLayout_main *)0)->WorldObjectCount) == 2, "WorldObjectCount sz");
-_Static_assert(offsetof(DataLayout_main, MapUnitsInUse) == 0x5C75E, "MapUnitsInUse");
-_Static_assert(sizeof(((DataLayout_main *)0)->MapUnitsInUse) == 4, "MapUnitsInUse sz");
-_Static_assert(offsetof(DataLayout_main, TexturesPlacedKind1) == 0x5C762, "TexturesPlacedKind1");
-_Static_assert(sizeof(((DataLayout_main *)0)->TexturesPlacedKind1) == 2, "TexturesPlacedKind1 sz");
-_Static_assert(offsetof(DataLayout_main, TexturesPlacedKind4) == 0x5C764, "TexturesPlacedKind4");
-_Static_assert(sizeof(((DataLayout_main *)0)->TexturesPlacedKind4) == 2, "TexturesPlacedKind4 sz");
-_Static_assert(offsetof(DataLayout_main, TexturesPlacedKind3) == 0x5C766, "TexturesPlacedKind3");
-_Static_assert(sizeof(((DataLayout_main *)0)->TexturesPlacedKind3) == 2, "TexturesPlacedKind3 sz");
-_Static_assert(offsetof(DataLayout_main, TexturesPlacedKind9) == 0x5C768, "TexturesPlacedKind9");
-_Static_assert(sizeof(((DataLayout_main *)0)->TexturesPlacedKind9) == 2, "TexturesPlacedKind9 sz");
-_Static_assert(offsetof(DataLayout_main, LevelMusicId) == 0x5C76A, "LevelMusicId");
-_Static_assert(sizeof(((DataLayout_main *)0)->LevelMusicId) == 2, "LevelMusicId sz");
-_Static_assert(offsetof(DataLayout_main, LoadScreenFileLow) == 0x5C76C, "LoadScreenFileLow");
-_Static_assert(sizeof(((DataLayout_main *)0)->LoadScreenFileLow) == 2, "LoadScreenFileLow sz");
-_Static_assert(offsetof(DataLayout_main, LoadScreenFileHigh) == 0x5C76E, "LoadScreenFileHigh");
-_Static_assert(sizeof(((DataLayout_main *)0)->LoadScreenFileHigh) == 2, "LoadScreenFileHigh sz");
-_Static_assert(offsetof(DataLayout_main, TextureRecords16) == 0x5C770, "TextureRecords16");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextureRecords16) == 128, "TextureRecords16 sz");
-_Static_assert(offsetof(DataLayout_main, FogNear) == 0x5C7F0, "FogNear");
-_Static_assert(sizeof(((DataLayout_main *)0)->FogNear) == 2, "FogNear sz");
-_Static_assert(offsetof(DataLayout_main, FogFar) == 0x5C7F2, "FogFar");
-_Static_assert(sizeof(((DataLayout_main *)0)->FogFar) == 2, "FogFar sz");
-_Static_assert(offsetof(DataLayout_main, DefaultRayLengthScale) == 0x5C7F4, "DefaultRayLengthScale");
-_Static_assert(sizeof(((DataLayout_main *)0)->DefaultRayLengthScale) == 4, "DefaultRayLengthScale sz");
-_Static_assert(offsetof(DataLayout_main, AngleScaleTable) == 0x5C7F8, "AngleScaleTable");
-_Static_assert(sizeof(((DataLayout_main *)0)->AngleScaleTable) == 128, "AngleScaleTable sz");
-_Static_assert(offsetof(DataLayout_main, StartPosX) == 0x5C878, "StartPosX");
-_Static_assert(sizeof(((DataLayout_main *)0)->StartPosX) == 4, "StartPosX sz");
-_Static_assert(offsetof(DataLayout_main, StartPosZ) == 0x5C87C, "StartPosZ");
-_Static_assert(sizeof(((DataLayout_main *)0)->StartPosZ) == 4, "StartPosZ sz");
-_Static_assert(offsetof(DataLayout_main, SavedStartRot) == 0x5C880, "SavedStartRot");
-_Static_assert(sizeof(((DataLayout_main *)0)->SavedStartRot) == 8, "SavedStartRot sz");
+_Static_assert(sizeof(((DataLayout_main *)0)->LevelModelGeneration) == 480, "LevelModelGeneration sz");
 _Static_assert(offsetof(DataLayout_main, ModelListSlots) == 0x5CF68, "ModelListSlots");
 _Static_assert(sizeof(((DataLayout_main *)0)->ModelListSlots) == 704, "ModelListSlots sz");
 _Static_assert(offsetof(DataLayout_main, ModelListIds) == 0x5D228, "ModelListIds");
@@ -1397,22 +938,14 @@ _Static_assert(offsetof(DataLayout_main, RawPadBuffers) == 0x62A68, "RawPadBuffe
 _Static_assert(sizeof(((DataLayout_main *)0)->RawPadBuffers) == 72, "RawPadBuffers sz");
 _Static_assert(offsetof(DataLayout_main, PadPorts) == 0x62AB0, "PadPorts");
 _Static_assert(sizeof(((DataLayout_main *)0)->PadPorts) == 456, "PadPorts sz");
-_Static_assert(offsetof(DataLayout_main, SongSlots) == 0x62C78, "SongSlots");
-_Static_assert(sizeof(((DataLayout_main *)0)->SongSlots) == 560, "SongSlots sz");
-_Static_assert(offsetof(DataLayout_main, NoteSlots) == 0x62EA8, "NoteSlots");
-_Static_assert(sizeof(((DataLayout_main *)0)->NoteSlots) == 384, "NoteSlots sz");
 _Static_assert(offsetof(DataLayout_main, MovieContext) == 0x63028, "MovieContext");
 _Static_assert(sizeof(((DataLayout_main *)0)->MovieContext) == 48, "MovieContext sz");
-_Static_assert(offsetof(DataLayout_main, CurrentMovieState) == 0x63058, "CurrentMovieState");
-_Static_assert(sizeof(((DataLayout_main *)0)->CurrentMovieState) == 68, "CurrentMovieState sz");
 _Static_assert(offsetof(DataLayout_main, FontVramPosition) == 0x630A0, "FontVramPosition");
 _Static_assert(sizeof(((DataLayout_main *)0)->FontVramPosition) == 40, "FontVramPosition sz");
 _Static_assert(offsetof(DataLayout_main, RootCounterSamples) == 0x63FC8, "RootCounterSamples");
 _Static_assert(sizeof(((DataLayout_main *)0)->RootCounterSamples) == 144, "RootCounterSamples sz");
 _Static_assert(offsetof(DataLayout_main, VramCellMap) == 0x64080, "VramCellMap");
 _Static_assert(sizeof(((DataLayout_main *)0)->VramCellMap) == 2048, "VramCellMap sz");
-_Static_assert(offsetof(DataLayout_main, HeapSentinel) == 0x64880, "HeapSentinel");
-_Static_assert(sizeof(((DataLayout_main *)0)->HeapSentinel) == 16, "HeapSentinel sz");
 _Static_assert(offsetof(DataLayout_main, HeapParams) == 0x64890, "HeapParams");
 _Static_assert(sizeof(((DataLayout_main *)0)->HeapParams) == 24, "HeapParams sz");
 _Static_assert(offsetof(DataLayout_main, DefaultSlotBlockSize) == 0x648B4, "DefaultSlotBlockSize");
@@ -1429,10 +962,6 @@ _Static_assert(offsetof(DataLayout_main, ButtonCodeLeftB) == 0xB1C20, "ButtonCod
 _Static_assert(sizeof(((DataLayout_main *)0)->ButtonCodeLeftB) == 2, "ButtonCodeLeftB sz");
 _Static_assert(offsetof(DataLayout_main, ButtonCodeCursorB) == 0xB1C22, "ButtonCodeCursorB");
 _Static_assert(sizeof(((DataLayout_main *)0)->ButtonCodeCursorB) == 2, "ButtonCodeCursorB sz");
-_Static_assert(offsetof(DataLayout_main, ButtonCodeLeftA) == 0xB1C56, "ButtonCodeLeftA");
-_Static_assert(sizeof(((DataLayout_main *)0)->ButtonCodeLeftA) == 2, "ButtonCodeLeftA sz");
-_Static_assert(offsetof(DataLayout_main, ButtonCodeCursorA) == 0xB1C58, "ButtonCodeCursorA");
-_Static_assert(sizeof(((DataLayout_main *)0)->ButtonCodeCursorA) == 2, "ButtonCodeCursorA sz");
 _Static_assert(offsetof(DataLayout_main, CurrentScene) == 0xB26F8, "CurrentScene");
 _Static_assert(sizeof(((DataLayout_main *)0)->CurrentScene) == 456, "CurrentScene sz");
 _Static_assert(offsetof(DataLayout_main, AreaVariant) == 0xB28C3, "AreaVariant");
@@ -1440,4 +969,4 @@ _Static_assert(sizeof(((DataLayout_main *)0)->AreaVariant) == 4, "AreaVariant sz
 _Static_assert(offsetof(DataLayout_main, CurrentLevelNumber) == 0xB28C7, "CurrentLevelNumber");
 _Static_assert(sizeof(((DataLayout_main *)0)->CurrentLevelNumber) == 1, "CurrentLevelNumber sz");
 _Static_assert(offsetof(DataLayout_main, EffectModeBits) == 0xB28C8, "EffectModeBits");
-_Static_assert(sizeof(((DataLayout_main *)0)->EffectModeBits) == 466, "EffectModeBits sz");
+_Static_assert(sizeof(((DataLayout_main *)0)->EffectModeBits) == 8, "EffectModeBits sz");

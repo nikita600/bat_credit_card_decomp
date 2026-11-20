@@ -29,9 +29,17 @@ void *Data_ToHost(u32 ps1, const DataSpace *spaces, int n)
     int i;
 
     for (i = 0; i < n; i++) {
-        if (ps1 >= spaces[i].base && ps1 - spaces[i].base < spaces[i].size) {
-            return spaces[i].obj + (ps1 - spaces[i].base);
+        int k;
+
+        if (ps1 < spaces[i].base || ps1 - spaces[i].base >= spaces[i].size) {
+            continue;
         }
+        for (k = 0; k < spaces[i].nstate; k++) {   /* a state variable is a separate C global, not part of the image */
+            if (ps1 >= spaces[i].state[k].addr && ps1 - spaces[i].state[k].addr < spaces[i].state[k].size) {
+                return (u8 *)spaces[i].state[k].host + (ps1 - spaces[i].state[k].addr);
+            }
+        }
+        return spaces[i].obj + (ps1 - spaces[i].base);
     }
     return NULL;
 }

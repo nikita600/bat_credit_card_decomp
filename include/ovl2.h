@@ -597,7 +597,7 @@ typedef struct VehKind {
     s32 w00, w04;                /* 0x00: the two values for Vehicle.sideLimitA / fFC (lateral speed limits) */
     u16 frictionA, frictionB;                /* 0x08: friction factors (Vehicle.frictionA / f102) */
     u16 maxSteer;                     /* 0x0C */
-    u16 model;                   /* 0x0E: model number (also P32_GET(Vehicle.model)) */
+    u16 model;                   /* 0x0E: model number (also Vehicle.model) */
     u16 speedLimit;                     /* 0x10 */
     s16 speed;                     /* 0x12: speed */
     u16 unused14, fwdLimit, backLimit, weight, hp; /* 0x14 */

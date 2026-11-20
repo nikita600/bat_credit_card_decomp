@@ -1,0 +1,115 @@
+# Facts about game objects that the symbol files do not show (found by running the game; only sizes and relations, no game content).
+# SIZE Name count     element count of an array declared without a length (the symbol files only give the distance to the next name)
+# ALIAS Name Base off  Name is only a view of a part of Base (one memory, two names); Base is the real object
+
+SIZE SaveloadSourceName 27
+SIZE SaveLabelFormat 26
+SIZE CardNameNumberFormat 8
+SIZE CardNameFormat 5
+SIZE CardPathFormat 5
+SIZE WildcardPattern 2
+SIZE SaveTitleSjis 32
+SIZE SaveIconImage 128
+SIZE SaveIconFrame2 128
+SIZE SaveIconPalette 32
+SIZE SlotLabels 96
+SIZE OverlayLoadArea 511120
+SIZE MessageRecords 6
+SIZE ActorTable 6
+SIZE MapContexts 6
+SIZE EffectModeBits 8
+SIZE PlasmaMap 65792
+SIZE DirectionByteTable 8
+SIZE AssetTable 131   # 0x80061CB0..0x800626EC, 20 bytes each; the symbols inside it are aliases (aliases.txt)
+SIZE TextStrings 176   # 0x80071DB8..0x80072078: the message text pointers; the named text variables inside are aliases (aliases.txt)
+SIZE MenuCursors 8   # 0x80096EF0..0x80096FB0, 0x18 bytes each; CardPresentFlag0/1 are the modelIdx of entries 0 and 1
+SIZE VehicleKindRecords 640   # 0x800D2B28, VcfgChunkName file is copied here whole (0x280 bytes); the tables inside are aliases
+SIZE LevelModelGeneration 480   # 0x8007C718..0x8007C8F8: three words + the 0x154 byte level record copied to 0x8007C724 + AngleScaleTable; the named globals inside are aliases
+ALIAS ClueAssetEntry AssetTable 0x28
+ALIAS LevelDataFile AssetTable 0xB4
+ALIAS Overlay5Asset AssetTable 0x654
+ALIAS ViewerAssetEntries AssetTable 0x67C
+ALIAS DeviceOpsAsset AssetTable 0x690
+ALIAS DeviceOpsOpen AssetTable 0x698
+ALIAS XaFileAsset AssetTable 0x94C
+ALIAS HintLeftRightTextA TextStrings 0x20
+ALIAS HintLeftRightTextB TextStrings 0x24
+ALIAS EmptySlotText TextStrings 0x28
+ALIAS CardSlot1StatusText TextStrings 0x2C
+ALIAS CardSlot2StatusText TextStrings 0x30
+ALIAS CardSlotLabelFormat TextStrings 0x34
+ALIAS SystemMessageStrings TextStrings 0x38
+ALIAS CardLabelText TextStrings 0x68
+ALIAS NoControllerText TextStrings 0x6C
+ALIAS DemoText TextStrings 0x70
+ALIAS PauseText TextStrings 0x74
+ALIAS FooterTitleText TextStrings 0xC4
+ALIAS SecondMessageLine TextStrings 0xC8
+ALIAS OptionEntry0Text TextStrings 0xD0
+ALIAS OptionEntry1Text TextStrings 0xD4
+ALIAS OptionEntry3Text TextStrings 0xDC
+ALIAS HintTriangleLabel TextStrings 0xF0
+ALIAS HintCircleLabel TextStrings 0xF4
+ALIAS HintSquareLabel TextStrings 0xF8
+ALIAS HintCrossLabel TextStrings 0xFC
+ALIAS HintTriangleText TextStrings 0x104
+ALIAS HintCrossText TextStrings 0x118
+ALIAS HintUpText TextStrings 0x11C
+ALIAS HintDownText TextStrings 0x120
+ALIAS OptionsItemText TextStrings 0x160
+ALIAS OptionsHintText TextStrings 0x1A4
+ALIAS OptionsPageTitleText TextStrings 0x1A8
+ALIAS CardMessageLine1 TextStrings 0x1AC
+ALIAS CardMessageLine2 TextStrings 0x1B0
+ALIAS CardMessageLine3 TextStrings 0x1B4
+ALIAS CardMessageLine4 TextStrings 0x1B8
+ALIAS CardMessageLine5 TextStrings 0x1BC
+ALIAS CardResultOtherFormat TextStrings 0x1C0
+ALIAS CardResult1Format TextStrings 0x1C4
+ALIAS CardResult0Format TextStrings 0x1C8
+ALIAS CardAbsentFormat TextStrings 0x1CC
+ALIAS CardPromptText TextStrings 0x1D0
+ALIAS CardFlaggedFormat TextStrings 0x1D4
+ALIAS ValueLabelText TextStrings 0x20C
+ALIAS OptionalValueText TextStrings 0x210
+ALIAS PaneTitleTextA TextStrings 0x220
+ALIAS PaneTitleText1 TextStrings 0x224
+ALIAS PaneTitleText0 TextStrings 0x228
+ALIAS GadgetMsgB TextStrings 0x240
+ALIAS GadgetMsgA TextStrings 0x244
+ALIAS GadgetMsgFooter TextStrings 0x24C
+ALIAS GadgetMsgLine1 TextStrings 0x250
+ALIAS GadgetMsgLine2 TextStrings 0x254
+ALIAS HintLeftRightText TextStrings 0x258
+ALIAS ModelEntryTable ModelList 0x8
+ALIAS CardPresentFlag0 MenuCursors 0x16
+ALIAS CardPresentFlag1 MenuCursors 0x2E
+ALIAS VehicleTargetTable VehicleKindRecords 0x10
+ALIAS ObjectKindStartTable VehicleKindRecords 0x12
+ALIAS VehicleRecordTable VehicleKindRecords 0x1C
+ALIAS ModelFileA LevelModelGeneration 0x4
+ALIAS ModelFileB LevelModelGeneration 0x8
+ALIAS MapFlags LevelModelGeneration 0xC
+ALIAS DefaultStartX LevelModelGeneration 0x10
+ALIAS DefaultStartZ LevelModelGeneration 0x14
+ALIAS DefaultStartRot LevelModelGeneration 0x18
+ALIAS MapDataFileId LevelModelGeneration 0x1C
+ALIAS MapTextureFileIds LevelModelGeneration 0x20
+ALIAS TextureFileId LevelModelGeneration 0x38
+ALIAS MapBufferSize LevelModelGeneration 0x3C
+ALIAS MapDataBufferSize LevelModelGeneration 0x40
+ALIAS WorldObjectCount LevelModelGeneration 0x44
+ALIAS MapUnitsInUse LevelModelGeneration 0x46
+ALIAS TexturesPlacedKind1 LevelModelGeneration 0x4A
+ALIAS TexturesPlacedKind4 LevelModelGeneration 0x4C
+ALIAS TexturesPlacedKind3 LevelModelGeneration 0x4E
+ALIAS TexturesPlacedKind9 LevelModelGeneration 0x50
+ALIAS LevelMusicId LevelModelGeneration 0x52
+ALIAS LoadScreenFileLow LevelModelGeneration 0x54
+ALIAS LoadScreenFileHigh LevelModelGeneration 0x56
+ALIAS TextureRecords16 LevelModelGeneration 0x58
+ALIAS FogNear LevelModelGeneration 0xD8
+ALIAS FogFar LevelModelGeneration 0xDA
+ALIAS DefaultRayLengthScale LevelModelGeneration 0xDC
+ALIAS AngleScaleTable LevelModelGeneration 0xE0
+ALIAS DefaultSlotBlockSize FreeSlotLists 0xC

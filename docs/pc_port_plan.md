@@ -1,5 +1,7 @@
 # PC port plan: a real hosted port, no PS1 memory emulation
 
+> **2026-11-20, later: superseded in direction by `docs/native_plan.md`** (native code base: PS1 byte compatibility is no longer a constraint; steps 1-3 below are done and are the working base).
+
 Decision (user, 2026-11-20): the PC port is NOT an emulation of the PS1 address space inside a Windows process. It is a real port of
 the C code, and the same sources must keep building for the PS1 (`make reimpl*`, difftest) at every step.
 

@@ -12,5 +12,7 @@ const DataSpace *Data_Space(int mod);
 void Data_LoadImage(int mod, const u8 *image, u32 length);
 /* PS1 address words of the module's data -> host pointers. Returns the number translated. */
 int Data_TranslateWords(int mod);
+/* Zeroes the state variables (separate C globals) of an overlay module, as loading its file would. */
+void Data_ResetState(int mod);
 
 #endif

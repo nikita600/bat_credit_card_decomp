@@ -9,6 +9,8 @@
 
 #define DECL(M) \
     extern char Data##M[]; extern const unsigned DataBase_##M, DataSize_##M, DataFileSize_##M, DataImageOff_##M, DataScan_##M[][2]; extern const int DataScanCount_##M;
+#define SDECL(M) extern const StateObj StateObjs_##M[]; extern const int StateObjCount_##M;
+SDECL(main) SDECL(ovl1) SDECL(ovl2) SDECL(ovl4) SDECL(ovl5) SDECL(ovl6)
 DECL(main) DECL(ovl1) DECL(ovl2) DECL(ovl4) DECL(ovl5) DECL(ovl6)
 
 #define RDECL(C) extern const RelocEntry C##RelocData[]; extern const int C##RelocDataCount;
@@ -29,7 +31,7 @@ static ModInfo Mods[DATA_MODULES];
 
 #define SETUP(I, M, C) \
     Mods[I].space.base = DataBase_##M; Mods[I].space.size = DataSize_##M; Mods[I].space.obj = (u8 *)Data##M; \
-    Mods[I].fileSize = DataFileSize_##M; Mods[I].imageOff = DataImageOff_##M; Mods[I].words = C##RelocData; Mods[I].wordCount = &C##RelocDataCount; Mods[I].scan = DataScan_##M; Mods[I].scanCount = &DataScanCount_##M;
+    Mods[I].space.state = StateObjs_##M; Mods[I].space.nstate = StateObjCount_##M; Mods[I].fileSize = DataFileSize_##M; Mods[I].imageOff = DataImageOff_##M; Mods[I].words = C##RelocData; Mods[I].wordCount = &C##RelocDataCount; Mods[I].scan = DataScan_##M; Mods[I].scanCount = &DataScanCount_##M;
 
 void Data_Init(void)
 {
@@ -99,4 +101,15 @@ int Data_TranslateWords(int mod)
         }
     }
     return n2;
+}
+
+/* An overlay file load overwrites the module's data area, which also resets its state variables (zero in the file): do the same. */
+void Data_ResetState(int mod)
+{
+    const DataSpace *sp = &Mods[mod].space;
+    int i;
+
+    for (i = 0; i < sp->nstate; i++) {
+        memset(sp->state[i].host, 0, sp->state[i].size);
+    }
 }

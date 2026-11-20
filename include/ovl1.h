@@ -68,7 +68,7 @@ typedef int (*DevStatusFn)(int port);
 P32_DEFINE_F(DevStatusFn);
 typedef int (*DevReadFn)(int port, u32 arg);
 P32_DEFINE_F(DevReadFn);
-typedef struct DevOps {          /* function table of the memory card / controller device P32_GET(DeviceOps) points to */
+typedef struct DevOps {          /* function table of the memory card / controller device DeviceOps points to */
     P32F(DevCloseFn) init;             /* 0x00 */
     P32F(DevCloseFn) close;            /* 0x04 */
     P32F(DevTextFn) getText;           /* 0x08 */

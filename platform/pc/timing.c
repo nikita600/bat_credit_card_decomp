@@ -30,9 +30,27 @@ static int MinFrames(void)
     return n;
 }
 
+/* BATMAN_VIRTUALTIME=1: deterministic time for tests. The vblank counter advances by exactly the frames a VSync call waits for, nothing sleeps,
+ * so a scripted run (BATMAN_PRESS) always gives the same frames (BATMAN_FRAMEHASH compares them). */
+static int VirtualCounter;
+
+static int VirtualTime(void)
+{
+    static int v = -1;
+
+    if (v < 0) {
+        v = getenv("BATMAN_VIRTUALTIME") != NULL;
+    }
+    return v;
+}
+
 static int FramesNow(void)
 {
     LARGE_INTEGER t;
+
+    if (VirtualTime()) {
+        return VirtualCounter;
+    }
 
     if (!Inited) {
         QueryPerformanceFrequency(&Freq);
@@ -139,6 +157,9 @@ int VSync(int mode)
     }
     if (target - now > 120) {
         fprintf(stderr, "[timing] VSync(%d) waits %d frames\n", mode, target - now);
+    }
+    if (VirtualTime() && VirtualCounter < target) {
+        VirtualCounter = target;
     }
     while (FramesNow() < target) {
         Sleep(1);

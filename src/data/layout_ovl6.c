@@ -5,13 +5,17 @@
 
 typedef struct DataLayout_ovl6 {
     u8 pad_80017000[56];
-    char SaveloadSourceName[28];
-    char SaveLabelFormat[28];
+    char SaveloadSourceName[27];
+    u8 pad_80017053[1];
+    char SaveLabelFormat[26];
+    u8 pad_8001706E[2];
     char CardNameNumberFormat[8];
-    char CardNameFormat[352];
-    char CardPathFormat[8];
-    char WildcardPattern[4];
-    u8 pad_800171E4[6404];
+    char CardNameFormat[5];
+    u8 pad_8001707D[347];
+    char CardPathFormat[5];
+    u8 pad_800171DD[3];
+    char WildcardPattern[2];
+    u8 pad_800171E2[6406];
     P32(u8) SaveSlots;
     s16 CurrentCardIndex;
     u8 pad_80018AEE[2];
@@ -21,12 +25,12 @@ typedef struct DataLayout_ovl6 {
     u8 SaveIconFrame2[128];
     u8 SaveIconPalette[32];
     P32(char) SaveMessageTexts[19];
-    char SlotLabels[1];
+    char SlotLabels[96];
 } DataLayout_ovl6;
 
 DataLayout_ovl6 Dataovl6 __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x80017000 */
 const unsigned DataBase_ovl6 = 0x80017000;
-const unsigned DataSize_ovl6 = 7325;
+const unsigned DataSize_ovl6 = 7420;
 const unsigned DataScan_ovl6[][2] = {
     { 0x0, 0x1E4 },
     { 0x1AE8, 0x1C9C },
@@ -36,17 +40,17 @@ const unsigned DataImageOff_ovl6 = 0;   /* offset of the object inside the modul
 const unsigned DataFileSize_ovl6 = 7324;   /* bytes of the module file that are image (the rest is bss) */
 
 _Static_assert(offsetof(DataLayout_ovl6, SaveloadSourceName) == 0x38, "SaveloadSourceName");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveloadSourceName) == 28, "SaveloadSourceName sz");
+_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveloadSourceName) == 27, "SaveloadSourceName sz");
 _Static_assert(offsetof(DataLayout_ovl6, SaveLabelFormat) == 0x54, "SaveLabelFormat");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveLabelFormat) == 28, "SaveLabelFormat sz");
+_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveLabelFormat) == 26, "SaveLabelFormat sz");
 _Static_assert(offsetof(DataLayout_ovl6, CardNameNumberFormat) == 0x70, "CardNameNumberFormat");
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->CardNameNumberFormat) == 8, "CardNameNumberFormat sz");
 _Static_assert(offsetof(DataLayout_ovl6, CardNameFormat) == 0x78, "CardNameFormat");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->CardNameFormat) == 352, "CardNameFormat sz");
+_Static_assert(sizeof(((DataLayout_ovl6 *)0)->CardNameFormat) == 5, "CardNameFormat sz");
 _Static_assert(offsetof(DataLayout_ovl6, CardPathFormat) == 0x1D8, "CardPathFormat");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->CardPathFormat) == 8, "CardPathFormat sz");
+_Static_assert(sizeof(((DataLayout_ovl6 *)0)->CardPathFormat) == 5, "CardPathFormat sz");
 _Static_assert(offsetof(DataLayout_ovl6, WildcardPattern) == 0x1E0, "WildcardPattern");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->WildcardPattern) == 4, "WildcardPattern sz");
+_Static_assert(sizeof(((DataLayout_ovl6 *)0)->WildcardPattern) == 2, "WildcardPattern sz");
 _Static_assert(offsetof(DataLayout_ovl6, SaveSlots) == 0x1AE8, "SaveSlots");
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveSlots) == 4, "SaveSlots sz");
 _Static_assert(offsetof(DataLayout_ovl6, CurrentCardIndex) == 0x1AEC, "CurrentCardIndex");
@@ -64,4 +68,4 @@ _Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveIconPalette) == 32, "SaveIconP
 _Static_assert(offsetof(DataLayout_ovl6, SaveMessageTexts) == 0x1C50, "SaveMessageTexts");
 _Static_assert(sizeof(((DataLayout_ovl6 *)0)->SaveMessageTexts) == 76, "SaveMessageTexts sz");
 _Static_assert(offsetof(DataLayout_ovl6, SlotLabels) == 0x1C9C, "SlotLabels");
-_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SlotLabels) == 1, "SlotLabels sz");
+_Static_assert(sizeof(((DataLayout_ovl6 *)0)->SlotLabels) == 96, "SlotLabels sz");

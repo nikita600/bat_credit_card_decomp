@@ -51,6 +51,7 @@ void Plat_OverlayLoaded(OverlayDesc *d)
 {
     switch (d->id) {
     case 0:
+        Data_ResetState(DATA_OVL1);
         Data_LoadImage(DATA_OVL1, (const u8 *)d->address, 0x7FFFFFFF);
         d->init = RememberFrontEndHeapMark;
         d->exit = ReleaseFrontEndHeap;
@@ -60,6 +61,7 @@ void Plat_OverlayLoaded(OverlayDesc *d)
         Data_TranslateWords(DATA_OVL1);
         break;
     case 1:
+        Data_ResetState(DATA_OVL2);
         Data_LoadImage(DATA_OVL2, (const u8 *)d->address, 0x7FFFFFFF);
         d->init = SaveFrameState;
         d->exit = EndFrameAndRestore;
@@ -102,6 +104,7 @@ void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
     case 5: OVL_CASE(5) dmod = DATA_OVL5; break;
     default: OVL_CASE(6) dmod = DATA_OVL6; break;
     }
+    Data_ResetState(dmod);
     Data_LoadImage(dmod, img, 0x7FFFFFFF);
     ApplyFuncs("overlay", num, dmod, relf, relfn, reg, regn, NULL, 0);
     for (i = 0; i < tabn; i++) {

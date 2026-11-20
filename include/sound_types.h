@@ -7,7 +7,7 @@
 /* A sound channel (0x18 bytes, 24 of them at 0x80080630). */
 typedef struct SoundChan {
     u32 active;                  /* 0x00: the command that started it (SndCmd.op), 0 = free */
-    u32 pos;                     /* 0x04: position of a 3D sound (P32_GET(SndCmd.pos)) */
+    u32 pos;                     /* 0x04: position of a 3D sound (SndCmd.pos) */
     s32 handle;                  /* 0x08: voice handle, see text_8003EC60.c; -1 = none */
     u16 vol;                     /* 0x0C */
     s16 pan;                     /* 0x0E */

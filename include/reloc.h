@@ -10,31 +10,39 @@
 #include "types.h"
 
 typedef struct RelocEntry {      /* one word: `var` is its PS1 address (offset is always 0) */
-    P32(void) var;
+    void *var;
     u32 offset;
 } RelocEntry;
 
 typedef struct FuncReg {         /* one function: its PS1 address and the host function (generated: src/data/funcs_<module>.c) */
     u32 addr;
-    P32(void) host;
+    void *host;
 } FuncReg;
 
 typedef struct FuncSpace {       /* the registry of one module, sorted by addr */
-    P32(cstruct_FuncReg) funcs;
+    const FuncReg *funcs;
     int count;
 } FuncSpace;
 
 typedef struct OvlTabEntry {     /* a function word at the head of a loadable overlay (ovl4/5/6): byte offset and the host function (src/data/ovltab.c) */
     u32 offset;
-    P32(void) host;
+    void *host;
 } OvlTabEntry;
 
 
 /* ---- typed data layer (tools/gen_layout.py): one host object per module, laid out like the PS1 image ---- */
-typedef struct DataSpace {       /* module data object: PS1 address `base` is byte 0 of `obj` */
+typedef struct StateObj {        /* a state variable (an ordinary C global, zero in the game file): its PS1 address and where it lives */
+    u32 addr;
+    u32 size;
+    void *host;
+} StateObj;
+
+typedef struct DataSpace {       /* module data object: PS1 address `base` is byte 0 of `obj`; state variables are separate objects */
     u32 base;
     u32 size;
-    P32(u8) obj;
+    u8 *obj;
+    const StateObj *state;       /* sorted by addr, may be NULL */
+    int nstate;
 } DataSpace;
 
 /* Host pointer for a PS1 address if it lies inside one of the spaces, else NULL. */

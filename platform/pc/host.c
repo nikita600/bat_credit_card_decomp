@@ -235,8 +235,26 @@ static DWORD WINAPI Watchdog(LPVOID arg)
     return 0;
 }
 
+static DWORD WINAPI Sampler(LPVOID arg) /* TMPDEBUG */
+{
+    FILE *f = fopen("build/prof.txt", "w");
+    (void)arg;
+    for (;;) {
+        CONTEXT c;
+        Sleep(5);
+        
+        memset(&c, 0, sizeof(c));
+        c.ContextFlags = CONTEXT_CONTROL;
+        SuspendThread(MainThread);
+        if (GetThreadContext(MainThread, &c)) { fprintf(f, "%lx %lu\n", (unsigned long)c.Eip, HostFrames); fflush(f); }
+        ResumeThread(MainThread);
+    }
+    return 0;
+}
+
 static void StartWatchdog(void)
 {
+    if (getenv("BATMAN_PROF")) { DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &MainThread, 0, FALSE, DUPLICATE_SAME_ACCESS); CreateThread(NULL, 0, Sampler, NULL, 0, NULL); return; } /* TMPDEBUG */
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &MainThread, 0, FALSE, DUPLICATE_SAME_ACCESS);
     CreateThread(NULL, 0, Watchdog, NULL, 0, NULL);
 }

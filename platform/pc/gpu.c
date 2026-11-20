@@ -86,6 +86,30 @@ void Gpu_Present(void)
         TexW = w;
         TexH = h;
     }
+    {   /* BATMAN_FRAMEHASH=file: one line "frame hash" per presented frame (FNV-1a of the display area), to compare two builds */
+        static FILE *hf;
+        static int hn, hinit;
+
+        if (!hinit) {
+            const char *hp = getenv("BATMAN_FRAMEHASH");
+
+            hinit = 1;
+            hf = hp != NULL ? fopen(hp, "w") : NULL;
+        }
+        if (hf != NULL) {
+            unsigned hv = 2166136261u;
+
+            for (y = 0; y < h; y++) {
+                const u16 *src = &Vram[((DispRect.y + y) & (VH - 1)) * VW];
+
+                for (x = 0; x < w; x++) {
+                    hv = (hv ^ (DispOn ? (src[(DispRect.x + x) & (VW - 1)] & 0x7FFF) : 0u)) * 16777619u;
+                }
+            }
+            fprintf(hf, "%d %08x\n", ++hn, hv);
+            fflush(hf);
+        }
+    }
     if (SDL_LockTexture(Tex, NULL, &pix, &pitch) == 0) {
         for (y = 0; y < h; y++) {
             u16 *dst = (u16 *)((u8 *)pix + y * pitch);
@@ -519,6 +543,7 @@ static int Readable(const void *p)
     return (mi.Protect & (0x01 /* PAGE_NOACCESS */ | 0x100 /* PAGE_GUARD */)) == 0;
 }
 
+extern void *Dbg_WhoWrote(void *, int); /* TMPDEBUG */
 void DrawOTag(u32 *ot)
 {
     u32 *p = ot, *prev = ot;
@@ -533,7 +558,7 @@ void DrawOTag(u32 *ot)
             static int ReportedLen;
 
             if (ReportedLen++ < 20) {
-                fprintf(stderr, "[gpu] bad packet length %u in the tag 0x%08X at %p: list cut\n", (unsigned)(tag >> 24), (unsigned)tag, (void *)p);
+                fprintf(stderr, "[gpu] bad packet length %u in the tag 0x%08X at %p: list cut (writer ret %p, %p)\n", (unsigned)(tag >> 24), (unsigned)tag, (void *)p, Dbg_WhoWrote(p, 0), Dbg_WhoWrote(p, 1)); /* TMPDEBUG */
             }
             break;
         }
