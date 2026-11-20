@@ -66,20 +66,21 @@ static int FramesNow(void)
 
 /* ---- events: the game registers a callback on the vblank root counter (OpenEvent 0xF2000003 ...). The callbacks run on the
  * main thread, from VSync, once per elapsed frame (at most 4 in a row after a long stall). */
-#define MAX_EVENTS 16
-static struct { unsigned desc; void (*func)(void); int used, enabled; } Events[MAX_EVENTS];
+#define MAX_EVENTS 32
+static struct { unsigned desc; void (*func)(void); int used, enabled, spec, ready; } Events[MAX_EVENTS];
 static int LastDispatch;
 
 unsigned OpenEvent(unsigned desc, int spec, int mode, void *func)
 {
     int i;
 
-    (void)spec;
     (void)mode;
     for (i = 0; i < MAX_EVENTS; i++) {
         if (!Events[i].used) {
             Events[i].used = 1;
             Events[i].enabled = 0;
+            Events[i].ready = 0;
+            Events[i].spec = spec;
             Events[i].desc = desc;
             Events[i].func = (void (*)(void))func;
             return 0xF1000000u + (unsigned)i;
@@ -108,9 +109,27 @@ int DisableEvent(unsigned ev)
     return 1;
 }
 
+/* A host layer (the memory card) completes a request: every enabled event with this class and spec becomes ready. */
+void Plat_PostEvent(unsigned desc, int spec)
+{
+    int i;
+
+    for (i = 0; i < MAX_EVENTS; i++) {
+        if (Events[i].used && Events[i].enabled && Events[i].desc == desc && Events[i].spec == spec) {
+            Events[i].ready = 1;
+        }
+    }
+}
+
+/* Returns 1 once when the event was posted (and clears it), as the BIOS does. */
 int TestEvent(unsigned ev)
 {
-    (void)ev;
+    unsigned i = ev & 0xFFFF;
+
+    if ((ev >> 24) == 0xF1 && i < MAX_EVENTS && Events[i].ready) {
+        Events[i].ready = 0;
+        return 1;
+    }
     return 0;
 }
 

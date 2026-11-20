@@ -59,6 +59,13 @@ Files in this archive
   run.bat      launcher, writes build\log.txt
   disc\        put your game files here
   build\       log and crash report are written here
+  saves\      memory card images (created on first start, see below)
+
+Memory card
+-----------
+Saves go to saves\card0.mcr (a standard 128 KB .mcr image, created formatted on the first start;
+it also opens in DuckStation / PCSX-Redux). A second card is slot 2: put a file named
+saves\card1.mcr there, without it slot 2 is empty.
 
 Credits
 -------

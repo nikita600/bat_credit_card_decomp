@@ -16,7 +16,6 @@ void FlushCache(void) { Plat_Unimplemented("FlushCache"); }
 int FntLoad(int x, int y) { Plat_Unimplemented("FntLoad"); return 0; }
 int FntOpen(int x, int y, int w, int h, int isbg, int n) { Plat_Unimplemented("FntOpen"); return 0; }
 int GetRCnt(u32 spec) { Plat_Unimplemented("GetRCnt"); return 0; }
-void InitCARD(int val) { Plat_Unimplemented("InitCARD"); }
 void ResetCallback(void) { Plat_Unimplemented("ResetCallback"); }
 void ResetRCnt(u32 arg) { Plat_Unimplemented("ResetRCnt"); }
 void SetDumpFnt(int id) { Plat_Unimplemented("SetDumpFnt"); }
@@ -28,18 +27,5 @@ int StGetNext(u32 **addr, u32 **header) { Plat_Unimplemented("StGetNext"); retur
 void StSetRing(void *ring, int size) { Plat_Unimplemented("StSetRing"); }
 void StSetStream(int is24, u32 start, u32 end, void *f1, void *f2) { Plat_Unimplemented("StSetStream"); }
 void StUnSetRing(void) { Plat_Unimplemented("StUnSetRing"); }
-void StartCARD(void) { Plat_Unimplemented("StartCARD"); }
 int StartRCnt(u32 spec) { Plat_Unimplemented("StartRCnt"); return 0; }
 void __main(void) { Plat_Unimplemented("__main"); }
-void _bu_init(void) { Plat_Unimplemented("_bu_init"); }
-int _card_clear(int chan) { Plat_Unimplemented("_card_clear"); return 0; }
-int _card_info(int chan) { Plat_Unimplemented("_card_info"); return 0; }
-int _card_load(int chan) { Plat_Unimplemented("_card_load"); return 0; }
-int close(int fd) { Plat_Unimplemented("close"); return 0; }
-int erase(const char *name) { Plat_Unimplemented("erase"); return 0; }
-struct DIRENTRY * firstfile(const char *pattern, struct DIRENTRY *dir) { Plat_Unimplemented("firstfile"); return NULL; }
-int format(const char *dev) { Plat_Unimplemented("format"); return 0; }
-struct DIRENTRY * nextfile(struct DIRENTRY *dir) { Plat_Unimplemented("nextfile"); return NULL; }
-int open(const char *name, int flags) { Plat_Unimplemented("open"); return 0; }
-int read(int fd, void *buf, int n) { Plat_Unimplemented("read"); return 0; }
-int write(int fd, const void *buf, int n) { Plat_Unimplemented("write"); return 0; }

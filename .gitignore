@@ -54,3 +54,6 @@ Thumbs.db
 
 # Release archives
 /dist/
+
+# PC port memory card images
+saves/

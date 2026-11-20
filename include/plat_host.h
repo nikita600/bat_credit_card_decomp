@@ -3,6 +3,7 @@
 #define PLAT_HOST_H
 #include "types.h"
 
+void Plat_PostEvent(unsigned desc, int spec);   /* a host layer completed a request: the matching enabled events become ready (TestEvent) */
 void Plat_Unimplemented(const char *name);   /* logs the first call of an SDK function that has no host implementation yet */
 
 int Plat_RamInit(void);                      /* reserves the arena (platform/pc/ram.c) */
