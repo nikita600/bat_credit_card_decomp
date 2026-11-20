@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from modules import NAMES, Module  # noqa: E402
 
 BS = chr(92)
+NL = chr(10)
 BASIC = {'u8': 1, 's8': 1, 'char': 1, 'u16': 2, 's16': 2, 'u32': 4, 's32': 4, 'int': 4, 'long': 4}
 
 
@@ -32,6 +33,37 @@ def split_type(t):
     """'Matrix[32]' -> ('Matrix', '[32]'); 'char *' -> ('char *', '')"""
     i = t.find('[')
     return (t, '') if i < 0 else (t[:i].strip(), t[i:])
+
+
+GCC = os.environ.get('MINGW32_GCC', 'C:/msys64/mingw32/bin/gcc.exe')
+
+
+def probe(mod, vs, heads):
+    """sizeof of the base type of every typed variable, from the compiler (assembly output of a generated file)."""
+    import subprocess
+    todo = [r for r in vs if r['typed']]
+    for _ in range(40):
+        src = ['#include <stddef.h>'] + ['#include "%s"' % h.replace('include/', '') for h in heads]
+        for i, r in enumerate(todo):
+            src.append('const unsigned e_%d = sizeof(%s);' % (i, r['base_t']))
+        open('build/layout_probe.c', 'w').write(NL.join(src) + NL)
+        p = subprocess.run([GCC, '-S', '-w', '-std=gnu99', '-DPLATFORM_PC', '-Iinclude', 'build/layout_probe.c', '-o', 'build/layout_probe.s'],
+                           capture_output=True, text=True, env=dict(os.environ, LC_ALL='C', PATH=os.path.dirname(GCC) + os.pathsep + os.environ.get('PATH', '')))
+        if p.returncode == 0:
+            break
+        bad = {int(m) - len(heads) - 2 for m in re.findall(r'layout_probe\.c:(\d+):', p.stderr)}
+        bad = {b for b in bad if 0 <= b < len(todo)}
+        if not bad:
+            raise SystemExit('probe failed: ' + p.stderr[:2000])
+        for b in bad:
+            todo[b]['typed'] = False
+        todo = [r for r in todo if r['typed']]
+    asm = open('build/layout_probe.s').read()
+    for i, r in enumerate(todo):
+        m = re.search(r'^_?e_%d:\s+\.long\s+(\d+)' % i, asm, re.M)
+        r['elem'] = int(m[1]) if m else None
+        if not m:
+            r['typed'] = False
 
 
 def main():
@@ -43,50 +75,81 @@ def main():
         for r in vs:
             r['a'] = int(r['addr'], 16)
             r['s'] = int(r['size'] or 0)
-        base = Module(mod).base
-        for r in vs:
-            if r['a'] < base:
-                report.append('%s: %s at 0x%08X is below the module base 0x%08X (view into another module): skipped' % (mod, r['name'], r['a'], base))
-        vs = [r for r in vs if r['a'] >= base]
+        mo = Module(mod)
+        base = mo.base
+        # main: the area below 0x80020000 is the overlay load area (the game loads files there: it stays a RAM window, step 2)
+        lo_limit = 0x80020000 if mod == 'main' else base
+        absvars = [r for r in vs if r['a'] < lo_limit]
+        for r in absvars:
+            report.append('%s: %s at 0x%08X is below 0x%08X (load area / view into another module): absolute RAM symbol' % (mod, r['name'], r['a'], lo_limit))
+        vs = [r for r in vs if r['a'] >= lo_limit]
         vs.sort(key=lambda r: r['a'])
         if not vs:
             continue
-        lo = vs[0]['a'] & ~3
-        heads = sorted({r['declared_in'].replace(BS, '/') for r in vs if r['declared_in'].endswith('.h')})
-        fields, asserts, ld = [], [], []
-        cur = lo
-        blobs = []
+        lo = lo_limit
+        filesize = (os.path.getsize(mo.orig) - mo.hdr) if os.path.exists(mo.orig) else 0
+        safe = {'include/game.h', 'include/objstate.h', 'include/pad_types.h', 'include/reimpl_common.h', 'include/sound_types.h'}
+        if mod != 'main':
+            safe = {'include/game.h', 'include/%s.h' % mod}
+        heads = sorted(safe)
         for r in vs:
-            base, dims = split_type(r['type'])
-            hdr = r['declared_in'].endswith('.h')
-            if r['a'] < cur:                               # overlaps the previous field (a view into it): alias, no field
+            r['hdr'] = r['declared_in'].replace(BS, '/')
+            b0, d0 = split_type(r['type'])
+            r['base_t'], r['dims'] = b0, d0
+            symdim = any(c.strip() and not c.strip().isdigit() for c in re.findall(r'\[([^\]]*)\]', d0)) and r['hdr'] not in safe
+            r['typed'] = (not symdim) and (r['hdr'] in safe) or (not symdim and b0.replace('const', '').split()[-1] in BASIC)
+        probe(mod, vs, heads)
+        fields, asserts = [], []
+        cur = lo
+        ld = ['_%s = 0x%08X;   /* RAM window (load area) */' % (r['name'], r['a']) for r in absvars]
+        blobs = []
+        end_of = None
+        for i, r in enumerate(vs):
+            base_t, dims = r['base_t'], r['dims']
+            nxt = vs[i + 1]['a'] if i + 1 < len(vs) else None
+            if r['a'] < cur:                               # lies inside the previous field (a view into it): alias, no field
                 ld.append('_%s = _Data%s + 0x%X;   /* view into the previous variable */' % (r['name'], mod, r['a'] - lo))
-                report.append('%s: %s at 0x%08X overlaps the previous variable (alias)' % (mod, r['name'], r['a']))
+                report.append('%s: %s at 0x%08X lies inside the previous variable (alias)' % (mod, r['name'], r['a']))
                 continue
             if r['a'] > cur:
                 fields.append('    u8 pad_%08X[%d];' % (cur, r['a'] - cur))
             off = r['a'] - lo
-            if not hdr and base.replace('const', '').split()[-1] not in BASIC and '*' not in base:
-                fields.append('    u8 %s[%d];   /* type local to %s */' % (r['name'], r['s'], r['declared_in']))
-                blobs.append(r['name'])
-            elif dims == '[]' or dims.endswith('[]'):
-                n = max(1, r['s'] // 1)
-                fields.append('    %s %s[%d / sizeof(%s)];' % (base, r['name'], r['s'], base))
+            est = r['s']
+            if r['typed'] and r.get('elem'):
+                el = r['elem']
+                counts = re.findall(r'\[([^\]]*)\]', dims)
+                if counts and all(c.strip().isdigit() for c in counts):
+                    size = el
+                    for c in counts:
+                        size *= int(c)
+                    expr = '%s %s%s' % (base_t, r['name'], dims)
+                elif counts:                                # length unknown: the distance to the next symbol
+                    inner = 1
+                    for c in counts[1:]:
+                        inner *= int(c) if c.strip().isdigit() else 1
+                    n = max(1, est // (el * inner))
+                    size = n * el * inner
+                    expr = '%s %s[%d]%s' % (base_t, r['name'], n, ''.join('[%s]' % c for c in counts[1:]))
+                else:
+                    size, expr = el, '%s %s' % (base_t, r['name'])
+                if nxt is not None and r['a'] + size > nxt:
+                    report.append('%s: %s (%s) is %d bytes but the next symbol %s is %d bytes away' % (mod, r['name'], r['type'], size, vs[i + 1]['name'], nxt - r['a']))
+                fields.append('    %s;' % expr)
                 asserts.append('_Static_assert(offsetof(DataLayout_%s, %s) == 0x%X, "%s");' % (mod, r['name'], off, r['name']))
-                asserts.append('_Static_assert(%d %% sizeof(%s) == 0, "%s size");' % (r['s'], base, r['name']))
+                asserts.append('_Static_assert(sizeof(((DataLayout_%s *)0)->%s) == %d, "%s sz");' % (mod, r['name'], size, r['name']))
             else:
-                fields.append('    %s %s%s;' % (base, r['name'], dims))
-                asserts.append('_Static_assert(offsetof(DataLayout_%s, %s) == 0x%X, "%s");' % (mod, r['name'], off, r['name']))
-            if r['name'] not in blobs:
-                asserts.append('_Static_assert(sizeof(((DataLayout_%s *)0)->%s) == %d, "%s sz");' % (mod, r['name'], r['s'], r['name']))
+                size = max(est, 1)
+                fields.append('    u8 %s[%d];   /* type not available here (%s) */' % (r['name'], size, r['hdr']))
+                blobs.append(r['name'])
             ld.append('_%s = _Data%s + 0x%X;' % (r['name'], mod, off))
-            cur = max(cur, r['a'] + r['s'])
+            cur = max(cur, r['a'] + size)
+        cur = max(cur, lo + filesize)
         total = cur - lo
         out = ['/* GENERATED by tools/gen_layout.py %s: typed layout of the game variables of module %s (offsets = PS1 addresses - 0x%08X). Do not edit. */' % (mod, mod, lo),
                '#include <stddef.h>', '#include "game.h"'] + ['#include "%s"' % h.replace('include/', '') for h in heads if h != 'include/game.h'] + [
               '', 'typedef struct DataLayout_%s {' % mod] + fields + ['} DataLayout_%s;' % mod, '',
               'DataLayout_%s Data%s __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x%08X */' % (mod, mod, lo),
-              'const unsigned DataBase_%s = 0x%08X;' % (mod, lo), 'const unsigned DataSize_%s = %d;' % (mod, total), ''] + asserts
+              'const unsigned DataBase_%s = 0x%08X;' % (mod, lo), 'const unsigned DataSize_%s = %d;' % (mod, total), 'const unsigned DataImageOff_%s = %d;   /* offset of the object inside the module image */' % (mod, lo - mo.base), 'const unsigned DataFileSize_%s = %d;   /* bytes of the module file that are image (the rest is bss) */' % (mod, filesize), ''] + asserts
         open('src/data/layout_%s.c' % mod, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
         open('src/data/layout_%s.ld' % mod, 'w', encoding='utf-8', newline='\n').write(
             '/* GENERATED by tools/gen_layout.py %s. Do not edit. */\n' % mod + '\n'.join(ld) + '\n')

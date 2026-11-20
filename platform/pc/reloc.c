@@ -93,3 +93,65 @@ int Reloc_ApplyFuncs(const RelocEntry *table, int count, const FuncSpace *spaces
     }
     return done;
 }
+
+void *Data_ToHost(u32 ps1, const DataSpace *spaces, int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (ps1 >= spaces[i].base && ps1 - spaces[i].base < spaces[i].size) {
+            return spaces[i].obj + (ps1 - spaces[i].base);
+        }
+    }
+    return NULL;
+}
+
+int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const DataSpace *targets, int ntargets)
+{
+    int i, done = 0;
+
+    for (i = 0; i < count; i++) {
+        u32 a = (u32)(unsigned long)table[i].var;
+        u32 *word;
+        void *p;
+
+        if (a < own->base || a - own->base >= own->size) {
+            continue;
+        }
+        word = (u32 *)(own->obj + (a - own->base));
+        p = Data_ToHost(*word, targets, ntargets);
+        if (p != NULL) {
+            *word = (u32)(unsigned long)p;
+            done++;
+        }
+    }
+    return done;
+}
+
+int Reloc_Funcs(const RelocEntry *table, int count, const DataSpace *own, const FuncSpace *spaces, int nspaces, int *unresolved)
+{
+    int i, done = 0, bad = 0;
+
+    for (i = 0; i < count; i++) {
+        u32 a = (u32)(unsigned long)table[i].var;
+        u32 *word;
+        void *p;
+
+        if (a < own->base || a - own->base >= own->size) {
+            bad++;
+            continue;
+        }
+        word = (u32 *)(own->obj + (a - own->base));
+        p = ResolveFunc(*word, spaces, nspaces);
+        if (p == NULL) {
+            bad++;
+            continue;
+        }
+        *word = (u32)(unsigned long)p;
+        done++;
+    }
+    if (unresolved != NULL) {
+        *unresolved = bad;
+    }
+    return done;
+}

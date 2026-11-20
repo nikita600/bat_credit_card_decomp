@@ -14,6 +14,7 @@
 #endif
 #include "types.h"
 #include "reloc.h"
+#include "data_layer.h"
 #include "plat_host.h"
 
 #define EXE_PATH   "disc/file_system/SLUS_003.93"
@@ -188,7 +189,10 @@ static void Report(EXCEPTION_RECORD *er, CONTEXT *c, const char *title)
             n++;
         }
     }
-    sprintf(cmd, "\"C:/msys64/mingw32/bin/addr2line.exe\" -f -C -p -e build/pc/batman.exe %s 2>&1", addrs);
+    char exe[MAX_PATH];
+
+    GetModuleFileNameA(NULL, exe, sizeof(exe));
+    sprintf(cmd, "\"C:/msys64/mingw32/bin/addr2line.exe\" -f -C -p -e %s %s 2>&1", exe, addrs);
     len += (size_t)sprintf(text + len, "Where (first line = crash, the rest are possible callers found on the stack):\n");
     f = _popen(cmd, "r");
     if (f != NULL) {
@@ -286,12 +290,15 @@ int main(int argc, char **argv)
         fprintf(stderr, "cannot read %s (run from the repository root, with your own game files in disc/)\n", EXE_PATH);
         return 1;
     }
-    memcpy((void *)EXE_BASE, exe + EXE_HEADER, (size_t)len - EXE_HEADER);   /* the EXE image at its load address */
+    Data_Init();
+    Data_LoadImage(DATA_MAIN, exe + EXE_HEADER, (u32)len - EXE_HEADER);   /* the starting data of the EXE into its host object */
     free(exe);
     fs.funcs = MainFuncReg;
     fs.count = MainFuncRegCount;
     ExeFuncSpace = fs;
-    n = Reloc_ApplyFuncs(MainRelocFunc, MainRelocFuncCount, &fs, 1, &bad);
+    n = Data_TranslateWords(DATA_MAIN);
+    fprintf(stderr, "[host] data address words: %d translated\n", n);
+    n = Reloc_Funcs(MainRelocFunc, MainRelocFuncCount, Data_Space(DATA_MAIN), &fs, 1, &bad);
     fprintf(stderr, "[host] function addresses: %d relocated, %d unresolved\n", n, bad);
     fprintf(stderr, "[host] starting the game\n");
     if (getenv("BATMAN_CRASHTEST") != NULL) {

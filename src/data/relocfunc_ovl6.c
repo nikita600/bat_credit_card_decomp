@@ -19,3 +19,26 @@ const RelocEntry Ovl6RelocFunc[] = {
     { (void *)0x80017034, 0 },
 };
 const int Ovl6RelocFuncCount = 14;
+
+const RelocEntry Ovl6RelocData[] = {
+    { (void *)0x80018C50, 0 },
+    { (void *)0x80018C54, 0 },
+    { (void *)0x80018C58, 0 },
+    { (void *)0x80018C5C, 0 },
+    { (void *)0x80018C60, 0 },
+    { (void *)0x80018C64, 0 },
+    { (void *)0x80018C68, 0 },
+    { (void *)0x80018C6C, 0 },
+    { (void *)0x80018C70, 0 },
+    { (void *)0x80018C74, 0 },
+    { (void *)0x80018C78, 0 },
+    { (void *)0x80018C7C, 0 },
+    { (void *)0x80018C80, 0 },
+    { (void *)0x80018C84, 0 },
+    { (void *)0x80018C88, 0 },
+    { (void *)0x80018C8C, 0 },
+    { (void *)0x80018C90, 0 },
+    { (void *)0x80018C94, 0 },
+    { (void *)0x80018C98, 0 },
+};
+const int Ovl6RelocDataCount = 19;

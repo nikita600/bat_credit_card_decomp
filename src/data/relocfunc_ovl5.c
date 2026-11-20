@@ -95,3 +95,16 @@ const RelocEntry Ovl5RelocFunc[] = {
     { (void *)0x800158AC, 0 },
 };
 const int Ovl5RelocFuncCount = 90;
+
+const RelocEntry Ovl5RelocData[] = {
+    { (void *)0x8001003C, 0 },
+    { (void *)0x80010040, 0 },
+    { (void *)0x80010044, 0 },
+    { (void *)0x80010048, 0 },
+    { (void *)0x8001004C, 0 },
+    { (void *)0x80010050, 0 },
+    { (void *)0x80010054, 0 },
+    { (void *)0x80010058, 0 },
+    { (void *)0x8001560C, 0 },
+};
+const int Ovl5RelocDataCount = 9;

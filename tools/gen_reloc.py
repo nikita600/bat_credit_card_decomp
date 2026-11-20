@@ -191,6 +191,7 @@ def main():
         fo.append('const int %sCount = %d;' % (name, len(lst)))
         fo.append('')
     emit('%sRelocFunc' % cap, skipped_func)
+    emit('%sRelocData' % cap, [(n, k, None) for n, k in entries])   # address words to translate (PS1 address -> host pointer)
     for om, lst in cross.items():
         emit('%sRelocTo%sFunc' % (cap, om.capitalize()), lst)
     with open('src/data/relocfunc_%s.c' % mod, 'w', encoding='utf-8', newline='\n') as f:

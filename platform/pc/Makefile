@@ -3,14 +3,17 @@
 # Needs your own game files in disc/ at run time (not at build time). Output: build/pc/batman.exe
 CC      ?= gcc
 CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude $(shell sdl2-config --cflags) -fno-strict-aliasing -MMD -MP -std=gnu99 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int -Wno-error=return-mismatch
-# the game variables are absolute symbols at their PS1 addresses (src/data/syms.ld, tools/gen_syms.py); the PS1 RAM is mapped there at start-up
-LDFLAGS += -Wl,--disable-dynamicbase -Wl,--large-address-aware
+# the game variables are symbols inside the typed data objects Data<module> (src/data/layout_<module>.c / .ld, tools/gen_layout.py);
+# the PS1 RAM window (heap, load areas) is still mapped at its address until step 2 of docs/pc_port_plan.md
+LDFLAGS += -Wl,--large-address-aware -Wl,--disable-dynamicbase   # fixed image base: the crash window resolves addresses with addr2line
 OUT     := build/pc
 SRCS    := $(filter-out src/data/defs_%,$(shell find src -name '*.c')) $(wildcard platform/pc/*.c)
 OBJS    := $(patsubst %.c,$(OUT)/%.o,$(SRCS))
 
-$(OUT)/batman.exe: $(OBJS) src/data/syms.ld
-	$(CC) -o $@ $(OBJS) src/data/syms.ld -lm $(LDFLAGS) $(shell sdl2-config --libs)
+LAYOUT_LD := $(wildcard src/data/layout_*.ld)
+EXE     ?= $(OUT)/batman.exe
+$(EXE): $(OBJS) $(LAYOUT_LD)
+	$(CC) -o $@ $(OBJS) $(LAYOUT_LD) -lm $(LDFLAGS) $(shell sdl2-config --libs)
 
 $(OUT)/src/reimpl/core/main.o: src/reimpl/core/main.c
 	@mkdir -p $(dir $@)

@@ -58,9 +58,18 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
 - [x] Done before the decision and kept: software GPU / GTE, CD file layer, SDL pad / timing, SPU mixer (`platform/pc/spu.c`), crash window + watchdog + `run.bat`.
 - [x] Step 1a, inventory (2026-11-20): `tools/data_inventory.py` (1203 variables, no declared overlaps) and `tools/data_regions.py` (`docs/data_regions.md`:
   main data is 4 islands + bss above 0x8006A800 + ~160 variables inside code areas, so the object is one struct per module over [first, last] variable).
-- [x] Step 1b, typed layout (2026-11-20): `tools/gen_layout.py` writes `src/data/layout_<mod>.c` (one struct `DataLayout_<mod>`, explicit `pad_<addr>`, a
-  `_Static_assert` for the offset and size of every field) and `layout_<mod>.ld` (`_Name = _Data<mod> + off;`). All 6 modules compile for mingw32 with all asserts true.
+- [x] Step 1b, typed layout (2026-11-20): `tools/gen_layout.py` writes `src/data/layout_<mod>.c` (one struct `DataLayout_<mod>`, explicit `pad_<addr>`, `_Static_assert`
+  of offset and size of every field; sizes come from the compiler: the tool compiles a probe file with `sizeof` of every type) and `layout_<mod>.ld`
+  (`_Name = _Data<mod> + off;`). Types of variables whose header cannot be included together with the others (main: 68 variables declared in ovl*.h or in a .c file)
+  are `u8` blobs of the right size. Variables that the symbol file puts inside a bigger table (declared length longer than the distance to the next symbol:
+  MapCells, PadPorts, ScreenTable, ActorKindTable ... 11 cases) become linker aliases into the table, reported by the tool.
   Deviation from the text of step 1: GVAR stays an `extern` (the field is reached through a linker symbol relative to the object, not through a macro:
   the struct needs the types of the headers that contain GVAR, and a macro would clash with locals / fields of the same name).
-- [ ] Step 1c: start-up copy of the image into `Data<mod>` + translation of address words (typed, from `gen_reloc` rules), switch `platform/pc/Makefile` from `syms.ld` to `layout_*.ld`,
-  drop `VirtualAlloc` for the data (the heap / overlay areas stay until step 2).
+  Trap: `gcc` from MSYS2 needs `C:\msys64\mingw32in` in PATH even for a syntax check, otherwise it exits 1 WITHOUT any message (looks like success when the output is grepped).
+- [x] Step 1c (2026-11-20): `platform/pc/data_layer.c` copies the user's image into `Data<mod>` (EXE at start-up, overlays after the game's loader has read them into the RAM window),
+  `Reloc_Data` turns the PS1 address words into host pointers (`<Mod>RelocData` tables from `gen_reloc.py`), `Reloc_Funcs` patches function words inside the objects.
+  `platform/pc/Makefile` links `layout_*.ld`; the EXE is no longer copied into the mapped RAM. Result: front end renders as before, the level start behaves like before
+  (same pause-menu hang with `BATMAN_PRESS`). The main object starts at 0x80020000: below it (0x80010000..) is the overlay load area, still a RAM window
+  (`OverlayLoadArea`, `MapCellFlagsWords`, `View3dSpinX/Y` are absolute symbols there). `EXE=build/pc/x.exe` builds to another file while the game runs.
+- [ ] Step 2: heap, overlay areas and load buffers as host buffers (the RAM window and `VirtualAlloc(0x80010000)` stay until then); `src/data/syms.ld`, `gen_syms.py`,
+  `defs_*.c`, `init_*.inc`, `sizes.txt`, `aliases.txt` are dead and can be removed after that.

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include "game.h"
 #include "reloc.h"
+#include "data_layer.h"
 #include "plat_host.h"
 
 extern const RelocEntry Ovl1RelocFunc[], Ovl2RelocFunc[];
@@ -29,7 +30,7 @@ extern FuncSpace ExeFuncSpace;
 
 static FuncSpace Resident;   /* the registry of the resident overlay (OVERLAY1 in the front end, OVERLAY2 in the game): ovl4/5/6 data points at its functions */
 
-static void ApplyFuncs(const char *what, int num, const RelocEntry *own, int ownn, const FuncReg *reg, int regn, const RelocEntry *cross, int crossn)
+static void ApplyFuncs(const char *what, int num, int dmod, const RelocEntry *own, int ownn, const FuncReg *reg, int regn, const RelocEntry *cross, int crossn)
 {
     FuncSpace fs[3];
     int bad = 0, n, n2 = 0;
@@ -38,9 +39,9 @@ static void ApplyFuncs(const char *what, int num, const RelocEntry *own, int own
     fs[0].count = regn;
     fs[1] = ExeFuncSpace;
     fs[2] = Resident;
-    n = Reloc_ApplyFuncs(own, ownn, fs, cross == NULL && Resident.funcs != NULL ? 3 : 2, &bad);
+    n = Reloc_Funcs(own, ownn, Data_Space(dmod), fs, cross == NULL && Resident.funcs != NULL ? 3 : 2, &bad);
     if (cross != NULL) {
-        n2 = Reloc_ApplyFuncs(cross, crossn, fs, 1, &bad);   /* EXE data that points at functions of this overlay */
+        n2 = Reloc_Funcs(cross, crossn, Data_Space(DATA_MAIN), fs, 1, &bad);   /* EXE data that points at functions of this overlay */
     }
     fprintf(stderr, "[host] %s %d: %d function addresses relocated, %d from the EXE data\n", what, num, n, n2);
 }
@@ -50,18 +51,22 @@ void Plat_OverlayLoaded(OverlayDesc *d)
 {
     switch (d->id) {
     case 0:
+        Data_LoadImage(DATA_OVL1, (const u8 *)d->address, 0x7FFFFFFF);
+        Data_TranslateWords(DATA_OVL1);
         d->init = RememberFrontEndHeapMark;
         d->exit = ReleaseFrontEndHeap;
         Resident.funcs = Ovl1FuncReg;
         Resident.count = Ovl1FuncRegCount;
-        ApplyFuncs("overlay", 1, Ovl1RelocFunc, Ovl1RelocFuncCount, Ovl1FuncReg, Ovl1FuncRegCount, MainRelocToOvl1Func, MainRelocToOvl1FuncCount);
+        ApplyFuncs("overlay", 1, DATA_OVL1, Ovl1RelocFunc, Ovl1RelocFuncCount, Ovl1FuncReg, Ovl1FuncRegCount, MainRelocToOvl1Func, MainRelocToOvl1FuncCount);
         break;
     case 1:
+        Data_LoadImage(DATA_OVL2, (const u8 *)d->address, 0x7FFFFFFF);
+        Data_TranslateWords(DATA_OVL2);
         d->init = SaveFrameState;
         d->exit = EndFrameAndRestore;
         Resident.funcs = Ovl2FuncReg;
         Resident.count = Ovl2FuncRegCount;
-        ApplyFuncs("overlay", 2, Ovl2RelocFunc, Ovl2RelocFuncCount, Ovl2FuncReg, Ovl2FuncRegCount, MainRelocToOvl2Func, MainRelocToOvl2FuncCount);
+        ApplyFuncs("overlay", 2, DATA_OVL2, Ovl2RelocFunc, Ovl2RelocFuncCount, Ovl2FuncReg, Ovl2FuncRegCount, MainRelocToOvl2Func, MainRelocToOvl2FuncCount);
         break;
     default:
         d->init = EmptyOverlay3Handler;
@@ -80,7 +85,7 @@ void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
 {
     const char *p = (const char *)e->id;
     u8 *img = (u8 *)buf;
-    int i, num, relfn, regn, tabn;
+    int i, num, relfn, regn, tabn, dmod;
     const RelocEntry *relf;
     const FuncReg *reg;
     const OvlTabEntry *tab;
@@ -93,12 +98,15 @@ void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
     }
     num = p[7] - '0';
     switch (num) {
-    case 4: OVL_CASE(4) break;
-    case 5: OVL_CASE(5) break;
-    default: OVL_CASE(6) break;
+    case 4: OVL_CASE(4) dmod = DATA_OVL4; break;
+    case 5: OVL_CASE(5) dmod = DATA_OVL5; break;
+    default: OVL_CASE(6) dmod = DATA_OVL6; break;
     }
-    ApplyFuncs("overlay", num, relf, relfn, reg, regn, NULL, 0);
+    Data_LoadImage(dmod, img, 0x7FFFFFFF);
+    Data_TranslateWords(dmod);
+    ApplyFuncs("overlay", num, dmod, relf, relfn, reg, regn, NULL, 0);
     for (i = 0; i < tabn; i++) {
-        *(void **)(img + tab[i].offset) = tab[i].host;
+        *(void **)(img + tab[i].offset) = tab[i].host;   /* the game calls through the table in the load buffer ... */
+        *(void **)(Data_Space(dmod)->obj + tab[i].offset) = tab[i].host;   /* ... and the data object keeps the same words */
     }
 }

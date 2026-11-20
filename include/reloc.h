@@ -53,4 +53,20 @@ typedef struct OvlTabEntry {     /* a function word at the head of a loadable ov
     void *host;
 } OvlTabEntry;
 
+
+/* ---- typed data layer (tools/gen_layout.py): one host object per module, laid out like the PS1 image ---- */
+typedef struct DataSpace {       /* module data object: PS1 address `base` is byte 0 of `obj` */
+    u32 base;
+    u32 size;
+    u8 *obj;
+} DataSpace;
+
+/* Host pointer for a PS1 address if it lies inside one of the spaces, else NULL. */
+void *Data_ToHost(u32 ps1, const DataSpace *spaces, int n);
+/* Words of table (var = the PS1 address of the word) inside `own`: PS1 address -> host pointer through `targets`. Words whose target is
+ * in none of the spaces (the RAM window: load areas, heap) stay as they are. Returns the number translated. */
+int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const DataSpace *targets, int ntargets);
+/* Function words: var = PS1 address of the word inside `own`. */
+int Reloc_Funcs(const RelocEntry *table, int count, const DataSpace *own, const FuncSpace *spaces, int nspaces, int *unresolved);
+
 #endif
