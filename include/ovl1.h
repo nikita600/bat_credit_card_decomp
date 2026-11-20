@@ -264,7 +264,7 @@ typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an optio
 GVAR_FAR(Ovl1Slot16, OptionBoxRecords, []);
 GVAR_FAR(u16, MenuTextIdRows, []);       /* rows of 16 text ids: by direction / selection */
 GVAR_FAR(u16, ButtonLayoutTable, []);       /* rows of 16 option numbers: which options each selection can reach */
-GVAR_FAR(u16, PlayerJumpStart, []);
+GVAR_FAR(u16, MenuDpadDirections, []);   /* d-pad direction of each of the first 5 option boxes */
 GVAR_FAR(char, OptionsPageTitleFormat, []);
 GVAR_FAR(char *, OptionsPageTitleText); GVAR_FAR(char *, OptionsItemText); GVAR_FAR(char *, OptionsHintText);
 GVAR_FAR(s16, OptionSliderMax);

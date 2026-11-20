@@ -59,8 +59,11 @@ static void EnsureWindow(void)
 }
 
 /* Shows the display area of VRAM (15 bit) in the window and handles the window events. */
+volatile unsigned long HostFrames;   /* shown frames (read by the watchdog in host.c) */
+
 void Gpu_Present(void)
 {
+    HostFrames++;
     SDL_Event ev;
     void *pix;
     int pitch, x, y;
@@ -506,19 +509,53 @@ void DrawPrim(void *prim)
     Packet(t + 1, (int)(t[0] >> 24));
 }
 
+/* Is the memory behind a chain link readable? (VirtualQuery, not IsBadReadPtr: that one raises first-chance exceptions that stop a debugger.) */
+typedef struct { void *base, *allocBase; unsigned long allocProtect, size, State, Protect, Type; } MemInfo;   /* MEMORY_BASIC_INFORMATION (windows.h clashes with the names here) */
+unsigned long __stdcall VirtualQuery(const void *p, MemInfo *mi, unsigned long len);
+
+static int Readable(const void *p)
+{
+    MemInfo mi;
+
+    if (VirtualQuery(p, &mi, sizeof(mi)) == 0 || mi.State != 0x1000 /* MEM_COMMIT */) {
+        return 0;
+    }
+    return (mi.Protect & (0x01 /* PAGE_NOACCESS */ | 0x100 /* PAGE_GUARD */)) == 0;
+}
+
 void DrawOTag(u32 *ot)
 {
-    u32 *p = ot;
+    u32 *p = ot, *prev = ot;
     int guard = 0;
 
-    while (p != NULL && guard++ < 1000000) {
+    while (p != NULL && guard++ < 200000) {
         u32 tag = p[0];
 
+        prev = p;
+        if ((tag >> 24) > 0x20) {
+            /* no primitive of the game is longer than 32 words: a clobbered tag (the words run as garbage commands otherwise) */
+            static int ReportedLen;
+
+            if (ReportedLen++ < 20) {
+                fprintf(stderr, "[gpu] bad packet length %u in the tag 0x%08X at %p: list cut\n", (unsigned)(tag >> 24), (unsigned)tag, (void *)p);
+            }
+            break;
+        }
         Packet(p + 1, (int)(tag >> 24));
         if ((tag & 0x00FFFFFF) == 0x00FFFFFF) {
             break;
         }
         p = Resolve(tag);
+        if (((u32)(size_t)p < 0x80010000u || (u32)(size_t)p >= 0x80200000u) && (!Readable(p) || !Readable((const char *)p + 7))) {
+            static int Reported;
+
+            if (Reported++ < 20) {
+                fprintf(stderr, "[gpu] bad link 0x%06X in the ordering table chain (previous packet %p, tag 0x%08X): list cut\n", (unsigned)(tag & 0xFFFFFF), (void *)prev, (unsigned)tag);
+                fprintf(stderr, "[gpu]   words from prev-16: %08X %08X %08X %08X | %08X %08X %08X %08X %08X %08X %08X %08X\n",
+                        prev[-4], prev[-3], prev[-2], prev[-1], prev[0], prev[1], prev[2], prev[3], prev[4], prev[5], prev[6], prev[7]);
+            }
+            break;
+        }
     }
 }
 

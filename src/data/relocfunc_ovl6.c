@@ -3,6 +3,19 @@
 #include "reloc.h"
 
 const RelocEntry Ovl6RelocFunc[] = {
-    { (void *)0, 0 },
+    { (void *)0x80017000, 0 },
+    { (void *)0x80017004, 0 },
+    { (void *)0x80017008, 0 },
+    { (void *)0x8001700C, 0 },
+    { (void *)0x80017010, 0 },
+    { (void *)0x80017014, 0 },
+    { (void *)0x80017018, 0 },
+    { (void *)0x8001701C, 0 },
+    { (void *)0x80017020, 0 },
+    { (void *)0x80017024, 0 },
+    { (void *)0x80017028, 0 },
+    { (void *)0x8001702C, 0 },
+    { (void *)0x80017030, 0 },
+    { (void *)0x80017034, 0 },
 };
-const int Ovl6RelocFuncCount = 0;
+const int Ovl6RelocFuncCount = 14;

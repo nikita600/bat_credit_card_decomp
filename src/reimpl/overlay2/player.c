@@ -1,6 +1,10 @@
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-optimize-sibling-calls -fno-tree-switch-conversion -fno-jump-tables -fno-ipa-cp -fno-ipa-sra */
 /* OVL2 0x8008FEA4-0x8009B620: hypothetical source file overlay2/player.c (likely; extent and name are ours) */
 
+#ifdef PLATFORM_PC
+#include <stdio.h>
+#include <stddef.h>
+#endif
 #include "ovl2.h"
 #include "overlay2/player.h"
 #include "core/cdaudio.h"
@@ -2080,6 +2084,17 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 }
                 break;
             case 0x500:
+#ifdef PLATFORM_PC
+                if ((u32)ScriptCommandHandlers[lo] < 0x401000u || (u32)ScriptCommandHandlers[lo] >= 0x1000000u) {
+                    int k;
+
+                    fprintf(stderr, "[script] handler %d is %p (not a host function); table:", (int)lo, (void *)ScriptCommandHandlers[lo]);
+                    for (k = 0; k < 40; k++) {
+                        fprintf(stderr, " %X", (unsigned)(size_t)ScriptCommandHandlers[k]);
+                    }
+                    fprintf(stderr, "%c", 10);
+                } else
+#endif
                 ScriptCommandHandlers[lo](actor, a1, a2);
                 SCRIPT_NEXT(r, 2);
                 break;

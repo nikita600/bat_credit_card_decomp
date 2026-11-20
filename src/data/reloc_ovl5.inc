@@ -78,6 +78,7 @@ const RelocEntry Ovl5RelocFunc[] = {
     { (void *)&BatcompIffHandlersB, 0x14 },   /* -> OpenMenu */
     { (void *)&BatcompIffHandlersB, 0x1C },   /* -> SelectPreviousListEntry */
     { (void *)&BatcompIffHandlersB, 0x24 },   /* -> SelectNextListEntry */
+    { (void *)&BatcompIffHandlersB, 0x34 },   /* -> OpenCursorMenu */
     { (void *)&BatcompIffHandlersB, 0x3C },   /* -> SelectPreviousListEntry */
     { (void *)&BatcompIffHandlersB, 0x44 },   /* -> SelectNextListEntry */
     { (void *)&BatcompIffHandlersB, 0x54 },   /* -> SelectPreviousListEntry */
@@ -145,4 +146,4 @@ const RelocEntry Ovl5RelocFunc[] = {
     { (void *)&EntryListAlt, 0x24 },   /* -> PageUp */
     { (void *)&EntryListAlt, 0x2C },   /* -> PageDown */
 };
-const int Ovl5RelocFuncCount = 71;
+const int Ovl5RelocFuncCount = 90;

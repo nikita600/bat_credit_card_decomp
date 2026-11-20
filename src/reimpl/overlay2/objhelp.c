@@ -386,7 +386,7 @@ u32 CreateHelperObject(Actor *a)
         o->parent = a;
         o->attached = 0;
         o->tile = (const u8 *)v;
-        InsertSlotAtFront(GameSlotQueue, s1);
+        InsertSlotAtFront((void *)GameSlotQueue[0], s1);
     }
     return (u32)s1;
 }

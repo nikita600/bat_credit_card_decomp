@@ -1289,7 +1289,7 @@ void DrawOptionsScreen(int draw, int progress)
         rect.x = x;
         rect.y = y;
         if ((s16)i < 5) {
-            flag = (DpadDirection == PlayerJumpStart[(s16)i]);
+            flag = (DpadDirection == MenuDpadDirections[(s16)i]);
         }
         DrawMenuShade((int)text, 1, &rect, flag);
         DrawText(1, (s16)x, (s16)y, text);

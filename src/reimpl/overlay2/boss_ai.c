@@ -189,7 +189,12 @@ after_kind:
         s1->stateFlags = s1->stateFlags | 0x100;
     }
     a0 = s1->mocap;
+#ifdef PLATFORM_PC
+    /* host guard: a NULL animation reads length 0 from low RAM on the PS1 */
+    if (((s32)a0->animPos >> 8) < (a0->anim != NULL ? (s32)a0->anim->length : 0)) {
+#else
     if (((s32)a0->animPos >> 8) < (s32)a0->anim->length) {
+#endif
         if ((a0->flags & 0x48) && a0->eventDelay <= 0) {
             a0->eventDelay = 0xA;
         }

@@ -6,6 +6,9 @@
 #include "core/slots.h"
 #include "core/debug.h"
 #include "core/memory.h"
+#ifdef PLATFORM_PC
+#include <stdio.h>
+#endif
 
 GVAR(u32, DefaultSlotBlockSize, []);
 
@@ -313,7 +316,10 @@ int RunSlotState(FileSlot *slot)
         return 0;
     }
 #ifdef PLATFORM_PC
-    if (0) {   /* callbacks are host functions here, not PS1 addresses */
+    /* callbacks are host functions here, not PS1 addresses: valid = inside the program's code */
+    if ((u32)slot->callback < 0x401000u || (u32)slot->callback >= 0x1000000u) {
+        fprintf(stderr, "[slots] illegal task function %p in slot %p (state %d, flags 0x%X, pool 0x%X)\n", (void *)slot->callback, (void *)slot,
+                (int)slot->state, (unsigned)slot->flags, (unsigned)slot->pool);
 #else
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
 #endif

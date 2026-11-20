@@ -44,6 +44,15 @@ def main():
             if k_ == 'func':
                 func_at[a_] = (src, n_)
 
+    # ovl4 / ovl5 / ovl6 are loaded while OVERLAY1 (front end) or OVERLAY2 (game) is resident and their data points at functions of it
+    # (menu handlers): known as targets too; the runtime resolves them through the registry of the resident overlay.
+    cross_ovl = {}
+    if mod in ('ovl4', 'ovl5', 'ovl6'):
+        for om in ('ovl2', 'ovl1'):
+            cross_ovl[om] = {a_: n_ for n_, (a_, k_, sz_) in symbols(om).items() if k_ == 'func'}
+            for a_, n_ in cross_ovl[om].items():
+                func_at.setdefault(a_, (om, n_))
+
     def resolves(v):
         for objs, b, ln in spaces:
             for a, s, n in sorted_objs[id(objs)]:
@@ -100,9 +109,9 @@ def main():
             if v in func_at:
                 skipped_func.append(('__RenderCmdTable', k, v))
     # function words in data that no sized symbol covers (menu / item tables whose symbol is only a few bytes long): scan the
-    # whole image outside the functions. Overlays 1 / 2 only (the others are patched through their function tables).
+    # whole image outside the functions. All overlays (a Menu struct inside OVL5 data held an unpatched onUpdate pointer).
     loose = []
-    if mod in ('ovl1', 'ovl2'):
+    if mod != 'main':   # main's data also holds SDK tables of internal callbacks that have no host function
         fr = sorted((a_, a_ + max(sz_, 4)) for src in ('main', mod) for n_, (a_, k_, sz_) in symbols(src).items() if k_ == 'func')
         have = set(own[n][0] + k for n, k, v in skipped_func)
         for off in range(m.hdr, len(img) - 3, 4):
@@ -146,6 +155,10 @@ def main():
     targets = {}
     for n, k, v in skipped_func:
         targets.setdefault(func_at[v][0], set()).add(v)
+    for n, k, v in skipped_func:
+        for om, fa in cross_ovl.items():
+            if v in fa:
+                targets.setdefault(om, set()).add(v)
     for om, lst in cross.items():
         out.append('')
         out.append('/* words of this module that point to a function of overlay %s: patched when that overlay is loaded (platform/pc/overlay_host.c) */' % om)

@@ -27,15 +27,18 @@ OVL_DECLS(6)
 
 extern FuncSpace ExeFuncSpace;
 
+static FuncSpace Resident;   /* the registry of the resident overlay (OVERLAY1 in the front end, OVERLAY2 in the game): ovl4/5/6 data points at its functions */
+
 static void ApplyFuncs(const char *what, int num, const RelocEntry *own, int ownn, const FuncReg *reg, int regn, const RelocEntry *cross, int crossn)
 {
-    FuncSpace fs[2];
+    FuncSpace fs[3];
     int bad = 0, n, n2 = 0;
 
     fs[0].funcs = reg;
     fs[0].count = regn;
     fs[1] = ExeFuncSpace;
-    n = Reloc_ApplyFuncs(own, ownn, fs, 2, &bad);
+    fs[2] = Resident;
+    n = Reloc_ApplyFuncs(own, ownn, fs, cross == NULL && Resident.funcs != NULL ? 3 : 2, &bad);
     if (cross != NULL) {
         n2 = Reloc_ApplyFuncs(cross, crossn, fs, 1, &bad);   /* EXE data that points at functions of this overlay */
     }
@@ -49,11 +52,15 @@ void Plat_OverlayLoaded(OverlayDesc *d)
     case 0:
         d->init = RememberFrontEndHeapMark;
         d->exit = ReleaseFrontEndHeap;
+        Resident.funcs = Ovl1FuncReg;
+        Resident.count = Ovl1FuncRegCount;
         ApplyFuncs("overlay", 1, Ovl1RelocFunc, Ovl1RelocFuncCount, Ovl1FuncReg, Ovl1FuncRegCount, MainRelocToOvl1Func, MainRelocToOvl1FuncCount);
         break;
     case 1:
         d->init = SaveFrameState;
         d->exit = EndFrameAndRestore;
+        Resident.funcs = Ovl2FuncReg;
+        Resident.count = Ovl2FuncRegCount;
         ApplyFuncs("overlay", 2, Ovl2RelocFunc, Ovl2RelocFuncCount, Ovl2FuncReg, Ovl2FuncRegCount, MainRelocToOvl2Func, MainRelocToOvl2FuncCount);
         break;
     default:

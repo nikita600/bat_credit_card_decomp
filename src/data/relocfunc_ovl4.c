@@ -3,6 +3,8 @@
 #include "reloc.h"
 
 const RelocEntry Ovl4RelocFunc[] = {
-    { (void *)0, 0 },
+    { (void *)0x8001E040, 0 },
+    { (void *)0x8001E044, 0 },
+    { (void *)0x8001E048, 0 },
 };
-const int Ovl4RelocFuncCount = 0;
+const int Ovl4RelocFuncCount = 3;

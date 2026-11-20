@@ -338,9 +338,13 @@ void DrawVisibleCells(void)
         cell->listStart = (u16 *)buf;
         cell->listEnd = (u16 *)buf;
         buf += 0x800;
+#ifdef PLATFORM_PC
+        /* host guard: a corner cell outside the map has no object; the PS1 writes through NULL into low RAM, harmlessly */
+        if (cell->obj != NULL)
+#endif
         cell->obj->visible = 1;
         cell->visible = 1;
-        fx = ((cx + cell->x) >> 10) & 0x1F;
+        fx =((cx + cell->x) >> 10) & 0x1F;
         fz = ((cz + cell->z) >> 10) & 0x1F;
         if (j & 1) {
             cell->xHi = fx;

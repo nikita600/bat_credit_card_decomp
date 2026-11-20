@@ -2,11 +2,19 @@
  * No game header is included on purpose, see tools/gen_funcs.py. Do not edit by hand. */
 #include "reloc.h"
 
+void MoveCursorBack(void);
+void MoveCursorForward(void);
+void SelectPreviousListEntry(void);
+void SelectNextListEntry(void);
 void RememberFrontEndHeapMark(void);
 void ReleaseFrontEndHeap(void);
 
 const FuncReg Ovl1FuncReg[] = {
+    { 0x8003E838, (void *)&MoveCursorBack },
+    { 0x8003E890, (void *)&MoveCursorForward },
+    { 0x8003E994, (void *)&SelectPreviousListEntry },
+    { 0x8003EA20, (void *)&SelectNextListEntry },
     { 0x8008E010, (void *)&RememberFrontEndHeapMark },
     { 0x8008E038, (void *)&ReleaseFrontEndHeap },
 };
-const int Ovl1FuncRegCount = 2;
+const int Ovl1FuncRegCount = 6;

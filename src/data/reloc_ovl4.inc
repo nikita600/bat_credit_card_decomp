@@ -19,6 +19,5 @@ const int Ovl4RelocCount = 3;
 
 /* words that point to the start of a function: patched with the host function through the registry (funcs_<module>.c) */
 const RelocEntry Ovl4RelocFunc[] = {
-    { (void *)0, 0 },
 };
-const int Ovl4RelocFuncCount = 0;
+const int Ovl4RelocFuncCount = 3;

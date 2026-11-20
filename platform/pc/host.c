@@ -26,6 +26,7 @@ extern const FuncReg MainFuncReg[];
 extern const int MainFuncRegCount;
 
 void GameMain(void);
+void Lowmem_Init(void);
 
 FuncSpace ExeFuncSpace;
 
@@ -149,6 +150,114 @@ void Plat_ConsoleChar(unsigned int ch)
     }
 }
 
+/* ---- crash report: an unhandled exception shows a message box and writes build/crash.txt ---- */
+#ifdef _WIN32
+static void Report(EXCEPTION_RECORD *er, CONTEXT *c, const char *title)
+{
+    static int Busy;
+    char text[6000], cmd[2048], line[256], addrs[1024] = "";
+    unsigned base = (unsigned)(size_t)GetModuleHandleA(NULL);
+    const unsigned char *pe = (const unsigned char *)(size_t)base;
+    unsigned imgSize = *(const unsigned *)(pe + *(const int *)(pe + 0x3C) + 24 + 56);
+    unsigned *sp = (unsigned *)(size_t)c->Esp;
+    int n = 0, i;
+    size_t len = 0;
+    FILE *f;
+
+    if (Busy++) {
+        return;
+    }
+    len += (size_t)sprintf(text + len, "%s 0x%08lX at 0x%08lX", title, er->ExceptionCode, (unsigned long)(size_t)er->ExceptionAddress);
+    if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2) {
+        len += (size_t)sprintf(text + len, " (%s address 0x%08lX)", er->ExceptionInformation[0] == 0 ? "read of" : er->ExceptionInformation[0] == 1 ? "write to" : "execute at",
+                               (unsigned long)er->ExceptionInformation[1]);
+    }
+    len += (size_t)sprintf(text + len, "\neax=%08lX ebx=%08lX ecx=%08lX edx=%08lX\nesi=%08lX edi=%08lX ebp=%08lX esp=%08lX\n\n",
+                           c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+    /* the faulting address first, then every stack word that points into the program's code (candidates for the call chain) */
+    sprintf(addrs, "0x%lX", (unsigned long)(size_t)er->ExceptionAddress);
+    for (i = 0; i < 4096 && n < 14; i++) {
+        unsigned w;
+
+        if (IsBadReadPtr(sp + i, 4)) {
+            break;
+        }
+        w = sp[i];
+        if (w > base + 0x1000 && w < base + imgSize && strlen(addrs) < sizeof(addrs) - 16) {
+            sprintf(addrs + strlen(addrs), " 0x%X", w - 1);
+            n++;
+        }
+    }
+    sprintf(cmd, "\"C:/msys64/mingw32/bin/addr2line.exe\" -f -C -p -e build/pc/batman.exe %s 2>&1", addrs);
+    len += (size_t)sprintf(text + len, "Where (first line = crash, the rest are possible callers found on the stack):\n");
+    f = _popen(cmd, "r");
+    if (f != NULL) {
+        while (fgets(line, sizeof(line), f) != NULL && len < sizeof(text) - 300) {
+            len += (size_t)sprintf(text + len, "  %s", line);
+        }
+        _pclose(f);
+    } else {
+        len += (size_t)sprintf(text + len, "  (addr2line not found: %s)\n", addrs);
+    }
+    fprintf(stderr, "\n=== CRASH ===\n%s\n", text);
+    f = fopen("build/crash.txt", "wb");
+    if (f != NULL) {
+        fputs(text, f);
+        fclose(f);
+    }
+    strcat(text, "\n(also in build/crash.txt)");
+    MessageBoxA(NULL, text, "Batman & Robin PC port: crash", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+}
+
+static LONG WINAPI CrashFilter(EXCEPTION_POINTERS *ep)
+{
+    Report(ep->ExceptionRecord, ep->ContextRecord, "Exception");
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+/* Watchdog: no frame shown for 8 seconds (an endless loop in the game) -> the same report with the place where the main thread is stuck. */
+extern volatile unsigned long HostFrames;
+static HANDLE MainThread;
+
+static DWORD WINAPI Watchdog(LPVOID arg)
+{
+    unsigned long last = HostFrames;
+    int still = 0;
+
+    (void)arg;
+    for (;;) {
+        Sleep(1000);
+        if (HostFrames != last) {
+            last = HostFrames;
+            still = 0;
+            continue;
+        }
+        if (++still >= 8 && getenv("BATMAN_NOWATCHDOG") == NULL) {
+            CONTEXT c;
+            EXCEPTION_RECORD er;
+
+            memset(&c, 0, sizeof(c));
+            memset(&er, 0, sizeof(er));
+            c.ContextFlags = CONTEXT_FULL;
+            SuspendThread(MainThread);
+            if (GetThreadContext(MainThread, &c)) {
+                er.ExceptionCode = 0xDEAD0001u;
+                er.ExceptionAddress = (PVOID)(size_t)c.Eip;
+                Report(&er, &c, "HANG (no frame for 8 s), main thread stuck: code");
+            }
+            ExitProcess(3);
+        }
+    }
+    return 0;
+}
+
+static void StartWatchdog(void)
+{
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &MainThread, 0, FALSE, DUPLICATE_SAME_ACCESS);
+    CreateThread(NULL, 0, Watchdog, NULL, 0, NULL);
+}
+#endif
+
 int main(int argc, char **argv)
 {
     long len;
@@ -158,11 +267,16 @@ int main(int argc, char **argv)
 
     (void)argc;
     (void)argv;
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(CrashFilter);
+    StartWatchdog();
+#endif
     setvbuf(stderr, NULL, _IONBF, 0);
     setvbuf(stdout, NULL, _IONBF, 0);   /* the game's own printf() goes to stdout: show it at once */
     if (!MapPs1Ram()) {
         return 1;
     }
+    Lowmem_Init();
     if (sizeof(void *) != 4) {
         fprintf(stderr, "this build needs a 32-bit target (pointers are stored in u32 fields)\n");
         return 1;
@@ -180,6 +294,10 @@ int main(int argc, char **argv)
     n = Reloc_ApplyFuncs(MainRelocFunc, MainRelocFuncCount, &fs, 1, &bad);
     fprintf(stderr, "[host] function addresses: %d relocated, %d unresolved\n", n, bad);
     fprintf(stderr, "[host] starting the game\n");
+    if (getenv("BATMAN_CRASHTEST") != NULL) {
+        if (getenv("BATMAN_CRASHTEST")[0] == '2') { *(volatile int *)0x20 = 7; fprintf(stderr, "lowmem test: %d\n", *(volatile int *)0x20); }
+        else *(volatile int *)0 = 1;   /* test of the crash window */
+    }
     GameMain();
     return 0;
 }

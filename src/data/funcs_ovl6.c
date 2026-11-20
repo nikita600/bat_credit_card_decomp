@@ -2,8 +2,35 @@
  * No game header is included on purpose, see tools/gen_funcs.py. Do not edit by hand. */
 #include "reloc.h"
 
+void FreeSaveSlotBuffer(void);
+void AllocSaveSlotBuffer(void);
+void GetSlotLabel(void);
+void SaveSlotToCard(void);
+void CopySlotTo(void);
+void LoadSaveFile(void);
+void FormatCardCritical(void);
+void CheckCard(void);
+void ReadCardCritical(void);
+void GetSlotUsedWord(void);
+void FormatSaveResultMessage(void);
+void GetCurrentCard(void);
+void GetSaveMessageText(void);
+void GetCardFreeBlocks(void);
 
 const FuncReg Ovl6FuncReg[] = {
-    { 0, (void *)0 },
+    { 0x800171E4, (void *)&FreeSaveSlotBuffer },
+    { 0x800172C4, (void *)&AllocSaveSlotBuffer },
+    { 0x80017430, (void *)&GetSlotLabel },
+    { 0x800174A4, (void *)&SaveSlotToCard },
+    { 0x8001769C, (void *)&CopySlotTo },
+    { 0x800177EC, (void *)&LoadSaveFile },
+    { 0x800178CC, (void *)&FormatCardCritical },
+    { 0x8001790C, (void *)&CheckCard },
+    { 0x80017978, (void *)&ReadCardCritical },
+    { 0x800179B8, (void *)&GetSlotUsedWord },
+    { 0x80017A64, (void *)&FormatSaveResultMessage },
+    { 0x80017B74, (void *)&GetCurrentCard },
+    { 0x80017E44, (void *)&GetSaveMessageText },
+    { 0x80017FE4, (void *)&GetCardFreeBlocks },
 };
-const int Ovl6FuncRegCount = 0;
+const int Ovl6FuncRegCount = 14;

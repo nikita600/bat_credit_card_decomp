@@ -23,26 +23,6 @@ void SetDumpFnt(int id) { Plat_Unimplemented("SetDumpFnt"); }
 int SetRCnt(u32 spec, u16 target, int mode) { Plat_Unimplemented("SetRCnt"); return 0; }
 u32 SetSp(u32 sp) { Plat_Unimplemented("SetSp"); return 0; }
 int SetVideoMode(int mode) { Plat_Unimplemented("SetVideoMode"); return 0; }
-void SpuClearReverbWorkArea(s32 mode) { Plat_Unimplemented("SpuClearReverbWorkArea"); }
-s32 SpuFree(u32 addr) { Plat_Unimplemented("SpuFree"); return 0; }
-s32 SpuGetKeyStatus(u32 mask) { Plat_Unimplemented("SpuGetKeyStatus"); return 0; }
-void SpuInit(void) { Plat_Unimplemented("SpuInit"); }
-void SpuInitMalloc(s32 num, char *top) { Plat_Unimplemented("SpuInitMalloc"); }
-s32 SpuIsTransferCompleted(s32 mode) { Plat_Unimplemented("SpuIsTransferCompleted"); return 0; }
-s32 SpuMalloc(s32 size) { Plat_Unimplemented("SpuMalloc"); return 0; }
-s32 SpuReserveReverbWorkArea(s32 on) { Plat_Unimplemented("SpuReserveReverbWorkArea"); return 0; }
-void SpuSetCommonAttr(SpuCommonAttr *attr) { Plat_Unimplemented("SpuSetCommonAttr"); }
-void SpuSetKey(s32 onOff, u32 mask) { Plat_Unimplemented("SpuSetKey"); }
-void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr) { Plat_Unimplemented("SpuSetKeyOnWithAttr"); }
-s32 SpuSetReverb(s32 on) { Plat_Unimplemented("SpuSetReverb"); return 0; }
-void SpuSetReverbModeParam(SpuReverbAttr *attr) { Plat_Unimplemented("SpuSetReverbModeParam"); }
-void SpuSetReverbVoice(s32 onOff, u32 mask) { Plat_Unimplemented("SpuSetReverbVoice"); }
-void SpuSetTransferMode(s32 mode) { Plat_Unimplemented("SpuSetTransferMode"); }
-u32 SpuSetTransferStartAddr(u32 addr) { Plat_Unimplemented("SpuSetTransferStartAddr"); return 0; }
-void SpuSetVoiceAttr(SpuVoiceAttr *attr) { Plat_Unimplemented("SpuSetVoiceAttr"); }
-void SpuSetVoiceVolume(int voice, s16 left, s16 right) { Plat_Unimplemented("SpuSetVoiceVolume"); }
-void SpuStart(void) { Plat_Unimplemented("SpuStart"); }
-u32 SpuWrite(u8 *data, u32 size) { Plat_Unimplemented("SpuWrite"); return 0; }
 void StFreeRing(u32 *addr) { Plat_Unimplemented("StFreeRing"); }
 int StGetNext(u32 **addr, u32 **header) { Plat_Unimplemented("StGetNext"); return 0; }
 void StSetRing(void *ring, int size) { Plat_Unimplemented("StSetRing"); }

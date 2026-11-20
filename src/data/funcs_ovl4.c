@@ -2,8 +2,13 @@
  * No game header is included on purpose, see tools/gen_funcs.py. Do not edit by hand. */
 #include "reloc.h"
 
+void InitNostalgia(void);
+void ExitNostalgia(void);
+void UpdateNostalgia(void);
 
 const FuncReg Ovl4FuncReg[] = {
-    { 0, (void *)0 },
+    { 0x8001F460, (void *)&InitNostalgia },
+    { 0x8001F608, (void *)&ExitNostalgia },
+    { 0x8001F668, (void *)&UpdateNostalgia },
 };
-const int Ovl4FuncRegCount = 0;
+const int Ovl4FuncRegCount = 3;

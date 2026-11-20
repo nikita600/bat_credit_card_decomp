@@ -2,6 +2,7 @@
  * call, can wait for them: VSync(0) until the next frame boundary, VSync(n > 1) until n frames passed since the last call,
  * VSync(1) / VSync(-1) only report the counter. No game headers here (windows.h clashes with them). */
 #include <stdio.h>
+#include <stdlib.h>
 #include <windows.h>
 #undef OpenEvent   /* the PsyQ call has the name of a Win32 macro */
 
@@ -10,6 +11,24 @@
 static LARGE_INTEGER Freq, Start;
 static int Inited;
 static int LastCall;
+
+/* Frame cap: at most 60 fps (default, 1 vblank per game frame); the game runs as fast as it can below that.
+ * BATMAN_FPS=30 gives 2 vblanks per frame, BATMAN_FPS=20 gives 3. */
+static int MinFrames(void)
+{
+    static int n;
+
+    if (n == 0) {
+        const char *e = getenv("BATMAN_FPS");
+        int fps = e ? atoi(e) : FRAME_HZ;
+
+        n = fps > 0 ? (FRAME_HZ + fps / 2) / fps : 1;
+        if (n < 1) {
+            n = 1;
+        }
+    }
+    return n;
+}
 
 static int FramesNow(void)
 {
@@ -110,6 +129,9 @@ int VSync(int mode)
         return now - LastCall;
     }
     target = mode == 0 ? now + 1 : LastCall + mode;
+    if (target < LastCall + MinFrames()) {
+        target = LastCall + MinFrames();   /* frame lock: at least MinFrames vblanks between two waits */
+    }
     if (target <= now) {
         target = now + 1;
     }

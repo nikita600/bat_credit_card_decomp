@@ -315,7 +315,7 @@ int PlayEffect1BState(Fsm *f)
 int FallingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 out[2];
+    u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     int ground = 0;
     u16 *speed = &obj->accY;
     u16 *timer = &obj->timer;
@@ -369,7 +369,7 @@ int FallingObjectState(Fsm *f)
 int TwoPhaseState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 out[2];
+    u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     u16 *timer = &obj->timer;
 
     if (f->state == 0xF) {
@@ -757,7 +757,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
     u16 *timer = &obj->timer;
     u16 a = flagA;
     u16 b = flagB;
-    u16 out[2];
+    u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     int dy, limit;
 
     PlayRollingSound();
