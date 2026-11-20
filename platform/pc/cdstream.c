@@ -29,6 +29,7 @@ static int Mode;                  /* 0 = off, 1 = XA, 2 = CDDA */
 static long DataOffset;           /* start of sector 0 in the file */
 static u32 Sector, SectorCount;   /* next sector to read, total */
 static int FilterFile, FilterChan;
+static int Quiet;                 /* movie audio: the game's ready callback is not called */
 static int PosValid;              /* the file position is at Sector */
 
 /* XA decoder state */
@@ -119,9 +120,17 @@ void Cdstream_StartXa(const char *path, u32 first, int file, int chan)
     }
     fprintf(stderr, "[cdstream] XA %s from sector %u, filter %d/%d\n", path, first, file, chan);
     Sector = first;
+    Quiet = 0;
     FilterFile = file;
     FilterChan = chan;
     Mode = 1;
+}
+
+/* Starts the audio of a movie (RIFF/CDXA .STR file) at sector `first`: every audio sector is played, whatever its channel. */
+void Cdstream_StartMovieAudio(const char *path, u32 first)
+{
+    Cdstream_StartXa(path, first, -1, -1);
+    Quiet = Mode == 1;
 }
 
 /* Starts a CDDA track from a raw image file (2352 byte sectors, no header). */
@@ -257,14 +266,14 @@ void Cdstream_Tick(void (*ready)(int))
             }
             continue;
         }
-        if (!(sec[18] & 4) || sec[16] != FilterFile || sec[17] != FilterChan) {
+        if (!(sec[18] & 4) || (FilterFile >= 0 && (sec[16] != FilterFile || sec[17] != FilterChan))) {
             if (++skipped > MAX_SKIP) {
                 break;
             }
             continue;
         }
         DecodeXaSector(sec);
-        if (ready != NULL) {
+        if (ready != NULL && !Quiet) {
             ready(1);
         }
     }

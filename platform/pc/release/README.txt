@@ -46,8 +46,7 @@ Controls (keyboard)
 
 Known state
 -----------
-This is a development build. Known problems: movies are skipped (no MDEC),
-no memory card saving yet, the camera may stop following the player after a
+This is a development build. Known problems: the camera may stop following the player after a
 scripted camera, rare random hangs, some graphics glitches (stray font glyphs,
 no dithering). Please report problems with build\log.txt and build\crash.txt
 (created next to the exe) attached.

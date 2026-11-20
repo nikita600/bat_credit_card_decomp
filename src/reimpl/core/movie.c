@@ -385,11 +385,7 @@ void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int time
     sprintf(name, MoviePathFormat, AssetTable[movie->fileId].id);
     token = NextMemorySerial();
     P32_SET(movie->path, name);
-#ifdef PLATFORM_PC
-    if (0) {   /* no MDEC / CD streaming on the host yet: movies are skipped */
-#else
     if ((u16)IsCdAvailable()) {
-#endif
         PlayMovie(movie, abortCb, a, b, timeout);
     }
     FreeAgedBlocks(token);

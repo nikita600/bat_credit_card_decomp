@@ -31,6 +31,8 @@ static u16 DrawTpage;       /* bits 0-3 x/64, 4 y/256, 5-6 abr, 7-8 colour depth
 /* display state */
 static Rc DispRect = { 0, 0, 320, 240 };
 static int DispOn = 1;
+static int DispRgb24;      /* DISPENV.isrgb24: the display area is read as 24 bit pixels (movies) */
+static int TexRgb24;
 
 static SDL_Window *Win;
 static SDL_Renderer *Ren;
@@ -83,11 +85,12 @@ void Gpu_Present(void)
     }
     if (w > VW) w = VW;
     if (h > VH) h = VH;
-    if (Tex == NULL || TexW != w || TexH != h) {
+    if (Tex == NULL || TexW != w || TexH != h || TexRgb24 != DispRgb24) {
         if (Tex != NULL) {
             SDL_DestroyTexture(Tex);
         }
-        Tex = SDL_CreateTexture(Ren, SDL_PIXELFORMAT_ARGB1555, SDL_TEXTUREACCESS_STREAMING, w, h);
+        Tex = SDL_CreateTexture(Ren, DispRgb24 ? SDL_PIXELFORMAT_RGB24 : SDL_PIXELFORMAT_ARGB1555, SDL_TEXTUREACCESS_STREAMING, w, h);
+        TexRgb24 = DispRgb24;
         TexW = w;
         TexH = h;
     }
@@ -115,7 +118,19 @@ void Gpu_Present(void)
             fflush(hf);
         }
     }
-    if (SDL_LockTexture(Tex, NULL, &pix, &pitch) == 0) {
+    if (DispRgb24 && SDL_LockTexture(Tex, NULL, &pix, &pitch) == 0) {
+        for (y = 0; y < h; y++) {   /* 24 bit: 3 bytes per pixel straight from the VRAM line (little endian halfwords) */
+            u8 *dst = (u8 *)pix + y * pitch;
+            const u16 *src = &Vram[((DispRect.y + y) & (VH - 1)) * VW];
+
+            for (x = 0; x < w * 3; x++) {
+                u16 c = src[(DispRect.x + (x >> 1)) & (VW - 1)];
+
+                dst[x] = DispOn ? (u8)((x & 1) ? c >> 8 : c) : 0;
+            }
+        }
+        SDL_UnlockTexture(Tex);
+    } else if (!DispRgb24 && SDL_LockTexture(Tex, NULL, &pix, &pitch) == 0) {
         for (y = 0; y < h; y++) {
             u16 *dst = (u16 *)((u8 *)pix + y * pitch);
             const u16 *src = &Vram[((DispRect.y + y) & (VH - 1)) * VW];
@@ -167,6 +182,14 @@ void Gpu_Present(void)
                     for (x = 0; x < w; x++) {
                         u16 c = Vram[((oy + y) & (VH - 1)) * VW + ((ox + x) & (VW - 1))];
 
+                        if (DispRgb24 && !full) {   /* 24 bit display: 3 bytes per pixel from the line */
+                            const u8 *line = (const u8 *)&Vram[((oy + y) & (VH - 1)) * VW + (ox & (VW - 1))];
+
+                            fputc(line[x * 3], f);
+                            fputc(line[x * 3 + 1], f);
+                            fputc(line[x * 3 + 2], f);
+                            continue;
+                        }
                         fputc((c & 0x1F) << 3, f);
                         fputc(((c >> 5) & 0x1F) << 3, f);
                         fputc(((c >> 10) & 0x1F) << 3, f);
@@ -730,6 +753,7 @@ void PutDispEnv(void *env)
     const s16 *e = (const s16 *)env;
 
     DispRect.x = e[0]; DispRect.y = e[1]; DispRect.w = e[2]; DispRect.h = e[3];
+    DispRgb24 = ((const u8 *)env)[0x11] != 0;
     Gpu_Present();
 }
 

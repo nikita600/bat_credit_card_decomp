@@ -3,13 +3,6 @@
 #include "game.h"
 #include "plat_host.h"
 
-void DecDCTReset(int mode) { Plat_Unimplemented("DecDCTReset"); }
-void DecDCTin(void *data, int mode) { Plat_Unimplemented("DecDCTin"); }
-void DecDCTout(void *data, int size) { Plat_Unimplemented("DecDCTout"); }
-void DecDCToutCallback(DecoderCb cb) { Plat_Unimplemented("DecDCToutCallback"); }
-void DecDCTvlc2(u32 *bs, u32 *out, void *table) { Plat_Unimplemented("DecDCTvlc2"); }
-int DecDCTvlcBuild(void *buf) { Plat_Unimplemented("DecDCTvlcBuild"); return 0; }
-void DecDCTvlcSize2(int size) { Plat_Unimplemented("DecDCTvlcSize2"); }
 void EnterCriticalSection(void) { Plat_Unimplemented("EnterCriticalSection"); }
 void ExitCriticalSection(void) { Plat_Unimplemented("ExitCriticalSection"); }
 void FlushCache(void) { Plat_Unimplemented("FlushCache"); }
@@ -22,10 +15,5 @@ void SetDumpFnt(int id) { Plat_Unimplemented("SetDumpFnt"); }
 int SetRCnt(u32 spec, u16 target, int mode) { Plat_Unimplemented("SetRCnt"); return 0; }
 u32 SetSp(u32 sp) { Plat_Unimplemented("SetSp"); return 0; }
 int SetVideoMode(int mode) { Plat_Unimplemented("SetVideoMode"); return 0; }
-void StFreeRing(u32 *addr) { Plat_Unimplemented("StFreeRing"); }
-int StGetNext(u32 **addr, u32 **header) { Plat_Unimplemented("StGetNext"); return 0; }
-void StSetRing(void *ring, int size) { Plat_Unimplemented("StSetRing"); }
-void StSetStream(int is24, u32 start, u32 end, void *f1, void *f2) { Plat_Unimplemented("StSetStream"); }
-void StUnSetRing(void) { Plat_Unimplemented("StUnSetRing"); }
 int StartRCnt(u32 spec) { Plat_Unimplemented("StartRCnt"); return 0; }
 void __main(void) { Plat_Unimplemented("__main"); }

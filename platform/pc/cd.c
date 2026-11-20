@@ -30,7 +30,9 @@ static int FilterFile, FilterChan;
 
 void Cdstream_StartXa(const char *path, u32 first, int file, int chan);   /* cdstream.c */
 void Cdstream_StartCdda(const char *path);
+void Cdstream_StartMovieAudio(const char *path, u32 first);
 void Cdstream_Stop(void);
+void Strmovie_Start(const char *path, unsigned first);   /* strmovie.c */
 void Cdstream_Tick(void (*ready)(int));
 
 static int ToBcd(int v) { return ((v / 10) << 4) | (v % 10); }
@@ -92,7 +94,7 @@ int CdSearchFile(void *file, const char *name)
             if (fread(head, 1, 12, f) != 12) {
                 memset(head, 0, sizeof(head));
             }
-            Files[i].raw = memcmp(head, "RIFF", 4) == 0 && memcmp(head + 8, "CDXA", 4) == 0; if (strstr(path, "/XA/") == NULL) Files[i].raw = 0;   /* movies (STR) keep the plain file view until the MDEC path exists */
+            Files[i].raw = memcmp(head, "RIFF", 4) == 0 && memcmp(head + 8, "CDXA", 4) == 0;
         }
         fseek(f, 0, SEEK_END);
         size = ftell(f);
@@ -245,10 +247,21 @@ int CdRead(int sectors, u32 dest, int mode)
     return 0;
 }
 
+/* Streaming read from the remembered position (movies): the video is demuxed by strmovie.c (StGetNext), the XA audio of the
+ * same file is played by cdstream.c. */
 int CdRead2(int mode)
 {
+    int i;
+
     (void)mode;
-    Plat_Unimplemented("CdRead2");
+    for (i = 0; i < FileCount; i++) {
+        if (Files[i].raw && SeekLba >= Files[i].lba && SeekLba < Files[i].lba + Files[i].sectors) {
+            Strmovie_Start(Files[i].path, SeekLba - Files[i].lba);
+            Cdstream_StartMovieAudio(Files[i].path, SeekLba - Files[i].lba);
+            return 1;
+        }
+    }
+    fprintf(stderr, "[cd] CdRead2 at sector %u: no stream file there\n", SeekLba);
     return 0;
 }
 
