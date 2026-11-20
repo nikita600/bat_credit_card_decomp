@@ -168,7 +168,7 @@ void SizeOverlayAreas(void)
         OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
     }
     InitMemoryHeap((u8 *)OverlayAddressTable[which * 2 + 1],
-                  ((HeapAreaEnd - HeapAreaStart) | 0x80000000) - OverlayAddressTable[which * 2 + 1]);
+                  HEAP_TOP_ADDRESS - OverlayAddressTable[which * 2 + 1]);
 }
 
 // 0x8002D650

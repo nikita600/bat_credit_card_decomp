@@ -334,6 +334,16 @@ GVAR(s32, GameState);           /* state of the main loop (0..17, 1 = leave the 
 GVAR(u32, GameFlags);           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
 GVAR(u16, CardStatusScreenDone);
 GVAR(u8, OverlayLoadArea, []);          /* start of the overlay load area, handed to the overlay init calls */
+/* The load areas of OVERLAY4 / OVERLAY6 (and the buffer of the device ops) lie inside the load area: offsets 0xE000 / 0x7000 (PS1 0x8001E000 / 0x80017000). */
+#define OVERLAY_AREA_6 ((u32)OverlayLoadArea + 0x7000)
+#define OVERLAY_AREA_4 ((u32)OverlayLoadArea + 0xE000)
+/* Top of the memory the heap may use (the PS1: end of the 2 MB RAM minus the HeapAreaStart reserve; a hosted platform: the end of its arena). */
+#ifdef PLATFORM_PC
+u32 Plat_HeapTop(void);
+#define HEAP_TOP_ADDRESS Plat_HeapTop()
+#else
+#define HEAP_TOP_ADDRESS (((HeapAreaEnd - HeapAreaStart) | 0x80000000))
+#endif
 GVAR(u8, StandardMovieDesc, []);
 GVAR(u8, MovieDescState7A, []);
 GVAR(u8, MovieDescState7B, []);

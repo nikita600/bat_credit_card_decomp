@@ -182,6 +182,11 @@ typedef struct DataLayout_ovl1 {
 DataLayout_ovl1 Dataovl1 __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x8008CC90 */
 const unsigned DataBase_ovl1 = 0x8008CC90;
 const unsigned DataSize_ovl1 = 112736;
+const unsigned DataScan_ovl1[][2] = {
+    { 0x0, 0x1380 },
+    { 0x96FC, 0x1B860 },
+};
+const int DataScanCount_ovl1 = 2;
 const unsigned DataImageOff_ovl1 = 0;   /* offset of the object inside the module image */
 const unsigned DataFileSize_ovl1 = 112736;   /* bytes of the module file that are image (the rest is bss) */
 

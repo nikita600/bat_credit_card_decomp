@@ -582,6 +582,12 @@ typedef struct DataLayout_main {
 DataLayout_main Datamain __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x80020000 */
 const unsigned DataBase_main = 0x80020000;
 const unsigned DataSize_main = 731802;
+const unsigned DataScan_main[][2] = {
+    { 0x26E8, 0x5AD4 },
+    { 0x261E4, 0x2A0C8 },
+    { 0x419F4, 0x4A800 },
+};
+const int DataScanCount_main = 3;
 const unsigned DataImageOff_main = 65536;   /* offset of the object inside the module image */
 const unsigned DataFileSize_main = 370688;   /* bytes of the module file that are image (the rest is bss) */
 

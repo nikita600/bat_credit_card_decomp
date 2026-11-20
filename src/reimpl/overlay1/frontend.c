@@ -258,7 +258,7 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
     LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
-    DeviceOps = (DevOps *)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, 0x80017000);
+    DeviceOps = (DevOps *)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6);
     DeviceOps->init();
     InitPadPorts(PadInitTable);
     EnableStickAsDpad();

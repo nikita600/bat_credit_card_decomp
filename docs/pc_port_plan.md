@@ -71,5 +71,13 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   `platform/pc/Makefile` links `layout_*.ld`; the EXE is no longer copied into the mapped RAM. Result: front end renders as before, the level start behaves like before
   (same pause-menu hang with `BATMAN_PRESS`). The main object starts at 0x80020000: below it (0x80010000..) is the overlay load area, still a RAM window
   (`OverlayLoadArea`, `MapCellFlagsWords`, `View3dSpinX/Y` are absolute symbols there). `EXE=build/pc/x.exe` builds to another file while the game runs.
-- [ ] Step 2: heap, overlay areas and load buffers as host buffers (the RAM window and `VirtualAlloc(0x80010000)` stay until then); `src/data/syms.ld`, `gen_syms.py`,
-  `defs_*.c`, `init_*.inc`, `sizes.txt`, `aliases.txt` are dead and can be removed after that.
+- [x] Step 2 (2026-11-20): no mapped PS1 RAM any more. `platform/pc/ram.c`: `OverlayLoadArea` is a host array (map cells; OVERLAY4/5/6 and the device ops load into it at +0xE000 / +0x7000:
+  `OVERLAY_AREA_4/6` in game.h replace the literals 0x8001E000 / 0x80017000), the rest of the RAM (overlay areas, heap) is one arena (VirtualAlloc anywhere whose low 24 bits are 0xC00000..:
+  ordering table tags have 24 bits, `Plat_ResolveTag` turns them into pointers; this is a property of the PS1 packet format, not an address assumption). The words of `OverlayAddressTable`
+  become arena pointers at start-up; the heap top is `HEAP_TOP_ADDRESS` (game.h: the PS1 expression, `Plat_HeapTop()` on the host). Views of the load area (`MapCellFlagsWords`, `View3dSpinX/Y`) are
+  linker aliases into `OverlayLoadArea` / `Dataovl5`. `Data_TranslateWords` also scans all data regions for PS1 address words (tables without a symbol, found by a crash in the pad script table of ovl1),
+  after the function words, with main's space clipped at 0x8008CC90 (main's object overlaps the overlay areas). PS1 build: `make reimpl`, `reimpl-ovl1`, `reimpl-ovl5` build; difftest of
+  `SizeOverlayAreas` (proved) and `StartMinigame` OK. Hosted result = Step 1c (front end renders; the old pause-menu hang with `BATMAN_PRESS` is unchanged).
+  Left from the old approach: `platform/pc/lowmem.c` (needs `--large-address-aware`), `VirtualAlloc` of the arena only. Dead and removable now: `src/data/syms.ld`, `tools/gen_syms.py`, `defs_*.c`, `init_*.inc`, `sizes.txt`, `aliases.txt`,
+  the unused parts of `gen_data.sh`.
+- [ ] Step 3 (pointers in `u32`), step 4 (automatic checks), step 5 (systems): not started.

@@ -5,6 +5,12 @@
 
 void Plat_Unimplemented(const char *name);   /* logs the first call of an SDK function that has no host implementation yet */
 
+int Plat_RamInit(void);                      /* reserves the arena (platform/pc/ram.c) */
+void *Plat_Ps1ToHost(u32 ps1);               /* PS1 address inside the arena -> host pointer, else NULL */
+void Plat_TranslateOverlayTable(void);       /* OverlayAddressTable words -> arena pointers */
+u32 *Plat_ResolveTag(u32 tag);               /* 24 bit packet link -> pointer */
+int Plat_InArena(const void *p);
+
 #ifdef PLATFORM_PC
 struct OverlayDesc;
 struct AssetEntry;

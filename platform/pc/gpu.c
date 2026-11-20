@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "plat_host.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -476,12 +477,7 @@ static int CmdWords(u32 first)
 
 static u32 *Resolve(u32 tag)
 {
-    u32 a = tag & 0x00FFFFFF;
-
-    if (a >= 0x10000 && a < 0x200000) {
-        return (u32 *)(size_t)(a | 0x80000000u);   /* PS1 RAM, mapped at its real addresses */
-    }
-    return (u32 *)(size_t)a;                         /* a host object (the image lies below 16 MB) */
+    return Plat_ResolveTag(tag);   /* the arena or an object of the program image */
 }
 
 static void Packet(const u32 *p, int len)
@@ -546,7 +542,7 @@ void DrawOTag(u32 *ot)
             break;
         }
         p = Resolve(tag);
-        if (((u32)(size_t)p < 0x80010000u || (u32)(size_t)p >= 0x80200000u) && (!Readable(p) || !Readable((const char *)p + 7))) {
+        if (!Plat_InArena(p) && (!Readable(p) || !Readable((const char *)p + 7))) {
             static int Reported;
 
             if (Reported++ < 20) {

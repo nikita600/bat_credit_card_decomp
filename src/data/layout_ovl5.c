@@ -80,6 +80,11 @@ typedef struct DataLayout_ovl5 {
 DataLayout_ovl5 Dataovl5 __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x80010000 */
 const unsigned DataBase_ovl5 = 0x80010000;
 const unsigned DataSize_ovl5 = 26142;
+const unsigned DataScan_ovl5[][2] = {
+    { 0x0, 0x214 },
+    { 0x544C, 0x599C },
+};
+const int DataScanCount_ovl5 = 2;
 const unsigned DataImageOff_ovl5 = 0;   /* offset of the object inside the module image */
 const unsigned DataFileSize_ovl5 = 22940;   /* bytes of the module file that are image (the rest is bss) */
 

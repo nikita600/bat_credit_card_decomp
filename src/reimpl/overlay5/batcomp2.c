@@ -1710,7 +1710,7 @@ void InitBatComputer(u32 a0)
     if ((u16)AllocVramSlot(&BC->vram2X) == 0) {
         CORE_FAIL(Batcomp2SourceName, 0xFF0);
     }
-    tbl = LoadEntryToBuffer(&AssetTable[84], 0x80017000);
+    tbl = LoadEntryToBuffer(&AssetTable[84], OVERLAY_AREA_6);
     ViewerDriverTable = (BatCompVtbl *)tbl;
     ViewerDriverTable->fn00();
     BC->curSrc = 0;
@@ -1868,7 +1868,7 @@ void ApplyPendingSpawnKind(void)
 // 0x80014A18
 void StartMinigame(u32 a, u32 b)
 {
-    u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], 0x8001E000);
+    u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], OVERLAY_AREA_4);
 
     BC->ovl4Table = (void (**)(void))tbl;
     if (tbl != 0) {

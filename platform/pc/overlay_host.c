@@ -52,21 +52,21 @@ void Plat_OverlayLoaded(OverlayDesc *d)
     switch (d->id) {
     case 0:
         Data_LoadImage(DATA_OVL1, (const u8 *)d->address, 0x7FFFFFFF);
-        Data_TranslateWords(DATA_OVL1);
         d->init = RememberFrontEndHeapMark;
         d->exit = ReleaseFrontEndHeap;
         Resident.funcs = Ovl1FuncReg;
         Resident.count = Ovl1FuncRegCount;
         ApplyFuncs("overlay", 1, DATA_OVL1, Ovl1RelocFunc, Ovl1RelocFuncCount, Ovl1FuncReg, Ovl1FuncRegCount, MainRelocToOvl1Func, MainRelocToOvl1FuncCount);
+        Data_TranslateWords(DATA_OVL1);
         break;
     case 1:
         Data_LoadImage(DATA_OVL2, (const u8 *)d->address, 0x7FFFFFFF);
-        Data_TranslateWords(DATA_OVL2);
         d->init = SaveFrameState;
         d->exit = EndFrameAndRestore;
         Resident.funcs = Ovl2FuncReg;
         Resident.count = Ovl2FuncRegCount;
         ApplyFuncs("overlay", 2, DATA_OVL2, Ovl2RelocFunc, Ovl2RelocFuncCount, Ovl2FuncReg, Ovl2FuncRegCount, MainRelocToOvl2Func, MainRelocToOvl2FuncCount);
+        Data_TranslateWords(DATA_OVL2);
         break;
     default:
         d->init = EmptyOverlay3Handler;
@@ -103,10 +103,10 @@ void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
     default: OVL_CASE(6) dmod = DATA_OVL6; break;
     }
     Data_LoadImage(dmod, img, 0x7FFFFFFF);
-    Data_TranslateWords(dmod);
     ApplyFuncs("overlay", num, dmod, relf, relfn, reg, regn, NULL, 0);
     for (i = 0; i < tabn; i++) {
         *(void **)(img + tab[i].offset) = tab[i].host;   /* the game calls through the table in the load buffer ... */
         *(void **)(Data_Space(dmod)->obj + tab[i].offset) = tab[i].host;   /* ... and the data object keeps the same words */
     }
+    Data_TranslateWords(dmod);
 }

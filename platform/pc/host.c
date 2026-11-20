@@ -80,28 +80,6 @@ int catan(int v)   /* arctangent of a 20.12 fixed point value, in 12-bit angle u
     return (int)lround(a * (ANGLE_FULL / 2) / 3.14159265358979323846);
 }
 
-/* ---- PS1 RAM ----
- * The game works with PS1 addresses in places (the memory heap, the overlay load areas, buffers handed to the file loader):
- * the 2 MB of main RAM are mapped at their real addresses 0x80000000.. so that those values are valid host pointers. */
-#define PS1_RAM_START 0x80010000u
-#define PS1_RAM_END   0x80200000u
-
-static int MapPs1Ram(void)
-{
-#ifdef _WIN32
-    void *p = VirtualAlloc((void *)PS1_RAM_START, PS1_RAM_END - PS1_RAM_START, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-
-    if (p != (void *)PS1_RAM_START) {
-        fprintf(stderr, "cannot map the PS1 RAM at 0x%08X (error %lu); the program must be large address aware\n", PS1_RAM_START,
-                (unsigned long)GetLastError());
-        return 0;
-    }
-    return 1;
-#else
-    return 0;
-#endif
-}
-
 /* ---- start-up ---- */
 static u8 *ReadWholeFile(const char *path, long *len)
 {
@@ -277,7 +255,7 @@ int main(int argc, char **argv)
 #endif
     setvbuf(stderr, NULL, _IONBF, 0);
     setvbuf(stdout, NULL, _IONBF, 0);   /* the game's own printf() goes to stdout: show it at once */
-    if (!MapPs1Ram()) {
+    if (!Plat_RamInit()) {
         return 1;
     }
     Lowmem_Init();
@@ -296,10 +274,11 @@ int main(int argc, char **argv)
     fs.funcs = MainFuncReg;
     fs.count = MainFuncRegCount;
     ExeFuncSpace = fs;
-    n = Data_TranslateWords(DATA_MAIN);
-    fprintf(stderr, "[host] data address words: %d translated\n", n);
+    Plat_TranslateOverlayTable();
     n = Reloc_Funcs(MainRelocFunc, MainRelocFuncCount, Data_Space(DATA_MAIN), &fs, 1, &bad);
     fprintf(stderr, "[host] function addresses: %d relocated, %d unresolved\n", n, bad);
+    n = Data_TranslateWords(DATA_MAIN);   /* after the function words: those are no longer PS1 addresses */
+    fprintf(stderr, "[host] data address words: %d translated\n", n);
     fprintf(stderr, "[host] starting the game\n");
     if (getenv("BATMAN_CRASHTEST") != NULL) {
         if (getenv("BATMAN_CRASHTEST")[0] == '2') { *(volatile int *)0x20 = 7; fprintf(stderr, "lowmem test: %d\n", *(volatile int *)0x20); }
