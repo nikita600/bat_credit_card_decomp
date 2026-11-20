@@ -543,7 +543,6 @@ static int Readable(const void *p)
     return (mi.Protect & (0x01 /* PAGE_NOACCESS */ | 0x100 /* PAGE_GUARD */)) == 0;
 }
 
-extern void *Dbg_WhoWrote(void *, int); /* TMPDEBUG */
 void DrawOTag(u32 *ot)
 {
     u32 *p = ot, *prev = ot;
@@ -558,7 +557,7 @@ void DrawOTag(u32 *ot)
             static int ReportedLen;
 
             if (ReportedLen++ < 20) {
-                fprintf(stderr, "[gpu] bad packet length %u in the tag 0x%08X at %p: list cut (writer ret %p, %p)\n", (unsigned)(tag >> 24), (unsigned)tag, (void *)p, Dbg_WhoWrote(p, 0), Dbg_WhoWrote(p, 1)); /* TMPDEBUG */
+                fprintf(stderr, "[gpu] bad packet length %u in the tag 0x%08X at %p: list cut\n", (unsigned)(tag >> 24), (unsigned)tag, (void *)p);
             }
             break;
         }

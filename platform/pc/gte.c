@@ -481,12 +481,6 @@ void ScaleMatrixL(void *m, void *s)
 }
 
 
-/* TMPDEBUG: who wrote a projected vertex where */
-typedef struct { void *dst; void *ret; } WrRec;
-static WrRec WrRing[1 << 15];
-static unsigned WrPos;
-void Dbg_NoteWrite(void *dst, void *ret) { WrRing[WrPos++ & ((1 << 15) - 1)] = (WrRec){ dst, ret }; }
-void *Dbg_WhoWrote(void *addr, int skip) { unsigned i; for (i = 1; i <= (1 << 15); i++) { WrRec *r = &WrRing[(WrPos - i) & ((1 << 15) - 1)]; if ((char *)addr >= (char *)r->dst && (char *)addr < (char *)r->dst + 4 && skip-- <= 0) return r->ret; } return 0; }
 long RotTransPers(void *v0, s32 *sxy, s32 *p, s32 *flag)
 {
     D[0] = ((u32 *)v0)[0]; D[1] = ((u32 *)v0)[1];
@@ -503,7 +497,6 @@ long RotTransPers4(void *v0, void *v1, void *v2, void *v3, s32 *s0, s32 *s1, s32
     D[2] = ((u32 *)v1)[0]; D[3] = ((u32 *)v1)[1];
     D[4] = ((u32 *)v2)[0]; D[5] = ((u32 *)v2)[1];
     Gte_Command(0x4A280030);
-    Dbg_NoteWrite(s0, __builtin_return_address(0)); Dbg_NoteWrite(s1, __builtin_return_address(0)); Dbg_NoteWrite(s2, __builtin_return_address(0)); Dbg_NoteWrite(s3, __builtin_return_address(0)); /* TMPDEBUG */
     *s0 = (s32)D[12]; *s1 = (s32)D[13]; *s2 = (s32)D[14];
     D[0] = ((u32 *)v3)[0]; D[1] = ((u32 *)v3)[1];
     Rtps(0, 1, 0);
@@ -527,7 +520,6 @@ long RotNclip3(void *v0, void *v1, void *v2, s32 *s0, s32 *s1, s32 *s2, s32 *p, 
     D[4] = ((u32 *)v2)[0]; D[5] = ((u32 *)v2)[1];
     Gte_Command(0x4A280030);
     Nclip();
-    Dbg_NoteWrite(s0, __builtin_return_address(0)); Dbg_NoteWrite(s1, __builtin_return_address(0)); Dbg_NoteWrite(s2, __builtin_return_address(0)); /* TMPDEBUG */
     *s0 = (s32)D[12]; *s1 = (s32)D[13]; *s2 = (s32)D[14];
     *p = (s32)(s16)D[8];
     *otz = Avsz3() ;

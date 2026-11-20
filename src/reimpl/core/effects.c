@@ -151,14 +151,13 @@ void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
 
 /* Draws all running effects (table RunningEffects): for each entry whose object has a world object (word 0x2C) builds
  * the render request on the stack (parameters from the entry or the world object, flags from the entry, the data
- * block from a table or the world object) and calls the entry's draw function; then empties the table and restores
- * the primitive pool pointer and count. */
+ * block from a table or the world object) and calls the entry's draw function; then empties the table and takes over
+ * the primitive pool pointer and count the draw functions left in the request (req.v34 / req.s3E): the primitives they
+ * built stay in the pool. (Restoring the values from before the loop made later primitives overwrite linked ones.) */
 // 0x80039AB4
 void DrawEffects(void)
 {
     RenderReq req;
-    u32 savedPool = PrimitiveBufferCursor;
-    s16 savedCount = PrimitiveCount;
     u16 i;
 
     req.params[0] = 0x01010101;
@@ -213,8 +212,8 @@ void DrawEffects(void)
         ((void (*)(RenderReq *, SpawnRec *))(uptr)(u32)rec->fn)(&req, rec);
     }
     RunningEffectCount = 0;
-    PrimitiveBufferCursor = savedPool;
-    PrimitiveCount = savedCount;
+    PrimitiveBufferCursor = req.v34;
+    PrimitiveCount = req.s3E;
 }
 
 /* Draws the effect of a table entry as a model at the position of its object, shifted by the entry's offsets
