@@ -7,7 +7,7 @@
 /* Level table at LevelTable: start of the level in 1/512ths and a pointer to its data. */
 typedef struct LevelRec {
     u16 x, z;
-    u32 *data;
+    P32(u32) data;
 } LevelRec;
 
 GVAR(LevelRec, LevelTable, []);
@@ -23,7 +23,7 @@ typedef struct PosRec {
 
 typedef struct PosObj {
     u8 pad0[0x38];
-    PosRec *rec;
+    P32(struct_PosRec) rec;
 } PosObj;
 
 FileSlot *FindObjectInBox(void *pos, void *list, int a, int b);

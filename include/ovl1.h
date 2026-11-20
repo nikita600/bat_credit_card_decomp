@@ -53,29 +53,37 @@ GVAR_FAR(char *, CardMessageLine1); GVAR_FAR(char *, CardMessageLine2); GVAR_FAR
 GVAR_FAR(char *, CardSlot1StatusText); GVAR_FAR(char *, CardSlot2StatusText); GVAR_FAR(char *, CardSlotLabelFormat);
 
 typedef void (*DevCloseFn)(void);
+P32_DEFINE_F(DevCloseFn);
 typedef int (*DevPortFn)(int a, int b);
+P32_DEFINE_F(DevPortFn);
 typedef int (*DevIoFn)(int port, void *buf);
+P32_DEFINE_F(DevIoFn);
 typedef int (*DevCheckFn)(int port);
+P32_DEFINE_F(DevCheckFn);
 typedef int (*DevInfoFn)(int a, char *out);
+P32_DEFINE_F(DevInfoFn);
 typedef char *(*DevTextFn)(int id);
+P32_DEFINE_F(DevTextFn);
 typedef int (*DevStatusFn)(int port);
+P32_DEFINE_F(DevStatusFn);
 typedef int (*DevReadFn)(int port, u32 arg);
-typedef struct DevOps {          /* function table of the memory card / controller device DeviceOps points to */
-    DevCloseFn init;             /* 0x00 */
-    DevCloseFn close;            /* 0x04 */
-    DevTextFn getText;           /* 0x08 */
+P32_DEFINE_F(DevReadFn);
+typedef struct DevOps {          /* function table of the memory card / controller device P32_GET(DeviceOps) points to */
+    P32F(DevCloseFn) init;             /* 0x00 */
+    P32F(DevCloseFn) close;            /* 0x04 */
+    P32F(DevTextFn) getText;           /* 0x08 */
     u8 pad0C[4];
-    DevIoFn io;                  /* 0x10 */
-    DevPortFn find;              /* 0x14 */
+    P32F(DevIoFn) io;                  /* 0x10 */
+    P32F(DevPortFn) find;              /* 0x14 */
     u8 pad18[4];
-    DevStatusFn status;          /* 0x1C */
+    P32F(DevStatusFn) status;          /* 0x1C */
     u8 pad20[4];
-    DevCheckFn check;            /* 0x24 */
-    DevInfoFn info;              /* 0x28 */
+    P32F(DevCheckFn) check;            /* 0x24 */
+    P32F(DevInfoFn) info;              /* 0x28 */
     u8 pad2C[8];
-    DevReadFn read;              /* 0x34 */
+    P32F(DevReadFn) read;              /* 0x34 */
 } DevOps;
-GVAR_FAR(DevOps *, DeviceOps);
+GVAR_FAR(P32(struct_DevOps), DeviceOps);
 
 s16 GetAngleDifference(int a, int b);
 
@@ -97,7 +105,7 @@ GVAR_FAR(s32, MenuCursorState); GVAR_FAR(s32, PendingScreenMenu);
 GVAR_FAR(u8, SelectedEntry);
 GVAR(u16, PadHeldState, []);
 typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by BuildScreenMenu) */
-    char *text;                  /* 0x00 */
+    P32(char) text;                  /* 0x00 */
     u8 len;                      /* 0x04: text length */
     u8 pad05;
     s16 slideX;                     /* 0x06 */
@@ -110,7 +118,7 @@ typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by Bu
 } Ovl1Cursor;
 typedef struct Ovl1Screen {      /* screen table entry, 0x10 bytes (ScreenTable, 5 entries) */
     u16 id, pad02;
-    const u16 *items;            /* 0x04: text ids, bit 15 = special text */
+    P32(cu16) items;            /* 0x04: text ids, bit 15 = special text */
     u16 count;                   /* 0x08 */
     u16 spacing;                 /* 0x0A */
     u16 xbase;                   /* 0x0C */
@@ -168,7 +176,7 @@ typedef struct LineG3 {
 GVAR_FAR(char, ScrollDebugFormat, []);
 
 GVAR_FAR(u8, WhiteRgb, []);
-GVAR_FAR(char *, PendingText);
+GVAR_FAR(P32(char), PendingText);
 
 
 GVAR_FAR(char, WrappedTextLines, []);      /* 6 lines of 128 characters */
@@ -204,7 +212,7 @@ GVAR_FAR(s16, SpriteCorners, [16]);     /* four SVECTORs: the corners of the spr
 GVAR_FAR(u8, MenuRotationAngles, []);        /* rotation angles (SVECTOR) of the menu models */
 GVAR_FAR(u8, HighlightColour, []);
 
-GVAR_FAR(char *, CreditsLines, []);      /* 0x6B credits lines */
+GVAR_FAR(P32(char), CreditsLines, []);      /* 0x6B credits lines */
 void DrawCredits(void);
 /* PsyQ SVECTOR / POLY_FT3 and the data of DrawModelFaces. */
 typedef struct Ovl1PolyFT3 {
@@ -228,13 +236,13 @@ typedef struct Ovl1Face {        /* one 12 byte face of a model */
     u8 flagB;                    /* 0x0B: bit 0 = triangle, else quad */
 } Ovl1Face;
 typedef struct Ovl1Model {       /* draw request of DrawModelFaces, built by DrawModelObject */
-    const TexRect *tex;          /* 0x00: texture rectangles, 16 bytes each */
+    P32(cstruct_TexRect) tex;          /* 0x00: texture rectangles, 16 bytes each */
     u8 pad04[0x18];
-    const u8 *colour;            /* 0x1C: base colour (r, g, b) or 0 */
+    P32(cu8) colour;            /* 0x1C: base colour (r, g, b) or 0 */
     u8 pad20[8];
-    const u16 *xy;               /* 0x28: vertex x / y pairs */
-    const u16 *z;                /* 0x2C: vertex z */
-    const Ovl1Face *faces;       /* 0x30 */
+    P32(cu16) xy;               /* 0x28: vertex x / y pairs */
+    P32(cu16) z;                /* 0x2C: vertex z */
+    P32(cstruct_Ovl1Face) faces;       /* 0x30 */
     u8 pad34[0x14];
     u32 flags;                   /* 0x48: bit 0 = brighten, bit 1 = darken */
 } Ovl1Model;
@@ -244,7 +252,7 @@ GVAR_FAR(s16, LightPointX); GVAR_FAR(s16, LightPointY); GVAR_FAR(s16, LightPoint
 void SetChannelVolumeScale(u16 volume);
 u8 GetColourScale(void);
 void SetColourScale(u8 v);
-GVAR_FAR(char *, OptionEntry1Text); GVAR_FAR(char *, OptionEntry0Text); GVAR_FAR(char *, OptionEntry3Text); GVAR_FAR(char *, OptionConfirmText);
+GVAR_FAR(char *, OptionEntry1Text); GVAR_FAR(char *, OptionEntry0Text); GVAR_FAR(char *, OptionEntry3Text); GVAR_FAR(P32(char), OptionConfirmText);
 GVAR_FAR(u8, TopMovieDesc, []);
 int CreateVramSlotTable(u32 size);
 void SetFontWindow(int index, u8 *font, u16 a, u8 first);
@@ -277,7 +285,7 @@ typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
     s32 pad0C;
     s16 rot[3];                  /* 0x10 */
     u8 pad16[0x1E];
-    struct ModelEntry *model;    /* 0x34 */
+    P32(struct_ModelEntry) model;    /* 0x34 */
 } Ovl1Obj;
 GVAR_FAR(s32, WobblePhaseA); GVAR_FAR(s32, WobblePhaseB);
 GVAR_FAR(u8, MenuList3EntriesA, []); GVAR_FAR(u8, OptionsListDefault, []); GVAR_FAR(u8, OptionsListAlt, []); GVAR_FAR(u8, MenuList4Entries, []); GVAR_FAR(u8, MenuList3EntriesB, []); GVAR_FAR(u8, MenuList6Entries, []);
@@ -294,15 +302,15 @@ GVAR_FAR(u16, AnimatedPaletteX); GVAR_FAR(u16, AnimatedPaletteY);
 GVAR_FAR(char, Plasma2SourceName, []);
 typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping colour gradient to a palette */
     s32 n;                       /* 0x00: number of key colours (a power of two) */
-    const u8 *keys;              /* 0x04: n key colours, 4 bytes each (r, g, b, unused) */
-    u16 *dst;                    /* 0x08: copy of the palette (NULL = none) */
+    P32(cu8) keys;              /* 0x04: n key colours, 4 bytes each (r, g, b, unused) */
+    P32(u16) dst;                    /* 0x08: copy of the palette (NULL = none) */
     u16 x, y;                    /* 0x0C, 0x0E: CLUT position in VRAM */
     u16 flag;                    /* 0x10: set bit 15 (semi transparent) on every colour */
 } Ovl1Grad;
 GVAR_FAR(Ovl1Grad, BackdropPaletteA, []); GVAR_FAR(Ovl1Grad, BackdropPaletteB, []);
 /* Object of StepPaletteAnimation: a colour list fed into the animated palette. */
 typedef struct Ovl1PalStep {
-    const u16 *src;              /* 0x00: the colours */
+    P32(cu16) src;              /* 0x00: the colours */
     u16 step;                    /* 0x04: entries per step */
     u16 pos;                     /* 0x06: position in the list, 0x100 and more = finished */
 } Ovl1PalStep;
@@ -317,7 +325,7 @@ typedef struct Ovl1Spin {        /* data block of a spinning logo object (FileSl
     s32 bright;                  /* 0x40: brightness / ramp counter */
     s32 spin;                    /* 0x44: spin speed */
     s32 wobble;                  /* 0x48 */
-    u8 *tex;                     /* 0x4C: texture record */
+    P32(u8) tex;                     /* 0x4C: texture record */
 } Ovl1Spin;
 typedef struct Ovl1List { u32 a, b, c; s32 count; } Ovl1List;
 GVAR_FAR(u8, LogoTextureRecords, []); GVAR_FAR(u8, LogoBChunkName, []); GVAR_FAR(u8, LogoGChunkName, []);

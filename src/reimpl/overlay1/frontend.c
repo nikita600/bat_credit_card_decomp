@@ -83,12 +83,12 @@ void PollCardPorts(int second)
     if ((PollFrameCounter & mask) == want0) {
         CardPresenceBits &= 0xFFFE;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)DeviceOps->status(0) != 0) ? (old | 1) : old;
+        CardPresenceBits = ((u16)P32_GET(P32_GET(DeviceOps)->status)(0) != 0) ? (old | 1) : old;
     }
     if ((PollFrameCounter & mask) == want1) {
         CardPresenceBits &= 0xFFFD;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)DeviceOps->status(1) != 0) ? (old | 2) : old;
+        CardPresenceBits = ((u16)P32_GET(P32_GET(DeviceOps)->status)(1) != 0) ? (old | 2) : old;
     }
     PollFrameCounter++;
 }
@@ -258,8 +258,8 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
     LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
-    DeviceOps = (DevOps *)(uptr)(u32)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6);
-    DeviceOps->init();
+    P32_SET(DeviceOps, (DevOps *)(uptr)(u32)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6));
+    P32_GET(P32_GET(DeviceOps)->init)();
     InitPadPorts(PadInitTable);
     EnableStickAsDpad();
     OrbitSpritesShown = 1;
@@ -277,8 +277,8 @@ void ShutdownFrontEnd(void)
     ReleaseSceneModels(0xFE);
     ReleaseModelsFromGeneration(FrontendModelGeneration);
     FreeLevelSfxBank();
-    if (DeviceOps != 0) {
-        DeviceOps->close();
+    if (P32_GET(DeviceOps) != 0) {
+        P32_GET(P32_GET(DeviceOps)->close)();
         DeviceOpsOpen = 0;
         UnloadAsset((AssetEntry *)DeviceOpsAsset);
     }
@@ -574,7 +574,7 @@ int WrapDeviceText(int a)
             WrappedTextLines[row * 0x80 + i] = 0;
         }
     }
-    if ((u16)DeviceOps->info(a, buf) == 0) {
+    if ((u16)P32_GET(P32_GET(DeviceOps)->info)(a, buf) == 0) {
         return 2;
     }
     src = buf;
@@ -673,8 +673,8 @@ void EnterMemoryCardScreen(void)
     OrbitSpritesHidden = 1;
     EnterScreen();
     OrbitSpritesHidden = 0;
-    st[0] = DeviceOps->status(0);
-    st[1] = DeviceOps->status(1);
+    st[0] = P32_GET(P32_GET(DeviceOps)->status)(0);
+    st[1] = P32_GET(P32_GET(DeviceOps)->status)(1);
     cnt = (st[0] != 0);
     if (st[1] != 0) {
         cnt++;
@@ -687,7 +687,7 @@ void EnterMemoryCardScreen(void)
     } else if ((u16)cnt >= 2) {
         next = 0xA;
     } else {
-        r = DeviceOps->find(st[0] == 0, 0);   /* the original leaves the second argument unset */
+        r = P32_GET(P32_GET(DeviceOps)->find)(st[0] == 0, 0);   /* the original leaves the second argument unset */
         next = (r != 0) ? WrapDeviceText(r) : 9;
     }
     BuildScreenMenu(next);
@@ -723,8 +723,8 @@ void LoadFromCardScreen(void)
     sel = CurrentMenuEntry;
     next = 2;
     if (sel == 0 || sel == 1) {
-        if ((u16)DeviceOps->status(sel) != 0) {
-            r = DeviceOps->find(sel, 0);
+        if ((u16)P32_GET(P32_GET(DeviceOps)->status)(sel) != 0) {
+            r = P32_GET(P32_GET(DeviceOps)->find)(sel, 0);
             next = WrapDeviceText(r);
             if (r == 0) {
                 next = 9;
@@ -758,10 +758,10 @@ void SaveToCardScreen(void)
     }
     sel = CurrentMenuEntry;
     if (sel == 0 || sel == 1 || sel == 2) {
-        if ((u16)DeviceOps->check(sel) == 0) {
+        if ((u16)P32_GET(P32_GET(DeviceOps)->check)(sel) == 0) {
             return;
         }
-        DeviceOps->io(sel, OverlayLoadArea);
+        P32_GET(P32_GET(DeviceOps)->io)(sel, OverlayLoadArea);
         OpenSubMenu(6);
         return;
     }
@@ -847,18 +847,18 @@ void SettingsScreen(void)
                 if (ScreenState == 5) {
                     ScreenState = 4;
                     if (CurrentMenuEntry == 1) {
-                        PendingText = OptionEntry1Text;
+                        P32_SET(PendingText, OptionEntry1Text);
                     } else if (CurrentMenuEntry == 0) {
-                        PendingText = OptionEntry0Text;
+                        P32_SET(PendingText, OptionEntry0Text);
                     } else if (CurrentMenuEntry == 3) {
-                        PendingText = OptionEntry3Text;
+                        P32_SET(PendingText, OptionEntry3Text);
                     } else {
                         break;
                     }
                     PlaySoundFlat(0x56);
                 } else {
                     ScreenState = 7;
-                    PendingText = OptionConfirmText;
+                    P32_SET(PendingText, P32_GET(OptionConfirmText));
                     if (CurrentMenuEntry == 1) {
                         OptionSliderValue = GetMasterVolumeSetting();
                         OptionSliderMax = 0x1000;
@@ -1227,9 +1227,9 @@ void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
 void DrawOptionsScreen(int draw, int progress)
 {
     const ModelEntry *model = (const ModelEntry *)(uptr)(u32)GetModelEntry(0x136);
-    const s16 *vtxIdx = (const s16 *)model->arr6;
-    const u16 *xy = (const u16 *)model->verts;
-    const u16 *zt = (const u16 *)model->arr5;
+    const s16 *vtxIdx = (const s16 *)P32_GET(model->arr6);
+    const u16 *xy = (const u16 *)P32_GET(model->verts);
+    const u16 *zt = (const u16 *)P32_GET(model->arr5);
     s16 rot[3];
     Matrix mat;
     char buf[0x20];
@@ -1298,7 +1298,7 @@ void DrawOptionsScreen(int draw, int progress)
             k = vtxIdx[rec->vtx];
             sv.x = xy[k * 2];
             sv.y = xy[k * 2 + 1];
-            sv.z = zt[k];
+            (sv.z = zt[k]);
             RotTransPers(&sv, &sxy, &pp, &pp);
             DrawLeaderLine((const u16 *)&rect, (s16)sxy, (s16)(sxy >> 16), rec->mode);
         }
@@ -1456,24 +1456,24 @@ void EndFrontEndFrame(void)
     DrawSync(0);
     VSync(0);
     ResetRCnt(0xF2000001);
-    PutDispEnv(DisplayedBuffer);
-    PutDrawEnv(&DisplayedBuffer->clipX);
-    DisplayedBuffer = DisplayedBuffer->next;
-    DrawingBuffer = DrawingBuffer->next;
+    PutDispEnv(P32_GET(DisplayedBuffer));
+    PutDrawEnv(&P32_GET(DisplayedBuffer)->clipX);
+    P32_SET(DisplayedBuffer, P32_GET(P32_GET(DisplayedBuffer)->next));
+    P32_SET(DrawingBuffer, P32_GET(P32_GET(DrawingBuffer)->next));
     for (i = 0; i < 8; i++) {
-        ob = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
+        ob = (OtBuf *)(uptr)(u32)P32_GET(DisplayedBuffer)->slots[i];
         if (ob != 0) {
-            DrawOTag(ob->ot + ob->length - 1);
+            DrawOTag(P32_GET(ob->ot) + ob->length - 1);
         }
-        ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
+        ob = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[i];
         if (ob != 0) {
-            ClearOTagR(ob->ot, ob->length);
+            ClearOTagR(P32_GET(ob->ot), ob->length);
             ob->primCursor = ob->primStart;
         }
     }
-    ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
+    ob = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[4];
     PrimitiveBufferCursor = ob->primCursor;
-    CurrentOrderingTable = (u32)(uptr)ob->ot;
+    CurrentOrderingTable = (u32)(uptr)P32_GET(ob->ot);
     OtBufferSlot = 4;
     PrimitiveBufferEnd = ob->primEnd;
 }
@@ -1486,17 +1486,17 @@ void DrawModelObject(Ovl1Obj *obj, u16 bright, u16 dark, const u8 *colour)
 {
     Ovl1Model req;
     Matrix mat;
-    const ModelEntry *hdr = obj->model;
+    const ModelEntry *hdr = P32_GET(obj->model);
     u32 flags = (bright != 0);
 
     if (dark != 0) {
         flags |= 2;
     }
-    req.tex = (const TexRect *)hdr->unk;
-    req.colour = colour;
-    req.xy = (const u16 *)hdr->verts;
-    req.z = (const u16 *)hdr->arr5;
-    req.faces = (const Ovl1Face *)hdr->data;
+    P32_SET(req.tex, (const TexRect *)P32_GET(hdr->unk));
+    P32_SET(req.colour, colour);
+    P32_SET(req.xy, (const u16 *)P32_GET(hdr->verts));
+    P32_SET(req.z, (const u16 *)P32_GET(hdr->arr5));
+    P32_SET(req.faces, (const Ovl1Face *)P32_GET(hdr->data));
     req.flags = flags;
     PushMatrix();
     if (obj->pos[2] > 0x100) {
@@ -1518,7 +1518,7 @@ void DrawModelObject(Ovl1Obj *obj, u16 bright, u16 dark, const u8 *colour)
  * darkened by r->flags. The primitive is linked into the ordering table at depth / 8. */
 void DrawModelFaces(Ovl1Model *r)
 {
-    const Ovl1Face *face = r->faces;
+    const Ovl1Face *face = P32_GET(r->faces);
     Ovl1SVec in[4];
     Ovl1SVec out[4];
     Vec3 e1, e2, cross, nrm, lnrm;
@@ -1532,9 +1532,9 @@ void DrawModelFaces(Ovl1Model *r)
     do {
         n = (face->flagB & 1) ? 3 : 4;
         for (i = 0; i < n; i++) {
-            in[i].x = r->xy[face->idx[i] * 2];
-            in[i].y = r->xy[face->idx[i] * 2 + 1] - 0x18;
-            in[i].z = r->z[face->idx[i]];
+            in[i].x = P32_GET(r->xy)[face->idx[i] * 2];
+            in[i].y = P32_GET(r->xy)[face->idx[i] * 2 + 1] - 0x18;
+            (in[i].z = P32_GET(r->z)[face->idx[i]]);
             RotTransSV(&in[i], &out[i], &flag);
         }
         if (n == 4) {
@@ -1552,15 +1552,15 @@ void DrawModelFaces(Ovl1Model *r)
         if (nclip > 0) {
             e1.x = out[0].x - out[1].x;
             e1.y = out[0].y - out[1].y;
-            e1.z = out[0].z - out[1].z;
+            (e1.z = out[0].z - out[1].z);
             e2.x = out[2].x - out[1].x;
             e2.y = out[2].y - out[1].y;
-            e2.z = out[2].z - out[1].z;
+            (e2.z = out[2].z - out[1].z);
             OuterProduct0(&e2, &e1, &cross);
             VectorNormal(&cross, &nrm);
             e1.x = LightPointX - out[0].x;
             e1.y = LightPointY - out[0].y;
-            e1.z = LightPointZ - out[0].z;
+            (e1.z = LightPointZ - out[0].z);
             VectorNormal(&e1, &lnrm);
             dot = ((nrm.x * lnrm.x) >> 12) + ((nrm.y * lnrm.y) >> 12) + ((nrm.z * lnrm.z) >> 12);
             t = (dot + ONE) >> 1;
@@ -1570,8 +1570,8 @@ void DrawModelFaces(Ovl1Model *r)
                 t = 0;
             }
             sq = (t * t) >> 12;
-            if (r->colour[0] != 0) {
-                int c0 = r->colour[0], c1 = r->colour[1], c2 = r->colour[2];
+            if (P32_GET(r->colour)[0] != 0) {
+                int c0 = P32_GET(r->colour)[0], c1 = P32_GET(r->colour)[1], c2 = P32_GET(r->colour)[2];
 
                 col[0] = c0 + ((c0 * sq) >> 12);
                 col[1] = c1 + ((c1 * sq) >> 12);
@@ -1637,7 +1637,7 @@ void DrawModelFaces(Ovl1Model *r)
                     col[2] = B;
                 }
             }
-            tex = r->tex + (face->tex & 0x1FFF);
+            tex = P32_GET(r->tex) + (face->tex & 0x1FFF);
             prim->r = col[0];
             prim->g = col[1];
             prim->b = col[2];
@@ -1806,7 +1806,7 @@ void DrawMenuEntryText(void)
     }
     len = (s8)cur->len;
     for (i = 0; i < len; i++) {
-        c = ToUpperCase(MenuCursors[CurrentMenuEntryText].text[i]);
+        c = ToUpperCase(P32_GET(MenuCursors[CurrentMenuEntryText].text)[i]);
         if (c == ' ') {
             width += 0x1E;
         } else {
@@ -1821,7 +1821,7 @@ void DrawMenuEntryText(void)
     BuildRotationMatrix(&cur->angle, mat);
     vec.x = -((u16)width >> 1);
     vec.y = 0;
-    vec.z = 0;
+    (vec.z = 0);
     if ((GetCurrentMessageId() == 2 || GetCurrentMessageId() == 3) && CurrentScreen == 0xA) {
         if (selected) {
             SetFontWindowColour(0xFF, MenuSelTextColourR, MenuSelTextColourG, MenuSelTextColourB);
@@ -1829,7 +1829,7 @@ void DrawMenuEntryText(void)
             SetFontWindowColour(0xFF, MenuTextColourR, MenuTextColourG, MenuTextColourB);
         }
         FontWindowSwitchEnabled = 0;
-        DrawCentredText((s16)MenuTextY, MenuCursors[CurrentMenuEntryText].text);
+        DrawCentredText((s16)MenuTextY, P32_GET(MenuCursors[CurrentMenuEntryText].text));
         FontWindowSwitchEnabled = 1;
         SetFontWindowColour(0xFF, 0x80, 0x80, 0x80);
         MenuTextY += 0xE;
@@ -1837,7 +1837,7 @@ void DrawMenuEntryText(void)
     }
     len = (s8)MenuCursors[CurrentMenuEntryText].len;
     for (i = 0; i < len; i++) {
-        c = ToUpperCase(MenuCursors[CurrentMenuEntryText].text[i]);
+        c = ToUpperCase(P32_GET(MenuCursors[CurrentMenuEntryText].text)[i]);
         if (c == ' ') {
             vec.x += 0x1E;
         } else {
@@ -1847,14 +1847,14 @@ void DrawMenuEntryText(void)
             obj.pos[1] = cur->posX + outv.y;
             obj.pos[2] = cur->depth + outv.z;
             vec.x = vec.x + LetterWidths[c] + 4;
-            obj.model = GetModelEntry(c);
+            P32_SET(obj.model, GetModelEntry(c));
             if (selected && (u16)(ScreenState - 5) < 2) {
                 colour = (blink > 0) ? CursorBlinkColourA : CursorBlinkColourB;
                 blink--;
             } else {
                 colour = CursorColour;
             }
-            if (obj.model != 0) {
+            if (P32_GET(obj.model) != 0) {
                 DrawModelObject(&obj, selected, MenuCursors[CurrentMenuEntryText].modelIdx, colour);
             }
         }
@@ -1871,11 +1871,11 @@ void AttachPendingText(void)
     int len = 0;
 
     MenuCursors[CurrentMenuEntry].angle = 0x400;
-    if (PendingText == 0) {
+    if (P32_GET(PendingText) == 0) {
         CORE_FAIL(FrontendSourceName, 0x1272);
     }
-    text = PendingText;
-    MenuCursors[CurrentMenuEntry].text = text;
+    text = P32_GET(PendingText);
+    P32_SET(MenuCursors[CurrentMenuEntry].text, text);
     if (*text != 0) {
         while (*++text != 0) {
             len++;
@@ -1883,7 +1883,7 @@ void AttachPendingText(void)
         len++;
     }
     MenuCursors[CurrentMenuEntry].len = len;
-    PendingText = 0;
+    P32_SET(PendingText, 0);
     PlaySoundFlat(0x58);
 }
 
@@ -1997,7 +1997,7 @@ void BuildScreenMenu(int screen)
     CurrentMenuEntry = 0;
     OrbitSpriteDepth = e->spacing;
     for (i = 0; i < (s16)e->count; i++) {
-        u16 id = ScreenTable[idx].items[i];
+        u16 id = P32_GET(ScreenTable[idx].items)[i];
         char *text;
         int len = 0;
 
@@ -2005,14 +2005,14 @@ void BuildScreenMenu(int screen)
         if (id & 0x8000) {
             id &= 0x7FFF;
             if (id < 7) {
-                cur->text = DeviceOps->getText(id);
+                P32_SET(cur->text, P32_GET(P32_GET(DeviceOps)->getText)(id));
             } else {
-                cur->text = (char *)LanguageTextBuffer + id * 0x80;
+                P32_SET(cur->text, (char *)LanguageTextBuffer + id * 0x80);
             }
         } else {
-            cur->text = (char *)(uptr)(u32)TextStrings[id];
+            P32_SET(cur->text, (char *)(uptr)(u32)TextStrings[id]);
         }
-        text = cur->text;
+        text = P32_GET(cur->text);
         if (*text != 0) {
             while (*++text != 0) {
                 len++;
@@ -2488,12 +2488,12 @@ void CardStatusScreen(void)
             CardSlotCooldown[0] = 0;
             CardSlotCooldown[1] = 0;
             CardPresenceBits = 0;
-            CardPresenceBits = (u16)DeviceOps->status(0) != 0;
+            CardPresenceBits = (u16)P32_GET(P32_GET(DeviceOps)->status)(0) != 0;
             s1 = CardPresenceBits;
-            CardPresenceBits = ((u16)DeviceOps->status(1) != 0) ? (s1 | 2) : s1;
+            CardPresenceBits = ((u16)P32_GET(P32_GET(DeviceOps)->status)(1) != 0) ? (s1 | 2) : s1;
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)DeviceOps->read(0, TextStrings[0]);
-            CardReadResult1 = (u16)DeviceOps->read(1, TextStrings[0]);
+            CardReadResult0 = (u16)P32_GET(P32_GET(DeviceOps)->read)(0, TextStrings[0]);
+            CardReadResult1 = (u16)P32_GET(P32_GET(DeviceOps)->read)(1, TextStrings[0]);
             EnableFrameTimerEvent();
             if ((CardPresenceBits & 1) && (CardReadResult0 >= 2 || (CardReadResult0 & 0x8000))) {
                 CardStatusScreenDone = 1;
@@ -2519,12 +2519,12 @@ void CardStatusScreen(void)
         }
         if (CardSlotCooldown[0] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)DeviceOps->read(0, TextStrings[0]);
+            CardReadResult0 = (u16)P32_GET(P32_GET(DeviceOps)->read)(0, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[1] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult1 = (u16)DeviceOps->read(1, TextStrings[0]);
+            CardReadResult1 = (u16)P32_GET(P32_GET(DeviceOps)->read)(1, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[0] > 0) {

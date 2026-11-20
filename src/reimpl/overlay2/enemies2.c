@@ -41,7 +41,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     o->timerA = 0;
     o->timerB = 0;
     o->stateFlags = o->stateFlags | 0x100;
-    rec = o->data;
+    rec = P32_GET(o->data);
     if (CurrentLevelNumber[0] == 0x12) {
         SharedBossHitPoints = rec->hp;
         t = GlobalByteTable[0x83] * rec->hp;
@@ -54,7 +54,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     if (rec->model == 0x2D) {
         o->stateFlags = o->stateFlags | 0x4000000;
     }
-    o->maxHp = FLD16((u8 *)o->data, 0x18);
+    o->maxHp = FLD16((u8 *)P32_GET(o->data), 0x18);
     if (rec->flags & 0x40) {
         o->fxOffZ = 0x800;
         o->fxOffX = 0;
@@ -65,7 +65,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
         o->fxOffY = 0;
         o->fxOffZ = 0;
         p->y = 0x800;
-        GetMessageVerticalOffset((const u8 *)p->tile, (u32)p->x, (u32)p->z);
+        GetMessageVerticalOffset((const u8 *)P32_GET(p->tile), (u32)p->x, (u32)p->z);
     }
     if (rec->model == 0x35) {
         o->curAnim = 0xFD;
@@ -80,7 +80,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
         u32 c = CurrentLevelNumber[0];
 
         if (c == 0 || (u32)(c - 0x10) < 2) {
-            rec->type = v - 0x1A;
+            (rec->type = v - 0x1A);
         }
     }
     o->stateWord = 0;
@@ -96,26 +96,26 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     } else {
         o->stateFlags = o->stateFlags & 0xFF7FFFFF;
     }
-    o->anim = GetKindRecordHalfword(4, rec->b1A);
+    (o->anim = GetKindRecordHalfword(4, rec->b1A));
 }
 
 // 0x800C6AA4
 /* Returns 1 when some other object (not `self`) of the list ObjectQueue satisfies GetSlotObjectFlag5A, else 0. */
 u32 IsOtherObjectFlagged(FileSlot *self)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    u8 *node = (u8 *)lst->head;
+    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    u8 *node = (u8 *)P32_GET(lst->head);
 
-    *(u32 *)&lst->cur = (u32)(uptr)node;
+    P32_SET_U32(lst->cur, (u32)(uptr)node);
     while (node != NULL) {
         if (node != (u8 *)self && (u16)GetSlotObjectFlag5A((FileSlot *)node) == 1) {
             return 1;
         }
-        lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)(uptr)lst->cur) != 0) {
-            *(u32 *)&lst->cur = FLD32((u8 *)lst->cur, 0);
+        lst = (SlotList *)(u8 *)P32_GET(ObjectQueue);
+        if (((u32)(uptr)P32_GET(lst->cur)) != 0) {
+            P32_SET_U32(lst->cur, FLD32((u8 *)P32_GET(lst->cur), 0));
         }
-        node = (u8 *)(uptr)(u32)FLD32((u8 *)ObjectQueue, 8);
+        node = (u8 *)(uptr)(u32)FLD32((u8 *)P32_GET(ObjectQueue), 8);
     }
     return 0;
 }
@@ -133,7 +133,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     u32 tmp = f->sp;
     u32 s4, s6;
     u32 s7, a1v, kind;
-    MocapObj *scene = (MocapObj *)o->block;
+    MocapObj *scene = (MocapObj *)P32_GET(o->block);
     u32 v;
     s32 vv;
     u32 flags;
@@ -259,7 +259,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
  * up to 0x3C00, 0x60 beyond) and clears 0x800. */
 void UpdateEnemyTimers(FileSlot *f, EnemyObj *o, u8 *tgt, u8 *pos)
 {
-    EnemyRec *rec = o->data;
+    EnemyRec *rec = P32_GET(o->data);
     u32 v1;
     s32 d;
     s32 r;
@@ -345,10 +345,10 @@ u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
 u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 {
     if (slot->state == 0x19) {
-        if (((u32)(uptr)r->block) != 0) {
-            u8 *blk = (u8 *)r->block;
+        if (((u32)(uptr)P32_GET(r->block)) != 0) {
+            u8 *blk = (u8 *)P32_GET(r->block);
 
-            *(u32 *)&r->block = 0;
+            P32_SET_U32(r->block, 0);
             ResetAndActivateActor((MocapObj *)blk);
         }
         return 1;
@@ -362,10 +362,10 @@ u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
 {
     if (slot->state == 0x1A) {
-        if (((u32)(uptr)r->block) == 0) {
-            *(u32 *)&r->block = (u32)(uptr)ReleaseFirstActiveActor();
-            ((MocapObj *)r->block)->scaleIdx = MapCommandCodeToValue(rec->model);
-            if (((u32)(uptr)r->block) == 0) {
+        if (((u32)(uptr)P32_GET(r->block)) == 0) {
+            P32_SET_U32(r->block, (u32)(uptr)ReleaseFirstActiveActor());
+            ((MocapObj *)P32_GET(r->block))->scaleIdx = MapCommandCodeToValue(rec->model);
+            if (((u32)(uptr)P32_GET(r->block)) == 0) {
                 return 0;
             }
         }

@@ -167,7 +167,7 @@ u32 ParticleShrinkFade(Particle *p)
  * The list is drawn with ParticleShrinkFade and DrawParticleChain. Returns 0 (running) or 2 (done). */
 u32 MuzzleFlashState(Fsm *f)
 {
-    FxObj *s7 = (FxObj *)f->obj;
+    FxObj *s7 = (FxObj *)P32_GET(f->obj);
     FxObj *s4 = (FxObj *)(uptr)(u32)s7->w4C;
     u8 *s5 = (u8 *)&s7->flags;
     u32 st = f->state;
@@ -192,7 +192,7 @@ u32 MuzzleFlashState(Fsm *f)
         return 2;
     }
     if (st < 0x1A && st == 3) {
-        s7->model = (u32)(uptr)GetTextureOffset(6);
+        (s7->model = (u32)(uptr)GetTextureOffset(6));
         f->state = 0x1A;
         ClearParticleList(s5);
     }
@@ -221,12 +221,12 @@ u32 MuzzleFlashState(Fsm *f)
     }
     yaw = s4->rotY;
     BuildRotationMatrix((s16 *)&s4->rotX, mat);
-    s1 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    s1 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     s6 = NULL;
     if (s7->w3C != 0 || !(s1->stateFlags & 4)) {
         fp = 1;
     } else {
-        s6 = (Vehicle *)((Fsm *)(uptr)(u32)s1->attacker)->obj;
+        s6 = (Vehicle *)P32_GET(((Fsm *)(uptr)(u32)s1->attacker)->obj);
         ang[0] = s6->pitch;
         ang[1] = s6->yaw;
         ang[2] = s6->roll;
@@ -333,7 +333,7 @@ u32 MuzzleFlashState(Fsm *f)
                     ApplyMatrixSV(mat, sv, (u8 *)s0);
                     s1p->x = (u16)s0->x;
                     s1p->y = (u16)s0->y;
-                    s1p->z = (u16)s0->z;
+                    (s1p->z = (u16)s0->z);
                     s0->angX = 0;
                     s0->angY = yaw + 0x400;
                     s0->angZ = 0x400;
@@ -369,11 +369,11 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
     }
     s->w08 = (u32)(uptr)MuzzleFlashState;
     s->flags = (u8)s->flags | 0x1100;
-    blk = (FxObj *)s->obj;
+    blk = (FxObj *)P32_GET(s->obj);
     blk->w3C = param & 0xFFFF;
     blk->w4C = (u32)(uptr)owner;
     s->state = 3;
-    InsertSlotAtFront(EffectSlotList[0], s);
+    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s);
     return s;
 }
 
@@ -382,14 +382,14 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
  * `owner` and sets it to state 0x19. */
 void EndMuzzleFlash(void *owner)
 {
-    Fsm *n = RewindListCursor(EffectSlotList[0]);
+    Fsm *n = RewindListCursor(P32_GET(EffectSlotList[0]));
 
     while (n != NULL) {
-        if ((n->flags & 0xFF00) == 0x1100 && ((FxObj *)n->obj)->w4C == (u32)(uptr)owner) {
+        if ((n->flags & 0xFF00) == 0x1100 && ((FxObj *)P32_GET(n->obj))->w4C == (u32)(uptr)owner) {
             n->state = 0x19;
             return;
         }
-        n = AdvanceListCursor(EffectSlotList[0]);
+        n = AdvanceListCursor(P32_GET(EffectSlotList[0]));
     }
 }
 
@@ -419,9 +419,9 @@ u32 ParticleShrinkFade2(Particle *p)
  * player record, ages the list with ParticleShrinkFade2 and draws it. State 0x19 waits for the list to run out. Returns 0 (running) or 2. */
 u32 WeaponGlowState(Fsm *f)
 {
-    Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    FxObj *obj = (FxObj *)f->obj;
-    MocapObj *rec = pl->mocap;
+    Actor *pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    FxObj *obj = (FxObj *)P32_GET(f->obj);
+    MocapObj *rec = P32_GET(pl->mocap);
     u8 *list = (u8 *)&obj->flags;
     u32 st;
     u32 i;
@@ -432,7 +432,7 @@ u32 WeaponGlowState(Fsm *f)
 
     obj->x = pl->x;
     obj->y = pl->y;
-    obj->z = pl->z;
+    (obj->z = pl->z);
     st = f->state;
     if (st == 0x19) {
         goto draw;
@@ -441,8 +441,8 @@ u32 WeaponGlowState(Fsm *f)
         ClearParticleList(list);
         f->state = 0x1A;
     }
-    obj->model = (u32)(uptr)GetTextureOffset(6);
-    w = (u16 *)rec->list;
+    (obj->model = (u32)(uptr)GetTextureOffset(6));
+    w = (u16 *)P32_GET(rec->list);
     if (w == NULL) {
         goto draw;
     }
@@ -452,7 +452,7 @@ u32 WeaponGlowState(Fsm *f)
     for (i = 0; i < 6; i++) {
         u32 bit = 1u << i;
 
-        if ((pl->mocap->eventBits & bit) == (bit & 0xFFFF)) {
+        if ((P32_GET(pl->mocap)->eventBits & bit) == (bit & 0xFFFF)) {
             p = (Particle *)AllocParticle((Actor *)obj, list);
             if (p != NULL) {
                 src = &rec->pt[i];
@@ -467,7 +467,7 @@ u32 WeaponGlowState(Fsm *f)
                 p->angY = 0;
                 p->angZ = 0;
                 p->b29 = 0x3F;
-                p->z = src->z - obj->z;
+                (p->z = src->z - obj->z);
                 p->r = (GetRandomNumber() & 0x1F) + 0x32;
                 p->g = (GetRandomNumber() & 0x1F) + 0x1E;
                 p->b = (GetRandomNumber() & 0x1F) + 0x96;
@@ -515,7 +515,7 @@ u32 ParticleBrightFlicker(Particle *p)
  * 0x19 ends when the list head is NULL or outside the pool (returns 2). Returns 0 or 2. */
 u32 OrbitingSparksState(Fsm *f)
 {
-    FxObj *s0 = (FxObj *)f->obj;
+    FxObj *s0 = (FxObj *)P32_GET(f->obj);
     u8 *s4 = (u8 *)(uptr)(u32)s0->w4C;
     u8 *s3 = (u8 *)&s0->flags;
     u32 st = f->state;
@@ -523,7 +523,7 @@ u32 OrbitingSparksState(Fsm *f)
     u8 *head;
     s32 i, a0, ang;
 
-    s0->model = (u32)(uptr)GetTextureOffset(6);
+    (s0->model = (u32)(uptr)GetTextureOffset(6));
     if (st == 0x19) {
         head = (u8 *)(uptr)(u32)s0->flags;
         if (head == NULL) {
@@ -549,7 +549,7 @@ u32 OrbitingSparksState(Fsm *f)
             a0 = a0 / 3;
             ang = (a0 + (s32)s0->w3C) & 0xFFF;
             p->x = SineTable[ang] >> 4;
-            p->z = SineTable[(ang + 0x400) & 0xFFF] >> 4;
+            (p->z = SineTable[(ang + 0x400) & 0xFFF] >> 4);
             p->y = SineTable[(a0 + (s32)s0->w40) & 0xFFF] >> 4;
         }
     }
@@ -572,9 +572,9 @@ FileSlot *CreateOrbitingSparks(void *owner)
     }
     s->w08 = (u32)(uptr)OrbitingSparksState;
     s->flags = (u8)s->flags | 0x1300;
-    blk = (FxObj *)s->obj;
+    blk = (FxObj *)P32_GET(s->obj);
     blk->w4C = (u32)(uptr)owner;
-    InsertSlotAtFront(EffectSlotList[0], s);
+    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s);
     return s;
 }
 
@@ -583,14 +583,14 @@ FileSlot *CreateOrbitingSparks(void *owner)
  * sets it to state 0x19. */
 void EndOrbitingSparks(void *owner)
 {
-    Fsm *n = RewindListCursor(EffectSlotList[0]);
+    Fsm *n = RewindListCursor(P32_GET(EffectSlotList[0]));
 
     while (n != NULL) {
-        if ((n->flags & 0xFF00) == 0x1300 && ((FxObj *)n->obj)->w4C == (u32)(uptr)owner) {
+        if ((n->flags & 0xFF00) == 0x1300 && ((FxObj *)P32_GET(n->obj))->w4C == (u32)(uptr)owner) {
             n->state = 0x19;
             return;
         }
-        n = AdvanceListCursor(EffectSlotList[0]);
+        n = AdvanceListCursor(P32_GET(EffectSlotList[0]));
     }
 }
 
@@ -601,10 +601,10 @@ void EndOrbitingSparks(void *owner)
  * list is empty (returns 2). Returns 0 or 2. */
 u32 PlayerGlowState(Fsm *f)
 {
-    Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    FxObj *s3 = (FxObj *)f->obj;
+    Actor *pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    FxObj *s3 = (FxObj *)P32_GET(f->obj);
     u8 *s2 = (u8 *)&s3->flags;
-    MocapObj *s4 = pl->mocap;
+    MocapObj *s4 = P32_GET(pl->mocap);
     u32 st = f->state;
     Particle *p;
     s32 pos[3];
@@ -617,7 +617,7 @@ u32 PlayerGlowState(Fsm *f)
     }
     if (st < 0x1A && st == 3) {
         ClearParticleList(s2);
-        s3->model = (u32)(uptr)GetTextureOffset(6);
+        (s3->model = (u32)(uptr)GetTextureOffset(6));
         f->state = 0x1A;
     }
     p = AllocParticle((Actor *)pl, s2);
@@ -627,7 +627,7 @@ u32 PlayerGlowState(Fsm *f)
         p->b = 0x80;
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -660,7 +660,7 @@ FileSlot *CreatePlayerGlow(void)
     }
     s->w08 = (u32)(uptr)PlayerGlowState;
     s->flags = (u8)s->flags | 0xE00;
-    InsertSlotAtFront(EffectSlotList[0], s);
+    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s);
     return s;
 }
 
@@ -668,7 +668,7 @@ FileSlot *CreatePlayerGlow(void)
 /* Allocates the 0x1000 byte ring buffer TrailBuffer of the line segment trail (128 entries of 32 bytes) and empties it. */
 void AllocTrailBuffer(void)
 {
-    TrailBuffer = AllocMemory(0x1000);
+    P32_SET(TrailBuffer, AllocMemory(0x1000));
     TrailStart = 0;
     TrailTail = 0;
 }
@@ -677,8 +677,8 @@ void AllocTrailBuffer(void)
 /* Frees the trail ring buffer TrailBuffer (if any) and empties the ring. */
 void FreeTrailBuffer(void)
 {
-    if (TrailBuffer != NULL) {
-        FreeMemory(TrailBuffer);
+    if (P32_GET(TrailBuffer) != NULL) {
+        FreeMemory(P32_GET(TrailBuffer));
     }
     TrailStart = 0;
     TrailTail = 0;
@@ -695,7 +695,7 @@ void AddTrailSegment(void *a_, const void *b_)
     s32 tail, idx;
     TrailSeg *e;
 
-    if (TrailBuffer == NULL) {
+    if (P32_GET(TrailBuffer) == NULL) {
         return;
     }
     dx = b[0] - a[0];
@@ -715,7 +715,7 @@ void AddTrailSegment(void *a_, const void *b_)
         return;
     }
     tail = TrailTail;
-    e = (TrailSeg *)TrailBuffer + tail;
+    e = (TrailSeg *)P32_GET(TrailBuffer) + tail;
     e->b[0] = b[0];
     e->b[1] = b[1];
     e->b[2] = b[2];
@@ -752,7 +752,7 @@ void DrawTrail(void)
     s32 otz;
     u32 tpage;
 
-    if (TrailBuffer == NULL) {
+    if (P32_GET(TrailBuffer) == NULL) {
         return;
     }
     tex = (TexRect *)GetTextureOffset(6);
@@ -767,7 +767,7 @@ void DrawTrail(void)
     }
     i = head;
     for (;;) {
-        e = (TrailSeg *)TrailBuffer + (s16)i;
+        e = (TrailSeg *)P32_GET(TrailBuffer) + (s16)i;
         if (e->live != 0) {
             if (ApproxDistanceXZ(RenderCameraPosition, e) >= 0x7E01) {
                 e->live = 0;

@@ -50,7 +50,7 @@ int PlayEffectAtPosition(const s32 *pos, int a)
 // 0x80035184
 void PlayObjectRecordSound(const s32 *pos, const MapActor *obj)
 {
-    const ModelEntry *rec = obj->model;
+    const ModelEntry *rec = P32_GET(obj->model);
 
     if (rec != NULL) {
         PlaySoundAtPosition(pos, ((rec->flags >> 2) & 0xF) + 0x3E);
@@ -127,8 +127,8 @@ int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
 // 0x80035430
 void ReactToHit(Fsm *f, u32 amount, u32 flags)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
     u32 s2;
 
     if (f->state == 0x19 || f->state == 0x23 || (u32)(f->state - 0xF) < 5) {
@@ -155,7 +155,7 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
 // 0x80035534
 int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
 
     if ((s16)id1 != -1) {
         obj->y += (s16)y1;
@@ -179,8 +179,8 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 // 0x80035654
 int MovingObjectProximityState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
     int e = p->bA == 0xB;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->x, RenderCameraPositionZ[0] - obj->z);
 

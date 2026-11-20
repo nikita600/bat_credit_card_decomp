@@ -18,10 +18,10 @@ int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) P
 GVAR(char, AddPowerName, []); GVAR(char, SubPowerName, []); GVAR(char, IsPoweredName, []);
 
 /* The messages come from a script slot: Fsm.obj is its EvScript, whose `piece` is the host map object. */
-#define MSG_SCRIPT(holder) ((EvScript *)(holder)->obj)
-#define MSG_HOST(holder) ((MapObj *)MSG_SCRIPT(holder)->piece)
+#define MSG_SCRIPT(holder) ((EvScript *)P32_GET((holder)->obj))
+#define MSG_HOST(holder) ((MapObj *)P32_GET(MSG_SCRIPT(holder)->piece))
 
-#define HOST_REC(host, idx) ((host)->actors + (idx))
+#define HOST_REC(host, idx) (P32_GET((host)->actors) + (idx))
 
 GVAR(char, GiveWorldPosName, []); GVAR(char, DamageName, []);
 
@@ -79,7 +79,7 @@ FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index)
         if (slot == NULL) {
             return NULL;
         }
-        *(u16 *)(slot->obj + 0xF6) = rec->h16;      /* the spawned object is bigger than any known struct */
+        *(u16 *)(P32_GET(slot->obj) + 0xF6) = rec->h16;      /* the spawned object is bigger than any known struct */
         return NULL;
     }
     if (!(u16)IsInMissionProgressWindow(rec->b14, rec->bB)) {
@@ -98,9 +98,9 @@ create:
     if (slot == NULL) {
         return NULL;
     }
-    obj = (FxObj *)slot->obj;
-    obj->rec = (u32)(uptr)rec;
-    rec->slot = slot;
+    obj = (FxObj *)P32_GET(slot->obj);
+    (obj->rec = (u32)(uptr)rec);
+    P32_SET(rec->slot, slot);
     slot->flags = (u16)(index | 0x300);
     s0 = rec->b11 + 0xA0;
     if ((u16)IsKindInEffectRange(rec->b8)) {
@@ -109,21 +109,21 @@ create:
     } else if (rec->b8 == 0x58) {
         s0 = rec->b11;
     }
-    obj->map = (u32)(uptr)host;
+    (obj->map = (u32)(uptr)host);
     obj->prevCell = (u16)host->cell;
     obj->cell = (u16)host->cell;
     obj->x = (int)((u32)(host->cell - (row << 7)) << 16) / 2 + rec->x;
-    obj->z = (row << 15) + rec->z;
+    (obj->z = (row << 15) + rec->z);
     if (rec->b9 & 1) {
         obj->x = (obj->x & -0x200) + 0x100;
-        obj->z = (obj->z & -0x200) + 0x100;
+        (obj->z = (obj->z & -0x200) + 0x100);
     }
     obj->rotX = 0;
     obj->rotY = 0;
     obj->rotZ = 0;
     obj->rotY = angle;
     cell = GetObjectRecordAtPos(obj->x, obj->z);
-    obj->tile = (u32)(uptr)cell;
+    (obj->tile = (u32)(uptr)cell);
     if (cell == NULL) {
         ReleaseFileSlot(slot);
         return NULL;
@@ -148,7 +148,7 @@ create:
         obj->velZ = 0;
         obj->w44 = 0;
         obj->particles = 0;
-        obj->model = 0x01010101;
+        (obj->model = 0x01010101);
     } else if (rec->b8 == 0x65) {
         obj->y = rec->b11 << 5;
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkCameraName);
@@ -164,7 +164,7 @@ create:
         obj->spin = 3;
         obj->w4C = 0;
         obj->kind = rec->b10;
-        obj->model = (u32)GetModelEntry((u16)s0);
+        (obj->model = (u32)GetModelEntry((u16)s0));
         SetupModelPlacement((u16)s0, (u8 *)obj);
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkDefaultName);
         RegisterActorInCell((u8 *)obj, obj->kind);
@@ -230,7 +230,7 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
     rec->b13 = old + msg->b;
-    actor = rec->slot;
+    actor = P32_GET(rec->slot);
     if (rec->b13 < 0x80) {
         return 3;
     }
@@ -259,7 +259,7 @@ int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    actor = rec->slot;
+    actor = P32_GET(rec->slot);
     rec->b13 = old - msg->b;
     if (actor == NULL || rec->b13 >= 0x80 || old < 0x80) {
         return 3;
@@ -284,7 +284,7 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    actor = rec->slot;
+    actor = P32_GET(rec->slot);
     rec->b13 = msg->b;
     if (rec->b13 >= 0x80) {
         if (old >= 0x80) {
@@ -333,14 +333,14 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, GiveWorldPosName)) {
         return 3;
     }
-    actor = HOST_REC(host, msg->a)->slot;
+    actor = P32_GET(HOST_REC(host, msg->a)->slot);
     if (actor != NULL) {
         EvScript *src = MSG_SCRIPT(holder);
-        FxObj *dst = (FxObj *)actor->obj;
+        FxObj *dst = (FxObj *)P32_GET(actor->obj);
 
         dst->x = src->pos[0];
         dst->y = src->pos[1];
-        dst->z = src->pos[2];
+        (dst->z = src->pos[2]);
     }
     return 3;
 }
@@ -355,7 +355,7 @@ int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
 
     if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, WaitTillName)) {
         FsmParams *rec = HOST_REC(host, msg->a);
-        Fsm *actor = rec->slot;
+        Fsm *actor = P32_GET(rec->slot);
 
         switch (msg->b) {
         case 0: cond = actor != NULL; break;
@@ -394,7 +394,7 @@ int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     rec = HOST_REC(host, msg->a);
-    actor = rec->slot;
+    actor = P32_GET(rec->slot);
     if (actor == NULL || (u32)(actor->state - 0xF) < 0xA || rec->b13 < 0x80) {
         return 3;
     }
@@ -414,20 +414,20 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     FxObj *obj;
     Actor *level;
 
-    if (CurrentScene[0] == NULL) {
+    if (P32_GET(CurrentScene[0]) == NULL) {
         return 3;
     }
     host = MSG_HOST(holder);
-    level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, CameraName)) {
         return 3;
     }
     rec = HOST_REC(host, msg->a);
-    actor = rec->slot;
+    actor = P32_GET(rec->slot);
     if (actor == NULL) {
         return 3;
     }
-    obj = (FxObj *)actor->obj;
+    obj = (FxObj *)P32_GET(actor->obj);
     if (rec->bA != 4) {
         return 3;
     }
@@ -442,9 +442,9 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     case 0x1D:
         actor->state = 0x1C;
         SetVehicleMode(NULL);
-        SetCurrentCameraBlock((u32)(uptr)CameraObjects[0]);
+        SetCurrentCameraBlock((u32)(uptr)P32_GET(CameraObjects[0]));
         GameStateFlags[0] |= 4;
-        ResetCameraModes((u32)(uptr)CameraObjects[0]);
+        ResetCameraModes((u32)(uptr)P32_GET(CameraObjects[0]));
         level->stateFlags &= ~0x80u;
         return 3;
     case 0x19:

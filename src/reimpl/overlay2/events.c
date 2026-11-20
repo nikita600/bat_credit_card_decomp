@@ -567,7 +567,7 @@ u16 FireNextKind0Event(void)
 void TestCluePickup(void *unused, u8 *obj_)
 {
     Actor *obj = (Actor *)obj_;
-    MapObj *map = obj->map;
+    MapObj *map = P32_GET(obj->map);
     u16 hit = 0;
 
     if (map != 0) {
@@ -579,7 +579,7 @@ void TestCluePickup(void *unused, u8 *obj_)
         if (GlobalByteTable[VAR_SCANNER_USES] != 0) {
             GlobalByteTable[VAR_SCANNER_USES]--;
         }
-        rec = map->views->views;
+        rec = P32_GET(map->views)->views;
         for (i = 0; i < 0x40; i++, rec++) {
             if (rec->flags & 0x20) {
                 Vec3 v;
@@ -588,7 +588,7 @@ void TestCluePickup(void *unused, u8 *obj_)
 
                 v.x = ((pos - cell * 0x80) << 15) + (rec->x << 7);
                 v.y = rec->y << 5;
-                v.z = (cell << 15) + (rec->z << 7);
+                (v.z = (cell << 15) + (rec->z << 7));
                 if ((u16)WasTileSeen(&v) != 0) {
                     hit = 1;
                     FireKind7Event(rec->pitch);

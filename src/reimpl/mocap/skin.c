@@ -36,8 +36,8 @@ void SkinMocapVertices(void *mats, MocapObj *obj, const ModelEntry *desc)
     const SkinData *data = (const SkinData *)(uptr)(u32)obj->skin;
     const SkinBone *bone = data->bones;
     const SkinBlend *blend;
-    const u32 *src = (const u32 *)desc->verts;
-    const u16 *srcZ = (const u16 *)desc->arr5;
+    const u32 *src = (const u32 *)P32_GET(desc->verts);
+    const u16 *srcZ = (const u16 *)P32_GET(desc->arr5);
     u16 *outXY = (u16 *)obj->vxy;
     u16 *outZ = (u16 *)obj->vz;
     const Matrix *m = (const Matrix *)mats;

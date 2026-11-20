@@ -9,7 +9,7 @@ typedef struct DataLayout_ovl4 {
     const char HighScoreFormat[8];
     const char NostalgiaSourceName[28];
     u8 pad_8001E1C4[5496];
-    NostGame * NostalgiaGame;
+    P32(struct_NostGame) NostalgiaGame;
     u8 StatusMessages[1];   /* type not available here (src/reimpl/overlay4/nostalga.c) */
 } DataLayout_ovl4;
 

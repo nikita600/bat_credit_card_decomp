@@ -294,9 +294,9 @@ void ResetSoundSlots(void)
     InitSongSlots();
     for (i = 0; i < 2; i++) {
         CdStreams[i].handle = -1;
-        CdStreams[i].data = 0;
+        P32_SET(CdStreams[i].data, 0);
     }
-    CdStreams[0].data = DefaultMusicMidi;
+    P32_SET(CdStreams[0].data, DefaultMusicMidi);
     CdStreams[0].handle = LoadSong(DefaultMusicMidi, 0xC0);
 }
 
@@ -367,7 +367,7 @@ void SetXaVolumePercent(int a)
 // 0x80043144
 void StartRandomXaAmbience(void)
 {
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     u32 kind = CurrentLevelNumber[0];
     int idx, r;
 

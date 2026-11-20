@@ -51,7 +51,7 @@ int OpenMcdEntry(AssetEntry *entry)
     }
 
     if (entry->buffer == 0) {
-        entry->buffer = (u32)(uptr)AllocMemory(0x800);
+        (entry->buffer = (u32)(uptr)AllocMemory(0x800));
         if (entry->buffer == 0) {
             if (AssetDebugFlags & 2) {
                 printf(McdBufferAllocFailFormat, entry->id);

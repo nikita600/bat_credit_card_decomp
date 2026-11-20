@@ -18,9 +18,9 @@ typedef struct GridVtx {
 #define SUB_GRID            ((GridVtx *)PLAT_SCRATCH)
 #define SUB_XY(g)           (*(u32 *)&(g)->x)
 #define SUB_MID_UV(d, a, b)    do {         (d)->x = ((a)->x + (b)->x) >> 1; (d)->y = ((a)->y + (b)->y) >> 1;         (d)->u = ((a)->u + (b)->u) >> 1; (d)->v = ((a)->v + (b)->v) >> 1;     } while (0)
-#define SUB_MID_UVRGB(d, a, b) do {         SUB_MID_UV(d, a, b);         (d)->rgb = ((u32)((s32)((a)->rgb + (b)->rgb) >> 1)) & 0xFEFEFE;     } while (0)
+#define SUB_MID_UVRGB(d, a, b) do {         SUB_MID_UV(d, a, b);         ((d)->rgb = ((u32)((s32)((a)->rgb + (b)->rgb) >> 1)) & 0xFEFEFE);     } while (0)
 #define SUB_LOAD(d, p, xyOff, uvOff)    do {         SUB_XY(d) = *(u32 *)((p) + (xyOff)); (d)->u = (p)[uvOff]; (d)->v = (p)[(uvOff) + 1];     } while (0)
-#define SUB_LOAD_RGB(d, p, xyOff, uvOff, rgbOff)    do {         SUB_LOAD(d, p, xyOff, uvOff); (d)->rgb = *(u32 *)((p) + (rgbOff)) & 0xFEFEFE;     } while (0)
+#define SUB_LOAD_RGB(d, p, xyOff, uvOff, rgbOff)    do {         SUB_LOAD(d, p, xyOff, uvOff); ((d)->rgb = *(u32 *)((p) + (rgbOff)) & 0xFEFEFE);     } while (0)
 #define SUB_STORE(g, p, xyOff, uvOff)    do {         *(u32 *)((p) + (xyOff)) = SUB_XY(g); (p)[uvOff] = (g)->u; (p)[(uvOff) + 1] = (g)->v;     } while (0)
 
 /* The refinement passes for a quad (all 25 grid points). */

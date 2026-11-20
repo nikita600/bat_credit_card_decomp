@@ -30,12 +30,12 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const Tile
         a3 = (const TileRec *)DefaultTriggerEntry;
     }
     i3 = a3->trigger;
-    s0 = piece->triggers + i3;
+    s0 = P32_GET(piece->triggers) + i3;
     if ((mask & 0x800) && !(s0->flags & 0x800)) {
         i3 = 0;
     }
     i4 = a4->trigger;
-    t0 = piece->triggers + i4;
+    t0 = P32_GET(piece->triggers) + i4;
     if ((mask & 0x800) && !(t0->flags & 0x800)) {
         i4 = 0;
     }
@@ -77,13 +77,13 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const Tile
         if (t0->repeat != 0xFF) {
             t0->repeat--;
         }
-        StartPieceScript(piece, ScriptSlotList, t0->script, 0, 0);
+        StartPieceScript(piece, P32_GET(ScriptSlotList), t0->script, 0, 0);
     }
     if (s2 != 0) {
         if (s0->repeat != 0xFF) {
             s0->repeat--;
         }
-        StartPieceScript(piece, ScriptSlotList, s0->script, 0, 0);
+        StartPieceScript(piece, P32_GET(ScriptSlotList), s0->script, 0, 0);
     }
     return s1 != 0 || s2 != 0;
 }
@@ -105,7 +105,7 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
     if (a3->trigger == 0) {
         return 0;
     }
-    ent = piece->triggers + a3->trigger;
+    ent = P32_GET(piece->triggers) + a3->trigger;
     if (ent->script2 == 0) {
         return 0;
     }
@@ -128,7 +128,7 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
         if (ent->repeat != 0xFF) {
             ent->repeat--;
         }
-        StartPieceScript(piece, ScriptSlotList, ent->script2, 0, 0);
+        StartPieceScript(piece, P32_GET(ScriptSlotList), ent->script2, 0, 0);
     }
     return s0;
 }
@@ -138,10 +138,10 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
  * command[2]; returns 3. */
 int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *p = (MapObj *)((EvScript *)f->obj)->piece;
+    MapObj *p = (MapObj *)P32_GET(((EvScript *)P32_GET(f->obj))->piece);
 
     if (p != NULL) {
-        p->triggers[cmd->a].repeat = cmd->b;
+        P32_GET(p->triggers)[cmd->a].repeat = cmd->b;
     }
     return 3;
 }
@@ -153,7 +153,7 @@ int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f)
  * table at piece + 0xC + idx * 4. */
 void SwitchOnMapLight(u32 idx, MapObj *piece)
 {
-    MapLight *rec = piece->lights + (u16)idx;
+    MapLight *rec = P32_GET(piece->lights) + (u16)idx;
     u8 *dst;
 
     if (rec->state == 0) {
@@ -215,7 +215,7 @@ void SwitchOnMapLight(u32 idx, MapObj *piece)
  * the piece's colour table like SwitchOnMapLight. */
 void SwitchOffMapLight(u32 idx, MapObj *piece)
 {
-    MapLight *rec = piece->lights + (u16)idx;
+    MapLight *rec = P32_GET(piece->lights) + (u16)idx;
     u8 *dst;
     u32 mode;
 
@@ -253,7 +253,7 @@ void SwitchOffMapLight(u32 idx, MapObj *piece)
  * (ResolveAnimPower) and applies the switch on / off transition for power >= 0x80 or below. */
 void UpdatePieceLights(MapObj *piece)
 {
-    MapLight *rec = piece->lights;
+    MapLight *rec = P32_GET(piece->lights);
     int i;
 
     for (i = 0; i < (int)piece->lightCount; i++, rec++) {
@@ -277,8 +277,8 @@ void UpdatePieceLights(MapObj *piece)
  * the switch on transition runs (SwitchOnMapLight). Returns 3. */
 int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
-    MapLight *rec = piece->lights + cmd->a;
+    MapObj *piece = (MapObj *)P32_GET(((EvScript *)P32_GET(f->obj))->piece);
+    MapLight *rec = P32_GET(piece->lights) + cmd->a;
     u16 old = rec->power;
 
     rec->power = old + cmd->b;
@@ -293,8 +293,8 @@ int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
  * transition runs (SwitchOffMapLight). Returns 3. */
 int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
-    MapLight *rec = piece->lights + cmd->a;
+    MapObj *piece = (MapObj *)P32_GET(((EvScript *)P32_GET(f->obj))->piece);
+    MapLight *rec = P32_GET(piece->lights) + cmd->a;
     u16 old = rec->power;
 
     rec->power = old - cmd->b;
@@ -309,8 +309,8 @@ int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
  * transition when it crosses 0x80. Returns 3. */
 int ScriptMapLightPowerSet(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *piece = (MapObj *)((EvScript *)f->obj)->piece;
-    MapLight *rec = piece->lights + cmd->a;
+    MapObj *piece = (MapObj *)P32_GET(((EvScript *)P32_GET(f->obj))->piece);
+    MapLight *rec = P32_GET(piece->lights) + cmd->a;
     u16 old = rec->power;
 
     rec->power = ResolveAnimPower(cmd->b);
@@ -545,7 +545,7 @@ void UpdateMapLights(void)
 
     for (i = 0; i < (int)WorldObjectCount; i++, piece++) {
         if (piece->free == 0 && piece->loading == 0) {
-            StepLightRecords(piece->lights, piece->lightCol[0], piece->lightCount);
+            StepLightRecords(P32_GET(piece->lights), piece->lightCol[0], piece->lightCount);
         }
     }
     UpdateLightFlashes();
@@ -734,14 +734,14 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
     s1 = MAP_CELL_MODELS(c, pos[0], pos[2]);
     do {
         if (!(s1->flags & 0x8000)) {
-            s16 *vt = c->vertices;
+            s16 *vt = P32_GET(c->vertices);
             u32 a = s1->v0;
             u32 b = s1->v1;
             int d, slot;
 
             p[0] = ((vt[a * 2] + vt[b * 2]) >> 1) + bx;
             p[1] = (vt[a * 2 + 1] + vt[b * 2 + 1]) >> 1;
-            p[2] = c->heights[a] + bz;
+            p[2] = P32_GET(c->heights)[a] + bz;
             d = ApproxDistance3D(pos, p);
             if (d < lim) {
                 slot = AllocLightFlash();
@@ -795,16 +795,16 @@ void *GetPlayerIfInHitBox(s32 *pos)
     Actor *p;
     int v1;
 
-    if (CurrentScene[0] == NULL) {
+    if (P32_GET(CurrentScene[0]) == NULL) {
         return NULL;
     }
-    p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     v1 = p->attacker != 0 ? 0x400 : 0x200;
     box[0] = v1;
     box[1] = 0x300;
     box[2] = v1;
     if ((u16)IsPointInBox(pos, (s32 *)p, box) != 0) {
-        return CurrentScene[0];
+        return P32_GET(CurrentScene[0]);
     }
     return NULL;
 }

@@ -442,7 +442,7 @@ void RunMusicStateMachine(void)
             }
         }
         chan = &SoundChannels[music->chan14];
-        pitch = params->pitchFn(music->level);
+        pitch = P32_GET(params->pitchFn)(music->level);
         chan->pitch = pitch;
         if (GameFlags & 0x40) {
             chan->pitch = (s16)pitch * 3;

@@ -444,7 +444,7 @@ int AllocVramSlot(void *entryPtr)
     for (k = 0; k < 9; k++) {
         dst[k] = src[k];
     }
-    entry->slot = found;
+    (entry->slot = found);
     entry->cellY += found;
     entry->state = 5;
     entry->y = entry->cellY;

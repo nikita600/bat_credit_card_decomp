@@ -46,7 +46,7 @@ int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg
 // 0x8002DDAC
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
 {
-    entry->buffer = buffer;
+    (entry->buffer = buffer);
     if (LoadAsset(entry)) {
         return 0;
     }
@@ -155,7 +155,7 @@ void RotateVectorByAnglesAdd(const void *rot, const s16 *in, const Vec3 *base, V
     ApplyMatrix(&m, in, &v);
     out->x = base->x + v.x;
     out->y = base->y + v.y;
-    out->z = base->z + v.z;
+    (out->z = base->z + v.z);
 }
 
 /* Distance in the x/z plane. The differences are halved until |dx| + |dz| fits 16 bits, the root is shifted back. */
@@ -209,7 +209,7 @@ s32 GetDistance3D(const Vec3 *a, const Vec3 *b, Vec3 *delta)
     if (delta != NULL) {
         delta->x = dx;
         delta->y = dy;
-        delta->z = dz;
+        (delta->z = dz);
     }
     return SquareRoot0(dx * dx + dz * dz + dy * dy);
 }
@@ -356,7 +356,7 @@ void NormalizeAndClampVector(Vec3 *v)
     VectorNormal(v, v);
     if (v->x > 0x1000 || v->x < -0x1000) v->x = v->x > 0x1000 ? 0x1000 : -0x1000;
     if (v->y > 0x1000 || v->y < -0x1000) v->y = v->y > 0x1000 ? 0x1000 : -0x1000;
-    if (v->z > 0x1000 || v->z < -0x1000) v->z = v->z > 0x1000 ? 0x1000 : -0x1000;
+    if (v->z > 0x1000 || v->z < -0x1000) (v->z = v->z > 0x1000 ? 0x1000 : -0x1000);
 }
 
 /* Normalises the vector to 1.12 fixed point with an exact length, clamps to +-0x1000, returns the length.
@@ -373,7 +373,7 @@ s32 NormalizeVectorExact(Vec3 *v)
 
         v->x = x;
         v->y = y;
-        v->z = z;
+        (v->z = z);
         if (v->x > 0x1000) {
             v->x = 0x1000;
         } else if (v->x < -0x1000) {
@@ -385,9 +385,9 @@ s32 NormalizeVectorExact(Vec3 *v)
             v->y = -0x1000;
         }
         if (v->z > 0x1000) {
-            v->z = 0x1000;
+            (v->z = 0x1000);
         } else if (v->z < -0x1000) {
-            v->z = -0x1000;
+            (v->z = -0x1000);
         }
     }
     return len;

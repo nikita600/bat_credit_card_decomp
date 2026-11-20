@@ -48,9 +48,9 @@
  * the elapsed time to the total. */
 #define RCNT2 0xF2000001
 
-#define PROF_START(s) do { RootCounterSamples[s].last = GetRCnt(RCNT2); RootCounterSamples[s].total = 0; } while (0)
+#define PROF_START(s) do { (RootCounterSamples[s].last = GetRCnt(RCNT2)); RootCounterSamples[s].total = 0; } while (0)
 
-#define PROF_STOP(s) do { u32 old_ = RootCounterSamples[s].last; u32 sum_ = RootCounterSamples[s].total; u32 d_ = GetRCnt(RCNT2) - old_; RootCounterSamples[s].last = d_; RootCounterSamples[s].total = sum_ + d_; } while (0)
+#define PROF_STOP(s) do { u32 old_ = RootCounterSamples[s].last; u32 sum_ = RootCounterSamples[s].total; u32 d_ = GetRCnt(RCNT2) - old_; (RootCounterSamples[s].last = d_); RootCounterSamples[s].total = sum_ + d_; } while (0)
 
 
 // 0x800A4404
@@ -99,7 +99,7 @@ int PlayLevelMovie(u32 a, u32 b)
         u8 saved = CurrentLevelNumber[0];
 
         CurrentLevelNumber[0] = 0xFF;
-        SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
+        SetupPlayer(P32_GET(CurrentScene[0]), EffectModeBits[0] & 3);
         CurrentLevelNumber[0] = saved;
     }
     return (u16)a;
@@ -111,14 +111,14 @@ int PlayLevelMovie(u32 a, u32 b)
  * slot lists) and the heap marks; the batcomputer / screen helpers are cleared for the levels that have them. */
 void ShutdownScene(void)
 {
-    Actor *obj = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *obj = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     u32 cmd;
     u32 flags;
 
     while (LoadAssetFromCd() != 0) {
     }
     if (obj->stateFlags & 4) {
-        ReleaseCarriedObject(obj, obj, CurrentScene[0], 0);
+        ReleaseCarriedObject(obj, obj, P32_GET(CurrentScene[0]), 0);
     }
     UpdateCdAudioChannels();
     cmd = 8;
@@ -126,7 +126,7 @@ void ShutdownScene(void)
     flags = GameStateFlags[0];
     GameStateFlags[0] = flags & ~0x200;
     if ((flags & 0x1000) == 0) {
-        RememberLevelStartPos(CurrentSceneId, CurrentScene[0]);
+        RememberLevelStartPos(CurrentSceneId, P32_GET(CurrentScene[0]));
     }
     GameStateFlags[0] &= ~0x1000;
     StoreLeftLevelState(CurrentSceneId);
@@ -145,16 +145,16 @@ void ShutdownScene(void)
     SelectActors(CurrentSceneId);
     FreeMessageSlotsIfLoaded(CurrentSceneId);
     ClearScreenFxCallback();
-    ClearSlotList(MapUpdateQueue);
-    ClearSlotList(GameSlotList);
-    ClearSlotList(ActorSlotList);
-    ClearSlotList(PickupSlotList);
-    ClearSlotList(ObjectQueue);
-    ClearSlotList(ScriptSlotList);
-    ClearSlotList(EffectSlotList[0]);
-    ClearSlotList(StateSlotList);
-    ClearSlotList(VisibleObjectList);
-    ClearSlotList(HitTimerSlotList);
+    ClearSlotList(P32_GET(MapUpdateQueue));
+    ClearSlotList(P32_GET(GameSlotList));
+    ClearSlotList(P32_GET(ActorSlotList));
+    ClearSlotList(P32_GET(PickupSlotList));
+    ClearSlotList(P32_GET(ObjectQueue));
+    ClearSlotList(P32_GET(ScriptSlotList));
+    ClearSlotList(P32_GET(EffectSlotList[0]));
+    ClearSlotList(P32_GET(StateSlotList));
+    ClearSlotList(P32_GET(VisibleObjectList));
+    ClearSlotList(P32_GET(HitTimerSlotList));
     FreeAllPooledSlots();
     FreeEnemyTable();
     MergeFreeBlocks();
@@ -197,7 +197,7 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x28);
     FillOverlayArea();
     MAP_LevelDataBND_Setup32(s0);
-    while (CurrentScene[0]->progress < 5) {
+    while (P32_GET(CurrentScene[0])->progress < 5) {
         RunSlotList(GameSlotQueue[0]);
     }
     s0 = (u16)s1;
@@ -231,13 +231,13 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x50);
     flags = MapFlags[0];
     if (flags & 1) {
-        QueueMapBlockSlots((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)(uptr)MapUpdateQueue, (flags & 2) ? 8 : 0, 0);
+        QueueMapBlockSlots((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)(uptr)P32_GET(MapUpdateQueue), (flags & 2) ? 8 : 0, 0);
     } else {
-        StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)(uptr)MapUpdateQueue);
+        StartLoadingAroundCell((s16)(((u32)pos.x >> 15) + (((u32)pos.z >> 15) << 7)), (u32)(uptr)P32_GET(MapUpdateQueue));
     }
     SetLoadingProgress(0x58);
-    while (((SlotList *)MapUpdateQueue)->count != 0) {
-        RunSlotList((u32)(uptr)MapUpdateQueue);
+    while (((SlotList *)P32_GET(MapUpdateQueue))->count != 0) {
+        RunSlotList((u32)(uptr)P32_GET(MapUpdateQueue));
     }
     SetLoadingProgress(0x5D);
     s0 = (u16)s1;
@@ -251,9 +251,9 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x62);
     slot = AllocFileSlot((FileCb)BuildMinimapBuffer, -1);
     if (slot != NULL) {
-        AppendSlot((u32)(uptr)MapUpdateQueue, slot);
+        AppendSlot((u32)(uptr)P32_GET(MapUpdateQueue), slot);
     }
-    SetCurrentCameraBlock(CameraObjects[0]);
+    SetCurrentCameraBlock(P32_GET(CameraObjects[0]));
     ResetGlobalLights();
     if (s0 == 0x1A || (u16)(s1 - 0x1D) < 2) {
         RunOverlay5(CurrentSceneId);
@@ -340,17 +340,17 @@ void SetupGame(void)
     ResetAllActors();
     ClearMapBuffers();
     ResetMessageUsage();
-    StateSlotList = AllocSlotList();
-    GameSlotList = AllocSlotList();
-    ActorSlotList = AllocSlotList();
-    PickupSlotList = AllocSlotList();
-    MapUpdateQueue = AllocSlotList();
+    P32_SET(StateSlotList, AllocSlotList());
+    P32_SET(GameSlotList, AllocSlotList());
+    P32_SET(ActorSlotList, AllocSlotList());
+    P32_SET(PickupSlotList, AllocSlotList());
+    P32_SET(MapUpdateQueue, AllocSlotList());
     GameSlotQueue[0] = (u32)(uptr)AllocSlotList();
-    ObjectQueue = AllocSlotList();
-    ScriptSlotList = AllocSlotList();
-    EffectSlotList[0] = AllocSlotList();
-    VisibleObjectList = AllocSlotList();
-    HitTimerSlotList = AllocSlotList();
+    P32_SET(ObjectQueue, AllocSlotList());
+    P32_SET(ScriptSlotList, AllocSlotList());
+    P32_SET(EffectSlotList[0], AllocSlotList());
+    P32_SET(VisibleObjectList, AllocSlotList());
+    P32_SET(HitTimerSlotList, AllocSlotList());
     SetupTextureSet(7, 0x1F4, GameTexSetRecords7);
     GamePlayHandler((u32)(uptr)AssetTable, GameAscbName, GameAsctName);
     SetupTextureSet(6, 0x64, GameTexSetRecords6);
@@ -405,17 +405,17 @@ void ShutdownLevel(void)
     ShutdownSoundSystem();
     FreeMessageSlotsFromGeneration(GameMessageGeneration);
     UnloadAsset(AssetTable);
-    FreeSlotList(StateSlotList);
-    FreeSlotList(GameSlotList);
-    FreeSlotList(ActorSlotList);
-    FreeSlotList(PickupSlotList);
-    FreeSlotList(MapUpdateQueue);
+    FreeSlotList(P32_GET(StateSlotList));
+    FreeSlotList(P32_GET(GameSlotList));
+    FreeSlotList(P32_GET(ActorSlotList));
+    FreeSlotList(P32_GET(PickupSlotList));
+    FreeSlotList(P32_GET(MapUpdateQueue));
     FreeSlotList((void *)(uptr)(u32)GameSlotQueue[0]);
-    FreeSlotList(ObjectQueue);
-    FreeSlotList(ScriptSlotList);
-    FreeSlotList(EffectSlotList[0]);
-    FreeSlotList(VisibleObjectList);
-    FreeSlotList(HitTimerSlotList);
+    FreeSlotList(P32_GET(ObjectQueue));
+    FreeSlotList(P32_GET(ScriptSlotList));
+    FreeSlotList(P32_GET(EffectSlotList[0]));
+    FreeSlotList(P32_GET(VisibleObjectList));
+    FreeSlotList(P32_GET(HitTimerSlotList));
     FreeAllPooledSlots();
     FreeModelLists();
 }
@@ -487,7 +487,7 @@ void RunGameFrame(void)
     EmptyDebugFunc5();
     PROF_START(PROF_SCRIPTS);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)(uptr)ScriptSlotList);
+    RunSlotList((u32)(uptr)P32_GET(ScriptSlotList));
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_SCRIPTS);
     PROF_START(PROF_MAP_VIEW);
@@ -498,23 +498,23 @@ void RunGameFrame(void)
     PROF_START(PROF_WORLD);
     PROF_START(PROF_OBJECTS);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)(uptr)ObjectQueue);
+    RunSlotList((u32)(uptr)P32_GET(ObjectQueue));
     ArrangeObjectsByNode();
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_OBJECTS);
     PLAT_STACK_ENTER();
     ActiveObjectCount = SumVisibleObjectBufferSizes();
-    RunSlotList((u32)(uptr)GameSlotList);
-    ActiveObjectCount += ((SlotList *)GameSlotList)->count;
-    RunSlotList((u32)(uptr)ActorSlotList);
-    ActiveObjectCount += ((SlotList *)ActorSlotList)->count;
-    RunSlotList((u32)(uptr)PickupSlotList);
-    ActiveObjectCount += ((SlotList *)PickupSlotList)->count;
+    RunSlotList((u32)(uptr)P32_GET(GameSlotList));
+    ActiveObjectCount += ((SlotList *)P32_GET(GameSlotList))->count;
+    RunSlotList((u32)(uptr)P32_GET(ActorSlotList));
+    ActiveObjectCount += ((SlotList *)P32_GET(ActorSlotList))->count;
+    RunSlotList((u32)(uptr)P32_GET(PickupSlotList));
+    ActiveObjectCount += ((SlotList *)P32_GET(PickupSlotList))->count;
     PLAT_STACK_LEAVE();
     PROF_START(PROF_VISIBLE);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)(uptr)VisibleObjectList);
-    RunSlotList((u32)(uptr)HitTimerSlotList);
+    RunSlotList((u32)(uptr)P32_GET(VisibleObjectList));
+    RunSlotList((u32)(uptr)P32_GET(HitTimerSlotList));
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_VISIBLE);
     ProfileFrameIndex++;
@@ -534,7 +534,7 @@ void RunGameFrame(void)
     PLAT_STACK_LEAVE();
     PROF_STOP(PROF_EFFECTS_DRAW);
     PLAT_STACK_ENTER();
-    RunSlotList((u32)(uptr)EffectSlotList[0]);
+    RunSlotList((u32)(uptr)P32_GET(EffectSlotList[0]));
     DrawMapEffects();
     PLAT_STACK_LEAVE();
     if (CurrentLevelNumber[0] == 0 || (u8)(CurrentLevelNumber[0] - 0x10) < 2) {
@@ -630,7 +630,7 @@ void GameMainLoop(void)
             VisitedEntryCount = 0;
             KeepMaxTimeCounters();
             PROF_START(PROF_UPDATE);
-            RunSlotList((u32)(uptr)StateSlotList);
+            RunSlotList((u32)(uptr)P32_GET(StateSlotList));
             PROF_STOP(PROF_UPDATE);
             if (GameState == 6 || GameState == 0xC || GameState == 0xD) {
                 RunGameFrame();
@@ -653,19 +653,19 @@ void GameMainLoop(void)
                     OpenPauseMenu();
                 }
             }
-            RootCounterSamples[PROF_MAIN_LOOP].last = GetRCnt(RCNT2);
+            (RootCounterSamples[PROF_MAIN_LOOP].last = GetRCnt(RCNT2));
             EmptyDebugFunc3();
             PROF_STOP(PROF_MAIN_LOOP);
             PROF_START(PROF_MAP_UPDATE);
-            if (((SlotList *)MapUpdateQueue)->count != 0) {
+            if (((SlotList *)P32_GET(MapUpdateQueue))->count != 0) {
                 u32 more;
 
                 do {
-                    RunSlotList((u32)(uptr)MapUpdateQueue);
+                    RunSlotList((u32)(uptr)P32_GET(MapUpdateQueue));
                     DrawLevelDebugInfo();
                     if (GameStateFlags[0] & 0x400) {
                         VSync(0);
-                        more = ((SlotList *)MapUpdateQueue)->count != 0;
+                        more = ((SlotList *)P32_GET(MapUpdateQueue))->count != 0;
                     } else {
                         more = 0;
                     }
@@ -796,7 +796,7 @@ void DrawMenuLineWithValue(const char *s, int idx)
 {
     char buf[0x40];
 
-    sprintf(buf, DebugLabelValueFormat, s, DebugMenuLabels[idx]);
+    sprintf(buf, DebugLabelValueFormat, s, P32_GET(DebugMenuLabels[idx]));
     DrawText(0xFF, 0x14, MenuLineY, buf);
 }
 
@@ -887,7 +887,7 @@ void DrawDebugMenu(void)
             DrawText(0xFF, 8, MenuLineY, MenuCursorArrowText);
         }
         e = &DebugMenuLines[i];
-        e->draw(*e->obj, e->cur);
+        P32_GET(e->draw)(*P32_GET(e->obj), e->cur);
     }
     if (!(PadButtons[0] & PadPorts[0].maskB[BTN_UP])) {
         DebugMenuCursor--;
@@ -903,24 +903,24 @@ void DrawDebugMenu(void)
     }
     if (!(PadButtons[0] & PadPorts[0].maskB[BTN_RIGHT])) {
         e = &DebugMenuLines[DebugMenuCursor];
-        e->cur++;
+        (e->cur)++;
         if (e->max < e->cur) {
-            e->cur = e->min;
+            (e->cur = e->min);
         }
     }
     if (!(PadButtons[0] & PadPorts[0].maskB[BTN_LEFT])) {
         e = &DebugMenuLines[DebugMenuCursor];
-        e->cur--;
+        (e->cur)--;
         if (e->cur < e->min) {
-            e->cur = e->max;
+            (e->cur = e->max);
         }
     }
     e = &DebugMenuLines[DebugMenuCursor];
     if (e->cur != e->prev) {
-        s32 r = e->init();
+        s32 r = P32_GET(e->init)();
 
-        DebugMenuLines[DebugMenuCursor].cur = r;
-        DebugMenuLines[DebugMenuCursor].prev = r;
+        (DebugMenuLines[DebugMenuCursor].cur = r);
+        (DebugMenuLines[DebugMenuCursor].prev = r);
     }
 }
 
@@ -1027,19 +1027,19 @@ int ReadNextDecimal(char *s)
     s16 n = 0;
 
     if (s) {
-        NumberReaderCursor = s;
+        P32_SET(NumberReaderCursor, s);
     }
-    while (!(CharClassTable[(u8)*NumberReaderCursor] & 4)) {
-        if (*NumberReaderCursor == 0) {
+    while (!(CharClassTable[(u8)*P32_GET(NumberReaderCursor)] & 4)) {
+        if (*P32_GET(NumberReaderCursor) == 0) {
             return 0;
         }
-        NumberReaderCursor++;
+        P32_POSTINC(NumberReaderCursor);
     }
     do {
-        buf[n] = *NumberReaderCursor;
+        buf[n] = *P32_GET(NumberReaderCursor);
         n++;
-        NumberReaderCursor++;
-    } while (n < 0x1F && (CharClassTable[(u8)*NumberReaderCursor] & 4));
+        P32_POSTINC(NumberReaderCursor);
+    } while (n < 0x1F && (CharClassTable[(u8)*P32_GET(NumberReaderCursor)] & 4));
     buf[n] = 0;
     return atol(buf);
 }
@@ -1110,8 +1110,8 @@ void DrawCameraModeLine(void)
     case 0x4B: name = CamNameLook; break;
     case 0x54: name = CamNameNode; break;
     default:
-        if ((s16)mode < 0x40 && c->view != 0) {
-            u8 fl = c->view->flags;
+        if ((s16)mode < 0x40 && P32_GET(c->view) != 0) {
+            u8 fl = P32_GET(c->view)->flags;
             const char *a2 = (fl & 0x80) ? CamFreeText : CamFixedText;
             const char *a3 = (fl & 0x40) ? CamJumpToText : CamMoveToText;
             const char *a4 = (fl & 0x20) ? CamClueSuffix : CamUnknownText;
@@ -1131,7 +1131,7 @@ void DrawCameraModeLine(void)
 /* Sets the field 0x82 of the first camera block (CameraObjects[0]) to 10. */
 void SetCameraField82(void)
 {
-    ((CameraBlock *)CameraObjects[0])->waveStep = 10;
+    ((CameraBlock *)P32_GET(CameraObjects[0]))->waveStep = 10;
 }
 
 // 0x800A71F8
@@ -1149,7 +1149,7 @@ void ResetCameraBlock(void *req, FileSlot *slot)
     c->aimZ = 0;
     c->x = 0;
     c->y = 0;
-    c->z = 0;
+    (c->z = 0);
     c->velX = 0;
     c->velY = 0;
     c->velZ = 0;
@@ -1165,9 +1165,9 @@ void ResetCameraBlock(void *req, FileSlot *slot)
     slot->flags = (u8)slot->flags | 0x600;
     c->cell = -1;
     c->prevCell = -1;
-    c->map = 0;
-    c->tile = 0;
+    (c->map = 0);
+    (c->tile = 0);
     c->mode = 0x40;
     c->override = 0;
-    c->target = 0;
+    (c->target = 0);
 }

@@ -58,12 +58,12 @@ void FinishSceneSetup(void)
     RestoreSoundVideoSettings(OverlayLoadArea);
     LoadEventState(OverlayLoadArea);
 
-    if (CurrentScene[0] == NULL) {
+    if (P32_GET(CurrentScene[0]) == NULL) {
         CORE_FAIL(MainSourceName, 0x1FE);
     }
-    SetActorKind(CurrentScene[0]->field38, EffectModeBits[0] & 3);
+    SetActorKind(P32_GET(CurrentScene[0])->field38, EffectModeBits[0] & 3);
 
-    while (CurrentScene[0]->progress < 5) {
+    while (P32_GET(CurrentScene[0])->progress < 5) {
         RunSlotList(GameSlotQueue[0]);
     }
     FillOverlayArea();

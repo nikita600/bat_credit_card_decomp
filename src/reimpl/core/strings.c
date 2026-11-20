@@ -66,7 +66,7 @@ void FreeMessageSlots(u32 gen)
             } while (slot->unk10 != 0);
         }
         FreeMemory((void *)(uptr)(u32)slot->buffer);
-        slot->buffer = 0;
+        (slot->buffer = 0);
     }
     MessageGenSerial = gen;
 }
@@ -99,7 +99,7 @@ void ResetMessageSlots(void)
     s16 i;
 
     for (i = 0; i < 4; i++) {
-        slot[i].buffer = 0;
+        (slot[i].buffer = 0);
         slot[i].unk4 = 0;
         slot[i].a = 0;
         slot[i].unk10 = 0;
@@ -194,7 +194,7 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
     slot->c = c;
     slot->a = a;
     slot->id = id;
-    slot->buffer = (u32)(uptr)str;
+    (slot->buffer = (u32)(uptr)str);
     slot->unk4 = (u32)(uptr)tab;
     p = (s8 *)str;
     idx = a;
@@ -381,9 +381,9 @@ void DrawMessageBox(int flag)
     }
     if (f != 0) {
         SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
-        DisplayedBuffer->isbg = 0;
-        DrawingBuffer->isbg = 0;
-        PutDrawEnv(&DisplayedBuffer->clipX);
+        P32_GET(DisplayedBuffer)->isbg = 0;
+        P32_GET(DrawingBuffer)->isbg = 0;
+        PutDrawEnv(&P32_GET(DisplayedBuffer)->clipX);
         p.len = 5;
         p.code = 0x28;
         p.x0 = r.x - 4;
@@ -402,9 +402,9 @@ void DrawMessageBox(int flag)
     }
     DrawText(0xFF, r.x, r.y, (const void *)(uptr)(u32)CurrentMessageString);
     if (f != 0) {
-        PutDrawEnv(&DisplayedBuffer->next->clipX);
-        DisplayedBuffer->isbg = 1;
-        DrawingBuffer->isbg = 1;
+        PutDrawEnv(&P32_GET(P32_GET(DisplayedBuffer)->next)->clipX);
+        P32_GET(DisplayedBuffer)->isbg = 1;
+        P32_GET(DrawingBuffer)->isbg = 1;
         SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
         return;
     }

@@ -38,22 +38,22 @@ int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg)
         data += 4;
 
         def = table;
-        if (def->name != NULL) {
+        if (P32_GET(def->name) != NULL) {
             for (;;) {
                 int i;
 
                 strcpy(buf, id);
                 for (i = 0; i < 4; i++) {
-                    if (def->name[i] == '?') {
+                    if (P32_GET(def->name)[i] == '?') {
                         buf[i] = '?';
                     }
                 }
-                if (strcmp(def->name, buf) == 0) {
+                if (strcmp(P32_GET(def->name), buf) == 0) {
                     found = index;
                     break;
                 }
                 def++;
-                if (def->name == NULL) {
+                if (P32_GET(def->name) == NULL) {
                     break;
                 }
                 index++;
@@ -65,7 +65,7 @@ int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg)
         remaining = remaining - 8 - (int)(size & 1) - (int)size;
 
         if (found != -1) {
-            if ((s16)table[found].handler(data, id, size, arg) != 0) {
+            if ((s16)P32_GET(table[found].handler)(data, id, size, arg) != 0) {
                 return 0;
             }
         }

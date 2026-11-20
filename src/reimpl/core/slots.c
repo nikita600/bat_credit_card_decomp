@@ -24,13 +24,13 @@ void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size u
 
 #define POOL_FREE_ALL(pool) \
     do { \
-        FileSlot *n_ = FreeSlotLists[pool].free; \
+        FileSlot *n_ = P32_GET(FreeSlotLists[pool].free); \
         while (n_ != NULL) { \
-            FileSlot *nx_ = n_->next; \
+            FileSlot *nx_ = P32_GET(n_->next); \
             FreeMemory(n_); \
             n_ = nx_; \
         } \
-        FreeSlotLists[pool].free = NULL; \
+        P32_SET(FreeSlotLists[pool].free, NULL); \
     } while (0)
 
 // 0x8005030C
@@ -77,27 +77,27 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
         }
     }
 
-    slot = FreeSlotLists[pool].free;
+    slot = P32_GET(FreeSlotLists[pool].free);
     if (slot != NULL) {
-        FreeSlotLists[pool].free = slot->next;
+        P32_SET(FreeSlotLists[pool].free, P32_GET(slot->next));
     } else {
         slot = AllocMemory(SlotHeaderSize + size);
         if (slot == NULL) {
             return NULL;
         }
         if (size == 0) {
-            slot->request = NULL;
+            P32_SET(slot->request, NULL);
             slot->pool = 0;
             slot->size = 0;
         } else {
             slot->pool = pool | 0x10;
             slot->size = size;
-            slot->request = (FileRequest *)((u8 *)slot + SlotHeaderSize);
+            P32_SET(slot->request, (FileRequest *)((u8 *)slot + SlotHeaderSize));
         }
     }
-    slot->next = NULL;
-    slot->prev = NULL;
-    slot->callback = (int (*)(FileSlot *))cb;
+    P32_SET(slot->next, NULL);
+    P32_SET(slot->prev, NULL);
+    P32_SET(slot->callback, (int (*)(FileSlot *))cb);
     slot->sp = 0;
     slot->flags = 0;
     slot->state = 0;
@@ -112,8 +112,8 @@ void ReleaseFileSlot(FileSlot *slot)
         if (slot->pool & 0x10) {
             int pool = slot->pool & 7;
 
-            slot->next = FreeSlotLists[pool].free;
-            FreeSlotLists[pool].free = slot;
+            P32_SET(slot->next, P32_GET(FreeSlotLists[pool].free));
+            P32_SET(FreeSlotLists[pool].free, slot);
         } else {
             FreeMemory(slot);
         }
@@ -126,8 +126,8 @@ void FreeFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
         if (!(slot->pool & 0x10)) {
-            FreeMemory(slot->request);
-            slot->request = (FileRequest *)0x01010101;
+            FreeMemory(P32_GET(slot->request));
+            P32_SET(slot->request, (FileRequest *)0x01010101);
         }
         FreeMemory(slot);
     }
@@ -169,9 +169,9 @@ SlotList *AllocSlotList(void)
     if (list == NULL) {
         return NULL;
     }
-    list->head = NULL;
-    list->last = NULL;
-    list->cur = NULL;
+    P32_SET(list->head, NULL);
+    P32_SET(list->last, NULL);
+    P32_SET(list->cur, NULL);
     list->count = 0;
     return list;
 }
@@ -179,9 +179,9 @@ SlotList *AllocSlotList(void)
 // 0x800506D0
 void InitListCursor(LCursor *c)
 {
-    c->head = NULL;
+    P32_SET(c->head, NULL);
     c->unk4 = 0;
-    c->cur = NULL;
+    P32_SET(c->cur, NULL);
     c->unkC = 0;
 }
 
@@ -189,10 +189,10 @@ void InitListCursor(LCursor *c)
 // 0x800506E4
 void FreeSlotList(SlotList *list)
 {
-    FileSlot *n = list->head;
+    FileSlot *n = P32_GET(list->head);
 
     while (n != NULL) {
-        FileSlot *next = n->next;
+        FileSlot *next = P32_GET(n->next);
 
         ReleaseFileSlot(n);
         n = next;
@@ -204,17 +204,17 @@ void FreeSlotList(SlotList *list)
 // 0x80050740
 LNode *RewindListCursor(LCursor *c)
 {
-    c->cur = c->head;
-    return c->head;
+    P32_SET(c->cur, P32_GET(c->head));
+    return P32_GET(c->head);
 }
 
 /* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
 // 0x80050758
 LNode *AdvanceListCursor(LCursor *c)
 {
-    if (c->cur != NULL) {
-        c->cur = c->cur->next;
-        return c->cur;
+    if (P32_GET(c->cur) != NULL) {
+        P32_SET(c->cur, P32_GET(c->cur)->next);
+        return P32_GET(c->cur);
     }
     return NULL;
 }
@@ -226,14 +226,14 @@ void InsertSlotAtFront(void *listp, void *nodep)
     SlotList *list = listp;
     FileSlot *node = nodep;
 
-    node->prev = NULL;
-    node->next = list->head;
-    if (list->head != NULL) {
-        list->head->prev = node;
+    P32_SET(node->prev, NULL);
+    P32_SET(node->next, P32_GET(list->head));
+    if (P32_GET(list->head) != NULL) {
+        P32_SET(P32_GET(list->head)->prev, node);
     }
-    list->head = node;
-    if (list->last == NULL) {
-        list->last = node;
+    P32_SET(list->head, node);
+    if (P32_GET(list->last) == NULL) {
+        P32_SET(list->last, node);
     }
     list->count++;
 }
@@ -245,15 +245,15 @@ void AppendSlot(u32 queue, void *nodep)
     SlotList *list = (SlotList *)(uptr)(u32)queue;
     FileSlot *node = nodep;
 
-    node->next = NULL;
-    node->prev = list->last;
-    if (list->last != NULL) {
-        list->last->next = node;
+    P32_SET(node->next, NULL);
+    P32_SET(node->prev, P32_GET(list->last));
+    if (P32_GET(list->last) != NULL) {
+        P32_SET(P32_GET(list->last)->next, node);
     }
-    if (list->head == NULL) {
-        list->head = node;
+    if (P32_GET(list->head) == NULL) {
+        P32_SET(list->head, node);
     }
-    list->last = node;
+    P32_SET(list->last, node);
     list->count++;
 }
 
@@ -263,23 +263,23 @@ void UnlinkSlot(u32 queue, void *nodep)
 {
     SlotList *list = (SlotList *)(uptr)(u32)queue;
     FileSlot *node = nodep;
-    FileSlot *prev = node->prev;
-    FileSlot *next = node->next;
+    FileSlot *prev = P32_GET(node->prev);
+    FileSlot *next = P32_GET(node->next);
 
-    if (list->head == node) {
-        list->head = next;
+    if (P32_GET(list->head) == node) {
+        P32_SET(list->head, next);
     }
-    if (list->last == node) {
-        list->last = prev;
+    if (P32_GET(list->last) == node) {
+        P32_SET(list->last, prev);
     }
-    if (list->cur == node) {
-        list->cur = prev;
+    if (P32_GET(list->cur) == node) {
+        P32_SET(list->cur, prev);
     }
     if (prev != NULL) {
-        prev->next = next;
+        P32_SET(prev->next, next);
     }
     if (next != NULL) {
-        next->prev = prev;
+        P32_SET(next->prev, prev);
     }
     ReleaseFileSlot(node);
     list->count--;
@@ -289,10 +289,10 @@ void UnlinkSlot(u32 queue, void *nodep)
 // 0x800508AC
 void ClearSlotList(SlotList *list)
 {
-    FileSlot *n = list->head;
+    FileSlot *n = P32_GET(list->head);
 
     while (n != NULL) {
-        FileSlot *next = n->next;
+        FileSlot *next = P32_GET(n->next);
 
         ReleaseFileSlot(n);
         n = next;
@@ -312,23 +312,23 @@ int RunSlotState(FileSlot *slot)
     } else if (slot->state < 3) {
         return 0;
     }
-    if (slot->callback == NULL) {
+    if (P32_GET(slot->callback) == NULL) {
         return 0;
     }
 #ifdef PLATFORM_PC
     /* callbacks are host functions here, not PS1 addresses: valid = inside the program's code */
-    if ((u32)(uptr)slot->callback < 0x401000u || (u32)(uptr)slot->callback >= 0x1000000u) {
-        fprintf(stderr, "[slots] illegal task function %p in slot %p (state %d, flags 0x%X, pool 0x%X)\n", (void *)slot->callback, (void *)slot,
+    if ((u32)(uptr)P32_GET(slot->callback) < 0x401000u || (u32)(uptr)P32_GET(slot->callback) >= 0x1000000u) {
+        fprintf(stderr, "[slots] illegal task function %p in slot %p (state %d, flags 0x%X, pool 0x%X)\n", (void *)P32_GET(slot->callback), (void *)slot,
                 (int)slot->state, (unsigned)slot->flags, (unsigned)slot->pool);
 #else
-    if ((u32)slot->callback - 0x80010000 > 0xDC000) {
+    if ((u32)P32_GET(slot->callback) - 0x80010000 > 0xDC000) {
 #endif
-        DebugPrintf((u32)(uptr)IllegalTaskFunctionFormat, (u32)(uptr)slot->callback);
+        DebugPrintf((u32)(uptr)IllegalTaskFunctionFormat, (u32)(uptr)P32_GET(slot->callback));
         DebugPrintf((u32)(uptr)StateTypeFormat, slot->state, slot->flags);
         PLAT_TRAP_V0_ZERO();   /* the trap leaves the last call's result (0) in v0 */
         return 0;
     }
-    result = (s16)slot->callback(slot);
+    result = (s16)P32_GET(slot->callback)(slot);
     if (result == 2) {
         slot->state = 1;
     }
@@ -340,7 +340,7 @@ int RunSlotState(FileSlot *slot)
 void RunSlotList(u32 a)
 {
     SlotList *list = (SlotList *)(uptr)(u32)a;
-    FileSlot *n = list->head;
+    FileSlot *n = P32_GET(list->head);
     int result = 0;
 
     while (n != NULL) {
@@ -350,11 +350,11 @@ void RunSlotList(u32 a)
             break;
         }
         if (n->state == 1) {
-            next = n->next;
+            next = P32_GET(n->next);
             UnlinkSlot((u32)(uptr)list, n);
         } else {
             result = RunSlotState(n);
-            next = n->next;
+            next = P32_GET(n->next);
         }
         n = next;
     }
@@ -369,7 +369,7 @@ void InitSlotPools(void)
     SetDefaultSlotBlockSizeRounded(0);
     SlotHeaderSize = 0x3C;
     for (i = 0; i < 8; i++) {
-        FreeSlotLists[i].free = NULL;
+        P32_SET(FreeSlotLists[i].free, NULL);
         FreeSlotLists[i].size = 0;
     }
 }

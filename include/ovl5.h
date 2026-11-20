@@ -63,6 +63,8 @@ GVAR_FAR(AssetEntry, ViewerAssetEntries, []);                /* file entry 83 of
 GVAR_FAR(const char *, CardSlotLabelFormat);
 
 /* One entry of the list that BuildEntryList builds from the bat computer's data records (0x1C bytes). */
+typedef int (*IntVoidFn)(void);
+P32_DEFINE_F(IntVoidFn);
 typedef struct BatCompEntry {
     s16 id;                      /* 0x00 */
     s16 unused02;
@@ -70,7 +72,7 @@ typedef struct BatCompEntry {
     s16 pad06;
     u32 w08;                     /* 0x08 */
     u32 w0C;
-    int (*fn)(void);             /* 0x10 */
+    P32F(IntVoidFn) fn;             /* 0x10 */
     s16 index;                   /* 0x14: index of the record */
     s16 unused16;
     s16 unused18;
@@ -79,6 +81,8 @@ typedef struct BatCompEntry {
 
 /* The big state of the bat computer (BatCompStateBlock points to it, 0x9418 bytes). Only the fields the ported code uses;
  * 0x24: 300 picture pointers, 0x554: 256 sub picture pointers, 0x8DD4: text pointer table, 0x9414: OVERLAY4 table. */
+typedef void (*Ovl4Fn)(void);
+P32_DEFINE(Ovl4Fn);
 typedef struct BatCompState {
     u32 serialMem;                     /* 0x00: saved frame state (NextMemorySerial) */
     u16 serialMsg;                     /* 0x04: saved NextMessageSerial result */
@@ -96,8 +100,8 @@ typedef struct BatCompState {
     u8 drawFlags;                      /* 0x1B */
     u16 lastPad;                     /* 0x1C */
     s16 xaStarted;                     /* 0x1E */
-    u8 *buf20;                   /* 0x20 */
-    void *pics[300];             /* 0x24: packed 32x32 pictures by number (StorePictureSlot) */
+    P32(u8) buf20;                   /* 0x20 */
+    P32(void) pics[300];             /* 0x24: packed 32x32 pictures by number (StorePictureSlot) */
     u32 curSrc;                    /* 0x4D4 */
     s16 curId;                    /* 0x4D8 */
     u16 multiSelect;                    /* 0x4DA */
@@ -130,7 +134,7 @@ typedef struct BatCompState {
     s16 unused54C;
     u8 pad54E[2];
     u32 menuData;
-    void *subPics[256];          /* 0x554: large pictures by number (StoreSubPictureSlot) */
+    P32(void) subPics[256];          /* 0x554: large pictures by number (StoreSubPictureSlot) */
     union {
         char text954[0x400];     /* 0x954 */
         struct {
@@ -140,39 +144,49 @@ typedef struct BatCompState {
     };
     char text_D54[0x80];         /* 0xD54: name / text buffer */
     u8 picBuf[0x8000];           /* 0xDD4: unpacked picture data (UnpackData) */
-    char *texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
-    void (**ovl4Table)(void);    /* 0x9414: the OVERLAY4 function table */
+    P32(char) texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
+    P32(Ovl4Fn) ovl4Table;       /* 0x9414: the OVERLAY4 function table */
 } BatCompState;
 typedef char BatCompState_size_check[sizeof(BatCompState) == 0x9418 ? 1 : -1];
 
 /* Function table of the viewer driver overlay (OVERLAY6 area, returned by LoadEntryToBuffer; ViewerDriverTable). */
 typedef void (*BatCompFn00)(void);
+P32_DEFINE_F(BatCompFn00);
 typedef void (*BatCompFn04)(void);
+P32_DEFINE_F(BatCompFn04);
 typedef const char *(*BatCompFn08)(int id);
+P32_DEFINE_F(BatCompFn08);
 typedef int (*BatCompFn0C)(int id, u8 *buf);
+P32_DEFINE_F(BatCompFn0C);
 typedef int (*BatCompFn14)(int id, u8 *buf);
+P32_DEFINE_F(BatCompFn14);
 typedef int (*BatCompFn18)(int id);
+P32_DEFINE_F(BatCompFn18);
 typedef int (*BatCompFn1C)(int id);
+P32_DEFINE_F(BatCompFn1C);
 typedef int (*BatCompFn20)(int id);
+P32_DEFINE_F(BatCompFn20);
 typedef int (*BatCompFn24)(int id);
+P32_DEFINE_F(BatCompFn24);
 typedef int (*BatCompFn28)(int id, u8 *buf);
+P32_DEFINE_F(BatCompFn28);
 typedef struct BatCompVtbl {
-    BatCompFn00 fn00;
-    BatCompFn04 fn04;
-    BatCompFn08 fn08;
-    BatCompFn0C fn0C;
+    P32F(BatCompFn00) fn00;
+    P32F(BatCompFn04) fn04;
+    P32F(BatCompFn08) fn08;
+    P32F(BatCompFn0C) fn0C;
     u32 pad10;
-    BatCompFn14 fn14;
-    BatCompFn18 fn18;
-    BatCompFn1C fn1C;
-    BatCompFn20 fn20;
-    BatCompFn24 fn24;
-    BatCompFn28 fn28;
+    P32F(BatCompFn14) fn14;
+    P32F(BatCompFn18) fn18;
+    P32F(BatCompFn1C) fn1C;
+    P32F(BatCompFn20) fn20;
+    P32F(BatCompFn24) fn24;
+    P32F(BatCompFn28) fn28;
 } BatCompVtbl;
 
-GVAR_FAR(BatCompState *, BatCompStateBlock);
-GVAR_FAR(BatCompVtbl *, ViewerDriverTable);
-GVAR_FAR(BatCompEntry *, BatcompEntries);
+GVAR_FAR(P32(struct_BatCompState), BatCompStateBlock);
+GVAR_FAR(P32(struct_BatCompVtbl), ViewerDriverTable);
+GVAR_FAR(P32(struct_BatCompEntry), BatcompEntries);
 GVAR_FAR(s16, EntryListCount);
 GVAR_FAR(u16, EntryListPosition);
 GVAR_FAR(u16, MessageCopyMode); GVAR_FAR(u16, MessageRecordCount); GVAR_FAR(u16, MessageScanIndex);

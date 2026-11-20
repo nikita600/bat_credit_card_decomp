@@ -58,13 +58,13 @@ typedef struct DataLayout_ovl1 {
     u8 pad_80096465[3];
     u8 OrbitSpriteDataA[8];
     u8 LetterWidths[256];
-    char * OptionConfirmText;
+    P32(char) OptionConfirmText;
     s32 CurrentScreen;
     u16 IdleTimer;
     u8 pad_8009657A[66];
     Ovl1Grad BackdropPaletteA[1];
     Ovl1Grad BackdropPaletteB[1];
-    DevOps * DeviceOps;
+    P32(struct_DevOps) DeviceOps;
     u16 MenuDpadDirections[4];
     u32 SelectionColours[6];
     u16 FrontEndSoundTable[6];
@@ -103,7 +103,7 @@ typedef struct DataLayout_ovl1 {
     s32 CardReadResult1;
     u16 CardStatusInitPending;
     u8 pad_80096702[2];
-    char * CreditsLines[107];
+    P32(char) CreditsLines[107];
     u8 StandardMovieDesc[36];
     u8 TopMovieDesc[72];
     u8 LogoTextureRecords[32];
@@ -157,7 +157,7 @@ typedef struct DataLayout_ovl1 {
     s16 OptionSliderMax;
     u16 OptionSliderValue;
     s32 PendingScreenMenu;
-    char * PendingText;
+    P32(char) PendingText;
     u16 CurrentMenuEntryText;
     u16 FrontendModelGeneration;
     u8 pad_800974C4[4];

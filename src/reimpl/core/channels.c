@@ -229,7 +229,7 @@ void PlaySoundCommand(SndCmd *cmd)
     case 4:
     case 5:
         chan->vol = vol;
-        chan->pos = cmd->pos;
+        (chan->pos = cmd->pos);
         chan->flags |= 6;
         break;
     case 9:
@@ -387,7 +387,7 @@ void FreeAllChannels(void)
 
     for (i = 0; (s16)i < 24; i++) {
         SoundChannels[i].handle = -1;
-        SoundChannels[i].pos = 0;
+        (SoundChannels[i].pos = 0);
         SoundChannels[i].active = 0;
         SoundChannels[i].flags = 0;
     }

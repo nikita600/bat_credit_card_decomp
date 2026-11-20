@@ -18,7 +18,7 @@ typedef struct DataLayout_ovl5 {
     const char ClockFormat[16];
     const char CmapChunkName[8];
     u8 pad_80010214[21048];
-    BatCompVtbl * ViewerDriverTable;
+    P32(struct_BatCompVtbl) ViewerDriverTable;
     u8 BatcompIffHandlersA[16];
     u8 BatcompIffHandlersB[200];
     u8 ViewerDefaultBuffer[140];
@@ -49,7 +49,7 @@ typedef struct DataLayout_ovl5 {
     u8 pad_80015888[24];
     u16 EntryListMenu;
     u8 pad_800158A2[2];
-    BatCompEntry * BatcompEntries;
+    P32(struct_BatCompEntry) BatcompEntries;
     s16 EntryListCount;
     u16 EntryListPosition;
     u8 pad_800158AC[14];
@@ -65,7 +65,7 @@ typedef struct DataLayout_ovl5 {
     u16 PadSlot1State;
     s16 RecordImageTable[4];
     u8 FlatQuadColour[8];
-    BatCompState * BatCompStateBlock;
+    P32(struct_BatCompState) BatCompStateBlock;
     u8 pad_800159A4[8];
     u16 View3dSpinZ;
     u8 pad_800159AE[2];

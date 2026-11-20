@@ -44,10 +44,10 @@ void ApplyHit(Fsm *target, Fsm *src, int amount_, int newst_)
         case 0x300:
         case 0x1900:
         case 0x1A00:
-            s2 = (Actor *)src->obj;
+            s2 = (Actor *)P32_GET(src->obj);
             break;
         case 0x100:
-            s2 = (Actor *)src->obj;
+            s2 = (Actor *)P32_GET(src->obj);
             s3 = (s2->stateFlags >> 25) & 1;
             break;
         case 0x400:
@@ -55,7 +55,7 @@ void ApplyHit(Fsm *target, Fsm *src, int amount_, int newst_)
         case 0x1000:
             s5 = GetShotDamageIndex(src->flags & 0xFF);
             s3 = 2;
-            s2 = (Actor *)src->obj;
+            s2 = (Actor *)P32_GET(src->obj);
             break;
         default:
             break;
@@ -137,12 +137,12 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
             fp = z & 0x20000000;
             for (w = 0; (w & 0xFFFF) < WorldObjectCount; w++) {
                 s1 = MAP_OBJ(w & 0xFFFF);
-                s0 = s1->slots.head;
-                s1->slots.cur = s0;
+                s0 = P32_GET(s1->slots.head);
+                P32_SET(s1->slots.cur, s0);
                 while (s0 != NULL) {
                     cls = s0->flags & 0xFF00;
                     if ((cls == 0x300 || cls == 0x1900 || cls == 0x1A00) && s0->state != 0x19) {
-                        o = (const Actor *)s0->obj;
+                        o = (const Actor *)P32_GET(s0->obj);
                         d = ApproxDistance2D(o->x - vo->x, o->z - vo->z);
                         if (!(radius < d)) {
                             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -154,25 +154,25 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
                             count++;
                         }
                     }
-                    if (s1->slots.cur != NULL) {
-                        s1->slots.cur = s1->slots.cur->next;
+                    if (P32_GET(s1->slots.cur) != NULL) {
+                        P32_SET(s1->slots.cur, P32_GET(P32_GET(s1->slots.cur)->next));
                     }
-                    s0 = s1->slots.cur;
+                    s0 = P32_GET(s1->slots.cur);
                 }
             }
         }
     }
     if (!(z & 0x10)) {
-        lst = (SlotList *)ObjectQueue;
-        s0 = lst->head;
+        lst = (SlotList *)P32_GET(ObjectQueue);
+        s0 = P32_GET(lst->head);
         if (s0 != NULL) {
             fp = z & 0x20000000;
             s2 = z & 0x10000000;
-            lst->cur = s0;
+            P32_SET(lst->cur, s0);
             while (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && s0->state != 0x19) {
-                    en = (const EnemyObj *)s0->obj;
-                    if (!(fp && (en->data->flags & 0x81))) {
+                    en = (const EnemyObj *)P32_GET(s0->obj);
+                    if (!(fp && (P32_GET(en->data)->flags & 0x81))) {
                         d = ApproxDistance2D(en->x - vo->x, en->z - vo->z);
                         if (!(radius < d)) {
                             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -181,22 +181,22 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
                         }
                     }
                 }
-                lst = (SlotList *)ObjectQueue;
-                if (lst->cur != NULL) {
-                    lst->cur = lst->cur->next;
+                lst = (SlotList *)P32_GET(ObjectQueue);
+                if (P32_GET(lst->cur) != NULL) {
+                    P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
                 }
-                s0 = ((SlotList *)ObjectQueue)->cur;
+                s0 = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
             }
         }
     }
     if (!(z & 0x1000)) {
-        lst = (SlotList *)VisibleObjectList;
-        s0 = lst->head;
+        lst = (SlotList *)P32_GET(VisibleObjectList);
+        s0 = P32_GET(lst->head);
         if (s0 != NULL) {
-            lst->cur = s0;
+            P32_SET(lst->cur, s0);
             while (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x900 && s0->state != 0x19) {
-                    pr = (const PropObj *)s0->obj;
+                    pr = (const PropObj *)P32_GET(s0->obj);
                     d = ApproxDistance2D(pr->x - vo->x, pr->z - vo->z);
                     if (!(radius < d)) {
                         dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -204,18 +204,18 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
                         count++;
                     }
                 }
-                lst = (SlotList *)VisibleObjectList;
-                if (lst->cur != NULL) {
-                    lst->cur = lst->cur->next;
+                lst = (SlotList *)P32_GET(VisibleObjectList);
+                if (P32_GET(lst->cur) != NULL) {
+                    P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
                 }
-                s0 = ((SlotList *)VisibleObjectList)->cur;
+                s0 = P32_GET(((SlotList *)P32_GET(VisibleObjectList))->cur);
             }
         }
     }
     if (!(z & 0x100)) {
-        Fsm *pl = (FileSlot *)CurrentScene[0];
+        Fsm *pl = (FileSlot *)P32_GET(CurrentScene[0]);
 
-        o = (const Actor *)pl->obj;
+        o = (const Actor *)P32_GET(pl->obj);
         d = ApproxDistance2D(o->x - vo->x, o->z - vo->z);
         if (!(radius < d)) {
             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d) & 0xFFFF;
@@ -305,7 +305,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
     s32 fp = pos->x;
     s32 s5 = pos->y;
     s32 s6 = pos->z;
-    FileSlot *node = ((SlotList *)list)->head;
+    FileSlot *node = P32_GET(((SlotList *)list)->head);
     u32 s7 = 0;
     u32 s3, s1;
     Actor *a0;
@@ -325,8 +325,8 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             switch (node->flags & 0xFF00) {
             case 0x900:
                 s3 = (kind >> 12) & 0xF;
-                pr = (PropObj *)node->obj;
-                a1 = pr->model;
+                pr = (PropObj *)P32_GET(node->obj);
+                a1 = P32_GET(pr->model);
                 s1 = a1->bound[1];
                 a0 = (Actor *)pr;
                 if (kind & 0x40000000) {
@@ -338,16 +338,16 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             case 0x300:
             case 0x1900:
             case 0x1A00:
-                mo = (MapActorObj *)node->obj;
+                mo = (MapActorObj *)P32_GET(node->obj);
                 a0 = (Actor *)mo;
-                a1 = mo->model;
+                a1 = P32_GET(mo->model);
                 s1 = a1->bound[1];
-                s3 = (mo->params->b9 & 8) ? (kind & 0xF) : 4;
+                s3 = (P32_GET(mo->params)->b9 & 8) ? (kind & 0xF) : 4;
                 break;
             case 0x100:
-                a0 = (Actor *)node->obj;
+                a0 = (Actor *)P32_GET(node->obj);
                 a1 = GetModelEntry(6);
-                a2 = a0->f68;
+                a2 = P32_GET(a0->f68);
                 if (a2 != NULL) {
                     s3 = (kind >> 8) & 0xF;
                     if (*a2 & 0x400) {
@@ -358,15 +358,15 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
                 }
                 break;
             case 0x500:
-                en = (EnemyObj *)node->obj;
+                en = (EnemyObj *)P32_GET(node->obj);
                 a0 = (Actor *)en;
-                a1 = (ModelEntry *)en->model;
+                a1 = (ModelEntry *)P32_GET(en->model);
                 s7 = (en->stateFlags >> 18) & 1;
                 if (en->stateFlags & 0x20000) {
                     a0 = NULL;
-                } else if (en->block != NULL) {
+                } else if (P32_GET(en->block) != NULL) {
                     s3 = (kind >> 4) & 0xF;
-                    if (*(u16 *)en->block & 0x400) {
+                    if (*(u16 *)P32_GET(en->block) & 0x400) {
                         s1 = a1->bound[1] / 2;
                     } else {
                         s1 = a1->bound[1];
@@ -394,7 +394,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
                 }
             }
         }
-        node = node->next;
+        node = P32_GET(node->next);
     }
     return NULL;
 }
@@ -407,7 +407,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
 FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *outIdx, FileSlot *skip, u16 *outHit)
 {
     SlotList *lst = (SlotList *)list;
-    FileSlot *node = lst->head;
+    FileSlot *node = P32_GET(lst->head);
     u32 best = 0x100;
     u32 fp = 0;
     FileSlot *bestn = NULL;
@@ -417,17 +417,17 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
     u32 d;
     u32 i;
 
-    lst->cur = node;
+    P32_SET(lst->cur, node);
     while (node != NULL) {
         if ((node->flags & 0xFF00) == (cls & 0xFFFF) && node != skip) {
             u32 c = node->flags & 0xFF00;
 
             if (c == 0x100) {
-                s1 = ((Actor *)node->obj)->mocap;
+                s1 = P32_GET(((Actor *)P32_GET(node->obj))->mocap);
             } else if (c == 0x500) {
-                v = (EnemyObj *)node->obj;
-                s1 = (MocapObj *)v->block;
-                if (v->data->power < 0x80) {
+                v = (EnemyObj *)P32_GET(node->obj);
+                s1 = (MocapObj *)P32_GET(v->block);
+                if (P32_GET(v->data)->power < 0x80) {
                     s1 = NULL;
                 }
             } else {
@@ -451,10 +451,10 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
                 }
             }
         }
-        if (lst->cur != NULL) {
-            lst->cur = lst->cur->next;
+        if (P32_GET(lst->cur) != NULL) {
+            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = lst->cur;
+        node = P32_GET(lst->cur);
     }
     *outIdx = fp;
     return bestn;
@@ -469,8 +469,8 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
  * (CreateEffectEmitter) and applies the hit (ApplyHit). The hit bit is cleared and the target returned. Returns NULL when nothing was hit. */
 FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
 {
-    MocapObj *rec = o->mocap;
-    u32 swing = (u32)(uptr)wpn->map;
+    MocapObj *rec = P32_GET(o->mocap);
+    u32 swing = (u32)(uptr)P32_GET(wpn->map);
     u32 pass, s5;
     Vec3 mid;
     Vec3 *s1;
@@ -492,10 +492,10 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                 } else {
                     mid.x = (rec->pt[s5].x + o->pt98[s5].x) / 2;
                     mid.y = (rec->pt[s5].y + o->pt98[s5].y) / 2;
-                    mid.z = (rec->pt[s5].z + o->pt98[s5].z) / 2;
+                    (mid.z = (rec->pt[s5].z + o->pt98[s5].z) / 2);
                     s1 = &mid;
                 }
-                s3 = FindObjectByBodyCapsules(s1, ObjectQueue, 0x500, &idx, slot, &hit);
+                s3 = FindObjectByBodyCapsules(s1, P32_GET(ObjectQueue), 0x500, &idx, slot, &hit);
                 if (s3 == NULL) {
                     if (swing != 0) {
                         TestProbeAtPositionSimple(&mo, (Actor *)slot, s1, 2);
@@ -514,12 +514,12 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     dmg = GetHitStrength(o);
                     if (cls == 0x300) {
-                        if (o->mocap->list != 0) {
+                        if (P32_GET(P32_GET(o->mocap)->list) != 0) {
                             dmg = (dmg & 0xFFFF) << 1;
                         }
                     }
                     if (cls == 0x500) {
-                        s4 = (EnemyObj *)s3->obj;
+                        s4 = (EnemyObj *)P32_GET(s3->obj);
                         if (hit == 1) {
                             dmg = 0;
                             s4->stateFlags = s4->stateFlags | 0x100000;
@@ -534,9 +534,9 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         a1 = 0xB;
                     } else if ((o->def->activeMask & 0x80) && s5 == 1) {
                         a1 = 0x4F;
-                    } else if (s4->data->flags & 0x80) {
+                    } else if (P32_GET(s4->data)->flags & 0x80) {
                         a1 = 0x54;
-                    } else if (s4->data->flags & 0x1) {
+                    } else if (P32_GET(s4->data)->flags & 0x1) {
                         a1 = 0x18;
                     } else {
                         a1 = 0x53;
@@ -554,7 +554,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
             if (pass == 1) {
                 o->pt98[s5].x = rec->pt[s5].x;
                 o->pt98[s5].y = rec->pt[s5].y;
-                o->pt98[s5].z = rec->pt[s5].z;
+                (o->pt98[s5].z = rec->pt[s5].z);
             }
         }
     }
@@ -569,7 +569,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
  * with `src`). The point bit is cleared. Returns the player slot hit, or NULL. */
 FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
 {
-    MocapObj *s4 = slot->mocap;
+    MocapObj *s4 = P32_GET(slot->mocap);
     u32 i;
     u32 bit;
     Vec3 *s3;
@@ -588,7 +588,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
                     i++;
                     continue;
                 }
-                s0 = (Actor *)s2->obj;
+                s0 = (Actor *)P32_GET(s2->obj);
                 dmg = GetScaledEnemyHealth(slot);
                 if (hit == 1 || (s0->stateFlags & 0x400000)) {
                     dmg = (dmg & 0xFFFF) / 5;
@@ -616,7 +616,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
  * is played, the enemy gets ApplyHit with 0 damage from `src`, the point bit is cleared and the enemy is returned. */
 FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
 {
-    MocapObj *o = slot->mocap;
+    MocapObj *o = P32_GET(slot->mocap);
     u32 i;
     u32 bit;
     Fsm *s0;
@@ -625,7 +625,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
     for (i = 0; i < 6; i++) {
         bit = 1u << i;
         if (o->eventBits & bit) {
-            s0 = FindObjectByBodyCapsules(&o->pt[i], ObjectQueue, 0x500, &idx, NULL, &hit);
+            s0 = FindObjectByBodyCapsules(&o->pt[i], P32_GET(ObjectQueue), 0x500, &idx, NULL, &hit);
             if (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s0) == 1) {
                     return NULL;
@@ -646,7 +646,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
  * skipped; only the classes 0x100, 0x300, 0x500, 0x900, 0x1900 and 0x1A00 count. Returns the object, or NULL. */
 FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
 {
-    FileSlot *node = ((SlotList *)list)->head;
+    FileSlot *node = P32_GET(((SlotList *)list)->head);
     s32 px = a->x;
     s32 pz = a->z;
     s32 py = a->y;
@@ -658,7 +658,7 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
         if (node->state != 0x19) {
             cls = node->flags & 0xFF00;
             if (cls == 0x900 || cls == 0x300 || cls == 0x100 || cls == 0x500 || cls == 0x1A00 || cls == 0x1900) {
-                b = (Actor *)node->obj;
+                b = (Actor *)P32_GET(node->obj);
             } else {
                 b = NULL;
             }
@@ -678,7 +678,7 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
                 }
             }
         }
-        node = node->next;
+        node = P32_GET(node->next);
     }
     return NULL;
 }
@@ -687,18 +687,18 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
 /* Like FindObjectNearPoint but over the enemy list ObjectQueue with its cursor, for every object but `skip` (state 0x19 skipped). */
 FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = lst->head;
+    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    FileSlot *node = P32_GET(lst->head);
     s32 px = a->x;
     s32 pz = a->z;
     s32 py = a->y;
     Actor *b;
     s32 dx, dz;
 
-    lst->cur = node;
+    P32_SET(lst->cur, node);
     while (node != NULL) {
         if (node->state != 0x19) {
-            b = (Actor *)node->obj;
+            b = (Actor *)P32_GET(node->obj);
             if (skip == node) {
                 b = NULL;
             }
@@ -718,11 +718,11 @@ FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
                 }
             }
         }
-        lst = (SlotList *)ObjectQueue;
-        if (lst->cur != NULL) {
-            lst->cur = lst->cur->next;
+        lst = (SlotList *)P32_GET(ObjectQueue);
+        if (P32_GET(lst->cur) != NULL) {
+            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = ((SlotList *)ObjectQueue)->cur;
+        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
     }
     return NULL;
 }

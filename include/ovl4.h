@@ -15,28 +15,31 @@ typedef struct NostObj {
     s32 c;                       /* 0x44: star blue / base x / message index */
 } NostObj;
 
+struct NostSlot;
+typedef int (*NostSlotFn)(struct NostSlot *);
+P32_DEFINE_F(NostSlotFn);
 typedef struct NostSlot {
-    struct NostSlot *next;       /* 0x00 */
-    struct NostSlot *prev;       /* 0x04 */
-    int (*callback)(struct NostSlot *);   /* 0x08 */
+    P32(struct_NostSlot) next;       /* 0x00 */
+    P32(struct_NostSlot) prev;       /* 0x04 */
+    P32F(NostSlotFn) callback;   /* 0x08 */
     u32 stack[9];                /* 0x0C: saved states */
     u16 sp;                      /* 0x30 */
     u16 state;                   /* 0x32 */
     u16 pad34;
     u16 flags;                   /* 0x36: low byte = object type */
-    NostObj *obj;                /* 0x38 */
+    P32(struct_NostObj) obj;                /* 0x38 */
 } NostSlot;
 
 typedef struct NostList {        /* same layout as SlotList of text_8005030C.c */
-    NostSlot *head;
-    NostSlot *tail;
-    NostSlot *cursor;            /* 0x08 */
+    P32(struct_NostSlot) head;
+    P32(struct_NostSlot) tail;
+    P32(struct_NostSlot) cursor;            /* 0x08 */
     s32 count;
 } NostList;
 
 typedef struct NostGame {
-    NostList *objects;           /* 0x00: player, enemies and bullets */
-    NostList *stars;             /* 0x04 */
+    P32(struct_NostList) objects;           /* 0x00: player, enemies and bullets */
+    P32(struct_NostList) stars;             /* 0x04 */
     u32 flags;                   /* 0x08: bit 0 = freeze (messages) */
     u32 frame;                   /* 0x0C */
     u32 spawnLock;               /* 0x10: no enemies are spawned while non-zero */
@@ -45,6 +48,6 @@ typedef struct NostGame {
     s32 lives;                   /* 0x1C */
 } NostGame;
 
-GVAR_FAR(NostGame *, NostalgiaGame);
+GVAR_FAR(P32(struct_NostGame), NostalgiaGame);
 
 #endif

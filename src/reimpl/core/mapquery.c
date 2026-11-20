@@ -61,7 +61,7 @@ TileRec *GetObjectRecordAtPos(int x, int z)
         return NULL;
     }
     o = MAP_OBJ(obj);
-    return o->table + o->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
+    return P32_GET(o->table) + o->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
 }
 
 /* Byte `(msg[3] >> 5)` of the table at 0x680 of the object under (x, z), when the message is of kind 0x15;
@@ -164,7 +164,7 @@ int GetMessageTargetHeight(const TileRec *msg, int x, int z)
                 if ((slot->flags & 0xFF00) == 0x1A00) {
                     return y;
                 }
-                y += ((MapActor *)slot->obj)->model->bound[1];
+                y += P32_GET(((MapActor *)P32_GET(slot->obj))->model)->bound[1];
             }
         }
     }
@@ -336,15 +336,15 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     saved[1] = obj->pushY;
     saved[2] = obj->pushZ;
     obj->pushY = 0;
-    if (obj->tile == NULL) {
+    if (P32_GET(obj->tile) == NULL) {
         return 0;
     }
-    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     if (plr) {
         hurt = (pl->stateFlags & 0x800002) != 0;
     }
-    tile = GetObjectTableByteForMessage(obj->tile, obj->x, obj->z);
-    h = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+    tile = GetObjectTableByteForMessage(P32_GET(obj->tile), obj->x, obj->z);
+    h = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
     air = (u32)(obj->y - h) >= 0x29;
     if (!plr && (u16)IsEnemyDeadOrMissing(a3) == 1) {
         switch (tile) {
@@ -521,13 +521,13 @@ void CheckEdgeModelRecords(const s32 *obj, int range)
         u8 kind = rec->kind;
 
         if (kind == 0x38 || kind == 0x3A) {
-            s16 *a = o->vertices + rec->v0 * 2;
-            s16 *b = o->vertices + rec->v1 * 2;
+            s16 *a = P32_GET(o->vertices) + rec->v0 * 2;
+            s16 *b = P32_GET(o->vertices) + rec->v1 * 2;
             s32 pos[3];
 
             pos[0] = ((a[0] + b[0]) >> 1) + baseX;
             pos[1] = (a[1] + b[1]) >> 1;
-            pos[2] = o->heights[rec->v0] + baseZ;
+            pos[2] = P32_GET(o->heights)[rec->v0] + baseZ;
             if (ApproxDistance3D(obj, pos) < limit) {
                 rec->hits++;
                 rec->kind = kind == 0x3A ? 0x32 : 0x30;
@@ -560,7 +560,7 @@ int IsOnSlopeCellKindB(const void *obj)
 int IsOnSlopeCellKind(const void *obj, int flag)
 {
     const Actor *o = (const Actor *)obj;
-    const TileRec *rec = o->tile;
+    const TileRec *rec = P32_GET(o->tile);
     u32 kind;
     u32 height;
 

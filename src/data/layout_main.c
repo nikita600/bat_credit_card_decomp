@@ -166,7 +166,7 @@ typedef struct DataLayout_main {
     s32 TransitionDelay;
     u8 pad_80062B54[4];
     u16 LevelValueLimits[6];
-    SoundCtlFn SoundControlFunctions[4];
+    P32F(SoundCtlFn) SoundControlFunctions[4];
     u16 LoadingScreenInfo[34];
     u8 DigitChars[16][4];
     u16 CardNameCharTable[32];
@@ -176,7 +176,7 @@ typedef struct DataLayout_main {
     u8 pad_80065220[19069];
     u8 CharClassTable[187];
     u8 GpAnchor[4];   /* type not available here (src/reimpl/core/render.c) */
-    u8 * ModelIndexLists;
+    P32(u8) ModelIndexLists;
     u8 pad_80069D60[22];
     s16 FollowGlobalMotion;
     u8 DefaultSpriteColour[4];
@@ -220,7 +220,7 @@ typedef struct DataLayout_main {
     u32 DebugObjectUnit;
     char DamageName[8];
     char CameraName[8];
-    struct ModelEntry * ModelEntryPool;
+    P32(struct_ModelEntry) ModelEntryPool;
     u8 pad_80069EA0[16];
     u8 ModelSelectorA[8];
     u8 ModelSelectorB[8];
@@ -242,20 +242,20 @@ typedef struct DataLayout_main {
     u8 pad_80069F24[4];
     const char TrackChunkId[8];
     const char FileHeaderChunkId[8];
-    FxCallbackFn TransitionStartCallback;
+    P32F(FxCallbackFn) TransitionStartCallback;
     u16 TransitionRunning;
     u16 TransitionStarted;
     u16 GradientEffectFlags;
     u8 pad_80069F42[2];
     char AssertFormatNl[4];
     u8 pad_80069F48[4];
-    void * MovieWorkBuffer;
+    P32(void) MovieWorkBuffer;
     char MoviePathFormat[8];
     u16 LoadingScreenFileIds[4];
     char LoadingScreenNameFormat[8];
     char Lod0Name[8];
     char PapFormat[8];
-    OverlayDesc * CurrentOverlay;
+    P32(struct_OverlayDesc) CurrentOverlay;
     char DebugLineFormat[4];
     u32 DebugConsoleFlags;
     u32 DebugAssertTitle;
@@ -289,14 +289,14 @@ typedef struct DataLayout_main {
     u32 CdLoadSector;
     u8 CdLoadEntry[4];   /* type not available here (src/reimpl/core/fileiocd.c) */
     u8 pad_80069FF4[8];
-    const char * LoadMessageFormat;
+    P32(cchar) LoadMessageFormat;
     char SearchOkFormat[5];
     u8 CdRetryCounter;
     u8 pad_8006A006[2];
     char AssertFormatNl2[8];
     u32 SubdividedPrimCount;
     u8 pad_8006A014[4];
-    u16 * ViewAngleTable;
+    P32(u16) ViewAngleTable;
     u16 RayLengthScale;
     u16 MapBaseIndex;
     u16 MiddleCellColumn;
@@ -336,11 +336,11 @@ typedef struct DataLayout_main {
     u32 TextStringTable;
     u32 SavedStackPointer;
     u32 CurrentOrderingTable;
-    DrawBuf * DisplayedBuffer;
+    P32(struct_DrawBuf) DisplayedBuffer;
     u32 OtBufferSlot;
     u32 PrimitiveBufferCursor;
     u32 PrimitiveBufferEnd;
-    DrawBuf * DrawingBuffer;
+    P32(struct_DrawBuf) DrawingBuffer;
     u8 pad_8006A0A4[4];
     s16 CameraRotation[1];
     u16 CameraAngle;
@@ -373,14 +373,14 @@ typedef struct DataLayout_main {
     u8 pad_8006A0FE[2];
     u8 SongBasePan;
     u8 pad_8006A101[3];
-    NoteChan * ChannelConfigs;
+    P32(struct_NoteChan) ChannelConfigs;
     s32 SongTempo;
     s32 CurrentSongOwner;
     s16 PitchBendPercent;
     u16 SoundNumberOffset;
     u8 SongMasterVolume;
     u8 pad_8006A115[3];
-    const ReverbPreset * CurrentReverbPreset;
+    P32(cstruct_ReverbPreset) CurrentReverbPreset;
     u8 pad_8006A11C[4];
     u8 PrintCharHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u32 FontStreamId;
@@ -541,7 +541,7 @@ typedef struct DataLayout_main {
     u8 VoiceSlots[288];   /* type not available here (src/reimpl/core/menus.c) */
     char SpuMallocTable[136];
     CdStream CdStreams[2];
-    PadRec * PadRecordBuffers[1];
+    P32(struct_PadRec) PadRecordBuffers[1];
     u32 PadRecordCapacities[1];
     u8 RawPadBuffers[72];
     PadPort PadPorts[2];
@@ -572,7 +572,7 @@ typedef struct DataLayout_main {
     s16 ButtonCodeLeftA;
     s16 ButtonCodeCursorA;
     u8 pad_800D1C5A[2718];
-    MainScene * CurrentScene[114];
+    P32(struct_MainScene) CurrentScene[114];
     u8 pad_800D28C0[3];
     u8 AreaVariant[4];
     u8 CurrentLevelNumber[1];

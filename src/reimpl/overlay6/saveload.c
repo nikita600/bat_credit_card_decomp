@@ -13,9 +13,9 @@
 /* Frees the save slot buffer (if there is one) and clears the pointer. */
 void FreeSaveSlotBuffer(void)
 {
-    if (SaveSlots != 0) {
-        FreeMemory(SaveSlots);
-        SaveSlots = 0;
+    if (P32_GET(SaveSlots) != 0) {
+        FreeMemory(P32_GET(SaveSlots));
+        P32_SET(SaveSlots, 0);
     }
 }
 
@@ -38,7 +38,7 @@ void ClearAllSaveSlots(void)
     int i;
 
     for (i = 0; i < 3; i++) {
-        ClearSaveSlot(SaveSlots + i * SLOT_SIZE);
+        ClearSaveSlot(P32_GET(SaveSlots) + i * SLOT_SIZE);
         strcpy(SlotLabels + i * 0x20, EmptySlotText);
     }
 }
@@ -47,9 +47,9 @@ void ClearAllSaveSlots(void)
 /* Allocates the 0x3900 byte slot buffer on the first call (fatal error when the allocation fails) and clears the slots. */
 void AllocSaveSlotBuffer(void)
 {
-    if (SaveSlots == 0) {
-        SaveSlots = AllocMemory(0x3900);
-        if (SaveSlots == 0) {
+    if (P32_GET(SaveSlots) == 0) {
+        P32_SET(SaveSlots, AllocMemory(0x3900));
+        if (P32_GET(SaveSlots) == 0) {
             CORE_FAIL(SaveloadSourceName, 0xDA);
         }
         ClearAllSaveSlots();
@@ -65,7 +65,7 @@ void BuildSlotLabels(void)
     char *label = SlotLabels;
 
     for (i = 0; i < 3; i++) {
-        SaveSlot *slot = (SaveSlot *)(SaveSlots + i * SLOT_SIZE);
+        SaveSlot *slot = (SaveSlot *)(P32_GET(SaveSlots) + i * SLOT_SIZE);
 
         if (slot->used != 0) {
             int t = slot->playHour + 0x13;
@@ -112,16 +112,16 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
         return 0x11;
     }
     off = idx * SLOT_SIZE;
-    SaveActorKindRecords(SaveSlots + off);
-    SaveGameProgress(SaveSlots + off);
-    SaveEventState(SaveSlots + off);
-    StoreStartPositionToSave((SaveSlot *)(SaveSlots + off));
-    SaveSoundVideoSettings(SaveSlots + off);
-    *(u16 *)(SaveSlots + off) = 1;
+    SaveActorKindRecords(P32_GET(SaveSlots) + off);
+    SaveGameProgress(P32_GET(SaveSlots) + off);
+    SaveEventState(P32_GET(SaveSlots) + off);
+    StoreStartPositionToSave((SaveSlot *)(P32_GET(SaveSlots) + off));
+    SaveSoundVideoSettings(P32_GET(SaveSlots) + off);
+    *(u16 *)(P32_GET(SaveSlots) + off) = 1;
     DisableFrameTimerEvent();
     tries = 0;
     do {
-        r = WriteSaveFile(TextStrings[0], SaveSlots, 0x3900, CurrentCardIndex, hdr);
+        r = WriteSaveFile(TextStrings[0], P32_GET(SaveSlots), 0x3900, CurrentCardIndex, hdr);
         if (r == 0) {
             BuildSlotLabels();
             break;
@@ -146,7 +146,7 @@ int CopySlotTo(u16 idx, u8 *dst)
     if ((u16)GetSlotUsedWord(idx) == 0) {
         return 0xD;
     }
-    src = SaveSlots + idx * SLOT_SIZE;
+    src = P32_GET(SaveSlots) + idx * SLOT_SIZE;
     for (i = 0; i < SLOT_SIZE; i++) {
         dst[i] = src[i];
     }
@@ -165,7 +165,7 @@ int LoadSaveFile(int card, u8 *hdr)
     AllocSaveSlotBuffer();
     CurrentCardIndex = card;
     for (;;) {
-        r = ReadSaveFile(TextStrings[0], SaveSlots, (s16)card, hdr);
+        r = ReadSaveFile(TextStrings[0], P32_GET(SaveSlots), (s16)card, hdr);
         if (r == 0) {
             BuildSlotLabels();
             CurrentCardIndex = card;
@@ -234,7 +234,7 @@ u16 GetSlotUsedWord(u16 idx)
         CORE_FAIL(SaveloadSourceName, 0x21D);
     }
     if (CurrentCardIndex != -1) {
-        r = *(u16 *)(SaveSlots + idx * SLOT_SIZE);
+        r = *(u16 *)(P32_GET(SaveSlots) + idx * SLOT_SIZE);
     }
     return r;
 }
@@ -396,7 +396,7 @@ int ReadCardOfPort(int port)
 /* Returns message text number idx of the table SaveMessageTexts. */
 char *GetSaveMessageText(int idx)
 {
-    return SaveMessageTexts[idx];
+    return P32_GET(SaveMessageTexts[idx]);
 }
 
 // 0x80017E5C

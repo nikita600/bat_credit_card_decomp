@@ -10,23 +10,23 @@
 #include "types.h"
 
 typedef struct RelocEntry {      /* one word: `var` is its PS1 address (offset is always 0) */
-    void *var;
+    P32(void) var;
     u32 offset;
 } RelocEntry;
 
 typedef struct FuncReg {         /* one function: its PS1 address and the host function (generated: src/data/funcs_<module>.c) */
     u32 addr;
-    void *host;
+    P32(void) host;
 } FuncReg;
 
 typedef struct FuncSpace {       /* the registry of one module, sorted by addr */
-    const FuncReg *funcs;
+    P32(cstruct_FuncReg) funcs;
     int count;
 } FuncSpace;
 
 typedef struct OvlTabEntry {     /* a function word at the head of a loadable overlay (ovl4/5/6): byte offset and the host function (src/data/ovltab.c) */
     u32 offset;
-    void *host;
+    P32(void) host;
 } OvlTabEntry;
 
 
@@ -34,7 +34,7 @@ typedef struct OvlTabEntry {     /* a function word at the head of a loadable ov
 typedef struct DataSpace {       /* module data object: PS1 address `base` is byte 0 of `obj` */
     u32 base;
     u32 size;
-    u8 *obj;
+    P32(u8) obj;
 } DataSpace;
 
 /* Host pointer for a PS1 address if it lies inside one of the spaces, else NULL. */

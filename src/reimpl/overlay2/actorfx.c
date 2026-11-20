@@ -32,7 +32,7 @@ Particle *AllocActorParticle(Actor *a, void *list)
         p->b = 0x80;
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -53,7 +53,7 @@ void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc)
     if (tex == NULL) {
         tex = GetTextureOffset(6);
     }
-    UpdateParticleChain(list, ((FxObj *)desc)->proj->fn);
+    UpdateParticleChain(list, P32_GET(P32_GET(((FxObj *)desc)->proj)->fn));
     DrawParticleChain(a, tex, list);
     MoveStepX = 0;
     MoveStepY = 0;
@@ -67,9 +67,9 @@ void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc)
  * from state 0x1F when the particle list is empty. Draws the particle list with DrawActorParticles. Returns 0 (running) or 2 (done). */
 u32 ThrownProjectileState(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s0 = s1;
-    ProjKind *s2 = s1->proj;
+    ProjKind *s2 = P32_GET(s1->proj);
     u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
@@ -136,8 +136,8 @@ timer:
     AllocActorParticle((Actor *)s0, s4);
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s2);
-        if ((void *)out.obstacle == (void *)CurrentScene[0]) {
-            Actor *pl = (Actor *)((Fsm *)out.obstacle)->obj;
+        if ((void *)P32_GET(out.obstacle) == (void *)P32_GET(CurrentScene[0])) {
+            Actor *pl = (Actor *)P32_GET(((Fsm *)P32_GET(out.obstacle))->obj);
 
             if (GlobalByteTable[0x87] == 0 && (EffectModeBits[0] & 3) != 1) {
                 if (pl->timer == 0) {
@@ -172,10 +172,10 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
 
     switch (s->flags & 0xFF00) {
     case 0x100:
-        rec = ((Actor *)s->obj)->mocap;
+        rec = P32_GET(((Actor *)P32_GET(s->obj))->mocap);
         break;
     case 0x500:
-        rec = (MocapObj *)(uptr)(u32)((FxObj *)s->obj)->model;
+        rec = (MocapObj *)(uptr)(u32)((FxObj *)P32_GET(s->obj))->model;
         break;
     default:
         return;
@@ -243,7 +243,7 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
  * (field 0x64 of the current scene object block). */
 void AddPlayerStatusEffect(s16 x)
 {
-    u8 *rec = (u8 *)(uptr)(u32)FLD32((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x64);
+    u8 *rec = (u8 *)(uptr)(u32)FLD32((u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38, 0x64);
 
     AddStatusEffect(1, x, (u32 *)(rec + 0x28), rec + 0x38);
 }
@@ -257,11 +257,11 @@ void AddPlayerStatusEffect(s16 x)
  * GetMessageTargetHeight). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 HomingMissileState(Fsm *f)
 {
-    FxObj *s2 = (FxObj *)f->obj;
+    FxObj *s2 = (FxObj *)P32_GET(f->obj);
     FxObj *s0 = s2;
     u8 *fp = (u8 *)&s2->particles;
-    ProjKind *s6 = s2->proj;
-    Actor *s3 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    ProjKind *s6 = P32_GET(s2->proj);
+    Actor *s3 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     Actor *s4 = s3;
     u16 flagB = (s6->flags >> 9) & 1;
     u16 s7 = (f->flags & 0xFF00) == 0x1200;
@@ -321,7 +321,7 @@ life:
         SteerHomingProjectile(s0, s5);
     } else {
         if ((u16)s2->timer != 0) {
-            SteerHomingProjectile(s0, (FileSlot *)CurrentScene[0]);
+            SteerHomingProjectile(s0, (FileSlot *)P32_GET(CurrentScene[0]));
             if (ApproxDistanceXZ(s4, s0) < 0x200) {
                 AddPlayerStatusEffect((u8)f->flags);
                 f->state = 0x1F;
@@ -349,10 +349,10 @@ life:
         u16 mark = 0;
 
         s2->timer = 1;
-        if (out.obstacle != NULL) {
-            switch (((Fsm *)out.obstacle)->flags & 0xFF00) {
+        if (P32_GET(out.obstacle) != NULL) {
+            switch (((Fsm *)P32_GET(out.obstacle))->flags & 0xFF00) {
             case 0x500:
-                if (IsSlotKindListed(s2->b4C, (FileSlot *)out.obstacle) == 0) {
+                if (IsSlotKindListed(s2->b4C, (FileSlot *)P32_GET(out.obstacle)) == 0) {
                     ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
                     mark = 1;
                     if (!s7 || flagB == 0) {
@@ -363,7 +363,7 @@ life:
             case 0x300:
             case 0x900:
                 ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
-                ApplyHit((FileSlot *)out.obstacle, f, 0xF, 5);
+                ApplyHit((FileSlot *)P32_GET(out.obstacle), f, 0xF, 5);
                 mark = 1;
                 bounce = 1;
                 break;
@@ -429,9 +429,9 @@ draw:
  * returns 2. Returns 0 (running) or 2 (done). */
 u32 SimpleProjectileState(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s2 = s1;
-    ProjKind *s4 = s1->proj;
+    ProjKind *s4 = P32_GET(s1->proj);
     u8 *s3 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
@@ -486,9 +486,9 @@ draw:
  * for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 SparkBurstState(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s2 = s1;
-    ProjKind *s6 = s1->proj;
+    ProjKind *s6 = P32_GET(s1->proj);
     u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
@@ -537,7 +537,7 @@ run:
             a->w = 0x2A;
             a->h = 0x2A;
             a->b28 = 0xF;
-            a->z = (rad * SineTable[(ang + 0x400) & 0xFFF]) >> 12;
+            (a->z = (rad * SineTable[(ang + 0x400) & 0xFFF]) >> 12);
         }
     }
     MoveActorOfSlot(f, (Actor *)s2, &out);
@@ -563,11 +563,11 @@ draw:
  * Returns 0 (running) or 2 (done). */
 u32 PlayerChargeAuraState(Fsm *f)
 {
-    Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    FxObj *s3 = (FxObj *)f->obj;
+    Actor *pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    FxObj *s3 = (FxObj *)P32_GET(f->obj);
     FxObj *s1 = s3;
     u8 *s5 = (u8 *)&s3->particles;
-    MocapObj *rec = pl->mocap;
+    MocapObj *rec = P32_GET(pl->mocap);
     u32 st = f->state;
     s16 v[3];
     Vec3 *a1;
@@ -611,7 +611,7 @@ run:
     }
     s1->x = (u32)pl->x;
     s1->y = (u32)pl->y;
-    s1->z = (u32)pl->z;
+    (s1->z = (u32)pl->z);
     for (i = 0; i < 2; i++) {
         a1 = i == 0 ? &rec->pt[2] : &rec->pt[3];
         v[0] = a1->x - s1->x;
@@ -621,7 +621,7 @@ run:
         if (p != NULL) {
             p->x = v[0];
             p->y = v[1];
-            p->z = v[2];
+            (p->z = v[2]);
             p->b28 = 2;
             p->w = 0x40;
             p->h = 0x100;
@@ -637,7 +637,7 @@ run:
             p->w = d / p->b28;
             p->h = d / p->b28;
             p->b29 = 2;
-            p->z = v[2];
+            (p->z = v[2]);
             p->angZ = GetRandomNumber() & 0xFFF;
             p->r = 0x50;
             p->g = 0x50;
@@ -658,9 +658,9 @@ draw:
  * FocusActor, waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 SeekingProjectileState(Fsm *f)
 {
-    FxObj *s2 = (FxObj *)f->obj;
+    FxObj *s2 = (FxObj *)P32_GET(f->obj);
     FxObj *s1 = s2;
-    ProjKind *s4 = s2->proj;
+    ProjKind *s4 = P32_GET(s2->proj);
     u8 *s5 = (u8 *)&s2->particles;
     u32 st = f->state;
     MoveOut out;
@@ -774,9 +774,9 @@ draw:
  * CopyParticleColour) and returns 2. Returns 0 (running) or 2 (done). */
 u32 LightningState(Fsm *f)
 {
-    FxObj *s2 = (FxObj *)f->obj;
+    FxObj *s2 = (FxObj *)P32_GET(f->obj);
     FxObj *s0 = s2;
-    ProjKind *s3 = s2->proj;
+    ProjKind *s3 = P32_GET(s2->proj);
     u8 *s6 = (u8 *)&s2->particles;
     u32 st = f->state;
     MoveOut out;
@@ -842,7 +842,7 @@ run:
         v1 = GetBossObject();
         if (v1 != NULL) {
             s0->x = ((Actor *)v1)->x;
-            s0->z = ((Actor *)v1)->z;
+            (s0->z = ((Actor *)v1)->z);
         }
         if (s0->y < gc + 0x200) {
             if (v1 == NULL) {
@@ -868,8 +868,8 @@ run:
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s3);
         f->state = 0x1F;
-        if (out.obstacle != NULL) {
-            MarkObjectHitByExplosion(out.obstacle);
+        if (P32_GET(out.obstacle) != NULL) {
+            MarkObjectHitByExplosion(P32_GET(out.obstacle));
         }
     }
     goto draw;
@@ -882,8 +882,8 @@ finish:
         MoveActorOfSlot(f, (Actor *)s2, &out);
         if (out.h0 != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s2, s3);
-            if (out.obstacle != NULL) {
-                MarkObjectHitByExplosion(out.obstacle);
+            if (P32_GET(out.obstacle) != NULL) {
+                MarkObjectHitByExplosion(P32_GET(out.obstacle));
             }
         }
     }
@@ -908,9 +908,9 @@ draw:
  * list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 ShortLivedProjectileState(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s3 = s1;
-    ProjKind *s4 = s1->proj;
+    ProjKind *s4 = P32_GET(s1->proj);
     u8 *s2 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
@@ -944,7 +944,7 @@ run:
     if (out.h0 != 0) {
         ApplyHitRecord((u32 *)&out, f, (u8 *)s3, s4);
         if (out.h0 == 7) {
-            pl = (Actor *)(u8 *)(uptr)(u32)CurrentScene[0]->field38;
+            pl = (Actor *)(u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
             pl->stateFlags = pl->stateFlags | 0x200000;
         }
         f->state = 0x1F;
@@ -1045,7 +1045,7 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
         if ((f->flags & 0xFF00) != 0x1000) {
             goto stop;
         }
-        if ((u8)GetObjectVisibility((void *)(uptr)(u32)FLD32((u8 *)out->obstacle, 0x38)) == 0) {
+        if ((u8)GetObjectVisibility((void *)(uptr)(u32)FLD32((u8 *)P32_GET(out->obstacle), 0x38)) == 0) {
             wall = 1;
             break;
         }
@@ -1110,9 +1110,9 @@ stop_keep:
  * State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 TimedExplosionState(Fsm *f)
 {
-    FxObj *s0 = (FxObj *)f->obj;
+    FxObj *s0 = (FxObj *)P32_GET(f->obj);
     FxObj *s3 = s0;
-    ProjKind *s1 = s0->proj;
+    ProjKind *s1 = P32_GET(s0->proj);
     u8 *s4 = (u8 *)&s0->particles;
     u32 st = f->state;
     u32 t0 = 0;
@@ -1170,7 +1170,7 @@ repeat:
     if ((s16)(n % 20) == 0) {
         t0 = 0x10001001;
         if (s1->id == 0x6E) {
-            if (FLD32((u8 *)(uptr)(u32)FLD32((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x64), 0x30) & 1) {
+            if (FLD32((u8 *)(uptr)(u32)FLD32((u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38, 0x64), 0x30) & 1) {
                 t0 = 0x10001101;
             }
         }
@@ -1194,8 +1194,8 @@ draw:
  * drawn with the function ParticleFadingSpark. Returns 0 (running) or 2 (done). */
 u32 SparkRingState(Fsm *f)
 {
-    FxObj *s0 = (FxObj *)f->obj;
-    ProjKind *s3 = s0->proj;
+    FxObj *s0 = (FxObj *)P32_GET(f->obj);
+    ProjKind *s3 = P32_GET(s0->proj);
     u8 *s5 = (u8 *)&s0->particles;
     u32 st = f->state;
     s32 i;
@@ -1274,9 +1274,9 @@ u32 ParticleRandomSpeck(Particle *p)
  * out and returns 2. Returns 0 (running) or 2 (done). */
 u32 SpiralSparkEmitterState(Fsm *f)
 {
-    FxObj *s0 = (FxObj *)f->obj;
+    FxObj *s0 = (FxObj *)P32_GET(f->obj);
     FxObj *s1 = s0;
-    ProjKind *s3 = s0->proj;
+    ProjKind *s3 = P32_GET(s0->proj);
     u8 *s4 = (u8 *)&s0->particles;
     u32 st = f->state;
     Particle *p;
@@ -1341,9 +1341,9 @@ tail:
  * every frame (StartModelEffectThunk). State 0x1F waits for the list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 DrainBeamState(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s2 = s1;
-    ProjKind *s5 = s1->proj;
+    ProjKind *s5 = P32_GET(s1->proj);
     u8 *s6 = (u8 *)&s1->particles;
     u32 st = f->state;
     Actor *s3, *s0;
@@ -1374,11 +1374,11 @@ u32 DrainBeamState(Fsm *f)
 
 start:
     ClearParticleList(s6);
-    s3 = (Actor *)(u8 *)(uptr)(u32)CurrentScene[0]->field38;
+    s3 = (Actor *)(u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     if (!(s3->stateFlags & 4)) {
         return 2;
     }
-    s0 = (Actor *)((Fsm *)(uptr)(u32)s3->attacker)->obj;
+    s0 = (Actor *)P32_GET(((Fsm *)(uptr)(u32)s3->attacker)->obj);
     s1->timer = (GetRandomNumber() & 0x1F) + 0x50;
     ang = s0->rotY;
     s1->velX = 0;
@@ -1386,12 +1386,12 @@ start:
     s1->velZ = 0;
     s1->x = s0->x;
     s1->y = s0->y;
-    s1->z = s0->z;
+    (s1->z = s0->z);
     sv = SineTable[ang & 0xFFF];
     ang2 = (s16)ang + 0x400;
     s1->x = s1->x - ((sv * 3) >> 3);
     sv = SineTable[ang2 & 0xFFF];
-    s1->z = s1->z - ((sv * 3) >> 3);
+    (s1->z = s1->z - ((sv * 3) >> 3));
     rec = s3->def;
     hp = rec->boostTimer;
     if (hp < 0xB) {
@@ -1404,20 +1404,20 @@ start:
     f->state = 0x1B;
 
 scan:
-    lst = (SlotList *)VisibleObjectList;
-    node = lst->head;
-    lst->cur = node;
+    lst = (SlotList *)P32_GET(VisibleObjectList);
+    node = P32_GET(lst->head);
+    P32_SET(lst->cur, node);
     while (node != NULL) {
-        s0 = (Actor *)node->obj;
+        s0 = (Actor *)P32_GET(node->obj);
         if ((u8)GetObjectVisibility(s0) != 0 && (u32)ApproxDistanceXZ(s2, s0) < 0x200) {
             s1->timer = 1;
             break;
         }
-        lst = (SlotList *)VisibleObjectList;
-        if (lst->cur != 0) {
-            lst->cur = lst->cur->next;
+        lst = (SlotList *)P32_GET(VisibleObjectList);
+        if (P32_GET(lst->cur) != 0) {
+            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = ((SlotList *)VisibleObjectList)->cur;
+        node = P32_GET(((SlotList *)P32_GET(VisibleObjectList))->cur);
     }
     AllocActorParticle((Actor *)s2, s6);
     s2->rotX = (s2->rotX + 0x40) & 0xFFF;
@@ -1453,15 +1453,15 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
 {
     u32 best = (u32)-1;
     u32 found = 0;
-    SlotList *lst = (SlotList *)VisibleObjectList;
-    FileSlot *node = (FileSlot *)lst->head;
+    SlotList *lst = (SlotList *)P32_GET(VisibleObjectList);
+    FileSlot *node = (FileSlot *)P32_GET(lst->head);
     u8 *o;
     u32 d;
     s32 an, df;
 
-    lst->cur = node;
+    P32_SET(lst->cur, node);
     while (node != NULL) {
-        o = node->obj;
+        o = P32_GET(node->obj);
         if ((u8)GetObjectVisibility(o) >= 2) {
             d = ApproxDistanceXZ(a, o);
             if (d < 0x3C00 && d < best) {
@@ -1475,11 +1475,11 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
                 }
             }
         }
-        lst = (SlotList *)(u8 *)VisibleObjectList;
-        if (((u32)(uptr)lst->cur) != 0) {
-            lst->cur = lst->cur->next;
+        lst = (SlotList *)(u8 *)P32_GET(VisibleObjectList);
+        if (((u32)(uptr)P32_GET(lst->cur)) != 0) {
+            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = ((SlotList *)VisibleObjectList)->cur;
+        node = P32_GET(((SlotList *)P32_GET(VisibleObjectList))->cur);
     }
     return found;
 }
@@ -1495,11 +1495,11 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
  * points are used up (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
 u32 GuidedProjectileState(Fsm *f)
 {
-    FxObj *s3 = (FxObj *)f->obj;
+    FxObj *s3 = (FxObj *)P32_GET(f->obj);
     FxObj *s0 = s3;
-    Actor *s7 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *s7 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     Fsm *tslot = (Fsm *)(uptr)(u32)s7->attacker;
-    ProjKind *fp = s3->proj;
+    ProjKind *fp = P32_GET(s3->proj);
     u8 *s1;
     u8 *s6 = (u8 *)&s3->particles;
     s32 pos[3];
@@ -1515,7 +1515,7 @@ u32 GuidedProjectileState(Fsm *f)
         return 2;
     }
     st = f->state;
-    s1 = tslot->obj;
+    s1 = P32_GET(tslot->obj);
     if (st == 0x1B) {
         goto run;
     }
@@ -1555,7 +1555,7 @@ run:
         s0->x = s0->x + ((sv * 13) >> 5);
         s0->y = (u32)s0->y + 0x100;
         sv = SineTable[((s16)a3 + 0x400) & 0xFFF];
-        s0->z = s0->z + ((sv * 13) >> 5);
+        (s0->z = s0->z + ((sv * 13) >> 5));
         pos[0] = s0->x;
         pos[1] = (u32)s0->y;
         pos[2] = s0->z;
@@ -1616,14 +1616,14 @@ run:
                 p->w = 0x40;
                 p->h = 0x200;
                 p->flags = 0xD;
-                p->z = s0->z - pos[2];
+                (p->z = s0->z - pos[2]);
             }
             BeamStepCounter = 0;
         }
         BeamStepCounter = BeamStepCounter + 1;
         if (out.h0 != 0) {
             ApplyHitRecord((u32 *)&out, f, (u8 *)s0, fp);
-            if (out.obstacle != NULL && (((Fsm *)out.obstacle)->flags & 0xFF00) == 0x900) {
+            if (P32_GET(out.obstacle) != NULL && (((Fsm *)P32_GET(out.obstacle))->flags & 0xFF00) == 0x900) {
                 NotifyPlayerOfSlotTarget((ContactRec *)&out, 0);
             }
             break;
@@ -1656,9 +1656,9 @@ draw:
  * word 4). Spawns the descriptor effect (StartModelEffectThunk) when the id is set. Returns 0. */
 u32 BouncingThrownObjectState(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s0 = s1;
-    ProjKind *s3 = s1->proj;
+    ProjKind *s3 = P32_GET(s1->proj);
     u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
@@ -1723,16 +1723,16 @@ spawn:
  * +0x38): mode 1 hits it with ApplyHit (0x200, 0xC), any other mode sets the byte 0xA of that record to 8. */
 void HitOrAlertAllEnemies(u32 mode)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)lst->head;
+    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    FileSlot *node = (FileSlot *)P32_GET(lst->head);
     u8 *next;
     EnemyRec *rec;
 
-    lst->cur = node;
+    P32_SET(lst->cur, node);
     while (node != NULL) {
-        next = (u8 *)node->next;
+        next = (u8 *)P32_GET(node->next);
         if ((node->flags & 0xFF00) == 0x500 && node->state != 0x19) {
-            rec = (EnemyRec *)((EnemyObj *)node->obj)->block;
+            rec = (EnemyRec *)P32_GET(((EnemyObj *)P32_GET(node->obj))->block);
             if (rec != NULL) {
                 if ((mode & 0xFFFF) == 1) {
                     ApplyHit((FileSlot *)node, NULL, 0x200, 0xC);
@@ -1752,7 +1752,7 @@ void HitOrAlertAllEnemies(u32 mode)
  * the flag again and returns 2. Returns 0 (running) or 2 (done). */
 u32 ScreenColourSweepState(Fsm *f)
 {
-    FxObj *o = (FxObj *)f->obj;
+    FxObj *o = (FxObj *)P32_GET(f->obj);
     u32 st = f->state;
 
     if (st == 0x1C) {
@@ -1788,9 +1788,9 @@ u32 ScreenColourSweepState(Fsm *f)
  * the descriptor effect (StartModelEffectThunk) every frame. Returns 0. */
 u32 BouncingThrownObjectState2(Fsm *f)
 {
-    FxObj *s1 = (FxObj *)f->obj;
+    FxObj *s1 = (FxObj *)P32_GET(f->obj);
     FxObj *s0 = s1;
-    ProjKind *s3 = s1->proj;
+    ProjKind *s3 = P32_GET(s1->proj);
     u8 *s4 = (u8 *)&s1->particles;
     u32 st = f->state;
     MoveOut out;
@@ -1844,10 +1844,10 @@ spawn:
  * ApplyPlayerDamageOrHeal(1). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 HeldBeamWeaponState(Fsm *f)
 {
-    FxObj *s3 = (FxObj *)f->obj;
+    FxObj *s3 = (FxObj *)P32_GET(f->obj);
     FxObj *fp = s3;
     u8 *list = (u8 *)&s3->particles;
-    ProjKind *s7 = s3->proj;
+    ProjKind *s7 = P32_GET(s3->proj);
     u32 st = f->state;
     Actor *s4;
     MocapObj *rec;
@@ -1881,11 +1881,11 @@ u32 HeldBeamWeaponState(Fsm *f)
     goto draw;
 
 run:
-    s4 = (Actor *)(u8 *)(uptr)(u32)CurrentScene[0]->field38;
-    rec = s4->mocap;
+    s4 = (Actor *)(u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    rec = P32_GET(s4->mocap);
     s3->x = rec->pt[1].x;
     s3->y = rec->pt[1].y;
-    s3->z = rec->pt[1].z;
+    (s3->z = rec->pt[1].z);
     s3->rotX = (u16)s4->rotX;
     s3->rotY = (u16)s4->rotY;
     s3->rotZ = (u16)s4->rotZ;
@@ -1936,7 +1936,7 @@ run:
                 p->y = (u32)s3->y - start[1];
                 p->w = 0x20;
                 p->h = 0x20;
-                p->z = s3->z - start[2];
+                (p->z = s3->z - start[2]);
                 if (s7->id == 0x73) {
                     p->r = 0;
                     p->g = (GetRandomNumber() & 0x7F) + 0x64;
@@ -1948,17 +1948,17 @@ run:
             }
             continue;
         }
-        hit = (Fsm *)out.obstacle;
+        hit = (Fsm *)P32_GET(out.obstacle);
         if (hit == NULL) {
             break;
         }
         n = fp->timer;
         if (out.h0 == 6 && n % 160 == 0) {
-            EnemyObj *hrec = (EnemyObj *)hit->obj;
+            EnemyObj *hrec = (EnemyObj *)P32_GET(hit->obj);
 
             if (s7->id == 0x73) {
                 a2 = 1;
-                if (hrec->data->flags & 0x80) {
+                if (P32_GET(hrec->data)->flags & 0x80) {
                     a2 = 2;
                 }
             } else {
@@ -1982,7 +1982,7 @@ run:
     }
     s3->x = start[0];
     s3->y = start[1];
-    s3->z = start[2];
+    (s3->z = start[2]);
     n = (u16)fp->timer + 1;
     fp->timer = n;
     if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
@@ -1992,7 +1992,7 @@ run:
         }
     }
     {
-        u16 *r2 = s4->f68;
+        u16 *r2 = P32_GET(s4->f68);
 
         *r2 = *r2 & 0xFF77;
         f->state = 0x1F;
@@ -2004,7 +2004,7 @@ tick:
     }
 draw:
     tex = GetTextureOffset(6);
-    UpdateParticleChain(list, s7->fn);
+    UpdateParticleChain(list, P32_GET(s7->fn));
     DrawParticleChain((Actor *)s3, tex, list);
     return 0;
 }
@@ -2044,10 +2044,10 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     if (rec->flags & 1) {
         InitSlotObject(slot);
     }
-    obj = (FxObj *)slot->obj;
+    obj = (FxObj *)P32_GET(slot->obj);
     obj->x = pos[0];
     obj->y = pos[1];
-    obj->z = pos[2];
+    (obj->z = pos[2]);
     obj->rotX = owner->rotX;
     obj->rotY = (u16)owner->rotY;
     obj->accX = 0;
@@ -2075,11 +2075,11 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
-        if (tgt_slot->target != 0 && !(((u32)(uptr)rec->fn) & 0x18)) {
-            tobj = (Actor *)((Fsm *)(uptr)(u32)tgt_slot->target)->obj;
+        if (tgt_slot->target != 0 && !(((u32)(uptr)P32_GET(rec->fn)) & 0x18)) {
+            tobj = (Actor *)P32_GET(((Fsm *)(uptr)(u32)tgt_slot->target)->obj);
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;
-            d.z = tobj->z - (u32)owner->z;
+            (d.z = tobj->z - (u32)owner->z);
             goto aim;
         }
         cam = (CameraBlock *)GetCameraBlock();
@@ -2103,7 +2103,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             RotateVectorByAngles(ang, vel, vel);
         }
     } else {
-        Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+        Actor *pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
 
         slot->flags = (u8)slot->flags | 0x400;
         if (!(rec->flags & 8)) {
@@ -2111,7 +2111,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
 
             d.x = (u32)pl->x - pos[0];
             d.y = (u32)pl->y - pos[1] + up;
-            d.z = (u32)pl->z - pos[2];
+            (d.z = (u32)pl->z - pos[2]);
             goto aim;
         } else {
             s32 sp_ = rec->velZ;
@@ -2141,8 +2141,8 @@ check:
     obj->velY = vel[1];
     obj->velZ = vel[2];
     obj->cell = (u16)owner->cell;
-    obj->map = ((u32)(uptr)owner->map);
-    obj->tile = ((u32)(uptr)owner->tile);
+    (obj->map = ((u32)(uptr)P32_GET(owner->map)));
+    (obj->tile = ((u32)(uptr)P32_GET(owner->tile)));
     if ((s16)rec->effect != 0) {
         PlaySoundAtPosition((const s32 *)obj, rec->effect & 0xFFFF);
     }
@@ -2159,19 +2159,19 @@ void *FindTargetForObject(u8 *obj, u32 kind_, u8 *excl, u32 range)
 {
     u32 best = (u32)-1;
     u8 *res = NULL;
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)lst->head;
+    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    FileSlot *node = (FileSlot *)P32_GET(lst->head);
     u32 kind = kind_ & 0xFFFF;
     EnemyObj *o;
     u32 d;
     u32 ok;
 
-    lst->cur = node;
+    P32_SET(lst->cur, node);
     while (node != NULL) {
-        o = (EnemyObj *)node->obj;
+        o = (EnemyObj *)P32_GET(node->obj);
         d = ApproxDistanceXZ(o, obj);
         if (d < (u16)range && d < best) {
-            EnemyRec *rec = o->data;
+            EnemyRec *rec = P32_GET(o->data);
 
             ok = 1;
             switch (kind) {
@@ -2213,11 +2213,11 @@ void *FindTargetForObject(u8 *obj, u32 kind_, u8 *excl, u32 range)
                 res = (u8 *)node;
             }
         }
-        lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)(uptr)lst->cur) != 0) {
-            lst->cur = lst->cur->next;
+        lst = (SlotList *)(u8 *)P32_GET(ObjectQueue);
+        if (((u32)(uptr)P32_GET(lst->cur)) != 0) {
+            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = ((SlotList *)ObjectQueue)->cur;
+        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
     }
     return res;
 }

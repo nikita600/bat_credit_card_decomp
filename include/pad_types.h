@@ -66,6 +66,6 @@ typedef struct PadRaw {
 
 GVAR(PadPort, PadPorts, [2]);
 
-GVAR(PadRec *, PadRecordBuffers, []);             /* [0]: recorded input */
+GVAR(P32(struct_PadRec), PadRecordBuffers, []);             /* [0]: recorded input */
 
 #endif

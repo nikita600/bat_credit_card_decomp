@@ -14,7 +14,7 @@
 /* Tests whether the id in halfword 1 of the actor's flag block is listed in the 0xFFFF terminated table ActorIdTable. */
 u16 IsActorIdListed(Actor *a)
 {
-    u16 id = a->f68[1];
+    u16 id = P32_GET(a->f68)[1];
     u8 i = 0;
 
     if (ActorIdTable[0].id == 0xFFFF) {
@@ -156,9 +156,9 @@ int BuildMinimapBuffer(void)
         u16 *tex;
         Rect rect;
 
-        RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001);
+        (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+        scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
         GetCurrentLevelStartWorldPos(&pos);
         cx = (u32)pos.x >> 15;
         cz = (u32)pos.z >> 15;
@@ -232,8 +232,8 @@ void UpdateMinimapScroll(void)
         if (PanelSlidePhase > ONE) {
             PanelSlidePhase = ONE;
             PanelSlideStep = -PanelSlideStep;
-            if (MinimapScrollCallback != 0) {
-                MinimapScrollCallback();
+            if (P32_GET(MinimapScrollCallback) != 0) {
+                P32_GET(MinimapScrollCallback)();
             }
         }
     }
@@ -243,7 +243,7 @@ void UpdateMinimapScroll(void)
 /* Starts the minimap scroll: stores the callback and a step of 0x100. */
 void StartMinimapScroll(MapScrollCb cb)
 {
-    MinimapScrollCallback = cb;
+    P32_SET(MinimapScrollCallback, cb);
     PanelSlideStep = 0x100;
 }
 
@@ -768,10 +768,10 @@ void SelectHudMessageColours(u16 id)
     HudMessageId = id;
     HudMessageTimer = 0x50;
     switch (id) {
-    case 1: HudMessageColours = HudMessageColoursSet1; break;
-    case 2: HudMessageColours = HudMessageColoursSet2; break;
-    case 3: HudMessageColours = HudDefaultColours; break;
-    case 4: HudMessageColours = HudMessageColoursSet4; break;
+    case 1: P32_SET(HudMessageColours, HudMessageColoursSet1); break;
+    case 2: P32_SET(HudMessageColours, HudMessageColoursSet2); break;
+    case 3: P32_SET(HudMessageColours, HudDefaultColours); break;
+    case 4: P32_SET(HudMessageColours, HudMessageColoursSet4); break;
     }
 }
 
@@ -784,16 +784,16 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
     int set = 0;
 
     if (a->stateFlags & 0x10) {
-        HudMessageColours = HudMessageColoursSet4;
+        P32_SET(HudMessageColours, HudMessageColoursSet4);
         set = 4;
     } else if (a->b5C) {
-        HudMessageColours = HudMessageColoursSet1;
+        P32_SET(HudMessageColours, HudMessageColoursSet1);
         set = 1;
     } else if (a->b5D) {
-        HudMessageColours = HudMessageColoursSet2;
+        P32_SET(HudMessageColours, HudMessageColoursSet2);
         set = 2;
     } else if (a->b5E) {
-        HudMessageColours = HudDefaultColours;
+        P32_SET(HudMessageColours, HudDefaultColours);
         set = 3;
     }
     if (set != 0) {
@@ -818,7 +818,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
             break;
         }
 #undef GAUGE_STEP
-        DrawHudGauge(pics, HudMessageColours, cur, HudGaugeValue, 0x10, 0x3C);
+        DrawHudGauge(pics, P32_GET(HudMessageColours), cur, HudGaugeValue, 0x10, 0x3C);
         HudMessageTimer--;
     } else {
         HudGaugeValue = 0;
@@ -995,7 +995,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             delta = s6->b26 - HudBlendValue;
         } else if (a->attacker != 0) {
             int a0 = a->spareTimer;
-            Vehicle *obj = (Vehicle *)((FileSlot *)(uptr)(u32)a->attacker)->obj;
+            Vehicle *obj = (Vehicle *)P32_GET(((FileSlot *)(uptr)(u32)a->attacker)->obj);
             int a1;
 
             if (a0 > 0) {
@@ -1022,10 +1022,10 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         }
     }
     if (NearClipDistance != 0) {
-        EnemyObj *obj = (EnemyObj *)((FileSlot *)(uptr)(u32)(u32)NearClipDistance)->obj;
+        EnemyObj *obj = (EnemyObj *)P32_GET(((FileSlot *)(uptr)(u32)(u32)NearClipDistance)->obj);
         int a1;
 
-        a1 = (obj->data->hp << 8) / (s16)obj->maxHp;
+        a1 = (P32_GET(obj->data)->hp << 8) / (s16)obj->maxHp;
         DrawHudBoxFrame(1, (s16)a1, s4, HudBarFillColour, HudBarFillColour);
         if (SharedBossHitPoints > 0) {
             a1 = (SharedBossHitPoints << 8) / (s16)obj->maxHp;

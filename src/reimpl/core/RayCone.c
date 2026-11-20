@@ -30,7 +30,7 @@ static u32 ray_visit(RayCell *cell, u32 *tile)
         *tile = w;
         model = (w >> 4) & NO_MODEL;
         if (model != NO_MODEL) {
-            *cell->listEnd++ = model;
+            *P32_POSTINC(cell->listEnd) = model;
         }
     }
     return w & 0xF;
@@ -224,7 +224,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
     tiles[TILE_AT()] = w | TILE_SEEN;
     model = (w >> 4) & NO_MODEL;
     if (model != NO_MODEL) {
-        *cell->listEnd++ = model;
+        *P32_POSTINC(cell->listEnd) = model;
     }
 #undef TILE_AT
 }
@@ -253,7 +253,7 @@ void DrawVisibleCells(void)
 
     pos.x = CameraPosition[0];
     pos.y = CameraPosition[1];
-    pos.z = CameraPosition[2];
+    (pos.z = CameraPosition[2]);
     yaw = (u16)CameraRotation[1];
     fov = HalfViewAngle;
     range = RayLengthScale;
@@ -311,12 +311,12 @@ void DrawVisibleCells(void)
         RayCell *cell = &MapCells[i];
         u32 tile = ((u32 *)OverlayLoadArea)[(s16)(MapBaseIndex + cell->mapOffset)] & 0xF;
 
-        cell->listStart = 0;
-        cell->listEnd = 0;
+        P32_SET(cell->listStart, 0);
+        P32_SET(cell->listEnd, 0);
         if (tile != 0xF) {
-            cell->obj = &WorldObjects[tile];
+            P32_SET(cell->obj, &WorldObjects[tile]);
             cell->present = 1;
-            cell->cellWords = cell->obj->cellWords;
+            (cell->cellWords = P32_GET(cell->obj)->cellWords);
         } else {
             cell->present = 0;
         }
@@ -328,21 +328,21 @@ void DrawVisibleCells(void)
     }
 
     /* the cells holding a corner get a model list and the part of them that is covered */
-    buf = ModelIndexLists;
+    buf = P32_GET(ModelIndexLists);
     for (j = 0; j < 4; j++) {
         s32 cx = ViewBoundsX[j];
         s32 cz = ViewBoundsZ[j];
         RayCell *cell = &MapCells[(s16)((cx >> 15) + 3 * ((s32)((u32)cz << 1) >> 16) + 4)];
         int fx, fz;
 
-        cell->listStart = (u16 *)buf;
-        cell->listEnd = (u16 *)buf;
+        P32_SET(cell->listStart, (u16 *)buf);
+        P32_SET(cell->listEnd, (u16 *)buf);
         buf += 0x800;
 #ifdef PLATFORM_PC
         /* host guard: a corner cell outside the map has no object; the PS1 writes through NULL into low RAM, harmlessly */
-        if (cell->obj != NULL)
+        if (P32_GET(cell->obj) != NULL)
 #endif
-        cell->obj->visible = 1;
+        P32_GET(cell->obj)->visible = 1;
         cell->visible = 1;
         fx =((cx + cell->x) >> 10) & 0x1F;
         fz = ((cz + cell->z) >> 10) & 0x1F;
@@ -359,7 +359,7 @@ void DrawVisibleCells(void)
     }
 
     /* rays along the angle table, mirrored to both sides of the view direction */
-    tab = ViewAngleTable;
+    tab = P32_GET(ViewAngleTable);
     angA = *tab++;
     do {
         int scale = (s16)*tab++;
@@ -377,10 +377,10 @@ void DrawVisibleCells(void)
 
     /* the two outer edges of the near side */
     v.x = pos.x - bx;
-    v.z = pos.z - bz;
+    (v.z = pos.z - bz);
     WalkRay(angB, &v, range);
     v.x = pos.x + bx;
-    v.z = pos.z + bz;
+    (v.z = pos.z + bz);
     WalkRay(angA, &v, range);
 
     /* camera matrix */
@@ -394,14 +394,14 @@ void DrawVisibleCells(void)
     SetRotMatrix(DefaultCameraMatrix);
     req.s3C = 0;
     req.mode = 0xFFFF0480;
-    i = *(u16 *)(CameraObjects[0] + 0x88);
+    i = *(u16 *)(P32_GET(CameraObjects[0]) + 0x88);
     req.s44 = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
 
-    RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001);
+    (RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001));
     RootCounterSamples[PROF_RENDER].total = 0;
     i = GetRCnt(0xF2000001) - RootCounterSamples[PROF_RENDER].last;
     RootCounterSamples[PROF_RENDER].total += i;
-    RootCounterSamples[PROF_RENDER].last = i;
+    (RootCounterSamples[PROF_RENDER].last = i);
 
     for (j = 0; j < 9; j++) {
         RayCell *cell = &MapCells[j];
@@ -411,38 +411,38 @@ void DrawVisibleCells(void)
         if (cell->visible != 1 || cell->present != 1) {
             continue;
         }
-        obj = cell->obj;
-        if (obj->params == 0) {
+        obj = P32_GET(cell->obj);
+        if (P32_GET(obj->params) == 0) {
             CORE_FAIL(RayConeSourceName, 3145);
         }
         for (i = 5; i >= 0; i--) {
-            req.params[i] = obj->params[10 + i];
+            req.params[i] = P32_GET(obj->params)[10 + i];
         }
 
         v.x = obj->posX - (pos.x + cell->x);
         v.y = -pos.y;
-        v.z = obj->posZ - (pos.z + cell->z);
+        (v.z = obj->posZ - (pos.z + cell->z));
         ApplyMatrixLV(DefaultCameraMatrix, &v, CameraTranslation);
         TransMatrix(DefaultCameraMatrix, CameraTranslation);
         SetTransMatrix(DefaultCameraMatrix);
 
         req.vxy = obj->vertices;
         req.vz = obj->heights;
-        req.data = obj->data;
-        req.anims = obj->anims;
-        req.colQuads = obj->colQuads;
-        list = cell->listStart;
-        end = cell->listEnd;
+        P32_SET(req.data, obj->data);
+        (req.anims = obj->anims);
+        (req.colQuads = obj->colQuads);
+        list = P32_GET(cell->listStart);
+        end = P32_GET(cell->listEnd);
         if (list < end) {
-            u8 *models = obj->models;
+            u8 *models = P32_GET(obj->models);
 
             do {
-                req.model = models + 12 * (s16)*list++;
-                RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001);
+                P32_SET(req.model, models + 12 * (s16)*list++);
+                (RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001));
                 RenderPolyCommands(&req);
                 i = GetRCnt(0xF2000001) - RootCounterSamples[PROF_RENDER].last;
                 RootCounterSamples[PROF_RENDER].total += i;
-                RootCounterSamples[PROF_RENDER].last = i;
+                (RootCounterSamples[PROF_RENDER].last = i);
             } while (list < end);
         }
     }

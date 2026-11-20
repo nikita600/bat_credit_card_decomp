@@ -14,24 +14,24 @@
 // 0x8004CE88
 int LoadOverlay(OverlayDesc *desc)
 {
-    AssetEntry *request = desc->request;
-    OverlayDesc *current = CurrentOverlay;
+    AssetEntry *request = P32_GET(desc->request);
+    OverlayDesc *current = P32_GET(CurrentOverlay);
 
     if (current != NULL) {
         if (current->id == desc->id) {
             return 0;
         }
-        current->exit();
+        P32_GET(current->exit)();
         {
-            AssetEntry *old = CurrentOverlay->request;
+            AssetEntry *old = P32_GET(P32_GET(CurrentOverlay)->request);
             u16 flags = old->flags;
 
-            CurrentOverlay = NULL;
+            P32_SET(CurrentOverlay, NULL);
             old->flags = flags & 0xFFFE;
         }
     }
 
-    request->buffer = desc->address;
+    (request->buffer = desc->address);
     if (LoadAsset(request) != 0) {
         AddDebugMessage(DebugAssertTitle);
         AddDebugMessageByKind(DebugFileLineFormat, 1, OverlaySourceName, 0x55, 0);
@@ -48,7 +48,7 @@ int LoadOverlay(OverlayDesc *desc)
 #ifdef PLATFORM_PC
     Plat_OverlayLoaded(desc);   /* the overlay code is part of the program: only its data comes from the file */
 #endif
-    desc->init();
-    CurrentOverlay = desc;
+    P32_GET(desc->init)();
+    P32_SET(CurrentOverlay, desc);
     return 0;
 }

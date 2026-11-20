@@ -48,10 +48,10 @@ void MakeNodeGraphSymmetric(MapObj *world)
     }
     i = 0;
     do {
-        e = world->nodes + (i & 0xFF);
+        e = P32_GET(world->nodes) + (i & 0xFF);
         for (k = 0; k < 4; k++) {
             if (e->link[k] != 0xFF) {
-                AddGraphNeighbour(i & 0xFF, (u8 *)(world->nodes + e->link[k]));
+                AddGraphNeighbour(i & 0xFF, (u8 *)(P32_GET(world->nodes) + e->link[k]));
             }
         }
         i++;
@@ -68,14 +68,14 @@ void InitWorldAfterLoad(MapObj *world)
 
     MakeNodeGraphSymmetric(world);
     SharedBossHitPoints = 0;
-    LastNumberedGraph = NULL;
+    P32_SET(LastNumberedGraph, NULL);
     UpdateLevelState();
     idx = world->enemyCount;
     EnemyCounter = -1;
     if ((s16)idx > 0) {
         do {
             idx = idx - 1;
-            CreateEnemyFromChunk(ObjectQueue, world, idx & 0xFFFF);
+            CreateEnemyFromChunk(P32_GET(ObjectQueue), world, idx & 0xFFFF);
         } while ((s16)idx > 0);
     }
 }

@@ -81,9 +81,9 @@ void InitMemoryHeap(u8 *area, int size)
     size &= ~3;
     HeapSentinel.flags = 0;
     HeapSentinel.age = 1;
-    HeapSentinel.next = blk;
+    P32_SET(HeapSentinel.next, blk);
     blk->flags = size - 12;
-    blk->next = &HeapSentinel;
+    P32_SET(blk->next, &HeapSentinel);
     blk->age = 0;
     HeapSentinel.flags &= ~1;
     HeapCursor = blk;
@@ -146,16 +146,16 @@ void *AllocMemory(u32 size)
     HeapCursor = blk;
     for (;;) {
         if (blk->flags & 1) {
-            next = blk->next;
+            next = P32_GET(blk->next);
             while (next->flags & 1) {
                 u32 f;
 
                 if (HeapCursor == next) {
                     HeapCursor = blk;
                 }
-                blk->next = next->next;
+                P32_SET(blk->next, P32_GET(next->next));
                 f = next->flags;
-                next = blk->next;
+                next = P32_GET(blk->next);
                 blk->age = 0;
                 blk->flags = blk->flags + 12 + (f & ~1);
             }
@@ -163,7 +163,7 @@ void *AllocMemory(u32 size)
                 break;
             }
         }
-        blk = blk->next;
+        blk = P32_GET(blk->next);
         if (blk == HeapCursor) {
             if (MemoryDebugFlags & 8) {
                 if (MemoryDebugFlags & 0x10) {
@@ -182,8 +182,8 @@ void *AllocMemory(u32 size)
     left = (blk->flags & ~1u) - len;
     if (left >= 0x19) {
         rest = (MemBlk *)((u8 *)blk + len + 12);
-        rest->next = blk->next;
-        blk->next = rest;
+        P32_SET(rest->next, P32_GET(blk->next));
+        P32_SET(blk->next, rest);
         rest->flags = left - 12;
         blk->flags = len;
         rest->flags |= 1;
@@ -211,21 +211,21 @@ void MergeFreeBlocks(void)
     HeapCursor = a;
     do {
         if (a->flags & 1) {
-            b = a->next;
+            b = P32_GET(a->next);
             while (b->flags & 1) {
                 u32 f;
 
                 if (HeapCursor == b) {
                     HeapCursor = a;
                 }
-                a->next = b->next;
+                P32_SET(a->next, P32_GET(b->next));
                 f = b->flags;
-                b = a->next;
+                b = P32_GET(a->next);
                 a->age = 0;
                 a->flags = a->flags + 12 + (f & ~1);
             }
         }
-        a = a->next;
+        a = P32_GET(a->next);
     } while (a != HeapCursor);
 }
 
@@ -264,7 +264,7 @@ void DumpHeap(void)
             col = 0;
             printf(HeapDumpNewline);
         }
-        blk = blk->next;
+        blk = P32_GET(blk->next);
     } while (blk != &HeapSentinel);
     printf(HeapDumpNewline);
 }
@@ -293,7 +293,7 @@ void GetMemoryStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount)
             }
             (*usedCount)++;
         }
-        blk = blk->next;
+        blk = P32_GET(blk->next);
     } while (blk != &HeapSentinel);
 }
 
@@ -336,7 +336,7 @@ void FreeAgedBlocks(u32 limit)
             blk->age = 0;
             HeapCursor = blk;
         }
-        blk = blk->next;
+        blk = P32_GET(blk->next);
     } while (blk != &HeapSentinel);
     MemorySerial = limit;
 }

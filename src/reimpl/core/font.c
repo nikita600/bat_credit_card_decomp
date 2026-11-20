@@ -92,7 +92,7 @@ void ResetFontWindows(void)
     u32 i;
 
     for (i = 0; i < 8; i++) {
-        FontWindows[i].font = 0;
+        P32_SET(FontWindows[i].font, 0);
         FontWindows[i].unk4 = 0;
         FontWindows[i].first = 0x20;
         FontWindows[i].range = 8;
@@ -114,10 +114,10 @@ void SetFontWindow(int index, u8 *font, u16 a, u8 first)
 {
     FontWin *w = &FontWindows[index];
 
-    w->font = font;
+    P32_SET(w->font, font);
     w->unk4 = a;
     w->first = first;
-    w->range = w->font[4] - w->font[0];
+    w->range = P32_GET(w->font)[4] - P32_GET(w->font)[0];
 }
 
 // 0x8003D6EC
@@ -126,7 +126,7 @@ void SetFontWindowFirstChar(int index, u8 first)
     FontWin *w = &FontWindows[index];
 
     w->first = first;
-    w->range = w->font[4] - w->font[0];
+    w->range = P32_GET(w->font)[4] - P32_GET(w->font)[0];
 }
 
 // 0x8003D724
@@ -187,7 +187,7 @@ u16 GetCharWidth(u32 index, int ch)
     if (d < 0) {
         return 0;
     }
-    glyph = w->font + (d << 4);
+    glyph = P32_GET(w->font) + (d << 4);
     return glyph[4] - glyph[0];
 }
 
@@ -207,7 +207,7 @@ u16 GetCharHeight(u32 index, int ch)
     if (d < 0) {
         return 0;
     }
-    glyph = w->font + (d << 4);
+    glyph = P32_GET(w->font) + (d << 4);
     return glyph[9] - glyph[1];
 }
 
@@ -249,7 +249,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
         font = CurrentFontWindow;
     }
     w = &FontWindows[font];
-    lineH = w->font[9] - w->font[1];
+    lineH = P32_GET(w->font)[9] - P32_GET(w->font)[1];
     bottom = y + lineH;
     if (out != 0) {
         out->x = x;
@@ -301,7 +301,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
             break;
         }
         if (draw && (s16)code >= 0) {
-            glyph = w->font + ((code & 0xFFFF) << 4);
+            glyph = P32_GET(w->font) + ((code & 0xFFFF) << 4);
             width = glyph[4] - glyph[0];
             height = glyph[9] - glyph[1];
             if (GlyphDrawCallback != 0) {
@@ -423,7 +423,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
         font = CurrentFontWindow;
     }
     w = &FontWindows[font];
-    bottom = y + (w->font[9] - w->font[1]);
+    bottom = y + (P32_GET(w->font)[9] - P32_GET(w->font)[1]);
     if (out != 0) {
         out->x = x;
         out->y = y;
@@ -471,7 +471,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             /* fall through */
         case '\n':
             curX = (u16)x;
-            curY += w->font[9] - w->font[1];
+            curY += P32_GET(w->font)[9] - P32_GET(w->font)[1];
             break;
         case ' ':
             curX += w->range;
@@ -509,7 +509,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             if (code < 0) {
                 continue;
             }
-            glyph = w->font + ((code & 0xFFFF) << 4);
+            glyph = P32_GET(w->font) + ((code & 0xFFFF) << 4);
             width = glyph[4] - glyph[0];
             height = glyph[9] - glyph[1];
             if (GlyphDrawCallback != 0) {

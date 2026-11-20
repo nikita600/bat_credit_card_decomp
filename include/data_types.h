@@ -17,7 +17,7 @@ typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
 
 /* ---- font windows (font.c, textures.c) ---- */
 typedef struct FontWin {
-    u8 *font;
+    P32(u8) font;
     u16 unk4;
     u8 first;                    /* first character the font covers */
     u8 range;                    /* width of the first glyph, set together with the font */
@@ -37,7 +37,7 @@ typedef struct VoiceSlot {
 
 /* ---- file slot pools (slots.c); FileSlot comes from game.h, which includes this header after defining it ---- */
 typedef struct SlotPool {
-    FileSlot *free;              /* free slots of this size */
+    P32(struct_FileSlot) free;              /* free slots of this size */
     u32 size;                    /* data block size of the slots, 0 = not in use; [0] is always 0, [1] is the default */
 } SlotPool;
 

@@ -58,7 +58,7 @@ u32 AddStatusEffect(s32 step, u32 id, u32 *flags, u8 *cnt)
  * and shows the message StartSpinningModel. Returns non-zero when the pickup was used. */
 u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
 {
-    FxObj *s4 = (FxObj *)slot->obj;
+    FxObj *s4 = (FxObj *)P32_GET(slot->obj);
     ActorDef *s0 = (ActorDef *)(uptr)(u32)s4->def;
     u32 id = id_ & 0xFFFF;
     u32 s2 = 0;
@@ -648,7 +648,7 @@ void ClampObjectHeight(FxObj *o)
  * message and finishes. While in a pick-up state the item is drawn (StartModelEffectThunk). */
 int PickupLogicState(Fsm *s)
 {
-    FxObj *o = (FxObj *)s->obj;
+    FxObj *o = (FxObj *)P32_GET(s->obj);
     PickupEnt *rec = (PickupEnt *)(uptr)(u32)o->rec;
     u16 drawn = 0;
     u16 st;
@@ -673,7 +673,7 @@ int PickupLogicState(Fsm *s)
         player = (FileSlot *)GetPlayerIfInHitBox((s32 *)o);
         if (player != NULL) {
             if ((u16)GivePickupRecord(player, (u8 *)o, o, rec) != 0) {
-                StartObjectScript(o, ScriptSlotList, rec->script);
+                StartObjectScript(o, P32_GET(ScriptSlotList), rec->script);
                 o->timer = 0;
                 s->state = 0x1C;
             }
@@ -698,12 +698,12 @@ int PickupLogicState(Fsm *s)
             v = o->f40;
             if (v == -2) {
                 BreakModelIntoDebris(o, o->model);
-                rec->slot = NULL;
+                P32_SET(rec->slot, NULL);
             } else {
                 if (v != -1) {
                     CreateEffectEmitter(o, (u16)v);
                 }
-                rec->slot = NULL;
+                P32_SET(rec->slot, NULL);
             }
             return 2;
         }
@@ -724,7 +724,7 @@ int PickupLogicState(Fsm *s)
  * (sine / 24 around the remembered height + 0x255). Returns the result of PickupLogicState (non-zero ends the item). */
 int HoveringPickupState(Fsm *s)
 {
-    FxObj *o = (FxObj *)s->obj;
+    FxObj *o = (FxObj *)P32_GET(s->obj);
     int r;
     int a2;
     int sinv, t;
@@ -759,7 +759,7 @@ int HoveringPickupState(Fsm *s)
  * hovering state function HoveringPickupState (state 3). Returns the result of PickupLogicState. */
 int FallingPickupState(Fsm *s)
 {
-    FxObj *o = (FxObj *)s->obj;
+    FxObj *o = (FxObj *)P32_GET(s->obj);
     s32 y0 = (u32)o->y;
     int h = GetMessageVerticalOffset((const u8 *)(uptr)(u32)o->tile, o->x, o->z);
     int d = (u32)o->y - h;
@@ -804,7 +804,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     if (!((u16)idx < MAP_HEADER((MapObj *)piece)->numPickups)) {
         return NULL;
     }
-    e = ((MapObj *)piece)->pickups + (u16)idx;
+    e = P32_GET(((MapObj *)piece)->pickups) + (u16)idx;
     if (e->active < 0x80) {
         return NULL;
     }
@@ -816,16 +816,16 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     if (slot == NULL) {
         return NULL;
     }
-    o = (FxObj *)slot->obj;
-    o->rec = (u32)(uptr)e;
-    e->slot = slot;
+    o = (FxObj *)P32_GET(slot->obj);
+    (o->rec = (u32)(uptr)e);
+    P32_SET(e->slot, slot);
     slot->flags = (u16)idx | 0x200;
-    o->map = (u32)(uptr)piece;
+    (o->map = (u32)(uptr)piece);
     o->prevCell = ((MapObj *)piece)->cell;
     o->cell = ((MapObj *)piece)->cell;
     v1 = ((MapObj *)piece)->cell;
     o->x = ((s16)(v1 - ((v1 / 128) << 7)) << 15) + e->x;
-    o->z = ((((MapObj *)piece)->cell / 128) << 15) + e->z;
+    (o->z = ((((MapObj *)piece)->cell / 128) << 15) + e->z);
     o->rotX = 0;
     o->rotY = 0;
     o->rotZ = 0;
@@ -841,7 +841,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         y = GetMessageVerticalOffset(cell, o->x, o->z);
     }
     o->y = y;
-    o->model = (u32)(uptr)GetModelEntry(e->model);
+    (o->model = (u32)(uptr)GetModelEntry(e->model));
     SetupModelPlacement(e->model, (u8 *)o);
     LookupActorCell(NULL, (Actor *)o, CreatePickupName);
     RegisterActorInCell2((Actor *)o, o->kind);
@@ -874,7 +874,7 @@ void SpawnPiecePickups(u8 *piece)
     for (;;) {
         s16 cur = i;
 
-        CreatePickupObject(PickupSlotList, piece, (u16)cur);
+        CreatePickupObject(P32_GET(PickupSlotList), piece, (u16)cur);
         if (!(cur > 0)) {
             break;
         }
@@ -890,7 +890,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
     s16 n;
     s16 i;
 
-    if (piece == NULL || ((MapObj *)piece)->unit == 0 || ((MapObj *)piece)->unit->base == 0) {
+    if (piece == NULL || P32_GET(((MapObj *)piece)->unit) == 0 || P32_GET(P32_GET(((MapObj *)piece)->unit)->base) == 0) {
         return 0;
     }
     n = (s16)MAP_HEADER((MapObj *)piece)->numPickups;
@@ -899,20 +899,20 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
     }
     i = n - 1;
     for (;;) {
-        PickupEnt *e = ((MapObj *)piece)->pickups + i;
+        PickupEnt *e = P32_GET(((MapObj *)piece)->pickups) + i;
 
         if (e->kind == 2) {
             Fsm *slot;
 
             e->kind = 0;
             e->active = 0x80;
-            slot = CreatePickupObject(PickupSlotList, piece, (u16)i);
+            slot = CreatePickupObject(P32_GET(PickupSlotList), piece, (u16)i);
             if (slot != NULL) {
-                FxObj *o = (FxObj *)slot->obj;
+                FxObj *o = (FxObj *)P32_GET(slot->obj);
 
                 o->x = pos[0];
                 o->y = pos[1];
-                o->z = pos[2];
+                (o->z = pos[2]);
                 return 1;
             }
         }
@@ -928,7 +928,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
 /* Tests whether idx is a valid index of the pickup table of the object's map piece (idx below the entry count). */
 u32 IsValidPickupIndex(void *unused, EvScript *obj, u32 idx, const void *name)
 {
-    return (u16)idx < MAP_HEADER((MapObj *)obj->piece)->numPickups;
+    return (u16)idx < MAP_HEADER((MapObj *)P32_GET(obj->piece))->numPickups;
 }
 
 // 0x800B7E40
@@ -936,8 +936,8 @@ u32 IsValidPickupIndex(void *unused, EvScript *obj, u32 idx, const void *name)
  * 0x80 the entry's object is woken (state 0x1A) or created (CreatePickupObject). Returns 3. */
 int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *obj = (EvScript *)f->obj;
-    u8 *piece = obj->piece;
+    EvScript *obj = (EvScript *)P32_GET(f->obj);
+    u8 *piece = P32_GET(obj->piece);
     PickupEnt *e;
     u32 old;
     FileSlot *slot;
@@ -945,10 +945,10 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, AddPowerPickupName) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd->a;
+    e = P32_GET(((MapObj *)piece)->pickups) + cmd->a;
     old = e->active;
     e->active = old + cmd->b;
-    slot = e->slot;
+    slot = P32_GET(e->slot);
     if (e->active < 0x80) {
         return 3;
     }
@@ -959,7 +959,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
         slot->state = 0x1A;
         return 3;
     }
-    CreatePickupObject(PickupSlotList, piece, cmd->a);
+    CreatePickupObject(P32_GET(PickupSlotList), piece, cmd->a);
     return 3;
 }
 
@@ -968,8 +968,8 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
  * object (if any) goes to state 0x19. Returns 3. */
 int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *obj = (EvScript *)f->obj;
-    u8 *piece = obj->piece;
+    EvScript *obj = (EvScript *)P32_GET(f->obj);
+    u8 *piece = P32_GET(obj->piece);
     PickupEnt *e;
     u32 old;
     FileSlot *slot;
@@ -977,9 +977,9 @@ int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, SubPowerPickupName) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd->a;
+    e = P32_GET(((MapObj *)piece)->pickups) + cmd->a;
     old = e->active;
-    slot = e->slot;
+    slot = P32_GET(e->slot);
     e->active = old - cmd->b;
     if (slot == 0) {
         return 3;
@@ -999,8 +999,8 @@ int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
  * entry's object (state 0x1A) or creates it, crossing downwards sends it to state 0x19. Returns 3. */
 int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *obj = (EvScript *)f->obj;
-    u8 *piece = obj->piece;
+    EvScript *obj = (EvScript *)P32_GET(f->obj);
+    u8 *piece = P32_GET(obj->piece);
     PickupEnt *e;
     u32 old;
     FileSlot *slot;
@@ -1008,16 +1008,16 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, SetPowerPickupName) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd->a;
+    e = P32_GET(((MapObj *)piece)->pickups) + cmd->a;
     old = e->active;
     e->active = cmd->b;
-    slot = e->slot;
+    slot = P32_GET(e->slot);
     if (e->active >= 0x80) {
         if (old < 0x80) {
             if (slot != 0) {
                 slot->state = 0x1A;
             } else {
-                CreatePickupObject(PickupSlotList, piece, cmd->a);
+                CreatePickupObject(P32_GET(PickupSlotList), piece, cmd->a);
             }
         }
     } else if (old >= 0x80 && slot != 0) {
@@ -1031,8 +1031,8 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
  * (x, z within 450 units from -0xDE, y + 0x200) and refreshes it (LookupActorCell, RegisterActorInCell). Returns 3. */
 int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *obj = (EvScript *)f->obj;
-    u8 *piece = obj->piece;
+    EvScript *obj = (EvScript *)P32_GET(f->obj);
+    u8 *piece = P32_GET(obj->piece);
     FileSlot *slot;
     FxObj *t;
     u16 r1, r2;
@@ -1040,16 +1040,16 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, GiveWorldPosnName) == 0) {
         return 3;
     }
-    slot = (((MapObj *)piece)->pickups + cmd->a)->slot;
+    slot = P32_GET((P32_GET(((MapObj *)piece)->pickups) + cmd->a)->slot);
     if (slot == 0) {
         return 3;
     }
-    t = (FxObj *)slot->obj;
+    t = (FxObj *)P32_GET(slot->obj);
     r1 = GetRandomNumber();
     t->x = obj->pos[0] - 0xDE + (u16)(r1 % 450);
     t->y = obj->pos[1] + 0x200;
     r2 = GetRandomNumber();
-    t->z = obj->pos[2] - 0xDE + (u16)(r2 % 450);
+    (t->z = obj->pos[2] - 0xDE + (u16)(r2 % 450));
     LookupActorCell(NULL, (Actor *)t, GiveWorldPositionName);
     RegisterActorInCell2((Actor *)t, 0);
     return 3;
@@ -1079,15 +1079,15 @@ u32 TestPickupEntry(u32 mode, u32 value, PickupEnt *e)
  * returns 3 (go on) when it holds or the entry does not exist, else 1 (wait). */
 int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *obj = (EvScript *)f->obj;
-    u8 *piece = obj->piece;
+    EvScript *obj = (EvScript *)P32_GET(f->obj);
+    u8 *piece = P32_GET(obj->piece);
     PickupEnt *e;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, WaitTillPickupName) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
+    e = P32_GET(((MapObj *)piece)->pickups) + cmd->a;
+    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)P32_GET(e->slot), e) == 0) {
         return 1;
     }
     return 3;
@@ -1097,15 +1097,15 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
 /* Script condition like ScriptWaitPickupTest but returns 2 (branch) when the test holds, else 3 (go on). */
 int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *obj = (EvScript *)f->obj;
-    u8 *piece = obj->piece;
+    EvScript *obj = (EvScript *)P32_GET(f->obj);
+    u8 *piece = P32_GET(obj->piece);
     PickupEnt *e;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, KillIfName) == 0) {
         return 3;
     }
-    e = ((MapObj *)piece)->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
+    e = P32_GET(((MapObj *)piece)->pickups) + cmd->a;
+    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)P32_GET(e->slot), e) == 0) {
         return 3;
     }
     return 2;
@@ -1118,10 +1118,10 @@ int ScriptGivePickup(const ScriptCmd *cmd, Fsm *f)
 {
     s16 out[2];
 
-    if (CurrentScene[0] != NULL) {
+    if (P32_GET(CurrentScene[0]) != NULL) {
         u32 id = RemapPickupIdByRound(NULL, cmd->a);
 
-        ApplyPickupToPlayer((FileSlot *)CurrentScene[0], (u16)id, cmd->b, &out[0], &out[1]);
+        ApplyPickupToPlayer((FileSlot *)P32_GET(CurrentScene[0]), (u16)id, cmd->b, &out[0], &out[1]);
     }
     return 3;
 }
@@ -1138,10 +1138,10 @@ int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f)
         GameFlags = GameFlags | (1 << cmd->a);
     }
     if ((1 << cmd->a) == 0x40 && CurrentLevelNumber[0] == 9) {
-        SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
+        SetupPlayer(P32_GET(CurrentScene[0]), EffectModeBits[0] & 3);
     }
     if (GameFlags & 0x1000) {
-        ResetActorKindRecord((Actor *)(uptr)(u32)CurrentScene[0]->field38);
+        ResetActorKindRecord((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38);
         GameFlags = GameFlags & ~0x1000;
     }
     return 3;
@@ -1159,7 +1159,7 @@ s16 GetShotDamageIndex(s16 idx)
  * ProjectileKinds[slot byte 0x36]. */
 void InitSlotObject(Fsm *s)
 {
-    FxObj *o = (FxObj *)s->obj;
+    FxObj *o = (FxObj *)P32_GET(s->obj);
 
     o->particles = 0;
     o->kind = 0;
@@ -1193,10 +1193,10 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
         Fsm *attacker;
 
         if (*(u16 *)rec == 6) {
-            EnemyObj *ao = (EnemyObj *)((FileSlot *)(uptr)(u32)rec[2])->obj;
+            EnemyObj *ao = (EnemyObj *)P32_GET(((FileSlot *)(uptr)(u32)rec[2])->obj);
             u32 id = att->id;
             u32 k;
-            EnemyRec *cr = ao->data;
+            EnemyRec *cr = P32_GET(ao->data);
 
             if (id == 0x78) {
                 k = 4;
@@ -1232,7 +1232,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
             if ((GameFlags & 0x100) && (attacker->flags & 0xFF00) == 0x500 && att->id == 4) {
                 s16 out[2];
 
-                ApplyPickupToPlayer((FileSlot *)CurrentScene[0], 0x55, 0x84, &out[0], &out[1]);
+                ApplyPickupToPlayer((FileSlot *)P32_GET(CurrentScene[0]), 0x55, 0x84, &out[0], &out[1]);
             }
             ApplyHit(attacker, vs, (u16)dmg, 5);
         }

@@ -26,14 +26,14 @@ void PlaySoundFromSource(SoundSource *source, int offset)
     SndCmd cmd;
     int kind = 0;
 
-    if (source->info != NULL) {
-        kind = (source->info[0] >> 2) & 0xF;
+    if (P32_GET(source->info) != NULL) {
+        kind = (P32_GET(source->info)[0] >> 2) & 0xF;
     }
     cmd.sound = (kind << 4) + 0x80 + offset;
     cmd.time = 2;
     cmd.vol = -1;
     cmd.pitch = -1;
-    cmd.pos = (u32)(uptr)source;
+    (cmd.pos = (u32)(uptr)source);
     cmd.op = 2;
     cmd.prio = 1;
     PlaySoundCommand(&cmd);
@@ -60,7 +60,7 @@ void StopSound(int sound)
 // 0x80041C1C
 int HandleSoundRequest(const u8 *request, SoundHolder *holder)
 {
-    SoundTrigger *trigger = holder->trigger;
+    SoundTrigger *trigger = P32_GET(holder->trigger);
     s32 pos[3];
 
     if (request[2] == 0x45) {
@@ -139,7 +139,7 @@ void PlaySoundAtSource(const void *pos, int flags, s16 *slot, int plain)
     SndCmd cmd;
     int sound = flags & 0x3FF;
 
-    cmd.pos = (u32)(uptr)pos;
+    (cmd.pos = (u32)(uptr)pos);
     cmd.time = (flags & 0x400) ? 1 : 2;
     cmd.vol = -1;
     cmd.pitch = -1;
@@ -230,7 +230,7 @@ void PlaySoundAtPosition(const s32 *pos, int sound)
     SndCmd cmd;
     int number;
 
-    cmd.pos = (u32)(uptr)pos;
+    (cmd.pos = (u32)(uptr)pos);
     cmd.time = (sound & 0x400) ? 1 : 2;
     number = sound & 0x3FF;
     cmd.vol = -1;
@@ -257,7 +257,7 @@ void PlaySoundWithPitchSpread(const void *pos, int sound, int pitch, int spread)
         jitter = 0;
     }
     jitter += pitch;
-    cmd.pos = (u32)(uptr)pos;
+    (cmd.pos = (u32)(uptr)pos);
     cmd.time = (sound & 0x400) ? 1 : 2;
     number = (u16)(sound & 0x3FF);
     cmd.sound = number;
@@ -310,13 +310,13 @@ void PlayObjectSoundByKind(const void *pos, SoundThing *obj, int kind)
     int set;
     int sound;
 
-    if ((u32)(obj->type->kind - 0x5A) >= 10) {
+    if ((u32)(P32_GET(obj->type)->kind - 0x5A) >= 10) {
         return;
     }
-    if (obj->info == NULL) {
+    if (P32_GET(obj->info) == NULL) {
         return;
     }
-    set = (obj->info[0] >> 2) & 0xF;
+    set = (P32_GET(obj->info)[0] >> 2) & 0xF;
     if (set == 0) {
         return;
     }
@@ -356,7 +356,7 @@ s16 StartObjectLoopSound(SoundObj *obj, int kind)
     int sound;
 
     if (!(obj->flags & 0x40)) {
-        int set = obj->info != NULL ? (obj->info[0] >> 2) & 0xF : 0;
+        int set = P32_GET(obj->info) != NULL ? (P32_GET(obj->info)[0] >> 2) & 0xF : 0;
 
         sound = (s16)(kind + set * 4 + 0xE0);
     } else {
@@ -380,7 +380,7 @@ s16 StartObjectLoopSound(SoundObj *obj, int kind)
 // 0x800425C0
 void UpdateObjectLoopSound(SoundObj *obj)
 {
-    SceneInfo *scene = (SceneInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    SceneInfo *scene = (SceneInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->pos[0], RenderCameraPosition[2] - obj->pos[2]);
 
     if ((GetObjectVisibility(obj) & 0xFF) == 0) {
@@ -395,11 +395,11 @@ void UpdateObjectLoopSound(SoundObj *obj)
 
     if (obj->slot == -1) {
         if (dist < 0x2C00) {
-            obj->slot = StartObjectLoopSound(obj, 0);
+            (obj->slot = StartObjectLoopSound(obj, 0));
         }
     } else if (dist > 0x2C00) {
         StopAllSourceSounds(obj);
-        obj->slot = -1;
+        (obj->slot = -1);
     } else {
         SoundChan *chan = &SoundChannels[obj->slot];
 

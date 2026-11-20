@@ -77,8 +77,8 @@ void InsertionSortWords(u32 *arr, u16 count, EnemyCmp cmp)
  * their objects. Returns -1, 0 or 1. */
 s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
 {
-    EnemyObj *oa = (EnemyObj *)a->obj;
-    EnemyObj *ob = (EnemyObj *)b->obj;
+    EnemyObj *oa = (EnemyObj *)P32_GET(a->obj);
+    EnemyObj *ob = (EnemyObj *)P32_GET(b->obj);
     u8 sa = GetPartnerNodeStep(a);
     u8 sb = GetPartnerNodeStep(b);
 
@@ -100,22 +100,22 @@ s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
  * (EncounterCount), the table EncounterTable is sorted with CompareSceneObjects. */
 void ArrangeObjectsByNode(void)
 {
-    SlotList *list = (SlotList *)ObjectQueue;
+    SlotList *list = (SlotList *)P32_GET(ObjectQueue);
     FileSlot *s;
 
-    s = list->head;
+    s = P32_GET(list->head);
     EncounterCount = 0;
-    list->cur = s;
+    P32_SET(list->cur, s);
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
-            (u16)IsKnownGraph(((EnemyObj *)s->obj)->map) == 1) {
+            (u16)IsKnownGraph(P32_GET(((EnemyObj *)P32_GET(s->obj))->map)) == 1) {
             AppendEncounterEntry((u32)(uptr)s);
         }
-        list = (SlotList *)ObjectQueue;
-        if (list->cur != 0) {
-            list->cur = list->cur->next;
+        list = (SlotList *)P32_GET(ObjectQueue);
+        if (P32_GET(list->cur) != 0) {
+            P32_SET(list->cur, P32_GET(P32_GET(list->cur)->next));
         }
-        s = ((SlotList *)ObjectQueue)->cur;
+        s = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
     }
     if (EncounterCount != 0) {
         InsertionSortWords(EncounterTable, EncounterCount, (EnemyCmp)CompareSceneObjects);
@@ -150,7 +150,7 @@ void ClearObjectHalfwords(EnemyObj *obj)
 /* Reads halfword `a` of the 210 byte record `b` of EnemyRecordTable (offset 0x8C); -1 there means the default DefaultEnemyValues[a]. */
 s16 GetKindRecordHalfword(u8 a, u8 b)
 {
-    u16 v = *(u16 *)(EnemyRecordTable + b * 210 + 0x8C + a * 2);
+    u16 v = *(u16 *)(P32_GET(EnemyRecordTable) + b * 210 + 0x8C + a * 2);
 
     if ((s16)v == -1) {
         v = DefaultEnemyValues[a];
@@ -242,7 +242,7 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
         return 0xFF;
     }
     g = (PathGraph *)MAP_OBJ(cell);
-    node = g->nodes + obj->node;
+    node = P32_GET(g->nodes) + obj->node;
     cur = node->b0F & 0x7F;
     links = node->link;
     for (k = 0; k < 4; k++) {
@@ -253,7 +253,7 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
     }
     for (k = 0; k < n; k++) {
         u8 nb = links[list[k]];
-        u8 step = g->nodes[nb].b0F & 0x7F;
+        u8 step = P32_GET(g->nodes)[nb].b0F & 0x7F;
 
         if (step < minStep) {
             minStep = step;
@@ -309,7 +309,7 @@ u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out)
         return 0xFF;
     }
     g = (PathGraph *)MAP_OBJ(cell);
-    node = g->nodes + obj->node;
+    node = P32_GET(g->nodes) + obj->node;
     *out = 0;
     for (k = 0; k < 4; k++) {
         if (node->link[k] < 0xFF && (noBack == 0 || node->link[k] != prev)) {
@@ -365,7 +365,7 @@ void GetNeighbourCellOffset(s32 *x, s32 *z, s16 a, s16 b)
  * x / z difference; returns the sum of their squares, or 0 for the screen kinds 0, 0x10, 0x11 and a cell without a graph. */
 int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *other)
 {
-    PathGraph *g = (PathGraph *)obj->map;
+    PathGraph *g = (PathGraph *)P32_GET(obj->map);
     EnemyObj *oth = (EnemyObj *)other;
     s32 dx, dz;
     PathNode *node;
@@ -374,7 +374,7 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
     if (oth->pathCell == g->cell) {
         dx = 0;
         dz = 0;
-        node = g->nodes + idx;
+        node = P32_GET(g->nodes) + idx;
     } else {
         u32 cell;
 
@@ -388,7 +388,7 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
         if (cell == 0xF) {
             return 0;
         }
-        node = ((PathGraph *)MAP_OBJ(cell))->nodes + idx;
+        node = P32_GET(((PathGraph *)MAP_OBJ(cell))->nodes) + idx;
         GetNeighbourCellOffset(&dx, &dz, g->cell, oth->pathCell);
     }
     a = node->x + dx - (obj->x % 0x8000);
@@ -416,8 +416,8 @@ u32 GetBlockRecordByte1(EnemyObj *obj)
  * At the end a strong hit (power at least halfword 0x18 of the kind) on a dying enemy sets bit 0x400000. */
 void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power)
 {
-    EnemyObj *obj = (EnemyObj *)slot->request;
-    EnemyRec *data = obj->data;
+    EnemyObj *obj = (EnemyObj *)P32_GET(slot->request);
+    EnemyRec *data = P32_GET(obj->data);
     Vec3 v;
     s16 vel[3];
     s16 rot[3];
@@ -475,7 +475,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
             obj->knockZ = 0;
             return;
         }
-        GetDistance3DExact((const Vec3 *)src->request, obj, (int)(uptr)&v);
+        GetDistance3DExact((const Vec3 *)P32_GET(src->request), obj, (int)(uptr)&v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 5);
         if (k < 2) {
@@ -490,7 +490,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
         return;
     }
     if (cls == 0x900) {
-        PropObj *so = (PropObj *)src->obj;
+        PropObj *so = (PropObj *)P32_GET(src->obj);
 
         rot[0] = 0;
         rot[1] = (u16)so->rotY & 0xFFF;
@@ -588,7 +588,7 @@ int GetGroundDistance(const Vec3 *a, const Vec3 *b, Vec3 *out)
     }
     dz = a->z - b->z;
     if (out != 0) {
-        out->z = dz;
+        (out->z = dz);
     }
     return SquareRoot0(dx * dx + dz * dz);
 }
@@ -640,7 +640,7 @@ int GetFacingCosine(const s32 *a, const s32 *b)
     ApplyMatrix(&m, fwd, &f);
     d.x = b[0] - a[0];
     d.y = b[1] - a[1];
-    d.z = b[2] - a[2];
+    (d.z = b[2] - a[2]);
     NormalizeAndClampVector(&d);
     NormalizeAndClampVector(&f);
     return (d.x * f.x + d.y * f.y + d.z * f.z) >> 12;
@@ -667,7 +667,7 @@ int IsFacingWithinLimit(const s32 *a, const s32 *b, int limit)
  * 0x64 of the object and sets the state of the slot to 0x29 (mode 1) or 0x1C. Returns the value, or 0xFF for another id. */
 u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
 {
-    EnemyObj *obj = (EnemyObj *)s->request;
+    EnemyObj *obj = (EnemyObj *)P32_GET(s->request);
     u8 *rec;
     u32 r;
     u8 k;
@@ -689,7 +689,7 @@ u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
     default:
         return 0xFF;
     }
-    rec = EnemyRecordTable + obj->data->type * 210 + off;
+    rec = P32_GET(EnemyRecordTable) + P32_GET(obj->data)->type * 210 + off;
     r = (u16)GetRandomNumber() % 255 + 1;
     obj->step = 0;
     if (mode == 1) {
@@ -709,7 +709,7 @@ u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
 void SetNodeStepNumber(u8 idx, u8 val, PathGraph *g)
 {
     if (idx < g->count) {
-        g->nodes[idx].b0F = val;
+        P32_GET(g->nodes)[idx].b0F = val;
     }
 }
 
@@ -732,7 +732,7 @@ void NumberGraphNodes(u8 id, u8 depth, PathGraph *g)
     if (depth == 0x14) {
         return;
     }
-    n = g->nodes + id;
+    n = P32_GET(g->nodes) + id;
     if (id == 0xFF) {
         return;
     }
@@ -775,7 +775,7 @@ void ClearWalkerNodes(EnemyObj *obj)
  * there; returns 1 (left), 0 (right), 2 (top), 3 (bottom) or 4 (no border). Stops with an assert when the cell does not exist. */
 int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **outNode)
 {
-    PathNode *node = g->nodes + (u8)idx;
+    PathNode *node = P32_GET(g->nodes) + (u8)idx;
     int dir = 0;
     int dc;
     u32 cell;
@@ -809,7 +809,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
     }
     g2 = (PathGraph *)MAP_OBJ(cell);
     *outGraph = g2;
-    *outNode = g2->nodes + g->nodes[(u8)idx].b0E;
+    *outNode = P32_GET(g2->nodes) + P32_GET(g->nodes)[(u8)idx].b0E;
     return dir;
 }
 
@@ -819,8 +819,8 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
  * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
 int RebuildNodeNumbering(void)
 {
-    Actor *scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    PathGraph *g = (PathGraph *)scene->map;
+    Actor *scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    PathGraph *g = (PathGraph *)P32_GET(scene->map);
     u32 start;
     u8 i;
 
@@ -831,14 +831,14 @@ int RebuildNodeNumbering(void)
     if ((u8)start == 0xFF) {
         start = 0;
     }
-    if (LastNumberedGraph != g) {
+    if (P32_GET(LastNumberedGraph) != g) {
         ResetPathGraph(g);
-        LastNumberedGraph = g;
+        P32_SET(LastNumberedGraph, g);
         RebuildGraphList(g);
     }
     StepNodeMarking(g, (u8)start);
     for (i = 0; i < GraphCount; i++) {
-        MarkNeighbourNodes((PathGraph *)GraphList[i]);
+        MarkNeighbourNodes((PathGraph *)P32_GET(GraphList[i]));
     }
     return 0;
 }
@@ -871,16 +871,16 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
     if (obj->step == 0) {
         obj->step = obj->step + 1;
         if (mode == 0) {
-            obj->anim = GetKindRecordHalfword(0, ((u8)obj->data->type));
+            (obj->anim = GetKindRecordHalfword(0, ((u8)P32_GET(obj->data)->type)));
         } else if (mode == 1) {
-            obj->anim = GetKindRecordHalfword(1, ((u8)obj->data->type));
+            (obj->anim = GetKindRecordHalfword(1, ((u8)P32_GET(obj->data)->type)));
             obj->stateFlags |= 0x8000;
         }
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
     if (obj->node == 0xFF) {
-        MoveWalkerToNode(obj, ((PathGraph *)obj->map)->cell, GetBlockRecordByte1(obj));
+        MoveWalkerToNode(obj, ((PathGraph *)P32_GET(obj->map))->cell, GetBlockRecordByte1(obj));
     }
     cur = (obj->stateFlags & 0xB0) >> 5;
     if (cur == dirIn) {
@@ -890,7 +890,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
     d = GetSquaredDistanceToNode(obj, obj->node, &dx, &dz, obj);
     if ((u32)d > 0x10000) {
         p.x = obj->x + dx;
-        p.z = obj->z + dz;
+        (p.z = obj->z + dz);
         p.y = obj->y;
         ang = GetAngleToTarget(obj, &p);
         if ((u32)(ang - 0xBB) >= 0xE8B) {
@@ -923,7 +923,7 @@ int PlayAnimationState(EnemyObj *obj, u8 anim, u16 unused)
 {
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = GetKindRecordHalfword(anim, ((u8)obj->data->type));
+        (obj->anim = GetKindRecordHalfword(anim, ((u8)P32_GET(obj->data)->type)));
         return 0x1C;
     }
     if (obj->stateFlags & 0x100) {
@@ -939,7 +939,7 @@ int PlayAnimationOnceState(EnemyObj *obj, s16 anim, u16 flag)
 {
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = anim;
+        (obj->anim = anim);
         if (flag != 0) {
             obj->stateFlags |= 0x8000;
         }
@@ -959,7 +959,7 @@ int PlayAnimationOnceStateAlt(EnemyObj *obj, s16 anim, u16 flag)
         u32 w = obj->stateFlags;
 
         obj->step = obj->step + 1;
-        obj->anim = anim;
+        (obj->anim = anim);
         obj->stateFlags = w | 0x300;
         if (flag != 0) {
             obj->stateFlags = w | 0x8300;
@@ -1030,7 +1030,7 @@ int WanderState(EnemyObj *obj)
 
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = 0xE2;
+        (obj->anim = 0xE2);
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
@@ -1039,13 +1039,13 @@ int WanderState(EnemyObj *obj)
         return 0x29;
     }
     if (obj->node == 0xFF) {
-        MoveWalkerToNode(obj, ((PathGraph *)obj->map)->cell, r);
+        MoveWalkerToNode(obj, ((PathGraph *)P32_GET(obj->map))->cell, r);
     }
     if (obj->moveCode == 0) {
         d = GetSquaredDistanceToNode(obj, obj->node, &dx, &dz, obj);
         if ((u32)d > 0x10000) {
             p.x = obj->x + dx;
-            p.z = obj->z + dz;
+            (p.z = obj->z + dz);
             p.y = obj->y;
             ang = GetAngleToTarget(obj, &p);
             if ((u32)(ang - 0xBB) >= 0xE8B) {
@@ -1078,7 +1078,7 @@ int EnemyAnim4State(EnemyObj *obj)
 {
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = GetKindRecordHalfword(4, ((u8)obj->data->type));
+        (obj->anim = GetKindRecordHalfword(4, ((u8)P32_GET(obj->data)->type)));
         return 0x1C;
     }
     if (obj->stateFlags & 0x100) {
@@ -1154,7 +1154,7 @@ s16 WalkPathSide3Mode1State(EnemyObj *obj)
  * halfword 0x50 and returns 0x1C. */
 int AttackOnSightState(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
     u32 idx;
 
     if (GetVehicleModeOf(obj) != 0) {
@@ -1176,7 +1176,7 @@ int AttackOnSightState(EnemyObj *obj)
             return 0x29;
         }
         obj->step = obj->step + 1;
-        obj->anim = GetKindRecordHalfword(0x17, ((u8)data->type));
+        (obj->anim = GetKindRecordHalfword(0x17, ((u8)data->type)));
         obj->stateFlags |= 0x8000;
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
@@ -1193,7 +1193,7 @@ int AttackOnSightState(EnemyObj *obj)
  * bit 0x100 is set. The object is turned towards halfword 0x50; returns 0x1C while going on. */
 int AttackAnimationState(EnemyObj *obj, u8 anim)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
 
     if (GetVehicleModeOf(obj) != 0) {
         return 0x29;
@@ -1201,7 +1201,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     if (MarkedBitSet[5] & 0x20) {
         return 0x29;
     }
-    if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) == 1) {
+    if ((u16)HasZeroKindLimit((FileSlot *)P32_GET(CurrentScene[0])) == 1) {
         return (s16)EnemyTurnAnim6State(obj);
     }
     if (obj->dist > 0x300) {
@@ -1209,7 +1209,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     }
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = GetKindRecordHalfword(anim, ((u8)data->type));
+        (obj->anim = GetKindRecordHalfword(anim, ((u8)data->type)));
         if ((GetRandomNumber() & 0x3F) >= 0x11) {
             PlaySoundFromSource(obj, 0xB);
         }
@@ -1340,17 +1340,17 @@ s16 AttackAnim16State(EnemyObj *obj)
  * is set, else turn and return 0x1C. */
 int EnemyGetHitState(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
 
     if (obj->step == 0) {
         obj->step = obj->step + 1;
         obj->stateFlags |= 0x10;
         if (EnemyAlertMode == 1) {
-            obj->anim = GetKindRecordHalfword(0x19, ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword(0x19, ((u8)data->type)));
             EnemyHitPending = 1;
             obj->stateFlags |= 0x200000;
         } else {
-            obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type)));
             EnemyHitPending = 1;
             obj->stateFlags |= 0x80000;
         }
@@ -1379,14 +1379,14 @@ s16 EnemyTurnStateThunk(EnemyObj *obj)
  * returns 2. Returns 0x1C while going on. */
 int EnemyStunnedState(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
 
     if (obj->step == 0) {
-        if (FLD32(((u8 *)(uptr)(u32)CurrentScene[0]->field38), 0x4C) == 0) {
+        if (FLD32(((u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38), 0x4C) == 0) {
             u8 k = data->event;
 
             if (k != 0 && k < 0x80) {
-                StartObjectScript(obj, ScriptSlotList, k);
+                StartObjectScript(obj, P32_GET(ScriptSlotList), k);
             }
         }
         obj->pushX = 0;
@@ -1396,7 +1396,7 @@ int EnemyStunnedState(EnemyObj *obj)
             return 2;
         }
         obj->step = obj->step + 1;
-        obj->anim = GetKindRecordHalfword(0x1D, ((u8)data->type));
+        (obj->anim = GetKindRecordHalfword(0x1D, ((u8)data->type)));
         obj->stateFlags |= 0x4200;
     } else {
         obj->stateFlags |= 0x400;
@@ -1421,7 +1421,7 @@ int EnemyStunnedState(EnemyObj *obj)
  * switches to 0xE0). Returns 0x1C while going on. */
 int EnemyHitReactionState(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
     u32 old;
     u32 w;
     char buf[0x68];
@@ -1429,7 +1429,7 @@ int EnemyHitReactionState(EnemyObj *obj)
     if (data->hp == 0 && (u16)IsBossType(obj) == 0) {
         obj->counter = 2;
         obj->stateFlags |= 0x400000;
-        obj->anim = GetKindRecordHalfword(0x1D, ((u8)data->type));
+        (obj->anim = GetKindRecordHalfword(0x1D, ((u8)data->type)));
         return 0x1B;
     }
     old = obj->stateFlags;
@@ -1445,16 +1445,16 @@ int EnemyHitReactionState(EnemyObj *obj)
         obj->stateFlags = w | 0x10;
         obj->step = obj->step + 1;
         if (obj->curAnim == -1) {
-            sprintf(buf, (const char *)IllegalDamageMoveFormat, obj->mocap->animId, data->type, data->hp);
+            sprintf(buf, (const char *)IllegalDamageMoveFormat, P32_GET(obj->mocap)->animId, data->type, data->hp);
             obj->curAnim = 0xE4;
         }
         {
             u16 anim = (u16)obj->curAnim;
 
             obj->curAnim = 0xFFFF;
-            obj->anim = anim;
+            (obj->anim = anim);
         }
-        if (obj->mocap->animId != 0xEE) {
+        if (P32_GET(obj->mocap)->animId != 0xEE) {
             obj->stateFlags |= 0x300;
         }
         obj->stateFlags |= 0x8000;
@@ -1465,7 +1465,7 @@ int EnemyHitReactionState(EnemyObj *obj)
             obj->stateFlags &= ~0x1000;
             return 0x1B;
         }
-        obj->anim = 0xE0;
+        (obj->anim = 0xE0);
     }
     return 0x1C;
 }
@@ -1554,7 +1554,7 @@ int EnemyAnim15CState(EnemyObj *obj)
 {
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = 0x15C;
+        (obj->anim = 0x15C);
         return 0x1C;
     }
     if (obj->stateFlags & 0x100) {
@@ -1578,7 +1578,7 @@ s16 NextStateFromHalfword68(EnemyObj *obj)
  * halfword 0x90 is not 0, else 0x1C. */
 int FaceThePlayerState(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
 
     if (obj->dist >= 0x1A00 || (u16)IsEnemyRecordMark39(obj) == 1) {
         return 0x29;
@@ -1586,9 +1586,9 @@ int FaceThePlayerState(EnemyObj *obj)
     if (obj->step == 0) {
         obj->step = obj->step + 1;
         if ((u16)IsObjectType37(obj) == 1) {
-            obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type)));
         } else {
-            obj->anim = 0x1A;
+            (obj->anim = 0x1A);
         }
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
@@ -1608,7 +1608,7 @@ int RandomAnimState(EnemyObj *obj)
 {
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = (GetRandomNumber() & 0xFFF) <= 0x800 ? 0x46 : 0x45;
+        (obj->anim = (GetRandomNumber() & 0xFFF) <= 0x800 ? 0x46 : 0x45);
         obj->lastStateWord = obj->stateWord;
         obj->stateFlags |= 0x8300;
         return 0x1C;
@@ -1644,7 +1644,7 @@ int EnemyAnim1FState(EnemyObj *obj)
         return 0x1C;
     }
     obj->step = obj->step + 1;
-    obj->anim = 0x1F;
+    (obj->anim = 0x1F);
     obj->lastStateWord = obj->stateWord;
     return 0x1C;
 }
@@ -1655,15 +1655,15 @@ int EnemyAnim1FState(EnemyObj *obj)
  * and return 0x1B once bit 0x100 is set. Turns the object towards halfword 0x50, returns 0x1C while going on. */
 int EnemyGetHitStateVariant(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
 
     if (obj->step == 0) {
         obj->step = obj->step + 1;
         obj->stateFlags |= 0x10;
         if (EnemyAlertMode == 1) {
-            obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword(0x1A, ((u8)data->type)));
         } else {
-            obj->anim = GetKindRecordHalfword(0x19, ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword(0x19, ((u8)data->type)));
         }
         obj->stateFlags |= 0x300;
     } else if (obj->stateFlags & 0x100) {
@@ -1753,7 +1753,7 @@ s16 WalkToPlayerAnim1State(EnemyObj *obj)
  * 0x90 is not 0, else 0x1C. */
 int WalkToPlayerState(EnemyObj *obj, u8 anim)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
     u8 k = CurrentLevelNumber[0];
 
     if (k == 0 || (u8)(k - 0x10) < 2) {
@@ -1763,7 +1763,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
     }
     if (obj->step == 0) {
         obj->step = obj->step + 1;
-        obj->anim = GetKindRecordHalfword(anim, ((u8)data->type));
+        (obj->anim = GetKindRecordHalfword(anim, ((u8)data->type)));
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
@@ -1791,7 +1791,7 @@ s16 TurnThenAnim2State(EnemyObj *obj)
  * is set. Turns the object towards the target angle and returns 0x1C while going on. */
 int StalkPlayerState(EnemyObj *obj)
 {
-    EnemyRec *data = obj->data;
+    EnemyRec *data = P32_GET(obj->data);
     s32 dist;
     s16 ang;
     u16 flag;
@@ -1810,7 +1810,7 @@ int StalkPlayerState(EnemyObj *obj)
         } else {
             k = t == 0x33 ? 3 : 2;
         }
-        data->type = k;
+        (data->type = k);
     }
     type = data->model;
     if (type == 0x32) {
@@ -1826,11 +1826,11 @@ int StalkPlayerState(EnemyObj *obj)
     if (obj->step == 0) {
         obj->step = obj->step + 1;
         if (dist > 0x300) {
-            obj->anim = GetKindRecordHalfword(1, ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword(1, ((u8)data->type)));
         } else {
             r = (u16)GetRandomNumber() % 5;
             EnemyRandomPart = r;
-            obj->anim = GetKindRecordHalfword((u8)(r + k * 5 + 7), ((u8)data->type));
+            (obj->anim = GetKindRecordHalfword((u8)(r + k * 5 + 7), ((u8)data->type)));
             obj->stateFlags |= 0x8000;
         }
     } else if (obj->stateFlags & 0x100) {
@@ -1851,14 +1851,14 @@ s16 PlayAnim134OnceState(EnemyObj *obj)
 /* State function: PlayAnimationOnceState with the animation 0x104 when halfword 0x14 of the kind data is 0x20, else 0x7C. */
 s16 PlayAnim104Or7CState(EnemyObj *obj)
 {
-    return PlayAnimationOnceState(obj, obj->data->model == 0x20 ? 0x104 : 0x7C, 1);
+    return PlayAnimationOnceState(obj, P32_GET(obj->data)->model == 0x20 ? 0x104 : 0x7C, 1);
 }
 
 // 0x800C5374
 /* State function: PlayAnimationOnceState with the animation 0x105 when halfword 0x14 of the kind data is 0x20, else 0x7D. */
 s16 PlayAnim105Or7DState(EnemyObj *obj)
 {
-    return PlayAnimationOnceState(obj, obj->data->model == 0x20 ? 0x105 : 0x7D, 1);
+    return PlayAnimationOnceState(obj, P32_GET(obj->data)->model == 0x20 ? 0x105 : 0x7D, 1);
 }
 
 // 0x800C53B4
@@ -1883,7 +1883,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     if (!(idx < world->enemyCount)) {
         return 0;
     }
-    rec = world->enemies + idx;
+    rec = P32_GET(world->enemies) + idx;
     if (!(rec->flags & 4)) {
         if (rec->power < 0x80) {
             return 0;
@@ -1896,29 +1896,29 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     if (slot == 0) {
         return 0;
     }
-    obj = (EnemyObj *)slot->request;
-    obj->data = rec;
+    obj = (EnemyObj *)P32_GET(slot->request);
+    P32_SET(obj->data, rec);
     model = rec->model;
-    rec->f00 = slot;
+    P32_SET(rec->f00, slot);
     slot->flags = idx | 0x500;
-    obj->map = world;
+    P32_SET(obj->map, world);
     obj->prevCell = world->cell;
     obj->cell = world->cell;
     cell = world->cell;
     obj->x = (((s32)((cell % 128) << 16)) >> 1) + rec->x;
-    obj->z = ((cell / 128) << 15) + rec->z;
+    (obj->z = ((cell / 128) << 15) + rec->z);
     obj->x = (obj->x & -0x200) + 0x100;
-    obj->z = (obj->z & -0x200) + 0x100;
+    (obj->z = (obj->z & -0x200) + 0x100);
     if (rec->flags & 2) {
         extra = ReleaseFirstActiveActor();
-        obj->mocap = extra;
+        P32_SET(obj->mocap, extra);
         if (extra == 0) {
             ReleaseFileSlot(slot);
             return 0;
         }
         extra[0xA] = MapCommandCodeToValue(model);
     } else {
-        obj->block = 0;
+        P32_SET(obj->block, 0);
     }
     obj->rotX = 0;
     obj->rotY = 0;
@@ -1928,7 +1928,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
         ReleaseFileSlot(slot);
         return 0;
     }
-    obj->model = GetModelEntry(model);
+    P32_SET(obj->model, GetModelEntry(model));
     obj->f86 = 0xFFFF;
     SetupModelPlacement(model, (u8 *)obj);
     LookupActorCell(0, (Actor *)obj, CreateEnemyFromChunkName);
@@ -1966,10 +1966,10 @@ u32 AddToByteList(u8 v, u8 *list, u8 count)
 /* Frees the table EnemyRecordTable (if any) and clears the pointer. */
 void FreeEnemyTable(void)
 {
-    if (EnemyRecordTable != 0) {
-        FreeMemory(EnemyRecordTable);
+    if (P32_GET(EnemyRecordTable) != 0) {
+        FreeMemory(P32_GET(EnemyRecordTable));
     }
-    EnemyRecordTable = 0;
+    P32_SET(EnemyRecordTable, 0);
 }
 
 // 0x800C56E0
@@ -2020,7 +2020,7 @@ void LoadEnemyData(u32 level)
             MapObj *m = MAP_OBJ(w);
 
             if (m->free == 0) {
-                EnemyRec *recs = m->enemies;
+                EnemyRec *recs = P32_GET(m->enemies);
 
                 for (i = 0; i < m->enemyCount; i++) {
                     n += AddToByteList(recs[i].b1A, list, (u8)n);
@@ -2030,30 +2030,30 @@ void LoadEnemyData(u32 level)
     }
     count = (u8)n;
     if (count != 0) {
-        EnemyRecordTable = AllocMemory(count * 210);
-        if (EnemyRecordTable == 0) {
+        P32_SET(EnemyRecordTable, AllocMemory(count * 210));
+        if (P32_GET(EnemyRecordTable) == 0) {
             CORE_FAIL(EnemySourceName, 0x1CE8);
         }
         k = CurrentLevelNumber[0];
         if (k != 0 && (u8)(k - 0x10) >= 2) {
             for (w = 0; w < count; w++) {
-                COPY_BYTES(EnemyRecordTable + w * 210, base + list[w] * 210, 210);
+                COPY_BYTES(P32_GET(EnemyRecordTable) + w * 210, base + list[w] * 210, 210);
             }
             for (w = 0; w < WorldObjectCount; w++) {
                 MapObj *m = MAP_OBJ(w);
 
                 if (m->free == 0) {
-                    EnemyRec *recs = m->enemies;
+                    EnemyRec *recs = P32_GET(m->enemies);
 
                     for (i = 0; i < m->enemyCount; i++) {
                         EnemyRec *rec = &recs[i];
 
-                        rec->type = (u8)FindInByteList(rec->b1A, list, (u8)n);
+                        (rec->type = (u8)FindInByteList(rec->b1A, list, (u8)n));
                     }
                 }
             }
         } else {
-            COPY_BYTES(EnemyRecordTable, base + 0x1554, 0x834);
+            COPY_BYTES(P32_GET(EnemyRecordTable), base + 0x1554, 0x834);
         }
     }
     SetBossValue(0);
@@ -2069,7 +2069,7 @@ u32 FindGraphNodeAt(u8 col, u8 row, PathGraph *g)
     u8 i;
 
     for (i = 0; i < g->count; i++) {
-        PathNode *n = g->nodes + i;
+        PathNode *n = P32_GET(g->nodes) + i;
 
         if (n->x / 512 == col && n->z / 512 == row) {
             return i;
@@ -2096,8 +2096,8 @@ void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u
         r = FindGraphNodeAt(col, 0x3F, g2);
     }
     if ((u8)r < 0xFF) {
-        g1->nodes[idx].b0E = r;
-        g2->nodes[(u8)r].b0E = idx;
+        P32_GET(g1->nodes)[idx].b0E = r;
+        P32_GET(g2->nodes)[(u8)r].b0E = idx;
     }
 }
 
@@ -2118,7 +2118,7 @@ void JoinBorderNodes(PathGraph *g)
         return;
     }
     for (i = 0; i < count; i++) {
-        g->nodes[i].b0E = 0xFF;
+        P32_GET(g->nodes)[i].b0E = 0xFF;
     }
     cell = g->cell;
     mask = ((((u32 *)OverlayLoadArea)[cell] >> 16) & 0xF) | 0x10;
@@ -2131,7 +2131,7 @@ void JoinBorderNodes(PathGraph *g)
             PathGraph *g2 = (PathGraph *)MAP_OBJ(w & 0xF);
 
             for (i = 0; i < count; i++) {
-                PathNode *n = g->nodes + i;
+                PathNode *n = P32_GET(g->nodes) + i;
                 u8 col = n->x / 512;
                 u8 row = n->z / 512;
 

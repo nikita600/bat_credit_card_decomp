@@ -31,7 +31,7 @@ u32 ParticleGreyPuff(Particle *p)
     p->r = p->r - 5;
     p->g = p->g - 5;
     p->b = p->b - 5;
-    p->z = (u16)p->z - MoveStepZ;
+    (p->z = (u16)p->z - MoveStepZ);
     return 1;
 }
 
@@ -59,7 +59,7 @@ u32 ParticleBrightSpark(Particle *p)
     p->r = p->r - 6;
     p->g = p->g - 4;
     p->b = p->b - 4;
-    p->z = (u16)p->z - MoveStepZ;
+    (p->z = (u16)p->z - MoveStepZ);
     return 1;
 }
 
@@ -80,7 +80,7 @@ u32 ParticleFlash(Particle *p)
     }
     p->x = (u16)p->x - MoveStepX;
     p->y = (u16)p->y - MoveStepY;
-    p->z = (u16)p->z - MoveStepZ;
+    (p->z = (u16)p->z - MoveStepZ);
     return 1;
 }
 
@@ -109,7 +109,7 @@ u32 ParticleShrinkingSmoke(Particle *p)
         r = GetRandomNumber() & 0x3F;
         p->y = (u16)p->y - (MoveStepY + r);
         r = (GetRandomNumber() & 0x3F) - 0x1F;
-        p->z = (u16)p->z - (MoveStepZ - r);
+        (p->z = (u16)p->z - (MoveStepZ - r));
     }
     return 1;
 }
@@ -139,7 +139,7 @@ u32 ParticleGlow(Particle *p)
         p->x = (u16)p->x - MoveStepX;
         p->y = (u16)p->y - MoveStepY;
         s0 = p->b28 << 3;
-        p->z = (u16)p->z - MoveStepZ;
+        (p->z = (u16)p->z - MoveStepZ);
         p->r = s0 + (GetRandomNumber() & 0xF);
         p->g = s0 + (GetRandomNumber() & 0xF);
         p->b = s0 + (GetRandomNumber() & 0xF);
@@ -188,7 +188,7 @@ void ParticleExpandingRing(Particle *p)
 
     p->x = (u16)p->x - (MoveStepX >> 1);
     p->y = (u16)p->y - (MoveStepY >> 1);
-    p->z = (u16)p->z - (MoveStepZ >> 1);
+    (p->z = (u16)p->z - (MoveStepZ >> 1));
     p->w = a1;
     p->h = a1;
 }
@@ -359,7 +359,7 @@ u32 ParticleSparkle(Particle *p)
     }
     p->x = (u16)p->x - (MoveStepX >> 1);
     p->y = (u16)p->y - (MoveStepY >> 1);
-    p->z = (u16)p->z - (MoveStepZ >> 1);
+    (p->z = (u16)p->z - (MoveStepZ >> 1));
     return 1;
 }
 
@@ -418,7 +418,7 @@ u32 ParticleSparkleDrift(Particle *p)
     }
     p->x = (u16)p->x - (MoveStepX >> 2);
     p->y = (u16)p->y - (MoveStepY >> 2);
-    p->z = (u16)p->z - (MoveStepZ >> 2);
+    (p->z = (u16)p->z - (MoveStepZ >> 2));
     return 1;
 }
 
@@ -507,7 +507,7 @@ u32 ParticleShrinkingSparkle(Particle *p)
     p->h = (u16)p->h + 1;
     p->x = (u16)p->x - (MoveStepX >> 1);
     p->y = (u16)p->y - (MoveStepY >> 1);
-    p->z = (u16)p->z - (MoveStepZ >> 1);
+    (p->z = (u16)p->z - (MoveStepZ >> 1));
     return 1;
 }
 
@@ -594,7 +594,7 @@ u32 ParticleLargeFallingEmber(Particle *p)
     }
     p->x = (u16)p->x - MoveStepX;
     p->y = (u16)p->y - MoveStepY;
-    p->z = (u16)p->z - MoveStepZ;
+    (p->z = (u16)p->z - MoveStepZ);
     p->r = p->b28 * 12 + (GetRandomNumber() & 0x1F);
     p->g = p->b28 * 12 + (GetRandomNumber() & 0x1F);
     p->b = p->b28 * 14 + (GetRandomNumber() & 0x1F);
@@ -621,7 +621,7 @@ u32 ParticleAnimatedSprite(Particle *p)
     p->b29 = ((GlobalByteTable[VAR_FRAME_AND_3] + (u8)p->phase) & 3) + 0x46;
     p->x = (u16)p->x - MoveStepX;
     p->y = (u16)p->y - MoveStepY;
-    p->z = (u16)p->z - MoveStepZ;
+    (p->z = (u16)p->z - MoveStepZ);
     return 1;
 }
 
@@ -652,6 +652,6 @@ u32 ParticleSpinningSprite(Particle *p)
     p->angZ = p->angZ + 0x80;
     p->x = (u16)p->x - (MoveStepX >> 2);
     p->y = (u16)p->y - (MoveStepY >> 2);
-    p->z = (u16)p->z - (MoveStepZ >> 2);
+    (p->z = (u16)p->z - (MoveStepZ >> 2));
     return 1;
 }

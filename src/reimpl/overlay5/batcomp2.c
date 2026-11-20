@@ -19,7 +19,7 @@
 #include "core/vram.h"
 #include "core/debug.h"
 
-#define BC (BatCompStateBlock)
+#define BC (P32_GET(BatCompStateBlock))
 
 /* Scroll step of a view offset: moves `v` (a signed halfword) 6 towards 0, never past it. */
 #define SCROLL_DECAY(v) \
@@ -44,7 +44,7 @@
 // 0x80010214
 void ResetEntryList(u32 v)
 {
-    BatCompEntry *e = BatcompEntries;
+    BatCompEntry *e = P32_GET(BatcompEntries);
     s16 i;
 
     for (i = 0; i < 200; i++) {
@@ -293,7 +293,7 @@ void QueueMessage(u32 font, Rect *r, const char *src)
         rec = &MessageRecords[i];
         rec->x = r->x;
         rec->y = r->y;
-        rec->font = font;
+        (rec->font = font);
         CopyBytes((u8 *)&rec->box, (u8 *)r, 8);
         MessageRecordCount = i + 1;
     }
@@ -398,13 +398,13 @@ void ShowLine(char *s, u32 flag)
     }
     if ((u16)flag) {
         SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
-        DisplayedBuffer->isbg = 0;
-        DrawingBuffer->isbg = 0;
-        PutDrawEnv(&DisplayedBuffer->clip);
+        P32_GET(DisplayedBuffer)->isbg = 0;
+        P32_GET(DrawingBuffer)->isbg = 0;
+        PutDrawEnv(&P32_GET(DisplayedBuffer)->clip);
         DrawShadedLine(s, 1);
-        PutDrawEnv(&DisplayedBuffer->next->clip);
-        DisplayedBuffer->isbg = 1;
-        DrawingBuffer->isbg = 1;
+        PutDrawEnv(&P32_GET(P32_GET(DisplayedBuffer)->next)->clip);
+        P32_GET(DisplayedBuffer)->isbg = 1;
+        P32_GET(DrawingBuffer)->isbg = 1;
         SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
     } else {
         strcpy(BC->text_D54, s);
@@ -419,7 +419,7 @@ void BuildEntryList(int target)
 {
     int s3 = 0, s5 = 0, s4 = 0;
     int i = 0;
-    BatCompEntry *e = BatcompEntries;
+    BatCompEntry *e = P32_GET(BatcompEntries);
     s16 t = target;
 
     do {
@@ -434,7 +434,7 @@ void BuildEntryList(int target)
             e->unused02 = 0;
             e->unused04 = 0;
             e->w0C = 0;
-            e->fn = (int (*)(void))DrawListItem;
+            P32_SET(e->fn, (int (*)(void))DrawListItem);
             e->index = i;
             e->unused16 = 0;
             e->unused18 = 0;
@@ -462,7 +462,7 @@ void InitScreen(void)
     h1 = PanelOriginX;
     h2 = PanelOriginY;
     EntryListMenu = 0;
-    BatcompEntries = b;
+    P32_SET(BatcompEntries, b);
     EntryListCount = 0;
     EntryListPosition = 0;
     ListScrollX = 0;
@@ -490,11 +490,11 @@ int LoadScreenSubFile(AssetEntry *entry, u32 id)
         BC->curId = -1;
         return 0;
     }
-    r = LoadSubFile(entry, BC->buf20, (u8 *)name);
+    r = LoadSubFile(entry, P32_GET(BC->buf20), (u8 *)name);
     if (r != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x6C5);
     }
-    ParseIffFile(BC->buf20, (const IffChunkDef *)BatcompIffHandlersB, 0);
+    ParseIffFile(P32_GET(BC->buf20), (const IffChunkDef *)BatcompIffHandlersB, 0);
     BC->viewX = 0xDC;
     BC->curId = id;
     BC->menuData = 0;
@@ -609,8 +609,8 @@ void UpdateStripScreen(Menu *a)
         u16 old0 = PadSlot0State;
         u16 old1 = PadSlot1State;
 
-        PadSlot0State = ViewerDriverTable->fn1C(0);
-        PadSlot1State = ViewerDriverTable->fn1C(1);
+        PadSlot0State = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
+        PadSlot1State = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(1);
         if (PadSlot0State != 0 || (u16)PadSlot1State != 0) {
             ViewerPadFlags = (ViewerPadFlags | 1) & 0xFFF7;
         } else {
@@ -652,14 +652,14 @@ void UpdateViewerPage(Menu *o)
         s6 = 5;
     }
     if (BC->cursorStep < 0 && o->cursor <= 0x10) {
-        o->cursor = 0;
+        (o->cursor = 0);
         BC->cursorStep = 0;
     }
     if (BC->cursorStep > 0 && o->cursor > 0xFFF0) {
-        o->cursor = 0xFF00;
+        (o->cursor = 0xFF00);
         BC->cursorStep = 0;
     }
-    o->cursor = o->cursor + BC->cursorStep;
+    (o->cursor = o->cursor + BC->cursorStep);
     a1 = o->cursor & 0xFF;
     if (a1 == 0) {
         BC->cursorStep = 0;
@@ -701,7 +701,7 @@ void UpdateViewerPage(Menu *o)
             DrawRecordImage(RecordImageTable[s2], 0x77, rec, o);
             if ((s16)s4 != 4) {
                 idx = ((rec->b0D << 8) & 0x300) | rec->b04;
-                QueueMessage(0xFF, &rect, BC->texts[idx]);
+                QueueMessage(0xFF, &rect, P32_GET(BC->texts[idx]));
                 rect.y = rect.y + 8;
             }
         }
@@ -713,8 +713,8 @@ void UpdateViewerPage(Menu *o)
         u8 *prim;
 
         e = &HintRecords[(u16)s6];
-        area.x = DisplayedBuffer->clipX + (u16)e->area.x;
-        area.y = DisplayedBuffer->clipY + (u16)e->area.y;
+        area.x = P32_GET(DisplayedBuffer)->clipX + (u16)e->area.x;
+        area.y = P32_GET(DisplayedBuffer)->clipY + (u16)e->area.y;
         area.w = (u16)e->area.w;
         area.h = (u16)e->area.h;
         DrawHintRecord((u16)s6);
@@ -727,7 +727,7 @@ void UpdateViewerPage(Menu *o)
         prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
         PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
-        SetDrawArea(prim, &DisplayedBuffer->clip);
+        SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
         AddPrim((u8 *)(uptr)(u32)CurrentOrderingTable + 0x700, prim);
         break;
     }
@@ -1090,7 +1090,7 @@ void DrawCommandButton(u16 *x, u16 *y, MenuItem *c)
 // 0x800128B0
 void DrawCaptionButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
-    const char *text = ViewerDriverTable->fn08((u16)rec->arg);
+    const char *text = P32_GET(P32_GET(ViewerDriverTable)->fn08)((u16)rec->arg);
 
     DrawButton(x, y, &rec->flags, unused, text, 0);
 }
@@ -1148,7 +1148,7 @@ int StorePictureSlot(u32 data, const char *name)
     if (n >= 0x12C) {
         CORE_FAIL(Batcomp2SourceName, 0xBAD);
     }
-    BC->pics[n] = (void *)(uptr)(u32)data;
+    P32_SET(BC->pics[n], (void *)(uptr)(u32)data);
     return r;
 }
 
@@ -1232,7 +1232,7 @@ void DrawPictureGrid(int x0, int y0, s16 *pos)
             if ((s16)v1 < 0x14 && s1 < 0xF) {
                 idx = (s16)(v1 + s3);
                 DrawPackedPicture32((s16)(x0 + ((s16)s0 << 5)), (s16)(y0 + ((s16)s2 << 5)),
-                              BC->pics[idx]);
+                              P32_GET(BC->pics[idx]));
             }
             s0 = s0 + 1;
         } while ((s16)s0 < 6);
@@ -1245,7 +1245,7 @@ void DrawPictureGrid(int x0, int y0, s16 *pos)
 // 0x80012DE4
 void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
 {
-    void *src = BC->subPics[(u16)which];
+    void *src = P32_GET(BC->subPics[(u16)which]);
     Rect rc;
     PolyFT4 p;
     u32 a2, a1;
@@ -1329,7 +1329,7 @@ void DrawRecordImage(int x, int y, EventRecord *rec, Menu *obj)
         m.t[2] = ONE / 16;
         scale.x = ONE / 4;
         scale.y = ONE / 4;
-        scale.z = ONE / 4;
+        (scale.z = ONE / 4);
         ScaleMatrixL(&m, &scale);
         DrawModelAtScreenPos((s16)(x + 0x18), (s16)(y + 0x18), rec->b06 + 0xE0, &m, WhiteRgb, 0);
         break;
@@ -1423,7 +1423,7 @@ void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
         if ((item->flags & 4) && (u8)page->cursor == 0) {
             int idx = ((rec->b0D << 8) & 0x300) | rec->b04;
 
-            s2str = BC->texts[idx];
+            s2str = P32_GET(BC->texts[idx]);
             if (((rec->flags >> 9) & 7) == 6) {
                 u16 r0 = MapEventIdToIndex(rec->b02);
 
@@ -1493,7 +1493,7 @@ void LoadRecordGroup(EventRecord *rec)
         }
         first = g->first;
         if ((first >> 13) == 1) {
-            s0 = (u32)(uptr)BC->texts[first & 0x3FF];
+            s0 = (u32)(uptr)P32_GET(BC->texts[first & 0x3FF]);
         }
     }
     BC->groupText = s0;
@@ -1528,7 +1528,7 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     cx = (u16)e->area.x + e->area.w / 2;
     cy = (u16)e->area.y + e->area.h / 2;
     if (sel != 0xFF) {
-        str2 = BC->texts[sel];
+        str2 = P32_GET(BC->texts[sel]);
     }
     if (SavedOrderingTable != 0) {
         CORE_FAIL(Batcomp2SourceName, 0xEA7);
@@ -1566,16 +1566,16 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
         }
         scale.x = sc;
         scale.y = sc;
-        scale.z = sc;
+        (scale.z = sc);
         ScaleMatrixL(&m, &scale);
-        area.x = DisplayedBuffer->clipX + (u16)e->area.x;
-        area.y = DisplayedBuffer->clipY + (u16)e->area.y;
+        area.x = P32_GET(DisplayedBuffer)->clipX + (u16)e->area.x;
+        area.y = P32_GET(DisplayedBuffer)->clipY + (u16)e->area.y;
         area.w = e->area.w;
         area.h = e->area.h;
         prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
         PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
-        SetDrawArea(prim, &DisplayedBuffer->clip);
+        SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
         PRIM_LINK_AT(prim, -0x80);
         DrawModelAtScreenPos((s16)cx, (s16)cy, (u16)(arg + 0xE0), &m, WhiteRgb, 0);
         prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
@@ -1596,12 +1596,12 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     }
     if (rec->flags & 0x2000) {
         if (kind == 1) {
-            s7 = (u32)(uptr)BC->texts[rec->b0A | ((rec->b0D << 2) & 0x300)];
+            s7 = (u32)(uptr)P32_GET(BC->texts[rec->b0A | ((rec->b0D << 2) & 0x300)]);
         }
     }
     if (rec->flags & 0x8000) {
         if (r2930 != 0 || (GameFlags & 4)) {
-            str1 = BC->texts[(u16)GetEventPositionHalfword(rec->b0C)];
+            str1 = P32_GET(BC->texts[(u16)GetEventPositionHalfword(rec->b0C)]);
         }
     }
     if (SavedOrderingTable != 0) {
@@ -1610,14 +1610,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x80;
     sprintf(BC->line, ThreeStringsFormat, str2, str1, s7);
-    area.x = DisplayedBuffer->clipX + (u16)e->text.x;
-    area.y = DisplayedBuffer->clipY + (u16)e->text.y;
+    area.x = P32_GET(DisplayedBuffer)->clipX + (u16)e->text.x;
+    area.y = P32_GET(DisplayedBuffer)->clipY + (u16)e->text.y;
     area.w = e->text.w;
     area.h = e->text.h;
     prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
     PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
     PrimitiveCount++;
-    SetDrawArea(prim, &DisplayedBuffer->clip);
+    SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
     PRIM_LINK_AT(prim, 0);
     QueueMessage(1, &e->text, BC->line);
     prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
@@ -1673,7 +1673,7 @@ int StoreSubPictureSlot(u32 data, const char *name)
 {
     u16 n = ParseDecimal(name + 1);
 
-    BC->subPics[n] = (void *)(uptr)(u32)data;
+    P32_SET(BC->subPics[n], (void *)(uptr)(u32)data);
     return 0;
 }
 
@@ -1693,8 +1693,8 @@ void InitBatComputer(u32 a0)
     int i;
     u32 tbl;
 
-    BatCompStateBlock = AllocMemory(0x9418);
-    if (BatCompStateBlock == NULL) {
+    P32_SET(BatCompStateBlock, AllocMemory(0x9418));
+    if (P32_GET(BatCompStateBlock) == NULL) {
         CORE_FAIL(Batcomp2SourceName, 0xFD3);
     }
     BC->serialMsg = NextMessageSerial();
@@ -1711,11 +1711,11 @@ void InitBatComputer(u32 a0)
         CORE_FAIL(Batcomp2SourceName, 0xFF0);
     }
     tbl = LoadEntryToBuffer(&AssetTable[84], OVERLAY_AREA_6);
-    ViewerDriverTable = (BatCompVtbl *)(uptr)(u32)tbl;
-    ViewerDriverTable->fn00();
+    P32_SET(ViewerDriverTable, (BatCompVtbl *)(uptr)(u32)tbl);
+    P32_GET(P32_GET(ViewerDriverTable)->fn00)();
     BC->curSrc = 0;
     for (i = 0; (u16)i < 0x100; i++) {
-        BC->subPics[(u16)i] = 0;
+        P32_SET(BC->subPics[(u16)i], 0);
     }
     if (LoadMessagesByIdKind((int)(u32)(uptr)s4, (s8)(s2 + 0x31), (u32)(uptr)BC->texts) != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1009);
@@ -1738,13 +1738,13 @@ void InitBatComputer(u32 a0)
     sprintf(BC->text954, ModelNameFormat, s2);
     LoadModelsSubFile(2, (u8 *)BC->text954);
     if (!(GameFlags & 0x200)) {
-        BC->buf20 = AllocMemory(MinimumSubFileSizes[s3]);
-        if (BC->buf20 == NULL) {
+        P32_SET(BC->buf20, AllocMemory(MinimumSubFileSizes[s3]));
+        if (P32_GET(BC->buf20) == NULL) {
             CORE_FAIL(Batcomp2SourceName, 0x102F);
         }
         ViewerFlags &= 0xFFFE;
     } else {
-        BC->buf20 = NULL;
+        P32_SET(BC->buf20, NULL);
         ViewerBufferAddr = (u32)(uptr)ViewerDefaultBuffer;
         ViewerBufferMode = 2;
     }
@@ -1792,10 +1792,10 @@ void ExitBatComputer(void)
     s2 = BC->serialMem;
     FreeMessageSlotsFromGeneration2(BC->serialMsg);
     ReleaseModelsFromGeneration(BC->modelGen);
-    ViewerDriverTable->fn04();
-    ViewerAssetEntries[0].buffer = 0;
+    P32_GET(P32_GET(ViewerDriverTable)->fn04)();
+    (ViewerAssetEntries[0].buffer = 0);
     UnloadAsset(&ViewerAssetEntries[0]);
-    ViewerAssetEntries[1].buffer = 0;
+    (ViewerAssetEntries[1].buffer = 0);
     UnloadAsset(&ViewerAssetEntries[1]);
     UnloadAsset(&AssetTable[3]);
     UnloadAsset(&AssetTable[4]);
@@ -1870,7 +1870,7 @@ void StartMinigame(u32 a, u32 b)
 {
     u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], OVERLAY_AREA_4);
 
-    BC->ovl4Table = (void (**)(void))(uptr)(u32)tbl;
+    P32_SET(BC->ovl4Table, (Ovl4Fn *)(uptr)(u32)tbl);
     if (tbl != 0) {
         PushMenu(a, b);
         SetCurrentMenu(BcMenuAlt);
@@ -1881,13 +1881,13 @@ void StartMinigame(u32 a, u32 b)
 // 0x80014AAC
 void CallMinigameUpdate(void)
 {
-    BC->ovl4Table[0x48 / 4]();
+    P32_GET(BC->ovl4Table)[0x48 / 4]();
 }
 
 // 0x80014AEC
 void CallMinigameExit(u32 a, u32 b)
 {
-    BC->ovl4Table[0x44 / 4]();
+    P32_GET(BC->ovl4Table)[0x44 / 4]();
     PopMenu();
 }
 
@@ -1913,7 +1913,7 @@ void ShowDriverMessage(int a)
 {
     char buf[0x80];
 
-    if ((u16)ViewerDriverTable->fn28(a, (u8 *)buf)) {
+    if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn28)(a, (u8 *)buf)) {
         BC->rectX = 0x36;
         BC->rectY = 0x22;
         ShowLine(buf, 0);
@@ -1943,7 +1943,7 @@ void RunDriverAction(u32 a)
     BC->menuDataReady = 1;
     BC->curId = -1;
     BC->menuData = 0;
-    r = ViewerDriverTable->fn0C((u16)a, BC->buf20);
+    r = P32_GET(P32_GET(ViewerDriverTable)->fn0C)((u16)a, P32_GET(BC->buf20));
     if (r == 0x11) {
         SetCurrentMenu(BcMenuTop);
     }
@@ -1967,7 +1967,7 @@ void ConfirmPageHandler(Menu *page)
         switch (page->pageMode) {
         case 1:
             if (DriverMessageDone == 1) {
-                ShowDriverMessage(ViewerDriverTable->fn18((u16)BC->curItem));
+                ShowDriverMessage(P32_GET(P32_GET(ViewerDriverTable)->fn18)((u16)BC->curItem));
                 RunDriverAction(page->action);
                 page->pageMode = 0;
             } else {
@@ -1988,10 +1988,10 @@ void ConfirmPageHandler(Menu *page)
     s1 = 0;
     if (((u16)page->cursorPos & 0x1F) == 0) {
         if ((u8 *)page != BcMenuChoice) {
-            s1 = (u16)ViewerDriverTable->fn1C(BC->curItem) == 0;
+            s1 = (u16)P32_GET(P32_GET(ViewerDriverTable)->fn1C)(BC->curItem) == 0;
         } else {
-            p0 = ViewerDriverTable->fn1C(0);
-            p1 = ViewerDriverTable->fn1C(1);
+            p0 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
+            p1 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(1);
             if (p0 == 0 && p1 == 0) {
                 BC->rectX = 0x36;
                 BC->rectY = 0x22;
@@ -2029,8 +2029,8 @@ void ConfirmPageHandler(Menu *page)
 void ConfirmItemChosen(MenuItem *item, Menu *page)
 {
     page->action = (u16)item->arg;
-    if ((u16)ViewerDriverTable->fn20((u16)BC->curItem) != 0) {
-        if ((u16)ViewerDriverTable->fn24((u16)item->arg) != 0) {
+    if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn20)((u16)BC->curItem) != 0) {
+        if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn24)((u16)item->arg) != 0) {
             page->pageMode = 2;
             BC->slotFlag = 1;
             DriverMessageId = 0x4A;
@@ -2064,13 +2064,13 @@ void GameSlotSelected(MenuItem *item)
 
     BC->curItem = (u16)item->arg;
     ShowSlotLineMessage();
-    if ((u16)ViewerDriverTable->fn1C(item->arg) == 0) {
+    if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn1C)(item->arg) == 0) {
         ShowLine(NULL, 0);
         return;
     }
     BC->menuDataReady = 1;
     BC->curId = -1;
-    r = ViewerDriverTable->fn14((u16)item->arg, BC->buf20);
+    r = P32_GET(P32_GET(ViewerDriverTable)->fn14)((u16)item->arg, P32_GET(BC->buf20));
     if (r == 0 || r == 5) {
         SetCurrentMenu(BcMenuResult);
     } else {
@@ -2085,8 +2085,8 @@ void GameSlotSelected(MenuItem *item)
 // 0x80015250
 void PollControllersForMenu(void)
 {
-    u16 p0 = ViewerDriverTable->fn1C(0);
-    u16 p1 = ViewerDriverTable->fn1C(1);
+    u16 p0 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
+    u16 p1 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(1);
 
     if (p0 != 0 || p1 != 0) {
         u16 v = MinigamePadFlagsA;
@@ -2123,13 +2123,13 @@ u32 LoadMenuDataFile(void)
         int r;
 
         BC->menuDataReady = 0;
-        r = LoadSubFile(&AssetTable[48], BC->buf20, (u8 *)CmapChunkName);
+        r = LoadSubFile(&AssetTable[48], P32_GET(BC->buf20), (u8 *)CmapChunkName);
         if (r != 0) {
             CORE_FAIL(Batcomp2SourceName, 0x131E);
         }
         BC->menuDataReady = 1;
         BC->curId = -1;
-        BC->menuData = (u32)(uptr)BC->buf20;
+        BC->menuData = (u32)(uptr)P32_GET(BC->buf20);
         UnloadAsset(&AssetTable[48]);
     }
     return BC->menuData;

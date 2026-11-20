@@ -22,16 +22,16 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
         return slot;
     }
 
-    req = slot->request;
+    req = P32_GET(slot->request);
     req->id = id;
-    req->entry = &AssetTable[(s16)id];
+    P32_SET(req->entry, &AssetTable[(s16)id]);
     req->sub[0] = sub[0];
     req->sub[1] = sub[1];
     req->sub[2] = sub[2];
     req->sub[3] = sub[3];
 
     if ((s8)req->sub[0] != 0) {
-        req->size = GetSubFileSize((u32)(uptr)req->entry, req->sub);
+        req->size = GetSubFileSize((u32)(uptr)P32_GET(req->entry), req->sub);
         if (req->size <= 0) {
             CORE_FAIL(FileioSourceName, 0x13E);
         }
@@ -45,7 +45,7 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
     }
 
     req->arg14 = arg14;
-    req->buffer = buffer;
+    (req->buffer = buffer);
     req->arg1c = arg1c;
     return slot;
 }

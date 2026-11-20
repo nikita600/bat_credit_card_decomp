@@ -19,10 +19,10 @@ void InitParticlePool(void)
 
     for (i = 0; i < 0x7F; i++) {
         e = (Particle *)(ParticlePool + i * 44);
-        e->next = (u32)(uptr)(e + 1);
+        (e->next = (u32)(uptr)(e + 1));
         e->b28 = 0;
     }
-    ParticleFreeList = (Particle *)ParticlePool;
+    P32_SET(ParticleFreeList, (Particle *)ParticlePool);
     ParticleActiveCount = 0;
 }
 
@@ -43,8 +43,8 @@ void FreeParticleChain(void *list)
         Particle *next = (Particle *)(uptr)(u32)p->next;
 
         p->b28 = 0;
-        p->next = (u32)(uptr)ParticleFreeList;
-        ParticleFreeList = p;
+        (p->next = (u32)(uptr)P32_GET(ParticleFreeList));
+        P32_SET(ParticleFreeList, p);
         p = next;
     }
     *head = NULL;
@@ -83,14 +83,14 @@ void *AllocParticle(Actor *a, void *head_)
     if (ApproxDistanceXZ(GetCameraBlock(), a) >= 0x6000) {
         return NULL;
     }
-    n = ParticleFreeList;
+    n = P32_GET(ParticleFreeList);
     if (n == NULL) {
         return NULL;
     }
-    ParticleFreeList = (Particle *)(uptr)(u32)n->next;
+    P32_SET(ParticleFreeList, (Particle *)(uptr)(u32)n->next);
     n->b28 = 2;
     n->flags = 0;
-    n->next = (u32)(uptr)*head;
+    (n->next = (u32)(uptr)*head);
     *head = n;
     return n;
 }
@@ -119,10 +119,10 @@ void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable)
     }
     if (f & 2) {
         p->x = (GetRandomNumber() & 0x7F) - 0x40;
-        p->z = (GetRandomNumber() & 0x7F) - 0x40;
+        (p->z = (GetRandomNumber() & 0x7F) - 0x40);
     } else {
         p->x = 0;
-        p->z = 0;
+        (p->z = 0);
     }
     p->y = 0;
     if (e->flags & 4) {
@@ -269,9 +269,9 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
             if (tex == NULL) {
                 u32 t = p->phase;
 
-                rec = o->rec;
+                rec = P32_GET(o->rec);
                 if (rec == NULL) {
-                    rec = o->model->sets[t >> 13];
+                    rec = P32_GET(o->model)->sets[t >> 13];
                     if (rec == NULL) {
                         break;
                     }
@@ -368,7 +368,7 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
             p->b28 = p->b28 - 1;
         }
         if (p->b28 == 0) {
-            if (p == ParticleFreeList) {
+            if (p == P32_GET(ParticleFreeList)) {
                 *list = NULL;
                 return;
             }
@@ -377,10 +377,10 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
                 *list = next;
             }
             if (prev != NULL) {
-                prev->next = (u32)(uptr)next;
+                (prev->next = (u32)(uptr)next);
             }
-            p->next = (u32)(uptr)ParticleFreeList;
-            ParticleFreeList = p;
+            (p->next = (u32)(uptr)P32_GET(ParticleFreeList));
+            P32_SET(ParticleFreeList, p);
             p = next;
             continue;
         }
@@ -399,7 +399,7 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
         } else if (!(f & 0x100)) {
             p->x = (u16)p->x + (u16)p->velX;
             p->y = (u16)p->y + (u16)p->velY;
-            p->z = (u16)p->z + (u16)p->velZ;
+            (p->z = (u16)p->z + (u16)p->velZ);
         }
         prev = p;
         p = (Particle *)(uptr)(u32)p->next;
@@ -434,7 +434,7 @@ void PlayEffectSoundAt(const s32 *pos, u32 id)
  * interval and ages/draws the list (AgeParticleChain, DrawFadingParticleSprites). State 0x19 waits for the list to run out and returns 2. */
 u32 ParticleEmitterState(Fsm *f)
 {
-    ParticleEmitterObj *o = (ParticleEmitterObj *)f->obj;
+    ParticleEmitterObj *o = (ParticleEmitterObj *)P32_GET(f->obj);
     EmitterDesc *e = EmitterDescriptors + o->desc;
     u32 st = f->state;
     Particle *p;
@@ -444,12 +444,12 @@ u32 ParticleEmitterState(Fsm *f)
         if (e->flags & 0x100) {
             DrawFlareAtWorldPos(&o->x, 0x2000);
         }
-        if (o->list == NULL) {
+        if (P32_GET(o->list) == NULL) {
             return 2;
         }
     } else {
         if (st < 0x1A && st == 3) {
-            o->tex = GetTextureOffset(6);
+            P32_SET(o->tex, GetTextureOffset(6));
             o->count = e->count;
             o->timer = 1;
             o->interval = e->interval;
@@ -472,12 +472,12 @@ u32 ParticleEmitterState(Fsm *f)
             o->timer = o->interval;
             p = AllocParticle((Actor *)o, &o->list);
             if (p != NULL) {
-                InitParticleFromEmitter(p, e, o->tex);
+                InitParticleFromEmitter(p, e, P32_GET(o->tex));
             }
         }
     }
     AgeParticleChain(&o->list);
-    DrawFadingParticleSprites(e, &o->x, o->tex, &o->list);
+    DrawFadingParticleSprites(e, &o->x, P32_GET(o->tex), &o->list);
     return 0;
 }
 
@@ -490,8 +490,8 @@ u32 ParticleEmitterState(Fsm *f)
  * and drawn. Returns 0 (or 2 when the model is not ready). */
 u32 MapParticleEmitterState(Fsm *f)
 {
-    MapEmitterObj *o = (MapEmitterObj *)f->obj;
-    FsmParams *rec = o->rec;
+    MapEmitterObj *o = (MapEmitterObj *)P32_GET(f->obj);
+    FsmParams *rec = P32_GET(o->rec);
     EmitterDesc *e = EmitterDescriptors + (s8)rec->b10;
     TexRect *tex = (TexRect *)GetTextureOffset(6);
     u32 st;
@@ -542,7 +542,7 @@ u32 MapParticleEmitterState(Fsm *f)
         }
     }
 draw:
-    if (o->list != NULL) {
+    if (P32_GET(o->list) != NULL) {
         AgeParticleChain(&o->list);
         DrawFadingParticleSprites(e, &o->x, tex, &o->list);
     }

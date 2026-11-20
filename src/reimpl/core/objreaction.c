@@ -47,8 +47,8 @@ int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
 // 0x80037D74
 int StandingReactionState(Fsm *f, u32 ground, u32 unused)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
     u16 run = 1;
 
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
@@ -84,8 +84,8 @@ int StandingReactionState(Fsm *f, u32 ground, u32 unused)
     default:
         break;
     }
-    if ((u16)ground != 0 && obj->tile != 0) {
-        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+    if ((u16)ground != 0 && P32_GET(obj->tile) != 0) {
+        obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
     }
     if (run) {
         StartObjectModelEffect(f, obj, obj, 0);
@@ -126,12 +126,12 @@ int PlayerRollState(Fsm *f)
     s16 *timer;
     u16 *flags3C;
 
-    if (CurrentScene[0] == NULL) {
+    if (P32_GET(CurrentScene[0]) == NULL) {
         return 0;
     }
-    lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    obj = (MapActor *)f->obj;
-    p = obj->params;
+    lvl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    obj = (MapActor *)P32_GET(f->obj);
+    p = P32_GET(obj->params);
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
@@ -149,8 +149,8 @@ int PlayerRollState(Fsm *f)
         PUSHW(f, obj->z);
         PUSHW(f, obj->y);
         PUSHW(f, obj->x);
-        if (lvl->tile != NULL) {
-            PUSHW(f, lvl->tile->b0);
+        if (P32_GET(lvl->tile) != NULL) {
+            PUSHW(f, P32_GET(lvl->tile)->b0);
         } else {
             PUSHW(f, 0xFF);
         }
@@ -177,7 +177,7 @@ int PlayerRollState(Fsm *f)
 
             f->sp--;
             top = *(u8 *)&f->stack[f->sp].value;
-            if (lvl->tile != NULL && top == lvl->tile->b0) {
+            if (P32_GET(lvl->tile) != NULL && top == P32_GET(lvl->tile)->b0) {
                 *timer = 1;
             }
             PUSHW(f, top);
@@ -194,7 +194,7 @@ int PlayerRollState(Fsm *f)
             RotateVectorByAngles(&obj->rotX, (const s16 *)&obj->velX, delta);
             obj->x += delta[0];
             obj->y += delta[1];
-            obj->z += delta[2];
+            (obj->z += delta[2]);
         } else if (*flags3C & 8) {
             lvl->stateFlags &= ~0x80u;
         }
@@ -223,7 +223,7 @@ int PlayerRollState(Fsm *f)
         f->sp--;
         obj->y = *(u32 *)&f->stack[f->sp];
         f->sp--;
-        obj->z = *(u32 *)&f->stack[f->sp];
+        (obj->z = *(u32 *)&f->stack[f->sp]);
         f->sp--;
         obj->rotY = *(u32 *)&f->stack[f->sp];
         f->sp--;
@@ -240,8 +240,8 @@ int PlayerRollState(Fsm *f)
 // 0x800384BC
 int HitReactionEntryState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
 
     if (f->state == 5) {
         if ((u16)HitReactionState(f, obj, obj, p) != 0) {
@@ -259,8 +259,8 @@ int HitReactionEntryState(Fsm *f)
 // 0x8003853C
 int HitByPlayerAttackState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
 
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
@@ -268,8 +268,8 @@ int HitByPlayerAttackState(Fsm *f)
     if (f->state == 0x1C) {
         f->sp--;
         f->state = f->stack[f->sp].value;
-        if (p->h1A != 0 && p->h1A != 0xFF && CurrentScene[0] != NULL) {
-            Actor *lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+        if (p->h1A != 0 && p->h1A != 0xFF && P32_GET(CurrentScene[0]) != NULL) {
+            Actor *lvl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
             s32 reach = ApproxDistanceXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             s32 dir = GetDirectionAngleXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             int ahead = (s16)(dir + 0x800);
@@ -318,12 +318,12 @@ int HitByPlayerAttackState(Fsm *f)
 // 0x800387B8
 void SetDeadSlotsToHitState(SlotQueue *q)
 {
-    FileSlot *node = q->head;
+    FileSlot *node = P32_GET(q->head);
 
-    q->cur = node;
+    P32_SET(q->cur, node);
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x300) {
-            FsmParams *p = ((MapActor *)node->obj)->params;
+            FsmParams *p = P32_GET(((MapActor *)P32_GET(node->obj))->params);
 
             if ((u8)(p->b8 - 0x66) < 2 && p->b13 >= 0x80 && node->state != 0x1C) {
                 Fsm *m = (Fsm *)node;
@@ -333,10 +333,10 @@ void SetDeadSlotsToHitState(SlotQueue *q)
                 node->state = 0x1C;
             }
         }
-        if (q->cur != NULL) {
-            q->cur = q->cur->next;
+        if (P32_GET(q->cur) != NULL) {
+            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
         }
-        node = q->cur;
+        node = P32_GET(q->cur);
     }
 }
 
@@ -375,7 +375,7 @@ void CallEmptyDebugFunc(MapObj *obj, int a1)
     const MapHeader *rec = MAP_HEADER(obj);
 
     DebugObjectUnit = 0;
-    EmptyDebugFunc(a1, (s32)(uptr)obj->pickups, (s32)(uptr)obj->actors, rec->numPickups, rec->numActors);
+    EmptyDebugFunc(a1, (s32)(uptr)P32_GET(obj->pickups), (s32)(uptr)P32_GET(obj->actors), rec->numPickups, rec->numActors);
 }
 
 // 0x800389C4
@@ -387,7 +387,7 @@ void SetDebugObject(MapUnit *who, int a1)
         who = (MapUnit *)(uptr)(u32)DebugObjectUnit;
     }
     if (who != NULL) {
-        const MapHeader *rec = (const MapHeader *)who->base;
+        const MapHeader *rec = (const MapHeader *)P32_GET(who->base);
         const u8 *base = (const u8 *)rec + rec->dataOffset;
 
         EmptyDebugFunc(a1, (s32)(uptr)(base + rec->offPickups), (s32)(uptr)(base + rec->offActors), rec->numPickups, rec->numActors);

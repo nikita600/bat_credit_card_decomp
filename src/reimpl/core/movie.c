@@ -29,12 +29,12 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     u32 *frame;                  /* stream frame found by GetNextMovieFrame */
 
     start = VSync(-1);
-    MovieWorkBuffer = AllocMemory(0x11000);
-    if (MovieWorkBuffer == NULL) {
+    P32_SET(MovieWorkBuffer, AllocMemory(0x11000));
+    if (P32_GET(MovieWorkBuffer) == NULL) {
         CORE_FAIL(MovieSourceName, 0xFD);
     }
-    DecDCTvlcBuild(MovieWorkBuffer);
-    if (CdSearchFile(file, movie->path) == 0) {
+    DecDCTvlcBuild(P32_GET(MovieWorkBuffer));
+    if (CdSearchFile(file, P32_GET(movie->path)) == 0) {
         return 3;
     }
     SetupMoviePlayback(movie, a, b);
@@ -101,8 +101,8 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     if (CurrentMovieState.abort != 0) {
         result = 1;
     }
-    FreeMemory(MovieWorkBuffer);
-    MovieWorkBuffer = NULL;
+    FreeMemory(P32_GET(MovieWorkBuffer));
+    P32_SET(MovieWorkBuffer, NULL);
     return result;
 }
 
@@ -301,7 +301,7 @@ void DecodeMovieFrame(u32 *stream)
 {
     if (stream) {
         CurrentMovieState.inIdx ^= 1;
-        DecDCTvlc2(stream, (u32 *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
+        DecDCTvlc2(stream, (u32 *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], P32_GET(MovieWorkBuffer));
         StFreeRing(stream);
     }
 }
@@ -384,7 +384,7 @@ void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int time
 
     sprintf(name, MoviePathFormat, AssetTable[movie->fileId].id);
     token = NextMemorySerial();
-    movie->path = name;
+    P32_SET(movie->path, name);
 #ifdef PLATFORM_PC
     if (0) {   /* no MDEC / CD streaming on the host yet: movies are skipped */
 #else

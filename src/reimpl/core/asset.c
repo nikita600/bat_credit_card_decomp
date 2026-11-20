@@ -51,7 +51,7 @@ void UnloadAsset(AssetEntry *entry)
     }
     if (entry->buffer) {
         FreeMemory((void *)(uptr)(u32)entry->buffer);
-        entry->buffer = 0;
+        (entry->buffer = 0);
     }
     entry->flags &= ~1;
 }

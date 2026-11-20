@@ -93,7 +93,7 @@ void DrawCredits(void)
         y = scroll;
         for (line = 0; (u16)line < 0x6B; line++) {
             if ((u16)(y - 1) < 0x13F) {
-                DrawText(0xFF, 0x10, (s16)y, CreditsLines[(s16)line]);
+                DrawText(0xFF, 0x10, (s16)y, P32_GET(CreditsLines[(s16)line]));
             }
             y += 8;
         }
@@ -190,7 +190,7 @@ void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex
 int SpinningLogoState(void *slotp)
 {
     FileSlot *slot = (FileSlot *)slotp;
-    Ovl1Spin *o = (Ovl1Spin *)slot->request;
+    Ovl1Spin *o = (Ovl1Spin *)P32_GET(slot->request);
     u8 colour[3];
     PolyFT4 *out;
 
@@ -199,7 +199,7 @@ int SpinningLogoState(void *slotp)
         o->wobble = 0;
         o->rot[2] = (o->rot[2] + o->spin) & 0xFFF;
         o->bright++;
-        o->pos += 0x14;
+        (o->pos += 0x14);
         if (o->bright >= 0xC9) {
             o->bright = 0xC8;
         }
@@ -211,7 +211,7 @@ int SpinningLogoState(void *slotp)
         o->rot[0] = 0;
         o->rot[1] = 0;
         o->rot[2] = 0;
-        o->pos = 0;
+        (o->pos = 0);
         o->bright = 0;
         o->wobble = 0;
         slot->state = 0x1B;
@@ -220,7 +220,7 @@ int SpinningLogoState(void *slotp)
         o->wobble = 0;
         o->rot[2] = (o->rot[2] - o->spin) & 0xFFF;
         o->bright--;
-        o->pos -= 0x14;
+        (o->pos += -(0x14));
         if (o->bright < 0xA) {
             o->bright = 0xA;
         }
@@ -240,7 +240,7 @@ int SpinningLogoState(void *slotp)
     colour[0] = o->bright + 0x28;
     colour[1] = o->bright + 0x28;
     colour[2] = o->bright + 0x28;
-    DrawLogoSprite(&out, o->rot, colour, o->tex, 0x800, (s16)(ONE - o->pos));
+    DrawLogoSprite(&out, o->rot, colour, P32_GET(o->tex), 0x800, (s16)(ONE - o->pos));
     return 0;
 }
 
@@ -258,14 +258,14 @@ void RunLogoScene(void)
     LoadFrontEndAsset(&AssetTable[1], LogoBChunkName, LogoGChunkName);
     list = (Ovl1List *)AllocSlotList();
     a = AllocFileSlot((FileCb)SpinningLogoState, -1);
-    oa = (Ovl1Spin *)a->request;
-    oa->tex = (u8 *)GetTextureOffset(6) + 0x10;
+    oa = (Ovl1Spin *)P32_GET(a->request);
+    P32_SET(oa->tex, (u8 *)GetTextureOffset(6) + 0x10);
     oa->spin = -0x40;
     oa->wobble = 1;
     InsertSlotAtFront(list, a);
     b = AllocFileSlot((FileCb)SpinningLogoState, -1);
-    ob = (Ovl1Spin *)b->request;
-    ob->tex = (u8 *)GetTextureOffset(6);
+    ob = (Ovl1Spin *)P32_GET(b->request);
+    P32_SET(ob->tex, (u8 *)GetTextureOffset(6));
     ob->spin = 0x40;
     ob->wobble = 1;
     InsertSlotAtFront(list, b);

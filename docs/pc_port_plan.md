@@ -86,7 +86,15 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   `tools/fix_ptr_casts2.py` rewrote them from the compiler's positions: `(u32)p` -> `(u32)(uptr)p`, `(T *)x` -> `(T *)(uptr)(u32)x` (`uptr` = `__UINTPTR_TYPE__`, include/types.h). Audit now: 0 warnings.
   PS1 build unchanged: all 7 modules rebuilt, `build/*_reimpl.{bin,ovf,ovf.json}` md5-identical to the build from the unchanged sources; the hosted 32 bit build runs as before.
   Premise for a 64 bit host: all game memory (data objects, arena, load area) lies below 4 GB (image base below 4 GB, `VirtualAlloc` with a low hint), so `(u32)(uptr)p` loses nothing.
-- [ ] Step 3b (open, needs a decision): real pointer MEMBERS. mingw64 compile of `layout_*.c` fails 86 field-size asserts (main 32, ovl1 8, ovl2 40, ovl4 1, ovl5 3, ovl6 2: pointer-typed variables and
-  structs with pointer members; ~180 pointer members in include/*.h) and ~1000 follow-up offset asserts. GCC has no 32 bit pointer type for x86_64; options: (a) clang (`T * __ptr32`, real pointers, no access-site changes; clang is not installed here),
-  (b) a `Ptr32` handle member (u32) + accessor macros at every access site. The 32 bit hosted build does not need either; this is only for a 64 bit build.
+- [x] Step 3b (2026-11-20): pointers stored in game data are `P32(T)` (include/types.h). On the PS1 and the 32 bit host `P32(T)` is a plain macro `T *` (generated include/p32_types.h; a typedef changed how GCC folds
+  address arithmetic in 7 functions, so it must be a macro) and `P32_GET(x)` / `P32_SET(x, p)` / `P32_POSTINC` ... expand to the plain expression: all 7 PS1 modules stay byte-identical (md5 of build/*_reimpl.*).
+  With `-DPTR32_HANDLES` (64 bit host) `P32(T)` is a 4 byte struct handle (`u32 h` + a zero-length `T *tp[0]` that carries the type, packed + aligned(4), so structs keep the PS1 offsets and sizes), and every use without
+  `P32_GET` / `P32_SET` is a compile error. Converted by `tools/p32_convert.py` from compiler positions and error messages: 101 member names + 8 more, 46 pointer GVARs, 52 function pointer typedefs (`P32F(T)`, functions are
+  handles too), ~1830 `P32_GET` sites. Result: every `src/reimpl` file compiles clean with mingw64 + `-DPTR32_HANDLES`, and all six `layout_*.c` pass their offset / size asserts on 64 bit (`python tools/p32_convert.py --check`).
+  Handle value = the address as a 32 bit number (`platform/pc/ptr32.c`): game memory must lie below 4 GB on a 64 bit host, which makes handles and the remaining raw `(u32)(uptr)p` values the same numbers.
+  `P32_SET_U32(x, raw)` stores a raw address word (used where the original wrote `*(u32 *)&x->p = ...`). New pointer members in game data must be written as `P32(T)` (a raw `T *` shows up as a layout assert on 64 bit).
+  Regenerate / extend: `python tools/p32_convert.py member|vars|fns NAME...`, then `defines` (rewrites p32_types.h and the handle typedefs) and `fix` (removes wraps the compiler rejects).
+- [ ] Step 3c (open): the 64 bit hosted PLATFORM is not ported yet: `platform/pc/{lowmem,host,data_layer,reloc,overlay_host}.c` and the generated `src/data/{funcs_*,relocfunc_*,ovltab}.c` assume 32 bit pointers
+  (x86 register names in the crash window and `lowmem`, `(void *)0x8008...` address constants, function pointers stored in u32 words), and no 64 bit SDL2 is installed here (`pacman -S mingw-w64-x86_64-SDL2`).
+  The game code side needs nothing more. The arena (`ram.c`) needs a low-address hint above 4 GB checks, the image base `--image-base 0x400000 --disable-high-entropy-va`.
 - [ ] Step 4 (automatic checks), step 5 (systems): not started.

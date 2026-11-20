@@ -8,7 +8,7 @@ struct DIRENTRY {
     char name[20];
     s32 attr;
     s32 size;
-    struct DIRENTRY *next;
+    P32(struct_DIRENTRY) next;
     s16 head;
     char system[6];
 };
@@ -36,14 +36,14 @@ typedef struct CardEntry {
     u8 pad[0xC];
 } CardEntry;
 
-GVAR_FAR(u8 *, SaveSlots);          /* three save slots of 0x12E0 bytes (AllocMemory'ed, 0x3900 bytes) */
+GVAR_FAR(P32(u8), SaveSlots);          /* three save slots of 0x12E0 bytes (AllocMemory'ed, 0x3900 bytes) */
 GVAR_FAR(s16, CurrentCardIndex);          /* current card index, -1 = none */
 GVAR_FAR(CardPort, CardSlotParams, [2]);
 GVAR_FAR(u8, SaveTitleSjis, []);         /* 32 bytes: Shift-JIS title of the save file */
 GVAR_FAR(u8, SaveIconImage, []);         /* 128 bytes: save icon, first frame */
 GVAR_FAR(u8, SaveIconFrame2, []);         /* 128 bytes: save icon, second frame */
 GVAR_FAR(u8, SaveIconPalette, []);         /* 32 bytes: icon palette */
-GVAR_FAR(char *, SaveMessageTexts, [19]);    /* message texts of the save / load errors */
+GVAR_FAR(P32(char), SaveMessageTexts, [19]);    /* message texts of the save / load errors */
 GVAR_FAR(char, SlotLabels, []);       /* three slot labels of 32 bytes (bss) */
 GVAR_FAR(char, SaveloadSourceName, []);       /* "source/overlay6/saveload.c" */
 GVAR_FAR(char, SaveLabelFormat, []);       /* "Day %d, %2.2d:%2.2d:%2.2d" */

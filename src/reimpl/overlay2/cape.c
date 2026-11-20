@@ -17,7 +17,7 @@ u32 FillObjectVertexCache(CapeObj *o)
 {
     u16 *t1, *t2;
     PlayerVertIdx *m;
-    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *s0 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     int i0, i1, i2, i3, i4, i5;
 
 #define PX(i) t1[(i) * 2]
@@ -26,36 +26,36 @@ u32 FillObjectVertexCache(CapeObj *o)
     GetPlayerModelTables((u32)(uptr)o, (u32 *)&t1, (u32 *)&t2, (u32 *)&m);
     if (m != NULL) {
         i0 = (s0->stateFlags & 0x100000) ? m->w02 : m->w3E;
-        o->node[0].z = PZ(i0);
+        (o->node[0].z = PZ(i0));
         o->node[0].x = PX(i0);
         o->node[0].y = PY(i0);
         i1 = m->w3C;
-        o->node[1].z = PZ(i1);
+        (o->node[1].z = PZ(i1));
         o->node[1].x = PX(i1);
         o->node[1].y = PY(i1);
         i2 = m->w3A;
-        o->node[2].z = PZ(i2);
+        (o->node[2].z = PZ(i2));
         o->node[2].x = PX(i2);
         o->node[2].y = PY(i2);
         i3 = m->w38;
-        o->node[3].z = (o->node[2].z + (s16)PZ(i3)) >> 1;
+        (o->node[3].z = (o->node[2].z + (s16)PZ(i3)) >> 1);
         o->node[3].x = (o->node[2].x + (s16)PX(i3)) >> 1;
         o->node[3].y = (o->node[2].y + (s16)PY(i3)) >> 1;
         i3 = m->w38;
-        o->node[4].z = PZ(i3);
+        (o->node[4].z = PZ(i3));
         o->node[4].x = PX(i3);
         o->node[4].y = PY(i3);
         i4 = m->w36;
-        o->node[5].z = PZ(i4);
+        (o->node[5].z = PZ(i4));
         o->node[5].x = PX(i4);
         o->node[5].y = PY(i4);
         i5 = (s0->stateFlags & 0x100000) ? m->w00 : m->w34;
-        o->node[6].z = PZ(i5);
+        (o->node[6].z = PZ(i5));
         o->node[6].x = PX(i5);
         o->node[6].y = PY(i5);
     }
     if (s0->stateFlags & 4) {
-        Vehicle *s4 = (Vehicle *)((Fsm *)(uptr)(u32)s0->attacker)->obj;
+        Vehicle *s4 = (Vehicle *)P32_GET(((Fsm *)(uptr)(u32)s0->attacker)->obj);
         s16 ang[3];
         Matrix mat;
         int i;
@@ -67,7 +67,7 @@ u32 FillObjectVertexCache(CapeObj *o)
         BuildRotationMatrix(ang, &mat);
         for (i = 0; i < 7; i++) {
             ApplyMatrixSV(&mat, &o->node[i], &o->node[i]);
-            o->node[i].z = o->node[i].z - s4->sub->length / 6;
+            (o->node[i].z = o->node[i].z - P32_GET(s4->sub)->length / 6);
         }
     }
     return m != NULL;
@@ -92,7 +92,7 @@ u32 GetObjectFacingAngle(CapeObj *o)
     v2[1] = o->node[5].y;
     v2[2] = o->node[5].z;
     r = GetDirectionAngleXZ2(v2, v1);
-    return (o->parent->rotY + r + 0x400) & 0xFFF;
+    return (P32_GET(o->parent)->rotY + r + 0x400) & 0xFFF;
 }
 
 // 0x800B3F18
@@ -112,7 +112,7 @@ u16 ClearObjectVertexCache(CapeObj *o)
 
             r->x = 0;
             r->y = 0;
-            r->z = 0;
+            (r->z = 0);
         }
     }
     return n;
@@ -138,21 +138,21 @@ u16 BuildCapeMesh(void *obj)
     switch (EffectModeBits[0] & 3) {
     case 0:
         tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 3 : 0];
-        o->base = 100;
+        (o->base = 100);
         break;
     case 1:
         tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 5 : 2];
-        o->base = 0x37;
+        (o->base = 0x37);
         break;
     case 2:
         tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 4 : 1];
-        o->base = 0x50;
+        (o->base = 0x50);
         break;
     default:
         return 0;
     }
-    if (((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 4) {
-        o->base -= 2;
+    if (((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->stateFlags & 4) {
+        (o->base += -(2));
     }
     for (t1 = 0; (u8)t1 < 7; t1++) {
         u32 t2 = (u8)t1 * 3;
@@ -178,7 +178,7 @@ u16 BuildCapeMesh(void *obj)
             }
             rec->b0B = 4;
             rec->b0A = 0;
-            rec->colour = tab[(u16)t0];
+            (rec->colour = tab[(u16)t0]);
         }
     }
     o->quad[41].b0A |= 0x80;
@@ -200,11 +200,11 @@ u16 BuildCapeMesh(void *obj)
 /* Copies the placement (position, three angles) from the block at 0x34 of the object into the object. */
 void CopyParentPlacement(CapeObj *o)
 {
-    Actor *p = o->parent;
+    Actor *p = P32_GET(o->parent);
 
     o->x = p->x;
     o->y = p->y;
-    o->z = p->z;
+    (o->z = p->z);
     o->rotX = p->rotX;
     o->rotY = p->rotY;
     o->rotZ = p->rotZ;
@@ -285,7 +285,7 @@ u32 StepRopeVertex(CapeObj *o, s16 *v)
     if (s2 < 8) {
         return 0;
     }
-    rec->z = v[2] - 0x1E;
+    (rec->z = v[2] - 0x1E);
     if (v[0] + 5 < rec->x) {
         rec->x = rec->x - 5;
     }
@@ -299,10 +299,10 @@ u32 StepRopeVertex(CapeObj *o, s16 *v)
         rec->y = rec->y + 5;
     }
     if (v[2] + 5 < rec->z) {
-        rec->z = rec->z - 5;
+        (rec->z = rec->z - 5);
     }
     if (rec->z < v[2] - 5) {
-        rec->z = rec->z + 5;
+        (rec->z = rec->z + 5);
     }
     col = (u8)(s2 - (s2 / 7) * 7);
     if (col != 0) {
@@ -323,9 +323,9 @@ u32 StepRopeVertex(CapeObj *o, s16 *v)
  * halfword at p + 0x5E8 + 2k of the player block p; StepRopeVertex moves the nearest vertex of the object there. */
 void DragRopeToBodyModel(CapeObj *o, Actor *player)
 {
-    MocapObj *p = player->mocap;
+    MocapObj *p = P32_GET(player->mocap);
     ModelEntry *m = GetModelEntry(6);
-    s16 *idx = (s16 *)m->arr6;
+    s16 *idx = (s16 *)P32_GET(m->arr6);
     s16 i;
     s16 v[3];
 
@@ -350,16 +350,16 @@ void DragRopeToBodyModel(CapeObj *o, Actor *player)
 void DragRopeToModelEntry0(CapeObj *o)
 {
     ModelEntry *m = GetModelEntry(0);
-    s16 *idx = (s16 *)m->arr6;
+    s16 *idx = (s16 *)P32_GET(m->arr6);
     s16 i;
     s16 v[3];
 
     for (i = 0xC; i < 0x16; i++) {
         int k = idx[i];
 
-        v[2] = ((u16 *)m->arr5)[k] - m->bound[2] / 6;
-        v[0] = ((u16 *)m->verts)[k * 2];
-        v[1] = ((u16 *)m->verts)[k * 2 + 1];
+        v[2] = ((u16 *)P32_GET(m->arr5))[k] - m->bound[2] / 6;
+        v[0] = ((u16 *)P32_GET(m->verts))[k * 2];
+        v[1] = ((u16 *)P32_GET(m->verts))[k * 2 + 1];
         StepRopeVertex(o, v);
     }
 }
@@ -389,12 +389,12 @@ void UpdateCapeSimulation(void *obj)
     if (b->attached == 0) {
         return;
     }
-    par = b->parent;
-    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    par = P32_GET(b->parent);
+    pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     b->cell = par->cell;
     b->prevCell = par->pad2A;
-    b->map = par->map;
-    b->tile = par->tile;
+    P32_SET(b->map, P32_GET(par->map));
+    P32_SET(b->tile, P32_GET(par->tile));
     FillObjectVertexCache(b);
     d[0] = par->x - b->x;
     d[1] = par->y - b->y;
@@ -423,7 +423,7 @@ void UpdateCapeSimulation(void *obj)
             node = &b->node[row * 7 + col];
             node->x = node->x - rv[0];
             node->y = node->y - rv[1];
-            node->z = node->z - rv[2];
+            (node->z = node->z - rv[2]);
         }
     }
     b->rotX = par->rotX;
@@ -431,7 +431,7 @@ void UpdateCapeSimulation(void *obj)
     b->rotZ = par->rotZ;
     b->x = par->x;
     b->y = par->y;
-    b->z = par->z;
+    (b->z = par->z);
     if (pl->stateFlags & 4) {
         DragRopeToModelEntry0(b);
     } else {
@@ -461,7 +461,7 @@ void UpdateCapeSimulation(void *obj)
             if (pl->stateFlags & 2) {
                 wt = (s16)wt >> 2;
                 node->x = node->x + (u16)wind[0][0];
-                node->z = node->z + (u16)wind[1][0];
+                (node->z = node->z + (u16)wind[1][0]);
             }
             w = node->y;
             if (w - (s16)wt >= 0) {
@@ -492,7 +492,7 @@ void UpdateCapeSimulation(void *obj)
                 }
             }
             if (pl->stateFlags & 4) {
-                node->z = -(row * 5 << 4) - 0x12C;
+                (node->z = -(row * 5 << 4) - 0x12C);
             }
             if (pl->stateFlags & 2) {
                 s32 a = k < 0 ? -k : k;
@@ -512,7 +512,7 @@ void UpdateCapeSimulation(void *obj)
  * state 0x23 and sets the flag halfword 0x658, else clears it. Always returns 0. */
 int ClothHelperState(Fsm *s)
 {
-    CapeObj *o = (CapeObj *)s->obj;
+    CapeObj *o = (CapeObj *)P32_GET(s->obj);
     u16 st = s->state;
 
     if (st == 0x23 || st >= 0x24) {

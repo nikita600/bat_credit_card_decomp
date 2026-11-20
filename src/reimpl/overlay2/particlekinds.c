@@ -26,7 +26,7 @@ void InitGreyPuff(Particle *p)
     p->w = 0xC8;
     p->h = 0xC8;
     p->b28 = 0x14;
-    p->z = 0;
+    (p->z = 0);
     p->velX = 0;
     p->velY = 0;
     p->velZ = 0;
@@ -50,7 +50,7 @@ u32 ParticleFirePuff(Particle *p)
         p->y = -0xC8;
         p->b29 = 0xE;
         p->x = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0x400;
         p->flags = (p->flags | 1) & 0xFFFD;
         p->angZ = GetRandomNumber() & 0xFFF;
@@ -172,7 +172,7 @@ u32 ParticleExpandingRingBase(Particle *p)
         p->b28 = 0xC;
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -238,7 +238,7 @@ u32 ParticleFlicker(Particle *p)
     }
     p->x = 0x100 - (GetRandomNumber() & 0x1FF);
     p->y = 0x100 - (GetRandomNumber() & 0x1FF);
-    p->z = 0x100 - (GetRandomNumber() & 0x1FF);
+    (p->z = 0x100 - (GetRandomNumber() & 0x1FF));
     p->angX = GetRandomNumber() & 0xFFF;
     p->angZ = GetRandomNumber() & 0xFFF;
     p->b29 = (GetRandomNumber() & 3) + 0x46;
@@ -256,7 +256,7 @@ u32 ParticleFallingSpark(Particle *p)
     if (!(p->flags & 4)) {
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -299,7 +299,7 @@ u32 ParticleSmokeRing(Particle *p)
         p->b29 = 0x51;
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -335,7 +335,7 @@ u32 ParticleTumblingDebris(Particle *p)
         p->angZ = 0;
         p->x = 0x7F - (GetRandomNumber() & 0xFF);
         p->y = 0x7F - (GetRandomNumber() & 0xFF);
-        p->z = 0x7F - (GetRandomNumber() & 0xFF);
+        (p->z = 0x7F - (GetRandomNumber() & 0xFF));
         p->velX = 0x1F - (GetRandomNumber() & 0x3F);
         p->velY = GetRandomNumber() & 0x7F;
         s0 = 0x1F - (GetRandomNumber() & 0x3F);
@@ -373,7 +373,7 @@ u32 ParticleRingFlashTex13(Particle *p)
         p->b28 = 0xC;
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -402,7 +402,7 @@ u32 ParticleBigRingFlash(Particle *p)
         p->b28 = 0xC;
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -462,7 +462,7 @@ u32 ParticleEmber(Particle *p)
     if (!(p->flags & 4)) {
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->velX = 0xF - (GetRandomNumber() & 0x1F);
         p->velY = 0x3C - (GetRandomNumber() & 0x3F);
         s0 = 0xF - (GetRandomNumber() & 0x1F);
@@ -498,7 +498,7 @@ u32 ParticleGlowingEmber(Particle *p)
     if (!(p->flags & 4)) {
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->velX = 0x1F - (GetRandomNumber() & 0x3F);
         p->velY = ~GetRandomNumber() & 0x7F;
         s0 = 0x1F - (GetRandomNumber() & 0x3F);
@@ -533,7 +533,7 @@ u32 ParticleSpinningChip(Particle *p)
     if (!(p->flags & 4)) {
         p->x = 0;
         p->y = 0;
-        p->z = 0;
+        (p->z = 0);
         p->angX = 0;
         p->angY = 0;
         p->angZ = 0;
@@ -582,7 +582,7 @@ u32 ParticleHotEmber(Particle *p)
  * stops the effect when the list is empty and returns 2. Returns 0 or 2. */
 u32 SmokeEmitterState(Fsm *f)
 {
-    SmokeEmitterObj *o = (SmokeEmitterObj *)f->obj;
+    SmokeEmitterObj *o = (SmokeEmitterObj *)P32_GET(f->obj);
     SmokeDesc *e = SmokeEmitterDescriptors + o->desc;
     u32 st = f->state;
     s32 dist, v;
@@ -590,17 +590,17 @@ u32 SmokeEmitterState(Fsm *f)
     Particle *p;
 
     if (st == 0x19) {
-        if (o->list == NULL) {
+        if (P32_GET(o->list) == NULL) {
             StopSourceSoundInSlot(&o->x, e->soundId, NULL);
             return 2;
         }
     } else {
         if (st == 3) {
-            o->tex = GetTextureOffset(6);
+            P32_SET(o->tex, GetTextureOffset(6));
             o->snd = 0;
             o->count = e->count;
             o->timer = 1;
-            o->list = NULL;
+            P32_SET(o->list, NULL);
             o->interval = e->interval;
             ClearParticleList(&o->list);
             f->state = 0x1A;
@@ -651,8 +651,8 @@ u32 SmokeEmitterState(Fsm *f)
             }
         }
     }
-    UpdateParticleChain(&o->list, e->fn);
-    DrawParticleChain((Actor *)o, o->tex, &o->list);
+    UpdateParticleChain(&o->list, P32_GET(e->fn));
+    DrawParticleChain((Actor *)o, P32_GET(o->tex), &o->list);
     return 0;
 }
 
@@ -686,12 +686,12 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     } else {
         s0->w08 = (u32)(uptr)SmokeEmitterState;
     }
-    blk = (ParticleEmitterObj *)s0->obj;
+    blk = (ParticleEmitterObj *)P32_GET(s0->obj);
     blk->x = pos[0];
     blk->y = pos[1];
     blk->desc = id;
-    blk->z = pos[2];
-    InsertSlotAtFront(EffectSlotList[0], s0);
+    (blk->z = pos[2]);
+    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s0);
     return s0;
 }
 
@@ -796,7 +796,7 @@ u32 ParticleSparkShowerFolded(Particle *p)
         p->tpage = (u16)p->y;
         p->angY2 = p->angY;
         p->h2 = (u16)p->h;
-        p->z = (u16)p->x;
+        (p->z = (u16)p->x);
         p->angZ = p->angX;
         p->w2 = (u16)p->w;
     }
@@ -813,12 +813,12 @@ u32 ParticleSparkShowerFolded(Particle *p)
  * function stored in +0x4C (UpdateParticleChain) and drawn as quads (DrawParticleQuads). Returns 0. */
 u32 DebrisCloudState(Fsm *f)
 {
-    QuadObj *o = (QuadObj *)f->obj;
+    QuadObj *o = (QuadObj *)P32_GET(f->obj);
 
     if (f->state == 3) {
         f->state = 0x19;
     }
-    UpdateParticleChain(&o->list, o->fn);
+    UpdateParticleChain(&o->list, P32_GET(o->fn));
     DrawParticleQuads((Actor *)o, o, NULL, &o->list);
     return 0;
 }
@@ -889,19 +889,19 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     if (slot == NULL) {
         return;
     }
-    obj = (QuadObj *)slot->obj;
-    owner = a->map;
-    obj->model = NULL;
-    obj->rec = m->unk;
-    if (m->unk == NULL && owner != NULL) {
-        obj->model = (QuadTexOwner *)owner->unit;
+    obj = (QuadObj *)P32_GET(slot->obj);
+    owner = P32_GET(a->map);
+    P32_SET(obj->model, NULL);
+    P32_SET(obj->rec, P32_GET(m->unk));
+    if (P32_GET(m->unk) == NULL && owner != NULL) {
+        P32_SET(obj->model, (QuadTexOwner *)P32_GET(owner->unit));
     }
     obj->x = a->x;
     obj->y = a->y;
-    obj->z = a->z;
+    (obj->z = a->z);
     ClearParticleList(&obj->list);
-    obj->fn = (u32 (*)(Particle *))fn;
-    face = (const ModelFace *)m->data;
+    P32_SET(obj->fn, (u32 (*)(Particle *))fn);
+    face = (const ModelFace *)P32_GET(m->data);
     PushMatrix();
     BuildRotationMatrix(&a->rotX, &mat);
     SetRotMatrix(&mat);
@@ -916,7 +916,7 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
         } while (!(face->listFlags & 0x80));
     }
     PopMatrix();
-    InsertSlotAtFront(GameSlotList, slot);
+    InsertSlotAtFront(P32_GET(GameSlotList), slot);
 }
 
 // 0x800CD2A8
@@ -926,7 +926,7 @@ void BreakModelIntoDebris(void *a, void *m_)
 {
     ModelEntry *m = (ModelEntry *)m_;
 
-    SpawnDebrisCloud((Actor *)a, m, (s16 *)m->verts, (u16 *)m->arr5, (void *)ParticleSparkShower);
+    SpawnDebrisCloud((Actor *)a, m, (s16 *)P32_GET(m->verts), (u16 *)P32_GET(m->arr5), (void *)ParticleSparkShower);
 }
 
 // 0x800CD2DC
@@ -939,7 +939,7 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
     Actor *a = (Actor *)a_;
     EnemyObj *o = (EnemyObj *)o_;
     u32 mode = mode_ & 0xFFFF;
-    MocapObj *blk = (MocapObj *)o->block;
+    MocapObj *blk = (MocapObj *)P32_GET(o->block);
     s32 pos[3];
     void *fn = NULL;
 
@@ -962,7 +962,7 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
         return;
     }
     if (mode != 4) {
-        SpawnDebrisCloud(a, (ModelEntry *)o->model, blk->vxy, (u16 *)blk->vz, fn);
+        SpawnDebrisCloud(a, (ModelEntry *)P32_GET(o->model), blk->vxy, (u16 *)blk->vz, fn);
     }
     if (mode == 2 || mode == 4) {
         pos[0] = a->x;

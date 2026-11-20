@@ -20,7 +20,7 @@
 #define MODEL_FAIL(line) CORE_FAIL(ModelsSourceName, line)
 
 /* The entry of model number `n`. */
-#define MODEL(n) (ModelEntryTable[0][ModelList[0].slots[(u16)(n)]])
+#define MODEL(n) (ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)(n)]])
 
 GVAR(u32, LevelModelGeneration, []); GVAR(u32, ModelFileA, []); GVAR(u32, ModelFileB, []); /* [0]: level number of the models, two model files (outside gp range) */
 
@@ -39,7 +39,7 @@ u8 GetStartVariant(void);                                  /* overlay function, 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                 /* overlay function, TODO: name */
 
 /* Entry of the model with number `id` (the lists are outside gp range, hence [0]); NULL when it is not loaded. */
-#define MODEL_ENTRY(id) (ModelEntryTable[0][ModelList[0].slots[(u16)(id)]])
+#define MODEL_ENTRY(id) (ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)(id)]])
 
 /* Registers (or updates) model `num`: scales the vertex data down by 4 when the small-model flag is set,
  * finds or makes the entry, fills it from the header and links it into the model list. */
@@ -74,15 +74,15 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
     }
 
     reuse = 0;
-    if (!isNew && entry->data == NULL && entry->verts == NULL) {
+    if (!isNew && P32_GET(entry->data) == NULL && P32_GET(entry->verts) == NULL) {
         slot = entry;
         reuse = 1;
     }
 
     if (slot == NULL) {
-        if (ModelEntryPool != NULL) {
-            slot = ModelEntryPool;
-            ModelEntryPool = slot + 1;
+        if (P32_GET(ModelEntryPool) != NULL) {
+            slot = P32_GET(ModelEntryPool);
+            P32_SET(ModelEntryPool, slot + 1);
             slot->flags = 0;
         } else {
             slot = AllocMemory(0x28);
@@ -94,10 +94,10 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
         slot->level = (u8)ModelGeneration;
     }
 
-    slot->data = data;
-    slot->verts = verts;
-    slot->arr5 = arrB;
-    slot->unk = unk;
+    P32_SET(slot->data, data);
+    P32_SET(slot->verts, verts);
+    P32_SET(slot->arr5, arrB);
+    P32_SET(slot->unk, unk);
     slot->link = 0xFFFF;
     slot->flags |= (hdr->count >> 10) & 0x1C;
     if (hdr->size < 0x18 && hdr->size >= 0) {
@@ -109,7 +109,7 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
     slot->bound[3] = -hdr->b[3];
     slot->bound[4] = -hdr->b[4];
     slot->bound[5] = -hdr->b[5];
-    slot->arr6 = arr6;
+    P32_SET(slot->arr6, arr6);
     slot->tag = (u8)flag;
     slot->f6 = 0xFF;
     slot->f7 = 0xFF;
@@ -178,10 +178,10 @@ void CreateEmptyModelEntries(void)
             MODEL_FAIL(0x77E);
         }
         entry->level = gen;
-        entry->data = NULL;
-        entry->verts = NULL;
-        entry->arr5 = NULL;
-        entry->unk = NULL;
+        P32_SET(entry->data, NULL);
+        P32_SET(entry->verts, NULL);
+        P32_SET(entry->arr5, NULL);
+        P32_SET(entry->unk, NULL);
         entry->f6 = 0xFF;
         entry->f7 = 0xFF;
         entry->link = 0xFFFF;
@@ -207,9 +207,9 @@ void DetachModelEntries(void)
             MODEL_FAIL(0x7B4);
         }
         ReleaseModelSelectorSlots(entry);
-        entry->data = NULL;
-        entry->verts = NULL;
-        entry->arr6 = NULL;
+        P32_SET(entry->data, NULL);
+        P32_SET(entry->verts, NULL);
+        P32_SET(entry->arr6, NULL);
     }
     EmptyActorsFunc();
 }
@@ -230,7 +230,7 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
     }
     SetupModel((u16)num, hdr->f12, data, verts, arrB, arr6,
                 GetTextureOffset(GetTexturePageIndex(hdr->texture)), hdr);
-    return ModelEntryTable[0][ModelList[0].slots[(s16)num]];     /* signed index, unlike MODEL() */
+    return ModelEntryTable[0][P32_GET(ModelList[0].slots)[(s16)num]];     /* signed index, unlike MODEL() */
 }
 
 // 0x8003AFD4
@@ -334,7 +334,7 @@ void *GetModelData(u32 id)
     if (e == NULL) {
         return NULL;
     }
-    return e->unk;
+    return P32_GET(e->unk);
 }
 
 /* Clears the bits `clear` and sets the bits `set` of the halfword at 2 of the model's record; returns its old
@@ -369,7 +369,7 @@ void SetEffectOffset(SpawnRec *rec, void *obj_)
 
     v[0] = 0;
     v[1] = 0;
-    v[2] = -obj->sub->length / 6;
+    v[2] = -P32_GET(obj->sub)->length / 6;
     RotateVectorByAngles(&obj->rotX, v, v);
     rec->sub[0] = v[0];
     rec->sub[1] = v[1];
@@ -388,8 +388,8 @@ void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 ar
     if (rec == NULL) {
         return;
     }
-    rec->fn = (u32)(uptr)DrawRotatingPartEffect;
-    rec->vehicle = obj;
+    (rec->fn = (u32)(uptr)DrawRotatingPartEffect);
+    P32_SET(rec->vehicle, obj);
     SetEffectOffset(rec, obj);
     rec->h24 = arg5;
     if ((u16)kind == 5) {
@@ -419,37 +419,37 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     ModelEntry *e = MODEL_ENTRY(id);
     RenderReq req;
 
-    if (e == NULL || e->data == NULL) {
+    if (e == NULL || P32_GET(e->data) == NULL) {
         return;
     }
-    if (e->unk == NULL) {
-        MapObj *obj = ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->map;
+    if (P32_GET(e->unk) == NULL) {
+        MapObj *obj = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->map);
 
         if (obj != NULL) {
             int i;
 
             for (i = 0; i < 6; i++) {
-                req.params[i] = (u32)(uptr)obj->unit->ctx2[i];
+                req.params[i] = (u32)(uptr)P32_GET(P32_GET(obj->unit)->ctx2[i]);
             }
         }
     }
-    req.params[0] = (u32)(uptr)e->unk;
+    req.params[0] = (u32)(uptr)P32_GET(e->unk);
     req.s3C = 0;
     req.s44 = 0x10;
-    req.vxy = (u32)(uptr)e->verts;
-    req.data = WhiteRgb;
-    req.anims = 0;
-    req.colQuads = 0;
-    req.vz = (u32)(uptr)e->arr5;
-    req.model = (u8 *)e->data;
+    req.vxy = (u32)(uptr)P32_GET(e->verts);
+    P32_SET(req.data, WhiteRgb);
+    (req.anims = 0);
+    (req.colQuads = 0);
+    req.vz = (u32)(uptr)P32_GET(e->arr5);
+    P32_SET(req.model, (u8 *)P32_GET(e->data));
     req.mode = 0xFFFF0040;
     if (buf == NULL) {
         buf = WhiteRgb;
     }
     if (flag == 0x40) {
-        req.data = buf;
+        P32_SET(req.data, buf);
     } else {
-        req.data = BlendGlobalLights(buf, 0x800);
+        P32_SET(req.data, BlendGlobalLights(buf, 0x800));
     }
     req.v34 = PrimitiveBufferCursor;
     req.v38 = PrimitiveBufferEnd - 0xA00;
@@ -475,8 +475,8 @@ void StartShapeEffect(void *who, u32 arg)
     if (cape->attached != 0) {
         rec = StartEffect(who, 6);
         if (rec != NULL) {
-            rec->cape = cape;
-            rec->fn = (u32)(uptr)DrawShapePolygons;
+            P32_SET(rec->cape, cape);
+            (rec->fn = (u32)(uptr)DrawShapePolygons);
             rec->h24 = arg;
         }
     }
@@ -496,7 +496,7 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
 
     if ((u16)(kind - 0x20) < 0x20) {
         in.x = pos[0] - RenderCameraPosition[0];
-        in.z = pos[2] - RenderCameraPositionZ[0];
+        (in.z = pos[2] - RenderCameraPositionZ[0]);
         in.y = pos[1] - RenderCameraPositionY[0];
         PushMatrix();
         ApplyMatrixLV(DefaultCameraMatrix, &in, &out);
@@ -517,11 +517,11 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
     if (rec == NULL) {
         return;
     }
-    DrawMocapCharacter(mo, (const ModelEntry *)rec->model, 0, NULL);
+    DrawMocapCharacter(mo, (const ModelEntry *)P32_GET(rec->model), 0, NULL);
     rec->wC = (u32)(uptr)mo->vxy;
     rec->w10 = (u32)(uptr)mo->vz;
-    rec->shape = mo;
-    rec->fn = (u32)(uptr)DrawMovingShapeEffect;
+    P32_SET(rec->shape, mo);
+    (rec->fn = (u32)(uptr)DrawMovingShapeEffect);
     rec->h24 = a3;
     rec->h26 = a4;
     rec->w20 = a5;
@@ -534,7 +534,7 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
 void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *pos)
 {
     MapActor *o = (MapActor *)obj;
-    FsmParams *r = o->params;
+    FsmParams *r = P32_GET(o->params);
     SpawnRec *rec;
     u32 kind;
     u32 size;
@@ -655,8 +655,8 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
     if (unit == NULL || (e->flags & 1)) {
         return;
     }
-    t = (ModelFace *)e->data;
-    hdr = (const MapHeader *)unit->base;
+    t = (ModelFace *)P32_GET(e->data);
+    hdr = (const MapHeader *)P32_GET(unit->base);
     do {
         v = t->uv;
         rest = v;
@@ -686,18 +686,18 @@ void SetupModelPlacement(int model, void *obj_)
     if (e == NULL) {
         return;
     }
-    e->unk = GetModelData((u16)model);
-    if (e->unk != NULL) {
+    P32_SET(e->unk, GetModelData((u16)model));
+    if (P32_GET(e->unk) != NULL) {
         return;
     }
     if ((e->flags & 1) || obj == NULL) {
         return;
     }
-    w = obj->map;
+    w = P32_GET(obj->map);
     if (w == NULL) {
         return;
     }
-    PackModelHalfwords(e, w->unit);
+    PackModelHalfwords(e, P32_GET(w->unit));
 }
 
 /* File slot state function of a model load: state 3 calls the request's callback (result 2 = done at once), starts
@@ -706,7 +706,7 @@ void SetupModelPlacement(int model, void *obj_)
 // 0x8003BEC4
 int ModelLoadTask(FileSlot *slot)
 {
-    FileRequest *req = slot->request;
+    FileRequest *req = P32_GET(slot->request);
 
     switch (slot->state) {
     case 3:
@@ -717,7 +717,7 @@ int ModelLoadTask(FileSlot *slot)
         }
         if ((s8)req->sub[0] != 0) {
             StopXaForLevelKind();
-            LoadWholeSubFile(req->entry, (u8 *)(uptr)(u32)req->buffer, req->sub);
+            LoadWholeSubFile(P32_GET(req->entry), (u8 *)(uptr)(u32)req->buffer, req->sub);
         }
         slot->state = 5;
         /* fall through */
@@ -728,7 +728,7 @@ int ModelLoadTask(FileSlot *slot)
         if (req->arg14 == 0) {
             return 2;
         }
-        slot->callback = (int (*)(FileSlot *))(uptr)(u32)req->arg14;
+        P32_SET(slot->callback, (int (*)(FileSlot *))(uptr)(u32)req->arg14);
         slot->state = 3;
         return 1;
     default:

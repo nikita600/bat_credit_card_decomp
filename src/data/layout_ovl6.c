@@ -12,7 +12,7 @@ typedef struct DataLayout_ovl6 {
     char CardPathFormat[8];
     char WildcardPattern[4];
     u8 pad_800171E4[6404];
-    u8 * SaveSlots;
+    P32(u8) SaveSlots;
     s16 CurrentCardIndex;
     u8 pad_80018AEE[2];
     CardPort CardSlotParams[2];
@@ -20,7 +20,7 @@ typedef struct DataLayout_ovl6 {
     u8 SaveIconImage[128];
     u8 SaveIconFrame2[128];
     u8 SaveIconPalette[32];
-    char * SaveMessageTexts[19];
+    P32(char) SaveMessageTexts[19];
     char SlotLabels[1];
 } DataLayout_ovl6;
 

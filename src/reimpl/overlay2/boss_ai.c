@@ -19,14 +19,14 @@
 /* Sets the global object pointer BossObject. */
 void SetBossObject(int a)
 {
-    BossObject = (u8 *)(uptr)(u32)a;
+    P32_SET(BossObject, (u8 *)(uptr)(u32)a);
 }
 
 // 0x800C75D4
 /* Returns the global object pointer BossObject. */
 u8 *GetBossObject(void)
 {
-    return BossObject;
+    return P32_GET(BossObject);
 }
 
 // 0x800C75E4
@@ -40,7 +40,7 @@ void CountPlayerPush(EnemyObj *e)
     if (c != 0 && !((u32)(c - 0x10) < 2)) {
         return;
     }
-    obj = e->mocap;
+    obj = P32_GET(e->mocap);
     if (obj->animId != 0xE5) {
         return;
     }
@@ -76,10 +76,10 @@ void MarkEnemyInRound2(void *arg0, EnemyObj *o)
  * enemy lives and 2 when it was removed. */
 int EnemyAiHub(Fsm *f)
 {
-    EnemyObj *s3 = (EnemyObj *)f->obj;
+    EnemyObj *s3 = (EnemyObj *)P32_GET(f->obj);
     EnemyObj *s1 = s3;
-    EnemyRec *s5 = s3->data;
-    u8 *s6 = (u8 *)(uptr)(u32)CurrentScene[0]->field38;
+    EnemyRec *s5 = P32_GET(s3->data);
+    u8 *s6 = (u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     u32 s4 = 0;
     u32 fp = 0;
     u32 s7 = 0;
@@ -122,7 +122,7 @@ int EnemyAiHub(Fsm *f)
         u32 b = s5->event;
 
         if (b != 0 && b < 0x80) {
-            StartObjectScript(s3, ScriptSlotList, b);
+            StartObjectScript(s3, P32_GET(ScriptSlotList), b);
         }
         s5->hp = 0;
         goto remove;
@@ -177,23 +177,23 @@ after_kind:
     if (CurrentLevelNumber[0] == 0 || (u32)(CurrentLevelNumber[0] - 0x10) < 2) {
         CountPlayerPush(s1);
     }
-    a0 = s1->mocap;
+    a0 = P32_GET(s1->mocap);
     if (s1->timerB != 0) {
         if (a0->animId == 0xE5 && a0->eventDelay > 0) {
             a0->eventDelay = a0->eventDelay + 1;
         }
     }
-    a0 = s1->mocap;
+    a0 = P32_GET(s1->mocap);
     savedModel = a0->animId;
     if ((u16)StepActorAnimation(a0) == 1) {
         s1->stateFlags = s1->stateFlags | 0x100;
     }
-    a0 = s1->mocap;
+    a0 = P32_GET(s1->mocap);
 #ifdef PLATFORM_PC
     /* host guard: a NULL animation reads length 0 from low RAM on the PS1 */
-    if (((s32)a0->animPos >> 8) < (a0->anim != NULL ? (s32)a0->anim->length : 0)) {
+    if (((s32)a0->animPos >> 8) < (P32_GET(a0->anim) != NULL ? (s32)P32_GET(a0->anim)->length : 0)) {
 #else
-    if (((s32)a0->animPos >> 8) < (s32)a0->anim->length) {
+    if (((s32)a0->animPos >> 8) < (s32)P32_GET(a0->anim)->length) {
 #endif
         if ((a0->flags & 0x48) && a0->eventDelay <= 0) {
             a0->eventDelay = 0xA;
@@ -240,7 +240,7 @@ dispatch:
                 f->state = 0x1C;
                 if ((u16)IsEnemyType21Or22(f) == 1) {
                     ShowMessageFor(0x19, 0x1E);
-                    ApplyHit((FileSlot *)CurrentScene[0], NULL, 0x14, 5);
+                    ApplyHit((FileSlot *)P32_GET(CurrentScene[0]), NULL, 0x14, 5);
                 }
                 goto next;
             }
@@ -373,29 +373,29 @@ next:
     if (flags & 0x300) {
         if (!(flags & 0x400)) {
             if (savedModel == (u16)s1->anim) {
-                s1->mocap->flags = s1->mocap->flags | 0x20;
-                s1->mocap->animPos = 0;
-                s1->mocap->animId = (u16)s1->anim;
+                P32_GET(s1->mocap)->flags = P32_GET(s1->mocap)->flags | 0x20;
+                P32_GET(s1->mocap)->animPos = 0;
+                P32_GET(s1->mocap)->animId = (u16)s1->anim;
             }
             if (s1->stateFlags & 0x8000) {
-                StartActorAnimationAtSpeed(s1->mocap, (u16)s1->anim, 0x1800);
+                StartActorAnimationAtSpeed(P32_GET(s1->mocap), (u16)s1->anim, 0x1800);
                 s1->stateFlags = s1->stateFlags & 0xFFFF7FFF;
             } else {
-                StartActorAnimation(s1->mocap, (u16)s1->anim);
+                StartActorAnimation(P32_GET(s1->mocap), (u16)s1->anim);
             }
             if (s1->stateFlags & 0x4000) {
-                s1->mocap->flags = s1->mocap->flags | 0x10;
+                P32_GET(s1->mocap)->flags = P32_GET(s1->mocap)->flags | 0x10;
                 s1->stateFlags = s1->stateFlags & ~0x4000;
             }
             s1->stateFlags = s1->stateFlags & ~0x100 & ~0x200;
         }
         if (EnemyHitPending == 1) {
-            MocapObj *blk = s1->mocap;
+            MocapObj *blk = P32_GET(s1->mocap);
 
             blk->eventBits = blk->eventBits | 0xFC0;
             EnemyHitPending = 0;
         } else {
-            MocapObj *blk = s1->mocap;
+            MocapObj *blk = P32_GET(s1->mocap);
 
             blk->eventBits = blk->eventBits & 0xF03F;
             s1->stateFlags = s1->stateFlags & 0xFFDFFFFF & 0xFFF7FFFF;
@@ -405,7 +405,7 @@ next:
         u32 clr = 1;
 
         if (s1->counter == 0 && !(s1->stateFlags & 0x2000)) {
-            GetScrollDelta(s1->block, &s3->velX);
+            GetScrollDelta(P32_GET(s1->block), &s3->velX);
             if (!(s1->stateFlags & 0x800)) {
                 clr = 0;
             }
@@ -419,7 +419,7 @@ next:
         u32 old30 = s3->tile;
 
         MoveEnemyActor(f, (Actor *)s3, s1, &s1->move);
-        FireTriggerPair((u32)(uptr)f, 0xC, 0xC, (const TileRec *)(uptr)(u32)old30, (const TileRec *)(uptr)(u32)s3->tile, (MapObj *)s3->map);
+        FireTriggerPair((u32)(uptr)f, 0xC, 0xC, (const TileRec *)(uptr)(u32)old30, (const TileRec *)(uptr)(u32)s3->tile, (MapObj *)P32_GET(s3->map));
     }
     LookupActorCell(f, (Actor *)s3, EnemyTask1Name);
     RegisterActorInCell2((Actor *)s3, 0xA);
@@ -470,9 +470,9 @@ next:
         mask |= 0x8000;
     }
     if ((s16)s1->fxOffX != 0 || *(u32 *)&s1->fxOffY != 0) {
-        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, (u32)(uptr)s1);
+        SpawnMovingShapeEffect(P32_GET(s1->mocap), (s32 *)s3, s5->model, mask, s1->f86, (u32)(uptr)s1);
     } else {
-        SpawnMovingShapeEffect(s1->mocap, (s32 *)s3, s5->model, mask, s1->f86, 0);
+        SpawnMovingShapeEffect(P32_GET(s1->mocap), (s32 *)s3, s5->model, mask, s1->f86, 0);
     }
     ConsumeScriptFlag();
     TestEnemyAttackOnPlayer(s1, f, (u8 *)s3);
@@ -494,7 +494,7 @@ remove:
  * of the record byte 0x20 (100 when zero) divided by 100; 0 for the invulnerable record health 0x3E8. */
 u32 GetScaledEnemyHealth(EnemyObj *e)
 {
-    EnemyRec *rec = e->data;
+    EnemyRec *rec = P32_GET(e->data);
     u32 pct;
     u32 base;
 
@@ -502,7 +502,7 @@ u32 GetScaledEnemyHealth(EnemyObj *e)
         return 0;
     }
     pct = rec->b20;
-    base = GetNChunkValue(e->mocap) & 0xFFFF;
+    base = GetNChunkValue(P32_GET(e->mocap)) & 0xFFFF;
     if (pct == 0) {
         pct = 0x64;
     }
@@ -514,26 +514,26 @@ u32 GetScaledEnemyHealth(EnemyObj *e)
  * 0x7A120, or NULL. (The original loops forever on an entry of another class; here such an entry is skipped.) */
 FileSlot *FindNearestEnemy(void)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = lst->head;
+    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    FileSlot *node = P32_GET(lst->head);
     FileSlot *res = NULL;
     u32 best = 0x7A120;
     u32 d;
 
-    lst->cur = node;
+    P32_SET(lst->cur, node);
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x500) {
-            d = ((EnemyObj *)node->obj)->dist;
+            d = ((EnemyObj *)P32_GET(node->obj))->dist;
             if (d < best) {
                 best = d;
                 res = node;
             }
         }
-        lst = (SlotList *)ObjectQueue;
-        if (lst->cur != NULL) {
-            lst->cur = lst->cur->next;
+        lst = (SlotList *)P32_GET(ObjectQueue);
+        if (P32_GET(lst->cur) != NULL) {
+            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = ((SlotList *)ObjectQueue)->cur;
+        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
     }
     return res;
 }
@@ -544,8 +544,8 @@ FileSlot *FindNearestEnemy(void)
  * enemy and calls ResetNearClipIfMatches(s). */
 void RemoveEnemySlot(Fsm *s)
 {
-    EnemyObj *o = (EnemyObj *)s->obj;
-    EnemyRec *rec = o->data;
+    EnemyObj *o = (EnemyObj *)P32_GET(s->obj);
+    EnemyRec *rec = P32_GET(o->data);
     u32 t = rec->model;
     Actor *pl;
 
@@ -554,11 +554,11 @@ void RemoveEnemySlot(Fsm *s)
     } else if (t == 0x2A || t == 0x30) {
         SetEncounterSlot(NULL);
     }
-    ResetAndActivateActor(o->block);
-    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    rec->f00 = NULL;
+    ResetAndActivateActor(P32_GET(o->block));
+    pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    P32_SET(rec->f00, NULL);
     if ((FileSlot *)(uptr)(u32)pl->target == s) {
-        pl->target = 0;
+        (pl->target = 0);
     }
     ResetNearClipIfMatches((int)(uptr)s);
 }

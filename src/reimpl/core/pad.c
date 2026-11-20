@@ -54,7 +54,7 @@ void InitPadPorts(u32 a)
     int i, k;
 
     for (i = 0; i < 2; i++) {
-        PadPorts[i].script = a;
+        (PadPorts[i].script = a);
         PadPorts[i].scriptArg = 0;
         PadPorts[i].timeout = 0;
         for (k = 0; k < 30; k++) {
@@ -70,7 +70,7 @@ void ResetPadMarkers(PadPort *p)
 {
     p->pressed = 0xFFFF;
     p->released = 0xFFFF;
-    p->prev = 0xFFFF;
+    (p->prev = 0xFFFF);
     p->recLast = 0xFFFF;
     p->stick[0] = 0x80;
     p->stick[1] = 0x80;
@@ -112,15 +112,15 @@ void PollPadPorts(void)
     InitPAD(RawPadBuffers, 0x22, RawPadBuffers + 0x22, 0x22);
     StartPAD();
     VSync(0);
-    PadRecordBuffers[0] = 0;
+    P32_SET(PadRecordBuffers[0], 0);
     PadRecordCapacities[0] = 0;
     for (i = 0; i < 2; i++) {
         raw = RawPadBuffers + 0x22 * i;
         p = &PadPorts[i];
         if (raw[0] != 0xFF) {
-            p->type = raw[1] >> 4;
+            (p->type = raw[1] >> 4);
         } else {
-            p->type = 0xFF;
+            (p->type = 0xFF);
             p->state = 0;
         }
     }
@@ -136,7 +136,7 @@ void ResetPadRecording(s16 i)
     p->recIndex = 0;
     p->recLast = 0xFFFF;
     p->repeat = 1;
-    p->prev = 0xFFFF;
+    (p->prev = 0xFFFF);
     p->pressed = 0xFFFF;
     p->released = 0xFFFF;
     p->newPressLow = 0xFFFF;
@@ -150,7 +150,7 @@ void DecodePadBuffer(PadPort *p, const PadRaw *raw, PadOut *out)
 {
     u32 type = raw->id >> 4;
 
-    p->type = type;
+    (p->type = type);
     if (type == 4) {
         out->buttons = raw->buttons;
         out->stick[0] = 0x80;
@@ -195,7 +195,7 @@ void UpdatePadPort(s16 idx)
         if (p->state == 3) {
             p->missing = 0;
         } else if (p->missing >= 6) {
-            p->type = 0xFF;
+            (p->type = 0xFF);
             p->state = 0;
             return;
         }
@@ -223,18 +223,18 @@ void UpdatePadPort(s16 idx)
         if (p->state == 4) {
             if (p->recIndex < PadRecordCapacities[0]) {
                 if (p->recLast == a2) {
-                    PadRecordBuffers[0][p->recIndex].count++;
+                    P32_GET(PadRecordBuffers[0])[p->recIndex].count++;
                 } else {
                     p->recIndex = p->recIndex + 1;
-                    PadRecordBuffers[0][p->recIndex].count = 1;
-                    PadRecordBuffers[0][p->recIndex].value = a2;
+                    P32_GET(PadRecordBuffers[0])[p->recIndex].count = 1;
+                    P32_GET(PadRecordBuffers[0])[p->recIndex].value = a2;
                     p->recLast = a2;
                 }
             }
         }
         if (p->state == 3 && PadRecordActive != 0) {
             if (a2 == 0xFFFF) {
-                rec = PadRecordBuffers[0];
+                rec = P32_GET(PadRecordBuffers[0]);
                 if (p->repeat == 0) {
                     if (p->recIndex < PadRecordCapacities[0]) {
                         p->recIndex = p->recIndex + 1;
@@ -252,7 +252,7 @@ void UpdatePadPort(s16 idx)
     }
     p->pressed = ~p->prev | a2;
     p->released = ~a2 | p->prev;
-    p->prev = a2;
+    (p->prev = a2);
 }
 
 /* Reads the raw pad buffer of port `idx` into the port; returns the first byte (0xFF = no pad). */
@@ -322,7 +322,7 @@ int SetPadRecordBuffer(PadRec *buf, u32 size)
     if (buf == 0) {
         return 0;
     }
-    PadRecordBuffers[0] = buf;
+    P32_SET(PadRecordBuffers[0], buf);
     cap = (size >> 2) - 1;
     PadRecordCapacities[0] = cap;
     if (cap == 0) {
@@ -340,8 +340,8 @@ void StartPadRecording(s16 idx, PadRec *buf, u32 size)
 
     if ((u16)SetPadRecordBuffer(buf, size) != 0) {
         for (i = 0; i < PadRecordCapacities[0]; i++) {
-            PadRecordBuffers[0][i].value = 0xFFFF;
-            PadRecordBuffers[0][i].count = 0;
+            P32_GET(PadRecordBuffers[0])[i].value = 0xFFFF;
+            P32_GET(PadRecordBuffers[0])[i].count = 0;
         }
         ResetPadRecording(idx);
         PadPorts[idx].state = 4;
@@ -366,7 +366,7 @@ void StartPadReplay(s16 idx, PadRec *buf, u32 size)
         p = &PadPorts[idx];
         p->state = 3;
         p->recIndex = 0;
-        p->repeat = PadRecordBuffers[0][0].count;
+        p->repeat = P32_GET(PadRecordBuffers[0])[0].count;
     }
 }
 
@@ -388,11 +388,11 @@ void RunPadScripts(PadPort *p)
     int a, res;
     u16 v;
 
-    if (s == 0 || s->cmds == 0) {
+    if (s == 0 || P32_GET(s->cmds) == 0) {
         return;
     }
     while (30 - k > 0) {
-        rec = s->cmds + (s16)p->slots[k].value;
+        rec = P32_GET(s->cmds) + (s16)p->slots[k].value;
         a = 4;
         res = 4;
         switch ((u8)p->slots[k].state < 9 ? p->slots[k].state : 99) {
@@ -466,12 +466,12 @@ void RunPadScripts(PadPort *p)
     stage2:
         switch (res) {
         case 0:
-            rec = s->cmds + (s16)p->slots[k].value;
+            rec = P32_GET(s->cmds) + (s16)p->slots[k].value;
             p->slots[k].state = rec->kind;
             p->slots[k].count = rec->count;
             break;
         case 1:
-            rec = s->cmds + (s16)p->slots[k].value;
+            rec = P32_GET(s->cmds) + (s16)p->slots[k].value;
             if (rec->kind == 8) {
                 if (((cur ^ (u16)~p->maskA[rec->value]) & rec->mask) != 0) {
                     p->slots[k].state = 0;
@@ -498,7 +498,7 @@ void RunPadScripts(PadPort *p)
         }
         k++;
         s++;
-        if (s->cmds == 0) {
+        if (P32_GET(s->cmds) == 0) {
             return;
         }
     }

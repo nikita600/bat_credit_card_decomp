@@ -14,7 +14,7 @@
 #include "overlay2/player.h"
 #include "core/debug.h"
 
-#define OBJ_OF(slot) ((u8 *)(slot)->request)
+#define OBJ_OF(slot) ((u8 *)P32_GET((slot)->request))
 
 // 0x800C007C
 /* Draws the model `id` as a flat picture at the screen position (x, y): every 12 byte record of the model is one textured
@@ -35,8 +35,8 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
     if (e == 0) {
         return;
     }
-    rec = (const ModelFace *)e->data;
-    tab = (TexRect *)e->unk;
+    rec = (const ModelFace *)P32_GET(e->data);
+    tab = (TexRect *)P32_GET(e->unk);
     if (tab == 0) {
         return;
     }
@@ -57,9 +57,9 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             for (k = 0; k < 4; k++) {
                 s16 idx = rec->idx[k];
 
-                c[3 - k][0] = ((u16 *)e->verts)[idx * 2];
-                c[3 - k][1] = ((u16 *)e->verts)[idx * 2 + 1];
-                c[3 - k][2] = ((u16 *)e->arr5)[idx];
+                c[3 - k][0] = ((u16 *)P32_GET(e->verts))[idx * 2];
+                c[3 - k][1] = ((u16 *)P32_GET(e->verts))[idx * 2 + 1];
+                c[3 - k][2] = ((u16 *)P32_GET(e->arr5))[idx];
             }
             for (j = 0; j < 4; j++) {
                 sx[j] = x + (c[j][0] + e->bound[3]) / 16;
@@ -150,7 +150,7 @@ void DrawHintRecord(u16 id)
  * StartPosX / StartPosZ or the position of the actor at CurrentScene[0]->field38, for the others from the scene position. */
 void PlaceCursorOnPlayer(int unused, MenuCursor *c)
 {
-    const s32 *obj = (const s32 *)(uptr)(u32)CurrentScene[0]->field38;
+    const s32 *obj = (const s32 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     u32 t = CurrentLevelNumber[0] - 2;
 
     if (t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C)) {
@@ -260,7 +260,7 @@ void DrawInfoCoordinateLines(void)
 
     if (t == 0x1A || (t - 0x1D) < 2) {
         DrawHintRecord(6);
-        Overlay5FunctionTable->f10(6);
+        P32_GET(P32_GET(Overlay5FunctionTable)->f10)(6);
     } else {
         int s0 = (PanelSlidePhase * 250) / 4096;
         int s1;
@@ -289,7 +289,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
     u16 id;
 
     if (t == 0x1A || (t - 0x1D) < 2) {
-        u32 *cells = Overlay5FunctionTable->getCells();
+        u32 *cells = P32_GET(P32_GET(Overlay5FunctionTable)->getCells)();
 
         id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)PictureMapRect, cells);
         c->sel = id;
@@ -359,9 +359,9 @@ int GetCursorStep(int a, u32 b)
 void RunOverlay5(u32 level)
 {
     EnableStickAsDpad();
-    Overlay5FunctionTable = (Ovl5Vtbl *)(uptr)(u32)LoadEntryToBuffer(&Overlay5Asset, (u32)(uptr)OverlayLoadArea);
-    if (Overlay5FunctionTable != 0) {
-        Overlay5FunctionTable->run(level);
+    P32_SET(Overlay5FunctionTable, (Ovl5Vtbl *)(uptr)(u32)LoadEntryToBuffer(&Overlay5Asset, (u32)(uptr)OverlayLoadArea));
+    if (P32_GET(Overlay5FunctionTable) != 0) {
+        P32_GET(P32_GET(Overlay5FunctionTable)->run)(level);
     }
 }
 
@@ -370,9 +370,9 @@ void RunOverlay5(u32 level)
 void ShutdownOverlay5(void)
 {
     DisableStickAsDpad();
-    Overlay5Asset.buffer = 0;
+    (Overlay5Asset.buffer = 0);
     UnloadAsset(&Overlay5Asset);
-    Overlay5FunctionTable->clear();
+    P32_GET(P32_GET(Overlay5FunctionTable)->clear)();
     GameFlags &= ~0x200;
 }
 
@@ -383,15 +383,15 @@ void TimedRunOverlay5Function(void)
     Ovl5Vtbl *t;
     u32 now;
 
-    RootCounterSamples[PROF_WORLD].last = GetRCnt(0xF2000001);
+    (RootCounterSamples[PROF_WORLD].last = GetRCnt(0xF2000001));
     RootCounterSamples[PROF_WORLD].total = 0;
     UpdateGameVariables(1);
-    t = Overlay5FunctionTable;
+    t = P32_GET(Overlay5FunctionTable);
     FiredEventCount = 0;
-    t->f08();
+    P32_GET(t->f08)();
     now = GetRCnt(0xF2000001) - RootCounterSamples[PROF_WORLD].last;
     RootCounterSamples[PROF_WORLD].total = RootCounterSamples[PROF_WORLD].total + now;
-    RootCounterSamples[PROF_WORLD].last = now;
+    (RootCounterSamples[PROF_WORLD].last = now);
 }
 
 // 0x800C0EC0
@@ -427,14 +427,14 @@ int GetObjectKindByte(void *obj)
     if (((EnemyObj *)obj)->stateFlags & 0x2000) {
         return 1;
     }
-    return MapObjectKindRecords[((EnemyObj *)obj)->data->b08].b00;
+    return MapObjectKindRecords[P32_GET(((EnemyObj *)obj)->data)->b08].b00;
 }
 
 // 0x800C0F6C
 /* Returns word 4 of the 12 byte kind record of the object's model (byte 8 of the record at +0x34). */
 int GetObjectKindWord(void *obj)
 {
-    return MapObjectKindRecords[((EnemyObj *)obj)->data->b08].w04;
+    return MapObjectKindRecords[P32_GET(((EnemyObj *)obj)->data)->b08].w04;
 }
 
 // 0x800C0F9C
@@ -445,7 +445,7 @@ void ResetPathGraph(PathGraph *g)
 
     GraphMarkByte = 0x20;
     for (i = 0; i < g->count; i++) {
-        g->nodes[i].b0F = 0x20;
+        P32_GET(g->nodes)[i].b0F = 0x20;
     }
 }
 
@@ -455,11 +455,11 @@ u16 IsKnownGraph(const void *g)
 {
     u8 i;
 
-    if (g == FLDP((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x2C)) {
+    if (g == FLDP((u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38, 0x2C)) {
         return 1;
     }
     for (i = 0; i < GraphCount; i++) {
-        if (GraphList[i] == g) {
+        if (P32_GET(GraphList[i]) == g) {
             return 1;
         }
     }
@@ -473,11 +473,11 @@ void RegisterGraph(void *g)
     u8 i;
 
     for (i = 0; i < GraphCount; i++) {
-        if (GraphList[i] == g) {
+        if (P32_GET(GraphList[i]) == g) {
             return;
         }
     }
-    GraphList[GraphCount] = g;
+    P32_SET(GraphList[GraphCount], g);
     GraphCount = GraphCount + 1;
 }
 
@@ -486,7 +486,7 @@ void RegisterGraph(void *g)
  * screen kinds 0 / 0x10 / 0x11; then every registered graph is reset with ResetPathGraph. */
 void RebuildGraphList(PathGraph *g)
 {
-    PathNode *nodes = g->nodes;
+    PathNode *nodes = P32_GET(g->nodes);
     PathGraph *og;
     PathNode *on;
     u8 i;
@@ -508,7 +508,7 @@ void RebuildGraphList(PathGraph *g)
         i++;
     }
     for (i = 0; i < GraphCount; i++) {
-        ResetPathGraph(GraphList[i]);
+        ResetPathGraph(P32_GET(GraphList[i]));
     }
 }
 
@@ -530,20 +530,20 @@ void StepNodeMarking(PathGraph *g, u32 start)
     u8 v;
 
     for (i = 0; i < g->count; i++) {
-        PathNode *n = &g->nodes[i];
+        PathNode *n = &P32_GET(g->nodes)[i];
 
         if (n->b0F == GraphMarkByte) {
             if (n->link[0] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[0]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[0]], GraphMarkByte);
             }
             if (n->link[1] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[1]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[1]], GraphMarkByte);
             }
             if (n->link[2] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[2]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[2]], GraphMarkByte);
             }
             if (n->link[3] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[3]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[3]], GraphMarkByte);
             }
         }
     }
@@ -552,7 +552,7 @@ void StepNodeMarking(PathGraph *g, u32 start)
     if ((v & 0x7F) >= 0x20) {
         v = (v & 0x80) ^ 0x80;
         GraphMarkByte = v;
-        g->nodes[(u8)start].b0F = v;
+        P32_GET(g->nodes)[(u8)start].b0F = v;
     }
 }
 
@@ -564,20 +564,20 @@ void MarkNeighbourNodes(PathGraph *g)
     u8 i;
 
     for (i = 0; i < g->count; i++) {
-        PathNode *n = &g->nodes[i];
+        PathNode *n = &P32_GET(g->nodes)[i];
 
         if (n->b0F == GraphMarkByte) {
             if (n->link[0] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[0]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[0]], GraphMarkByte);
             }
             if (n->link[1] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[1]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[1]], GraphMarkByte);
             }
             if (n->link[2] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[2]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[2]], GraphMarkByte);
             }
             if (n->link[3] != 0xFF) {
-                MarkNodeStep(&g->nodes[n->link[3]], GraphMarkByte);
+                MarkNodeStep(&P32_GET(g->nodes)[n->link[3]], GraphMarkByte);
             }
         } else if (n->b0E < 0xFF) {
             PathGraph *og;
@@ -596,14 +596,14 @@ void MarkNeighbourNodes(PathGraph *g)
 u32 GetPartnerNodeStep(FileSlot *s)
 {
     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
-    PathGraph *g = (PathGraph *)obj->map;
+    PathGraph *g = (PathGraph *)P32_GET(obj->map);
 
     if (IsKnownGraph(g)) {
         if (obj->alert < 0xC9) {
             u8 i = GetBlockRecordByte1(obj);
 
             if (i < g->count) {
-                return g->nodes[i].b0F & 0x7F;
+                return P32_GET(g->nodes)[i].b0F & 0x7F;
             }
         }
     }
@@ -614,28 +614,28 @@ u32 GetPartnerNodeStep(FileSlot *s)
 /* Returns the slot stored in EncounterSlot. */
 FileSlot *GetEncounterSlot(void)
 {
-    return EncounterSlot;
+    return P32_GET(EncounterSlot);
 }
 
 // 0x800C15F8
 /* Returns the slot stored in EncounterSlot (second copy of GetEncounterSlot). */
 FileSlot *GetEncounterSlot2(void)
 {
-    return EncounterSlot;
+    return P32_GET(EncounterSlot);
 }
 
 // 0x800C1608
 /* Stores the slot s in EncounterSlot. */
 void SetEncounterSlot(FileSlot *s)
 {
-    EncounterSlot = s;
+    P32_SET(EncounterSlot, s);
 }
 
 // 0x800C1618
 /* Stores p in EncounterPointer. */
 void SetEncounterPointer(void *p)
 {
-    EncounterPointer = p;
+    P32_SET(EncounterPointer, p);
 }
 
 // 0x800C1628
@@ -655,10 +655,10 @@ int CheckEncounterHeight(void)
  * closer than `limit` to a gets flag 0x20000. */
 void MarkNearbyObjects(u32 limit, Actor *a)
 {
-    SlotQueue *q = (SlotQueue *)ObjectQueue;
-    FileSlot *s = q->head;
+    SlotQueue *q = (SlotQueue *)P32_GET(ObjectQueue);
+    FileSlot *s = P32_GET(q->head);
 
-    q->cur = s;
+    P32_SET(q->cur, s);
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500) {
             if ((u16)IsEnemyDeadOrMissing(s) == 0) {
@@ -675,11 +675,11 @@ void MarkNearbyObjects(u32 limit, Actor *a)
                 }
             }
         }
-        q = (SlotQueue *)ObjectQueue;
-        if (q->cur != 0) {
-            q->cur = q->cur->next;
+        q = (SlotQueue *)P32_GET(ObjectQueue);
+        if (P32_GET(q->cur) != 0) {
+            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
         }
-        s = ((SlotQueue *)ObjectQueue)->cur;
+        s = P32_GET(((SlotQueue *)P32_GET(ObjectQueue))->cur);
     }
 }
 
@@ -700,10 +700,10 @@ void SetupEncounter(Actor *a)
  * 0x1400 away from the actor a gets a stored in its field 0x88. */
 void FindNearestEncounterObject(Actor *a)
 {
-    SlotQueue *q = (SlotQueue *)ObjectQueue;
-    FileSlot *s = q->head;
+    SlotQueue *q = (SlotQueue *)P32_GET(ObjectQueue);
+    FileSlot *s = P32_GET(q->head);
 
-    q->cur = s;
+    P32_SET(q->cur, s);
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500) {
             if ((u16)IsEnemyDeadOrMissing(s) == 0) {
@@ -716,11 +716,11 @@ void FindNearestEncounterObject(Actor *a)
                 }
             }
         }
-        q = (SlotQueue *)ObjectQueue;
-        if (q->cur != 0) {
-            q->cur = q->cur->next;
+        q = (SlotQueue *)P32_GET(ObjectQueue);
+        if (P32_GET(q->cur) != 0) {
+            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
         }
-        s = ((SlotQueue *)ObjectQueue)->cur;
+        s = P32_GET(((SlotQueue *)P32_GET(ObjectQueue))->cur);
     }
 }
 

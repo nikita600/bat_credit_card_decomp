@@ -61,8 +61,8 @@ int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
 // 0x800362A4
 int SwingingObjectState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
     int run = 1;
 
     if ((u32)(f->state - 3) >= 0x22) {
@@ -112,7 +112,7 @@ int SwingingObjectState(Fsm *f)
             u16 saved;
             FileSlot *spawned;
 
-            half = obj->model->bound[2];
+            half = P32_GET(obj->model)->bound[2];
             half = (half + ((u16)half >> 15)) >> 1;
             half += 1;
             vec[0] = obj->x + ((half * SineTable[obj->rotY & 0xFFF]) >> 12);
@@ -164,9 +164,9 @@ void SetRandomWaitTime(MapActor *o, FsmParams *p)
 // 0x8003662C
 int BigEnemyState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
-    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
+    Actor *level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     int big;
     int d;
     s32 tmp[3];
@@ -234,7 +234,7 @@ int BigEnemyState(Fsm *f)
         }
         obj->y -= 1;
         if (*t <= 0) {
-            BreakModelIntoDebris(obj, obj->model);
+            BreakModelIntoDebris(obj, P32_GET(obj->model));
             return (s16)EffectDoneState(f);
         }
         if (d < 0x300 && !(level->def->activeMask & 1)) {
@@ -269,7 +269,7 @@ int BigEnemyState(Fsm *f)
             pos[2] = obj->z;
             spawned = SpawnProjectile(obj, 0, pos, 0x21);
             if (spawned != NULL) {
-                u16 *w = &((FxObj *)spawned->obj)->proj->flags;
+                u16 *w = &P32_GET(((FxObj *)P32_GET(spawned->obj))->proj)->flags;
 
                 if (p->b13 == 0xFF) {
                     *w |= 0x80;
@@ -314,7 +314,7 @@ int PlayEffect1BState(Fsm *f)
 // 0x80036AB4
 int FallingObjectState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     int ground = 0;
     u16 *speed = &obj->accY;
@@ -335,8 +335,8 @@ int FallingObjectState(Fsm *f)
         return 0;
     }
     MoveActorWithCollision(f, obj, obj, out);
-    if (obj->tile != NULL) {
-        ground = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+    if (P32_GET(obj->tile) != NULL) {
+        ground = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
         if (!(ground < obj->y)) {
             out[0] = 2;
         }
@@ -354,7 +354,7 @@ int FallingObjectState(Fsm *f)
     }
     (*timer)--;
     if ((s16)*timer <= 0) {
-        BreakModelIntoDebris(obj, obj->model);
+        BreakModelIntoDebris(obj, P32_GET(obj->model));
         PlayEffectAtPosition(&obj->x, 0x41);
         return (s16)EffectDoneState(f);
     }
@@ -368,7 +368,7 @@ int FallingObjectState(Fsm *f)
 // 0x80036C64
 int TwoPhaseState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     u16 *timer = &obj->timer;
 
@@ -400,7 +400,7 @@ int TwoPhaseState(Fsm *f)
 // 0x80036D68
 int RollingObjectState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     u16 *dir = &obj->rotY;
     s16 step = obj->f40;
     s32 limit[3];
@@ -457,7 +457,7 @@ int RollingObjectState(Fsm *f)
 // 0x80036F70
 int StartObjectMove(Fsm *f, const u16 *v, int timer)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
 
     obj->timer = timer;
     obj->velX = v[0];
@@ -473,8 +473,8 @@ int StartObjectMove(Fsm *f, const u16 *v, int timer)
 // 0x80036FCC
 int StartRolling(Fsm *f, int turn, int wait)
 {
-    MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = obj->params;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    FsmParams *p = P32_GET(obj->params);
 
     obj->f40 = wait;
     obj->timer = (obj->rotY + turn) & 0xFFF;
@@ -554,7 +554,7 @@ void PlayRollingSound(void)
 // 0x80037210
 int RollingFollowState(Fsm *f, u32 next)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
 
     PlayRollingSound();
     if (f->state == 0xF) {
@@ -564,7 +564,7 @@ int RollingFollowState(Fsm *f, u32 next)
         StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     }
-    obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+    obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
     RollingObjectState(f);
     return 0;
 }
@@ -581,7 +581,7 @@ int RollingFollowStateEntry(Fsm *f)
 // 0x800372FC
 int SinkAndRiseState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     s16 *target = (s16 *)&obj->timer;
 
     PlayRollingSound();
@@ -608,7 +608,7 @@ int SinkAndRiseState(Fsm *f)
 // 0x800373D4
 int RiseAndSinkState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     u16 *speed = &obj->rotX;
 
     PlayRollingSound();
@@ -752,7 +752,7 @@ u16 GetEffectMode(void)
 // 0x800376DC
 int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     u16 *h1C = &obj->velZ;
     u16 *timer = &obj->timer;
     u16 a = flagA;
@@ -773,11 +773,11 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         if (b == 1) {
             SetEffectMode(0);
         }
-        flags = &obj->mocap->animId;
+        flags = &P32_GET(obj->mocap)->animId;
         *flags |= 0x100;
-        flags = &obj->mocap->animId;
+        flags = &P32_GET(obj->mocap)->animId;
         *flags &= 0xFDFF;
-        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+        scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
         scene->stateFlags &= 0xFFEFFFFF;
         if ((u16)IsEffectEnabledByMode() == 1) {
             ReplaceHelperObject(obj);
@@ -793,7 +793,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         }
         goto begin;
     } else if (f->state == 0x12) {
-        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+        obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
         if ((u16)IsEffectEnabledByMode() == 1) {
             UpdateHelperObject();
         }
@@ -842,8 +842,8 @@ run:
     if (a == 0 && (s16)*timer <= 0) {
         goto finish;
     }
-    if (obj->tile != NULL) {
-        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
+    if (P32_GET(obj->tile) != NULL) {
+        obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
         goto call;
     }
 finish:
@@ -860,10 +860,10 @@ finish:
             Actor *dst;
 
             slot->state = 0x1B;
-            dst = (Actor *)slot->request;
+            dst = (Actor *)P32_GET(slot->request);
             dst->x = obj->x;
             dst->y = obj->y;
-            dst->z = obj->z;
+            (dst->z = obj->z);
         }
     }
     StartObjectModelEffect(f, obj, obj, 0);
@@ -891,7 +891,7 @@ int SpecialMoveStateB(Fsm *f)
 // 0x80037B64
 int WanderingState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)f->obj;
+    MapActor *obj = (MapActor *)P32_GET(f->obj);
     s16 *counter = (s16 *)&obj->timer;
 
     switch (f->state) {

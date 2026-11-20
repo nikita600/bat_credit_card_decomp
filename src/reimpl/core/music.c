@@ -12,7 +12,7 @@ GVAR(s32, CurrentSongOwner);
 GVAR(s16, PitchTable, []);         /* pitch table, 0x3C entries */
 
 /* Releases the voice of a note slot and marks the slot free. */
-#define NOTE_FREE(n)     do {         StopVoice((n)->handle);         (n)->handle = -1;         (n)->owner = -1;         (n)->timer = -1;         (n)->chan = 0xFF;     } while (0)
+#define NOTE_FREE(n)     do {         StopVoice((n)->handle);         (n)->handle = -1;         ((n)->owner = -1);         (n)->timer = -1;         (n)->chan = 0xFF;     } while (0)
 
 GVAR(u8, SongBasePan);            /* base pan of the song */
 
@@ -180,7 +180,7 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
         ReleaseSongNotes(chan, (u8)idx);
         return;
     }
-    cfg = &ChannelConfigs[chan];
+    cfg = &P32_GET(ChannelConfigs)[chan];
     pan = (SongBasePan - 0x40) + cfg->pan;
     if (pan >= 0x80) {
         pan = 0x7F;
@@ -200,7 +200,7 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
         slot->note = idx;
         slot->chan = chan;
         slot->pad[0] = vel;
-        slot->owner = CurrentSongOwner;
+        (slot->owner = CurrentSongOwner);
         if (len == -1) {
             slot->timer = len;
         } else {
@@ -235,13 +235,13 @@ void SetReverbPreset(NoteChan *p, u8 preset)
     p->reverb = 1;
     if (preset < 0xE) {
         cfg = &ReverbPresets[preset];
-        if (cfg != CurrentReverbPreset) {
+        if (cfg != P32_GET(CurrentReverbPreset)) {
             attr.mode = cfg->mode;
             attr.depth.left = cfg->left;
             attr.depth.right = cfg->right;
             attr.delay = cfg->delay;
             attr.feedback = cfg->feedback;
-            CurrentReverbPreset = cfg;
+            P32_SET(CurrentReverbPreset, cfg);
             ApplyReverbSettings(&attr);
         }
     }
@@ -257,12 +257,12 @@ void SetReverbDepth(u8 vol, int right)
 
     if (right == 0) {
         attr.depth.left = v;
-        attr.depth.right = CurrentReverbPreset->right;
+        attr.depth.right = P32_GET(CurrentReverbPreset)->right;
     } else {
         attr.depth.right = v;
-        attr.depth.left = CurrentReverbPreset->left;
+        attr.depth.left = P32_GET(CurrentReverbPreset)->left;
     }
-    cfg = CurrentReverbPreset;
+    cfg = P32_GET(CurrentReverbPreset);
     attr.mode = cfg->mode;
     attr.delay = cfg->delay;
     attr.feedback = cfg->feedback;
@@ -309,19 +309,19 @@ int ExecuteChannelEvent(SongTrack *t)
     u8 note, vel, ctrl, val;
 
     if (!(t->status & 0x80)) {
-        t->cursor--;
-        t->status = t->last;
+        P32_POSTDEC(t->cursor);
+        (t->status = t->last);
     }
     chan = t->status & 0xF;
     switch (t->status & 0xF0) {
     case 0x80:
-        note = *t->cursor++;
-        t->cursor++;
+        note = *P32_POSTINC(t->cursor);
+        P32_POSTINC(t->cursor);
         ReleaseSongNotes(chan, note - 0x24);
         break;
     case 0x90:
-        note = *t->cursor++;
-        vel = *t->cursor++;
+        note = *P32_POSTINC(t->cursor);
+        vel = *P32_POSTINC(t->cursor);
         if (!(t->flags & 2)) {
             if (t->flags & 4) {
                 u32 len = ReadVarLengthNumber(&t->cursor);
@@ -333,18 +333,18 @@ int ExecuteChannelEvent(SongTrack *t)
         break;
     case 0xA0:
     case 0xE0:
-        t->cursor += 2;
+        P32_ADD(t->cursor, 2);
         break;
     case 0xB0:
-        ctrl = *t->cursor++;
-        val = *t->cursor++;
-        ApplyChannelController(&ChannelConfigs[chan], ctrl, val);
+        ctrl = *P32_POSTINC(t->cursor);
+        val = *P32_POSTINC(t->cursor);
+        ApplyChannelController(&P32_GET(ChannelConfigs)[chan], ctrl, val);
         break;
     case 0xC0:
-        ChannelConfigs[chan].sound = *t->cursor++;
+        P32_GET(ChannelConfigs)[chan].sound = *P32_POSTINC(t->cursor);
         break;
     case 0xD0:
-        t->cursor++;
+        P32_POSTINC(t->cursor);
         break;
     default:
         ret = -0x3C;
@@ -358,9 +358,9 @@ int ExecuteChannelEvent(SongTrack *t)
 void SkipSystemEvent(SongTrack *t)
 {
     if (t->status == 0xF2) {
-        t->cursor += 2;
+        P32_ADD(t->cursor, 2);
     } else if (t->status == 0xF3) {
-        t->cursor += 1;
+        P32_ADD(t->cursor, 1);
     }
 }
 
@@ -370,30 +370,30 @@ void SkipEventData(SongTrack *t)
 {
     u32 n = ReadVarLengthNumber(&t->cursor);
 
-    t->cursor += n;
+    P32_ADD(t->cursor, n);
 }
 
 /* Executes a meta event: tempo (0x51), end of track (0x2F), skips the known text/data ones; returns 0 or -0x3B. */
 // 0x8004501C
 int ExecuteMetaEvent(SongTrack *t)
 {
-    const u8 *c = t->cursor;
+    const u8 *c = P32_GET(t->cursor);
     int type = *c;
     int ret = 0;
 
-    t->cursor = c + 1;
+    P32_SET(t->cursor, c + 1);
     if (type == 0x51) {
-        t->cursor = c + 3;
+        P32_SET(t->cursor, c + 3);
         SongTempo = c[2] << 16;
         SongTempo += c[3] << 8;
         SongTempo += c[4];
-        t->cursor = c + 5;
+        P32_SET(t->cursor, c + 5);
     } else if (type == 0x2F) {
         t->flags |= 1;
     } else if (type < 8 || type == 0x20 || type == 0x54 || type == 0x58 || type == 0x59 || type == 0x7F) {
         u32 n = ReadVarLengthNumber(&t->cursor);
 
-        t->cursor += n;
+        P32_ADD(t->cursor, n);
     } else {
         ret = -0x3B;
     }
@@ -405,10 +405,10 @@ int ExecuteMetaEvent(SongTrack *t)
 int ExecuteTrackEvent(SongTrack *t)
 {
     int ret = 0;
-    u8 st = *t->cursor;
+    u8 st = *P32_GET(t->cursor);
 
-    t->cursor++;
-    t->status = st;
+    P32_POSTINC(t->cursor);
+    (t->status = st);
     if (st == 0xFF) {
         ret = ExecuteMetaEvent(t);
     } else if (st == 0xF0 || st == 0xF7) {
@@ -417,7 +417,7 @@ int ExecuteTrackEvent(SongTrack *t)
         SkipSystemEvent(t);
     } else {
         ExecuteChannelEvent(t);
-        t->last = st;
+        (t->last = st);
     }
     return ret;
 }
@@ -429,7 +429,7 @@ int AdvanceSong(Song *s)
     int i, a0, a1;
 
     SongTempo = 0;
-    ChannelConfigs = s->chans;
+    P32_SET(ChannelConfigs, s->chans);
     SongMasterVolume = s->volume;
     SoundNumberOffset = s->soundBase;
     PitchBendPercent = s->bend;
@@ -437,7 +437,7 @@ int AdvanceSong(Song *s)
     for (i = 1; i < s->numTracks; i++) {
         SongTrack *t = &s->tracks[i];
 
-        if (t->cursor == 0) {
+        if (P32_GET(t->cursor) == 0) {
             continue;
         }
         t->timer -= s->step;
@@ -451,7 +451,7 @@ int AdvanceSong(Song *s)
                 return r;
             }
             if (t->flags & 1) {
-                t->cursor = 0;
+                P32_SET(t->cursor, 0);
                 a0 = 0;
                 for (a1 = 0; a1 < s->numTracks; a1++) {
                     if (!(s->tracks[a1].flags & 1)) {
@@ -485,7 +485,7 @@ int UpdateSongs(int step)
     do {
         Song *s = &SongSlots[CurrentSongOwner];
 
-        if (s->data != 0 && !(s->flags & 1)) {
+        if (P32_GET(s->data) != 0 && !(s->flags & 1)) {
             int r;
 
             if (step != 0) {
@@ -518,7 +518,7 @@ int SetupSong(int song, int mode, int flag, u8 vol)
         return -0x3E;
     }
     s = &SongSlots[song];
-    if (s->data == 0) {
+    if (P32_GET(s->data) == 0) {
         return -0x3D;
     }
     if (mode == 1) {
@@ -528,9 +528,9 @@ int SetupSong(int song, int mode, int flag, u8 vol)
         for (i = 1; i < s->numTracks; i++) {
             SongTrack *t = &s->tracks[i];
 
-            t->status = 0;
-            t->last = 0;
-            t->cursor = t->start + 8;
+            (t->status = 0);
+            (t->last = 0);
+            P32_SET(t->cursor, P32_GET(t->start) + 8);
             t->flags &= ~1;
             t->timer = ReadVarLengthNumber(&t->cursor);
             t->timer = t->timer * s->scale;
@@ -558,7 +558,7 @@ int StopSong(int song)
         return -0x3E;
     }
     s = &SongSlots[song];
-    if (s->data == 0) {
+    if (P32_GET(s->data) == 0) {
         return -0x3D;
     }
     s->flags |= 1;
@@ -593,7 +593,7 @@ int SetSongVolumePan(int song, u8 vol, u8 pan)
         return -0x3E;
     }
     s = &SongSlots[song];
-    if (s->data == 0) {
+    if (P32_GET(s->data) == 0) {
         return -0x3D;
     }
     for (i = 0; i < 24; i++) {
@@ -634,7 +634,7 @@ int SetSongPitchBend(int song, s16 bend)
         return -0x3E;
     }
     s = &SongSlots[song];
-    if (s->data == 0) {
+    if (P32_GET(s->data) == 0) {
         return -0x3D;
     }
     for (i = 0; i < 24; i++) {
@@ -652,7 +652,7 @@ int SetSongPitchBend(int song, s16 bend)
 // 0x80045A4C
 int FindSongTracks(Song *s)
 {
-    const u8 *p = s->data + (s->hdrLen + 8);
+    const u8 *p = P32_GET(s->data) + (s->hdrLen + 8);
     int i = 0;
 
     if (s->numTracks != 0) {
@@ -663,12 +663,12 @@ int FindSongTracks(Song *s)
             if (strncmp((const char *)p, TrackChunkId, 4) != 0) {
                 return -0x3A;
             }
-            t->start = p;
+            P32_SET(t->start, p);
             p += 4;
             len = ReadBigEndianWord(&p);
             t->len = len;
-            t->last = 0;
-            t->cursor = p;
+            (t->last = 0);
+            P32_SET(t->cursor, p);
             if (s->format == 0x512) {
                 t->flags = 4;
             } else {
@@ -690,12 +690,12 @@ void PrepareSong(Song *s)
     SongTempo = 0;
     if (s->numTracks < 2) {
         /* a single track: it plays as track 1 */
-        s->tracks[1].start = s->tracks[0].start;
-        s->tracks[1].cursor = s->tracks[0].cursor;
+        P32_SET(s->tracks[1].start, P32_GET(s->tracks[0].start));
+        P32_SET(s->tracks[1].cursor, P32_GET(s->tracks[0].cursor));
         s->tracks[1].len = s->tracks[0].len;
         s->tracks[1].timer = s->tracks[0].timer;
-        s->tracks[1].status = s->tracks[0].status;
-        s->tracks[1].last = s->tracks[0].last;
+        (s->tracks[1].status = s->tracks[0].status);
+        (s->tracks[1].last = s->tracks[0].last);
         s->tracks[1].flags = s->tracks[0].flags;
         s->numTracks = 2;
         s->tracks[1].timer = ReadVarLengthNumber(&s->tracks[1].cursor);
@@ -727,15 +727,15 @@ int LoadSong(const u8 *data, u16 id)
     do {
         Song *s = &SongSlots[i];
 
-        if (s->data == 0) {
+        if (P32_GET(s->data) == 0) {
             int r;
             u8 n;
 
-            s->pos = data;
+            P32_SET(s->pos, data);
             if (strncmp(FileHeaderChunkId, (const char *)data, 4) != 0) {
                 return -0x40;
             }
-            s->pos = s->pos + 4;
+            P32_SET(s->pos, P32_GET(s->pos) + 4);
             s->hdrLen = ReadBigEndianWord(&s->pos);
             if (s->hdrLen != 6) {
                 return -0x38;
@@ -753,7 +753,7 @@ int LoadSong(const u8 *data, u16 id)
                 return -0x35;
             }
             s->division = ReadBigEndianS16(&s->pos);
-            s->data = data;
+            P32_SET(s->data, data);
             s->bend = 0;
             s->soundBase = id;
             s->step = 20000;
@@ -786,8 +786,8 @@ int ReleaseSongSlot(int song)
     s = &SongSlots[song];
     ResetSongChannels(song);
     s->flags = 1;
-    s->pos = 0;
-    s->data = 0;
+    P32_SET(s->pos, 0);
+    P32_SET(s->data, 0);
     return 0;
 }
 
@@ -800,17 +800,17 @@ void InitSongSlots(void)
     for (i = 0; i < 24; i++) {
         NoteSlots[i].pad[1] = 0;
         NoteSlots[i].timer = -1;
-        NoteSlots[i].owner = -1;
+        (NoteSlots[i].owner = -1);
         NoteSlots[i].handle = -1;
     }
     i = 0;
     do {
         Song *s = &SongSlots[i];
 
-        s->data = 0;
+        P32_SET(s->data, 0);
         ResetSongChannels(i);
         for (j = 0; j < 20; j++) {
-            s->tracks[j].start = 0;
+            P32_SET(s->tracks[j].start, 0);
             s->pan = 0x40;
             s->volume = 0x7F;
             s->bend = 0;
@@ -818,5 +818,5 @@ void InitSongSlots(void)
         }
         i++;
     } while (i <= 0);
-    CurrentReverbPreset = ReverbPresets;
+    P32_SET(CurrentReverbPreset, ReverbPresets);
 }

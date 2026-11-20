@@ -7,7 +7,7 @@
 /* A sound channel (0x18 bytes, 24 of them at 0x80080630). */
 typedef struct SoundChan {
     u32 active;                  /* 0x00: the command that started it (SndCmd.op), 0 = free */
-    u32 pos;                     /* 0x04: position of a 3D sound (SndCmd.pos) */
+    u32 pos;                     /* 0x04: position of a 3D sound (P32_GET(SndCmd.pos)) */
     s32 handle;                  /* 0x08: voice handle, see text_8003EC60.c; -1 = none */
     u16 vol;                     /* 0x0C */
     s16 pan;                     /* 0x0E */
@@ -62,12 +62,13 @@ typedef struct EnvState {
 
 /* Envelope parameters: rows of 0x14 bytes (MusicEnvelopeParams for the music). */
 typedef int (*MusicPitchFn)(int level);      /* maps the envelope level to a channel pitch */
+P32_DEFINE_F(MusicPitchFn);
 
 typedef struct EnvParams {
     u16 unk00;                   /* 0 = a plain rise/fall by StepEnvelopeLevel */
     u16 f2, f4, f6, f8, fA, fC;
     u16 unk0E;
-    MusicPitchFn pitchFn;        /* 0x10 */
+    P32F(MusicPitchFn) pitchFn;        /* 0x10 */
 } EnvParams;
 
 u16 GetEnvelopeLowerBound(EnvState *e, EnvParams *p);
@@ -93,7 +94,7 @@ void PlaySoundAtPosition(const s32 *pos, int sound);
 /* Plays a positioned sound for an object: sound 0x80 + a nibble from the object's info byte * 16 + offset. */
 typedef struct SoundSource {
     u8 unk00[0x3C];
-    const u8 *info;              /* 0x3C */
+    P32(cu8) info;              /* 0x3C */
 } SoundSource;
 
 typedef struct SoundTrigger {
@@ -103,7 +104,7 @@ typedef struct SoundTrigger {
 
 typedef struct SoundHolder {
     u8 unk00[0x38];
-    SoundTrigger *trigger;       /* 0x38 */
+    P32(struct_SoundTrigger) trigger;       /* 0x38 */
 } SoundHolder;
 
 /* The parts of game objects that the sound code reads. */
@@ -114,14 +115,14 @@ typedef struct SoundObjType {
 
 typedef struct SoundThing {      /* what PlayObjectSoundByKind is given */
     u8 unk00[0x34];
-    const SoundObjType *type;    /* 0x34 */
-    const u8 *info;              /* 0x38: bits 2..5 = sound set (0 = none) */
+    P32(cstruct_SoundObjType) type;    /* 0x34 */
+    P32(cu8) info;              /* 0x38: bits 2..5 = sound set (0 = none) */
 } SoundThing;
 
 typedef struct SoundObj {        /* what StartObjectLoopSound / UpdateObjectLoopSound are given */
     s32 pos[3];                  /* 0x00 */
     u8 unk0C[0x28];
-    const u8 *info;              /* 0x34: bits 2..5 = sound set */
+    P32(cu8) info;              /* 0x34: bits 2..5 = sound set */
     u8 unk38[0x0E];
     s16 slot;                    /* 0x46: SoundChan index of its looping sound, -1 = none */
     u8 unk48[0xCE];
@@ -142,7 +143,7 @@ GVAR(EnvParams, MusicEnvelopeParams, []);   /* rows of 0x14 bytes, indexed by Mu
 /* Two CD audio streams: a handle (-1 = none) and the data it was created from. */
 typedef struct CdStream {
     s32 handle;
-    const void *data;
+    P32(cvoid) data;
 } CdStream;
 
 GVAR(CdStream, CdStreams, [2]);
@@ -165,7 +166,7 @@ typedef struct PadCmd {
 
 /* An entry of a pad script table (8 bytes; the table ends with cmds == NULL). */
 typedef struct PadScript {
-    PadCmd *cmds;
+    P32(struct_PadCmd) cmds;
     u16 f4;
     u16 f6;
 } PadScript;
@@ -201,19 +202,19 @@ typedef struct ReverbPreset {
     s16 delay, feedback;
 } ReverbPreset;
 
-GVAR(NoteChan *, ChannelConfigs);
+GVAR(P32(struct_NoteChan), ChannelConfigs);
 
 GVAR(ReverbPreset, ReverbPresets, []);
 
-GVAR(const ReverbPreset *, CurrentReverbPreset);   /* preset in use */
+GVAR(P32(cstruct_ReverbPreset), CurrentReverbPreset);   /* preset in use */
 
 void SetDefaultNoteRecord(NoteChan *p);
 
 /* ---- the music script interpreter (MIDI-like tracks) ---- */
 /* One track of a song (0x14 bytes, 20 per song from offset 0x20; track 0 holds the tempo events). */
 typedef struct SongTrack {
-    const u8 *start;             /* 0x00: the track data */
-    const u8 *cursor;            /* 0x04: next event, NULL = finished */
+    P32(cu8) start;             /* 0x00: the track data */
+    P32(cu8) cursor;            /* 0x04: next event, NULL = finished */
     u32 len;                     /* 0x08: size of the track data */
     s32 timer;                   /* 0x0C: ticks until the next event */
     u8 status;                   /* 0x10: status byte of the current event */
@@ -223,8 +224,8 @@ typedef struct SongTrack {
 
 /* Header of a song (560 bytes). */
 typedef struct Song {
-    const u8 *data;              /* 0x00: the song file, NULL = slot free */
-    const u8 *pos;               /* 0x04: read position while the header is parsed */
+    P32(cu8) data;              /* 0x00: the song file, NULL = slot free */
+    P32(cu8) pos;               /* 0x04: read position while the header is parsed */
     s32 scale;                   /* 0x08: ticks per delta unit */
     s32 step;                    /* 0x0C: ticks per update */
     s16 division;                /* 0x10 */

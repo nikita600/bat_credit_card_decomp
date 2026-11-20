@@ -91,13 +91,13 @@ int StepZoomTransition(void)
         return 0;
     }
 
-    buf = DrawingBuffer;
+    buf = P32_GET(DrawingBuffer);
     ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
     ot = (OtBuf *)(uptr)(u32)buf->slots[7];
     PrimitiveBufferCursor = ot->primCursor;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 7;
-    CurrentOrderingTable = (u32)(uptr)ot->ot;
+    CurrentOrderingTable = (u32)(uptr)P32_GET(ot->ot);
 
     tex = GetTextureOffset(6);
     w = tex->u1 - tex->u0 + 1;
@@ -166,13 +166,13 @@ int StepZoomTransition(void)
     DrawBlackRect(0, bottom, 0x140, 0xF0);
 
     /* back to the first ordering table */
-    buf = DrawingBuffer;
+    buf = P32_GET(DrawingBuffer);
     ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
     ot = (OtBuf *)(uptr)(u32)buf->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
-    CurrentOrderingTable = (u32)(uptr)ot->ot;
+    CurrentOrderingTable = (u32)(uptr)P32_GET(ot->ot);
 
     step = ScreenZoom / 30;
     if (step < 3) {
@@ -240,9 +240,9 @@ u16 GetScreenFxState(void)
 // 0x8004A740
 void StartTransitionCallback(void)
 {
-    if (TransitionStartCallback != NULL) {
-        TransitionStartCallback(TransitionArg0, TransitionArg1);
-        TransitionStartCallback = NULL;
+    if (P32_GET(TransitionStartCallback) != NULL) {
+        P32_GET(TransitionStartCallback)(TransitionArg0, TransitionArg1);
+        P32_SET(TransitionStartCallback, NULL);
     }
     TransitionStarted = 1;
 }
@@ -254,8 +254,8 @@ void StartTransitionCallback(void)
 // 0x8004A784
 int UpdateGradientEffect(ScreenFx *fx)
 {
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
-    u32 *n = fx->noise;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    u32 *n = P32_GET(fx->noise);
     Rect rect;
     u8 colours[16];
 
@@ -300,8 +300,8 @@ int UpdateGradientEffect(ScreenFx *fx)
 // 0x8004AA24
 int UpdateScreenEffect(ScreenFx *fx)
 {
-    u32 *noise = fx->noise;
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    u32 *noise = P32_GET(fx->noise);
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     int levelIdx = 3;
     int value, delta, mult, i;
     Rect rect;
@@ -414,13 +414,13 @@ void UpdateScreenTransition(void)
         break;
     }
 
-    level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
 
     if (!(GradientEffectFlags & 1) && (level->flags & 2)) {
         slot = AllocFileSlot((FileCb)UpdateGradientEffect, -1);
         if (slot) {
             GradientEffectFlags |= 1;
-            InsertSlotAtFront(EffectSlotList[0], slot);
+            InsertSlotAtFront(P32_GET(EffectSlotList[0]), slot);
         }
     }
 
@@ -438,7 +438,7 @@ void UpdateScreenTransition(void)
             slot = AllocFileSlot((FileCb)UpdateScreenEffect, -1);
             if (slot) {
                 GradientEffectFlags |= 2;
-                InsertSlotAtFront(EffectSlotList[0], slot);
+                InsertSlotAtFront(P32_GET(EffectSlotList[0]), slot);
             }
         }
     }
@@ -471,7 +471,7 @@ void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1)
     }
     TransitionStarted = 2;
     TransitionRunning = (u16)mode;
-    TransitionStartCallback = cb;
+    P32_SET(TransitionStartCallback, cb);
     TransitionArg0 = arg0;
     TransitionArg1 = arg1;
 }
@@ -578,7 +578,7 @@ void WaitForControllers(u32 mask)
         }
         for (i = 0; i < 4; i++) {
             if (r == 0 && (mask & (1 << i))) {
-                r = SoundControlFunctions[i](1);
+                r = P32_GET(SoundControlFunctions[i])(1);
             }
         }
     } while (r == 0);
@@ -595,8 +595,8 @@ u32 PollControllers(u32 mask, u32 wait)
     for (i = 0; i < 4; i++) {
         u32 bit = 1 << i;
 
-        if ((mask & bit) && SoundControlFunctions[i]) {
-            if ((u16)SoundControlFunctions[i](0) == 0) {
+        if ((mask & bit) && P32_GET(SoundControlFunctions[i])) {
+            if ((u16)P32_GET(SoundControlFunctions[i])(0) == 0) {
                 ready |= bit;
             }
         }

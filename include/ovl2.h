@@ -8,7 +8,7 @@
 
 /* Entry of the pickup table of a map piece (MapObj.pickups, 20 bytes). */
 typedef struct PickupEnt {
-    struct FileSlot *slot;       /* 0x00: the pickup's state machine, NULL = no object */
+    P32(struct_FileSlot) slot;       /* 0x00: the pickup's state machine, NULL = no object */
     u16 x, z;                    /* 0x04: position inside the map block */
     u8 b08;                      /* 0x08 */
     u8 kind;                     /* 0x09: index into PickupStateFunctions, 2 = created later */
@@ -30,22 +30,22 @@ typedef struct MoveReq {
     s16 radius, kind, mode;
     u16 pad16;
     s32 objMask;
-    void *owner;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
-    const u8 *tile;               /* 0x20: block record the mover itself stands on */
+    P32(void) owner;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
+    P32(cu8) tile;               /* 0x20: block record the mover itself stands on */
 } MoveReq;
 typedef struct MoveOut {
     u16 h0;
     u16 pad2;
-    const TileRec *tile;          /* 0x04: block record that stopped the move */
-    void *obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
+    P32(cstruct_TileRec) tile;          /* 0x04: block record that stopped the move */
+    P32(void) obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
     s32 x, y, z;           /* 0x0C: new position */
 } MoveOut;
 
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
 typedef struct EnemyRec {
     union {
-        void *f00;       /* 0x00 */
-        struct FileSlot *slot;   /* the state machine of the spawned enemy, NULL = not spawned */
+        P32(void) f00;       /* 0x00 */
+        P32(struct_FileSlot) slot;   /* the state machine of the spawned enemy, NULL = not spawned */
     };
     u16 x;          /* 0x04 */
     u16 z;          /* 0x06 */
@@ -87,14 +87,14 @@ typedef struct EnemyObj {
     u8 pad26[2];
     u16 cell;          /* 0x28 */
     u16 prevCell;          /* 0x2A */
-    void * map;       /* 0x2C */
+    P32(void) map;       /* 0x2C */
     u32 tile;          /* 0x30 */
-    EnemyRec *data;             /* 0x34: kind record */
+    P32(struct_EnemyRec) data;             /* 0x34: kind record */
     union {
-        void *block;       /* 0x38 */
-        struct MocapObj *mocap;   /* the enemy's mocap block (the same pointer) */
+        P32(void) block;       /* 0x38 */
+        P32(struct_MocapObj) mocap;   /* the enemy's mocap block (the same pointer) */
     };
-    void * model;       /* 0x3C */
+    P32(void) model;       /* 0x3C */
     u8 pad40[2];
     u16 kind;          /* 0x42 */
     u8 pad44[6];
@@ -148,22 +148,22 @@ typedef struct PropObj {
     u16 pad16;
     s16 velX, velY, velZ;           /* 0x18: speeds, all 0 while it stands still */
     u8 pad1E[0x16];
-    struct ModelEntry *model;    /* 0x34 */
+    P32(struct_ModelEntry) model;    /* 0x34 */
 } PropObj;
 
 /* Object of a class 0x300 / 0x1900 / 0x1A00 slot (map actor): record at 0x34, model entry at 0x38. */
 typedef struct MapActorObj {
     s32 x, y, z;                 /* 0x00 */
     u8 pad0C[0x28];
-    FsmParams *params;           /* 0x34: the 28 byte actor record (b9 bit 3 = ...) */
-    struct ModelEntry *model;    /* 0x38 */
+    P32(struct_FsmParams) params;           /* 0x34: the 28 byte actor record (b9 bit 3 = ...) */
+    P32(struct_ModelEntry) model;    /* 0x38 */
 } MapActorObj;
 
 
 GVAR_FAR(u32, SavedFrameState);          /* frame state saved by SaveFrameState (NextMemorySerial) */
 GVAR_FAR(s32, CachedBlockX);          /* cache of LookupCachedObjectRecord: block of the last lookup (x, z) */
 GVAR_FAR(s32, CachedBlockZ);
-GVAR_FAR(TileRec *, CachedObjectRecord);          /* cached result */
+GVAR_FAR(P32(struct_TileRec), CachedObjectRecord);          /* cached result */
 GVAR_FAR(u16, PickupDelay);
 GVAR_FAR(u16, PlayerActionDelay);
 GVAR_FAR(s16, PushActorLocalInit, []);        /* initial value of the local offset triple of PushActorFromMapEdge */
@@ -184,9 +184,9 @@ GVAR_FAR(u8, MovieDescA, []);         /* movie descriptors */
 GVAR_FAR(u8, MovieDescB, []);
 GVAR_FAR(u8, MovieDescC, []);
 GVAR_FAR(u16, GameMessageGeneration);
-GVAR_FAR(void *, GameSlotList); GVAR_FAR(void *, ScriptSlotList); GVAR_FAR(void *, PickupSlotList);
-GVAR_FAR(void *, ObjectQueue); GVAR_FAR(void *, MapUpdateQueue); GVAR_FAR(void *, ActorSlotList); GVAR_FAR(void *, HitTimerSlotList);
-GVAR_FAR(void *, VisibleObjectList); GVAR_FAR(void *, StateSlotList);
+GVAR_FAR(P32(void), GameSlotList); GVAR_FAR(P32(void), ScriptSlotList); GVAR_FAR(P32(void), PickupSlotList);
+GVAR_FAR(P32(void), ObjectQueue); GVAR_FAR(P32(void), MapUpdateQueue); GVAR_FAR(P32(void), ActorSlotList); GVAR_FAR(P32(void), HitTimerSlotList);
+GVAR_FAR(P32(void), VisibleObjectList); GVAR_FAR(P32(void), StateSlotList);
 GVAR_FAR(u16, PadRecordActive);
 GVAR_FAR(IffChunkDef, GameFileHandlers, []);
 void FreeSlotList(void *list);
@@ -267,14 +267,14 @@ void EndPadReplay(s16 idx);
 void *FindObjectInBox(void *pos, void *list, int a, u32 b);
 GVAR_FAR(const u8, MoveActorSimpleName, []);
 GVAR_FAR(u8, StickXByte);
-GVAR_FAR(void *, CurrentMoveOwner);
+GVAR_FAR(P32(void), CurrentMoveOwner);
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 u32 LookupActorCell(void *unused, Actor *a, const void *unused2);
 GVAR_FAR(s32, MoveStepX); GVAR_FAR(s32, MoveStepY); GVAR_FAR(s32, MoveStepZ); /* distance moved by MoveActorOfSlot */
 /* An object with a model pointer and three hit points (enemies, vehicles); only what the hit tests read. */
 typedef struct HitObj {
     u8 pad00[0x34];
-    const ModelEntry *model;     /* 0x34: model entry (bound[0] = width, bound[1] = height) */
+    P32(cstruct_ModelEntry) model;     /* 0x34: model entry (bound[0] = width, bound[1] = height) */
     u8 pad38[0x48 - 0x38];
     Vec3 pts[9];                 /* 0x48: nine points (stride 0x10); the last three (0xA8) are the hit points */
     u8 padD8[0xF2 - 0xD8];
@@ -289,7 +289,7 @@ typedef struct ComboRec {
     u16 turnSpeed;                     /* 0x04: value handed to Actor.turnSpeed */
     u8 len;                      /* 0x06: number of keys / steps */
     u8 pad07;
-    const u8 *keys;              /* 0x08: the key list of the move */
+    P32(cu8) keys;              /* 0x08: the key list of the move */
 } ComboRec;
 FileSlot *RewindListCursor(void *cursor);
 FileSlot *AdvanceListCursor(void *cursor);
@@ -354,18 +354,23 @@ typedef struct MenuCursor {
 GVAR_FAR(MenuCursor, CursorMenu);
 /* The table the loaded overlay-5 code returns (Overlay5FunctionTable). */
 typedef void (*Ovl5Fn00)(u16 level);
+P32_DEFINE_F(Ovl5Fn00);
 typedef void (*Ovl5Fn04)(void);
+P32_DEFINE_F(Ovl5Fn04);
 typedef void (*Ovl5Fn08)(void);
+P32_DEFINE_F(Ovl5Fn08);
 typedef u32 *(*Ovl5Fn0C)(void);
+P32_DEFINE_F(Ovl5Fn0C);
 typedef void (*Ovl5Fn10)(int a);
+P32_DEFINE_F(Ovl5Fn10);
 typedef struct Ovl5Vtbl {
-    Ovl5Fn00 run;                /* 0x00 */
-    Ovl5Fn04 clear;              /* 0x04 */
-    Ovl5Fn08 f08;                /* 0x08 */
-    Ovl5Fn0C getCells;                /* 0x0C: returns the cell table handed to DrawOverviewMap */
-    Ovl5Fn10 f10;                /* 0x10 */
+    P32F(Ovl5Fn00) run;                /* 0x00 */
+    P32F(Ovl5Fn04) clear;              /* 0x04 */
+    P32F(Ovl5Fn08) f08;                /* 0x08 */
+    P32F(Ovl5Fn0C) getCells;                /* 0x0C: returns the cell table handed to DrawOverviewMap */
+    P32F(Ovl5Fn10) f10;                /* 0x10 */
 } Ovl5Vtbl;
-GVAR_FAR(Ovl5Vtbl *, Overlay5FunctionTable);
+GVAR_FAR(P32(struct_Ovl5Vtbl), Overlay5FunctionTable);
 GVAR_FAR(AssetEntry, Overlay5Asset);
 GVAR_FAR(u8, PictureMapRect, []);
 GVAR_FAR(s16, PictureTextX); GVAR_FAR(s16, PictureTextY);
@@ -375,10 +380,10 @@ GVAR_FAR(const char *, TextStrings, []);
 GVAR_FAR(const char *, HintTriangleLabel); GVAR_FAR(const char *, HintCircleLabel); GVAR_FAR(const char *, HintSquareLabel); GVAR_FAR(const char *, HintCrossLabel);
 GVAR_FAR(const char, HintTriangleFormat, []); GVAR_FAR(const char, HintCircleFormat, []); GVAR_FAR(const char, HintSquareFormat, []); GVAR_FAR(const char, HintCrossFormat, []);
 GVAR_FAR(u8, EnemyAlertMode); GVAR_FAR(u8, GraphMarkByte); GVAR_FAR(u8, GraphCount); GVAR_FAR(u8, EncounterCount);
-GVAR_FAR(void *, GraphList, []);
+GVAR_FAR(P32(void), GraphList, []);
 GVAR_FAR(u32, EncounterTable, []);
-GVAR_FAR(FileSlot *, EncounterSlot);
-GVAR_FAR(void *, EncounterPointer);
+GVAR_FAR(P32(struct_FileSlot), EncounterSlot);
+GVAR_FAR(P32(void), EncounterPointer);
 /* 12 byte record per kind of a map object (MapObjectKindRecords). */
 typedef struct KindRec {
     u8 b00;
@@ -401,7 +406,7 @@ typedef struct PathGraph {
     u8 pad04[0x210 - 4];
     u16 count;                   /* 0x210: number of nodes */
     u8 pad212[0x244 - 0x212];
-    PathNode *nodes;             /* 0x244 */
+    P32(struct_PathNode) nodes;             /* 0x244 */
 } PathGraph;
 GVAR_FAR(u32, SavedOrderingTable);       /* saved ordering table pointer while a quad picture is drawn */
 GVAR_FAR(char, BatcompPictureSourceName, []);    /* source file name of the picture drawer (assert strings) */
@@ -452,7 +457,7 @@ typedef struct CameraBlock {
     u8 pad1E[0x28 - 0x1E];
     s16 cell, prevCell;                /* 0x28: -1 at reset */
     s32 map, tile, target;           /* 0x2C */
-    const CameraView *view;       /* 0x38: the view in use (NULL = none) */
+    P32(cstruct_CameraView) view;       /* 0x38: the view in use (NULL = none) */
     u16 rot2X, rot2Y, rot2Z;           /* 0x3C: second rotation */
     u16 pad42;
     s32 goalX, goalY, goalZ;           /* 0x44 */
@@ -470,12 +475,14 @@ typedef struct CameraBlock {
 } CameraBlock;
 
 typedef void (*PauseDrawFn)(u32 a, s32 b);
+P32_DEFINE_F(PauseDrawFn);
 typedef s32 (*PauseInitFn)(void);
+P32_DEFINE_F(PauseInitFn);
 /* One line of the debug menu (0x1C bytes, table DebugMenuLines, 4 entries). */
 typedef struct PauseEnt {
-    u32 *obj;                    /* 0x00: pointer to the value shown */
-    PauseDrawFn draw;            /* 0x04 */
-    PauseInitFn init;            /* 0x08: called when cur differs from prev; returns the new value */
+    P32(u32) obj;                    /* 0x00: pointer to the value shown */
+    P32F(PauseDrawFn) draw;            /* 0x04 */
+    P32F(PauseInitFn) init;            /* 0x08: called when cur differs from prev; returns the new value */
     s32 cur;                     /* 0x0C */
     s32 prev;                    /* 0x10 */
     s32 min, max;                /* 0x14, 0x18 */
@@ -485,11 +492,11 @@ GVAR_FAR(s16, MenuLineY);          /* y of the line being drawn */
 GVAR_FAR(s16, DebugMenuCounter); GVAR_FAR(s16, DebugMenuCursor);
 GVAR_FAR(s16, DebugPage);
 GVAR_FAR(u8, DebugPageEnabled, []);         /* 0x11 enable flags of the menu pages */
-GVAR_FAR(const char *, DebugMenuLabels, []);
+GVAR_FAR(P32(cchar), DebugMenuLabels, []);
 GVAR_FAR(u16, LevelNumberTable, []);
 GVAR_FAR(u16, DebugMenuFlag); GVAR_FAR(u16, DebugMenuValue); GVAR_FAR(u16, DebugEffectModeSaved);
 GVAR_FAR(u32, DebugEffectModeCurrent);
-GVAR_FAR(char *, NumberReaderCursor);        /* cursor of the number reader ReadNextDecimal */
+GVAR_FAR(P32(char), NumberReaderCursor);        /* cursor of the number reader ReadNextDecimal */
 GVAR(u8, CharClassTable, []);                  /* character class table, bit 4 = digit */
 GVAR(u16, OptionsChangedBits);
 GVAR_FAR(char, DebugLabelValueFormat, []); GVAR_FAR(char, DebugLabelNoneFormat, []); GVAR_FAR(char, DebugLabelAllFormat, []); GVAR_FAR(char, DebugLabelPolysFormat, []);
@@ -509,7 +516,7 @@ void PrintVramMapCompact(void);
 void SaveSoundVideoSettings(u8 *slot);
 
 /* ---- ovl2_text_800A73C8: camera code ---- */
-GVAR_FAR(void *, CurrentCameraBlock);        /* the current camera block */
+GVAR_FAR(P32(void), CurrentCameraBlock);        /* the current camera block */
 GVAR_FAR(s32, RenderCameraPosition, []);        /* render camera position x, y, z */
 GVAR_FAR(char, CameraDebugFormat, []); GVAR_FAR(char, CameraTaskName, []); GVAR_FAR(char, PlayerCameraInitialName, []); GVAR_FAR(char, PlayerCameraSetTargetName, []); GVAR_FAR(char, PlayerCameraFollowName, []);
 void RotateVectorByAnglesAdd(const void *rot, const void *in, const void *pos, void *out);
@@ -552,7 +559,7 @@ GVAR_FAR(char, CreateNewVehicleName, []);
 /* ---- moving platforms / lifts (overlay2/vehicle.c) ---- */
 /* Entry of the platform table of a map object (MapObj.plats, 20 bytes). */
 typedef struct PlatEnt {
-    struct FileSlot *slot;       /* 0x00: the PlatformState slot, NULL until CreateLift made one */
+    P32(struct_FileSlot) slot;       /* 0x00: the PlatformState slot, NULL until CreateLift made one */
     u16 x, z;                    /* 0x04: start position inside the map block (low bits of the world position) */
     u16 lo, hi;                  /* 0x08: lower and upper height */
     u8 bx, bz;                   /* 0x0C: block size in cells (x, z) */
@@ -576,10 +583,10 @@ typedef struct PlatObj {
     s16 pushX, pushY, pushZ;           /* 0x20 */
     u16 pad26;
     s16 cell, prevCell;                /* 0x28 */
-    MapObj *map;                 /* 0x2C: the map object the platform belongs to */
+    P32(struct_MapObj) map;                 /* 0x2C: the map object the platform belongs to */
     u8 pad30[4];
-    PlatEnt *ent;                /* 0x34 */
-    TileRec *rec;                /* 0x38: map block record under the platform */
+    P32(struct_PlatEnt) ent;                /* 0x34 */
+    P32(struct_TileRec) rec;                /* 0x38: map block record under the platform */
     u8 pad3C[2];
     u8 snd[2];                   /* 0x3E: sound slot (ClearSoundSlot / PlaySoundAtSource) */
     s32 target;                  /* 0x40: target height */
@@ -590,7 +597,7 @@ typedef struct VehKind {
     s32 w00, w04;                /* 0x00: the two values for Vehicle.sideLimitA / fFC (lateral speed limits) */
     u16 frictionA, frictionB;                /* 0x08: friction factors (Vehicle.frictionA / f102) */
     u16 maxSteer;                     /* 0x0C */
-    u16 model;                   /* 0x0E: model number (also Vehicle.model) */
+    u16 model;                   /* 0x0E: model number (also P32_GET(Vehicle.model)) */
     u16 speedLimit;                     /* 0x10 */
     s16 speed;                     /* 0x12: speed */
     u16 unused14, fwdLimit, backLimit, weight, hp; /* 0x14 */
@@ -618,7 +625,7 @@ typedef struct SpawnerObj {
 typedef struct ContactRec {
     u16 kind;                    /* 0x00: 0xA = contact with a target */
     u16 pad[3];
-    FileSlot *who;               /* 0x08: the slot that was touched */
+    P32(struct_FileSlot) who;               /* 0x08: the slot that was touched */
 } ContactRec;
 
 /* Object of the slot at the head of HitTimerSlotList: live counters of the vehicle spawner (byte 7 for kind 1, byte 6 for the rest). */
@@ -662,8 +669,8 @@ typedef struct VehicleSpawn {                /* rows of VehicleSpawnRows (4 byte
 GVAR_FAR(VehicleSpawn, VehicleSpawnRows, []);
 
 /* ---- ovl2_player: the player actor handler and the player slots ---- */
-GVAR_FAR(FileSlot *, PlayerSlots, [8]);     /* player slots (0 = free) */
-GVAR_FAR(void *, PlayerFilesBuffer);            /* buffer for the player files */
+GVAR_FAR(P32(struct_FileSlot), PlayerSlots, [8]);     /* player slots (0 = free) */
+GVAR_FAR(P32(void), PlayerFilesBuffer);            /* buffer for the player files */
 GVAR_FAR(u8, PlayerTexSetRecords5, []);
 GVAR_FAR(char, PlayerFileNames, []);           /* 3 x 0x60 byte records, the first bytes of each are a file name */
 GVAR_FAR(u32, MarkedBitSet, []);            /* bit set */
@@ -678,8 +685,8 @@ void ResetActor(MocapObj *a);
 /* A script record (0x20 bytes) of the player combo interpreter; the commands are the first 10 halfwords. */
 typedef struct ScriptRec {
     u16 cmd[10];                 /* 0x00: commands, a first word of 0x600 ends the table */
-    u16 *pc;                     /* 0x14: current command, NULL = not started */
-    u16 *loop;                   /* 0x18: loop point */
+    P32(u16) pc;                     /* 0x14: current command, NULL = not started */
+    P32(u16) loop;                   /* 0x18: loop point */
     u16 wait;                    /* 0x1C: frames to wait */
     u16 pad1E;
 } ScriptRec;
@@ -689,7 +696,8 @@ GVAR_FAR(const u8, HitSoundKindMasks, []);
 GVAR_FAR(u16, StickDpadBits);
 GVAR_FAR(const u16, PadMaskIndexByKey, []);      /* pad button mask index by script key */
 typedef void (*ScriptFn)(Actor *a, int b, int c);
-GVAR_FAR(ScriptFn, ScriptCommandHandlers, []);   /* handlers of the script command 0x500 */
+P32_DEFINE_F(ScriptFn);
+GVAR_FAR(P32F(ScriptFn), ScriptCommandHandlers, []);   /* handlers of the script command 0x500 */
 GVAR_FAR(s32, StickMoveScaleX); GVAR_FAR(s32, StickMoveScaleY);
 GVAR_FAR(s16, PlayerTurnRate);
 void PlaySoundWithPitchSpread(const s32 *p, int b, int c, int d);
@@ -762,7 +770,7 @@ void ChangeSpawnKindWithFade(int type);
 
 /* ---- ovl2_enemies: enemies (list of scene objects, sorting, per kind tables) ---- */
 GVAR_FAR(char, EnemySourceName, []);       /* source file name of the enemy code (assert strings) */
-GVAR_FAR(u8 *, EnemyRecordTable);          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
+GVAR_FAR(P32(u8), EnemyRecordTable);          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
 /* One record of EnemyRecordTable (210 bytes), picked by EnemyRec.type. */
 typedef struct RingEntry {       /* 4 bytes, set up by InitRingEntry */
     u8 b0, b1, b2, b3;
@@ -782,12 +790,12 @@ typedef struct EnemyLevelRec {
     u8 pad88[0x8C - 0x88];
     u16 vals[35];                /* 0x8C: halfword values (see DefaultEnemyValues) */
 } EnemyLevelRec;
-#define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(EnemyRecordTable + (i) * 210))
+#define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(P32_GET(EnemyRecordTable) + (i) * 210))
 GVAR_FAR(u16, DefaultEnemyValues, []);        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
 typedef s8 (*EnemyCmp)(u32 a, u32 b);
 int GetDirectionAngleXZ2(const void *a, const void *b) PLAT_LABEL("GetDirectionAngleXZ");
 int GetVehicleModeOf(void *obj) PLAT_LABEL("GetVehicleMode");
-GVAR_FAR(PathGraph *, LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
+GVAR_FAR(P32(struct_PathGraph), LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
 GVAR_FAR(u8, EnemyDistanceTable, []);         /* table of 40 byte records (halfword 0 = distance) */
 GVAR_FAR(u16, GraphNeighbourOffsets, []);        /* four neighbour cell offsets */
 GVAR_FAR(u16, EnemyRandomPart);
@@ -824,7 +832,8 @@ GVAR_FAR(s32, NearClipDistance); GVAR_FAR(s32, HudRightPicture); GVAR_FAR(s32, H
 GVAR_FAR(s16, HudBlendValue);
 GVAR_FAR(s16, MinimapCenterX); GVAR_FAR(s16, MinimapCenterZ); GVAR_FAR(s16, PanelSlideStep); GVAR_FAR(s16, PanelSlidePhase);
 typedef void (*MapScrollCb)(void);
-GVAR_FAR(MapScrollCb, MinimapScrollCallback);
+P32_DEFINE_F(MapScrollCb);
+GVAR_FAR(P32F(MapScrollCb), MinimapScrollCallback);
 
 GVAR_FAR(Rect, HudQuadRect);
 GVAR_FAR(u8, HudQuadColour, []);
@@ -840,7 +849,7 @@ GVAR_FAR(u8, AreaVariant, []); GVAR_FAR(u8, CurrentLevelNumber, []); GVAR_FAR(u8
 GVAR_FAR(s16, HudPictureIndices, []);
 GVAR_FAR(u8, HudMessageTimer); GVAR_FAR(u8, HudMessageId);
 GVAR_FAR(u8, HudMessageColoursSet1, []); GVAR_FAR(u8, HudMessageColoursSet2, []); GVAR_FAR(u8, HudDefaultColours, []); GVAR_FAR(u8, HudMessageColoursSet4, []);
-GVAR_FAR(u8 *, HudMessageColours);
+GVAR_FAR(P32(u8), HudMessageColours);
 GVAR_FAR(s16, HudBoxRows, []);
 GVAR_FAR(u32, CurrentOrderingTable);
 GVAR_FAR(s16, HudPictureOffsetTable, []);
@@ -868,7 +877,7 @@ typedef struct HudItem {
 } HudItem;
 typedef struct HudMenu {
     u8 pad00[4];
-    HudItem *items;              /* 0x04 */
+    P32(struct_HudItem) items;              /* 0x04 */
     u16 count;                   /* 0x08 */
 } HudMenu;
 GVAR_FAR(u32, ValueLabelText); GVAR_FAR(u32, OptionalValueText);
@@ -885,7 +894,7 @@ void SelectFirstListEntry(void *a);
 /* HUD pane (inventory / gadget list window): item array at +4, selection in the high byte of halfword 0x0A. */
 typedef struct HudPane {
     u8 pad00[4];
-    HudItem *items;              /* 0x04 */
+    P32(struct_HudItem) items;              /* 0x04 */
     u16 count;                   /* 0x08 */
     u16 selw;                    /* 0x0A: selected item << 8 */
     u8 pad0C[0xE];
@@ -894,7 +903,7 @@ typedef struct HudPane {
     s16 repeatDelay;                     /* 0x20: repeat delay */
     u16 scrollPos;                     /* 0x22: scroll position */
 } HudPane;
-typedef struct HudLine { u16 text; u16 pad; const u8 *rgb; } HudLine;
+typedef struct HudLine { u16 text; u16 pad; P32(cu8) rgb; } HudLine;
 GVAR_FAR(HudLine, GaugeColumnLines, []);
 GVAR_FAR(const char *, PaneTitleTextA); GVAR_FAR(const char *, PaneTitleText1); GVAR_FAR(const char *, PaneTitleText0);
 GVAR_FAR(u16, PaneScrollStepY);
@@ -913,7 +922,7 @@ void PopMenu(int a, int b);
 void ResumeSound(void);
 GVAR_FAR(u16, BackdropLightPhases, [2]);
 GVAR_FAR(s16, BackdropLightX); GVAR_FAR(s16, BackdropLightY); GVAR_FAR(s16, FirstListCount); GVAR_FAR(s16, SecondListCount);
-GVAR_FAR(HudMenu *, PreviousMenu);
+GVAR_FAR(P32(struct_HudMenu), PreviousMenu);
 GVAR(s16, SineTable, []);
 HudMenu *GetCurrentMenu(void);
 void SetOnlyMenu(HudMenu *m);
@@ -929,14 +938,15 @@ void ResumeLevelAudio(void);
 #define PIECE_SCRIPT(p, n) (((u16 **)((u8 *)(p) + 0x25C))[n])
 #define PIECE_ANIMS(p) (*(AnimRec **)((u8 *)(p) + 0x660))
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
-#define EVS(f) ((EvScript *)(f)->obj)
+#define EVS(f) ((EvScript *)P32_GET((f)->obj))
 typedef int (*GameCmdFn)(const ScriptCmd *cmd, Fsm *f);
-GVAR_FAR(GameCmdFn, ScriptHandlerTable, []);  /* handler per opcode 0x00..0x81 */
+P32_DEFINE_F(GameCmdFn);
+GVAR_FAR(P32F(GameCmdFn), ScriptHandlerTable, []);  /* handler per opcode 0x00..0x81 */
 GVAR_FAR(char, DebugTextBuffer, []);       /* debug text buffer */
 GVAR_FAR(const char, ScriptDebugFormat, []); /* "%d:%d (%d,%d,%d,%d)..." */
 GVAR_FAR(u32, MarkedBitSet, []);
 GVAR_FAR(u16, MissionLevelTableRound0, []);        /* 24 level entries of 4 bytes, low byte = level */
-GVAR_FAR(u8 *, CurrentLevelRecord);          /* current level record, byte 0 = level */
+GVAR_FAR(P32(u8), CurrentLevelRecord);          /* current level record, byte 0 = level */
 void StartPieceAnimationLoops(void *piece);
 void StartPieceScripts(void *piece);
 
@@ -1016,7 +1026,7 @@ void InitWorldAfterLoad(MapObj *world);
 GVAR_FAR(u8, EnemyHudPictureTable, []);
 GVAR_FAR(u16, BossCounter);
 GVAR_FAR(s16, BossValue);
-GVAR_FAR(u8 *, BossObject);
+GVAR_FAR(P32(u8), BossObject);
 void ResetAndActivateActor(MocapObj *p);
 GVAR_FAR(const u8, BossParticleColours, []);
 int GetNChunkValue(const MocapObj *m);
@@ -1024,7 +1034,7 @@ u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);
 void PlayRandomSoundOfThree(u8 *p);
 GVAR_FAR(u16, HitReactionTable, []);
 GVAR_FAR(u8, ParticlePool, []);
-GVAR_FAR(Particle *, ParticleFreeList);
+GVAR_FAR(P32(struct_Particle), ParticleFreeList);
 GVAR_FAR(u32, ParticleActiveCount);
 GVAR_FAR(u8, ViewMatrix, []);
 /* Descriptor of a particle emitter (34 bytes, table EmitterDescriptors). */
@@ -1050,12 +1060,12 @@ typedef struct ParticleEmitterObj {
     u8 pad0C[0x28];
     s16 desc;                    /* 0x34: index into EmitterDescriptors */
     u8 pad36[2];
-    TexRect *tex;                /* 0x38: texture records of page 6 */
+    P32(struct_TexRect) tex;                /* 0x38: texture records of page 6 */
     s32 count;                   /* 0x3C: remaining spawn intervals */
     s32 timer;                   /* 0x40: frames to the next particle */
     s32 interval;                /* 0x44 */
     u8 pad48[0x10];
-    Particle *list;              /* 0x58 */
+    P32(struct_Particle) list;              /* 0x58 */
 } ParticleEmitterObj;
 
 /* Fsm.obj of MapParticleEmitterState (its FsmParams record is at 0x34). */
@@ -1064,12 +1074,12 @@ typedef struct MapEmitterObj {
     u8 pad0C[0x1E];
     s16 slot;                    /* 0x2A: index into the overlay model slot words */
     u8 pad2C[8];
-    FsmParams *rec;              /* 0x34: b10 = descriptor index, b13 = energy, h1A = spawn interval */
+    P32(struct_FsmParams) rec;              /* 0x34: b10 = descriptor index, b13 = energy, h1A = spawn interval */
     u8 pad38[4];
     s16 snd;                     /* 0x3C: sound slot, -1 = none */
     s16 timer;                   /* 0x3E: frames to the next particle */
     u8 pad40[8];
-    Particle *list;              /* 0x48 */
+    P32(struct_Particle) list;              /* 0x48 */
 } MapEmitterObj;
 
 /* Object of DebrisCloudState: texture record at 0x38, model with texture record tables at 0x50. */
@@ -1077,17 +1087,17 @@ typedef struct QuadTexOwner { u8 pad00[0x28]; TexRect *sets[]; } QuadTexOwner;
 typedef struct QuadObj {
     s32 x, y, z;                 /* 0x00 */
     u8 pad0C[0x2C];
-    TexRect *rec;                /* 0x38: texture record array, NULL = take it from `model` */
+    P32(struct_TexRect) rec;                /* 0x38: texture record array, NULL = take it from `model` */
     u8 pad3C[0x10];
-    u32 (*fn)(Particle *);       /* 0x4C: particle function of the cloud */
-    QuadTexOwner *model;         /* 0x50 */
+    P32F(ParticleFn) fn;       /* 0x4C: particle function of the cloud */
+    P32(struct_QuadTexOwner) model;         /* 0x50 */
     u8 pad54[4];
-    Particle *list;              /* 0x58 */
+    P32(struct_Particle) list;              /* 0x58 */
 } QuadObj;
 
 /* Descriptor of a smoke / dust emitter (8 bytes, table SmokeEmitterDescriptors). */
 typedef struct SmokeDesc {
-    u32 (*fn)(Particle *);       /* 0x00: particle function */
+    P32F(ParticleFn) fn;       /* 0x00: particle function */
     u8 count;                    /* 0x04: number of intervals the emitter runs */
     u8 interval;                 /* 0x05: frames between two bursts */
     union { u16 sound; u8 soundId; };   /* 0x06: ambient effect id (0 = none) */
@@ -1100,14 +1110,14 @@ typedef struct SmokeEmitterObj {
     u8 pad0C[0x28];
     s16 desc;                    /* 0x34: index into SmokeEmitterDescriptors (0x4C.. selects the burst size) */
     u8 pad36[2];
-    TexRect *tex;                /* 0x38 */
+    P32(struct_TexRect) tex;                /* 0x38 */
     s32 count;                   /* 0x3C */
     s32 timer;                   /* 0x40 */
     s32 interval;                /* 0x44 */
     u8 pad48[4];
     u32 snd;                     /* 0x4C: non-zero while the ambient sound plays */
     u8 pad50[8];
-    Particle *list;              /* 0x58 */
+    P32(struct_Particle) list;              /* 0x58 */
 } SmokeEmitterObj;
 
 GVAR_FAR(s16, FlarePhaseTable, []); GVAR_FAR(s16, FlareRingIndexTable, []);
@@ -1119,7 +1129,7 @@ typedef struct TrailSeg {
     s32 b[3];                    /* 0x10 */
     s32 pad1C;
 } TrailSeg;
-GVAR_FAR(void *, TrailBuffer);
+GVAR_FAR(P32(void), TrailBuffer);
 GVAR_FAR(s16, TrailStart); GVAR_FAR(s16, TrailTail);
 GVAR_FAR(u32, TrailColour);
 GVAR_FAR(u8, EnemyBehaviourFunctions, []);

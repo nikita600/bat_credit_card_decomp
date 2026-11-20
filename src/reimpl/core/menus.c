@@ -68,11 +68,11 @@ void RunMenuInput(u32 menu)
         }
     }
     ((Menu *)(uptr)(u32)CurrentMenu)->cursorPos++;
-    item = m->items + (m->cursor >> 8);
+    item = P32_GET(m->items) + (m->cursor >> 8);
     item->flags |= 4;
     m->fired = 0;
-    in = item->input;
-    if (in->fn == NULL) {
+    in = P32_GET(item->input);
+    if (P32_GET(in->fn) == NULL) {
         return;
     }
     do {
@@ -100,12 +100,12 @@ void RunMenuInput(u32 menu)
             break;
         }
         if (fire) {
-            in->fn(item, m);
+            P32_GET(in->fn)(item, m);
             m->fired++;
         }
         item->flags &= 0xFFFB;
         in++;
-    } while (in->fn != NULL);
+    } while (P32_GET(in->fn) != NULL);
 }
 
 /* Runs the input table of the current menu. */
@@ -180,7 +180,7 @@ void ClampListSelection(Menu *l)
     } else {
         sel &= 0xFFFF;
     }
-    l->cursor = sel << 8;
+    (l->cursor = sel << 8);
 }
 
 /* Steps the selection of the list `l` back (wrapping, ClampListSelection) until a selectable entry (28 bytes each, table
@@ -192,11 +192,11 @@ void SelectPreviousListEntry(int unused, Menu *l)
     int more;
 
     do {
-        l->cursor = (l->cursor & 0xFF00) - 0x100;
+        (l->cursor = (l->cursor & 0xFF00) - 0x100);
         ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) != 0) {
+        if ((u16)IsListEntrySelectable(&P32_GET(l->items)[l->cursor >> 8].flags) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -210,11 +210,11 @@ void SelectNextListEntry(int unused, Menu *l)
     int more;
 
     do {
-        l->cursor = (l->cursor & 0xFF00) + 0x100;
+        (l->cursor = (l->cursor & 0xFF00) + 0x100);
         ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) != 0) {
+        if ((u16)IsListEntrySelectable(&P32_GET(l->items)[l->cursor >> 8].flags) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -226,12 +226,12 @@ void SelectFirstListEntry(Menu *l)
 {
     int left = l->count;
 
-    while ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) == 0) {
+    while ((u16)IsListEntrySelectable(&P32_GET(l->items)[l->cursor >> 8].flags) == 0) {
         if ((s16)left <= 0) {
             break;
         }
         left--;
-        l->cursor = (l->cursor & 0xFF00) + 0x100;
+        (l->cursor = (l->cursor & 0xFF00) + 0x100);
         ClampListSelection(l);
     }
 }
@@ -299,8 +299,8 @@ u32 SetCurrentMenu(Menu *menu)
         return old;
     }
     menu->cursorPos = 0;
-    if (menu->onSelect != NULL) {
-        menu->onSelect(menu);
+    if (P32_GET(menu->onSelect) != NULL) {
+        P32_GET(menu->onSelect)(menu);
     }
     return old;
 }
@@ -327,11 +327,11 @@ void DrawMenu(Menu *menu, int x, int y)
     if ((s16)y == -1) {
         pos[1] = menu->defY;
     }
-    if (menu->onUpdate != NULL) {
-        menu->onUpdate(menu);
+    if (P32_GET(menu->onUpdate) != NULL) {
+        P32_GET(menu->onUpdate)(menu);
     }
 
-    item = menu->items;
+    item = P32_GET(menu->items);
     if (menu->count == 0) {
         return;
     }
@@ -341,11 +341,11 @@ void DrawMenu(Menu *menu, int x, int y)
             item->flags |= 4;
         }
         if (item->flags & 1) {
-            if (item->onEnter != NULL) {
-                item->onEnter(item, menu);
+            if (P32_GET(item->onEnter) != NULL) {
+                P32_GET(item->onEnter)(item, menu);
             }
-            if (item->onDraw != NULL) {
-                item->onDraw(&pos[0], &pos[1], item, menu);
+            if (P32_GET(item->onDraw) != NULL) {
+                P32_GET(item->onDraw)(&pos[0], &pos[1], item, menu);
             }
         }
         item->flags &= 0xFFFB;

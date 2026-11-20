@@ -6,7 +6,7 @@
 
 /* 8 byte records at NChunkTable, `data` is non-zero when the animation chunk exists. */
 typedef struct NChunkRec {
-    AnimChunk *data;
+    P32(struct_AnimChunk) data;
     u16 unused04;
     u16 pad06;
 } NChunkRec;
@@ -26,9 +26,9 @@ typedef struct HostObj { u8 pad00[0x10]; ObjMid *mid; } HostObj;
 typedef struct LNode { struct LNode *next; } LNode;
 
 typedef struct LCursor {
-    LNode *head;
+    P32(struct_LNode) head;
     u32 unk4;
-    LNode *cur;
+    P32(struct_LNode) cur;
     u32 unkC;
 } LCursor;
 

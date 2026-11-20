@@ -23,8 +23,8 @@ void AddModelEntry(IList *list, int index, int arg, ModelsTestFn test)
 
         tries--;
         if (ok) {
-            list->slots[(u16)index] = (u8)id;
-            list->cursor = (u8)id;
+            P32_GET(list->slots)[(u16)index] = (u8)id;
+            (list->cursor = (u8)id);
             break;
         }
 
@@ -48,14 +48,14 @@ void InitIdList(IList *list, u32 size, u32 count, u8 *slots, void **entries, ILi
     u16 n = (u16)count;          /* the arguments are 16 bit values, the caller's upper bits do not count */
     u16 sz = (u16)size;
 
-    list->slots = slots;
+    P32_SET(list->slots, slots);
     list->size = sz;
     list->count = (u8)count;
-    list->cursor = 1;
-    list->entries = entries;
+    (list->cursor = 1);
+    P32_SET(list->entries, entries);
 
     for (i = 0; i < sz; i++) {
-        list->slots[i] = 0;
+        P32_GET(list->slots)[i] = 0;
     }
 
     for (i = 0; i < n; i++) {
@@ -70,6 +70,6 @@ void ReleaseIdListEntry(IList *list, u32 index, ModelsFreeFn fn)
 {
     u16 slot = (u16)index;
 
-    fn(list, list->slots[slot]);
-    list->slots[slot] = 0;
+    fn(list, P32_GET(list->slots)[slot]);
+    P32_GET(list->slots)[slot] = 0;
 }
