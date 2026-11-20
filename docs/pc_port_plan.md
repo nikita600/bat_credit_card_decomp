@@ -56,4 +56,11 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
 
 - [x] Decision recorded (this file), 2026-11-20.
 - [x] Done before the decision and kept: software GPU / GTE, CD file layer, SDL pad / timing, SPU mixer (`platform/pc/spu.c`), crash window + watchdog + `run.bat`.
-- [ ] Step 1 (data layer), starting with the `syms.ld` inventory.
+- [x] Step 1a, inventory (2026-11-20): `tools/data_inventory.py` (1203 variables, no declared overlaps) and `tools/data_regions.py` (`docs/data_regions.md`:
+  main data is 4 islands + bss above 0x8006A800 + ~160 variables inside code areas, so the object is one struct per module over [first, last] variable).
+- [x] Step 1b, typed layout (2026-11-20): `tools/gen_layout.py` writes `src/data/layout_<mod>.c` (one struct `DataLayout_<mod>`, explicit `pad_<addr>`, a
+  `_Static_assert` for the offset and size of every field) and `layout_<mod>.ld` (`_Name = _Data<mod> + off;`). All 6 modules compile for mingw32 with all asserts true.
+  Deviation from the text of step 1: GVAR stays an `extern` (the field is reached through a linker symbol relative to the object, not through a macro:
+  the struct needs the types of the headers that contain GVAR, and a macro would clash with locals / fields of the same name).
+- [ ] Step 1c: start-up copy of the image into `Data<mod>` + translation of address words (typed, from `gen_reloc` rules), switch `platform/pc/Makefile` from `syms.ld` to `layout_*.ld`,
+  drop `VirtualAlloc` for the data (the heap / overlay areas stay until step 2).

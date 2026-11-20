@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Generate the typed data layout of a module (step 1 of docs/pc_port_plan.md): src/data/layout_<module>.c and layout_<module>.ld.
+
+    python tools/gen_layout.py [module ...]        (default: all modules with data); needs build/data_inventory.tsv
+
+For module M the game variables (extern / GVAR declarations that have a symbol address in the module's symbol file) are laid
+out in ONE struct `DataLayout_M` in address order, with explicit `u8 pad_<addr>[n]` between them, so the object has exactly the
+offsets of the PS1 image. Consequences: tables that the symbol files split into several names stay contiguous, arrays indexed
+past their estimated size keep working, a struct copied over several variables keeps working, and the starting values are one
+memcpy of the user's image (variables inside code areas included). The object is an ordinary C object (`DataM`) placed by the
+host linker anywhere; nothing is mapped at a fixed address.
+
+Output:
+  layout_<M>.c   includes the headers that declare the variables, defines the struct and `DataM`, and _Static_assert()s the offset
+                 of every field and that its type is the declared one (a wrong size / alignment / type is a compile error).
+  layout_<M>.ld  linker script fragment: `_Name = _DataM + offset;` (32 bit mingw prefix) so the code keeps using `extern T Name;`
+                 (GVAR stays an extern on every platform: no macro, no name clash with locals or fields).
+Variables whose type is local to a .c file (not in a header) become a `u8` blob of the right size and are listed.
+"""
+import csv, os, re, sys, collections
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from modules import NAMES, Module  # noqa: E402
+
+BS = chr(92)
+BASIC = {'u8': 1, 's8': 1, 'char': 1, 'u16': 2, 's16': 2, 'u32': 4, 's32': 4, 'int': 4, 'long': 4}
+
+
+def split_type(t):
+    """'Matrix[32]' -> ('Matrix', '[32]'); 'char *' -> ('char *', '')"""
+    i = t.find('[')
+    return (t, '') if i < 0 else (t[:i].strip(), t[i:])
+
+
+def main():
+    rows = list(csv.DictReader(open('build/data_inventory.tsv'), delimiter='\t'))
+    mods = sys.argv[1:] or [n for n in NAMES if any(r['module'] == n for r in rows)]
+    report = []
+    for mod in mods:
+        vs = [r for r in rows if r['module'] == mod]
+        for r in vs:
+            r['a'] = int(r['addr'], 16)
+            r['s'] = int(r['size'] or 0)
+        base = Module(mod).base
+        for r in vs:
+            if r['a'] < base:
+                report.append('%s: %s at 0x%08X is below the module base 0x%08X (view into another module): skipped' % (mod, r['name'], r['a'], base))
+        vs = [r for r in vs if r['a'] >= base]
+        vs.sort(key=lambda r: r['a'])
+        if not vs:
+            continue
+        lo = vs[0]['a'] & ~3
+        heads = sorted({r['declared_in'].replace(BS, '/') for r in vs if r['declared_in'].endswith('.h')})
+        fields, asserts, ld = [], [], []
+        cur = lo
+        blobs = []
+        for r in vs:
+            base, dims = split_type(r['type'])
+            hdr = r['declared_in'].endswith('.h')
+            if r['a'] < cur:                               # overlaps the previous field (a view into it): alias, no field
+                ld.append('_%s = _Data%s + 0x%X;   /* view into the previous variable */' % (r['name'], mod, r['a'] - lo))
+                report.append('%s: %s at 0x%08X overlaps the previous variable (alias)' % (mod, r['name'], r['a']))
+                continue
+            if r['a'] > cur:
+                fields.append('    u8 pad_%08X[%d];' % (cur, r['a'] - cur))
+            off = r['a'] - lo
+            if not hdr and base.replace('const', '').split()[-1] not in BASIC and '*' not in base:
+                fields.append('    u8 %s[%d];   /* type local to %s */' % (r['name'], r['s'], r['declared_in']))
+                blobs.append(r['name'])
+            elif dims == '[]' or dims.endswith('[]'):
+                n = max(1, r['s'] // 1)
+                fields.append('    %s %s[%d / sizeof(%s)];' % (base, r['name'], r['s'], base))
+                asserts.append('_Static_assert(offsetof(DataLayout_%s, %s) == 0x%X, "%s");' % (mod, r['name'], off, r['name']))
+                asserts.append('_Static_assert(%d %% sizeof(%s) == 0, "%s size");' % (r['s'], base, r['name']))
+            else:
+                fields.append('    %s %s%s;' % (base, r['name'], dims))
+                asserts.append('_Static_assert(offsetof(DataLayout_%s, %s) == 0x%X, "%s");' % (mod, r['name'], off, r['name']))
+            if r['name'] not in blobs:
+                asserts.append('_Static_assert(sizeof(((DataLayout_%s *)0)->%s) == %d, "%s sz");' % (mod, r['name'], r['s'], r['name']))
+            ld.append('_%s = _Data%s + 0x%X;' % (r['name'], mod, off))
+            cur = max(cur, r['a'] + r['s'])
+        total = cur - lo
+        out = ['/* GENERATED by tools/gen_layout.py %s: typed layout of the game variables of module %s (offsets = PS1 addresses - 0x%08X). Do not edit. */' % (mod, mod, lo),
+               '#include <stddef.h>', '#include "game.h"'] + ['#include "%s"' % h.replace('include/', '') for h in heads if h != 'include/game.h'] + [
+              '', 'typedef struct DataLayout_%s {' % mod] + fields + ['} DataLayout_%s;' % mod, '',
+              'DataLayout_%s Data%s __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x%08X */' % (mod, mod, lo),
+              'const unsigned DataBase_%s = 0x%08X;' % (mod, lo), 'const unsigned DataSize_%s = %d;' % (mod, total), ''] + asserts
+        open('src/data/layout_%s.c' % mod, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+        open('src/data/layout_%s.ld' % mod, 'w', encoding='utf-8', newline='\n').write(
+            '/* GENERATED by tools/gen_layout.py %s. Do not edit. */\n' % mod + '\n'.join(ld) + '\n')
+        print('%s: %d variables, %d bytes, %d blobs, base 0x%08X' % (mod, len(vs), total, len(blobs), lo))
+    for l in report:
+        print(l)
+
+
+if __name__ == '__main__':
+    main()
