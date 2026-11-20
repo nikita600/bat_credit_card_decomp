@@ -136,7 +136,7 @@ static void PushSxy(s64 x, s64 y)
     y = y < -0x400 ? -0x400 : y > 0x3FF ? 0x3FF : y;
     D[12] = D[13];
     D[13] = D[14];
-    D[14] = (u32)(s16)x | ((u32)(u16)(s16)y << 16);
+    D[14] = (u32)(u16)(s16)x | ((u32)(u16)(s16)y << 16);
 }
 
 static void PushSz(s64 z)
@@ -192,14 +192,6 @@ static void Rtps(int n, int sf, int lm)
         }
     }
     q = div;
-    {   /* TEMP DEBUG */
-        static int dn;
-        s64 xx = ((s64)(s32)C[24] + (s64)IR(1) * q) >> 16, yy = ((s64)(s32)C[25] + (s64)IR(2) * q) >> 16;
-        if (dn < 14 && ((vx == 0 && vy == 6016 && vz == 11776) || (vx == 0 && vy == 5632 && vz == 11772) || (vx == 1024 && vy == 6016 && vz == 11776) || (vx == 768 && vy == 5632 && vz == 11690))) {
-            dn++;
-            fprintf(stderr, "[dbgg] v %d,%d,%d m %d,%d,%d sz3 %u q %d ofx %d ofy %d ir %d,%d -> %d,%d rot %08X %08X %08X %08X %08X tr %d %d %d%c", (int)vx, (int)vy, (int)vz, (int)m[0], (int)m[1], (int)m[2], D[19], (int)q, (s32)C[24] >> 16, (s32)C[25] >> 16, IR(1), IR(2), (int)xx, (int)yy, C[0], C[1], C[2], C[3], C[4], (int)C[5], (int)C[6], (int)C[7], 10);
-        }
-    }
     PushSxy(((s64)(s32)C[24] + (s64)IR(1) * q) >> 16, ((s64)(s32)C[25] + (s64)IR(2) * q) >> 16);
     {
         s64 m0 = (s64)(s32)C[28] + (s64)(s32)C[27] * q;

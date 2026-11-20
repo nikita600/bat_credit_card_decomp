@@ -75,11 +75,6 @@ void Gpu_Present(void)
         if (ev.type == SDL_QUIT) {
             exit(0);
         }
-        if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym >= SDLK_F1 && ev.key.keysym.sym <= SDLK_F4) {
-            extern int CullDebug;
-            CullDebug ^= 1 << (ev.key.keysym.sym - SDLK_F1);
-            fprintf(stderr, "[cull] disabled mask %X (F1 depth, F2 off-screen, F3 backface, F4 subdivision)%c", CullDebug, 10);
-        }
     }
     if (w > VW) w = VW;
     if (h > VH) h = VH;
