@@ -14,8 +14,6 @@ u16 CameraModeTimer;
 u8 LastTickPhase;
 u16 DeathSequenceStarted;
 u16 DeathSequenceFlag;
-s16 SecondListCount;
-s16 FirstListCount;
 s16 PanelSlideRange;
 s16 SoundMenuCursor;
 s16 SoundMenuMode;
@@ -191,8 +189,6 @@ const StateObj_ StateObjs_ovl2[] = {
     { 0x800CFF74, 1, (void *)&LastTickPhase },
     { 0x800CFFE4, 2, (void *)&DeathSequenceStarted },
     { 0x800CFFE6, 2, (void *)&DeathSequenceFlag },
-    { 0x800D0258, 2, (void *)&SecondListCount },
-    { 0x800D043C, 2, (void *)&FirstListCount },
     { 0x800D0662, 2, (void *)&PanelSlideRange },
     { 0x800D06C0, 2, (void *)&SoundMenuCursor },
     { 0x800D06E8, 2, (void *)&SoundMenuMode },

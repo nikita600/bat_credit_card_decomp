@@ -406,19 +406,19 @@ void UpdatePane(HudPane *pane)
 }
 
 // 0x8009F548
-/* Pane update, panel text 1, then the title string PaneTitleText1. */
-void UpdatePaneWithText1(void)
+/* Pane update (the original passes on its untouched argument, the menu), panel text 1, then the title string PaneTitleText1. */
+void UpdatePaneWithText1(HudPane *pane)
 {
-    UpdatePane(0);
+    UpdatePane(pane);
     DrawPanelDescription(1);
     DrawSlidingTitle(PaneTitleText1);
 }
 
 // 0x8009F580
 /* Pane update, panel text 0, then the title string PaneTitleText0. */
-void UpdatePaneWithText0(void)
+void UpdatePaneWithText0(HudPane *pane)
 {
-    UpdatePane(0);
+    UpdatePane(pane);
     DrawPanelDescription(0);
     DrawSlidingTitle(PaneTitleText0);
 }
@@ -682,8 +682,9 @@ void OpenGadgetScreen(void)
     ClearMenuEntryFields(&FirstListMenu);
     ClearMenuEntryFields(&SecondListMenu);
     RefreshHudItemLists();
-    FirstListCount = CountVisibleMenuEntries(&FirstListMenu);
-    SecondListCount = CountVisibleMenuEntries(&SecondListMenu);
+    /* the count lives in the pane field +0x20 of each list (the pane structs extend past HudMenu inside the data object) */
+    ((HudPane *)&FirstListMenu)->repeatDelay = CountVisibleMenuEntries(&FirstListMenu);
+    ((HudPane *)&SecondListMenu)->repeatDelay = CountVisibleMenuEntries(&SecondListMenu);
     SetCurrentMenu(P32_GET(PreviousMenu));
     old = GameState;
     GameState = 9;

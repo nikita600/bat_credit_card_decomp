@@ -900,7 +900,7 @@ typedef struct HudPane {
     u8 pad0C[0xE];
     u16 scrollSumY, scrollSumX;                /* 0x1A, 0x1C: running sums of the scroll steps */
     u8 pad1E[2];
-    s16 repeatDelay;                     /* 0x20: repeat delay */
+    s16 repeatDelay;                     /* 0x20: repeat delay; in the gadget lists the number of shown entries (the carousel step is 0x1000 / it) */
     u16 scrollPos;                     /* 0x22: scroll position */
 } HudPane;
 typedef struct HudLine { u16 text; u16 pad; P32(cu8) rgb; } HudLine;
@@ -921,8 +921,7 @@ void ToggleMenuFlag(void);
 void PopMenu(int a, int b);
 void ResumeSound(void);
 GVAR_FAR(u16, BackdropLightPhases, [2]);
-GVAR_FAR(s16, BackdropLightX); GVAR_FAR(s16, BackdropLightY); GVAR_FAR(s16, FirstListCount); GVAR_FAR(s16, SecondListCount);
-GVAR_FAR(P32(struct_HudMenu), PreviousMenu);
+GVAR_FAR(s16, BackdropLightX); GVAR_FAR(s16, BackdropLightY);GVAR_FAR(P32(struct_HudMenu), PreviousMenu);
 GVAR(s16, SineTable, []);
 HudMenu *GetCurrentMenu(void);
 void SetOnlyMenu(HudMenu *m);
