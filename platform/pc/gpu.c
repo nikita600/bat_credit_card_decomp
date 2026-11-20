@@ -734,7 +734,7 @@ void SetDefDispEnv(void *env, int x, int y, int w, int h)
 
     memset(env, 0, 20);
     e[0] = (s16)x; e[1] = (s16)y; e[2] = (s16)w; e[3] = (s16)h;
-    e[6] = 0; e[7] = 0; e[8] = (s16)w; e[9] = (s16)h;   /* screen: 0,0 and the same size; the game sets the real values */
+    e[4] = 0; e[5] = 0; e[6] = (s16)w; e[7] = (s16)h;   /* screen RECT (bytes 8..15): 0,0 and the same size; the game sets the real values. Bytes 16..19 (isinter, isrgb24) stay 0 */
 }
 
 void SetDefDrawEnv(void *env, int x, int y, int w, int h)

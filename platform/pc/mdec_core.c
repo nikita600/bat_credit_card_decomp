@@ -119,8 +119,13 @@ int Mdec_VlcDecode(const uint8_t *bs, uint32_t bytes, uint16_t *out, int cap)
             } else {
                 run = VlcLut[w].run;
                 level = VlcLut[w].level;
-                if ((w >> (15 - len)) & 1) {
-                    level = -level;
+                {   /* the sign bit follows the code; for 16 bit codes it is outside the 16 bit window */
+                    Bits sb = b;
+
+                    sb.pos += (uint32_t)len;
+                    if (Peek16(&sb) & 0x8000) {
+                        level = -level;
+                    }
                 }
                 b.pos += (uint32_t)len + 1;
             }

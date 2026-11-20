@@ -194,6 +194,15 @@ int StGetNext(unsigned **addr, unsigned **header)
             Sleep(2);
         }
     }
+    {   /* diagnostics: a frame number that does not follow the previous one (the game aborts on that) */
+        static unsigned prev;
+        unsigned fr = f->hdr[8] | (f->hdr[9] << 8) | (f->hdr[10] << 16) | ((unsigned)f->hdr[11] << 24);
+
+        if (fr != prev + 1) {
+            fprintf(stderr, "[str] frame %u after %u (sector %u, %u bytes)\n", fr, prev, Sector, f->bytes);
+        }
+        prev = fr;
+    }
     *addr = (unsigned *)f->data;
     *header = (unsigned *)f->hdr;
     return 0;
