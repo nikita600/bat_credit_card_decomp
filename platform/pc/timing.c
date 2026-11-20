@@ -9,6 +9,7 @@
 #define FRAME_HZ 60
 
 void Gpu_VSyncRefresh(void);   /* gpu.c */
+void Plat_CdTick(void);        /* cd.c */
 
 static LARGE_INTEGER Freq, Start;
 static int Inited;
@@ -170,5 +171,6 @@ int VSync(int mode)
     Gpu_VSyncRefresh();   /* keeps the window showing VRAM while the game loads without presenting frames */
     HostVSyncs++;
     Dispatch(LastCall);
+    Plat_CdTick();
     return 0;
 }

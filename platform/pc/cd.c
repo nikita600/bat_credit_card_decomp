@@ -5,6 +5,7 @@
  * seek) remembers the position and CdRead copies the sectors of the file behind it into the PS1 RAM. Transfers are
  * synchronous: the "wait for" calls report completion at once. Streaming (XA, movies) is not handled here yet. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 #include "types.h"
@@ -20,11 +21,17 @@
 
 typedef struct { u8 pos[4]; u32 size; char name[16]; } CdFileRec;   /* CdlFILE of PsyQ */
 
-static struct { char path[96]; u32 lba; u32 size; } Files[CD_MAX_FILES];
+static struct { char path[96]; u32 lba; u32 size; int raw; u32 sectors; } Files[CD_MAX_FILES];   /* raw: RIFF/CDXA container of 2352 byte sectors (XA, STR) */
 static int FileCount;
 static u32 NextLba = CD_FIRST_LBA;
 static u32 SeekLba;
 static void (*ReadyCb)(int);
+static int FilterFile, FilterChan;
+
+void Cdstream_StartXa(const char *path, u32 first, int file, int chan);   /* cdstream.c */
+void Cdstream_StartCdda(const char *path);
+void Cdstream_Stop(void);
+void Cdstream_Tick(void (*ready)(int));
 
 static int ToBcd(int v) { return ((v / 10) << 4) | (v % 10); }
 static int FromBcd(int v) { return (v >> 4) * 10 + (v & 15); }
@@ -79,13 +86,29 @@ int CdSearchFile(void *file, const char *name)
             fprintf(stderr, "[cd] file not found: %s\n", path);
             return 0;
         }
+        {
+            u8 head[12] = { 0 };
+
+            if (fread(head, 1, 12, f) != 12) {
+                memset(head, 0, sizeof(head));
+            }
+            Files[i].raw = memcmp(head, "RIFF", 4) == 0 && memcmp(head + 8, "CDXA", 4) == 0; if (strstr(path, "/XA/") == NULL) Files[i].raw = 0;   /* movies (STR) keep the plain file view until the MDEC path exists */
+        }
         fseek(f, 0, SEEK_END);
         size = ftell(f);
         fclose(f);
         strcpy(Files[i].path, path);
         Files[i].lba = NextLba;
-        Files[i].size = (u32)size;
-        NextLba += ((u32)size + CD_SECTOR - 1) / CD_SECTOR + 16;
+        if (Files[i].raw) {
+            /* the disc reports 2336 bytes per sector for XA / STR files (the game plays size / 2336 sectors) */
+            Files[i].sectors = (u32)(size - 44) / 2352;
+            Files[i].size = Files[i].sectors * 2336;
+            NextLba += Files[i].sectors + 16;
+        } else {
+            Files[i].sectors = ((u32)size + CD_SECTOR - 1) / CD_SECTOR;
+            Files[i].size = (u32)size;
+            NextLba += Files[i].sectors + 16;
+        }
         FileCount++;
     }
     CdIntToPos((int)Files[i].lba, r->pos);
@@ -126,16 +149,47 @@ void *CdReadyCallback(void (*cb)(int))
     return old;
 }
 
-/* Commands: 0x02 setloc and 0x15 seekL remember the position; everything else is accepted and ignored. */
+/* Commands: 0x02 setloc and 0x15 seekL remember the position; 0x0E setmode and 0x0D setfilter are remembered; 0x1B ReadS /
+ * 0x06 ReadN with XA mode on start an XA stream, 0x09 pause / 0x08 stop end it; everything else is accepted and ignored. */
+static u8 CurMode;
+
 int CdControl(u8 com, const u8 *param, u8 *result)
 {
     if ((com == 0x02 || com == 0x15 || com == 0x16) && param != NULL) {
         SeekLba = (u32)CdPosToInt(param);
     }
+    if (com == 0x0E && param != NULL) {
+        CurMode = param[0];
+    } else if (com == 0x0D && param != NULL) {
+        FilterFile = param[0];
+        FilterChan = param[1];
+    } else if ((com == 0x1B || com == 0x06) && (CurMode & 0x40) && param != NULL) {
+        int i;
+
+        SeekLba = (u32)CdPosToInt(param);
+
+        for (i = 0; i < FileCount; i++) {
+            if (Files[i].raw && SeekLba >= Files[i].lba && SeekLba < Files[i].lba + Files[i].sectors) {
+                Cdstream_StartXa(Files[i].path, SeekLba - Files[i].lba, FilterFile, FilterChan);
+                break;
+            }
+        }
+        if (i == FileCount) {
+            fprintf(stderr, "[cd] XA read at sector %u: no XA file there\n", SeekLba);
+        }
+    } else if (com == 0x09 || com == 0x08) {
+        Cdstream_Stop();
+    }
     if (result != NULL) {
         result[0] = 0x02;   /* status: motor on */
     }
     return 1;
+}
+
+/* Main thread, once per frame (VSync): feeds the running CD audio stream. */
+void Plat_CdTick(void)
+{
+    Cdstream_Tick(ReadyCb);
 }
 
 int CdControlB(u8 com, const u8 *param, u8 *result)
@@ -169,7 +223,7 @@ int CdRead(int sectors, u32 dest, int mode)
 
     (void)mode;
     for (i = 0; i < FileCount; i++) {
-        u32 span = (Files[i].size + CD_SECTOR - 1) / CD_SECTOR;
+        u32 span = Files[i].sectors;
 
         if (SeekLba >= Files[i].lba && SeekLba < Files[i].lba + span) {
             u32 off = (SeekLba - Files[i].lba) * CD_SECTOR;
@@ -198,11 +252,18 @@ int CdRead2(int mode)
     return 0;
 }
 
+/* mode 0 = stop, 2 = play the track list (first entry) from the disc image "Track N". */
 int CdPlay(int mode, const int *tracks, int offset)
 {
-    (void)mode;
-    (void)tracks;
     (void)offset;
+    if (mode == 0) {
+        Cdstream_Stop();
+    } else if (tracks != NULL && tracks[0] >= 2) {
+        char path[128];
+
+        snprintf(path, sizeof(path), "disc/Batman & Robin (USA) (Track %d).bin", tracks[0]);
+        Cdstream_StartCdda(path);
+    }
     return 1;
 }
 
