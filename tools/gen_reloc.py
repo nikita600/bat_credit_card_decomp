@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from modules import Module  # noqa: E402
+from data_regions import NOSCAN  # noqa: E402
 from reloc_scan import objects, SMALL, LO, HI, symbols  # noqa: E402
 
 
@@ -82,6 +83,8 @@ def main():
         for k in range(0, size - 3, 4):
             if small and (a + k) % 4:
                 continue
+            if any(lo <= a + k < hi for lo, hi in NOSCAN.get(mod, [])):
+                continue                                   # plain u16 ids that only look like an address
             v = struct.unpack_from('<I', img, off + k)[0]
             if not (LO <= v < HI):
                 continue
@@ -117,7 +120,7 @@ def main():
         for off in range(m.hdr, len(img) - 3, 4):
             a = m.base + off - m.hdr
             v = struct.unpack_from('<I', img, off)[0]
-            if v in func_at and a not in have and not any(lo <= a < hi for lo, hi in fr):
+            if v in func_at and a not in have and not any(lo <= a < hi for lo, hi in fr) and not any(lo <= a < hi for lo, hi in NOSCAN.get(mod, [])):
                 loose.append((a, v))
         own['__LooseFuncWords'] = (0, 0, 'u32')
         pseudo.append('__LooseFuncWords')

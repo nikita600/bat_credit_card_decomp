@@ -14,6 +14,11 @@ os.chdir(ROOT)
 sys.path.insert(0, 'tools')
 from modules import Module, NAMES  # noqa: E402
 
+# Ranges (PS1 addresses) of plain data that only looks like addresses: neither the host's address-word scan (gen_layout.py) nor the
+# loose function word search (gen_reloc.py) may touch them. Two adjacent u16 text ids such as 0x8008, 0x8009 read as the word
+# 0x80098008, and 0x8000, 0x8001 as 0x80018000 (a function of OVERLAY6): they were turned into handles and the menu showed "no action".
+NOSCAN = {'ovl1': [(0x800963BC, 0x80096404)]}   # the u16 text id lists of the front end screens (ScreenTable items)
+
 DATA_TYPES = {'rodata', 'data', 'sdata', 'bss', 'sbss', 'bin', 'rdata', 'lit4', 'lit8'}
 
 

@@ -113,9 +113,10 @@ const unsigned DataBase_ovl1 = 0x8008CC90;
 const unsigned DataSize_ovl1 = 112736;
 const unsigned DataScan_ovl1[][2] = {
     { 0x0, 0x1380 },
-    { 0x96FC, 0x1B860 },
+    { 0x96FC, 0x972C },
+    { 0x9774, 0x1B860 },
 };
-const int DataScanCount_ovl1 = 2;
+const int DataScanCount_ovl1 = 3;
 const unsigned DataImageOff_ovl1 = 0;   /* offset of the object inside the module image */
 const unsigned DataFileSize_ovl1 = 112736;   /* bytes of the module file that are image (the rest is bss) */
 

@@ -104,8 +104,6 @@ const RelocEntry Ovl1RelocData[] = {
     { (void *)0x8008DFF0, 0 },
     { (void *)0x8008DFF8, 0 },
     { (void *)0x8008E000, 0 },
-    { (void *)0x800963E8, 0 },
-    { (void *)0x800963F8, 0 },
     { (void *)0x80096408, 0 },
     { (void *)0x80096418, 0 },
     { (void *)0x80096428, 0 },
@@ -225,4 +223,4 @@ const RelocEntry Ovl1RelocData[] = {
     { (void *)0x800968A8, 0 },
     { (void *)0x800968AC, 0 },
 };
-const int Ovl1RelocDataCount = 216;
+const int Ovl1RelocDataCount = 214;

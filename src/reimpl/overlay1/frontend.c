@@ -1,3 +1,4 @@
+#include <stdio.h> /*TMPDBG*/
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-tree-loop-distribute-patterns -fno-jump-tables -fno-tree-switch-conversion -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
 /* OVL1 0x8008E010-0x80094C54: hypothetical source file overlay1/frontend.c (likely; extent and name are ours) */
 
@@ -400,7 +401,9 @@ void UpdateScreenDispatcher(void)
         SaveToCardScreen();
         break;
     case 10:
+#ifndef PLATFORM_PC
         PollFrameCounter = 0;
+#endif
         LoadFromCardScreen();
         break;
     case 11:
@@ -577,6 +580,7 @@ int WrapDeviceText(int a)
     if ((u16)P32_GET(P32_GET(DeviceOps)->info)(a, buf) == 0) {
         return 2;
     }
+    /*TMPDBG*/fprintf(stderr, "[dbg] WrapDeviceText(%d) buf=[%s]\n", a, buf);
     src = buf;
     col = 0;
     row = 0;
@@ -682,6 +686,11 @@ void EnterMemoryCardScreen(void)
     if (ScreenState != 0) {
         return;
     }
+#ifdef PLATFORM_PC
+    /* The hosted overlay can be reloaded after the startup card check. Seed both ports before the first staggered poll. */
+    CardPresenceBits = (st[0] != 0) | ((st[1] != 0) << 1);
+    PollFrameCounter = 0;
+#endif
     if ((u16)cnt == 0) {
         next = WrapDeviceText(1);
     } else if ((u16)cnt >= 2) {
@@ -2013,6 +2022,7 @@ void BuildScreenMenu(int screen)
             P32_SET(cur->text, (char *)(uptr)(u32)TextStrings[id]);
         }
         text = P32_GET(cur->text);
+        /*TMPDBG*/fprintf(stderr, "[dbg] screen %d item %d id=0x%x text=[%s]\n", screen, i, P32_GET(ScreenTable[idx].items)[i], text);
         if (*text != 0) {
             while (*++text != 0) {
                 len++;

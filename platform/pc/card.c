@@ -1,14 +1,15 @@
 /* PC backend: memory card layer. Replaces the PS1 BIOS card calls (libcard events + file level access "bu00:" / "bu10:").
  *
  * Each card is a standard 128 KB raw image (the .mcr format of DuckStation / PCSX-Redux, so saves can be moved between
- * the emulators and this port): saves/card0.mcr is always present (created formatted when missing), saves/card1.mcr is
- * the second slot and only exists when the user puts a file there (no file = no card inserted).
- * The images are kept in memory and written back after every change.
+ * the emulators and this port): saves/card0.mcr is created formatted if missing at startup, and saves/card1.mcr is
+ * the second slot (no file = no card inserted).
+ * The images are kept in memory and written back after every change. Status requests detect insertion and removal.
  *
  * Transfers are synchronous: a request (_card_info / _card_clear / _card_load) posts its result event at once, the
  * game's wait loops (TestEvent) see it on their first poll. Event numbers of the BIOS: hardware card events
  * 0xF4000001 and software card events 0xF0000011 with the specs IOE 0x04 (ok), ERROR 0x8000, TIMEOUT 0x100 (no card),
  * NEW 0x2000 (card changed / first access). */
+#include <errno.h>
 #include <stdio.h>
 #include "game.h"
 #include "ovl6.h"
@@ -56,6 +57,7 @@ typedef struct {
 static Card Cards[CARD_COUNT];
 static Fd Fds[MAX_FDS];
 static int Inited;
+static int SearchCard = -1;
 
 /* ---- image helpers ---- */
 
@@ -108,7 +110,7 @@ static void FormatImage(Card *c)
     c->formatted = 1;
 }
 
-static void Flush(int card)
+static int Flush(int card)
 {
     char path[32];
     FILE *f;
@@ -116,40 +118,56 @@ static void Flush(int card)
     ImagePath(card, path);
     f = fopen(path, "wb");
     if (f != NULL) {
-        fwrite(Cards[card].data, 1, CARD_SIZE, f);
-        fclose(f);
+        size_t n = fwrite(Cards[card].data, 1, CARD_SIZE, f);
+        int result = fclose(f);
+
+        if (n == CARD_SIZE && result == 0) {
+            return 1;
+        }
     }
+    fprintf(stderr, "[card] could not write %s\n", path);
+    return 0;
 }
 
-static void LoadImageFile(int card, int create)
+static void RefreshImage(int card, int create)
 {
     Card *c = &Cards[card];
     char path[32];
     FILE *f;
 
-    memset(c, 0, sizeof(*c));
     ImagePath(card, path);
     f = fopen(path, "rb");
     if (f != NULL) {
-        size_t n = fread(c->data, 1, CARD_SIZE, f);
+        if (!c->present) {
+            size_t n;
 
-        fclose(f);
-        c->present = 1;
-        c->isNew = 1;
-        if (n >= 0x2000 && c->data[0] == 'M' && c->data[1] == 'C') {
-            c->formatted = 1;
-            if (n < CARD_SIZE) {
-                memset(c->data + n, 0, CARD_SIZE - n);
-            }
-        } else if (n < CARD_SIZE) {
-            memset(c->data + n, 0, CARD_SIZE - n);   /* short or foreign file: shows up as an unformatted card */
+            memset(c, 0, sizeof(*c));
+            n = fread(c->data, 1, CARD_SIZE, f);
+            c->present = !ferror(f);
+            c->isNew = c->present;
+            c->formatted = c->present && n >= BLOCK_SIZE && c->data[0] == 'M' && c->data[1] == 'C';
         }
-    } else if (create) {
-        _mkdir("saves");
-        c->present = 1;
-        c->isNew = 1;
-        FormatImage(c);
-        Flush(card);
+        fclose(f);
+    } else if (errno == ENOENT) {
+        if (c->present) {
+            int i;
+
+            c->present = 0;
+            for (i = 0; i < MAX_FDS; i++) {
+                if (Fds[i].card == card) {
+                    Fds[i].used = 0;
+                }
+            }
+            if (SearchCard == card) {
+                SearchCard = -1;
+            }
+        }
+        if (create) {
+            _mkdir("saves");
+            FormatImage(c);
+            c->present = Flush(card);
+            c->isNew = c->present;
+        }
     }
 }
 
@@ -157,8 +175,8 @@ static void CardsInit(void)
 {
     if (!Inited) {
         Inited = 1;
-        LoadImageFile(0, 1);
-        LoadImageFile(1, 0);
+        RefreshImage(0, 1);
+        RefreshImage(1, 0);
     }
 }
 
@@ -211,6 +229,7 @@ int _card_info(int chan)
     if (card < 0) {
         return 0;
     }
+    RefreshImage(card, 0);
     if (!Cards[card].present) {
         PostHw(SPEC_NOCARD);
     } else if (Cards[card].isNew) {
@@ -312,7 +331,6 @@ static struct DIRENTRY *FillEntry(Card *c, int from, const char *pat, struct DIR
 }
 
 static char SearchPattern[32];   /* the BIOS keeps this state inside its own tables; one search at a time is enough */
-static int SearchCard = -1;
 
 struct DIRENTRY *firstfile(const char *pattern, struct DIRENTRY *dir)
 {
