@@ -39,6 +39,12 @@ static SDL_Window *Win;
 static SDL_Renderer *Ren;
 static SDL_Texture *Tex;
 static int TexW, TexH;
+static int BufferCombos;
+
+int Plat_BufferCombosEnabled(void)
+{
+    return BufferCombos;
+}
 
 /* ---- window ---- */
 static void EnsureWindow(void)
@@ -50,7 +56,7 @@ static void EnsureWindow(void)
         fprintf(stderr, "[gpu] SDL_Init failed: %s\n", SDL_GetError());
         exit(1);
     }
-    Win = SDL_CreateWindow("Batman & Robin (PC)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640, 480, SDL_WINDOW_RESIZABLE);
+    Win = SDL_CreateWindow("Batman & Robin (PC) - Classic combos", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640, 480, SDL_WINDOW_RESIZABLE);
     Ren = Win != NULL ? SDL_CreateRenderer(Win, -1, SDL_RENDERER_PRESENTVSYNC) : NULL;
     if (Ren == NULL) {
         Ren = Win != NULL ? SDL_CreateRenderer(Win, -1, SDL_RENDERER_SOFTWARE) : NULL;
@@ -83,6 +89,10 @@ void Gpu_Present(void)
     while (SDL_PollEvent(&ev)) {
         if (ev.type == SDL_QUIT) {
             exit(0);
+        }
+        if (ev.type == SDL_KEYDOWN && ev.key.keysym.scancode == SDL_SCANCODE_F6 && !ev.key.repeat) {
+            BufferCombos = !BufferCombos;
+            SDL_SetWindowTitle(Win, BufferCombos ? "Batman & Robin (PC) - Buffered combos" : "Batman & Robin (PC) - Classic combos");
         }
     }
     if (w > VW) w = VW;

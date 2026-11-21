@@ -15,6 +15,7 @@ void Plat_ProtectGuards(void);                /* debug flavour of the state obje
 const char *Plat_GuardName(const void *addr); /* the state object whose guard page contains addr */
 
 #ifdef PLATFORM_PC
+int Plat_BufferCombosEnabled(void);
 int Plat_ReplaceFile(const char *source, const char *target);
 int Plat_WriteCardSave(const char *path, const void *header, const void *info, const void *data, int size);
 struct OverlayDesc;

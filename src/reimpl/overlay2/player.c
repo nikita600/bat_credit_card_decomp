@@ -4,6 +4,7 @@
 #ifdef PLATFORM_PC
 #include <stdio.h>
 #include <stddef.h>
+#include "plat_host.h"
 #endif
 #include "ovl2.h"
 #include "overlay2/player.h"
@@ -40,6 +41,54 @@
 #include "overlay2/triggers_lights.h"
 #include "overlay2/vehicle.h"
 #include "core/debug.h"
+
+#ifdef PLATFORM_PC
+static u8 BufferedComboMoves[9];   /* Combo record selected by each accepted input. */
+static u16 BufferedComboLength;   /* Recognized inputs. ComboRepeatCounter counts submitted attacks. */
+
+/* Drop pending attacks and let the current animation finish. */
+static void CancelBufferedCombo(Actor *a)
+{
+    if (BufferedComboLength != 0) {
+        MocapObj *anim = P32_GET(a->mocap);
+
+        if (anim != NULL && P32_GET(anim->list) == ComboStepList) {
+            ComboStepList[anim->listPos].id = 0xFFFF;
+        }
+        ResetComboCounters();
+    }
+}
+
+/* The list position advances for every attack, including clips without a combo event. */
+static void AdvanceBufferedCombo(Actor *a)
+{
+    MocapObj *anim = P32_GET(a->mocap);
+    const AnimStep *list = P32_GET(anim->list);
+    u16 playing = anim->listPos;
+    u32 stance = a->stateFlags & 0x2020;
+
+    /* The first strike has no animation list until a follow-up is queued. */
+    if (list == NULL && ComboRepeatCounter == 1 && anim->animId == ComboStepList[0].id) {
+        playing = 1;
+    } else if (list != ComboStepList) {
+        CancelBufferedCombo(a);
+        return;
+    }
+    /* Carrying, aiming, or a forced animation interrupts the attack chain. */
+    if ((a->stateFlags & 0x8400C4) ||
+        (stance != 0x20 && stance != 0x2000)) {
+        CancelBufferedCombo(a);
+    } else if (ComboRepeatCounter == playing && ComboRepeatCounter < BufferedComboLength) {
+        int move = BufferedComboMoves[ComboRepeatCounter];
+
+        ComboRepeatCounter++;
+        StartComboCommand(move);
+    } else if (list == NULL) {
+        /* The transition event has no next list entry to inspect. */
+        anim->flags &= ~0x100;
+    }
+}
+#endif
 
 /* The vehicle the actor `a` rides (the object of the slot in Actor.f4C). */
 #define PLAYER_VEHICLE(a) ((Vehicle *)P32_GET(((Fsm *)(uptr)(u32)(a)->attacker)->obj))
@@ -1290,6 +1339,11 @@ void SetActorKind(u32 actor, int kind)
     Actor *a = (Actor *)(uptr)(u32)actor;
     ActorDef *d = &ActorKindTable[(u16)kind];
 
+#ifdef PLATFORM_PC
+    if (BufferedComboLength != 0) {
+        ResetComboCounters();
+    }
+#endif
     a->def = d;
     (a->target = 0);
     d->b1F = d->b1C;
@@ -4190,6 +4244,11 @@ int PlayerMainState(FileSlot *slot)
     if (obj5 == 0) {
         CORE_FAIL(PlayerSourceName, 0x21B8);
     }
+#ifdef PLATFORM_PC
+    if (slot->state != 0x1B) {
+        CancelBufferedCombo(a);
+    }
+#endif
     switch (slot->state) {
     case 3:
         SetupPlayer(slot, EffectModeBits[0] & 3);
@@ -4327,6 +4386,11 @@ int PlayerMainState(FileSlot *slot)
             ClearPlayerFlagWord();
             a->stateFlags |= 0x40000;
         }
+#ifdef PLATFORM_PC
+        if (BufferedComboLength != 0) {
+            AdvanceBufferedCombo(a);
+        }
+#endif
         a3 = StepActorAnimation(P32_GET(a->mocap));
         if ((u16)a3 != 0) {
             a->stateFlags &= ~0x40000;
@@ -4721,6 +4785,9 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
         s16 i = 0;
         u32 n;
 
+#ifdef PLATFORM_PC
+        CancelBufferedCombo(p);
+#endif
         StartActorMovement(P32_GET(p->mocap));
         n = P32_GET(p->def->combos)[v].len;
         ComboRepeatCounter = 0;
@@ -5136,17 +5203,25 @@ void SetPlayerWord(u32 v)
 }
 
 // 0x8009B018
-/* Resets the combo counters ComboStepCounter / ComboRepeatCounter. */
+/* Resets the animation and input counters, including any buffered PC combo. */
 void ResetComboCounters(void)
 {
     ComboStepCounter = 0;
     ComboRepeatCounter = 0;
+#ifdef PLATFORM_PC
+    BufferedComboLength = 0;
+#endif
 }
 
 // 0x8009B030
-/* Lowers the combo step counter ComboStepCounter, or resets the combo when it is below 2. */
+/* Frees the original combo slot at an animation event. Buffered combos use the animation list position instead. */
 void LowerComboStep(void)
 {
+#ifdef PLATFORM_PC
+    if (BufferedComboLength != 0) {
+        return;
+    }
+#endif
     if ((s16)ComboStepCounter < 2) {
         ResetComboCounters();
     } else {
@@ -5283,23 +5358,43 @@ void StartComboCommand(int cmd)
 }
 
 // 0x8009B460
-/* Adds the move `cmd` to the list of the current combo input ComboInput (at most 9, fatal when it overflows) and looks the list
- * up in the kind's 14 combo records (each: length byte 6, key list at word 8); on a complete match it starts the combo step with
- * StartComboCommand (or resets the combo when its step counter is already 2 or more); without any match the new entry is dropped again. */
+/* Matches the new command against the start of the kind's 14 combo records. Starts the first matching step in classic mode,
+ * resetting a full queue. In buffered mode the first attack starts immediately and matching follow-ups wait for a list slot. */
 void AddComboInput(int cmd)
 {
     int i;
     const ComboRec *tbl;
+#ifdef PLATFORM_PC
+    Actor *player = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    int buffered = BufferedComboLength != 0 ||
+        (ComboRepeatCounter == 0 && !(player->stateFlags & 0x800000) && Plat_BufferCombosEnabled());
+    u16 inputLength;
 
-    ComboInput[ComboRepeatCounter] = cmd;
-    ComboRepeatCounter = ComboRepeatCounter + 1;
-    if (!((s16)ComboRepeatCounter < 0xA)) {
-        CORE_FAIL(PlayerSourceName, 0x2B33);
+    if (buffered) {
+        if (BufferedComboLength == sizeof(BufferedComboMoves)) {
+            return;
+        }
+        ComboInput[BufferedComboLength] = cmd;
+        inputLength = BufferedComboLength + 1;
+    } else {
+#endif
+        ComboInput[ComboRepeatCounter] = cmd;
+        ComboRepeatCounter = ComboRepeatCounter + 1;
+        if (!((s16)ComboRepeatCounter < 0xA)) {
+            CORE_FAIL(PlayerSourceName, 0x2B33);
+        }
+#ifdef PLATFORM_PC
+        inputLength = ComboRepeatCounter;
     }
+#endif
     tbl = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def->combos);
     for (i = 0; (s16)i < 0xE; i++) {
         const ComboRec *e = tbl + i;
+#ifdef PLATFORM_PC
+        s16 cnt = inputLength;
+#else
         s16 cnt = ComboRepeatCounter;
+#endif
         s16 j = 0;
 
         if (e->len < cnt) {
@@ -5315,7 +5410,28 @@ void AddComboInput(int cmd)
                 j++;
             } while (j < cnt);
         }
+#ifdef PLATFORM_PC
+        if (j == cnt) {
+            if (buffered) {
+                if (inputLength == 1) {
+                    MocapObj *anim = P32_GET(player->mocap);
+
+                    if (anim->listPos != 0 || (anim->flags & 0x800)) {
+                        return;
+                    }
+                    ComboRepeatCounter = 1;
+                    StartComboCommand(i);
+                    if (ComboStepCounter == 0) {
+                        return;
+                    }
+                }
+                BufferedComboMoves[inputLength - 1] = i;
+                BufferedComboLength = inputLength;
+                return;
+            }
+#else
         if (j == (s16)ComboRepeatCounter) {
+#endif
             if ((s16)ComboStepCounter < 2) {
                 StartComboCommand(i);
             } else {
@@ -5324,5 +5440,10 @@ void AddComboInput(int cmd)
             return;
         }
     }
+#ifdef PLATFORM_PC
+    if (buffered) {
+        return;
+    }
+#endif
     ComboRepeatCounter = ComboRepeatCounter - 1;
 }
