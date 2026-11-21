@@ -1,9 +1,10 @@
 /* PC backend: the vertical blank clock. VSync counts frames of a 60 Hz display from the program start and, like the PsyQ
  * call, can wait for them: VSync(0) until the next frame boundary, VSync(n > 1) until n frames passed since the last call,
- * VSync(1) / VSync(-1) only report the counter. No game headers here (windows.h clashes with them). */
+ * VSync(1) / VSync(-1) only report the counter. Fast forward advances the same clock at three times its normal rate. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <windows.h>
+#include "plat_host.h"
 #undef OpenEvent   /* the PsyQ call has the name of a Win32 macro */
 
 #define FRAME_HZ 60
@@ -11,7 +12,9 @@
 void Gpu_VSyncRefresh(void);   /* gpu.c */
 void Plat_CdTick(void);        /* cd.c */
 
-static LARGE_INTEGER Freq, Start;
+static LARGE_INTEGER Freq, LastClockSample;
+static LONGLONG ElapsedGameTicks;
+static int FastForward;
 static int Inited;
 static int LastCall;
 
@@ -57,11 +60,29 @@ static int FramesNow(void)
 
     if (!Inited) {
         QueryPerformanceFrequency(&Freq);
-        QueryPerformanceCounter(&Start);
+        QueryPerformanceCounter(&LastClockSample);
         Inited = 1;
     }
     QueryPerformanceCounter(&t);
-    return (int)(((t.QuadPart - Start.QuadPart) * FRAME_HZ) / Freq.QuadPart);
+    ElapsedGameTicks += (t.QuadPart - LastClockSample.QuadPart) * (FastForward ? FAST_FORWARD_MULTIPLIER : 1);
+    LastClockSample = t;
+    return (int)((ElapsedGameTicks * FRAME_HZ) / Freq.QuadPart);
+}
+
+void Plat_SetFastForward(int held)
+{
+    /* Movie delivery and its audio are paced by the host clock. */
+    int enabled = held && !VirtualTime() && !Strmovie_IsActive();
+
+    if (FastForward != enabled) {
+        FramesNow();   /* Account for elapsed time at the old rate before switching. */
+        FastForward = enabled;
+    }
+}
+
+int Plat_FastForwardActive(void)
+{
+    return FastForward;
 }
 
 /* ---- events: the game registers a callback on the vblank root counter (OpenEvent 0xF2000003 ...). The callbacks run on the

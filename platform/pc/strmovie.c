@@ -37,6 +37,11 @@ static Frame *Building;              /* the frame being assembled */
 static int Have;                     /* Building has a frame number */
 static unsigned CurFrame, ChunksDone, ChunksTotal;
 
+int Strmovie_IsActive(void)
+{
+    return Active;
+}
+
 static double Now(void)
 {
     LARGE_INTEGER t;

@@ -15,7 +15,13 @@ void Plat_ProtectGuards(void);                /* debug flavour of the state obje
 const char *Plat_GuardName(const void *addr); /* the state object whose guard page contains addr */
 
 #ifdef PLATFORM_PC
+enum { FAST_FORWARD_MULTIPLIER = 3 };
+
 int Plat_BufferCombosEnabled(void);
+void Plat_SetFastForward(int held);
+int Plat_FastForwardActive(void);
+int Plat_FastForwardHeld(void);
+int Strmovie_IsActive(void);
 int Plat_ReplaceFile(const char *source, const char *target);
 int Plat_WriteCardSave(const char *path, const void *header, const void *info, const void *data, int size);
 struct OverlayDesc;

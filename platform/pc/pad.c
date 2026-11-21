@@ -8,6 +8,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include "plat_host.h"
 
 static unsigned char *Buf[2];
 static int Len[2];
@@ -81,13 +82,19 @@ static unsigned short Buttons(void)
     return (unsigned short)(b & Scripted());
 }
 
+int Plat_FastForwardHeld(void)
+{
+    SDL_PumpEvents();
+    return SDL_GetKeyboardFocus() != NULL && SDL_GetKeyboardState(NULL)[SDL_SCANCODE_TAB];
+}
+
 /* Called once per frame (from the vblank). */
 void Pad_Update(void)
 {
     if (!Started || Buf[0] == 0) {
         return;
     }
-    SDL_PumpEvents();
+    Plat_SetFastForward(Plat_FastForwardHeld());
     Buf[0][0] = 0x00;                       /* status: ok */
     Buf[0][1] = 0x41;                       /* digital pad, 1 halfword of data */
     {

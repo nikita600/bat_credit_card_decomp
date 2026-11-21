@@ -37,6 +37,7 @@ static int TexRgb24;
 
 static SDL_Window *Win;
 static SDL_Renderer *Ren;
+static int RendererVSync;
 static SDL_Texture *Tex;
 static int TexW, TexH;
 static int BufferCombos;
@@ -49,6 +50,8 @@ int Plat_BufferCombosEnabled(void)
 /* ---- window ---- */
 static void EnsureWindow(void)
 {
+    SDL_RendererInfo info;
+
     if (Win != NULL) {
         return;
     }
@@ -65,6 +68,9 @@ static void EnsureWindow(void)
         fprintf(stderr, "[gpu] cannot create the window: %s\n", SDL_GetError());
         exit(1);
     }
+    if (SDL_GetRendererInfo(Ren, &info) == 0) {
+        RendererVSync = (info.flags & SDL_RENDERER_PRESENTVSYNC) != 0;
+    }
     Plat_SetWindowIcon(Win);
     SDL_RenderSetLogicalSize(Ren, 640, 480);
 }
@@ -76,6 +82,9 @@ static int PresentedSinceVSync;
 
 void Gpu_Present(void)
 {
+    static int fastForward, presentEvery = 1, framesUntilPresent;
+    int fastForwardActive = Plat_FastForwardActive();
+
     if (!Refreshing) {
         HostFrames++;
         PresentedSinceVSync = 1;
@@ -214,6 +223,20 @@ void Gpu_Present(void)
             exit(0);
         }
     }
+    if (fastForward != fastForwardActive) {
+        fastForward = fastForwardActive;
+        presentEvery = 1;
+        if (RendererVSync && SDL_RenderSetVSync(Ren, !fastForward) != 0 && fastForward) {
+            /* Keep the display refresh rate from setting the game speed. */
+            presentEvery = FAST_FORWARD_MULTIPLIER;
+        }
+        framesUntilPresent = 0;
+    }
+    if (framesUntilPresent != 0) {
+        framesUntilPresent--;
+        return;
+    }
+    framesUntilPresent = presentEvery - 1;
     SDL_RenderClear(Ren);
     SDL_RenderCopy(Ren, Tex, NULL, NULL);
     SDL_RenderPresent(Ren);

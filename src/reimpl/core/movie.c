@@ -9,11 +9,14 @@
 #include "core/memory.h"
 #include "core/music_sm.h"
 #include "core/debug.h"
+#ifdef PLATFORM_PC
+#include "plat_host.h"
+#endif
 
 #define MOVIE_READY (*(volatile u16 *)&CurrentMovieState.ready)   /* written by the decoder callback */
 
 /* Plays a movie from the disc: loads the work buffer, finds the file, then feeds the MDEC decoder
- * frame by frame until the movie ends, the abort flag is set or `abortCb` asks to stop.
+ * frame by frame until the movie ends, the abort flag is set, the PC player holds Tab or `abortCb` asks to stop.
  * Returns 3 when the file could not be found or started, otherwise the stop code (1 = aborted from
  * outside, 0 = played to the end). `timeout` is the time (in VSync counts) after which `abortCb`
  * starts being asked. */
@@ -29,6 +32,11 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     u32 *frame;                  /* stream frame found by GetNextMovieFrame */
 
     start = VSync(-1);
+#ifdef PLATFORM_PC
+    if (Plat_FastForwardHeld()) {
+        return 1;
+    }
+#endif
     P32_SET(MovieWorkBuffer, AllocMemory(0x11000));
     if (P32_GET(MovieWorkBuffer) == NULL) {
         CORE_FAIL(MovieSourceName, 0xFD);
@@ -60,6 +68,12 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     failures = 0;
     if (CurrentMovieState.abort == 0) {
         for (;;) {
+#ifdef PLATFORM_PC
+            if (Plat_FastForwardHeld()) {
+                result = 1;
+                break;
+            }
+#endif
             int count = GetDisplayDepthMode();             /* may switch the buffers: read the index afterwards */
             int size;
 
