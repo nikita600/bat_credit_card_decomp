@@ -1,8 +1,7 @@
 /* PC backend: memory card layer. Replaces the PS1 BIOS card calls (libcard events + file level access "bu00:" / "bu10:").
  *
  * Each card is a standard 128 KB raw image (the .mcr format of DuckStation / PCSX-Redux, so saves can be moved between
- * the emulators and this port): saves/card0.mcr is created formatted if missing at startup, and saves/card1.mcr is
- * the second slot (no file = no card inserted).
+ * the emulators and this port). Both images, saves/card0.mcr and saves/card1.mcr, are created formatted if missing at startup.
  * The images are kept in memory and written back after every change. Status requests detect insertion and removal.
  *
  * Transfers are synchronous: a request (_card_info / _card_clear / _card_load) posts its result event at once, the
@@ -174,9 +173,12 @@ static void RefreshImage(int card, int create)
 static void CardsInit(void)
 {
     if (!Inited) {
+        int card;
+
         Inited = 1;
-        RefreshImage(0, 1);
-        RefreshImage(1, 0);
+        for (card = 0; card < CARD_COUNT; card++) {
+            RefreshImage(card, 1);
+        }
     }
 }
 
@@ -470,9 +472,8 @@ int close(int fd)
 }
 
 /* copies between the buffer and the file at the current position; returns the byte count that fitted into the file */
-static int Transfer(Fd *fd, void *buf, int n, int writing)
+static int Transfer(Card *c, Fd *fd, void *buf, int n, int writing)
 {
-    Card *c = &Cards[fd->card];
     int chain[15];
     int blocks = ChainBlocks(c, fd->block, chain, 15);
     u32 limit = (u32)blocks * BLOCK_SIZE;
@@ -503,7 +504,7 @@ int read(int fd, void *buf, int n)
     if (fd < 0 || fd >= MAX_FDS || !Fds[fd].used || !(Fds[fd].mode & FREAD) || n < 0) {
         return -1;
     }
-    return Transfer(&Fds[fd], buf, n, 0);
+    return Transfer(&Cards[Fds[fd].card], &Fds[fd], buf, n, 0);
 }
 
 int write(int fd, const void *buf, int n)
@@ -513,24 +514,15 @@ int write(int fd, const void *buf, int n)
     if (fd < 0 || fd >= MAX_FDS || !Fds[fd].used || !(Fds[fd].mode & FWRITE) || n < 0) {
         return -1;
     }
-    done = Transfer(&Fds[fd], (void *)buf, n, 1);
+    done = Transfer(&Cards[Fds[fd].card], &Fds[fd], (void *)buf, n, 1);
     Flush(Fds[fd].card);
     return done;
 }
 
-int erase(const char *name)
+static int EraseFile(Card *c, const char *name)
 {
-    const char *rest;
-    int card = ParseDevice(name, &rest);
-    int chain[15], n, i, first;
-    Card *c;
+    int chain[15], n, i, first = FindFirstBlock(c, name);
 
-    CardsInit();
-    if (card < 0 || !Cards[card].present || !Cards[card].formatted) {
-        return 0;
-    }
-    c = &Cards[card];
-    first = FindFirstBlock(c, rest);
     if (first == 0) {
         return 0;
     }
@@ -541,8 +533,61 @@ int erase(const char *name)
         f[0] = i == 0 ? ST_FREED_FIRST : (i == n - 1 ? ST_FREED_LAST : ST_FREED_MIDDLE);
         FixChecksum(f);
     }
-    Flush(card);
     return 1;
+}
+
+/* Publish all three save sections together, keeping the old card available until the replacement succeeds. */
+int Plat_WriteCardSave(const char *name, const void *header, const void *info, const void *data, int size)
+{
+    static Card staged;
+    const char *rest;
+    int card = ParseDevice(name, &rest);
+    char path[32], temp[40];
+    FILE *f;
+    Fd fd = {0};
+    int written, closed;
+
+    CardsInit();
+    if (card < 0 || !Cards[card].present || !Cards[card].formatted) {
+        return 2;
+    }
+    staged = Cards[card];
+    EraseFile(&staged, rest);
+    fd.block = CreateFile(&staged, rest, ((const u8 *)header)[3]);
+    if (fd.block == 0) {
+        return 2;
+    }
+    if (Transfer(&staged, &fd, (void *)header, 0x200, 1) != 0x200 ||
+        Transfer(&staged, &fd, (void *)info, 0x100, 1) != 0x100 ||
+        Transfer(&staged, &fd, (void *)data, size, 1) != size) {
+        return 0xA;
+    }
+    ImagePath(card, path);
+    sprintf(temp, "%s.tmp", path);
+    f = fopen(temp, "wb");
+    if (f == NULL) {
+        return 0xA;
+    }
+    written = fwrite(staged.data, 1, CARD_SIZE, f) == CARD_SIZE;
+    closed = fclose(f) == 0;
+    if (!written || !closed || !Plat_ReplaceFile(temp, path)) {
+        remove(temp);
+        return 0xA;
+    }
+    Cards[card] = staged;
+    return 0;
+}
+
+int erase(const char *name)
+{
+    const char *rest;
+    int card = ParseDevice(name, &rest);
+
+    CardsInit();
+    if (card < 0 || !Cards[card].present || !Cards[card].formatted || !EraseFile(&Cards[card], rest)) {
+        return 0;
+    }
+    return Flush(card);
 }
 
 int format(const char *dev)

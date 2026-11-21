@@ -591,6 +591,25 @@ void CopyGameProgress(u8 *buf, u32 mode)
 
     mode &= 0xFFFF;
     CopyBuffer(GlobalByteTable, s->vars, 0x100, mode);
+#ifdef PLATFORM_PC
+    /* These shared variables live outside the hosted script variable table. */
+    CopyBuffer(AreaVariant, &s->playDay, sizeof(s->playDay), mode);
+    if (mode != 0) {
+        s->vars[VAR_CURRENT_LEVEL] = CurrentLevelNumber[0];
+        s->vars[VAR_CHARACTER] = EffectModeBits[0];
+        s->pad0E12[0] = 'P';
+        s->pad0E12[1] = 'C';
+    } else if ((s->pad0E12[0] == 'P' && s->pad0E12[1] == 'C') ||
+               s->vars[VAR_CURRENT_LEVEL] != 0 || s->vars[VAR_CHARACTER] != 0) {
+        /* Older PC slots left both bytes zero. Keep the startup defaults for those slots. */
+        if (s->vars[VAR_CURRENT_LEVEL] < 33) {
+            CurrentLevelNumber[0] = s->vars[VAR_CURRENT_LEVEL];
+        }
+        if ((s->vars[VAR_CHARACTER] & 3) < 3) {
+            EffectModeBits[0] = s->vars[VAR_CHARACTER];
+        }
+    }
+#endif
     CopyBuffer(MarkedBitSet, s->markedBits, 0x20, mode);
     CopyBuffer(LevelStateBits, s->levelStateBits, 0x42, mode);
     CopyBuffer(LevelProgressBytes, s->levelProgress, 0xA5, mode);

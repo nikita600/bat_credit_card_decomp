@@ -87,6 +87,7 @@ _BackdropBlitRequest = _Dataovl1 + 0xA158;
 _MenuCursors = _Dataovl1 + 0xA260;
 _CardPresentFlag0 = _Dataovl1 + 0xA276;   /* view into the previous variable */
 _CardPresentFlag1 = _Dataovl1 + 0xA28E;   /* view into the previous variable */
+_WrappedTextLines = _Dataovl1 + 0xA320;
 _PaletteCache = _Dataovl1 + 0xA838;
 _AnimatedPalette = _Dataovl1 + 0x1B460;
 _PlasmaRoughnessLast = _Dataovl1 + 0x1B660;   /* view into the previous variable */

@@ -6,8 +6,12 @@
 #include "core/main.h"
 #include "core/memory.h"
 #include "core/debug.h"
+#ifdef PLATFORM_PC
+#include "plat_host.h"
+#endif
 
 #define SLOT_SIZE 0x12E0
+#define SAVE_DATA_SIZE 0x3900
 
 // 0x800171E4
 /* Frees the save slot buffer (if there is one) and clears the pointer. */
@@ -41,6 +45,11 @@ void ClearAllSaveSlots(void)
         ClearSaveSlot(P32_GET(SaveSlots) + i * SLOT_SIZE);
         strcpy(SlotLabels + i * 0x20, EmptySlotText);
     }
+#ifdef PLATFORM_PC
+    for (i = 3 * SLOT_SIZE; i < SAVE_DATA_SIZE; i++) {
+        P32_GET(SaveSlots)[i] = 0;
+    }
+#endif
 }
 
 // 0x800172C4
@@ -48,7 +57,7 @@ void ClearAllSaveSlots(void)
 void AllocSaveSlotBuffer(void)
 {
     if (P32_GET(SaveSlots) == 0) {
-        P32_SET(SaveSlots, AllocMemory(0x3900));
+        P32_SET(SaveSlots, AllocMemory(SAVE_DATA_SIZE));
         if (P32_GET(SaveSlots) == 0) {
             CORE_FAIL(SaveloadSourceName, 0xDA);
         }
@@ -97,6 +106,9 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
     int r;
     int tries;
     u32 off;
+#ifdef PLATFORM_PC
+    SaveSlot previous;
+#endif
 
     AllocSaveSlotBuffer();
     if (idx >= 3) {
@@ -112,6 +124,9 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
         return 0x11;
     }
     off = idx * SLOT_SIZE;
+#ifdef PLATFORM_PC
+    previous = *(SaveSlot *)(P32_GET(SaveSlots) + off);
+#endif
     SaveActorKindRecords(P32_GET(SaveSlots) + off);
     SaveGameProgress(P32_GET(SaveSlots) + off);
     SaveEventState(P32_GET(SaveSlots) + off);
@@ -121,13 +136,18 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
     DisableFrameTimerEvent();
     tries = 0;
     do {
-        r = WriteSaveFile(TextStrings[0], P32_GET(SaveSlots), 0x3900, CurrentCardIndex, hdr);
+        r = WriteSaveFile(TextStrings[0], P32_GET(SaveSlots), SAVE_DATA_SIZE, CurrentCardIndex, hdr);
         if (r == 0) {
             BuildSlotLabels();
             break;
         }
         tries++;
     } while ((u16)tries < 5);
+#ifdef PLATFORM_PC
+    if (r != 0) {
+        *(SaveSlot *)(P32_GET(SaveSlots) + off) = previous;
+    }
+#endif
     EnableFrameTimerEvent();
     return r;
 }
@@ -176,7 +196,11 @@ int LoadSaveFile(int card, u8 *hdr)
             break;
         }
     }
+#ifdef PLATFORM_PC
+    if (r != 0) {
+#else
     if (r == 5) {
+#endif
         CurrentCardIndex = card;
         ClearAllSaveSlots();
     }
@@ -579,7 +603,10 @@ int WriteSaveFile(const char *name, const u8 *data, int size, int card, u8 *hdr)
     char path[0x80];
     CardPort *port;
     u8 *buf;
-    int fd, i, pad, total, len;
+    int i, pad, total;
+#ifndef PLATFORM_PC
+    int fd, len;
+#endif
 
     port = (CardPort *)SelectCardPort((s16)card);
     if (port == 0) {
@@ -625,8 +652,20 @@ int WriteSaveFile(const char *name, const u8 *data, int size, int card, u8 *hdr)
     }
     total = size + (pad + 0x300);
     buf[3] = (total >> 13) + ((total & 0x1FFF) != 0);
+#ifdef PLATFORM_PC
+    for (i = 0; i < sizeof(info.sums); i++) {
+        info.sums[i] = 0;
+    }
+#endif
     info.size = size;
     WriteBlockChecksums(data, size, info.sums);
+#ifdef PLATFORM_PC
+    i = Plat_WriteCardSave(path, buf, &info, data, size);
+    if (hdr == 0) {
+        FreeMemory(buf);
+    }
+    return i;
+#else
     fd = open(path, 2);
     if (fd >= 0) {
         close(fd);
@@ -672,6 +711,7 @@ int WriteSaveFile(const char *name, const u8 *data, int size, int card, u8 *hdr)
     }
     close(fd);
     return 0;
+#endif
 }
 
 // 0x800188B8
@@ -712,7 +752,11 @@ int ReadSaveFile(const char *name, u8 *buf, int card, u8 *hdr)
         }
         return 5;
     }
-    if (read(fd, tmp, 0x200) != 0x200) {
+    if (read(fd, tmp, 0x200) != 0x200
+#ifdef PLATFORM_PC
+        || tmp[0] != 'S' || tmp[1] != 'C'
+#endif
+    ) {
         close(fd);
         if (hdr == 0) {
             FreeMemory(tmp);
@@ -727,6 +771,15 @@ int ReadSaveFile(const char *name, u8 *buf, int card, u8 *hdr)
         return 8;
     }
     n = info.size;
+#ifdef PLATFORM_PC
+    if (n != SAVE_DATA_SIZE) {
+        close(fd);
+        if (hdr == 0) {
+            FreeMemory(tmp);
+        }
+        return 7;
+    }
+#endif
     got = read(fd, buf, n);
     if (got != n) {
         close(fd);

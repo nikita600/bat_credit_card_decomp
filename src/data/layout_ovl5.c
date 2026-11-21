@@ -21,7 +21,8 @@ typedef struct DataLayout_ovl5 {
     u8 BatcompIffHandlersA[16];
     u8 BatcompIffHandlersB[200];
     u8 ViewerDefaultBuffer[140];
-    u8 pad_800155B4[28];
+    u16 ViewerPadFlags;
+    u8 pad_800155B6[26];
     u16 ViewerFlags;
     u8 pad_800155D2[54];
     u8 BcMenuTop[4];
@@ -89,6 +90,8 @@ _Static_assert(offsetof(DataLayout_ovl5, BatcompIffHandlersB) == 0x5460, "Batcom
 _Static_assert(sizeof(((DataLayout_ovl5 *)0)->BatcompIffHandlersB) == 200, "BatcompIffHandlersB sz");
 _Static_assert(offsetof(DataLayout_ovl5, ViewerDefaultBuffer) == 0x5528, "ViewerDefaultBuffer");
 _Static_assert(sizeof(((DataLayout_ovl5 *)0)->ViewerDefaultBuffer) == 140, "ViewerDefaultBuffer sz");
+_Static_assert(offsetof(DataLayout_ovl5, ViewerPadFlags) == 0x55B4, "ViewerPadFlags");
+_Static_assert(sizeof(((DataLayout_ovl5 *)0)->ViewerPadFlags) == 2, "ViewerPadFlags sz");
 _Static_assert(offsetof(DataLayout_ovl5, ViewerFlags) == 0x55D0, "ViewerFlags");
 _Static_assert(sizeof(((DataLayout_ovl5 *)0)->ViewerFlags) == 2, "ViewerFlags sz");
 _Static_assert(offsetof(DataLayout_ovl5, BcMenuTop) == 0x5608, "BcMenuTop");

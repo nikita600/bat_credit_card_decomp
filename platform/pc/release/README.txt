@@ -62,9 +62,9 @@ Files in this archive
 
 Memory card
 -----------
-Saves go to saves\card0.mcr (a standard 128 KB .mcr image, created formatted on the first start;
-it also opens in DuckStation / PCSX-Redux). A second card is slot 2: put a file named
-saves\card1.mcr there, without it slot 2 is empty.
+Slot 1 uses saves\card0.mcr and slot 2 uses saves\card1.mcr. The game creates
+any missing card at startup. Both are standard 128 KB .mcr images and can
+also be opened in DuckStation / PCSX-Redux. Each card holds three game saves.
 
 Credits
 -------

@@ -123,8 +123,10 @@ HOLD BackdropPrimB
 HOLD BackdropPrimPair
 HOLD CameraRotation
 HOLD RenderCameraPosition
-HOLD GlobalByteTable
+SIZE GlobalByteTable 256  # save data includes the clock and other variables addressed by name
 HOLD LevelVisitCounts
 HOLD RenderCommandStats
 HOLD SpinAngle0
 HOLD BackdropPrimA   # the front end code addresses it as BackdropPrimPair - 8 (a prim split into two names)
+HOLD ViewerPadFlags  # flags of the Save Game item in BcMenuTop; the menu reads the same halfword
+ALIAS WrappedTextLines LanguageTextBuffer 0x400  # BuildScreenMenu addresses these rows through the language buffer base

@@ -610,6 +610,12 @@ void GameMainLoop(void)
             arg = CurrentLevelNumber[0];
         }
         ChangeLevel(arg);
+#ifdef PLATFORM_PC
+        /* The save-load state suppresses the intro during level setup. Resume gameplay once the level is ready. */
+        if (GameState == 0x11) {
+            GameState = 6;
+        }
+#endif
         run = 1;
         GameStateFlags[0] &= ~1;
         saved = CurrentLevelNumber[0];

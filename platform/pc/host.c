@@ -29,6 +29,11 @@ extern const int MainFuncRegCount;
 void GameMain(void);
 void Lowmem_Init(void);
 
+int Plat_ReplaceFile(const char *source, const char *target)
+{
+    return MoveFileExA(source, target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+}
+
 FuncSpace ExeFuncSpace;
 
 u8 PlatScratch[1024];

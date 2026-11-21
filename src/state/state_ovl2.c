@@ -105,11 +105,6 @@ u32 RandomTimeStampPrev;
 u16 ClockTicks;
 u16 LevelStateBits[40];
 u8 LevelProgressBytes[176];
-u8 ClockHours;
-u8 ClockMinutes;
-u8 ClockSeconds;
-u8 CurrentLevelProgress[30];
-u8 MissionsDone;
 u32 RandomTimeStamp;
 u32 MarkedBitSet[8];
 char DebugTextBuffer[200];
@@ -280,11 +275,6 @@ const StateObj_ StateObjs_ovl2[] = {
     { 0x800D2770, 2, (void *)&ClockTicks },
     { 0x800D2778, 80, (void *)&LevelStateBits },
     { 0x800D27C8, 176, (void *)&LevelProgressBytes },
-    { 0x800D28C4, 1, (void *)&ClockHours },
-    { 0x800D28C5, 1, (void *)&ClockMinutes },
-    { 0x800D28C6, 1, (void *)&ClockSeconds },
-    { 0x800D28F0, 30, (void *)&CurrentLevelProgress },
-    { 0x800D290E, 1, (void *)&MissionsDone },
     { 0x800D29A0, 4, (void *)&RandomTimeStamp },
     { 0x800D29A8, 32, (void *)&MarkedBitSet },
     { 0x800D29C8, 200, (void *)&DebugTextBuffer },
@@ -350,7 +340,7 @@ const StateObj_ StateObjs_ovl2[] = {
     { 0x800D5438, 4, (void *)&ParticleActiveCount },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl2 = 173;
+const int StateObjCount_ovl2 = 166;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct { void *page; const char *name; } StateGuard_;

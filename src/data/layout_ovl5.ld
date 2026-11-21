@@ -14,6 +14,7 @@ _CmapChunkName = _Dataovl5 + 0x20C;
 _BatcompIffHandlersA = _Dataovl5 + 0x5450;
 _BatcompIffHandlersB = _Dataovl5 + 0x5460;
 _ViewerDefaultBuffer = _Dataovl5 + 0x5528;
+_ViewerPadFlags = _Dataovl5 + 0x55B4;
 _ViewerFlags = _Dataovl5 + 0x55D0;
 _BcMenuTop = _Dataovl5 + 0x5608;
 _ViewerBufferAddr = _Dataovl5 + 0x560C;

@@ -3,7 +3,6 @@
 #include "ovl5.h"
 
 P32(struct_BatCompVtbl) ViewerDriverTable;
-u16 ViewerPadFlags;
 u16 DriverMessageDone;
 u16 LastSelectedItemId;
 u16 ListScrollPhase;
@@ -29,7 +28,6 @@ u16 MessageScanIndex;
 typedef struct { unsigned addr, size; void *host; } StateObj_;
 const StateObj_ StateObjs_ovl5[] = {
     { 0x8001544C, 4, (void *)&ViewerDriverTable },
-    { 0x800155B4, 2, (void *)&ViewerPadFlags },
     { 0x80015784, 2, (void *)&DriverMessageDone },
     { 0x80015874, 2, (void *)&LastSelectedItemId },
     { 0x80015886, 2, (void *)&ListScrollPhase },
@@ -52,7 +50,7 @@ const StateObj_ StateObjs_ovl5[] = {
     { 0x8001661C, 2, (void *)&MessageScanIndex },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl5 = 22;
+const int StateObjCount_ovl5 = 21;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct { void *page; const char *name; } StateGuard_;
