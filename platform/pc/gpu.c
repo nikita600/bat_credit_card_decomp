@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "plat_host.h"
+#include "window_icon.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -49,7 +50,7 @@ static void EnsureWindow(void)
         fprintf(stderr, "[gpu] SDL_Init failed: %s\n", SDL_GetError());
         exit(1);
     }
-    Win = SDL_CreateWindow("Batman & Robin (PC port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640, 480, SDL_WINDOW_RESIZABLE);
+    Win = SDL_CreateWindow("Batman & Robin (PC)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640, 480, SDL_WINDOW_RESIZABLE);
     Ren = Win != NULL ? SDL_CreateRenderer(Win, -1, SDL_RENDERER_PRESENTVSYNC) : NULL;
     if (Ren == NULL) {
         Ren = Win != NULL ? SDL_CreateRenderer(Win, -1, SDL_RENDERER_SOFTWARE) : NULL;
@@ -58,6 +59,7 @@ static void EnsureWindow(void)
         fprintf(stderr, "[gpu] cannot create the window: %s\n", SDL_GetError());
         exit(1);
     }
+    Plat_SetWindowIcon(Win);
     SDL_RenderSetLogicalSize(Ren, 640, 480);
 }
 
