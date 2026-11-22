@@ -44,6 +44,21 @@ Controls (keyboard)
   Start            E
   Select           Q
 
+Controls (gamepad)
+------------------
+  D-pad            D-pad or left stick
+  Cross            Bottom face button (A on Xbox, Cross on PlayStation)
+  Circle           Right face button (B on Xbox, Circle on PlayStation)
+  Square           Left face button (X on Xbox, Square on PlayStation)
+  Triangle         Top face button (Y on Xbox, Triangle on PlayStation)
+  L1 / R1          Left / right bumper
+  L2 / R2          Left / right trigger
+  Start            Start / Menu / Options
+  Select           Back / View / Share
+
+The first SDL-compatible gamepad works alongside the keyboard. You can plug
+it in or unplug it while the game is running.
+
 Known state
 -----------
 This is a development build. Known problems: the camera may stop following the player after a
