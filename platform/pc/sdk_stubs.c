@@ -8,9 +8,7 @@ void ExitCriticalSection(void) { Plat_Unimplemented("ExitCriticalSection"); }
 void FlushCache(void) { Plat_Unimplemented("FlushCache"); }
 int FntLoad(int x, int y) { Plat_Unimplemented("FntLoad"); return 0; }
 int FntOpen(int x, int y, int w, int h, int isbg, int n) { Plat_Unimplemented("FntOpen"); return 0; }
-int GetRCnt(u32 spec) { Plat_Unimplemented("GetRCnt"); return 0; }
 void ResetCallback(void) { Plat_Unimplemented("ResetCallback"); }
-void ResetRCnt(u32 arg) { Plat_Unimplemented("ResetRCnt"); }
 void SetDumpFnt(int id) { Plat_Unimplemented("SetDumpFnt"); }
 int SetRCnt(u32 spec, u16 target, int mode) { Plat_Unimplemented("SetRCnt"); return 0; }
 u32 SetSp(u32 sp) { Plat_Unimplemented("SetSp"); return 0; }

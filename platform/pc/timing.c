@@ -8,6 +8,8 @@
 #undef OpenEvent   /* the PsyQ call has the name of a Win32 macro */
 
 #define FRAME_HZ 60
+#define FRAME_PROFILE_COUNTER 0xF2000001u
+#define PROFILE_TICKS_PER_SECOND 10000
 
 void Gpu_VSyncRefresh(void);   /* gpu.c */
 void Plat_CdTick(void);        /* cd.c */
@@ -17,6 +19,7 @@ static LONGLONG ElapsedGameTicks;
 static int FastForward;
 static int Inited;
 static int LastCall;
+static LARGE_INTEGER ProfileFrequency, ProfileEpoch;
 
 /* Frame cap: at most 60 fps (default, 1 vblank per game frame); the game runs as fast as it can below that.
  * BATMAN_FPS=30 gives 2 vblanks per frame, BATMAN_FPS=20 gives 3. */
@@ -48,6 +51,40 @@ static int VirtualTime(void)
         v = getenv("BATMAN_VIRTUALTIME") != NULL;
     }
     return v;
+}
+
+/* The port uses this counter for profiling. Keep it independent of the game clock and fast forward. */
+void ResetRCnt(u32 spec)
+{
+    if (spec != FRAME_PROFILE_COUNTER) {
+        Plat_Unimplemented("ResetRCnt");
+        return;
+    }
+    if (VirtualTime()) {
+        return;
+    }
+    if (ProfileFrequency.QuadPart == 0) {
+        QueryPerformanceFrequency(&ProfileFrequency);
+    }
+    QueryPerformanceCounter(&ProfileEpoch);
+}
+
+int GetRCnt(u32 spec)
+{
+    LARGE_INTEGER now;
+
+    if (spec != FRAME_PROFILE_COUNTER) {
+        Plat_Unimplemented("GetRCnt");
+        return 0;
+    }
+    if (VirtualTime()) {
+        return 0;
+    }
+    if (ProfileFrequency.QuadPart == 0) {
+        ResetRCnt(spec);
+    }
+    QueryPerformanceCounter(&now);
+    return (int)((now.QuadPart - ProfileEpoch.QuadPart) * PROFILE_TICKS_PER_SECOND / ProfileFrequency.QuadPart);
 }
 
 static int FramesNow(void)
