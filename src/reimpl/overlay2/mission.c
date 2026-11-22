@@ -222,7 +222,8 @@ u16 AdvanceGameClock(int a)
  * copies the record flags to Var(0x2C) and starts the record's level when it is the 0xFF record that is not done yet. */
 void UpdateGameVariables(u32 tick)
 {
-    int now, d;
+    int now;
+    int d;
     u32 b0;
     u32 a0;
     u16 r;
@@ -344,8 +345,10 @@ void ShuffleLevelTable(u32 lo, u32 hi)
     u32 seenB[24];
     u8 *t = (u8 *)MissionLevelTableRound0;
     u32 n;
-    u32 i, j;
-    u32 a, b;
+    u32 i;
+    u32 j;
+    u32 a;
+    u32 b;
 
     hi &= 0xFFFF;
     n = hi - (lo & 0xFFFF);
@@ -371,8 +374,10 @@ void ShuffleLevelTable(u32 lo, u32 hi)
             if (ok && !(*(u16 *)(t + a * 4) & 0x2000) && !(*(u16 *)(t + b * 4) & 0x2000)) {
                 u8 *ea = t + a * 4;
                 u8 *eb = t + b * 4;
-                u16 h1, h2;
-                u8 c2, c3;
+                u16 h1;
+                u16 h2;
+                u8 c2;
+                u8 c3;
 
                 seenA[i] = a;
                 seenB[i] = b;
@@ -399,7 +404,8 @@ void ShuffleLevelTable(u32 lo, u32 hi)
  * and a random countdown Var(0x56) = 40 + rand % 20 (Var(0x57) = 20). */
 void ResetGameProgress(void)
 {
-    s16 i, j;
+    s16 i;
+    s16 j;
     int t;
     u16 r;
 
@@ -552,7 +558,11 @@ void DrawGameStateDebugLine(int flag)
     char out[0x80];
     u32 st;
     s16 i;
-    const char *s1, *s2, *s3, *s4, *s5;
+    const char *s1;
+    const char *s2;
+    const char *s3;
+    const char *s4;
+    const char *s5;
 
     if ((u16)flag != 0) {
         if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_L1])) {

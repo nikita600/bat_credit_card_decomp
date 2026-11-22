@@ -10,22 +10,9 @@
 #include "core/objreact.h"
 #include "core/unpack.h"
 
-GVAR(u16, EffectModeValue);
-
-void PlayEffectSound14(void);
-
 GVAR(u16, PadButtons, []);
 
 GVAR(u32, ObjectQueue, []);
-
-FileSlot *RewindListCursor(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
-
-void StartMusic(int mode, void *music);
-
-void UpdateHelperObject(void);
-
-void FreeHelperObject(void);
-
 GVAR(u32, VisibleObjectList, []);
 
 GVAR(u32, SteeringInputMask, []);
@@ -34,31 +21,23 @@ GVAR(u32, MarkedBitSet, []);
 
 GVAR(u16, LastVerticalSpeed);
 
-GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
-
-u16 TryIncrementEffectCounter(void);
-
 GVAR(u32, GameSlotList, []);
 
+void PlayEffectSound14(void);
+FileSlot *RewindListCursor(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
 
-GVAR(u16, ShotIntervalTable, []);
+void StartMusic(int mode, void *music);
 
-GVAR(u16, ProjectileSpawnFlags, []);
+void UpdateHelperObject(void);
 
-GVAR(u16, WaveAccum); GVAR(u16, WaveStep);
+void FreeHelperObject(void);
+u16 TryIncrementEffectCounter(void);
 
+// 0x800362A4
 /* State function of the swinging object: state 3 picks 0x19/0x23 (alive) or the hit reaction (dead), 0x1A starts
  * the dead state 0x24 with a sound, 5/0xD/0xE are hit reactions (HitReactionState), 0x24 swings the angle with the
  * triangle wave WaveAccum/E80 (amplitude 0x96) and every few ticks throws a shot ahead of the object, 0x23 and
  * all other states play the idle sound (StopSourceSound) and, except the others, run StartObjectModelEffect. Returns 0. */
-
-int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
-
-// 0x800362A4
 int SwingingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -143,9 +122,9 @@ tail:
     return 0;
 }
 
+// 0x80036578
 /* Sets the wait time (0x40) of the machine from the parameter byte 0x13: 0x3C plus a random part below
  * (b13 * 60 - 128) / 3, nothing random for 0xFF. */
-// 0x80036578
 void SetRandomWaitTime(MapActor *o, FsmParams *p)
 {
     int range = (p->b13 * 60 - 0x80) / 3;
@@ -157,11 +136,11 @@ void SetRandomWaitTime(MapActor *o, FsmParams *p)
     o->f40 = 0x3C + extra;
 }
 
+// 0x8003662C
 /* State function of the big enemy (types 9/10/12): by the state 3 (alive/dead dispatch), 0x1A/0x24 (wait until the
  * player is close, then the attack 0x25), 0x25/0x26 (attack and effect, drop of the object), 0x27 (death
  * fade, spawns the drop), 5/0xD/0xE (hit reactions through HitReactionState). Returns 2 for an empty cell or a dead
  * type-0xC object, else 0. */
-// 0x8003662C
 int BigEnemyState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -307,11 +286,11 @@ int PlayEffect1BState(Fsm *f)
     return (s16)ReleaseObjectEffectDoneState(f);
 }
 
+// 0x80036AB4
 /* Falling object: state 0xF starts the fall (vertical speed word 0x22 = 0xC0, 6 frames); each frame the overlay
  * reports in `out` whether it hit something; the object turns by 0x5A, and when it reaches the ground (height of
  * the cell not below it) or the overlay says 2, it stops and goes to state 0x12; otherwise the speed decreases
  * (limit -0x180) and a counter runs out into an effect. State 0x12 restores the stored state. */
-// 0x80036AB4
 int FallingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -362,10 +341,10 @@ int FallingObjectState(Fsm *f)
     return 0;
 }
 
+// 0x80036C64
 /* Two-phase state function: state 0xF starts the sounds and goes to 0x11; in 0x11 asks the overlay (which fills
  * `out`) and, while it reports nothing, counts the timer (obj+0x3E) down; when it has run out restores the stored
  * state and plays the last sound. Then runs StartObjectModelEffect. Returns 0. */
-// 0x80036C64
 int TwoPhaseState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -393,11 +372,11 @@ int TwoPhaseState(Fsm *f)
     return 0;
 }
 
+// 0x80036D68
 /* Rolling object: state 0xF picks the turn direction from the sign of the wait value (+-4) and starts the
  * sounds; state 0x11 turns the object by obj+0x40 per frame until it points at the target direction (obj+0x3E),
  * then goes to 0x12 for class 0x1A slots or restores the stored state; state 0x12 asks the overlay twice with a
  * limit of 0x600 and restores the state (class 0x19) when neither finds anything. Returns 0. */
-// 0x80036D68
 int RollingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -419,7 +398,8 @@ int RollingObjectState(Fsm *f)
             PlayObjectSoundByKind(obj, obj, 1);
         }
         {
-            int diff, absstep;
+            int diff;
+            int absstep;
 
             *dir = (*dir + obj->f40) & 0xFFF;
             diff = *dir - (s16)obj->timer;
@@ -467,10 +447,10 @@ int StartObjectMove(Fsm *f, const u16 *v, int timer)
     return (s16)TwoPhaseState(f);
 }
 
+// 0x80036FCC
 /* Starts the rolling state: stores the wait time, turns the object's direction (halfword 0x12) by `turn`, sets
  * RollingObjectState as the state function and starts the sound; marks the slot as class 0x1A when the parameters name
  * a used effect. Returns the result of RollingObjectState. */
-// 0x80036FCC
 int StartRolling(Fsm *f, int turn, int wait)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -492,8 +472,8 @@ int StartRollQuarterBackSlow(Fsm *f)
     return (s16)StartRolling(f, -0x400, -0x3C);
 }
 
-/* Start of a turn by the angle over the given time. */
 // 0x80037090
+/* Start of a turn by the angle over the given time. */
 int StartTurnOverTime(Fsm *f)
 {
     return (s16)StartRolling(f, 0x400, 0x3C);
@@ -548,10 +528,10 @@ void PlayRollingSound(void)
     }
 }
 
+// 0x80037210
 /* State function of a rolling object: runs PlayRollingSound, in state 0xF starts StartRolling and remembers `next`
  * as the pending argument, in 0xF/0x11 follows the ground (height word) and runs RollingObjectState; in other states
  * only StartObjectModelEffect. Returns 0. */
-// 0x80037210
 int RollingFollowState(Fsm *f, u32 next)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -575,10 +555,10 @@ int RollingFollowStateEntry(Fsm *f)
     return (s16)RollingFollowState(f, (u32)(uptr)RollingFollowStateEntry);
 }
 
+// 0x800372FC
 /* Rolling object that sinks 0x66 below its height and rises again: state 0xF stores the target (obj+0x3E) and
  * drops the object by 0x600; in 0x11 it rises by 0x11 per frame until the target is reached, then restores the
  * stored state. */
-// 0x800372FC
 int SinkAndRiseState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -603,9 +583,9 @@ int SinkAndRiseState(Fsm *f)
     return 0;
 }
 
+// 0x800373D4
 /* The opposite: state 0xF goes to 0x12 with the target 0x66 above; in 0x12 the speed (halfword 0x10) drops by 10 and the
  * object rises 0x11 while it is below the target; below -0x238 the stored state is restored. */
-// 0x800373D4
 int RiseAndSinkState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -630,8 +610,8 @@ int RiseAndSinkState(Fsm *f)
     return 0;
 }
 
-/* Start of a move by (x, y, z) over `timer` frames. */
 // 0x800374C0
+/* Start of a move by (x, y, z) over `timer` frames. */
 int StartMoveBy(Fsm *f)
 {
     u16 v[3];
@@ -719,8 +699,8 @@ int StartMoveMinusXSecond(Fsm *f)
     return (s16)StartObjectMove(f, v, 0x40);
 }
 
-/* Whether the mode bits EffectModeBits allow the effect: 0 = never, 2 = unless the area variant is 2, else always. */
 // 0x80037680
+/* Whether the mode bits EffectModeBits allow the effect: 0 = never, 2 = unless the area variant is 2, else always. */
 int IsEffectEnabledByMode(void)
 {
     u32 mode = EffectModeBits[0] & 3;
@@ -746,10 +726,10 @@ u16 GetEffectMode(void)
     return EffectModeValue;
 }
 
+// 0x800376DC
 /* Main state function of the player's special moves (state 0xF starts, 0x11 runs, 0x12 waits for the end):
  * flagA = the move may be cancelled by the ground, flagB = the reverse variant. Returns 2 when the move has ended
  * (the machine is done), 0 otherwise. `next` is the state function to continue with (kept in word 8). */
-// 0x800376DC
 int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -758,7 +738,8 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
     u16 a = flagA;
     u16 b = flagB;
     u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
-    int dy, limit;
+    int dy;
+    int limit;
 
     PlayRollingSound();
     if (f->state == 0x11) {
@@ -885,10 +866,10 @@ int SpecialMoveStateB(Fsm *f)
     return (s16)SpecialMoveState(f, 0, (MarkedBitSet[3] & 0x10) ? 0 : 1, (u32)(uptr)SpecialMoveStateB);
 }
 
+// 0x80037B64
 /* Wandering state function: random wait (0x46..0x85, either sign) in state 0xF, then in 0x15 (and 5/0xE) turns
  * the object by half the counter per frame while the counter runs to zero (random jitter below 0x100 when it
  * returns from the stack states 5/0xE), and restores the stored state when it reaches 0. Returns 0. */
-// 0x80037B64
 int WanderingState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);

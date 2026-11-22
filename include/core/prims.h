@@ -4,6 +4,8 @@
 
 #include "game.h"
 
+GVAR(u8, DefaultSpriteColour, []);          /* default colour of DrawTexturedSpriteDefaultColour */
+
 void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 *tex, int w, int h, const u8 *mat, const s16 *ang);
 void DrawShadowQuad(struct Actor *o, const s32 *pos, u32 size, const u8 *rgb);
 void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z);

@@ -11,13 +11,9 @@
 #include "core/misc.h"
 #include "core/spu.h"
 #include "core/debug.h"
-
-GVAR(u16, MinChannelVolume); GVAR(u16, ReverbOption); GVAR(u16, StickDpadBits1);
+#include "core/channels.h"
 
 /* Bookkeeping of one SPU voice (12 bytes). */
-GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
-
-GVAR(char, SoundConfigFileName, []);        /* config file name */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {
@@ -43,9 +39,8 @@ typedef struct SfxBank {
     SfxEntry entries[1];
 } SfxBank;
 
-/* Reads the sound config file; returns 1 when it gave nothing (the buffer stayed empty). */
-
 // 0x8003FB9C
+/* Reads the sound config file; returns 1 when it gave nothing (the buffer stayed empty). */
 int LoadSoundConfig(void)
 {
     char buf[0x800];
@@ -58,8 +53,8 @@ int LoadSoundConfig(void)
     return (u8)buf[0] == 0;
 }
 
-/* Stores a new value, returns the old one. */
 // 0x8003FBE4
+/* Stores a new value, returns the old one. */
 u16 ExchangeSoundOption(int a)
 {
     u16 old = MinChannelVolume;
@@ -86,9 +81,9 @@ s16 GetSoundEntryPitch(int i)
     return SoundBankEntries[(u16)i].pitch;
 }
 
+// 0x8003FC54
 /* IFF chunk handler of a sound bank: the chunk id is "<letter><number>"; the number selects the sound.
  * `arg` points to a u16, the slot of SfxHandles that receives the new handle. A handle of -1 is fatal. */
-// 0x8003FC54
 int SfxChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     const u16 *slot = (const u16 *)(uptr)(u32)arg;
@@ -104,8 +99,8 @@ int SfxChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
     return 0;
 }
 
-/* Reserves `size` bytes of SPU memory in SfxHandles[2]; reserving twice is fatal. */
 // 0x8003FD20
+/* Reserves `size` bytes of SPU memory in SfxHandles[2]; reserving twice is fatal. */
 void AllocSfxSpuMemory(s32 size)
 {
     if (SfxHandles[2] != -1) {
@@ -114,9 +109,9 @@ void AllocSfxSpuMemory(s32 size)
     SfxHandles[2] = SpuMalloc(size);
 }
 
+// 0x8003FDA4
 /* Loads the sound bank `sub` of file `file` into SPU slot `slot` unless it is already loaded
  * (slot 2 is always loaded). Does nothing when sound loading is disabled. */
-// 0x8003FDA4
 void SetupSfx(int file, const u8 *sub, int slot)
 {
     u16 slot16 = (u16)slot;

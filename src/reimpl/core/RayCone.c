@@ -48,8 +48,8 @@ void EmptyRayConeFunc(void)
 {
 }
 
-/* Whether the tile at a point has been seen in the current pass (0 for points outside the 3x3 cells). */
 // 0x80025AE8
+/* Whether the tile at a point has been seen in the current pass (0 for points outside the 3x3 cells). */
 u32 WasTileSeen(Vec3 *p)
 {
     s32 x = p->x;
@@ -80,8 +80,8 @@ u16 WasTileSeenThunk(Vec3 *p)
     return WasTileSeen(p);
 }
 
-/* Clears the "seen" bit of all tiles in the covered part of every visible cell. */
 // 0x80025BE8
+/* Clears the "seen" bit of all tiles in the covered part of every visible cell. */
 void ClearSeenTiles(void)
 {
     int i;
@@ -89,7 +89,8 @@ void ClearSeenTiles(void)
     for (i = 0; i < 9; i++) {
         RayCell *cell = &MapCells[i];
         u32 *row;
-        int rows, cols;
+        int rows;
+        int cols;
 
         if (cell->present != 1 || cell->visible != 1) {
             continue;
@@ -115,21 +116,37 @@ void ClearSeenTiles(void)
     }
 }
 
+// 0x80025CCC
 /* Walks a ray from `pos` in direction `angle` over the 32 x 32 tiles of the cells (1024 units each),
  * `len` units long (scaled by the major axis), and adds the model of every tile it crosses to the list of
  * the cell it is in. Stops at a wall or when the next cell is not present. */
-// 0x80025CCC
 void WalkRay(int angle, Vec3 *pos, int len)
 {
     int sinA = WAVE(angle);
     int cosA = WAVE((s16)angle + 0x400);
     int zMajor = (sinA < 0 ? -sinA : sinA) < (cosA < 0 ? -cosA : cosA);
-    int mj, mn, a, b, absA, steps, dist, step, slope;
-    int majFlag, minFlag, majCell, minCell, majI, minI, prev;
-    int x, z;
+    int mj;
+    int mn;
+    int a;
+    int b;
+    int absA;
+    int steps;
+    int dist;
+    int step;
+    int slope;
+    int majFlag;
+    int minFlag;
+    int majCell;
+    int minCell;
+    int majI;
+    int minI;
+    int prev;
+    int x;
+    int z;
     RayCell *cell;
     u32 *tiles;
-    u32 w, model;
+    u32 w;
+    u32 model;
 
     if (zMajor) {
         mj = pos->z;
@@ -229,20 +246,39 @@ void WalkRay(int angle, Vec3 *pos, int len)
 #undef TILE_AT
 }
 
+// 0x8002634C
 /* Works out which of the 3x3 map cells around the camera can be seen and draws their objects.
  * The view cone (the camera's angle +- half of the view angle, out to a distance) gives 7 points; their
  * bounding box tells which cells the four corners fall into and which part (in 1/32ths) of each cell is
  * covered. Rays along the angle table (WalkRay) fill the cells' model lists, then every visible cell
  * is transformed and its models are handed to the renderer. */
-// 0x8002634C
 void DrawVisibleCells(void)
 {
-    Vec3 pos, v;
+    Vec3 pos;
+    Vec3 v;
     u8 matrix[0x20];
     RenderReq req;
-    s32 x[7], z[7];
-    s32 minX, maxX, minZ, maxZ;
-    int yaw, fov, range, bx, bz, sinP, cosP, sinM, cosM, sinY, cosY, i, j, angA, angB;
+    s32 x[7];
+    s32 z[7];
+    s32 minX;
+    s32 maxX;
+    s32 minZ;
+    s32 maxZ;
+    int yaw;
+    int fov;
+    int range;
+    int bx;
+    int bz;
+    int sinP;
+    int cosP;
+    int sinM;
+    int cosM;
+    int sinY;
+    int cosY;
+    int i;
+    int j;
+    int angA;
+    int angB;
     s32 dist;
     const u16 *tab;
     u8 *buf;
@@ -333,7 +369,8 @@ void DrawVisibleCells(void)
         s32 cx = ViewBoundsX[j];
         s32 cz = ViewBoundsZ[j];
         RayCell *cell = &MapCells[(s16)((cx >> 15) + 3 * ((s32)((u32)cz << 1) >> 16) + 4)];
-        int fx, fz;
+        int fx;
+        int fz;
 
         P32_SET(cell->listStart, (u16 *)buf);
         P32_SET(cell->listEnd, (u16 *)buf);
@@ -406,7 +443,8 @@ void DrawVisibleCells(void)
     for (j = 0; j < 9; j++) {
         RayCell *cell = &MapCells[j];
         RayObj *obj;
-        u16 *list, *end;
+        u16 *list;
+        u16 *end;
 
         if (cell->visible != 1 || cell->present != 1) {
             continue;

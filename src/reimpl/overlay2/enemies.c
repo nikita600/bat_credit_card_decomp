@@ -223,9 +223,16 @@ int TurnObjectTowards(int a, int b, int c)
  * (ClassifyEdgeColumn). Returns the chosen node number or 0xFF (also for a mode above 1 or an object outside a graph cell). */
 u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
 {
-    u8 minStep = 0xFF, minNode = 0xFF, maxStep = 0, maxNode = 0xFF, eStep = 0xFF, res = 0xFF;
+    u8 minStep = 0xFF;
+    u8 minNode = 0xFF;
+    u8 maxStep = 0;
+    u8 maxNode = 0xFF;
+    u8 eStep = 0xFF;
+    u8 res = 0xFF;
     u8 list[4];
-    u8 n = 0, k, cur;
+    u8 n = 0;
+    u8 k;
+    u8 cur;
     PathGraph *g;
     PathNode *node;
     PathGraph *g2;
@@ -300,7 +307,8 @@ u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out)
     PathGraph *g;
     PathNode *node;
     u8 list[5];
-    u8 n = 0, k;
+    u8 n = 0;
+    u8 k;
     u8 prev = obj->prevNode;
     u32 cell = ((u32 *)OverlayLoadArea)[obj->pathCell] & 0xF;
     u8 pick;
@@ -367,9 +375,11 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
 {
     PathGraph *g = (PathGraph *)P32_GET(obj->map);
     EnemyObj *oth = (EnemyObj *)other;
-    s32 dx, dz;
+    s32 dx;
+    s32 dz;
     PathNode *node;
-    s32 a, b;
+    s32 a;
+    s32 b;
 
     if (oth->pathCell == g->cell) {
         dx = 0;
@@ -852,7 +862,8 @@ int RebuildNodeNumbering(void)
  * 0x1B (finished) or 0x29 (no way on). */
 int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
 {
-    s16 dx, dz;
+    s16 dx;
+    s16 dz;
     s16 stepOut;
     s16 ang;
     u32 cell;
@@ -862,7 +873,9 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
     int d;
     PathGraph *g;
     struct {
-        s32 x, y, z;
+        s32 x;
+        s32 y;
+        s32 z;
     } p;
 
     if (mode >= 2) {
@@ -1016,7 +1029,8 @@ s16 EnemyTurnAnim6State(EnemyObj *obj)
  * there; otherwise it turns towards the far node. Returns 0x1C (go on), 0x1B (finished) or 0x29 (no node). */
 int WanderState(EnemyObj *obj)
 {
-    s16 dx, dz;
+    s16 dx;
+    s16 dz;
     u16 stepOut;
     s16 ang;
     u32 cell;
@@ -1025,7 +1039,9 @@ int WanderState(EnemyObj *obj)
     int d;
     PathGraph *g;
     struct {
-        s32 x, y, z;
+        s32 x;
+        s32 y;
+        s32 z;
     } p;
 
     if (obj->step == 0) {

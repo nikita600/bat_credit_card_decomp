@@ -8,10 +8,10 @@
 #include "core/slots.h"
 #include "core/debug.h"
 
+// 0x8003BFB4
 /* Takes a free slot, describes the file `id` (sub-file selector `sub`, 4 bytes) in its request and makes
  * sure a buffer exists: the caller's `buffer`, or a fresh allocation of the sub-file size when 0.
  * Returns the slot, or 0 when there is no free slot or the allocation fails (the slot is given back). */
-// 0x8003BFB4
 FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
 {
     FileSlot *slot;

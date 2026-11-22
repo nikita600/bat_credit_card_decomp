@@ -4,6 +4,15 @@
 
 #include "game.h"
 
+GVAR(u8, ColourScale);            /* packed: (value >> 1) + 0x60 */
+GVAR(u32, GlyphDrawCallback);
+GVAR(s16, TextAreaX);
+GVAR(s16, TextAreaY);
+GVAR(s16, TextAreaWidth);
+GVAR(s16, TextAreaHeight);
+GVAR(u32, CurrentFontWindow);
+GVAR(u16, TabStopWidth);
+
 void ScaleColour(void *colour);
 void ResetFontWindows(void);
 u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out);   /* text drawer; `out` (or NULL) gets the extent */

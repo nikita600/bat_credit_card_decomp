@@ -120,7 +120,8 @@ void DebugViewActorOnMap(CameraBlock *c, Actor *a)
 {
     s32 pos[3];
     Rect r;
-    u32 yaw, pitch;
+    u32 yaw;
+    u32 pitch;
 
     yaw = (((s16)a->rotY / 128) + 0x40) & 0x1F;
     pos[0] = (a->x & 0x7FFF) / 128;
@@ -261,7 +262,10 @@ u16 WalkCameraRay(CameraBlock *c)
     int B = SineTable[((s16)c->aimY + 0x400) & 0xFFF] >> 3;
     u32 len = c->targetDist;
     int aA = A < 0 ? -A : A;
-    int big, div, cnt, stepy = 0;
+    int big;
+    int div;
+    int cnt;
+    int stepy = 0;
     int ok = 1;
     s32 p[3];
 
@@ -330,7 +334,8 @@ void CameraFollowStep(CameraBlock *c, CameraBlock *d)
     int tx = (c->goalX - (d->x + d->velX)) / v;
     int tz = (c->goalZ - (d->z + d->velZ)) / v;
     int ty = (c->goalY - (d->y + d->velY)) / v;
-    int r0, r1;
+    int r0;
+    int r1;
 
     d->velX = (d->velX + tx) / 2;
     d->velZ = (d->velZ + tz) / 2;
@@ -668,7 +673,8 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
  * block hit) and finally pushes it out of walls (PushCameraOutOfWalls). */
 void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
 {
-    s16 in[3], rot[3];
+    s16 in[3];
+    s16 rot[3];
     CamStep out;
     int i;
 
@@ -713,7 +719,8 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
     u32 fl = p->stateFlags;
     int h = ((fl & 0x2020) == 0x20 || (fl & 0x2020) == 0x2000) ? 0x514 : 0x3B6;
     u16 d[3];
-    s16 in[3], out[3];
+    s16 in[3];
+    s16 out[3];
 
     switch (mode) {
     case 0:
@@ -938,7 +945,8 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
     }
     case 0x54: {
         PathNode *best = 0;
-        s32 bx = 0, bz = 0;
+        s32 bx = 0;
+        s32 bz = 0;
         const TileRec *rec = REC_AT(a->x, a->z);
         MapObj *o = GetMapObjectAtPos(a->x, a->z);
 
@@ -958,7 +966,8 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
                 if (idx != 0xFF) {
                     PathNode *e = tbl + idx;
                     s32 v[3];
-                    int ang, dd;
+                    int ang;
+                    int dd;
 
                     v[0] = e->x + bx;
                     v[2] = e->z + bz;
@@ -990,9 +999,12 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
     default: {
         MapObj *map = P32_GET(a->map);
         CameraViewTable *tbl;
-        const CameraView *rp, *a2;
+        const CameraView *rp;
+        const CameraView *a2;
         u32 bit;
-        int hh, k, cnt;
+        int hh;
+        int k;
+        int cnt;
 
         if (map == 0) {
             break;
@@ -1035,7 +1047,9 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
  * speed, 0x46 follows a target object and 0x4B adds the scroll offsets MoveStepX / MoveStepZ. */
 void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock *c, u16 mode)
 {
-    s16 rot[3], in[3], out[3];
+    s16 rot[3];
+    s16 in[3];
+    s16 out[3];
 
     pos[0] = a->x;
     pos[1] = a->y;
@@ -1205,7 +1219,8 @@ void SetCameraTargetActor(s32 a)
 int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
 {
     const CameraView *rec;
-    u16 from = fromArg, to = toArg;
+    u16 from = fromArg;
+    u16 to = toArg;
     u16 t = to;
 
     if ((u16)(to - 0x55) < 2) {
@@ -1246,9 +1261,11 @@ int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
 void UpdateCameraTowardsTarget(CameraBlock *c)
 {
     Actor *t = (Actor *)(uptr)(u32)c->target;
-    s32 pos[3], pos2[3];
+    s32 pos[3];
+    s32 pos2[3];
     u16 m;
-    int s6, cut;
+    int s6;
+    int cut;
 
     if (t == 0) {
         return;
@@ -1418,9 +1435,11 @@ s16 GetCameraYawSpeed(void)
  * byte val at +5 when `flag` is set, else bit 4 and val at +4. */
 void MarkMapCellBlock(int val, TileRec *base, int cnt, int rows, int flag)
 {
-    u16 r, i;
+    u16 r;
+    u16 i;
     TileRec *p;
-    u8 n = cnt, nr = rows;
+    u8 n = cnt;
+    u8 nr = rows;
 
     for (r = 0; r < nr; r++) {
         p = base;

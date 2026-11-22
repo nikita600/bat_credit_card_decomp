@@ -121,7 +121,7 @@ typedef struct DataLayout_main {
     u8 pad_80061C84[8];
     u8 LoadingBarPrim[36];   /* type not available here (src/reimpl/core/main.c) */
     AssetEntry AssetTable[131];
-    u8 MessageFileNames[28];   /* type not available here (src/reimpl/core/strings.c) */
+    u8 MessageFileNames[28];   /* type not available here (include/core/strings.h) */
     u8 OverlayDescriptors[84];   /* type not available here (src/reimpl/core/psx.c) */
     u8 pad_8006275C[16];
     u8 LevelDataChunkHandlers[24];   /* type not available here (src/reimpl/core/map.c) */
@@ -158,7 +158,7 @@ typedef struct DataLayout_main {
     s16 ArctanTable[744];
     u8 pad_80065220[19069];
     u8 CharClassTable[187];
-    u8 GpAnchor[4];   /* type not available here (src/reimpl/core/render.c) */
+    u8 GpAnchor[4];   /* type not available here (include/core/render.h) */
     u8 pad_80069D5C[28];
     u8 DefaultSpriteColour[4];
     u8 pad_80069D7C[8];
@@ -200,7 +200,7 @@ typedef struct DataLayout_main {
     u8 pad_80069F08[4];
     u16 FontWindowSwitchEnabled;
     u8 pad_80069F0E[10];
-    u8 PrevCdReadyCallback[4];   /* type not available here (src/reimpl/core/cdaudio.c) */
+    u8 PrevCdReadyCallback[4];   /* type not available here (include/core/cdaudio.h) */
     u8 pad_80069F1C[12];
     const char TrackChunkId[8];
     const char FileHeaderChunkId[8];
@@ -251,7 +251,7 @@ typedef struct DataLayout_main {
     u8 ConsoleHaltHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u8 ConsolePauseHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u8 pad_8006A138[8];
-    u8 TextureSlotTable[4];   /* type not available here (src/reimpl/core/vram.c) */
+    u8 TextureSlotTable[4];   /* type not available here (include/core/vram.h) */
     u8 pad_8006A144[12];
     u8 HeapCursor[4];   /* type not available here (src/reimpl/core/memory.c) */
     u8 pad_8006A154[30444];
@@ -275,15 +275,15 @@ typedef struct DataLayout_main {
     u8 pad_800805B8[8912];
     u8 LastReverbAttr[20];   /* type not available here (src/reimpl/core/spu.c) */
     u8 pad_8008289C[12];
-    u8 VoiceSlots[288];   /* type not available here (src/reimpl/core/menus.c) */
+    u8 VoiceSlots[288];   /* type not available here (src/reimpl/core/spu.c) */
     u8 pad_800829C8[232];
     PadPort PadPorts[2];
     u8 pad_80082C78[944];
     MovieCtx MovieContext;
     u8 pad_80083058[112];
-    u8 ConsoleLines[3840];   /* type not available here (src/reimpl/core/debug.c) */
+    u8 ConsoleLines[3840];   /* type not available here (include/core/debug.h) */
     u8 pad_80083FC8[144];
-    u8 VramEmptyEntry[40];   /* type not available here (src/reimpl/core/asset.c) */
+    u8 VramEmptyEntry[40];   /* type not available here (src/reimpl/core/vram.c) */
     u8 pad_80084080[2088];
     u8 FreeSlotLists[12];   /* type not available here (src/reimpl/core/slots.c) */
     u32 DefaultSlotBlockSize[13];

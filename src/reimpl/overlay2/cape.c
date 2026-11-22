@@ -15,10 +15,16 @@
  * a model header was found. */
 u32 FillObjectVertexCache(CapeObj *o)
 {
-    u16 *t1, *t2;
+    u16 *t1;
+    u16 *t2;
     PlayerVertIdx *m;
     Actor *s0 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
-    int i0, i1, i2, i3, i4, i5;
+    int i0;
+    int i1;
+    int i2;
+    int i3;
+    int i4;
+    int i5;
 
 #define PX(i) t1[(i) * 2]
 #define PY(i) t1[(i) * 2 + 1]
@@ -101,7 +107,8 @@ u32 GetObjectFacingAngle(CapeObj *o)
 u16 ClearObjectVertexCache(CapeObj *o)
 {
     u16 n = FillObjectVertexCache(o);
-    u32 i, j;
+    u32 i;
+    u32 j;
 
     if (n == 0) {
         return 0;
@@ -129,7 +136,8 @@ u16 BuildCapeMesh(void *obj)
     CapeObj *o = (CapeObj *)obj;
     u16 n = ClearObjectVertexCache(o);
     u8 *tab;
-    u32 t1, a1;
+    u32 t1;
+    u32 a1;
     int round = AreaVariant[0];
 
     if (n == 0) {
@@ -233,7 +241,9 @@ u32 FindNearestCacheVertex(CapeObj *o, s16 *v)
     u32 best = 0xFFFFFFFF;
     u32 idx = 0x37;
     u32 i = 0x37;
-    int x = v[0], y = v[1], z = v[2];
+    int x = v[0];
+    int y = v[1];
+    int z = v[2];
 
     do {
         CapeNode *r = &o->node[(u8)i];
@@ -376,14 +386,22 @@ void DragRopeToModelEntry0(CapeObj *o)
 void UpdateCapeSimulation(void *obj)
 {
     CapeObj *b = (CapeObj *)obj;
-    Actor *par, *pl;
+    Actor *par;
+    Actor *pl;
     s16 d[4];        /* sp10 */
     s16 rv[4];       /* sp18 */
     s16 ang[4];      /* sp20 */
     s16 wind[2][2];  /* sp28, sp30 */
     u16 moved;
-    s32 r, row, col, t3, fp, sum, w;
-    CapeNode *node, *prev;
+    s32 r;
+    s32 row;
+    s32 col;
+    s32 t3;
+    s32 fp;
+    s32 sum;
+    s32 w;
+    CapeNode *node;
+    CapeNode *prev;
     u32 rnd;
 
     if (b->attached == 0) {
@@ -453,7 +471,10 @@ void UpdateCapeSimulation(void *obj)
     t3 = (pl->stateFlags & 0x100000) ? 7 : 0x1E;
     for (row = 1; row < 8; row++) {
         for (col = 0; col < 7; col++) {
-            s32 wt, dz, k, idx;
+            s32 wt;
+            s32 dz;
+            s32 k;
+            s32 idx;
 
             node = &b->node[row * 7 + col];
             prev = &b->node[(row - 1) * 7 + col];
@@ -475,7 +496,9 @@ void UpdateCapeSimulation(void *obj)
                 node->x = node->x + ((s16)dz + row) / t3 * k;
             }
             if ((d[0] != 0 || d[2] != 0) && (s16)dz >= 0x15) {
-                s32 w1, w2, w3;
+                s32 w1;
+                s32 w2;
+                s32 w3;
 
                 w1 = SineTable[((node->x + fp) * 3) & 0xFFF];
                 w2 = SineTable[((node->z + fp) * 3) & 0xFFF];

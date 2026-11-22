@@ -138,7 +138,9 @@ int ScriptLoopBegin(const ScriptCmd *cmd, Fsm *f)
 int ScriptLoopEnd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
-    u32 cnt, line, n;
+    u32 cnt;
+    u32 line;
+    u32 n;
 
     f->sp--;
     cnt = STK(f, f->sp);

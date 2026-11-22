@@ -6,21 +6,18 @@
 #include "sound_types.h"
 #include "core/spu.h"
 #include "core/unpack.h"
-
-GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
+#include "core/music_sm.h"
 
 GVAR(s32, RenderCameraPosition, []);         /* listener position (x, y, z) */
 
 /* ---- sound requests of the game objects ---- */
-GVAR(u16, RandomSoundListA, []); GVAR(u16, RandomSoundListB, []); /* three sound numbers each (random picks) */
+GVAR(u16, RandomSoundListA, []);
+GVAR(u16, RandomSoundListB, []); /* three sound numbers each (random picks) */
 
 int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
-u32 GetObjectVisibility(void *obj);             /* overlay: non-zero low byte = the object is visible */
-
-void ResetPadMarkers(PadPort *p);
-
-// 0x80041B14
+u32 GetObjectVisibility(void *obj);             // 0x80041B14
+/* overlay: non-zero low byte = the object is visible */
 void PlaySoundFromSource(SoundSource *source, int offset)
 {
     SndCmd cmd;
@@ -39,8 +36,8 @@ void PlaySoundFromSource(SoundSource *source, int offset)
     PlaySoundCommand(&cmd);
 }
 
-/* Stops every channel that plays `sound`. */
 // 0x80041B94
+/* Stops every channel that plays `sound`. */
 void StopSound(int sound)
 {
     SndCmd cmd;
@@ -55,9 +52,9 @@ void StopSound(int sound)
     }
 }
 
+// 0x80041C1C
 /* Handles a sound request (byte 2 = 0x45: stop sound byte 1; else play it, positioned if the holder has a position).
  * Always returns 3. */
-// 0x80041C1C
 int HandleSoundRequest(const u8 *request, SoundHolder *holder)
 {
     SoundTrigger *trigger = P32_GET(holder->trigger);
@@ -84,9 +81,9 @@ void ClearSoundSlot(u16 *p)
     *p = 0xFFFF;
 }
 
+// 0x80041CE8
 /* Stops the sounds of the source `pos`: either those in channels flagged 4 (3D) that it started (all of them if
  * sound is -1, else only `sound`), when `all` is set, or the single channel kept in *slot. */
-// 0x80041CE8
 void StopSourceSounds(const void *pos, int sound, s16 *slot, int all)
 {
     SndCmd cmd;
@@ -130,10 +127,10 @@ void StopAllSourceSounds(const void *pos)
     StopSourceSounds(pos, -1, NULL, 1);
 }
 
+// 0x80041E74
 /* Plays sound (flags & 0x3FF) at `pos` (bit 0x400: with reverb as set by the option), looping if its record says
  * so (ops 5/4, else 3/2; `plain` picks the pan-less one). The channel goes to *slot (the previous one there is
  * stopped first). */
-// 0x80041E74
 void PlaySoundAtSource(const void *pos, int flags, s16 *slot, int plain)
 {
     SndCmd cmd;
@@ -167,8 +164,8 @@ void PlaySoundAtSource(const void *pos, int flags, s16 *slot, int plain)
     }
 }
 
-/* Pauses the sound: silences every active channel and marks it. */
 // 0x80041F98
+/* Pauses the sound: silences every active channel and marks it. */
 void PauseSound(void)
 {
     int i;
@@ -185,8 +182,8 @@ void PauseSound(void)
     }
 }
 
-/* Ends the pause: clears the marks (SetChannelVolumeScale restores the volumes) and tells the music to go on. */
 // 0x80042028
+/* Ends the pause: clears the marks (SetChannelVolumeScale restores the volumes) and tells the music to go on. */
 void ResumeSound(void)
 {
     MusicState *music;
@@ -206,8 +203,8 @@ void ResumeSound(void)
     }
 }
 
-/* Plays sound `sound` flat. */
 // 0x8004209C
+/* Plays sound `sound` flat. */
 void PlaySoundFlat(int sound)
 {
     SndCmd cmd;
@@ -222,9 +219,9 @@ void PlaySoundFlat(int sound)
     PlaySoundCommand(&cmd);
 }
 
+// 0x800420E4
 /* Plays sound (sound & 0x3FF) at `pos` (bit 0x400: reverb as set by the option); op 4 if its record says
  * "looping", else 2. */
-// 0x800420E4
 void PlaySoundAtPosition(const s32 *pos, int sound)
 {
     SndCmd cmd;
@@ -241,8 +238,8 @@ void PlaySoundAtPosition(const s32 *pos, int sound)
     PlaySoundCommand(&cmd);
 }
 
-/* Plays sound (sound & 0x3FF) at `pos` with its pitch shifted by `pitch` plus a random +-`spread`. */
 // 0x8004215C
+/* Plays sound (sound & 0x3FF) at `pos` with its pitch shifted by `pitch` plus a random +-`spread`. */
 void PlaySoundWithPitchSpread(const void *pos, int sound, int pitch, int spread)
 {
     SndCmd cmd;
@@ -286,8 +283,8 @@ void PlayEffectSound3C(const void *pos)
     PlaySoundWithPitchSpread(pos, 0x3C, 0, 0x64);
 }
 
-/* One of three sounds, at random. */
 // 0x800422E4
+/* One of three sounds, at random. */
 void PlayRandomSoundOfThree(const void *pos)
 {
     u32 r = (u16)GetRandomNumber();
@@ -303,8 +300,8 @@ void PlayRandomSoundFromTable(const void *pos)
     PlaySoundWithPitchSpread(pos, RandomSoundListB[r % 3], 0, 0xC8);
 }
 
-/* Object sound by kind: 0 = once, 1 = looping (into *slot of PlaySoundAtSource with no slot), 2 = stop and play once. */
 // 0x800423C4
+/* Object sound by kind: 0 = once, 1 = looping (into *slot of PlaySoundAtSource with no slot), 2 = stop and play once. */
 void PlayObjectSoundByKind(const void *pos, SoundThing *obj, int kind)
 {
     int set;
@@ -348,8 +345,8 @@ void PlayEffectSound14(void)
     PlaySoundFlat(0x14);
 }
 
-/* Starts the looping sound of an object (kind 0..3); returns the channel or -1. */
 // 0x80042508
+/* Starts the looping sound of an object (kind 0..3); returns the channel or -1. */
 s16 StartObjectLoopSound(SoundObj *obj, int kind)
 {
     s16 slot = -1;
@@ -376,8 +373,8 @@ s16 StartObjectLoopSound(SoundObj *obj, int kind)
     return slot;
 }
 
-/* Per frame sound of an object: starts, retunes and stops its looping sound by the distance to the listener. */
 // 0x800425C0
+/* Per frame sound of an object: starts, retunes and stops its looping sound by the distance to the listener. */
 void UpdateObjectLoopSound(SoundObj *obj)
 {
     SceneInfo *scene = (SceneInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;

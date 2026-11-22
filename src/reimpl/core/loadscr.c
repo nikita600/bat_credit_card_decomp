@@ -15,10 +15,9 @@
 /* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
 #define DRAWBUF(i) (&DisplayBuffers[i].view)
 
+// 0x8004C5B0
 /* Returns which of the two draw buffers DrawBufferRects[] is the one to draw into: the two display rectangles
  * must share their y and lie side by side, anything else is fatal. */
-
-// 0x8004C5B0
 int GetDrawBufferIndex(void)
 {
     int back = !(DRAWBUF(0)->x < DRAWBUF(1)->x);
@@ -34,8 +33,8 @@ int GetDrawBufferIndex(void)
     return back;
 }
 
-/* Fills the rectangle `rect` with the colour `rgb` (3 bytes) using a flat quad and waits for the GPU. */
 // 0x8004C6E8
+/* Fills the rectangle `rect` with the colour `rgb` (3 bytes) using a flat quad and waits for the GPU. */
 void FillRectWithColour(Rect *rect, const u8 *rgb)
 {
     PolyF4 poly;
@@ -57,19 +56,24 @@ void FillRectWithColour(Rect *rect, const u8 *rgb)
     DrawSync(0);
 }
 
+// 0x8004C7BC
 /* Shows a loading screen: picks the screen image (one or two compressed pictures in the file of the
  * current level) by `flags` and `id`, decompresses them, puts the first one on the free draw buffer,
  * draws a progress bar frame and releases everything again. */
-// 0x8004C7BC
 void LoadScreenHandler(u32 flags, u16 id)
 {
     char name[8];                /* name of the main picture in the file */
     char name2[8];               /* name of the second (overlay) picture, empty = none */
     u8 disp[20];                 /* DISPENV */
     u8 draw[92];                 /* DRAWENV */
-    Rect bar, area, image;
+    Rect bar;
+    Rect area;
+    Rect image;
     u8 color[3];
-    void *packed, *unpacked, *packed2 = NULL, *unpacked2 = NULL;
+    void *packed;
+    void *unpacked;
+    void *packed2 = NULL;
+    void *unpacked2 = NULL;
     AssetEntry *entry;
     s16 pick = -1;
     int back;
@@ -176,9 +180,9 @@ void LoadScreenHandler(u32 flags, u16 id)
     MergeFreeBlocks();
 }
 
+// 0x8004CDCC
 /* Waits until the frame counters agree (LoadingBarCounter >> 4 reaches LoadingTarget), clears them, blanks the display, draws
  * three frames while it is off and turns it on again. */
-// 0x8004CDCC
 void FinishLoadingScreen(void)
 {
     int i;

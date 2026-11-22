@@ -7,12 +7,6 @@
 #include "core/fileiocd.h"
 #include "core/memory.h"
 
-GVAR(u32, SubFileRemaining);
-
-GVAR(s32, SubFileReadTime); GVAR(s32, SubFileReadTimeMax);
-
-GVAR(char, SubFileLoadTraceFormat, []); GVAR(char, SubFileAddTraceFormat, []);
-
 /* Prints the lookup when the debug flags ask for it (flag 1 = DebugPrintf, flag 2 = also printf). */
 #define SUBFILE_TRACE(fmt) \
     do { \
@@ -26,9 +20,9 @@ GVAR(char, SubFileLoadTraceFormat, []); GVAR(char, SubFileAddTraceFormat, []);
         } \
     } while (0)
 
+// 0x8004EB68
 /* Turns the first four characters of `name` into a byte: every character selects a 16 bit value from a table
  * (index = (c - '0') & 0x1F); the first and the third value are scaled by 16, the four are added. */
-// 0x8004EB68
 int HashSubFileName(const u8 *name)
 {
     u32 a = CardNameCharTable[(name[0] - '0') & 0x1F];
@@ -39,9 +33,9 @@ int HashSubFileName(const u8 *name)
     return (u8)(d + (c << 4) + b + (a << 4));
 }
 
+// 0x8004EC00
 /* Makes sure the entry has a 0x800 byte buffer and reads its header into it. Returns 0 when the entry is
  * ready (or already was), otherwise the error of ReadAssetHeader. Running out of memory is fatal. */
-// 0x8004EC00
 int OpenMcdEntry(AssetEntry *entry)
 {
     int result;
@@ -71,10 +65,10 @@ int OpenMcdEntry(AssetEntry *entry)
     return 0;
 }
 
+// 0x8004ED40
 /* Looks up the sub file named `sub` (4 bytes) in the 0x100 slot hash table at the start of the entry's buffer
  * (8 byte slots, name in bytes 4..7, two halfwords in front). Probes at most 0x21 slots from the slot that
  * HashSubFileName gives, wrapping at 0x100. Returns the slot or 0. */
-// 0x8004ED40
 s16 *FindSubFileEntry(u32 key, const u8 *sub)
 {
     AssetEntry *entry = (AssetEntry *)(uptr)(u32)key;
@@ -102,8 +96,8 @@ s16 *FindSubFileEntry(u32 key, const u8 *sub)
     return 0;
 }
 
-/* Size in bytes of the sub file `sub` (sectors << 11), 0 if the entry does not exist. */
 // 0x8004EE5C
+/* Size in bytes of the sub file `sub` (sectors << 11), 0 if the entry does not exist. */
 int GetSubFileSize(u32 key, const u8 *sub)
 {
     s16 *entry = FindSubFileEntry(key, sub);
@@ -111,8 +105,8 @@ int GetSubFileSize(u32 key, const u8 *sub)
     return entry != 0 ? entry[0] << 11 : 0;
 }
 
-/* Reads the header of the sub file `sub` into `buffer` (ReadAssetHeader). Returns 4 when it is not found. */
 // 0x8004EE94
+/* Reads the header of the sub file `sub` into `buffer` (ReadAssetHeader). Returns 4 when it is not found. */
 int LoadSubFile(AssetEntry *key, void *buffer, const u8 *sub)
 {
     s16 *entry;
@@ -125,8 +119,8 @@ int LoadSubFile(AssetEntry *key, void *buffer, const u8 *sub)
     return ReadAssetHeader(key, (u32)(uptr)buffer, entry[1], entry[0]);
 }
 
-/* Loads the whole sub file `sub` into `buffer` (StartAssetRead). Returns 4 when it is not found. */
 // 0x8004EF78
+/* Loads the whole sub file `sub` into `buffer` (StartAssetRead). Returns 4 when it is not found. */
 int LoadWholeSubFile(AssetEntry *key, u8 *buffer, const u8 *sub)
 {
     s16 *entry;
@@ -139,8 +133,8 @@ int LoadWholeSubFile(AssetEntry *key, u8 *buffer, const u8 *sub)
     return StartAssetRead((u32)(uptr)key, (u32)(uptr)buffer, entry[1], entry[0]);
 }
 
-/* Loads a sub file (from byte `skip` on; 0 = from the start) with StartAssetRead. Returns 4 when it is not found. */
 // 0x8004F05C
+/* Loads a sub file (from byte `skip` on; 0 = from the start) with StartAssetRead. Returns 4 when it is not found. */
 int LoadSubFilePart(u32 key, u32 buffer, const u8 *sub, int skip)
 {
     s16 *entry = FindSubFileEntry(key, sub);
@@ -165,8 +159,8 @@ void AdvanceLoadTimer(u32 unused, u32 amount)
     AssetNoOp();
 }
 
-/* Draw sync callback: remembers the root counter value and its maximum. */
 // 0x8004F10C
+/* Draw sync callback: remembers the root counter value and its maximum. */
 void DrawSyncFrameCallback(void)
 {
     SubFileReadTime = GetRCnt(0xF2000001);
@@ -175,8 +169,8 @@ void DrawSyncFrameCallback(void)
     }
 }
 
-/* Starts the root counter used for frame timing and installs DrawSyncFrameCallback. */
 // 0x8004F148
+/* Starts the root counter used for frame timing and installs DrawSyncFrameCallback. */
 void StartFrameTimer(void)
 {
     SetRCnt(0xF2000001, 0x2000, 0x2000);

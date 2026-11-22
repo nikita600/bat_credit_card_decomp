@@ -6,6 +6,7 @@ This is an unofficial PS1 decompilation and C reimplementation project. See [pro
 
 - Read [repository rules](docs/claude/legal_rules.md) and [collaboration notes](docs/claude/notes_for_claude.md) before making changes. Use Russian when talking to the maintainer and English in code and code comments. Commit and push only when explicitly requested.
 - Before changing C code or symbols, read [naming conventions](docs/claude/naming.md). Keep the original address and a short English description above each ported function you touch. Use the project's fixed-point and angle constants from `include/types.h`.
+- After includes, put file-scope macros first, then types and variables, then function prototypes and definitions. Keep declarations in their required preprocessor branches and dependency order. Use one variable or struct member per line. Put shared declarations in the owning module header.
 - Keep original game and SDK files, extracted assets, generated assembly, and built binaries out of commits. Check `git status` before committing.
 
 ## Where to look for details

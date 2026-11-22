@@ -5,107 +5,6 @@
 #include "pad_types.h"
 #include "vars.h"
 
-/* Declarations for code and data that still live in the original assembly.
- * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
-
-/* source/core/strings.c */
-GVAR(char, StringsSourceName, []);       /* "source/core/strings.c" */
-GVAR(u16, CurrentMessageId);
-GVAR(u16, MessageGenSerial);
-GVAR(u32, TextStringTable);
-GVAR(u32, MessageSlotTable, []); /* 4 entries of 5 words; first word 0 = free */
-
-/* A text slot of MessageSlotTable (20 bytes). */
-typedef struct StringSlot {
-    u32 buffer;                   /* 0 = free */
-    u32 unk4;
-    u32 id;
-    u16 c;
-    u16 a;
-    u16 unk10;
-    s8 kind;
-    u8 pad13;
-} StringSlot;
-u32 DebugPutChar(u32 col, u32 ch);
-void SetDefaultSlotBlockSizeRounded(u32 size);
-/* PsyQ POLY_GT4: gouraud textured quad (0x34 bytes): four vertices of colour, position and texture corner. */
-typedef struct GtVert {
-    u8 r, g, b, pad;             /* colour (vertex 0: pad = GPU code) */
-    s16 x, y;
-    u8 u, v;
-    u16 extra;                   /* vertex 0: clut, vertex 1: texture page */
-} GtVert;
-typedef struct PolyGT4 {
-    u8 tagPad[3];
-    u8 len;
-    GtVert v[4];
-} PolyGT4;
-/* PsyQ POLY_SPRT-like sprite (0x14 bytes): position, texture corner, clut and size. */
-typedef struct PolySprt {
-    u8 tagPad[3];
-    u8 len;
-    u8 r, g, b, code;
-    s16 x0, y0;
-    u8 u0, v0;
-    u16 clut;
-    s16 w, h;
-} PolySprt;
-typedef struct PolyG4 {
-    u8 tagPad[3];
-    u8 len;
-    u8 r0, g0, b0, code;
-    s16 x0, y0;
-    u8 r1, g1, b1, pad1;
-    s16 x1, y1;
-    u8 r2, g2, b2, pad2;
-    s16 x2, y2;
-    u8 r3, g3, b3, pad3;
-    s16 x3, y3;
-} PolyG4;
-void __main(void);
-GVAR(u8, SavedSelection);
-void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
-
-/* source/core/strings.c: message state, small data */
-GVAR(u16, MessageFramesLeft);           /* frames left to show the current message (0 = none) */
-GVAR(u32, CurrentMessageString);           /* the message string (a 32-bit address) */
-GVAR(u16, MessageSerial);           /* value of NextMessageSerial() taken by LoadMessageStrings */
-GVAR(s16, ActiveMessageId);           /* id of the current message, -1 = none */
-/* Outside gp range: array form. */
-GVAR(u8, MessageShowCounts, []);          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
-GVAR(u32, MessageStringTable, []);         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
-GVAR(u32, SystemMessageStrings, []);         /* [0]: the string of message 0xFF */
-void ShowMessageFor(int id, int count);
-void ClearMessage(int id);
-
-/* source/core/ilist.c */
-GVAR(char, IlistSourceName, []);       /* "source/core/ilist.c" */
-
-/* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
-typedef void *VoidPtr;   /* entry of IList.entries */
-P32_DEFINE(VoidPtr);
-typedef struct IList {
-    u16 size;                   /* bytes in `slots` */
-    u8 count;                   /* ids go from 1 to count */
-    u8 cursor;
-    P32(u8) slots;
-    P32(VoidPtr) entries;             /* 0x08: entry pointers by index; only the model list (ModelList) has it */
-} IList;
-
-/* Returns non-zero (low 16 bits) when `id` is acceptable. */
-typedef u32 (*ModelsTestFn)(IList *list, int id, int arg);
-/* Called by ReleaseIdListEntry with the list and the id that is being released; the result is ignored. */
-typedef void (*ModelsFreeFn)(IList *list, int id);
-/* Called by InitIdList once for every index 0..count-1. */
-typedef void (*IListInitFn)(IList *list, u32 index);
-
-/* Debug text: these words hold pointers to constant strings. */
-GVAR(char, DebugLineFormat, []);     /* "%s" + newline */
-GVAR(u32, DebugAssertTitle);    /* -> "-Assert failed-" */
-GVAR(u32, DebugFatalTitle);     /* -> "-Fatal Error-" */
-GVAR(u32, DebugMessageFormat);     /* -> "Fail: %s" */
-GVAR(u32, DebugFileLineFormat);    /* -> "%s, line: %d" */
-
 /* Report a fatal error the way the original asserts do, then halt. */
 #define CORE_FAIL(file, line) \
     do { \
@@ -121,59 +20,6 @@ GVAR(u32, DebugFileLineFormat);    /* -> "%s, line: %d" */
         AddDebugMessageByKind(DebugFileLineFormat, 1, (file), (line), 0); \
         HaltProgram(); \
     } while (0)
-
-/* source/core/menus.c */
-GVAR(char, MenusNestedMsg, []);        /* "Menus nested too deeply" */
-GVAR(char, MenusSourceName, []);        /* "source/core/menus.c" */
-GVAR(char, MenuStackEmptyMsg, []);        /* "Menu stack empty" */
-GVAR(s16, MenuDepth);
-GVAR(u32, CurrentMenu);
-GVAR(u32, MenuStack, []);        /* 6 entries */
-
-/* source/core/overlay.c */
-GVAR(char, OverlaySourceName, []);        /* "source/core/overlay.c" */
-GVAR(char, AssertFormat2, []);        /* "%s" nl "%s, %ld" nl nl */
-
-typedef void (*OverlayFn)(void);
-P32_DEFINE_F(OverlayFn);
-
-/* A file on the disc as the asset loaders see it. */
-typedef struct AssetEntry {
-    u32 id;
-    u32 size;                    /* bytes */
-    u32 buffer;                  /* address the data is loaded to (0 = not allocated yet) */
-    u8 pos[4];                   /* CD position bytes, handed to the CD loader as they are */
-    u16 flags;                   /* bit 0 = loaded */
-} AssetEntry;
-
-typedef struct OverlayDesc {
-    u32 address;                 /* load address, copied to request->buffer */
-    P32(struct_AssetEntry) request;
-    P32F(OverlayFn) init;              /* called after loading */
-    P32F(OverlayFn) exit;              /* called when another overlay replaces this one */
-    s16 id;
-} OverlayDesc;
-GVAR(P32(struct_OverlayDesc), CurrentOverlay);
-
-
-/* source/core/mcdfile.c, source/core/fileiocd.c */
-
-GVAR(char, McdBufferAllocFailFormat, []);        /* format printed when a memory card buffer cannot be allocated */
-GVAR(char, McdFileSourceName, []);        /* "source/core/mcdfile.c" */
-GVAR(char, AssertFormat4, []);        /* "%s" nl "%s, %ld" nl nl */
-GVAR(char, StringLineFormat, []);        /* "%s" + newline (own copy of mcdfile.c) */
-GVAR(u16, AssetDebugFlags);           /* debug flags, bit 1 = print memory statistics */
-GVAR(P32(cchar), LoadMessageFormat);   /* format of the load message (gp) */
-GVAR(char, AssetLoadedFormat, []);        /* "%s ... " debug print of a loaded asset */
-GVAR(u16, CardNameCharTable, []);         /* character value table of the memory card file names */
-GVAR(char, FileioCdSourceName, []);        /* "source/core/fileiocd.c" */
-GVAR(char, AssertFormat5, []);        /* "%s" nl "%s, %ld" nl nl */
-GVAR(char, AssertFormatNl2, []);        /* "%s" + newline (own copy of fileiocd.c) */
-GVAR(u32, CdLoadState);
-GVAR(u32, CdLoadDest);
-GVAR(u32, CdLoadSectors);
-GVAR(u8, CdLoadPos, [4]);
-
 /* Assert that was compiled with DebugPrintf: title, file and line, printed, then a trap and a pause.
  * `fmt1` and `fmt2` are the file's own "%s" + newline and "%s" nl "%s, %ld" nl nl strings. */
 #define CORE_ASSERT_FAIL(fmt1, fmt2, file, line) \
@@ -196,12 +42,130 @@ GVAR(u8, CdLoadPos, [4]);
         PLAT_TRAP(); \
         DebugPause(); \
     } while (0)
+/* The load areas of OVERLAY4 / OVERLAY6 (and the buffer of the device ops) lie inside the load area: offsets 0xE000 / 0x7000 (PS1 0x8001E000 / 0x80017000). */
+#define OVERLAY_AREA_6 ((u32)(uptr)OverlayLoadArea + 0x7000)
+#define OVERLAY_AREA_4 ((u32)(uptr)OverlayLoadArea + 0xE000)
 
-/* libc and small helpers */
+/* A text slot of MessageSlotTable (20 bytes). */
+typedef struct StringSlot {
+    u32 buffer;                   /* 0 = free */
+    u32 unk4;
+    u32 id;
+    u16 c;
+    u16 a;
+    u16 unk10;
+    s8 kind;
+    u8 pad13;
+} StringSlot;
 
-/* source/core/fileio.c */
-GVAR(char, FileioSourceName, []);        /* "source/core/fileio.c" */
-GVAR(AssetEntry, AssetTable, []);  /* table indexed by file id (20 byte entries; element type assumed) */
+/* PsyQ POLY_GT4: gouraud textured quad (0x34 bytes): four vertices of colour, position and texture corner. */
+typedef struct GtVert {
+    /* colour (vertex 0: pad = GPU code) */
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 pad;
+    s16 x;
+    s16 y;
+    u8 u;
+    u8 v;
+    u16 extra;                   /* vertex 0: clut, vertex 1: texture page */
+} GtVert;
+
+typedef struct PolyGT4 {
+    u8 tagPad[3];
+    u8 len;
+    GtVert v[4];
+} PolyGT4;
+
+/* PsyQ POLY_SPRT-like sprite (0x14 bytes): position, texture corner, clut and size. */
+typedef struct PolySprt {
+    u8 tagPad[3];
+    u8 len;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    u8 u0;
+    u8 v0;
+    u16 clut;
+    s16 w;
+    s16 h;
+} PolySprt;
+
+typedef struct PolyG4 {
+    u8 tagPad[3];
+    u8 len;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    u8 r1;
+    u8 g1;
+    u8 b1;
+    u8 pad1;
+    s16 x1;
+    s16 y1;
+    u8 r2;
+    u8 g2;
+    u8 b2;
+    u8 pad2;
+    s16 x2;
+    s16 y2;
+    u8 r3;
+    u8 g3;
+    u8 b3;
+    u8 pad3;
+    s16 x3;
+    s16 y3;
+} PolyG4;
+
+/* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
+typedef void *VoidPtr;   /* entry of IList.entries */
+
+P32_DEFINE(VoidPtr);
+
+typedef struct IList {
+    u16 size;                   /* bytes in `slots` */
+    u8 count;                   /* ids go from 1 to count */
+    u8 cursor;
+    P32(u8) slots;
+    P32(VoidPtr) entries;             /* 0x08: entry pointers by index; only the model list (ModelList) has it */
+} IList;
+
+/* Returns non-zero (low 16 bits) when `id` is acceptable. */
+typedef u32 (*ModelsTestFn)(IList *list, int id, int arg);
+
+/* Called by ReleaseIdListEntry with the list and the id that is being released; the result is ignored. */
+typedef void (*ModelsFreeFn)(IList *list, int id);
+
+/* Called by InitIdList once for every index 0..count-1. */
+typedef void (*IListInitFn)(IList *list, u32 index);
+
+typedef void (*OverlayFn)(void);
+
+P32_DEFINE_F(OverlayFn);
+
+/* A file on the disc as the asset loaders see it. */
+typedef struct AssetEntry {
+    u32 id;
+    u32 size;                    /* bytes */
+    u32 buffer;                  /* address the data is loaded to (0 = not allocated yet) */
+    u8 pos[4];                   /* CD position bytes, handed to the CD loader as they are */
+    u16 flags;                   /* bit 0 = loaded */
+} AssetEntry;
+
+typedef struct OverlayDesc {
+    u32 address;                 /* load address, copied to request->buffer */
+    P32(struct_AssetEntry) request;
+    P32F(OverlayFn) init;              /* called after loading */
+    P32F(OverlayFn) exit;              /* called when another overlay replaces this one */
+    s16 id;
+} OverlayDesc;
 
 typedef struct FileRequest {
     u16 id;
@@ -225,8 +189,11 @@ typedef struct StateStack {
  * (callback, size, request) and as the state machine of an actor, an Fsm (pending argument, stack of 9 states, current
  * state at 0x32, the object it runs on at 0x38). The overlapping parts are anonymous unions. */
 struct FileSlot;
+
 typedef int (*FileSlotFn)(struct FileSlot *);   /* FileSlot.callback: the state function */
+
 P32_DEFINE_F(FileSlotFn);
+
 typedef struct FileSlot {
     P32(struct_FileSlot) next;       /* 0x00: queue link */
     P32(struct_FileSlot) prev;       /* 0x04 */
@@ -250,32 +217,25 @@ typedef struct FileSlot {
         P32(struct_FileRequest) request;
     };
 } FileSlot;
+
 typedef FileSlot Fsm;
+
 P32_DEFINE(Fsm);
 
 typedef void (*FileCb)(void);
-typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
 
-/* source/core/ifffile.c */
-GVAR(char, FormId, []);        /* "FORM" */
-GVAR(char, AssertFormatMsg, []);        /* "%s" nl "%s" nl */
-GVAR(char, NotIffFormMsg, []);        /* "Not an iff form" */
-GVAR(char, IffFileSourceName, []);        /* "source/core/ifffile.c" */
-GVAR(char, AssertFormat3, []);        /* "%s" nl "%s, %ld" nl nl */
+typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
 
 /* Returns non-zero (low 16 bits) to stop the walk. */
 typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, u32 arg);
+
 P32_DEFINE_F(IffHandler);
+
 typedef struct IffChunkDef {
     P32(cchar) name;            /* 4 characters, '?' matches any character */
     P32F(IffHandler) handler;
 } IffChunkDef;
 
-/* source/core/sfx.c */
-GVAR(char, SfxSourceName, []);        /* "source/core/sfx.c" */
-GVAR(s32, SfxHandles, []);        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
-GVAR(u16, SfxFlags, []);          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
-GVAR(IffChunkDef, SoundBankChunkHandlers, []); /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
 /* What the play functions are given: a sound and how to play it (-1 = use the default of the sound). */
 typedef struct VoiceCtx {
@@ -285,17 +245,30 @@ typedef struct VoiceCtx {
     s32 pitch;                   /* 0x0C */
     s32 reverb;                  /* 0x10: non-zero = send the voice to the reverb */
 } VoiceCtx;
-GVAR(u32, VoiceTickCounter, []);         /* ticks that passed since the last UpdateVoices */
+
 /* PsyQ SpuCommonAttr (0x28 bytes); `mask` says which of the other fields the call applies. */
-typedef struct SpuVolume { s16 left, right; } SpuVolume;
+typedef struct SpuVolume {
+    s16 left;
+    s16 right;
+} SpuVolume;
+
 typedef struct SpuCommonAttr {
     u32 mask;
     SpuVolume mvol;              /* 0x04: master volume */
     s32 mvolmode;
     SpuVolume mvolx;
-    struct { SpuVolume volume; s32 reverb; s32 mix; } cd;     /* 0x10 */
-    struct { SpuVolume volume; s32 reverb; s32 mix; } ext;    /* 0x1C */
+    struct {
+        SpuVolume volume;
+        s32 reverb;
+        s32 mix;
+    } cd;     /* 0x10 */
+    struct {
+        SpuVolume volume;
+        s32 reverb;
+        s32 mix;
+    } ext;    /* 0x1C */
 } SpuCommonAttr;
+
 /* PsyQ SpuVoiceAttr (0x3A bytes); `mask` says which fields the call applies. */
 typedef struct SpuVoiceAttr {
     u32 voice;                   /* 0x00: bit mask of voices */
@@ -312,8 +285,14 @@ typedef struct SpuVoiceAttr {
     s32 aMode;                   /* 0x24 */
     s32 sMode;                   /* 0x28 */
     s32 rMode;                   /* 0x2C */
-    u16 ar, dr, sr, rr, sl;      /* 0x30 */
+    /* 0x30 */
+    u16 ar;
+    u16 dr;
+    u16 sr;
+    u16 rr;
+    u16 sl;
 } SpuVoiceAttr;
+
 /* PsyQ SpuReverbAttr (0x14 bytes). */
 typedef struct SpuReverbAttr {
     u32 mask;
@@ -332,9 +311,92 @@ typedef struct SoundRec {
     s16 pitch;                   /* 0x0A: default pitch */
     u16 flags;                   /* 0x0C: 1 = keep the voice, 2 = fixed length, 4 = endless */
     u16 voice;                   /* 0x0E: voice used last */
-    u16 aMode, sMode, rMode;     /* 0x10 */
-    u16 ar, dr, sr, rr, sl;      /* 0x16 */
+    /* 0x10 */
+    u16 aMode;
+    u16 sMode;
+    u16 rMode;
+    /* 0x16 */
+    u16 ar;
+    u16 dr;
+    u16 sr;
+    u16 rr;
+    u16 sl;
 } SoundRec;
+
+/* Declarations for code and data that still live in the original assembly.
+ * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
+
+/* source/core/strings.c */
+GVAR(char, StringsSourceName, []);       /* "source/core/strings.c" */
+GVAR(u16, CurrentMessageId);
+GVAR(u16, MessageGenSerial);
+GVAR(u32, TextStringTable);
+GVAR(u32, MessageSlotTable, []); /* 4 entries of 5 words; first word 0 = free */
+GVAR(u8, SavedSelection);
+/* source/core/strings.c: message state, small data */
+GVAR(u16, MessageFramesLeft);           /* frames left to show the current message (0 = none) */
+GVAR(u32, CurrentMessageString);           /* the message string (a 32-bit address) */
+GVAR(u16, MessageSerial);           /* value of NextMessageSerial() taken by LoadMessageStrings */
+GVAR(s16, ActiveMessageId);           /* id of the current message, -1 = none */
+/* Outside gp range: array form. */
+GVAR(u8, MessageShowCounts, []);          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
+GVAR(u32, MessageStringTable, []);         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
+GVAR(u32, SystemMessageStrings, []);         /* [0]: the string of message 0xFF */
+/* source/core/ilist.c */
+GVAR(char, IlistSourceName, []);       /* "source/core/ilist.c" */
+/* Debug text: these words hold pointers to constant strings. */
+GVAR(char, DebugLineFormat, []);     /* "%s" + newline */
+GVAR(u32, DebugAssertTitle);    /* -> "-Assert failed-" */
+GVAR(u32, DebugFatalTitle);     /* -> "-Fatal Error-" */
+GVAR(u32, DebugMessageFormat);     /* -> "Fail: %s" */
+GVAR(u32, DebugFileLineFormat);    /* -> "%s, line: %d" */
+/* source/core/menus.c */
+GVAR(char, MenusNestedMsg, []);        /* "Menus nested too deeply" */
+GVAR(char, MenusSourceName, []);        /* "source/core/menus.c" */
+GVAR(char, MenuStackEmptyMsg, []);        /* "Menu stack empty" */
+GVAR(s16, MenuDepth);
+GVAR(u32, CurrentMenu);
+GVAR(u32, MenuStack, []);        /* 6 entries */
+
+/* source/core/overlay.c */
+GVAR(char, OverlaySourceName, []);        /* "source/core/overlay.c" */
+GVAR(char, AssertFormat2, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(P32(struct_OverlayDesc), CurrentOverlay);
+
+/* source/core/mcdfile.c, source/core/fileiocd.c */
+
+GVAR(char, McdBufferAllocFailFormat, []);        /* format printed when a memory card buffer cannot be allocated */
+GVAR(char, McdFileSourceName, []);        /* "source/core/mcdfile.c" */
+GVAR(char, AssertFormat4, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, StringLineFormat, []);        /* "%s" + newline (own copy of mcdfile.c) */
+GVAR(u16, AssetDebugFlags);           /* debug flags, bit 1 = print memory statistics */
+GVAR(P32(cchar), LoadMessageFormat);   /* format of the load message (gp) */
+GVAR(char, AssetLoadedFormat, []);        /* "%s ... " debug print of a loaded asset */
+GVAR(u16, CardNameCharTable, []);         /* character value table of the memory card file names */
+GVAR(char, FileioCdSourceName, []);        /* "source/core/fileiocd.c" */
+GVAR(char, AssertFormat5, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, AssertFormatNl2, []);        /* "%s" + newline (own copy of fileiocd.c) */
+GVAR(u32, CdLoadState);
+GVAR(u32, CdLoadDest);
+GVAR(u32, CdLoadSectors);
+GVAR(u8, CdLoadPos, [4]);
+/* libc and small helpers */
+
+/* source/core/fileio.c */
+GVAR(char, FileioSourceName, []);        /* "source/core/fileio.c" */
+GVAR(AssetEntry, AssetTable, []);  /* table indexed by file id (20 byte entries; element type assumed) */
+/* source/core/ifffile.c */
+GVAR(char, FormId, []);        /* "FORM" */
+GVAR(char, AssertFormatMsg, []);        /* "%s" nl "%s" nl */
+GVAR(char, NotIffFormMsg, []);        /* "Not an iff form" */
+GVAR(char, IffFileSourceName, []);        /* "source/core/ifffile.c" */
+GVAR(char, AssertFormat3, []);        /* "%s" nl "%s, %ld" nl nl */
+/* source/core/sfx.c */
+GVAR(char, SfxSourceName, []);        /* "source/core/sfx.c" */
+GVAR(s32, SfxHandles, []);        /* SPU sound handles by sound number, -1 = not loaded; [2] holds the SPU memory */
+GVAR(u16, SfxFlags, []);          /* [0]: bit 0 = sound loading enabled (array form: lies outside gp range, must not go to sdata) */
+GVAR(IffChunkDef, SoundBankChunkHandlers, []); /* chunk handlers of a sound bank (SfxChunkHandler is one of them) */
+GVAR(u32, VoiceTickCounter, []);         /* ticks that passed since the last UpdateVoices */
 GVAR(SoundRec, SoundBankEntries, []);
 /* source/core/main.c */
 GVAR(char, MainSourceName, []);        /* "source/core/main.c" */
@@ -342,25 +404,52 @@ GVAR(s32, GameState);           /* state of the main loop (0..17, 1 = leave the 
 GVAR(u32, GameFlags);           /* global game flags (bit 0x80 / 0x8 / 0x2000 are touched by the main loop) */
 GVAR(u16, CardStatusScreenDone);
 GVAR(u8, OverlayLoadArea, []);          /* start of the overlay load area, handed to the overlay init calls */
-/* The load areas of OVERLAY4 / OVERLAY6 (and the buffer of the device ops) lie inside the load area: offsets 0xE000 / 0x7000 (PS1 0x8001E000 / 0x80017000). */
-#define OVERLAY_AREA_6 ((u32)(uptr)OverlayLoadArea + 0x7000)
-#define OVERLAY_AREA_4 ((u32)(uptr)OverlayLoadArea + 0xE000)
+
+u32 DebugPutChar(u32 col, u32 ch);
+void SetDefaultSlotBlockSizeRounded(u32 size);
+void __main(void);
+void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
+void ShowMessageFor(int id, int count);
+void ClearMessage(int id);
 /* Top of the memory the heap may use (the PS1: end of the 2 MB RAM minus the HeapAreaStart reserve; a hosted platform: the end of its arena). */
 #ifdef PLATFORM_PC
-u32 Plat_HeapTop(void);
 #define HEAP_TOP_ADDRESS Plat_HeapTop()
+
+u32 Plat_HeapTop(void);
 #else
 #define HEAP_TOP_ADDRESS (((HeapAreaEnd - HeapAreaStart) | 0x80000000))
 #endif
-GVAR(u8, StandardMovieDesc, []);
-GVAR(u8, MovieDescState7A, []);
-GVAR(u8, MovieDescState7B, []);
-GVAR(u8, MovieDescState8, []);
-/* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
-GVAR(u8, AreaVariant, []);
-GVAR(u8, EffectModeBits, []);
-GVAR(const u8, DirectionByteTable, []);   /* 8 byte direction lookup table */
-GVAR(u32, GameSlotQueue, []);
+/* Takes the next primitive of the given type from the primitive buffer. */
+#define PRIM_TAKE(p, type)     do {         (p) = (type *)(uptr)(u32)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
+
+/* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
+#define PRIM_LINK(p) \
+    do { \
+        u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable; \
+        u32 *tag_ = (u32 *)(p); \
+        *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+    } while (0)
+
+/* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
+#define PRIM_LINK_AT(p, ot) \
+    do { \
+        u32 *ot_ = (u32 *)(ot); \
+        u32 *tag_ = (u32 *)(p); \
+        *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+    } while (0)
+
+/* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
+#define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)
+#define MAP_OBJ(i) (((MapObj *)WorldObjects) + (i))
+/* The model records of the cell of the map object `o` at the world position (x, z) (the cell word holds the record index in bits 4..16, records are 12 byte units). */
+#define MAP_CELL_MODELS(o, x, z) \
+    ((CellModelRec *)(P32_GET((o)->models) + ((P32_GET((o)->cellWords)[(((z) >> 5) & 0x3E0) + (((x) >> 10) & 0x1F)] >> 4) & 0x1FFF) * 12))
+/* The header of the block a map object shows (MapObj -> unit -> base). */
+#define MAP_HEADER(m) ((const MapHeader *)P32_GET(P32_GET((m)->unit)->base))
+#define VEH_F114(v) (*(u32 *)&(v)->lastCell)
+#define MAP_UNIT_OF_OBJ(i) (P32_GET(MAP_OBJ(i)->unit))
 
 /* One event record (14 bytes, 200 in EventRecords). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,
  * 0x8000 = disabled. */
@@ -370,13 +459,19 @@ typedef struct EventRecord {
     u8 b03;                      /* 0x03: selector (matched by the search functions) */
     u8 b04;                      /* 0x04: Batcomputer: low byte of the title text number */
     u8 group;                    /* 0x05: index into EventGroups, 0xFF = none */
-    u8 b06, b07, b08, b09;       /* 0x06: Batcomputer: model / picture / sound numbers of the views */
+    /* 0x06: Batcomputer: model / picture / sound numbers of the views */
+    u8 b06;
+    u8 b07;
+    u8 b08;
+    u8 b09;
     u8 b0A;                      /* 0x0A */
     u8 b0B;                      /* 0x0B: bit 7 set when fired */
     u8 b0C;                      /* 0x0C: 0xFF = no condition */
     u8 b0D;                      /* 0x0D: Batcomputer: high bits of the text numbers */
 } EventRecord;
+
 typedef char EventRecord_size_check[sizeof(EventRecord) == 14 ? 1 : -1];
+
 /* A group of up to four events (12 bytes, 50 in EventGroups). The low byte of an entry is the event id (0xFF = empty). */
 typedef struct EventGroup {
     u16 first;
@@ -387,22 +482,38 @@ typedef struct EventGroup {
 /* One command of a map script / event list (4 bytes): the command number and three operands. */
 typedef struct ScriptCmd {
     u8 op;                       /* 0x00 */
-    u8 a, b, c;                  /* 0x01: operands */
+    /* 0x01: operands */
+    u8 a;
+    u8 b;
+    u8 c;
 } ScriptCmd;
+
 typedef char ScriptCmd_size_check[sizeof(ScriptCmd) == 4 ? 1 : -1];
 
 /* An actor kind record as it is saved (0x40 bytes, see ActorDef; Load/SaveActorKindRecord). */
 typedef struct ActorKindSave {
-    u8 b1C, b1D, b1E, b1F, b20, b21;   /* 0x00: the colour bytes and their working copies */
+    /* 0x00: the colour bytes and their working copies */
+    u8 b1C;
+    u8 b1D;
+    u8 b1E;
+    u8 b1F;
+    u8 b20;
+    u8 b21;
     u8 b26;                      /* 0x06: energy */
     u8 b27;                      /* 0x07: kind */
-    u8 b22, b23;                 /* 0x08: spare lives / shield charges */
+    /* 0x08: spare lives / shield charges */
+    u8 b22;
+    u8 b23;
     u16 boostTimer;                     /* 0x0A */
-    u32 flagsA, flagsB, activeMask;           /* 0x0C: flag words */
+    /* 0x0C: flag words */
+    u32 flagsA;
+    u32 flagsB;
+    u32 activeMask;
     u8 cnt38[0x16];              /* 0x18: counters of the status effects */
     u8 cnt4E[0x10];              /* 0x2E: counters of the second set */
     u8 pad3E[2];
 } ActorKindSave;
+
 typedef char ActorKindSave_size_check[sizeof(ActorKindSave) == 0x40 ? 1 : -1];
 
 /* A game save slot (0x12E0 bytes): slot of the memory card buffer, and the same layout that the loader hands to the
@@ -442,7 +553,10 @@ typedef struct SaveSlot {
     u8 startPos[0xC];            /* 0x12B8: StartPosX.. (12 bytes) */
     u16 d1BA8;                   /* 0x12C4: RememberedBatcompId */
     u8 pad12C6[2];
-    s32 startX, startY, startZ;  /* 0x12C8: saved start position (SavedStartPositionX..Z) */
+    /* 0x12C8: saved start position (SavedStartPositionX..Z) */
+    s32 startX;
+    s32 startY;
+    s32 startZ;
     u16 startYaw;                /* 0x12D4: SavedStartYaw */
     u8 pad12D6[2];
     u16 optSfx;                  /* 0x12D8 */
@@ -459,53 +573,32 @@ typedef struct MainScene {
     u8 pad34[4];
     u32 field38;
 } MainScene;
-GVAR(P32(struct_MainScene), CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
-
-void SetActorKind(u32 a, int b);
-void LoadActorKindRecords(void *a);
-void LoadGameProgress(void *a);
-void LoadStartPositionFromSave(SaveSlot *a);
-void RestoreSoundVideoSettings(void *a);
-void LoadEventState(void *a);
-void InitFrontEnd(void);
-void ShutdownFrontEnd(void);
-void RunFrontEnd(void);
-void DrawCredits(void);
-void PlayStandardMovie(void *a, int b);
-void GameFrameStep(void);
-void ShutdownLevel(void);
-void GameMainLoop(void);
-void PlayMovieFullScreen(void *a);
 
 /* PsyQ calls used by the loading screen (the SDK itself is not part of this repository). */
-typedef struct Rect { s16 x, y, w, h; } Rect;      /* PsyQ RECT */
+typedef struct Rect {
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
+} Rect;      /* PsyQ RECT */
 
 /* PsyQ POLY_F4: flat shaded quad; `len` is the number of words after the tag. */
 typedef struct PolyF4 {
     u8 tagPad[3];
     u8 len;
-    u8 r, g, b, code;
-    s16 x0, y0, x1, y1, x2, y2, x3, y3;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    s16 x1;
+    s16 y1;
+    s16 x2;
+    s16 y2;
+    s16 x3;
+    s16 y3;
 } PolyF4;
-
-/* source/core/loadscr.c */
-GVAR(char, LoadscrSourceName, []);        /* "source/core/loadscr.c" */
-GVAR(Rect, DrawBufferRects, []);        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
-GVAR(u16, LoadingScreenFileIds, []);         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
-GVAR(char, LoadingScreenNameFormat, []);        /* "LE%c%d" */
-GVAR(char, Lod0Name, []);        /* "LOD0" */
-GVAR(char, PapFormat, []);        /* "PAP%d" */
-GVAR(u16, LoadingScreenInfo, []);         /* loading screen description by id: low byte = number, bits 8..11 = file */
-GVAR(u16, LoadingTarget, []);         /* both lie outside gp range: array form, use [0] */
-GVAR(u16, LoadingBarCounter, []);
-GVAR(u16, LoadScreenFileLow, []);
-GVAR(u16, LoadScreenFileHigh, []);
-GVAR(u32, GameStateFlags, []);
-
-/* source/core/movie.c */
-GVAR(char, MovieSourceName, []);        /* "source/core/movie.c" */
-GVAR(P32(void), MovieWorkBuffer);         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
-GVAR(u16, MovieStopCode, []);         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
 
 typedef struct MovieDesc {
     u16 fileId;                  /* index into AssetTable (PlayMovieFile builds the path from it) */
@@ -536,7 +629,6 @@ typedef struct MovieState {
     u32 outBuf[2];
     u8 disp[2][20];              /* DISPENV x 2 */
 } MovieState;
-GVAR(MovieState, CurrentMovieState);
 
 /* Movie parameters copied from the MovieDesc (0x30 bytes in front of CurrentMovieState). */
 typedef struct MovieCtx {
@@ -553,17 +645,10 @@ typedef struct MovieCtx {
     Rect dest[2];                /* 0x18: where the decoded slices go, by buffer */
     Rect cur;                    /* 0x28: slice being uploaded */
 } MovieCtx;
-GVAR(MovieCtx, MovieContext);
 
 typedef s16 (*MovieCb)(void);    /* returns non-zero to stop playback */
 
-GVAR(char, MoviePathFormat, []);         /* movie path format */
-GVAR(Rect, SecondDrawBuffer, []);        /* second draw buffer */
 typedef void (*DecoderCb)(void);
-GVAR(u32, StCdIntrFlag, []);       /* outside gp range, use [0] */
-
-/* source/core/psx.c */
-GVAR(char, PsxSourceName, []);        /* "source/core/psx.c" */
 
 /* Ordering table + primitive buffer descriptor handed out by AllocOrderingTable. */
 typedef struct OtBuf {
@@ -579,11 +664,21 @@ typedef struct OtBuf {
 typedef struct DrawBuf {
     u8 disp[0x14];               /* DISPENV */
     union {
-        struct { s16 clipX, clipY, clipW, clipH; };
+        struct {
+            s16 clipX;
+            s16 clipY;
+            s16 clipW;
+            s16 clipH;
+        };
         Rect clip;
     };                           /* DRAWENV.clip, the DRAWENV (0x5C bytes) starts here */
     u8 drawPad[0x2A - 0x1C];
-    u8 dtd, dfe, isbg, r0, g0, b0;
+    u8 dtd;
+    u8 dfe;
+    u8 isbg;
+    u8 r0;
+    u8 g0;
+    u8 b0;
     u8 drawRest[0x70 - 0x30];
     Rect view;                   /* DrawBufferRects for buffer 0 */
     Rect area;                   /* at 0x800720F0 for buffer 0 */
@@ -591,22 +686,6 @@ typedef struct DrawBuf {
     u32 slots[8];                /* [4] = primitive buffer (OtBuf), [7] = second OtBuf, all zeroed at init */
     P32(struct_DrawBuf) next;        /* the other buffer */
 } DrawBuf;
-GVAR(DrawBuf, DisplayBuffers, [2]);
-GVAR(P32(struct_DrawBuf), DisplayedBuffer);      /* buffer on screen */
-GVAR(P32(struct_DrawBuf), DrawingBuffer);      /* buffer drawn into */
-GVAR(u32, CurrentOrderingTable); GVAR(u32, OtBufferSlot); GVAR(u32, PrimitiveBufferCursor); GVAR(u32, PrimitiveBufferEnd); GVAR(u32, PrimitiveCount); GVAR(u32, MaxPrimitiveCount);
-
-GVAR(u16, LastFramePrimCount);           /* primitive count of the last frame */
-void DrawMessageBox(int flag);
-
-/* source/core/screenfx.c */
-GVAR(char, ScreenfxSourceName, []);        /* "source/core/screenfx.c" */
-GVAR(char, AssertFormat, []);        /* "%s" nl "%s, %ld" nl nl */
-GVAR(char, AssertFormatNl, []);        /* "%s" nl */
-GVAR(s16, SineTable, []);         /* 4096 entries, a wave (sine-like) table */
-GVAR(u16, LevelValueLimits, []);         /* limit by level */
-GVAR(u16, GradientEffectFlags);           /* flags, bit 1 is cleared when the effect hits its lower end */
-GVAR(u8, CurrentLevelNumber, []);          /* outside gp range, use [0] */
 
 /* Effect object: a tiny stack machine (stack of 8 values at +0x0C, depth in sp) plus its state. */
 typedef struct ScreenFx {
@@ -618,6 +697,7 @@ typedef struct ScreenFx {
     u8 pad34[4];
     P32(u32) noise;                  /* 4 words of per-effect random phase */
 } ScreenFx;
+
 typedef struct LevelInfo {
     s32 x;                       /* 0x00 */
     u32 pad4;
@@ -630,51 +710,57 @@ typedef struct LevelInfo {
     u32 flags;                     /* bit 1 = the gradient background effect is allowed */
 } LevelInfo;
 
-s16 GetCameraYawSpeed(void);
-int GetVehicleMode(void);                         /* overlay function */
-
 /* PsyQ POLY_FT4: textured quad. */
 typedef struct PolyFT4 {
     u8 tagPad[3];
     u8 len;
-    u8 r, g, b, code;
-    s16 x0, y0;
-    u8 u0, v0;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    u8 u0;
+    u8 v0;
     u16 clut;
-    s16 x1, y1;
-    u8 u1, v1;
+    s16 x1;
+    s16 y1;
+    u8 u1;
+    u8 v1;
     u16 tpage;
-    s16 x2, y2;
-    u8 u2, v2;
+    s16 x2;
+    s16 y2;
+    u8 u2;
+    u8 v2;
     u16 pad1E;
-    s16 x3, y3;
-    u8 u3, v3;
+    s16 x3;
+    s16 y3;
+    u8 u3;
+    u8 v3;
     u16 pad26;
 } PolyFT4;
+
 /* Texture rectangle of a sprite (16 bytes): the four corners u/v, the clut and the texture page. */
 typedef struct TexRect {
-    u8 u0, v0;
+    u8 u0;
+    u8 v0;
     u16 clut;
-    u8 u1, v1;
+    u8 u1;
+    u8 v1;
     u16 tpage;
-    u8 u2, v2;
+    u8 u2;
+    u8 v2;
     u16 tpage2;                  /* 0x0A: texture page variant (used by flag 8 particles / second blend mode) */
-    u8 u3, v3;
+    u8 u3;
+    u8 v3;
     u16 tpage3;                  /* 0x0E: texture page variant */
 } TexRect;
-typedef char TexRect_size_check[sizeof(TexRect) == 0x10 ? 1 : -1];
-void _bu_init(void);
-struct Actor;
-struct MocapObj;
-void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
 
-/* source/core/models.c */
-GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
-GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
-GVAR(struct ModelEntry **, ModelEntryTable, []);   /* entries by index, [0] */
-GVAR(P32(struct_ModelEntry), ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
-GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
-GVAR(IffChunkDef, LevelIffHandlers2, []); GVAR(IffChunkDef, LevelIffHandlers, []); /* IFF handler tables */
+typedef char TexRect_size_check[sizeof(TexRect) == 0x10 ? 1 : -1];
+
+struct Actor;
+
+struct MocapObj;
 
 /* One loaded model (0x28 bytes). */
 typedef struct ModelEntry {
@@ -683,7 +769,9 @@ typedef struct ModelEntry {
     u16 link;                    /* 0xFFFF = none */
     u8 pad4;
     u8 tag;
-    u8 f6, f7;                   /* 0xFF */
+    /* 0xFF */
+    u8 f6;
+    u8 f7;
     P32(void) data;                  /* 8: header data of the model, 0 = not in use */
     P32(void) unk;                   /* 0xC */
     P32(void) verts;                 /* 0x10: vertex data, 0 = not in use */
@@ -710,25 +798,33 @@ typedef struct ModelFace {
     u8 shapeFlags;                      /* 0x0B: bit 0 = triangle */
 } ModelFace;
 
-/* source/core/textures.c */
-GVAR(char, TexturesSourceName, []);        /* "source/core/textures.c" */
-GVAR(char, BadTextureLetterMsg, []); GVAR(char, BadTextureLetterMsg2, []); /* messages of the bad texture letter assert */
-
 /* A VRAM texture entry (0x24 bytes, the entries of a TexSlot and the picture / palette parts of a MapCtx).
  * The VRAM rectangle (x, y, w, h) comes first, so the entry can be handed to the Rect functions through `rect`. */
 typedef struct VramEntry {
     union {
         Rect rect;               /* 0x00: rectangle in VRAM (pixels as the GPU sees them) */
-        struct { s16 x, y, w, h; };
+        struct {
+            s16 x;
+            s16 y;
+            s16 w;
+            s16 h;
+        };
     };
-    s16 cellX, cellY;            /* 0x08: position as given to the cell map */
-    u16 pixW, pixH;              /* 0x0C: size of the picture in pixels */
-    s16 pageX, pageY;            /* 0x10: position inside the texture page (x % 64, y % 256) */
+    /* 0x08: position as given to the cell map */
+    s16 cellX;
+    s16 cellY;
+    /* 0x0C: size of the picture in pixels */
+    u16 pixW;
+    u16 pixH;
+    /* 0x10: position inside the texture page (x % 64, y % 256) */
+    s16 pageX;
+    s16 pageY;
     u16 tpage[4];                /* 0x14: texture page words for the four blend modes */
     u16 clut;                    /* 0x1C */
     u16 slot;                    /* 0x1E: index in the slot table TextureSlotTable */
     u32 state;                   /* 0x20: 0..3 allocated in VRAM, 4/5 slot only, 6 = empty */
 } VramEntry;
+
 typedef char VramEntry_size_check[sizeof(VramEntry) == 0x24 ? 1 : -1];
 
 /* One texture set (0x4E0 bytes, ten of them at TextureSets). */
@@ -746,8 +842,6 @@ typedef struct TexSlot {
     s16 tex[10];                 /* 0x4CA: offset (in 16 byte units) of texture n in data, -1 = none */
     u16 pad4DE;
 } TexSlot;
-GVAR(TexSlot, TextureSets, []);     /* outside gp range */
-
 
 /* Texture loading (continued) */
 typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends with type == 0 */
@@ -756,22 +850,13 @@ typedef struct TexRecord {       /* 16 bytes: one texture to place, a list ends 
     u32 type;                    /* 4 or 8 bit */
     u32 kind;
 } TexRecord;
-GVAR(char, TpgFormat, []);        /* "TPG%d" */
-GVAR(char, DefaultTexturePageName, []);        /* 4 chars + a 5th byte at DefaultTexturePageNameLast: default texture page name */
-GVAR(u8, DefaultTexturePageNameLast);
-GVAR(u16, TextureListKinds, []);         /* kinds of texture lists handled by TextureHandler */
-GVAR(u16, TextureRecords16, []);         /* 16 entries of 4 u16 (x, y, type, kind) */
-GVAR(u32, TextureFileId, []);         /* file id of the texture file (outside gp range, use [0]) */
-GVAR(u16, TexturesPlacedKind1, []); GVAR(u16, TexturesPlacedKind4, []); GVAR(u16, TexturesPlacedKind3, []); GVAR(u16, TexturesPlacedKind9, []); /* number of textures per kind */
-GVAR(IffChunkDef, TextureHandlerTable, []);          /* IFF handler table of a texture file */
 
-GVAR(char, TextureOverflowFormat, []);        /* texture overflow message: name, count, used, limit */
-
-
-/* source/core/RayCone.c */
-GVAR(char, RayConeSourceName, []);        /* "source/core/RayCone.c" */
-
-typedef struct Vec3 { s32 x, y, z, pad; } Vec3;     /* PsyQ VECTOR */
+typedef struct Vec3 {
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 pad;
+} Vec3;     /* PsyQ VECTOR */
 
 /* A world object (0x6A8 bytes, eight of them at WorldObjects); only the fields used here are known. */
 typedef struct RayObj {
@@ -795,7 +880,6 @@ typedef struct RayObj {
     u32 colQuads;
     u8 pad66C[0x6A8 - 0x66C];
 } RayObj;
-GVAR(RayObj, WorldObjects, []);      /* [8] */
 
 /* One of the 3x3 map cells around the camera (0x28 bytes, table MapCells, index 4 is the middle one). */
 typedef struct RayCell {
@@ -807,11 +891,14 @@ typedef struct RayCell {
     P32(u16) listEnd;                /* 0x10 */
     u32 cellWords;
     P32(struct_RayObj) obj;                 /* 0x18: object of the cell, valid when `present` */
-    s16 xLo, xHi, zLo, zHi;      /* 0x1C: visible part of the cell in 1/32ths (0..0x1F) */
+    /* 0x1C: visible part of the cell in 1/32ths (0..0x1F) */
+    s16 xLo;
+    s16 xHi;
+    s16 zLo;
+    s16 zHi;
     u16 present;                 /* 0x24: the map has an object for this cell */
     u16 visible;                 /* 0x26: a corner of the view lies in this cell */
 } RayCell;
-GVAR(RayCell, MapCells, []);     /* [9] */
 
 /* Argument block of RenderPolyCommands (only the words set by the ray cone are known). */
 typedef struct RenderReq {
@@ -827,24 +914,15 @@ typedef struct RenderReq {
     u32 v38;                     /* 0x38: PrimitiveBufferEnd - 0xA00 */
     s16 s3C;
     s16 s3E;                     /* copy of PrimitiveCount */
-    union { u32 f40; s16 s40; };
+    union {
+        u32 f40;
+        s16 s40;
+    };
     s16 s44;                     /* 0 or 0x40 */
     s16 pad46;
     u32 mode;                     /* 0xFFFF0480 */
 } RenderReq;
 
-GVAR(s16, CameraRotation, []);         /* camera rotation (SVECTOR), [1] = yaw */
-GVAR(s16, CameraPosition, []);         /* camera position x, y, z (s16 each) */
-GVAR(s16, CameraRotation2, []);         /* second rotation */
-GVAR(P32(u16), ViewAngleTable);          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
-GVAR(u16, RayLengthScale);           /* ray length scale */
-GVAR(u16, MapBaseIndex);           /* base index into the map */
-GVAR(s16, HalfViewAngle);           /* half of the view angle */
-GVAR(s32, ViewDistance);           /* view distance */
-GVAR(P32(u8), ModelIndexLists);           /* 9 * 0x800 bytes of model index lists */
-GVAR(s32, ViewBoundsX, [4]);        /* x of the 4 corners of the bounding box of the view */
-GVAR(s32, ViewBoundsZ, [4]);        /* z of the corners */
-GVAR(u8, DefaultCameraMatrix, []); GVAR(u8, CameraTranslation, []); GVAR(u8, CameraScaleVector, []); /* MATRIX, VECTOR (translation result), scale VECTOR */
 /* Frame profiler: one (last, total) pair of root counter 2 samples per section. */
 typedef struct ProfTimer {
     u32 last;                    /* start time, then the elapsed time of the last run */
@@ -855,10 +933,6 @@ typedef enum ProfSection {
     PROF_LOAD = 0, PROF_MAP_VIEW, PROF_EFFECTS_DRAW, PROF_MAP_UPDATE, PROF_MAIN_LOOP, PROF_UPDATE, PROF_WORLD, PROF_LIGHTS, PROF_SCRIPTS, PROF_VISIBLE, PROF_OBJECTS, PROF_RENDER,
 } ProfSection;
 
-GVAR(ProfTimer, RootCounterSamples, []);
-GVAR(P32(u8), CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
-
-
 /* source/core/memory: heap block header. The blocks form a circular list that starts at the sentinel HeapSentinel. */
 typedef struct MemBlk {
     u32 flags;                   /* size in bytes (multiple of 4) | 1 = free */
@@ -867,17 +941,19 @@ typedef struct MemBlk {
     P32(struct_MemBlk) next;         /* 0x08 */
     u8 unk0C;                    /* read by GetBlockSize */
 } MemBlk;
-GVAR(MemBlk, HeapSentinel);
-/* source/mocap/mocap.c */
-GVAR(char, MocapSourceName, []);        /* "source/mocap/mocap.c" */
 
-typedef struct Matrix { s16 m[3][3]; s16 pad; s32 t[3]; } Matrix;     /* PsyQ MATRIX */
+typedef struct Matrix {
+    s16 m[3][3];
+    s16 pad;
+    s32 t[3];
+} Matrix;     /* PsyQ MATRIX */
 
 /* One key of an animation: the time (in frames) and three packed event bytes. */
 typedef struct AnimKey {
     u8 time;
     u8 cmd[3];                   /* event bytes of the key (a letter 'C' marks the end of a combo step) */
 } AnimKey;
+
 typedef char AnimKey_size_check[sizeof(AnimKey) == 4 ? 1 : -1];
 
 /* The key frame table of an animation (the body of an "N" chunk, MocapObj.anim). The tracks BuildBoneMatrices reads follow it. */
@@ -891,7 +967,9 @@ typedef struct AnimBody {
 
 /* A registered "N" chunk (NChunkTable): ground speed angles, the step values and the body at +8. */
 typedef struct AnimChunk {
-    s16 speedA, speedB;                /* 0x00: angles of the two ground speeds */
+    /* 0x00: angles of the two ground speeds */
+    s16 speedA;
+    s16 speedB;
     u16 value;                     /* 0x04: GetNChunkValue */
     u8 pad06[2];
     AnimBody body;               /* 0x08 */
@@ -924,7 +1002,10 @@ typedef struct MocapObj {
     P32(cstruct_AnimBody) anim;        /* 0x8CC: the running animation, no drawing while NULL */
     Matrix pose[2][32];          /* 0x8D0: the two cached poses (bone matrices) */
     union {
-        struct { u16 f10D0, f10D2; };   /* 0x10D0 */
+        struct {
+            u16 f10D0;
+            u16 f10D2;
+        };   /* 0x10D0 */
         u16 held[2];             /* the key numbers the cached poses were built for */
     };
     u32 animPos;                   /* 0x10D4: 0xFFFF = not set up (fatal) */
@@ -947,14 +1028,8 @@ typedef struct MocapObj {
     u8 pad11C6[2];
     s32 travelZ;        /* 0x11C8 */
 } MocapObj;
+
 typedef char MocapObj_size_check[sizeof(MocapObj) == 0x11CC ? 1 : -1];
-
-GVAR(u32, SkeletonTable, []); GVAR(u32, WeiTable, []); /* values by selector byte */
-GVAR(s32, ScaleVectors, []);         /* scale vectors, 3 words each */
-GVAR(u16, TimeCounterB); GVAR(u16, TimeCounterA); /* time counters */
-
-/* source/mocap/bsf_bmc.c */
-GVAR(char, BsfBmcSourceName, []);        /* "source/mocap/bsf_bmc.c" */
 
 /* Skeleton data: the header describes bone 0, bones 1..count follow, 0x50 bytes each. */
 typedef struct MocapHeader {
@@ -975,47 +1050,15 @@ typedef struct MocapBone {
     u8 extra[8];                 /* 0x48 */
 } MocapBone;
 
-GVAR(s16, FollowGlobalMotion);
-GVAR(u32, LastGlobalPosX); GVAR(u32, LastGlobalPosY);
-/* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
-GVAR(u16, MiddleCellColumn); GVAR(u16, MiddleCellRow); /* column / row of the middle cell in the map */
-/* text_80028E08: small math and state helpers */
-GVAR(u8, MocapComboState);
-GVAR(MocapObj, ActorTable, []);          /* six objects */
-
-/* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
-void SuspendLevelAudio(void);
-void ResumeLevelAudio(void);
-void SetMusicVolume(u16 volume);
-void StopXaStreamNow(void);
-void PlayXaChannel(int n);
-int SetupSong(int song, int mode, int flag, u8 vol);
-
 /* ---- state of the transition ---- */
 typedef void (*FxCallbackFn)(u32 a, u32 b);
+
 P32_DEFINE_F(FxCallbackFn);
-GVAR(P32F(FxCallbackFn), TransitionStartCallback);  /* run once when the transition is started, then cleared */
-GVAR(u32, TransitionArg0); GVAR(u32, TransitionArg1); /* the arguments for it */
-GVAR(s32, ScreenZoom);           /* zoom: 512 = picture at full size */
-GVAR(s32, ZoomDirection);           /* zoom direction: <0 shrinking, >0 growing */
-GVAR(s32, TransitionDelay);           /* frames to wait before the transition starts to move */
-GVAR(u16, TransitionRunning);           /* non-zero while the transition runs */
-GVAR(u16, TransitionStarted);           /* 1 = started */
-
-/* Takes the next primitive of the given type from the primitive buffer. */
-#define PRIM_TAKE(p, type)     do {         (p) = (type *)(uptr)(u32)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
-
-/* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
-#define PRIM_LINK(p)     do {         u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable;         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF);     } while (0)
-
-/* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
-#define PRIM_LINK_AT(p, ot)      do {         u32 *ot_ = (u32 *)(ot);         u32 *tag_ = (u32 *)(p);         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF);         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF);     } while (0)
-
-/* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
-#define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)
 
 typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* GlyphDrawCallback: draws one glyph */
+
 typedef void (*MenuInputFn)(void *item, void *menu);
+
 P32_DEFINE_F(MenuInputFn);
 
 /* ---- menus (core/menus.c): a Menu holds MenuItems of 0x1C bytes, each with a table of input handlers ---- */
@@ -1024,12 +1067,15 @@ struct Menu;
 struct MenuItem;
 
 typedef void (*MenuFn)(struct Menu *menu);
+
 P32_DEFINE_F(MenuFn);
 
 typedef void (*MenuItemFn)(struct MenuItem *item, struct Menu *menu);
+
 P32_DEFINE_F(MenuItemFn);
 
 typedef void (*MenuItemDrawFn)(s16 *x, s16 *y, struct MenuItem *item, struct Menu *menu);
+
 P32_DEFINE_F(MenuItemDrawFn);
 
 /* One entry of the input table of a menu item (8 bytes, the table ends with a NULL handler). */
@@ -1041,7 +1087,10 @@ typedef struct MenuInput {
 
 typedef struct MenuItem {
     u16 flags;                   /* 0x00: 1 = enabled, 4 = selected (only while drawing) */
-    u16 text2, text, unused06;           /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
+    /* 0x02: item values (the Batcomputer buttons keep text numbers here) */
+    u16 text2;
+    u16 text;
+    u16 unused06;
     P32(struct_MenuInput) input;            /* 0x08: input table */
     P32F(MenuItemFn) onEnter;          /* 0x0C */
     P32F(MenuItemDrawFn) onDraw;       /* 0x10 */
@@ -1067,14 +1116,9 @@ typedef struct Menu {
     u16 action;                     /* 0x22 */
 } Menu;
 
-void RunCurrentMenuInput(void);
-void InsertSlotAtFront(void *list, void *node);
-GVAR(P32(void), EffectSlotList, []);       /* [0]: list the file slots are appended to */
 typedef int (*SoundCtlFn)(int a);
+
 P32_DEFINE_F(SoundCtlFn);
-GVAR(P32F(SoundCtlFn), SoundControlFunctions, [4]);
-extern void (*IdleHook)(void);
-GVAR(char, InControllerPort1Text, []);
 
 /* ---- map objects and units (source/core/map.c and the world code after it) ---- */
 /* One 16 byte record of a map context (only the two halfwords that are written are known). */
@@ -1105,7 +1149,6 @@ typedef struct MapCtx {
     P32(u16) table;                  /* 0xC4: remap table for chunk type '4' */
     MapEntry entries[0x118];     /* 0xC8 */
 } MapCtx;
-GVAR(MapCtx, MapContexts, []);      /* [6] */
 
 /* Header of a map block (MapUnit.base); only the fields used so far. The counts belong to the tables that
  * ParseMapHeader copies into the MapObj: 0x5A -> MapObj.pickups (20 byte entries), 0x5C -> MapObj.actors (28 byte
@@ -1145,7 +1188,10 @@ typedef struct MapHeader {
     u16 recCount;                /* 0x66: -> MapObj.listCount (number of lists in MapObj.recs) */
     u16 colQuadCount;                     /* 0x68: -> MapObj.f222 */
     u8 pad6A[2];
-    struct { u16 key, size; } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
+    struct {
+        u16 key;
+        u16 size;
+    } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
 } MapHeader;
 
 /* One loaded map block ("unit", 0x4C bytes, five of them at MapUnits). RayObj.params of an object points to
@@ -1164,7 +1210,6 @@ typedef struct MapUnit {
     u8 flags;                    /* 0x48: 1 = free, 2 = loading, 4 = in use */
     u8 pad49[3];
 } MapUnit;
-GVAR(MapUnit, MapUnits, []);     /* [5] */
 
 /* Head, tail and walker cursor of a list of slots (FileSlot.next links). */
 typedef struct SlotList {
@@ -1173,6 +1218,7 @@ typedef struct SlotList {
     P32(struct_FileSlot) cur;               /* 0x08: cursor of the walkers (rewound to the previous node when its node is removed) */
     s32 count;                   /* 0x0C: number of slots */
 } SlotList;
+
 /* A world object of the map (the RayObj of RayCone, 0x6A8 bytes, eight of them at WorldObjects); only the fields
  * this file uses. Index it through MAP_OBJ so the stride does not depend on the RayObj declaration. */
 typedef struct MapObj {
@@ -1186,11 +1232,17 @@ typedef struct MapObj {
     u32 colourEntry;                    /* 0x20C: -> MapColourTable colour table entry */
     u16 nodeCount;               /* 0x210: number of path nodes (MapObj.nodes) */
     u16 enemyCount;         /* 0x212 */
-    u16 classCount, listCount;              /* 0x214: f216 = number of lists in recs */
+    /* 0x214: f216 = number of lists in recs */
+    u16 classCount;
+    u16 listCount;
     u16 width;                    /* 0x218: row length of the table */
     u16 height;                    /* 0x21A */
-    u16 width256, height256;              /* 0x21C: f218 << 8, f21A << 8 */
-    u16 animCount, colQuadCount;              /* 0x220 */
+    /* 0x21C: f218 << 8, f21A << 8 */
+    u16 width256;
+    u16 height256;
+    /* 0x220 */
+    u16 animCount;
+    u16 colQuadCount;
     u16 lightCount;              /* 0x224: number of light records */
     u8 pad226[2];
     P32(struct_MapUnit) unit;               /* 0x228 (RayObj.params) */
@@ -1218,7 +1270,7 @@ typedef struct MapObj {
     u8 tableBytes[8];                  /* 0x680 */
     u8 kindOverride[0x20];       /* 0x688: replacement block kinds for the kinds 0x64..0x83 (MAP_KIND_BYTE: base 0x624 + kind) */
 } MapObj;
-#define MAP_OBJ(i) (((MapObj *)WorldObjects) + (i))
+
 /* One trigger entry of a map object (6 bytes, MapObj.triggers). */
 typedef struct MapTrigger {
     u16 flags;                   /* 0x00: event mask bits (0x2AA / 0x555), group 0x7000 */
@@ -1227,15 +1279,21 @@ typedef struct MapTrigger {
     u8 repeat;                   /* 0x04: how many times it may still fire, 0xFF = forever */
     u8 script2;                  /* 0x05: script of the single record test */
 } MapTrigger;
+
 /* One light record of a map object / of GlobalLightRecords (20 bytes). */
 typedef struct MapLight {
     u8 colA[4];                  /* 0x00: colour A (rgb + pad) */
     u8 colB[4];                  /* 0x04: colour B */
-    s16 timer, repeats, phase, period;      /* 0x08: timers / counters of the mode */
+    /* 0x08: timers / counters of the mode */
+    s16 timer;
+    s16 repeats;
+    s16 phase;
+    s16 period;
     u8 mode;                     /* 0x10: bit 7 + mode number */
     u8 state;                    /* 0x11: 1 = colour A shown */
     u16 power;                   /* 0x12: on at 0x80 or more */
 } MapLight;
+
 /* Model record walked by StartCellLightFlashes (0x18 bytes per step, the last one has bit 7 of byte 0x16). */
 typedef struct CellModelRec {
     u16 v0;                      /* 0x00: first vertex */
@@ -1249,12 +1307,11 @@ typedef struct CellModelRec {
     u8 last;                     /* 0x16: bit 7 = last record of the cell */
     u8 pad17;
 } CellModelRec;
-/* The model records of the cell of the map object `o` at the world position (x, z) (the cell word holds the record index in bits 4..16, records are 12 byte units). */
-#define MAP_CELL_MODELS(o, x, z) \
-    ((CellModelRec *)(P32_GET((o)->models) + ((P32_GET((o)->cellWords)[(((z) >> 5) & 0x3E0) + (((x) >> 10) & 0x1F)] >> 4) & 0x1FFF) * 12))
+
 /* 8 byte block record of the map (MapObj.table, Actor.tile). */
 typedef struct TileRec {
-    u8 b0, b1;
+    u8 b0;
+    u8 b1;
     u8 b2;                       /* 0x02: flags (1 = object on the block, 4 / 8 = floor / ceiling from the overlay) */
     u8 b3;                       /* 0x03: block kind (low 5 bits) and slope direction */
     u8 b4;                       /* 0x04: floor height / 32 */
@@ -1262,16 +1319,18 @@ typedef struct TileRec {
     u8 b6;
     u8 trigger;                  /* 0x07: index into MapObj.triggers, 0 = none */
 } TileRec;
+
 typedef char TileRec_size_check[sizeof(TileRec) == 8 ? 1 : -1];
 
-/* The header of the block a map object shows (MapObj -> unit -> base). */
-#define MAP_HEADER(m) ((const MapHeader *)P32_GET(P32_GET((m)->unit)->base))
-
 struct Particle;
+
 /* Record of the table ProjectileKinds / ShotDamageRecords (40 bytes); only the fields used so far. */
 struct Particle;
+
 typedef u32 (*ParticleFn)(struct Particle *);   /* particle function */
+
 P32_DEFINE_F(ParticleFn);
+
 typedef struct ProjKind {
     union {
         u16 f00;                 /* 0x00 (ShotDamageRecords: index) */
@@ -1296,6 +1355,7 @@ typedef struct ProjKind {
 } ProjKind;
 
 struct Particle;
+
 typedef struct ActorDef {
     u16 kind;                     /* 0x00: copied to Actor.kind */
     u16 pad02;
@@ -1305,18 +1365,28 @@ typedef struct ActorDef {
     P32(cvoid) padScript;             /* 0x10: handed to InitPadPorts */
     P32(cstruct_ComboRec) combos;   /* 0x14: the combo records of the kind (12 bytes each) */
     u8 pad18[4];
-    u8 b1C, b1D, b1E;            /* 0x1C: three values (colour?) restored into 0x1F.. at set-up */
-    u8 b1F, b20, b21;            /* 0x1F */
-    u8 b22, b23;                 /* 0x22: kept over the player set-up */
+    /* 0x1C: three values (colour?) restored into 0x1F.. at set-up */
+    u8 b1C;
+    u8 b1D;
+    u8 b1E;
+    /* 0x1F */
+    u8 b1F;
+    u8 b20;
+    u8 b21;
+    /* 0x22: kept over the player set-up */
+    u8 b22;
+    u8 b23;
     s16 boostTimer;                     /* 0x24 */
     u8 b26;                      /* 0x26: at most 100 */
     u8 b27;                      /* 0x27: kind of the character (0xE = ...) */
     u32 flagsA;                     /* 0x28: flag word (bit 0x80000 = GlobalByteTable[VAR_SCANNER_USES]) */
-    u32 flagsB, activeMask, storedMask;           /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by ApplyPlayerDamageOrHeal */
+    /* 0x2C: flag word of the kind (bit 0x100 ...), 0x30 / 0x34: pair moved by ApplyPlayerDamageOrHeal */
+    u32 flagsB;
+    u32 activeMask;
+    u32 storedMask;
     u8 cnt38[0x16];              /* 0x38: counters of the status effects 0x00..0x15 (AddStatusEffect, flags f28) */
     u8 cnt4E[0x12];              /* 0x4E: counters of the second set (flags f2C) */
 } ActorDef;
-GVAR_FAR(ActorDef, ActorKindTable, []);
 
 /* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
  * Only the fields used so far. */
@@ -1325,26 +1395,63 @@ typedef struct FxObj {
     s32 y;          /* 0x04 */
     u32 z;          /* 0x08 */
     u8 pad0C[4];
-    union { struct { u16 rotX, rotY, rotZ; }; s16 rot[3]; };   /* 0x10 */
+    union {
+        struct {
+        u16 rotX;
+        u16 rotY;
+        u16 rotZ;
+    };
+        s16 rot[3];
+    };   /* 0x10 */
     u8 pad16[2];
-    union { struct { s16 velX; u16 velY; s16 velZ; }; s16 vel[3]; };   /* 0x18 */
+    union {
+        struct {
+        s16 velX;
+        u16 velY;
+        s16 velZ;
+    };
+        s16 vel[3];
+    };   /* 0x18 */
     u8 pad1E[2];
-    union { struct { u16 accX, accY, accZ; }; s16 acc[3]; };   u8 pad26[2];
+    union {
+        struct {
+        u16 accX;
+        u16 accY;
+        u16 accZ;
+    };
+        s16 acc[3];
+    };
+    u8 pad26[2];
     s16 cell;          /* 0x28 */
     s16 prevCell;          /* 0x2A */
     u32 map;          /* 0x2C */
     u32 tile;          /* 0x30 */
     u32 rec;          /* 0x34 */
     u32 model;          /* 0x38 */
-    union { struct { u16 kind; s16 timer; }; u32 w3C; };   /* 0x3C */
-    union { struct { u16 f40; u16 unused42; }; u32 w40; };   /* 0x40 */
+    union {
+        struct {
+        u16 kind;
+        s16 timer;
+    };
+        u32 w3C;
+    };   /* 0x3C */
+    union {
+        struct {
+        u16 f40;
+        u16 unused42;
+    };
+        u32 w40;
+    };   /* 0x40 */
     union {
         P32(struct_Actor) target;    /* 0x44: the actor it homes in on / belongs to */
         P32(struct_ProjKind) proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
         u32 w44;                 /* other effect objects keep a table pointer here */
     };
     u32 particles;          /* 0x48 */
-    union { u8 b4C[4]; u32 w4C; };   /* 0x4C: colour bytes / slot kind list */
+    union {
+        u8 b4C[4];
+        u32 w4C;
+    };   /* 0x4C: colour bytes / slot kind list */
     u16 spin;          /* 0x50 */
     u8 pad52[6];
     u32 flags;          /* 0x58 */
@@ -1358,24 +1465,42 @@ typedef struct FxObj {
 
 /* An object that moves on the map (the player, enemies, ...). Only the fields used so far. */
 typedef struct Actor {
-    s32 x, y, z;                 /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */
+    /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */
+    s32 x;
+    s32 y;
+    s32 z;
     u8 pad0C[4];
-    s16 rotX, rotY, rotZ;       /* 0x10: angles (0..0xFFF) */
+    /* 0x10: angles (0..0xFFF) */
+    s16 rotX;
+    s16 rotY;
+    s16 rotZ;
     u16 pad16;
-    s16 velX, velY, velZ;       /* 0x18: velocity, rotated by rot into the move */
+    /* 0x18: velocity, rotated by rot into the move */
+    s16 velX;
+    s16 velY;
+    s16 velZ;
     u16 pad1E;
-    s16 pushX, pushY, pushZ;    /* 0x20: extra offset added to the rotated velocity (probably) */
+    /* 0x20: extra offset added to the rotated velocity (probably) */
+    s16 pushX;
+    s16 pushY;
+    s16 pushZ;
     u16 pad26;
     s16 cell;                    /* 0x28: map cell index of `map`, -1 = none */
     u16 pad2A;
     P32(struct_MapObj) map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
     P32(struct_TileRec) tile;               /* 0x30: record of the map block under the actor */
-    s16 lookX, lookY, lookZ;       /* 0x34: camera look offsets (0x800 = centre), clamped by CameraClamp*; lookY is also read as the move request mode */
+    /* 0x34: camera look offsets (0x800 = centre), clamped by CameraClamp*; lookY is also read as the move request mode */
+    s16 lookX;
+    s16 lookY;
+    s16 lookZ;
     s16 unused3A;
     s16 turnRate;                     /* 0x3C */
     u16 baseFlags;                /* 0x3E: flags (ActorDef.baseFlags OR-ed in at set-up) */
     u16 slotIdx;          /* 0x40 */
-    union { u16 kind; u8 b42; };  /* 0x42: kind of the actor (ActorDef.kind) */
+    union {
+        u16 kind;
+        u8 b42;
+    };  /* 0x42: kind of the actor (ActorDef.kind) */
     u16 floor;          /* 0x44 */
     u16 sinceHit;                     /* 0x46 */
     u16 pushDelay;          /* 0x48 */
@@ -1386,9 +1511,16 @@ typedef struct Actor {
     u16 stickY;                   /* 0x56 */
     union {
         u32 stateFlags;            /* 0x58: state flag bits */
-        struct { u16 stateFlagsLo, stateFlagsHi; };
+        struct {
+            u16 stateFlagsLo;
+            u16 stateFlagsHi;
+        };
     };
-    u8 b5C, b5D, b5E, b5F;       /* 0x5C */
+    /* 0x5C */
+    u8 b5C;
+    u8 b5D;
+    u8 b5E;
+    u8 b5F;
     u32 target;                   /* 0x60: Fsm of the target actor, 0 = none */
     struct ActorDef *def;        /* 0x64 */
     union {
@@ -1405,7 +1537,9 @@ typedef struct Actor {
     u32 lastZ;          /* 0x80 */
     u8 pad84[2];
     u16 f86;          /* 0x86 */
-    u8 b88, b89;                 /* 0x88: cleared / 0xFF at reset */
+    /* 0x88: cleared / 0xFF at reset */
+    u8 b88;
+    u8 b89;
     u8 hitTimer;           /* 0x8A */
     u8 b8B;                      /* 0x8B */
     s16 energy;                     /* 0x8C */
@@ -1417,30 +1551,60 @@ typedef struct Actor {
     Vec3 pt98[6];                /* 0x98: the weapon points of the last frame (player: copy of MocapObj.pt) */
 } Actor;
 
-typedef struct CapeNode { s16 x, y, z, w; } CapeNode;         /* one vertex of the cloth grid (8 bytes) */
+typedef struct CapeNode {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 w;
+} CapeNode;         /* one vertex of the cloth grid (8 bytes) */
+
 typedef struct CapeQuad {
     u16 v[4];                    /* 0x00: vertex indices */
     u16 colour;                  /* 0x08 */
     u8 b0A;                      /* 0x0A */
     u8 b0B;                      /* 0x0B: 4 */
 } CapeQuad;                      /* 12 bytes */
+
 /* Vertex indices into the player model tables (the start of the table GetPlayerModelTables returns). */
 typedef struct PlayerVertIdx {
-    u16 w00, w02;                /* 0x00 / 0x02: used instead of 0x34 / 0x3E when the player flag bit 20 is set */
+    /* 0x00 / 0x02: used instead of 0x34 / 0x3E when the player flag bit 20 is set */
+    u16 w00;
+    u16 w02;
     u8 pad04[0x34 - 0x04];
-    u16 w34, w36, w38, w3A, w3C, w3E;   /* 0x34 */
+    /* 0x34 */
+    u16 w34;
+    u16 w36;
+    u16 w38;
+    u16 w3A;
+    u16 w3C;
+    u16 w3E;
 } PlayerVertIdx;
+
 /* The cloth object: an 8 x 7 grid of nodes (row 0 = anchor row) hanging from the parent actor. */
 typedef struct CapeObj {
-    s32 x, y, z;                 /* 0x00 */
+    /* 0x00 */
+    s32 x;
+    s32 y;
+    s32 z;
     u8 pad0C[4];
-    u16 rotX, rotY, rotZ;           /* 0x10: angles */
+    /* 0x10: angles */
+    u16 rotX;
+    u16 rotY;
+    u16 rotZ;
     u8 pad16[2];
-    s16 velX, velY, velZ;           /* 0x18: cleared at creation */
+    /* 0x18: cleared at creation */
+    s16 velX;
+    s16 velY;
+    s16 velZ;
     u8 pad1E[2];
-    s16 pushX, pushY, pushZ;           /* 0x20: cleared at creation */
+    /* 0x20: cleared at creation */
+    s16 pushX;
+    s16 pushY;
+    s16 pushZ;
     u8 pad26[2];
-    s16 cell, prevCell;                /* 0x28: copied from the parent */
+    /* 0x28: copied from the parent */
+    s16 cell;
+    s16 prevCell;
     P32(struct_MapObj) map;                 /* 0x2C */
     P32(cu8) tile;               /* 0x30 */
     P32(struct_Actor) parent;               /* 0x34 */
@@ -1465,8 +1629,12 @@ typedef struct VehicleSub {          /* the block behind Vehicle.sub (dimensions
     u16 pad1E;
     s16 length;                     /* 0x20 */
 } VehicleSub;
+
 typedef struct Vehicle {
-    s32 x, y, z;                 /* 0x00: position */
+    /* 0x00: position */
+    s32 x;
+    s32 y;
+    s32 z;
     u8 pad0C[4];
     u16 rotX;          /* 0x10 */
     s16 rotY;                     /* 0x12 */
@@ -1489,7 +1657,10 @@ typedef struct Vehicle {
     u16 yaw;                     /* 0x3A */
     s16 roll;                     /* 0x3C: roll */
     s16 idleStep;                     /* 0x3E */
-    u16 bumpX, bumpY, bumpZ;           /* 0x40 */
+    /* 0x40 */
+    u16 bumpX;
+    u16 bumpY;
+    u16 bumpZ;
     s16 unused46;                     /* 0x46 */
     union {
         Vec3 pt[9];              /* 0x48: nine side points of the vehicle, 16 bytes each (ComputeVehicleSidePoints) */
@@ -1497,7 +1668,13 @@ typedef struct Vehicle {
             u8 pad48[0x4C - 0x48];
             u32 f4C;             /* 0x4C */
             u8 pad50[0x54 - 0x50];
-            union { struct { s16 stickX, stickY; }; s32 w54; };   /* 0x54 */
+            union {
+                struct {
+                s16 stickX;
+                s16 stickY;
+            };
+                s32 w54;
+            };   /* 0x54 */
         };
     };
     u32 bumped;                     /* 0xD8: the other object last bumped into */
@@ -1514,15 +1691,23 @@ typedef struct Vehicle {
     s16 weight;                     /* 0xF2 */
     s16 maxSteer;                     /* 0xF4 */
     s16 hp;                     /* 0xF6: hit points? */
-    s32 sideLimitA, sideLimitB;                /* 0xF8: the two values for fE0 */
-    s16 frictionA, frictionB;              /* 0x100: friction factors */
+    /* 0xF8: the two values for fE0 */
+    s32 sideLimitA;
+    s32 sideLimitB;
+    /* 0x100: friction factors */
+    s16 frictionA;
+    s16 frictionB;
     u8 b104;                     /* 0x104: state */
     u8 b105;                     /* 0x105 */
     s16 dirYaw;                    /* 0x106 */
     u8 b108;                     /* 0x108 */
-    u8 b109, b10A;               /* 0x109 */
+    /* 0x109 */
+    u8 b109;
+    u8 b10A;
     u8 b10B;                     /* 0x10B: counter */
-    s32 w10C, w110;              /* 0x10C: block coordinates of a target */
+    /* 0x10C: block coordinates of a target */
+    s32 w10C;
+    s32 w110;
     u16 lastCell;                  /* 0x114: also read as a word (f114lo + f116) */
     u16 flags;                    /* 0x116: flag bits */
     u16 bodyYaw;                    /* 0x118 */
@@ -1533,7 +1718,6 @@ typedef struct Vehicle {
     u16 idleFrames;                    /* 0x122 */
     s32 speed;                    /* 0x124: speed (ONE = 1.0) */
 } Vehicle;
-#define VEH_F114(v) (*(u32 *)&(v)->lastCell)
 
 /* ---- text_8009B620 part 4: map script interpreter (see docs/file_formats/map_scripts.md) ---- */
 /* Texture animation record of a map piece (12 bytes, table at piece + 0x660, count at piece + 0x220). */
@@ -1544,6 +1728,7 @@ typedef struct AnimRec {
     u16 uv;                      /* 0x06: current uv reference */
     P32(Fsm) slot;                   /* 0x08: slot running the loop script, NULL = none */
 } AnimRec;
+
 /* Running script, the parameter block (Fsm.obj) of a script slot. */
 typedef struct EvScript {
     P32(u16) base;                   /* 0x00: script: u16 count, u16 reserved, count x 4 byte commands */
@@ -1558,28 +1743,31 @@ typedef struct EvScript {
     P32(struct_AnimRec) anim;              /* 0x24: animation record of a loop script */
 } EvScript;
 
-#define MAP_UNIT_OF_OBJ(i) (P32_GET(MAP_OBJ(i)->unit))
-
 /* ---- source/core/map.c continued: text_80031BF0 ---- */
-typedef struct StartPos { s32 x, z; u16 rot; } StartPos;      /* start position of a level */
-void AppendSlot(u32 queue, void *slot);
+typedef struct StartPos {
+    s32 x;
+    s32 z;
+    u16 rot;
+} StartPos;      /* start position of a level */
 
 typedef SlotList SlotQueue;
-void DrawMessageBox(int a);
-void ChangeSpawnKindWithFade(int type);
-
-void PlaySoundAtPosition(const s32 *pos, int sound);
 
 typedef struct FsmParams {
     union {
         u32 w0;                  /* 0x00 */
         P32(struct_FileSlot) slot;          /* the state machine of the record's actor, NULL = none */
     };
-    u16 x, z;                    /* 0x04: position inside the map block (low bits) */
+    /* 0x04: position inside the map block (low bits) */
+    u16 x;
+    u16 z;
     u8 b8;                       /* 0x08: effect id */
     u8 b9;                       /* bit 4/5/7 select the behaviour */
-    u8 bA, bB;
-    u8 bC, bD, bE, bF;
+    u8 bA;
+    u8 bB;
+    u8 bC;
+    u8 bD;
+    u8 bE;
+    u8 bF;
     u8 b10;                      /* 0x10: angle / model variant */
     u8 b11;                      /* 0x11: model number / height in 32ths */
     u8 b12;                      /* 0x12: angle in steps of 1/32 turn */
@@ -1594,13 +1782,25 @@ typedef struct FsmParams {
 /* The object of a map actor state machine (Fsm.obj of the reaction / motion states in core/obj*.c): the first 0x30 bytes are
  * laid out like Actor; then come the actor record, the model and the state the reaction saved. */
 typedef struct MapActor {
-    s32 x, y, z;                 /* 0x00 */
+    /* 0x00 */
+    s32 x;
+    s32 y;
+    s32 z;
     u8 pad0C[4];
-    u16 rotX, rotY, rotZ;           /* 0x10: angles (0x12 = yaw) */
+    /* 0x10: angles (0x12 = yaw) */
+    u16 rotX;
+    u16 rotY;
+    u16 rotZ;
     u16 pad16;
-    u16 velX, velY, velZ;           /* 0x18: move vector (StartObjectMove) */
+    /* 0x18: move vector (StartObjectMove) */
+    u16 velX;
+    u16 velY;
+    u16 velZ;
     u16 pad1E;
-    u16 accX, accY, accZ;           /* 0x20: 0x22 = vertical speed of FallingObjectState */
+    /* 0x20: 0x22 = vertical speed of FallingObjectState */
+    u16 accX;
+    u16 accY;
+    u16 accZ;
     u16 pad26;
     s16 cell;                     /* 0x28 */
     s16 prevCell;                     /* 0x2A: index of the cell word in OverlayLoadArea */
@@ -1618,18 +1818,20 @@ typedef struct MapActor {
     u32 w4C;                     /* 0x4C: pending argument saved by the reaction */
     u16 savedState;                     /* 0x50: state saved by the reaction */
 } MapActor;
+
 /* Tail of a vehicle block that the core reads: halfword 0xF6 (hit points?). */
-typedef struct HpObj { u8 pad00[0xF6]; u16 hp; } HpObj;
-
-int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 timer, u32 flag);
-
-void ResetActorRecordState(void *a);
-
-void ClearPlayerStartPoint(void);
+typedef struct HpObj {
+    u8 pad00[0xF6];
+    u16 hp;
+} HpObj;
 
 /* One entry of the table of running effects (0x2C bytes, RunningEffects, at most 0x28 of them). */
 /* Object whose halfwords at 0xAE.. are the extra angles of a moving shape effect (an EnemyObj). */
-typedef struct AngledObj { u8 pad00[0xAE]; s16 rot[3]; } AngledObj;
+typedef struct AngledObj {
+    u8 pad00[0xAE];
+    s16 rot[3];
+} AngledObj;
+
 typedef struct SpawnRec {
     P32(struct_Actor) who;           /* 0x00: the object that spawned it */
     P32(struct_ModelEntry) model;    /* 0x04 */
@@ -1652,6 +1854,193 @@ typedef struct SpawnRec {
     u16 h26;
     u32 fn;                      /* 0x28: state function of the effect */
 } SpawnRec;
+
+struct MapRect;
+
+typedef struct Ovl1SVec {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
+} Ovl1SVec;   /* PsyQ SVECTOR (used by the GTE prototypes) */
+
+GVAR(u8, StandardMovieDesc, []);
+GVAR(u8, MovieDescState7A, []);
+GVAR(u8, MovieDescState7B, []);
+GVAR(u8, MovieDescState8, []);
+/* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
+GVAR(u8, AreaVariant, []);
+GVAR(u8, EffectModeBits, []);
+GVAR(const u8, DirectionByteTable, []);   /* 8 byte direction lookup table */
+GVAR(u32, GameSlotQueue, []);
+GVAR(P32(struct_MainScene), CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
+/* source/core/loadscr.c */
+GVAR(char, LoadscrSourceName, []);        /* "source/core/loadscr.c" */
+GVAR(Rect, DrawBufferRects, []);        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
+GVAR(u16, LoadingScreenFileIds, []);         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
+GVAR(char, LoadingScreenNameFormat, []);        /* "LE%c%d" */
+GVAR(char, Lod0Name, []);        /* "LOD0" */
+GVAR(char, PapFormat, []);        /* "PAP%d" */
+GVAR(u16, LoadingScreenInfo, []);         /* loading screen description by id: low byte = number, bits 8..11 = file */
+GVAR(u16, LoadingTarget, []);         /* both lie outside gp range: array form, use [0] */
+GVAR(u16, LoadingBarCounter, []);
+GVAR(u16, LoadScreenFileLow, []);
+GVAR(u16, LoadScreenFileHigh, []);
+GVAR(u32, GameStateFlags, []);
+
+/* source/core/movie.c */
+GVAR(char, MovieSourceName, []);        /* "source/core/movie.c" */
+GVAR(P32(void), MovieWorkBuffer);         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
+GVAR(u16, MovieStopCode, []);         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
+GVAR(MovieState, CurrentMovieState);
+GVAR(MovieCtx, MovieContext);
+GVAR(char, MoviePathFormat, []);         /* movie path format */
+GVAR(Rect, SecondDrawBuffer, []);        /* second draw buffer */
+GVAR(u32, StCdIntrFlag, []);       /* outside gp range, use [0] */
+
+/* source/core/psx.c */
+GVAR(char, PsxSourceName, []);        /* "source/core/psx.c" */
+GVAR(DrawBuf, DisplayBuffers, [2]);
+GVAR(P32(struct_DrawBuf), DisplayedBuffer);      /* buffer on screen */
+GVAR(P32(struct_DrawBuf), DrawingBuffer);      /* buffer drawn into */
+GVAR(u32, CurrentOrderingTable);
+GVAR(u32, OtBufferSlot);
+GVAR(u32, PrimitiveBufferCursor);
+GVAR(u32, PrimitiveBufferEnd);
+GVAR(u32, PrimitiveCount);
+GVAR(u32, MaxPrimitiveCount);
+
+GVAR(u16, LastFramePrimCount);           /* primitive count of the last frame */
+/* source/core/screenfx.c */
+GVAR(char, ScreenfxSourceName, []);        /* "source/core/screenfx.c" */
+GVAR(char, AssertFormat, []);        /* "%s" nl "%s, %ld" nl nl */
+GVAR(char, AssertFormatNl, []);        /* "%s" nl */
+GVAR(s16, SineTable, []);         /* 4096 entries, a wave (sine-like) table */
+GVAR(u16, LevelValueLimits, []);         /* limit by level */
+GVAR(u16, GradientEffectFlags);           /* flags, bit 1 is cleared when the effect hits its lower end */
+GVAR(u8, CurrentLevelNumber, []);          /* outside gp range, use [0] */
+/* source/core/models.c */
+GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
+GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
+GVAR(struct ModelEntry **, ModelEntryTable, []);   /* entries by index, [0] */
+GVAR(P32(struct_ModelEntry), ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
+GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
+GVAR(IffChunkDef, LevelIffHandlers2, []);
+GVAR(IffChunkDef, LevelIffHandlers, []); /* IFF handler tables */
+/* source/core/textures.c */
+GVAR(char, TexturesSourceName, []);        /* "source/core/textures.c" */
+GVAR(char, BadTextureLetterMsg, []);
+GVAR(char, BadTextureLetterMsg2, []); /* messages of the bad texture letter assert */
+GVAR(TexSlot, TextureSets, []);     /* outside gp range */
+GVAR(char, TpgFormat, []);        /* "TPG%d" */
+GVAR(char, DefaultTexturePageName, []);        /* 4 chars + a 5th byte at DefaultTexturePageNameLast: default texture page name */
+GVAR(u8, DefaultTexturePageNameLast);
+GVAR(u16, TextureListKinds, []);         /* kinds of texture lists handled by TextureHandler */
+GVAR(u16, TextureRecords16, []);         /* 16 entries of 4 u16 (x, y, type, kind) */
+GVAR(u32, TextureFileId, []);         /* file id of the texture file (outside gp range, use [0]) */
+GVAR(u16, TexturesPlacedKind1, []);
+GVAR(u16, TexturesPlacedKind4, []);
+GVAR(u16, TexturesPlacedKind3, []);
+GVAR(u16, TexturesPlacedKind9, []); /* number of textures per kind */
+GVAR(IffChunkDef, TextureHandlerTable, []);          /* IFF handler table of a texture file */
+
+GVAR(char, TextureOverflowFormat, []);        /* texture overflow message: name, count, used, limit */
+
+/* source/core/RayCone.c */
+GVAR(char, RayConeSourceName, []);        /* "source/core/RayCone.c" */
+GVAR(RayObj, WorldObjects, []);      /* [8] */
+GVAR(RayCell, MapCells, []);     /* [9] */
+GVAR(s16, CameraRotation, []);         /* camera rotation (SVECTOR), [1] = yaw */
+GVAR(s16, CameraPosition, []);         /* camera position x, y, z (s16 each) */
+GVAR(s16, CameraRotation2, []);         /* second rotation */
+GVAR(P32(u16), ViewAngleTable);          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
+GVAR(u16, RayLengthScale);           /* ray length scale */
+GVAR(u16, MapBaseIndex);           /* base index into the map */
+GVAR(s16, HalfViewAngle);           /* half of the view angle */
+GVAR(s32, ViewDistance);           /* view distance */
+GVAR(P32(u8), ModelIndexLists);           /* 9 * 0x800 bytes of model index lists */
+GVAR(s32, ViewBoundsX, [4]);        /* x of the 4 corners of the bounding box of the view */
+GVAR(s32, ViewBoundsZ, [4]);        /* z of the corners */
+GVAR(u8, DefaultCameraMatrix, []);
+GVAR(u8, CameraTranslation, []);
+GVAR(u8, CameraScaleVector, []); /* MATRIX, VECTOR (translation result), scale VECTOR */
+GVAR(ProfTimer, RootCounterSamples, []);
+GVAR(P32(u8), CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
+GVAR(MemBlk, HeapSentinel);
+/* source/mocap/mocap.c */
+GVAR(char, MocapSourceName, []);        /* "source/mocap/mocap.c" */
+GVAR(u32, SkeletonTable, []);
+GVAR(u32, WeiTable, []); /* values by selector byte */
+GVAR(s32, ScaleVectors, []);         /* scale vectors, 3 words each */
+GVAR(u16, TimeCounterB);
+GVAR(u16, TimeCounterA); /* time counters */
+
+/* source/mocap/bsf_bmc.c */
+GVAR(char, BsfBmcSourceName, []);        /* "source/mocap/bsf_bmc.c" */
+GVAR(s16, FollowGlobalMotion);
+GVAR(u32, LastGlobalPosX);
+GVAR(u32, LastGlobalPosY);
+/* source/core/RayCone.c (continued): walking rays over the tiles of the cells */
+GVAR(u16, MiddleCellColumn);
+GVAR(u16, MiddleCellRow); /* column / row of the middle cell in the map */
+/* text_80028E08: small math and state helpers */
+GVAR(u8, MocapComboState);
+GVAR(MocapObj, ActorTable, []);          /* six objects */
+GVAR(P32F(FxCallbackFn), TransitionStartCallback);  /* run once when the transition is started, then cleared */
+GVAR(u32, TransitionArg0);
+GVAR(u32, TransitionArg1); /* the arguments for it */
+GVAR(s32, ScreenZoom);           /* zoom: 512 = picture at full size */
+GVAR(s32, ZoomDirection);           /* zoom direction: <0 shrinking, >0 growing */
+GVAR(s32, TransitionDelay);           /* frames to wait before the transition starts to move */
+GVAR(u16, TransitionRunning);           /* non-zero while the transition runs */
+GVAR(u16, TransitionStarted);           /* 1 = started */
+GVAR(P32(void), EffectSlotList, []);       /* [0]: list the file slots are appended to */
+GVAR(P32F(SoundCtlFn), SoundControlFunctions, [4]);
+extern void (*IdleHook)(void);
+GVAR(char, InControllerPort1Text, []);
+GVAR(MapCtx, MapContexts, []);      /* [6] */
+GVAR(MapUnit, MapUnits, []);     /* [5] */
+GVAR_FAR(ActorDef, ActorKindTable, []);
+
+void SetActorKind(u32 a, int b);
+void LoadActorKindRecords(void *a);
+void LoadGameProgress(void *a);
+void LoadStartPositionFromSave(SaveSlot *a);
+void RestoreSoundVideoSettings(void *a);
+void LoadEventState(void *a);
+void InitFrontEnd(void);
+void ShutdownFrontEnd(void);
+void RunFrontEnd(void);
+void DrawCredits(void);
+void PlayStandardMovie(void *a, int b);
+void GameFrameStep(void);
+void ShutdownLevel(void);
+void GameMainLoop(void);
+void PlayMovieFullScreen(void *a);
+void DrawMessageBox(int flag);
+s16 GetCameraYawSpeed(void);
+int GetVehicleMode(void);                         /* overlay function */
+void _bu_init(void);
+void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
+/* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
+void SuspendLevelAudio(void);
+void ResumeLevelAudio(void);
+void SetMusicVolume(u16 volume);
+void StopXaStreamNow(void);
+void PlayXaChannel(int n);
+int SetupSong(int song, int mode, int flag, u8 vol);
+void RunCurrentMenuInput(void);
+void InsertSlotAtFront(void *list, void *node);
+void AppendSlot(u32 queue, void *slot);
+void DrawMessageBox(int a);
+void ChangeSpawnKindWithFade(int type);
+
+void PlaySoundAtPosition(const s32 *pos, int sound);
+int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 timer, u32 flag);
+
+void ResetActorRecordState(void *a);
+
+void ClearPlayerStartPoint(void);
 struct SpawnRec *StartEffect(void *who, int kind);
 /* source/core/models.c neighbours: model records, spawn helpers (text_8003B1C0.c) */
 struct SpawnRec *StartModelEffect(u8 *who, u32 kind, u32 arg);
@@ -1659,10 +2048,6 @@ struct SpawnRec *StartModelEffectThunk(u32 unused, u8 *who, u32 kind, u32 arg);
 void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *offset);
 void MarkModelCells(int model, TileRec *cell, void *obj, int a);
 void SetupModelPlacement(int model, void *obj);
-
-struct MapRect;
-
-typedef struct Ovl1SVec { s16 x, y, z, pad; } Ovl1SVec;   /* PsyQ SVECTOR (used by the GTE prototypes) */
 
 #include "data_types.h"
 

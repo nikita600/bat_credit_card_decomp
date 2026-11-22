@@ -170,7 +170,11 @@ u8 ParticlePool[5624];
 u32 ParticleActiveCount;
 
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
-typedef struct { unsigned addr, size; void *host; } StateObj_;
+typedef struct {
+    unsigned addr;
+    unsigned size;
+    void *host;
+} StateObj_;
 const StateObj_ StateObjs_ovl2[] = {
     { 0x8008D088, 8, (void *)&PushActorLocalInit },
     { 0x8008E4D4, 4, (void *)&CamUnknownText },
@@ -343,7 +347,10 @@ const StateObj_ StateObjs_ovl2[] = {
 const int StateObjCount_ovl2 = 166;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
-typedef struct { void *page; const char *name; } StateGuard_;
+typedef struct {
+    void *page;
+    const char *name;
+} StateGuard_;
 const StateGuard_ StateGuards_ovl2[] = {
     { 0, 0 }
 };

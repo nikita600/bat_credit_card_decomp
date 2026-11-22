@@ -83,7 +83,9 @@ int GetPlasmaNoise(u32 n, int base)
  * when PlasmaAverageEnabled is set), then the four quarters are processed recursively until the rectangle is thinner than 2. */
 void SubdividePlasma(int x0, int y0, int x1, int y1)
 {
-    int mx, my, size;
+    int mx;
+    int my;
+    int size;
 
     if (x1 - x0 < 2) {
         return;
@@ -153,8 +155,10 @@ void SubdividePlasma(int x0, int y0, int x1, int y1)
  * 256 bytes (in place) and upload the 128 x 256 halfword image to VRAM at (b->x, b->y). */
 void GeneratePlasmaTexture(Ovl1Blit *b)
 {
-    int row, i;
-    u8 *dst, *src;
+    int row;
+    int i;
+    u8 *dst;
+    u8 *src;
     Rect r;
 
     PlasmaRandomState = b->seed;
@@ -188,7 +192,8 @@ void GeneratePlasmaTexture(Ovl1Blit *b)
 int StepPaletteAnimation(Ovl1PalStep *obj)
 {
     const u16 *src;
-    int i, j;
+    int i;
+    int j;
 
     if (obj->pos >= 0x100) {
         return 1;
@@ -216,7 +221,8 @@ void RotatePalette(Ovl1Grad *obj, int n)
 {
     u16 tmp[0x80];
     u16 *pal;
-    int i, m;
+    int i;
+    int m;
 
     if ((u16)(n - 1) >= 0x7F) {
         CORE_FAIL(Plasma2SourceName, 0x17E);
@@ -259,9 +265,17 @@ void SetPlasmaColourOffset(u16 a)
  * LoadClut at (g->x, g->y) and keeps the position for the palette animation in AnimatedPaletteX / DC. */
 void BuildGradientPalette(Ovl1Grad *g)
 {
-    int steps, k, s;
-    int r0, g0, b0, dr, dg, db;
-    const u8 *key, *next;
+    int steps;
+    int k;
+    int s;
+    int r0;
+    int g0;
+    int b0;
+    int dr;
+    int dg;
+    int db;
+    const u8 *key;
+    const u8 *next;
     u16 *pal = AnimatedPalette;
     u16 *dst;
     int c;
@@ -312,7 +326,8 @@ void BuildGradientPalette(Ovl1Grad *g)
 /* Clear the plasma map (256 rows of 256 bytes). */
 void ClearPlasmaMap(void)
 {
-    int y, x;
+    int y;
+    int x;
     for (y = 0; y < 256; y++) {
         for (x = 255; x >= 0; x--) {
             PlasmaMap[y * 257 + x] = 0;

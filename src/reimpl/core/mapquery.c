@@ -6,23 +6,20 @@
 #include "objstate.h"
 #include "core/mapquery.h"
 
-GVAR(u32, CellQuarterOffsetsA, []);         /* [4]: offsets per quarter of the cell */
-
-GVAR(u32, CellQuarterOffsetsB, []);         /* [4] */
-
-
 #ifdef PLATFORM_PC
+#define BLOCK_FLOOR_HEIGHT() GetBlockFloorHeight(msg, x, z)
+#define BLOCK_CEILING_HEIGHT() GetBlockCeilingHeight(msg, 0, 0)
+
 /* the originals pass a0..a2 through untouched registers; a hosted build has to pass them */
 int GetBlockFloorHeight(const TileRec *rec, int x, int z);
 int GetBlockCeilingHeight(const TileRec *rec, int x, int z);
-#define BLOCK_FLOOR_HEIGHT() GetBlockFloorHeight(msg, x, z)
-#define BLOCK_CEILING_HEIGHT() GetBlockCeilingHeight(msg, 0, 0)
 #else
+#define BLOCK_FLOOR_HEIGHT() GetBlockFloorHeight()
+#define BLOCK_CEILING_HEIGHT() GetBlockCeilingHeight()
+
 int GetBlockFloorHeight(void);         /* overlay functions, TODO: names */
 
 int GetBlockCeilingHeight(void);
-#define BLOCK_FLOOR_HEIGHT() GetBlockFloorHeight()
-#define BLOCK_CEILING_HEIGHT() GetBlockCeilingHeight()
 #endif
 
 #define CLAMP_CELL(t) ((t) >= 0x200 ? 0x1FF : (t) < 0 ? 0 : (t))
@@ -31,15 +28,8 @@ GVAR(u16, SlopePushStrengths, []);         /* slope push strength per step of 10
 
 GVAR(u16, SlopeStepLength, []);         /* [0]: step length of a slope */
 
-/* The map object of the cell at world position (x, z), NULL when the cell has none. */
-
-int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
-
 // 0x80033758
+/* The map object of the cell at world position (x, z), NULL when the cell has none. */
 MapObj *GetMapObjectAtPos(int x, int z)
 {
     u32 *cells = (u32 *)OverlayLoadArea;
@@ -48,9 +38,9 @@ MapObj *GetMapObjectAtPos(int x, int z)
     return obj == 0xF ? NULL : MAP_OBJ(obj);
 }
 
+// 0x800337C8
 /* Address of the 8 byte record of the object's table (RayObj.params) that belongs to position (x, z) inside the
  * cell; NULL when the cell has no object. */
-// 0x800337C8
 TileRec *GetObjectRecordAtPos(int x, int z)
 {
     u32 *cells = (u32 *)OverlayLoadArea;
@@ -64,9 +54,9 @@ TileRec *GetObjectRecordAtPos(int x, int z)
     return P32_GET(o->table) + o->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
 }
 
+// 0x80033864
 /* Byte `(msg[3] >> 5)` of the table at 0x680 of the object under (x, z), when the message is of kind 0x15;
  * msg[3] itself for other kinds; 0x20 when there is no message or no object. */
-// 0x80033864
 int GetObjectTableByteForMessage(const TileRec *msg, int x, int z)
 {
     MapObj *obj;
@@ -84,13 +74,15 @@ int GetObjectTableByteForMessage(const TileRec *msg, int x, int z)
     return obj->tableBytes[msg->b3 >> 5];
 }
 
+// 0x800338DC
 /* Picks the vertical offset of a message object (msg[4] * 32 plus an adjustment) from the kind that
  * GetObjectTableByteForMessage reports for the position: halves of the cell (x = a1, z = a2 inside a 0x200 cell) select among two
  * offset tables or add/subtract the position. Messages with bit 2 set in byte 2 are handled by the overlay. */
-// 0x800338DC
 int GetMessageVerticalOffset(const TileRec *msg, int x, int z)
 {
-    u32 px, pz, base;
+    u32 px;
+    u32 pz;
+    u32 base;
     u32 kind;
 
     if (msg == NULL) {
@@ -142,9 +134,9 @@ int GetMessageVerticalOffset(const TileRec *msg, int x, int z)
     }
 }
 
+// 0x80033ACC
 /* GetMessageVerticalOffset plus the height of the object that the message points at, when message bit 0 is set and the
  * overlay finds a slot for it. */
-// 0x80033ACC
 int GetMessageTargetHeight(const TileRec *msg, int x, int z)
 {
     int y = GetMessageVerticalOffset(msg, x, z);
@@ -171,8 +163,8 @@ int GetMessageTargetHeight(const TileRec *msg, int x, int z)
     return y;
 }
 
-/* Offset (byte 5 * 32) of a message, 0x8000 when it is zero or there is no message. */
 // 0x80033B94
+/* Offset (byte 5 * 32) of a message, 0x8000 when it is zero or there is no message. */
 int GetMessageOffset(const TileRec *msg)
 {
     int v;
@@ -187,11 +179,11 @@ int GetMessageOffset(const TileRec *msg)
     return v != 0 ? v : 0x8000;
 }
 
+// 0x80033BEC
 /* Slope of the ground in the cell at (x, z): the cell's record gives a kind, and the height inside the cell
  * (0..0x1FF along x) is limited by a line over z. Kinds 2/3/0x22/0x23/0x42/0x43/0x62/0x63 raise x to the line
  * (max), the same kinds xor 0xC0 and the kinds 0x81/0xC1 lower it (min); 1 and 0x41 are the diagonals. Returns x
  * with its position inside the cell replaced. Other kinds leave x as it is. `rec` NULL = look it up. */
-// 0x80033BEC
 int GetCellSlopeByZ(const TileRec *rec, int x, int z)
 {
     int px = x & 0x1FF;
@@ -248,11 +240,11 @@ int GetCellSlopeByZ(const TileRec *rec, int x, int z)
     return (x & -0x200) | s0;
 }
 
+// 0x80034050
 /* Like GetCellSlopeByZ, but the limiting line runs over the first coordinate and the result keeps the high bits of
  * the second one: the kinds 2/0x22/0x82/0xA2/3/0x23/0x83/0xA3 raise the position inside the cell (second
  * coordinate) to the line (max), 0x42/0x62/0xC2/0xE2/0x43/0x63/0xC3/0xE3 lower it (min); 1/0xC1 and 0x41/0x81 are
  * the diagonals. */
-// 0x80034050
 int GetCellSlopeByX(const TileRec *rec, int a, int b)
 {
     int l = a & 0x1FF;
@@ -309,10 +301,10 @@ int GetCellSlopeByX(const TileRec *rec, int a, int b)
     return (b & -0x200) | s0;
 }
 
+// 0x800344E4
 /* Ground interaction of an actor: looks at the cell under it and decides the slide (obj+0x20/0x24 halfwords: the
  * push along the cell's slope) and the result code (0: nothing, 5/10/15: edge kinds, -1: too deep below), which is
  * also flagged in the player's flags (bit 0x10000000). `flags` selects the player mode when its high byte is 1. */
-// 0x800344E4
 int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
 {
     s16 saved[3];
@@ -467,9 +459,9 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     return res;
 }
 
+// 0x80034B74
 /* Step vector of a slope cell: the length (SlopeStepLength, or half of it, depending on the kind of the cell) is
  * stored with signs chosen by the top three bits of the kind into out[0] / out[2]. */
-// 0x80034B74
 void GetSlopeStepVector(const TileRec *rec, const s32 *pos, s16 *out)
 {
     u32 kind = GetObjectTableByteForMessage(rec, pos[0], pos[2]);
@@ -497,15 +489,17 @@ void GetSlopeStepVector(const TileRec *rec, const s32 *pos, s16 *out)
     }
 }
 
+// 0x80034D9C
 /* Looks for the model records (vertex pairs) of the cell under obj whose kind is 0x38/0x3A, and when the object
  * is closer than `range` to the middle of such an edge, counts a hit, changes the kind to 0x30/0x32 and plays
  * the effect at that point. */
-// 0x80034D9C
 void CheckEdgeModelRecords(const s32 *obj, int range)
 {
     MapObj *o = GetMapObjectAtPos(obj[0], obj[2]);
-    s32 x, z;
-    s32 baseX, baseZ;
+    s32 x;
+    s32 z;
+    s32 baseX;
+    s32 baseZ;
     s16 limit = range;
     CellModelRec *rec;
 
@@ -553,10 +547,10 @@ int IsOnSlopeCellKindB(const void *obj)
     return (u16)IsOnSlopeCellKind(obj, 1);
 }
 
+// 0x80034FB4
 /* Whether the object stands on a cell whose kind is one of the slope kinds 0x0A, 0x11, 0x2A, 0x4A, 0x51, 0x6A,
  * 0x86, 0x8A, 0x8C, 0x91, 0xAA, 0xCA, 0xD1, 0xEA; 0 when it has no cell record or (flag 1) is lying lower than the
  * ground height (obj word 1 unsigned-above it). */
-// 0x80034FB4
 int IsOnSlopeCellKind(const void *obj, int flag)
 {
     const Actor *o = (const Actor *)obj;

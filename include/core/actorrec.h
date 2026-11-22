@@ -4,6 +4,19 @@
 
 #include "game.h"
 
+GVAR(char, AddPowerName, []);
+GVAR(char, SubPowerName, []);
+GVAR(char, IsPoweredName, []);
+GVAR(char, GiveWorldPosName, []);
+GVAR(char, DamageName, []);
+GVAR(char, SetPowerName, []);
+GVAR(char, WaitTillName, []);
+GVAR(char, CameraName, []);
+GVAR(u32, RecordStateFunctions, []);
+GVAR(char, CreateObjFromChunkCameraName, []);
+GVAR(char, CreateObjFromChunkSmokeName, []);
+GVAR(char, CreateObjFromChunkDefaultName, []);
+
 FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index);
 int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder);
 int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder);

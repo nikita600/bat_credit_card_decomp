@@ -17,6 +17,10 @@ const char *Plat_GuardName(const void *addr); /* the state object whose guard pa
 #ifdef PLATFORM_PC
 enum { FAST_FORWARD_MULTIPLIER = 3 };
 
+struct OverlayDesc;
+
+struct AssetEntry;
+
 int Plat_BufferCombosEnabled(void);
 int Plat_RhythmControlsEnabled(void);
 void Plat_SetFastForward(int held);
@@ -25,8 +29,6 @@ int Plat_FastForwardHeld(void);
 int Strmovie_IsActive(void);
 int Plat_ReplaceFile(const char *source, const char *target);
 int Plat_WriteCardSave(const char *path, const void *header, const void *info, const void *data, int size);
-struct OverlayDesc;
-struct AssetEntry;
 void Plat_OverlayAssetLoaded(struct AssetEntry *e, u32 buf);   /* after OVERLAY4/5/6 was read into buf: variables, address words, function table */
 void Plat_OverlayLoaded(struct OverlayDesc *d);   /* after an overlay file was read: variables, address words, init / exit */
 #endif

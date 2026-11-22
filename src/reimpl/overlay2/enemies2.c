@@ -131,8 +131,11 @@ u32 IsOtherObjectFlagged(FileSlot *self)
 u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
 {
     u32 tmp = f->sp;
-    u32 s4, s6;
-    u32 s7, a1v, kind;
+    u32 s4;
+    u32 s6;
+    u32 s7;
+    u32 a1v;
+    u32 kind;
     MocapObj *scene = (MocapObj *)P32_GET(o->block);
     u32 v;
     s32 vv;

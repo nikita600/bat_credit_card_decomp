@@ -4,6 +4,8 @@
 
 #include "game.h"
 
+GVAR(const u16, ButtonMaskSlotTable, []);   /* button index -> mask slot */
+
 void EmptyMenuFunc(void);
 void RunMenuInput(u32 menu);
 

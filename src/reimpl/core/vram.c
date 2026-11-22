@@ -8,35 +8,20 @@
 #include "core/memory.h"
 
 /* ---- debug console state ---- */
-GVAR(ConCharFn, PrintCharHook);
-
-GVAR(ConOutFn, ConsoleOutputHook);
-
-GVAR(u32, VramBlockCounter);
-
-GVAR(s16 *, TextureSlotTable);          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
-
-GVAR(u16, TextureSlotCursor); GVAR(u16, TextureSlotRows);
-
-GVAR(u8, VramCellMap, [64][32]);
 
 GVAR(VramEntry, VramEmptyEntry, []);   /* [0]: the empty template entry */
 
-u32 DebugPutChar(u32 col, u32 ch);
-
 /* ---- VRAM allocation map: 64 x 32 cells of 16 x 16 pixels (1024 x 512), one byte per cell: 0 = free, bit 7 = used
  * and the low 7 bits the owner number. ---- */
-GVAR(char, NewlineText, []); GVAR(char, EmptyCellText, []); GVAR(char, OwnerCellFormat, []);
-
 
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY);
 
-/* Resets the font cache: all 64x32 cells empty, rectangle cleared, no buffer. */
-
 // 0x8004D958
+/* Resets the font cache: all 64x32 cells empty, rectangle cleared, no buffer. */
 void ResetVramMap(void)
 {
-    s16 r, c;
+    s16 r;
+    s16 c;
 
     VramBlockCounter = 0;
     for (r = 0; r < 32; r++) {
@@ -50,10 +35,10 @@ void ResetVramMap(void)
     TextureSlotCursor = 0;
 }
 
+// 0x8004D9F4
 /* (Re)creates the slot table with room for about `size` rows: frees the old table and its VRAM, reserves a
  * strip of 256 x size pixels at the bottom of the left half of VRAM and allocates the table (all slots free).
  * Returns 1 on success. */
-// 0x8004D9F4
 int CreateVramSlotTable(u32 size)
 {
     u32 rows = size;
@@ -91,10 +76,10 @@ void MarkVramRecord(Rect *rect)
     *(u32 *)((u8 *)rect + 0x20) = 6;
 }
 
+// 0x8004DB30
 /* Converts a pixel rectangle `in` (x, y, w, h) to cells: `out` gets the first cell in x/y and the cell after the
  * last one in w/h (so the fields hold end positions, not sizes). Sizes are rounded down but at least one cell;
  * the end is clamped to the map. */
-// 0x8004DB30
 void PixelRectToCells(Rect *in, Rect *out)
 {
     int w = in->w / 16;
@@ -118,11 +103,12 @@ void PixelRectToCells(Rect *in, Rect *out)
     }
 }
 
-/* Prints the map: one text line per row of cells, '.' or letter ('A' + owner) for each cell. */
 // 0x8004DBF8
+/* Prints the map: one text line per row of cells, '.' or letter ('A' + owner) for each cell. */
 void PrintVramMap(void)
 {
-    s16 r, c;
+    s16 r;
+    s16 c;
 
     printf(NewlineText);
     for (r = 0; r < 32; r++) {
@@ -139,12 +125,13 @@ void PrintVramMap(void)
     }
 }
 
-/* Same as a compact debug print: every second column of each row as one text line (32 characters). */
 // 0x8004DCE8
+/* Same as a compact debug print: every second column of each row as one text line (32 characters). */
 void PrintVramMapCompact(void)
 {
     char line[0x40];
-    s16 r, c;
+    s16 r;
+    s16 c;
     u16 n;
 
     for (r = 0; r < 32; r++) {
@@ -166,12 +153,13 @@ void PrintVramMapCompact(void)
     }
 }
 
-/* Returns 1 when the pixel rectangle lies inside VRAM (1024 x 512) and all cells it covers are free. */
 // 0x8004DDE4
+/* Returns 1 when the pixel rectangle lies inside VRAM (1024 x 512) and all cells it covers are free. */
 int AreVramCellsFree(Rect *r)
 {
     Rect cell;
-    s16 x, y;
+    s16 x;
+    s16 y;
 
     if (r->x + r->w > 0x400) {
         return 0;
@@ -190,9 +178,9 @@ int AreVramCellsFree(Rect *r)
     return 1;
 }
 
+// 0x8004DEE8
 /* Alignment test for a rectangle: it must not cross a boundary of `rows` pixels vertically and, when `cols` is below
  * 0x400, its x must be a multiple of `cols`. */
-// 0x8004DEE8
 int CheckVramAlignment(Rect *r, u32 cols, u32 rows)
 {
     s16 d = rows;
@@ -208,12 +196,13 @@ int CheckVramAlignment(Rect *r, u32 cols, u32 rows)
     return ((s16)r->x % (s16)cols) == 0;
 }
 
-/* Marks all cells covered by the rectangle with `value`. */
 // 0x8004DFD8
+/* Marks all cells covered by the rectangle with `value`. */
 void MarkVramCells(Rect *r, u32 value)
 {
     Rect cell;
-    s16 x, y;
+    s16 x;
+    s16 y;
 
     PixelRectToCells(r, &cell);
     for (y = cell.y; y < cell.h; y++) {
@@ -223,23 +212,23 @@ void MarkVramCells(Rect *r, u32 value)
     }
 }
 
-/* Reserves the rectangle for the next owner number (1..127 wrapping to 0) and returns nothing. */
 // 0x8004E098
+/* Reserves the rectangle for the next owner number (1..127 wrapping to 0) and returns nothing. */
 void ReserveVramRect(Rect *r)
 {
     MarkVramCells(r, (VramBlockCounter | 0x80) & 0xFF);
     VramBlockCounter = (VramBlockCounter + 1) & 0x7F;
 }
 
-/* Frees the cells of an entry in the map (marks them 0). */
 // 0x8004E0D4
+/* Frees the cells of an entry in the map (marks them 0). */
 void FreeVramCells(VramEntry *entry)
 {
     MarkVramCells((Rect *)entry, 0);
 }
 
-/* Post-increment counter. */
 // 0x8004E0F4
+/* Post-increment counter. */
 u32 NextVramSerial(void)
 {
     return VramBlockCounter++;
@@ -251,12 +240,12 @@ void SetVramOption(u32 a)
     VramBlockCounter = a;
 }
 
+// 0x8004E118
 /* Looks for a place for a picture of w x h pixels in VRAM and reserves it. `mode` selects the colour depth
  * (0 = 4 bit, 1 = 8 bit, 3 = 24 bit, 2/4/5 = 16 bit; 6 and above fail); the width is converted to VRAM units. The
  * search starts at (x, y), moves right in 16 pixel steps and then down; the rectangle must be inside the 1024 x 512
  * VRAM, pass the alignment tests (alignX / alignY) and cover free cells only. On success the entry is filled in
  * (rectangle, page position, texture page words, CLUT) and 1 is returned, otherwise 0. */
-// 0x8004E118
 int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 alignX, u32 alignY)
 {
     Rect r;
@@ -341,10 +330,10 @@ int FindVramPlace(int x, int y, VramEntry *entry, u32 mode, u32 w, u32 h, u32 al
     }
 }
 
+// 0x8004E43C
 /* The four VRAM placement functions: same search, starting at the top left; the first two for pictures that
  * must stay in the first 64 x 256 pixels (modes 1 and 0), the others anywhere (modes 2 and 3). The first two
  * return 1 on success. */
-// 0x8004E43C
 int AllocVramPicture(void *entry, int w, int h)
 {
     return FindVramPlace(0, 0, entry, 1, (s16)w, (s16)h, 0x40, 0x100) & 0xFFFF;
@@ -368,9 +357,9 @@ int AllocVramRegionMode3(Rect *entry, int w, int h)
     return FindVramPlace(0, 0, (VramEntry *)entry, 3, (s16)w, (s16)h, 0x400, 0x200) & 0xFFFF;
 }
 
+// 0x8004E59C
 /* Releases an entry: allocated ones (states 0..3) give their cells back; entries that only hold a slot
  * (4, 5) give the slot back. */
-// 0x8004E59C
 void FreeVramEntry(void *entryPtr)
 {
     VramEntry *entry = entryPtr;
@@ -414,15 +403,16 @@ void ReleaseVramEntry(void *entryPtr)
     }
 }
 
+// 0x8004E678
 /* Takes a free slot from the slot table for `entry` (a copy of the empty template): the slot number is added to the
  * y position, the entry becomes a 1 x 1 pixel picture and gets its CLUT. Returns 1, or 0 when no slot is free. */
-// 0x8004E678
 int AllocVramSlot(void *entryPtr)
 {
     VramEntry *entry = entryPtr;
     s16 found = -1;
     s16 i;
-    u32 *dst, *src;
+    u32 *dst;
+    u32 *src;
     s16 n = TextureSlotRows;
     int k;
 

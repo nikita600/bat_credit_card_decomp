@@ -10,13 +10,8 @@
 
 /* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
  * the function OverlayAddressTable (TODO: name, it is a table). */
-GVAR(u32, OverlayAddressTable, []);
 
 GVAR(OverlayDesc, OverlayDescriptors, []);     /* [3], 20 bytes each */
-
-GVAR(s16, LoadedOverlayNumber);               /* number of the loaded overlay, -1 = none */
-
-GVAR(u32, HeapAreaStart); GVAR(u32, HeapAreaEnd);
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
  * or operator makes the test fail). The setups are in tools/difftest_setups.py. What the tests rely on:
@@ -43,29 +38,19 @@ GVAR(u32, HeapAreaStart); GVAR(u32, HeapAreaEnd);
 /* ---- local to text_8002DBF0.c (move to game.h, see above) ---- */
 void CopyBytes(void *dst, const void *src, u32 size);
 
-
-
-
-
-
-
 void StartFrameTimer(void);
 
-
-
-
-
+// 0x8002D27C
 /* Ends the frame: waits for the drawing, shows the buffer that was drawn into, draws its ordering tables, clears
  * the ones of the other buffer, swaps the two and starts the next frame in the new draw buffer (primitive pool
  * of its slot 4); keeps the highest primitive count of a frame in MaxPrimitiveCount and the last one in LastFramePrimCount. */
-
-// 0x8002D27C
 void EndFrame(void)
 {
     int i;
     OtBuf *b;
     OtBuf *b2;
-    DrawBuf *draw, *show;
+    DrawBuf *draw;
+    DrawBuf *show;
     u32 count;
 
     DrawSync(0);
@@ -101,11 +86,12 @@ void EndFrame(void)
     PrimitiveCount = 0;
 }
 
-/* Clears the ordering tables of both buffers (swapping them twice) and restarts the primitive pool of the draw buffer. */
 // 0x8002D3E8
+/* Clears the ordering tables of both buffers (swapping them twice) and restarts the primitive pool of the draw buffer. */
 void ClearOrderingTables(void)
 {
-    int k, i;
+    int k;
+    int i;
     OtBuf *b;
 
     for (k = 0; k < 2; k++) {
@@ -138,8 +124,8 @@ void SetupOverlays(void)
     } while (i < 3);
 }
 
-/* Loads overlay `idx`; LoadedOverlayNumber is -1 while it loads and holds the number once it succeeded. */
 // 0x8002D534
+/* Loads overlay `idx`; LoadedOverlayNumber is -1 while it loads and holds the number once it succeeded. */
 void LoadOverlayByIndex(int idx)
 {
     LoadedOverlayNumber = -1;
@@ -148,14 +134,15 @@ void LoadOverlayByIndex(int idx)
     }
 }
 
+// 0x8002D590
 /* Gives all three overlay areas the size of the largest one (rounded up to 0x800) and hands what lies behind the
  * largest area, up to HeapAreaEnd - HeapAreaStart (with bit 31), to InitMemoryHeap. */
-// 0x8002D590
 void SizeOverlayAreas(void)
 {
     u32 biggest = 0;
     u32 which = 0;
-    u32 i, size;
+    u32 i;
+    u32 size;
 
     for (i = 0; i < 3; i++) {
         size = (OverlayAddressTable[i * 2 + 1] - OverlayAddressTable[i * 2] + 0x7FF) & -0x800;
@@ -183,9 +170,9 @@ void SetDefaultScreenOffset(void)
     SetGeomOffset(0xA0, 0x78);
 }
 
+// 0x8002D6A0
 /* Allocates an ordering table of `count` words and a primitive area of `size` bytes in one block (header 0x18
  * bytes: table, count, area, area cursor, area end, flags 4 = has table, 2 = has area). NULL when out of memory. */
-// 0x8002D6A0
 OtBuf *AllocOrderingTable(int count, int size)
 {
     OtBuf *b = (OtBuf *)AllocMemory(count * 4 + (size + 0x18));
@@ -210,8 +197,8 @@ OtBuf *AllocOrderingTable(int count, int size)
     return b;
 }
 
-/* Sets the background colour of both display buffers to the three bytes at `rgb`. */
 // 0x8002D760
+/* Sets the background colour of both display buffers to the three bytes at `rgb`. */
 void SetBackgroundColour(const u8 *rgb)
 {
     DisplayBuffers[0].r0 = rgb[0];
@@ -222,10 +209,10 @@ void SetBackgroundColour(const u8 *rgb)
     DisplayBuffers[1].b0 = rgb[2];
 }
 
+// 0x8002D7B0
 /* Sets up the double-buffered display: two display/draw environments (buffer 0 shows the area of
  * buffer 1 and vice versa), the ordering tables and primitive buffers of both, and puts buffer 0 on
  * screen. Fatal when an allocation fails. */
-// 0x8002D7B0
 void InitDoubleBuffer(void)
 {
     DrawBuf *buf0 = &DisplayBuffers[0];
@@ -308,8 +295,8 @@ void InitDoubleBuffer(void)
     OtBufferSlot = 4;
 }
 
-/* Frees the 8 pointers of each display buffer and lets ReleaseVramEntry handle both buffers. */
 // 0x8002DBF0
+/* Frees the 8 pointers of each display buffer and lets ReleaseVramEntry handle both buffers. */
 void FreeDisplayBuffers(void)
 {
     int i;
@@ -328,8 +315,8 @@ void FreeDisplayBuffers(void)
     ReleaseVramEntry(&DisplayBuffers[1].view);
 }
 
-/* Initialises the GPU and the GTE and clears the whole frame buffer (1024 x 512). */
 // 0x8002DC98
+/* Initialises the GPU and the GTE and clears the whole frame buffer (1024 x 512). */
 void InitGraphicsSystem(void)
 {
     Rect r;
@@ -353,8 +340,8 @@ void InitGraphicsSystem(void)
     DrawSync(0);
 }
 
-/* Copies `a` to `b`, or `b` to `a` when `swap` (low 16 bits) is non-zero. */
 // 0x8002DD58
+/* Copies `a` to `b`, or `b` to `a` when `swap` (low 16 bits) is non-zero. */
 void CopyBuffer(void *a, void *b, u32 size, u32 swap)
 {
     if ((u16)swap != 0) {

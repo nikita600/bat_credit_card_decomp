@@ -50,7 +50,8 @@ void PlayStandardMovie(void *movie, int timeout)
 void PlayMovieAtTop(void *movie, int timeout)
 {
     u8 entry[0x28];
-    Rect src, dst;
+    Rect src;
+    Rect dst;
     int buf = GetDrawBufferIndex();
 
     MarkVramRecord((Rect *)entry);
@@ -78,7 +79,8 @@ void DrawCredits(void)
     int speed = 0;
     int scroll = 0x10;
     int done;
-    int y, line;
+    int y;
+    int line;
     u16 held;
 
     SetTextArea(0, 0, 0x140, 0xF0);
@@ -138,7 +140,8 @@ void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex
 {
     s32 vec[3];
     u8 mat[0x20];
-    s32 sink0, sink1;
+    s32 sink0;
+    s32 sink1;
     PolyFT4 *p;
     int sw = ((tex[4] - tex[0]) * (s16)scale) / ONE;
     int sh = ((tex[9] - tex[1]) * (s16)scale) / ONE;
@@ -251,8 +254,10 @@ int SpinningLogoState(void *slotp)
 void RunLogoScene(void)
 {
     Ovl1List *list;
-    FileSlot *a, *b;
-    Ovl1Spin *oa, *ob;
+    FileSlot *a;
+    FileSlot *b;
+    Ovl1Spin *oa;
+    Ovl1Spin *ob;
 
     SetupTextureSet(6, 10, (TexRecord *)LogoTextureRecords);
     LoadFrontEndAsset(&AssetTable[1], LogoBChunkName, LogoGChunkName);

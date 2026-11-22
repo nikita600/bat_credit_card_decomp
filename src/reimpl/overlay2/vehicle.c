@@ -28,14 +28,13 @@
 
 #define PLAT_ENT(L, k) (&P32_GET((L)->plats)[(k)]) /* L: MapObj * */
 
-int Veh_HitTest(void *a, const Vec3 *b, FileSlot *owner) PLAT_LABEL("TestHitAgainstActiveObjects");
-
-void Veh_Probe(void *self, Actor *t, void *owner, void *out) PLAT_LABEL("TestHitPointsAgainstMap");
-
 typedef struct Q4 {
     s16 h[4];
 } Q4;
 
+int Veh_HitTest(void *a, const Vec3 *b, FileSlot *owner) PLAT_LABEL("TestHitAgainstActiveObjects");
+
+void Veh_Probe(void *self, Actor *t, void *owner, void *out) PLAT_LABEL("TestHitPointsAgainstMap");
 /* forward declarations: the functions are in address order */
 int GetSceneDirectionCode(void);
 
@@ -369,7 +368,8 @@ int StartPlatformMove(int kind, const PlatEnt *ent, FileSlot *plat, PlatObj *def
 {
     s32 y = def->y;
     s32 tgt = def->target;
-    int dir, idx;
+    int dir;
+    int idx;
     u8 k;
 
     def->speed = 0;
@@ -596,7 +596,8 @@ void PlacePlayerForLevel(u32 level)
     u8 *scene = (u8 *)P32_GET(CurrentScene[0]);
     Actor *P = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     u16 lv = level;
-    int have = 0, snap = 0;
+    int have = 0;
+    int snap = 0;
     u16 yaw;
     s32 save[3];
 
@@ -631,7 +632,8 @@ void PlacePlayerForLevel(u32 level)
             P->rotY = SavedStartYaw;
             (P->z = SavedStartPositionZ);
         } else if ((u16)snap == 1) {
-            s32 x = P->x, z = P->z;
+            s32 x = P->x;
+            s32 z = P->z;
 
             have = 1;
             P->x = (x / 0x8000) * 0x8000 + 0x4000;
@@ -754,8 +756,12 @@ u32 TurnObjectYaw(int kind, Vehicle *obj)
     s32 cx = obj->x & -0x8000;
     s32 cz = obj->z & -0x8000;
     int yaw = GetDirectionBaseAngle(k);
-    int row, along, sgn, ref;
-    s32 rowpos, d;
+    int row;
+    int along;
+    int sgn;
+    int ref;
+    s32 rowpos;
+    s32 d;
 
     if (k == 2) {
         ref = cz;
@@ -855,7 +861,8 @@ void SetObjectDirectionState(int kind, int unused, Vehicle *obj, Vehicle *src, i
 {
     int yaw = src->rotY;
     int newyaw = yaw;
-    u8 oldcode, newcode;
+    u8 oldcode;
+    u8 newcode;
     u8 k = kind;
 
     obj->b104 = 1;
@@ -934,7 +941,9 @@ int TestObjectCollisions(Fsm *slot, int stop)
             Vehicle *o = (Vehicle *)P32_GET(s->obj);
 
             if (ApproxDistanceXZ(O, o) < 0x2800) {
-                s32 o1 = 0, o2 = 0, lim;
+                s32 o1 = 0;
+                s32 o2 = 0;
+                s32 lim;
                 int r = half + (P32_GET(o->sub)->width >> 1);
 
                 lim = r * r;
@@ -1065,7 +1074,11 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         ang = GetSceneDirectionCode() & 0xFF;
     }
     for (;;) {
-        int a2, a3, X, Z, back;
+        int a2;
+        int a3;
+        int X;
+        int Z;
+        int back;
         u8 b3;
 
         att++;
@@ -1337,7 +1350,13 @@ u32 TestHalvedDistance(const Vec3 *p, const Vec3 *q, s32 *outP, s32 *outQ, int *
 void SteerFromContact(Vehicle *v, const s32 *p2, const s32 *p1, Vec3 *dir, int gain)
 {
     Vec3 n;
-    int dx, dz, px, pz, den, t, s;
+    int dx;
+    int dz;
+    int px;
+    int pz;
+    int den;
+    int t;
+    int s;
 
     OuterProduct0(dir, &UpDirection, &n);
     VectorNormal(&n, &n);
@@ -1380,10 +1399,21 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     s32 *q = 0;
     int lim;
     int half;
-    int w1, w2;
+    int w1;
+    int w2;
     Vec3 n;
-    int len, depth, dx, dz, ax, az, bx, bz, g0, g1;
-    int a0, a1;
+    int len;
+    int depth;
+    int dx;
+    int dz;
+    int ax;
+    int az;
+    int bx;
+    int bz;
+    int g0;
+    int g1;
+    int a0;
+    int a1;
     ContactRec rec;
 
     if (b == 0 || b->state == 0x1F) {
@@ -2081,7 +2111,9 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     s16 vec[3];
     int t0 = 0;
     int s3;
-    int A, B, C;
+    int A;
+    int B;
+    int C;
 
     rot[0] = 0;
     rot[2] = 0;
@@ -2182,8 +2214,13 @@ void FollowGround(Vehicle *v, Vehicle *r)
 {
     u32 ground;
     u8 type;
-    int r1, r2, r3, r4;
-    int a, b, in;
+    int r1;
+    int r2;
+    int r3;
+    int r4;
+    int a;
+    int b;
+    int in;
 
     ground = GetMessageVerticalOffset(P32_GET(r->tile), r->x, r->z);
     if ((GetObjectVisibility(v) & 0xFF) == 0 && ground < (u32)r->y) {
@@ -2300,7 +2337,13 @@ int StepSideProbe(u16 *flag, u8 *code, s32 *pos, s16 *vec, s16 *o1, s16 *o2)
     int s6 = 0;
     s32 hit[3];
     s32 np[3];
-    int a0, a1, a2, a3, t0, t1, v1;
+    int a0;
+    int a1;
+    int a2;
+    int a3;
+    int t0;
+    int t1;
+    int v1;
 
     hit[0] = 0;
     hit[1] = 0;
@@ -2479,7 +2522,8 @@ int ProbeVehicleSide(void *veh_, void *base, void *c_, s16 *d, u16 side)
     s32 out[3];
     s32 pos[3];
     s16 vec[3];
-    s16 o1[3], o2[3];
+    s16 o1[3];
+    s16 o2[3];
     u16 a50;
     u8 b52;
     int hit = 0;
@@ -2501,7 +2545,10 @@ int ProbeVehicleSide(void *veh_, void *base, void *c_, s16 *d, u16 side)
             pos[2] += o1[2];
         } else {
             u8 code = b52;
-            int t0, a3, t1, a2;
+            int t0;
+            int a3;
+            int t1;
+            int a2;
 
             if (code == 8) {
                 return 0;
@@ -2565,7 +2612,12 @@ void PickRandomVehicleTarget(Vehicle *o, Vehicle *v)
 void UpdateLaneChangeAndSteering(Vehicle *v)
 {
     int s2 = 0;
-    int s1, s3, a0, a1, a2, v1;
+    int s1;
+    int s3;
+    int a0;
+    int a1;
+    int a2;
+    int v1;
     int cond;
 
     if (v->b104 == 6 && (s16)v->dirYaw == (s16)v->bodyYaw) {
@@ -2864,7 +2916,8 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
         s16 hB = *(s16 *)(t4 + ((s16)(idx * 2 + 1) << 1));
         s16 X = *(u16 *)(t4 + ((s16)(idx * 2) << 1));
         s16 Y;
-        s16 sinv, cosv;
+        s16 sinv;
+        s16 cosv;
 
         d->x = v->x;
         d->y = v->y;
@@ -2928,7 +2981,20 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
     int ang = -((u16)v->bodyYaw + (u16)v->steer);
     int X = (s16)p->pushX;
     int Z = (s16)p->pushZ;
-    int C, S, idx, spd, s0, s1, s3, s4, v1, a0, fr, lim, clamp, s5;
+    int C;
+    int S;
+    int idx;
+    int spd;
+    int s0;
+    int s1;
+    int s3;
+    int s4;
+    int v1;
+    int a0;
+    int fr;
+    int lim;
+    int clamp;
+    int s5;
 
     p->pushX = 0;
     p->pushZ = 0;
@@ -3105,9 +3171,12 @@ void PlaceVehicleOnGround(Vehicle *v)
  * (0: +z, 1: -x, 2: -z, 3: +x), and sets the angle f11C from the direction `dir` (ratan2). */
 void RespondToSurfaceContact(Vehicle *v, s32 *p1, SVec *n1, SVec *dir, int idx)
 {
-    SVec a, b;
+    SVec a;
+    SVec b;
     Vec3 side;
-    int dot, spd, gain;
+    int dot;
+    int spd;
+    int gain;
 
     side.x = 0;
     side.y = 0;
@@ -4006,7 +4075,11 @@ int PickVehicleSpawnPoint(s32 *pos, s16 *aux, int mode)
     u16 s4 = 0;
     u16 s5 = 0;
     u8 s1;
-    int a0, a1, a2, a3, t0;
+    int a0;
+    int a1;
+    int a2;
+    int a3;
+    int t0;
     int side;
 
     if ((u8)mode == 0) {

@@ -6,7 +6,8 @@ static void *ResolveFunc(u32 v, const FuncSpace *spaces, int nspaces)
     int s;
 
     for (s = 0; s < nspaces; s++) {
-        int lo = 0, hi = spaces[s].count - 1;
+        int lo = 0;
+        int hi = spaces[s].count - 1;
 
         while (lo <= hi) {
             int mid = (lo + hi) / 2;
@@ -46,7 +47,8 @@ void *Data_ToHost(u32 ps1, const DataSpace *spaces, int n)
 
 int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const DataSpace *targets, int ntargets)
 {
-    int i, done = 0;
+    int i;
+    int done = 0;
 
     for (i = 0; i < count; i++) {
         u32 a = (u32)(unsigned long)table[i].var;
@@ -68,7 +70,9 @@ int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const D
 
 int Reloc_Funcs(const RelocEntry *table, int count, const DataSpace *own, const FuncSpace *spaces, int nspaces, int *unresolved)
 {
-    int i, done = 0, bad = 0;
+    int i;
+    int done = 0;
+    int bad = 0;
 
     for (i = 0; i < count; i++) {
         u32 a = (u32)(unsigned long)table[i].var;

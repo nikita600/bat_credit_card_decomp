@@ -14,10 +14,6 @@
 #include "ovl6.h"
 #include "plat_host.h"
 
-void *memcpy(void *dst, const void *src, unsigned n);   /* platform.h has no mem*; <string.h> clashes with its strncmp */
-void *memset(void *dst, int c, unsigned n);
-int _mkdir(const char *path);   /* msvcrt; <direct.h> is not included because it drags in the declarations of read / write / open */
-
 #define CARD_COUNT   2
 #define CARD_SIZE    0x20000
 #define BLOCK_SIZE   0x2000
@@ -56,6 +52,10 @@ typedef struct {
 static Card Cards[CARD_COUNT];
 static Fd Fds[MAX_FDS];
 static int Inited;
+
+void *memcpy(void *dst, const void *src, unsigned n);   /* platform.h has no mem*; <string.h> clashes with its strncmp */
+void *memset(void *dst, int c, unsigned n);
+int _mkdir(const char *path);   /* msvcrt; <direct.h> is not included because it drags in the declarations of read / write / open */
 static int SearchCard = -1;
 
 /* ---- image helpers ---- */
@@ -362,7 +362,8 @@ struct DIRENTRY *nextfile(struct DIRENTRY *dir)
 
 static int ChainBlocks(Card *c, int first, int *chain, int max)
 {
-    int n = 0, b = first;
+    int n = 0;
+    int b = first;
 
     while (b >= 1 && b < 16 && n < max) {
         u8 *f = DirFrame(c, b);
@@ -386,7 +387,10 @@ static u32 FileSize(Card *c, int first)
 
 static int CreateFile(Card *c, const char *name, int blocks)
 {
-    int freeBlocks[15], nfree = 0, b, i;
+    int freeBlocks[15];
+    int nfree = 0;
+    int b;
+    int i;
     u8 *f;
 
     if (blocks < 1 || strlen(name) > 20 || FindFirstBlock(c, name) != 0) {
@@ -431,7 +435,8 @@ int open(const char *name, int flags)
 {
     const char *rest;
     int card = ParseDevice(name, &rest);
-    int i, b;
+    int i;
+    int b;
 
     CardsInit();
     if (card < 0 || !Cards[card].present || !Cards[card].formatted) {
@@ -521,7 +526,10 @@ int write(int fd, const void *buf, int n)
 
 static int EraseFile(Card *c, const char *name)
 {
-    int chain[15], n, i, first = FindFirstBlock(c, name);
+    int chain[15];
+    int n;
+    int i;
+    int first = FindFirstBlock(c, name);
 
     if (first == 0) {
         return 0;
@@ -542,10 +550,12 @@ int Plat_WriteCardSave(const char *name, const void *header, const void *info, c
     static Card staged;
     const char *rest;
     int card = ParseDevice(name, &rest);
-    char path[32], temp[40];
+    char path[32];
+    char temp[40];
     FILE *f;
     Fd fd = {0};
-    int written, closed;
+    int written;
+    int closed;
 
     CardsInit();
     if (card < 0 || !Cards[card].present || !Cards[card].formatted) {

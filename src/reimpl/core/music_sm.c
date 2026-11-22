@@ -9,25 +9,11 @@
 #include "core/sfx.h"
 #include "core/spu.h"
 
-GVAR(u16, SoundVolumeSetting, []); GVAR(u16, MasterVolumeSetting, []);
-
-GVAR(u32, MapFlags, []);         /* game options (bit 7 is passed to SetReverbOption) */
-
-GVAR(u16, SoundVolumeSetting, []);         /* master volume in percent-like units, see SetSoundVolume */
-
-GVAR(u16, MasterVolumeSetting, []);         /* channel volume scale, see SetChannelVolumeScale */
-
-GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
-
-GVAR(char, SoundNameFormatMA, []); GVAR(char, SoundNameFormatRO, []); GVAR(char, SoundNameFormatGR, []); /* "%c..." formats of the sound config names */
-
-GVAR(char, DefaultSoundName, []);        /* default config name (4 characters + NUL) */
-
-GVAR(u16, MusicStopping, []);         /* 1 while the music is being stopped */
-
 #define ENV_ACC(e) (((u32)(e)->level << 16) | (e)->frac)
 
 #define ENV_SET_ACC(e, v) ((e)->frac = (v), (e)->level = (v) >> 16)
+
+GVAR(u32, MapFlags, []);         /* game options (bit 7 is passed to SetReverbOption) */
 
 void StopMusic(void);
 
@@ -76,9 +62,8 @@ static inline __attribute__((always_inline)) s16 music_start(int sound, int vol,
     return cmd.chan;
 }
 
-/* Selects the sound config for the level kind `id` (name made from the game state) and loads it. */
-
 // 0x8003FF00
+/* Selects the sound config for the level kind `id` (name made from the game state) and loads it. */
 void LoadLevelSoundConfig(int id)
 {
     char name[8];
@@ -129,8 +114,8 @@ done:
     ExchangeSoundOption(0);
 }
 
-/* Releases the SPU memory of sound bank `index` (SfxHandles) if one is loaded. */
 // 0x80040098
+/* Releases the SPU memory of sound bank `index` (SfxHandles) if one is loaded. */
 void FreeSfxBank(int index)
 {
     s32 *handle;
@@ -170,8 +155,8 @@ u16 GetMasterVolumeSetting(void)
     return MasterVolumeSetting[0];
 }
 
-/* Master volume scaled by `percent`/100. */
 // 0x80040170
+/* Master volume scaled by `percent`/100. */
 void SetMasterVolumePercent(int percent)
 {
     s32 scaled = (s32)((u32)SoundVolumeSetting[0] * (u16)percent);
@@ -179,8 +164,8 @@ void SetMasterVolumePercent(int percent)
     SetSpuMasterVolume((scaled / 100) * 3);
 }
 
-/* Sets the channel volume scale and applies it to every active channel. */
 // 0x800401C4
+/* Sets the channel volume scale and applies it to every active channel. */
 void SetChannelVolumeScale(int scale)
 {
     SoundChan *chan = &SoundChannels[23];
@@ -194,8 +179,8 @@ void SetChannelVolumeScale(int scale)
     }
 }
 
-/* Sets pitch, then volume and pan of one channel on its voice. */
 // 0x80040278
+/* Sets pitch, then volume and pan of one channel on its voice. */
 void UpdateChannelVoice(SoundChan *chan)
 {
     SetVoicePitch(chan->handle, chan->pitch);
@@ -209,8 +194,8 @@ void SetChannelPitch(SoundChan *chan)
 }
 
 /* ---- envelope emulation ---- */
-/* A rate for the note `a`: 0x4E20 - 0x7EF400 / (0x1A0 + a / 8), divided by 4. */
 // 0x80040308
+/* A rate for the note `a`: 0x4E20 - 0x7EF400 / (0x1A0 + a / 8), divided by 4. */
 u16 GetNotePitchRate(int a)
 {
     s32 r = 0x4E20 - 0x7EF400 / (0x1A0 + ((u16)a >> 3));
@@ -300,9 +285,9 @@ void StepEnvelopeReleaseSoft(EnvState *e, EnvParams *p, int limit)
     StepEnvelopeRelease(e, p, (u16)limit, (step * 3) >> 2);
 }
 
+// 0x800405B4
 /* One step of the envelope level, by phase: 8 and 1 fall (1.5x / 1/4 of fC), 2 falls by fC, 4 and 0x40 rise by fA
  * (a quarter for 0x40). The level stays between f2 and f6 (a quarter of f6 for 0x40). */
-// 0x800405B4
 void StepEnvelopeLevel(EnvState *e, EnvParams *p)
 {
     u32 flags = e->flags;
@@ -361,9 +346,9 @@ void UpdateEnvelope(EnvState *e, EnvParams *p)
     }
 }
 
+// 0x8004076C
 /* The state machine of the music (CurrentMusicState): 1 = start, 2/3 = start with a changed set of sounds, 5 = playing
  * (the envelope drives the pitch of the channels), 4 = pitch rising, 6 = fading out, 0 = nothing. */
-// 0x8004076C
 void RunMusicStateMachine(void)
 {
     MusicState *music;
@@ -486,9 +471,9 @@ void RunMusicStateMachine(void)
     music->resume = 0;
 }
 
+// 0x80040CB0
 /* Starts the music `mode` (0..2; anything else acts as 0) with the state block `music`: sets it up and runs the state
    machine once. */
-// 0x80040CB0
 void StartMusic(int mode, MusicState *music)
 {
     if (!(SfxFlags[0] & 1)) {
@@ -515,8 +500,8 @@ void StartMusic(int mode, MusicState *music)
     MusicStopping[0] = 0;
 }
 
-/* Stops the music: releases its sound channels. */
 // 0x80040D68
+/* Stops the music: releases its sound channels. */
 void StopMusic(void)
 {
     MusicState *music;

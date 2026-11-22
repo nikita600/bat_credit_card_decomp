@@ -125,7 +125,8 @@ void ResetEvent(u16 id)
 u16 CanStartEvent(u16 id)
 {
     EventRecord *r = &EventRecords[id];
-    u16 x, y;
+    u16 x;
+    u16 y;
 
     if (r->b0C == 0xFF) {
         return 0;
@@ -219,7 +220,8 @@ u16 CountGroupMatches(const EventRecord *rec, const u16 *arr, u16 *out)
 {
     EventGroup *g;
     u16 hits = 0;
-    s16 i, j;
+    s16 i;
+    s16 j;
 
     *out = 0;
     if (rec->group == 0xFF) {
@@ -634,7 +636,9 @@ void LoadEventState(void *buf)
 {
     SaveSlot *src = (SaveSlot *)buf;
     u8 level;
-    u16 a, b, c;
+    u16 a;
+    u16 b;
+    u16 c;
 
     LastLoadedClueLevel = 0xFF;
     ReloadClueData(AreaVariant[0]);

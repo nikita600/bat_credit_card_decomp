@@ -15,15 +15,20 @@
 #define PROFILE_POLLING_MODE 0x2000
 #define PROFILE_TICKS_PER_SECOND 10000
 
+/* ---- events: the game registers a callback on the vblank root counter (OpenEvent 0xF2000003 ...). The callbacks run on the
+ * main thread, from VSync, once per elapsed frame (at most 4 in a row after a long stall). */
+#define MAX_EVENTS 32
+
+static LARGE_INTEGER Freq;
+static LARGE_INTEGER LastClockSample;
+static LONGLONG ElapsedFrameTicks;
+static int VideoMode;
+
 void Gpu_VSyncRefresh(void);   /* gpu.c */
 void Plat_CdTick(void);        /* cd.c */
 void *DrawSyncCallback(void (*cb)(void));
 void *CdReadyCallback(void (*cb)(int));
 void DecDCToutCallback(void (*cb)(void));
-
-static LARGE_INTEGER Freq, LastClockSample;
-static LONGLONG ElapsedFrameTicks;
-static int VideoMode;
 static int FrameHz = 60;
 static int FastForward;
 static int Inited;
@@ -37,7 +42,8 @@ static unsigned CriticalDepth;
  * BATMAN_FPS=30 gives 2 vblanks per frame, BATMAN_FPS=20 gives 3. */
 static int MinFrames(void)
 {
-    static int fps, initialized;
+    static int fps;
+    static int initialized;
 
     if (!initialized) {
         const char *e = getenv("BATMAN_FPS");
@@ -195,10 +201,14 @@ int Plat_FastForwardActive(void)
     return FastForward;
 }
 
-/* ---- events: the game registers a callback on the vblank root counter (OpenEvent 0xF2000003 ...). The callbacks run on the
- * main thread, from VSync, once per elapsed frame (at most 4 in a row after a long stall). */
-#define MAX_EVENTS 32
-static struct { unsigned desc; void (*func)(void); int used, enabled, spec, ready; } Events[MAX_EVENTS];
+static struct {
+    unsigned desc;
+    void (*func)(void);
+    int used;
+    int enabled;
+    int spec;
+    int ready;
+} Events[MAX_EVENTS];
 static int LastDispatch;
 
 unsigned OpenEvent(unsigned desc, int spec, int mode, void *func)

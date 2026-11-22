@@ -17,30 +17,39 @@
 #define MAX_SKIP     600             /* sectors of other channels skipped per tick */
 #define OUT_RATE     44100
 
-void Plat_CdAudioSetSource(int (*pull)(s16 *buf, int frames));   /* spu.c */
-
-typedef struct { s16 l, r; } Frame;
+typedef struct {
+    s16 l;
+    s16 r;
+} Frame;
 
 static Frame Ring[RING_FRAMES];
-static volatile unsigned RingW, RingR;   /* frame counters; written by the main thread / the audio thread */
+static volatile unsigned RingW;
+static volatile unsigned RingR;   /* frame counters; written by the main thread / the audio thread */
 
 static FILE *Fp;
 static int Mode;                  /* 0 = off, 1 = XA, 2 = CDDA */
 static long DataOffset;           /* start of sector 0 in the file */
-static u32 Sector, SectorCount;   /* next sector to read, total */
-static int FilterFile, FilterChan;
+static u32 Sector;
+static u32 SectorCount;   /* next sector to read, total */
+static int FilterFile;
+static int FilterChan;
 static int Quiet;                 /* movie audio: the game's ready callback is not called */
 static int PosValid;              /* the file position is at Sector */
 
 /* XA decoder state */
 static int Old[2][2];             /* per channel: previous two output samples */
 static double T;                  /* resampler position inside the current chunk (-1 .. n-1) */
-static int PrevL, PrevR;
+static int PrevL;
+static int PrevR;
+
+void Plat_CdAudioSetSource(int (*pull)(s16 *buf, int frames));   /* spu.c */
 
 static int Pull(s16 *buf, int frames)
 {
-    unsigned r = RingR, w = __atomic_load_n(&RingW, __ATOMIC_ACQUIRE);
-    int n = (int)(w - r), i;
+    unsigned r = RingR;
+    unsigned w = __atomic_load_n(&RingW, __ATOMIC_ACQUIRE);
+    int n = (int)(w - r);
+    int i;
 
     if (n > frames) {
         n = frames;
@@ -168,8 +177,11 @@ static const int Neg[4] = { 0, 0, -52, -55 };
 static void DecodeBlock(const u8 *g, int b, int ch, s16 *out)
 {
     int param = g[b < 4 ? b : b + 4];
-    int shift = param & 15, filter = (param >> 4) & 3, w;
-    int p1 = Old[ch][0], p2 = Old[ch][1];
+    int shift = param & 15;
+    int filter = (param >> 4) & 3;
+    int w;
+    int p1 = Old[ch][0];
+    int p2 = Old[ch][1];
 
     if (shift > 12) {
         shift = 9;
@@ -205,8 +217,10 @@ static void Resample(const s16 *l, const s16 *r, int n, int rate)
     while (T < n - 1) {
         int i = (int)(T < 0 ? -1 : T);
         double f = T - i;
-        int l0 = i < 0 ? PrevL : l[i], r0 = i < 0 ? PrevR : r[i];
-        int l1 = l[i + 1], r1 = r[i + 1];
+        int l0 = i < 0 ? PrevL : l[i];
+        int r0 = i < 0 ? PrevR : r[i];
+        int l1 = l[i + 1];
+        int r1 = r[i + 1];
 
         Push((int)(l0 + (l1 - l0) * f), (int)(r0 + (r1 - r0) * f));
         T += step;
@@ -219,9 +233,14 @@ static void Resample(const s16 *l, const s16 *r, int n, int rate)
 /* One XA sector that passed the filter. */
 static void DecodeXaSector(const u8 *s)
 {
-    static s16 L[18 * 224], R[18 * 224];
+    static s16 L[18 * 224];
+    static s16 R[18 * 224];
     int coding = s[19];
-    int stereo = coding & 1, rate = (coding & 4) ? 18900 : 37800, g, b, n = 0;
+    int stereo = coding & 1;
+    int rate = (coding & 4) ? 18900 : 37800;
+    int g;
+    int b;
+    int n = 0;
 
     if (coding & 0x10) {
         return;   /* 8 bit XA: not used by this game */

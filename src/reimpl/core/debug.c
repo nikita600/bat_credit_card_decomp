@@ -6,18 +6,7 @@
 #include "core/debug.h"
 #include "core/vram.h"
 
-GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
-
 /* ---- debug console state ---- */
-GVAR(u8, ConsoleLines, [CON_LINES][CON_LINE_SIZE]);     /* the text lines */
-
-GVAR(u16, ConsoleWriteLine);           /* line being written */
-
-GVAR(u16, ConsoleLastLine);           /* line written last */
-
-GVAR(u16, ConsoleFlushCount);           /* number of console flushes */
-
-GVAR(u32, DebugConsoleFlags);           /* bit 0 = console on, bit 1 = hook output on */
 
 GVAR(ConCharFn, PrintCharHook);
 
@@ -27,24 +16,17 @@ GVAR(HaltHookFn, ConsoleHaltHook);
 
 GVAR(PauseHookFn, ConsolePauseHook);
 
-GVAR(u32, FontStreamId);           /* font stream id */
-
-GVAR(u8, DebugNullChar);
-
-GVAR(s16, FontVramPosition, []);         /* [0], [1]: position of the font in VRAM */
-
-GVAR(char, InternalErrorText, []); GVAR(char, ProgramPausedText, []);
-
 u32 DebugPutChar(u32 col, u32 ch);
 
 #ifdef PLATFORM_PC
+#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine((const char *)(uptr)(u32)(text))
+#define PLAT_CONSOLE_CHAR(ch) Plat_ConsoleChar(ch)
+#define CONSOLE_IS_OFF() 0
+
 /* Host console mirror (platform/pc/host.c): every console line is also printed to the host's stderr, even when the
  * game's own console is switched off. */
 void Plat_ConsoleLine(const char *text);
 void Plat_ConsoleChar(u32 ch);
-#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine((const char *)(uptr)(u32)(text))
-#define PLAT_CONSOLE_CHAR(ch) Plat_ConsoleChar(ch)
-#define CONSOLE_IS_OFF() 0
 #else
 #define PLAT_CONSOLE_LINE(text) ((void)0)
 #define PLAT_CONSOLE_CHAR(ch) ((void)0)
@@ -54,9 +36,8 @@ void Plat_ConsoleChar(u32 ch);
 /* ---- the printf of the debug console ---- */
 GVAR(u8, DigitChars, [][4]);       /* digit characters, one per 4 byte entry (low byte) */
 
-/* Clears the console: no hooks, empty lines, character output function installed. */
-
 // 0x8004CFC8
+/* Clears the console: no hooks, empty lines, character output function installed. */
 void ResetDebugConsole(void)
 {
     s16 i;
@@ -114,8 +95,8 @@ int InitDebugConsole(void)
     return 1;
 }
 
-/* Sends the last `count` console lines to the output hook, newest first. */
 // 0x8004D0F8
+/* Sends the last `count` console lines to the output hook, newest first. */
 void SendConsoleLinesToHook(u32 count)
 {
     u16 line = ConsoleLastLine;
@@ -141,9 +122,9 @@ int GetDebugMessageIndex(void)
     return ConsoleWriteLine & 0x3F;
 }
 
+// 0x8004D1AC
 /* Stores `msg` as the next console line (cut to 59 characters) and advances. Does nothing when the console is
  * off. */
-// 0x8004D1AC
 void AddDebugMessage(u32 msg)
 {
     PLAT_CONSOLE_LINE(msg);
@@ -160,9 +141,9 @@ void AddDebugMessage(u32 msg)
     ConsoleWriteLine = (ConsoleWriteLine + 1) & 0x3F;
 }
 
+// 0x8004D278
 /* printf-like message into the console: `kind` is the number of values that follow the format (0..2; the
  * variants differ in the values handed to sprintf), anything else gives a one character line. */
-// 0x8004D278
 void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
 {
     char buf[0x40];
@@ -209,8 +190,8 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
     AddDebugMessage((u32)(uptr)buf);
 }
 
-/* Passes `arg` to the output hook (command 0x18) when hook output is on. */
 // 0x8004D40C
+/* Passes `arg` to the output hook (command 0x18) when hook output is on. */
 void SendHookCommand(u32 arg)
 {
     if (DebugConsoleFlags & 2) {
@@ -223,8 +204,8 @@ void EmptyDebugFunc2(void)
 {
 }
 
-/* Prints the halt message and calls the halt hook for ever (if there is one). */
 // 0x8004D44C
+/* Prints the halt message and calls the halt hook for ever (if there is one). */
 void HaltProgram(void)
 {
     DebugPrintf((u32)(uptr)InternalErrorText);
@@ -235,8 +216,8 @@ void HaltProgram(void)
     }
 }
 
-/* Prints the pause message and calls the pause hook (if there is one). */
 // 0x8004D49C
+/* Prints the pause message and calls the pause hook (if there is one). */
 void DebugPause(void)
 {
     if (ConsolePauseHook) {
@@ -245,9 +226,9 @@ void DebugPause(void)
     }
 }
 
+// 0x8004D4DC
 /* Character output of the console: stores `ch` at column `col` of the current line; a line feed or a zero byte
  * ends the line. Returns the next column. Does nothing when the console is off. */
-// 0x8004D4DC
 u32 DebugPutChar(u32 col, u32 ch)
 {
     u32 c;
@@ -267,8 +248,8 @@ u32 DebugPutChar(u32 col, u32 ch)
     return col + 1;
 }
 
-/* Character output through putchar: a zero byte becomes a line feed. Returns the next column. */
 // 0x8004D554
+/* Character output through putchar: a zero byte becomes a line feed. Returns the next column. */
 u32 ConsolePutChar(u32 col, u32 ch)
 {
     ch &= 0xFF;
@@ -279,12 +260,12 @@ u32 ConsolePutChar(u32 col, u32 ch)
     return col + 1;
 }
 
+// 0x8004D590
 /* printf-like output through the character hook PrintCharHook (col, ch -> new col); the hook gets a final 0 byte.
  * Conversions: %c, %s, %d / %i, %u, %x and the long forms %ld %li %lu %lx (every argument is one 32 bit word). The
  * converter is simple and keeps the quirks of the original: plain %d prints a '-' when bit 15 of the value is set
  * (and then the magnitude of the 32 bit value), long forms never print a sign, the first digit is not taken from
  * the digit table and %x divides with 10000 / 16 steps. Does nothing when no hook is installed. */
-// 0x8004D590
 void DebugPrintf(u32 fmt, ...)
 {
     __builtin_va_list ap;

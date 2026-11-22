@@ -8,42 +8,34 @@
 #include "plat_host.h"
 #endif
 
-GVAR(s16, SineTable, []);         /* sine table, 4096 entries (outside gp range) */
-
-GVAR(s16, ArctanTable, []);         /* arctangent table (outside gp range) */
-
-void CopyBytes(void *dst, const void *src, u32 size);
-
-
-
-
-
-
-
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 #define SIN(a) SineTable[(a) & 0xFFF]
 
 #define COS(a) SineTable[((a) + 0x400) & 0xFFF]
 
-/* Chunk handler: remembers the data pointer in the second word of the request. */
+GVAR(s16, SineTable, []);         /* sine table, 4096 entries (outside gp range) */
+
+GVAR(s16, ArctanTable, []);         /* arctangent table (outside gp range) */
+
 // 0x8002DD94
+/* Chunk handler: remembers the data pointer in the second word of the request. */
 int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     ((const u8 **)(uptr)(u32)arg)[1] = data;
     return 0;
 }
 
-/* Chunk handler: remembers the data pointer in the first word of the request. */
 // 0x8002DDA0
+/* Chunk handler: remembers the data pointer in the first word of the request. */
 int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 {
     ((const u8 **)(uptr)(u32)arg)[0] = data;
     return 0;
 }
 
-/* Sets the buffer address of the entry and loads it; returns the buffer, or 0 when LoadAsset reports non-zero. */
 // 0x8002DDAC
+/* Sets the buffer address of the entry and loads it; returns the buffer, or 0 when LoadAsset reports non-zero. */
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
 {
     (entry->buffer = buffer);
@@ -56,8 +48,8 @@ u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
     return buffer;
 }
 
-/* Octagonal distance approximation: larger + smaller / 2. */
 // 0x8002DDE8
+/* Octagonal distance approximation: larger + smaller / 2. */
 s32 ApproxDistance2D(s32 a, s32 b)
 {
     a = ABS(a);
@@ -68,8 +60,8 @@ s32 ApproxDistance2D(s32 a, s32 b)
     return a + (b >> 1);
 }
 
-/* Same in the x/z plane of two vectors. */
 // 0x8002DE2C
+/* Same in the x/z plane of two vectors. */
 s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b)
 {
     s32 dx = a->x - b->x;
@@ -84,14 +76,16 @@ s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b)
     return dx + (dz >> 1);
 }
 
-/* 3D approximation: largest + (middle + smallest / 2) / 2 of the absolute differences. */
 // 0x8002DE88
+/* 3D approximation: largest + (middle + smallest / 2) / 2 of the absolute differences. */
 s32 ApproxDistance3D(const Vec3 *a, const Vec3 *b)
 {
     s32 dx = a->x - b->x;
     s32 dy = a->y - b->y;
     s32 dz = a->z - b->z;
-    s32 max, mid, min;
+    s32 max;
+    s32 mid;
+    s32 min;
 
     dx = ABS(dx);
     dy = ABS(dy);
@@ -130,8 +124,8 @@ s32 ApproxDistance3D(const Vec3 *a, const Vec3 *b)
     return max + ((mid + (min >> 1)) >> 1);
 }
 
-/* Rotates the SVECTOR `in` by the Euler angles `rot` and stores the result as halfwords. */
 // 0x8002DF6C
+/* Rotates the SVECTOR `in` by the Euler angles `rot` and stores the result as halfwords. */
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out)
 {
     Matrix m;
@@ -144,8 +138,8 @@ void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out)
     out[2] = v.z;
 }
 
-/* Rotates the SVECTOR `in` by the Euler angles `rot` and adds `base`: out = base + R * in. */
 // 0x8002DFE4
+/* Rotates the SVECTOR `in` by the Euler angles `rot` and adds `base`: out = base + R * in. */
 void RotateVectorByAnglesAdd(const void *rot, const s16 *in, const Vec3 *base, Vec3 *out)
 {
     Matrix m;
@@ -158,8 +152,8 @@ void RotateVectorByAnglesAdd(const void *rot, const s16 *in, const Vec3 *base, V
     (out->z = base->z + v.z);
 }
 
-/* Distance in the x/z plane. The differences are halved until |dx| + |dz| fits 16 bits, the root is shifted back. */
 // 0x8002E080
+/* Distance in the x/z plane. The differences are halved until |dx| + |dz| fits 16 bits, the root is shifted back. */
 s32 GetDistanceXZ(const Vec3 *a, const Vec3 *b)
 {
     s32 dx = a->x - b->x;
@@ -185,13 +179,16 @@ s32 GetDistanceXZ(const Vec3 *a, const Vec3 *b)
     return r;
 }
 
+// 0x8002E134
 /* 3D distance. When one component differs by more than 0x4000 the result is 0x4000. `delta` (may be NULL)
  * receives the absolute differences. */
-// 0x8002E134
 s32 GetDistance3D(const Vec3 *a, const Vec3 *b, Vec3 *delta)
 {
     s32 t;
-    u32 dx, dy, dz, max;
+    u32 dx;
+    u32 dy;
+    u32 dz;
+    u32 max;
 
     t = a->x - b->x;
     dx = ABS(t);
@@ -214,15 +211,15 @@ s32 GetDistance3D(const Vec3 *a, const Vec3 *b, Vec3 *delta)
     return SquareRoot0(dx * dx + dz * dz + dy * dy);
 }
 
-/* Arctangent table lookup for a / b (a <= b, b != 0): ArctanTable[724 * a / b]. */
 // 0x8002E210
+/* Arctangent table lookup for a / b (a <= b, b != 0): ArctanTable[724 * a / b]. */
 s32 LookupArctan(s32 a, s32 b)
 {
     return ArctanTable[(a * 724) / b];
 }
 
-/* Angle (4096 per turn) of the vector (x, z): z < 0 gives 0, x < 0 gives 0x400, z > 0 gives 0x800, x > 0 gives 0xC00. */
 // 0x8002E274
+/* Angle (4096 per turn) of the vector (x, z): z < 0 gives 0, x < 0 gives 0x400, z > 0 gives 0x800, x > 0 gives 0xC00. */
 s16 GetVectorAngle(int x, int z)
 {
     /* unsigned: the original compares the magnitudes with sltu (matters only for INT_MIN) */
@@ -264,15 +261,15 @@ s16 GetVectorAngle(int x, int z)
     return 0x800 + t;
 }
 
-/* Angle of the direction from `b` to `a` in the x/z plane. */
 // 0x8002E3B4
+/* Angle of the direction from `b` to `a` in the x/z plane. */
 s32 GetDirectionAngleXZ(const Vec3 *a, const Vec3 *b)
 {
     return (s16)GetVectorAngle(a->x - b->x, a->z - b->z);
 }
 
-/* Signed shortest difference of two angles (4096 per turn), to - from. */
 // 0x8002E3EC
+/* Signed shortest difference of two angles (4096 per turn), to - from. */
 s16 GetAngleDifference(int from, int to)
 {
     u32 fwd = (to - from) & 0xFFF;
@@ -284,8 +281,8 @@ s16 GetAngleDifference(int from, int to)
     return -(s32)back;
 }
 
-/* Distance of two SVECTORs; the (truncated) difference is stored in `diff`. */
 // 0x8002E420
+/* Distance of two SVECTORs; the (truncated) difference is stored in `diff`. */
 s16 GetSVectorDistance(const s16 *a, const s16 *b, s16 *diff)
 {
     s32 sq = 0;
@@ -298,15 +295,18 @@ s16 GetSVectorDistance(const s16 *a, const s16 *b, s16 *diff)
     return SquareRoot0(sq);
 }
 
-/* Builds the rotation matrix of the Euler angles rot[0..2] (4096 per turn, fixed point 1.12). */
 // 0x8002E494
+/* Builds the rotation matrix of the Euler angles rot[0..2] (4096 per turn, fixed point 1.12). */
 void BuildRotationMatrix(const void *rotp, void *matp)
 {
     const s16 *rot = rotp;
     s16 *m = matp;
-    s32 s0 = SIN(rot[0]), c0 = COS(rot[0]);
-    s32 s1 = SIN(rot[1]), c1 = COS(rot[1]);
-    s32 s2 = SIN(rot[2]), c2 = COS(rot[2]);
+    s32 s0 = SIN(rot[0]);
+    s32 c0 = COS(rot[0]);
+    s32 s1 = SIN(rot[1]);
+    s32 c1 = COS(rot[1]);
+    s32 s2 = SIN(rot[2]);
+    s32 c2 = COS(rot[2]);
     s32 t = (s0 * s1) >> 12;
     s32 u = (c0 * s1) >> 12;
 
@@ -321,8 +321,8 @@ void BuildRotationMatrix(const void *rotp, void *matp)
     m[8] = (c0 * c1) >> 12;
 }
 
-/* Angle (as a short) to a direction number: 0 below 0x200, 6, 4, 2 for the next three quarter turns of 0x400, then 0. */
 // 0x8002E6AC
+/* Angle (as a short) to a direction number: 0 below 0x200, 6, 4, 2 for the next three quarter turns of 0x400, then 0. */
 int AngleToDirectionNumber(int angle)
 {
     angle = (s16)angle;
@@ -338,8 +338,8 @@ int AngleToDirectionNumber(int angle)
     return (angle < 0xE00) << 1;
 }
 
-/* Byte table lookup (8 bytes at DirectionByteTable); 0xFF when the index (low 8 bits) is 8 or more. */
 // 0x8002E6E8
+/* Byte table lookup (8 bytes at DirectionByteTable); 0xFF when the index (low 8 bits) is 8 or more. */
 u8 LookupDirectionByte(u32 index)
 {
     index &= 0xFF;
@@ -349,8 +349,8 @@ u8 LookupDirectionByte(u32 index)
     return 0xFF;
 }
 
-/* Normalises the vector (PsyQ VectorNormal) and clamps every component to +-0x1000. */
 // 0x8002E73C
+/* Normalises the vector (PsyQ VectorNormal) and clamps every component to +-0x1000. */
 void NormalizeAndClampVector(Vec3 *v)
 {
     VectorNormal(v, v);
@@ -359,9 +359,9 @@ void NormalizeAndClampVector(Vec3 *v)
     if (v->z > 0x1000 || v->z < -0x1000) (v->z = v->z > 0x1000 ? 0x1000 : -0x1000);
 }
 
+// 0x8002E7E0
 /* Normalises the vector to 1.12 fixed point with an exact length, clamps to +-0x1000, returns the length.
  * A zero length leaves the vector alone. */
-// 0x8002E7E0
 s32 NormalizeVectorExact(Vec3 *v)
 {
     s32 len = SquareRoot0(v->x * v->x + v->y * v->y + v->z * v->z);

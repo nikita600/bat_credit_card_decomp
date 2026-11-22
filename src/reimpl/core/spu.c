@@ -7,17 +7,6 @@
 
 #define VOICES 24
 
-/* Bookkeeping of one SPU voice (12 bytes). */
-GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
-
-GVAR(SpuReverbAttr, LastReverbAttr, []);            /* the reverb settings last applied (outside gp range: use [0]) */
-
-GVAR(u32, VoiceTickCounter, []);         /* ticks that passed since the last UpdateVoices */
-
-GVAR(u16, NextGeneration, []);         /* next generation number */
-
-GVAR(char, SpuMallocTable, []);        /* SPU memory management table */
-
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {
     u32 prio;                    /* 0x00 */
@@ -42,9 +31,13 @@ typedef struct SfxBank {
     SfxEntry entries[1];
 } SfxBank;
 
-/* Per frame: ages the voices by the ticks that passed and keys off voices that ended by themselves. */
+/* Bookkeeping of one SPU voice (12 bytes). */
+GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
+
+GVAR(SpuReverbAttr, LastReverbAttr, []);            /* the reverb settings last applied (outside gp range: use [0]) */
 
 // 0x8003EE5C
+/* Per frame: ages the voices by the ticks that passed and keys off voices that ended by themselves. */
 void UpdateVoices(void)
 {
     int i;
@@ -69,9 +62,9 @@ void UpdateVoices(void)
     }
 }
 
+// 0x8003EF38
 /* Picks a voice in [from, to): an idle one, else one that has ended its envelope, else the one with the lowest
  * priority (and of those the one that ends first). Returns -1 if none. */
-// 0x8003EF38
 int PickVoice(int from, int to, int prio)
 {
     s32 status[VOICES];
@@ -117,14 +110,16 @@ int PickVoice(int from, int to, int prio)
     return lowest != -1 ? lowest : soonest;
 }
 
-/* Starts sound ctx->sound on `voice`. Returns the handle, or -1. */
 // 0x8003F0C0
+/* Starts sound ctx->sound on `voice`. Returns the handle, or -1. */
 int StartVoiceSound(VoiceCtx *ctx, int voice)
 {
     SoundRec *rec = &SoundBankEntries[ctx->sound];
     VoiceSlot *slot;
     SpuVoiceAttr attr;
-    s32 vol, pan, pitch;
+    s32 vol;
+    s32 pan;
+    s32 pitch;
     u32 gen;
 
     if (voice == -1) {
@@ -193,9 +188,9 @@ int StartVoiceSound(VoiceCtx *ctx, int voice)
     return (slot->gen << 8) | voice;
 }
 
+// 0x8003F33C
 /* Plays a sound: on the voice it used last if that one still has it and bit 0 is set in its flags, else on a
  * free one (priority `prio`, 0xFFFF = the one of the sound). */
-// 0x8003F33C
 int PlayVoiceSound(VoiceCtx *ctx, int prio)
 {
     SoundRec *rec = &SoundBankEntries[ctx->sound];
@@ -212,8 +207,8 @@ int PlayVoiceSound(VoiceCtx *ctx, int prio)
     return StartVoiceSound(ctx, voice);
 }
 
-/* Master volume (both channels) of the SPU. */
 // 0x8003F3F0
+/* Master volume (both channels) of the SPU. */
 void SetSpuMasterVolume(s16 volume)
 {
     SpuCommonAttr attr;
@@ -224,8 +219,8 @@ void SetSpuMasterVolume(s16 volume)
     SpuSetCommonAttr(&attr);
 }
 
-/* CD audio volume (both channels) of the SPU. */
 // 0x8003F420
+/* CD audio volume (both channels) of the SPU. */
 void SetSpuCdVolume(s16 volume)
 {
     SpuCommonAttr attr;
@@ -236,8 +231,8 @@ void SetSpuCdVolume(s16 volume)
     SpuSetCommonAttr(&attr);
 }
 
-/* Sets volume and pan of a playing voice. Returns 0, or -1 if the handle is stale. */
 // 0x8003F450
+/* Sets volume and pan of a playing voice. Returns 0, or -1 if the handle is stale. */
 int SetVoiceVolumePan(int handle, int vol, int pan)
 {
     int voice = handle & 0xFF;
@@ -262,8 +257,8 @@ int SetVoiceVolumePan(int handle, int vol, int pan)
     return 0;
 }
 
-/* Sets the pitch of a playing voice. Returns 0, or -1 if the handle is stale. */
 // 0x8003F4F8
+/* Sets the pitch of a playing voice. Returns 0, or -1 if the handle is stale. */
 int SetVoicePitch(int handle, int pitch)
 {
     int voice = handle & 0xFF;
@@ -279,8 +274,8 @@ int SetVoicePitch(int handle, int pitch)
     return 0;
 }
 
-/* Stops a voice. Returns 0, or -1 if the handle is stale. */
 // 0x8003F55C
+/* Stops a voice. Returns 0, or -1 if the handle is stale. */
 int StopVoice(int handle)
 {
     int voice = handle & 0xFF;
@@ -294,9 +289,9 @@ int StopVoice(int handle)
     return 0;
 }
 
+// 0x8003F5C0
 /* Is the voice still playing? (Fixed length sounds count as playing while they are keyed on, the others until
  * their time is up.) */
-// 0x8003F5C0
 int IsVoicePlaying(int handle)
 {
     int voice = handle & 0xFF;
@@ -314,8 +309,8 @@ int IsVoicePlaying(int handle)
     return (s32)VoiceTickCounter[0] < (s32)slot->timeLeft;
 }
 
-/* Stops every voice and silences them. */
 // 0x8003F660
+/* Stops every voice and silences them. */
 void StopAllVoices(void)
 {
     int i;
@@ -327,8 +322,8 @@ void StopAllVoices(void)
     }
 }
 
-/* Sends a voice to the reverb (flag 1) or not. Returns 0, or -1 if the handle is stale. */
 // 0x8003F6C8
+/* Sends a voice to the reverb (flag 1) or not. Returns 0, or -1 if the handle is stale. */
 int SetVoiceReverb(int handle, int flag)
 {
     int voice = handle & 0xFF;
@@ -340,8 +335,8 @@ int SetVoiceReverb(int handle, int flag)
     return 0;
 }
 
-/* Applies reverb settings: a changed mode first resets the reverb work area, then depth, delay and feedback. */
 // 0x8003F728
+/* Applies reverb settings: a changed mode first resets the reverb work area, then depth, delay and feedback. */
 void ApplyReverbSettings(const SpuReverbAttr *cfg)
 {
     SpuReverbAttr *attr = &LastReverbAttr[0];
@@ -360,9 +355,9 @@ void ApplyReverbSettings(const SpuReverbAttr *cfg)
     SpuSetReverbModeParam(attr);
 }
 
+// 0x8003F7D4
 /* Loads a sound bank: its samples to SPU memory (allocated here when `spuAddr` is -1) and its entries to
  * SoundBankEntries[number...]. Returns the SPU address, or -1 (too many sounds, or no SPU memory). */
-// 0x8003F7D4
 s32 LoadSoundBank(int number, const u8 *data, s32 spuAddr)
 {
     const SfxBank *bank = (const SfxBank *)data;
@@ -429,8 +424,8 @@ s32 FreeSpuMemory(u32 addr)
     return SpuFree(addr);
 }
 
-/* Frees all voices and resets the generation counter. */
 // 0x8003FA18
+/* Frees all voices and resets the generation counter. */
 void FreeAllVoices(void)
 {
     int i;
@@ -444,8 +439,8 @@ void FreeAllVoices(void)
     VoiceTickCounter[0] = 0;
 }
 
-/* Starts the SPU: reverb, CD audio mixing, silent voices. */
 // 0x8003FA64
+/* Starts the SPU: reverb, CD audio mixing, silent voices. */
 void StartSpu(void)
 {
     SpuCommonAttr common;

@@ -13,13 +13,6 @@ struct DIRENTRY {
     char system[6];
 };
 
-int close(int fd);
-int format(const char *dev);
-int erase(const char *name);
-int _card_info(int chan);
-int _card_load(int chan);
-int _card_clear(int chan);
-
 /* The two card slots: "bu00:" / "bu10:" and their parameters (CardSlotParams and the bytes after it). */
 typedef struct CardPort {
     char name[8];                /* 0x00: device name for the file names */
@@ -55,9 +48,21 @@ GVAR_FAR(char, WildcardPattern, []);       /* "*" */
 GVAR_FAR(char *, TextStrings, []);      /* texts: [0] is the save file name, the others are labels */
 GVAR_FAR(char *, EmptySlotText);        /* text of an empty slot */
 GVAR_FAR(char *, CardLabelText);
-GVAR_FAR(u32, CardHwEvent0); GVAR_FAR(u32, CardHwEvent1); GVAR_FAR(u32, CardHwEvent2); GVAR_FAR(u32, CardHwEvent3); /* card hardware events */
-GVAR_FAR(u32, CardSwEvent0); GVAR_FAR(u32, CardSwEvent1); GVAR_FAR(u32, CardSwEvent2); GVAR_FAR(u32, CardSwEvent3); /* card software events */
+GVAR_FAR(u32, CardHwEvent0);
+GVAR_FAR(u32, CardHwEvent1);
+GVAR_FAR(u32, CardHwEvent2);
+GVAR_FAR(u32, CardHwEvent3); /* card hardware events */
+GVAR_FAR(u32, CardSwEvent0);
+GVAR_FAR(u32, CardSwEvent1);
+GVAR_FAR(u32, CardSwEvent2);
+GVAR_FAR(u32, CardSwEvent3); /* card software events */
 
+int close(int fd);
+int format(const char *dev);
+int erase(const char *name);
+int _card_info(int chan);
+int _card_load(int chan);
+int _card_clear(int chan);
 /* Functions of other overlays that pack / reset the game state of a save slot. */
 void SaveActorKindRecords(u8 *slot);
 void SaveGameProgress(u8 *slot);

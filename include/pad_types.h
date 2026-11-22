@@ -36,10 +36,16 @@ typedef struct PadPort {
     u16 recLast;                 /* 0x0C: last recorded buttons, 0xFFFF = none */
     u16 recIndex;                /* 0x0E */
     u32 script;
-    struct { u16 value; u8 state; u8 count; } slots[30];    /* 0x14: script slots: current command, state, repeat counter */
-    u16 scriptArg, timeout;
+    struct {
+        u16 value;
+        u8 state;
+        u8 count;
+    } slots[30];    /* 0x14: script slots: current command, state, repeat counter */
+    u16 scriptArg;
+    u16 timeout;
     u16 buttons;                 /* 0x90: raw buttons (active low) */
-    u16 newPressLow, newReleaseLow;
+    u16 newPressLow;
+    u16 newReleaseLow;
     u16 prev;                    /* 0x96 */
     u16 pressed;                 /* 0x98 */
     u16 released;                /* 0x9A */
@@ -52,9 +58,15 @@ typedef struct PadPort {
 
 typedef char PadPort_size_check[sizeof(PadPort) == 0xE4 ? 1 : -1];
 
-typedef struct PadRec { u16 value; u16 count; } PadRec;
+typedef struct PadRec {
+    u16 value;
+    u16 count;
+} PadRec;
 
-typedef struct PadOut { u16 buttons; u8 stick[4]; } PadOut;
+typedef struct PadOut {
+    u16 buttons;
+    u8 stick[4];
+} PadOut;
 
 /* The 34 byte buffer of a controller port as the BIOS fills it (buttons are active low). */
 typedef struct PadRaw {

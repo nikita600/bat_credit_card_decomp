@@ -21,6 +21,9 @@
 #define EXE_HEADER 0x800u
 #define EXE_BASE   0x80010000u
 
+/* ---- diagnostics ---- */
+#define MAX_NAMES 512
+
 extern const RelocEntry MainRelocFunc[];
 extern const int MainRelocFuncCount;
 extern const FuncReg MainFuncReg[];
@@ -38,10 +41,10 @@ FuncSpace ExeFuncSpace;
 
 u8 PlatScratch[1024];
 void (*IdleHook)(void);
-
-/* ---- diagnostics ---- */
-#define MAX_NAMES 512
-static struct { const char *name; unsigned long calls; } Seen[MAX_NAMES];
+static struct {
+    const char *name;
+    unsigned long calls;
+} Seen[MAX_NAMES];
 static int SeenCount;
 
 void Plat_Unimplemented(const char *name)
@@ -139,12 +142,16 @@ void Plat_ConsoleChar(unsigned int ch)
 static void Report(EXCEPTION_RECORD *er, CONTEXT *c, const char *title)
 {
     static int Busy;
-    char text[6000], cmd[2048], line[256], addrs[1024] = "";
+    char text[6000];
+    char cmd[2048];
+    char line[256];
+    char addrs[1024] = "";
     unsigned base = (unsigned)(size_t)GetModuleHandleA(NULL);
     const unsigned char *pe = (const unsigned char *)(size_t)base;
     unsigned imgSize = *(const unsigned *)(pe + *(const int *)(pe + 0x3C) + 24 + 56);
     unsigned *sp = (unsigned *)(size_t)c->Esp;
-    int n = 0, i;
+    int n = 0;
+    int i;
     size_t len = 0;
     FILE *f;
 
@@ -207,12 +214,14 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS *ep)
 
 /* Watchdog: neither a frame shown nor a VSync wait for 8 seconds (an endless loop in the game) -> the same report with the place where the main thread is stuck.
  * A game that still waits in VSync is alive (the tutorial hints and the pause screen wait for a button without drawing). */
-extern volatile unsigned long HostFrames, HostVSyncs;
+extern volatile unsigned long HostFrames;
+extern volatile unsigned long HostVSyncs;
 static HANDLE MainThread;
 
 static DWORD WINAPI Watchdog(LPVOID arg)
 {
-    unsigned long last = HostFrames, lastSync = HostVSyncs;
+    unsigned long last = HostFrames;
+    unsigned long lastSync = HostVSyncs;
     int still = 0;
 
     (void)arg;
@@ -254,7 +263,8 @@ int main(int argc, char **argv)
 {
     long len;
     u8 *exe;
-    int bad = 0, n;
+    int bad = 0;
+    int n;
     FuncSpace fs;
 
     (void)argc;

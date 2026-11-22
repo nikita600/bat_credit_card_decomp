@@ -492,7 +492,8 @@ u16 GetCardFreeBlocks(u16 card, const char *name)
 {
     CardEntry list[15];
     u16 blocks;
-    int n, i;
+    int n;
+    int i;
     u32 r;
 
     n = (s16)ListCardFiles(list, WildcardPattern, card, &blocks);
@@ -603,9 +604,12 @@ int WriteSaveFile(const char *name, const u8 *data, int size, int card, u8 *hdr)
     char path[0x80];
     CardPort *port;
     u8 *buf;
-    int i, pad, total;
+    int i;
+    int pad;
+    int total;
 #ifndef PLATFORM_PC
-    int fd, len;
+    int fd;
+    int len;
 #endif
 
     port = (CardPort *)SelectCardPort((s16)card);
@@ -728,7 +732,11 @@ int ReadSaveFile(const char *name, u8 *buf, int card, u8 *hdr)
     char path[0x80];
     CardEntry list[16];
     u8 *tmp;
-    int fd, n, got, i, cnt;
+    int fd;
+    int n;
+    int got;
+    int i;
+    int cnt;
 
     if (SelectCardPort((s16)card) == 0) {
         return 1;

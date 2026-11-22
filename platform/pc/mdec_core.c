@@ -7,15 +7,22 @@
 #include "mdec_core.h"
 
 #define EOB_CODE 0xFE00
-
-static const struct { uint16_t code; uint8_t len, run, level; } Vlc[111] = {
-#include "mdec_vlc.inc"
-};
-
 #define LEN_EOB    254
 #define LEN_ESCAPE 255
 
-static struct { uint8_t len, run, level; } VlcLut[65536];   /* indexed by the next 16 bits; len 0 = invalid */
+static const struct {
+    uint16_t code;
+    uint8_t len;
+    uint8_t run;
+    uint8_t level;
+} Vlc[111] = {
+#include "mdec_vlc.inc"
+};
+static struct {
+    uint8_t len;
+    uint8_t run;
+    uint8_t level;
+} VlcLut[65536];   /* indexed by the next 16 bits; len 0 = invalid */
 static int LutReady;
 
 static const uint8_t Zigzag[64] = {
@@ -33,10 +40,12 @@ static const uint8_t Quant[64] = {
 
 static void BuildLut(void)
 {
-    int i, k;
+    int i;
+    int k;
 
     for (i = 0; i < 111; i++) {
-        int shift = 16 - Vlc[i].len, base = Vlc[i].code << shift;
+        int shift = 16 - Vlc[i].len;
+        int base = Vlc[i].code << shift;
 
         for (k = 0; k < (1 << shift); k++) {
             VlcLut[base + k].len = Vlc[i].len;
@@ -54,12 +63,17 @@ static void BuildLut(void)
 }
 
 /* bit reader over 16 bit little endian words, MSB first */
-typedef struct { const uint8_t *p; uint32_t bits; uint32_t pos; } Bits;
+typedef struct {
+    const uint8_t *p;
+    uint32_t bits;
+    uint32_t pos;
+} Bits;
 
 /* the next 16 bits */
 static uint32_t Peek16(const Bits *b)
 {
-    uint32_t w = b->pos >> 4, sh = b->pos & 15;
+    uint32_t w = b->pos >> 4;
+    uint32_t sh = b->pos & 15;
     uint64_t v = 0;
     int k;
 
@@ -75,7 +89,10 @@ static uint32_t Peek16(const Bits *b)
 int Mdec_VlcDecode(const uint8_t *bs, uint32_t bytes, uint16_t *out, int cap)
 {
     Bits b;
-    int n = 0, want, qscale, version;
+    int n = 0;
+    int want;
+    int qscale;
+    int version;
 
     if (bytes < 12) {
         return 0;
@@ -99,7 +116,9 @@ int Mdec_VlcDecode(const uint8_t *bs, uint32_t bytes, uint16_t *out, int cap)
         b.pos += 10;
         for (;;) {
             uint32_t w = Peek16(&b);
-            int len = VlcLut[w].len, run, level;
+            int len = VlcLut[w].len;
+            int run;
+            int level;
 
             if (len == LEN_EOB) {
                 b.pos += 2;
@@ -147,7 +166,9 @@ static int CosReady;
 static void IdctBlock(const int *coef, int *outv)
 {
     float tmp[64];
-    int x, y, u;
+    int x;
+    int y;
+    int u;
 
     if (!CosReady) {
         for (x = 0; x < 8; x++) {
@@ -184,7 +205,9 @@ static void IdctBlock(const int *coef, int *outv)
 /* reads the codes of one block and returns its 8x8 samples */
 static void DecodeBlock(const uint16_t **pp, const uint16_t *end, int *samples)
 {
-    int coef[64], pos = 0, qscale;
+    int coef[64];
+    int pos = 0;
+    int qscale;
     const uint16_t *p = *pp;
 
     memset(coef, 0, sizeof(coef));
@@ -198,7 +221,9 @@ static void DecodeBlock(const uint16_t **pp, const uint16_t *end, int *samples)
         }
         coef[0] = dc * Quant[0];
         while (p < end) {
-            int run, level, v;
+            int run;
+            int level;
+            int v;
 
             h = *p++;
             if (h == EOB_CODE) {
@@ -228,7 +253,11 @@ static int Clip255(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
 void Mdec_Macroblock(const uint16_t **pp, const uint16_t *end, int is24, int stp, uint8_t *dst, int stride)
 {
-    int cr[64], cb[64], y[4][64], x, yy;
+    int cr[64];
+    int cb[64];
+    int y[4][64];
+    int x;
+    int yy;
 
     DecodeBlock(pp, end, cr);
     DecodeBlock(pp, end, cb);
@@ -238,7 +267,8 @@ void Mdec_Macroblock(const uint16_t **pp, const uint16_t *end, int is24, int stp
     for (yy = 0; yy < 16; yy++) {
         for (x = 0; x < 16; x++) {
             int lum = y[(yy >> 3) * 2 + (x >> 3)][(yy & 7) * 8 + (x & 7)] + 128;
-            int cv = cr[(yy >> 1) * 8 + (x >> 1)], cu = cb[(yy >> 1) * 8 + (x >> 1)];
+            int cv = cr[(yy >> 1) * 8 + (x >> 1)];
+            int cu = cb[(yy >> 1) * 8 + (x >> 1)];
             int r = Clip255(lum + (int)lrintf(1.402f * (float)cv));
             int g = Clip255(lum - (int)lrintf(0.3437f * (float)cu + 0.7143f * (float)cv));
             int b = Clip255(lum + (int)lrintf(1.772f * (float)cu));

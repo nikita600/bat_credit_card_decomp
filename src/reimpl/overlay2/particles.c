@@ -256,7 +256,8 @@ u32 ParticleRingFlash1(Particle *p)
  * 0x1F. Returns 1. */
 u32 ParticleRingFlash2(Particle *p)
 {
-    u32 s1, s0;
+    u32 s1;
+    u32 s0;
 
     ParticleExpandingRing(p);
     s1 = (p->b28 * 7) << 1;
@@ -271,7 +272,8 @@ u32 ParticleRingFlash2(Particle *p)
 /* Particle update, ring flash (colour variant 3): red = half, green = full, blue = quarter of life * 12 plus rand & 0x3F. Returns 1. */
 u32 ParticleRingFlash3(Particle *p)
 {
-    u32 s0, s1;
+    u32 s0;
+    u32 s1;
 
     ParticleExpandingRing(p);
     s0 = (p->b28 * 3) << 2;

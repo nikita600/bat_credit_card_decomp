@@ -35,21 +35,15 @@
 #define STATES_LOAD   ((1u << 0) | (1u << 2) | (1u << 3) | (1u << 7) | (1u << 8) | (1u << 14)) /* overlay 0 runs */
 
 /* ---- thin wrappers and a few more small functions ---- */
-GVAR(char, ConfigFileName, []);        /* config file name */
 
 GVAR(u16, PadButtons, []);         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
-
-GVAR(u16, FrameTimerDisableCount, []);         /* [0]: how many times the frame timer event is switched off */
-
-GVAR(u32, FrameTimerEventSlot, []);         /* [0]: the frame timer event */
 
 /* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter LoadingBarCounter. */
 GVAR(PolyG4, LoadingBarPrim);
 
+// 0x8002BC98
 /* Initialises the overlay area, waits until the loading progress of the scene object reaches 5
  * (feeding the loader in the meantime) and finishes the scene setup. */
-
-// 0x8002BC98
 void FinishSceneSetup(void)
 {
     LoadActorKindRecords(OverlayLoadArea);
@@ -69,10 +63,10 @@ void FinishSceneSetup(void)
     FillOverlayArea();
 }
 
+// 0x8002BD90
 /* The main loop of the game: every pass waits for the vertical blank and then handles the current
  * GameState. The states are not named yet; they select which overlay is loaded and which of its entry
  * points runs. State 1 is the only way out. */
-// 0x8002BD90
 void MainLoop(void)
 {
     u32 flags;
@@ -144,8 +138,8 @@ void MainLoop(void)
     }
 }
 
-/* Never returns: draws and shows frames forever (the screen hook of SetHaltFunc). */
 // 0x8002BFC0
+/* Never returns: draws and shows frames forever (the screen hook of SetHaltFunc). */
 void FrameLoopForever(void)
 {
     for (;;) {
@@ -156,9 +150,9 @@ void FrameLoopForever(void)
     }
 }
 
+// 0x8002C000
 /* Waits until the buttons PadButtons & [0x3C] are pressed, then (while the buttons & [0x46] are held) keeps
  * drawing frames. */
-// 0x8002C000
 void WaitForButtons(void)
 {
     u16 *pad = PadButtons;
@@ -179,8 +173,8 @@ void WaitForButtons(void)
     }
 }
 
-/* Draws the text `str` at x, in the line `line` (8 pixels each, from y 0x18). */
 // 0x8002C0CC
+/* Draws the text `str` at x, in the line `line` (8 pixels each, from y 0x18). */
 void DrawTextLine(int x, int line, const void *str)
 {
     DrawText(0xFF, (s16)x, (s16)(((u16)line << 3) + 0x18), str);
@@ -246,9 +240,9 @@ void main(void)
     MainLoop();
 }
 
+// 0x8002C2D0
 /* Moves the loading bar: draws it (x of the right edge = counter / 4 + 0x78) and advances the counter LoadingBarCounter
  * towards 16 * LoadingTarget by 1..3 per call depending on the distance (4 when the target is 0x64). */
-// 0x8002C2D0
 void UpdateLoadingBar(void)
 {
     u16 counter;
@@ -286,9 +280,9 @@ void UpdateLoadingBar(void)
     }
 }
 
+// 0x8002C3C4
 /* Frame timer event handler (runs every frame while the event is enabled): updates the sound and the controllers
  * and, while a load target is set, the loading bar. */
-// 0x8002C3C4
 int FrameTimerEvent(void)
 {
     ReadPadsAndRunScripts();
@@ -299,8 +293,8 @@ int FrameTimerEvent(void)
     return 0;
 }
 
-/* Creates and starts the root counter event that calls FrameTimerEvent and clears its disable counter. */
 // 0x8002C408
+/* Creates and starts the root counter event that calls FrameTimerEvent and clears its disable counter. */
 void StartFrameTimerEvent(void)
 {
     u32 ev;
@@ -315,8 +309,8 @@ void StartFrameTimerEvent(void)
     ExitCriticalSection();
 }
 
-/* Undoes one DisableFrameTimerEvent: the frame timer event is enabled again when the counter reaches 0. */
 // 0x8002C490
+/* Undoes one DisableFrameTimerEvent: the frame timer event is enabled again when the counter reaches 0. */
 void EnableFrameTimerEvent(void)
 {
     EnterCriticalSection();
@@ -329,8 +323,8 @@ void EnableFrameTimerEvent(void)
     ExitCriticalSection();
 }
 
-/* Switches the frame timer event off (counted: the first call disables it). */
 // 0x8002C504
+/* Switches the frame timer event off (counted: the first call disables it). */
 void DisableFrameTimerEvent(void)
 {
     EnterCriticalSection();

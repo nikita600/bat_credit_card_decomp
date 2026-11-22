@@ -140,7 +140,8 @@ u16 IsCellTypeInDirection(u32 dir, s32 *pos, u32 flag)
 {
     int xs = (pos[0] / 0x8000) << 6;
     int zs = (pos[2] / 0x8000) << 6;
-    int x, z;
+    int x;
+    int z;
     TileRec *r;
 
     switch ((u8)dir) {
@@ -232,7 +233,9 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     s16 aux[6];
     Vehicle *o = (Vehicle *)P32_GET(s1->obj);
     u8 k;
-    int v1, t, r;
+    int v1;
+    int t;
+    int r;
 
     if ((u16)PickVehicleSpawnPoint(pos, aux, 1) == 0) {
         return;

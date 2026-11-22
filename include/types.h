@@ -17,13 +17,26 @@ typedef __UINTPTR_TYPE__ uptr;   /* pointer-sized unsigned integer: u32 on the P
  *   P32_IS_NULL(x)  x is NULL                       P32_PTR(T, v)   the pointer for a raw u32 value v (an address read from a file)
  */
 #ifdef PTR32_HANDLES
-u32 Ptr32_Encode(const void *p);
-void *Ptr32_Decode(u32 h);
-#define P32_DEFINE(T)       typedef struct __attribute__((packed, aligned(4))) { u32 h; T *tp[0]; } P32_##T
-#define P32_DEFINE_C(T)     typedef struct __attribute__((packed, aligned(4))) { u32 h; const T *tp[0]; } P32_c##T
-#define P32_DEFINE_S(T)     typedef struct __attribute__((packed, aligned(4))) { u32 h; struct T *tp[0]; } P32_struct_##T
-#define P32_DEFINE_SC(T)    typedef struct __attribute__((packed, aligned(4))) { u32 h; const struct T *tp[0]; } P32_cstruct_##T
-#define P32_DEFINE_F(T)     typedef struct __attribute__((packed, aligned(4))) { u32 h; T tp[0]; } P32_f##T   /* T is a function pointer type */
+#define P32_DEFINE(T)       typedef struct __attribute__((packed, aligned(4))) { \
+    u32 h; \
+    T *tp[0]; \
+} P32_##T
+#define P32_DEFINE_C(T)     typedef struct __attribute__((packed, aligned(4))) { \
+    u32 h; \
+    const T *tp[0]; \
+} P32_c##T
+#define P32_DEFINE_S(T)     typedef struct __attribute__((packed, aligned(4))) { \
+    u32 h; \
+    struct T *tp[0]; \
+} P32_struct_##T
+#define P32_DEFINE_SC(T)    typedef struct __attribute__((packed, aligned(4))) { \
+    u32 h; \
+    const struct T *tp[0]; \
+} P32_cstruct_##T
+#define P32_DEFINE_F(T)     typedef struct __attribute__((packed, aligned(4))) { \
+    u32 h; \
+    T tp[0]; \
+} P32_f##T   /* T is a function pointer type */
 #define P32_GET(x)          ((__typeof__(*(x).tp[0]) *)Ptr32_Decode((x).h))
 #define P32_SET(x, p)       ((x).h = Ptr32_Encode(p))
 #define P32_IS_NULL(x)      ((x).h == 0)
@@ -34,6 +47,9 @@ void *Ptr32_Decode(u32 h);
 #define P32_ADD(x, n)       P32_SET(x, P32_GET(x) + (n))   /* x += n */
 #define P32_RAW(x)          ((x).h)
 #define P32_SET_U32(x, v)   ((x).h = (v))   /* store a raw 32 bit address: a handle value is the address itself (game memory lies below 4 GB) */
+
+u32 Ptr32_Encode(const void *p);
+void *Ptr32_Decode(u32 h);
 #else
 #define P32_DEFINE(T) extern int p32_none_
 #define P32_DEFINE_C(T) extern int p32_none_

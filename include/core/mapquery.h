@@ -4,6 +4,9 @@
 
 #include "game.h"
 
+GVAR(u32, CellQuarterOffsetsA, []);         /* [4]: offsets per quarter of the cell */
+GVAR(u32, CellQuarterOffsetsB, []);         /* [4] */
+
 MapObj *GetMapObjectAtPos(int x, int z);
 TileRec *GetObjectRecordAtPos(int x, int z);
 int GetObjectTableByteForMessage(const TileRec *msg, int x, int z);

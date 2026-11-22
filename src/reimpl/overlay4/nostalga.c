@@ -12,18 +12,6 @@
 
 #include "ovl4.h"
 
-/* PsyQ TILE: flat rectangle. */
-typedef struct NostTile {
-    u8 tagPad[3];
-    u8 len;
-    u8 r, g, b, code;
-    s16 x, y;
-    s16 w, h;
-} NostTile;
-
-/* Pad words (active low) and the button masks of the controls. */
-GVAR(u16, PadButtons, []);
-
 #define PAD_HELD        (*((volatile u16 *)PadButtons - 1))
 
 #define PAD_LEFT_MASK   PadButtons[32]
@@ -45,6 +33,22 @@ GVAR(u16, PadButtons, []);
         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
     } while (0)
 
+/* PsyQ TILE: flat rectangle. */
+typedef struct NostTile {
+    u8 tagPad[3];
+    u8 len;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
+} NostTile;
+
+/* Pad words (active low) and the button masks of the controls. */
+GVAR(u16, PadButtons, []);
 GVAR_FAR(u32, NostalgiaHighScore);           /* high score, kept in the EXE */
 
 GVAR(const char, NostalgiaSourceName, []);  /* "source/overlay4/nostalga.c" */
@@ -73,10 +77,9 @@ void FreeSlotList(void *list);             /* gives all slots back and frees the
 
               /* plays a sound flat */
 
+// 0x8001E1C4
 /* Two objects hit each other: `a` gets state 0x1F (hit), `b` gets state 5 (spent); the old states are pushed.
  * Objects that are already dying (states 5, 0x1F, 0x20, 0x21) are ignored. */
-
-// 0x8001E1C4
 void ResolveHit(NostSlot *a, NostSlot *b)
 {
     u16 s = a->state;
@@ -94,8 +97,8 @@ void ResolveHit(NostSlot *a, NostSlot *b)
     b->state = 5;
 }
 
-/* Box test: |a - b| in pixels is below (w, h). */
 // 0x8001E26C
+/* Box test: |a - b| in pixels is below (w, h). */
 int IsWithinBox(NostObj *a, NostObj *b, u16 w, u16 h)
 {
     int dx = a->x - b->x;
@@ -110,8 +113,8 @@ int IsWithinBox(NostObj *a, NostObj *b, u16 w, u16 h)
     return (u16)((u32)dx >> 4) < w && (u16)((u32)dy >> 4) < h;
 }
 
-/* Collision of `slot` (its position is `pos`) with every object of the main list. */
 // 0x8001E2F0
+/* Collision of `slot` (its position is `pos`) with every object of the main list. */
 void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
 {
     NostList *list = P32_GET(P32_GET(NostalgiaGame)->objects);
@@ -156,8 +159,8 @@ void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
     }
 }
 
-/* Draws `str` centred at y = 120. */
 // 0x8001E4A0
+/* Draws `str` centred at y = 120. */
 void DrawCentredLine(const char *str)
 {
     Rect r;
@@ -166,13 +169,20 @@ void DrawCentredLine(const char *str)
     DrawText(0xFF, 0xA0 - r.w / 2, 0x78, str);
 }
 
-/* Draws sprite `frame` of the texture page 6 centred on `pos`, scaled by scaleX / scaleY (ONE = full size). */
 // 0x8001E50C
+/* Draws sprite `frame` of the texture page 6 centred on `pos`, scaled by scaleX / scaleY (ONE = full size). */
 void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
 {
     PolyFT4 *p;
     TexRect *tex;
-    int cx, cy, w, h, sw, sh, left, top;
+    int cx;
+    int cy;
+    int w;
+    int h;
+    int sw;
+    int sh;
+    int left;
+    int top;
 
     if (PrimitiveBufferCursor + 0x98 >= PrimitiveBufferEnd) {
         return;
@@ -211,8 +221,8 @@ void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
     PRIM_LINK_AT(p, 8);
 }
 
-/* Star: falls down at its own speed, coloured, restarts at the top. */
 // 0x8001E744
+/* Star: falls down at its own speed, coloured, restarts at the top. */
 int StarState(NostSlot *slot)
 {
     NostObj *o = P32_GET(slot->obj);
@@ -253,8 +263,8 @@ int StarState(NostSlot *slot)
     return 0;
 }
 
-/* Bullet (player's flies up, enemy's down): moves, checks collisions, draws a 2 x 3 rectangle. */
 // 0x8001E9E0
+/* Bullet (player's flies up, enemy's down): moves, checks collisions, draws a 2 x 3 rectangle. */
 int BulletState(NostSlot *slot)
 {
     NostObj *o = P32_GET(slot->obj);
@@ -287,8 +297,8 @@ int BulletState(NostSlot *slot)
     return 0;
 }
 
-/* Explosion: plays frames 0x19..0x1E, two ticks each; 2 = finished. */
 // 0x8001EB54
+/* Explosion: plays frames 0x19..0x1E, two ticks each; 2 = finished. */
 int ExplosionState(NostSlot *slot)
 {
     NostObj *o = P32_GET(slot->obj);
@@ -316,8 +326,8 @@ int ExplosionState(NostSlot *slot)
     return 0;
 }
 
-/* Enemy UFO: enters from the top, swings sideways along the sine table, sometimes shoots or dives. */
 // 0x8001EC34
+/* Enemy UFO: enters from the top, swings sideways along the sine table, sometimes shoots or dives. */
 int EnemyUfoState(NostSlot *slot)
 {
     NostObj *o = P32_GET(slot->obj);
@@ -385,8 +395,8 @@ int EnemyUfoState(NostSlot *slot)
     return 0;
 }
 
-/* Player ship: messages, controls, shooting, explosion and lives. */
 // 0x8001EF60
+/* Player ship: messages, controls, shooting, explosion and lives. */
 int PlayerShipState(NostSlot *slot)
 {
     NostObj *o = P32_GET(slot->obj);
@@ -484,8 +494,8 @@ int PlayerShipState(NostSlot *slot)
     return 0;
 }
 
-/* HUD: remaining lives, 1UP score and high score. */
 // 0x8001F314
+/* HUD: remaining lives, 1UP score and high score. */
 void DrawNostalgiaHud(void)
 {
     NostObj icon;
@@ -512,8 +522,8 @@ void DrawNostalgiaHud(void)
     DrawText(0xFF, 0xA0 - r.w / 2, 0x18, buf);
 }
 
-/* Overlay init: allocates the game state, the two lists, 120 stars and the player. */
 // 0x8001F460
+/* Overlay init: allocates the game state, the two lists, 120 stars and the player. */
 void InitNostalgia(void)
 {
     NostSlot *s;
@@ -549,8 +559,8 @@ void InitNostalgia(void)
     P32_GET(NostalgiaGame)->lives = 3;
 }
 
-/* Overlay exit. */
 // 0x8001F608
+/* Overlay exit. */
 void ExitNostalgia(void)
 {
     FreeSlotList((void *)P32_GET(P32_GET(NostalgiaGame)->objects));
@@ -559,8 +569,8 @@ void ExitNostalgia(void)
     P32_SET(NostalgiaGame, NULL);
 }
 
-/* Overlay update, once per frame: runs the slots, draws the HUD and spawns an enemy every 20 frames. */
 // 0x8001F668
+/* Overlay update, once per frame: runs the slots, draws the HUD and spawns an enemy every 20 frames. */
 void UpdateNostalgia(void)
 {
     NostSlot *s;

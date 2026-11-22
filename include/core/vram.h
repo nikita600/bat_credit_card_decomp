@@ -4,6 +4,15 @@
 
 #include "game.h"
 
+GVAR(u32, VramBlockCounter);
+GVAR(s16 *, TextureSlotTable);          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
+GVAR(u16, TextureSlotCursor);
+GVAR(u16, TextureSlotRows);
+GVAR(u8, VramCellMap, [64][32]);
+GVAR(char, NewlineText, []);
+GVAR(char, EmptyCellText, []);
+GVAR(char, OwnerCellFormat, []);
+
 void ResetVramMap(void);
 void MarkVramRecord(Rect *rect);
 int AllocVramPicture(void *entry, int x, int y);

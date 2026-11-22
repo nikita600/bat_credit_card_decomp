@@ -7,30 +7,11 @@
 #include "core/debug.h"
 #include "core/memory.h"
 #include "core/unpack.h"
-
-GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
-
-GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
-
-GVAR(u16, MemorySerial);
-
-GVAR(char, SearchFailFormat, []); GVAR(char, SearchOkFormat, []);
-
-GVAR(u32, CdLoadSector); GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
-
-GVAR(u16, MemoryDebugFlags);
-
-GVAR(AssetEntry *, CdLoadEntry);
-
-GVAR(char, CdSeekStartRetryFormat, []); GVAR(char, CdSeekErrorFormat, []); GVAR(char, CdLoadStartRetryFormat, []); GVAR(char, CdLoadedOkText, []); GVAR(char, CdReadErrorFormat, []); GVAR(char, CdSeriousErrorText, []);
-
-GVAR(u8, CdRetryCounter);            /* retry counter of the CD loader (gp) */
-
-GVAR(u8, CdSyncResult, []);          /* result byte of CdSync / CdReadSync */
-
-GVAR(u16, AssetTraceFlags2);
+#include "core/asset.h"
 
 #define CD_RETRY_LIMIT 8
+
+GVAR(AssetEntry *, CdLoadEntry);
 
 // 0x8004FC18
 void InitCdLoader(void)
@@ -46,9 +27,9 @@ int IsCdAvailable(void)
     return 1;
 }
 
+// 0x8004FC50
 /* Looks up the entry's file on the disc (up to 3 tries) and stores its position and size. Returns 1 when the
  * position is known. */
-// 0x8004FC50
 int SearchAssetOnCd(AssetEntry *entry)
 {
     u8 name[0x40];
@@ -82,11 +63,11 @@ int SearchAssetOnCd(AssetEntry *entry)
     return found;
 }
 
+// 0x8004FD58
 /* CD loader state machine, one step per call: 0 = start seeking to CdLoadPos, 1 = wait for the seek, 2 = start
  * reading, 3 = wait for the read, 4 = idle/finished. Returns 1 while the loader is busy and 0 once the transfer is
  * done (or the loader was idle). Failing steps are retried; too many retries restart the CD library. Does nothing
  * (returns 1) while the checksum byte of GetRandomNumber does not exceed AssetTraceFlags2. */
-// 0x8004FD58
 u16 LoadAssetFromCd(void)
 {
     int busy = 1;
@@ -168,9 +149,9 @@ u16 LoadAssetFromCd(void)
     return busy;
 }
 
+// 0x8004FFD8
 /* Starts reading `sectors` sectors of the entry's file from sector `start` into `dest`. Returns 3 when the CD loader
  * is busy, 1 when the file is not on the disc, 0 when the transfer was started. */
-// 0x8004FFD8
 int StartAssetRead(u32 key, u32 dest, int start, int sectors)
 {
     AssetEntry *entry = (AssetEntry *)(uptr)(u32)key;
@@ -211,10 +192,10 @@ int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b)
     return result;
 }
 
+// 0x800500FC
 /* Starts loading an asset from the CD. Returns 0 when the load was started or the asset is already loaded,
  * 1 when the asset cannot be found. The buffer is allocated (rounded up to whole 2048 byte sectors) if the
  * entry has none; running out of memory is fatal. */
-// 0x800500FC
 int BeginLoadAsset(AssetEntry *entry)
 {
     u32 sectors;
@@ -245,9 +226,9 @@ int BeginLoadAsset(AssetEntry *entry)
     return 0;
 }
 
+// 0x80050244
 /* Loads `entry` with BeginLoadAsset; on success waits until the CD loader is idle, marks the entry loaded and
  * (debug flag 1) prints its name and id. Returns the loader's error (0 = ok). */
-// 0x80050244
 int LoadAsset(AssetEntry *entry)
 {
     char buf[0x40];

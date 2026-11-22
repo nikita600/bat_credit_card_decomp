@@ -9,19 +9,36 @@
 #include "data_layer.h"
 #include "plat_host.h"
 
-extern const RelocEntry Ovl1RelocFunc[], Ovl2RelocFunc[];
-extern const int Ovl1RelocFuncCount, Ovl2RelocFuncCount;
-extern const FuncReg Ovl1FuncReg[], Ovl2FuncReg[];
-extern const int Ovl1FuncRegCount, Ovl2FuncRegCount;
-extern const RelocEntry MainRelocToOvl1Func[], MainRelocToOvl2Func[];
-extern const int MainRelocToOvl1FuncCount, MainRelocToOvl2FuncCount;
-extern void EmptyOverlay3Handler(void), EmptyOverlay3Handler2(void);
-extern void RememberFrontEndHeapMark(void), ReleaseFrontEndHeap(void), SaveFrameState(void), EndFrameAndRestore(void);
-
 #define OVL_DECLS(N) \
     extern const RelocEntry Ovl##N##RelocFunc[]; extern const int Ovl##N##RelocFuncCount; \
     extern const FuncReg Ovl##N##FuncReg[]; extern const int Ovl##N##FuncRegCount; \
     extern const OvlTabEntry Ovl##N##Table[]; extern const int Ovl##N##TableCount;
+
+/* LoadEntryToBuffer read OVERLAY4 / 5 / 6 into `buf`: relocate its function words, then overwrite the entry words at the head of
+ * the image (the table the game calls through) with the host functions. */
+#define OVL_CASE(N) \
+    relf = Ovl##N##RelocFunc; relfn = Ovl##N##RelocFuncCount; reg = Ovl##N##FuncReg; regn = Ovl##N##FuncRegCount; \
+    tab = Ovl##N##Table; tabn = Ovl##N##TableCount;
+
+extern const RelocEntry Ovl1RelocFunc[];
+extern const RelocEntry Ovl2RelocFunc[];
+extern const int Ovl1RelocFuncCount;
+extern const int Ovl2RelocFuncCount;
+extern const FuncReg Ovl1FuncReg[];
+extern const FuncReg Ovl2FuncReg[];
+extern const int Ovl1FuncRegCount;
+extern const int Ovl2FuncRegCount;
+extern const RelocEntry MainRelocToOvl1Func[];
+extern const RelocEntry MainRelocToOvl2Func[];
+extern const int MainRelocToOvl1FuncCount;
+extern const int MainRelocToOvl2FuncCount;
+
+extern void EmptyOverlay3Handler(void);
+extern void EmptyOverlay3Handler2(void);
+extern void RememberFrontEndHeapMark(void);
+extern void ReleaseFrontEndHeap(void);
+extern void SaveFrameState(void);
+extern void EndFrameAndRestore(void);
 OVL_DECLS(4)
 OVL_DECLS(5)
 OVL_DECLS(6)
@@ -33,7 +50,9 @@ static FuncSpace Resident;   /* the registry of the resident overlay (OVERLAY1 i
 static void ApplyFuncs(const char *what, int num, int dmod, const RelocEntry *own, int ownn, const FuncReg *reg, int regn, const RelocEntry *cross, int crossn)
 {
     FuncSpace fs[3];
-    int bad = 0, n, n2 = 0;
+    int bad = 0;
+    int n;
+    int n2 = 0;
 
     fs[0].funcs = reg;
     fs[0].count = regn;
@@ -77,17 +96,16 @@ void Plat_OverlayLoaded(OverlayDesc *d)
     }
 }
 
-/* LoadEntryToBuffer read OVERLAY4 / 5 / 6 into `buf`: relocate its function words, then overwrite the entry words at the head of
- * the image (the table the game calls through) with the host functions. */
-#define OVL_CASE(N) \
-    relf = Ovl##N##RelocFunc; relfn = Ovl##N##RelocFuncCount; reg = Ovl##N##FuncReg; regn = Ovl##N##FuncRegCount; \
-    tab = Ovl##N##Table; tabn = Ovl##N##TableCount;
-
 void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
 {
     const char *p = (const char *)e->id;
     u8 *img = (u8 *)buf;
-    int i, num, relfn, regn, tabn, dmod;
+    int i;
+    int num;
+    int relfn;
+    int regn;
+    int tabn;
+    int dmod;
     const RelocEntry *relf;
     const FuncReg *reg;
     const OvlTabEntry *tab;

@@ -4,6 +4,8 @@
 
 #include "game.h"
 
+GVAR(u32, HeapParams, []);         /* 6 words, see SetHeapParams */
+
 int GetRandomNumber(void);
 void UnpackData(void *src, void *dst);
 int GetUnpackedSize(void *a);

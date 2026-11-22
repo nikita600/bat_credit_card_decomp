@@ -4,6 +4,20 @@
 
 #include "game.h"
 
+GVAR(s16, XaSectorOffset);
+GVAR(u16, MusicVolume);
+GVAR(u16, XaVolumeTarget);
+GVAR(u16, XaVolumeCurrent);
+GVAR(u8, DefaultMusicMidi, []);
+GVAR(s32, CdTrackList);                   /* CDDA track list for CdPlay */
+GVAR(void *, PrevCdReadyCallback);                 /* previous CdReadyCallback */
+GVAR(u16, CdCallbackInstalled);                   /* 1 while our callback is installed */
+GVAR(s32, XaSectorCurrent);
+GVAR(s32, XaSectorEnd); /* current / end sector of the XA stream, -1 = none */
+GVAR(u16, PlayingMusicFlags);                   /* what plays: 0x4000 = CDDA, 0x2000 = XA, 0x8000 = streams; low byte = id */
+GVAR(u16, LevelMusicId, []);                   /* music id (flags word for StartMusicByFlags) of the current level, 0xFFFF = none */
+GVAR(s8, CdCurrentStream);
+
 void AdvanceXaPosition(int a);
 void ResetXaState(void);
 void PlayCddaTrack(u16 track);

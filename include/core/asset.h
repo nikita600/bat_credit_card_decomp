@@ -4,6 +4,9 @@
 
 #include "game.h"
 
+GVAR(u16, AssetTraceFlags2);
+GVAR(char, AssetSizeFormat, []);
+
 u16 SetAssetTraceFlag(int a);
 void UnloadAsset(AssetEntry *entry);
 int ReadLittleEndianU32(void *data);

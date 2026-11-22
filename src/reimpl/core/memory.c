@@ -5,32 +5,12 @@
 #include "reimpl_common.h"
 #include "core/memory.h"
 #include "core/debug.h"
-
-GVAR(u16, ConsoleLastLine); GVAR(u16, ConsoleWriteLine); GVAR(u16, AssetDebugFlags); GVAR(u16, AssetTraceFlags2); GVAR(u16, MemoryDebugFlags); GVAR(u16, MemorySerial);
-
-GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
-
-GVAR(u32, HeapParams, []);         /* 6 words */
-
-GVAR(const u32, DefaultHeapParams, []);   /* 6 words, see SetDefaultHeapParams */
-
-GVAR(char, FreeLargestFormat, []); GVAR(char, UsedLargestFormat, []); GVAR(char, FreeLargestLineFormat, []); GVAR(char, UsedLargestLineFormat, []);
-
-GVAR(u16, MemorySerial);
+#include "core/unpack.h"
 
 GVAR(MemBlk *, HeapCursor);
 
-GVAR(char, TrappedMemorySizeFormat, []); GVAR(char, NoMemoryForBlockFormat, []); GVAR(char, HeapDumpSeparator, []); GVAR(char, HeapFreeBlockFormat, []); GVAR(char, HeapUsedBlockFormat, []); GVAR(char, HeapDumpNewline, []);
-
-GVAR(u32, CdLoadSector); GVAR(u32, MemoryMinSize); GVAR(u32, MemoryMaxSize); GVAR(u32, MemoryExcludedSize);
-
-GVAR(u16, MemoryDebugFlags);
-
-GVAR(u16, AssetTraceFlags2);
-
-/* Byte copy, forwards. */
-
 // 0x8004F190
+/* Byte copy, forwards. */
 void CopyBytes(u8 *dst, const u8 *src, u32 n)
 {
     while (n != 0) {
@@ -39,8 +19,8 @@ void CopyBytes(u8 *dst, const u8 *src, u32 n)
     }
 }
 
-/* memset */
 // 0x8004F1B8
+/* memset */
 void FillBytes(u8 *dst, u32 n, int value)
 {
     while (n != 0) {
@@ -67,8 +47,8 @@ u16 SetMemoryFlags(int a)
     return old;
 }
 
-/* Fills the heap area with 0xFF and makes it one block with the free bit set behind the sentinel HeapSentinel. */
 // 0x8004F208
+/* Fills the heap area with 0xFF and makes it one block with the free bit set behind the sentinel HeapSentinel. */
 void InitMemoryHeap(u8 *area, int size)
 {
     MemBlk *blk = (MemBlk *)area;
@@ -90,8 +70,8 @@ void InitMemoryHeap(u8 *area, int size)
     blk->flags |= 1;
 }
 
-/* Block size (flags without the in-use bit) times (unk0C + 3), 16 bit. */
 // 0x8004F29C
+/* Block size (flags without the in-use bit) times (unk0C + 3), 16 bit. */
 u16 GetBlockSize(MemBlk *blk)
 {
     u32 count = blk->flags & ~1;
@@ -108,8 +88,8 @@ u16 GetBlockSize(MemBlk *blk)
     return (u16)sum;
 }
 
-/* Sets each of the three words unless its argument is -1. */
 // 0x8004F2E8
+/* Sets each of the three words unless its argument is -1. */
 void SetMemoryLimits(int a, int b, int c)
 {
     if (a != -1) {
@@ -123,17 +103,20 @@ void SetMemoryLimits(int a, int b, int c)
     }
 }
 
+// 0x8004F318
 /* Allocates `size` bytes (rounded up to 4) from the heap: first fit starting at the allocation cursor, merging free
  * neighbours on the way and splitting the block when more than 24 bytes remain. The memory is filled with 1.
  * Returns 0 when the size is out of the allowed range (MemoryMinSize .. MemoryMaxSize, and not MemoryExcludedSize) or when no
  * block is large enough; the debug flags in MemoryDebugFlags select the messages. */
-// 0x8004F318
 void *AllocMemory(u32 size)
 {
     u32 len = (size + 3) & ~3u;
-    MemBlk *blk, *next, *rest;
+    MemBlk *blk;
+    MemBlk *next;
+    MemBlk *rest;
     u32 left;
-    u8 *data, *p;
+    u8 *data;
+    u8 *p;
 
     if (!(MemoryMinSize < len && len < MemoryMaxSize) || len == MemoryExcludedSize) {
         if (MemoryDebugFlags & 0x10) {
@@ -200,9 +183,9 @@ void *AllocMemory(u32 size)
     return data;
 }
 
+// 0x8004F558
 /* Merges every run of blocks that have the bit set into the first block of the run (size + 12 per header gained)
  * and moves the allocation cursor HeapCursor back when it pointed into a merged block. */
-// 0x8004F558
 void MergeFreeBlocks(void)
 {
     MemBlk *a = &HeapSentinel;
@@ -229,8 +212,8 @@ void MergeFreeBlocks(void)
     } while (a != HeapCursor);
 }
 
-/* Marks the 12 byte header in front of `data` as cleaned (bit 0 of its first word) and remembers it. */
 // 0x8004F5FC
+/* Marks the 12 byte header in front of `data` as cleaned (bit 0 of its first word) and remembers it. */
 void FreeMemory(void *data)
 {
     u32 *header;
@@ -244,8 +227,8 @@ void FreeMemory(void *data)
     header[0] |= 1;
 }
 
-/* Debug dump of the heap: one "Free/Used <age>:<address>: <size>" cell per block, three cells per line. */
 // 0x8004F620
+/* Debug dump of the heap: one "Free/Used <age>:<address>: <size>" cell per block, three cells per line. */
 void DumpHeap(void)
 {
     MemBlk *blk;
@@ -269,8 +252,8 @@ void DumpHeap(void)
     printf(HeapDumpNewline);
 }
 
-/* Largest free / used block and the numbers of free / used blocks of the heap (bit 0 of the flags = free). */
 // 0x8004F6FC
+/* Largest free / used block and the numbers of free / used blocks of the heap (bit 0 of the flags = free). */
 void GetMemoryStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount)
 {
     MemBlk *blk = &HeapSentinel;
@@ -298,9 +281,13 @@ void GetMemoryStats(int *freeMax, int *usedMax, int *freeCount, int *usedCount)
 }
 
 // 0x8004F79C
+/* Displays the current allocation statistics. */
 void ShowMemoryInfo(void)
 {
-    int freeMax, usedMax, freeCount, usedCount;
+    int freeMax;
+    int usedMax;
+    int freeCount;
+    int usedCount;
 
     GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
     DebugPrintf((u32)(uptr)FreeLargestFormat, freeCount, freeMax);
@@ -308,9 +295,13 @@ void ShowMemoryInfo(void)
 }
 
 // 0x8004F7F8
+/* Prints allocation statistics through the debug output. */
 void PrintMemoryStats(void)
 {
-    int freeMax, usedMax, freeCount, usedCount;
+    int freeMax;
+    int usedMax;
+    int freeCount;
+    int usedCount;
 
     GetMemoryStats(&freeMax, &usedMax, &freeCount, &usedCount);
     printf(FreeLargestLineFormat, freeCount, freeMax);
@@ -323,8 +314,8 @@ u16 NextMemorySerial(void)
     return ++MemorySerial;
 }
 
-/* Sets the free bit (and clears the age) of every block that has not aged below `limit`; remembers the limit. */
 // 0x8004F86C
+/* Sets the free bit (and clears the age) of every block that has not aged below `limit`; remembers the limit. */
 void FreeAgedBlocks(u32 limit)
 {
     MemBlk *blk = &HeapSentinel;

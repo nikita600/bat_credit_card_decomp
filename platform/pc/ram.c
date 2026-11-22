@@ -17,6 +17,8 @@
 #define HEAP_PS1_TOP 0x801FC000u   /* = HeapAreaEnd - HeapAreaStart with bit 31 in the EXE's data */
 #define ARENA_LOW24  0xC00000u     /* the arena's low 24 bits start here (the program image ends well below) */
 
+#define GDECL(M) extern const StateGuard StateGuards_##M[]; extern const int StateGuardCount_##M;
+
 u8 OverlayLoadArea[0x10000] __attribute__((aligned(16)));
 
 extern u32 OverlayAddressTable[];
@@ -89,8 +91,10 @@ int Plat_InArena(const void *p)
 }
 
 /* ---- debug flavour of the state objects (tools/gen_layout.py --guard): the page behind each object is unreadable, an overrun faults at once ---- */
-typedef struct { void *page; const char *name; } StateGuard;
-#define GDECL(M) extern const StateGuard StateGuards_##M[]; extern const int StateGuardCount_##M;
+typedef struct {
+    void *page;
+    const char *name;
+} StateGuard;
 GDECL(main) GDECL(ovl1) GDECL(ovl2) GDECL(ovl4) GDECL(ovl5) GDECL(ovl6)
 static const StateGuard *const GuardTabs[] = { StateGuards_main, StateGuards_ovl1, StateGuards_ovl2, StateGuards_ovl4, StateGuards_ovl5, StateGuards_ovl6 };
 static const int *const GuardCounts[] = { &StateGuardCount_main, &StateGuardCount_ovl1, &StateGuardCount_ovl2, &StateGuardCount_ovl4, &StateGuardCount_ovl5, &StateGuardCount_ovl6 };
@@ -123,7 +127,9 @@ static LONG CALLBACK GuardHandler(EXCEPTION_POINTERS *ep)
 
 void Plat_ProtectGuards(void)
 {
-    int m, i, n = 0;
+    int m;
+    int i;
+    int n = 0;
     DWORD old;
 
     for (m = 0; m < 6; m++) {
@@ -143,7 +149,8 @@ void Plat_ProtectGuards(void)
 /* Name of the state object whose guard page contains `addr` (an access past its end), else NULL. */
 const char *Plat_GuardName(const void *addr)
 {
-    int m, i;
+    int m;
+    int i;
 
     for (m = 0; m < 6; m++) {
         for (i = 0; i < *GuardCounts[m]; i++) {

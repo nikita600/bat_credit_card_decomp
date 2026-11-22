@@ -8,10 +8,6 @@
 #include "core/objreact.h"
 #include "core/unpack.h"
 
-GVAR(u32, MarkedBitSet, []);
-
-GVAR(u32, ScriptSlotList, []);
-
 #define FSM_RESTORE(f, obj)                                          \
     do {                                                             \
         (f)->state = (obj)->savedState;                                     \
@@ -20,16 +16,13 @@ GVAR(u32, ScriptSlotList, []);
         StartObjectModelEffect((f), (obj), (obj), 0);                \
     } while (0)
 
-/* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
- * and sets byte 0x13 to 0x7F. Returns 2. */
+GVAR(u32, MarkedBitSet, []);
 
-int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
+GVAR(u32, ScriptSlotList, []);
 
 // 0x800357D8
+/* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
+ * and sets byte 0x13 to 0x7F. Returns 2. */
 s32 EffectDoneState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -43,9 +36,9 @@ s32 EffectDoneState(Fsm *f)
     return 2;
 }
 
+// 0x80035844
 /* Once the machine is in state 0xF, plays the effect of byte 0xC and marks it used (0xFF); then runs
  * CountdownState. */
-// 0x80035844
 int PlayStoredEffectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -76,9 +69,9 @@ int ClearEffectByteState(Fsm *f)
     return (s16)PlayStoredEffectState(f);
 }
 
+// 0x80035974
 /* The reaction handlers below play an effect for the object of the machine, hand the object to the overlay and
  * return the new state of the machine (func at 0x800357D8). */
-// 0x80035974
 int ReactionEffectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -121,10 +114,10 @@ int PlayEffects40And42State(Fsm *f)
     return (s16)EffectDoneState(f);
 }
 
+// 0x80035B1C
 /* Like PlayEffects40And42State, but hands the level (scene object) to the overlay together with a duration taken from the
  * level (half of byte 0x26 of its record at 0x64, or half of the halfword 0xF6 of the record behind word 0x4C), at
  * least 1. */
-// 0x80035B1C
 int ReactionLevelDurationState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -167,9 +160,9 @@ int NoOpReturnZero(void)
     return 0;
 }
 
+// 0x80035C8C
 /* When the object is within 0xA00 of the level's focus, asks the overlay for the effect (duration depends on the
  * pause bit of MarkedBitSet), then returns the machine to the state that the object stored. */
-// 0x80035C8C
 int NearFocusEffectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -192,8 +185,8 @@ s16 EffectDoneStateThunk(Fsm *f)
     return EffectDoneState(f);
 }
 
-/* Burst of effects around the object: the sound 0x1A and the effect 0x19 at the four sides (x +-0x400, z +-0x400). */
 // 0x80035D80
+/* Burst of effects around the object: the sound 0x1A and the effect 0x19 at the four sides (x +-0x400, z +-0x400). */
 int EffectBurstState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -216,9 +209,9 @@ int EffectBurstState(Fsm *f)
     return (s16)EffectDoneState(f);
 }
 
+// 0x80035E74
 /* State 0xF: picks a random delay (0x14..0x53) and waits in state 0x11; when it has run down, plays the effect
  * and hands the object to the overlay. Otherwise just runs StartObjectModelEffect. */
-// 0x80035E74
 int RandomDelayState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -239,9 +232,9 @@ int RandomDelayState(Fsm *f)
     return 0;
 }
 
+// 0x80035F6C
 /* State 0xF: sets the timer to 0x1000 and goes to 0x10; there it counts the timer down by 0x40, and when it is
  * used up clears bit 4 of byte 9 of the parameters and restores the stored state. */
-// 0x80035F6C
 int LongTimerState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -264,10 +257,10 @@ int LongTimerState(Fsm *f)
     return 0;
 }
 
+// 0x80036010
 /* Countdown state of a reaction: state 0xF loads the timer (obj+0x3E) with `timer` and goes to 0x11; while the
  * timer runs it jitters the object by up to +-0x20 in x and z (the offset vector goes to StartObjectModelEffect). When it
  * runs out, `flag` set = hand obj2 to the overlay and run the state function, else restore the stored state. */
-// 0x80036010
 int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 timer, u32 flag)
 {
     s16 offset[3];

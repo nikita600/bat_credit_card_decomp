@@ -5,25 +5,11 @@
 #include "reimpl_common.h"
 #include "core/font.h"
 
-GVAR(u8, ColourScale);            /* packed: (value >> 1) + 0x60 */
-
-GVAR(u32, GlyphDrawCallback);
-
-GVAR(s16, TextAreaX); GVAR(s16, TextAreaY); GVAR(s16, TextAreaWidth); GVAR(s16, TextAreaHeight);
-
-GVAR(u32, CurrentFontWindow);
-
 GVAR(u16, FontWindowSwitchEnabled);
 
 /* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
  * stored in its bytes 0, 1, 4 and 9. */
 GVAR(FontWin, FontWindows, [8]);
-
-GVAR(u32, GlyphDrawCallback); GVAR(u32, CurrentFontWindow);
-
-GVAR(u16, TabStopWidth);
-
-extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
 
 int MapLetterToControlCode(int unused, int ch);
 
@@ -45,13 +31,14 @@ u8 GetColourScaleRaw(void)
     return ColourScale;
 }
 
+// 0x8003D514
 /* Scales the three 5 bit colour components of the 15 bit colour `*color` by ColourScale / 0x80. A component that
  * is not 0 stays within 1..31. */
-// 0x8003D514
 void ScaleColour(void *colour)
 {
     u16 *color = colour;
-    int c, v;
+    int c;
+    int v;
 
     c = *color & 0x1F;
     if (c != 0) {
@@ -85,8 +72,8 @@ void ScaleColour(void *colour)
     }
 }
 
-/* Sets all font windows to their defaults and the screen area to 320x240. */
 // 0x8003D638
+/* Sets all font windows to their defaults and the screen area to 320x240. */
 void ResetFontWindows(void)
 {
     u32 i;
@@ -144,8 +131,8 @@ void SetTextArea(int a, int b, int c, int d)
     TextAreaHeight = d;
 }
 
-/* Sets the colour of window `index` (0xFF = the current one, CurrentFontWindow). */
 // 0x8003D748
+/* Sets the colour of window `index` (0xFF = the current one, CurrentFontWindow). */
 void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b)
 {
     FontWin *w;
@@ -159,8 +146,8 @@ void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b)
     w->b = b;
 }
 
-/* Replaces CurrentFontWindow only while FontWindowSwitchEnabled is non-zero; returns the previous value. */
 // 0x8003D780
+/* Replaces CurrentFontWindow only while FontWindowSwitchEnabled is non-zero; returns the previous value. */
 u32 SetCurrentFontWindowIfAllowed(u32 a)
 {
     u32 old = CurrentFontWindow;
@@ -171,8 +158,8 @@ u32 SetCurrentFontWindowIfAllowed(u32 a)
     return old;
 }
 
-/* Width of the character `ch` in window `index` (0xFF = the current one); 0 below the first character. */
 // 0x8003D79C
+/* Width of the character `ch` in window `index` (0xFF = the current one); 0 below the first character. */
 u16 GetCharWidth(u32 index, int ch)
 {
     FontWin *w;
@@ -191,8 +178,8 @@ u16 GetCharWidth(u32 index, int ch)
     return glyph[4] - glyph[0];
 }
 
-/* Height of the character `ch`, like GetCharWidth. */
 // 0x8003D814
+/* Height of the character `ch`, like GetCharWidth. */
 u16 GetCharHeight(u32 index, int ch)
 {
     FontWin *w;
@@ -211,9 +198,9 @@ u16 GetCharHeight(u32 index, int ch)
     return glyph[9] - glyph[1];
 }
 
+// 0x8003D88C
 /* Maps the upper case letters D, L, O, R, S, T and U to the codes 0xD4, 0xD5, 0xD0, 0xD3, 0xCF, 0xD1 and 0xD2
  * (for the control characters that the text drawer handles); everything else gives 0xCE. */
-// 0x8003D88C
 int MapLetterToControlCode(int unused, int ch)
 {
     switch ((u8)ch) {
@@ -228,6 +215,7 @@ int MapLetterToControlCode(int unused, int ch)
     }
 }
 
+// 0x8003D8FC
 /* Text drawer. Walks the string and draws it glyph by glyph with the callback GlyphDrawCallback (0 = only measure), at
  * x/y with the font window `font` (0xFF = the current one). Codes: '\n' and backslash-n start a new line, ' '
  * skips the width of the first glyph, '\t' advances to the next tab stop (TabStopWidth characters), "|<letter>"
@@ -235,15 +223,24 @@ int MapLetterToControlCode(int unused, int ch)
  * are not completely inside the clip rectangle (TextAreaX..TextAreaHeight) are not drawn; the result collects the
  * sides that were hit (1 = left, 2 = top, 4 = right, 8 = bottom). `out` (or NULL) receives the rectangle that the
  * text covers. */
-// 0x8003D8FC
 u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
 {
     const u8 *s = str;
     FontWin *w;
     u8 *glyph;
-    int curX = x, curY = y, lineH, bottom;
-    int cmd, c, code, width, height, v, draw;
-    u16 maxX = x, clip = 0;
+    int curX = x;
+    int curY = y;
+    int lineH;
+    int bottom;
+    int cmd;
+    int c;
+    int code;
+    int width;
+    int height;
+    int v;
+    int draw;
+    u16 maxX = x;
+    u16 clip = 0;
 
     if (font == 0xFF) {
         font = CurrentFontWindow;
@@ -336,15 +333,15 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
     return clip;
 }
 
-/* Draws the string and returns the low 16 bits of what the text drawer gives back. */
 // 0x8003DD14
+/* Draws the string and returns the low 16 bits of what the text drawer gives back. */
 int DrawText(int font, int x, int y, const void *str)
 {
     return (u16)DrawTextInFont(font, (s16)x, (s16)y, str, 0);
 }
 
-/* Measures the string with the text drawer (drawing switched off) and stores its extent in `out`. */
 // 0x8003DD44
+/* Measures the string with the text drawer (drawing switched off) and stores its extent in `out`. */
 int MeasureText(int font, const void *str, Rect *out)
 {
     u32 saved = GlyphDrawCallback;
@@ -356,9 +353,9 @@ int MeasureText(int font, const void *str, Rect *out)
     return result;
 }
 
+// 0x8003DD84
 /* Writes `value` as text: flags 1 = sign from bit 31 of the value (the 16 bit part is printed), 2 = the whole 32 bit
  * value (8 digits), 4 = hexadecimal (lower case), otherwise decimal. Leading zeros are left out, 0 gives "0". */
-// 0x8003DD84
 void FormatNumber(char *dst, int value, u32 flags)
 {
     u32 sign = 0;
@@ -399,13 +396,13 @@ void FormatNumber(char *dst, int value, u32 flags)
     *dst = 0;
 }
 
+// 0x8003DE98
 /* Formatted variant of the text drawer DrawTextInFont: `fmt` is a format string whose conversions take their
  * values from the following arguments. Supported: %d / %x (16 bit value), %ld / %lx (32 bit value), %s, %c and %%
  * (numbers are formatted by FormatNumber); the layout codes are the same as in DrawTextInFont (newline, space,
  * tab, "|<letter>" glyphs and "|0".."|3" font switches; an unknown "|x" code swallows one more character).
  * Differences: a new line does not extend the covered height by itself, and the line start is x as a 16 bit
  * value. Returns the clip sides like DrawTextInFont; `out` (or NULL) receives the covered rectangle. */
-// 0x8003DE98
 u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
 {
     __builtin_va_list ap;
@@ -413,9 +410,20 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
     u8 tmp[0x20];
     const u8 *p;
     const u8 *glyph;
-    int curX = x, curY = y;
-    int cmd, c, conv, flags, value, code, width, height, v;
-    u16 maxX = x, clip = 0, bottom;
+    int curX = x;
+    int curY = y;
+    int cmd;
+    int c;
+    int conv;
+    int flags;
+    int value;
+    int code;
+    int width;
+    int height;
+    int v;
+    u16 maxX = x;
+    u16 clip = 0;
+    u16 bottom;
     const u8 *f = (const u8 *)fmt;
 
     __builtin_va_start(ap, fmt);
@@ -545,8 +553,8 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
     return clip;
 }
 
-/* Appends the next word of `src` (after skipping spaces) to `dst`; returns the position behind the word. */
 // 0x8003E424
+/* Appends the next word of `src` (after skipping spaces) to `dst`; returns the position behind the word. */
 char *AppendNextWord(char *src, char *dst)
 {
     char *d = dst + strlen(dst);
@@ -569,10 +577,10 @@ char *AppendNextWord(char *src, char *dst)
     return src;
 }
 
+// 0x8003E4CC
 /* Word wrap: appends the words of `src` to `dst` one by one (separated by spaces) and measures the text. When a
  * word makes the text wider than the box the space in front of it becomes a line break. Returns 1 when all of
  * `src` fits, 0 when the text gets as high as the box. */
-// 0x8003E4CC
 int WrapText(int font, const Rect *box, const char *src, char *dst)
 {
     Rect size;

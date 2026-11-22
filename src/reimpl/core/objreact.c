@@ -5,13 +5,7 @@
 #include "reimpl_common.h"
 #include "objstate.h"
 #include "core/objreact.h"
-
-/* Fsm, FsmParams and StateStack are in game.h. */
-GVAR(u32, ReactionStateTable, []);         /* per reaction: state to switch to, 0 = none */
-
-GVAR(u32, MarkedBitSet, []);
-
-GVAR(u32, ScriptSlotList, []);
+#include "core/effects.h"
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
@@ -23,19 +17,17 @@ GVAR(u32, ScriptSlotList, []);
         (f)->w08 = ReactionStateTable[s2];                           \
     } while (0)
 
+/* Fsm, FsmParams and StateStack are in game.h. */
+
+GVAR(u32, MarkedBitSet, []);
+
+GVAR(u32, ScriptSlotList, []);
+GVAR(u32, RenderCameraPosition, []);
+
 int ApproxDistance2D(int dx, int dz);
 
-GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionZ, []); /* position of the player */
-
-/* Plays the effect at the position, raised by 0x200. */
-
-int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
-
 // 0x8003513C
+/* Plays the effect at the position, raised by 0x200. */
 int PlayEffectAtPosition(const s32 *pos, int a)
 {
     s32 p[3];
@@ -46,8 +38,8 @@ int PlayEffectAtPosition(const s32 *pos, int a)
     return CreateEffectEmitter(p, (u16)a);
 }
 
-/* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
 // 0x80035184
+/* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
 void PlayObjectRecordSound(const s32 *pos, const MapActor *obj)
 {
     const ModelEntry *rec = P32_GET(obj->model);
@@ -57,13 +49,16 @@ void PlayObjectRecordSound(const s32 *pos, const MapActor *obj)
     }
 }
 
+// 0x800351C4
 /* One step of the reaction state machine: pops the last two states, handles the damage that the first one
  * carries (limit from the parameter block, lower energy), plays the effect and switches to the reaction state
  * of the table. Returns 1 when it switched. */
-// 0x800351C4
 int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
 {
-    u32 a1, s3, lim, s0;
+    u32 a1;
+    u32 s3;
+    u32 lim;
+    u32 s0;
     u32 s2;
 
     f->sp--;
@@ -123,8 +118,8 @@ int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
     return 1;
 }
 
-/* Reaction of the actor of the state machine to a hit of strength `amount` with the flags `flags`. */
 // 0x80035430
+/* Reaction of the actor of the state machine to a hit of strength `amount` with the flags `flags`. */
 void ReactToHit(Fsm *f, u32 amount, u32 flags)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -150,9 +145,9 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
     }
 }
 
+// 0x80035534
 /* Applies the offsets `y1` / `y2` to the object's height word, plays the effect for each (unless its id is -1),
  * and returns the machine to the state that the object stored (clearing the stored one). Returns 0. */
-// 0x80035534
 int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -174,9 +169,9 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
     return 0;
 }
 
+// 0x80035654
 /* Walks the machine of a moving object: reacts to the distance to the player (RenderCameraPosition/F0) with the
  * states 3, 0x19..0x1B, 0x22 and 0x23, plays the sound effects. Returns 2 when the object's cell is empty. */
-// 0x80035654
 int MovingObjectProximityState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);

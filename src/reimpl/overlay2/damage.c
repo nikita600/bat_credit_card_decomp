@@ -234,8 +234,12 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
 void BuildCollisionBox(Actor *obj, ModelEntry *rec, s32 *out, u32 flags)
 {
     s32 ang = obj->rotY;
-    s32 t1, t2, t4, t5;
-    s32 px, pz;
+    s32 t1;
+    s32 t2;
+    s32 t4;
+    s32 t5;
+    s32 px;
+    s32 pz;
     s32 sector;
 
     if (ang < 0) {
@@ -307,7 +311,8 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
     s32 s6 = pos->z;
     FileSlot *node = P32_GET(((SlotList *)list)->head);
     u32 s7 = 0;
-    u32 s3, s1;
+    u32 s3;
+    u32 s1;
     Actor *a0;
     ModelEntry *a1;
     u16 *a2;
@@ -315,7 +320,9 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
     MapActorObj *mo;
     EnemyObj *en;
     s32 box[4];
-    s32 y, ytop, ybot;
+    s32 y;
+    s32 ytop;
+    s32 ybot;
 
     while (node != NULL) {
         VisitedEntryCount = VisitedEntryCount + 1;
@@ -471,10 +478,13 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
 {
     MocapObj *rec = P32_GET(o->mocap);
     u32 swing = (u32)(uptr)P32_GET(wpn->map);
-    u32 pass, s5;
+    u32 pass;
+    u32 s5;
     Vec3 mid;
     Vec3 *s1;
-    u16 idx, hit, code;
+    u16 idx;
+    u16 hit;
+    u16 code;
     MoveOut mo;
     Fsm *s3;
     EnemyObj *s4 = NULL;
@@ -576,7 +586,8 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
     Fsm *s2;
     Actor *s0;
     u32 dmg;
-    u16 idx, hit;
+    u16 idx;
+    u16 hit;
 
     for (i = 0; i < 6;) {
         bit = 1u << i;
@@ -620,7 +631,8 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
     u32 i;
     u32 bit;
     Fsm *s0;
-    u16 idx, hit;
+    u16 idx;
+    u16 hit;
 
     for (i = 0; i < 6; i++) {
         bit = 1u << i;
@@ -652,7 +664,8 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
     s32 py = a->y;
     Actor *b;
     u32 cls;
-    s32 dx, dz;
+    s32 dx;
+    s32 dz;
 
     while (node != NULL) {
         if (node->state != 0x19) {
@@ -693,7 +706,8 @@ FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
     s32 pz = a->z;
     s32 py = a->y;
     Actor *b;
-    s32 dx, dz;
+    s32 dx;
+    s32 dz;
 
     P32_SET(lst->cur, node);
     while (node != NULL) {

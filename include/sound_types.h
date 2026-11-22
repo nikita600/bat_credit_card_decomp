@@ -17,8 +17,6 @@ typedef struct SoundChan {
     u16 flags;                   /* 0x16: 1 = reverb, 2, 4 = 3D, 8 = left alone by SetChannelVolumeScale */
 } SoundChan;
 
-GVAR(SoundChan, SoundChannels, []);   /* 24 */
-
 /* A sound command (what the game code hands to PlaySoundCommand / ReleaseSoundChannels). */
 typedef struct SndCmd {
     u32 op;                      /* 0x00: 1..10, see PlaySoundCommand */
@@ -48,8 +46,6 @@ typedef struct MusicState {
     s16 chan18;
 } MusicState;
 
-void ReleaseSoundChannels(SndCmd *cmd);
-
 /* Envelope emulation state: the level is the high half of a 16.16 value. */
 typedef struct EnvState {
     u32 flags;                   /* 0x00: phase bits (1, 2, 4, 8, 0x40) */
@@ -62,34 +58,20 @@ typedef struct EnvState {
 
 /* Envelope parameters: rows of 0x14 bytes (MusicEnvelopeParams for the music). */
 typedef int (*MusicPitchFn)(int level);      /* maps the envelope level to a channel pitch */
+
 P32_DEFINE_F(MusicPitchFn);
 
 typedef struct EnvParams {
     u16 unk00;                   /* 0 = a plain rise/fall by StepEnvelopeLevel */
-    u16 f2, f4, f6, f8, fA, fC;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u16 f8;
+    u16 fA;
+    u16 fC;
     u16 unk0E;
     P32F(MusicPitchFn) pitchFn;        /* 0x10 */
 } EnvParams;
-
-u16 GetEnvelopeLowerBound(EnvState *e, EnvParams *p);
-
-u16 GetEnvelopeUpperBound(EnvState *e, EnvParams *p);
-
-void StepEnvelopeAttack(EnvState *e, EnvParams *p, int limit);
-
-void StepEnvelopeDecay(EnvState *e, EnvParams *p, int limit);
-
-void StepEnvelopeRelease(EnvState *e, EnvParams *p, int limit, u32 step);
-
-void StepEnvelopeReleaseFull(EnvState *e, EnvParams *p, int limit);
-
-void StepEnvelopeReleaseSoft(EnvState *e, EnvParams *p, int limit);
-
-int UpdateSongs(int step);   /* per frame update of the music scripts */
-
-void PlaySoundFlat(int sound);
-
-void PlaySoundAtPosition(const s32 *pos, int sound);
 
 /* Plays a positioned sound for an object: sound 0x80 + a nibble from the object's info byte * 16 + offset. */
 typedef struct SoundSource {
@@ -136,9 +118,6 @@ typedef struct SceneInfo {
     u32 paused;
 } SceneInfo;
 
-/* ---- the music player ---- */
-GVAR(EnvParams, MusicEnvelopeParams, []);   /* rows of 0x14 bytes, indexed by MusicState.index */
-
 /* ---- CD audio layer (XA / CDDA music and the streaming state around it) ---- */
 /* Two CD audio streams: a handle (-1 = none) and the data it was created from. */
 typedef struct CdStream {
@@ -146,14 +125,10 @@ typedef struct CdStream {
     P32(cvoid) data;
 } CdStream;
 
-GVAR(CdStream, CdStreams, [2]);
-
-typedef struct XaPair { u16 index, value; } XaPair;   /* asset index + channel pair */
-
-GVAR(XaPair, XaChannelByAsset, [13]);    /* asset index -> XA channel + 1 */
-
-GVAR(XaPair, XaLevelTable, []);    /* per level kind: XA asset + first channel */
-
+typedef struct XaPair {
+    u16 index;
+    u16 value;
+} XaPair;   /* asset index + channel pair */
 
 /* ---- pad scripts (button sequences / combos) ---- */
 /* A command of a pad script (6 bytes; the commands overlap on purpose: command +1 is read for look-ahead). */
@@ -182,8 +157,6 @@ typedef struct NoteSlot {
     s32 timer;                   /* 0x0C: remaining ticks, -1 = until released */
 } NoteSlot;
 
-GVAR(NoteSlot, NoteSlots, [24]);
-
 /* ---- starting notes, reverb presets ---- */
 /* Per channel setup of a song (8 bytes; ChannelConfigs points to the channels of the current song). */
 typedef struct NoteChan {
@@ -198,17 +171,11 @@ typedef struct NoteChan {
 /* A reverb preset (12 bytes, 14 of them at ReverbPresets). */
 typedef struct ReverbPreset {
     s32 mode;
-    u16 left, right;
-    s16 delay, feedback;
+    u16 left;
+    u16 right;
+    s16 delay;
+    s16 feedback;
 } ReverbPreset;
-
-GVAR(P32(struct_NoteChan), ChannelConfigs);
-
-GVAR(ReverbPreset, ReverbPresets, []);
-
-GVAR(P32(cstruct_ReverbPreset), CurrentReverbPreset);   /* preset in use */
-
-void SetDefaultNoteRecord(NoteChan *p);
 
 /* ---- the music script interpreter (MIDI-like tracks) ---- */
 /* One track of a song (0x14 bytes, 20 per song from offset 0x20; track 0 holds the tempo events). */
@@ -242,6 +209,43 @@ typedef struct Song {
     NoteChan chans[16];          /* 0x1B0 */
 } Song;
 
+GVAR(SoundChan, SoundChannels, []);   /* 24 */
+/* ---- the music player ---- */
+GVAR(EnvParams, MusicEnvelopeParams, []);   /* rows of 0x14 bytes, indexed by MusicState.index */
+GVAR(CdStream, CdStreams, [2]);
+GVAR(XaPair, XaChannelByAsset, [13]);    /* asset index -> XA channel + 1 */
+
+GVAR(XaPair, XaLevelTable, []);    /* per level kind: XA asset + first channel */
+GVAR(NoteSlot, NoteSlots, [24]);
+GVAR(P32(struct_NoteChan), ChannelConfigs);
+
+GVAR(ReverbPreset, ReverbPresets, []);
+
+GVAR(P32(cstruct_ReverbPreset), CurrentReverbPreset);   /* preset in use */
+/* ---- song slots: loading, playing, stopping ---- */
+GVAR(Song, SongSlots, [1]);       /* the song slots (only one is used) */
+
+void ReleaseSoundChannels(SndCmd *cmd);
+u16 GetEnvelopeLowerBound(EnvState *e, EnvParams *p);
+
+u16 GetEnvelopeUpperBound(EnvState *e, EnvParams *p);
+
+void StepEnvelopeAttack(EnvState *e, EnvParams *p, int limit);
+
+void StepEnvelopeDecay(EnvState *e, EnvParams *p, int limit);
+
+void StepEnvelopeRelease(EnvState *e, EnvParams *p, int limit, u32 step);
+
+void StepEnvelopeReleaseFull(EnvState *e, EnvParams *p, int limit);
+
+void StepEnvelopeReleaseSoft(EnvState *e, EnvParams *p, int limit);
+
+int UpdateSongs(int step);   /* per frame update of the music scripts */
+
+void PlaySoundFlat(int sound);
+
+void PlaySoundAtPosition(const s32 *pos, int sound);
+void SetDefaultNoteRecord(NoteChan *p);
 void ReleaseSongNotes(u8 chan, u8 note);
 
 void FreeSongNotes(int owner);
@@ -251,10 +255,6 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len);
 void SetReverbPreset(NoteChan *p, u8 preset);
 
 void SetReverbDepth(u8 vol, int right);
-
-/* ---- song slots: loading, playing, stopping ---- */
-GVAR(Song, SongSlots, [1]);       /* the song slots (only one is used) */
-
 void CountDownSongNotes(int owner);
 
 void ResetSongChannels(int song);

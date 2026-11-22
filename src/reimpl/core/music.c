@@ -7,34 +7,15 @@
 #include "core/music.h"
 #include "core/spu.h"
 
-GVAR(s32, CurrentSongOwner);
-
-GVAR(s16, PitchTable, []);         /* pitch table, 0x3C entries */
-
 /* Releases the voice of a note slot and marks the slot free. */
 #define NOTE_FREE(n)     do {         StopVoice((n)->handle);         (n)->handle = -1;         ((n)->owner = -1);         (n)->timer = -1;         (n)->chan = 0xFF;     } while (0)
 
-GVAR(u8, SongBasePan);            /* base pan of the song */
-
-GVAR(s16, PitchBendPercent);           /* pitch bend in percent */
-
-GVAR(u16, SoundNumberOffset);           /* sound number offset */
-
-GVAR(u8, SongMasterVolume);            /* master volume of the song */
-
-GVAR(s32, SongTempo);           /* tempo read from a tempo event */
-
 u32 ReadVarLengthNumber(const u8 **pp);
-
-GVAR(const char, TrackChunkId, []);  /* track chunk id */
-
-GVAR(const char, FileHeaderChunkId, []);  /* file header chunk id */
 
 u32 ReadBigEndianWord(const u8 **pp);
 
-/* Reads a variable-length number (7 bits per byte, high bit = more) and advances *pp. */
-
 // 0x800444F8
+/* Reads a variable-length number (7 bits per byte, high bit = more) and advances *pp. */
 u32 ReadVarLengthNumber(const u8 **pp)
 {
     const u8 *q = *pp;
@@ -54,8 +35,8 @@ u32 ReadVarLengthNumber(const u8 **pp)
     return v;
 }
 
-/* Reads a big-endian signed halfword through a byte cursor and advances it by 2. */
 // 0x80044554
+/* Reads a big-endian signed halfword through a byte cursor and advances it by 2. */
 s16 ReadBigEndianS16(const u8 **cursor)
 {
     const u8 *p = *cursor;
@@ -64,8 +45,8 @@ s16 ReadBigEndianS16(const u8 **cursor)
     return (s16)((p[0] << 8) + p[1]);
 }
 
-/* Reads a big-endian word and advances *pp by 4. */
 // 0x80044588
+/* Reads a big-endian word and advances *pp by 4. */
 u32 ReadBigEndianWord(const u8 **pp)
 {
     const u8 *q = *pp;
@@ -81,8 +62,8 @@ u32 ReadBigEndianWord(const u8 **pp)
     return v | q[3];
 }
 
-/* Default values of a 5 byte record. */
 // 0x800445DC
+/* Default values of a 5 byte record. */
 void SetDefaultNoteRecord(NoteChan *p)
 {
     p->volume = 0x7F;
@@ -92,12 +73,13 @@ void SetDefaultNoteRecord(NoteChan *p)
     p->bank = 0;
 }
 
-/* Pitch of table entry `idx`, moved by `percent` towards its next (percent > 0) or previous neighbour. */
 // 0x800445FC
+/* Pitch of table entry `idx`, moved by `percent` towards its next (percent > 0) or previous neighbour. */
 int GetPitchTowardsNeighbour(int idx, int percent)
 {
     int pitch = PitchTable[idx];
-    int other, diff;
+    int other;
+    int diff;
 
     if (percent == 0) {
         return pitch;
@@ -120,8 +102,8 @@ int GetPitchTowardsNeighbour(int idx, int percent)
     return pitch;
 }
 
-/* Releases the notes `note` of channel `chan` that belong to the current song. */
 // 0x800446CC
+/* Releases the notes `note` of channel `chan` that belong to the current song. */
 void ReleaseSongNotes(u8 chan, u8 note)
 {
     int i;
@@ -134,8 +116,8 @@ void ReleaseSongNotes(u8 chan, u8 note)
     }
 }
 
-/* Counts the timers of the notes of song `owner` down by its tick (SongStates table) and frees those that ran out. */
 // 0x800447A4
+/* Counts the timers of the notes of song `owner` down by its tick (SongStates table) and frees those that ran out. */
 void CountDownSongNotes(int owner)
 {
     s32 tick = SongSlots[owner].step;
@@ -153,8 +135,8 @@ void CountDownSongNotes(int owner)
     }
 }
 
-/* Frees all notes of song `owner`. */
 // 0x80044888
+/* Frees all notes of song `owner`. */
 void FreeSongNotes(int owner)
 {
     int i;
@@ -166,15 +148,17 @@ void FreeSongNotes(int owner)
     }
 }
 
-/* Starts note `note` on script channel `chan` with velocity `vel` (0 = release it) and a length of `len` ticks (-1 = open). */
 // 0x80044928
+/* Starts note `note` on script channel `chan` with velocity `vel` (0 = release it) and a length of `len` ticks (-1 = open). */
 void StartSongNote(u8 chan, u8 note, u8 vel, int len)
 {
     NoteChan *cfg;
     NoteSlot *slot;
     VoiceCtx ctx;
     int idx = note - 0x24;
-    int pan, pitch, handle;
+    int pan;
+    int pitch;
+    int handle;
 
     if (vel == 0) {
         ReleaseSongNotes(chan, (u8)idx);
@@ -209,8 +193,8 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
     }
 }
 
-/* Resets the 16 channel setups of song `song` and frees its notes. */
 // 0x80044AE0
+/* Resets the 16 channel setups of song `song` and frees its notes. */
 void ResetSongChannels(int song)
 {
     int i;
@@ -221,8 +205,8 @@ void ResetSongChannels(int song)
     FreeSongNotes(song);
 }
 
-/* Sets reverb preset `preset` (0 = off, 1..13), remembering the flag in p->reverb. */
 // 0x80044B58
+/* Sets reverb preset `preset` (0 = off, 1..13), remembering the flag in p->reverb. */
 void SetReverbPreset(NoteChan *p, u8 preset)
 {
     SpuReverbAttr attr;
@@ -247,8 +231,8 @@ void SetReverbPreset(NoteChan *p, u8 preset)
     }
 }
 
-/* Sets the reverb depth of the current preset: `vol` (0..255) on the left (flag 0) or the right (flag non-zero) side. */
 // 0x80044BF4
+/* Sets the reverb depth of the current preset: `vol` (0..255) on the left (flag 0) or the right (flag non-zero) side. */
 void SetReverbDepth(u8 vol, int right)
 {
     SpuReverbAttr attr;
@@ -269,8 +253,8 @@ void SetReverbDepth(u8 vol, int right)
     ApplyReverbSettings(&attr);
 }
 
-/* Applies controller `ctrl` = `val` to the channel setup `c`. */
 // 0x80044C74
+/* Applies controller `ctrl` = `val` to the channel setup `c`. */
 void ApplyChannelController(NoteChan *c, u8 ctrl, u8 val)
 {
     switch (ctrl) {
@@ -300,13 +284,16 @@ void ApplyChannelController(NoteChan *c, u8 ctrl, u8 val)
     }
 }
 
-/* Executes a channel event of track `t`; returns 0, or -0x3C for an unknown event. */
 // 0x80044D78
+/* Executes a channel event of track `t`; returns 0, or -0x3C for an unknown event. */
 int ExecuteChannelEvent(SongTrack *t)
 {
     int ret = 0;
     int chan;
-    u8 note, vel, ctrl, val;
+    u8 note;
+    u8 vel;
+    u8 ctrl;
+    u8 val;
 
     if (!(t->status & 0x80)) {
         P32_POSTDEC(t->cursor);
@@ -353,8 +340,8 @@ int ExecuteChannelEvent(SongTrack *t)
     return ret;
 }
 
-/* Skips the data of the system event 0xF2 (2 bytes) or 0xF3 (1 byte). */
 // 0x80044F98
+/* Skips the data of the system event 0xF2 (2 bytes) or 0xF3 (1 byte). */
 void SkipSystemEvent(SongTrack *t)
 {
     if (t->status == 0xF2) {
@@ -364,8 +351,8 @@ void SkipSystemEvent(SongTrack *t)
     }
 }
 
-/* Skips a block of data (variable-length size). */
 // 0x80044FE0
+/* Skips a block of data (variable-length size). */
 void SkipEventData(SongTrack *t)
 {
     u32 n = ReadVarLengthNumber(&t->cursor);
@@ -373,8 +360,8 @@ void SkipEventData(SongTrack *t)
     P32_ADD(t->cursor, n);
 }
 
-/* Executes a meta event: tempo (0x51), end of track (0x2F), skips the known text/data ones; returns 0 or -0x3B. */
 // 0x8004501C
+/* Executes a meta event: tempo (0x51), end of track (0x2F), skips the known text/data ones; returns 0 or -0x3B. */
 int ExecuteMetaEvent(SongTrack *t)
 {
     const u8 *c = P32_GET(t->cursor);
@@ -400,8 +387,8 @@ int ExecuteMetaEvent(SongTrack *t)
     return ret;
 }
 
-/* Reads and executes one event of track `t`; returns 0 or an error code. */
 // 0x80045170
+/* Reads and executes one event of track `t`; returns 0 or an error code. */
 int ExecuteTrackEvent(SongTrack *t)
 {
     int ret = 0;
@@ -422,11 +409,13 @@ int ExecuteTrackEvent(SongTrack *t)
     return ret;
 }
 
-/* Advances all tracks of song `s` by one update: runs the events that are due; returns 0 or a negative error code. */
 // 0x80045228
+/* Advances all tracks of song `s` by one update: runs the events that are due; returns 0 or a negative error code. */
 int AdvanceSong(Song *s)
 {
-    int i, a0, a1;
+    int i;
+    int a0;
+    int a1;
 
     SongTempo = 0;
     P32_SET(ChannelConfigs, s->chans);
@@ -476,9 +465,9 @@ int AdvanceSong(Song *s)
     return 0;
 }
 
+// 0x800453F0
 /* Updates the songs: runs the tracks of every active song (`step` != 0 sets the update step to step * 20000);
    returns 0 or the negative error code of the interpreter. */
-// 0x800453F0
 int UpdateSongs(int step)
 {
     CurrentSongOwner = 0;
@@ -508,8 +497,8 @@ int UpdateSongs(int step)
     return 0;
 }
 
-/* Sets up song `song`: `mode` 1 = restart all tracks from the beginning, `flag` 1 = loop; `vol` < 0x80 sets the volume. */
 // 0x80045560
+/* Sets up song `song`: `mode` 1 = restart all tracks from the beginning, `flag` 1 = loop; `vol` < 0x80 sets the volume. */
 int SetupSong(int song, int mode, int flag, u8 vol)
 {
     Song *s;
@@ -548,8 +537,8 @@ int SetupSong(int song, int mode, int flag, u8 vol)
     return 0;
 }
 
-/* Stops song `song` and silences its notes. */
 // 0x800456D4
+/* Stops song `song` and silences its notes. */
 int StopSong(int song)
 {
     Song *s;
@@ -566,8 +555,8 @@ int StopSong(int song)
     return 0;
 }
 
-/* Stops all songs and the sound output. */
 // 0x8004574C
+/* Stops all songs and the sound output. */
 void StopAllSongs(void)
 {
     int i = 0;
@@ -579,8 +568,8 @@ void StopAllSongs(void)
     StopAllVoices();
 }
 
-/* Sets volume `vol` (0..0x7F) and pan `pan` of song `song` and applies them to its playing notes. */
 // 0x8004578C
+/* Sets volume `vol` (0..0x7F) and pan `pan` of song `song` and applies them to its playing notes. */
 int SetSongVolumePan(int song, u8 vol, u8 pan)
 {
     Song *s;
@@ -623,8 +612,8 @@ int SetSongVolumePan(int song, u8 vol, u8 pan)
     return 0;
 }
 
-/* Sets the pitch bend of song `song` (percent) and applies it to its playing notes. */
 // 0x8004593C
+/* Sets the pitch bend of song `song` (percent) and applies it to its playing notes. */
 int SetSongPitchBend(int song, s16 bend)
 {
     Song *s;
@@ -648,8 +637,8 @@ int SetSongPitchBend(int song, s16 bend)
     return 0;
 }
 
-/* Finds the track chunks of the song file of `s`; returns 0 or -0x3A when a chunk id is wrong. */
 // 0x80045A4C
+/* Finds the track chunks of the song file of `s`; returns 0 or -0x3A when a chunk id is wrong. */
 int FindSongTracks(Song *s)
 {
     const u8 *p = P32_GET(s->data) + (s->hdrLen + 8);
@@ -681,8 +670,8 @@ int FindSongTracks(Song *s)
     return 0;
 }
 
-/* Prepares a loaded song for playing: reads the tempo track and the first delay of the other tracks. */
 // 0x80045B38
+/* Prepares a loaded song for playing: reads the tempo track and the first delay of the other tracks. */
 void PrepareSong(Song *s)
 {
     int i;
@@ -717,9 +706,9 @@ void PrepareSong(Song *s)
     }
 }
 
+// 0x80045CC4
 /* Loads the song file `data` (id `id` is the base of its sound numbers) into a free slot and prepares it; returns the
    slot, or a negative error code. */
-// 0x80045CC4
 int LoadSong(const u8 *data, u16 id)
 {
     int i = 0;
@@ -774,8 +763,8 @@ int LoadSong(const u8 *data, u16 id)
     return -0x36;
 }
 
-/* Releases song slot `song`. */
 // 0x80045E80
+/* Releases song slot `song`. */
 int ReleaseSongSlot(int song)
 {
     Song *s;
@@ -791,11 +780,12 @@ int ReleaseSongSlot(int song)
     return 0;
 }
 
-/* Initializes the song slots and the note slots. */
 // 0x80045EF4
+/* Initializes the song slots and the note slots. */
 void InitSongSlots(void)
 {
-    int i, j;
+    int i;
+    int j;
 
     for (i = 0; i < 24; i++) {
         NoteSlots[i].pad[1] = 0;

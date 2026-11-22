@@ -25,12 +25,12 @@ typedef struct SkinData {
     SkinBone bones[1];           /* 0x08: runs of numBones bones, each followed by its blends */
 } SkinData;
 
+// UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
+// 0x80022500
 /* Skins the vertices of a mocap model: for every bone the matrix at `mats` (0x20 bytes: rotation, translation) is
  * loaded into the GTE; the bone's vertex run is transformed into the model's x/y (obj + 0x20) and z (obj + 0x5E8)
  * lists, and its blended vertices (index, weight) are mixed with the value already there: out = old * (1 - w) +
  * new * w (weights in 1/4096 after the shift by 4). `desc` holds the vertex source lists (+0x10 x/y, +0x14 z). */
-// UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
-// 0x80022500
 void SkinMocapVertices(void *mats, MocapObj *obj, const ModelEntry *desc)
 {
     const SkinData *data = (const SkinData *)(uptr)(u32)obj->skin;
@@ -42,7 +42,17 @@ void SkinMocapVertices(void *mats, MocapObj *obj, const ModelEntry *desc)
     u16 *outZ = (u16 *)obj->vz;
     const Matrix *m = (const Matrix *)mats;
     s32 bones = data->numBones;
-    u32 first, n, vi, w, inv, a1, a2, a3, b1, b2, b3;
+    u32 first;
+    u32 n;
+    u32 vi;
+    u32 w;
+    u32 inv;
+    u32 a1;
+    u32 a2;
+    u32 a3;
+    u32 b1;
+    u32 b2;
+    u32 b3;
 
     do {
         GTE_CTC2(0, ((const u32 *)m->m)[0]);

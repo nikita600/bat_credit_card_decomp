@@ -37,7 +37,8 @@ void DrawGadgetCarousel(HudPane *pane)
     Matrix m;
     void *out[2];
     s16 step;
-    int s4, s3;
+    int s4;
+    int s3;
     HudItem *s2;
     s16 fp;
     int v;
@@ -75,7 +76,8 @@ void DrawGadgetCarousel(HudPane *pane)
             int s0 = ONE - (cosv + ONE) / 2;
             int x = (sinv * 120) / ONE;
             int y = (cosv * 50) / ONE;
-            int s5, s1;
+            int s5;
+            int s1;
 
             if (x != 0) {
                 int t = (PanelSlidePhase * 100) / ONE;
@@ -317,7 +319,8 @@ void DrawGadgetSelectionScreen(void)
     DrawHudFrameSlideIn();
     pics = GetTextureOffset(5);
     do {
-        u16 a, b;
+        u16 a;
+        u16 b;
         HudLine *ln;
         s16 sx;
 
@@ -573,7 +576,10 @@ void DrawTiledBackdrop(u16 cx, u16 cy, s16 scale, u16 idx)
 {
     u32 saved = CurrentOrderingTable;
     const TexRect *rec;
-    int w, h, x, y;
+    int w;
+    int h;
+    int x;
+    int y;
 
     CurrentOrderingTable = saved + 0x800;
     rec = (TexRect *)GetTextureOffset(2) + idx;
@@ -641,7 +647,8 @@ void DrawTiledBackdrop(u16 cx, u16 cy, s16 scale, u16 idx)
  * with the panel phase PanelSlidePhase. */
 void MoveBackdropLight(void)
 {
-    int a, b;
+    int a;
+    int b;
 
     BackdropLightPhases[0] += 0xA;
     BackdropLightPhases[1] += 0xC;
@@ -870,7 +877,8 @@ void DrawHudSliderRow(u16 *x, u16 *y, HudItem *it)
     int pct;
     u8 col[3];
     Rect r;
-    void *o1[2], *o2[2];
+    void *o1[2];
+    void *o2[2];
 
     DrawHudItemName(x, y, it);
     if ((it->f04 & 0xF) == 1) {

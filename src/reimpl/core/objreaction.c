@@ -8,43 +8,25 @@
 #include "core/mapquery.h"
 #include "core/objreact.h"
 
+#define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
+
 GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
 
 GVAR(u32, ScriptSlotList, []);
-
-void PlayEffectSound14(void);
-
 GVAR(u16, PadButtons, []);
 
-GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
-
-GVAR(u32, DebugObjectUnit);
-
-s16 GetAngleDifference(int from, int to);
-
-u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
-
-GVAR(char, RemoteCameraDisplayName, []); GVAR(char, RemoteCameraEndName, []);
-
+GVAR(u32, GameSlotList, []);
+GVAR(u32, ActorSlotList, []);
 GVAR(u32, SecondCameraObject, []);
 
+void PlayEffectSound14(void);
+s16 GetAngleDifference(int from, int to);
 
-#define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
-
-GVAR(u32, GameSlotList, []);
-
+// 0x80037D74
 /* Reaction of a standing object: depending on the state (3, 5, 0xD, 0xE, 0x19, 0x1A, 0x23) goes on to
  * the state function HitReactionState or to the states 0x19/0x1A/0x1B/0x23 by the energy byte (0x13, >= 0x80 = dead)
  * and the parameter bit 2 of byte 9; keeps the object on the ground when `ground` is set. Returns 2 for an empty
  * cell, 0 otherwise. */
-
-int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
-
-// 0x80037D74
 int StandingReactionState(Fsm *f, u32 ground, u32 unused)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -111,11 +93,11 @@ int StandingReactionStateC(Fsm *f)
     return (s16)StandingReactionState(f, 1, 1);
 }
 
+// 0x80037F64
 /* The player's roll/dodge: state 3 starts (state 0x1C); 0x20 saves the position, angles and the "keep" byte of the
  * level on the stack and goes to 0x1E; 0x1E moves the object with the speed of the parameters while a counter
  * runs (and leaves to 0x22 when it ends); 0x22 restores everything from the stack and goes to 0x1D. Returns 2 for an
  * empty cell, 0 otherwise. */
-// 0x80037F64
 int PlayerRollState(Fsm *f)
 {
     Actor *lvl;
@@ -252,11 +234,11 @@ int HitReactionEntryState(Fsm *f)
     return (s16)StandingReactionStateA(f);
 }
 
+// 0x8003853C
 /* State 0x1C (hit by the player's attack): returns to the saved state, and when the player (the level object)
  * is in front of the actor within the reach (0x400, 0x240 for effect 0x66; the angle differences must be below
  * 0x200 / 0xAA) plays the effect, lowers the energy and kills the actor (state 0x19/0x23 when the energy falls
  * under 0x80). Then runs StandingReactionStateA. Returns 2 for an empty cell. */
-// 0x8003853C
 int HitByPlayerAttackState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
@@ -275,7 +257,9 @@ int HitByPlayerAttackState(Fsm *f)
             int ahead = (s16)(dir + 0x800);
             int dBack;
             int dFront;
-            int limit, maxReach, quiet;
+            int limit;
+            int maxReach;
+            int quiet;
 
             if (GetAngleDifference(obj->rotY & 0xFFF, ahead) < 0) {
                 dBack = -GetAngleDifference(obj->rotY & 0xFFF, ahead);
@@ -313,9 +297,9 @@ int HitByPlayerAttackState(Fsm *f)
     return (s16)StandingReactionStateA(f);
 }
 
+// 0x800387B8
 /* Puts every slot of class 0x300 of the queue whose object's effect byte is 0x66/0x67 and which is dead (byte 0x13
  * >= 0x80) into state 0x1C, keeping the old state on its stack. */
-// 0x800387B8
 void SetDeadSlotsToHitState(SlotQueue *q)
 {
     FileSlot *node = P32_GET(q->head);
@@ -352,9 +336,9 @@ void SetAllObjectsDeadHitState(void)
     SetDeadSlotsToHitState((SlotQueue *)(uptr)(u32)ActorSlotList[0]);
 }
 
+// 0x80038930
 /* Empty debug function of the original: the arguments are not used, only two countdown loops of the original
  * remain (they delay by a few iterations). */
-// 0x80038930
 void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4)
 {
     volatile int n;

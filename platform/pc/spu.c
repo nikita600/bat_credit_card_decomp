@@ -10,25 +10,6 @@
 #include <stdlib.h>
 #include "types.h"
 
-typedef struct { s16 left, right; } Vol;
-typedef struct {
-    u32 voice, mask;
-    Vol volume, volmode, volumex;
-    u16 pitch, note, sampleNote;
-    s16 envx;
-    u32 addr, loopAddr;
-    s32 aMode, sMode, rMode;
-    u16 ar, dr, sr, rr, sl;
-} VoiceAttr;
-typedef struct {
-    u32 mask;
-    Vol mvol;
-    s32 mvolmode;
-    Vol mvolx;
-    struct { Vol volume; s32 reverb; s32 mix; } cd;
-    struct { Vol volume; s32 reverb; s32 mix; } ext;
-} CommonAttr;
-
 #define SPU_RAM_SIZE 0x80000
 #define VOICES       24
 #define RATE         44100
@@ -48,6 +29,53 @@ typedef struct {
 #define M_SL     0x8000
 #define M_LSAX   0x10000
 
+/* ---- SPU memory allocator (first fit over a table of blocks) ---- */
+#define MAX_BLOCKS 256
+
+typedef struct {
+    s16 left;
+    s16 right;
+} Vol;
+
+typedef struct {
+    u32 voice;
+    u32 mask;
+    Vol volume;
+    Vol volmode;
+    Vol volumex;
+    u16 pitch;
+    u16 note;
+    u16 sampleNote;
+    s16 envx;
+    u32 addr;
+    u32 loopAddr;
+    s32 aMode;
+    s32 sMode;
+    s32 rMode;
+    u16 ar;
+    u16 dr;
+    u16 sr;
+    u16 rr;
+    u16 sl;
+} VoiceAttr;
+
+typedef struct {
+    u32 mask;
+    Vol mvol;
+    s32 mvolmode;
+    Vol mvolx;
+    struct {
+        Vol volume;
+        s32 reverb;
+        s32 mix;
+    } cd;
+    struct {
+        Vol volume;
+        s32 reverb;
+        s32 mix;
+    } ext;
+} CommonAttr;
+
 enum { ENV_OFF, ENV_ATTACK, ENV_DECAY, ENV_SUSTAIN, ENV_RELEASE };
 
 typedef struct {
@@ -56,21 +84,33 @@ typedef struct {
     int phase;
     int level;        /* envelope 0 .. 0x7FFF */
     int envCount;     /* samples until the next envelope step */
-    int volL, volR;   /* -0x4000 .. 0x3FFF */
+    /* -0x4000 .. 0x3FFF */
+    int volL;
+    int volR;
     int pitch;        /* 0x1000 = 44100 Hz */
-    u32 start, loop;  /* byte addresses in SPU RAM */
+    /* byte addresses in SPU RAM */
+    u32 start;
+    u32 loop;
     u32 cur;          /* address of the current ADPCM block */
     int pos;          /* position inside the block, 0..27, in 1/0x1000 units: fractional part below */
     u32 frac;
-    int old1, old2;
+    int old1;
+    int old2;
     s16 buf[28 + 3];  /* three samples of the previous block for the interpolation, then the decoded block */
     int decoded;      /* the block in buf is valid */
     int ended;
     /* ADSR parameters (hardware form) */
-    int aExp, aShift, aStep;
-    int dShift, sLevel;
-    int sExp, sDec, sShift, sStep;
-    int rExp, rShift;
+    int aExp;
+    int aShift;
+    int aStep;
+    int dShift;
+    int sLevel;
+    int sExp;
+    int sDec;
+    int sShift;
+    int sStep;
+    int rExp;
+    int rShift;
 } Voice;
 
 static u8 Ram[SPU_RAM_SIZE];
@@ -78,15 +118,19 @@ static Voice V[VOICES];
 static SDL_AudioDeviceID Dev;
 static int Inited;
 static u32 XferAddr;
-static int MasterL = 0x3FFF, MasterR = 0x3FFF;
-static int CdVolL, CdVolR, CdMix = 1;
+static int MasterL = 0x3FFF;
+static int MasterR = 0x3FFF;
+static int CdVolL;
+static int CdVolR;
+static int CdMix = 1;
 static int Muted;
 static int (*CdPull)(s16 *buf, int frames);   /* fills `frames` stereo frames, returns how many it made */
 
 /* ---- ADSR ---- */
 static void EnvStepInit(Voice *v, int shift, int step, int dec, int exp, int *wait, int *delta)
 {
-    int w, d;
+    int w;
+    int d;
 
     d = dec ? (-8 + step) : (7 - step);
     if (dec) {
@@ -107,7 +151,13 @@ static void EnvStepInit(Voice *v, int shift, int step, int dec, int exp, int *wa
 
 static void EnvTick(Voice *v)
 {
-    int wait = 1, delta = 0, shift = 0, step = 0, dec = 0, exp = 0, target = -1;
+    int wait = 1;
+    int delta = 0;
+    int shift = 0;
+    int step = 0;
+    int dec = 0;
+    int exp = 0;
+    int target = -1;
 
     switch (v->phase) {
     case ENV_ATTACK:
@@ -152,7 +202,9 @@ static const int F1[5] = { 0, 0, -52, -55, -60 };
 static void DecodeBlock(Voice *v)
 {
     const u8 *b = &Ram[v->cur & (SPU_RAM_SIZE - 1) & ~15u];
-    int shift = b[0] & 15, filter = (b[0] >> 4) & 7, i;
+    int shift = b[0] & 15;
+    int filter = (b[0] >> 4) & 7;
+    int i;
     int flags = b[1];
 
     if (filter > 4) {
@@ -212,7 +264,9 @@ static void NextBlock(Voice *v)
 
 static int VoiceSample(Voice *v)
 {
-    int a, b, s;
+    int a;
+    int b;
+    int s;
 
     if (!v->decoded) {
         DecodeBlock(v);
@@ -272,7 +326,9 @@ static u32 WavFrames;
 static void Mix(void *user, Uint8 *stream, int len)
 {
     s16 *out = (s16 *)stream;
-    int frames = len / 4, i, n;
+    int frames = len / 4;
+    int i;
+    int n;
     static s16 cd[4096 * 2];
 
     (void)user;
@@ -288,7 +344,9 @@ static void Mix(void *user, Uint8 *stream, int len)
         n = CdPull(cd, frames);
     }
     for (i = 0; i < frames; i++) {
-        int l = 0, r = 0, k;
+        int l = 0;
+        int r = 0;
+        int k;
 
         for (k = 0; k < VOICES; k++) {
             Voice *v = &V[k];
@@ -325,7 +383,8 @@ static void Mix(void *user, Uint8 *stream, int len)
 static void WavClose(void)
 {
     if (WavFile != NULL) {
-        u32 data = WavFrames * 4, v;
+        u32 data = WavFrames * 4;
+        u32 v;
         fseek(WavFile, 0, SEEK_SET);
         fwrite("RIFF", 1, 4, WavFile); v = 36 + data; fwrite(&v, 4, 1, WavFile);
         fwrite("WAVEfmt ", 1, 8, WavFile); v = 16; fwrite(&v, 4, 1, WavFile);
@@ -363,7 +422,8 @@ void Plat_CdAudioSetSource(int (*pull)(s16 *buf, int frames))
 /* ---- PsyQ API ---- */
 void SpuInit(void)
 {
-    SDL_AudioSpec want, have;
+    SDL_AudioSpec want;
+    SDL_AudioSpec have;
 
     if (Inited) {
         return;
@@ -406,9 +466,11 @@ void SpuStart(void)
     SpuInit();
 }
 
-/* ---- SPU memory allocator (first fit over a table of blocks) ---- */
-#define MAX_BLOCKS 256
-static struct { u32 addr, size; int used; } Blocks[MAX_BLOCKS];
+static struct {
+    u32 addr;
+    u32 size;
+    int used;
+} Blocks[MAX_BLOCKS];
 static int BlockCount;
 static u32 MemEnd = SPU_RAM_SIZE;
 
@@ -424,7 +486,8 @@ void SpuInitMalloc(s32 num, char *top)
 
 s32 SpuMalloc(s32 size)
 {
-    int i, j;
+    int i;
+    int j;
     u32 sz = ((u32)size + 63) & ~63u;
 
     if (BlockCount == 0) {
@@ -686,7 +749,8 @@ void SpuSetVoiceVolume(int voice, s16 left, s16 right)
 /* 0 = off, 1 = on, 2 = key on but the envelope is 0 (ended), 3 = key off, envelope still running (release). */
 s32 SpuGetKeyStatus(u32 mask)
 {
-    int i, st = 0;
+    int i;
+    int st = 0;
 
     for (i = 0; i < VOICES; i++) {
         if (mask & (1u << i)) {

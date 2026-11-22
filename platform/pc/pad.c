@@ -44,7 +44,10 @@ static unsigned short Scripted(void)
     frame++;
     while (e != NULL && *e != 0) {
         char name[16];
-        int i = 0, a, z, n = 0;
+        int i = 0;
+        int a;
+        int z;
+        int n = 0;
 
         while (isalnum((unsigned char)*e) && i < 15) name[i++] = (char)tolower((unsigned char)*e++);
         name[i] = 0;
@@ -107,7 +110,8 @@ static unsigned short GamepadButtons(void)
     };
     const int threshold = 16384;
     unsigned short pressed = 0;
-    Sint16 x, y;
+    Sint16 x;
+    Sint16 y;
 
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) {
         return 0xFFFF;

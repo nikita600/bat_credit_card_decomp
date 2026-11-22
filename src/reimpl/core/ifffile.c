@@ -6,11 +6,11 @@
 #include "core/asset.h"
 #include "core/debug.h"
 
+// 0x8004E930
 /* Walks the chunks of an IFF "FORM" in memory. For every chunk whose 4-character id matches an entry of
  * `table` (null-terminated list, '?' in a name matches any character) the entry's handler is called with
  * the chunk data, id, size and `arg`; a non-zero (16 bit) result stops the walk and the function returns 0.
  * Returns 1 when all chunks were visited. Chunk data is padded to an even size. */
-// 0x8004E930
 int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg)
 {
     char id[8];

@@ -727,7 +727,8 @@ int HoveringPickupState(Fsm *s)
     FxObj *o = (FxObj *)P32_GET(s->obj);
     int r;
     int a2;
-    int sinv, t;
+    int sinv;
+    int t;
 
     if (s->state == 3) {
         u32 y = (u32)o->y;
@@ -799,7 +800,8 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     Fsm *slot;
     FxObj *o;
     u8 *cell;
-    int v1, y;
+    int v1;
+    int y;
 
     if (!((u16)idx < MAP_HEADER((MapObj *)piece)->numPickups)) {
         return NULL;
@@ -1035,7 +1037,8 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     u8 *piece = P32_GET(obj->piece);
     FileSlot *slot;
     FxObj *t;
-    u16 r1, r2;
+    u16 r1;
+    u16 r2;
 
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, GiveWorldPosnName) == 0) {
         return 3;

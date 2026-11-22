@@ -435,9 +435,11 @@ void UpdateScreenDispatcher(void)
 void DrawFrontEndBackdrop(void)
 {
     TexRect *tex = (TexRect *)GetTextureOffset(8);
-    s16 posA[3], posB[3];
+    s16 posA[3];
+    s16 posB[3];
     PolyFT4 *out;
-    int a, b;
+    int a;
+    int b;
 
     if (BackdropActive == 0) {
         return;
@@ -570,7 +572,9 @@ int WrapDeviceText(int a)
     char buf[0x88];
     char *src;
     char *line;
-    int col, row, i;
+    int col;
+    int row;
+    int i;
 
     for (row = 0; row < 6; row++) {
         for (i = 0x7F; i >= 0; i--) {
@@ -644,7 +648,8 @@ void MoveMenuSelection(int lo, int hi)
  * open the screen belonging to the selected entry: 0 -> 5, 1 -> 8, 2 -> 3 (anything else -> 2). */
 void MainMenuScreen(void)
 {
-    int sel, next;
+    int sel;
+    int next;
 
     MoveMenuSelection(0, 2);
     if (ScreenState != 0) {
@@ -671,7 +676,9 @@ void MainMenuScreen(void)
 void EnterMemoryCardScreen(void)
 {
     u16 st[2];
-    int cnt, next, r;
+    int cnt;
+    int next;
+    int r;
 
     BackdropVisible = 0;
     OrbitSpritesHidden = 1;
@@ -709,7 +716,9 @@ void EnterMemoryCardScreen(void)
  * WrapDeviceText and open the next screen (9 when the card gave nothing). */
 void LoadFromCardScreen(void)
 {
-    int sel, next, r;
+    int sel;
+    int next;
+    int r;
 
     MoveMenuSelection(0, 2);
     if (ScreenState != 0) {
@@ -815,7 +824,8 @@ int AdjustValueWithButtons(u16 *value, int step, int max)
 void SettingsScreen(void)
 {
     int is7 = (OptionsList == 7);
-    int state, sel;
+    int state;
+    int sel;
     u16 v;
     int next;
 
@@ -1000,7 +1010,8 @@ void DrawDebugCursor(void)
 {
     char buf[0x40];
     LineG3 *p;
-    u16 x, y;
+    u16 x;
+    u16 y;
 
     if (DebugCursorEnabled == 0) {
         return;
@@ -1181,7 +1192,9 @@ void DrawMenuShade(int unused0, int unused1, const Rect *box, int shadow)
  * horizontally to the middle between the start and x1 and then to (x1, y2); linked into ordering table slot 2. */
 void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
 {
-    int start, half, ymid;
+    int start;
+    int half;
+    int ymid;
     u16 ex1 = x1;
     u16 ey2 = y2;
     LineG3 *p;
@@ -1244,9 +1257,14 @@ void DrawOptionsScreen(int draw, int progress)
     char buf[0x20];
     Rect rect;
     Ovl1SVec sv;
-    s32 sxy, pp;
+    s32 sxy;
+    s32 pp;
     const char *text;
-    int i, k, x, y, flag;
+    int i;
+    int k;
+    int x;
+    int y;
+    int flag;
     const Ovl1Slot16 *rec;
 
     rot[0] = -ANGLE_QUARTER;
@@ -1339,7 +1357,8 @@ void DrawScrollBarMarker(int pos)
  * 7 = finished. Always ends with the debug cursor drawing (DrawDebugCursor). */
 void UpdateScrollAnimation(void)
 {
-    int base, q;
+    int base;
+    int q;
 
     switch (MenuCursorState) {
     case 1:
@@ -1530,11 +1549,26 @@ void DrawModelFaces(Ovl1Model *r)
     const Ovl1Face *face = P32_GET(r->faces);
     Ovl1SVec in[4];
     Ovl1SVec out[4];
-    Vec3 e1, e2, cross, nrm, lnrm;
-    s32 nclipP, otz, flag;
+    Vec3 e1;
+    Vec3 e2;
+    Vec3 cross;
+    Vec3 nrm;
+    Vec3 lnrm;
+    s32 nclipP;
+    s32 otz;
+    s32 flag;
     long nclip;
     u8 col[4];
-    int n, i, t, sq, sq2, sq4, dot, R, G, B;
+    int n;
+    int i;
+    int t;
+    int sq;
+    int sq2;
+    int sq4;
+    int dot;
+    int R;
+    int G;
+    int B;
     const TexRect *tex;
     PolyFT4 *prim;
 
@@ -1580,7 +1614,9 @@ void DrawModelFaces(Ovl1Model *r)
             }
             sq = (t * t) >> 12;
             if (P32_GET(r->colour)[0] != 0) {
-                int c0 = P32_GET(r->colour)[0], c1 = P32_GET(r->colour)[1], c2 = P32_GET(r->colour)[2];
+                int c0 = P32_GET(r->colour)[0];
+                int c1 = P32_GET(r->colour)[1];
+                int c2 = P32_GET(r->colour)[2];
 
                 col[0] = c0 + ((c0 * sq) >> 12);
                 col[1] = c1 + ((c1 * sq) >> 12);
@@ -1718,7 +1754,10 @@ int FlyOutMenuEntry(int i)
     TexRect *tex;
     Ovl1Cursor *cur;
     PolyFT4 *out;
-    int a, step, d, q;
+    int a;
+    int step;
+    int d;
+    int q;
     u8 colour[4];
 
     if (ScreenState != 2) {
@@ -1803,8 +1842,10 @@ void DrawMenuEntryText(void)
     int selected = (CurrentMenuEntryText == CurrentMenuEntry);
     int blink = 0;
     int width = 0;
-    int i, len;
-    Ovl1SVec vec, outv;
+    int i;
+    int len;
+    Ovl1SVec vec;
+    Ovl1SVec outv;
     u8 mat[0x20];
     Ovl1Obj obj;
     u8 c;
@@ -1987,7 +2028,8 @@ void OpenSubMenu(int a)
  * language table TextStrings, from LanguageTextBuffer or, for ids 0..6 with bit 15 set, from the device (DeviceOps->getText). */
 void BuildScreenMenu(int screen)
 {
-    int idx, i;
+    int idx;
+    int i;
     Ovl1Screen *e;
     Ovl1Cursor *cur;
 
@@ -2097,11 +2139,13 @@ void DrawSprite3D(PolyFT4 **out, const s16 *pos, const void *rot, const TexRect 
 {
     s32 vec[3];
     Matrix mat;
-    s32 sink0, sink1;
+    s32 sink0;
+    s32 sink1;
     PolyFT4 *p;
     int w = tex->u1 - tex->u0;
     int h = tex->v2 - tex->v0;
-    int sw, sh;
+    int sw;
+    int sh;
     long otz;
 
     vec[0] = pos[0];
@@ -2275,8 +2319,11 @@ u16 GetMenuItemIcon(u16 i)
 void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 flag)
 {
     u8 col[3];          /* 0x78 */
-    u8 colA[3], colB[3];
-    s32 vecA[3], vecB[3], vecC[3];
+    u8 colA[3];
+    u8 colB[3];
+    s32 vecA[3];
+    s32 vecB[3];
+    s32 vecC[3];
     u16 rot[4];
     Matrix mat;
     Rect box;
@@ -2323,7 +2370,14 @@ void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 fla
 /* Place menu item `a1` on the rotating carousel: compute its angle from the scroll offset a2 and the item spacing, derive screen x / y with the sine table, then draw it (DrawMenuItem3D). */
 void PlaceCarouselItem(int unused, u16 a1, int a2, int a3)
 {
-    int t2, per, t3, ang, sn, cs, x, y;
+    int t2;
+    int per;
+    int t3;
+    int ang;
+    int sn;
+    int cs;
+    int x;
+    int y;
     s16 p2 = a2;
 
     CarouselSpinAngle = (CarouselSpinAngle + 6) & 0xFFF;
@@ -2349,7 +2403,11 @@ s16 GetCarouselSnapDistance(int a0, int a1)
     int ang = (a0 + a1) & 0xFFF;
     int q1 = ang / step;
     int r1 = ang % step;
-    int s0, s1, s5, v, pick;
+    int s0;
+    int s1;
+    int s5;
+    int v;
+    int pick;
 
     if (r0 == 0) {
         return -ang;
@@ -2491,7 +2549,8 @@ void PrintCardSlotStatus(int x, u16 kind, int a2, int a3)
 void CardStatusScreen(void)
 {
     char buf[0x90];
-    u16 s0, s1;
+    u16 s0;
+    u16 s1;
 
     if (CardStatusScreenDone == 0) {
         if (CardStatusInitPending != 0) {

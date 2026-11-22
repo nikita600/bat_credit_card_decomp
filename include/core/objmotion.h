@@ -4,6 +4,12 @@
 
 #include "game.h"
 
+GVAR(u16, EffectModeValue);
+GVAR(u16, ShotIntervalTable, []);
+GVAR(u16, ProjectileSpawnFlags, []);
+GVAR(u16, WaveAccum);
+GVAR(u16, WaveStep);
+
 int SwingingObjectState(Fsm *f);
 void SetRandomWaitTime(MapActor *o, FsmParams *p);
 int BigEnemyState(Fsm *f);

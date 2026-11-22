@@ -4,6 +4,10 @@
 
 #include "game.h"
 
+GVAR(u32, DebugObjectUnit);
+GVAR(char, RemoteCameraDisplayName, []);
+GVAR(char, RemoteCameraEndName, []);
+
 int StandingReactionState(Fsm *f, u32 ground, u32 unused);
 int StandingReactionStateA(Fsm *f);
 int StandingReactionStateB(Fsm *f);

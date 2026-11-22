@@ -4,6 +4,8 @@
 
 #include "game.h"
 
+GVAR(char, SoundConfigFileName, []);        /* config file name */
+
 int LoadSoundConfig(void);
 u16 ExchangeSoundOption(int a);
 s16 GetSoundEntryVolume(int i);

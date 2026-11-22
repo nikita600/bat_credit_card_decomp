@@ -33,17 +33,18 @@
 /* A plain global; the render core saves and restores them around nested calls itself. */
 #define PLAT_GLOBAL_REG(type, name, reg)   type name
 
-/* A buffer of the same size, allocated by the PC backend (platform/pc). */
-extern u8 PlatScratch[1024];
 #define PLAT_SCRATCH         ((void *)PlatScratch)
 
 /* The scratchpad stack is a PS1 speed trick: nothing to do on a host with a real stack. */
 #define PLAT_STACK_ENTER()   ((void)0)
 #define PLAT_STACK_LEAVE()   ((void)0)
-
-void Plat_Trap(void);                    /* debugger break / abort with a message */
 #define PLAT_TRAP()          Plat_Trap()
 #define PLAT_TRAP_V0_ZERO()  Plat_Trap()
+
+/* A buffer of the same size, allocated by the PC backend (platform/pc). */
+extern u8 PlatScratch[1024];
+
+void Plat_Trap(void);                    /* debugger break / abort with a message */
 
 #endif /* PLATFORM_PC */
 

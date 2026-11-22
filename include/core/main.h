@@ -4,6 +4,10 @@
 
 #include "game.h"
 
+GVAR(char, ConfigFileName, []);        /* config file name */
+GVAR(u16, FrameTimerDisableCount, []);         /* [0]: how many times the frame timer event is switched off */
+GVAR(u32, FrameTimerEventSlot, []);         /* [0]: the frame timer event */
+
 void FinishSceneSetup(void);
 void MainLoop(void);
 void FrameLoopForever(void);

@@ -7,6 +7,14 @@
 #include "mocap/mocap.h"
 #include "core/debug.h"
 
+#define TRACK_SUM(t, chan) ((int)(t)->rot.base + (((t)->rot.chan[chan] * (t)->rot.scale) >> 8))
+
+#define TRACK_ANGLE(t, chan) ((TRACK_SUM(t, chan) & 0xFFFF) >> 4)
+
+#define TRACK_MOVE(t, chan) ((int)(t)->move[chan] << 6)
+
+#define NEXT_TRACK(t) ((t) = (const TrackRec *)((const u8 *)(t) + (t)->size))
+
 /* One record of the track data of a frame (variable size, the records follow each other). A rotation value is a 16-bit base
  * plus a fraction (the byte of the channel times a scale), a translation value is a plain halfword per channel. */
 typedef struct TrackRec {
@@ -21,14 +29,6 @@ typedef struct TrackRec {
     };
 } TrackRec;
 
-#define TRACK_SUM(t, chan) ((int)(t)->rot.base + (((t)->rot.chan[chan] * (t)->rot.scale) >> 8))
-
-#define TRACK_ANGLE(t, chan) ((TRACK_SUM(t, chan) & 0xFFFF) >> 4)
-
-#define TRACK_MOVE(t, chan) ((int)(t)->move[chan] << 6)
-
-#define NEXT_TRACK(t) ((t) = (const TrackRec *)((const u8 *)(t) + (t)->size))
-
 static void copy_matrix(void *dst, const void *src)
 {
     u32 *d = (u32 *)dst;
@@ -40,17 +40,19 @@ static void copy_matrix(void *dst, const void *src)
     }
 }
 
+// 0x80029ABC
 /* Works out the matrices of all bones of a skeleton for one frame. Every bone runs a few commands on the
  * current frame's tracks (translation, rotation about an axis, all three rotations, ...); each command
  * builds a matrix that is multiplied into the bone's matrix (the very first translation of bone 0 is kept
  * on its own instead). A bone with no commands is a copy of its parent's matrix. The result of bone i is
  * written to bones[i]; bone 0 is combined with `out`. */
-// 0x80029ABC
 void BuildBoneMatrices(const MocapHeader *hdr, const AnimBody *anim, int chan, Matrix *out, Matrix *bones)
 {
     const TrackRec *track;
     const MocapBone *skel = (const MocapBone *)hdr;
-    Matrix a, b, c;
+    Matrix a;
+    Matrix b;
+    Matrix c;
     s16 rot[3];
     int count = hdr->count;
     int i;
@@ -146,7 +148,9 @@ void BuildBoneMatrices(const MocapHeader *hdr, const AnimBody *anim, int chan, M
                 b.t[2] = 0;
                 break;
             case 10: {
-                int r0, r1, r2;
+                int r0;
+                int r1;
+                int r2;
 
                 r0 = TRACK_ANGLE(track, chan);
                 NEXT_TRACK(track);

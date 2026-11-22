@@ -6,11 +6,10 @@
 
 /* Level table at LevelTable: start of the level in 1/512ths and a pointer to its data. */
 typedef struct LevelRec {
-    u16 x, z;
+    u16 x;
+    u16 z;
     P32(u32) data;
 } LevelRec;
-
-GVAR(LevelRec, LevelTable, []);
 
 /* Object that carries a position record at 0x38. */
 typedef struct PosRec {
@@ -25,6 +24,16 @@ typedef struct PosObj {
     u8 pad0[0x38];
     P32(struct_PosRec) rec;
 } PosObj;
+
+/* A rectangle of the screen as the minimap functions use it (x, y, w, h). */
+typedef struct MapRect {
+    u16 x;
+    u16 y;
+    u16 w;
+    u16 h;
+} MapRect;
+
+GVAR(LevelRec, LevelTable, []);
 
 FileSlot *FindObjectInBox(void *pos, void *list, int a, int b);
 
@@ -74,7 +83,6 @@ void EndMuzzleFlash(void *obj);
 
 void UpdateLevelState(void *obj);                              /* overlay function, TODO: name */
 
-
 s32 ApproxDistanceXZ(const Vec3 *a, const Vec3 *b);
 
 s32 GetDirectionAngleXZ(const Vec3 *a, const Vec3 *b);
@@ -112,9 +120,6 @@ u32 GetGroundDistance(const void *obj, const void *level, s32 *out);
 FileSlot *SpawnProjectile(void *obj, int a, s32 *pos, int kind);
 
 int AngleToDirectionNumber(int angle);
-
-/* A rectangle of the screen as the minimap functions use it (x, y, w, h). */
-typedef struct MapRect { u16 x, y, w, h; } MapRect;
 
 
 #endif

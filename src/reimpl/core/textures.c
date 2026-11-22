@@ -16,13 +16,9 @@
 
 /* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
  * stored in its bytes 0, 1, 4 and 9. */
-GVAR(FontWin, FontWindows, [8]);
-
-int MapLetterToControlCode(int unused, int ch);
-
-/* Slots 0x80..0x89 all map to slot 3, anything else is unchanged. */
 
 // 0x8003C134
+/* Slots 0x80..0x89 all map to slot 3, anything else is unchanged. */
 int MapTextureSlot(int a)
 {
     if ((u32)(a - 0x80) < 10) {
@@ -31,11 +27,12 @@ int MapTextureSlot(int a)
     return a;
 }
 
-/* Empties every texture set: no data, counters cleared, all entries reset, all texture offsets -1 (= none). */
 // 0x8003C150
+/* Empties every texture set: no data, counters cleared, all entries reset, all texture offsets -1 (= none). */
 void ResetAllTextureSets(void)
 {
-    u32 s, j;
+    u32 s;
+    u32 j;
 
     for (s = 0; s < 10; s++) {
         TexSlot *t = &TextureSets[s];
@@ -57,11 +54,11 @@ void ResetAllTextureSets(void)
     }
 }
 
+// 0x8003C23C
 /* Sets up texture set `kind` (0..9) for a new level: frees what it held, allocates `limit` * 16 bytes
  * of texture data and walks the list of texture records `recs` (4 or 8 bit), preparing for each the
  * VRAM rectangle (AllocVramPictureAligned / AllocVramPicture), the CLUT rectangle (AllocVramSlot) and, for 4 bit
  * textures, the 16 CLUT ids. Shared sets (0x80..0x89) are not allowed here. */
-// 0x8003C23C
 void SetupTextureSet(int kind, int limit, TexRecord *recs)
 {
     TexSlot *slot;
@@ -140,8 +137,8 @@ void SetupTextureSet(int kind, int limit, TexRecord *recs)
     }
 }
 
-/* Throws away texture set `id`: frees its data and resets all its lists (entries, CLUT, placed textures). */
 // 0x8003C654
+/* Throws away texture set `id`: frees its data and resets all its lists (entries, CLUT, placed textures). */
 void FreeTextureSet(int id)
 {
     TexSlot *slot;
@@ -171,9 +168,9 @@ void FreeTextureSet(int id)
     slot->count = 0;
 }
 
+// 0x8003C7EC
 /* Resets texture set `id` for reuse: forgets where entries are taken from and that no texture is placed.
  * `data` is kept, `data2` follows it. */
-// 0x8003C7EC
 void ResetTextureSet(int id)
 {
     TexSlot *slot;
@@ -194,8 +191,8 @@ void ResetTextureSet(int id)
     }
 }
 
-/* Sets the colour depth mode of the texture set that belongs to `a`. */
 // 0x8003C87C
+/* Sets the colour depth mode of the texture set that belongs to `a`. */
 void SetTextureSetDepth(int a, int mode)
 {
     int slot = MapTextureSlot(a);
@@ -203,9 +200,9 @@ void SetTextureSetDepth(int a, int mode)
     TextureSets[slot].mode = mode;
 }
 
+// 0x8003C8C4
 /* Address of texture `id` in memory: 0 for none, ids 0x80..0x89 are textures of the shared set 3
  * (NULL base stays when not placed), other ids are the data of their own set. */
-// 0x8003C8C4
 void *GetTextureOffset(int id)
 {
     if (id == 0xFF) {
@@ -224,8 +221,8 @@ void *GetTextureOffset(int id)
     return P32_GET(TextureSets[id].data);
 }
 
-/* First entry of list A of the current texture set (NULL when there is none). */
 // 0x8003C940
+/* First entry of list A of the current texture set (NULL when there is none). */
 void *GetTextureListA(int a)
 {
     int slot = MapTextureSlot(a);
@@ -236,8 +233,8 @@ void *GetTextureListA(int a)
     return TextureSets[slot].entriesA;
 }
 
-/* First entry of list B of the current texture set (NULL when there is none). */
 // 0x8003C994
+/* First entry of list B of the current texture set (NULL when there is none). */
 void *GetTextureListB(int a)
 {
     int slot = MapTextureSlot(a);
@@ -248,9 +245,9 @@ void *GetTextureListB(int a)
     return TextureSets[slot].entriesB;
 }
 
+// 0x8003C9E8
 /* Texture set a name letter stands for: digits are the shared textures 0x80..0x89, a few letters
  * (c e f g l o p r v w) are the fixed sets, 0xFF is "none". Anything else is fatal. */
-// 0x8003C9E8
 int GetTexturePageIndex(int c)
 {
     int ch = tolower((s8)c);
@@ -275,15 +272,15 @@ int GetTexturePageIndex(int c)
     return 0;
 }
 
-/* Texture set of the entry whose third byte is its letter. */
 // 0x8003CB78
+/* Texture set of the entry whose third byte is its letter. */
 int GetTextureSetFromName(const u8 *p)
 {
     return GetTexturePageIndex(p[2]);
 }
 
-/* Number in the fourth byte of an entry name. */
 // 0x8003CB9C
+/* Number in the fourth byte of an entry name. */
 int GetTextureNumberFromName(const u8 *p)
 {
     return p[3] - 0x30;
@@ -291,20 +288,25 @@ int GetTextureNumberFromName(const u8 *p)
 
 /* One texture rectangle of the list TextureBoundsHandler reads (6 bytes). */
 typedef struct TexBound {
-    u8 u, v, w, h;
+    u8 u;
+    u8 v;
+    u8 w;
+    u8 h;
     u8 clut;                     /* palette number inside the set */
     u8 pad;
 } TexBound;
 
+// 0x8003CBA8
 /* Texture chunk handler: turns a list of texture rectangles (6 bytes each: u, v, width, height, CLUT number,
  * unused) into texture coordinate records (16 bytes each) of the texture set the entry `name` belongs
  * to, appending them at the set's write pointer. Records are checked against the limit of the set. */
-// 0x8003CBA8
 int TextureBoundsHandler(const u8 *list, const u8 *name)
 {
     int page = GetTextureSetFromName(name);
     int shared = 0;
-    int slotIdx, n, count;
+    int slotIdx;
+    int n;
+    int count;
     TexSlot *slot;
     TexRect *dst;
     const TexBound *src;
@@ -361,9 +363,9 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
     return 0;
 }
 
+// 0x8003CE64
 /* Texture chunk handler: uploads the image `data` to the VRAM rectangle that entry `name` of its set
  * describes, unless that entry is of type 6. Always returns 0. */
-// 0x8003CE64
 int TextureImageHandler(void *data, const u8 *name)
 {
     int slot = MapTextureSlot(GetTextureSetFromName(name));
@@ -376,10 +378,10 @@ int TextureImageHandler(void *data, const u8 *name)
     return 0;
 }
 
+// 0x8003CF08
 /* Texture chunk handler for a CLUT chunk: copies the palette colours into the VRAM CLUT rows of the set,
  * fixing up the transparency bit (colour 0 stays 0, others get bit 15 set unless they are black beyond the
  * mode's colour count, which become 0x0421). Always returns 0. */
-// 0x8003CF08
 int TextureClutHandler(u8 *data, const u8 *name)
 {
     int slotIdx = MapTextureSlot(GetTextureSetFromName(name));
@@ -396,7 +398,10 @@ int TextureClutHandler(u8 *data, const u8 *name)
     }
     while (colours > 0 && blocks != 0) {
         VramEntry *entry = &ts->entriesB[n + block];
-        int width, index, mask, k;
+        int width;
+        int index;
+        int mask;
+        int k;
         u8 *p;
 
         rect.x = entry->x;
@@ -435,17 +440,19 @@ int TextureClutHandler(u8 *data, const u8 *name)
     return 0;
 }
 
+// 0x8003D198
 /* Loads all textures of the current level: collects, per kind, the entries of the table at TextureRecords16 that
  * belong to it and places them (SetupTextureSet); then loads the texture file "TPG<n>" (or the default
  * page) and runs its chunk handlers. */
-// 0x8003D198
 void TextureHandler(void)
 {
     TexRecord recs[17];        /* one more for the terminator */
     u32 name[2];                 /* 5 character sub file name */
-    u16 kind, count;
+    u16 kind;
+    u16 count;
     int total = 0;
-    u16 k, i;
+    u16 k;
+    u16 i;
     int size;
     AssetEntry *file;
     void *buffer;
@@ -510,8 +517,8 @@ void TextureHandler(void)
     FreeMemory(buffer);
 }
 
-/* Calls FreeTextureSet for four fixed ids unless `a` is 0xFF. */
 // 0x8003D458
+/* Calls FreeTextureSet for four fixed ids unless `a` is 0xFF. */
 void LoadFixedTextureSlots(u16 a)
 {
     if (a != 0xFF) {

@@ -4,6 +4,13 @@
 
 #include "game.h"
 
+GVAR(u32, ModelFileA, []);
+GVAR(u32, ModelFileB, []); /* [0]: level number of the models, two model files (outside gp range) */
+GVAR(u8, ModelSelectorA, []);
+GVAR(u8, ModelSelectorB, []); /* sub-file selectors of the two model files */
+GVAR(u8, GlobalLightSettings, []);                                  /* [0..2]: three limits, see LoadMcdModels */
+GVAR(u16, StartVariantOffsetZ, []);
+
 void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6, void *unk, ModelHeader *hdr);
 void ReleaseModel(u32 num);
 int NextModelGeneration(void);

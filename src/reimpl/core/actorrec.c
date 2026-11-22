@@ -10,43 +10,22 @@
 #include "core/objreaction.h"
 #include "core/slots.h"
 
-GVAR(u32, GameSlotList, []); GVAR(u32, ActorSlotList, []);
-
-/* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
-int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) PLAT_LABEL("IsRecordIndexInRange");
-
-GVAR(char, AddPowerName, []); GVAR(char, SubPowerName, []); GVAR(char, IsPoweredName, []);
-
 /* The messages come from a script slot: Fsm.obj is its EvScript, whose `piece` is the host map object. */
 #define MSG_SCRIPT(holder) ((EvScript *)P32_GET((holder)->obj))
 #define MSG_HOST(holder) ((MapObj *)P32_GET(MSG_SCRIPT(holder)->piece))
 
 #define HOST_REC(host, idx) (P32_GET((host)->actors) + (idx))
 
-GVAR(char, GiveWorldPosName, []); GVAR(char, DamageName, []);
+GVAR(u32, ActorSlotList, []);
 
-GVAR(char, SetPowerName, []); GVAR(char, WaitTillName, []);
+/* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
+int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) PLAT_LABEL("IsRecordIndexInRange");
 
-u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
-
-GVAR(char, CameraName, []);
-
-GVAR(u32, RecordStateFunctions, []);
-
-GVAR(char, CreateObjFromChunkCameraName, []); GVAR(char, CreateObjFromChunkSmokeName, []); GVAR(char, CreateObjFromChunkDefaultName, []);
-
-GVAR(u32, GameSlotList, []);
-
+// 0x80038A30
 /* Creates the actor for record `index` of the host (see the record layout in HandleAddEnergyMessage): checks that the record
  * is alive or hidden (bit 2 of byte 9), picks the state function by the kind byte (0x58, 0x59, 0x65, 0x68, others
  * by table RecordStateFunctions of the type byte 0xA), fills the new object (cell, position from the host's half-word 2,
  * angle from byte 0x12, height from the cell, model and sound set-up) and queues it. Returns the new slot or NULL. */
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
-
-// 0x80038A30
 FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index)
 {
     FsmParams *rec;
@@ -55,7 +34,8 @@ FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index)
     FileSlot *slot;
     FxObj *obj;
     int s0;
-    int a, row;
+    int a;
+    int row;
     u8 *cell;
 
     if (!((u16)index < MAP_HEADER(host)->numActors)) {
@@ -206,17 +186,17 @@ void ResetActorRecordState(void *a)
     }
 }
 
-/* Is `index` below the size of the table that hangs four pointers deep off `obj`? (`unused` is not read.) */
 // 0x80038FBC
+/* Is `index` below the size of the table that hangs four pointers deep off `obj`? (`unused` is not read.) */
 int IsRecordIndexInRange(void *unused, HostObj *obj, int index)
 {
     return (u16)index < obj->mid->holder->table->count;
 }
 
+// 0x80038FE4
 /* Message: adds msg[2] to the energy byte (13) of record msg[1] of the host; when that brings a live record
  * (< 0x80) over the limit... i.e. kills it: a record with an actor gets state 0x1A, one without is cleared via
  * CreateActorFromRecord. Always returns 3. */
-// 0x80038FE4
 int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -244,9 +224,9 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     return 3;
 }
 
+// 0x800390B8
 /* The opposite message: subtracts; a dead record that gets back to life (< 0x80) gets the state 0x19, or 0x23
  * when bit 2 of byte 9 is set. Always returns 3. */
-// 0x800390B8
 int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -268,10 +248,10 @@ int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     return 3;
 }
 
+// 0x8003917C
 /* Message: sets the energy byte of record msg[1] to msg[2]: a record that dies (>= 0x80) gets state 0x1A (or is
  * cleared via CreateActorFromRecord when it has no actor), one that comes back to life gets 0x19 / 0x23 (bit 2 of byte 9).
  * Always returns 3. */
-// 0x8003917C
 int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -307,8 +287,8 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     return 3;
 }
 
-/* 2 when the record does not exist, 3 when it exists and is dead (>= 0x80), else 2. */
 // 0x80039270
+/* 2 when the record does not exist, 3 when it exists and is dead (>= 0x80), else 2. */
 int HandleQueryRecordMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -322,9 +302,9 @@ int HandleQueryRecordMessage(const ScriptCmd *msg, Fsm *holder)
     return 3;
 }
 
+// 0x800392F8
 /* Message: copies the three position words (0x14..0x1C) of the sender's object to the object of the actor of
  * record msg[1] of the host. Always returns 3. */
-// 0x800392F8
 int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -345,9 +325,9 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
     return 3;
 }
 
+// 0x800393B4
 /* Condition message: asks something about record msg[1] depending on msg[2] (0 has an actor, 1 has none, 2 dead,
  * 3 alive, 4 actor busy, 5 actor not busy; others true); returns 3 when the condition holds, else 1. */
-// 0x800393B4
 int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -381,9 +361,9 @@ int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
     return cond ? 3 : 1;
 }
 
+// 0x800394E0
 /* Message: tells the actor of record msg[1] (when it is alive and not busy: state outside 0xF..0x18) to react to
  * a hit of strength msg[3] with the flags msg[2]. Always returns 3. */
-// 0x800394E0
 int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host = MSG_HOST(holder);
@@ -402,10 +382,10 @@ int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
     return 3;
 }
 
+// 0x800395A0
 /* Message: starts the roll (state 0x1C -> 0x20, counter msg[2] * 2, flags msg[3]) or the stop of it (state 0x1D ->
  * 0x1C) of the actor of record msg[1] when its type byte (0xA) is 4. Returns 1 when the roll was started or the state
  * is not one of those handled, else 3. */
-// 0x800395A0
 int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
 {
     MapObj *host;

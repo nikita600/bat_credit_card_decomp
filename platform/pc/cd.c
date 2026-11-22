@@ -19,14 +19,25 @@
 #define CdlComplete  2
 #define CdlDiskError 5
 
-typedef struct { u8 pos[4]; u32 size; char name[16]; } CdFileRec;   /* CdlFILE of PsyQ */
+typedef struct {
+    u8 pos[4];
+    u32 size;
+    char name[16];
+} CdFileRec;   /* CdlFILE of PsyQ */
 
-static struct { char path[96]; u32 lba; u32 size; int raw; u32 sectors; } Files[CD_MAX_FILES];   /* raw: RIFF/CDXA container of 2352 byte sectors (XA, STR) */
+static struct {
+    char path[96];
+    u32 lba;
+    u32 size;
+    int raw;
+    u32 sectors;
+} Files[CD_MAX_FILES];   /* raw: RIFF/CDXA container of 2352 byte sectors (XA, STR) */
 static int FileCount;
 static u32 NextLba = CD_FIRST_LBA;
 static u32 SeekLba;
 static void (*ReadyCb)(int);
-static int FilterFile, FilterChan;
+static int FilterFile;
+static int FilterChan;
 
 void Cdstream_StartXa(const char *path, u32 first, int file, int chan);   /* cdstream.c */
 void Cdstream_StartCdda(const char *path);
@@ -56,7 +67,8 @@ int CdPosToInt(const u8 *loc)
 /* "\MISC\OVERLAY1.OVL;1" -> "disc/file_system/MISC/OVERLAY1.OVL" */
 static void HostPath(const char *name, char *out, size_t cap)
 {
-    size_t n = strlen(CD_ROOT), i;
+    size_t n = strlen(CD_ROOT);
+    size_t i;
 
     strcpy(out, CD_ROOT);
     while (*name == '\\' || *name == '/') {
@@ -221,7 +233,8 @@ int CdRead(int sectors, u32 dest, int mode)
 {
     int i;
     FILE *f;
-    u32 want = (u32)sectors * CD_SECTOR, got;
+    u32 want = (u32)sectors * CD_SECTOR;
+    u32 got;
 
     (void)mode;
     for (i = 0; i < FileCount; i++) {

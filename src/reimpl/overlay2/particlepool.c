@@ -106,7 +106,8 @@ void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable)
     s32 idx = e->tex;
     TexRect *tex = texTable + idx;
     u32 f = e->flags;
-    s32 v, r;
+    s32 v;
+    s32 r;
     u32 a1;
 
     p->b29 = idx;
@@ -228,13 +229,15 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
     s32 dv[3];
     s32 rv[4];
     s16 vtx[4][4];
-    s32 pp, flag;
+    s32 pp;
+    s32 flag;
     PolyFT4 *prim;
     TexRect *rec;
     u32 i;
     s32 otz;
     u32 *ot;
-    s32 dx, dz;
+    s32 dx;
+    s32 dz;
 
     if (p != NULL) {
         if ((u8 *)p < ParticlePool || (u8 *)p > ParticlePool + 0x15D4) {
@@ -356,7 +359,8 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
     Particle *p = *list;
     Particle *prev = NULL;
     Particle *next;
-    u32 f, i;
+    u32 f;
+    u32 i;
 
     if (p != NULL) {
         if ((u8 *)p < ParticlePool || (u8 *)p > ParticlePool + 0x15D4) {

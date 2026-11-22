@@ -17,17 +17,10 @@
 
 GVAR(u32, TextStrings, []);         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
 
-GVAR(u8 *, MessageFileNames, []);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
-
-GVAR(u8, MessageBoxColour, []);          /* [0..2]: colour of the message box */
-
 GVAR(u16, PauseCountdown, []);         /* [0]: selects whether the second message line (SecondMessageLine) is shown */
 
-GVAR(u32, SecondMessageLine, []);         /* [0]: the second message line */
-
-/* Name of the current message, NULL for the 0xFF "none" id. */
-
 // 0x8002C56C
+/* Name of the current message, NULL for the 0xFF "none" id. */
 char *GetCurrentMessageName(void)
 {
     if (CurrentMessageId == 0xFF) {
@@ -42,9 +35,9 @@ u16 NextMessageSerial(void)
     return ++MessageGenSerial;
 }
 
+// 0x8002C5B4
 /* Frees the text slots that were loaded with a generation counter >= `gen`: clears their entries in the string
  * table and releases the file buffer. Remembers `gen` in MessageGenSerial. */
-// 0x8002C5B4
 void FreeMessageSlots(u32 gen)
 {
     StringSlot *slot = (StringSlot *)MessageSlotTable;
@@ -91,8 +84,8 @@ void FreeMessageSlotsIfLoaded(u32 which)
     }
 }
 
-/* Empties the four text slots (kind 0x30), the two string tables and the state of the text system. */
 // 0x8002C730
+/* Empties the four text slots (kind 0x30), the two string tables and the state of the text system. */
 void ResetMessageSlots(void)
 {
     StringSlot *slot = (StringSlot *)MessageSlotTable;
@@ -118,8 +111,8 @@ void ResetMessageSlots(void)
     TextStringTable = (u32)(uptr)TextStrings;
 }
 
-/* Sets all 8 message usage counters to 3. */
 // 0x8002C81C
+/* Sets all 8 message usage counters to 3. */
 void ResetMessageUsage(void)
 {
     int i;
@@ -143,9 +136,9 @@ u32 *FindFreeMessageSlot(void)
     return NULL;
 }
 
+// 0x8002C87C
 /* The largest size of the message file `id` over the seven sub-files in the table MessageFileNames (the selector of each
  * is three bytes of the table entry plus `kind`). */
-// 0x8002C87C
 int GetMessageFileSize(int id, int kind)
 {
     u8 sub[4];
@@ -166,10 +159,10 @@ int GetMessageFileSize(int id, int kind)
     return biggest;
 }
 
+// 0x8002C944
 /* Loads the message file `id` (sub-file number `index` of the table, with `kind`) into `buf` and makes the slot
  * describe it: the zero-terminated strings in `str` (a list ended by an empty string) are entered into the string
  * table TextStringTable from entry `a` on, `count` in the slot. Returns the result of the setup (non-zero = failed). */
-// 0x8002C944
 int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c)
 {
     StringSlot *slot = (StringSlot *)s;
@@ -218,7 +211,8 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
 int LoadMessages(int a, int id, int kind_raw, u32 value)
 {
     s8 kind = (s8)kind_raw;
-    u32 size, saved;
+    u32 size;
+    u32 saved;
     u32 *slot;
     void *buf;
     int result;
@@ -263,8 +257,8 @@ int LoadMessagesByIdKind(int id, int kind, u32 value)
     return LoadMessages(0, id, (s8)kind, value);
 }
 
-/* Resets the message state and loads the message strings (file TextureFileId) unless `which` is 0xFF. */
 // 0x8002CC40
+/* Resets the message state and loads the message strings (file TextureFileId) unless `which` is 0xFF. */
 int LoadMessageStrings(int which)
 {
     int result = 0;
@@ -283,8 +277,8 @@ int LoadMessageStrings(int which)
     return result;
 }
 
-/* Hands every used text slot to LoadMessageSlot until one of them accepts; returns its result or 0. */
 // 0x8002CCCC
+/* Hands every used text slot to LoadMessageSlot until one of them accepts; returns its result or 0. */
 int LoadMessageIntoFreeSlot(int arg)
 {
     StringSlot *slot = (StringSlot *)MessageSlotTable;
@@ -316,9 +310,9 @@ void SetCurrentMessageId(int a)
     }
 }
 
+// 0x8002CDB8
 /* Selects message `id` (0xFF = the special one) and how long it stays: count * 2 (made even, 16 bits)
  * * 1.25 frames. Messages 0..7 can only be shown as often as their counter allows. */
-// 0x8002CDB8
 void ShowMessageFor(int id, int count)
 {
     u32 id16 = id & 0xFFFF;
@@ -346,8 +340,8 @@ void ShowMessageFor(int id, int count)
     MessageFramesLeft = (((count * 2) & 0xFFFE) * 125) / 100;
 }
 
-/* Clears the current message if it is `id`, or if `id` is 0xFE. */
 // 0x8002CE7C
+/* Clears the current message if it is `id`, or if `id` is 0xFE. */
 void ClearMessage(int id)
 {
     id &= 0xFFFF;                 /* the original masks the argument itself */
@@ -358,10 +352,10 @@ void ClearMessage(int id)
     }
 }
 
+// 0x8002CEAC
 /* Shows the current message (CurrentMessageString, counted down by MessageFramesLeft): centred horizontally, in the lower part
  * of the screen for `flag` 0 (with an outline box and, for PauseCountdown < 3, the line SecondMessageLine above it), at
  * y 0xAA for `flag` != 0 (on a filled box, drawing the frame into the buffer, not the screen). */
-// 0x8002CEAC
 void DrawMessageBox(int flag)
 {
     Rect r;
@@ -409,7 +403,8 @@ void DrawMessageBox(int flag)
         return;
     }
     {
-        u8 box1[8], box2[8];
+        u8 box1[8];
+        u8 box2[8];
 
         r.x -= 4;
         r.y -= 3;
@@ -434,9 +429,9 @@ void DrawMessageBox(int flag)
     }
 }
 
+// 0x8002D1A8
 /* Handles a message request (p[1] = message number - 8, p[2] = how long it stays, 0 = until the player
  * accepts it): returns 1 when it is not taken yet and 3 when it was handled. */
-// 0x8002D1A8
 int HandleMessageRequest(const u8 *p)
 {
     if (p[2] == 0) {

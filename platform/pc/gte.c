@@ -5,11 +5,6 @@
 #include <math.h>
 #include "gte.h"
 
-typedef long long s64;
-
-static u32 D[32];   /* data registers */
-static u32 C[32];   /* control registers */
-
 #define VXY(n)  D[(n) * 2]
 #define VZ(n)   ((s16)D[(n) * 2 + 1])
 #define RGBC    D[6]
@@ -18,6 +13,11 @@ static u32 C[32];   /* control registers */
 #define SXY(n)  D[12 + (n)]
 #define SZ(n)   ((u16)D[16 + (n)])
 #define MAC(n)  ((s32)D[24 + (n)])        /* MAC0..MAC3 */
+
+typedef long long s64;
+
+static u32 D[32];   /* data registers */
+static u32 C[32];   /* control registers */
 
 static s32 SatS16(s64 v, int lm)
 {
@@ -81,7 +81,9 @@ u32 Gte_Mfc2(int n)
         return D[14];
     case 28:
     case 29: {
-        int r = IR(1) >> 7, g = IR(2) >> 7, b = IR(3) >> 7;
+        int r = IR(1) >> 7;
+        int g = IR(2) >> 7;
+        int b = IR(3) >> 7;
 
         r = r < 0 ? 0 : r > 31 ? 31 : r;
         g = g < 0 ? 0 : g > 31 ? 31 : g;
@@ -146,7 +148,9 @@ static void PushSz(s64 z)
 
 static void PushColor(s32 m1, s32 m2, s32 m3)
 {
-    int r = m1 >> 4, g = m2 >> 4, b = m3 >> 4;
+    int r = m1 >> 4;
+    int g = m2 >> 4;
+    int b = m3 >> 4;
 
     r = r < 0 ? 0 : r > 255 ? 255 : r;
     g = g < 0 ? 0 : g > 255 ? 255 : g;
@@ -159,9 +163,13 @@ static void PushColor(s32 m1, s32 m2, s32 m3)
 /* Perspective transform of vertex n (RTPS); the depth queue part only when `last`. */
 static void Rtps(int n, int sf, int lm)
 {
-    s64 vx = (s16)VXY(n), vy = (s16)(VXY(n) >> 16), vz = VZ(n);
+    s64 vx = (s16)VXY(n);
+    s64 vy = (s16)(VXY(n) >> 16);
+    s64 vz = VZ(n);
     s64 m[3];
-    s64 q, h = C[26] & 0xFFFF, div;
+    s64 q;
+    s64 h = C[26] & 0xFFFF;
+    s64 div;
     int i;
 
     for (i = 0; i < 3; i++) {
@@ -201,9 +209,12 @@ static void Rtps(int n, int sf, int lm)
 
 static void Nclip(void)
 {
-    s32 x0 = (s16)SXY(0), y0 = (s16)(SXY(0) >> 16);
-    s32 x1 = (s16)SXY(1), y1 = (s16)(SXY(1) >> 16);
-    s32 x2 = (s16)SXY(2), y2 = (s16)(SXY(2) >> 16);
+    s32 x0 = (s16)SXY(0);
+    s32 y0 = (s16)(SXY(0) >> 16);
+    s32 x1 = (s16)SXY(1);
+    s32 y1 = (s16)(SXY(1) >> 16);
+    s32 x2 = (s16)SXY(2);
+    s32 y2 = (s16)(SXY(2) >> 16);
 
     D[24] = (u32)(s32)(x0 * y1 + x1 * y2 + x2 * y0 - x0 * y2 - x1 * y0 - x2 * y1);
 }
@@ -227,7 +238,9 @@ static void TransformVector(int matrix, int translation, int v, int sf, int lm)
         vec[0] = (s16)VXY(v); vec[1] = (s16)(VXY(v) >> 16); vec[2] = VZ(v);
     }
     for (i = 0; i < 3; i++) {
-        s32 x, y, z;
+        s32 x;
+        s32 y;
+        s32 z;
         s64 value = 0;
 
         if (matrix != 3) {
@@ -293,7 +306,8 @@ static void ModulateColor(int depthCue, int sf, int lm)
 
 static void LightColor(int vertices, int modulate, int depthCue, int sf, int lm)
 {
-    int i, iterations = vertices != 0 ? vertices : 1;
+    int i;
+    int iterations = vertices != 0 ? vertices : 1;
 
     /* A zero vector count selects the existing IR vector for CC/CDP. */
     for (i = 0; i < iterations; i++) {
@@ -325,15 +339,21 @@ static void AverageDepth(int count)
 
 void Gte_Command(u32 w)
 {
-    int sf = (w >> 19) & 1, lm = (w >> 10) & 1, i;
+    int sf = (w >> 19) & 1;
+    int lm = (w >> 10) & 1;
+    int i;
 
     switch (w & 0x3F) {
     case 0x01: Rtps(0, sf, lm); break;
     case 0x30: Rtps(0, sf, lm); Rtps(1, sf, lm); Rtps(2, sf, lm); break;
     case 0x06: Nclip(); break;
     case 0x0C: {   /* OP: cross product of the rotation diagonal and IR */
-        s32 x = IR(1), y = IR(2), z = IR(3);
-        s32 dx = Mat(0, 0, 0), dy = Mat(0, 1, 1), dz = Mat(0, 2, 2);
+        s32 x = IR(1);
+        s32 y = IR(2);
+        s32 z = IR(3);
+        s32 dx = Mat(0, 0, 0);
+        s32 dy = Mat(0, 1, 1);
+        s32 dz = Mat(0, 2, 2);
 
         SetMacIr(0, dy * z - dz * y, sf, lm);
         SetMacIr(1, dz * x - dx * z, sf, lm);
@@ -394,9 +414,22 @@ void Gte_Command(u32 w)
 }
 
 /* ---- libgte (PsyQ) ---- */
-typedef struct { s16 m[3][3]; s16 pad; s32 t[3]; } PMat;
-typedef struct { s16 x, y, z, pad; } SVec;
-typedef struct { s32 x, y, z; } LVec;
+typedef struct {
+    s16 m[3][3];
+    s16 pad;
+    s32 t[3];
+} PMat;
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
+} SVec;
+typedef struct {
+    s32 x;
+    s32 y;
+    s32 z;
+} LVec;
 
 static u32 MatStack[20][8];
 static int MatSp;
@@ -481,7 +514,8 @@ static void Rot(const PMat *m, const s64 v[3], s64 out[3])
 
 void ApplyMatrix(void *m, const s16 *in, void *out)
 {
-    s64 v[3] = { in[0], in[1], in[2] }, o[3];
+    s64 v[3] = { in[0], in[1], in[2] };
+    s64 o[3];
     LVec *r = (LVec *)out;
 
     Gte_SetRot(m);
@@ -492,7 +526,8 @@ void ApplyMatrix(void *m, const s16 *in, void *out)
 void ApplyMatrixLV(void *m, void *in, void *out)
 {
     const LVec *i = (const LVec *)in;
-    s64 v[3] = { i->x, i->y, i->z }, o[3];
+    s64 v[3] = { i->x, i->y, i->z };
+    s64 o[3];
     LVec *r = (LVec *)out;
 
     Gte_SetRot(m);
@@ -503,7 +538,8 @@ void ApplyMatrixLV(void *m, void *in, void *out)
 void ApplyMatrixSV(void *m, void *in, void *out)
 {
     const SVec *i = (const SVec *)in;
-    s64 v[3] = { i->x, i->y, i->z }, o[3];
+    s64 v[3] = { i->x, i->y, i->z };
+    s64 o[3];
     SVec *r = (SVec *)out;
 
     Gte_SetRot(m);
@@ -514,7 +550,8 @@ void ApplyMatrixSV(void *m, void *in, void *out)
 void ApplyRotMatrix(s16 *in, s32 *out)
 {
     PMat rt;
-    s64 v[3] = { in[0], in[1], in[2] }, o[3];
+    s64 v[3] = { in[0], in[1], in[2] };
+    s64 o[3];
 
     memcpy(&rt, &C[0], 20);
     Rot(&rt, v, o);
@@ -525,7 +562,8 @@ void ApplyRotMatrixLV(void *in, void *out)
 {
     PMat rt;
     const LVec *i = (const LVec *)in;
-    s64 v[3] = { i->x, i->y, i->z }, o[3];
+    s64 v[3] = { i->x, i->y, i->z };
+    s64 o[3];
     LVec *r = (LVec *)out;
 
     memcpy(&rt, &C[0], 20);
@@ -537,7 +575,8 @@ void ApplyRotMatrixLV(void *in, void *out)
 static void MulM(const PMat *a, const PMat *b, PMat *r)
 {
     PMat t;
-    int i, j;
+    int i;
+    int j;
 
     memset(&t, 0, sizeof(t));
     for (i = 0; i < 3; i++) {
@@ -692,7 +731,8 @@ void LoadAverageCol(u8 *a, u8 *b, int pa, int pb, u8 *out)
 
 void OuterProduct0(void *v0, void *v1, void *v2)
 {
-    const LVec *a = (const LVec *)v0, *b = (const LVec *)v1;
+    const LVec *a = (const LVec *)v0;
+    const LVec *b = (const LVec *)v1;
     LVec *r = (LVec *)v2;
     LVec t;
 

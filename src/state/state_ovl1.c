@@ -69,7 +69,11 @@ s32 PlasmaLastSize;
 u8 PlasmaMidValue;
 
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
-typedef struct { unsigned addr, size; void *host; } StateObj_;
+typedef struct {
+    unsigned addr;
+    unsigned size;
+    void *host;
+} StateObj_;
 const StateObj_ StateObjs_ovl1[] = {
     { 0x800963E4, 4, (void *)&PollFrameCounter },
     { 0x80096456, 2, (void *)&ScreenState },
@@ -141,7 +145,10 @@ const StateObj_ StateObjs_ovl1[] = {
 const int StateObjCount_ovl1 = 65;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
-typedef struct { void *page; const char *name; } StateGuard_;
+typedef struct {
+    void *page;
+    const char *name;
+} StateGuard_;
 const StateGuard_ StateGuards_ovl1[] = {
     { 0, 0 }
 };

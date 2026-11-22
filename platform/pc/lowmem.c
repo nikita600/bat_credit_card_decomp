@@ -110,7 +110,15 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
         c->Eip >= 0x401000 && c->Eip < 0x1000000) {   /* data accesses of the program's own code only (not an execute fault, not system DLLs) */
         unsigned char *ip = (unsigned char *)(size_t)c->Eip;
         unsigned a = (unsigned)er->ExceptionInformation[1];
-        int abs = 0, m, i, mod, rm, base = -1, index = -1, ss = 0, dispOff = -1;
+        int abs = 0;
+        int m;
+        int i;
+        int mod;
+        int rm;
+        int base = -1;
+        int index = -1;
+        int ss = 0;
+        int dispOff = -1;
         int known = 0;
 
         if (IsBadReadPtr(ip, 16)) {

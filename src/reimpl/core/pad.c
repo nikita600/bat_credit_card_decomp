@@ -6,35 +6,17 @@
 #include "sound_types.h"
 #include "core/pad.h"
 
-GVAR(u16, MinChannelVolume); GVAR(u16, ReverbOption); GVAR(u16, StickDpadBits1);
+typedef struct QueueObj {
+    u8 pad0[0xC];
+    u32 field0C;
+} QueueObj;
 
-GVAR(u32, PadLayoutTable, []);         /* indexed by a signed halfword */
-
-GVAR(u16, MinChannelVolume);           /* minimum volume of a positioned sound */
-
-u32 GetObjectVisibility(void *obj);             /* overlay: non-zero low byte = the object is visible */
-
-typedef struct QueueObj { u8 pad0[0xC]; u32 field0C; } QueueObj;
-
-GVAR(QueueObj *, MapUpdateQueue, []);
-
-GVAR(u8, RawPadBuffers, []);                  /* two raw pad buffers of 0x22 bytes */
-
-GVAR(u32, PadRecordCapacities, []);                 /* [0]: its capacity */
-
-GVAR(u16, DefaultButtonMasks, []);                 /* default button masks */
-
-GVAR(u16, StickDpadDirty); GVAR(u16, StickDpadBits1); GVAR(u16, PadPortsInitialised); GVAR(u16, PadRecordActive);
-
-
-
-void ResetPadMarkers(PadPort *p);
-
+GVAR(u16, PadRecordActive);
 GVAR(u16, StickDpadBits);
 
-GVAR(u8, SavedSelection);
-
 GVAR(u16, ButtonLayoutTable, []);                 /* rows of 16 indices into DefaultButtonMasks */
+
+void ResetPadMarkers(PadPort *p);
 
 // 0x800433B0
 u32 GetPadLayoutEntry(int a)
@@ -49,9 +31,11 @@ int IsKnownPadType(int a)
 }
 
 // 0x800433EC
+/* Initializes the controller buffers and configures both ports. */
 void InitPadPorts(u32 a)
 {
-    int i, k;
+    int i;
+    int k;
 
     for (i = 0; i < 2; i++) {
         (PadPorts[i].script = a);
@@ -64,8 +48,8 @@ void InitPadPorts(u32 a)
     }
 }
 
-/* Resets the "none" markers of an object. */
 // 0x80043484
+/* Resets the "none" markers of an object. */
 void ResetPadMarkers(PadPort *p)
 {
     p->pressed = 0xFFFF;
@@ -85,9 +69,11 @@ void InitPadPort(u16 idx)
 }
 
 // 0x800434F4
+/* Reads both controller ports and updates their button state. */
 void PollPadPorts(void)
 {
-    int i, k;
+    int i;
+    int k;
     PadPort *p;
     u8 *raw;
 
@@ -144,8 +130,8 @@ void ResetPadRecording(s16 i)
     p->buttons = 0xFFFF;
 }
 
-/* Decodes a raw pad buffer (digital pad 4, analog 7) into buttons and sticks. */
 // 0x80043738
+/* Decodes a raw pad buffer (digital pad 4, analog 7) into buttons and sticks. */
 void DecodePadBuffer(PadPort *p, const PadRaw *raw, PadOut *out)
 {
     u32 type = raw->id >> 4;
@@ -181,8 +167,8 @@ void DecodePadBuffer(PadPort *p, const PadRaw *raw, PadOut *out)
     }
 }
 
-/* Per frame update of one port: pad presence, the stick as d-pad (StickDpadBits1), recording and replay of input. */
 // 0x80043848
+/* Per frame update of one port: pad presence, the stick as d-pad (StickDpadBits1), recording and replay of input. */
 void UpdatePadPort(s16 idx)
 {
     PadPort *p = &PadPorts[idx];
@@ -255,8 +241,8 @@ void UpdatePadPort(s16 idx)
     (p->prev = a2);
 }
 
-/* Reads the raw pad buffer of port `idx` into the port; returns the first byte (0xFF = no pad). */
 // 0x80043B30
+/* Reads the raw pad buffer of port `idx` into the port; returns the first byte (0xFF = no pad). */
 u8 ReadRawPadBuffer(s16 idx)
 {
     PadPort *p = &PadPorts[idx];
@@ -277,8 +263,8 @@ u8 ReadRawPadBuffer(s16 idx)
     return first;
 }
 
-/* Per frame: updates both ports according to their state. */
 // 0x80043C18
+/* Per frame: updates both ports according to their state. */
 void UpdatePadPorts(void)
 {
     u16 i;
@@ -313,8 +299,8 @@ void UpdatePadPorts(void)
     }
 }
 
-/* Sets the recording buffer (`size` bytes, 4 per entry, the first entry is spare); returns 0 if unusable. */
 // 0x80043DA4
+/* Sets the recording buffer (`size` bytes, 4 per entry, the first entry is spare); returns 0 if unusable. */
 int SetPadRecordBuffer(PadRec *buf, u32 size)
 {
     u32 cap;
@@ -332,8 +318,8 @@ int SetPadRecordBuffer(PadRec *buf, u32 size)
     return 1;
 }
 
-/* Starts recording the input of port `idx` into `buf`. */
 // 0x80043DE0
+/* Starts recording the input of port `idx` into `buf`. */
 void StartPadRecording(s16 idx, PadRec *buf, u32 size)
 {
     u32 i;
@@ -355,8 +341,8 @@ void EndPadRecording(s16 idx)
     PadPorts[idx].state = 2;
 }
 
-/* Starts replaying the recording `buf` on port `idx`. */
 // 0x80043EF0
+/* Starts replaying the recording `buf` on port `idx`. */
 void StartPadReplay(s16 idx, PadRec *buf, u32 size)
 {
     PadPort *p;
@@ -377,15 +363,16 @@ void EndPadReplay(s16 idx)
     PadPorts[idx].state = 2;
 }
 
-/* Runs the script table of port `p` (p->f10) against the current buttons: up to 30 slots, each a small state machine. */
 // 0x80043FCC
+/* Runs the script table of port `p` (p->f10) against the current buttons: up to 30 slots, each a small state machine. */
 void RunPadScripts(PadPort *p)
 {
     u16 cur = ((u32)(GameState - 0xC) < 2) ? p->prev : p->buttons;
     PadScript *s = (PadScript *)(uptr)(u32)p->script;
     PadCmd *rec;
     int k = 0;
-    int a, res;
+    int a;
+    int res;
     u16 v;
 
     if (s == 0 || P32_GET(s->cmds) == 0) {
@@ -504,12 +491,13 @@ void RunPadScripts(PadPort *p)
     }
 }
 
-/* Reads the ports (stick as d-pad bits in StickDpadBits for port 0) and runs the scripts. */
 // 0x800442FC
+/* Reads the ports (stick as d-pad bits in StickDpadBits for port 0) and runs the scripts. */
 void ReadPadsAndRunScripts(void)
 {
     int i;
-    u8 sx, sy;
+    u8 sx;
+    u8 sy;
     u16 bits;
 
     if (PadPortsInitialised == 0) {
@@ -558,8 +546,8 @@ void EnableStickAsDpad(void)
     StickDpadBits1 = 1;
 }
 
-/* Selects button layout `a` for port 0 (rows of ButtonLayoutTable). */
 // 0x80044484
+/* Selects button layout `a` for port 0 (rows of ButtonLayoutTable). */
 void SelectPadLayout(u16 a)
 {
     int k;

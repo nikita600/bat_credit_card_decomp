@@ -127,7 +127,8 @@ static void RunRhythmCombat(Actor *a, int enabled)
     int delayed = 0;
     int finish;
     const ComboRec *move;
-    u16 id, speed;
+    u16 id;
+    u16 speed;
 
     if (!enabled || (a->stateFlags & 0x9402C6) || (anim->flags & 0x80)) {
         CancelRhythmCombo(a);
@@ -541,10 +542,14 @@ int TestMoveAlongZ(MoveReq *req, int x, int z, u32 dir, MoveOut *out)
  * reached, `ref` supplies the height. Returns the result block type (out->h0), 0 when there is nothing to move. */
 u32 MovePointInHalfSteps(MoveReq *req, const Vec3 *from, Vec3 *to, const Vec3 *ref, MoveOut *out)
 {
-    s32 dx, dz;
-    s32 hx[2], hz[2];
-    u32 fx, fz;
-    s32 x, z;
+    s32 dx;
+    s32 dz;
+    s32 hx[2];
+    s32 hz[2];
+    u32 fx;
+    u32 fz;
+    s32 x;
+    s32 z;
     int i;
 
     CachedBlockX = -1;
@@ -696,7 +701,9 @@ u16 MoveActorSimple(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
 {
     s16 tmp[4];
     const s16 *d;
-    s32 px, py, pz;
+    s32 px;
+    s32 py;
+    s32 pz;
 
     out->h0 = 0;
     P32_SET(out->tile, NULL);
@@ -728,7 +735,9 @@ u16 MoveActorSimple(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
  * position, which goes into out->f0C / f10 / f14 and the actor, and the actor is re-registered in its map cell. Returns out->h0 (0). */
 u16 MoveActorSimpleNonRotNonCollide(MoveReq *req, Actor *a, MoveOut *out)
 {
-    s32 px, py, pz;
+    s32 px;
+    s32 py;
+    s32 pz;
 
     out->h0 = 0;
     P32_SET(out->tile, NULL);
@@ -900,7 +909,8 @@ int TestBallHit(HitObj *a, const Vec3 *b, void *unused, const Vec3 *c, int d, co
     int depth = 0;
     int r2;
     int lim;
-    s32 o1, o2;
+    s32 o1;
+    s32 o2;
     int dist;
 
     /* The original passes only `pos`; its second argument is whatever a1 still holds, i.e. `b`. */
@@ -1160,7 +1170,8 @@ void TestHitPointsAgainstMap(HitObj *self, Actor *t, void *owner, MoveOut *out)
 void PushActorFromMapEdge(s16 *out, const Vec3 *pos)
 {
     s16 loc[4] = {PushActorLocalInit[0], PushActorLocalInit[1], PushActorLocalInit[2], PushActorLocalInit[3]};
-    int bx, bz;
+    int bx;
+    int bz;
 
     out[0] = 0;
     out[1] = 0;
@@ -1277,7 +1288,8 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
 
             if (!(d1 < d2)) {
                 int oldy = a->y;
-                int dx, dz;
+                int dx;
+                int dz;
 
                 out->h0 = 7;
                 P32_SET(out->obstacle, obj);
@@ -1605,7 +1617,8 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
 {
     u32 idx = arg;
     u32 s3;
-    FileSlot *slot, *slot2;
+    FileSlot *slot;
+    FileSlot *slot2;
     Actor *a;
     MocapObj *anim;
 
@@ -2014,8 +2027,10 @@ void SetupPlayer(void *scene, int mode)
     u8 save1[22];
     u8 save2[16];
     u16 i;
-    u32 keepA, keepB;
-    u8 b22, b23;
+    u32 keepA;
+    u32 keepB;
+    u8 b22;
+    u8 b23;
     u16 h24;
     int size;
     u8 *buf;
@@ -3468,9 +3483,11 @@ void RunHandlerTableEntry(void)
 void DecayCameraPan(void *unused1, void *unused2, Actor *a)
 {
     s16 h;
-    s32 lim, v;
+    s32 lim;
+    s32 v;
     int ok;
-    s32 x, y;
+    s32 x;
+    s32 y;
 
     h = CameraPanOffsets[0];
     if (h != 0) {
@@ -4749,7 +4766,8 @@ u32 Teleport(const ScriptCmd *cmd)
     u32 lvl = CurrentLevelNumber[0];
     MainScene *sc;
     Actor *a;
-    s32 x, z;
+    s32 x;
+    s32 z;
     s32 y;
 
     if (lvl == 0 || (u8)(lvl - 0x10) < 2 || P32_GET(CurrentScene[0]) == 0) {
@@ -5125,7 +5143,8 @@ void ScaleKnockBack(Actor *a)
 u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
 {
     ActorDef *def = a->def;
-    u32 dmg, saved;
+    u32 dmg;
+    u32 saved;
     int hit;
     int id = -1;
 
@@ -5499,7 +5518,8 @@ void StartComboCommand(int cmd)
     if (rec->minB88 < p->b88) {
         started = 0;
     } else {
-        u32 id = 0, rate = 0;
+        u32 id = 0;
+        u32 rate = 0;
 
         if (rec->type == 1) {
             id = rec->id;

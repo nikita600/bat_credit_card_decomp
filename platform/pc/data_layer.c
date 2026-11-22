@@ -9,18 +9,26 @@
 
 #define DECL(M) \
     extern char Data##M[]; extern const unsigned DataBase_##M, DataSize_##M, DataFileSize_##M, DataImageOff_##M, DataScan_##M[][2]; extern const int DataScanCount_##M;
-#define SDECL(M) extern const StateObj StateObjs_##M[]; extern const int StateObjCount_##M;
+#define SDECL(M) \
+    extern const StateObj StateObjs_##M[]; \
+    extern const int StateObjCount_##M;
 SDECL(main) SDECL(ovl1) SDECL(ovl2) SDECL(ovl4) SDECL(ovl5) SDECL(ovl6)
 DECL(main) DECL(ovl1) DECL(ovl2) DECL(ovl4) DECL(ovl5) DECL(ovl6)
 
-#define RDECL(C) extern const RelocEntry C##RelocData[]; extern const int C##RelocDataCount;
+#define RDECL(C) \
+    extern const RelocEntry C##RelocData[]; \
+    extern const int C##RelocDataCount;
 RDECL(Main) RDECL(Ovl1) RDECL(Ovl2) RDECL(Ovl4) RDECL(Ovl5) RDECL(Ovl6)
 
 #define OVERLAY_AREA_START 0x8008CC90u   /* main's own data ends here; above it lie the overlay areas */
+#define SETUP(I, M, C) \
+    Mods[I].space.base = DataBase_##M; Mods[I].space.size = DataSize_##M; Mods[I].space.obj = (u8 *)Data##M; \
+    Mods[I].space.state = StateObjs_##M; Mods[I].space.nstate = StateObjCount_##M; Mods[I].fileSize = DataFileSize_##M; Mods[I].imageOff = DataImageOff_##M; Mods[I].words = C##RelocData; Mods[I].wordCount = &C##RelocDataCount; Mods[I].scan = DataScan_##M; Mods[I].scanCount = &DataScanCount_##M;
 
 typedef struct ModInfo {
     DataSpace space;
-    unsigned fileSize, imageOff;
+    unsigned fileSize;
+    unsigned imageOff;
     const RelocEntry *words;
     const int *wordCount;
     const unsigned (*scan)[2];
@@ -28,10 +36,6 @@ typedef struct ModInfo {
 } ModInfo;
 
 static ModInfo Mods[DATA_MODULES];
-
-#define SETUP(I, M, C) \
-    Mods[I].space.base = DataBase_##M; Mods[I].space.size = DataSize_##M; Mods[I].space.obj = (u8 *)Data##M; \
-    Mods[I].space.state = StateObjs_##M; Mods[I].space.nstate = StateObjCount_##M; Mods[I].fileSize = DataFileSize_##M; Mods[I].imageOff = DataImageOff_##M; Mods[I].words = C##RelocData; Mods[I].wordCount = &C##RelocDataCount; Mods[I].scan = DataScan_##M; Mods[I].scanCount = &DataScanCount_##M;
 
 void Data_Init(void)
 {
@@ -66,8 +70,12 @@ void Data_LoadImage(int mod, const u8 *image, u32 length)
 int Data_TranslateWords(int mod)
 {
     ModInfo *m = &Mods[mod];
-    DataSpace t[2], ts[2];
-    int n = 0, nts, n2, r;
+    DataSpace t[2];
+    DataSpace ts[2];
+    int n = 0;
+    int nts;
+    int n2;
+    int r;
 
     t[n++] = m->space;
     if (mod != DATA_MAIN) {

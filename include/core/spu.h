@@ -4,6 +4,9 @@
 
 #include "game.h"
 
+GVAR(u16, NextGeneration, []);         /* next generation number */
+GVAR(char, SpuMallocTable, []);        /* SPU memory management table */
+
 void UpdateVoices(void);
 int PlayVoiceSound(VoiceCtx *ctx, int prio);
 void SetSpuMasterVolume(s16 volume);

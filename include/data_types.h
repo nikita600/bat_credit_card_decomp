@@ -4,13 +4,17 @@
 #define DATA_TYPES_H
 #include "types.h"
 
-/* ---- debug console ---- */
-typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
-typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
-typedef void (*HaltHookFn)(void);
-typedef void (*PauseHookFn)(void);
 #define CON_LINES 64
 #define CON_LINE_SIZE 60
+
+/* ---- debug console ---- */
+typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
+
+typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
+
+typedef void (*HaltHookFn)(void);
+
+typedef void (*PauseHookFn)(void);
 
 /* ---- render ---- */
 typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
@@ -21,7 +25,9 @@ typedef struct FontWin {
     u16 unk4;
     u8 first;                    /* first character the font covers */
     u8 range;                    /* width of the first glyph, set together with the font */
-    u8 r, g, b;
+    u8 r;
+    u8 g;
+    u8 b;
     u8 pad0B;
 } FontWin;
 

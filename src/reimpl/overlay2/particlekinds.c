@@ -585,8 +585,10 @@ u32 SmokeEmitterState(Fsm *f)
     SmokeEmitterObj *o = (SmokeEmitterObj *)P32_GET(f->obj);
     SmokeDesc *e = SmokeEmitterDescriptors + o->desc;
     u32 st = f->state;
-    s32 dist, v;
-    u32 cnt, i;
+    s32 dist;
+    s32 v;
+    u32 cnt;
+    u32 i;
     Particle *p;
 
     if (st == 0x19) {

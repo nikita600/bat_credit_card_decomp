@@ -4,6 +4,35 @@
 
 #include "game.h"
 
+struct MapLoadSlot;
+
+GVAR(char, MapSourceName, []);        /* "source/core/map.c" */
+GVAR(u32, MapBufferSize, []);         /* [0]: size of the map buffer (outside gp range) */
+GVAR(u8, LoadedMapId);            /* id of the map that is loaded */
+GVAR(s16, MarkedBitIndex);           /* bit number set in MarkedBitSet for it, -1 = none */
+GVAR(s16, MarkedModelGeneration);           /* result of NextModelGeneration when it was loaded, -1 = none */
+GVAR(u32, MapDataBufferSize, []);         /* [0]: size of the map data buffer */
+GVAR(u8, HexDigits, []);          /* hex digit table */
+GVAR(u16, MapUnitsInUse, []);         /* [0]: number of map units in use */
+GVAR(u32, MapDataFileId, []);         /* [0]: file id (0xFFFF = none) of the map data file */
+GVAR(u32, MapTextureFileIds, []);         /* [6]: file ids (0xFFFF = none) of the map texture files */
+GVAR(u16, NeighbourCellOffsets, []);         /* [5]: cell index offsets of the neighbours that LoadCellNeighbourContexts looks at */
+GVAR(u8, TileGroupToTextureIndex, []);          /* tile group -> index into MapTextureFileIds */
+GVAR(u8, MapColourTable, []);          /* 32 colours of 4 bytes */
+GVAR(u8, MapSubFileNameA, []);
+GVAR(u8, MapSubFileNameB, []); /* sub-file names of the map files */
+GVAR(u16, CurrentLevelId);           /* a counter/state, 0xFF is never stored */
+GVAR(u16, SavedStartRot, []);
+GVAR(u32, DefaultStartX, []);
+GVAR(u32, DefaultStartZ, []); /* default start position */
+GVAR(u16, DefaultStartRot, []);
+GVAR(char, CellDebugFormat, []);        /* debug format string */
+GVAR(char, FallbackStartCellX, []);
+GVAR(char, FallbackStartCellZ, []);
+GVAR(u32, MinimapGroupColours, []);
+
+int LoadCellNeighbourContexts(struct MapLoadSlot *slot);
+int BindUnitWindowContexts(struct MapLoadSlot *slot);
 void FillOverlayArea(void);
 FileSlot *StartMapLoad(u32 arg);
 void ReleaseMapObject(u32 id, u32 flag);

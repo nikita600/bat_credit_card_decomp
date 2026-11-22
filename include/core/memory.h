@@ -4,6 +4,23 @@
 
 #include "game.h"
 
+GVAR(u16, MemoryDebugFlags);
+GVAR(u16, MemorySerial);
+GVAR(u32, MemoryMinSize);
+GVAR(u32, MemoryMaxSize);
+GVAR(u32, MemoryExcludedSize);
+GVAR(const u32, DefaultHeapParams, []);   /* 6 words, see SetDefaultHeapParams */
+GVAR(char, FreeLargestFormat, []);
+GVAR(char, UsedLargestFormat, []);
+GVAR(char, FreeLargestLineFormat, []);
+GVAR(char, UsedLargestLineFormat, []);
+GVAR(char, TrappedMemorySizeFormat, []);
+GVAR(char, NoMemoryForBlockFormat, []);
+GVAR(char, HeapDumpSeparator, []);
+GVAR(char, HeapFreeBlockFormat, []);
+GVAR(char, HeapUsedBlockFormat, []);
+GVAR(char, HeapDumpNewline, []);
+
 u16 SetMemoryFlags(int a);
 void SetMemoryLimits(int a, int b, int c);
 void *AllocMemory(u32 size);

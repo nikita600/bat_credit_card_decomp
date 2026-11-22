@@ -40,13 +40,6 @@
 #else /* PLATFORM_PC: software GTE, implemented in platform/pc/gte.c */
 
 void Gte_Lwc2(int n, const void *p);
-void Gte_Swc2(int n, void *p);
-void Gte_Mtc2(int n, u32 v);
-u32 Gte_Mfc2(int n);
-void Gte_Ctc2(int n, u32 v);
-void Gte_SetRot(const void *m);
-void Gte_Command(u32 word);   /* the raw COP2 command word, decoded by the software GTE */
-
 #define GTE_LWC2(n, p)   Gte_Lwc2(n, p)
 #define GTE_SWC2(n, p)   Gte_Swc2(n, p)
 #define GTE_MTC2(n, v)   Gte_Mtc2(n, v)
@@ -63,6 +56,13 @@ void Gte_Command(u32 word);   /* the raw COP2 command word, decoded by the softw
 #define GTE_GPF()        Gte_Command(0x4B98003D)
 #define GTE_GPF_PAD()    Gte_Command(0x4B98003D)
 #define GTE_GPL()        Gte_Command(0x4BA8003E)
+
+void Gte_Swc2(int n, void *p);
+void Gte_Mtc2(int n, u32 v);
+u32 Gte_Mfc2(int n);
+void Gte_Ctc2(int n, u32 v);
+void Gte_SetRot(const void *m);
+void Gte_Command(u32 word);   /* the raw COP2 command word, decoded by the software GTE */
 
 #endif /* PLATFORM_PC */
 

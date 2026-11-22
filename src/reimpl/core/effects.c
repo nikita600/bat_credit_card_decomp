@@ -9,38 +9,19 @@
 #include "core/ilist.h"
 #include "core/maths.h"
 #include "core/render.h"
+#include "core/models.h"
 
-int ApproxDistance2D(int dx, int dz);
-
-GVAR(u32, RenderCameraPosition, []); GVAR(u32, RenderCameraPositionZ, []); /* position of the player */
-
-GVAR(u8, ModelListIds, []); GVAR(u8, ModelListSlots, []);
-
-GVAR(u16, ModelGeneration); GVAR(u16, RunningEffectCount);
+GVAR(u32, RenderCameraPosition, []);
+GVAR(SpawnRec, RunningEffects, []);
+GVAR(s16, CameraAngle);
+GVAR(u8, LightColourTable, []);
 
 s16 GetAngleDifference(int from, int to);
-
-GVAR(SpawnRec, RunningEffects, []);
-
-GVAR(u32, RenderCameraPositionY, []);                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
-
 u16 GetPlayerWord(void);                                     /* overlay function, TODO: name */
-
-GVAR(s16, CameraAngle);
-
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
-GVAR(u8, GlobalLightSettings, []); GVAR(u8, LightColourTable, []);
-
-/* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
-
-int IsRecordIndexInRange(void *host, void *obj, int index, const void *table);
-
-int LoadCellNeighbourContexts(void *slot);   /* file slot callback, core_map.c */
-
-int BindUnitWindowContexts(void *slot);   /* file slot callback, core_map.c */
-
 // 0x8003971C
+/* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
 u32 AddModelListEntry(IList *list, int id, int arg)
 {
     void **entry = &P32_GET(list->entries)[(u16)id];
@@ -52,8 +33,8 @@ u32 AddModelListEntry(IList *list, int id, int arg)
     return 1;
 }
 
-/* Clears entry `id` of the entry pointers of a model list (the free callback of ReleaseIdListEntry). */
 // 0x80039750
+/* Clears entry `id` of the entry pointers of a model list (the free callback of ReleaseIdListEntry). */
 void ClearModelListEntry(IList *list, int id)
 {
     P32_GET(list->entries)[(u16)id] = NULL;
@@ -74,10 +55,10 @@ void SetModelPool(struct ModelEntry *pool)
     P32_SET(ModelEntryPool, pool);
 }
 
+// 0x800397CC
 /* Starts the effect with the model `kind` for the object `who`: finds the model, checks that it has a record
  * and that the table is not full, takes the cost from the object (a halfword of its word 0x2C in areas 2 and 9,
  * WasTileSeenThunk otherwise; nothing without cost) and fills the next table entry. Returns it, or NULL. */
-// 0x800397CC
 SpawnRec *StartEffect(void *who_, int kind)
 {
     Actor *who = (Actor *)who_;
@@ -123,9 +104,9 @@ SpawnRec *StartEffect(void *who_, int kind)
     return r;
 }
 
+// 0x8003998C
 /* Places the (up to 12) rotated points of the shape `rec` around the position `pos`: each point is a vertex of
  * the object (x, y at 0x20 + 4*i, z at 0x5E8 + 2*i), rotated into the 16 byte slot i at 0x10F8 and moved by pos. */
-// 0x8003998C
 void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
 {
     int n = rec->tag;
@@ -149,12 +130,12 @@ void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
     }
 }
 
+// 0x80039AB4
 /* Draws all running effects (table RunningEffects): for each entry whose object has a world object (word 0x2C) builds
  * the render request on the stack (parameters from the entry or the world object, flags from the entry, the data
  * block from a table or the world object) and calls the entry's draw function; then empties the table and takes over
  * the primitive pool pointer and count the draw functions left in the request (req.v34 / req.s3E): the primitives they
  * built stay in the pool. (Restoring the values from before the loop made later primitives overwrite linked ones.) */
-// 0x80039AB4
 void DrawEffects(void)
 {
     RenderReq req;
@@ -216,17 +197,18 @@ void DrawEffects(void)
     PrimitiveCount = req.s3E;
 }
 
+// 0x80039D64
 /* Draws the effect of a table entry as a model at the position of its object, shifted by the entry's offsets
  * (halfwords 0x18..0x1C), when it lies within 0x4000 of the camera in x and z and in front of it (or within
  * 0x400 of it); the model is turned like the object (matrix from the object's angles at 0x10). */
-// 0x80039D64
 void DrawEffectModel(RenderReq *req, SpawnRec *rec)
 {
     Actor *who = P32_GET(rec->who);
     s32 view[4];
     s32 pos[3];
     u8 m[0x20];
-    u32 ax, az;
+    u32 ax;
+    u32 az;
     s32 dx = who->x - RenderCameraPosition[0] + (s16)rec->sub[0];
     s32 dz;
     s32 dy;
@@ -259,15 +241,16 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
+// 0x80039ED4
 /* The same without offsets, drawn only in front of the camera, and the turn is built from the angles at 0x12 (around
  * y) and 0x10 (around x) separately. */
-// 0x80039ED4
 void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
 {
     Actor *who = P32_GET(rec->who);
     s32 view[4];
     s32 pos[3];
-    u8 m1[0x20], m2[0x20];
+    u8 m1[0x20];
+    u8 m2[0x20];
     s16 r[3];
     s32 dx = who->x - RenderCameraPosition[0];
     s32 dz;
@@ -307,11 +290,11 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
+// 0x8003A088
 /* Draws a moving shape of the effect table (a list of points, see PlaceShapePoints): when the object is within 0x4000
  * of the camera in x and z and in front of it, builds the matrix from the object's angles (and the effect's own
  * angles at +0xAE when it has some), renders the shape, places its points and, unless the effect says otherwise,
  * draws its shadow (DrawObjectShadow). */
-// 0x8003A088
 void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
 {
     Actor *who = P32_GET(rec->who);
@@ -319,10 +302,12 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     ModelEntry *model = P32_GET(rec->model);
     s32 view[4];
     s32 pos[3];
-    u8 m1[0x20], m2[0x20];
+    u8 m1[0x20];
+    u8 m2[0x20];
     u8 *rot;
     int shadow = 1;
-    s32 dx, dz;
+    s32 dx;
+    s32 dz;
 
     if (rec->w20 == 0) {
         shadow = GetPlayerWord() != 0;
@@ -376,10 +361,10 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
+// 0x8003A2E8
 /* Draws a rotating part of the effect: like DrawEffectModel (position offsets 0x18..0x1C), but the turn is built
  * from the angles at 0x38..0x3C of the shape word 0x20 (the first one negated), and the vertical frame count
  * (halfword 0x40 of the request) comes from the shape's byte 0xDC halved. */
-// 0x8003A2E8
 void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
 {
     Actor *who = P32_GET(rec->who);
@@ -388,8 +373,10 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     s32 pos[3];
     s32 view[4];
     s16 ang[3];
-    u8 m1[0x20], m2[0x20];
-    s32 dx, dz;
+    u8 m1[0x20];
+    u8 m2[0x20];
+    s32 dx;
+    s32 dz;
 
     p[0] = who->x;
     p[1] = who->y;
@@ -429,10 +416,10 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
+// 0x8003A4F4
 /* Draws the 0x38 points of a shape as a polygon list: packs the (x, y) and z halfwords of its 8 byte entries at
  * 0x38 into the two arrays at +0x508 and +0x5E8 and hands them to the renderer with a shift (halfword 0x3C of
  * the request) of -0xE8 when the angle to CameraAngle is within 0x400, else 0. */
-// 0x8003A4F4
 void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 {
     Actor *who = P32_GET(rec->who);
@@ -440,7 +427,8 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     s32 pos[3];
     s32 view[4];
     u8 m[0x20];
-    s32 dx, dz;
+    s32 dx;
+    s32 dz;
     int d;
 
     req->mode = 0xFFFF0440;
@@ -492,8 +480,8 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     PopMatrix();
 }
 
-/* Entry of model number `id` in the model list. */
 // 0x8003A704
+/* Entry of model number `id` in the model list. */
 struct ModelEntry *GetModelEntry(int id)
 {
     return ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)id]];

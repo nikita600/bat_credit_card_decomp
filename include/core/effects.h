@@ -4,6 +4,12 @@
 
 #include "game.h"
 
+GVAR(u32, RenderCameraPositionZ, []); /* position of the player */
+GVAR(u8, ModelListIds, []);
+GVAR(u8, ModelListSlots, []);
+GVAR(u16, RunningEffectCount);
+GVAR(u32, RenderCameraPositionY, []);                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
+
 u32 AddModelListEntry(IList *list, int id, int arg);
 void ClearModelListEntry(IList *list, int id);
 void InitEffectTable(void);

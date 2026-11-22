@@ -8,18 +8,7 @@
 
 #define MENUS_MAX_DEPTH 6
 
-extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
-
-GVAR(u16, PadButtons, []);         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
-
-GVAR(const u16, ButtonMaskSlotTable, []);   /* button index -> mask slot */
-
-void PlayEffectSound14(void);
-
-int MapLetterToControlCode(int unused, int ch);
-
 /* Bookkeeping of one SPU voice (12 bytes). */
-GVAR(VoiceSlot, VoiceSlots, []);   /* VOICES entries */
 
 /* A sound bank file: 0x38 byte entries and then the sample data. */
 typedef struct SfxEntry {
@@ -45,20 +34,26 @@ typedef struct SfxBank {
     SfxEntry entries[1];
 } SfxBank;
 
+GVAR(u16, PadButtons, []);         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
+
+extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
+void PlayEffectSound14(void);
+
 // 0x8003E5BC
 void EmptyMenuFunc(void)
 {
 }
 
+// 0x8003E5C4
 /* Runs the input table of the current item of menu `menu` (0 = the current menu): each 8 byte entry (button
  * index, kind) has a handler that is called with (item, menu) when its condition on the pad state holds. */
-// 0x8003E5C4
 void RunMenuInput(u32 menu)
 {
     Menu *m = (Menu *)(uptr)(u32)menu;
     MenuItem *item;
     MenuInput *in;
-    u16 code, mask;
+    u16 code;
+    u16 mask;
     int fire;
 
     if (m == NULL) {
@@ -108,16 +103,16 @@ void RunMenuInput(u32 menu)
     } while (P32_GET(in->fn) != NULL);
 }
 
-/* Runs the input table of the current menu. */
 // 0x8003E814
+/* Runs the input table of the current menu. */
 void RunCurrentMenuInput(void)
 {
     RunMenuInput(CurrentMenu);
 }
 
+// 0x8003E838
 /* Moves the cursor (+0x14) one back; below the minimum (+0x16) it wraps to the maximum (+0x18) when bit 5 of the
  * flags is set, otherwise it stays at the minimum. */
-// 0x8003E838
 void MoveCursorBack(Menu *c)
 {
     s16 min = c->min;
@@ -132,8 +127,8 @@ void MoveCursorBack(Menu *c)
     }
 }
 
-/* Moves the cursor one forward, see MoveCursorBack. */
 // 0x8003E890
+/* Moves the cursor one forward, see MoveCursorBack. */
 void MoveCursorForward(Menu *c)
 {
     s16 max = c->max;
@@ -148,8 +143,8 @@ void MoveCursorForward(Menu *c)
     }
 }
 
-/* Bit 0 set, bits 3 and 4 clear. */
 // 0x8003E8E8
+/* Bit 0 set, bits 3 and 4 clear. */
 int IsListEntrySelectable(const u16 *flags)
 {
     u32 v = *flags;
@@ -160,9 +155,9 @@ int IsListEntrySelectable(const u16 *flags)
     return (v & 0x10) == 0;
 }
 
+// 0x8003E918
 /* Keeps the selection (high byte of +0xA) inside the list of +8 entries; 0xFF means "before the first" and wraps
  * to the last entry, an overrun wraps to the first (bit 0 of the flags switches the directions). */
-// 0x8003E918
 void ClampListSelection(Menu *l)
 {
     u32 sel = l->cursor >> 8;
@@ -183,9 +178,9 @@ void ClampListSelection(Menu *l)
     (l->cursor = sel << 8);
 }
 
+// 0x8003E994
 /* Steps the selection of the list `l` back (wrapping, ClampListSelection) until a selectable entry (28 bytes each, table
  * at +4) is found or one full round has been made. The first argument is unused. */
-// 0x8003E994
 void SelectPreviousListEntry(int unused, Menu *l)
 {
     int left = l->count;
@@ -202,8 +197,8 @@ void SelectPreviousListEntry(int unused, Menu *l)
     } while ((s16)more > 0);
 }
 
-/* Like SelectPreviousListEntry, forwards. */
 // 0x8003EA20
+/* Like SelectPreviousListEntry, forwards. */
 void SelectNextListEntry(int unused, Menu *l)
 {
     int left = l->count;
@@ -220,8 +215,8 @@ void SelectNextListEntry(int unused, Menu *l)
     } while ((s16)more > 0);
 }
 
-/* Moves the selection forwards to the first selectable entry (starting with the current one). */
 // 0x8003EAAC
+/* Moves the selection forwards to the first selectable entry (starting with the current one). */
 void SelectFirstListEntry(Menu *l)
 {
     int left = l->count;
@@ -236,8 +231,8 @@ void SelectFirstListEntry(Menu *l)
     }
 }
 
-/* Pushes a menu onto the menu stack. The first argument is not used by the original. */
 // 0x8003EB34
+/* Pushes a menu onto the menu stack. The first argument is not used by the original. */
 void PushMenu(int unused, u32 menu)
 {
     if (MenuDepth >= MENUS_MAX_DEPTH) {
@@ -247,8 +242,8 @@ void PushMenu(int unused, u32 menu)
     MenuDepth = MenuDepth + 1;
 }
 
-/* Pops the menu stack and makes the entry below the removed one current. */
 // 0x8003EBCC
+/* Pops the menu stack and makes the entry below the removed one current. */
 void PopMenu(void)
 {
     s16 depth = MenuDepth - 1;
@@ -266,15 +261,15 @@ void ClearMenuStack(void)
     MenuDepth = 0;
 }
 
-/* Toggles bit 1. */
 // 0x8003EC6C
+/* Toggles bit 1. */
 void ToggleMenuFlag(u16 *p)
 {
     *p ^= 2;
 }
 
-/* Makes `menu` the only entry of the menu stack. */
 // 0x8003EC80
+/* Makes `menu` the only entry of the menu stack. */
 void SetOnlyMenu(u32 menu)
 {
     CurrentMenu = menu;
@@ -288,8 +283,8 @@ u32 GetCurrentMenu(void)
     return CurrentMenu;
 }
 
-/* Makes `menu` the current menu (calls its onSelect) and returns the previous one. */
 // 0x8003ECA8
+/* Makes `menu` the current menu (calls its onSelect) and returns the previous one. */
 u32 SetCurrentMenu(Menu *menu)
 {
     u32 old = CurrentMenu;
@@ -305,8 +300,8 @@ u32 SetCurrentMenu(Menu *menu)
     return old;
 }
 
-/* Draws a menu (the current one if `menu` is NULL) at x/y (-1 = the default of the menu). */
 // 0x8003ECF4
+/* Draws a menu (the current one if `menu` is NULL) at x/y (-1 = the default of the menu). */
 void DrawMenu(Menu *menu, int x, int y)
 {
     s16 pos[2];

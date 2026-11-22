@@ -172,7 +172,11 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
     s32 d[3];
     s32 t[3];
     s32 q[3];
-    s32 m, ax, ay, az, k;
+    s32 m;
+    s32 ax;
+    s32 ay;
+    s32 az;
+    s32 k;
     MocapObj *rec;
     s32 c;
 
@@ -272,11 +276,14 @@ u32 HomingMissileState(Fsm *f)
     u16 flagB = (s6->flags >> 9) & 1;
     u16 s7 = (f->flags & 0xFF00) == 0x1200;
     Fsm *s5;
-    u16 hit, tmp;
+    u16 hit;
+    u16 tmp;
     u32 st = f->state;
     MoveOut out;
     Particle *a;
-    s32 t, cur, r;
+    s32 t;
+    s32 cur;
+    s32 r;
     u32 i;
 
     if (st == 0x1B) {
@@ -499,7 +506,9 @@ u32 SparkBurstState(Fsm *f)
     u32 st = f->state;
     MoveOut out;
     Particle *a;
-    s32 i, ang, rad;
+    s32 i;
+    s32 ang;
+    s32 rad;
 
     if (st == 0x1B) {
         goto run;
@@ -578,7 +587,8 @@ u32 PlayerChargeAuraState(Fsm *f)
     s16 v[3];
     Vec3 *a1;
     Particle *p;
-    s32 i, d;
+    s32 i;
+    s32 d;
 
     if (st == 0x1B) {
         goto run;
@@ -786,7 +796,9 @@ u32 LightningState(Fsm *f)
     u8 *s6 = (u8 *)&s2->particles;
     u32 st = f->state;
     MoveOut out;
-    s32 gy, gc, t;
+    s32 gy;
+    s32 gc;
+    s32 t;
     s32 vec[5];
     u8 col[4];
     Particle *p;
@@ -982,7 +994,8 @@ void PlayThrowSoundOncePerTick(const s32 *p)
  * hit sound (PlayThrowSoundOncePerTick). Returns 0 (still moving), 1 (came to rest) or 2 (stopped by a hit). */
 u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
 {
-    s32 floor_, ceil_;
+    s32 floor_;
+    s32 ceil_;
     u16 wall = 1;
     u16 cx;
     s32 v;
@@ -1286,7 +1299,8 @@ u32 SpiralSparkEmitterState(Fsm *f)
     u8 *s4 = (u8 *)&s0->particles;
     u32 st = f->state;
     Particle *p;
-    s32 n, v;
+    s32 n;
+    s32 v;
     u32 dmg;
 
     if (st == 0x1E) {
@@ -1352,11 +1366,15 @@ u32 DrainBeamState(Fsm *f)
     ProjKind *s5 = P32_GET(s1->proj);
     u8 *s6 = (u8 *)&s1->particles;
     u32 st = f->state;
-    Actor *s3, *s0;
+    Actor *s3;
+    Actor *s0;
     FileSlot *node;
     SlotList *lst;
     ActorDef *rec;
-    s32 hp, n, ang, sv;
+    s32 hp;
+    s32 n;
+    s32 ang;
+    s32 sv;
     s32 ang2;
 
     if (st == 0x1B) {
@@ -1463,7 +1481,8 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
     FileSlot *node = (FileSlot *)P32_GET(lst->head);
     u8 *o;
     u32 d;
-    s32 an, df;
+    s32 an;
+    s32 df;
 
     P32_SET(lst->cur, node);
     while (node != NULL) {
@@ -1512,7 +1531,13 @@ u32 GuidedProjectileState(Fsm *f)
     s16 heading;
     u8 *near_obj;
     u32 st;
-    s32 i, cur, dx, dz, dist, d, mask;
+    s32 i;
+    s32 cur;
+    s32 dx;
+    s32 dz;
+    s32 dist;
+    s32 d;
+    s32 mask;
     MoveOut out;
     Particle *p;
     s32 sv;
@@ -1858,13 +1883,17 @@ u32 HeldBeamWeaponState(Fsm *f)
     Actor *s4;
     MocapObj *rec;
     CameraBlock *cam;
-    s16 ang[4], vb[4];
-    s32 tgt[3], start[3];
+    s16 ang[4];
+    s16 vb[4];
+    s32 tgt[3];
+    s32 start[3];
     MoveOut out;
     u16 i;
     Particle *p;
     Fsm *hit;
-    s32 n, c, a2;
+    s32 n;
+    s32 c;
+    s32 a2;
     void *tex;
 
     if (st == 0x1B) {

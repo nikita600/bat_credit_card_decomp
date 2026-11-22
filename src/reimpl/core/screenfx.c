@@ -17,18 +17,20 @@
 
 #define FX_FAIL(line) CORE_ASSERT_FAIL(AssertFormatNl, AssertFormat, ScreenfxSourceName, line)
 
-GVAR(u16, TransitionRunning); GVAR(u16, TransitionStarted); GVAR(u16, GradientEffectFlags);
-
 /* The texture the picture is read from (found by GetTextureOffset(6)): the UV corners are at +0x30. */
 typedef struct TransTex {
     u8 pad00[0x30];
-    u8 u0, v0;
+    u8 u0;
+    u8 v0;
     u16 clut;
-    u8 u1, v1;
+    u8 u1;
+    u8 v1;
     u8 pad36[2];
-    u8 u2, v2;
+    u8 u2;
+    u8 v2;
     u16 tpage;
-    u8 u3, v3;
+    u8 u3;
+    u8 v3;
 } TransTex;
 
 /* Colour of one gradient corner: a wave table entry scaled by `scale` (fixed point, 12 bits). */
@@ -39,9 +41,8 @@ static inline __attribute__((always_inline)) u8 fx_shade(u32 phase, int scale)
     return (u8)(level * scale / 4096);
 }
 
-/* Draws a black rectangle from (x0, y0) to (x1, y1), both corners included. */
-
 // 0x8004A0C8
+/* Draws a black rectangle from (x0, y0) to (x1, y1), both corners included. */
 void DrawBlackRect(int x0, int y0, int x1, int y1)
 {
     PolyF4 *p;
@@ -65,20 +66,26 @@ void DrawBlackRect(int x0, int y0, int x1, int y1)
     PRIM_LINK(p);
 }
 
+// 0x8004A178
 /* One step of the zoom transition. The picture (two mirrored halves of a texture, semi-transparent) is drawn
  * around the screen centre, scaled by ScreenZoom / 512, and four black bars cover the rest of the screen. The
  * primitives go into the second ordering table of the buffer (index 7), the first one (index 4) is restored at the
  * end. The zoom changes faster the further it is from the start. Returns 1 when the transition has finished. */
-// 0x8004A178
 int StepZoomTransition(void)
 {
     TransTex *tex;
     PolyFT4 *p;
     DrawBuf *buf;
     OtBuf *ot;
-    int w, h, step;
-    u32 half, tall;
-    int left, top, bottom, centre;
+    int w;
+    int h;
+    int step;
+    u32 half;
+    u32 tall;
+    int left;
+    int top;
+    int bottom;
+    int centre;
 
     if (TransitionStarted == 1) {
         return 1;
@@ -196,9 +203,9 @@ int StepZoomTransition(void)
     return 0;
 }
 
+// 0x8004A66C
 /* Draws the full screen picture for one frame (a semi-transparent texture quad whose grey level is the zoom
  * value), then lowers the value. Returns 1 when it has reached zero. */
-// 0x8004A66C
 int DrawZoomTransition(void)
 {
     Rect rect;
@@ -236,8 +243,8 @@ u16 GetScreenFxState(void)
     return TransitionRunning;
 }
 
-/* Starts the transition: runs the pending callback (once) and marks it started. */
 // 0x8004A740
+/* Starts the transition: runs the pending callback (once) and marks it started. */
 void StartTransitionCallback(void)
 {
     if (P32_GET(TransitionStartCallback) != NULL) {
@@ -247,11 +254,11 @@ void StartTransitionCallback(void)
     TransitionStarted = 1;
 }
 
+// 0x8004A784
 /* Gradient background effect: while the level allows it (bit 1 of its flags) the four phases of the effect's
  * noise table advance and a full-screen gradient is drawn from the wave table, one colour per corner. Returns
  * 2 when the level does not allow the effect (and clears its flag), otherwise 0 (also when GetVehicleMode says to
  * skip this frame, then nothing is drawn). */
-// 0x8004A784
 int UpdateGradientEffect(ScreenFx *fx)
 {
     LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
@@ -293,17 +300,20 @@ int UpdateGradientEffect(ScreenFx *fx)
     return 0;
 }
 
+// 0x8004AA24
 /* One step of the screen effect: while the state is 0x1B..0x1C the value popped from the stack moves by
  * the delta below it, bounded by the limit of the level; then two gradient bars are drawn from the
  * value and the (animated) random phases, and value and delta are pushed back.
  * Returns 2 when the value ran below zero (effect finished), 0 otherwise. */
-// 0x8004AA24
 int UpdateScreenEffect(ScreenFx *fx)
 {
     u32 *noise = P32_GET(fx->noise);
     LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
     int levelIdx = 3;
-    int value, delta, mult, i;
+    int value;
+    int delta;
+    int mult;
+    int i;
     Rect rect;
     u8 colors[16];
 
@@ -388,10 +398,10 @@ int UpdateScreenEffect(ScreenFx *fx)
     return 0;
 }
 
+// 0x8004B170
 /* Runs the zoom transition one step (modes 1, 2 and 5) and starts the callback once it has finished, then makes
  * sure the gradient effects are running while the level allows them: the background gradient (bit 0 of GradientEffectFlags)
  * and the second effect (bit 1), each started once as a file slot task. */
-// 0x8004B170
 void UpdateScreenTransition(void)
 {
     LevelInfo *level;
@@ -444,9 +454,9 @@ void UpdateScreenTransition(void)
     }
 }
 
+// 0x8004B328
 /* Starts transition `mode` (0..5): sets the zoom, direction and delay for it (modes 0 and 3 leave them alone),
  * remembers the callback and its two arguments. */
-// 0x8004B328
 void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1)
 {
     switch ((u16)mode) {
@@ -476,8 +486,8 @@ void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1)
     TransitionArg1 = arg1;
 }
 
-/* Draws `str` (font 0xFF) horizontally centred on the 320 pixel wide screen, at height `y`. */
 // 0x8004B3E4
+/* Draws `str` (font 0xFF) horizontally centred on the 320 pixel wide screen, at height `y`. */
 void DrawCentredText(int y, const void *str)
 {
     Rect size;
@@ -486,8 +496,8 @@ void DrawCentredText(int y, const void *str)
     DrawText(0xFF, 0xA0 - size.w / 2, (s16)y, str);
 }
 
-/* Prints the two lines of message set A when `draw` is set; returns whether the first pad word is non-zero. */
 // 0x8004B45C
+/* Prints the two lines of message set A when `draw` is set; returns whether the first pad word is non-zero. */
 int DrawMessageSetA(u32 draw)
 {
     if ((u16)draw) {
@@ -497,8 +507,8 @@ int DrawMessageSetA(u32 draw)
     return PadPorts[0].state != 0;
 }
 
-/* Same with message set B (the second line is a fixed string); returns whether the first pad word is not 1. */
 // 0x8004B4A4
+/* Same with message set B (the second line is a fixed string); returns whether the first pad word is not 1. */
 int DrawMessageSetB(u32 draw)
 {
     if ((u16)draw) {
@@ -508,9 +518,9 @@ int DrawMessageSetB(u32 draw)
     return (PadPorts[0].state ^ 1) != 0;
 }
 
+// 0x8004B4F4
 /* Waits for the frame, renders it and puts a blue gradient quad over the whole screen at the back of the
  * ordering table (its last slot). */
-// 0x8004B4F4
 void DrawBlueGradientFrame(void)
 {
     PolyG4 *p;
@@ -560,9 +570,9 @@ void ClearScreenFxCallback(void)
     GradientEffectFlags = 0;
 }
 
+// 0x8004B61C
 /* Polls the controllers selected by `mask` (bit n = controller n) with argument 1 until one of them reports
  * non-zero; the idle hook IdleHook runs before each round. */
-// 0x8004B61C
 void WaitForControllers(u32 mask)
 {
     u16 r;
@@ -584,9 +594,9 @@ void WaitForControllers(u32 mask)
     } while (r == 0);
 }
 
+// 0x8004B6DC
 /* Asks the controllers selected by `mask` with argument 0; the ones that answered 0 are returned as a mask. With
  * `wait` set, a non-empty result is waited for with WaitForControllers and then reported as 0. */
-// 0x8004B6DC
 u32 PollControllers(u32 mask, u32 wait)
 {
     u32 ready = 0;

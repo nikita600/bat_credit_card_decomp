@@ -6,7 +6,11 @@ P32(u8) SaveSlots;
 char SlotLabels[96];
 
 /* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
-typedef struct { unsigned addr, size; void *host; } StateObj_;
+typedef struct {
+    unsigned addr;
+    unsigned size;
+    void *host;
+} StateObj_;
 const StateObj_ StateObjs_ovl6[] = {
     { 0x80018AE8, 4, (void *)&SaveSlots },
     { 0x80018C9C, 96, (void *)&SlotLabels },
@@ -15,7 +19,10 @@ const StateObj_ StateObjs_ovl6[] = {
 const int StateObjCount_ovl6 = 2;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
-typedef struct { void *page; const char *name; } StateGuard_;
+typedef struct {
+    void *page;
+    const char *name;
+} StateGuard_;
 const StateGuard_ StateGuards_ovl6[] = {
     { 0, 0 }
 };

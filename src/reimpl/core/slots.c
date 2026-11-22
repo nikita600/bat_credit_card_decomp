@@ -10,18 +10,6 @@
 #include <stdio.h>
 #endif
 
-GVAR(u32, DefaultSlotBlockSize, []);
-
-GVAR(SlotPool, FreeSlotLists, [8]);
-
-GVAR(s32, SlotHeaderSize);           /* size of the slot header, 0x3C */
-
-GVAR(char, IllegalTaskFunctionFormat, []);        /* "Illegal task function, %lx" */
-
-GVAR(char, StateTypeFormat, []);        /* "State: %d, Type %x" */
-
-void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
-
 #define POOL_FREE_ALL(pool) \
     do { \
         FileSlot *n_ = P32_GET(FreeSlotLists[pool].free); \
@@ -33,14 +21,25 @@ void SetDefaultSlotBlockSizeRounded(u32 size);    /* fragment: rounds the size u
         P32_SET(FreeSlotLists[pool].free, NULL); \
     } while (0)
 
-// 0x8005030C
+GVAR(u32, DefaultSlotBlockSize, []);
+
+GVAR(SlotPool, FreeSlotLists, [8]);
+
+GVAR(s32, SlotHeaderSize);           /* size of the slot header, 0x3C */
+
+GVAR(char, IllegalTaskFunctionFormat, []);        /* "Illegal task function, %lx" */
+
+GVAR(char, StateTypeFormat, []);        /* "State: %d, Type %x" */
+
+void SetDefaultSlotBlockSizeRounded(u32 size);    // 0x8005030C
+/* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
 void SetDefaultSlotBlockSize(u32 z)
 {
     DefaultSlotBlockSize[0] = z;
 }
 
-/* Reserves a pool for slots with a data block of `size` bytes (rounded up to 4) in the first unused entry 2..7. */
 // 0x8005031C
+/* Reserves a pool for slots with a data block of `size` bytes (rounded up to 4) in the first unused entry 2..7. */
 void ReserveSlotPool(u32 size)
 {
     int i;
@@ -54,9 +53,9 @@ void ReserveSlotPool(u32 size)
     }
 }
 
+// 0x80050364
 /* Takes a slot with a data block of `arg` bytes (-1 = the default size of pool 1) from its pool, or allocates one.
  * Returns the cleared slot (callback `cb`), or 0 when the allocation fails. */
-// 0x80050364
 FileSlot *AllocFileSlot(FileCb cb, int arg)
 {
     u32 size;
@@ -104,8 +103,8 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
     return slot;
 }
 
-/* Gives a slot back to its pool; a slot without a pool is freed. */
 // 0x80050494
+/* Gives a slot back to its pool; a slot without a pool is freed. */
 void ReleaseFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
@@ -120,8 +119,8 @@ void ReleaseFileSlot(FileSlot *slot)
     }
 }
 
-/* Frees a slot for good (also a pooled one); a slot without a pool frees its data block first. */
 // 0x800504F8
+/* Frees a slot for good (also a pooled one); a slot without a pool frees its data block first. */
 void FreeFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
@@ -133,8 +132,8 @@ void FreeFileSlot(FileSlot *slot)
     }
 }
 
-/* Frees every pooled slot. */
 // 0x80050558
+/* Frees every pooled slot. */
 void FreeAllPooledSlots(void)
 {
     int i;
@@ -144,8 +143,8 @@ void FreeAllPooledSlots(void)
     }
 }
 
-/* Frees the pooled slots of the pool with the block size `size` (-1 = the default one); 0 frees all pools. */
 // 0x800505D0
+/* Frees the pooled slots of the pool with the block size `size` (-1 = the default one); 0 frees all pools. */
 void FreePooledSlots(int size)
 {
     int i;
@@ -160,8 +159,8 @@ void FreePooledSlots(int size)
     }
 }
 
-/* Allocates an empty list. */
 // 0x80050690
+/* Allocates an empty list. */
 SlotList *AllocSlotList(void)
 {
     SlotList *list = AllocMemory(sizeof(SlotList));
@@ -185,8 +184,8 @@ void InitListCursor(LCursor *c)
     c->unkC = 0;
 }
 
-/* Gives every slot of the list back and frees the list. */
 // 0x800506E4
+/* Gives every slot of the list back and frees the list. */
 void FreeSlotList(SlotList *list)
 {
     FileSlot *n = P32_GET(list->head);
@@ -200,16 +199,16 @@ void FreeSlotList(SlotList *list)
     FreeMemory(list);
 }
 
-/* Rewinds the cursor to the head; returns the head. */
 // 0x80050740
+/* Rewinds the cursor to the head; returns the head. */
 LNode *RewindListCursor(LCursor *c)
 {
     P32_SET(c->cur, P32_GET(c->head));
     return P32_GET(c->head);
 }
 
-/* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
 // 0x80050758
+/* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
 LNode *AdvanceListCursor(LCursor *c)
 {
     if (P32_GET(c->cur) != NULL) {
@@ -219,8 +218,8 @@ LNode *AdvanceListCursor(LCursor *c)
     return NULL;
 }
 
-/* Inserts a node at the front. */
 // 0x80050780
+/* Inserts a node at the front. */
 void InsertSlotAtFront(void *listp, void *nodep)
 {
     SlotList *list = listp;
@@ -238,8 +237,8 @@ void InsertSlotAtFront(void *listp, void *nodep)
     list->count++;
 }
 
-/* Appends a node at the end. */
 // 0x800507C8
+/* Appends a node at the end. */
 void AppendSlot(u32 queue, void *nodep)
 {
     SlotList *list = (SlotList *)(uptr)(u32)queue;
@@ -257,8 +256,8 @@ void AppendSlot(u32 queue, void *nodep)
     list->count++;
 }
 
-/* Unlinks a node (the cursor steps back when it was on it) and gives the slot back. */
 // 0x80050814
+/* Unlinks a node (the cursor steps back when it was on it) and gives the slot back. */
 void UnlinkSlot(u32 queue, void *nodep)
 {
     SlotList *list = (SlotList *)(uptr)(u32)queue;
@@ -285,8 +284,8 @@ void UnlinkSlot(u32 queue, void *nodep)
     list->count--;
 }
 
-/* Gives every slot of the list back and empties the list (the list itself stays). */
 // 0x800508AC
+/* Gives every slot of the list back and empties the list (the list itself stays). */
 void ClearSlotList(SlotList *list)
 {
     FileSlot *n = P32_GET(list->head);
@@ -300,9 +299,9 @@ void ClearSlotList(SlotList *list)
     InitListCursor(list);
 }
 
+// 0x80050908
 /* Runs the state function of a slot: state 0 becomes 3 and runs it, 1 and 2 do nothing, above runs it. A result of 2
  * switches the state to 1 (done). Returns the function's result. A callback outside the executable is an error. */
-// 0x80050908
 int RunSlotState(FileSlot *slot)
 {
     int result = 0;
@@ -335,8 +334,8 @@ int RunSlotState(FileSlot *slot)
     return result;
 }
 
-/* Runs all slots of the list (stops after a result of 1); slots in state 1 are removed. */
 // 0x800509EC
+/* Runs all slots of the list (stops after a result of 1); slots in state 1 are removed. */
 void RunSlotList(u32 a)
 {
     SlotList *list = (SlotList *)(uptr)(u32)a;
@@ -360,8 +359,8 @@ void RunSlotList(u32 a)
     }
 }
 
-/* Initialises the pools: default block size 0, header size 0x3C, all pools empty and unused. */
 // 0x80050A8C
+/* Initialises the pools: default block size 0, header size 0x3C, all pools empty and unused. */
 void InitSlotPools(void)
 {
     int i;

@@ -21,7 +21,8 @@ void DrawScreenQuad(s32 x, s32 y, const TexRect *tex, u32 bright_, u32 scale_, c
     PolyFT4 *prim = (PolyFT4 *)(uptr)(u32)PrimitiveBufferCursor;
     u32 scale = scale_ & 0xFFFF;
     u32 bright = bright_ & 0xFFFF;
-    s32 dw, dh;
+    s32 dw;
+    s32 dh;
 
     if (!(PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd)) {
         return;
@@ -58,13 +59,19 @@ void DrawScreenQuad(s32 x, s32 y, const TexRect *tex, u32 bright_, u32 scale_, c
 void DrawFlareSpiral(s16 *v, int bright)
 {
     s32 x = v[0];
-    s32 fp, s4, s2;
-    s32 a1, a3, t, k;
+    s32 fp;
+    s32 s4;
+    s32 s2;
+    s32 a1;
+    s32 a3;
+    s32 t;
+    s32 k;
     u8 *tex;
     s16 *s0;
     s32 s5;
     u8 col[4];
-    s32 nx, ny;
+    s32 nx;
+    s32 ny;
     s32 idx;
 
     if (x < -0x20 || x > 0x160) {
@@ -116,10 +123,12 @@ void DrawFlareAtWorldPos(const s32 *pos, int bright)
 {
     s16 sv[4];
     struct {
-        s16 x, y;
+        s16 x;
+        s16 y;
         s32 pad;
     } sxy;
-    s32 p, flag;
+    s32 p;
+    s32 flag;
     long r;
 
     PushMatrix();
@@ -181,8 +190,11 @@ u32 MuzzleFlashState(Fsm *f)
     u16 yaw;
     Actor *s1;
     Vehicle *s6;
-    Particle *s2, *s0, *s1p;
-    u32 fp, i;
+    Particle *s2;
+    Particle *s0;
+    Particle *s1p;
+    u32 fp;
+    u32 i;
     s32 z;
 
     if (st == 0x19) {
@@ -521,7 +533,9 @@ u32 OrbitingSparksState(Fsm *f)
     u32 st = f->state;
     Particle *p;
     u8 *head;
-    s32 i, a0, ang;
+    s32 i;
+    s32 a0;
+    s32 ang;
 
     (s0->model = (u32)(uptr)GetTextureOffset(6));
     if (st == 0x19) {
@@ -691,8 +705,11 @@ void AddTrailSegment(void *a_, const void *b_)
 {
     s32 *a = (s32 *)a_;
     const s32 *b = (const s32 *)b_;
-    s32 dx, dz, d;
-    s32 tail, idx;
+    s32 dx;
+    s32 dz;
+    s32 d;
+    s32 tail;
+    s32 idx;
     TrailSeg *e;
 
     if (P32_GET(TrailBuffer) == NULL) {
@@ -738,7 +755,8 @@ void AddTrailSegment(void *a_, const void *b_)
  * D_8006... page 6, entry +6 / +0xA by AreaVariant == 2). Stops when the primitive buffer is nearly full. */
 void DrawTrail(void)
 {
-    s32 i, head;
+    s32 i;
+    s32 head;
     TrailSeg *e;
     s32 rel[3];
     s32 out[3];
@@ -747,8 +765,15 @@ void DrawTrail(void)
     PolyF4 *prim;
     u32 *prim2;
     u32 *ot;
-    s32 dx, dz, ax, az, d, t1, t0;
-    s32 pp, flag;
+    s32 dx;
+    s32 dz;
+    s32 ax;
+    s32 az;
+    s32 d;
+    s32 t1;
+    s32 t0;
+    s32 pp;
+    s32 flag;
     s32 otz;
     u32 tpage;
 

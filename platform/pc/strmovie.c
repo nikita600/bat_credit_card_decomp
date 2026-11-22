@@ -17,8 +17,6 @@
 #define POOL         4
 #define SECTORS_PER_SEC 150.0
 
-void Plat_CdTick(void);   /* cd.c: keeps the audio stream fed */
-
 typedef struct {
     unsigned char hdr[HEADER];
     unsigned char data[MAX_CHUNKS * PAYLOAD];
@@ -28,14 +26,22 @@ typedef struct {
 
 static Frame Pool[POOL];
 static FILE *Fp;
-static unsigned Sector, SectorCount;
-static LARGE_INTEGER Freq, T0;
-static int Active, Eof;
-static unsigned long long Stamp, Stamps[POOL];
+static unsigned Sector;
+static unsigned SectorCount;
+static LARGE_INTEGER Freq;
+static LARGE_INTEGER T0;
+static int Active;
+static int Eof;
+static unsigned long long Stamp;
+static unsigned long long Stamps[POOL];
 static unsigned StartSector;
 static Frame *Building;              /* the frame being assembled */
 static int Have;                     /* Building has a frame number */
-static unsigned CurFrame, ChunksDone, ChunksTotal;
+static unsigned CurFrame;
+static unsigned ChunksDone;
+static unsigned ChunksTotal;
+
+void Plat_CdTick(void);   /* cd.c: keeps the audio stream fed */
 
 int Strmovie_IsActive(void)
 {
@@ -127,7 +133,9 @@ static Frame *ReadFrame(void)
         Have = 0;
     }
     while (Sector < SectorCount) {
-        unsigned num, count, frame;
+        unsigned num;
+        unsigned count;
+        unsigned frame;
 
         if (fread(sec, 1, SECTOR_RAW, Fp) != SECTOR_RAW) {
             break;

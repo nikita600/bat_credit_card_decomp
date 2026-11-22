@@ -4,6 +4,18 @@
 
 #include "game.h"
 
+GVAR(char, SearchFailFormat, []);
+GVAR(char, SearchOkFormat, []);
+GVAR(u32, CdLoadSector);
+GVAR(char, CdSeekStartRetryFormat, []);
+GVAR(char, CdSeekErrorFormat, []);
+GVAR(char, CdLoadStartRetryFormat, []);
+GVAR(char, CdLoadedOkText, []);
+GVAR(char, CdReadErrorFormat, []);
+GVAR(char, CdSeriousErrorText, []);
+GVAR(u8, CdRetryCounter);            /* retry counter of the CD loader (gp) */
+GVAR(u8, CdSyncResult, []);          /* result byte of CdSync / CdReadSync */
+
 void InitCdLoader(void);
 int IsCdAvailable(void);
 int SearchAssetOnCd(AssetEntry *entry);

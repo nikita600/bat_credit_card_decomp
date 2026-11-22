@@ -4,6 +4,10 @@
 
 #include "game.h"
 
+GVAR(u8 *, MessageFileNames, []);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
+GVAR(u8, MessageBoxColour, []);          /* [0..2]: colour of the message box */
+GVAR(u32, SecondMessageLine, []);         /* [0]: the second message line */
+
 char *GetCurrentMessageName(void);
 u16 NextMessageSerial(void);
 void FreeMessageSlots(u32 gen);

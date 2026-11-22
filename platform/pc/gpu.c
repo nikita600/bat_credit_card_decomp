@@ -11,23 +11,38 @@
 #include "plat_host.h"
 #include "window_icon.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed short s16;
-typedef signed int s32;
-
 #define VW 1024
 #define VH 512
 
-typedef struct { s16 x, y, w, h; } Rc;
+typedef unsigned char u8;
+
+typedef unsigned short u16;
+
+typedef unsigned int u32;
+
+typedef signed short s16;
+
+typedef signed int s32;
+
+typedef struct {
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
+} Rc;
 
 static u16 Vram[VW * VH];
-static unsigned CmdCount[256], LoadCount, LoadPix;   /* statistics for BATMAN_DUMP */
+static unsigned CmdCount[256];
+static unsigned LoadCount;
+static unsigned LoadPix;   /* statistics for BATMAN_DUMP */
 
 /* drawing state */
-static int ClipX0, ClipY0, ClipX1 = VW - 1, ClipY1 = VH - 1;   /* inclusive */
-static int OfsX, OfsY;
+static int ClipX0;
+static int ClipY0;
+static int ClipX1 = VW - 1;
+static int ClipY1 = VH - 1;   /* inclusive */
+static int OfsX;
+static int OfsY;
 static u16 DrawTpage;       /* bits 0-3 x/64, 4 y/256, 5-6 abr, 7-8 colour depth */
 /* display state */
 static Rc DispRect = { 0, 0, 320, 240 };
@@ -39,7 +54,8 @@ static SDL_Window *Win;
 static SDL_Renderer *Ren;
 static int RendererVSync;
 static SDL_Texture *Tex;
-static int TexW, TexH;
+static int TexW;
+static int TexH;
 static int BufferCombos;
 static int RhythmControls;
 static void (*DrawCompleteCallback)(void);
@@ -100,7 +116,9 @@ static int PresentedSinceVSync;
 
 void Gpu_Present(void)
 {
-    static int fastForward, presentEvery = 1, framesUntilPresent;
+    static int fastForward;
+    static int presentEvery = 1;
+    static int framesUntilPresent;
     int fastForwardActive = Plat_FastForwardActive();
 
     if (!Refreshing) {
@@ -109,8 +127,11 @@ void Gpu_Present(void)
     }
     SDL_Event ev;
     void *pix;
-    int pitch, x, y;
-    int w = DispRect.w > 0 ? DispRect.w : 320, h = DispRect.h > 0 ? DispRect.h : 240;
+    int pitch;
+    int x;
+    int y;
+    int w = DispRect.w > 0 ? DispRect.w : 320;
+    int h = DispRect.h > 0 ? DispRect.h : 240;
 
     EnsureWindow();
     while (SDL_PollEvent(&ev)) {
@@ -146,7 +167,8 @@ void Gpu_Present(void)
     }
     {   /* BATMAN_FRAMEHASH=file: one line "frame hash" per presented frame (FNV-1a of the display area), to compare two builds */
         static FILE *hf;
-        static int hn, hinit;
+        static int hn;
+        static int hinit;
 
         if (!hinit) {
             const char *hp = getenv("BATMAN_FRAMEHASH");
@@ -196,7 +218,8 @@ void Gpu_Present(void)
     }
     if (!Refreshing) {   /* debugging aid: BATMAN_DUMP=N writes the display of presented frame N to build/frame.ppm and BATMAN_QUIT=M exits at frame M */
         static int frame;
-        const char *d = getenv("BATMAN_DUMP"), *q = getenv("BATMAN_QUIT");
+        const char *d = getenv("BATMAN_DUMP");
+        const char *q = getenv("BATMAN_QUIT");
 
         frame++;
         {   /* BATMAN_CAMLOG=N: every N presented frames print the current camera block (position, target actor position, mode, override, flags) */
@@ -204,7 +227,8 @@ void Gpu_Present(void)
             extern int *CameraObjects[];
             extern int *SecondCameraObject;
             const char *cl = getenv("BATMAN_CAMLOG");
-            int *c = CurrentCameraBlock, *t;
+            int *c = CurrentCameraBlock;
+            int *t;
 
             if (cl != NULL && c != NULL && frame % atoi(cl) == 0) {
                 t = (int *)c[0x34 / 4];
@@ -216,13 +240,16 @@ void Gpu_Present(void)
         }
         if (getenv("BATMAN_TRACE") != NULL && frame % 60 == 0) fprintf(stderr, "[gpu] present %d\n", frame);
         if (d != NULL && frame == atoi(d)) {
-            int i, nz = 0;
+            int i;
+            int nz = 0;
 
             for (i = 0; i < 256; i++) if (CmdCount[i]) fprintf(stderr, "[gpu] cmd %02X x%u\n", i, CmdCount[i]);
             for (i = 0; i < VW * VH; i++) nz += Vram[i] != 0;
             fprintf(stderr, "[gpu] LoadImage x%u (%u px), non-zero VRAM %d, disp %d,%d %dx%d\n", LoadCount, LoadPix, nz, DispRect.x, DispRect.y, DispRect.w, DispRect.h);
             FILE *f = fopen("build/frame.ppm", "wb");
-            int full = getenv("BATMAN_DUMP_FULL") != NULL, ox = full ? 0 : DispRect.x, oy = full ? 0 : DispRect.y;
+            int full = getenv("BATMAN_DUMP_FULL") != NULL;
+            int ox = full ? 0 : DispRect.x;
+            int oy = full ? 0 : DispRect.y;
 
             if (full) { w = VW; h = VH; }
 
@@ -312,7 +339,9 @@ static void PutPixel(int x, int y, int r, int g, int b, int semi, int abr)
     }
     p = &Vram[y * VW + x];
     if (semi) {
-        int br = (*p & 0x1F) << 3, bg = ((*p >> 5) & 0x1F) << 3, bb = ((*p >> 10) & 0x1F) << 3;
+        int br = (*p & 0x1F) << 3;
+        int bg = ((*p >> 5) & 0x1F) << 3;
+        int bb = ((*p >> 10) & 0x1F) << 3;
 
         switch (abr) {
         case 0: r = (br + r) / 2; g = (bg + g) / 2; b = (bb + b) / 2; break;
@@ -328,8 +357,11 @@ static void PutPixel(int x, int y, int r, int g, int b, int semi, int abr)
 /* Texel fetch: returns the 16 bit value (0 = transparent) of texture coordinate (u, v) for page `tp` and clut `clut`. */
 static u16 Texel(u16 tp, u16 clut, int u, int v)
 {
-    int bx = (tp & 0xF) * 64, by = ((tp >> 4) & 1) * 256, mode = (tp >> 7) & 3;
-    int cx = (clut & 0x3F) * 16, cy = (clut >> 6) & 0x1FF;
+    int bx = (tp & 0xF) * 64;
+    int by = ((tp >> 4) & 1) * 256;
+    int mode = (tp >> 7) & 3;
+    int cx = (clut & 0x3F) * 16;
+    int cy = (clut >> 6) & 0x1FF;
 
     u &= 255;
     v &= 255;
@@ -346,11 +378,23 @@ static u16 Texel(u16 tp, u16 clut, int u, int v)
     return Vram[((by + v) & (VH - 1)) * VW + ((bx + u) & (VW - 1))];
 }
 
-typedef struct { int x, y, r, g, b, u, v; } Vtx;
+typedef struct {
+    int x;
+    int y;
+    int r;
+    int g;
+    int b;
+    int u;
+    int v;
+} Vtx;
 
 typedef struct {
-    int textured, raw, semi, gouraud;
-    u16 tpage, clut;
+    int textured;
+    int raw;
+    int semi;
+    int gouraud;
+    u16 tpage;
+    u16 clut;
 } Mode;
 
 /* Shades and writes one pixel of a primitive. */
@@ -358,7 +402,10 @@ static void Shade(int x, int y, int r, int g, int b, int u, int v, const Mode *m
 {
     if (m->textured) {
         u16 t = Texel(m->tpage, m->clut, u, v);
-        int semi = m->semi, tr, tg, tb;
+        int semi = m->semi;
+        int tr;
+        int tg;
+        int tb;
 
         if (t == 0) {
             return;
@@ -387,7 +434,13 @@ static int Edge(const Vtx *a, const Vtx *b, int px, int py)
 
 static void Triangle(Vtx a, Vtx b, Vtx c, const Mode *m)
 {
-    int minx, maxx, miny, maxy, x, y, area;
+    int minx;
+    int maxx;
+    int miny;
+    int maxy;
+    int x;
+    int y;
+    int area;
     Vtx t;
 
     area = Edge(&a, &b, c.x, c.y);
@@ -411,7 +464,9 @@ static void Triangle(Vtx a, Vtx b, Vtx c, const Mode *m)
     if (maxy > ClipY1) maxy = ClipY1;
     for (y = miny; y <= maxy; y++) {
         for (x = minx; x <= maxx; x++) {
-            int w0 = Edge(&b, &c, x, y), w1 = Edge(&c, &a, x, y), w2 = Edge(&a, &b, x, y);
+            int w0 = Edge(&b, &c, x, y);
+            int w1 = Edge(&c, &a, x, y);
+            int w2 = Edge(&a, &b, x, y);
 
             if (w0 < 0 || w1 < 0 || w2 < 0) {
                 continue;
@@ -459,7 +514,8 @@ static void Triangle(Vtx a, Vtx b, Vtx c, const Mode *m)
 
 static void Line(Vtx a, Vtx b, const Mode *m)
 {
-    int dx = b.x - a.x, dy = b.y - a.y;
+    int dx = b.x - a.x;
+    int dy = b.y - a.y;
     int n = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
     int i;
 
@@ -467,8 +523,11 @@ static void Line(Vtx a, Vtx b, const Mode *m)
         return;
     }
     for (i = 0; i <= n; i++) {
-        int x = n ? a.x + dx * i / n : a.x, y = n ? a.y + dy * i / n : a.y;
-        int r = n ? a.r + (b.r - a.r) * i / n : a.r, g = n ? a.g + (b.g - a.g) * i / n : a.g, bl = n ? a.b + (b.b - a.b) * i / n : a.b;
+        int x = n ? a.x + dx * i / n : a.x;
+        int y = n ? a.y + dy * i / n : a.y;
+        int r = n ? a.r + (b.r - a.r) * i / n : a.r;
+        int g = n ? a.g + (b.g - a.g) * i / n : a.g;
+        int bl = n ? a.b + (b.b - a.b) * i / n : a.b;
 
         PutPixel(x, y, r, g, bl, m->semi, (DrawTpage >> 5) & 3);
     }
@@ -493,7 +552,8 @@ static void SetCol(Vtx *v, u32 w)
 
 static void FillRect(u32 col, int x, int y, int w, int h)
 {
-    int ix, iy;
+    int ix;
+    int iy;
     u16 c = Pack(col & 0xFF, (col >> 8) & 0xFF, (col >> 16) & 0xFF);
 
     x &= 0x3F0;
@@ -525,7 +585,10 @@ static void Command(const u32 *w, int n)
 
     memset(&m, 0, sizeof(m));
     if (cmd >= 0x20 && cmd < 0x40) {
-        int quad = (cmd >> 3) & 1, nv = quad ? 4 : 3, i, k = 1;
+        int quad = (cmd >> 3) & 1;
+        int nv = quad ? 4 : 3;
+        int i;
+        int k = 1;
         Vtx v[4];
 
         m.gouraud = (cmd >> 4) & 1;
@@ -562,8 +625,11 @@ static void Command(const u32 *w, int n)
             Triangle(v[1], v[2], v[3], &m);
         }
     } else if (cmd >= 0x40 && cmd < 0x60) {
-        int gour = (cmd >> 4) & 1, poly = (cmd >> 3) & 1, k = 1;
-        Vtx a, b;
+        int gour = (cmd >> 4) & 1;
+        int poly = (cmd >> 3) & 1;
+        int k = 1;
+        Vtx a;
+        Vtx b;
 
         m.semi = (cmd >> 1) & 1;
         memset(&a, 0, sizeof(a));
@@ -584,7 +650,17 @@ static void Command(const u32 *w, int n)
             if (k < n && (w[k] & 0xF000F000) == 0x50005000) break;
         }
     } else if (cmd >= 0x60 && cmd < 0x80) {
-        int size = (cmd >> 3) & 3, tex = (cmd >> 2) & 1, k = 1, rw = 1, rh = 1, x, y, ix, iy, u0 = 0, v0 = 0;
+        int size = (cmd >> 3) & 3;
+        int tex = (cmd >> 2) & 1;
+        int k = 1;
+        int rw = 1;
+        int rh = 1;
+        int x;
+        int y;
+        int ix;
+        int iy;
+        int u0 = 0;
+        int v0 = 0;
         Vtx p;
 
         m.textured = tex;
@@ -667,7 +743,15 @@ void DrawPrim(void *prim)
 }
 
 /* Is the memory behind a chain link readable? (VirtualQuery, not IsBadReadPtr: that one raises first-chance exceptions that stop a debugger.) */
-typedef struct { void *base, *allocBase; unsigned long allocProtect, size, State, Protect, Type; } MemInfo;   /* MEMORY_BASIC_INFORMATION (windows.h clashes with the names here) */
+typedef struct {
+    void *base;
+    void *allocBase;
+    unsigned long allocProtect;
+    unsigned long size;
+    unsigned long State;
+    unsigned long Protect;
+    unsigned long Type;
+} MemInfo;   /* MEMORY_BASIC_INFORMATION (windows.h clashes with the names here) */
 unsigned long __stdcall VirtualQuery(const void *p, MemInfo *mi, unsigned long len);
 
 static int Readable(const void *p)
@@ -684,7 +768,8 @@ static int Readable(const void *p)
 /* Draws the packets in an ordering table and signals completion once. */
 void DrawOTag(u32 *ot)
 {
-    u32 *p = ot, *prev = ot;
+    u32 *p = ot;
+    u32 *prev = ot;
     int guard = 0;
 
     while (p != NULL && guard++ < 200000) {
@@ -731,7 +816,8 @@ void ClearOTagR(u32 *ot, int length)
 
 void AddPrim(void *ot, void *prim)
 {
-    u32 *o = (u32 *)ot, *p = (u32 *)prim;
+    u32 *o = (u32 *)ot;
+    u32 *p = (u32 *)prim;
 
     p[0] = (p[0] & 0xFF000000) | (o[0] & 0x00FFFFFF);
     o[0] = (o[0] & 0xFF000000) | ((u32)(size_t)p & 0x00FFFFFF);
@@ -745,7 +831,8 @@ void LoadImage(Rc *r, void *data)
     LoadCount++;
     LoadPix += (unsigned)(r->w * r->h);
     const u16 *s = (const u16 *)data;
-    int x, y;
+    int x;
+    int y;
 
     for (y = 0; y < r->h; y++) {
         for (x = 0; x < r->w; x++) {
@@ -760,7 +847,8 @@ void LoadImage(Rc *r, void *data)
 int StoreImage(Rc *r, void *data)
 {
     u16 *d = (u16 *)data;
-    int x, y;
+    int x;
+    int y;
 
     for (y = 0; y < r->h; y++) {
         for (x = 0; x < r->w; x++) {
@@ -775,7 +863,8 @@ int StoreImage(Rc *r, void *data)
 /* Fills a VRAM rectangle with a solid color and signals completion. */
 int ClearImage(Rc *r, u8 cr, u8 cg, u8 cb)
 {
-    int x, y;
+    int x;
+    int y;
     u16 c = Pack(cr, cg, cb);
 
     for (y = 0; y < r->h; y++) {

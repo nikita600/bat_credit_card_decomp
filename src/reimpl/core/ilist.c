@@ -5,10 +5,10 @@
 #include "core/ilist.h"
 #include "core/debug.h"
 
+// 0x80045FE0
 /* Looks for an id for which `test` succeeds, starting at the list's cursor and wrapping from `count`
  * back to 1; at most count-1 ids are tried. On success the id is stored in slots[index] and becomes
  * the new cursor. If every try fails the game halts. */
-// 0x80045FE0
 void AddModelEntry(IList *list, int index, int arg, ModelsTestFn test)
 {
     int tries = list->count - 1;
@@ -38,10 +38,10 @@ void AddModelEntry(IList *list, int index, int arg, ModelsTestFn test)
     } while (tries > 0);
 }
 
+// 0x800460DC
 /* Sets up `list`: `size` slot bytes at `slots` are cleared, the ids run from 1 to `count`, the cursor starts at 1.
  * `entries` is the optional entry pointer table (only the model list has one). `init` is then called once for each
  * index 0..count-1, so the owner can prepare its entries. */
-// 0x800460DC
 void InitIdList(IList *list, u32 size, u32 count, u8 *slots, void **entries, IListInitFn init)
 {
     u16 i;
@@ -63,9 +63,9 @@ void InitIdList(IList *list, u32 size, u32 count, u8 *slots, void **entries, ILi
     }
 }
 
+// 0x80046190
 /* Releases the id that slot `index` holds: `fn` is called with it, then the slot is cleared. The slot table is read
  * again after the call (`fn` may replace it). */
-// 0x80046190
 void ReleaseIdListEntry(IList *list, u32 index, ModelsFreeFn fn)
 {
     u16 slot = (u16)index;

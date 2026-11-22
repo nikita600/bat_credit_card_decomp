@@ -40,8 +40,8 @@
         } \
     } while (0)
 
-/* Sets the word at 0x08 of all 200 entries to `v` and resets the three cursor halfwords. */
 // 0x80010214
+/* Sets the word at 0x08 of all 200 entries to `v` and resets the three cursor halfwords. */
 void ResetEntryList(u32 v)
 {
     BatCompEntry *e = P32_GET(BatcompEntries);
@@ -56,9 +56,9 @@ void ResetEntryList(u32 v)
     SpinAngle2 = 0;
 }
 
+// 0x80010264
 /* Sets the pad button codes of button table entry `which` (only entries 2 and 3 are used): entry 3 asks the two
  * pad functions, entry 2 only the second; the codes are 0x45 / 0x42 when the button is mapped, else 0. */
-// 0x80010264
 void SetButtonCodes(int which, int btn)
 {
     HintRecord *e;
@@ -73,8 +73,8 @@ void SetButtonCodes(int which, int btn)
     }
 }
 
-/* Button table entries: sets / clears the two code halfwords at 0x48 / 0x47 (probably "cursor on" markers). */
 // 0x80010348
+/* Button table entries: sets / clears the two code halfwords at 0x48 / 0x47 (probably "cursor on" markers). */
 void SetButtonMarkers(void)
 {
     ButtonCodeLeftA = 0x48;
@@ -102,17 +102,19 @@ void ClearCursorMarkers(void)
     ButtonCodeCursorB = 0;
 }
 
+// 0x800103B0
 /* Draws the strip of five command icons with their names at x = 0xEC (the left one lit when the button table says so);
  * the ordering table pointer is moved 0x600 bytes ahead while the strip is drawn, so it goes in front, and restored
  * at the end. `sel` picks the entry of the button table. */
-// 0x800103B0
 void DrawCommandIconStrip(int sel)
 {
     void *out[6];
     TexRect *tex;
     HintRecord *pad;
     TexRect *s1;
-    int s2, i, lit;
+    int s2;
+    int i;
+    int lit;
 
     if (SavedOrderingTable != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x44A);
@@ -159,8 +161,8 @@ void DrawCommandIconStrip(int sel)
     }
 }
 
-/* Resets the message state: the text counters and the scroll values. */
 // 0x80010734
+/* Resets the message state: the text counters and the scroll values. */
 void ResetMessageState(void)
 {
     MessageCopyMode = 0;
@@ -192,8 +194,8 @@ void ClearSelectedRecordsB(void)
     BC->groupText = 0;
 }
 
-/* Scrolls the message text up (f18 is the offset, negative = scrolled) by the frame step, once the scroll is active. */
 // 0x800107E4
+/* Scrolls the message text up (f18 is the offset, negative = scrolled) by the frame step, once the scroll is active. */
 void ScrollMessageUp(void)
 {
     int step;
@@ -212,8 +214,8 @@ void ScrollMessageUp(void)
     BC->scroll = BC->scroll - step;
 }
 
-/* Scrolls the message text back down towards 0 by the frame step. */
 // 0x8001086C
+/* Scrolls the message text back down towards 0 by the frame step. */
 void ScrollMessageDown(void)
 {
     int step;
@@ -234,11 +236,11 @@ void ScrollMessageDown(void)
     }
 }
 
+// 0x800108DC
 /* Writes a message into the message box queue: `src` is copied to the text buffer (the marker "$t" followed by an
  * optional "-N" is replaced by the time MM:SS of the screen counters, minus N seconds), then it is word wrapped into
  * the box `r` with font `font` and stored as record MessageRecordCount of MessageRecords (text, x, y, box, font). Messages are
  * only queued while the counter is below 6. Afterwards the box is cleared, and one queued record per call is drawn. */
-// 0x800108DC
 void QueueMessage(u32 font, Rect *r, const char *src)
 {
     char *t0;
@@ -255,8 +257,13 @@ void QueueMessage(u32 font, Rect *r, const char *src)
     if (MessageCopyMode == 0) {
         while (*src != 0) {
             if (*src == '$' && src[1] == 't') {
-                int t, m, sec, n = 0;
-                s16 mm, ss, d;
+                int t;
+                int m;
+                int sec;
+                int n = 0;
+                s16 mm;
+                s16 ss;
+                s16 d;
 
                 src += 2;
                 t = BC->timeMin * 60 + BC->timeSec + 0x474;
@@ -308,16 +315,19 @@ void QueueMessage(u32 font, Rect *r, const char *src)
     SetTextArea(0, 0, 0x140, 0xF0);
 }
 
+// 0x80010C5C
 /* Draws the line `str` in a shaded box at (f0C, f0E): the text is drawn in black, the box (flag != 0) is a grey
  * flat quad drawn at once, otherwise the box is queued through QueueFlatQuad. */
-// 0x80010C5C
 void DrawShadedLine(char *str, u32 flag)
 {
     Rect r;
     u8 col[4];
     PolyF4 p;
     void *out[2];
-    s16 x, y, w, h;
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
 
     SetFontWindowColour(0xFF, 0, 0, 0);
     col[0] = col[1] = col[2] = 0x80;
@@ -354,9 +364,9 @@ void DrawShadedLine(char *str, u32 flag)
     SetFontWindowColour(0xFF, 0x80, 0x80, 0x80);
 }
 
+// 0x80010DB4
 /* Handles the display time of the current line (f0A: -1 = until all four buttons are held, counts down otherwise,
  * 0 = none): ends the line, resets the box position and redraws the text. */
-// 0x80010DB4
 void UpdateLineDisplayTime(void)
 {
     s16 t = BC->lineTime;
@@ -386,9 +396,9 @@ void UpdateLineDisplayTime(void)
     DrawShadedLine(BC->text_D54, 0);
 }
 
+// 0x80010EE0
 /* Shows the line `s` (NULL clears it). With `flag` the line is drawn once into both frame buffers at once, otherwise it
  * is copied to the text buffer and displayed for 200 frames. */
-// 0x80010EE0
 void ShowLine(char *s, u32 flag)
 {
     if (s == NULL) {
@@ -412,12 +422,14 @@ void ShowLine(char *s, u32 flag)
     }
 }
 
+// 0x80010FE4
 /* Builds the entry list from the data records 0..199 that have bit 12 set in their first halfword (see
  * GetEventRecord); `target` selects the entry whose list position goes into the high byte of EntryListPosition. */
-// 0x80010FE4
 void BuildEntryList(int target)
 {
-    int s3 = 0, s5 = 0, s4 = 0;
+    int s3 = 0;
+    int s5 = 0;
+    int s4 = 0;
     int i = 0;
     BatCompEntry *e = P32_GET(BatcompEntries);
     s16 t = target;
@@ -449,12 +461,13 @@ void BuildEntryList(int target)
     }
 }
 
-/* Initialises the screen: allocates the 200 entry list, resets its cursors and builds it. */
 // 0x80011100
+/* Initialises the screen: allocates the 200 entry list, resets its cursors and builds it. */
 void InitScreen(void)
 {
     BatCompEntry *b = AllocMemory(0x15E0);
-    u16 h1, h2;
+    u16 h1;
+    u16 h2;
 
     if (b == NULL) {
         CORE_FAIL(Batcomp2SourceName, 0x680);
@@ -473,9 +486,9 @@ void InitScreen(void)
     ResetEntryList((u32)(uptr)EntryListMain);
 }
 
+// 0x800111DC
 /* Loads the sub file named by the 4 digit hex `id` into the screen's buffer (f20) and sets its IFF chunks up;
  * returns 0 (also when it is already loaded or too big for the current disc type). */
-// 0x800111DC
 int LoadScreenSubFile(AssetEntry *entry, u32 id)
 {
     char name[8];
@@ -528,9 +541,9 @@ void OpenMenu(u32 a, u32 b)
     ClearCursorMarkers();
 }
 
+// 0x80011410
 /* Opens the data record behind menu item `a` (a->f14 = record index): record kind (bits 6..8 of its first halfword)
  * 6 loads its sub file; any non-zero kind pushes the menu `b` with the entry's menu. */
-// 0x80011410
 void OpenRecord(MenuItem *a, u32 b)
 {
     AssetEntry *e = &AssetTable[BatcompFileIds[AreaVariant[0]]];
@@ -592,10 +605,10 @@ void TiltViewDownStep(void)
     }
 }
 
+// 0x80011614
 /* Per-frame update of the strip screen (a->f14 low bits = frame phase): draws the strip, and every 8th frame polls the
  * two controller slots through the driver table ViewerDriverTable, switching the pad state flags (ViewerPadFlags); a new press
  * clears the message line. */
-// 0x80011614
 void UpdateStripScreen(Menu *a)
 {
     DrawHintRecord(4);
@@ -623,18 +636,23 @@ void UpdateStripScreen(Menu *a)
     }
 }
 
+// 0x800117CC
 /* Per-frame update of a page of the viewer (`o`: o->f20 = page mode 0..3, o->fA = scroll position of the text).
  * Updates the scroll arrow markers, scrolls the text by the kick value f54A, then by page mode:
  * 0 and 3 draw the text lines (mode 3: the four record buttons with their names, taken from f4E8 or from the fallback
  * list f4F0), 1 and 2 spin the 3D view by View3dSpinX / View3dSpinY with decay; page 0 also clips the screen with two
  * draw areas. Probably the main per-frame function of the record viewer. */
-// 0x800117CC
 void UpdateViewerPage(Menu *o)
 {
-    int s4, s2, s6, s7, idx;
+    int s4;
+    int s2;
+    int s6;
+    int s7;
+    int idx;
     u16 a1;
     HintRecord *e;
-    Rect rect, area;
+    Rect rect;
+    Rect area;
     s16 *arr;
 
     if (((BC->flags & 8) || BC->scroll < 0) && BC->scroll >= -0x63) {
@@ -752,10 +770,10 @@ void UpdateViewerPage(Menu *o)
     }
 }
 
+// 0x80011E14
 /* Record button handler: after a record `a->f14` is activated, selects the entry list item the record points to
  * (record kind 3: byte 0xA of the record, kind 5: plays sound byte 0xA first) and resets the message state.
  * Only records with bit 13 set do anything. */
-// 0x80011E14
 void RecordButtonHandler(MenuItem *a)
 {
     EventRecord *rec = GetEventRecord((u16)a->arg);
@@ -777,16 +795,20 @@ void RecordButtonHandler(MenuItem *a)
     }
 }
 
+// 0x80011EB8
 /* Touch test of the record behind `a` (f14): when the pad function accepts it, kind-2 records always count, others
  * count when the cursor (f540 + 0x60, f542 + 0x30) is within 100 pixels of the record's position (GetEventMapPosition);
  * a hit sets bit 15 of the record (also when GameFlags has bit 2 set, or LookupLevelPair accepts it) and resets the
  * message state. */
-// 0x80011EB8
 void RecordTouchTest(MenuItem *a)
 {
     EventRecord *rec = GetEventRecord((u16)a->arg);
     s16 pt[4];
-    int hit, dx, dy, cx, cy;
+    int hit;
+    int dx;
+    int dy;
+    int cx;
+    int cy;
 
     if ((u16)CanStartEvent((u16)a->arg) == 0) {
         return;
@@ -821,8 +843,8 @@ void RecordTouchTest(MenuItem *a)
     }
 }
 
-/* Takes the choice made in the strip (byte 0xA of `b` must be 0) and rebuilds the entry list for it. */
 // 0x80011FFC
+/* Takes the choice made in the strip (byte 0xA of `b` must be 0) and rebuilds the entry list for it. */
 void ApplyStripChoice(u32 unused, Menu *b)
 {
     u16 out[2];
@@ -845,8 +867,8 @@ void ApplyStripChoice(u32 unused, Menu *b)
     BC->unused54C = 0;
 }
 
-/* Page down: when the page counter (fA >> 8) of `b` is below the page count (f8) - 1, starts the scroll kick. */
 // 0x8001209C
+/* Page down: when the page counter (fA >> 8) of `b` is below the page count (f8) - 1, starts the scroll kick. */
 void PageDown(u32 unused, Menu *b)
 {
     u16 pos = b->cursor;
@@ -857,8 +879,8 @@ void PageDown(u32 unused, Menu *b)
     }
 }
 
-/* Page up: starts the scroll kick backwards when the page counter of `b` is not 0. */
 // 0x800120E8
+/* Page up: starts the scroll kick backwards when the page counter of `b` is not 0. */
 void PageUp(u32 unused, Menu *b)
 {
     u16 pos = b->cursor;
@@ -869,9 +891,9 @@ void PageUp(u32 unused, Menu *b)
     }
 }
 
+// 0x8001212C
 /* Leaves the viewer page: selects the list set (page 3 when the viewer flag f4DA was set, else page 0), resets the
  * scroll values and clears the viewer flag. `b->f20` is the page mode. */
-// 0x8001212C
 void LeaveViewerPage(u32 unused, Menu *b)
 {
     u32 list;
@@ -894,9 +916,9 @@ void LeaveViewerPage(u32 unused, Menu *b)
     BC->multiSelect = 0;
 }
 
+// 0x800121C4
 /* Enters the viewer page: remembers whether the previous page was 3 (f4DA), sets page mode 1 with the viewer's list
  * and resets the 3D view state and scroll values. */
-// 0x800121C4
 void EnterViewerPage(u32 unused, Menu *b)
 {
     BC->multiSelect = (b->pageMode == 3);
@@ -917,8 +939,8 @@ void EnterViewerPage(u32 unused, Menu *b)
     ResetMessageState();
 }
 
-/* Sets page mode 3 (the strip page) with its list, clears both button lists and the scroll values. */
 // 0x80012288
+/* Sets page mode 3 (the strip page) with its list, clears both button lists and the scroll values. */
 void EnterStripPage(u32 unused, Menu *b)
 {
     b->pageMode = 3;
@@ -933,9 +955,9 @@ void EnterStripPage(u32 unused, Menu *b)
     ResetMessageState();
 }
 
+// 0x80012300
 /* Back button: depending on the kind (bits 6..8 of the first halfword) of the record behind `a`: kind 6 lowers the
  * cursor offset f540 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs SpinViewRightStep. */
-// 0x80012300
 void BackButtonHandler(MenuItem *a, Menu *b)
 {
     EventRecord *rec = GetEventRecord((u16)a->arg);
@@ -956,9 +978,9 @@ void BackButtonHandler(MenuItem *a, Menu *b)
     }
 }
 
+// 0x800123B4
 /* Right button: kind 6 raises the cursor offset f540 by 0x20 (not above the limit f544) and plays sound 0x68,
  * kind 2 runs SpinViewLeftStep (view spin). */
-// 0x800123B4
 void RightButtonHandler(MenuItem *a, Menu *b)
 {
     EventRecord *rec = GetEventRecord((u16)a->arg);
@@ -979,9 +1001,9 @@ void RightButtonHandler(MenuItem *a, Menu *b)
     }
 }
 
+// 0x80012474
 /* Down button: kind 6 raises the cursor offset f542 by 0x20 (not above the limit f546) and plays sound 0x68,
  * kind 2 runs TiltViewUpStep. */
-// 0x80012474
 void DownButtonHandler(MenuItem *a, Menu *b)
 {
     EventRecord *rec = GetEventRecord((u16)a->arg);
@@ -1002,9 +1024,9 @@ void DownButtonHandler(MenuItem *a, Menu *b)
     }
 }
 
+// 0x80012534
 /* Up button: kind 6 lowers the cursor offset f542 by 0x20 (not below 0) and plays sound 0x68, kind 2 runs
  * TiltViewDownStep. */
-// 0x80012534
 void UpButtonHandler(MenuItem *a, Menu *b)
 {
     EventRecord *rec = GetEventRecord((u16)a->arg);
@@ -1025,10 +1047,10 @@ void UpButtonHandler(MenuItem *a, Menu *b)
     }
 }
 
+// 0x800125E8
 /* Draws a button with the caption `text` at (*x, *y): the button sprite 0x91 (0x92 when bit 2 of *state is set) is
  * drawn at once (flag == 0) or stretched to the text size plus 8 (flag != 0), the text is drawn on top with the
  * ordering table moved ahead; *y then advances by the button height. */
-// 0x800125E8
 void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 flag)
 {
     u8 col[4];
@@ -1078,16 +1100,16 @@ void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 fl
     }
 }
 
-/* Draws the button of the record `c` (f4 = index into the command name table) at (*x, *y) with the plain button. */
 // 0x80012874
+/* Draws the button of the record `c` (f4 = index into the command name table) at (*x, *y) with the plain button. */
 void DrawCommandButton(u16 *x, u16 *y, MenuItem *c)
 {
     DrawButton(x, y, &c->flags, 0, (const char *)TextStrings[c->text], 0);
 }
 
+// 0x800128B0
 /* Draws the button of the record `rec` with the caption that the driver table (ViewerDriverTable, slot 2) returns for the
  * record's index (`rec->f14`), plain (no stretching). */
-// 0x800128B0
 void DrawCaptionButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
     const char *text = P32_GET(P32_GET(ViewerDriverTable)->fn08)((u16)rec->arg);
@@ -1095,9 +1117,9 @@ void DrawCaptionButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
     DrawButton(x, y, &rec->flags, unused, text, 0);
 }
 
+// 0x8001292C
 /* Draws the button of the record `rec` stretched, with the caption "<name>   <name>" built from the command names of
  * the record's two indices (f2, and 8 or 9 depending on f14). */
-// 0x8001292C
 void DrawStretchedButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
     char buf[0x40];
@@ -1110,9 +1132,9 @@ void DrawStretchedButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
     DrawButton(x, y, &rec->flags, unused, buf, 1);
 }
 
+// 0x800129E0
 /* Toggles the record `rec` in the list of four selected records (f4E8): removes it when it is in the list, otherwise
  * puts it into the first free (0xFF) slot; resets the message state. */
-// 0x800129E0
 void ToggleSelectedRecord(MenuItem *rec)
 {
     int i;
@@ -1137,9 +1159,9 @@ void ToggleSelectedRecord(MenuItem *rec)
     ResetMessageState();
 }
 
+// 0x80012A94
 /* Stores the picture pointer `data` in the table of 300 picture slots at BC + 0x24, indexed by the number in `name`
  * (text); the index must be below 300. Returns 0. */
-// 0x80012A94
 int StorePictureSlot(u32 data, const char *name)
 {
     u16 n = ParseDecimal(name);
@@ -1152,14 +1174,15 @@ int StorePictureSlot(u32 data, const char *name)
     return r;
 }
 
+// 0x80012B28
 /* Unpacks the 32x32 picture `src` (UnpackData) into the buffer at BC + 0xDD4, uploads it to the VRAM block f4F8 /
  * f4FA and draws it as a textured quad with its corner at (x, y). */
-// 0x80012B28
 void DrawPackedPicture32(s16 x, s16 y, void *src)
 {
     Rect rc;
     PolyFT4 p;
-    u8 u, v;
+    u8 u;
+    u8 v;
 
     UnpackData(src, BC->picBuf);
     BC->curSrc = 0;
@@ -1198,15 +1221,21 @@ void DrawPackedPicture32(s16 x, s16 y, void *src)
     DrawSync(0);
 }
 
+// 0x80012C80
 /* Draws the picture grid: 6 x 3 tiles of 32 pixels starting at (x0, y0) from the picture table (BC + 0x24), the
  * visible part chosen by the scroll position `pos` (x, y in pixels, tile = pixel / 32; the map is 20 x 15 tiles).
  * Does nothing while f4D8 is -1 (no picture set loaded). */
-// 0x80012C80
 void DrawPictureGrid(int x0, int y0, s16 *pos)
 {
-    int s2, s0, s1, s3, idx;
-    u32 s4, s7;
-    int cx, cy;
+    int s2;
+    int s0;
+    int s1;
+    int s3;
+    int idx;
+    u32 s4;
+    u32 s7;
+    int cx;
+    int cy;
 
     if (BC->curId == -1) {
         return;
@@ -1240,15 +1269,16 @@ void DrawPictureGrid(int x0, int y0, s16 *pos)
     } while ((s16)s2 < 3);
 }
 
+// 0x80012DE4
 /* Draws the large picture number `which` (table at BC + 0x554, it is unpacked once per change) as an 80 x 60
  * texture quad of the given size (w x h in 1/4096 of 80 x 60) centred on (cx, cy). The clut row is uploaded too. */
-// 0x80012DE4
 void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
 {
     void *src = P32_GET(BC->subPics[(u16)which]);
     Rect rc;
     PolyFT4 p;
-    u32 a2, a1;
+    u32 a2;
+    u32 a1;
     s16 v;
 
     if (src == NULL) {
@@ -1303,10 +1333,10 @@ void DrawLargePicture(int cx, int cy, int w, int h, u32 which)
     DrawSync(0);
 }
 
+// 0x80013050
 /* Draws the image of a record `rec` of kind (rec->f0 & 7): kinds 5..7 draw a sprite of the texture page 1 (index
  * 0x780 + (byte 0xB & 0x1F) * 16) at (x, y); kind 2 draws the model with id byte 6 + 0xE0 scaled by a fixed matrix
  * turned by SpinAngle0 (the spinning 3D view), at (x + 0x18, y + 0x18). */
-// 0x80013050
 void DrawRecordImage(int x, int y, EventRecord *rec, Menu *obj)
 {
     TexRect *tex;
@@ -1338,9 +1368,9 @@ void DrawRecordImage(int x, int y, EventRecord *rec, Menu *obj)
     }
 }
 
+// 0x80013180
 /* Tells whether the record kind `id` is one with a picture (id must be known to MapEventIdToIndex and flagged in
  * GlobalByteTable, and be one of 1..5, 11, 12, 16, 23, 25). */
-// 0x80013180
 int RecordKindHasPicture(u32 id)
 {
     u16 r;
@@ -1358,18 +1388,24 @@ int RecordKindHasPicture(u32 id)
     return 0;
 }
 
+// 0x80013200
 /* Draws one line of the record list at the vertical position *yp (advanced by 0x40 at the end): the record's picture
  * (DrawRecordImage), the highlight frame (record flag bit 7), and when the item is selected (item->f0 bit 2) its
  * caption (name, plus the "(a b)" values for kind 6 records that have them) in the strip or the list font, plus the
  * strip's slot marker. Items outside the visible window are skipped. `item` is the list entry, `page` the page object
  * (page->f20 == 3 is the strip page, page->fA the scroll position). */
-// 0x80013200
 void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
 {
     u16 fp = (page->pageMode == 3);
     u16 pidx = 1;
     u16 t0 = page->cursor;
-    int a2, a1, s2, s4, s5, s0, vis = 1;
+    int a2;
+    int a1;
+    int s2;
+    int s4;
+    int s5;
+    int s0;
+    int vis = 1;
     HintRecord *e;
     TexRect *tex;
     EventRecord *rec;
@@ -1473,10 +1509,10 @@ void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
     *yp = *yp + 0x40;
 }
 
+// 0x8001372C
 /* Loads the group of record `rec` (rec->f5 is the id of its group record, GetEventGroup): when the group has
  * bit 6 set in its flags, its four member bytes go into the fallback list f4F0, and a group of kind 1 (bits 13..15)
  * gives the description pointer for f4E4 (BC + 0x8DD4 table by the low 10 bits of its first halfword); else f4E4 = 0. */
-// 0x8001372C
 void LoadRecordGroup(EventRecord *rec)
 {
     u32 s0 = 0;
@@ -1499,12 +1535,12 @@ void LoadRecordGroup(EventRecord *rec)
     BC->groupText = s0;
 }
 
+// 0x800137FC
 /* Draws the detail view of record `rec` on page `pidx` (the layout rectangle of the page is entry pidx of the button
  * table): by `mode` it plays a sound once (5, `arg` = sound), draws the picture grid (6), the large picture `arg` (7)
  * or the spinning 3D model `arg` + 0xE0 (2) between two clipping draw areas. Then the info line of the record
  * (flags bit 15: name of the group, bit 13: text of a kind 1 record) is formatted into BC + 0xB54 as "%s%s%s" with
  * `sel` selecting the title text, and drawn clipped to the page's text box with QueueMessage. */
-// 0x800137FC
 void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32 mode_, u32 arg_, u32 sel_, u32 extra)
 {
     u16 arg = arg_;
@@ -1518,7 +1554,8 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     u32 s7 = 0;
     u32 kind = (rec->flags >> 3) & 7;
     u16 r2930;
-    int cx, cy;
+    int cx;
+    int cy;
     Rect area;
     u8 *prim;
     Matrix m;
@@ -1633,10 +1670,10 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     }
 }
 
+// 0x80013F1C
 /* Draws list item `item` (x = a0, y = a1 as passed through) of the page `page` by the page mode: modes 0 and 3 are the
  * plain list lines (DrawRecordListLine); mode 1 / 2 show the selected record's detail view (DrawRecordDetail) for the left /
  * right page, only when the item is selected (flags bit 2); mode 1 also drops the highlight bit 7 of the record. */
-// 0x80013F1C
 void DrawListItem(u32 a0, u32 a1, MenuItem *item, Menu *page)
 {
     EventRecord *rec = GetEventRecord((u16)item->arg);
@@ -1666,9 +1703,9 @@ void DrawListItem(u32 a0, u32 a1, MenuItem *item, Menu *page)
     }
 }
 
+// 0x800140CC
 /* Stores the data block `data` in the table of 256 sub picture slots at BC + 0x554, indexed by the number that follows
  * the first character of `name`. Returns 0. */
-// 0x800140CC
 int StoreSubPictureSlot(u32 data, const char *name)
 {
     u16 n = ParseDecimal(name + 1);
@@ -1677,11 +1714,11 @@ int StoreSubPictureSlot(u32 data, const char *name)
     return 0;
 }
 
+// 0x80014114
 /* Entry point 0 of the overlay: allocates the screen state (0x9418 bytes), loads the data of the disc version
  * (AreaVariant) - the viewer overlay table, the picture tables (sub file "%d" of file 2), the models - and sets the
  * screen up: cursor limits, scroll values, texts, then draws the first state. `a0` is the id remembered in RememberedBatcompId
  * when none was set. */
-// 0x80014114
 void InitBatComputer(u32 a0)
 {
     u32 s2;
@@ -1780,9 +1817,9 @@ void InitBatComputer(u32 a0)
     PlaySoundFlat(0x64);
 }
 
+// 0x8001464C
 /* Entry point 1 of the overlay (exit): releases everything that InitBatComputer set up (the picture / model entries,
  * the two VRAM blocks, the state memory) and restores the previous module state `gen`. */
-// 0x8001464C
 void ExitBatComputer(void)
 {
     u32 s2;
@@ -1806,10 +1843,10 @@ void ExitBatComputer(void)
     FreeAgedBlocks(s2);
 }
 
+// 0x8001474C
 /* Entry point 2 of the overlay (per frame update of the main screen): draws the menu, the clock (the in game time
  * as hours and minutes with a blinking colon) and the message line, handles the controller history counters
  * (f10: frames the same pad value was held, f12: frames without a press) and queues the pending message. */
-// 0x8001474C
 void UpdateBatComputer(void)
 {
     BC->drawFlags = 0;
@@ -1863,9 +1900,9 @@ void ApplyPendingSpawnKind(void)
     RememberedBatcompId = 0xFF;
 }
 
+// 0x80014A18
 /* Starts the OVERLAY4 minigame table (loaded at 0x8001E000 through its own file entry ViewerAssetEntries), keeps its
  * function table in the screen state (BC + 0x9414), pushes the menu and runs the table's entry 0x40. */
-// 0x80014A18
 void StartMinigame(u32 a, u32 b)
 {
     u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], OVERLAY_AREA_4);
@@ -1891,8 +1928,8 @@ void CallMinigameExit(u32 a, u32 b)
     PopMenu();
 }
 
-/* Shows the "line N" message for the current game slot f4DE (when it is set) at the message position. */
 // 0x80014B48
+/* Shows the "line N" message for the current game slot f4DE (when it is set) at the message position. */
 void ShowSlotLineMessage(void)
 {
     char buf[0x40];
@@ -1906,9 +1943,9 @@ void ShowSlotLineMessage(void)
     }
 }
 
+// 0x80014BA4
 /* Asks the driver (slot 0x28) for the message of result `a`: shows it as a timed line, and stops the pad history;
  * without a message it clears the line. */
-// 0x80014BA4
 void ShowDriverMessage(int a)
 {
     char buf[0x80];
@@ -1932,9 +1969,9 @@ void ClearSlotFlag(void)
     BC->slotFlag = 0;
 }
 
+// 0x80014C5C
 /* Runs the driver's action `a` (slot 0xC, with the work buffer f20) for the selected game slot; result 0x11 opens the
  * main menu; then shows its message. */
-// 0x80014C5C
 void RunDriverAction(u32 a)
 {
     int r;
@@ -1951,15 +1988,16 @@ void RunDriverAction(u32 a)
     ShowDriverMessage(r);
 }
 
+// 0x80014CE8
 /* Per-frame handler of the confirm / choice page `page` (page->f20 = state: 1 = waiting for the first choice, 2 =
  * second choice, page->f22 = remembered record): draws the strip, finishes the choice (DriverMessageDone == 1 means it was
  * taken), and every 32nd frame polls the two controller slots (driver slot 0x1C) and updates the pad state flags
  * MinigamePadFlagsA / MinigamePadFlagsB; with no controller it shows the message NoControllerText and returns to the main menu. */
-// 0x80014CE8
 void ConfirmPageHandler(Menu *page)
 {
     u16 s1;
-    u16 p0, p1;
+    u16 p0;
+    u16 p1;
 
     DrawHintRecord(7);
     DrawCommandIconStrip(7);
@@ -2022,10 +2060,10 @@ void ConfirmPageHandler(Menu *page)
     SelectFirstListEntry(BcMenuChoice);
 }
 
+// 0x80014FBC
 /* The item `item` of the page `page` was chosen: remembers it (page->f22), asks the driver (slots 0x20 / 0x24) whether
  * the slot is empty or full and enters the matching wait state (page->f20 = 1 / 2) with the controller released, else
  * runs the action directly. */
-// 0x80014FBC
 void ConfirmItemChosen(MenuItem *item, Menu *page)
 {
     page->action = (u16)item->arg;
@@ -2055,9 +2093,9 @@ void ConfirmItemChosen(MenuItem *item, Menu *page)
     }
 }
 
+// 0x80015148
 /* A game slot item was selected: stores it (f4DE), shows its info line, and lets the driver (slots 0x1C / 0x14) check
  * and prepare it: failure clears the line, success opens the next menu (BcMenuResult) or shows the result. */
-// 0x80015148
 void GameSlotSelected(MenuItem *item)
 {
     int r;
@@ -2080,9 +2118,9 @@ void GameSlotSelected(MenuItem *item)
     }
 }
 
+// 0x80015250
 /* Polls the two controller slots through the driver table and, when one is connected, flags it in the pad state
  * words and opens the controller menu; without any it shows the message and goes back. */
-// 0x80015250
 void PollControllersForMenu(void)
 {
     u16 p0 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
@@ -2115,8 +2153,8 @@ void OpenControllerMenu(void)
     SetCurrentMenu(BcMenuTop);
 }
 
-/* Loads the menu data file CmapChunkName into the work buffer once (f550 remembers it) and returns the buffer. */
 // 0x80015370
+/* Loads the menu data file CmapChunkName into the work buffer once (f550 remembers it) and returns the buffer. */
 u32 LoadMenuDataFile(void)
 {
     if (BC->menuData == 0) {

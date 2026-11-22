@@ -15,7 +15,8 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const Tile
 {
     MapTrigger *s0;
     MapTrigger *t0;
-    u32 i3, i4;
+    u32 i3;
+    u32 i4;
     u16 s1 = 0;
     u16 s2 = 0;
     u32 grp;
@@ -422,14 +423,16 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
             break;
         }
         case 6: {
-            int b, c = (s16)rec->phase;
+            int b;
+            int c = (s16)rec->phase;
 
             rec->repeats = rec->repeats + 1;
             b = (s16)rec->repeats;
             if (!(b < c) && b < c + (s16)rec->period) {
                 int d = (s16)rec->period;
                 int a3 = d / 2;
-                int v1, num;
+                int v1;
+                int num;
 
                 rec->state = 0;
                 if (a3 <= 0) {
@@ -490,7 +493,8 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
         }
         case 0: {
             int c = (s16)rec->phase;
-            int num, den;
+            int num;
+            int den;
 
             if (c == 0) {
                 break;
@@ -721,7 +725,8 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
 {
     MapObj *c = (MapObj *)GetMapObjectAtPos(pos[0], pos[2]);
     int lim = (s16)limit;
-    int bx, bz;
+    int bx;
+    int bz;
     CellModelRec *s1;
     s32 p[3];
     u32 term;
@@ -737,7 +742,8 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
             s16 *vt = P32_GET(c->vertices);
             u32 a = s1->v0;
             u32 b = s1->v1;
-            int d, slot;
+            int d;
+            int slot;
 
             p[0] = ((vt[a * 2] + vt[b * 2]) >> 1) + bx;
             p[1] = (vt[a * 2 + 1] + vt[b * 2 + 1]) >> 1;
@@ -764,7 +770,8 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
 u32 IsPointInBox(s32 *a, s32 *b, s16 *box)
 {
     int dx = a[0] - b[0];
-    int dz, dy;
+    int dz;
+    int dy;
 
     if (dx < 0) {
         dx = b[0] - a[0];

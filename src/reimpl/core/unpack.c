@@ -4,10 +4,8 @@
 #include "game.h"
 #include "core/unpack.h"
 
-GVAR(u32, HeapParams, []);         /* 6 words, see SetHeapParams */
-
-/* One step of a lagged add-with-carry checksum over HeapParams[0..5]; returns the new low 16 bits. */
 // 0x8004F924
+/* One step of a lagged add-with-carry checksum over HeapParams[0..5]; returns the new low 16 bits. */
 int GetRandomNumber(void)
 {
     u32 a = HeapParams[4];
@@ -25,8 +23,8 @@ int GetRandomNumber(void)
     return (u16)HeapParams[0];
 }
 
-/* Unpacks `src` to `dst`; a leading "LZNP" header (8 bytes: magic and big endian size) is skipped. */
 // 0x8004F99C
+/* Unpacks `src` to `dst`; a leading "LZNP" header (8 bytes: magic and big endian size) is skipped. */
 void UnpackData(void *src, void *dst)
 {
     const u8 *p = src;
@@ -37,8 +35,8 @@ void UnpackData(void *src, void *dst)
     DecompressData(p, dst);
 }
 
-/* Size of the unpacked data: the big endian word of an "LZNP" header, otherwise counted by GetDecompressedSize. */
 // 0x8004FA00
+/* Size of the unpacked data: the big endian word of an "LZNP" header, otherwise counted by GetDecompressedSize. */
 int GetUnpackedSize(void *a)
 {
     const u8 *p = a;
@@ -49,15 +47,17 @@ int GetUnpackedSize(void *a)
     return GetDecompressedSize(p);
 }
 
+// 0x8004FA94
 /* Data decompressor (LZSS variant). Control bytes come in groups of 8 flags (LSB first, refilled with the next
  * source byte): flag 0 = copy one literal, flag 1 = back reference. A reference starts with byte b: b >= 0x60 ->
  * length 2, distance 0x100 - b; otherwise length b >> 4 (+3, or 8 + next byte when it is 5), distance
  * ((b & 15) << 8) | next byte; distance 0 ends the stream. */
-// 0x8004FA94
 void DecompressData(const u8 *src, u8 *dst)
 {
     u32 flags = 0;
-    u32 b, len, dist;
+    u32 b;
+    u32 len;
+    u32 dist;
     const u8 *from;
 
     for (;;) {
@@ -99,13 +99,15 @@ void DecompressData(const u8 *src, u8 *dst)
     }
 }
 
-/* Same walk as DecompressData without writing: returns the size of the unpacked data. */
 // 0x8004FB64
+/* Same walk as DecompressData without writing: returns the size of the unpacked data. */
 u32 GetDecompressedSize(const u8 *src)
 {
     u32 flags = 0;
     u32 size = 0;
-    u32 b, len, dist;
+    u32 b;
+    u32 len;
+    u32 dist;
 
     for (;;) {
         flags >>= 1;

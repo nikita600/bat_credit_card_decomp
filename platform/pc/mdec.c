@@ -10,16 +10,17 @@
 #include "plat_host.h"
 #include "mdec_core.h"
 
-typedef void (*DecoderCb)(void);
-
 #define MAX_CODES 200000
 
-u32 Strmovie_FrameBytes(const void *addr);   /* strmovie.c: size of the frame handed out by StGetNext */
+typedef void (*DecoderCb)(void);
 
 static DecoderCb OutCb;
 static uint16_t Codes[MAX_CODES];
-static const uint16_t *Cur, *End;
+static const uint16_t *Cur;
+static const uint16_t *End;
 static int InMode;
+
+u32 Strmovie_FrameBytes(const void *addr);   /* strmovie.c: size of the frame handed out by StGetNext */
 
 void DecDCTReset(int mode)
 {
@@ -74,8 +75,12 @@ void DecDCTin(void *data, int mode)
 /* size is in 32 bit words */
 void DecDCTout(void *data, int size)
 {
-    int is24 = InMode & 1, bpp = is24 ? 3 : 2, stride = 16 * bpp;
-    int rows = size * 4 / stride, mbs = rows / 16, i;
+    int is24 = InMode & 1;
+    int bpp = is24 ? 3 : 2;
+    int stride = 16 * bpp;
+    int rows = size * 4 / stride;
+    int mbs = rows / 16;
+    int i;
     uint8_t *d = (uint8_t *)data;
 
     for (i = 0; i < mbs; i++) {

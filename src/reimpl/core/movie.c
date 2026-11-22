@@ -15,13 +15,12 @@
 
 #define MOVIE_READY (*(volatile u16 *)&CurrentMovieState.ready)   /* written by the decoder callback */
 
+// 0x8004B7B4
 /* Plays a movie from the disc: loads the work buffer, finds the file, then feeds the MDEC decoder
  * frame by frame until the movie ends, the abort flag is set, the PC player holds Tab or `abortCb` asks to stop.
  * Returns 3 when the file could not be found or started, otherwise the stop code (1 = aborted from
  * outside, 0 = played to the end). `timeout` is the time (in VSync counts) after which `abortCb`
  * starts being asked. */
-
-// 0x8004B7B4
 s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
 {
     u8 file[24];                 /* CdlFILE */
@@ -120,10 +119,10 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     return result;
 }
 
+// 0x8004BAE4
 /* MDEC output callback: uploads the slice that has just been decoded to VRAM and moves to the next one. While
  * slices remain in the current column the decoder is started again for the next slice, otherwise the column is
  * marked ready. */
-// 0x8004BAE4
 void MdecOutputCallback(void)
 {
     if (MovieContext.depth != 0 && StCdIntrFlag[0] != 0) {
@@ -143,10 +142,10 @@ void MdecOutputCallback(void)
     }
 }
 
+// 0x8004BC24
 /* Sets up the playback state from the movie description: copies the parameters, display environments for both
  * buffers, the slice destinations, the VLC/decoder buffers and the CD stream, then starts the music volume
  * fade. */
-// 0x8004BC24
 void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b)
 {
     u32 bufSize;
@@ -224,8 +223,8 @@ void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b)
     SetSoundVolume(0x1000);
 }
 
-/* Stops the stream and the CD, removes the decoder callback and (24 bit movies) blacks out both pictures. */
 // 0x8004BFF8
+/* Stops the stream and the CD, removes the decoder callback and (24 bit movies) blacks out both pictures. */
 void StopMoviePlayback(Rect *a, Rect *b)
 {
     StUnSetRing();
@@ -236,8 +235,8 @@ void StopMoviePlayback(Rect *a, Rect *b)
     }
 }
 
-/* Clears the frame buffer areas at `a` and `b` (the width is converted to VRAM units, 240 lines). */
 // 0x8004C064
+/* Clears the frame buffer areas at `a` and `b` (the width is converted to VRAM units, 240 lines). */
 void ClearMovieBuffers(Rect *a, Rect *b)
 {
     Rect r;
@@ -255,9 +254,9 @@ void ClearMovieBuffers(Rect *a, Rect *b)
     ClearImage(&r, 0, 0, 0);
 }
 
+// 0x8004C114
 /* Starts reading the movie at `file`: seek (5 tries), then CdRead2 (6 attempts of the whole sequence).
  * Returns 1 when the read has started, 0 when it did not. */
-// 0x8004C114
 s16 StartMovieRead(void *file)
 {
     s16 seekTries = 0;
@@ -282,10 +281,10 @@ s16 StartMovieRead(void *file)
     }
 }
 
+// 0x8004C1C8
 /* Fetches the next frame of the stream (tries 0x7FFFFF times). The header is checked against the movie
  * description (frame number range and size); a bad one raises the abort flag. Returns the frame data, or 0 when
  * none arrived. */
-// 0x8004C1C8
 u32 *GetNextMovieFrame(void)
 {
     u32 *out[2];                 /* stream data, header (kept together: both addresses are passed on) */
@@ -309,8 +308,8 @@ u32 *GetNextMovieFrame(void)
     return 0;
 }
 
-/* Decodes the bitstream of a stream frame into the next input buffer and releases the frame. */
 // 0x8004C2B0
+/* Decodes the bitstream of a stream frame into the next input buffer and releases the frame. */
 void DecodeMovieFrame(u32 *stream)
 {
     if (stream) {
@@ -320,8 +319,8 @@ void DecodeMovieFrame(u32 *stream)
     }
 }
 
-/* Waits (bounded) for the decoder callback to finish the picture, then flips to the other destination area. */
 // 0x8004C320
+/* Waits (bounded) for the decoder callback to finish the picture, then flips to the other destination area. */
 void WaitForMdecPicture(void)
 {
     u32 tries;
@@ -345,9 +344,9 @@ int ReturnTwoCallback(s16 *flag)
     return 2;
 }
 
+// 0x8004C3DC
 /* Size in bytes of one decoder output slice: (height / 16 rounded up) * 16 lines of 16 pixels, 3 bytes per pixel
  * for 24 bit pictures, otherwise 2. */
-// 0x8004C3DC
 u32 GetMdecSliceSize(void)
 {
     int blocks = ((int)MovieContext.frameH - 1) / 16 + 1;
@@ -358,8 +357,8 @@ u32 GetMdecSliceSize(void)
     return blocks * 128;
 }
 
-/* Converts a width from pixels to VRAM units: 24 bit pixels take 1.5 units. */
 // 0x8004C44C
+/* Converts a width from pixels to VRAM units: 24 bit pixels take 1.5 units. */
 u32 PixelsToVramUnits(u32 w)
 {
     w = (u16)w;
@@ -381,9 +380,9 @@ void *AllocMemory2(u32 size)
     return AllocMemory(size);
 }
 
+// 0x8004C4C8
 /* Plays movie `movie` whose file name is built from its id (AssetTable): `a` and `b` default to the two draw
  * buffers. The call is bracketed by NextMemorySerial / FreeAgedBlocks and only made when IsCdAvailable allows it. */
-// 0x8004C4C8
 void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int timeout)
 {
     char name[0x80];

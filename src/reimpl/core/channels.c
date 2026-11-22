@@ -10,25 +10,11 @@
 #include "core/sfx.h"
 #include "core/spu.h"
 
-GVAR(u16, MinChannelVolume); GVAR(u16, ReverbOption); GVAR(u16, StickDpadBits1);
-
-GVAR(u16, SoundVolumeSetting, []); GVAR(u16, MasterVolumeSetting, []);
-
-GVAR(u16, SoundVolumeSetting, []);         /* master volume in percent-like units, see SetSoundVolume */
-
-GVAR(u16, MasterVolumeSetting, []);         /* channel volume scale, see SetChannelVolumeScale */
-
-GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
-
-GVAR(u16, MusicStopping, []);         /* 1 while the music is being stopped */
-
 GVAR(u16, CameraAngle);           /* camera angle */
 
 GVAR(s32, RenderCameraPosition, []);         /* listener position (x, y, z) */
 
 GVAR(s16, SineTable, []);         /* sine table */
-
-GVAR(u16, MinChannelVolume);           /* minimum volume of a positioned sound */
 
 void StopMusic(void);
 
@@ -36,14 +22,8 @@ void RunMusicStateMachine(void);
 
 void UpdateChannels(void);        /* per frame update of the channels */
 
-
-int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
-
-GVAR(u16, StickDpadDirty); GVAR(u16, StickDpadBits1); GVAR(u16, PadPortsInitialised); GVAR(u16, PadRecordActive);
-
-/* Sine and cosine of a 12-bit angle as a vector (x = sin, y = 0, z = cos). */
-
 // 0x80040EB4
+/* Sine and cosine of a 12-bit angle as a vector (x = sin, y = 0, z = cos). */
 void AngleToVector(int angle, s16 *out)
 {
     out[1] = 0;
@@ -51,9 +31,9 @@ void AngleToVector(int angle, s16 *out)
     out[2] = SineTable[((s16)angle + 0x400) & 0xFFF];
 }
 
+// 0x80040F04
 /* Distance between two points in the x/z plane (an axis farther than 0x2C00 counts as 0x7900000 squared); writes
  * the direction from `from` to `to` as a vector of length 4096 (x, 0, z). Returns the distance. */
-// 0x80040F04
 s32 GetPlaneDistance(const s32 *from, const s32 *to, s16 *dir)
 {
     s32 dx = to[0] - from[0];
@@ -78,9 +58,9 @@ s32 GetPlaneDistance(const s32 *from, const s32 *to, s16 *dir)
     return dist;
 }
 
+// 0x80041024
 /* Volume (distance falloff over 0x2C00 units, at least MinChannelVolume) and pan (-4096..4096, from the direction
  * against the camera) of a sound at `pos`. Returns the distance. */
-// 0x80041024
 s32 ComputeSoundVolumePan(const s32 *pos, u16 *volume, s16 *pan)
 {
     s16 view[3];
@@ -128,8 +108,8 @@ void SetReverbOption(int a)
     ReverbOption = a;
 }
 
-/* Does the command ask for reverb? Bit 0 = yes, bit 1 = if the reverb option (GetReverbOption) is on. */
 // 0x80041198
+/* Does the command ask for reverb? Bit 0 = yes, bit 1 = if the reverb option (GetReverbOption) is on. */
 u16 SoundWantsReverb(SndCmd *cmd)
 {
     if (cmd->time & 1) {
@@ -141,8 +121,8 @@ u16 SoundWantsReverb(SndCmd *cmd)
     return GetReverbOption();
 }
 
-/* The highest free channel, or -1. */
 // 0x800411D8
+/* The highest free channel, or -1. */
 s16 FindFreeChannel(void)
 {
     int i;
@@ -155,9 +135,9 @@ s16 FindFreeChannel(void)
     return -1;
 }
 
+// 0x80041220
 /* Plays a sound command on a free channel; its ops: 1 flat, 2/3 and 4/5 positioned (3 and 5 without pan),
  * 6..9 flat (9 also keeps pan and pitch for the channel), 10 only reserves the channel. */
-// 0x80041220
 void PlaySoundCommand(SndCmd *cmd)
 {
     SoundChan *chan;
@@ -249,8 +229,8 @@ void PlaySoundCommand(SndCmd *cmd)
     }
 }
 
-/* Releases a channel (op 6: the one in cmd->chan) or all channels and the music (op 8). */
 // 0x80041510
+/* Releases a channel (op 6: the one in cmd->chan) or all channels and the music (op 8). */
 void ReleaseSoundChannels(SndCmd *cmd)
 {
     SoundChan *chan;
@@ -285,10 +265,10 @@ void ReleaseSoundChannels(SndCmd *cmd)
     }
 }
 
+// 0x80041630
 /* Per frame: looks after every sound channel. Ops 1..3 end with their voice, 4/5 (positioned) follow the listener
  * (volume, and pan for op 4), 10 is a reservation that is dropped at once; ops 4, 5 and 9 keep the reverb in step
  * with the option when the command asked for that (time bit 1). Channels flagged 8 (paused) are skipped. */
-// 0x80041630
 void UpdateChannels(void)
 {
     int i;
@@ -346,8 +326,8 @@ void UpdateChannels(void)
     }
 }
 
-/* Runs the music state machine unless sound is off, the music is being stopped or nothing plays. */
 // 0x8004187C
+/* Runs the music state machine unless sound is off, the music is being stopped or nothing plays. */
 void UpdateMusic(void)
 {
     MusicState *music;
@@ -364,8 +344,8 @@ void UpdateMusic(void)
     }
 }
 
-/* Per frame sound update: ages the voices, runs the music scripts and the channels. */
 // 0x800418E4
+/* Per frame sound update: ages the voices, runs the music scripts and the channels. */
 void UpdateSound(void)
 {
     if (!(SfxFlags[0] & 1)) {
@@ -379,8 +359,8 @@ void UpdateSound(void)
     UpdateChannels();
 }
 
-/* Frees all sound channels (without stopping their voices) and forgets the music. */
 // 0x80041964
+/* Frees all sound channels (without stopping their voices) and forgets the music. */
 void FreeAllChannels(void)
 {
     int i;
@@ -403,8 +383,8 @@ void ResetSoundVolumes(void)
     SetChannelVolumeScale(0x1000);
 }
 
-/* Starts the sound system: loads the sound config and, if there is one, the SPU; forgets all sound banks. */
 // 0x800419F0
+/* Starts the sound system: loads the sound config and, if there is one, the SPU; forgets all sound banks. */
 void StartSoundSystem(void)
 {
     u32 i;
@@ -422,8 +402,8 @@ void StartSoundSystem(void)
     } while ((u16)i < 24);
 }
 
-/* Shuts the sound system down: releases the SPU memory of every sound bank. */
 // 0x80041A7C
+/* Shuts the sound system down: releases the SPU memory of every sound bank. */
 void ShutdownSoundSystem(void)
 {
     u32 i;

@@ -50,8 +50,14 @@
 
 #define PROF_START(s) do { (RootCounterSamples[s].last = GetRCnt(RCNT2)); RootCounterSamples[s].total = 0; } while (0)
 
-#define PROF_STOP(s) do { u32 old_ = RootCounterSamples[s].last; u32 sum_ = RootCounterSamples[s].total; u32 d_ = GetRCnt(RCNT2) - old_; (RootCounterSamples[s].last = d_); RootCounterSamples[s].total = sum_ + d_; } while (0)
-
+#define PROF_STOP(s) \
+    do { \
+        u32 old_ = RootCounterSamples[s].last; \
+        u32 sum_ = RootCounterSamples[s].total; \
+        u32 d_ = GetRCnt(RCNT2) - old_; \
+        (RootCounterSamples[s].last = d_); \
+        RootCounterSamples[s].total = sum_ + d_; \
+    } while (0)
 
 // 0x800A4404
 /* Plays the movie `movie` full screen over the current draw buffer: gets a VRAM area of 320 x 256 (fatal error when none),
@@ -59,7 +65,8 @@
 void PlayMovieFullScreen(void *movie)
 {
     u8 ent[0x28];
-    Rect src, dst;
+    Rect src;
+    Rect dst;
     int buf = GetDrawBufferIndex();
 
     MarkVramRecord((Rect *)ent);

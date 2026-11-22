@@ -148,11 +148,16 @@ int BuildMinimapBuffer(void)
         Actor *scene;
         u32 *map = (u32 *)OverlayLoadArea;
         u16 *out;
-        u32 cx, cz, px, pz;
+        u32 cx;
+        u32 cz;
+        u32 px;
+        u32 pz;
         u16 n = 0;
         u32 acc = 0;
-        u16 row, col;
-        int dx, dz;
+        u16 row;
+        u16 col;
+        int dx;
+        int dz;
         u16 *tex;
         Rect rect;
 
@@ -261,8 +266,12 @@ void DrawMinimapDisc(Actor *a, int b, Actor *p)
         TexRect *tex;
         void *out[2];
         PolyFT4 *prim;
-        int r, scale, ofs;
-        int s, c, t;
+        int r;
+        int scale;
+        int ofs;
+        int s;
+        int c;
+        int t;
 
         same = (u16)(GetMissionTableByte() ^ GetCurrentLevelId()) == 0;
         ang = (u16)p->rotY;
@@ -337,10 +346,16 @@ void DrawHudBoxFrame(int slot, int blend, TexRect *pics, u8 *colA, u8 *colB)
         PolyFT4 *prim;
         int idx;
         const TexRect *rec;
-        int dw, dh;
+        int dw;
+        int dh;
         FlashRec *box;
         s16 *sel;
-        int w, h, x0, y0, bw, off;
+        int w;
+        int h;
+        int x0;
+        int y0;
+        int bw;
+        int off;
         u8 col[3];
 
         PRIM_TAKE(prim, PolyFT4);
@@ -409,7 +424,10 @@ void **AddHudTexturedQuad(void **out, TexRect *base)
     if (PrimitiveBufferCursor + 0xA8 < PrimitiveBufferEnd) {
         int idx;
         const TexRect *rec;
-        int x0, y0, dw, dh;
+        int x0;
+        int y0;
+        int dw;
+        int dh;
 
         PRIM_TAKE(prim, PolyFT4);
         idx = EffectModeBits[0] & 3;
@@ -445,7 +463,8 @@ void DrawHudBar(FlashRec *box, int value, TexRect *pics, int flag)
     int rest = v - full * 60;
     const TexRect *rec;
     int idx;
-    int cell, ht;
+    int cell;
+    int ht;
     int lit = 0x78;
     PolyFT4 *prim;
 
@@ -660,7 +679,8 @@ void DrawHudCounters(TexRect *pics)
     for (i = 0; i < 5; i++) {
         const u8 *rgb = WhiteRgb;
         int base = 0;
-        int val, pic;
+        int val;
+        int pic;
         char buf[16];
         void *out[2];
         int y;
@@ -730,7 +750,8 @@ void DrawHudGauge(TexRect *pics, const u8 *rgb, u16 v2, u16 v1, u16 x, u16 y)
 {
     TexRect *tex;
     u16 i;
-    u16 whole, part;
+    u16 whole;
+    u16 part;
     int idx = EffectModeBits[0] & 3;
     int pass;
     void *out0[2];
@@ -843,7 +864,10 @@ void DrawHudBoxFrames(void)
         PolyFT4 *prim;
         const TexRect *rec;
         s16 *sel;
-        int idx, rw, rh, dy;
+        int idx;
+        int rw;
+        int rh;
+        int dy;
 
         if (id == 4 && SharedBossHitPoints <= 0) {
             continue;
@@ -939,7 +963,8 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     TexRect *fp;
     TexRect *s4;
     ActorDef *s6;
-    int i, delta;
+    int i;
+    int delta;
     int lv;
     int s0;
     s16 *row;
@@ -1049,7 +1074,10 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         if (a->stateFlags & 4) {
             u16 s0x = HudTileX;
             u16 s7y = HudTileY;
-            int x0, y0, x1, y1;
+            int x0;
+            int y0;
+            int x1;
+            int y1;
             TexRect *tile;
 
             idx = AreaVariant[0] == 2 ? (EffectModeBits[0] & 3) + 3 : (EffectModeBits[0] & 3);

@@ -34,7 +34,15 @@ void DrawSkyScenery(void)
     Actor *wb = GetCameraBlock();
     int ang = wb->rotX;
     u8 *tex;
-    int s5, a2, a1, q1, x, s1, s2, s4, i;
+    int s5;
+    int a2;
+    int a1;
+    int q1;
+    int x;
+    int s1;
+    int s2;
+    int s4;
+    int i;
 
     if (ang > 0x800) {
         ang -= 0x1000;
@@ -86,7 +94,9 @@ void DrawScrollingBackground(void)
     int t;
     u32 s2;
     int s5;
-    int s4, s1, s0;
+    int s4;
+    int s1;
+    int s0;
 
     t = ((s16)(v1 - (q << 8))) << 7;
     t = -t;
