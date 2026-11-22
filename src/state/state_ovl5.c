@@ -5,15 +5,6 @@
 P32(struct_BatCompVtbl) ViewerDriverTable;
 u16 DriverMessageDone;
 u16 LastSelectedItemId;
-u16 ListScrollPhase;
-u16 EntryListMenu;
-P32(struct_BatCompEntry) BatcompEntries;
-s16 EntryListCount;
-u16 EntryListPosition;
-u16 ListOriginX;
-u16 ListOriginY;
-u16 ListScrollX;
-u16 ListScrollY;
 u16 PadSlot0State;
 u16 PadSlot1State;
 u8 FlatQuadColour[8];
@@ -30,15 +21,6 @@ const StateObj_ StateObjs_ovl5[] = {
     { 0x8001544C, 4, (void *)&ViewerDriverTable },
     { 0x80015784, 2, (void *)&DriverMessageDone },
     { 0x80015874, 2, (void *)&LastSelectedItemId },
-    { 0x80015886, 2, (void *)&ListScrollPhase },
-    { 0x800158A0, 2, (void *)&EntryListMenu },
-    { 0x800158A4, 4, (void *)&BatcompEntries },
-    { 0x800158A8, 2, (void *)&EntryListCount },
-    { 0x800158AA, 2, (void *)&EntryListPosition },
-    { 0x800158BA, 2, (void *)&ListOriginX },
-    { 0x800158BC, 2, (void *)&ListOriginY },
-    { 0x800158C0, 2, (void *)&ListScrollX },
-    { 0x800158C2, 2, (void *)&ListScrollY },
     { 0x8001598C, 2, (void *)&PadSlot0State },
     { 0x8001598E, 2, (void *)&PadSlot1State },
     { 0x80015998, 8, (void *)&FlatQuadColour },
@@ -50,7 +32,7 @@ const StateObj_ StateObjs_ovl5[] = {
     { 0x8001661C, 2, (void *)&MessageScanIndex },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl5 = 21;
+const int StateObjCount_ovl5 = 12;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct { void *page; const char *name; } StateGuard_;

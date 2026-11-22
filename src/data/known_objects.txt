@@ -129,4 +129,15 @@ HOLD RenderCommandStats
 HOLD SpinAngle0
 HOLD BackdropPrimA   # the front end code addresses it as BackdropPrimPair - 8 (a prim split into two names)
 HOLD ViewerPadFlags  # flags of the Save Game item in BcMenuTop; the menu reads the same halfword
+SIZE BcMenuEntryList 36  # Menu at 0x8001587C, including its cursor halfword ListScrollPhase
+
+# Menu at 0x800158A0. The symbol at its base names the flags halfword.
+HOLD EntryListMenu
+ALIAS BatcompEntries EntryListMenu 0x04
+ALIAS EntryListCount EntryListMenu 0x08
+ALIAS EntryListPosition EntryListMenu 0x0A
+ALIAS ListOriginX EntryListMenu 0x1A
+ALIAS ListOriginY EntryListMenu 0x1C
+ALIAS ListScrollX EntryListMenu 0x20
+ALIAS ListScrollY EntryListMenu 0x22
 ALIAS WrappedTextLines LanguageTextBuffer 0x400  # BuildScreenMenu addresses these rows through the language buffer base
