@@ -3,7 +3,7 @@
  * main() maps the 2 MB of PS1 main RAM at their real addresses, copies the user's own SLUS_003.93 into it (so every game variable,
  * which is an absolute symbol at its PS1 address, has its starting value and every PS1 address stored in game data is a valid
  * pointer), replaces the function addresses in the game data with the host functions, then runs the game's own entry function
- * (GameMain = main of src/reimpl/core/main.c, renamed at compile time). The overlays are loaded by the game itself, later.
+ * (GameMain = main of src/reimpl/main.c, renamed at compile time). The overlays are loaded by the game itself, later.
  * Needs a 32-bit build for now (game structs hold pointers in u32 fields). */
 #include <stdio.h>
 #include <stdlib.h>

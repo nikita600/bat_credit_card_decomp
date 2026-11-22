@@ -3,7 +3,7 @@
 
 #include "ovl2.h"
 #include "overlay2/script.h"
-#include "core/main.h"
+#include "main.h"
 #include "core/slots.h"
 #include "core/unpack.h"
 

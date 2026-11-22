@@ -23,7 +23,7 @@ $(RESOURCE): $(PC_RES)/resources.rc $(PC_RES)/resources.h $(PC_RES)/bat-credit-c
 	@mkdir -p $(dir $@)
 	$(WINDRES) -I $(PC_RES) -i $< -o $@
 
-$(OUT)/src/reimpl/core/main.o: src/reimpl/core/main.c
+$(OUT)/src/reimpl/main.o: src/reimpl/main.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Dmain=GameMain -c $< -o $@
 

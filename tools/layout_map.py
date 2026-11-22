@@ -23,7 +23,7 @@ def load_map(path='config/layout/source_layout_map.tsv'):
         if len(p) < 5:
             raise SystemExit('%s:%d: need at least 5 columns' % (path, n))
         rows.append(dict(mod=p[0], lo=int(p[1], 16), hi=int(p[2], 16), file=p[3], conf=p[4],
-                         note=p[5] if len(p) > 5 else '', line=n))
+                         note=p[5] if len(p) > 5 else '', c_path=p[6] if len(p) > 6 and p[6] else p[3], line=n))
     return rows
 
 
@@ -69,7 +69,7 @@ def main():
         if r is None:
             unc.append((m, f['addr'], n, f['file'], f['size']))
             continue
-        k = (m, r['file'])
+        k = (m, r['c_path'])
         e = per.setdefault(k, dict(n=0, size=0, conf=collections.Counter(), cur=collections.Counter(), lo=r['lo'], hi=r['hi']))
         e['n'] += 1; e['size'] += f['size']; e['conf'][r['conf']] += 1; e['cur'][cur] += 1
         e['lo'] = min(e['lo'], r['lo']); e['hi'] = max(e['hi'], r['hi'])
@@ -83,13 +83,13 @@ def main():
         with open(a.tsv, 'w', encoding='utf8') as o:
             o.write('module\taddress\tname\tcurrent_c_file\tasm_segment\tproposed_file\tconf\n')
             for m, ad, n, cur, seg, r in recs:
-                o.write('%s\t0x%08X\t%s\t%s\t%s\t%s\t%s\n' % (m, ad, n, cur, seg, r['file'] if r else '', r['conf'] if r else ''))
+                o.write('%s\t0x%08X\t%s\t%s\t%s\t%s\t%s\n' % (m, ad, n, cur, seg, r['c_path'] if r else '', r['conf'] if r else ''))
         print('wrote', a.tsv); return
     if a.moves or a.asm:
         by = collections.defaultdict(collections.Counter)
         for m, ad, n, cur, seg, r in recs:
             key = seg if a.asm else cur
-            by[(m, key)][r['file'] if r else '(no row)'] += 1
+            by[(m, key)][r['c_path'] if r else '(no row)'] += 1
         for (m, key), c in sorted(by.items()):
             if sum(c.values()) < 2 and not a.asm:
                 continue

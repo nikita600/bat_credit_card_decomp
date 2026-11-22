@@ -79,7 +79,7 @@ def main():
                     sys.exit('%s: section %s (%d bytes): reimplemented code may not own data yet; '
                              'use extern symbols for existing data' % (o, sec, size))
     if not funcs:
-        sys.exit('no functions found in ' + mod.src_glob)
+        sys.exit('no functions found in C sources for ' + mod.name)
     lo, hi = mod.base, mod.base + len(open(binfile, 'rb').read()) - mod.hdr
     for n in funcs:
         if n in syms and not lo <= syms[n][0] < hi:

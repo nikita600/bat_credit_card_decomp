@@ -1,10 +1,11 @@
 # Hypothetical original source layout (seed). One row = one contiguous address range = one original source file.
-# Columns (tab separated): module, start (inclusive), end (exclusive), file, conf, evidence
+# Columns (tab separated): module, start (inclusive), end (exclusive), file, conf, evidence, c_path (optional)
 #   file  = path in the style of the assert strings (source/<dir>/<name>); only the part after "source/" is written here.
 #         names that are NOT in an assert string are guesses and start with "unk_" or end with "?".
 #   conf  = A anchored (assert string of this file is referenced by code in the range),
 #           L likely (neighbour of an anchored file, same domain, rodata/data evidence),
 #           G guess (domain only; the range is a block that still needs boundary work).
+#   c_path = reimplementation path relative to src/reimpl/ when it differs from the original file.
 # Rows of the same file in one module may repeat (different confidence for different parts). Ranges must ascend without overlaps.
 # Gaps are allowed (SDK code, data, hand-written asm not placed yet). Check with: python tools/layout_map.py
 main	0x80020000	0x80022500	core/render?	G	hand-written polygon render core (text_a1/text_a2 asm), probably one .s file
@@ -14,7 +15,7 @@ main	0x80026DAC	0x80028B88	mocap/mocap.c	G	actor control, WEI/Skeleton/N chunk h
 main	0x80028B88	0x80029ABC	mocap/mocap.c	A	assert at 0x80028B88; script interpreters + matrix builders use a string that sits before the mocap assert string
 main	0x80029ABC	0x8002A160	mocap/bsf_bmc.c	A	assert source/mocap/bsf_bmc.c
 main	0x8002A160	0x8002BC98	core/prims?	G	sprite/primitive builders, shadows, memory card event setup (func_8002BB18)
-main	0x8002BC98	0x8002C56C	core/main.c	A	assert source/core/main.c; main(), loading bar, frame timer
+main	0x8002BC98	0x8002C56C	core/main.c	A	assert source/core/main.c; main(), loading bar, frame timer	main.c
 main	0x8002C56C	0x8002D27C	core/strings.c	L	assert at 0x8002CA7C; message slots and message loading around it
 main	0x8002D27C	0x8002DD94	core/psx.c	L	assert at 0x8002D7B0 (InitDoubleBuffer); frame end, ordering tables, overlay table, screen offset
 main	0x8002DD94	0x8002E978	core/maths?	G	distance, arctan, rotation helpers (no strings)

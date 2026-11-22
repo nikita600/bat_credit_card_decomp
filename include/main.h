@@ -1,6 +1,6 @@
-/* Functions defined in src/reimpl/core/main.c. */
-#ifndef CORE_MAIN_H
-#define CORE_MAIN_H
+/* Functions defined in src/reimpl/main.c. */
+#ifndef MAIN_H
+#define MAIN_H
 
 #include "game.h"
 

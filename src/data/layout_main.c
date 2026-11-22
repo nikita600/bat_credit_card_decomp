@@ -119,7 +119,7 @@ typedef struct DataLayout_main {
     u8 ViewMatrix[76];
     u8 SceneRecords[60];
     u8 pad_80061C84[8];
-    u8 LoadingBarPrim[36];   /* type not available here (src/reimpl/core/main.c) */
+    u8 LoadingBarPrim[36];   /* type not available here (src/reimpl/main.c) */
     AssetEntry AssetTable[131];
     u8 MessageFileNames[28];   /* type not available here (include/core/strings.h) */
     u8 OverlayDescriptors[84];   /* type not available here (src/reimpl/core/psx.c) */

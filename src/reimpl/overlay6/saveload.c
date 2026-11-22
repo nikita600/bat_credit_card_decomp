@@ -3,7 +3,7 @@
 
 #include "ovl6.h"
 #include "overlay6/saveload.h"
-#include "core/main.h"
+#include "main.h"
 #include "core/memory.h"
 #include "core/debug.h"
 #ifdef PLATFORM_PC

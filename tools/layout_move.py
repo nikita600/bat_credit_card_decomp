@@ -3,7 +3,7 @@
 config/layout/source_layout_map.tsv.
 
   python tools/layout_move.py            dry run: table of the new files, conflicts, nothing is written
-  python tools/layout_move.py --apply    write src/reimpl/<dir>/<file>.c, delete the old files, expand/compress config/verification/port_verified.txt
+  python tools/layout_move.py --apply    write files under src/reimpl/, delete the old files, expand/compress config/verification/port_verified.txt
 
 What it does
   * every C file under src/reimpl is cut into top-level pieces: function chunks (from the `// 0xADDRESS` line to the closing
@@ -220,7 +220,7 @@ for _f in glob.glob('include/*.h'):
 
 
 def out_path(row):
-    f = row['file'].rstrip('?')
+    f = row['c_path'].rstrip('?')
     if not f.endswith('.c'):
         f += '.c'
     return 'src/reimpl/' + f

@@ -3,7 +3,7 @@
 
 #include "game.h"
 #include "reimpl_common.h"
-#include "core/main.h"
+#include "main.h"
 #include "core/RayCone.h"
 #include "core/asset.h"
 #include "core/cdaudio.h"
@@ -181,6 +181,7 @@ void DrawTextLine(int x, int line, const void *str)
 }
 
 // 0x8002C10C
+/* Loads the debug configuration and reports whether the file supplied any text. */
 int LoadDebugConfig(void)
 {
     char buf[0x800];

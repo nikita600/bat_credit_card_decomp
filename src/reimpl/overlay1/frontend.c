@@ -8,7 +8,7 @@
 #include "core/cdaudio.h"
 #include "core/font.h"
 #include "core/ifffile.h"
-#include "core/main.h"
+#include "main.h"
 #include "core/maths.h"
 #include "core/mcdfile.h"
 #include "core/memory.h"

@@ -4,7 +4,7 @@ A module is the main EXE ('main') or one overlay ('ovl1'..'ovl6'). Everything th
 load address, size of the file header that is not loaded, ELF / image names, the source directory of the C code,
 and where the build tools put their output.
 
-  main  src/reimpl/<dir>/*.c  build/main.bin   build/main_reimpl.{bin,ovf,ovf.json}   build/reimpl/<func>.bin
+  main  src/reimpl/*.c and non-overlay subdirs  build/main.bin  build/main_reimpl.{bin,ovf,ovf.json}  build/reimpl/<func>.bin
   ovlN  src/reimpl/overlayN/*.c build/ovlN.bin   build/ovlN_reimpl.{bin,ovf,ovf.json}   build/reimpl_ovlN/<func>.bin
 
 The overlay base comes from config/ovlN.yaml (first `vram:` of the segment list), so there is one place to fix it
@@ -30,7 +30,6 @@ class Module:
         self.orig = 'build/%s.bin' % name
         self.out = 'build/%s_reimpl' % name            # + .bin / .ovf / .ovf.json
         self.objdir = 'build/reimpl' if self.is_main else 'build/reimpl_%s' % name
-        self.src_glob = 'src/reimpl/{core,mocap}/*.c' if self.is_main else 'src/reimpl/overlay%s/*.c' % name[3:]
         self.symbol_files = [SYMBOL_MAPS['main']]
         if not self.is_main:
             self.symbol_files.append(SYMBOL_MAPS[name])
@@ -45,10 +44,11 @@ class Module:
         raise SystemExit('config/%s.yaml: no vram: line' % self.name)
 
     def sources(self):
-        if self.is_main:    # every directory that is not an overlay (core/, mocap/ ...)
-            return sorted(f for f in glob.glob('src/reimpl/*/*.c')
-                          if not os.path.basename(os.path.dirname(f)).startswith('overlay'))
-        return sorted(glob.glob(self.src_glob))
+        if self.is_main:
+            subdir_sources = [f for f in glob.glob('src/reimpl/*/*.c')
+                              if not os.path.basename(os.path.dirname(f)).startswith('overlay')]
+            return sorted(glob.glob('src/reimpl/*.c') + subdir_sources)
+        return sorted(glob.glob('src/reimpl/overlay%s/*.c' % self.name[3:]))
 
     def func_bins(self):
         return sorted(os.path.basename(f)[:-4] for f in glob.glob(self.objdir + '/*.bin'))
