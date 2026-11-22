@@ -1,12 +1,9 @@
 /* PC backend: software GTE (the PS1 geometry coprocessor) and the PsyQ libgte calls built on it.
- * Register numbers and command words are the hardware's (see include/gte.h). Only the commands the game issues are implemented
- * (RTPS, RTPT, NCLIP, MVMVA, DPCS, DPCT, GPF, GPL); saturation flags are not tracked (FLAG stays 0). The libgte functions work on
+ * Register numbers and command words are the hardware's (see include/gte.h). Saturation flags are not tracked. The libgte functions work on
  * raw pointers (no game headers): MATRIX = { s16 m[3][3]; s16 pad; s32 t[3]; }, SVECTOR = { s16 x, y, z, pad }, VECTOR = { s32 x, y, z }. */
-#include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include "gte.h"
-#include "plat_host.h"
 
 typedef long long s64;
 
@@ -19,7 +16,7 @@ static u32 C[32];   /* control registers */
 #define OTZ     D[7]
 #define IR(n)   ((s16)D[8 + (n)])         /* IR0..IR3 */
 #define SXY(n)  D[12 + (n)]
-#define SZ(n)   D[16 + (n)]
+#define SZ(n)   ((u16)D[16 + (n)])
 #define MAC(n)  ((s32)D[24 + (n)])        /* MAC0..MAC3 */
 
 static s32 SatS16(s64 v, int lm)
@@ -211,11 +208,18 @@ static void Nclip(void)
     D[24] = (u32)(s32)(x0 * y1 + x1 * y2 + x2 * y0 - x0 * y2 - x1 * y0 - x2 * y1);
 }
 
-static void Mvmva(u32 w)
+static void SetMacIr(int i, s64 value, int sf, int lm)
 {
-    int sf = (w >> 19) & 1, mx = (w >> 17) & 3, v = (w >> 15) & 3, cv = (w >> 13) & 3, lm = (w >> 10) & 1;
-    s64 vec[3], tr[3];
-    int base = mx == 0 ? 0 : mx == 1 ? 8 : 16, i;
+    s32 result = (s32)(value >> (sf * 12));
+
+    D[25 + i] = (u32)result;
+    D[9 + i] = (u32)SatS16(result, lm);
+}
+
+static void TransformVector(int matrix, int translation, int v, int sf, int lm)
+{
+    s64 vec[3];
+    int i;
 
     if (v == 3) {
         vec[0] = IR(1); vec[1] = IR(2); vec[2] = IR(3);
@@ -223,35 +227,100 @@ static void Mvmva(u32 w)
         vec[0] = (s16)VXY(v); vec[1] = (s16)(VXY(v) >> 16); vec[2] = VZ(v);
     }
     for (i = 0; i < 3; i++) {
-        tr[i] = cv == 3 ? 0 : (s64)(s32)C[(cv == 0 ? 5 : cv == 1 ? 13 : 21) + i];
-    }
-    for (i = 0; i < 3; i++) {
-        s64 t = (tr[i] << 12) + Mat(base, i, 0) * vec[0] + Mat(base, i, 1) * vec[1] + Mat(base, i, 2) * vec[2];
+        s32 x, y, z;
+        s64 value = 0;
 
-        t >>= sf * 12;
-        D[25 + i] = (u32)(s32)t;
-        D[9 + i] = (u32)SatS16(t, lm);
+        if (matrix != 3) {
+            x = Mat(matrix * 8, i, 0);
+            y = Mat(matrix * 8, i, 1);
+            z = Mat(matrix * 8, i, 2);
+        } else if (i == 0) {
+            /* The reserved matrix selector exposes these register values. */
+            y = (RGBC & 0xFF) * 16;
+            x = -y;
+            z = IR(0);
+        } else {
+            x = y = z = i == 1 ? Mat(0, 0, 2) : Mat(0, 1, 1);
+        }
+        /* The far-color selector drops its translation and first product. */
+        if (translation != 2) {
+            value = x * vec[0];
+            if (translation != 3) {
+                value += (s64)(s32)C[5 + translation * 8 + i] * ONE;
+            }
+        }
+        SetMacIr(i, value + y * vec[1] + z * vec[2], sf, lm);
     }
 }
 
-/* Depth cue of the colour (r, g, b of `c`) towards the far colour with IR0 (one DPCS step). */
-static void Dpc(u32 c, int sf, int lm)
+/* Interpolates unshifted color products towards the far color using IR0. */
+static void DepthCue(const s64 color[3], int sf, int lm)
 {
-    s64 col[3], r[3];
     int i;
 
-    col[0] = c & 0xFF; col[1] = (c >> 8) & 0xFF; col[2] = (c >> 16) & 0xFF;
     for (i = 0; i < 3; i++) {
-        s64 d = (((s64)(s32)C[21 + i] << 12) - (col[i] << 16)) >> (sf * 12);
+        s64 d = ((s64)(s32)C[21 + i] * ONE - color[i]) >> (sf * 12);
         s64 ir = SatS16(d, 0);
 
-        r[i] = ((col[i] << 16) + (s64)IR(0) * ir) >> (sf * 12);
-        D[25 + i] = (u32)(s32)r[i];
+        SetMacIr(i, color[i] + (s64)IR(0) * ir, sf, lm);
     }
-    D[9] = (u32)SatS16(r[0], lm);
-    D[10] = (u32)SatS16(r[1], lm);
-    D[11] = (u32)SatS16(r[2], lm);
-    PushColor((s32)r[0], (s32)r[1], (s32)r[2]);
+}
+
+static void Dpc(u32 c, int sf, int lm)
+{
+    const s64 color[3] = { (c & 0xFF) << 16, ((c >> 8) & 0xFF) << 16, ((c >> 16) & 0xFF) << 16 };
+
+    DepthCue(color, sf, lm);
+    PushColor(MAC(1), MAC(2), MAC(3));
+}
+
+static void ModulateColor(int depthCue, int sf, int lm)
+{
+    s64 color[3];
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        color[i] = (s32)((RGBC >> (i * 8)) & 0xFF) * IR(1 + i) * 16;
+    }
+    if (depthCue) {
+        DepthCue(color, sf, lm);
+    } else {
+        for (i = 0; i < 3; i++) {
+            SetMacIr(i, color[i], sf, lm);
+        }
+    }
+}
+
+static void LightColor(int vertices, int modulate, int depthCue, int sf, int lm)
+{
+    int i, iterations = vertices != 0 ? vertices : 1;
+
+    /* A zero vector count selects the existing IR vector for CC/CDP. */
+    for (i = 0; i < iterations; i++) {
+        if (vertices != 0) {
+            TransformVector(1, 3, i, sf, lm);   /* light matrix times normal */
+        }
+        TransformVector(2, 1, 3, sf, lm);       /* color matrix plus background */
+        if (modulate) {
+            ModulateColor(depthCue, sf, lm);
+        }
+        PushColor(MAC(1), MAC(2), MAC(3));
+    }
+}
+
+static void AverageDepth(int count)
+{
+    s32 sum = SZ(1) + SZ(2) + SZ(3);
+    s32 depth;
+    s64 result;
+
+    if (count == 4) {
+        sum += SZ(0);
+    }
+    result = (s64)(s16)C[count == 3 ? 29 : 30] * sum;
+    D[24] = (u32)result;
+    depth = (s32)(result >> 12);
+    OTZ = depth < 0 ? 0 : depth > 0xFFFF ? 0xFFFF : (u32)depth;
 }
 
 void Gte_Command(u32 w)
@@ -262,13 +331,49 @@ void Gte_Command(u32 w)
     case 0x01: Rtps(0, sf, lm); break;
     case 0x30: Rtps(0, sf, lm); Rtps(1, sf, lm); Rtps(2, sf, lm); break;
     case 0x06: Nclip(); break;
-    case 0x12: Mvmva(w); break;
+    case 0x0C: {   /* OP: cross product of the rotation diagonal and IR */
+        s32 x = IR(1), y = IR(2), z = IR(3);
+        s32 dx = Mat(0, 0, 0), dy = Mat(0, 1, 1), dz = Mat(0, 2, 2);
+
+        SetMacIr(0, dy * z - dz * y, sf, lm);
+        SetMacIr(1, dz * x - dx * z, sf, lm);
+        SetMacIr(2, dx * y - dy * x, sf, lm);
+        break;
+    }
     case 0x10: Dpc(RGBC, sf, lm); break;
+    case 0x11: {   /* INTPL */
+        const s64 color[3] = { IR(1) * ONE, IR(2) * ONE, IR(3) * ONE };
+
+        DepthCue(color, sf, lm);
+        PushColor(MAC(1), MAC(2), MAC(3));
+        break;
+    }
+    case 0x12: TransformVector((w >> 17) & 3, (w >> 13) & 3, (w >> 15) & 3, sf, lm); break;
+    case 0x13: LightColor(1, 1, 1, sf, lm); break;   /* NCDS */
+    case 0x14: LightColor(0, 1, 1, sf, lm); break;   /* CDP */
+    case 0x16: LightColor(3, 1, 1, sf, lm); break;   /* NCDT */
+    case 0x1B: LightColor(1, 1, 0, sf, lm); break;   /* NCCS */
+    case 0x1C: LightColor(0, 1, 0, sf, lm); break;   /* CC */
+    case 0x1E: LightColor(1, 0, 0, sf, lm); break;   /* NCS */
+    case 0x20: LightColor(3, 0, 0, sf, lm); break;   /* NCT */
+    case 0x28:   /* SQR */
+        for (i = 0; i < 3; i++) {
+            s32 ir = IR(1 + i);
+
+            SetMacIr(i, ir * ir, sf, lm);
+        }
+        break;
+    case 0x29:   /* DCPL */
+        ModulateColor(1, sf, lm);
+        PushColor(MAC(1), MAC(2), MAC(3));
+        break;
     case 0x2A:
         for (i = 0; i < 3; i++) {
             Dpc(D[20], sf, lm);
         }
         break;
+    case 0x2D: AverageDepth(3); break;
+    case 0x2E: AverageDepth(4); break;
     case 0x3D:   /* GPF */
     case 0x3E: { /* GPL */
         s64 m[3];
@@ -283,9 +388,8 @@ void Gte_Command(u32 w)
         PushColor((s32)m[0], (s32)m[1], (s32)m[2]);
         break;
     }
-    default:
-        Plat_Unimplemented("Gte_Command (opcode)");
-        break;
+    case 0x3F: LightColor(3, 1, 0, sf, lm); break;   /* NCCT */
+    default: break;   /* Reserved opcodes have no defined operation. */
     }
 }
 

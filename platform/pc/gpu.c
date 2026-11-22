@@ -42,6 +42,18 @@ static SDL_Texture *Tex;
 static int TexW, TexH;
 static int BufferCombos;
 static int RhythmControls;
+static void (*DrawCompleteCallback)(void);
+static int CallingDrawComplete;
+
+/* GPU commands and VRAM transfers finish synchronously on the host. */
+static void NotifyDrawComplete(void)
+{
+    if (DrawCompleteCallback != NULL && !CallingDrawComplete) {
+        CallingDrawComplete = 1;
+        DrawCompleteCallback();
+        CallingDrawComplete = 0;
+    }
+}
 
 int Plat_BufferCombosEnabled(void)
 {
@@ -644,11 +656,14 @@ static void Packet(const u32 *p, int len)
     Command(p, len);
 }
 
+// 0x8005BD04
+/* Draws one GPU packet and signals completion. */
 void DrawPrim(void *prim)
 {
     const u32 *t = (const u32 *)prim;
 
     Packet(t + 1, (int)(t[0] >> 24));
+    NotifyDrawComplete();
 }
 
 /* Is the memory behind a chain link readable? (VirtualQuery, not IsBadReadPtr: that one raises first-chance exceptions that stop a debugger.) */
@@ -665,6 +680,8 @@ static int Readable(const void *p)
     return (mi.Protect & (0x01 /* PAGE_NOACCESS */ | 0x100 /* PAGE_GUARD */)) == 0;
 }
 
+// 0x8005BD64
+/* Draws the packets in an ordering table and signals completion once. */
 void DrawOTag(u32 *ot)
 {
     u32 *p = ot, *prev = ot;
@@ -699,6 +716,7 @@ void DrawOTag(u32 *ot)
             break;
         }
     }
+    NotifyDrawComplete();
 }
 
 void ClearOTagR(u32 *ot, int length)
@@ -720,6 +738,8 @@ void AddPrim(void *ot, void *prim)
 }
 
 /* ---- VRAM transfers ---- */
+// 0x8005BA28
+/* Copies host pixels into a VRAM rectangle and signals completion. */
 void LoadImage(Rc *r, void *data)
 {
     LoadCount++;
@@ -732,8 +752,11 @@ void LoadImage(Rc *r, void *data)
             Vram[((r->y + y) & (VH - 1)) * VW + ((r->x + x) & (VW - 1))] = *s++;
         }
     }
+    NotifyDrawComplete();
 }
 
+// 0x8005BA8C
+/* Copies a VRAM rectangle into host memory and signals completion. */
 int StoreImage(Rc *r, void *data)
 {
     u16 *d = (u16 *)data;
@@ -744,9 +767,12 @@ int StoreImage(Rc *r, void *data)
             *d++ = Vram[((r->y + y) & (VH - 1)) * VW + ((r->x + x) & (VW - 1))];
         }
     }
+    NotifyDrawComplete();
     return 0;
 }
 
+// 0x8005B8F8
+/* Fills a VRAM rectangle with a solid color and signals completion. */
 int ClearImage(Rc *r, u8 cr, u8 cg, u8 cb)
 {
     int x, y;
@@ -757,6 +783,7 @@ int ClearImage(Rc *r, u8 cr, u8 cg, u8 cb)
             Vram[((r->y + y) & (VH - 1)) * VW + ((r->x + x) & (VW - 1))] = c;
         }
     }
+    NotifyDrawComplete();
     return 0;
 }
 
@@ -851,10 +878,14 @@ int DrawSync(int mode)
     return 0;
 }
 
+// 0x8005B66C
+/* Registers a GPU completion callback and returns the previous registration. */
 void *DrawSyncCallback(void (*cb)(void))
 {
-    (void)cb;
-    return NULL;
+    void (*old)(void) = DrawCompleteCallback;
+
+    DrawCompleteCallback = cb;
+    return (void *)old;
 }
 
 void SetGraphDebug(int level)

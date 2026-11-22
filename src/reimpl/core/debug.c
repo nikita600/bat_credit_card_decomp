@@ -97,11 +97,12 @@ void SetPauseFunc(u32 a)
     ConsolePauseHook = (PauseHookFn)(uptr)(u32)a;
 }
 
-/* Loads the debug font into VRAM (if the rectangle can be reserved) and opens a text stream for the console.
- * Returns 1 on success. */
 // 0x8004D064
+/* Prepares the debug console and returns 1 on success. The PC console uses
+ * the game's draw hook and the host stderr mirror. */
 int InitDebugConsole(void)
 {
+#ifndef PLATFORM_PC
     if ((AllocVramPictureAligned(FontVramPosition, 0x100, 0x80) & 0xFFFF) == 0) {
         return 0;
     }
@@ -109,6 +110,7 @@ int InitDebugConsole(void)
     FontStreamId = FntOpen(0x10, 0x10, 0x280, 0x100, 0, 0x80);
     SetDumpFnt(FontStreamId);
     DrawSync(0);
+#endif
     return 1;
 }
 

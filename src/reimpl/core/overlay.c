@@ -8,10 +8,10 @@
 #include "plat_host.h"
 #endif
 
+// 0x8004CE88
 /* Makes `desc` the active overlay: the previous one is told to exit and marked unloaded, the new one is
  * loaded from disc, the caches are flushed and its init callback runs. Loading the overlay that is
  * already active does nothing. */
-// 0x8004CE88
 int LoadOverlay(OverlayDesc *desc)
 {
     AssetEntry *request = P32_GET(desc->request);
@@ -41,12 +41,12 @@ int LoadOverlay(OverlayDesc *desc)
     }
 
     DrawSync(0);
+#ifdef PLATFORM_PC
+    Plat_OverlayLoaded(desc);   /* the overlay code is part of the program: only its data comes from the file */
+#else
     EnterCriticalSection();
     FlushCache();
     ExitCriticalSection();
-
-#ifdef PLATFORM_PC
-    Plat_OverlayLoaded(desc);   /* the overlay code is part of the program: only its data comes from the file */
 #endif
     P32_GET(desc->init)();
     P32_SET(CurrentOverlay, desc);

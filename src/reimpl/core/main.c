@@ -196,11 +196,13 @@ int LoadDebugConfig(void)
     return buf[0] != 0;
 }
 
-/* Program entry: initialises the libraries, the memory pools and the game's tables, then runs the main loop. */
 // 0x8002C13C
+/* Program entry: initialises the libraries, the memory pools and the game's tables, then runs the main loop. */
 void main(void)
 {
+#ifndef PLATFORM_PC
     __main();
+#endif
     SetDispMask(0);
     SetupOverlays();
     SizeOverlayAreas();

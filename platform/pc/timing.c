@@ -1,42 +1,51 @@
-/* PC backend: the vertical blank clock. VSync counts frames of a 60 Hz display from the program start and, like the PsyQ
+/* PC backend: the vertical blank clock. VSync counts frames at the declared video rate and, like the PsyQ
  * call, can wait for them: VSync(0) until the next frame boundary, VSync(n > 1) until n frames passed since the last call,
  * VSync(1) / VSync(-1) only report the counter. Fast forward advances the same clock at three times its normal rate. */
 #include <stdio.h>
 #include <stdlib.h>
+#define EnterCriticalSection Win32EnterCriticalSection
 #include <windows.h>
+#undef EnterCriticalSection   /* the BIOS function shares the Win32 API name */
 #include "plat_host.h"
 #undef OpenEvent   /* the PsyQ call has the name of a Win32 macro */
 
-#define FRAME_HZ 60
 #define FRAME_PROFILE_COUNTER 0xF2000001u
+#define VBLANK_COUNTER 0xF2000003u
+#define ROOT_COUNTER_INTERRUPT 2
+#define PROFILE_POLLING_MODE 0x2000
 #define PROFILE_TICKS_PER_SECOND 10000
 
 void Gpu_VSyncRefresh(void);   /* gpu.c */
 void Plat_CdTick(void);        /* cd.c */
+void *DrawSyncCallback(void (*cb)(void));
+void *CdReadyCallback(void (*cb)(int));
+void DecDCToutCallback(void (*cb)(void));
 
 static LARGE_INTEGER Freq, LastClockSample;
-static LONGLONG ElapsedGameTicks;
+static LONGLONG ElapsedFrameTicks;
+static int VideoMode;
+static int FrameHz = 60;
 static int FastForward;
 static int Inited;
 static int LastCall;
-static LARGE_INTEGER ProfileFrequency, ProfileEpoch;
+static LARGE_INTEGER ProfileEpoch;
+static int ProfileConfigured;
+static int VBlankEnabled;
+static unsigned CriticalDepth;
 
 /* Frame cap: at most 60 fps (default, 1 vblank per game frame); the game runs as fast as it can below that.
  * BATMAN_FPS=30 gives 2 vblanks per frame, BATMAN_FPS=20 gives 3. */
 static int MinFrames(void)
 {
-    static int n;
+    static int fps, initialized;
 
-    if (n == 0) {
+    if (!initialized) {
         const char *e = getenv("BATMAN_FPS");
-        int fps = e ? atoi(e) : FRAME_HZ;
 
-        n = fps > 0 ? (FRAME_HZ + fps / 2) / fps : 1;
-        if (n < 1) {
-            n = 1;
-        }
+        fps = e ? atoi(e) : 0;
+        initialized = 1;
     }
-    return n;
+    return fps > 0 && fps < FrameHz ? (FrameHz + fps / 2) / fps : 1;
 }
 
 /* BATMAN_VIRTUALTIME=1: deterministic time for tests. The vblank counter advances by exactly the frames a VSync call waits for, nothing sleeps,
@@ -53,38 +62,54 @@ static int VirtualTime(void)
     return v;
 }
 
-/* The port uses this counter for profiling. Keep it independent of the game clock and fast forward. */
+// 0x80054290
+/* Resets the host profiling counter to zero. The vblank count belongs to VSync. */
 void ResetRCnt(u32 spec)
 {
-    if (spec != FRAME_PROFILE_COUNTER) {
-        Plat_Unimplemented("ResetRCnt");
+    if (spec != FRAME_PROFILE_COUNTER || VirtualTime()) {
         return;
     }
-    if (VirtualTime()) {
-        return;
-    }
-    if (ProfileFrequency.QuadPart == 0) {
-        QueryPerformanceFrequency(&ProfileFrequency);
+    if (Freq.QuadPart == 0) {
+        QueryPerformanceFrequency(&Freq);
     }
     QueryPerformanceCounter(&ProfileEpoch);
 }
 
+// 0x800541EC
+/* Reads the host profiling counter independently of video rate and fast forward. */
 int GetRCnt(u32 spec)
 {
     LARGE_INTEGER now;
 
-    if (spec != FRAME_PROFILE_COUNTER) {
-        Plat_Unimplemented("GetRCnt");
+    if (spec != FRAME_PROFILE_COUNTER || !ProfileConfigured || VirtualTime()) {
         return 0;
-    }
-    if (VirtualTime()) {
-        return 0;
-    }
-    if (ProfileFrequency.QuadPart == 0) {
-        ResetRCnt(spec);
     }
     QueryPerformanceCounter(&now);
-    return (int)((now.QuadPart - ProfileEpoch.QuadPart) * PROFILE_TICKS_PER_SECOND / ProfileFrequency.QuadPart);
+    return (int)((now.QuadPart - ProfileEpoch.QuadPart) * PROFILE_TICKS_PER_SECOND / Freq.QuadPart);
+}
+
+// 0x80054150
+/* Configures the free-running profiling counter. The vblank rate is set by video mode. */
+int SetRCnt(u32 spec, u16 target, int mode)
+{
+    (void)target;   /* The polling counter runs past the interrupt target. */
+    if (spec != FRAME_PROFILE_COUNTER || mode != PROFILE_POLLING_MODE) {
+        return 0;
+    }
+    ResetRCnt(spec);
+    ProfileConfigured = 1;
+    return 1;
+}
+
+// 0x80054224
+/* Enables vblank interrupts or acknowledges the configured polling counter. */
+int StartRCnt(u32 spec)
+{
+    if (spec == VBLANK_COUNTER) {
+        VBlankEnabled = 1;
+        return 0;   /* The BIOS returns zero for this fixed-rate source. */
+    }
+    return spec == FRAME_PROFILE_COUNTER && ProfileConfigured;
 }
 
 static int FramesNow(void)
@@ -96,14 +121,62 @@ static int FramesNow(void)
     }
 
     if (!Inited) {
-        QueryPerformanceFrequency(&Freq);
+        if (Freq.QuadPart == 0) {
+            QueryPerformanceFrequency(&Freq);
+        }
         QueryPerformanceCounter(&LastClockSample);
         Inited = 1;
     }
     QueryPerformanceCounter(&t);
-    ElapsedGameTicks += (t.QuadPart - LastClockSample.QuadPart) * (FastForward ? FAST_FORWARD_MULTIPLIER : 1);
+    ElapsedFrameTicks += (t.QuadPart - LastClockSample.QuadPart) * FrameHz *
+                         (FastForward ? FAST_FORWARD_MULTIPLIER : 1);
     LastClockSample = t;
-    return (int)((ElapsedGameTicks * FRAME_HZ) / Freq.QuadPart);
+    return (int)(ElapsedFrameTicks / Freq.QuadPart);
+}
+
+// 0x80059E44
+/* Selects the NTSC or PAL vblank rate and returns the previous video mode. */
+int SetVideoMode(int mode)
+{
+    int old = VideoMode;
+
+    if (mode != old && (mode == 0 || mode == 1)) {
+        FramesNow();   /* Preserve time accrued at the previous rate. */
+        VideoMode = mode;
+        FrameHz = mode == 0 ? 60 : 50;
+    }
+    return old;
+}
+
+// 0x80059314
+/* Initializes the system callback table once during startup. */
+void ResetCallback(void)
+{
+    static int initialized;
+
+    if (initialized) {
+        return;
+    }
+    initialized = 1;
+    DrawSyncCallback(NULL);
+    CdReadyCallback(NULL);
+    DecDCToutCallback(NULL);
+}
+
+// 0x800540A0
+/* Defers vblank event dispatch until the outermost critical section ends. */
+void EnterCriticalSection(void)
+{
+    CriticalDepth++;
+}
+
+// 0x800540B0
+/* Re-enables vblank dispatch on the next timing update when the depth reaches zero. */
+void ExitCriticalSection(void)
+{
+    if (CriticalDepth != 0) {
+        CriticalDepth--;
+    }
 }
 
 void Plat_SetFastForward(int held)
@@ -195,22 +268,21 @@ void Pad_Update(void);
 
 static void Dispatch(int now)
 {
-    int f, i, n = 0;
+    int i;
 
     if (now - LastDispatch > 4) {
         LastDispatch = now - 4;
     }
-    for (f = LastDispatch; f < now; f++) {
+    while (LastDispatch < now && CriticalDepth == 0) {
+        LastDispatch++;
         Pad_Update();   /* before the callbacks: they read the pad buffers */
-        for (i = 0; i < MAX_EVENTS; i++) {
-            if (Events[i].used && Events[i].enabled && Events[i].desc == 0xF2000003u && Events[i].func != 0) {
+        for (i = 0; VBlankEnabled && i < MAX_EVENTS; i++) {
+            if (Events[i].used && Events[i].enabled && Events[i].desc == VBLANK_COUNTER &&
+                Events[i].spec == ROOT_COUNTER_INTERRUPT && Events[i].func != NULL) {
                 Events[i].func();
             }
         }
-        n++;
     }
-    LastDispatch = now;
-    (void)n;
 }
 
 volatile unsigned long HostVSyncs;   /* VSync waits done (the watchdog: a game that still waits in VSync is alive, e.g. the pause screen) */
