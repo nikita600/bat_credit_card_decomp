@@ -8,10 +8,10 @@ $ErrorActionPreference = 'Continue'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $env:PATH = "C:\msys64\mingw32\bin;$env:PATH"
 $py = if ($env:PYTHON) { $env:PYTHON } else { "python" }
-& $py tools\gen_layout.py --guard | Out-Null
+& $py tools\codegen\gen_layout.py --guard | Out-Null
 Get-Process batman_guard -ErrorAction SilentlyContinue | Stop-Process -Force
 Remove-Item build\pc\batman_guard.exe -ErrorAction SilentlyContinue
-cmd /c "platform\pc\build.bat -j8 EXE=build/pc/batman_guard.exe" > build\mk.log 2>&1
+cmd /c "platform\pc\scripts\build.bat -j8 EXE=build/pc/batman_guard.exe" > build\mk.log 2>&1
 Remove-Item build\guard.txt -ErrorAction SilentlyContinue
 $press = 'start@100-105,' + ((300..($Frames * 3) | Where-Object { $_ % 40 -eq 0 } | ForEach-Object { "cross@$_-$($_ + 4)" }) -join ',')
 $job = Start-Job -ArgumentList $press, $Frames {
@@ -31,4 +31,4 @@ if (Test-Path build\guard.txt) {
         "{0} ({1}): {2}" -f $t[0], $t[1], $where
     }
 } else { 'no overruns in this run' }
-& $py tools\gen_layout.py | Out-Null
+& $py tools\codegen\gen_layout.py | Out-Null

@@ -1,6 +1,6 @@
 /* PC backend: the sound processor. 512 KB of SPU RAM, 24 ADPCM voices with the hardware ADSR envelope, a simple reverb send
  * is accepted but not mixed, and an SDL2 audio device at 44100 Hz that mixes the voices and one CD audio source (CDDA / XA,
- * fed by platform/pc/cd.c through Plat_CdAudioSetSource). The game calls the PsyQ Spu* functions from the main thread, the
+ * fed by platform/pc/src/io/cd.c through Plat_CdAudioSetSource). The game calls the PsyQ Spu* functions from the main thread, the
  * mixer runs in the SDL audio thread: every entry point locks the device. No game headers (SDL and the game headers do not mix);
  * the PsyQ attribute structs are redeclared here with the same layout (include/game.h: SpuVoiceAttr, SpuCommonAttr). */
 #define SDL_MAIN_HANDLED
@@ -411,7 +411,7 @@ static void Unlock(void)
     }
 }
 
-/* Called by platform/pc/cd.c: the CD audio source (NULL = none). */
+/* Called by platform/pc/src/io/cd.c: the CD audio source (NULL = none). */
 void Plat_CdAudioSetSource(int (*pull)(s16 *buf, int frames))
 {
     Lock();

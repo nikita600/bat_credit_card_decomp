@@ -37,7 +37,7 @@
 #define GTE_GPF_PAD()    __asm__ volatile("nop\n\tnop\n\t.word 0x4B98003D")   /* gpf sf=1, after two nops the GTE wants */
 #define GTE_GPL()        __asm__ volatile("nop\n\tnop\n\t.word 0x4BA8003E")   /* gpl sf=1, after two nops the GTE wants */
 
-#else /* PLATFORM_PC: software GTE, implemented in platform/pc/gte.c */
+#else /* PLATFORM_PC: software GTE, implemented in platform/pc/src/graphics/gte.c */
 
 void Gte_Lwc2(int n, const void *p);
 #define GTE_LWC2(n, p)   Gte_Lwc2(n, p)

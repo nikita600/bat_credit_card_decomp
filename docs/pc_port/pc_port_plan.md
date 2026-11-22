@@ -16,7 +16,7 @@ That runs, but every PS1 assumption turns into a crash on the host, one at a tim
 - buffers sized for the PS1 stack frame (`u16 out[2]` given to a function that fills a 0x18 byte `MoveOut`: smashed return address);
 - clobbered ordering table tags (primitives overlapping each other), corrupt tables after a level exit.
 
-Mitigations that exist now and stay only as a safety net until the steps below remove their causes: `platform/pc/lowmem.c` (serves accesses
+Mitigations that exist now and stay only as a safety net until the steps below remove their causes: `platform/pc/src/runtime/lowmem.c` (serves accesses
 below 0x10000 from a mirror), the `#ifdef PLATFORM_PC` NULL guards, the crash window (`host.c`, `build/crash.txt`), the hang watchdog,
 `DrawOTag` link / length checks.
 
@@ -45,7 +45,7 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
 4. **Automatic checks** (so the next bug of this class is found by a tool, not by a crash): `sizeof` of every struct vs. the offsets the asm uses;
    a scanner for output buffers that are smaller than the callee writes (`MoveOut`-like); function-pointer tables generated from the symbol files;
    ASan / UBSan build of the hosted port; the 8 s hang watchdog stays.
-5. **Then the missing systems:** sound (the SPU emulation `platform/pc/spu.c` is written, music via CDDA / XA is not), CD audio and XA, movies (MDEC + STR),
+5. **Then the missing systems:** sound (the SPU emulation `platform/pc/src/media/spu.c` is written, music via CDDA / XA is not), CD audio and XA, movies (MDEC + STR),
    memory card as a file, gamepad and window scaling (see the next steps in docs/claude/status_pc.md).
 
 ## Rules while doing it
@@ -57,7 +57,7 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
 ## State
 
 - [x] Decision recorded (this file), 2026-11-20.
-- [x] Done before the decision and kept: software GPU / GTE, CD file layer, SDL pad / timing, SPU mixer (`platform/pc/spu.c`), crash window + watchdog + `run.bat`.
+- [x] Done before the decision and kept: software GPU / GTE, CD file layer, SDL pad / timing, SPU mixer (`platform/pc/src/media/spu.c`), crash window + watchdog + `run.bat`.
 - [x] Step 1a, inventory (2026-11-20): `tools/data_inventory.py` (1203 variables, no declared overlaps) and `tools/analysis/data_regions.py` (`docs/reports/data_regions.md`:
   main data is 4 islands + bss above 0x8006A800 + ~160 variables inside code areas, so the object is one struct per module over [first, last] variable).
 - [x] Step 1b, typed layout (2026-11-20): `tools/codegen/gen_layout.py` writes `src/data/layout_<mod>.c` (one struct `DataLayout_<mod>`, explicit `pad_<addr>`, `_Static_assert`
@@ -68,19 +68,19 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   Deviation from the text of step 1: GVAR stays an `extern` (the field is reached through a linker symbol relative to the object, not through a macro:
   the struct needs the types of the headers that contain GVAR, and a macro would clash with locals / fields of the same name).
   Trap: `gcc` from MSYS2 needs `C:\msys64\mingw32in` in PATH even for a syntax check, otherwise it exits 1 WITHOUT any message (looks like success when the output is grepped).
-- [x] Step 1c (2026-11-20): `platform/pc/data_layer.c` copies the user's image into `Data<mod>` (EXE at start-up, overlays after the game's loader has read them into the RAM window),
+- [x] Step 1c (2026-11-20): `platform/pc/src/runtime/data_layer.c` copies the user's image into `Data<mod>` (EXE at start-up, overlays after the game's loader has read them into the RAM window),
   `Reloc_Data` turns the PS1 address words into host pointers (`<Mod>RelocData` tables from `gen_reloc.py`), `Reloc_Funcs` patches function words inside the objects.
   `platform/pc/Makefile` links `layout_*.ld`; the EXE is no longer copied into the mapped RAM. Result: front end renders as before, the level start behaves like before
   (same pause-menu hang with `BATMAN_PRESS`). The main object starts at 0x80020000: below it (0x80010000..) is the overlay load area, still a RAM window
   (`OverlayLoadArea`, `MapCellFlagsWords`, `View3dSpinX/Y` are absolute symbols there). `EXE=build/pc/x.exe` builds to another file while the game runs.
-- [x] Step 2 (2026-11-20): no mapped PS1 RAM any more. `platform/pc/ram.c`: `OverlayLoadArea` is a host array (map cells; OVERLAY4/5/6 and the device ops load into it at +0xE000 / +0x7000:
+- [x] Step 2 (2026-11-20): no mapped PS1 RAM any more. `platform/pc/src/runtime/ram.c`: `OverlayLoadArea` is a host array (map cells; OVERLAY4/5/6 and the device ops load into it at +0xE000 / +0x7000:
   `OVERLAY_AREA_4/6` in game.h replace the literals 0x8001E000 / 0x80017000), the rest of the RAM (overlay areas, heap) is one arena (VirtualAlloc anywhere whose low 24 bits are 0xC00000..:
   ordering table tags have 24 bits, `Plat_ResolveTag` turns them into pointers; this is a property of the PS1 packet format, not an address assumption). The words of `OverlayAddressTable`
   become arena pointers at start-up; the heap top is `HEAP_TOP_ADDRESS` (game.h: the PS1 expression, `Plat_HeapTop()` on the host). Views of the load area (`MapCellFlagsWords`, `View3dSpinX/Y`) are
   linker aliases into `OverlayLoadArea` / `Dataovl5`. `Data_TranslateWords` also scans all data regions for PS1 address words (tables without a symbol, found by a crash in the pad script table of ovl1),
   after the function words, with main's space clipped at 0x8008CC90 (main's object overlaps the overlay areas). PS1 build: `make reimpl`, `reimpl-ovl1`, `reimpl-ovl5` build; difftest of
   `SizeOverlayAreas` (proved) and `StartMinigame` OK. Hosted result = Step 1c (front end renders; the old pause-menu hang with `BATMAN_PRESS` is unchanged).
-  Left from the old approach: `platform/pc/lowmem.c` (needs `--large-address-aware`), `VirtualAlloc` of the arena only.
+  Left from the old approach: `platform/pc/src/runtime/lowmem.c` (needs `--large-address-aware`), `VirtualAlloc` of the arena only.
 - [x] Cleanup (2026-11-20): removed `syms.ld`, `gen_syms.py`, `gen_defs.py`, `gen_init.py`, `defs_*.c`, `init_*.inc`, `reloc_*.inc`, `sizes.txt`, `aliases.txt`, `data_init*`, the two freestanding host tests.
   `tools/gen_data.sh` is now: inventory -> `gen_layout.py` (also writes `build/reloc/objects_<mod>.tsv`, the size source of `gen_reloc.py`) -> `gen_reloc.py` -> `gen_funcs.py` -> `gen_ovltab.py`.
 - Note (2026-11-20): the "pause-menu hang" seen with `BATMAN_PRESS` is NOT a bug: the level start shows tutorial hints that wait for several presses of X (no frame is drawn meanwhile). The watchdog (`host.c`) now also counts VSync waits (`HostVSyncs`), so a game that waits in VSync is alive. Repro that reaches gameplay: `start@100-105` + `cross@N-N+4` every 40 pad updates from 300 (`BATMAN_DUMP=900`): Batman at the Batmobile with HUD renders on the new data layer.
@@ -93,10 +93,10 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   With `-DPTR32_HANDLES` (64 bit host) `P32(T)` is a 4 byte struct handle (`u32 h` + a zero-length `T *tp[0]` that carries the type, packed + aligned(4), so structs keep the PS1 offsets and sizes), and every use without
   `P32_GET` / `P32_SET` is a compile error. Converted by `tools/p32_convert.py` from compiler positions and error messages: 101 member names + 8 more, 46 pointer GVARs, 52 function pointer typedefs (`P32F(T)`, functions are
   handles too), ~1830 `P32_GET` sites. Result: every `src/reimpl` file compiles clean with mingw64 + `-DPTR32_HANDLES`, and all six `layout_*.c` pass their offset / size asserts on 64 bit (`python tools/p32_convert.py --check`).
-  Handle value = the address as a 32 bit number (`platform/pc/ptr32.c`): game memory must lie below 4 GB on a 64 bit host, which makes handles and the remaining raw `(u32)(uptr)p` values the same numbers.
+  Handle value = the address as a 32 bit number (`platform/pc/src/runtime/ptr32.c`): game memory must lie below 4 GB on a 64 bit host, which makes handles and the remaining raw `(u32)(uptr)p` values the same numbers.
   `P32_SET_U32(x, raw)` stores a raw address word (used where the original wrote `*(u32 *)&x->p = ...`). New pointer members in game data must be written as `P32(T)` (a raw `T *` shows up as a layout assert on 64 bit).
   Regenerate / extend: `python tools/p32_convert.py member|vars|fns NAME...`, then `defines` (rewrites p32_types.h and the handle typedefs) and `fix` (removes wraps the compiler rejects).
-- [ ] Step 3c (open): the 64 bit hosted PLATFORM is not ported yet: `platform/pc/{lowmem,host,data_layer,reloc,overlay_host}.c` and the generated `src/data/{funcs_*,relocfunc_*,ovltab}.c` assume 32 bit pointers
+- [ ] Step 3c (open): the 64 bit hosted PLATFORM is not ported yet: `platform/pc/src/runtime/{lowmem,host,data_layer,reloc,overlay_host}.c` and the generated `src/data/{funcs_*,relocfunc_*,ovltab}.c` assume 32 bit pointers
   (x86 register names in the crash window and `lowmem`, `(void *)0x8008...` address constants, function pointers stored in u32 words), and no 64 bit SDL2 is installed here (`pacman -S mingw-w64-x86_64-SDL2`).
   The game code side needs nothing more. The arena (`ram.c`) needs a low-address hint above 4 GB checks, the image base `--image-base 0x400000 --disable-high-entropy-va`.
 - [ ] Step 4 (automatic checks), step 5 (systems): not started.

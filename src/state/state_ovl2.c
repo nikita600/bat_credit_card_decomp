@@ -169,7 +169,7 @@ P32(struct_Particle) ParticleFreeList;
 u8 ParticlePool[5624];
 u32 ParticleActiveCount;
 
-/* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
+/* PS1 address -> object, for the address words of the game data (platform/pc/src/runtime/data_layer.c) */
 typedef struct {
     unsigned addr;
     unsigned size;

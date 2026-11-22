@@ -29,7 +29,11 @@ Assembly is generated locally from **your** disc at build/setup time and is excl
 │   └── verification/  # verified ports
 ├── docs/              # workflow, file formats, PC port plans and reports
 ├── include/           # headers
-├── platform/pc/       # PC runtime and build
+├── platform/pc/       # PC port
+│   ├── src/           # runtime, graphics, I/O, audio and video
+│   ├── resources/     # Windows icon and resource definitions
+│   ├── scripts/       # Windows build, run and package commands
+│   └── release/       # files copied into the release archive
 ├── src/               # own C source
 ├── tools/             # build, generation and verification commands
 │   ├── analysis/      # layout, SDK and format inspection

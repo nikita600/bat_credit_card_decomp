@@ -7,7 +7,7 @@ reference build.
 
 A run: BATMAN_VIRTUALTIME=1 (time advances only with VSync, nothing sleeps: the same input always gives the same frames),
 BATMAN_PRESS = start, then X every 40 pad updates (the tutorial hints need several presses), BATMAN_FRAMEHASH = FNV-1a of every presented
-frame (platform/pc/gpu.c). The reference is the last build that still used the PS1 memory image (build/ref/batman_ref.exe, local, not in git).
+frame (platform/pc/src/graphics/gpu.c). The reference is the last build that still used the PS1 memory image (build/ref/batman_ref.exe, local, not in git).
 Run from the repository root; needs your own game files in disc/.
 """
 import os, subprocess, sys

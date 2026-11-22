@@ -5,4 +5,4 @@
 - `config/` holds the splat configs. `config/symbols/` holds the main EXE and overlay address maps, `config/layout/` holds the source and rename maps, and `config/verification/port_verified.txt` records verified ports.
 - `docs/` holds the workflow, format reference, PC port plans, generated reports, and status notes.
 - `tools/` holds the main commands. `tools/codegen/` contains the PC generators, `tools/analysis/` contains inspection scripts, and `tools/difftest_cases/` contains differential test setups registered in `registry.py`.
-- `platform/pc/` contains the hosted runtime, Makefile, and Windows build and release scripts.
+- `platform/pc/` contains the PC Makefile, source under `src/`, Windows resources under `resources/`, developer commands under `scripts/`, and files shipped in the archive under `release/`.

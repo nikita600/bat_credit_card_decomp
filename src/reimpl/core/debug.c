@@ -23,7 +23,7 @@ u32 DebugPutChar(u32 col, u32 ch);
 #define PLAT_CONSOLE_CHAR(ch) Plat_ConsoleChar(ch)
 #define CONSOLE_IS_OFF() 0
 
-/* Host console mirror (platform/pc/host.c): every console line is also printed to the host's stderr, even when the
+/* Host console mirror (platform/pc/src/runtime/host.c): every console line is also printed to the host's stderr, even when the
  * game's own console is switched off. */
 void Plat_ConsoleLine(const char *text);
 void Plat_ConsoleChar(u32 ch);

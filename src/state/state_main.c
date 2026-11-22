@@ -194,7 +194,7 @@ u8 AreaVariant[4];
 u8 CurrentLevelNumber[1];
 u8 EffectModeBits[8];
 
-/* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
+/* PS1 address -> object, for the address words of the game data (platform/pc/src/runtime/data_layer.c) */
 typedef struct {
     unsigned addr;
     unsigned size;

@@ -1,4 +1,4 @@
-/* data_layer.h: the typed per-module data objects of the PC backend (platform/pc/data_layer.c). */
+/* data_layer.h: the typed per-module data objects of the PC backend (platform/pc/src/runtime/data_layer.c). */
 #ifndef DATA_LAYER_H
 #define DATA_LAYER_H
 #include "types.h"

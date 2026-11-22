@@ -1,11 +1,11 @@
 @echo off
 rem Makes a release archive of the PC port: dist\batman_pc_<commit>.zip
-rem Run platform\pc\build.bat first. The archive holds the exe, SDL2.dll, run.bat and README.txt, no game data.
+rem Run platform\pc\scripts\build.bat first. The archive holds the exe, SDL2.dll, run.bat and README.txt, no game data.
 setlocal
 set MINGW=C:\msys64\mingw32\bin
-cd /d "%~dp0\..\.."
+cd /d "%~dp0..\..\.." || exit /b 1
 if not exist build\pc\batman.exe (
-    echo build\pc\batman.exe not found: run platform\pc\build.bat first
+    echo build\pc\batman.exe not found: run platform\pc\scripts\build.bat first
     exit /b 1
 )
 for /f %%h in ('git rev-parse --short HEAD') do set REV=%%h

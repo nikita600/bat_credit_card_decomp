@@ -15,7 +15,7 @@ u16 MessageRecordCount;
 MessageRecord MessageRecords[6];
 u16 MessageScanIndex;
 
-/* PS1 address -> object, for the address words of the game data (platform/pc/data_layer.c) */
+/* PS1 address -> object, for the address words of the game data (platform/pc/src/runtime/data_layer.c) */
 typedef struct {
     unsigned addr;
     unsigned size;

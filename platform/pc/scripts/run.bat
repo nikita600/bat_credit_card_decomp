@@ -2,13 +2,13 @@
 rem Runs the PC port from the repository root. The game's console output (stderr, "[game] ...") is shown here
 rem and also saved to build\log.txt. A crash shows a message box (address, registers, function names of the crash and
 rem of the likely callers) and writes the same text to build\crash.txt. Debug variables can be set before the call, e.g.:
-rem   set BATMAN_QUIT=600 && platform\pc\run.bat
-rem Set BATMAN_GDB=1 to run under gdb instead (full backtrace in the log, platform\pc\crash.gdb; no message box).
+rem   set BATMAN_QUIT=600 && platform\pc\scripts\run.bat
+rem Set BATMAN_GDB=1 to run under gdb and save a crash backtrace in the log.
 setlocal
 set PATH=C:\msys64\mingw32\bin;%PATH%
-cd /d "%~dp0\..\.."
+cd /d "%~dp0..\..\.." || exit /b 1
 if not exist build\pc\batman.exe (
-    echo build\pc\batman.exe not found: run platform\pc\build.bat first
+    echo build\pc\batman.exe not found: run platform\pc\scripts\build.bat first
     exit /b 1
 )
 if not exist disc\file_system\SLUS_003.93 (
@@ -18,7 +18,7 @@ if not exist disc\file_system\SLUS_003.93 (
 set RUNCMD=build\pc\batman.exe
 if defined BATMAN_GDB (
     if exist C:\msys64\mingw32\bin\gdb.exe (
-        set RUNCMD=gdb -q -batch -x platform\pc\crash.gdb --args build\pc\batman.exe
+        set RUNCMD=gdb -q -batch -x platform\pc\scripts\crash.gdb --args build\pc\batman.exe
     ) else (
         echo gdb not found in C:\msys64\mingw32\bin ^(pacman -S mingw-w64-i686-gdb^)
     )
