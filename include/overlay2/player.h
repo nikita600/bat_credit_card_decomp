@@ -4,6 +4,10 @@
 
 #include "ovl2.h"
 
+#ifdef PLATFORM_PC
+u16 PlayerGadgetButtonMask(const Actor *a);
+#endif
+
 int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out);
 TileRec *LookupCachedObjectRecord(int x, int z);
 int TestMoveAlongX(MoveReq *req, int x, int z, u32 dir, MoveOut *out);

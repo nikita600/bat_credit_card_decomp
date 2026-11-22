@@ -41,10 +41,16 @@ static int RendererVSync;
 static SDL_Texture *Tex;
 static int TexW, TexH;
 static int BufferCombos;
+static int RhythmControls;
 
 int Plat_BufferCombosEnabled(void)
 {
     return BufferCombos;
+}
+
+int Plat_RhythmControlsEnabled(void)
+{
+    return RhythmControls;
 }
 
 /* ---- window ---- */
@@ -100,8 +106,19 @@ void Gpu_Present(void)
             exit(0);
         }
         if (ev.type == SDL_KEYDOWN && ev.key.keysym.scancode == SDL_SCANCODE_F6 && !ev.key.repeat) {
-            BufferCombos = !BufferCombos;
-            SDL_SetWindowTitle(Win, BufferCombos ? "Batman & Robin (PC) - Buffered combos" : "Batman & Robin (PC) - Classic combos");
+            const char *title;
+
+            if (ev.key.keysym.mod & KMOD_SHIFT) {
+                BufferCombos = !BufferCombos;
+            } else {
+                RhythmControls = !RhythmControls;
+            }
+            if (RhythmControls) {
+                title = "Batman & Robin (PC) - Two-button combat";
+            } else {
+                title = BufferCombos ? "Batman & Robin (PC) - Buffered combos" : "Batman & Robin (PC) - Classic combos";
+            }
+            SDL_SetWindowTitle(Win, title);
         }
     }
     if (w > VW) w = VW;

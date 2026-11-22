@@ -19,6 +19,12 @@
 #include "overlay2/player.h"
 #include "overlay2/weaponfx.h"
 
+#ifdef PLATFORM_PC
+#define GADGET_BUTTON_MASK(actor) PlayerGadgetButtonMask(actor)
+#else
+#define GADGET_BUTTON_MASK(actor) PadPorts[0].maskA[BTN_SQUARE]
+#endif
+
 // 0x800B9D00
 /* Allocates a particle of the actor particle list (AllocParticle, arguments passed through) and initialises it: colour grey 0x80,
  * position, angles and velocities zero, flags 2. Returns the particle (NULL when none is free). */
@@ -602,7 +608,7 @@ run:
     s3->f40 = s3->f40 + 1;
     if (s3->timer > 0) {
         s3->timer = (u16)s3->timer - 1;
-    } else if (PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE]) {
+    } else if (PadHeldState[0] & GADGET_BUTTON_MASK(pl)) {
         pl->stateFlags = pl->stateFlags & 0xFFFF7FFF;
     }
     if (!(pl->stateFlags & 0x8000)) {
@@ -1491,8 +1497,8 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
  * in its viewing cone (FindObjectInViewCone) and turns the steering heading GuidedHeading towards it by 16 per frame (or back to zero), then
  * flies 32 steps of MoveActorOfSlot per frame at the speed of the heading (homing speed 512 towards the object), leaving a particle
  * every 8th step (BeamStepCounter), and reacts to a hit (ApplyHitRecord; hit class 0x900 starts NotifyPlayerOfSlotTarget). The player pays one
- * point of the record halfword 0x24 each time the countdown 2 ends; it ends when the pad mask in PadPorts[0].maskA[BTN_SQUARE] is pressed or the
- * points are used up (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
+ * point of the record halfword 0x24 each time the countdown 2 ends. Releasing the gadget button or using up the points ends
+ * the effect (state 0x1F). Returns 0 (running) or 2 (done, or the player has no target). */
 u32 GuidedProjectileState(Fsm *f)
 {
     FxObj *s3 = (FxObj *)P32_GET(f->obj);
@@ -1638,7 +1644,7 @@ run:
         rec->boostTimer = rec->boostTimer - 1;
         s3->timer = 2;
     }
-    mask = PadHeldState[0] & PadPorts[0].maskA[BTN_SQUARE];
+    mask = PadHeldState[0] & GADGET_BUTTON_MASK(s7);
     if (mask != 0 || s7->def->boostTimer <= 0) {
         f->state = 0x1F;
     }
@@ -1839,7 +1845,7 @@ spawn:
  * the camera, otherwise 0x1E in front of the player's view) and the beam is traced in 33 steps of MoveActorOfSlot from the start
  * position, leaving one particle per free step (green with descriptor id 0x73, red otherwise). A hit object gets ApplyHit
  * (every 160 frames for hit type 6, or - depending on the game mode CurrentLevelNumber / AreaVariant - with kind 0xD), then the start
- * position is restored. The beam ends when the pad mask PadPorts[0].maskA[BTN_SQUARE] was held for 0x3C frames or the player's state flags 0x20 /
+ * position is restored. The beam can end when the gadget button is released after 0x3C frames or the player's state flags 0x20 /
  * 0x2000 are set or his halfword 0x46 is below 2 (clears the flags 0x88 of the record halfword 0, state 0x1F); every 6th frame it calls
  * ApplyPlayerDamageOrHeal(1). State 0x1F waits for the particle list to run out and returns 2. Returns 0 (running) or 2 (done). */
 u32 HeldBeamWeaponState(Fsm *f)
@@ -1985,7 +1991,7 @@ run:
     (s3->z = start[2]);
     n = (u16)fp->timer + 1;
     fp->timer = n;
-    if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
+    if ((GADGET_BUTTON_MASK(s4) & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
         c = s4->stateFlags & 0x2020;
         if (!(c == 0x20 || c == 0x2000 || s4->sinceHit < 2)) {
             goto tick;
@@ -2067,7 +2073,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             EmptyPlayerEnergy((Actor *)tgt_slot);
         }
         if (rec->flags & 0x10) {
-            if ((PadPorts[0].maskA[BTN_SQUARE] & PadHeldState[0]) == 0) {
+            if ((GADGET_BUTTON_MASK(tgt_slot) & PadHeldState[0]) == 0) {
                 LastHeldButtons = PadPorts[0].held;
             }
             m = LastHeldButtons;

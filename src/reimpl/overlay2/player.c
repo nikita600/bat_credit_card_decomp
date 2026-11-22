@@ -45,6 +45,8 @@
 #ifdef PLATFORM_PC
 static u8 BufferedComboMoves[9];   /* Combo record selected by each accepted input. */
 static u16 BufferedComboLength;   /* Recognized inputs. ComboRepeatCounter counts submitted attacks. */
+static u8 RhythmComboLength;      /* Number of submitted attacks in the current chain. */
+static u8 RhythmComboFinishing;   /* This chain ends with its submitted attack. */
 
 /* Drop pending attacks and let the current animation finish. */
 static void CancelBufferedCombo(Actor *a)
@@ -88,13 +90,126 @@ static void AdvanceBufferedCombo(Actor *a)
         anim->flags &= ~0x100;
     }
 }
+
+static int RhythmFootControls(const Actor *a)
+{
+    return GameState == 6 && (a->stateFlags & 6) == 0 && Plat_RhythmControlsEnabled();
+}
+
+u16 PlayerGadgetButtonMask(const Actor *a)
+{
+    return RhythmFootControls(a) ? PadPorts[0].maskB[BTN_L2] : PadPorts[0].maskA[BTN_SQUARE];
+}
+
+static void CancelRhythmCombo(Actor *a)
+{
+    if (RhythmComboLength != 0) {
+        MocapObj *anim = P32_GET(a->mocap);
+
+        if (anim != NULL && P32_GET(anim->list) == ComboStepList) {
+            ComboStepList[anim->listPos].id = 0xFFFF;
+        }
+        RhythmComboLength = 0;
+    }
+}
+
+/* Play from the original moves and keep at most one continuation in the animation list. */
+static void RunRhythmCombat(Actor *a, int enabled)
+{
+    MocapObj *anim = P32_GET(a->mocap);
+    const AnimStep *list = P32_GET(anim->list);
+    const ComboRec *moves = P32_GET(a->def->combos);
+    u16 pressed = (u16)~PadButtons[0];
+    int strong = (pressed & PadPorts[0].maskB[BTN_TRIANGLE]) != 0;
+    int quick = (pressed & PadPorts[0].maskB[BTN_SQUARE]) != 0;
+    int playing = list == ComboStepList ? anim->listPos : 1;
+    int follow = RhythmComboLength != 0;
+    int delayed = 0;
+    int finish;
+    const ComboRec *move;
+    u16 id, speed;
+
+    if (!enabled || (a->stateFlags & 0x9402C6) || (anim->flags & 0x80)) {
+        CancelRhythmCombo(a);
+        return;
+    }
+    if (follow && ((list != NULL && list != ComboStepList) || playing == 0 ||
+                   anim->animId != ComboStepList[playing - 1].id)) {
+        CancelRhythmCombo(a);
+        follow = 0;
+    }
+    if ((!strong && !quick) || moves == NULL || P32_GET(anim->anim) == NULL) {
+        return;
+    }
+    if (follow) {
+        if (RhythmComboFinishing || playing != RhythmComboLength) {
+            return;
+        }
+        delayed = (anim->animPos >> 8) * 5 >= P32_GET(anim->anim)->length * 3u;
+    } else if (list != NULL || (anim->flags & 0x800)) {
+        return;
+    }
+
+    finish = follow && (strong || delayed || playing == 2);
+    if (follow && strong && delayed) {
+        const u16 *track;
+
+        /* For each hero, record 9 has a three-strike combo with a distinct final hit. */
+        move = &moves[9];
+        track = (const u16 *)(uptr)(u32)ComboStepTables[move->id];
+        id = track[4];
+        speed = track[5];
+    } else {
+        int index;
+
+        if (strong) {
+            index = follow ? 5 : 4;
+        } else if (delayed) {
+            index = 3;
+        } else {
+            index = follow && playing == 1 ? 2 : 1;
+        }
+        move = &moves[index];
+        id = move->id;
+        speed = strong && !follow ? ONE + ONE / 4 : ONE + ONE / 2;
+    }
+    if (StartComboStep(anim, id, speed, RhythmComboLength)) {
+        a->b88 = move->minB88;
+        a->turnSpeed = move->turnSpeed;
+        RhythmComboLength++;
+        RhythmComboFinishing = finish;
+    }
+}
+
+/* Remap the normal on-foot script keys. The original modifier and stance stay released. */
+static int RhythmScriptKey(u16 buttons, int key)
+{
+    switch (key) {
+    case 4:
+        return (buttons & PadPorts[0].maskB[BTN_CROSS]) != 0;
+    case 5:
+        return (buttons & PadPorts[0].maskB[BTN_CIRCLE]) != 0;
+    case 6:
+        return (buttons & PadPorts[0].maskB[BTN_L2]) != 0;
+    case 8:
+    case 10:
+        return 1;
+    default:
+        return (buttons & PadHeldState[7 + PadMaskIndexByKey[key]]) != 0;
+    }
+}
 #endif
 
 /* The vehicle the actor `a` rides (the object of the slot in Actor.f4C). */
 #define PLAYER_VEHICLE(a) ((Vehicle *)P32_GET(((Fsm *)(uptr)(u32)(a)->attacker)->obj))
 
 /* Pad test of the script commands: true when the pad word `held` has the button mask of function key `k`. */
-#define PAD_KEY(held, k) ((PadHeldState[7 + PadMaskIndexByKey[k]] & (held)) != 0)
+#define ORIGINAL_PAD_KEY(held, k) ((PadHeldState[7 + PadMaskIndexByKey[k]] & (held)) != 0)
+#ifdef PLATFORM_PC
+#define PAD_KEY(held, k) (rhythm ? RhythmScriptKey(held, k) : ORIGINAL_PAD_KEY(held, k))
+#else
+#define PAD_KEY(held, k) ORIGINAL_PAD_KEY(held, k)
+#endif
 
 /* Script step helpers. */
 #define SCRIPT_NEXT(r, adv) do { P32_ADD((r)->pc, (adv) / 2); } while (0)
@@ -1340,6 +1455,7 @@ void SetActorKind(u32 actor, int kind)
     ActorDef *d = &ActorKindTable[(u16)kind];
 
 #ifdef PLATFORM_PC
+    CancelRhythmCombo(a);
     if (BufferedComboLength != 0) {
         ResetComboCounters();
     }
@@ -2035,6 +2151,10 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
 {
     ScriptRec *r = base;
     u16 *pad = PadHeldState;
+#ifdef PLATFORM_PC
+    int rhythm = (base == (ScriptRec *)ComboScript1 || base == (ScriptRec *)ComboScript4 ||
+                  base == (ScriptRec *)ComboScript5) && RhythmFootControls(actor);
+#endif
 
     if (r->cmd[0] == 0x600) {
         return;
@@ -2175,7 +2295,11 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 r += lo - 0x81;
                 break;
             case 0xA00:
+#ifdef PLATFORM_PC
+                if (PAD_KEY(pad[0], lo5)) {
+#else
                 if (pad[0] & pad[7 + PadMaskIndexByKey[lo5]]) {
+#endif
                     P32_SET(r->pc, pc + 1);
                     r->wait = 0;
                 } else {
@@ -3805,6 +3929,9 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     if (a->stateFlags & 0x100000) {
         return 0;
     }
+#ifdef PLATFORM_PC
+    CancelRhythmCombo(a);
+#endif
     a->attacker = (u32)(uptr)e;
     obj->flags |= 0x1000;
     P32_GET(obj->sub)->flags |= 0x100;
@@ -4236,6 +4363,9 @@ int PlayerMainState(FileSlot *slot)
     int hidden;
     struct ModelEntry *m;
     int body = 0;
+#ifdef PLATFORM_PC
+    int rhythm = slot->state == 0x1B && RhythmFootControls(a);
+#endif
 
     if (owner == 0) {
         CORE_FAIL(PlayerSourceName, 0x21B5);
@@ -4247,6 +4377,17 @@ int PlayerMainState(FileSlot *slot)
 #ifdef PLATFORM_PC
     if (slot->state != 0x1B) {
         CancelBufferedCombo(a);
+    }
+    if (!rhythm) {
+        CancelRhythmCombo(a);
+    } else if (a->stateFlags & 0x20) {
+        MocapObj *anim = P32_GET(a->mocap);
+
+        if (P32_GET(anim->list) == ComboStepList) {
+            ComboStepList[anim->listPos].id = 0xFFFF;
+        }
+        ResetComboCounters();
+        ClearActorFlag20(a, 0, 0);
     }
 #endif
     switch (slot->state) {
@@ -4361,6 +4502,14 @@ int PlayerMainState(FileSlot *slot)
                     u16 cmd = PendingCommand;
 
                     PendingCommand = 0;
+#ifdef PLATFORM_PC
+                    if (rhythm) {
+                        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_L1])) {
+                            UsePlayerSpare(a, (const s32 *)a);
+                        }
+                        RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript1);
+                    } else
+#endif
                     if ((u16)ReactToPadCommand(a, (s16)cmd) == 0) {
                         u32 t = a->stateFlags & 0x2020;
 
@@ -4387,8 +4536,15 @@ int PlayerMainState(FileSlot *slot)
             a->stateFlags |= 0x40000;
         }
 #ifdef PLATFORM_PC
-        if (BufferedComboLength != 0) {
+        if (rhythm) {
+            RunRhythmCombat(a, GameState == 6 && (u16)(r - 1) >= 2);
+        } else if (BufferedComboLength != 0) {
             AdvanceBufferedCombo(a);
+        }
+        /* An animation event may ask for a continuation after the input queue was cleared. */
+        an = P32_GET(a->mocap);
+        if (P32_GET(an->list) == NULL) {
+            an->flags &= ~0x100;
         }
 #endif
         a3 = StepActorAnimation(P32_GET(a->mocap));
@@ -4431,6 +4587,11 @@ int PlayerMainState(FileSlot *slot)
             }
         }
         if ((u16)a3 != 0 || (P32_GET(a->mocap)->flags & 0x40)) {
+#ifdef PLATFORM_PC
+            if (RhythmComboLength != 0) {
+                P32_GET(a->mocap)->flags &= ~0x800;
+            }
+#endif
             a->b88 = 0;
             StartIdleAnimation(a, a);
         }
@@ -4470,7 +4631,11 @@ int PlayerMainState(FileSlot *slot)
     }
 tail_start:
     PlayerCameraControl(slot, a, a);
-    if ((a->stateFlags & 0x2020) == 0x20 || (a->stateFlags & 0x2020) == 0x2000) {
+    if (
+#ifdef PLATFORM_PC
+        RhythmComboLength != 0 ||
+#endif
+        (a->stateFlags & 0x2020) == 0x20 || (a->stateFlags & 0x2020) == 0x2000) {
         PassObjectPositionData(a, (int)(uptr)a);
     }
     s4 = 0;
@@ -4787,6 +4952,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
 
 #ifdef PLATFORM_PC
         CancelBufferedCombo(p);
+        CancelRhythmCombo(p);
 #endif
         StartActorMovement(P32_GET(p->mocap));
         n = P32_GET(p->def->combos)[v].len;
@@ -5210,6 +5376,7 @@ void ResetComboCounters(void)
     ComboRepeatCounter = 0;
 #ifdef PLATFORM_PC
     BufferedComboLength = 0;
+    RhythmComboLength = 0;
 #endif
 }
 
@@ -5218,7 +5385,7 @@ void ResetComboCounters(void)
 void LowerComboStep(void)
 {
 #ifdef PLATFORM_PC
-    if (BufferedComboLength != 0) {
+    if (BufferedComboLength != 0 || RhythmComboLength != 0) {
         return;
     }
 #endif

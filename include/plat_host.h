@@ -18,6 +18,7 @@ const char *Plat_GuardName(const void *addr); /* the state object whose guard pa
 enum { FAST_FORWARD_MULTIPLIER = 3 };
 
 int Plat_BufferCombosEnabled(void);
+int Plat_RhythmControlsEnabled(void);
 void Plat_SetFastForward(int held);
 int Plat_FastForwardActive(void);
 int Plat_FastForwardHeld(void);
