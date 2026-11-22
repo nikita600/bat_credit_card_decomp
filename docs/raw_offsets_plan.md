@@ -1,7 +1,7 @@
 # Raw-offset accesses -> named structs
 
-Inventory: `python tools/raw_offsets.py [--md docs/raw_offsets.md] [--file SUBSTR]` scans `src/` for
-`*(T *)(p + 0xN)`, `p[0xNNN]`, `FLD8/16/32/P(p, 0xN)` and `FLD(p, 0xN, T)`. Full list: `docs/raw_offsets.md`
+Inventory: `python tools/raw_offsets.py [--md docs/reports/raw_offsets.md] [--file SUBSTR]` scans `src/` for
+`*(T *)(p + 0xN)`, `p[0xNNN]`, `FLD8/16/32/P(p, 0xN)` and `FLD(p, 0xN, T)`. Full list: `docs/reports/raw_offsets.md`
 (1630 hits, 2026-11-17). Many types already exist (`Actor`, `Veh`, `TexRect`, `BcState`, `MapObj`...) but the older code
 still reaches into them by offset.
 

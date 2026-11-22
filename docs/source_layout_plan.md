@@ -24,17 +24,17 @@ This is cosmetic for the binary (`make check` and difftest do not care), but it 
 4. **Private data**: a global used by 2-8 functions that all lie in one run is a static or file global of that file. Counting such
    spans that cross each gap between two functions gives a boundary score (prototype, see below).
 5. **Late out-of-line `static inline`** is emitted at the end of its file (see status_tracker.md): a boundary hint.
-6. **Domain**: names from `docs/rename_map.tsv` (message slots, VRAM allocator, MIDI player, pad ...) group naturally.
+6. **Domain**: names from `config/layout/rename_map.tsv` (message slots, VRAM allocator, MIDI player, pad ...) group naturally.
 7. **Compiler flags**: functions that need contradicting `cflags` (`-fno-jump-tables` ...) are probably not one file.
 8. **Embedded data**: the 16 KB MIDI block at 0x800461E4 is data owned by a source file (right after ilist.c).
 
 ## Artefacts (already in the repository)
 
-* `docs/source_layout_map.tsv`: the map. One row = address range = one hypothetical file, with confidence
+* `config/layout/source_layout_map.tsv`: the map. One row = address range = one hypothetical file, with confidence
   A anchored / L likely / G guess and the evidence. **This is the file to edit.** 58 rows: 46 for the EXE, rest for overlays.
 * `tools/layout_map.py`: validates the map and reports `python tools/layout_map.py` (per file), `--moves` (current C file ->
   hypothetical files), `--asm` (current splat segment -> hypothetical files), `--uncovered`, `--tsv OUT` (per-function table).
-* Not committed yet: `tools/layout_hints.py`, the boundary finder (reference spans of rodata / data / calls across each gap
+* Not committed yet: `tools/analysis/layout_hints.py`, the boundary finder (reference spans of rodata / data / calls across each gap
   between two functions). A throw-away prototype already finds real boundaries (MBX_Handler = start of map.c, Overlay_Load,
   Models_AddEntry) but is noisy in runs of tiny functions, so it only suggests; a person decides.
 
@@ -54,10 +54,10 @@ This is cosmetic for the binary (`make check` and difftest do not care), but it 
    Every finished split is a map-only commit.
 3. **Move the C code** (DONE 2026-11-18 with `tools/layout_move.py`, see docs/claude/status_layout.md) (cheap and safe, no splat needed): a script moves ported functions between C files following the map.
    The binary does not change: `tools/reimpl_build.py` writes each C function over its own asm slot, `SETUPS` and
-   `docs/port_verified.txt` are keyed by function name. What must follow the move:
+   `config/verification/port_verified.txt` are keyed by function name. What must follow the move:
    * the `/* cflags: ... */` comment of the new file (first 400 bytes): union of the flags of its functions;
    * `// 0xADDR` comments and descriptions stay with every function;
-   * `@<cfile>` entries of `docs/port_verified.txt` must be expanded to function names before the move, otherwise they silently
+   * `@<cfile>` entries of `config/verification/port_verified.txt` must be expanded to function names before the move, otherwise they silently
      stop matching; then `python tools/port_status.py --tracker`;
    * `tools/modules.py` globs (`src_glob`) and the file keys in `port_status.py` when directories change;
    * functions ordered by address inside a file, and a check that addresses ascend and no foreign function sits in a range;

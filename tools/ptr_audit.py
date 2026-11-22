@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pointer audit for the 64 bit goal (step 3 of docs/pc_port_plan.md): where does the game code put a pointer into 32 bits?
+"""Pointer audit for the 64 bit goal (step 3 of docs/pc_port/pc_port_plan.md): where does the game code put a pointer into 32 bits?
 
     python tools/ptr_audit.py [--files]
 

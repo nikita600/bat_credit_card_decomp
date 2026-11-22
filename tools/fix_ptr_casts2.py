@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 3 of docs/pc_port_plan.md, mechanical part: make every pointer <-> 32 bit integer cast explicit about the pointer width.
+"""Step 3 of docs/pc_port/pc_port_plan.md, mechanical part: make every pointer <-> 32 bit integer cast explicit about the pointer width.
 
     python tools/ptr_audit.py            (writes build/ptr_audit.txt: the compiler's warnings, mingw64)
     python tools/fix_ptr_casts2.py [--dry]

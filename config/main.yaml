@@ -31,7 +31,7 @@ options:
   section_order: [".rodata", ".text", ".data", ".bss"]
 
   symbol_addrs_path:
-    - symbol_addrs.txt
+    - config/symbols/symbol_addrs.txt
   undefined_funcs_auto_path: build/main_undefined_funcs_auto.txt
   undefined_syms_auto_path: build/main_undefined_syms_auto.txt
 
@@ -50,7 +50,7 @@ segments:
   # Segments are listed in file order, each at its own vram, so the generated linker
   # script keeps code and data interleaved exactly as in the original image.
   # Bounds come from Ghidra function gaps, pointer-table and string scans plus
-  # tools/find_source_anchors.py (TODO: refine).
+  # tools/analysis/find_source_anchors.py (TODO: refine).
   - name: zero_area                  # 0x80010000-0x80020000: all zeros (overlay load area)
     type: bin
     start: 0x800
@@ -174,7 +174,7 @@ segments:
     start: 0x40B0C
     vram: 0x8005030C
     subsegments:
-      # PsyQ SDK 4.0 code; runs matched against LIB modules by tools/psyq_match.py
+      # PsyQ SDK 4.0 code; runs matched against LIB modules by tools/analysis/psyq_match.py
       - [0x40B0C, asm, core_slots]
       - [0x412F4, asm, psyq_libspu_80050AF4]
       - [0x44820, asm, psyq_libapi_80054020]

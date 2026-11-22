@@ -1,4 +1,4 @@
-/* PC backend: the typed data layer (tools/gen_layout.py). Every module has ONE host object (`Data<module>`, a struct laid out like the PS1
+/* PC backend: the typed data layer (tools/codegen/gen_layout.py). Every module has ONE host object (`Data<module>`, a struct laid out like the PS1
  * image); a game variable is a linker symbol inside it. Loading a module = copying its image (the user's own file, already read by the
  * game's loader into the RAM window, or read by the start-up code for the EXE) into the object, then turning the PS1 address words
  * inside it into host pointers and the function words into host functions. No game content here. No windows.h. */

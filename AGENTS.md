@@ -18,6 +18,6 @@ Open the documents relevant to the task. Check dated status notes against the cu
 | Local setup and build | [Workflow](docs/workflow.md), [workflow summary](docs/claude/workflow_summary.md) |
 | Executable and overlay splitting | [Splitting status](docs/claude/status_splitting.md), [source layout](docs/claude/structure.md) |
 | C reimplementation and verification | [Reimplementation status](docs/claude/status_reimpl.md), [status tracker](docs/claude/status_tracker.md), [symbol equivalence TODOs](docs/claude/symeq_todo.md) |
-| Data layout and relocation | [Layout status](docs/claude/status_layout.md), [data regions](docs/data_regions.md) |
-| PC port | [PC port status](docs/claude/status_pc.md), [porting plan](docs/porting_plan.md) |
+| Data layout and relocation | [Layout status](docs/claude/status_layout.md), [data regions](docs/reports/data_regions.md) |
+| PC port | [PC port plans](docs/pc_port/README.md), [PC port status](docs/claude/status_pc.md) |
 | Game file formats | [Format index](docs/file_formats/README.md) |

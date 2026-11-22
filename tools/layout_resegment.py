@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 4 of docs/source_layout_plan.md: cut the splat code segments of config/*.yaml along docs/source_layout_map.tsv,
+"""Phase 4 of docs/source_layout_plan.md: cut the splat code segments of config/*.yaml along config/layout/source_layout_map.tsv,
 so that the asm files (asm/<module>/<name>.s) are the same hypothetical source files as the C files in src/reimpl.
 
   python tools/layout_resegment.py              dry run: print the new subsegment lists
@@ -49,7 +49,7 @@ def parse(text):
 
 def split_rodata(mod, block, eol):
     """Cut the rodata subsegment of a block (`<mod>_head`, `rodata_game`) into one piece per hypothetical file that owns
-    private labels of it (tools/layout_data.py: the pool of a file is contiguous and follows the code order)."""
+    private labels of it (tools/analysis/layout_data.py: the pool of a file is contiguous and follows the code order)."""
     import layout_data as ld
     text = block['text']
     for off, kind, name in block['subs']:

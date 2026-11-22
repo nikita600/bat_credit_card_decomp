@@ -14,7 +14,7 @@
 GVAR(OverlayDesc, OverlayDescriptors, []);     /* [3], 20 bytes each */
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
- * or operator makes the test fail). The setups are in tools/difftest_setups.py. What the tests rely on:
+ * or operator makes the test fail). The setups are in tools/difftest_cases/registry.py. What the tests rely on:
  *  - LookupArctan is called with 0 <= a <= b and b != 0 (the original traps on a zero divisor, this code does not).
  *  - GetVectorAngle compares the magnitudes unsigned, as the original does (sltu); this only matters for INT_MIN.
  *  - BuildRotationMatrix writes only the 9 halfwords of the matrix; the pad and t[] stay as they were.
@@ -24,7 +24,7 @@ GVAR(OverlayDesc, OverlayDescriptors, []);     /* [3], 20 bytes each */
  * TODO(integrate):
  *  1. include/game.h: move the declarations from the "local to text_8002DBF0.c" section into game.h and delete
  *     them here (BuildRotationMatrix is already declared there; keep that prototype).
- *  2. symbol_addrs.txt: the purposes below are guesses from the code, rename only when sure, then re-run splat:
+ *  2. config/symbols/symbol_addrs.txt: the purposes below are guesses from the code, rename only when sure, then re-run splat:
  *      FreeDisplayBuffers free the pointers of both display buffers   InitGraphicsSystem GPU/GTE initialisation
  *      ApproxDistance2D 2D octagonal distance of two numbers        ApproxDistanceXZ 2D (x, z) distance of two Vec3
  *      ApproxDistance3D 3D distance approximation                   GetDistanceXZ exact (x, z) distance, scaled

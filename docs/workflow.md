@@ -19,7 +19,7 @@ The output goes into `asm/` and is not committed to git.
 
 ## 3. Naming
 - Unknown: `func_<address>`, `D_<address>`, `jtbl_<address>`.
-- Understood: rename in `symbol_addrs.txt`:
+- Understood: rename in `config/symbols/symbol_addrs.txt`:
   ```
   Player_Update = 0x80012345; // type:func
   ```
@@ -44,14 +44,14 @@ copy `PSX/LIB/*.LIB` to `psyq/lib/` (git-ignored, never commit it). `make` then 
 `tools/psyq_objs.py`, which finds each library module in the EXE (relocated words masked), writes an
 ELF object per `psyq_*` segment with real relocations (bytes of modules it could not match are taken
 from the EXE) and `build/psyq_syms.ld` with the addresses of the data symbols they reference.
-`tools/psyq_match.py` is the read-only report version of the same matching.
+`tools/analysis/psyq_match.py` is the read-only report version of the same matching.
 
 ## C reimplementation
 
 C code lives in `src/reimpl/*.c` and only has to behave like the original, not match it byte for byte.
 
 * One function per original function, with the original address in a comment (`// 0x8002CA7C`) and the
-  name from `symbol_addrs.txt` (rename it there once the purpose is clear).
+  name from `config/symbols/symbol_addrs.txt` (rename it there once the purpose is clear).
 * Declare what the function uses in `include/game.h` (prototypes of callees, `extern` for game data).
   Data and code that are not understood yet are referred to by their `D_<addr>` / `func_<addr>` names.
 * `make reimpl` (WSL) compiles the C files with the MIPS GCC (`-Os`), links each function at the address of

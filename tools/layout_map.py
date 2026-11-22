@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check docs/source_layout_map.tsv and show how the code moves into the hypothetical original source files.
+"""Check config/layout/source_layout_map.tsv and show how the code moves into the hypothetical original source files.
 
   python tools/layout_map.py                 validate + summary per hypothetical file
   python tools/layout_map.py --moves         for every current C file: into which hypothetical files it splits
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import port_status as ps
 
 
-def load_map(path='docs/source_layout_map.tsv'):
+def load_map(path='config/layout/source_layout_map.tsv'):
     rows = []
     for n, l in enumerate(open(path, encoding='utf8'), 1):
         if l.startswith('#') or not l.strip():

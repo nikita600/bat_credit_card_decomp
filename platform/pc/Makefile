@@ -4,8 +4,8 @@
 CC      ?= gcc
 WINDRES ?= windres
 CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude $(shell sdl2-config --cflags) -fno-strict-aliasing -MMD -MP -std=gnu99 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int -Wno-error=return-mismatch
-# the game variables are symbols inside the typed data objects Data<module> (src/data/layout_<module>.c / .ld, tools/gen_layout.py);
-# the PS1 RAM window (heap, load areas) is still mapped at its address until step 2 of docs/pc_port_plan.md
+# the game variables are symbols inside the typed data objects Data<module> (src/data/layout_<module>.c / .ld, tools/codegen/gen_layout.py);
+# the PS1 RAM window (heap, load areas) is still mapped at its address until step 2 of docs/pc_port/pc_port_plan.md
 LDFLAGS += -Wl,--disable-dynamicbase -Wl,--large-address-aware   # fixed image base: the crash window resolves addresses with addr2line; LAA only for the lowmem mirror at 0x80000000 (platform/pc/lowmem.c)
 OUT     := build/pc
 SRCS    := $(shell find src -name '*.c') $(wildcard platform/pc/*.c)

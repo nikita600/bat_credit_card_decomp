@@ -22,7 +22,7 @@
 #include "core/debug.h"
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, under 10% aborted runs) and a mutation check (a changed
- * constant or operator makes the test fail). The setups are in tools/difftest_setups.py (_map_world and friends).
+ * constant or operator makes the test fail). The setups are in tools/difftest_cases/registry.py (_map_world and friends).
  * What to keep in mind when changing this file:
  *  - ReleaseCellObject and StartCellLoad take `int` and cast to s16 inside: the original sign-extends the halfword
  *    itself, and its callers do not always pass an extended value. With an `s16` parameter GCC drops the extension.

@@ -1,4 +1,4 @@
-# Finds state objects that the code overruns (docs/native_plan.md, N1): builds the guard flavour (every state object ends at an unreadable
+# Finds state objects that the code overruns (docs/pc_port/native_plan.md, N1): builds the guard flavour (every state object ends at an unreadable
 # page), runs the scripted replay and lists every object whose guard page was touched, with the source line.
 #   powershell -File tools\guard_check.ps1 [frames]
 # Each finding is a table that the symbol files split into several names: give it its real size (SIZE) or hold it together with its

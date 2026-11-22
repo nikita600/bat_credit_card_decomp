@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build / refresh docs/rename_map.tsv, the inventory of every function, data symbol and type of the C code base.
+"""Build / refresh config/layout/rename_map.tsv, the inventory of every function, data symbol and type of the C code base.
 
 Read-only with respect to the sources. The map is the single place where new (original-style) names are decided;
-a later tool applies it to symbol_addrs*.txt (and so to the asm) and to the C code.
+a later tool applies it to config/symbols/symbol_addrs*.txt (and so to the asm) and to the C code.
 
 Key of a row: (module, address). Addresses overlap between overlays, so the module is part of the key.
 Types have no address; their key is (types, '', old_name).
@@ -24,7 +24,7 @@ Columns:
 
 Re-running keeps new_name / status / evidence of existing rows (matched by module+address+old_name).
 
-  python3 tools/rename_inventory.py            # refresh docs/rename_map.tsv
+  python3 tools/rename_inventory.py            # refresh config/layout/rename_map.tsv
   python3 tools/rename_inventory.py --stats    # only print the statistics
 """
 import csv, glob, os, re, sys
@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import modules
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAP = os.path.join(ROOT, 'docs', 'rename_map.tsv')
+MAP = os.path.join(ROOT, 'config', 'layout', 'rename_map.tsv')
 COLS = ['module', 'address', 'kind', 'old_name', 'new_name', 'status', 'size', 'defined_in', 'refs', 'aliases',
         'evidence', 'desc']
 
@@ -98,7 +98,7 @@ def main():
             r['names'].append(name)
         return r
 
-    # 1. symbol_addrs*.txt
+    # 1. config/symbols/symbol_addrs*.txt
     for n, m in mods.items():
         for f in (m.symbol_files if m.is_main else m.symbol_files[1:]):
             for line in read(f).split('\n'):
@@ -135,7 +135,7 @@ def main():
 
     # 3. every placeholder mentioned anywhere (data, jump tables, callees)
     files = []
-    for pat in ('src/**/*.c', 'include/*.h', 'tools/*.py'):
+    for pat in ('src/**/*.c', 'include/*.h', 'tools/**/*.py'):
         files += glob.glob(os.path.join(ROOT, pat), recursive=True)
     known_mods = list(mods)
     ovl_range = {}      # overlay image + 0x1000 bytes of bss; anything outside belongs to the EXE

@@ -90,7 +90,7 @@ int Plat_InArena(const void *p)
     return (const u8 *)p >= Arena && (const u8 *)p < Arena + ArenaSize;
 }
 
-/* ---- debug flavour of the state objects (tools/gen_layout.py --guard): the page behind each object is unreadable, an overrun faults at once ---- */
+/* ---- debug flavour of the state objects (tools/codegen/gen_layout.py --guard): the page behind each object is unreadable, an overrun faults at once ---- */
 typedef struct {
     void *page;
     const char *name;

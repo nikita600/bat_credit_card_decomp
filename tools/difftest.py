@@ -22,7 +22,7 @@ from unicorn import *
 from unicorn.mips_const import *
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from difftest_setups import SETUPS, STACK_ARGS, DEEP_ARGS
+from difftest_cases.registry import SETUPS, STACK_ARGS, DEEP_ARGS
 from modules import Module, MAIN_BASE, MAIN_HDR
 
 BASE, HDR = MAIN_BASE, MAIN_HDR                # of the module under test, see set_module()
@@ -88,7 +88,7 @@ def nm_functions(elf):
 def _apply_foreign_names(syms):
     """splat names the overlay functions that EXE asm calls by address only (func_<addr>); the C code uses the names of the
     symbol_addrs file of the overlay, so give those addresses their real names."""
-    for sf in sorted(glob.glob('symbol_addrs*.txt')):
+    for sf in sorted(glob.glob('config/symbols/symbol_addrs*.txt')):
         for line in open(sf, encoding='utf8'):
             m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;.*type:func', line)
             if m and int(m[2], 16) in syms and syms[int(m[2], 16)][0] != m[1] and syms[int(m[2], 16)][0].startswith(('func_', 'D_')):
@@ -122,7 +122,7 @@ def load_all_symbols():
             if len(p) == 3 and '.' not in p[2]:
                 sym.setdefault(p[2], int(p[0], 16) & 0xffffffff)
     # names of other modules (EXE code uses overlay data / functions by name; splat only knows their addresses)
-    for sf in sorted(glob.glob('symbol_addrs*.txt')):
+    for sf in sorted(glob.glob('config/symbols/symbol_addrs*.txt')):
         for line in open(sf, encoding='utf8'):
             m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
             if m:
@@ -130,7 +130,7 @@ def load_all_symbols():
     # old names of the rename map (setups may build keys like 'D_800D' + suffix)
     try:
         import csv
-        with open('docs/rename_map.tsv', encoding='utf8', newline='') as fh:
+        with open('config/layout/rename_map.tsv', encoding='utf8', newline='') as fh:
             for r in csv.DictReader(fh, delimiter='	'):
                 if r['kind'] in ('data', 'func') and r['address'].startswith('0x'):
                     sym.setdefault(r['old_name'], int(r['address'], 16))
@@ -769,7 +769,7 @@ def fit_ret(ret, val):
 
 
 class Ctx:
-    """What a per-function setup (tools/difftest_setups.py) can use to prepare the test state."""
+    """What a per-function setup (tools/difftest_cases/registry.py) can use to prepare the test state."""
     def __init__(self, ram, rng, args, sym, protos):
         self.ram, self.rng, self.args, self.sym, self.protos = ram, rng, args, sym, protos
         self.rets = {}     # stub name -> function(machine) giving its return value

@@ -21,7 +21,7 @@ Output: build/<module>_reimpl.bin (+ .ovf, .ovf.json when something overflows)
 Overlays: the C files of an overlay live in src/reimpl/<module>/*.c and are linked at the addresses of the overlay's
 own asm functions (symbols of build/<module>.elf, which also knows the EXE functions the overlay calls). An overlay
 image has no file header and is loaded at the base given in config/<module>.yaml. Names that only the EXE
-(symbol_addrs.txt) or the overlay (symbol_addrs_<module>.txt) define without any asm reference are added to the link.
+(config/symbols/symbol_addrs.txt) or the overlay (config/symbols/symbol_addrs_<module>.txt) define without any asm reference are added to the link.
 """
 import glob, json, os, re, struct, subprocess, sys, shutil
 
@@ -85,7 +85,7 @@ def main():
         if n in syms and not lo <= syms[n][0] < hi:
             sys.exit('function %s is at 0x%08X, outside the image of %s (0x%08X-0x%08X): it belongs to another module' % (n, syms[n][0], mod.name, lo, hi))
         if n not in syms:
-            sys.exit('function %s is not a symbol of %s (add it to symbol_addrs.txt)' % (n, elf))
+            sys.exit('function %s is not a symbol of %s (add it to config/symbols/symbol_addrs.txt)' % (n, elf))
     # functions that do not fit their slot go to the overflow area (16 byte aligned, in address order)
     ovf = {}                  # name -> overflow address
     pos = 0
@@ -101,10 +101,10 @@ def main():
     ld = ['SECTIONS {']
     for n in sorted(funcs, key=lambda n: syms[n][0]):
         ld.append('  .text.%s 0xFFFFFFFF%08X : { *(.text.%s) }' % (n, ovf.get(n, syms[n][0]) & 0xffffffff, n))
-    # data symbols of symbol_addrs.txt that no asm refers to are missing in main.elf: define them for the link
+    # data symbols of config/symbols/symbol_addrs.txt that no asm refers to are missing in main.elf: define them for the link
     defined = set(syms)
     # (names of the other modules too: the code calls functions of another module by name, splat only knows addresses)
-    all_sym = list(mod.symbol_files) + [f for f in sorted(glob.glob('symbol_addrs*.txt')) if f not in mod.symbol_files]
+    all_sym = list(mod.symbol_files) + [f for f in sorted(glob.glob('config/symbols/symbol_addrs*.txt')) if f not in mod.symbol_files]
     for sf in all_sym:
         for line in open(sf, encoding='utf8'):
             m = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)

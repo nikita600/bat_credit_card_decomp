@@ -17,7 +17,7 @@
   `handler(data, id, size, arg)` for the first table entry whose 4-char pattern matches (`?` matches any
   character). A non-zero 16-bit handler result stops the walk. Chunks with no matching entry are skipped. The same
   form is often walked several times with different tables (e.g. models: once for `M/O`, once for `S/W/N`).
-- Chunk handler tables (found in the EXE data, names from `symbol_addrs.txt`) **[code]**:
+- Chunk handler tables (found in the EXE data, names from `config/symbols/symbol_addrs.txt`) **[code]**:
 
   | Table | Used for | Pattern -> handler |
   |-------|----------|--------------------|

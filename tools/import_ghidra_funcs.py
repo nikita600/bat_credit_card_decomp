@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Ghidra function-table CSV exports into splat symbol_addrs.txt entries.
+"""Convert Ghidra function-table CSV exports into splat config/symbols/symbol_addrs.txt entries.
 
 By default only functions of the main EXE image are imported. With --module NAME only
 functions whose Location is "NAME::<addr>" are imported (an overlay).

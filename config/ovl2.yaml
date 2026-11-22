@@ -29,8 +29,8 @@ options:
   section_order: [".rodata", ".text", ".data", ".bss"]
 
   symbol_addrs_path:
-    - symbol_addrs.txt
-    - symbol_addrs_ovl2.txt
+    - config/symbols/symbol_addrs.txt
+    - config/symbols/symbol_addrs_ovl2.txt
   undefined_funcs_auto_path: build/ovl2_undefined_funcs_auto.txt
   undefined_syms_auto_path: build/ovl2_undefined_syms_auto.txt
 

@@ -14,6 +14,10 @@ import glob, os, re
 
 MAIN_BASE, MAIN_HDR = 0x80010000, 0x800
 NAMES = ['main', 'ovl1', 'ovl2', 'ovl3', 'ovl4', 'ovl5', 'ovl6']
+SYMBOL_MAPS = {
+    name: 'config/symbols/symbol_addrs%s.txt' % ('' if name == 'main' else '_' + name)
+    for name in NAMES
+}
 
 
 class Module:
@@ -27,7 +31,9 @@ class Module:
         self.out = 'build/%s_reimpl' % name            # + .bin / .ovf / .ovf.json
         self.objdir = 'build/reimpl' if self.is_main else 'build/reimpl_%s' % name
         self.src_glob = 'src/reimpl/{core,mocap}/*.c' if self.is_main else 'src/reimpl/overlay%s/*.c' % name[3:]
-        self.symbol_files = ['symbol_addrs.txt'] + ([] if self.is_main else ['symbol_addrs_%s.txt' % name])
+        self.symbol_files = [SYMBOL_MAPS['main']]
+        if not self.is_main:
+            self.symbol_files.append(SYMBOL_MAPS[name])
         self.hdr = MAIN_HDR if self.is_main else 0
         self.base = MAIN_BASE if self.is_main else self._overlay_base()
 

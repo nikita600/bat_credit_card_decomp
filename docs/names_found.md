@@ -1,10 +1,10 @@
 # Original names found in the ASCII strings
 
 Findings from a scan of all ASCII strings in `SLUS_003.93` and `OVERLAY1-6.OVL`. Nothing here is applied
-to `symbol_addrs*.txt` yet: the renaming pass comes after the whole code base is understood. Then use this file
+to `config/symbols/symbol_addrs*.txt` yet: the renaming pass comes after the whole code base is understood. Then use this file
 as the starting list. The addresses below are file offsets of the string (EXE offsets include the 0x800 header),
 not code addresses; to bind a name to a function, find the `lui/addiu` references to the string
-(as `tools/find_source_anchors.py` does for the `source/*.c` strings).
+(as `tools/analysis/find_source_anchors.py` does for the `source/*.c` strings).
 
 A string is only a function name when it is used as a task/debug label inside that function. Labels such as
 `Add power` are script-command texts, not function names.
@@ -93,6 +93,6 @@ overlay, ifffile, mcdfile, fileiocd. `mocap/`: mocap, bsf_bmc. `overlay1/`: fron
 ## Next steps (later, during the renaming pass)
 
 1. Script that finds the `lui/addiu` references to each name string and prints the containing function (like
-   `tools/find_source_anchors.py`).
-2. Rename functions in `symbol_addrs*.txt` (PascalCase, names unique across all modules).
+   `tools/analysis/find_source_anchors.py`).
+2. Rename functions in `config/symbols/symbol_addrs*.txt` (PascalCase, names unique across all modules).
 3. Turn the script command texts into an opcode table for the script interpreters (`func_80028E18`, `func_8002914C`).

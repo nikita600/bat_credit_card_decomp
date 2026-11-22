@@ -4,7 +4,7 @@ Structure only (headers, offsets, fields), never the game data itself.
 
 Sources, in order of trust:
 1. **[code]** read from the ported C in `src/reimpl` (function addresses are given);
-2. **[disc]** checked by scanning the author's own disc image (`tools/scan_formats.py`; counts below are from the
+2. **[disc]** checked by scanning the author's own disc image (`tools/analysis/scan_formats.py`; counts below are from the
    NTSC-U disc, `SLUS_003.93`);
 3. **[notes]** taken from the author's older notes/C# toolkit (`BatmanAndRobin_PSX`), not re-derived from code;
 4. **[guess]** inferred, mark as such until checked.
@@ -33,7 +33,7 @@ All multi-byte fields are little endian unless marked **BE**. Chunk sizes in IFF
 | [misc_forms_and_raw.md](misc_forms_and_raw.md) | demos, vehicle table `VCFG`, STR/XA |
 | [executables_and_saves.md](executables_and_saves.md) | EXE, overlays, the asset table (how files are found on the disc) |
 
-Scanner for the disc: `python tools/scan_formats.py [--forms] [--lznp]`.
+Scanner for the disc: `python tools/analysis/scan_formats.py [--forms] [--lznp]`.
 
 ## Overview
 

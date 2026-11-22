@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Shows (default, dry run) or with --apply performs the renames of docs/rename_map.tsv.
+"""Shows (default, dry run) or with --apply performs the renames of config/layout/rename_map.tsv.
 
 There is deliberately no --apply flag. When the real applier is written it will be a separate, reviewed change.
 
 What it does
-  1. Reads docs/rename_map.tsv: every row with a new_name different from old_name is a rename (module + old -> new).
+  1. Reads config/layout/rename_map.tsv: every row with a new_name different from old_name is a rename (module + old -> new).
   2. Scans, read-only:
-       symbol_addrs*.txt      lines that would be renamed / lines that would have to be ADDED (placeholders have none)
+       config/symbols/symbol_addrs*.txt      lines that would be renamed / lines that would have to be ADDED (placeholders have none)
        src/**/*.c, include/*.h  identifiers in code, in comments, in string literals, and __asm__("label") strings
-       tools/*.py              word matches (setups are keyed by function name strings)
+       tools/**/*.py           word matches (setups are keyed by function name strings)
        docs/, README.md        word matches (documentation, port_verified.txt, port_tracker.md): not auto-renamed
   3. Checks for problems: new name equal to another identifier of the code base, to a C keyword or libc name, two
      different renames in one file for the same old name, old names that cannot be resolved to one module.
@@ -24,9 +24,10 @@ Exit status 1 when problems were found.
 """
 import argparse, csv, glob, os, re, sys
 from collections import defaultdict, Counter
+from modules import SYMBOL_MAPS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAP = os.path.join(ROOT, 'docs', 'rename_map.tsv')
+MAP = os.path.join(ROOT, 'config', 'layout', 'rename_map.tsv')
 IDENT = re.compile(r'[A-Za-z_]\w*')
 C_RESERVED = set('''auto break case char const continue default do double else enum extern float for goto if inline int long
 register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while asm
@@ -93,7 +94,7 @@ def main():
     rows = list(csv.DictReader(open(MAP, encoding='utf8', newline=''), delimiter='\t'))
     # rows that were applied by an earlier run: the old name is gone from the code and symbol files, the new name is there
     present = set()
-    for f in glob.glob('src/**/*.c', recursive=True) + glob.glob('include/*.h') + glob.glob('symbol_addrs*.txt'):
+    for f in glob.glob('src/**/*.c', recursive=True) + glob.glob('include/*.h') + glob.glob('config/symbols/symbol_addrs*.txt'):
         present.update(IDENT.findall(read(f)))
     rows = [r for r in rows if not (r['new_name'] and r['new_name'] != r['old_name'] and r['new_name'] in present and r['old_name'] not in present)]
     renames = []       # rows that change a name
@@ -137,10 +138,8 @@ def main():
     print('  by status : ' + ', '.join('%s=%d' % kv for kv in sorted(Counter(r['status'] for r in renames).items())))
 
     # ---- 1. symbol_addrs files -------------------------------------------------------------------------------
-    print('\n[1] symbol_addrs*.txt (the names splat gives to the asm)')
-    sym_files = {'main': 'symbol_addrs.txt'}
-    for n in ('ovl1', 'ovl2', 'ovl3', 'ovl4', 'ovl5', 'ovl6'):
-        sym_files[n] = 'symbol_addrs_%s.txt' % n
+    print('\n[1] config/symbols/symbol_addrs*.txt (the names splat gives to the asm)')
+    sym_files = SYMBOL_MAPS
     sym_lines = {}
     for mod, f in sym_files.items():
         d = {}
@@ -236,8 +235,10 @@ def main():
     # ---- 4. tools and docs ------------------------------------------------------------------------------------
     names_re = re.compile(r'(?<![A-Za-z0-9_])(' + '|'.join(re.escape(x) for x in sorted(index, key=len, reverse=True)) + r')(?![A-Za-z0-9_])') if index else None
     print('\n[4] files that mention old names but are NOT part of the C scan (would need separate handling)')
-    extra = sorted(glob.glob('tools/*.py') + glob.glob('tools/*.sh') + glob.glob('docs/**/*.md', recursive=True) +
-                   glob.glob('docs/*.txt') + ['README.md', 'CLAUDE.md', 'Makefile'])
+    tool_files = glob.glob('tools/**/*.py', recursive=True) + glob.glob('tools/**/*.sh', recursive=True)
+    verified = 'config/verification/port_verified.txt'
+    extra = sorted(tool_files + glob.glob('docs/**/*.md', recursive=True) +
+                   glob.glob('docs/*.txt') + [verified, 'README.md', 'CLAUDE.md', 'Makefile'])
     rows_x = []
     for f in extra:
         if not os.path.exists(f) or os.path.basename(f) == 'rename_map.tsv':
@@ -320,7 +321,7 @@ def main():
             rx = re.compile(r'(?<![A-Za-z0-9_])(' + '|'.join(re.escape(x) for x in sorted(uniq, key=len, reverse=True)) + r')(?![A-Za-z0-9_])')
             skip = {'tools/apply_rename.py', 'tools/rename_inventory.py'}
             n2 = 0
-            for f in sorted(glob.glob('tools/*.py') + glob.glob('tools/*.sh') + ['docs/port_verified.txt']):
+            for f in sorted(tool_files + [verified]):
                 if f.replace(chr(92), '/') in skip:
                     continue
                 text = raw(f)

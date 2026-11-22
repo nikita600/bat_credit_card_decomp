@@ -3,7 +3,7 @@
 
 For every `psyq_<lib>_<addr>` asm subsegment of config/main.yaml this writes
 build/asm/main/<name>.o (the path splat's linker script expects), containing only .text:
-  * modules found in the user's PsyQ LIB files (matched like tools/psyq_match.py) are taken from
+  * modules found in the user's PsyQ LIB files (matched like tools/analysis/psyq_match.py) are taken from
     the library, with their relocations kept as real ELF relocations;
   * everything else in the run (unmatched modules, padding) is copied from the game EXE.
 Symbols the modules refer to but do not define are given the addresses found in the EXE and are
@@ -175,7 +175,7 @@ def main():
     region = exe[lo - BASE + HDR:hi - BASE + HDR]
 
     known = {}
-    for l in open('symbol_addrs.txt', encoding='utf8'):
+    for l in open('config/symbols/symbol_addrs.txt', encoding='utf8'):
         mm = re.match(r'(\w+)\s*=\s*(0x[0-9A-Fa-f]+)', l)
         if mm: known[mm[1]] = int(mm[2], 16)
     for f in glob.glob('asm/main/*.s'):

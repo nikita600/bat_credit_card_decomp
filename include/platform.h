@@ -3,7 +3,7 @@
  * Prototypes of every SDK (PsyQ) and libc function the game code calls, by subsystem. Names are still the
  * PsyQ names. Included at the end of game.h (it needs the types defined there: Rect, Vec3, Matrix,
  * Ovl1SVec, Spu*Attr). Edit by hand: it was generated once by tools/platform_inventory.py, which now only
- * reports (docs/platform_inventory.md) and no longer writes this file. A new SDK call gets its prototype
+ * reports (docs/reports/platform_inventory.md) and no longer writes this file. A new SDK call gets its prototype
  * here, nowhere else.
  */
 #ifndef PLATFORM_H

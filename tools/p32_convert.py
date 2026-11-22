@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Step 3b of docs/pc_port_plan.md: turn pointers stored in game data into P32 handles (include/types.h).
+"""Step 3b of docs/pc_port/pc_port_plan.md: turn pointers stored in game data into P32 handles (include/types.h).
 
     python tools/p32_convert.py var Name [Name ...]        a game variable (GVAR with a pointer type), unique name
     python tools/p32_convert.py --check [files]            compile with the 64 bit compiler + PTR32_HANDLES and list what is left

@@ -7,7 +7,7 @@ typedef signed short s16;
 typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
-typedef __UINTPTR_TYPE__ uptr;   /* pointer-sized unsigned integer: u32 on the PS1; casts pointer <-> u32 go through it (docs/pc_port_plan.md, step 3) */
+typedef __UINTPTR_TYPE__ uptr;   /* pointer-sized unsigned integer: u32 on the PS1; casts pointer <-> u32 go through it (docs/pc_port/pc_port_plan.md, step 3) */
 
 /* ---- P32: a pointer stored in game data (struct member, game variable) ----
  * The PS1 data layouts have 4 byte pointers. P32(T) is `T *` where pointers are 4 bytes (PS1, 32 bit host). On a 64 bit host (PTR32_HANDLES)
@@ -106,7 +106,7 @@ P32_DEFINE_C(void); P32_DEFINE_C(char); P32_DEFINE_C(u8); P32_DEFINE_C(s8); P32_
 /* Declaration of a game variable that lives at a fixed place (data of the EXE or of an overlay, state of the game).
  * GVAR(type, name) or GVAR(type, name, [dims]); GVAR_FAR is the same for data outside the gp window (see FAR_DATA).
  * Always an `extern` declaration: in the PS1 image build the variable is in the original image, on a hosted platform it
- * is a field of the typed data object of its module (src/data/layout_<module>.c, tools/gen_layout.py), reached through a linker symbol. */
+ * is a field of the typed data object of its module (src/data/layout_<module>.c, tools/codegen/gen_layout.py), reached through a linker symbol. */
 #define GVAR(type, name, ...)      extern type name __VA_ARGS__
 #define GVAR_FAR(type, name, ...)  extern type name __VA_ARGS__ FAR_DATA
 

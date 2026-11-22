@@ -14,7 +14,7 @@ Unofficial work-in-progress decompilation and reimplementation of a 1998 PlaySta
 ## What this repository is
 
 - Own C source code written while studying the original program (reimplementation; byte-identical output is *not* required).
-- Symbol names and addresses (`symbol_addrs.txt`), splat configuration, linker scripts, and build scripts.
+- Symbol names and addresses (`config/symbols/symbol_addrs.txt`), splat configuration, linker scripts, and build scripts.
 - Documentation of formats and findings (`docs/`).
 
 Assembly is generated locally from **your** disc at build/setup time and is excluded via `.gitignore`.
@@ -23,28 +23,33 @@ Assembly is generated locally from **your** disc at build/setup time and is excl
 
 ```
 .
-├── CLAUDE.md          # context for Claude Code (see this first when resuming work)
-├── config/            # splat config, linker script templates
-├── docs/              # workflow notes, file formats, findings
+├── config/            # splat configs for the main EXE and overlays
+│   ├── layout/        # source boundaries and symbol rename map
+│   ├── symbols/       # addresses and names by module
+│   └── verification/  # verified ports
+├── docs/              # workflow, file formats, PC port plans and reports
 ├── include/           # headers
+├── platform/pc/       # PC runtime and build
 ├── src/               # own C source
-├── tools/             # helper scripts (no proprietary SDK files)
+├── tools/             # build, generation and verification commands
+│   ├── analysis/      # layout, SDK and format inspection
+│   ├── codegen/       # PC data and SDK stub generators
+│   └── difftest_cases/ # per-function differential test setups
 ├── disc/              # put your own disc image here (ignored by git)
 ├── asm/               # generated asm from your disc (ignored by git)
 ├── assets/            # extracted assets (ignored by git)
-├── build/             # build output (ignored by git)
-└── symbol_addrs.txt   # address -> name mapping (our own work)
+└── build/             # build output (ignored by git)
 ```
 
 ## Getting started
 
-See [docs/workflow.md](docs/workflow.md).
+See the [build workflow](docs/workflow.md), [PC port plans](docs/pc_port/README.md), and [reports](docs/reports/README.md).
 
 Short version:
 1. Put your own disc image into `disc/`.
 2. Extract the main executable from the image.
 3. Run splat with the config in `config/` to generate asm locally.
-4. Name functions in `symbol_addrs.txt`, rewrite them in C under `src/`.
+4. Name functions in `config/symbols/symbol_addrs.txt`, rewrite them in C under `src/`.
 
 ## Related
 

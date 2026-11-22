@@ -49,5 +49,5 @@ Compression of every chunk: the plain LZSS stream of [lznp.md](lznp.md) **withou
 - The same file `CLUE.MCD` also holds the clue models (`MODL` forms `MOD1`.. `"MOD%c"`, see [models.md](models.md)).
 
 ## Tool note
-`tools/scan_formats.py --lznp` unpacks whole sub files with `LZNP` headers. For these chunks (no header) use
+`tools/analysis/scan_formats.py --lznp` unpacks whole sub files with `LZNP` headers. For these chunks (no header) use
 `lznp_unpack(chunk_bytes)` from the same file directly.

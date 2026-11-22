@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Inventory of the game data that C code reaches by a fixed address (`extern T name;` + symbol_addrs*.txt).
+"""Inventory of the game data that C code reaches by a fixed address (`extern T name;` + config/symbols/symbol_addrs*.txt).
 
 Step 1 of "real definitions instead of fixed addresses" (docs/porting_plan.md). Read only: it writes
-docs/data_inventory.md (summary, committed) and build/data_inventory.tsv (one row per variable, local).
+docs/reports/data_inventory.md (summary, committed) and build/data_inventory.tsv (one row per variable, local).
 
 For every `extern` variable declared in include/ or src/ it finds the address in the symbol files, the module that owns
 it, whether it lies in the initialised part of the image (its starting value comes from the game: strings, tables,
@@ -12,7 +12,7 @@ Variables that may hold addresses (pointer types, u32 words/arrays) are flagged:
 import collections, glob, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from modules import Module, NAMES  # noqa: E402
+from modules import Module, NAMES, SYMBOL_MAPS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -33,8 +33,7 @@ def read(p):
 def load_symbols():
     """name -> (address, owner file); sorted address lists per owner."""
     syms, per = {}, collections.defaultdict(list)
-    for f in ['symbol_addrs.txt'] + ['symbol_addrs_ovl%d.txt' % i for i in range(1, 7)]:
-        owner = 'main' if f == 'symbol_addrs.txt' else f[len('symbol_addrs_'):-4]
+    for owner, f in SYMBOL_MAPS.items():
         for line in read(f).splitlines():
             m = SYM.match(line)
             if m:
@@ -114,7 +113,7 @@ def main():
         if ri or rb:
             out.append('| %s | %d | %d | %d | %d |' % (mod, len(ri), len(rb), sum(r[4] or 0 for r in ri),
                                                        sum(r[4] or 0 for r in rb)))
-    open('docs/data_inventory.md', 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+    open('docs/reports/data_inventory.md', 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
     print('\n'.join(out))
 
 

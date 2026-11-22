@@ -324,7 +324,7 @@ typedef struct SoundRec {
 } SoundRec;
 
 /* Declarations for code and data that still live in the original assembly.
- * Names come from symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
+ * Names come from config/symbols/symbol_addrs.txt; D_<addr> names are data we do not understand yet. */
 
 /* source/core/strings.c */
 GVAR(char, StringsSourceName, []);       /* "source/core/strings.c" */
