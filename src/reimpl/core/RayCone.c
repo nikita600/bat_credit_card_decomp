@@ -257,7 +257,7 @@ void DrawVisibleCells(void)
     Vec3 pos;
     Vec3 v;
     u8 matrix[0x20];
-    RenderReq req;
+    RenderReq req = {0};
     s32 x[7];
     s32 z[7];
     s32 minX;
@@ -421,18 +421,18 @@ void DrawVisibleCells(void)
     WalkRay(angA, &v, range);
 
     /* camera matrix */
-    req.v34 = PrimitiveBufferCursor;
-    req.v38 = PrimitiveBufferEnd - 0xA00;
-    req.s3E = PrimitiveCount;
+    req.primitive = (u8 *)(uptr)PrimitiveBufferCursor;
+    req.primitiveEnd = (u8 *)(uptr)PrimitiveBufferEnd - 0xA00;
+    req.primitiveCount = PrimitiveCount;
     BuildRotationMatrix(CameraRotation, DefaultCameraMatrix);
     BuildRotationMatrix(CameraRotation2, matrix);
     MulMatrix2(matrix, DefaultCameraMatrix);
     ScaleMatrix(DefaultCameraMatrix, CameraScaleVector);
     SetRotMatrix(DefaultCameraMatrix);
-    req.s3C = 0;
+    req.zOffset = 0;
     req.mode = 0xFFFF0480;
     i = *(u16 *)(CameraObjects[0] + 0x88);
-    req.s44 = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
+    req.minDepth = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
 
     (RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001));
     RootCounterSamples[PROF_RENDER].total = 0;
@@ -443,7 +443,7 @@ void DrawVisibleCells(void)
     for (j = 0; j < 9; j++) {
         RayCell *cell = &MapCells[j];
         MapObj *obj;
-        const u32 *unitWords;
+        const MapUnit *unit;
         u16 *list;
         u16 *end;
 
@@ -451,12 +451,12 @@ void DrawVisibleCells(void)
             continue;
         }
         obj = P32_GET(cell->obj);
-        unitWords = (const u32 *)P32_GET(obj->unit);
-        if (unitWords == NULL) {
+        unit = P32_GET(obj->unit);
+        if (unit == NULL) {
             CORE_FAIL(RayConeSourceName, 3145);
         }
         for (i = 5; i >= 0; i--) {
-            req.params[i] = unitWords[10 + i];
+            req.uvPages[i] = P32_GET(unit->ctx2[i]);
         }
 
         v.x = obj->width256 - (pos.x + cell->x);
@@ -466,18 +466,18 @@ void DrawVisibleCells(void)
         TransMatrix(DefaultCameraMatrix, CameraTranslation);
         SetTransMatrix(DefaultCameraMatrix);
 
-        req.vxy = P32_RAW(obj->vertices);
-        req.vz = P32_RAW(obj->heights);
-        P32_SET(req.data, (u8 *)obj->lightCol);
-        (req.anims = P32_RAW(obj->anims));
-        (req.colQuads = P32_RAW(obj->colQuads));
+        req.vertices = P32_GET(obj->vertices);
+        req.heights = P32_GET(obj->heights);
+        req.colors = (u8 *)obj->lightCol;
+        req.textures = P32_GET(obj->anims);
+        req.colorIndices = P32_GET(obj->colQuads);
         list = P32_GET(cell->listStart);
         end = P32_GET(cell->listEnd);
         if (list < end) {
             u8 *models = P32_GET(obj->models);
 
             do {
-                P32_SET(req.model, models + 12 * (s16)*list++);
+                req.commands = models + 12 * (s16)*list++;
                 (RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001));
                 RenderPolyCommands(&req);
                 i = GetRCnt(0xF2000001) - RootCounterSamples[PROF_RENDER].last;
@@ -487,6 +487,6 @@ void DrawVisibleCells(void)
         }
     }
 
-    PrimitiveBufferCursor = req.v34;
-    PrimitiveCount = req.s3E;
+    PrimitiveBufferCursor = (u32)(uptr)req.primitive;
+    PrimitiveCount = req.primitiveCount;
 }

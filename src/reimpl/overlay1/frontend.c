@@ -10,6 +10,7 @@
 #include "core/asset.h"
 #include "core/cdaudio.h"
 #include "core/font.h"
+#include "core/effects.h"
 #include "core/ifffile.h"
 #include "main.h"
 #include "core/maths.h"
@@ -1253,10 +1254,10 @@ void DrawLeaderLine(const u16 *e, int x1, int y2, int mode)
  * the option's vertex of the model 0x136 is drawn too (DrawLeaderLine). Finally the footer text and the restored screen offset. */
 void DrawOptionsScreen(int draw, int progress)
 {
-    const ModelEntry *model = (const ModelEntry *)(uptr)(u32)GetModelEntry(0x136);
-    const s16 *vtxIdx = (const s16 *)P32_GET(model->arr6);
-    const u16 *xy = (const u16 *)P32_GET(model->verts);
-    const u16 *zt = (const u16 *)P32_GET(model->arr5);
+    const ModelEntry *model = GetModelEntry(0x136);
+    const s16 *vtxIdx = (const s16 *)model->arr6;
+    const u16 *xy = (const u16 *)model->verts;
+    const u16 *zt = (const u16 *)model->arr5;
     s16 rot[3];
     Matrix mat;
     char buf[0x20];
@@ -1512,24 +1513,24 @@ void EndFrontEndFrame(void)
 }
 
 // 0x80091AE0
-/* Draw the 3D object `obj` (position VECTOR at +0, rotation at +0x10, model header pointer at +0x34) when it is far enough in front
+/* Draw the 3D object `obj` when it is far enough in front
  * (z > 0x100): build the draw request from the model header (texture rectangles, vertex tables, faces) and the flags
  * (bit 0 = `bright` != 0, bit 1 = `dark` != 0), set the rotation / translation matrices and render it with DrawModelFaces. */
 void DrawModelObject(Ovl1Obj *obj, u16 bright, u16 dark, const u8 *colour)
 {
     Ovl1Model req;
     Matrix mat;
-    const ModelEntry *hdr = P32_GET(obj->model);
+    const ModelEntry *hdr = obj->model;
     u32 flags = (bright != 0);
 
     if (dark != 0) {
         flags |= 2;
     }
-    P32_SET(req.tex, (const TexRect *)P32_GET(hdr->unk));
-    P32_SET(req.colour, colour);
-    P32_SET(req.xy, (const u16 *)P32_GET(hdr->verts));
-    P32_SET(req.z, (const u16 *)P32_GET(hdr->arr5));
-    P32_SET(req.faces, (const Ovl1Face *)P32_GET(hdr->data));
+    req.tex = hdr->unk;
+    req.colour = colour;
+    req.xy = hdr->verts;
+    req.z = hdr->arr5;
+    req.faces = hdr->data;
     req.flags = flags;
     PushMatrix();
     if (obj->pos[2] > 0x100) {
@@ -1551,7 +1552,7 @@ void DrawModelObject(Ovl1Obj *obj, u16 bright, u16 dark, const u8 *colour)
  * darkened by r->flags. The primitive is linked into the ordering table at depth / 8. */
 void DrawModelFaces(Ovl1Model *r)
 {
-    const Ovl1Face *face = P32_GET(r->faces);
+    const Ovl1Face *face = r->faces;
     Ovl1SVec in[4];
     Ovl1SVec out[4];
     Vec3 e1;
@@ -1580,9 +1581,9 @@ void DrawModelFaces(Ovl1Model *r)
     do {
         n = (face->flagB & 1) ? 3 : 4;
         for (i = 0; i < n; i++) {
-            in[i].x = P32_GET(r->xy)[face->idx[i] * 2];
-            in[i].y = P32_GET(r->xy)[face->idx[i] * 2 + 1] - 0x18;
-            (in[i].z = P32_GET(r->z)[face->idx[i]]);
+            in[i].x = r->xy[face->idx[i] * 2];
+            in[i].y = r->xy[face->idx[i] * 2 + 1] - 0x18;
+            (in[i].z = r->z[face->idx[i]]);
             RotTransSV(&in[i], &out[i], &flag);
         }
         if (n == 4) {
@@ -1618,10 +1619,10 @@ void DrawModelFaces(Ovl1Model *r)
                 t = 0;
             }
             sq = (t * t) >> 12;
-            if (P32_GET(r->colour)[0] != 0) {
-                int c0 = P32_GET(r->colour)[0];
-                int c1 = P32_GET(r->colour)[1];
-                int c2 = P32_GET(r->colour)[2];
+            if (r->colour[0] != 0) {
+                int c0 = r->colour[0];
+                int c1 = r->colour[1];
+                int c2 = r->colour[2];
 
                 col[0] = c0 + ((c0 * sq) >> 12);
                 col[1] = c1 + ((c1 * sq) >> 12);
@@ -1687,7 +1688,7 @@ void DrawModelFaces(Ovl1Model *r)
                     col[2] = B;
                 }
             }
-            tex = P32_GET(r->tex) + (face->tex & 0x1FFF);
+            tex = r->tex + (face->tex & 0x1FFF);
             prim->r = col[0];
             prim->g = col[1];
             prim->b = col[2];
@@ -1902,14 +1903,14 @@ void DrawMenuEntryText(void)
             obj.pos[1] = cur->posX + outv.y;
             obj.pos[2] = cur->depth + outv.z;
             vec.x = vec.x + LetterWidths[c] + 4;
-            P32_SET(obj.model, GetModelEntry(c));
+            obj.model = GetModelEntry(c);
             if (selected && (u16)(ScreenState - 5) < 2) {
                 colour = (blink > 0) ? CursorBlinkColourA : CursorBlinkColourB;
                 blink--;
             } else {
                 colour = CursorColour;
             }
-            if (P32_GET(obj.model) != 0) {
+            if (obj.model != NULL) {
                 DrawModelObject(&obj, selected, MenuCursors[CurrentMenuEntryText].modelIdx, colour);
             }
         }

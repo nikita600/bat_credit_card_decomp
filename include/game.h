@@ -124,26 +124,24 @@ typedef struct PolyG4 {
 } PolyG4;
 
 /* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
-typedef P32(void) VoidPtr;   /* entry of IList.entries */
-
-P32_DEFINE(VoidPtr);
+struct ModelEntry;
 
 typedef struct IList {
     u16 size;                   /* bytes in `slots` */
     u8 count;                   /* ids go from 1 to count */
     u8 cursor;
-    P32(u8) slots;
-    P32(VoidPtr) entries;             /* 0x08: entry pointers by index; only the model list (ModelList) has it */
+    u8 *slots;
+    struct ModelEntry **entries;
 } IList;
 
 /* Returns non-zero (low 16 bits) when `id` is acceptable. */
-typedef u32 (*ModelsTestFn)(IList *list, int id, uptr arg);
+typedef u32 (*ModelsTestFn)(IList *list, int id, struct ModelEntry *entry);
 
 /* Called by ReleaseIdListEntry with the list and the id that is being released; the result is ignored. */
 typedef void (*ModelsFreeFn)(IList *list, int id);
 
 /* Called by InitIdList once for every index 0..count-1. */
-typedef void (*IListInitFn)(IList *list, u32 index);
+typedef void (*IListInitFn)(IList *list, int index);
 
 typedef void (*OverlayFn)(void);
 
@@ -430,6 +428,8 @@ u32 Plat_HeapTop(void);
 
 /* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
 #define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)
+#define MODEL_ENTRY_CAPACITY 176
+
 #define MAP_OBJ(i) (&WorldObjects[i])
 /* The model records of the cell of the map object `o` at the world position (x, z) (the cell word holds the record index in bits 4..16, records are 12 byte units). */
 #define MAP_CELL_MODELS(o, x, z) \
@@ -731,7 +731,7 @@ struct Actor;
 
 struct MocapObj;
 
-/* One loaded model (0x28 bytes). */
+/* Runtime view of a loaded model and its data arrays. */
 typedef struct ModelEntry {
     u8 flags;                    /* bit 1 = allocated from the heap, 0x1C copied from the header, 0x40 small model */
     u8 level;                    /* generation, see ModelGeneration */
@@ -741,12 +741,12 @@ typedef struct ModelEntry {
     /* 0xFF */
     u8 f6;
     u8 f7;
-    P32(void) data;                  /* 8: header data of the model, 0 = not in use */
-    P32(void) unk;                   /* 0xC */
-    P32(void) verts;                 /* 0x10: vertex data, 0 = not in use */
-    P32(void) arr5;                  /* 0x14 */
-    P32(void) arr6;                  /* 0x18 */
-    s16 bound[6];                /* 0x1C: header values, the last three negated */
+    void *data;
+    void *unk;
+    void *verts;
+    void *arr5;
+    void *arr6;
+    s16 bound[6];                /* The last three bounds are negated. */
 } ModelEntry;
 
 /* Header of a model chunk (0x14 bytes, the data follows). */
@@ -846,27 +846,22 @@ typedef struct RayCell {
     u16 visible;                 /* 0x26: a corner of the view lies in this cell */
 } RayCell;
 
-/* Argument block of RenderPolyCommands (only the words set by the ray cone are known). */
+/* Polygon commands and the data needed for one renderer pass. */
 typedef struct RenderReq {
-    u32 params[6];               /* 0x00: from the map unit */
-    u32 unused18;
-    P32(u8) data;                    /* 0x1C: map object colour data */
-    u32 anims;                    /* 0x20 */
-    u32 colQuads;                    /* 0x24 */
-    u32 vxy;                    /* 0x28 */
-    u32 vz;                    /* 0x2C */
-    P32(u8) model;                   /* 0x30: the model record to draw */
-    u32 v34;                     /* 0x34: copy of PrimitiveBufferCursor */
-    u32 v38;                     /* 0x38: PrimitiveBufferEnd - 0xA00 */
-    s16 s3C;
-    s16 s3E;                     /* copy of PrimitiveCount */
-    union {
-        u32 f40;
-        s16 s40;
-    };
-    s16 s44;                     /* 0 or 0x40 */
-    s16 pad46;
-    u32 mode;                     /* 0xFFFF0480 */
+    const void *uvPages[7];
+    const void *colors;
+    const void *textures;
+    const void *colorIndices;
+    const void *vertices;
+    const void *heights;
+    void *commands;
+    u8 *primitive;
+    const u8 *primitiveEnd;
+    s16 zOffset;
+    s16 primitiveCount;
+    u16 uvOffset;
+    u16 minDepth;
+    u32 mode;
 } RenderReq;
 
 /* Frame profiler: one (last, total) pair of root counter 2 samples per section. */
@@ -928,8 +923,9 @@ typedef struct AnimStep {
 } AnimStep;
 
 struct MocapHeader;
+struct SkinData;
 
-/* A character that is drawn with motion capture data (0x11CC bytes, six of them at ActorTable); only the fields used here are known. */
+/* Runtime animation and skinning state for a motion-captured character. */
 typedef struct MocapObj {
     u16 flags;          /* 0x00 */
     u16 animId;          /* 0x02 */
@@ -940,12 +936,12 @@ typedef struct MocapObj {
     u8 pad0B[1];
     u32 lastX;          /* 0x0C */
     u32 lastY;          /* 0x10 */
-    P32(cstruct_AnimStep) list;        /* 0x14: the running animation list */
-    P32(cstruct_MocapHeader) skeleton;   /* 0x018: from SkeletonTable by the first selector */
-    u32 skin;                     /* 0x01C: from WeiTable by the second selector */
+    const AnimStep *list;
+    const struct MocapHeader *skeleton;
+    const struct SkinData *skin;
     s16 vxy[(0x5E8 - 0x20) / 2]; /* 0x20: model vertex x / y pairs (4 bytes per vertex) */
     s16 vz[(0x8CC - 0x5E8) / 2]; /* 0x5E8: vertex z values */
-    P32(cstruct_AnimBody) anim;        /* 0x8CC: the running animation, no drawing while NULL */
+    const AnimBody *anim;        /* The running animation, or NULL when idle. */
     Matrix pose[2][32];          /* 0x8D0: the two cached poses (bone matrices) */
     union {
         struct {
@@ -974,8 +970,6 @@ typedef struct MocapObj {
     u8 pad11C6[2];
     s32 travelZ;        /* 0x11C8 */
 } MocapObj;
-
-typedef char MocapObj_size_check[sizeof(MocapObj) == 0x11CC ? 1 : -1];
 
 /* Skeleton data: the header describes bone 0, bones 1..count follow, 0x50 bytes each. */
 typedef struct MocapHeader {
@@ -1560,17 +1554,6 @@ typedef struct CapeObj {
 } CapeObj;
 
 /* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
-typedef struct VehicleSub {          /* the block behind Vehicle.sub (dimensions of the vehicle?) */
-    u16 unused00;                     /* 0x00 */
-    u16 flags;                   /* 0x02: bit 8 cleared / bit 9 set by PlacePlayerForLevel */
-    u8 pad04[8];
-    u32 w0C;                     /* 0x0C */
-    u8 pad10[0xC];
-    s16 width;                     /* 0x1C */
-    u16 pad1E;
-    s16 length;                     /* 0x20 */
-} VehicleSub;
-
 typedef struct Vehicle {
     /* 0x00: position */
     s32 x;
@@ -1593,7 +1576,7 @@ typedef struct Vehicle {
     u16 pad2A;
     P32(void) map;                   /* 0x2C: world object of the cell */
     P32(cstruct_TileRec) tile;          /* 0x30: map block record under the vehicle */
-    P32(struct_VehicleSub) sub;                 /* 0x34 */
+    P32(struct_ModelEntry) sub;                 /* 0x34 */
     s16 pitch;                     /* 0x38: pitch */
     u16 yaw;                     /* 0x3A */
     s16 roll;                     /* 0x3C: roll */
@@ -1766,34 +1749,29 @@ typedef struct HpObj {
     u16 hp;
 } HpObj;
 
-/* One entry of the table of running effects (0x2C bytes, RunningEffects, at most 0x28 of them). */
 /* Object whose halfwords at 0xAE.. are the extra angles of a moving shape effect (an EnemyObj). */
 typedef struct AngledObj {
     u8 pad00[0xAE];
     s16 rot[3];
 } AngledObj;
 
+/* One entry in the table of running effects. */
 typedef struct SpawnRec {
-    P32(struct_Actor) who;           /* 0x00: the object that spawned it */
-    P32(struct_ModelEntry) model;    /* 0x04 */
-    u32 w08;
-    u32 wC;
-    u32 w10;
+    struct Actor *who;
+    ModelEntry *model;
+    const void *texture;
+    const void *vertices;
+    const void *heights;
+    MocapObj *shape;
+    u16 sub[3];
     union {
-        u32 w14;
-        P32(struct_MocapObj) shape;  /* moving shape effects: the mocap block that is drawn */
-    };
-    u16 sub[3];                  /* 0x18 */
-    u16 pad1E;
-    union {
-        u32 w20;                 /* 0x20: the object the effect draws (see the Draw*Effect functions) */
-        P32(struct_AngledObj) angled;    /* moving shape: object with the extra angles */
-        P32(struct_Vehicle) vehicle;     /* rotating part: the vehicle */
-        P32(struct_CapeObj) cape;        /* shape polygons: the cloth */
+        const AngledObj *angled;
+        const Vehicle *vehicle;
+        CapeObj *cape;
     };
     u16 h24;
     u16 h26;
-    u32 fn;                      /* 0x28: state function of the effect */
+    void (*draw)(RenderReq *req, struct SpawnRec *rec);
 } SpawnRec;
 
 struct MapRect;
@@ -1861,9 +1839,8 @@ GVAR(u16, GradientEffectFlags);           /* flags, bit 1 is cleared when the ef
 GVAR(u8, CurrentLevelNumber, []);          /* outside gp range, use [0] */
 /* source/core/models.c */
 GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
-GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
-GVAR(P32(VoidPtr), ModelEntryTable, []);   /* entries by index, [0] */
-GVAR(struct ModelEntry *, ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
+GVAR(IList, ModelList, [1]);      /* Maps each model number to an entry index. */
+GVAR(struct ModelEntry *, ModelEntryPool);      /* pool of preallocated entries, NULL = allocate */
 GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
 GVAR(IffChunkDef, LevelIffHandlers2, []);
 GVAR(IffChunkDef, LevelIffHandlers, []); /* IFF handler tables */
@@ -1910,8 +1887,8 @@ GVAR(u8 *, CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
 GVAR(MemBlk, HeapSentinel);
 /* source/mocap/mocap.c */
 GVAR(char, MocapSourceName, []);        /* "source/mocap/mocap.c" */
-GVAR(u32, SkeletonTable, []);
-GVAR(u32, WeiTable, []); /* values by selector byte */
+GVAR(const struct MocapHeader *, SkeletonTable, [12]);
+GVAR(const struct SkinData *, WeiTable, [12]);
 GVAR(s32, ScaleVectors, []);         /* scale vectors, 3 words each */
 GVAR(u16, TimeCounterB);
 GVAR(u16, TimeCounterA); /* time counters */

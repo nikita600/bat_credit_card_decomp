@@ -342,7 +342,7 @@ void ReplaceHelperObject(Actor *a)
 void FreeHelperObject(void)
 {
     if (HelperObject != 0) {
-        UnlinkSlot(GameSlotQueue[0], (void *)(uptr)(u32)HelperObject);
+        UnlinkSlot(GameSlotQueue[0], HelperObject);
         HelperObject = 0;
     }
 }
@@ -352,8 +352,8 @@ void FreeHelperObject(void)
 void UpdateHelperObject(void)
 {
     if (HelperObject != 0) {
-        UpdateCapeSimulation(((FileSlot *)(uptr)(u32)HelperObject)->obj);
-        StartShapeEffect(((FileSlot *)(uptr)(u32)HelperObject)->obj, 0);
+        UpdateCapeSimulation(HelperObject->obj);
+        StartShapeEffect(HelperObject->obj, 0);
     }
 }
 
@@ -361,7 +361,7 @@ void UpdateHelperObject(void)
 /* Creates the helper object slot (state function ClothHelperState, 0x65C bytes) as a copy of the given actor's placement:
  * position, angles (0x10, 0x12, 0x14), halfword 0x28 and words 0x2C, 0x30; the actor itself is kept at 0x34, the rotation
  * speeds are cleared; the slot is put into the list GameSlotQueue. Returns the slot or NULL. */
-u32 CreateHelperObject(Actor *a)
+FileSlot *CreateHelperObject(Actor *a)
 {
     Fsm *s1 = AllocFileSlot((FileCb)ClothHelperState, 0x65C);
     CapeObj *o;
@@ -391,14 +391,12 @@ u32 CreateHelperObject(Actor *a)
         P32_SET(o->tile, (const u8 *)(uptr)(u32)v);
         InsertSlotAtFront(GameSlotQueue[0], s1);
     }
-    return (u32)(uptr)s1;
+    return s1;
 }
 
 // 0x800B39E8
-/* Looks up the three model data pointers of the player: for the helper object (or the player when there is none, by flag
- * bit 2) the entry 0 of the model table gives words 0x10, 0x14 to *a1, *a2; otherwise the entry 6 and the player's block at
- * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
-void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
+/* Selects cape vertex data from model 0 for the helper, or from the player's mocap state and model 6. */
+void GetPlayerModelTables(const void *object, const u16 **xy, const u16 **z, const PlayerVertIdx **indices)
 {
     Actor *s0 = (Actor *)CurrentScene[0]->obj;
     ModelEntry *m;
@@ -407,18 +405,18 @@ void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
     if (HelperObject == 0) {
         cond = (s0->stateFlags >> 2) & 1;
     } else {
-        cond = id == (u32)(uptr)((FileSlot *)(uptr)(u32)HelperObject)->obj;
+        cond = object == HelperObject->obj;
     }
     if ((u16)cond != 0) {
         m = GetModelEntry(0);
-        *a1 = (u32)(uptr)P32_GET(m->verts);
-        *a2 = (u32)(uptr)P32_GET(m->arr5);
+        *xy = m->verts;
+        *z = m->arr5;
     } else {
         m = GetModelEntry(6);
-        *a1 = (u32)(uptr)P32_GET(s0->mocap)->vxy;
-        __asm__ volatile("" ::: "memory");   /* the original reloads the pointer: *a1 may alias it */
-        *a2 = (u32)(uptr)P32_GET(s0->mocap)->vz;
+        const MocapObj *mocap = P32_GET(s0->mocap);
+
+        *xy = (const u16 *)mocap->vxy;
+        *z = (const u16 *)mocap->vz;
     }
-    __asm__ volatile("" ::: "memory");   /* keep the order of the stores and the load of the original */
-    *a3 = (u32)(uptr)P32_GET(m->arr6);
+    *indices = m->arr6;
 }

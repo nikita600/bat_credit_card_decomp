@@ -29,7 +29,7 @@ void SetEffectOffset(struct SpawnRec *rec, void *obj);
 void StartRotatingPartEffect(void *who, void *obj, u32 kind, u32 unused, u32 arg5);
 void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag);
 void StartShapeEffect(void *who, u32 arg);
-void SpawnMovingShapeEffect(struct MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u32 a5);
+void SpawnMovingShapeEffect(struct MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, const AngledObj *angled);
 void RotateModelRect(const struct ModelEntry *a, const struct Actor *obj, s16 *out16, s32 *out32);
 void PackModelHalfwords(struct ModelEntry *entry, MapUnit *unit);
 int ModelLoadTask(FileSlot *slot);

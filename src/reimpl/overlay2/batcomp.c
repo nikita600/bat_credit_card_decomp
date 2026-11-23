@@ -35,8 +35,8 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
     if (e == 0) {
         return;
     }
-    rec = (const ModelFace *)P32_GET(e->data);
-    tab = (TexRect *)P32_GET(e->unk);
+    rec = (const ModelFace *)e->data;
+    tab = (TexRect *)e->unk;
     if (tab == 0) {
         return;
     }
@@ -57,9 +57,9 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             for (k = 0; k < 4; k++) {
                 s16 idx = rec->idx[k];
 
-                c[3 - k][0] = ((u16 *)P32_GET(e->verts))[idx * 2];
-                c[3 - k][1] = ((u16 *)P32_GET(e->verts))[idx * 2 + 1];
-                c[3 - k][2] = ((u16 *)P32_GET(e->arr5))[idx];
+                c[3 - k][0] = ((u16 *)e->verts)[idx * 2];
+                c[3 - k][1] = ((u16 *)e->verts)[idx * 2 + 1];
+                c[3 - k][2] = ((u16 *)e->arr5)[idx];
             }
             for (j = 0; j < 4; j++) {
                 sx[j] = x + (c[j][0] + e->bound[3]) / 16;

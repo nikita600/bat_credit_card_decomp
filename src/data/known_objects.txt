@@ -94,7 +94,6 @@ ALIAS GadgetMsgFooter TextStrings 0x24C
 ALIAS GadgetMsgLine1 TextStrings 0x250
 ALIAS GadgetMsgLine2 TextStrings 0x254
 ALIAS HintLeftRightText TextStrings 0x258
-ALIAS ModelEntryTable ModelList 0x8
 ALIAS CardPresentFlag0 MenuCursors 0x16
 ALIAS CardPresentFlag1 MenuCursors 0x2E
 ALIAS VehicleTargetTable VehicleKindRecords 0x10

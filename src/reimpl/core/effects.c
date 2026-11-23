@@ -21,15 +21,15 @@ u16 GetPlayerWord(void);                                     /* overlay function
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
 // 0x8003971C
-/* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
-u32 AddModelListEntry(IList *list, int id, uptr arg)
+/* Stores the model at index id if that entry is empty. */
+u32 AddModelListEntry(IList *list, int id, ModelEntry *model)
 {
-    VoidPtr *entry = &P32_GET(list->entries)[(u16)id];
+    ModelEntry **entry = &list->entries[(u16)id];
 
-    if (!P32_IS_NULL((*entry))) {
+    if (*entry != NULL) {
         return 0;
     }
-    P32_SET((*entry), *(void **)arg);
+    *entry = model;
     return 1;
 }
 
@@ -37,7 +37,7 @@ u32 AddModelListEntry(IList *list, int id, uptr arg)
 /* Clears entry `id` of the entry pointers of a model list (the free callback of ReleaseIdListEntry). */
 void ClearModelListEntry(IList *list, int id)
 {
-    P32_SET(P32_GET(list->entries)[(u16)id], NULL);
+    list->entries[(u16)id] = NULL;
 }
 
 // 0x80039768
@@ -47,7 +47,7 @@ void InitEffectTable(void)
     ModelGeneration = 0;
     RunningEffectCount = 0;
     ModelEntryPool = NULL;
-    InitIdList(ModelList, 0x260, 0xAF, ModelListIds, (VoidPtr *)ModelListSlots, (IListInitFn)ClearModelListEntry);
+    InitIdList(ModelList, 0x260, 0xAF, ModelListIds, ModelListSlots, ClearModelListEntry);
 }
 
 // 0x800397C0
@@ -64,7 +64,7 @@ void SetModelPool(struct ModelEntry *pool)
 SpawnRec *StartEffect(void *who_, int kind)
 {
     Actor *who = (Actor *)who_;
-    ModelEntry *model = P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(u16)kind]]);
+    ModelEntry *model = ModelList[0].entries[ModelList[0].slots[(u16)kind]];
     u16 cost;
     u16 n;
     SpawnRec *r;
@@ -72,7 +72,7 @@ SpawnRec *StartEffect(void *who_, int kind)
     if (model == NULL) {
         return NULL;
     }
-    if (P32_GET(model->data) == NULL) {
+    if (model->data == NULL) {
         return NULL;
     }
     if (RunningEffectCount >= 0x28) {
@@ -90,18 +90,19 @@ SpawnRec *StartEffect(void *who_, int kind)
     }
     n = RunningEffectCount;
     r = &RunningEffects[n];
-    P32_SET(r->model, model);
-    P32_SET(r->who, who);
-    r->wC = (u32)(uptr)P32_GET(model->verts);
-    r->w10 = (u32)(uptr)P32_GET(model->arr5);
-    r->w14 = 0;
+    r->model = model;
+    r->who = who;
+    r->vertices = model->verts;
+    r->heights = model->arr5;
+    r->shape = NULL;
+    r->angled = NULL;
     r->sub[0] = 0;
     r->sub[1] = 0;
     r->sub[2] = 0;
-    (r->fn = who->rotX ? (u32)(uptr)DrawEffectModelNoOffset : (u32)(uptr)DrawEffectModel);
+    r->draw = who->rotX ? DrawEffectModelNoOffset : DrawEffectModel;
     r->h24 = 0;
     RunningEffectCount = n + 1;
-    r->w08 = (u32)(uptr)P32_GET(model->unk);
+    r->texture = model->unk;
     r->h26 = model->link;
     return r;
 }
@@ -112,7 +113,7 @@ SpawnRec *StartEffect(void *who_, int kind)
 void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
 {
     int n = rec->tag;
-    const u16 *list = (const u16 *)P32_GET(rec->arr6);
+    const u16 *list = (const u16 *)rec->arr6;
     int i;
 
     if (n >= 0xD) {
@@ -136,26 +137,21 @@ void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
 /* Draws all running effects (table RunningEffects): for each entry whose object has a world object (word 0x2C) builds
  * the render request on the stack (parameters from the entry or the world object, flags from the entry, the data
  * block from a table or the world object) and calls the entry's draw function; then empties the table and takes over
- * the primitive pool pointer and count the draw functions left in the request (req.v34 / req.s3E): the primitives they
+ * the primitive pool pointer and count the draw functions left in the request (req.primitive / req.primitiveCount): the primitives they
  * built stay in the pool. (Restoring the values from before the loop made later primitives overwrite linked ones.) */
 void DrawEffects(void)
 {
-    RenderReq req;
+    RenderReq req = {0};
     u16 i;
 
-    req.params[0] = 0x01010101;
-    req.params[1] = 0x01010101;
-    req.params[2] = 0x01010101;
-    req.params[3] = 0x01010101;
-    req.params[4] = 0x01010101;
-    P32_SET(req.data, LightColourTable);
-    req.s44 = 8;
-    req.v34 = PrimitiveBufferCursor;
-    req.v38 = PrimitiveBufferEnd - 0xA00;
-    req.s3E = PrimitiveCount;
+    req.colors = LightColourTable;
+    req.minDepth = 8;
+    req.primitive = (u8 *)(uptr)PrimitiveBufferCursor;
+    req.primitiveEnd = (u8 *)(uptr)PrimitiveBufferEnd - 0xA00;
+    req.primitiveCount = PrimitiveCount;
     for (i = 0; i < RunningEffectCount; i++) {
         SpawnRec *rec = &RunningEffects[i];
-        MapObj *obj = P32_GET(P32_GET(rec->who)->map);
+        MapObj *obj = P32_GET(rec->who->map);
         u32 a0;
         u16 h24;
         const TileRec *a2;
@@ -163,40 +159,40 @@ void DrawEffects(void)
         if (obj == NULL) {
             continue;
         }
-        if (rec->w08 != 0) {
-            req.params[0] = rec->w08;
+        if (rec->texture != NULL) {
+            req.uvPages[0] = rec->texture;
         } else {
             u16 k;
 
             for (k = 0; k < 6; k++) {
-                req.params[k] = (u32)(uptr)P32_GET(P32_GET(obj->unit)->ctx2[k]);
+                req.uvPages[k] = P32_GET(P32_GET(obj->unit)->ctx2[k]);
             }
         }
         h24 = rec->h24;
-        a2 = (const TileRec *)P32_GET(P32_GET(rec->who)->tile);
+        a2 = (const TileRec *)P32_GET(rec->who->tile);
         a0 = (u32)rec->h26 << 16;
         a0 |= (h24 & 0x8000) ? 0xC00 : 0x400;
         req.mode = a0;
-        if (!(P32_GET(rec->model)->flags & 0x40)) {
+        if (!(rec->model->flags & 0x40)) {
             req.mode = a0 | 0x40;
         }
         if ((h24 & 0x7FFF) != 0) {
-            P32_SET(req.data, BlendGlobalLights(GlobalLightSettings + ((h24 >> 11) & 0xC), h24 & 0x3FFF));
+            req.colors = BlendGlobalLights(GlobalLightSettings + ((h24 >> 11) & 0xC), h24 & 0x3FFF);
         } else if (a2 != NULL) {
-            P32_SET(req.data, BlendGlobalLights(obj->lightCol[a2->b6], 0xC00));
+            req.colors = BlendGlobalLights(obj->lightCol[a2->b6], 0xC00);
         } else {
-            P32_SET(req.data, LightColourTable);
+            req.colors = LightColourTable;
         }
-        req.s3C = 0;
-        req.s40 = 0;
-        (req.anims = (u32)(uptr)P32_GET(obj->anims));
-        (req.colQuads = (u32)(uptr)P32_GET(obj->colQuads));
-        P32_SET(req.model, (u8 *)P32_GET(P32_GET(rec->model)->data));
-        ((void (*)(RenderReq *, SpawnRec *))(uptr)(u32)rec->fn)(&req, rec);
+        req.zOffset = 0;
+        req.uvOffset = 0;
+        req.textures = P32_GET(obj->anims);
+        req.colorIndices = P32_GET(obj->colQuads);
+        req.commands = (u8 *)rec->model->data;
+        rec->draw(&req, rec);
     }
     RunningEffectCount = 0;
-    PrimitiveBufferCursor = req.v34;
-    PrimitiveCount = req.s3E;
+    PrimitiveBufferCursor = (u32)(uptr)req.primitive;
+    PrimitiveCount = req.primitiveCount;
 }
 
 // 0x80039D64
@@ -205,7 +201,7 @@ void DrawEffects(void)
  * 0x400 of it); the model is turned like the object (matrix from the object's angles at 0x10). */
 void DrawEffectModel(RenderReq *req, SpawnRec *rec)
 {
-    Actor *who = P32_GET(rec->who);
+    Actor *who = rec->who;
     s32 view[4];
     s32 pos[3];
     u8 m[0x20];
@@ -236,8 +232,8 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        req->vxy = rec->wC;
-        req->vz = rec->w10;
+        req->vertices = rec->vertices;
+        req->heights = rec->heights;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -248,7 +244,7 @@ void DrawEffectModel(RenderReq *req, SpawnRec *rec)
  * y) and 0x10 (around x) separately. */
 void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
 {
-    Actor *who = P32_GET(rec->who);
+    Actor *who = rec->who;
     s32 view[4];
     s32 pos[3];
     u8 m1[0x20];
@@ -285,8 +281,8 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
-        req->vxy = rec->wC;
-        req->vz = rec->w10;
+        req->vertices = rec->vertices;
+        req->heights = rec->heights;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -299,9 +295,9 @@ void DrawEffectModelNoOffset(RenderReq *req, SpawnRec *rec)
  * draws its shadow (DrawObjectShadow). */
 void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
 {
-    Actor *who = P32_GET(rec->who);
-    MocapObj *shape = P32_GET(rec->shape);
-    ModelEntry *model = P32_GET(rec->model);
+    Actor *who = rec->who;
+    MocapObj *shape = rec->shape;
+    ModelEntry *model = rec->model;
     s32 view[4];
     s32 pos[3];
     u8 m1[0x20];
@@ -311,7 +307,7 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     s32 dx;
     s32 dz;
 
-    if (rec->w20 == 0) {
+    if (rec->angled == NULL) {
         shadow = GetPlayerWord() != 0;
     }
     if (shape == NULL || shape->animId == 0xFFFF) {
@@ -334,8 +330,8 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         u8 *rotm = m1;
 
         BuildRotationMatrix(&who->rotX, m1);
-        if (rec->w20 != 0) {
-            BuildRotationMatrix(P32_GET(rec->angled)->rot, m2);
+        if (rec->angled != NULL) {
+            BuildRotationMatrix(rec->angled->rot, m2);
             MulMatrix2(m1, m2);
             rotm = m2;
         }
@@ -345,19 +341,19 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         TransMatrix(m1, view);
         SetRotMatrix(rotm);
         SetTransMatrix(m1);
-        req->vxy = (u32)(uptr)shape->vxy;
-        req->vz = (u32)(uptr)shape->vz;
+        req->vertices = shape->vxy;
+        req->heights = shape->vz;
         req->mode |= 0x40;
         RenderPolyCommands(req);
         PopMatrix();
         PlaceShapePoints(&who->x, shape, model);
-        PrimitiveBufferCursor = req->v34;
-        PrimitiveCount = req->s3E;
+        PrimitiveBufferCursor = (u32)(uptr)req->primitive;
+        PrimitiveCount = req->primitiveCount;
         if ((u16)shadow == 1) {
             DrawObjectShadow(who, shape);
         }
-        req->v34 = PrimitiveBufferCursor;
-        req->s3E = PrimitiveCount;
+        req->primitive = (u8 *)(uptr)PrimitiveBufferCursor;
+        req->primitiveCount = PrimitiveCount;
         (void)rot;
     }
     PopMatrix();
@@ -369,8 +365,8 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
  * (halfword 0x40 of the request) comes from the shape's byte 0xDC halved. */
 void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
 {
-    Actor *who = P32_GET(rec->who);
-    Vehicle *shape = P32_GET(rec->vehicle);
+    Actor *who = rec->who;
+    const Vehicle *shape = rec->vehicle;
     s32 p[3];
     s32 pos[3];
     s32 view[4];
@@ -410,9 +406,9 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m2);
         TransMatrix(m1, view);
         SetTransMatrix(m1);
-        req->vxy = rec->wC;
-        req->vz = rec->w10;
-        req->s40 = shape->bDC >> 1;
+        req->vertices = rec->vertices;
+        req->heights = rec->heights;
+        req->uvOffset = shape->bDC >> 1;
         RenderPolyCommands(req);
     }
     PopMatrix();
@@ -424,8 +420,8 @@ void DrawRotatingPartEffect(RenderReq *req, SpawnRec *rec)
  * the request) of -0xE8 when the angle to CameraAngle is within 0x400, else 0. */
 void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 {
-    Actor *who = P32_GET(rec->who);
-    CapeObj *shape = P32_GET(rec->cape);
+    Actor *who = rec->who;
+    CapeObj *shape = rec->cape;
     s32 pos[3];
     s32 view[4];
     u8 m[0x20];
@@ -434,8 +430,8 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
     int d;
 
     req->mode = 0xFFFF0440;
-    req->unused18 = (u32)(uptr)shape->node;
-    P32_SET(req->model, (u8 *)shape->quad);
+    req->uvPages[6] = shape->node;
+    req->commands = (u8 *)shape->quad;
     dx = who->x - RenderCameraPosition[0];
     pos[0] = dx;
     if (!((dx < 0 ? -dx : dx) < 0x4000)) {
@@ -462,14 +458,14 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         SetTransMatrix(m);
         d = (s16)GetAngleDifference(GetObjectFacingAngle(shape), CameraAngle);
         if ((d < 0 ? -d : d) < 0x400) {
-            req->s3C = -0xE8;
+            req->zOffset = -0xE8;
         } else {
-            req->s3C = 0;
+            req->zOffset = 0;
         }
         xy = shape->vxy;
         z = shape->vz;
-        req->vxy = (u32)(uptr)xy;
-        req->vz = (u32)(uptr)z;
+        req->vertices = xy;
+        req->heights = z;
         src = shape->node;
         for (i = 0; i < 0x38; i++) {
             *xy++ = src->x;
@@ -486,5 +482,5 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 /* Entry of model number `id` in the model list. */
 struct ModelEntry *GetModelEntry(int id)
 {
-    return P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(u16)id]]);
+    return ModelList[0].entries[ModelList[0].slots[(u16)id]];
 }

@@ -3,6 +3,7 @@
 
 #include "game.h"
 #include "core/slots.h"
+#include "core/effects.h"
 #include "gte.h"
 #include "reimpl_common.h"
 #include "mocap/mocap.h"
@@ -163,9 +164,9 @@ void ResetAllActors(void)
         u16 flags = a->flags;
 
         a->blendLen = 0x400;
-        P32_SET(a->anim, 0);
+        a->anim = 0;
         a->animId = 0xFFFF;
-        P32_SET(a->list, 0);
+        a->list = 0;
         a->listPos = 0;
         a->speedScale = ONE;
         a->speed = ONE;
@@ -181,7 +182,7 @@ void ResetAllActors(void)
         }
     }
     for (i = 0; i < 0x164; i++) {
-        P32_SET(NChunkTable[i].data, 0);
+        NChunkTable[i].data = 0;
     }
     for (i = 0; i < 10; i++) {
         WeiTable[i] = 0;
@@ -214,7 +215,7 @@ void KeepMaxTimeCounters(void)
  * in one of its last three bytes; returns the first byte of that entry times 256, 0 if there is none. */
 int FindCEntryInMocapTable(MocapObj *obj)
 {
-    const AnimBody *table = P32_GET(obj->anim);
+    const AnimBody *table = obj->anim;
     int i;
 
     if (table != 0) {
@@ -256,7 +257,7 @@ int WEIChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
     if (entry != 0) {
         for (i = 0; i < 10; i++) {
             if (WeiTable[i] == 0) {
-                WeiTable[i] = (u32)(uptr)data;
+                WeiTable[i] = (const struct SkinData *)data;
                 entry->f7 = i;
                 break;
             }
@@ -275,7 +276,7 @@ int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
     if (entry != 0) {
         for (i = 0; i < 10; i++) {
             if (SkeletonTable[i] == 0) {
-                SkeletonTable[i] = (u32)(uptr)data;
+                SkeletonTable[i] = (const MocapHeader *)data;
                 entry->f6 = i;
                 break;
             }
@@ -305,7 +306,7 @@ int NChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
     SwapBytePair(chunk + 2);
     SwapBytePair(chunk + 4);
     SwapBytePair(chunk + 6);
-    P32_SET(NChunkTable[num].data, (AnimChunk *)chunk);
+    NChunkTable[num].data = (AnimChunk *)chunk;
     NChunkTable[num].unused04 = 0;
     return 0;
 }
@@ -325,11 +326,11 @@ MocapObj *ReleaseFirstActiveActor(void)
             a->speedScale = ONE;
             a->speed = ONE;
             a->flags = 0;
-            P32_SET(a->skeleton, 0);
+            a->skeleton = 0;
             a->skin = 0;
-            P32_SET(a->anim, 0);
+            a->anim = 0;
             a->animId = 0xFFFF;
-            P32_SET(a->list, 0);
+            a->list = 0;
             a->listPos = 0;
             a->animPos = 0;
             a->f10D0 = 0xFFFF;
@@ -370,8 +371,8 @@ void ResetActor(MocapObj *a)
     a->lastKey = 0xFFFF;
     a->heldIdx = 0xFF;
     a->blendLen = 0x400;
-    P32_SET(a->anim, 0);
-    P32_SET(a->list, 0);
+    a->anim = 0;
+    a->list = 0;
     a->listPos = 0;
     a->eventBits = 0;
     a->speed = ONE;
@@ -409,15 +410,15 @@ void ClearActorRecords(u16 first, u16 count)
     u16 i;
 
     for (i = 0; i < count; i++) {
-        P32_SET(NChunkTable[first + i].data, 0);
+        NChunkTable[first + i].data = 0;
     }
 }
 
 // 0x80027784
-/* ---- functions that do not fit their slot with this GCC (linked into the overflow area, see reimpl_build.py) ---- */
+/* Reports whether the animation chunk has been registered. */
 int NChunkExists(int id)
 {
-    return P32_GET(NChunkTable[(u16)id].data) != 0;
+    return NChunkTable[(u16)id].data != 0;
 }
 
 // 0x800277A0
@@ -482,7 +483,7 @@ void GetScrollDelta(ScrollObj *obj, ScrollOut *out)
 /* Second value of the registered record the u16 at +2 points to, 0 if there is none. */
 int GetNChunkValue(const MocapObj *m)
 {
-    const AnimChunk *rec = P32_GET(NChunkTable[m->animId].data);
+    const AnimChunk *rec = NChunkTable[m->animId].data;
 
     return rec != 0 ? rec->value : 0;
 }
@@ -504,7 +505,7 @@ int ScaleSpeedValue(int a)
  * wave function of the record's angles (or a timing when flag 0x2000 is set). Returns the step length. */
 int SetActorAnimationMovement(MocapObj *a, u32 id, u32 speed)
 {
-    const AnimChunk *rec = P32_GET(NChunkTable[(u16)id].data);
+    const AnimChunk *rec = NChunkTable[(u16)id].data;
     int step;
     int len;
     s32 q;
@@ -539,9 +540,9 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
 
 #ifdef PLATFORM_PC
     /* no animation yet: the PS1 reads zeros through NULL (condition false), so just carry on */
-    if (P32_GET(obj->anim) != NULL && (s32)(obj->animPos >> 8) < P32_GET(obj->anim)->length && (a->flags & 0x80)) {
+    if (obj->anim != NULL && (s32)(obj->animPos >> 8) < obj->anim->length && (a->flags & 0x80)) {
 #else
-    if ((s32)(obj->animPos >> 8) < P32_GET(obj->anim)->length && (a->flags & 0x80)) {
+    if ((s32)(obj->animPos >> 8) < obj->anim->length && (a->flags & 0x80)) {
 #endif
         return 0;
     }
@@ -565,7 +566,7 @@ int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed)
     }
     a->animPos = 0;
     a->animId = id;
-    P32_SET(obj->anim, &P32_GET(NChunkTable[(u16)id].data)->body);
+    obj->anim = &NChunkTable[(u16)id].data->body;
     SetActorAnimationMovement(a, (u16)id, (u16)speed);
     a->accX = 0;
     a->accRot = 0;
@@ -589,7 +590,7 @@ int StartActorAnimation(MocapObj *a, u32 id)
 
     if (a->animId != (u16)id) {
         r = SwitchActorAnimation((MocapObj *)a, (u16)id, ONE) & 0xFFFF;
-        P32_SET(a->list, 0);
+        a->list = 0;
         a->listPos = 0;
     }
     return r;
@@ -602,7 +603,7 @@ int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed)
     if (a->animId != (u16)id) {
         int r = SwitchActorAnimation((MocapObj *)a, (u16)id, (u16)speed) & 0xFFFF;
 
-        P32_SET(a->list, 0);
+        a->list = 0;
         a->listPos = 0;
         return r;
     }
@@ -614,7 +615,7 @@ int StartActorAnimationAtSpeed(MocapObj *a, u32 id, u32 speed)
 /* Sets the animation list of `obj` (called from the player code in OVL2). */
 void SetObjectField14(MocapObj *obj, const AnimStep *value)
 {
-    P32_SET(obj->list, value);
+    obj->list = value;
 }
 
 // 0x80027E2C
@@ -645,9 +646,9 @@ int StartActorAnimationList(MocapObj *a, const AnimStep *list)
             a->flags = (flags & 0xFDFF) | 0x100;
         }
     }
-    cur = P32_GET(a->list);
+    cur = a->list;
     pos = 0;
-    if (cur->id != 0xFFFF && cur->id == first) {
+    if (cur != NULL && cur->id == first) {
         idx = a->listPos;
         l = list;
         while (pos < idx) {
@@ -660,7 +661,7 @@ int StartActorAnimationList(MocapObj *a, const AnimStep *list)
         }
     }
     a->listPos = pos;
-    P32_SET(a->list, list);
+    a->list = list;
     r = SwitchActorAnimation((MocapObj *)a, list[0].id, list[0].speed);
     if ((u16)r == 0) {
         return 0;
@@ -675,10 +676,10 @@ void StartActorMovement(MocapObj *obj)
 {
     MocapObj *a = (MocapObj *)obj;
 
-    if (P32_GET(obj->anim) != 0 && (a->flags & 0x20)) {
+    if (obj->anim != 0 && (a->flags & 0x20)) {
         a->eventDelay = 0;
         a->flags &= 0xF727;
-        obj->animPos = P32_GET(obj->anim)->length << 8;
+        obj->animPos = obj->anim->length << 8;
     }
 }
 
@@ -694,7 +695,7 @@ int StepActorAnimation(MocapObj *obj)
     int t;
     u32 flags;
 
-    if (P32_GET(obj->anim) == 0) {
+    if (obj->anim == 0) {
         return 1;
     }
     if (!(a->flags & 0x20)) {
@@ -712,7 +713,7 @@ int StepActorAnimation(MocapObj *obj)
     if (*(u32 *)&a->flags & 0x48) {
         return 0;
     }
-    step = (((s16)P32_GET(obj->anim)->stepLen / 20 * a->speedScale) / ONE * a->speed) / ONE;
+    step = (((s16)obj->anim->stepLen / 20 * a->speedScale) / ONE * a->speed) / ONE;
     if (a->blendLeft > 0) {
         a->blendLeft = a->blendLeft - step;
         if (a->blendLeft < 0) {
@@ -738,15 +739,15 @@ int StepActorAnimation(MocapObj *obj)
     t = a->animPos >> 8;
     flags = a->flags;
     if (flags & 0x100) {
-        u16 next = P32_GET(a->list)[a->listPos].id;
+        u16 next = a->list[a->listPos].id;
 
         if (next != 0xFFFF) {
-            t = P32_GET(obj->anim)->length;
+            t = obj->anim->length;
             started = 1;
         }
         a->flags = flags & 0xFEFF;
     }
-    if (t < (s32)P32_GET(obj->anim)->length) {
+    if (t < (s32)obj->anim->length) {
         return 0;
     }
     flags = a->flags;
@@ -756,18 +757,18 @@ int StepActorAnimation(MocapObj *obj)
     }
     if (flags & 0x10) {
         a->flags = flags | 8;
-        a->animPos = (P32_GET(obj->anim)->length - 1) << 8;
+        a->animPos = (obj->anim->length - 1) << 8;
         return 0;
     }
-    if (P32_GET(a->list) != 0) {
+    if (a->list != 0) {
         u16 pos = a->listPos;
-        const AnimStep *e = P32_GET(a->list) + pos;
+        const AnimStep *e = a->list + pos;
         u16 id = e->id;
         u16 speed = e->speed;
 
         if (id == 0xFFFF) {
             a->listPos = 0;
-            P32_SET(a->list, 0);
+            a->list = 0;
             a->animId = 0xFFFF;
             a->flags = flags & 0xFFDF;
             return 1;
@@ -883,7 +884,7 @@ u32 FindAnimationKeySegment(MocapObj *a, u16 *out1, u16 *out2, u16 *out3, u16 *o
         *out3 = 0xFFFE;
         return 0;
     }
-    rec = P32_GET(a->anim);
+    rec = a->anim;
     if (rec->length == rec->numKeys) {
         *out2 = time;
         *out1 = time;
@@ -949,7 +950,7 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     u16 r4;
     u32 cmds;
     u32 time = obj->animPos >> 8;
-    u16 total = P32_GET(obj->anim)->length;
+    u16 total = obj->anim->length;
     int s2;
     int s4;
     int i;
@@ -981,14 +982,14 @@ void *BuildActorPose(MocapObj *obj, Matrix *out)
     if ((s16)s2 == -1) {
         s2 = ((s16)s4 == (s16)s2) ? 0 : 1 - s4;
         if (r3 != 0xFFFE) {
-            BuildBoneMatrices(P32_GET(a->skeleton), P32_GET(a->anim), r1, out, a->pose[(s16)s2]);
+            BuildBoneMatrices(a->skeleton, a->anim, r1, out, a->pose[(s16)s2]);
         }
         a->held[(s16)s2] = r3;
     }
     if ((s16)s4 == -1) {
         s4 = 1 - s2;
         if (r4 != 0xFFFE) {
-            BuildBoneMatrices(P32_GET(a->skeleton), P32_GET(a->anim), r2, out, a->pose[(s16)s4]);
+            BuildBoneMatrices(a->skeleton, a->anim, r2, out, a->pose[(s16)s4]);
         }
         a->held[(s16)s4] = r4;
     }
@@ -1045,10 +1046,10 @@ void DrawMocapCharacter(MocapObj *obj, const ModelEntry *desc, int unused, const
 
     (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
     RootCounterSamples[PROF_LOAD].total = 0;
-    if (desc == 0 || desc->f6 == 0xFF || desc->f7 == 0xFF || P32_GET(obj->anim) == 0) {
+    if (desc == 0 || desc->f6 == 0xFF || desc->f7 == 0xFF || obj->anim == 0) {
         return;
     }
-    P32_SET(obj->skeleton, (const MocapHeader *)(uptr)(u32)SkeletonTable[desc->f6]);
+    obj->skeleton = SkeletonTable[desc->f6];
     obj->skin = WeiTable[desc->f7];
     PushMatrix();
     if (pose == 0) {

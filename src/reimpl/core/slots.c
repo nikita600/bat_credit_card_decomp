@@ -16,7 +16,7 @@
         FileSlot *n_ = FreeSlotLists[pool].free; \
         while (n_ != NULL) { \
             FileSlot *nx_ = n_->next; \
-            FreeSlotStorage(n_); \
+            FreeAlignedMemory(n_); \
             n_ = nx_; \
         } \
         FreeSlotLists[pool].free = NULL; \
@@ -29,34 +29,6 @@ GVAR(s32, SlotHeaderSize);           /* size of the slot header */
 GVAR(char, IllegalTaskFunctionFormat, []);        /* "Illegal task function, %lx" */
 
 GVAR(char, StateTypeFormat, []);        /* "State: %d, Type %x" */
-
-/* Retain the original allocation address when native pointers need stronger alignment. */
-static void *AllocSlotStorage(u32 size)
-{
-#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
-    const uintptr_t mask = _Alignof(void *) - 1;
-    u8 *base = AllocMemory(size + sizeof(void *) + mask);
-    void **prefix;
-
-    if (base == NULL) {
-        return NULL;
-    }
-    prefix = (void **)(((uintptr_t)base + mask) & ~mask);
-    *prefix = base;
-    return prefix + 1;
-#else
-    return AllocMemory(size);
-#endif
-}
-
-static void FreeSlotStorage(void *storage)
-{
-#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
-    FreeMemory(((void **)storage)[-1]);
-#else
-    FreeMemory(storage);
-#endif
-}
 
 void SetDefaultSlotBlockSizeRounded(u32 size);    // 0x8005030C
 /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
@@ -107,7 +79,7 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
     if (slot != NULL) {
         FreeSlotLists[pool].free = slot->next;
     } else {
-        slot = AllocSlotStorage(SlotHeaderSize + size);
+        slot = AllocAlignedMemory(SlotHeaderSize + size);
         if (slot == NULL) {
             return NULL;
         }
@@ -142,7 +114,7 @@ void ReleaseFileSlot(FileSlot *slot)
             slot->next = FreeSlotLists[pool].free;
             FreeSlotLists[pool].free = slot;
         } else {
-            FreeSlotStorage(slot);
+            FreeAlignedMemory(slot);
         }
     }
 }
@@ -155,7 +127,7 @@ void FreeFileSlot(FileSlot *slot)
         if (!(slot->pool & 0x10)) {
             FreeMemory(slot->request);
         }
-        FreeSlotStorage(slot);
+        FreeAlignedMemory(slot);
     }
 }
 
@@ -190,7 +162,7 @@ void FreePooledSlots(int size)
 /* Allocates an empty list. */
 SlotList *AllocSlotList(void)
 {
-    SlotList *list = AllocSlotStorage(sizeof(SlotList));
+    SlotList *list = AllocAlignedMemory(sizeof(SlotList));
 
     if (list == NULL) {
         return NULL;
@@ -221,7 +193,7 @@ void FreeSlotList(SlotList *list)
         ReleaseFileSlot(n);
         n = next;
     }
-    FreeSlotStorage(list);
+    FreeAlignedMemory(list);
 }
 
 // 0x80050740

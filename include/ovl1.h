@@ -173,16 +173,14 @@ typedef struct Ovl1Face {        /* one 12 byte face of a model */
     u8 flagB;                    /* 0x0B: bit 0 = triangle, else quad */
 } Ovl1Face;
 
-typedef struct Ovl1Model {       /* draw request of DrawModelFaces, built by DrawModelObject */
-    P32(cstruct_TexRect) tex;          /* 0x00: texture rectangles, 16 bytes each */
-    u8 pad04[0x18];
-    P32(cu8) colour;            /* 0x1C: base colour (r, g, b) or 0 */
-    u8 pad20[8];
-    P32(cu16) xy;               /* 0x28: vertex x / y pairs */
-    P32(cu16) z;                /* 0x2C: vertex z */
-    P32(cstruct_Ovl1Face) faces;       /* 0x30 */
-    u8 pad34[0x14];
-    u32 flags;                   /* 0x48: bit 0 = brighten, bit 1 = darken */
+/* Draw request for a front-end model. */
+typedef struct Ovl1Model {
+    const TexRect *tex;
+    const u8 *colour;
+    const u16 *xy;
+    const u16 *z;
+    const Ovl1Face *faces;
+    u32 flags;                   /* Bit 0 brightens and bit 1 darkens. */
 } Ovl1Model;
 
 typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an option's box and the model vertex of its pointer line */
@@ -195,12 +193,10 @@ typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an optio
     s32 mode;                    /* 0x0C: 0 = centred, 1 = at the point, 2 = right aligned (mode of DrawLeaderLine) */
 } Ovl1Slot16;
 
-typedef struct Ovl1Obj {         /* a 3D object as DrawModelObject expects it */
-    s32 pos[3];                  /* 0x00 */
-    s32 pad0C;
-    s16 rot[3];                  /* 0x10 */
-    u8 pad16[0x1E];
-    P32(struct_ModelEntry) model;    /* 0x34 */
+typedef struct Ovl1Obj {
+    s32 pos[3];
+    s16 rot[3];
+    const ModelEntry *model;
 } Ovl1Obj;
 
 typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping colour gradient to a palette */

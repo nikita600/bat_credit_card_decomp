@@ -15,7 +15,7 @@ u32 CollectDoorDirections(u8 *buf, s32 *pos);
 void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused);
 u32 StartObjectKindSound(Vehicle *o);
 void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag);
-u32 CreateHelperObject(Actor *a);
-void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3);
+FileSlot *CreateHelperObject(Actor *a);
+void GetPlayerModelTables(const void *object, const u16 **xy, const u16 **z, const PlayerVertIdx **indices);
 
 #endif

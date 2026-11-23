@@ -5,6 +5,7 @@
 #include "reimpl_common.h"
 #include "objstate.h"
 #include "core/actorrec.h"
+#include "core/effects.h"
 #include "core/mapquery.h"
 #include "core/objreact.h"
 #include "core/objreaction.h"
@@ -142,7 +143,7 @@ create:
         obj->spin = 3;
         obj->w4C = 0;
         obj->kind = rec->b10;
-        (obj->model = (u32)GetModelEntry((u16)s0));
+        (obj->model = (u32)(uptr)GetModelEntry((u16)s0));
         SetupModelPlacement((u16)s0, (u8 *)obj);
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkDefaultName);
         RegisterActorInCell((u8 *)obj, obj->kind);

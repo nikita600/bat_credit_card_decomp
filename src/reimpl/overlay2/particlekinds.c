@@ -894,8 +894,8 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     obj = (QuadObj *)slot->obj;
     owner = P32_GET(a->map);
     P32_SET(obj->model, NULL);
-    P32_SET(obj->rec, P32_GET(m->unk));
-    if (P32_GET(m->unk) == NULL && owner != NULL) {
+    P32_SET(obj->rec, m->unk);
+    if (m->unk == NULL && owner != NULL) {
         P32_SET(obj->model, (QuadTexOwner *)P32_GET(owner->unit));
     }
     obj->x = a->x;
@@ -903,7 +903,7 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     (obj->z = a->z);
     ClearParticleList(&obj->list);
     P32_SET(obj->fn, (u32 (*)(Particle *))fn);
-    face = (const ModelFace *)P32_GET(m->data);
+    face = (const ModelFace *)m->data;
     PushMatrix();
     BuildRotationMatrix(&a->rotX, &mat);
     SetRotMatrix(&mat);
@@ -928,7 +928,7 @@ void BreakModelIntoDebris(void *a, void *m_)
 {
     ModelEntry *m = (ModelEntry *)m_;
 
-    SpawnDebrisCloud((Actor *)a, m, (s16 *)P32_GET(m->verts), (u16 *)P32_GET(m->arr5), (void *)ParticleSparkShower);
+    SpawnDebrisCloud((Actor *)a, m, (s16 *)m->verts, (u16 *)m->arr5, (void *)ParticleSparkShower);
 }
 
 // 0x800CD2DC

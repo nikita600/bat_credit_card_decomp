@@ -1311,7 +1311,7 @@ GVAR_FAR(u8, HudBlinkTimerB);
 GVAR_FAR(u8, HudBarSpecialColour, []);
 GVAR_FAR(u8, HudBarFillColour, []);
 GVAR_FAR(FlashRec, HudBarFlashRec);
-GVAR_FAR(u32, HelperObject);
+GVAR_FAR(FileSlot *, HelperObject);
 GVAR_FAR(u32, ObjectKindSounds, []);
 GVAR_FAR(s16, ObjectKindStartTable, []);
 GVAR_FAR(const u8, SendBatCarToPlayerName, []);

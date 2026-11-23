@@ -532,11 +532,6 @@ struct __attribute__((packed, aligned(4))) {
 _Static_assert(offsetof(__typeof__(Import_LevelModelGeneration), LevelModelGeneration) == 0 && sizeof(Import_LevelModelGeneration.LevelModelGeneration) == 352, "LevelModelGeneration layout");
 
 struct __attribute__((packed, aligned(4))) {
-    IList ModelList[1];
-} Import_ModelList;
-_Static_assert(offsetof(__typeof__(Import_ModelList), ModelList) == 0 && sizeof(Import_ModelList.ModelList) == 12, "ModelList layout");
-
-struct __attribute__((packed, aligned(4))) {
     PadPort PadPorts[2];
 } Import_PadPorts;
 _Static_assert(offsetof(__typeof__(Import_PadPorts), PadPorts) == 0 && sizeof(Import_PadPorts.PadPorts) == 456, "PadPorts layout");
@@ -876,7 +871,6 @@ static const DataImportField Fields[] = {
     { 0, 92, (u8 *)&Import_main_8006A174, DATA_IMPORT_ZERO },
     { 0, 368, (u8 *)&Import_DisplayBuffers, DATA_IMPORT_ZERO },
     { 0, 352, (u8 *)&Import_LevelModelGeneration, DATA_IMPORT_ZERO },
-    { 0, 12, (u8 *)&Import_ModelList, DATA_IMPORT_ZERO },
     { 0, 456, (u8 *)&Import_PadPorts, DATA_IMPORT_ZERO },
     { 0, 48, (u8 *)&Import_MovieContext, DATA_IMPORT_ZERO },
 };

@@ -43,7 +43,7 @@ u32 CurrentVehicleMode;
 u32 SavedStartPositionX;
 u32 SavedStartPositionY;
 u32 SavedStartPositionZ;
-u32 HelperObject;
+FileSlot *HelperObject;
 u32 LightFlashCursor;
 u8 LightSlotAEnabled;
 u8 LightSlotBEnabled;

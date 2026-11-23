@@ -2,15 +2,12 @@
 #ifdef PTR32_HANDLES
 P32_DEFINE_S(Actor);
 P32_DEFINE_S(ActorDef);
-P32_DEFINE_S(AngledObj);
-P32_DEFINE_S(AnimChunk);
 P32_DEFINE_S(AnimRec);
 P32_DEFINE_S(AssetEntry);
 P32_DEFINE_S(BatCompEntry);
 P32_DEFINE_S(BatCompState);
 P32_DEFINE_S(BatCompVtbl);
 P32_DEFINE_S(CameraViewTable);
-P32_DEFINE_S(CapeObj);
 P32_DEFINE_S(DIRENTRY);
 P32_DEFINE_S(DevOps);
 P32_DEFINE_S(DrawBuf);
@@ -48,41 +45,28 @@ P32_DEFINE_S(ScriptRec);
 P32_DEFINE_S(SlotList);
 P32_DEFINE_S(TexRect);
 P32_DEFINE_S(TileRec);
-P32_DEFINE_S(Vehicle);
-P32_DEFINE_S(VehicleSub);
 P32_DEFINE_S(VramEntry);
-P32_DEFINE_SC(AnimBody);
-P32_DEFINE_SC(AnimStep);
 P32_DEFINE_SC(CameraView);
 P32_DEFINE_SC(ComboRec);
 P32_DEFINE_SC(FuncReg);
-P32_DEFINE_SC(MocapHeader);
 P32_DEFINE_SC(ModelEntry);
-P32_DEFINE_SC(Ovl1Face);
 P32_DEFINE_SC(ReverbPreset);
 P32_DEFINE_SC(SoundObjType);
-P32_DEFINE_SC(TexRect);
 P32_DEFINE_SC(TileRec);
 #else
 #define P32_Fsm Fsm *
 #define P32_T T *
-#define P32_VoidPtr VoidPtr *
 #define P32_cchar const char *
 #define P32_char char *
 #define P32_cs16 const s16 *
 #define P32_cs32 const s32 *
 #define P32_cs8 const s8 *
-#define P32_cstruct_AnimBody const struct AnimBody *
-#define P32_cstruct_AnimStep const struct AnimStep *
 #define P32_cstruct_CameraView const struct CameraView *
 #define P32_cstruct_ComboRec const struct ComboRec *
 #define P32_cstruct_FuncReg const struct FuncReg *
-#define P32_cstruct_MocapHeader const struct MocapHeader *
 #define P32_cstruct_ModelEntry const struct ModelEntry *
-#define P32_cstruct_Ovl1Face const struct Ovl1Face *
 #define P32_cstruct_ReverbPreset const struct ReverbPreset *
 #define P32_cstruct_SoundObjType const struct SoundObjType *
-#define P32_cstruct_TexRect const struct TexRect *
 #define P32_cstruct_TileRec const struct TileRec *
 #define P32_cu16 const u16 *
 #define P32_cu32 const u32 *
@@ -93,15 +77,12 @@ P32_DEFINE_SC(TileRec);
 #define P32_s8 s8 *
 #define P32_struct_Actor struct Actor *
 #define P32_struct_ActorDef struct ActorDef *
-#define P32_struct_AngledObj struct AngledObj *
-#define P32_struct_AnimChunk struct AnimChunk *
 #define P32_struct_AnimRec struct AnimRec *
 #define P32_struct_AssetEntry struct AssetEntry *
 #define P32_struct_BatCompEntry struct BatCompEntry *
 #define P32_struct_BatCompState struct BatCompState *
 #define P32_struct_BatCompVtbl struct BatCompVtbl *
 #define P32_struct_CameraViewTable struct CameraViewTable *
-#define P32_struct_CapeObj struct CapeObj *
 #define P32_struct_DIRENTRY struct DIRENTRY *
 #define P32_struct_DevOps struct DevOps *
 #define P32_struct_DrawBuf struct DrawBuf *
@@ -139,8 +120,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_SlotList struct SlotList *
 #define P32_struct_TexRect struct TexRect *
 #define P32_struct_TileRec struct TileRec *
-#define P32_struct_Vehicle struct Vehicle *
-#define P32_struct_VehicleSub struct VehicleSub *
 #define P32_struct_VramEntry struct VramEntry *
 #define P32_u16 u16 *
 #define P32_u32 u32 *

@@ -524,7 +524,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     dmg = GetHitStrength(o);
                     if (cls == 0x300) {
-                        if (P32_GET(P32_GET(o->mocap)->list) != 0) {
+                        if (P32_GET(o->mocap)->list != 0) {
                             dmg = (dmg & 0xFFFF) << 1;
                         }
                     }

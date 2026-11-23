@@ -54,7 +54,7 @@ static void CancelBufferedCombo(Actor *a)
     if (BufferedComboLength != 0) {
         MocapObj *anim = P32_GET(a->mocap);
 
-        if (anim != NULL && P32_GET(anim->list) == ComboStepList) {
+        if (anim != NULL && anim->list == ComboStepList) {
             ComboStepList[anim->listPos].id = 0xFFFF;
         }
         ResetComboCounters();
@@ -65,7 +65,7 @@ static void CancelBufferedCombo(Actor *a)
 static void AdvanceBufferedCombo(Actor *a)
 {
     MocapObj *anim = P32_GET(a->mocap);
-    const AnimStep *list = P32_GET(anim->list);
+    const AnimStep *list = anim->list;
     u16 playing = anim->listPos;
     u32 stance = a->stateFlags & 0x2020;
 
@@ -106,7 +106,7 @@ static void CancelRhythmCombo(Actor *a)
     if (RhythmComboLength != 0) {
         MocapObj *anim = P32_GET(a->mocap);
 
-        if (anim != NULL && P32_GET(anim->list) == ComboStepList) {
+        if (anim != NULL && anim->list == ComboStepList) {
             ComboStepList[anim->listPos].id = 0xFFFF;
         }
         RhythmComboLength = 0;
@@ -117,7 +117,7 @@ static void CancelRhythmCombo(Actor *a)
 static void RunRhythmCombat(Actor *a, int enabled)
 {
     MocapObj *anim = P32_GET(a->mocap);
-    const AnimStep *list = P32_GET(anim->list);
+    const AnimStep *list = anim->list;
     const ComboRec *moves = P32_GET(P32_GET(a->def)->combos);
     u16 pressed = (u16)~PadButtons[0];
     int strong = (pressed & PadPorts[0].maskB[BTN_TRIANGLE]) != 0;
@@ -139,14 +139,14 @@ static void RunRhythmCombat(Actor *a, int enabled)
         CancelRhythmCombo(a);
         follow = 0;
     }
-    if ((!strong && !quick) || moves == NULL || P32_GET(anim->anim) == NULL) {
+    if ((!strong && !quick) || moves == NULL || anim->anim == NULL) {
         return;
     }
     if (follow) {
         if (RhythmComboFinishing || playing != RhythmComboLength) {
             return;
         }
-        delayed = (anim->animPos >> 8) * 5 >= P32_GET(anim->anim)->length * 3u;
+        delayed = (anim->animPos >> 8) * 5 >= anim->anim->length * 3u;
     } else if (list != NULL || (anim->flags & 0x800)) {
         return;
     }
@@ -1658,7 +1658,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     P32_GET(a->mocap)->flags |= 4;
     InitActor(a);
     DetachModelEntries();
-    a->helper = CreateHelperObject(a);
+    a->helper = (u32)(uptr)CreateHelperObject(a);
     if (CountPlayerSlots() == 1) {
         CurrentScene[0] = slot;
     }
@@ -3793,7 +3793,7 @@ u32 UpdateParticle(Particle *p)
         p->velY = 0;
         p->velZ = 0;
         m = GetModelEntry(6);
-        idx = ((s16 *)P32_GET(m->arr6))[6];
+        idx = ((s16 *)m->arr6)[6];
         an = P32_GET(player->mocap);
         (p->z = (u16)an->vz[idx]);
         p->x = (u16)an->vxy[(s16)(idx * 2)];
@@ -3941,8 +3941,8 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
 #endif
     a->attacker = (u32)(uptr)e;
     obj->flags |= 0x1000;
-    P32_GET(obj->sub)->flags |= 0x100;
-    P32_GET(obj->sub)->flags &= 0xFDFF;
+    P32_GET(obj->sub)->link |= 0x100;
+    P32_GET(obj->sub)->link &= 0xFDFF;
     b->velX = 0;
     b->velY = 0;
     b->velZ = 0;
@@ -4006,8 +4006,8 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, uptr pos_)
     obj->pushZ = 0;
     a->stateFlags &= ~4;
     if ((u16)GetEffectMode() == 1) {
-        P32_GET(obj->sub)->flags &= 0xFEFF;
-        P32_GET(obj->sub)->flags |= 0x200;
+        P32_GET(obj->sub)->link &= 0xFEFF;
+        P32_GET(obj->sub)->link |= 0x200;
     }
     (c->callback = (int (*)(FileSlot *))PlayerMainState);
     if ((u8)GetObjectVisibility(obj) == 0) {
@@ -4390,7 +4390,7 @@ int PlayerMainState(FileSlot *slot)
     } else if (a->stateFlags & 0x20) {
         MocapObj *anim = P32_GET(a->mocap);
 
-        if (P32_GET(anim->list) == ComboStepList) {
+        if (anim->list == ComboStepList) {
             ComboStepList[anim->listPos].id = 0xFFFF;
         }
         ResetComboCounters();
@@ -4550,7 +4550,7 @@ int PlayerMainState(FileSlot *slot)
         }
         /* An animation event may ask for a continuation after the input queue was cleared. */
         an = P32_GET(a->mocap);
-        if (P32_GET(an->list) == NULL) {
+        if (an->list == NULL) {
             an->flags &= ~0x100;
         }
 #endif

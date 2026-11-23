@@ -158,8 +158,8 @@ s32 SlotHeaderSize;
 s32 ViewBoundsX[4];
 s32 ViewBoundsZ[4];
 MocapObj ActorTable[6];
-u32 WeiTable[12];
-u32 SkeletonTable[12];
+const struct SkinData *WeiTable[12];
+const struct MocapHeader *SkeletonTable[12];
 NChunkRec NChunkTable[356];
 Matrix BlendedPose[32];
 s16 SpriteCorners[16];
@@ -180,8 +180,9 @@ u32 StartPosX;
 u32 StartPosZ;
 u16 SavedStartRot[4];
 SpawnRec RunningEffects[40];
-u8 ModelListSlots[704];
+ModelEntry *ModelListSlots[MODEL_ENTRY_CAPACITY];
 u8 ModelListIds[608];
+IList ModelList[1];
 TexSlot TextureSets[10];
 FontWin FontWindows[8];
 u32 MenuStack[6];
@@ -401,6 +402,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(RunningEffects), &RunningEffects },
     { sizeof(ModelListSlots), &ModelListSlots },
     { sizeof(ModelListIds), &ModelListIds },
+    { sizeof(ModelList), &ModelList },
     { sizeof(TextureSets), &TextureSets },
     { sizeof(FontWindows), &FontWindows },
     { sizeof(MenuStack), &MenuStack },
@@ -446,7 +448,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(EffectModeBits), &EffectModeBits },
     { 0, NULL }
 };
-const int StateObjCount_main = 216;
+const int StateObjCount_main = 217;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

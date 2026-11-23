@@ -4,9 +4,9 @@
 
 #include "game.h"
 
-/* 8 byte records at NChunkTable, `data` is non-zero when the animation chunk exists. */
+/* A registered animation chunk, or NULL when the slot is empty. */
 typedef struct NChunkRec {
-    P32(struct_AnimChunk) data;
+    AnimChunk *data;
     u16 unused04;
     u16 pad06;
 } NChunkRec;

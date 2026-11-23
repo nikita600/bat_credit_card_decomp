@@ -59,7 +59,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       native tables for IFF handlers, actor reactions, record states, scripts, subdivision, and sound control. IFF handlers receive a pointer to
       their context. Both replays match on Windows x86 and x64. Separate checks cover pool reuse, reaction restoration, IFF dispatch,
       both Batcomputer picture handlers, and rejection and reload of the imported tables. The x64 check passes an IFF context above 4 GiB.
-      Actor and model records, menus, shared strings, and other imported structures still use four-byte pointer fields or raw offsets.
+      The model index, model entries, mocap state, and animation, skeleton and skin tables use native pointers. Map loads allocate the model pool
+      after the file buffer, and vehicles read dimensions from the shared model type. Gameplay and front-end render requests, running effects
+      and cape vertex lookups carry native pointers. Both replays match on Windows x86 and x64. Separate checks cover map pool allocation and
+      release, model and mocap registration, and gameplay and front-end render requests. The x64 check uses payloads above 4 GiB.
+      Actor and vehicle layouts, loader requests, menus, shared strings, and parts of renderer dispatch still use four-byte pointer fields or raw
+      offsets. The pointer audit reports 246 handle declarations, 1,364 handle operations, 498 pointer-width casts and 18 raw field accesses.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

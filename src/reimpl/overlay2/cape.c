@@ -15,12 +15,9 @@
  * a model header was found. */
 u32 FillObjectVertexCache(CapeObj *o)
 {
-    u32 xyAddress;
-    u32 zAddress;
-    u32 indexAddress;
-    u16 *t1;
-    u16 *t2;
-    PlayerVertIdx *m;
+    const u16 *t1;
+    const u16 *t2;
+    const PlayerVertIdx *m;
     Actor *s0 = (Actor *)CurrentScene[0]->obj;
     int i0;
     int i1;
@@ -32,10 +29,7 @@ u32 FillObjectVertexCache(CapeObj *o)
 #define PX(i) t1[(i) * 2]
 #define PY(i) t1[(i) * 2 + 1]
 #define PZ(i) t2[(i)]
-    GetPlayerModelTables((u32)(uptr)o, &xyAddress, &zAddress, &indexAddress);
-    t1 = (u16 *)(uptr)xyAddress;
-    t2 = (u16 *)(uptr)zAddress;
-    m = (PlayerVertIdx *)(uptr)indexAddress;
+    GetPlayerModelTables(o, &t1, &t2, &m);
     if (m != NULL) {
         i0 = (s0->stateFlags & 0x100000) ? m->w02 : m->w3E;
         (o->node[0].z = PZ(i0));
@@ -79,7 +73,7 @@ u32 FillObjectVertexCache(CapeObj *o)
         BuildRotationMatrix(ang, &mat);
         for (i = 0; i < 7; i++) {
             ApplyMatrixSV(&mat, &o->node[i], &o->node[i]);
-            (o->node[i].z = o->node[i].z - P32_GET(s4->sub)->length / 6);
+            (o->node[i].z = o->node[i].z - P32_GET(s4->sub)->bound[2] / 6);
         }
     }
     return m != NULL;
@@ -341,7 +335,7 @@ void DragRopeToBodyModel(CapeObj *o, Actor *player)
 {
     MocapObj *p = P32_GET(player->mocap);
     ModelEntry *m = GetModelEntry(6);
-    s16 *idx = (s16 *)P32_GET(m->arr6);
+    s16 *idx = (s16 *)m->arr6;
     s16 i;
     s16 v[3];
 
@@ -366,16 +360,16 @@ void DragRopeToBodyModel(CapeObj *o, Actor *player)
 void DragRopeToModelEntry0(CapeObj *o)
 {
     ModelEntry *m = GetModelEntry(0);
-    s16 *idx = (s16 *)P32_GET(m->arr6);
+    s16 *idx = (s16 *)m->arr6;
     s16 i;
     s16 v[3];
 
     for (i = 0xC; i < 0x16; i++) {
         int k = idx[i];
 
-        v[2] = ((u16 *)P32_GET(m->arr5))[k] - m->bound[2] / 6;
-        v[0] = ((u16 *)P32_GET(m->verts))[k * 2];
-        v[1] = ((u16 *)P32_GET(m->verts))[k * 2 + 1];
+        v[2] = ((u16 *)m->arr5)[k] - m->bound[2] / 6;
+        v[0] = ((u16 *)m->verts)[k * 2];
+        v[1] = ((u16 *)m->verts)[k * 2 + 1];
         StepRopeVertex(o, v);
     }
 }

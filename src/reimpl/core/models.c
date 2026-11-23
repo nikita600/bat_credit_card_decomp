@@ -22,7 +22,7 @@
 /* The entry of model number `n`. */
 #define MODEL(n) MODEL_ENTRY(n)
 /* Entry of the model with number `id` (the lists are outside gp range, hence [0]); NULL when it is not loaded. */
-#define MODEL_ENTRY(id) ((ModelEntry *)P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(u16)(id)]]))
+#define MODEL_ENTRY(id) (ModelList[0].entries[ModelList[0].slots[(u16)(id)]])
 
 GVAR(u32, LevelModelGeneration, []);
 
@@ -67,7 +67,7 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
     }
 
     reuse = 0;
-    if (!isNew && P32_GET(entry->data) == NULL && P32_GET(entry->verts) == NULL) {
+    if (!isNew && entry->data == NULL && entry->verts == NULL) {
         slot = entry;
         reuse = 1;
     }
@@ -78,7 +78,7 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
             ModelEntryPool = slot + 1;
             slot->flags = 0;
         } else {
-            slot = AllocMemory(0x28);
+            slot = AllocAlignedMemory(sizeof(ModelEntry));
             if (slot == NULL) {
                 MODEL_FAIL(0x6C3);
             }
@@ -87,10 +87,10 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
         slot->level = (u8)ModelGeneration;
     }
 
-    P32_SET(slot->data, data);
-    P32_SET(slot->verts, verts);
-    P32_SET(slot->arr5, arrB);
-    P32_SET(slot->unk, unk);
+    slot->data = data;
+    slot->verts = verts;
+    slot->arr5 = arrB;
+    slot->unk = unk;
     slot->link = 0xFFFF;
     slot->flags |= (hdr->count >> 10) & 0x1C;
     if (hdr->size < 0x18 && hdr->size >= 0) {
@@ -102,14 +102,14 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
     slot->bound[3] = -hdr->b[3];
     slot->bound[4] = -hdr->b[4];
     slot->bound[5] = -hdr->b[5];
-    P32_SET(slot->arr6, arr6);
+    slot->arr6 = arr6;
     slot->tag = (u8)flag;
     slot->f6 = 0xFF;
     slot->f7 = 0xFF;
 
     if (!reuse) {
         if (isNew) {
-            AddModelEntry(ModelList, (u16)num, (uptr)&slot, AddModelListEntry);
+            AddModelEntry(ModelList, (u16)num, slot, AddModelListEntry);
         } else {
             MODEL_FAIL(0x706);
         }
@@ -125,7 +125,7 @@ void ReleaseModel(u32 num)
     if (entry != NULL) {
         ReleaseModelSelectorSlots(entry);
         if (entry->flags & 2) {
-            FreeMemory(entry);
+            FreeAlignedMemory(entry);
         }
     }
     ReleaseIdListEntry(ModelList, (u16)num, ClearModelListEntry);
@@ -165,23 +165,23 @@ void CreateEmptyModelEntries(void)
     u16 i;
 
     for (i = 0; i < 0x20; i++) {
-        ModelEntry *entry = AllocMemory(0x28);
+        ModelEntry *entry = AllocAlignedMemory(sizeof(ModelEntry));
 
         if (entry == NULL) {
             MODEL_FAIL(0x77E);
         }
         entry->level = gen;
-        P32_SET(entry->data, NULL);
-        P32_SET(entry->verts, NULL);
-        P32_SET(entry->arr5, NULL);
-        P32_SET(entry->unk, NULL);
+        entry->data = NULL;
+        entry->verts = NULL;
+        entry->arr5 = NULL;
+        entry->unk = NULL;
         entry->f6 = 0xFF;
         entry->f7 = 0xFF;
         entry->link = 0xFFFF;
         if (MODEL(i) != NULL) {
             MODEL_FAIL(0x78C);
         }
-        AddModelEntry(ModelList, i, (uptr)&entry, AddModelListEntry);
+        AddModelEntry(ModelList, i, entry, AddModelListEntry);
     }
 }
 
@@ -200,9 +200,9 @@ void DetachModelEntries(void)
             MODEL_FAIL(0x7B4);
         }
         ReleaseModelSelectorSlots(entry);
-        P32_SET(entry->data, NULL);
-        P32_SET(entry->verts, NULL);
-        P32_SET(entry->arr6, NULL);
+        entry->data = NULL;
+        entry->verts = NULL;
+        entry->arr6 = NULL;
     }
     EmptyActorsFunc();
 }
@@ -223,7 +223,7 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
     }
     SetupModel((u16)num, hdr->f12, data, verts, arrB, arr6,
                 GetTextureOffset(GetTexturePageIndex(hdr->texture)), hdr);
-    return P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(s16)num]]);   /* signed index */
+    return ModelList[0].entries[ModelList[0].slots[(s16)num]];   /* signed index */
 }
 
 // 0x8003AFD4
@@ -328,7 +328,7 @@ void *GetModelData(u32 id)
     if (e == NULL) {
         return NULL;
     }
-    return P32_GET(e->unk);
+    return e->unk;
 }
 
 // 0x8003B3B4
@@ -363,7 +363,7 @@ void SetEffectOffset(SpawnRec *rec, void *obj_)
 
     v[0] = 0;
     v[1] = 0;
-    v[2] = -P32_GET(obj->sub)->length / 6;
+    v[2] = -P32_GET(obj->sub)->bound[2] / 6;
     RotateVectorByAngles(&obj->rotX, v, v);
     rec->sub[0] = v[0];
     rec->sub[1] = v[1];
@@ -382,8 +382,8 @@ void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 ar
     if (rec == NULL) {
         return;
     }
-    (rec->fn = (u32)(uptr)DrawRotatingPartEffect);
-    P32_SET(rec->vehicle, obj);
+    rec->draw = DrawRotatingPartEffect;
+    rec->vehicle = obj;
     SetEffectOffset(rec, obj);
     rec->h24 = arg5;
     if ((u16)kind == 5) {
@@ -411,43 +411,43 @@ SpawnRec *StartModelEffectThunk(u32 unused, u8 *who, u32 kind, u32 arg)
 void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
 {
     ModelEntry *e = MODEL_ENTRY(id);
-    RenderReq req;
+    RenderReq req = {0};
 
-    if (e == NULL || P32_GET(e->data) == NULL) {
+    if (e == NULL || e->data == NULL) {
         return;
     }
-    if (P32_GET(e->unk) == NULL) {
+    if (e->unk == NULL) {
         MapObj *obj = P32_GET(((Actor *)CurrentScene[0]->obj)->map);
 
         if (obj != NULL) {
             int i;
 
             for (i = 0; i < 6; i++) {
-                req.params[i] = (u32)(uptr)P32_GET(P32_GET(obj->unit)->ctx2[i]);
+                req.uvPages[i] = P32_GET(P32_GET(obj->unit)->ctx2[i]);
             }
         }
     }
-    req.params[0] = (u32)(uptr)P32_GET(e->unk);
-    req.s3C = 0;
-    req.s44 = 0x10;
-    req.vxy = (u32)(uptr)P32_GET(e->verts);
-    P32_SET(req.data, WhiteRgb);
-    (req.anims = 0);
-    (req.colQuads = 0);
-    req.vz = (u32)(uptr)P32_GET(e->arr5);
-    P32_SET(req.model, (u8 *)P32_GET(e->data));
+    req.uvPages[0] = e->unk;
+    req.zOffset = 0;
+    req.minDepth = 0x10;
+    req.vertices = e->verts;
+    req.colors = WhiteRgb;
+    req.textures = 0;
+    req.colorIndices = 0;
+    req.heights = e->arr5;
+    req.commands = (u8 *)e->data;
     req.mode = 0xFFFF0040;
     if (buf == NULL) {
         buf = WhiteRgb;
     }
     if (flag == 0x40) {
-        P32_SET(req.data, buf);
+        req.colors = buf;
     } else {
-        P32_SET(req.data, BlendGlobalLights(buf, 0x800));
+        req.colors = BlendGlobalLights(buf, 0x800);
     }
-    req.v34 = PrimitiveBufferCursor;
-    req.v38 = PrimitiveBufferEnd - 0xA00;
-    req.s3E = PrimitiveCount;
+    req.primitive = (u8 *)(uptr)PrimitiveBufferCursor;
+    req.primitiveEnd = (u8 *)(uptr)PrimitiveBufferEnd - 0xA00;
+    req.primitiveCount = PrimitiveCount;
     PushMatrix();
     SetGeomOffset((s16)x, (s16)y);
     SetRotMatrix(matrix);
@@ -455,8 +455,8 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     RenderPolyCommands(&req);
     SetGeomOffset(0xA0, 0x78);
     PopMatrix();
-    PrimitiveBufferCursor = req.v34;
-    PrimitiveCount = req.s3E;
+    PrimitiveBufferCursor = (u32)(uptr)req.primitive;
+    PrimitiveCount = req.primitiveCount;
 }
 
 // 0x8003B7B4
@@ -469,8 +469,8 @@ void StartShapeEffect(void *who, u32 arg)
     if (cape->attached != 0) {
         rec = StartEffect(who, 6);
         if (rec != NULL) {
-            P32_SET(rec->cape, cape);
-            (rec->fn = (u32)(uptr)DrawShapePolygons);
+            rec->cape = cape;
+            rec->draw = DrawShapePolygons;
             rec->h24 = arg;
         }
     }
@@ -480,7 +480,7 @@ void StartShapeEffect(void *who, u32 arg)
 /* Spawns the effect `kind` with the draw function DrawMovingShapeEffect at the position `pos` (relative to the player
  * the kinds 0x20..0x3F are dropped behind the camera and switch to the kind + 0x20 when they are far away and
  * that model exists). */
-void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u32 a5)
+void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, const AngledObj *angled)
 {
     Vec3 in;
     Vec3 out;
@@ -512,14 +512,14 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, u3
     if (rec == NULL) {
         return;
     }
-    DrawMocapCharacter(mo, (const ModelEntry *)P32_GET(rec->model), 0, NULL);
-    rec->wC = (u32)(uptr)mo->vxy;
-    rec->w10 = (u32)(uptr)mo->vz;
-    P32_SET(rec->shape, mo);
-    (rec->fn = (u32)(uptr)DrawMovingShapeEffect);
+    DrawMocapCharacter(mo, rec->model, 0, NULL);
+    rec->vertices = mo->vxy;
+    rec->heights = mo->vz;
+    rec->shape = mo;
+    rec->draw = DrawMovingShapeEffect;
     rec->h24 = a3;
     rec->h26 = a4;
-    rec->w20 = a5;
+    rec->angled = angled;
 }
 
 // 0x8003B9F0
@@ -660,7 +660,7 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
     if (unit == NULL || (e->flags & 1)) {
         return;
     }
-    t = (ModelFace *)P32_GET(e->data);
+    t = (ModelFace *)e->data;
     hdr = (const MapHeader *)P32_GET(unit->base);
     do {
         v = t->uv;
@@ -682,6 +682,7 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
 }
 
 // 0x8003BE30
+/* Packs the model faces with the map unit texture data when the model has no texture page. */
 void SetupModelPlacement(int model, void *obj_)
 {
     Actor *obj = (Actor *)obj_;
@@ -691,8 +692,8 @@ void SetupModelPlacement(int model, void *obj_)
     if (e == NULL) {
         return;
     }
-    P32_SET(e->unk, GetModelData((u16)model));
-    if (P32_GET(e->unk) != NULL) {
+    e->unk = GetModelData((u16)model);
+    if (e->unk != NULL) {
         return;
     }
     if ((e->flags & 1) || obj == NULL) {

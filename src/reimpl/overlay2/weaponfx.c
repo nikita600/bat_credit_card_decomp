@@ -454,7 +454,7 @@ int WeaponGlowState(Fsm *f)
         f->state = 0x1A;
     }
     (obj->model = (u32)(uptr)GetTextureOffset(6));
-    w = (u16 *)P32_GET(rec->list);
+    w = (u16 *)rec->list;
     if (w == NULL) {
         goto draw;
     }

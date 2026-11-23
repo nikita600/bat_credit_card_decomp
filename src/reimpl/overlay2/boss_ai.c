@@ -191,7 +191,7 @@ after_kind:
     a0 = P32_GET(s1->mocap);
 #ifdef PLATFORM_PC
     /* host guard: a NULL animation reads length 0 from low RAM on the PS1 */
-    if (((s32)a0->animPos >> 8) < (P32_GET(a0->anim) != NULL ? (s32)P32_GET(a0->anim)->length : 0)) {
+    if (((s32)a0->animPos >> 8) < (a0->anim != NULL ? (s32)a0->anim->length : 0)) {
 #else
     if (((s32)a0->animPos >> 8) < (s32)P32_GET(a0->anim)->length) {
 #endif
@@ -470,7 +470,7 @@ next:
         mask |= 0x8000;
     }
     if ((s16)s1->fxOffX != 0 || *(u32 *)&s1->fxOffY != 0) {
-        SpawnMovingShapeEffect(P32_GET(s1->mocap), (s32 *)s3, s5->model, mask, s1->f86, (u32)(uptr)s1);
+        SpawnMovingShapeEffect(P32_GET(s1->mocap), (s32 *)s3, s5->model, mask, s1->f86, (const AngledObj *)s1);
     } else {
         SpawnMovingShapeEffect(P32_GET(s1->mocap), (s32 *)s3, s5->model, mask, s1->f86, 0);
     }

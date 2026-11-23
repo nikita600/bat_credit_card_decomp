@@ -654,16 +654,16 @@ void PlacePlayerForLevel(u32 level)
         }
         if (o != 0) {
             Vehicle *obj = (Vehicle *)o->obj;
-            VehicleSub *def;
+            ModelEntry *model;
 
             SavedStartPositionX = (u32)obj->x;
             SavedStartPositionY = (u32)obj->y;
             SavedStartPositionZ = (u32)obj->z;
-            def = P32_GET(obj->sub);
-            def->flags &= 0xFEFF;
-            def = P32_GET(obj->sub);
+            model = P32_GET(obj->sub);
+            model->link &= 0xFEFF;
+            model = P32_GET(obj->sub);
             SavedStartYaw = (u16)obj->rotY;
-            def->flags |= 0x200;
+            model->link |= 0x200;
             if ((u16)have != 0) {
                 obj->bodyYaw = (u16)obj->rotY;
             }
@@ -930,7 +930,7 @@ void DetachCarriedObject(Fsm *s)
 int TestObjectCollisions(Fsm *slot, int stop)
 {
     Vehicle *O = (Vehicle *)slot->obj;
-    int half = P32_GET(O->sub)->width / 2;
+    int half = P32_GET(O->sub)->bound[0] / 2;
     Fsm *s = RewindListCursor(VisibleObjectList);
 
     if (s == 0) {
@@ -944,7 +944,7 @@ int TestObjectCollisions(Fsm *slot, int stop)
                 s32 o1 = 0;
                 s32 o2 = 0;
                 s32 lim;
-                int r = half + (P32_GET(o->sub)->width >> 1);
+                int r = half + (P32_GET(o->sub)->bound[0] >> 1);
 
                 lim = r * r;
                 TestHalvedDistance(&O->pt[6], &o->pt[6], &o1, &o2, &lim);
@@ -1064,7 +1064,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     } else {
         o->flags &= 0xFFFE;
     }
-    P32_SET_U32(o->sub, (u32)(uptr)GetModelEntry(rec->model));
+    P32_SET(o->sub, GetModelEntry(rec->model));
     o->bDC = 0;
     o->idleFrames = 0;
     o->b104 = 0;
@@ -1213,7 +1213,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         }
     }
     SetupModelPlacement(rec->model, o);
-    if (P32_GET(o->sub)->w0C == 0 && o->model == 0) {
+    if (P32_GET(o->sub)->unk == NULL && o->model == 0) {
         ReleaseFileSlot(slot);
         return 0;
     }
@@ -1364,7 +1364,7 @@ void SteerFromContact(Vehicle *v, const s32 *p2, const s32 *p1, Vec3 *dir, int g
     px = dx * n.x;
     dz = p1[2] - p2[2];
     pz = dz * n.z;
-    den = v->weight * P32_GET(v->sub)->length;
+    den = v->weight * P32_GET(v->sub)->bound[2];
     t = (s16)((px >> 12) + (pz >> 12)) * 2;
     s = (s16)gain * t / (den + 1);
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
@@ -1439,7 +1439,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
             return;
         }
     }
-    half = ((s16)P32_GET(va->sub)->width >> 1) + ((s16)P32_GET(vb->sub)->width >> 1);
+    half = ((s16)P32_GET(va->sub)->bound[0] >> 1) + ((s16)P32_GET(vb->sub)->bound[0] >> 1);
     lim = half * half;
     TestHalvedDistance(&va->pt[6], &vb->pt[7], (s32 *)&p, (s32 *)&q, &lim);
     TestHalvedDistance(&va->pt[6], &vb->pt[6], (s32 *)&p, (s32 *)&q, &lim);
@@ -2118,16 +2118,16 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     rot[0] = 0;
     rot[2] = 0;
     rot[1] = (u16)yaw;
-    s3 = (u16)P32_GET(v->sub)->width;
+    s3 = (u16)P32_GET(v->sub)->bound[0];
     if (v->flags & 0x80) {
-        t0 = P32_GET(v->sub)->length / 6;
+        t0 = P32_GET(v->sub)->bound[2] / 6;
     }
     if ((EffectModeBits[0] & 3) == 0 && AreaVariant[0] == 2) {
-        P32_GET(v->sub)->width = (s16)s3 / 2;
+        P32_GET(v->sub)->bound[0] = (s16)s3 / 2;
     }
-    A = (P32_GET(v->sub)->width * 2) / 5;
-    B = (P32_GET(v->sub)->length * 2) / 5;
-    C = (-P32_GET(v->sub)->length) / 6;
+    A = (P32_GET(v->sub)->bound[0] * 2) / 5;
+    B = (P32_GET(v->sub)->bound[2] * 2) / 5;
+    C = (-P32_GET(v->sub)->bound[2]) / 6;
     vec[1] = 0;
     switch ((u16)mode) {
     case 0:
@@ -2171,7 +2171,7 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     out[0] = base[0] + vec[0];
     out[1] = base[1] + vec[1];
     out[2] = base[2] + vec[2];
-    P32_GET(v->sub)->width = s3;
+    P32_GET(v->sub)->bound[0] = s3;
 }
 
 // 0x800AEADC
@@ -2238,7 +2238,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
     if (a == b) {
         v->pitch = 0;
     } else {
-        v->pitch = catan(((a - b) << 12) / P32_GET(v->sub)->length);
+        v->pitch = catan(((a - b) << 12) / P32_GET(v->sub)->bound[2]);
     }
     v->pitch = (u16)v->pitch & 0xFFF;
     if (v->flags & 1) {
@@ -2906,12 +2906,12 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
         CORE_FAIL(VehicleSourceName, 0x1AB4);
     }
     e = GetModelEntry(0);
-    t4 = P32_GET(e->verts);
-    s1 = P32_GET(e->arr5);
+    t4 = e->verts;
+    s1 = e->arr5;
     for (i = 0; (i << 16) < (count << 16); i++) {
         s16 k = i;
         Vec3 *d = (Vec3 *)((u8 *)out + (k << 4));
-        u16 idx = *(u16 *)((u8 *)P32_GET(e->arr6) + (k << 1));
+        u16 idx = *(u16 *)((u8 *)e->arr6 + (k << 1));
         u16 hA = *(u16 *)(s1 + ((s16)idx << 1));
         s16 hB = *(s16 *)(t4 + ((s16)(idx * 2 + 1) << 1));
         s16 X = *(u16 *)(t4 + ((s16)(idx * 2) << 1));
@@ -2923,7 +2923,7 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
         d->y = v->y;
         (d->z = v->z);
         d->y += hB;
-        Y = hA - (P32_GET(v->sub)->length / 6);
+        Y = hA - (P32_GET(v->sub)->bound[2] / 6);
         cosv = SineTable[(v->rotY + 0x400) & 0xFFF];
         sinv = SineTable[v->rotY & 0xFFF];
         d->x = d->x - ((X * cosv - Y * sinv) >> 12);

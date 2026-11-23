@@ -6,8 +6,47 @@
 #include "core/memory.h"
 #include "core/debug.h"
 #include "core/unpack.h"
+#ifdef PLATFORM_PC
+#include <stdint.h>
+#endif
 
 GVAR(struct MemBlk *, HeapCursor);
+
+/* Retain the original allocation address when native pointers need stronger alignment. */
+void *AllocAlignedMemory(u32 size)
+{
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+    const uintptr_t mask = _Alignof(void *) - 1;
+    const u32 overhead = sizeof(void *) + mask;
+    u8 *base;
+    void **prefix;
+
+    if (size > UINT32_MAX - overhead - 3) {
+        return NULL;
+    }
+    base = AllocMemory(size + overhead);
+
+    if (base == NULL) {
+        return NULL;
+    }
+    prefix = (void **)(((uintptr_t)base + mask) & ~mask);
+    *prefix = base;
+    return prefix + 1;
+#else
+    return AllocMemory(size);
+#endif
+}
+
+void FreeAlignedMemory(void *storage)
+{
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+    if (storage != NULL) {
+        FreeMemory(((void **)storage)[-1]);
+    }
+#else
+    FreeMemory(storage);
+#endif
+}
 
 // 0x8004F190
 /* Byte copy, forwards. */

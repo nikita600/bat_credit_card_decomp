@@ -9,6 +9,7 @@
 #include "core/cdaudio.h"
 #include "core/fileiocd.h"
 #include "core/font.h"
+#include "core/effects.h"
 #include "core/ifffile.h"
 #include "core/mcdfile.h"
 #include "core/memory.h"
@@ -44,6 +45,8 @@
 /* ---- local to core_map.c (move to game.h, see above) ---- */
 #define MAP_FAIL(line) CORE_FAIL(MapSourceName, line)
 /* ---- end of local declarations ---- */
+#define LEVEL_DATA_BUFFER_SIZE 0x11980
+
 #define MAP_TYPE_4 '4'          /* chunk id "MBX4"/"MCL4": the variant with a remap table / several palette blocks */
 
 /* The six contexts of a unit are looked up by the keys in its header: contexts that exist are marked in use (2),
@@ -113,7 +116,7 @@ GVAR(AssetEntry, LevelDataFile, []);  /* level data file; its `buffer` word is a
 GVAR(IffChunkDef, LevelDataChunkHandlers, []); /* chunk handlers of the level data file */
 
 GVAR(u8, LevelModelGeneration, []);
-GVAR(void *, LevelDataBase);           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
+GVAR(void *, LevelDataBase);           /* Map file buffer and model pool storage. */
 
 GVAR(u32, MarkedBitSet, []);         /* bit set, 32 per word (outside gp range) */
 GVAR(IffChunkDef, MapChunkHandlers, []); /* chunk handlers of a map file */
@@ -140,7 +143,6 @@ void ClearPlayerStartPoint(void);
 
 FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c);
 
-void SetModelPool(void *a, int b);
 
 void ClearActorRecords(int a, int b);
 
@@ -374,11 +376,11 @@ int MapFileLoadedCallback(FileSlot *slot)
             MarkedBitSet[idx / 32] |= 1 << (bit & 0x1F);
         }
         MarkedModelGeneration = NextModelGeneration();
-        SetModelPool(LevelDataBase + 0x9000, 0x800);
+        SetModelPool((ModelEntry *)((u8 *)LevelDataBase + LEVEL_DATA_BUFFER_SIZE));
         ParseIffFile(LevelDataBase, LevelIffHandlers2, 0);
         ParseIffFile(LevelDataBase, LevelIffHandlers, 0);
         EmptyActorsFunc();
-        SetModelPool(NULL, 0);
+        SetModelPool(NULL);
     }
     return 2;
 }
@@ -407,14 +409,14 @@ int SwitchMap(u32 id)
     }
     if (id == 0xFC) {
         if (LevelDataBase == NULL) {
-            LevelDataBase = AllocMemory(0x11980);
+            LevelDataBase = AllocAlignedMemory(LEVEL_DATA_BUFFER_SIZE + MODEL_ENTRY_CAPACITY * sizeof(ModelEntry));
             if (LevelDataBase == NULL) {
                 MAP_FAIL(0x530);
             }
         }
     } else if (id == 0xFD) {
         if (LevelDataBase != NULL) {
-            FreeMemory(LevelDataBase);
+            FreeAlignedMemory(LevelDataBase);
             LevelDataBase = NULL;
         }
     } else if (id < 6) {
