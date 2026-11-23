@@ -1,9 +1,10 @@
 # Facts about game objects that the symbol files do not show (found by running the game; only sizes and relations, no game content).
 # SIZE Name count     element count of an array declared without a length (the symbol files only give the distance to the next name)
 # HOLD Name           Name is (or starts) a block of several names that the code treats as one memory (found with `gen_layout.py --guard` + BATMAN_GUARDLOG=1):
-#                     it and the variables adjacent behind it stay together in the image
+#                     it and the variables adjacent behind it stay in shared host storage
 # ALIAS Name Base off  Name is only a view of a part of Base (one memory, two names); Base is the real object
 # STATE Name          Move a zero-initialized backing object and keep all its declared aliases relative to it.
+# BLOCK First Last    Keep the named objects and intervening bytes in one host allocation.
 
 SIZE SaveloadSourceName 27
 SIZE SaveLabelFormat 26
@@ -19,7 +20,15 @@ SIZE SlotLabels 96
 SIZE OverlayLoadArea 511120
 SIZE MessageRecords 6
 SIZE ActorTable 6
+SIZE ActorKindTable 3  # PlayerFileNames views the name at offset 0x18 in each record
+SIZE FlashRecords 10   # 20-byte HUD records ending at HudTileColour, with HudBarFlashRec at index 2
+SIZE FlatQuadColour 4  # RGB and padding at the end of OVERLAY5
 SIZE MapContexts 6
+SIZE MapCells 9  # 3x3 cells, also viewed as MocapSlotRecords starting at offset 0x24
+SIZE RenderCommandStats 4
+SIZE CameraRotation 4
+SIZE RenderCameraPosition 4
+SIZE LevelVisitCounts 33
 SIZE EffectModeBits 8
 SIZE PlasmaMap 65792
 SIZE DirectionByteTable 8
@@ -27,7 +36,8 @@ SIZE AssetTable 131   # 0x80061CB0..0x800626EC, 20 bytes each; the symbols insid
 SIZE TextStrings 176   # 0x80071DB8..0x80072078: the message text pointers; the named text variables inside are aliases (aliases.txt)
 SIZE MenuCursors 8   # 0x80096EF0..0x80096FB0, 0x18 bytes each; CardPresentFlag0/1 are the modelIdx of entries 0 and 1
 SIZE VehicleKindRecords 640   # 0x800D2B28, VcfgChunkName file is copied here whole (0x280 bytes); the tables inside are aliases
-SIZE LevelModelGeneration 480   # 0x8007C718..0x8007C8F8: three words + the 0x154 byte level record copied to 0x8007C724 + AngleScaleTable; the named globals inside are aliases
+SIZE LevelModelGeneration 352   # three words and the 0x154-byte level record, ending before StartPosX
+SIZE RunningEffects 40   # StartEffect caps this table at 40 SpawnRec entries
 ALIAS ClueAssetEntry AssetTable 0x28
 ALIAS LevelDataFile AssetTable 0xB4
 ALIAS Overlay5Asset AssetTable 0x654
@@ -132,11 +142,14 @@ SIZE AnimatedPalette 512   # two palettes of 256 colours, the second one is writ
 SIZE PlasmaMap 66050   # 256 rows of 257 bytes, the smoothing reads one row past the last
 HOLD BackdropPrimB
 HOLD BackdropPrimPair
-HOLD CameraRotation
-HOLD RenderCameraPosition
+ALIAS CameraAngle CameraRotation 0x2
+STATE CameraRotation
+ALIAS RenderCameraPositionY RenderCameraPosition 0x4
+ALIAS RenderCameraPositionZ RenderCameraPosition 0x8
+STATE RenderCameraPosition
 SIZE GlobalByteTable 256  # save data includes the clock and other variables addressed by name
-HOLD LevelVisitCounts
-HOLD RenderCommandStats
+ALIAS MissionStartFlag LevelVisitCounts 0x2
+STATE LevelVisitCounts
 HOLD SpinAngle0
 HOLD BackdropPrimA   # the front end code addresses it as BackdropPrimPair - 8 (a prim split into two names)
 HOLD ViewerPadFlags  # flags of the Save Game item in BcMenuTop; the menu reads the same halfword
@@ -152,3 +165,4 @@ ALIAS ListOriginY EntryListMenu 0x1C
 ALIAS ListScrollX EntryListMenu 0x20
 ALIAS ListScrollY EntryListMenu 0x22
 ALIAS WrappedTextLines LanguageTextBuffer 0x400  # BuildScreenMenu addresses these rows through the language buffer base
+BLOCK LanguageTextBuffer WrappedTextLines

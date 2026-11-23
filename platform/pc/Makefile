@@ -14,7 +14,7 @@ OUT     := build/pc
 PC_SRC  := platform/pc/src
 PC_RES  := platform/pc/resources
 SRCS    := $(shell find src -name '*.c') $(sort $(shell find $(PC_SRC) -name '*.c'))
-LAYOUT_LD := $(wildcard src/data/layout_*.ld) $(wildcard src/state/*.ld)
+LAYOUT_LD := $(wildcard src/data/objects_*.ld) $(wildcard src/state/*.ld)
 ifeq ($(ARCH),x64)
 OUT := build/pc64
 CFLAGS += -DPTR32_HANDLES

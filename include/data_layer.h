@@ -5,18 +5,30 @@
 #include "reloc.h"
 
 enum { DATA_MAIN, DATA_OVL1, DATA_OVL2, DATA_OVL4, DATA_OVL5, DATA_OVL6, DATA_MODULES };
+enum { DATA_IMPORT_BYTES, DATA_IMPORT_STRING, DATA_IMPORT_ZERO };
 
 typedef struct DataImportField {
     u32 offset;
     u32 size;
     void *host;
-    int string;
+    int kind;
 } DataImportField;
 
 typedef struct DataImportRef {
     u32 offset;
     u32 expected;
 } DataImportRef;
+
+typedef struct DataBinding {
+    void *slot;
+    u32 expected;
+    const void *target;
+} DataBinding;
+
+typedef struct DataBindingTable {
+    const DataBinding *entries;
+    int count;
+} DataBindingTable;
 
 /* Validates every field and reference before copying any objects into host storage. */
 int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int fieldCount,
@@ -25,12 +37,9 @@ int Data_ImportOvl4(const u8 *image, u32 length);
 int Data_ImportOvl6(const u8 *image, u32 length);
 
 void Data_Init(void);
-const DataSpace *Data_Space(int mod);
-/* Copies the file image (byte 0 = the module's file contents without header) into the module's data object. */
-void Data_LoadImage(int mod, const u8 *image, u32 length);
-/* PS1 address words of the module's data -> host pointers. Returns the number translated. */
-int Data_TranslateWords(int mod);
-/* Zeroes the state variables (separate C globals) of an overlay module, as loading its file would. */
-void Data_ResetState(int mod);
+/* Imports the registered objects from the module's file contents without its header. */
+int Data_ImportModule(int mod, const u8 *image, u32 length);
+/* Binds references shared with the active OVERLAY1 or OVERLAY2. */
+void Data_BindResident(int mod);
 
 #endif

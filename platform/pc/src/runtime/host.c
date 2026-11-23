@@ -32,11 +32,6 @@
 #define ADDR2LINE "C:/msys64/mingw32/bin/addr2line.exe"
 #endif
 
-extern const RelocEntry MainRelocFunc[];
-extern const int MainRelocFuncCount;
-extern const FuncReg MainFuncReg[];
-extern const int MainFuncRegCount;
-
 void GameMain(void);
 void Lowmem_Init(void);
 
@@ -44,8 +39,6 @@ int Plat_ReplaceFile(const char *source, const char *target)
 {
     return MoveFileExA(source, target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
 }
-
-FuncSpace ExeFuncSpace;
 
 u8 PlatScratch[1024];
 void (*IdleHook)(void);
@@ -281,9 +274,6 @@ int main(int argc, char **argv)
 {
     long len;
     u8 *exe;
-    int bad = 0;
-    int n;
-    FuncSpace fs;
 
     (void)argc;
     (void)argv;
@@ -304,16 +294,13 @@ int main(int argc, char **argv)
     }
     Data_Init();
     Plat_ProtectGuards();
-    Data_LoadImage(DATA_MAIN, exe + EXE_HEADER, (u32)len - EXE_HEADER);   /* the starting data of the EXE into its host object */
+    if (len < EXE_HEADER || !Data_ImportModule(DATA_MAIN, exe + EXE_HEADER, (u32)len - EXE_HEADER)) {
+        fprintf(stderr, "[host] invalid data layout for %s\n", EXE_PATH);
+        free(exe);
+        return 1;
+    }
     free(exe);
-    fs.funcs = MainFuncReg;
-    fs.count = MainFuncRegCount;
-    ExeFuncSpace = fs;
     Plat_TranslateOverlayTable();
-    n = Reloc_Funcs(MainRelocFunc, MainRelocFuncCount, Data_Space(DATA_MAIN), &fs, 1, &bad);
-    fprintf(stderr, "[host] function addresses: %d relocated, %d unresolved\n", n, bad);
-    n = Data_TranslateWords(DATA_MAIN);   /* after the function words: those are no longer PS1 addresses */
-    fprintf(stderr, "[host] data address words: %d translated\n", n);
     fprintf(stderr, "[host] starting the game\n");
     if (getenv("BATMAN_CRASHTEST") != NULL) {
         if (getenv("BATMAN_CRASHTEST")[0] == '2') { *(volatile int *)0x20 = 7; fprintf(stderr, "lowmem test: %d\n", *(volatile int *)0x20); }
