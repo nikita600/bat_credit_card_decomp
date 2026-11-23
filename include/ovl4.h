@@ -15,21 +15,6 @@ typedef struct NostObj {
     s32 c;                       /* 0x44: star blue / base x / message index */
 } NostObj;
 
-struct NostSlot;
-typedef int (*NostSlotFn)(struct NostSlot *);
-P32_DEFINE_F(NostSlotFn);
-typedef struct NostSlot {
-    P32(struct_NostSlot) next;       /* 0x00 */
-    P32(struct_NostSlot) prev;       /* 0x04 */
-    P32F(NostSlotFn) callback;   /* 0x08 */
-    u32 stack[9];                /* 0x0C: saved states */
-    u16 sp;                      /* 0x30 */
-    u16 state;                   /* 0x32 */
-    u16 pad34;
-    u16 flags;                   /* 0x36: low byte = object type */
-    P32(struct_NostObj) obj;                /* 0x38 */
-} NostSlot;
-
 typedef struct NostGame {
     P32(struct_SlotList) objects;           /* 0x00: player, enemies and bullets */
     P32(struct_SlotList) stars;             /* 0x04 */

@@ -14,7 +14,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list);
 void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void *list);
 void AgeParticleChain(void *list);
 void PlayEffectSoundAt(const s32 *pos, u32 id);
-u32 ParticleEmitterState(Fsm *f);
+int ParticleEmitterState(Fsm *f);
 u32 MapParticleEmitterState(Fsm *f);
 
 #endif

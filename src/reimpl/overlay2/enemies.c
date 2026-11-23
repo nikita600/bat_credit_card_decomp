@@ -77,8 +77,8 @@ void InsertionSortWords(u32 *arr, u16 count, EnemyCmp cmp)
  * their objects. Returns -1, 0 or 1. */
 s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
 {
-    EnemyObj *oa = (EnemyObj *)P32_GET(a->obj);
-    EnemyObj *ob = (EnemyObj *)P32_GET(b->obj);
+    EnemyObj *oa = (EnemyObj *)a->obj;
+    EnemyObj *ob = (EnemyObj *)b->obj;
     u8 sa = GetPartnerNodeStep(a);
     u8 sb = GetPartnerNodeStep(b);
 
@@ -108,12 +108,12 @@ void ArrangeObjectsByNode(void)
     list->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
-            (u16)IsKnownGraph(P32_GET(((EnemyObj *)P32_GET(s->obj))->map)) == 1) {
+            (u16)IsKnownGraph(P32_GET(((EnemyObj *)s->obj)->map)) == 1) {
             AppendEncounterEntry((u32)(uptr)s);
         }
         list = ObjectQueue;
         if (list->cur != 0) {
-            list->cur = P32_GET(list->cur->next);
+            list->cur = list->cur->next;
         }
         s = ObjectQueue->cur;
     }
@@ -426,7 +426,7 @@ u32 GetBlockRecordByte1(EnemyObj *obj)
  * At the end a strong hit (power at least halfword 0x18 of the kind) on a dying enemy sets bit 0x400000. */
 void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power)
 {
-    EnemyObj *obj = (EnemyObj *)P32_GET(slot->request);
+    EnemyObj *obj = (EnemyObj *)slot->request;
     EnemyRec *data = P32_GET(obj->data);
     Vec3 v;
     s16 vel[3];
@@ -485,7 +485,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
             obj->knockZ = 0;
             return;
         }
-        GetDistance3DExact((const Vec3 *)P32_GET(src->request), obj, (uptr)&v);
+        GetDistance3DExact((const Vec3 *)src->request, obj, (uptr)&v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 5);
         if (k < 2) {
@@ -500,7 +500,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
         return;
     }
     if (cls == 0x900) {
-        PropObj *so = (PropObj *)P32_GET(src->obj);
+        PropObj *so = (PropObj *)src->obj;
 
         rot[0] = 0;
         rot[1] = (u16)so->rotY & 0xFFF;
@@ -677,7 +677,7 @@ int IsFacingWithinLimit(const s32 *a, const s32 *b, int limit)
  * 0x64 of the object and sets the state of the slot to 0x29 (mode 1) or 0x1C. Returns the value, or 0xFF for another id. */
 u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
 {
-    EnemyObj *obj = (EnemyObj *)P32_GET(s->request);
+    EnemyObj *obj = (EnemyObj *)s->request;
     u8 *rec;
     u32 r;
     u8 k;
@@ -829,7 +829,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
  * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
 int RebuildNodeNumbering(void)
 {
-    Actor *scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *scene = (Actor *)CurrentScene[0]->obj;
     PathGraph *g = (PathGraph *)P32_GET(scene->map);
     u32 start;
     u8 i;
@@ -1217,7 +1217,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     if (MarkedBitSet[5] & 0x20) {
         return 0x29;
     }
-    if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) == 1) {
+    if ((u16)HasZeroKindLimit(CurrentScene[0]) == 1) {
         return (s16)EnemyTurnAnim6State(obj);
     }
     if (obj->dist > 0x300) {
@@ -1398,7 +1398,7 @@ int EnemyStunnedState(EnemyObj *obj)
     EnemyRec *data = P32_GET(obj->data);
 
     if (obj->step == 0) {
-        if (FLD32(((u8 *)(uptr)(u32)CurrentScene[0]->field38), 0x4C) == 0) {
+        if (FLD32(((u8 *)CurrentScene[0]->obj), 0x4C) == 0) {
             u8 k = data->event;
 
             if (k != 0 && k < 0x80) {
@@ -1912,7 +1912,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     if (slot == 0) {
         return 0;
     }
-    obj = (EnemyObj *)P32_GET(slot->request);
+    obj = (EnemyObj *)slot->request;
     P32_SET(obj->data, rec);
     model = rec->model;
     P32_SET(rec->f00, slot);

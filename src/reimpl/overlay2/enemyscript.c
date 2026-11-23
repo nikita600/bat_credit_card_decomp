@@ -19,13 +19,13 @@ u32 EnemyRecordExists(MapObj *world, void *unused, u32 idx)
  * created (CreateEnemyFromChunk) or, when it exists, put in state 0x1A. Returns 3. */
 int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *sc = (EvScript *)P32_GET(f->obj);
+    EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)P32_GET(sc->piece);
     EnemyRec *p;
     u32 old;
     FileSlot *e;
 
-    if (!EnemyRecordExists(world, P32_GET(f->obj), cmd->a)) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
     p = P32_GET(world->enemies) + cmd->a;
@@ -50,13 +50,13 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
  * a living enemy is put in state 0x19. Returns 3. */
 int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *sc = (EvScript *)P32_GET(f->obj);
+    EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)P32_GET(sc->piece);
     EnemyRec *p;
     u32 old;
     FileSlot *e;
 
-    if (!EnemyRecordExists(world, P32_GET(f->obj), cmd->a)) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
     p = P32_GET(world->enemies) + cmd->a;
@@ -81,13 +81,13 @@ int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
  * puts it in state 0x1A, crossing it downwards puts a living enemy in state 0x19. Returns 3. */
 int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *sc = (EvScript *)P32_GET(f->obj);
+    EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)P32_GET(sc->piece);
     EnemyRec *p;
     u32 old;
     FileSlot *e;
 
-    if (!EnemyRecordExists(world, P32_GET(f->obj), cmd->a)) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
     p = P32_GET(world->enemies) + cmd->a;
@@ -118,17 +118,17 @@ int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
  * object itself. Returns 3. */
 int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f)
 {
-    EvScript *sc = (EvScript *)P32_GET(f->obj);
+    EvScript *sc = (EvScript *)f->obj;
     MapObj *world = (MapObj *)P32_GET(sc->piece);
     FileSlot *e;
     Actor *dst;
 
-    if (!EnemyRecordExists(world, P32_GET(f->obj), cmd->a)) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
     e = P32_GET(P32_GET(world->enemies)[cmd->a].slot);
     if (e != NULL) {
-        dst = (Actor *)P32_GET(e->obj);
+        dst = (Actor *)e->obj;
         dst->x = sc->pos[0];
         dst->y = sc->pos[1];
         (dst->z = sc->pos[2]);
@@ -164,10 +164,10 @@ u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
  * else 1 (also 1 for an unknown record). */
 int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *world = (MapObj *)P32_GET(((EvScript *)P32_GET(f->obj))->piece);
+    MapObj *world = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
     EnemyRec *p;
 
-    if (!EnemyRecordExists(world, P32_GET(f->obj), cmd->a)) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 1;
     }
     p = P32_GET(world->enemies) + cmd->a;
@@ -181,10 +181,10 @@ int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
 /* Script command (condition): like ScriptWaitEnemyTest but returns 2 when the test holds, else 3 (3 also for an unknown record). */
 int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *world = (MapObj *)P32_GET(((EvScript *)P32_GET(f->obj))->piece);
+    MapObj *world = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
     EnemyRec *p;
 
-    if (!EnemyRecordExists(world, P32_GET(f->obj), cmd->a)) {
+    if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
     p = P32_GET(world->enemies) + cmd->a;
@@ -205,7 +205,7 @@ int ScriptRemoveAllEnemies(void)
 
     lst->cur = node;
     while (node != NULL) {
-        next = P32_GET(node->next);
+        next = node->next;
         if ((node->flags & 0xFF00) == 0x500) {
             RemoveEnemySlot(node);
             UnlinkSlot(ObjectQueue, node);

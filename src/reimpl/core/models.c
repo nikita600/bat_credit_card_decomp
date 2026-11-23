@@ -416,7 +416,7 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
         return;
     }
     if (P32_GET(e->unk) == NULL) {
-        MapObj *obj = P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->map);
+        MapObj *obj = P32_GET(((Actor *)CurrentScene[0]->obj)->map);
 
         if (obj != NULL) {
             int i;
@@ -710,7 +710,7 @@ void SetupModelPlacement(int model, void *obj_)
  * the request's next state function (none: done). Returns 1 while busy, 2 when finished. */
 int ModelLoadTask(FileSlot *slot)
 {
-    FileRequest *req = P32_GET(slot->request);
+    FileRequest *req = slot->request;
 
     switch (slot->state) {
     case 3:
@@ -732,7 +732,7 @@ int ModelLoadTask(FileSlot *slot)
         if (req->arg14 == 0) {
             return 2;
         }
-        P32_SET(slot->callback, (int (*)(FileSlot *))(uptr)(u32)req->arg14);
+        (slot->callback = (int (*)(FileSlot *))(uptr)(u32)req->arg14);
         slot->state = 3;
         return 1;
     default:

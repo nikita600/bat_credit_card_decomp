@@ -55,9 +55,9 @@ void StopSound(int sound)
 // 0x80041C1C
 /* Handles a sound request (byte 2 = 0x45: stop sound byte 1; else play it, positioned if the holder has a position).
  * Always returns 3. */
-int HandleSoundRequest(const u8 *request, SoundHolder *holder)
+int HandleSoundRequest(const u8 *request, const FileSlot *holder)
 {
-    SoundTrigger *trigger = P32_GET(holder->trigger);
+    const SoundTrigger *trigger = (const SoundTrigger *)holder->obj;
     s32 pos[3];
 
     if (request[2] == 0x45) {
@@ -377,7 +377,7 @@ s16 StartObjectLoopSound(SoundObj *obj, int kind)
 /* Per frame sound of an object: starts, retunes and stops its looping sound by the distance to the listener. */
 void UpdateObjectLoopSound(SoundObj *obj)
 {
-    SceneInfo *scene = (SceneInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    SceneInfo *scene = (SceneInfo *)CurrentScene[0]->obj;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->pos[0], RenderCameraPosition[2] - obj->pos[2]);
 
     if ((GetObjectVisibility(obj) & 0xFF) == 0) {

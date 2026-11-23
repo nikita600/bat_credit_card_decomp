@@ -193,7 +193,7 @@ void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex
 int SpinningLogoState(void *slotp)
 {
     FileSlot *slot = (FileSlot *)slotp;
-    Ovl1Spin *o = (Ovl1Spin *)P32_GET(slot->request);
+    Ovl1Spin *o = (Ovl1Spin *)slot->request;
     u8 colour[3];
     PolyFT4 *out;
 
@@ -263,13 +263,13 @@ void RunLogoScene(void)
     LoadFrontEndAsset(&AssetTable[1], LogoBChunkName, LogoGChunkName);
     list = AllocSlotList();
     a = AllocFileSlot((FileCb)SpinningLogoState, -1);
-    oa = (Ovl1Spin *)P32_GET(a->request);
+    oa = (Ovl1Spin *)a->request;
     P32_SET(oa->tex, (u8 *)GetTextureOffset(6) + 0x10);
     oa->spin = -0x40;
     oa->wobble = 1;
     InsertSlotAtFront(list, a);
     b = AllocFileSlot((FileCb)SpinningLogoState, -1);
-    ob = (Ovl1Spin *)P32_GET(b->request);
+    ob = (Ovl1Spin *)b->request;
     P32_SET(ob->tex, (u8 *)GetTextureOffset(6));
     ob->spin = 0x40;
     ob->wobble = 1;

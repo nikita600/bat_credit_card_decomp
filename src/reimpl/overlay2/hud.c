@@ -163,7 +163,7 @@ int BuildMinimapBuffer(void)
 
         (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+        scene = (Actor *)CurrentScene[0]->obj;
         GetCurrentLevelStartWorldPos(&pos);
         cx = (u32)pos.x >> 15;
         cz = (u32)pos.z >> 15;
@@ -1020,7 +1020,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             delta = s6->b26 - HudBlendValue;
         } else if (a->attacker != 0) {
             int a0 = a->spareTimer;
-            Vehicle *obj = (Vehicle *)P32_GET(((FileSlot *)(uptr)(u32)a->attacker)->obj);
+            Vehicle *obj = (Vehicle *)((FileSlot *)(uptr)(u32)a->attacker)->obj;
             int a1;
 
             if (a0 > 0) {
@@ -1047,7 +1047,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         }
     }
     if (NearClipDistance != 0) {
-        EnemyObj *obj = (EnemyObj *)P32_GET(((FileSlot *)(uptr)(u32)(u32)NearClipDistance)->obj);
+        EnemyObj *obj = (EnemyObj *)((FileSlot *)(uptr)(u32)(u32)NearClipDistance)->obj;
         int a1;
 
         a1 = (P32_GET(obj->data)->hp << 8) / (s16)obj->maxHp;

@@ -22,7 +22,7 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
         return slot;
     }
 
-    req = P32_GET(slot->request);
+    req = slot->request;
     req->id = id;
     P32_SET(req->entry, &AssetTable[(s16)id]);
     req->sub[0] = sub[0];

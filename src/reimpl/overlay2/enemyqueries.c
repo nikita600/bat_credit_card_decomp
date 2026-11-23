@@ -34,7 +34,7 @@ void SpawnBossProjectileEffect(Actor *boss, u32 kind_)
     }
     r = SpawnProjectile((Vehicle *)boss, 0, vec, 0x21);
     if (r != NULL) {
-        desc = P32_GET(((FxObj *)P32_GET(r->obj))->proj);
+        desc = P32_GET(((FxObj *)r->obj)->proj);
         desc->flags = desc->flags | 0x80;
         InsertSlotAtFront(GameSlotList, r);
     }
@@ -53,7 +53,7 @@ u32 IsValidMeleeTarget(Fsm *s)
     if (s == NULL) {
         return 0;
     }
-    o = (EnemyObj *)P32_GET(s->obj);
+    o = (EnemyObj *)s->obj;
     p = (MocapObj *)P32_GET(o->block);
     if (p->stepX == 0 && p->stepRot == 0 && p->stepZ == 0) {
         return 0;
@@ -77,7 +77,7 @@ u32 IsEnemyDeadOrMissing(Fsm *s)
     if (s == NULL) {
         return 1;
     }
-    o = (EnemyObj *)P32_GET(s->obj);
+    o = (EnemyObj *)s->obj;
     if (((MocapObj *)P32_GET(o->block))->eventDelay > 0) {
         if (o->action == 0x20) {
             return 1;
@@ -93,7 +93,7 @@ u16 GetEnemyActivityFlag(Fsm *s)
     if (s == NULL) {
         return 0;
     }
-    return P32_GET(((EnemyObj *)P32_GET(s->obj))->data)->power >> 7;
+    return P32_GET(((EnemyObj *)s->obj)->data)->power >> 7;
 }
 
 // 0x800C8630
@@ -124,7 +124,7 @@ void PickLockOnTarget(Actor *a, Actor *unused)
         if ((node->flags & 0xFF00) == 0x500 && (u16)IsEnemyType21Or22(node) == 0) {
             st = node->state;
             if (st - 0x1B < 0xD && !(st == 0x1D || st == 0x21 || st == 0x22 || st == 0x23)) {
-                o = (EnemyObj *)P32_GET(node->obj);
+                o = (EnemyObj *)node->obj;
                 if ((s32)o->dist < bestd && o->counter < 2 && P32_GET(o->data)->hp != 0 &&
                     (u16)IsEnemyType21Or22(node) == 0 && ((MocapObj *)P32_GET(o->block))->animId != 0xE5 &&
                     ((MocapObj *)P32_GET(o->block))->animId != 0xE0) {
@@ -135,7 +135,7 @@ void PickLockOnTarget(Actor *a, Actor *unused)
         }
         lst = ObjectQueue;
         if (lst->cur != NULL) {
-            lst->cur = P32_GET(lst->cur->next);
+            lst->cur = lst->cur->next;
         }
         node = ObjectQueue->cur;
     }
@@ -145,7 +145,7 @@ void PickLockOnTarget(Actor *a, Actor *unused)
     } else if (best == NULL) {
         (a->target = 0);
     } else {
-        diff = ((EnemyObj *)P32_GET(cur->obj))->dist - ((EnemyObj *)P32_GET(best->obj))->dist;
+        diff = ((EnemyObj *)cur->obj)->dist - ((EnemyObj *)best->obj)->dist;
         if (diff > 0 && diff >= 0x97) {
             (a->target = (u32)(uptr)best);
         }
@@ -156,7 +156,7 @@ void PickLockOnTarget(Actor *a, Actor *unused)
 /* Returns 1 when the flag 0x1000 of the slot's object flag word is clear. */
 u32 IsSlotObjectFlag1000Clear(Fsm *s)
 {
-    return ((((Actor *)P32_GET(s->obj))->stateFlags >> 12) ^ 1) & 1;
+    return ((((Actor *)s->obj)->stateFlags >> 12) ^ 1) & 1;
 }
 
 // 0x800C8854
@@ -181,7 +181,7 @@ u32 IsBossType(void *obj)
 /* Tells whether the level record (EnemyRecordTable + 210 * record byte 0x1A halfword) has a byte 0x30 other than 0x27. */
 u32 IsEnemyRecordMarkNot27(Fsm *s)
 {
-    EnemyRec *rec = P32_GET(((EnemyObj *)P32_GET(s->obj))->data);
+    EnemyRec *rec = P32_GET(((EnemyObj *)s->obj)->data);
 
     return (ENEMY_LEVEL_REC(rec->type)->mark ^ 0x27) != 0;
 }
@@ -190,7 +190,7 @@ u32 IsEnemyRecordMarkNot27(Fsm *s)
 /* Returns bit 0 of halfword 0x5A in the slot's object block. */
 u32 GetSlotObjectFlag5A(Fsm *s)
 {
-    return ((Actor *)P32_GET(s->obj))->stateFlagsHi & 1;
+    return ((Actor *)s->obj)->stateFlagsHi & 1;
 }
 
 // 0x800C890C
@@ -213,7 +213,7 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
     lst->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x500) {
-            o = (EnemyObj *)P32_GET(node->obj);
+            o = (EnemyObj *)node->obj;
             if (obj != o) {
                 d = GetDistance3DExact((const Vec3 *)obj, o, 0);
                 if (d < best) {
@@ -224,7 +224,7 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
         }
         lst = ObjectQueue;
         if (lst->cur != NULL) {
-            lst->cur = P32_GET(lst->cur->next);
+            lst->cur = lst->cur->next;
         }
         node = ObjectQueue->cur;
     }
@@ -259,7 +259,7 @@ void PlayRandomEnemySound(void)
     n = RewindListCursor(ObjectQueue);
     while (n != NULL) {
         if ((i & 0xFFFF) == (idx & 0xFFFF)) {
-            PlaySoundFromSource(P32_GET(n->obj), 2);
+            PlaySoundFromSource(n->obj, 2);
             break;
         }
         n = AdvanceListCursor(ObjectQueue);
@@ -271,7 +271,7 @@ void PlayRandomEnemySound(void)
 /* Tells whether the enemy record type (halfword 0x14) of the slot's object is 0x37. */
 u32 IsSlotEnemyType37(Fsm *s)
 {
-    return P32_GET(((EnemyObj *)P32_GET(s->obj))->data)->model == 0x37;
+    return P32_GET(((EnemyObj *)s->obj)->data)->model == 0x37;
 }
 
 // 0x800C8B74
@@ -294,7 +294,7 @@ u32 IsObjectType37(void *obj)
 /* Tells whether the enemy record type of the slot's object is 0x21 or 0x22. */
 u32 IsEnemyType21Or22(Fsm *s)
 {
-    return (u32)(P32_GET(((EnemyObj *)P32_GET(s->obj))->data)->model - 0x21) < 2;
+    return (u32)(P32_GET(((EnemyObj *)s->obj)->data)->model - 0x21) < 2;
 }
 
 // 0x800C8BF8
@@ -328,7 +328,7 @@ u32 ScaleDamageByLevelRecord(Fsm *slot, u32 mode_, u32 amount_)
 {
     u32 mode = mode_ & 0xFF;
     u32 amount = amount_ & 0xFFFF;
-    EnemyRec *rec = P32_GET(((EnemyObj *)P32_GET(slot->obj))->data);
+    EnemyRec *rec = P32_GET(((EnemyObj *)slot->obj)->data);
     EnemyLevelRec *lvl = ENEMY_LEVEL_REC(rec->type);
     s32 pct;
     s32 prod;
@@ -366,13 +366,13 @@ void MarkObjectHitByExplosion(void *slot_)
     u32 v;
 
     if (cls == 0x900) {
-        s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-        v = GetObjectVisibility(P32_GET(slot->obj));
+        s0 = (Actor *)CurrentScene[0]->obj;
+        v = GetObjectVisibility(slot->obj);
     } else if (cls == 0x100) {
-        s0 = (Actor *)P32_GET(slot->obj);
+        s0 = (Actor *)slot->obj;
         v = P32_GET(s0->def)->activeMask & 2;
     } else if (cls == 0x300 || cls == 0x1900 || cls == 0x1A00) {
-        FsmParams *rec = P32_GET(((MapActorObj *)P32_GET(slot->obj))->params);
+        FsmParams *rec = P32_GET(((MapActorObj *)slot->obj)->params);
 
         rec->b9 = rec->b9 | 0x10;
         return;

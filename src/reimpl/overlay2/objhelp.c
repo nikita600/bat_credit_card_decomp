@@ -24,7 +24,7 @@ void DecrementObjectHitTimer(void *p)
     if (s == NULL) {
         return;
     }
-    o = (HitTimerObj *)P32_GET(s->obj);
+    o = (HitTimerObj *)s->obj;
     k = GetObjectVisibility(p);
     if (k == 1) {
         if (o->count7 != 0) {
@@ -55,7 +55,7 @@ void IncrementObjectHitTimer(void *p)
     HitTimerObj *o;
 
     if (s != NULL) {
-        o = (HitTimerObj *)P32_GET(s->obj);
+        o = (HitTimerObj *)s->obj;
         if ((u8)GetObjectVisibility(p) == 1) {
             o->count7++;
         } else {
@@ -70,7 +70,7 @@ void IncrementObjectHitTimer(void *p)
  * line (IsFacingWithinLimit with 0xF74); *out receives the plain closest object (distance < 0x1600). */
 FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
 {
-    Actor *me = (Actor *)P32_GET(slot->obj);
+    Actor *me = (Actor *)slot->obj;
     int bestAny = 0x1600;
     int bestSee = 0x1600;
     s16 zero[3] = {0, 0, 0};
@@ -81,7 +81,7 @@ FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
 
     *out = NULL;
     for (s = RewindListCursor(VisibleObjectList); s != NULL; s = AdvanceListCursor(VisibleObjectList)) {
-        Actor *other = (Actor *)P32_GET(s->obj);
+        Actor *other = (Actor *)s->obj;
         int d;
 
         if (other == me) {
@@ -123,7 +123,7 @@ void UpdateObjectDifficultyFlag(void)
         return;
     }
     r = EffectModeBits[0] & 3;
-    o = (Vehicle *)P32_GET(s->obj);
+    o = (Vehicle *)s->obj;
     if ((r == 2 && AreaVariant[0] != 2) || (r != 2 && r == 1) || (u8)GetObjectVisibility(o) == 6 || (u8)GetObjectVisibility(o) == 2 ||
         (u8)GetObjectVisibility(o) == 8) {
         o->flags |= 1;
@@ -231,7 +231,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
 {
     s32 pos[3];
     s16 aux[6];
-    Vehicle *o = (Vehicle *)P32_GET(s1->obj);
+    Vehicle *o = (Vehicle *)s1->obj;
     u8 k;
     int v1;
     int t;
@@ -312,13 +312,13 @@ void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
     if (target == NULL) {
         return;
     }
-    o = (Vehicle *)P32_GET(target->obj);
+    o = (Vehicle *)target->obj;
     if ((u16)flag != 1 && (u8)GetObjectVisibility(o) != 1) {
         return;
     }
     a2 = o->model == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)(uptr)(u32)((Actor *)(uptr)(u32)CurrentScene[0]->field38)->attacker;
+        FileSlot *q = (FileSlot *)(uptr)(u32)((Actor *)CurrentScene[0]->obj)->attacker;
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);
@@ -352,8 +352,8 @@ void FreeHelperObject(void)
 void UpdateHelperObject(void)
 {
     if (HelperObject != 0) {
-        UpdateCapeSimulation(P32_GET(((FileSlot *)(uptr)(u32)HelperObject)->obj));
-        StartShapeEffect(P32_GET(((FileSlot *)(uptr)(u32)HelperObject)->obj), 0);
+        UpdateCapeSimulation(((FileSlot *)(uptr)(u32)HelperObject)->obj);
+        StartShapeEffect(((FileSlot *)(uptr)(u32)HelperObject)->obj, 0);
     }
 }
 
@@ -369,7 +369,7 @@ u32 CreateHelperObject(Actor *a)
 
     if (s1 != NULL) {
         s1->flags = (u8)s1->flags | 0xB00;
-        o = (CapeObj *)P32_GET(s1->obj);
+        o = (CapeObj *)s1->obj;
         o->x = a->x;
         o->y = a->y;
         (o->z = a->z);
@@ -400,14 +400,14 @@ u32 CreateHelperObject(Actor *a)
  * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
 {
-    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *s0 = (Actor *)CurrentScene[0]->obj;
     ModelEntry *m;
     int cond;
 
     if (HelperObject == 0) {
         cond = (s0->stateFlags >> 2) & 1;
     } else {
-        cond = id == (u32)(uptr)P32_GET(((FileSlot *)(uptr)(u32)HelperObject)->obj);
+        cond = id == (u32)(uptr)((FileSlot *)(uptr)(u32)HelperObject)->obj;
     }
     if ((u16)cond != 0) {
         m = GetModelEntry(0);

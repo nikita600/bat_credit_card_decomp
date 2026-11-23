@@ -9,8 +9,8 @@ int StepZoomTransition(void);
 int DrawZoomTransition(void);
 u16 GetScreenFxState(void);
 void StartTransitionCallback(void);
-int UpdateGradientEffect(ScreenFx *fx);
-int UpdateScreenEffect(ScreenFx *fx);
+int UpdateGradientEffect(FileSlot *fx);
+int UpdateScreenEffect(FileSlot *fx);
 void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1);
 
 #endif

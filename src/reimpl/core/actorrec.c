@@ -11,7 +11,7 @@
 #include "core/slots.h"
 
 /* The messages come from a script slot: Fsm.obj is its EvScript, whose `piece` is the host map object. */
-#define MSG_SCRIPT(holder) ((EvScript *)P32_GET((holder)->obj))
+#define MSG_SCRIPT(holder) ((EvScript *)(holder)->obj)
 #define MSG_HOST(holder) ((MapObj *)P32_GET(MSG_SCRIPT(holder)->piece))
 
 #define HOST_REC(host, idx) (P32_GET((host)->actors) + (idx))
@@ -57,7 +57,7 @@ FileSlot *CreateActorFromRecord(SlotList *queue, MapObj *host, u32 index)
         if (slot == NULL) {
             return NULL;
         }
-        *(u16 *)(P32_GET(slot->obj) + 0xF6) = rec->h16;      /* the spawned object is bigger than any known struct */
+        *(u16 *)(slot->obj + 0xF6) = rec->h16;      /* the spawned object is bigger than any known struct */
         return NULL;
     }
     if (!(u16)IsInMissionProgressWindow(rec->b14, rec->bB)) {
@@ -76,7 +76,7 @@ create:
     if (slot == NULL) {
         return NULL;
     }
-    obj = (FxObj *)P32_GET(slot->obj);
+    obj = (FxObj *)slot->obj;
     (obj->rec = (u32)(uptr)rec);
     P32_SET(rec->slot, slot);
     slot->flags = (u16)(index | 0x300);
@@ -315,7 +315,7 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
     actor = P32_GET(HOST_REC(host, msg->a)->slot);
     if (actor != NULL) {
         EvScript *src = MSG_SCRIPT(holder);
-        FxObj *dst = (FxObj *)P32_GET(actor->obj);
+        FxObj *dst = (FxObj *)actor->obj;
 
         dst->x = src->pos[0];
         dst->y = src->pos[1];
@@ -397,7 +397,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     host = MSG_HOST(holder);
-    level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    level = (Actor *)CurrentScene[0]->obj;
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, CameraName)) {
         return 3;
     }
@@ -406,7 +406,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     if (actor == NULL) {
         return 3;
     }
-    obj = (FxObj *)P32_GET(actor->obj);
+    obj = (FxObj *)actor->obj;
     if (rec->bA != 4) {
         return 3;
     }

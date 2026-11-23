@@ -118,7 +118,7 @@ int PlayLevelMovie(u32 a, u32 b)
  * slot lists) and the heap marks; the batcomputer / screen helpers are cleared for the levels that have them. */
 void ShutdownScene(void)
 {
-    Actor *obj = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *obj = (Actor *)CurrentScene[0]->obj;
     u32 cmd;
     u32 flags;
 
@@ -204,7 +204,7 @@ void ChangeLevel(int id)
     SetLoadingProgress(0x28);
     FillOverlayArea();
     MAP_LevelDataBND_Setup32(s0);
-    while (CurrentScene[0]->progress < 5) {
+    while (CurrentScene[0]->state < 5) {
         RunSlotList(GameSlotQueue[0]);
     }
     s0 = (u16)s1;

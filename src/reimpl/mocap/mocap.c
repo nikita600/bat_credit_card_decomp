@@ -726,7 +726,7 @@ int StepActorAnimation(MocapObj *obj)
     } else {
         a->animPos += step;
         if (a->flags & 0x2000) {
-            ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->rotY += a->stepRot;
+            ((Actor *)CurrentScene[0]->obj)->rotY += a->stepRot;
         } else {
             a->accX += a->stepX;
             a->accRot += a->stepRot;

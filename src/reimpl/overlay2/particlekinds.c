@@ -580,9 +580,9 @@ u32 ParticleHotEmber(Particle *p)
  * counts down (state 0x19 at the end, StopAllSourceSounds); every interval a burst of 1, 4 or 8 particles (by the descriptor id 0x4C..0x54)
  * is spawned (their halfword 0x22 cleared); the list is aged with the descriptor's function and drawn (DrawParticleChain). State 0x19
  * stops the effect when the list is empty and returns 2. Returns 0 or 2. */
-u32 SmokeEmitterState(Fsm *f)
+int SmokeEmitterState(Fsm *f)
 {
-    SmokeEmitterObj *o = (SmokeEmitterObj *)P32_GET(f->obj);
+    SmokeEmitterObj *o = (SmokeEmitterObj *)f->obj;
     SmokeDesc *e = SmokeEmitterDescriptors + o->desc;
     u32 st = f->state;
     s32 dist;
@@ -682,13 +682,13 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     s0->flags = id | 0xE00;
     t = id & 0xFFFF;
     if (t == 0x7F) {
-        s0->w08 = (u32)(uptr)WeaponGlowState;
+        s0->callback = WeaponGlowState;
     } else if (t < 0x40) {
-        s0->w08 = (u32)(uptr)ParticleEmitterState;
+        s0->callback = ParticleEmitterState;
     } else {
-        s0->w08 = (u32)(uptr)SmokeEmitterState;
+        s0->callback = SmokeEmitterState;
     }
-    blk = (ParticleEmitterObj *)P32_GET(s0->obj);
+    blk = (ParticleEmitterObj *)s0->obj;
     blk->x = pos[0];
     blk->y = pos[1];
     blk->desc = id;
@@ -815,7 +815,7 @@ u32 ParticleSparkShowerFolded(Particle *p)
  * function stored in +0x4C (UpdateParticleChain) and drawn as quads (DrawParticleQuads). Returns 0. */
 u32 DebrisCloudState(Fsm *f)
 {
-    QuadObj *o = (QuadObj *)P32_GET(f->obj);
+    QuadObj *o = (QuadObj *)f->obj;
 
     if (f->state == 3) {
         f->state = 0x19;
@@ -891,7 +891,7 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     if (slot == NULL) {
         return;
     }
-    obj = (QuadObj *)P32_GET(slot->obj);
+    obj = (QuadObj *)slot->obj;
     owner = P32_GET(a->map);
     P32_SET(obj->model, NULL);
     P32_SET(obj->rec, P32_GET(m->unk));

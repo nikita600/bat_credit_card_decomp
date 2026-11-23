@@ -21,7 +21,7 @@ u32 FillObjectVertexCache(CapeObj *o)
     u16 *t1;
     u16 *t2;
     PlayerVertIdx *m;
-    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *s0 = (Actor *)CurrentScene[0]->obj;
     int i0;
     int i1;
     int i2;
@@ -67,7 +67,7 @@ u32 FillObjectVertexCache(CapeObj *o)
         o->node[6].y = PY(i5);
     }
     if (s0->stateFlags & 4) {
-        Vehicle *s4 = (Vehicle *)P32_GET(((Fsm *)(uptr)(u32)s0->attacker)->obj);
+        Vehicle *s4 = (Vehicle *)((Fsm *)(uptr)(u32)s0->attacker)->obj;
         s16 ang[3];
         Matrix mat;
         int i;
@@ -165,7 +165,7 @@ u16 BuildCapeMesh(void *obj)
     default:
         return 0;
     }
-    if (((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 4) {
+    if (((Actor *)CurrentScene[0]->obj)->stateFlags & 4) {
         (o->base += -(2));
     }
     for (t1 = 0; (u8)t1 < 7; t1++) {
@@ -414,7 +414,7 @@ void UpdateCapeSimulation(void *obj)
         return;
     }
     par = P32_GET(b->parent);
-    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    pl = (Actor *)CurrentScene[0]->obj;
     b->cell = par->cell;
     b->prevCell = par->pad2A;
     P32_SET(b->map, P32_GET(par->map));
@@ -541,7 +541,7 @@ void UpdateCapeSimulation(void *obj)
  * state 0x23 and sets the flag halfword 0x658, else clears it. Always returns 0. */
 int ClothHelperState(Fsm *s)
 {
-    CapeObj *o = (CapeObj *)P32_GET(s->obj);
+    CapeObj *o = (CapeObj *)s->obj;
     u16 st = s->state;
 
     if (st == 0x23 || st >= 0x24) {

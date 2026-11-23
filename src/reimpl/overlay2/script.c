@@ -9,7 +9,7 @@
 
 #define EV_FLAG(n) ((MarkedBitSet[(n) >> 5] & (1 << ((n) & 0x1F))) != 0)
 
-#define STK(f, i) (*(u32 *)&(f)->stack[i])
+#define STK(f, i) ((f)->stack[i].word)
 
 /* Puts the slot into the wait state 0x1B for `frames` frames (the old state is pushed below the counter). */
 #define EV_WAIT(f, frames) do { PUSHW(f, (f)->state); (f)->state = 0x1B; PUSHW(f, frames); } while (0)
@@ -311,7 +311,7 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
     while (it != NULL) {
         u16 fl = it->flags;
 
-        if ((fl & 0xFF00) == 0xC00 && (fl & 0xFF) == cmd->a && ((EvScript *)P32_GET(it->request))->cell == s->cell) {
+        if ((fl & 0xFF00) == 0xC00 && (fl & 0xFF) == cmd->a && ((EvScript *)it->request)->cell == s->cell) {
             if (it == (FileSlot *)f) {
                 r = 2;
             } else {
@@ -320,7 +320,7 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
         }
         q = ScriptSlotList;
         if (q->cur != NULL) {
-            q->cur = P32_GET(q->cur->next);
+            q->cur = q->cur->next;
         }
         it = ScriptSlotList->cur;
     }
@@ -698,7 +698,7 @@ s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *an
     } else {
         slot->flags = k | 0xD00;
     }
-    s = (EvScript *)P32_GET(slot->request);
+    s = (EvScript *)slot->request;
     scr = PIECE_SCRIPT(p, k);
     P32_SET(s->base, scr);
     P32_SET(s->pc, (u8 *)scr + 4);

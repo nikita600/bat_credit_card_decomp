@@ -7,7 +7,6 @@
 #include "core/debug.h"
 #include "core/memory.h"
 #ifdef PLATFORM_PC
-#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #endif
@@ -16,29 +15,50 @@
     do { \
         FileSlot *n_ = P32_GET(FreeSlotLists[pool].free); \
         while (n_ != NULL) { \
-            FileSlot *nx_ = P32_GET(n_->next); \
-            FreeMemory(n_); \
+            FileSlot *nx_ = n_->next; \
+            FreeSlotStorage(n_); \
             n_ = nx_; \
         } \
         P32_SET(FreeSlotLists[pool].free, NULL); \
     } while (0)
 
-#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
-typedef struct SlotListAllocation {
-    void *base;
-    SlotList list;
-} SlotListAllocation;
-#endif
-
 GVAR(u32, DefaultSlotBlockSize, []);
 
 GVAR(SlotPool, FreeSlotLists, [8]);
 
-GVAR(s32, SlotHeaderSize);           /* size of the slot header, 0x3C */
+GVAR(s32, SlotHeaderSize);           /* size of the slot header */
 
 GVAR(char, IllegalTaskFunctionFormat, []);        /* "Illegal task function, %lx" */
 
 GVAR(char, StateTypeFormat, []);        /* "State: %d, Type %x" */
+
+/* Retain the original allocation address when native pointers need stronger alignment. */
+static void *AllocSlotStorage(u32 size)
+{
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+    const uintptr_t mask = _Alignof(void *) - 1;
+    u8 *base = AllocMemory(size + sizeof(void *) + mask);
+    void **prefix;
+
+    if (base == NULL) {
+        return NULL;
+    }
+    prefix = (void **)(((uintptr_t)base + mask) & ~mask);
+    *prefix = base;
+    return prefix + 1;
+#else
+    return AllocMemory(size);
+#endif
+}
+
+static void FreeSlotStorage(void *storage)
+{
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+    FreeMemory(((void **)storage)[-1]);
+#else
+    FreeMemory(storage);
+#endif
+}
 
 void SetDefaultSlotBlockSizeRounded(u32 size);    // 0x8005030C
 /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
@@ -87,25 +107,25 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
 
     slot = P32_GET(FreeSlotLists[pool].free);
     if (slot != NULL) {
-        P32_SET(FreeSlotLists[pool].free, P32_GET(slot->next));
+        P32_SET(FreeSlotLists[pool].free, slot->next);
     } else {
-        slot = AllocMemory(SlotHeaderSize + size);
+        slot = AllocSlotStorage(SlotHeaderSize + size);
         if (slot == NULL) {
             return NULL;
         }
         if (size == 0) {
-            P32_SET(slot->request, NULL);
+            slot->request = NULL;
             slot->pool = 0;
-            slot->size = 0;
         } else {
             slot->pool = pool | 0x10;
-            slot->size = size;
-            P32_SET(slot->request, (FileRequest *)((u8 *)slot + SlotHeaderSize));
+            slot->request = (FileRequest *)(slot + 1);
         }
+        /* The original allocation size occupied the final stack word on first use. */
+        slot->stack[8].word = size;
     }
-    P32_SET(slot->next, NULL);
-    P32_SET(slot->prev, NULL);
-    P32_SET(slot->callback, (int (*)(FileSlot *))cb);
+    (slot->next = NULL);
+    (slot->prev = NULL);
+    (slot->callback = (int (*)(FileSlot *))cb);
     slot->sp = 0;
     slot->flags = 0;
     slot->state = 0;
@@ -120,10 +140,10 @@ void ReleaseFileSlot(FileSlot *slot)
         if (slot->pool & 0x10) {
             int pool = slot->pool & 7;
 
-            P32_SET(slot->next, P32_GET(FreeSlotLists[pool].free));
+            (slot->next = P32_GET(FreeSlotLists[pool].free));
             P32_SET(FreeSlotLists[pool].free, slot);
         } else {
-            FreeMemory(slot);
+            FreeSlotStorage(slot);
         }
     }
 }
@@ -134,10 +154,9 @@ void FreeFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
         if (!(slot->pool & 0x10)) {
-            FreeMemory(P32_GET(slot->request));
-            P32_SET(slot->request, (FileRequest *)0x01010101);
+            FreeMemory(slot->request);
         }
-        FreeMemory(slot);
+        FreeSlotStorage(slot);
     }
 }
 
@@ -172,26 +191,11 @@ void FreePooledSlots(int size)
 /* Allocates an empty list. */
 SlotList *AllocSlotList(void)
 {
-#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
-    /* The game heap aligns its allocations to four bytes. */
-    const uintptr_t mask = _Alignof(SlotListAllocation) - 1;
-    void *base = AllocMemory(sizeof(SlotListAllocation) + mask);
-    SlotListAllocation *allocation;
-    SlotList *list;
-
-    if (base == NULL) {
-        return NULL;
-    }
-    allocation = (SlotListAllocation *)(((uintptr_t)base + mask) & ~mask);
-    allocation->base = base;
-    list = &allocation->list;
-#else
-    SlotList *list = AllocMemory(sizeof(SlotList));
+    SlotList *list = AllocSlotStorage(sizeof(SlotList));
 
     if (list == NULL) {
         return NULL;
     }
-#endif
     InitListCursor(list);
     return list;
 }
@@ -213,18 +217,12 @@ void FreeSlotList(SlotList *list)
     FileSlot *n = list->head;
 
     while (n != NULL) {
-        FileSlot *next = P32_GET(n->next);
+        FileSlot *next = n->next;
 
         ReleaseFileSlot(n);
         n = next;
     }
-#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
-    SlotListAllocation *allocation = (SlotListAllocation *)((u8 *)list - offsetof(SlotListAllocation, list));
-
-    FreeMemory(allocation->base);
-#else
-    FreeMemory(list);
-#endif
+    FreeSlotStorage(list);
 }
 
 // 0x80050740
@@ -240,7 +238,7 @@ FileSlot *RewindListCursor(SlotList *list)
 FileSlot *AdvanceListCursor(SlotList *list)
 {
     if (list->cur != NULL) {
-        list->cur = P32_GET(list->cur->next);
+        list->cur = list->cur->next;
     }
     return list->cur;
 }
@@ -251,10 +249,10 @@ void InsertSlotAtFront(SlotList *list, void *nodep)
 {
     FileSlot *node = nodep;
 
-    P32_SET(node->prev, NULL);
-    P32_SET(node->next, list->head);
+    (node->prev = NULL);
+    (node->next = list->head);
     if (list->head != NULL) {
-        P32_SET(list->head->prev, node);
+        (list->head->prev = node);
     }
     list->head = node;
     if (list->last == NULL) {
@@ -269,10 +267,10 @@ void AppendSlot(SlotList *list, void *nodep)
 {
     FileSlot *node = nodep;
 
-    P32_SET(node->next, NULL);
-    P32_SET(node->prev, list->last);
+    (node->next = NULL);
+    (node->prev = list->last);
     if (list->last != NULL) {
-        P32_SET(list->last->next, node);
+        (list->last->next = node);
     }
     if (list->head == NULL) {
         list->head = node;
@@ -286,8 +284,8 @@ void AppendSlot(SlotList *list, void *nodep)
 void UnlinkSlot(SlotList *list, void *nodep)
 {
     FileSlot *node = nodep;
-    FileSlot *prev = P32_GET(node->prev);
-    FileSlot *next = P32_GET(node->next);
+    FileSlot *prev = node->prev;
+    FileSlot *next = node->next;
 
     if (list->head == node) {
         list->head = next;
@@ -299,10 +297,10 @@ void UnlinkSlot(SlotList *list, void *nodep)
         list->cur = prev;
     }
     if (prev != NULL) {
-        P32_SET(prev->next, next);
+        (prev->next = next);
     }
     if (next != NULL) {
-        P32_SET(next->prev, prev);
+        (next->prev = prev);
     }
     ReleaseFileSlot(node);
     list->count--;
@@ -315,7 +313,7 @@ void ClearSlotList(SlotList *list)
     FileSlot *n = list->head;
 
     while (n != NULL) {
-        FileSlot *next = P32_GET(n->next);
+        FileSlot *next = n->next;
 
         ReleaseFileSlot(n);
         n = next;
@@ -335,23 +333,23 @@ int RunSlotState(FileSlot *slot)
     } else if (slot->state < 3) {
         return 0;
     }
-    if (P32_GET(slot->callback) == NULL) {
+    if (slot->callback == NULL) {
         return 0;
     }
 #ifdef PLATFORM_PC
     /* callbacks are host functions here, not PS1 addresses: valid = inside the program's code */
-    if ((u32)(uptr)P32_GET(slot->callback) < 0x401000u || (u32)(uptr)P32_GET(slot->callback) >= 0x1000000u) {
-        fprintf(stderr, "[slots] illegal task function %p in slot %p (state %d, flags 0x%X, pool 0x%X)\n", (void *)P32_GET(slot->callback), (void *)slot,
+    if ((uintptr_t)slot->callback < 0x401000u || (uintptr_t)slot->callback >= 0x1000000u) {
+        fprintf(stderr, "[slots] illegal task function %p in slot %p (state %d, flags 0x%X, pool 0x%X)\n", (void *)slot->callback, (void *)slot,
                 (int)slot->state, (unsigned)slot->flags, (unsigned)slot->pool);
 #else
-    if ((u32)P32_GET(slot->callback) - 0x80010000 > 0xDC000) {
+    if ((u32)slot->callback - 0x80010000 > 0xDC000) {
 #endif
-        DebugPrintf((u32)(uptr)IllegalTaskFunctionFormat, (u32)(uptr)P32_GET(slot->callback));
+        DebugPrintf((u32)(uptr)IllegalTaskFunctionFormat, (u32)(uptr)slot->callback);
         DebugPrintf((u32)(uptr)StateTypeFormat, slot->state, slot->flags);
         PLAT_TRAP_V0_ZERO();   /* the trap leaves the last call's result (0) in v0 */
         return 0;
     }
-    result = (s16)P32_GET(slot->callback)(slot);
+    result = (s16)slot->callback(slot);
     if (result == 2) {
         slot->state = 1;
     }
@@ -372,24 +370,24 @@ void RunSlotList(SlotList *list)
             break;
         }
         if (n->state == 1) {
-            next = P32_GET(n->next);
+            next = n->next;
             UnlinkSlot(list, n);
         } else {
             result = RunSlotState(n);
-            next = P32_GET(n->next);
+            next = n->next;
         }
         n = next;
     }
 }
 
 // 0x80050A8C
-/* Initialises the pools: default block size 0, header size 0x3C, all pools empty and unused. */
+/* Initialises the pools and the slot header size. */
 void InitSlotPools(void)
 {
     int i;
 
     SetDefaultSlotBlockSizeRounded(0);
-    SlotHeaderSize = 0x3C;
+    SlotHeaderSize = sizeof(FileSlot);
     for (i = 0; i < 8; i++) {
         P32_SET(FreeSlotLists[i].free, NULL);
         FreeSlotLists[i].size = 0;

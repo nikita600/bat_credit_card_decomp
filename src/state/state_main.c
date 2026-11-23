@@ -220,7 +220,7 @@ s16 ButtonCodeLeftB;
 s16 ButtonCodeCursorB;
 s16 ButtonCodeLeftA;
 s16 ButtonCodeCursorA;
-struct MainScene *CurrentScene[114];
+FileSlot *CurrentScene[114];
 u8 AreaVariant[4];
 u8 CurrentLevelNumber[1];
 u8 EffectModeBits[8];

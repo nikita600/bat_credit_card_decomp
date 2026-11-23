@@ -73,7 +73,7 @@ typedef struct MapFileReq {
     u32 f34;                     /* 0x34: map id (0..5), read as a halfword */
 } MapFileReq;
 
-/* Slot of the map load callbacks (a FileSlot with the state word at 0x32 and the request at 0x38). */
+/* Request behind a slot used by the map load callbacks. */
 typedef struct MapLoadReq {
     s16 id;                      /* 0x00: index into AssetTable */
     u8 pad2[2];
@@ -94,16 +94,6 @@ typedef struct MapLoadReq {
     u32 f30;                     /* 0x30: ctx index / cell index / object index, see the users */
     u32 f34;                     /* 0x34: 0xFE / unit index */
 } MapLoadReq;
-
-typedef struct MapLoadSlot {
-    u8 pad0[8];
-    u32 callback;                /* 0x08: the function called every frame (LoadMapObjectTask replaces itself) */
-    u8 padC[0x26];
-    u16 state;                   /* 0x32: 3 = start, 6 = read, 5 = wait, 7 = finish */
-    u8 pad34[2];
-    u16 flags36;                 /* 0x36: low byte kept, high byte = priority class (0x14..0x16) */
-    P32(void) req;               /* 0x38 */
-} MapLoadSlot;
 
 /* Request of LoadCellNeighbourContexts: `cell` is a map cell index, `mask` the neighbours (bit n) that are wanted. */
 typedef struct MapNearReq {
@@ -178,7 +168,7 @@ extern void BuildMinimapBuffer(void);    /* callback in OVL2 (the minimap buffer
 
 u16 GetMissionTableByte(void);                                      /* overlay function, TODO: name */
 /* forward declarations: the functions are in address order */
-int LoadMapTexturesTask(MapLoadSlot *slot);
+int LoadMapTexturesTask(FileSlot *slot);
 
 MapCtx *FindMbxContext(u32 key);
 
@@ -200,19 +190,19 @@ static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, i
         if (ctx == NULL) {
             ctx = PickFreeMapContext(key);
             if (ctx != NULL) {
-                MapLoadSlot *ls;
+                FileSlot *ls;
                 MapLoadReq *req;
 
                 ctx->priority = 0;
                 ctx->count = 0;
                 ctx->busy = 1;
                 ctx->key = key;
-                ls = (MapLoadSlot *)AllocFileSlot((FileCb)LoadMapTexturesTask, 0x38);
+                ls = AllocFileSlot((FileCb)LoadMapTexturesTask, sizeof(MapLoadReq));
                 if (ls == NULL) {
                     MAP_FAIL(line);
                 }
-                ls->flags36 = (u8)ls->flags36 | 0x1500;
-                req = P32_GET(ls->req);
+                ls->flags = (u8)ls->flags | 0x1500;
+                req = (MapLoadReq *)ls->request;
                 req->f2C = key & 0x7FFF;
                 req->f34 = 0xFE;
                 P32_SET(req->ctxRect, &ctx->pic.rect);
@@ -371,7 +361,7 @@ void FillOverlayArea(void)
  * clears the actors. Does nothing when the request's map id is out of range. */
 int MapFileLoadedCallback(FileSlot *slot)
 {
-    MapFileReq *req = (MapFileReq *)P32_GET(slot->request);
+    MapFileReq *req = (MapFileReq *)slot->request;
 
     if ((u16)req->f34 < 6) {
         s32 bit = req->f30;
@@ -439,7 +429,7 @@ int SwitchMap(u32 id)
 /* Callback after a map file was found: returns 2 when switching to the request's map needs a load, else 0. */
 int MapFileFoundCallback(FileSlot *slot)
 {
-    return (u16)SwitchMap((u16)((MapFileReq *)P32_GET(slot->request))->f34) != 0 ? 2 : 0;
+    return (u16)SwitchMap((u16)((MapFileReq *)slot->request)->f34) != 0 ? 2 : 0;
 }
 
 // 0x8002F0A8
@@ -461,7 +451,7 @@ FileSlot *StartMapLoad(u32 arg)
             name[3] = arg + '0';
             slot = FileIoHandler((s16)TextureFileId[0], name, (u32)(uptr)buffer, (u32)(uptr)MapFileLoadedCallback, (u32)(uptr)MapFileFoundCallback);
             if (slot != NULL) {
-                ((MapFileReq *)P32_GET(slot->request))->f34 = id;
+                ((MapFileReq *)slot->request)->f34 = id;
             }
             return slot;
         }
@@ -591,9 +581,9 @@ void RunMapSetupHooks(void *map)
  * two nibbles of req->f2C) and sizes it, 6 waits for the CD and starts the read into the map buffer, 5 waits
  * for the read, 7 runs the chunk handlers of the file and frees the context. Returns 1 while waiting, 2 when
  * done. */
-int LoadMapTexturesTask(MapLoadSlot *slot)
+int LoadMapTexturesTask(FileSlot *slot)
 {
-    MapLoadReq *req = P32_GET(slot->req);
+    MapLoadReq *req = (MapLoadReq *)slot->request;
     MapCtx *ctx = P32_GET(req->ctx);
 
     switch (slot->state) {
@@ -690,9 +680,9 @@ MapCtx *PickFreeMapContext(u32 flags)
 /* Loads what the neighbours of a cell (the cell itself and four around it) need: ages all contexts, marks the
  * contexts those neighbours already use, and starts loading the missing ones. Returns 2 when the cell is empty
  * or there is nothing to do (the wanted bits that were found are kept in req->mask), 0 otherwise. */
-int LoadCellNeighbourContexts(MapLoadSlot *slot)
+int LoadCellNeighbourContexts(FileSlot *slot)
 {
-    MapNearReq *req = (MapNearReq *)P32_GET(slot->req);
+    MapNearReq *req = (MapNearReq *)slot->request;
     u32 *cells = (u32 *)OverlayLoadArea;
     MapUnit *units[5];
     u32 cell = cells[(s16)req->cell];
@@ -757,9 +747,9 @@ int LoadCellNeighbourContexts(MapLoadSlot *slot)
 // 0x8002FDEC
 /* Binds the units of an 8x8 window of cells (req->x, req->z) to their contexts the way LoadCellNeighbourContexts does for
  * one cell. Returns 2 when none of the cells in the window is still being set up, else 0. */
-int BindUnitWindowContexts(MapLoadSlot *slot)
+int BindUnitWindowContexts(FileSlot *slot)
 {
-    MapGridReq *req = (MapGridReq *)P32_GET(slot->req);
+    MapGridReq *req = (MapGridReq *)slot->request;
     u32 *cells = (u32 *)OverlayLoadArea;
     int found = 0;
     s16 i;
@@ -799,9 +789,9 @@ int BindUnitWindowContexts(MapLoadSlot *slot)
 /* File slot callback: sets an object up from its loaded unit. State 3 or 5: builds the object (via
  * ParseMapHeader), links cell, object and unit, and runs RunMapSetupHooks unless flag 4 of MapFlags is set.
  * Returns 2 when done, 0 for any other state. */
-int LoadMapTask(MapLoadSlot *slot)
+int LoadMapTask(FileSlot *slot)
 {
-    MapLoadReq *req = P32_GET(slot->req);
+    MapLoadReq *req = (MapLoadReq *)slot->request;
     MapObj *obj = MAP_OBJ(req->f2C);
     MapUnit *unit = &MapUnits[req->f34];
     u32 *cells = (u32 *)OverlayLoadArea;
@@ -979,9 +969,9 @@ int FindFreeMapUnit(int unused, u32 flag)
  * of the cell, two hex digits) and size it; 6 reads it from the CD into the unit's buffer; 7 runs the chunk
  * handlers and turns the slot into a LoadMapTask slot. Returns 1 while busy; at the end 0, or 1 when
  * bit 0x400 of GameStateFlags is set. */
-int LoadMapObjectTask(MapLoadSlot *slot)
+int LoadMapObjectTask(FileSlot *slot)
 {
-    MapLoadReq *req = P32_GET(slot->req);
+    MapLoadReq *req = (MapLoadReq *)slot->request;
     u32 objIdx = (u8)req->f30;
     u32 unitIdx = (u8)req->f34;
     int result = 1;
@@ -1035,8 +1025,8 @@ int LoadMapObjectTask(MapLoadSlot *slot)
             req->f30 = old;
         }
         slot->state = 5;
-        (slot->callback = (u32)(uptr)LoadMapTask);
-        slot->flags36 = (u8)slot->flags36 | 0x1600;
+        slot->callback = LoadMapTask;
+        slot->flags = (u8)slot->flags | 0x1600;
         if (!(GameStateFlags[0] & 0x400)) {
             result = 0;
         }
@@ -1337,7 +1327,7 @@ FileSlot *StartCellLoad(int cellArg)
     s16 cellIdx = cellArg;
     u32 cell = cells[cellIdx];
     u32 tile = (cell & 0xFFF0) >> 4;
-    MapLoadSlot *slot;
+    FileSlot *slot;
     MapLoadReq *req;
     MapUnit *unit;
     int obj;
@@ -1379,12 +1369,12 @@ FileSlot *StartCellLoad(int cellArg)
         if (waited > 0) {
             ClearMessage(0xFF);
         }
-        slot = (MapLoadSlot *)AllocFileSlot((FileCb)LoadMapObjectTask, 0x38);
+        slot = AllocFileSlot((FileCb)LoadMapObjectTask, sizeof(MapLoadReq));
         if (slot == NULL) {
             MAP_FAIL(0xED2);
         }
-        slot->flags36 = (u8)slot->flags36 | 0x1400;
-        req = P32_GET(slot->req);
+        slot->flags = (u8)slot->flags | 0x1400;
+        req = (MapLoadReq *)slot->request;
         req->f2C = cellIdx;
         req->f30 = obj;
         req->f34 = unitIdx;
@@ -1392,12 +1382,12 @@ FileSlot *StartCellLoad(int cellArg)
         req->id = (s16)MapTextureFileIds[TileGroupToTextureIndex[tile >> 8]];
         MapUnits[unitIdx].flags |= 2;
     } else {
-        slot = (MapLoadSlot *)AllocFileSlot((FileCb)LoadMapTask, 0x38);
+        slot = AllocFileSlot((FileCb)LoadMapTask, sizeof(MapLoadReq));
         if (slot == NULL) {
             MAP_FAIL(0xEF4);
         }
-        slot->flags36 = (u8)slot->flags36 | 0x1600;
-        req = P32_GET(slot->req);
+        slot->flags = (u8)slot->flags | 0x1600;
+        req = (MapLoadReq *)slot->request;
         req->f2C = obj;
         req->f30 = cellIdx;
         req->f34 = unitIdx;
@@ -1476,7 +1466,7 @@ void QueueMapBlockSlots(int x, SlotList *queue, int y, int z)
     }
     slot = AllocFileSlot((FileCb)BindUnitWindowContexts, -1);
     if (slot) {
-        args = (MapGridReq *)P32_GET(slot->request);
+        args = (MapGridReq *)slot->request;
         slot->flags = (u8)slot->flags | 0x1800;
         (args->f00 = (s16)x);
         args->x = (s16)y;
@@ -1544,15 +1534,17 @@ void StoreStartPos(u32 a, u32 b, int c)
 // 0x80032034
 /* Remembers the position of an object as the start position of the level (kinds 0, 0x10, 0x11), or forgets it
  * when the object is of kind 0x43 with a value of 0x32/0x33 in its third word. */
-void RememberLevelStartPos(int type, void *obj)
+void RememberLevelStartPos(int type, const FileSlot *slot)
 {
-    PosRec *rec = P32_GET(((PosObj *)obj)->rec);
+    const PosRec *rec;
+
+    if (slot == NULL) {
+        return;
+    }
+    rec = (const PosRec *)slot->obj;
 
     if ((rec->x >> 15) == 0x43 && (u32)((rec->z >> 15) - 0x32) < 2) {
         ClearPlayerStartPoint();
-        return;
-    }
-    if (obj == NULL) {
         return;
     }
     if ((u16)type == 0 || (u16)(type - 0x10) < 2) {
@@ -1651,7 +1643,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
     u16 nearest = 0xFF;
     u16 current;
     u8 *tex;
-    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *level = (Actor *)CurrentScene[0]->obj;
     int halfX = (s16)px / 2;
     int halfZ = (s16)pz / 2;
     int s2;
@@ -1911,7 +1903,7 @@ int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot)
     u8 idx = msg[1];
 
     if (idx < 8) {
-        MapObj *obj = P32_GET(((MapLoadReq *)P32_GET(slot->request))->obj);
+        MapObj *obj = P32_GET(((MapLoadReq *)slot->request)->obj);
 
         if (obj != NULL) {
             obj->tableBytes[idx] = msg[2];
@@ -1928,7 +1920,7 @@ int HandleRequestMapSlotMessage(const u8 *msg)
         FileSlot *slot = StartMapLoad(msg[1]);
 
         if (slot != NULL) {
-            MapLoadReq *req = (MapLoadReq *)P32_GET(slot->request);
+            MapLoadReq *req = (MapLoadReq *)slot->request;
 
             req->f2C = msg[1];
             req->f30 = msg[2];
@@ -1945,7 +1937,7 @@ int CountQueuedLoadSlots(void)
     SlotQueue *q = MapUpdateQueue;
     int n = 0;
 
-    for (q->cur = q->head; q->cur != NULL; q->cur = P32_GET(q->cur->next)) {
+    for (q->cur = q->head; q->cur != NULL; q->cur = q->cur->next) {
         if ((q->cur->flags & 0xFF00) == 0x1400) {
             n++;
         }
@@ -2024,7 +2016,7 @@ void DrawLevelDebugInfo(void)
 
     if (scene == 0 || (u8)(scene - 0x10) < 2) {
         if (CurrentScene[0] != NULL) {
-            DrawLoaderDebugInfo((LevelInfo *)(uptr)(u32)CurrentScene[0]->field38);
+            DrawLoaderDebugInfo((LevelInfo *)CurrentScene[0]->obj);
         }
     }
 }
@@ -2048,7 +2040,7 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
     cls = (u16)cls;
     do {
         if ((cur->flags & 0xFF00) == cls) {
-            MapLoadReq *req = (MapLoadReq *)P32_GET(cur->request);
+            MapLoadReq *req = (MapLoadReq *)cur->request;
             u8 a;
             s16 b;
 
@@ -2066,7 +2058,7 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
         }
         q = MapUpdateQueue;
         if (q->cur != NULL) {
-            q->cur = P32_GET(q->cur->next);
+            q->cur = q->cur->next;
         }
         cur = MapUpdateQueue->cur;
     } while (cur != NULL);
@@ -2104,7 +2096,7 @@ void UnloadUnusedSlots(FileSlot **keep)
 
             if (cls == 0x1400 || cls == 0x1600) {
                 if (cur->state == 0 || cur->state == 3) {
-                    MapLoadReq *req = (MapLoadReq *)P32_GET(cur->request);
+                    MapLoadReq *req = (MapLoadReq *)cur->request;
                     s8 obj = (cls == 0x1600) ? (u8)req->f2C : (u8)req->f30;
 
                     ReleaseMapObject((u16)obj, 1);
@@ -2114,7 +2106,7 @@ void UnloadUnusedSlots(FileSlot **keep)
         }
         q = MapUpdateQueue;
         if (q->cur != NULL) {
-            q->cur = P32_GET(q->cur->next);
+            q->cur = q->cur->next;
         }
         cur = MapUpdateQueue->cur;
     } while (cur != NULL);
@@ -2184,8 +2176,8 @@ void StartLoadingAroundCell(int cell, SlotList *queue)
     slot = AllocFileSlot((FileCb)LoadCellNeighbourContexts, -1);
     if (slot != NULL) {
         slot->flags = (u8)slot->flags | 0x1800;
-        ((MapNearReq *)P32_GET(slot->request))->cell = (s16)cell;
-        ((MapNearReq *)P32_GET(slot->request))->mask = 0xFF;
+        ((MapNearReq *)slot->request)->cell = (s16)cell;
+        ((MapNearReq *)slot->request)->mask = 0xFF;
         AppendSlot(queue, slot);
     }
     QueueOverlayCallbackSlot();

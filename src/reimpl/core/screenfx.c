@@ -259,10 +259,10 @@ void StartTransitionCallback(void)
  * noise table advance and a full-screen gradient is drawn from the wave table, one colour per corner. Returns
  * 2 when the level does not allow the effect (and clears its flag), otherwise 0 (also when GetVehicleMode says to
  * skip this frame, then nothing is drawn). */
-int UpdateGradientEffect(ScreenFx *fx)
+int UpdateGradientEffect(FileSlot *fx)
 {
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
-    u32 *n = P32_GET(fx->noise);
+    LevelInfo *level = (LevelInfo *)CurrentScene[0]->obj;
+    u32 *n = ((u32 *)fx->obj);
     Rect rect;
     u8 colours[16];
 
@@ -305,10 +305,10 @@ int UpdateGradientEffect(ScreenFx *fx)
  * the delta below it, bounded by the limit of the level; then two gradient bars are drawn from the
  * value and the (animated) random phases, and value and delta are pushed back.
  * Returns 2 when the value ran below zero (effect finished), 0 otherwise. */
-int UpdateScreenEffect(ScreenFx *fx)
+int UpdateScreenEffect(FileSlot *fx)
 {
-    u32 *noise = P32_GET(fx->noise);
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    u32 *noise = ((u32 *)fx->obj);
+    LevelInfo *level = (LevelInfo *)CurrentScene[0]->obj;
     int levelIdx = 3;
     int value;
     int delta;
@@ -329,17 +329,17 @@ int UpdateScreenEffect(ScreenFx *fx)
         if (fx->sp >= 8) {
             FX_FAIL(0x216);
         }
-        fx->stack[fx->sp++] = 0;
+        fx->stack[fx->sp++].signedWord = 0;
         if (fx->sp >= 8) {
             FX_FAIL(0x217);
         }
-        fx->stack[fx->sp++] = 0x28;
+        fx->stack[fx->sp++].signedWord = 0x28;
     }
 
     fx->sp--;
-    delta = fx->stack[fx->sp];
+    delta = fx->stack[fx->sp].signedWord;
     fx->sp--;
-    value = fx->stack[fx->sp];
+    value = fx->stack[fx->sp].signedWord;
 
     if (fx->state >= 0x1B && fx->state < 0x1D) {
         value += delta;
@@ -390,11 +390,11 @@ int UpdateScreenEffect(ScreenFx *fx)
     if (fx->sp >= 8) {
         FX_FAIL(0x281);
     }
-    fx->stack[fx->sp++] = value;
+    fx->stack[fx->sp++].signedWord = value;
     if (fx->sp >= 8) {
         FX_FAIL(0x282);
     }
-    fx->stack[fx->sp++] = delta;
+    fx->stack[fx->sp++].signedWord = delta;
     return 0;
 }
 
@@ -424,7 +424,7 @@ void UpdateScreenTransition(void)
         break;
     }
 
-    level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    level = (LevelInfo *)CurrentScene[0]->obj;
 
     if (!(GradientEffectFlags & 1) && (level->flags & 2)) {
         slot = AllocFileSlot((FileCb)UpdateGradientEffect, -1);

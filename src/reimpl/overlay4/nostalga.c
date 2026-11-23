@@ -22,7 +22,7 @@
 
 #define PAD_FIRE_MASK   PadButtons[27]
 
-#define SLOT_NEW(cb)            ((NostSlot *)AllocFileSlot((FileCb)(cb), -1))
+#define SLOT_NEW(cb)            AllocFileSlot((FileCb)(cb), -1)
 
 /* Hooks the primitive into the ordering table slot `n` of the current table. */
 #define PRIM_LINK_AT(p, n) \
@@ -51,15 +51,15 @@ typedef struct NostTile {
 GVAR(u16, PadButtons, []);
 GVAR_FAR(u32, NostalgiaHighScore);           /* high score, kept in the EXE */
 
-int StarState(NostSlot *slot);
+int StarState(FileSlot *slot);
 
-int BulletState(NostSlot *slot);
+int BulletState(FileSlot *slot);
 
-int ExplosionState(NostSlot *slot);
+int ExplosionState(FileSlot *slot);
 
-int EnemyUfoState(NostSlot *slot);
+int EnemyUfoState(FileSlot *slot);
 
-int PlayerShipState(NostSlot *slot);
+int PlayerShipState(FileSlot *slot);
 
 void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY);
 
@@ -68,7 +68,7 @@ void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY);
 // 0x8001E1C4
 /* Two objects hit each other: `a` gets state 0x1F (hit), `b` gets state 5 (spent); the old states are pushed.
  * Objects that are already dying (states 5, 0x1F, 0x20, 0x21) are ignored. */
-void ResolveHit(NostSlot *a, NostSlot *b)
+void ResolveHit(FileSlot *a, FileSlot *b)
 {
     u16 s = a->state;
 
@@ -79,9 +79,9 @@ void ResolveHit(NostSlot *a, NostSlot *b)
     if (s == 5 || (u32)(s - 0x20) < 2 || s == 0x1F) {
         return;
     }
-    a->stack[a->sp++] = a->state;
+    a->stack[a->sp++].word = a->state;
     a->state = 0x1F;
-    b->stack[b->sp++] = b->state;
+    b->stack[b->sp++].word = b->state;
     b->state = 5;
 }
 
@@ -103,15 +103,15 @@ int IsWithinBox(NostObj *a, NostObj *b, u16 w, u16 h)
 
 // 0x8001E2F0
 /* Collision of `slot` (its position is `pos`) with every object of the main list. */
-void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
+void CheckSlotCollisions(FileSlot *slot, NostObj *pos)
 {
     SlotList *list = P32_GET(NostalgiaGame->objects);
-    NostSlot *other;
+    FileSlot *other;
 
-    other = (NostSlot *)list->head;
-    list->cur = (FileSlot *)other;
+    other = list->head;
+    list->cur = other;
     while (other != NULL) {
-        NostObj *o = P32_GET(other->obj);
+        NostObj *o = (NostObj *)other->obj;
 
         switch ((u16)(slot->flags - 1)) {
         case 0:                                         /* enemy */
@@ -140,7 +140,7 @@ void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
             break;
         }
         list = P32_GET(NostalgiaGame->objects);
-        other = (NostSlot *)AdvanceListCursor(list);
+        other = AdvanceListCursor(list);
     }
 }
 
@@ -208,9 +208,9 @@ void DrawNostalgiaSprite(NostObj *pos, u16 frame, u16 scaleX, u16 scaleY)
 
 // 0x8001E744
 /* Star: falls down at its own speed, coloured, restarts at the top. */
-int StarState(NostSlot *slot)
+int StarState(FileSlot *slot)
 {
-    NostObj *o = P32_GET(slot->obj);
+    NostObj *o = (NostObj *)slot->obj;
     NostTile *t;
 
     switch (slot->state) {
@@ -250,9 +250,9 @@ int StarState(NostSlot *slot)
 
 // 0x8001E9E0
 /* Bullet (player's flies up, enemy's down): moves, checks collisions, draws a 2 x 3 rectangle. */
-int BulletState(NostSlot *slot)
+int BulletState(FileSlot *slot)
 {
-    NostObj *o = P32_GET(slot->obj);
+    NostObj *o = (NostObj *)slot->obj;
     NostTile *t;
 
     switch (slot->state) {
@@ -284,9 +284,9 @@ int BulletState(NostSlot *slot)
 
 // 0x8001EB54
 /* Explosion: plays frames 0x19..0x1E, two ticks each; 2 = finished. */
-int ExplosionState(NostSlot *slot)
+int ExplosionState(FileSlot *slot)
 {
-    NostObj *o = P32_GET(slot->obj);
+    NostObj *o = (NostObj *)slot->obj;
 
     switch (slot->state) {
     case 3:
@@ -313,18 +313,18 @@ int ExplosionState(NostSlot *slot)
 
 // 0x8001EC34
 /* Enemy UFO: enters from the top, swings sideways along the sine table, sometimes shoots or dives. */
-int EnemyUfoState(NostSlot *slot)
+int EnemyUfoState(FileSlot *slot)
 {
-    NostObj *o = P32_GET(slot->obj);
+    NostObj *o = (NostObj *)slot->obj;
     u16 frame = 0x37;
-    NostSlot *b;
+    FileSlot *b;
 
     switch (slot->state) {
     case 0x1F:
         NostalgiaGame->score += 100;
         /* fall through */
     case 5:
-        P32_SET(slot->callback, ExplosionState);
+        (slot->callback = ExplosionState);
         slot->state = 3;
         return 0;
     case 3:
@@ -358,9 +358,9 @@ int EnemyUfoState(NostSlot *slot)
             if (b != NULL) {
                 b->flags = (u8)b->flags | 2;
                 InsertSlotAtFront(P32_GET(NostalgiaGame->objects), b);
-                P32_GET(b->obj)->x = o->x;
-                P32_GET(b->obj)->vy = 0x20;
-                P32_GET(b->obj)->y = o->y + 0x80;
+                ((NostObj *)b->obj)->x = o->x;
+                ((NostObj *)b->obj)->vy = 0x20;
+                ((NostObj *)b->obj)->y = o->y + 0x80;
             }
         }
         break;
@@ -382,11 +382,11 @@ int EnemyUfoState(NostSlot *slot)
 
 // 0x8001EF60
 /* Player ship: messages, controls, shooting, explosion and lives. */
-int PlayerShipState(NostSlot *slot)
+int PlayerShipState(FileSlot *slot)
 {
-    NostObj *o = P32_GET(slot->obj);
+    NostObj *o = (NostObj *)slot->obj;
     NostGame *g;
-    NostSlot *b;
+    FileSlot *b;
     int draw = 1;
 
     switch (slot->state) {
@@ -443,7 +443,7 @@ int PlayerShipState(NostSlot *slot)
         break;
     case 5:                                             /* hit */
     case 0x1F:
-        slot->state = slot->stack[--slot->sp];
+        slot->state = slot->stack[--slot->sp].value;
         o->b = 4;
         o->a = 0;
         slot->state = 0x20;
@@ -464,9 +464,9 @@ int PlayerShipState(NostSlot *slot)
                 o->a = 0xC;
                 b->flags = (u8)b->flags | 3;
                 InsertSlotAtFront(P32_GET(NostalgiaGame->objects), b);
-                P32_GET(b->obj)->x = o->x;
-                P32_GET(b->obj)->vy = -0x40;
-                P32_GET(b->obj)->y = o->y - 0x40;
+                ((NostObj *)b->obj)->x = o->x;
+                ((NostObj *)b->obj)->vy = -0x40;
+                ((NostObj *)b->obj)->y = o->y - 0x40;
                 PlaySoundFlat(0x6A);
             }
         }
@@ -511,7 +511,7 @@ void DrawNostalgiaHud(void)
 /* Overlay init: allocates the game state, the two lists, 120 stars and the player. */
 void InitNostalgia(void)
 {
-    NostSlot *s;
+    FileSlot *s;
     u32 i;
 
     NostalgiaGame = AllocMemory(sizeof(NostGame));
@@ -558,7 +558,7 @@ void ExitNostalgia(void)
 /* Overlay update, once per frame: runs the slots, draws the HUD and spawns an enemy every 20 frames. */
 void UpdateNostalgia(void)
 {
-    NostSlot *s;
+    FileSlot *s;
 
     NostalgiaGame->frame++;
     RunSlotList(P32_GET(NostalgiaGame->stars));

@@ -20,7 +20,6 @@ P32_DEFINE_S(FileSlot);
 P32_DEFINE_S(FsmParams);
 P32_DEFINE_S(HudItem);
 P32_DEFINE_S(HudMenu);
-P32_DEFINE_S(MainScene);
 P32_DEFINE_S(MapCtx);
 P32_DEFINE_S(MapLight);
 P32_DEFINE_S(MapObj);
@@ -32,8 +31,6 @@ P32_DEFINE_S(MenuItem);
 P32_DEFINE_S(MocapObj);
 P32_DEFINE_S(ModelEntry);
 P32_DEFINE_S(NostGame);
-P32_DEFINE_S(NostObj);
-P32_DEFINE_S(NostSlot);
 P32_DEFINE_S(NoteChan);
 P32_DEFINE_S(OverlayDesc);
 P32_DEFINE_S(Ovl5Vtbl);
@@ -44,13 +41,11 @@ P32_DEFINE_S(PathGraph);
 P32_DEFINE_S(PathNode);
 P32_DEFINE_S(PickupEnt);
 P32_DEFINE_S(PlatEnt);
-P32_DEFINE_S(PosRec);
 P32_DEFINE_S(ProjKind);
 P32_DEFINE_S(QuadTexOwner);
 P32_DEFINE_S(Rect);
 P32_DEFINE_S(ScriptRec);
 P32_DEFINE_S(SlotList);
-P32_DEFINE_S(SoundTrigger);
 P32_DEFINE_S(TexRect);
 P32_DEFINE_S(TileRec);
 P32_DEFINE_S(Vehicle);
@@ -116,7 +111,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_FsmParams struct FsmParams *
 #define P32_struct_HudItem struct HudItem *
 #define P32_struct_HudMenu struct HudMenu *
-#define P32_struct_MainScene struct MainScene *
 #define P32_struct_MapCtx struct MapCtx *
 #define P32_struct_MapLight struct MapLight *
 #define P32_struct_MapObj struct MapObj *
@@ -128,8 +122,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_MocapObj struct MocapObj *
 #define P32_struct_ModelEntry struct ModelEntry *
 #define P32_struct_NostGame struct NostGame *
-#define P32_struct_NostObj struct NostObj *
-#define P32_struct_NostSlot struct NostSlot *
 #define P32_struct_NoteChan struct NoteChan *
 #define P32_struct_OverlayDesc struct OverlayDesc *
 #define P32_struct_Ovl5Vtbl struct Ovl5Vtbl *
@@ -140,13 +132,11 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_PathNode struct PathNode *
 #define P32_struct_PickupEnt struct PickupEnt *
 #define P32_struct_PlatEnt struct PlatEnt *
-#define P32_struct_PosRec struct PosRec *
 #define P32_struct_ProjKind struct ProjKind *
 #define P32_struct_QuadTexOwner struct QuadTexOwner *
 #define P32_struct_Rect struct Rect *
 #define P32_struct_ScriptRec struct ScriptRec *
 #define P32_struct_SlotList struct SlotList *
-#define P32_struct_SoundTrigger struct SoundTrigger *
 #define P32_struct_TexRect struct TexRect *
 #define P32_struct_TileRec struct TileRec *
 #define P32_struct_Vehicle struct Vehicle *
@@ -176,7 +166,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_fDevReadFn DevReadFn
 #define P32_fDevStatusFn DevStatusFn
 #define P32_fDevTextFn DevTextFn
-#define P32_fFileSlotFn FileSlotFn
 #define P32_fFxCallbackFn FxCallbackFn
 #define P32_fGameCmdFn GameCmdFn
 #define P32_fHaltHookFn HaltHookFn
@@ -188,7 +177,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_fMenuItemDrawFn MenuItemDrawFn
 #define P32_fMenuItemFn MenuItemFn
 #define P32_fMusicPitchFn MusicPitchFn
-#define P32_fNostSlotFn NostSlotFn
 #define P32_fOverlayFn OverlayFn
 #define P32_fOvl5Fn00 Ovl5Fn00
 #define P32_fOvl5Fn04 Ovl5Fn04

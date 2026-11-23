@@ -348,7 +348,7 @@ void SetXaVolumePercent(int a)
 /* Starts a random XA ambience (one of two channels) when the level is idle and nothing plays. */
 void StartRandomXaAmbience(void)
 {
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
+    LevelInfo *level = (LevelInfo *)CurrentScene[0]->obj;
     u32 kind = CurrentLevelNumber[0];
     int idx;
     int r;

@@ -11,7 +11,7 @@ typedef struct LevelRec {
     P32(u32) data;
 } LevelRec;
 
-/* Object that carries a position record at 0x38. */
+/* Position and yaw read from the scene's actor payload. */
 typedef struct PosRec {
     s32 x;
     u32 pad4;
@@ -19,11 +19,6 @@ typedef struct PosRec {
     u8 padC[6];
     u16 rot;                     /* 0x12 */
 } PosRec;
-
-typedef struct PosObj {
-    u8 pad0[0x38];
-    P32(struct_PosRec) rec;
-} PosObj;
 
 /* A rectangle of the screen as the minimap functions use it (x, y, w, h). */
 typedef struct MapRect {

@@ -12,10 +12,10 @@
     do {                                                             \
         if ((obj)->w4C == 0) {                                       \
             (obj)->savedState = (s3);                                       \
-            (obj)->w4C = (f)->w08;                                   \
+            (obj)->w4C = (u32)(uptr)(f)->callback;                                   \
         }                                                            \
         (f)->state = 0xF;                                            \
-        (f)->w08 = ReactionStateTable[s2];                           \
+        (f)->callback = (FileSlotFn)(uptr)ReactionStateTable[s2];                           \
     } while (0)
 
 /* Fsm, FsmParams and StateStack are in game.h. */
@@ -122,7 +122,7 @@ int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
 /* Reaction of the actor of the state machine to a hit of strength `amount` with the flags `flags`. */
 void ReactToHit(Fsm *f, u32 amount, u32 flags)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
     u32 s2;
 
@@ -150,7 +150,7 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
  * and returns the machine to the state that the object stored (clearing the stored one). Returns 0. */
 int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
 
     if ((s16)id1 != -1) {
         obj->y += (s16)y1;
@@ -163,7 +163,7 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
         obj->y -= (s16)y2;
     }
     f->state = obj->savedState;
-    f->w08 = obj->w4C;
+    f->callback = (FileSlotFn)(uptr)obj->w4C;
     obj->w4C = 0;
     StartObjectModelEffect(f, obj, obj, 0);
     return 0;
@@ -174,7 +174,7 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
  * states 3, 0x19..0x1B, 0x22 and 0x23, plays the sound effects. Returns 2 when the object's cell is empty. */
 int MovingObjectProximityState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
     int e = p->bA == 0xB;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->x, RenderCameraPositionZ[0] - obj->z);

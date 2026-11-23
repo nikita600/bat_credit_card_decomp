@@ -179,41 +179,31 @@ typedef struct FileRequest {
 } FileRequest;
 
 /* Entry of the state stack of a state machine slot. */
-typedef struct StateStack {
-    u16 value;
-    u16 pad;
+typedef union StateStack {
+    struct {
+        u16 value;
+        u16 pad;
+    };
+    u32 word;
+    s32 signedWord;
 } StateStack;
 
-/* A slot of the slot pools (src/reimpl/core/slots.c). The same 0x3C bytes are used in two ways: as a file / task slot
- * (callback, size, request) and as the state machine of an actor, an Fsm (pending argument, stack of 9 states, current
- * state at 0x32, the object it runs on at 0x38). The overlapping parts are anonymous unions. */
+/* A task or actor state machine and its associated object or request. */
 struct FileSlot;
-
-typedef int (*FileSlotFn)(struct FileSlot *);   /* FileSlot.callback: the state function */
-
-P32_DEFINE_F(FileSlotFn);
+typedef int (*FileSlotFn)(struct FileSlot *);
 
 typedef struct FileSlot {
-    P32(struct_FileSlot) next;       /* 0x00: queue link */
-    P32(struct_FileSlot) prev;       /* 0x04 */
+    struct FileSlot *next;
+    struct FileSlot *prev;
+    FileSlotFn callback;
+    StateStack stack[9];
+    u16 sp;
+    u16 state;
+    u16 pool;                    /* 0x10 | pool index for a pooled slot */
+    u16 flags;                   /* Low byte kept, high byte is the priority class. */
     union {
-        struct {                 /* file / task slot */
-            P32F(FileSlotFn) callback; /* 0x08: state function, see RunSlotState */
-            u32 unkC[8];
-            s32 size;            /* 0x2C: size of the data block behind the slot (0 = none) */
-        };
-        struct {                 /* state machine */
-            u32 w08;             /* 0x08: pending argument */
-            StateStack stack[9]; /* 0x0C */
-        };
-    };
-    u16 sp;                      /* 0x30: stack pointer of the state machine */
-    u16 state;                   /* 0x32 */
-    u16 pool;                    /* 0x34: 0x10 | pool index when the slot belongs to a pool (AllocFileSlot) */
-    u16 flags;                   /* 0x36: low byte kept, high byte = priority class */
-    union {
-        P32(u8) obj;                 /* the object a state machine runs on */
-        P32(struct_FileRequest) request;
+        u8 *obj;
+        struct FileRequest *request;
     };
 } FileSlot;
 
@@ -565,14 +555,6 @@ typedef struct SaveSlot {
     u8 opt12DF;                  /* 0x12DF */
 } SaveSlot;
 
-/* Object that CurrentScene points to: only the fields used by the main loop are known. */
-typedef struct MainScene {
-    u8 pad0[0x32];
-    u16 progress;                /* the loading wait loop runs while this is below 5 */
-    u8 pad34[4];
-    u32 field38;
-} MainScene;
-
 /* PsyQ calls used by the loading screen (the SDK itself is not part of this repository). */
 typedef struct Rect {
     s16 x;
@@ -685,17 +667,6 @@ typedef struct DrawBuf {
     u32 slots[8];                /* [4] = primitive buffer (OtBuf), [7] = second OtBuf, all zeroed at init */
     P32(struct_DrawBuf) next;        /* the other buffer */
 } DrawBuf;
-
-/* Effect object: a tiny stack machine (stack of 8 values at +0x0C, depth in sp) plus its state. */
-typedef struct ScreenFx {
-    u8 pad0[0x0C];
-    s32 stack[8];
-    u32 pad2C;
-    u16 sp;                      /* depth of the stack */
-    u16 state;                   /* 3 = start, 0x1B..0x1D = running */
-    u8 pad34[4];
-    P32(u32) noise;                  /* 4 words of per-effect random phase */
-} ScreenFx;
 
 typedef struct LevelInfo {
     s32 x;                       /* 0x00 */
@@ -1844,7 +1815,7 @@ GVAR(u8, MovieDescState8, []);
 GVAR(u8, AreaVariant, []);
 GVAR(u8, EffectModeBits, []);
 GVAR(const u8, DirectionByteTable, []);   /* 8 byte direction lookup table */
-GVAR(struct MainScene *, CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
+GVAR(FileSlot *, CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
 /* source/core/loadscr.c */
 GVAR(char, LoadscrSourceName, []);        /* "source/core/loadscr.c" */
 GVAR(Rect, DrawBufferRects, []);        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
@@ -1973,7 +1944,7 @@ GVAR(MapCtx, MapContexts, []);      /* [6] */
 GVAR(MapUnit, MapUnits, []);     /* [5] */
 GVAR_FAR(ActorDef, ActorKindTable, []);
 
-void SetActorKind(u32 a, int b);
+void SetActorKind(Actor *actor, int kind);
 void LoadActorKindRecords(void *a);
 void LoadGameProgress(void *a);
 void LoadStartPositionFromSave(SaveSlot *a);

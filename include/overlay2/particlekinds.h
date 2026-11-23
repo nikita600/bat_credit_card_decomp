@@ -28,7 +28,7 @@ u32 ParticleEmber(Particle *p);
 u32 ParticleGlowingEmber(Particle *p);
 u32 ParticleSpinningChip(Particle *p);
 u32 ParticleHotEmber(Particle *p);
-u32 SmokeEmitterState(Fsm *f);
+int SmokeEmitterState(Fsm *f);
 u32 ParticleSparkShower(Particle *p);
 u32 ParticleRisingWisp(Particle *p);
 u32 ParticleSparkShowerBlue(Particle *p);

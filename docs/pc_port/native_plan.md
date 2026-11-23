@@ -52,7 +52,10 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       The x64 lists allocated from the game heap are aligned for native pointers. Map events retain their original byte indices.
       Both replays match on Windows x86 and x64 after this change. Separate checks cover cursor updates on removal, pooled slot reuse,
       map byte events, and the creation and cleanup of Nostalgia's lists.
-      `FileSlot` records, actors, models, menus, shared text tables, and other imported structures still use four-byte pointer fields or raw offsets.
+      `FileSlot` now uses native links, a native callback, and a native object or request pointer. The map loader, scene state, screen effects,
+      and Nostalgia use this shared record. Both replays match on Windows x86 and x64. Separate checks cover callback changes, pooled reuse,
+      and scene position storage. The x64 check also walks slots and reads a payload pointer above 4 GiB.
+      Actor records, the free slot pool heads, saved actor callbacks, models, menus, and other imported structures still use four-byte pointer fields or raw offsets.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

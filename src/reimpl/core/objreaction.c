@@ -9,7 +9,7 @@
 #include "core/mapquery.h"
 #include "core/objreact.h"
 
-#define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
+#define PUSHW(f, v) ((f)->stack[(f)->sp++].word = (u32)(v))
 
 GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
 
@@ -25,7 +25,7 @@ s16 GetAngleDifference(int from, int to);
  * cell, 0 otherwise. */
 int StandingReactionState(Fsm *f, u32 ground, u32 unused)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
     u16 run = 1;
 
@@ -107,8 +107,8 @@ int PlayerRollState(Fsm *f)
     if (CurrentScene[0] == NULL) {
         return 0;
     }
-    lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
-    obj = (MapActor *)P32_GET(f->obj);
+    lvl = (Actor *)CurrentScene[0]->obj;
+    obj = (MapActor *)f->obj;
     p = P32_GET(obj->params);
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
@@ -154,7 +154,7 @@ int PlayerRollState(Fsm *f)
             u32 top;
 
             f->sp--;
-            top = *(u8 *)&f->stack[f->sp].value;
+            top = (u8)f->stack[f->sp].value;
             if (P32_GET(lvl->tile) != NULL && top == P32_GET(lvl->tile)->b0) {
                 *timer = 1;
             }
@@ -197,15 +197,15 @@ int PlayerRollState(Fsm *f)
         return 0;
     case 0x22:
         f->sp -= 2;
-        obj->x = *(u32 *)&f->stack[f->sp];
+        obj->x = f->stack[f->sp].word;
         f->sp--;
-        obj->y = *(u32 *)&f->stack[f->sp];
+        obj->y = f->stack[f->sp].word;
         f->sp--;
-        (obj->z = *(u32 *)&f->stack[f->sp]);
+        (obj->z = f->stack[f->sp].word);
         f->sp--;
-        obj->rotY = *(u32 *)&f->stack[f->sp];
+        obj->rotY = f->stack[f->sp].word;
         f->sp--;
-        obj->f40 = *(u32 *)&f->stack[f->sp];
+        obj->f40 = f->stack[f->sp].word;
         LookupActorCell(f, obj, RemoteCameraEndName);
         RegisterActorInCell(obj, 0);
         f->state = 0x1D;
@@ -216,9 +216,10 @@ int PlayerRollState(Fsm *f)
 }
 
 // 0x800384BC
+/* Handles the initial hit reaction, then resumes the standing reaction state. */
 int HitReactionEntryState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
 
     if (f->state == 5) {
@@ -237,7 +238,7 @@ int HitReactionEntryState(Fsm *f)
  * under 0x80). Then runs StandingReactionStateA. Returns 2 for an empty cell. */
 int HitByPlayerAttackState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
 
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
@@ -247,7 +248,7 @@ int HitByPlayerAttackState(Fsm *f)
         f->sp--;
         f->state = f->stack[f->sp].value;
         if (p->h1A != 0 && p->h1A != 0xFF && CurrentScene[0] != NULL) {
-            Actor *lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+            Actor *lvl = (Actor *)CurrentScene[0]->obj;
             s32 reach = ApproxDistanceXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             s32 dir = GetDirectionAngleXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             int ahead = (s16)(dir + 0x800);
@@ -303,18 +304,18 @@ void SetDeadSlotsToHitState(SlotQueue *q)
     q->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x300) {
-            FsmParams *p = P32_GET(((MapActor *)P32_GET(node->obj))->params);
+            FsmParams *p = P32_GET(((MapActor *)node->obj)->params);
 
             if ((u8)(p->b8 - 0x66) < 2 && p->b13 >= 0x80 && node->state != 0x1C) {
                 Fsm *m = (Fsm *)node;
 
-                *(u32 *)&m->stack[m->sp] = m->state;
+                m->stack[m->sp].word = m->state;
                 m->sp++;
                 node->state = 0x1C;
             }
         }
         if (q->cur != NULL) {
-            q->cur = P32_GET(q->cur->next);
+            q->cur = q->cur->next;
         }
         node = q->cur;
     }

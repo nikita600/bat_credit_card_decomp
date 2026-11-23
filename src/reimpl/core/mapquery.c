@@ -156,7 +156,7 @@ int GetMessageTargetHeight(const TileRec *msg, int x, int z)
                 if ((slot->flags & 0xFF00) == 0x1A00) {
                     return y;
                 }
-                y += P32_GET(((MapActor *)P32_GET(slot->obj))->model)->bound[1];
+                y += P32_GET(((MapActor *)slot->obj)->model)->bound[1];
             }
         }
     }
@@ -331,7 +331,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     if (P32_GET(obj->tile) == NULL) {
         return 0;
     }
-    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    pl = (Actor *)CurrentScene[0]->obj;
     if (plr) {
         hurt = (pl->stateFlags & 0x800002) != 0;
     }

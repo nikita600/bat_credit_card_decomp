@@ -84,11 +84,6 @@ typedef struct SoundTrigger {
     s32 pos[3];                  /* 0x14: position of the sound */
 } SoundTrigger;
 
-typedef struct SoundHolder {
-    u8 unk00[0x38];
-    P32(struct_SoundTrigger) trigger;       /* 0x38 */
-} SoundHolder;
-
 /* The parts of game objects that the sound code reads. */
 typedef struct SoundObjType {
     u8 unk00[8];

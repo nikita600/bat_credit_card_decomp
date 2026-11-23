@@ -76,10 +76,10 @@ void MarkEnemyInRound2(void *arg0, EnemyObj *o)
  * enemy lives and 2 when it was removed. */
 int EnemyAiHub(Fsm *f)
 {
-    EnemyObj *s3 = (EnemyObj *)P32_GET(f->obj);
+    EnemyObj *s3 = (EnemyObj *)f->obj;
     EnemyObj *s1 = s3;
     EnemyRec *s5 = P32_GET(s3->data);
-    u8 *s6 = (u8 *)(uptr)(u32)CurrentScene[0]->field38;
+    u8 *s6 = (u8 *)CurrentScene[0]->obj;
     u32 s4 = 0;
     u32 fp = 0;
     u32 s7 = 0;
@@ -240,7 +240,7 @@ dispatch:
                 f->state = 0x1C;
                 if ((u16)IsEnemyType21Or22(f) == 1) {
                     ShowMessageFor(0x19, 0x1E);
-                    ApplyHit((FileSlot *)CurrentScene[0], NULL, 0x14, 5);
+                    ApplyHit(CurrentScene[0], NULL, 0x14, 5);
                 }
                 goto next;
             }
@@ -523,7 +523,7 @@ FileSlot *FindNearestEnemy(void)
     lst->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x500) {
-            d = ((EnemyObj *)P32_GET(node->obj))->dist;
+            d = ((EnemyObj *)node->obj)->dist;
             if (d < best) {
                 best = d;
                 res = node;
@@ -531,7 +531,7 @@ FileSlot *FindNearestEnemy(void)
         }
         lst = ObjectQueue;
         if (lst->cur != NULL) {
-            lst->cur = P32_GET(lst->cur->next);
+            lst->cur = lst->cur->next;
         }
         node = ObjectQueue->cur;
     }
@@ -544,7 +544,7 @@ FileSlot *FindNearestEnemy(void)
  * enemy and calls ResetNearClipIfMatches(s). */
 void RemoveEnemySlot(Fsm *s)
 {
-    EnemyObj *o = (EnemyObj *)P32_GET(s->obj);
+    EnemyObj *o = (EnemyObj *)s->obj;
     EnemyRec *rec = P32_GET(o->data);
     u32 t = rec->model;
     Actor *pl;
@@ -555,7 +555,7 @@ void RemoveEnemySlot(Fsm *s)
         SetEncounterSlot(NULL);
     }
     ResetAndActivateActor(P32_GET(o->block));
-    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    pl = (Actor *)CurrentScene[0]->obj;
     P32_SET(rec->f00, NULL);
     if ((FileSlot *)(uptr)(u32)pl->target == s) {
         (pl->target = 0);

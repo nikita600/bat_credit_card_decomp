@@ -4,7 +4,6 @@
 
 #include "game.h"
 
-struct MapLoadSlot;
 
 GVAR(char, MapSourceName, []);        /* "source/core/map.c" */
 GVAR(u32, MapBufferSize, []);         /* [0]: size of the map buffer (outside gp range) */
@@ -31,8 +30,8 @@ GVAR(char, FallbackStartCellX, []);
 GVAR(char, FallbackStartCellZ, []);
 GVAR(u32, MinimapGroupColours, []);
 
-int LoadCellNeighbourContexts(struct MapLoadSlot *slot);
-int BindUnitWindowContexts(struct MapLoadSlot *slot);
+int LoadCellNeighbourContexts(FileSlot *slot);
+int BindUnitWindowContexts(FileSlot *slot);
 void FillOverlayArea(void);
 FileSlot *StartMapLoad(u32 arg);
 void ReleaseMapObject(u32 id, u32 flag);
@@ -42,7 +41,7 @@ void QueueOverlayCallbackSlot(void);
 void QueueMapBlockSlots(int x, SlotList *queue, int y, int z);
 void LinkUnitContexts(void);
 void GetLevelStartPos(int type, StartPos *out);
-void RememberLevelStartPos(int type, void *obj);
+void RememberLevelStartPos(int type, const FileSlot *slot);
 u32 SumVisibleObjectBufferSizes(void);
 u32 GetLevelDataWord(int id);   /* first word of the data of level `id`, 0 when no level is loaded; see text_80031BF0.c */
 u32 GetCurrentLevelDataWord(void);   /* the same for the level number in CurrentLevelId */

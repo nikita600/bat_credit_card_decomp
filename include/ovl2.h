@@ -16,7 +16,7 @@
 #define PIECE_SCRIPT(p, n) ((u16 *)P32_GET(((MapObj *)(p))->recs[n]))
 #define PIECE_ANIMS(p) ((AnimRec *)P32_GET(((MapObj *)(p))->anims))
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
-#define EVS(f) ((EvScript *)P32_GET((f)->obj))
+#define EVS(f) ((EvScript *)(f)->obj)
 
 /* Static description of an actor kind (0x60 bytes, table ActorKindTable); only the fields used so far. */
 

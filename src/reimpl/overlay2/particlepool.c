@@ -436,9 +436,9 @@ void PlayEffectSoundAt(const s32 *pos, u32 id)
  * the effect (PlayEffectSoundAt, +0x12). Each frame (flag 0x100 of descriptor halfword 2 keeps the object near the camera, DrawFlareAtWorldPos)
  * it counts the repeat count down (then StopAllSourceSounds and state 0x19), spawns a particle (AllocParticle, InitParticleFromEmitter) every
  * interval and ages/draws the list (AgeParticleChain, DrawFadingParticleSprites). State 0x19 waits for the list to run out and returns 2. */
-u32 ParticleEmitterState(Fsm *f)
+int ParticleEmitterState(Fsm *f)
 {
-    ParticleEmitterObj *o = (ParticleEmitterObj *)P32_GET(f->obj);
+    ParticleEmitterObj *o = (ParticleEmitterObj *)f->obj;
     EmitterDesc *e = EmitterDescriptors + o->desc;
     u32 st = f->state;
     Particle *p;
@@ -494,7 +494,7 @@ u32 ParticleEmitterState(Fsm *f)
  * and drawn. Returns 0 (or 2 when the model is not ready). */
 u32 MapParticleEmitterState(Fsm *f)
 {
-    MapEmitterObj *o = (MapEmitterObj *)P32_GET(f->obj);
+    MapEmitterObj *o = (MapEmitterObj *)f->obj;
     FsmParams *rec = P32_GET(o->rec);
     EmitterDesc *e = EmitterDescriptors + (s8)rec->b10;
     TexRect *tex = (TexRect *)GetTextureOffset(6);

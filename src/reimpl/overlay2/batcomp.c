@@ -14,7 +14,7 @@
 #include "overlay2/player.h"
 #include "core/debug.h"
 
-#define OBJ_OF(slot) ((u8 *)P32_GET((slot)->request))
+#define OBJ_OF(slot) ((u8 *)(slot)->request)
 
 // 0x800C007C
 /* Draws the model `id` as a flat picture at the screen position (x, y): every 12 byte record of the model is one textured
@@ -147,10 +147,10 @@ void DrawHintRecord(u16 id)
 
 // 0x800C0640
 /* Puts the cursor on the map position of the player (in half cells, minus 2): for some screen kinds from the saved position
- * StartPosX / StartPosZ or the position of the actor at CurrentScene[0]->field38, for the others from the scene position. */
+ * StartPosX / StartPosZ or the position of the actor at CurrentScene[0]->obj, for the others from the scene position. */
 void PlaceCursorOnPlayer(int unused, MenuCursor *c)
 {
-    const s32 *obj = (const s32 *)(uptr)(u32)CurrentScene[0]->field38;
+    const s32 *obj = (const s32 *)CurrentScene[0]->obj;
     u32 t = CurrentLevelNumber[0] - 2;
 
     if (t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C)) {
@@ -450,12 +450,12 @@ void ResetPathGraph(PathGraph *g)
 }
 
 // 0x800C0FEC
-/* Returns 1 when g is the graph of the current scene object (CurrentScene[0]->field38 + 0x2C) or one of the registered graphs. */
+/* Returns 1 when g is the graph of the current scene object (CurrentScene[0]->obj + 0x2C) or one of the registered graphs. */
 u16 IsKnownGraph(const void *g)
 {
     u8 i;
 
-    if (g == FLDP((u8 *)(uptr)(u32)CurrentScene[0]->field38, 0x2C)) {
+    if (g == FLDP((u8 *)CurrentScene[0]->obj, 0x2C)) {
         return 1;
     }
     for (i = 0; i < GraphCount; i++) {
@@ -677,7 +677,7 @@ void MarkNearbyObjects(u32 limit, Actor *a)
         }
         q = ObjectQueue;
         if (q->cur != 0) {
-            q->cur = P32_GET(q->cur->next);
+            q->cur = q->cur->next;
         }
         s = ObjectQueue->cur;
     }
@@ -718,7 +718,7 @@ void FindNearestEncounterObject(Actor *a)
         }
         q = ObjectQueue;
         if (q->cur != 0) {
-            q->cur = P32_GET(q->cur->next);
+            q->cur = q->cur->next;
         }
         s = ObjectQueue->cur;
     }

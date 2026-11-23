@@ -8,14 +8,14 @@ void DrawScreenQuad(s32 x, s32 y, const TexRect *tex, u32 bright_, u32 scale_, c
 void DrawFlareSpiral(s16 *v, int bright);
 void DrawFlareAtWorldPos(const s32 *p, int a);
 u32 ParticleShrinkFade(Particle *p);
-u32 MuzzleFlashState(Fsm *f);
+int MuzzleFlashState(Fsm *f);
 u32 ParticleShrinkFade2(Particle *p);
-u32 WeaponGlowState(Fsm *f);
+int WeaponGlowState(Fsm *f);
 u32 ParticleBrightFlicker(Particle *p);
-u32 OrbitingSparksState(Fsm *f);
+int OrbitingSparksState(Fsm *f);
 FileSlot *CreateOrbitingSparks(void *p);
 void EndOrbitingSparks(void *p);
-u32 PlayerGlowState(Fsm *f);
+int PlayerGlowState(Fsm *f);
 FileSlot *CreatePlayerGlow(void);
 void AllocTrailBuffer(void);
 void AllocTrailBuffer(void);

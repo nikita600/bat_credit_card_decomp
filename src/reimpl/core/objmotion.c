@@ -34,7 +34,7 @@ u16 TryIncrementEffectCounter(void);
  * all other states play the idle sound (StopSourceSound) and, except the others, run StartObjectModelEffect. Returns 0. */
 int SwingingObjectState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
     int run = 1;
 
@@ -137,9 +137,9 @@ void SetRandomWaitTime(MapActor *o, FsmParams *p)
  * type-0xC object, else 0. */
 int BigEnemyState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
-    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+    Actor *level = (Actor *)CurrentScene[0]->obj;
     int big;
     int d;
     s32 tmp[3];
@@ -242,7 +242,7 @@ int BigEnemyState(Fsm *f)
             pos[2] = obj->z;
             spawned = SpawnProjectile(obj, 0, pos, 0x21);
             if (spawned != NULL) {
-                u16 *w = &P32_GET(((FxObj *)P32_GET(spawned->obj))->proj)->flags;
+                u16 *w = &P32_GET(((FxObj *)spawned->obj)->proj)->flags;
 
                 if (p->b13 == 0xFF) {
                     *w |= 0x80;
@@ -287,7 +287,7 @@ int PlayEffect1BState(Fsm *f)
  * (limit -0x180) and a counter runs out into an effect. State 0x12 restores the stored state. */
 int FallingObjectState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     int ground = 0;
     u16 *speed = &obj->accY;
@@ -299,7 +299,7 @@ int FallingObjectState(Fsm *f)
         *timer = 6;
     } else if (f->state == 0x12) {
         f->state = obj->savedState;
-        f->w08 = obj->w4C;
+        f->callback = (FileSlotFn)(uptr)obj->w4C;
         obj->w4C = 0;
         StartObjectModelEffect(f, obj, obj, 0);
         return 0;
@@ -341,7 +341,7 @@ int FallingObjectState(Fsm *f)
  * state and plays the last sound. Then runs StartObjectModelEffect. Returns 0. */
 int TwoPhaseState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
     u16 *timer = &obj->timer;
 
@@ -356,7 +356,7 @@ int TwoPhaseState(Fsm *f)
             (*timer)--;
             if ((s16)*timer <= 0) {
                 f->state = obj->savedState;
-                f->w08 = obj->w4C;
+                f->callback = (FileSlotFn)(uptr)obj->w4C;
                 obj->w4C = 0;
                 PlayObjectSoundByKind(obj, obj, 2);
             }
@@ -373,7 +373,7 @@ int TwoPhaseState(Fsm *f)
  * limit of 0x600 and restores the state (class 0x19) when neither finds anything. Returns 0. */
 int RollingObjectState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     u16 *dir = &obj->rotY;
     s16 step = obj->f40;
     s32 limit[3];
@@ -408,7 +408,7 @@ int RollingObjectState(Fsm *f)
                     f->state = 0x12;
                 } else {
                     f->state = obj->savedState;
-                    f->w08 = obj->w4C;
+                    f->callback = (FileSlotFn)(uptr)obj->w4C;
                     obj->w4C = 0;
                 }
             }
@@ -419,7 +419,7 @@ int RollingObjectState(Fsm *f)
         limit[2] = 0x600;
         if (FindObjectNearPoint(obj, GameSlotQueue[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue, limit) == 0) {
             f->state = obj->savedState;
-            f->w08 = obj->w4C;
+            f->callback = (FileSlotFn)(uptr)obj->w4C;
             obj->w4C = 0;
             f->flags = (u8)f->flags | 0x1900;
         }
@@ -429,15 +429,16 @@ int RollingObjectState(Fsm *f)
 }
 
 // 0x80036F70
+/* Starts the two-phase movement state with the supplied velocity and duration. */
 int StartObjectMove(Fsm *f, const u16 *v, int timer)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
 
     obj->timer = timer;
     obj->velX = v[0];
     obj->velY = v[1];
     obj->velZ = v[2];
-    f->w08 = (u32)(uptr)TwoPhaseState;
+    f->callback = TwoPhaseState;
     return (s16)TwoPhaseState(f);
 }
 
@@ -447,12 +448,12 @@ int StartObjectMove(Fsm *f, const u16 *v, int timer)
  * a used effect. Returns the result of RollingObjectState. */
 int StartRolling(Fsm *f, int turn, int wait)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     FsmParams *p = P32_GET(obj->params);
 
     obj->f40 = wait;
     obj->timer = (obj->rotY + turn) & 0xFFF;
-    f->w08 = (u32)(uptr)RollingObjectState;
+    f->callback = RollingObjectState;
     PlayObjectSoundByKind(obj, obj, 0);
     if ((u16)IsKindInEffectRange(p->b8)) {
         f->flags = (u8)f->flags | 0x1A00;
@@ -526,14 +527,14 @@ void PlayRollingSound(void)
 /* State function of a rolling object: runs PlayRollingSound, in state 0xF starts StartRolling and remembers `next`
  * as the pending argument, in 0xF/0x11 follows the ground (height word) and runs RollingObjectState; in other states
  * only StartObjectModelEffect. Returns 0. */
-int RollingFollowState(Fsm *f, u32 next)
+int RollingFollowState(Fsm *f, FileSlotFn next)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
 
     PlayRollingSound();
     if (f->state == 0xF) {
         StartRolling(f, 0x1000, 0x14);
-        f->w08 = next;
+        f->callback = next;
     } else if (f->state != 0x11) {
         StartObjectModelEffect(f, obj, obj, 0);
         return 0;
@@ -544,9 +545,10 @@ int RollingFollowState(Fsm *f, u32 next)
 }
 
 // 0x800372D0
+/* Runs the rolling state with this entry point as its continuation. */
 int RollingFollowStateEntry(Fsm *f)
 {
-    return (s16)RollingFollowState(f, (u32)(uptr)RollingFollowStateEntry);
+    return (s16)RollingFollowState(f, RollingFollowStateEntry);
 }
 
 // 0x800372FC
@@ -555,7 +557,7 @@ int RollingFollowStateEntry(Fsm *f)
  * stored state. */
 int SinkAndRiseState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     s16 *target = (s16 *)&obj->timer;
 
     PlayRollingSound();
@@ -569,7 +571,7 @@ int SinkAndRiseState(Fsm *f)
         obj->y += 0x11;
         if (!(obj->y < *target)) {
             f->state = obj->savedState;
-            f->w08 = obj->w4C;
+            f->callback = (FileSlotFn)(uptr)obj->w4C;
             obj->w4C = 0;
         }
     }
@@ -582,7 +584,7 @@ int SinkAndRiseState(Fsm *f)
  * object rises 0x11 while it is below the target; below -0x238 the stored state is restored. */
 int RiseAndSinkState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     u16 *speed = &obj->rotX;
 
     PlayRollingSound();
@@ -596,7 +598,7 @@ int RiseAndSinkState(Fsm *f)
         }
         if ((s16)*speed < -0x238) {
             f->state = obj->savedState;
-            f->w08 = obj->w4C;
+            f->callback = (FileSlotFn)(uptr)obj->w4C;
             obj->w4C = 0;
         }
     }
@@ -724,9 +726,9 @@ u16 GetEffectMode(void)
 /* Main state function of the player's special moves (state 0xF starts, 0x11 runs, 0x12 waits for the end):
  * flagA = the move may be cancelled by the ground, flagB = the reverse variant. Returns 2 when the move has ended
  * (the machine is done), 0 otherwise. `next` is the state function to continue with (kept in word 8). */
-int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
+int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, FileSlotFn next)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     u16 *h1C = &obj->velZ;
     u16 *timer = &obj->timer;
     u16 a = flagA;
@@ -744,7 +746,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         Actor *scene;
         FileSlot *slot;
 
-        f->w08 = next;
+        f->callback = next;
         if (b == 1) {
             SetEffectMode(0);
         }
@@ -752,7 +754,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         *flags |= 0x100;
         flags = &P32_GET(obj->mocap)->animId;
         *flags &= 0xFDFF;
-        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
+        scene = (Actor *)CurrentScene[0]->obj;
         scene->stateFlags &= 0xFFEFFFFF;
         if ((u16)IsEffectEnabledByMode() == 1) {
             ReplaceHelperObject(obj);
@@ -835,7 +837,7 @@ finish:
             Actor *dst;
 
             slot->state = 0x1B;
-            dst = (Actor *)P32_GET(slot->request);
+            dst = (Actor *)slot->request;
             dst->x = obj->x;
             dst->y = obj->y;
             (dst->z = obj->z);
@@ -849,15 +851,17 @@ call:
 }
 
 // 0x80037AE4
+/* Runs the special movement state with its first movement mode enabled. */
 int SpecialMoveStateA(Fsm *f)
 {
-    return (s16)SpecialMoveState(f, 1, 0, (u32)(uptr)SpecialMoveStateA);
+    return (s16)SpecialMoveState(f, 1, 0, SpecialMoveStateA);
 }
 
 // 0x80037B14
+/* Runs the second special movement mode according to the marked bit. */
 int SpecialMoveStateB(Fsm *f)
 {
-    return (s16)SpecialMoveState(f, 0, (MarkedBitSet[3] & 0x10) ? 0 : 1, (u32)(uptr)SpecialMoveStateB);
+    return (s16)SpecialMoveState(f, 0, (MarkedBitSet[3] & 0x10) ? 0 : 1, SpecialMoveStateB);
 }
 
 // 0x80037B64
@@ -866,7 +870,7 @@ int SpecialMoveStateB(Fsm *f)
  * returns from the stack states 5/0xE), and restores the stored state when it reaches 0. Returns 0. */
 int WanderingState(Fsm *f)
 {
-    MapActor *obj = (MapActor *)P32_GET(f->obj);
+    MapActor *obj = (MapActor *)f->obj;
     s16 *counter = (s16 *)&obj->timer;
 
     switch (f->state) {
@@ -927,7 +931,7 @@ turn:
         }
     }
     f->state = obj->savedState;
-    f->w08 = obj->w4C;
+    f->callback = (FileSlotFn)(uptr)obj->w4C;
     obj->w4C = 0;
 call:
     StartObjectModelEffect(f, obj, obj, 0);
