@@ -13,8 +13,6 @@ PLAT_GLOBAL_REG(u16 *, R_cmd, "$16");        /* s0 */
 
 PLAT_GLOBAL_REG(RenderReq *, R_ctx, "$17");  /* s1 */
 
-PLAT_GLOBAL_REG(u32 *, R_tbl, "$18");        /* s2 */
-
 PLAT_GLOBAL_REG(const u16 *, R_vz, "$19");         /* s3 */
 
 PLAT_GLOBAL_REG(u32, R_op, "$20");          /* s4 */
@@ -24,8 +22,6 @@ PLAT_GLOBAL_REG(const s32 *, R_vtx, "$21");        /* s5 */
 PLAT_GLOBAL_REG(u32 *, R_ot, "$22");         /* s6 */
 
 PLAT_GLOBAL_REG(u8 *, R_prim, "$23");        /* s7 */
-
-typedef void (*RenderFn)(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags);
 
 /* Hooks the primitive into the ordering table entry `ot` (PsyQ addPrim). */
 #define PRIM_LINK_AT(p, ot) \
@@ -65,13 +61,13 @@ const u16 *GetPolyUv(u32 alt);
 
 void FillPolyTextureCoords(const u16 *uv, u32 flags);
 
-void RenderPolyHandlerQuad(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags);
+void RenderPolyHandlerQuad(RenderReq *ctx, const u32 *colors, u32 flags);
 
 void SetDrawAreaFromRecord(const u8 *rec);
 
 void LinkPrimToOt(u8 *prim, u32 *ot, u32 size);
 
-void RenderPolyHandler(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags);
+void RenderPolyHandler(RenderReq *ctx, const u32 *colors, u32 flags);
 
 // 0x80020004
 void EmptyRenderFunc(void)
@@ -88,10 +84,8 @@ void EmptyRenderFunc(void)
 void RenderPolyCommands(RenderReq *req)
 {
     RenderReq *ctx = req;
-    u32 stk[10];
     u16 *sv0 = R_cmd;
     RenderReq *sv1 = R_ctx;
-    u32 *sv2 = R_tbl;
     const u16 *sv3 = R_vz;
     u32 sv4 = R_op;
     const s32 *sv5 = R_vtx;
@@ -103,7 +97,7 @@ void RenderPolyCommands(RenderReq *req)
     u32 sel;
     u32 idx;
     const u32 *colors;
-    const u32 *entry;
+    const RenderCommand *entry;
     u8 *rec;
 
     RenderCommandStats[3] = 0;
@@ -112,7 +106,6 @@ void RenderPolyCommands(RenderReq *req)
     R_vtx = ctx->vertices;
     R_vz = ctx->heights;
     R_ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
-    R_tbl = P32_GET(GpAnchor);
     for (;;) {
         R_prim = ctx->primitive;
         if (R_prim >= ctx->primitiveEnd) {
@@ -121,16 +114,16 @@ void RenderPolyCommands(RenderReq *req)
         RenderCommandStats[0]++;
         num = (s8)((u8 *)R_cmd)[0xB];
         R_op = (s8)((u8 *)R_cmd)[0xA];
-        if (num >= 0x71) {
+        if (num >= sizeof(RenderCommands) / sizeof(RenderCommands[0])) {
             num = 0x2C;
             RenderCommandStats[3] = 0x2C;
         }
         mask = ctx->mode;
-        entry = (const u32 *)((u8 *)R_tbl + ((num & 0xFF) << 3));
-        flags = entry[1];
+        entry = &RenderCommands[num];
+        flags = entry->flags;
         sel = ((flags & mask) >> 16) & 0xFFFF;
         flags |= mask;
-        if (sel != 0) {
+        if (sel != 0 && entry->draw != NULL) {
             idx = (R_op & 0x7F) << 2;
             colors = ctx->colors;
             if (R_cmd[3] & 0x8000) {
@@ -141,7 +134,7 @@ void RenderPolyCommands(RenderReq *req)
                     rec[3] = 0;
                 }
             }
-            ((RenderFn)(uptr)(u32)entry[0])(stk, ctx, (const u32 *)((u8 *)colors + idx), flags);
+            entry->draw(ctx, (const u32 *)((const u8 *)colors + idx), flags);
         }
         R_cmd += 6;
         ctx->commands = R_cmd;
@@ -152,7 +145,6 @@ void RenderPolyCommands(RenderReq *req)
     }
     R_cmd = sv0;
     R_ctx = sv1;
-    R_tbl = sv2;
     R_vz = sv3;
     R_op = sv4;
     R_vtx = sv5;
@@ -331,7 +323,7 @@ const u16 *GetPolyUv(u32 alt)
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x8002060C
 /* Handler: textured quad (POLY_FT4, 0x28 bytes). */
-void RenderPolyHandler(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandler(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -470,7 +462,7 @@ void FillPolyTextureCoords(const u16 *uv, u32 flags)
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020934
 /* Handler: textured triangle (POLY_FT3, 0x20 bytes). */
-void RenderPolyHandlerTextured(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerTextured(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -531,28 +523,28 @@ void RenderPolyHandlerTextured(u32 *stk, RenderReq *ctx, const u32 *colors, u32 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020A98
 /* Dispatches to the standard polygon handler. */
-void RenderPolyHandler2(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandler2(RenderReq *ctx, const u32 *colors, u32 flags)
 {
-    RenderPolyHandler(stk, ctx, colors, flags);
+    RenderPolyHandler(ctx, colors, flags);
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020AA0
 /* Handler: like RenderPolyHandler with the uv ref of the command moved by ctx->uvOffset (animated textures). */
-void RenderPolyHandlerUvOffset(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerUvOffset(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     u16 *cmd = R_cmd;
     u16 saved = cmd[4];
 
     cmd[4] = ctx->uvOffset + saved;
-    RenderPolyHandler(stk, ctx, colors, flags);
+    RenderPolyHandler(ctx, colors, flags);
     cmd[4] = saved;
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020AE0
 /* Handler: Gouraud textured quad (POLY_GT4, 0x34 bytes) with four colour words at `colors`. */
-void RenderPolyHandlerQuad(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerQuad(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;
@@ -649,7 +641,7 @@ void RenderPolyHandlerQuad(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flag
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80020CCC
 /* Handler: Gouraud quad whose four colours come from the colour index table (four bytes per command). */
-void RenderPolyHandlerColourIndexed(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerColourIndexed(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     u32 col[4];
     u32 packed = ((const u32 *)ctx->colorIndices)[R_op & 0x7F];
@@ -659,7 +651,7 @@ void RenderPolyHandlerColourIndexed(u32 *stk, RenderReq *ctx, const u32 *colors,
     col[3] = tbl[(packed >> 8) & 0xFF];
     col[1] = tbl[(packed >> 16) & 0xFF];
     col[0] = tbl[(packed >> 24) & 0xFF];
-    RenderPolyHandlerQuad(stk, ctx, col, flags);
+    RenderPolyHandlerQuad(ctx, col, flags);
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
@@ -667,7 +659,7 @@ void RenderPolyHandlerColourIndexed(u32 *stk, RenderReq *ctx, const u32 *colors,
 /* Handler: Gouraud quad with random brightness (flicker) and the vertices' y moved by a wave table. The command's four
  * vertices are copied (x/y and z) to the stack, jittered, and drawn through RenderPolyHandlerQuad with a fake command
  * 0, 1, 2, 3 (SubdividedFakeCommand). `flags` & 7 selects the row of the vertex order table behind the fake command. */
-void RenderPolyHandlerSubdivided(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerSubdivided(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     u32 col[4];
     s32 xy[4];
@@ -695,7 +687,7 @@ void RenderPolyHandlerSubdivided(u32 *stk, RenderReq *ctx, const u32 *colors, u3
     R_vtx = xy;
     R_vz = z;
     R_cmd = SubdividedFakeCommand;
-    RenderPolyHandlerQuad(stk, ctx, col, flags);
+    RenderPolyHandlerQuad(ctx, col, flags);
     R_cmd = oldCmd;
     R_vz = oldZ;
     R_vtx = oldVtx;
@@ -727,7 +719,7 @@ void SetDrawAreaFromRecord(const u8 *rec)
 // 0x80020F78
 /* Handler: textured quad (like RenderPolyHandler) whose v coordinates scroll with GlobalByteTable and that is wrapped in two
  * DR_TWIN primitives: the texture window of the uv record before it, the full page after it. */
-void RenderPolyHandlerScrolling(u32 *stk, RenderReq *ctx, const u32 *colors, u32 flags)
+void RenderPolyHandlerScrolling(RenderReq *ctx, const u32 *colors, u32 flags)
 {
     const u16 *cmd = R_cmd;
     u8 *prim = R_prim;

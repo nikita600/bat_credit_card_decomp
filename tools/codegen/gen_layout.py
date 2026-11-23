@@ -115,7 +115,7 @@ def main():
         with open(mo.orig, 'rb') as f:
             imgdata = f.read()
         filesize = len(imgdata) - mo.hdr
-        safe = {'include/game.h', 'include/objstate.h', 'include/pad_types.h', 'include/reimpl_common.h', 'include/sound_types.h'}
+        safe = {'include/core/render.h', 'include/game.h', 'include/objstate.h', 'include/pad_types.h', 'include/reimpl_common.h', 'include/sound_types.h'}
         if mod != 'main':
             safe = {'include/game.h', 'include/%s.h' % mod}
         heads = sorted(safe)

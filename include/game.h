@@ -164,17 +164,8 @@ typedef struct OverlayDesc {
     s16 id;
 } OverlayDesc;
 
-typedef struct FileRequest {
-    u16 id;
-    u16 unk2;
-    P32(struct_AssetEntry) entry;           /* &AssetTable[id] */
-    u8 sub[4];                   /* sub-file selector, copied from the caller */
-    u8 unkC[4];
-    s32 size;                    /* from GetSubFileSize */
-    u32 arg14;
-    u32 buffer;
-    u32 arg1c;
-} FileRequest;
+struct FileSlot;
+typedef int (*FileSlotFn)(struct FileSlot *);
 
 /* Entry of the state stack of a state machine slot. */
 typedef union StateStack {
@@ -187,9 +178,6 @@ typedef union StateStack {
 } StateStack;
 
 /* A task or actor state machine and its associated object or request. */
-struct FileSlot;
-typedef int (*FileSlotFn)(struct FileSlot *);
-
 typedef struct FileSlot {
     struct FileSlot *next;
     struct FileSlot *prev;
@@ -201,7 +189,7 @@ typedef struct FileSlot {
     u16 flags;                   /* Low byte kept, high byte is the priority class. */
     union {
         u8 *obj;
-        struct FileRequest *request;
+        void *request;
     };
     FileSlotFn savedCallback;   /* Callback suspended by an actor reaction. */
 } FileSlot;
@@ -211,8 +199,6 @@ typedef FileSlot Fsm;
 P32_DEFINE(Fsm);
 
 typedef void (*FileCb)(void);
-
-typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
 
 /* Returns non-zero (low 16 bits) to stop the walk. */
 typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, void *arg);
@@ -1655,16 +1641,15 @@ typedef struct AnimRec {
 
 /* Running script, the parameter block (Fsm.obj) of a script slot. */
 typedef struct EvScript {
-    P32(u16) base;                   /* 0x00: script: u16 count, u16 reserved, count x 4 byte commands */
-    P32(u8) pc;                      /* 0x04: current command */
-    s16 line;                    /* 0x08: index of the current command */
-    s16 cell;                    /* 0x0A: map cell of the piece when started */
-    s16 num;                     /* 0x0C: script number */
-    u16 pad0E;
-    P32(u8) piece;                   /* 0x10: map piece (MapObj) that owns the script */
-    s32 pos[3];                  /* 0x14: position handed to the start call */
-    u32 debug;                   /* 0x20: "Turn on full debugging" */
-    P32(struct_AnimRec) anim;              /* 0x24: animation record of a loop script */
+    u16 *base;                   /* Count and reserved halfwords, then four-byte commands. */
+    u8 *pc;
+    MapObj *piece;
+    struct AnimRec *anim;
+    s16 line;
+    s16 cell;
+    s16 num;
+    s32 pos[3];
+    u32 debug;
 } EvScript;
 
 /* ---- source/core/map.c continued: text_80031BF0 ---- */

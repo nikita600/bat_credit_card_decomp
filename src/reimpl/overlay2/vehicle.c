@@ -20,8 +20,8 @@
 #include "overlay2/weaponfx.h"
 #include "core/debug.h"
 
-/* The level object `L` that a platform handler reaches through its file slot: slot->request (0x38) -> 0x10. */
-#define PLAT_LEVEL(obj) ((MapObj *)P32_GET(((EvScript *)((Fsm *)(obj))->obj)->piece))
+/* The map piece that owns the platform script. */
+#define PLAT_LEVEL(obj) (((EvScript *)((Fsm *)(obj))->obj)->piece)
 
 /* Number of platform entries of the level object (halfword 0x60 of the block behind 0x228 -> 4). */
 #define PLAT_COUNT(L) (MAP_HEADER(L)->numPlats)

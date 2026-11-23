@@ -3,6 +3,7 @@
 
 #include "game.h"
 #include "core/models.h"
+#include "core/fileio.h"
 #include "core/asset.h"
 #include "core/cdaudio.h"
 #include "core/effects.h"
@@ -716,14 +717,14 @@ int ModelLoadTask(FileSlot *slot)
 
     switch (slot->state) {
     case 3:
-        if (req->arg1c != 0) {
-            if ((s16)((FileReqFn)(uptr)(u32)req->arg1c)(slot) == 2) {
+        if (req->onFound != NULL) {
+            if ((s16)req->onFound(slot) == 2) {
                 return 2;
             }
         }
         if ((s8)req->sub[0] != 0) {
             StopXaForLevelKind();
-            LoadWholeSubFile(P32_GET(req->entry), (u8 *)(uptr)(u32)req->buffer, req->sub);
+            LoadWholeSubFile(req->entry, req->buffer, req->sub);
         }
         slot->state = 5;
         /* fall through */
@@ -731,10 +732,10 @@ int ModelLoadTask(FileSlot *slot)
         if ((u16)LoadAssetFromCd() != 0) {
             return 1;
         }
-        if (req->arg14 == 0) {
+        if (req->onLoaded == NULL) {
             return 2;
         }
-        (slot->callback = (int (*)(FileSlot *))(uptr)(u32)req->arg14);
+        slot->callback = req->onLoaded;
         slot->state = 3;
         return 1;
     default:

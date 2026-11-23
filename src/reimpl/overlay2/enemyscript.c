@@ -20,7 +20,7 @@ u32 EnemyRecordExists(MapObj *world, void *unused, u32 idx)
 int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
-    MapObj *world = (MapObj *)P32_GET(sc->piece);
+    MapObj *world = sc->piece;
     EnemyRec *p;
     u32 old;
     FileSlot *e;
@@ -51,7 +51,7 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
 int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
-    MapObj *world = (MapObj *)P32_GET(sc->piece);
+    MapObj *world = sc->piece;
     EnemyRec *p;
     u32 old;
     FileSlot *e;
@@ -82,7 +82,7 @@ int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
 int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
-    MapObj *world = (MapObj *)P32_GET(sc->piece);
+    MapObj *world = sc->piece;
     EnemyRec *p;
     u32 old;
     FileSlot *e;
@@ -119,7 +119,7 @@ int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
 int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *sc = (EvScript *)f->obj;
-    MapObj *world = (MapObj *)P32_GET(sc->piece);
+    MapObj *world = sc->piece;
     FileSlot *e;
     Actor *dst;
 
@@ -164,7 +164,7 @@ u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
  * else 1 (also 1 for an unknown record). */
 int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *world = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
+    MapObj *world = ((EvScript *)f->obj)->piece;
     EnemyRec *p;
 
     if (!EnemyRecordExists(world, f->obj, cmd->a)) {
@@ -181,7 +181,7 @@ int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
 /* Script command (condition): like ScriptWaitEnemyTest but returns 2 when the test holds, else 3 (3 also for an unknown record). */
 int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *world = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
+    MapObj *world = ((EvScript *)f->obj)->piece;
     EnemyRec *p;
 
     if (!EnemyRecordExists(world, f->obj, cmd->a)) {

@@ -224,7 +224,7 @@ void main(void)
     ReserveSlotPool(0x128);
     ReserveSlotPool(0xC0);
     ReserveSlotPool(0x8C);
-    ReserveSlotPool(0x38);
+    ReserveMapSlotPools();
     ResetCdAudio();
     StartSoundSystem();
     InitEffectTable();

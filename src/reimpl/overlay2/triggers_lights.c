@@ -139,7 +139,7 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
  * command[2]; returns 3. */
 int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *p = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
+    MapObj *p = ((EvScript *)f->obj)->piece;
 
     if (p != NULL) {
         P32_GET(p->triggers)[cmd->a].repeat = cmd->b;
@@ -278,7 +278,7 @@ void UpdatePieceLights(MapObj *piece)
  * the switch on transition runs (SwitchOnMapLight). Returns 3. */
 int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *piece = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
+    MapObj *piece = ((EvScript *)f->obj)->piece;
     MapLight *rec = P32_GET(piece->lights) + cmd->a;
     u16 old = rec->power;
 
@@ -294,7 +294,7 @@ int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
  * transition runs (SwitchOffMapLight). Returns 3. */
 int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *piece = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
+    MapObj *piece = ((EvScript *)f->obj)->piece;
     MapLight *rec = P32_GET(piece->lights) + cmd->a;
     u16 old = rec->power;
 
@@ -310,7 +310,7 @@ int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
  * transition when it crosses 0x80. Returns 3. */
 int ScriptMapLightPowerSet(const ScriptCmd *cmd, Fsm *f)
 {
-    MapObj *piece = (MapObj *)P32_GET(((EvScript *)f->obj)->piece);
+    MapObj *piece = ((EvScript *)f->obj)->piece;
     MapLight *rec = P32_GET(piece->lights) + cmd->a;
     u16 old = rec->power;
 

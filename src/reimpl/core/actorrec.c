@@ -13,7 +13,7 @@
 
 /* The messages come from a script slot: Fsm.obj is its EvScript, whose `piece` is the host map object. */
 #define MSG_SCRIPT(holder) ((EvScript *)(holder)->obj)
-#define MSG_HOST(holder) ((MapObj *)P32_GET(MSG_SCRIPT(holder)->piece))
+#define MSG_HOST(holder) (MSG_SCRIPT(holder)->piece)
 
 #define HOST_REC(host, idx) (P32_GET((host)->actors) + (idx))
 
@@ -190,7 +190,7 @@ void ResetActorRecordState(void *a)
 /* Checks whether the actor record index is valid for the script's map piece. */
 int IsRecordIndexInRange(void *unused, EvScript *obj, int index)
 {
-    return (u16)index < MAP_HEADER((MapObj *)P32_GET(obj->piece))->numActors;
+    return (u16)index < MAP_HEADER(obj->piece)->numActors;
 }
 
 // 0x80038FE4

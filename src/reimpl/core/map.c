@@ -7,6 +7,7 @@
 #include "core/map.h"
 #include "core/asset.h"
 #include "core/cdaudio.h"
+#include "core/fileio.h"
 #include "core/fileiocd.h"
 #include "core/font.h"
 #include "core/effects.h"
@@ -39,7 +40,7 @@
  * TODO(integrate): this file was written without touching other files. Remove this block when done.
  *  - include/game.h: move the declarations from the "local to core_map.c" section below into game.h
  *    (section "source/core/map.c") and delete them here. OpenMcdEntry is defined in core_mcdfile.c but not
- *    declared in game.h; FileIoHandler (core_fileio.c) neither.
+ *    declared in game.h.
  *    MapSourceName is the rodata string "source/core/map.c" (name stays as it is).
  */
 /* ---- local to core_map.c (move to game.h, see above) ---- */
@@ -59,44 +60,31 @@
 #endif
 
 /* MapEntry, MapClutDst, MapCtx, MapUnit, MapObj and MAP_OBJ are in game.h (section "map objects and units"). */
-/* The `arg` of the map chunk handlers. */
-typedef struct MapArg {
-    u8 pad0[4];
-    P32(cu8) data;               /* 0x04: set by MapChunkHandler */
-    u8 pad8[0x10];
-    P32(struct_Rect) rect;       /* 0x18: video memory rectangle (MTPChunkHandler) */
-    P32(struct_VramEntry) clutDst; /* 0x1C */
-    P32(struct_MapCtx) ctx;      /* 0x20 */
-} MapArg;
+/* Request for the map file whose chunks register models and animations. */
+typedef struct MapFileRequest {
+    FileRequest file;
+    u16 mapId;
+    u8 markedBit;
+} MapFileRequest;
 
-/* Tail of the FileSlot request used by the map loaders (FileRequest only describes the first 0x20 bytes). */
-typedef struct MapFileReq {
-    u8 pad0[0x30];
-    s32 f30;                     /* 0x30: bit number to mark as used in MarkedBitSet, 0 = none */
-    u32 f34;                     /* 0x34: map id (0..5), read as a halfword */
-} MapFileReq;
+/* A texture set being loaded into a map context. */
+typedef struct MapTextureRequest {
+    MapCtx *context;
+    AssetEntry *entry;
+    u16 key;
+    s16 fileId;
+    u8 sub[4];
+} MapTextureRequest;
 
-/* Request behind a slot used by the map load callbacks. */
-typedef struct MapLoadReq {
-    s16 id;                      /* 0x00: index into AssetTable */
-    u8 pad2[2];
-    P32(struct_AssetEntry) entry; /* 0x04 */
-    u8 sub[4];                   /* 0x08: sub-file name, 4 characters */
-    u8 padC[4];
-    union {
-        s32 size;                /* 0x10: from GetSubFileSize */
-        P32(struct_MapObj) obj;  /* 0x10: HandleSetTableByteMessage: the object whose table is set */
-    };
-    u8 pad14[4];
-    P32(struct_Rect) ctxRect;    /* 0x18: &ctx->rect */
-    P32(struct_VramEntry) clutDst; /* 0x1C: ctx + 0x28 (the MapArg fields, the request is the handlers' `arg`) */
-    P32(struct_MapCtx) ctx;      /* 0x20 */
-    u8 pad24[8];
-    u32 f2C;                     /* 0x2C: textures load: two hex digits (nibbles) naming the sub-file;
-                                  *       LoadMapTask: object index; LoadMapObjectTask: map cell index */
-    u32 f30;                     /* 0x30: ctx index / cell index / object index, see the users */
-    u32 f34;                     /* 0x34: 0xFE / unit index */
-} MapLoadReq;
+/* A map cell and the unit that supplies its geometry. */
+typedef struct MapUnitRequest {
+    AssetEntry *entry;
+    s16 cell;
+    s16 fileId;
+    u8 objectIndex;
+    u8 unitIndex;
+    u8 sub[4];
+} MapUnitRequest;
 
 /* Request of LoadCellNeighbourContexts: `cell` is a map cell index, `mask` the neighbours (bit n) that are wanted. */
 typedef struct MapNearReq {
@@ -135,14 +123,13 @@ GVAR(u8, MissionProgress, []);
 void CopyBytes(void *dst, const void *src, u32 size);
 void ShowMessageFor(int a, int b);
 
+int SwitchMap(u32 id);
+
 void DrawMessageBox(int a);
 
 void ClearMessage(int a);
 
 void ClearPlayerStartPoint(void);
-
-FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c);
-
 
 void ClearActorRecords(int a, int b);
 
@@ -176,6 +163,12 @@ MapCtx *FindMbxContext(u32 key);
 
 MapCtx *PickFreeMapContext(u32 flags);
 
+void ReserveMapSlotPools(void)
+{
+    ReserveSlotPool(sizeof(MapTextureRequest));
+    ReserveSlotPool(sizeof(MapUnitRequest));
+}
+
 static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, int line)
 {
     s16 j;
@@ -193,25 +186,21 @@ static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, i
             ctx = PickFreeMapContext(key);
             if (ctx != NULL) {
                 FileSlot *ls;
-                MapLoadReq *req;
+                MapTextureRequest *req;
 
                 ctx->priority = 0;
                 ctx->count = 0;
                 ctx->busy = 1;
                 ctx->key = key;
-                ls = AllocFileSlot((FileCb)LoadMapTexturesTask, sizeof(MapLoadReq));
+                ls = AllocFileSlot((FileCb)LoadMapTexturesTask, sizeof(MapTextureRequest));
                 if (ls == NULL) {
                     MAP_FAIL(line);
                 }
                 ls->flags = (u8)ls->flags | 0x1500;
-                req = (MapLoadReq *)ls->request;
-                req->f2C = key & 0x7FFF;
-                req->f34 = 0xFE;
-                P32_SET(req->ctxRect, &ctx->pic.rect);
-                P32_SET(req->clutDst, &ctx->clut[0]);
-                P32_SET(req->ctx, ctx);
-                req->f30 = ctx->index;
-                req->id = (s16)MapDataFileId[0];
+                req = ls->request;
+                req->key = key & 0x7FFF;
+                req->context = ctx;
+                req->fileId = (s16)MapDataFileId[0];
                 AppendSlot(MapUpdateQueue, ls);
             }
         }
@@ -227,10 +216,12 @@ int NullChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 }
 
 // 0x8002E980
-/* Chunk handler: uploads the data to the video memory rectangle stored at arg + 0x18. */
+/* Uploads texture data to the map context's video memory rectangle. */
 int MTPChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
-    LoadImage(P32_GET(((MapArg *)arg)->rect), (void *)data);
+    MapTextureRequest *req = arg;
+
+    LoadImage(&req->context->pic.rect, (void *)data);
     return 0;
 }
 
@@ -245,7 +236,7 @@ int MBXChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
     if (size > 0x1180) {
         MAP_FAIL(0x33F);
     }
-    ctx = P32_GET(((MapArg *)arg)->ctx);
+    ctx = ((MapTextureRequest *)arg)->context;
     ctx->count = size >> 4;
     CopyBytes(ctx->entries, data, size);
     if (id[3] == MAP_TYPE_4) {
@@ -269,11 +260,10 @@ int MBXChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 // 0x8002EB00
 /* Chunk MCL: palettes (16 bit colours) of the map. The colours are converted in place (bit 15 set, 0 becomes
  * 0x421 or stays transparent), then uploaded to video memory. Without '4' a single block of up to two
- * palettes goes to arg->clutDst; with '4' up to four blocks of 16 palettes go to ctx->clut[k]. */
+ * palettes goes to the context's first CLUT location; with '4' up to four blocks of 16 palettes go to ctx->clut[k]. */
 int MCLChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
-    MapArg *a = (MapArg *)arg;
-    MapCtx *ctx = P32_GET(a->ctx);
+    MapCtx *ctx = ((MapTextureRequest *)arg)->context;
     int count = ReadLittleEndianU32((void *)data);     /* number of palettes */
     u16 *src = (u16 *)(data + 4);                /* converted in place */
     Rect rect;
@@ -302,8 +292,8 @@ int MCLChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
             }
             ScaleColour(p);
         }
-        rect.x = P32_GET(a->clutDst)->cellX;
-        rect.y = P32_GET(a->clutDst)->cellY;
+        rect.x = ctx->clut[0].cellX;
+        rect.y = ctx->clut[0].cellY;
         rect.w = bytes >> 1;
         rect.h = 1;
         LoadImage(&rect, src);
@@ -336,10 +326,12 @@ int MCLChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 }
 
 // 0x8002ED50
-/* Generic map chunk handler: remembers the data pointer and checks that the chunk fits the map buffer. */
+/* Stores the map unit's geometry base and checks that the chunk fits its buffer. */
 int MapChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
-    P32_SET(((MapArg *)arg)->data, data);
+    MapUnit *unit = arg;
+
+    P32_SET(unit->base, data);
     if (MapBufferSize[0] < size + 8) {
         MAP_FAIL(0x457);
     }
@@ -364,10 +356,10 @@ void FillOverlayArea(void)
  * clears the actors. Does nothing when the request's map id is out of range. */
 int MapFileLoadedCallback(FileSlot *slot)
 {
-    MapFileReq *req = (MapFileReq *)slot->request;
+    const MapFileRequest *req = slot->request;
 
-    if ((u16)req->f34 < 6) {
-        s32 bit = req->f30;
+    if (req->mapId < 6) {
+        u8 bit = req->markedBit;
 
         if (bit != 0) {
             s16 idx = bit;
@@ -432,7 +424,9 @@ int SwitchMap(u32 id)
 /* Callback after a map file was found: returns 2 when switching to the request's map needs a load, else 0. */
 int MapFileFoundCallback(FileSlot *slot)
 {
-    return (u16)SwitchMap((u16)((MapFileReq *)slot->request)->f34) != 0 ? 2 : 0;
+    const MapFileRequest *req = slot->request;
+
+    return SwitchMap(req->mapId) != 0 ? 2 : 0;
 }
 
 // 0x8002F0A8
@@ -452,9 +446,13 @@ FileSlot *StartMapLoad(u32 arg)
             name[1] = 'M';
             name[2] = 'E';
             name[3] = arg + '0';
-            slot = FileIoHandler((s16)TextureFileId[0], name, (u32)(uptr)buffer, (u32)(uptr)MapFileLoadedCallback, (u32)(uptr)MapFileFoundCallback);
+            slot = FileIoHandler((s16)TextureFileId[0], name, buffer, MapFileLoadedCallback,
+                                 MapFileFoundCallback, sizeof(MapFileRequest));
             if (slot != NULL) {
-                ((MapFileReq *)slot->request)->f34 = id;
+                MapFileRequest *req = slot->request;
+
+                req->mapId = id;
+                req->markedBit = 0;
             }
             return slot;
         }
@@ -466,6 +464,7 @@ FileSlot *StartMapLoad(u32 arg)
 }
 
 // 0x8002F170
+/* Switches to the default map state without loading a file. */
 FileSlot *StartDefaultMapLoad(void)
 {
     return StartMapLoad(0xFF);
@@ -581,26 +580,25 @@ void RunMapSetupHooks(void *map)
 
 // 0x8002F5D4
 /* Load callback of the map textures file, a state machine on slot->state: 3 finds the sub-file (named by the
- * two nibbles of req->f2C) and sizes it, 6 waits for the CD and starts the read into the map buffer, 5 waits
+ * two nibbles of the texture key) and sizes it, 6 waits for the CD and starts the read into the map buffer, 5 waits
  * for the read, 7 runs the chunk handlers of the file and frees the context. Returns 1 while waiting, 2 when
  * done. */
 int LoadMapTexturesTask(FileSlot *slot)
 {
-    MapLoadReq *req = (MapLoadReq *)slot->request;
-    MapCtx *ctx = P32_GET(req->ctx);
+    MapTextureRequest *req = slot->request;
+    MapCtx *ctx = req->context;
 
     switch (slot->state) {
     case 3:
         (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        MapFileFoundCallback((FileSlot *)slot);
-        P32_SET(req->entry, &AssetTable[req->id]);
+        SwitchMap(0xFE);
+        req->entry = &AssetTable[req->fileId];
         req->sub[0] = '0';
         req->sub[1] = '0';
-        req->sub[2] = HexDigits[(req->f2C >> 4) & 0xF];
-        req->sub[3] = HexDigits[req->f2C & 0xF];
-        req->size = GetSubFileSize(P32_GET(req->entry), req->sub);
-        if (req->size <= 0) {
+        req->sub[2] = HexDigits[(req->key >> 4) & 0xF];
+        req->sub[3] = HexDigits[req->key & 0xF];
+        if (GetSubFileSize(req->entry, req->sub) <= 0) {
             MAP_FAIL(0x6EA);
         }
         slot->state = 6;
@@ -610,7 +608,7 @@ int LoadMapTexturesTask(FileSlot *slot)
             return 1;
         }
         StopXaForLevelKind();
-        LoadWholeSubFile(P32_GET(req->entry), LevelDataBase, req->sub);
+        LoadWholeSubFile(req->entry, LevelDataBase, req->sub);
         slot->state = 5;
         return 1;
     case 5:
@@ -794,9 +792,9 @@ int BindUnitWindowContexts(FileSlot *slot)
  * Returns 2 when done, 0 for any other state. */
 int LoadMapTask(FileSlot *slot)
 {
-    MapLoadReq *req = (MapLoadReq *)slot->request;
-    MapObj *obj = MAP_OBJ(req->f2C);
-    MapUnit *unit = &MapUnits[req->f34];
+    MapUnitRequest *req = slot->request;
+    MapObj *obj = MAP_OBJ(req->objectIndex);
+    MapUnit *unit = &MapUnits[req->unitIndex];
     u32 *cells = (u32 *)OverlayLoadArea;
 
     (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
@@ -808,12 +806,12 @@ int LoadMapTask(FileSlot *slot)
     }
     ParseMapHeader(unit, obj);
     unit->flags &= 0xFB;
-    cells[req->f30] = (cells[req->f30] & ~0xF) | req->f2C;
-    cells[req->f30] &= 0xFFEFFFFF;
+    cells[req->cell] = (cells[req->cell] & ~0xF) | req->objectIndex;
+    cells[req->cell] &= 0xFFEFFFFF;
     obj->loading = 0;
     obj->priority = 2;
     unit->priority = 2;
-    obj->colourEntry = (u32)(uptr)&((u32 *)MapColourTable)[cells[req->f30] >> 28];
+    obj->colourEntry = (u32)(uptr)&((u32 *)MapColourTable)[cells[req->cell] >> 28];
     if (!(MapFlags[0] & 4)) {
         RunMapSetupHooks(obj);
     }
@@ -974,9 +972,9 @@ int FindFreeMapUnit(int unused, u32 flag)
  * bit 0x400 of GameStateFlags is set. */
 int LoadMapObjectTask(FileSlot *slot)
 {
-    MapLoadReq *req = (MapLoadReq *)slot->request;
-    u32 objIdx = (u8)req->f30;
-    u32 unitIdx = (u8)req->f34;
+    MapUnitRequest *req = slot->request;
+    u32 objIdx = req->objectIndex;
+    u32 unitIdx = req->unitIndex;
     int result = 1;
     MapUnit *unit;
 
@@ -990,13 +988,12 @@ int LoadMapObjectTask(FileSlot *slot)
 
         (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        P32_SET(req->entry, &AssetTable[req->id]);
+        req->entry = &AssetTable[req->fileId];
         req->sub[0] = '0';
         req->sub[1] = '0';
         req->sub[2] = HexDigits[(tile >> 4) & 0xF];
         req->sub[3] = HexDigits[tile & 0xF];
-        req->size = GetSubFileSize(P32_GET(req->entry), req->sub);
-        if (req->size == 0) {
+        if (GetSubFileSize(req->entry, req->sub) == 0) {
             MAP_FAIL(0xB5F);
         }
         slot->state = 6;
@@ -1007,7 +1004,7 @@ int LoadMapObjectTask(FileSlot *slot)
             return 1;
         }
         StopXaForLevelKind();
-        LoadWholeSubFile(P32_GET(req->entry), P32_GET(MapUnits[unitIdx].data), req->sub);
+        LoadWholeSubFile(req->entry, P32_GET(MapUnits[unitIdx].data), req->sub);
         slot->state = 7;
         return 1;
     case 7:
@@ -1020,13 +1017,6 @@ int LoadMapObjectTask(FileSlot *slot)
         unit = &MapUnits[unitIdx];
         ParseIffFile(P32_GET(unit->data), MapUnitChunkHandlers, unit);
         unit->flags &= 0xFD;
-        {
-            u32 old = req->f2C;
-
-            req->f2C = objIdx;
-            req->f34 = unitIdx;
-            req->f30 = old;
-        }
         slot->state = 5;
         slot->callback = LoadMapTask;
         slot->flags = (u8)slot->flags | 0x1600;
@@ -1331,7 +1321,7 @@ FileSlot *StartCellLoad(int cellArg)
     u32 cell = cells[cellIdx];
     u32 tile = (cell & 0xFFF0) >> 4;
     FileSlot *slot;
-    MapLoadReq *req;
+    MapUnitRequest *req;
     MapUnit *unit;
     int obj;
     int unitIdx;
@@ -1372,28 +1362,28 @@ FileSlot *StartCellLoad(int cellArg)
         if (waited > 0) {
             ClearMessage(0xFF);
         }
-        slot = AllocFileSlot((FileCb)LoadMapObjectTask, sizeof(MapLoadReq));
+        slot = AllocFileSlot((FileCb)LoadMapObjectTask, sizeof(MapUnitRequest));
         if (slot == NULL) {
             MAP_FAIL(0xED2);
         }
         slot->flags = (u8)slot->flags | 0x1400;
-        req = (MapLoadReq *)slot->request;
-        req->f2C = cellIdx;
-        req->f30 = obj;
-        req->f34 = unitIdx;
+        req = slot->request;
+        req->cell = cellIdx;
+        req->objectIndex = obj;
+        req->unitIndex = unitIdx;
         MapUnits[unitIdx].id = tile;
-        req->id = (s16)MapTextureFileIds[TileGroupToTextureIndex[tile >> 8]];
+        req->fileId = (s16)MapTextureFileIds[TileGroupToTextureIndex[tile >> 8]];
         MapUnits[unitIdx].flags |= 2;
     } else {
-        slot = AllocFileSlot((FileCb)LoadMapTask, sizeof(MapLoadReq));
+        slot = AllocFileSlot((FileCb)LoadMapTask, sizeof(MapUnitRequest));
         if (slot == NULL) {
             MAP_FAIL(0xEF4);
         }
         slot->flags = (u8)slot->flags | 0x1600;
-        req = (MapLoadReq *)slot->request;
-        req->f2C = obj;
-        req->f30 = cellIdx;
-        req->f34 = unitIdx;
+        req = slot->request;
+        req->objectIndex = obj;
+        req->cell = cellIdx;
+        req->unitIndex = unitIdx;
     }
     unit = &MapUnits[unitIdx];
     MAP_OBJ(obj)->priority = 0;
@@ -1899,14 +1889,14 @@ void ChangeSpawnKindWithFade(int type)
 }
 
 // 0x80032E28
-/* Message handler: stores byte 2 of the message at index byte 1 of the table at 0x680 in the object of the
- * slot's request. Always returns 3. */
+/* Writes a byte to the table of the map piece that owns the script. Returns 3. */
 int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot)
 {
     u8 idx = msg[1];
 
     if (idx < 8) {
-        MapObj *obj = P32_GET(((MapLoadReq *)slot->request)->obj);
+        const EvScript *script = slot->request;
+        MapObj *obj = script->piece;
 
         if (obj != NULL) {
             obj->tableBytes[idx] = msg[2];
@@ -1916,17 +1906,16 @@ int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot)
 }
 
 // 0x80032E68
-/* Message handler: asks for a map slot for object msg[1] and gives it the message bytes 1 and 2. Always returns 3. */
+/* Queues the map in msg[1] and records the bit in msg[2] to mark when loaded. Returns 3. */
 int HandleRequestMapSlotMessage(const u8 *msg)
 {
     if (MapUpdateQueue->count < 4) {
         FileSlot *slot = StartMapLoad(msg[1]);
 
         if (slot != NULL) {
-            MapLoadReq *req = (MapLoadReq *)slot->request;
+            MapFileRequest *req = slot->request;
 
-            req->f2C = msg[1];
-            req->f30 = msg[2];
+            req->markedBit = msg[2];
             AppendSlot(MapUpdateQueue, slot);
         }
     }
@@ -2025,9 +2014,7 @@ void DrawLevelDebugInfo(void)
 }
 
 // 0x80033224
-/* Finds a queued slot of class `cls` whose request names the unit `key` (the key is at 0x2C as a byte and at 0x30
- * as a halfword for class 0x16, the other way round for the rest). Returns the slot and its other value in *out
- * (0xF when none). */
+/* Finds a queued load by its cell or texture key and returns its object or context index in out. */
 FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
 {
     SlotQueue *q = MapUpdateQueue;
@@ -2043,16 +2030,19 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
     cls = (u16)cls;
     do {
         if ((cur->flags & 0xFF00) == cls) {
-            MapLoadReq *req = (MapLoadReq *)cur->request;
             u8 a;
             s16 b;
 
-            if ((cur->flags & 0xFF00) == 0x1600) {
-                a = (u8)req->f2C;
-                b = (u16)req->f30;
+            if (cls == 0x1500) {
+                const MapTextureRequest *req = cur->request;
+
+                a = req->context->index;
+                b = req->key;
             } else {
-                b = (u16)req->f2C;
-                a = (u8)req->f30;
+                const MapUnitRequest *req = cur->request;
+
+                a = req->objectIndex;
+                b = req->cell;
             }
             if (b == k) {
                 *out = (s8)a;
@@ -2099,8 +2089,8 @@ void UnloadUnusedSlots(FileSlot **keep)
 
             if (cls == 0x1400 || cls == 0x1600) {
                 if (cur->state == 0 || cur->state == 3) {
-                    MapLoadReq *req = (MapLoadReq *)cur->request;
-                    s8 obj = (cls == 0x1600) ? (u8)req->f2C : (u8)req->f30;
+                    const MapUnitRequest *req = cur->request;
+                    s8 obj = req->objectIndex;
 
                     ReleaseMapObject((u16)obj, 1);
                     UnlinkSlot(MapUpdateQueue, cur);

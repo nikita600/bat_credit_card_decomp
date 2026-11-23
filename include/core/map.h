@@ -30,6 +30,7 @@ GVAR(char, FallbackStartCellX, []);
 GVAR(char, FallbackStartCellZ, []);
 GVAR(u32, MinimapGroupColours, []);
 
+void ReserveMapSlotPools(void);
 int LoadCellNeighbourContexts(FileSlot *slot);
 int BindUnitWindowContexts(FileSlot *slot);
 void FillOverlayArea(void);

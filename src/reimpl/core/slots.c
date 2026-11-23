@@ -53,7 +53,7 @@ void ReserveSlotPool(u32 size)
 }
 
 // 0x80050364
-/* Takes a slot with a data block of `arg` bytes (-1 = the default size of pool 1) from its pool, or allocates one.
+/* Takes a slot with a data block of `arg` bytes (-1 = the default size of pool 1) from its pool, or allocates one. Requests without a matching pool are allocated individually.
  * Returns the cleared slot (callback `cb`), or 0 when the allocation fails. */
 FileSlot *AllocFileSlot(FileCb cb, int arg)
 {
@@ -75,7 +75,7 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
         }
     }
 
-    slot = FreeSlotLists[pool].free;
+    slot = pool == 0 ? NULL : FreeSlotLists[pool].free;
     if (slot != NULL) {
         FreeSlotLists[pool].free = slot->next;
     } else {
@@ -88,7 +88,7 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
             slot->pool = 0;
         } else {
             slot->pool = pool | 0x10;
-            slot->request = (FileRequest *)(slot + 1);
+            slot->request = slot + 1;
         }
         /* The original allocation size occupied the final stack word on first use. */
         slot->stack[8].word = size;
@@ -104,13 +104,13 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
 }
 
 // 0x80050494
-/* Gives a slot back to its pool; a slot without a pool is freed. */
+/* Recycles a slot in its size class or frees an individual allocation. */
 void ReleaseFileSlot(FileSlot *slot)
 {
     if (slot != NULL) {
-        if (slot->pool & 0x10) {
-            int pool = slot->pool & 7;
+        int pool = slot->pool & 7;
 
+        if ((slot->pool & 0x10) && pool != 0) {
             slot->next = FreeSlotLists[pool].free;
             FreeSlotLists[pool].free = slot;
         } else {

@@ -98,15 +98,6 @@ def main():
                     cross[om].append((name, k, v))
                 if not hit:
                     skipped_unknown.append('%s+0x%X' % (name, k))
-    # the render command table: GpAnchor holds its address (0x72 entries of 8 bytes: handler, flags). It lies in EXE data without a
-    # symbol of its own, so it gets a pseudo object (name starts with "__": only the PC tables use it)
-    if mod == 'main' and 'GpAnchor' in own:
-        tbl = struct.unpack_from('<I', img, m.offset(own['GpAnchor'][0]))[0]
-        own['__RenderCmdTable'] = (tbl, 0x72 * 8, 'u32')
-        for k in range(0, 0x72 * 8, 4):
-            v = struct.unpack_from('<I', img, m.offset(tbl) + k)[0]
-            if v in func_at:
-                skipped_func.append(('__RenderCmdTable', k, v))
     # function words in data that no sized symbol covers (menu / item tables whose symbol is only a few bytes long): scan the
     # whole image outside the functions. All overlays (a Menu struct inside OVL5 data held an unpatched onUpdate pointer).
     loose = []

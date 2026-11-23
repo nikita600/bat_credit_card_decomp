@@ -129,7 +129,6 @@ _FreeLargestFormat = _Import_TexturesSourceName + 0xA0C;
 _FreeLargestLineFormat = _Import_TexturesSourceName + 0xA3C;
 _GiveWorldPosName = _Import_RayConeSourceName + 0x1504;
 _GlobalLightSettings = _Import_GlobalLightSettings + 0x0;
-_GpAnchor = _Import_CharClassTable + 0xBC;
 _HeapAreaEnd = _Import_MessageBoxColour + 0x8;
 _HeapAreaStart = _Import_MessageBoxColour + 0x4;
 _HeapDumpNewline = _Import_MemoryMaxSize + 0xC;

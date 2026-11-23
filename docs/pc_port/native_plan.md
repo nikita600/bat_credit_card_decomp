@@ -63,8 +63,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       after the file buffer, and vehicles read dimensions from the shared model type. Gameplay and front-end render requests, running effects
       and cape vertex lookups carry native pointers. Both replays match on Windows x86 and x64. Separate checks cover map pool allocation and
       release, model and mocap registration, and gameplay and front-end render requests. The x64 check uses payloads above 4 GiB.
-      Actor and vehicle layouts, loader requests, menus, shared strings, and parts of renderer dispatch still use four-byte pointer fields or raw
-      offsets. The pointer audit reports 246 handle declarations, 1,364 handle operations, 498 pointer-width casts and 18 raw field accesses.
+      File and map load requests use native buffers and callbacks. Map slots are pooled by request size. Script state uses native pointers, including
+      the script's owning map piece. The importer validates the original render dispatch references and loads the flags and callbacks into
+      the native command table. Both replays match on Windows x86 and x64. Separate checks cover file callbacks, map queue lookup and cancellation,
+      geometry chunk dispatch, script execution, and renderer dispatch and reload. The x64 check uses file, script and render data above 4 GiB.
+      Actor and vehicle layouts, map objects and units, asset records, menus and shared strings still use four-byte pointer fields or raw offsets.
+      The pointer audit reports 231 handle declarations, 1,287 handle operations, 490 pointer-width casts and 18 raw field accesses.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

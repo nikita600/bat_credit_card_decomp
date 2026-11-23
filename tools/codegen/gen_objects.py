@@ -24,7 +24,7 @@ CALLBACK_SIGNATURES = {
     'SoundCtlFn': ('int', 'int'),
     'SubdivFn': ('u32', 'u8 *, u32 *, u32'),
 }
-NATIVE_TABLE_TYPES = {'IffChunkDef', *CALLBACK_SIGNATURES}
+NATIVE_TABLE_TYPES = {'IffChunkDef', 'RenderCommand', *CALLBACK_SIGNATURES}
 
 
 def write(path, lines):
@@ -120,9 +120,10 @@ def emit_native_tables(mod, model, objects, functions):
     aliases = {}
     refs = []
     assignments = []
+    scalar_fields = []
     native = native_tables(model)
     if not native:
-        return declarations, refs, assignments
+        return declarations, refs, assignments, scalar_fields
     starts = [obj[0] for obj in objects]
     links = json.loads((ROOT / f'build/reloc/links_{mod}.json').read_text())
     resident = {addr: owner for owner, sites in links['cross'].items() for addr in sites}
@@ -145,6 +146,9 @@ def emit_native_tables(mod, model, objects, functions):
 
     def callback(address, result, params):
         value = ref(address)
+        return callback_target(address, value, result, params)
+
+    def callback_target(address, value, result, params):
         if value == 0:
             return 'NULL'
         owner = resident.get(address, mod)
@@ -166,11 +170,24 @@ def emit_native_tables(mod, model, objects, functions):
                 text = name_target(ref(address))
                 fn = callback(address + 4, 'int', 'const u8 *, const char *, u32, void *')
                 assignments.append(f'    {name}[{index}] = (IffChunkDef){{ {text}, {fn} }};')
+        elif declaration.startswith('RenderCommand '):
+            anchor = symbols(mod)['GpAnchor'][0]
+            if ref(anchor) != start:
+                raise SystemExit(f'{mod}: render command table does not match GpAnchor')
+            for index, address in enumerate(range(start, start + size, 8)):
+                value = ref(address)
+                flags_offset = address + 4 - model['base']
+                flags, = struct.unpack_from('<I', model['payload'], flags_offset)
+                # Command 0x1A writes to unused renderer scratch instead of drawing.
+                draws = flags != 0 and (index, value) != (0x1A, 0x80025AC8)
+                fn = callback_target(address, value, 'void', 'RenderReq *, const u32 *, u32') if draws else 'NULL'
+                assignments.append(f'    {name}[{index}].draw = {fn};')
+                scalar_fields.append(f'    {{ 0x{flags_offset:X}u, 4, &{name}[{index}].flags, DATA_IMPORT_BYTES }},')
         else:
             for index, address in enumerate(range(start, start + size, 4)):
                 fn = callback(address, *CALLBACK_SIGNATURES[declaration.split()[0]])
                 assignments.append(f'    {name}[{index}] = {fn};')
-    return declarations, refs, assignments
+    return declarations, refs, assignments, scalar_fields
 
 
 def emit(mod, model, objects, functions):
@@ -254,10 +271,10 @@ def emit(mod, model, objects, functions):
         offsets[name] = symbol, address - begin + begin % 4
     for name, (symbol, offset) in sorted(offsets.items()):
         aliases.append(f'_{name} = _{symbol} + 0x{offset:X};')
-    declarations, refs, assignments = emit_native_tables(mod, model, objects, functions)
+    declarations, refs, assignments, scalar_fields = emit_native_tables(mod, model, objects, functions)
     if refs:
         out += [*declarations, '', 'static const DataImportRef References[] = {', *refs, '};', '']
-    out += ['static const DataImportField Fields[] = {', *fields, '};', '',
+    out += ['static const DataImportField Fields[] = {', *fields, *scalar_fields, '};', '',
             f'int Data_Import{cap}(const u8 *image, u32 length)', '{']
     validation = 'References, sizeof(References) / sizeof(References[0])' if refs else 'NULL, 0'
     call = f'Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), {validation})'

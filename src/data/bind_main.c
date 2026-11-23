@@ -10,7 +10,6 @@ extern u8 Import_TexturesSourceName[];
 extern u8 Import_TrackChunkId[];
 extern u8 Import_ViewMatrix[];
 extern u8 Import_XaChannelByAsset[];
-extern u8 Import_main_800226E8[];
 extern u8 Import_main_80065220[];
 extern u8 Import_main_80069DA8[];
 extern u8 TextStrings[];
@@ -21,17 +20,9 @@ void GetEnvelopeLevelFromRate(void);
 void GetNotePitchRate(void);
 void ReleaseFrontEndHeap(void);
 void RememberFrontEndHeapMark(void);
-void RenderPolyHandler(void);
-void RenderPolyHandler2(void);
-void RenderPolyHandlerColourIndexed(void);
-void RenderPolyHandlerScrolling(void);
-void RenderPolyHandlerSubdivided(void);
-void RenderPolyHandlerTextured(void);
-void RenderPolyHandlerUvOffset(void);
 void SaveFrameState(void);
 void StoreFirstWordChunkHandler(void);
 void StoreSecondWordChunkHandler(void);
-void ZeroWord(void);
 void _card_clear(void);
 void _card_info(void);
 void _card_load(void);
@@ -45,110 +36,6 @@ void read(void);
 void write(void);
 
 static const DataBinding MainBindingsEntries[] = {
-    { Import_main_800226E8, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x10, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x18, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x20, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x28, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x30, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x38, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x40, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x48, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x50, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x58, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x60, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x68, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x70, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x78, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x80, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0x88, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x90, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0x98, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xA0, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0xA8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xB0, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0xB8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xC0, 0x80020CCCu, (const void *)&RenderPolyHandlerColourIndexed },
-    { Import_main_800226E8 + 0xC8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xD0, 0x80025AC8u, Import_TexturesSourceName + 0x17C8 },
-    { Import_main_800226E8 + 0xD8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xE0, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xE8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0xF0, 0x80020F78u, (const void *)&RenderPolyHandlerScrolling },
-    { Import_main_800226E8 + 0xF8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x100, 0x80020A98u, (const void *)&RenderPolyHandler2 },
-    { Import_main_800226E8 + 0x108, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x110, 0x80020CCCu, (const void *)&RenderPolyHandlerColourIndexed },
-    { Import_main_800226E8 + 0x118, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x120, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0x128, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x130, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0x138, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x140, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0x148, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x150, 0x80020D7Cu, (const void *)&RenderPolyHandlerSubdivided },
-    { Import_main_800226E8 + 0x158, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x160, 0x80020F78u, (const void *)&RenderPolyHandlerScrolling },
-    { Import_main_800226E8 + 0x168, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x170, 0x80020F78u, (const void *)&RenderPolyHandlerScrolling },
-    { Import_main_800226E8 + 0x178, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x180, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x188, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x190, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x198, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x1A0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x1A8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x1B0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x1B8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x1C0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x1C8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x1D0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x1D8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x1E0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x1E8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x1F0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x1F8, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x200, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x208, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x210, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x218, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x220, 0x80020AA0u, (const void *)&RenderPolyHandlerUvOffset },
-    { Import_main_800226E8 + 0x228, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x230, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x238, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x240, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x248, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x250, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x258, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x260, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x268, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x270, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x278, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x280, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x288, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x290, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x298, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x2A0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x2A8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x2B0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x2B8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x2C0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x2C8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x2D0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x2D8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x2E0, 0x80025AD4u, (const void *)&ZeroWord },
-    { Import_main_800226E8 + 0x2E8, 0x80020934u, (const void *)&RenderPolyHandlerTextured },
-    { Import_main_800226E8 + 0x2F0, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x300, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x310, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x320, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x330, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x340, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x350, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x360, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x370, 0x8002060Cu, (const void *)&RenderPolyHandler },
-    { Import_main_800226E8 + 0x380, 0x8002060Cu, (const void *)&RenderPolyHandler },
     { Import_RayConeSourceName + 0xA88, 0x80071F00u, TextStrings + 0x148 },
     { Import_RayConeSourceName + 0xA90, 0x80071F0Cu, TextStrings + 0x154 },
     { Import_RayConeSourceName + 0xA98, 0x80071F1Cu, TextStrings + 0x164 },
@@ -420,14 +307,13 @@ static const DataBinding MainBindingsEntries[] = {
     { Import_CharClassTable + 0xA4, 0x80025AC8u, Import_TexturesSourceName + 0x17C8 },
     { Import_CharClassTable + 0xAC, 0x800619F8u, Import_MapCells },
     { Import_CharClassTable + 0xB4, 0x8006A1D0u, ViewBoundsX },
-    { Import_CharClassTable + 0xBC, 0x800226E8u, Import_main_800226E8 },
     { Import_TrackChunkId + 0x5C, 0x80024AB0u, Import_TexturesSourceName + 0x7B0 },
     { Import_TrackChunkId + 0x60, 0x80024AC0u, Import_TexturesSourceName + 0x7C0 },
     { Import_TrackChunkId + 0x64, 0x80024AD0u, Import_TexturesSourceName + 0x7D0 },
     { Import_TrackChunkId + 0x68, 0x80024ADCu, Import_TexturesSourceName + 0x7DC },
     { Import_MemoryMaxSize + 0x20, 0x80069FF4u, Import_MemoryMaxSize + 0x18 },
 };
-const DataBindingTable MainBindings = { MainBindingsEntries, 381 };
+const DataBindingTable MainBindings = { MainBindingsEntries, 276 };
 
 static const DataBinding MainOvl1BindingsEntries[] = {
     { Import_ViewMatrix + 0xB14, 0x8008E010u, (const void *)&RememberFrontEndHeapMark },

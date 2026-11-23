@@ -17,11 +17,11 @@
 /* Jump to `line` of the running script: 3 (no jump) when the line is past the end of the script, else 0. */
 #define EV_GOTO_LINE(s, ln)                                              \
     do {                                                                 \
-        if (PIECE_SCRIPT(P32_GET((s)->piece), (s)->num)[0] < (u16)(ln)) {         \
+        if (PIECE_SCRIPT((s)->piece, (s)->num)[0] < (u16)(ln)) {         \
             return 3;                                                    \
         }                                                                \
         (s)->line = (ln);                                                \
-        P32_SET((s)->pc, (u8 *)P32_GET((s)->base) + (u16)(ln) * 4 + 4);                   \
+        (s)->pc = (u8 *)(s)->base + (u16)(ln) * 4 + 4;                   \
         return 0;                                                        \
     } while (0)
 
@@ -155,7 +155,7 @@ int ScriptLoopEnd(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     s->line = line;
-    P32_SET(s->pc, (u8 *)P32_GET(s->base) + (s16)line * 4 + 4);
+    s->pc = (u8 *)s->base + (s16)line * 4 + 4;
     PUSHW(f, (s16)line);
     PUSHW(f, n);
     return 0;
@@ -278,7 +278,7 @@ int ScriptToggleFlag(const ScriptCmd *cmd, Fsm *f)
 /* Script command "Start event (a)": starts script a of the piece in a new slot of the list ScriptSlotList; returns 3. */
 int ScriptStartEvent(const ScriptCmd *cmd, Fsm *f)
 {
-    StartPieceScript(P32_GET(EVS(f)->piece), ScriptSlotList, cmd->a, 0, 0);
+    StartPieceScript(EVS(f)->piece, ScriptSlotList, cmd->a, 0, 0);
     return 3;
 }
 
@@ -286,7 +286,7 @@ int ScriptStartEvent(const ScriptCmd *cmd, Fsm *f)
 /* Script command "Never run event (a)": sets the command count of script a of the piece to 0; returns 3. */
 int ScriptDisableEvent(const ScriptCmd *cmd, Fsm *f)
 {
-    PIECE_SCRIPT(P32_GET(EVS(f)->piece), cmd->a)[0] = 0;
+    PIECE_SCRIPT(EVS(f)->piece, cmd->a)[0] = 0;
     return 3;
 }
 
@@ -332,13 +332,13 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
 int JumpToScriptLine(const ScriptCmd *cmd, Fsm *f, int n, int line)
 {
     EvScript *s = EVS(f);
-    u16 *scr = PIECE_SCRIPT(P32_GET(s->piece), (u16)n);
+    u16 *scr = PIECE_SCRIPT(s->piece, (u16)n);
 
     if ((u16)line >= scr[0]) {
         return 2;
     }
-    P32_SET(s->base, scr);
-    P32_SET(s->pc, (u8 *)scr + (u16)line * 4 + 4);
+    s->base = scr;
+    s->pc = (u8 *)scr + (u16)line * 4 + 4;
     s->line = line;
     s->num = n;
     return 0;
@@ -428,7 +428,7 @@ int ScriptGotoEventIfFlag(const ScriptCmd *cmd, Fsm *f)
 int ScriptStartAnim(const ScriptCmd *cmd, Fsm *f)
 {
     u32 n = cmd->a;
-    u8 *piece = P32_GET(EVS(f)->piece);
+    MapObj *piece = EVS(f)->piece;
 
     if (PIECE_ANIMS(piece)[n].power >= 0x80) {
         StartAnimLoopScript(piece, ScriptSlotList, n);
@@ -442,8 +442,8 @@ int ScriptForceAnim(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
 
-    PIECE_ANIMS(P32_GET(s->piece))[cmd->a].power = 0x80;
-    StartAnimLoopScript(P32_GET(s->piece), ScriptSlotList, cmd->a);
+    PIECE_ANIMS(s->piece)[cmd->a].power = 0x80;
+    StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
     return 3;
 }
 
@@ -452,7 +452,7 @@ int ScriptForceAnim(const ScriptCmd *cmd, Fsm *f)
  * frames; returns 4. */
 int ScriptSetFrame(const ScriptCmd *cmd, Fsm *f)
 {
-    P32_GET(EVS(f)->anim)->uv = cmd->a + (cmd->b << 8);
+    EVS(f)->anim->uv = cmd->a + (cmd->b << 8);
     EV_WAIT(f, cmd->c);
     return 4;
 }
@@ -463,7 +463,7 @@ int ScriptSetFrame(const ScriptCmd *cmd, Fsm *f)
 int ScriptAnimPowerAdd(const ScriptCmd *cmd, Fsm *f)
 {
     EvScript *s = EVS(f);
-    AnimRec *r = &PIECE_ANIMS(P32_GET(s->piece))[cmd->a];
+    AnimRec *r = &PIECE_ANIMS(s->piece)[cmd->a];
     u16 old = r->power;
     u16 v = old + cmd->b;
 
@@ -472,7 +472,7 @@ int ScriptAnimPowerAdd(const ScriptCmd *cmd, Fsm *f)
         if (P32_GET(r->slot) != NULL) {
             P32_GET(r->slot)->state = 0x1A;
         } else {
-            StartAnimLoopScript(P32_GET(s->piece), ScriptSlotList, cmd->a);
+            StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
         }
     }
     return 4;
@@ -482,7 +482,7 @@ int ScriptAnimPowerAdd(const ScriptCmd *cmd, Fsm *f)
 /* Script command "Anim(a).Power -= b": when the power crosses 0x80 downwards the loop slot is parked; returns 4. */
 int ScriptAnimPowerSub(const ScriptCmd *cmd, Fsm *f)
 {
-    AnimRec *r = &PIECE_ANIMS(P32_GET(EVS(f)->piece))[cmd->a];
+    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd->a];
     u16 old = r->power;
     u16 v = old - cmd->b;
 
@@ -520,12 +520,12 @@ int ScriptAnimPowerSet(const ScriptCmd *cmd, Fsm *f)
     u16 v;
 
     if (cmd->a == 0xFF) {
-        r = P32_GET(s->anim);
+        r = s->anim;
         if (r == NULL) {
             return 4;
         }
     } else {
-        r = &PIECE_ANIMS(P32_GET(s->piece))[cmd->a];
+        r = &PIECE_ANIMS(s->piece)[cmd->a];
     }
     wasOff = r->power < 0x80;
     v = ResolveAnimPower(cmd->b);
@@ -538,7 +538,7 @@ int ScriptAnimPowerSet(const ScriptCmd *cmd, Fsm *f)
         if (P32_GET(r->slot) != NULL) {
             P32_GET(r->slot)->state = 0x1A;
         } else {
-            StartAnimLoopScript(P32_GET(s->piece), ScriptSlotList, cmd->a);
+            StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
         }
     }
     return 4;
@@ -551,7 +551,7 @@ int ScriptSetFrameRandomWait(const ScriptCmd *cmd, Fsm *f)
 {
     u32 v;
 
-    P32_GET(EVS(f)->anim)->uv = cmd->a + (cmd->b << 8);
+    EVS(f)->anim->uv = cmd->a + (cmd->b << 8);
     switch (cmd->c) {
     case 3:
         v = GlobalByteTable[0];
@@ -574,7 +574,7 @@ int ScriptSetFrameRandomWait(const ScriptCmd *cmd, Fsm *f)
 /* Script command "Reset Animation a": copies the base uv reference of animation a back; returns 4. */
 int ScriptResetAnim(const ScriptCmd *cmd, Fsm *f)
 {
-    AnimRec *r = &PIECE_ANIMS(P32_GET(EVS(f)->piece))[cmd->a];
+    AnimRec *r = &PIECE_ANIMS(EVS(f)->piece)[cmd->a];
 
     r->uv = r->uvBase;
     return 4;
@@ -601,7 +601,7 @@ s16 ScriptSlotState(Fsm *f)
 
     switch (f->state) {
     case 0x19:
-        if (P32_GET(s->anim) == NULL || P32_GET(s->anim)->power < 0x80) {
+        if (s->anim == NULL || s->anim->power < 0x80) {
             return 0;
         }
         f->state = 3;
@@ -627,12 +627,12 @@ s16 ScriptSlotState(Fsm *f)
     default:
         goto done;
     }
-    while (s->line < P32_GET(s->base)[0]) {
-        u8 *cmd = P32_GET(s->pc);
+    while (s->line < s->base[0]) {
+        u8 *cmd = s->pc;
         u32 op = cmd[0];
 
         if (op >= 0x82) {
-            sprintf(DebugTextBuffer, ScriptDebugFormat, s->num, s->line, op, P32_GET(s->pc)[1], P32_GET(s->pc)[2], P32_GET(s->pc)[3]);
+            sprintf(DebugTextBuffer, ScriptDebugFormat, s->num, s->line, op, s->pc[1], s->pc[2], s->pc[3]);
             r = 3;
         } else {
             r = ScriptHandlerTable[op](cmd, f);
@@ -646,18 +646,18 @@ s16 ScriptSlotState(Fsm *f)
         case 2:
             goto done;
         case 3:
-            P32_ADD(s->pc, 4);
+            s->pc += 4;
             s->line++;
             break;
         case 4:
-            P32_ADD(s->pc, 4);
+            s->pc += 4;
             s->line++;
             return 0;
         }
     }
 done:
-    if (P32_GET(s->anim) != NULL) {
-        P32_SET(P32_GET(s->anim)->slot, NULL);
+    if (s->anim != NULL) {
+        P32_SET(s->anim->slot, NULL);
     }
     return 2;
 }
@@ -679,7 +679,7 @@ int ScriptSlotCallback(Fsm *f)
  * Returns 1 when the piece has no such script (n = 0xFF, NULL or empty), 2 when no slot is free, else 0. */
 s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *anim)
 {
-    u8 *p = map;
+    MapObj *p = map;
     s16 k = n;
     FileSlot *slot;
     EvScript *s;
@@ -698,15 +698,15 @@ s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *an
     } else {
         slot->flags = k | 0xD00;
     }
-    s = (EvScript *)slot->request;
+    s = slot->request;
     scr = PIECE_SCRIPT(p, k);
-    P32_SET(s->base, scr);
-    P32_SET(s->pc, (u8 *)scr + 4);
+    s->base = scr;
+    s->pc = (u8 *)scr + 4;
     s->line = 0;
     s->num = n;
-    P32_SET(s->piece, p);
-    P32_SET(s->anim, anim);
-    s->cell = ((MapObj *)p)->cell;
+    s->piece = p;
+    s->anim = anim;
+    s->cell = p->cell;
     if (anim != NULL) {
         P32_SET(anim->slot, (Fsm *)slot);
     }

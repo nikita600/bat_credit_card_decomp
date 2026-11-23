@@ -12,7 +12,6 @@ P32_DEFINE_S(DIRENTRY);
 P32_DEFINE_S(DevOps);
 P32_DEFINE_S(DrawBuf);
 P32_DEFINE_S(EnemyRec);
-P32_DEFINE_S(FileRequest);
 P32_DEFINE_S(FileSlot);
 P32_DEFINE_S(FsmParams);
 P32_DEFINE_S(HudItem);
@@ -87,7 +86,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_DevOps struct DevOps *
 #define P32_struct_DrawBuf struct DrawBuf *
 #define P32_struct_EnemyRec struct EnemyRec *
-#define P32_struct_FileRequest struct FileRequest *
 #define P32_struct_FileSlot struct FileSlot *
 #define P32_struct_FsmParams struct FsmParams *
 #define P32_struct_HudItem struct HudItem *
