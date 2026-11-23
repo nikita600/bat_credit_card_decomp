@@ -50,6 +50,8 @@ u16 DpadDirection;
 u16 FrontEndMessageGen;
 u16 CurrentMenuEntry;
 s32 MenuTextY;
+Ovl1Cursor MenuCursors[8] __attribute__((aligned(4)));
+_Static_assert(sizeof(MenuCursors) == 192, "MenuCursors");
 u16 PaletteBuffer[256];
 s32 FrontendBlockMark;
 s16 OptionSliderMax;
@@ -123,6 +125,7 @@ const StateObj_ StateObjs_ovl1[] = {
     { 0x80096EE8, 2, (void *)&FrontEndMessageGen },
     { 0x80096EEA, 2, (void *)&CurrentMenuEntry },
     { 0x80096EEC, 4, (void *)&MenuTextY },
+    { 0x80096EF0, 192, (void *)&MenuCursors },
     { 0x800972B0, 512, (void *)&PaletteBuffer },
     { 0x800974B0, 4, (void *)&FrontendBlockMark },
     { 0x800974B4, 2, (void *)&OptionSliderMax },
@@ -142,7 +145,7 @@ const StateObj_ StateObjs_ovl1[] = {
     { 0x800A80EC, 1, (void *)&PlasmaMidValue },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl1 = 65;
+const int StateObjCount_ovl1 = 66;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

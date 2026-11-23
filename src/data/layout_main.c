@@ -158,7 +158,7 @@ typedef struct DataLayout_main {
     s16 ArctanTable[744];
     u8 pad_80065220[19069];
     u8 CharClassTable[187];
-    u8 GpAnchor[4];   /* type not available here (include/core/render.h) */
+    P32(u32) GpAnchor;
     u8 pad_80069D5C[28];
     u8 DefaultSpriteColour[4];
     u8 pad_80069D7C[8];
@@ -174,8 +174,7 @@ typedef struct DataLayout_main {
     u8 WhiteRgb[18];
     s16 LoadedOverlayNumber;
     const u8 DirectionByteTable[8];
-    u8 pad_80069E08[16];
-    u8 LevelDataBase[4];   /* type not available here (include/ovl2.h) */
+    u8 pad_80069E08[20];
     u8 LoadedMapId;
     u8 pad_80069E1D[1];
     s16 MarkedBitIndex;
@@ -199,9 +198,7 @@ typedef struct DataLayout_main {
     char DefaultTexturePageName[4];
     u8 pad_80069F08[4];
     u16 FontWindowSwitchEnabled;
-    u8 pad_80069F0E[10];
-    u8 PrevCdReadyCallback[4];   /* type not available here (include/core/cdaudio.h) */
-    u8 pad_80069F1C[12];
+    u8 pad_80069F0E[26];
     const char TrackChunkId[8];
     const char FileHeaderChunkId[8];
     u8 pad_80069F38[12];
@@ -232,16 +229,12 @@ typedef struct DataLayout_main {
     u32 MemoryMaxSize;
     u8 pad_80069FE0[8];
     char HeapDumpNewline[4];
-    u8 pad_80069FEC[4];
-    u8 CdLoadEntry[4];   /* type not available here (src/reimpl/core/fileiocd.c) */
-    u8 pad_80069FF4[8];
+    u8 pad_80069FEC[16];
     P32(cchar) LoadMessageFormat;
     char SearchOkFormat[5];
     u8 pad_8006A005[3];
     char AssertFormatNl2[8];
-    u8 pad_8006A010[20];
-    u8 MapSelectorObject[4];   /* type not available here (src/reimpl/mocap/mocap.c) */
-    u8 pad_8006A028[128];
+    u8 pad_8006A010[152];
     s16 CameraRotation[1];
     u16 CameraAngle;
     u8 pad_8006A0AC[116];
@@ -250,14 +243,9 @@ typedef struct DataLayout_main {
     u8 ConsoleOutputHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u8 ConsoleHaltHook[4];   /* type not available here (src/reimpl/core/debug.c) */
     u8 ConsolePauseHook[4];   /* type not available here (src/reimpl/core/debug.c) */
-    u8 pad_8006A138[8];
-    u8 TextureSlotTable[4];   /* type not available here (include/core/vram.h) */
-    u8 pad_8006A144[12];
-    u8 HeapCursor[4];   /* type not available here (src/reimpl/core/memory.c) */
-    u8 pad_8006A154[30444];
+    u8 pad_8006A138[30472];
     u8 BlendedPose[1024];   /* type not available here (src/reimpl/mocap/mocap.c) */
-    u8 pad_80071C40[376];
-    u32 TextStrings[176];
+    u8 pad_80071C40[1080];
     DrawBuf DisplayBuffers[2];
     s32 RenderCameraPosition[1];
     u32 RenderCameraPositionY[1];
@@ -559,6 +547,8 @@ _Static_assert(offsetof(DataLayout_main, ArctanTable) == 0x44C50, "ArctanTable")
 _Static_assert(sizeof(((DataLayout_main *)0)->ArctanTable) == 1488, "ArctanTable sz");
 _Static_assert(offsetof(DataLayout_main, CharClassTable) == 0x49C9D, "CharClassTable");
 _Static_assert(sizeof(((DataLayout_main *)0)->CharClassTable) == 187, "CharClassTable sz");
+_Static_assert(offsetof(DataLayout_main, GpAnchor) == 0x49D58, "GpAnchor");
+_Static_assert(sizeof(((DataLayout_main *)0)->GpAnchor) == 4, "GpAnchor sz");
 _Static_assert(offsetof(DataLayout_main, DefaultSpriteColour) == 0x49D78, "DefaultSpriteColour");
 _Static_assert(sizeof(((DataLayout_main *)0)->DefaultSpriteColour) == 4, "DefaultSpriteColour sz");
 _Static_assert(offsetof(DataLayout_main, PendingSelection) == 0x49D84, "PendingSelection");
@@ -663,8 +653,6 @@ _Static_assert(offsetof(DataLayout_main, CameraRotation) == 0x4A0A8, "CameraRota
 _Static_assert(sizeof(((DataLayout_main *)0)->CameraRotation) == 2, "CameraRotation sz");
 _Static_assert(offsetof(DataLayout_main, CameraAngle) == 0x4A0AA, "CameraAngle");
 _Static_assert(sizeof(((DataLayout_main *)0)->CameraAngle) == 2, "CameraAngle sz");
-_Static_assert(offsetof(DataLayout_main, TextStrings) == 0x51DB8, "TextStrings");
-_Static_assert(sizeof(((DataLayout_main *)0)->TextStrings) == 704, "TextStrings sz");
 _Static_assert(offsetof(DataLayout_main, DisplayBuffers) == 0x52078, "DisplayBuffers");
 _Static_assert(sizeof(((DataLayout_main *)0)->DisplayBuffers) == 368, "DisplayBuffers sz");
 _Static_assert(offsetof(DataLayout_main, RenderCameraPosition) == 0x521E8, "RenderCameraPosition");

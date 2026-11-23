@@ -334,11 +334,7 @@ typedef struct DataLayout_ovl2 {
     u8 pad_800D2684[500];
     u8 LevelVisitCounts[2];
     u8 MissionStartFlag;
-    u8 pad_800D287B[37];
-    u8 GlobalByteTable[256];
-    u8 pad_800D29A0[392];
-    u8 VehicleKindRecords[640];
-    u8 pad_800D2DA8[4112];
+    u8 pad_800D287B[5437];
     s16 SpinAngle0;
     s16 SpinAngle1;
     s16 SpinAngle2;
@@ -915,10 +911,6 @@ _Static_assert(offsetof(DataLayout_ovl2, LevelVisitCounts) == 0x45BE8, "LevelVis
 _Static_assert(sizeof(((DataLayout_ovl2 *)0)->LevelVisitCounts) == 2, "LevelVisitCounts sz");
 _Static_assert(offsetof(DataLayout_ovl2, MissionStartFlag) == 0x45BEA, "MissionStartFlag");
 _Static_assert(sizeof(((DataLayout_ovl2 *)0)->MissionStartFlag) == 1, "MissionStartFlag sz");
-_Static_assert(offsetof(DataLayout_ovl2, GlobalByteTable) == 0x45C10, "GlobalByteTable");
-_Static_assert(sizeof(((DataLayout_ovl2 *)0)->GlobalByteTable) == 256, "GlobalByteTable sz");
-_Static_assert(offsetof(DataLayout_ovl2, VehicleKindRecords) == 0x45E98, "VehicleKindRecords");
-_Static_assert(sizeof(((DataLayout_ovl2 *)0)->VehicleKindRecords) == 640, "VehicleKindRecords sz");
 _Static_assert(offsetof(DataLayout_ovl2, SpinAngle0) == 0x47128, "SpinAngle0");
 _Static_assert(sizeof(((DataLayout_ovl2 *)0)->SpinAngle0) == 2, "SpinAngle0 sz");
 _Static_assert(offsetof(DataLayout_ovl2, SpinAngle1) == 0x4712A, "SpinAngle1");

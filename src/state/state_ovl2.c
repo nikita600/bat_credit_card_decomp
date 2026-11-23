@@ -105,6 +105,8 @@ u32 RandomTimeStampPrev;
 u16 ClockTicks;
 u16 LevelStateBits[40];
 u8 LevelProgressBytes[176];
+u8 GlobalByteTable[256] __attribute__((aligned(4)));
+_Static_assert(sizeof(GlobalByteTable) == 256, "GlobalByteTable");
 u32 RandomTimeStamp;
 u32 MarkedBitSet[8];
 char DebugTextBuffer[200];
@@ -135,6 +137,8 @@ u8 PlayerAngleDirection;
 u8 ObjectYawDirection;
 u8 ActorYawDirection;
 u8 CornerPoints[64];
+u8 VehicleKindRecords[640] __attribute__((aligned(4)));
+_Static_assert(sizeof(VehicleKindRecords) == 640, "VehicleKindRecords");
 s16 CrashSceneTimer;
 u32 SteeringInputMask;
 s16 VehicleContactSide;
@@ -279,6 +283,7 @@ const StateObj_ StateObjs_ovl2[] = {
     { 0x800D2770, 2, (void *)&ClockTicks },
     { 0x800D2778, 80, (void *)&LevelStateBits },
     { 0x800D27C8, 176, (void *)&LevelProgressBytes },
+    { 0x800D28A0, 256, (void *)&GlobalByteTable },
     { 0x800D29A0, 4, (void *)&RandomTimeStamp },
     { 0x800D29A8, 32, (void *)&MarkedBitSet },
     { 0x800D29C8, 200, (void *)&DebugTextBuffer },
@@ -309,6 +314,7 @@ const StateObj_ StateObjs_ovl2[] = {
     { 0x800D2AE1, 1, (void *)&ObjectYawDirection },
     { 0x800D2AE2, 1, (void *)&ActorYawDirection },
     { 0x800D2AE8, 64, (void *)&CornerPoints },
+    { 0x800D2B28, 640, (void *)&VehicleKindRecords },
     { 0x800D2DA8, 2, (void *)&CrashSceneTimer },
     { 0x800D2DB0, 4, (void *)&SteeringInputMask },
     { 0x800D2DCC, 2, (void *)&VehicleContactSide },
@@ -344,7 +350,7 @@ const StateObj_ StateObjs_ovl2[] = {
     { 0x800D5438, 4, (void *)&ParticleActiveCount },
     { 0, 0, 0 }
 };
-const int StateObjCount_ovl2 = 166;
+const int StateObjCount_ovl2 = 168;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

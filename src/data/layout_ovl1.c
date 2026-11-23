@@ -100,8 +100,7 @@ typedef struct DataLayout_ovl1 {
     u8 BackdropPrimB[504];
     u8 LanguageTextBuffer[568];
     Ovl1Blit BackdropBlitRequest;
-    u8 pad_80096E0C[228];
-    Ovl1Cursor MenuCursors[8];
+    u8 pad_80096E0C[420];
     char WrappedTextLines[768];
     u8 pad_800972B0[536];
     u16 PaletteCache[1288];
@@ -279,8 +278,6 @@ _Static_assert(offsetof(DataLayout_ovl1, LanguageTextBuffer) == 0x9F20, "Languag
 _Static_assert(sizeof(((DataLayout_ovl1 *)0)->LanguageTextBuffer) == 568, "LanguageTextBuffer sz");
 _Static_assert(offsetof(DataLayout_ovl1, BackdropBlitRequest) == 0xA158, "BackdropBlitRequest");
 _Static_assert(sizeof(((DataLayout_ovl1 *)0)->BackdropBlitRequest) == 36, "BackdropBlitRequest sz");
-_Static_assert(offsetof(DataLayout_ovl1, MenuCursors) == 0xA260, "MenuCursors");
-_Static_assert(sizeof(((DataLayout_ovl1 *)0)->MenuCursors) == 192, "MenuCursors sz");
 _Static_assert(offsetof(DataLayout_ovl1, WrappedTextLines) == 0xA320, "WrappedTextLines");
 _Static_assert(sizeof(((DataLayout_ovl1 *)0)->WrappedTextLines) == 768, "WrappedTextLines sz");
 _Static_assert(offsetof(DataLayout_ovl1, PaletteCache) == 0xA838, "PaletteCache");

@@ -3,6 +3,7 @@
 # HOLD Name           Name is (or starts) a block of several names that the code treats as one memory (found with `gen_layout.py --guard` + BATMAN_GUARDLOG=1):
 #                     it and the variables adjacent behind it stay together in the image
 # ALIAS Name Base off  Name is only a view of a part of Base (one memory, two names); Base is the real object
+# STATE Name          Move a zero-initialized backing object and keep all its declared aliases relative to it.
 
 SIZE SaveloadSourceName 27
 SIZE SaveLabelFormat 26
@@ -89,6 +90,16 @@ ALIAS CardPresentFlag1 MenuCursors 0x2E
 ALIAS VehicleTargetTable VehicleKindRecords 0x10
 ALIAS ObjectKindStartTable VehicleKindRecords 0x12
 ALIAS VehicleRecordTable VehicleKindRecords 0x1C
+ALIAS MissionProgress GlobalByteTable 0x22
+ALIAS ClockHours GlobalByteTable 0x24
+ALIAS ClockMinutes GlobalByteTable 0x25
+ALIAS ClockSeconds GlobalByteTable 0x26
+ALIAS CurrentLevelProgress GlobalByteTable 0x50
+ALIAS MissionsDone GlobalByteTable 0x6E
+STATE TextStrings
+STATE MenuCursors
+STATE GlobalByteTable
+STATE VehicleKindRecords
 ALIAS ModelFileA LevelModelGeneration 0x4
 ALIAS ModelFileB LevelModelGeneration 0x8
 ALIAS MapFlags LevelModelGeneration 0xC

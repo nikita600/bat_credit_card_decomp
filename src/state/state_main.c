@@ -31,6 +31,7 @@ u8 SceneIndex;
 u16 MessageFramesLeft;
 u32 CurrentMessageString;
 u16 MessageSerial;
+P32(void) LevelDataBase;
 u16 LevelLoadedFlag;
 s16 LastVerticalSpeed;
 u32 DebugObjectUnit;
@@ -38,6 +39,7 @@ P32(struct_ModelEntry) ModelEntryPool;
 u8 DefaultTexturePageNameLast;
 s16 MenuDepth;
 u32 CurrentMenu;
+P32(void) PrevCdReadyCallback;
 u16 CdCallbackInstalled;
 s32 CdTrackList;
 P32F(FxCallbackFn) TransitionStartCallback;
@@ -61,6 +63,7 @@ u32 MemoryMinSize;
 u32 MemoryExcludedSize;
 u16 MemoryDebugFlags;
 u32 CdLoadSector;
+P32(struct_AssetEntry) CdLoadEntry;
 u8 CdRetryCounter;
 u32 SubdividedPrimCount;
 P32(u16) ViewAngleTable;
@@ -68,6 +71,7 @@ u16 RayLengthScale;
 u16 MapBaseIndex;
 u16 MiddleCellColumn;
 u16 MiddleCellRow;
+P32(struct_RayObj) MapSelectorObject;
 s16 HalfViewAngle;
 u16 AngleTableSize;
 s32 ViewDistance;
@@ -134,7 +138,9 @@ u32 FontStreamId;
 u16 ConsoleLastLine;
 u32 VramBlockCounter;
 u16 TextureSlotCursor;
+P32(s16) TextureSlotTable;
 u16 TextureSlotRows;
+P32(struct_MemBlk) HeapCursor;
 u16 MemorySerial;
 u8 CdSyncResult[8];
 u32 CdLoadState;
@@ -152,6 +158,8 @@ s16 SpriteCorners[16];
 u32 FrameTimerEventSlot[2];
 u32 MessageSlotTable[20];
 u32 MessageStringTable[64];
+u32 TextStrings[176] __attribute__((aligned(4)));
+_Static_assert(sizeof(TextStrings) == 704, "TextStrings");
 MapCtx MapContexts[6];
 RayObj WorldObjects[8];
 u8 ModelListSlots[704];
@@ -227,6 +235,7 @@ const StateObj_ StateObjs_main[] = {
     { 0x80069D9C, 2, (void *)&MessageFramesLeft },
     { 0x80069DA0, 4, (void *)&CurrentMessageString },
     { 0x80069DA4, 2, (void *)&MessageSerial },
+    { 0x80069E18, 4, (void *)&LevelDataBase },
     { 0x80069E22, 2, (void *)&LevelLoadedFlag },
     { 0x80069E82, 2, (void *)&LastVerticalSpeed },
     { 0x80069E88, 4, (void *)&DebugObjectUnit },
@@ -234,6 +243,7 @@ const StateObj_ StateObjs_main[] = {
     { 0x80069F08, 1, (void *)&DefaultTexturePageNameLast },
     { 0x80069F10, 2, (void *)&MenuDepth },
     { 0x80069F14, 4, (void *)&CurrentMenu },
+    { 0x80069F18, 4, (void *)&PrevCdReadyCallback },
     { 0x80069F1C, 2, (void *)&CdCallbackInstalled },
     { 0x80069F20, 4, (void *)&CdTrackList },
     { 0x80069F38, 4, (void *)&TransitionStartCallback },
@@ -257,6 +267,7 @@ const StateObj_ StateObjs_main[] = {
     { 0x80069FE0, 4, (void *)&MemoryExcludedSize },
     { 0x80069FE4, 2, (void *)&MemoryDebugFlags },
     { 0x80069FEC, 4, (void *)&CdLoadSector },
+    { 0x80069FF0, 4, (void *)&CdLoadEntry },
     { 0x8006A005, 1, (void *)&CdRetryCounter },
     { 0x8006A010, 4, (void *)&SubdividedPrimCount },
     { 0x8006A018, 4, (void *)&ViewAngleTable },
@@ -264,6 +275,7 @@ const StateObj_ StateObjs_main[] = {
     { 0x8006A01E, 2, (void *)&MapBaseIndex },
     { 0x8006A020, 2, (void *)&MiddleCellColumn },
     { 0x8006A022, 2, (void *)&MiddleCellRow },
+    { 0x8006A024, 4, (void *)&MapSelectorObject },
     { 0x8006A028, 2, (void *)&HalfViewAngle },
     { 0x8006A02A, 2, (void *)&AngleTableSize },
     { 0x8006A02C, 4, (void *)&ViewDistance },
@@ -330,7 +342,9 @@ const StateObj_ StateObjs_main[] = {
     { 0x8006A128, 2, (void *)&ConsoleLastLine },
     { 0x8006A138, 4, (void *)&VramBlockCounter },
     { 0x8006A13C, 2, (void *)&TextureSlotCursor },
+    { 0x8006A140, 4, (void *)&TextureSlotTable },
     { 0x8006A144, 2, (void *)&TextureSlotRows },
+    { 0x8006A150, 4, (void *)&HeapCursor },
     { 0x8006A154, 2, (void *)&MemorySerial },
     { 0x8006A158, 8, (void *)&CdSyncResult },
     { 0x8006A160, 4, (void *)&CdLoadState },
@@ -348,6 +362,7 @@ const StateObj_ StateObjs_main[] = {
     { 0x80071C60, 8, (void *)&FrameTimerEventSlot },
     { 0x80071C68, 80, (void *)&MessageSlotTable },
     { 0x80071CB8, 256, (void *)&MessageStringTable },
+    { 0x80071DB8, 704, (void *)&TextStrings },
     { 0x80072428, 28080, (void *)&MapContexts },
     { 0x800791D8, 13632, (void *)&WorldObjects },
     { 0x8007CF68, 704, (void *)&ModelListSlots },
@@ -391,7 +406,7 @@ const StateObj_ StateObjs_main[] = {
     { 0x800D28C8, 8, (void *)&EffectModeBits },
     { 0, 0, 0 }
 };
-const int StateObjCount_main = 188;
+const int StateObjCount_main = 195;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

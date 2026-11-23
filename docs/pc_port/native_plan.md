@@ -42,8 +42,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       behind it stay together in the image). They were found with two tools: `powershell -File tools\guard_check.ps1` (guard flavour: every state object ends at an unreadable
       page, a touched page is logged with the source line; found 10 blocks and a latent overflow, `SlotLabels` was 1 byte and written 96) and a bisect of the replay
       (`gen_layout.py --limit=N`; found `BackdropPrimA`, reached as `BackdropPrimPair - 8`, an underrun the guard pages do not see).
-      Open: 133 state variables stay in the image (HOLD blocks and what follows them, const, types visible only in one .c file: 26 blobs). Coverage of the guard / replay
-      runs is the first 3000 frames (front end, start of level 1): overruns on other paths are not found yet, run `guard_check.ps1` with longer scripted play.
+      2026-11-23: moved 10 more backing objects (434 -> 444 in the current tree). `STATE` in `src/data/known_objects.txt` moves an entire zero-initialized object
+      with its declared aliases. The generator verifies their original offsets and emits linker aliases relative to the new global. The first objects are
+      `TextStrings`, `MenuCursors`, `GlobalByteTable`, and `VehicleKindRecords`, plus six standalone `P32` fields in main.
+      The guard build can place the arena's 24-bit tags below the image when guard pages leave too little space above it. The x86 guard run matched
+      the 3,000-frame replay with no guard-page accesses.
+      Open: audit the remaining `HOLD` blocks and types visible only in one source file. Extend the guard and replay runs beyond the front end and the start of level 1.
 - [ ] N2 **Typed import of the 601 data variables** (one table per module generated from the symbol files and types, filled from the user's files at start-up
       per variable, address words resolved by name, not by image offset). Then the image copy (`Data_LoadImage`, `Data_TranslateWords`, `DataLayout_*`) goes away.
 - [ ] N3 **Real pointers**: replace `P32` / `uptr` / `(u32)` pointer casts by real pointers (structs get native layout; padding fields and raw offsets become named fields

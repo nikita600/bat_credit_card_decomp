@@ -70,20 +70,22 @@ def probe(mod, vs, heads):
 
 
 def known_objects():
-    """src/data/known_objects.txt: true element counts of arrays with unknown length, and names that are only views of another object"""
-    sizes, alias, hold = {}, set(), set()
+    """Read array lengths, aliases, and state layout constraints."""
+    sizes, alias, hold, state = {}, {}, set(), set()
     for line in open('src/data/known_objects.txt', encoding='utf-8'):
         t = line.split('#')[0].split()
         if len(t) == 3 and t[0] == 'SIZE':
             sizes[t[1]] = int(t[2])
-        elif len(t) >= 2 and t[0] == 'ALIAS':
-            alias.add(t[1])
+        elif len(t) == 4 and t[0] == 'ALIAS':
+            alias[t[1]] = (t[2], int(t[3], 0))
         elif len(t) == 2 and t[0] == 'HOLD':
             hold.add(t[1])
-    return sizes, alias, hold
+        elif len(t) == 2 and t[0] == 'STATE':
+            state.add(t[1])
+    return sizes, alias, hold, state
 
 
-KNOWN_SIZES, KNOWN_ALIASES, KNOWN_HOLD = known_objects()
+KNOWN_SIZES, KNOWN_ALIASES, KNOWN_HOLD, KNOWN_STATE = known_objects()
 
 
 STATE_LIMIT = next((int(a.split('=')[1]) for a in sys.argv if a.startswith('--limit=')), 10 ** 9)   # debugging: only the first N state candidates (bisecting a difference)
@@ -93,6 +95,9 @@ GUARD = '--guard' in sys.argv   # debug flavour: every state object gets its own
 
 def main():
     rows = list(csv.DictReader(open('build/data_inventory.tsv'), delimiter='\t'))
+    unknown_state = KNOWN_STATE.difference(r['name'] for r in rows)
+    if unknown_state:
+        raise SystemExit('state groups missing from the data inventory: ' + ', '.join(sorted(unknown_state)))
     mods = [a for a in sys.argv[1:] if not a.startswith('--')] or [n for n in NAMES if any(r['module'] == n for r in rows)]
     report = []
     for mod in mods:
@@ -112,7 +117,9 @@ def main():
         if not vs:
             continue
         lo = lo_limit
-        filesize = (os.path.getsize(mo.orig) - mo.hdr) if os.path.exists(mo.orig) else 0
+        with open(mo.orig, 'rb') as f:
+            imgdata = f.read()
+        filesize = len(imgdata) - mo.hdr
         safe = {'include/game.h', 'include/objstate.h', 'include/pad_types.h', 'include/reimpl_common.h', 'include/sound_types.h'}
         if mod != 'main':
             safe = {'include/game.h', 'include/%s.h' % mod}
@@ -122,10 +129,11 @@ def main():
             b0, d0 = split_type(r['type'])
             r['base_t'], r['dims'] = b0, d0
             symdim = any(c.strip() and not c.strip().isdigit() for c in re.findall(r'\[([^\]]*)\]', d0)) and r['hdr'] not in safe
-            r['typed'] = (not symdim) and (r['hdr'] in safe) or (not symdim and b0.replace('const', '').split()[-1] in BASIC)
+            scalar_handle = b0.startswith('P32(') and not d0
+            r['typed'] = not symdim and (r['hdr'] in safe or scalar_handle or b0.replace('const', '').split()[-1] in BASIC)
         probe(mod, vs, heads)
-        imgdata = open(mo.orig, 'rb').read() if os.path.exists(mo.orig) else b''
         statedefs, stateobjs, guards, guard_ld = [], [], [], []
+        state_aliases = {}
         hold_chain = False
         chain = False                                 # the previous variable (or a run of adjacent ones) starts at an array of unknown length
         held_back = []
@@ -146,7 +154,14 @@ def main():
         for i, r in enumerate(vs):
             base_t, dims = r['base_t'], r['dims']
             nxt = vs[i + 1]['a'] if i + 1 < len(vs) else None
+            if r['name'] in state_aliases:
+                owner, offset = state_aliases[r['name']]
+                ld.append('_%s = _%s + 0x%X;   /* view into state */' % (r['name'], owner, offset))
+                objrows.append((r['name'], r['a'], max(r['s'], 1), r['type']))
+                continue
             if r['a'] < cur:                               # lies inside the previous field (a view into it): alias, no field
+                if r['name'] in KNOWN_STATE:
+                    raise SystemExit('%s: state group overlaps the previous field' % r['name'])
                 ld.append('_%s = _Data%s + 0x%X;   /* view into the previous variable */' % (r['name'], mod, r['a'] - lo))
                 objrows.append((r['name'], r['a'], max(r['s'], 1), r['type']))
                 report.append('%s: %s at 0x%08X lies inside the previous variable (alias)' % (mod, r['name'], r['a']))
@@ -176,7 +191,10 @@ def main():
                 if nxt is not None and r['a'] + size > nxt:
                     report.append('%s: %s (%s) is %d bytes but the next symbol %s is %d bytes away' % (mod, r['name'], r['type'], size, vs[i + 1]['name'], nxt - r['a']))
                 off_in_file = r['a'] - mo.base + mo.hdr
-                zero = off_in_file < 0 or off_in_file + size > len(imgdata) or not any(imgdata[off_in_file:off_in_file + size])
+                group = r['name'] in KNOWN_STATE
+                zero = not any(imgdata[off_in_file:off_in_file + size])
+                if not group and off_in_file + size > len(imgdata):
+                    zero = True  # Preserve the existing classification for standalone objects at the end of the file.
                 child = nxt is not None and r['a'] + size > nxt          # another variable lies inside: not independent
                 est_arr = bool(counts) and not all(c.strip().isdigit() for c in counts)     # length from the next symbol: the code may index past it
                 claimed = chain
@@ -185,12 +203,22 @@ def main():
                 chain = est_arr or (claimed and nxt is not None and r['a'] + size >= nxt - 0 and not (counts and all(c.strip().isdigit() for c in counts)))
                 if zero and claimed:
                     held_back.append(r['name'])
-                eligible = (zero and not child and r['name'] not in KNOWN_ALIASES and 'const' not in base_t and mod in STATE_MODULES and
+                eligible = (zero and (not child or group) and r['name'] not in KNOWN_ALIASES and 'const' not in base_t and mod in STATE_MODULES and
                             not held)   # arrays of unknown length: validated by the guard pages (tools/guard_check.ps1), not assumed
+                if group and not eligible:
+                    raise SystemExit('%s: state group must have a writable, zero-initialized backing object' % r['name'])
+                if group:
+                    end = r['a'] + size
+                    aliases = {v['name']: (r['name'], v['a'] - r['a']) for v in vs if r['a'] < v['a'] < end}
+                    declared = {name: alias for name, alias in KNOWN_ALIASES.items() if alias[0] == r['name']}
+                    if not aliases or aliases != declared:
+                        raise SystemExit('%s: state group and declared aliases disagree' % r['name'])
                 if eligible:
                     STATE_COUNT[0] += 1
                     eligible = STATE_COUNT[0] <= STATE_LIMIT
                 if eligible:
+                    if group:
+                        state_aliases.update(aliases)
                     if padded:
                         fields.pop()                                     # no field: the next variable pads over it
                     n_ = r['name']
@@ -202,7 +230,11 @@ def main():
                         guard_ld.append('_%s = _%s_G + %d;' % (n_, n_, pre))
                         guards.append((n_, '&%s_G.post' % n_))
                     else:
-                        statedefs.append('%s;' % expr)                   # state: an ordinary C global, not a field of the image
+                        if group:
+                            statedefs.append('%s __attribute__((aligned(4)));' % expr)
+                            statedefs.append('_Static_assert(sizeof(%s) == %d, "%s");' % (n_, size, n_))
+                        else:
+                            statedefs.append('%s;' % expr)
                     stateobjs.append((r['name'], r['a'], '%s_G.%s_v' % (n_, n_) if GUARD else n_, size))
                     objrows.append((r['name'], r['a'], size, r['type']))
                     continue
@@ -210,6 +242,8 @@ def main():
                 asserts.append('_Static_assert(offsetof(DataLayout_%s, %s) == 0x%X, "%s");' % (mod, r['name'], off, r['name']))
                 asserts.append('_Static_assert(sizeof(((DataLayout_%s *)0)->%s) == %d, "%s sz");' % (mod, r['name'], size, r['name']))
             else:
+                if r['name'] in KNOWN_STATE:
+                    raise SystemExit('%s: state group needs a type visible to the layout generator' % r['name'])
                 size = max(est, 1)
                 fields.append('    u8 %s[%d];   /* type not available here (%s) */' % (r['name'], size, r['hdr']))
                 blobs.append(r['name'])

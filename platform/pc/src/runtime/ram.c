@@ -4,7 +4,7 @@
  * - Arena: the rest of the PS1 RAM above the data (overlay areas of OVERLAY1/2/3, then the heap) as ONE host buffer. The words of the
  *   EXE's OverlayAddressTable are PS1 addresses; at start-up they become pointers into the arena, and the heap top comes from here.
  * - Ordering tables link packets with 24 bit tags, so everything a packet can live in must have an unambiguous low 24 bits: the arena is
- *   placed where its low 24 bits lie above the program image; Plat_ResolveTag turns a tag into a pointer.
+ *   placed where its low 24 bits lie outside the program image; Plat_ResolveTag turns a tag into a pointer.
  * No game.h here (windows.h). */
 #include <windows.h>
 #include <stdio.h>
@@ -53,8 +53,12 @@ int Plat_RamInit(void)
         ArenaTagBase = ((u32)imageEnd + alignment - 1) & ~(alignment - 1);
     }
     if (ArenaTagBase + ArenaSize >= TAG_SPACE_SIZE) {
-        fprintf(stderr, "the arena does not fit above the game image in the 24-bit ordering table range\n");
-        return 0;
+        /* Guard pages can fill the range above the image. Keep tag zero out of the arena. */
+        if (image < ArenaSize + alignment) {
+            fprintf(stderr, "the arena does not fit beside the game image in the 24-bit ordering table range\n");
+            return 0;
+        }
+        ArenaTagBase = ((u32)image - ArenaSize) & ~(alignment - 1);
     }
     for (n = 1; n < 0x7E; n++) {
         uptr hint = (n << 24) | ArenaTagBase;
