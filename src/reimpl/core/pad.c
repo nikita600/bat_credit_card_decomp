@@ -98,7 +98,7 @@ void PollPadPorts(void)
     InitPAD(RawPadBuffers, 0x22, RawPadBuffers + 0x22, 0x22);
     StartPAD();
     VSync(0);
-    P32_SET(PadRecordBuffers[0], 0);
+    PadRecordBuffers[0] = 0;
     PadRecordCapacities[0] = 0;
     for (i = 0; i < 2; i++) {
         raw = RawPadBuffers + 0x22 * i;
@@ -209,18 +209,18 @@ void UpdatePadPort(s16 idx)
         if (p->state == 4) {
             if (p->recIndex < PadRecordCapacities[0]) {
                 if (p->recLast == a2) {
-                    P32_GET(PadRecordBuffers[0])[p->recIndex].count++;
+                    PadRecordBuffers[0][p->recIndex].count++;
                 } else {
                     p->recIndex = p->recIndex + 1;
-                    P32_GET(PadRecordBuffers[0])[p->recIndex].count = 1;
-                    P32_GET(PadRecordBuffers[0])[p->recIndex].value = a2;
+                    PadRecordBuffers[0][p->recIndex].count = 1;
+                    PadRecordBuffers[0][p->recIndex].value = a2;
                     p->recLast = a2;
                 }
             }
         }
         if (p->state == 3 && PadRecordActive != 0) {
             if (a2 == 0xFFFF) {
-                rec = P32_GET(PadRecordBuffers[0]);
+                rec = PadRecordBuffers[0];
                 if (p->repeat == 0) {
                     if (p->recIndex < PadRecordCapacities[0]) {
                         p->recIndex = p->recIndex + 1;
@@ -308,7 +308,7 @@ int SetPadRecordBuffer(PadRec *buf, u32 size)
     if (buf == 0) {
         return 0;
     }
-    P32_SET(PadRecordBuffers[0], buf);
+    PadRecordBuffers[0] = buf;
     cap = (size >> 2) - 1;
     PadRecordCapacities[0] = cap;
     if (cap == 0) {
@@ -326,8 +326,8 @@ void StartPadRecording(s16 idx, PadRec *buf, u32 size)
 
     if ((u16)SetPadRecordBuffer(buf, size) != 0) {
         for (i = 0; i < PadRecordCapacities[0]; i++) {
-            P32_GET(PadRecordBuffers[0])[i].value = 0xFFFF;
-            P32_GET(PadRecordBuffers[0])[i].count = 0;
+            PadRecordBuffers[0][i].value = 0xFFFF;
+            PadRecordBuffers[0][i].count = 0;
         }
         ResetPadRecording(idx);
         PadPorts[idx].state = 4;
@@ -352,7 +352,7 @@ void StartPadReplay(s16 idx, PadRec *buf, u32 size)
         p = &PadPorts[idx];
         p->state = 3;
         p->recIndex = 0;
-        p->repeat = P32_GET(PadRecordBuffers[0])[0].count;
+        p->repeat = PadRecordBuffers[0][0].count;
     }
 }
 

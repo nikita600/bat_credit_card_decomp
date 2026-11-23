@@ -233,7 +233,7 @@ u32 MuzzleFlashState(Fsm *f)
     }
     yaw = s4->rotY;
     BuildRotationMatrix((s16 *)&s4->rotX, mat);
-    s1 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    s1 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     s6 = NULL;
     if (s7->w3C != 0 || !(s1->stateFlags & 4)) {
         fp = 1;
@@ -385,7 +385,7 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
     blk->w3C = param & 0xFFFF;
     blk->w4C = (u32)(uptr)owner;
     s->state = 3;
-    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s);
+    InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
 
@@ -394,14 +394,14 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
  * `owner` and sets it to state 0x19. */
 void EndMuzzleFlash(void *owner)
 {
-    Fsm *n = RewindListCursor(P32_GET(EffectSlotList[0]));
+    Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
         if ((n->flags & 0xFF00) == 0x1100 && ((FxObj *)P32_GET(n->obj))->w4C == (u32)(uptr)owner) {
             n->state = 0x19;
             return;
         }
-        n = AdvanceListCursor(P32_GET(EffectSlotList[0]));
+        n = AdvanceListCursor(EffectSlotList[0]);
     }
 }
 
@@ -431,7 +431,7 @@ u32 ParticleShrinkFade2(Particle *p)
  * player record, ages the list with ParticleShrinkFade2 and draws it. State 0x19 waits for the list to run out. Returns 0 (running) or 2. */
 u32 WeaponGlowState(Fsm *f)
 {
-    Actor *pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     FxObj *obj = (FxObj *)P32_GET(f->obj);
     MocapObj *rec = P32_GET(pl->mocap);
     u8 *list = (u8 *)&obj->flags;
@@ -588,7 +588,7 @@ FileSlot *CreateOrbitingSparks(void *owner)
     s->flags = (u8)s->flags | 0x1300;
     blk = (FxObj *)P32_GET(s->obj);
     blk->w4C = (u32)(uptr)owner;
-    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s);
+    InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
 
@@ -597,14 +597,14 @@ FileSlot *CreateOrbitingSparks(void *owner)
  * sets it to state 0x19. */
 void EndOrbitingSparks(void *owner)
 {
-    Fsm *n = RewindListCursor(P32_GET(EffectSlotList[0]));
+    Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
         if ((n->flags & 0xFF00) == 0x1300 && ((FxObj *)P32_GET(n->obj))->w4C == (u32)(uptr)owner) {
             n->state = 0x19;
             return;
         }
-        n = AdvanceListCursor(P32_GET(EffectSlotList[0]));
+        n = AdvanceListCursor(EffectSlotList[0]);
     }
 }
 
@@ -615,7 +615,7 @@ void EndOrbitingSparks(void *owner)
  * list is empty (returns 2). Returns 0 or 2. */
 u32 PlayerGlowState(Fsm *f)
 {
-    Actor *pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     FxObj *s3 = (FxObj *)P32_GET(f->obj);
     u8 *s2 = (u8 *)&s3->flags;
     MocapObj *s4 = P32_GET(pl->mocap);
@@ -674,7 +674,7 @@ FileSlot *CreatePlayerGlow(void)
     }
     s->w08 = (u32)(uptr)PlayerGlowState;
     s->flags = (u8)s->flags | 0xE00;
-    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s);
+    InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
 
@@ -682,7 +682,7 @@ FileSlot *CreatePlayerGlow(void)
 /* Allocates the 0x1000 byte ring buffer TrailBuffer of the line segment trail (128 entries of 32 bytes) and empties it. */
 void AllocTrailBuffer(void)
 {
-    P32_SET(TrailBuffer, AllocMemory(0x1000));
+    TrailBuffer = AllocMemory(0x1000);
     TrailStart = 0;
     TrailTail = 0;
 }
@@ -691,8 +691,8 @@ void AllocTrailBuffer(void)
 /* Frees the trail ring buffer TrailBuffer (if any) and empties the ring. */
 void FreeTrailBuffer(void)
 {
-    if (P32_GET(TrailBuffer) != NULL) {
-        FreeMemory(P32_GET(TrailBuffer));
+    if (TrailBuffer != NULL) {
+        FreeMemory(TrailBuffer);
     }
     TrailStart = 0;
     TrailTail = 0;
@@ -712,7 +712,7 @@ void AddTrailSegment(void *a_, const void *b_)
     s32 idx;
     TrailSeg *e;
 
-    if (P32_GET(TrailBuffer) == NULL) {
+    if (TrailBuffer == NULL) {
         return;
     }
     dx = b[0] - a[0];
@@ -732,7 +732,7 @@ void AddTrailSegment(void *a_, const void *b_)
         return;
     }
     tail = TrailTail;
-    e = (TrailSeg *)P32_GET(TrailBuffer) + tail;
+    e = (TrailSeg *)TrailBuffer + tail;
     e->b[0] = b[0];
     e->b[1] = b[1];
     e->b[2] = b[2];
@@ -777,7 +777,7 @@ void DrawTrail(void)
     s32 otz;
     u32 tpage;
 
-    if (P32_GET(TrailBuffer) == NULL) {
+    if (TrailBuffer == NULL) {
         return;
     }
     tex = (TexRect *)GetTextureOffset(6);
@@ -792,7 +792,7 @@ void DrawTrail(void)
     }
     i = head;
     for (;;) {
-        e = (TrailSeg *)P32_GET(TrailBuffer) + (s16)i;
+        e = (TrailSeg *)TrailBuffer + (s16)i;
         if (e->live != 0) {
             if (ApproxDistanceXZ(RenderCameraPosition, e) >= 0x7E01) {
                 e->live = 0;

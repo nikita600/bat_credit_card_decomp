@@ -164,7 +164,7 @@ void StartSongNote(u8 chan, u8 note, u8 vel, int len)
         ReleaseSongNotes(chan, (u8)idx);
         return;
     }
-    cfg = &P32_GET(ChannelConfigs)[chan];
+    cfg = &ChannelConfigs[chan];
     pan = (SongBasePan - 0x40) + cfg->pan;
     if (pan >= 0x80) {
         pan = 0x7F;
@@ -219,13 +219,13 @@ void SetReverbPreset(NoteChan *p, u8 preset)
     p->reverb = 1;
     if (preset < 0xE) {
         cfg = &ReverbPresets[preset];
-        if (cfg != P32_GET(CurrentReverbPreset)) {
+        if (cfg != CurrentReverbPreset) {
             attr.mode = cfg->mode;
             attr.depth.left = cfg->left;
             attr.depth.right = cfg->right;
             attr.delay = cfg->delay;
             attr.feedback = cfg->feedback;
-            P32_SET(CurrentReverbPreset, cfg);
+            CurrentReverbPreset = cfg;
             ApplyReverbSettings(&attr);
         }
     }
@@ -241,12 +241,12 @@ void SetReverbDepth(u8 vol, int right)
 
     if (right == 0) {
         attr.depth.left = v;
-        attr.depth.right = P32_GET(CurrentReverbPreset)->right;
+        attr.depth.right = CurrentReverbPreset->right;
     } else {
         attr.depth.right = v;
-        attr.depth.left = P32_GET(CurrentReverbPreset)->left;
+        attr.depth.left = CurrentReverbPreset->left;
     }
-    cfg = P32_GET(CurrentReverbPreset);
+    cfg = CurrentReverbPreset;
     attr.mode = cfg->mode;
     attr.delay = cfg->delay;
     attr.feedback = cfg->feedback;
@@ -325,10 +325,10 @@ int ExecuteChannelEvent(SongTrack *t)
     case 0xB0:
         ctrl = *P32_POSTINC(t->cursor);
         val = *P32_POSTINC(t->cursor);
-        ApplyChannelController(&P32_GET(ChannelConfigs)[chan], ctrl, val);
+        ApplyChannelController(&ChannelConfigs[chan], ctrl, val);
         break;
     case 0xC0:
-        P32_GET(ChannelConfigs)[chan].sound = *P32_POSTINC(t->cursor);
+        ChannelConfigs[chan].sound = *P32_POSTINC(t->cursor);
         break;
     case 0xD0:
         P32_POSTINC(t->cursor);
@@ -418,7 +418,7 @@ int AdvanceSong(Song *s)
     int a1;
 
     SongTempo = 0;
-    P32_SET(ChannelConfigs, s->chans);
+    ChannelConfigs = s->chans;
     SongMasterVolume = s->volume;
     SoundNumberOffset = s->soundBase;
     PitchBendPercent = s->bend;
@@ -810,5 +810,5 @@ void InitSongSlots(void)
         }
         i++;
     } while (i <= 0);
-    P32_SET(CurrentReverbPreset, ReverbPresets);
+    CurrentReverbPreset = ReverbPresets;
 }

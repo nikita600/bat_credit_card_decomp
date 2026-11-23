@@ -292,7 +292,7 @@ GVAR_FAR(P32(char), CardPromptText);
 GVAR_FAR(P32(char), CardSlot1StatusText);
 GVAR_FAR(P32(char), CardSlot2StatusText);
 GVAR_FAR(P32(char), CardSlotLabelFormat);
-GVAR_FAR(P32(struct_DevOps), DeviceOps);
+GVAR_FAR(struct DevOps *, DeviceOps);
 GVAR_FAR(Ovl1Blit, BackdropBlitRequest);
 GVAR_FAR(u8, BackdropPrimPair, []);        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
 GVAR_FAR(u16, FrontEndImage2W);
@@ -341,7 +341,7 @@ GVAR_FAR(u16, ScrollBlinkCounter);
 GVAR_FAR(char, ScrollDebugFormat, []);
 
 GVAR_FAR(u8, WhiteRgb, []);
-GVAR_FAR(P32(char), PendingText);
+GVAR_FAR(char *, PendingText);
 
 GVAR_FAR(char, WrappedTextLines, []);      /* 6 lines of 128 characters */
 GVAR_FAR(u32, PlasmaNoiseScale);
@@ -487,8 +487,6 @@ void EnableStickAsDpad(void);
 void InitFrontEnd(void);
 int AllocVramRegionMode3(void *entry, int w, int h);
 int SubdividePolyC(void *prim, u32 ot, int flag);
-void *AllocSlotList(void);
-void FreeSlotList(void *list);
 void SetTextArea(int x, int y, int w, int h);
 
 void DrawCentredText(int x, char *s);

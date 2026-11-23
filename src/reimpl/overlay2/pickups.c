@@ -673,7 +673,7 @@ int PickupLogicState(Fsm *s)
         player = (FileSlot *)GetPlayerIfInHitBox((s32 *)o);
         if (player != NULL) {
             if ((u16)GivePickupRecord(player, (u8 *)o, o, rec) != 0) {
-                StartObjectScript(o, P32_GET(ScriptSlotList), rec->script);
+                StartObjectScript(o, ScriptSlotList, rec->script);
                 o->timer = 0;
                 s->state = 0x1C;
             }
@@ -876,7 +876,7 @@ void SpawnPiecePickups(u8 *piece)
     for (;;) {
         s16 cur = i;
 
-        CreatePickupObject(P32_GET(PickupSlotList), piece, (u16)cur);
+        CreatePickupObject(PickupSlotList, piece, (u16)cur);
         if (!(cur > 0)) {
             break;
         }
@@ -908,7 +908,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
 
             e->kind = 0;
             e->active = 0x80;
-            slot = CreatePickupObject(P32_GET(PickupSlotList), piece, (u16)i);
+            slot = CreatePickupObject(PickupSlotList, piece, (u16)i);
             if (slot != NULL) {
                 FxObj *o = (FxObj *)P32_GET(slot->obj);
 
@@ -961,7 +961,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
         slot->state = 0x1A;
         return 3;
     }
-    CreatePickupObject(P32_GET(PickupSlotList), piece, cmd->a);
+    CreatePickupObject(PickupSlotList, piece, cmd->a);
     return 3;
 }
 
@@ -1019,7 +1019,7 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
             if (slot != 0) {
                 slot->state = 0x1A;
             } else {
-                CreatePickupObject(P32_GET(PickupSlotList), piece, cmd->a);
+                CreatePickupObject(PickupSlotList, piece, cmd->a);
             }
         }
     } else if (old >= 0x80 && slot != 0) {
@@ -1121,10 +1121,10 @@ int ScriptGivePickup(const ScriptCmd *cmd, Fsm *f)
 {
     s16 out[2];
 
-    if (P32_GET(CurrentScene[0]) != NULL) {
+    if (CurrentScene[0] != NULL) {
         u32 id = RemapPickupIdByRound(NULL, cmd->a);
 
-        ApplyPickupToPlayer((FileSlot *)P32_GET(CurrentScene[0]), (u16)id, cmd->b, &out[0], &out[1]);
+        ApplyPickupToPlayer((FileSlot *)CurrentScene[0], (u16)id, cmd->b, &out[0], &out[1]);
     }
     return 3;
 }
@@ -1141,10 +1141,10 @@ int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f)
         GameFlags = GameFlags | (1 << cmd->a);
     }
     if ((1 << cmd->a) == 0x40 && CurrentLevelNumber[0] == 9) {
-        SetupPlayer(P32_GET(CurrentScene[0]), EffectModeBits[0] & 3);
+        SetupPlayer(CurrentScene[0], EffectModeBits[0] & 3);
     }
     if (GameFlags & 0x1000) {
-        ResetActorKindRecord((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38);
+        ResetActorKindRecord((Actor *)(uptr)(u32)CurrentScene[0]->field38);
         GameFlags = GameFlags & ~0x1000;
     }
     return 3;
@@ -1235,7 +1235,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
             if ((GameFlags & 0x100) && (attacker->flags & 0xFF00) == 0x500 && att->id == 4) {
                 s16 out[2];
 
-                ApplyPickupToPlayer((FileSlot *)P32_GET(CurrentScene[0]), 0x55, 0x84, &out[0], &out[1]);
+                ApplyPickupToPlayer((FileSlot *)CurrentScene[0], 0x55, 0x84, &out[0], &out[1]);
             }
             ApplyHit(attacker, vs, (u16)dmg, 5);
         }

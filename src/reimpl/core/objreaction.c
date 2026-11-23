@@ -2,6 +2,7 @@
 /* MAIN 0x80037D74-0x80038A30: hypothetical source file core/objreaction.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/slots.h"
 #include "reimpl_common.h"
 #include "objstate.h"
 #include "core/objreaction.h"
@@ -12,12 +13,7 @@
 
 GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
 
-GVAR(u32, ScriptSlotList, []);
 GVAR(u16, PadButtons, []);
-
-GVAR(u32, GameSlotList, []);
-GVAR(u32, ActorSlotList, []);
-GVAR(u32, SecondCameraObject, []);
 
 void PlayEffectSound14(void);
 s16 GetAngleDifference(int from, int to);
@@ -108,10 +104,10 @@ int PlayerRollState(Fsm *f)
     s16 *timer;
     u16 *flags3C;
 
-    if (P32_GET(CurrentScene[0]) == NULL) {
+    if (CurrentScene[0] == NULL) {
         return 0;
     }
-    lvl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     obj = (MapActor *)P32_GET(f->obj);
     p = P32_GET(obj->params);
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
@@ -192,8 +188,8 @@ int PlayerRollState(Fsm *f)
             rot[0] = obj->f40;
             rot[1] = 0;
             rot[2] = 0;
-            SetupCameraFromActorAndJump(SecondCameraObject[0], obj, rot, pos);
-            SetCurrentCameraBlock(SecondCameraObject[0]);
+            SetupCameraFromActorAndJump(SecondCameraObject, (Actor *)obj, (const u16 *)rot, pos);
+            SetCurrentCameraBlock(SecondCameraObject);
         }
         if (!(*flags3C & 0x10)) {
             GameStateFlags[0] &= ~4u;
@@ -250,8 +246,8 @@ int HitByPlayerAttackState(Fsm *f)
     if (f->state == 0x1C) {
         f->sp--;
         f->state = f->stack[f->sp].value;
-        if (p->h1A != 0 && p->h1A != 0xFF && P32_GET(CurrentScene[0]) != NULL) {
-            Actor *lvl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        if (p->h1A != 0 && p->h1A != 0xFF && CurrentScene[0] != NULL) {
+            Actor *lvl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
             s32 reach = ApproxDistanceXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             s32 dir = GetDirectionAngleXZ((const Vec3 *)lvl, (const Vec3 *)obj);
             int ahead = (s16)(dir + 0x800);
@@ -281,7 +277,7 @@ int HitByPlayerAttackState(Fsm *f)
                 quiet = 0;
             }
             if ((s16)dFront < limit && (s16)dBack < limit && reach < maxReach) {
-                StartObjectScript(obj, ScriptSlotList[0], p->h1A);
+                StartObjectScript(obj, ScriptSlotList, p->h1A);
                 if (!quiet) {
                     PlaySoundAtPosition(&obj->x, 4);
                 }
@@ -325,15 +321,16 @@ void SetDeadSlotsToHitState(SlotQueue *q)
 }
 
 // 0x80038888
+/* Applies the dead hit state to the object and actor lists. */
 void SetAllObjectsDeadHitState(void)
 {
     u16 i;
 
     for (i = 0; i < WorldObjectCount[0]; i++) {
-        SetDeadSlotsToHitState((SlotQueue *)MAP_OBJ(i)->req670);
+        SetDeadSlotsToHitState(&MAP_OBJ(i)->slots);
     }
-    SetDeadSlotsToHitState((SlotQueue *)(uptr)(u32)GameSlotList[0]);
-    SetDeadSlotsToHitState((SlotQueue *)(uptr)(u32)ActorSlotList[0]);
+    SetDeadSlotsToHitState(GameSlotList);
+    SetDeadSlotsToHitState(ActorSlotList);
 }
 
 // 0x80038930

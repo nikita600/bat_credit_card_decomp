@@ -46,14 +46,15 @@ void InitEffectTable(void)
 {
     ModelGeneration = 0;
     RunningEffectCount = 0;
-    P32_SET(ModelEntryPool, NULL);
+    ModelEntryPool = NULL;
     InitIdList(ModelList, 0x260, 0xAF, ModelListIds, (VoidPtr *)ModelListSlots, (IListInitFn)ClearModelListEntry);
 }
 
 // 0x800397C0
+/* Selects the model pool used for spawned effects. */
 void SetModelPool(struct ModelEntry *pool)
 {
-    P32_SET(ModelEntryPool, pool);
+    ModelEntryPool = pool;
 }
 
 // 0x800397CC

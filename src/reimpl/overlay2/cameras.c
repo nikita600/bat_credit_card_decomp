@@ -33,29 +33,29 @@ void CreateCameraSlots(void)
     }
     ResetCameraBlock(P32_GET(slot->request), slot);
     AppendSlot(GameSlotQueue[0], slot);
-    P32_SET(CameraObjects[0], (u8 *)P32_GET(slot->request));
+    CameraObjects[0] = (u8 *)P32_GET(slot->request);
     slot = AllocFileSlot((FileCb)CameraTask, 0x8C);
     if (slot == 0) {
         CORE_FAIL(CameraSourceName, 0x277);
     }
     ResetCameraBlock(P32_GET(slot->request), slot);
     AppendSlot(GameSlotQueue[0], slot);
-    SecondCameraObject = (u32)(uptr)P32_GET(slot->request);
-    SetCurrentCameraBlock(P32_GET(CameraObjects[0]));
+    SecondCameraObject = (CameraBlock *)P32_GET(slot->request);
+    SetCurrentCameraBlock(CameraObjects[0]);
 }
 
 // 0x800A73C8
 /* Stores the camera block that the game uses as the current camera (CurrentCameraBlock). */
 void SetCurrentCameraBlock(void *a)
 {
-    P32_SET(CurrentCameraBlock, a);
+    CurrentCameraBlock = a;
 }
 
 // 0x800A73D8
 /* Returns the current camera block (CurrentCameraBlock). */
 Actor *GetCameraBlock(void)
 {
-    return (Actor *)P32_GET(CurrentCameraBlock);
+    return (Actor *)CurrentCameraBlock;
 }
 
 // 0x800A73E8
@@ -309,7 +309,7 @@ s16 GetCameraTransitionFrames(CameraBlock *c)
     u16 m = c->mode;
 
     if (m == 0x45 || m == 0x52) {
-        Actor *o = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        Actor *o = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         if (o->stateFlags & 4) {
             Vehicle *q = (Vehicle *)P32_GET(((FileSlot *)(uptr)(u32)o->attacker)->obj);
@@ -646,7 +646,7 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
     }
     r = c->override;
     if (r == 0) {
-        Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         if (p->stateFlags & 4) {
             if ((EffectModeBits[0] & 3) == 0) {
@@ -715,7 +715,7 @@ void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir)
  * ray behind the actor, `dir` is the ray direction) and then fit its height with FitCameraHeight. */
 void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c, u16 mode)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 fl = p->stateFlags;
     int h = ((fl & 0x2020) == 0x20 || (fl & 0x2020) == 0x2000) ? 0x514 : 0x3B6;
     u16 d[3];
@@ -1090,7 +1090,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
     case 0x45:
     case 0x52:
     case 0x53: {
-        Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
         pos[1] += 0x438;
         if ((p->stateFlags & 4) && c->mode != 0x4C) {
@@ -1168,7 +1168,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
         pos[1] += 0x238;
         break;
     case 0x4B: {
-        Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         u32 fl;
 
         pos[1] = a->y + 0x338;
@@ -1209,7 +1209,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
 /* Sets the camera target actor (0x34) of the first camera block. */
 void SetCameraTargetActor(s32 a)
 {
-    (((CameraBlock *)P32_GET(CameraObjects[0]))->target = a);
+    (((CameraBlock *)CameraObjects[0])->target = a);
 }
 
 // 0x800A9DA8

@@ -3,12 +3,12 @@
 #include "reloc.h"
 #include "ovl5.h"
 
-P32(struct_BatCompVtbl) ViewerDriverTable;
+struct BatCompVtbl *ViewerDriverTable;
 u16 DriverMessageDone;
 u16 LastSelectedItemId;
 u16 PadSlot0State;
 u16 PadSlot1State;
-P32(struct_BatCompState) BatCompStateBlock;
+struct BatCompState *BatCompStateBlock;
 u16 View3dSpinZ;
 u16 MessageCopyMode;
 u16 MessageRecordCount;
@@ -17,17 +17,17 @@ u16 MessageScanIndex;
 
 /* State storage to clear on module load. */
 const StateObj StateObjs_ovl5[] = {
-    { 4, (void *)&ViewerDriverTable },
-    { 2, (void *)&DriverMessageDone },
-    { 2, (void *)&LastSelectedItemId },
-    { 2, (void *)&PadSlot0State },
-    { 2, (void *)&PadSlot1State },
-    { 4, (void *)&BatCompStateBlock },
-    { 2, (void *)&View3dSpinZ },
-    { 2, (void *)&MessageCopyMode },
-    { 2, (void *)&MessageRecordCount },
-    { 3168, (void *)&MessageRecords },
-    { 2, (void *)&MessageScanIndex },
+    { sizeof(ViewerDriverTable), &ViewerDriverTable },
+    { sizeof(DriverMessageDone), &DriverMessageDone },
+    { sizeof(LastSelectedItemId), &LastSelectedItemId },
+    { sizeof(PadSlot0State), &PadSlot0State },
+    { sizeof(PadSlot1State), &PadSlot1State },
+    { sizeof(BatCompStateBlock), &BatCompStateBlock },
+    { sizeof(View3dSpinZ), &View3dSpinZ },
+    { sizeof(MessageCopyMode), &MessageCopyMode },
+    { sizeof(MessageRecordCount), &MessageRecordCount },
+    { sizeof(MessageRecords), &MessageRecords },
+    { sizeof(MessageScanIndex), &MessageScanIndex },
     { 0, NULL }
 };
 const int StateObjCount_ovl5 = 11;

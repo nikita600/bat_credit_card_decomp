@@ -229,7 +229,7 @@ int CdReadSync(int mode, u8 *result)
     return 0;   /* 0 = no sectors left to read */
 }
 
-int CdRead(int sectors, u32 dest, int mode)
+int CdRead(int sectors, void *dest, int mode)
 {
     int i;
     FILE *f;
@@ -248,8 +248,8 @@ int CdRead(int sectors, u32 dest, int mode)
                 return 0;
             }
             fseek(f, (long)off, SEEK_SET);
-            memset((void *)dest, 0, want);
-            got = (u32)fread((void *)dest, 1, want, f);
+            memset(dest, 0, want);
+            got = (u32)fread(dest, 1, want, f);
             fclose(f);
             (void)got;
             SeekLba += (u32)sectors;

@@ -16,8 +16,6 @@
 
 #define HOST_REC(host, idx) (P32_GET((host)->actors) + (idx))
 
-GVAR(u32, ActorSlotList, []);
-
 /* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
 int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) PLAT_LABEL("IsRecordIndexInRange");
 
@@ -26,7 +24,7 @@ int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) P
  * is alive or hidden (bit 2 of byte 9), picks the state function by the kind byte (0x58, 0x59, 0x65, 0x68, others
  * by table RecordStateFunctions of the type byte 0xA), fills the new object (cell, position from the host's half-word 2,
  * angle from byte 0x12, height from the cell, model and sound set-up) and queues it. Returns the new slot or NULL. */
-FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index)
+FileSlot *CreateActorFromRecord(SlotList *queue, MapObj *host, u32 index)
 {
     FsmParams *rec;
     int angle;
@@ -157,12 +155,13 @@ create:
         MarkModelCells((u16)s0, (TileRec *)(uptr)(u32)obj->tile, obj, 0);
     }
     if (queue != 0) {
-        InsertSlotAtFront((rec->b9 & 2) ? (void *)host->req670 : (void *)(uptr)(u32)queue, slot);
+        InsertSlotAtFront((rec->b9 & 2) ? &host->slots : queue, slot);
     }
     return slot;
 }
 
 // 0x80038F44
+/* Updates the map object state and recreates its actors from their records. */
 void ResetActorRecordState(void *a)
 {
     u8 *obj = a;
@@ -176,7 +175,7 @@ void ResetActorRecordState(void *a)
         for (;;) {
             s16 prev;
 
-            CreateActorFromRecord(ActorSlotList[0], (MapObj *)obj, i);
+            CreateActorFromRecord(ActorSlotList, (MapObj *)obj, i);
             prev = i;
             i = prev - 1;
             if (!(prev > 0)) {
@@ -216,7 +215,7 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     if (old < 0x80) {
         if (actor == NULL) {
-            CreateActorFromRecord(ActorSlotList[0], host, msg->a);
+            CreateActorFromRecord(ActorSlotList, host, msg->a);
             return 3;
         }
         actor->state = 0x1A;
@@ -271,7 +270,7 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
             return 3;
         }
         if (actor == NULL) {
-            CreateActorFromRecord(ActorSlotList[0], host, msg->a);
+            CreateActorFromRecord(ActorSlotList, host, msg->a);
             return 3;
         }
         actor->state = 0x1A;
@@ -394,11 +393,11 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     FxObj *obj;
     Actor *level;
 
-    if (P32_GET(CurrentScene[0]) == NULL) {
+    if (CurrentScene[0] == NULL) {
         return 3;
     }
     host = MSG_HOST(holder);
-    level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, CameraName)) {
         return 3;
     }
@@ -422,9 +421,9 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
     case 0x1D:
         actor->state = 0x1C;
         SetVehicleMode(NULL);
-        SetCurrentCameraBlock((u32)(uptr)P32_GET(CameraObjects[0]));
+        SetCurrentCameraBlock(CameraObjects[0]);
         GameStateFlags[0] |= 4;
-        ResetCameraModes((u32)(uptr)P32_GET(CameraObjects[0]));
+        ResetCameraModes((struct CameraBlock *)CameraObjects[0]);
         level->stateFlags &= ~0x80u;
         return 3;
     case 0x19:

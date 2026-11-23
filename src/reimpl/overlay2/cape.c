@@ -21,7 +21,7 @@ u32 FillObjectVertexCache(CapeObj *o)
     u16 *t1;
     u16 *t2;
     PlayerVertIdx *m;
-    Actor *s0 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int i0;
     int i1;
     int i2;
@@ -165,7 +165,7 @@ u16 BuildCapeMesh(void *obj)
     default:
         return 0;
     }
-    if (((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->stateFlags & 4) {
+    if (((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 4) {
         (o->base += -(2));
     }
     for (t1 = 0; (u8)t1 < 7; t1++) {
@@ -414,7 +414,7 @@ void UpdateCapeSimulation(void *obj)
         return;
     }
     par = P32_GET(b->parent);
-    pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     b->cell = par->cell;
     b->prevCell = par->pad2A;
     P32_SET(b->map, P32_GET(par->map));

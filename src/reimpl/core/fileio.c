@@ -31,7 +31,7 @@ FileSlot *FileIoHandler(int id, const u8 *sub, u32 buffer, u32 arg14, u32 arg1c)
     req->sub[3] = sub[3];
 
     if ((s8)req->sub[0] != 0) {
-        req->size = GetSubFileSize((u32)(uptr)P32_GET(req->entry), req->sub);
+        req->size = GetSubFileSize(P32_GET(req->entry), req->sub);
         if (req->size <= 0) {
             CORE_FAIL(FileioSourceName, 0x13E);
         }

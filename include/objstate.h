@@ -43,7 +43,7 @@ int CreateEffectEmitter(void *pos, int a);                  /* overlay function,
 
 int ApproxDistance3D(const void *obj, void *pos);
 
-void StartObjectScript(void *pos, u32 a, int b);              /* overlay function, TODO: name */
+int StartObjectScript(void *obj, void *queue, u32 script);
 
 void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *offset);
 
@@ -97,13 +97,13 @@ void LookupActorCell(Fsm *f, void *obj, const void *table);       /* overlay fun
 
 void RegisterActorInCell(void *obj, int a);
 
-void SetupCameraFromActorAndJump(u32 a, void *obj, s16 *rot, s16 *pos);
+void SetupCameraFromActorAndJump(struct CameraBlock *camera, Actor *obj, const u16 *rot, const void *pos);
 
-void SetCurrentCameraBlock(u32 a);
+void SetCurrentCameraBlock(void *camera);
 
 void SetVehicleMode(u8 *obj);                                  /* overlay functions, TODO: names */
 
-void ResetCameraModes(u32 a);
+void ResetCameraModes(struct CameraBlock *camera);
 
 FileSlot *SpawnObjectOfType(u16 a, int x, int z, int angle);     /* overlay functions, TODO: names */
 

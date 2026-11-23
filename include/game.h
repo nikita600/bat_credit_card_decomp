@@ -46,16 +46,15 @@
 #define OVERLAY_AREA_6 ((u32)(uptr)OverlayLoadArea + 0x7000)
 #define OVERLAY_AREA_4 ((u32)(uptr)OverlayLoadArea + 0xE000)
 
-/* A text slot of MessageSlotTable (20 bytes). */
+/* A loaded message file and its range in a string table. */
 typedef struct StringSlot {
-    u32 buffer;                   /* 0 = free */
-    u32 unk4;
-    u32 id;
-    u16 c;
-    u16 a;
-    u16 unk10;
+    void *buffer;                 /* NULL when free */
+    u32 *strings;
+    struct AssetEntry *asset;
+    u16 generation;
+    u16 start;
+    u16 count;
     s8 kind;
-    u8 pad13;
 } StringSlot;
 
 /* PsyQ POLY_GT4: gouraud textured quad (0x34 bytes): four vertices of colour, position and texture corner. */
@@ -330,12 +329,12 @@ typedef struct SoundRec {
 GVAR(char, StringsSourceName, []);       /* "source/core/strings.c" */
 GVAR(u16, CurrentMessageId);
 GVAR(u16, MessageGenSerial);
-GVAR(u32, TextStringTable);
-GVAR(u32, MessageSlotTable, []); /* 4 entries of 5 words; first word 0 = free */
+GVAR(u32 *, TextStringTable);
+GVAR(StringSlot, MessageSlotTable, [4]);
 GVAR(u8, SavedSelection);
 /* source/core/strings.c: message state, small data */
 GVAR(u16, MessageFramesLeft);           /* frames left to show the current message (0 = none) */
-GVAR(u32, CurrentMessageString);           /* the message string (a 32-bit address) */
+GVAR(const char *, CurrentMessageString);   /* the displayed message, if any */
 GVAR(u16, MessageSerial);           /* value of NextMessageSerial() taken by LoadMessageStrings */
 GVAR(s16, ActiveMessageId);           /* id of the current message, -1 = none */
 /* Outside gp range: array form. */
@@ -361,7 +360,7 @@ GVAR(u32, MenuStack, []);        /* 6 entries */
 /* source/core/overlay.c */
 GVAR(char, OverlaySourceName, []);        /* "source/core/overlay.c" */
 GVAR(char, AssertFormat2, []);        /* "%s" nl "%s, %ld" nl nl */
-GVAR(P32(struct_OverlayDesc), CurrentOverlay);
+GVAR(struct OverlayDesc *, CurrentOverlay);
 
 /* source/core/mcdfile.c, source/core/fileiocd.c */
 
@@ -377,7 +376,7 @@ GVAR(char, FileioCdSourceName, []);        /* "source/core/fileiocd.c" */
 GVAR(char, AssertFormat5, []);        /* "%s" nl "%s, %ld" nl nl */
 GVAR(char, AssertFormatNl2, []);        /* "%s" + newline (own copy of fileiocd.c) */
 GVAR(u32, CdLoadState);
-GVAR(u32, CdLoadDest);
+GVAR(void *, CdLoadDest);
 GVAR(u32, CdLoadSectors);
 GVAR(u8, CdLoadPos, [4]);
 /* libc and small helpers */
@@ -1872,8 +1871,7 @@ GVAR(u8, MovieDescState8, []);
 GVAR(u8, AreaVariant, []);
 GVAR(u8, EffectModeBits, []);
 GVAR(const u8, DirectionByteTable, []);   /* 8 byte direction lookup table */
-GVAR(u32, GameSlotQueue, []);
-GVAR(P32(struct_MainScene), CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
+GVAR(struct MainScene *, CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
 /* source/core/loadscr.c */
 GVAR(char, LoadscrSourceName, []);        /* "source/core/loadscr.c" */
 GVAR(Rect, DrawBufferRects, []);        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
@@ -1890,7 +1888,7 @@ GVAR(u32, GameStateFlags, []);
 
 /* source/core/movie.c */
 GVAR(char, MovieSourceName, []);        /* "source/core/movie.c" */
-GVAR(P32(void), MovieWorkBuffer);         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
+GVAR(void *, MovieWorkBuffer);         /* work buffer of the movie player (0x11000 bytes), NULL when idle */
 GVAR(u16, MovieStopCode, []);         /* [0]: stop code to report when the abort callback fires (outside gp range, use [0]) */
 GVAR(MovieState, CurrentMovieState);
 GVAR(MovieCtx, MovieContext);
@@ -1901,8 +1899,8 @@ GVAR(u32, StCdIntrFlag, []);       /* outside gp range, use [0] */
 /* source/core/psx.c */
 GVAR(char, PsxSourceName, []);        /* "source/core/psx.c" */
 GVAR(DrawBuf, DisplayBuffers, [2]);
-GVAR(P32(struct_DrawBuf), DisplayedBuffer);      /* buffer on screen */
-GVAR(P32(struct_DrawBuf), DrawingBuffer);      /* buffer drawn into */
+GVAR(struct DrawBuf *, DisplayedBuffer);      /* buffer on screen */
+GVAR(struct DrawBuf *, DrawingBuffer);      /* buffer drawn into */
 GVAR(u32, CurrentOrderingTable);
 GVAR(u32, OtBufferSlot);
 GVAR(u32, PrimitiveBufferCursor);
@@ -1923,7 +1921,7 @@ GVAR(u8, CurrentLevelNumber, []);          /* outside gp range, use [0] */
 GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
 GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
 GVAR(P32(VoidPtr), ModelEntryTable, []);   /* entries by index, [0] */
-GVAR(P32(struct_ModelEntry), ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
+GVAR(struct ModelEntry *, ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
 GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
 GVAR(IffChunkDef, LevelIffHandlers2, []);
 GVAR(IffChunkDef, LevelIffHandlers, []); /* IFF handler tables */
@@ -1953,19 +1951,20 @@ GVAR(RayCell, MapCells, []);     /* [9] */
 GVAR(s16, CameraRotation, []);         /* camera rotation (SVECTOR), [1] = yaw */
 GVAR(s16, CameraPosition, []);         /* camera position x, y, z (s16 each) */
 GVAR(s16, CameraRotation2, []);         /* second rotation */
-GVAR(P32(u16), ViewAngleTable);          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
+GVAR(u16 *, ViewAngleTable);          /* angle table: pairs (angle, scale), a pair with angle <= 0 ends it, one more scale follows */
 GVAR(u16, RayLengthScale);           /* ray length scale */
 GVAR(u16, MapBaseIndex);           /* base index into the map */
 GVAR(s16, HalfViewAngle);           /* half of the view angle */
 GVAR(s32, ViewDistance);           /* view distance */
-GVAR(P32(u8), ModelIndexLists);           /* 9 * 0x800 bytes of model index lists */
+GVAR(u8 *, ModelIndexLists);           /* 9 * 0x800 bytes of model index lists */
 GVAR(s32, ViewBoundsX, [4]);        /* x of the 4 corners of the bounding box of the view */
 GVAR(s32, ViewBoundsZ, [4]);        /* z of the corners */
 GVAR(u8, DefaultCameraMatrix, []);
 GVAR(u8, CameraTranslation, []);
 GVAR(u8, CameraScaleVector, []); /* MATRIX, VECTOR (translation result), scale VECTOR */
 GVAR(ProfTimer, RootCounterSamples, []);
-GVAR(P32(u8), CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
+GVAR(struct CameraBlock *, SecondCameraObject); /* request of the second camera slot */
+GVAR(u8 *, CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
 GVAR(MemBlk, HeapSentinel);
 /* source/mocap/mocap.c */
 GVAR(char, MocapSourceName, []);        /* "source/mocap/mocap.c" */
@@ -1986,7 +1985,7 @@ GVAR(u16, MiddleCellRow); /* column / row of the middle cell in the map */
 /* text_80028E08: small math and state helpers */
 GVAR(u8, MocapComboState);
 GVAR(MocapObj, ActorTable, []);          /* six objects */
-GVAR(P32F(FxCallbackFn), TransitionStartCallback);  /* run once when the transition is started, then cleared */
+GVAR(FxCallbackFn, TransitionStartCallback);  /* run once when the transition is started, then cleared */
 GVAR(u32, TransitionArg0);
 GVAR(u32, TransitionArg1); /* the arguments for it */
 GVAR(s32, ScreenZoom);           /* zoom: 512 = picture at full size */
@@ -1994,7 +1993,6 @@ GVAR(s32, ZoomDirection);           /* zoom direction: <0 shrinking, >0 growing 
 GVAR(s32, TransitionDelay);           /* frames to wait before the transition starts to move */
 GVAR(u16, TransitionRunning);           /* non-zero while the transition runs */
 GVAR(u16, TransitionStarted);           /* 1 = started */
-GVAR(P32(void), EffectSlotList, []);       /* [0]: list the file slots are appended to */
 GVAR(P32F(SoundCtlFn), SoundControlFunctions, [4]);
 extern void (*IdleHook)(void);
 GVAR(char, InControllerPort1Text, []);
@@ -2031,7 +2029,6 @@ void PlayXaChannel(int n);
 int SetupSong(int song, int mode, int flag, u8 vol);
 void RunCurrentMenuInput(void);
 void InsertSlotAtFront(void *list, void *node);
-void AppendSlot(u32 queue, void *slot);
 void DrawMessageBox(int a);
 void ChangeSpawnKindWithFade(int type);
 

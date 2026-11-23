@@ -285,7 +285,7 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
     }
     step = (u16)req->step;
     floor = GetMessageVerticalOffset(rec, out->x, out->z);
-    if (((u16)req->mode & 0xFF00) == 0x100 && (((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->stateFlags & 0x800000)) {
+    if (((u16)req->mode & 0xFF00) == 0x100 && (((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 0x800000)) {
         floor = ClampFloorHeight(floor);
     }
     ceil = MsgOffset3(rec, out->x, out->z);
@@ -301,21 +301,21 @@ int TestMoveCollision(MoveReq *req, const TileRec *rec, MoveOut *out)
             }
         }
     }
-    obst = FindObjectInBox(&out->x, P32_GET(ObjectQueue), req->objMask, (u16)req->height);
+    obst = FindObjectInBox(&out->x, ObjectQueue, req->objMask, (u16)req->height);
     if (obst != NULL && obst != P32_GET(req->owner)) {
         out->h0 = 6;
         P32_SET(out->tile, rec);
         P32_SET(out->obstacle, obst);
         return 1;
     }
-    obst = FindObjectInBox(&out->x, (void *)(uptr)(u32)GameSlotQueue[0], req->objMask, (u16)req->height);
+    obst = FindObjectInBox(&out->x, GameSlotQueue[0], req->objMask, (u16)req->height);
     if (obst != NULL && obst != P32_GET(req->owner)) {
         out->h0 = 7;
         P32_SET(out->tile, rec);
         P32_SET(out->obstacle, obst);
         return 1;
     }
-    obst = FindObjectInBox(&out->x, P32_GET(VisibleObjectList), req->objMask, (u16)req->height);
+    obst = FindObjectInBox(&out->x, VisibleObjectList, req->objMask, (u16)req->height);
     if (obst != NULL && obst != P32_GET(req->owner)) {
         out->h0 = 10;
         P32_SET(out->tile, rec);
@@ -473,11 +473,11 @@ TileRec *LookupCachedObjectRecord(int x, int z)
     int bx = x & ~0x1FF;
 
     if (bx != CachedBlockX || (z & ~0x1FF) != CachedBlockZ) {
-        P32_SET(CachedObjectRecord, GetObjectRecordAtPos(x, z));
+        CachedObjectRecord = GetObjectRecordAtPos(x, z);
         CachedBlockX = bx;
         CachedBlockZ = z & ~0x1FF;
     }
-    return P32_GET(CachedObjectRecord);
+    return CachedObjectRecord;
 }
 
 // 0x800905CC
@@ -645,7 +645,7 @@ u16 MoveActor(MoveReq *req, Actor *a, MoveOut *out, u32 flag)
     ceil = MsgOffset3(P32_GET(a->tile), a->x, a->z);
     floor = GetMessageTargetHeight(P32_GET(a->tile), a->x, a->z);
     if ((u16)req->mode != 0x500) {
-        scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         if ((u16)IsOnSlopeCellKindA(scene) == 1 && !(scene->stateFlags & 2)) {
             floor = ClampFloorHeight(floor);
             plr = 1;
@@ -829,7 +829,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
     q.x = 0x190;
     q.y = req.y;
     (q.z = 0x190);
-    obj = FindObjectNearPoint(a, P32_GET(ObjectQueue), &q);
+    obj = FindObjectNearPoint(a, ObjectQueue, &q);
     if (obj != NULL && (u16)IsEnemyDeadOrMissing(obj) == 0) {
         void *o = P32_GET(obj->request);
 
@@ -888,7 +888,7 @@ u16 MoveActorOfSlot(FileSlot *slot, Actor *a, MoveOut *out)
         req.objMask = 0x1012;
     }
     req.maxDrop = ONE * 16;
-    P32_SET(CurrentMoveOwner, slot);
+    CurrentMoveOwner = slot;
     MoveActorSimple(&req, a, out, 1);
     MoveStepX = a->x - MoveStepX;
     MoveStepY = a->y - MoveStepY;
@@ -988,7 +988,7 @@ int TestHitAgainstActiveObjects(HitObj *a, const Vec3 *b, FileSlot *owner)
     if (owner->state == 0x1F) {
         return 0;
     }
-    for (it = RewindListCursor(P32_GET(ObjectQueue)); it != NULL; it = AdvanceListCursor(P32_GET(ObjectQueue))) {
+    for (it = RewindListCursor(ObjectQueue); it != NULL; it = AdvanceListCursor(ObjectQueue)) {
         if ((it->flags & 0xFF00) == 0x500) {
             if (TestBallHit(a, b, owner, (const Vec3 *)P32_GET(it->request), 0x400, (const Vec3 *)P32_GET(it->request), &tmp) > 0) {
                 if ((u16)IsSlotObjectActive(it) == 0) {
@@ -998,7 +998,7 @@ int TestHitAgainstActiveObjects(HitObj *a, const Vec3 *b, FileSlot *owner)
             }
         }
     }
-    scene = (FileSlot *)P32_GET(CurrentScene[0]);
+    scene = (FileSlot *)CurrentScene[0];
     if (scene == NULL) {
         return hit;
     }
@@ -1081,7 +1081,7 @@ int PushPointOutOfObjects(const Vec3 *c, int d, const Vec3 *pos, Vec3 *out)
     Vec3 dir;
     int depth;
 
-    for (it = RewindListCursor(P32_GET(VisibleObjectList)); it != NULL; it = AdvanceListCursor(P32_GET(VisibleObjectList))) {
+    for (it = RewindListCursor(VisibleObjectList); it != NULL; it = AdvanceListCursor(VisibleObjectList)) {
         HitObj *obj;
 
         if ((it->flags & 0xFF00) != 0x900 || it->state == 0x1F) {
@@ -1204,7 +1204,7 @@ u16 MoveActorWithCollision(void *owner, Actor *a, int unused, MoveOut *out)
     req.mode = 0x300;
     req.objMask = 0x142;
     P32_SET(req.owner, owner);
-    P32_SET(CurrentMoveOwner, owner);
+    CurrentMoveOwner = owner;
     req.kind = 0;
     req.height = 0;
     req.radius = 0;
@@ -1276,7 +1276,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
     w.x = dist;
     w.y = req.y;
     (w.z = dist);
-    obj = FindObjectNearPoint(a, (void *)(uptr)(u32)GameSlotQueue[0], &w);
+    obj = FindObjectNearPoint(a, GameSlotQueue[0], &w);
     if (obj != NULL) {
         o = (Actor *)P32_GET(obj->request);
         if ((u16)GetSlotObjectFlag5A(slot) && (o->stateFlags & 0x40000)) {
@@ -1570,7 +1570,7 @@ void PlayerHandler(void)
     int n;
 
     for (i = 0; i < 8; i++) {
-        P32_SET(PlayerSlots[i], 0);
+        PlayerSlots[i] = 0;
     }
     SetupTextureSet(5, 0x166, (TexRecord *)PlayerTexSetRecords5);
     SetTextureSetDepth(5, 0x100);
@@ -1584,13 +1584,13 @@ void PlayerHandler(void)
         if (var == 1 || var == 2) {
             name[2] = 0x33;
         }
-        n = GetSubFileSize((u32)(uptr)AssetTable, name);
+        n = GetSubFileSize(AssetTable, name);
         if (size < n) {
             size = n;
         }
     }
-    P32_SET(PlayerFilesBuffer, AllocMemory(size));
-    if (P32_GET(PlayerFilesBuffer) == 0) {
+    PlayerFilesBuffer = AllocMemory(size);
+    if (PlayerFilesBuffer == 0) {
         CORE_FAIL(PlayerSourceName, 0xCB5);
     }
     CreateEmptyModelEntries();
@@ -1600,7 +1600,7 @@ void PlayerHandler(void)
         strcpy((char *)name, PlayerFileNames + i * 0x60);
         name[3] = 0x58;
         name[4] = 0;
-        n = GetSubFileSize((u32)(uptr)AssetTable, name);
+        n = GetSubFileSize(AssetTable, name);
         if (size < n) {
             size = n;
         }
@@ -1626,12 +1626,12 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
         u16 i;
 
         for (i = 0; i < 8; i++) {
-            if (P32_GET(PlayerSlots[i]) == 0) {
+            if (PlayerSlots[i] == 0) {
                 idx = i;
             }
         }
         s3 = (u16)idx;
-    } else if (P32_GET(PlayerSlots[(u16)idx]) == 0) {
+    } else if (PlayerSlots[(u16)idx] == 0) {
         s3 = (u16)idx;
     } else {
         idx = 0xFFFF;
@@ -1646,9 +1646,9 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     }
     slot->flags = (u8)slot->flags | 0x100;
     slot2 = AllocFileSlot(RebuildNodeNumbering, -1);
-    InsertSlotAtFront((void *)(uptr)(u32)GameSlotQueue[0], slot2);
-    InsertSlotAtFront((void *)(uptr)(u32)GameSlotQueue[0], slot);
-    P32_SET(PlayerSlots[s3], slot);
+    InsertSlotAtFront(GameSlotQueue[0], slot2);
+    InsertSlotAtFront(GameSlotQueue[0], slot);
+    PlayerSlots[s3] = slot;
     a = (Actor *)P32_GET(slot->request);
     a->slotIdx = idx;
     anim = ReleaseFirstActiveActor();
@@ -1661,7 +1661,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     DetachModelEntries();
     a->helper = CreateHelperObject(a);
     if (CountPlayerSlots() == 1) {
-        P32_SET(CurrentScene[0], (MainScene *)slot);
+        CurrentScene[0] = (MainScene *)slot;
     }
     return (u16)idx;
 }
@@ -1674,7 +1674,7 @@ u16 CountPlayerSlots(void)
     u16 i;
 
     for (i = 0; i < 8; i++) {
-        if (P32_GET(PlayerSlots[i]) != 0) {
+        if (PlayerSlots[i] != 0) {
             n++;
         }
     }
@@ -1708,7 +1708,7 @@ void MovePlayersToStart(u32 level, StartPos *pos)
     int special = (u16)(level - 0x10) < 2;
 
     for (i = 0; i < 8; i++) {
-        FileSlot *slot = P32_GET(PlayerSlots[i]);
+        FileSlot *slot = PlayerSlots[i];
         Actor *a;
 
         if (slot == 0) {
@@ -1799,7 +1799,7 @@ void CountDownActorTimer(Actor *a)
  * overflow is taken off def->f24 and, when that reaches zero, the pair def->f30 moves to def->f34. */
 void ApplyPlayerDamageOrHeal(int amount)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     ActorDef *def = P32_GET(p->def);
     int rest = amount;
     s16 cur = p->energy;
@@ -2075,7 +2075,7 @@ void SetupPlayer(void *scene, int mode)
         name[2] = 0x33;
     }
     name[3] = 0x54;
-    size = GetSubFileSize((u32)(uptr)AssetTable, name);
+    size = GetSubFileSize(AssetTable, name);
     if (size <= 0) {
         CORE_FAIL(PlayerSourceName, 0x10A4);
     }
@@ -2094,11 +2094,11 @@ void SetupPlayer(void *scene, int mode)
     }
     ResetActor(anim);
     name[3] = 0x4D;
-    if (LoadSubFile(AssetTable, P32_GET(PlayerFilesBuffer), name) != 0) {
+    if (LoadSubFile(AssetTable, PlayerFilesBuffer, name) != 0) {
         CORE_FAIL(PlayerSourceName, 0x10C0);
     }
-    ParseIffFile(P32_GET(PlayerFilesBuffer), (const IffChunkDef *)LevelIffHandlers2, 0);
-    ParseIffFile(P32_GET(PlayerFilesBuffer), (const IffChunkDef *)LevelIffHandlers, 0);
+    ParseIffFile(PlayerFilesBuffer, (const IffChunkDef *)LevelIffHandlers2, 0);
+    ParseIffFile(PlayerFilesBuffer, (const IffChunkDef *)LevelIffHandlers, 0);
     EmptyActorsFunc();
     EffectModeBits[0] = ch;
     if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
@@ -2147,8 +2147,8 @@ void SetupAllPlayers(int mode)
 
     if (CountPlayerSlots() < 2) {
         for (i = 0; i < 8; i++) {
-            if (P32_GET(PlayerSlots[i]) != 0) {
-                SetupPlayer(P32_GET(PlayerSlots[i]), (s16)mode);
+            if (PlayerSlots[i] != 0) {
+                SetupPlayer(PlayerSlots[i], (s16)mode);
             }
         }
     }
@@ -2571,7 +2571,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
         }
         s2 = SpawnProjectileForActor(b, a, b, 0x25);
         if (s2 != 0) {
-            InsertSlotAtFront(P32_GET(GameSlotList), s2);
+            InsertSlotAtFront(GameSlotList, s2);
         }
         return;
     }
@@ -2654,7 +2654,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
         }
     }
     if (s2 != 0) {
-        InsertSlotAtFront(P32_GET(GameSlotList), s2);
+        InsertSlotAtFront(GameSlotList, s2);
     }
     if (used) {
         CountDownSpecialCharge(def);
@@ -2685,7 +2685,7 @@ void ThrowShotAtObject(Actor *a, Actor *b)
         (v.z = cam->z);
         r = SpawnProjectileForActor(b, a, &v, def->b27);
         if (r != 0) {
-            InsertSlotAtFront(P32_GET(GameSlotList), r);
+            InsertSlotAtFront(GameSlotList, r);
             CountDownSpecialCharge(def);
         }
         a->cooldown = 0x14;
@@ -2699,7 +2699,7 @@ void StartPlayerShot(Actor *a, Actor *b)
     FileSlot *s = SpawnProjectileForActor(b, a, b, 0x24);
 
     if (s != 0) {
-        InsertSlotAtFront(P32_GET(GameSlotList), s);
+        InsertSlotAtFront(GameSlotList, s);
     }
 }
 
@@ -3357,7 +3357,7 @@ void CheckExitWater(Actor *a, Actor *b)
     a->stateFlags &= ~0x800000;
     LookupActorCell(0, b, CheckExitWaterName);
     RegisterActorInCell2(b, a->kind);
-    ResetCameraModes((CameraBlock *)P32_GET(CameraObjects[0]));
+    ResetCameraModes((CameraBlock *)CameraObjects[0]);
 }
 
 // 0x800965E8
@@ -3419,7 +3419,7 @@ void ClearAnimWord10E0(Actor *a)
 void ClearActorFlag40AndResetCamera(Actor *a)
 {
     a->stateFlags &= ~0x40;
-    ResetCameraModes((CameraBlock *)P32_GET(CameraObjects[0]));
+    ResetCameraModes((CameraBlock *)CameraObjects[0]);
 }
 
 // 0x80096858
@@ -3427,7 +3427,7 @@ void ClearActorFlag40AndResetCamera(Actor *a)
 void SetActorFlag40AndResetCamera(Actor *a)
 {
     a->stateFlags |= 0x40;
-    ResetCameraModes((CameraBlock *)P32_GET(CameraObjects[0]));
+    ResetCameraModes((CameraBlock *)CameraObjects[0]);
 }
 
 // 0x8009688C
@@ -3566,18 +3566,18 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     f58 = a->stateFlags;
     if (f58 & 0x40) {
         if (f58 & 4) {
-            SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), 0x51);
+            SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x51);
         } else {
             GameStateFlags[0] |= 4;
-            SetCurrentCameraBlock(P32_GET(CameraObjects[0]));
-            SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), 0x4B);
+            SetCurrentCameraBlock(CameraObjects[0]);
+            SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4B);
             if (FocusActor != 0) {
                 GameStateFlags[0] &= ~4;
-                SetCurrentCameraBlock((void *)(uptr)(u32)SecondCameraObject);
+                SetCurrentCameraBlock(SecondCameraObject);
             }
         }
     } else if (f58 & 4) {
-        SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), 0);
+        SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0);
     } else {
         int mode = 0;
 
@@ -3587,14 +3587,14 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
         a->lookX = 0x800;
         a->lookY = 0x800;
         a->lookZ = 0x800;
-        SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), mode);
+        SetCameraOverrideMode((CameraBlock *)CameraObjects[0], mode);
     }
     if (CameraModeTimer != 0) {
         CameraModeTimer--;
-        SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), 0x4C);
+        SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4C);
     }
     if (a->stateFlags & 1) {
-        SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), 0x4E);
+        SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4E);
     }
     v1[0] = 0;
     v1[1] = 0;
@@ -3603,7 +3603,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     v2[1] = 0;
     v2[2] = 0;
     if (slot->state == 3 || slot->state == 0x1D) {
-        SetupCameraFromActorAndJump((CameraBlock *)P32_GET(CameraObjects[0]), c, (const u16 *)v1, v2);
+        SetupCameraFromActorAndJump((CameraBlock *)CameraObjects[0], c, (const u16 *)v1, v2);
     } else {
         SetCameraTargetActor3((s32)(uptr)c, &a->lookX, CameraTargetParams);
     }
@@ -3789,7 +3789,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
  * particle's position is inside the floor. Returns that result. */
 u32 UpdateParticle(Particle *p)
 {
-    Actor *player = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *player = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     TileRec *t;
     Vec3 pos;
 
@@ -3919,7 +3919,7 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
     if ((u16)flag == 0 && (s16)PlayerActionDelay > 0) {
         return 0;
     }
-    e = RewindListCursor(P32_GET(VisibleObjectList));
+    e = RewindListCursor(VisibleObjectList);
     if (e == 0) {
         return 0;
     }
@@ -4314,7 +4314,7 @@ int PlayerSlotState(FileSlot *slot)
  * 0x30, or NULL. */
 EnemyObj *FindSpecialModelObject(void)
 {
-    SlotList *l = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *l = (SlotList *)ObjectQueue;
     FileSlot *s = P32_GET(l->head);
 
     P32_SET(l->cur, s);
@@ -4325,11 +4325,11 @@ EnemyObj *FindSpecialModelObject(void)
         if (h == 0x2A || h == 0x30) {
             return obj;
         }
-        l = (SlotList *)P32_GET(ObjectQueue);
+        l = (SlotList *)ObjectQueue;
         if (P32_GET(l->cur) != 0) {
             P32_SET(l->cur, P32_GET(P32_GET(l->cur)->next));
         }
-        s = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+        s = P32_GET(((SlotList *)ObjectQueue)->cur);
     }
     return 0;
 }
@@ -4355,7 +4355,7 @@ void StartPlayerDeathSequence(void)
 
         DeathSequenceStarted = 1;
         DeathSequenceState = 2;
-        sc = P32_GET(CurrentScene[0]);
+        sc = CurrentScene[0];
         p = (Actor *)(uptr)(u32)sc->field38;
         sc->progress = 0x1E;
         StartActorAnimation(P32_GET(p->mocap), 0xC);
@@ -4428,14 +4428,14 @@ int PlayerMainState(FileSlot *slot)
     case 0x1D:
         slot->state = 0x1B;
         CopyParentPlacement(obj5);
-        ResetCameraModes((CameraBlock *)P32_GET(CameraObjects[0]));
+        ResetCameraModes((CameraBlock *)CameraObjects[0]);
         break;
     case 0x1E:
         DeathSequenceState--;
         if ((u16)DeathSequenceState == 0) {
             DeathSequenceState = 0x3C;
             slot->state = 0x1F;
-            StartPieceScript(P32_GET(a->map), P32_GET(ScriptSlotList), (GetRandomNumber() & 3) | 0x50, 0, 0);
+            StartPieceScript(P32_GET(a->map), ScriptSlotList, (GetRandomNumber() & 3) | 0x50, 0, 0);
             DeathSequenceFlag = 1;
         }
         break;
@@ -4643,7 +4643,7 @@ int PlayerMainState(FileSlot *slot)
             UpdatePlayerPhysics((Fsm *)slot, a);
         }
         if (a->cell != cell) {
-            StartLoadingAroundCell(a->cell, (u32)(uptr)P32_GET(MapUpdateQueue));
+            StartLoadingAroundCell(a->cell, MapUpdateQueue);
         }
     }
 tail_start:
@@ -4732,18 +4732,18 @@ int PlayerInVehicle(FileSlot *slot)
             LookupActorCell(0, a, PlayerInVehicleName);
             RegisterActorInCell2(a, 0xB);
             if (a->cell != cell) {
-                StartLoadingAroundCell(a->cell, (u32)(uptr)P32_GET(MapUpdateQueue));
+                StartLoadingAroundCell(a->cell, MapUpdateQueue);
             }
             if (held->state != 0x27) {
                 PlayerCameraControl(slot, a, a);
             } else {
-                SetCameraOverrideMode((CameraBlock *)P32_GET(CameraObjects[0]), 0x4C);
+                SetCameraOverrideMode((CameraBlock *)CameraObjects[0], 0x4C);
             }
             break;
         }
         case 24:
             slot->state = 0x1B;
-            ResetCameraModes((CameraBlock *)P32_GET(CameraObjects[0]));
+            ResetCameraModes((CameraBlock *)CameraObjects[0]);
             break;
         default:
             break;
@@ -4770,19 +4770,19 @@ u32 Teleport(const ScriptCmd *cmd)
     s32 z;
     s32 y;
 
-    if (lvl == 0 || (u8)(lvl - 0x10) < 2 || P32_GET(CurrentScene[0]) == 0) {
+    if (lvl == 0 || (u8)(lvl - 0x10) < 2 || CurrentScene[0] == 0) {
         return 3;
     }
-    sc = P32_GET(CurrentScene[0]);
+    sc = CurrentScene[0];
     a = (Actor *)(uptr)(u32)sc->field38;
     a->stateFlags &= ~0x40;
     x = (cmd->a << 15) + (a->x & 0x7FFF);
     z = (cmd->b << 15) + (a->z & 0x7FFF);
     a->x = x;
     (a->z = z);
-    StartLoadingAroundCell((s16)((x >> 15) + ((z >> 15) << 7)), (u32)(uptr)P32_GET(MapUpdateQueue));
-    while (((SlotList *)P32_GET(MapUpdateQueue))->count != 0) {
-        RunSlotList((u32)(uptr)P32_GET(MapUpdateQueue));
+    StartLoadingAroundCell((s16)((x >> 15) + ((z >> 15) << 7)), MapUpdateQueue);
+    while (MapUpdateQueue->count != 0) {
+        RunSlotList(MapUpdateQueue);
     }
     a->cell = -1;
     LookupActorCell(0, a, TeleportName);
@@ -4824,7 +4824,7 @@ u32 ScriptRunPlayerFunction(const ScriptCmd *cmd)
  * otherwise clears flag 2 and sets flag 0x800000 (bit 2 cleared); then restarts the animation. Returns 3. */
 u32 ScriptPushPlayer(const ScriptCmd *cmd)
 {
-    MainScene *sc = P32_GET(CurrentScene[0]);
+    MainScene *sc = CurrentScene[0];
     Actor *p = (Actor *)(uptr)(u32)sc->field38;
 
     if (cmd->a == 1) {
@@ -4881,7 +4881,7 @@ void ForceDuct(Actor *a, Actor *b, int dir)
 /* Script command: when flag 1 of the scene's player is clear, sets it, calls SetPlayerWord(0) and steps in the direction of byte 1. Returns 3. */
 u32 ScriptStepForward(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (!(p->stateFlags & 1)) {
         SetPlayerWord(0);
@@ -4895,7 +4895,7 @@ u32 ScriptStepForward(const ScriptCmd *cmd)
 /* Script command: the inverse of ScriptStepForward (clears flag 1, SetPlayerWord(1), steps). Returns 3. */
 u32 ScriptStepBack(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (p->stateFlags & 1) {
         SetPlayerWord(1);
@@ -4917,7 +4917,7 @@ u32 ScriptChangeSpawnKind(const ScriptCmd *cmd)
 /* Script command: sets the scene's state to 0x1C (byte 1 == 0) or 0x1B. Returns 3. */
 u32 ScriptSetSceneState(const ScriptCmd *cmd)
 {
-    P32_GET(CurrentScene[0])->progress = cmd->a == 0 ? 0x1C : 0x1B;
+    CurrentScene[0]->progress = cmd->a == 0 ? 0x1C : 0x1B;
     return 3;
 }
 
@@ -4925,7 +4925,7 @@ u32 ScriptSetSceneState(const ScriptCmd *cmd)
 /* Script command: runs PlayerGrabAction for the scene's player. Returns 3. */
 u32 ScriptPlayerGrab(const ScriptCmd *cmd)
 {
-    PlayerGrabAction((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38);
+    PlayerGrabAction((Actor *)(uptr)(u32)CurrentScene[0]->field38);
     return 3;
 }
 
@@ -4933,7 +4933,7 @@ u32 ScriptPlayerGrab(const ScriptCmd *cmd)
 /* Script condition: the scene player's map cell (x = cell % 128, z = cell / 128) equals the command bytes 1 / 2: returns 3, else 2. */
 u32 ScriptCheckPlayerCell(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int cell = p->cell;
     int z = cell / 128;
     s16 x = cell - z * 128;
@@ -4954,13 +4954,13 @@ u32 ScriptCheckPlayerCell(const ScriptCmd *cmd)
 u32 StartPlayerCombo(const ScriptCmd *cmd)
 {
     s16 v = cmd->a;
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (v >= 0x80) {
         u32 idx = v & 0x7F;
 
         if (idx < 0x31) {
-            P32_GET(ScriptCommandHandlers[idx])(p, (int)(uptr)p, (int)(uptr)P32_GET(CurrentScene[0]));
+            P32_GET(ScriptCommandHandlers[idx])(p, (int)(uptr)p, (int)(uptr)CurrentScene[0]);
         }
         return 3;
     }
@@ -4990,7 +4990,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
 /* Script condition: byte 7 of the scene player's map tile equals the command byte 1 (3), else 2 (also without a tile). */
 u32 ScriptCheckTileByte(const ScriptCmd *cmd)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     const TileRec *t = P32_GET(p->tile);
 
     if (t == 0) {
@@ -5339,7 +5339,7 @@ void SaveActorKindRecords(u8 *base_)
 /* Unless flag 0x40000 is set on the scene player, clears its flag 0x8000 and sets PlayerFlagWord = 1. */
 void ClearPlayerFlag8000(void)
 {
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (!(p->stateFlags & 0x40000)) {
         p->stateFlags &= ~0x8000;
@@ -5353,10 +5353,10 @@ void ClearPlayerFlag8000(void)
 void PlayerGrabAction(Actor *a)
 {
     if (!(a->stateFlags & 4)) {
-        TryGrabObject(a, a, P32_GET(CurrentScene[0]), 1);
+        TryGrabObject(a, a, CurrentScene[0], 1);
     }
     PLAYER_VEHICLE(a)->speed = LastVerticalSpeed << 12;
-    P32_GET(CurrentScene[0])->progress = 0x1B;
+    CurrentScene[0]->progress = 0x1B;
 }
 
 // 0x8009AFD8
@@ -5432,7 +5432,7 @@ u32 StartComboStep(MocapObj *anim, u32 id, u32 rate, u32 mode)
     tab[mode].speed = rate;
     tab[mode + 1].id = 0xFFFF;
     AppendComboHistory(id);
-    p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     if (mode == 0) {
         p->stateFlags &= ~0x2000000;
         r = 0;
@@ -5501,7 +5501,7 @@ int CountRepeatedMoves(void)
 void StartComboCommand(int cmd)
 {
     u32 step = (u16)ComboRepeatCounter - 1;
-    Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 f58 = p->stateFlags;
     MocapObj *anim = P32_GET(p->mocap);
     u32 started = 0;
@@ -5552,7 +5552,7 @@ void AddComboInput(int cmd)
     int i;
     const ComboRec *tbl;
 #ifdef PLATFORM_PC
-    Actor *player = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *player = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int buffered = BufferedComboLength != 0 ||
         (ComboRepeatCounter == 0 && !(player->stateFlags & 0x800000) && Plat_BufferCombosEnabled());
     u16 inputLength;
@@ -5574,7 +5574,7 @@ void AddComboInput(int cmd)
         inputLength = ComboRepeatCounter;
     }
 #endif
-    tbl = P32_GET(P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def)->combos);
+    tbl = P32_GET(P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def)->combos);
     for (i = 0; (s16)i < 0xE; i++) {
         const ComboRec *e = tbl + i;
 #ifdef PLATFORM_PC

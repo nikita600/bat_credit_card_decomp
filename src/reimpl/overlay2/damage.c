@@ -163,7 +163,7 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
         }
     }
     if (!(z & 0x10)) {
-        lst = (SlotList *)P32_GET(ObjectQueue);
+        lst = (SlotList *)ObjectQueue;
         s0 = P32_GET(lst->head);
         if (s0 != NULL) {
             fp = z & 0x20000000;
@@ -181,16 +181,16 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
                         }
                     }
                 }
-                lst = (SlotList *)P32_GET(ObjectQueue);
+                lst = (SlotList *)ObjectQueue;
                 if (P32_GET(lst->cur) != NULL) {
                     P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
                 }
-                s0 = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+                s0 = P32_GET(((SlotList *)ObjectQueue)->cur);
             }
         }
     }
     if (!(z & 0x1000)) {
-        lst = (SlotList *)P32_GET(VisibleObjectList);
+        lst = (SlotList *)VisibleObjectList;
         s0 = P32_GET(lst->head);
         if (s0 != NULL) {
             P32_SET(lst->cur, s0);
@@ -204,16 +204,16 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
                         count++;
                     }
                 }
-                lst = (SlotList *)P32_GET(VisibleObjectList);
+                lst = (SlotList *)VisibleObjectList;
                 if (P32_GET(lst->cur) != NULL) {
                     P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
                 }
-                s0 = P32_GET(((SlotList *)P32_GET(VisibleObjectList))->cur);
+                s0 = P32_GET(((SlotList *)VisibleObjectList)->cur);
             }
         }
     }
     if (!(z & 0x100)) {
-        Fsm *pl = (FileSlot *)P32_GET(CurrentScene[0]);
+        Fsm *pl = (FileSlot *)CurrentScene[0];
 
         o = (const Actor *)P32_GET(pl->obj);
         d = ApproxDistance2D(o->x - vo->x, o->z - vo->z);
@@ -505,7 +505,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     (mid.z = (rec->pt[s5].z + o->pt98[s5].z) / 2);
                     s1 = &mid;
                 }
-                s3 = FindObjectByBodyCapsules(s1, P32_GET(ObjectQueue), 0x500, &idx, slot, &hit);
+                s3 = FindObjectByBodyCapsules(s1, ObjectQueue, 0x500, &idx, slot, &hit);
                 if (s3 == NULL) {
                     if (swing != 0) {
                         TestProbeAtPositionSimple(&mo, (Actor *)slot, s1, 2);
@@ -593,7 +593,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
         bit = 1u << i;
         if (s4->eventBits & bit) {
             s3 = &s4->pt[i];
-            s2 = FindObjectByBodyCapsules(s3, (void *)(uptr)(u32)GameSlotQueue[0], 0x100, &idx, NULL, &hit);
+            s2 = FindObjectByBodyCapsules(s3, GameSlotQueue[0], 0x100, &idx, NULL, &hit);
             if (s2 != NULL) {
                 if ((u16)HasZeroKindLimit(s2) != 0) {
                     i++;
@@ -637,7 +637,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
     for (i = 0; i < 6; i++) {
         bit = 1u << i;
         if (o->eventBits & bit) {
-            s0 = FindObjectByBodyCapsules(&o->pt[i], P32_GET(ObjectQueue), 0x500, &idx, NULL, &hit);
+            s0 = FindObjectByBodyCapsules(&o->pt[i], ObjectQueue, 0x500, &idx, NULL, &hit);
             if (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s0) == 1) {
                     return NULL;
@@ -700,7 +700,7 @@ FileSlot *FindObjectNearPoint(Actor *a, void *list, Vec3 *q)
 /* Like FindObjectNearPoint but over the enemy list ObjectQueue with its cursor, for every object but `skip` (state 0x19 skipped). */
 FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
 {
-    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *lst = (SlotList *)ObjectQueue;
     FileSlot *node = P32_GET(lst->head);
     s32 px = a->x;
     s32 pz = a->z;
@@ -732,11 +732,11 @@ FileSlot *FindEnemyNearPoint(Actor *a, Vec3 *q, FileSlot *skip)
                 }
             }
         }
-        lst = (SlotList *)P32_GET(ObjectQueue);
+        lst = (SlotList *)ObjectQueue;
         if (P32_GET(lst->cur) != NULL) {
             P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+        node = P32_GET(((SlotList *)ObjectQueue)->cur);
     }
     return NULL;
 }

@@ -87,12 +87,12 @@ void PollCardPorts(int second)
     if ((PollFrameCounter & mask) == want0) {
         CardPresenceBits &= 0xFFFE;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)P32_GET(P32_GET(DeviceOps)->status)(0) != 0) ? (old | 1) : old;
+        CardPresenceBits = ((u16)P32_GET(DeviceOps->status)(0) != 0) ? (old | 1) : old;
     }
     if ((PollFrameCounter & mask) == want1) {
         CardPresenceBits &= 0xFFFD;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)P32_GET(P32_GET(DeviceOps)->status)(1) != 0) ? (old | 2) : old;
+        CardPresenceBits = ((u16)P32_GET(DeviceOps->status)(1) != 0) ? (old | 2) : old;
     }
     PollFrameCounter++;
 }
@@ -262,8 +262,8 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
     LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
-    P32_SET(DeviceOps, (DevOps *)(uptr)(u32)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6));
-    P32_GET(P32_GET(DeviceOps)->init)();
+    DeviceOps = (DevOps *)(uptr)(u32)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6);
+    P32_GET(DeviceOps->init)();
     InitPadPorts(PadInitTable);
     EnableStickAsDpad();
     OrbitSpritesShown = 1;
@@ -281,8 +281,8 @@ void ShutdownFrontEnd(void)
     ReleaseSceneModels(0xFE);
     ReleaseModelsFromGeneration(FrontendModelGeneration);
     FreeLevelSfxBank();
-    if (P32_GET(DeviceOps) != 0) {
-        P32_GET(P32_GET(DeviceOps)->close)();
+    if (DeviceOps != 0) {
+        P32_GET(DeviceOps->close)();
         DeviceOpsOpen = 0;
         UnloadAsset((AssetEntry *)DeviceOpsAsset);
     }
@@ -306,7 +306,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
     void *buf;
 
     SetTextureSetDepth(8, 0x100);
-    size = GetSubFileSize((u32)(uptr)entry, subA);
+    size = GetSubFileSize(entry, subA);
     if (size != 0) {
         buf = AllocMemory(size);
         if (LoadSubFile(entry, buf, subA) != 0) {
@@ -315,7 +315,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
         ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
         FreeMemory(buf);
     }
-    size = GetSubFileSize((u32)(uptr)entry, subB);
+    size = GetSubFileSize(entry, subB);
     if (size != 0) {
         buf = AllocMemory(size);
         if (LoadSubFile(entry, buf, subB) != 0) {
@@ -584,7 +584,7 @@ int WrapDeviceText(int a)
             WrappedTextLines[row * 0x80 + i] = 0;
         }
     }
-    if ((u16)P32_GET(P32_GET(DeviceOps)->info)(a, buf) == 0) {
+    if ((u16)P32_GET(DeviceOps->info)(a, buf) == 0) {
         return 2;
     }
 #ifdef PLATFORM_PC
@@ -689,8 +689,8 @@ void EnterMemoryCardScreen(void)
     OrbitSpritesHidden = 1;
     EnterScreen();
     OrbitSpritesHidden = 0;
-    st[0] = P32_GET(P32_GET(DeviceOps)->status)(0);
-    st[1] = P32_GET(P32_GET(DeviceOps)->status)(1);
+    st[0] = P32_GET(DeviceOps->status)(0);
+    st[1] = P32_GET(DeviceOps->status)(1);
     cnt = (st[0] != 0);
     if (st[1] != 0) {
         cnt++;
@@ -708,7 +708,7 @@ void EnterMemoryCardScreen(void)
     } else if ((u16)cnt >= 2) {
         next = 0xA;
     } else {
-        r = P32_GET(P32_GET(DeviceOps)->find)(st[0] == 0, 0);   /* the original leaves the second argument unset */
+        r = P32_GET(DeviceOps->find)(st[0] == 0, 0);   /* the original leaves the second argument unset */
         next = (r != 0) ? WrapDeviceText(r) : 9;
     }
     BuildScreenMenu(next);
@@ -746,8 +746,8 @@ void LoadFromCardScreen(void)
     sel = CurrentMenuEntry;
     next = 2;
     if (sel == 0 || sel == 1) {
-        if ((u16)P32_GET(P32_GET(DeviceOps)->status)(sel) != 0) {
-            r = P32_GET(P32_GET(DeviceOps)->find)(sel, 0);
+        if ((u16)P32_GET(DeviceOps->status)(sel) != 0) {
+            r = P32_GET(DeviceOps->find)(sel, 0);
             next = WrapDeviceText(r);
             if (r == 0) {
                 next = 9;
@@ -781,10 +781,10 @@ void SaveToCardScreen(void)
     }
     sel = CurrentMenuEntry;
     if (sel == 0 || sel == 1 || sel == 2) {
-        if ((u16)P32_GET(P32_GET(DeviceOps)->check)(sel) == 0) {
+        if ((u16)P32_GET(DeviceOps->check)(sel) == 0) {
             return;
         }
-        P32_GET(P32_GET(DeviceOps)->io)(sel, OverlayLoadArea);
+        P32_GET(DeviceOps->io)(sel, OverlayLoadArea);
         OpenSubMenu(6);
         return;
     }
@@ -871,18 +871,18 @@ void SettingsScreen(void)
                 if (ScreenState == 5) {
                     ScreenState = 4;
                     if (CurrentMenuEntry == 1) {
-                        P32_SET(PendingText, P32_GET(OptionEntry1Text));
+                        PendingText = P32_GET(OptionEntry1Text);
                     } else if (CurrentMenuEntry == 0) {
-                        P32_SET(PendingText, P32_GET(OptionEntry0Text));
+                        PendingText = P32_GET(OptionEntry0Text);
                     } else if (CurrentMenuEntry == 3) {
-                        P32_SET(PendingText, P32_GET(OptionEntry3Text));
+                        PendingText = P32_GET(OptionEntry3Text);
                     } else {
                         break;
                     }
                     PlaySoundFlat(0x56);
                 } else {
                     ScreenState = 7;
-                    P32_SET(PendingText, P32_GET(OptionConfirmText));
+                    PendingText = P32_GET(OptionConfirmText);
                     if (CurrentMenuEntry == 1) {
                         OptionSliderValue = GetMasterVolumeSetting();
                         OptionSliderMax = 0x1000;
@@ -1489,22 +1489,22 @@ void EndFrontEndFrame(void)
     DrawSync(0);
     VSync(0);
     ResetRCnt(0xF2000001);
-    PutDispEnv(P32_GET(DisplayedBuffer));
-    PutDrawEnv(&P32_GET(DisplayedBuffer)->clipX);
-    P32_SET(DisplayedBuffer, P32_GET(P32_GET(DisplayedBuffer)->next));
-    P32_SET(DrawingBuffer, P32_GET(P32_GET(DrawingBuffer)->next));
+    PutDispEnv(DisplayedBuffer);
+    PutDrawEnv(&DisplayedBuffer->clipX);
+    DisplayedBuffer = P32_GET(DisplayedBuffer->next);
+    DrawingBuffer = P32_GET(DrawingBuffer->next);
     for (i = 0; i < 8; i++) {
-        ob = (OtBuf *)(uptr)(u32)P32_GET(DisplayedBuffer)->slots[i];
+        ob = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
         if (ob != 0) {
             DrawOTag(P32_GET(ob->ot) + ob->length - 1);
         }
-        ob = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[i];
+        ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
         if (ob != 0) {
             ClearOTagR(P32_GET(ob->ot), ob->length);
             ob->primCursor = ob->primStart;
         }
     }
-    ob = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[4];
+    ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ob->primCursor;
     CurrentOrderingTable = (u32)(uptr)P32_GET(ob->ot);
     OtBufferSlot = 4;
@@ -1926,10 +1926,10 @@ void AttachPendingText(void)
     int len = 0;
 
     MenuCursors[CurrentMenuEntry].angle = 0x400;
-    if (P32_GET(PendingText) == 0) {
+    if (PendingText == 0) {
         CORE_FAIL(FrontendSourceName, 0x1272);
     }
-    text = P32_GET(PendingText);
+    text = PendingText;
     P32_SET(MenuCursors[CurrentMenuEntry].text, text);
     if (*text != 0) {
         while (*++text != 0) {
@@ -1938,7 +1938,7 @@ void AttachPendingText(void)
         len++;
     }
     MenuCursors[CurrentMenuEntry].len = len;
-    P32_SET(PendingText, 0);
+    PendingText = 0;
     PlaySoundFlat(0x58);
 }
 
@@ -2061,7 +2061,7 @@ void BuildScreenMenu(int screen)
         if (id & 0x8000) {
             id &= 0x7FFF;
             if (id < 7) {
-                P32_SET(cur->text, P32_GET(P32_GET(DeviceOps)->getText)(id));
+                P32_SET(cur->text, P32_GET(DeviceOps->getText)(id));
             } else {
                 P32_SET(cur->text, (char *)LanguageTextBuffer + id * 0x80);
             }
@@ -2564,12 +2564,12 @@ void CardStatusScreen(void)
             CardSlotCooldown[0] = 0;
             CardSlotCooldown[1] = 0;
             CardPresenceBits = 0;
-            CardPresenceBits = (u16)P32_GET(P32_GET(DeviceOps)->status)(0) != 0;
+            CardPresenceBits = (u16)P32_GET(DeviceOps->status)(0) != 0;
             s1 = CardPresenceBits;
-            CardPresenceBits = ((u16)P32_GET(P32_GET(DeviceOps)->status)(1) != 0) ? (s1 | 2) : s1;
+            CardPresenceBits = ((u16)P32_GET(DeviceOps->status)(1) != 0) ? (s1 | 2) : s1;
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)P32_GET(P32_GET(DeviceOps)->read)(0, TextStrings[0]);
-            CardReadResult1 = (u16)P32_GET(P32_GET(DeviceOps)->read)(1, TextStrings[0]);
+            CardReadResult0 = (u16)P32_GET(DeviceOps->read)(0, TextStrings[0]);
+            CardReadResult1 = (u16)P32_GET(DeviceOps->read)(1, TextStrings[0]);
             EnableFrameTimerEvent();
             if ((CardPresenceBits & 1) && (CardReadResult0 >= 2 || (CardReadResult0 & 0x8000))) {
                 CardStatusScreenDone = 1;
@@ -2595,12 +2595,12 @@ void CardStatusScreen(void)
         }
         if (CardSlotCooldown[0] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)P32_GET(P32_GET(DeviceOps)->read)(0, TextStrings[0]);
+            CardReadResult0 = (u16)P32_GET(DeviceOps->read)(0, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[1] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult1 = (u16)P32_GET(P32_GET(DeviceOps)->read)(1, TextStrings[0]);
+            CardReadResult1 = (u16)P32_GET(DeviceOps->read)(1, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[0] > 0) {

@@ -2,6 +2,7 @@
 /* MAIN 0x80042710-0x800433B0: hypothetical source file core/cdaudio.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/slots.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
 #include "core/cdaudio.h"
@@ -15,21 +16,9 @@
 
 /* ---- music control around the CD layer ---- */
 
-typedef struct QueueObj {
-    u8 pad0[0xC];
-    u32 field0C;
-} QueueObj;
-
-P32_DEFINE(QueueObj);
-#ifndef PTR32_HANDLES
-#define P32_QueueObj QueueObj *
-#endif
-
 GVAR(AssetEntry, XaFileAsset);            /* the XA file */
 
 GVAR(AssetEntry, AssetTable, []);          /* asset table, 0x14 bytes per entry */
-GVAR(P32(QueueObj), MapUpdateQueue, []);
-
 // 0x80042710
 /* Adds XaSectorOffset to XaSectorCurrent when `a` is 1. */
 void AdvanceXaPosition(int a)
@@ -118,7 +107,7 @@ void StartXaFile(AssetEntry *entry, int a1)
     XaSectorCurrent = start;
     XaSectorEnd = start + (entry->size >> 5) / 73;
     CdIntToPos(start, loc2);
-    P32_SET(PrevCdReadyCallback, CdReadyCallback(AdvanceXaPosition));
+    PrevCdReadyCallback = CdReadyCallback(AdvanceXaPosition);
     CdCallbackInstalled = 1;
     param[0] = 0xC8;
     CdControlB(0xE, param, result);      /* CdlSetmode */
@@ -138,8 +127,8 @@ void StopXaStream(void)
         XaVolumeCurrent = 0;
         if (XaSectorCurrent != -1) {
             if (CdCallbackInstalled != 0) {
-                CdReadyCallback((void (*)(int))P32_GET(PrevCdReadyCallback));
-                P32_SET(PrevCdReadyCallback, 0);
+                CdReadyCallback((void (*)(int))PrevCdReadyCallback);
+                PrevCdReadyCallback = 0;
                 CdCallbackInstalled = 0;
             }
             PauseCdAudio();
@@ -359,13 +348,13 @@ void SetXaVolumePercent(int a)
 /* Starts a random XA ambience (one of two channels) when the level is idle and nothing plays. */
 void StartRandomXaAmbience(void)
 {
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
     u32 kind = CurrentLevelNumber[0];
     int idx;
     int r;
 
     if (kind == 0 || kind == 0x10) {
-        if (level->paused == 0 && P32_GET(MapUpdateQueue[0])->field0C == 0 && XaSectorCurrent == -1 &&
+        if (level->paused == 0 && MapUpdateQueue->count == 0 && XaSectorCurrent == -1 &&
             (GetRandomNumber() & 0x3F) == 0) {
             idx = (u8)MapCellTypeToByte(level->cell);
             SetCdVolume(0);

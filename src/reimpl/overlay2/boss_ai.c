@@ -19,14 +19,14 @@
 /* Sets the global object pointer BossObject. */
 void SetBossObject(int a)
 {
-    P32_SET(BossObject, (u8 *)(uptr)(u32)a);
+    BossObject = (u8 *)(uptr)(u32)a;
 }
 
 // 0x800C75D4
 /* Returns the global object pointer BossObject. */
 u8 *GetBossObject(void)
 {
-    return P32_GET(BossObject);
+    return BossObject;
 }
 
 // 0x800C75E4
@@ -79,7 +79,7 @@ int EnemyAiHub(Fsm *f)
     EnemyObj *s3 = (EnemyObj *)P32_GET(f->obj);
     EnemyObj *s1 = s3;
     EnemyRec *s5 = P32_GET(s3->data);
-    u8 *s6 = (u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    u8 *s6 = (u8 *)(uptr)(u32)CurrentScene[0]->field38;
     u32 s4 = 0;
     u32 fp = 0;
     u32 s7 = 0;
@@ -122,7 +122,7 @@ int EnemyAiHub(Fsm *f)
         u32 b = s5->event;
 
         if (b != 0 && b < 0x80) {
-            StartObjectScript(s3, P32_GET(ScriptSlotList), b);
+            StartObjectScript(s3, ScriptSlotList, b);
         }
         s5->hp = 0;
         goto remove;
@@ -240,7 +240,7 @@ dispatch:
                 f->state = 0x1C;
                 if ((u16)IsEnemyType21Or22(f) == 1) {
                     ShowMessageFor(0x19, 0x1E);
-                    ApplyHit((FileSlot *)P32_GET(CurrentScene[0]), NULL, 0x14, 5);
+                    ApplyHit((FileSlot *)CurrentScene[0], NULL, 0x14, 5);
                 }
                 goto next;
             }
@@ -514,7 +514,7 @@ u32 GetScaledEnemyHealth(EnemyObj *e)
  * 0x7A120, or NULL. (The original loops forever on an entry of another class; here such an entry is skipped.) */
 FileSlot *FindNearestEnemy(void)
 {
-    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *lst = (SlotList *)ObjectQueue;
     FileSlot *node = P32_GET(lst->head);
     FileSlot *res = NULL;
     u32 best = 0x7A120;
@@ -529,11 +529,11 @@ FileSlot *FindNearestEnemy(void)
                 res = node;
             }
         }
-        lst = (SlotList *)P32_GET(ObjectQueue);
+        lst = (SlotList *)ObjectQueue;
         if (P32_GET(lst->cur) != NULL) {
             P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+        node = P32_GET(((SlotList *)ObjectQueue)->cur);
     }
     return res;
 }
@@ -555,7 +555,7 @@ void RemoveEnemySlot(Fsm *s)
         SetEncounterSlot(NULL);
     }
     ResetAndActivateActor(P32_GET(o->block));
-    pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     P32_SET(rec->f00, NULL);
     if ((FileSlot *)(uptr)(u32)pl->target == s) {
         (pl->target = 0);

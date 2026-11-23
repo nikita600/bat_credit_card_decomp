@@ -48,10 +48,10 @@ typedef struct NostGame {
     s32 lives;                   /* 0x1C */
 } NostGame;
 
-GVAR_FAR(P32(struct_NostGame), NostalgiaGame);
+GVAR_FAR(struct NostGame *, NostalgiaGame);
 GVAR(char, NostalgiaSourceName, []);
 GVAR(char, OneUpFormat, []);
 GVAR(char, HighScoreFormat, []);
-GVAR(P32(cchar), StatusMessages, [3]);
+GVAR(const char *, StatusMessages, [3]);
 
 #endif

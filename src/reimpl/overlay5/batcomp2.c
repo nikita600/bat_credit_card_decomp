@@ -19,7 +19,7 @@
 #include "core/vram.h"
 #include "core/debug.h"
 
-#define BC (P32_GET(BatCompStateBlock))
+#define BC (BatCompStateBlock)
 
 /* Scroll step of a view offset: moves `v` (a signed halfword) 6 towards 0, never past it. */
 #define SCROLL_DECAY(v) \
@@ -408,13 +408,13 @@ void ShowLine(char *s, u32 flag)
     }
     if ((u16)flag) {
         SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
-        P32_GET(DisplayedBuffer)->isbg = 0;
-        P32_GET(DrawingBuffer)->isbg = 0;
-        PutDrawEnv(&P32_GET(DisplayedBuffer)->clip);
+        DisplayedBuffer->isbg = 0;
+        DrawingBuffer->isbg = 0;
+        PutDrawEnv(&DisplayedBuffer->clip);
         DrawShadedLine(s, 1);
-        PutDrawEnv(&P32_GET(P32_GET(DisplayedBuffer)->next)->clip);
-        P32_GET(DisplayedBuffer)->isbg = 1;
-        P32_GET(DrawingBuffer)->isbg = 1;
+        PutDrawEnv(&P32_GET(DisplayedBuffer->next)->clip);
+        DisplayedBuffer->isbg = 1;
+        DrawingBuffer->isbg = 1;
         SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
     } else {
         strcpy(BC->text_D54, s);
@@ -499,7 +499,7 @@ int LoadScreenSubFile(AssetEntry *entry, u32 id)
     }
     ShowLine((char *)(uptr)(u32)SystemMessageStrings[0], 1);
     sprintf(name, HexIdFormat, (u16)id);
-    if ((u32)GetSubFileSize((u32)(uptr)entry, (u8 *)name) >= MinimumSubFileSizes[AreaVariant[0]]) {
+    if ((u32)GetSubFileSize(entry, (u8 *)name) >= MinimumSubFileSizes[AreaVariant[0]]) {
         BC->curId = -1;
         return 0;
     }
@@ -622,8 +622,8 @@ void UpdateStripScreen(Menu *a)
         u16 old0 = PadSlot0State;
         u16 old1 = PadSlot1State;
 
-        PadSlot0State = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
-        PadSlot1State = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(1);
+        PadSlot0State = P32_GET(ViewerDriverTable->fn1C)(0);
+        PadSlot1State = P32_GET(ViewerDriverTable->fn1C)(1);
         if (PadSlot0State != 0 || (u16)PadSlot1State != 0) {
             ViewerPadFlags = (ViewerPadFlags | 1) & 0xFFF7;
         } else {
@@ -731,8 +731,8 @@ void UpdateViewerPage(Menu *o)
         u8 *prim;
 
         e = &HintRecords[(u16)s6];
-        area.x = P32_GET(DisplayedBuffer)->clipX + (u16)e->area.x;
-        area.y = P32_GET(DisplayedBuffer)->clipY + (u16)e->area.y;
+        area.x = DisplayedBuffer->clipX + (u16)e->area.x;
+        area.y = DisplayedBuffer->clipY + (u16)e->area.y;
         area.w = (u16)e->area.w;
         area.h = (u16)e->area.h;
         DrawHintRecord((u16)s6);
@@ -745,7 +745,7 @@ void UpdateViewerPage(Menu *o)
         prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
         PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
-        SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
+        SetDrawArea(prim, &DisplayedBuffer->clip);
         AddPrim((u8 *)(uptr)(u32)CurrentOrderingTable + 0x700, prim);
         break;
     }
@@ -1112,7 +1112,7 @@ void DrawCommandButton(u16 *x, u16 *y, MenuItem *c)
  * record's index (`rec->f14`), plain (no stretching). */
 void DrawCaptionButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
-    const char *text = P32_GET(P32_GET(ViewerDriverTable)->fn08)((u16)rec->arg);
+    const char *text = P32_GET(ViewerDriverTable->fn08)((u16)rec->arg);
 
     DrawButton(x, y, &rec->flags, unused, text, 0);
 }
@@ -1605,14 +1605,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
         scale.y = sc;
         (scale.z = sc);
         ScaleMatrixL(&m, &scale);
-        area.x = P32_GET(DisplayedBuffer)->clipX + (u16)e->area.x;
-        area.y = P32_GET(DisplayedBuffer)->clipY + (u16)e->area.y;
+        area.x = DisplayedBuffer->clipX + (u16)e->area.x;
+        area.y = DisplayedBuffer->clipY + (u16)e->area.y;
         area.w = e->area.w;
         area.h = e->area.h;
         prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
         PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
         PrimitiveCount++;
-        SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
+        SetDrawArea(prim, &DisplayedBuffer->clip);
         PRIM_LINK_AT(prim, -0x80);
         DrawModelAtScreenPos((s16)cx, (s16)cy, (u16)(arg + 0xE0), &m, WhiteRgb, 0);
         prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
@@ -1647,14 +1647,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x80;
     sprintf(BC->line, ThreeStringsFormat, str2, str1, s7);
-    area.x = P32_GET(DisplayedBuffer)->clipX + (u16)e->text.x;
-    area.y = P32_GET(DisplayedBuffer)->clipY + (u16)e->text.y;
+    area.x = DisplayedBuffer->clipX + (u16)e->text.x;
+    area.y = DisplayedBuffer->clipY + (u16)e->text.y;
     area.w = e->text.w;
     area.h = e->text.h;
     prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
     PrimitiveBufferCursor = (u32)(uptr)(prim + 0xC);
     PrimitiveCount++;
-    SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
+    SetDrawArea(prim, &DisplayedBuffer->clip);
     PRIM_LINK_AT(prim, 0);
     QueueMessage(1, &e->text, BC->line);
     prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
@@ -1730,8 +1730,8 @@ void InitBatComputer(u32 a0)
     int i;
     u32 tbl;
 
-    P32_SET(BatCompStateBlock, AllocMemory(0x9418));
-    if (P32_GET(BatCompStateBlock) == NULL) {
+    BatCompStateBlock = AllocMemory(0x9418);
+    if (BatCompStateBlock == NULL) {
         CORE_FAIL(Batcomp2SourceName, 0xFD3);
     }
     BC->serialMsg = NextMessageSerial();
@@ -1748,19 +1748,19 @@ void InitBatComputer(u32 a0)
         CORE_FAIL(Batcomp2SourceName, 0xFF0);
     }
     tbl = LoadEntryToBuffer(&AssetTable[84], OVERLAY_AREA_6);
-    P32_SET(ViewerDriverTable, (BatCompVtbl *)(uptr)(u32)tbl);
-    P32_GET(P32_GET(ViewerDriverTable)->fn00)();
+    ViewerDriverTable = (BatCompVtbl *)(uptr)(u32)tbl;
+    P32_GET(ViewerDriverTable->fn00)();
     BC->curSrc = 0;
     for (i = 0; (u16)i < 0x100; i++) {
         P32_SET(BC->subPics[(u16)i], 0);
     }
-    if (LoadMessagesByIdKind((int)(u32)(uptr)s4, (s8)(s2 + 0x31), (u32)(uptr)BC->texts) != 0) {
+    if (LoadMessagesByIdKind(s4, (s8)(s2 + 0x31), (u32 *)BC->texts) != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1009);
     }
     s3 = (u16)s2;
     s2 = s3 + 0x31;
     sprintf(BC->text954, SmallModelNameFormat, s2);
-    size = GetSubFileSize((u32)(uptr)s4, (u8 *)BC->text954);
+    size = GetSubFileSize(s4, (u8 *)BC->text954);
     if (size == 0) {
         CORE_FAIL(Batcomp2SourceName, 0x1013);
     }
@@ -1829,7 +1829,7 @@ void ExitBatComputer(void)
     s2 = BC->serialMem;
     FreeMessageSlotsFromGeneration2(BC->serialMsg);
     ReleaseModelsFromGeneration(BC->modelGen);
-    P32_GET(P32_GET(ViewerDriverTable)->fn04)();
+    P32_GET(ViewerDriverTable->fn04)();
     (ViewerAssetEntries[0].buffer = 0);
     UnloadAsset(&ViewerAssetEntries[0]);
     (ViewerAssetEntries[1].buffer = 0);
@@ -1952,7 +1952,7 @@ void ShowDriverMessage(int a)
 {
     char buf[0x80];
 
-    if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn28)(a, (u8 *)buf)) {
+    if ((u16)P32_GET(ViewerDriverTable->fn28)(a, (u8 *)buf)) {
         BC->rectX = 0x36;
         BC->rectY = 0x22;
         ShowLine(buf, 0);
@@ -1982,7 +1982,7 @@ void RunDriverAction(u32 a)
     BC->menuDataReady = 1;
     BC->curId = -1;
     BC->menuData = 0;
-    r = P32_GET(P32_GET(ViewerDriverTable)->fn0C)((u16)a, P32_GET(BC->buf20));
+    r = P32_GET(ViewerDriverTable->fn0C)((u16)a, P32_GET(BC->buf20));
     if (r == 0x11) {
         SetCurrentMenu(BcMenuTop);
     }
@@ -2007,7 +2007,7 @@ void ConfirmPageHandler(Menu *page)
         switch (page->pageMode) {
         case 1:
             if (DriverMessageDone == 1) {
-                ShowDriverMessage(P32_GET(P32_GET(ViewerDriverTable)->fn18)((u16)BC->curItem));
+                ShowDriverMessage(P32_GET(ViewerDriverTable->fn18)((u16)BC->curItem));
                 RunDriverAction(page->action);
                 page->pageMode = 0;
             } else {
@@ -2028,10 +2028,10 @@ void ConfirmPageHandler(Menu *page)
     s1 = 0;
     if (((u16)page->cursorPos & 0x1F) == 0) {
         if ((u8 *)page != BcMenuChoice) {
-            s1 = (u16)P32_GET(P32_GET(ViewerDriverTable)->fn1C)(BC->curItem) == 0;
+            s1 = (u16)P32_GET(ViewerDriverTable->fn1C)(BC->curItem) == 0;
         } else {
-            p0 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
-            p1 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(1);
+            p0 = P32_GET(ViewerDriverTable->fn1C)(0);
+            p1 = P32_GET(ViewerDriverTable->fn1C)(1);
             if (p0 == 0 && p1 == 0) {
                 BC->rectX = 0x36;
                 BC->rectY = 0x22;
@@ -2069,8 +2069,8 @@ void ConfirmPageHandler(Menu *page)
 void ConfirmItemChosen(MenuItem *item, Menu *page)
 {
     page->action = (u16)item->arg;
-    if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn20)((u16)BC->curItem) != 0) {
-        if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn24)((u16)item->arg) != 0) {
+    if ((u16)P32_GET(ViewerDriverTable->fn20)((u16)BC->curItem) != 0) {
+        if ((u16)P32_GET(ViewerDriverTable->fn24)((u16)item->arg) != 0) {
             page->pageMode = 2;
             BC->slotFlag = 1;
             DriverMessageId = 0x4A;
@@ -2104,13 +2104,13 @@ void GameSlotSelected(MenuItem *item)
 
     BC->curItem = (u16)item->arg;
     ShowSlotLineMessage();
-    if ((u16)P32_GET(P32_GET(ViewerDriverTable)->fn1C)(item->arg) == 0) {
+    if ((u16)P32_GET(ViewerDriverTable->fn1C)(item->arg) == 0) {
         ShowLine(NULL, 0);
         return;
     }
     BC->menuDataReady = 1;
     BC->curId = -1;
-    r = P32_GET(P32_GET(ViewerDriverTable)->fn14)((u16)item->arg, P32_GET(BC->buf20));
+    r = P32_GET(ViewerDriverTable->fn14)((u16)item->arg, P32_GET(BC->buf20));
     if (r == 0 || r == 5) {
         SetCurrentMenu(BcMenuResult);
     } else {
@@ -2125,8 +2125,8 @@ void GameSlotSelected(MenuItem *item)
  * words and opens the controller menu; without any it shows the message and goes back. */
 void PollControllersForMenu(void)
 {
-    u16 p0 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(0);
-    u16 p1 = P32_GET(P32_GET(ViewerDriverTable)->fn1C)(1);
+    u16 p0 = P32_GET(ViewerDriverTable->fn1C)(0);
+    u16 p1 = P32_GET(ViewerDriverTable->fn1C)(1);
 
     if (p0 != 0 || p1 != 0) {
         u16 v = MinigamePadFlagsA;

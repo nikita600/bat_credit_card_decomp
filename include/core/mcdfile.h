@@ -12,8 +12,8 @@ GVAR(char, SubFileAddTraceFormat, []);
 
 int HashSubFileName(const u8 *name);
 int OpenMcdEntry(AssetEntry *entry);
-s16 *FindSubFileEntry(u32 key, const u8 *sub);
-int GetSubFileSize(u32 key, const u8 *sub);
+s16 *FindSubFileEntry(AssetEntry *entry, const u8 *sub);
+int GetSubFileSize(AssetEntry *key, const u8 *sub);
 int LoadSubFile(AssetEntry *entry, void *buffer, const u8 *sub);
 int LoadWholeSubFile(AssetEntry *entry, u8 *buffer, const u8 *sub);
 

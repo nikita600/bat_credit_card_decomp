@@ -124,7 +124,7 @@ void SetupSfx(int file, const u8 *sub, int slot)
     }
 
     entry = &AssetTable[file];
-    size = GetSubFileSize((u32)(uptr)entry, sub);
+    size = GetSubFileSize(entry, sub);
     if (!(SfxFlags[0] & 1)) {
         return;
     }

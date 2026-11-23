@@ -5,7 +5,7 @@
 char OneUpFormat[8];
 char HighScoreFormat[8];
 char NostalgiaSourceName[28];
-P32(cchar) StatusMessages[3];
+const char *StatusMessages[3];
 static char StatusMessagesText0[9];
 static char StatusMessagesText1[10];
 static char StatusMessagesText2[12];
@@ -13,7 +13,6 @@ static char StatusMessagesText2[12];
 _Static_assert(sizeof(OneUpFormat) == 8, "OneUpFormat size");
 _Static_assert(sizeof(HighScoreFormat) == 8, "HighScoreFormat size");
 _Static_assert(sizeof(NostalgiaSourceName) == 28, "NostalgiaSourceName size");
-_Static_assert(sizeof(StatusMessages) == 12, "StatusMessages size");
 
 static const DataImportField Fields[] = {
     { 0x5Cu, sizeof(StatusMessagesText2), &StatusMessagesText2, 1 },
@@ -37,8 +36,8 @@ int Data_ImportOvl4(const u8 *image, u32 length)
         return 0;
     }
 
-    P32_SET(StatusMessages[0], StatusMessagesText0);
-    P32_SET(StatusMessages[1], StatusMessagesText1);
-    P32_SET(StatusMessages[2], StatusMessagesText2);
+    StatusMessages[0] = StatusMessagesText0;
+    StatusMessages[1] = StatusMessagesText1;
+    StatusMessages[2] = StatusMessagesText2;
     return 1;
 }

@@ -55,25 +55,25 @@ void EndFrame(void)
 
     DrawSync(0);
     ResetRCnt(0xF2000001);
-    PutDispEnv(P32_GET(DisplayedBuffer));
-    PutDrawEnv(&P32_GET(DisplayedBuffer)->clipX);
+    PutDispEnv(DisplayedBuffer);
+    PutDrawEnv(&DisplayedBuffer->clipX);
     for (i = 0; i < 8; i++) {
-        b = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[i];
+        b = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
         if (b != NULL) {
             DrawOTag(P32_GET(b->ot) + b->length - 1);
         }
-        b2 = (OtBuf *)(uptr)(u32)P32_GET(DisplayedBuffer)->slots[i];
+        b2 = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
         if (b2 != NULL) {
-            ClearOTagR(P32_GET(b2->ot), ((OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[i])->length);
-            b2 = (OtBuf *)(uptr)(u32)P32_GET(DisplayedBuffer)->slots[i];
+            ClearOTagR(P32_GET(b2->ot), ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[i])->length);
+            b2 = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
             b2->primCursor = b2->primStart;
         }
     }
-    draw = P32_GET(P32_GET(DrawingBuffer)->next);
-    show = P32_GET(P32_GET(DisplayedBuffer)->next);
+    draw = P32_GET(DrawingBuffer->next);
+    show = P32_GET(DisplayedBuffer->next);
     count = PrimitiveCount;
-    P32_SET(DisplayedBuffer, show);
-    P32_SET(DrawingBuffer, draw);
+    DisplayedBuffer = show;
+    DrawingBuffer = draw;
     b = (OtBuf *)(uptr)(u32)draw->slots[4];
     PrimitiveBufferCursor = b->primCursor;
     CurrentOrderingTable = (u32)(uptr)P32_GET(b->ot);
@@ -96,21 +96,21 @@ void ClearOrderingTables(void)
 
     for (k = 0; k < 2; k++) {
         for (i = 0; i < 8; i++) {
-            b = (OtBuf *)(uptr)(u32)P32_GET(DisplayedBuffer)->slots[i];
+            b = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
             if (b != NULL) {
-                ClearOTagR(P32_GET(b->ot), ((OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[i])->length);
-                b = (OtBuf *)(uptr)(u32)P32_GET(DisplayedBuffer)->slots[i];
+                ClearOTagR(P32_GET(b->ot), ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[i])->length);
+                b = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
                 b->primCursor = b->primStart;
             }
         }
-        P32_SET(DisplayedBuffer, P32_GET(P32_GET(DisplayedBuffer)->next));
-        P32_SET(DrawingBuffer, P32_GET(P32_GET(DrawingBuffer)->next));
+        DisplayedBuffer = P32_GET(DisplayedBuffer->next);
+        DrawingBuffer = P32_GET(DrawingBuffer->next);
     }
-    b = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[4];
+    b = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = b->primCursor;
     CurrentOrderingTable = (u32)(uptr)P32_GET(b->ot);
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[4])->primEnd;
+    PrimitiveBufferEnd = ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[4])->primEnd;
 }
 
 // 0x8002D4E0
@@ -272,8 +272,8 @@ void InitDoubleBuffer(void)
     buf1->isbg = 1;
     buf1->dtd = 1;
     P32_SET(buf1->next, buf0);
-    P32_SET(DisplayedBuffer, buf0);
-    P32_SET(DrawingBuffer, buf1);
+    DisplayedBuffer = buf0;
+    DrawingBuffer = buf1;
 
     ClearOTagR(P32_GET(ot->ot), ot->length);
     ot = (OtBuf *)(uptr)(u32)buf1->slots[4];
@@ -283,10 +283,10 @@ void InitDoubleBuffer(void)
     ot = (OtBuf *)(uptr)(u32)buf1->slots[7];
     ClearOTagR(P32_GET(ot->ot), ot->length);
 
-    PutDispEnv(P32_GET(DisplayedBuffer));
-    PutDrawEnv(&P32_GET(DisplayedBuffer)->clipX);
+    PutDispEnv(DisplayedBuffer);
+    PutDrawEnv(&DisplayedBuffer->clipX);
 
-    ot = (OtBuf *)(uptr)(u32)P32_GET(DrawingBuffer)->slots[4];
+    ot = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
     MaxPrimitiveCount = 0;
     PrimitiveCount = 0;

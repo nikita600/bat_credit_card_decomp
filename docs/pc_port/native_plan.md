@@ -43,8 +43,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       The import reads OVERLAY5's flat-quad colour from the file. The old layout treated the colour as zero-initialized because its estimated size extended beyond the file.
       Verified on Windows x86/x64 with the 3,000-frame gameplay replay and the 2,200-frame replay with movies. A separate check loads and reloads
       OVERLAY4/5/6 through `LoadEntryToBuffer`, including the OVERLAY5 callback into OVERLAY2.
-- [ ] N3 **Real pointers**: replace `P32` / `uptr` / `(u32)` pointer casts by real pointers (structs get native layout; padding fields and raw offsets become named fields
-      or disappear), module by module, the tools of step 3 (`p32_convert.py`, `ptr_audit.py`) run in reverse and tell what is left. 64 bit works as a consequence.
+- [ ] N3 **Real pointers**. Replace `P32` / `uptr` / `(u32)` pointer casts with real pointers. Give structs native layouts and replace raw offsets with named fields.
+      Standalone state, slot queue arguments, CD read destinations, message slot records, and the imported string tables of OVERLAY4 and OVERLAY6 now use native
+      pointers. On Windows x86 and x64, all 3,000 gameplay frames and all 2,200 frames of the replay with movies match the reference. The import and reload checks
+      pass for OVERLAY4 and OVERLAY6. On x64 they also verify CD reads and pointer resets using an address above 4 GiB.
+      `python tools/ptr_audit.py --remaining --files` reports remaining uses by source file. `python tools/p32_convert.py --check` checks the x64 game and generated data.
+      Slot records, actors, models, menus, shared text tables, and other imported structures still use four-byte pointer fields or raw offsets.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

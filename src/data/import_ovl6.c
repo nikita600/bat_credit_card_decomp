@@ -14,7 +14,7 @@ u8 SaveTitleSjis[32];
 u8 SaveIconImage[128];
 u8 SaveIconFrame2[128];
 u8 SaveIconPalette[32];
-P32(char) SaveMessageTexts[19];
+char *SaveMessageTexts[19];
 static char SaveMessageTextsText0[8];
 static char SaveMessageTextsText1[14];
 static char SaveMessageTextsText2[10];
@@ -47,7 +47,6 @@ _Static_assert(sizeof(SaveTitleSjis) == 32, "SaveTitleSjis size");
 _Static_assert(sizeof(SaveIconImage) == 128, "SaveIconImage size");
 _Static_assert(sizeof(SaveIconFrame2) == 128, "SaveIconFrame2 size");
 _Static_assert(sizeof(SaveIconPalette) == 32, "SaveIconPalette size");
-_Static_assert(sizeof(SaveMessageTexts) == 76, "SaveMessageTexts size");
 
 static const DataImportField Fields[] = {
     { 0x38u, sizeof(SaveloadSourceName), &SaveloadSourceName, 1 },
@@ -112,24 +111,24 @@ int Data_ImportOvl6(const u8 *image, u32 length)
         return 0;
     }
 
-    P32_SET(SaveMessageTexts[0], SaveMessageTextsText0);
-    P32_SET(SaveMessageTexts[1], SaveMessageTextsText1);
-    P32_SET(SaveMessageTexts[2], SaveMessageTextsText2);
-    P32_SET(SaveMessageTexts[3], SaveMessageTextsText3);
-    P32_SET(SaveMessageTexts[4], SaveMessageTextsText4);
-    P32_SET(SaveMessageTexts[5], SaveMessageTextsText5);
-    P32_SET(SaveMessageTexts[6], SaveMessageTextsText6);
-    P32_SET(SaveMessageTexts[7], SaveMessageTextsText7);
-    P32_SET(SaveMessageTexts[8], SaveMessageTextsText8);
-    P32_SET(SaveMessageTexts[9], SaveMessageTextsText9);
-    P32_SET(SaveMessageTexts[10], SaveMessageTextsText10);
-    P32_SET(SaveMessageTexts[11], SaveMessageTextsText11);
-    P32_SET(SaveMessageTexts[12], SaveMessageTextsText12);
-    P32_SET(SaveMessageTexts[13], SaveMessageTextsText13);
-    P32_SET(SaveMessageTexts[14], SaveMessageTextsText14);
-    P32_SET(SaveMessageTexts[15], SaveMessageTextsText15);
-    P32_SET(SaveMessageTexts[16], SaveMessageTextsText16);
-    P32_SET(SaveMessageTexts[17], SaveMessageTextsText17);
-    P32_SET(SaveMessageTexts[18], SaveMessageTextsText18);
+    SaveMessageTexts[0] = SaveMessageTextsText0;
+    SaveMessageTexts[1] = SaveMessageTextsText1;
+    SaveMessageTexts[2] = SaveMessageTextsText2;
+    SaveMessageTexts[3] = SaveMessageTextsText3;
+    SaveMessageTexts[4] = SaveMessageTextsText4;
+    SaveMessageTexts[5] = SaveMessageTextsText5;
+    SaveMessageTexts[6] = SaveMessageTextsText6;
+    SaveMessageTexts[7] = SaveMessageTextsText7;
+    SaveMessageTexts[8] = SaveMessageTextsText8;
+    SaveMessageTexts[9] = SaveMessageTextsText9;
+    SaveMessageTexts[10] = SaveMessageTextsText10;
+    SaveMessageTexts[11] = SaveMessageTextsText11;
+    SaveMessageTexts[12] = SaveMessageTextsText12;
+    SaveMessageTexts[13] = SaveMessageTextsText13;
+    SaveMessageTexts[14] = SaveMessageTextsText14;
+    SaveMessageTexts[15] = SaveMessageTextsText15;
+    SaveMessageTexts[16] = SaveMessageTextsText16;
+    SaveMessageTexts[17] = SaveMessageTextsText17;
+    SaveMessageTexts[18] = SaveMessageTextsText18;
     return 1;
 }

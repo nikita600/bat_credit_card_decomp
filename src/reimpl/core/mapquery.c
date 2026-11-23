@@ -331,7 +331,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     if (P32_GET(obj->tile) == NULL) {
         return 0;
     }
-    pl = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    pl = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     if (plr) {
         hurt = (pl->stateFlags & 0x800002) != 0;
     }

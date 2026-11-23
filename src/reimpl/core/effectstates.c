@@ -2,6 +2,7 @@
 /* MAIN 0x800357D8-0x800362A4: hypothetical source file core/effectstates.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/slots.h"
 #include "reimpl_common.h"
 #include "objstate.h"
 #include "core/effectstates.h"
@@ -18,8 +19,6 @@
 
 GVAR(u32, MarkedBitSet, []);
 
-GVAR(u32, ScriptSlotList, []);
-
 // 0x800357D8
 /* Calls the overlay for the attached effect if byte 0xC is a valid id, clears the first word of the parameters
  * and sets byte 0x13 to 0x7F. Returns 2. */
@@ -29,7 +28,7 @@ s32 EffectDoneState(Fsm *f)
     FsmParams *p = P32_GET(obj->params);
 
     if (p->bC != 0 && p->bC < 0x80) {
-        StartObjectScript(obj, ScriptSlotList[0], p->bC);
+        StartObjectScript(obj, ScriptSlotList, p->bC);
     }
     p->w0 = 0;
     p->b13 = 0x7F;
@@ -45,7 +44,7 @@ int PlayStoredEffectState(Fsm *f)
     FsmParams *p = P32_GET(obj->params);
 
     if (f->state == 0xF && p->bC != 0 && p->bC < 0x80) {
-        StartObjectScript(obj, ScriptSlotList[0], p->bC);
+        StartObjectScript(obj, ScriptSlotList, p->bC);
         p->bC = 0xFF;
     }
     return (s16)CountdownState(f, obj, p, obj, 5, 1);
@@ -121,7 +120,7 @@ int PlayEffects40And42State(Fsm *f)
 int ReactionLevelDurationState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
-    Actor *level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     u32 who;
     u32 time;
 
@@ -130,7 +129,7 @@ int ReactionLevelDurationState(Fsm *f)
     PlayEffectAtPosition(&obj->x, 0x42);
     if (level->attacker == 0) {
         time = P32_GET(level->def)->b26 >> 1;
-        who = (u32)(uptr)P32_GET(CurrentScene[0]);
+        who = (u32)(uptr)CurrentScene[0];
     } else {
         time = ((HpObj *)P32_GET(((FileSlot *)(uptr)(u32)level->attacker)->obj))->hp >> 1;
         who = level->attacker;
@@ -166,11 +165,11 @@ int NoOpReturnZero(void)
 int NearFocusEffectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
-    Actor *level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (GetGroundDistanceShifted(obj, level) < 0xA00) {
         if (!(MarkedBitSet[0] & 2)) {
-            ApplyHit((void *)P32_GET(CurrentScene[0]), NULL, 5, 0xC);
+            ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
             ApplyHit((void *)(uptr)(u32)level->attacker, NULL, 5, 5);
         }

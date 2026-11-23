@@ -22,7 +22,7 @@ void InitParticlePool(void)
         (e->next = (u32)(uptr)(e + 1));
         e->b28 = 0;
     }
-    P32_SET(ParticleFreeList, (Particle *)ParticlePool);
+    ParticleFreeList = (Particle *)ParticlePool;
     ParticleActiveCount = 0;
 }
 
@@ -43,8 +43,8 @@ void FreeParticleChain(void *list)
         Particle *next = (Particle *)(uptr)(u32)p->next;
 
         p->b28 = 0;
-        (p->next = (u32)(uptr)P32_GET(ParticleFreeList));
-        P32_SET(ParticleFreeList, p);
+        (p->next = (u32)(uptr)ParticleFreeList);
+        ParticleFreeList = p;
         p = next;
     }
     P32_SET((*head), NULL);
@@ -83,11 +83,11 @@ void *AllocParticle(Actor *a, void *head_)
     if (ApproxDistanceXZ(GetCameraBlock(), a) >= 0x6000) {
         return NULL;
     }
-    n = P32_GET(ParticleFreeList);
+    n = ParticleFreeList;
     if (n == NULL) {
         return NULL;
     }
-    P32_SET(ParticleFreeList, (Particle *)(uptr)(u32)n->next);
+    ParticleFreeList = (Particle *)(uptr)(u32)n->next;
     n->b28 = 2;
     n->flags = 0;
     (n->next = P32_RAW((*head)));
@@ -372,7 +372,7 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
             p->b28 = p->b28 - 1;
         }
         if (p->b28 == 0) {
-            if (p == P32_GET(ParticleFreeList)) {
+            if (p == ParticleFreeList) {
                 P32_SET((*list), NULL);
                 return;
             }
@@ -383,8 +383,8 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
             if (prev != NULL) {
                 (prev->next = (u32)(uptr)next);
             }
-            (p->next = (u32)(uptr)P32_GET(ParticleFreeList));
-            P32_SET(ParticleFreeList, p);
+            (p->next = (u32)(uptr)ParticleFreeList);
+            ParticleFreeList = p;
             p = next;
             continue;
         }

@@ -278,7 +278,7 @@ int ScriptToggleFlag(const ScriptCmd *cmd, Fsm *f)
 /* Script command "Start event (a)": starts script a of the piece in a new slot of the list ScriptSlotList; returns 3. */
 int ScriptStartEvent(const ScriptCmd *cmd, Fsm *f)
 {
-    StartPieceScript(P32_GET(EVS(f)->piece), P32_GET(ScriptSlotList), cmd->a, 0, 0);
+    StartPieceScript(P32_GET(EVS(f)->piece), ScriptSlotList, cmd->a, 0, 0);
     return 3;
 }
 
@@ -303,7 +303,7 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
     if (cmd->a == 0xFF) {
         return 2;
     }
-    q = P32_GET(ScriptSlotList);
+    q = ScriptSlotList;
     s = EVS(f);
     r = 3;
     it = P32_GET(q->head);
@@ -315,14 +315,14 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
             if (it == (FileSlot *)f) {
                 r = 2;
             } else {
-                UnlinkSlot((u32)(uptr)P32_GET(ScriptSlotList), it);
+                UnlinkSlot(ScriptSlotList, it);
             }
         }
-        q = P32_GET(ScriptSlotList);
+        q = ScriptSlotList;
         if (P32_GET(q->cur) != NULL) {
             P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
         }
-        it = P32_GET(((SlotQueue *)P32_GET(ScriptSlotList))->cur);
+        it = P32_GET(((SlotQueue *)ScriptSlotList)->cur);
     }
     return r;
 }
@@ -431,7 +431,7 @@ int ScriptStartAnim(const ScriptCmd *cmd, Fsm *f)
     u8 *piece = P32_GET(EVS(f)->piece);
 
     if (PIECE_ANIMS(piece)[n].power >= 0x80) {
-        StartAnimLoopScript(piece, P32_GET(ScriptSlotList), n);
+        StartAnimLoopScript(piece, ScriptSlotList, n);
     }
     return 3;
 }
@@ -443,7 +443,7 @@ int ScriptForceAnim(const ScriptCmd *cmd, Fsm *f)
     EvScript *s = EVS(f);
 
     PIECE_ANIMS(P32_GET(s->piece))[cmd->a].power = 0x80;
-    StartAnimLoopScript(P32_GET(s->piece), P32_GET(ScriptSlotList), cmd->a);
+    StartAnimLoopScript(P32_GET(s->piece), ScriptSlotList, cmd->a);
     return 3;
 }
 
@@ -472,7 +472,7 @@ int ScriptAnimPowerAdd(const ScriptCmd *cmd, Fsm *f)
         if (P32_GET(r->slot) != NULL) {
             P32_GET(r->slot)->state = 0x1A;
         } else {
-            StartAnimLoopScript(P32_GET(s->piece), P32_GET(ScriptSlotList), cmd->a);
+            StartAnimLoopScript(P32_GET(s->piece), ScriptSlotList, cmd->a);
         }
     }
     return 4;
@@ -538,7 +538,7 @@ int ScriptAnimPowerSet(const ScriptCmd *cmd, Fsm *f)
         if (P32_GET(r->slot) != NULL) {
             P32_GET(r->slot)->state = 0x1A;
         } else {
-            StartAnimLoopScript(P32_GET(s->piece), P32_GET(ScriptSlotList), cmd->a);
+            StartAnimLoopScript(P32_GET(s->piece), ScriptSlotList, cmd->a);
         }
     }
     return 4;
@@ -720,7 +720,7 @@ s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *an
         s->pos[2] = ((const s32 *)pos)[2];
     }
     s->debug = 0;
-    AppendSlot((u32)(uptr)queue, slot);
+    AppendSlot(queue, slot);
     return 0;
 }
 
@@ -770,7 +770,7 @@ void StartPieceAnimationLoops(void *piece)
 
         r->power = v;
         if (v >= 0x80) {
-            StartAnimLoopScript(piece, P32_GET(ScriptSlotList), i);
+            StartAnimLoopScript(piece, ScriptSlotList, i);
         }
     }
 }
@@ -782,16 +782,16 @@ void StartPieceScripts(void *piece)
 {
     int m;
 
-    StartPieceScript(piece, P32_GET(ScriptSlotList), 0, 0, 0);
+    StartPieceScript(piece, ScriptSlotList, 0, 0, 0);
     m = GetLevelMissionState(CurrentLevelNumber[0]);
     if (m & 1) {
-        StartPieceScript(piece, P32_GET(ScriptSlotList), 1, 0, 0);
+        StartPieceScript(piece, ScriptSlotList, 1, 0, 0);
     }
     if (m & 4) {
-        StartPieceScript(piece, P32_GET(ScriptSlotList), 3, 0, 0);
+        StartPieceScript(piece, ScriptSlotList, 3, 0, 0);
     }
     if (m & 2) {
-        StartPieceScript(piece, P32_GET(ScriptSlotList), 5, 0, 0);
+        StartPieceScript(piece, ScriptSlotList, 5, 0, 0);
     }
 }
 
@@ -805,7 +805,7 @@ void StartScriptInAllPieces(int n)
         MapObj *o = MAP_OBJ(i);
 
         if (o != NULL && *(u32 *)&o->free == 0) {
-            StartPieceScript(o, P32_GET(ScriptSlotList), (s16)n, 0, 0);
+            StartPieceScript(o, ScriptSlotList, (s16)n, 0, 0);
         }
     }
 }
@@ -829,7 +829,7 @@ int GetLevelMissionState(u32 level)
             found = e;
         }
     }
-    cur = (u16)level == P32_GET(CurrentLevelRecord)[0];
+    cur = (u16)level == CurrentLevelRecord[0];
     if (MissionProgress == 0) {
         fl |= 0x20;
     } else {
@@ -895,13 +895,13 @@ void StartNextDifficultyRound(void)
     AreaVariant[0] = round;
     GameStateFlags[0] = (GameStateFlags[0] & ~0x88) | 0x4000;
     if (round == 1) {
-        P32_SET(CurrentLevelRecord, (u8 *)MissionLevelTableRound1);
+        CurrentLevelRecord = (u8 *)MissionLevelTableRound1;
     } else if (round < 2) {
         if (round == 0) {
-            P32_SET(CurrentLevelRecord, (u8 *)MissionLevelTableRound0);
+            CurrentLevelRecord = (u8 *)MissionLevelTableRound0;
         }
     } else if (round == 2) {
-        P32_SET(CurrentLevelRecord, (u8 *)MissionLevelTableRound2);
+        CurrentLevelRecord = (u8 *)MissionLevelTableRound2;
     }
     MissionsDone = 0;
     ClearScriptVars(0x58, 0x6D);

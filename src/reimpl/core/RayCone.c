@@ -364,7 +364,7 @@ void DrawVisibleCells(void)
     }
 
     /* the cells holding a corner get a model list and the part of them that is covered */
-    buf = P32_GET(ModelIndexLists);
+    buf = ModelIndexLists;
     for (j = 0; j < 4; j++) {
         s32 cx = ViewBoundsX[j];
         s32 cz = ViewBoundsZ[j];
@@ -396,7 +396,7 @@ void DrawVisibleCells(void)
     }
 
     /* rays along the angle table, mirrored to both sides of the view direction */
-    tab = P32_GET(ViewAngleTable);
+    tab = ViewAngleTable;
     angA = *tab++;
     do {
         int scale = (s16)*tab++;
@@ -431,7 +431,7 @@ void DrawVisibleCells(void)
     SetRotMatrix(DefaultCameraMatrix);
     req.s3C = 0;
     req.mode = 0xFFFF0480;
-    i = *(u16 *)(P32_GET(CameraObjects[0]) + 0x88);
+    i = *(u16 *)(CameraObjects[0] + 0x88);
     req.s44 = (i == 0x4E || i == 0x4B) ? 0 : 0x40;
 
     (RootCounterSamples[PROF_RENDER].last = GetRCnt(0xF2000001));

@@ -68,14 +68,14 @@ void InitWorldAfterLoad(MapObj *world)
 
     MakeNodeGraphSymmetric(world);
     SharedBossHitPoints = 0;
-    P32_SET(LastNumberedGraph, NULL);
+    LastNumberedGraph = NULL;
     UpdateLevelState();
     idx = world->enemyCount;
     EnemyCounter = -1;
     if ((s16)idx > 0) {
         do {
             idx = idx - 1;
-            CreateEnemyFromChunk(P32_GET(ObjectQueue), world, idx & 0xFFFF);
+            CreateEnemyFromChunk(ObjectQueue, world, idx & 0xFFFF);
         } while ((s16)idx > 0);
     }
 }

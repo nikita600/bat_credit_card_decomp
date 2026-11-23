@@ -3,13 +3,13 @@
 #include "reloc.h"
 #include "ovl6.h"
 
-P32(u8) SaveSlots;
+u8 *SaveSlots;
 char SlotLabels[96];
 
 /* State storage to clear on module load. */
 const StateObj StateObjs_ovl6[] = {
-    { 4, (void *)&SaveSlots },
-    { 96, (void *)&SlotLabels },
+    { sizeof(SaveSlots), &SaveSlots },
+    { sizeof(SlotLabels), &SlotLabels },
     { 0, NULL }
 };
 const int StateObjCount_ovl6 = 2;

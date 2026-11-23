@@ -4,11 +4,29 @@
 
 #include "game.h"
 
+GVAR_FAR(SlotList *, GameSlotList);
+GVAR_FAR(SlotList *, ScriptSlotList);
+GVAR_FAR(SlotList *, PickupSlotList);
+GVAR_FAR(SlotList *, GameSlotQueue, [1]);
+GVAR_FAR(SlotList *, ObjectQueue);
+GVAR_FAR(SlotList *, MapUpdateQueue);
+GVAR_FAR(SlotList *, ActorSlotList);
+GVAR_FAR(SlotList *, HitTimerSlotList);
+GVAR_FAR(SlotList *, VisibleObjectList);
+GVAR_FAR(SlotList *, StateSlotList);
+GVAR_FAR(SlotList *, EffectSlotList, [1]);
+
 void ReserveSlotPool(u32 size);
 FileSlot *AllocFileSlot(FileCb cb, int arg);
 void ReleaseFileSlot(FileSlot *slot);
-void UnlinkSlot(u32 queue, void *slot);
-void RunSlotList(u32 a);
+SlotList *AllocSlotList(void);
+void FreeSlotList(SlotList *list);
+void ClearSlotList(SlotList *list);
+FileSlot *RewindListCursor(void *cursor);
+FileSlot *AdvanceListCursor(void *cursor);
+void AppendSlot(SlotList *list, void *slot);
+void UnlinkSlot(SlotList *list, void *slot);
+void RunSlotList(SlotList *list);
 void InitSlotPools(void);
 
 #endif

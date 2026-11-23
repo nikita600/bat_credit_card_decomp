@@ -11,7 +11,7 @@
 
 #define CD_RETRY_LIMIT 8
 
-GVAR(P32(struct_AssetEntry), CdLoadEntry);
+GVAR(struct AssetEntry *, CdLoadEntry);
 
 // 0x8004FC18
 void InitCdLoader(void)
@@ -152,10 +152,8 @@ u16 LoadAssetFromCd(void)
 // 0x8004FFD8
 /* Starts reading `sectors` sectors of the entry's file from sector `start` into `dest`. Returns 3 when the CD loader
  * is busy, 1 when the file is not on the disc, 0 when the transfer was started. */
-int StartAssetRead(u32 key, u32 dest, int start, int sectors)
+int StartAssetRead(AssetEntry *entry, void *dest, int start, int sectors)
 {
-    AssetEntry *entry = (AssetEntry *)(uptr)(u32)key;
-
     if (CdLoadState != 4) {
         return 3;
     }
@@ -163,7 +161,7 @@ int StartAssetRead(u32 key, u32 dest, int start, int sectors)
         return 1;
     }
     CdLoadSector = start;
-    P32_SET(CdLoadEntry, entry);
+    CdLoadEntry = entry;
     CdIntToPos(CdPosToInt(entry->pos) + start, CdLoadPos);
     CdLoadSectors = sectors;
     CdLoadDest = dest;
@@ -180,9 +178,10 @@ int AssetNoOp(void)
 }
 
 // 0x800500A8
-int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b)
+/* Starts reading an asset into a buffer and waits for the transfer to finish. */
+int ReadAssetHeader(AssetEntry *entry, void *buffer, int a, int b)
 {
-    int result = StartAssetRead((u32)(uptr)entry, buffer, a, b);
+    int result = StartAssetRead(entry, buffer, a, b);
 
     if (result == 0) {
         while ((u16)LoadAssetFromCd() != 0) {
@@ -221,7 +220,7 @@ int BeginLoadAsset(AssetEntry *entry)
     CdLoadState = 0;
     sectors = (entry->size + 0x7FF) >> 11;
     CdLoadSectors = sectors;
-    CdLoadDest = entry->buffer;
+    CdLoadDest = (void *)(uptr)entry->buffer;
     LoadAssetFromCd();
     return 0;
 }

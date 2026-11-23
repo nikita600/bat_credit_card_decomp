@@ -201,19 +201,23 @@ void FreeSlotList(SlotList *list)
 
 // 0x80050740
 /* Rewinds the cursor to the head; returns the head. */
-LNode *RewindListCursor(LCursor *c)
+FileSlot *RewindListCursor(void *cursor)
 {
+    LCursor *c = cursor;
+
     P32_SET(c->cur, P32_GET(c->head));
-    return P32_GET(c->head);
+    return (FileSlot *)P32_GET(c->head);
 }
 
 // 0x80050758
 /* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
-LNode *AdvanceListCursor(LCursor *c)
+FileSlot *AdvanceListCursor(void *cursor)
 {
+    LCursor *c = cursor;
+
     if (P32_GET(c->cur) != NULL) {
         P32_SET(c->cur, P32_GET(P32_GET(c->cur)->next));
-        return P32_GET(c->cur);
+        return (FileSlot *)P32_GET(c->cur);
     }
     return NULL;
 }
@@ -239,9 +243,8 @@ void InsertSlotAtFront(void *listp, void *nodep)
 
 // 0x800507C8
 /* Appends a node at the end. */
-void AppendSlot(u32 queue, void *nodep)
+void AppendSlot(SlotList *list, void *nodep)
 {
-    SlotList *list = (SlotList *)(uptr)(u32)queue;
     FileSlot *node = nodep;
 
     P32_SET(node->next, NULL);
@@ -258,9 +261,8 @@ void AppendSlot(u32 queue, void *nodep)
 
 // 0x80050814
 /* Unlinks a node (the cursor steps back when it was on it) and gives the slot back. */
-void UnlinkSlot(u32 queue, void *nodep)
+void UnlinkSlot(SlotList *list, void *nodep)
 {
-    SlotList *list = (SlotList *)(uptr)(u32)queue;
     FileSlot *node = nodep;
     FileSlot *prev = P32_GET(node->prev);
     FileSlot *next = P32_GET(node->next);
@@ -336,9 +338,8 @@ int RunSlotState(FileSlot *slot)
 
 // 0x800509EC
 /* Runs all slots of the list (stops after a result of 1); slots in state 1 are removed. */
-void RunSlotList(u32 a)
+void RunSlotList(SlotList *list)
 {
-    SlotList *list = (SlotList *)(uptr)(u32)a;
     FileSlot *n = P32_GET(list->head);
     int result = 0;
 
@@ -350,7 +351,7 @@ void RunSlotList(u32 a)
         }
         if (n->state == 1) {
             next = P32_GET(n->next);
-            UnlinkSlot((u32)(uptr)list, n);
+            UnlinkSlot(list, n);
         } else {
             result = RunSlotState(n);
             next = P32_GET(n->next);

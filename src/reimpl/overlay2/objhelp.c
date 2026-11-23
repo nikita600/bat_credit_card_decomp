@@ -16,7 +16,7 @@
  * counters Var(0x60) / Var(0x5F) (each stops at 0). */
 void DecrementObjectHitTimer(void *p)
 {
-    Fsm *s = RewindListCursor(P32_GET(HitTimerSlotList));
+    Fsm *s = RewindListCursor(HitTimerSlotList);
     HitTimerObj *o;
     u8 k;
     u8 *cnt;
@@ -51,7 +51,7 @@ void DecrementObjectHitTimer(void *p)
 /* Counts up the timer of an object's slot (the counterpart of DecrementObjectHitTimer): byte 7 of the block for kind 1, else byte 6. */
 void IncrementObjectHitTimer(void *p)
 {
-    Fsm *s = RewindListCursor(P32_GET(HitTimerSlotList));
+    Fsm *s = RewindListCursor(HitTimerSlotList);
     HitTimerObj *o;
 
     if (s != NULL) {
@@ -80,7 +80,7 @@ FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
     Fsm *s;
 
     *out = NULL;
-    for (s = RewindListCursor(P32_GET(VisibleObjectList)); s != NULL; s = AdvanceListCursor(P32_GET(VisibleObjectList))) {
+    for (s = RewindListCursor(VisibleObjectList); s != NULL; s = AdvanceListCursor(VisibleObjectList)) {
         Actor *other = (Actor *)P32_GET(s->obj);
         int d;
 
@@ -115,7 +115,7 @@ FileSlot *FindNearestVisibleObject(Fsm *slot, FileSlot **out)
  * EffectModeBits & 3 == 1, or == 2 in a round other than 2, or when the object kind (GetObjectVisibility) is 6, 2 or 8. */
 void UpdateObjectDifficultyFlag(void)
 {
-    Fsm *s = RewindListCursor(P32_GET(VisibleObjectList));
+    Fsm *s = RewindListCursor(VisibleObjectList);
     Vehicle *o;
     int r;
 
@@ -318,7 +318,7 @@ void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
     }
     a2 = o->model == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)(uptr)(u32)((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->attacker;
+        FileSlot *q = (FileSlot *)(uptr)(u32)((Actor *)(uptr)(u32)CurrentScene[0]->field38)->attacker;
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);
@@ -389,7 +389,7 @@ u32 CreateHelperObject(Actor *a)
         P32_SET(o->parent, a);
         o->attached = 0;
         P32_SET(o->tile, (const u8 *)(uptr)(u32)v);
-        InsertSlotAtFront((void *)(uptr)(u32)GameSlotQueue[0], s1);
+        InsertSlotAtFront(GameSlotQueue[0], s1);
     }
     return (u32)(uptr)s1;
 }
@@ -400,7 +400,7 @@ u32 CreateHelperObject(Actor *a)
  * 0x68 (+0x20, +0x5E8); word 0x18 of the entry goes to *a3. */
 void GetPlayerModelTables(u32 id, u32 *a1, u32 *a2, u32 *a3)
 {
-    Actor *s0 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     ModelEntry *m;
     int cond;
 

@@ -98,7 +98,7 @@ int StepZoomTransition(void)
         return 0;
     }
 
-    buf = P32_GET(DrawingBuffer);
+    buf = DrawingBuffer;
     ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
     ot = (OtBuf *)(uptr)(u32)buf->slots[7];
     PrimitiveBufferCursor = ot->primCursor;
@@ -173,7 +173,7 @@ int StepZoomTransition(void)
     DrawBlackRect(0, bottom, 0x140, 0xF0);
 
     /* back to the first ordering table */
-    buf = P32_GET(DrawingBuffer);
+    buf = DrawingBuffer;
     ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
     ot = (OtBuf *)(uptr)(u32)buf->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
@@ -247,9 +247,9 @@ u16 GetScreenFxState(void)
 /* Starts the transition: runs the pending callback (once) and marks it started. */
 void StartTransitionCallback(void)
 {
-    if (P32_GET(TransitionStartCallback) != NULL) {
-        P32_GET(TransitionStartCallback)(TransitionArg0, TransitionArg1);
-        P32_SET(TransitionStartCallback, NULL);
+    if (TransitionStartCallback != NULL) {
+        TransitionStartCallback(TransitionArg0, TransitionArg1);
+        TransitionStartCallback = NULL;
     }
     TransitionStarted = 1;
 }
@@ -261,7 +261,7 @@ void StartTransitionCallback(void)
  * skip this frame, then nothing is drawn). */
 int UpdateGradientEffect(ScreenFx *fx)
 {
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
     u32 *n = P32_GET(fx->noise);
     Rect rect;
     u8 colours[16];
@@ -308,7 +308,7 @@ int UpdateGradientEffect(ScreenFx *fx)
 int UpdateScreenEffect(ScreenFx *fx)
 {
     u32 *noise = P32_GET(fx->noise);
-    LevelInfo *level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    LevelInfo *level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
     int levelIdx = 3;
     int value;
     int delta;
@@ -424,13 +424,13 @@ void UpdateScreenTransition(void)
         break;
     }
 
-    level = (LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    level = (LevelInfo *)(uptr)(u32)CurrentScene[0]->field38;
 
     if (!(GradientEffectFlags & 1) && (level->flags & 2)) {
         slot = AllocFileSlot((FileCb)UpdateGradientEffect, -1);
         if (slot) {
             GradientEffectFlags |= 1;
-            InsertSlotAtFront(P32_GET(EffectSlotList[0]), slot);
+            InsertSlotAtFront(EffectSlotList[0], slot);
         }
     }
 
@@ -448,7 +448,7 @@ void UpdateScreenTransition(void)
             slot = AllocFileSlot((FileCb)UpdateScreenEffect, -1);
             if (slot) {
                 GradientEffectFlags |= 2;
-                InsertSlotAtFront(P32_GET(EffectSlotList[0]), slot);
+                InsertSlotAtFront(EffectSlotList[0], slot);
             }
         }
     }
@@ -481,7 +481,7 @@ void StartScreenTransition(u32 mode, FxCallbackFn cb, u32 arg0, u32 arg1)
     }
     TransitionStarted = 2;
     TransitionRunning = (u16)mode;
-    P32_SET(TransitionStartCallback, cb);
+    TransitionStartCallback = cb;
     TransitionArg0 = arg0;
     TransitionArg1 = arg1;
 }

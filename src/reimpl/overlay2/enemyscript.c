@@ -39,7 +39,7 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
         if (e != NULL) {
             e->state = 0x1A;
         } else {
-            CreateEnemyFromChunk(P32_GET(ObjectQueue), world, cmd->a);
+            CreateEnemyFromChunk(ObjectQueue, world, cmd->a);
         }
     }
     return 3;
@@ -107,7 +107,7 @@ int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
         if (e != NULL) {
             e->state = 0x1A;
         } else {
-            CreateEnemyFromChunk(P32_GET(ObjectQueue), world, cmd->a);
+            CreateEnemyFromChunk(ObjectQueue, world, cmd->a);
         }
     }
     return 3;
@@ -199,7 +199,7 @@ int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
  * Returns 3. */
 int ScriptRemoveAllEnemies(void)
 {
-    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *lst = (SlotList *)ObjectQueue;
     FileSlot *node = P32_GET(lst->head);
     FileSlot *next;
 
@@ -208,7 +208,7 @@ int ScriptRemoveAllEnemies(void)
         next = P32_GET(node->next);
         if ((node->flags & 0xFF00) == 0x500) {
             RemoveEnemySlot(node);
-            UnlinkSlot((u32)(uptr)P32_GET(ObjectQueue), node);
+            UnlinkSlot(ObjectQueue, node);
         }
         node = next;
     }

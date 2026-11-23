@@ -11,7 +11,7 @@
 typedef u32 (*ConCharFn)(u32 col, u32 ch);              /* puts a character into the current line */
 P32_DEFINE_F(ConCharFn);
 
-typedef void (*ConOutFn)(int cmd, u32 arg, void *line); /* output hook: 8 = write a line, args follow */
+typedef void (*ConOutFn)(int cmd, int arg, const void *line); /* output hook: 8 = write a line, args follow */
 P32_DEFINE_F(ConOutFn);
 
 typedef void (*HaltHookFn)(void);

@@ -13,10 +13,10 @@
  * ends the mission (MissionProgress = 0), counts the missions done in MissionsDone and sets the next mission's time (StoreClockInLevelRecord). */
 void FinishCurrentMission(void)
 {
-    u8 *p = P32_GET(CurrentLevelRecord);
+    u8 *p = CurrentLevelRecord;
 
     *(u16 *)p |= 0x1000;
-    P32_SET(CurrentLevelRecord, p + 4);
+    CurrentLevelRecord = p + 4;
     MissionProgress = 0;
     MissionsDone++;
     StoreClockInLevelRecord();
@@ -30,14 +30,14 @@ void StartMission(void)
 {
     u16 r;
 
-    if (P32_GET(CurrentLevelRecord)[0] != 0xFF) {
+    if (CurrentLevelRecord[0] != 0xFF) {
         r = GetRandomNumber();
         MissionProgress = 1;
         GlobalByteTable[0x56] = r % 30 + 0x28;
         if ((GetLevelMissionState(CurrentLevelNumber[0]) & 0x44) == 0x44) {
             StartScriptInAllPieces(2);
         }
-        if (P32_GET(CurrentLevelRecord)[0] == 6) {
+        if (CurrentLevelRecord[0] == 6) {
             GlobalByteTable[0x56] = GlobalByteTable[0x8F] * 5 + 0x1E;
         }
         ShuffleEventOrder();
@@ -49,9 +49,9 @@ void StartMission(void)
 u16 GetCurrentMissionLevel(void)
 {
     if (MissionProgress != 0) {
-        return P32_GET(CurrentLevelRecord)[4];
+        return CurrentLevelRecord[4];
     }
-    return P32_GET(CurrentLevelRecord)[0];
+    return CurrentLevelRecord[0];
 }
 
 // 0x800A28B0
@@ -76,7 +76,7 @@ u8 GetMissionTableByte(void)
     if (MissionProgress == 0) {
         return 0xFF;
     }
-    lv = P32_GET(CurrentLevelRecord)[0];
+    lv = CurrentLevelRecord[0];
     if (lv == 0xFF) {
         return 0xFF;
     }
@@ -122,8 +122,8 @@ void StoreClockInLevelRecord(void)
 {
     u32 t = ClockMinutes * 2 + ClockHours * 120 + GlobalByteTable[VAR_MISSION_COUNTDOWN];
 
-    P32_GET(CurrentLevelRecord)[2] = t / 120;
-    P32_GET(CurrentLevelRecord)[3] = (t >> 1) % 60;
+    CurrentLevelRecord[2] = t / 120;
+    CurrentLevelRecord[3] = (t >> 1) % 60;
 }
 
 // 0x800A2A68
@@ -192,7 +192,7 @@ u16 AdvanceGameClock(int a)
             if (min != 0) {
                 StoreClockInLevelRecord();
             }
-            if (P32_GET(CurrentLevelRecord)[0] != 0xFF && GlobalByteTable[VAR_MISSION_COUNTDOWN] == 0) {
+            if (CurrentLevelRecord[0] != 0xFF && GlobalByteTable[VAR_MISSION_COUNTDOWN] == 0) {
                 StartMission();
             }
         } else {
@@ -204,7 +204,7 @@ u16 AdvanceGameClock(int a)
                 StartScriptInAllPieces(4);
             }
             if (st & 8) {
-                *(u16 *)P32_GET(CurrentLevelRecord) |= 0x800;
+                *(u16 *)CurrentLevelRecord |= 0x800;
                 FinishCurrentMission();
             }
         }
@@ -284,11 +284,11 @@ void UpdateGameVariables(u32 tick)
     }
     UpdateLevelState();
     if (LevelState & 0x10) {
-        GlobalByteTable[0x2C] = *(u16 *)P32_GET(CurrentLevelRecord);
+        GlobalByteTable[0x2C] = *(u16 *)CurrentLevelRecord;
     } else {
         GlobalByteTable[0x2C] = 0;
     }
-    h = *(u16 *)P32_GET(CurrentLevelRecord);
+    h = *(u16 *)CurrentLevelRecord;
     if ((h & 0xFF) == 0xFF && !(h & 0x1000) && !(GameStateFlags[0] & 0x80)) {
         int type;
         u8 rd = AreaVariant[0];
@@ -300,7 +300,7 @@ void UpdateGameVariables(u32 tick)
         } else {
             type = 4;
         }
-        *(u16 *)P32_GET(CurrentLevelRecord) |= 0x1000;
+        *(u16 *)CurrentLevelRecord |= 0x1000;
         ChangeSpawnKindWithFade(type);
     }
 }
@@ -435,7 +435,7 @@ void ResetGameProgress(void)
     ShuffleLevelTable(0, 7);
     ShuffleLevelTable(8, 0xE);
     ShuffleLevelTable(0xF, 0x17);
-    P32_SET(CurrentLevelRecord, (u8 *)MissionLevelTableRound0);
+    CurrentLevelRecord = (u8 *)MissionLevelTableRound0;
     MissionProgress = 0;
     r = GetRandomNumber();
     GlobalByteTable[VAR_MISSION_LIMIT] = 0x14;
@@ -586,7 +586,7 @@ void DrawGameStateDebugLine(int flag)
     sprintf(buf, AlarmFlagsFormat, s1, s2, s3, s4, s5);
     sprintf(out, AlarmDebugFormat, AreaVariant[0], ClockHours, ClockMinutes, ClockSeconds, (u16)st, buf,
             (GameStateFlags[0] & 0x80) ? CompleteText : FailText, (GameStateFlags[0] & 0x40) ? WinText : EmptyText, GlobalByteTable[VAR_MISSION_COUNTDOWN],
-            GlobalByteTable[VAR_MISSION_LIMIT], MissionProgress, (s8)P32_GET(CurrentLevelRecord)[2], (s8)P32_GET(CurrentLevelRecord)[3]);
+            GlobalByteTable[VAR_MISSION_LIMIT], MissionProgress, (s8)CurrentLevelRecord[2], (s8)CurrentLevelRecord[3]);
     DrawText(0xFF, 0x10, 0xAA, out);
 }
 
@@ -629,12 +629,12 @@ void CopyGameProgress(u8 *buf, u32 mode)
     if (mode != 0) {
         s->d1BA8 = RememberedBatcompId;
         s->stateFlags = GameStateFlags[0];
-        s->levelRecordIndex = ((u8 *)P32_GET(CurrentLevelRecord) - (u8 *)MissionLevelTableRound0) >> 2;
+        s->levelRecordIndex = ((u8 *)CurrentLevelRecord - (u8 *)MissionLevelTableRound0) >> 2;
         s->nostalgiaScore = NostalgiaHighScore;
     } else {
         RememberedBatcompId = s->d1BA8;
         GameStateFlags[0] = s->stateFlags;
-        P32_SET(CurrentLevelRecord, (u8 *)MissionLevelTableRound0 + (s->levelRecordIndex << 2));
+        CurrentLevelRecord = (u8 *)MissionLevelTableRound0 + (s->levelRecordIndex << 2);
         NostalgiaHighScore = s->nostalgiaScore;
     }
 }

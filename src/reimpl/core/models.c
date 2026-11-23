@@ -73,9 +73,9 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
     }
 
     if (slot == NULL) {
-        if (P32_GET(ModelEntryPool) != NULL) {
-            slot = P32_GET(ModelEntryPool);
-            P32_SET(ModelEntryPool, slot + 1);
+        if (ModelEntryPool != NULL) {
+            slot = ModelEntryPool;
+            ModelEntryPool = slot + 1;
             slot->flags = 0;
         } else {
             slot = AllocMemory(0x28);
@@ -253,7 +253,7 @@ void *LoadModelsSubFile(int file, const u8 *sub)
 {
     AssetEntry *entry = &AssetTable[file];
     void *buffer = NULL;
-    u32 size = GetSubFileSize((u32)(uptr)entry, sub);
+    u32 size = GetSubFileSize(entry, sub);
 
     if (size != 0) {
         buffer = AllocMemory(size);
@@ -416,7 +416,7 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
         return;
     }
     if (P32_GET(e->unk) == NULL) {
-        MapObj *obj = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->map);
+        MapObj *obj = P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->map);
 
         if (obj != NULL) {
             int i;

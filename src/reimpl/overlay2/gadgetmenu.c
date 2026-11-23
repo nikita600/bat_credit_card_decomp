@@ -250,7 +250,7 @@ void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
  * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
 void RefreshHudItemLists(void)
 {
-    ActorDef *p = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
+    ActorDef *p = P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def);
     u16 i = 0;
     u32 sel = 1 << p->b27;
 
@@ -309,7 +309,7 @@ void DrawPanelDescription(int sel_)
  * everything slides with the panel phase PanelSlidePhase. */
 void DrawGadgetSelectionScreen(void)
 {
-    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
+    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def);
     int x = 0x28;
     int y = 0x36;
     u16 i = 0;
@@ -445,7 +445,7 @@ void ScrollPaneNext(void *a0, HudPane *pane)
  * byte 0x27 of the inventory block. */
 void SelectGadgetItem(HudItem *it)
 {
-    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
+    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def);
     HudMenu *m = &SecondListMenu;
     u16 k = 0;
 
@@ -469,7 +469,7 @@ void SelectGadgetItem(HudItem *it)
 /* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
 void ToggleGadgetSelection(HudItem *it)
 {
-    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
+    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->def);
 
     ToggleMenuFlag();
     if (inv->boostTimer == 0) {
@@ -669,7 +669,7 @@ void BeginGadgetScreenFrame(void)
     RunCurrentMenuInput();
     MoveBackdropLight();
     DrawMenu(0, 0xA0, 0x78);
-    P32_SET(PreviousMenu, GetCurrentMenu());
+    PreviousMenu = GetCurrentMenu();
     UpdateMinimapScroll();
 }
 
@@ -683,8 +683,8 @@ void OpenGadgetScreen(void)
 
     PlaySoundFlat(0x15);
     SetOnlyMenu(&FirstListMenu);
-    if (P32_GET(PreviousMenu) == 0) {
-        P32_SET(PreviousMenu, &FirstListMenu);
+    if (PreviousMenu == 0) {
+        PreviousMenu = &FirstListMenu;
     }
     ClearMenuEntryFields(&FirstListMenu);
     ClearMenuEntryFields(&SecondListMenu);
@@ -692,7 +692,7 @@ void OpenGadgetScreen(void)
     /* the count lives in the pane field +0x20 of each list (the pane structs extend past HudMenu inside the data object) */
     ((HudPane *)&FirstListMenu)->repeatDelay = CountVisibleMenuEntries(&FirstListMenu);
     ((HudPane *)&SecondListMenu)->repeatDelay = CountVisibleMenuEntries(&SecondListMenu);
-    SetCurrentMenu(P32_GET(PreviousMenu));
+    SetCurrentMenu(PreviousMenu);
     old = GameState;
     GameState = 9;
     PanelSlidePhase = ONE;
@@ -771,7 +771,7 @@ void OpenPauseMenu(void)
     GameState = 10;
     PauseSavedState = old;
     lvl = CurrentLevelNumber[0];
-    if ((u16)HasZeroKindLimit((FileSlot *)P32_GET(CurrentScene[0])) != 0 || lvl == 2 || lvl == 9 || lvl == 0x1A || (u32)(CurrentLevelNumber[0] - 0x1D) < 2 ||
+    if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) != 0 || lvl == 2 || lvl == 9 || lvl == 0x1A || (u32)(CurrentLevelNumber[0] - 0x1D) < 2 ||
         (lvl == 8 && lv == 7) || (lvl == 1 && lv == 0) || lvl == 0x12 || lvl == 0x20 || lvl == 4) {
         GadgetMenuFlags &= 0xFFFE;
     } else {
@@ -796,8 +796,8 @@ void OpenPauseMenu(void)
 /* Forgets the current menu PreviousMenu when it is the cursor menu CursorMenu. */
 void ForgetCursorMenu(void)
 {
-    if ((void *)P32_GET(PreviousMenu) == (void *)&CursorMenu) {
-        P32_SET(PreviousMenu, NULL);
+    if ((void *)PreviousMenu == (void *)&CursorMenu) {
+        PreviousMenu = NULL;
     }
 }
 
@@ -947,7 +947,7 @@ void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
  * changes of ClockMinutes (AdvanceGameClock(0x3C)). Sets the main loop state to 10 on the last two paths. */
 void PauseMenuAction(HudItem *it, HudPane *pane)
 {
-    FileSlot *scene = (FileSlot *)P32_GET(CurrentScene[0]);
+    FileSlot *scene = (FileSlot *)CurrentScene[0];
     Actor *obj = (Actor *)(uptr)(u32)((MainScene *)scene)->field38;
     u16 flag = 0;
     int i;

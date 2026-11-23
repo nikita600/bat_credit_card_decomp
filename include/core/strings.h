@@ -15,11 +15,11 @@ void FreeMessageSlotsFromGeneration(u32 gen);
 void FreeMessageSlotsFromGeneration2(u32 gen);
 void FreeMessageSlotsIfLoaded(u32 which);
 void ResetMessageSlots(void);
-int GetMessageFileSize(int id, int kind);
-int LoadMessageSlot(u32 *slot, void *buf, int id, int kind, u16 a, u16 b, u16 c);
-int LoadMessages(int a, int id, int kind_raw, u32 value);   /* `id` is really an AssetEntry address in some callers */
+int GetMessageFileSize(AssetEntry *asset, int kind);
+int LoadMessageSlot(StringSlot *slot, void *buf, AssetEntry *asset, int kind, u16 a, u16 b, u16 c);
+int LoadMessages(int a, AssetEntry *asset, int kind_raw, u32 *table);
 int LoadScreenMessages(int a, AssetEntry *entry, int b);
-int LoadMessagesByIdKind(int id, int kind, u32 value);
+int LoadMessagesByIdKind(AssetEntry *asset, int kind, u32 *table);
 int LoadMessageStrings(int which);
 int LoadMessageIntoFreeSlot(int arg);
 u16 GetCurrentMessageId(void);

@@ -24,7 +24,7 @@ u8 * CdIntToPos(int i, u8 *loc);
 int CdMode(void);
 int CdPlay(int mode, const int *tracks, int offset);
 int CdPosToInt(const u8 *loc);
-int CdRead(int sectors, u32 dest, int mode);
+int CdRead(int sectors, void *dest, int mode);
 int CdRead2(int mode);
 int CdReadSync(int mode, u8 *result);
 void * CdReadyCallback(void (*cb)(int));

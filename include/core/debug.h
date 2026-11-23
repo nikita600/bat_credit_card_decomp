@@ -16,10 +16,10 @@ GVAR(char, InternalErrorText, []);
 GVAR(char, ProgramPausedText, []);
 
 void ResetDebugConsole(void);
-void SetDebugOutputFunc(u32 fn);
-void SetDebugFlagWord(u32 a);
-void SetHaltFunc(u32 a);
-void SetPauseFunc(u32 a);
+void SetDebugOutputFunc(ConCharFn fn);
+void SetDebugFlagWord(ConOutFn fn);
+void SetHaltFunc(HaltHookFn fn);
+void SetPauseFunc(PauseHookFn fn);
 void AddDebugMessage(u32 ctx);
 void AddDebugMessageByKind(u32 ctx, int a, const char *file, int line, int b);
 void HaltProgram(void);

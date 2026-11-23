@@ -78,13 +78,13 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const Tile
         if (t0->repeat != 0xFF) {
             t0->repeat--;
         }
-        StartPieceScript(piece, P32_GET(ScriptSlotList), t0->script, 0, 0);
+        StartPieceScript(piece, ScriptSlotList, t0->script, 0, 0);
     }
     if (s2 != 0) {
         if (s0->repeat != 0xFF) {
             s0->repeat--;
         }
-        StartPieceScript(piece, P32_GET(ScriptSlotList), s0->script, 0, 0);
+        StartPieceScript(piece, ScriptSlotList, s0->script, 0, 0);
     }
     return s1 != 0 || s2 != 0;
 }
@@ -129,7 +129,7 @@ u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
         if (ent->repeat != 0xFF) {
             ent->repeat--;
         }
-        StartPieceScript(piece, P32_GET(ScriptSlotList), ent->script2, 0, 0);
+        StartPieceScript(piece, ScriptSlotList, ent->script2, 0, 0);
     }
     return s0;
 }
@@ -802,16 +802,16 @@ void *GetPlayerIfInHitBox(s32 *pos)
     Actor *p;
     int v1;
 
-    if (P32_GET(CurrentScene[0]) == NULL) {
+    if (CurrentScene[0] == NULL) {
         return NULL;
     }
-    p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    p = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     v1 = p->attacker != 0 ? 0x400 : 0x200;
     box[0] = v1;
     box[1] = 0x300;
     box[2] = v1;
     if ((u16)IsPointInBox(pos, (s32 *)p, box) != 0) {
-        return P32_GET(CurrentScene[0]);
+        return CurrentScene[0];
     }
     return NULL;
 }

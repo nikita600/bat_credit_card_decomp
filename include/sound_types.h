@@ -217,11 +217,11 @@ GVAR(XaPair, XaChannelByAsset, [13]);    /* asset index -> XA channel + 1 */
 
 GVAR(XaPair, XaLevelTable, []);    /* per level kind: XA asset + first channel */
 GVAR(NoteSlot, NoteSlots, [24]);
-GVAR(P32(struct_NoteChan), ChannelConfigs);
+GVAR(struct NoteChan *, ChannelConfigs);
 
 GVAR(ReverbPreset, ReverbPresets, []);
 
-GVAR(P32(cstruct_ReverbPreset), CurrentReverbPreset);   /* preset in use */
+GVAR(const struct ReverbPreset *, CurrentReverbPreset);   /* preset in use */
 /* ---- song slots: loading, playing, stopping ---- */
 GVAR(Song, SongSlots, [1]);       /* the song slots (only one is used) */
 

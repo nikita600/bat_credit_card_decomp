@@ -226,8 +226,8 @@ GVAR_FAR(u16, PadButtons, []);
 GVAR_FAR(u16, PadHeldState);
 GVAR_FAR(AssetEntry, ViewerAssetEntries, []);                /* file entry 83 of AssetTable (entry 84 follows) */
 GVAR_FAR(P32(cchar), CardSlotLabelFormat);
-GVAR_FAR(P32(struct_BatCompState), BatCompStateBlock);
-GVAR_FAR(P32(struct_BatCompVtbl), ViewerDriverTable);
+GVAR_FAR(struct BatCompState *, BatCompStateBlock);
+GVAR_FAR(struct BatCompVtbl *, ViewerDriverTable);
 GVAR_FAR(P32(struct_BatCompEntry), BatcompEntries);
 GVAR_FAR(s16, EntryListCount);
 GVAR_FAR(u16, EntryListPosition);

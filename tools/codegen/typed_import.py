@@ -20,8 +20,8 @@ def emit_importer(module, image, fields):
         if offset < module.hdr or offset + size > len(image):
             raise SystemExit(f'{mod}: {name} extends beyond the file')
         declarations.append(f'{declaration};')
-        sizes.append(f'_Static_assert(sizeof({name}) == {size}, "{name} size");')
         if name != table:
+            sizes.append(f'_Static_assert(sizeof({name}) == {size}, "{name} size");')
             if base_type not in ('char', 'u8', 's16', 'CardPort'):
                 raise SystemExit(f'{mod}: {name} needs a typed import rule for {base_type}')
             copies.append((offset - module.hdr, name, base_type == 'char'))
@@ -40,7 +40,7 @@ def emit_importer(module, image, fields):
                 declarations.append(f'static char {symbol}[{end - target + 1}];')
                 copies.append((target - module.hdr, symbol, True))
             references.append((offset - module.hdr + 4 * index, address))
-            bindings.append(f'    P32_SET({name}[{index}], {strings[target]});')
+            bindings.append(f'    {name}[{index}] = {strings[target]};')
     if not bindings:
         raise SystemExit(f'{mod}: missing string table {table}')
 

@@ -17,7 +17,7 @@ GVAR(char, CreateObjFromChunkCameraName, []);
 GVAR(char, CreateObjFromChunkSmokeName, []);
 GVAR(char, CreateObjFromChunkDefaultName, []);
 
-FileSlot *CreateActorFromRecord(u32 queue, MapObj *host, u32 index);
+FileSlot *CreateActorFromRecord(SlotList *queue, MapObj *host, u32 index);
 int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder);
 int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder);
 int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder);

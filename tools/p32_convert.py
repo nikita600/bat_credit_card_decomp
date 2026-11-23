@@ -2,7 +2,7 @@
 """Step 3b of docs/pc_port/pc_port_plan.md: turn pointers stored in game data into P32 handles (include/types.h).
 
     python tools/p32_convert.py var Name [Name ...]        a game variable (GVAR with a pointer type), unique name
-    python tools/p32_convert.py --check [files]            compile with the 64 bit compiler + PTR32_HANDLES and list what is left
+    python tools/p32_convert.py --check [files]            check the game and generated data on x64 with PTR32_HANDLES
 
 What `var` does for each name:
   1. headers: `GVAR(T *, Name[, dims])` -> `GVAR(P32(T), Name[, dims])`, and `P32_DEFINE(T);` is added before the first use of T
@@ -448,6 +448,18 @@ def compile_errors(files):
         return list(ex.map(one, files))
 
 
+def check(files):
+    if not files:
+        files = sorted(glob.glob('src/**/*.c', recursive=True))
+    failed = 0
+    for _, diagnostics in compile_errors(files):
+        if diagnostics:
+            print('\n'.join(diagnostics), file=sys.stderr)
+            failed += 1
+    print(f'{len(files)} files checked, {failed} with errors')
+    return int(failed != 0)
+
+
 def split_args(t):
     d, out, cur = 0, [], ''
     for c in t:
@@ -634,7 +646,7 @@ def convert_fns(names):
 def main():
     a = sys.argv[1:]
     if a and a[0] == '--check':
-        check(a[1:])
+        raise SystemExit(check(a[1:]))
     elif a and a[0] == 'fns':
         convert_fns(a[1:])
     elif a and a[0] == 'vars':

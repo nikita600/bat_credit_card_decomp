@@ -5,7 +5,7 @@
 #include "game.h"
 
 GVAR(u32, VramBlockCounter);
-GVAR(P32(s16), TextureSlotTable);          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
+GVAR(s16 *, TextureSlotTable);          /* table of texture slots (-1 = free), allocated by CreateVramSlotTable */
 GVAR(u16, TextureSlotCursor);
 GVAR(u16, TextureSlotRows);
 GVAR(u8, VramCellMap, [64][32]);

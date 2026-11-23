@@ -2,6 +2,7 @@
 /* MAIN 0x8003513C-0x800357D8: hypothetical source file core/objreact.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/slots.h"
 #include "reimpl_common.h"
 #include "objstate.h"
 #include "core/objreact.h"
@@ -21,7 +22,6 @@
 
 GVAR(u32, MarkedBitSet, []);
 
-GVAR(u32, ScriptSlotList, []);
 GVAR(u32, RenderCameraPosition, []);
 
 int ApproxDistance2D(int dx, int dz);
@@ -99,7 +99,7 @@ int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
             u8 c = p->bC;
 
             if (c != 0 && c < 0x80) {
-                StartObjectScript(pos, ScriptSlotList[0], c);
+                StartObjectScript(pos, ScriptSlotList, c);
             }
         }
     }

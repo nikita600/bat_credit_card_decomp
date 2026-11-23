@@ -49,8 +49,6 @@
 /* The six contexts of a unit are looked up by the keys in its header: contexts that exist are marked in use (2),
  * the missing ones are taken from the free ones, set up and loaded by a LoadMapTexturesTask file slot. */
 #define UNIT_KEY(unit, j) (((const MapHeader *)P32_GET((unit)->base))->ctx[j].key)
-#define SQ() ((SlotQueue *)(uptr)(u32)MapUpdateQueue[0])
-
 #ifdef PLATFORM_PC
 #define CLEAR_UNIT_PRIORITY(o) do { if (P32_GET(MAP_OBJ(o)->unit) != NULL) P32_GET(MAP_OBJ(o)->unit)->priority = 0; } while (0)   /* the PS1 writes through NULL harmlessly */
 #else
@@ -125,7 +123,7 @@ GVAR(AssetEntry, LevelDataFile, []);  /* level data file; its `buffer` word is a
 GVAR(IffChunkDef, LevelDataChunkHandlers, []); /* chunk handlers of the level data file */
 
 GVAR(u8, LevelModelGeneration, []);
-GVAR(P32(u8), LevelDataBase);           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
+GVAR(void *, LevelDataBase);           /* buffer of the map file (0x11980 bytes), NULL = not allocated */
 
 GVAR(u32, MarkedBitSet, []);         /* bit set, 32 per word (outside gp range) */
 GVAR(IffChunkDef, MapChunkHandlers, []); /* chunk handlers of a map file */
@@ -133,8 +131,6 @@ GVAR(IffChunkDef, MapChunkHandlers, []); /* chunk handlers of a map file */
 GVAR(u32, MapFlags, []);         /* [0]: map flags (bit 0 = clear, bit 2 = objects need setup, 0x400 = keep going) */
 
 GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
-
-GVAR(u32, MapUpdateQueue, []);         /* [0]: queue handed to the file slot functions */
 
 GVAR(IffChunkDef, MapUnitChunkHandlers, []); /* chunk handlers of a map unit file */
 /* ---- globals local to this file (scalars outside the gp range are declared as arrays, see game.h) ---- */
@@ -149,10 +145,6 @@ void ShowMessageFor(int a, int b);
 void DrawMessageBox(int a);
 
 void ClearMessage(int a);
-
-void ClearSlotList(void *a);
-
-void AppendSlot(u32 queue, void *slot);
 
 void ClearPlayerStartPoint(void);
 
@@ -229,7 +221,7 @@ static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, i
                 P32_SET(req->ctx, ctx);
                 req->f30 = ctx->index;
                 req->id = (s16)MapDataFileId[0];
-                AppendSlot(MapUpdateQueue[0], ls);
+                AppendSlot(MapUpdateQueue, ls);
             }
         }
         P32_SET(unit->ctx[j], ctx);
@@ -392,9 +384,9 @@ int MapFileLoadedCallback(FileSlot *slot)
             MarkedBitSet[idx / 32] |= 1 << (bit & 0x1F);
         }
         MarkedModelGeneration = NextModelGeneration();
-        SetModelPool(P32_GET(LevelDataBase) + 0x9000, 0x800);
-        ParseIffFile(P32_GET(LevelDataBase), (const IffChunkDef *)LevelIffHandlers2, 0);
-        ParseIffFile(P32_GET(LevelDataBase), (const IffChunkDef *)LevelIffHandlers, 0);
+        SetModelPool(LevelDataBase + 0x9000, 0x800);
+        ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers2, 0);
+        ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers, 0);
         EmptyActorsFunc();
         SetModelPool(NULL, 0);
     }
@@ -424,16 +416,16 @@ int SwitchMap(u32 id)
         EmptyActorsFunc();
     }
     if (id == 0xFC) {
-        if (P32_GET(LevelDataBase) == NULL) {
-            P32_SET(LevelDataBase, AllocMemory(0x11980));
-            if (P32_GET(LevelDataBase) == NULL) {
+        if (LevelDataBase == NULL) {
+            LevelDataBase = AllocMemory(0x11980);
+            if (LevelDataBase == NULL) {
                 MAP_FAIL(0x530);
             }
         }
     } else if (id == 0xFD) {
-        if (P32_GET(LevelDataBase) != NULL) {
-            FreeMemory(P32_GET(LevelDataBase));
-            P32_SET(LevelDataBase, NULL);
+        if (LevelDataBase != NULL) {
+            FreeMemory(LevelDataBase);
+            LevelDataBase = NULL;
         }
     } else if (id < 6) {
         result = 0;
@@ -458,7 +450,7 @@ FileSlot *StartMapLoad(u32 arg)
 {
     u32 id = arg & 0xFFFF;
     FileSlot *slot = NULL;
-    u8 *buffer = P32_GET(LevelDataBase);
+    u8 *buffer = LevelDataBase;
 
     if (id < 0xFE) {
         if (id < 0xFC && id < 6) {
@@ -615,7 +607,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
         req->sub[1] = '0';
         req->sub[2] = HexDigits[(req->f2C >> 4) & 0xF];
         req->sub[3] = HexDigits[req->f2C & 0xF];
-        req->size = GetSubFileSize(P32_RAW(req->entry), req->sub);
+        req->size = GetSubFileSize(P32_GET(req->entry), req->sub);
         if (req->size <= 0) {
             MAP_FAIL(0x6EA);
         }
@@ -626,7 +618,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
             return 1;
         }
         StopXaForLevelKind();
-        LoadWholeSubFile(P32_GET(req->entry), P32_GET(LevelDataBase), req->sub);
+        LoadWholeSubFile(P32_GET(req->entry), LevelDataBase, req->sub);
         slot->state = 5;
         return 1;
     case 5:
@@ -637,7 +629,7 @@ int LoadMapTexturesTask(MapLoadSlot *slot)
     case 7:
         (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        ParseIffFile(P32_GET(LevelDataBase), MapChunkHandlers, (uptr)req);
+        ParseIffFile(LevelDataBase, MapChunkHandlers, (uptr)req);
         ctx->busy = 0;
         ctx->priority = 2;
         DrawSync(0);
@@ -1011,7 +1003,7 @@ int LoadMapObjectTask(MapLoadSlot *slot)
         req->sub[1] = '0';
         req->sub[2] = HexDigits[(tile >> 4) & 0xF];
         req->sub[3] = HexDigits[tile & 0xF];
-        req->size = GetSubFileSize(P32_RAW(req->entry), req->sub);
+        req->size = GetSubFileSize(P32_GET(req->entry), req->sub);
         if (req->size == 0) {
             MAP_FAIL(0xB5F);
         }
@@ -1152,7 +1144,7 @@ void LoadCmapFile(void)
         MapColourTable[i * 4 + 1] = 0x80;
         MapColourTable[i * 4 + 2] = 0x80;
     }
-    size = GetSubFileSize((u32)(uptr)entry, MapSubFileNameB);
+    size = GetSubFileSize(entry, MapSubFileNameB);
     if (size > 0) {
         buffer = AllocMemory(size);
         if (buffer == NULL) {
@@ -1382,7 +1374,7 @@ FileSlot *StartCellLoad(int cellArg)
                 DrawMessageBox(1);
             }
             VSync(0);
-            RunSlotList(MapUpdateQueue[0]);
+            RunSlotList(MapUpdateQueue);
             waited++;
         }
         if (waited > 0) {
@@ -1460,14 +1452,14 @@ void QueueOverlayCallbackSlot(void)
 
     if (slot) {
         slot->flags = (u8)slot->flags | 0x1700;
-        AppendSlot(MapUpdateQueue[0], slot);
+        AppendSlot(MapUpdateQueue, slot);
     }
 }
 
 // 0x80031D64
 /* Queues a file slot for every cell of the 8x8 block that starts at (y, z) (cells with nothing to load are
  * skipped), then a slot for BindUnitWindowContexts that remembers the block origin. `queue` is the slot queue. */
-void QueueMapBlockSlots(int x, u32 queue, int y, int z)
+void QueueMapBlockSlots(int x, SlotList *queue, int y, int z)
 {
     FileSlot *slot;
     MapGridReq *args;
@@ -1583,7 +1575,7 @@ u32 SumVisibleObjectBufferSizes(void)
         MapObj *o = MAP_OBJ(i);
 
         if (o->visible != 0) {
-            RunSlotList((u32)(uptr)o->req670);
+            RunSlotList(&o->slots);
             sum += o->slots.count;
         }
     }
@@ -1660,7 +1652,7 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
     u16 nearest = 0xFF;
     u16 current;
     u8 *tex;
-    Actor *level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int halfX = (s16)px / 2;
     int halfZ = (s16)pz / 2;
     int s2;
@@ -1807,8 +1799,8 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
         return 0xFF;
     }
     saveOt = (u32 *)(uptr)(u32)CurrentOrderingTable;
-    area.x = (u16)P32_GET(DisplayedBuffer)->clipX + r->x;
-    area.y = (u16)P32_GET(DisplayedBuffer)->clipY + r->y;
+    area.x = (u16)DisplayedBuffer->clipX + r->x;
+    area.y = (u16)DisplayedBuffer->clipY + r->y;
     area.w = r->w;
     area.h = r->h;
     prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
@@ -1822,7 +1814,7 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
     prim = (u8 *)(uptr)(u32)PrimitiveBufferCursor;
     PrimitiveCount += 1;
     PrimitiveBufferCursor += 0xC;
-    SetDrawArea(prim, &P32_GET(DisplayedBuffer)->clip);
+    SetDrawArea(prim, &DisplayedBuffer->clip);
     ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[-1] & 0xFFFFFF);
     ot[-1] = (ot[-1] & 0xFF000000) | ((u32)(uptr)prim & 0xFFFFFF);
@@ -1933,7 +1925,7 @@ int HandleSetTableByteMessage(const u8 *msg, FileSlot *slot)
 /* Message handler: asks for a map slot for object msg[1] and gives it the message bytes 1 and 2. Always returns 3. */
 int HandleRequestMapSlotMessage(const u8 *msg)
 {
-    if (SQ()->count < 4) {
+    if (MapUpdateQueue->count < 4) {
         FileSlot *slot = StartMapLoad(msg[1]);
 
         if (slot != NULL) {
@@ -1941,7 +1933,7 @@ int HandleRequestMapSlotMessage(const u8 *msg)
 
             req->f2C = msg[1];
             req->f30 = msg[2];
-            AppendSlot(MapUpdateQueue[0], slot);
+            AppendSlot(MapUpdateQueue, slot);
         }
     }
     return 3;
@@ -1951,7 +1943,7 @@ int HandleRequestMapSlotMessage(const u8 *msg)
 /* Number of queued file slots of priority class 0x14 (walks the queue with its cursor, which ends up cleared). */
 int CountQueuedLoadSlots(void)
 {
-    SlotQueue *q = SQ();
+    SlotQueue *q = MapUpdateQueue;
     int n = 0;
 
     for (P32_SET(q->cur, P32_GET(q->head)); P32_GET(q->cur) != NULL; P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next))) {
@@ -2026,13 +2018,14 @@ void DrawCellWordDebug(LevelInfo *level)
 }
 
 // 0x800331D0
+/* Draws loader diagnostics for the current level when its scene supports them. */
 void DrawLevelDebugInfo(void)
 {
     u8 scene = CurrentLevelNumber[0];
 
     if (scene == 0 || (u8)(scene - 0x10) < 2) {
-        if (P32_GET(CurrentScene[0]) != NULL) {
-            DrawLoaderDebugInfo((LevelInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38);
+        if (CurrentScene[0] != NULL) {
+            DrawLoaderDebugInfo((LevelInfo *)(uptr)(u32)CurrentScene[0]->field38);
         }
     }
 }
@@ -2043,7 +2036,7 @@ void DrawLevelDebugInfo(void)
  * (0xF when none). */
 FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
 {
-    SlotQueue *q = SQ();
+    SlotQueue *q = MapUpdateQueue;
     FileSlot *cur;
     s16 k = key;
 
@@ -2072,11 +2065,11 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
                 return cur;
             }
         }
-        q = SQ();
+        q = MapUpdateQueue;
         if (P32_GET(q->cur) != NULL) {
             P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
         }
-        cur = P32_GET(SQ()->cur);
+        cur = P32_GET(MapUpdateQueue->cur);
     } while (cur != NULL);
     return NULL;
 }
@@ -2086,7 +2079,7 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
  * ReleaseMapObject to drop the object they were loading and removes them from the queue. */
 void UnloadUnusedSlots(FileSlot **keep)
 {
-    SlotQueue *q = SQ();
+    SlotQueue *q = MapUpdateQueue;
     FileSlot *cur = P32_GET(q->head);
 
     P32_SET(q->cur, cur);
@@ -2116,15 +2109,15 @@ void UnloadUnusedSlots(FileSlot **keep)
                     s8 obj = (cls == 0x1600) ? (u8)req->f2C : (u8)req->f30;
 
                     ReleaseMapObject((u16)obj, 1);
-                    UnlinkSlot(MapUpdateQueue[0], cur);
+                    UnlinkSlot(MapUpdateQueue, cur);
                 }
             }
         }
-        q = SQ();
+        q = MapUpdateQueue;
         if (P32_GET(q->cur) != NULL) {
             P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
         }
-        cur = P32_GET(SQ()->cur);
+        cur = P32_GET(MapUpdateQueue->cur);
     } while (cur != NULL);
 }
 
@@ -2133,7 +2126,7 @@ void UnloadUnusedSlots(FileSlot **keep)
  * cell and bit 4), dropping the objects that already show the cell and the slots that already load them. Class
  * 0x14 and 0x16 slots found for a neighbour are kept, all other slots of those classes are cancelled. Then a slot
  * is queued for every neighbour, one for LoadCellNeighbourContexts (the neighbour check) and the overlay one. */
-void StartLoadingAroundCell(int cell, u32 queue)
+void StartLoadingAroundCell(int cell, SlotList *queue)
 {
     s16 list[5];
     FileSlot *keys[11];

@@ -20,9 +20,9 @@ void InitCdLoader(void);
 int IsCdAvailable(void);
 int SearchAssetOnCd(AssetEntry *entry);
 u16 LoadAssetFromCd(void);       /* low 16 bits non-zero = still busy */
-int StartAssetRead(u32 key, u32 buffer, int a, int b);
+int StartAssetRead(AssetEntry *entry, void *buffer, int a, int b);
 int AssetNoOp(void);
-int ReadAssetHeader(AssetEntry *entry, u32 buffer, int a, int b);
+int ReadAssetHeader(AssetEntry *entry, void *buffer, int a, int b);
 int BeginLoadAsset(AssetEntry *entry);
 int LoadAsset(AssetEntry *entry);
 

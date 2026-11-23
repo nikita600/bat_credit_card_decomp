@@ -2,6 +2,7 @@
 /* MAIN 0x800362A4-0x80037D74: hypothetical source file core/objmotion.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/slots.h"
 #include "reimpl_common.h"
 #include "objstate.h"
 #include "core/objmotion.h"
@@ -12,20 +13,13 @@
 
 GVAR(u16, PadButtons, []);
 
-GVAR(u32, ObjectQueue, []);
-GVAR(u32, VisibleObjectList, []);
-
 GVAR(u32, SteeringInputMask, []);
 
 GVAR(u32, MarkedBitSet, []);
 
 GVAR(u16, LastVerticalSpeed);
 
-GVAR(u32, GameSlotList, []);
-
 void PlayEffectSound14(void);
-FileSlot *RewindListCursor(u32 cursor);                       /* (exe_small.c takes the cursor struct) */
-
 void StartMusic(int mode, void *music);
 
 void UpdateHelperObject(void);
@@ -102,7 +96,7 @@ int SwingingObjectState(Fsm *f)
             spawned = SpawnProjectile(obj, 0, vec, 0x1D);
             ProjectileSpawnFlags[0] = saved;
             if (spawned != NULL) {
-                InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], spawned);
+                InsertSlotAtFront(GameSlotList, spawned);
                 PlaySoundAtPosition(&obj->x, 0x54);
             }
         }
@@ -145,7 +139,7 @@ int BigEnemyState(Fsm *f)
 {
     MapActor *obj = (MapActor *)P32_GET(f->obj);
     FsmParams *p = P32_GET(obj->params);
-    Actor *level = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *level = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     int big;
     int d;
     s32 tmp[3];
@@ -255,7 +249,7 @@ int BigEnemyState(Fsm *f)
                 } else {
                     *w &= 0xFF7F;
                 }
-                InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], spawned);
+                InsertSlotAtFront(GameSlotList, spawned);
             }
             if (p->b13 != 0xFF) {
                 goto done;
@@ -423,7 +417,7 @@ int RollingObjectState(Fsm *f)
         limit[0] = 0x600;
         limit[1] = 0x600;
         limit[2] = 0x600;
-        if (FindObjectNearPoint(obj, GameSlotQueue[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue[0], limit) == 0) {
+        if (FindObjectNearPoint(obj, GameSlotQueue[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue, limit) == 0) {
             f->state = obj->savedState;
             f->w08 = obj->w4C;
             obj->w4C = 0;
@@ -758,7 +752,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
         *flags |= 0x100;
         flags = &P32_GET(obj->mocap)->animId;
         *flags &= 0xFDFF;
-        scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         scene->stateFlags &= 0xFFEFFFFF;
         if ((u16)IsEffectEnabledByMode() == 1) {
             ReplaceHelperObject(obj);
@@ -768,7 +762,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, u32 next)
             f->state = 0x12;
             goto call;
         }
-        slot = RewindListCursor(VisibleObjectList[0]);
+        slot = RewindListCursor(VisibleObjectList);
         if (slot != NULL) {
             slot->state = 0x1F;
         }
@@ -835,7 +829,7 @@ finish:
     if (a != 0) {
         ChangeSpawnKindWithFade(0);
     } else if (b == 0) {
-        FileSlot *slot = RewindListCursor(VisibleObjectList[0]);
+        FileSlot *slot = RewindListCursor(VisibleObjectList);
 
         if (slot != NULL) {
             Actor *dst;

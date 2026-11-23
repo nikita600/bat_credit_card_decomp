@@ -377,7 +377,7 @@ s16 StartObjectLoopSound(SoundObj *obj, int kind)
 /* Per frame sound of an object: starts, retunes and stops its looping sound by the distance to the listener. */
 void UpdateObjectLoopSound(SoundObj *obj)
 {
-    SceneInfo *scene = (SceneInfo *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    SceneInfo *scene = (SceneInfo *)(uptr)(u32)CurrentScene[0]->field38;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->pos[0], RenderCameraPosition[2] - obj->pos[2]);
 
     if ((GetObjectVisibility(obj) & 0xFF) == 0) {

@@ -3,6 +3,7 @@
 /* Data, types and prototypes of OVERLAY2 (the game itself: player, enemies, cameras, vehicle, clues, ...); all of its data
  * lies outside the gp window. */
 #include "game.h"
+#include "core/slots.h"
 
 #define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
 #define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
@@ -13,7 +14,7 @@
 #define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
 /* Pushes a word on the state stack of an Fsm. */
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
-#define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(P32_GET(EnemyRecordTable) + (i) * 210))
+#define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(EnemyRecordTable + (i) * 210))
 #define PIECE_SCRIPT(p, n) ((u16 *)P32_GET(((MapObj *)(p))->recs[n]))
 #define PIECE_ANIMS(p) ((AnimRec *)P32_GET(((MapObj *)(p))->anims))
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
@@ -860,7 +861,7 @@ typedef struct TrailSeg {
 GVAR_FAR(u32, SavedFrameState);          /* frame state saved by SaveFrameState (NextMemorySerial) */
 GVAR_FAR(s32, CachedBlockX);          /* cache of LookupCachedObjectRecord: block of the last lookup (x, z) */
 GVAR_FAR(s32, CachedBlockZ);
-GVAR_FAR(P32(struct_TileRec), CachedObjectRecord);          /* cached result */
+GVAR_FAR(struct TileRec *, CachedObjectRecord);          /* cached result */
 GVAR_FAR(u16, PickupDelay);
 GVAR_FAR(u16, PlayerActionDelay);
 GVAR_FAR(s16, PushActorLocalInit, []);        /* initial value of the local offset triple of PushActorFromMapEdge */
@@ -871,15 +872,6 @@ GVAR_FAR(u8, MovieDescA, []);         /* movie descriptors */
 GVAR_FAR(u8, MovieDescB, []);
 GVAR_FAR(u8, MovieDescC, []);
 GVAR_FAR(u16, GameMessageGeneration);
-GVAR_FAR(P32(void), GameSlotList);
-GVAR_FAR(P32(void), ScriptSlotList);
-GVAR_FAR(P32(void), PickupSlotList);
-GVAR_FAR(P32(void), ObjectQueue);
-GVAR_FAR(P32(void), MapUpdateQueue);
-GVAR_FAR(P32(void), ActorSlotList);
-GVAR_FAR(P32(void), HitTimerSlotList);
-GVAR_FAR(P32(void), VisibleObjectList);
-GVAR_FAR(P32(void), StateSlotList);
 GVAR_FAR(u16, PadRecordActive);
 GVAR_FAR(IffChunkDef, GameFileHandlers, []);
 GVAR_FAR(u16, CurrentSceneId);          /* id of the current level / scene */
@@ -913,7 +905,7 @@ GVAR_FAR(u32, RenderCommandStats, []);        /* word 0 of the render core: comm
 GVAR_FAR(u8, GlobalByteTable, []);
 GVAR_FAR(const u8, MoveActorSimpleName, []);
 GVAR_FAR(u8, StickXByte);
-GVAR_FAR(P32(void), CurrentMoveOwner);
+GVAR_FAR(void *, CurrentMoveOwner);
 GVAR_FAR(s32, MoveStepX);
 GVAR_FAR(s32, MoveStepY);
 GVAR_FAR(s32, MoveStepZ); /* distance moved by MoveActorOfSlot */
@@ -938,7 +930,7 @@ GVAR_FAR(char, ClueSourceName, []);   /* source file name of the clue loader (as
 GVAR_FAR(char, ClueFileNameFormat, []);   /* sprintf format of the clue sub file name */
 GVAR_FAR(HintRec, HintRecords, []);
 GVAR_FAR(MenuCursor, CursorMenu);
-GVAR_FAR(P32(struct_Ovl5Vtbl), Overlay5FunctionTable);
+GVAR_FAR(struct Ovl5Vtbl *, Overlay5FunctionTable);
 GVAR_FAR(AssetEntry, Overlay5Asset);
 GVAR_FAR(u8, PictureMapRect, []);
 GVAR_FAR(s16, PictureTextX);
@@ -959,16 +951,15 @@ GVAR_FAR(u8, EnemyAlertMode);
 GVAR_FAR(u8, GraphMarkByte);
 GVAR_FAR(u8, GraphCount);
 GVAR_FAR(u8, EncounterCount);
-GVAR_FAR(P32(void), GraphList, []);
+GVAR_FAR(void *, GraphList, []);
 GVAR_FAR(u32, EncounterTable, []);
-GVAR_FAR(P32(struct_FileSlot), EncounterSlot);
-GVAR_FAR(P32(void), EncounterPointer);
+GVAR_FAR(struct FileSlot *, EncounterSlot);
+GVAR_FAR(void *, EncounterPointer);
 GVAR_FAR(KindRec, MapObjectKindRecords, []);
 GVAR_FAR(u32, SavedOrderingTable);       /* saved ordering table pointer while a quad picture is drawn */
 GVAR_FAR(char, BatcompPictureSourceName, []);    /* source file name of the picture drawer (assert strings) */
 /* ---- ovl2_cameras ---- */
 GVAR_FAR(char, CameraSourceName, []);       /* file name for asserts of the camera code */
-GVAR_FAR(u32, SecondCameraObject);          /* request of the second camera slot */
 GVAR_FAR(PauseEnt, DebugMenuLines, []);
 GVAR_FAR(s16, MenuLineY);          /* y of the line being drawn */
 GVAR_FAR(s16, DebugMenuCounter);
@@ -981,7 +972,7 @@ GVAR_FAR(u16, DebugMenuFlag);
 GVAR_FAR(u16, DebugMenuValue);
 GVAR_FAR(u16, DebugEffectModeSaved);
 GVAR_FAR(u32, DebugEffectModeCurrent);
-GVAR_FAR(P32(char), NumberReaderCursor);        /* cursor of the number reader ReadNextDecimal */
+GVAR_FAR(char *, NumberReaderCursor);        /* cursor of the number reader ReadNextDecimal */
 GVAR(u8, CharClassTable, []);                  /* character class table, bit 4 = digit */
 GVAR(u16, OptionsChangedBits);
 GVAR_FAR(char, DebugLabelValueFormat, []);
@@ -1024,7 +1015,7 @@ GVAR_FAR(char, CamNameSolid, []);
 GVAR_FAR(char, CamNameLook, []);
 GVAR_FAR(char, CamNameNode, []);
 /* ---- ovl2_text_800A73C8: camera code ---- */
-GVAR_FAR(P32(void), CurrentCameraBlock);        /* the current camera block */
+GVAR_FAR(void *, CurrentCameraBlock);        /* the current camera block */
 GVAR_FAR(s32, RenderCameraPosition, []);        /* render camera position x, y, z */
 GVAR_FAR(char, CameraDebugFormat, []);
 GVAR_FAR(char, CameraTaskName, []);
@@ -1069,8 +1060,8 @@ GVAR_FAR(Vec3, UpDirection);         /* a constant direction vector (up?) */
 GVAR_FAR(VehicleSpawn, VehicleSpawnRows, []);
 
 /* ---- ovl2_player: the player actor handler and the player slots ---- */
-GVAR_FAR(P32(struct_FileSlot), PlayerSlots, [8]);     /* player slots (0 = free) */
-GVAR_FAR(P32(void), PlayerFilesBuffer);            /* buffer for the player files */
+GVAR_FAR(struct FileSlot *, PlayerSlots, [8]);     /* player slots (0 = free) */
+GVAR_FAR(void *, PlayerFilesBuffer);            /* buffer for the player files */
 GVAR_FAR(u8, PlayerTexSetRecords5, []);
 GVAR_FAR(char, PlayerFileNames, []);           /* 3 x 0x60 byte records, the first bytes of each are a file name */
 GVAR_FAR(u32, MarkedBitSet, []);            /* bit set */
@@ -1151,13 +1142,13 @@ GVAR_FAR(const u8, TeleportName, []);
 GVAR_FAR(const u8, ForceDuctName, []);
 /* ---- ovl2_enemies: enemies (list of scene objects, sorting, per kind tables) ---- */
 GVAR_FAR(char, EnemySourceName, []);       /* source file name of the enemy code (assert strings) */
-GVAR_FAR(P32(u8), EnemyRecordTable);          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
+GVAR_FAR(u8 *, EnemyRecordTable);          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
 GVAR_FAR(u16, DefaultEnemyValues, []);        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
-GVAR_FAR(P32(struct_PathGraph), LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
+GVAR_FAR(struct PathGraph *, LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
 GVAR_FAR(u8, EnemyDistanceTable, []);         /* table of 40 byte records (halfword 0 = distance) */
 GVAR_FAR(u16, GraphNeighbourOffsets, []);        /* four neighbour cell offsets */
 GVAR_FAR(u16, EnemyRandomPart);
-GVAR_FAR(P32(void), LevelDataBase);        /* level data base (enemy file goes 0x9800 behind it) */
+GVAR_FAR(void *, LevelDataBase);        /* level data base (enemy file goes 0x9800 behind it) */
 GVAR_FAR(u16, WorldObjectCount);          /* number of world objects */
 GVAR_FAR(u8, NmesChunkName, []);
 GVAR_FAR(u8, IllegalDamageMoveFormat, []);
@@ -1173,7 +1164,7 @@ GVAR_FAR(s16, MinimapCenterX);
 GVAR_FAR(s16, MinimapCenterZ);
 GVAR_FAR(s16, PanelSlideStep);
 GVAR_FAR(s16, PanelSlidePhase);
-GVAR_FAR(P32F(MapScrollCb), MinimapScrollCallback);
+GVAR_FAR(MapScrollCb, MinimapScrollCallback);
 
 GVAR_FAR(Rect, HudQuadRect);
 GVAR_FAR(u8, HudQuadColour, []);
@@ -1192,7 +1183,7 @@ GVAR_FAR(u8, HudMessageColoursSet1, []);
 GVAR_FAR(u8, HudMessageColoursSet2, []);
 GVAR_FAR(u8, HudDefaultColours, []);
 GVAR_FAR(u8, HudMessageColoursSet4, []);
-GVAR_FAR(P32(u8), HudMessageColours);
+GVAR_FAR(u8 *, HudMessageColours);
 GVAR_FAR(s16, HudBoxRows, []);
 GVAR_FAR(u32, CurrentOrderingTable);
 GVAR_FAR(s16, HudPictureOffsetTable, []);
@@ -1234,7 +1225,7 @@ GVAR_FAR(HudMenu, ThirdMenu);
 GVAR_FAR(u16, BackdropLightPhases, [2]);
 GVAR_FAR(s16, BackdropLightX);
 GVAR_FAR(s16, BackdropLightY);
-GVAR_FAR(P32(struct_HudMenu), PreviousMenu);
+GVAR_FAR(struct HudMenu *, PreviousMenu);
 GVAR(s16, SineTable, []);
 GVAR_FAR(u32, HintCrossText);
 GVAR_FAR(u32, HintUpText);
@@ -1252,7 +1243,7 @@ GVAR_FAR(char, DebugTextBuffer, []);       /* debug text buffer */
 GVAR_FAR(const char, ScriptDebugFormat, []); /* "%d:%d (%d,%d,%d,%d)..." */
 GVAR_FAR(u32, MarkedBitSet, []);
 GVAR_FAR(u16, MissionLevelTableRound0, []);        /* 24 level entries of 4 bytes, low byte = level */
-GVAR_FAR(P32(u8), CurrentLevelRecord);          /* current level record, byte 0 = level */
+GVAR_FAR(u8 *, CurrentLevelRecord);          /* current level record, byte 0 = level */
 /* ---- text_8009B620 part 5: pause / sound option menu (0x800A010C..0x800A0BC0) ---- */
 GVAR_FAR(u8, MainPauseMenu, []);
 GVAR_FAR(u8, SoundSubMenu, []);
@@ -1374,11 +1365,11 @@ GVAR_FAR(s16, EnemyCounter);
 GVAR_FAR(u8, EnemyHudPictureTable, []);
 GVAR_FAR(u16, BossCounter);
 GVAR_FAR(s16, BossValue);
-GVAR_FAR(P32(u8), BossObject);
+GVAR_FAR(u8 *, BossObject);
 GVAR_FAR(const u8, BossParticleColours, []);
 GVAR_FAR(u16, HitReactionTable, []);
 GVAR_FAR(u8, ParticlePool, []);
-GVAR_FAR(P32(struct_Particle), ParticleFreeList);
+GVAR_FAR(struct Particle *, ParticleFreeList);
 GVAR_FAR(u32, ParticleActiveCount);
 GVAR_FAR(u8, ViewMatrix, []);
 GVAR_FAR(EmitterDesc, EmitterDescriptors, []);
@@ -1389,7 +1380,7 @@ GVAR_FAR(u8, ScreenQuadTableA, []);
 GVAR_FAR(u8, ScreenQuadTableC, []);
 GVAR_FAR(u8, ScreenQuadTableB, []);
 GVAR_FAR(u8, ScreenQuadTableD, []);
-GVAR_FAR(P32(void), TrailBuffer);
+GVAR_FAR(void *, TrailBuffer);
 GVAR_FAR(s16, TrailStart);
 GVAR_FAR(s16, TrailTail);
 GVAR_FAR(u32, TrailColour);
@@ -1404,7 +1395,6 @@ void RegisterActorInCell(Actor *a);
 /* GetMessageOffset ignores its 2nd / 3rd argument, but this overlay passes them (same function, 3 argument prototype). */
 int MsgOffset3(const TileRec *msg, int x, int z) PLAT_LABEL("GetMessageOffset");
 struct ModelEntry *GetModelEntry(int id);
-void FreeSlotList(void *list);
 int AllocVramRegionMode3(void *entry, int w, int h);
 void LoadAllTextureSlots(void);
 void ShutdownSoundSystem(void);
@@ -1418,11 +1408,9 @@ void SetVehicleMode(int a);
 void FreeLevelSfxBank(void);
 void LoadFixedTextureSlots(u16 a);
 void ClearScreenFxCallback(void);
-void ClearSlotList(void *list);
 void PlaySoundFlat(u32 a);
 void InitPadPort(int a);
 int CreateVramSlotTable(u32 size);
-void *AllocSlotList(void);
 void ClearMapBuffers(void);
 void ResetMessageUsage(void);
 void FreeHelperObject(void);
@@ -1459,8 +1447,6 @@ void EndPadReplay(s16 idx);
 void *FindObjectInBox(void *pos, void *list, int a, u32 b);
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 u32 LookupActorCell(void *unused, Actor *a, const void *unused2);
-FileSlot *RewindListCursor(void *cursor);
-FileSlot *AdvanceListCursor(void *cursor);
 int GetGroundDistanceShifted_1(const Vec3 *pos) PLAT_LABEL("GetGroundDistanceShifted");
 int GetGroundDistance(const Vec3 *a, const Vec3 *b, Vec3 *out);
 void ApplyHit(Fsm *target, Fsm *src, int a, int b);

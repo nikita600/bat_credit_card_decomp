@@ -57,7 +57,7 @@ int OpenMcdEntry(AssetEntry *entry)
         }
     }
 
-    result = ReadAssetHeader(entry, entry->buffer, 0, 1);
+    result = ReadAssetHeader(entry, (void *)(uptr)entry->buffer, 0, 1);
     if (result != 0) {
         return result;
     }
@@ -69,9 +69,8 @@ int OpenMcdEntry(AssetEntry *entry)
 /* Looks up the sub file named `sub` (4 bytes) in the 0x100 slot hash table at the start of the entry's buffer
  * (8 byte slots, name in bytes 4..7, two halfwords in front). Probes at most 0x21 slots from the slot that
  * HashSubFileName gives, wrapping at 0x100. Returns the slot or 0. */
-s16 *FindSubFileEntry(u32 key, const u8 *sub)
+s16 *FindSubFileEntry(AssetEntry *entry, const u8 *sub)
 {
-    AssetEntry *entry = (AssetEntry *)(uptr)(u32)key;
     int idx;
     u32 probes;
     u8 *slot;
@@ -98,7 +97,7 @@ s16 *FindSubFileEntry(u32 key, const u8 *sub)
 
 // 0x8004EE5C
 /* Size in bytes of the sub file `sub` (sectors << 11), 0 if the entry does not exist. */
-int GetSubFileSize(u32 key, const u8 *sub)
+int GetSubFileSize(AssetEntry *key, const u8 *sub)
 {
     s16 *entry = FindSubFileEntry(key, sub);
 
@@ -112,11 +111,11 @@ int LoadSubFile(AssetEntry *key, void *buffer, const u8 *sub)
     s16 *entry;
 
     SUBFILE_TRACE(SubFileLoadTraceFormat);
-    entry = FindSubFileEntry((u32)(uptr)key, sub);
+    entry = FindSubFileEntry(key, sub);
     if (entry == 0) {
         return 4;
     }
-    return ReadAssetHeader(key, (u32)(uptr)buffer, entry[1], entry[0]);
+    return ReadAssetHeader(key, buffer, entry[1], entry[0]);
 }
 
 // 0x8004EF78
@@ -126,16 +125,16 @@ int LoadWholeSubFile(AssetEntry *key, u8 *buffer, const u8 *sub)
     s16 *entry;
 
     SUBFILE_TRACE(SubFileAddTraceFormat);
-    entry = FindSubFileEntry((u32)(uptr)key, sub);
+    entry = FindSubFileEntry(key, sub);
     if (entry == 0) {
         return 4;
     }
-    return StartAssetRead((u32)(uptr)key, (u32)(uptr)buffer, entry[1], entry[0]);
+    return StartAssetRead(key, buffer, entry[1], entry[0]);
 }
 
 // 0x8004F05C
 /* Loads a sub file (from byte `skip` on; 0 = from the start) with StartAssetRead. Returns 4 when it is not found. */
-int LoadSubFilePart(u32 key, u32 buffer, const u8 *sub, int skip)
+int LoadSubFilePart(AssetEntry *key, void *buffer, const u8 *sub, int skip)
 {
     s16 *entry = FindSubFileEntry(key, sub);
 

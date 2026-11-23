@@ -15,7 +15,7 @@
 int LoadOverlay(OverlayDesc *desc)
 {
     AssetEntry *request = P32_GET(desc->request);
-    OverlayDesc *current = P32_GET(CurrentOverlay);
+    OverlayDesc *current = CurrentOverlay;
 
     if (current != NULL) {
         if (current->id == desc->id) {
@@ -23,10 +23,10 @@ int LoadOverlay(OverlayDesc *desc)
         }
         P32_GET(current->exit)();
         {
-            AssetEntry *old = P32_GET(P32_GET(CurrentOverlay)->request);
+            AssetEntry *old = P32_GET(CurrentOverlay->request);
             u16 flags = old->flags;
 
-            P32_SET(CurrentOverlay, NULL);
+            CurrentOverlay = NULL;
             old->flags = flags & 0xFFFE;
         }
     }
@@ -49,6 +49,6 @@ int LoadOverlay(OverlayDesc *desc)
     ExitCriticalSection();
 #endif
     P32_GET(desc->init)();
-    P32_SET(CurrentOverlay, desc);
+    CurrentOverlay = desc;
     return 0;
 }

@@ -36,7 +36,7 @@ void SpawnBossProjectileEffect(Actor *boss, u32 kind_)
     if (r != NULL) {
         desc = P32_GET(((FxObj *)P32_GET(r->obj))->proj);
         desc->flags = desc->flags | 0x80;
-        InsertSlotAtFront(P32_GET(GameSlotList), r);
+        InsertSlotAtFront(GameSlotList, r);
     }
     SetBossObject((int)(uptr)boss);
 }
@@ -110,7 +110,7 @@ u32 GetEnemyRecordValue(void *obj)
  * when the new one is at least 0x97 closer; with no candidate the target is cleared. */
 void PickLockOnTarget(Actor *a, Actor *unused)
 {
-    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *lst = (SlotList *)ObjectQueue;
     FileSlot *node = P32_GET(lst->head);
     FileSlot *best = NULL;
     s32 bestd = 0x601;
@@ -133,11 +133,11 @@ void PickLockOnTarget(Actor *a, Actor *unused)
                 }
             }
         }
-        lst = (SlotList *)P32_GET(ObjectQueue);
+        lst = (SlotList *)ObjectQueue;
         if (P32_GET(lst->cur) != NULL) {
             P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+        node = P32_GET(((SlotList *)ObjectQueue)->cur);
     }
     cur = (FileSlot *)(uptr)(u32)a->target;
     if (cur == NULL) {
@@ -200,7 +200,7 @@ u32 GetSlotObjectFlag5A(Fsm *s)
 void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
 {
     EnemyObj *obj = (EnemyObj *)obj_;
-    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *lst = (SlotList *)ObjectQueue;
     FileSlot *node = P32_GET(lst->head);
     EnemyObj *nearest = NULL;
     u32 best = 0x7A120;
@@ -222,11 +222,11 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
                 }
             }
         }
-        lst = (SlotList *)P32_GET(ObjectQueue);
+        lst = (SlotList *)ObjectQueue;
         if (P32_GET(lst->cur) != NULL) {
             P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
         }
-        node = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+        node = P32_GET(((SlotList *)ObjectQueue)->cur);
     }
     own = obj->dist;
     if (best == 0x7A120 || own < best) {
@@ -245,7 +245,7 @@ void FindNearestOtherEnemy(s32 *dist, s16 *ang, void *obj_, u16 *flag)
 /* Picks a random enemy of the list ObjectQueue (random number modulo the list count at +0xC) and applies PlaySoundFromSource(block, 2). */
 void PlayRandomEnemySound(void)
 {
-    SlotList *lst = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *lst = (SlotList *)ObjectQueue;
     u32 cnt = lst->count;
     u32 idx;
     u32 i;
@@ -254,15 +254,15 @@ void PlayRandomEnemySound(void)
     if (cnt == 0) {
         return;
     }
-    idx = (GetRandomNumber() & 0xFFFF) % ((SlotList *)P32_GET(ObjectQueue))->count;
+    idx = (GetRandomNumber() & 0xFFFF) % ((SlotList *)ObjectQueue)->count;
     i = 0;
-    n = RewindListCursor(P32_GET(ObjectQueue));
+    n = RewindListCursor(ObjectQueue);
     while (n != NULL) {
         if ((i & 0xFFFF) == (idx & 0xFFFF)) {
             PlaySoundFromSource(P32_GET(n->obj), 2);
             break;
         }
-        n = AdvanceListCursor(P32_GET(ObjectQueue));
+        n = AdvanceListCursor(ObjectQueue);
         i++;
     }
 }
@@ -366,7 +366,7 @@ void MarkObjectHitByExplosion(void *slot_)
     u32 v;
 
     if (cls == 0x900) {
-        s0 = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        s0 = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         v = GetObjectVisibility(P32_GET(slot->obj));
     } else if (cls == 0x100) {
         s0 = (Actor *)P32_GET(slot->obj);

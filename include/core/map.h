@@ -39,7 +39,7 @@ void ReleaseMapObject(u32 id, u32 flag);
 FileSlot *StartCellLoad(int cellArg);
 void AgeMapObjects(void);
 void QueueOverlayCallbackSlot(void);
-void QueueMapBlockSlots(int x, u32 queue, int y, int z);
+void QueueMapBlockSlots(int x, SlotList *queue, int y, int z);
 void LinkUnitContexts(void);
 void GetLevelStartPos(int type, StartPos *out);
 void RememberLevelStartPos(int type, void *obj);
@@ -61,6 +61,6 @@ void DrawCellWordDebug(LevelInfo *level);
 void DrawLevelDebugInfo(void);
 FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out);
 void UnloadUnusedSlots(FileSlot **keep);
-void StartLoadingAroundCell(int cell, u32 queue);
+void StartLoadingAroundCell(int cell, SlotList *queue);
 
 #endif

@@ -497,11 +497,11 @@ void TextureHandler(void)
 
     sprintf((char *)name, TpgFormat, AreaVariant[0]);
     file = &AssetTable[TextureFileId[0]];
-    size = GetSubFileSize((u32)(uptr)file, (const u8 *)name);
+    size = GetSubFileSize(file, (const u8 *)name);
     if (size == 0) {
         name[0] = *(u32 *)DefaultTexturePageName;
         ((char *)name)[4] = DefaultTexturePageNameLast;
-        size = GetSubFileSize((u32)(uptr)file, (const u8 *)name);
+        size = GetSubFileSize(file, (const u8 *)name);
         if (size == 0) {
             return;
         }

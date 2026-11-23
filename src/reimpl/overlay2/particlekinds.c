@@ -693,7 +693,7 @@ FileSlot *CreateEffectEmitter(void *pos_, int id_)
     blk->y = pos[1];
     blk->desc = id;
     (blk->z = pos[2]);
-    InsertSlotAtFront(P32_GET(EffectSlotList[0]), s0);
+    InsertSlotAtFront(EffectSlotList[0], s0);
     return s0;
 }
 
@@ -918,7 +918,7 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
         } while (!(face->listFlags & 0x80));
     }
     PopMatrix();
-    InsertSlotAtFront(P32_GET(GameSlotList), slot);
+    InsertSlotAtFront(GameSlotList, slot);
 }
 
 // 0x800CD2A8

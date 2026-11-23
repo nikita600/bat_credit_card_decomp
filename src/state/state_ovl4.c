@@ -3,11 +3,11 @@
 #include "reloc.h"
 #include "ovl4.h"
 
-P32(struct_NostGame) NostalgiaGame;
+struct NostGame *NostalgiaGame;
 
 /* State storage to clear on module load. */
 const StateObj StateObjs_ovl4[] = {
-    { 4, (void *)&NostalgiaGame },
+    { sizeof(NostalgiaGame), &NostalgiaGame },
     { 0, NULL }
 };
 const int StateObjCount_ovl4 = 1;

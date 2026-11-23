@@ -13,8 +13,6 @@
 
 #define SLOT_COUNT 4
 
-#define SLOT_WORDS 5
-
 GVAR(u32, TextStrings, []);         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
 
 GVAR(u16, PauseCountdown, []);         /* [0]: selects whether the second message line (SecondMessageLine) is shown */
@@ -40,26 +38,26 @@ u16 NextMessageSerial(void)
  * table and releases the file buffer. Remembers `gen` in MessageGenSerial. */
 void FreeMessageSlots(u32 gen)
 {
-    StringSlot *slot = (StringSlot *)MessageSlotTable;
+    StringSlot *slot = MessageSlotTable;
     u32 i;
     u32 *tab;
     u32 idx;
 
     for (i = 0; i < 4; i++, slot++) {
-        if (slot->buffer == 0 || slot->c < (u16)gen) {
+        if (slot->buffer == 0 || slot->generation < (u16)gen) {
             continue;
         }
-        idx = slot->a;
-        if (slot->unk10 != 0) {
-            tab = (u32 *)(uptr)(u32)slot->unk4;
+        idx = slot->start;
+        if (slot->count != 0) {
+            tab = slot->strings;
             do {
                 tab[(u16)idx] = 0;
-                slot->unk10--;
+                slot->count--;
                 idx++;
-            } while (slot->unk10 != 0);
+            } while (slot->count != 0);
         }
-        FreeMemory((void *)(uptr)(u32)slot->buffer);
-        (slot->buffer = 0);
+        FreeMemory(slot->buffer);
+        slot->buffer = NULL;
     }
     MessageGenSerial = gen;
 }
@@ -88,16 +86,16 @@ void FreeMessageSlotsIfLoaded(u32 which)
 /* Empties the four text slots (kind 0x30), the two string tables and the state of the text system. */
 void ResetMessageSlots(void)
 {
-    StringSlot *slot = (StringSlot *)MessageSlotTable;
+    StringSlot *slot = MessageSlotTable;
     s16 i;
 
     for (i = 0; i < 4; i++) {
-        (slot[i].buffer = 0);
-        slot[i].unk4 = 0;
-        slot[i].a = 0;
-        slot[i].unk10 = 0;
-        slot[i].c = 0;
-        slot[i].id = 0;
+        slot[i].buffer = NULL;
+        slot[i].strings = NULL;
+        slot[i].start = 0;
+        slot[i].count = 0;
+        slot[i].generation = 0;
+        slot[i].asset = NULL;
         slot[i].kind = 0x30;
     }
     for (i = 0; i < 0xB0; i++) {
@@ -108,7 +106,7 @@ void ResetMessageSlots(void)
     }
     CurrentMessageId = 0xFF;
     MessageGenSerial = 0;
-    TextStringTable = (u32)(uptr)TextStrings;
+    TextStringTable = TextStrings;
 }
 
 // 0x8002C81C
@@ -122,14 +120,15 @@ void ResetMessageUsage(void)
     }
 }
 
-/* 0x8002C844 */
-u32 *FindFreeMessageSlot(void)
+// 0x8002C844
+/* Returns the first free message slot, or NULL when all slots are in use. */
+StringSlot *FindFreeMessageSlot(void)
 {
-    u32 *p = MessageSlotTable;
+    StringSlot *p = MessageSlotTable;
     int i;
 
-    for (i = 0; i < SLOT_COUNT; i++, p += SLOT_WORDS) {
-        if (*p == 0) {
+    for (i = 0; i < SLOT_COUNT; i++, p++) {
+        if (p->buffer == NULL) {
             return p;
         }
     }
@@ -139,7 +138,7 @@ u32 *FindFreeMessageSlot(void)
 // 0x8002C87C
 /* The largest size of the message file `id` over the seven sub-files in the table MessageFileNames (the selector of each
  * is three bytes of the table entry plus `kind`). */
-int GetMessageFileSize(int id, int kind)
+int GetMessageFileSize(AssetEntry *asset, int kind)
 {
     u8 sub[4];
     u32 biggest = 0;
@@ -151,7 +150,7 @@ int GetMessageFileSize(int id, int kind)
         sub[0] = P32_GET(MessageFileNames[i])[0];
         sub[1] = P32_GET(MessageFileNames[i])[1];
         sub[2] = P32_GET(MessageFileNames[i])[2];
-        size = GetSubFileSize(id, sub);
+        size = GetSubFileSize(asset, sub);
         if (biggest < size) {
             biggest = size;
         }
@@ -163,9 +162,8 @@ int GetMessageFileSize(int id, int kind)
 /* Loads the message file `id` (sub-file number `index` of the table, with `kind`) into `buf` and makes the slot
  * describe it: the zero-terminated strings in `str` (a list ended by an empty string) are entered into the string
  * table TextStringTable from entry `a` on, `count` in the slot. Returns the result of the setup (non-zero = failed). */
-int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c)
+int LoadMessageSlot(StringSlot *slot, void *str, AssetEntry *asset, int kind, u16 a, u16 index, u16 c)
 {
-    StringSlot *slot = (StringSlot *)s;
     u8 sub[5];
     u32 *tab;
     s8 *p;
@@ -178,17 +176,17 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
     sub[2] = P32_GET(MessageFileNames[index])[2];
     sub[3] = kind;
     sub[4] = 0;
-    r = LoadSubFile((AssetEntry *)(uptr)(u32)id, str, sub);
+    r = LoadSubFile(asset, str, sub);
     if (r != 0) {
         return r;
     }
     slot->kind = kind;
-    tab = (u32 *)(uptr)(u32)TextStringTable;
-    slot->c = c;
-    slot->a = a;
-    slot->id = id;
-    (slot->buffer = (u32)(uptr)str);
-    slot->unk4 = (u32)(uptr)tab;
+    tab = TextStringTable;
+    slot->generation = c;
+    slot->start = a;
+    slot->asset = asset;
+    slot->buffer = str;
+    slot->strings = tab;
     p = (s8 *)str;
     idx = a;
     count = 0;
@@ -203,21 +201,22 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
             count++;
         } while (*p != 0);
     }
-    slot->unk10 = count;
+    slot->count = count;
     return 0;
 }
 
-/* 0x8002CA7C */
-int LoadMessages(int a, int id, int kind_raw, u32 value)
+// 0x8002CA7C
+/* Loads the selected message file into a free slot and populates the requested string table. */
+int LoadMessages(int a, AssetEntry *asset, int kind_raw, u32 *table)
 {
     s8 kind = (s8)kind_raw;
     u32 size;
-    u32 saved;
-    u32 *slot;
+    u32 *saved;
+    StringSlot *slot;
     void *buf;
     int result;
 
-    size = GetMessageFileSize(id, kind);
+    size = GetMessageFileSize(asset, kind);
     if (size == 0) {
         return 0;
     }
@@ -233,8 +232,8 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
     }
 
     saved = TextStringTable;
-    TextStringTable = value;
-    result = LoadMessageSlot(slot, buf, id, kind, (u16)a, CurrentMessageId, MessageGenSerial);
+    TextStringTable = table;
+    result = LoadMessageSlot(slot, buf, asset, kind, (u16)a, CurrentMessageId, MessageGenSerial);
     TextStringTable = saved;
 
     if (result == 0) {
@@ -244,17 +243,18 @@ int LoadMessages(int a, int id, int kind_raw, u32 value)
     return result;
 }
 
-/* 0x8002CBE0 */
+// 0x8002CBE0
+/* Loads screen messages into the current string table starting at entry a. */
 int LoadScreenMessages(int a, AssetEntry *entry, int b)
 {
-    /* The loaders take the asset by address in an int, as the original does (32-bit target). */
-    return LoadMessages((u16)a, (int)(uptr)entry, (s8)b, TextStringTable);
+    return LoadMessages((u16)a, entry, (s8)b, TextStringTable);
 }
 
-/* 0x8002CC0C */
-int LoadMessagesByIdKind(int id, int kind, u32 value)
+// 0x8002CC0C
+/* Loads a message file into the supplied string table from its first entry. */
+int LoadMessagesByIdKind(AssetEntry *asset, int kind, u32 *table)
 {
-    return LoadMessages(0, id, (s8)kind, value);
+    return LoadMessages(0, asset, (s8)kind, table);
 }
 
 // 0x8002CC40
@@ -268,7 +268,7 @@ int LoadMessageStrings(int which)
     MessageSerial = NextMessageSerial();
 
     if ((u16)which != 0xFF) {
-        result = LoadMessages(0, (int)(uptr)&AssetTable[TextureFileId[0]], 0x30, (u32)(uptr)MessageStringTable);
+        result = LoadMessages(0, &AssetTable[TextureFileId[0]], 0x30, MessageStringTable);
     }
 
     MessageFramesLeft = 0;
@@ -281,13 +281,13 @@ int LoadMessageStrings(int which)
 /* Hands every used text slot to LoadMessageSlot until one of them accepts; returns its result or 0. */
 int LoadMessageIntoFreeSlot(int arg)
 {
-    StringSlot *slot = (StringSlot *)MessageSlotTable;
+    StringSlot *slot = MessageSlotTable;
     u16 i;
 
     for (i = 0; i < 4; i++, slot++) {
         if (slot->buffer != 0) {
-            int r = LoadMessageSlot((u32 *)slot, (void *)(uptr)(u32)slot->buffer, slot->id, slot->kind,
-                                  slot->a, (u16)arg, slot->c);
+            int r = LoadMessageSlot(slot, slot->buffer, slot->asset, slot->kind,
+                                  slot->start, (u16)arg, slot->generation);
             if (r != 0) {
                 return r;
             }
@@ -320,7 +320,7 @@ void ShowMessageFor(int id, int count)
     if (id16 == 0xFF) {
         MessageFramesLeft = 0x7D00;
         ActiveMessageId = (s16)id;
-        CurrentMessageString = SystemMessageStrings[0];
+        CurrentMessageString = (const char *)(uptr)SystemMessageStrings[0];
         return;
     }
 
@@ -336,7 +336,7 @@ void ShowMessageFor(int id, int count)
     }
 
     ActiveMessageId = (s16)id;
-    CurrentMessageString = MessageStringTable[id16];
+    CurrentMessageString = (const char *)(uptr)MessageStringTable[id16];
     MessageFramesLeft = (((count * 2) & 0xFFFE) * 125) / 100;
 }
 
@@ -366,7 +366,7 @@ void DrawMessageBox(int flag)
         return;
     }
     MessageFramesLeft--;
-    MeasureText(0xFF, (const void *)(uptr)(u32)CurrentMessageString, &r);
+    MeasureText(0xFF, CurrentMessageString, &r);
     r.x = 0xA0 - r.w / 2;
     if (f != 0) {
         r.y = 0xAA - r.h;
@@ -375,9 +375,9 @@ void DrawMessageBox(int flag)
     }
     if (f != 0) {
         SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
-        P32_GET(DisplayedBuffer)->isbg = 0;
-        P32_GET(DrawingBuffer)->isbg = 0;
-        PutDrawEnv(&P32_GET(DisplayedBuffer)->clipX);
+        DisplayedBuffer->isbg = 0;
+        DrawingBuffer->isbg = 0;
+        PutDrawEnv(&DisplayedBuffer->clipX);
         p.len = 5;
         p.code = 0x28;
         p.x0 = r.x - 4;
@@ -394,11 +394,11 @@ void DrawMessageBox(int flag)
         DrawPrim(&p);
         DrawSync(0);
     }
-    DrawText(0xFF, r.x, r.y, (const void *)(uptr)(u32)CurrentMessageString);
+    DrawText(0xFF, r.x, r.y, CurrentMessageString);
     if (f != 0) {
-        PutDrawEnv(&P32_GET(P32_GET(DisplayedBuffer)->next)->clipX);
-        P32_GET(DisplayedBuffer)->isbg = 1;
-        P32_GET(DrawingBuffer)->isbg = 1;
+        PutDrawEnv(&P32_GET(DisplayedBuffer->next)->clipX);
+        DisplayedBuffer->isbg = 1;
+        DrawingBuffer->isbg = 1;
         SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
         return;
     }

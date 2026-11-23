@@ -2,6 +2,7 @@
 /* MAIN 0x80026DAC-0x80028B88: hypothetical source file mocap/mocap.c (guess; extent and name are ours) */
 
 #include "game.h"
+#include "core/slots.h"
 #include "gte.h"
 #include "reimpl_common.h"
 #include "mocap/mocap.h"
@@ -35,15 +36,13 @@ typedef struct CmdActor {
 } CmdActor;
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
-GVAR(P32(struct_RayObj), MapSelectorObject);       /* the world object of the current map selector */
+GVAR(struct RayObj *, MapSelectorObject);       /* the world object of the current map selector */
 
 GVAR(u32, SavedStackPointer);           /* the stack pointer that SetSp returned */
 
 GVAR(u32, RenderCameraPosition, []);
 GVAR(Matrix, BlendedPose, [32]);          /* the blended pose: 32 matrices */
 /* Command byte queues of the units (three bytes at 0x11BC of the state block) and their interpreters. */
-
-GVAR(u32, GameSlotList, []);
 
 void SwapBytePair(u8 *p);
 int SwitchActorAnimation(MocapObj *obj, u32 id, u32 speed);
@@ -89,7 +88,7 @@ void SetupMapView(s16 sel)
     row = (s32)RenderCameraPositionZ[0] / 0x8000;
     MiddleCellRow = row;
     MapBaseIndex = col + (row << 7);
-    P32_SET(MapSelectorObject, &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF]);
+    MapSelectorObject = &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF];
     PLAT_STACK_ENTER();
     ClearSeenTiles();
     DrawVisibleCells();
@@ -107,7 +106,7 @@ void SetupViewAngleTable(void)
     s16 scale;
     s16 i;
 
-    P32_SET(ViewAngleTable, p);
+    ViewAngleTable = p;
     AngleTableSize = 0;
     do {
         angle = *p++;
@@ -132,17 +131,18 @@ void SetupViewAngleTable(void)
 }
 
 // 0x80026FAC
+/* Allocates the buffer used for model index lists. */
 void AllocModelLists(void)
 {
-    P32_SET(ModelIndexLists, AllocMemory(0x2000));
+    ModelIndexLists = AllocMemory(0x2000);
 }
 
 // 0x80026FD0
 /* Frees the model index lists allocated by AllocModelLists. */
 void FreeModelLists(void)
 {
-    FreeMemory(P32_GET(ModelIndexLists));
-    P32_SET(ModelIndexLists, NULL);
+    FreeMemory(ModelIndexLists);
+    ModelIndexLists = NULL;
 }
 
 // 0x80026FF8
@@ -726,7 +726,7 @@ int StepActorAnimation(MocapObj *obj)
     } else {
         a->animPos += step;
         if (a->flags & 0x2000) {
-            ((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->rotY += a->stepRot;
+            ((Actor *)(uptr)(u32)CurrentScene[0]->field38)->rotY += a->stepRot;
         } else {
             a->accX += a->stepX;
             a->accRot += a->stepRot;
@@ -1130,7 +1130,7 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
                     void *r = SpawnProjectile(&pos->x, obj, q, info->b27);
 
                     if (r != NULL) {
-                        InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], r);
+                        InsertSlotAtFront(GameSlotList, r);
                         CountDownSpecialCharge(info);
                     }
                 }
@@ -1196,7 +1196,7 @@ void RunActorCommandQueue(int unused, void *obj_, Actor *pos)
                     void *r = SpawnProjectile(&pos->x, NULL, q, id);
 
                     if (r != NULL) {
-                        InsertSlotAtFront((void *)(uptr)(u32)GameSlotList[0], r);
+                        InsertSlotAtFront(GameSlotList, r);
                     }
                 }
                 obj->f65 = 0x3C;

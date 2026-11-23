@@ -100,7 +100,7 @@ s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
  * (EncounterCount), the table EncounterTable is sorted with CompareSceneObjects. */
 void ArrangeObjectsByNode(void)
 {
-    SlotList *list = (SlotList *)P32_GET(ObjectQueue);
+    SlotList *list = (SlotList *)ObjectQueue;
     FileSlot *s;
 
     s = P32_GET(list->head);
@@ -111,11 +111,11 @@ void ArrangeObjectsByNode(void)
             (u16)IsKnownGraph(P32_GET(((EnemyObj *)P32_GET(s->obj))->map)) == 1) {
             AppendEncounterEntry((u32)(uptr)s);
         }
-        list = (SlotList *)P32_GET(ObjectQueue);
+        list = (SlotList *)ObjectQueue;
         if (P32_GET(list->cur) != 0) {
             P32_SET(list->cur, P32_GET(P32_GET(list->cur)->next));
         }
-        s = P32_GET(((SlotList *)P32_GET(ObjectQueue))->cur);
+        s = P32_GET(((SlotList *)ObjectQueue)->cur);
     }
     if (EncounterCount != 0) {
         InsertionSortWords(EncounterTable, EncounterCount, (EnemyCmp)CompareSceneObjects);
@@ -150,7 +150,7 @@ void ClearObjectHalfwords(EnemyObj *obj)
 /* Reads halfword `a` of the 210 byte record `b` of EnemyRecordTable (offset 0x8C); -1 there means the default DefaultEnemyValues[a]. */
 s16 GetKindRecordHalfword(u8 a, u8 b)
 {
-    u16 v = *(u16 *)(P32_GET(EnemyRecordTable) + b * 210 + 0x8C + a * 2);
+    u16 v = *(u16 *)(EnemyRecordTable + b * 210 + 0x8C + a * 2);
 
     if ((s16)v == -1) {
         v = DefaultEnemyValues[a];
@@ -699,7 +699,7 @@ u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
     default:
         return 0xFF;
     }
-    rec = P32_GET(EnemyRecordTable) + P32_GET(obj->data)->type * 210 + off;
+    rec = EnemyRecordTable + P32_GET(obj->data)->type * 210 + off;
     r = (u16)GetRandomNumber() % 255 + 1;
     obj->step = 0;
     if (mode == 1) {
@@ -829,7 +829,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
  * and runs MarkNeighbourNodes for each of the GraphCount graphs of GraphList. Returns 0. */
 int RebuildNodeNumbering(void)
 {
-    Actor *scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+    Actor *scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
     PathGraph *g = (PathGraph *)P32_GET(scene->map);
     u32 start;
     u8 i;
@@ -841,14 +841,14 @@ int RebuildNodeNumbering(void)
     if ((u8)start == 0xFF) {
         start = 0;
     }
-    if (P32_GET(LastNumberedGraph) != g) {
+    if (LastNumberedGraph != g) {
         ResetPathGraph(g);
-        P32_SET(LastNumberedGraph, g);
+        LastNumberedGraph = g;
         RebuildGraphList(g);
     }
     StepNodeMarking(g, (u8)start);
     for (i = 0; i < GraphCount; i++) {
-        MarkNeighbourNodes((PathGraph *)P32_GET(GraphList[i]));
+        MarkNeighbourNodes((PathGraph *)GraphList[i]);
     }
     return 0;
 }
@@ -1217,7 +1217,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     if (MarkedBitSet[5] & 0x20) {
         return 0x29;
     }
-    if ((u16)HasZeroKindLimit((FileSlot *)P32_GET(CurrentScene[0])) == 1) {
+    if ((u16)HasZeroKindLimit((FileSlot *)CurrentScene[0]) == 1) {
         return (s16)EnemyTurnAnim6State(obj);
     }
     if (obj->dist > 0x300) {
@@ -1398,11 +1398,11 @@ int EnemyStunnedState(EnemyObj *obj)
     EnemyRec *data = P32_GET(obj->data);
 
     if (obj->step == 0) {
-        if (FLD32(((u8 *)(uptr)(u32)P32_GET(CurrentScene[0])->field38), 0x4C) == 0) {
+        if (FLD32(((u8 *)(uptr)(u32)CurrentScene[0]->field38), 0x4C) == 0) {
             u8 k = data->event;
 
             if (k != 0 && k < 0x80) {
-                StartObjectScript(obj, P32_GET(ScriptSlotList), k);
+                StartObjectScript(obj, ScriptSlotList, k);
             }
         }
         obj->pushX = 0;
@@ -1982,10 +1982,10 @@ u32 AddToByteList(u8 v, u8 *list, u8 count)
 /* Frees the table EnemyRecordTable (if any) and clears the pointer. */
 void FreeEnemyTable(void)
 {
-    if (P32_GET(EnemyRecordTable) != 0) {
-        FreeMemory(P32_GET(EnemyRecordTable));
+    if (EnemyRecordTable != 0) {
+        FreeMemory(EnemyRecordTable);
     }
-    P32_SET(EnemyRecordTable, 0);
+    EnemyRecordTable = 0;
 }
 
 // 0x800C56E0
@@ -2020,11 +2020,11 @@ void LoadEnemyData(u32 level)
     int size;
 
     EnemyHitPending = 0;
-    size = GetSubFileSize((u32)(uptr)AssetTable, NmesChunkName);
+    size = GetSubFileSize(AssetTable, NmesChunkName);
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(EnemySourceName, 0x1CBF);
     }
-    base = (u8 *)((LevelDataArea *)P32_GET(LevelDataBase))->minimap;
+    base = (u8 *)((LevelDataArea *)LevelDataBase)->minimap;
     if (LoadSubFile(AssetTable, base, NmesChunkName) != 0) {
         CORE_FAIL(EnemySourceName, 0x1CCB);
     }
@@ -2046,14 +2046,14 @@ void LoadEnemyData(u32 level)
     }
     count = (u8)n;
     if (count != 0) {
-        P32_SET(EnemyRecordTable, AllocMemory(count * 210));
-        if (P32_GET(EnemyRecordTable) == 0) {
+        EnemyRecordTable = AllocMemory(count * 210);
+        if (EnemyRecordTable == 0) {
             CORE_FAIL(EnemySourceName, 0x1CE8);
         }
         k = CurrentLevelNumber[0];
         if (k != 0 && (u8)(k - 0x10) >= 2) {
             for (w = 0; w < count; w++) {
-                COPY_BYTES(P32_GET(EnemyRecordTable) + w * 210, base + list[w] * 210, 210);
+                COPY_BYTES(EnemyRecordTable + w * 210, base + list[w] * 210, 210);
             }
             for (w = 0; w < WorldObjectCount; w++) {
                 MapObj *m = MAP_OBJ(w);
@@ -2069,7 +2069,7 @@ void LoadEnemyData(u32 level)
                 }
             }
         } else {
-            COPY_BYTES(P32_GET(EnemyRecordTable), base + 0x1554, 0x834);
+            COPY_BYTES(EnemyRecordTable, base + 0x1554, 0x834);
         }
     }
     SetBossValue(0);

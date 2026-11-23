@@ -128,7 +128,7 @@ void UpdateScreenFlash(u8 idx)
 void SetMinimapNibble(s16 x, s16 y, s16 val)
 {
     u16 sh = 0;
-    u16 *p = ((LevelDataArea *)P32_GET(LevelDataBase))->minimap + x / 4 + y * 8;
+    u16 *p = ((LevelDataArea *)LevelDataBase)->minimap + x / 4 + y * 8;
 
     switch (x & 3) {
     case 1: sh = 4; break;
@@ -143,7 +143,7 @@ void SetMinimapNibble(s16 x, s16 y, s16 val)
  * + 0x9800, centres the view (MinimapCenterX / MinimapCenterZ) and uploads the buffer to VRAM. Always returns 2. */
 int BuildMinimapBuffer(void)
 {
-    if (P32_GET(LevelDataBase) != 0) {
+    if (LevelDataBase != 0) {
         Vec3 pos;
         Actor *scene;
         u32 *map = (u32 *)OverlayLoadArea;
@@ -163,11 +163,11 @@ int BuildMinimapBuffer(void)
 
         (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        scene = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
+        scene = (Actor *)(uptr)(u32)CurrentScene[0]->field38;
         GetCurrentLevelStartWorldPos(&pos);
         cx = (u32)pos.x >> 15;
         cz = (u32)pos.z >> 15;
-        out = ((LevelDataArea *)P32_GET(LevelDataBase))->minimap;
+        out = ((LevelDataArea *)LevelDataBase)->minimap;
         px = (u32)scene->x >> 15;
         pz = (u32)scene->z >> 15;
         for (row = 0; row < 0x20; row++) {
@@ -217,7 +217,7 @@ int BuildMinimapBuffer(void)
         rect.y = tex[1] + 0x20;
         rect.w = 8;
         rect.h = 0x20;
-        LoadImage(&rect, ((LevelDataArea *)P32_GET(LevelDataBase))->minimap);
+        LoadImage(&rect, ((LevelDataArea *)LevelDataBase)->minimap);
         DrawSync(0);
     }
     return 2;
@@ -237,8 +237,8 @@ void UpdateMinimapScroll(void)
         if (PanelSlidePhase > ONE) {
             PanelSlidePhase = ONE;
             PanelSlideStep = -PanelSlideStep;
-            if (P32_GET(MinimapScrollCallback) != 0) {
-                P32_GET(MinimapScrollCallback)();
+            if (MinimapScrollCallback != 0) {
+                MinimapScrollCallback();
             }
         }
     }
@@ -248,7 +248,7 @@ void UpdateMinimapScroll(void)
 /* Starts the minimap scroll: stores the callback and a step of 0x100. */
 void StartMinimapScroll(MapScrollCb cb)
 {
-    P32_SET(MinimapScrollCallback, cb);
+    MinimapScrollCallback = cb;
     PanelSlideStep = 0x100;
 }
 
@@ -789,10 +789,10 @@ void SelectHudMessageColours(u16 id)
     HudMessageId = id;
     HudMessageTimer = 0x50;
     switch (id) {
-    case 1: P32_SET(HudMessageColours, HudMessageColoursSet1); break;
-    case 2: P32_SET(HudMessageColours, HudMessageColoursSet2); break;
-    case 3: P32_SET(HudMessageColours, HudDefaultColours); break;
-    case 4: P32_SET(HudMessageColours, HudMessageColoursSet4); break;
+    case 1: (HudMessageColours = HudMessageColoursSet1); break;
+    case 2: (HudMessageColours = HudMessageColoursSet2); break;
+    case 3: (HudMessageColours = HudDefaultColours); break;
+    case 4: (HudMessageColours = HudMessageColoursSet4); break;
     }
 }
 
@@ -805,16 +805,16 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
     int set = 0;
 
     if (a->stateFlags & 0x10) {
-        P32_SET(HudMessageColours, HudMessageColoursSet4);
+        HudMessageColours = HudMessageColoursSet4;
         set = 4;
     } else if (a->b5C) {
-        P32_SET(HudMessageColours, HudMessageColoursSet1);
+        HudMessageColours = HudMessageColoursSet1;
         set = 1;
     } else if (a->b5D) {
-        P32_SET(HudMessageColours, HudMessageColoursSet2);
+        HudMessageColours = HudMessageColoursSet2;
         set = 2;
     } else if (a->b5E) {
-        P32_SET(HudMessageColours, HudDefaultColours);
+        HudMessageColours = HudDefaultColours;
         set = 3;
     }
     if (set != 0) {
@@ -839,7 +839,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
             break;
         }
 #undef GAUGE_STEP
-        DrawHudGauge(pics, P32_GET(HudMessageColours), cur, HudGaugeValue, 0x10, 0x3C);
+        DrawHudGauge(pics, HudMessageColours, cur, HudGaugeValue, 0x10, 0x3C);
         HudMessageTimer--;
     } else {
         HudGaugeValue = 0;

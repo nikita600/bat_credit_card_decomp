@@ -40,11 +40,11 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
         return 1;
     }
 #endif
-    P32_SET(MovieWorkBuffer, AllocMemory(0x11000));
-    if (P32_GET(MovieWorkBuffer) == NULL) {
+    MovieWorkBuffer = AllocMemory(0x11000);
+    if (MovieWorkBuffer == NULL) {
         CORE_FAIL(MovieSourceName, 0xFD);
     }
-    DecDCTvlcBuild(P32_GET(MovieWorkBuffer));
+    DecDCTvlcBuild(MovieWorkBuffer);
     if (CdSearchFile(file, P32_GET(movie->path)) == 0) {
         return 3;
     }
@@ -118,8 +118,8 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
     if (CurrentMovieState.abort != 0) {
         result = 1;
     }
-    FreeMemory(P32_GET(MovieWorkBuffer));
-    P32_SET(MovieWorkBuffer, NULL);
+    FreeMemory(MovieWorkBuffer);
+    MovieWorkBuffer = NULL;
     return result;
 }
 
@@ -318,7 +318,7 @@ void DecodeMovieFrame(u32 *stream)
 {
     if (stream) {
         CurrentMovieState.inIdx ^= 1;
-        DecDCTvlc2(stream, (u32 *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], P32_GET(MovieWorkBuffer));
+        DecDCTvlc2(stream, (u32 *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
         StFreeRing(stream);
     }
 }
