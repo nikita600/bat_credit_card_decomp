@@ -12,7 +12,14 @@ GVAR(u16, DefaultButtonMasks, []);                 /* default button masks */
 GVAR(u16, StickDpadDirty);
 GVAR(u16, PadPortsInitialised);
 
+/* The original key tables index the selected layout followed by the default layout. */
+static inline u16 PadMaskBySlot(const PadPort *port, unsigned slot)
+{
+    return slot < BTN_COUNT ? port->maskA[slot] : port->maskB[slot - BTN_COUNT];
+}
+
 int IsKnownPadType(int a);
+void InitPadPorts(const PadScript *script);
 void PollPadPorts(void);
 void UpdatePadPorts(void);
 void ReadPadsAndRunScripts(void);

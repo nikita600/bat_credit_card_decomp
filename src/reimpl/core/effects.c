@@ -146,8 +146,8 @@ void DrawEffects(void)
 
     req.colors = LightColourTable;
     req.minDepth = 8;
-    req.primitive = (u8 *)(uptr)PrimitiveBufferCursor;
-    req.primitiveEnd = (u8 *)(uptr)PrimitiveBufferEnd - 0xA00;
+    req.primitive = PrimitiveBufferCursor;
+    req.primitiveEnd = PrimitiveBufferEnd - 0xA00;
     req.primitiveCount = PrimitiveCount;
     for (i = 0; i < RunningEffectCount; i++) {
         SpawnRec *rec = &RunningEffects[i];
@@ -165,7 +165,7 @@ void DrawEffects(void)
             u16 k;
 
             for (k = 0; k < 6; k++) {
-                req.uvPages[k] = P32_GET(P32_GET(obj->unit)->ctx2[k]);
+                req.uvPages[k] = obj->unit->ctx2[k];
             }
         }
         h24 = rec->h24;
@@ -185,13 +185,13 @@ void DrawEffects(void)
         }
         req.zOffset = 0;
         req.uvOffset = 0;
-        req.textures = P32_GET(obj->anims);
-        req.colorIndices = P32_GET(obj->colQuads);
+        req.textures = obj->anims;
+        req.colorIndices = obj->colQuads;
         req.commands = (u8 *)rec->model->data;
         rec->draw(&req, rec);
     }
     RunningEffectCount = 0;
-    PrimitiveBufferCursor = (u32)(uptr)req.primitive;
+    PrimitiveBufferCursor = req.primitive;
     PrimitiveCount = req.primitiveCount;
 }
 
@@ -347,12 +347,12 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
         RenderPolyCommands(req);
         PopMatrix();
         PlaceShapePoints(&who->x, shape, model);
-        PrimitiveBufferCursor = (u32)(uptr)req->primitive;
+        PrimitiveBufferCursor = req->primitive;
         PrimitiveCount = req->primitiveCount;
         if ((u16)shadow == 1) {
             DrawObjectShadow(who, shape);
         }
-        req->primitive = (u8 *)(uptr)PrimitiveBufferCursor;
+        req->primitive = PrimitiveBufferCursor;
         req->primitiveCount = PrimitiveCount;
         (void)rot;
     }

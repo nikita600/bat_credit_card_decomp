@@ -2,11 +2,14 @@
 #ifndef OVERLAY6_SAVELOAD_H
 #define OVERLAY6_SAVELOAD_H
 
-#include "ovl6.h"
+#include "game.h"
+
+struct CardEntry;
 
 void ClearSaveSlot(u8 *slot);
 void ClearAllSaveSlots(void);
 void AllocSaveSlotBuffer(void);
+void FreeSaveSlotBuffer(void);
 void BuildSlotLabels(void);
 char *GetSlotLabel(u16 idx);
 int SaveSlotToCard(u16 idx, u8 *hdr);
@@ -24,8 +27,8 @@ int WaitCardSoftwareEvent(void);
 int StartCardStatusRequest(int port);
 int ReadCardOfPort(int port);
 char *GetSaveMessageText(int idx);
-int ListCardFiles(CardEntry *out, const char *name, u16 card, u16 *blocks);
-int CountCardFiles(CardEntry *out, const char *name, u16 card);
+int ListCardFiles(struct CardEntry *out, const char *name, u16 card, u16 *blocks);
+int CountCardFiles(struct CardEntry *out, const char *name, u16 card);
 int DeleteCardFile(const char *name, u16 card);
 u16 GetCardFreeBlocks(u16 card, const char *name);
 int FormatCardPort(int card);

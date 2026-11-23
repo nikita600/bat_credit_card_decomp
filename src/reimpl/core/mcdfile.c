@@ -45,7 +45,7 @@ int OpenMcdEntry(AssetEntry *entry)
     }
 
     if (entry->buffer == 0) {
-        (entry->buffer = (u32)(uptr)AllocMemory(0x800));
+        (entry->buffer = AllocMemory(0x800));
         if (entry->buffer == 0) {
             if (AssetDebugFlags & 2) {
                 printf(McdBufferAllocFailFormat, entry->id);
@@ -57,7 +57,7 @@ int OpenMcdEntry(AssetEntry *entry)
         }
     }
 
-    result = ReadAssetHeader(entry, (void *)(uptr)entry->buffer, 0, 1);
+    result = ReadAssetHeader(entry, entry->buffer, 0, 1);
     if (result != 0) {
         return result;
     }
@@ -80,7 +80,7 @@ s16 *FindSubFileEntry(AssetEntry *entry, const u8 *sub)
     }
 
     idx = HashSubFileName(sub);
-    slot = (u8 *)(uptr)(u32)entry->buffer + ((s16)idx << 3);
+    slot = entry->buffer + ((s16)idx << 3);
     for (probes = 0; probes < 0x21; probes++) {
         if (slot[4] == sub[0] && slot[5] == sub[1] && slot[6] == sub[2] && slot[7] == sub[3]) {
             return (s16 *)slot;
@@ -89,7 +89,7 @@ s16 *FindSubFileEntry(AssetEntry *entry, const u8 *sub)
         slot += 8;
         if ((s16)idx >= 0x100) {
             idx = 0;
-            slot = (u8 *)(uptr)(u32)entry->buffer;
+            slot = entry->buffer;
         }
     }
     return 0;

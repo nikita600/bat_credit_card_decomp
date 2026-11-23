@@ -48,10 +48,10 @@ void MakeNodeGraphSymmetric(MapObj *world)
     }
     i = 0;
     do {
-        e = P32_GET(world->nodes) + (i & 0xFF);
+        e = world->nodes + (i & 0xFF);
         for (k = 0; k < 4; k++) {
             if (e->link[k] != 0xFF) {
-                AddGraphNeighbour(i & 0xFF, (u8 *)(P32_GET(world->nodes) + e->link[k]));
+                AddGraphNeighbour(i & 0xFF, (u8 *)(world->nodes + e->link[k]));
             }
         }
         i++;

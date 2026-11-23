@@ -22,6 +22,7 @@ GVAR(char, HeapUsedBlockFormat, []);
 GVAR(char, HeapDumpNewline, []);
 
 u16 SetMemoryFlags(int a);
+void InitMemoryHeap(u8 *area, int size);
 void SetMemoryLimits(int a, int b, int c);
 void *AllocMemory(u32 size);
 void *AllocAlignedMemory(u32 size);

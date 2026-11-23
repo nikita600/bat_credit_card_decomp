@@ -62,7 +62,7 @@
 // 0x800A4404
 /* Plays the movie `movie` full screen over the current draw buffer: gets a VRAM area of 320 x 256 (fatal error when none),
  * runs PlayMovieFile with IsNoButtonHeld as the abort callback, frees the area and renders two empty frames. */
-void PlayMovieFullScreen(void *movie)
+void PlayMovieFullScreen(const MovieDesc *movie)
 {
     u8 ent[0x28];
     Rect src;
@@ -81,7 +81,7 @@ void PlayMovieFullScreen(void *movie)
     dst.y = DisplayBuffers[(s16)buf].view.y;
     dst.w = 0x140;
     dst.h = 0x100;
-    PlayMovieFile((MovieCb)IsNoButtonHeld, (MovieDesc *)movie, &src, &dst, 0);
+    PlayMovieFile(IsNoButtonHeld, movie, &src, &dst, 0);
     ReleaseVramEntry(ent);
     ClearOrderingTables();
     VSync(0);
@@ -96,11 +96,11 @@ void PlayMovieFullScreen(void *movie)
 int PlayLevelMovie(u32 a, u32 b)
 {
     if (GameStateFlags[0] & 8) {
-        PlayMovieFullScreen(AreaVariant[0] == 0 ? MovieDescA : MovieDescB);
+        PlayMovieFullScreen(AreaVariant[0] == 0 ? &MovieDescA : &MovieDescB[0]);
         StartNextDifficultyRound();
     }
     if ((u16)b == 0xFF && GameState != 0x11 && (u32)(GameState - 0xC) >= 2) {
-        PlayMovieFullScreen(MovieDescC);
+        PlayMovieFullScreen(&MovieDescC);
     }
     if (AreaVariant[0] == 2) {
         u8 saved = CurrentLevelNumber[0];
@@ -331,7 +331,7 @@ void GamePlayHandler2(AssetEntry *key, const u8 *sub)
 void SetupGame(void)
 {
     void *tex;
-    u8 *files = (u8 *)AssetTable;
+    int file;
 
     if ((u16)CreateVramSlotTable(0x20) == 0) {
         CORE_FAIL(GamePlaySourceName, 0x7D5);
@@ -367,13 +367,13 @@ void SetupGame(void)
     GamePlayHandler2(AssetTable, StartChunkName);
     LoadModelsSubFile(0, PikmChunkName);
     VehicleHandler();
-    SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
+    SetTextOption(DrawTexturedSpritePlain);
     tex = GetTextureOffset(7);
     SetFontWindow(0, tex, 0, 0x21);
-    SetFontWindow(1, (u8 *)((TexRect *)tex + 0xD6), 0, 0x21);
-    SearchAssetOnCd((AssetEntry *)(files + 0x94C));
-    SearchAssetOnCd((AssetEntry *)(files + 0x960));
-    SearchAssetOnCd((AssetEntry *)(files + 0x974));
+    SetFontWindow(1, (TexRect *)tex + 0xD6, 0, 0x21);
+    for (file = ASSET_LEVEL_XA; file < ASSET_LEVEL_XA_END; file++) {
+        SearchAssetOnCd(&AssetTable[file]);
+    }
     if ((u32)(GameState - 0xC) < 2) {
         VSync(0);
         SetDefaultHeapParams();
@@ -450,19 +450,19 @@ void HandlePause(void)
             PauseCountdown--;
             return;
         }
-        while ((PadHeldState[0] & PadPorts[0].maskB[BTN_CROSS]) == 0) {
+        while ((PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_CROSS]) == 0) {
             WaitVblankAndPollPad();
         }
-        while (PadButtons[0] & PadButtons[0x1B]) {
+        while (PadPorts[0].pressed & PadPorts[0].maskB[BTN_CROSS]) {
             WaitVblankAndPollPad();
         }
         PlaySoundFlat(0x15);
         WaitVblankAndPollPad();
-        while ((PadHeldState[0] & PadHeldState[0x1C]) == 0) {
+        while ((PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_CROSS]) == 0) {
             WaitVblankAndPollPad();
         }
         WaitVblankAndPollPad();
-        PendingCommand = 0;
+        PadPorts[0].scriptArg = 0;
         InitPadPort(0);
         ClearMessage(0xFE);
         PauseCountdown = 3;
@@ -590,7 +590,7 @@ void GameMainLoop(void)
     if (GameState == 0xC) {
         file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
         if (LoadAsset(file) == 0) {
-            StartPadReplay(0, (void *)(uptr)(u32)file->buffer, file->size);
+            StartPadReplay(0, file->buffer, file->size);
             PadRecordActive = 1;
         }
     } else if (GameState == 0xD) {
@@ -688,7 +688,7 @@ void GameMainLoop(void)
             DrawLevelDebugInfo();
             LinkUnitContexts();
             PROF_STOP(PROF_MAP_UPDATE);
-            if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
+            if ((PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
                 if (GameState == 0xD && buf != NULL) {
                     EndPadRecording(0);
                     file = &AssetTable[SceneRecords[SceneIndex * 5 + 3]];
@@ -698,7 +698,7 @@ void GameMainLoop(void)
                     GameState = 0xE;
                     GameStateFlags[0] |= 2;
                 } else if (GameState != 0xA) {
-                    if ((PadHeldState[0] & PadPorts[0].maskB[BTN_R1]) && (GameFlags & 8)) {
+                    if ((PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_R1]) && (GameFlags & 8)) {
                         DebugPauseLoop();
                     } else {
                         OpenPauseMenu();
@@ -709,8 +709,8 @@ void GameMainLoop(void)
             frames++;
             if (GameState == 0xC) {
                 if ((frames & 0x10) == 0) {
-                    MeasureText(0xFF, P32_GET(DemoText), &box);
-                    DrawText(0xFF, 0xA0 - (box.w >> 1), 0xD8, P32_GET(DemoText));
+                    MeasureText(0xFF, DemoText, &box);
+                    DrawText(0xFF, 0xA0 - (box.w >> 1), 0xD8, DemoText);
                 }
                 if ((u16)frames >= 0x12C1) {
                     GameStateFlags[0] |= 2;
@@ -798,7 +798,7 @@ void SaveSoundVideoSettings(u8 *slot_)
 
 // 0x800A64C4
 /* Draws the string `s` at x = 0x14 on the current menu line (y = MenuLineY) in font 0xFF. */
-void DrawMenuText(const char *s)
+void DrawMenuText(const char *s, int value)
 {
     DrawText(0xFF, 0x14, MenuLineY, s);
 }
@@ -809,7 +809,7 @@ void DrawMenuLineWithValue(const char *s, int idx)
 {
     char buf[0x40];
 
-    sprintf(buf, DebugLabelValueFormat, s, P32_GET(DebugMenuLabels[idx]));
+    sprintf(buf, DebugLabelValueFormat, s, DebugMenuLabels[idx]);
     DrawText(0xFF, 0x14, MenuLineY, buf);
 }
 
@@ -844,10 +844,11 @@ int MenuIdentityGetter(int a)
 }
 
 // 0x800A65EC
-/* Sets the current level number CurrentLevelNumber to the low byte of the entry `a` of the level table LevelNumberTable. */
-void SetLevelFromMenu(int a)
+/* Selects the level at index `a` and returns the index. */
+int SetLevelFromMenu(int a)
 {
     CurrentLevelNumber[0] = LevelNumberTable[a];
+    return a;
 }
 
 // 0x800A6610
@@ -876,10 +877,10 @@ void DrawDebugMenuPage(int a)
     SetDebugLineIndex(DebugMenuCounter);
     SendConsoleLinesToHook(0x19);
     if (on) {
-        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_UP])) {
+        if (!(PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_UP])) {
             DebugMenuCounter = (DebugMenuCounter - 1) & 0x3F;
         }
-        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_DOWN])) {
+        if (!(PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_DOWN])) {
             DebugMenuCounter = (DebugMenuCounter + 1) & 0x3F;
         }
     }
@@ -900,28 +901,28 @@ void DrawDebugMenu(void)
             DrawText(0xFF, 8, MenuLineY, MenuCursorArrowText);
         }
         e = &DebugMenuLines[i];
-        P32_GET(e->draw)(*P32_GET(e->obj), e->cur);
+        e->draw(*e->label, e->cur);
     }
-    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_UP])) {
+    if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_UP])) {
         DebugMenuCursor--;
         if (DebugMenuCursor < 0) {
             DebugMenuCursor = 3;
         }
     }
-    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_DOWN])) {
+    if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_DOWN])) {
         DebugMenuCursor++;
         if (DebugMenuCursor >= 4) {
             DebugMenuCursor = 0;
         }
     }
-    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_RIGHT])) {
+    if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_RIGHT])) {
         e = &DebugMenuLines[DebugMenuCursor];
         (e->cur)++;
         if (e->max < e->cur) {
             (e->cur = e->min);
         }
     }
-    if (!(PadButtons[0] & PadPorts[0].maskB[BTN_LEFT])) {
+    if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_LEFT])) {
         e = &DebugMenuLines[DebugMenuCursor];
         (e->cur)--;
         if (e->cur < e->min) {
@@ -930,7 +931,7 @@ void DrawDebugMenu(void)
     }
     e = &DebugMenuLines[DebugMenuCursor];
     if (e->cur != e->prev) {
-        s32 r = P32_GET(e->init)();
+        s32 r = e->init(e->cur);
 
         (DebugMenuLines[DebugMenuCursor].cur = r);
         (DebugMenuLines[DebugMenuCursor].prev = r);
@@ -951,10 +952,10 @@ void DebugPauseLoop(void)
         UpdatePadPorts();
         UpdateSound();
         UpdateXaVolume();
-        if (!(PadButtons[0] & PadButtons[0x23])) {
+        if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_START])) {
             break;
         }
-        if (!(PadHeldState[0] & PadButtons[0x22]) && !(PadButtons[0] & PadPorts[0].maskB[BTN_L2])) {
+        if (!(PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_SELECT]) && !(PadPorts[0].pressed & PadPorts[0].maskB[BTN_L2])) {
             u16 s = SetMemoryFlags(0x58);
 
             MergeFreeBlocks();
@@ -963,7 +964,7 @@ void DebugPauseLoop(void)
             DumpHeap();
             SetMemoryFlags(s);
         }
-        if (!(PadButtons[0] & PadButtons[0x1A])) {
+        if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_TRIANGLE])) {
             do {
                 DebugPage++;
                 if (DebugPage >= 0x11) {
@@ -971,7 +972,7 @@ void DebugPauseLoop(void)
                 }
             } while (DebugPageEnabled[DebugPage] == 0);
         }
-        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_CROSS])) {
+        if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_CROSS])) {
             do {
                 DebugPage--;
                 if (DebugPage < 0) {

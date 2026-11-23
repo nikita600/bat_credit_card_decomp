@@ -13,18 +13,17 @@
 
 #define SLOT_COUNT 4
 
-GVAR(u32, TextStrings, []);         /* [0..0xAF]: message strings (addresses) of the debug texts, cleared by ResetMessageSlots */
 
 GVAR(u16, PauseCountdown, []);         /* [0]: selects whether the second message line (SecondMessageLine) is shown */
 
 // 0x8002C56C
 /* Name of the current message, NULL for the 0xFF "none" id. */
-char *GetCurrentMessageName(void)
+const char *GetCurrentMessageName(void)
 {
     if (CurrentMessageId == 0xFF) {
         return NULL;
     }
-    return (char *)P32_GET(MessageFileNames[CurrentMessageId]);
+    return MessageFileNames[CurrentMessageId];
 }
 
 // 0x8002C59C
@@ -40,7 +39,7 @@ void FreeMessageSlots(u32 gen)
 {
     StringSlot *slot = MessageSlotTable;
     u32 i;
-    u32 *tab;
+    const char **tab;
     u32 idx;
 
     for (i = 0; i < 4; i++, slot++) {
@@ -147,9 +146,9 @@ int GetMessageFileSize(AssetEntry *asset, int kind)
 
     sub[3] = kind;
     for (i = 0; i < 7; i++) {
-        sub[0] = P32_GET(MessageFileNames[i])[0];
-        sub[1] = P32_GET(MessageFileNames[i])[1];
-        sub[2] = P32_GET(MessageFileNames[i])[2];
+        sub[0] = MessageFileNames[i][0];
+        sub[1] = MessageFileNames[i][1];
+        sub[2] = MessageFileNames[i][2];
         size = GetSubFileSize(asset, sub);
         if (biggest < size) {
             biggest = size;
@@ -165,15 +164,15 @@ int GetMessageFileSize(AssetEntry *asset, int kind)
 int LoadMessageSlot(StringSlot *slot, void *str, AssetEntry *asset, int kind, u16 a, u16 index, u16 c)
 {
     u8 sub[5];
-    u32 *tab;
-    s8 *p;
+    const char **tab;
+    const char *p;
     u32 idx;
     u32 count;
     int r;
 
-    sub[0] = P32_GET(MessageFileNames[index])[0];
-    sub[1] = P32_GET(MessageFileNames[index])[1];
-    sub[2] = P32_GET(MessageFileNames[index])[2];
+    sub[0] = MessageFileNames[index][0];
+    sub[1] = MessageFileNames[index][1];
+    sub[2] = MessageFileNames[index][2];
     sub[3] = kind;
     sub[4] = 0;
     r = LoadSubFile(asset, str, sub);
@@ -187,12 +186,12 @@ int LoadMessageSlot(StringSlot *slot, void *str, AssetEntry *asset, int kind, u1
     slot->asset = asset;
     slot->buffer = str;
     slot->strings = tab;
-    p = (s8 *)str;
+    p = str;
     idx = a;
     count = 0;
     if (*p != 0) {
         do {
-            tab[(u16)idx] = (u32)(uptr)p;
+            tab[(u16)idx] = p;
             idx++;
             while (*p != 0) {
                 p++;
@@ -207,11 +206,11 @@ int LoadMessageSlot(StringSlot *slot, void *str, AssetEntry *asset, int kind, u1
 
 // 0x8002CA7C
 /* Loads the selected message file into a free slot and populates the requested string table. */
-int LoadMessages(int a, AssetEntry *asset, int kind_raw, u32 *table)
+int LoadMessages(int a, AssetEntry *asset, int kind_raw, const char **table)
 {
     s8 kind = (s8)kind_raw;
     u32 size;
-    u32 *saved;
+    const char **saved;
     StringSlot *slot;
     void *buf;
     int result;
@@ -252,7 +251,7 @@ int LoadScreenMessages(int a, AssetEntry *entry, int b)
 
 // 0x8002CC0C
 /* Loads a message file into the supplied string table from its first entry. */
-int LoadMessagesByIdKind(AssetEntry *asset, int kind, u32 *table)
+int LoadMessagesByIdKind(AssetEntry *asset, int kind, const char **table)
 {
     return LoadMessages(0, asset, (s8)kind, table);
 }
@@ -320,7 +319,7 @@ void ShowMessageFor(int id, int count)
     if (id16 == 0xFF) {
         MessageFramesLeft = 0x7D00;
         ActiveMessageId = (s16)id;
-        CurrentMessageString = (const char *)(uptr)SystemMessageStrings[0];
+        CurrentMessageString = SystemMessageStrings[0];
         return;
     }
 
@@ -336,7 +335,7 @@ void ShowMessageFor(int id, int count)
     }
 
     ActiveMessageId = (s16)id;
-    CurrentMessageString = (const char *)(uptr)MessageStringTable[id16];
+    CurrentMessageString = MessageStringTable[id16];
     MessageFramesLeft = (((count * 2) & 0xFFFE) * 125) / 100;
 }
 
@@ -374,7 +373,7 @@ void DrawMessageBox(int flag)
         r.y = 0xD0 - r.h;
     }
     if (f != 0) {
-        SetTextOption((u32)(uptr)DrawTexturedSpriteFlagged);
+        SetTextOption(DrawTexturedSpriteFlagged);
         DisplayedBuffer->isbg = 0;
         DrawingBuffer->isbg = 0;
         PutDrawEnv(&DisplayedBuffer->clipX);
@@ -396,10 +395,10 @@ void DrawMessageBox(int flag)
     }
     DrawText(0xFF, r.x, r.y, CurrentMessageString);
     if (f != 0) {
-        PutDrawEnv(&P32_GET(DisplayedBuffer->next)->clipX);
+        PutDrawEnv(&DisplayedBuffer->next->clipX);
         DisplayedBuffer->isbg = 1;
         DrawingBuffer->isbg = 1;
-        SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
+        SetTextOption(DrawTexturedSpritePlain);
         return;
     }
     {
@@ -413,11 +412,11 @@ void DrawMessageBox(int flag)
         if (PauseCountdown[0] < 3) {
             s16 y = r.y - 0x20;
 
-            MeasureText(1, (const void *)(uptr)(u32)SecondMessageLine[0], &r);
+            MeasureText(1, SecondMessageLine, &r);
             r.y = y;
             r.x = 0xA0 - r.w / 2;
             SetFontWindowColour(1, 0x8C, 0x8C, 0);
-            DrawText(1, r.x, r.y, (const void *)(uptr)(u32)SecondMessageLine[0]);
+            DrawText(1, r.x, r.y, SecondMessageLine);
             SetFontWindowColour(1, 0x80, 0x80, 0x80);
             r.x -= 4;
             r.y -= 2;

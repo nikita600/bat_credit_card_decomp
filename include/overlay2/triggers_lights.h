@@ -5,7 +5,7 @@
 #include "ovl2.h"
 
 u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const TileRec *a4, MapObj *piece);
-u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece);
+u32 FireTrigger(u32 mask, u32 lvl, const TileRec *tile, MapObj *piece);
 int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f);
 void SwitchOnMapLight(u32 idx, MapObj *piece);
 void SwitchOffMapLight(u32 idx, MapObj *piece);

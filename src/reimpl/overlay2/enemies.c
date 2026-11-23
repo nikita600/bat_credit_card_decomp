@@ -182,36 +182,33 @@ int ClassifyEdgeColumn(const PathNode *p)
 }
 
 // 0x800C1E74
-/* Turns the angle (halfword 0x12) of the object `a` towards the relative angle `b` (0..0xFFF, above 0x800 = a turn to the
- * other side) by at most the step `c`; returns 1 when the target angle is reached (or there is nothing to do), 0 while it
- * is still turning. */
-int TurnObjectTowards(int a, int b, int c)
+/* Advances the yaw by up to one step towards the relative angle. Returns 1 when no further turn is needed. */
+int TurnObjectTowards(u16 *yaw, int angle, int step)
 {
-    EnemyObj *obj = (void *)(uptr)(u32)a;
-    u32 t = b & 0xFFF;
-    s16 step = c;
+    u32 t = angle & (ANGLE_FULL - 1);
+    s16 delta = step;
     int r;
     u32 v;
 
-    if (obj == 0 || t == 0) {
+    if (yaw == NULL || t == 0) {
         return 1;
     }
-    if (t < 0x800) {
-        if (step < (int)t) {
+    if (t < ANGLE_FULL / 2) {
+        if (delta < (int)t) {
             r = 0;
-            v = obj->rotY + step;
+            v = *yaw + delta;
         } else {
             r = 1;
-            v = obj->rotY + t;
+            v = *yaw + t;
         }
-    } else if (t > 0x800 && (int)t < 0x1000 - step) {
+    } else if (t > ANGLE_FULL / 2 && (int)t < ANGLE_FULL - delta) {
         r = 0;
-        v = obj->rotY - step;
+        v = *yaw - delta;
     } else {
         r = 1;
-        v = obj->rotY + t - 0x1000;
+        v = *yaw + t - ANGLE_FULL;
     }
-    obj->rotY = v & 0xFFF;
+    *yaw = v & (ANGLE_FULL - 1);
     return r;
 }
 
@@ -233,9 +230,9 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
     u8 n = 0;
     u8 k;
     u8 cur;
-    PathGraph *g;
+    MapObj *g;
     PathNode *node;
-    PathGraph *g2;
+    MapObj *g2;
     PathNode *n2;
     u32 cell;
     u8 *links;
@@ -248,8 +245,8 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
     if (cell == 0xF) {
         return 0xFF;
     }
-    g = (PathGraph *)MAP_OBJ(cell);
-    node = P32_GET(g->nodes) + obj->node;
+    g = MAP_OBJ(cell);
+    node = g->nodes + obj->node;
     cur = node->b0F & 0x7F;
     links = node->link;
     for (k = 0; k < 4; k++) {
@@ -260,7 +257,7 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
     }
     for (k = 0; k < n; k++) {
         u8 nb = links[list[k]];
-        u8 step = P32_GET(g->nodes)[nb].b0F & 0x7F;
+        u8 step = g->nodes[nb].b0F & 0x7F;
 
         if (step < minStep) {
             minStep = step;
@@ -304,7 +301,7 @@ u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode)
  * direction of the node edge (ClassifyEdgeColumn) into *out. Returns the node number or 0xFF. */
 u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out)
 {
-    PathGraph *g;
+    MapObj *g;
     PathNode *node;
     u8 list[5];
     u8 n = 0;
@@ -316,8 +313,8 @@ u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out)
     if (cell == 0xF) {
         return 0xFF;
     }
-    g = (PathGraph *)MAP_OBJ(cell);
-    node = P32_GET(g->nodes) + obj->node;
+    g = MAP_OBJ(cell);
+    node = g->nodes + obj->node;
     *out = 0;
     for (k = 0; k < 4; k++) {
         if (node->link[k] < 0xFF && (noBack == 0 || node->link[k] != prev)) {
@@ -373,7 +370,7 @@ void GetNeighbourCellOffset(s32 *x, s32 *z, s16 a, s16 b)
  * x / z difference; returns the sum of their squares, or 0 for the screen kinds 0, 0x10, 0x11 and a cell without a graph. */
 int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *other)
 {
-    PathGraph *g = (PathGraph *)P32_GET(obj->map);
+    MapObj *g = P32_GET(obj->map);
     EnemyObj *oth = (EnemyObj *)other;
     s32 dx;
     s32 dz;
@@ -384,7 +381,7 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
     if (oth->pathCell == g->cell) {
         dx = 0;
         dz = 0;
-        node = P32_GET(g->nodes) + idx;
+        node = g->nodes + idx;
     } else {
         u32 cell;
 
@@ -398,7 +395,7 @@ int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *
         if (cell == 0xF) {
             return 0;
         }
-        node = P32_GET(((PathGraph *)MAP_OBJ(cell))->nodes) + idx;
+        node = (MAP_OBJ(cell))->nodes + idx;
         GetNeighbourCellOffset(&dx, &dz, g->cell, oth->pathCell);
     }
     a = node->x + dx - (obj->x % 0x8000);
@@ -716,10 +713,10 @@ u32 PickWeightedValue(FileSlot *s, s16 id, u16 mode)
 
 // 0x800C33A4
 /* Stores `val` as the step number (byte 0xF) of node `idx` when it exists in the graph. */
-void SetNodeStepNumber(u8 idx, u8 val, PathGraph *g)
+void SetNodeStepNumber(u8 idx, u8 val, MapObj *g)
 {
-    if (idx < g->count) {
-        P32_GET(g->nodes)[idx].b0F = val;
+    if (idx < g->nodeCount) {
+        g->nodes[idx].b0F = val;
     }
 }
 
@@ -734,7 +731,7 @@ u32 HasStepNumber(const PathNode *n)
 /* Numbers the nodes of the graph recursively from node `id`: every unnumbered node gets the depth `depth` as its step
  * number and its four links are followed with depth + 1 (the fourth call repeats link 2, as the original does); stops at
  * depth 0x14 and at node 0xFF. */
-void NumberGraphNodes(u8 id, u8 depth, PathGraph *g)
+void NumberGraphNodes(u8 id, u8 depth, MapObj *g)
 {
     PathNode *n;
     u8 next;
@@ -742,7 +739,7 @@ void NumberGraphNodes(u8 id, u8 depth, PathGraph *g)
     if (depth == 0x14) {
         return;
     }
-    n = P32_GET(g->nodes) + id;
+    n = g->nodes + id;
     if (id == 0xFF) {
         return;
     }
@@ -783,13 +780,13 @@ void ClearWalkerNodes(EnemyObj *obj)
 /* Finds where the extra link (byte 0xE) of node `idx` leads: the node lies in the neighbouring cell on the side where the
  * node touches the cell border (x column 0 / 0x3F, z row 0 / 0x3F). *outGraph / *outNode receive the graph and the node
  * there; returns 1 (left), 0 (right), 2 (top), 3 (bottom) or 4 (no border). Stops with an assert when the cell does not exist. */
-int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **outNode)
+int FindExtraLinkTarget(u32 idx, MapObj *g, MapObj **outGraph, PathNode **outNode)
 {
-    PathNode *node = P32_GET(g->nodes) + (u8)idx;
+    PathNode *node = g->nodes + (u8)idx;
     int dir = 0;
     int dc;
     u32 cell;
-    PathGraph *g2;
+    MapObj *g2;
     int col = ((s32 *)node)[0] / 512;
 
     if (col == 0) {
@@ -817,9 +814,9 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
     if (cell == 0xF) {
         CORE_FAIL(EnemySourceName, 0x1318);
     }
-    g2 = (PathGraph *)MAP_OBJ(cell);
+    g2 = MAP_OBJ(cell);
     *outGraph = g2;
-    *outNode = P32_GET(g2->nodes) + P32_GET(g->nodes)[(u8)idx].b0E;
+    *outNode = g2->nodes + g->nodes[(u8)idx].b0E;
     return dir;
 }
 
@@ -830,7 +827,7 @@ int FindExtraLinkTarget(u32 idx, PathGraph *g, PathGraph **outGraph, PathNode **
 int RebuildNodeNumbering(void)
 {
     Actor *scene = (Actor *)CurrentScene[0]->obj;
-    PathGraph *g = (PathGraph *)P32_GET(scene->map);
+    MapObj *g = (MapObj *)P32_GET(scene->map);
     u32 start;
     u8 i;
 
@@ -848,7 +845,7 @@ int RebuildNodeNumbering(void)
     }
     StepNodeMarking(g, (u8)start);
     for (i = 0; i < GraphCount; i++) {
-        MarkNeighbourNodes((PathGraph *)GraphList[i]);
+        MarkNeighbourNodes(GraphList[i]);
     }
     return 0;
 }
@@ -871,7 +868,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
     u8 dir;
     u8 n;
     int d;
-    PathGraph *g;
+    MapObj *g;
     struct {
         s32 x;
         s32 y;
@@ -893,7 +890,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
         return 0x1B;
     }
     if (obj->node == 0xFF) {
-        MoveWalkerToNode(obj, ((PathGraph *)P32_GET(obj->map))->cell, GetBlockRecordByte1(obj));
+        MoveWalkerToNode(obj, ((MapObj *)P32_GET(obj->map))->cell, GetBlockRecordByte1(obj));
     }
     cur = (obj->stateFlags & 0xB0) >> 5;
     if (cur == dirIn) {
@@ -909,7 +906,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
         if ((u32)(ang - 0xBB) >= 0xE8B) {
             return 0x1C;
         }
-        TurnObjectTowards((int)(uptr)obj, ang, obj->turnSpeed);
+        TurnObjectTowards(&obj->rotY, ang, obj->turnSpeed);
         obj->stateFlags |= 0x800;
         return 0x1C;
     }
@@ -917,7 +914,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
     if (cell == 0xF) {
         CORE_FAIL(EnemySourceName, 0x14B2);
     }
-    g = (PathGraph *)MAP_OBJ(cell);
+    g = MAP_OBJ(cell);
     n = ChooseNextNode(obj, &stepOut, dir);
     if (obj->node == n && stepOut == 0) {
         return 0x29;
@@ -994,7 +991,7 @@ s16 EnemyTurnState(EnemyObj *obj)
     int r = PlayAnimationState(obj, 4, 0);
 
     if ((s16)r == 0x1C && !(obj->stateFlags & 0x2000)) {
-        TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1006,7 +1003,7 @@ s16 EnemyTurnAnim5State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 5, 0);
 
     if (r == 0x1C) {
-        TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1018,7 +1015,7 @@ s16 EnemyTurnAnim6State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 6, 0);
 
     if (r == 0x1C) {
-        TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1037,7 +1034,7 @@ int WanderState(EnemyObj *obj)
     u8 n;
     u8 r;
     int d;
-    PathGraph *g;
+    MapObj *g;
     struct {
         s32 x;
         s32 y;
@@ -1055,7 +1052,7 @@ int WanderState(EnemyObj *obj)
         return 0x29;
     }
     if (obj->node == 0xFF) {
-        MoveWalkerToNode(obj, ((PathGraph *)P32_GET(obj->map))->cell, r);
+        MoveWalkerToNode(obj, ((MapObj *)P32_GET(obj->map))->cell, r);
     }
     if (obj->moveCode == 0) {
         d = GetSquaredDistanceToNode(obj, obj->node, &dx, &dz, obj);
@@ -1067,7 +1064,7 @@ int WanderState(EnemyObj *obj)
             if ((u32)(ang - 0xBB) >= 0xE8B) {
                 return 0x1C;
             }
-            TurnObjectTowards((int)(uptr)obj, ang, obj->turnSpeed);
+            TurnObjectTowards(&obj->rotY, ang, obj->turnSpeed);
             obj->stateFlags |= 0x800;
             return 0x1C;
         }
@@ -1081,7 +1078,7 @@ int WanderState(EnemyObj *obj)
             CORE_FAIL(EnemySourceName, 0x15F0);
         }
     }
-    g = (PathGraph *)MAP_OBJ(cell);
+    g = MAP_OBJ(cell);
     n = PickRandomNeighbourNode(obj, 1, (s16 *)&stepOut);
     MoveWalkerToNode(obj, g->cell + stepOut, n);
     return 0x1C;
@@ -1100,7 +1097,7 @@ int EnemyAnim4State(EnemyObj *obj)
     if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    if ((u16)TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed) != 0) {
+    if ((u16)TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed) != 0) {
         return 0x1B;
     }
     return 0x1C;
@@ -1197,7 +1194,7 @@ int AttackOnSightState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1233,7 +1230,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1376,7 +1373,7 @@ int EnemyGetHitState(EnemyObj *obj)
         obj->counter = 0;
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1609,7 +1606,7 @@ int FaceThePlayerState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     if (obj->moveCode != 0) {
         return 0x29;
     }
@@ -1687,7 +1684,7 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
         obj->counter = 0;
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1695,7 +1692,7 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x45 and the flag. */
 s16 TurnThenAnim45State(EnemyObj *obj)
 {
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationOnceState(obj, 0x45, 1);
 }
 
@@ -1703,7 +1700,7 @@ s16 TurnThenAnim45State(EnemyObj *obj)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x46 and the flag. */
 s16 TurnThenAnim46State(EnemyObj *obj)
 {
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationOnceState(obj, 0x46, 1);
 }
 
@@ -1714,7 +1711,7 @@ s16 TurnThenStoredAnimState(EnemyObj *obj)
 {
     s16 r;
 
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     r = PlayAnimationOnceState(obj, (u16)obj->curAnim, 1);
     obj->curAnim = 0xFFFF;
     return r;
@@ -1783,7 +1780,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     if (obj->moveCode != 0) {
         return 0x29;
     }
@@ -1794,7 +1791,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationState with the animation 2. */
 s16 TurnThenAnim2State(EnemyObj *obj)
 {
-    TurnObjectTowards((int)(uptr)obj, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationState(obj, 2, 0);
 }
 
@@ -1852,7 +1849,7 @@ int StalkPlayerState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards((int)(uptr)obj, ang, obj->turnSpeed);
+    TurnObjectTowards(&obj->rotY, ang, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1899,7 +1896,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     if (!(idx < world->enemyCount)) {
         return 0;
     }
-    rec = P32_GET(world->enemies) + idx;
+    rec = world->enemies + idx;
     if (!(rec->flags & 4)) {
         if (rec->power < 0x80) {
             return 0;
@@ -2036,7 +2033,7 @@ void LoadEnemyData(u32 level)
             MapObj *m = MAP_OBJ(w);
 
             if (m->free == 0) {
-                EnemyRec *recs = P32_GET(m->enemies);
+                EnemyRec *recs = m->enemies;
 
                 for (i = 0; i < m->enemyCount; i++) {
                     n += AddToByteList(recs[i].b1A, list, (u8)n);
@@ -2059,7 +2056,7 @@ void LoadEnemyData(u32 level)
                 MapObj *m = MAP_OBJ(w);
 
                 if (m->free == 0) {
-                    EnemyRec *recs = P32_GET(m->enemies);
+                    EnemyRec *recs = m->enemies;
 
                     for (i = 0; i < m->enemyCount; i++) {
                         EnemyRec *rec = &recs[i];
@@ -2080,12 +2077,12 @@ void LoadEnemyData(u32 level)
 // 0x800C5C54
 /* Finds the node of the path graph that lies on the block column `col` / row `row` (position words divided by 512);
  * returns its index or 0xFF. */
-u32 FindGraphNodeAt(u8 col, u8 row, PathGraph *g)
+u32 FindGraphNodeAt(u8 col, u8 row, MapObj *g)
 {
     u8 i;
 
-    for (i = 0; i < g->count; i++) {
-        PathNode *n = P32_GET(g->nodes) + i;
+    for (i = 0; i < g->nodeCount; i++) {
+        PathNode *n = g->nodes + i;
 
         if (n->x / 512 == col && n->z / 512 == row) {
             return i;
@@ -2098,7 +2095,7 @@ u32 FindGraphNodeAt(u8 col, u8 row, PathGraph *g)
 /* Joins node `idx` of graph `g1` with the node of the neighbouring graph `g2` that lies across the border: `side` is the
  * border (1 = left, 2 = right, 4 = bottom, 8 = top) and (col, row) the block position of the node; the opposite
  * column / row is looked up with FindGraphNodeAt, and when found both nodes get each other's index as the extra link (byte 0xE). */
-void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u8 col, u8 row)
+void JoinNodeWithNeighbourGraph(u8 idx, u8 side, MapObj *g1, MapObj *g2, u8 col, u8 row)
 {
     u32 r = 0xFF;
 
@@ -2112,8 +2109,8 @@ void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u
         r = FindGraphNodeAt(col, 0x3F, g2);
     }
     if ((u8)r < 0xFF) {
-        P32_GET(g1->nodes)[idx].b0E = r;
-        P32_GET(g2->nodes)[(u8)r].b0E = idx;
+        g1->nodes[idx].b0E = r;
+        g2->nodes[(u8)r].b0E = idx;
     }
 }
 
@@ -2122,9 +2119,9 @@ void JoinNodeWithNeighbourGraph(u8 idx, u8 side, PathGraph *g1, PathGraph *g2, u
  * 0xE) of all nodes; then, for each of the four sides whose bit is set in the cell's flags (MapCellFlagsWords of the map table,
  * low 4 bits) and which has a graph in the neighbouring map cell (offsets in GraphNeighbourOffsets), every node on a border column /
  * row is offered to JoinNodeWithNeighbourGraph together with that graph. */
-void JoinBorderNodes(PathGraph *g)
+void JoinBorderNodes(MapObj *g)
 {
-    u8 count = (u8)g->count;
+    u8 count = (u8)g->nodeCount;
     u8 i;
     u8 side;
     u8 mask;
@@ -2134,7 +2131,7 @@ void JoinBorderNodes(PathGraph *g)
         return;
     }
     for (i = 0; i < count; i++) {
-        P32_GET(g->nodes)[i].b0E = 0xFF;
+        g->nodes[i].b0E = 0xFF;
     }
     cell = g->cell;
     mask = ((((u32 *)OverlayLoadArea)[cell] >> 16) & 0xF) | 0x10;
@@ -2144,10 +2141,10 @@ void JoinBorderNodes(PathGraph *g)
 
         __asm__ volatile("" : "+r"(w)); /* the original reads the cell word before testing the side bit */
         if ((mask & bit) == bit && (w & 0xFFF0) != 0 && (w & 0xF) != 0xF) {
-            PathGraph *g2 = (PathGraph *)MAP_OBJ(w & 0xF);
+            MapObj *g2 = MAP_OBJ(w & 0xF);
 
             for (i = 0; i < count; i++) {
-                PathNode *n = P32_GET(g->nodes) + i;
+                PathNode *n = g->nodes + i;
                 u8 col = n->x / 512;
                 u8 row = n->z / 512;
 

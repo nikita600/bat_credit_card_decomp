@@ -3,7 +3,6 @@
 #include "reloc.h"
 #include "ovl5.h"
 
-struct BatCompVtbl *ViewerDriverTable;
 u16 DriverMessageDone;
 u16 LastSelectedItemId;
 u16 PadSlot0State;
@@ -17,7 +16,6 @@ u16 MessageScanIndex;
 
 /* State storage to clear on module load. */
 const StateObj StateObjs_ovl5[] = {
-    { sizeof(ViewerDriverTable), &ViewerDriverTable },
     { sizeof(DriverMessageDone), &DriverMessageDone },
     { sizeof(LastSelectedItemId), &LastSelectedItemId },
     { sizeof(PadSlot0State), &PadSlot0State },
@@ -30,7 +28,7 @@ const StateObj StateObjs_ovl5[] = {
     { sizeof(MessageScanIndex), &MessageScanIndex },
     { 0, NULL }
 };
-const int StateObjCount_ovl5 = 11;
+const int StateObjCount_ovl5 = 10;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

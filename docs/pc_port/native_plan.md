@@ -9,12 +9,16 @@ stay as the working base: typed data objects, host arena, `P32`).
 
 ## What replaces the PS1 build as the reference
 
-A deterministic replay of the last build that still used the PS1 memory image (`build/ref/batman_ref.exe`, local, not in git):
+A deterministic replay of a build that still used the PS1 memory image:
 `BATMAN_VIRTUALTIME=1` (time advances only through VSync), `BATMAN_PRESS` (scripted pad), `BATMAN_FRAMEHASH` (FNV-1a of every presented frame).
-`python tools/replay_compare.py compare EXE build/ref/frames.txt` runs a build and reports the first frame that differs from the recorded 3000 frames
-(2993 distinct hashes: gameplay, not a still picture). Every native step must keep it identical (or the difference must be explained and the
-reference re-recorded). The reference run is deterministic (two runs of the same exe: 0 different frames in 1500). Longer / more scenes: extend the press script.
+`python tools/replay_compare.py compare EXE REF.txt` runs the build and reports the first differing frame. Each native step must match
+the reference, or explain the difference and re-record it. The press script can be extended to cover longer runs and more scenes.
 Later: ASan / UBSan builds, per-function checks from the frozen difftest setups where useful.
+
+N1–N3 checks use the pre-N1 replay references at `build/step3c-x86-game/verified-frames.txt` (3,000 frames, movies omitted)
+and `build/step3c-x86/verified-frames.txt` (2,200 frames, with movies). Run each comparison with the corresponding fixture as the
+working directory so the disc files and card state match. The November 20 `build/ref/batman_ref.exe` predates the media and card
+paths used by these fixtures and differs from both references starting at frame 3.
 
 ## Target architecture
 
@@ -67,8 +71,30 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       the script's owning map piece. The importer validates the original render dispatch references and loads the flags and callbacks into
       the native command table. Both replays match on Windows x86 and x64. Separate checks cover file callbacks, map queue lookup and cancellation,
       geometry chunk dispatch, script execution, and renderer dispatch and reload. The x64 check uses file, script and render data above 4 GiB.
-      Actor and vehicle layouts, map objects and units, asset records, menus and shared strings still use four-byte pointer fields or raw offsets.
-      The pointer audit reports 231 handle declarations, 1,287 handle operations, 490 pointer-width casts and 18 raw field accesses.
+      Map objects, loaded units, texture contexts and the camera's ray cells use native fields. Pathfinding reads the node table from `MapObj`,
+      and animation startup uses its named count. The main importer loads the ray cell coordinates separately from their runtime state.
+      Sound channels, CD streams, song tracks, the current music state and its envelope callbacks use native pointers. Display buffers,
+      ordering table descriptors, primitive cursors and movie decoder buffers also use native pointers. Movie paths are passed to playback,
+      and the post-level movies use their records from OVERLAY2.
+      Windows x86 and x64 match all 3,000 gameplay frames and all 2,200 frames with movies. Separate checks cover map geometry and animation
+      counts, imported callbacks, track state, ordering table allocation, and movie descriptors. The x64 check exercises map and music data above 4 GiB.
+      Asset names, CD buffers and resident overlay descriptors use native pointers. The importer validates asset references and builds
+      the live descriptor table. Callers address the asset table by record index. After importing OVERLAY4/5/6, the game invokes the linked
+      C entry points directly. Nostalgia's lists and Batcomputer's picture tables, work buffer and picture cache use native pointers.
+      Both replays match on Windows x86 and x64. Separate checks cover asset import and rejection, overlay reload, the original entry words
+      in the read buffer, Nostalgia list lifetime, save buffer lifetime and Batcomputer picture registration. The x64 check uses an overlay
+      read buffer and picture data above 4 GiB.
+      Shared message tables, Batcomputer text, font windows and front-end cursors use native pointers. Named translations refer to indexes in
+      the shared text table. The importer builds native screen lists, credit lines and debug menu entries with typed callbacks.
+      Windows x86 and x64 match all 3,000 gameplay frames and all 2,200 frames with movies. Separate checks compare the imported screen lists
+      with the disc data and exercise message loading, text measurement, debug menu drawing, and rejection and reload of the debug menu table.
+      The x64 check loads and draws data above 4 GiB.
+      Controller ports use named button, stick and mask fields. Controller sequences, actor kind definitions, combo moves, animation tracks and
+      script cursors use native pointers. Combo handlers receive actor and slot pointers, and the importer restores the native tables on overlay reload.
+      Windows x86 and x64 match all 3,000 gameplay frames and all 2,200 frames with movies. Separate checks cover the imported tables, actor kind
+      save and load, rejection and reload of the overlay data, button sequences and combo dispatch. The x64 check runs scripts and callbacks above 4 GiB.
+      Actor and vehicle objects, particles and in-game menus still contain four-byte pointer fields or raw offsets.
+      The pointer audit reports 94 handle declarations, 778 handle operations, 242 pointer-width casts and 18 raw field accesses.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

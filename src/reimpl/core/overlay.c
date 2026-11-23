@@ -4,6 +4,7 @@
 #include "game.h"
 #include "core/debug.h"
 #include "core/fileiocd.h"
+#include "core/psx.h"
 #ifdef PLATFORM_PC
 #include "plat_host.h"
 #endif
@@ -14,16 +15,16 @@
  * already active does nothing. */
 int LoadOverlay(OverlayDesc *desc)
 {
-    AssetEntry *request = P32_GET(desc->request);
+    AssetEntry *request = desc->request;
     OverlayDesc *current = CurrentOverlay;
 
     if (current != NULL) {
         if (current->id == desc->id) {
             return 0;
         }
-        P32_GET(current->exit)();
+        current->exit();
         {
-            AssetEntry *old = P32_GET(CurrentOverlay->request);
+            AssetEntry *old = CurrentOverlay->request;
             u16 flags = old->flags;
 
             CurrentOverlay = NULL;
@@ -48,7 +49,7 @@ int LoadOverlay(OverlayDesc *desc)
     FlushCache();
     ExitCriticalSection();
 #endif
-    P32_GET(desc->init)();
+    desc->init();
     CurrentOverlay = desc;
     return 0;
 }

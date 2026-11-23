@@ -896,7 +896,7 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     P32_SET(obj->model, NULL);
     P32_SET(obj->rec, m->unk);
     if (m->unk == NULL && owner != NULL) {
-        P32_SET(obj->model, (QuadTexOwner *)P32_GET(owner->unit));
+        P32_SET(obj->model, (QuadTexOwner *)owner->unit);
     }
     obj->x = a->x;
     obj->y = a->y;

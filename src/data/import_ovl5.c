@@ -33,6 +33,8 @@ _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), ModelNameFormat) == 4
 _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), ClockFormat) == 488 && sizeof(Import_BatcompFileIds.ClockFormat) == 16, "ClockFormat layout");
 _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), CmapChunkName) == 504 && sizeof(Import_BatcompFileIds.CmapChunkName) == 8, "CmapChunkName layout");
 
+u8 Import_ovl5_8001544C[4] __attribute__((aligned(4)));
+
 u8 Import_ovl5_80015470[184] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
@@ -153,6 +155,7 @@ static const DataImportRef References[] = {
 static const DataImportField Fields[] = {
     { 0x0u, 20, (u8 *)&Import_ovl5_80010000, DATA_IMPORT_BYTES },
     { 0x14u, 512, (u8 *)&Import_BatcompFileIds, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_ovl5_8001544C, DATA_IMPORT_ZERO },
     { 0x5470u, 184, (u8 *)&Import_ovl5_80015470, DATA_IMPORT_BYTES },
     { 0x5528u, 140, (u8 *)&Import_ViewerDefaultBuffer, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ViewerDefaultBuffer + 140, DATA_IMPORT_ZERO },

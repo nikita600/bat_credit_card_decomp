@@ -300,7 +300,6 @@ int main(int argc, char **argv)
         return 1;
     }
     free(exe);
-    Plat_TranslateOverlayTable();
     fprintf(stderr, "[host] starting the game\n");
     if (getenv("BATMAN_CRASHTEST") != NULL) {
         if (getenv("BATMAN_CRASHTEST")[0] == '2') { *(volatile int *)0x20 = 7; fprintf(stderr, "lowmem test: %d\n", *(volatile int *)0x20); }

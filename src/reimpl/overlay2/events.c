@@ -581,7 +581,7 @@ void TestCluePickup(void *unused, u8 *obj_)
         if (GlobalByteTable[VAR_SCANNER_USES] != 0) {
             GlobalByteTable[VAR_SCANNER_USES]--;
         }
-        rec = P32_GET(map->views)->views;
+        rec = map->views->views;
         for (i = 0; i < 0x40; i++, rec++) {
             if (rec->flags & 0x20) {
                 Vec3 v;
@@ -631,7 +631,7 @@ void SaveEventState(u8 *dst_)
 
 // 0x800BFFAC
 /* Loads the event state from the buffer `src` (see SaveEventState): runs ReloadClueData for the current level, restores
- * records, groups, order bytes and counters, clears FiredEventCount and starts UnloadAsset on ClueAssetEntry. */
+ * records, groups, order bytes and counters, clears FiredEventCount and unloads the clue asset. */
 void LoadEventState(void *buf)
 {
     SaveSlot *src = (SaveSlot *)buf;
@@ -654,5 +654,5 @@ void LoadEventState(void *buf)
     EventKind3Index = b;
     EventOrderCursor = c;
     LastLoadedClueLevel = level;
-    UnloadAsset(&ClueAssetEntry);
+    UnloadAsset(&AssetTable[ASSET_CLUES]);
 }

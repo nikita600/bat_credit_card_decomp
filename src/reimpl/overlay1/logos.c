@@ -9,6 +9,7 @@
 #include "core/movie.h"
 #include "core/pad.h"
 #include "core/psx.h"
+#include "core/render.h"
 #include "core/slots.h"
 #include "core/textures.h"
 #include "core/vram.h"
@@ -20,7 +21,7 @@
 s16 MovieAbortCallback(void)
 {
     UpdatePadPorts();
-    if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
         GameStateU = 0xE;
         return 1;
     }
@@ -28,8 +29,8 @@ s16 MovieAbortCallback(void)
 }
 
 // 0x80094CA8
-/* Play the movie `a` with the standard 480 x 256 target rectangle and abort callback MovieAbortCallback. */
-void PlayStandardMovie(void *movie, int timeout)
+/* Plays the movie with the standard 480 x 256 target rectangle and abort callback MovieAbortCallback. */
+void PlayStandardMovie(const MovieDesc *movie, int timeout)
 {
     Rect r[2];
     r[0].x = 0;
@@ -40,14 +41,14 @@ void PlayStandardMovie(void *movie, int timeout)
     r[1].y = 256;
     r[1].w = 0x1E0;
     r[1].h = 256;
-    PlayMovieFile(MovieAbortCallback, (MovieDesc *)movie, &r[0], &r[0], timeout);
+    PlayMovieFile(MovieAbortCallback, movie, &r[0], &r[0], timeout);
 }
 
 // 0x80094D08
 /* Play a movie at the top of the screen with a temporary 320 x 256 VRAM area: allocate the area (fatal error when it does not fit),
  * play the movie `movie` with the standard abort callback (MovieAbortCallback), the source rectangle being the allocated area and the
  * target the current display buffer's view, then release the area. `timeout` is passed through. */
-void PlayMovieAtTop(void *movie, int timeout)
+void PlayMovieAtTop(const MovieDesc *movie, int timeout)
 {
     u8 entry[0x28];
     Rect src;
@@ -66,7 +67,7 @@ void PlayMovieAtTop(void *movie, int timeout)
     dst.y = DisplayBuffers[(s16)buf].view.y;
     dst.w = 0x140;
     dst.h = 0x100;
-    PlayMovieFile(MovieAbortCallback, (MovieDesc *)movie, &src, &dst, timeout);
+    PlayMovieFile(MovieAbortCallback, movie, &src, &dst, timeout);
     ReleaseVramEntry(entry);
 }
 
@@ -89,19 +90,19 @@ void DrawCredits(void)
         EndFrame();
         done = 0;
         UpdatePadPorts();
-        if ((PadButtons[27] & PadButtons[0]) == 0 || (PadButtons[35] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) == 0 || (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
             done = 1;
         }
         y = scroll;
         for (line = 0; (u16)line < 0x6B; line++) {
             if ((u16)(y - 1) < 0x13F) {
-                DrawText(0xFF, 0x10, (s16)y, P32_GET(CreditsLines[(s16)line]));
+                DrawText(0xFF, 0x10, (s16)y, CreditsLines[(s16)line]);
             }
             y += 8;
         }
-        held = *((u16 *)PadButtons - 1);
-        if (((u16 *)PadButtons - 1)[31] & held) {
-            if (((u16 *)PadButtons - 1)[32] & held) {
+        held = PadPorts[0].heldButtons;
+        if (PadPorts[0].maskB[BTN_UP] & held) {
+            if (PadPorts[0].maskB[BTN_DOWN] & held) {
                 if ((s16)speed != 0) {
                     if ((s16)speed >= 0) {
                         speed--;
@@ -176,7 +177,7 @@ void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex
     *(u32 *)&p->u2 = *(const u16 *)(tex + 8);
     *(u32 *)&p->u3 = *(const u16 *)(tex + 12);
     SetPolyFT4(p);
-    PrimitiveBufferCursor += SubdividePolyC(p, CurrentOrderingTable, 2) * 4;
+    PrimitiveBufferCursor += SubdividePolyC((u8 *)p, CurrentOrderingTable, 2) * 4;
     PopMatrix();
     SpriteCorners[2] = 0;
     SpriteCorners[6] = 0;
@@ -278,11 +279,11 @@ void RunLogoScene(void)
         VSync(0);
         EndFrame();
         UpdatePadPorts();
-        if ((PadButtons[27] & PadButtons[0]) == 0 || (PadButtons[35] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) == 0 || (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
             a->state = 0x1C;
             b->state = 0x1C;
         }
-        if ((PadButtons[26] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
             a->state = 3;
             b->state = 3;
         }

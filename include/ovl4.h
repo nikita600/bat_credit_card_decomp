@@ -16,14 +16,14 @@ typedef struct NostObj {
 } NostObj;
 
 typedef struct NostGame {
-    P32(struct_SlotList) objects;           /* 0x00: player, enemies and bullets */
-    P32(struct_SlotList) stars;             /* 0x04 */
-    u32 flags;                   /* 0x08: bit 0 = freeze (messages) */
-    u32 frame;                   /* 0x0C */
-    u32 spawnLock;               /* 0x10: no enemies are spawned while non-zero */
-    u32 score;                   /* 0x14 */
-    u32 shownScore;              /* 0x18 */
-    s32 lives;                   /* 0x1C */
+    SlotList *objects;           /* Player, enemies and bullets. */
+    SlotList *stars;
+    u32 flags;                   /* Bit 0 freezes the game while a message is active. */
+    u32 frame;
+    u32 spawnLock;               /* No enemies are spawned while non-zero. */
+    u32 score;
+    u32 shownScore;
+    s32 lives;
 } NostGame;
 
 GVAR_FAR(struct NostGame *, NostalgiaGame);
@@ -31,5 +31,9 @@ GVAR(char, NostalgiaSourceName, []);
 GVAR(char, OneUpFormat, []);
 GVAR(char, HighScoreFormat, []);
 GVAR(const char *, StatusMessages, [3]);
+
+void InitNostalgia(void);
+void ExitNostalgia(void);
+void UpdateNostalgia(void);
 
 #endif

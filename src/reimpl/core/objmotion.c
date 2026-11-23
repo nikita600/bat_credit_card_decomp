@@ -11,7 +11,6 @@
 #include "core/objreact.h"
 #include "core/unpack.h"
 
-GVAR(u16, PadButtons, []);
 
 GVAR(u32, SteeringInputMask, []);
 
@@ -511,12 +510,13 @@ int StartRollHalfBackSlow(Fsm *f)
 }
 
 // 0x800371A8
+/* Plays the rolling sound and starts a spawn change on Cross in scenes 2 and 9. */
 void PlayRollingSound(void)
 {
     u8 scene = CurrentLevelNumber[0];
 
     if (scene == 2 || scene == 9) {
-        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_CROSS])) {
+        if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_CROSS])) {
             PlayEffectSound14();
             ChangeSpawnKindWithFade(0);
         }

@@ -3,12 +3,6 @@
 #define RELOC_H
 #include "types.h"
 
-typedef struct OvlTabEntry {     /* a function word at the head of a loadable overlay (ovl4/5/6): byte offset and the host function (src/data/ovltab.c) */
-    u32 offset;
-    void *host;
-} OvlTabEntry;
-
-
 typedef struct StateObj {        /* a zero-initialized game object and where it lives */
     u32 size;
     void *host;

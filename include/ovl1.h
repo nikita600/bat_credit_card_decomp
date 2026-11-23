@@ -3,62 +3,20 @@
 /* Data of OVERLAY1 (front end); all of it lies outside the gp window. */
 #include "game.h"
 
+#define CardPresentFlag0 (MenuCursors[0].modelIdx)
+#define CardPresentFlag1 (MenuCursors[1].modelIdx)
+#define CurrentMenuListTable (ScreenTable[1].items)
+#define OptionsList (ScreenTable[1].count)
+
 /* Hooks the primitive into the ordering table slot `n` of the current table (PsyQ addPrim, no bounds check). */
 #define OVL1_PRIM_LINK_AT(p, n) \
     do { \
-        u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable + (n); \
+        u32 *ot_ = CurrentOrderingTable + (n); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
     } while (0)
 
-typedef void (*DevCloseFn)(void);
-
-P32_DEFINE_F(DevCloseFn);
-
-typedef int (*DevPortFn)(int a, int b);
-
-P32_DEFINE_F(DevPortFn);
-
-typedef int (*DevIoFn)(int port, void *buf);
-
-P32_DEFINE_F(DevIoFn);
-
-typedef int (*DevCheckFn)(int port);
-
-P32_DEFINE_F(DevCheckFn);
-
-typedef int (*DevInfoFn)(int a, char *out);
-
-P32_DEFINE_F(DevInfoFn);
-
-typedef char *(*DevTextFn)(int id);
-
-P32_DEFINE_F(DevTextFn);
-
-typedef int (*DevStatusFn)(int port);
-
-P32_DEFINE_F(DevStatusFn);
-
-typedef int (*DevReadFn)(int port, u32 arg);
-
-P32_DEFINE_F(DevReadFn);
-
-typedef struct DevOps {          /* function table of the memory card / controller device DeviceOps points to */
-    P32F(DevCloseFn) init;             /* 0x00 */
-    P32F(DevCloseFn) close;            /* 0x04 */
-    P32F(DevTextFn) getText;           /* 0x08 */
-    u8 pad0C[4];
-    P32F(DevIoFn) io;                  /* 0x10 */
-    P32F(DevPortFn) find;              /* 0x14 */
-    u8 pad18[4];
-    P32F(DevStatusFn) status;          /* 0x1C */
-    u8 pad20[4];
-    P32F(DevCheckFn) check;            /* 0x24 */
-    P32F(DevInfoFn) info;              /* 0x28 */
-    u8 pad2C[8];
-    P32F(DevReadFn) read;              /* 0x34 */
-} DevOps;
 
 /* Argument block of GeneratePlasmaTexture (a screen fill / blit request). */
 typedef struct Ovl1Blit {
@@ -75,31 +33,25 @@ typedef struct Ovl1Blit {
     u16 unused20;
 } Ovl1Blit;
 
-typedef struct Ovl1Cursor {      /* one menu entry, 0x18 bytes each (built by BuildScreenMenu) */
-    P32(char) text;                  /* 0x00 */
-    u8 len;                      /* 0x04: text length */
-    u8 pad05;
-    s16 slideX;                     /* 0x06 */
-    /* 0x08, 0x0A: position */
+/* One menu entry built by BuildScreenMenu. */
+typedef struct Ovl1Cursor {
+    const char *text;
+    u8 len;
+    s16 slideX;
     s16 posX;
     s16 depth;
-    u8 pad0C[2];
-    u16 angle;                   /* 0x0E */
-    /* 0x10, 0x12 */
+    u16 angle;
     s16 rotY;
     s16 rotZ;
-    u8 pad14[2];
-    u16 modelIdx;                     /* 0x16 */
+    u16 modelIdx;
 } Ovl1Cursor;
 
-typedef struct Ovl1Screen {      /* screen table entry, 0x10 bytes (ScreenTable, 5 entries) */
+typedef struct Ovl1Screen {
     u16 id;
-    u16 pad02;
-    P32(cu16) items;            /* 0x04: text ids, bit 15 = special text */
-    u16 count;                   /* 0x08 */
-    u16 spacing;                 /* 0x0A */
-    u16 xbase;                   /* 0x0C */
-    u16 pad0E;
+    const u16 *items;            /* Text IDs with bit 15 set for special text. */
+    u16 count;
+    u16 spacing;
+    u16 xbase;
 } Ovl1Screen;
 
 /* PsyQ LINE_G3: gouraud shaded line strip of three points (0x20 bytes). */
@@ -245,14 +197,7 @@ GVAR_FAR(u16, OrbitSpritesShown);
 GVAR_FAR(s32, ItemOrder, []);
 GVAR_FAR(u16, ItemOrderTable, []);
 GVAR_FAR(u16, ItemIconTable, []);
-GVAR_FAR(u32, TextStrings, []);
 extern u32 GameStateU PLAT_LABEL("GameState") FAR_DATA;
-GVAR(u16, PadButtons, []);
-GVAR_FAR(P32(char), CardResultOtherFormat);
-GVAR_FAR(P32(char), CardResult1Format);
-GVAR_FAR(P32(char), CardResult0Format);
-GVAR_FAR(P32(char), CardAbsentFormat);
-GVAR_FAR(P32(char), CardFlaggedFormat);
 
 GVAR_FAR(u16, PaletteBuffer, []);       /* 256 entry palette buffer */
 GVAR_FAR(u16, PaletteCache, []);       /* palette cache: 4 rows of 257 u16 (clut id, 256 colours) */
@@ -272,37 +217,23 @@ GVAR_FAR(u16, IdleTimer);
 GVAR_FAR(s16, CardSlotCooldown, [2]);
 GVAR_FAR(s32, PollFrameCounter);         /* frame counter of the device polling */
 GVAR_FAR(u16, CardPresenceBits);         /* bit 0 / 1: device in port 0 / 1 */
-GVAR_FAR(P32(char), CardMessageLine1);
-GVAR_FAR(P32(char), CardMessageLine2);
-GVAR_FAR(P32(char), CardMessageLine3);
-GVAR_FAR(P32(char), CardMessageLine4);
-GVAR_FAR(P32(char), CardMessageLine5);
-GVAR_FAR(P32(char), CardPromptText);
-GVAR_FAR(P32(char), CardSlot1StatusText);
-GVAR_FAR(P32(char), CardSlot2StatusText);
-GVAR_FAR(P32(char), CardSlotLabelFormat);
-GVAR_FAR(struct DevOps *, DeviceOps);
 GVAR_FAR(Ovl1Blit, BackdropBlitRequest);
 GVAR_FAR(u8, BackdropPrimPair, []);        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
 GVAR_FAR(u16, FrontEndImage2W);
 GVAR_FAR(u16, FrontEndImage2H);
 GVAR_FAR(u16, FrontEndImage3W);
 GVAR_FAR(u16, FrontEndImage3H);
-GVAR_FAR(P32(char), PauseText);
 GVAR_FAR(u16, DpadDirection);
 GVAR_FAR(u16, BackdropActive);
 GVAR_FAR(u16, ScreenState);
 GVAR_FAR(s32, MenuCursorState);
 GVAR_FAR(s32, PendingScreenMenu);
 GVAR_FAR(u8, SelectedEntry);
-GVAR(u16, PadHeldState, []);
 GVAR_FAR(Ovl1Screen, ScreenTable, [5]);
 GVAR_FAR(u8, LanguageTextBuffer, []);
 GVAR_FAR(s16, OrbitSpriteDepth);
 GVAR_FAR(u16, CurrentMenuEntry);
-GVAR_FAR(Ovl1Cursor, MenuCursors, []);
-GVAR_FAR(u8, DeviceOpsAsset, []);
-GVAR_FAR(u32, DeviceOpsOpen);
+GVAR_FAR(Ovl1Cursor, MenuCursors, [8]);
 GVAR_FAR(s32, MenuTextY);
 GVAR_FAR(IffChunkDef, GameFileHandlers, []);
 GVAR_FAR(u16, FrontEndMessageGen);
@@ -315,7 +246,7 @@ GVAR_FAR(u8, FrontEndAscbName, []);
 GVAR_FAR(u8, FrontEndAsctName, []);
 GVAR_FAR(u8, TexturePageChunkName, []);
 GVAR_FAR(u8, ModelChunkName, []);
-GVAR_FAR(u8, PadInitTable, []);
+GVAR_FAR(PadScript, PadInitTable, [30]);
 GVAR_FAR(u8, TexSetRecords7, []);
 GVAR_FAR(u8, TexSetRecords8, []);
 GVAR_FAR(u8, TexSetRecords6, []);
@@ -330,7 +261,7 @@ GVAR_FAR(u16, ScrollBlinkCounter);
 GVAR_FAR(char, ScrollDebugFormat, []);
 
 GVAR_FAR(u8, WhiteRgb, []);
-GVAR_FAR(char *, PendingText);
+GVAR_FAR(const char *, PendingText);
 
 GVAR_FAR(char, WrappedTextLines, []);      /* 6 lines of 128 characters */
 GVAR_FAR(u32, PlasmaNoiseScale);
@@ -341,8 +272,6 @@ GVAR_FAR(u16, BackdropVisible);
 GVAR_FAR(u16, OrbitSpritesHidden);
 
 GVAR(u8, OverlayLoadArea, []);
-GVAR_FAR(u16, CardPresentFlag0);
-GVAR_FAR(u16, CardPresentFlag1);
 
 GVAR_FAR(u8, PrevEntryIndex);
 GVAR(u16, OptionsChangedBits);
@@ -356,7 +285,7 @@ GVAR_FAR(s16, SpriteCorners, [16]);     /* four SVECTORs: the corners of the spr
 GVAR_FAR(u8, MenuRotationAngles, []);        /* rotation angles (SVECTOR) of the menu models */
 GVAR_FAR(u8, HighlightColour, []);
 
-GVAR_FAR(P32(char), CreditsLines, []);      /* 0x6B credits lines */
+GVAR_FAR(const char *, CreditsLines, [107]);      /* 0x6B credits lines */
 GVAR_FAR(s32, LightBaseR);
 GVAR_FAR(s32, LightBaseG);
 GVAR_FAR(s32, LightBaseB);
@@ -372,17 +301,13 @@ GVAR_FAR(s32, LightBoostB);
 GVAR_FAR(s16, LightPointX);
 GVAR_FAR(s16, LightPointY);
 GVAR_FAR(s16, LightPointZ);
-GVAR_FAR(P32(char), OptionEntry1Text);
-GVAR_FAR(P32(char), OptionEntry0Text);
-GVAR_FAR(P32(char), OptionEntry3Text);
-GVAR_FAR(P32(char), OptionConfirmText);
-GVAR_FAR(u8, TopMovieDesc, []);
+GVAR_FAR(const char *, OptionConfirmText);
+GVAR_FAR(const MovieDesc, TopMovieDesc, [2]);
 GVAR_FAR(u8, FrontEndSfxTag, []);
 GVAR_FAR(u8, FrontEndAscbName, []);
 GVAR_FAR(u8, FrontEndAsctName, []);
 GVAR_FAR(u8, TexturePageChunkName, []);
 GVAR_FAR(u8, ModelChunkName, []);
-GVAR_FAR(u8, PadInitTable, []);
 GVAR_FAR(u8, TexSetRecords7, []);
 GVAR_FAR(u8, TexSetRecords8, []);
 GVAR_FAR(u8, TexSetRecords6, []);
@@ -392,9 +317,6 @@ GVAR_FAR(u16, MenuTextIdRows, []);       /* rows of 16 text ids: by direction / 
 GVAR_FAR(u16, ButtonLayoutTable, []);       /* rows of 16 option numbers: which options each selection can reach */
 GVAR_FAR(u16, MenuDpadDirections, []);   /* d-pad direction of each of the first 5 option boxes */
 GVAR_FAR(char, OptionsPageTitleFormat, []);
-GVAR_FAR(P32(char), OptionsPageTitleText);
-GVAR_FAR(P32(char), OptionsItemText);
-GVAR_FAR(P32(char), OptionsHintText);
 GVAR_FAR(s16, OptionSliderMax);
 GVAR_FAR(u8, LetterWidths, []);        /* width of each letter model */
 GVAR_FAR(u8, CursorBlinkColourA, []);
@@ -415,8 +337,6 @@ GVAR_FAR(u8, OptionsListAlt, []);
 GVAR_FAR(u8, MenuList4Entries, []);
 GVAR_FAR(u8, MenuList3EntriesB, []);
 GVAR_FAR(u8, MenuList6Entries, []);
-GVAR_FAR(u32, CurrentMenuListTable);
-GVAR_FAR(u16, OptionsList);
 GVAR(u16, OptionsMenuBuilt);
 GVAR_FAR(s32, EnabledItemCount);         /* number of entries of ItemOrder */
 GVAR_FAR(u16, OrbitAnglesA, [2]);
@@ -450,16 +370,12 @@ GVAR_FAR(u16, PlasmaAverageEnabled);
 s16 GetAngleDifference(int a, int b);
 void UpdateChannels(void);
 void DisableStickAsDpad(void);
-void InitPadPorts(const void *a);
 void FreeLevelSfxBank(void);
 void LoadAllTextureSlots(void);
 void FreeDisplayBuffers(void);
 void SelectPadLayout(u16 a);
 int CreateVramSlotTable(u32 size);
-void SetFontWindow(int index, u8 *font, u16 a, u8 first);
-void SetTextOption(u32 a);
 u32 SetCurrentFontWindowIfAllowed(u32 a);
-u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 void EnableStickAsDpad(void);
 void InitFrontEnd(void);
 void ShutdownSoundSystem(void);
@@ -468,14 +384,10 @@ void SetChannelVolumeScale(u16 volume);
 u8 GetColourScale(void);
 void SetColourScale(u8 v);
 int CreateVramSlotTable(u32 size);
-void SetFontWindow(int index, u8 *font, u16 a, u8 first);
-void SetTextOption(u32 a);
 u32 SetCurrentFontWindowIfAllowed(u32 a);
-u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 void EnableStickAsDpad(void);
 void InitFrontEnd(void);
 int AllocVramRegionMode3(void *entry, int w, int h);
-int SubdividePolyC(void *prim, u32 ot, int flag);
 void SetTextArea(int x, int y, int w, int h);
 
 void DrawCentredText(int x, char *s);

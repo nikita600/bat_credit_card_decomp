@@ -9,6 +9,6 @@ void DrawScrollingBackground(void);
 void UpdateWipeBarHeight(void);
 void UpdateWipeBarPosition(void);
 void DrawMapEffects(void);
-int IsNoButtonHeld(void);
+s16 IsNoButtonHeld(void);
 
 #endif

@@ -12,7 +12,6 @@
 #include <inttypes.h>
 #include "types.h"
 #include "plat_host.h"
-#include "reloc.h"
 
 #define RAM_PS1_BASE 0x8008CC90u   /* PS1 address of arena[0]: the first overlay area */
 #define RAM_PS1_END  0x80200000u
@@ -24,8 +23,6 @@
 #define GDECL(M) extern const StateGuard StateGuards_##M[]; extern const int StateGuardCount_##M;
 
 u8 OverlayLoadArea[0x10000] __attribute__((aligned(16)));
-
-extern u32 OverlayAddressTable[];
 
 static u8 *Arena;
 static u32 ArenaSize;
@@ -84,23 +81,9 @@ void *Plat_Ps1ToHost(u32 ps1)
     return NULL;
 }
 
-u32 Plat_HeapTop(void)
+u8 *Plat_HeapTop(void)
 {
-    return Reloc_HostWord(Arena + (HEAP_PS1_TOP - RAM_PS1_BASE));
-}
-
-/* The overlay areas in the EXE's data are PS1 addresses: make them arena pointers. */
-void Plat_TranslateOverlayTable(void)
-{
-    int i;
-
-    for (i = 0; i < 6; i++) {
-        void *p = Plat_Ps1ToHost(OverlayAddressTable[i]);
-
-        if (p != NULL) {
-            OverlayAddressTable[i] = Reloc_HostWord(p);
-        }
-    }
+    return Arena + (HEAP_PS1_TOP - RAM_PS1_BASE);
 }
 
 /* 24 bit link of an ordering table / packet tag -> pointer. */

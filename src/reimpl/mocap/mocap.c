@@ -125,9 +125,9 @@ void SetupViewAngleTable(void)
     HalfViewAngle = angle;
     RayLengthScale = DefaultRayLengthScale[0];
     SetFogNearFar(FogNear[0], FogFar[0], 0x100);
-    for (i = 0; i < 9; i++) {
-        MocapSlotRecords[i * 0x14 + 1] = 0;
-        MocapSlotRecords[i * 0x14] = 0;
+    for (i = 0; i < sizeof(MapCells) / sizeof(MapCells[0]); i++) {
+        MapCells[i].visible = 0;
+        MapCells[i].present = 0;
     }
 }
 

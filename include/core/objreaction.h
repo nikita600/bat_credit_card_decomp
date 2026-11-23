@@ -4,7 +4,7 @@
 
 #include "game.h"
 
-GVAR(u32, DebugObjectUnit);
+GVAR(MapUnit *, DebugObjectUnit);
 GVAR(char, RemoteCameraDisplayName, []);
 GVAR(char, RemoteCameraEndName, []);
 
@@ -17,7 +17,7 @@ int HitReactionEntryState(Fsm *f);
 int HitByPlayerAttackState(Fsm *f);
 void SetDeadSlotsToHitState(SlotQueue *q);
 void SetAllObjectsDeadHitState(void);
-void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4);
+void EmptyDebugFunc(int a0, const void *pickups, const void *actors, int a3, int a4);
 void CallEmptyDebugFunc(MapObj *obj, int a1);
 void SetDebugObject(MapUnit *who, int a1);
 

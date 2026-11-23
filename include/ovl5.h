@@ -7,7 +7,7 @@
 /* Hooks the primitive into the ordering table slot `n` (in words) of the current table CurrentOrderingTable. */
 #define PRIM_LINK_AT(p, n) \
     do { \
-        u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable + (n); \
+        u32 *ot_ = CurrentOrderingTable + (n); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
@@ -56,10 +56,7 @@ typedef struct BatCompEntry {
     s16 pad1A;
 } BatCompEntry;
 
-/* The big state of the bat computer (BatCompStateBlock points to it, 0x9418 bytes). Only the fields the ported code uses;
- * 0x24: 300 picture pointers, 0x554: 256 sub picture pointers, 0x8DD4: text pointer table, 0x9414: OVERLAY4 table. */
-typedef void (*Ovl4Fn)(void);
-
+/* Batcomputer screen state. The offset comments identify fields in the original. */
 typedef struct BatCompState {
     u32 serialMem;                     /* 0x00: saved frame state (NextMemorySerial) */
     u16 serialMsg;                     /* 0x04: saved NextMessageSerial result */
@@ -77,16 +74,16 @@ typedef struct BatCompState {
     u8 drawFlags;                      /* 0x1B */
     u16 lastPad;                     /* 0x1C */
     s16 xaStarted;                     /* 0x1E */
-    P32(u8) buf20;                   /* 0x20 */
-    P32(void) pics[300];             /* 0x24: packed 32x32 pictures by number (StorePictureSlot) */
-    u32 curSrc;                    /* 0x4D4 */
+    u8 *buf20;                   /* 0x20 */
+    const void *pics[300];           /* Packed 32x32 pictures by number. */
+    const void *curSrc;             /* Last large picture unpacked into picBuf. */
     s16 curId;                    /* 0x4D8 */
     u16 multiSelect;                    /* 0x4DA */
     u16 slotFlag;                    /* 0x4DC */
     s16 curItem;                    /* 0x4DE */
     u16 menuDataReady;                    /* 0x4E0 */
     u8 pad4E2[2];
-    u32 groupText;                    /* 0x4E4 */
+    const char *groupText;                    /* 0x4E4 */
     u16 slotsA[4];                 /* 0x4E8 */
     u16 slotsB[4];                 /* 0x4F0 */
     u16 vramX;                    /* 0x4F8: VRAM record (0x24 bytes) */
@@ -110,8 +107,8 @@ typedef struct BatCompState {
     s16 cursorStep;
     s16 unused54C;
     u8 pad54E[2];
-    u32 menuData;
-    P32(void) subPics[256];          /* 0x554: large pictures by number (StoreSubPictureSlot) */
+    u32 *menuData;
+    const void *subPics[256];        /* Large pictures by number. */
     union {
         char text954[0x400];     /* 0x954 */
         struct {
@@ -121,66 +118,10 @@ typedef struct BatCompState {
     };
     char text_D54[0x80];         /* 0xD54: name / text buffer */
     u8 picBuf[0x8000];           /* 0xDD4: unpacked picture data (UnpackData) */
-    P32(char) texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
-    P32(u32) ovl4Table;          /* 0x9414: the OVERLAY4 function words */
+    const char *texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
 } BatCompState;
 
-typedef char BatCompState_size_check[sizeof(BatCompState) == 0x9418 ? 1 : -1];
 
-/* Function table of the viewer driver overlay (OVERLAY6 area, returned by LoadEntryToBuffer; ViewerDriverTable). */
-typedef void (*BatCompFn00)(void);
-
-P32_DEFINE_F(BatCompFn00);
-
-typedef void (*BatCompFn04)(void);
-
-P32_DEFINE_F(BatCompFn04);
-
-typedef const char *(*BatCompFn08)(int id);
-
-P32_DEFINE_F(BatCompFn08);
-
-typedef int (*BatCompFn0C)(int id, u8 *buf);
-
-P32_DEFINE_F(BatCompFn0C);
-
-typedef int (*BatCompFn14)(int id, u8 *buf);
-
-P32_DEFINE_F(BatCompFn14);
-
-typedef int (*BatCompFn18)(int id);
-
-P32_DEFINE_F(BatCompFn18);
-
-typedef int (*BatCompFn1C)(int id);
-
-P32_DEFINE_F(BatCompFn1C);
-
-typedef int (*BatCompFn20)(int id);
-
-P32_DEFINE_F(BatCompFn20);
-
-typedef int (*BatCompFn24)(int id);
-
-P32_DEFINE_F(BatCompFn24);
-
-typedef int (*BatCompFn28)(int id, u8 *buf);
-
-P32_DEFINE_F(BatCompFn28);
-
-typedef struct BatCompVtbl {
-    P32F(BatCompFn00) fn00;
-    P32F(BatCompFn04) fn04;
-    P32F(BatCompFn08) fn08;
-    P32F(BatCompFn0C) fn0C;
-    u32 pad10;
-    P32F(BatCompFn14) fn14;
-    P32F(BatCompFn18) fn18;
-    P32F(BatCompFn1C) fn1C;
-    P32F(BatCompFn20) fn20;
-    P32F(BatCompFn24) fn24;
-    P32F(BatCompFn28) fn28;
-} BatCompVtbl;
 
 /* Strings and tables of the overlay's own data (rodata head). */
 GVAR_FAR(char, Batcomp2SourceName, []);              /* "source/overlay5/batcomp2.c" */
@@ -198,9 +139,6 @@ GVAR_FAR(const char, CmapChunkName, []);
 
 /* EXE data. */
 GVAR_FAR(u8, WhiteRgb, []);                /* white colour triple for the texture quad drawer */
-GVAR_FAR(P32(cchar), TextStrings, []);       /* command name strings */
-GVAR_FAR(u32, ValueLabelText);
-GVAR_FAR(u32, NoControllerText);
 GVAR_FAR(u8, MissionProgress);
 GVAR_FAR(u8, ClockHours);
 GVAR_FAR(u8, ClockMinutes);
@@ -214,7 +152,7 @@ GVAR_FAR(s16, ButtonCodeLeftA);
 GVAR_FAR(s16, ButtonCodeLeftB);
 GVAR_FAR(s16, ButtonCodeCursorA);
 GVAR_FAR(s16, ButtonCodeCursorB);
-GVAR_FAR(u32, SavedOrderingTable);                 /* saved ordering table pointer while the icon strip is drawn */
+GVAR_FAR(u32 *, SavedOrderingTable);                 /* saved ordering table pointer while the icon strip is drawn */
 GVAR_FAR(u16, RememberedBatcompId);
 GVAR_FAR(u16, PanelOriginX);
 GVAR_FAR(u16, PanelOriginY);
@@ -222,12 +160,7 @@ GVAR_FAR(u32, Ovl5HookSlot2);
 GVAR_FAR(u32, Ovl5HookSlot3);
 GVAR_FAR(u32, Ovl5HookSlot4);
 GVAR_FAR(u32, GameFlags);
-GVAR_FAR(u16, PadButtons, []);
-GVAR_FAR(u16, PadHeldState);
-GVAR_FAR(AssetEntry, ViewerAssetEntries, []);                /* file entry 83 of AssetTable (entry 84 follows) */
-GVAR_FAR(P32(cchar), CardSlotLabelFormat);
 GVAR_FAR(struct BatCompState *, BatCompStateBlock);
-GVAR_FAR(struct BatCompVtbl *, ViewerDriverTable);
 GVAR_FAR(P32(struct_BatCompEntry), BatcompEntries);
 GVAR_FAR(s16, EntryListCount);
 GVAR_FAR(u16, EntryListPosition);
@@ -289,7 +222,6 @@ u16 LookupLevelPair(u8 a, u16 *x, u16 *y);
 void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b);
 void SetTextArea(int x, int y, int w, int h);
 u16 GetCharHeight(u32 index, int ch);
-void SetTextOption(u32 a);
 void CopyBytes(void *dst, const void *src, u32 n);
 u32 SetCurrentMenu(void *menu);
 void DrawMenu(void *menu, int x, int y);
@@ -303,7 +235,6 @@ void InitPadPort(int a);
 int IsScreenFxActive(void);
 void PushMenu(int unused, u32 menu);
 void PopMenu(void);
-u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 
 /* Functions of the overlay itself, used before their definition or by several files. */
 

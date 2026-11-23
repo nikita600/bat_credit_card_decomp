@@ -51,7 +51,7 @@ TileRec *GetObjectRecordAtPos(int x, int z)
         return NULL;
     }
     o = MAP_OBJ(obj);
-    return P32_GET(o->table) + o->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
+    return o->table + o->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
 }
 
 // 0x80033864
@@ -515,13 +515,13 @@ void CheckEdgeModelRecords(const s32 *obj, int range)
         u8 kind = rec->kind;
 
         if (kind == 0x38 || kind == 0x3A) {
-            s16 *a = P32_GET(o->vertices) + rec->v0 * 2;
-            s16 *b = P32_GET(o->vertices) + rec->v1 * 2;
+            s16 *a = o->vertices + rec->v0 * 2;
+            s16 *b = o->vertices + rec->v1 * 2;
             s32 pos[3];
 
             pos[0] = ((a[0] + b[0]) >> 1) + baseX;
             pos[1] = (a[1] + b[1]) >> 1;
-            pos[2] = P32_GET(o->heights)[rec->v0] + baseZ;
+            pos[2] = o->heights[rec->v0] + baseZ;
             if (ApproxDistance3D(obj, pos) < limit) {
                 rec->hits++;
                 rec->kind = kind == 0x3A ? 0x32 : 0x30;

@@ -12,11 +12,11 @@
 #include "core/unpack.h"
 #include "core/debug.h"
 
-/* Display rectangle of draw buffer `i` (the buffers are 0xB8 bytes apart, the rectangle comes first). */
+/* Display rectangle of draw buffer `i`. */
 #define DRAWBUF(i) (&DisplayBuffers[i].view)
 
 // 0x8004C5B0
-/* Returns which of the two draw buffers DrawBufferRects[] is the one to draw into: the two display rectangles
+/* Returns which of the two display buffers to draw into. The display rectangles
  * must share their y and lie side by side, anything else is fatal. */
 int GetDrawBufferIndex(void)
 {

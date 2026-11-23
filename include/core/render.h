@@ -16,5 +16,6 @@ GVAR(RenderCommand, RenderCommands, [0x71]);
 GVAR(u32, SubdividedPrimCount);                 /* debug counter: subdivided primitives */
 
 void RenderPolyCommands(RenderReq *req);
+u32 SubdividePolyC(u8 *prim, u32 *ot, u32 level);
 
 #endif

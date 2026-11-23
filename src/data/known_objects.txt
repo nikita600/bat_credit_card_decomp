@@ -20,11 +20,9 @@ SIZE SlotLabels 96
 SIZE OverlayLoadArea 511120
 SIZE MessageRecords 6
 SIZE ActorTable 6
-SIZE ActorKindTable 3  # PlayerFileNames views the name at offset 0x18 in each record
 SIZE FlashRecords 10   # 20-byte HUD records ending at HudTileColour, with HudBarFlashRec at index 2
 SIZE FlatQuadColour 4  # RGB and padding at the end of OVERLAY5
 SIZE MapContexts 6
-SIZE MapCells 9  # 3x3 cells, also viewed as MocapSlotRecords starting at offset 0x24
 SIZE RenderCommandStats 4
 SIZE CameraRotation 4
 SIZE RenderCameraPosition 4
@@ -32,70 +30,9 @@ SIZE LevelVisitCounts 33
 SIZE EffectModeBits 8
 SIZE PlasmaMap 65792
 SIZE DirectionByteTable 8
-SIZE AssetTable 131   # 0x80061CB0..0x800626EC, 20 bytes each; the symbols inside it are aliases (aliases.txt)
-SIZE TextStrings 176   # 0x80071DB8..0x80072078: the message text pointers; the named text variables inside are aliases (aliases.txt)
-SIZE MenuCursors 8   # 0x80096EF0..0x80096FB0, 0x18 bytes each; CardPresentFlag0/1 are the modelIdx of entries 0 and 1
 SIZE VehicleKindRecords 640   # 0x800D2B28, VcfgChunkName file is copied here whole (0x280 bytes); the tables inside are aliases
 SIZE LevelModelGeneration 352   # three words and the 0x154-byte level record, ending before StartPosX
 SIZE RunningEffects 40   # StartEffect caps this table at 40 SpawnRec entries
-ALIAS ClueAssetEntry AssetTable 0x28
-ALIAS LevelDataFile AssetTable 0xB4
-ALIAS Overlay5Asset AssetTable 0x654
-ALIAS ViewerAssetEntries AssetTable 0x67C
-ALIAS DeviceOpsAsset AssetTable 0x690
-ALIAS DeviceOpsOpen AssetTable 0x698
-ALIAS XaFileAsset AssetTable 0x94C
-ALIAS HintLeftRightTextA TextStrings 0x20
-ALIAS HintLeftRightTextB TextStrings 0x24
-ALIAS EmptySlotText TextStrings 0x28
-ALIAS CardSlot1StatusText TextStrings 0x2C
-ALIAS CardSlot2StatusText TextStrings 0x30
-ALIAS CardSlotLabelFormat TextStrings 0x34
-ALIAS SystemMessageStrings TextStrings 0x38
-ALIAS CardLabelText TextStrings 0x68
-ALIAS NoControllerText TextStrings 0x6C
-ALIAS DemoText TextStrings 0x70
-ALIAS PauseText TextStrings 0x74
-ALIAS FooterTitleText TextStrings 0xC4
-ALIAS SecondMessageLine TextStrings 0xC8
-ALIAS OptionEntry0Text TextStrings 0xD0
-ALIAS OptionEntry1Text TextStrings 0xD4
-ALIAS OptionEntry3Text TextStrings 0xDC
-ALIAS HintTriangleLabel TextStrings 0xF0
-ALIAS HintCircleLabel TextStrings 0xF4
-ALIAS HintSquareLabel TextStrings 0xF8
-ALIAS HintCrossLabel TextStrings 0xFC
-ALIAS HintTriangleText TextStrings 0x104
-ALIAS HintCrossText TextStrings 0x118
-ALIAS HintUpText TextStrings 0x11C
-ALIAS HintDownText TextStrings 0x120
-ALIAS OptionsItemText TextStrings 0x160
-ALIAS OptionsHintText TextStrings 0x1A4
-ALIAS OptionsPageTitleText TextStrings 0x1A8
-ALIAS CardMessageLine1 TextStrings 0x1AC
-ALIAS CardMessageLine2 TextStrings 0x1B0
-ALIAS CardMessageLine3 TextStrings 0x1B4
-ALIAS CardMessageLine4 TextStrings 0x1B8
-ALIAS CardMessageLine5 TextStrings 0x1BC
-ALIAS CardResultOtherFormat TextStrings 0x1C0
-ALIAS CardResult1Format TextStrings 0x1C4
-ALIAS CardResult0Format TextStrings 0x1C8
-ALIAS CardAbsentFormat TextStrings 0x1CC
-ALIAS CardPromptText TextStrings 0x1D0
-ALIAS CardFlaggedFormat TextStrings 0x1D4
-ALIAS ValueLabelText TextStrings 0x20C
-ALIAS OptionalValueText TextStrings 0x210
-ALIAS PaneTitleTextA TextStrings 0x220
-ALIAS PaneTitleText1 TextStrings 0x224
-ALIAS PaneTitleText0 TextStrings 0x228
-ALIAS GadgetMsgB TextStrings 0x240
-ALIAS GadgetMsgA TextStrings 0x244
-ALIAS GadgetMsgFooter TextStrings 0x24C
-ALIAS GadgetMsgLine1 TextStrings 0x250
-ALIAS GadgetMsgLine2 TextStrings 0x254
-ALIAS HintLeftRightText TextStrings 0x258
-ALIAS CardPresentFlag0 MenuCursors 0x16
-ALIAS CardPresentFlag1 MenuCursors 0x2E
 ALIAS VehicleTargetTable VehicleKindRecords 0x10
 ALIAS ObjectKindStartTable VehicleKindRecords 0x12
 ALIAS VehicleRecordTable VehicleKindRecords 0x1C
@@ -105,8 +42,6 @@ ALIAS ClockMinutes GlobalByteTable 0x25
 ALIAS ClockSeconds GlobalByteTable 0x26
 ALIAS CurrentLevelProgress GlobalByteTable 0x50
 ALIAS MissionsDone GlobalByteTable 0x6E
-STATE TextStrings
-STATE MenuCursors
 STATE GlobalByteTable
 STATE VehicleKindRecords
 ALIAS ModelFileA LevelModelGeneration 0x4

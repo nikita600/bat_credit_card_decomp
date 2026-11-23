@@ -20,11 +20,22 @@ VIEWS = {'View3dSpinX': ('ovl5', 0x800159A8, 2), 'View3dSpinY': ('ovl5', 0x80015
 CALLBACK_SIGNATURES = {
     'FileSlotFn': ('int', 'FileSlot *'),
     'GameCmdFn': ('int', 'const ScriptCmd *, Fsm *'),
-    'ScriptFn': ('void', 'Actor *, int, int'),
     'SoundCtlFn': ('int', 'int'),
     'SubdivFn': ('u32', 'u8 *, u32 *, u32'),
 }
-NATIVE_TABLE_TYPES = {'IffChunkDef', 'RenderCommand', *CALLBACK_SIGNATURES}
+NATIVE_TABLE_TYPES = {'ActorDef', 'AssetEntry', 'ComboRec', 'EnvParams', 'IffChunkDef', 'OverlayDesc', 'Ovl1Screen',
+                      'PadScript', 'PauseEnt', 'RayCell', 'RenderCommand', 'ScriptFn', 'ScriptRec', *CALLBACK_SIGNATURES}
+NATIVE_STRING_POINTERS = {'CreditsLines', 'DebugMenuLabels', 'LoadMessageFormat', 'MessageFileNames', 'OptionConfirmText'}
+SCRIPT_HANDLERS_WITH_SLOT = {
+    'ClearActorFlag20', 'LandingPush', 'PlayerActionForward', 'PlayerInFrontOfObjectStep', 'PlayerLandingDecision',
+    'PlayerWalkHandler', 'SetActorFlag20', 'StartPlayerAnim34', 'StartPlayerAnim34Back', 'TestDropCarriedObject',
+    'ToggleActorFlag20',
+}
+SCRIPT_HANDLERS_WITH_SOURCE = {
+    'BackwardsPush', 'FirePlayerSpecial', 'FirePlayerSpecialThunk', 'PassObjectPositionData',
+    'TestGrabLedge', 'ThrowShotAtObject',
+}
+SCRIPT_HANDLERS_WITH_OBJECT = {'PushCarriedBackward', 'PushCarriedForward', 'TurnCarriedObject'}
 
 
 def write(path, lines):
@@ -55,7 +66,7 @@ def make_objects(model, mod):
     fields = []
     native = native_tables(model)
     for address, size, name, declaration in model['fields']:
-        if declaration.split()[0] in NATIVE_TABLE_TYPES:
+        if is_native_table((address, size, name, declaration)):
             continue
         # The four named light flags already have their own state objects. Keep their values
         # independent while allocating all 24 records walked by UpdateGlobalLights.
@@ -110,8 +121,13 @@ def find_object(objects, starts, address):
     return None
 
 
+def is_native_table(field):
+    return (field[2] in ('ComboStepTables', 'LandAnimationList') or field[2] in NATIVE_STRING_POINTERS or
+            field[3].split()[0] in NATIVE_TABLE_TYPES)
+
+
 def native_tables(model):
-    return [field for field in model['fields'] if field[3].split()[0] in NATIVE_TABLE_TYPES]
+    return [field for field in model['fields'] if is_native_table(field)]
 
 
 def emit_native_tables(mod, model, objects, functions):
@@ -121,6 +137,7 @@ def emit_native_tables(mod, model, objects, functions):
     refs = []
     assignments = []
     scalar_fields = []
+    script_wrappers = {}
     native = native_tables(model)
     if not native:
         return declarations, refs, assignments, scalar_fields
@@ -134,27 +151,40 @@ def emit_native_tables(mod, model, objects, functions):
         refs.append(f'    {{ 0x{offset:X}u, 0x{value:08X}u }},')
         return value
 
-    def name_target(value):
+    def byte_target(value):
         if value == 0:
             return 'NULL'
         obj = find_object(objects, starts, value)
         if obj is None:
-            raise SystemExit(f'{mod}: IFF name 0x{value:08X} has no backing object')
+            raise SystemExit(f'{mod}: data reference 0x{value:08X} has no backing object')
         begin, _, symbol, _ = obj
         offset = value - begin + begin % 4
         return f'(const char *)&{symbol} + 0x{offset:X}'
+
+    def table_target(value, record_type, record_size):
+        for begin, length, symbol, declaration in native:
+            if declaration.startswith(record_type + ' ') and begin <= value < begin + length:
+                offset = value - begin
+                if offset % record_size == 0:
+                    return f'&{symbol}[{offset // record_size}]'
+        raise SystemExit(f'{mod}: no {record_type} at 0x{value:08X}')
+
+    def import_field(address, size, field):
+        source = address - model['base']
+        scalar_fields.append(f'    {{ 0x{source:X}u, {size}, &{field}, DATA_IMPORT_BYTES }},')
 
     def callback(address, result, params):
         value = ref(address)
         return callback_target(address, value, result, params)
 
-    def callback_target(address, value, result, params):
-        if value == 0:
-            return 'NULL'
+    def callback_name(address, value):
         owner = resident.get(address, mod)
         name = functions[owner].get(value) or functions['main'].get(value)
         if name is None:
             raise SystemExit(f'{mod}: unknown callback 0x{value:08X} in table at 0x{address:08X}')
+        return name
+
+    def callback_alias(name, result, params):
         key = (name, result, params)
         alias = aliases.get(key)
         if alias is None:
@@ -163,13 +193,155 @@ def emit_native_tables(mod, model, objects, functions):
             declarations.append(f'{result} {alias}({params}) PLAT_LABEL("{name}");')
         return alias
 
+    def callback_target(address, value, result, params):
+        return callback_alias(callback_name(address, value), result, params) if value else 'NULL'
+
+    def script_callback(address):
+        value = ref(address)
+        if not value:
+            return 'NULL'
+        name = callback_name(address, value)
+        if name in SCRIPT_HANDLERS_WITH_SLOT:
+            return callback_alias(name, 'void', 'Actor *, Actor *, Fsm *')
+        if name == 'RunHandlerTableEntry':
+            params, args = 'void', ''
+        elif name == 'UsePlayerSpare':
+            params, args = 'Actor *, const s32 *', 'actor, (const s32 *)source'
+        elif name in SCRIPT_HANDLERS_WITH_SOURCE:
+            params, args = 'Actor *, Actor *', 'actor, source'
+        elif name in SCRIPT_HANDLERS_WITH_OBJECT:
+            params, args = 'Actor *, const void *', 'actor, source'
+        else:
+            params, args = 'Actor *', 'actor'
+        fn = callback_alias(name, 'void', params)
+        script_wrappers[name] = f'    {fn}({args});'
+        return f'Import_{name}'
+
     for start, size, name, declaration in native:
         declarations.append(f'{declaration};')
-        if declaration.startswith('IffChunkDef '):
+        if name in NATIVE_STRING_POINTERS:
+            for index, address in enumerate(range(start, start + size, 4)):
+                target = f'{name}[{index}]' if '[' in declaration else name
+                assignments.append(f'    {target} = {byte_target(ref(address))};')
+        elif name == 'ComboStepTables':
+            for index, address in enumerate(range(start, start + size, 4)):
+                target = byte_target(ref(address))
+                assignments.append(f'    {name}[{index}] = (const AnimStep *)({target});')
+        elif name == 'LandAnimationList':
+            target = byte_target(ref(start))
+            assignments.append(f'    {name} = (const AnimStep *)({target});')
+        elif declaration.startswith('ActorDef '):
+            for index, address in enumerate(range(start, start + size, 0x60)):
+                entry = f'{name}[{index}]'
+                for field, offset, width in (
+                    ('kind', 0, 2), ('baseFlags', 4, 2), ('fileName', 0x18, 4),
+                    *((field, 0x1C + i, 1) for i, field in enumerate(
+                        ('b1C', 'b1D', 'b1E', 'b1F', 'b20', 'b21', 'b22', 'b23'))),
+                    ('boostTimer', 0x24, 2), ('b26', 0x26, 1), ('b27', 0x27, 1),
+                    ('flagsA', 0x28, 4), ('flagsB', 0x2C, 4), ('activeMask', 0x30, 4), ('storedMask', 0x34, 4),
+                    ('cnt38', 0x38, 0x16), ('cnt4E', 0x4E, 0x12),
+                ):
+                    import_field(address + offset, width, f'{entry}.{field}')
+                script_base = ref(address + 8)
+                script = ref(address + 12)
+                if script != script_base + 32:
+                    raise SystemExit(f'{mod}: unexpected starting script record at 0x{address:08X}')
+                assignments.append(f"    {entry}.script = {table_target(script, 'ScriptRec', 32)};")
+                assignments.append(f"    {entry}.padScript = {table_target(ref(address + 16), 'PadScript', 8)};")
+                assignments.append(f"    {entry}.combos = {table_target(ref(address + 20), 'ComboRec', 12)};")
+        elif declaration.startswith('ComboRec '):
+            for index, address in enumerate(range(start, start + size, 12)):
+                entry = f'{name}[{index}]'
+                for field, offset, width in (('type', 0, 1), ('minB88', 1, 1), ('id', 2, 2),
+                                             ('turnSpeed', 4, 2), ('len', 6, 1)):
+                    import_field(address + offset, width, f'{entry}.{field}')
+                target = byte_target(ref(address + 8))
+                assignments.append(f'    {entry}.keys = (const u8 *)({target});')
+        elif declaration.startswith('PadScript '):
             for index, address in enumerate(range(start, start + size, 8)):
-                text = name_target(ref(address))
+                entry = f'{name}[{index}]'
+                import_field(address + 4, 2, f'{entry}.action')
+                target = byte_target(ref(address))
+                assignments.append(f'    {entry}.cmds = (const PadCmd *)({target});')
+        elif declaration.startswith('ScriptRec '):
+            scalar_fields.append(f'    {{ 0, sizeof({name}), {name}, DATA_IMPORT_ZERO }},')
+            for index, address in enumerate(range(start, start + size, 32)):
+                import_field(address, 20, f'{name}[{index}].cmd')
+                for offset in (20, 24, 28):
+                    if ref(address + offset):
+                        raise SystemExit(f'{mod}: unexpected initial combo script state at 0x{address:08X}')
+        elif declaration.startswith('ScriptFn '):
+            for index, address in enumerate(range(start, start + size, 4)):
+                assignments.append(f'    {name}[{index}] = {script_callback(address)};')
+        elif declaration.startswith('Ovl1Screen '):
+            for index, address in enumerate(range(start, start + size, 16)):
+                for field, offset in (('id', 0), ('count', 8), ('spacing', 10), ('xbase', 12)):
+                    source = address + offset - model['base']
+                    scalar_fields.append(f'    {{ 0x{source:X}u, 2, &{name}[{index}].{field}, DATA_IMPORT_BYTES }},')
+                items = byte_target(ref(address + 4))
+                assignments.append(f'    {name}[{index}].items = (const u16 *)({items});')
+        elif declaration.startswith('PauseEnt '):
+            for index, address in enumerate(range(start, start + size, 28)):
+                label = ref(address)
+                for owner, values in ((mod, 'DebugMenuLabels'), ('main', 'TextStrings')):
+                    base = symbols(owner)[values][0]
+                    count = 50 if owner == mod else 176
+                    if base <= label < base + count * 4 and (label - base) % 4 == 0:
+                        break
+                else:
+                    raise SystemExit(f'{mod}: unexpected debug menu label at 0x{address:08X}')
+                draw = callback(address + 4, 'void', 'const char *, int')
+                init = callback(address + 8, 'int', 'int')
+                for field, offset in (('cur', 12), ('prev', 16), ('min', 20), ('max', 24)):
+                    source = address + offset - model['base']
+                    scalar_fields.append(f'    {{ 0x{source:X}u, 4, &{name}[{index}].{field}, DATA_IMPORT_BYTES }},')
+                assignments.append(f'    {name}[{index}].label = &{values}[{(label - base) // 4}];')
+                assignments.append(f'    {name}[{index}].draw = {draw};')
+                assignments.append(f'    {name}[{index}].init = {init};')
+        elif declaration.startswith('AssetEntry '):
+            for index, address in enumerate(range(start, start + size, 20)):
+                text = byte_target(ref(address))
+                if any(ref(address + offset) for offset in (4, 8, 12, 16)):
+                    raise SystemExit(f'{mod}: unexpected initial asset state at 0x{address:08X}')
+                assignments.append(f'    {name}[{index}] = (AssetEntry){{ .id = {text} }};')
+        elif declaration.startswith('OverlayDesc '):
+            assets = next(field for field in native if field[2] == 'AssetTable')
+            for index, address in enumerate(range(start, start + size, 20)):
+                load_address = ref(address)
+                request = ref(address + 4)
+                ref(address + 8)
+                ref(address + 12)
+                asset_offset = request - assets[0]
+                if load_address or not 0 <= asset_offset < assets[1] or asset_offset % 20:
+                    raise SystemExit(f'{mod}: unexpected overlay descriptor at 0x{address:08X}')
+                source = address + 16 - model['base']
+                scalar_fields.append(f'    {{ 0x{source:X}u, 2, &{name}[{index}].id, DATA_IMPORT_BYTES }},')
+                assignments.append(f'    {name}[{index}].address = NULL;')
+                assignments.append(f'    {name}[{index}].request = &AssetTable[{asset_offset // 20}];')
+                assignments.append(f'    {name}[{index}].init = NULL;')
+                assignments.append(f'    {name}[{index}].exit = NULL;')
+        elif declaration.startswith('EnvParams '):
+            for index, address in enumerate(range(start, start + size, 20)):
+                for offset, field in enumerate(('unk00', 'f2', 'f4', 'f6', 'f8', 'fA', 'fC', 'unk0E')):
+                    source = address - model['base'] + offset * 2
+                    scalar_fields.append(f'    {{ 0x{source:X}u, 2, &{name}[{index}].{field}, DATA_IMPORT_BYTES }},')
+                fn = callback(address + 16, 'int', 'int')
+                assignments.append(f'    {name}[{index}].pitchFn = {fn};')
+        elif declaration.startswith('IffChunkDef '):
+            for index, address in enumerate(range(start, start + size, 8)):
+                text = byte_target(ref(address))
                 fn = callback(address + 4, 'int', 'const u8 *, const char *, u32, void *')
                 assignments.append(f'    {name}[{index}] = (IffChunkDef){{ {text}, {fn} }};')
+        elif declaration.startswith('RayCell '):
+            # Only the cell index and the two coordinates have initial values on disc.
+            scalar_fields.append(f'    {{ 0, sizeof({name}), {name}, DATA_IMPORT_ZERO }},')
+            for index, address in enumerate(range(start, start + size, 0x28)):
+                for field, offset, width in (('mapOffset', 0, 2), ('x', 4, 4), ('z', 8, 4)):
+                    source = address - model['base'] + offset
+                    scalar_fields.append(f'    {{ 0x{source:X}u, {width}, &{name}[{index}].{field}, DATA_IMPORT_BYTES }},')
+                for offset in range(0x0C, 0x28, 4):
+                    if ref(address + offset) != 0:
+                        raise SystemExit(f'{mod}: unexpected initial ray cell state at 0x{address + offset:08X}')
         elif declaration.startswith('RenderCommand '):
             anchor = symbols(mod)['GpAnchor'][0]
             if ref(anchor) != start:
@@ -187,6 +359,8 @@ def emit_native_tables(mod, model, objects, functions):
             for index, address in enumerate(range(start, start + size, 4)):
                 fn = callback(address, *CALLBACK_SIGNATURES[declaration.split()[0]])
                 assignments.append(f'    {name}[{index}] = {fn};')
+    for name, call in script_wrappers.items():
+        declarations += ['', f'static void Import_{name}(Actor *actor, Actor *source, Fsm *slot)', '{', call, '}']
     return declarations, refs, assignments, scalar_fields
 
 
@@ -272,8 +446,10 @@ def emit(mod, model, objects, functions):
     for name, (symbol, offset) in sorted(offsets.items()):
         aliases.append(f'_{name} = _{symbol} + 0x{offset:X};')
     declarations, refs, assignments, scalar_fields = emit_native_tables(mod, model, objects, functions)
+    if declarations:
+        out += [*declarations, '']
     if refs:
-        out += [*declarations, '', 'static const DataImportRef References[] = {', *refs, '};', '']
+        out += ['static const DataImportRef References[] = {', *refs, '};', '']
     out += ['static const DataImportField Fields[] = {', *fields, *scalar_fields, '};', '',
             f'int Data_Import{cap}(const u8 *image, u32 length)', '{']
     validation = 'References, sizeof(References) / sizeof(References[0])' if refs else 'NULL, 0'
@@ -309,7 +485,12 @@ def emit_bindings(mod, models, objects, functions):
                 return symbol, address - begin + begin % 4
         return None
 
+    ray_cells = {address: name for address, _, name, decl in native_tables(models['main'])
+                 if decl.startswith('RayCell ')}
+
     def data_target(address, scan):
+        if address in ray_cells:
+            return ray_cells[address], 0
         for name in dict.fromkeys((mod, 'main')):
             target = models[name]
             end = target['lo'] + target['size']
@@ -325,6 +506,10 @@ def emit_bindings(mod, models, objects, functions):
     def data_expr(target):
         symbol, offset = target
         data_symbols.add(symbol)
+        if symbol == 'TextStrings':
+            if offset % 4:
+                raise SystemExit(f'{mod}: unaligned reference into TextStrings')
+            return f'&TextStrings[{offset // 4}]'
         return f'{symbol} + 0x{offset:X}' if offset else symbol
 
     def add(table, source, target, is_function=False):
@@ -361,9 +546,11 @@ def emit_bindings(mod, models, objects, functions):
         excluded.update(sources)
     native_targets = [field for owner in dict.fromkeys((mod, 'main')) for field in native_tables(models[owner])]
     for source in sorted(set(metadata['data']) - excluded):
+        if not file_target(mod, source, 4):
+            continue
         value = word(source)
         for address, size, name, _ in native_targets:
-            if address <= value < address + size:
+            if address <= value < address + size and value not in ray_cells:
                 raise SystemExit(f'{mod}: reference at 0x{source:08X} into native table {name}')
         add(ordinary, source, data_target(value, False))
     excluded.update(tables[ordinary])
@@ -377,7 +564,8 @@ def emit_bindings(mod, models, objects, functions):
 
     out = [f'/* Generated by tools/codegen/gen_objects.py {mod}. Do not edit. */',
            '#include "data_layer.h"', '',
-           *(f'extern u8 {symbol}[];' for symbol in sorted(data_symbols)), '',
+           *('extern const char *TextStrings[];' if symbol == 'TextStrings' else f'extern u8 {symbol}[];'
+             for symbol in sorted(data_symbols)), '',
            *(f'void {symbol}(void);' for symbol in sorted(function_symbols)), '']
     for name, entries in tables.items():
         if entries:

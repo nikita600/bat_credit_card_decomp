@@ -4,32 +4,32 @@
 
 #include "game.h"
 
-/* A sound channel (0x18 bytes, 24 of them at 0x80080630). */
+/* A runtime sound channel. */
 typedef struct SoundChan {
-    u32 active;                  /* 0x00: the command that started it (SndCmd.op), 0 = free */
-    u32 pos;                     /* 0x04: position of a 3D sound (SndCmd.pos) */
-    s32 handle;                  /* 0x08: voice handle, see text_8003EC60.c; -1 = none */
-    u16 vol;                     /* 0x0C */
-    s16 pan;                     /* 0x0E */
-    s16 pitch;                   /* 0x10 */
-    u16 sound;                   /* 0x12 */
-    u16 time;                    /* 0x14 */
-    u16 flags;                   /* 0x16: 1 = reverb, 2, 4 = 3D, 8 = left alone by SetChannelVolumeScale */
+    u32 active;                  /* the command that started it (SndCmd.op), 0 = free */
+    const s32 *pos;              /* Position of a 3D sound. */
+    s32 handle;                  /* voice handle, see text_8003EC60.c; -1 = none */
+    u16 vol;
+    s16 pan;
+    s16 pitch;
+    u16 sound;
+    u16 time;
+    u16 flags;                   /* 1 = reverb, 2, 4 = 3D, 8 = left alone by SetChannelVolumeScale */
 } SoundChan;
 
 /* A sound command (what the game code hands to PlaySoundCommand / ReleaseSoundChannels). */
 typedef struct SndCmd {
-    u32 op;                      /* 0x00: 1..10, see PlaySoundCommand */
-    u32 pos;                     /* 0x04: address of a world position (3 words) for the positioned ops */
-    u16 sound;                   /* 0x08 */
-    s16 vol;                     /* 0x0A: -1 = the default of the sound */
-    s16 pan;                     /* 0x0C */
-    s16 pitch;                   /* 0x0E */
-    u16 prio;                    /* 0x10 */
-    u16 time;                    /* 0x12: bit 0 = reverb, bit 1 = reverb if the option is on */
-    s16 chan;                    /* 0x14: out: the channel it got, -1 = none */
-    s16 slot16;                  /* 0x16 */
-    s16 slot18;                  /* 0x18 */
+    u32 op;                      /* 1..10, see PlaySoundCommand */
+    const s32 *pos;              /* World position for positioned commands. */
+    u16 sound;
+    s16 vol;                     /* -1 = the default of the sound */
+    s16 pan;
+    s16 pitch;
+    u16 prio;
+    u16 time;                    /* bit 0 = reverb, bit 1 = reverb if the option is on */
+    s16 chan;                    /* out: the channel it got, -1 = none */
+    s16 slot16;
+    s16 slot18;
 } SndCmd;
 
 /* State of the music player (CurrentMusicState points to it). The first 0x14 bytes are an EnvState. */
@@ -56,10 +56,8 @@ typedef struct EnvState {
     u16 level;                   /* 0x12 */
 } EnvState;
 
-/* Envelope parameters: rows of 0x14 bytes (MusicEnvelopeParams for the music). */
+/* Envelope parameters and the callback that maps level to pitch. */
 typedef int (*MusicPitchFn)(int level);      /* maps the envelope level to a channel pitch */
-
-P32_DEFINE_F(MusicPitchFn);
 
 typedef struct EnvParams {
     u16 unk00;                   /* 0 = a plain rise/fall by StepEnvelopeLevel */
@@ -70,7 +68,7 @@ typedef struct EnvParams {
     u16 fA;
     u16 fC;
     u16 unk0E;
-    P32F(MusicPitchFn) pitchFn;        /* 0x10 */
+    MusicPitchFn pitchFn;
 } EnvParams;
 
 /* Plays a positioned sound for an object: sound 0x80 + a nibble from the object's info byte * 16 + offset. */
@@ -117,29 +115,13 @@ typedef struct SceneInfo {
 /* Two CD audio streams: a handle (-1 = none) and the data it was created from. */
 typedef struct CdStream {
     s32 handle;
-    P32(cvoid) data;
+    const void *data;
 } CdStream;
 
 typedef struct XaPair {
     u16 index;
     u16 value;
 } XaPair;   /* asset index + channel pair */
-
-/* ---- pad scripts (button sequences / combos) ---- */
-/* A command of a pad script (6 bytes; the commands overlap on purpose: command +1 is read for look-ahead). */
-typedef struct PadCmd {
-    u8 kind;                     /* state the slot gets */
-    u8 count;                    /* repeat count the slot gets */
-    u16 value;                   /* buttons that must match... */
-    u16 mask;                    /* ...under this mask */
-} PadCmd;
-
-/* An entry of a pad script table (8 bytes; the table ends with cmds == NULL). */
-typedef struct PadScript {
-    P32(struct_PadCmd) cmds;
-    u16 f4;
-    u16 f6;
-} PadScript;
 
 /* ---- active notes (voices started by the music scripts) ---- */
 /* One of 24 notes at 0x80082EA8 (0x10 bytes). */
@@ -173,40 +155,40 @@ typedef struct ReverbPreset {
 } ReverbPreset;
 
 /* ---- the music script interpreter (MIDI-like tracks) ---- */
-/* One track of a song (0x14 bytes, 20 per song from offset 0x20; track 0 holds the tempo events). */
+/* Runtime track state. Track 0 holds the tempo events. */
 typedef struct SongTrack {
-    P32(cu8) start;             /* 0x00: the track data */
-    P32(cu8) cursor;            /* 0x04: next event, NULL = finished */
-    u32 len;                     /* 0x08: size of the track data */
-    s32 timer;                   /* 0x0C: ticks until the next event */
-    u8 status;                   /* 0x10: status byte of the current event */
-    u8 last;                     /* 0x11: last status byte of a channel event (running status) */
-    u16 flags;                   /* 0x12: 1 = end of track, 2 = muted, 4 = notes have a length */
+    const u8 *start;             /* the track data */
+    const u8 *cursor;            /* next event, NULL = finished */
+    u32 len;                     /* size of the track data */
+    s32 timer;                   /* ticks until the next event */
+    u8 status;                   /* status byte of the current event */
+    u8 last;                     /* last status byte of a channel event (running status) */
+    u16 flags;                   /* 1 = end of track, 2 = muted, 4 = notes have a length */
 } SongTrack;
 
-/* Header of a song (560 bytes). */
+/* Runtime state of a loaded song. */
 typedef struct Song {
-    P32(cu8) data;              /* 0x00: the song file, NULL = slot free */
-    P32(cu8) pos;               /* 0x04: read position while the header is parsed */
-    s32 scale;                   /* 0x08: ticks per delta unit */
-    s32 step;                    /* 0x0C: ticks per update */
-    s16 division;                /* 0x10 */
-    s16 hdrLen;                  /* 0x12: length of the file header */
-    u16 bend;                    /* 0x14: pitch bend in percent */
-    u16 soundBase;               /* 0x16 */
-    u8 pan;                      /* 0x18 */
-    u8 volume;                   /* 0x19 */
-    u8 flags;                    /* 0x1A: 1 = stopped, 2 = looping, 4 = all tracks finished */
-    u8 numTracks;                /* 0x1B */
-    u16 format;                  /* 0x1C: file format, 0x512 = music with timed notes */
+    const u8 *data;              /* the song file, NULL = slot free */
+    const u8 *pos;               /* read position while the header is parsed */
+    s32 scale;                   /* ticks per delta unit */
+    s32 step;                    /* ticks per update */
+    s16 division;
+    s16 hdrLen;                  /* length of the file header */
+    u16 bend;                    /* pitch bend in percent */
+    u16 soundBase;
+    u8 pan;
+    u8 volume;
+    u8 flags;                    /* 1 = stopped, 2 = looping, 4 = all tracks finished */
+    u8 numTracks;
+    u16 format;                  /* file format, 0x512 = music with timed notes */
     u8 pad1E[2];
-    SongTrack tracks[20];        /* 0x20 */
-    NoteChan chans[16];          /* 0x1B0 */
+    SongTrack tracks[20];
+    NoteChan chans[16];
 } Song;
 
 GVAR(SoundChan, SoundChannels, []);   /* 24 */
 /* ---- the music player ---- */
-GVAR(EnvParams, MusicEnvelopeParams, []);   /* rows of 0x14 bytes, indexed by MusicState.index */
+GVAR(EnvParams, MusicEnvelopeParams, [3]);  /* Indexed by MusicState.index. */
 GVAR(CdStream, CdStreams, [2]);
 GVAR(XaPair, XaChannelByAsset, [13]);    /* asset index -> XA channel + 1 */
 
@@ -254,7 +236,7 @@ void CountDownSongNotes(int owner);
 
 void ResetSongChannels(int song);
 
-s16 ReadBigEndianS16(P32(cu8) *cursor);
+s16 ReadBigEndianS16(const u8 **cursor);
 
 int SetupSong(int song, int mode, int flag, u8 vol);
 

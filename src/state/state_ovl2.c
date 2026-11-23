@@ -58,7 +58,7 @@ u8 EventOrderCursor;
 u8 EventKind2Index;
 u8 EventKind3Index;
 u8 EventShuffleFlags[4];
-u32 SavedOrderingTable;
+u32 *SavedOrderingTable;
 u32 NostalgiaHighScore;
 SmokeDesc SmokeEmitterDescriptors[7];
 struct FileSlot *EncounterSlot;
@@ -66,7 +66,7 @@ void *EncounterPointer;
 u8 EnemyHitPending;
 u8 *EnemyRecordTable;
 u8 EncounterCount;
-struct PathGraph *LastNumberedGraph;
+MapObj *LastNumberedGraph;
 u16 VisitedEntryCount;
 void *TrailBuffer;
 s16 TrailStart;
@@ -157,7 +157,6 @@ EventRecord EventRecords[200];
 EventGroup EventGroups[50];
 EvPos EventPositions[32];
 u8 FiredEventCount;
-struct Ovl5Vtbl *Overlay5FunctionTable;
 u32 Ovl5HookSlot2;
 u32 Ovl5HookSlot3;
 u32 Ovl5HookSlot4;
@@ -168,7 +167,7 @@ u16 BossCounter;
 u8 *BossObject;
 u8 EnemyAlertMode;
 u8 GraphMarkByte;
-void *GraphList[7];
+MapObj *GraphList[7];
 u8 GraphCount;
 u32 EncounterTable[10];
 s16 SharedBossHitPoints;
@@ -329,7 +328,6 @@ const StateObj StateObjs_ovl2[] = {
     { sizeof(EventGroups), &EventGroups },
     { sizeof(EventPositions), &EventPositions },
     { sizeof(FiredEventCount), &FiredEventCount },
-    { sizeof(Overlay5FunctionTable), &Overlay5FunctionTable },
     { sizeof(Ovl5HookSlot2), &Ovl5HookSlot2 },
     { sizeof(Ovl5HookSlot3), &Ovl5HookSlot3 },
     { sizeof(Ovl5HookSlot4), &Ovl5HookSlot4 },
@@ -349,7 +347,7 @@ const StateObj StateObjs_ovl2[] = {
     { sizeof(ParticleActiveCount), &ParticleActiveCount },
     { 0, NULL }
 };
-const int StateObjCount_ovl2 = 169;
+const int StateObjCount_ovl2 = 168;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

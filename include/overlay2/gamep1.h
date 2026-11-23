@@ -5,7 +5,7 @@
 #include "ovl2.h"
 
 void SetupGame(void);
-void DrawMenuText(const char *s);
+void DrawMenuText(const char *s, int value);
 void DrawMenuLineWithValue(const char *s, int idx);
 void DrawMenuLineMode(const char *s, int idx);
 void DrawDebugMenu(void);

@@ -30,7 +30,7 @@ void PlaySoundFromSource(SoundSource *source, int offset)
     cmd.time = 2;
     cmd.vol = -1;
     cmd.pitch = -1;
-    (cmd.pos = (u32)(uptr)source);
+    cmd.pos = source;
     cmd.op = 2;
     cmd.prio = 1;
     PlaySoundCommand(&cmd);
@@ -96,7 +96,7 @@ void StopSourceSounds(const void *pos, int sound, s16 *slot, int all)
         for (i = 0; i < 24; i++) {
             SoundChan *chan = &SoundChannels[i];
 
-            if (chan->active != 0 && chan->pos == (u32)(uptr)pos && (u16)all != 0 && (chan->flags & 4) &&
+            if (chan->active != 0 && chan->pos == pos && (u16)all != 0 && (chan->flags & 4) &&
                 (want == -1 || chan->sound == want)) {
                 cmd.chan = i;
                 ReleaseSoundChannels(&cmd);
@@ -136,7 +136,7 @@ void PlaySoundAtSource(const void *pos, int flags, s16 *slot, int plain)
     SndCmd cmd;
     int sound = flags & 0x3FF;
 
-    (cmd.pos = (u32)(uptr)pos);
+    cmd.pos = pos;
     cmd.time = (flags & 0x400) ? 1 : 2;
     cmd.vol = -1;
     cmd.pitch = -1;
@@ -197,7 +197,7 @@ void ResumeSound(void)
             }
         }
     }
-    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
+    music = CurrentMusicState;
     if (music != NULL) {
         music->resume = 1;
     }
@@ -227,7 +227,7 @@ void PlaySoundAtPosition(const s32 *pos, int sound)
     SndCmd cmd;
     int number;
 
-    (cmd.pos = (u32)(uptr)pos);
+    cmd.pos = pos;
     cmd.time = (sound & 0x400) ? 1 : 2;
     number = sound & 0x3FF;
     cmd.vol = -1;
@@ -254,7 +254,7 @@ void PlaySoundWithPitchSpread(const void *pos, int sound, int pitch, int spread)
         jitter = 0;
     }
     jitter += pitch;
-    (cmd.pos = (u32)(uptr)pos);
+    cmd.pos = pos;
     cmd.time = (sound & 0x400) ? 1 : 2;
     number = (u16)(sound & 0x3FF);
     cmd.sound = number;

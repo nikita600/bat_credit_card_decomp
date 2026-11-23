@@ -31,12 +31,12 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const Tile
         a3 = (const TileRec *)DefaultTriggerEntry;
     }
     i3 = a3->trigger;
-    s0 = P32_GET(piece->triggers) + i3;
+    s0 = piece->triggers + i3;
     if ((mask & 0x800) && !(s0->flags & 0x800)) {
         i3 = 0;
     }
     i4 = a4->trigger;
-    t0 = P32_GET(piece->triggers) + i4;
+    t0 = piece->triggers + i4;
     if ((mask & 0x800) && !(t0->flags & 0x800)) {
         i4 = 0;
     }
@@ -90,23 +90,21 @@ u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const Tile
 }
 
 // 0x800B52C0
-/* Single record version of FireTriggerPair: tests the trigger entry of a3 (index in byte 7, entry byte 5 must be non-zero)
- * against the mask (bits 0x40 etc., the 0x7000 group must agree), counts the repeat byte down and starts the entry's script
- * (byte 5). Returns 1 when it fired. */
-u32 FireTrigger(u32 unused, u32 mask, u32 lvl, const TileRec *a3, MapObj *piece)
+/* Tests the tile's trigger against the incoming mask, updates its repeat count, and starts its script. Returns 1 if it fired. */
+u32 FireTrigger(u32 mask, u32 lvl, const TileRec *tile, MapObj *piece)
 {
     MapTrigger *ent;
     u16 s0 = 0;
     u32 grp;
 
-    if (piece == NULL || a3 == NULL) {
+    if (piece == NULL || tile == NULL) {
         return 0;
     }
     grp = mask & 0x7000;
-    if (a3->trigger == 0) {
+    if (tile->trigger == 0) {
         return 0;
     }
-    ent = P32_GET(piece->triggers) + a3->trigger;
+    ent = piece->triggers + tile->trigger;
     if (ent->script2 == 0) {
         return 0;
     }
@@ -142,7 +140,7 @@ int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f)
     MapObj *p = ((EvScript *)f->obj)->piece;
 
     if (p != NULL) {
-        P32_GET(p->triggers)[cmd->a].repeat = cmd->b;
+        p->triggers[cmd->a].repeat = cmd->b;
     }
     return 3;
 }
@@ -154,7 +152,7 @@ int ScriptSetTriggerRepeat(const ScriptCmd *cmd, Fsm *f)
  * table at piece + 0xC + idx * 4. */
 void SwitchOnMapLight(u32 idx, MapObj *piece)
 {
-    MapLight *rec = P32_GET(piece->lights) + (u16)idx;
+    MapLight *rec = piece->lights + (u16)idx;
     u8 *dst;
 
     if (rec->state == 0) {
@@ -216,7 +214,7 @@ void SwitchOnMapLight(u32 idx, MapObj *piece)
  * the piece's colour table like SwitchOnMapLight. */
 void SwitchOffMapLight(u32 idx, MapObj *piece)
 {
-    MapLight *rec = P32_GET(piece->lights) + (u16)idx;
+    MapLight *rec = piece->lights + (u16)idx;
     u8 *dst;
     u32 mode;
 
@@ -254,15 +252,15 @@ void SwitchOffMapLight(u32 idx, MapObj *piece)
  * (ResolveAnimPower) and applies the switch on / off transition for power >= 0x80 or below. */
 void UpdatePieceLights(MapObj *piece)
 {
-    MapLight *rec = P32_GET(piece->lights);
+    MapLight *rec = piece->lights;
     int i;
 
     for (i = 0; i < (int)piece->lightCount; i++, rec++) {
         if (rec->state & 0x80) {
-            LoadAverageCol(rec->colB, (u8 *)(uptr)(u32)piece->colourEntry, 0x800, 0x800, rec->colB);
+            LoadAverageCol(rec->colB, piece->colourEntry, 0x800, 0x800, rec->colB);
         }
         if (rec->state & 0x40) {
-            LoadAverageCol(rec->colA, (u8 *)(uptr)(u32)piece->colourEntry, 0x800, 0x800, rec->colA);
+            LoadAverageCol(rec->colA, piece->colourEntry, 0x800, 0x800, rec->colA);
         }
         rec->power = ResolveAnimPower(rec->power);
         if (rec->power >= 0x80) {
@@ -279,7 +277,7 @@ void UpdatePieceLights(MapObj *piece)
 int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *piece = ((EvScript *)f->obj)->piece;
-    MapLight *rec = P32_GET(piece->lights) + cmd->a;
+    MapLight *rec = piece->lights + cmd->a;
     u16 old = rec->power;
 
     rec->power = old + cmd->b;
@@ -295,7 +293,7 @@ int ScriptMapLightPowerAdd(const ScriptCmd *cmd, Fsm *f)
 int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *piece = ((EvScript *)f->obj)->piece;
-    MapLight *rec = P32_GET(piece->lights) + cmd->a;
+    MapLight *rec = piece->lights + cmd->a;
     u16 old = rec->power;
 
     rec->power = old - cmd->b;
@@ -311,7 +309,7 @@ int ScriptMapLightPowerSub(const ScriptCmd *cmd, Fsm *f)
 int ScriptMapLightPowerSet(const ScriptCmd *cmd, Fsm *f)
 {
     MapObj *piece = ((EvScript *)f->obj)->piece;
-    MapLight *rec = P32_GET(piece->lights) + cmd->a;
+    MapLight *rec = piece->lights + cmd->a;
     u16 old = rec->power;
 
     rec->power = ResolveAnimPower(cmd->b);
@@ -548,7 +546,7 @@ void UpdateMapLights(void)
 
     for (i = 0; i < (int)WorldObjectCount; i++, piece++) {
         if (piece->free == 0 && piece->loading == 0) {
-            StepLightRecords(P32_GET(piece->lights), piece->lightCol[0], piece->lightCount);
+            StepLightRecords(piece->lights, piece->lightCol[0], piece->lightCount);
         }
     }
     UpdateLightFlashes();
@@ -738,7 +736,7 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
     s1 = MAP_CELL_MODELS(c, pos[0], pos[2]);
     do {
         if (!(s1->flags & 0x8000)) {
-            s16 *vt = P32_GET(c->vertices);
+            s16 *vt = c->vertices;
             u32 a = s1->v0;
             u32 b = s1->v1;
             int d;
@@ -746,7 +744,7 @@ void StartCellLightFlashes(s32 *pos, u32 limit)
 
             p[0] = ((vt[a * 2] + vt[b * 2]) >> 1) + bx;
             p[1] = (vt[a * 2 + 1] + vt[b * 2 + 1]) >> 1;
-            p[2] = P32_GET(c->heights)[a] + bz;
+            p[2] = c->heights[a] + bz;
             d = ApproxDistance3D(pos, p);
             if (d < lim) {
                 slot = AllocLightFlash();

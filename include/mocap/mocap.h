@@ -13,7 +13,6 @@ GVAR(u16, FogNear, []);
 GVAR(u16, FogFar, []);
 GVAR(u16, DefaultRayLengthScale, []);
 GVAR(u16, AngleScaleTable, []); /* fog / view values and the angle table */
-GVAR(u16, MocapSlotRecords, []);         /* nine entries of 0x28 bytes, the first two halfwords are cleared */
 GVAR(const u16, CommandSoundIds, []);
 GVAR(const u16, CommandSoundIdsB, []); /* sound ids by command nibble */
 

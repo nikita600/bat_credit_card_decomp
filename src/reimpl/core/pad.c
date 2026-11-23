@@ -31,14 +31,14 @@ int IsKnownPadType(int a)
 }
 
 // 0x800433EC
-/* Initializes the controller buffers and configures both ports. */
-void InitPadPorts(u32 a)
+/* Sets the button sequences and resets their progress on both controller ports. */
+void InitPadPorts(const PadScript *script)
 {
     int i;
     int k;
 
     for (i = 0; i < 2; i++) {
-        (PadPorts[i].script = a);
+        PadPorts[i].script = script;
         PadPorts[i].scriptArg = 0;
         PadPorts[i].timeout = 0;
         for (k = 0; k < 30; k++) {
@@ -54,7 +54,7 @@ void ResetPadMarkers(PadPort *p)
 {
     p->pressed = 0xFFFF;
     p->released = 0xFFFF;
-    (p->prev = 0xFFFF);
+    (p->heldButtons = 0xFFFF);
     p->recLast = 0xFFFF;
     p->stick[0] = 0x80;
     p->stick[1] = 0x80;
@@ -115,6 +115,7 @@ void PollPadPorts(void)
 }
 
 // 0x800436DC
+/* Resets the recording cursor and active-low button state of the selected port. */
 void ResetPadRecording(s16 i)
 {
     PadPort *p = &PadPorts[i];
@@ -122,7 +123,7 @@ void ResetPadRecording(s16 i)
     p->recIndex = 0;
     p->recLast = 0xFFFF;
     p->repeat = 1;
-    (p->prev = 0xFFFF);
+    (p->heldButtons = 0xFFFF);
     p->pressed = 0xFFFF;
     p->released = 0xFFFF;
     p->newPressLow = 0xFFFF;
@@ -236,9 +237,9 @@ void UpdatePadPort(s16 idx)
             }
         }
     }
-    p->pressed = ~p->prev | a2;
-    p->released = ~a2 | p->prev;
-    (p->prev = a2);
+    p->pressed = ~p->heldButtons | a2;
+    p->released = ~a2 | p->heldButtons;
+    (p->heldButtons = a2);
 }
 
 // 0x80043B30
@@ -364,22 +365,22 @@ void EndPadReplay(s16 idx)
 }
 
 // 0x80043FCC
-/* Runs the script table of port `p` (p->f10) against the current buttons: up to 30 slots, each a small state machine. */
+/* Matches the port's button sequences against its current buttons and updates the selected action. */
 void RunPadScripts(PadPort *p)
 {
-    u16 cur = ((u32)(GameState - 0xC) < 2) ? p->prev : p->buttons;
-    PadScript *s = (PadScript *)(uptr)(u32)p->script;
-    PadCmd *rec;
+    u16 cur = ((u32)(GameState - 0xC) < 2) ? p->heldButtons : p->buttons;
+    const PadScript *s = p->script;
+    const PadCmd *rec;
     int k = 0;
     int a;
     int res;
     u16 v;
 
-    if (s == 0 || P32_GET(s->cmds) == 0) {
+    if (s == NULL || s->cmds == NULL) {
         return;
     }
     while (30 - k > 0) {
-        rec = P32_GET(s->cmds) + (s16)p->slots[k].value;
+        rec = s->cmds + (s16)p->slots[k].value;
         a = 4;
         res = 4;
         switch ((u8)p->slots[k].state < 9 ? p->slots[k].state : 99) {
@@ -422,7 +423,7 @@ void RunPadScripts(PadPort *p)
         case 6:
             res = 2;
             p->timeout = 0x64;
-            p->scriptArg = s->f4;
+            p->scriptArg = s->action;
             break;
         case 7:
             res = 2;
@@ -453,12 +454,12 @@ void RunPadScripts(PadPort *p)
     stage2:
         switch (res) {
         case 0:
-            rec = P32_GET(s->cmds) + (s16)p->slots[k].value;
+            rec = s->cmds + (s16)p->slots[k].value;
             p->slots[k].state = rec->kind;
             p->slots[k].count = rec->count;
             break;
         case 1:
-            rec = P32_GET(s->cmds) + (s16)p->slots[k].value;
+            rec = s->cmds + (s16)p->slots[k].value;
             if (rec->kind == 8) {
                 if (((cur ^ (u16)~p->maskA[rec->value]) & rec->mask) != 0) {
                     p->slots[k].state = 0;
@@ -485,7 +486,7 @@ void RunPadScripts(PadPort *p)
         }
         k++;
         s++;
-        if (P32_GET(s->cmds) == 0) {
+        if (s->cmds == NULL) {
             return;
         }
     }

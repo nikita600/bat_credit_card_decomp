@@ -760,12 +760,12 @@ int StartObjectScript(void *obj, void *p, u32 c)
 
 // 0x800A21C4
 /* Resolves the start power of every animation of a piece (ResolveAnimPower) and starts the loops that are powered. */
-void StartPieceAnimationLoops(void *piece)
+void StartPieceAnimationLoops(MapObj *piece)
 {
     AnimRec *r = PIECE_ANIMS(piece);
     s16 i;
 
-    for (i = 0; i < PIECE_ANIM_COUNT(piece); i++, r++) {
+    for (i = 0; i < piece->animCount; i++, r++) {
         u16 v = ResolveAnimPower(r->power);
 
         r->power = v;

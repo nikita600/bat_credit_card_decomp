@@ -25,38 +25,48 @@ typedef enum PadBtn {
     BTN_COUNT
 } PadBtn;
 
-/* ---- pad input ---- */
-/* One controller port (0xE4 bytes, two of them at 0x80082AB0). */
+/* One command in a button sequence. The interpreter can inspect the next command. */
+typedef struct PadCmd {
+    u8 kind;
+    u8 count;
+    u16 value;
+    u16 mask;
+} PadCmd;
+
+/* A button sequence and the action it selects. A null command list ends the table. */
+typedef struct PadScript {
+    const PadCmd *cmds;
+    u16 action;
+} PadScript;
+
+/* Controller state, including the progress of each active button sequence. */
 typedef struct PadPort {
-    u32 state;                   /* 0x00: 0 = none, 1 = unsupported pad, 2 = after init, 3 = replay, 4 = recording */
-    s16 type;                    /* 0x04: pad type (high nibble of the id byte), 0xFF = none */
-    u16 flags;                     /* 0x06: 0x40 */
-    u16 missing;                 /* 0x08: frames without a pad */
-    u16 repeat;                  /* 0x0A: remaining repeats of the current recorded entry */
-    u16 recLast;                 /* 0x0C: last recorded buttons, 0xFFFF = none */
-    u16 recIndex;                /* 0x0E */
-    u32 script;
+    u32 state;                   /* 0 = none, 1 = unsupported pad, 2 = ready, 3 = replay, 4 = recording */
+    s16 type;                    /* High nibble of the ID byte, 0xFF = none. */
+    u16 flags;
+    u16 missing;                 /* Frames without a pad. */
+    u16 repeat;                  /* Remaining repeats of the current recorded entry. */
+    u16 recLast;                 /* Last recorded buttons, 0xFFFF = none. */
+    u16 recIndex;
+    const PadScript *script;
     struct {
         u16 value;
         u8 state;
         u8 count;
-    } slots[30];    /* 0x14: script slots: current command, state, repeat counter */
+    } slots[30];
     u16 scriptArg;
     u16 timeout;
-    u16 buttons;                 /* 0x90: raw buttons (active low) */
+    u16 buttons;                 /* Raw buttons, active low. */
     u16 newPressLow;
     u16 newReleaseLow;
-    u16 prev;                    /* 0x96 */
-    u16 pressed;                 /* 0x98 */
-    u16 released;                /* 0x9A */
-    u16 held;                    /* 0x9C: frames since the last release */
-    u8 stick[4];                 /* 0x9E */
-    u16 pad0A2;
-    u16 maskA[16];               /* 0xA4 */
-    u16 maskB[16];               /* 0xC4 */
+    u16 heldButtons;             /* Active-low buttons after replay or live input. */
+    u16 pressed;
+    u16 released;
+    u16 held;                    /* Frames since the last release. */
+    u8 stick[4];
+    u16 maskA[BTN_COUNT];
+    u16 maskB[BTN_COUNT];
 } PadPort;
-
-typedef char PadPort_size_check[sizeof(PadPort) == 0xE4 ? 1 : -1];
 
 typedef struct PadRec {
     u16 value;

@@ -424,7 +424,7 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
             int i;
 
             for (i = 0; i < 6; i++) {
-                req.uvPages[i] = P32_GET(P32_GET(obj->unit)->ctx2[i]);
+                req.uvPages[i] = obj->unit->ctx2[i];
             }
         }
     }
@@ -446,8 +446,8 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     } else {
         req.colors = BlendGlobalLights(buf, 0x800);
     }
-    req.primitive = (u8 *)(uptr)PrimitiveBufferCursor;
-    req.primitiveEnd = (u8 *)(uptr)PrimitiveBufferEnd - 0xA00;
+    req.primitive = PrimitiveBufferCursor;
+    req.primitiveEnd = PrimitiveBufferEnd - 0xA00;
     req.primitiveCount = PrimitiveCount;
     PushMatrix();
     SetGeomOffset((s16)x, (s16)y);
@@ -456,7 +456,7 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
     RenderPolyCommands(&req);
     SetGeomOffset(0xA0, 0x78);
     PopMatrix();
-    PrimitiveBufferCursor = (u32)(uptr)req.primitive;
+    PrimitiveBufferCursor = req.primitive;
     PrimitiveCount = req.primitiveCount;
 }
 
@@ -662,7 +662,7 @@ void PackModelHalfwords(ModelEntry *e, MapUnit *unit)
         return;
     }
     t = (ModelFace *)e->data;
-    hdr = (const MapHeader *)P32_GET(unit->base);
+    hdr = (const MapHeader *)unit->base;
     do {
         v = t->uv;
         rest = v;
@@ -704,7 +704,7 @@ void SetupModelPlacement(int model, void *obj_)
     if (w == NULL) {
         return;
     }
-    PackModelHalfwords(e, P32_GET(w->unit));
+    PackModelHalfwords(e, w->unit);
 }
 
 // 0x8003BEC4

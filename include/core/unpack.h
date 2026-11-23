@@ -7,7 +7,7 @@
 GVAR(u32, HeapParams, []);         /* 6 words, see SetHeapParams */
 
 int GetRandomNumber(void);
-void UnpackData(void *src, void *dst);
+void UnpackData(const void *src, void *dst);
 int GetUnpackedSize(void *a);
 void DecompressData(const u8 *src, u8 *dst);
 u32 GetDecompressedSize(const u8 *src);

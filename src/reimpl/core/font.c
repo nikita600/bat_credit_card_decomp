@@ -7,8 +7,7 @@
 
 GVAR(u16, FontWindowSwitchEnabled);
 
-/* One font window record (12 bytes). The font is an array of 16 byte glyph records; the glyph's box is
- * stored in its bytes 0, 1, 4 and 9. */
+/* The windows refer to arrays of glyph texture rectangles. */
 GVAR(FontWin, FontWindows, [8]);
 
 int MapLetterToControlCode(int unused, int ch);
@@ -79,7 +78,7 @@ void ResetFontWindows(void)
     u32 i;
 
     for (i = 0; i < 8; i++) {
-        P32_SET(FontWindows[i].font, 0);
+        FontWindows[i].font = NULL;
         FontWindows[i].unk4 = 0;
         FontWindows[i].first = 0x20;
         FontWindows[i].range = 8;
@@ -97,29 +96,32 @@ void ResetFontWindows(void)
 }
 
 // 0x8003D6AC
-void SetFontWindow(int index, u8 *font, u16 a, u8 first)
+/* Sets the glyphs and first character of a font window. */
+void SetFontWindow(int index, const TexRect *font, u16 a, u8 first)
 {
     FontWin *w = &FontWindows[index];
 
-    P32_SET(w->font, font);
+    w->font = font;
     w->unk4 = a;
     w->first = first;
-    w->range = P32_GET(w->font)[4] - P32_GET(w->font)[0];
+    w->range = w->font[0].u1 - w->font[0].u0;
 }
 
 // 0x8003D6EC
+/* Changes the first character and refreshes its advance width. */
 void SetFontWindowFirstChar(int index, u8 first)
 {
     FontWin *w = &FontWindows[index];
 
     w->first = first;
-    w->range = P32_GET(w->font)[4] - P32_GET(w->font)[0];
+    w->range = w->font[0].u1 - w->font[0].u0;
 }
 
 // 0x8003D724
-void SetTextOption(u32 a)
+/* Installs the glyph drawing callback. A null callback measures text only. */
+void SetTextOption(TextDrawFn draw)
 {
-    GlyphDrawCallback = a;
+    GlyphDrawCallback = draw;
 }
 
 // 0x8003D730
@@ -164,7 +166,7 @@ u16 GetCharWidth(u32 index, int ch)
 {
     FontWin *w;
     s16 d;
-    u8 *glyph;
+    const TexRect *glyph;
 
     if (index == 0xFF) {
         index = CurrentFontWindow;
@@ -174,8 +176,8 @@ u16 GetCharWidth(u32 index, int ch)
     if (d < 0) {
         return 0;
     }
-    glyph = P32_GET(w->font) + (d << 4);
-    return glyph[4] - glyph[0];
+    glyph = &w->font[d];
+    return glyph->u1 - glyph->u0;
 }
 
 // 0x8003D814
@@ -184,7 +186,7 @@ u16 GetCharHeight(u32 index, int ch)
 {
     FontWin *w;
     s16 d;
-    u8 *glyph;
+    const TexRect *glyph;
 
     if (index == 0xFF) {
         index = CurrentFontWindow;
@@ -194,8 +196,8 @@ u16 GetCharHeight(u32 index, int ch)
     if (d < 0) {
         return 0;
     }
-    glyph = P32_GET(w->font) + (d << 4);
-    return glyph[9] - glyph[1];
+    glyph = &w->font[d];
+    return glyph->v2 - glyph->v0;
 }
 
 // 0x8003D88C
@@ -227,7 +229,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
 {
     const u8 *s = str;
     FontWin *w;
-    u8 *glyph;
+    const TexRect *glyph;
     int curX = x;
     int curY = y;
     int lineH;
@@ -246,7 +248,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
         font = CurrentFontWindow;
     }
     w = &FontWindows[font];
-    lineH = P32_GET(w->font)[9] - P32_GET(w->font)[1];
+    lineH = w->font[0].v2 - w->font[0].v0;
     bottom = y + lineH;
     if (out != 0) {
         out->x = x;
@@ -298,9 +300,9 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
             break;
         }
         if (draw && (s16)code >= 0) {
-            glyph = P32_GET(w->font) + ((code & 0xFFFF) << 4);
-            width = glyph[4] - glyph[0];
-            height = glyph[9] - glyph[1];
+            glyph = &w->font[(u16)code];
+            width = glyph->u1 - glyph->u0;
+            height = glyph->v2 - glyph->v0;
             if (GlyphDrawCallback != 0) {
                 v = (s16)curX < TextAreaX;
                 if ((s16)curY < TextAreaY) {
@@ -314,7 +316,7 @@ u16 DrawTextInFont(int font, int x, int y, const void *str, Rect *out)
                 }
                 clip |= v;
                 if (v == 0) {
-                    ((TextDrawFn)(uptr)(u32)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
+                    GlyphDrawCallback((s16)curX, (s16)curY, glyph, &w->r);
                 }
             }
             curX += width & 0xFF;
@@ -344,7 +346,7 @@ int DrawText(int font, int x, int y, const void *str)
 /* Measures the string with the text drawer (drawing switched off) and stores its extent in `out`. */
 int MeasureText(int font, const void *str, Rect *out)
 {
-    u32 saved = GlyphDrawCallback;
+    TextDrawFn saved = GlyphDrawCallback;
     int result;
 
     GlyphDrawCallback = 0;
@@ -409,7 +411,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
     FontWin *w;
     u8 tmp[0x20];
     const u8 *p;
-    const u8 *glyph;
+    const TexRect *glyph;
     int curX = x;
     int curY = y;
     int cmd;
@@ -431,7 +433,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
         font = CurrentFontWindow;
     }
     w = &FontWindows[font];
-    bottom = y + (P32_GET(w->font)[9] - P32_GET(w->font)[1]);
+    bottom = y + (w->font[0].v2 - w->font[0].v0);
     if (out != 0) {
         out->x = x;
         out->y = y;
@@ -479,7 +481,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             /* fall through */
         case '\n':
             curX = (u16)x;
-            curY += P32_GET(w->font)[9] - P32_GET(w->font)[1];
+            curY += w->font[0].v2 - w->font[0].v0;
             break;
         case ' ':
             curX += w->range;
@@ -517,9 +519,9 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
             if (code < 0) {
                 continue;
             }
-            glyph = P32_GET(w->font) + ((code & 0xFFFF) << 4);
-            width = glyph[4] - glyph[0];
-            height = glyph[9] - glyph[1];
+            glyph = &w->font[(u16)code];
+            width = glyph->u1 - glyph->u0;
+            height = glyph->v2 - glyph->v0;
             if (GlyphDrawCallback != 0) {
                 v = (s16)curX < TextAreaX;
                 if ((s16)curY < TextAreaY) {
@@ -533,7 +535,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
                 }
                 clip |= v;
                 if (v == 0) {
-                    ((TextDrawFn)(uptr)(u32)GlyphDrawCallback)((s16)curX, (s16)curY, glyph, &w->r);
+                    GlyphDrawCallback((s16)curX, (s16)curY, glyph, &w->r);
                 }
             }
             curX += width & 0xFF;

@@ -19,6 +19,8 @@ BS = chr(92)
 NL = chr(10)
 TAB = chr(9)
 STATE_MODULES = ('main', 'ovl1', 'ovl2', 'ovl4', 'ovl5', 'ovl6')
+# Original strides for records imported into native layouts.
+FILE_RECORD_SIZE = {'ActorDef': 0x60, 'ComboRec': 12, 'PadScript': 8, 'ScriptRec': 32}
 
 
 def split_type(t):
@@ -161,11 +163,11 @@ def main():
             off = r['a'] - lo
             est = r['s']
             if r['typed'] and r.get('elem'):
-                el = r['elem']
+                el = FILE_RECORD_SIZE.get(base_t, r['elem'])
                 counts = re.findall(r'\[([^\]]*)\]', dims)
                 declarator = base_t + ('' if base_t.endswith('*') else ' ') + r['name']
                 if r['fixed_size'] is not None:
-                    size = r['fixed_size']
+                    size = r['fixed_size'] // r['elem'] * el
                     expr = declarator + dims
                 elif counts:                                # length unknown: the distance to the next symbol
                     inner = 1

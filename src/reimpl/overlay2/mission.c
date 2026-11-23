@@ -565,15 +565,15 @@ void DrawGameStateDebugLine(int flag)
     const char *s5;
 
     if ((u16)flag != 0) {
-        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_L1])) {
+        if (!(PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_L1])) {
             AdvanceGameClock(0x14);
         }
-        if (!(PadHeldState[0] & PadPorts[0].maskB[BTN_L2])) {
+        if (!(PadPorts[0].heldButtons & PadPorts[0].maskB[BTN_L2])) {
             for (i = 0; i < 10; i++) {
                 AdvanceGameClock(0x3C);
             }
         }
-        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_SQUARE])) {
+        if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_SQUARE])) {
             SetRoundStateFlags();
         }
     }

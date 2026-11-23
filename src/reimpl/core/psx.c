@@ -8,10 +8,9 @@
 #include "core/vram.h"
 #include "core/debug.h"
 
-/* The load addresses of the three overlays (start/end pairs, 8 bytes each) lie in data that the splitter shows as
- * the function OverlayAddressTable (TODO: name, it is a table). */
-
-GVAR(OverlayDesc, OverlayDescriptors, []);     /* [3], 20 bytes each */
+#ifdef PLATFORM_PC
+#include "plat_host.h"
+#endif
 
 /* Verified: all functions pass tools/difftest.py (-n 1500, no aborted runs) and a mutation check (a changed constant
  * or operator makes the test fail). The setups are in tools/difftest_cases/registry.py. What the tests rely on:
@@ -58,27 +57,27 @@ void EndFrame(void)
     PutDispEnv(DisplayedBuffer);
     PutDrawEnv(&DisplayedBuffer->clipX);
     for (i = 0; i < 8; i++) {
-        b = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
+        b = DrawingBuffer->slots[i];
         if (b != NULL) {
-            DrawOTag(P32_GET(b->ot) + b->length - 1);
+            DrawOTag(b->ot + b->length - 1);
         }
-        b2 = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
+        b2 = DisplayedBuffer->slots[i];
         if (b2 != NULL) {
-            ClearOTagR(P32_GET(b2->ot), ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[i])->length);
-            b2 = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
+            ClearOTagR(b2->ot, DrawingBuffer->slots[i]->length);
+            b2 = DisplayedBuffer->slots[i];
             b2->primCursor = b2->primStart;
         }
     }
-    draw = P32_GET(DrawingBuffer->next);
-    show = P32_GET(DisplayedBuffer->next);
+    draw = DrawingBuffer->next;
+    show = DisplayedBuffer->next;
     count = PrimitiveCount;
     DisplayedBuffer = show;
     DrawingBuffer = draw;
-    b = (OtBuf *)(uptr)(u32)draw->slots[4];
+    b = draw->slots[4];
     PrimitiveBufferCursor = b->primCursor;
-    CurrentOrderingTable = (u32)(uptr)P32_GET(b->ot);
+    CurrentOrderingTable = b->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)(uptr)(u32)draw->slots[4])->primEnd;
+    PrimitiveBufferEnd = draw->slots[4]->primEnd;
     if ((s32)MaxPrimitiveCount < (s32)count) {
         MaxPrimitiveCount = count;
     }
@@ -96,30 +95,35 @@ void ClearOrderingTables(void)
 
     for (k = 0; k < 2; k++) {
         for (i = 0; i < 8; i++) {
-            b = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
+            b = DisplayedBuffer->slots[i];
             if (b != NULL) {
-                ClearOTagR(P32_GET(b->ot), ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[i])->length);
-                b = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
+                ClearOTagR(b->ot, DrawingBuffer->slots[i]->length);
+                b = DisplayedBuffer->slots[i];
                 b->primCursor = b->primStart;
             }
         }
-        DisplayedBuffer = P32_GET(DisplayedBuffer->next);
-        DrawingBuffer = P32_GET(DrawingBuffer->next);
+        DisplayedBuffer = DisplayedBuffer->next;
+        DrawingBuffer = DrawingBuffer->next;
     }
-    b = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
+    b = DrawingBuffer->slots[4];
     PrimitiveBufferCursor = b->primCursor;
-    CurrentOrderingTable = (u32)(uptr)P32_GET(b->ot);
+    CurrentOrderingTable = b->ot;
     OtBufferSlot = 4;
-    PrimitiveBufferEnd = ((OtBuf *)(uptr)(u32)DrawingBuffer->slots[4])->primEnd;
+    PrimitiveBufferEnd = DrawingBuffer->slots[4]->primEnd;
 }
 
 // 0x8002D4E0
+/* Resolves the imported load addresses for the three overlay slots. */
 void SetupOverlays(void)
 {
     u16 i = 0;
 
     do {
-        OverlayDescriptors[i].address = OverlayAddressTable[i * 2];
+#ifdef PLATFORM_PC
+        OverlayDescriptors[i].address = Plat_Ps1ToHost(OverlayAddressTable[i * 2]);
+#else
+        OverlayDescriptors[i].address = (u8 *)OverlayAddressTable[i * 2];
+#endif
         i++;
     } while (i < 3);
 }
@@ -143,6 +147,7 @@ void SizeOverlayAreas(void)
     u32 which = 0;
     u32 i;
     u32 size;
+    u8 *heapStart;
 
     for (i = 0; i < 3; i++) {
         size = (OverlayAddressTable[i * 2 + 1] - OverlayAddressTable[i * 2] + 0x7FF) & -0x800;
@@ -151,11 +156,12 @@ void SizeOverlayAreas(void)
             which = i;
         }
     }
-    for (i = 0; i < 3; i++) {
-        OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
-    }
-    InitMemoryHeap((u8 *)(uptr)(u32)OverlayAddressTable[which * 2 + 1],
-                  HEAP_TOP_ADDRESS - OverlayAddressTable[which * 2 + 1]);
+    heapStart = OverlayDescriptors[which].address + biggest;
+#ifdef PLATFORM_PC
+    InitMemoryHeap(heapStart, Plat_HeapTop() - heapStart);
+#else
+    InitMemoryHeap(heapStart, (u8 *)HEAP_TOP_ADDRESS - heapStart);
+#endif
 }
 
 // 0x8002D650
@@ -171,29 +177,29 @@ void SetDefaultScreenOffset(void)
 }
 
 // 0x8002D6A0
-/* Allocates an ordering table of `count` words and a primitive area of `size` bytes in one block (header 0x18
- * bytes: table, count, area, area cursor, area end, flags 4 = has table, 2 = has area). NULL when out of memory. */
+/* Allocates an ordering table of `count` words and a primitive area of `size` bytes in one block with their descriptor.
+ * Returns NULL when out of memory. */
 OtBuf *AllocOrderingTable(int count, int size)
 {
-    OtBuf *b = (OtBuf *)AllocMemory(count * 4 + (size + 0x18));
+    OtBuf *b = AllocAlignedMemory(sizeof(*b) + count * sizeof(*b->ot) + size);
 
     if (b == NULL) {
         return NULL;
     }
     b->primStart = 0;
-    P32_SET(b->ot, NULL);
+    b->ot = NULL;
     b->length = count;
     b->flags = 0;
     if (count != 0) {
-        P32_SET(b->ot, (u32 *)(b + 1));
+        b->ot = (u32 *)(b + 1);
         b->flags |= 4;
     }
     if (size != 0) {
-        b->primStart = (u32)(uptr)((u8 *)(b + 1) + count * 4);
+        b->primStart = (u8 *)((u32 *)(b + 1) + count);
         b->flags |= 2;
     }
     b->primCursor = b->primStart;
-    b->primEnd = b->primStart + size;
+    b->primEnd = b->primStart != NULL ? b->primStart + size : NULL;
     return b;
 }
 
@@ -240,15 +246,15 @@ void InitDoubleBuffer(void)
     buf0->clipX = buf0->area.x;
     buf0->clipY = buf0->area.y;
     ot = AllocOrderingTable(0x400, 0x13880);
-    buf0->slots[4] = (u32)(uptr)ot;
+    buf0->slots[4] = ot;
     if (ot == NULL) {
         CORE_FAIL(PsxSourceName, 0x27E);
     }
-    buf0->slots[7] = (u32)(uptr)AllocOrderingTable(2, 0x800);
+    buf0->slots[7] = AllocOrderingTable(2, 0x800);
     if (buf0->slots[7] == 0) {
         CORE_FAIL(PsxSourceName, 0x283);
     }
-    P32_SET(buf0->next, buf1);
+    buf0->next = buf1;
 
     /* buffer 1 */
     SetDefDrawEnv(&buf1->clipX, buf1->area.x, buf1->area.y, 0x140, 0xF0);
@@ -258,39 +264,39 @@ void InitDoubleBuffer(void)
     buf1->clipW = 0x140;
     buf1->clipX = buf1->area.x;
     buf1->clipY = buf1->area.y;
-    buf1->slots[4] = (u32)(uptr)AllocOrderingTable(0x400, 0x13880);
+    buf1->slots[4] = AllocOrderingTable(0x400, 0x13880);
     if (buf1->slots[4] == 0) {
         CORE_FAIL(PsxSourceName, 0x29E);
     }
-    buf1->slots[7] = (u32)(uptr)AllocOrderingTable(2, 0x800);
+    buf1->slots[7] = AllocOrderingTable(2, 0x800);
     if (buf1->slots[7] == 0) {
         CORE_FAIL(PsxSourceName, 0x2A3);
     }
 
-    ot = (OtBuf *)(uptr)(u32)buf0->slots[4];
+    ot = buf0->slots[4];
     buf1->r0 = buf1->g0 = buf1->b0 = 0;
     buf1->isbg = 1;
     buf1->dtd = 1;
-    P32_SET(buf1->next, buf0);
+    buf1->next = buf0;
     DisplayedBuffer = buf0;
     DrawingBuffer = buf1;
 
-    ClearOTagR(P32_GET(ot->ot), ot->length);
-    ot = (OtBuf *)(uptr)(u32)buf1->slots[4];
-    ClearOTagR(P32_GET(ot->ot), ot->length);
-    ot = (OtBuf *)(uptr)(u32)buf0->slots[7];
-    ClearOTagR(P32_GET(ot->ot), ot->length);
-    ot = (OtBuf *)(uptr)(u32)buf1->slots[7];
-    ClearOTagR(P32_GET(ot->ot), ot->length);
+    ClearOTagR(ot->ot, ot->length);
+    ot = buf1->slots[4];
+    ClearOTagR(ot->ot, ot->length);
+    ot = buf0->slots[7];
+    ClearOTagR(ot->ot, ot->length);
+    ot = buf1->slots[7];
+    ClearOTagR(ot->ot, ot->length);
 
     PutDispEnv(DisplayedBuffer);
     PutDrawEnv(&DisplayedBuffer->clipX);
 
-    ot = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
+    ot = DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
     MaxPrimitiveCount = 0;
     PrimitiveCount = 0;
-    CurrentOrderingTable = (u32)(uptr)P32_GET(ot->ot);
+    CurrentOrderingTable = ot->ot;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
 }
@@ -303,11 +309,11 @@ void FreeDisplayBuffers(void)
 
     for (i = 0; i < 8; i++) {
         if (DisplayBuffers[0].slots[i] != 0) {
-            FreeMemory((void *)(uptr)(u32)DisplayBuffers[0].slots[i]);
+            FreeAlignedMemory(DisplayBuffers[0].slots[i]);
             DisplayBuffers[0].slots[i] = 0;
         }
         if (DisplayBuffers[1].slots[i] != 0) {
-            FreeMemory((void *)(uptr)(u32)DisplayBuffers[1].slots[i]);
+            FreeAlignedMemory(DisplayBuffers[1].slots[i]);
             DisplayBuffers[1].slots[i] = 0;
         }
     }

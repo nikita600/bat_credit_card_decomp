@@ -3,24 +3,19 @@
 P32_DEFINE_S(Actor);
 P32_DEFINE_S(ActorDef);
 P32_DEFINE_S(AnimRec);
-P32_DEFINE_S(AssetEntry);
 P32_DEFINE_S(BatCompEntry);
 P32_DEFINE_S(BatCompState);
 P32_DEFINE_S(BatCompVtbl);
 P32_DEFINE_S(CameraViewTable);
 P32_DEFINE_S(DIRENTRY);
-P32_DEFINE_S(DevOps);
-P32_DEFINE_S(DrawBuf);
 P32_DEFINE_S(EnemyRec);
 P32_DEFINE_S(FileSlot);
 P32_DEFINE_S(FsmParams);
 P32_DEFINE_S(HudItem);
 P32_DEFINE_S(HudMenu);
-P32_DEFINE_S(MapCtx);
 P32_DEFINE_S(MapLight);
 P32_DEFINE_S(MapObj);
 P32_DEFINE_S(MapTrigger);
-P32_DEFINE_S(MapUnit);
 P32_DEFINE_S(MemBlk);
 P32_DEFINE_S(MenuInput);
 P32_DEFINE_S(MenuItem);
@@ -28,25 +23,19 @@ P32_DEFINE_S(MocapObj);
 P32_DEFINE_S(ModelEntry);
 P32_DEFINE_S(NostGame);
 P32_DEFINE_S(NoteChan);
-P32_DEFINE_S(OverlayDesc);
-P32_DEFINE_S(Ovl5Vtbl);
-P32_DEFINE_S(PadCmd);
 P32_DEFINE_S(PadRec);
 P32_DEFINE_S(Particle);
-P32_DEFINE_S(PathGraph);
 P32_DEFINE_S(PathNode);
 P32_DEFINE_S(PickupEnt);
 P32_DEFINE_S(PlatEnt);
 P32_DEFINE_S(ProjKind);
 P32_DEFINE_S(QuadTexOwner);
 P32_DEFINE_S(Rect);
-P32_DEFINE_S(ScriptRec);
 P32_DEFINE_S(SlotList);
 P32_DEFINE_S(TexRect);
 P32_DEFINE_S(TileRec);
 P32_DEFINE_S(VramEntry);
 P32_DEFINE_SC(CameraView);
-P32_DEFINE_SC(ComboRec);
 P32_DEFINE_SC(FuncReg);
 P32_DEFINE_SC(ModelEntry);
 P32_DEFINE_SC(ReverbPreset);
@@ -61,7 +50,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_cs32 const s32 *
 #define P32_cs8 const s8 *
 #define P32_cstruct_CameraView const struct CameraView *
-#define P32_cstruct_ComboRec const struct ComboRec *
 #define P32_cstruct_FuncReg const struct FuncReg *
 #define P32_cstruct_ModelEntry const struct ModelEntry *
 #define P32_cstruct_ReverbPreset const struct ReverbPreset *
@@ -77,24 +65,19 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_Actor struct Actor *
 #define P32_struct_ActorDef struct ActorDef *
 #define P32_struct_AnimRec struct AnimRec *
-#define P32_struct_AssetEntry struct AssetEntry *
 #define P32_struct_BatCompEntry struct BatCompEntry *
 #define P32_struct_BatCompState struct BatCompState *
 #define P32_struct_BatCompVtbl struct BatCompVtbl *
 #define P32_struct_CameraViewTable struct CameraViewTable *
 #define P32_struct_DIRENTRY struct DIRENTRY *
-#define P32_struct_DevOps struct DevOps *
-#define P32_struct_DrawBuf struct DrawBuf *
 #define P32_struct_EnemyRec struct EnemyRec *
 #define P32_struct_FileSlot struct FileSlot *
 #define P32_struct_FsmParams struct FsmParams *
 #define P32_struct_HudItem struct HudItem *
 #define P32_struct_HudMenu struct HudMenu *
-#define P32_struct_MapCtx struct MapCtx *
 #define P32_struct_MapLight struct MapLight *
 #define P32_struct_MapObj struct MapObj *
 #define P32_struct_MapTrigger struct MapTrigger *
-#define P32_struct_MapUnit struct MapUnit *
 #define P32_struct_MemBlk struct MemBlk *
 #define P32_struct_MenuInput struct MenuInput *
 #define P32_struct_MenuItem struct MenuItem *
@@ -102,19 +85,14 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_ModelEntry struct ModelEntry *
 #define P32_struct_NostGame struct NostGame *
 #define P32_struct_NoteChan struct NoteChan *
-#define P32_struct_OverlayDesc struct OverlayDesc *
-#define P32_struct_Ovl5Vtbl struct Ovl5Vtbl *
-#define P32_struct_PadCmd struct PadCmd *
 #define P32_struct_PadRec struct PadRec *
 #define P32_struct_Particle struct Particle *
-#define P32_struct_PathGraph struct PathGraph *
 #define P32_struct_PathNode struct PathNode *
 #define P32_struct_PickupEnt struct PickupEnt *
 #define P32_struct_PlatEnt struct PlatEnt *
 #define P32_struct_ProjKind struct ProjKind *
 #define P32_struct_QuadTexOwner struct QuadTexOwner *
 #define P32_struct_Rect struct Rect *
-#define P32_struct_ScriptRec struct ScriptRec *
 #define P32_struct_SlotList struct SlotList *
 #define P32_struct_TexRect struct TexRect *
 #define P32_struct_TileRec struct TileRec *

@@ -42,14 +42,66 @@
         PLAT_TRAP(); \
         DebugPause(); \
     } while (0)
-/* The load areas of OVERLAY4 / OVERLAY6 (and the buffer of the device ops) lie inside the load area: offsets 0xE000 / 0x7000 (PS1 0x8001E000 / 0x80017000). */
-#define OVERLAY_AREA_6 ((u32)(uptr)OverlayLoadArea + 0x7000)
-#define OVERLAY_AREA_4 ((u32)(uptr)OverlayLoadArea + 0xE000)
+
+/* Named entries in the shared text table. */
+#define HintLeftRightTextA (TextStrings[0x8])
+#define HintLeftRightTextB (TextStrings[0x9])
+#define EmptySlotText (TextStrings[0xA])
+#define CardSlot1StatusText (TextStrings[0xB])
+#define CardSlot2StatusText (TextStrings[0xC])
+#define CardSlotLabelFormat (TextStrings[0xD])
+#define SystemMessageStrings (&TextStrings[0xE])
+#define CardLabelText (TextStrings[0x1A])
+#define NoControllerText (TextStrings[0x1B])
+#define DemoText (TextStrings[0x1C])
+#define PauseText (TextStrings[0x1D])
+#define FooterTitleText (TextStrings[0x31])
+#define SecondMessageLine (TextStrings[0x32])
+#define OptionEntry0Text (TextStrings[0x34])
+#define OptionEntry1Text (TextStrings[0x35])
+#define OptionEntry3Text (TextStrings[0x37])
+#define HintTriangleLabel (TextStrings[0x3C])
+#define HintCircleLabel (TextStrings[0x3D])
+#define HintSquareLabel (TextStrings[0x3E])
+#define HintCrossLabel (TextStrings[0x3F])
+#define HintTriangleText (TextStrings[0x41])
+#define HintCrossText (TextStrings[0x46])
+#define HintUpText (TextStrings[0x47])
+#define HintDownText (TextStrings[0x48])
+#define OptionsItemText (TextStrings[0x58])
+#define OptionsHintText (TextStrings[0x69])
+#define OptionsPageTitleText (TextStrings[0x6A])
+#define CardMessageLine1 (TextStrings[0x6B])
+#define CardMessageLine2 (TextStrings[0x6C])
+#define CardMessageLine3 (TextStrings[0x6D])
+#define CardMessageLine4 (TextStrings[0x6E])
+#define CardMessageLine5 (TextStrings[0x6F])
+#define CardResultOtherFormat (TextStrings[0x70])
+#define CardResult1Format (TextStrings[0x71])
+#define CardResult0Format (TextStrings[0x72])
+#define CardAbsentFormat (TextStrings[0x73])
+#define CardPromptText (TextStrings[0x74])
+#define CardFlaggedFormat (TextStrings[0x75])
+#define ValueLabelText (TextStrings[0x83])
+#define OptionalValueText (TextStrings[0x84])
+#define PaneTitleTextA (TextStrings[0x88])
+#define PaneTitleText1 (TextStrings[0x89])
+#define PaneTitleText0 (TextStrings[0x8A])
+#define GadgetMsgB (TextStrings[0x90])
+#define GadgetMsgA (TextStrings[0x91])
+#define GadgetMsgFooter (TextStrings[0x93])
+#define GadgetMsgLine1 (TextStrings[0x94])
+#define GadgetMsgLine2 (TextStrings[0x95])
+#define HintLeftRightText (TextStrings[0x96])
+
+/* The OVERLAY4 and OVERLAY6 load areas within the shared overlay buffer. */
+#define OVERLAY_AREA_6 (OverlayLoadArea + 0x7000)
+#define OVERLAY_AREA_4 (OverlayLoadArea + 0xE000)
 
 /* A loaded message file and its range in a string table. */
 typedef struct StringSlot {
     void *buffer;                 /* NULL when free */
-    u32 *strings;
+    const char **strings;
     struct AssetEntry *asset;
     u16 generation;
     u16 start;
@@ -145,22 +197,20 @@ typedef void (*IListInitFn)(IList *list, int index);
 
 typedef void (*OverlayFn)(void);
 
-P32_DEFINE_F(OverlayFn);
-
 /* A file on the disc as the asset loaders see it. */
 typedef struct AssetEntry {
-    u32 id;
+    const char *id;
     u32 size;                    /* bytes */
-    u32 buffer;                  /* address the data is loaded to (0 = not allocated yet) */
+    u8 *buffer;                  /* Loaded file or directory data. */
     u8 pos[4];                   /* CD position bytes, handed to the CD loader as they are */
     u16 flags;                   /* bit 0 = loaded */
 } AssetEntry;
 
 typedef struct OverlayDesc {
-    u32 address;                 /* load address, copied to request->buffer */
-    P32(struct_AssetEntry) request;
-    P32F(OverlayFn) init;              /* called after loading */
-    P32F(OverlayFn) exit;              /* called when another overlay replaces this one */
+    u8 *address;
+    AssetEntry *request;
+    OverlayFn init;
+    OverlayFn exit;
     s16 id;
 } OverlayDesc;
 
@@ -302,7 +352,8 @@ typedef struct SoundRec {
 GVAR(char, StringsSourceName, []);       /* "source/core/strings.c" */
 GVAR(u16, CurrentMessageId);
 GVAR(u16, MessageGenSerial);
-GVAR(u32 *, TextStringTable);
+GVAR(const char *, TextStrings, [176]);
+GVAR(const char **, TextStringTable);
 GVAR(StringSlot, MessageSlotTable, [4]);
 GVAR(u8, SavedSelection);
 /* source/core/strings.c: message state, small data */
@@ -312,8 +363,7 @@ GVAR(u16, MessageSerial);           /* value of NextMessageSerial() taken by Loa
 GVAR(s16, ActiveMessageId);           /* id of the current message, -1 = none */
 /* Outside gp range: array form. */
 GVAR(u8, MessageShowCounts, []);          /* 8 counters (how often message 0..7 may still be shown, 0xFF = always) */
-GVAR(u32, MessageStringTable, []);         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
-GVAR(u32, SystemMessageStrings, []);         /* [0]: the string of message 0xFF */
+GVAR(const char *, MessageStringTable, [64]);         /* message strings by id (addresses); also the buffer LoadMessageStrings loads */
 /* source/core/ilist.c */
 GVAR(char, IlistSourceName, []);       /* "source/core/ilist.c" */
 /* Debug text: these words hold pointers to constant strings. */
@@ -342,7 +392,7 @@ GVAR(char, McdFileSourceName, []);        /* "source/core/mcdfile.c" */
 GVAR(char, AssertFormat4, []);        /* "%s" nl "%s, %ld" nl nl */
 GVAR(char, StringLineFormat, []);        /* "%s" + newline (own copy of mcdfile.c) */
 GVAR(u16, AssetDebugFlags);           /* debug flags, bit 1 = print memory statistics */
-GVAR(P32(cchar), LoadMessageFormat);   /* format of the load message (gp) */
+GVAR(const char *, LoadMessageFormat);   /* format of the load message (gp) */
 GVAR(char, AssetLoadedFormat, []);        /* "%s ... " debug print of a loaded asset */
 GVAR(u16, CardNameCharTable, []);         /* character value table of the memory card file names */
 GVAR(char, FileioCdSourceName, []);        /* "source/core/fileiocd.c" */
@@ -356,7 +406,7 @@ GVAR(u8, CdLoadPos, [4]);
 
 /* source/core/fileio.c */
 GVAR(char, FileioSourceName, []);        /* "source/core/fileio.c" */
-GVAR(AssetEntry, AssetTable, []);  /* table indexed by file id (20 byte entries; element type assumed) */
+GVAR(AssetEntry, AssetTable, [131]); /* Indexed by file id. */
 /* source/core/ifffile.c */
 GVAR(char, FormId, []);        /* "FORM" */
 GVAR(char, AssertFormatMsg, []);        /* "%s" nl "%s" nl */
@@ -384,20 +434,16 @@ void DrawDebugMenuPage(int a);       /* overlay function, TODO: name */
 void ShowMessageFor(int id, int count);
 void ClearMessage(int id);
 /* Top of the memory the heap may use (the PS1: end of the 2 MB RAM minus the HeapAreaStart reserve; a hosted platform: the end of its arena). */
-#ifdef PLATFORM_PC
-#define HEAP_TOP_ADDRESS Plat_HeapTop()
-
-u32 Plat_HeapTop(void);
-#else
+#ifndef PLATFORM_PC
 #define HEAP_TOP_ADDRESS (((HeapAreaEnd - HeapAreaStart) | 0x80000000))
 #endif
 /* Takes the next primitive of the given type from the primitive buffer. */
-#define PRIM_TAKE(p, type)     do {         (p) = (type *)(uptr)(u32)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
+#define PRIM_TAKE(p, type)     do {         (p) = (type *)PrimitiveBufferCursor;         PrimitiveBufferCursor += sizeof(type);         PrimitiveCount++;     } while (0)
 
 /* Hooks the primitive into the first slot of the ordering table at CurrentOrderingTable (same as PsyQ addPrim). */
 #define PRIM_LINK(p) \
     do { \
-        u32 *ot_ = (u32 *)(uptr)(u32)CurrentOrderingTable; \
+        u32 *ot_ = CurrentOrderingTable; \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
         *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
@@ -419,11 +465,11 @@ u32 Plat_HeapTop(void);
 #define MAP_OBJ(i) (&WorldObjects[i])
 /* The model records of the cell of the map object `o` at the world position (x, z) (the cell word holds the record index in bits 4..16, records are 12 byte units). */
 #define MAP_CELL_MODELS(o, x, z) \
-    ((CellModelRec *)(P32_GET((o)->models) + ((P32_GET((o)->cellWords)[(((z) >> 5) & 0x3E0) + (((x) >> 10) & 0x1F)] >> 4) & 0x1FFF) * 12))
+    ((CellModelRec *)((o)->models + (((o)->cellWords[(((z) >> 5) & 0x3E0) + (((x) >> 10) & 0x1F)] >> 4) & 0x1FFF) * 12))
 /* The header of the block a map object shows (MapObj -> unit -> base). */
-#define MAP_HEADER(m) ((const MapHeader *)P32_GET(P32_GET((m)->unit)->base))
+#define MAP_HEADER(m) ((const MapHeader *)(m)->unit->base)
 #define VEH_F114(v) (*(u32 *)&(v)->lastCell)
-#define MAP_UNIT_OF_OBJ(i) (P32_GET(MAP_OBJ(i)->unit))
+#define MAP_UNIT_OF_OBJ(i) (MAP_OBJ(i)->unit)
 
 /* One event record (14 bytes, 200 in EventRecords). flags: bits 3..5 = mode, bits 9..11 = kind, 0x1000 = fired, 0x2000 = armed,
  * 0x8000 = disabled. */
@@ -566,10 +612,11 @@ typedef struct PolyF4 {
     s16 y3;
 } PolyF4;
 
+/* Fixed-width movie metadata from the overlay files. */
 typedef struct MovieDesc {
     u16 fileId;                  /* index into AssetTable (PlayMovieFile builds the path from it) */
     u16 pad02;
-    P32(cchar) path;            /* name of the movie file on the disc */
+    u32 reservedPath;            /* Zero on disc. The runtime path is passed separately. */
     s16 depth;                   /* 0x08: 1 = 24 bit pictures */
     s16 clearBars;               /* 0x0A: non-zero = clear the unused screen area */
     u16 width;                   /* 0x0C: width of the frame in pixels */
@@ -591,8 +638,8 @@ typedef struct MovieState {
     s16 inIdx;                   /* which of inBuf is fed to the decoder */
     s16 outIdx;
     u16 pad0A;
-    u32 inBuf[2];
-    u32 outBuf[2];
+    u32 *inBuf[2];
+    u32 *outBuf[2];
     u8 disp[2][20];              /* DISPENV x 2 */
 } MovieState;
 
@@ -618,15 +665,15 @@ typedef void (*DecoderCb)(void);
 
 /* Ordering table + primitive buffer descriptor handed out by AllocOrderingTable. */
 typedef struct OtBuf {
-    P32(u32) ot;
+    u32 *ot;
     u32 length;
-    u32 primStart;
-    u32 primCursor;
-    u32 primEnd;
-    u32 flags;                   /* 0x14: 4 = has a table, 2 = has a primitive area */
+    u8 *primStart;
+    u8 *primCursor;
+    u8 *primEnd;
+    u32 flags;                   /* 4 = has a table, 2 = has a primitive area */
 } OtBuf;
 
-/* One of the two display buffers (0xB8 bytes each, at DisplayBuffers). */
+/* One of the two display buffers, with the GPU environments at the start. */
 typedef struct DrawBuf {
     u8 disp[0x14];               /* DISPENV */
     union {
@@ -646,11 +693,11 @@ typedef struct DrawBuf {
     u8 g0;
     u8 b0;
     u8 drawRest[0x70 - 0x30];
-    Rect view;                   /* DrawBufferRects for buffer 0 */
-    Rect area;                   /* at 0x800720F0 for buffer 0 */
+    Rect view;
+    Rect area;
     u8 pad80[0x94 - 0x80];
-    u32 slots[8];                /* [4] = primitive buffer (OtBuf), [7] = second OtBuf, all zeroed at init */
-    P32(struct_DrawBuf) next;        /* the other buffer */
+    OtBuf *slots[8];             /* Main table at index 4, transition table at index 7. */
+    struct DrawBuf *next;
 } DrawBuf;
 
 typedef struct LevelInfo {
@@ -813,23 +860,21 @@ typedef struct Vec3 {
     s32 pad;
 } Vec3;     /* PsyQ VECTOR */
 
-/* One of the 3x3 map cells around the camera (0x28 bytes, table MapCells, index 4 is the middle one). */
+/* One of the nine cells in the camera's view, with the middle cell at index 4. */
 typedef struct RayCell {
-    u16 mapOffset;               /* 0x00: index into the map at OverlayLoadArea, added to MapBaseIndex */
-    u16 pad2;
-    s32 x;                       /* 0x04: offset of the cell */
-    s32 z;                       /* 0x08 */
-    P32(u16) listStart;              /* 0x0C: model indices to draw, filled by the ray walker */
-    P32(u16) listEnd;                /* 0x10 */
-    u32 cellWords;
-    P32(struct_MapObj) obj;                 /* 0x18: object of the cell, valid when `present` */
-    /* 0x1C: visible part of the cell in 1/32ths (0..0x1F) */
+    u16 mapOffset;               /* Cell index relative to MapBaseIndex. */
+    s32 x;
+    s32 z;
+    u16 *listStart;              /* Model indices collected by the ray walker. */
+    u16 *listEnd;
+    u32 *cellWords;
+    struct MapObj *obj;
     s16 xLo;
     s16 xHi;
     s16 zLo;
     s16 zHi;
-    u16 present;                 /* 0x24: the map has an object for this cell */
-    u16 visible;                 /* 0x26: a corner of the view lies in this cell */
+    u16 present;
+    u16 visible;
 } RayCell;
 
 /* Polygon commands and the data needed for one renderer pass. */
@@ -981,7 +1026,7 @@ typedef void (*FxCallbackFn)(u32 a, u32 b);
 
 P32_DEFINE_F(FxCallbackFn);
 
-typedef void (*TextDrawFn)(int x, int y, const u8 *glyph, const u8 *colour);   /* GlyphDrawCallback: draws one glyph */
+typedef s16 (*TextDrawFn)(int x, int y, const TexRect *glyph, const u8 *colour);
 
 typedef void (*MenuInputFn)(void *item, void *menu);
 
@@ -1059,7 +1104,7 @@ typedef struct MapEntry {
  * (cellX / cellY give the place, `clut` is only meaningful for record 0, MBXChunkHandler reads it as ctx->f44). */
 typedef VramEntry MapClutDst;
 
-/* Map loading context, six of them at MapContexts (0x1248 bytes each). */
+/* Runtime state for a map texture context. */
 typedef struct MapCtx {
     u16 priority;                     /* 0x00: priority, PickFreeMapContext picks the highest */
     u8 pad02[2];
@@ -1071,8 +1116,8 @@ typedef struct MapCtx {
     u16 count;                   /* 0xBE: number of entries */
     u16 kind;                    /* 0xC0: 4 or 8 */
     u16 padC2;
-    P32(u16) table;                  /* 0xC4: remap table for chunk type '4' */
-    MapEntry entries[0x118];     /* 0xC8 */
+    u16 *table;                  /* Remap table for chunk type '4' */
+    MapEntry entries[0x118];
 } MapCtx;
 
 /* Header of a map block (MapUnit.base); only the fields used so far. The counts belong to the tables that
@@ -1119,20 +1164,18 @@ typedef struct MapHeader {
     } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
 } MapHeader;
 
-/* One loaded map block ("unit", 0x4C bytes, five of them at MapUnits). MapObj.unit points to
- * the unit the object shows. */
+/* A loaded map unit and the contexts that supply its textures. */
 typedef struct MapUnit {
-    P32(u8) data;                    /* 0x00: buffer the block was loaded into (AllocMemory'ed), NULL = none */
-    P32(cu8) base;              /* 0x04: header of the block, set by the chunk handlers; keys of the six contexts
-                                  *       are halfwords at base + 0x6C + 4 * n (0xFFFF = none) */
-    s16 id;                      /* 0x08: tile id the block holds, 0 = none */
-    u16 priority;                     /* 0x0A: 0x800 when free, else a priority */
-    u8 users;                    /* 0x0C: number of objects that show it */
+    u8 *data;
+    const u8 *base;             /* Geometry chunk within data. */
+    s16 id;
+    u16 priority;
+    u8 users;
     u8 pad0D[3];
-    P32(struct_MapCtx) ctx[6];              /* 0x10: contexts of the block, NULL = none */
-    P32(struct_MapCtx) ctx2[6];             /* 0x28: second table (handed to the renderer with the object's params) */
-    u8 objs[8];                  /* 0x40: indices of the objects that use it, 0xF = free entry */
-    u8 flags;                    /* 0x48: 1 = free, 2 = loading, 4 = in use */
+    MapCtx *ctx[6];
+    const MapEntry *ctx2[6];   /* Texture pages passed to the renderer. */
+    u8 objs[8];                /* Object indices, 0xF marks an empty entry. */
+    u8 flags;                  /* 1 = free, 2 = loading, 4 = in use. */
     u8 pad49[3];
 } MapUnit;
 
@@ -1153,40 +1196,37 @@ typedef struct MapObj {
     s16 visible;
     u8 pad0A[2];
     u8 lightCol[(0x20C - 0x0C) / 4][4];   /* 0x0C: current colour (rgb + pad) of every light record */
-    u32 colourEntry;                    /* 0x20C: -> MapColourTable colour table entry */
-    u16 nodeCount;               /* 0x210: number of path nodes (MapObj.nodes) */
-    u16 enemyCount;         /* 0x212 */
-    /* 0x214: f216 = number of lists in recs */
+    u8 *colourEntry; /* Entry in MapColourTable. */
+    u16 nodeCount;               /* number of path nodes (MapObj.nodes) */
+    u16 enemyCount;
     u16 classCount;
     u16 listCount;
-    u16 width;                    /* 0x218: row length of the table */
-    u16 height;                    /* 0x21A */
-    /* 0x21C: f218 << 8, f21A << 8 */
+    u16 width;                    /* row length of the table */
+    u16 height;
     u16 width256;
     u16 height256;
-    /* 0x220 */
     u16 animCount;
     u16 colQuadCount;
-    u16 lightCount;              /* 0x224: number of light records */
+    u16 lightCount;              /* number of light records */
     u8 pad226[2];
-    P32(struct_MapUnit) unit;               /* 0x228 */
-    P32(struct_TileRec) table;       /* 0x22C: 8 byte block records, f218 per row */
-    P32(u32) cellWords;              /* 0x230: table of words indexed by cell position (bits 4.. = index of the cell's model records) */
-    P32(u8) models;                  /* 0x234: table of 12 byte records */
-    P32(struct_EnemyRec) enemies;    /* 0x238: 36 byte enemy spawn records (count: f212) */
-    P32(s16) vertices;               /* 0x23C: (x, y) pairs */
-    P32(s16) heights;                /* 0x240: z values */
-    P32(struct_PathNode) nodes;      /* 0x244: block pointer (header word 0x18): 16 byte path nodes */
-    P32(struct_PickupEnt) pickups;   /* 0x248: 20 byte pickup entries (count: MapHeader.numPickups) */
-    P32(struct_FsmParams) actors;    /* 0x24C: 28 byte actor records (count: MapHeader.numActors) */
-    P32(struct_PlatEnt) plats;       /* 0x250: 20 byte platform entries (count: MapHeader.numPlats) */
-    P32(struct_MapTrigger) triggers; /* 0x254: 6 byte trigger entries, indexed by byte 7 of a map tile record */
-    P32(struct_CameraViewTable) views;   /* 0x258: camera views of the map object */
-    P32(cu16) recs[(0x660 - 0x25C) / 4];   /* 0x25C: counted record lists (u16 count, then 4 byte entries) */
-    P32(u8) anims;                    /* 0x660 */
-    P32(struct_MapLight) lights;     /* 0x664: 20 byte light records (count: lightCount) */
-    P32(u8) colQuads;                    /* 0x668 */
-    P32(u8) buffer;                  /* 0x66C: AllocMemory'ed work buffer */
+    MapUnit *unit;
+    struct TileRec *table; /* 8 byte block records, f218 per row */
+    u32 *cellWords; /* table of words indexed by cell position (bits 4.. = index of the cell's model records) */
+    u8 *models; /* table of 12 byte records */
+    struct EnemyRec *enemies; /* 36 byte enemy spawn records (count: f212) */
+    s16 *vertices; /* (x, y) pairs */
+    s16 *heights; /* z values */
+    struct PathNode *nodes; /* block pointer (header word 0x18): 16 byte path nodes */
+    struct PickupEnt *pickups; /* 20 byte pickup entries (count: MapHeader.numPickups) */
+    struct FsmParams *actors; /* 28 byte actor records (count: MapHeader.numActors) */
+    struct PlatEnt *plats; /* 20 byte platform entries (count: MapHeader.numPlats) */
+    struct MapTrigger *triggers; /* 6 byte trigger entries, indexed by byte 7 of a map tile record */
+    struct CameraViewTable *views; /* camera views of the map object */
+    const u16 *recs[257];       /* Counted lists with four-byte entries. */
+    u8 *anims;
+    struct MapLight *lights; /* 20 byte light records (count: lightCount) */
+    u8 *colQuads;
+    u8 *buffer; /* AllocMemory'ed work buffer */
     SlotList slots;              /* Slots that run on this map object. */
     u8 tableBytes[8];
     u8 kindOverride[0x20];       /* Replacement block kinds for kinds 0x64..0x83. */
@@ -1278,14 +1318,12 @@ typedef struct ProjKind {
 struct Particle;
 
 typedef struct ActorDef {
-    u16 kind;                     /* 0x00: copied to Actor.kind */
-    u16 pad02;
-    u16 baseFlags;                     /* 0x04: flag bits OR-ed into Actor.baseFlags */
-    u8 pad06[6];
-    P32(struct_ScriptRec) script;    /* 0x0C: the combo script of the kind */
-    P32(cvoid) padScript;             /* 0x10: handed to InitPadPorts */
-    P32(cstruct_ComboRec) combos;   /* 0x14: the combo records of the kind (12 bytes each) */
-    u8 pad18[4];
+    u16 kind;
+    u16 baseFlags;
+    struct ScriptRec *script;
+    const PadScript *padScript;
+    const struct ComboRec *combos;
+    char fileName[4];
     /* 0x1C: three values (colour?) restored into 0x1F.. at set-up */
     u8 b1C;
     u8 b1D;
@@ -1768,10 +1806,8 @@ typedef struct Ovl1SVec {
     s16 pad;
 } Ovl1SVec;   /* PsyQ SVECTOR (used by the GTE prototypes) */
 
-GVAR(u8, StandardMovieDesc, []);
-GVAR(u8, MovieDescState7A, []);
-GVAR(u8, MovieDescState7B, []);
-GVAR(u8, MovieDescState8, []);
+GVAR_FAR(const MovieDesc, StandardMovieDesc);
+GVAR_FAR(const MovieDesc, MovieDescB, [4]);
 /* The next four lie outside gp range: array form keeps the compiler from putting them in sdata; use [0]. */
 GVAR(u8, AreaVariant, []);
 GVAR(u8, EffectModeBits, []);
@@ -1779,7 +1815,6 @@ GVAR(const u8, DirectionByteTable, []);   /* 8 byte direction lookup table */
 GVAR(FileSlot *, CurrentScene, []);   /* [0]: current scene object (outside gp range, see above) */
 /* source/core/loadscr.c */
 GVAR(char, LoadscrSourceName, []);        /* "source/core/loadscr.c" */
-GVAR(Rect, DrawBufferRects, []);        /* [2] draw buffers, 0xB8 bytes apart; only the display rectangle is known */
 GVAR(u16, LoadingScreenFileIds, []);         /* file id of the loading screen, by AreaVariant / by the id's high nibble */
 GVAR(char, LoadingScreenNameFormat, []);        /* "LE%c%d" */
 GVAR(char, Lod0Name, []);        /* "LOD0" */
@@ -1798,7 +1833,6 @@ GVAR(u16, MovieStopCode, []);         /* [0]: stop code to report when the abort
 GVAR(MovieState, CurrentMovieState);
 GVAR(MovieCtx, MovieContext);
 GVAR(char, MoviePathFormat, []);         /* movie path format */
-GVAR(Rect, SecondDrawBuffer, []);        /* second draw buffer */
 GVAR(u32, StCdIntrFlag, []);       /* outside gp range, use [0] */
 
 /* source/core/psx.c */
@@ -1806,10 +1840,10 @@ GVAR(char, PsxSourceName, []);        /* "source/core/psx.c" */
 GVAR(DrawBuf, DisplayBuffers, [2]);
 GVAR(struct DrawBuf *, DisplayedBuffer);      /* buffer on screen */
 GVAR(struct DrawBuf *, DrawingBuffer);      /* buffer drawn into */
-GVAR(u32, CurrentOrderingTable);
+GVAR(u32 *, CurrentOrderingTable);
 GVAR(u32, OtBufferSlot);
-GVAR(u32, PrimitiveBufferCursor);
-GVAR(u32, PrimitiveBufferEnd);
+GVAR(u8 *, PrimitiveBufferCursor);
+GVAR(u8 *, PrimitiveBufferEnd);
 GVAR(u32, PrimitiveCount);
 GVAR(u32, MaxPrimitiveCount);
 
@@ -1851,7 +1885,7 @@ GVAR(char, TextureOverflowFormat, []);        /* texture overflow message: name,
 /* source/core/RayCone.c */
 GVAR(char, RayConeSourceName, []);        /* "source/core/RayCone.c" */
 GVAR(MapObj, WorldObjects, [8]);
-GVAR(RayCell, MapCells, []);     /* [9] */
+GVAR(RayCell, MapCells, [9]);
 GVAR(s16, CameraRotation, []);         /* camera rotation (SVECTOR), [1] = yaw */
 GVAR(s16, CameraPosition, []);         /* camera position x, y, z (s16 each) */
 GVAR(s16, CameraRotation2, []);         /* second rotation */
@@ -1902,7 +1936,7 @@ extern void (*IdleHook)(void);
 GVAR(char, InControllerPort1Text, []);
 GVAR(MapCtx, MapContexts, []);      /* [6] */
 GVAR(MapUnit, MapUnits, []);     /* [5] */
-GVAR_FAR(ActorDef, ActorKindTable, []);
+GVAR_FAR(ActorDef, ActorKindTable, [3]);
 
 void SetActorKind(Actor *actor, int kind);
 void LoadActorKindRecords(void *a);
@@ -1914,11 +1948,9 @@ void InitFrontEnd(void);
 void ShutdownFrontEnd(void);
 void RunFrontEnd(void);
 void DrawCredits(void);
-void PlayStandardMovie(void *a, int b);
 void GameFrameStep(void);
 void ShutdownLevel(void);
 void GameMainLoop(void);
-void PlayMovieFullScreen(void *a);
 void DrawMessageBox(int flag);
 s16 GetCameraYawSpeed(void);
 int GetVehicleMode(void);                         /* overlay function */

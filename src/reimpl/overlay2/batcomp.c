@@ -3,6 +3,7 @@
 
 #include "ovl2.h"
 #include "overlay2/batcomp.h"
+#include "overlay5/batcomp2.h"
 #include "core/asset.h"
 #include "core/font.h"
 #include "core/map.h"
@@ -44,7 +45,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
         CORE_FAIL(BatcompPictureSourceName, 0x2C6);
     }
     SavedOrderingTable = CurrentOrderingTable;
-    CurrentOrderingTable += (u16)depth << 7;
+    CurrentOrderingTable += (u16)depth * 32;
     do {
         int last = rec->listFlags >> 7;
 
@@ -52,6 +53,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             PolyFT4 *p;
             const TexRect *t;
             u32 *ot;
+            int index;
             int k;
 
             for (k = 0; k < 4; k++) {
@@ -109,10 +111,8 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             p->b = 0x80;
             p->len = 9;
             p->code = 0x2C;
-            ot = (u32 *)(uptr)(u32)CurrentOrderingTable - c[0][2] / 8;
-            if ((u32)(uptr)ot < SavedOrderingTable) {
-                ot = (u32 *)(uptr)(u32)SavedOrderingTable;
-            }
+            index = (u16)depth * 32 - c[0][2] / 8;
+            ot = SavedOrderingTable + (index < 0 ? 0 : index);
             *(u32 *)p = (*(u32 *)p & 0xFF000000) | (*ot & 0xFFFFFF);
             *ot = (*ot & 0xFF000000) | ((u32)(uptr)p & 0xFFFFFF);
         }
@@ -141,7 +141,7 @@ void DrawHintRecord(u16 id)
     r = &HintRecords[id];
     if (r->text != 0) {
         SetFontWindowColour(1, 0, 0, 0);
-        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), P32_GET(TextStrings[r->text]));
+        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), TextStrings[r->text]);
     }
 }
 
@@ -260,22 +260,22 @@ void DrawInfoCoordinateLines(void)
 
     if (t == 0x1A || (t - 0x1D) < 2) {
         DrawHintRecord(6);
-        P32_GET(Overlay5FunctionTable->f10)(6);
+        DrawCommandIconStrip(6);
     } else {
         int s0 = (PanelSlidePhase * 250) / 4096;
         int s1;
         char buf[0x40];
 
         DrawModelAsPicture(0x9F, 0, s0, 2);
-        sprintf(buf, HintTriangleFormat, P32_GET(HintTriangleLabel));
+        sprintf(buf, HintTriangleFormat, HintTriangleLabel);
         s1 = s0 + 0xC2;
         DrawText(1, 0xAA, s1, buf);
-        sprintf(buf, HintCircleFormat, P32_GET(HintCircleLabel));
+        sprintf(buf, HintCircleFormat, HintCircleLabel);
         DrawText(1, 0xDC, s1, buf);
-        sprintf(buf, HintSquareFormat, P32_GET(HintSquareLabel));
+        sprintf(buf, HintSquareFormat, HintSquareLabel);
         s0 = s0 + 0xCC;
         DrawText(1, 0xAA, s0, buf);
-        sprintf(buf, HintCrossFormat, P32_GET(HintCrossLabel));
+        sprintf(buf, HintCrossFormat, HintCrossLabel);
         DrawText(1, 0xDC, s0, buf);
     }
 }
@@ -289,7 +289,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
     u16 id;
 
     if (t == 0x1A || (t - 0x1D) < 2) {
-        u32 *cells = P32_GET(Overlay5FunctionTable->getCells)();
+        u32 *cells = LoadMenuDataFile();
 
         id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)PictureMapRect, cells);
         c->sel = id;
@@ -337,7 +337,7 @@ int GetCursorStep(int a, u32 b)
     if ((neg & 0xFFFF) != 0 || (pos & 0xFFFF) != 0) {
         return r;
     }
-    pad = PadHeldState[0];
+    pad = PadPorts[0].heldButtons;
     if ((PadPorts[0].maskB[BTN_L1] & pad) != 0 && (PadPorts[0].maskB[BTN_R1] & pad) != 0) {
         if ((PadPorts[0].maskB[BTN_L2] & pad) != 0 && (PadPorts[0].maskB[BTN_R2] & pad) != 0) {
             return r;
@@ -354,41 +354,37 @@ int GetCursorStep(int a, u32 b)
 }
 
 // 0x800C0D68
-/* Starts the overlay-5 code: loads it (entry Overlay5Asset into the overlay area), keeps its function table in Overlay5FunctionTable and calls function 0
- * with the level. */
+/* Loads the Batcomputer data and initializes its screen for the level. */
 void RunOverlay5(u32 level)
 {
     EnableStickAsDpad();
-    Overlay5FunctionTable = (Ovl5Vtbl *)(uptr)(u32)LoadEntryToBuffer(&Overlay5Asset, (u32)(uptr)OverlayLoadArea);
-    if (Overlay5FunctionTable != 0) {
-        P32_GET(Overlay5FunctionTable->run)(level);
+    if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY5], OverlayLoadArea) != NULL) {
+        InitBatComputer((u16)level);
     }
 }
 
 // 0x800C0DC8
-/* Shuts the overlay-5 code down: releases the entry, calls function 1 and clears bit 9 of GameFlags. */
+/* Unloads the Batcomputer asset, releases its screen state and clears bit 9 of GameFlags. */
 void ShutdownOverlay5(void)
 {
     DisableStickAsDpad();
-    (Overlay5Asset.buffer = 0);
-    UnloadAsset(&Overlay5Asset);
-    P32_GET(Overlay5FunctionTable->clear)();
+    (AssetTable[ASSET_OVERLAY5].buffer = 0);
+    UnloadAsset(&AssetTable[ASSET_OVERLAY5]);
+    ExitBatComputer();
     GameFlags &= ~0x200;
 }
 
 // 0x800C0E30
-/* Runs overlay-5 function 2 once with the root counter timed: RootCounterSamples[PROF_WORLD].last / RootCounterSamples[PROF_WORLD].total accumulate the elapsed counts. */
+/* Runs one Batcomputer update and accumulates its elapsed root counter ticks. */
 void TimedRunOverlay5Function(void)
 {
-    Ovl5Vtbl *t;
     u32 now;
 
     (RootCounterSamples[PROF_WORLD].last = GetRCnt(0xF2000001));
     RootCounterSamples[PROF_WORLD].total = 0;
     UpdateGameVariables(1);
-    t = Overlay5FunctionTable;
     FiredEventCount = 0;
-    P32_GET(t->f08)();
+    UpdateBatComputer();
     now = GetRCnt(0xF2000001) - RootCounterSamples[PROF_WORLD].last;
     RootCounterSamples[PROF_WORLD].total = RootCounterSamples[PROF_WORLD].total + now;
     (RootCounterSamples[PROF_WORLD].last = now);
@@ -439,13 +435,13 @@ int GetObjectKindWord(void *obj)
 
 // 0x800C0F9C
 /* Resets the graph: GraphMarkByte = 0x20 and the mark byte of every node to 0x20. */
-void ResetPathGraph(PathGraph *g)
+void ResetPathGraph(MapObj *g)
 {
     u8 i;
 
     GraphMarkByte = 0x20;
-    for (i = 0; i < g->count; i++) {
-        P32_GET(g->nodes)[i].b0F = 0x20;
+    for (i = 0; i < g->nodeCount; i++) {
+        g->nodes[i].b0F = 0x20;
     }
 }
 
@@ -484,15 +480,15 @@ void RegisterGraph(void *g)
 // 0x800C1110
 /* Rebuilds the graph list: nodes in use get their graph registered (FindExtraLinkTarget finds it), unused ones are marked 0xFF for the
  * screen kinds 0 / 0x10 / 0x11; then every registered graph is reset with ResetPathGraph. */
-void RebuildGraphList(PathGraph *g)
+void RebuildGraphList(MapObj *g)
 {
-    PathNode *nodes = P32_GET(g->nodes);
-    PathGraph *og;
+    PathNode *nodes = g->nodes;
+    MapObj *og;
     PathNode *on;
     u8 i;
 
     GraphCount = 0;
-    for (i = 0; i < g->count;) {
+    for (i = 0; i < g->nodeCount;) {
         if (nodes[i].b0E < 0xFF) {
             u32 t = CurrentLevelNumber[0];
 
@@ -524,26 +520,26 @@ void MarkNodeStep(PathNode *n, u32 mask)
 // 0x800C126C
 /* One step of the node marking: every node carrying the current step number marks its linked nodes; then the step number advances
  * and, when it runs past 0x1F, wraps with the side bit flipped (the node `start` gets that value too). */
-void StepNodeMarking(PathGraph *g, u32 start)
+void StepNodeMarking(MapObj *g, u32 start)
 {
     u8 i;
     u8 v;
 
-    for (i = 0; i < g->count; i++) {
-        PathNode *n = &P32_GET(g->nodes)[i];
+    for (i = 0; i < g->nodeCount; i++) {
+        PathNode *n = &g->nodes[i];
 
         if (n->b0F == GraphMarkByte) {
             if (n->link[0] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[0]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[0]], GraphMarkByte);
             }
             if (n->link[1] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[1]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[1]], GraphMarkByte);
             }
             if (n->link[2] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[2]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[2]], GraphMarkByte);
             }
             if (n->link[3] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[3]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[3]], GraphMarkByte);
             }
         }
     }
@@ -552,35 +548,35 @@ void StepNodeMarking(PathGraph *g, u32 start)
     if ((v & 0x7F) >= 0x20) {
         v = (v & 0x80) ^ 0x80;
         GraphMarkByte = v;
-        P32_GET(g->nodes)[(u8)start].b0F = v;
+        g->nodes[(u8)start].b0F = v;
     }
 }
 
 // 0x800C13D4
 /* Marks the neighbours of the nodes of the current step like StepNodeMarking; nodes in use of other steps that are registered with a
  * partner node in the same step are marked too. */
-void MarkNeighbourNodes(PathGraph *g)
+void MarkNeighbourNodes(MapObj *g)
 {
     u8 i;
 
-    for (i = 0; i < g->count; i++) {
-        PathNode *n = &P32_GET(g->nodes)[i];
+    for (i = 0; i < g->nodeCount; i++) {
+        PathNode *n = &g->nodes[i];
 
         if (n->b0F == GraphMarkByte) {
             if (n->link[0] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[0]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[0]], GraphMarkByte);
             }
             if (n->link[1] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[1]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[1]], GraphMarkByte);
             }
             if (n->link[2] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[2]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[2]], GraphMarkByte);
             }
             if (n->link[3] != 0xFF) {
-                MarkNodeStep(&P32_GET(g->nodes)[n->link[3]], GraphMarkByte);
+                MarkNodeStep(&g->nodes[n->link[3]], GraphMarkByte);
             }
         } else if (n->b0E < 0xFF) {
-            PathGraph *og;
+            MapObj *og;
             PathNode *on;
 
             FindExtraLinkTarget(i, g, &og, &on);
@@ -596,14 +592,14 @@ void MarkNeighbourNodes(PathGraph *g)
 u32 GetPartnerNodeStep(FileSlot *s)
 {
     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
-    PathGraph *g = (PathGraph *)P32_GET(obj->map);
+    MapObj *g = (MapObj *)P32_GET(obj->map);
 
     if (IsKnownGraph(g)) {
         if (obj->alert < 0xC9) {
             u8 i = GetBlockRecordByte1(obj);
 
-            if (i < g->count) {
-                return P32_GET(g->nodes)[i].b0F & 0x7F;
+            if (i < g->nodeCount) {
+                return g->nodes[i].b0F & 0x7F;
             }
         }
     }

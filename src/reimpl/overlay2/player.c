@@ -17,6 +17,7 @@
 #include "core/memory.h"
 #include "core/models.h"
 #include "core/objreaction.h"
+#include "core/pad.h"
 #include "core/screenfx.h"
 #include "core/sfx.h"
 #include "core/slots.h"
@@ -41,6 +42,43 @@
 #include "overlay2/triggers_lights.h"
 #include "overlay2/vehicle.h"
 #include "core/debug.h"
+
+/* The vehicle the actor `a` rides (the object of the slot in Actor.f4C). */
+#define PLAYER_VEHICLE(a) ((Vehicle *)((Fsm *)(uptr)(u32)(a)->attacker)->obj)
+
+/* Pad test of the script commands: true when the pad word `held` has the button mask of function key `k`. */
+#define ORIGINAL_PAD_KEY(held, k) ((PadMaskBySlot(&PadPorts[0], PadMaskIndexByKey[k]) & (held)) != 0)
+#ifdef PLATFORM_PC
+#define PAD_KEY(held, k) (rhythm ? RhythmScriptKey(held, k) : ORIGINAL_PAD_KEY(held, k))
+#else
+#define PAD_KEY(held, k) ORIGINAL_PAD_KEY(held, k)
+#endif
+
+/* Moves the halfword `h` towards zero by `d` (never past it). */
+#define DECAY16(h, d) do { \
+        s16 _v = (h); \
+        if (_v != 0) { \
+            if (_v < 0) { \
+                (h) = _v + (d); \
+                if ((s16)(h) > 0) { \
+                    (h) = 0; \
+                } \
+            } else { \
+                (h) = _v - (d); \
+                if ((s16)(h) < 0) { \
+                    (h) = 0; \
+                } \
+            } \
+        } \
+    } while (0)
+
+/* Stops the move: result block type `t`, the block record that did it, return 1. */
+#define MOVE_STOP(t) \
+    do { \
+        out->h0 = (t); \
+        P32_SET(out->tile, rec); \
+        return 1; \
+    } while (0)
 
 #ifdef PLATFORM_PC
 static u8 BufferedComboMoves[9];   /* Combo record selected by each accepted input. */
@@ -118,8 +156,8 @@ static void RunRhythmCombat(Actor *a, int enabled)
 {
     MocapObj *anim = P32_GET(a->mocap);
     const AnimStep *list = anim->list;
-    const ComboRec *moves = P32_GET(P32_GET(a->def)->combos);
-    u16 pressed = (u16)~PadButtons[0];
+    const ComboRec *moves = P32_GET(a->def)->combos;
+    u16 pressed = (u16)~PadPorts[0].pressed;
     int strong = (pressed & PadPorts[0].maskB[BTN_TRIANGLE]) != 0;
     int quick = (pressed & PadPorts[0].maskB[BTN_SQUARE]) != 0;
     int playing = list == ComboStepList ? anim->listPos : 1;
@@ -153,13 +191,13 @@ static void RunRhythmCombat(Actor *a, int enabled)
 
     finish = follow && (strong || delayed || playing == 2);
     if (follow && strong && delayed) {
-        const u16 *track;
+        const AnimStep *track;
 
         /* For each hero, record 9 has a three-strike combo with a distinct final hit. */
         move = &moves[9];
-        track = (const u16 *)(uptr)(u32)ComboStepTables[move->id];
-        id = track[4];
-        speed = track[5];
+        track = ComboStepTables[move->id];
+        id = track[2].id;
+        speed = track[2].speed;
     } else {
         int index;
 
@@ -196,50 +234,10 @@ static int RhythmScriptKey(u16 buttons, int key)
     case 10:
         return 1;
     default:
-        return (buttons & PadHeldState[7 + PadMaskIndexByKey[key]]) != 0;
+        return (buttons & PadMaskBySlot(&PadPorts[0], PadMaskIndexByKey[key])) != 0;
     }
 }
 #endif
-
-/* The vehicle the actor `a` rides (the object of the slot in Actor.f4C). */
-#define PLAYER_VEHICLE(a) ((Vehicle *)((Fsm *)(uptr)(u32)(a)->attacker)->obj)
-
-/* Pad test of the script commands: true when the pad word `held` has the button mask of function key `k`. */
-#define ORIGINAL_PAD_KEY(held, k) ((PadHeldState[7 + PadMaskIndexByKey[k]] & (held)) != 0)
-#ifdef PLATFORM_PC
-#define PAD_KEY(held, k) (rhythm ? RhythmScriptKey(held, k) : ORIGINAL_PAD_KEY(held, k))
-#else
-#define PAD_KEY(held, k) ORIGINAL_PAD_KEY(held, k)
-#endif
-
-/* Script step helpers. */
-#define SCRIPT_NEXT(r, adv) do { P32_ADD((r)->pc, (adv) / 2); } while (0)
-
-/* Moves the halfword `h` towards zero by `d` (never past it). */
-#define DECAY16(h, d) do { \
-        s16 _v = (h); \
-        if (_v != 0) { \
-            if (_v < 0) { \
-                (h) = _v + (d); \
-                if ((s16)(h) > 0) { \
-                    (h) = 0; \
-                } \
-            } else { \
-                (h) = _v - (d); \
-                if ((s16)(h) < 0) { \
-                    (h) = 0; \
-                } \
-            } \
-        } \
-    } while (0)
-
-/* Stops the move: result block type `t`, the block record that did it, return 1. */
-#define MOVE_STOP(t) \
-    do { \
-        out->h0 = (t); \
-        P32_SET(out->tile, rec); \
-        return 1; \
-    } while (0)
 
 // 0x8008FEA4
 /* Saves the current frame state (NextMemorySerial) in SavedFrameState. */
@@ -459,7 +457,7 @@ void RegisterActorInCell(Actor *a)
         }
     }
     if (P32_GET(a->map) != NULL) {
-        P32_SET(a->tile, P32_GET(P32_GET(a->map)->table) + P32_GET(a->map)->width * bz + bx);
+        P32_SET(a->tile, P32_GET(a->map)->table + P32_GET(a->map)->width * bz + bx);
     } else {
         P32_SET(a->tile, NULL);
     }
@@ -1159,7 +1157,7 @@ void TestHitPointsAgainstMap(HitObj *self, Actor *t, void *owner, MoveOut *out)
             (out->z = z);
             out->y = self->pts[i].y;
             req.y = self->pts[i].y;
-            TestMoveCollision(&req, (u8 *)(P32_GET(m->table) + m->width * ((z & 0x7FFF) >> 9) + ((x >> 9) & 0x3F)), out);
+            TestMoveCollision(&req, (u8 *)(m->table + m->width * ((z & 0x7FFF) >> 9) + ((x >> 9) & 0x3F)), out);
         }
     }
 }
@@ -1458,9 +1456,7 @@ int HasZeroKindLimit(FileSlot *slot)
 }
 
 // 0x800926A0
-/* Assigns kind `kind` (index into the 0x60 byte table ActorKindTable) to an actor: restores the kind's three bytes, takes
- * its values 0 / 4 into the actor's halfwords, clears the action bits and the counters, limits byte 0x26 to 100 and
- * registers InitPadPorts for the kind's 0x10 pointer. */
+/* Applies the selected actor kind, resets its action flags and counters, and enables its controller sequences. */
 void SetActorKind(Actor *a, int kind)
 {
     ActorDef *d = &ActorKindTable[(u16)kind];
@@ -1488,7 +1484,7 @@ void SetActorKind(Actor *a, int kind)
     if (d->b26 > 100) {
         d->b26 = 100;
     }
-    InitPadPorts(P32_GET(d->padScript));
+    InitPadPorts(d->padScript);
 }
 
 // 0x80092760
@@ -1501,9 +1497,9 @@ u32 GetStickAxis(Actor *a)
     s32 v = 0;
     s32 sp;
 
-    if ((PadHeldState[0] & PadPorts[0].maskA[BTN_UP]) && (PadHeldState[0] & PadPorts[0].maskA[BTN_DOWN]) && (!(a->stateFlags & 4) || (PadHeldState[0] & PadPorts[0].maskA[BTN_CROSS]))) {
+    if ((PadPorts[0].heldButtons & PadPorts[0].maskA[BTN_UP]) && (PadPorts[0].heldButtons & PadPorts[0].maskA[BTN_DOWN]) && (!(a->stateFlags & 4) || (PadPorts[0].heldButtons & PadPorts[0].maskA[BTN_CROSS]))) {
         u32 y = PadPorts[0].stick[3];
-        u32 x = StickXByte;
+        u32 x = PadPorts[0].stick[1];
 
         if (y > 0xB0) {
             v = 0xB0 - y;
@@ -1559,7 +1555,7 @@ void InitActor(Actor *a)
 
 // 0x800929AC
 /* Player file loader: clears the 8 player slots, registers the texture lists, measures the biggest of the 9 player sub files
- * (name from PlayerFileNames[i % 3], i / 3 selects the variant) and the 3 sound sub files, allocates that much for PlayerFilesBuffer
+ * (name from the actor kind, i / 3 selects the variant) and the 3 sound sub files, allocates that much for PlayerFilesBuffer
  * (fatal when it fails) and reserves SPU memory for the sound files. */
 void PlayerHandler(void)
 {
@@ -1577,7 +1573,7 @@ void PlayerHandler(void)
     for (i = 0; i < 9; i++) {
         u16 var = i / 3;
 
-        strcpy((char *)name, PlayerFileNames + (u16)(i % 3) * 0x60);
+        strcpy((char *)name, ActorKindTable[i % 3].fileName);
         name[3] = 0x4D;
         name[4] = 0;
         if (var == 1 || var == 2) {
@@ -1596,7 +1592,7 @@ void PlayerHandler(void)
     size = 0;
     EmptyActorFunc2();
     for (i = 0; i < 3; i++) {
-        strcpy((char *)name, PlayerFileNames + i * 0x60);
+        strcpy((char *)name, ActorKindTable[i].fileName);
         name[3] = 0x58;
         name[4] = 0;
         n = GetSubFileSize(AssetTable, name);
@@ -2013,7 +2009,7 @@ void EmptyPlayerEnergy(Actor *a)
 /* Loads and sets up the player files for the scene object `scene` in mode `mode` (bits 0..1 = character 0..3, bit 2 =
  * set the GameFlags selection bits 0x10 / 0x20 / 0x800 by the character): keeps the saved parts of the kind record
  * (bytes 0x38..0x4D except 0x3F00 mask bits ... and 0x4E.. except 0xE0 mask bits, the colour bytes and f24), loads
- * the player sub file named by PlayerFileNames[character] with the variants 'T' (model, size must be positive) and 'M'
+ * the player sub file named by the actor kind with the variants 'T' (model, size must be positive) and 'M'
  * (shared buffer PlayerFilesBuffer), sets up the animation records, restores the saved bytes and selects the animation
  * mode byte 0xA by the character (0 -> 1, 1 -> 3, 2 -> 2). */
 void SetupPlayer(void *scene, int mode)
@@ -2064,7 +2060,7 @@ void SetupPlayer(void *scene, int mode)
     b22 = P32_GET(a->def)->b22;
     b23 = P32_GET(a->def)->b23;
     h24 = P32_GET(a->def)->boostTimer;
-    strcpy((char *)name, PlayerFileNames + (s16)ch * 0x60);
+    strcpy((char *)name, ActorKindTable[ch].fileName);
     name[3] = 0x58;
     name[4] = 0;
     SetupSfx(0, name, 2);
@@ -2154,20 +2150,20 @@ void SetupAllPlayers(int mode)
 }
 
 // 0x80094088
-/* Interpreter of the player's combo scripts: `base` is an array of 0x20 byte records (ScriptRec, ended by a record that
+/* Interpreter of the player's combo scripts: `base` is an array of script records (ended by a record that
  * starts with the word 0x600). Every record runs its commands (high byte = opcode, low byte / low 5 bits = operand)
  * until one of them stops it for this frame: 0x100 / 0xD00 wait for a key on the pressed-pad word (0xD00 also accepts
  * the analog stick), 0x300 / 0xE00 the same for the held-pad word, 0x400 a key that is not on the second word, 0x200
- * sets the wait counter, 0x500 calls the handler ScriptCommandHandlers[operand](actor, a1, a2), 0x600 ends and rewinds the record,
+ * sets the wait counter, 0x500 calls the handler with the actor, source and slot, 0x600 ends and rewinds the record,
  * 0x700 sets the loop point, 0x800 jumps to it, 0x900 / 0xB00 jump to another record, 0xA00 waits for a key, 0xC00 ends
  * the whole interpreter, 0xF00 / 0x1000 test bit `operand` of the actor's flag word, 0x1100 / 0x1200 set / clear it. */
-void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
+void RunComboScript(Actor *actor, Actor *source, Fsm *slot, ScriptRec *base)
 {
     ScriptRec *r = base;
-    u16 *pad = PadHeldState;
+    const PadPort *pad = &PadPorts[0];
 #ifdef PLATFORM_PC
-    int rhythm = (base == (ScriptRec *)ComboScript1 || base == (ScriptRec *)ComboScript4 ||
-                  base == (ScriptRec *)ComboScript5) && RhythmFootControls(actor);
+    int rhythm = (base == ComboScript1 || base == ComboScript4 ||
+                  base == ComboScript5) && RhythmFootControls(actor);
 #endif
 
     if (r->cmd[0] == 0x600) {
@@ -2176,9 +2172,9 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
     do {
         int go;
 
-        if (P32_GET(r->pc) == 0) {
-            P32_SET(r->pc, (u16 *)r);
-            P32_SET(r->loop, (u16 *)r);
+        if (r->pc == 0) {
+            r->pc = r->cmd;
+            r->loop = r->cmd;
             r->wait = 0;
         }
         if (r->wait != 0) {
@@ -2186,7 +2182,7 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
         }
         go = 1;
         do {
-            u16 *pc = P32_GET(r->pc);
+            const u16 *pc = r->pc;
             u32 op = *pc;
             u32 hi = op & 0xFF00;
             u32 lo = op & 0xFF;
@@ -2198,31 +2194,31 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
             switch (hi) {
             case 0x100:
             case 0xD00:
-                if (!PAD_KEY(pad[1], lo5)) {
+                if (!PAD_KEY(pad->pressed, lo5)) {
                     cond = 1;
                 } else {
                     cond = 0;
                     if (hi == 0xD00) {
-                        u8 *st = (u8 *)pad;
+                        const u8 *stick = pad->stick;
 
                         switch (lo5) {
                         case 1:
-                            cond = st[9] >= 0xB1 && (StickDpadBits & 2) == 0;
+                            cond = stick[1] >= 0xB1 && (StickDpadBits & 2) == 0;
                             break;
                         case 0:
-                            cond = st[9] < 0x50 && (StickDpadBits & 1) == 0 ? 1 : 0;
+                            cond = stick[1] < 0x50 && (StickDpadBits & 1) == 0 ? 1 : 0;
                             break;
                         case 2:
-                            cond = st[8] < 0x50 && (StickDpadBits & 4) == 0;
+                            cond = stick[0] < 0x50 && (StickDpadBits & 4) == 0;
                             break;
                         case 3:
-                            cond = st[8] >= 0xB1 && (StickDpadBits & 8) == 0;
+                            cond = stick[0] >= 0xB1 && (StickDpadBits & 8) == 0;
                             break;
                         }
                     }
                 }
                 if (cond) {
-                    SCRIPT_NEXT(r, 2);
+                    r->pc++;
                     r->wait = 0;
                 } else {
                     stop = 1;
@@ -2230,43 +2226,43 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 break;
             case 0x200:
                 r->wait = lo;
-                SCRIPT_NEXT(r, 2);
+                r->pc++;
                 break;
             case 0x300:
             case 0xE00:
-                if (!PAD_KEY(pad[0], lo5)) {
+                if (!PAD_KEY(pad->heldButtons, lo5)) {
                     cond = 1;
                 } else {
                     cond = 0;
                     if (hi == 0xE00) {
-                        u8 *st = (u8 *)pad;
+                        const u8 *stick = pad->stick;
 
                         switch (lo5) {
                         case 1:
-                            cond = st[9] >= 0xB1;
+                            cond = stick[1] >= 0xB1;
                             break;
                         case 0:
-                            cond = st[9] < 0x50;
+                            cond = stick[1] < 0x50;
                             break;
                         case 2:
-                            cond = st[8] < 0x50;
+                            cond = stick[0] < 0x50;
                             break;
                         case 3:
-                            cond = st[8] >= 0xB1;
+                            cond = stick[0] >= 0xB1;
                             break;
                         }
                     }
                 }
                 if (cond) {
-                    SCRIPT_NEXT(r, 2);
+                    r->pc++;
                     r->wait = 0;
                 } else {
                     stop = 1;
                 }
                 break;
             case 0x400:
-                if (!PAD_KEY(pad[2], lo5)) {
-                    P32_SET(r->pc, pc + 1);
+                if (!PAD_KEY(pad->released, lo5)) {
+                    r->pc = pc + 1;
                     r->wait = 0;
                 } else {
                     stop = 1;
@@ -2274,38 +2270,38 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 break;
             case 0x500:
                 if (lo < sizeof(ScriptCommandHandlers) / sizeof(ScriptCommandHandlers[0])) {
-                    ScriptCommandHandlers[lo](actor, a1, a2);
+                    ScriptCommandHandlers[lo](actor, source, slot);
                 }
-                SCRIPT_NEXT(r, 2);
+                r->pc++;
                 break;
             case 0x600:
                 go = 0;
-                P32_SET(r->pc, (u16 *)r);
-                P32_SET(r->loop, (u16 *)r);
+                r->pc = r->cmd;
+                r->loop = r->cmd;
                 r->wait = 0;
                 break;
             case 0x700:
-                P32_SET(r->pc, pc + 1);
-                P32_SET(r->loop, P32_GET(r->pc));
+                r->pc = pc + 1;
+                r->loop = r->pc;
                 break;
             case 0x800:
                 go = 0;
                 r->wait = 0;
-                P32_SET(r->pc, P32_GET(r->loop));
+                r->pc = r->loop;
                 break;
             case 0x900:
                 go = 0;
                 r->wait = 0;
-                P32_SET(r->pc, P32_GET(r->loop));
+                r->pc = r->loop;
                 r += lo - 0x81;
                 break;
             case 0xA00:
 #ifdef PLATFORM_PC
-                if (PAD_KEY(pad[0], lo5)) {
+                if (PAD_KEY(pad->heldButtons, lo5)) {
 #else
-                if (pad[0] & pad[7 + PadMaskIndexByKey[lo5]]) {
+                if (pad->heldButtons & PadMaskBySlot(pad, PadMaskIndexByKey[lo5])) {
 #endif
-                    P32_SET(r->pc, pc + 1);
+                    r->pc = pc + 1;
                     r->wait = 0;
                 } else {
                     stop = 1;
@@ -2314,17 +2310,17 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
             case 0xB00:
                 go = 0;
                 r->wait = 0;
-                P32_SET(r->pc, P32_GET(r->loop));
+                r->pc = r->loop;
                 r = base + lo - 1;
                 break;
             case 0xC00:
-                P32_SET(r->pc, (u16 *)r);
+                r->pc = r->cmd;
                 r->wait = 0;
-                P32_SET(r->loop, P32_GET(r->pc));
+                r->loop = r->pc;
                 return;
             case 0xF00:
                 if ((actor->stateFlags & (1 << lo)) == (1u << lo)) {
-                    P32_SET(r->pc, pc + 1);
+                    r->pc = pc + 1;
                     r->wait = 0;
                 } else {
                     go = 0;
@@ -2332,7 +2328,7 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 break;
             case 0x1000:
                 if ((actor->stateFlags & (1 << lo)) == 0) {
-                    P32_SET(r->pc, pc + 1);
+                    r->pc = pc + 1;
                     r->wait = 0;
                 } else {
                     go = 0;
@@ -2340,11 +2336,11 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 break;
             case 0x1100:
                 actor->stateFlags |= 1 << lo;
-                SCRIPT_NEXT(r, 2);
+                r->pc++;
                 break;
             case 0x1200:
                 actor->stateFlags &= ~(1 << lo);
-                SCRIPT_NEXT(r, 2);
+                r->pc++;
                 break;
             default:
                 break;
@@ -2352,8 +2348,8 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
             if (stop) {
                 go = 0;
                 if (r->wait == 0) {
-                    P32_SET(r->pc, (u16 *)r);
-                    P32_SET(r->loop, P32_GET(r->pc));
+                    r->pc = r->cmd;
+                    r->loop = r->pc;
                 }
             }
         } while (go);
@@ -2362,14 +2358,14 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
 }
 
 // 0x800946B4
-/* Analog stick control of the player: while the camera mode word 0x86 is 0x4B the stick bytes StickXByte / StickYByte
+/* Analog stick control of the player: while the camera mode word 0x86 is 0x4B the stick bytes from the controller
  * (outside the dead zone 0x50..0xB0, scaled by 100 / 80 and StickMoveScaleX / StickMoveScaleY) move the actor's halfwords f34 / f36.
  * Otherwise a pressed key of PadPorts[0].maskB[BTN_L1] starts the walk handler by the stick direction: PlayerWalkHandler / 80095554
  * (or the f58 & 2 variants StartPlayerAnim34 / 80095B4C). */
-void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
+void ControlPlayerWithStick(Actor *a, Actor *source, Fsm *slot)
 {
-    u8 sy = StickYByte;
-    u8 sx = StickXByte;
+    u8 sy = PadPorts[0].stick[0];
+    u8 sx = PadPorts[0].stick[1];
     u8 sz = PadPorts[0].stick[3];
     Actor *cam = GetCameraBlock();
 
@@ -2392,18 +2388,18 @@ void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
 
             a->lookY += (StickMoveScaleY * t) / 100;
         }
-    } else if (PadPorts[0].maskB[BTN_L1] & PadHeldState[0]) {
+    } else if (PadPorts[0].maskB[BTN_L1] & PadPorts[0].heldButtons) {
         if (!(a->stateFlags & 2)) {
             if (sx < 0x50 || sz < 0x50) {
-                PlayerWalkHandler(a, a1, a2);
+                PlayerWalkHandler(a, source, slot);
             } else if (sx > 0xB0 || sz > 0xB0) {
-                PlayerActionForward(a, a1, a2);
+                PlayerActionForward(a, source, slot);
             }
         } else {
             if (sx < 0x50 || sz < 0x50) {
-                StartPlayerAnim34(a, a1, a2);
+                StartPlayerAnim34(a, source, slot);
             } else if (sx > 0xB0 || sz > 0xB0) {
-                StartPlayerAnim34Back(a, a1, a2);
+                StartPlayerAnim34Back(a, source, slot);
             }
         }
     }
@@ -2411,13 +2407,13 @@ void ControlPlayerWithStick(Actor *a, Actor *a1, int a2)
 
 // 0x80094A20
 /* Passes the position data of the object a->f60 to TurnObjectTowards (unless flags 0x1001000 are set or there is none). */
-void PassObjectPositionData(Actor *a, int b)
+void PassObjectPositionData(Actor *a, Actor *b)
 {
     if (!(a->stateFlags & 0x1001000)) {
         Fsm *tgt = (Fsm *)(uptr)(u32)a->target;
 
         if (tgt != 0) {
-            TurnObjectTowards(b, (s16)((EnemyObj *)tgt->obj)->targetAngle, PlayerTurnRate);
+            TurnObjectTowards((u16 *)&b->rotY, (s16)((EnemyObj *)tgt->obj)->targetAngle, PlayerTurnRate);
         }
     }
 }
@@ -2426,7 +2422,7 @@ void PassObjectPositionData(Actor *a, int b)
 /* Step handler of the player in front of the object `b`: unless PlayerActionDelay is positive, the actor is in a state 0x20 /
  * 0x2000 or TryGrabObject reports something, it asks FireTrigger for a reaction (with the object's map / tile) and then
  * starts either the effect SetAllObjectsDeadHitState (flag 2) or the animation 0x17 (StartActorAnimationAtSpeed with 0x2000). */
-void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
+void PlayerInFrontOfObjectStep(Actor *a, Actor *b, Fsm *slot)
 {
     u32 t;
 
@@ -2437,10 +2433,10 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
     if (t == 0x20 || t == 0x2000) {
         return;
     }
-    if ((u16)TryGrabObject(a, b, (void *)(uptr)(u32)c, 0) != 0) {
+    if ((u16)TryGrabObject(a, b, slot, 0) != 0) {
         return;
     }
-    FireTrigger(c, a->baseFlags, a->b42, P32_GET(b->tile), P32_GET(b->map));
+    FireTrigger(a->baseFlags, a->b42, P32_GET(b->tile), P32_GET(b->map));
     if (a->stateFlags & 2) {
         SetAllObjectsDeadHitState();
     } else {
@@ -2449,30 +2445,30 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
 }
 
 // 0x80094B40
-/* Sets flag 0x20 of the actor and passes the kind's f10 data to InitPadPorts. */
-void SetActorFlag20(Actor *a, int b, int c)
+/* Sets actor flag 0x20 and resets the controller sequences for this kind. */
+void SetActorFlag20(Actor *a, Actor *b, Fsm *slot)
 {
     a->stateFlags |= 0x20;
-    InitPadPorts(P32_GET(P32_GET(a->def)->padScript));
+    InitPadPorts(P32_GET(a->def)->padScript);
 }
 
 // 0x80094B74
-/* Clears flag 0x20 of the actor and passes the kind's f10 data to InitPadPorts. */
-void ClearActorFlag20(Actor *a, int b, int c)
+/* Clears actor flag 0x20 and resets the controller sequences for this kind. */
+void ClearActorFlag20(Actor *a, Actor *b, Fsm *slot)
 {
     a->stateFlags &= ~0x20;
-    InitPadPorts(P32_GET(P32_GET(a->def)->padScript));
+    InitPadPorts(P32_GET(a->def)->padScript);
 }
 
 // 0x80094BAC
 /* Toggles flag 0x20 of the actor (ClearActorFlag20 / SetActorFlag20), after the sound 0x15. */
-void ToggleActorFlag20(Actor *a, int b, int c)
+void ToggleActorFlag20(Actor *a, Actor *b, Fsm *slot)
 {
     PlaySoundFlat(0x15);
     if (a->stateFlags & 0x20) {
-        ClearActorFlag20(a, b, c);
+        ClearActorFlag20(a, b, slot);
     } else {
-        SetActorFlag20(a, b, c);
+        SetActorFlag20(a, b, slot);
     }
 }
 
@@ -2555,7 +2551,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
     u32 t;
 
     if (f58 & 4) {
-        if (!(PadPorts[0].maskA[BTN_R1] & PadHeldState[0])) {
+        if (!(PadPorts[0].maskA[BTN_R1] & PadPorts[0].heldButtons)) {
             StartPlayerShot(a, b);
             return;
         }
@@ -2811,7 +2807,7 @@ void TurnCarriedObject(Actor *a, const void *b)
  * above 0x50, it starts the animation 0x1A (rate 0x1000 or 0x1800 depending on flags; by SetActorAnimationMovement when flag 0x200 is set;
  * with flag 0x800000 the animation 0x52 and the word 0x1C of `b` is lowered by 0x19 down to -0x19). When the animation
  * call reports 1, bit 1 of the animation word is set and b88 = 0x50. Always sets flag 0x1000 at the end. */
-void PlayerActionForward(Actor *a, Actor *b, int c)
+void PlayerActionForward(Actor *a, Actor *b, Fsm *slot)
 {
     u32 f58 = a->stateFlags;
     u32 res = 0;
@@ -2966,7 +2962,7 @@ void TestGrabLedge(Actor *a, Actor *b)
 // 0x800959BC
 /* Landing push: when the tile under `b` has a height limit (byte 5) and `b` is below it, it asks FireTrigger for a
  * reaction; then raises the speed f1A of `b` by 0x16 (at most 0x1E) and sets bit 1 of the animation word. */
-void LandingPush(Actor *a, Actor *b, int c)
+void LandingPush(Actor *a, Actor *b, Fsm *slot)
 {
     u32 lim = P32_GET(b->tile)->b5;
     int cond;
@@ -2977,7 +2973,7 @@ void LandingPush(Actor *a, Actor *b, int c)
         cond = ((b->y + 0x200) >> 5) < (int)lim;
     }
     if ((u16)cond) {
-        FireTrigger(c, a->baseFlags, a->b42, P32_GET(b->tile), P32_GET(b->map));
+        FireTrigger(a->baseFlags, a->b42, P32_GET(b->tile), P32_GET(b->map));
     }
     b->velY += 0x16;
     if (b->velY >= 0x1F) {
@@ -3000,7 +2996,7 @@ void BackwardsPush(Actor *a, Actor *b)
 // 0x80095AC8
 /* Starts the animation 0x34 (StartActorAnimation), takes the word 0x1C of `b` from GetStickAxis (at most 0x33), sets bit 1 of the
  * animation word and flag 0x1000. */
-void StartPlayerAnim34(Actor *a, Actor *b, int c)
+void StartPlayerAnim34(Actor *a, Actor *b, Fsm *slot)
 {
     b->velZ = GetStickAxis(a);
     if (b->velZ >= 0x34) {
@@ -3013,7 +3009,7 @@ void StartPlayerAnim34(Actor *a, Actor *b, int c)
 
 // 0x80095B4C
 /* Lowers the word 0x1C of `b` by 0x19 (at least -0x19) and starts the animation 0x34; sets bit 1 of the animation word and flag 0x1000. */
-void StartPlayerAnim34Back(Actor *a, Actor *b, int c)
+void StartPlayerAnim34Back(Actor *a, Actor *b, Fsm *slot)
 {
     b->velZ -= 0x19;
     if (b->velZ < -0x19) {
@@ -3029,7 +3025,7 @@ void StartPlayerAnim34Back(Actor *a, Actor *b, int c)
  * flag 0x200 it only changes the rate, otherwise (b88 not above 0x50 and animation flag 0x800 clear) it starts the
  * animation (0x52 and the word 0x1C of `b` raised by 0x33 up to 0x33 with flag 0x800000); when the current animation is one of
  * the walk ones it sets bit 1, b88 = 0x50 and flag 0x1000. */
-void PlayerWalkHandler(Actor *a, Actor *b, int c)
+void PlayerWalkHandler(Actor *a, Actor *b, Fsm *slot)
 {
     u32 t = a->stateFlags & 0x8000400;
     u32 anim;
@@ -3072,7 +3068,7 @@ void PlayerWalkHandler(Actor *a, Actor *b, int c)
 
 // 0x80095D44
 /* Turning with the analog stick: while a pad key of PadPorts[0].maskB[BTN_L1] is held (and the animation is not 0x4C / 0x1C) the stick byte
- * StickYByte outside its dead zone gives a signed turn command, scaled by 100 / 80, squared with its sign, divided by 100 and
+ * The stick byte outside its dead zone gives a signed turn command, scaled by 100 / 80, squared with its sign, divided by 100 and
  * multiplied by the turn limit TurnLimit (3 / 4 of it and of the turn speed f3C while the animation is 0x27); the speed f3C is
  * set from it (clamped to +-limit), the angle f12 of `b` turns by it (mod 0x1000) and, without a stick command, f3C decays by
  * TurnSpeedStep towards zero. */
@@ -3087,13 +3083,13 @@ void TurnWithStick(Actor *a, Actor *b)
     u8 stk;
 
     id = P32_GET(a->mocap)->animId;
-    if (!(PadPorts[0].maskB[BTN_L1] & PadHeldState[0])) {
+    if (!(PadPorts[0].maskB[BTN_L1] & PadPorts[0].heldButtons)) {
         return;
     }
     if (id == 0x4C || id == 0x1C) {
         return;
     }
-    stk = StickYByte;
+    stk = PadPorts[0].stick[0];
     if (!(a->stateFlags & 0x40)) {
         if (stk > 0xB0) {
             t1 = 0xB0 - stk;
@@ -3258,7 +3254,7 @@ void SetPlayerH54Negative(Actor *a)
 }
 
 // 0x80096268
-/* Sets the values h54 / h56 of the actor from the stick: h54 = the stick byte StickYByte outside its dead zone (0x50..0xB0),
+/* Sets the values h54 / h56 of the actor from the stick: h54 = the stick byte outside its dead zone (0x50..0xB0),
  * scaled by 100 / 80, negated (and negated again with the carried object's model flag 0x800); h56 = the signed square of the
  * rate GetStickAxis / 100. */
 void SetPlayerH54H56FromStick(Actor *a)
@@ -3266,7 +3262,7 @@ void SetPlayerH54H56FromStick(Actor *a)
     int v = 0;
     int s;
     int r;
-    u8 stk = StickYByte;
+    u8 stk = PadPorts[0].stick[0];
 
     if (stk > 0xB0) {
         v = (100 * (0xB0 - stk)) / 80;
@@ -3376,7 +3372,7 @@ void PlayerJumpStart(Actor *a, Actor *b)
  * (flags 0x100A00 clear, not 0x20 / 0x2000) and b88 is below 0x5B, it sets b88 = 0x5A and either starts the animation 3 (speed f1C of
  * `b` zero: with the value JumpAnimSpeed << 8 in the animation block word 0x10E0 and flag 0x200) or runs PlayerJumpStart and the
  * animation 0x27; otherwise TestGrabLedge unless flag 0x100000 is set. */
-void PlayerLandingDecision(Actor *a, Actor *b, int c)
+void PlayerLandingDecision(Actor *a, Actor *b, Fsm *slot)
 {
     int d = GetMessageTargetHeight(P32_GET(b->tile), b->x, b->z);
     u32 f58 = a->stateFlags;
@@ -3697,7 +3693,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         if (a->velY < -MaxFlightFallSpeed) {
             a->velY = -MaxFlightFallSpeed;
         }
-        if ((PadHeldState[0] & PadPorts[0].maskA[BTN_DOWN]) && StickXByte < 0xB1) {
+        if ((PadPorts[0].heldButtons & PadPorts[0].maskA[BTN_DOWN]) && PadPorts[0].stick[1] < 0xB1) {
             a->velZ = (u16)a->velZ + GravityStep;
             v = a->velZ;
             if (v > MaxFlightFallSpeed * 2) {
@@ -3895,11 +3891,8 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
  * it can be grabbed (and `a` does not fly) the actor holds it: f4C = the entry, object flags, speeds cleared, set-up calls,
  * flag 4, the slot callback becomes PlayerInVehicle, and the entry's state becomes 0x1D (visible) or 0x1B. Returns 1 on a grab.
  * Without `flag` and out of reach of a held thing it releases it (PlaceObjectOnSpawnPoint). */
-u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
+u32 TryGrabObject(Actor *a, Actor *b, Fsm *slot, int flag)
 {
-    Actor *a = a_;
-    Actor *b = b_;
-    Fsm *slot = slot_;
     u32 res = 0;
     FileSlot *e;
     Vehicle *obj;
@@ -4036,7 +4029,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, uptr pos_)
     if ((EffectModeBits[0] & 3) == 0) {
         AttachToParent(((Fsm *)(uptr)(u32)a->helper)->obj);
     }
-    InitPadPorts(P32_GET(P32_GET(a->def)->padScript));
+    InitPadPorts(P32_GET(a->def)->padScript);
 }
 
 // 0x800983C0
@@ -4195,13 +4188,13 @@ u32 ReactToPadCommand(Actor *a, int mode)
 }
 
 // 0x800989A0
-/* Takes (and clears) the pending command PendingCommand; when it is 0x1E the spare life / shield action UsePlayerSpare runs for
+/* Takes (and clears) the pending controller command; when it is 0x1E the spare life / shield action UsePlayerSpare runs for
  * the actor / argument it was called with. Returns 1 in that case, otherwise 0. */
 u32 TakePendingCommand(Actor *a, const s32 *b)
 {
-    s16 cmd = PendingCommand;
+    s16 cmd = PadPorts[0].scriptArg;
 
-    PendingCommand = 0;
+    PadPorts[0].scriptArg = 0;
     if (cmd == 0 || cmd != 0x1E) {
         return 0;
     }
@@ -4481,7 +4474,7 @@ int PlayerMainState(FileSlot *slot)
                 EnemyObj *o = FindSpecialModelObject();
 
                 if (o != 0) {
-                    TurnObjectTowards((int)(uptr)a, (s16)o->targetAngle, PlayerTurnRate);
+                    TurnObjectTowards((u16 *)&a->rotY, (s16)o->targetAngle, PlayerTurnRate);
                 }
             }
         }
@@ -4489,45 +4482,45 @@ int PlayerMainState(FileSlot *slot)
         a->stateFlags &= 0xE6FF8FBF;
         r = GetScreenFxState();
         if (!(a->stateFlags & 0x80) && (u16)(r - 1) >= 2) {
-            RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript5);
+            RunComboScript(a, a, slot, ComboScript5);
             f58 = a->stateFlags;
             if (!(f58 & 0x40000)) {
                 if (f58 & 2) {
                     u16 cmd;
 
-                    RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript2);
-                    cmd = PendingCommand;
-                    PendingCommand = 0;
+                    RunComboScript(a, a, slot, ComboScript2);
+                    cmd = PadPorts[0].scriptArg;
+                    PadPorts[0].scriptArg = 0;
                     ReactToPadCommand(a, (s16)cmd);
                 } else if (f58 & 0x40) {
                     if (GetVehicleMode() == 0) {
-                        RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript4);
+                        RunComboScript(a, a, slot, ComboScript4);
                     } else {
                         a->stateFlags &= ~0x40;
                     }
                 } else {
-                    u16 cmd = PendingCommand;
+                    u16 cmd = PadPorts[0].scriptArg;
 
-                    PendingCommand = 0;
+                    PadPorts[0].scriptArg = 0;
 #ifdef PLATFORM_PC
                     if (rhythm) {
-                        if (!(PadButtons[0] & PadPorts[0].maskB[BTN_L1])) {
+                        if (!(PadPorts[0].pressed & PadPorts[0].maskB[BTN_L1])) {
                             UsePlayerSpare(a, (const s32 *)a);
                         }
-                        RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript1);
+                        RunComboScript(a, a, slot, ComboScript1);
                     } else
 #endif
                     if ((u16)ReactToPadCommand(a, (s16)cmd) == 0) {
                         u32 t = a->stateFlags & 0x2020;
 
                         if (t == 0x20 || t == 0x2000) {
-                            RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript0);
+                            RunComboScript(a, a, slot, ComboScript0);
                         } else {
-                            RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript1);
+                            RunComboScript(a, a, slot, ComboScript1);
                         }
                     }
                 }
-                ControlPlayerWithStick(a, a, (int)(uptr)slot);
+                ControlPlayerWithStick(a, a, slot);
             }
         }
         if (a->stateFlags & 0x10000) {
@@ -4538,7 +4531,7 @@ int PlayerMainState(FileSlot *slot)
             P32_GET(a->mocap)->flags &= ~8;
             P32_GET(a->mocap)->flags &= ~0x80;
             a->stateFlags &= ~0x100000;
-            StartActorAnimationList(P32_GET(a->mocap), (const AnimStep *)(uptr)(u32)LandAnimationList);
+            StartActorAnimationList(P32_GET(a->mocap), LandAnimationList);
             ClearPlayerFlagWord();
             a->stateFlags |= 0x40000;
         }
@@ -4566,7 +4559,7 @@ int PlayerMainState(FileSlot *slot)
         if (an->flags & 8) {
             u32 id = a->b89;
 
-            if (id != 0xFF && (PadHeldState[7 + id] & PadHeldState[0])) {
+            if (id != 0xFF && (PadMaskBySlot(&PadPorts[0], id) & PadPorts[0].heldButtons)) {
                 an->flags &= ~8;
                 a->b89 = 0xFF;
             }
@@ -4643,7 +4636,7 @@ tail_start:
         RhythmComboLength != 0 ||
 #endif
         (a->stateFlags & 0x2020) == 0x20 || (a->stateFlags & 0x2020) == 0x2000) {
-        PassObjectPositionData(a, (int)(uptr)a);
+        PassObjectPositionData(a, a);
     }
     s4 = 0;
     if (a->stateFlags & 0x10000) {
@@ -4706,8 +4699,8 @@ int PlayerInVehicle(FileSlot *slot)
             a->stateFlags &= ~0x1040;
             if (!(oldf58 & 0x80)) {
                 TakePendingCommand(a, (const s32 *)a);
-                RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript3);
-                RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, P32_GET(P32_GET(a->def)->script));
+                RunComboScript(a, a, slot, ComboScript3);
+                RunComboScript(a, a, slot, P32_GET(a->def)->script);
                 if (a->attacker != 0) {
                     SetPlayerH54H56FromStick(a);
                 }
@@ -4821,7 +4814,7 @@ u32 ScriptPushPlayer(const ScriptCmd *cmd)
         p->stateFlags = (p->stateFlags | 2) & 0xFF6FFDFF;
         MarkedBitSet[0] |= 4;
         p->pushDelay = 100;
-        ClearActorFlag20(p, (int)(uptr)p, (int)(uptr)sc);
+        ClearActorFlag20(p, p, sc);
     } else {
         p->stateFlags = (p->stateFlags & ~2) | 0x800000;
         MarkedBitSet[0] &= ~4;
@@ -4950,7 +4943,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
         u32 idx = v & 0x7F;
 
         if (idx < 0x31) {
-            ScriptCommandHandlers[idx](p, (int)(uptr)p, (int)(uptr)CurrentScene[0]);
+            ScriptCommandHandlers[idx](p, p, CurrentScene[0]);
         }
         return 3;
     }
@@ -4963,7 +4956,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
         CancelRhythmCombo(p);
 #endif
         StartActorMovement(P32_GET(p->mocap));
-        n = P32_GET(P32_GET(p->def)->combos)[v].len;
+        n = P32_GET(p->def)->combos[v].len;
         ComboRepeatCounter = 0;
         if (n != 0) {
             do {
@@ -5235,7 +5228,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
                 StartActorAnimationAtSpeed(P32_GET(a->mocap), 0x26, 0x4000);
                 P32_GET(a->mocap)->flags |= 0x80;
             } else {
-                StartActorAnimationList(P32_GET(a->mocap), (const AnimStep *)(uptr)(u32)LandAnimationList);
+                StartActorAnimationList(P32_GET(a->mocap), LandAnimationList);
                 P32_GET(a->mocap)->flags |= 0x80;
                 a->stateFlags |= 0x40000;
             }
@@ -5504,7 +5497,7 @@ void StartComboCommand(int cmd)
     if (f58 & 0x200) {
         anim->flags &= ~8;
     }
-    rec = P32_GET(P32_GET(p->def)->combos) + idx;
+    rec = P32_GET(p->def)->combos + idx;
     if (rec->minB88 < p->b88) {
         started = 0;
     } else {
@@ -5515,10 +5508,10 @@ void StartComboCommand(int cmd)
             id = rec->id;
             rate = 0x1800;
         } else if (rec->type == 2) {
-            const u16 *e = (const u16 *)(uptr)(u32)(ComboStepTables[rec->id] + (u16)step * 4);
+            const AnimStep *e = &ComboStepTables[rec->id][(u16)step];
 
-            id = e[0];
-            rate = e[1];
+            id = e->id;
+            rate = e->speed;
         }
         started = StartComboStep(anim, id, rate, (u16)step);
     }
@@ -5564,7 +5557,7 @@ void AddComboInput(int cmd)
         inputLength = ComboRepeatCounter;
     }
 #endif
-    tbl = P32_GET(P32_GET(((Actor *)CurrentScene[0]->obj)->def)->combos);
+    tbl = P32_GET(((Actor *)CurrentScene[0]->obj)->def)->combos;
     for (i = 0; (s16)i < 0xE; i++) {
         const ComboRec *e = tbl + i;
 #ifdef PLATFORM_PC
@@ -5578,7 +5571,7 @@ void AddComboInput(int cmd)
             continue;
         }
         if (cnt > 0) {
-            const u8 *src = P32_GET(e->keys);
+            const u8 *src = e->keys;
 
             do {
                 if ((s16)ComboInput[j] != src[j]) {

@@ -2,7 +2,12 @@
 #ifndef OVERLAY5_BATCOMP2_H
 #define OVERLAY5_BATCOMP2_H
 
-#include "ovl5.h"
+#include "game.h"
+
+void InitBatComputer(u32 level);
+void ExitBatComputer(void);
+void UpdateBatComputer(void);
+u32 *LoadMenuDataFile(void);
 
 void ResetEntryList(u32 v);
 void SetButtonCodes(int which, int btn);
@@ -15,9 +20,9 @@ void ResetMessageState(void);
 void ClearSelectedRecordsA(void);
 void ClearSelectedRecordsB(void);
 void QueueMessage(u32 font, Rect *r, const char *src);
-void DrawShadedLine(char *str, u32 flag);
+void DrawShadedLine(const char *str, u32 flag);
 void UpdateLineDisplayTime(void);
-void ShowLine(char *s, u32 flag);
+void ShowLine(const char *s, u32 flag);
 void BuildEntryList(int target);
 void InitScreen(void);
 int LoadScreenSubFile(AssetEntry *entry, u32 id);

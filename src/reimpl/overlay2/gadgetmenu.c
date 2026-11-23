@@ -140,7 +140,7 @@ void DrawSelectedEntryText(int a, int b, HudItem *it)
         s16 v = it->value;
 
         it->frame++;
-        sprintf(buf, MenuItemValueFormat, P32_GET(TextStrings[it->text]), ValueLabelText, v);
+        sprintf(buf, MenuItemValueFormat, TextStrings[it->text], ValueLabelText, v);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
@@ -151,7 +151,7 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
 {
     char empty[1];
     char buf[64];
-    u32 arg;
+    const char *arg;
 
     empty[0] = 0;
     if (it->flags & 4) {
@@ -159,9 +159,9 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
         if (it->flags & 2) {
             arg = OptionalValueText;
         } else {
-            arg = (u32)(uptr)empty;
+            arg = empty;
         }
-        sprintf(buf, MenuItemTextFormat, P32_GET(TextStrings[it->text]), arg);
+        sprintf(buf, MenuItemTextFormat, TextStrings[it->text], arg);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
@@ -293,11 +293,11 @@ void DrawPanelDescription(int sel_)
     if (sel != -1) {
         e = PanelTextIndices + sel * 3;
         QueueTexturedQuadAt(&o[0], 0x16, ofs + 0xD8, &tex[0xD2], WhiteRgb, 0);
-        DrawText(0xFF, 0x26, ofs + 0xD9, P32_GET(TextStrings[e[0]]));
+        DrawText(0xFF, 0x26, ofs + 0xD9, TextStrings[e[0]]);
         QueueTexturedQuadAt(&o[2], 0x6D, ofs + 0xD8, &tex[0xD4], WhiteRgb, 0);
-        DrawText(0xFF, 0x7D, ofs + 0xD9, P32_GET(TextStrings[e[1]]));
+        DrawText(0xFF, 0x7D, ofs + 0xD9, TextStrings[e[1]]);
         QueueTexturedQuadAt(&o[4], 0xC4, ofs + 0xD8, &tex[0xCE], WhiteRgb, 0);
-        DrawText(0xFF, 0xD4, ofs + 0xD9, P32_GET(TextStrings[e[2]]));
+        DrawText(0xFF, 0xD4, ofs + 0xD9, TextStrings[e[2]]);
     }
     PanelTitleRect.y = (PanelSlidePhase * 250) / ONE + 0xD6;
     QueueTexturedQuad(&o[2], &PanelTitleRect, (TexRect *)GetTextureOffset(6) + 0x17, PanelTitleColour, 0x800);
@@ -315,7 +315,7 @@ void DrawGadgetSelectionScreen(void)
     u16 i = 0;
     u8 *pics;
 
-    DrawSlidingTitle(P32_GET(PaneTitleTextA));
+    DrawSlidingTitle(PaneTitleTextA);
     DrawHudFrameSlideIn();
     pics = GetTextureOffset(5);
     do {
@@ -338,7 +338,7 @@ void DrawGadgetSelectionScreen(void)
         ln = &GaugeColumnLines[i];
         DrawHudGauge((TexRect *)pics, P32_GET(ln->rgb), a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
         DrawHudGauge((TexRect *)pics, P32_GET(ln->rgb), a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
-        DrawText(0xFF, (s16)(x - ((PanelSlidePhase * 250) / ONE - 0x14)), (s16)(y + 0xD), P32_GET(TextStrings[ln->text]));
+        DrawText(0xFF, (s16)(x - ((PanelSlidePhase * 250) / ONE - 0x14)), (s16)(y + 0xD), TextStrings[ln->text]);
         DrawFormattedText(1, (s16)(x - (PanelSlidePhase * 250) / ONE), (s16)(y + 0x66), 0, IntFormat, b);
         x += 0x3E;
         i++;
@@ -402,9 +402,9 @@ void UpdatePane(HudPane *pane)
             P32_GET(pane->items)[pane->selw >> 8].frame = 0;
         }
     }
-    CurrentOrderingTable += 0x28;
+    CurrentOrderingTable += 0xA;
     DrawModelAsPicture(0x9E, 0x55, (PanelSlidePhase * 250) / ONE + 0x16, 0);
-    CurrentOrderingTable -= 0x28;
+    CurrentOrderingTable -= 0xA;
     DrawGadgetCarousel(pane);
 }
 
@@ -414,7 +414,7 @@ void UpdatePaneWithText1(HudPane *pane)
 {
     UpdatePane(pane);
     DrawPanelDescription(1);
-    DrawSlidingTitle(P32_GET(PaneTitleText1));
+    DrawSlidingTitle(PaneTitleText1);
 }
 
 // 0x8009F580
@@ -423,7 +423,7 @@ void UpdatePaneWithText0(HudPane *pane)
 {
     UpdatePane(pane);
     DrawPanelDescription(0);
-    DrawSlidingTitle(P32_GET(PaneTitleText0));
+    DrawSlidingTitle(PaneTitleText0);
 }
 
 // 0x8009F5B8
@@ -574,14 +574,14 @@ void StartThirdMenuSlide(void)
  * The quads go into the ordering table at an offset of 0x800 bytes from the current one. */
 void DrawTiledBackdrop(u16 cx, u16 cy, s16 scale, u16 idx)
 {
-    u32 saved = CurrentOrderingTable;
+    u32 *saved = CurrentOrderingTable;
     const TexRect *rec;
     int w;
     int h;
     int x;
     int y;
 
-    CurrentOrderingTable = saved + 0x800;
+    CurrentOrderingTable = saved + 0x200;
     rec = (TexRect *)GetTextureOffset(2) + idx;
     w = rec->u1 - rec->u0;
     h = rec->v2 - rec->v0;
@@ -730,7 +730,7 @@ void DrawGadgetInfoWindow(HudPane *pane)
         break;
     }
     DrawCentredText((PanelSlidePhase * 250) / ONE + 0xD8, buf);
-    DrawSlidingTitle(P32_GET(FooterTitleText));
+    DrawSlidingTitle(FooterTitleText);
     col[0] = 0x28;
     col[1] = 0x28;
     col[2] = 0x3C;
@@ -843,7 +843,7 @@ void StartSpinningModel(int v)
  * grey, then advances *y by the text height + 8. The x position slides with the panel phase PanelSlidePhase. */
 void DrawHudItemName(u16 *x, u16 *y, HudItem *it)
 {
-    const char *s = P32_GET(TextStrings[it->text]);
+    const char *s = TextStrings[it->text];
     u8 rgb[3];
     Rect r;
 
@@ -929,14 +929,14 @@ void ActivateSoundSubMenu(HudItem *it)
 void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
 {
     if (pane->repeatDelay == 0) {
-        DrawCentredText(0x5A, P32_GET(GadgetMsgA));
-        DrawCentredText(0x78, P32_GET(GadgetMsgLine1));
-        DrawCentredText(0x82, P32_GET(GadgetMsgLine2));
+        DrawCentredText(0x5A, GadgetMsgA);
+        DrawCentredText(0x78, GadgetMsgLine1);
+        DrawCentredText(0x82, GadgetMsgLine2);
     } else {
-        DrawCentredText(0x5A, P32_GET(GadgetMsgB));
+        DrawCentredText(0x5A, GadgetMsgB);
     }
-    DrawCentredText(0x98, P32_GET(GadgetMsgFooter));
-    DrawCentredText(0xA2, P32_GET(TextStrings[it->key == 0 ? 9 : 8]));
+    DrawCentredText(0x98, GadgetMsgFooter);
+    DrawCentredText(0xA2, TextStrings[it->key == 0 ? 9 : 8]);
 }
 
 // 0x800A08CC
@@ -963,7 +963,7 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
         GameStateFlags[0] |= 2;
         ClearOrderingTables();
         for (i = 0; i < 2;) {
-            DrawText(0xFF, 0x80, 0x64, P32_GET(PauseText));
+            DrawText(0xFF, 0x80, 0x64, PauseText);
             i++;
             EndFrame();
         }

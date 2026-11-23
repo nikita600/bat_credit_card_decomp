@@ -950,7 +950,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         MapObj *o = GetMapObjectAtPos(a->x, a->z);
 
         if (o != 0 && rec != 0 && rec->b1 != 0xFF) {
-            PathNode *tbl = P32_GET(o->nodes);
+            PathNode *tbl = o->nodes;
             PathNode *base = tbl + rec->b1;
             s16 hh = o->cell;
             s32 q = hh / 128;
@@ -1011,7 +1011,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         c->rot2X = 0;
         c->rot2Y = 0;
         c->rot2Z = 0;
-        tbl = P32_GET(map->views);
+        tbl = map->views;
         cnt = ((u8 *)tbl->count)[mode];
         rp = tbl->views + ((u8 *)tbl->first)[mode];
         a2 = P32_GET(c->view);
@@ -1487,7 +1487,7 @@ int GetBlockFloorHeight(const TileRec *rec, int x, int z)
         if (o == 0) {
             return 0;
         }
-        e = P32_GET(P32_GET(o->plats)[k].slot);
+        e = P32_GET(o->plats[k].slot);
         if (e == 0) {
             return 0;
         }
@@ -1513,7 +1513,7 @@ int GetBlockCeilingHeight(const TileRec *rec, int x, int z)
         if (o == 0) {
             return 0x8000;
         }
-        e = P32_GET(P32_GET(o->plats)[k].slot);
+        e = P32_GET(o->plats[k].slot);
         if (e == 0) {
             return 0x8000;
         }

@@ -13,7 +13,6 @@
 
 GVAR(u16, WorldObjectCount, []);         /* [0]: number of map objects in use */
 
-GVAR(u16, PadButtons, []);
 
 void PlayEffectSound14(void);
 s16 GetAngleDifference(int from, int to);
@@ -140,7 +139,7 @@ int PlayerRollState(Fsm *f)
         goto run;
     case 0x1E:
     run:
-        if (first && !(*flags3C & 2) && !(PadButtons[0] & PadPorts[0].maskA[BTN_CROSS])) {
+        if (first && !(*flags3C & 2) && !(PadPorts[0].pressed & PadPorts[0].maskA[BTN_CROSS])) {
             PlayEffectSound14();
             *timer = 1;
         }
@@ -337,7 +336,7 @@ void SetAllObjectsDeadHitState(void)
 // 0x80038930
 /* Empty debug function of the original: the arguments are not used, only two countdown loops of the original
  * remain (they delay by a few iterations). */
-void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4)
+void EmptyDebugFunc(int a0, const void *pickups, const void *actors, int a3, int a4)
 {
     volatile int n;
 
@@ -352,26 +351,28 @@ void EmptyDebugFunc(int a0, int a1, int a2, int a3, int a4)
 }
 
 // 0x80038974
+/* Clears the cached debug unit and passes the object's record tables to the debug hook. */
 void CallEmptyDebugFunc(MapObj *obj, int a1)
 {
     const MapHeader *rec = MAP_HEADER(obj);
 
-    DebugObjectUnit = 0;
-    EmptyDebugFunc(a1, (s32)(uptr)P32_GET(obj->pickups), (s32)(uptr)P32_GET(obj->actors), rec->numPickups, rec->numActors);
+    DebugObjectUnit = NULL;
+    EmptyDebugFunc(a1, obj->pickups, obj->actors, rec->numPickups, rec->numActors);
 }
 
 // 0x800389C4
+/* Remembers the selected debug unit and passes its record tables to the debug hook. */
 void SetDebugObject(MapUnit *who, int a1)
 {
     if (who != NULL) {
-        DebugObjectUnit = (u32)(uptr)who;
+        DebugObjectUnit = who;
     } else {
-        who = (MapUnit *)(uptr)(u32)DebugObjectUnit;
+        who = DebugObjectUnit;
     }
     if (who != NULL) {
-        const MapHeader *rec = (const MapHeader *)P32_GET(who->base);
+        const MapHeader *rec = (const MapHeader *)who->base;
         const u8 *base = (const u8 *)rec + rec->dataOffset;
 
-        EmptyDebugFunc(a1, (s32)(uptr)(base + rec->offPickups), (s32)(uptr)(base + rec->offActors), rec->numPickups, rec->numActors);
+        EmptyDebugFunc(a1, base + rec->offPickups, base + rec->offActors, rec->numPickups, rec->numActors);
     }
 }

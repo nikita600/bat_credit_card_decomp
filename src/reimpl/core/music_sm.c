@@ -71,7 +71,7 @@ void LoadLevelSoundConfig(int id)
     u32 mode;
 
     id = (u16)id;
-    CurrentMusicState[0] = 0;
+    CurrentMusicState = NULL;
 
     if (id == 9 || id == 2) {
         a1 = AreaVariant[0];
@@ -196,17 +196,18 @@ void SetChannelPitch(SoundChan *chan)
 /* ---- envelope emulation ---- */
 // 0x80040308
 /* A rate for the note `a`: 0x4E20 - 0x7EF400 / (0x1A0 + a / 8), divided by 4. */
-u16 GetNotePitchRate(int a)
+int GetNotePitchRate(int a)
 {
     s32 r = 0x4E20 - 0x7EF400 / (0x1A0 + ((u16)a >> 3));
 
     if (r < 0) {
         r += 3;
     }
-    return (u32)r >> 2;
+    return (u16)((u32)r >> 2);
 }
 
 // 0x80040368
+/* Converts the supplied rate to the envelope level used for pitch. */
 int GetEnvelopeLevelFromRate(int a)
 {
     return ((u16)a >> 2) + 0x320;
@@ -361,7 +362,7 @@ void RunMusicStateMachine(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
+    music = CurrentMusicState;
     params = &MusicEnvelopeParams[music->index];
 
     switch (music->state) {
@@ -427,7 +428,7 @@ void RunMusicStateMachine(void)
             }
         }
         chan = &SoundChannels[music->chan14];
-        pitch = P32_GET(params->pitchFn)(music->level);
+        pitch = params->pitchFn(music->level);
         chan->pitch = pitch;
         if (GameFlags & 0x40) {
             chan->pitch = (s16)pitch * 3;
@@ -487,7 +488,7 @@ void StartMusic(int mode, MusicState *music)
     music->index = mode;
     music->resume = 0;
     MusicStopping[0] = 1;
-    CurrentMusicState[0] = (u32)(uptr)music;
+    CurrentMusicState = music;
     if (mode == 1) {
         music->state = 2;
     } else if (mode == 2) {
@@ -510,7 +511,7 @@ void StopMusic(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
+    music = CurrentMusicState;
     if (music == NULL || music->state == 0) {
         return;
     }
@@ -534,11 +535,12 @@ void StopMusic(void)
     music->chan16 = -1;
     music->chan14 = -1;
     music->state = 0;
-    CurrentMusicState[0] = 0;
+    CurrentMusicState = NULL;
     MusicStopping[0] = 0;
 }
 
 // 0x80040E6C
+/* Puts active music into its fade-out state. */
 void ClearMusicState(void)
 {
     MusicState *music;
@@ -546,7 +548,7 @@ void ClearMusicState(void)
     if (!(SfxFlags[0] & 1)) {
         return;
     }
-    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
+    music = CurrentMusicState;
     if (music != NULL && music->state != 0) {
         music->state = 6;
     }

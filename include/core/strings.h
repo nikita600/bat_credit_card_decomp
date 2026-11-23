@@ -4,11 +4,10 @@
 
 #include "game.h"
 
-GVAR(P32(u8), MessageFileNames, []);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
+GVAR(const char *, MessageFileNames, [7]);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
 GVAR(u8, MessageBoxColour, []);          /* [0..2]: colour of the message box */
-GVAR(u32, SecondMessageLine, []);         /* [0]: the second message line */
 
-char *GetCurrentMessageName(void);
+const char *GetCurrentMessageName(void);
 u16 NextMessageSerial(void);
 void FreeMessageSlots(u32 gen);
 void FreeMessageSlotsFromGeneration(u32 gen);
@@ -17,9 +16,9 @@ void FreeMessageSlotsIfLoaded(u32 which);
 void ResetMessageSlots(void);
 int GetMessageFileSize(AssetEntry *asset, int kind);
 int LoadMessageSlot(StringSlot *slot, void *buf, AssetEntry *asset, int kind, u16 a, u16 b, u16 c);
-int LoadMessages(int a, AssetEntry *asset, int kind_raw, u32 *table);
+int LoadMessages(int a, AssetEntry *asset, int kind_raw, const char **table);
 int LoadScreenMessages(int a, AssetEntry *entry, int b);
-int LoadMessagesByIdKind(AssetEntry *asset, int kind, u32 *table);
+int LoadMessagesByIdKind(AssetEntry *asset, int kind, const char **table);
 int LoadMessageStrings(int which);
 int LoadMessageIntoFreeSlot(int arg);
 u16 GetCurrentMessageId(void);

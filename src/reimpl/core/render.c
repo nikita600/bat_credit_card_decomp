@@ -105,7 +105,7 @@ void RenderPolyCommands(RenderReq *req)
     R_cmd = ctx->commands;
     R_vtx = ctx->vertices;
     R_vz = ctx->heights;
-    R_ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
+    R_ot = CurrentOrderingTable;
     for (;;) {
         R_prim = ctx->primitive;
         if (R_prim >= ctx->primitiveEnd) {

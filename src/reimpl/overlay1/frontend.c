@@ -8,6 +8,7 @@
 #include "ovl1.h"
 #include "overlay1/frontend.h"
 #include "core/asset.h"
+#include "overlay6/saveload.h"
 #include "core/cdaudio.h"
 #include "core/font.h"
 #include "core/effects.h"
@@ -70,9 +71,9 @@ s8 ToUpperCase(int c)
 /* Draw the same centred text twice (title screen text, once per display buffer) and run EndFrontEndFrame after each. */
 void DrawTitleTextTwice(void)
 {
-    DrawText(0xFF, 0x80, 0x64, P32_GET(PauseText));
+    DrawText(0xFF, 0x80, 0x64, PauseText);
     EndFrontEndFrame();
-    DrawText(0xFF, 0x80, 0x64, P32_GET(PauseText));
+    DrawText(0xFF, 0x80, 0x64, PauseText);
     EndFrontEndFrame();
 }
 
@@ -88,12 +89,12 @@ void PollCardPorts(int second)
     if ((PollFrameCounter & mask) == want0) {
         CardPresenceBits &= 0xFFFE;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)P32_GET(DeviceOps->status)(0) != 0) ? (old | 1) : old;
+        CardPresenceBits = ((u16)CheckCard(0) != 0) ? (old | 1) : old;
     }
     if ((PollFrameCounter & mask) == want1) {
         CardPresenceBits &= 0xFFFD;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)P32_GET(DeviceOps->status)(1) != 0) ? (old | 2) : old;
+        CardPresenceBits = ((u16)CheckCard(1) != 0) ? (old | 2) : old;
     }
     PollFrameCounter++;
 }
@@ -221,7 +222,7 @@ void PlayRandomFrontEndSound(void)
 /* Front end initialisation: apply a pending saved selection (PendingSelection -> SelectedEntry and SelectPadLayout), reset the item order, remember
  * the heap mark, check that 0x20 bytes of VRAM bookkeeping can be allocated, reset the palette cache, start the front end music
  * (SetupSfx), load the main assets (file 0x30 / texture sets 7, 8, 6, 1 with their model files), upload the font textures, build the
- * backdrop, load the memory card / pad device table (LoadEntryToBuffer at 0x80017000) and call its init function, and finally start the
+ * backdrop, load the memory card data and allocate the save slots, and finally start the
  * entry animation (OrbitSpritesShown = 1) and a random sound (PlayRandomFrontEndSound). */
 void InitFrontEnd(void)
 {
@@ -252,9 +253,9 @@ void InitFrontEnd(void)
     SetupTextureSet(7, 0x1F4, (TexRecord *)TexSetRecords7);
     LoadFrontEndAsset(&AssetTable[0], FrontEndAscbName, FrontEndAsctName);
     tex = (TexRect *)GetTextureOffset(7);
-    SetFontWindow(0, (u8 *)tex, 0, 0x21);
-    SetFontWindow(1, (u8 *)(tex + 0xD6), 0, 0x21);
-    SetTextOption((u32)(uptr)DrawTexturedSpritePlain);
+    SetFontWindow(0, tex, 0, 0x21);
+    SetFontWindow(1, tex + 0xD6, 0, 0x21);
+    SetTextOption(DrawTexturedSpritePlain);
     DrawTitleTextTwice();
     SetCurrentFontWindowIfAllowed(0);
     SetupTextureSet(8, 0x200, (TexRecord *)TexSetRecords8);
@@ -263,8 +264,11 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
     LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
-    DeviceOps = (DevOps *)(uptr)(u32)LoadEntryToBuffer((AssetEntry *)DeviceOpsAsset, OVERLAY_AREA_6);
-    P32_GET(DeviceOps->init)();
+    if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY6], OVERLAY_AREA_6) == NULL) {
+        HaltProgram();
+        return;
+    }
+    AllocSaveSlotBuffer();
     InitPadPorts(PadInitTable);
     EnableStickAsDpad();
     OrbitSpritesShown = 1;
@@ -274,7 +278,7 @@ void InitFrontEnd(void)
 }
 
 // 0x8008E988
-/* Front end shutdown: stop sound and music, close the device table, free the asset files and release the heap back to the saved mark. */
+/* Front end shutdown: stop sound and music, release the save slots, free the asset files and release the heap back to the saved mark. */
 void ShutdownFrontEnd(void)
 {
     DisableStickAsDpad();
@@ -282,10 +286,10 @@ void ShutdownFrontEnd(void)
     ReleaseSceneModels(0xFE);
     ReleaseModelsFromGeneration(FrontendModelGeneration);
     FreeLevelSfxBank();
-    if (DeviceOps != 0) {
-        P32_GET(DeviceOps->close)();
-        DeviceOpsOpen = 0;
-        UnloadAsset((AssetEntry *)DeviceOpsAsset);
+    if ((AssetTable[ASSET_OVERLAY6].flags & 1) != 0) {
+        FreeSaveSlotBuffer();
+        AssetTable[ASSET_OVERLAY6].buffer = NULL;
+        UnloadAsset(&AssetTable[ASSET_OVERLAY6]);
     }
     LoadAllTextureSlots();
     FreeDisplayBuffers();
@@ -358,7 +362,7 @@ void UpdateScreenDispatcher(void)
 {
     UpdatePadPorts();
     IdleTimer++;
-    if (PadHeldState[0] == 0xFFFF) {
+    if (PadPorts[0].heldButtons == 0xFFFF) {
         if ((s16)IdleTimer >= 0x385) {
             IdleTimer = 0;
             StartScreenToggleCounter++;
@@ -504,12 +508,12 @@ void UpdateFrontEnd(void)
         BackdropVisible = 1;
         if (EnabledItemCount < 2) {
             OptionsList = 6;
-            CurrentMenuListTable = (u32)(uptr)OptionsListAlt;
+            CurrentMenuListTable = (const u16 *)OptionsListAlt;
             CurrentScreen = 0xD;
             OptionsMenuBuilt = 1;
         } else {
             OptionsList = 7;
-            CurrentMenuListTable = (u32)(uptr)OptionsListDefault;
+            CurrentMenuListTable = (const u16 *)OptionsListDefault;
             BuildScreenMenu(OptionsMenuBuilt != 0 ? 2 : 0xB);
             CarouselIndex = 0;
             OptionsMenuBuilt = 1;
@@ -517,7 +521,7 @@ void UpdateFrontEnd(void)
         break;
     case 2:
         BackdropVisible = 1;
-        UpdateMenuListScreens((u32)(uptr)MenuList3EntriesA, 3, 1);
+        UpdateMenuListScreens(MenuList3EntriesA, 3, 1);
         break;
     case 3:
         BackdropVisible = 1;
@@ -533,11 +537,11 @@ void UpdateFrontEnd(void)
         EnterScreen();
         break;
     case 9:
-        UpdateMenuListScreens((u32)(uptr)MenuList4Entries, 4, 1);
+        UpdateMenuListScreens(MenuList4Entries, 4, 1);
         break;
     case 10:
         BackdropActive = 1;
-        UpdateMenuListScreens((u32)(uptr)MenuList3EntriesB, 3, 1);
+        UpdateMenuListScreens(MenuList3EntriesB, 3, 1);
         break;
     case 11:
         BackdropVisible = 1;
@@ -546,7 +550,7 @@ void UpdateFrontEnd(void)
         EnterScreen();
         break;
     case 12:
-        UpdateMenuListScreens((u32)(uptr)MenuList6Entries, 6, 1);
+        UpdateMenuListScreens(MenuList6Entries, 6, 1);
         break;
     case 13:
         CardStatusScreen();
@@ -568,7 +572,7 @@ void UpdateFrontEnd(void)
 }
 
 // 0x8008F520
-/* Fetch a text from the device (DeviceOps->info(a, buf)) and word-wrap it into the six 128 character lines of WrappedTextLines: a space
+/* Formats a save result and word-wrap it into the six 128 character lines of WrappedTextLines: a space
  * starts a new line when the current one is already 14 or more characters long, a literal "\n" (backslash + n) or a newline
  * character ends the line. Returns 2 when the device gave nothing, otherwise 0xC. */
 int WrapDeviceText(int a)
@@ -585,7 +589,7 @@ int WrapDeviceText(int a)
             WrappedTextLines[row * 0x80 + i] = 0;
         }
     }
-    if ((u16)P32_GET(DeviceOps->info)(a, buf) == 0) {
+    if ((u16)FormatSaveResultMessage(a, buf) == 0) {
         return 2;
     }
 #ifdef PLATFORM_PC
@@ -632,14 +636,14 @@ int WrapDeviceText(int a)
 void MoveMenuSelection(int lo, int hi)
 {
     if (ScreenState < 2 || (s16)ScreenState == 2) {
-        if ((PadPorts[0].maskB[BTN_UP] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_UP] & PadPorts[0].pressed) == 0) {
             PlaySoundFlat(0x56);
             CurrentMenuEntry--;
             if ((s16)CurrentMenuEntry < (s16)lo) {
                 CurrentMenuEntry = hi;
             }
         }
-        if ((PadPorts[0].maskB[BTN_DOWN] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_DOWN] & PadPorts[0].pressed) == 0) {
             PlaySoundFlat(0x56);
             CurrentMenuEntry++;
             if ((s16)hi < (s16)CurrentMenuEntry) {
@@ -661,7 +665,7 @@ void MainMenuScreen(void)
     if (ScreenState != 0) {
         return;
     }
-    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) != 0 && (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) != 0) {
         return;
     }
     sel = CurrentMenuEntry;
@@ -676,7 +680,7 @@ void MainMenuScreen(void)
 }
 
 // 0x8008F87C
-/* Enter the memory card screen: ask the device (DeviceOps) which of the two ports hold a card and pick the next screen: no card ->
+/* Enter the memory card screen: checks which ports hold a card and pick the next screen: no card ->
  * WrapDeviceText(1) result, two cards -> 0xA, exactly one card -> the result of the device's port lookup run through WrapDeviceText
  * (or 9 when the lookup fails); then build that screen (BuildScreenMenu). */
 void EnterMemoryCardScreen(void)
@@ -690,8 +694,8 @@ void EnterMemoryCardScreen(void)
     OrbitSpritesHidden = 1;
     EnterScreen();
     OrbitSpritesHidden = 0;
-    st[0] = P32_GET(DeviceOps->status)(0);
-    st[1] = P32_GET(DeviceOps->status)(1);
+    st[0] = CheckCard(0);
+    st[1] = CheckCard(1);
     cnt = (st[0] != 0);
     if (st[1] != 0) {
         cnt++;
@@ -709,7 +713,7 @@ void EnterMemoryCardScreen(void)
     } else if ((u16)cnt >= 2) {
         next = 0xA;
     } else {
-        r = P32_GET(DeviceOps->find)(st[0] == 0, 0);   /* the original leaves the second argument unset */
+        r = LoadSaveFile(st[0] == 0, NULL);
         next = (r != 0) ? WrapDeviceText(r) : 9;
     }
     BuildScreenMenu(next);
@@ -736,19 +740,19 @@ void LoadFromCardScreen(void)
     }
     CardPresentFlag0 = (CardPresenceBits ^ 1) & 1;
     CardPresentFlag1 = ((CardPresenceBits >> 1) ^ 1) & 1;
-    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
         CurrentMenuEntry = 2;
         OpenSubMenu(2);
         return;
     }
-    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) != 0 && (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) != 0) {
         return;
     }
     sel = CurrentMenuEntry;
     next = 2;
     if (sel == 0 || sel == 1) {
-        if ((u16)P32_GET(DeviceOps->status)(sel) != 0) {
-            r = P32_GET(DeviceOps->find)(sel, 0);
+        if ((u16)CheckCard(sel) != 0) {
+            r = LoadSaveFile(sel, 0);
             next = WrapDeviceText(r);
             if (r == 0) {
                 next = 9;
@@ -760,8 +764,8 @@ void LoadFromCardScreen(void)
 
 // 0x8008FB54
 /* Screen 12 (save to a memory card): like LoadFromCardScreen but with three entries (0..3); the back button selects entry 3 and leaves,
- * a select button on entry 0..2 checks the card of that port (DeviceOps->check) and, when it is usable, writes to it
- * (DeviceOps->io) and opens screen 6. */
+ * a select button on entry 0..2 checks the selected save slot and, when it is used, copies it
+ * into the load area and opens screen 6. */
 void SaveToCardScreen(void)
 {
     int sel;
@@ -772,20 +776,20 @@ void SaveToCardScreen(void)
     if (ScreenState != 0) {
         return;
     }
-    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
         CurrentMenuEntry = 3;
         OpenSubMenu(2);
         return;
     }
-    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) != 0 && (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) != 0) {
         return;
     }
     sel = CurrentMenuEntry;
     if (sel == 0 || sel == 1 || sel == 2) {
-        if ((u16)P32_GET(DeviceOps->check)(sel) == 0) {
+        if ((u16)GetSlotUsedWord(sel) == 0) {
             return;
         }
-        P32_GET(DeviceOps->io)(sel, OverlayLoadArea);
+        CopySlotTo(sel, OverlayLoadArea);
         OpenSubMenu(6);
         return;
     }
@@ -800,11 +804,11 @@ int AdjustValueWithButtons(u16 *value, int step, int max)
     int cur = *value;
     int v;
 
-    if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_LEFT] & PadPorts[0].pressed) == 0) {
         v = cur - (u16)step >= 0 ? cur - step : 0;
         *value = v;
         OptionSliderValue = v;
-    } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
+    } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadPorts[0].pressed) == 0) {
         v = cur + (u16)step;
         if (v >= (u16)max) {
             v = (u16)max;
@@ -863,7 +867,7 @@ void SettingsScreen(void)
                 }
             }
         }
-        if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) == 0 || (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
             sel = CurrentMenuEntry;
             switch (sel) {
             case 0:
@@ -872,18 +876,18 @@ void SettingsScreen(void)
                 if (ScreenState == 5) {
                     ScreenState = 4;
                     if (CurrentMenuEntry == 1) {
-                        PendingText = P32_GET(OptionEntry1Text);
+                        PendingText = OptionEntry1Text;
                     } else if (CurrentMenuEntry == 0) {
-                        PendingText = P32_GET(OptionEntry0Text);
+                        PendingText = OptionEntry0Text;
                     } else if (CurrentMenuEntry == 3) {
-                        PendingText = P32_GET(OptionEntry3Text);
+                        PendingText = OptionEntry3Text;
                     } else {
                         break;
                     }
                     PlaySoundFlat(0x56);
                 } else {
                     ScreenState = 7;
-                    PendingText = P32_GET(OptionConfirmText);
+                    PendingText = OptionConfirmText;
                     if (CurrentMenuEntry == 1) {
                         OptionSliderValue = GetMasterVolumeSetting();
                         OptionSliderMax = 0x1000;
@@ -934,12 +938,12 @@ void SettingsScreen(void)
                 break;
             }
         }
-        if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
             OpenSubMenu(2);
             CurrentMenuEntry = OptionsList - 1;
         }
     }
-    if (ScreenState == 0 && (PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
+    if (ScreenState == 0 && (PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
         OpenSubMenu(2);
         CurrentMenuEntry = 6;
         CurrentMenuEntry = OptionsList - 1;
@@ -960,43 +964,43 @@ void UpdateDebugCursor(void)
     if (DebugCursorEnabled == 0) {
         return;
     }
-    if ((PadPorts[1].maskB[BTN_SQUARE] & PadPorts[1].prev) == 0) {
+    if ((PadPorts[1].maskB[BTN_SQUARE] & PadPorts[1].heldButtons) == 0) {
         step = 0x10;
-    } else if ((PadPorts[1].maskB[BTN_CIRCLE] & PadPorts[1].prev) != 0) {
+    } else if ((PadPorts[1].maskB[BTN_CIRCLE] & PadPorts[1].heldButtons) != 0) {
         step = 1;
     } else {
         step = 8;
     }
-    if ((PadPorts[1].maskB[BTN_LEFT] & PadPorts[1].prev) == 0) {
+    if ((PadPorts[1].maskB[BTN_LEFT] & PadPorts[1].heldButtons) == 0) {
         DebugCursorX -= step;
         if ((s16)DebugCursorX < 0) {
             DebugCursorX = 0x13F;
         }
-    } else if ((PadPorts[1].maskB[BTN_RIGHT] & PadPorts[1].prev) == 0) {
+    } else if ((PadPorts[1].maskB[BTN_RIGHT] & PadPorts[1].heldButtons) == 0) {
         DebugCursorX += step;
         if ((s16)DebugCursorX >= 0x140) {
             DebugCursorX = 0;
         }
     }
-    if ((PadPorts[1].maskB[BTN_UP] & PadPorts[1].prev) == 0) {
+    if ((PadPorts[1].maskB[BTN_UP] & PadPorts[1].heldButtons) == 0) {
         DebugCursorY -= step;
         if ((s16)DebugCursorY < 0) {
             DebugCursorY = 0xEF;
         }
-    } else if ((PadPorts[1].maskB[BTN_DOWN] & PadPorts[1].prev) == 0) {
+    } else if ((PadPorts[1].maskB[BTN_DOWN] & PadPorts[1].heldButtons) == 0) {
         DebugCursorY += step;
         if ((s16)DebugCursorY >= 0xF0) {
             DebugCursorY = 1;
         }
     }
-    if ((PadPorts[1].maskB[BTN_L2] & PadPorts[1].prev) == 0) {
+    if ((PadPorts[1].maskB[BTN_L2] & PadPorts[1].heldButtons) == 0) {
         u16 old = ScrollStepAcceleration;
         ScrollMinPosition += old;
         ScrollBlinkCounter++;
         if ((ScrollBlinkCounter & 0xF) == 0xF) {
             ScrollStepAcceleration = old * 2;
         }
-    } else if ((PadPorts[1].maskB[BTN_L1] & PadPorts[1].prev) == 0) {
+    } else if ((PadPorts[1].maskB[BTN_L1] & PadPorts[1].heldButtons) == 0) {
         u16 old = ScrollStepAcceleration;
         ScrollMinPosition -= old;
         ScrollBlinkCounter++;
@@ -1065,7 +1069,7 @@ void ResetMenuCursor(void)
 /* Decode the controller d-pad into a direction: 1 = up, 2 = left, 3 = right, 4 = down, 0 = none. */
 int DecodeDpadDirection(void)
 {
-    switch (~PadHeldState[0] & 0xF00) {
+    switch (~PadPorts[0].heldButtons & 0xF00) {
     case 0x200:
         return 4;
     case 0x100:
@@ -1102,14 +1106,14 @@ void OptionsScreen(void)
         return;
     }
     DpadDirection = DecodeDpadDirection();
-    if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_LEFT] & PadPorts[0].pressed) == 0) {
         PrevEntryIndex = SelectedEntry - 1;
         if ((s8)PrevEntryIndex < 0) {
             PrevEntryIndex = 5;
         }
         PlaySoundFlat(0x56);
         MenuCursorState = 3;
-    } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
+    } else if ((PadPorts[0].maskB[BTN_RIGHT] & PadPorts[0].pressed) == 0) {
         PrevEntryIndex = SelectedEntry + 1;
         if ((s8)PrevEntryIndex == 6) {
             PrevEntryIndex = 0;
@@ -1118,9 +1122,9 @@ void OptionsScreen(void)
         MenuCursorState = 3;
     }
     UpdateDebugCursor();
-    if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_SELECT] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0 || (PadPorts[0].maskB[BTN_SELECT] & PadPorts[0].pressed) == 0 || (PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
         PlaySoundFlat(0x56);
-        if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
             SelectPadLayout((u16)(s8)SelectedEntry);
             OptionsChangedBits |= 1;
         }
@@ -1151,7 +1155,7 @@ void DrawSelectionMarker(int x, int y, int z, int angle)
  * table slot 3 followed by a draw mode change. With `shadow` == 0 the rectangle is grown by 1 / 2 pixels horizontally and drawn
  * dark (colour 0x111111, blend mode 2), otherwise it is grown by 3 / 2 pixels and drawn with colour 0x800000 (blend mode 0).
  * The first two arguments are not used. */
-void DrawMenuShade(int unused0, int unused1, const Rect *box, int shadow)
+void DrawMenuShade(const void *unused0, int unused1, const Rect *box, int shadow)
 {
     Rect r;
     Ovl1Tile *tile;
@@ -1185,7 +1189,7 @@ void DrawMenuShade(int unused0, int unused1, const Rect *box, int shadow)
     SetTile(tile);
     tile->code |= 2;
     OVL1_PRIM_LINK_AT(tile, 3);
-    mode = (u32 *)(uptr)(u32)PrimitiveBufferCursor;
+    mode = (u32 *)PrimitiveBufferCursor;
     PrimitiveBufferCursor += 0xC;
     PrimitiveCount++;
     SetDrawMode(mode, 0, 1, tpage, 0);
@@ -1284,23 +1288,23 @@ void DrawOptionsScreen(int draw, int progress)
     SetGeomOffset(0xA0, 0x8C);
     SetRotMatrix(&mat);
     SetTransMatrix(&mat);
-    sprintf(buf, OptionsPageTitleFormat, P32_GET(OptionsPageTitleText), (s8)SelectedEntry + 1);
+    sprintf(buf, OptionsPageTitleFormat, OptionsPageTitleText, (s8)SelectedEntry + 1);
     MeasureText(0xFF, buf, &rect);
     rect.x = rect.x + 0x88;
     rect.y = rect.y + 0x1E - (((s16)progress * 15 * 2 + 0xA) >> 12);
-    DrawMenuShade((int)(uptr)buf, 0xFF, &rect, 0);
+    DrawMenuShade(buf, 0xFF, &rect, 0);
     DrawText(0xFF, rect.x, rect.y, buf);
-    text = P32_GET(OptionsItemText);
+    text = OptionsItemText;
     for (i = 0; (s16)i < 12; i++) {
         switch (DpadDirection) {
         case 1:
         case 2:
-            text = (const char *)(uptr)(u32)TextStrings[MenuTextIdRows[DpadDirection * 16 + i]];
+            text = TextStrings[MenuTextIdRows[DpadDirection * 16 + i]];
             break;
         default:
             for (k = 0; (s16)k < 16; k++) {
                 if ((s16)i == ButtonLayoutTable[(s8)SelectedEntry * 16 + k]) {
-                    text = (const char *)(uptr)(u32)TextStrings[MenuTextIdRows[DpadDirection * 16 + k]];
+                    text = TextStrings[MenuTextIdRows[DpadDirection * 16 + k]];
                     break;
                 }
             }
@@ -1324,7 +1328,7 @@ void DrawOptionsScreen(int draw, int progress)
         if ((s16)i < 5) {
             flag = (DpadDirection == MenuDpadDirections[(s16)i]);
         }
-        DrawMenuShade((int)(uptr)text, 1, &rect, flag);
+        DrawMenuShade(text, 1, &rect, flag);
         DrawText(1, (s16)x, (s16)y, text);
         if ((u16)draw != 0) {
             rec = &OptionBoxRecords[(s16)i];
@@ -1336,7 +1340,7 @@ void DrawOptionsScreen(int draw, int progress)
             DrawLeaderLine((const u16 *)&rect, (s16)sxy, (s16)(sxy >> 16), rec->mode);
         }
     }
-    DrawText(1, 0x24, 0xD4, P32_GET(OptionsHintText));
+    DrawText(1, 0x24, 0xD4, OptionsHintText);
     SetGeomOffset(0xA0, 0x78);
     PopMatrix();
 }
@@ -1435,8 +1439,8 @@ void UpdateScrollAnimation(void)
  * PadPorts[0].maskB[BTN_CROSS]) is pressed. */
 void LeaveScreenOnBack(void)
 {
-    u16 pad = PadButtons[0];
-    if ((PadPorts[0].maskB[BTN_START] & pad) == 0 || (PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0 || (PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) == 0) {
+    u16 pad = PadPorts[0].pressed;
+    if ((PadPorts[0].maskB[BTN_START] & pad) == 0 || (PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0 || (PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) == 0) {
         OpenSubMenu(2);
     }
 }
@@ -1452,11 +1456,11 @@ void CarouselInput(void)
 
     IdleTimer = 0;
     if (state < 4 && state != 0) {
-        if ((PadPorts[0].maskB[BTN_LEFT] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_LEFT] & PadPorts[0].pressed) == 0) {
             CarouselDirection = 1;
             PlaySoundFlat(0x56);
         }
-        if ((PadPorts[0].maskB[BTN_RIGHT] & PadButtons[0]) == 0) {
+        if ((PadPorts[0].maskB[BTN_RIGHT] & PadPorts[0].pressed) == 0) {
             CarouselDirection = 2;
             PlaySoundFlat(0x56);
         }
@@ -1464,11 +1468,11 @@ void CarouselInput(void)
     if (CarouselDirection != 3) {
         return;
     }
-    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_TRIANGLE] & PadPorts[0].pressed) == 0) {
         CarouselDirection = 5;
         return;
     }
-    if ((PadPorts[0].maskB[BTN_CROSS] & PadButtons[0]) != 0 && (PadPorts[0].maskB[BTN_START] & PadButtons[0]) != 0) {
+    if ((PadPorts[0].maskB[BTN_CROSS] & PadPorts[0].pressed) != 0 && (PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) != 0) {
         return;
     }
     PlaySoundFlat(0x56);
@@ -1492,22 +1496,22 @@ void EndFrontEndFrame(void)
     ResetRCnt(0xF2000001);
     PutDispEnv(DisplayedBuffer);
     PutDrawEnv(&DisplayedBuffer->clipX);
-    DisplayedBuffer = P32_GET(DisplayedBuffer->next);
-    DrawingBuffer = P32_GET(DrawingBuffer->next);
+    DisplayedBuffer = DisplayedBuffer->next;
+    DrawingBuffer = DrawingBuffer->next;
     for (i = 0; i < 8; i++) {
-        ob = (OtBuf *)(uptr)(u32)DisplayedBuffer->slots[i];
+        ob = DisplayedBuffer->slots[i];
         if (ob != 0) {
-            DrawOTag(P32_GET(ob->ot) + ob->length - 1);
+            DrawOTag(ob->ot + ob->length - 1);
         }
-        ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[i];
+        ob = DrawingBuffer->slots[i];
         if (ob != 0) {
-            ClearOTagR(P32_GET(ob->ot), ob->length);
+            ClearOTagR(ob->ot, ob->length);
             ob->primCursor = ob->primStart;
         }
     }
-    ob = (OtBuf *)(uptr)(u32)DrawingBuffer->slots[4];
+    ob = DrawingBuffer->slots[4];
     PrimitiveBufferCursor = ob->primCursor;
-    CurrentOrderingTable = (u32)(uptr)P32_GET(ob->ot);
+    CurrentOrderingTable = ob->ot;
     OtBufferSlot = 4;
     PrimitiveBufferEnd = ob->primEnd;
 }
@@ -1862,7 +1866,7 @@ void DrawMenuEntryText(void)
     }
     len = (s8)cur->len;
     for (i = 0; i < len; i++) {
-        c = ToUpperCase(P32_GET(MenuCursors[CurrentMenuEntryText].text)[i]);
+        c = ToUpperCase(MenuCursors[CurrentMenuEntryText].text[i]);
         if (c == ' ') {
             width += 0x1E;
         } else {
@@ -1885,7 +1889,7 @@ void DrawMenuEntryText(void)
             SetFontWindowColour(0xFF, MenuTextColourR, MenuTextColourG, MenuTextColourB);
         }
         FontWindowSwitchEnabled = 0;
-        DrawCentredText((s16)MenuTextY, P32_GET(MenuCursors[CurrentMenuEntryText].text));
+        DrawCentredText((s16)MenuTextY, MenuCursors[CurrentMenuEntryText].text);
         FontWindowSwitchEnabled = 1;
         SetFontWindowColour(0xFF, 0x80, 0x80, 0x80);
         MenuTextY += 0xE;
@@ -1893,7 +1897,7 @@ void DrawMenuEntryText(void)
     }
     len = (s8)MenuCursors[CurrentMenuEntryText].len;
     for (i = 0; i < len; i++) {
-        c = ToUpperCase(P32_GET(MenuCursors[CurrentMenuEntryText].text)[i]);
+        c = ToUpperCase(MenuCursors[CurrentMenuEntryText].text[i]);
         if (c == ' ') {
             vec.x += 0x1E;
         } else {
@@ -1923,7 +1927,7 @@ void DrawMenuEntryText(void)
  * to 0x400, clear the pending text and play sound 0x58. Fatal error when no text is pending. */
 void AttachPendingText(void)
 {
-    char *text;
+    const char *text;
     int len = 0;
 
     MenuCursors[CurrentMenuEntry].angle = 0x400;
@@ -1931,7 +1935,7 @@ void AttachPendingText(void)
         CORE_FAIL(FrontendSourceName, 0x1272);
     }
     text = PendingText;
-    P32_SET(MenuCursors[CurrentMenuEntry].text, text);
+    MenuCursors[CurrentMenuEntry].text = text;
     if (*text != 0) {
         while (*++text != 0) {
             len++;
@@ -1949,7 +1953,7 @@ void AttachPendingText(void)
  * selected entry CurrentMenuEntry), drawing each entry (DrawMenuEntryText) on the scratchpad stack. When an entry update reports completion
  * the screen advances: state 3 builds the next list (BuildScreenMenu), 5 -> 3 / 7 -> 6 after AttachPendingText, 6 -> 5, anything
  * else back to 0. Finishes with the frame end (EndFrontEndFrame) and the tick update (AdvanceFrontEndTick). */
-void UpdateMenuListScreens(int unused, int count, int flag)
+void UpdateMenuListScreens(const void *unused, int count, int flag)
 {
     int i;
     int done = 0;
@@ -2031,7 +2035,7 @@ void OpenSubMenu(int a)
 // 0x80093088
 /* Build the menu of screen `screen`: find its entry in the screen table ScreenTable (an unknown id just clears ScreenState and returns), then
  * for every item create the cursor record MenuCursors[i] (text pointer, text length, start position and angle), the text coming from the
- * language table TextStrings, from LanguageTextBuffer or, for ids 0..6 with bit 15 set, from the device (DeviceOps->getText). */
+ * language table TextStrings, from LanguageTextBuffer or, for ids 0..6 with bit 15 set, from the save slot labels. */
 void BuildScreenMenu(int screen)
 {
     int idx;
@@ -2054,24 +2058,24 @@ void BuildScreenMenu(int screen)
     CurrentMenuEntry = 0;
     OrbitSpriteDepth = e->spacing;
     for (i = 0; i < (s16)e->count; i++) {
-        u16 id = P32_GET(ScreenTable[idx].items)[i];
-        char *text;
+        u16 id = ScreenTable[idx].items[i];
+        const char *text;
         int len = 0;
 
         cur = &MenuCursors[i];
         if (id & 0x8000) {
             id &= 0x7FFF;
             if (id < 7) {
-                P32_SET(cur->text, P32_GET(DeviceOps->getText)(id));
+                cur->text = GetSlotLabel(id);
             } else {
-                P32_SET(cur->text, (char *)LanguageTextBuffer + id * 0x80);
+                cur->text = (char *)LanguageTextBuffer + id * 0x80;
             }
         } else {
-            P32_SET(cur->text, (char *)(uptr)(u32)TextStrings[id]);
+            cur->text = TextStrings[id];
         }
-        text = P32_GET(cur->text);
+        text = cur->text;
 #ifdef PLATFORM_PC
-        fprintf(stderr, "[dbg] screen %d item %d id=0x%x text=[%s]\n", screen, i, P32_GET(ScreenTable[idx].items)[i], text);
+        fprintf(stderr, "[dbg] screen %d item %d id=0x%x text=[%s]\n", screen, i, ScreenTable[idx].items[i], text);
 #endif
         if (*text != 0) {
             while (*++text != 0) {
@@ -2294,7 +2298,7 @@ void ResetItemOrder(void)
 
 // 0x80093BEC
 /* Return the text pointer (TextStrings table) of menu item i, translated through the local item order table ItemOrderTable. */
-u32 GetMenuItemText(u16 i)
+const char *GetMenuItemText(u16 i)
 {
     u16 tab[7];
     tab[0] = ItemOrderTable[0];
@@ -2362,15 +2366,15 @@ void DrawMenuItem3D(int a0, u16 a1, int a2, int a3, int unused, u16 ang, u16 fla
     ScaleMatrixL(&mat, vecC);
     DrawModelAtScreenPos((s16)a2, (s16)a3, GetMenuItemIcon(a1), &mat, col, 0x40);
     if (flag != 0 && CarouselDirection == 3) {
-        u32 str;
+        const char *str;
         for (s = 0; s < 7; s++) {
             if (ItemOrder[s] == a1) {
                 CarouselIndex = s;
             }
         }
         str = GetMenuItemText(a1);
-        MeasureText(0xFF, (void *)(uptr)(u32)str, &box);
-        DrawText(0xFF, (s16)(0xA0 - box.w / 2), 0xC0, (void *)(uptr)(u32)str);
+        MeasureText(0xFF, str, &box);
+        DrawText(0xFF, (s16)(0xA0 - box.w / 2), 0xC0, str);
     }
 }
 
@@ -2525,7 +2529,7 @@ void CarouselStateMachine(void)
 /* If no button of the mask is pressed: play sound 0x56, enter the memory card screen and set the 'card screen active' flags. */
 void EnterCardScreenOnButton(void)
 {
-    if ((PadPorts[0].maskB[BTN_START] & PadButtons[0]) == 0) {
+    if ((PadPorts[0].maskB[BTN_START] & PadPorts[0].pressed) == 0) {
         PlaySoundFlat(0x56);
         BuildScreenMenu(2);
         OrbitSpritesShown = 1;
@@ -2535,19 +2539,19 @@ void EnterCardScreenOnButton(void)
 
 // 0x80094794
 /* Print the status text of one memory card slot at line x (no card, not formatted, ... depending on the result code `a3`). */
-void PrintCardSlotStatus(int x, u16 kind, int a2, int a3)
+void PrintCardSlotStatus(int x, u16 kind, const char *a2, int a3)
 {
     char buf[0x68];
     if (kind == 0) {
-        sprintf(buf, P32_GET(CardAbsentFormat), a2, a3);
+        sprintf(buf, CardAbsentFormat, a2, a3);
     } else if (a3 & 0x8000) {
-        sprintf(buf, P32_GET(CardFlaggedFormat), a2, a3);
+        sprintf(buf, CardFlaggedFormat, a2, a3);
     } else if ((u16)a3 == 0) {
-        sprintf(buf, P32_GET(CardResult0Format), a2, 0);
+        sprintf(buf, CardResult0Format, a2, 0);
     } else if ((u16)a3 == 1) {
-        sprintf(buf, P32_GET(CardResult1Format), a2, 1);
+        sprintf(buf, CardResult1Format, a2, 1);
     } else {
-        sprintf(buf, P32_GET(CardResultOtherFormat), a2, (u16)a3);
+        sprintf(buf, CardResultOtherFormat, a2, (u16)a3);
     }
     DrawCentredText((s16)x, buf);
 }
@@ -2565,12 +2569,12 @@ void CardStatusScreen(void)
             CardSlotCooldown[0] = 0;
             CardSlotCooldown[1] = 0;
             CardPresenceBits = 0;
-            CardPresenceBits = (u16)P32_GET(DeviceOps->status)(0) != 0;
+            CardPresenceBits = (u16)CheckCard(0) != 0;
             s1 = CardPresenceBits;
-            CardPresenceBits = ((u16)P32_GET(DeviceOps->status)(1) != 0) ? (s1 | 2) : s1;
+            CardPresenceBits = ((u16)CheckCard(1) != 0) ? (s1 | 2) : s1;
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)P32_GET(DeviceOps->read)(0, TextStrings[0]);
-            CardReadResult1 = (u16)P32_GET(DeviceOps->read)(1, TextStrings[0]);
+            CardReadResult0 = (u16)GetCardFreeBlocks(0, TextStrings[0]);
+            CardReadResult1 = (u16)GetCardFreeBlocks(1, TextStrings[0]);
             EnableFrameTimerEvent();
             if ((CardPresenceBits & 1) && (CardReadResult0 >= 2 || (CardReadResult0 & 0x8000))) {
                 CardStatusScreenDone = 1;
@@ -2596,12 +2600,12 @@ void CardStatusScreen(void)
         }
         if (CardSlotCooldown[0] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)P32_GET(DeviceOps->read)(0, TextStrings[0]);
+            CardReadResult0 = (u16)GetCardFreeBlocks(0, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[1] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult1 = (u16)P32_GET(DeviceOps->read)(1, TextStrings[0]);
+            CardReadResult1 = (u16)GetCardFreeBlocks(1, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[0] > 0) {
@@ -2611,23 +2615,23 @@ void CardStatusScreen(void)
             CardSlotCooldown[1]--;
         }
         if (CardSlotCooldown[0] == 0) {
-            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)(uptr)P32_GET(CardSlot1StatusText), (u16)CardReadResult0);
+            PrintCardSlotStatus(0x91, CardPresenceBits & 1, CardSlot1StatusText, (u16)CardReadResult0);
         } else {
-            sprintf(buf, P32_GET(CardSlotLabelFormat), 1);
+            sprintf(buf, CardSlotLabelFormat, 1);
             DrawCentredText(0x91, buf);
         }
         if (CardSlotCooldown[1] == 0) {
-            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)(uptr)P32_GET(CardSlot2StatusText), (u16)CardReadResult1);
+            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, CardSlot2StatusText, (u16)CardReadResult1);
         } else {
-            sprintf(buf, P32_GET(CardSlotLabelFormat), 2);
+            sprintf(buf, CardSlotLabelFormat, 2);
             DrawCentredText(0x9B, buf);
         }
-        DrawCentredText(0x55, P32_GET(CardMessageLine1));
-        DrawCentredText(0x64, P32_GET(CardMessageLine2));
-        DrawCentredText(0x6E, P32_GET(CardMessageLine3));
-        DrawCentredText(0x78, P32_GET(CardMessageLine4));
-        DrawCentredText(0x82, P32_GET(CardMessageLine5));
-        DrawCentredText(0xC3, P32_GET(CardPromptText));
+        DrawCentredText(0x55, CardMessageLine1);
+        DrawCentredText(0x64, CardMessageLine2);
+        DrawCentredText(0x6E, CardMessageLine3);
+        DrawCentredText(0x78, CardMessageLine4);
+        DrawCentredText(0x82, CardMessageLine5);
+        DrawCentredText(0xC3, CardPromptText);
     } else {
         BuildScreenMenu(2);
     }

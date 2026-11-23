@@ -806,7 +806,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     if (!((u16)idx < MAP_HEADER((MapObj *)piece)->numPickups)) {
         return NULL;
     }
-    e = P32_GET(((MapObj *)piece)->pickups) + (u16)idx;
+    e = ((MapObj *)piece)->pickups + (u16)idx;
     if (e->active < 0x80) {
         return NULL;
     }
@@ -892,7 +892,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
     s16 n;
     s16 i;
 
-    if (piece == NULL || P32_GET(((MapObj *)piece)->unit) == 0 || P32_GET(P32_GET(((MapObj *)piece)->unit)->base) == 0) {
+    if (piece == NULL || ((MapObj *)piece)->unit == 0 || ((MapObj *)piece)->unit->base == 0) {
         return 0;
     }
     n = (s16)MAP_HEADER((MapObj *)piece)->numPickups;
@@ -901,7 +901,7 @@ u32 SpawnDeferredPickup(u8 *piece, s32 *pos)
     }
     i = n - 1;
     for (;;) {
-        PickupEnt *e = P32_GET(((MapObj *)piece)->pickups) + i;
+        PickupEnt *e = ((MapObj *)piece)->pickups + i;
 
         if (e->kind == 2) {
             Fsm *slot;
@@ -947,7 +947,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, AddPowerPickupName) == 0) {
         return 3;
     }
-    e = P32_GET(piece->pickups) + cmd->a;
+    e = piece->pickups + cmd->a;
     old = e->active;
     e->active = old + cmd->b;
     slot = P32_GET(e->slot);
@@ -979,7 +979,7 @@ int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, SubPowerPickupName) == 0) {
         return 3;
     }
-    e = P32_GET(piece->pickups) + cmd->a;
+    e = piece->pickups + cmd->a;
     old = e->active;
     slot = P32_GET(e->slot);
     e->active = old - cmd->b;
@@ -1010,7 +1010,7 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, SetPowerPickupName) == 0) {
         return 3;
     }
-    e = P32_GET(piece->pickups) + cmd->a;
+    e = piece->pickups + cmd->a;
     old = e->active;
     e->active = cmd->b;
     slot = P32_GET(e->slot);
@@ -1043,7 +1043,7 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, GiveWorldPosnName) == 0) {
         return 3;
     }
-    slot = P32_GET((P32_GET(piece->pickups) + cmd->a)->slot);
+    slot = P32_GET((piece->pickups + cmd->a)->slot);
     if (slot == 0) {
         return 3;
     }
@@ -1089,7 +1089,7 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, WaitTillPickupName) == 0) {
         return 3;
     }
-    e = P32_GET(piece->pickups) + cmd->a;
+    e = piece->pickups + cmd->a;
     if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)P32_GET(e->slot), e) == 0) {
         return 1;
     }
@@ -1107,7 +1107,7 @@ int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, KillIfName) == 0) {
         return 3;
     }
-    e = P32_GET(piece->pickups) + cmd->a;
+    e = piece->pickups + cmd->a;
     if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)P32_GET(e->slot), e) == 0) {
         return 3;
     }

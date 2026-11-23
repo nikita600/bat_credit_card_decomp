@@ -15,17 +15,13 @@
 
 #define MOVIE_READY (*(volatile u16 *)&CurrentMovieState.ready)   /* written by the decoder callback */
 
-#ifdef PTR32_HANDLES
-static char MoviePath[0x80];   /* MovieDesc.path stores the address in a four-byte field. */
-#endif
-
 // 0x8004B7B4
 /* Plays a movie from the disc: loads the work buffer, finds the file, then feeds the MDEC decoder
  * frame by frame until the movie ends, the abort flag is set, the PC player holds Tab or `abortCb` asks to stop.
  * Returns 3 when the file could not be found or started, otherwise the stop code (1 = aborted from
  * outside, 0 = played to the end). `timeout` is the time (in VSync counts) after which `abortCb`
  * starts being asked. */
-s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
+s16 PlayMovie(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout, const char *path)
 {
     u8 file[24];                 /* CdlFILE */
     s16 stop = 0;                /* code from the abort callback (sp+0x30 in the original) */
@@ -45,7 +41,7 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
         CORE_FAIL(MovieSourceName, 0xFD);
     }
     DecDCTvlcBuild(MovieWorkBuffer);
-    if (CdSearchFile(file, P32_GET(movie->path)) == 0) {
+    if (CdSearchFile(file, path) == 0) {
         return 3;
     }
     SetupMoviePlayback(movie, a, b);
@@ -80,9 +76,9 @@ s16 PlayMovie(MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
             int count = GetDisplayDepthMode();             /* may switch the buffers: read the index afterwards */
             int size;
 
-            DecDCTin((void *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], (u16)count);
+            DecDCTin(CurrentMovieState.inBuf[CurrentMovieState.inIdx], (u16)count);
             size = GetMdecSliceSize();
-            DecDCTout((void *)(uptr)(u32)CurrentMovieState.outBuf[CurrentMovieState.outIdx], size);
+            DecDCTout(CurrentMovieState.outBuf[CurrentMovieState.outIdx], size);
 
             frame = GetNextMovieFrame();
             if (frame == 0) {
@@ -134,13 +130,13 @@ void MdecOutputCallback(void)
         StCdIntrFlag[0] = 0;
     }
 
-    LoadImage(&MovieContext.cur, (void *)(uptr)(u32)CurrentMovieState.outBuf[CurrentMovieState.outIdx]);
+    LoadImage(&MovieContext.cur, CurrentMovieState.outBuf[CurrentMovieState.outIdx]);
     CurrentMovieState.outIdx ^= 1;
     MovieContext.cur.x += MovieContext.cur.w;
 
     if ((s16)MovieContext.cur.x <
         MovieContext.dest[CurrentMovieState.shown].x + MovieContext.dest[CurrentMovieState.shown].w) {
-        DecDCTout((void *)(uptr)(u32)CurrentMovieState.outBuf[CurrentMovieState.outIdx], GetMdecSliceSize());
+        DecDCTout(CurrentMovieState.outBuf[CurrentMovieState.outIdx], GetMdecSliceSize());
     } else {
         MOVIE_READY = 1;
     }
@@ -150,7 +146,7 @@ void MdecOutputCallback(void)
 /* Sets up the playback state from the movie description: copies the parameters, display environments for both
  * buffers, the slice destinations, the VLC/decoder buffers and the CD stream, then starts the music volume
  * fade. */
-void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b)
+void SetupMoviePlayback(const MovieDesc *movie, Rect *a, Rect *b)
 {
     u32 bufSize;
     u32 outSize;
@@ -207,16 +203,16 @@ void SetupMoviePlayback(MovieDesc *movie, Rect *a, Rect *b)
     MovieContext.cur.w = PixelsToVramUnits(16);
 
     bufSize = movie->inSize ? movie->inSize : 0x20400;
-    CurrentMovieState.inBuf[0] = (u32)(uptr)AllocMemory2(bufSize);
-    CurrentMovieState.inBuf[1] = (u32)(uptr)AllocMemory2(bufSize);
+    CurrentMovieState.inBuf[0] = AllocMemory2(bufSize);
+    CurrentMovieState.inBuf[1] = AllocMemory2(bufSize);
 
     if (MovieContext.depth) {
         outSize = (s16)movie->frameH * 3 * 16;
     } else {
         outSize = (s16)movie->frameH * 32;
     }
-    CurrentMovieState.outBuf[0] = (u32)(uptr)AllocMemory2(outSize);
-    CurrentMovieState.outBuf[1] = (u32)(uptr)AllocMemory2(outSize);
+    CurrentMovieState.outBuf[0] = AllocMemory2(outSize);
+    CurrentMovieState.outBuf[1] = AllocMemory2(outSize);
 
     DecDCTReset(0);
     DecDCTvlcSize2(0);
@@ -318,7 +314,7 @@ void DecodeMovieFrame(u32 *stream)
 {
     if (stream) {
         CurrentMovieState.inIdx ^= 1;
-        DecDCTvlc2(stream, (u32 *)(uptr)(u32)CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
+        DecDCTvlc2(stream, CurrentMovieState.inBuf[CurrentMovieState.inIdx], MovieWorkBuffer);
         StFreeRing(stream);
     }
 }
@@ -387,27 +383,22 @@ void *AllocMemory2(u32 size)
 // 0x8004C4C8
 /* Plays movie `movie` whose file name is built from its id (AssetTable): `a` and `b` default to the two draw
  * buffers. The call is bracketed by NextMemorySerial / FreeAgedBlocks and only made when IsCdAvailable allows it. */
-void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int timeout)
+void PlayMovieFile(MovieCb abortCb, const MovieDesc *movie, Rect *a, Rect *b, int timeout)
 {
-#ifdef PTR32_HANDLES
-    char *name = MoviePath;
-#else
     char name[0x80];
-#endif
     u16 token;
 
     if (a == 0) {
-        a = DrawBufferRects;
+        a = &DisplayBuffers[0].view;
     }
     if (b == 0) {
-        b = SecondDrawBuffer;
+        b = &DisplayBuffers[1].view;
     }
 
     sprintf(name, MoviePathFormat, AssetTable[movie->fileId].id);
     token = NextMemorySerial();
-    P32_SET(movie->path, name);
     if ((u16)IsCdAvailable()) {
-        PlayMovie(movie, abortCb, a, b, timeout);
+        PlayMovie(movie, abortCb, a, b, timeout, name);
     }
     FreeAgedBlocks(token);
 }

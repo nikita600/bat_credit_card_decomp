@@ -26,7 +26,6 @@ struct __attribute__((packed, aligned(4))) {
     u8 LogoBChunkName[8];
     u8 LogoGChunkName[8];
     char Plasma2SourceName[2272];
-    u8 PadInitTable[240];
 } Import_MenuTextIdRows;
 _Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), MenuTextIdRows) == 0 && sizeof(Import_MenuTextIdRows.MenuTextIdRows) == 224, "MenuTextIdRows layout");
 _Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), OptionBoxRecords) == 224 && sizeof(Import_MenuTextIdRows.OptionBoxRecords) == 256, "OptionBoxRecords layout");
@@ -47,7 +46,6 @@ _Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), LogosSourceName) == 2
 _Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), LogoBChunkName) == 2440 && sizeof(Import_MenuTextIdRows.LogoBChunkName) == 8, "LogoBChunkName layout");
 _Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), LogoGChunkName) == 2448 && sizeof(Import_MenuTextIdRows.LogoGChunkName) == 8, "LogoGChunkName layout");
 _Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), Plasma2SourceName) == 2456 && sizeof(Import_MenuTextIdRows.Plasma2SourceName) == 2272, "Plasma2SourceName layout");
-_Static_assert(offsetof(__typeof__(Import_MenuTextIdRows), PadInitTable) == 4728 && sizeof(Import_MenuTextIdRows.PadInitTable) == 240, "PadInitTable layout");
 
 struct __attribute__((packed, aligned(4))) {
     s32 LightBaseR;
@@ -70,10 +68,6 @@ struct __attribute__((packed, aligned(4))) {
     u8 MenuList4Entries[8];
     u8 MenuList3EntriesB[8];
     u8 MenuList6Entries[12];
-    Ovl1Screen ScreenTable[5];
-    s16 OrbitSpriteDepth;
-    u8 pad_80096456[6];
-    u16 CarouselIndex;
 } Import_LightBaseR;
 _Static_assert(offsetof(__typeof__(Import_LightBaseR), LightBaseR) == 0 && sizeof(Import_LightBaseR.LightBaseR) == 4, "LightBaseR layout");
 _Static_assert(offsetof(__typeof__(Import_LightBaseR), LightBaseG) == 4 && sizeof(Import_LightBaseR.LightBaseG) == 4, "LightBaseG layout");
@@ -94,9 +88,14 @@ _Static_assert(offsetof(__typeof__(Import_LightBaseR), CardPresenceBits) == 84 &
 _Static_assert(offsetof(__typeof__(Import_LightBaseR), MenuList4Entries) == 92 && sizeof(Import_LightBaseR.MenuList4Entries) == 8, "MenuList4Entries layout");
 _Static_assert(offsetof(__typeof__(Import_LightBaseR), MenuList3EntriesB) == 100 && sizeof(Import_LightBaseR.MenuList3EntriesB) == 8, "MenuList3EntriesB layout");
 _Static_assert(offsetof(__typeof__(Import_LightBaseR), MenuList6Entries) == 108 && sizeof(Import_LightBaseR.MenuList6Entries) == 12, "MenuList6Entries layout");
-_Static_assert(offsetof(__typeof__(Import_LightBaseR), ScreenTable) == 120 && sizeof(Import_LightBaseR.ScreenTable) == 80, "ScreenTable layout");
-_Static_assert(offsetof(__typeof__(Import_LightBaseR), OrbitSpriteDepth) == 200 && sizeof(Import_LightBaseR.OrbitSpriteDepth) == 2, "OrbitSpriteDepth layout");
-_Static_assert(offsetof(__typeof__(Import_LightBaseR), CarouselIndex) == 208 && sizeof(Import_LightBaseR.CarouselIndex) == 2, "CarouselIndex layout");
+
+struct __attribute__((packed, aligned(4))) {
+    s16 OrbitSpriteDepth;
+    u8 pad_80096456[6];
+    u16 CarouselIndex;
+} Import_OrbitSpriteDepth;
+_Static_assert(offsetof(__typeof__(Import_OrbitSpriteDepth), OrbitSpriteDepth) == 0 && sizeof(Import_OrbitSpriteDepth.OrbitSpriteDepth) == 2, "OrbitSpriteDepth layout");
+_Static_assert(offsetof(__typeof__(Import_OrbitSpriteDepth), CarouselIndex) == 8 && sizeof(Import_OrbitSpriteDepth.CarouselIndex) == 2, "CarouselIndex layout");
 
 u8 Import_ovl1_8009645E[4] __attribute__((aligned(4)));
 
@@ -104,10 +103,8 @@ u8 Import_ovl1_80096465[4] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u8 LetterWidths[256];
-    P32(char) OptionConfirmText;
 } Import_LetterWidths;
 _Static_assert(offsetof(__typeof__(Import_LetterWidths), LetterWidths) == 0 && sizeof(Import_LetterWidths.LetterWidths) == 256, "LetterWidths layout");
-_Static_assert(offsetof(__typeof__(Import_LetterWidths), OptionConfirmText) == 256 && sizeof(Import_LetterWidths.OptionConfirmText) == 4, "OptionConfirmText layout");
 
 u8 Import_ovl1_8009657A[68] __attribute__((aligned(4)));
 
@@ -169,24 +166,26 @@ u8 Import_ovl1_800966EF[4] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u16 CardStatusInitPending;
-    u8 pad_80096702[2];
-    P32(char) CreditsLines[107];
-    u8 StandardMovieDesc[36];
-    u8 TopMovieDesc[72];
+} Import_CardStatusInitPending;
+_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), CardStatusInitPending) == 0 && sizeof(Import_CardStatusInitPending.CardStatusInitPending) == 2, "CardStatusInitPending layout");
+
+u8 Import_ovl1_80096702[4] __attribute__((aligned(4)));
+
+struct __attribute__((packed, aligned(4))) {
+    MovieDesc StandardMovieDesc;
+    MovieDesc TopMovieDesc[2];
     u8 LogoTextureRecords[32];
     u32 PlasmaRandomState;
     u32 PlasmaNoiseScale;
     u8 pad_80096944[6];
     u16 PlasmaRoughness;
-} Import_CardStatusInitPending;
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), CardStatusInitPending) == 0 && sizeof(Import_CardStatusInitPending.CardStatusInitPending) == 2, "CardStatusInitPending layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), CreditsLines) == 4 && sizeof(Import_CardStatusInitPending.CreditsLines) == 428, "CreditsLines layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), StandardMovieDesc) == 432 && sizeof(Import_CardStatusInitPending.StandardMovieDesc) == 36, "StandardMovieDesc layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), TopMovieDesc) == 468 && sizeof(Import_CardStatusInitPending.TopMovieDesc) == 72, "TopMovieDesc layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), LogoTextureRecords) == 540 && sizeof(Import_CardStatusInitPending.LogoTextureRecords) == 32, "LogoTextureRecords layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), PlasmaRandomState) == 572 && sizeof(Import_CardStatusInitPending.PlasmaRandomState) == 4, "PlasmaRandomState layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), PlasmaNoiseScale) == 576 && sizeof(Import_CardStatusInitPending.PlasmaNoiseScale) == 4, "PlasmaNoiseScale layout");
-_Static_assert(offsetof(__typeof__(Import_CardStatusInitPending), PlasmaRoughness) == 586 && sizeof(Import_CardStatusInitPending.PlasmaRoughness) == 2, "PlasmaRoughness layout");
+} Import_StandardMovieDesc;
+_Static_assert(offsetof(__typeof__(Import_StandardMovieDesc), StandardMovieDesc) == 0 && sizeof(Import_StandardMovieDesc.StandardMovieDesc) == 36, "StandardMovieDesc layout");
+_Static_assert(offsetof(__typeof__(Import_StandardMovieDesc), TopMovieDesc) == 36 && sizeof(Import_StandardMovieDesc.TopMovieDesc) == 72, "TopMovieDesc layout");
+_Static_assert(offsetof(__typeof__(Import_StandardMovieDesc), LogoTextureRecords) == 108 && sizeof(Import_StandardMovieDesc.LogoTextureRecords) == 32, "LogoTextureRecords layout");
+_Static_assert(offsetof(__typeof__(Import_StandardMovieDesc), PlasmaRandomState) == 140 && sizeof(Import_StandardMovieDesc.PlasmaRandomState) == 4, "PlasmaRandomState layout");
+_Static_assert(offsetof(__typeof__(Import_StandardMovieDesc), PlasmaNoiseScale) == 144 && sizeof(Import_StandardMovieDesc.PlasmaNoiseScale) == 4, "PlasmaNoiseScale layout");
+_Static_assert(offsetof(__typeof__(Import_StandardMovieDesc), PlasmaRoughness) == 154 && sizeof(Import_StandardMovieDesc.PlasmaRoughness) == 2, "PlasmaRoughness layout");
 
 u8 Import_ovl1_8009694C[4] __attribute__((aligned(4)));
 
@@ -230,17 +229,169 @@ struct __attribute__((packed, aligned(4))) {
 } Import_AnimatedPalette;
 _Static_assert(offsetof(__typeof__(Import_AnimatedPalette), AnimatedPalette) == 0 && sizeof(Import_AnimatedPalette.AnimatedPalette) == 1024, "AnimatedPalette layout");
 
+PadScript PadInitTable[30];
+Ovl1Screen ScreenTable[5];
+const char *OptionConfirmText;
+const char *CreditsLines[107];
+
+static const DataImportRef References[] = {
+    { 0x1290u, 0x8008D6B4u },
+    { 0x1298u, 0x8008D6CCu },
+    { 0x12A0u, 0x8008D6E0u },
+    { 0x12A8u, 0x8008D6F8u },
+    { 0x12B0u, 0x8008D710u },
+    { 0x12B8u, 0x8008D724u },
+    { 0x12C0u, 0x8008D73Cu },
+    { 0x12C8u, 0x8008D754u },
+    { 0x12D0u, 0x8008D768u },
+    { 0x12D8u, 0x8008D780u },
+    { 0x12E0u, 0x8008D798u },
+    { 0x12E8u, 0x8008D7ACu },
+    { 0x12F0u, 0x8008D7C4u },
+    { 0x12F8u, 0x8008D7DCu },
+    { 0x1300u, 0x8008D7FCu },
+    { 0x1308u, 0x8008D828u },
+    { 0x1310u, 0x8008D848u },
+    { 0x1318u, 0x8008D874u },
+    { 0x1320u, 0x8008D8A4u },
+    { 0x1328u, 0x8008D8D4u },
+    { 0x1330u, 0x8008DB78u },
+    { 0x1338u, 0x8008DBA4u },
+    { 0x1340u, 0x8008DBF4u },
+    { 0x1348u, 0x8008DC2Cu },
+    { 0x1350u, 0x8008DC74u },
+    { 0x1358u, 0x8008DCACu },
+    { 0x1360u, 0x8008DCF4u },
+    { 0x1368u, 0x8008D65Cu },
+    { 0x1370u, 0x8008D688u },
+    { 0x1378u, 0x00000000u },
+    { 0x9778u, 0x800963BCu },
+    { 0x9788u, 0x800963C4u },
+    { 0x9798u, 0x800963E8u },
+    { 0x97A8u, 0x800963F0u },
+    { 0x97B8u, 0x800963F8u },
+    { 0x98E0u, 0x8008CC94u },
+    { 0x9A74u, 0x8008D5F4u },
+    { 0x9A78u, 0x8008D5F0u },
+    { 0x9A7Cu, 0x8008D5ECu },
+    { 0x9A80u, 0x8008D5F0u },
+    { 0x9A84u, 0x8008D5F0u },
+    { 0x9A88u, 0x8008D5F0u },
+    { 0x9A8Cu, 0x8008D5F0u },
+    { 0x9A90u, 0x8008D5F0u },
+    { 0x9A94u, 0x8008D5F0u },
+    { 0x9A98u, 0x8008D5F0u },
+    { 0x9A9Cu, 0x8008D5F0u },
+    { 0x9AA0u, 0x8008D5C8u },
+    { 0x9AA4u, 0x8008D5B4u },
+    { 0x9AA8u, 0x8008D5F0u },
+    { 0x9AACu, 0x8008D5F4u },
+    { 0x9AB0u, 0x8008D5A4u },
+    { 0x9AB4u, 0x8008D5F0u },
+    { 0x9AB8u, 0x8008D59Cu },
+    { 0x9ABCu, 0x8008D5F0u },
+    { 0x9AC0u, 0x8008D588u },
+    { 0x9AC4u, 0x8008D568u },
+    { 0x9AC8u, 0x8008D554u },
+    { 0x9ACCu, 0x8008D544u },
+    { 0x9AD0u, 0x8008D538u },
+    { 0x9AD4u, 0x8008D528u },
+    { 0x9AD8u, 0x8008D510u },
+    { 0x9ADCu, 0x8008D4F4u },
+    { 0x9AE0u, 0x8008D4D8u },
+    { 0x9AE4u, 0x8008D5F0u },
+    { 0x9AE8u, 0x8008D4C8u },
+    { 0x9AECu, 0x8008D5F0u },
+    { 0x9AF0u, 0x8008D4B8u },
+    { 0x9AF4u, 0x8008D4A4u },
+    { 0x9AF8u, 0x8008D49Cu },
+    { 0x9AFCu, 0x8008D48Cu },
+    { 0x9B00u, 0x8008D47Cu },
+    { 0x9B04u, 0x8008D468u },
+    { 0x9B08u, 0x8008D458u },
+    { 0x9B0Cu, 0x8008D448u },
+    { 0x9B10u, 0x8008D428u },
+    { 0x9B14u, 0x8008D5F0u },
+    { 0x9B18u, 0x8008D41Cu },
+    { 0x9B1Cu, 0x8008D5F0u },
+    { 0x9B20u, 0x8008D40Cu },
+    { 0x9B24u, 0x8008D3FCu },
+    { 0x9B28u, 0x8008D3F0u },
+    { 0x9B2Cu, 0x8008D3E4u },
+    { 0x9B30u, 0x8008D3C8u },
+    { 0x9B34u, 0x8008D5F0u },
+    { 0x9B38u, 0x8008D3BCu },
+    { 0x9B3Cu, 0x8008D5F0u },
+    { 0x9B40u, 0x8008D3ACu },
+    { 0x9B44u, 0x8008D398u },
+    { 0x9B48u, 0x8008D5F0u },
+    { 0x9B4Cu, 0x8008D5F0u },
+    { 0x9B50u, 0x8008D5F4u },
+    { 0x9B54u, 0x8008D384u },
+    { 0x9B58u, 0x8008D5F0u },
+    { 0x9B5Cu, 0x8008D36Cu },
+    { 0x9B60u, 0x8008D350u },
+    { 0x9B64u, 0x8008D338u },
+    { 0x9B68u, 0x8008D5F0u },
+    { 0x9B6Cu, 0x8008D5F4u },
+    { 0x9B70u, 0x8008D330u },
+    { 0x9B74u, 0x8008D5F0u },
+    { 0x9B78u, 0x8008D320u },
+    { 0x9B7Cu, 0x8008D2F8u },
+    { 0x9B80u, 0x8008D2E0u },
+    { 0x9B84u, 0x8008D5F0u },
+    { 0x9B88u, 0x8008D2D4u },
+    { 0x9B8Cu, 0x8008D2B4u },
+    { 0x9B90u, 0x8008D298u },
+    { 0x9B94u, 0x8008D5F0u },
+    { 0x9B98u, 0x8008D284u },
+    { 0x9B9Cu, 0x8008D260u },
+    { 0x9BA0u, 0x8008D5F0u },
+    { 0x9BA4u, 0x8008D24Cu },
+    { 0x9BA8u, 0x8008D220u },
+    { 0x9BACu, 0x8008D5F0u },
+    { 0x9BB0u, 0x8008D20Cu },
+    { 0x9BB4u, 0x8008D1E0u },
+    { 0x9BB8u, 0x8008D5F0u },
+    { 0x9BBCu, 0x8008D1D4u },
+    { 0x9BC0u, 0x8008D1B0u },
+    { 0x9BC4u, 0x8008D5F0u },
+    { 0x9BC8u, 0x8008D1A8u },
+    { 0x9BCCu, 0x8008D17Cu },
+    { 0x9BD0u, 0x8008D5F0u },
+    { 0x9BD4u, 0x8008D170u },
+    { 0x9BD8u, 0x8008D140u },
+    { 0x9BDCu, 0x8008D5F0u },
+    { 0x9BE0u, 0x8008D134u },
+    { 0x9BE4u, 0x8008D120u },
+    { 0x9BE8u, 0x8008D5F0u },
+    { 0x9BECu, 0x8008D5F4u },
+    { 0x9BF0u, 0x8008D10Cu },
+    { 0x9BF4u, 0x8008D5F0u },
+    { 0x9BF8u, 0x8008D0F0u },
+    { 0x9BFCu, 0x8008D0D4u },
+    { 0x9C00u, 0x8008D0BCu },
+    { 0x9C04u, 0x8008D0A4u },
+    { 0x9C08u, 0x8008D090u },
+    { 0x9C0Cu, 0x8008D078u },
+    { 0x9C10u, 0x8008D064u },
+    { 0x9C14u, 0x8008D04Cu },
+    { 0x9C18u, 0x8008D5F0u },
+    { 0x9C1Cu, 0x8008D5F4u },
+};
+
 static const DataImportField Fields[] = {
     { 0x0u, 24, (u8 *)&Import_ovl1_8008CC90, DATA_IMPORT_BYTES },
-    { 0x18u, 4968, (u8 *)&Import_MenuTextIdRows, DATA_IMPORT_BYTES },
+    { 0x18u, 4728, (u8 *)&Import_MenuTextIdRows, DATA_IMPORT_BYTES },
     { 0x96FCu, 86, (u8 *)&Import_LightBaseR, DATA_IMPORT_BYTES },
     { 0, 6, (u8 *)&Import_LightBaseR + 86, DATA_IMPORT_ZERO },
-    { 0x9758u, 110, (u8 *)&Import_LightBaseR + 92, DATA_IMPORT_BYTES },
-    { 0, 6, (u8 *)&Import_LightBaseR + 202, DATA_IMPORT_ZERO },
-    { 0x97CCu, 2, (u8 *)&Import_LightBaseR + 208, DATA_IMPORT_BYTES },
+    { 0x9758u, 28, (u8 *)&Import_LightBaseR + 92, DATA_IMPORT_BYTES },
+    { 0x97C4u, 2, (u8 *)&Import_OrbitSpriteDepth, DATA_IMPORT_BYTES },
+    { 0, 6, (u8 *)&Import_OrbitSpriteDepth + 2, DATA_IMPORT_ZERO },
+    { 0x97CCu, 2, (u8 *)&Import_OrbitSpriteDepth + 8, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl1_8009645E + 2, DATA_IMPORT_ZERO },
     { 0, 3, (u8 *)&Import_ovl1_80096465 + 1, DATA_IMPORT_ZERO },
-    { 0x97E0u, 260, (u8 *)&Import_LetterWidths, DATA_IMPORT_BYTES },
+    { 0x97E0u, 256, (u8 *)&Import_LetterWidths, DATA_IMPORT_BYTES },
     { 0x98EAu, 66, (u8 *)&Import_ovl1_8009657A + 2, DATA_IMPORT_BYTES },
     { 0x992Cu, 40, (u8 *)&Import_BackdropPaletteA, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_BackdropPaletteA + 40, DATA_IMPORT_ZERO },
@@ -258,9 +409,11 @@ static const DataImportField Fields[] = {
     { 0, 1, (u8 *)&Import_BackdropPaletteA + 303, DATA_IMPORT_ZERO },
     { 0x9A5Cu, 3, (u8 *)&Import_BackdropPaletteA + 304, DATA_IMPORT_BYTES },
     { 0, 1, (u8 *)&Import_ovl1_800966EF + 3, DATA_IMPORT_ZERO },
-    { 0x9A70u, 580, (u8 *)&Import_CardStatusInitPending, DATA_IMPORT_BYTES },
-    { 0, 6, (u8 *)&Import_CardStatusInitPending + 580, DATA_IMPORT_ZERO },
-    { 0x9CBAu, 2, (u8 *)&Import_CardStatusInitPending + 586, DATA_IMPORT_BYTES },
+    { 0x9A70u, 2, (u8 *)&Import_CardStatusInitPending, DATA_IMPORT_BYTES },
+    { 0x9A72u, 2, (u8 *)&Import_ovl1_80096702 + 2, DATA_IMPORT_BYTES },
+    { 0x9C20u, 148, (u8 *)&Import_StandardMovieDesc, DATA_IMPORT_BYTES },
+    { 0, 6, (u8 *)&Import_StandardMovieDesc + 148, DATA_IMPORT_ZERO },
+    { 0x9CBAu, 2, (u8 *)&Import_StandardMovieDesc + 154, DATA_IMPORT_BYTES },
     { 0x9CBCu, 4, (u8 *)&Import_ovl1_8009694C, DATA_IMPORT_BYTES },
     { 0x9CC4u, 4, (u8 *)&Import_ovl1_80096954, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl1_8009695A + 2, DATA_IMPORT_ZERO },
@@ -272,9 +425,206 @@ static const DataImportField Fields[] = {
     { 0, 1, (u8 *)&Import_ovl1_800A80E5 + 1, DATA_IMPORT_ZERO },
     { 0, 3, (u8 *)&Import_ovl1_800A80ED + 1, DATA_IMPORT_ZERO },
     { 0, 1024, (u8 *)&Import_AnimatedPalette, DATA_IMPORT_ZERO },
+    { 0x1294u, 2, &PadInitTable[0].action, DATA_IMPORT_BYTES },
+    { 0x129Cu, 2, &PadInitTable[1].action, DATA_IMPORT_BYTES },
+    { 0x12A4u, 2, &PadInitTable[2].action, DATA_IMPORT_BYTES },
+    { 0x12ACu, 2, &PadInitTable[3].action, DATA_IMPORT_BYTES },
+    { 0x12B4u, 2, &PadInitTable[4].action, DATA_IMPORT_BYTES },
+    { 0x12BCu, 2, &PadInitTable[5].action, DATA_IMPORT_BYTES },
+    { 0x12C4u, 2, &PadInitTable[6].action, DATA_IMPORT_BYTES },
+    { 0x12CCu, 2, &PadInitTable[7].action, DATA_IMPORT_BYTES },
+    { 0x12D4u, 2, &PadInitTable[8].action, DATA_IMPORT_BYTES },
+    { 0x12DCu, 2, &PadInitTable[9].action, DATA_IMPORT_BYTES },
+    { 0x12E4u, 2, &PadInitTable[10].action, DATA_IMPORT_BYTES },
+    { 0x12ECu, 2, &PadInitTable[11].action, DATA_IMPORT_BYTES },
+    { 0x12F4u, 2, &PadInitTable[12].action, DATA_IMPORT_BYTES },
+    { 0x12FCu, 2, &PadInitTable[13].action, DATA_IMPORT_BYTES },
+    { 0x1304u, 2, &PadInitTable[14].action, DATA_IMPORT_BYTES },
+    { 0x130Cu, 2, &PadInitTable[15].action, DATA_IMPORT_BYTES },
+    { 0x1314u, 2, &PadInitTable[16].action, DATA_IMPORT_BYTES },
+    { 0x131Cu, 2, &PadInitTable[17].action, DATA_IMPORT_BYTES },
+    { 0x1324u, 2, &PadInitTable[18].action, DATA_IMPORT_BYTES },
+    { 0x132Cu, 2, &PadInitTable[19].action, DATA_IMPORT_BYTES },
+    { 0x1334u, 2, &PadInitTable[20].action, DATA_IMPORT_BYTES },
+    { 0x133Cu, 2, &PadInitTable[21].action, DATA_IMPORT_BYTES },
+    { 0x1344u, 2, &PadInitTable[22].action, DATA_IMPORT_BYTES },
+    { 0x134Cu, 2, &PadInitTable[23].action, DATA_IMPORT_BYTES },
+    { 0x1354u, 2, &PadInitTable[24].action, DATA_IMPORT_BYTES },
+    { 0x135Cu, 2, &PadInitTable[25].action, DATA_IMPORT_BYTES },
+    { 0x1364u, 2, &PadInitTable[26].action, DATA_IMPORT_BYTES },
+    { 0x136Cu, 2, &PadInitTable[27].action, DATA_IMPORT_BYTES },
+    { 0x1374u, 2, &PadInitTable[28].action, DATA_IMPORT_BYTES },
+    { 0x137Cu, 2, &PadInitTable[29].action, DATA_IMPORT_BYTES },
+    { 0x9774u, 2, &ScreenTable[0].id, DATA_IMPORT_BYTES },
+    { 0x977Cu, 2, &ScreenTable[0].count, DATA_IMPORT_BYTES },
+    { 0x977Eu, 2, &ScreenTable[0].spacing, DATA_IMPORT_BYTES },
+    { 0x9780u, 2, &ScreenTable[0].xbase, DATA_IMPORT_BYTES },
+    { 0x9784u, 2, &ScreenTable[1].id, DATA_IMPORT_BYTES },
+    { 0x978Cu, 2, &ScreenTable[1].count, DATA_IMPORT_BYTES },
+    { 0x978Eu, 2, &ScreenTable[1].spacing, DATA_IMPORT_BYTES },
+    { 0x9790u, 2, &ScreenTable[1].xbase, DATA_IMPORT_BYTES },
+    { 0x9794u, 2, &ScreenTable[2].id, DATA_IMPORT_BYTES },
+    { 0x979Cu, 2, &ScreenTable[2].count, DATA_IMPORT_BYTES },
+    { 0x979Eu, 2, &ScreenTable[2].spacing, DATA_IMPORT_BYTES },
+    { 0x97A0u, 2, &ScreenTable[2].xbase, DATA_IMPORT_BYTES },
+    { 0x97A4u, 2, &ScreenTable[3].id, DATA_IMPORT_BYTES },
+    { 0x97ACu, 2, &ScreenTable[3].count, DATA_IMPORT_BYTES },
+    { 0x97AEu, 2, &ScreenTable[3].spacing, DATA_IMPORT_BYTES },
+    { 0x97B0u, 2, &ScreenTable[3].xbase, DATA_IMPORT_BYTES },
+    { 0x97B4u, 2, &ScreenTable[4].id, DATA_IMPORT_BYTES },
+    { 0x97BCu, 2, &ScreenTable[4].count, DATA_IMPORT_BYTES },
+    { 0x97BEu, 2, &ScreenTable[4].spacing, DATA_IMPORT_BYTES },
+    { 0x97C0u, 2, &ScreenTable[4].xbase, DATA_IMPORT_BYTES },
 };
 
 int Data_ImportOvl1(const u8 *image, u32 length)
 {
-    return Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), NULL, 0);
+    if (!Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), References, sizeof(References) / sizeof(References[0]))) {
+        return 0;
+    }
+
+    PadInitTable[0].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA0C);
+    PadInitTable[1].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA24);
+    PadInitTable[2].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA38);
+    PadInitTable[3].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA50);
+    PadInitTable[4].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA68);
+    PadInitTable[5].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA7C);
+    PadInitTable[6].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xA94);
+    PadInitTable[7].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xAAC);
+    PadInitTable[8].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xAC0);
+    PadInitTable[9].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xAD8);
+    PadInitTable[10].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xAF0);
+    PadInitTable[11].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xB04);
+    PadInitTable[12].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xB1C);
+    PadInitTable[13].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xB34);
+    PadInitTable[14].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xB54);
+    PadInitTable[15].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xB80);
+    PadInitTable[16].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xBA0);
+    PadInitTable[17].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xBCC);
+    PadInitTable[18].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xBFC);
+    PadInitTable[19].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xC2C);
+    PadInitTable[20].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xED0);
+    PadInitTable[21].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xEFC);
+    PadInitTable[22].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xF4C);
+    PadInitTable[23].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xF84);
+    PadInitTable[24].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0xFCC);
+    PadInitTable[25].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0x1004);
+    PadInitTable[26].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0x104C);
+    PadInitTable[27].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0x9B4);
+    PadInitTable[28].cmds = (const PadCmd *)((const char *)&Import_MenuTextIdRows + 0x9E0);
+    PadInitTable[29].cmds = (const PadCmd *)(NULL);
+    ScreenTable[0].items = (const u16 *)((const char *)&Import_LightBaseR + 0x30);
+    ScreenTable[1].items = (const u16 *)((const char *)&Import_LightBaseR + 0x38);
+    ScreenTable[2].items = (const u16 *)((const char *)&Import_LightBaseR + 0x5C);
+    ScreenTable[3].items = (const u16 *)((const char *)&Import_LightBaseR + 0x64);
+    ScreenTable[4].items = (const u16 *)((const char *)&Import_LightBaseR + 0x6C);
+    OptionConfirmText = (const char *)&Import_ovl1_8008CC90 + 0x4;
+    CreditsLines[0] = (const char *)&Import_MenuTextIdRows + 0x94C;
+    CreditsLines[1] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[2] = (const char *)&Import_MenuTextIdRows + 0x944;
+    CreditsLines[3] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[4] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[5] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[6] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[7] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[8] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[9] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[10] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[11] = (const char *)&Import_MenuTextIdRows + 0x920;
+    CreditsLines[12] = (const char *)&Import_MenuTextIdRows + 0x90C;
+    CreditsLines[13] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[14] = (const char *)&Import_MenuTextIdRows + 0x94C;
+    CreditsLines[15] = (const char *)&Import_MenuTextIdRows + 0x8FC;
+    CreditsLines[16] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[17] = (const char *)&Import_MenuTextIdRows + 0x8F4;
+    CreditsLines[18] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[19] = (const char *)&Import_MenuTextIdRows + 0x8E0;
+    CreditsLines[20] = (const char *)&Import_MenuTextIdRows + 0x8C0;
+    CreditsLines[21] = (const char *)&Import_MenuTextIdRows + 0x8AC;
+    CreditsLines[22] = (const char *)&Import_MenuTextIdRows + 0x89C;
+    CreditsLines[23] = (const char *)&Import_MenuTextIdRows + 0x890;
+    CreditsLines[24] = (const char *)&Import_MenuTextIdRows + 0x880;
+    CreditsLines[25] = (const char *)&Import_MenuTextIdRows + 0x868;
+    CreditsLines[26] = (const char *)&Import_MenuTextIdRows + 0x84C;
+    CreditsLines[27] = (const char *)&Import_MenuTextIdRows + 0x830;
+    CreditsLines[28] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[29] = (const char *)&Import_MenuTextIdRows + 0x820;
+    CreditsLines[30] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[31] = (const char *)&Import_MenuTextIdRows + 0x810;
+    CreditsLines[32] = (const char *)&Import_MenuTextIdRows + 0x7FC;
+    CreditsLines[33] = (const char *)&Import_MenuTextIdRows + 0x7F4;
+    CreditsLines[34] = (const char *)&Import_MenuTextIdRows + 0x7E4;
+    CreditsLines[35] = (const char *)&Import_MenuTextIdRows + 0x7D4;
+    CreditsLines[36] = (const char *)&Import_MenuTextIdRows + 0x7C0;
+    CreditsLines[37] = (const char *)&Import_MenuTextIdRows + 0x7B0;
+    CreditsLines[38] = (const char *)&Import_MenuTextIdRows + 0x7A0;
+    CreditsLines[39] = (const char *)&Import_MenuTextIdRows + 0x780;
+    CreditsLines[40] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[41] = (const char *)&Import_MenuTextIdRows + 0x774;
+    CreditsLines[42] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[43] = (const char *)&Import_MenuTextIdRows + 0x764;
+    CreditsLines[44] = (const char *)&Import_MenuTextIdRows + 0x754;
+    CreditsLines[45] = (const char *)&Import_MenuTextIdRows + 0x748;
+    CreditsLines[46] = (const char *)&Import_MenuTextIdRows + 0x73C;
+    CreditsLines[47] = (const char *)&Import_MenuTextIdRows + 0x720;
+    CreditsLines[48] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[49] = (const char *)&Import_MenuTextIdRows + 0x714;
+    CreditsLines[50] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[51] = (const char *)&Import_MenuTextIdRows + 0x704;
+    CreditsLines[52] = (const char *)&Import_MenuTextIdRows + 0x6F0;
+    CreditsLines[53] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[54] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[55] = (const char *)&Import_MenuTextIdRows + 0x94C;
+    CreditsLines[56] = (const char *)&Import_MenuTextIdRows + 0x6DC;
+    CreditsLines[57] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[58] = (const char *)&Import_MenuTextIdRows + 0x6C4;
+    CreditsLines[59] = (const char *)&Import_MenuTextIdRows + 0x6A8;
+    CreditsLines[60] = (const char *)&Import_MenuTextIdRows + 0x690;
+    CreditsLines[61] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[62] = (const char *)&Import_MenuTextIdRows + 0x94C;
+    CreditsLines[63] = (const char *)&Import_MenuTextIdRows + 0x688;
+    CreditsLines[64] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[65] = (const char *)&Import_MenuTextIdRows + 0x678;
+    CreditsLines[66] = (const char *)&Import_MenuTextIdRows + 0x650;
+    CreditsLines[67] = (const char *)&Import_MenuTextIdRows + 0x638;
+    CreditsLines[68] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[69] = (const char *)&Import_MenuTextIdRows + 0x62C;
+    CreditsLines[70] = (const char *)&Import_MenuTextIdRows + 0x60C;
+    CreditsLines[71] = (const char *)&Import_MenuTextIdRows + 0x5F0;
+    CreditsLines[72] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[73] = (const char *)&Import_MenuTextIdRows + 0x5DC;
+    CreditsLines[74] = (const char *)&Import_MenuTextIdRows + 0x5B8;
+    CreditsLines[75] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[76] = (const char *)&Import_MenuTextIdRows + 0x5A4;
+    CreditsLines[77] = (const char *)&Import_MenuTextIdRows + 0x578;
+    CreditsLines[78] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[79] = (const char *)&Import_MenuTextIdRows + 0x564;
+    CreditsLines[80] = (const char *)&Import_MenuTextIdRows + 0x538;
+    CreditsLines[81] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[82] = (const char *)&Import_MenuTextIdRows + 0x52C;
+    CreditsLines[83] = (const char *)&Import_MenuTextIdRows + 0x508;
+    CreditsLines[84] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[85] = (const char *)&Import_MenuTextIdRows + 0x500;
+    CreditsLines[86] = (const char *)&Import_MenuTextIdRows + 0x4D4;
+    CreditsLines[87] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[88] = (const char *)&Import_MenuTextIdRows + 0x4C8;
+    CreditsLines[89] = (const char *)&Import_MenuTextIdRows + 0x498;
+    CreditsLines[90] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[91] = (const char *)&Import_MenuTextIdRows + 0x48C;
+    CreditsLines[92] = (const char *)&Import_MenuTextIdRows + 0x478;
+    CreditsLines[93] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[94] = (const char *)&Import_MenuTextIdRows + 0x94C;
+    CreditsLines[95] = (const char *)&Import_MenuTextIdRows + 0x464;
+    CreditsLines[96] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[97] = (const char *)&Import_MenuTextIdRows + 0x448;
+    CreditsLines[98] = (const char *)&Import_MenuTextIdRows + 0x42C;
+    CreditsLines[99] = (const char *)&Import_MenuTextIdRows + 0x414;
+    CreditsLines[100] = (const char *)&Import_MenuTextIdRows + 0x3FC;
+    CreditsLines[101] = (const char *)&Import_MenuTextIdRows + 0x3E8;
+    CreditsLines[102] = (const char *)&Import_MenuTextIdRows + 0x3D0;
+    CreditsLines[103] = (const char *)&Import_MenuTextIdRows + 0x3BC;
+    CreditsLines[104] = (const char *)&Import_MenuTextIdRows + 0x3A4;
+    CreditsLines[105] = (const char *)&Import_MenuTextIdRows + 0x948;
+    CreditsLines[106] = (const char *)&Import_MenuTextIdRows + 0x94C;
+    return 1;
 }

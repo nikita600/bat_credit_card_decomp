@@ -36,7 +36,7 @@ u16 MessageSerial;
 void *LevelDataBase;
 u16 LevelLoadedFlag;
 s16 LastVerticalSpeed;
-u32 DebugObjectUnit;
+MapUnit *DebugObjectUnit;
 struct ModelEntry *ModelEntryPool;
 u8 DefaultTexturePageNameLast;
 s16 MenuDepth;
@@ -100,13 +100,13 @@ s32 GadgetSavedState;
 u8 SavedSelection;
 u16 CurrentMessageId;
 u16 MessageGenSerial;
-u32 *TextStringTable;
+const char **TextStringTable;
 u32 SavedStackPointer;
-u32 CurrentOrderingTable;
+u32 *CurrentOrderingTable;
 struct DrawBuf *DisplayedBuffer;
 u32 OtBufferSlot;
-u32 PrimitiveBufferCursor;
-u32 PrimitiveBufferEnd;
+u8 *PrimitiveBufferCursor;
+u8 *PrimitiveBufferEnd;
 struct DrawBuf *DrawingBuffer;
 s16 CameraRotation[4] __attribute__((aligned(4)));
 _Static_assert(sizeof(CameraRotation) == 8, "CameraRotation");
@@ -115,7 +115,7 @@ s16 CameraRotation2[4];
 u16 CurrentLevelId;
 u16 ModelGeneration;
 u16 RunningEffectCount;
-u32 GlyphDrawCallback;
+TextDrawFn GlyphDrawCallback;
 s16 TextAreaX;
 s16 TextAreaY;
 s16 TextAreaWidth;
@@ -166,9 +166,9 @@ Matrix BlendedPose[32];
 s16 SpriteCorners[16];
 u32 FrameTimerEventSlot[2];
 StringSlot MessageSlotTable[4];
-u32 MessageStringTable[64];
-u32 TextStrings[176] __attribute__((aligned(4)));
-_Static_assert(sizeof(TextStrings) == 704, "TextStrings");
+const char *MessageStringTable[64];
+const char *TextStrings[176];
+DrawBuf DisplayBuffers[2];
 s32 RenderCameraPosition[4] __attribute__((aligned(4)));
 _Static_assert(sizeof(RenderCameraPosition) == 16, "RenderCameraPosition");
 u8 DefaultCameraMatrix[32];
@@ -192,7 +192,7 @@ SoundChan SoundChannels[24];
 u16 SoundVolumeSetting[1];
 u16 MasterVolumeSetting[1];
 u16 MusicStopping[2];
-u32 CurrentMusicState[2];
+struct MusicState *CurrentMusicState;
 SoundRec SoundBankEntries[256];
 u16 SfxFlags[4];
 SpuReverbAttr LastReverbAttr[1];
@@ -204,6 +204,7 @@ CdStream CdStreams[2];
 struct PadRec *PadRecordBuffers[1];
 u32 PadRecordCapacities[1];
 u8 RawPadBuffers[72];
+PadPort PadPorts[2];
 Song SongSlots[1];
 NoteSlot NoteSlots[24];
 MovieState CurrentMovieState;
@@ -216,9 +217,6 @@ MemBlk HeapSentinel;
 u32 HeapParams[6];
 SlotPool FreeSlotLists[8];
 u32 StCdIntrFlag[1];
-u8 MovieDescState7A[36];
-u8 MovieDescState7B[36];
-u8 MovieDescState8[240];
 s16 ButtonCodeLeftB;
 s16 ButtonCodeCursorB;
 s16 ButtonCodeLeftA;
@@ -390,6 +388,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(MessageSlotTable), &MessageSlotTable },
     { sizeof(MessageStringTable), &MessageStringTable },
     { sizeof(TextStrings), &TextStrings },
+    { sizeof(DisplayBuffers), &DisplayBuffers },
     { sizeof(RenderCameraPosition), &RenderCameraPosition },
     { sizeof(DefaultCameraMatrix), &DefaultCameraMatrix },
     { sizeof(CameraTranslation), &CameraTranslation },
@@ -424,6 +423,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(PadRecordBuffers), &PadRecordBuffers },
     { sizeof(PadRecordCapacities), &PadRecordCapacities },
     { sizeof(RawPadBuffers), &RawPadBuffers },
+    { sizeof(PadPorts), &PadPorts },
     { sizeof(SongSlots), &SongSlots },
     { sizeof(NoteSlots), &NoteSlots },
     { sizeof(CurrentMovieState), &CurrentMovieState },
@@ -436,9 +436,6 @@ const StateObj StateObjs_main[] = {
     { sizeof(HeapParams), &HeapParams },
     { sizeof(FreeSlotLists), &FreeSlotLists },
     { sizeof(StCdIntrFlag), &StCdIntrFlag },
-    { sizeof(MovieDescState7A), &MovieDescState7A },
-    { sizeof(MovieDescState7B), &MovieDescState7B },
-    { sizeof(MovieDescState8), &MovieDescState8 },
     { sizeof(ButtonCodeLeftB), &ButtonCodeLeftB },
     { sizeof(ButtonCodeCursorB), &ButtonCodeCursorB },
     { sizeof(ButtonCodeLeftA), &ButtonCodeLeftA },
@@ -449,7 +446,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(EffectModeBits), &EffectModeBits },
     { 0, NULL }
 };
-const int StateObjCount_main = 217;
+const int StateObjCount_main = 216;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

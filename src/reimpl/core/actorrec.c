@@ -15,7 +15,7 @@
 #define MSG_SCRIPT(holder) ((EvScript *)(holder)->obj)
 #define MSG_HOST(holder) (MSG_SCRIPT(holder)->piece)
 
-#define HOST_REC(host, idx) (P32_GET((host)->actors) + (idx))
+#define HOST_REC(host, idx) ((host)->actors + (idx))
 
 /* The callers pass the table as a 4th argument that the function ignores: declared a second time under the asm label. */
 int IsRecordIndexInRange4(void *host, void *obj, int index, const void *table) PLAT_LABEL("IsRecordIndexInRange");

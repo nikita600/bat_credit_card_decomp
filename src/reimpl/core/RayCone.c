@@ -30,7 +30,7 @@ static u32 ray_visit(RayCell *cell, u32 *tile)
         *tile = w;
         model = (w >> 4) & NO_MODEL;
         if (model != NO_MODEL) {
-            *P32_POSTINC(cell->listEnd) = model;
+            *(cell->listEnd)++ = model;
         }
     }
     return w & 0xF;
@@ -71,7 +71,7 @@ u32 WasTileSeen(Vec3 *p)
     if (cell->visible == 0) {
         return 0;
     }
-    return ((u32 *)(uptr)(u32)cell->cellWords)[((x >> 10) & 0x1F) | ((z >> 5) & 0x3E0)] >> 31;
+    return cell->cellWords[((x >> 10) & 0x1F) | ((z >> 5) & 0x3E0)] >> 31;
 }
 
 /* 0x80025BC8 */
@@ -95,7 +95,7 @@ void ClearSeenTiles(void)
         if (cell->present != 1 || cell->visible != 1) {
             continue;
         }
-        row = (u32 *)(uptr)(u32)cell->cellWords + (cell->zLo << 5) + cell->xLo;
+        row = cell->cellWords + (cell->zLo << 5) + cell->xLo;
         rows = (s16)(cell->zHi - cell->zLo + 1);
         cols = (s16)(cell->xHi - cell->xLo + 1);
         if (rows <= 0) {
@@ -192,7 +192,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
     if (cell->present == 0) {
         return;
     }
-    tiles = (u32 *)(uptr)(u32)cell->cellWords;
+    tiles = cell->cellWords;
     majI = ((zMajor ? z : x) >> 10) & 0x1F;
     minI = ((zMajor ? x : z) >> 10) & 0x1F;
 
@@ -211,7 +211,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
                     return;
                 }
                 cell = next;
-                tiles = (u32 *)(uptr)(u32)cell->cellWords;
+                tiles = cell->cellWords;
                 majI &= 0x1F;
             }
             mn += slope;
@@ -226,7 +226,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
                         return;
                     }
                     cell = next;
-                    tiles = (u32 *)(uptr)(u32)cell->cellWords;
+                    tiles = cell->cellWords;
                 }
                 minI = (mn >> 10) & 0x1F;
             }
@@ -241,7 +241,7 @@ void WalkRay(int angle, Vec3 *pos, int len)
     tiles[TILE_AT()] = w | TILE_SEEN;
     model = (w >> 4) & NO_MODEL;
     if (model != NO_MODEL) {
-        *P32_POSTINC(cell->listEnd) = model;
+        *(cell->listEnd)++ = model;
     }
 #undef TILE_AT
 }
@@ -347,12 +347,12 @@ void DrawVisibleCells(void)
         RayCell *cell = &MapCells[i];
         u32 tile = ((u32 *)OverlayLoadArea)[(s16)(MapBaseIndex + cell->mapOffset)] & 0xF;
 
-        P32_SET(cell->listStart, 0);
-        P32_SET(cell->listEnd, 0);
+        cell->listStart = 0;
+        cell->listEnd = 0;
         if (tile != 0xF) {
-            P32_SET(cell->obj, &WorldObjects[tile]);
+            cell->obj = &WorldObjects[tile];
             cell->present = 1;
-            (cell->cellWords = P32_RAW(P32_GET(cell->obj)->cellWords));
+            cell->cellWords = cell->obj->cellWords;
         } else {
             cell->present = 0;
         }
@@ -372,14 +372,14 @@ void DrawVisibleCells(void)
         int fx;
         int fz;
 
-        P32_SET(cell->listStart, (u16 *)buf);
-        P32_SET(cell->listEnd, (u16 *)buf);
+        cell->listStart = (u16 *)buf;
+        cell->listEnd = (u16 *)buf;
         buf += 0x800;
 #ifdef PLATFORM_PC
         /* host guard: a corner cell outside the map has no object; the PS1 writes through NULL into low RAM, harmlessly */
-        if (P32_GET(cell->obj) != NULL)
+        if (cell->obj != NULL)
 #endif
-        P32_GET(cell->obj)->visible = 1;
+        cell->obj->visible = 1;
         cell->visible = 1;
         fx =((cx + cell->x) >> 10) & 0x1F;
         fz = ((cz + cell->z) >> 10) & 0x1F;
@@ -421,8 +421,8 @@ void DrawVisibleCells(void)
     WalkRay(angA, &v, range);
 
     /* camera matrix */
-    req.primitive = (u8 *)(uptr)PrimitiveBufferCursor;
-    req.primitiveEnd = (u8 *)(uptr)PrimitiveBufferEnd - 0xA00;
+    req.primitive = PrimitiveBufferCursor;
+    req.primitiveEnd = PrimitiveBufferEnd - 0xA00;
     req.primitiveCount = PrimitiveCount;
     BuildRotationMatrix(CameraRotation, DefaultCameraMatrix);
     BuildRotationMatrix(CameraRotation2, matrix);
@@ -450,13 +450,13 @@ void DrawVisibleCells(void)
         if (cell->visible != 1 || cell->present != 1) {
             continue;
         }
-        obj = P32_GET(cell->obj);
-        unit = P32_GET(obj->unit);
+        obj = cell->obj;
+        unit = obj->unit;
         if (unit == NULL) {
             CORE_FAIL(RayConeSourceName, 3145);
         }
         for (i = 5; i >= 0; i--) {
-            req.uvPages[i] = P32_GET(unit->ctx2[i]);
+            req.uvPages[i] = unit->ctx2[i];
         }
 
         v.x = obj->width256 - (pos.x + cell->x);
@@ -466,15 +466,15 @@ void DrawVisibleCells(void)
         TransMatrix(DefaultCameraMatrix, CameraTranslation);
         SetTransMatrix(DefaultCameraMatrix);
 
-        req.vertices = P32_GET(obj->vertices);
-        req.heights = P32_GET(obj->heights);
+        req.vertices = obj->vertices;
+        req.heights = obj->heights;
         req.colors = (u8 *)obj->lightCol;
-        req.textures = P32_GET(obj->anims);
-        req.colorIndices = P32_GET(obj->colQuads);
-        list = P32_GET(cell->listStart);
-        end = P32_GET(cell->listEnd);
+        req.textures = obj->anims;
+        req.colorIndices = obj->colQuads;
+        list = cell->listStart;
+        end = cell->listEnd;
         if (list < end) {
-            u8 *models = P32_GET(obj->models);
+            u8 *models = obj->models;
 
             do {
                 req.commands = models + 12 * (s16)*list++;
@@ -487,6 +487,6 @@ void DrawVisibleCells(void)
         }
     }
 
-    PrimitiveBufferCursor = (u32)(uptr)req.primitive;
+    PrimitiveBufferCursor = req.primitive;
     PrimitiveCount = req.primitiveCount;
 }

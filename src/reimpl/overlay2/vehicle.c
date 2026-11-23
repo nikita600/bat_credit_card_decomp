@@ -26,7 +26,7 @@
 /* Number of platform entries of the level object (halfword 0x60 of the block behind 0x228 -> 4). */
 #define PLAT_COUNT(L) (MAP_HEADER(L)->numPlats)
 
-#define PLAT_ENT(L, k) (&P32_GET((L)->plats)[(k)]) /* L: MapObj * */
+#define PLAT_ENT(L, k) (&(L)->plats[(k)]) /* L: MapObj * */
 
 typedef struct Q4 {
     s16 h[4];
@@ -3236,7 +3236,7 @@ void RegisterVehicleInCell(Actor *a)
         }
     }
     if (P32_GET(a->map) != NULL) {
-        P32_SET(a->tile, P32_GET(P32_GET(a->map)->table) + P32_GET(a->map)->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F));
+        P32_SET(a->tile, P32_GET(a->map)->table + P32_GET(a->map)->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F));
     }
 }
 

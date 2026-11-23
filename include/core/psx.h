@@ -4,7 +4,8 @@
 
 #include "game.h"
 
-GVAR(u32, OverlayAddressTable, []);
+GVAR(const u32, OverlayAddressTable, [6]);
+GVAR(OverlayDesc, OverlayDescriptors, [3]);
 GVAR(s16, LoadedOverlayNumber);               /* number of the loaded overlay, -1 = none */
 GVAR(u32, HeapAreaStart);
 GVAR(u32, HeapAreaEnd);
@@ -12,6 +13,7 @@ GVAR(u32, HeapAreaEnd);
 void EndFrame(void);
 void ClearOrderingTables(void);
 void SetupOverlays(void);
+int LoadOverlay(OverlayDesc *desc);
 void LoadOverlayByIndex(int idx);
 void SizeOverlayAreas(void);
 OtBuf *AllocOrderingTable(int a, int size);

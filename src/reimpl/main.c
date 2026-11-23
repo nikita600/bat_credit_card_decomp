@@ -16,6 +16,7 @@
 #include "core/memory.h"
 #include "core/menus.h"
 #include "core/misc.h"
+#include "core/movie.h"
 #include "core/music_sm.h"
 #include "core/pad.h"
 #include "core/prims.h"
@@ -36,7 +37,6 @@
 
 /* ---- thin wrappers and a few more small functions ---- */
 
-GVAR(u16, PadButtons, []);         /* pad state: [0] = buttons now, [0x3C / 2] / [0x46 / 2] = button masks */
 
 /* Loading screen progress bar: a gouraud quad in the data, its right edge follows the counter LoadingBarCounter. */
 GVAR(PolyG4, LoadingBarPrim);
@@ -110,19 +110,15 @@ void MainLoop(void)
             GameMainLoop();
             ShutdownLevel();
             if (GameState == 7) {
-                if (AreaVariant[0] == 1) {
-                    PlayMovieFullScreen(MovieDescState7A);
-                } else {
-                    PlayMovieFullScreen(MovieDescState7B);
-                }
+                PlayMovieFullScreen(&MovieDescB[AreaVariant[0] == 1 ? 1 : 2]);
             } else if (GameState == 8) {
-                PlayMovieFullScreen(MovieDescState8);
+                PlayMovieFullScreen(&MovieDescB[3]);
                 GameFlags |= 0x2000;
             }
         } else if (bit & STATES_LOAD) {
             LoadOverlayByIndex(0);
             if (state == 2) {
-                PlayStandardMovie(StandardMovieDesc, CardStatusScreenDone == 0 ? 0x780 : 0);
+                PlayStandardMovie(&StandardMovieDesc, CardStatusScreenDone == 0 ? 0x780 : 0);
                 LoadOverlayByIndex(0);
             }
             InitFrontEnd();
@@ -151,25 +147,24 @@ void FrameLoopForever(void)
 }
 
 // 0x8002C000
-/* Waits until the buttons PadButtons & [0x3C] are pressed, then (while the buttons & [0x46] are held) keeps
- * drawing frames. */
+/* Waits for the Up input condition, then draws debug frames while Start is released. */
 void WaitForButtons(void)
 {
-    u16 *pad = PadButtons;
+    const PadPort *pad = &PadPorts[0];
 
-    if ((pad[0] & pad[0x3C / 2]) == 0) {
+    if ((pad->pressed & pad->maskB[BTN_UP]) == 0) {
         do {
             VSync(0);
             UpdatePadPorts();
-        } while ((pad[0] & pad[0x3C / 2]) == 0);
+        } while ((pad->pressed & pad->maskB[BTN_UP]) == 0);
     }
-    if ((pad[0] & pad[0x46 / 2]) != 0) {
+    if ((pad->pressed & pad->maskB[BTN_START]) != 0) {
         do {
             UpdatePadPorts();
             DrawDebugMenuPage(1);
             VSync(0);
             EndFrame();
-        } while ((pad[0] & pad[0x46 / 2]) != 0);
+        } while ((pad->pressed & pad->maskB[BTN_START]) != 0);
     }
 }
 

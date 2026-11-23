@@ -25,7 +25,7 @@ int GetRandomNumber(void)
 
 // 0x8004F99C
 /* Unpacks `src` to `dst`; a leading "LZNP" header (8 bytes: magic and big endian size) is skipped. */
-void UnpackData(void *src, void *dst)
+void UnpackData(const void *src, void *dst)
 {
     const u8 *p = src;
 

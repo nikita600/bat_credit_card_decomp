@@ -2,6 +2,7 @@
 /* MAIN 0x80042710-0x800433B0: hypothetical source file core/cdaudio.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/asset.h"
 #include "core/slots.h"
 #include "reimpl_common.h"
 #include "sound_types.h"
@@ -16,9 +17,7 @@
 
 /* ---- music control around the CD layer ---- */
 
-GVAR(AssetEntry, XaFileAsset);            /* the XA file */
 
-GVAR(AssetEntry, AssetTable, []);          /* asset table, 0x14 bytes per entry */
 // 0x80042710
 /* Adds XaSectorOffset to XaSectorCurrent when `a` is 1. */
 void AdvanceXaPosition(int a)
@@ -205,7 +204,7 @@ void StartMusicByFlags(u32 flags)
         }
     } else if (flags & 0x2000) {
         SetCdVolume(GetMusicVolume());
-        StartXaFile(&XaFileAsset, id);
+        StartXaFile(&AssetTable[ASSET_LEVEL_XA], id);
     } else if (flags & 0x8000) {
         vol = (GetMusicVolume() * 127) / 4096;
         s = &CdStreams[id];
@@ -268,6 +267,7 @@ int StartXaMusicCommand(const u8 *p)
 }
 
 // 0x80042ED0
+/* Clears the sound streams and registers the default song. */
 void ResetSoundSlots(void)
 {
     int i;
@@ -275,9 +275,9 @@ void ResetSoundSlots(void)
     InitSongSlots();
     for (i = 0; i < 2; i++) {
         CdStreams[i].handle = -1;
-        P32_SET(CdStreams[i].data, 0);
+        CdStreams[i].data = NULL;
     }
-    P32_SET(CdStreams[0].data, DefaultMusicMidi);
+    CdStreams[0].data = DefaultMusicMidi;
     CdStreams[0].handle = LoadSong(DefaultMusicMidi, 0xC0);
 }
 

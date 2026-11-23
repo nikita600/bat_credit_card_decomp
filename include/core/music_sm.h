@@ -5,7 +5,7 @@
 #include "game.h"
 
 GVAR(u16, SoundVolumeSetting, []);
-GVAR(u32, CurrentMusicState, []);         /* NOTE: cleared by LoadLevelSoundConfig (state of the music, see RunMusicStateMachine) */
+GVAR(struct MusicState *, CurrentMusicState); /* Cleared by LoadLevelSoundConfig. */
 GVAR(char, SoundNameFormatMA, []);
 GVAR(char, SoundNameFormatRO, []);
 GVAR(char, SoundNameFormatGR, []); /* "%c..." formats of the sound config names */

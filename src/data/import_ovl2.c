@@ -124,8 +124,7 @@ struct __attribute__((packed, aligned(4))) {
     u8 CreateEnemyFromChunkName[24];
     u8 NmesChunkName[104];
     u8 EnemyTask1Name[164];
-    u8 BossParticleColours[1416];
-    u8 PadPortInitTable[240];
+    u8 BossParticleColours[4];
 } Import_MoveActorName;
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), MoveActorName) == 0 && sizeof(Import_MoveActorName.MoveActorName) == 12, "MoveActorName layout");
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), MoveActorSimpleName) == 12 && sizeof(Import_MoveActorName.MoveActorSimpleName) == 16, "MoveActorSimpleName layout");
@@ -242,41 +241,29 @@ _Static_assert(offsetof(__typeof__(Import_MoveActorName), IllegalDamageMoveForma
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), CreateEnemyFromChunkName) == 9932 && sizeof(Import_MoveActorName.CreateEnemyFromChunkName) == 24, "CreateEnemyFromChunkName layout");
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), NmesChunkName) == 9956 && sizeof(Import_MoveActorName.NmesChunkName) == 104, "NmesChunkName layout");
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), EnemyTask1Name) == 10060 && sizeof(Import_MoveActorName.EnemyTask1Name) == 164, "EnemyTask1Name layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), BossParticleColours) == 10224 && sizeof(Import_MoveActorName.BossParticleColours) == 1416, "BossParticleColours layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), PadPortInitTable) == 11640 && sizeof(Import_MoveActorName.PadPortInitTable) == 240, "PadPortInitTable layout");
+_Static_assert(offsetof(__typeof__(Import_MoveActorName), BossParticleColours) == 10224 && sizeof(Import_MoveActorName.BossParticleColours) == 4, "BossParticleColours layout");
+
+u8 Import_ovl2_8008F830[1024] __attribute__((aligned(4)));
+
+u8 Import_ovl2_8008FD80[52] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u16 PlayerWord;
     u8 pad_800CF0A2[6];
     u8 HitSoundKindMasks[472];
-    IdEnt ActorIdTable[3];
-    u32 ComboStepTables[21];
-    u32 LandAnimationList;
+    AnimStep ActorIdTable[3];
 } Import_PlayerWord;
 _Static_assert(offsetof(__typeof__(Import_PlayerWord), PlayerWord) == 0 && sizeof(Import_PlayerWord.PlayerWord) == 2, "PlayerWord layout");
 _Static_assert(offsetof(__typeof__(Import_PlayerWord), HitSoundKindMasks) == 8 && sizeof(Import_PlayerWord.HitSoundKindMasks) == 472, "HitSoundKindMasks layout");
 _Static_assert(offsetof(__typeof__(Import_PlayerWord), ActorIdTable) == 480 && sizeof(Import_PlayerWord.ActorIdTable) == 12, "ActorIdTable layout");
-_Static_assert(offsetof(__typeof__(Import_PlayerWord), ComboStepTables) == 492 && sizeof(Import_PlayerWord.ComboStepTables) == 84, "ComboStepTables layout");
-_Static_assert(offsetof(__typeof__(Import_PlayerWord), LandAnimationList) == 576 && sizeof(Import_PlayerWord.LandAnimationList) == 4, "LandAnimationList layout");
 
 u8 Import_ovl2_800CF2E4[4] __attribute__((aligned(4)));
 
 u8 Import_ovl2_800CF2E9[2] __attribute__((aligned(4)));
 
-u8 Import_ovl2_800CF2EE[508] __attribute__((aligned(4)));
+u8 Import_ovl2_800CF2EE[4] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
-    ActorDef ActorKindTable[3];
-} Import_ActorKindTable;
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ActorKindTable) == 0 && sizeof(Import_ActorKindTable.ActorKindTable) == 288, "ActorKindTable layout");
-
-struct __attribute__((packed, aligned(4))) {
-    u8 ComboScript0[384];
-    u8 ComboScript1[512];
-    u8 ComboScript2[256];
-    u8 ComboScript3[416];
-    u8 ComboScript4[224];
-    u8 ComboScript5[288];
     s32 SpeedDecay;
     s32 TurnSpeedScale;
     s32 TurnSpeedStep;
@@ -314,45 +301,39 @@ struct __attribute__((packed, aligned(4))) {
     s16 ExtraWeaponBatman[2];
     s16 ExtraWeaponRobin[2];
     s16 ExtraWeaponBatgirl[2];
-} Import_ComboScript0;
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript0) == 0 && sizeof(Import_ComboScript0.ComboScript0) == 384, "ComboScript0 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript1) == 384 && sizeof(Import_ComboScript0.ComboScript1) == 512, "ComboScript1 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript2) == 896 && sizeof(Import_ComboScript0.ComboScript2) == 256, "ComboScript2 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript3) == 1152 && sizeof(Import_ComboScript0.ComboScript3) == 416, "ComboScript3 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript4) == 1568 && sizeof(Import_ComboScript0.ComboScript4) == 224, "ComboScript4 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript5) == 1792 && sizeof(Import_ComboScript0.ComboScript5) == 288, "ComboScript5 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), SpeedDecay) == 2080 && sizeof(Import_ComboScript0.SpeedDecay) == 4, "SpeedDecay layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnSpeedScale) == 2084 && sizeof(Import_ComboScript0.TurnSpeedScale) == 4, "TurnSpeedScale layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnSpeedStep) == 2088 && sizeof(Import_ComboScript0.TurnSpeedStep) == 4, "TurnSpeedStep layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnSpeed) == 2092 && sizeof(Import_ComboScript0.TurnSpeed) == 4, "TurnSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnLimit) == 2096 && sizeof(Import_ComboScript0.TurnLimit) == 4, "TurnLimit layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), PlayerTurnRate) == 2100 && sizeof(Import_ComboScript0.PlayerTurnRate) == 2, "PlayerTurnRate layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), StickMoveScaleX) == 2104 && sizeof(Import_ComboScript0.StickMoveScaleX) == 4, "StickMoveScaleX layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), StickMoveScaleY) == 2108 && sizeof(Import_ComboScript0.StickMoveScaleY) == 4, "StickMoveScaleY layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraPanStepX) == 2112 && sizeof(Import_ComboScript0.CameraPanStepX) == 4, "CameraPanStepX layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraPanStepY) == 2116 && sizeof(Import_ComboScript0.CameraPanStepY) == 4, "CameraPanStepY layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampXMax) == 2120 && sizeof(Import_ComboScript0.CameraClampXMax) == 4, "CameraClampXMax layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampXMin) == 2124 && sizeof(Import_ComboScript0.CameraClampXMin) == 4, "CameraClampXMin layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampYMax) == 2128 && sizeof(Import_ComboScript0.CameraClampYMax) == 4, "CameraClampYMax layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampYMin) == 2132 && sizeof(Import_ComboScript0.CameraClampYMin) == 4, "CameraClampYMin layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), GravityStep) == 2136 && sizeof(Import_ComboScript0.GravityStep) == 4, "GravityStep layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), JumpPower) == 2140 && sizeof(Import_ComboScript0.JumpPower) == 4, "JumpPower layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), MaxFallSpeed) == 2144 && sizeof(Import_ComboScript0.MaxFallSpeed) == 4, "MaxFallSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), MaxFlightFallSpeed) == 2148 && sizeof(Import_ComboScript0.MaxFlightFallSpeed) == 4, "MaxFlightFallSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), LedgeFallThreshold) == 2156 && sizeof(Import_ComboScript0.LedgeFallThreshold) == 4, "LedgeFallThreshold layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), JumpAnimSpeed) == 2160 && sizeof(Import_ComboScript0.JumpAnimSpeed) == 4, "JumpAnimSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), PlayerTexSetRecords5) == 2168 && sizeof(Import_ComboScript0.PlayerTexSetRecords5) == 48, "PlayerTexSetRecords5 layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), LedgeStepLimit) == 2220 && sizeof(Import_ComboScript0.LedgeStepLimit) == 4, "LedgeStepLimit layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ParticleSequenceCounter) == 2224 && sizeof(Import_ComboScript0.ParticleSequenceCounter) == 1, "ParticleSequenceCounter layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ParticleSpawnDelay) == 2226 && sizeof(Import_ComboScript0.ParticleSpawnDelay) == 2, "ParticleSpawnDelay layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraGadgetsBatman) == 2228 && sizeof(Import_ComboScript0.ExtraGadgetsBatman) == 8, "ExtraGadgetsBatman layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraGadgetsRobin) == 2236 && sizeof(Import_ComboScript0.ExtraGadgetsRobin) == 12, "ExtraGadgetsRobin layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraGadgetsBatgirl) == 2248 && sizeof(Import_ComboScript0.ExtraGadgetsBatgirl) == 16, "ExtraGadgetsBatgirl layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), DefaultGadgetItems) == 2264 && sizeof(Import_ComboScript0.DefaultGadgetItems) == 36, "DefaultGadgetItems layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), DefaultWeaponItems) == 2300 && sizeof(Import_ComboScript0.DefaultWeaponItems) == 16, "DefaultWeaponItems layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraWeaponBatman) == 2316 && sizeof(Import_ComboScript0.ExtraWeaponBatman) == 4, "ExtraWeaponBatman layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraWeaponRobin) == 2320 && sizeof(Import_ComboScript0.ExtraWeaponRobin) == 4, "ExtraWeaponRobin layout");
-_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraWeaponBatgirl) == 2324 && sizeof(Import_ComboScript0.ExtraWeaponBatgirl) == 4, "ExtraWeaponBatgirl layout");
+} Import_SpeedDecay;
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), SpeedDecay) == 0 && sizeof(Import_SpeedDecay.SpeedDecay) == 4, "SpeedDecay layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), TurnSpeedScale) == 4 && sizeof(Import_SpeedDecay.TurnSpeedScale) == 4, "TurnSpeedScale layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), TurnSpeedStep) == 8 && sizeof(Import_SpeedDecay.TurnSpeedStep) == 4, "TurnSpeedStep layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), TurnSpeed) == 12 && sizeof(Import_SpeedDecay.TurnSpeed) == 4, "TurnSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), TurnLimit) == 16 && sizeof(Import_SpeedDecay.TurnLimit) == 4, "TurnLimit layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), PlayerTurnRate) == 20 && sizeof(Import_SpeedDecay.PlayerTurnRate) == 2, "PlayerTurnRate layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), StickMoveScaleX) == 24 && sizeof(Import_SpeedDecay.StickMoveScaleX) == 4, "StickMoveScaleX layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), StickMoveScaleY) == 28 && sizeof(Import_SpeedDecay.StickMoveScaleY) == 4, "StickMoveScaleY layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), CameraPanStepX) == 32 && sizeof(Import_SpeedDecay.CameraPanStepX) == 4, "CameraPanStepX layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), CameraPanStepY) == 36 && sizeof(Import_SpeedDecay.CameraPanStepY) == 4, "CameraPanStepY layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), CameraClampXMax) == 40 && sizeof(Import_SpeedDecay.CameraClampXMax) == 4, "CameraClampXMax layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), CameraClampXMin) == 44 && sizeof(Import_SpeedDecay.CameraClampXMin) == 4, "CameraClampXMin layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), CameraClampYMax) == 48 && sizeof(Import_SpeedDecay.CameraClampYMax) == 4, "CameraClampYMax layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), CameraClampYMin) == 52 && sizeof(Import_SpeedDecay.CameraClampYMin) == 4, "CameraClampYMin layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), GravityStep) == 56 && sizeof(Import_SpeedDecay.GravityStep) == 4, "GravityStep layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), JumpPower) == 60 && sizeof(Import_SpeedDecay.JumpPower) == 4, "JumpPower layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), MaxFallSpeed) == 64 && sizeof(Import_SpeedDecay.MaxFallSpeed) == 4, "MaxFallSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), MaxFlightFallSpeed) == 68 && sizeof(Import_SpeedDecay.MaxFlightFallSpeed) == 4, "MaxFlightFallSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), LedgeFallThreshold) == 76 && sizeof(Import_SpeedDecay.LedgeFallThreshold) == 4, "LedgeFallThreshold layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), JumpAnimSpeed) == 80 && sizeof(Import_SpeedDecay.JumpAnimSpeed) == 4, "JumpAnimSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), PlayerTexSetRecords5) == 88 && sizeof(Import_SpeedDecay.PlayerTexSetRecords5) == 48, "PlayerTexSetRecords5 layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), LedgeStepLimit) == 140 && sizeof(Import_SpeedDecay.LedgeStepLimit) == 4, "LedgeStepLimit layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ParticleSequenceCounter) == 144 && sizeof(Import_SpeedDecay.ParticleSequenceCounter) == 1, "ParticleSequenceCounter layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ParticleSpawnDelay) == 146 && sizeof(Import_SpeedDecay.ParticleSpawnDelay) == 2, "ParticleSpawnDelay layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraGadgetsBatman) == 148 && sizeof(Import_SpeedDecay.ExtraGadgetsBatman) == 8, "ExtraGadgetsBatman layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraGadgetsRobin) == 156 && sizeof(Import_SpeedDecay.ExtraGadgetsRobin) == 12, "ExtraGadgetsRobin layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraGadgetsBatgirl) == 168 && sizeof(Import_SpeedDecay.ExtraGadgetsBatgirl) == 16, "ExtraGadgetsBatgirl layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), DefaultGadgetItems) == 184 && sizeof(Import_SpeedDecay.DefaultGadgetItems) == 36, "DefaultGadgetItems layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), DefaultWeaponItems) == 220 && sizeof(Import_SpeedDecay.DefaultWeaponItems) == 16, "DefaultWeaponItems layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraWeaponBatman) == 236 && sizeof(Import_SpeedDecay.ExtraWeaponBatman) == 4, "ExtraWeaponBatman layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraWeaponRobin) == 240 && sizeof(Import_SpeedDecay.ExtraWeaponRobin) == 4, "ExtraWeaponRobin layout");
+_Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraWeaponBatgirl) == 244 && sizeof(Import_SpeedDecay.ExtraWeaponBatgirl) == 4, "ExtraWeaponBatgirl layout");
 
 u8 Import_ovl2_800CFFE8[592] __attribute__((aligned(4)));
 
@@ -449,11 +430,7 @@ struct __attribute__((packed, aligned(4))) {
     s16 BackdropLightX;
     s16 BackdropLightY;
     u16 BackdropLightPhases[2];
-    u8 SpinningModelScale[400];
-    u16 MissionLevelTableRound0[16];
-    u8 MissionLevelTableRound1[28];
-    u8 MissionLevelTableRound2[36];
-    u8 MissionTableBytes[556];
+    s32 SpinningModelScale[3];
 } Import_HudBoxRows;
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudBoxRows) == 0 && sizeof(Import_HudBoxRows.HudBoxRows) == 24, "HudBoxRows layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudPictureOffsetTable) == 24 && sizeof(Import_HudBoxRows.HudPictureOffsetTable) == 60, "HudPictureOffsetTable layout");
@@ -481,19 +458,28 @@ _Static_assert(offsetof(__typeof__(Import_HudBoxRows), GaugeColumnLines) == 520 
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropLightX) == 544 && sizeof(Import_HudBoxRows.BackdropLightX) == 2, "BackdropLightX layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropLightY) == 546 && sizeof(Import_HudBoxRows.BackdropLightY) == 2, "BackdropLightY layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropLightPhases) == 548 && sizeof(Import_HudBoxRows.BackdropLightPhases) == 4, "BackdropLightPhases layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), SpinningModelScale) == 552 && sizeof(Import_HudBoxRows.SpinningModelScale) == 400, "SpinningModelScale layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionLevelTableRound0) == 952 && sizeof(Import_HudBoxRows.MissionLevelTableRound0) == 32, "MissionLevelTableRound0 layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionLevelTableRound1) == 984 && sizeof(Import_HudBoxRows.MissionLevelTableRound1) == 28, "MissionLevelTableRound1 layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionLevelTableRound2) == 1012 && sizeof(Import_HudBoxRows.MissionLevelTableRound2) == 36, "MissionLevelTableRound2 layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionTableBytes) == 1048 && sizeof(Import_HudBoxRows.MissionTableBytes) == 556, "MissionTableBytes layout");
+_Static_assert(offsetof(__typeof__(Import_HudBoxRows), SpinningModelScale) == 552 && sizeof(Import_HudBoxRows.SpinningModelScale) == 12, "SpinningModelScale layout");
+
+u8 Import_ovl2_800D0968[4] __attribute__((aligned(4)));
+
+struct __attribute__((packed, aligned(4))) {
+    u16 MissionLevelTableRound0[16];
+    u8 MissionLevelTableRound1[28];
+    u8 MissionLevelTableRound2[36];
+    u8 MissionTableBytes[556];
+} Import_MissionLevelTableRound0;
+_Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionLevelTableRound0) == 0 && sizeof(Import_MissionLevelTableRound0.MissionLevelTableRound0) == 32, "MissionLevelTableRound0 layout");
+_Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionLevelTableRound1) == 32 && sizeof(Import_MissionLevelTableRound0.MissionLevelTableRound1) == 28, "MissionLevelTableRound1 layout");
+_Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionLevelTableRound2) == 60 && sizeof(Import_MissionLevelTableRound0.MissionLevelTableRound2) == 36, "MissionLevelTableRound2 layout");
+_Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionTableBytes) == 96 && sizeof(Import_MissionLevelTableRound0.MissionTableBytes) == 556, "MissionTableBytes layout");
 
 struct __attribute__((packed, aligned(4))) {
     u32 MainLoopVSyncMode;
     u16 CurrentSceneId;
     u16 PauseCountdown;
-    u8 MovieDescA[36];
-    u8 MovieDescB[144];
-    u8 MovieDescC[36];
+    MovieDesc MovieDescA;
+    MovieDesc MovieDescB[4];
+    MovieDesc MovieDescC;
     u8 BackdropTileOffsets[24];
     u8 ProgressQuadColoursB[16];
     u8 ProgressQuadColoursA[6];
@@ -510,12 +496,6 @@ struct __attribute__((packed, aligned(4))) {
     s16 MenuLineY;
     u8 pad_800D111A[2];
     u16 LevelNumberTable[30];
-    P32(cchar) DebugMenuLabels[50];
-    PauseEnt DebugMenuLines[4];
-    u8 pad_800D1290[4];
-    u8 DebugPageEnabled[64];
-    u8 pad_800D12D4[12];
-    u16 RequestedCameraMode;
 } Import_MainLoopVSyncMode;
 _Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MainLoopVSyncMode) == 0 && sizeof(Import_MainLoopVSyncMode.MainLoopVSyncMode) == 4, "MainLoopVSyncMode layout");
 _Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), CurrentSceneId) == 4 && sizeof(Import_MainLoopVSyncMode.CurrentSceneId) == 2, "CurrentSceneId layout");
@@ -535,10 +515,14 @@ _Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugPage) == 396 
 _Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), CameraTargetParams) == 400 && sizeof(Import_MainLoopVSyncMode.CameraTargetParams) == 8, "CameraTargetParams layout");
 _Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MenuLineY) == 408 && sizeof(Import_MainLoopVSyncMode.MenuLineY) == 2, "MenuLineY layout");
 _Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), LevelNumberTable) == 412 && sizeof(Import_MainLoopVSyncMode.LevelNumberTable) == 60, "LevelNumberTable layout");
-_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugMenuLabels) == 472 && sizeof(Import_MainLoopVSyncMode.DebugMenuLabels) == 200, "DebugMenuLabels layout");
-_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugMenuLines) == 672 && sizeof(Import_MainLoopVSyncMode.DebugMenuLines) == 112, "DebugMenuLines layout");
-_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugPageEnabled) == 788 && sizeof(Import_MainLoopVSyncMode.DebugPageEnabled) == 64, "DebugPageEnabled layout");
-_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), RequestedCameraMode) == 864 && sizeof(Import_MainLoopVSyncMode.RequestedCameraMode) == 2, "RequestedCameraMode layout");
+
+struct __attribute__((packed, aligned(4))) {
+    u8 DebugPageEnabled[64];
+    u8 pad_800D12D4[12];
+    u16 RequestedCameraMode;
+} Import_DebugPageEnabled;
+_Static_assert(offsetof(__typeof__(Import_DebugPageEnabled), DebugPageEnabled) == 0 && sizeof(Import_DebugPageEnabled.DebugPageEnabled) == 64, "DebugPageEnabled layout");
+_Static_assert(offsetof(__typeof__(Import_DebugPageEnabled), RequestedCameraMode) == 76 && sizeof(Import_DebugPageEnabled.RequestedCameraMode) == 2, "RequestedCameraMode layout");
 
 u8 Import_ovl2_800D12E2[4] __attribute__((aligned(4)));
 
@@ -741,9 +725,7 @@ _Static_assert(offsetof(__typeof__(Import_SpinAngle0), SpinAngle0) == 0 && sizeo
 _Static_assert(offsetof(__typeof__(Import_SpinAngle0), SpinAngle1) == 2 && sizeof(Import_SpinAngle0.SpinAngle1) == 2, "SpinAngle1 layout");
 _Static_assert(offsetof(__typeof__(Import_SpinAngle0), SpinAngle2) == 4 && sizeof(Import_SpinAngle0.SpinAngle2) == 2, "SpinAngle2 layout");
 
-u8 Import_ovl2_800D3DBE[4] __attribute__((aligned(4)));
-
-u8 Import_ovl2_800D3DC4[4] __attribute__((aligned(4)));
+u8 Import_ovl2_800D3DBE[12] __attribute__((aligned(4)));
 
 u8 Import_ovl2_800D3DD4[4] __attribute__((aligned(4)));
 
@@ -757,54 +739,73 @@ u8 Import_ovl2_800D3E3C[4] __attribute__((aligned(4)));
 
 u8 Import_ovl2_800D543C[4] __attribute__((aligned(4)));
 
+PadScript BatmanPadScripts[13];
+PadScript RobinPadScripts[16];
+PadScript BatgirlPadScripts[13];
+PadScript PadPortInitTable[30];
+const AnimStep *ComboStepTables[21];
+const AnimStep *LandAnimationList;
+ComboRec BatmanComboMoves[14];
+ComboRec BatgirlComboMoves[14];
+ComboRec RobinComboMoves[14];
+ActorDef ActorKindTable[3];
 ScriptFn ScriptCommandHandlers[49];
-void ImportCallback_0(Actor *, int, int) PLAT_LABEL("StartPlayerAnim46IfLow");
-void ImportCallback_1(Actor *, int, int) PLAT_LABEL("TurnRampRight");
-void ImportCallback_2(Actor *, int, int) PLAT_LABEL("TurnRampLeft");
-void ImportCallback_3(Actor *, int, int) PLAT_LABEL("PlayerWalkHandler");
-void ImportCallback_4(Actor *, int, int) PLAT_LABEL("PlayerActionForward");
-void ImportCallback_5(Actor *, int, int) PLAT_LABEL("PlayerActionCrouchLook2");
-void ImportCallback_6(Actor *, int, int) PLAT_LABEL("PlayerActionCrouchLook");
-void ImportCallback_7(Actor *, int, int) PLAT_LABEL("SubCameraPanX");
-void ImportCallback_8(Actor *, int, int) PLAT_LABEL("AddCameraPanY");
-void ImportCallback_9(Actor *, int, int) PLAT_LABEL("SubCameraPanY");
-void ImportCallback_10(Actor *, int, int) PLAT_LABEL("SetActorFlag40");
-void ImportCallback_11(Actor *, int, int) PLAT_LABEL("SetActorFlag40AndResetCamera");
-void ImportCallback_12(Actor *, int, int) PLAT_LABEL("AddCameraPanX");
-void ImportCallback_13(Actor *, int, int) PLAT_LABEL("RunHandlerTableEntry");
-void ImportCallback_14(Actor *, int, int) PLAT_LABEL("FirePlayerSpecial");
-void ImportCallback_15(Actor *, int, int) PLAT_LABEL("PlayerInFrontOfObjectStep");
-void ImportCallback_16(Actor *, int, int) PLAT_LABEL("ToggleActorFlag400");
-void ImportCallback_17(Actor *, int, int) PLAT_LABEL("PassObjectPositionData");
-void ImportCallback_18(Actor *, int, int) PLAT_LABEL("UsePlayerSpare");
-void ImportCallback_19(Actor *, int, int) PLAT_LABEL("PlayerLandingDecision");
-void ImportCallback_20(Actor *, int, int) PLAT_LABEL("LandingPush");
-void ImportCallback_21(Actor *, int, int) PLAT_LABEL("BackwardsPush");
-void ImportCallback_22(Actor *, int, int) PLAT_LABEL("StartPlayerAnim34");
-void ImportCallback_23(Actor *, int, int) PLAT_LABEL("StartPlayerAnim34Back");
-void ImportCallback_24(Actor *, int, int) PLAT_LABEL("TestDropCarriedObject");
-void ImportCallback_25(Actor *, int, int) PLAT_LABEL("FirePlayerSpecialThunk");
-void ImportCallback_26(Actor *, int, int) PLAT_LABEL("SetPlayerH56Plus100");
-void ImportCallback_27(Actor *, int, int) PLAT_LABEL("SetPlayerH56Minus100");
-void ImportCallback_28(Actor *, int, int) PLAT_LABEL("ClearActorFlag40AndResetCamera");
-void ImportCallback_29(Actor *, int, int) PLAT_LABEL("SetPlayerH54Negative");
-void ImportCallback_30(Actor *, int, int) PLAT_LABEL("SetPlayerH54Positive");
-void ImportCallback_31(Actor *, int, int) PLAT_LABEL("PushCarriedForward");
-void ImportCallback_32(Actor *, int, int) PLAT_LABEL("PushCarriedBackward");
-void ImportCallback_33(Actor *, int, int) PLAT_LABEL("TurnCarriedObject");
-void ImportCallback_34(Actor *, int, int) PLAT_LABEL("RefillCarriedCounter");
-void ImportCallback_35(Actor *, int, int) PLAT_LABEL("SetPlayerH56Minus101");
-void ImportCallback_36(Actor *, int, int) PLAT_LABEL("StartPlayerAnim1F");
-void ImportCallback_37(Actor *, int, int) PLAT_LABEL("StartPlayerAnim20");
-void ImportCallback_38(Actor *, int, int) PLAT_LABEL("StartPlayerAnim45");
-void ImportCallback_39(Actor *, int, int) PLAT_LABEL("StartPlayerAnim46");
-void ImportCallback_40(Actor *, int, int) PLAT_LABEL("TestGrabLedge");
-void ImportCallback_41(Actor *, int, int) PLAT_LABEL("ClearTurnRamp");
-void ImportCallback_42(Actor *, int, int) PLAT_LABEL("ThrowShotAtObject");
-void ImportCallback_43(Actor *, int, int) PLAT_LABEL("ToggleActorFlag20");
-void ImportCallback_44(Actor *, int, int) PLAT_LABEL("SetActorFlag20");
-void ImportCallback_45(Actor *, int, int) PLAT_LABEL("ClearActorFlag20");
-void ImportCallback_46(Actor *, int, int) PLAT_LABEL("ClearAnimWord10E0");
+void ImportCallback_0(Actor *) PLAT_LABEL("StartPlayerAnim46IfLow");
+void ImportCallback_1(Actor *) PLAT_LABEL("TurnRampRight");
+void ImportCallback_2(Actor *) PLAT_LABEL("TurnRampLeft");
+void ImportCallback_3(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerWalkHandler");
+void ImportCallback_4(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerActionForward");
+void ImportCallback_5(Actor *) PLAT_LABEL("PlayerActionCrouchLook2");
+void ImportCallback_6(Actor *) PLAT_LABEL("PlayerActionCrouchLook");
+void ImportCallback_7(Actor *) PLAT_LABEL("SubCameraPanX");
+void ImportCallback_8(Actor *) PLAT_LABEL("AddCameraPanY");
+void ImportCallback_9(Actor *) PLAT_LABEL("SubCameraPanY");
+void ImportCallback_10(Actor *) PLAT_LABEL("SetActorFlag40");
+void ImportCallback_11(Actor *) PLAT_LABEL("SetActorFlag40AndResetCamera");
+void ImportCallback_12(Actor *) PLAT_LABEL("AddCameraPanX");
+void ImportCallback_13(void) PLAT_LABEL("RunHandlerTableEntry");
+void ImportCallback_14(Actor *, Actor *) PLAT_LABEL("FirePlayerSpecial");
+void ImportCallback_15(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerInFrontOfObjectStep");
+void ImportCallback_16(Actor *) PLAT_LABEL("ToggleActorFlag400");
+void ImportCallback_17(Actor *, Actor *) PLAT_LABEL("PassObjectPositionData");
+void ImportCallback_18(Actor *, const s32 *) PLAT_LABEL("UsePlayerSpare");
+void ImportCallback_19(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerLandingDecision");
+void ImportCallback_20(Actor *, Actor *, Fsm *) PLAT_LABEL("LandingPush");
+void ImportCallback_21(Actor *, Actor *) PLAT_LABEL("BackwardsPush");
+void ImportCallback_22(Actor *, Actor *, Fsm *) PLAT_LABEL("StartPlayerAnim34");
+void ImportCallback_23(Actor *, Actor *, Fsm *) PLAT_LABEL("StartPlayerAnim34Back");
+void ImportCallback_24(Actor *, Actor *, Fsm *) PLAT_LABEL("TestDropCarriedObject");
+void ImportCallback_25(Actor *, Actor *) PLAT_LABEL("FirePlayerSpecialThunk");
+void ImportCallback_26(Actor *) PLAT_LABEL("SetPlayerH56Plus100");
+void ImportCallback_27(Actor *) PLAT_LABEL("SetPlayerH56Minus100");
+void ImportCallback_28(Actor *) PLAT_LABEL("ClearActorFlag40AndResetCamera");
+void ImportCallback_29(Actor *) PLAT_LABEL("SetPlayerH54Negative");
+void ImportCallback_30(Actor *) PLAT_LABEL("SetPlayerH54Positive");
+void ImportCallback_31(Actor *, const void *) PLAT_LABEL("PushCarriedForward");
+void ImportCallback_32(Actor *, const void *) PLAT_LABEL("PushCarriedBackward");
+void ImportCallback_33(Actor *, const void *) PLAT_LABEL("TurnCarriedObject");
+void ImportCallback_34(Actor *) PLAT_LABEL("RefillCarriedCounter");
+void ImportCallback_35(Actor *) PLAT_LABEL("SetPlayerH56Minus101");
+void ImportCallback_36(Actor *) PLAT_LABEL("StartPlayerAnim1F");
+void ImportCallback_37(Actor *) PLAT_LABEL("StartPlayerAnim20");
+void ImportCallback_38(Actor *) PLAT_LABEL("StartPlayerAnim45");
+void ImportCallback_39(Actor *) PLAT_LABEL("StartPlayerAnim46");
+void ImportCallback_40(Actor *, Actor *) PLAT_LABEL("TestGrabLedge");
+void ImportCallback_41(Actor *) PLAT_LABEL("ClearTurnRamp");
+void ImportCallback_42(Actor *, Actor *) PLAT_LABEL("ThrowShotAtObject");
+void ImportCallback_43(Actor *, Actor *, Fsm *) PLAT_LABEL("ToggleActorFlag20");
+void ImportCallback_44(Actor *, Actor *, Fsm *) PLAT_LABEL("SetActorFlag20");
+void ImportCallback_45(Actor *, Actor *, Fsm *) PLAT_LABEL("ClearActorFlag20");
+void ImportCallback_46(Actor *) PLAT_LABEL("ClearAnimWord10E0");
+ScriptRec ComboScript0[12];
+ScriptRec ComboScript1[16];
+ScriptRec ComboScript2[8];
+ScriptRec ComboScript3[13];
+ScriptRec ComboScript4[7];
+ScriptRec ComboScript5[9];
+ScriptRec BatmanComboScript[4];
+ScriptRec RobinComboScript[4];
+ScriptRec BatgirlComboScript[4];
 GameCmdFn ScriptHandlerTable[130];
 int ImportCallback_47(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivityAdd");
 int ImportCallback_48(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySub");
@@ -903,8 +904,345 @@ int ImportCallback_140(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPlayerGrab");
 int ImportCallback_141(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepForward");
 int ImportCallback_142(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepBack");
 int ImportCallback_143(const ScriptCmd *, Fsm *) PLAT_LABEL("StartPlayerCombo");
+const char *DebugMenuLabels[50];
+PauseEnt DebugMenuLines[4];
+void ImportCallback_144(const char *, int) PLAT_LABEL("DrawMenuLineWithValue");
+int ImportCallback_145(int) PLAT_LABEL("SetLevelFromMenu");
+void ImportCallback_146(const char *, int) PLAT_LABEL("DrawMenuLineMode");
+int ImportCallback_147(int) PLAT_LABEL("StoreMenuValue");
+void ImportCallback_148(const char *, int) PLAT_LABEL("DrawMenuText");
+int ImportCallback_149(int) PLAT_LABEL("MenuIdentityGetter2");
+int ImportCallback_150(int) PLAT_LABEL("MenuIdentityGetter");
+
+static void Import_StartPlayerAnim46IfLow(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_0(actor);
+}
+
+static void Import_TurnRampRight(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_1(actor);
+}
+
+static void Import_TurnRampLeft(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_2(actor);
+}
+
+static void Import_PlayerActionCrouchLook2(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_5(actor);
+}
+
+static void Import_PlayerActionCrouchLook(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_6(actor);
+}
+
+static void Import_SubCameraPanX(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_7(actor);
+}
+
+static void Import_AddCameraPanY(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_8(actor);
+}
+
+static void Import_SubCameraPanY(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_9(actor);
+}
+
+static void Import_SetActorFlag40(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_10(actor);
+}
+
+static void Import_SetActorFlag40AndResetCamera(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_11(actor);
+}
+
+static void Import_AddCameraPanX(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_12(actor);
+}
+
+static void Import_RunHandlerTableEntry(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_13();
+}
+
+static void Import_FirePlayerSpecial(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_14(actor, source);
+}
+
+static void Import_ToggleActorFlag400(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_16(actor);
+}
+
+static void Import_PassObjectPositionData(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_17(actor, source);
+}
+
+static void Import_UsePlayerSpare(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_18(actor, (const s32 *)source);
+}
+
+static void Import_BackwardsPush(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_21(actor, source);
+}
+
+static void Import_FirePlayerSpecialThunk(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_25(actor, source);
+}
+
+static void Import_SetPlayerH56Plus100(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_26(actor);
+}
+
+static void Import_SetPlayerH56Minus100(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_27(actor);
+}
+
+static void Import_ClearActorFlag40AndResetCamera(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_28(actor);
+}
+
+static void Import_SetPlayerH54Negative(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_29(actor);
+}
+
+static void Import_SetPlayerH54Positive(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_30(actor);
+}
+
+static void Import_PushCarriedForward(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_31(actor, source);
+}
+
+static void Import_PushCarriedBackward(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_32(actor, source);
+}
+
+static void Import_TurnCarriedObject(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_33(actor, source);
+}
+
+static void Import_RefillCarriedCounter(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_34(actor);
+}
+
+static void Import_SetPlayerH56Minus101(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_35(actor);
+}
+
+static void Import_StartPlayerAnim1F(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_36(actor);
+}
+
+static void Import_StartPlayerAnim20(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_37(actor);
+}
+
+static void Import_StartPlayerAnim45(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_38(actor);
+}
+
+static void Import_StartPlayerAnim46(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_39(actor);
+}
+
+static void Import_TestGrabLedge(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_40(actor, source);
+}
+
+static void Import_ClearTurnRamp(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_41(actor);
+}
+
+static void Import_ThrowShotAtObject(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_42(actor, source);
+}
+
+static void Import_ClearAnimWord10E0(Actor *actor, Actor *source, Fsm *slot)
+{
+    ImportCallback_46(actor);
+}
 
 static const DataImportRef References[] = {
+    { 0x2FA0u, 0x8008FA94u },
+    { 0x2FA8u, 0x8008FAA8u },
+    { 0x2FB0u, 0x8008FAD0u },
+    { 0x2FB8u, 0x8008FABCu },
+    { 0x2FC0u, 0x8008FB14u },
+    { 0x2FC8u, 0x8008FAE4u },
+    { 0x2FD0u, 0x8008FB2Cu },
+    { 0x2FD8u, 0x8008FAFCu },
+    { 0x2FE0u, 0x8008FBC0u },
+    { 0x2FE8u, 0x8008FA10u },
+    { 0x2FF0u, 0x8008FA3Cu },
+    { 0x2FF8u, 0x8008FA68u },
+    { 0x3000u, 0x00000000u },
+    { 0x3008u, 0x8008FA94u },
+    { 0x3010u, 0x8008FAA8u },
+    { 0x3018u, 0x8008FAD0u },
+    { 0x3020u, 0x8008FABCu },
+    { 0x3028u, 0x8008FB14u },
+    { 0x3030u, 0x8008FB2Cu },
+    { 0x3038u, 0x8008FAFCu },
+    { 0x3040u, 0x8008FAE4u },
+    { 0x3048u, 0x8008FBD8u },
+    { 0x3050u, 0x8008FBC0u },
+    { 0x3058u, 0x8008FC10u },
+    { 0x3060u, 0x8008FBA0u },
+    { 0x3068u, 0x8008FA10u },
+    { 0x3070u, 0x8008FA3Cu },
+    { 0x3078u, 0x8008FA68u },
+    { 0x3080u, 0x00000000u },
+    { 0x3088u, 0x8008FA94u },
+    { 0x3090u, 0x8008FAA8u },
+    { 0x3098u, 0x8008FAD0u },
+    { 0x30A0u, 0x8008FABCu },
+    { 0x30A8u, 0x8008FB14u },
+    { 0x30B0u, 0x8008FB2Cu },
+    { 0x30B8u, 0x8008FAFCu },
+    { 0x30C0u, 0x8008FAE4u },
+    { 0x30C8u, 0x8008FB70u },
+    { 0x30D0u, 0x8008FA10u },
+    { 0x30D8u, 0x8008FA3Cu },
+    { 0x30E0u, 0x8008FA68u },
+    { 0x30E8u, 0x00000000u },
+    { 0x3124u, 0x8008FDA0u },
+    { 0x312Cu, 0x8008FA68u },
+    { 0x3134u, 0x00000000u },
+    { 0x313Cu, 0x00000000u },
+    { 0x3144u, 0x00000000u },
+    { 0x314Cu, 0x00000000u },
+    { 0x3154u, 0x00000000u },
+    { 0x315Cu, 0x00000000u },
+    { 0x3164u, 0x00000000u },
+    { 0x316Cu, 0x00000000u },
+    { 0x3174u, 0x00000000u },
+    { 0x317Cu, 0x00000000u },
+    { 0x3184u, 0x00000000u },
+    { 0x318Cu, 0x00000000u },
+    { 0x3194u, 0x00000000u },
+    { 0x319Cu, 0x00000000u },
+    { 0x31A4u, 0x00000000u },
+    { 0x31ACu, 0x00000000u },
+    { 0x31B4u, 0x00000000u },
+    { 0x31BCu, 0x00000000u },
+    { 0x31C4u, 0x00000000u },
+    { 0x31CCu, 0x00000000u },
+    { 0x31D4u, 0x00000000u },
+    { 0x31DCu, 0x00000000u },
+    { 0x31E4u, 0x00000000u },
+    { 0x31ECu, 0x00000000u },
+    { 0x31F4u, 0x00000000u },
+    { 0x31FCu, 0x00000000u },
+    { 0x3204u, 0x00000000u },
+    { 0x320Cu, 0x00000000u },
+    { 0x425FCu, 0x800CF0C8u },
+    { 0x42600u, 0x800CF0DCu },
+    { 0x42604u, 0x800CF0F0u },
+    { 0x42608u, 0x800CF100u },
+    { 0x4260Cu, 0x800CF114u },
+    { 0x42610u, 0x800CF130u },
+    { 0x42614u, 0x800CF154u },
+    { 0x42618u, 0x800CF17Cu },
+    { 0x4261Cu, 0x800CF188u },
+    { 0x42620u, 0x800CF194u },
+    { 0x42624u, 0x800CF1A4u },
+    { 0x42628u, 0x800CF1B8u },
+    { 0x4262Cu, 0x800CF1CCu },
+    { 0x42630u, 0x800CF1E0u },
+    { 0x42634u, 0x800CF1FCu },
+    { 0x42638u, 0x800CF20Cu },
+    { 0x4263Cu, 0x800CF21Cu },
+    { 0x42640u, 0x800CF22Cu },
+    { 0x42644u, 0x800CF240u },
+    { 0x42648u, 0x800CF254u },
+    { 0x4264Cu, 0x800CF268u },
+    { 0x42650u, 0x800CF280u },
+    { 0x42668u, 0x8008D0B8u },
+    { 0x42674u, 0x8008D0BCu },
+    { 0x42680u, 0x8008D0C0u },
+    { 0x4268Cu, 0x8008D0C4u },
+    { 0x42698u, 0x8008D0C8u },
+    { 0x426A4u, 0x8008D0CCu },
+    { 0x426B0u, 0x8008D0D0u },
+    { 0x426BCu, 0x8008D0D4u },
+    { 0x426C8u, 0x8008D0D8u },
+    { 0x426D4u, 0x8008D0DCu },
+    { 0x426E0u, 0x8008D0E0u },
+    { 0x426ECu, 0x8008D0E4u },
+    { 0x426F8u, 0x8008D0ECu },
+    { 0x42704u, 0x8008D0F4u },
+    { 0x42710u, 0x8008D0B8u },
+    { 0x4271Cu, 0x8008D0BCu },
+    { 0x42728u, 0x8008D0C0u },
+    { 0x42734u, 0x8008D0C4u },
+    { 0x42740u, 0x8008D12Cu },
+    { 0x4274Cu, 0x8008D130u },
+    { 0x42758u, 0x8008D134u },
+    { 0x42764u, 0x8008D138u },
+    { 0x42770u, 0x8008D13Cu },
+    { 0x4277Cu, 0x8008D140u },
+    { 0x42788u, 0x8008D144u },
+    { 0x42794u, 0x8008D148u },
+    { 0x427A0u, 0x8008D14Cu },
+    { 0x427ACu, 0x8008D150u },
+    { 0x427B8u, 0x8008D0B8u },
+    { 0x427C4u, 0x8008D0BCu },
+    { 0x427D0u, 0x8008D0C0u },
+    { 0x427DCu, 0x8008D0C4u },
+    { 0x427E8u, 0x8008D100u },
+    { 0x427F4u, 0x8008D104u },
+    { 0x42800u, 0x8008D108u },
+    { 0x4280Cu, 0x8008D10Cu },
+    { 0x42818u, 0x8008D110u },
+    { 0x42824u, 0x8008D114u },
+    { 0x42830u, 0x8008D118u },
+    { 0x4283Cu, 0x8008D11Cu },
+    { 0x42848u, 0x8008D120u },
+    { 0x42854u, 0x8008D124u },
+    { 0x42860u, 0x800D096Cu },
+    { 0x42864u, 0x800D098Cu },
+    { 0x42868u, 0x8008FC30u },
+    { 0x4286Cu, 0x800CF2F0u },
+    { 0x428C0u, 0x800D0A6Cu },
+    { 0x428C4u, 0x800D0A8Cu },
+    { 0x428C8u, 0x8008FD18u },
+    { 0x428CCu, 0x800CF398u },
+    { 0x42920u, 0x800D09ECu },
+    { 0x42924u, 0x800D0A0Cu },
+    { 0x42928u, 0x8008FC98u },
+    { 0x4292Cu, 0x800CF440u },
     { 0x42978u, 0x80095F98u },
     { 0x4297Cu, 0x80096120u },
     { 0x42980u, 0x80096048u },
@@ -954,6 +1292,237 @@ static const DataImportRef References[] = {
     { 0x42A30u, 0x80094B40u },
     { 0x42A34u, 0x80094B74u },
     { 0x42A38u, 0x80096814u },
+    { 0x42A50u, 0x00000000u },
+    { 0x42A54u, 0x00000000u },
+    { 0x42A58u, 0x00000000u },
+    { 0x42A70u, 0x00000000u },
+    { 0x42A74u, 0x00000000u },
+    { 0x42A78u, 0x00000000u },
+    { 0x42A90u, 0x00000000u },
+    { 0x42A94u, 0x00000000u },
+    { 0x42A98u, 0x00000000u },
+    { 0x42AB0u, 0x00000000u },
+    { 0x42AB4u, 0x00000000u },
+    { 0x42AB8u, 0x00000000u },
+    { 0x42AD0u, 0x00000000u },
+    { 0x42AD4u, 0x00000000u },
+    { 0x42AD8u, 0x00000000u },
+    { 0x42AF0u, 0x00000000u },
+    { 0x42AF4u, 0x00000000u },
+    { 0x42AF8u, 0x00000000u },
+    { 0x42B10u, 0x00000000u },
+    { 0x42B14u, 0x00000000u },
+    { 0x42B18u, 0x00000000u },
+    { 0x42B30u, 0x00000000u },
+    { 0x42B34u, 0x00000000u },
+    { 0x42B38u, 0x00000000u },
+    { 0x42B50u, 0x00000000u },
+    { 0x42B54u, 0x00000000u },
+    { 0x42B58u, 0x00000000u },
+    { 0x42B70u, 0x00000000u },
+    { 0x42B74u, 0x00000000u },
+    { 0x42B78u, 0x00000000u },
+    { 0x42B90u, 0x00000000u },
+    { 0x42B94u, 0x00000000u },
+    { 0x42B98u, 0x00000000u },
+    { 0x42BB0u, 0x00000000u },
+    { 0x42BB4u, 0x00000000u },
+    { 0x42BB8u, 0x00000000u },
+    { 0x42BD0u, 0x00000000u },
+    { 0x42BD4u, 0x00000000u },
+    { 0x42BD8u, 0x00000000u },
+    { 0x42BF0u, 0x00000000u },
+    { 0x42BF4u, 0x00000000u },
+    { 0x42BF8u, 0x00000000u },
+    { 0x42C10u, 0x00000000u },
+    { 0x42C14u, 0x00000000u },
+    { 0x42C18u, 0x00000000u },
+    { 0x42C30u, 0x00000000u },
+    { 0x42C34u, 0x00000000u },
+    { 0x42C38u, 0x00000000u },
+    { 0x42C50u, 0x00000000u },
+    { 0x42C54u, 0x00000000u },
+    { 0x42C58u, 0x00000000u },
+    { 0x42C70u, 0x00000000u },
+    { 0x42C74u, 0x00000000u },
+    { 0x42C78u, 0x00000000u },
+    { 0x42C90u, 0x00000000u },
+    { 0x42C94u, 0x00000000u },
+    { 0x42C98u, 0x00000000u },
+    { 0x42CB0u, 0x00000000u },
+    { 0x42CB4u, 0x00000000u },
+    { 0x42CB8u, 0x00000000u },
+    { 0x42CD0u, 0x00000000u },
+    { 0x42CD4u, 0x00000000u },
+    { 0x42CD8u, 0x00000000u },
+    { 0x42CF0u, 0x00000000u },
+    { 0x42CF4u, 0x00000000u },
+    { 0x42CF8u, 0x00000000u },
+    { 0x42D10u, 0x00000000u },
+    { 0x42D14u, 0x00000000u },
+    { 0x42D18u, 0x00000000u },
+    { 0x42D30u, 0x00000000u },
+    { 0x42D34u, 0x00000000u },
+    { 0x42D38u, 0x00000000u },
+    { 0x42D50u, 0x00000000u },
+    { 0x42D54u, 0x00000000u },
+    { 0x42D58u, 0x00000000u },
+    { 0x42D70u, 0x00000000u },
+    { 0x42D74u, 0x00000000u },
+    { 0x42D78u, 0x00000000u },
+    { 0x42D90u, 0x00000000u },
+    { 0x42D94u, 0x00000000u },
+    { 0x42D98u, 0x00000000u },
+    { 0x42DB0u, 0x00000000u },
+    { 0x42DB4u, 0x00000000u },
+    { 0x42DB8u, 0x00000000u },
+    { 0x42DD0u, 0x00000000u },
+    { 0x42DD4u, 0x00000000u },
+    { 0x42DD8u, 0x00000000u },
+    { 0x42DF0u, 0x00000000u },
+    { 0x42DF4u, 0x00000000u },
+    { 0x42DF8u, 0x00000000u },
+    { 0x42E10u, 0x00000000u },
+    { 0x42E14u, 0x00000000u },
+    { 0x42E18u, 0x00000000u },
+    { 0x42E30u, 0x00000000u },
+    { 0x42E34u, 0x00000000u },
+    { 0x42E38u, 0x00000000u },
+    { 0x42E50u, 0x00000000u },
+    { 0x42E54u, 0x00000000u },
+    { 0x42E58u, 0x00000000u },
+    { 0x42E70u, 0x00000000u },
+    { 0x42E74u, 0x00000000u },
+    { 0x42E78u, 0x00000000u },
+    { 0x42E90u, 0x00000000u },
+    { 0x42E94u, 0x00000000u },
+    { 0x42E98u, 0x00000000u },
+    { 0x42EB0u, 0x00000000u },
+    { 0x42EB4u, 0x00000000u },
+    { 0x42EB8u, 0x00000000u },
+    { 0x42ED0u, 0x00000000u },
+    { 0x42ED4u, 0x00000000u },
+    { 0x42ED8u, 0x00000000u },
+    { 0x42EF0u, 0x00000000u },
+    { 0x42EF4u, 0x00000000u },
+    { 0x42EF8u, 0x00000000u },
+    { 0x42F10u, 0x00000000u },
+    { 0x42F14u, 0x00000000u },
+    { 0x42F18u, 0x00000000u },
+    { 0x42F30u, 0x00000000u },
+    { 0x42F34u, 0x00000000u },
+    { 0x42F38u, 0x00000000u },
+    { 0x42F50u, 0x00000000u },
+    { 0x42F54u, 0x00000000u },
+    { 0x42F58u, 0x00000000u },
+    { 0x42F70u, 0x00000000u },
+    { 0x42F74u, 0x00000000u },
+    { 0x42F78u, 0x00000000u },
+    { 0x42F90u, 0x00000000u },
+    { 0x42F94u, 0x00000000u },
+    { 0x42F98u, 0x00000000u },
+    { 0x42FB0u, 0x00000000u },
+    { 0x42FB4u, 0x00000000u },
+    { 0x42FB8u, 0x00000000u },
+    { 0x42FD0u, 0x00000000u },
+    { 0x42FD4u, 0x00000000u },
+    { 0x42FD8u, 0x00000000u },
+    { 0x42FF0u, 0x00000000u },
+    { 0x42FF4u, 0x00000000u },
+    { 0x42FF8u, 0x00000000u },
+    { 0x43010u, 0x00000000u },
+    { 0x43014u, 0x00000000u },
+    { 0x43018u, 0x00000000u },
+    { 0x43030u, 0x00000000u },
+    { 0x43034u, 0x00000000u },
+    { 0x43038u, 0x00000000u },
+    { 0x43050u, 0x00000000u },
+    { 0x43054u, 0x00000000u },
+    { 0x43058u, 0x00000000u },
+    { 0x43070u, 0x00000000u },
+    { 0x43074u, 0x00000000u },
+    { 0x43078u, 0x00000000u },
+    { 0x43090u, 0x00000000u },
+    { 0x43094u, 0x00000000u },
+    { 0x43098u, 0x00000000u },
+    { 0x430B0u, 0x00000000u },
+    { 0x430B4u, 0x00000000u },
+    { 0x430B8u, 0x00000000u },
+    { 0x430D0u, 0x00000000u },
+    { 0x430D4u, 0x00000000u },
+    { 0x430D8u, 0x00000000u },
+    { 0x430F0u, 0x00000000u },
+    { 0x430F4u, 0x00000000u },
+    { 0x430F8u, 0x00000000u },
+    { 0x43110u, 0x00000000u },
+    { 0x43114u, 0x00000000u },
+    { 0x43118u, 0x00000000u },
+    { 0x43130u, 0x00000000u },
+    { 0x43134u, 0x00000000u },
+    { 0x43138u, 0x00000000u },
+    { 0x43150u, 0x00000000u },
+    { 0x43154u, 0x00000000u },
+    { 0x43158u, 0x00000000u },
+    { 0x43170u, 0x00000000u },
+    { 0x43174u, 0x00000000u },
+    { 0x43178u, 0x00000000u },
+    { 0x43190u, 0x00000000u },
+    { 0x43194u, 0x00000000u },
+    { 0x43198u, 0x00000000u },
+    { 0x431B0u, 0x00000000u },
+    { 0x431B4u, 0x00000000u },
+    { 0x431B8u, 0x00000000u },
+    { 0x431D0u, 0x00000000u },
+    { 0x431D4u, 0x00000000u },
+    { 0x431D8u, 0x00000000u },
+    { 0x431F0u, 0x00000000u },
+    { 0x431F4u, 0x00000000u },
+    { 0x431F8u, 0x00000000u },
+    { 0x43210u, 0x00000000u },
+    { 0x43214u, 0x00000000u },
+    { 0x43218u, 0x00000000u },
+    { 0x43230u, 0x00000000u },
+    { 0x43234u, 0x00000000u },
+    { 0x43238u, 0x00000000u },
+    { 0x43250u, 0x00000000u },
+    { 0x43254u, 0x00000000u },
+    { 0x43258u, 0x00000000u },
+    { 0x43CF0u, 0x00000000u },
+    { 0x43CF4u, 0x00000000u },
+    { 0x43CF8u, 0x00000000u },
+    { 0x43D10u, 0x00000000u },
+    { 0x43D14u, 0x00000000u },
+    { 0x43D18u, 0x00000000u },
+    { 0x43D30u, 0x00000000u },
+    { 0x43D34u, 0x00000000u },
+    { 0x43D38u, 0x00000000u },
+    { 0x43D50u, 0x00000000u },
+    { 0x43D54u, 0x00000000u },
+    { 0x43D58u, 0x00000000u },
+    { 0x43D70u, 0x00000000u },
+    { 0x43D74u, 0x00000000u },
+    { 0x43D78u, 0x00000000u },
+    { 0x43D90u, 0x00000000u },
+    { 0x43D94u, 0x00000000u },
+    { 0x43D98u, 0x00000000u },
+    { 0x43DB0u, 0x00000000u },
+    { 0x43DB4u, 0x00000000u },
+    { 0x43DB8u, 0x00000000u },
+    { 0x43DD0u, 0x00000000u },
+    { 0x43DD4u, 0x00000000u },
+    { 0x43DD8u, 0x00000000u },
+    { 0x43DF0u, 0x00000000u },
+    { 0x43DF4u, 0x00000000u },
+    { 0x43DF8u, 0x00000000u },
+    { 0x43E10u, 0x00000000u },
+    { 0x43E14u, 0x00000000u },
+    { 0x43E18u, 0x00000000u },
+    { 0x43E30u, 0x00000000u },
+    { 0x43E34u, 0x00000000u },
+    { 0x43E38u, 0x00000000u },
+    { 0x43E50u, 0x00000000u },
+    { 0x43E54u, 0x00000000u },
+    { 0x43E58u, 0x00000000u },
     { 0x440E8u, 0x800C626Cu },
     { 0x440ECu, 0x800C6340u },
     { 0x440F0u, 0x800C63F0u },
@@ -1084,6 +1653,68 @@ static const DataImportRef References[] = {
     { 0x442E4u, 0x8009A034u },
     { 0x442E8u, 0x8009A0A8u },
     { 0x442ECu, 0x8009A210u },
+    { 0x444C8u, 0x8008E208u },
+    { 0x444CCu, 0x8008E1F4u },
+    { 0x444D0u, 0x8008E1E0u },
+    { 0x444D4u, 0x8008E1CCu },
+    { 0x444D8u, 0x8008E1C0u },
+    { 0x444DCu, 0x8008E1B0u },
+    { 0x444E0u, 0x8008E19Cu },
+    { 0x444E4u, 0x8008E190u },
+    { 0x444E8u, 0x8008E180u },
+    { 0x444ECu, 0x8008E16Cu },
+    { 0x444F0u, 0x8008E158u },
+    { 0x444F4u, 0x8008E140u },
+    { 0x444F8u, 0x8008E128u },
+    { 0x444FCu, 0x8008E110u },
+    { 0x44500u, 0x8008E0F8u },
+    { 0x44504u, 0x8008E0E0u },
+    { 0x44508u, 0x8008E0C8u },
+    { 0x4450Cu, 0x8008E0B0u },
+    { 0x44510u, 0x8008E0A0u },
+    { 0x44514u, 0x8008E090u },
+    { 0x44518u, 0x8008E084u },
+    { 0x4451Cu, 0x8008E074u },
+    { 0x44520u, 0x8008E05Cu },
+    { 0x44524u, 0x8008E044u },
+    { 0x44528u, 0x8008E030u },
+    { 0x4452Cu, 0x8008E020u },
+    { 0x44530u, 0x8008E010u },
+    { 0x44534u, 0x8008E000u },
+    { 0x44538u, 0x8008DFECu },
+    { 0x4453Cu, 0x8008DFDCu },
+    { 0x44540u, 0x8008E300u },
+    { 0x44544u, 0x8008E2F0u },
+    { 0x44548u, 0x8008E2DCu },
+    { 0x4454Cu, 0x8008E2C8u },
+    { 0x44550u, 0x8008E2B8u },
+    { 0x44554u, 0x8008E2ACu },
+    { 0x44558u, 0x8008E2A4u },
+    { 0x4455Cu, 0x8008E298u },
+    { 0x44560u, 0x8008E280u },
+    { 0x44564u, 0x8008E270u },
+    { 0x44568u, 0x8008E268u },
+    { 0x4456Cu, 0x8008E25Cu },
+    { 0x44570u, 0x8008E250u },
+    { 0x44574u, 0x8008E244u },
+    { 0x44578u, 0x8008E23Cu },
+    { 0x4457Cu, 0x8008E234u },
+    { 0x44580u, 0x8008E22Cu },
+    { 0x44584u, 0x8008E220u },
+    { 0x44588u, 0x8008E214u },
+    { 0x4458Cu, 0x8008E310u },
+    { 0x44590u, 0x800D11D0u },
+    { 0x44594u, 0x800A64F4u },
+    { 0x44598u, 0x800A65ECu },
+    { 0x445ACu, 0x800D11E0u },
+    { 0x445B0u, 0x800A6548u },
+    { 0x445B4u, 0x800A6610u },
+    { 0x445C8u, 0x80071DBCu },
+    { 0x445CCu, 0x800A64C4u },
+    { 0x445D0u, 0x800A6624u },
+    { 0x445E4u, 0x800D121Cu },
+    { 0x445E8u, 0x800A64C4u },
+    { 0x445ECu, 0x800A65E4u },
 };
 
 static const DataImportField Fields[] = {
@@ -1094,23 +1725,24 @@ static const DataImportField Fields[] = {
     { 0, 4, (u8 *)&Import_MoveActorName + 3672, DATA_IMPORT_ZERO },
     { 0x1208u, 1596, (u8 *)&Import_MoveActorName + 3676, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_MoveActorName + 5272, DATA_IMPORT_ZERO },
-    { 0x1848u, 6604, (u8 *)&Import_MoveActorName + 5276, DATA_IMPORT_BYTES },
+    { 0x1848u, 4952, (u8 *)&Import_MoveActorName + 5276, DATA_IMPORT_BYTES },
+    { 0x2BA0u, 1024, (u8 *)&Import_ovl2_8008F830, DATA_IMPORT_BYTES },
+    { 0x30F0u, 52, (u8 *)&Import_ovl2_8008FD80, DATA_IMPORT_BYTES },
     { 0x42410u, 2, (u8 *)&Import_PlayerWord, DATA_IMPORT_BYTES },
     { 0, 6, (u8 *)&Import_PlayerWord + 2, DATA_IMPORT_ZERO },
-    { 0x42418u, 572, (u8 *)&Import_PlayerWord + 8, DATA_IMPORT_BYTES },
+    { 0x42418u, 484, (u8 *)&Import_PlayerWord + 8, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_ovl2_800CF2E4, DATA_IMPORT_ZERO },
     { 0, 1, (u8 *)&Import_ovl2_800CF2E9 + 1, DATA_IMPORT_ZERO },
-    { 0x4265Eu, 506, (u8 *)&Import_ovl2_800CF2EE + 2, DATA_IMPORT_BYTES },
-    { 0x42858u, 288, (u8 *)&Import_ActorKindTable, DATA_IMPORT_BYTES },
-    { 0x42A3Cu, 2102, (u8 *)&Import_ComboScript0, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_ComboScript0 + 2102, DATA_IMPORT_ZERO },
-    { 0x43274u, 60, (u8 *)&Import_ComboScript0 + 2104, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_ComboScript0 + 2164, DATA_IMPORT_ZERO },
-    { 0x432B4u, 48, (u8 *)&Import_ComboScript0 + 2168, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_ComboScript0 + 2216, DATA_IMPORT_ZERO },
-    { 0x432E8u, 5, (u8 *)&Import_ComboScript0 + 2220, DATA_IMPORT_BYTES },
-    { 0, 1, (u8 *)&Import_ComboScript0 + 2225, DATA_IMPORT_ZERO },
-    { 0x432EEu, 102, (u8 *)&Import_ComboScript0 + 2226, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_ovl2_800CF2EE + 2, DATA_IMPORT_ZERO },
+    { 0x4325Cu, 22, (u8 *)&Import_SpeedDecay, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_SpeedDecay + 22, DATA_IMPORT_ZERO },
+    { 0x43274u, 60, (u8 *)&Import_SpeedDecay + 24, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_SpeedDecay + 84, DATA_IMPORT_ZERO },
+    { 0x432B4u, 48, (u8 *)&Import_SpeedDecay + 88, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_SpeedDecay + 136, DATA_IMPORT_ZERO },
+    { 0x432E8u, 5, (u8 *)&Import_SpeedDecay + 140, DATA_IMPORT_BYTES },
+    { 0, 1, (u8 *)&Import_SpeedDecay + 145, DATA_IMPORT_ZERO },
+    { 0x432EEu, 102, (u8 *)&Import_SpeedDecay + 146, DATA_IMPORT_BYTES },
     { 0x43358u, 592, (u8 *)&Import_ovl2_800CFFE8, DATA_IMPORT_BYTES },
     { 0x435A8u, 12, (u8 *)&Import_SecondListMenu, DATA_IMPORT_BYTES },
     { 0x435B4u, 472, (u8 *)&Import_ovl2_800D0244, DATA_IMPORT_BYTES },
@@ -1127,16 +1759,17 @@ static const DataImportField Fields[] = {
     { 0, 4, (u8 *)&Import_SoundSubMenu + 32, DATA_IMPORT_ZERO },
     { 0x43A5Cu, 40, (u8 *)&Import_SoundSubMenu + 36, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl2_800D071E + 2, DATA_IMPORT_ZERO },
-    { 0x43AA4u, 1604, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
+    { 0x43AA4u, 564, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_ovl2_800D0968, DATA_IMPORT_ZERO },
+    { 0x43E5Cu, 652, (u8 *)&Import_MissionLevelTableRound0, DATA_IMPORT_BYTES },
     { 0x442F0u, 398, (u8 *)&Import_MainLoopVSyncMode, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_MainLoopVSyncMode + 398, DATA_IMPORT_ZERO },
     { 0x44480u, 10, (u8 *)&Import_MainLoopVSyncMode + 400, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_MainLoopVSyncMode + 410, DATA_IMPORT_ZERO },
-    { 0x4448Cu, 372, (u8 *)&Import_MainLoopVSyncMode + 412, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_MainLoopVSyncMode + 784, DATA_IMPORT_ZERO },
-    { 0x44604u, 64, (u8 *)&Import_MainLoopVSyncMode + 788, DATA_IMPORT_BYTES },
-    { 0, 12, (u8 *)&Import_MainLoopVSyncMode + 852, DATA_IMPORT_ZERO },
-    { 0x44650u, 2, (u8 *)&Import_MainLoopVSyncMode + 864, DATA_IMPORT_BYTES },
+    { 0x4448Cu, 60, (u8 *)&Import_MainLoopVSyncMode + 412, DATA_IMPORT_BYTES },
+    { 0x44604u, 64, (u8 *)&Import_DebugPageEnabled, DATA_IMPORT_BYTES },
+    { 0, 12, (u8 *)&Import_DebugPageEnabled + 64, DATA_IMPORT_ZERO },
+    { 0x44650u, 2, (u8 *)&Import_DebugPageEnabled + 76, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl2_800D12E2 + 2, DATA_IMPORT_ZERO },
     { 0, 2, (u8 *)&Import_ovl2_800D12EA + 2, DATA_IMPORT_ZERO },
     { 0x4466Cu, 2, (u8 *)&Import_SavedStartYaw, DATA_IMPORT_BYTES },
@@ -1198,14 +1831,457 @@ static const DataImportField Fields[] = {
     { 0, 8, (u8 *)&Import_ovl2_800D3D28, DATA_IMPORT_ZERO },
     { 0x47121u, 7, (u8 *)&Import_ovl2_800D3DB1 + 1, DATA_IMPORT_BYTES },
     { 0, 6, (u8 *)&Import_SpinAngle0, DATA_IMPORT_ZERO },
-    { 0, 2, (u8 *)&Import_ovl2_800D3DBE + 2, DATA_IMPORT_ZERO },
-    { 0, 4, (u8 *)&Import_ovl2_800D3DC4, DATA_IMPORT_ZERO },
+    { 0, 10, (u8 *)&Import_ovl2_800D3DBE + 2, DATA_IMPORT_ZERO },
     { 0, 4, (u8 *)&Import_ovl2_800D3DD4, DATA_IMPORT_ZERO },
     { 0, 2, (u8 *)&Import_ovl2_800D3DE6 + 2, DATA_IMPORT_ZERO },
     { 0, 3, (u8 *)&Import_ovl2_800D3E05 + 1, DATA_IMPORT_ZERO },
     { 0x471A2u, 6, (u8 *)&Import_ovl2_800D3E32 + 2, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_ovl2_800D3E3C, DATA_IMPORT_ZERO },
     { 0, 4, (u8 *)&Import_ovl2_800D543C, DATA_IMPORT_ZERO },
+    { 0x2FA4u, 2, &BatmanPadScripts[0].action, DATA_IMPORT_BYTES },
+    { 0x2FACu, 2, &BatmanPadScripts[1].action, DATA_IMPORT_BYTES },
+    { 0x2FB4u, 2, &BatmanPadScripts[2].action, DATA_IMPORT_BYTES },
+    { 0x2FBCu, 2, &BatmanPadScripts[3].action, DATA_IMPORT_BYTES },
+    { 0x2FC4u, 2, &BatmanPadScripts[4].action, DATA_IMPORT_BYTES },
+    { 0x2FCCu, 2, &BatmanPadScripts[5].action, DATA_IMPORT_BYTES },
+    { 0x2FD4u, 2, &BatmanPadScripts[6].action, DATA_IMPORT_BYTES },
+    { 0x2FDCu, 2, &BatmanPadScripts[7].action, DATA_IMPORT_BYTES },
+    { 0x2FE4u, 2, &BatmanPadScripts[8].action, DATA_IMPORT_BYTES },
+    { 0x2FECu, 2, &BatmanPadScripts[9].action, DATA_IMPORT_BYTES },
+    { 0x2FF4u, 2, &BatmanPadScripts[10].action, DATA_IMPORT_BYTES },
+    { 0x2FFCu, 2, &BatmanPadScripts[11].action, DATA_IMPORT_BYTES },
+    { 0x3004u, 2, &BatmanPadScripts[12].action, DATA_IMPORT_BYTES },
+    { 0x300Cu, 2, &RobinPadScripts[0].action, DATA_IMPORT_BYTES },
+    { 0x3014u, 2, &RobinPadScripts[1].action, DATA_IMPORT_BYTES },
+    { 0x301Cu, 2, &RobinPadScripts[2].action, DATA_IMPORT_BYTES },
+    { 0x3024u, 2, &RobinPadScripts[3].action, DATA_IMPORT_BYTES },
+    { 0x302Cu, 2, &RobinPadScripts[4].action, DATA_IMPORT_BYTES },
+    { 0x3034u, 2, &RobinPadScripts[5].action, DATA_IMPORT_BYTES },
+    { 0x303Cu, 2, &RobinPadScripts[6].action, DATA_IMPORT_BYTES },
+    { 0x3044u, 2, &RobinPadScripts[7].action, DATA_IMPORT_BYTES },
+    { 0x304Cu, 2, &RobinPadScripts[8].action, DATA_IMPORT_BYTES },
+    { 0x3054u, 2, &RobinPadScripts[9].action, DATA_IMPORT_BYTES },
+    { 0x305Cu, 2, &RobinPadScripts[10].action, DATA_IMPORT_BYTES },
+    { 0x3064u, 2, &RobinPadScripts[11].action, DATA_IMPORT_BYTES },
+    { 0x306Cu, 2, &RobinPadScripts[12].action, DATA_IMPORT_BYTES },
+    { 0x3074u, 2, &RobinPadScripts[13].action, DATA_IMPORT_BYTES },
+    { 0x307Cu, 2, &RobinPadScripts[14].action, DATA_IMPORT_BYTES },
+    { 0x3084u, 2, &RobinPadScripts[15].action, DATA_IMPORT_BYTES },
+    { 0x308Cu, 2, &BatgirlPadScripts[0].action, DATA_IMPORT_BYTES },
+    { 0x3094u, 2, &BatgirlPadScripts[1].action, DATA_IMPORT_BYTES },
+    { 0x309Cu, 2, &BatgirlPadScripts[2].action, DATA_IMPORT_BYTES },
+    { 0x30A4u, 2, &BatgirlPadScripts[3].action, DATA_IMPORT_BYTES },
+    { 0x30ACu, 2, &BatgirlPadScripts[4].action, DATA_IMPORT_BYTES },
+    { 0x30B4u, 2, &BatgirlPadScripts[5].action, DATA_IMPORT_BYTES },
+    { 0x30BCu, 2, &BatgirlPadScripts[6].action, DATA_IMPORT_BYTES },
+    { 0x30C4u, 2, &BatgirlPadScripts[7].action, DATA_IMPORT_BYTES },
+    { 0x30CCu, 2, &BatgirlPadScripts[8].action, DATA_IMPORT_BYTES },
+    { 0x30D4u, 2, &BatgirlPadScripts[9].action, DATA_IMPORT_BYTES },
+    { 0x30DCu, 2, &BatgirlPadScripts[10].action, DATA_IMPORT_BYTES },
+    { 0x30E4u, 2, &BatgirlPadScripts[11].action, DATA_IMPORT_BYTES },
+    { 0x30ECu, 2, &BatgirlPadScripts[12].action, DATA_IMPORT_BYTES },
+    { 0x3128u, 2, &PadPortInitTable[0].action, DATA_IMPORT_BYTES },
+    { 0x3130u, 2, &PadPortInitTable[1].action, DATA_IMPORT_BYTES },
+    { 0x3138u, 2, &PadPortInitTable[2].action, DATA_IMPORT_BYTES },
+    { 0x3140u, 2, &PadPortInitTable[3].action, DATA_IMPORT_BYTES },
+    { 0x3148u, 2, &PadPortInitTable[4].action, DATA_IMPORT_BYTES },
+    { 0x3150u, 2, &PadPortInitTable[5].action, DATA_IMPORT_BYTES },
+    { 0x3158u, 2, &PadPortInitTable[6].action, DATA_IMPORT_BYTES },
+    { 0x3160u, 2, &PadPortInitTable[7].action, DATA_IMPORT_BYTES },
+    { 0x3168u, 2, &PadPortInitTable[8].action, DATA_IMPORT_BYTES },
+    { 0x3170u, 2, &PadPortInitTable[9].action, DATA_IMPORT_BYTES },
+    { 0x3178u, 2, &PadPortInitTable[10].action, DATA_IMPORT_BYTES },
+    { 0x3180u, 2, &PadPortInitTable[11].action, DATA_IMPORT_BYTES },
+    { 0x3188u, 2, &PadPortInitTable[12].action, DATA_IMPORT_BYTES },
+    { 0x3190u, 2, &PadPortInitTable[13].action, DATA_IMPORT_BYTES },
+    { 0x3198u, 2, &PadPortInitTable[14].action, DATA_IMPORT_BYTES },
+    { 0x31A0u, 2, &PadPortInitTable[15].action, DATA_IMPORT_BYTES },
+    { 0x31A8u, 2, &PadPortInitTable[16].action, DATA_IMPORT_BYTES },
+    { 0x31B0u, 2, &PadPortInitTable[17].action, DATA_IMPORT_BYTES },
+    { 0x31B8u, 2, &PadPortInitTable[18].action, DATA_IMPORT_BYTES },
+    { 0x31C0u, 2, &PadPortInitTable[19].action, DATA_IMPORT_BYTES },
+    { 0x31C8u, 2, &PadPortInitTable[20].action, DATA_IMPORT_BYTES },
+    { 0x31D0u, 2, &PadPortInitTable[21].action, DATA_IMPORT_BYTES },
+    { 0x31D8u, 2, &PadPortInitTable[22].action, DATA_IMPORT_BYTES },
+    { 0x31E0u, 2, &PadPortInitTable[23].action, DATA_IMPORT_BYTES },
+    { 0x31E8u, 2, &PadPortInitTable[24].action, DATA_IMPORT_BYTES },
+    { 0x31F0u, 2, &PadPortInitTable[25].action, DATA_IMPORT_BYTES },
+    { 0x31F8u, 2, &PadPortInitTable[26].action, DATA_IMPORT_BYTES },
+    { 0x3200u, 2, &PadPortInitTable[27].action, DATA_IMPORT_BYTES },
+    { 0x3208u, 2, &PadPortInitTable[28].action, DATA_IMPORT_BYTES },
+    { 0x3210u, 2, &PadPortInitTable[29].action, DATA_IMPORT_BYTES },
+    { 0x42660u, 1, &BatmanComboMoves[0].type, DATA_IMPORT_BYTES },
+    { 0x42661u, 1, &BatmanComboMoves[0].minB88, DATA_IMPORT_BYTES },
+    { 0x42662u, 2, &BatmanComboMoves[0].id, DATA_IMPORT_BYTES },
+    { 0x42664u, 2, &BatmanComboMoves[0].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42666u, 1, &BatmanComboMoves[0].len, DATA_IMPORT_BYTES },
+    { 0x4266Cu, 1, &BatmanComboMoves[1].type, DATA_IMPORT_BYTES },
+    { 0x4266Du, 1, &BatmanComboMoves[1].minB88, DATA_IMPORT_BYTES },
+    { 0x4266Eu, 2, &BatmanComboMoves[1].id, DATA_IMPORT_BYTES },
+    { 0x42670u, 2, &BatmanComboMoves[1].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42672u, 1, &BatmanComboMoves[1].len, DATA_IMPORT_BYTES },
+    { 0x42678u, 1, &BatmanComboMoves[2].type, DATA_IMPORT_BYTES },
+    { 0x42679u, 1, &BatmanComboMoves[2].minB88, DATA_IMPORT_BYTES },
+    { 0x4267Au, 2, &BatmanComboMoves[2].id, DATA_IMPORT_BYTES },
+    { 0x4267Cu, 2, &BatmanComboMoves[2].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4267Eu, 1, &BatmanComboMoves[2].len, DATA_IMPORT_BYTES },
+    { 0x42684u, 1, &BatmanComboMoves[3].type, DATA_IMPORT_BYTES },
+    { 0x42685u, 1, &BatmanComboMoves[3].minB88, DATA_IMPORT_BYTES },
+    { 0x42686u, 2, &BatmanComboMoves[3].id, DATA_IMPORT_BYTES },
+    { 0x42688u, 2, &BatmanComboMoves[3].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4268Au, 1, &BatmanComboMoves[3].len, DATA_IMPORT_BYTES },
+    { 0x42690u, 1, &BatmanComboMoves[4].type, DATA_IMPORT_BYTES },
+    { 0x42691u, 1, &BatmanComboMoves[4].minB88, DATA_IMPORT_BYTES },
+    { 0x42692u, 2, &BatmanComboMoves[4].id, DATA_IMPORT_BYTES },
+    { 0x42694u, 2, &BatmanComboMoves[4].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42696u, 1, &BatmanComboMoves[4].len, DATA_IMPORT_BYTES },
+    { 0x4269Cu, 1, &BatmanComboMoves[5].type, DATA_IMPORT_BYTES },
+    { 0x4269Du, 1, &BatmanComboMoves[5].minB88, DATA_IMPORT_BYTES },
+    { 0x4269Eu, 2, &BatmanComboMoves[5].id, DATA_IMPORT_BYTES },
+    { 0x426A0u, 2, &BatmanComboMoves[5].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426A2u, 1, &BatmanComboMoves[5].len, DATA_IMPORT_BYTES },
+    { 0x426A8u, 1, &BatmanComboMoves[6].type, DATA_IMPORT_BYTES },
+    { 0x426A9u, 1, &BatmanComboMoves[6].minB88, DATA_IMPORT_BYTES },
+    { 0x426AAu, 2, &BatmanComboMoves[6].id, DATA_IMPORT_BYTES },
+    { 0x426ACu, 2, &BatmanComboMoves[6].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426AEu, 1, &BatmanComboMoves[6].len, DATA_IMPORT_BYTES },
+    { 0x426B4u, 1, &BatmanComboMoves[7].type, DATA_IMPORT_BYTES },
+    { 0x426B5u, 1, &BatmanComboMoves[7].minB88, DATA_IMPORT_BYTES },
+    { 0x426B6u, 2, &BatmanComboMoves[7].id, DATA_IMPORT_BYTES },
+    { 0x426B8u, 2, &BatmanComboMoves[7].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426BAu, 1, &BatmanComboMoves[7].len, DATA_IMPORT_BYTES },
+    { 0x426C0u, 1, &BatmanComboMoves[8].type, DATA_IMPORT_BYTES },
+    { 0x426C1u, 1, &BatmanComboMoves[8].minB88, DATA_IMPORT_BYTES },
+    { 0x426C2u, 2, &BatmanComboMoves[8].id, DATA_IMPORT_BYTES },
+    { 0x426C4u, 2, &BatmanComboMoves[8].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426C6u, 1, &BatmanComboMoves[8].len, DATA_IMPORT_BYTES },
+    { 0x426CCu, 1, &BatmanComboMoves[9].type, DATA_IMPORT_BYTES },
+    { 0x426CDu, 1, &BatmanComboMoves[9].minB88, DATA_IMPORT_BYTES },
+    { 0x426CEu, 2, &BatmanComboMoves[9].id, DATA_IMPORT_BYTES },
+    { 0x426D0u, 2, &BatmanComboMoves[9].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426D2u, 1, &BatmanComboMoves[9].len, DATA_IMPORT_BYTES },
+    { 0x426D8u, 1, &BatmanComboMoves[10].type, DATA_IMPORT_BYTES },
+    { 0x426D9u, 1, &BatmanComboMoves[10].minB88, DATA_IMPORT_BYTES },
+    { 0x426DAu, 2, &BatmanComboMoves[10].id, DATA_IMPORT_BYTES },
+    { 0x426DCu, 2, &BatmanComboMoves[10].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426DEu, 1, &BatmanComboMoves[10].len, DATA_IMPORT_BYTES },
+    { 0x426E4u, 1, &BatmanComboMoves[11].type, DATA_IMPORT_BYTES },
+    { 0x426E5u, 1, &BatmanComboMoves[11].minB88, DATA_IMPORT_BYTES },
+    { 0x426E6u, 2, &BatmanComboMoves[11].id, DATA_IMPORT_BYTES },
+    { 0x426E8u, 2, &BatmanComboMoves[11].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426EAu, 1, &BatmanComboMoves[11].len, DATA_IMPORT_BYTES },
+    { 0x426F0u, 1, &BatmanComboMoves[12].type, DATA_IMPORT_BYTES },
+    { 0x426F1u, 1, &BatmanComboMoves[12].minB88, DATA_IMPORT_BYTES },
+    { 0x426F2u, 2, &BatmanComboMoves[12].id, DATA_IMPORT_BYTES },
+    { 0x426F4u, 2, &BatmanComboMoves[12].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x426F6u, 1, &BatmanComboMoves[12].len, DATA_IMPORT_BYTES },
+    { 0x426FCu, 1, &BatmanComboMoves[13].type, DATA_IMPORT_BYTES },
+    { 0x426FDu, 1, &BatmanComboMoves[13].minB88, DATA_IMPORT_BYTES },
+    { 0x426FEu, 2, &BatmanComboMoves[13].id, DATA_IMPORT_BYTES },
+    { 0x42700u, 2, &BatmanComboMoves[13].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42702u, 1, &BatmanComboMoves[13].len, DATA_IMPORT_BYTES },
+    { 0x42708u, 1, &BatgirlComboMoves[0].type, DATA_IMPORT_BYTES },
+    { 0x42709u, 1, &BatgirlComboMoves[0].minB88, DATA_IMPORT_BYTES },
+    { 0x4270Au, 2, &BatgirlComboMoves[0].id, DATA_IMPORT_BYTES },
+    { 0x4270Cu, 2, &BatgirlComboMoves[0].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4270Eu, 1, &BatgirlComboMoves[0].len, DATA_IMPORT_BYTES },
+    { 0x42714u, 1, &BatgirlComboMoves[1].type, DATA_IMPORT_BYTES },
+    { 0x42715u, 1, &BatgirlComboMoves[1].minB88, DATA_IMPORT_BYTES },
+    { 0x42716u, 2, &BatgirlComboMoves[1].id, DATA_IMPORT_BYTES },
+    { 0x42718u, 2, &BatgirlComboMoves[1].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4271Au, 1, &BatgirlComboMoves[1].len, DATA_IMPORT_BYTES },
+    { 0x42720u, 1, &BatgirlComboMoves[2].type, DATA_IMPORT_BYTES },
+    { 0x42721u, 1, &BatgirlComboMoves[2].minB88, DATA_IMPORT_BYTES },
+    { 0x42722u, 2, &BatgirlComboMoves[2].id, DATA_IMPORT_BYTES },
+    { 0x42724u, 2, &BatgirlComboMoves[2].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42726u, 1, &BatgirlComboMoves[2].len, DATA_IMPORT_BYTES },
+    { 0x4272Cu, 1, &BatgirlComboMoves[3].type, DATA_IMPORT_BYTES },
+    { 0x4272Du, 1, &BatgirlComboMoves[3].minB88, DATA_IMPORT_BYTES },
+    { 0x4272Eu, 2, &BatgirlComboMoves[3].id, DATA_IMPORT_BYTES },
+    { 0x42730u, 2, &BatgirlComboMoves[3].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42732u, 1, &BatgirlComboMoves[3].len, DATA_IMPORT_BYTES },
+    { 0x42738u, 1, &BatgirlComboMoves[4].type, DATA_IMPORT_BYTES },
+    { 0x42739u, 1, &BatgirlComboMoves[4].minB88, DATA_IMPORT_BYTES },
+    { 0x4273Au, 2, &BatgirlComboMoves[4].id, DATA_IMPORT_BYTES },
+    { 0x4273Cu, 2, &BatgirlComboMoves[4].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4273Eu, 1, &BatgirlComboMoves[4].len, DATA_IMPORT_BYTES },
+    { 0x42744u, 1, &BatgirlComboMoves[5].type, DATA_IMPORT_BYTES },
+    { 0x42745u, 1, &BatgirlComboMoves[5].minB88, DATA_IMPORT_BYTES },
+    { 0x42746u, 2, &BatgirlComboMoves[5].id, DATA_IMPORT_BYTES },
+    { 0x42748u, 2, &BatgirlComboMoves[5].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4274Au, 1, &BatgirlComboMoves[5].len, DATA_IMPORT_BYTES },
+    { 0x42750u, 1, &BatgirlComboMoves[6].type, DATA_IMPORT_BYTES },
+    { 0x42751u, 1, &BatgirlComboMoves[6].minB88, DATA_IMPORT_BYTES },
+    { 0x42752u, 2, &BatgirlComboMoves[6].id, DATA_IMPORT_BYTES },
+    { 0x42754u, 2, &BatgirlComboMoves[6].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42756u, 1, &BatgirlComboMoves[6].len, DATA_IMPORT_BYTES },
+    { 0x4275Cu, 1, &BatgirlComboMoves[7].type, DATA_IMPORT_BYTES },
+    { 0x4275Du, 1, &BatgirlComboMoves[7].minB88, DATA_IMPORT_BYTES },
+    { 0x4275Eu, 2, &BatgirlComboMoves[7].id, DATA_IMPORT_BYTES },
+    { 0x42760u, 2, &BatgirlComboMoves[7].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42762u, 1, &BatgirlComboMoves[7].len, DATA_IMPORT_BYTES },
+    { 0x42768u, 1, &BatgirlComboMoves[8].type, DATA_IMPORT_BYTES },
+    { 0x42769u, 1, &BatgirlComboMoves[8].minB88, DATA_IMPORT_BYTES },
+    { 0x4276Au, 2, &BatgirlComboMoves[8].id, DATA_IMPORT_BYTES },
+    { 0x4276Cu, 2, &BatgirlComboMoves[8].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4276Eu, 1, &BatgirlComboMoves[8].len, DATA_IMPORT_BYTES },
+    { 0x42774u, 1, &BatgirlComboMoves[9].type, DATA_IMPORT_BYTES },
+    { 0x42775u, 1, &BatgirlComboMoves[9].minB88, DATA_IMPORT_BYTES },
+    { 0x42776u, 2, &BatgirlComboMoves[9].id, DATA_IMPORT_BYTES },
+    { 0x42778u, 2, &BatgirlComboMoves[9].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4277Au, 1, &BatgirlComboMoves[9].len, DATA_IMPORT_BYTES },
+    { 0x42780u, 1, &BatgirlComboMoves[10].type, DATA_IMPORT_BYTES },
+    { 0x42781u, 1, &BatgirlComboMoves[10].minB88, DATA_IMPORT_BYTES },
+    { 0x42782u, 2, &BatgirlComboMoves[10].id, DATA_IMPORT_BYTES },
+    { 0x42784u, 2, &BatgirlComboMoves[10].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42786u, 1, &BatgirlComboMoves[10].len, DATA_IMPORT_BYTES },
+    { 0x4278Cu, 1, &BatgirlComboMoves[11].type, DATA_IMPORT_BYTES },
+    { 0x4278Du, 1, &BatgirlComboMoves[11].minB88, DATA_IMPORT_BYTES },
+    { 0x4278Eu, 2, &BatgirlComboMoves[11].id, DATA_IMPORT_BYTES },
+    { 0x42790u, 2, &BatgirlComboMoves[11].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42792u, 1, &BatgirlComboMoves[11].len, DATA_IMPORT_BYTES },
+    { 0x42798u, 1, &BatgirlComboMoves[12].type, DATA_IMPORT_BYTES },
+    { 0x42799u, 1, &BatgirlComboMoves[12].minB88, DATA_IMPORT_BYTES },
+    { 0x4279Au, 2, &BatgirlComboMoves[12].id, DATA_IMPORT_BYTES },
+    { 0x4279Cu, 2, &BatgirlComboMoves[12].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4279Eu, 1, &BatgirlComboMoves[12].len, DATA_IMPORT_BYTES },
+    { 0x427A4u, 1, &BatgirlComboMoves[13].type, DATA_IMPORT_BYTES },
+    { 0x427A5u, 1, &BatgirlComboMoves[13].minB88, DATA_IMPORT_BYTES },
+    { 0x427A6u, 2, &BatgirlComboMoves[13].id, DATA_IMPORT_BYTES },
+    { 0x427A8u, 2, &BatgirlComboMoves[13].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427AAu, 1, &BatgirlComboMoves[13].len, DATA_IMPORT_BYTES },
+    { 0x427B0u, 1, &RobinComboMoves[0].type, DATA_IMPORT_BYTES },
+    { 0x427B1u, 1, &RobinComboMoves[0].minB88, DATA_IMPORT_BYTES },
+    { 0x427B2u, 2, &RobinComboMoves[0].id, DATA_IMPORT_BYTES },
+    { 0x427B4u, 2, &RobinComboMoves[0].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427B6u, 1, &RobinComboMoves[0].len, DATA_IMPORT_BYTES },
+    { 0x427BCu, 1, &RobinComboMoves[1].type, DATA_IMPORT_BYTES },
+    { 0x427BDu, 1, &RobinComboMoves[1].minB88, DATA_IMPORT_BYTES },
+    { 0x427BEu, 2, &RobinComboMoves[1].id, DATA_IMPORT_BYTES },
+    { 0x427C0u, 2, &RobinComboMoves[1].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427C2u, 1, &RobinComboMoves[1].len, DATA_IMPORT_BYTES },
+    { 0x427C8u, 1, &RobinComboMoves[2].type, DATA_IMPORT_BYTES },
+    { 0x427C9u, 1, &RobinComboMoves[2].minB88, DATA_IMPORT_BYTES },
+    { 0x427CAu, 2, &RobinComboMoves[2].id, DATA_IMPORT_BYTES },
+    { 0x427CCu, 2, &RobinComboMoves[2].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427CEu, 1, &RobinComboMoves[2].len, DATA_IMPORT_BYTES },
+    { 0x427D4u, 1, &RobinComboMoves[3].type, DATA_IMPORT_BYTES },
+    { 0x427D5u, 1, &RobinComboMoves[3].minB88, DATA_IMPORT_BYTES },
+    { 0x427D6u, 2, &RobinComboMoves[3].id, DATA_IMPORT_BYTES },
+    { 0x427D8u, 2, &RobinComboMoves[3].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427DAu, 1, &RobinComboMoves[3].len, DATA_IMPORT_BYTES },
+    { 0x427E0u, 1, &RobinComboMoves[4].type, DATA_IMPORT_BYTES },
+    { 0x427E1u, 1, &RobinComboMoves[4].minB88, DATA_IMPORT_BYTES },
+    { 0x427E2u, 2, &RobinComboMoves[4].id, DATA_IMPORT_BYTES },
+    { 0x427E4u, 2, &RobinComboMoves[4].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427E6u, 1, &RobinComboMoves[4].len, DATA_IMPORT_BYTES },
+    { 0x427ECu, 1, &RobinComboMoves[5].type, DATA_IMPORT_BYTES },
+    { 0x427EDu, 1, &RobinComboMoves[5].minB88, DATA_IMPORT_BYTES },
+    { 0x427EEu, 2, &RobinComboMoves[5].id, DATA_IMPORT_BYTES },
+    { 0x427F0u, 2, &RobinComboMoves[5].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427F2u, 1, &RobinComboMoves[5].len, DATA_IMPORT_BYTES },
+    { 0x427F8u, 1, &RobinComboMoves[6].type, DATA_IMPORT_BYTES },
+    { 0x427F9u, 1, &RobinComboMoves[6].minB88, DATA_IMPORT_BYTES },
+    { 0x427FAu, 2, &RobinComboMoves[6].id, DATA_IMPORT_BYTES },
+    { 0x427FCu, 2, &RobinComboMoves[6].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x427FEu, 1, &RobinComboMoves[6].len, DATA_IMPORT_BYTES },
+    { 0x42804u, 1, &RobinComboMoves[7].type, DATA_IMPORT_BYTES },
+    { 0x42805u, 1, &RobinComboMoves[7].minB88, DATA_IMPORT_BYTES },
+    { 0x42806u, 2, &RobinComboMoves[7].id, DATA_IMPORT_BYTES },
+    { 0x42808u, 2, &RobinComboMoves[7].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4280Au, 1, &RobinComboMoves[7].len, DATA_IMPORT_BYTES },
+    { 0x42810u, 1, &RobinComboMoves[8].type, DATA_IMPORT_BYTES },
+    { 0x42811u, 1, &RobinComboMoves[8].minB88, DATA_IMPORT_BYTES },
+    { 0x42812u, 2, &RobinComboMoves[8].id, DATA_IMPORT_BYTES },
+    { 0x42814u, 2, &RobinComboMoves[8].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42816u, 1, &RobinComboMoves[8].len, DATA_IMPORT_BYTES },
+    { 0x4281Cu, 1, &RobinComboMoves[9].type, DATA_IMPORT_BYTES },
+    { 0x4281Du, 1, &RobinComboMoves[9].minB88, DATA_IMPORT_BYTES },
+    { 0x4281Eu, 2, &RobinComboMoves[9].id, DATA_IMPORT_BYTES },
+    { 0x42820u, 2, &RobinComboMoves[9].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42822u, 1, &RobinComboMoves[9].len, DATA_IMPORT_BYTES },
+    { 0x42828u, 1, &RobinComboMoves[10].type, DATA_IMPORT_BYTES },
+    { 0x42829u, 1, &RobinComboMoves[10].minB88, DATA_IMPORT_BYTES },
+    { 0x4282Au, 2, &RobinComboMoves[10].id, DATA_IMPORT_BYTES },
+    { 0x4282Cu, 2, &RobinComboMoves[10].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4282Eu, 1, &RobinComboMoves[10].len, DATA_IMPORT_BYTES },
+    { 0x42834u, 1, &RobinComboMoves[11].type, DATA_IMPORT_BYTES },
+    { 0x42835u, 1, &RobinComboMoves[11].minB88, DATA_IMPORT_BYTES },
+    { 0x42836u, 2, &RobinComboMoves[11].id, DATA_IMPORT_BYTES },
+    { 0x42838u, 2, &RobinComboMoves[11].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x4283Au, 1, &RobinComboMoves[11].len, DATA_IMPORT_BYTES },
+    { 0x42840u, 1, &RobinComboMoves[12].type, DATA_IMPORT_BYTES },
+    { 0x42841u, 1, &RobinComboMoves[12].minB88, DATA_IMPORT_BYTES },
+    { 0x42842u, 2, &RobinComboMoves[12].id, DATA_IMPORT_BYTES },
+    { 0x42844u, 2, &RobinComboMoves[12].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42846u, 1, &RobinComboMoves[12].len, DATA_IMPORT_BYTES },
+    { 0x4284Cu, 1, &RobinComboMoves[13].type, DATA_IMPORT_BYTES },
+    { 0x4284Du, 1, &RobinComboMoves[13].minB88, DATA_IMPORT_BYTES },
+    { 0x4284Eu, 2, &RobinComboMoves[13].id, DATA_IMPORT_BYTES },
+    { 0x42850u, 2, &RobinComboMoves[13].turnSpeed, DATA_IMPORT_BYTES },
+    { 0x42852u, 1, &RobinComboMoves[13].len, DATA_IMPORT_BYTES },
+    { 0x42858u, 2, &ActorKindTable[0].kind, DATA_IMPORT_BYTES },
+    { 0x4285Cu, 2, &ActorKindTable[0].baseFlags, DATA_IMPORT_BYTES },
+    { 0x42870u, 4, &ActorKindTable[0].fileName, DATA_IMPORT_BYTES },
+    { 0x42874u, 1, &ActorKindTable[0].b1C, DATA_IMPORT_BYTES },
+    { 0x42875u, 1, &ActorKindTable[0].b1D, DATA_IMPORT_BYTES },
+    { 0x42876u, 1, &ActorKindTable[0].b1E, DATA_IMPORT_BYTES },
+    { 0x42877u, 1, &ActorKindTable[0].b1F, DATA_IMPORT_BYTES },
+    { 0x42878u, 1, &ActorKindTable[0].b20, DATA_IMPORT_BYTES },
+    { 0x42879u, 1, &ActorKindTable[0].b21, DATA_IMPORT_BYTES },
+    { 0x4287Au, 1, &ActorKindTable[0].b22, DATA_IMPORT_BYTES },
+    { 0x4287Bu, 1, &ActorKindTable[0].b23, DATA_IMPORT_BYTES },
+    { 0x4287Cu, 2, &ActorKindTable[0].boostTimer, DATA_IMPORT_BYTES },
+    { 0x4287Eu, 1, &ActorKindTable[0].b26, DATA_IMPORT_BYTES },
+    { 0x4287Fu, 1, &ActorKindTable[0].b27, DATA_IMPORT_BYTES },
+    { 0x42880u, 4, &ActorKindTable[0].flagsA, DATA_IMPORT_BYTES },
+    { 0x42884u, 4, &ActorKindTable[0].flagsB, DATA_IMPORT_BYTES },
+    { 0x42888u, 4, &ActorKindTable[0].activeMask, DATA_IMPORT_BYTES },
+    { 0x4288Cu, 4, &ActorKindTable[0].storedMask, DATA_IMPORT_BYTES },
+    { 0x42890u, 22, &ActorKindTable[0].cnt38, DATA_IMPORT_BYTES },
+    { 0x428A6u, 18, &ActorKindTable[0].cnt4E, DATA_IMPORT_BYTES },
+    { 0x428B8u, 2, &ActorKindTable[1].kind, DATA_IMPORT_BYTES },
+    { 0x428BCu, 2, &ActorKindTable[1].baseFlags, DATA_IMPORT_BYTES },
+    { 0x428D0u, 4, &ActorKindTable[1].fileName, DATA_IMPORT_BYTES },
+    { 0x428D4u, 1, &ActorKindTable[1].b1C, DATA_IMPORT_BYTES },
+    { 0x428D5u, 1, &ActorKindTable[1].b1D, DATA_IMPORT_BYTES },
+    { 0x428D6u, 1, &ActorKindTable[1].b1E, DATA_IMPORT_BYTES },
+    { 0x428D7u, 1, &ActorKindTable[1].b1F, DATA_IMPORT_BYTES },
+    { 0x428D8u, 1, &ActorKindTable[1].b20, DATA_IMPORT_BYTES },
+    { 0x428D9u, 1, &ActorKindTable[1].b21, DATA_IMPORT_BYTES },
+    { 0x428DAu, 1, &ActorKindTable[1].b22, DATA_IMPORT_BYTES },
+    { 0x428DBu, 1, &ActorKindTable[1].b23, DATA_IMPORT_BYTES },
+    { 0x428DCu, 2, &ActorKindTable[1].boostTimer, DATA_IMPORT_BYTES },
+    { 0x428DEu, 1, &ActorKindTable[1].b26, DATA_IMPORT_BYTES },
+    { 0x428DFu, 1, &ActorKindTable[1].b27, DATA_IMPORT_BYTES },
+    { 0x428E0u, 4, &ActorKindTable[1].flagsA, DATA_IMPORT_BYTES },
+    { 0x428E4u, 4, &ActorKindTable[1].flagsB, DATA_IMPORT_BYTES },
+    { 0x428E8u, 4, &ActorKindTable[1].activeMask, DATA_IMPORT_BYTES },
+    { 0x428ECu, 4, &ActorKindTable[1].storedMask, DATA_IMPORT_BYTES },
+    { 0x428F0u, 22, &ActorKindTable[1].cnt38, DATA_IMPORT_BYTES },
+    { 0x42906u, 18, &ActorKindTable[1].cnt4E, DATA_IMPORT_BYTES },
+    { 0x42918u, 2, &ActorKindTable[2].kind, DATA_IMPORT_BYTES },
+    { 0x4291Cu, 2, &ActorKindTable[2].baseFlags, DATA_IMPORT_BYTES },
+    { 0x42930u, 4, &ActorKindTable[2].fileName, DATA_IMPORT_BYTES },
+    { 0x42934u, 1, &ActorKindTable[2].b1C, DATA_IMPORT_BYTES },
+    { 0x42935u, 1, &ActorKindTable[2].b1D, DATA_IMPORT_BYTES },
+    { 0x42936u, 1, &ActorKindTable[2].b1E, DATA_IMPORT_BYTES },
+    { 0x42937u, 1, &ActorKindTable[2].b1F, DATA_IMPORT_BYTES },
+    { 0x42938u, 1, &ActorKindTable[2].b20, DATA_IMPORT_BYTES },
+    { 0x42939u, 1, &ActorKindTable[2].b21, DATA_IMPORT_BYTES },
+    { 0x4293Au, 1, &ActorKindTable[2].b22, DATA_IMPORT_BYTES },
+    { 0x4293Bu, 1, &ActorKindTable[2].b23, DATA_IMPORT_BYTES },
+    { 0x4293Cu, 2, &ActorKindTable[2].boostTimer, DATA_IMPORT_BYTES },
+    { 0x4293Eu, 1, &ActorKindTable[2].b26, DATA_IMPORT_BYTES },
+    { 0x4293Fu, 1, &ActorKindTable[2].b27, DATA_IMPORT_BYTES },
+    { 0x42940u, 4, &ActorKindTable[2].flagsA, DATA_IMPORT_BYTES },
+    { 0x42944u, 4, &ActorKindTable[2].flagsB, DATA_IMPORT_BYTES },
+    { 0x42948u, 4, &ActorKindTable[2].activeMask, DATA_IMPORT_BYTES },
+    { 0x4294Cu, 4, &ActorKindTable[2].storedMask, DATA_IMPORT_BYTES },
+    { 0x42950u, 22, &ActorKindTable[2].cnt38, DATA_IMPORT_BYTES },
+    { 0x42966u, 18, &ActorKindTable[2].cnt4E, DATA_IMPORT_BYTES },
+    { 0, sizeof(ComboScript0), ComboScript0, DATA_IMPORT_ZERO },
+    { 0x42A3Cu, 20, &ComboScript0[0].cmd, DATA_IMPORT_BYTES },
+    { 0x42A5Cu, 20, &ComboScript0[1].cmd, DATA_IMPORT_BYTES },
+    { 0x42A7Cu, 20, &ComboScript0[2].cmd, DATA_IMPORT_BYTES },
+    { 0x42A9Cu, 20, &ComboScript0[3].cmd, DATA_IMPORT_BYTES },
+    { 0x42ABCu, 20, &ComboScript0[4].cmd, DATA_IMPORT_BYTES },
+    { 0x42ADCu, 20, &ComboScript0[5].cmd, DATA_IMPORT_BYTES },
+    { 0x42AFCu, 20, &ComboScript0[6].cmd, DATA_IMPORT_BYTES },
+    { 0x42B1Cu, 20, &ComboScript0[7].cmd, DATA_IMPORT_BYTES },
+    { 0x42B3Cu, 20, &ComboScript0[8].cmd, DATA_IMPORT_BYTES },
+    { 0x42B5Cu, 20, &ComboScript0[9].cmd, DATA_IMPORT_BYTES },
+    { 0x42B7Cu, 20, &ComboScript0[10].cmd, DATA_IMPORT_BYTES },
+    { 0x42B9Cu, 20, &ComboScript0[11].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(ComboScript1), ComboScript1, DATA_IMPORT_ZERO },
+    { 0x42BBCu, 20, &ComboScript1[0].cmd, DATA_IMPORT_BYTES },
+    { 0x42BDCu, 20, &ComboScript1[1].cmd, DATA_IMPORT_BYTES },
+    { 0x42BFCu, 20, &ComboScript1[2].cmd, DATA_IMPORT_BYTES },
+    { 0x42C1Cu, 20, &ComboScript1[3].cmd, DATA_IMPORT_BYTES },
+    { 0x42C3Cu, 20, &ComboScript1[4].cmd, DATA_IMPORT_BYTES },
+    { 0x42C5Cu, 20, &ComboScript1[5].cmd, DATA_IMPORT_BYTES },
+    { 0x42C7Cu, 20, &ComboScript1[6].cmd, DATA_IMPORT_BYTES },
+    { 0x42C9Cu, 20, &ComboScript1[7].cmd, DATA_IMPORT_BYTES },
+    { 0x42CBCu, 20, &ComboScript1[8].cmd, DATA_IMPORT_BYTES },
+    { 0x42CDCu, 20, &ComboScript1[9].cmd, DATA_IMPORT_BYTES },
+    { 0x42CFCu, 20, &ComboScript1[10].cmd, DATA_IMPORT_BYTES },
+    { 0x42D1Cu, 20, &ComboScript1[11].cmd, DATA_IMPORT_BYTES },
+    { 0x42D3Cu, 20, &ComboScript1[12].cmd, DATA_IMPORT_BYTES },
+    { 0x42D5Cu, 20, &ComboScript1[13].cmd, DATA_IMPORT_BYTES },
+    { 0x42D7Cu, 20, &ComboScript1[14].cmd, DATA_IMPORT_BYTES },
+    { 0x42D9Cu, 20, &ComboScript1[15].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(ComboScript2), ComboScript2, DATA_IMPORT_ZERO },
+    { 0x42DBCu, 20, &ComboScript2[0].cmd, DATA_IMPORT_BYTES },
+    { 0x42DDCu, 20, &ComboScript2[1].cmd, DATA_IMPORT_BYTES },
+    { 0x42DFCu, 20, &ComboScript2[2].cmd, DATA_IMPORT_BYTES },
+    { 0x42E1Cu, 20, &ComboScript2[3].cmd, DATA_IMPORT_BYTES },
+    { 0x42E3Cu, 20, &ComboScript2[4].cmd, DATA_IMPORT_BYTES },
+    { 0x42E5Cu, 20, &ComboScript2[5].cmd, DATA_IMPORT_BYTES },
+    { 0x42E7Cu, 20, &ComboScript2[6].cmd, DATA_IMPORT_BYTES },
+    { 0x42E9Cu, 20, &ComboScript2[7].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(ComboScript3), ComboScript3, DATA_IMPORT_ZERO },
+    { 0x42EBCu, 20, &ComboScript3[0].cmd, DATA_IMPORT_BYTES },
+    { 0x42EDCu, 20, &ComboScript3[1].cmd, DATA_IMPORT_BYTES },
+    { 0x42EFCu, 20, &ComboScript3[2].cmd, DATA_IMPORT_BYTES },
+    { 0x42F1Cu, 20, &ComboScript3[3].cmd, DATA_IMPORT_BYTES },
+    { 0x42F3Cu, 20, &ComboScript3[4].cmd, DATA_IMPORT_BYTES },
+    { 0x42F5Cu, 20, &ComboScript3[5].cmd, DATA_IMPORT_BYTES },
+    { 0x42F7Cu, 20, &ComboScript3[6].cmd, DATA_IMPORT_BYTES },
+    { 0x42F9Cu, 20, &ComboScript3[7].cmd, DATA_IMPORT_BYTES },
+    { 0x42FBCu, 20, &ComboScript3[8].cmd, DATA_IMPORT_BYTES },
+    { 0x42FDCu, 20, &ComboScript3[9].cmd, DATA_IMPORT_BYTES },
+    { 0x42FFCu, 20, &ComboScript3[10].cmd, DATA_IMPORT_BYTES },
+    { 0x4301Cu, 20, &ComboScript3[11].cmd, DATA_IMPORT_BYTES },
+    { 0x4303Cu, 20, &ComboScript3[12].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(ComboScript4), ComboScript4, DATA_IMPORT_ZERO },
+    { 0x4305Cu, 20, &ComboScript4[0].cmd, DATA_IMPORT_BYTES },
+    { 0x4307Cu, 20, &ComboScript4[1].cmd, DATA_IMPORT_BYTES },
+    { 0x4309Cu, 20, &ComboScript4[2].cmd, DATA_IMPORT_BYTES },
+    { 0x430BCu, 20, &ComboScript4[3].cmd, DATA_IMPORT_BYTES },
+    { 0x430DCu, 20, &ComboScript4[4].cmd, DATA_IMPORT_BYTES },
+    { 0x430FCu, 20, &ComboScript4[5].cmd, DATA_IMPORT_BYTES },
+    { 0x4311Cu, 20, &ComboScript4[6].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(ComboScript5), ComboScript5, DATA_IMPORT_ZERO },
+    { 0x4313Cu, 20, &ComboScript5[0].cmd, DATA_IMPORT_BYTES },
+    { 0x4315Cu, 20, &ComboScript5[1].cmd, DATA_IMPORT_BYTES },
+    { 0x4317Cu, 20, &ComboScript5[2].cmd, DATA_IMPORT_BYTES },
+    { 0x4319Cu, 20, &ComboScript5[3].cmd, DATA_IMPORT_BYTES },
+    { 0x431BCu, 20, &ComboScript5[4].cmd, DATA_IMPORT_BYTES },
+    { 0x431DCu, 20, &ComboScript5[5].cmd, DATA_IMPORT_BYTES },
+    { 0x431FCu, 20, &ComboScript5[6].cmd, DATA_IMPORT_BYTES },
+    { 0x4321Cu, 20, &ComboScript5[7].cmd, DATA_IMPORT_BYTES },
+    { 0x4323Cu, 20, &ComboScript5[8].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(BatmanComboScript), BatmanComboScript, DATA_IMPORT_ZERO },
+    { 0x43CDCu, 20, &BatmanComboScript[0].cmd, DATA_IMPORT_BYTES },
+    { 0x43CFCu, 20, &BatmanComboScript[1].cmd, DATA_IMPORT_BYTES },
+    { 0x43D1Cu, 20, &BatmanComboScript[2].cmd, DATA_IMPORT_BYTES },
+    { 0x43D3Cu, 20, &BatmanComboScript[3].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(RobinComboScript), RobinComboScript, DATA_IMPORT_ZERO },
+    { 0x43D5Cu, 20, &RobinComboScript[0].cmd, DATA_IMPORT_BYTES },
+    { 0x43D7Cu, 20, &RobinComboScript[1].cmd, DATA_IMPORT_BYTES },
+    { 0x43D9Cu, 20, &RobinComboScript[2].cmd, DATA_IMPORT_BYTES },
+    { 0x43DBCu, 20, &RobinComboScript[3].cmd, DATA_IMPORT_BYTES },
+    { 0, sizeof(BatgirlComboScript), BatgirlComboScript, DATA_IMPORT_ZERO },
+    { 0x43DDCu, 20, &BatgirlComboScript[0].cmd, DATA_IMPORT_BYTES },
+    { 0x43DFCu, 20, &BatgirlComboScript[1].cmd, DATA_IMPORT_BYTES },
+    { 0x43E1Cu, 20, &BatgirlComboScript[2].cmd, DATA_IMPORT_BYTES },
+    { 0x43E3Cu, 20, &BatgirlComboScript[3].cmd, DATA_IMPORT_BYTES },
+    { 0x4459Cu, 4, &DebugMenuLines[0].cur, DATA_IMPORT_BYTES },
+    { 0x445A0u, 4, &DebugMenuLines[0].prev, DATA_IMPORT_BYTES },
+    { 0x445A4u, 4, &DebugMenuLines[0].min, DATA_IMPORT_BYTES },
+    { 0x445A8u, 4, &DebugMenuLines[0].max, DATA_IMPORT_BYTES },
+    { 0x445B8u, 4, &DebugMenuLines[1].cur, DATA_IMPORT_BYTES },
+    { 0x445BCu, 4, &DebugMenuLines[1].prev, DATA_IMPORT_BYTES },
+    { 0x445C0u, 4, &DebugMenuLines[1].min, DATA_IMPORT_BYTES },
+    { 0x445C4u, 4, &DebugMenuLines[1].max, DATA_IMPORT_BYTES },
+    { 0x445D4u, 4, &DebugMenuLines[2].cur, DATA_IMPORT_BYTES },
+    { 0x445D8u, 4, &DebugMenuLines[2].prev, DATA_IMPORT_BYTES },
+    { 0x445DCu, 4, &DebugMenuLines[2].min, DATA_IMPORT_BYTES },
+    { 0x445E0u, 4, &DebugMenuLines[2].max, DATA_IMPORT_BYTES },
+    { 0x445F0u, 4, &DebugMenuLines[3].cur, DATA_IMPORT_BYTES },
+    { 0x445F4u, 4, &DebugMenuLines[3].prev, DATA_IMPORT_BYTES },
+    { 0x445F8u, 4, &DebugMenuLines[3].min, DATA_IMPORT_BYTES },
+    { 0x445FCu, 4, &DebugMenuLines[3].max, DATA_IMPORT_BYTES },
 };
 
 int Data_ImportOvl2(const u8 *image, u32 length)
@@ -1214,55 +2290,200 @@ int Data_ImportOvl2(const u8 *image, u32 length)
         return 0;
     }
 
-    ScriptCommandHandlers[0] = ImportCallback_0;
-    ScriptCommandHandlers[1] = ImportCallback_1;
-    ScriptCommandHandlers[2] = ImportCallback_2;
+    BatmanPadScripts[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x264);
+    BatmanPadScripts[1].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x278);
+    BatmanPadScripts[2].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2A0);
+    BatmanPadScripts[3].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x28C);
+    BatmanPadScripts[4].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2E4);
+    BatmanPadScripts[5].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2B4);
+    BatmanPadScripts[6].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2FC);
+    BatmanPadScripts[7].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2CC);
+    BatmanPadScripts[8].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x390);
+    BatmanPadScripts[9].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x1E0);
+    BatmanPadScripts[10].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x20C);
+    BatmanPadScripts[11].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
+    BatmanPadScripts[12].cmds = (const PadCmd *)(NULL);
+    RobinPadScripts[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x264);
+    RobinPadScripts[1].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x278);
+    RobinPadScripts[2].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2A0);
+    RobinPadScripts[3].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x28C);
+    RobinPadScripts[4].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2E4);
+    RobinPadScripts[5].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2FC);
+    RobinPadScripts[6].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2CC);
+    RobinPadScripts[7].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2B4);
+    RobinPadScripts[8].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x3A8);
+    RobinPadScripts[9].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x390);
+    RobinPadScripts[10].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x3E0);
+    RobinPadScripts[11].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x370);
+    RobinPadScripts[12].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x1E0);
+    RobinPadScripts[13].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x20C);
+    RobinPadScripts[14].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
+    RobinPadScripts[15].cmds = (const PadCmd *)(NULL);
+    BatgirlPadScripts[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x264);
+    BatgirlPadScripts[1].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x278);
+    BatgirlPadScripts[2].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2A0);
+    BatgirlPadScripts[3].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x28C);
+    BatgirlPadScripts[4].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2E4);
+    BatgirlPadScripts[5].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2FC);
+    BatgirlPadScripts[6].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2CC);
+    BatgirlPadScripts[7].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2B4);
+    BatgirlPadScripts[8].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x340);
+    BatgirlPadScripts[9].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x1E0);
+    BatgirlPadScripts[10].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x20C);
+    BatgirlPadScripts[11].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
+    BatgirlPadScripts[12].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008FD80 + 0x20);
+    PadPortInitTable[1].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
+    PadPortInitTable[2].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[3].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[4].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[5].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[6].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[7].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[8].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[9].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[10].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[11].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[12].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[13].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[14].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[15].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[16].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[17].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[18].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[19].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[20].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[21].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[22].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[23].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[24].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[25].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[26].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[27].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[28].cmds = (const PadCmd *)(NULL);
+    PadPortInitTable[29].cmds = (const PadCmd *)(NULL);
+    ComboStepTables[0] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x28);
+    ComboStepTables[1] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x3C);
+    ComboStepTables[2] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x50);
+    ComboStepTables[3] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x60);
+    ComboStepTables[4] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x74);
+    ComboStepTables[5] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x90);
+    ComboStepTables[6] = (const AnimStep *)((const char *)&Import_PlayerWord + 0xB4);
+    ComboStepTables[7] = (const AnimStep *)((const char *)&Import_PlayerWord + 0xDC);
+    ComboStepTables[8] = (const AnimStep *)((const char *)&Import_PlayerWord + 0xE8);
+    ComboStepTables[9] = (const AnimStep *)((const char *)&Import_PlayerWord + 0xF4);
+    ComboStepTables[10] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x104);
+    ComboStepTables[11] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x118);
+    ComboStepTables[12] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x12C);
+    ComboStepTables[13] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x140);
+    ComboStepTables[14] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x15C);
+    ComboStepTables[15] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x16C);
+    ComboStepTables[16] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x17C);
+    ComboStepTables[17] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x18C);
+    ComboStepTables[18] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x1A0);
+    ComboStepTables[19] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x1B4);
+    ComboStepTables[20] = (const AnimStep *)((const char *)&Import_PlayerWord + 0x1C8);
+    LandAnimationList = (const AnimStep *)((const char *)&Import_PlayerWord + 0x1E0);
+    BatmanComboMoves[0].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x7C);
+    BatmanComboMoves[1].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x80);
+    BatmanComboMoves[2].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x84);
+    BatmanComboMoves[3].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x88);
+    BatmanComboMoves[4].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x8C);
+    BatmanComboMoves[5].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x90);
+    BatmanComboMoves[6].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x94);
+    BatmanComboMoves[7].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x98);
+    BatmanComboMoves[8].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x9C);
+    BatmanComboMoves[9].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xA0);
+    BatmanComboMoves[10].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xA4);
+    BatmanComboMoves[11].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xA8);
+    BatmanComboMoves[12].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xB0);
+    BatmanComboMoves[13].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xB8);
+    BatgirlComboMoves[0].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x7C);
+    BatgirlComboMoves[1].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x80);
+    BatgirlComboMoves[2].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x84);
+    BatgirlComboMoves[3].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x88);
+    BatgirlComboMoves[4].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xF0);
+    BatgirlComboMoves[5].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xF4);
+    BatgirlComboMoves[6].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xF8);
+    BatgirlComboMoves[7].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xFC);
+    BatgirlComboMoves[8].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x100);
+    BatgirlComboMoves[9].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x104);
+    BatgirlComboMoves[10].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x108);
+    BatgirlComboMoves[11].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x10C);
+    BatgirlComboMoves[12].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x110);
+    BatgirlComboMoves[13].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x114);
+    RobinComboMoves[0].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x7C);
+    RobinComboMoves[1].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x80);
+    RobinComboMoves[2].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x84);
+    RobinComboMoves[3].keys = (const u8 *)((const char *)&Import_MoveActorName + 0x88);
+    RobinComboMoves[4].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xC4);
+    RobinComboMoves[5].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xC8);
+    RobinComboMoves[6].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xCC);
+    RobinComboMoves[7].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xD0);
+    RobinComboMoves[8].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xD4);
+    RobinComboMoves[9].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xD8);
+    RobinComboMoves[10].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xDC);
+    RobinComboMoves[11].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xE0);
+    RobinComboMoves[12].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xE4);
+    RobinComboMoves[13].keys = (const u8 *)((const char *)&Import_MoveActorName + 0xE8);
+    ActorKindTable[0].script = &BatmanComboScript[1];
+    ActorKindTable[0].padScript = &BatmanPadScripts[0];
+    ActorKindTable[0].combos = &BatmanComboMoves[0];
+    ActorKindTable[1].script = &BatgirlComboScript[1];
+    ActorKindTable[1].padScript = &BatgirlPadScripts[0];
+    ActorKindTable[1].combos = &BatgirlComboMoves[0];
+    ActorKindTable[2].script = &RobinComboScript[1];
+    ActorKindTable[2].padScript = &RobinPadScripts[0];
+    ActorKindTable[2].combos = &RobinComboMoves[0];
+    ScriptCommandHandlers[0] = Import_StartPlayerAnim46IfLow;
+    ScriptCommandHandlers[1] = Import_TurnRampRight;
+    ScriptCommandHandlers[2] = Import_TurnRampLeft;
     ScriptCommandHandlers[3] = ImportCallback_3;
     ScriptCommandHandlers[4] = ImportCallback_4;
-    ScriptCommandHandlers[5] = ImportCallback_5;
-    ScriptCommandHandlers[6] = ImportCallback_6;
-    ScriptCommandHandlers[7] = ImportCallback_7;
-    ScriptCommandHandlers[8] = ImportCallback_8;
-    ScriptCommandHandlers[9] = ImportCallback_9;
-    ScriptCommandHandlers[10] = ImportCallback_10;
-    ScriptCommandHandlers[11] = ImportCallback_11;
-    ScriptCommandHandlers[12] = ImportCallback_12;
-    ScriptCommandHandlers[13] = ImportCallback_13;
-    ScriptCommandHandlers[14] = ImportCallback_14;
+    ScriptCommandHandlers[5] = Import_PlayerActionCrouchLook2;
+    ScriptCommandHandlers[6] = Import_PlayerActionCrouchLook;
+    ScriptCommandHandlers[7] = Import_SubCameraPanX;
+    ScriptCommandHandlers[8] = Import_AddCameraPanY;
+    ScriptCommandHandlers[9] = Import_SubCameraPanY;
+    ScriptCommandHandlers[10] = Import_SetActorFlag40;
+    ScriptCommandHandlers[11] = Import_SetActorFlag40AndResetCamera;
+    ScriptCommandHandlers[12] = Import_AddCameraPanX;
+    ScriptCommandHandlers[13] = Import_RunHandlerTableEntry;
+    ScriptCommandHandlers[14] = Import_FirePlayerSpecial;
     ScriptCommandHandlers[15] = ImportCallback_15;
-    ScriptCommandHandlers[16] = ImportCallback_16;
-    ScriptCommandHandlers[17] = ImportCallback_17;
-    ScriptCommandHandlers[18] = ImportCallback_18;
+    ScriptCommandHandlers[16] = Import_ToggleActorFlag400;
+    ScriptCommandHandlers[17] = Import_PassObjectPositionData;
+    ScriptCommandHandlers[18] = Import_UsePlayerSpare;
     ScriptCommandHandlers[19] = ImportCallback_19;
     ScriptCommandHandlers[20] = ImportCallback_20;
-    ScriptCommandHandlers[21] = ImportCallback_21;
+    ScriptCommandHandlers[21] = Import_BackwardsPush;
     ScriptCommandHandlers[22] = ImportCallback_22;
     ScriptCommandHandlers[23] = ImportCallback_23;
     ScriptCommandHandlers[24] = ImportCallback_24;
-    ScriptCommandHandlers[25] = ImportCallback_25;
-    ScriptCommandHandlers[26] = ImportCallback_25;
-    ScriptCommandHandlers[27] = ImportCallback_26;
-    ScriptCommandHandlers[28] = ImportCallback_27;
-    ScriptCommandHandlers[29] = ImportCallback_11;
-    ScriptCommandHandlers[30] = ImportCallback_28;
-    ScriptCommandHandlers[31] = ImportCallback_29;
-    ScriptCommandHandlers[32] = ImportCallback_30;
-    ScriptCommandHandlers[33] = ImportCallback_31;
-    ScriptCommandHandlers[34] = ImportCallback_32;
-    ScriptCommandHandlers[35] = ImportCallback_33;
-    ScriptCommandHandlers[36] = ImportCallback_34;
-    ScriptCommandHandlers[37] = ImportCallback_35;
-    ScriptCommandHandlers[38] = ImportCallback_36;
-    ScriptCommandHandlers[39] = ImportCallback_37;
-    ScriptCommandHandlers[40] = ImportCallback_38;
-    ScriptCommandHandlers[41] = ImportCallback_39;
-    ScriptCommandHandlers[42] = ImportCallback_40;
-    ScriptCommandHandlers[43] = ImportCallback_41;
-    ScriptCommandHandlers[44] = ImportCallback_42;
+    ScriptCommandHandlers[25] = Import_FirePlayerSpecialThunk;
+    ScriptCommandHandlers[26] = Import_FirePlayerSpecialThunk;
+    ScriptCommandHandlers[27] = Import_SetPlayerH56Plus100;
+    ScriptCommandHandlers[28] = Import_SetPlayerH56Minus100;
+    ScriptCommandHandlers[29] = Import_SetActorFlag40AndResetCamera;
+    ScriptCommandHandlers[30] = Import_ClearActorFlag40AndResetCamera;
+    ScriptCommandHandlers[31] = Import_SetPlayerH54Negative;
+    ScriptCommandHandlers[32] = Import_SetPlayerH54Positive;
+    ScriptCommandHandlers[33] = Import_PushCarriedForward;
+    ScriptCommandHandlers[34] = Import_PushCarriedBackward;
+    ScriptCommandHandlers[35] = Import_TurnCarriedObject;
+    ScriptCommandHandlers[36] = Import_RefillCarriedCounter;
+    ScriptCommandHandlers[37] = Import_SetPlayerH56Minus101;
+    ScriptCommandHandlers[38] = Import_StartPlayerAnim1F;
+    ScriptCommandHandlers[39] = Import_StartPlayerAnim20;
+    ScriptCommandHandlers[40] = Import_StartPlayerAnim45;
+    ScriptCommandHandlers[41] = Import_StartPlayerAnim46;
+    ScriptCommandHandlers[42] = Import_TestGrabLedge;
+    ScriptCommandHandlers[43] = Import_ClearTurnRamp;
+    ScriptCommandHandlers[44] = Import_ThrowShotAtObject;
     ScriptCommandHandlers[45] = ImportCallback_43;
     ScriptCommandHandlers[46] = ImportCallback_44;
     ScriptCommandHandlers[47] = ImportCallback_45;
-    ScriptCommandHandlers[48] = ImportCallback_46;
+    ScriptCommandHandlers[48] = Import_ClearAnimWord10E0;
     ScriptHandlerTable[0] = ImportCallback_47;
     ScriptHandlerTable[1] = ImportCallback_48;
     ScriptHandlerTable[2] = ImportCallback_49;
@@ -1393,5 +2614,67 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     ScriptHandlerTable[127] = ImportCallback_141;
     ScriptHandlerTable[128] = ImportCallback_142;
     ScriptHandlerTable[129] = ImportCallback_143;
+    DebugMenuLabels[0] = (const char *)&Import_MoveActorName + 0x11CC;
+    DebugMenuLabels[1] = (const char *)&Import_MoveActorName + 0x11B8;
+    DebugMenuLabels[2] = (const char *)&Import_MoveActorName + 0x11A4;
+    DebugMenuLabels[3] = (const char *)&Import_MoveActorName + 0x1190;
+    DebugMenuLabels[4] = (const char *)&Import_MoveActorName + 0x1184;
+    DebugMenuLabels[5] = (const char *)&Import_MoveActorName + 0x1174;
+    DebugMenuLabels[6] = (const char *)&Import_MoveActorName + 0x1160;
+    DebugMenuLabels[7] = (const char *)&Import_MoveActorName + 0x1154;
+    DebugMenuLabels[8] = (const char *)&Import_MoveActorName + 0x1144;
+    DebugMenuLabels[9] = (const char *)&Import_MoveActorName + 0x1130;
+    DebugMenuLabels[10] = (const char *)&Import_MoveActorName + 0x111C;
+    DebugMenuLabels[11] = (const char *)&Import_MoveActorName + 0x1104;
+    DebugMenuLabels[12] = (const char *)&Import_MoveActorName + 0x10EC;
+    DebugMenuLabels[13] = (const char *)&Import_MoveActorName + 0x10D4;
+    DebugMenuLabels[14] = (const char *)&Import_MoveActorName + 0x10BC;
+    DebugMenuLabels[15] = (const char *)&Import_MoveActorName + 0x10A4;
+    DebugMenuLabels[16] = (const char *)&Import_MoveActorName + 0x108C;
+    DebugMenuLabels[17] = (const char *)&Import_MoveActorName + 0x1074;
+    DebugMenuLabels[18] = (const char *)&Import_MoveActorName + 0x1064;
+    DebugMenuLabels[19] = (const char *)&Import_MoveActorName + 0x1054;
+    DebugMenuLabels[20] = (const char *)&Import_MoveActorName + 0x1048;
+    DebugMenuLabels[21] = (const char *)&Import_MoveActorName + 0x1038;
+    DebugMenuLabels[22] = (const char *)&Import_MoveActorName + 0x1020;
+    DebugMenuLabels[23] = (const char *)&Import_MoveActorName + 0x1008;
+    DebugMenuLabels[24] = (const char *)&Import_MoveActorName + 0xFF4;
+    DebugMenuLabels[25] = (const char *)&Import_MoveActorName + 0xFE4;
+    DebugMenuLabels[26] = (const char *)&Import_MoveActorName + 0xFD4;
+    DebugMenuLabels[27] = (const char *)&Import_MoveActorName + 0xFC4;
+    DebugMenuLabels[28] = (const char *)&Import_MoveActorName + 0xFB0;
+    DebugMenuLabels[29] = (const char *)&Import_MoveActorName + 0xFA0;
+    DebugMenuLabels[30] = (const char *)&Import_MoveActorName + 0x12C4;
+    DebugMenuLabels[31] = (const char *)&Import_MoveActorName + 0x12B4;
+    DebugMenuLabels[32] = (const char *)&Import_MoveActorName + 0x12A0;
+    DebugMenuLabels[33] = (const char *)&Import_MoveActorName + 0x128C;
+    DebugMenuLabels[34] = (const char *)&Import_MoveActorName + 0x127C;
+    DebugMenuLabels[35] = (const char *)&Import_MoveActorName + 0x1270;
+    DebugMenuLabels[36] = (const char *)&Import_MoveActorName + 0x1268;
+    DebugMenuLabels[37] = (const char *)&Import_MoveActorName + 0x125C;
+    DebugMenuLabels[38] = (const char *)&Import_MoveActorName + 0x1244;
+    DebugMenuLabels[39] = (const char *)&Import_MoveActorName + 0x1234;
+    DebugMenuLabels[40] = (const char *)&Import_MoveActorName + 0x122C;
+    DebugMenuLabels[41] = (const char *)&Import_MoveActorName + 0x1220;
+    DebugMenuLabels[42] = (const char *)&Import_MoveActorName + 0x1214;
+    DebugMenuLabels[43] = (const char *)&Import_MoveActorName + 0x1208;
+    DebugMenuLabels[44] = (const char *)&Import_MoveActorName + 0x1200;
+    DebugMenuLabels[45] = (const char *)&Import_MoveActorName + 0x11F8;
+    DebugMenuLabels[46] = (const char *)&Import_MoveActorName + 0x11F0;
+    DebugMenuLabels[47] = (const char *)&Import_MoveActorName + 0x11E4;
+    DebugMenuLabels[48] = (const char *)&Import_MoveActorName + 0x11D8;
+    DebugMenuLabels[49] = (const char *)&Import_MoveActorName + 0x12D4;
+    DebugMenuLines[0].label = &DebugMenuLabels[30];
+    DebugMenuLines[0].draw = ImportCallback_144;
+    DebugMenuLines[0].init = ImportCallback_145;
+    DebugMenuLines[1].label = &DebugMenuLabels[34];
+    DebugMenuLines[1].draw = ImportCallback_146;
+    DebugMenuLines[1].init = ImportCallback_147;
+    DebugMenuLines[2].label = &TextStrings[1];
+    DebugMenuLines[2].draw = ImportCallback_148;
+    DebugMenuLines[2].init = ImportCallback_149;
+    DebugMenuLines[3].label = &DebugMenuLabels[49];
+    DebugMenuLines[3].draw = ImportCallback_148;
+    DebugMenuLines[3].init = ImportCallback_150;
     return 1;
 }

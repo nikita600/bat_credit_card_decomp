@@ -25,7 +25,7 @@ typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
 
 /* ---- font windows (font.c, textures.c) ---- */
 typedef struct FontWin {
-    P32(u8) font;
+    const struct TexRect *font;
     u16 unk4;
     u8 first;                    /* first character the font covers */
     u8 range;                    /* width of the first glyph, set together with the font */

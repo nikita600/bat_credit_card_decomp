@@ -4,6 +4,7 @@
 #include "game.h"
 #include "reimpl_common.h"
 #include "core/menus.h"
+#include "core/pad.h"
 #include "core/debug.h"
 
 #define MENUS_MAX_DEPTH 6
@@ -34,7 +35,6 @@ typedef struct SfxBank {
     SfxEntry entries[1];
 } SfxBank;
 
-GVAR(u16, PadButtons, []);         /* pad state: [-1] / [0] / [1] = button words, [6..] = button masks */
 
 extern int IsListEntrySelectable(const u16 *flags);     /* non-zero = the list entry is selectable */
 void PlayEffectSound14(void);
@@ -72,26 +72,26 @@ void RunMenuInput(u32 menu)
     }
     do {
         code = in->code;
-        mask = PadButtons[6 + ButtonMaskSlotTable[code & 0x1F]];
+        mask = PadMaskBySlot(&PadPorts[0], ButtonMaskSlotTable[code & 0x1F]);
         fire = 0;
         switch (code & 0xFF00) {
         case 0x0000:
             fire = 1;
             break;
         case 0x0100:
-            if (!(mask & PadButtons[0])) {
+            if (!(mask & PadPorts[0].pressed)) {
                 PlayEffectSound14();
                 fire = 1;
             }
             break;
         case 0x0300:
-            fire = !(mask & PadButtons[-1]);
+            fire = !(mask & PadPorts[0].heldButtons);
             break;
         case 0x0400:
-            fire = !(mask & PadButtons[1]);
+            fire = !(mask & PadPorts[0].released);
             break;
         case 0x0A00:
-            fire = (mask & PadButtons[-1]) != 0;
+            fire = (mask & PadPorts[0].heldButtons) != 0;
             break;
         }
         if (fire) {

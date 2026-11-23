@@ -18,7 +18,7 @@
  * is drawn when the primitive buffer is nearly full. */
 void DrawScreenQuad(s32 x, s32 y, const TexRect *tex, u32 bright_, u32 scale_, const u8 *col)
 {
-    PolyFT4 *prim = (PolyFT4 *)(uptr)(u32)PrimitiveBufferCursor;
+    PolyFT4 *prim = (PolyFT4 *)PrimitiveBufferCursor;
     u32 scale = scale_ & 0xFFFF;
     u32 bright = bright_ & 0xFFFF;
     s32 dw;
@@ -832,7 +832,7 @@ void DrawTrail(void)
             sv[2][2] = sv[0][2] + t0;
             sv[3][0] = sv[1][0] - t1;
             sv[3][2] = sv[1][2] + t0;
-            prim = (PolyF4 *)(uptr)(u32)PrimitiveBufferCursor;
+            prim = (PolyF4 *)PrimitiveBufferCursor;
             PrimitiveBufferCursor = PrimitiveBufferCursor + 0x18;
             PrimitiveCount = PrimitiveCount + 1;
             otz = RotTransPers4(&sv[0], &sv[1], &sv[2], &sv[3], (s32 *)&prim->x0, (s32 *)&prim->x1, (s32 *)&prim->x2,
@@ -846,9 +846,9 @@ void DrawTrail(void)
             if (otz < 0) {
                 otz += 7;
             }
-            ot = (u32 *)((u8 *)(uptr)(u32)CurrentOrderingTable + (otz >> 3) * 4);
+            ot = CurrentOrderingTable + (otz >> 3);
             PRIM_LINK_AT(prim, ot);
-            prim2 = (u32 *)(uptr)(u32)PrimitiveBufferCursor;
+            prim2 = (u32 *)PrimitiveBufferCursor;
             PrimitiveBufferCursor = PrimitiveBufferCursor + 8;
             PrimitiveCount = PrimitiveCount + 1;
             if (AreaVariant[0] == 2) {

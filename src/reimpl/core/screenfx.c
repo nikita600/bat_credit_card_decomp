@@ -99,12 +99,12 @@ int StepZoomTransition(void)
     }
 
     buf = DrawingBuffer;
-    ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
-    ot = (OtBuf *)(uptr)(u32)buf->slots[7];
+    buf->slots[OtBufferSlot]->primCursor = PrimitiveBufferCursor;
+    ot = buf->slots[7];
     PrimitiveBufferCursor = ot->primCursor;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 7;
-    CurrentOrderingTable = (u32)(uptr)P32_GET(ot->ot);
+    CurrentOrderingTable = ot->ot;
 
     tex = GetTextureOffset(6);
     w = tex->u1 - tex->u0 + 1;
@@ -138,7 +138,7 @@ int StepZoomTransition(void)
     p->tpage = tex->tpage;
     SetPolyFT4(p);
     SetSemiTrans(p, 1);
-    AddPrim((void *)(uptr)(u32)CurrentOrderingTable, p);
+    AddPrim(CurrentOrderingTable, p);
 
     /* right half: the texture mirrored */
     PRIM_TAKE(p, PolyFT4);
@@ -164,7 +164,7 @@ int StepZoomTransition(void)
     p->tpage = tex->tpage;
     SetPolyFT4(p);
     SetSemiTrans(p, 1);
-    AddPrim((void *)(uptr)(u32)CurrentOrderingTable, p);
+    AddPrim(CurrentOrderingTable, p);
 
     /* black bars around the picture */
     DrawBlackRect(0, 0, left, 0xF0);
@@ -174,12 +174,12 @@ int StepZoomTransition(void)
 
     /* back to the first ordering table */
     buf = DrawingBuffer;
-    ((OtBuf *)(uptr)(u32)buf->slots[OtBufferSlot])->primCursor = PrimitiveBufferCursor;
-    ot = (OtBuf *)(uptr)(u32)buf->slots[4];
+    buf->slots[OtBufferSlot]->primCursor = PrimitiveBufferCursor;
+    ot = buf->slots[4];
     PrimitiveBufferCursor = ot->primCursor;
     PrimitiveBufferEnd = ot->primEnd;
     OtBufferSlot = 4;
-    CurrentOrderingTable = (u32)(uptr)P32_GET(ot->ot);
+    CurrentOrderingTable = ot->ot;
 
     step = ScreenZoom / 30;
     if (step < 3) {
@@ -501,8 +501,8 @@ void DrawCentredText(int y, const void *str)
 int DrawMessageSetA(u32 draw)
 {
     if ((u16)draw) {
-        DrawCentredText(0x78, (const void *)(uptr)(u32)SystemMessageStrings[1]);
-        DrawCentredText(0x80, (const void *)(uptr)(u32)SystemMessageStrings[3]);
+        DrawCentredText(0x78, SystemMessageStrings[1]);
+        DrawCentredText(0x80, SystemMessageStrings[3]);
     }
     return PadPorts[0].state != 0;
 }
@@ -512,7 +512,7 @@ int DrawMessageSetA(u32 draw)
 int DrawMessageSetB(u32 draw)
 {
     if ((u16)draw) {
-        DrawCentredText(0x78, (const void *)(uptr)(u32)SystemMessageStrings[2]);
+        DrawCentredText(0x78, SystemMessageStrings[2]);
         DrawCentredText(0x80, InControllerPort1Text);
     }
     return (PadPorts[0].state ^ 1) != 0;
@@ -531,7 +531,7 @@ void DrawBlueGradientFrame(void)
     EndFrame();
     UpdatePadPorts();
 
-    p = (PolyG4 *)(uptr)(u32)PrimitiveBufferCursor;
+    p = (PolyG4 *)PrimitiveBufferCursor;
     PrimitiveBufferCursor += 0x24;
     PrimitiveCount++;
     p->b0 = 0x6E;
@@ -552,7 +552,7 @@ void DrawBlueGradientFrame(void)
     p->y2 = 0xF0;
     p->y3 = 0xF0;
 
-    ot = (u32 *)(uptr)(u32)(CurrentOrderingTable + 0x800);
+    ot = CurrentOrderingTable + 0x200;
     tag = (u32 *)p;
     *tag = (*tag & 0xFF000000) | (*ot & 0xFFFFFF);
     *ot = (*ot & 0xFF000000) | ((u32)(uptr)p & 0xFFFFFF);

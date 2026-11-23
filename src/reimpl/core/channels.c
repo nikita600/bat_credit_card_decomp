@@ -165,20 +165,20 @@ void PlaySoundCommand(SndCmd *cmd)
     switch (cmd->op) {
     case 2:
     case 3:
-        ComputeSoundVolumePan((const s32 *)(uptr)(u32)cmd->pos, &distVolume, &distPan);
+        ComputeSoundVolumePan(cmd->pos, &distVolume, &distPan);
         ctx.vol = (((((u32)distVolume * (s16)vol) >> 12) * MasterVolumeSetting[0]) >> 12) << 2;
         ctx.pan = cmd->op == 3 ? 0 : distPan << 2;
         break;
     case 4:
     case 5:
-        ComputeSoundVolumePan((const s32 *)(uptr)(u32)cmd->pos, &distVolume, &distPan);
+        ComputeSoundVolumePan(cmd->pos, &distVolume, &distPan);
         ctx.vol = (((((u32)distVolume * (s16)vol) >> 12) * MasterVolumeSetting[0]) >> 12) << 2;
         ctx.pan = cmd->op == 5 ? 0 : distPan << 2;
         break;
     case 10:
         /* the original asks for the position but then leaves volume and pan of the request as they were on the
          * stack (unspecified); op 10 is never used with a real sound */
-        ComputeSoundVolumePan((const s32 *)(uptr)(u32)cmd->pos, &distVolume, &distPan);
+        ComputeSoundVolumePan(cmd->pos, &distVolume, &distPan);
         break;
     default:
         ctx.vol = (((u32)(s16)vol * MasterVolumeSetting[0]) >> 12) << 2;
@@ -293,7 +293,7 @@ void UpdateChannels(void)
             break;
         case 4:
         case 5:
-            ComputeSoundVolumePan((const s32 *)(uptr)(u32)chan->pos, &distVolume, &distPan);
+            ComputeSoundVolumePan(chan->pos, &distVolume, &distPan);
             SetVoiceVolumePan(chan->handle,
                           (((((u32)distVolume * chan->vol) >> 12) * MasterVolumeSetting[0]) >> 12) << 2,
                           chan->active == 4 ? distPan << 2 : 0);
@@ -338,7 +338,7 @@ void UpdateMusic(void)
     if (MusicStopping[0] == 1) {
         return;
     }
-    music = (MusicState *)(uptr)(u32)CurrentMusicState[0];
+    music = CurrentMusicState;
     if (music != NULL && music->state != 0) {
         RunMusicStateMachine();
     }
@@ -367,12 +367,12 @@ void FreeAllChannels(void)
 
     for (i = 0; (s16)i < 24; i++) {
         SoundChannels[i].handle = -1;
-        (SoundChannels[i].pos = 0);
+        SoundChannels[i].pos = NULL;
         SoundChannels[i].active = 0;
         SoundChannels[i].flags = 0;
     }
     MusicStopping[0] = 0;
-    CurrentMusicState[0] = 0;
+    CurrentMusicState = NULL;
 }
 
 // 0x800419C0

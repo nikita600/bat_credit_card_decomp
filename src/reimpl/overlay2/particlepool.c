@@ -308,7 +308,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
             if (otz < 0) {
                 otz += 7;
             }
-            ot = (u32 *)((u8 *)(uptr)(u32)CurrentOrderingTable + (otz >> 3) * 4);
+            ot = CurrentOrderingTable + (otz >> 3);
             PRIM_LINK_AT(prim, ot);
         }
     }

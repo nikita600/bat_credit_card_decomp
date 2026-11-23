@@ -13,12 +13,9 @@
 /* Pushes a word on the state stack of an Fsm. */
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
 #define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(EnemyRecordTable + (i) * 210))
-#define PIECE_SCRIPT(p, n) ((u16 *)P32_GET(((MapObj *)(p))->recs[n]))
-#define PIECE_ANIMS(p) ((AnimRec *)P32_GET(((MapObj *)(p))->anims))
-#define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
+#define PIECE_SCRIPT(p, n) ((u16 *)((MapObj *)(p))->recs[n])
+#define PIECE_ANIMS(p) ((AnimRec *)((MapObj *)(p))->anims)
 #define EVS(f) ((EvScript *)(f)->obj)
-
-/* Static description of an actor kind (0x60 bytes, table ActorKindTable); only the fields used so far. */
 
 /* Entry of the pickup table of a map piece (MapObj.pickups, 20 bytes). */
 typedef struct PickupEnt {
@@ -214,15 +211,14 @@ typedef struct HitObj {
     u16 fF2;                     /* 0xF2 */
 } HitObj;
 
-/* One combo move of an actor kind (12 bytes, ActorDef.combos). */
+/* One combo move of an actor kind. */
 typedef struct ComboRec {
     u8 type;                     /* 0x00: 1 = animation, 2 = pair from ComboStepTables */
     u8 minB88;                   /* 0x01: minimum value of Actor.b88 */
     u16 id;                      /* 0x02: animation number / table number */
     u16 turnSpeed;                     /* 0x04: value handed to Actor.turnSpeed */
     u8 len;                      /* 0x06: number of keys / steps */
-    u8 pad07;
-    P32(cu8) keys;              /* 0x08: the key list of the move */
+    const u8 *keys;
 } ComboRec;
 
 /* ---- event / trigger records (text_800BED5C; EventRecord and EventGroup are in game.h) ---- */
@@ -257,34 +253,6 @@ typedef struct MenuCursor {
     s16 sel;                     /* 0x22: id of the entry under the cursor, 0xFF = none */
 } MenuCursor;
 
-/* The table the loaded overlay-5 code returns (Overlay5FunctionTable). */
-typedef void (*Ovl5Fn00)(u16 level);
-
-P32_DEFINE_F(Ovl5Fn00);
-
-typedef void (*Ovl5Fn04)(void);
-
-P32_DEFINE_F(Ovl5Fn04);
-
-typedef void (*Ovl5Fn08)(void);
-
-P32_DEFINE_F(Ovl5Fn08);
-
-typedef u32 *(*Ovl5Fn0C)(void);
-
-P32_DEFINE_F(Ovl5Fn0C);
-
-typedef void (*Ovl5Fn10)(int a);
-
-P32_DEFINE_F(Ovl5Fn10);
-
-typedef struct Ovl5Vtbl {
-    P32F(Ovl5Fn00) run;                /* 0x00 */
-    P32F(Ovl5Fn04) clear;              /* 0x04 */
-    P32F(Ovl5Fn08) f08;                /* 0x08 */
-    P32F(Ovl5Fn0C) getCells;                /* 0x0C: returns the cell table handed to DrawOverviewMap */
-    P32F(Ovl5Fn10) f10;                /* 0x10 */
-} Ovl5Vtbl;
 
 /* 12 byte record per kind of a map object (MapObjectKindRecords). */
 typedef struct KindRec {
@@ -304,15 +272,6 @@ typedef struct PathNode {
     u8 b0E;                      /* 0x0E: 0xFF = unused */
     u8 b0F;                      /* 0x0F: bit 7 = side, low bits = step number */
 } PathNode;
-
-typedef struct PathGraph {
-    u8 pad00[2];
-    s16 cell;             /* 0x02: index of the map cell of the graph (MapObj.cell) */
-    u8 pad04[0x210 - 4];
-    u16 count;                   /* 0x210: number of nodes */
-    u8 pad212[0x244 - 0x212];
-    P32(struct_PathNode) nodes;             /* 0x244 */
-} PathGraph;
 
 /* ---- ovl2_text_800A6388: option / debug menu, saved settings, camera block ---- */
 /* Camera block (request of the camera file slots, 0x8C bytes); only the fields used so far. */
@@ -411,22 +370,16 @@ typedef struct CameraBlock {
     u16 override;
 } CameraBlock;
 
-typedef void (*PauseDrawFn)(u32 a, s32 b);
+typedef void (*PauseDrawFn)(const char *label, int value);
+typedef int (*PauseInitFn)(int value);
 
-P32_DEFINE_F(PauseDrawFn);
-
-typedef s32 (*PauseInitFn)(void);
-
-P32_DEFINE_F(PauseInitFn);
-
-/* One line of the debug menu (0x1C bytes, table DebugMenuLines, 4 entries). */
+/* A debug menu line and its current selection. */
 typedef struct PauseEnt {
-    P32(u32) obj;                    /* 0x00: pointer to the value shown */
-    P32F(PauseDrawFn) draw;            /* 0x04 */
-    P32F(PauseInitFn) init;            /* 0x08: called when cur differs from prev; returns the new value */
-    s32 cur;                     /* 0x0C */
-    s32 prev;                    /* 0x10 */
-    /* 0x14, 0x18 */
+    const char *const *label;
+    PauseDrawFn draw;
+    PauseInitFn init;
+    s32 cur;
+    s32 prev;
     s32 min;
     s32 max;
 } PauseEnt;
@@ -564,16 +517,15 @@ typedef struct VehicleSpawn {                /* rows of VehicleSpawnRows (4 byte
     u8 pad3;
 } VehicleSpawn;
 
-/* A script record (0x20 bytes) of the player combo interpreter; the commands are the first 10 halfwords. */
+/* Commands and execution state for a player combo script. */
 typedef struct ScriptRec {
-    u16 cmd[10];                 /* 0x00: commands, a first word of 0x600 ends the table */
-    P32(u16) pc;                     /* 0x14: current command, NULL = not started */
-    P32(u16) loop;                   /* 0x18: loop point */
-    u16 wait;                    /* 0x1C: frames to wait */
-    u16 pad1E;
+    u16 cmd[10];                 /* A first command of 0x600 ends the table. */
+    const u16 *pc;
+    const u16 *loop;
+    u16 wait;
 } ScriptRec;
 
-typedef void (*ScriptFn)(Actor *a, int b, int c);
+typedef void (*ScriptFn)(Actor *actor, Actor *source, Fsm *slot);
 
 
 /* effect particle (0x2C bytes) of the player slide / landing dust */
@@ -678,11 +630,6 @@ typedef struct FlashRec {
     u8 gLo;
     u8 gHi;
 } FlashRec;
-
-typedef struct IdEnt {
-    u16 id;
-    u16 pad;
-} IdEnt;
 
 typedef void (*MapScrollCb)(void);
 
@@ -864,16 +811,12 @@ GVAR_FAR(s16, PushActorLocalInit, []);        /* initial value of the local offs
 GVAR_FAR(const u8, MoveActorSimpleNonRotNonCollideName, []);
 /* ---- ovl2_gamep1: game play handlers ---- */
 GVAR_FAR(char, GamePlaySourceName, []);       /* file name for asserts of the game play code */
-GVAR_FAR(u8, MovieDescA, []);         /* movie descriptors */
-GVAR_FAR(u8, MovieDescB, []);
-GVAR_FAR(u8, MovieDescC, []);
+GVAR_FAR(const MovieDesc, MovieDescA);
+GVAR_FAR(const MovieDesc, MovieDescC);
 GVAR_FAR(u16, GameMessageGeneration);
 GVAR_FAR(u16, PadRecordActive);
 GVAR_FAR(IffChunkDef, GameFileHandlers, []);
 GVAR_FAR(u16, CurrentSceneId);          /* id of the current level / scene */
-GVAR_FAR(u16, PadHeldState, []);        /* pad state words: [0] = this frame's held buttons, [0x1C] = mask */
-GVAR_FAR(u16, PadButtons, []);
-GVAR_FAR(u16, PendingCommand);
 GVAR_FAR(u16, PauseCountdown);          /* pause countdown */
 GVAR_FAR(u8, GameSfxTag, []);
 GVAR_FAR(u8, GameAscbName, []);
@@ -896,11 +839,9 @@ GVAR_FAR(u8, SceneRecords, []);         /* 5 byte records per scene index: start
 GVAR_FAR(u8, SceneIndex);           /* scene index 0..11 */
 GVAR_FAR(u16, VisitedEntryCount);
 GVAR_FAR(u32, MainLoopVSyncMode);          /* VSync mode of the main loop */
-GVAR_FAR(P32(cchar), DemoText);  /* text shown while the demo runs */
 GVAR_FAR(u32, RenderCommandStats, []);        /* word 0 of the render core: command counter */
 GVAR_FAR(u8, GlobalByteTable, []);
 GVAR_FAR(const u8, MoveActorSimpleName, []);
-GVAR_FAR(u8, StickXByte);
 GVAR_FAR(void *, CurrentMoveOwner);
 GVAR_FAR(s32, MoveStepX);
 GVAR_FAR(s32, MoveStepY);
@@ -921,24 +862,16 @@ GVAR_FAR(u8, EventKind2Index);
 GVAR_FAR(u8, EventKind3Index);
 GVAR_FAR(u8, FiredEventCount);
 GVAR_FAR(u16, LastLoadedClueLevel);
-GVAR_FAR(AssetEntry, ClueAssetEntry);
 GVAR_FAR(char, ClueSourceName, []);   /* source file name of the clue loader (assert strings) */
 GVAR_FAR(char, ClueFileNameFormat, []);   /* sprintf format of the clue sub file name */
 GVAR_FAR(HintRec, HintRecords, []);
 GVAR_FAR(MenuCursor, CursorMenu);
-GVAR_FAR(struct Ovl5Vtbl *, Overlay5FunctionTable);
-GVAR_FAR(AssetEntry, Overlay5Asset);
 GVAR_FAR(u8, PictureMapRect, []);
 GVAR_FAR(s16, PictureTextX);
 GVAR_FAR(s16, PictureTextY);
 GVAR_FAR(s16, PanelSlidePhase);
 GVAR_FAR(u32, StartPosX);
 GVAR_FAR(u32, StartPosZ);
-GVAR_FAR(P32(cchar), TextStrings, []);
-GVAR_FAR(P32(cchar), HintTriangleLabel);
-GVAR_FAR(P32(cchar), HintCircleLabel);
-GVAR_FAR(P32(cchar), HintSquareLabel);
-GVAR_FAR(P32(cchar), HintCrossLabel);
 GVAR_FAR(const char, HintTriangleFormat, []);
 GVAR_FAR(const char, HintCircleFormat, []);
 GVAR_FAR(const char, HintSquareFormat, []);
@@ -947,22 +880,22 @@ GVAR_FAR(u8, EnemyAlertMode);
 GVAR_FAR(u8, GraphMarkByte);
 GVAR_FAR(u8, GraphCount);
 GVAR_FAR(u8, EncounterCount);
-GVAR_FAR(void *, GraphList, []);
+GVAR_FAR(MapObj *, GraphList, [7]);
 GVAR_FAR(u32, EncounterTable, []);
 GVAR_FAR(struct FileSlot *, EncounterSlot);
 GVAR_FAR(void *, EncounterPointer);
 GVAR_FAR(KindRec, MapObjectKindRecords, []);
-GVAR_FAR(u32, SavedOrderingTable);       /* saved ordering table pointer while a quad picture is drawn */
+GVAR_FAR(u32 *, SavedOrderingTable);       /* saved ordering table pointer while a quad picture is drawn */
 GVAR_FAR(char, BatcompPictureSourceName, []);    /* source file name of the picture drawer (assert strings) */
 /* ---- ovl2_cameras ---- */
 GVAR_FAR(char, CameraSourceName, []);       /* file name for asserts of the camera code */
-GVAR_FAR(PauseEnt, DebugMenuLines, []);
+GVAR_FAR(PauseEnt, DebugMenuLines, [4]);
 GVAR_FAR(s16, MenuLineY);          /* y of the line being drawn */
 GVAR_FAR(s16, DebugMenuCounter);
 GVAR_FAR(s16, DebugMenuCursor);
 GVAR_FAR(s16, DebugPage);
 GVAR_FAR(u8, DebugPageEnabled, []);         /* 0x11 enable flags of the menu pages */
-GVAR_FAR(P32(cchar), DebugMenuLabels, []);
+GVAR_FAR(const char *, DebugMenuLabels, [50]);
 GVAR_FAR(u16, LevelNumberTable, []);
 GVAR_FAR(u16, DebugMenuFlag);
 GVAR_FAR(u16, DebugMenuValue);
@@ -1059,7 +992,6 @@ GVAR_FAR(VehicleSpawn, VehicleSpawnRows, []);
 GVAR_FAR(struct FileSlot *, PlayerSlots, [8]);     /* player slots (0 = free) */
 GVAR_FAR(void *, PlayerFilesBuffer);            /* buffer for the player files */
 GVAR_FAR(u8, PlayerTexSetRecords5, []);
-GVAR_FAR(char, PlayerFileNames, []);           /* 3 x 0x60 byte records, the first bytes of each are a file name */
 GVAR_FAR(u32, MarkedBitSet, []);            /* bit set */
 GVAR_FAR(const u8, PlayerSourceName, []);
 GVAR_FAR(const u8, SetPlayerStartPointName, []);
@@ -1077,7 +1009,6 @@ GVAR_FAR(s32, StickMoveScaleY);
 GVAR_FAR(s16, PlayerTurnRate);
 GVAR_FAR(u16, LastHeldButtons);
 GVAR_FAR(u16, CameraModeTimer);
-GVAR_FAR(u8, StickYByte);
 GVAR_FAR(s32, LedgeFallThreshold);
 GVAR_FAR(s32, SpeedDecay);
 GVAR_FAR(s32, TurnSpeedScale);
@@ -1111,18 +1042,23 @@ GVAR_FAR(const s16, ExtraGadgetsBatgirl, []);
 GVAR_FAR(const s16, ExtraWeaponBatgirl, []);
 GVAR_FAR(const s16, ExtraGadgetsRobin, []);
 GVAR_FAR(const s16, ExtraWeaponRobin, []);
-GVAR_FAR(const u8, ComboScript5, []);
-GVAR_FAR(const u8, ComboScript2, []);
-GVAR_FAR(const u8, ComboScript4, []);
-GVAR_FAR(const u8, ComboScript0, []);
-GVAR_FAR(const u8, ComboScript1, []);
-GVAR_FAR(u32, LandAnimationList);
-GVAR_FAR(const u8, ComboScript3, []);
+GVAR_FAR(ScriptRec, ComboScript0, [12]);
+GVAR_FAR(ScriptRec, ComboScript1, [16]);
+GVAR_FAR(ScriptRec, ComboScript2, [8]);
+GVAR_FAR(ScriptRec, ComboScript4, [7]);
+GVAR_FAR(ScriptRec, ComboScript5, [9]);
+GVAR_FAR(const AnimStep *, LandAnimationList);
+GVAR_FAR(ScriptRec, ComboScript3, [13]);
+GVAR_FAR(ScriptRec, BatmanComboScript, [4]);
+GVAR_FAR(ScriptRec, BatgirlComboScript, [4]);
+GVAR_FAR(ScriptRec, RobinComboScript, [4]);
 GVAR_FAR(const u8, CheckExitWaterName, []);
-GVAR_FAR(u16, PendingCommand);
 GVAR_FAR(const u8, CameraTargetParams, []);
 GVAR_FAR(u32, FocusActor);
-GVAR_FAR(const u8, PadPortInitTable, []);
+GVAR_FAR(PadScript, PadPortInitTable, [30]);
+GVAR_FAR(PadScript, BatmanPadScripts, [13]);
+GVAR_FAR(PadScript, BatgirlPadScripts, [13]);
+GVAR_FAR(PadScript, RobinPadScripts, [16]);
 GVAR_FAR(u16, PlayerWord);
 GVAR_FAR(u16, PlayerFlagWord);
 GVAR_FAR(u16, ComboStepCounter);
@@ -1131,7 +1067,10 @@ GVAR_FAR(u8, ComboHistoryPosition);
 GVAR_FAR(u16, ComboHistory, []);
 GVAR_FAR(u16, ComboInput, []);
 GVAR_FAR(AnimStep, ComboStepList, []);       /* the running combo as an animation list */
-GVAR_FAR(const u32, ComboStepTables, []);
+GVAR_FAR(const AnimStep *, ComboStepTables, [21]);
+GVAR_FAR(ComboRec, BatmanComboMoves, [14]);
+GVAR_FAR(ComboRec, BatgirlComboMoves, [14]);
+GVAR_FAR(ComboRec, RobinComboMoves, [14]);
 GVAR_FAR(s16, LastVerticalSpeed);
 GVAR_FAR(const u8, PlayerInVehicleName, []);
 GVAR_FAR(const u8, TeleportName, []);
@@ -1140,7 +1079,7 @@ GVAR_FAR(const u8, ForceDuctName, []);
 GVAR_FAR(char, EnemySourceName, []);       /* source file name of the enemy code (assert strings) */
 GVAR_FAR(u8 *, EnemyRecordTable);          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
 GVAR_FAR(u16, DefaultEnemyValues, []);        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
-GVAR_FAR(struct PathGraph *, LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
+GVAR_FAR(MapObj *, LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
 GVAR_FAR(u8, EnemyDistanceTable, []);         /* table of 40 byte records (halfword 0 = distance) */
 GVAR_FAR(u16, GraphNeighbourOffsets, []);        /* four neighbour cell offsets */
 GVAR_FAR(u16, EnemyRandomPart);
@@ -1151,7 +1090,7 @@ GVAR_FAR(u8, IllegalDamageMoveFormat, []);
 GVAR_FAR(u8, CreateEnemyFromChunkName, []);
 GVAR_FAR(u8, EnemyHitPending);
 GVAR_FAR(FlashRec, FlashRecords, []);
-GVAR_FAR(IdEnt, ActorIdTable, []);
+GVAR_FAR(AnimStep, ActorIdTable, [3]);
 GVAR_FAR(s32, NearClipDistance);
 GVAR_FAR(s32, HudRightPicture);
 GVAR_FAR(s32, HudLeftPicture);
@@ -1166,8 +1105,8 @@ GVAR_FAR(Rect, HudQuadRect);
 GVAR_FAR(u8, HudQuadColour, []);
 GVAR_FAR(u8, MissionProgress);
 GVAR_FAR(u8, WhiteRgb, []);
-GVAR_FAR(u32, PrimitiveBufferCursor);
-GVAR_FAR(u32, PrimitiveBufferEnd);
+GVAR_FAR(u8 *, PrimitiveBufferCursor);
+GVAR_FAR(u8 *, PrimitiveBufferEnd);
 GVAR_FAR(u32, PrimitiveCount);
 GVAR_FAR(u8, AreaVariant, []);
 GVAR_FAR(u8, CurrentLevelNumber, []);
@@ -1181,7 +1120,7 @@ GVAR_FAR(u8, HudDefaultColours, []);
 GVAR_FAR(u8, HudMessageColoursSet4, []);
 GVAR_FAR(u8 *, HudMessageColours);
 GVAR_FAR(s16, HudBoxRows, []);
-GVAR_FAR(u32, CurrentOrderingTable);
+GVAR_FAR(u32 *, CurrentOrderingTable);
 GVAR_FAR(s16, HudPictureOffsetTable, []);
 GVAR_FAR(s8, HudOffsetTable, []);
 GVAR_FAR(u8, ClockHours);
@@ -1196,8 +1135,6 @@ GVAR_FAR(u16, HudGaugeValue);
 GVAR_FAR(u16, HudBoxIds, []);
 GVAR_FAR(s16, SharedBossHitPoints);
 GVAR_FAR(s16, HudFramePictureTable, []);
-GVAR_FAR(u32, ValueLabelText);
-GVAR_FAR(u32, OptionalValueText);
 GVAR_FAR(const char, MenuItemValueFormat, []);
 GVAR_FAR(const char, MenuItemTextFormat, []);
 
@@ -1209,9 +1146,6 @@ GVAR_FAR(Rect, PanelTitleRect);
 GVAR_FAR(u8, PanelTitleColour, []);
 GVAR_FAR(s16, PaneScrollStep);
 GVAR_FAR(HudLine, GaugeColumnLines, []);
-GVAR_FAR(P32(cchar), PaneTitleTextA);
-GVAR_FAR(P32(cchar), PaneTitleText1);
-GVAR_FAR(P32(cchar), PaneTitleText0);
 GVAR_FAR(u16, PaneScrollStepY);
 GVAR_FAR(u32, LevelState);
 /* ---- text_8009B620 part 3: pane callbacks ---- */
@@ -1223,17 +1157,9 @@ GVAR_FAR(s16, BackdropLightX);
 GVAR_FAR(s16, BackdropLightY);
 GVAR_FAR(struct HudMenu *, PreviousMenu);
 GVAR(s16, SineTable, []);
-GVAR_FAR(u32, HintCrossText);
-GVAR_FAR(u32, HintUpText);
-GVAR_FAR(u32, HintDownText);
-GVAR_FAR(u32, HintLeftRightText);
-GVAR_FAR(u32, HintLeftRightTextA);
-GVAR_FAR(u32, HintLeftRightTextB);
-GVAR_FAR(u32, HintTriangleText);
 GVAR_FAR(const char, HintUpDownCrossFormat, []);
 GVAR_FAR(const char, HintUpDownLeftRightFormat, []);
 GVAR_FAR(const char, HintLeftRightCrossTriangleFormat, []);
-GVAR_FAR(P32(cchar), FooterTitleText);
 GVAR_FAR(GameCmdFn, ScriptHandlerTable, [130]);  /* handler per opcode 0x00..0x81 */
 GVAR_FAR(char, DebugTextBuffer, []);       /* debug text buffer */
 GVAR_FAR(const char, ScriptDebugFormat, []); /* "%d:%d (%d,%d,%d,%d)..." */
@@ -1243,7 +1169,7 @@ GVAR_FAR(u8 *, CurrentLevelRecord);          /* current level record, byte 0 = l
 /* ---- text_8009B620 part 5: pause / sound option menu (0x800A010C..0x800A0BC0) ---- */
 GVAR_FAR(u8, MainPauseMenu, []);
 GVAR_FAR(u8, SoundSubMenu, []);
-GVAR_FAR(u8, SpinningModelScale, []);
+GVAR_FAR(s32, SpinningModelScale, [3]);
 GVAR_FAR(u16, GadgetMenuFlags);
 GVAR_FAR(u16, SpinningModelId);
 GVAR_FAR(s16, PanelSlideRange);
@@ -1251,15 +1177,9 @@ GVAR_FAR(s16, SoundMenuCursor);
 GVAR_FAR(s16, SoundMenuMode);
 GVAR_FAR(s16, SpinningModelTimer);
 GVAR_FAR(const char, PercentFormat, []);
-GVAR_FAR(P32(cchar), GadgetMsgA);
-GVAR_FAR(P32(cchar), GadgetMsgLine1);
-GVAR_FAR(P32(cchar), GadgetMsgLine2);
-GVAR_FAR(P32(cchar), GadgetMsgB);
-GVAR_FAR(P32(cchar), GadgetMsgFooter);
 GVAR_FAR(s16, SpinAngle0);
 GVAR_FAR(s16, SpinAngle1);
 GVAR_FAR(s16, SpinAngle2);
-GVAR_FAR(P32(char), PauseText);
 GVAR_FAR(u16, ClockTicks);
 GVAR_FAR(u8, MissionsDone);
 GVAR_FAR(u8, MissionStartFlag);
@@ -1362,7 +1282,7 @@ GVAR_FAR(u8, EnemyHudPictureTable, []);
 GVAR_FAR(u16, BossCounter);
 GVAR_FAR(s16, BossValue);
 GVAR_FAR(u8 *, BossObject);
-GVAR_FAR(const u8, BossParticleColours, []);
+GVAR_FAR(const u8, BossParticleColours, [4]);
 GVAR_FAR(u16, HitReactionTable, []);
 GVAR_FAR(u8, ParticlePool, []);
 GVAR_FAR(struct Particle *, ParticleFreeList);
@@ -1385,7 +1305,6 @@ GVAR_FAR(const u8, EnemyTask1Name, []);
 
 void FreeDisplayBuffers(void);
 void FreeAllPooledSlots(void);
-void InitPadPorts(const void *a);
 void NormalizeAndClampVector(Vec3 *v);
 void RegisterActorInCell(Actor *a);
 /* GetMessageOffset ignores its 2nd / 3rd argument, but this overlay passes them (same function, 3 argument prototype). */
@@ -1432,8 +1351,6 @@ u32 PollControllers(u32 mask, u32 wait);
 void WaitForControllers(u32 mask);
 void KeepMaxTimeCounters(void);
 int ReturnZeroStub3(AssetEntry *e, void *buf, u32 size) PLAT_LABEL("ReturnZeroStub");
-void SetTextOption(u32 a);
-void SetFontWindow(int index, u8 *font, u16 a, u8 first);
 u32 SetCurrentFontWindowIfAllowed(u32 a);
 void UpdateScreenTransition(void);
 void StartPadReplay(s16 idx, void *buf, u32 size);
@@ -1467,7 +1384,6 @@ void DrawModelAsPicture(int a, int b, int c, int d);
 void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b);
 u32 SetCurrentMenu(void *menu);
 void PushMenu(int unused, u32 menu);
-u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer);
 void SetCurrentLevelId(int a);
 void DrawHintRecord(u16 id);
 int GetCursorStep(int a, u32 b);
@@ -1571,7 +1487,7 @@ void RunCurrentMenuInput(void);
 void DrawCentredText(int x, char *s);
 void SuspendLevelAudio(void);
 void ResumeLevelAudio(void);
-void StartPieceAnimationLoops(void *piece);
+void StartPieceAnimationLoops(MapObj *piece);
 void StartPieceScripts(void *piece);
 void PauseSound(void);
 void UpdateLevelState(void);

@@ -5,7 +5,7 @@
 #include "ovl1.h"
 
 s16 MovieAbortCallback(void);
-void PlayMovieAtTop(void *movie, int timeout);
+void PlayMovieAtTop(const MovieDesc *movie, int timeout);
 void DrawLogoSprite(PolyFT4 **out, const void *rot, const u8 *rgb, const u8 *tex, int scale, int z);
 int SpinningLogoState(void *slot);
 void RunLogoScene(void);

@@ -618,7 +618,7 @@ run:
     s3->f40 = s3->f40 + 1;
     if (s3->timer > 0) {
         s3->timer = (u16)s3->timer - 1;
-    } else if (PadHeldState[0] & GADGET_BUTTON_MASK(pl)) {
+    } else if (PadPorts[0].heldButtons & GADGET_BUTTON_MASK(pl)) {
         pl->stateFlags = pl->stateFlags & 0xFFFF7FFF;
     }
     if (!(pl->stateFlags & 0x8000)) {
@@ -1669,7 +1669,7 @@ run:
         rec->boostTimer = rec->boostTimer - 1;
         s3->timer = 2;
     }
-    mask = PadHeldState[0] & GADGET_BUTTON_MASK(s7);
+    mask = PadPorts[0].heldButtons & GADGET_BUTTON_MASK(s7);
     if (mask != 0 || P32_GET(s7->def)->boostTimer <= 0) {
         f->state = 0x1F;
     }
@@ -2020,7 +2020,7 @@ run:
     (s3->z = start[2]);
     n = (u16)fp->timer + 1;
     fp->timer = n;
-    if ((GADGET_BUTTON_MASK(s4) & PadHeldState[0]) == 0 || (s16)n < 0x3C) {
+    if ((GADGET_BUTTON_MASK(s4) & PadPorts[0].heldButtons) == 0 || (s16)n < 0x3C) {
         c = s4->stateFlags & 0x2020;
         if (!(c == 0x20 || c == 0x2000 || s4->sinceHit < 2)) {
             goto tick;
@@ -2102,7 +2102,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             EmptyPlayerEnergy((Actor *)tgt_slot);
         }
         if (rec->flags & 0x10) {
-            if ((GADGET_BUTTON_MASK(tgt_slot) & PadHeldState[0]) == 0) {
+            if ((GADGET_BUTTON_MASK(tgt_slot) & PadPorts[0].heldButtons) == 0) {
                 LastHeldButtons = PadPorts[0].held;
             }
             m = LastHeldButtons;

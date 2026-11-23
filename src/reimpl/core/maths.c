@@ -2,6 +2,7 @@
 /* MAIN 0x8002DD94-0x8002E978: hypothetical source file core/maths.c (guess; extent and name are ours) - name is a guess */
 
 #include "game.h"
+#include "core/asset.h"
 #include "core/maths.h"
 #include "core/fileiocd.h"
 #ifdef PLATFORM_PC
@@ -36,7 +37,7 @@ int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, uptr ar
 
 // 0x8002DDAC
 /* Loads an asset into the specified buffer and prepares host overlay entry points. Returns the buffer or 0 on failure. */
-u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
+void *LoadEntryToBuffer(AssetEntry *entry, void *buffer)
 {
     (entry->buffer = buffer);
     if (LoadAsset(entry)) {

@@ -11,7 +11,6 @@ u8 PaletteCacheRows;
 u8 OrbitSpriteDataA[8];
 s32 CurrentScreen;
 u16 IdleTimer;
-struct DevOps *DeviceOps;
 u16 OrbitAnglesA[2];
 u16 OrbitAnglesB[2];
 s32 WobblePhaseA;
@@ -51,14 +50,13 @@ u16 DpadDirection;
 u16 FrontEndMessageGen;
 u16 CurrentMenuEntry;
 s32 MenuTextY;
-Ovl1Cursor MenuCursors[8] __attribute__((aligned(4)));
-_Static_assert(sizeof(MenuCursors) == 192, "MenuCursors");
+Ovl1Cursor MenuCursors[8];
 u16 PaletteBuffer[256];
 s32 FrontendBlockMark;
 s16 OptionSliderMax;
 u16 OptionSliderValue;
 s32 PendingScreenMenu;
-char *PendingText;
+const char *PendingText;
 u16 CurrentMenuEntryText;
 u16 FrontendModelGeneration;
 u8 PlasmaMap[66050];
@@ -81,7 +79,6 @@ const StateObj StateObjs_ovl1[] = {
     { sizeof(OrbitSpriteDataA), &OrbitSpriteDataA },
     { sizeof(CurrentScreen), &CurrentScreen },
     { sizeof(IdleTimer), &IdleTimer },
-    { sizeof(DeviceOps), &DeviceOps },
     { sizeof(OrbitAnglesA), &OrbitAnglesA },
     { sizeof(OrbitAnglesB), &OrbitAnglesB },
     { sizeof(WobblePhaseA), &WobblePhaseA },
@@ -141,7 +138,7 @@ const StateObj StateObjs_ovl1[] = {
     { sizeof(PlasmaMidValue), &PlasmaMidValue },
     { 0, NULL }
 };
-const int StateObjCount_ovl1 = 66;
+const int StateObjCount_ovl1 = 65;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

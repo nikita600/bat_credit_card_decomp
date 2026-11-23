@@ -44,7 +44,7 @@ int SearchAssetOnCd(AssetEntry *entry)
     if (entry->flags & 2) {
         return 1;
     }
-    sprintf((char *)name, P32_GET(LoadMessageFormat), entry->id);
+    sprintf((char *)name, LoadMessageFormat, entry->id);
     for (tries = 0; tries < 3; tries++) {
         if (CdSearchFile(&file, (char *)name) != 0) {
             entry->pos[0] = file.pos[0];
@@ -207,7 +207,7 @@ int BeginLoadAsset(AssetEntry *entry)
     }
 
     if (entry->buffer == 0) {
-        (entry->buffer = (u32)(uptr)AllocMemory(((entry->size + 0x7FF) >> 11) << 11));
+        (entry->buffer = AllocMemory(((entry->size + 0x7FF) >> 11) << 11));
         if (entry->buffer == 0) {
             CORE_ASSERT_FAIL(AssertFormatNl2, AssertFormat5, FileioCdSourceName, 0x19D);
         }
@@ -220,7 +220,7 @@ int BeginLoadAsset(AssetEntry *entry)
     CdLoadState = 0;
     sectors = (entry->size + 0x7FF) >> 11;
     CdLoadSectors = sectors;
-    CdLoadDest = (void *)(uptr)entry->buffer;
+    CdLoadDest = entry->buffer;
     LoadAssetFromCd();
     return 0;
 }
@@ -238,7 +238,7 @@ int LoadAsset(AssetEntry *entry)
         }
         entry->flags |= 1;
         if (AssetDebugFlags & 1) {
-            sprintf(buf, P32_GET(LoadMessageFormat), entry->id);
+            sprintf(buf, LoadMessageFormat, entry->id);
             DebugPrintf((u32)(uptr)AssetLoadedFormat, buf, entry->size);
         }
     }
