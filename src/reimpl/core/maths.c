@@ -35,7 +35,7 @@ int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, uptr ar
 }
 
 // 0x8002DDAC
-/* Sets the buffer address of the entry and loads it; returns the buffer, or 0 when LoadAsset reports non-zero. */
+/* Loads an asset into the specified buffer and prepares host overlay entry points. Returns the buffer or 0 on failure. */
 u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
 {
     (entry->buffer = buffer);
@@ -43,7 +43,11 @@ u32 LoadEntryToBuffer(AssetEntry *entry, u32 buffer)
         return 0;
     }
 #ifdef PLATFORM_PC
-    Plat_OverlayAssetLoaded(entry, buffer);   /* the overlay code is part of the program: patch its function table and data */
+    if (!Plat_OverlayAssetLoaded(entry, buffer)) {
+        entry->flags &= ~1;
+        PLAT_TRAP();
+        return 0;
+    }
 #endif
     return buffer;
 }

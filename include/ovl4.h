@@ -1,4 +1,4 @@
-/* ovl4.h: types of the Nostalgia mini game (OVERLAY4); the game state is declared here so that src/data/layout_ovl4.c can place it. */
+/* ovl4.h: types and data of the Nostalgia mini game (OVERLAY4). */
 #ifndef OVL4_H
 #define OVL4_H
 #include "game.h"
@@ -49,5 +49,9 @@ typedef struct NostGame {
 } NostGame;
 
 GVAR_FAR(P32(struct_NostGame), NostalgiaGame);
+GVAR(char, NostalgiaSourceName, []);
+GVAR(char, OneUpFormat, []);
+GVAR(char, HighScoreFormat, []);
+GVAR(P32(cchar), StatusMessages, [3]);
 
 #endif

@@ -11,6 +11,7 @@ memcpy of the user's image (variables inside code areas included). The object is
 host linker anywhere; nothing is mapped at a fixed address.
 
 Output:
+  import_<M>.c   typed objects and a file importer for modules listed in typed_import.py.
   layout_<M>.c   includes the headers that declare the variables, defines the struct and `DataM`, and _Static_assert()s the offset
                  of every field and that its type is the declared one (a wrong size / alignment / type is a compile error).
   layout_<M>.ld  linker script fragment: `_Name = _DataM + offset;` (32 bit mingw prefix) so the code keeps using `extern T Name;`
@@ -24,6 +25,7 @@ os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from modules import NAMES, Module  # noqa: E402
 from analysis.data_regions import regions_of, NOSCAN  # noqa: E402
+from typed_import import STRING_TABLES, emit_importer  # noqa: E402
 
 BS = chr(92)
 NL = chr(10)
@@ -101,6 +103,7 @@ def main():
     mods = [a for a in sys.argv[1:] if not a.startswith('--')] or [n for n in NAMES if any(r['module'] == n for r in rows)]
     report = []
     for mod in mods:
+        imported = mod in STRING_TABLES
         vs = [r for r in rows if r['module'] == mod]
         for r in vs:
             r['a'] = int(r['addr'], 16)
@@ -110,6 +113,8 @@ def main():
         # main: the area below 0x80020000 is the overlay load area (the game loads files there: it stays a RAM window, step 2)
         lo_limit = 0x80020000 if mod == 'main' else base
         absvars = [r for r in vs if r['a'] < lo_limit]
+        if imported and absvars:
+            raise SystemExit(f'{mod}: typed import cannot use views outside the module')
         for r in absvars:
             report.append('%s: %s at 0x%08X is below 0x%08X (load area / view into another module): absolute RAM symbol' % (mod, r['name'], r['a'], lo_limit))
         vs = [r for r in vs if r['a'] >= lo_limit]
@@ -138,6 +143,7 @@ def main():
         chain = False                                 # the previous variable (or a run of adjacent ones) starts at an array of unknown length
         held_back = []
         fields, asserts = [], []
+        imports = []
         objrows = []
         cur = lo
         # names below the object: the load area (a host array defined in platform/pc/src/runtime/ram.c) and views into it / into the OVERLAY5 object
@@ -160,6 +166,8 @@ def main():
                 objrows.append((r['name'], r['a'], max(r['s'], 1), r['type']))
                 continue
             if r['a'] < cur:                               # lies inside the previous field (a view into it): alias, no field
+                if imported:
+                    raise SystemExit(f"{mod}: overlapping imported object {r['name']}")
                 if r['name'] in KNOWN_STATE:
                     raise SystemExit('%s: state group overlaps the previous field' % r['name'])
                 ld.append('_%s = _Data%s + 0x%X;   /* view into the previous variable */' % (r['name'], mod, r['a'] - lo))
@@ -215,7 +223,7 @@ def main():
                         raise SystemExit('%s: state group and declared aliases disagree' % r['name'])
                 if eligible:
                     STATE_COUNT[0] += 1
-                    eligible = STATE_COUNT[0] <= STATE_LIMIT
+                    eligible = imported or STATE_COUNT[0] <= STATE_LIMIT
                 if eligible:
                     if group:
                         state_aliases.update(aliases)
@@ -238,10 +246,14 @@ def main():
                     stateobjs.append((r['name'], r['a'], '%s_G.%s_v' % (n_, n_) if GUARD else n_, size))
                     objrows.append((r['name'], r['a'], size, r['type']))
                     continue
+                if imported:
+                    imports.append((r['name'], r['a'], size, base_t, expr))
                 fields.append('    %s;' % expr)
                 asserts.append('_Static_assert(offsetof(DataLayout_%s, %s) == 0x%X, "%s");' % (mod, r['name'], off, r['name']))
                 asserts.append('_Static_assert(sizeof(((DataLayout_%s *)0)->%s) == %d, "%s sz");' % (mod, r['name'], size, r['name']))
             else:
+                if imported:
+                    raise SystemExit(f"{mod}: imported object {r['name']} needs a visible type")
                 if r['name'] in KNOWN_STATE:
                     raise SystemExit('%s: state group needs a type visible to the layout generator' % r['name'])
                 size = max(est, 1)
@@ -275,9 +287,12 @@ def main():
               '', 'typedef struct DataLayout_%s {' % mod] + fields + ['} DataLayout_%s;' % mod, '',
               'DataLayout_%s Data%s __attribute__((aligned(16)));   /* PS1 image offset 0 = address 0x%08X */' % (mod, mod, lo),
               'const unsigned DataBase_%s = 0x%08X;' % (mod, lo), 'const unsigned DataSize_%s = %d;' % (mod, total), 'const unsigned DataScan_%s[][2] = {' % mod] + scan + ['};', 'const int DataScanCount_%s = %d;' % (mod, len(scan)), 'const unsigned DataImageOff_%s = %d;   /* offset of the object inside the module image */' % (mod, lo - mo.base), 'const unsigned DataFileSize_%s = %d;   /* bytes of the module file that are image (the rest is bss) */' % (mod, filesize), ''] + asserts
-        open('src/data/layout_%s.c' % mod, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
-        open('src/data/layout_%s.ld' % mod, 'w', encoding='utf-8', newline='\n').write(
-            '/* GENERATED by tools/codegen/gen_layout.py %s. Do not edit. */\n' % mod + '\n'.join(ld) + '\n')
+        if imported:
+            emit_importer(mo, imgdata, imports)
+        else:
+            open('src/data/layout_%s.c' % mod, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+            open('src/data/layout_%s.ld' % mod, 'w', encoding='utf-8', newline='\n').write(
+                '/* GENERATED by tools/codegen/gen_layout.py %s. Do not edit. */\n' % mod + '\n'.join(ld) + '\n')
         os.makedirs('src/state', exist_ok=True)
         st = ['/* GENERATED by tools/codegen/gen_layout.py %s: the state variables of module %s (zero in the game file) as ordinary C globals. Do not edit. */' % (mod, mod),
               '#include "game.h"'] + ['#include "%s"' % h.replace('include/', '') for h in heads if h != 'include/game.h'] + [''] + statedefs + [
@@ -298,7 +313,10 @@ def main():
         with open('build/reloc/objects_%s.tsv' % mod, 'w', encoding='utf-8', newline=NL) as f:   # for tools/codegen/gen_reloc.py
             for n_, a_, sz_, t_ in objrows:
                 f.write(TAB.join([n_, '0x%08X' % a_, str(sz_), t_]) + NL)
-        print('%s: %d variables, %d bytes, %d blobs, base 0x%08X, %d state globals (%d zero variables kept in the image (held together with a block, const or typeless))' % (mod, len(vs), total, len(blobs), lo, len(stateobjs), len(held_back)))
+        if imported:
+            print(f'{mod}: {len(imports)} named data imports, {len(stateobjs)} state globals')
+        else:
+            print('%s: %d variables, %d bytes, %d blobs, base 0x%08X, %d state globals (%d zero variables kept in the image (held together with a block, const or typeless))' % (mod, len(vs), total, len(blobs), lo, len(stateobjs), len(held_back)))
     for l in report:
         print(l)
 

@@ -30,7 +30,7 @@ int Plat_FastForwardHeld(void);
 int Strmovie_IsActive(void);
 int Plat_ReplaceFile(const char *source, const char *target);
 int Plat_WriteCardSave(const char *path, const void *header, const void *info, const void *data, int size);
-void Plat_OverlayAssetLoaded(struct AssetEntry *e, u32 buf);   /* after OVERLAY4/5/6 was read into buf: variables, address words, function table */
+int Plat_OverlayAssetLoaded(struct AssetEntry *e, u32 buf);   /* imports OVERLAY4/5/6 and patches entry points, returns 0 on failure */
 void Plat_OverlayLoaded(struct OverlayDesc *d);   /* after an overlay file was read: variables, address words, init / exit */
 #endif
 

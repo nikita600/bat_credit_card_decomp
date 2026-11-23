@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from modules import Module  # noqa: E402
 from analysis.data_regions import NOSCAN  # noqa: E402
 from analysis.reloc_scan import objects, SMALL, LO, HI, symbols  # noqa: E402
+from typed_import import STRING_TABLES  # noqa: E402
 
 
 def image_of(mod):
@@ -31,6 +32,8 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     mod = sys.argv[1]
+    if mod in STRING_TABLES:
+        return  # The importer binds data references and the overlay entry table is generated separately.
     own = objects(mod)
     mn = objects('main')
     m, img, base, length = image_of(mod)

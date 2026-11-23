@@ -1,7 +1,7 @@
 #!/bin/sh
 # Regenerate everything under src/data in the right order (needs build/<module>.bin images and MSYS2 mingw32 gcc for the size probe).
 #   1. inventory (tools/data_inventory.py)  every game variable with its address, module and declared type
-#   2. layout    (tools/codegen/gen_layout.py)      typed per-module data objects: layout_<module>.c / .ld, build/reloc/objects_<module>.tsv
+#   2. layout    (tools/codegen/gen_layout.py)      layout_<module>.c / .ld or import_<module>.c, plus state and object metadata
 #   3. reloc     (tools/codegen/gen_reloc.py)       the function words and address words of every module: relocfunc_<module>.c
 #   4. funcs     (tools/codegen/gen_funcs.py)       the registry of the functions that game data points at
 #   5. ovltab    (tools/codegen/gen_ovltab.py)      the entry tables of the loadable overlays

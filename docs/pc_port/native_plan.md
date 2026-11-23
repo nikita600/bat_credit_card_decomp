@@ -48,8 +48,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       The guard build can place the arena's 24-bit tags below the image when guard pages leave too little space above it. The x86 guard run matched
       the 3,000-frame replay with no guard-page accesses.
       Open: audit the remaining `HOLD` blocks and types visible only in one source file. Extend the guard and replay runs beyond the front end and the start of level 1.
-- [ ] N2 **Typed import of the 601 data variables** (one table per module generated from the symbol files and types, filled from the user's files at start-up
-      per variable, address words resolved by name, not by image offset). Then the image copy (`Data_LoadImage`, `Data_TranslateWords`, `DataLayout_*`) goes away.
+- [~] N2 **Typed import of the 601 data variables** (one table per module generated from the symbol files and types, filled from the user's files per variable,
+      address words resolved by name). Then the image copy (`Data_LoadImage`, `Data_TranslateWords`, `DataLayout_*`) goes away.
+      2026-11-23: OVERLAY4 and OVERLAY6 use generated importers for 17 named data objects and the 22 strings their message tables reference.
+      File bounds, string termination and reference words are checked before copying any data. The loader still patches the overlay entry tables used by game callers.
+      The Windows x86/x64 replays matched the previous build for 3,000 frames without movies and 2,200 frames with movies. Both modules were also loaded and
+      reloaded through `LoadEntryToBuffer` in a separate check. Main, OVERLAY1, OVERLAY2 and OVERLAY5 remain on the image layout.
 - [ ] N3 **Real pointers**: replace `P32` / `uptr` / `(u32)` pointer casts by real pointers (structs get native layout; padding fields and raw offsets become named fields
       or disappear), module by module, the tools of step 3 (`p32_convert.py`, `ptr_audit.py`) run in reverse and tell what is left. 64 bit works as a consequence.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading

@@ -51,14 +51,6 @@ typedef struct NostTile {
 GVAR(u16, PadButtons, []);
 GVAR_FAR(u32, NostalgiaHighScore);           /* high score, kept in the EXE */
 
-GVAR(const char, NostalgiaSourceName, []);  /* "source/overlay4/nostalga.c" */
-
-GVAR(const char, OneUpFormat, []);  /* "1UP %ld" */
-
-GVAR(const char, HighScoreFormat, []);  /* "HI %ld" */
-
-GVAR(P32(cchar), StatusMessages, [3]);       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
-
 int StarState(NostSlot *slot);
 
 int BulletState(NostSlot *slot);

@@ -1,7 +1,5 @@
-/* PC backend: the typed data layer (tools/codegen/gen_layout.py). Every module has ONE host object (`Data<module>`, a struct laid out like the PS1
- * image); a game variable is a linker symbol inside it. Loading a module = copying its image (the user's own file, already read by the
- * game's loader into the RAM window, or read by the start-up code for the EXE) into the object, then turning the PS1 address words
- * inside it into host pointers and the function words into host functions. No game content here. No windows.h. */
+/* PC backend: load a module's data from the user's game files.
+ * OVERLAY4 and OVERLAY6 import named objects. The other modules still use layouts shaped like their PS1 images. */
 #include <string.h>
 #include "types.h"
 #include "reloc.h"
@@ -12,18 +10,16 @@
 #define SDECL(M) \
     extern const StateObj StateObjs_##M[]; \
     extern const int StateObjCount_##M;
-SDECL(main) SDECL(ovl1) SDECL(ovl2) SDECL(ovl4) SDECL(ovl5) SDECL(ovl6)
-DECL(main) DECL(ovl1) DECL(ovl2) DECL(ovl4) DECL(ovl5) DECL(ovl6)
-
 #define RDECL(C) \
     extern const RelocEntry C##RelocData[]; \
     extern const int C##RelocDataCount;
-RDECL(Main) RDECL(Ovl1) RDECL(Ovl2) RDECL(Ovl4) RDECL(Ovl5) RDECL(Ovl6)
-
 #define OVERLAY_AREA_START 0x8008CC90u   /* main's own data ends here; above it lie the overlay areas */
+#define SETUP_STATE(I, M) \
+    Mods[I].space.state = StateObjs_##M; Mods[I].space.nstate = StateObjCount_##M;
 #define SETUP(I, M, C) \
     Mods[I].space.base = DataBase_##M; Mods[I].space.size = DataSize_##M; Mods[I].space.obj = (u8 *)Data##M; \
-    Mods[I].space.state = StateObjs_##M; Mods[I].space.nstate = StateObjCount_##M; Mods[I].fileSize = DataFileSize_##M; Mods[I].imageOff = DataImageOff_##M; Mods[I].words = C##RelocData; Mods[I].wordCount = &C##RelocDataCount; Mods[I].scan = DataScan_##M; Mods[I].scanCount = &DataScanCount_##M;
+    Mods[I].fileSize = DataFileSize_##M; Mods[I].imageOff = DataImageOff_##M; Mods[I].words = C##RelocData; Mods[I].wordCount = &C##RelocDataCount; Mods[I].scan = DataScan_##M; Mods[I].scanCount = &DataScanCount_##M; \
+    Mods[I].space.state = StateObjs_##M; Mods[I].space.nstate = StateObjCount_##M;
 
 typedef struct ModInfo {
     DataSpace space;
@@ -35,6 +31,10 @@ typedef struct ModInfo {
     const int *scanCount;
 } ModInfo;
 
+SDECL(main) SDECL(ovl1) SDECL(ovl2) SDECL(ovl4) SDECL(ovl5) SDECL(ovl6)
+DECL(main) DECL(ovl1) DECL(ovl2) DECL(ovl5)
+RDECL(Main) RDECL(Ovl1) RDECL(Ovl2) RDECL(Ovl5)
+
 static ModInfo Mods[DATA_MODULES];
 
 void Data_Init(void)
@@ -42,19 +42,44 @@ void Data_Init(void)
     SETUP(DATA_MAIN, main, Main)
     SETUP(DATA_OVL1, ovl1, Ovl1)
     SETUP(DATA_OVL2, ovl2, Ovl2)
-    SETUP(DATA_OVL4, ovl4, Ovl4)
+    SETUP_STATE(DATA_OVL4, ovl4)
     SETUP(DATA_OVL5, ovl5, Ovl5)
-    SETUP(DATA_OVL6, ovl6, Ovl6)
+    SETUP_STATE(DATA_OVL6, ovl6)
+}
+
+int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int fieldCount,
+                const DataImportRef *refs, int refCount)
+{
+    int i;
+
+    for (i = 0; i < fieldCount; i++) {
+        const DataImportField *field = &fields[i];
+
+        if (field->offset > length || field->size > length - field->offset ||
+            (field->string && memchr(image + field->offset, 0, field->size) == NULL)) {
+            return 0;
+        }
+    }
+    for (i = 0; i < refCount; i++) {
+        u32 word;
+
+        if (refs[i].offset > length || sizeof(word) > length - refs[i].offset) {
+            return 0;
+        }
+        memcpy(&word, image + refs[i].offset, sizeof(word));
+        if (word != refs[i].expected) {
+            return 0;
+        }
+    }
+    for (i = 0; i < fieldCount; i++) {
+        memcpy(fields[i].host, image + fields[i].offset, fields[i].size);
+    }
+    return 1;
 }
 
 const DataSpace *Data_Space(int mod)
 {
     return &Mods[mod].space;
-}
-
-int Data_ModuleBase(int mod)   /* PS1 address of byte 0 of the module's file image */
-{
-    return (int)(Mods[mod].space.base - Mods[mod].imageOff);
 }
 
 void Data_LoadImage(int mod, const u8 *image, u32 length)

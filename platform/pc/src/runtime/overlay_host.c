@@ -1,6 +1,5 @@
-/* PC backend: overlays. The overlay code is compiled into the program; the game's loader reads the overlay data into a host buffer.
- * What is left to do after a load: replace the function addresses in the overlay's data (and in the EXE data that
- * points at the overlay's functions) with the host functions, and point the overlay's entry words at the host functions.
+/* PC backend: overlays. The game's loader reads each overlay into a host buffer.
+ * Import its data, then point the entry table at functions compiled into the program.
  * Kept apart from host.c because game.h and windows.h cannot be included together. */
 #include <stdio.h>
 #include "game.h"
@@ -8,16 +7,9 @@
 #include "data_layer.h"
 #include "plat_host.h"
 
-#define OVL_DECLS(N) \
-    extern const RelocEntry Ovl##N##RelocFunc[]; extern const int Ovl##N##RelocFuncCount; \
-    extern const FuncReg Ovl##N##FuncReg[]; extern const int Ovl##N##FuncRegCount; \
-    extern const OvlTabEntry Ovl##N##Table[]; extern const int Ovl##N##TableCount;
-
-/* LoadEntryToBuffer read OVERLAY4 / 5 / 6 into `buf`: relocate its function words, then overwrite the entry words at the head of
- * the image (the table the game calls through) with the host functions. */
-#define OVL_CASE(N) \
-    relf = Ovl##N##RelocFunc; relfn = Ovl##N##RelocFuncCount; reg = Ovl##N##FuncReg; regn = Ovl##N##FuncRegCount; \
-    tab = Ovl##N##Table; tabn = Ovl##N##TableCount;
+#define TABLE_DECL(N) \
+    extern const OvlTabEntry Ovl##N##Table[]; \
+    extern const int Ovl##N##TableCount;
 
 extern const RelocEntry Ovl1RelocFunc[];
 extern const RelocEntry Ovl2RelocFunc[];
@@ -38,9 +30,13 @@ extern void RememberFrontEndHeapMark(void);
 extern void ReleaseFrontEndHeap(void);
 extern void SaveFrameState(void);
 extern void EndFrameAndRestore(void);
-OVL_DECLS(4)
-OVL_DECLS(5)
-OVL_DECLS(6)
+TABLE_DECL(4)
+TABLE_DECL(5)
+TABLE_DECL(6)
+extern const RelocEntry Ovl5RelocFunc[];
+extern const int Ovl5RelocFuncCount;
+extern const FuncReg Ovl5FuncReg[];
+extern const int Ovl5FuncRegCount;
 
 extern FuncSpace ExeFuncSpace;
 
@@ -95,40 +91,61 @@ void Plat_OverlayLoaded(OverlayDesc *d)
     }
 }
 
-void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
+int Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
 {
     const char *p = (const char *)(uptr)e->id;
     u8 *img = (u8 *)(uptr)buf;
+    u8 *layout = NULL;
     int i;
     int num;
-    int relfn;
-    int regn;
     int tabn;
-    int dmod;
-    const RelocEntry *relf;
-    const FuncReg *reg;
     const OvlTabEntry *tab;
 
     while (p != NULL && *p != 0 && !(p[0] == 'O' && p[1] == 'V' && p[2] == 'E' && p[3] == 'R' && p[4] == 'L' && p[5] == 'A' && p[6] == 'Y')) {
         p++;
     }
     if (p == NULL || *p == 0 || p[7] < '4' || p[7] > '6') {
-        return;
+        return 1;
     }
     num = p[7] - '0';
     switch (num) {
-    case 4: OVL_CASE(4) dmod = DATA_OVL4; break;
-    case 5: OVL_CASE(5) dmod = DATA_OVL5; break;
-    default: OVL_CASE(6) dmod = DATA_OVL6; break;
+    case 4:
+        if (!Data_ImportOvl4(img, e->size)) {
+            fprintf(stderr, "[host] invalid data layout for OVERLAY4\n");
+            return 0;
+        }
+        Data_ResetState(DATA_OVL4);
+        tab = Ovl4Table;
+        tabn = Ovl4TableCount;
+        break;
+    case 5:
+        Data_ResetState(DATA_OVL5);
+        Data_LoadImage(DATA_OVL5, img, 0x7FFFFFFF);
+        ApplyFuncs("overlay", num, DATA_OVL5, Ovl5RelocFunc, Ovl5RelocFuncCount, Ovl5FuncReg, Ovl5FuncRegCount, NULL, 0);
+        layout = Data_Space(DATA_OVL5)->obj;
+        tab = Ovl5Table;
+        tabn = Ovl5TableCount;
+        break;
+    default:
+        if (!Data_ImportOvl6(img, e->size)) {
+            fprintf(stderr, "[host] invalid data layout for OVERLAY6\n");
+            return 0;
+        }
+        Data_ResetState(DATA_OVL6);
+        tab = Ovl6Table;
+        tabn = Ovl6TableCount;
+        break;
     }
-    Data_ResetState(dmod);
-    Data_LoadImage(dmod, img, 0x7FFFFFFF);
-    ApplyFuncs("overlay", num, dmod, relf, relfn, reg, regn, NULL, 0);
     for (i = 0; i < tabn; i++) {
         u32 word = Reloc_HostWord(tab[i].host);
 
         *(u32 *)(img + tab[i].offset) = word;
-        *(u32 *)(Data_Space(dmod)->obj + tab[i].offset) = word;
+        if (layout != NULL) {
+            *(u32 *)(layout + tab[i].offset) = word;
+        }
     }
-    Data_TranslateWords(dmod);
+    if (layout != NULL) {
+        Data_TranslateWords(DATA_OVL5);
+    }
+    return 1;
 }

@@ -14,14 +14,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from analysis.reloc_scan import symbols  # noqa: E402
+from typed_import import STRING_TABLES  # noqa: E402
 
 
 def main():
     want = {}
     for f in glob.glob('build/reloc/functargets_*.json'):
+        if os.path.basename(f)[len('functargets_'):-len('.json')] in STRING_TABLES:
+            continue
         for target, addrs in json.load(open(f)).items():
             want.setdefault(target, set()).update(addrs)
-    for mod in ('main', 'ovl1', 'ovl2', 'ovl4', 'ovl5', 'ovl6'):
+    for mod in ('main', 'ovl1', 'ovl2', 'ovl5'):
         syms = symbols(mod)
         byaddr = {a: n for n, (a, k, sz) in syms.items() if k == 'func'}
         addrs = sorted(want.get(mod, ()))
