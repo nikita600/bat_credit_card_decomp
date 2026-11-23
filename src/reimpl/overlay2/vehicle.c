@@ -3275,14 +3275,14 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     if ((u8)s4 != 0) {
         if ((u8)s4 < 2 || !(((Actor *)(uptr)(u32)CurrentScene[0]->field38)->stateFlags & 4)) {
             if (GetGroundDistanceShifted((const Vec3 *)o, (const Vec3 *)act) > 0x3C00) {
-                u32 *n = (u32 *)(uptr)*(u32 *)VisibleObjectList;
+                FileSlot *n = VisibleObjectList->head;
                 int idx = 0;
 
-                if ((FileSlot *)n != slot) {
+                if (n != slot) {
                     do {
-                        n = (u32 *)(uptr)(u32)*n;
+                        n = P32_GET(n->next);
                         idx++;
-                    } while ((FileSlot *)n != slot);
+                    } while (n != slot);
                 }
                 if ((u8)idx % 6 != ProfileFrameIndex) {
                     return 0;

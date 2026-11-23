@@ -298,9 +298,9 @@ int HitByPlayerAttackState(Fsm *f)
  * >= 0x80) into state 0x1C, keeping the old state on its stack. */
 void SetDeadSlotsToHitState(SlotQueue *q)
 {
-    FileSlot *node = P32_GET(q->head);
+    FileSlot *node = q->head;
 
-    P32_SET(q->cur, node);
+    q->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x300) {
             FsmParams *p = P32_GET(((MapActor *)P32_GET(node->obj))->params);
@@ -313,10 +313,10 @@ void SetDeadSlotsToHitState(SlotQueue *q)
                 node->state = 0x1C;
             }
         }
-        if (P32_GET(q->cur) != NULL) {
-            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
+        if (q->cur != NULL) {
+            q->cur = P32_GET(q->cur->next);
         }
-        node = P32_GET(q->cur);
+        node = q->cur;
     }
 }
 

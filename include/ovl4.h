@@ -30,16 +30,9 @@ typedef struct NostSlot {
     P32(struct_NostObj) obj;                /* 0x38 */
 } NostSlot;
 
-typedef struct NostList {        /* same layout as SlotList of text_8005030C.c */
-    P32(struct_NostSlot) head;
-    P32(struct_NostSlot) tail;
-    P32(struct_NostSlot) cursor;            /* 0x08 */
-    s32 count;
-} NostList;
-
 typedef struct NostGame {
-    P32(struct_NostList) objects;           /* 0x00: player, enemies and bullets */
-    P32(struct_NostList) stars;             /* 0x04 */
+    P32(struct_SlotList) objects;           /* 0x00: player, enemies and bullets */
+    P32(struct_SlotList) stars;             /* 0x04 */
     u32 flags;                   /* 0x08: bit 0 = freeze (messages) */
     u32 frame;                   /* 0x0C */
     u32 spawnLock;               /* 0x10: no enemies are spawned while non-zero */

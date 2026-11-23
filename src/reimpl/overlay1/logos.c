@@ -253,7 +253,7 @@ int SpinningLogoState(void *slotp)
  * restarts them (state 3). */
 void RunLogoScene(void)
 {
-    Ovl1List *list;
+    SlotList *list;
     FileSlot *a;
     FileSlot *b;
     Ovl1Spin *oa;
@@ -261,7 +261,7 @@ void RunLogoScene(void)
 
     SetupTextureSet(6, 10, (TexRecord *)LogoTextureRecords);
     LoadFrontEndAsset(&AssetTable[1], LogoBChunkName, LogoGChunkName);
-    list = (Ovl1List *)AllocSlotList();
+    list = AllocSlotList();
     a = AllocFileSlot((FileCb)SpinningLogoState, -1);
     oa = (Ovl1Spin *)P32_GET(a->request);
     P32_SET(oa->tex, (u8 *)GetTextureOffset(6) + 0x10);
@@ -286,8 +286,8 @@ void RunLogoScene(void)
             a->state = 3;
             b->state = 3;
         }
-        RunSlotList((SlotList *)list);
+        RunSlotList(list);
     }
-    FreeSlotList((SlotList *)list);
+    FreeSlotList(list);
     FreeTextureSet(6);
 }

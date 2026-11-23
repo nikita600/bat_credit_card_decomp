@@ -199,11 +199,11 @@ int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
  * Returns 3. */
 int ScriptRemoveAllEnemies(void)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = P32_GET(lst->head);
+    SlotList *lst = ObjectQueue;
+    FileSlot *node = lst->head;
     FileSlot *next;
 
-    P32_SET(lst->cur, node);
+    lst->cur = node;
     while (node != NULL) {
         next = P32_GET(node->next);
         if ((node->flags & 0xFF00) == 0x500) {

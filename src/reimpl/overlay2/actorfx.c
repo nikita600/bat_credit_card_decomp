@@ -1428,20 +1428,20 @@ start:
     f->state = 0x1B;
 
 scan:
-    lst = (SlotList *)VisibleObjectList;
-    node = P32_GET(lst->head);
-    P32_SET(lst->cur, node);
+    lst = VisibleObjectList;
+    node = lst->head;
+    lst->cur = node;
     while (node != NULL) {
         s0 = (Actor *)P32_GET(node->obj);
         if ((u8)GetObjectVisibility(s0) != 0 && (u32)ApproxDistanceXZ(s2, s0) < 0x200) {
             s1->timer = 1;
             break;
         }
-        lst = (SlotList *)VisibleObjectList;
-        if (P32_GET(lst->cur) != 0) {
-            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
+        lst = VisibleObjectList;
+        if (lst->cur != 0) {
+            lst->cur = P32_GET(lst->cur->next);
         }
-        node = P32_GET(((SlotList *)VisibleObjectList)->cur);
+        node = VisibleObjectList->cur;
     }
     AllocActorParticle((Actor *)s2, s6);
     s2->rotX = (s2->rotX + 0x40) & 0xFFF;
@@ -1477,14 +1477,14 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
 {
     u32 best = (u32)-1;
     u32 found = 0;
-    SlotList *lst = (SlotList *)VisibleObjectList;
-    FileSlot *node = (FileSlot *)P32_GET(lst->head);
+    SlotList *lst = VisibleObjectList;
+    FileSlot *node = lst->head;
     u8 *o;
     u32 d;
     s32 an;
     s32 df;
 
-    P32_SET(lst->cur, node);
+    lst->cur = node;
     while (node != NULL) {
         o = P32_GET(node->obj);
         if ((u8)GetObjectVisibility(o) >= 2) {
@@ -1500,11 +1500,11 @@ u32 FindObjectInViewCone(Actor *a, u16 *ang, u8 **obj)
                 }
             }
         }
-        lst = (SlotList *)(u8 *)VisibleObjectList;
-        if (((u32)(uptr)P32_GET(lst->cur)) != 0) {
-            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
+        lst = VisibleObjectList;
+        if (lst->cur != NULL) {
+            lst->cur = P32_GET(lst->cur->next);
         }
-        node = P32_GET(((SlotList *)VisibleObjectList)->cur);
+        node = VisibleObjectList->cur;
     }
     return found;
 }
@@ -1754,12 +1754,12 @@ spawn:
  * +0x38): mode 1 hits it with ApplyHit (0x200, 0xC), any other mode sets the byte 0xA of that record to 8. */
 void HitOrAlertAllEnemies(u32 mode)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)P32_GET(lst->head);
+    SlotList *lst = ObjectQueue;
+    FileSlot *node = lst->head;
     u8 *next;
     EnemyRec *rec;
 
-    P32_SET(lst->cur, node);
+    lst->cur = node;
     while (node != NULL) {
         next = (u8 *)P32_GET(node->next);
         if ((node->flags & 0xFF00) == 0x500 && node->state != 0x19) {
@@ -2194,14 +2194,14 @@ void *FindTargetForObject(u8 *obj, u32 kind_, u8 *excl, u32 range)
 {
     u32 best = (u32)-1;
     u8 *res = NULL;
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = (FileSlot *)P32_GET(lst->head);
+    SlotList *lst = ObjectQueue;
+    FileSlot *node = lst->head;
     u32 kind = kind_ & 0xFFFF;
     EnemyObj *o;
     u32 d;
     u32 ok;
 
-    P32_SET(lst->cur, node);
+    lst->cur = node;
     while (node != NULL) {
         o = (EnemyObj *)P32_GET(node->obj);
         d = ApproxDistanceXZ(o, obj);
@@ -2248,11 +2248,11 @@ void *FindTargetForObject(u8 *obj, u32 kind_, u8 *excl, u32 range)
                 res = (u8 *)node;
             }
         }
-        lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)(uptr)P32_GET(lst->cur)) != 0) {
-            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
+        lst = ObjectQueue;
+        if (lst->cur != NULL) {
+            lst->cur = P32_GET(lst->cur->next);
         }
-        node = P32_GET(((SlotList *)ObjectQueue)->cur);
+        node = ObjectQueue->cur;
     }
     return res;
 }

@@ -459,8 +459,7 @@ int PlayerCameraTask(FileSlot *slot)
 }
 
 // 0x800A82CC
-/* Map block kind at the position `pos` for the block record `rec` (NULL gives 0x40): kinds 0x64-0x83 are replaced by a
- * byte of the table at 0x624 of the map object found at (x, z); other kinds are returned unchanged. */
+/* Returns the block kind at `pos`, applying the map object's override for kinds 0x64 through 0x83. */
 u8 GetBlockKindAtPosition(const TileRec *rec, const Vec3 *pos)
 {
     u8 k = 0x40;
@@ -472,7 +471,7 @@ u8 GetBlockKindAtPosition(const TileRec *rec, const Vec3 *pos)
         if ((u32)(k - 0x64) < 0x20) {
             o = GetMapObjectAtPos(pos->x, pos->z);
             if (o != 0) {
-                k = MAP_KIND_BYTE(o, k);
+                k = o->kindOverride[k - 0x64];
             }
         }
     }
@@ -1395,8 +1394,7 @@ void ResetCameraModes(CameraBlock *c)
 }
 
 // 0x800AA308
-/* Event handler: stores the value rec[2] into the byte table of the map object behind `obj` at 0x624 + rec[1] (index
- * below 0x84); always returns 3. */
+/* Writes a byte selected by the map event's original byte index. Always returns 3. */
 int HandleSetMapObjectByteEvent(const u8 *rec, void *obj)
 {
     u32 k = rec[1];
@@ -1405,7 +1403,24 @@ int HandleSetMapObjectByteEvent(const u8 *rec, void *obj)
         MapObj *t = P32_GET(((MapRefObj *)P32_GET(((FileSlot *)obj)->obj))->map);
 
         if (t != 0) {
-            MAP_KIND_BYTE(t, k) = rec[2];
+            if (k >= 0x64) {
+                t->kindOverride[k - 0x64] = rec[2];
+            } else if (k >= 0x5C) {
+                t->tableBytes[k - 0x5C] = rec[2];
+            } else if (k >= 0x4C) {
+                /* The event uses four bytes per field, including the three links. */
+                u8 *fields[] = {
+                    (u8 *)&t->slots.head,
+                    (u8 *)&t->slots.last,
+                    (u8 *)&t->slots.cur,
+                    (u8 *)&t->slots.count,
+                };
+                u32 offset = k - 0x4C;
+
+                fields[offset / 4][offset % 4] = rec[2];
+            } else {
+                ((u8 *)t)[0x624 + k] = rec[2];
+            }
         }
     }
     return 3;

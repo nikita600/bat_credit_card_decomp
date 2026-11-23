@@ -48,7 +48,11 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       pointers. On Windows x86 and x64, all 3,000 gameplay frames and all 2,200 frames of the replay with movies match the reference. The import and reload checks
       pass for OVERLAY4 and OVERLAY6. On x64 they also verify CD reads and pointer resets using an address above 4 GiB.
       `python tools/ptr_audit.py --remaining --files` reports remaining uses by source file. `python tools/p32_convert.py --check` checks the x64 game and generated data.
-      Slot records, actors, models, menus, shared text tables, and other imported structures still use four-byte pointer fields or raw offsets.
+      Slot lists now store their head, tail, and cursor as native pointers. The map loader and renderer share one `MapObj` type, including its embedded list.
+      The x64 lists allocated from the game heap are aligned for native pointers. Map events retain their original byte indices.
+      Both replays match on Windows x86 and x64 after this change. Separate checks cover cursor updates on removal, pooled slot reuse,
+      map byte events, and the creation and cleanup of Nostalgia's lists.
+      `FileSlot` records, actors, models, menus, shared text tables, and other imported structures still use four-byte pointer fields or raw offsets.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

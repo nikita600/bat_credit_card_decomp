@@ -306,8 +306,8 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
     q = ScriptSlotList;
     s = EVS(f);
     r = 3;
-    it = P32_GET(q->head);
-    P32_SET(q->cur, it);
+    it = q->head;
+    q->cur = it;
     while (it != NULL) {
         u16 fl = it->flags;
 
@@ -319,10 +319,10 @@ int ScriptStopEvent(const ScriptCmd *cmd, Fsm *f)
             }
         }
         q = ScriptSlotList;
-        if (P32_GET(q->cur) != NULL) {
-            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
+        if (q->cur != NULL) {
+            q->cur = P32_GET(q->cur->next);
         }
-        it = P32_GET(((SlotQueue *)ScriptSlotList)->cur);
+        it = ScriptSlotList->cur;
     }
     return r;
 }

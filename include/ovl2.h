@@ -9,8 +9,6 @@
 #define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
 #define FLD8(p, off) (*(u8 *)((u8 *)(p) + (off)))
 #define FLDP(p, off) P32_GET((*(P32(void) *)((u8 *)(p) + (off))))
-/* Byte table of a map object at 0x624, indexed by the block kind (kinds 0x64..0x83 are in MapObj.kindOverride). */
-#define MAP_KIND_BYTE(m, k) (((u8 *)(m))[0x624 + (k)])
 #define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
 /* Pushes a word on the state stack of an Fsm. */
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))

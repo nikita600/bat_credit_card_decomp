@@ -103,19 +103,12 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
 /* Returns 1 when some other object (not `self`) of the list ObjectQueue satisfies GetSlotObjectFlag5A, else 0. */
 u32 IsOtherObjectFlagged(FileSlot *self)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    u8 *node = (u8 *)P32_GET(lst->head);
+    FileSlot *node;
 
-    P32_SET_U32(lst->cur, (u32)(uptr)node);
-    while (node != NULL) {
-        if (node != (u8 *)self && (u16)GetSlotObjectFlag5A((FileSlot *)node) == 1) {
+    for (node = RewindListCursor(ObjectQueue); node != NULL; node = AdvanceListCursor(ObjectQueue)) {
+        if (node != self && (u16)GetSlotObjectFlag5A(node) == 1) {
             return 1;
         }
-        lst = (SlotList *)(u8 *)ObjectQueue;
-        if (((u32)(uptr)P32_GET(lst->cur)) != 0) {
-            P32_SET_U32(lst->cur, FLD32((u8 *)P32_GET(lst->cur), 0));
-        }
-        node = (u8 *)(uptr)(u32)FLD32((u8 *)ObjectQueue, 8);
     }
     return 0;
 }

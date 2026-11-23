@@ -39,7 +39,7 @@ MapObj *GetMapObjectAtPos(int x, int z)
 }
 
 // 0x800337C8
-/* Address of the 8 byte record of the object's table (RayObj.params) that belongs to position (x, z) inside the
+/* Address of the 8 byte record of the map object's tile table that belongs to position (x, z) inside the
  * cell; NULL when the cell has no object. */
 TileRec *GetObjectRecordAtPos(int x, int z)
 {
@@ -151,7 +151,7 @@ int GetMessageTargetHeight(const TileRec *msg, int x, int z)
         pos[2] = z;
         obj = GetMapObjectAtPos(x, z);
         if (obj != NULL) {
-            slot = FindObjectInBox(pos, obj->req670, 2, 0x400);
+            slot = FindObjectInBox(pos, &obj->slots, 2, 0x400);
             if (slot != NULL) {
                 if ((slot->flags & 0xFF00) == 0x1A00) {
                     return y;

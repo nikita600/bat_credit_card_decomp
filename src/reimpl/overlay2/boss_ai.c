@@ -514,13 +514,13 @@ u32 GetScaledEnemyHealth(EnemyObj *e)
  * 0x7A120, or NULL. (The original loops forever on an entry of another class; here such an entry is skipped.) */
 FileSlot *FindNearestEnemy(void)
 {
-    SlotList *lst = (SlotList *)ObjectQueue;
-    FileSlot *node = P32_GET(lst->head);
+    SlotList *lst = ObjectQueue;
+    FileSlot *node = lst->head;
     FileSlot *res = NULL;
     u32 best = 0x7A120;
     u32 d;
 
-    P32_SET(lst->cur, node);
+    lst->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x500) {
             d = ((EnemyObj *)P32_GET(node->obj))->dist;
@@ -529,11 +529,11 @@ FileSlot *FindNearestEnemy(void)
                 res = node;
             }
         }
-        lst = (SlotList *)ObjectQueue;
-        if (P32_GET(lst->cur) != NULL) {
-            P32_SET(lst->cur, P32_GET(P32_GET(lst->cur)->next));
+        lst = ObjectQueue;
+        if (lst->cur != NULL) {
+            lst->cur = P32_GET(lst->cur->next);
         }
-        node = P32_GET(((SlotList *)ObjectQueue)->cur);
+        node = ObjectQueue->cur;
     }
     return res;
 }

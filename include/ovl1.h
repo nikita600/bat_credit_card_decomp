@@ -231,13 +231,6 @@ typedef struct Ovl1Spin {        /* data block of a spinning logo object (FileSl
     P32(u8) tex;                     /* 0x4C: texture record */
 } Ovl1Spin;
 
-typedef struct Ovl1List {
-    u32 a;
-    u32 b;
-    u32 c;
-    s32 count;
-} Ovl1List;
-
 GVAR_FAR(u32, FrontendHeapMark);
 GVAR_FAR(u16, FrontEndSoundTable, []);
 GVAR_FAR(u8, FrontEndImage0, []);

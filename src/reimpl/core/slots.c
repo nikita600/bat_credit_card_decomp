@@ -7,6 +7,8 @@
 #include "core/debug.h"
 #include "core/memory.h"
 #ifdef PLATFORM_PC
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #endif
 
@@ -20,6 +22,13 @@
         } \
         P32_SET(FreeSlotLists[pool].free, NULL); \
     } while (0)
+
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+typedef struct SlotListAllocation {
+    void *base;
+    SlotList list;
+} SlotListAllocation;
+#endif
 
 GVAR(u32, DefaultSlotBlockSize, []);
 
@@ -163,32 +172,45 @@ void FreePooledSlots(int size)
 /* Allocates an empty list. */
 SlotList *AllocSlotList(void)
 {
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+    /* The game heap aligns its allocations to four bytes. */
+    const uintptr_t mask = _Alignof(SlotListAllocation) - 1;
+    void *base = AllocMemory(sizeof(SlotListAllocation) + mask);
+    SlotListAllocation *allocation;
+    SlotList *list;
+
+    if (base == NULL) {
+        return NULL;
+    }
+    allocation = (SlotListAllocation *)(((uintptr_t)base + mask) & ~mask);
+    allocation->base = base;
+    list = &allocation->list;
+#else
     SlotList *list = AllocMemory(sizeof(SlotList));
 
     if (list == NULL) {
         return NULL;
     }
-    P32_SET(list->head, NULL);
-    P32_SET(list->last, NULL);
-    P32_SET(list->cur, NULL);
-    list->count = 0;
+#endif
+    InitListCursor(list);
     return list;
 }
 
 // 0x800506D0
-void InitListCursor(LCursor *c)
+/* Clears the head, tail, cursor, and count of an empty list. */
+void InitListCursor(SlotList *list)
 {
-    P32_SET(c->head, NULL);
-    c->unk4 = 0;
-    P32_SET(c->cur, NULL);
-    c->unkC = 0;
+    list->head = NULL;
+    list->last = NULL;
+    list->cur = NULL;
+    list->count = 0;
 }
 
 // 0x800506E4
 /* Gives every slot of the list back and frees the list. */
 void FreeSlotList(SlotList *list)
 {
-    FileSlot *n = P32_GET(list->head);
+    FileSlot *n = list->head;
 
     while (n != NULL) {
         FileSlot *next = P32_GET(n->next);
@@ -196,47 +218,47 @@ void FreeSlotList(SlotList *list)
         ReleaseFileSlot(n);
         n = next;
     }
+#if defined(PLATFORM_PC) && __SIZEOF_POINTER__ > 4
+    SlotListAllocation *allocation = (SlotListAllocation *)((u8 *)list - offsetof(SlotListAllocation, list));
+
+    FreeMemory(allocation->base);
+#else
     FreeMemory(list);
+#endif
 }
 
 // 0x80050740
 /* Rewinds the cursor to the head; returns the head. */
-FileSlot *RewindListCursor(void *cursor)
+FileSlot *RewindListCursor(SlotList *list)
 {
-    LCursor *c = cursor;
-
-    P32_SET(c->cur, P32_GET(c->head));
-    return (FileSlot *)P32_GET(c->head);
+    list->cur = list->head;
+    return list->cur;
 }
 
 // 0x80050758
-/* Moves to the next node; returns it, or 0 at the end (the cursor then stays where it was). */
-FileSlot *AdvanceListCursor(void *cursor)
+/* Advances the list cursor and returns the next slot or NULL at the end. */
+FileSlot *AdvanceListCursor(SlotList *list)
 {
-    LCursor *c = cursor;
-
-    if (P32_GET(c->cur) != NULL) {
-        P32_SET(c->cur, P32_GET(P32_GET(c->cur)->next));
-        return (FileSlot *)P32_GET(c->cur);
+    if (list->cur != NULL) {
+        list->cur = P32_GET(list->cur->next);
     }
-    return NULL;
+    return list->cur;
 }
 
 // 0x80050780
 /* Inserts a node at the front. */
-void InsertSlotAtFront(void *listp, void *nodep)
+void InsertSlotAtFront(SlotList *list, void *nodep)
 {
-    SlotList *list = listp;
     FileSlot *node = nodep;
 
     P32_SET(node->prev, NULL);
-    P32_SET(node->next, P32_GET(list->head));
-    if (P32_GET(list->head) != NULL) {
-        P32_SET(P32_GET(list->head)->prev, node);
+    P32_SET(node->next, list->head);
+    if (list->head != NULL) {
+        P32_SET(list->head->prev, node);
     }
-    P32_SET(list->head, node);
-    if (P32_GET(list->last) == NULL) {
-        P32_SET(list->last, node);
+    list->head = node;
+    if (list->last == NULL) {
+        list->last = node;
     }
     list->count++;
 }
@@ -248,14 +270,14 @@ void AppendSlot(SlotList *list, void *nodep)
     FileSlot *node = nodep;
 
     P32_SET(node->next, NULL);
-    P32_SET(node->prev, P32_GET(list->last));
-    if (P32_GET(list->last) != NULL) {
-        P32_SET(P32_GET(list->last)->next, node);
+    P32_SET(node->prev, list->last);
+    if (list->last != NULL) {
+        P32_SET(list->last->next, node);
     }
-    if (P32_GET(list->head) == NULL) {
-        P32_SET(list->head, node);
+    if (list->head == NULL) {
+        list->head = node;
     }
-    P32_SET(list->last, node);
+    list->last = node;
     list->count++;
 }
 
@@ -267,14 +289,14 @@ void UnlinkSlot(SlotList *list, void *nodep)
     FileSlot *prev = P32_GET(node->prev);
     FileSlot *next = P32_GET(node->next);
 
-    if (P32_GET(list->head) == node) {
-        P32_SET(list->head, next);
+    if (list->head == node) {
+        list->head = next;
     }
-    if (P32_GET(list->last) == node) {
-        P32_SET(list->last, prev);
+    if (list->last == node) {
+        list->last = prev;
     }
-    if (P32_GET(list->cur) == node) {
-        P32_SET(list->cur, prev);
+    if (list->cur == node) {
+        list->cur = prev;
     }
     if (prev != NULL) {
         P32_SET(prev->next, next);
@@ -290,7 +312,7 @@ void UnlinkSlot(SlotList *list, void *nodep)
 /* Gives every slot of the list back and empties the list (the list itself stays). */
 void ClearSlotList(SlotList *list)
 {
-    FileSlot *n = P32_GET(list->head);
+    FileSlot *n = list->head;
 
     while (n != NULL) {
         FileSlot *next = P32_GET(n->next);
@@ -340,7 +362,7 @@ int RunSlotState(FileSlot *slot)
 /* Runs all slots of the list (stops after a result of 1); slots in state 1 are removed. */
 void RunSlotList(SlotList *list)
 {
-    FileSlot *n = P32_GET(list->head);
+    FileSlot *n = list->head;
     int result = 0;
 
     while (n != NULL) {

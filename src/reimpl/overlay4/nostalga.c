@@ -105,11 +105,11 @@ int IsWithinBox(NostObj *a, NostObj *b, u16 w, u16 h)
 /* Collision of `slot` (its position is `pos`) with every object of the main list. */
 void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
 {
-    NostList *list = P32_GET(NostalgiaGame->objects);
+    SlotList *list = P32_GET(NostalgiaGame->objects);
     NostSlot *other;
 
-    other = P32_GET(list->head);
-    P32_SET(list->cursor, other);
+    other = (NostSlot *)list->head;
+    list->cur = (FileSlot *)other;
     while (other != NULL) {
         NostObj *o = P32_GET(other->obj);
 
@@ -140,10 +140,7 @@ void CheckSlotCollisions(NostSlot *slot, NostObj *pos)
             break;
         }
         list = P32_GET(NostalgiaGame->objects);
-        if (P32_GET(list->cursor) != NULL) {
-            P32_SET(list->cursor, P32_GET(P32_GET(list->cursor)->next));
-        }
-        other = P32_GET(P32_GET(NostalgiaGame->objects)->cursor);
+        other = (NostSlot *)AdvanceListCursor(list);
     }
 }
 
@@ -521,11 +518,11 @@ void InitNostalgia(void)
     if (NostalgiaGame == NULL) {
         CORE_FAIL(NostalgiaSourceName, 0x440);
     }
-    P32_SET(NostalgiaGame->objects, (NostList *)AllocSlotList());
+    P32_SET(NostalgiaGame->objects, AllocSlotList());
     if (P32_GET(NostalgiaGame->objects) == NULL) {
         CORE_FAIL(NostalgiaSourceName, 0x443);
     }
-    P32_SET(NostalgiaGame->stars, (NostList *)AllocSlotList());
+    P32_SET(NostalgiaGame->stars, AllocSlotList());
     if (P32_GET(NostalgiaGame->stars) == NULL) {
         CORE_FAIL(NostalgiaSourceName, 0x446);
     }
@@ -551,8 +548,8 @@ void InitNostalgia(void)
 /* Overlay exit. */
 void ExitNostalgia(void)
 {
-    FreeSlotList((void *)P32_GET(NostalgiaGame->objects));
-    FreeSlotList((void *)P32_GET(NostalgiaGame->stars));
+    FreeSlotList(P32_GET(NostalgiaGame->objects));
+    FreeSlotList(P32_GET(NostalgiaGame->stars));
     FreeMemory(NostalgiaGame);
     NostalgiaGame = NULL;
 }
@@ -564,8 +561,8 @@ void UpdateNostalgia(void)
     NostSlot *s;
 
     NostalgiaGame->frame++;
-    RunSlotList((SlotList *)P32_GET(NostalgiaGame->stars));
-    RunSlotList((SlotList *)P32_GET(NostalgiaGame->objects));
+    RunSlotList(P32_GET(NostalgiaGame->stars));
+    RunSlotList(P32_GET(NostalgiaGame->objects));
     DrawNostalgiaHud();
     if (NostalgiaGame->spawnLock == 0 && NostalgiaGame->frame % 20 == 0) {
         s = SLOT_NEW(EnemyUfoState);

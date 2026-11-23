@@ -20,7 +20,6 @@ P32_DEFINE_S(FileSlot);
 P32_DEFINE_S(FsmParams);
 P32_DEFINE_S(HudItem);
 P32_DEFINE_S(HudMenu);
-P32_DEFINE_S(LNode);
 P32_DEFINE_S(MainScene);
 P32_DEFINE_S(MapCtx);
 P32_DEFINE_S(MapLight);
@@ -33,7 +32,6 @@ P32_DEFINE_S(MenuItem);
 P32_DEFINE_S(MocapObj);
 P32_DEFINE_S(ModelEntry);
 P32_DEFINE_S(NostGame);
-P32_DEFINE_S(NostList);
 P32_DEFINE_S(NostObj);
 P32_DEFINE_S(NostSlot);
 P32_DEFINE_S(NoteChan);
@@ -49,9 +47,9 @@ P32_DEFINE_S(PlatEnt);
 P32_DEFINE_S(PosRec);
 P32_DEFINE_S(ProjKind);
 P32_DEFINE_S(QuadTexOwner);
-P32_DEFINE_S(RayObj);
 P32_DEFINE_S(Rect);
 P32_DEFINE_S(ScriptRec);
+P32_DEFINE_S(SlotList);
 P32_DEFINE_S(SoundTrigger);
 P32_DEFINE_S(TexRect);
 P32_DEFINE_S(TileRec);
@@ -118,7 +116,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_FsmParams struct FsmParams *
 #define P32_struct_HudItem struct HudItem *
 #define P32_struct_HudMenu struct HudMenu *
-#define P32_struct_LNode struct LNode *
 #define P32_struct_MainScene struct MainScene *
 #define P32_struct_MapCtx struct MapCtx *
 #define P32_struct_MapLight struct MapLight *
@@ -131,7 +128,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_MocapObj struct MocapObj *
 #define P32_struct_ModelEntry struct ModelEntry *
 #define P32_struct_NostGame struct NostGame *
-#define P32_struct_NostList struct NostList *
 #define P32_struct_NostObj struct NostObj *
 #define P32_struct_NostSlot struct NostSlot *
 #define P32_struct_NoteChan struct NoteChan *
@@ -147,9 +143,9 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_PosRec struct PosRec *
 #define P32_struct_ProjKind struct ProjKind *
 #define P32_struct_QuadTexOwner struct QuadTexOwner *
-#define P32_struct_RayObj struct RayObj *
 #define P32_struct_Rect struct Rect *
 #define P32_struct_ScriptRec struct ScriptRec *
+#define P32_struct_SlotList struct SlotList *
 #define P32_struct_SoundTrigger struct SoundTrigger *
 #define P32_struct_TexRect struct TexRect *
 #define P32_struct_TileRec struct TileRec *

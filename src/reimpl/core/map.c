@@ -154,7 +154,6 @@ void SetModelPool(void *a, int b);
 
 void ClearActorRecords(int a, int b);
 
-void InitListCursor(void *a);
 
 void StartPieceScripts(void *a);
 
@@ -495,7 +494,7 @@ void ResetMapObject(MapObj *obj)
     obj->loading = 0;
     obj->visible = 0;
     P32_SET(obj->unit, 0);
-    InitListCursor((u8 *)&obj->slots);
+    InitListCursor(&obj->slots);
 }
 
 // 0x8002F1F4
@@ -839,7 +838,7 @@ void ReleaseMapObject(u32 id, u32 flag)
     u16 u;
     u16 k;
 
-    ClearSlotList((u8 *)&obj->slots);
+    ClearSlotList(&obj->slots);
     obj->priority = 0x800;
     (obj->free = 1);
     oldCell = obj->cell;
@@ -1267,7 +1266,7 @@ void EndLevelMap(u32 level)
         P32_SET(MapUnits[i].data, NULL);
     }
     for (i = 0; i < 8; i++) {
-        ClearSlotList((u8 *)MAP_OBJ(i) + 0x670);
+        ClearSlotList(&MAP_OBJ(i)->slots);
         if (P32_GET(MAP_OBJ(i)->buffer) != NULL) {
             FreeMemory(P32_GET(MAP_OBJ(i)->buffer));
             P32_SET(MAP_OBJ(i)->buffer, NULL);
@@ -1946,8 +1945,8 @@ int CountQueuedLoadSlots(void)
     SlotQueue *q = MapUpdateQueue;
     int n = 0;
 
-    for (P32_SET(q->cur, P32_GET(q->head)); P32_GET(q->cur) != NULL; P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next))) {
-        if ((P32_GET(q->cur)->flags & 0xFF00) == 0x1400) {
+    for (q->cur = q->head; q->cur != NULL; q->cur = P32_GET(q->cur->next)) {
+        if ((q->cur->flags & 0xFF00) == 0x1400) {
             n++;
         }
     }
@@ -2040,8 +2039,8 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
     FileSlot *cur;
     s16 k = key;
 
-    cur = P32_GET(q->head);
-    P32_SET(q->cur, cur);
+    cur = q->head;
+    q->cur = cur;
     *out = 0xF;
     if (cur == NULL) {
         return NULL;
@@ -2066,10 +2065,10 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
             }
         }
         q = MapUpdateQueue;
-        if (P32_GET(q->cur) != NULL) {
-            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
+        if (q->cur != NULL) {
+            q->cur = P32_GET(q->cur->next);
         }
-        cur = P32_GET(MapUpdateQueue->cur);
+        cur = MapUpdateQueue->cur;
     } while (cur != NULL);
     return NULL;
 }
@@ -2080,9 +2079,9 @@ FileSlot *FindQueuedSlotForUnit(int key, int cls, int *out)
 void UnloadUnusedSlots(FileSlot **keep)
 {
     SlotQueue *q = MapUpdateQueue;
-    FileSlot *cur = P32_GET(q->head);
+    FileSlot *cur = q->head;
 
-    P32_SET(q->cur, cur);
+    q->cur = cur;
     if (cur == NULL) {
         return;
     }
@@ -2114,10 +2113,10 @@ void UnloadUnusedSlots(FileSlot **keep)
             }
         }
         q = MapUpdateQueue;
-        if (P32_GET(q->cur) != NULL) {
-            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
+        if (q->cur != NULL) {
+            q->cur = P32_GET(q->cur->next);
         }
-        cur = P32_GET(MapUpdateQueue->cur);
+        cur = MapUpdateQueue->cur;
     } while (cur != NULL);
 }
 

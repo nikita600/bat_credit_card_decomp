@@ -113,7 +113,6 @@ void SetupModelPlacement(int model, void *obj);
 
 void MarkModelCells(int model, TileRec *cell, void *obj, int a);
 
-void InsertSlotAtFront(void *list, void *node);
 
 u32 GetGroundDistance(const void *obj, const void *level, s32 *out);
 

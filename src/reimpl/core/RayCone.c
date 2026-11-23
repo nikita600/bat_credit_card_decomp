@@ -352,7 +352,7 @@ void DrawVisibleCells(void)
         if (tile != 0xF) {
             P32_SET(cell->obj, &WorldObjects[tile]);
             cell->present = 1;
-            (cell->cellWords = P32_GET(cell->obj)->cellWords);
+            (cell->cellWords = P32_RAW(P32_GET(cell->obj)->cellWords));
         } else {
             cell->present = 0;
         }
@@ -442,7 +442,8 @@ void DrawVisibleCells(void)
 
     for (j = 0; j < 9; j++) {
         RayCell *cell = &MapCells[j];
-        RayObj *obj;
+        MapObj *obj;
+        const u32 *unitWords;
         u16 *list;
         u16 *end;
 
@@ -450,25 +451,26 @@ void DrawVisibleCells(void)
             continue;
         }
         obj = P32_GET(cell->obj);
-        if (P32_GET(obj->params) == 0) {
+        unitWords = (const u32 *)P32_GET(obj->unit);
+        if (unitWords == NULL) {
             CORE_FAIL(RayConeSourceName, 3145);
         }
         for (i = 5; i >= 0; i--) {
-            req.params[i] = P32_GET(obj->params)[10 + i];
+            req.params[i] = unitWords[10 + i];
         }
 
-        v.x = obj->posX - (pos.x + cell->x);
+        v.x = obj->width256 - (pos.x + cell->x);
         v.y = -pos.y;
-        (v.z = obj->posZ - (pos.z + cell->z));
+        (v.z = obj->height256 - (pos.z + cell->z));
         ApplyMatrixLV(DefaultCameraMatrix, &v, CameraTranslation);
         TransMatrix(DefaultCameraMatrix, CameraTranslation);
         SetTransMatrix(DefaultCameraMatrix);
 
-        req.vxy = obj->vertices;
-        req.vz = obj->heights;
-        P32_SET(req.data, obj->data);
-        (req.anims = obj->anims);
-        (req.colQuads = obj->colQuads);
+        req.vxy = P32_RAW(obj->vertices);
+        req.vz = P32_RAW(obj->heights);
+        P32_SET(req.data, (u8 *)obj->lightCol);
+        (req.anims = P32_RAW(obj->anims));
+        (req.colQuads = P32_RAW(obj->colQuads));
         list = P32_GET(cell->listStart);
         end = P32_GET(cell->listEnd);
         if (list < end) {

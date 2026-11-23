@@ -36,7 +36,7 @@ typedef struct CmdActor {
 } CmdActor;
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
-GVAR(struct RayObj *, MapSelectorObject);       /* the world object of the current map selector */
+GVAR(MapObj *, MapSelectorObject);       /* the world object of the current map selector */
 
 GVAR(u32, SavedStackPointer);           /* the stack pointer that SetSp returned */
 

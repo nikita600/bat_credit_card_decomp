@@ -100,22 +100,22 @@ s8 CompareSceneObjects(FileSlot *a, FileSlot *b)
  * (EncounterCount), the table EncounterTable is sorted with CompareSceneObjects. */
 void ArrangeObjectsByNode(void)
 {
-    SlotList *list = (SlotList *)ObjectQueue;
+    SlotList *list = ObjectQueue;
     FileSlot *s;
 
-    s = P32_GET(list->head);
+    s = list->head;
     EncounterCount = 0;
-    P32_SET(list->cur, s);
+    list->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
             (u16)IsKnownGraph(P32_GET(((EnemyObj *)P32_GET(s->obj))->map)) == 1) {
             AppendEncounterEntry((u32)(uptr)s);
         }
-        list = (SlotList *)ObjectQueue;
-        if (P32_GET(list->cur) != 0) {
-            P32_SET(list->cur, P32_GET(P32_GET(list->cur)->next));
+        list = ObjectQueue;
+        if (list->cur != 0) {
+            list->cur = P32_GET(list->cur->next);
         }
-        s = P32_GET(((SlotList *)ObjectQueue)->cur);
+        s = ObjectQueue->cur;
     }
     if (EncounterCount != 0) {
         InsertionSortWords(EncounterTable, EncounterCount, (EnemyCmp)CompareSceneObjects);

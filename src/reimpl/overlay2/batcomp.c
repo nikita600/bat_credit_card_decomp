@@ -655,10 +655,10 @@ int CheckEncounterHeight(void)
  * closer than `limit` to a gets flag 0x20000. */
 void MarkNearbyObjects(u32 limit, Actor *a)
 {
-    SlotQueue *q = (SlotQueue *)ObjectQueue;
-    FileSlot *s = P32_GET(q->head);
+    SlotQueue *q = ObjectQueue;
+    FileSlot *s = q->head;
 
-    P32_SET(q->cur, s);
+    q->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500) {
             if ((u16)IsEnemyDeadOrMissing(s) == 0) {
@@ -675,11 +675,11 @@ void MarkNearbyObjects(u32 limit, Actor *a)
                 }
             }
         }
-        q = (SlotQueue *)ObjectQueue;
-        if (P32_GET(q->cur) != 0) {
-            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
+        q = ObjectQueue;
+        if (q->cur != 0) {
+            q->cur = P32_GET(q->cur->next);
         }
-        s = P32_GET(((SlotQueue *)ObjectQueue)->cur);
+        s = ObjectQueue->cur;
     }
 }
 
@@ -700,10 +700,10 @@ void SetupEncounter(Actor *a)
  * 0x1400 away from the actor a gets a stored in its field 0x88. */
 void FindNearestEncounterObject(Actor *a)
 {
-    SlotQueue *q = (SlotQueue *)ObjectQueue;
-    FileSlot *s = P32_GET(q->head);
+    SlotQueue *q = ObjectQueue;
+    FileSlot *s = q->head;
 
-    P32_SET(q->cur, s);
+    q->cur = s;
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500) {
             if ((u16)IsEnemyDeadOrMissing(s) == 0) {
@@ -716,11 +716,11 @@ void FindNearestEncounterObject(Actor *a)
                 }
             }
         }
-        q = (SlotQueue *)ObjectQueue;
-        if (P32_GET(q->cur) != 0) {
-            P32_SET(q->cur, P32_GET(P32_GET(q->cur)->next));
+        q = ObjectQueue;
+        if (q->cur != 0) {
+            q->cur = P32_GET(q->cur->next);
         }
-        s = P32_GET(((SlotQueue *)ObjectQueue)->cur);
+        s = ObjectQueue->cur;
     }
 }
 

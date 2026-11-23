@@ -539,13 +539,12 @@ void StepLightRecords(MapLight *rec, u8 *out, int n)
 }
 
 // 0x800B5DAC
-/* Per frame light update of the whole map: steps the light colour records of every loaded map piece (0x6A8 bytes each, table
- * WorldObjects) that is not hidden (halfwords 4 and 6 zero) with StepLightRecords, writing the colours to the piece's colour table at
+/* Per frame light update of the whole map: steps the light colour records of every loaded map piece (WorldObjects) that is not hidden (halfwords 4 and 6 zero) with StepLightRecords, writing the colours to the piece's colour table at
  * +0xC, then updates the global lights (UpdateLightFlashes). */
 void UpdateMapLights(void)
 {
     int i;
-    MapObj *piece = (MapObj *)WorldObjects;
+    MapObj *piece = WorldObjects;
 
     for (i = 0; i < (int)WorldObjectCount; i++, piece++) {
         if (piece->free == 0 && piece->loading == 0) {

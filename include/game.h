@@ -441,7 +441,7 @@ u32 Plat_HeapTop(void);
 
 /* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
 #define FT4_TEX(p, t)      do {         (p)->u0 = (t)->u0; (p)->v0 = (t)->v0; (p)->clut = (t)->clut;         (p)->u1 = (t)->u1; (p)->v1 = (t)->v1; (p)->tpage = (t)->tpage;         (p)->u2 = (t)->u2; (p)->v2 = (t)->v2; (p)->pad1E = 0;         (p)->u3 = (t)->u3; (p)->v3 = (t)->v3; (p)->pad26 = 0;     } while (0)
-#define MAP_OBJ(i) (((MapObj *)WorldObjects) + (i))
+#define MAP_OBJ(i) (&WorldObjects[i])
 /* The model records of the cell of the map object `o` at the world position (x, z) (the cell word holds the record index in bits 4..16, records are 12 byte units). */
 #define MAP_CELL_MODELS(o, x, z) \
     ((CellModelRec *)(P32_GET((o)->models) + ((P32_GET((o)->cellWords)[(((z) >> 5) & 0x3E0) + (((x) >> 10) & 0x1F)] >> 4) & 0x1FFF) * 12))
@@ -857,29 +857,6 @@ typedef struct Vec3 {
     s32 pad;
 } Vec3;     /* PsyQ VECTOR */
 
-/* A world object (0x6A8 bytes, eight of them at WorldObjects); only the fields used here are known. */
-typedef struct RayObj {
-    u8 pad0[8];
-    s16 visible;                 /* 0x008: cleared at the start of every pass, set for objects with a visible cell */
-    u8 pad0A[2];
-    u8 data[0x210];              /* 0x00C: handed to the renderer */
-    u16 posX;                    /* 0x21C */
-    u16 posZ;                    /* 0x21E */
-    u8 pad220[8];
-    P32(u32) params;                 /* 0x228: table, words 10..15 go to the renderer, must not be NULL */
-    u8 pad22C[4];
-    u32 cellWords;
-    P32(u8) models;                  /* 0x234: table of 12 byte model records */
-    u8 pad238[4];
-    u32 vertices;
-    u32 heights;
-    u8 pad244[0x660 - 0x244];
-    u32 anims;
-    u8 pad664[4];
-    u32 colQuads;
-    u8 pad66C[0x6A8 - 0x66C];
-} RayObj;
-
 /* One of the 3x3 map cells around the camera (0x28 bytes, table MapCells, index 4 is the middle one). */
 typedef struct RayCell {
     u16 mapOffset;               /* 0x00: index into the map at OverlayLoadArea, added to MapBaseIndex */
@@ -889,7 +866,7 @@ typedef struct RayCell {
     P32(u16) listStart;              /* 0x0C: model indices to draw, filled by the ray walker */
     P32(u16) listEnd;                /* 0x10 */
     u32 cellWords;
-    P32(struct_RayObj) obj;                 /* 0x18: object of the cell, valid when `present` */
+    P32(struct_MapObj) obj;                 /* 0x18: object of the cell, valid when `present` */
     /* 0x1C: visible part of the cell in 1/32ths (0..0x1F) */
     s16 xLo;
     s16 xHi;
@@ -901,9 +878,9 @@ typedef struct RayCell {
 
 /* Argument block of RenderPolyCommands (only the words set by the ray cone are known). */
 typedef struct RenderReq {
-    u32 params[6];               /* 0x00: from RayObj.params */
+    u32 params[6];               /* 0x00: from the map unit */
     u32 unused18;
-    P32(u8) data;                    /* 0x1C: RayObj.data */
+    P32(u8) data;                    /* 0x1C: map object colour data */
     u32 anims;                    /* 0x20 */
     u32 colQuads;                    /* 0x24 */
     u32 vxy;                    /* 0x28 */
@@ -1193,7 +1170,7 @@ typedef struct MapHeader {
     } ctx[6];   /* 0x6C: key of each context (0xFFFF = none) and the size of its part (PackModelHalfwords) */
 } MapHeader;
 
-/* One loaded map block ("unit", 0x4C bytes, five of them at MapUnits). RayObj.params of an object points to
+/* One loaded map block ("unit", 0x4C bytes, five of them at MapUnits). MapObj.unit points to
  * the unit the object shows. */
 typedef struct MapUnit {
     P32(u8) data;                    /* 0x00: buffer the block was loaded into (AllocMemory'ed), NULL = none */
@@ -1212,14 +1189,13 @@ typedef struct MapUnit {
 
 /* Head, tail and walker cursor of a list of slots (FileSlot.next links). */
 typedef struct SlotList {
-    P32(struct_FileSlot) head;              /* 0x00 */
-    P32(struct_FileSlot) last;              /* 0x04 */
-    P32(struct_FileSlot) cur;               /* 0x08: cursor of the walkers (rewound to the previous node when its node is removed) */
-    s32 count;                   /* 0x0C: number of slots */
+    FileSlot *head;
+    FileSlot *last;
+    FileSlot *cur;               /* Rewound to the previous node when its node is removed. */
+    s32 count;
 } SlotList;
 
-/* A world object of the map (the RayObj of RayCone, 0x6A8 bytes, eight of them at WorldObjects); only the fields
- * this file uses. Index it through MAP_OBJ so the stride does not depend on the RayObj declaration. */
+/* A world object shared by the map loader and renderer. */
 typedef struct MapObj {
     s16 priority;                     /* 0x00: 0x800 when idle, else 0 or 2 */
     s16 cell;                     /* 0x02: index of the map cell it stands on (0xFFF = none) */
@@ -1244,7 +1220,7 @@ typedef struct MapObj {
     u16 colQuadCount;
     u16 lightCount;              /* 0x224: number of light records */
     u8 pad226[2];
-    P32(struct_MapUnit) unit;               /* 0x228 (RayObj.params) */
+    P32(struct_MapUnit) unit;               /* 0x228 */
     P32(struct_TileRec) table;       /* 0x22C: 8 byte block records, f218 per row */
     P32(u32) cellWords;              /* 0x230: table of words indexed by cell position (bits 4.. = index of the cell's model records) */
     P32(u8) models;                  /* 0x234: table of 12 byte records */
@@ -1262,12 +1238,9 @@ typedef struct MapObj {
     P32(struct_MapLight) lights;     /* 0x664: 20 byte light records (count: lightCount) */
     P32(u8) colQuads;                    /* 0x668 */
     P32(u8) buffer;                  /* 0x66C: AllocMemory'ed work buffer */
-    union {
-        SlotList slots;          /* 0x670: the slots that run on this map object */
-        u8 req670[0x10];         /* the same memory handed to RunSlotList */
-    };
-    u8 tableBytes[8];                  /* 0x680 */
-    u8 kindOverride[0x20];       /* 0x688: replacement block kinds for the kinds 0x64..0x83 (MAP_KIND_BYTE: base 0x624 + kind) */
+    SlotList slots;              /* Slots that run on this map object. */
+    u8 tableBytes[8];
+    u8 kindOverride[0x20];       /* Replacement block kinds for kinds 0x64..0x83. */
 } MapObj;
 
 /* One trigger entry of a map object (6 bytes, MapObj.triggers). */
@@ -1946,7 +1919,7 @@ GVAR(char, TextureOverflowFormat, []);        /* texture overflow message: name,
 
 /* source/core/RayCone.c */
 GVAR(char, RayConeSourceName, []);        /* "source/core/RayCone.c" */
-GVAR(RayObj, WorldObjects, []);      /* [8] */
+GVAR(MapObj, WorldObjects, [8]);
 GVAR(RayCell, MapCells, []);     /* [9] */
 GVAR(s16, CameraRotation, []);         /* camera rotation (SVECTOR), [1] = yaw */
 GVAR(s16, CameraPosition, []);         /* camera position x, y, z (s16 each) */
@@ -2028,7 +2001,6 @@ void StopXaStreamNow(void);
 void PlayXaChannel(int n);
 int SetupSong(int song, int mode, int flag, u8 vol);
 void RunCurrentMenuInput(void);
-void InsertSlotAtFront(void *list, void *node);
 void DrawMessageBox(int a);
 void ChangeSpawnKindWithFade(int type);
 

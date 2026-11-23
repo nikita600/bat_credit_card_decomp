@@ -4314,10 +4314,10 @@ int PlayerSlotState(FileSlot *slot)
  * 0x30, or NULL. */
 EnemyObj *FindSpecialModelObject(void)
 {
-    SlotList *l = (SlotList *)ObjectQueue;
-    FileSlot *s = P32_GET(l->head);
+    SlotList *l = ObjectQueue;
+    FileSlot *s = l->head;
 
-    P32_SET(l->cur, s);
+    l->cur = s;
     while (s != 0) {
         EnemyObj *obj = (EnemyObj *)P32_GET(s->request);
         u32 h = P32_GET(obj->data)->model;
@@ -4325,11 +4325,11 @@ EnemyObj *FindSpecialModelObject(void)
         if (h == 0x2A || h == 0x30) {
             return obj;
         }
-        l = (SlotList *)ObjectQueue;
-        if (P32_GET(l->cur) != 0) {
-            P32_SET(l->cur, P32_GET(P32_GET(l->cur)->next));
+        l = ObjectQueue;
+        if (l->cur != 0) {
+            l->cur = P32_GET(l->cur->next);
         }
-        s = P32_GET(((SlotList *)ObjectQueue)->cur);
+        s = ObjectQueue->cur;
     }
     return 0;
 }
