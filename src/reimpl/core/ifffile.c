@@ -11,7 +11,7 @@
  * `table` (null-terminated list, '?' in a name matches any character) the entry's handler is called with
  * the chunk data, id, size and `arg`; a non-zero (16 bit) result stops the walk and the function returns 0.
  * Returns 1 when all chunks were visited. Chunk data is padded to an even size. */
-int ParseIffFile(const u8 *data, const IffChunkDef *table, uptr arg)
+int ParseIffFile(const u8 *data, const IffChunkDef *table, void *arg)
 {
     char id[8];
     char buf[8];
@@ -38,22 +38,22 @@ int ParseIffFile(const u8 *data, const IffChunkDef *table, uptr arg)
         data += 4;
 
         def = table;
-        if (P32_GET(def->name) != NULL) {
+        if (def->name != NULL) {
             for (;;) {
                 int i;
 
                 strcpy(buf, id);
                 for (i = 0; i < 4; i++) {
-                    if (P32_GET(def->name)[i] == '?') {
+                    if (def->name[i] == '?') {
                         buf[i] = '?';
                     }
                 }
-                if (strcmp(P32_GET(def->name), buf) == 0) {
+                if (strcmp(def->name, buf) == 0) {
                     found = index;
                     break;
                 }
                 def++;
-                if (P32_GET(def->name) == NULL) {
+                if (def->name == NULL) {
                     break;
                 }
                 index++;
@@ -65,7 +65,7 @@ int ParseIffFile(const u8 *data, const IffChunkDef *table, uptr arg)
         remaining = remaining - 8 - (int)(size & 1) - (int)size;
 
         if (found != -1) {
-            if ((s16)P32_GET(table[found].handler)(data, id, size, arg) != 0) {
+            if ((s16)table[found].handler(data, id, size, arg) != 0) {
                 return 0;
             }
         }

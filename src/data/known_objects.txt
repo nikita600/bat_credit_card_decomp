@@ -135,7 +135,6 @@ ALIAS FogNear LevelModelGeneration 0xD8
 ALIAS FogFar LevelModelGeneration 0xDA
 ALIAS DefaultRayLengthScale LevelModelGeneration 0xDC
 ALIAS AngleScaleTable LevelModelGeneration 0xE0
-ALIAS DefaultSlotBlockSize FreeSlotLists 0xC
 
 # found by the guard pages (2026-11-20)
 SIZE AnimatedPalette 512   # two palettes of 256 colours, the second one is written with an offset of 0x100

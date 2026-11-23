@@ -312,7 +312,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
         if (LoadSubFile(entry, buf, subA) != 0) {
             CORE_FAIL(FrontendSourceName, 0x7CB);
         }
-        ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
+        ParseIffFile(buf, GameFileHandlers, 0);
         FreeMemory(buf);
     }
     size = GetSubFileSize(entry, subB);
@@ -321,7 +321,7 @@ void LoadFrontEndAsset(AssetEntry *entry, const u8 *subA, const u8 *subB)
         if (LoadSubFile(entry, buf, subB) != 0) {
             CORE_FAIL(FrontendSourceName, 0x7DD);
         }
-        ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
+        ParseIffFile(buf, TextureHandlerTable, 0);
         FreeMemory(buf);
         UnloadAsset(entry);
     }

@@ -33,16 +33,14 @@ _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), ModelNameFormat) == 4
 _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), ClockFormat) == 488 && sizeof(Import_BatcompFileIds.ClockFormat) == 16, "ClockFormat layout");
 _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), CmapChunkName) == 504 && sizeof(Import_BatcompFileIds.CmapChunkName) == 8, "CmapChunkName layout");
 
+u8 Import_ovl5_80015470[184] __attribute__((aligned(4)));
+
 struct __attribute__((packed, aligned(4))) {
-    u8 BatcompIffHandlersA[16];
-    u8 BatcompIffHandlersB[200];
     u8 ViewerDefaultBuffer[140];
     u16 ViewerPadFlags;
-} Import_BatcompIffHandlersA;
-_Static_assert(offsetof(__typeof__(Import_BatcompIffHandlersA), BatcompIffHandlersA) == 0 && sizeof(Import_BatcompIffHandlersA.BatcompIffHandlersA) == 16, "BatcompIffHandlersA layout");
-_Static_assert(offsetof(__typeof__(Import_BatcompIffHandlersA), BatcompIffHandlersB) == 16 && sizeof(Import_BatcompIffHandlersA.BatcompIffHandlersB) == 200, "BatcompIffHandlersB layout");
-_Static_assert(offsetof(__typeof__(Import_BatcompIffHandlersA), ViewerDefaultBuffer) == 216 && sizeof(Import_BatcompIffHandlersA.ViewerDefaultBuffer) == 140, "ViewerDefaultBuffer layout");
-_Static_assert(offsetof(__typeof__(Import_BatcompIffHandlersA), ViewerPadFlags) == 356 && sizeof(Import_BatcompIffHandlersA.ViewerPadFlags) == 2, "ViewerPadFlags layout");
+} Import_ViewerDefaultBuffer;
+_Static_assert(offsetof(__typeof__(Import_ViewerDefaultBuffer), ViewerDefaultBuffer) == 0 && sizeof(Import_ViewerDefaultBuffer.ViewerDefaultBuffer) == 140, "ViewerDefaultBuffer layout");
+_Static_assert(offsetof(__typeof__(Import_ViewerDefaultBuffer), ViewerPadFlags) == 140 && sizeof(Import_ViewerDefaultBuffer.ViewerPadFlags) == 2, "ViewerPadFlags layout");
 
 u8 Import_ovl5_800155B6[28] __attribute__((aligned(4)));
 
@@ -136,11 +134,28 @@ _Static_assert(offsetof(__typeof__(Import_BcMenuMain), FlatQuadColour) == 524 &&
 _Static_assert(offsetof(__typeof__(Import_BcMenuMain), View3dSpinX) == 540 && sizeof(Import_BcMenuMain.View3dSpinX) == 2, "View3dSpinX layout");
 _Static_assert(offsetof(__typeof__(Import_BcMenuMain), View3dSpinY) == 542 && sizeof(Import_BcMenuMain.View3dSpinY) == 2, "View3dSpinY layout");
 
-const DataImportField Ovl5ImportFields[] = {
+IffChunkDef BatcompIffHandlersA[2];
+int ImportCallback_0(const u8 *, const char *, u32, void *) PLAT_LABEL("StoreSubPictureSlot");
+IffChunkDef BatcompIffHandlersB[2];
+int ImportCallback_1(const u8 *, const char *, u32, void *) PLAT_LABEL("StorePictureSlot");
+
+static const DataImportRef References[] = {
+    { 0x5450u, 0x8001002Cu },
+    { 0x5454u, 0x800140CCu },
+    { 0x5458u, 0x00000000u },
+    { 0x545Cu, 0x00000000u },
+    { 0x5460u, 0x80010034u },
+    { 0x5464u, 0x80012A94u },
+    { 0x5468u, 0x00000000u },
+    { 0x546Cu, 0x00000000u },
+};
+
+static const DataImportField Fields[] = {
     { 0x0u, 20, (u8 *)&Import_ovl5_80010000, DATA_IMPORT_BYTES },
     { 0x14u, 512, (u8 *)&Import_BatcompFileIds, DATA_IMPORT_BYTES },
-    { 0x5450u, 356, (u8 *)&Import_BatcompIffHandlersA, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_BatcompIffHandlersA + 356, DATA_IMPORT_ZERO },
+    { 0x5470u, 184, (u8 *)&Import_ovl5_80015470, DATA_IMPORT_BYTES },
+    { 0x5528u, 140, (u8 *)&Import_ViewerDefaultBuffer, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_ViewerDefaultBuffer + 140, DATA_IMPORT_ZERO },
     { 0x55B6u, 26, (u8 *)&Import_ovl5_800155B6 + 2, DATA_IMPORT_BYTES },
     { 0x55D0u, 2, (u8 *)&Import_ViewerFlags, DATA_IMPORT_BYTES },
     { 0x55D2u, 54, (u8 *)&Import_ovl5_800155D2 + 2, DATA_IMPORT_BYTES },
@@ -164,4 +179,16 @@ const DataImportField Ovl5ImportFields[] = {
     { 0x5990u, 12, (u8 *)&Import_BcMenuMain + 516, DATA_IMPORT_BYTES },
     { 0, 16, (u8 *)&Import_BcMenuMain + 528, DATA_IMPORT_ZERO },
 };
-const int Ovl5ImportFieldCount = sizeof(Ovl5ImportFields) / sizeof(Ovl5ImportFields[0]);
+
+int Data_ImportOvl5(const u8 *image, u32 length)
+{
+    if (!Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), References, sizeof(References) / sizeof(References[0]))) {
+        return 0;
+    }
+
+    BatcompIffHandlersA[0] = (IffChunkDef){ (const char *)&Import_BatcompFileIds + 0x18, ImportCallback_0 };
+    BatcompIffHandlersA[1] = (IffChunkDef){ NULL, NULL };
+    BatcompIffHandlersB[0] = (IffChunkDef){ (const char *)&Import_BatcompFileIds + 0x20, ImportCallback_1 };
+    BatcompIffHandlersB[1] = (IffChunkDef){ NULL, NULL };
+    return 1;
+}

@@ -248,7 +248,7 @@ void ReleaseModelSelectorSlots(ModelEntry *entry)
 // 0x800272C8
 /* IFF handler "WEI": stores the data in the first free slot of WeiTable (10 slots) and remembers the slot in the
  * model entry named by the id. Returns 0. */
-int WEIChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int WEIChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     ModelEntry *entry = GetModelEntry((u16)ParseDecimal(id + 1));
     s16 i;
@@ -267,7 +267,7 @@ int WEIChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 
 // 0x8002735C
 /* IFF handler for skeletons: like WEIChunkHandler, but with SkeletonTable and the model entry's f6. */
-int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     ModelEntry *entry = GetModelEntry((u16)ParseDecimal(id + 1));
     s16 i;
@@ -296,15 +296,16 @@ void SwapBytePair(u8 *p)
 
 // 0x80027404
 /* IFF handler that byte swaps four halfwords of the data and registers it under the number in the id. Returns 0. */
-int NChunkHandler(u8 *data, const char *id, u32 size, u32 arg)
+int NChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     u16 num = ParseDecimal(id + 1);
+    u8 *chunk = (u8 *)data;
 
-    SwapBytePair(data);
-    SwapBytePair(data + 2);
-    SwapBytePair(data + 4);
-    SwapBytePair(data + 6);
-    P32_SET(NChunkTable[num].data, (AnimChunk *)data);
+    SwapBytePair(chunk);
+    SwapBytePair(chunk + 2);
+    SwapBytePair(chunk + 4);
+    SwapBytePair(chunk + 6);
+    P32_SET(NChunkTable[num].data, (AnimChunk *)chunk);
     NChunkTable[num].unused04 = 0;
     return 0;
 }

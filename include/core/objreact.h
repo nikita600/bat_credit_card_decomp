@@ -4,7 +4,7 @@
 
 #include "game.h"
 
-GVAR(u32, ReactionStateTable, []);         /* per reaction: state to switch to, 0 = none */
+GVAR(FileSlotFn, ReactionStateTable, [53]);
 
 int PlayEffectAtPosition(const s32 *pos, int a);
 void PlayObjectRecordSound(const s32 *pos, const MapActor *obj);

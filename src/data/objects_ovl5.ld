@@ -2,8 +2,6 @@
 _Batcomp2SourceName = _Import_BatcompFileIds + 0x48;
 _BatcompEntries = _Import_BcMenuMain + 0x118;
 _BatcompFileIds = _Import_BatcompFileIds + 0x0;
-_BatcompIffHandlersA = _Import_BatcompIffHandlersA + 0x0;
-_BatcompIffHandlersB = _Import_BatcompIffHandlersA + 0x10;
 _BcMenuAlt = _Import_BcMenuMain + 0x50;
 _BcMenuChoice = _Import_BcMenuChoice + 0x0;
 _BcMenuEntryList = _Import_BcMenuMain + 0xF0;
@@ -40,6 +38,6 @@ _View3dSpinX = _Import_BcMenuMain + 0x21C;
 _View3dSpinY = _Import_BcMenuMain + 0x21E;
 _ViewerBufferAddr = _Import_BcMenuTop + 0x4;
 _ViewerBufferMode = _Import_BcMenuTop + 0x8;
-_ViewerDefaultBuffer = _Import_BatcompIffHandlersA + 0xD8;
+_ViewerDefaultBuffer = _Import_ViewerDefaultBuffer + 0x0;
 _ViewerFlags = _Import_ViewerFlags + 0x0;
-_ViewerPadFlags = _Import_BatcompIffHandlersA + 0x164;
+_ViewerPadFlags = _Import_ViewerDefaultBuffer + 0x8C;

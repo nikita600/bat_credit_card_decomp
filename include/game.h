@@ -205,6 +205,7 @@ typedef struct FileSlot {
         u8 *obj;
         struct FileRequest *request;
     };
+    FileSlotFn savedCallback;   /* Callback suspended by an actor reaction. */
 } FileSlot;
 
 typedef FileSlot Fsm;
@@ -216,13 +217,11 @@ typedef void (*FileCb)(void);
 typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
 
 /* Returns non-zero (low 16 bits) to stop the walk. */
-typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, uptr arg);
-
-P32_DEFINE_F(IffHandler);
+typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, void *arg);
 
 typedef struct IffChunkDef {
-    P32(cchar) name;            /* 4 characters, '?' matches any character */
-    P32F(IffHandler) handler;
+    const char *name;           /* Four characters, '?' matches any character. */
+    IffHandler handler;
 } IffChunkDef;
 
 /* sound system (text_8003EC60.c / text_8003FF00.c / exe_small.c) */
@@ -1065,7 +1064,6 @@ typedef struct Menu {
 
 typedef int (*SoundCtlFn)(int a);
 
-P32_DEFINE_F(SoundCtlFn);
 
 /* ---- map objects and units (source/core/map.c and the world code after it) ---- */
 /* One 16 byte record of a map context (only the two halfwords that are written are known). */
@@ -1758,7 +1756,7 @@ typedef struct MapActor {
     u16 timer;                     /* 0x3E: timer / target angle / sound slot */
     u16 f40;                     /* 0x40: wait time / turn step / angle */
     u8 pad42[10];
-    u32 w4C;                     /* 0x4C: pending argument saved by the reaction */
+    u8 pad4C[4];
     u16 savedState;                     /* 0x50: state saved by the reaction */
 } MapActor;
 
@@ -1937,7 +1935,7 @@ GVAR(s32, ZoomDirection);           /* zoom direction: <0 shrinking, >0 growing 
 GVAR(s32, TransitionDelay);           /* frames to wait before the transition starts to move */
 GVAR(u16, TransitionRunning);           /* non-zero while the transition runs */
 GVAR(u16, TransitionStarted);           /* 1 = started */
-GVAR(P32F(SoundCtlFn), SoundControlFunctions, [4]);
+GVAR(SoundCtlFn, SoundControlFunctions, [4]);
 extern void (*IdleHook)(void);
 GVAR(char, InControllerPort1Text, []);
 GVAR(MapCtx, MapContexts, []);      /* [6] */

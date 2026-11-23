@@ -167,9 +167,7 @@ P32_DEFINE_SC(TileRec);
 #define P32_fDevStatusFn DevStatusFn
 #define P32_fDevTextFn DevTextFn
 #define P32_fFxCallbackFn FxCallbackFn
-#define P32_fGameCmdFn GameCmdFn
 #define P32_fHaltHookFn HaltHookFn
-#define P32_fIffHandler IffHandler
 #define P32_fIntVoidFn IntVoidFn
 #define P32_fMapScrollCb MapScrollCb
 #define P32_fMenuFn MenuFn
@@ -187,8 +185,5 @@ P32_DEFINE_SC(TileRec);
 #define P32_fPauseDrawFn PauseDrawFn
 #define P32_fPauseHookFn PauseHookFn
 #define P32_fPauseInitFn PauseInitFn
-#define P32_fScriptFn ScriptFn
-#define P32_fSoundCtlFn SoundCtlFn
-#define P32_fSubdivFn SubdivFn
 #define P32_fT T
 #endif

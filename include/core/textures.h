@@ -17,9 +17,9 @@ int GetTexturePageIndex(int c);
 int GetTexturePageIndex(int index);
 int GetTextureSetFromName(const u8 *p);
 int GetTextureNumberFromName(const u8 *p);
-int TextureBoundsHandler(const u8 *list, const u8 *name);
-int TextureImageHandler(void *data, const u8 *name);
-int TextureClutHandler(u8 *data, const u8 *name);
+int TextureBoundsHandler(const u8 *list, const char *name, u32 size, void *arg);
+int TextureImageHandler(const u8 *data, const char *name, u32 size, void *arg);
+int TextureClutHandler(const u8 *data, const char *name, u32 size, void *arg);
 void TextureHandler(void);
 
 #endif

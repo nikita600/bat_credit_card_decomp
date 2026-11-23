@@ -7,22 +7,15 @@
 #define SDECL(M) \
     extern const StateObj StateObjs_##M[]; \
     extern const int StateObjCount_##M;
-#define IMPORT_DECL(C) \
-    extern const DataImportField C##ImportFields[]; \
-    extern const int C##ImportFieldCount; \
-    extern const DataBindingTable C##Bindings;
-#define SETUP_STATE(I, M) \
-    Mods[I].state = StateObjs_##M; Mods[I].stateCount = StateObjCount_##M;
-#define SETUP(I, M, C) \
-    Mods[I].fields = C##ImportFields; Mods[I].fieldCount = C##ImportFieldCount; \
-    Mods[I].bindings = &C##Bindings; \
-    Mods[I].state = StateObjs_##M; Mods[I].stateCount = StateObjCount_##M;
+#define IMPORT_DECL(C) extern const DataBindingTable C##Bindings;
+#define SETUP(I, M, C, B) \
+    Mods[I].state = StateObjs_##M; Mods[I].stateCount = StateObjCount_##M; \
+    Mods[I].import = Data_Import##C; Mods[I].bindings = B;
 
 typedef struct ModInfo {
     const StateObj *state;
     int stateCount;
-    const DataImportField *fields;
-    int fieldCount;
+    int (*import)(const u8 *image, u32 length);
     const DataBindingTable *bindings;
 } ModInfo;
 
@@ -39,12 +32,12 @@ static int Resident;
 void Data_Init(void)
 {
     Resident = DATA_MAIN;
-    SETUP(DATA_MAIN, main, Main)
-    SETUP(DATA_OVL1, ovl1, Ovl1)
-    SETUP(DATA_OVL2, ovl2, Ovl2)
-    SETUP_STATE(DATA_OVL4, ovl4)
-    SETUP(DATA_OVL5, ovl5, Ovl5)
-    SETUP_STATE(DATA_OVL6, ovl6)
+    SETUP(DATA_MAIN, main, Main, &MainBindings)
+    SETUP(DATA_OVL1, ovl1, Ovl1, &Ovl1Bindings)
+    SETUP(DATA_OVL2, ovl2, Ovl2, &Ovl2Bindings)
+    SETUP(DATA_OVL4, ovl4, Ovl4, NULL)
+    SETUP(DATA_OVL5, ovl5, Ovl5, &Ovl5Bindings)
+    SETUP(DATA_OVL6, ovl6, Ovl6, NULL)
 }
 
 int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int fieldCount,
@@ -106,14 +99,8 @@ int Data_ImportModule(int mod, const u8 *image, u32 length)
 {
     const ModInfo *m = &Mods[mod];
     int i;
-    int ok;
 
-    switch (mod) {
-    case DATA_OVL4: ok = Data_ImportOvl4(image, length); break;
-    case DATA_OVL6: ok = Data_ImportOvl6(image, length); break;
-    default: ok = Data_Import(image, length, m->fields, m->fieldCount, NULL, 0); break;
-    }
-    if (!ok) {
+    if (!m->import(image, length)) {
         return 0;
     }
     for (i = 0; i < m->stateCount; i++) {

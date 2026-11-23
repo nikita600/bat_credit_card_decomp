@@ -212,6 +212,7 @@ VramEntry VramEmptyEntry[1];
 u8 VramCellMap[64][32];
 MemBlk HeapSentinel;
 u32 HeapParams[6];
+SlotPool FreeSlotLists[8];
 u32 StCdIntrFlag[1];
 u8 MovieDescState7A[36];
 u8 MovieDescState7B[36];
@@ -430,6 +431,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(VramCellMap), &VramCellMap },
     { sizeof(HeapSentinel), &HeapSentinel },
     { sizeof(HeapParams), &HeapParams },
+    { sizeof(FreeSlotLists), &FreeSlotLists },
     { sizeof(StCdIntrFlag), &StCdIntrFlag },
     { sizeof(MovieDescState7A), &MovieDescState7A },
     { sizeof(MovieDescState7B), &MovieDescState7B },
@@ -444,7 +446,7 @@ const StateObj StateObjs_main[] = {
     { sizeof(EffectModeBits), &EffectModeBits },
     { 0, NULL }
 };
-const int StateObjCount_main = 215;
+const int StateObjCount_main = 216;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

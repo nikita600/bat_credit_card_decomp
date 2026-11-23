@@ -13,11 +13,6 @@ struct __attribute__((packed, aligned(4))) {
 _Static_assert(offsetof(__typeof__(Import_RenderCommandStats), RenderCommandStats) == 0 && sizeof(Import_RenderCommandStats.RenderCommandStats) == 16, "RenderCommandStats layout");
 
 struct __attribute__((packed, aligned(4))) {
-    P32F(SubdivFn) SubdivisionRoutines[4];
-} Import_SubdivisionRoutines;
-_Static_assert(offsetof(__typeof__(Import_SubdivisionRoutines), SubdivisionRoutines) == 0 && sizeof(Import_SubdivisionRoutines.SubdivisionRoutines) == 16, "SubdivisionRoutines layout");
-
-struct __attribute__((packed, aligned(4))) {
     u16 SubdividedFakeCommand[14];
 } Import_SubdividedFakeCommand;
 _Static_assert(offsetof(__typeof__(Import_SubdividedFakeCommand), SubdividedFakeCommand) == 0 && sizeof(Import_SubdividedFakeCommand.SubdividedFakeCommand) == 28, "SubdividedFakeCommand layout");
@@ -57,7 +52,41 @@ struct __attribute__((packed, aligned(4))) {
     char WaitTillName[780];
     char ModelsSourceName[56];
     char FileioSourceName[24];
-    IffChunkDef GameFileHandlers[4];
+} Import_RayConeSourceName;
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RayConeSourceName) == 0 && sizeof(Import_RayConeSourceName.RayConeSourceName) == 24, "RayConeSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CommandSoundIds) == 24 && sizeof(Import_RayConeSourceName.CommandSoundIds) == 16, "CommandSoundIds layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CommandSoundIdsB) == 40 && sizeof(Import_RayConeSourceName.CommandSoundIdsB) == 32, "CommandSoundIdsB layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MocapSourceName) == 72 && sizeof(Import_RayConeSourceName.MocapSourceName) == 24, "MocapSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), BsfBmcSourceName) == 96 && sizeof(Import_RayConeSourceName.BsfBmcSourceName) == 68, "BsfBmcSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MainSourceName) == 164 && sizeof(Import_RayConeSourceName.MainSourceName) == 20, "MainSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ConfigFileName) == 184 && sizeof(Import_RayConeSourceName.ConfigFileName) == 2424, "ConfigFileName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), StringsSourceName) == 2608 && sizeof(Import_RayConeSourceName.StringsSourceName) == 24, "StringsSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), PsxSourceName) == 2632 && sizeof(Import_RayConeSourceName.PsxSourceName) == 20, "PsxSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), NeighbourCellOffsets) == 2652 && sizeof(Import_RayConeSourceName.NeighbourCellOffsets) == 12, "NeighbourCellOffsets layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), TileGroupToTextureIndex) == 2664 && sizeof(Import_RayConeSourceName.TileGroupToTextureIndex) == 12, "TileGroupToTextureIndex layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), HexDigits) == 2676 && sizeof(Import_RayConeSourceName.HexDigits) == 16, "HexDigits layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), LevelTable) == 2692 && sizeof(Import_RayConeSourceName.LevelTable) == 8, "LevelTable layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FallbackStartCellX) == 2700 && sizeof(Import_RayConeSourceName.FallbackStartCellX) == 2, "FallbackStartCellX layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FallbackStartCellZ) == 2702 && sizeof(Import_RayConeSourceName.FallbackStartCellZ) == 430, "FallbackStartCellZ layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MapSourceName) == 3132 && sizeof(Import_RayConeSourceName.MapSourceName) == 20, "MapSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CellDebugFormat) == 3152 && sizeof(Import_RayConeSourceName.CellDebugFormat) == 136, "CellDebugFormat layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SlopePushStrengths) == 3288 && sizeof(Import_RayConeSourceName.SlopePushStrengths) == 20, "SlopePushStrengths layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SlopeStepLength) == 3308 && sizeof(Import_RayConeSourceName.SlopeStepLength) == 1880, "SlopeStepLength layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RemoteCameraDisplayName) == 5188 && sizeof(Import_RayConeSourceName.RemoteCameraDisplayName) == 28, "RemoteCameraDisplayName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RemoteCameraEndName) == 5216 && sizeof(Import_RayConeSourceName.RemoteCameraEndName) == 24, "RemoteCameraEndName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CreateObjFromChunkCameraName) == 5240 && sizeof(Import_RayConeSourceName.CreateObjFromChunkCameraName) == 32, "CreateObjFromChunkCameraName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CreateObjFromChunkSmokeName) == 5272 && sizeof(Import_RayConeSourceName.CreateObjFromChunkSmokeName) == 28, "CreateObjFromChunkSmokeName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CreateObjFromChunkDefaultName) == 5300 && sizeof(Import_RayConeSourceName.CreateObjFromChunkDefaultName) == 32, "CreateObjFromChunkDefaultName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AddPowerName) == 5332 && sizeof(Import_RayConeSourceName.AddPowerName) == 12, "AddPowerName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SubPowerName) == 5344 && sizeof(Import_RayConeSourceName.SubPowerName) == 12, "SubPowerName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SetPowerName) == 5356 && sizeof(Import_RayConeSourceName.SetPowerName) == 12, "SetPowerName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), IsPoweredName) == 5368 && sizeof(Import_RayConeSourceName.IsPoweredName) == 12, "IsPoweredName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), GiveWorldPosName) == 5380 && sizeof(Import_RayConeSourceName.GiveWorldPosName) == 16, "GiveWorldPosName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), WaitTillName) == 5396 && sizeof(Import_RayConeSourceName.WaitTillName) == 780, "WaitTillName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ModelsSourceName) == 6176 && sizeof(Import_RayConeSourceName.ModelsSourceName) == 56, "ModelsSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FileioSourceName) == 6232 && sizeof(Import_RayConeSourceName.FileioSourceName) == 24, "FileioSourceName layout");
+
+struct __attribute__((packed, aligned(4))) {
     char TexturesSourceName[24];
     char BadTextureLetterMsg[24];
     char BadTextureLetterMsg2[20];
@@ -118,100 +147,67 @@ struct __attribute__((packed, aligned(4))) {
     char AssetLoadedFormat[40];
     char IllegalTaskFunctionFormat[28];
     char StateTypeFormat[3112];
-} Import_RayConeSourceName;
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RayConeSourceName) == 0 && sizeof(Import_RayConeSourceName.RayConeSourceName) == 24, "RayConeSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CommandSoundIds) == 24 && sizeof(Import_RayConeSourceName.CommandSoundIds) == 16, "CommandSoundIds layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CommandSoundIdsB) == 40 && sizeof(Import_RayConeSourceName.CommandSoundIdsB) == 32, "CommandSoundIdsB layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MocapSourceName) == 72 && sizeof(Import_RayConeSourceName.MocapSourceName) == 24, "MocapSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), BsfBmcSourceName) == 96 && sizeof(Import_RayConeSourceName.BsfBmcSourceName) == 68, "BsfBmcSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MainSourceName) == 164 && sizeof(Import_RayConeSourceName.MainSourceName) == 20, "MainSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ConfigFileName) == 184 && sizeof(Import_RayConeSourceName.ConfigFileName) == 2424, "ConfigFileName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), StringsSourceName) == 2608 && sizeof(Import_RayConeSourceName.StringsSourceName) == 24, "StringsSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), PsxSourceName) == 2632 && sizeof(Import_RayConeSourceName.PsxSourceName) == 20, "PsxSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), NeighbourCellOffsets) == 2652 && sizeof(Import_RayConeSourceName.NeighbourCellOffsets) == 12, "NeighbourCellOffsets layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), TileGroupToTextureIndex) == 2664 && sizeof(Import_RayConeSourceName.TileGroupToTextureIndex) == 12, "TileGroupToTextureIndex layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), HexDigits) == 2676 && sizeof(Import_RayConeSourceName.HexDigits) == 16, "HexDigits layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), LevelTable) == 2692 && sizeof(Import_RayConeSourceName.LevelTable) == 8, "LevelTable layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FallbackStartCellX) == 2700 && sizeof(Import_RayConeSourceName.FallbackStartCellX) == 2, "FallbackStartCellX layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FallbackStartCellZ) == 2702 && sizeof(Import_RayConeSourceName.FallbackStartCellZ) == 430, "FallbackStartCellZ layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MapSourceName) == 3132 && sizeof(Import_RayConeSourceName.MapSourceName) == 20, "MapSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CellDebugFormat) == 3152 && sizeof(Import_RayConeSourceName.CellDebugFormat) == 136, "CellDebugFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SlopePushStrengths) == 3288 && sizeof(Import_RayConeSourceName.SlopePushStrengths) == 20, "SlopePushStrengths layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SlopeStepLength) == 3308 && sizeof(Import_RayConeSourceName.SlopeStepLength) == 1880, "SlopeStepLength layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RemoteCameraDisplayName) == 5188 && sizeof(Import_RayConeSourceName.RemoteCameraDisplayName) == 28, "RemoteCameraDisplayName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RemoteCameraEndName) == 5216 && sizeof(Import_RayConeSourceName.RemoteCameraEndName) == 24, "RemoteCameraEndName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CreateObjFromChunkCameraName) == 5240 && sizeof(Import_RayConeSourceName.CreateObjFromChunkCameraName) == 32, "CreateObjFromChunkCameraName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CreateObjFromChunkSmokeName) == 5272 && sizeof(Import_RayConeSourceName.CreateObjFromChunkSmokeName) == 28, "CreateObjFromChunkSmokeName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CreateObjFromChunkDefaultName) == 5300 && sizeof(Import_RayConeSourceName.CreateObjFromChunkDefaultName) == 32, "CreateObjFromChunkDefaultName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AddPowerName) == 5332 && sizeof(Import_RayConeSourceName.AddPowerName) == 12, "AddPowerName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SubPowerName) == 5344 && sizeof(Import_RayConeSourceName.SubPowerName) == 12, "SubPowerName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SetPowerName) == 5356 && sizeof(Import_RayConeSourceName.SetPowerName) == 12, "SetPowerName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), IsPoweredName) == 5368 && sizeof(Import_RayConeSourceName.IsPoweredName) == 12, "IsPoweredName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), GiveWorldPosName) == 5380 && sizeof(Import_RayConeSourceName.GiveWorldPosName) == 16, "GiveWorldPosName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), WaitTillName) == 5396 && sizeof(Import_RayConeSourceName.WaitTillName) == 780, "WaitTillName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ModelsSourceName) == 6176 && sizeof(Import_RayConeSourceName.ModelsSourceName) == 56, "ModelsSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FileioSourceName) == 6232 && sizeof(Import_RayConeSourceName.FileioSourceName) == 24, "FileioSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), GameFileHandlers) == 6256 && sizeof(Import_RayConeSourceName.GameFileHandlers) == 32, "GameFileHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), TexturesSourceName) == 6288 && sizeof(Import_RayConeSourceName.TexturesSourceName) == 24, "TexturesSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), BadTextureLetterMsg) == 6312 && sizeof(Import_RayConeSourceName.BadTextureLetterMsg) == 24, "BadTextureLetterMsg layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), BadTextureLetterMsg2) == 6336 && sizeof(Import_RayConeSourceName.BadTextureLetterMsg2) == 20, "BadTextureLetterMsg2 layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), TextureOverflowFormat) == 6356 && sizeof(Import_RayConeSourceName.TextureOverflowFormat) == 44, "TextureOverflowFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), TextureListKinds) == 6400 && sizeof(Import_RayConeSourceName.TextureListKinds) == 716, "TextureListKinds layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ButtonMaskSlotTable) == 7116 && sizeof(Import_RayConeSourceName.ButtonMaskSlotTable) == 56, "ButtonMaskSlotTable layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MenusNestedMsg) == 7172 && sizeof(Import_RayConeSourceName.MenusNestedMsg) == 24, "MenusNestedMsg layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MenusSourceName) == 7196 && sizeof(Import_RayConeSourceName.MenusSourceName) == 20, "MenusSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MenuStackEmptyMsg) == 7216 && sizeof(Import_RayConeSourceName.MenuStackEmptyMsg) == 32, "MenuStackEmptyMsg layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MusicEnvelopeParams) == 7248 && sizeof(Import_RayConeSourceName.MusicEnvelopeParams) == 60, "MusicEnvelopeParams layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SoundConfigFileName) == 7308 && sizeof(Import_RayConeSourceName.SoundConfigFileName) == 12, "SoundConfigFileName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SfxSourceName) == 7320 && sizeof(Import_RayConeSourceName.SfxSourceName) == 20, "SfxSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SoundNameFormatMA) == 7340 && sizeof(Import_RayConeSourceName.SoundNameFormatMA) == 8, "SoundNameFormatMA layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SoundNameFormatRO) == 7348 && sizeof(Import_RayConeSourceName.SoundNameFormatRO) == 8, "SoundNameFormatRO layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SoundNameFormatGR) == 7356 && sizeof(Import_RayConeSourceName.SoundNameFormatGR) == 8, "SoundNameFormatGR layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), DefaultSoundName) == 7364 && sizeof(Import_RayConeSourceName.DefaultSoundName) == 164, "DefaultSoundName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RandomSoundListA) == 7528 && sizeof(Import_RayConeSourceName.RandomSoundListA) == 8, "RandomSoundListA layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), RandomSoundListB) == 7536 && sizeof(Import_RayConeSourceName.RandomSoundListB) == 36, "RandomSoundListB layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), DefaultButtonMasks) == 7572 && sizeof(Import_RayConeSourceName.DefaultButtonMasks) == 124, "DefaultButtonMasks layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ButtonLayoutTable) == 7696 && sizeof(Import_RayConeSourceName.ButtonLayoutTable) == 344, "ButtonLayoutTable layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), IlistSourceName) == 8040 && sizeof(Import_RayConeSourceName.IlistSourceName) == 20, "IlistSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ScreenfxSourceName) == 8060 && sizeof(Import_RayConeSourceName.ScreenfxSourceName) == 24, "ScreenfxSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssertFormat) == 8084 && sizeof(Import_RayConeSourceName.AssertFormat) == 16, "AssertFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), InControllerPort1Text) == 8100 && sizeof(Import_RayConeSourceName.InControllerPort1Text) == 72, "InControllerPort1Text layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), MovieSourceName) == 8172 && sizeof(Import_RayConeSourceName.MovieSourceName) == 20, "MovieSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), LoadscrSourceName) == 8192 && sizeof(Import_RayConeSourceName.LoadscrSourceName) == 24, "LoadscrSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), OverlaySourceName) == 8216 && sizeof(Import_RayConeSourceName.OverlaySourceName) == 24, "OverlaySourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssertFormat2) == 8240 && sizeof(Import_RayConeSourceName.AssertFormat2) == 76, "AssertFormat2 layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), InternalErrorText) == 8316 && sizeof(Import_RayConeSourceName.InternalErrorText) == 32, "InternalErrorText layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), ProgramPausedText) == 8348 && sizeof(Import_RayConeSourceName.ProgramPausedText) == 200, "ProgramPausedText layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssetSizeFormat) == 8548 && sizeof(Import_RayConeSourceName.AssetSizeFormat) == 16, "AssetSizeFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), NotIffFormMsg) == 8564 && sizeof(Import_RayConeSourceName.NotIffFormMsg) == 16, "NotIffFormMsg layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), IffFileSourceName) == 8580 && sizeof(Import_RayConeSourceName.IffFileSourceName) == 24, "IffFileSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssertFormat3) == 8604 && sizeof(Import_RayConeSourceName.AssertFormat3) == 16, "AssertFormat3 layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), McdBufferAllocFailFormat) == 8620 && sizeof(Import_RayConeSourceName.McdBufferAllocFailFormat) == 32, "McdBufferAllocFailFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), McdFileSourceName) == 8652 && sizeof(Import_RayConeSourceName.McdFileSourceName) == 24, "McdFileSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssertFormat4) == 8676 && sizeof(Import_RayConeSourceName.AssertFormat4) == 16, "AssertFormat4 layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SubFileLoadTraceFormat) == 8692 && sizeof(Import_RayConeSourceName.SubFileLoadTraceFormat) == 24, "SubFileLoadTraceFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SubFileAddTraceFormat) == 8716 && sizeof(Import_RayConeSourceName.SubFileAddTraceFormat) == 24, "SubFileAddTraceFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), TrappedMemorySizeFormat) == 8740 && sizeof(Import_RayConeSourceName.TrappedMemorySizeFormat) == 36, "TrappedMemorySizeFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), NoMemoryForBlockFormat) == 8776 && sizeof(Import_RayConeSourceName.NoMemoryForBlockFormat) == 28, "NoMemoryForBlockFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), HeapDumpSeparator) == 8804 && sizeof(Import_RayConeSourceName.HeapDumpSeparator) == 16, "HeapDumpSeparator layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), HeapFreeBlockFormat) == 8820 && sizeof(Import_RayConeSourceName.HeapFreeBlockFormat) == 20, "HeapFreeBlockFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), HeapUsedBlockFormat) == 8840 && sizeof(Import_RayConeSourceName.HeapUsedBlockFormat) == 20, "HeapUsedBlockFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FreeLargestFormat) == 8860 && sizeof(Import_RayConeSourceName.FreeLargestFormat) == 24, "FreeLargestFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), UsedLargestFormat) == 8884 && sizeof(Import_RayConeSourceName.UsedLargestFormat) == 24, "UsedLargestFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FreeLargestLineFormat) == 8908 && sizeof(Import_RayConeSourceName.FreeLargestLineFormat) == 28, "FreeLargestLineFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), UsedLargestLineFormat) == 8936 && sizeof(Import_RayConeSourceName.UsedLargestLineFormat) == 28, "UsedLargestLineFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), SearchFailFormat) == 8964 && sizeof(Import_RayConeSourceName.SearchFailFormat) == 16, "SearchFailFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CdSeekStartRetryFormat) == 8980 && sizeof(Import_RayConeSourceName.CdSeekStartRetryFormat) == 32, "CdSeekStartRetryFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CdSeekErrorFormat) == 9012 && sizeof(Import_RayConeSourceName.CdSeekErrorFormat) == 32, "CdSeekErrorFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CdLoadStartRetryFormat) == 9044 && sizeof(Import_RayConeSourceName.CdLoadStartRetryFormat) == 36, "CdLoadStartRetryFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CdLoadedOkText) == 9080 && sizeof(Import_RayConeSourceName.CdLoadedOkText) == 12, "CdLoadedOkText layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CdReadErrorFormat) == 9092 && sizeof(Import_RayConeSourceName.CdReadErrorFormat) == 40, "CdReadErrorFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), CdSeriousErrorText) == 9132 && sizeof(Import_RayConeSourceName.CdSeriousErrorText) == 36, "CdSeriousErrorText layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), FileioCdSourceName) == 9168 && sizeof(Import_RayConeSourceName.FileioCdSourceName) == 24, "FileioCdSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssertFormat5) == 9192 && sizeof(Import_RayConeSourceName.AssertFormat5) == 16, "AssertFormat5 layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), AssetLoadedFormat) == 9208 && sizeof(Import_RayConeSourceName.AssetLoadedFormat) == 40, "AssetLoadedFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), IllegalTaskFunctionFormat) == 9248 && sizeof(Import_RayConeSourceName.IllegalTaskFunctionFormat) == 28, "IllegalTaskFunctionFormat layout");
-_Static_assert(offsetof(__typeof__(Import_RayConeSourceName), StateTypeFormat) == 9276 && sizeof(Import_RayConeSourceName.StateTypeFormat) == 3112, "StateTypeFormat layout");
+} Import_TexturesSourceName;
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), TexturesSourceName) == 0 && sizeof(Import_TexturesSourceName.TexturesSourceName) == 24, "TexturesSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), BadTextureLetterMsg) == 24 && sizeof(Import_TexturesSourceName.BadTextureLetterMsg) == 24, "BadTextureLetterMsg layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), BadTextureLetterMsg2) == 48 && sizeof(Import_TexturesSourceName.BadTextureLetterMsg2) == 20, "BadTextureLetterMsg2 layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), TextureOverflowFormat) == 68 && sizeof(Import_TexturesSourceName.TextureOverflowFormat) == 44, "TextureOverflowFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), TextureListKinds) == 112 && sizeof(Import_TexturesSourceName.TextureListKinds) == 716, "TextureListKinds layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), ButtonMaskSlotTable) == 828 && sizeof(Import_TexturesSourceName.ButtonMaskSlotTable) == 56, "ButtonMaskSlotTable layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), MenusNestedMsg) == 884 && sizeof(Import_TexturesSourceName.MenusNestedMsg) == 24, "MenusNestedMsg layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), MenusSourceName) == 908 && sizeof(Import_TexturesSourceName.MenusSourceName) == 20, "MenusSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), MenuStackEmptyMsg) == 928 && sizeof(Import_TexturesSourceName.MenuStackEmptyMsg) == 32, "MenuStackEmptyMsg layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), MusicEnvelopeParams) == 960 && sizeof(Import_TexturesSourceName.MusicEnvelopeParams) == 60, "MusicEnvelopeParams layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SoundConfigFileName) == 1020 && sizeof(Import_TexturesSourceName.SoundConfigFileName) == 12, "SoundConfigFileName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SfxSourceName) == 1032 && sizeof(Import_TexturesSourceName.SfxSourceName) == 20, "SfxSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SoundNameFormatMA) == 1052 && sizeof(Import_TexturesSourceName.SoundNameFormatMA) == 8, "SoundNameFormatMA layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SoundNameFormatRO) == 1060 && sizeof(Import_TexturesSourceName.SoundNameFormatRO) == 8, "SoundNameFormatRO layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SoundNameFormatGR) == 1068 && sizeof(Import_TexturesSourceName.SoundNameFormatGR) == 8, "SoundNameFormatGR layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), DefaultSoundName) == 1076 && sizeof(Import_TexturesSourceName.DefaultSoundName) == 164, "DefaultSoundName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), RandomSoundListA) == 1240 && sizeof(Import_TexturesSourceName.RandomSoundListA) == 8, "RandomSoundListA layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), RandomSoundListB) == 1248 && sizeof(Import_TexturesSourceName.RandomSoundListB) == 36, "RandomSoundListB layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), DefaultButtonMasks) == 1284 && sizeof(Import_TexturesSourceName.DefaultButtonMasks) == 124, "DefaultButtonMasks layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), ButtonLayoutTable) == 1408 && sizeof(Import_TexturesSourceName.ButtonLayoutTable) == 344, "ButtonLayoutTable layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), IlistSourceName) == 1752 && sizeof(Import_TexturesSourceName.IlistSourceName) == 20, "IlistSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), ScreenfxSourceName) == 1772 && sizeof(Import_TexturesSourceName.ScreenfxSourceName) == 24, "ScreenfxSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssertFormat) == 1796 && sizeof(Import_TexturesSourceName.AssertFormat) == 16, "AssertFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), InControllerPort1Text) == 1812 && sizeof(Import_TexturesSourceName.InControllerPort1Text) == 72, "InControllerPort1Text layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), MovieSourceName) == 1884 && sizeof(Import_TexturesSourceName.MovieSourceName) == 20, "MovieSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), LoadscrSourceName) == 1904 && sizeof(Import_TexturesSourceName.LoadscrSourceName) == 24, "LoadscrSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), OverlaySourceName) == 1928 && sizeof(Import_TexturesSourceName.OverlaySourceName) == 24, "OverlaySourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssertFormat2) == 1952 && sizeof(Import_TexturesSourceName.AssertFormat2) == 76, "AssertFormat2 layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), InternalErrorText) == 2028 && sizeof(Import_TexturesSourceName.InternalErrorText) == 32, "InternalErrorText layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), ProgramPausedText) == 2060 && sizeof(Import_TexturesSourceName.ProgramPausedText) == 200, "ProgramPausedText layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssetSizeFormat) == 2260 && sizeof(Import_TexturesSourceName.AssetSizeFormat) == 16, "AssetSizeFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), NotIffFormMsg) == 2276 && sizeof(Import_TexturesSourceName.NotIffFormMsg) == 16, "NotIffFormMsg layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), IffFileSourceName) == 2292 && sizeof(Import_TexturesSourceName.IffFileSourceName) == 24, "IffFileSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssertFormat3) == 2316 && sizeof(Import_TexturesSourceName.AssertFormat3) == 16, "AssertFormat3 layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), McdBufferAllocFailFormat) == 2332 && sizeof(Import_TexturesSourceName.McdBufferAllocFailFormat) == 32, "McdBufferAllocFailFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), McdFileSourceName) == 2364 && sizeof(Import_TexturesSourceName.McdFileSourceName) == 24, "McdFileSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssertFormat4) == 2388 && sizeof(Import_TexturesSourceName.AssertFormat4) == 16, "AssertFormat4 layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SubFileLoadTraceFormat) == 2404 && sizeof(Import_TexturesSourceName.SubFileLoadTraceFormat) == 24, "SubFileLoadTraceFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SubFileAddTraceFormat) == 2428 && sizeof(Import_TexturesSourceName.SubFileAddTraceFormat) == 24, "SubFileAddTraceFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), TrappedMemorySizeFormat) == 2452 && sizeof(Import_TexturesSourceName.TrappedMemorySizeFormat) == 36, "TrappedMemorySizeFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), NoMemoryForBlockFormat) == 2488 && sizeof(Import_TexturesSourceName.NoMemoryForBlockFormat) == 28, "NoMemoryForBlockFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), HeapDumpSeparator) == 2516 && sizeof(Import_TexturesSourceName.HeapDumpSeparator) == 16, "HeapDumpSeparator layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), HeapFreeBlockFormat) == 2532 && sizeof(Import_TexturesSourceName.HeapFreeBlockFormat) == 20, "HeapFreeBlockFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), HeapUsedBlockFormat) == 2552 && sizeof(Import_TexturesSourceName.HeapUsedBlockFormat) == 20, "HeapUsedBlockFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), FreeLargestFormat) == 2572 && sizeof(Import_TexturesSourceName.FreeLargestFormat) == 24, "FreeLargestFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), UsedLargestFormat) == 2596 && sizeof(Import_TexturesSourceName.UsedLargestFormat) == 24, "UsedLargestFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), FreeLargestLineFormat) == 2620 && sizeof(Import_TexturesSourceName.FreeLargestLineFormat) == 28, "FreeLargestLineFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), UsedLargestLineFormat) == 2648 && sizeof(Import_TexturesSourceName.UsedLargestLineFormat) == 28, "UsedLargestLineFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), SearchFailFormat) == 2676 && sizeof(Import_TexturesSourceName.SearchFailFormat) == 16, "SearchFailFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), CdSeekStartRetryFormat) == 2692 && sizeof(Import_TexturesSourceName.CdSeekStartRetryFormat) == 32, "CdSeekStartRetryFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), CdSeekErrorFormat) == 2724 && sizeof(Import_TexturesSourceName.CdSeekErrorFormat) == 32, "CdSeekErrorFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), CdLoadStartRetryFormat) == 2756 && sizeof(Import_TexturesSourceName.CdLoadStartRetryFormat) == 36, "CdLoadStartRetryFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), CdLoadedOkText) == 2792 && sizeof(Import_TexturesSourceName.CdLoadedOkText) == 12, "CdLoadedOkText layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), CdReadErrorFormat) == 2804 && sizeof(Import_TexturesSourceName.CdReadErrorFormat) == 40, "CdReadErrorFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), CdSeriousErrorText) == 2844 && sizeof(Import_TexturesSourceName.CdSeriousErrorText) == 36, "CdSeriousErrorText layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), FileioCdSourceName) == 2880 && sizeof(Import_TexturesSourceName.FileioCdSourceName) == 24, "FileioCdSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssertFormat5) == 2904 && sizeof(Import_TexturesSourceName.AssertFormat5) == 16, "AssertFormat5 layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), AssetLoadedFormat) == 2920 && sizeof(Import_TexturesSourceName.AssetLoadedFormat) == 40, "AssetLoadedFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), IllegalTaskFunctionFormat) == 2960 && sizeof(Import_TexturesSourceName.IllegalTaskFunctionFormat) == 28, "IllegalTaskFunctionFormat layout");
+_Static_assert(offsetof(__typeof__(Import_TexturesSourceName), StateTypeFormat) == 2988 && sizeof(Import_TexturesSourceName.StateTypeFormat) == 3112, "StateTypeFormat layout");
 
 struct __attribute__((packed, aligned(4))) {
     u32 OverlayAddressTable[6];
@@ -229,7 +225,12 @@ struct __attribute__((packed, aligned(4))) {
     RayCell MapCells[9];
     u8 CameraScaleVector[16];
     s32 ScaleVectors[27];
-    IffChunkDef LevelIffHandlers[4];
+} Import_MapCells;
+_Static_assert(offsetof(__typeof__(Import_MapCells), MapCells) == 0 && sizeof(Import_MapCells.MapCells) == 360, "MapCells layout");
+_Static_assert(offsetof(__typeof__(Import_MapCells), CameraScaleVector) == 360 && sizeof(Import_MapCells.CameraScaleVector) == 16, "CameraScaleVector layout");
+_Static_assert(offsetof(__typeof__(Import_MapCells), ScaleVectors) == 376 && sizeof(Import_MapCells.ScaleVectors) == 108, "ScaleVectors layout");
+
+struct __attribute__((packed, aligned(4))) {
     u8 ViewMatrix[76];
     u8 SceneRecords[60];
     u8 pad_80061C84[8];
@@ -237,36 +238,38 @@ struct __attribute__((packed, aligned(4))) {
     AssetEntry AssetTable[131];
     P32(u8) MessageFileNames[7];
     OverlayDesc OverlayDescriptors[4];
-} Import_MapCells;
-_Static_assert(offsetof(__typeof__(Import_MapCells), MapCells) == 0 && sizeof(Import_MapCells.MapCells) == 360, "MapCells layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), CameraScaleVector) == 360 && sizeof(Import_MapCells.CameraScaleVector) == 16, "CameraScaleVector layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), ScaleVectors) == 376 && sizeof(Import_MapCells.ScaleVectors) == 108, "ScaleVectors layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), LevelIffHandlers) == 484 && sizeof(Import_MapCells.LevelIffHandlers) == 32, "LevelIffHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), ViewMatrix) == 516 && sizeof(Import_MapCells.ViewMatrix) == 76, "ViewMatrix layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), SceneRecords) == 592 && sizeof(Import_MapCells.SceneRecords) == 60, "SceneRecords layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), LoadingBarPrim) == 660 && sizeof(Import_MapCells.LoadingBarPrim) == 36, "LoadingBarPrim layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), AssetTable) == 696 && sizeof(Import_MapCells.AssetTable) == 2620, "AssetTable layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), MessageFileNames) == 3316 && sizeof(Import_MapCells.MessageFileNames) == 28, "MessageFileNames layout");
-_Static_assert(offsetof(__typeof__(Import_MapCells), OverlayDescriptors) == 3344 && sizeof(Import_MapCells.OverlayDescriptors) == 80, "OverlayDescriptors layout");
+} Import_ViewMatrix;
+_Static_assert(offsetof(__typeof__(Import_ViewMatrix), ViewMatrix) == 0 && sizeof(Import_ViewMatrix.ViewMatrix) == 76, "ViewMatrix layout");
+_Static_assert(offsetof(__typeof__(Import_ViewMatrix), SceneRecords) == 76 && sizeof(Import_ViewMatrix.SceneRecords) == 60, "SceneRecords layout");
+_Static_assert(offsetof(__typeof__(Import_ViewMatrix), LoadingBarPrim) == 144 && sizeof(Import_ViewMatrix.LoadingBarPrim) == 36, "LoadingBarPrim layout");
+_Static_assert(offsetof(__typeof__(Import_ViewMatrix), AssetTable) == 180 && sizeof(Import_ViewMatrix.AssetTable) == 2620, "AssetTable layout");
+_Static_assert(offsetof(__typeof__(Import_ViewMatrix), MessageFileNames) == 2800 && sizeof(Import_ViewMatrix.MessageFileNames) == 28, "MessageFileNames layout");
+_Static_assert(offsetof(__typeof__(Import_ViewMatrix), OverlayDescriptors) == 2828 && sizeof(Import_ViewMatrix.OverlayDescriptors) == 80, "OverlayDescriptors layout");
 
 u8 Import_main_80062758[4] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
-    IffChunkDef LevelDataChunkHandlers[3];
-    IffChunkDef MapUnitChunkHandlers[2];
-    IffChunkDef MapChunkHandlers[8];
     u32 MinimapGroupColours[6];
     u32 CellQuarterOffsetsA[4];
     u32 CellQuarterOffsetsB[4];
-    u32 ReactionStateTable[53];
-    u32 RecordStateFunctions[13];
+} Import_MinimapGroupColours;
+_Static_assert(offsetof(__typeof__(Import_MinimapGroupColours), MinimapGroupColours) == 0 && sizeof(Import_MinimapGroupColours.MinimapGroupColours) == 24, "MinimapGroupColours layout");
+_Static_assert(offsetof(__typeof__(Import_MinimapGroupColours), CellQuarterOffsetsA) == 24 && sizeof(Import_MinimapGroupColours.CellQuarterOffsetsA) == 16, "CellQuarterOffsetsA layout");
+_Static_assert(offsetof(__typeof__(Import_MinimapGroupColours), CellQuarterOffsetsB) == 40 && sizeof(Import_MinimapGroupColours.CellQuarterOffsetsB) == 16, "CellQuarterOffsetsB layout");
+
+struct __attribute__((packed, aligned(4))) {
     u16 ShotIntervalTable[6];
-    IffChunkDef LevelIffHandlers2[3];
+} Import_ShotIntervalTable;
+_Static_assert(offsetof(__typeof__(Import_ShotIntervalTable), ShotIntervalTable) == 0 && sizeof(Import_ShotIntervalTable.ShotIntervalTable) == 12, "ShotIntervalTable layout");
+
+struct __attribute__((packed, aligned(4))) {
     u8 GlobalLightSettings[16];
     u16 StartVariantOffsetZ[6];
-    IffChunkDef TextureHandlerTable[8];
-    IffChunkDef SoundBankChunkHandlers[2];
-    u8 pad_800629A4[4];
+} Import_GlobalLightSettings;
+_Static_assert(offsetof(__typeof__(Import_GlobalLightSettings), GlobalLightSettings) == 0 && sizeof(Import_GlobalLightSettings.GlobalLightSettings) == 16, "GlobalLightSettings layout");
+_Static_assert(offsetof(__typeof__(Import_GlobalLightSettings), StartVariantOffsetZ) == 16 && sizeof(Import_GlobalLightSettings.StartVariantOffsetZ) == 12, "StartVariantOffsetZ layout");
+
+struct __attribute__((packed, aligned(4))) {
     XaPair XaChannelByAsset[13];
     XaPair XaLevelTable[6];
     u8 pad_800629F4[2];
@@ -275,48 +278,35 @@ struct __attribute__((packed, aligned(4))) {
     u32 PadLayoutTable[9];
     ReverbPreset ReverbPresets[14];
     s16 PitchTable[60];
-} Import_LevelDataChunkHandlers;
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), LevelDataChunkHandlers) == 0 && sizeof(Import_LevelDataChunkHandlers.LevelDataChunkHandlers) == 24, "LevelDataChunkHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), MapUnitChunkHandlers) == 24 && sizeof(Import_LevelDataChunkHandlers.MapUnitChunkHandlers) == 16, "MapUnitChunkHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), MapChunkHandlers) == 40 && sizeof(Import_LevelDataChunkHandlers.MapChunkHandlers) == 64, "MapChunkHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), MinimapGroupColours) == 104 && sizeof(Import_LevelDataChunkHandlers.MinimapGroupColours) == 24, "MinimapGroupColours layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), CellQuarterOffsetsA) == 128 && sizeof(Import_LevelDataChunkHandlers.CellQuarterOffsetsA) == 16, "CellQuarterOffsetsA layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), CellQuarterOffsetsB) == 144 && sizeof(Import_LevelDataChunkHandlers.CellQuarterOffsetsB) == 16, "CellQuarterOffsetsB layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), ReactionStateTable) == 160 && sizeof(Import_LevelDataChunkHandlers.ReactionStateTable) == 212, "ReactionStateTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), RecordStateFunctions) == 372 && sizeof(Import_LevelDataChunkHandlers.RecordStateFunctions) == 52, "RecordStateFunctions layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), ShotIntervalTable) == 424 && sizeof(Import_LevelDataChunkHandlers.ShotIntervalTable) == 12, "ShotIntervalTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), LevelIffHandlers2) == 436 && sizeof(Import_LevelDataChunkHandlers.LevelIffHandlers2) == 24, "LevelIffHandlers2 layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), GlobalLightSettings) == 460 && sizeof(Import_LevelDataChunkHandlers.GlobalLightSettings) == 16, "GlobalLightSettings layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), StartVariantOffsetZ) == 476 && sizeof(Import_LevelDataChunkHandlers.StartVariantOffsetZ) == 12, "StartVariantOffsetZ layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), TextureHandlerTable) == 488 && sizeof(Import_LevelDataChunkHandlers.TextureHandlerTable) == 64, "TextureHandlerTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), SoundBankChunkHandlers) == 552 && sizeof(Import_LevelDataChunkHandlers.SoundBankChunkHandlers) == 16, "SoundBankChunkHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), XaChannelByAsset) == 572 && sizeof(Import_LevelDataChunkHandlers.XaChannelByAsset) == 52, "XaChannelByAsset layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), XaLevelTable) == 624 && sizeof(Import_LevelDataChunkHandlers.XaLevelTable) == 24, "XaLevelTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), StickDpadDirty) == 650 && sizeof(Import_LevelDataChunkHandlers.StickDpadDirty) == 2, "StickDpadDirty layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), PadLayoutTable) == 656 && sizeof(Import_LevelDataChunkHandlers.PadLayoutTable) == 36, "PadLayoutTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), ReverbPresets) == 692 && sizeof(Import_LevelDataChunkHandlers.ReverbPresets) == 168, "ReverbPresets layout");
-_Static_assert(offsetof(__typeof__(Import_LevelDataChunkHandlers), PitchTable) == 860 && sizeof(Import_LevelDataChunkHandlers.PitchTable) == 120, "PitchTable layout");
+} Import_XaChannelByAsset;
+_Static_assert(offsetof(__typeof__(Import_XaChannelByAsset), XaChannelByAsset) == 0 && sizeof(Import_XaChannelByAsset.XaChannelByAsset) == 52, "XaChannelByAsset layout");
+_Static_assert(offsetof(__typeof__(Import_XaChannelByAsset), XaLevelTable) == 52 && sizeof(Import_XaChannelByAsset.XaLevelTable) == 24, "XaLevelTable layout");
+_Static_assert(offsetof(__typeof__(Import_XaChannelByAsset), StickDpadDirty) == 78 && sizeof(Import_XaChannelByAsset.StickDpadDirty) == 2, "StickDpadDirty layout");
+_Static_assert(offsetof(__typeof__(Import_XaChannelByAsset), PadLayoutTable) == 84 && sizeof(Import_XaChannelByAsset.PadLayoutTable) == 36, "PadLayoutTable layout");
+_Static_assert(offsetof(__typeof__(Import_XaChannelByAsset), ReverbPresets) == 120 && sizeof(Import_XaChannelByAsset.ReverbPresets) == 168, "ReverbPresets layout");
+_Static_assert(offsetof(__typeof__(Import_XaChannelByAsset), PitchTable) == 288 && sizeof(Import_XaChannelByAsset.PitchTable) == 120, "PitchTable layout");
 
 u8 Import_main_80062B54[4] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u16 LevelValueLimits[6];
-    P32F(SoundCtlFn) SoundControlFunctions[4];
+} Import_LevelValueLimits;
+_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), LevelValueLimits) == 0 && sizeof(Import_LevelValueLimits.LevelValueLimits) == 12, "LevelValueLimits layout");
+
+struct __attribute__((packed, aligned(4))) {
     u16 LoadingScreenInfo[34];
     u8 DigitChars[16][4];
     u16 CardNameCharTable[32];
     u32 DefaultHeapParams[6];
     s16 SineTable[4096];
     s16 ArctanTable[744];
-} Import_LevelValueLimits;
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), LevelValueLimits) == 0 && sizeof(Import_LevelValueLimits.LevelValueLimits) == 12, "LevelValueLimits layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), SoundControlFunctions) == 12 && sizeof(Import_LevelValueLimits.SoundControlFunctions) == 16, "SoundControlFunctions layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), LoadingScreenInfo) == 28 && sizeof(Import_LevelValueLimits.LoadingScreenInfo) == 68, "LoadingScreenInfo layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), DigitChars) == 96 && sizeof(Import_LevelValueLimits.DigitChars) == 64, "DigitChars layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), CardNameCharTable) == 160 && sizeof(Import_LevelValueLimits.CardNameCharTable) == 64, "CardNameCharTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), DefaultHeapParams) == 224 && sizeof(Import_LevelValueLimits.DefaultHeapParams) == 24, "DefaultHeapParams layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), SineTable) == 248 && sizeof(Import_LevelValueLimits.SineTable) == 8192, "SineTable layout");
-_Static_assert(offsetof(__typeof__(Import_LevelValueLimits), ArctanTable) == 8440 && sizeof(Import_LevelValueLimits.ArctanTable) == 1488, "ArctanTable layout");
+} Import_LoadingScreenInfo;
+_Static_assert(offsetof(__typeof__(Import_LoadingScreenInfo), LoadingScreenInfo) == 0 && sizeof(Import_LoadingScreenInfo.LoadingScreenInfo) == 68, "LoadingScreenInfo layout");
+_Static_assert(offsetof(__typeof__(Import_LoadingScreenInfo), DigitChars) == 68 && sizeof(Import_LoadingScreenInfo.DigitChars) == 64, "DigitChars layout");
+_Static_assert(offsetof(__typeof__(Import_LoadingScreenInfo), CardNameCharTable) == 132 && sizeof(Import_LoadingScreenInfo.CardNameCharTable) == 64, "CardNameCharTable layout");
+_Static_assert(offsetof(__typeof__(Import_LoadingScreenInfo), DefaultHeapParams) == 196 && sizeof(Import_LoadingScreenInfo.DefaultHeapParams) == 24, "DefaultHeapParams layout");
+_Static_assert(offsetof(__typeof__(Import_LoadingScreenInfo), SineTable) == 220 && sizeof(Import_LoadingScreenInfo.SineTable) == 8192, "SineTable layout");
+_Static_assert(offsetof(__typeof__(Import_LoadingScreenInfo), ArctanTable) == 8412 && sizeof(Import_LoadingScreenInfo.ArctanTable) == 1488, "ArctanTable layout");
 
 u8 Import_main_80065220[19069] __attribute__((aligned(4)));
 
@@ -556,33 +546,265 @@ struct __attribute__((packed, aligned(4))) {
 } Import_MovieContext;
 _Static_assert(offsetof(__typeof__(Import_MovieContext), MovieContext) == 0 && sizeof(Import_MovieContext.MovieContext) == 48, "MovieContext layout");
 
-struct __attribute__((packed, aligned(4))) {
-    SlotPool FreeSlotLists[8];
-} Import_FreeSlotLists;
-_Static_assert(offsetof(__typeof__(Import_FreeSlotLists), FreeSlotLists) == 0 && sizeof(Import_FreeSlotLists.FreeSlotLists) == 64, "FreeSlotLists layout");
+SubdivFn SubdivisionRoutines[4];
+u32 ImportCallback_0(u8 *, u32 *, u32) PLAT_LABEL("SubdividePolyC");
+u32 ImportCallback_1(u8 *, u32 *, u32) PLAT_LABEL("SubdividePolyD");
+u32 ImportCallback_2(u8 *, u32 *, u32) PLAT_LABEL("SubdividePolyA");
+u32 ImportCallback_3(u8 *, u32 *, u32) PLAT_LABEL("SubdividePolyB");
+IffChunkDef GameFileHandlers[4];
+int ImportCallback_4(const u8 *, const char *, u32, void *) PLAT_LABEL("TextureBoundsHandler");
+int ImportCallback_5(const u8 *, const char *, u32, void *) PLAT_LABEL("NullChunkHandler");
+IffChunkDef LevelIffHandlers[4];
+int ImportCallback_6(const u8 *, const char *, u32, void *) PLAT_LABEL("SkeletonChunkHandler");
+int ImportCallback_7(const u8 *, const char *, u32, void *) PLAT_LABEL("WEIChunkHandler");
+int ImportCallback_8(const u8 *, const char *, u32, void *) PLAT_LABEL("NChunkHandler");
+IffChunkDef LevelDataChunkHandlers[3];
+int ImportCallback_9(const u8 *, const char *, u32, void *) PLAT_LABEL("LevelDataChunkHandler");
+IffChunkDef MapUnitChunkHandlers[2];
+int ImportCallback_10(const u8 *, const char *, u32, void *) PLAT_LABEL("MapChunkHandler");
+IffChunkDef MapChunkHandlers[8];
+int ImportCallback_11(const u8 *, const char *, u32, void *) PLAT_LABEL("MTPChunkHandler");
+int ImportCallback_12(const u8 *, const char *, u32, void *) PLAT_LABEL("MCLChunkHandler");
+int ImportCallback_13(const u8 *, const char *, u32, void *) PLAT_LABEL("MBXChunkHandler");
+FileSlotFn ReactionStateTable[53];
+int ImportCallback_14(FileSlot *) PLAT_LABEL("PlayStoredEffectState");
+int ImportCallback_15(FileSlot *) PLAT_LABEL("ReactionEffectState");
+int ImportCallback_16(FileSlot *) PLAT_LABEL("LongTimerState");
+int ImportCallback_17(FileSlot *) PLAT_LABEL("ShortCountdownState");
+int ImportCallback_18(FileSlot *) PLAT_LABEL("FallingObjectState");
+int ImportCallback_19(FileSlot *) PLAT_LABEL("WanderingState");
+int ImportCallback_20(FileSlot *) PLAT_LABEL("PlayEffect13State");
+int ImportCallback_21(FileSlot *) PLAT_LABEL("PlayEffect5State");
+int ImportCallback_22(FileSlot *) PLAT_LABEL("EffectDoneState");
+int ImportCallback_23(FileSlot *) PLAT_LABEL("ClearEffectByteState");
+int ImportCallback_24(FileSlot *) PLAT_LABEL("PlayEffect41State");
+int ImportCallback_25(FileSlot *) PLAT_LABEL("PlayEffects40And42State");
+int ImportCallback_26(FileSlot *) PLAT_LABEL("RandomDelayState");
+int ImportCallback_27(FileSlot *) PLAT_LABEL("PlayEffect1BState");
+int ImportCallback_28(FileSlot *) PLAT_LABEL("PlayEffect11State");
+int ImportCallback_29(FileSlot *) PLAT_LABEL("PlayEffect12State");
+int ImportCallback_30(FileSlot *) PLAT_LABEL("PlayEffect4CState");
+int ImportCallback_31(FileSlot *) PLAT_LABEL("ReactionLevelDurationState");
+int ImportCallback_32(FileSlot *) PLAT_LABEL("ReleaseObjectState");
+int ImportCallback_33(FileSlot *) PLAT_LABEL("StartRollQuarterBackSlow");
+int ImportCallback_34(FileSlot *) PLAT_LABEL("StartTurnOverTime");
+int ImportCallback_35(FileSlot *) PLAT_LABEL("StartRollQuarterBackFast");
+int ImportCallback_36(FileSlot *) PLAT_LABEL("StartRollQuarterFast");
+int ImportCallback_37(FileSlot *) PLAT_LABEL("StartRollHalfBackFast");
+int ImportCallback_38(FileSlot *) PLAT_LABEL("StartRollHalfFast");
+int ImportCallback_39(FileSlot *) PLAT_LABEL("StartMoveBy");
+int ImportCallback_40(FileSlot *) PLAT_LABEL("StartMovePlusZ");
+int ImportCallback_41(FileSlot *) PLAT_LABEL("StartMovePlusX");
+int ImportCallback_42(FileSlot *) PLAT_LABEL("StartMoveMinusX");
+int ImportCallback_43(FileSlot *) PLAT_LABEL("StartMoveMinusZ");
+int ImportCallback_44(FileSlot *) PLAT_LABEL("StartMovePlusZSecond");
+int ImportCallback_45(FileSlot *) PLAT_LABEL("StartMovePlusXSecond");
+int ImportCallback_46(FileSlot *) PLAT_LABEL("StartMoveMinusXSecond");
+int ImportCallback_47(FileSlot *) PLAT_LABEL("StartRollHalfBackSlow");
+int ImportCallback_48(FileSlot *) PLAT_LABEL("StartRollHalfSlow");
+int ImportCallback_49(FileSlot *) PLAT_LABEL("RollingFollowStateEntry");
+int ImportCallback_50(FileSlot *) PLAT_LABEL("SpecialMoveStateA");
+int ImportCallback_51(FileSlot *) PLAT_LABEL("SinkAndRiseState");
+int ImportCallback_52(FileSlot *) PLAT_LABEL("RiseAndSinkState");
+int ImportCallback_53(FileSlot *) PLAT_LABEL("SpecialMoveStateB");
+int ImportCallback_54(FileSlot *) PLAT_LABEL("PlayEffect17State");
+int ImportCallback_55(FileSlot *) PLAT_LABEL("NoOpReturnZero");
+int ImportCallback_56(FileSlot *) PLAT_LABEL("NearFocusEffectState");
+int ImportCallback_57(FileSlot *) PLAT_LABEL("EffectDoneStateThunk");
+int ImportCallback_58(FileSlot *) PLAT_LABEL("EffectBurstState");
+FileSlotFn RecordStateFunctions[13];
+int ImportCallback_59(FileSlot *) PLAT_LABEL("StandingReactionStateA");
+int ImportCallback_60(FileSlot *) PLAT_LABEL("HitByPlayerAttackState");
+int ImportCallback_61(FileSlot *) PLAT_LABEL("MovingObjectProximityState");
+int ImportCallback_62(FileSlot *) PLAT_LABEL("StandingReactionStateB");
+int ImportCallback_63(FileSlot *) PLAT_LABEL("PlayerRollState");
+int ImportCallback_64(FileSlot *) PLAT_LABEL("HitReactionEntryState");
+int ImportCallback_65(FileSlot *) PLAT_LABEL("MapParticleEmitterState");
+int ImportCallback_66(FileSlot *) PLAT_LABEL("StandingReactionStateC");
+int ImportCallback_67(FileSlot *) PLAT_LABEL("SwingingObjectState");
+int ImportCallback_68(FileSlot *) PLAT_LABEL("BigEnemyState");
+IffChunkDef LevelIffHandlers2[3];
+int ImportCallback_69(const u8 *, const char *, u32, void *) PLAT_LABEL("ModelChunkHandler2");
+int ImportCallback_70(const u8 *, const char *, u32, void *) PLAT_LABEL("ModelChunkHandlerLarge");
+IffChunkDef TextureHandlerTable[8];
+int ImportCallback_71(const u8 *, const char *, u32, void *) PLAT_LABEL("TextureImageHandler");
+int ImportCallback_72(const u8 *, const char *, u32, void *) PLAT_LABEL("TextureClutHandler");
+IffChunkDef SoundBankChunkHandlers[2];
+int ImportCallback_73(const u8 *, const char *, u32, void *) PLAT_LABEL("SfxChunkHandler");
+SoundCtlFn SoundControlFunctions[4];
+int ImportCallback_74(int) PLAT_LABEL("DrawMessageSetA");
+int ImportCallback_75(int) PLAT_LABEL("DrawMessageSetB");
 
-const DataImportField MainImportFields[] = {
+static const DataImportRef References[] = {
+    { 0x10224u, 0x80021C38u },
+    { 0x10228u, 0x80022060u },
+    { 0x1022Cu, 0x800211D8u },
+    { 0x10230u, 0x800216ACu },
+    { 0x142E0u, 0x80069ED4u },
+    { 0x142E4u, 0x8003CBA8u },
+    { 0x142E8u, 0x80069ECCu },
+    { 0x142ECu, 0x8003CBA8u },
+    { 0x142F0u, 0x80069EC4u },
+    { 0x142F4u, 0x8002E978u },
+    { 0x142F8u, 0x00000000u },
+    { 0x142FCu, 0x00000000u },
+    { 0x51BDCu, 0x80069D70u },
+    { 0x51BE0u, 0x8002735Cu },
+    { 0x51BE4u, 0x80069D68u },
+    { 0x51BE8u, 0x800272C8u },
+    { 0x51BECu, 0x80069D60u },
+    { 0x51BF0u, 0x80027404u },
+    { 0x51BF4u, 0x00000000u },
+    { 0x51BF8u, 0x00000000u },
+    { 0x5276Cu, 0x80069E10u },
+    { 0x52770u, 0x80030C20u },
+    { 0x52774u, 0x80069E08u },
+    { 0x52778u, 0x8002E978u },
+    { 0x5277Cu, 0x00000000u },
+    { 0x52780u, 0x00000000u },
+    { 0x52784u, 0x80069E24u },
+    { 0x52788u, 0x8002ED50u },
+    { 0x5278Cu, 0x00000000u },
+    { 0x52790u, 0x00000000u },
+    { 0x52794u, 0x80069E54u },
+    { 0x52798u, 0x8002E980u },
+    { 0x5279Cu, 0x80069E4Cu },
+    { 0x527A0u, 0x8002E980u },
+    { 0x527A4u, 0x80069E44u },
+    { 0x527A8u, 0x8002EB00u },
+    { 0x527ACu, 0x80069E3Cu },
+    { 0x527B0u, 0x8002EB00u },
+    { 0x527B4u, 0x80069E34u },
+    { 0x527B8u, 0x8002E9A8u },
+    { 0x527BCu, 0x80069E2Cu },
+    { 0x527C0u, 0x8002E9A8u },
+    { 0x527C4u, 0x80069E08u },
+    { 0x527C8u, 0x8002E978u },
+    { 0x527CCu, 0x00000000u },
+    { 0x527D0u, 0x00000000u },
+    { 0x5280Cu, 0x00000000u },
+    { 0x52810u, 0x80035844u },
+    { 0x52814u, 0x80035974u },
+    { 0x52818u, 0x80035F6Cu },
+    { 0x5281Cu, 0x8003612Cu },
+    { 0x52820u, 0x80036AB4u },
+    { 0x52824u, 0x80037B64u },
+    { 0x52828u, 0x800361D4u },
+    { 0x5282Cu, 0x8003623Cu },
+    { 0x52830u, 0x800357D8u },
+    { 0x52834u, 0x80035940u },
+    { 0x52838u, 0x80035C04u },
+    { 0x5283Cu, 0x80035A9Cu },
+    { 0x52840u, 0x80035E74u },
+    { 0x52844u, 0x80036A68u },
+    { 0x52848u, 0x80036208u },
+    { 0x5284Cu, 0x80036164u },
+    { 0x52850u, 0x80036270u },
+    { 0x52854u, 0x80035B1Cu },
+    { 0x52858u, 0x80035A54u },
+    { 0x5285Cu, 0x80037068u },
+    { 0x52860u, 0x80037090u },
+    { 0x52864u, 0x800370B8u },
+    { 0x52868u, 0x800370E0u },
+    { 0x5286Cu, 0x80037158u },
+    { 0x52870u, 0x80037108u },
+    { 0x52874u, 0x800374C0u },
+    { 0x52878u, 0x800374F8u },
+    { 0x5287Cu, 0x80037530u },
+    { 0x52880u, 0x80037568u },
+    { 0x52884u, 0x800375A0u },
+    { 0x52888u, 0x800375D8u },
+    { 0x5288Cu, 0x80037610u },
+    { 0x52890u, 0x80037648u },
+    { 0x52894u, 0x80037180u },
+    { 0x52898u, 0x80037130u },
+    { 0x5289Cu, 0x800372D0u },
+    { 0x528A0u, 0x80037AE4u },
+    { 0x528A4u, 0x800372FCu },
+    { 0x528A8u, 0x800373D4u },
+    { 0x528ACu, 0x80037B14u },
+    { 0x528B0u, 0x800359E4u },
+    { 0x528B4u, 0x80035C84u },
+    { 0x528B8u, 0x80035C84u },
+    { 0x528BCu, 0x80035C84u },
+    { 0x528C0u, 0x80035C84u },
+    { 0x528C4u, 0x80035C84u },
+    { 0x528C8u, 0x80035C84u },
+    { 0x528CCu, 0x80035C84u },
+    { 0x528D0u, 0x80035C84u },
+    { 0x528D4u, 0x80035C8Cu },
+    { 0x528D8u, 0x80035D5Cu },
+    { 0x528DCu, 0x80035D80u },
+    { 0x528E0u, 0x80037EECu },
+    { 0x528E4u, 0x8003853Cu },
+    { 0x528E8u, 0x80035654u },
+    { 0x528ECu, 0x80037F14u },
+    { 0x528F0u, 0x80037F64u },
+    { 0x528F4u, 0x800384BCu },
+    { 0x528F8u, 0x800CB540u },
+    { 0x528FCu, 0x80037F3Cu },
+    { 0x52900u, 0x800362A4u },
+    { 0x52904u, 0x8003662Cu },
+    { 0x52908u, 0x8003662Cu },
+    { 0x5290Cu, 0x80035654u },
+    { 0x52910u, 0x8003662Cu },
+    { 0x52920u, 0x80069EA8u },
+    { 0x52924u, 0x8003AFD4u },
+    { 0x52928u, 0x80069EA0u },
+    { 0x5292Cu, 0x8003AFF4u },
+    { 0x52930u, 0x00000000u },
+    { 0x52934u, 0x00000000u },
+    { 0x52954u, 0x80069ED4u },
+    { 0x52958u, 0x8003CBA8u },
+    { 0x5295Cu, 0x80069ECCu },
+    { 0x52960u, 0x8003CBA8u },
+    { 0x52964u, 0x80069EF4u },
+    { 0x52968u, 0x8003CE64u },
+    { 0x5296Cu, 0x80069EECu },
+    { 0x52970u, 0x8003CE64u },
+    { 0x52974u, 0x80069EE4u },
+    { 0x52978u, 0x8003CF08u },
+    { 0x5297Cu, 0x80069EDCu },
+    { 0x52980u, 0x8003CF08u },
+    { 0x52984u, 0x80069EC4u },
+    { 0x52988u, 0x8002E978u },
+    { 0x5298Cu, 0x00000000u },
+    { 0x52990u, 0x00000000u },
+    { 0x52994u, 0x800246B4u },
+    { 0x52998u, 0x8003FC54u },
+    { 0x5299Cu, 0x00000000u },
+    { 0x529A0u, 0x00000000u },
+    { 0x52B64u, 0x8004B45Cu },
+    { 0x52B68u, 0x8004B4A4u },
+    { 0x52B6Cu, 0x00000000u },
+    { 0x52B70u, 0x8004B45Cu },
+};
+
+static const DataImportField Fields[] = {
     { 0x10000u, 16, (u8 *)&Import_RenderCommandStats, DATA_IMPORT_BYTES },
-    { 0x10224u, 16, (u8 *)&Import_SubdivisionRoutines, DATA_IMPORT_BYTES },
     { 0x10D60u, 28, (u8 *)&Import_SubdividedFakeCommand, DATA_IMPORT_BYTES },
     { 0x126E8u, 904, (u8 *)&Import_main_800226E8, DATA_IMPORT_BYTES },
-    { 0x12A70u, 12388, (u8 *)&Import_RayConeSourceName, DATA_IMPORT_BYTES },
+    { 0x12A70u, 6256, (u8 *)&Import_RayConeSourceName, DATA_IMPORT_BYTES },
+    { 0x14300u, 6100, (u8 *)&Import_TexturesSourceName, DATA_IMPORT_BYTES },
     { 0x1BB00u, 24, (u8 *)&Import_OverlayAddressTable, DATA_IMPORT_BYTES },
     { 0x361E4u, 16100, (u8 *)&Import_DefaultMusicMidi, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_main_800619F4, DATA_IMPORT_ZERO },
-    { 0x519F8u, 652, (u8 *)&Import_MapCells, DATA_IMPORT_BYTES },
-    { 0, 8, (u8 *)&Import_MapCells + 652, DATA_IMPORT_ZERO },
-    { 0x51C8Cu, 2764, (u8 *)&Import_MapCells + 660, DATA_IMPORT_BYTES },
+    { 0x519F8u, 484, (u8 *)&Import_MapCells, DATA_IMPORT_BYTES },
+    { 0x51BFCu, 136, (u8 *)&Import_ViewMatrix, DATA_IMPORT_BYTES },
+    { 0, 8, (u8 *)&Import_ViewMatrix + 136, DATA_IMPORT_ZERO },
+    { 0x51C8Cu, 2764, (u8 *)&Import_ViewMatrix + 144, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_main_80062758, DATA_IMPORT_ZERO },
-    { 0x5276Cu, 568, (u8 *)&Import_LevelDataChunkHandlers, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_LevelDataChunkHandlers + 568, DATA_IMPORT_ZERO },
-    { 0x529A8u, 76, (u8 *)&Import_LevelDataChunkHandlers + 572, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_LevelDataChunkHandlers + 648, DATA_IMPORT_ZERO },
-    { 0x529F6u, 2, (u8 *)&Import_LevelDataChunkHandlers + 650, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_LevelDataChunkHandlers + 652, DATA_IMPORT_ZERO },
-    { 0x529FCu, 324, (u8 *)&Import_LevelDataChunkHandlers + 656, DATA_IMPORT_BYTES },
+    { 0x527D4u, 56, (u8 *)&Import_MinimapGroupColours, DATA_IMPORT_BYTES },
+    { 0x52914u, 12, (u8 *)&Import_ShotIntervalTable, DATA_IMPORT_BYTES },
+    { 0x52938u, 28, (u8 *)&Import_GlobalLightSettings, DATA_IMPORT_BYTES },
+    { 0x529A8u, 76, (u8 *)&Import_XaChannelByAsset, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_XaChannelByAsset + 76, DATA_IMPORT_ZERO },
+    { 0x529F6u, 2, (u8 *)&Import_XaChannelByAsset + 78, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_XaChannelByAsset + 80, DATA_IMPORT_ZERO },
+    { 0x529FCu, 324, (u8 *)&Import_XaChannelByAsset + 84, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_main_80062B54, DATA_IMPORT_ZERO },
-    { 0x52B58u, 9928, (u8 *)&Import_LevelValueLimits, DATA_IMPORT_BYTES },
+    { 0x52B58u, 12, (u8 *)&Import_LevelValueLimits, DATA_IMPORT_BYTES },
+    { 0x52B74u, 9900, (u8 *)&Import_LoadingScreenInfo, DATA_IMPORT_BYTES },
     { 0x55220u, 19069, (u8 *)&Import_main_80065220, DATA_IMPORT_BYTES },
     { 0x59C9Du, 191, (u8 *)&Import_CharClassTable + 1, DATA_IMPORT_BYTES },
     { 0x59D60u, 22, (u8 *)&Import_main_80069D60, DATA_IMPORT_BYTES },
@@ -657,6 +879,121 @@ const DataImportField MainImportFields[] = {
     { 0, 12, (u8 *)&Import_ModelList, DATA_IMPORT_ZERO },
     { 0, 456, (u8 *)&Import_PadPorts, DATA_IMPORT_ZERO },
     { 0, 48, (u8 *)&Import_MovieContext, DATA_IMPORT_ZERO },
-    { 0, 64, (u8 *)&Import_FreeSlotLists, DATA_IMPORT_ZERO },
 };
-const int MainImportFieldCount = sizeof(MainImportFields) / sizeof(MainImportFields[0]);
+
+int Data_ImportMain(const u8 *image, u32 length)
+{
+    if (!Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), References, sizeof(References) / sizeof(References[0]))) {
+        return 0;
+    }
+
+    SubdivisionRoutines[0] = ImportCallback_0;
+    SubdivisionRoutines[1] = ImportCallback_1;
+    SubdivisionRoutines[2] = ImportCallback_2;
+    SubdivisionRoutines[3] = ImportCallback_3;
+    GameFileHandlers[0] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x14, ImportCallback_4 };
+    GameFileHandlers[1] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0xC, ImportCallback_4 };
+    GameFileHandlers[2] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x4, ImportCallback_5 };
+    GameFileHandlers[3] = (IffChunkDef){ NULL, NULL };
+    LevelIffHandlers[0] = (IffChunkDef){ (const char *)&Import_main_80069D60 + 0x10, ImportCallback_6 };
+    LevelIffHandlers[1] = (IffChunkDef){ (const char *)&Import_main_80069D60 + 0x8, ImportCallback_7 };
+    LevelIffHandlers[2] = (IffChunkDef){ (const char *)&Import_main_80069D60 + 0x0, ImportCallback_8 };
+    LevelIffHandlers[3] = (IffChunkDef){ NULL, NULL };
+    LevelDataChunkHandlers[0] = (IffChunkDef){ (const char *)&Import_main_80069E08 + 0x8, ImportCallback_9 };
+    LevelDataChunkHandlers[1] = (IffChunkDef){ (const char *)&Import_main_80069E08 + 0x0, ImportCallback_5 };
+    LevelDataChunkHandlers[2] = (IffChunkDef){ NULL, NULL };
+    MapUnitChunkHandlers[0] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x0, ImportCallback_10 };
+    MapUnitChunkHandlers[1] = (IffChunkDef){ NULL, NULL };
+    MapChunkHandlers[0] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x30, ImportCallback_11 };
+    MapChunkHandlers[1] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x28, ImportCallback_11 };
+    MapChunkHandlers[2] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x20, ImportCallback_12 };
+    MapChunkHandlers[3] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x18, ImportCallback_12 };
+    MapChunkHandlers[4] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x10, ImportCallback_13 };
+    MapChunkHandlers[5] = (IffChunkDef){ (const char *)&Import_main_80069E24 + 0x8, ImportCallback_13 };
+    MapChunkHandlers[6] = (IffChunkDef){ (const char *)&Import_main_80069E08 + 0x0, ImportCallback_5 };
+    MapChunkHandlers[7] = (IffChunkDef){ NULL, NULL };
+    ReactionStateTable[0] = NULL;
+    ReactionStateTable[1] = ImportCallback_14;
+    ReactionStateTable[2] = ImportCallback_15;
+    ReactionStateTable[3] = ImportCallback_16;
+    ReactionStateTable[4] = ImportCallback_17;
+    ReactionStateTable[5] = ImportCallback_18;
+    ReactionStateTable[6] = ImportCallback_19;
+    ReactionStateTable[7] = ImportCallback_20;
+    ReactionStateTable[8] = ImportCallback_21;
+    ReactionStateTable[9] = ImportCallback_22;
+    ReactionStateTable[10] = ImportCallback_23;
+    ReactionStateTable[11] = ImportCallback_24;
+    ReactionStateTable[12] = ImportCallback_25;
+    ReactionStateTable[13] = ImportCallback_26;
+    ReactionStateTable[14] = ImportCallback_27;
+    ReactionStateTable[15] = ImportCallback_28;
+    ReactionStateTable[16] = ImportCallback_29;
+    ReactionStateTable[17] = ImportCallback_30;
+    ReactionStateTable[18] = ImportCallback_31;
+    ReactionStateTable[19] = ImportCallback_32;
+    ReactionStateTable[20] = ImportCallback_33;
+    ReactionStateTable[21] = ImportCallback_34;
+    ReactionStateTable[22] = ImportCallback_35;
+    ReactionStateTable[23] = ImportCallback_36;
+    ReactionStateTable[24] = ImportCallback_37;
+    ReactionStateTable[25] = ImportCallback_38;
+    ReactionStateTable[26] = ImportCallback_39;
+    ReactionStateTable[27] = ImportCallback_40;
+    ReactionStateTable[28] = ImportCallback_41;
+    ReactionStateTable[29] = ImportCallback_42;
+    ReactionStateTable[30] = ImportCallback_43;
+    ReactionStateTable[31] = ImportCallback_44;
+    ReactionStateTable[32] = ImportCallback_45;
+    ReactionStateTable[33] = ImportCallback_46;
+    ReactionStateTable[34] = ImportCallback_47;
+    ReactionStateTable[35] = ImportCallback_48;
+    ReactionStateTable[36] = ImportCallback_49;
+    ReactionStateTable[37] = ImportCallback_50;
+    ReactionStateTable[38] = ImportCallback_51;
+    ReactionStateTable[39] = ImportCallback_52;
+    ReactionStateTable[40] = ImportCallback_53;
+    ReactionStateTable[41] = ImportCallback_54;
+    ReactionStateTable[42] = ImportCallback_55;
+    ReactionStateTable[43] = ImportCallback_55;
+    ReactionStateTable[44] = ImportCallback_55;
+    ReactionStateTable[45] = ImportCallback_55;
+    ReactionStateTable[46] = ImportCallback_55;
+    ReactionStateTable[47] = ImportCallback_55;
+    ReactionStateTable[48] = ImportCallback_55;
+    ReactionStateTable[49] = ImportCallback_55;
+    ReactionStateTable[50] = ImportCallback_56;
+    ReactionStateTable[51] = ImportCallback_57;
+    ReactionStateTable[52] = ImportCallback_58;
+    RecordStateFunctions[0] = ImportCallback_59;
+    RecordStateFunctions[1] = ImportCallback_60;
+    RecordStateFunctions[2] = ImportCallback_61;
+    RecordStateFunctions[3] = ImportCallback_62;
+    RecordStateFunctions[4] = ImportCallback_63;
+    RecordStateFunctions[5] = ImportCallback_64;
+    RecordStateFunctions[6] = ImportCallback_65;
+    RecordStateFunctions[7] = ImportCallback_66;
+    RecordStateFunctions[8] = ImportCallback_67;
+    RecordStateFunctions[9] = ImportCallback_68;
+    RecordStateFunctions[10] = ImportCallback_68;
+    RecordStateFunctions[11] = ImportCallback_61;
+    RecordStateFunctions[12] = ImportCallback_68;
+    LevelIffHandlers2[0] = (IffChunkDef){ (const char *)&Import_main_80069EA0 + 0x8, ImportCallback_69 };
+    LevelIffHandlers2[1] = (IffChunkDef){ (const char *)&Import_main_80069EA0 + 0x0, ImportCallback_70 };
+    LevelIffHandlers2[2] = (IffChunkDef){ NULL, NULL };
+    TextureHandlerTable[0] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x14, ImportCallback_4 };
+    TextureHandlerTable[1] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0xC, ImportCallback_4 };
+    TextureHandlerTable[2] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x34, ImportCallback_71 };
+    TextureHandlerTable[3] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x2C, ImportCallback_71 };
+    TextureHandlerTable[4] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x24, ImportCallback_72 };
+    TextureHandlerTable[5] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x1C, ImportCallback_72 };
+    TextureHandlerTable[6] = (IffChunkDef){ (const char *)&Import_main_80069EC1 + 0x4, ImportCallback_5 };
+    TextureHandlerTable[7] = (IffChunkDef){ NULL, NULL };
+    SoundBankChunkHandlers[0] = (IffChunkDef){ (const char *)&Import_TexturesSourceName + 0x3B4, ImportCallback_73 };
+    SoundBankChunkHandlers[1] = (IffChunkDef){ NULL, NULL };
+    SoundControlFunctions[0] = ImportCallback_74;
+    SoundControlFunctions[1] = ImportCallback_75;
+    SoundControlFunctions[2] = NULL;
+    SoundControlFunctions[3] = ImportCallback_74;
+    return 1;
+}

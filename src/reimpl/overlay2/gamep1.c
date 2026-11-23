@@ -292,7 +292,7 @@ void GamePlayHandler(AssetEntry *key, const u8 *a, const u8 *b)
         if (LoadSubFile(key, buf, a)) {
             CORE_FAIL(GamePlaySourceName, 0x765);
         }
-        ParseIffFile(buf, (const IffChunkDef *)GameFileHandlers, 0);
+        ParseIffFile(buf, GameFileHandlers, 0);
         FreeMemory(buf);
     }
     size = GetSubFileSize(key, b);
@@ -301,7 +301,7 @@ void GamePlayHandler(AssetEntry *key, const u8 *a, const u8 *b)
         if (LoadSubFile(key, buf, b)) {
             CORE_FAIL(GamePlaySourceName, 0x778);
         }
-        ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
+        ParseIffFile(buf, TextureHandlerTable, 0);
         FreeMemory(buf);
     }
 }
@@ -318,7 +318,7 @@ void GamePlayHandler2(AssetEntry *key, const u8 *sub)
         if (LoadSubFile(key, buf, sub)) {
             CORE_FAIL(GamePlaySourceName, 0x796);
         }
-        ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
+        ParseIffFile(buf, TextureHandlerTable, 0);
         FreeMemory(buf);
     }
 }

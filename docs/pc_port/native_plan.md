@@ -55,7 +55,11 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       `FileSlot` now uses native links, a native callback, and a native object or request pointer. The map loader, scene state, screen effects,
       and Nostalgia use this shared record. Both replays match on Windows x86 and x64. Separate checks cover callback changes, pooled reuse,
       and scene position storage. The x64 check also walks slots and reads a payload pointer above 4 GiB.
-      Actor records, the free slot pool heads, saved actor callbacks, models, menus, and other imported structures still use four-byte pointer fields or raw offsets.
+      Slot pools and suspended actor callbacks now use native pointers. The import generator validates the original reference words before filling
+      native tables for IFF handlers, actor reactions, record states, scripts, subdivision, and sound control. IFF handlers receive a pointer to
+      their context. Both replays match on Windows x86 and x64. Separate checks cover pool reuse, reaction restoration, IFF dispatch,
+      both Batcomputer picture handlers, and rejection and reload of the imported tables. The x64 check passes an IFF context above 4 GiB.
+      Actor and model records, menus, shared strings, and other imported structures still use four-byte pointer fields or raw offsets.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

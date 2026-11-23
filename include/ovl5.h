@@ -260,8 +260,8 @@ GVAR_FAR(u32, ViewerBufferAddr);
 GVAR_FAR(u16, ViewerBufferMode);
 GVAR_FAR(s16, RecordImageTable, []);
 GVAR_FAR(u8, FlatQuadColour, []);                /* colour triple */
-GVAR_FAR(u8, BatcompIffHandlersA, []);
-GVAR_FAR(u8, BatcompIffHandlersB, []); /* IFF chunk tables */
+GVAR_FAR(IffChunkDef, BatcompIffHandlersA, [2]);
+GVAR_FAR(IffChunkDef, BatcompIffHandlersB, [2]); /* IFF chunk tables */
 GVAR_FAR(u8, ViewerDefaultBuffer, []);
 /* Menu records of the screens. */
 GVAR_FAR(u8, BcMenuEntryList, []);

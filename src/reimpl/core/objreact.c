@@ -7,15 +7,16 @@
 #include "objstate.h"
 #include "core/objreact.h"
 #include "core/effects.h"
+#include "core/actorrec.h"
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
-        if ((obj)->w4C == 0) {                                       \
+        if ((f)->savedCallback == NULL) {                                       \
             (obj)->savedState = (s3);                                       \
-            (obj)->w4C = (u32)(uptr)(f)->callback;                                   \
+            (f)->savedCallback = (f)->callback;                                   \
         }                                                            \
         (f)->state = 0xF;                                            \
-        (f)->callback = (FileSlotFn)(uptr)ReactionStateTable[s2];                           \
+        (f)->callback = ReactionCallback(s2);                           \
     } while (0)
 
 /* Fsm, FsmParams and StateStack are in game.h. */
@@ -25,6 +26,14 @@ GVAR(u32, MarkedBitSet, []);
 GVAR(u32, RenderCameraPosition, []);
 
 int ApproxDistance2D(int dx, int dz);
+
+/* The six-bit index can also select the start of the following table in the game file. */
+static FileSlotFn ReactionCallback(u32 index)
+{
+    const u32 count = sizeof(ReactionStateTable) / sizeof(ReactionStateTable[0]);
+
+    return index < count ? ReactionStateTable[index] : RecordStateFunctions[index - count];
+}
 
 // 0x8003513C
 /* Plays the effect at the position, raised by 0x200. */
@@ -111,7 +120,7 @@ int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
         f->state = s3;
         return 0;
     }
-    if (ReactionStateTable[s2] == 0) {
+    if (ReactionCallback(s2) == NULL) {
         return 0;
     }
     FSM_SWITCH(f, obj, s3, s2);
@@ -140,7 +149,7 @@ void ReactToHit(Fsm *f, u32 amount, u32 flags)
     if (flags & 0x80) {
         PlayObjectRecordSound(&obj->x, obj);
     }
-    if (ReactionStateTable[s2] != 0) {
+    if (ReactionCallback(s2) != NULL) {
         FSM_SWITCH(f, obj, f->state, s2);
     }
 }
@@ -163,8 +172,8 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
         obj->y -= (s16)y2;
     }
     f->state = obj->savedState;
-    f->callback = (FileSlotFn)(uptr)obj->w4C;
-    obj->w4C = 0;
+    f->callback = f->savedCallback;
+    f->savedCallback = NULL;
     StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }

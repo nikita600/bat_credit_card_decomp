@@ -218,14 +218,15 @@ static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, i
 }
 
 // 0x8002E978
-int NullChunkHandler(void)
+/* Skips chunks that have no handler and continues parsing. */
+int NullChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     return 0;
 }
 
 // 0x8002E980
 /* Chunk handler: uploads the data to the video memory rectangle stored at arg + 0x18. */
-int MTPChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int MTPChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     LoadImage(P32_GET(((MapArg *)arg)->rect), (void *)data);
     return 0;
@@ -234,7 +235,7 @@ int MTPChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 // 0x8002E9A8
 /* Chunk MBX: a list of 16 byte records (up to 0x1180 bytes) copied into the context; every record gets the
  * two halfwords a and b filled in (for type '4' `a` is looked up in the context's remap table). */
-int MBXChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int MBXChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     MapCtx *ctx;
     s16 i;
@@ -267,7 +268,7 @@ int MBXChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 /* Chunk MCL: palettes (16 bit colours) of the map. The colours are converted in place (bit 15 set, 0 becomes
  * 0x421 or stays transparent), then uploaded to video memory. Without '4' a single block of up to two
  * palettes goes to arg->clutDst; with '4' up to four blocks of 16 palettes go to ctx->clut[k]. */
-int MCLChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int MCLChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     MapArg *a = (MapArg *)arg;
     MapCtx *ctx = P32_GET(a->ctx);
@@ -334,7 +335,7 @@ int MCLChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 
 // 0x8002ED50
 /* Generic map chunk handler: remembers the data pointer and checks that the chunk fits the map buffer. */
-int MapChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int MapChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
     P32_SET(((MapArg *)arg)->data, data);
     if (MapBufferSize[0] < size + 8) {
@@ -374,8 +375,8 @@ int MapFileLoadedCallback(FileSlot *slot)
         }
         MarkedModelGeneration = NextModelGeneration();
         SetModelPool(LevelDataBase + 0x9000, 0x800);
-        ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers2, 0);
-        ParseIffFile(LevelDataBase, (const IffChunkDef *)LevelIffHandlers, 0);
+        ParseIffFile(LevelDataBase, LevelIffHandlers2, 0);
+        ParseIffFile(LevelDataBase, LevelIffHandlers, 0);
         EmptyActorsFunc();
         SetModelPool(NULL, 0);
     }
@@ -618,7 +619,7 @@ int LoadMapTexturesTask(FileSlot *slot)
     case 7:
         (RootCounterSamples[PROF_LOAD].last = GetRCnt(0xF2000001));
         RootCounterSamples[PROF_LOAD].total = 0;
-        ParseIffFile(LevelDataBase, MapChunkHandlers, (uptr)req);
+        ParseIffFile(LevelDataBase, MapChunkHandlers, req);
         ctx->busy = 0;
         ctx->priority = 2;
         DrawSync(0);
@@ -1015,7 +1016,7 @@ int LoadMapObjectTask(FileSlot *slot)
         }
         slot->state = 8;
         unit = &MapUnits[unitIdx];
-        ParseIffFile(P32_GET(unit->data), MapUnitChunkHandlers, (uptr)unit);
+        ParseIffFile(P32_GET(unit->data), MapUnitChunkHandlers, unit);
         unit->flags &= 0xFD;
         {
             u32 old = req->f2C;
@@ -1084,9 +1085,9 @@ void ClearMapBuffers(void)
 // 0x80030C20
 /* Chunk handler of the level data: when the two digits of the chunk id (the last two characters, "..NN")
  * equal the current level, the 0x154 bytes are copied to arg+0xC and the three words at arg are cleared. */
-int LevelDataChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
+int LevelDataChunkHandler(const u8 *data, const char *id, u32 size, void *arg)
 {
-    u8 *dst = (u8 *)(uptr)(u32)arg;
+    u8 *dst = arg;
 
     if ((id[2] - '0') * 10 + (id[3] - '0') != CurrentLevelNumber[0]) {
         return 0;
@@ -1106,7 +1107,7 @@ void LoadLevelDataFile(u8 level)
     if (LoadAsset(&LevelDataFile[0])) {
         MAP_FAIL(0xC6C);
     }
-    ParseIffFile((const u8 *)(uptr)(u32)LevelDataFile[0].buffer, LevelDataChunkHandlers, (uptr)LevelModelGeneration);
+    ParseIffFile((const u8 *)(uptr)(u32)LevelDataFile[0].buffer, LevelDataChunkHandlers, LevelModelGeneration);
     UnloadAsset(&LevelDataFile[0]);
 }
 

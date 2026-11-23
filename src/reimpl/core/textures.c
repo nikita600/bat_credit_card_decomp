@@ -300,9 +300,9 @@ typedef struct TexBound {
 /* Texture chunk handler: turns a list of texture rectangles (6 bytes each: u, v, width, height, CLUT number,
  * unused) into texture coordinate records (16 bytes each) of the texture set the entry `name` belongs
  * to, appending them at the set's write pointer. Records are checked against the limit of the set. */
-int TextureBoundsHandler(const u8 *list, const u8 *name)
+int TextureBoundsHandler(const u8 *list, const char *name, u32 size, void *arg)
 {
-    int page = GetTextureSetFromName(name);
+    int page = GetTextureSetFromName((const u8 *)name);
     int shared = 0;
     int slotIdx;
     int n;
@@ -316,7 +316,7 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
         shared = page & 0x7F;
     }
     slotIdx = MapTextureSlot(page);
-    n = GetTextureNumberFromName(name);
+    n = GetTextureNumberFromName((const u8 *)name);
     slot = &TextureSets[slotIdx];
     count = *(s16 *)list;
     dst = P32_GET(slot->data2);
@@ -366,14 +366,14 @@ int TextureBoundsHandler(const u8 *list, const u8 *name)
 // 0x8003CE64
 /* Texture chunk handler: uploads the image `data` to the VRAM rectangle that entry `name` of its set
  * describes, unless that entry is of type 6. Always returns 0. */
-int TextureImageHandler(void *data, const u8 *name)
+int TextureImageHandler(const u8 *data, const char *name, u32 size, void *arg)
 {
-    int slot = MapTextureSlot(GetTextureSetFromName(name));
-    int n = GetTextureNumberFromName(name);
+    int slot = MapTextureSlot(GetTextureSetFromName((const u8 *)name));
+    int n = GetTextureNumberFromName((const u8 *)name);
     VramEntry *entry = &TextureSets[slot].entriesA[n];
 
     if (entry->state != 6) {
-        LoadImage(&entry->rect, data);
+        LoadImage(&entry->rect, (void *)data);
     }
     return 0;
 }
@@ -382,12 +382,12 @@ int TextureImageHandler(void *data, const u8 *name)
 /* Texture chunk handler for a CLUT chunk: copies the palette colours into the VRAM CLUT rows of the set,
  * fixing up the transparency bit (colour 0 stays 0, others get bit 15 set unless they are black beyond the
  * mode's colour count, which become 0x0421). Always returns 0. */
-int TextureClutHandler(u8 *data, const u8 *name)
+int TextureClutHandler(const u8 *data, const char *name, u32 size, void *arg)
 {
-    int slotIdx = MapTextureSlot(GetTextureSetFromName(name));
-    int n = GetTextureNumberFromName(name);
+    int slotIdx = MapTextureSlot(GetTextureSetFromName((const u8 *)name));
+    int n = GetTextureNumberFromName((const u8 *)name);
     int colours = ReadLittleEndianU32(data);
-    u8 *cursor = data + 4;
+    u8 *cursor = (u8 *)data + 4;
     int block = 0;
     int blocks = 2;
     TexSlot *ts = &TextureSets[slotIdx];
@@ -513,7 +513,7 @@ void TextureHandler(void)
     if (LoadSubFile(file, buffer, (const u8 *)name) != 0) {
         TEX_FAIL(0x4B8);
     }
-    ParseIffFile(buffer, (const IffChunkDef *)TextureHandlerTable, 0);
+    ParseIffFile(buffer, TextureHandlerTable, 0);
     FreeMemory(buffer);
 }
 

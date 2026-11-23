@@ -2085,7 +2085,7 @@ void SetupPlayer(void *scene, int mode)
     if (LoadSubFile(AssetTable, buf, name) != 0) {
         CORE_FAIL(PlayerSourceName, 0x10AA);
     }
-    ParseIffFile(buf, (const IffChunkDef *)TextureHandlerTable, 0);
+    ParseIffFile(buf, TextureHandlerTable, 0);
     DetachModelEntries();
     ResetActorsAndRecords();
     if (anim == 0) {
@@ -2096,8 +2096,8 @@ void SetupPlayer(void *scene, int mode)
     if (LoadSubFile(AssetTable, PlayerFilesBuffer, name) != 0) {
         CORE_FAIL(PlayerSourceName, 0x10C0);
     }
-    ParseIffFile(PlayerFilesBuffer, (const IffChunkDef *)LevelIffHandlers2, 0);
-    ParseIffFile(PlayerFilesBuffer, (const IffChunkDef *)LevelIffHandlers, 0);
+    ParseIffFile(PlayerFilesBuffer, LevelIffHandlers2, 0);
+    ParseIffFile(PlayerFilesBuffer, LevelIffHandlers, 0);
     EmptyActorsFunc();
     EffectModeBits[0] = ch;
     if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
@@ -2273,18 +2273,9 @@ void RunComboScript(Actor *actor, int a1, int a2, ScriptRec *base)
                 }
                 break;
             case 0x500:
-#ifdef PLATFORM_PC
-                if ((u32)(uptr)P32_GET(ScriptCommandHandlers[lo]) < 0x401000u || (u32)(uptr)P32_GET(ScriptCommandHandlers[lo]) >= 0x1000000u) {
-                    int k;
-
-                    fprintf(stderr, "[script] handler %d is %p (not a host function); table:", (int)lo, (void *)P32_GET(ScriptCommandHandlers[lo]));
-                    for (k = 0; k < 40; k++) {
-                        fprintf(stderr, " %X", (unsigned)(size_t)P32_GET(ScriptCommandHandlers[k]));
-                    }
-                    fprintf(stderr, "%c", 10);
-                } else
-#endif
-                P32_GET(ScriptCommandHandlers[lo])(actor, a1, a2);
+                if (lo < sizeof(ScriptCommandHandlers) / sizeof(ScriptCommandHandlers[0])) {
+                    ScriptCommandHandlers[lo](actor, a1, a2);
+                }
                 SCRIPT_NEXT(r, 2);
                 break;
             case 0x600:
@@ -4959,7 +4950,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
         u32 idx = v & 0x7F;
 
         if (idx < 0x31) {
-            P32_GET(ScriptCommandHandlers[idx])(p, (int)(uptr)p, (int)(uptr)CurrentScene[0]);
+            ScriptCommandHandlers[idx](p, (int)(uptr)p, (int)(uptr)CurrentScene[0]);
         }
         return 3;
     }

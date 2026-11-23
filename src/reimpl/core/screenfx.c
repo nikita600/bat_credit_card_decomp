@@ -588,7 +588,7 @@ void WaitForControllers(u32 mask)
         }
         for (i = 0; i < 4; i++) {
             if (r == 0 && (mask & (1 << i))) {
-                r = P32_GET(SoundControlFunctions[i])(1);
+                r = SoundControlFunctions[i](1);
             }
         }
     } while (r == 0);
@@ -605,8 +605,8 @@ u32 PollControllers(u32 mask, u32 wait)
     for (i = 0; i < 4; i++) {
         u32 bit = 1 << i;
 
-        if ((mask & bit) && P32_GET(SoundControlFunctions[i])) {
-            if ((u16)P32_GET(SoundControlFunctions[i])(0) == 0) {
+        if ((mask & bit) && SoundControlFunctions[i]) {
+            if ((u16)SoundControlFunctions[i](0) == 0) {
                 ready |= bit;
             }
         }

@@ -4,6 +4,6 @@
 
 #include "game.h"
 
-int ParseIffFile(const u8 *data, const IffChunkDef *table, uptr arg);
+int ParseIffFile(const u8 *data, const IffChunkDef *table, void *arg);
 
 #endif

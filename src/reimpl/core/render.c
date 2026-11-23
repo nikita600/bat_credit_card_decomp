@@ -67,7 +67,7 @@ typedef void (*RenderFn)(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 /* Words of the code area that the original uses as variables. */
 GVAR(u32, RenderCommandStats, []);            /* [0]: commands handled, [3]: last command number that was out of range */
 
-GVAR(P32F(SubdivFn), SubdivisionRoutines, []);   /* subdivision routines: FT4, FT3, GT4, FT4 */
+GVAR(SubdivFn, SubdivisionRoutines, [4]);   /* subdivision routines: FT4, FT3, GT4, FT4 */
 
 GVAR(u32, LightFlashTable, []);
 
@@ -228,7 +228,7 @@ void DispatchSubdivision(u8 *prim, u32 *ot, u32 level, u32 flags, u32 kind)
     u32 words;
 
     SubdividedPrimCount++;
-    words = P32_GET(SubdivisionRoutines[kind >> 2])(prim, ot, level);
+    words = SubdivisionRoutines[kind >> 2](prim, ot, level);
     AdvancePrimPointer(prim, ot, words << 2);
 }
 
@@ -259,7 +259,7 @@ void SubdivideClosePrimitive(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s
         }
     }
     SubdividedPrimCount++;
-    words = P32_GET(SubdivisionRoutines[kind >> 2])(prim, ot, level);
+    words = SubdivisionRoutines[kind >> 2](prim, ot, level);
     AdvancePrimPointer(prim, ot, words << 2);
     return;
 plain:

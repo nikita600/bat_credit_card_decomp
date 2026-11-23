@@ -6,6 +6,7 @@ extern u8 Import_CursorMenu[];
 extern u8 Import_EmitterDescriptors[];
 extern u8 Import_FirstListMenu[];
 extern u8 Import_HudBoxRows[];
+extern u8 Import_MainLoopVSyncMode[];
 extern u8 Import_MainPauseMenu[];
 extern u8 Import_MoveActorName[];
 extern u8 Import_PlayerWord[];
@@ -29,8 +30,6 @@ extern u8 TextureSets[];
 
 void ActivateMainPauseMenu(void);
 void ActivateSoundSubMenu(void);
-void AddCameraPanX(void);
-void AddCameraPanY(void);
 void ApplyCursorEntry(void);
 void AttackAnim07State(void);
 void AttackAnim08State(void);
@@ -49,16 +48,9 @@ void AttackAnim14State(void);
 void AttackAnim15State(void);
 void AttackAnim16State(void);
 void AttackOnSightState(void);
-void BackwardsPush(void);
 void BouncingThrownObjectState(void);
 void BouncingThrownObjectState2(void);
-void CheckPlatformAtRestEvent(void);
-void CheckPlatformCounterEvent(void);
-void ClearActorFlag20(void);
-void ClearActorFlag40AndResetCamera(void);
-void ClearAnimWord10E0(void);
 void ClearPaneKeyRepeat(void);
-void ClearTurnRamp(void);
 void DrainBeamState(void);
 void DrawGadgetInfoWindow(void);
 void DrawGadgetSelectionScreen(void);
@@ -85,33 +77,10 @@ void EnemyTurnStateThunk(void);
 void FaceThePlayerState(void);
 void FallingPickupState(void);
 void FindMapEntryUnderCursor(void);
-void FirePlayerSpecial(void);
-void FirePlayerSpecialThunk(void);
-void GetActorsActiveMode(void);
 void GuidedProjectileState(void);
-void HandleAddEnergyMessage(void);
-void HandleAddPlatformCounterEvent(void);
-void HandleCopyPositionMessage(void);
-void HandleHitActorMessage(void);
-void HandleMessageRequest(void);
-void HandleMovePlatformEvent(void);
-void HandleMovePlatformFractionEvent(void);
-void HandleQueryRecordMessage(void);
-void HandleRecordConditionMessage(void);
-void HandleRequestMapSlotMessage(void);
-void HandleRollActorMessage(void);
-void HandleSetEnergyMessage(void);
-void HandleSetMapObjectByteEvent(void);
-void HandleSetPlatformCounterEvent(void);
-void HandleSetPlatformModelEvent(void);
-void HandleSetTableByteMessage(void);
-void HandleSoundRequest(void);
-void HandleSubEnergyMessage(void);
-void HandleSubPlatformCounterEvent(void);
 void HeldBeamWeaponState(void);
 void HomingMissileState(void);
 void HoveringPickupState(void);
-void LandingPush(void);
 void LightningState(void);
 void MenuIdentityGetter(void);
 void MenuIdentityGetter2(void);
@@ -166,7 +135,6 @@ void ParticleSparkleSmall(void);
 void ParticleSpinningChip(void);
 void ParticleSpinningSprite(void);
 void ParticleTumblingDebris(void);
-void PassObjectPositionData(void);
 void PauseMenuAction(void);
 void PickupLogicState(void);
 void PlaceCursorOnPlayer(void);
@@ -184,107 +152,17 @@ void PlayAnim20State(void);
 void PlayAnim21State(void);
 void PlayAnim22State(void);
 void PlayAnim6State(void);
-void PlayerActionCrouchLook(void);
-void PlayerActionCrouchLook2(void);
-void PlayerActionForward(void);
 void PlayerChargeAuraState(void);
-void PlayerInFrontOfObjectStep(void);
-void PlayerLandingDecision(void);
-void PlayerWalkHandler(void);
 void PopMenu(void);
-void PushCarriedBackward(void);
-void PushCarriedForward(void);
 void RandomAnimState(void);
-void RefillCarriedCounter(void);
 void ResetPaneSelection(void);
-void ReturnThreeCallback(void);
-void RunHandlerTableEntry(void);
-void ScriptAnimPowerAdd(void);
-void ScriptAnimPowerSet(void);
-void ScriptAnimPowerSub(void);
-void ScriptBranchEnemyTest(void);
-void ScriptBranchPickupTest(void);
-void ScriptChangeSpawnKind(void);
-void ScriptCheckPlayerCell(void);
-void ScriptCheckTileByte(void);
-void ScriptClearFlag(void);
-void ScriptDebugMarker(void);
-void ScriptDisableEvent(void);
-void ScriptEnemyActivityAdd(void);
-void ScriptEnemyActivitySet(void);
-void ScriptEnemyActivitySub(void);
-void ScriptEnterState7(void);
-void ScriptForceAnim(void);
-void ScriptFullDebugging(void);
-void ScriptGivePickup(void);
-void ScriptGotoEvent(void);
-void ScriptGotoEventIfFlag(void);
-void ScriptIfFlagClearGoto(void);
-void ScriptIfFlagSetGoto(void);
-void ScriptIfVarEqualGoto(void);
-void ScriptIfVarNotEqualGoto(void);
-void ScriptIllegalOpcode(void);
-void ScriptLoopBegin(void);
-void ScriptLoopEnd(void);
-void ScriptMapLightPowerAdd(void);
-void ScriptMapLightPowerSet(void);
-void ScriptMapLightPowerSub(void);
-void ScriptMoveEnemyToScriptObject(void);
-void ScriptMovePickupNearby(void);
-void ScriptPickupActivityAdd(void);
-void ScriptPickupActivitySet(void);
-void ScriptPickupActivitySub(void);
-void ScriptPlayerGrab(void);
-void ScriptPressKey(void);
-void ScriptPushPlayer(void);
-void ScriptRemoveAllEnemies(void);
-void ScriptResetAnim(void);
-void ScriptRunPlayerFunction(void);
-void ScriptSetFlag(void);
-void ScriptSetFrame(void);
-void ScriptSetFrameRandomWait(void);
-void ScriptSetGameFlag(void);
-void ScriptSetRoundStateFlags(void);
-void ScriptSetSceneState(void);
-void ScriptSetTriggerRepeat(void);
-void ScriptStartAnim(void);
-void ScriptStartEvent(void);
-void ScriptStepBack(void);
-void ScriptStepForward(void);
-void ScriptStopEvent(void);
-void ScriptTerminateIfFlag(void);
-void ScriptTerminateIfVar(void);
-void ScriptTerminateIfVarVar(void);
-void ScriptToggleFlag(void);
-void ScriptVarAdd(void);
-void ScriptVarAddVars(void);
-void ScriptVarCopy(void);
-void ScriptVarRandom(void);
-void ScriptVarSet(void);
-void ScriptVarSub(void);
-void ScriptWaitEnemyTest(void);
-void ScriptWaitFlag(void);
-void ScriptWaitFrames(void);
-void ScriptWaitLevelState(void);
-void ScriptWaitPickupTest(void);
-void ScriptWaitSeconds(void);
-void ScriptWaitTenths(void);
-void ScriptWaitVarCompare(void);
 void ScrollPaneNext(void);
 void ScrollPanePrevious(void);
 void SeekingProjectileState(void);
 void SelectGadgetItem(void);
 void SelectNextListEntry(void);
 void SelectPreviousListEntry(void);
-void SetActorFlag20(void);
-void SetActorFlag40(void);
-void SetActorFlag40AndResetCamera(void);
 void SetLevelFromMenu(void);
-void SetPlayerH54Negative(void);
-void SetPlayerH54Positive(void);
-void SetPlayerH56Minus100(void);
-void SetPlayerH56Minus101(void);
-void SetPlayerH56Plus100(void);
 void ShortLivedProjectileState(void);
 void SimpleProjectileState(void);
 void SliderStepDown(void);
@@ -296,40 +174,19 @@ void StalkPlayerState(void);
 void StartFirstListSlide(void);
 void StartGadgetPanelSlideOut(void);
 void StartOtherPanelSlide(void);
-void StartPlayerAnim1F(void);
-void StartPlayerAnim20(void);
-void StartPlayerAnim34(void);
-void StartPlayerAnim34Back(void);
-void StartPlayerAnim45(void);
-void StartPlayerAnim46(void);
-void StartPlayerAnim46IfLow(void);
-void StartPlayerCombo(void);
 void StartSecondListSlide(void);
 void StartThirdMenuSlide(void);
-void StartXaMusicCommand(void);
 void StepPaneKeyRepeat(void);
 void StoreMenuValue(void);
-void SubCameraPanX(void);
-void SubCameraPanY(void);
-void Teleport(void);
-void TestDropCarriedObject(void);
-void TestGrabLedge(void);
-void ThrowShotAtObject(void);
 void ThrownProjectileState(void);
 void TimedExplosionState(void);
-void ToggleActorFlag20(void);
-void ToggleActorFlag400(void);
 void ToggleGadgetSelection(void);
-void TurnCarriedObject(void);
-void TurnRampLeft(void);
-void TurnRampRight(void);
 void TurnThenAnim2State(void);
 void TurnThenAnim45State(void);
 void TurnThenAnim46State(void);
 void TurnThenStoredAnimState(void);
 void UpdatePaneWithText0(void);
 void UpdatePaneWithText1(void);
-void UsePlayerSpare(void);
 void WalkPathSide0Mode0State(void);
 void WalkPathSide0Mode1State(void);
 void WalkPathSide1Mode0State(void);
@@ -467,55 +324,6 @@ static const DataBinding Ovl2BindingsEntries[] = {
     { Import_ActorKindTable + 0xCC, 0x800D0A0Cu, Import_HudBoxRows + 0x2D8 },
     { Import_ActorKindTable + 0xD0, 0x8008FC98u, Import_MoveActorName + 0x2C5C },
     { Import_ActorKindTable + 0xD4, 0x800CF440u, Import_ovl2_800CF2EE + 0x154 },
-    { Import_ActorKindTable + 0x120, 0x80095F98u, (const void *)&StartPlayerAnim46IfLow },
-    { Import_ActorKindTable + 0x124, 0x80096120u, (const void *)&TurnRampRight },
-    { Import_ActorKindTable + 0x128, 0x80096048u, (const void *)&TurnRampLeft },
-    { Import_ActorKindTable + 0x12C, 0x80095BCCu, (const void *)&PlayerWalkHandler },
-    { Import_ActorKindTable + 0x130, 0x80095554u, (const void *)&PlayerActionForward },
-    { Import_ActorKindTable + 0x134, 0x8009572Cu, (const void *)&PlayerActionCrouchLook2 },
-    { Import_ActorKindTable + 0x138, 0x800956ACu, (const void *)&PlayerActionCrouchLook },
-    { Import_ActorKindTable + 0x13C, 0x800968BCu, (const void *)&SubCameraPanX },
-    { Import_ActorKindTable + 0x140, 0x800968ECu, (const void *)&AddCameraPanY },
-    { Import_ActorKindTable + 0x144, 0x8009691Cu, (const void *)&SubCameraPanY },
-    { Import_ActorKindTable + 0x148, 0x8009694Cu, (const void *)&SetActorFlag40 },
-    { Import_ActorKindTable + 0x14C, 0x80096858u, (const void *)&SetActorFlag40AndResetCamera },
-    { Import_ActorKindTable + 0x150, 0x8009688Cu, (const void *)&AddCameraPanX },
-    { Import_ActorKindTable + 0x154, 0x80096960u, (const void *)&RunHandlerTableEntry },
-    { Import_ActorKindTable + 0x158, 0x80094DD4u, (const void *)&FirePlayerSpecial },
-    { Import_ActorKindTable + 0x15C, 0x80094A78u, (const void *)&PlayerInFrontOfObjectStep },
-    { Import_ActorKindTable + 0x160, 0x80095200u, (const void *)&ToggleActorFlag400 },
-    { Import_ActorKindTable + 0x164, 0x80094A20u, (const void *)&PassObjectPositionData },
-    { Import_ActorKindTable + 0x168, 0x80094C24u, (const void *)&UsePlayerSpare },
-    { Import_ActorKindTable + 0x16C, 0x800966D8u, (const void *)&PlayerLandingDecision },
-    { Import_ActorKindTable + 0x170, 0x800959BCu, (const void *)&LandingPush },
-    { Import_ActorKindTable + 0x174, 0x80095A84u, (const void *)&BackwardsPush },
-    { Import_ActorKindTable + 0x178, 0x80095AC8u, (const void *)&StartPlayerAnim34 },
-    { Import_ActorKindTable + 0x17C, 0x80095B4Cu, (const void *)&StartPlayerAnim34Back },
-    { Import_ActorKindTable + 0x180, 0x800983C0u, (const void *)&TestDropCarriedObject },
-    { Import_ActorKindTable + 0x184, 0x80095364u, (const void *)&FirePlayerSpecialThunk },
-    { Import_ActorKindTable + 0x188, 0x80095364u, (const void *)&FirePlayerSpecialThunk },
-    { Import_ActorKindTable + 0x18C, 0x800963B4u, (const void *)&SetPlayerH56Plus100 },
-    { Import_ActorKindTable + 0x190, 0x800963C0u, (const void *)&SetPlayerH56Minus100 },
-    { Import_ActorKindTable + 0x194, 0x80096858u, (const void *)&SetActorFlag40AndResetCamera },
-    { Import_ActorKindTable + 0x198, 0x80096820u, (const void *)&ClearActorFlag40AndResetCamera },
-    { Import_ActorKindTable + 0x19C, 0x80096230u, (const void *)&SetPlayerH54Negative },
-    { Import_ActorKindTable + 0x1A0, 0x800961F8u, (const void *)&SetPlayerH54Positive },
-    { Import_ActorKindTable + 0x1A4, 0x800953E4u, (const void *)&PushCarriedForward },
-    { Import_ActorKindTable + 0x1A8, 0x8009544Cu, (const void *)&PushCarriedBackward },
-    { Import_ActorKindTable + 0x1AC, 0x800954B4u, (const void *)&TurnCarriedObject },
-    { Import_ActorKindTable + 0x1B0, 0x80095384u, (const void *)&RefillCarriedCounter },
-    { Import_ActorKindTable + 0x1B4, 0x800963CCu, (const void *)&SetPlayerH56Minus101 },
-    { Import_ActorKindTable + 0x1B8, 0x8009523Cu, (const void *)&StartPlayerAnim1F },
-    { Import_ActorKindTable + 0x1BC, 0x800952D0u, (const void *)&StartPlayerAnim20 },
-    { Import_ActorKindTable + 0x1C0, 0x8009580Cu, (const void *)&StartPlayerAnim45 },
-    { Import_ActorKindTable + 0x1C4, 0x800957ACu, (const void *)&StartPlayerAnim46 },
-    { Import_ActorKindTable + 0x1C8, 0x8009586Cu, (const void *)&TestGrabLedge },
-    { Import_ActorKindTable + 0x1CC, 0x80096040u, (const void *)&ClearTurnRamp },
-    { Import_ActorKindTable + 0x1D0, 0x800950BCu, (const void *)&ThrowShotAtObject },
-    { Import_ActorKindTable + 0x1D4, 0x80094BACu, (const void *)&ToggleActorFlag20 },
-    { Import_ActorKindTable + 0x1D8, 0x80094B40u, (const void *)&SetActorFlag20 },
-    { Import_ActorKindTable + 0x1DC, 0x80094B74u, (const void *)&ClearActorFlag20 },
-    { Import_ActorKindTable + 0x1E0, 0x80096814u, (const void *)&ClearAnimWord10E0 },
     { Import_ovl2_800CFFE8 + 0x4, 0x8009F768u, (const void *)&StartGadgetPanelSlideOut },
     { Import_ovl2_800CFFE8 + 0xC, 0x8009F6A8u, (const void *)&ToggleGadgetSelection },
     { Import_ovl2_800CFFE8 + 0x14, 0x8009F6A8u, (const void *)&ToggleGadgetSelection },
@@ -796,198 +604,68 @@ static const DataBinding Ovl2BindingsEntries[] = {
     { Import_HudBoxRows + 0x638, 0x8008D498u, Import_MoveActorName + 0x45C },
     { Import_HudBoxRows + 0x63C, 0x8008D474u, Import_MoveActorName + 0x438 },
     { Import_HudBoxRows + 0x640, 0x8008D45Cu, Import_MoveActorName + 0x420 },
-    { Import_HudBoxRows + 0x644, 0x800C626Cu, (const void *)&ScriptEnemyActivityAdd },
-    { Import_HudBoxRows + 0x648, 0x800C6340u, (const void *)&ScriptEnemyActivitySub },
-    { Import_HudBoxRows + 0x64C, 0x800C63F0u, (const void *)&ScriptEnemyActivitySet },
-    { Import_HudBoxRows + 0x650, 0x800C64CCu, (const void *)&ScriptMoveEnemyToScriptObject },
-    { Import_HudBoxRows + 0x654, 0x800C65FCu, (const void *)&ScriptWaitEnemyTest },
-    { Import_HudBoxRows + 0x658, 0x800C6688u, (const void *)&ScriptBranchEnemyTest },
-    { Import_HudBoxRows + 0x65C, 0x800C6714u, (const void *)&ScriptRemoveAllEnemies },
-    { Import_HudBoxRows + 0x660, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x664, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x668, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x66C, 0x800B7E40u, (const void *)&ScriptPickupActivityAdd },
-    { Import_HudBoxRows + 0x670, 0x800B7F14u, (const void *)&ScriptPickupActivitySub },
-    { Import_HudBoxRows + 0x674, 0x800B7FC4u, (const void *)&ScriptPickupActivitySet },
-    { Import_HudBoxRows + 0x678, 0x800B80A0u, (const void *)&ScriptMovePickupNearby },
-    { Import_HudBoxRows + 0x67C, 0x800B8268u, (const void *)&ScriptWaitPickupTest },
-    { Import_HudBoxRows + 0x680, 0x800B82F4u, (const void *)&ScriptBranchPickupTest },
-    { Import_HudBoxRows + 0x684, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x688, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x68C, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x690, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x694, 0x80038FE4u, (const void *)&HandleAddEnergyMessage },
-    { Import_HudBoxRows + 0x698, 0x800390B8u, (const void *)&HandleSubEnergyMessage },
-    { Import_HudBoxRows + 0x69C, 0x8003917Cu, (const void *)&HandleSetEnergyMessage },
-    { Import_HudBoxRows + 0x6A0, 0x800392F8u, (const void *)&HandleCopyPositionMessage },
-    { Import_HudBoxRows + 0x6A4, 0x80039270u, (const void *)&HandleQueryRecordMessage },
-    { Import_HudBoxRows + 0x6A8, 0x800394E0u, (const void *)&HandleHitActorMessage },
-    { Import_HudBoxRows + 0x6AC, 0x800393B4u, (const void *)&HandleRecordConditionMessage },
-    { Import_HudBoxRows + 0x6B0, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6B4, 0x800395A0u, (const void *)&HandleRollActorMessage },
-    { Import_HudBoxRows + 0x6B8, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6BC, 0x800AAC24u, (const void *)&HandleAddPlatformCounterEvent },
-    { Import_HudBoxRows + 0x6C0, 0x800AAC88u, (const void *)&HandleSubPlatformCounterEvent },
-    { Import_HudBoxRows + 0x6C4, 0x800AACECu, (const void *)&HandleSetPlatformCounterEvent },
-    { Import_HudBoxRows + 0x6C8, 0x800AAEB4u, (const void *)&HandleMovePlatformEvent },
-    { Import_HudBoxRows + 0x6CC, 0x800AAD44u, (const void *)&CheckPlatformCounterEvent },
-    { Import_HudBoxRows + 0x6D0, 0x800AAFB8u, (const void *)&HandleMovePlatformFractionEvent },
-    { Import_HudBoxRows + 0x6D4, 0x800AADACu, (const void *)&CheckPlatformAtRestEvent },
-    { Import_HudBoxRows + 0x6D8, 0x800AB088u, (const void *)&HandleSetPlatformModelEvent },
-    { Import_HudBoxRows + 0x6DC, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6E0, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6E4, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6E8, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6EC, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6F0, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6F4, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6F8, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x6FC, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x700, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x704, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x708, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x70C, 0x800A0C8Cu, (const void *)&ScriptWaitVarCompare },
-    { Import_HudBoxRows + 0x710, 0x800A0CD8u, (const void *)&ScriptTerminateIfVar },
-    { Import_HudBoxRows + 0x714, 0x800A0D8Cu, (const void *)&ScriptWaitFlag },
-    { Import_HudBoxRows + 0x718, 0x800A0DF4u, (const void *)&ScriptTerminateIfFlag },
-    { Import_HudBoxRows + 0x71C, 0x800A1688u, (const void *)&ScriptGotoEventIfFlag },
-    { Import_HudBoxRows + 0x720, 0x800A1470u, (const void *)&ScriptIfVarEqualGoto },
-    { Import_HudBoxRows + 0x724, 0x800A14E8u, (const void *)&ScriptIfVarNotEqualGoto },
-    { Import_HudBoxRows + 0x728, 0x800A1568u, (const void *)&ScriptIfFlagSetGoto },
-    { Import_HudBoxRows + 0x72C, 0x800A15FCu, (const void *)&ScriptIfFlagClearGoto },
-    { Import_HudBoxRows + 0x730, 0x800A0D24u, (const void *)&ScriptTerminateIfVarVar },
-    { Import_HudBoxRows + 0x734, 0x800A1058u, (const void *)&ScriptVarAdd },
-    { Import_HudBoxRows + 0x738, 0x800A1118u, (const void *)&ScriptVarSub },
-    { Import_HudBoxRows + 0x73C, 0x800A1144u, (const void *)&ScriptVarSet },
-    { Import_HudBoxRows + 0x740, 0x800A1160u, (const void *)&ScriptVarCopy },
-    { Import_HudBoxRows + 0x744, 0x800A10BCu, (const void *)&ScriptVarRandom },
-    { Import_HudBoxRows + 0x748, 0x800A1084u, (const void *)&ScriptVarAddVars },
-    { Import_HudBoxRows + 0x74C, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x750, 0x800A11FCu, (const void *)&ScriptToggleFlag },
-    { Import_HudBoxRows + 0x754, 0x800A1188u, (const void *)&ScriptSetFlag },
-    { Import_HudBoxRows + 0x758, 0x800A11C0u, (const void *)&ScriptClearFlag },
-    { Import_HudBoxRows + 0x75C, 0x800A0C64u, (const void *)&ScriptDebugMarker },
-    { Import_HudBoxRows + 0x760, 0x800A0C6Cu, (const void *)&ScriptPressKey },
-    { Import_HudBoxRows + 0x764, 0x800A1C98u, (const void *)&ScriptFullDebugging },
-    { Import_HudBoxRows + 0x768, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x76C, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x770, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x774, 0x800A39E8u, (const void *)&ScriptWaitLevelState },
-    { Import_HudBoxRows + 0x778, 0x800AA308u, (const void *)&HandleSetMapObjectByteEvent },
-    { Import_HudBoxRows + 0x77C, 0x80032E68u, (const void *)&HandleRequestMapSlotMessage },
-    { Import_HudBoxRows + 0x780, 0x800293C0u, (const void *)&GetActorsActiveMode },
-    { Import_HudBoxRows + 0x784, 0x800A0F6Cu, (const void *)&ScriptWaitTenths },
-    { Import_HudBoxRows + 0x788, 0x800A100Cu, (const void *)&ScriptWaitFrames },
-    { Import_HudBoxRows + 0x78C, 0x800A0FB8u, (const void *)&ScriptWaitSeconds },
-    { Import_HudBoxRows + 0x790, 0x800B53CCu, (const void *)&ScriptSetTriggerRepeat },
-    { Import_HudBoxRows + 0x794, 0x80032E28u, (const void *)&HandleSetTableByteMessage },
-    { Import_HudBoxRows + 0x798, 0x80042EACu, (const void *)&StartXaMusicCommand },
-    { Import_HudBoxRows + 0x79C, 0x80041C1Cu, (const void *)&HandleSoundRequest },
-    { Import_HudBoxRows + 0x7A0, 0x800A39A0u, (const void *)&ScriptSetRoundStateFlags },
-    { Import_HudBoxRows + 0x7A4, 0x8002D1A8u, (const void *)&HandleMessageRequest },
-    { Import_HudBoxRows + 0x7A8, 0x8009A1A8u, (const void *)&ScriptCheckPlayerCell },
-    { Import_HudBoxRows + 0x7AC, 0x800A144Cu, (const void *)&ScriptGotoEvent },
-    { Import_HudBoxRows + 0x7B0, 0x800A1278u, (const void *)&ScriptStartEvent },
-    { Import_HudBoxRows + 0x7B4, 0x800A12D8u, (const void *)&ScriptStopEvent },
-    { Import_HudBoxRows + 0x7B8, 0x800A12B0u, (const void *)&ScriptDisableEvent },
-    { Import_HudBoxRows + 0x7BC, 0x800A0E5Cu, (const void *)&ScriptLoopBegin },
-    { Import_HudBoxRows + 0x7C0, 0x800A0EACu, (const void *)&ScriptLoopEnd },
-    { Import_HudBoxRows + 0x7C4, 0x800B83F4u, (const void *)&ScriptSetGameFlag },
-    { Import_HudBoxRows + 0x7C8, 0x800A5AE4u, (const void *)&ReturnThreeCallback },
-    { Import_HudBoxRows + 0x7CC, 0x8009A31Cu, (const void *)&ScriptCheckTileByte },
-    { Import_HudBoxRows + 0x7D0, 0x800A39C0u, (const void *)&ScriptEnterState7 },
-    { Import_HudBoxRows + 0x7D4, 0x800A1838u, (const void *)&ScriptAnimPowerAdd },
-    { Import_HudBoxRows + 0x7D8, 0x800A18D4u, (const void *)&ScriptAnimPowerSub },
-    { Import_HudBoxRows + 0x7DC, 0x800A1A24u, (const void *)&ScriptAnimPowerSet },
-    { Import_HudBoxRows + 0x7E0, 0x800A1718u, (const void *)&ScriptStartAnim },
-    { Import_HudBoxRows + 0x7E4, 0x800A1774u, (const void *)&ScriptForceAnim },
-    { Import_HudBoxRows + 0x7E8, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x7EC, 0x800A17D0u, (const void *)&ScriptSetFrame },
-    { Import_HudBoxRows + 0x7F0, 0x800A1B80u, (const void *)&ScriptSetFrameRandomWait },
-    { Import_HudBoxRows + 0x7F4, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x7F8, 0x800A1C64u, (const void *)&ScriptResetAnim },
-    { Import_HudBoxRows + 0x7FC, 0x800B56FCu, (const void *)&ScriptMapLightPowerAdd },
-    { Import_HudBoxRows + 0x800, 0x800B5774u, (const void *)&ScriptMapLightPowerSub },
-    { Import_HudBoxRows + 0x804, 0x800B57ECu, (const void *)&ScriptMapLightPowerSet },
-    { Import_HudBoxRows + 0x808, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x80C, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x810, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x814, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x818, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x81C, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x820, 0x800A0C5Cu, (const void *)&ScriptIllegalOpcode },
-    { Import_HudBoxRows + 0x824, 0x80099C58u, (const void *)&Teleport },
-    { Import_HudBoxRows + 0x828, 0x80099E64u, (const void *)&ScriptRunPlayerFunction },
-    { Import_HudBoxRows + 0x82C, 0x80099E88u, (const void *)&ScriptPushPlayer },
-    { Import_HudBoxRows + 0x830, 0x8009A120u, (const void *)&ScriptChangeSpawnKind },
-    { Import_HudBoxRows + 0x834, 0x8009A144u, (const void *)&ScriptSetSceneState },
-    { Import_HudBoxRows + 0x838, 0x800B8388u, (const void *)&ScriptGivePickup },
-    { Import_HudBoxRows + 0x83C, 0x8009A17Cu, (const void *)&ScriptPlayerGrab },
-    { Import_HudBoxRows + 0x840, 0x8009A034u, (const void *)&ScriptStepForward },
-    { Import_HudBoxRows + 0x844, 0x8009A0A8u, (const void *)&ScriptStepBack },
-    { Import_HudBoxRows + 0x848, 0x8009A210u, (const void *)&StartPlayerCombo },
-    { Import_HudBoxRows + 0xA24, 0x8008E208u, Import_MoveActorName + 0x11CC },
-    { Import_HudBoxRows + 0xA28, 0x8008E1F4u, Import_MoveActorName + 0x11B8 },
-    { Import_HudBoxRows + 0xA2C, 0x8008E1E0u, Import_MoveActorName + 0x11A4 },
-    { Import_HudBoxRows + 0xA30, 0x8008E1CCu, Import_MoveActorName + 0x1190 },
-    { Import_HudBoxRows + 0xA34, 0x8008E1C0u, Import_MoveActorName + 0x1184 },
-    { Import_HudBoxRows + 0xA38, 0x8008E1B0u, Import_MoveActorName + 0x1174 },
-    { Import_HudBoxRows + 0xA3C, 0x8008E19Cu, Import_MoveActorName + 0x1160 },
-    { Import_HudBoxRows + 0xA40, 0x8008E190u, Import_MoveActorName + 0x1154 },
-    { Import_HudBoxRows + 0xA44, 0x8008E180u, Import_MoveActorName + 0x1144 },
-    { Import_HudBoxRows + 0xA48, 0x8008E16Cu, Import_MoveActorName + 0x1130 },
-    { Import_HudBoxRows + 0xA4C, 0x8008E158u, Import_MoveActorName + 0x111C },
-    { Import_HudBoxRows + 0xA50, 0x8008E140u, Import_MoveActorName + 0x1104 },
-    { Import_HudBoxRows + 0xA54, 0x8008E128u, Import_MoveActorName + 0x10EC },
-    { Import_HudBoxRows + 0xA58, 0x8008E110u, Import_MoveActorName + 0x10D4 },
-    { Import_HudBoxRows + 0xA5C, 0x8008E0F8u, Import_MoveActorName + 0x10BC },
-    { Import_HudBoxRows + 0xA60, 0x8008E0E0u, Import_MoveActorName + 0x10A4 },
-    { Import_HudBoxRows + 0xA64, 0x8008E0C8u, Import_MoveActorName + 0x108C },
-    { Import_HudBoxRows + 0xA68, 0x8008E0B0u, Import_MoveActorName + 0x1074 },
-    { Import_HudBoxRows + 0xA6C, 0x8008E0A0u, Import_MoveActorName + 0x1064 },
-    { Import_HudBoxRows + 0xA70, 0x8008E090u, Import_MoveActorName + 0x1054 },
-    { Import_HudBoxRows + 0xA74, 0x8008E084u, Import_MoveActorName + 0x1048 },
-    { Import_HudBoxRows + 0xA78, 0x8008E074u, Import_MoveActorName + 0x1038 },
-    { Import_HudBoxRows + 0xA7C, 0x8008E05Cu, Import_MoveActorName + 0x1020 },
-    { Import_HudBoxRows + 0xA80, 0x8008E044u, Import_MoveActorName + 0x1008 },
-    { Import_HudBoxRows + 0xA84, 0x8008E030u, Import_MoveActorName + 0xFF4 },
-    { Import_HudBoxRows + 0xA88, 0x8008E020u, Import_MoveActorName + 0xFE4 },
-    { Import_HudBoxRows + 0xA8C, 0x8008E010u, Import_MoveActorName + 0xFD4 },
-    { Import_HudBoxRows + 0xA90, 0x8008E000u, Import_MoveActorName + 0xFC4 },
-    { Import_HudBoxRows + 0xA94, 0x8008DFECu, Import_MoveActorName + 0xFB0 },
-    { Import_HudBoxRows + 0xA98, 0x8008DFDCu, Import_MoveActorName + 0xFA0 },
-    { Import_HudBoxRows + 0xA9C, 0x8008E300u, Import_MoveActorName + 0x12C4 },
-    { Import_HudBoxRows + 0xAA0, 0x8008E2F0u, Import_MoveActorName + 0x12B4 },
-    { Import_HudBoxRows + 0xAA4, 0x8008E2DCu, Import_MoveActorName + 0x12A0 },
-    { Import_HudBoxRows + 0xAA8, 0x8008E2C8u, Import_MoveActorName + 0x128C },
-    { Import_HudBoxRows + 0xAAC, 0x8008E2B8u, Import_MoveActorName + 0x127C },
-    { Import_HudBoxRows + 0xAB0, 0x8008E2ACu, Import_MoveActorName + 0x1270 },
-    { Import_HudBoxRows + 0xAB4, 0x8008E2A4u, Import_MoveActorName + 0x1268 },
-    { Import_HudBoxRows + 0xAB8, 0x8008E298u, Import_MoveActorName + 0x125C },
-    { Import_HudBoxRows + 0xABC, 0x8008E280u, Import_MoveActorName + 0x1244 },
-    { Import_HudBoxRows + 0xAC0, 0x8008E270u, Import_MoveActorName + 0x1234 },
-    { Import_HudBoxRows + 0xAC4, 0x8008E268u, Import_MoveActorName + 0x122C },
-    { Import_HudBoxRows + 0xAC8, 0x8008E25Cu, Import_MoveActorName + 0x1220 },
-    { Import_HudBoxRows + 0xACC, 0x8008E250u, Import_MoveActorName + 0x1214 },
-    { Import_HudBoxRows + 0xAD0, 0x8008E244u, Import_MoveActorName + 0x1208 },
-    { Import_HudBoxRows + 0xAD4, 0x8008E23Cu, Import_MoveActorName + 0x1200 },
-    { Import_HudBoxRows + 0xAD8, 0x8008E234u, Import_MoveActorName + 0x11F8 },
-    { Import_HudBoxRows + 0xADC, 0x8008E22Cu, Import_MoveActorName + 0x11F0 },
-    { Import_HudBoxRows + 0xAE0, 0x8008E220u, Import_MoveActorName + 0x11E4 },
-    { Import_HudBoxRows + 0xAE4, 0x8008E214u, Import_MoveActorName + 0x11D8 },
-    { Import_HudBoxRows + 0xAE8, 0x8008E310u, Import_MoveActorName + 0x12D4 },
-    { Import_HudBoxRows + 0xAEC, 0x800D11D0u, Import_HudBoxRows + 0xA9C },
-    { Import_HudBoxRows + 0xAF0, 0x800A64F4u, (const void *)&DrawMenuLineWithValue },
-    { Import_HudBoxRows + 0xAF4, 0x800A65ECu, (const void *)&SetLevelFromMenu },
-    { Import_HudBoxRows + 0xB08, 0x800D11E0u, Import_HudBoxRows + 0xAAC },
-    { Import_HudBoxRows + 0xB0C, 0x800A6548u, (const void *)&DrawMenuLineMode },
-    { Import_HudBoxRows + 0xB10, 0x800A6610u, (const void *)&StoreMenuValue },
-    { Import_HudBoxRows + 0xB24, 0x80071DBCu, TextStrings + 0x4 },
-    { Import_HudBoxRows + 0xB28, 0x800A64C4u, (const void *)&DrawMenuText },
-    { Import_HudBoxRows + 0xB2C, 0x800A6624u, (const void *)&MenuIdentityGetter2 },
-    { Import_HudBoxRows + 0xB40, 0x800D121Cu, Import_HudBoxRows + 0xAE8 },
-    { Import_HudBoxRows + 0xB44, 0x800A64C4u, (const void *)&DrawMenuText },
-    { Import_HudBoxRows + 0xB48, 0x800A65E4u, (const void *)&MenuIdentityGetter },
+    { Import_MainLoopVSyncMode + 0x1D8, 0x8008E208u, Import_MoveActorName + 0x11CC },
+    { Import_MainLoopVSyncMode + 0x1DC, 0x8008E1F4u, Import_MoveActorName + 0x11B8 },
+    { Import_MainLoopVSyncMode + 0x1E0, 0x8008E1E0u, Import_MoveActorName + 0x11A4 },
+    { Import_MainLoopVSyncMode + 0x1E4, 0x8008E1CCu, Import_MoveActorName + 0x1190 },
+    { Import_MainLoopVSyncMode + 0x1E8, 0x8008E1C0u, Import_MoveActorName + 0x1184 },
+    { Import_MainLoopVSyncMode + 0x1EC, 0x8008E1B0u, Import_MoveActorName + 0x1174 },
+    { Import_MainLoopVSyncMode + 0x1F0, 0x8008E19Cu, Import_MoveActorName + 0x1160 },
+    { Import_MainLoopVSyncMode + 0x1F4, 0x8008E190u, Import_MoveActorName + 0x1154 },
+    { Import_MainLoopVSyncMode + 0x1F8, 0x8008E180u, Import_MoveActorName + 0x1144 },
+    { Import_MainLoopVSyncMode + 0x1FC, 0x8008E16Cu, Import_MoveActorName + 0x1130 },
+    { Import_MainLoopVSyncMode + 0x200, 0x8008E158u, Import_MoveActorName + 0x111C },
+    { Import_MainLoopVSyncMode + 0x204, 0x8008E140u, Import_MoveActorName + 0x1104 },
+    { Import_MainLoopVSyncMode + 0x208, 0x8008E128u, Import_MoveActorName + 0x10EC },
+    { Import_MainLoopVSyncMode + 0x20C, 0x8008E110u, Import_MoveActorName + 0x10D4 },
+    { Import_MainLoopVSyncMode + 0x210, 0x8008E0F8u, Import_MoveActorName + 0x10BC },
+    { Import_MainLoopVSyncMode + 0x214, 0x8008E0E0u, Import_MoveActorName + 0x10A4 },
+    { Import_MainLoopVSyncMode + 0x218, 0x8008E0C8u, Import_MoveActorName + 0x108C },
+    { Import_MainLoopVSyncMode + 0x21C, 0x8008E0B0u, Import_MoveActorName + 0x1074 },
+    { Import_MainLoopVSyncMode + 0x220, 0x8008E0A0u, Import_MoveActorName + 0x1064 },
+    { Import_MainLoopVSyncMode + 0x224, 0x8008E090u, Import_MoveActorName + 0x1054 },
+    { Import_MainLoopVSyncMode + 0x228, 0x8008E084u, Import_MoveActorName + 0x1048 },
+    { Import_MainLoopVSyncMode + 0x22C, 0x8008E074u, Import_MoveActorName + 0x1038 },
+    { Import_MainLoopVSyncMode + 0x230, 0x8008E05Cu, Import_MoveActorName + 0x1020 },
+    { Import_MainLoopVSyncMode + 0x234, 0x8008E044u, Import_MoveActorName + 0x1008 },
+    { Import_MainLoopVSyncMode + 0x238, 0x8008E030u, Import_MoveActorName + 0xFF4 },
+    { Import_MainLoopVSyncMode + 0x23C, 0x8008E020u, Import_MoveActorName + 0xFE4 },
+    { Import_MainLoopVSyncMode + 0x240, 0x8008E010u, Import_MoveActorName + 0xFD4 },
+    { Import_MainLoopVSyncMode + 0x244, 0x8008E000u, Import_MoveActorName + 0xFC4 },
+    { Import_MainLoopVSyncMode + 0x248, 0x8008DFECu, Import_MoveActorName + 0xFB0 },
+    { Import_MainLoopVSyncMode + 0x24C, 0x8008DFDCu, Import_MoveActorName + 0xFA0 },
+    { Import_MainLoopVSyncMode + 0x250, 0x8008E300u, Import_MoveActorName + 0x12C4 },
+    { Import_MainLoopVSyncMode + 0x254, 0x8008E2F0u, Import_MoveActorName + 0x12B4 },
+    { Import_MainLoopVSyncMode + 0x258, 0x8008E2DCu, Import_MoveActorName + 0x12A0 },
+    { Import_MainLoopVSyncMode + 0x25C, 0x8008E2C8u, Import_MoveActorName + 0x128C },
+    { Import_MainLoopVSyncMode + 0x260, 0x8008E2B8u, Import_MoveActorName + 0x127C },
+    { Import_MainLoopVSyncMode + 0x264, 0x8008E2ACu, Import_MoveActorName + 0x1270 },
+    { Import_MainLoopVSyncMode + 0x268, 0x8008E2A4u, Import_MoveActorName + 0x1268 },
+    { Import_MainLoopVSyncMode + 0x26C, 0x8008E298u, Import_MoveActorName + 0x125C },
+    { Import_MainLoopVSyncMode + 0x270, 0x8008E280u, Import_MoveActorName + 0x1244 },
+    { Import_MainLoopVSyncMode + 0x274, 0x8008E270u, Import_MoveActorName + 0x1234 },
+    { Import_MainLoopVSyncMode + 0x278, 0x8008E268u, Import_MoveActorName + 0x122C },
+    { Import_MainLoopVSyncMode + 0x27C, 0x8008E25Cu, Import_MoveActorName + 0x1220 },
+    { Import_MainLoopVSyncMode + 0x280, 0x8008E250u, Import_MoveActorName + 0x1214 },
+    { Import_MainLoopVSyncMode + 0x284, 0x8008E244u, Import_MoveActorName + 0x1208 },
+    { Import_MainLoopVSyncMode + 0x288, 0x8008E23Cu, Import_MoveActorName + 0x1200 },
+    { Import_MainLoopVSyncMode + 0x28C, 0x8008E234u, Import_MoveActorName + 0x11F8 },
+    { Import_MainLoopVSyncMode + 0x290, 0x8008E22Cu, Import_MoveActorName + 0x11F0 },
+    { Import_MainLoopVSyncMode + 0x294, 0x8008E220u, Import_MoveActorName + 0x11E4 },
+    { Import_MainLoopVSyncMode + 0x298, 0x8008E214u, Import_MoveActorName + 0x11D8 },
+    { Import_MainLoopVSyncMode + 0x29C, 0x8008E310u, Import_MoveActorName + 0x12D4 },
+    { Import_MainLoopVSyncMode + 0x2A0, 0x800D11D0u, Import_MainLoopVSyncMode + 0x250 },
+    { Import_MainLoopVSyncMode + 0x2A4, 0x800A64F4u, (const void *)&DrawMenuLineWithValue },
+    { Import_MainLoopVSyncMode + 0x2A8, 0x800A65ECu, (const void *)&SetLevelFromMenu },
+    { Import_MainLoopVSyncMode + 0x2BC, 0x800D11E0u, Import_MainLoopVSyncMode + 0x260 },
+    { Import_MainLoopVSyncMode + 0x2C0, 0x800A6548u, (const void *)&DrawMenuLineMode },
+    { Import_MainLoopVSyncMode + 0x2C4, 0x800A6610u, (const void *)&StoreMenuValue },
+    { Import_MainLoopVSyncMode + 0x2D8, 0x80071DBCu, TextStrings + 0x4 },
+    { Import_MainLoopVSyncMode + 0x2DC, 0x800A64C4u, (const void *)&DrawMenuText },
+    { Import_MainLoopVSyncMode + 0x2E0, 0x800A6624u, (const void *)&MenuIdentityGetter2 },
+    { Import_MainLoopVSyncMode + 0x2F4, 0x800D121Cu, Import_MainLoopVSyncMode + 0x29C },
+    { Import_MainLoopVSyncMode + 0x2F8, 0x800A64C4u, (const void *)&DrawMenuText },
+    { Import_MainLoopVSyncMode + 0x2FC, 0x800A65E4u, (const void *)&MenuIdentityGetter },
     { Import_SavedStartYaw + 0x78, 0x8008ED24u, Import_MoveActorName + 0x1CE8 },
     { Import_SavedStartYaw + 0x7C, 0x8008ED50u, Import_MoveActorName + 0x1D14 },
     { Import_SavedStartYaw + 0x80, 0x8008ED7Cu, Import_MoveActorName + 0x1D40 },
@@ -1203,5 +881,5 @@ static const DataBinding Ovl2BindingsEntries[] = {
     { Import_ovl2_800D2138 + 0xA8, 0x800CBDBCu, (const void *)&ParticleFallingSpark },
     { Import_EmitterDescriptors + 0x230, 0x80080040u, TextureSets + 0x2BA8 },
 };
-const DataBindingTable Ovl2Bindings = { Ovl2BindingsEntries, 859 };
+const DataBindingTable Ovl2Bindings = { Ovl2BindingsEntries, 680 };
 

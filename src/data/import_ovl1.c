@@ -230,7 +230,7 @@ struct __attribute__((packed, aligned(4))) {
 } Import_AnimatedPalette;
 _Static_assert(offsetof(__typeof__(Import_AnimatedPalette), AnimatedPalette) == 0 && sizeof(Import_AnimatedPalette.AnimatedPalette) == 1024, "AnimatedPalette layout");
 
-const DataImportField Ovl1ImportFields[] = {
+static const DataImportField Fields[] = {
     { 0x0u, 24, (u8 *)&Import_ovl1_8008CC90, DATA_IMPORT_BYTES },
     { 0x18u, 4968, (u8 *)&Import_MenuTextIdRows, DATA_IMPORT_BYTES },
     { 0x96FCu, 86, (u8 *)&Import_LightBaseR, DATA_IMPORT_BYTES },
@@ -273,4 +273,8 @@ const DataImportField Ovl1ImportFields[] = {
     { 0, 3, (u8 *)&Import_ovl1_800A80ED + 1, DATA_IMPORT_ZERO },
     { 0, 1024, (u8 *)&Import_AnimatedPalette, DATA_IMPORT_ZERO },
 };
-const int Ovl1ImportFieldCount = sizeof(Ovl1ImportFields) / sizeof(Ovl1ImportFields[0]);
+
+int Data_ImportOvl1(const u8 *image, u32 length)
+{
+    return Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), NULL, 0);
+}

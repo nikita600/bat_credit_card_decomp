@@ -22,7 +22,6 @@ P32_DEFINE_F(PauseHookFn);
 
 /* ---- render ---- */
 typedef u32 (*SubdivFn)(u8 *prim, u32 *ot, u32 level);
-P32_DEFINE_F(SubdivFn);
 
 /* ---- font windows (font.c, textures.c) ---- */
 typedef struct FontWin {
@@ -48,7 +47,7 @@ typedef struct VoiceSlot {
 
 /* ---- file slot pools (slots.c); FileSlot comes from game.h, which includes this header after defining it ---- */
 typedef struct SlotPool {
-    P32(struct_FileSlot) free;              /* free slots of this size */
+    FileSlot *free;              /* Free slots of this size. */
     u32 size;                    /* data block size of the slots, 0 = not in use; [0] is always 0, [1] is the default */
 } SlotPool;
 

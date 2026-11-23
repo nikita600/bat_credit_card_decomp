@@ -227,17 +227,18 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
 }
 
 // 0x8003AFD4
-int ModelChunkHandler2(ModelHeader *hdr, const char *id, u32 size, u32 arg)
+/* Loads a model chunk and continues parsing the file. */
+int ModelChunkHandler2(const u8 *data, const char *id, u32 size, void *arg)
 {
-    ModelChunkHandler(hdr, id, size, arg);
+    ModelChunkHandler((ModelHeader *)data, id, size, 0);
     return 0;
 }
 
 // 0x8003AFF4
 /* Handler variant for larger models: after the standard setup the bounds are scaled by 14. */
-int ModelChunkHandlerLarge(ModelHeader *hdr, const char *id, u32 size, u32 arg)
+int ModelChunkHandlerLarge(const u8 *data, const char *id, u32 size, void *arg)
 {
-    ModelEntry *entry = ModelChunkHandler(hdr, id, size, arg);
+    ModelEntry *entry = ModelChunkHandler((ModelHeader *)data, id, size, 0);
     int i;
 
     for (i = 0; i < 6; i++) {
@@ -263,8 +264,8 @@ void *LoadModelsSubFile(int file, const u8 *sub)
         if (LoadSubFile(entry, buffer, sub) != 0) {
             MODEL_FAIL(0x872);
         }
-        ParseIffFile(buffer, (const IffChunkDef *)LevelIffHandlers2, 0);
-        ParseIffFile(buffer, (const IffChunkDef *)LevelIffHandlers, 0);
+        ParseIffFile(buffer, LevelIffHandlers2, 0);
+        ParseIffFile(buffer, LevelIffHandlers, 0);
         EmptyActorsFunc();
     }
     return buffer;

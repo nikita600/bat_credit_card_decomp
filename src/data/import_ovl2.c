@@ -267,7 +267,10 @@ u8 Import_ovl2_800CF2EE[508] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     ActorDef ActorKindTable[3];
-    P32F(ScriptFn) ScriptCommandHandlers[49];
+} Import_ActorKindTable;
+_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ActorKindTable) == 0 && sizeof(Import_ActorKindTable.ActorKindTable) == 288, "ActorKindTable layout");
+
+struct __attribute__((packed, aligned(4))) {
     u8 ComboScript0[384];
     u8 ComboScript1[512];
     u8 ComboScript2[256];
@@ -311,47 +314,45 @@ struct __attribute__((packed, aligned(4))) {
     s16 ExtraWeaponBatman[2];
     s16 ExtraWeaponRobin[2];
     s16 ExtraWeaponBatgirl[2];
-} Import_ActorKindTable;
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ActorKindTable) == 0 && sizeof(Import_ActorKindTable.ActorKindTable) == 288, "ActorKindTable layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ScriptCommandHandlers) == 288 && sizeof(Import_ActorKindTable.ScriptCommandHandlers) == 196, "ScriptCommandHandlers layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ComboScript0) == 484 && sizeof(Import_ActorKindTable.ComboScript0) == 384, "ComboScript0 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ComboScript1) == 868 && sizeof(Import_ActorKindTable.ComboScript1) == 512, "ComboScript1 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ComboScript2) == 1380 && sizeof(Import_ActorKindTable.ComboScript2) == 256, "ComboScript2 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ComboScript3) == 1636 && sizeof(Import_ActorKindTable.ComboScript3) == 416, "ComboScript3 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ComboScript4) == 2052 && sizeof(Import_ActorKindTable.ComboScript4) == 224, "ComboScript4 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ComboScript5) == 2276 && sizeof(Import_ActorKindTable.ComboScript5) == 288, "ComboScript5 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), SpeedDecay) == 2564 && sizeof(Import_ActorKindTable.SpeedDecay) == 4, "SpeedDecay layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), TurnSpeedScale) == 2568 && sizeof(Import_ActorKindTable.TurnSpeedScale) == 4, "TurnSpeedScale layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), TurnSpeedStep) == 2572 && sizeof(Import_ActorKindTable.TurnSpeedStep) == 4, "TurnSpeedStep layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), TurnSpeed) == 2576 && sizeof(Import_ActorKindTable.TurnSpeed) == 4, "TurnSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), TurnLimit) == 2580 && sizeof(Import_ActorKindTable.TurnLimit) == 4, "TurnLimit layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), PlayerTurnRate) == 2584 && sizeof(Import_ActorKindTable.PlayerTurnRate) == 2, "PlayerTurnRate layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), StickMoveScaleX) == 2588 && sizeof(Import_ActorKindTable.StickMoveScaleX) == 4, "StickMoveScaleX layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), StickMoveScaleY) == 2592 && sizeof(Import_ActorKindTable.StickMoveScaleY) == 4, "StickMoveScaleY layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), CameraPanStepX) == 2596 && sizeof(Import_ActorKindTable.CameraPanStepX) == 4, "CameraPanStepX layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), CameraPanStepY) == 2600 && sizeof(Import_ActorKindTable.CameraPanStepY) == 4, "CameraPanStepY layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), CameraClampXMax) == 2604 && sizeof(Import_ActorKindTable.CameraClampXMax) == 4, "CameraClampXMax layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), CameraClampXMin) == 2608 && sizeof(Import_ActorKindTable.CameraClampXMin) == 4, "CameraClampXMin layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), CameraClampYMax) == 2612 && sizeof(Import_ActorKindTable.CameraClampYMax) == 4, "CameraClampYMax layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), CameraClampYMin) == 2616 && sizeof(Import_ActorKindTable.CameraClampYMin) == 4, "CameraClampYMin layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), GravityStep) == 2620 && sizeof(Import_ActorKindTable.GravityStep) == 4, "GravityStep layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), JumpPower) == 2624 && sizeof(Import_ActorKindTable.JumpPower) == 4, "JumpPower layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), MaxFallSpeed) == 2628 && sizeof(Import_ActorKindTable.MaxFallSpeed) == 4, "MaxFallSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), MaxFlightFallSpeed) == 2632 && sizeof(Import_ActorKindTable.MaxFlightFallSpeed) == 4, "MaxFlightFallSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), LedgeFallThreshold) == 2640 && sizeof(Import_ActorKindTable.LedgeFallThreshold) == 4, "LedgeFallThreshold layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), JumpAnimSpeed) == 2644 && sizeof(Import_ActorKindTable.JumpAnimSpeed) == 4, "JumpAnimSpeed layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), PlayerTexSetRecords5) == 2652 && sizeof(Import_ActorKindTable.PlayerTexSetRecords5) == 48, "PlayerTexSetRecords5 layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), LedgeStepLimit) == 2704 && sizeof(Import_ActorKindTable.LedgeStepLimit) == 4, "LedgeStepLimit layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ParticleSequenceCounter) == 2708 && sizeof(Import_ActorKindTable.ParticleSequenceCounter) == 1, "ParticleSequenceCounter layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ParticleSpawnDelay) == 2710 && sizeof(Import_ActorKindTable.ParticleSpawnDelay) == 2, "ParticleSpawnDelay layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ExtraGadgetsBatman) == 2712 && sizeof(Import_ActorKindTable.ExtraGadgetsBatman) == 8, "ExtraGadgetsBatman layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ExtraGadgetsRobin) == 2720 && sizeof(Import_ActorKindTable.ExtraGadgetsRobin) == 12, "ExtraGadgetsRobin layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ExtraGadgetsBatgirl) == 2732 && sizeof(Import_ActorKindTable.ExtraGadgetsBatgirl) == 16, "ExtraGadgetsBatgirl layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), DefaultGadgetItems) == 2748 && sizeof(Import_ActorKindTable.DefaultGadgetItems) == 36, "DefaultGadgetItems layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), DefaultWeaponItems) == 2784 && sizeof(Import_ActorKindTable.DefaultWeaponItems) == 16, "DefaultWeaponItems layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ExtraWeaponBatman) == 2800 && sizeof(Import_ActorKindTable.ExtraWeaponBatman) == 4, "ExtraWeaponBatman layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ExtraWeaponRobin) == 2804 && sizeof(Import_ActorKindTable.ExtraWeaponRobin) == 4, "ExtraWeaponRobin layout");
-_Static_assert(offsetof(__typeof__(Import_ActorKindTable), ExtraWeaponBatgirl) == 2808 && sizeof(Import_ActorKindTable.ExtraWeaponBatgirl) == 4, "ExtraWeaponBatgirl layout");
+} Import_ComboScript0;
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript0) == 0 && sizeof(Import_ComboScript0.ComboScript0) == 384, "ComboScript0 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript1) == 384 && sizeof(Import_ComboScript0.ComboScript1) == 512, "ComboScript1 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript2) == 896 && sizeof(Import_ComboScript0.ComboScript2) == 256, "ComboScript2 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript3) == 1152 && sizeof(Import_ComboScript0.ComboScript3) == 416, "ComboScript3 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript4) == 1568 && sizeof(Import_ComboScript0.ComboScript4) == 224, "ComboScript4 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ComboScript5) == 1792 && sizeof(Import_ComboScript0.ComboScript5) == 288, "ComboScript5 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), SpeedDecay) == 2080 && sizeof(Import_ComboScript0.SpeedDecay) == 4, "SpeedDecay layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnSpeedScale) == 2084 && sizeof(Import_ComboScript0.TurnSpeedScale) == 4, "TurnSpeedScale layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnSpeedStep) == 2088 && sizeof(Import_ComboScript0.TurnSpeedStep) == 4, "TurnSpeedStep layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnSpeed) == 2092 && sizeof(Import_ComboScript0.TurnSpeed) == 4, "TurnSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), TurnLimit) == 2096 && sizeof(Import_ComboScript0.TurnLimit) == 4, "TurnLimit layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), PlayerTurnRate) == 2100 && sizeof(Import_ComboScript0.PlayerTurnRate) == 2, "PlayerTurnRate layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), StickMoveScaleX) == 2104 && sizeof(Import_ComboScript0.StickMoveScaleX) == 4, "StickMoveScaleX layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), StickMoveScaleY) == 2108 && sizeof(Import_ComboScript0.StickMoveScaleY) == 4, "StickMoveScaleY layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraPanStepX) == 2112 && sizeof(Import_ComboScript0.CameraPanStepX) == 4, "CameraPanStepX layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraPanStepY) == 2116 && sizeof(Import_ComboScript0.CameraPanStepY) == 4, "CameraPanStepY layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampXMax) == 2120 && sizeof(Import_ComboScript0.CameraClampXMax) == 4, "CameraClampXMax layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampXMin) == 2124 && sizeof(Import_ComboScript0.CameraClampXMin) == 4, "CameraClampXMin layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampYMax) == 2128 && sizeof(Import_ComboScript0.CameraClampYMax) == 4, "CameraClampYMax layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), CameraClampYMin) == 2132 && sizeof(Import_ComboScript0.CameraClampYMin) == 4, "CameraClampYMin layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), GravityStep) == 2136 && sizeof(Import_ComboScript0.GravityStep) == 4, "GravityStep layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), JumpPower) == 2140 && sizeof(Import_ComboScript0.JumpPower) == 4, "JumpPower layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), MaxFallSpeed) == 2144 && sizeof(Import_ComboScript0.MaxFallSpeed) == 4, "MaxFallSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), MaxFlightFallSpeed) == 2148 && sizeof(Import_ComboScript0.MaxFlightFallSpeed) == 4, "MaxFlightFallSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), LedgeFallThreshold) == 2156 && sizeof(Import_ComboScript0.LedgeFallThreshold) == 4, "LedgeFallThreshold layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), JumpAnimSpeed) == 2160 && sizeof(Import_ComboScript0.JumpAnimSpeed) == 4, "JumpAnimSpeed layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), PlayerTexSetRecords5) == 2168 && sizeof(Import_ComboScript0.PlayerTexSetRecords5) == 48, "PlayerTexSetRecords5 layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), LedgeStepLimit) == 2220 && sizeof(Import_ComboScript0.LedgeStepLimit) == 4, "LedgeStepLimit layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ParticleSequenceCounter) == 2224 && sizeof(Import_ComboScript0.ParticleSequenceCounter) == 1, "ParticleSequenceCounter layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ParticleSpawnDelay) == 2226 && sizeof(Import_ComboScript0.ParticleSpawnDelay) == 2, "ParticleSpawnDelay layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraGadgetsBatman) == 2228 && sizeof(Import_ComboScript0.ExtraGadgetsBatman) == 8, "ExtraGadgetsBatman layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraGadgetsRobin) == 2236 && sizeof(Import_ComboScript0.ExtraGadgetsRobin) == 12, "ExtraGadgetsRobin layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraGadgetsBatgirl) == 2248 && sizeof(Import_ComboScript0.ExtraGadgetsBatgirl) == 16, "ExtraGadgetsBatgirl layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), DefaultGadgetItems) == 2264 && sizeof(Import_ComboScript0.DefaultGadgetItems) == 36, "DefaultGadgetItems layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), DefaultWeaponItems) == 2300 && sizeof(Import_ComboScript0.DefaultWeaponItems) == 16, "DefaultWeaponItems layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraWeaponBatman) == 2316 && sizeof(Import_ComboScript0.ExtraWeaponBatman) == 4, "ExtraWeaponBatman layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraWeaponRobin) == 2320 && sizeof(Import_ComboScript0.ExtraWeaponRobin) == 4, "ExtraWeaponRobin layout");
+_Static_assert(offsetof(__typeof__(Import_ComboScript0), ExtraWeaponBatgirl) == 2324 && sizeof(Import_ComboScript0.ExtraWeaponBatgirl) == 4, "ExtraWeaponBatgirl layout");
 
 u8 Import_ovl2_800CFFE8[592] __attribute__((aligned(4)));
 
@@ -453,35 +454,6 @@ struct __attribute__((packed, aligned(4))) {
     u8 MissionLevelTableRound1[28];
     u8 MissionLevelTableRound2[36];
     u8 MissionTableBytes[556];
-    P32F(GameCmdFn) ScriptHandlerTable[130];
-    u32 MainLoopVSyncMode;
-    u16 CurrentSceneId;
-    u16 PauseCountdown;
-    u8 MovieDescA[36];
-    u8 MovieDescB[144];
-    u8 MovieDescC[36];
-    u8 BackdropTileOffsets[24];
-    u8 ProgressQuadColoursB[16];
-    u8 ProgressQuadColoursA[6];
-    s16 WipeBarHeight;
-    u8 ProgressQuadColoursD[16];
-    u8 pad_800D10A0[8];
-    TexRecord GameTexSetRecords7[2];
-    TexRecord GameTexSetRecords6[2];
-    TexRecord GameTexSetRecords2[2];
-    u8 pad_800D1108[4];
-    s16 DebugPage;
-    u8 pad_800D110E[2];
-    u8 CameraTargetParams[8];
-    s16 MenuLineY;
-    u8 pad_800D111A[2];
-    u16 LevelNumberTable[30];
-    P32(cchar) DebugMenuLabels[50];
-    PauseEnt DebugMenuLines[4];
-    u8 pad_800D1290[4];
-    u8 DebugPageEnabled[64];
-    u8 pad_800D12D4[12];
-    u16 RequestedCameraMode;
 } Import_HudBoxRows;
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudBoxRows) == 0 && sizeof(Import_HudBoxRows.HudBoxRows) == 24, "HudBoxRows layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudPictureOffsetTable) == 24 && sizeof(Import_HudBoxRows.HudPictureOffsetTable) == 60, "HudPictureOffsetTable layout");
@@ -514,29 +486,59 @@ _Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionLevelTableRound0) 
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionLevelTableRound1) == 984 && sizeof(Import_HudBoxRows.MissionLevelTableRound1) == 28, "MissionLevelTableRound1 layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionLevelTableRound2) == 1012 && sizeof(Import_HudBoxRows.MissionLevelTableRound2) == 36, "MissionLevelTableRound2 layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), MissionTableBytes) == 1048 && sizeof(Import_HudBoxRows.MissionTableBytes) == 556, "MissionTableBytes layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), ScriptHandlerTable) == 1604 && sizeof(Import_HudBoxRows.ScriptHandlerTable) == 520, "ScriptHandlerTable layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MainLoopVSyncMode) == 2124 && sizeof(Import_HudBoxRows.MainLoopVSyncMode) == 4, "MainLoopVSyncMode layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), CurrentSceneId) == 2128 && sizeof(Import_HudBoxRows.CurrentSceneId) == 2, "CurrentSceneId layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), PauseCountdown) == 2130 && sizeof(Import_HudBoxRows.PauseCountdown) == 2, "PauseCountdown layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MovieDescA) == 2132 && sizeof(Import_HudBoxRows.MovieDescA) == 36, "MovieDescA layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MovieDescB) == 2168 && sizeof(Import_HudBoxRows.MovieDescB) == 144, "MovieDescB layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MovieDescC) == 2312 && sizeof(Import_HudBoxRows.MovieDescC) == 36, "MovieDescC layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropTileOffsets) == 2348 && sizeof(Import_HudBoxRows.BackdropTileOffsets) == 24, "BackdropTileOffsets layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), ProgressQuadColoursB) == 2372 && sizeof(Import_HudBoxRows.ProgressQuadColoursB) == 16, "ProgressQuadColoursB layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), ProgressQuadColoursA) == 2388 && sizeof(Import_HudBoxRows.ProgressQuadColoursA) == 6, "ProgressQuadColoursA layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), WipeBarHeight) == 2394 && sizeof(Import_HudBoxRows.WipeBarHeight) == 2, "WipeBarHeight layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), ProgressQuadColoursD) == 2396 && sizeof(Import_HudBoxRows.ProgressQuadColoursD) == 16, "ProgressQuadColoursD layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), GameTexSetRecords7) == 2420 && sizeof(Import_HudBoxRows.GameTexSetRecords7) == 32, "GameTexSetRecords7 layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), GameTexSetRecords6) == 2452 && sizeof(Import_HudBoxRows.GameTexSetRecords6) == 32, "GameTexSetRecords6 layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), GameTexSetRecords2) == 2484 && sizeof(Import_HudBoxRows.GameTexSetRecords2) == 32, "GameTexSetRecords2 layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), DebugPage) == 2520 && sizeof(Import_HudBoxRows.DebugPage) == 2, "DebugPage layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), CameraTargetParams) == 2524 && sizeof(Import_HudBoxRows.CameraTargetParams) == 8, "CameraTargetParams layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), MenuLineY) == 2532 && sizeof(Import_HudBoxRows.MenuLineY) == 2, "MenuLineY layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), LevelNumberTable) == 2536 && sizeof(Import_HudBoxRows.LevelNumberTable) == 60, "LevelNumberTable layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), DebugMenuLabels) == 2596 && sizeof(Import_HudBoxRows.DebugMenuLabels) == 200, "DebugMenuLabels layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), DebugMenuLines) == 2796 && sizeof(Import_HudBoxRows.DebugMenuLines) == 112, "DebugMenuLines layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), DebugPageEnabled) == 2912 && sizeof(Import_HudBoxRows.DebugPageEnabled) == 64, "DebugPageEnabled layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), RequestedCameraMode) == 2988 && sizeof(Import_HudBoxRows.RequestedCameraMode) == 2, "RequestedCameraMode layout");
+
+struct __attribute__((packed, aligned(4))) {
+    u32 MainLoopVSyncMode;
+    u16 CurrentSceneId;
+    u16 PauseCountdown;
+    u8 MovieDescA[36];
+    u8 MovieDescB[144];
+    u8 MovieDescC[36];
+    u8 BackdropTileOffsets[24];
+    u8 ProgressQuadColoursB[16];
+    u8 ProgressQuadColoursA[6];
+    s16 WipeBarHeight;
+    u8 ProgressQuadColoursD[16];
+    u8 pad_800D10A0[8];
+    TexRecord GameTexSetRecords7[2];
+    TexRecord GameTexSetRecords6[2];
+    TexRecord GameTexSetRecords2[2];
+    u8 pad_800D1108[4];
+    s16 DebugPage;
+    u8 pad_800D110E[2];
+    u8 CameraTargetParams[8];
+    s16 MenuLineY;
+    u8 pad_800D111A[2];
+    u16 LevelNumberTable[30];
+    P32(cchar) DebugMenuLabels[50];
+    PauseEnt DebugMenuLines[4];
+    u8 pad_800D1290[4];
+    u8 DebugPageEnabled[64];
+    u8 pad_800D12D4[12];
+    u16 RequestedCameraMode;
+} Import_MainLoopVSyncMode;
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MainLoopVSyncMode) == 0 && sizeof(Import_MainLoopVSyncMode.MainLoopVSyncMode) == 4, "MainLoopVSyncMode layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), CurrentSceneId) == 4 && sizeof(Import_MainLoopVSyncMode.CurrentSceneId) == 2, "CurrentSceneId layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), PauseCountdown) == 6 && sizeof(Import_MainLoopVSyncMode.PauseCountdown) == 2, "PauseCountdown layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MovieDescA) == 8 && sizeof(Import_MainLoopVSyncMode.MovieDescA) == 36, "MovieDescA layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MovieDescB) == 44 && sizeof(Import_MainLoopVSyncMode.MovieDescB) == 144, "MovieDescB layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MovieDescC) == 188 && sizeof(Import_MainLoopVSyncMode.MovieDescC) == 36, "MovieDescC layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), BackdropTileOffsets) == 224 && sizeof(Import_MainLoopVSyncMode.BackdropTileOffsets) == 24, "BackdropTileOffsets layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), ProgressQuadColoursB) == 248 && sizeof(Import_MainLoopVSyncMode.ProgressQuadColoursB) == 16, "ProgressQuadColoursB layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), ProgressQuadColoursA) == 264 && sizeof(Import_MainLoopVSyncMode.ProgressQuadColoursA) == 6, "ProgressQuadColoursA layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), WipeBarHeight) == 270 && sizeof(Import_MainLoopVSyncMode.WipeBarHeight) == 2, "WipeBarHeight layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), ProgressQuadColoursD) == 272 && sizeof(Import_MainLoopVSyncMode.ProgressQuadColoursD) == 16, "ProgressQuadColoursD layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), GameTexSetRecords7) == 296 && sizeof(Import_MainLoopVSyncMode.GameTexSetRecords7) == 32, "GameTexSetRecords7 layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), GameTexSetRecords6) == 328 && sizeof(Import_MainLoopVSyncMode.GameTexSetRecords6) == 32, "GameTexSetRecords6 layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), GameTexSetRecords2) == 360 && sizeof(Import_MainLoopVSyncMode.GameTexSetRecords2) == 32, "GameTexSetRecords2 layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugPage) == 396 && sizeof(Import_MainLoopVSyncMode.DebugPage) == 2, "DebugPage layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), CameraTargetParams) == 400 && sizeof(Import_MainLoopVSyncMode.CameraTargetParams) == 8, "CameraTargetParams layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), MenuLineY) == 408 && sizeof(Import_MainLoopVSyncMode.MenuLineY) == 2, "MenuLineY layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), LevelNumberTable) == 412 && sizeof(Import_MainLoopVSyncMode.LevelNumberTable) == 60, "LevelNumberTable layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugMenuLabels) == 472 && sizeof(Import_MainLoopVSyncMode.DebugMenuLabels) == 200, "DebugMenuLabels layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugMenuLines) == 672 && sizeof(Import_MainLoopVSyncMode.DebugMenuLines) == 112, "DebugMenuLines layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), DebugPageEnabled) == 788 && sizeof(Import_MainLoopVSyncMode.DebugPageEnabled) == 64, "DebugPageEnabled layout");
+_Static_assert(offsetof(__typeof__(Import_MainLoopVSyncMode), RequestedCameraMode) == 864 && sizeof(Import_MainLoopVSyncMode.RequestedCameraMode) == 2, "RequestedCameraMode layout");
 
 u8 Import_ovl2_800D12E2[4] __attribute__((aligned(4)));
 
@@ -755,7 +757,336 @@ u8 Import_ovl2_800D3E3C[4] __attribute__((aligned(4)));
 
 u8 Import_ovl2_800D543C[4] __attribute__((aligned(4)));
 
-const DataImportField Ovl2ImportFields[] = {
+ScriptFn ScriptCommandHandlers[49];
+void ImportCallback_0(Actor *, int, int) PLAT_LABEL("StartPlayerAnim46IfLow");
+void ImportCallback_1(Actor *, int, int) PLAT_LABEL("TurnRampRight");
+void ImportCallback_2(Actor *, int, int) PLAT_LABEL("TurnRampLeft");
+void ImportCallback_3(Actor *, int, int) PLAT_LABEL("PlayerWalkHandler");
+void ImportCallback_4(Actor *, int, int) PLAT_LABEL("PlayerActionForward");
+void ImportCallback_5(Actor *, int, int) PLAT_LABEL("PlayerActionCrouchLook2");
+void ImportCallback_6(Actor *, int, int) PLAT_LABEL("PlayerActionCrouchLook");
+void ImportCallback_7(Actor *, int, int) PLAT_LABEL("SubCameraPanX");
+void ImportCallback_8(Actor *, int, int) PLAT_LABEL("AddCameraPanY");
+void ImportCallback_9(Actor *, int, int) PLAT_LABEL("SubCameraPanY");
+void ImportCallback_10(Actor *, int, int) PLAT_LABEL("SetActorFlag40");
+void ImportCallback_11(Actor *, int, int) PLAT_LABEL("SetActorFlag40AndResetCamera");
+void ImportCallback_12(Actor *, int, int) PLAT_LABEL("AddCameraPanX");
+void ImportCallback_13(Actor *, int, int) PLAT_LABEL("RunHandlerTableEntry");
+void ImportCallback_14(Actor *, int, int) PLAT_LABEL("FirePlayerSpecial");
+void ImportCallback_15(Actor *, int, int) PLAT_LABEL("PlayerInFrontOfObjectStep");
+void ImportCallback_16(Actor *, int, int) PLAT_LABEL("ToggleActorFlag400");
+void ImportCallback_17(Actor *, int, int) PLAT_LABEL("PassObjectPositionData");
+void ImportCallback_18(Actor *, int, int) PLAT_LABEL("UsePlayerSpare");
+void ImportCallback_19(Actor *, int, int) PLAT_LABEL("PlayerLandingDecision");
+void ImportCallback_20(Actor *, int, int) PLAT_LABEL("LandingPush");
+void ImportCallback_21(Actor *, int, int) PLAT_LABEL("BackwardsPush");
+void ImportCallback_22(Actor *, int, int) PLAT_LABEL("StartPlayerAnim34");
+void ImportCallback_23(Actor *, int, int) PLAT_LABEL("StartPlayerAnim34Back");
+void ImportCallback_24(Actor *, int, int) PLAT_LABEL("TestDropCarriedObject");
+void ImportCallback_25(Actor *, int, int) PLAT_LABEL("FirePlayerSpecialThunk");
+void ImportCallback_26(Actor *, int, int) PLAT_LABEL("SetPlayerH56Plus100");
+void ImportCallback_27(Actor *, int, int) PLAT_LABEL("SetPlayerH56Minus100");
+void ImportCallback_28(Actor *, int, int) PLAT_LABEL("ClearActorFlag40AndResetCamera");
+void ImportCallback_29(Actor *, int, int) PLAT_LABEL("SetPlayerH54Negative");
+void ImportCallback_30(Actor *, int, int) PLAT_LABEL("SetPlayerH54Positive");
+void ImportCallback_31(Actor *, int, int) PLAT_LABEL("PushCarriedForward");
+void ImportCallback_32(Actor *, int, int) PLAT_LABEL("PushCarriedBackward");
+void ImportCallback_33(Actor *, int, int) PLAT_LABEL("TurnCarriedObject");
+void ImportCallback_34(Actor *, int, int) PLAT_LABEL("RefillCarriedCounter");
+void ImportCallback_35(Actor *, int, int) PLAT_LABEL("SetPlayerH56Minus101");
+void ImportCallback_36(Actor *, int, int) PLAT_LABEL("StartPlayerAnim1F");
+void ImportCallback_37(Actor *, int, int) PLAT_LABEL("StartPlayerAnim20");
+void ImportCallback_38(Actor *, int, int) PLAT_LABEL("StartPlayerAnim45");
+void ImportCallback_39(Actor *, int, int) PLAT_LABEL("StartPlayerAnim46");
+void ImportCallback_40(Actor *, int, int) PLAT_LABEL("TestGrabLedge");
+void ImportCallback_41(Actor *, int, int) PLAT_LABEL("ClearTurnRamp");
+void ImportCallback_42(Actor *, int, int) PLAT_LABEL("ThrowShotAtObject");
+void ImportCallback_43(Actor *, int, int) PLAT_LABEL("ToggleActorFlag20");
+void ImportCallback_44(Actor *, int, int) PLAT_LABEL("SetActorFlag20");
+void ImportCallback_45(Actor *, int, int) PLAT_LABEL("ClearActorFlag20");
+void ImportCallback_46(Actor *, int, int) PLAT_LABEL("ClearAnimWord10E0");
+GameCmdFn ScriptHandlerTable[130];
+int ImportCallback_47(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivityAdd");
+int ImportCallback_48(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySub");
+int ImportCallback_49(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySet");
+int ImportCallback_50(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMoveEnemyToScriptObject");
+int ImportCallback_51(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitEnemyTest");
+int ImportCallback_52(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchEnemyTest");
+int ImportCallback_53(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRemoveAllEnemies");
+int ImportCallback_54(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIllegalOpcode");
+int ImportCallback_55(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivityAdd");
+int ImportCallback_56(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySub");
+int ImportCallback_57(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySet");
+int ImportCallback_58(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMovePickupNearby");
+int ImportCallback_59(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitPickupTest");
+int ImportCallback_60(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchPickupTest");
+int ImportCallback_61(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddEnergyMessage");
+int ImportCallback_62(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubEnergyMessage");
+int ImportCallback_63(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetEnergyMessage");
+int ImportCallback_64(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleCopyPositionMessage");
+int ImportCallback_65(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleQueryRecordMessage");
+int ImportCallback_66(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleHitActorMessage");
+int ImportCallback_67(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRecordConditionMessage");
+int ImportCallback_68(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRollActorMessage");
+int ImportCallback_69(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddPlatformCounterEvent");
+int ImportCallback_70(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubPlatformCounterEvent");
+int ImportCallback_71(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformCounterEvent");
+int ImportCallback_72(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformEvent");
+int ImportCallback_73(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformCounterEvent");
+int ImportCallback_74(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformFractionEvent");
+int ImportCallback_75(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformAtRestEvent");
+int ImportCallback_76(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformModelEvent");
+int ImportCallback_77(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitVarCompare");
+int ImportCallback_78(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVar");
+int ImportCallback_79(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFlag");
+int ImportCallback_80(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfFlag");
+int ImportCallback_81(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEventIfFlag");
+int ImportCallback_82(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarEqualGoto");
+int ImportCallback_83(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarNotEqualGoto");
+int ImportCallback_84(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagSetGoto");
+int ImportCallback_85(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagClearGoto");
+int ImportCallback_86(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVarVar");
+int ImportCallback_87(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAdd");
+int ImportCallback_88(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSub");
+int ImportCallback_89(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSet");
+int ImportCallback_90(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarCopy");
+int ImportCallback_91(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarRandom");
+int ImportCallback_92(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAddVars");
+int ImportCallback_93(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptToggleFlag");
+int ImportCallback_94(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFlag");
+int ImportCallback_95(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptClearFlag");
+int ImportCallback_96(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDebugMarker");
+int ImportCallback_97(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPressKey");
+int ImportCallback_98(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptFullDebugging");
+int ImportCallback_99(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitLevelState");
+int ImportCallback_100(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetMapObjectByteEvent");
+int ImportCallback_101(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRequestMapSlotMessage");
+int ImportCallback_102(const ScriptCmd *, Fsm *) PLAT_LABEL("GetActorsActiveMode");
+int ImportCallback_103(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitTenths");
+int ImportCallback_104(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFrames");
+int ImportCallback_105(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitSeconds");
+int ImportCallback_106(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetTriggerRepeat");
+int ImportCallback_107(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetTableByteMessage");
+int ImportCallback_108(const ScriptCmd *, Fsm *) PLAT_LABEL("StartXaMusicCommand");
+int ImportCallback_109(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSoundRequest");
+int ImportCallback_110(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetRoundStateFlags");
+int ImportCallback_111(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMessageRequest");
+int ImportCallback_112(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckPlayerCell");
+int ImportCallback_113(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEvent");
+int ImportCallback_114(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartEvent");
+int ImportCallback_115(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStopEvent");
+int ImportCallback_116(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDisableEvent");
+int ImportCallback_117(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopBegin");
+int ImportCallback_118(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopEnd");
+int ImportCallback_119(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetGameFlag");
+int ImportCallback_120(const ScriptCmd *, Fsm *) PLAT_LABEL("ReturnThreeCallback");
+int ImportCallback_121(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckTileByte");
+int ImportCallback_122(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnterState7");
+int ImportCallback_123(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerAdd");
+int ImportCallback_124(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSub");
+int ImportCallback_125(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSet");
+int ImportCallback_126(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartAnim");
+int ImportCallback_127(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptForceAnim");
+int ImportCallback_128(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrame");
+int ImportCallback_129(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrameRandomWait");
+int ImportCallback_130(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptResetAnim");
+int ImportCallback_131(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerAdd");
+int ImportCallback_132(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSub");
+int ImportCallback_133(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSet");
+int ImportCallback_134(const ScriptCmd *, Fsm *) PLAT_LABEL("Teleport");
+int ImportCallback_135(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRunPlayerFunction");
+int ImportCallback_136(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPushPlayer");
+int ImportCallback_137(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptChangeSpawnKind");
+int ImportCallback_138(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetSceneState");
+int ImportCallback_139(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGivePickup");
+int ImportCallback_140(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPlayerGrab");
+int ImportCallback_141(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepForward");
+int ImportCallback_142(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepBack");
+int ImportCallback_143(const ScriptCmd *, Fsm *) PLAT_LABEL("StartPlayerCombo");
+
+static const DataImportRef References[] = {
+    { 0x42978u, 0x80095F98u },
+    { 0x4297Cu, 0x80096120u },
+    { 0x42980u, 0x80096048u },
+    { 0x42984u, 0x80095BCCu },
+    { 0x42988u, 0x80095554u },
+    { 0x4298Cu, 0x8009572Cu },
+    { 0x42990u, 0x800956ACu },
+    { 0x42994u, 0x800968BCu },
+    { 0x42998u, 0x800968ECu },
+    { 0x4299Cu, 0x8009691Cu },
+    { 0x429A0u, 0x8009694Cu },
+    { 0x429A4u, 0x80096858u },
+    { 0x429A8u, 0x8009688Cu },
+    { 0x429ACu, 0x80096960u },
+    { 0x429B0u, 0x80094DD4u },
+    { 0x429B4u, 0x80094A78u },
+    { 0x429B8u, 0x80095200u },
+    { 0x429BCu, 0x80094A20u },
+    { 0x429C0u, 0x80094C24u },
+    { 0x429C4u, 0x800966D8u },
+    { 0x429C8u, 0x800959BCu },
+    { 0x429CCu, 0x80095A84u },
+    { 0x429D0u, 0x80095AC8u },
+    { 0x429D4u, 0x80095B4Cu },
+    { 0x429D8u, 0x800983C0u },
+    { 0x429DCu, 0x80095364u },
+    { 0x429E0u, 0x80095364u },
+    { 0x429E4u, 0x800963B4u },
+    { 0x429E8u, 0x800963C0u },
+    { 0x429ECu, 0x80096858u },
+    { 0x429F0u, 0x80096820u },
+    { 0x429F4u, 0x80096230u },
+    { 0x429F8u, 0x800961F8u },
+    { 0x429FCu, 0x800953E4u },
+    { 0x42A00u, 0x8009544Cu },
+    { 0x42A04u, 0x800954B4u },
+    { 0x42A08u, 0x80095384u },
+    { 0x42A0Cu, 0x800963CCu },
+    { 0x42A10u, 0x8009523Cu },
+    { 0x42A14u, 0x800952D0u },
+    { 0x42A18u, 0x8009580Cu },
+    { 0x42A1Cu, 0x800957ACu },
+    { 0x42A20u, 0x8009586Cu },
+    { 0x42A24u, 0x80096040u },
+    { 0x42A28u, 0x800950BCu },
+    { 0x42A2Cu, 0x80094BACu },
+    { 0x42A30u, 0x80094B40u },
+    { 0x42A34u, 0x80094B74u },
+    { 0x42A38u, 0x80096814u },
+    { 0x440E8u, 0x800C626Cu },
+    { 0x440ECu, 0x800C6340u },
+    { 0x440F0u, 0x800C63F0u },
+    { 0x440F4u, 0x800C64CCu },
+    { 0x440F8u, 0x800C65FCu },
+    { 0x440FCu, 0x800C6688u },
+    { 0x44100u, 0x800C6714u },
+    { 0x44104u, 0x800A0C5Cu },
+    { 0x44108u, 0x800A0C5Cu },
+    { 0x4410Cu, 0x800A0C5Cu },
+    { 0x44110u, 0x800B7E40u },
+    { 0x44114u, 0x800B7F14u },
+    { 0x44118u, 0x800B7FC4u },
+    { 0x4411Cu, 0x800B80A0u },
+    { 0x44120u, 0x800B8268u },
+    { 0x44124u, 0x800B82F4u },
+    { 0x44128u, 0x800A0C5Cu },
+    { 0x4412Cu, 0x800A0C5Cu },
+    { 0x44130u, 0x800A0C5Cu },
+    { 0x44134u, 0x800A0C5Cu },
+    { 0x44138u, 0x80038FE4u },
+    { 0x4413Cu, 0x800390B8u },
+    { 0x44140u, 0x8003917Cu },
+    { 0x44144u, 0x800392F8u },
+    { 0x44148u, 0x80039270u },
+    { 0x4414Cu, 0x800394E0u },
+    { 0x44150u, 0x800393B4u },
+    { 0x44154u, 0x800A0C5Cu },
+    { 0x44158u, 0x800395A0u },
+    { 0x4415Cu, 0x800A0C5Cu },
+    { 0x44160u, 0x800AAC24u },
+    { 0x44164u, 0x800AAC88u },
+    { 0x44168u, 0x800AACECu },
+    { 0x4416Cu, 0x800AAEB4u },
+    { 0x44170u, 0x800AAD44u },
+    { 0x44174u, 0x800AAFB8u },
+    { 0x44178u, 0x800AADACu },
+    { 0x4417Cu, 0x800AB088u },
+    { 0x44180u, 0x800A0C5Cu },
+    { 0x44184u, 0x800A0C5Cu },
+    { 0x44188u, 0x800A0C5Cu },
+    { 0x4418Cu, 0x800A0C5Cu },
+    { 0x44190u, 0x800A0C5Cu },
+    { 0x44194u, 0x800A0C5Cu },
+    { 0x44198u, 0x800A0C5Cu },
+    { 0x4419Cu, 0x800A0C5Cu },
+    { 0x441A0u, 0x800A0C5Cu },
+    { 0x441A4u, 0x800A0C5Cu },
+    { 0x441A8u, 0x800A0C5Cu },
+    { 0x441ACu, 0x800A0C5Cu },
+    { 0x441B0u, 0x800A0C8Cu },
+    { 0x441B4u, 0x800A0CD8u },
+    { 0x441B8u, 0x800A0D8Cu },
+    { 0x441BCu, 0x800A0DF4u },
+    { 0x441C0u, 0x800A1688u },
+    { 0x441C4u, 0x800A1470u },
+    { 0x441C8u, 0x800A14E8u },
+    { 0x441CCu, 0x800A1568u },
+    { 0x441D0u, 0x800A15FCu },
+    { 0x441D4u, 0x800A0D24u },
+    { 0x441D8u, 0x800A1058u },
+    { 0x441DCu, 0x800A1118u },
+    { 0x441E0u, 0x800A1144u },
+    { 0x441E4u, 0x800A1160u },
+    { 0x441E8u, 0x800A10BCu },
+    { 0x441ECu, 0x800A1084u },
+    { 0x441F0u, 0x800A0C5Cu },
+    { 0x441F4u, 0x800A11FCu },
+    { 0x441F8u, 0x800A1188u },
+    { 0x441FCu, 0x800A11C0u },
+    { 0x44200u, 0x800A0C64u },
+    { 0x44204u, 0x800A0C6Cu },
+    { 0x44208u, 0x800A1C98u },
+    { 0x4420Cu, 0x800A0C5Cu },
+    { 0x44210u, 0x800A0C5Cu },
+    { 0x44214u, 0x800A0C5Cu },
+    { 0x44218u, 0x800A39E8u },
+    { 0x4421Cu, 0x800AA308u },
+    { 0x44220u, 0x80032E68u },
+    { 0x44224u, 0x800293C0u },
+    { 0x44228u, 0x800A0F6Cu },
+    { 0x4422Cu, 0x800A100Cu },
+    { 0x44230u, 0x800A0FB8u },
+    { 0x44234u, 0x800B53CCu },
+    { 0x44238u, 0x80032E28u },
+    { 0x4423Cu, 0x80042EACu },
+    { 0x44240u, 0x80041C1Cu },
+    { 0x44244u, 0x800A39A0u },
+    { 0x44248u, 0x8002D1A8u },
+    { 0x4424Cu, 0x8009A1A8u },
+    { 0x44250u, 0x800A144Cu },
+    { 0x44254u, 0x800A1278u },
+    { 0x44258u, 0x800A12D8u },
+    { 0x4425Cu, 0x800A12B0u },
+    { 0x44260u, 0x800A0E5Cu },
+    { 0x44264u, 0x800A0EACu },
+    { 0x44268u, 0x800B83F4u },
+    { 0x4426Cu, 0x800A5AE4u },
+    { 0x44270u, 0x8009A31Cu },
+    { 0x44274u, 0x800A39C0u },
+    { 0x44278u, 0x800A1838u },
+    { 0x4427Cu, 0x800A18D4u },
+    { 0x44280u, 0x800A1A24u },
+    { 0x44284u, 0x800A1718u },
+    { 0x44288u, 0x800A1774u },
+    { 0x4428Cu, 0x800A0C5Cu },
+    { 0x44290u, 0x800A17D0u },
+    { 0x44294u, 0x800A1B80u },
+    { 0x44298u, 0x800A0C5Cu },
+    { 0x4429Cu, 0x800A1C64u },
+    { 0x442A0u, 0x800B56FCu },
+    { 0x442A4u, 0x800B5774u },
+    { 0x442A8u, 0x800B57ECu },
+    { 0x442ACu, 0x800A0C5Cu },
+    { 0x442B0u, 0x800A0C5Cu },
+    { 0x442B4u, 0x800A0C5Cu },
+    { 0x442B8u, 0x800A0C5Cu },
+    { 0x442BCu, 0x800A0C5Cu },
+    { 0x442C0u, 0x800A0C5Cu },
+    { 0x442C4u, 0x800A0C5Cu },
+    { 0x442C8u, 0x80099C58u },
+    { 0x442CCu, 0x80099E64u },
+    { 0x442D0u, 0x80099E88u },
+    { 0x442D4u, 0x8009A120u },
+    { 0x442D8u, 0x8009A144u },
+    { 0x442DCu, 0x800B8388u },
+    { 0x442E0u, 0x8009A17Cu },
+    { 0x442E4u, 0x8009A034u },
+    { 0x442E8u, 0x8009A0A8u },
+    { 0x442ECu, 0x8009A210u },
+};
+
+static const DataImportField Fields[] = {
     { 0x0u, 940, (u8 *)&Import_ovl2_8008CC90, DATA_IMPORT_BYTES },
     { 0x3ACu, 76, (u8 *)&Import_MoveActorName, DATA_IMPORT_BYTES },
     { 0, 8, (u8 *)&Import_MoveActorName + 76, DATA_IMPORT_ZERO },
@@ -770,15 +1101,16 @@ const DataImportField Ovl2ImportFields[] = {
     { 0, 4, (u8 *)&Import_ovl2_800CF2E4, DATA_IMPORT_ZERO },
     { 0, 1, (u8 *)&Import_ovl2_800CF2E9 + 1, DATA_IMPORT_ZERO },
     { 0x4265Eu, 506, (u8 *)&Import_ovl2_800CF2EE + 2, DATA_IMPORT_BYTES },
-    { 0x42858u, 2586, (u8 *)&Import_ActorKindTable, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_ActorKindTable + 2586, DATA_IMPORT_ZERO },
-    { 0x43274u, 60, (u8 *)&Import_ActorKindTable + 2588, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_ActorKindTable + 2648, DATA_IMPORT_ZERO },
-    { 0x432B4u, 48, (u8 *)&Import_ActorKindTable + 2652, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_ActorKindTable + 2700, DATA_IMPORT_ZERO },
-    { 0x432E8u, 5, (u8 *)&Import_ActorKindTable + 2704, DATA_IMPORT_BYTES },
-    { 0, 1, (u8 *)&Import_ActorKindTable + 2709, DATA_IMPORT_ZERO },
-    { 0x432EEu, 102, (u8 *)&Import_ActorKindTable + 2710, DATA_IMPORT_BYTES },
+    { 0x42858u, 288, (u8 *)&Import_ActorKindTable, DATA_IMPORT_BYTES },
+    { 0x42A3Cu, 2102, (u8 *)&Import_ComboScript0, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_ComboScript0 + 2102, DATA_IMPORT_ZERO },
+    { 0x43274u, 60, (u8 *)&Import_ComboScript0 + 2104, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_ComboScript0 + 2164, DATA_IMPORT_ZERO },
+    { 0x432B4u, 48, (u8 *)&Import_ComboScript0 + 2168, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_ComboScript0 + 2216, DATA_IMPORT_ZERO },
+    { 0x432E8u, 5, (u8 *)&Import_ComboScript0 + 2220, DATA_IMPORT_BYTES },
+    { 0, 1, (u8 *)&Import_ComboScript0 + 2225, DATA_IMPORT_ZERO },
+    { 0x432EEu, 102, (u8 *)&Import_ComboScript0 + 2226, DATA_IMPORT_BYTES },
     { 0x43358u, 592, (u8 *)&Import_ovl2_800CFFE8, DATA_IMPORT_BYTES },
     { 0x435A8u, 12, (u8 *)&Import_SecondListMenu, DATA_IMPORT_BYTES },
     { 0x435B4u, 472, (u8 *)&Import_ovl2_800D0244, DATA_IMPORT_BYTES },
@@ -795,15 +1127,16 @@ const DataImportField Ovl2ImportFields[] = {
     { 0, 4, (u8 *)&Import_SoundSubMenu + 32, DATA_IMPORT_ZERO },
     { 0x43A5Cu, 40, (u8 *)&Import_SoundSubMenu + 36, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl2_800D071E + 2, DATA_IMPORT_ZERO },
-    { 0x43AA4u, 2522, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_HudBoxRows + 2522, DATA_IMPORT_ZERO },
-    { 0x44480u, 10, (u8 *)&Import_HudBoxRows + 2524, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_HudBoxRows + 2534, DATA_IMPORT_ZERO },
-    { 0x4448Cu, 372, (u8 *)&Import_HudBoxRows + 2536, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_HudBoxRows + 2908, DATA_IMPORT_ZERO },
-    { 0x44604u, 64, (u8 *)&Import_HudBoxRows + 2912, DATA_IMPORT_BYTES },
-    { 0, 12, (u8 *)&Import_HudBoxRows + 2976, DATA_IMPORT_ZERO },
-    { 0x44650u, 2, (u8 *)&Import_HudBoxRows + 2988, DATA_IMPORT_BYTES },
+    { 0x43AA4u, 1604, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
+    { 0x442F0u, 398, (u8 *)&Import_MainLoopVSyncMode, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_MainLoopVSyncMode + 398, DATA_IMPORT_ZERO },
+    { 0x44480u, 10, (u8 *)&Import_MainLoopVSyncMode + 400, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_MainLoopVSyncMode + 410, DATA_IMPORT_ZERO },
+    { 0x4448Cu, 372, (u8 *)&Import_MainLoopVSyncMode + 412, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_MainLoopVSyncMode + 784, DATA_IMPORT_ZERO },
+    { 0x44604u, 64, (u8 *)&Import_MainLoopVSyncMode + 788, DATA_IMPORT_BYTES },
+    { 0, 12, (u8 *)&Import_MainLoopVSyncMode + 852, DATA_IMPORT_ZERO },
+    { 0x44650u, 2, (u8 *)&Import_MainLoopVSyncMode + 864, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl2_800D12E2 + 2, DATA_IMPORT_ZERO },
     { 0, 2, (u8 *)&Import_ovl2_800D12EA + 2, DATA_IMPORT_ZERO },
     { 0x4466Cu, 2, (u8 *)&Import_SavedStartYaw, DATA_IMPORT_BYTES },
@@ -874,4 +1207,191 @@ const DataImportField Ovl2ImportFields[] = {
     { 0, 4, (u8 *)&Import_ovl2_800D3E3C, DATA_IMPORT_ZERO },
     { 0, 4, (u8 *)&Import_ovl2_800D543C, DATA_IMPORT_ZERO },
 };
-const int Ovl2ImportFieldCount = sizeof(Ovl2ImportFields) / sizeof(Ovl2ImportFields[0]);
+
+int Data_ImportOvl2(const u8 *image, u32 length)
+{
+    if (!Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), References, sizeof(References) / sizeof(References[0]))) {
+        return 0;
+    }
+
+    ScriptCommandHandlers[0] = ImportCallback_0;
+    ScriptCommandHandlers[1] = ImportCallback_1;
+    ScriptCommandHandlers[2] = ImportCallback_2;
+    ScriptCommandHandlers[3] = ImportCallback_3;
+    ScriptCommandHandlers[4] = ImportCallback_4;
+    ScriptCommandHandlers[5] = ImportCallback_5;
+    ScriptCommandHandlers[6] = ImportCallback_6;
+    ScriptCommandHandlers[7] = ImportCallback_7;
+    ScriptCommandHandlers[8] = ImportCallback_8;
+    ScriptCommandHandlers[9] = ImportCallback_9;
+    ScriptCommandHandlers[10] = ImportCallback_10;
+    ScriptCommandHandlers[11] = ImportCallback_11;
+    ScriptCommandHandlers[12] = ImportCallback_12;
+    ScriptCommandHandlers[13] = ImportCallback_13;
+    ScriptCommandHandlers[14] = ImportCallback_14;
+    ScriptCommandHandlers[15] = ImportCallback_15;
+    ScriptCommandHandlers[16] = ImportCallback_16;
+    ScriptCommandHandlers[17] = ImportCallback_17;
+    ScriptCommandHandlers[18] = ImportCallback_18;
+    ScriptCommandHandlers[19] = ImportCallback_19;
+    ScriptCommandHandlers[20] = ImportCallback_20;
+    ScriptCommandHandlers[21] = ImportCallback_21;
+    ScriptCommandHandlers[22] = ImportCallback_22;
+    ScriptCommandHandlers[23] = ImportCallback_23;
+    ScriptCommandHandlers[24] = ImportCallback_24;
+    ScriptCommandHandlers[25] = ImportCallback_25;
+    ScriptCommandHandlers[26] = ImportCallback_25;
+    ScriptCommandHandlers[27] = ImportCallback_26;
+    ScriptCommandHandlers[28] = ImportCallback_27;
+    ScriptCommandHandlers[29] = ImportCallback_11;
+    ScriptCommandHandlers[30] = ImportCallback_28;
+    ScriptCommandHandlers[31] = ImportCallback_29;
+    ScriptCommandHandlers[32] = ImportCallback_30;
+    ScriptCommandHandlers[33] = ImportCallback_31;
+    ScriptCommandHandlers[34] = ImportCallback_32;
+    ScriptCommandHandlers[35] = ImportCallback_33;
+    ScriptCommandHandlers[36] = ImportCallback_34;
+    ScriptCommandHandlers[37] = ImportCallback_35;
+    ScriptCommandHandlers[38] = ImportCallback_36;
+    ScriptCommandHandlers[39] = ImportCallback_37;
+    ScriptCommandHandlers[40] = ImportCallback_38;
+    ScriptCommandHandlers[41] = ImportCallback_39;
+    ScriptCommandHandlers[42] = ImportCallback_40;
+    ScriptCommandHandlers[43] = ImportCallback_41;
+    ScriptCommandHandlers[44] = ImportCallback_42;
+    ScriptCommandHandlers[45] = ImportCallback_43;
+    ScriptCommandHandlers[46] = ImportCallback_44;
+    ScriptCommandHandlers[47] = ImportCallback_45;
+    ScriptCommandHandlers[48] = ImportCallback_46;
+    ScriptHandlerTable[0] = ImportCallback_47;
+    ScriptHandlerTable[1] = ImportCallback_48;
+    ScriptHandlerTable[2] = ImportCallback_49;
+    ScriptHandlerTable[3] = ImportCallback_50;
+    ScriptHandlerTable[4] = ImportCallback_51;
+    ScriptHandlerTable[5] = ImportCallback_52;
+    ScriptHandlerTable[6] = ImportCallback_53;
+    ScriptHandlerTable[7] = ImportCallback_54;
+    ScriptHandlerTable[8] = ImportCallback_54;
+    ScriptHandlerTable[9] = ImportCallback_54;
+    ScriptHandlerTable[10] = ImportCallback_55;
+    ScriptHandlerTable[11] = ImportCallback_56;
+    ScriptHandlerTable[12] = ImportCallback_57;
+    ScriptHandlerTable[13] = ImportCallback_58;
+    ScriptHandlerTable[14] = ImportCallback_59;
+    ScriptHandlerTable[15] = ImportCallback_60;
+    ScriptHandlerTable[16] = ImportCallback_54;
+    ScriptHandlerTable[17] = ImportCallback_54;
+    ScriptHandlerTable[18] = ImportCallback_54;
+    ScriptHandlerTable[19] = ImportCallback_54;
+    ScriptHandlerTable[20] = ImportCallback_61;
+    ScriptHandlerTable[21] = ImportCallback_62;
+    ScriptHandlerTable[22] = ImportCallback_63;
+    ScriptHandlerTable[23] = ImportCallback_64;
+    ScriptHandlerTable[24] = ImportCallback_65;
+    ScriptHandlerTable[25] = ImportCallback_66;
+    ScriptHandlerTable[26] = ImportCallback_67;
+    ScriptHandlerTable[27] = ImportCallback_54;
+    ScriptHandlerTable[28] = ImportCallback_68;
+    ScriptHandlerTable[29] = ImportCallback_54;
+    ScriptHandlerTable[30] = ImportCallback_69;
+    ScriptHandlerTable[31] = ImportCallback_70;
+    ScriptHandlerTable[32] = ImportCallback_71;
+    ScriptHandlerTable[33] = ImportCallback_72;
+    ScriptHandlerTable[34] = ImportCallback_73;
+    ScriptHandlerTable[35] = ImportCallback_74;
+    ScriptHandlerTable[36] = ImportCallback_75;
+    ScriptHandlerTable[37] = ImportCallback_76;
+    ScriptHandlerTable[38] = ImportCallback_54;
+    ScriptHandlerTable[39] = ImportCallback_54;
+    ScriptHandlerTable[40] = ImportCallback_54;
+    ScriptHandlerTable[41] = ImportCallback_54;
+    ScriptHandlerTable[42] = ImportCallback_54;
+    ScriptHandlerTable[43] = ImportCallback_54;
+    ScriptHandlerTable[44] = ImportCallback_54;
+    ScriptHandlerTable[45] = ImportCallback_54;
+    ScriptHandlerTable[46] = ImportCallback_54;
+    ScriptHandlerTable[47] = ImportCallback_54;
+    ScriptHandlerTable[48] = ImportCallback_54;
+    ScriptHandlerTable[49] = ImportCallback_54;
+    ScriptHandlerTable[50] = ImportCallback_77;
+    ScriptHandlerTable[51] = ImportCallback_78;
+    ScriptHandlerTable[52] = ImportCallback_79;
+    ScriptHandlerTable[53] = ImportCallback_80;
+    ScriptHandlerTable[54] = ImportCallback_81;
+    ScriptHandlerTable[55] = ImportCallback_82;
+    ScriptHandlerTable[56] = ImportCallback_83;
+    ScriptHandlerTable[57] = ImportCallback_84;
+    ScriptHandlerTable[58] = ImportCallback_85;
+    ScriptHandlerTable[59] = ImportCallback_86;
+    ScriptHandlerTable[60] = ImportCallback_87;
+    ScriptHandlerTable[61] = ImportCallback_88;
+    ScriptHandlerTable[62] = ImportCallback_89;
+    ScriptHandlerTable[63] = ImportCallback_90;
+    ScriptHandlerTable[64] = ImportCallback_91;
+    ScriptHandlerTable[65] = ImportCallback_92;
+    ScriptHandlerTable[66] = ImportCallback_54;
+    ScriptHandlerTable[67] = ImportCallback_93;
+    ScriptHandlerTable[68] = ImportCallback_94;
+    ScriptHandlerTable[69] = ImportCallback_95;
+    ScriptHandlerTable[70] = ImportCallback_96;
+    ScriptHandlerTable[71] = ImportCallback_97;
+    ScriptHandlerTable[72] = ImportCallback_98;
+    ScriptHandlerTable[73] = ImportCallback_54;
+    ScriptHandlerTable[74] = ImportCallback_54;
+    ScriptHandlerTable[75] = ImportCallback_54;
+    ScriptHandlerTable[76] = ImportCallback_99;
+    ScriptHandlerTable[77] = ImportCallback_100;
+    ScriptHandlerTable[78] = ImportCallback_101;
+    ScriptHandlerTable[79] = ImportCallback_102;
+    ScriptHandlerTable[80] = ImportCallback_103;
+    ScriptHandlerTable[81] = ImportCallback_104;
+    ScriptHandlerTable[82] = ImportCallback_105;
+    ScriptHandlerTable[83] = ImportCallback_106;
+    ScriptHandlerTable[84] = ImportCallback_107;
+    ScriptHandlerTable[85] = ImportCallback_108;
+    ScriptHandlerTable[86] = ImportCallback_109;
+    ScriptHandlerTable[87] = ImportCallback_110;
+    ScriptHandlerTable[88] = ImportCallback_111;
+    ScriptHandlerTable[89] = ImportCallback_112;
+    ScriptHandlerTable[90] = ImportCallback_113;
+    ScriptHandlerTable[91] = ImportCallback_114;
+    ScriptHandlerTable[92] = ImportCallback_115;
+    ScriptHandlerTable[93] = ImportCallback_116;
+    ScriptHandlerTable[94] = ImportCallback_117;
+    ScriptHandlerTable[95] = ImportCallback_118;
+    ScriptHandlerTable[96] = ImportCallback_119;
+    ScriptHandlerTable[97] = ImportCallback_120;
+    ScriptHandlerTable[98] = ImportCallback_121;
+    ScriptHandlerTable[99] = ImportCallback_122;
+    ScriptHandlerTable[100] = ImportCallback_123;
+    ScriptHandlerTable[101] = ImportCallback_124;
+    ScriptHandlerTable[102] = ImportCallback_125;
+    ScriptHandlerTable[103] = ImportCallback_126;
+    ScriptHandlerTable[104] = ImportCallback_127;
+    ScriptHandlerTable[105] = ImportCallback_54;
+    ScriptHandlerTable[106] = ImportCallback_128;
+    ScriptHandlerTable[107] = ImportCallback_129;
+    ScriptHandlerTable[108] = ImportCallback_54;
+    ScriptHandlerTable[109] = ImportCallback_130;
+    ScriptHandlerTable[110] = ImportCallback_131;
+    ScriptHandlerTable[111] = ImportCallback_132;
+    ScriptHandlerTable[112] = ImportCallback_133;
+    ScriptHandlerTable[113] = ImportCallback_54;
+    ScriptHandlerTable[114] = ImportCallback_54;
+    ScriptHandlerTable[115] = ImportCallback_54;
+    ScriptHandlerTable[116] = ImportCallback_54;
+    ScriptHandlerTable[117] = ImportCallback_54;
+    ScriptHandlerTable[118] = ImportCallback_54;
+    ScriptHandlerTable[119] = ImportCallback_54;
+    ScriptHandlerTable[120] = ImportCallback_134;
+    ScriptHandlerTable[121] = ImportCallback_135;
+    ScriptHandlerTable[122] = ImportCallback_136;
+    ScriptHandlerTable[123] = ImportCallback_137;
+    ScriptHandlerTable[124] = ImportCallback_138;
+    ScriptHandlerTable[125] = ImportCallback_139;
+    ScriptHandlerTable[126] = ImportCallback_140;
+    ScriptHandlerTable[127] = ImportCallback_141;
+    ScriptHandlerTable[128] = ImportCallback_142;
+    ScriptHandlerTable[129] = ImportCallback_143;
+    return 1;
+}

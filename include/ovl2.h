@@ -575,7 +575,6 @@ typedef struct ScriptRec {
 
 typedef void (*ScriptFn)(Actor *a, int b, int c);
 
-P32_DEFINE_F(ScriptFn);
 
 /* effect particle (0x2C bytes) of the player slide / landing dust */
 typedef struct Particle {
@@ -730,7 +729,6 @@ typedef struct HudLine {
 
 typedef int (*GameCmdFn)(const ScriptCmd *cmd, Fsm *f);
 
-P32_DEFINE_F(GameCmdFn);
 
 /* Descriptor of a particle emitter (34 bytes, table EmitterDescriptors). */
 typedef struct EmitterDesc {
@@ -1073,7 +1071,7 @@ GVAR_FAR(u8, ClockSeconds);
 GVAR_FAR(const u8, HitSoundKindMasks, []);
 GVAR_FAR(u16, StickDpadBits);
 GVAR_FAR(const u16, PadMaskIndexByKey, []);      /* pad button mask index by script key */
-GVAR_FAR(P32F(ScriptFn), ScriptCommandHandlers, []);   /* handlers of the script command 0x500 */
+GVAR_FAR(ScriptFn, ScriptCommandHandlers, [49]);   /* handlers of the script command 0x500 */
 GVAR_FAR(s32, StickMoveScaleX);
 GVAR_FAR(s32, StickMoveScaleY);
 GVAR_FAR(s16, PlayerTurnRate);
@@ -1236,7 +1234,7 @@ GVAR_FAR(const char, HintUpDownCrossFormat, []);
 GVAR_FAR(const char, HintUpDownLeftRightFormat, []);
 GVAR_FAR(const char, HintLeftRightCrossTriangleFormat, []);
 GVAR_FAR(P32(cchar), FooterTitleText);
-GVAR_FAR(P32F(GameCmdFn), ScriptHandlerTable, []);  /* handler per opcode 0x00..0x81 */
+GVAR_FAR(GameCmdFn, ScriptHandlerTable, [130]);  /* handler per opcode 0x00..0x81 */
 GVAR_FAR(char, DebugTextBuffer, []);       /* debug text buffer */
 GVAR_FAR(const char, ScriptDebugFormat, []); /* "%d:%d (%d,%d,%d,%d)..." */
 GVAR_FAR(u32, MarkedBitSet, []);

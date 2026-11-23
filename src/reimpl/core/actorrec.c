@@ -72,7 +72,7 @@ create:
     if (!(rec->bA < 0xD)) {
         return NULL;
     }
-    slot = AllocFileSlot((FileCb)(uptr)(u32)RecordStateFunctions[rec->bA], -1);
+    slot = AllocFileSlot((FileCb)RecordStateFunctions[rec->bA], -1);
     if (slot == NULL) {
         return NULL;
     }

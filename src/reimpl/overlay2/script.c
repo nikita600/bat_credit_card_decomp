@@ -635,7 +635,7 @@ s16 ScriptSlotState(Fsm *f)
             sprintf(DebugTextBuffer, ScriptDebugFormat, s->num, s->line, op, P32_GET(s->pc)[1], P32_GET(s->pc)[2], P32_GET(s->pc)[3]);
             r = 3;
         } else {
-            r = P32_GET(ScriptHandlerTable[op])(cmd, f);
+            r = ScriptHandlerTable[op](cmd, f);
         }
         if (--budget < 0) {
             return 2;

@@ -17,6 +17,14 @@ from analysis.reloc_scan import symbols  # noqa: E402
 MODULES = ('main', 'ovl1', 'ovl2', 'ovl5')
 EXTERNAL = {'MapCellFlagsWords': ('OverlayLoadArea', 2)}
 VIEWS = {'View3dSpinX': ('ovl5', 0x800159A8, 2), 'View3dSpinY': ('ovl5', 0x800159AA, 2)}
+CALLBACK_SIGNATURES = {
+    'FileSlotFn': ('int', 'FileSlot *'),
+    'GameCmdFn': ('int', 'const ScriptCmd *, Fsm *'),
+    'ScriptFn': ('void', 'Actor *, int, int'),
+    'SoundCtlFn': ('int', 'int'),
+    'SubdivFn': ('u32', 'u8 *, u32 *, u32'),
+}
+NATIVE_TABLE_TYPES = {'IffChunkDef', *CALLBACK_SIGNATURES}
 
 
 def write(path, lines):
@@ -45,7 +53,10 @@ def shared_ranges(fields):
 def make_objects(model, mod):
     objects = []
     fields = []
+    native = native_tables(model)
     for address, size, name, declaration in model['fields']:
+        if declaration.split()[0] in NATIVE_TABLE_TYPES:
+            continue
         # The four named light flags already have their own state objects. Keep their values
         # independent while allocating all 24 records walked by UpdateGlobalLights.
         if name == 'GlobalLightRecords':
@@ -60,7 +71,12 @@ def make_objects(model, mod):
     shared_end = 0
     for field in sorted(fields, key=lambda item: item[0]):
         start, size, name, _ = field
-        if objects and (start < shared_end or start - objects[-1][1] <= 16):
+        previous_end = objects[-1][1] if objects else start
+        crosses_native = any(previous_end < address + length and address < start
+                             for address, length, _, _ in native)
+        if crosses_native and start < shared_end:
+            raise SystemExit(f'{mod}: a native table splits shared storage before {name}')
+        if objects and not crosses_native and (start < shared_end or start - previous_end <= 16):
             prev_start, prev_end, symbol, members = objects[-1]
             objects[-1] = prev_start, max(prev_end, start + size), symbol, members + [field]
         else:
@@ -69,7 +85,8 @@ def make_objects(model, mod):
     # There are address words into anonymous tables and strings between the declared objects.
     # Keep each such file-data gap as an object. Code outside the data regions is never copied here.
     occupied = sorted([(a, b) for a, b, _, _ in objects] +
-                      [(a, a + size) for _, a, _, size in model['state']])
+                      [(a, a + size) for _, a, _, size in model['state']] +
+                      [(a, a + size) for a, size, _, _ in native])
     for begin, end in model['regions']:
         end = min(end, model['base'] + len(model['payload']))
         cursor = begin
@@ -93,7 +110,70 @@ def find_object(objects, starts, address):
     return None
 
 
-def emit(mod, model, objects):
+def native_tables(model):
+    return [field for field in model['fields'] if field[3].split()[0] in NATIVE_TABLE_TYPES]
+
+
+def emit_native_tables(mod, model, objects, functions):
+    """Validate the source words and assign ordinary C pointers to the table fields."""
+    declarations = []
+    aliases = {}
+    refs = []
+    assignments = []
+    native = native_tables(model)
+    if not native:
+        return declarations, refs, assignments
+    starts = [obj[0] for obj in objects]
+    links = json.loads((ROOT / f'build/reloc/links_{mod}.json').read_text())
+    resident = {addr: owner for owner, sites in links['cross'].items() for addr in sites}
+
+    def ref(address):
+        offset = address - model['base']
+        value, = struct.unpack_from('<I', model['payload'], offset)
+        refs.append(f'    {{ 0x{offset:X}u, 0x{value:08X}u }},')
+        return value
+
+    def name_target(value):
+        if value == 0:
+            return 'NULL'
+        obj = find_object(objects, starts, value)
+        if obj is None:
+            raise SystemExit(f'{mod}: IFF name 0x{value:08X} has no backing object')
+        begin, _, symbol, _ = obj
+        offset = value - begin + begin % 4
+        return f'(const char *)&{symbol} + 0x{offset:X}'
+
+    def callback(address, result, params):
+        value = ref(address)
+        if value == 0:
+            return 'NULL'
+        owner = resident.get(address, mod)
+        name = functions[owner].get(value) or functions['main'].get(value)
+        if name is None:
+            raise SystemExit(f'{mod}: unknown callback 0x{value:08X} in table at 0x{address:08X}')
+        key = (name, result, params)
+        alias = aliases.get(key)
+        if alias is None:
+            alias = f'ImportCallback_{len(aliases)}'
+            aliases[key] = alias
+            declarations.append(f'{result} {alias}({params}) PLAT_LABEL("{name}");')
+        return alias
+
+    for start, size, name, declaration in native:
+        declarations.append(f'{declaration};')
+        if declaration.startswith('IffChunkDef '):
+            for index, address in enumerate(range(start, start + size, 8)):
+                text = name_target(ref(address))
+                fn = callback(address + 4, 'int', 'const u8 *, const char *, u32, void *')
+                assignments.append(f'    {name}[{index}] = (IffChunkDef){{ {text}, {fn} }};')
+        else:
+            for index, address in enumerate(range(start, start + size, 4)):
+                fn = callback(address, *CALLBACK_SIGNATURES[declaration.split()[0]])
+                assignments.append(f'    {name}[{index}] = {fn};')
+    return declarations, refs, assignments
+
+
+def emit(mod, model, objects, functions):
     cap = mod.capitalize()
     base = model['base']
     payload = model['payload']
@@ -103,6 +183,7 @@ def emit(mod, model, objects):
     out += ['#include "%s"' % header.removeprefix('include/') for header in model['heads']]
     aliases = [f'/* Generated by tools/codegen/gen_objects.py {mod}. Do not edit. */']
     offsets = {}
+    native_names = {field[2] for field in native_tables(model)}
     fields = []
     out.append('')
     reset_bytes = 0
@@ -154,7 +235,7 @@ def emit(mod, model, objects):
     for line in model['aliases']:
         name, rhs = line.split(' = ', 1)
         name = name[1:]
-        if name in offsets:
+        if name in offsets or name in native_names:
             continue
         if name in EXTERNAL:
             offsets[name] = EXTERNAL[name]
@@ -173,8 +254,18 @@ def emit(mod, model, objects):
         offsets[name] = symbol, address - begin + begin % 4
     for name, (symbol, offset) in sorted(offsets.items()):
         aliases.append(f'_{name} = _{symbol} + 0x{offset:X};')
-    out += [f'const DataImportField {cap}ImportFields[] = {{', *fields, '};',
-            f'const int {cap}ImportFieldCount = sizeof({cap}ImportFields) / sizeof({cap}ImportFields[0]);']
+    declarations, refs, assignments = emit_native_tables(mod, model, objects, functions)
+    if refs:
+        out += [*declarations, '', 'static const DataImportRef References[] = {', *refs, '};', '']
+    out += ['static const DataImportField Fields[] = {', *fields, '};', '',
+            f'int Data_Import{cap}(const u8 *image, u32 length)', '{']
+    validation = 'References, sizeof(References) / sizeof(References[0])' if refs else 'NULL, 0'
+    call = f'Data_Import(image, length, Fields, sizeof(Fields) / sizeof(Fields[0]), {validation})'
+    if assignments:
+        out += [f'    if (!{call}) {{', '        return 0;', '    }', '', *assignments, '    return 1;']
+    else:
+        out.append(f'    return {call};')
+    out.append('}')
     write(f'src/data/import_{mod}.c', out)
     write(f'src/data/objects_{mod}.ld', aliases)
     print(f'{mod}: {len(objects)} objects, {import_bytes} bytes loaded, {reset_bytes} bytes zeroed separately')
@@ -251,8 +342,13 @@ def emit_bindings(mod, models, objects, functions):
         for source in sorted(set(sources)):
             add(table, source, functions[resident].get(word(source)), True)
         excluded.update(sources)
+    native_targets = [field for owner in dict.fromkeys((mod, 'main')) for field in native_tables(models[owner])]
     for source in sorted(set(metadata['data']) - excluded):
-        add(ordinary, source, data_target(word(source), False))
+        value = word(source)
+        for address, size, name, _ in native_targets:
+            if address <= value < address + size:
+                raise SystemExit(f'{mod}: reference at 0x{source:08X} into native table {name}')
+        add(ordinary, source, data_target(value, False))
     excluded.update(tables[ordinary])
     for begin, end in model['regions']:
         for source in range(begin & ~3, min(end, base + len(payload)) - 3, 4):
@@ -284,7 +380,7 @@ def main():
     functions = {mod: {address: name for name, (address, kind, _) in symbols(mod).items()
                        if kind == 'func'} for mod in MODULES}
     for mod in MODULES:
-        emit(mod, models[mod], objects[mod])
+        emit(mod, models[mod], objects[mod], functions)
         emit_bindings(mod, models, objects, functions)
 
 

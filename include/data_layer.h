@@ -33,7 +33,11 @@ typedef struct DataBindingTable {
 /* Validates every field and reference before copying any objects into host storage. */
 int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int fieldCount,
                 const DataImportRef *refs, int refCount);
+int Data_ImportMain(const u8 *image, u32 length);
+int Data_ImportOvl1(const u8 *image, u32 length);
+int Data_ImportOvl2(const u8 *image, u32 length);
 int Data_ImportOvl4(const u8 *image, u32 length);
+int Data_ImportOvl5(const u8 *image, u32 length);
 int Data_ImportOvl6(const u8 *image, u32 length);
 
 void Data_Init(void);

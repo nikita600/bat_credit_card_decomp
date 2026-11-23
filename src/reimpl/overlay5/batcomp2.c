@@ -507,7 +507,7 @@ int LoadScreenSubFile(AssetEntry *entry, u32 id)
     if (r != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x6C5);
     }
-    ParseIffFile(P32_GET(BC->buf20), (const IffChunkDef *)BatcompIffHandlersB, 0);
+    ParseIffFile(P32_GET(BC->buf20), BatcompIffHandlersB, 0);
     BC->viewX = 0xDC;
     BC->curId = id;
     BC->menuData = 0;
@@ -1162,7 +1162,7 @@ void ToggleSelectedRecord(MenuItem *rec)
 // 0x80012A94
 /* Stores the picture pointer `data` in the table of 300 picture slots at BC + 0x24, indexed by the number in `name`
  * (text); the index must be below 300. Returns 0. */
-int StorePictureSlot(u32 data, const char *name)
+int StorePictureSlot(const u8 *data, const char *name, u32 size, void *arg)
 {
     u16 n = ParseDecimal(name);
     int r = 0;
@@ -1170,7 +1170,7 @@ int StorePictureSlot(u32 data, const char *name)
     if (n >= 0x12C) {
         CORE_FAIL(Batcomp2SourceName, 0xBAD);
     }
-    P32_SET(BC->pics[n], (void *)(uptr)(u32)data);
+    P32_SET(BC->pics[n], (void *)data);
     return r;
 }
 
@@ -1706,11 +1706,11 @@ void DrawListItem(u32 a0, u32 a1, MenuItem *item, Menu *page)
 // 0x800140CC
 /* Stores the data block `data` in the table of 256 sub picture slots at BC + 0x554, indexed by the number that follows
  * the first character of `name`. Returns 0. */
-int StoreSubPictureSlot(u32 data, const char *name)
+int StoreSubPictureSlot(const u8 *data, const char *name, u32 size, void *arg)
 {
     u16 n = ParseDecimal(name + 1);
 
-    P32_SET(BC->subPics[n], (void *)(uptr)(u32)data);
+    P32_SET(BC->subPics[n], (void *)data);
     return 0;
 }
 
@@ -1771,7 +1771,7 @@ void InitBatComputer(u32 a0)
     if (LoadSubFile(s4, buf, (u8 *)BC->text954) != 0) {
         CORE_FAIL(Batcomp2SourceName, 0x101B);
     }
-    ParseIffFile(buf, (const IffChunkDef *)BatcompIffHandlersA, 0);
+    ParseIffFile(buf, BatcompIffHandlersA, 0);
     sprintf(BC->text954, ModelNameFormat, s2);
     LoadModelsSubFile(2, (u8 *)BC->text954);
     if (!(GameFlags & 0x200)) {

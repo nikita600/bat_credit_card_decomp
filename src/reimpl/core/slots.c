@@ -13,16 +13,14 @@
 
 #define POOL_FREE_ALL(pool) \
     do { \
-        FileSlot *n_ = P32_GET(FreeSlotLists[pool].free); \
+        FileSlot *n_ = FreeSlotLists[pool].free; \
         while (n_ != NULL) { \
             FileSlot *nx_ = n_->next; \
             FreeSlotStorage(n_); \
             n_ = nx_; \
         } \
-        P32_SET(FreeSlotLists[pool].free, NULL); \
+        FreeSlotLists[pool].free = NULL; \
     } while (0)
-
-GVAR(u32, DefaultSlotBlockSize, []);
 
 GVAR(SlotPool, FreeSlotLists, [8]);
 
@@ -64,7 +62,7 @@ void SetDefaultSlotBlockSizeRounded(u32 size);    // 0x8005030C
 /* fragment: rounds the size up to 4 and runs into SetDefaultSlotBlockSize */
 void SetDefaultSlotBlockSize(u32 z)
 {
-    DefaultSlotBlockSize[0] = z;
+    FreeSlotLists[1].size = z;
 }
 
 // 0x8005031C
@@ -105,9 +103,9 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
         }
     }
 
-    slot = P32_GET(FreeSlotLists[pool].free);
+    slot = FreeSlotLists[pool].free;
     if (slot != NULL) {
-        P32_SET(FreeSlotLists[pool].free, slot->next);
+        FreeSlotLists[pool].free = slot->next;
     } else {
         slot = AllocSlotStorage(SlotHeaderSize + size);
         if (slot == NULL) {
@@ -125,7 +123,8 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
     }
     (slot->next = NULL);
     (slot->prev = NULL);
-    (slot->callback = (int (*)(FileSlot *))cb);
+    slot->callback = (FileSlotFn)cb;
+    slot->savedCallback = NULL;
     slot->sp = 0;
     slot->flags = 0;
     slot->state = 0;
@@ -140,8 +139,8 @@ void ReleaseFileSlot(FileSlot *slot)
         if (slot->pool & 0x10) {
             int pool = slot->pool & 7;
 
-            (slot->next = P32_GET(FreeSlotLists[pool].free));
-            P32_SET(FreeSlotLists[pool].free, slot);
+            slot->next = FreeSlotLists[pool].free;
+            FreeSlotLists[pool].free = slot;
         } else {
             FreeSlotStorage(slot);
         }
@@ -389,7 +388,7 @@ void InitSlotPools(void)
     SetDefaultSlotBlockSizeRounded(0);
     SlotHeaderSize = sizeof(FileSlot);
     for (i = 0; i < 8; i++) {
-        P32_SET(FreeSlotLists[i].free, NULL);
+        FreeSlotLists[i].free = NULL;
         FreeSlotLists[i].size = 0;
     }
 }
