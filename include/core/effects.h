@@ -10,7 +10,7 @@ GVAR(u8, ModelListSlots, []);
 GVAR(u16, RunningEffectCount);
 GVAR(u32, RenderCameraPositionY, []);                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
 
-u32 AddModelListEntry(IList *list, int id, int arg);
+u32 AddModelListEntry(IList *list, int id, uptr arg);
 void ClearModelListEntry(IList *list, int id);
 void InitEffectTable(void);
 void PlaceShapePoints(const s32 *pos, struct MocapObj *obj, struct ModelEntry *rec);

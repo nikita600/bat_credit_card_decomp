@@ -60,8 +60,6 @@ typedef struct BatCompEntry {
  * 0x24: 300 picture pointers, 0x554: 256 sub picture pointers, 0x8DD4: text pointer table, 0x9414: OVERLAY4 table. */
 typedef void (*Ovl4Fn)(void);
 
-P32_DEFINE(Ovl4Fn);
-
 typedef struct BatCompState {
     u32 serialMem;                     /* 0x00: saved frame state (NextMemorySerial) */
     u16 serialMsg;                     /* 0x04: saved NextMessageSerial result */
@@ -124,7 +122,7 @@ typedef struct BatCompState {
     char text_D54[0x80];         /* 0xD54: name / text buffer */
     u8 picBuf[0x8000];           /* 0xDD4: unpacked picture data (UnpackData) */
     P32(char) texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
-    P32(Ovl4Fn) ovl4Table;       /* 0x9414: the OVERLAY4 function table */
+    P32(u32) ovl4Table;          /* 0x9414: the OVERLAY4 function words */
 } BatCompState;
 
 typedef char BatCompState_size_check[sizeof(BatCompState) == 0x9418 ? 1 : -1];
@@ -200,7 +198,7 @@ GVAR_FAR(const char, CmapChunkName, []);
 
 /* EXE data. */
 GVAR_FAR(u8, WhiteRgb, []);                /* white colour triple for the texture quad drawer */
-GVAR_FAR(const char *, TextStrings, []);       /* command name strings */
+GVAR_FAR(P32(cchar), TextStrings, []);       /* command name strings */
 GVAR_FAR(u32, ValueLabelText);
 GVAR_FAR(u32, NoControllerText);
 GVAR_FAR(u8, MissionProgress);
@@ -227,7 +225,7 @@ GVAR_FAR(u32, GameFlags);
 GVAR_FAR(u16, PadButtons, []);
 GVAR_FAR(u16, PadHeldState);
 GVAR_FAR(AssetEntry, ViewerAssetEntries, []);                /* file entry 83 of AssetTable (entry 84 follows) */
-GVAR_FAR(const char *, CardSlotLabelFormat);
+GVAR_FAR(P32(cchar), CardSlotLabelFormat);
 GVAR_FAR(P32(struct_BatCompState), BatCompStateBlock);
 GVAR_FAR(P32(struct_BatCompVtbl), ViewerDriverTable);
 GVAR_FAR(P32(struct_BatCompEntry), BatcompEntries);

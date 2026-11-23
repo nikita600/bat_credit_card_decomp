@@ -9,7 +9,7 @@
 /* Looks for an id for which `test` succeeds, starting at the list's cursor and wrapping from `count`
  * back to 1; at most count-1 ids are tried. On success the id is stored in slots[index] and becomes
  * the new cursor. If every try fails the game halts. */
-void AddModelEntry(IList *list, int index, int arg, ModelsTestFn test)
+void AddModelEntry(IList *list, int index, uptr arg, ModelsTestFn test)
 {
     int tries = list->count - 1;
     u32 id = list->cursor;       /* not kept to 8 bits: it may reach 256 before the wrap check */
@@ -42,7 +42,7 @@ void AddModelEntry(IList *list, int index, int arg, ModelsTestFn test)
 /* Sets up `list`: `size` slot bytes at `slots` are cleared, the ids run from 1 to `count`, the cursor starts at 1.
  * `entries` is the optional entry pointer table (only the model list has one). `init` is then called once for each
  * index 0..count-1, so the owner can prepare its entries. */
-void InitIdList(IList *list, u32 size, u32 count, u8 *slots, void **entries, IListInitFn init)
+void InitIdList(IList *list, u32 size, u32 count, u8 *slots, VoidPtr *entries, IListInitFn init)
 {
     u16 i;
     u16 n = (u16)count;          /* the arguments are 16 bit values, the caller's upper bits do not count */

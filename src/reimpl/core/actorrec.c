@@ -187,10 +187,10 @@ void ResetActorRecordState(void *a)
 }
 
 // 0x80038FBC
-/* Is `index` below the size of the table that hangs four pointers deep off `obj`? (`unused` is not read.) */
-int IsRecordIndexInRange(void *unused, HostObj *obj, int index)
+/* Checks whether the actor record index is valid for the script's map piece. */
+int IsRecordIndexInRange(void *unused, EvScript *obj, int index)
 {
-    return (u16)index < obj->mid->holder->table->count;
+    return (u16)index < MAP_HEADER((MapObj *)P32_GET(obj->piece))->numActors;
 }
 
 // 0x80038FE4

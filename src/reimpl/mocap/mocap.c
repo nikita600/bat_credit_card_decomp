@@ -27,7 +27,7 @@
 /* The part of an enemy object the command queue uses (the layout of EnemyObj in ovl2.h). */
 typedef struct CmdActor {
     u8 pad00[0x38];
-    MocapObj *mocap;             /* 0x38 */
+    P32(struct_MocapObj) mocap;  /* 0x38 */
     u8 pad3C[0x29];
     u8 f65;                      /* 0x65: set to 0x3C after an attack */
     u8 pad66[0x20];
@@ -35,7 +35,7 @@ typedef struct CmdActor {
 } CmdActor;
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
-GVAR(RayObj *, MapSelectorObject);       /* the world object of the current map selector */
+GVAR(P32(struct_RayObj), MapSelectorObject);       /* the world object of the current map selector */
 
 GVAR(u32, SavedStackPointer);           /* the stack pointer that SetSp returned */
 
@@ -89,7 +89,7 @@ void SetupMapView(s16 sel)
     row = (s32)RenderCameraPositionZ[0] / 0x8000;
     MiddleCellRow = row;
     MapBaseIndex = col + (row << 7);
-    MapSelectorObject = &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF];
+    P32_SET(MapSelectorObject, &WorldObjects[*(u32 *)(OverlayLoadArea + sel * 4) & 0xF]);
     PLAT_STACK_ENTER();
     ClearSeenTiles();
     DrawVisibleCells();
@@ -248,7 +248,7 @@ void ReleaseModelSelectorSlots(ModelEntry *entry)
 // 0x800272C8
 /* IFF handler "WEI": stores the data in the first free slot of WeiTable (10 slots) and remembers the slot in the
  * model entry named by the id. Returns 0. */
-int WEIChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
+int WEIChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
     ModelEntry *entry = GetModelEntry((u16)ParseDecimal(id + 1));
     s16 i;
@@ -267,7 +267,7 @@ int WEIChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
 
 // 0x8002735C
 /* IFF handler for skeletons: like WEIChunkHandler, but with SkeletonTable and the model entry's f6. */
-int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
+int SkeletonChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
     ModelEntry *entry = GetModelEntry((u16)ParseDecimal(id + 1));
     s16 i;
@@ -1094,7 +1094,7 @@ u8 ConsumeScriptFlag(void)
 /* Runs the three queued command bytes of the player's state block (obj + 0x68), clearing each one. */
 void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
 {
-    ActorDef *info = obj->def;
+    ActorDef *info = P32_GET(obj->def);
     MocapObj *state = P32_GET(obj->mocap);
     u16 i;
 
@@ -1154,7 +1154,7 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
 void RunActorCommandQueue(int unused, void *obj_, Actor *pos)
 {
     CmdActor *obj = (CmdActor *)obj_;
-    MocapObj *state = obj->mocap;
+    MocapObj *state = P32_GET(obj->mocap);
     u16 i;
 
     for (i = 0; i < 3; i++) {

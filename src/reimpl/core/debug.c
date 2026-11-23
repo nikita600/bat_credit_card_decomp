@@ -8,13 +8,13 @@
 
 /* ---- debug console state ---- */
 
-GVAR(ConCharFn, PrintCharHook);
+GVAR(P32F(ConCharFn), PrintCharHook);
 
-GVAR(ConOutFn, ConsoleOutputHook);
+GVAR(P32F(ConOutFn), ConsoleOutputHook);
 
-GVAR(HaltHookFn, ConsoleHaltHook);
+GVAR(P32F(HaltHookFn), ConsoleHaltHook);
 
-GVAR(PauseHookFn, ConsolePauseHook);
+GVAR(P32F(PauseHookFn), ConsolePauseHook);
 
 u32 DebugPutChar(u32 col, u32 ch);
 
@@ -42,40 +42,40 @@ void ResetDebugConsole(void)
 {
     s16 i;
 
-    ConsoleHaltHook = 0;
-    ConsolePauseHook = 0;
-    ConsoleOutputHook = 0;
+    P32_SET(ConsoleHaltHook, 0);
+    P32_SET(ConsolePauseHook, 0);
+    P32_SET(ConsoleOutputHook, 0);
     for (i = 0; i < CON_LINES; i++) {
         ConsoleLines[i][0] = 0;
     }
     ConsoleWriteLine = 0;
     ConsoleLastLine = 0;
     DebugConsoleFlags = 0;
-    PrintCharHook = (ConCharFn)DebugPutChar;
+    P32_SET(PrintCharHook, (ConCharFn)DebugPutChar);
 }
 
 // 0x8004D034
 void SetDebugOutputFunc(u32 fn)
 {
-    PrintCharHook = (ConCharFn)(uptr)(u32)fn;
+    P32_SET(PrintCharHook, (ConCharFn)(uptr)(u32)fn);
 }
 
 // 0x8004D040
 void SetDebugFlagWord(u32 a)
 {
-    ConsoleOutputHook = (ConOutFn)(uptr)(u32)a;
+    P32_SET(ConsoleOutputHook, (ConOutFn)(uptr)(u32)a);
 }
 
 // 0x8004D04C
 void SetHaltFunc(u32 a)
 {
-    ConsoleHaltHook = (HaltHookFn)(uptr)(u32)a;
+    P32_SET(ConsoleHaltHook, (HaltHookFn)(uptr)(u32)a);
 }
 
 // 0x8004D058
 void SetPauseFunc(u32 a)
 {
-    ConsolePauseHook = (PauseHookFn)(uptr)(u32)a;
+    P32_SET(ConsolePauseHook, (PauseHookFn)(uptr)(u32)a);
 }
 
 // 0x8004D064
@@ -104,7 +104,7 @@ void SendConsoleLinesToHook(u32 count)
 
     ConsoleFlushCount++;
     while ((s16)n > 0) {
-        ConsoleOutputHook(8, (u16)(n - 1), ConsoleLines[(s16)line]);
+        P32_GET(ConsoleOutputHook)(8, (u16)(n - 1), ConsoleLines[(s16)line]);
         line = (line - 1) & 0x3F;
         n--;
     }
@@ -195,7 +195,7 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
 void SendHookCommand(u32 arg)
 {
     if (DebugConsoleFlags & 2) {
-        ConsoleOutputHook(8, 0x18, (void *)(uptr)(u32)arg);
+        P32_GET(ConsoleOutputHook)(8, 0x18, (void *)(uptr)(u32)arg);
     }
 }
 
@@ -209,9 +209,9 @@ void EmptyDebugFunc2(void)
 void HaltProgram(void)
 {
     DebugPrintf((u32)(uptr)InternalErrorText);
-    if (ConsoleHaltHook) {
+    if (P32_GET(ConsoleHaltHook)) {
         for (;;) {
-            ConsoleHaltHook();
+            P32_GET(ConsoleHaltHook)();
         }
     }
 }
@@ -220,9 +220,9 @@ void HaltProgram(void)
 /* Prints the pause message and calls the pause hook (if there is one). */
 void DebugPause(void)
 {
-    if (ConsolePauseHook) {
+    if (P32_GET(ConsolePauseHook)) {
         DebugPrintf((u32)(uptr)ProgramPausedText);
-        ConsolePauseHook();
+        P32_GET(ConsolePauseHook)();
     }
 }
 
@@ -273,14 +273,14 @@ void DebugPrintf(u32 fmt, ...)
     u32 col = 0;
     u32 digit = 0;
 
-    if (PrintCharHook == 0) {
+    if (P32_GET(PrintCharHook) == 0) {
         return;
     }
     __builtin_va_start(ap, fmt);
 
     while (*p != 0) {
         if (*p != '%') {
-            col = PrintCharHook(col, *p);
+            col = P32_GET(PrintCharHook)(col, *p);
             p++;
             continue;
         }
@@ -290,7 +290,7 @@ void DebugPrintf(u32 fmt, ...)
             u32 a = __builtin_va_arg(ap, u32);
 
             p++;
-            col = PrintCharHook(col, (u8)a);
+            col = P32_GET(PrintCharHook)(col, (u8)a);
             break;
         }
         case 's': {
@@ -300,7 +300,7 @@ void DebugPrintf(u32 fmt, ...)
             p++;
             ch = *s;
             while (ch != 0) {
-                col = PrintCharHook(col, ch);
+                col = P32_GET(PrintCharHook)(col, ch);
                 s++;
                 ch = *s;
             }
@@ -352,7 +352,7 @@ void DebugPrintf(u32 fmt, ...)
             p++;
 
             if (neg) {
-                col = PrintCharHook(col, '-');
+                col = P32_GET(PrintCharHook)(col, '-');
             }
             /* skip the leading zeros: find the first non-zero digit (a zero value prints one '0') */
             for (;;) {
@@ -367,14 +367,14 @@ void DebugPrintf(u32 fmt, ...)
                     break;
                 }
             }
-            col = PrintCharHook(col, (digit + '0') & 0xFF);
+            col = P32_GET(PrintCharHook)(col, (digit + '0') & 0xFF);
             if (div != 0) {
                 do {
                     u32 idx;
 
                     digit = arg / div;
                     idx = (u16)digit;
-                    col = PrintCharHook(col, DigitChars[idx][0]);
+                    col = P32_GET(PrintCharHook)(col, DigitChars[idx][0]);
                     arg -= idx * div;
                     div /= base;
                 } while (div != 0);
@@ -382,10 +382,10 @@ void DebugPrintf(u32 fmt, ...)
             break;
         }
         default:
-            col = PrintCharHook(col, '%');
+            col = P32_GET(PrintCharHook)(col, '%');
             break;
         }
     }
     __builtin_va_end(ap);
-    PrintCharHook(col, 0);
+    P32_GET(PrintCharHook)(col, 0);
 }

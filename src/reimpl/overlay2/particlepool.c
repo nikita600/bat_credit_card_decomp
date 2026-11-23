@@ -31,8 +31,8 @@ void InitParticlePool(void)
  * (ParticlePool .. +0x15D4) is left alone. */
 void FreeParticleChain(void *list)
 {
-    Particle **head = (Particle **)list;
-    Particle *p = *head;
+    P32(struct_Particle) *head = list;
+    Particle *p = P32_GET((*head));
 
     if (p != NULL) {
         if ((u8 *)p < ParticlePool || (u8 *)p > ParticlePool + 0x15D4) {
@@ -47,21 +47,21 @@ void FreeParticleChain(void *list)
         P32_SET(ParticleFreeList, p);
         p = next;
     }
-    *head = NULL;
+    P32_SET((*head), NULL);
 }
 
 // 0x800CA6B0
 /* Empties a particle list: frees its chain when it points into the pool (FreeParticleChain) and clears the head. */
 void ClearParticleList(void *list)
 {
-    Particle **head = (Particle **)list;
-    Particle *p = *head;
+    P32(struct_Particle) *head = list;
+    Particle *p = P32_GET((*head));
 
     if (p != NULL) {
         if (!((u8 *)p < ParticlePool || (u8 *)p > ParticlePool + 0x15D4)) {
             FreeParticleChain(head);
         }
-        *head = NULL;
+        P32_SET((*head), NULL);
     }
 }
 
@@ -71,8 +71,8 @@ void ClearParticleList(void *list)
  * halfword 0x2A = 0. Returns it, or NULL. */
 void *AllocParticle(Actor *a, void *head_)
 {
-    Particle **head = (Particle **)head_;
-    Particle *p = *head;
+    P32(struct_Particle) *head = head_;
+    Particle *p = P32_GET((*head));
     Particle *n;
 
     if (p != NULL) {
@@ -90,8 +90,8 @@ void *AllocParticle(Actor *a, void *head_)
     P32_SET(ParticleFreeList, (Particle *)(uptr)(u32)n->next);
     n->b28 = 2;
     n->flags = 0;
-    (n->next = (u32)(uptr)*head);
-    *head = n;
+    (n->next = P32_RAW((*head)));
+    P32_SET((*head), n);
     return n;
 }
 
@@ -181,7 +181,7 @@ void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable)
 void DrawParticleChain(Actor *a, void *tex_, void *list)
 {
     TexRect *tex = (TexRect *)tex_;
-    Particle *p = *(Particle **)list;
+    Particle *p = P32_GET((*(P32(struct_Particle) *)list));
     s32 pos[4];
     PolyFT4 *prim = NULL;
     u32 f;
@@ -225,7 +225,7 @@ void DrawParticleChain(Actor *a, void *tex_, void *list)
  * CurrentOrderingTable at depth otz / 8. */
 void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
 {
-    Particle *p = *(Particle **)list;
+    Particle *p = P32_GET((*(P32(struct_Particle) *)list));
     s32 dv[3];
     s32 rv[4];
     s16 vtx[4][4];
@@ -274,7 +274,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
 
                 rec = P32_GET(o->rec);
                 if (rec == NULL) {
-                    rec = P32_GET(o->model)->sets[t >> 13];
+                    rec = P32_GET(P32_GET(o->model)->sets[t >> 13]);
                     if (rec == NULL) {
                         break;
                     }
@@ -322,7 +322,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
  * descriptor's +0x18..0x1A; a particle whose red is not above the descriptor's step gets lifetime 1. */
 void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void *list)
 {
-    Particle *p = *(Particle **)list;
+    Particle *p = P32_GET((*(P32(struct_Particle) *)list));
     s32 pos[3];
     PolyFT4 *prim = NULL;
 
@@ -355,8 +355,8 @@ void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void 
  * the four corner halfword triples, otherwise the position unless flag 0x100). A chain outside the pool is ignored. */
 void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
 {
-    Particle **list = (Particle **)list_;
-    Particle *p = *list;
+    P32(struct_Particle) *list = list_;
+    Particle *p = P32_GET((*list));
     Particle *prev = NULL;
     Particle *next;
     u32 f;
@@ -373,12 +373,12 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
         }
         if (p->b28 == 0) {
             if (p == P32_GET(ParticleFreeList)) {
-                *list = NULL;
+                P32_SET((*list), NULL);
                 return;
             }
             next = (Particle *)(uptr)(u32)p->next;
-            if (p == *list) {
-                *list = next;
+            if (p == P32_GET((*list))) {
+                P32_SET((*list), next);
             }
             if (prev != NULL) {
                 (prev->next = (u32)(uptr)next);

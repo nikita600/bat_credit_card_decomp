@@ -84,9 +84,9 @@ s16 GetSoundEntryPitch(int i)
 // 0x8003FC54
 /* IFF chunk handler of a sound bank: the chunk id is "<letter><number>"; the number selects the sound.
  * `arg` points to a u16, the slot of SfxHandles that receives the new handle. A handle of -1 is fatal. */
-int SfxChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
+int SfxChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
-    const u16 *slot = (const u16 *)(uptr)(u32)arg;
+    const u16 *slot = (const u16 *)arg;
     s32 handle;
     s16 number;
 
@@ -139,6 +139,6 @@ void SetupSfx(int file, const u8 *sub, int slot)
     if (LoadSubFile(entry, buffer, sub) != 0) {
         CORE_FAIL(SfxSourceName, 0x32E);
     }
-    ParseIffFile(buffer, SoundBankChunkHandlers, (u32)(uptr)&slot16);
+    ParseIffFile(buffer, SoundBankChunkHandlers, (uptr)&slot16);
     FreeMemory(buffer);
 }

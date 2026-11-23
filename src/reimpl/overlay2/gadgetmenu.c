@@ -140,7 +140,7 @@ void DrawSelectedEntryText(int a, int b, HudItem *it)
         s16 v = it->value;
 
         it->frame++;
-        sprintf(buf, MenuItemValueFormat, TextStrings[it->text], ValueLabelText, v);
+        sprintf(buf, MenuItemValueFormat, P32_GET(TextStrings[it->text]), ValueLabelText, v);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
@@ -161,7 +161,7 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
         } else {
             arg = (u32)(uptr)empty;
         }
-        sprintf(buf, MenuItemTextFormat, TextStrings[it->text], arg);
+        sprintf(buf, MenuItemTextFormat, P32_GET(TextStrings[it->text]), arg);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
@@ -250,7 +250,7 @@ void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
  * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
 void RefreshHudItemLists(void)
 {
-    ActorDef *p = ((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def;
+    ActorDef *p = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
     u16 i = 0;
     u32 sel = 1 << p->b27;
 
@@ -293,11 +293,11 @@ void DrawPanelDescription(int sel_)
     if (sel != -1) {
         e = PanelTextIndices + sel * 3;
         QueueTexturedQuadAt(&o[0], 0x16, ofs + 0xD8, &tex[0xD2], WhiteRgb, 0);
-        DrawText(0xFF, 0x26, ofs + 0xD9, TextStrings[e[0]]);
+        DrawText(0xFF, 0x26, ofs + 0xD9, P32_GET(TextStrings[e[0]]));
         QueueTexturedQuadAt(&o[2], 0x6D, ofs + 0xD8, &tex[0xD4], WhiteRgb, 0);
-        DrawText(0xFF, 0x7D, ofs + 0xD9, TextStrings[e[1]]);
+        DrawText(0xFF, 0x7D, ofs + 0xD9, P32_GET(TextStrings[e[1]]));
         QueueTexturedQuadAt(&o[4], 0xC4, ofs + 0xD8, &tex[0xCE], WhiteRgb, 0);
-        DrawText(0xFF, 0xD4, ofs + 0xD9, TextStrings[e[2]]);
+        DrawText(0xFF, 0xD4, ofs + 0xD9, P32_GET(TextStrings[e[2]]));
     }
     PanelTitleRect.y = (PanelSlidePhase * 250) / ONE + 0xD6;
     QueueTexturedQuad(&o[2], &PanelTitleRect, (TexRect *)GetTextureOffset(6) + 0x17, PanelTitleColour, 0x800);
@@ -309,13 +309,13 @@ void DrawPanelDescription(int sel_)
  * everything slides with the panel phase PanelSlidePhase. */
 void DrawGadgetSelectionScreen(void)
 {
-    ActorDef *inv = ((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def;
+    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
     int x = 0x28;
     int y = 0x36;
     u16 i = 0;
     u8 *pics;
 
-    DrawSlidingTitle(PaneTitleTextA);
+    DrawSlidingTitle(P32_GET(PaneTitleTextA));
     DrawHudFrameSlideIn();
     pics = GetTextureOffset(5);
     do {
@@ -338,7 +338,7 @@ void DrawGadgetSelectionScreen(void)
         ln = &GaugeColumnLines[i];
         DrawHudGauge((TexRect *)pics, P32_GET(ln->rgb), a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
         DrawHudGauge((TexRect *)pics, P32_GET(ln->rgb), a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
-        DrawText(0xFF, (s16)(x - ((PanelSlidePhase * 250) / ONE - 0x14)), (s16)(y + 0xD), TextStrings[ln->text]);
+        DrawText(0xFF, (s16)(x - ((PanelSlidePhase * 250) / ONE - 0x14)), (s16)(y + 0xD), P32_GET(TextStrings[ln->text]));
         DrawFormattedText(1, (s16)(x - (PanelSlidePhase * 250) / ONE), (s16)(y + 0x66), 0, IntFormat, b);
         x += 0x3E;
         i++;
@@ -414,7 +414,7 @@ void UpdatePaneWithText1(HudPane *pane)
 {
     UpdatePane(pane);
     DrawPanelDescription(1);
-    DrawSlidingTitle(PaneTitleText1);
+    DrawSlidingTitle(P32_GET(PaneTitleText1));
 }
 
 // 0x8009F580
@@ -423,7 +423,7 @@ void UpdatePaneWithText0(HudPane *pane)
 {
     UpdatePane(pane);
     DrawPanelDescription(0);
-    DrawSlidingTitle(PaneTitleText0);
+    DrawSlidingTitle(P32_GET(PaneTitleText0));
 }
 
 // 0x8009F5B8
@@ -445,7 +445,7 @@ void ScrollPaneNext(void *a0, HudPane *pane)
  * byte 0x27 of the inventory block. */
 void SelectGadgetItem(HudItem *it)
 {
-    ActorDef *inv = ((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def;
+    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
     HudMenu *m = &SecondListMenu;
     u16 k = 0;
 
@@ -469,7 +469,7 @@ void SelectGadgetItem(HudItem *it)
 /* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
 void ToggleGadgetSelection(HudItem *it)
 {
-    ActorDef *inv = ((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def;
+    ActorDef *inv = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def);
 
     ToggleMenuFlag();
     if (inv->boostTimer == 0) {
@@ -730,7 +730,7 @@ void DrawGadgetInfoWindow(HudPane *pane)
         break;
     }
     DrawCentredText((PanelSlidePhase * 250) / ONE + 0xD8, buf);
-    DrawSlidingTitle(FooterTitleText);
+    DrawSlidingTitle(P32_GET(FooterTitleText));
     col[0] = 0x28;
     col[1] = 0x28;
     col[2] = 0x3C;
@@ -843,7 +843,7 @@ void StartSpinningModel(int v)
  * grey, then advances *y by the text height + 8. The x position slides with the panel phase PanelSlidePhase. */
 void DrawHudItemName(u16 *x, u16 *y, HudItem *it)
 {
-    const char *s = TextStrings[it->text];
+    const char *s = P32_GET(TextStrings[it->text]);
     u8 rgb[3];
     Rect r;
 
@@ -929,14 +929,14 @@ void ActivateSoundSubMenu(HudItem *it)
 void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
 {
     if (pane->repeatDelay == 0) {
-        DrawCentredText(0x5A, GadgetMsgA);
-        DrawCentredText(0x78, GadgetMsgLine1);
-        DrawCentredText(0x82, GadgetMsgLine2);
+        DrawCentredText(0x5A, P32_GET(GadgetMsgA));
+        DrawCentredText(0x78, P32_GET(GadgetMsgLine1));
+        DrawCentredText(0x82, P32_GET(GadgetMsgLine2));
     } else {
-        DrawCentredText(0x5A, GadgetMsgB);
+        DrawCentredText(0x5A, P32_GET(GadgetMsgB));
     }
-    DrawCentredText(0x98, GadgetMsgFooter);
-    DrawCentredText(0xA2, TextStrings[it->key == 0 ? 9 : 8]);
+    DrawCentredText(0x98, P32_GET(GadgetMsgFooter));
+    DrawCentredText(0xA2, P32_GET(TextStrings[it->key == 0 ? 9 : 8]));
 }
 
 // 0x800A08CC
@@ -963,7 +963,7 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
         GameStateFlags[0] |= 2;
         ClearOrderingTables();
         for (i = 0; i < 2;) {
-            DrawText(0xFF, 0x80, 0x64, PauseText);
+            DrawText(0xFF, 0x80, 0x64, P32_GET(PauseText));
             i++;
             EndFrame();
         }

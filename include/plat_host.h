@@ -11,6 +11,7 @@ void *Plat_Ps1ToHost(u32 ps1);               /* PS1 address inside the arena -> 
 void Plat_TranslateOverlayTable(void);       /* OverlayAddressTable words -> arena pointers */
 u32 *Plat_ResolveTag(u32 tag);               /* 24 bit packet link -> pointer */
 int Plat_InArena(const void *p);
+int Plat_IsReadable(const void *p);
 void Plat_ProtectGuards(void);                /* debug flavour of the state objects: unreadable page behind each */
 const char *Plat_GuardName(const void *addr); /* the state object whose guard page contains addr */
 

@@ -128,7 +128,7 @@ void UpdateScreenFlash(u8 idx)
 void SetMinimapNibble(s16 x, s16 y, s16 val)
 {
     u16 sh = 0;
-    u16 *p = ((LevelDataArea *)LevelDataBase)->minimap + x / 4 + y * 8;
+    u16 *p = ((LevelDataArea *)P32_GET(LevelDataBase))->minimap + x / 4 + y * 8;
 
     switch (x & 3) {
     case 1: sh = 4; break;
@@ -143,7 +143,7 @@ void SetMinimapNibble(s16 x, s16 y, s16 val)
  * + 0x9800, centres the view (MinimapCenterX / MinimapCenterZ) and uploads the buffer to VRAM. Always returns 2. */
 int BuildMinimapBuffer(void)
 {
-    if (LevelDataBase != 0) {
+    if (P32_GET(LevelDataBase) != 0) {
         Vec3 pos;
         Actor *scene;
         u32 *map = (u32 *)OverlayLoadArea;
@@ -167,7 +167,7 @@ int BuildMinimapBuffer(void)
         GetCurrentLevelStartWorldPos(&pos);
         cx = (u32)pos.x >> 15;
         cz = (u32)pos.z >> 15;
-        out = ((LevelDataArea *)LevelDataBase)->minimap;
+        out = ((LevelDataArea *)P32_GET(LevelDataBase))->minimap;
         px = (u32)scene->x >> 15;
         pz = (u32)scene->z >> 15;
         for (row = 0; row < 0x20; row++) {
@@ -217,7 +217,7 @@ int BuildMinimapBuffer(void)
         rect.y = tex[1] + 0x20;
         rect.w = 8;
         rect.h = 0x20;
-        LoadImage(&rect, ((LevelDataArea *)LevelDataBase)->minimap);
+        LoadImage(&rect, ((LevelDataArea *)P32_GET(LevelDataBase))->minimap);
         DrawSync(0);
     }
     return 2;
@@ -822,7 +822,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
         HudMessageTimer = 0x50;
     }
     if (HudMessageTimer != 0) {
-        ActorDef *def = a->def;
+        ActorDef *def = P32_GET(a->def);
         int cur = 0;
 
 #define GAUGE_STEP(curf, tgtf)                     cur = def->curf;                     if ((int)HudGaugeValue < cur) {                         HudGaugeValue = cur;                     }                     if (def->tgtf < HudGaugeValue) {                         HudGaugeValue -= 2;                     }                     if (HudGaugeValue < def->tgtf) {                         HudGaugeValue += 2;                     }
@@ -979,7 +979,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     tex6 = (TexRect *)GetTextureOffset(6);
     fp = tex6 + 0x50;
     s4 = (TexRect *)GetTextureOffset(5);
-    s6 = a->def;
+    s6 = P32_GET(a->def);
     if (!(a->stateFlags & 4)) {
         DrawHudQuadRow(s6->b22, 0xDA);
     } else {

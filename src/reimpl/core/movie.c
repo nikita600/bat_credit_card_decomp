@@ -15,6 +15,10 @@
 
 #define MOVIE_READY (*(volatile u16 *)&CurrentMovieState.ready)   /* written by the decoder callback */
 
+#ifdef PTR32_HANDLES
+static char MoviePath[0x80];   /* MovieDesc.path stores the address in a four-byte field. */
+#endif
+
 // 0x8004B7B4
 /* Plays a movie from the disc: loads the work buffer, finds the file, then feeds the MDEC decoder
  * frame by frame until the movie ends, the abort flag is set, the PC player holds Tab or `abortCb` asks to stop.
@@ -385,7 +389,11 @@ void *AllocMemory2(u32 size)
  * buffers. The call is bracketed by NextMemorySerial / FreeAgedBlocks and only made when IsCdAvailable allows it. */
 void PlayMovieFile(MovieCb abortCb, MovieDesc *movie, Rect *a, Rect *b, int timeout)
 {
+#ifdef PTR32_HANDLES
+    char *name = MoviePath;
+#else
     char name[0x80];
+#endif
     u16 token;
 
     if (a == 0) {

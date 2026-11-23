@@ -1,14 +1,12 @@
 /* PC backend: program entry, start-up data and the small pieces every host build needs.
  *
- * main() maps the 2 MB of PS1 main RAM at their real addresses, copies the user's own SLUS_003.93 into it (so every game variable,
- * which is an absolute symbol at its PS1 address, has its starting value and every PS1 address stored in game data is a valid
- * pointer), replaces the function addresses in the game data with the host functions, then runs the game's own entry function
- * (GameMain = main of src/reimpl/main.c, renamed at compile time). The overlays are loaded by the game itself, later.
- * Needs a 32-bit build for now (game structs hold pointers in u32 fields). */
+ * Loads initial values from the user's SLUS_003.93 into the typed data objects, relocates address words, then runs GameMain.
+ * The game loads the overlays later. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <inttypes.h>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -17,12 +15,22 @@
 #include "data_layer.h"
 #include "plat_host.h"
 
+#if defined(_WIN64) != defined(PTR32_HANDLES)
+#error "Select the PC build architecture that matches the MinGW toolchain"
+#endif
+
 #define EXE_PATH   "disc/file_system/SLUS_003.93"
 #define EXE_HEADER 0x800u
-#define EXE_BASE   0x80010000u
-
-/* ---- diagnostics ---- */
 #define MAX_NAMES 512
+#ifdef _WIN64
+#define CONTEXT_IP(c) ((c)->Rip)
+#define CONTEXT_SP(c) ((c)->Rsp)
+#define ADDR2LINE "C:/msys64/mingw64/bin/addr2line.exe"
+#else
+#define CONTEXT_IP(c) ((c)->Eip)
+#define CONTEXT_SP(c) ((c)->Esp)
+#define ADDR2LINE "C:/msys64/mingw32/bin/addr2line.exe"
+#endif
 
 extern const RelocEntry MainRelocFunc[];
 extern const int MainRelocFuncCount;
@@ -146,10 +154,10 @@ static void Report(EXCEPTION_RECORD *er, CONTEXT *c, const char *title)
     char cmd[2048];
     char line[256];
     char addrs[1024] = "";
-    unsigned base = (unsigned)(size_t)GetModuleHandleA(NULL);
-    const unsigned char *pe = (const unsigned char *)(size_t)base;
-    unsigned imgSize = *(const unsigned *)(pe + *(const int *)(pe + 0x3C) + 24 + 56);
-    unsigned *sp = (unsigned *)(size_t)c->Esp;
+    uptr base = (uptr)GetModuleHandleA(NULL);
+    const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)base;
+    const IMAGE_NT_HEADERS *pe = (const IMAGE_NT_HEADERS *)(base + dos->e_lfanew);
+    uptr *sp = (uptr *)(uptr)CONTEXT_SP(c);
     int n = 0;
     int i;
     size_t len = 0;
@@ -158,34 +166,44 @@ static void Report(EXCEPTION_RECORD *er, CONTEXT *c, const char *title)
     if (Busy++) {
         return;
     }
-    len += (size_t)sprintf(text + len, "%s 0x%08lX at 0x%08lX", title, er->ExceptionCode, (unsigned long)(size_t)er->ExceptionAddress);
+    len += (size_t)sprintf(text + len, "%s 0x%08lX at 0x%" PRIXPTR, title, er->ExceptionCode, (uptr)er->ExceptionAddress);
     if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2) {
-        len += (size_t)sprintf(text + len, " (%s address 0x%08lX)", er->ExceptionInformation[0] == 0 ? "read of" : er->ExceptionInformation[0] == 1 ? "write to" : "execute at",
-                               (unsigned long)er->ExceptionInformation[1]);
+        len += (size_t)sprintf(text + len, " (%s address 0x%" PRIXPTR ")", er->ExceptionInformation[0] == 0 ? "read of" : er->ExceptionInformation[0] == 1 ? "write to" : "execute at",
+                               (uptr)er->ExceptionInformation[1]);
     }
     if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2 && Plat_GuardName((const void *)er->ExceptionInformation[1]) != NULL) {
         len += (size_t)sprintf(text + len, "\nOVERRUN: past the end of the state object %s", Plat_GuardName((const void *)er->ExceptionInformation[1]));
     }
+#ifdef _WIN64
+    len += (size_t)sprintf(text + len,
+                           "\nrax=%016llX rbx=%016llX rcx=%016llX rdx=%016llX"
+                           "\nrsi=%016llX rdi=%016llX rbp=%016llX rsp=%016llX"
+                           "\nr8 =%016llX r9 =%016llX r10=%016llX r11=%016llX"
+                           "\nr12=%016llX r13=%016llX r14=%016llX r15=%016llX\n\n",
+                           c->Rax, c->Rbx, c->Rcx, c->Rdx, c->Rsi, c->Rdi, c->Rbp, c->Rsp,
+                           c->R8, c->R9, c->R10, c->R11, c->R12, c->R13, c->R14, c->R15);
+#else
     len += (size_t)sprintf(text + len, "\neax=%08lX ebx=%08lX ecx=%08lX edx=%08lX\nesi=%08lX edi=%08lX ebp=%08lX esp=%08lX\n\n",
                            c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+#endif
     /* the faulting address first, then every stack word that points into the program's code (candidates for the call chain) */
-    sprintf(addrs, "0x%lX", (unsigned long)(size_t)er->ExceptionAddress);
+    sprintf(addrs, "0x%" PRIXPTR, (uptr)er->ExceptionAddress);
     for (i = 0; i < 4096 && n < 14; i++) {
-        unsigned w;
+        uptr w;
 
-        if (IsBadReadPtr(sp + i, 4)) {
+        if (IsBadReadPtr(sp + i, sizeof(*sp))) {
             break;
         }
         w = sp[i];
-        if (w > base + 0x1000 && w < base + imgSize && strlen(addrs) < sizeof(addrs) - 16) {
-            sprintf(addrs + strlen(addrs), " 0x%X", w - 1);
+        if (w > base + pe->OptionalHeader.BaseOfCode && w < base + pe->OptionalHeader.BaseOfCode + pe->OptionalHeader.SizeOfCode) {
+            sprintf(addrs + strlen(addrs), " 0x%" PRIXPTR, w - 1);
             n++;
         }
     }
     char exe[MAX_PATH];
 
     GetModuleFileNameA(NULL, exe, sizeof(exe));
-    sprintf(cmd, "\"C:/msys64/mingw32/bin/addr2line.exe\" -f -C -p -e %s %s 2>&1", exe, addrs);
+    sprintf(cmd, ADDR2LINE " -f -C -p -e \"%s\" %s 2>&1", exe, addrs);
     len += (size_t)sprintf(text + len, "Where (first line = crash, the rest are possible callers found on the stack):\n");
     f = _popen(cmd, "r");
     if (f != NULL) {
@@ -243,7 +261,7 @@ static DWORD WINAPI Watchdog(LPVOID arg)
             SuspendThread(MainThread);
             if (GetThreadContext(MainThread, &c)) {
                 er.ExceptionCode = 0xDEAD0001u;
-                er.ExceptionAddress = (PVOID)(size_t)c.Eip;
+                er.ExceptionAddress = (PVOID)(uptr)CONTEXT_IP(&c);
                 Report(&er, &c, "HANG (no frame for 8 s), main thread stuck: code");
             }
             ExitProcess(3);
@@ -279,10 +297,6 @@ int main(int argc, char **argv)
         return 1;
     }
     Lowmem_Init();
-    if (sizeof(void *) != 4) {
-        fprintf(stderr, "this build needs a 32-bit target (pointers are stored in u32 fields)\n");
-        return 1;
-    }
     exe = ReadWholeFile(EXE_PATH, &len);
     if (exe == NULL) {
         fprintf(stderr, "cannot read %s (run from the repository root, with your own game files in disc/)\n", EXE_PATH);

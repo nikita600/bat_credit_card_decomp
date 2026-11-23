@@ -45,9 +45,9 @@ GVAR_FAR(char, CardNameFormat, []);       /* "%s%s" */
 GVAR_FAR(char, CardPathFormat, []);       /* "%s%s" */
 GVAR_FAR(char, WildcardPattern, []);       /* "*" */
 
-GVAR_FAR(char *, TextStrings, []);      /* texts: [0] is the save file name, the others are labels */
-GVAR_FAR(char *, EmptySlotText);        /* text of an empty slot */
-GVAR_FAR(char *, CardLabelText);
+GVAR_FAR(P32(char), TextStrings, []);      /* texts: [0] is the save file name, the others are labels */
+GVAR_FAR(P32(char), EmptySlotText);        /* text of an empty slot */
+GVAR_FAR(P32(char), CardLabelText);
 GVAR_FAR(u32, CardHwEvent0);
 GVAR_FAR(u32, CardHwEvent1);
 GVAR_FAR(u32, CardHwEvent2);

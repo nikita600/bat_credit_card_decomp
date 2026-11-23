@@ -389,7 +389,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
             break;
         }
     }
-    if (plr && fp && !(pl->def->activeMask & 0x10)) {
+    if (plr && fp && !(P32_GET(pl->def)->activeMask & 0x10)) {
         obj->pushX = saved[0];
         obj->pushY = saved[1];
         obj->pushZ = saved[2];
@@ -428,7 +428,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     }
     a0 = 0;
     if (plr) {
-        a0 = (pl->def->activeMask & 0xA) != 0;
+        a0 = (P32_GET(pl->def)->activeMask & 0xA) != 0;
     }
     v = air && !hurt;            /* the player does not stand on it */
     switch (tile) {

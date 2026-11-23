@@ -259,11 +259,11 @@ GVAR_FAR(u16, ItemIconTable, []);
 GVAR_FAR(u32, TextStrings, []);
 extern u32 GameStateU PLAT_LABEL("GameState") FAR_DATA;
 GVAR(u16, PadButtons, []);
-GVAR_FAR(char *, CardResultOtherFormat);
-GVAR_FAR(char *, CardResult1Format);
-GVAR_FAR(char *, CardResult0Format);
-GVAR_FAR(char *, CardAbsentFormat);
-GVAR_FAR(char *, CardFlaggedFormat);
+GVAR_FAR(P32(char), CardResultOtherFormat);
+GVAR_FAR(P32(char), CardResult1Format);
+GVAR_FAR(P32(char), CardResult0Format);
+GVAR_FAR(P32(char), CardAbsentFormat);
+GVAR_FAR(P32(char), CardFlaggedFormat);
 
 GVAR_FAR(u16, PaletteBuffer, []);       /* 256 entry palette buffer */
 GVAR_FAR(u16, PaletteCache, []);       /* palette cache: 4 rows of 257 u16 (clut id, 256 colours) */
@@ -283,15 +283,15 @@ GVAR_FAR(u16, IdleTimer);
 GVAR_FAR(s16, CardSlotCooldown, [2]);
 GVAR_FAR(s32, PollFrameCounter);         /* frame counter of the device polling */
 GVAR_FAR(u16, CardPresenceBits);         /* bit 0 / 1: device in port 0 / 1 */
-GVAR_FAR(char *, CardMessageLine1);
-GVAR_FAR(char *, CardMessageLine2);
-GVAR_FAR(char *, CardMessageLine3);
-GVAR_FAR(char *, CardMessageLine4);
-GVAR_FAR(char *, CardMessageLine5);
-GVAR_FAR(char *, CardPromptText);
-GVAR_FAR(char *, CardSlot1StatusText);
-GVAR_FAR(char *, CardSlot2StatusText);
-GVAR_FAR(char *, CardSlotLabelFormat);
+GVAR_FAR(P32(char), CardMessageLine1);
+GVAR_FAR(P32(char), CardMessageLine2);
+GVAR_FAR(P32(char), CardMessageLine3);
+GVAR_FAR(P32(char), CardMessageLine4);
+GVAR_FAR(P32(char), CardMessageLine5);
+GVAR_FAR(P32(char), CardPromptText);
+GVAR_FAR(P32(char), CardSlot1StatusText);
+GVAR_FAR(P32(char), CardSlot2StatusText);
+GVAR_FAR(P32(char), CardSlotLabelFormat);
 GVAR_FAR(P32(struct_DevOps), DeviceOps);
 GVAR_FAR(Ovl1Blit, BackdropBlitRequest);
 GVAR_FAR(u8, BackdropPrimPair, []);        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
@@ -299,7 +299,7 @@ GVAR_FAR(u16, FrontEndImage2W);
 GVAR_FAR(u16, FrontEndImage2H);
 GVAR_FAR(u16, FrontEndImage3W);
 GVAR_FAR(u16, FrontEndImage3H);
-GVAR_FAR(char *, PauseText);
+GVAR_FAR(P32(char), PauseText);
 GVAR_FAR(u16, DpadDirection);
 GVAR_FAR(u16, BackdropActive);
 GVAR_FAR(u16, ScreenState);
@@ -383,9 +383,9 @@ GVAR_FAR(s32, LightBoostB);
 GVAR_FAR(s16, LightPointX);
 GVAR_FAR(s16, LightPointY);
 GVAR_FAR(s16, LightPointZ);
-GVAR_FAR(char *, OptionEntry1Text);
-GVAR_FAR(char *, OptionEntry0Text);
-GVAR_FAR(char *, OptionEntry3Text);
+GVAR_FAR(P32(char), OptionEntry1Text);
+GVAR_FAR(P32(char), OptionEntry0Text);
+GVAR_FAR(P32(char), OptionEntry3Text);
 GVAR_FAR(P32(char), OptionConfirmText);
 GVAR_FAR(u8, TopMovieDesc, []);
 GVAR_FAR(u8, FrontEndSfxTag, []);
@@ -403,9 +403,9 @@ GVAR_FAR(u16, MenuTextIdRows, []);       /* rows of 16 text ids: by direction / 
 GVAR_FAR(u16, ButtonLayoutTable, []);       /* rows of 16 option numbers: which options each selection can reach */
 GVAR_FAR(u16, MenuDpadDirections, []);   /* d-pad direction of each of the first 5 option boxes */
 GVAR_FAR(char, OptionsPageTitleFormat, []);
-GVAR_FAR(char *, OptionsPageTitleText);
-GVAR_FAR(char *, OptionsItemText);
-GVAR_FAR(char *, OptionsHintText);
+GVAR_FAR(P32(char), OptionsPageTitleText);
+GVAR_FAR(P32(char), OptionsItemText);
+GVAR_FAR(P32(char), OptionsHintText);
 GVAR_FAR(s16, OptionSliderMax);
 GVAR_FAR(u8, LetterWidths, []);        /* width of each letter model */
 GVAR_FAR(u8, CursorBlinkColourA, []);

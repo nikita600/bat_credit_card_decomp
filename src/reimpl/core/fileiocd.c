@@ -11,7 +11,7 @@
 
 #define CD_RETRY_LIMIT 8
 
-GVAR(AssetEntry *, CdLoadEntry);
+GVAR(P32(struct_AssetEntry), CdLoadEntry);
 
 // 0x8004FC18
 void InitCdLoader(void)
@@ -163,7 +163,7 @@ int StartAssetRead(u32 key, u32 dest, int start, int sectors)
         return 1;
     }
     CdLoadSector = start;
-    CdLoadEntry = entry;
+    P32_SET(CdLoadEntry, entry);
     CdIntToPos(CdPosToInt(entry->pos) + start, CdLoadPos);
     CdLoadSectors = sectors;
     CdLoadDest = dest;

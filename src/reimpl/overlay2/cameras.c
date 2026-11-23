@@ -1402,7 +1402,7 @@ int HandleSetMapObjectByteEvent(const u8 *rec, void *obj)
     u32 k = rec[1];
 
     if (k < 0x84) {
-        MapObj *t = ((MapRefObj *)P32_GET(((FileSlot *)obj)->obj))->map;
+        MapObj *t = P32_GET(((MapRefObj *)P32_GET(((FileSlot *)obj)->obj))->map);
 
         if (t != 0) {
             MAP_KIND_BYTE(t, k) = rec[2];

@@ -5,7 +5,7 @@
 #include "game.h"
 
 GVAR(u16, SubdividedFakeCommand, []);               /* the fake command of RenderPolyHandlerSubdivided, followed by its vertex order table */
-GVAR(u32 *, GpAnchor);
+GVAR(P32(u32), GpAnchor);
 GVAR(u32, SubdividedPrimCount);                 /* debug counter: subdivided primitives */
 
 void RenderPolyCommands(RenderReq *req);

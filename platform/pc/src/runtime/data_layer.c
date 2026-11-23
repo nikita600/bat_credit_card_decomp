@@ -103,7 +103,7 @@ int Data_TranslateWords(int mod)
             }
             p = Data_ToHost(*w, ts, nts);
             if (p != NULL) {
-                *w = (u32)(size_t)p;
+                *w = Reloc_HostWord(p);
                 n2++;
             }
         }

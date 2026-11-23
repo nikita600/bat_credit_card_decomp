@@ -742,28 +742,6 @@ void DrawPrim(void *prim)
     NotifyDrawComplete();
 }
 
-/* Is the memory behind a chain link readable? (VirtualQuery, not IsBadReadPtr: that one raises first-chance exceptions that stop a debugger.) */
-typedef struct {
-    void *base;
-    void *allocBase;
-    unsigned long allocProtect;
-    unsigned long size;
-    unsigned long State;
-    unsigned long Protect;
-    unsigned long Type;
-} MemInfo;   /* MEMORY_BASIC_INFORMATION (windows.h clashes with the names here) */
-unsigned long __stdcall VirtualQuery(const void *p, MemInfo *mi, unsigned long len);
-
-static int Readable(const void *p)
-{
-    MemInfo mi;
-
-    if (VirtualQuery(p, &mi, sizeof(mi)) == 0 || mi.State != 0x1000 /* MEM_COMMIT */) {
-        return 0;
-    }
-    return (mi.Protect & (0x01 /* PAGE_NOACCESS */ | 0x100 /* PAGE_GUARD */)) == 0;
-}
-
 // 0x8005BD64
 /* Draws the packets in an ordering table and signals completion once. */
 void DrawOTag(u32 *ot)
@@ -790,7 +768,7 @@ void DrawOTag(u32 *ot)
             break;
         }
         p = Resolve(tag);
-        if (!Plat_InArena(p) && (!Readable(p) || !Readable((const char *)p + 7))) {
+        if (!Plat_InArena(p) && (!Plat_IsReadable(p) || !Plat_IsReadable((const char *)p + 7))) {
             static int Reported;
 
             if (Reported++ < 20) {

@@ -10,55 +10,55 @@
 /* Releases the voice of a note slot and marks the slot free. */
 #define NOTE_FREE(n)     do {         StopVoice((n)->handle);         (n)->handle = -1;         ((n)->owner = -1);         (n)->timer = -1;         (n)->chan = 0xFF;     } while (0)
 
-u32 ReadVarLengthNumber(const u8 **pp);
+u32 ReadVarLengthNumber(P32(cu8) *pp);
 
-u32 ReadBigEndianWord(const u8 **pp);
+u32 ReadBigEndianWord(P32(cu8) *pp);
 
 // 0x800444F8
 /* Reads a variable-length number (7 bits per byte, high bit = more) and advances *pp. */
-u32 ReadVarLengthNumber(const u8 **pp)
+u32 ReadVarLengthNumber(P32(cu8) *pp)
 {
-    const u8 *q = *pp;
+    const u8 *q = P32_GET((*pp));
     u32 v = *q & 0x7F;
     u32 b;
 
     if (*q & 0x80) {
         do {
             v <<= 7;
-            *pp = q + 1;
+            P32_SET((*pp), q + 1);
             b = q[1];
             q++;
             v += b & 0x7F;
         } while (b & 0x80);
     }
-    *pp = *pp + 1;
+    P32_SET((*pp), P32_GET((*pp)) + 1);
     return v;
 }
 
 // 0x80044554
 /* Reads a big-endian signed halfword through a byte cursor and advances it by 2. */
-s16 ReadBigEndianS16(const u8 **cursor)
+s16 ReadBigEndianS16(P32(cu8) *cursor)
 {
-    const u8 *p = *cursor;
+    const u8 *p = P32_GET((*cursor));
 
-    *cursor = p + 2;
+    P32_SET((*cursor), p + 2);
     return (s16)((p[0] << 8) + p[1]);
 }
 
 // 0x80044588
 /* Reads a big-endian word and advances *pp by 4. */
-u32 ReadBigEndianWord(const u8 **pp)
+u32 ReadBigEndianWord(P32(cu8) *pp)
 {
-    const u8 *q = *pp;
+    const u8 *q = P32_GET((*pp));
     u32 v;
 
-    *pp = q + 1;
+    P32_SET((*pp), q + 1);
     v = (u32)q[0] << 24;
-    *pp = q + 2;
+    P32_SET((*pp), q + 2);
     v |= (u32)q[1] << 16;
-    *pp = q + 3;
+    P32_SET((*pp), q + 3);
     v |= (u32)q[2] << 8;
-    *pp = q + 4;
+    P32_SET((*pp), q + 4);
     return v | q[3];
 }
 
@@ -641,29 +641,31 @@ int SetSongPitchBend(int song, s16 bend)
 /* Finds the track chunks of the song file of `s`; returns 0 or -0x3A when a chunk id is wrong. */
 int FindSongTracks(Song *s)
 {
-    const u8 *p = P32_GET(s->data) + (s->hdrLen + 8);
+    P32(cu8) cursor;
     int i = 0;
 
+    P32_SET(cursor, P32_GET(s->data) + (s->hdrLen + 8));
     if (s->numTracks != 0) {
         do {
             SongTrack *t = &s->tracks[i];
+            const u8 *p = P32_GET(cursor);
             u32 len;
 
             if (strncmp((const char *)p, TrackChunkId, 4) != 0) {
                 return -0x3A;
             }
             P32_SET(t->start, p);
-            p += 4;
-            len = ReadBigEndianWord(&p);
+            P32_SET(cursor, p + 4);
+            len = ReadBigEndianWord(&cursor);
             t->len = len;
             (t->last = 0);
-            P32_SET(t->cursor, p);
+            P32_SET(t->cursor, P32_GET(cursor));
             if (s->format == 0x512) {
                 t->flags = 4;
             } else {
                 t->flags = 0;
             }
-            p += len;
+            P32_ADD(cursor, len);
             i++;
         } while (i != s->numTracks);
     }

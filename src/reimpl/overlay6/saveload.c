@@ -43,7 +43,7 @@ void ClearAllSaveSlots(void)
 
     for (i = 0; i < 3; i++) {
         ClearSaveSlot(P32_GET(SaveSlots) + i * SLOT_SIZE);
-        strcpy(SlotLabels + i * 0x20, EmptySlotText);
+        strcpy(SlotLabels + i * 0x20, P32_GET(EmptySlotText));
     }
 #ifdef PLATFORM_PC
     for (i = 3 * SLOT_SIZE; i < SAVE_DATA_SIZE; i++) {
@@ -81,7 +81,7 @@ void BuildSlotLabels(void)
 
             sprintf(label, SaveLabelFormat, slot->playDay + 1, t % 24, slot->playMin, slot->playSec);
         } else {
-            strcpy(label, EmptySlotText);
+            strcpy(label, P32_GET(EmptySlotText));
         }
         label += 0x20;
     }
@@ -118,7 +118,7 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
         CORE_FAIL(SaveloadSourceName, 0x121);
     }
     DisableFrameTimerEvent();
-    r = GetCardFreeBlocks(CurrentCardIndex, TextStrings[0]);
+    r = GetCardFreeBlocks(CurrentCardIndex, P32_GET(TextStrings[0]));
     EnableFrameTimerEvent();
     if ((u16)r < 2 && !(r & 0x8000)) {
         return 0x11;
@@ -136,7 +136,7 @@ int SaveSlotToCard(u16 idx, u8 *hdr)
     DisableFrameTimerEvent();
     tries = 0;
     do {
-        r = WriteSaveFile(TextStrings[0], P32_GET(SaveSlots), SAVE_DATA_SIZE, CurrentCardIndex, hdr);
+        r = WriteSaveFile(P32_GET(TextStrings[0]), P32_GET(SaveSlots), SAVE_DATA_SIZE, CurrentCardIndex, hdr);
         if (r == 0) {
             BuildSlotLabels();
             break;
@@ -185,7 +185,7 @@ int LoadSaveFile(int card, u8 *hdr)
     AllocSaveSlotBuffer();
     CurrentCardIndex = card;
     for (;;) {
-        r = ReadSaveFile(TextStrings[0], P32_GET(SaveSlots), (s16)card, hdr);
+        r = ReadSaveFile(P32_GET(TextStrings[0]), P32_GET(SaveSlots), (s16)card, hdr);
         if (r == 0) {
             BuildSlotLabels();
             CurrentCardIndex = card;
@@ -303,10 +303,10 @@ int FormatSaveResultMessage(int code, char *out)
         return 0;
     }
     if (CurrentCardIndex != -1) {
-        sprintf(out, CardNameNumberFormat, TextStrings[idx], CardLabelText, CurrentCardIndex + 1);
+        sprintf(out, CardNameNumberFormat, P32_GET(TextStrings[idx]), P32_GET(CardLabelText), CurrentCardIndex + 1);
         return 1;
     }
-    sprintf(out, CardNameFormat, TextStrings[idx], CardLabelText);
+    sprintf(out, CardNameFormat, P32_GET(TextStrings[idx]), P32_GET(CardLabelText));
     return 1;
 }
 

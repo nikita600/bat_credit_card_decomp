@@ -152,8 +152,13 @@ u32 SpuWrite(u8 *data, u32 size);
 /* ---- Sys ---- */
 int DisableEvent(u32 ev);
 int EnableEvent(u32 ev);
+#ifdef PLATFORM_PC
+void EnterCriticalSection(void) PLAT_LABEL("Plat_EnterCriticalSection");
+void ExitCriticalSection(void) PLAT_LABEL("Plat_ExitCriticalSection");
+#else
 void EnterCriticalSection(void);
 void ExitCriticalSection(void);
+#endif
 void FlushCache(void);
 int GetRCnt(u32 spec);
 void InitPAD(u8 *buf1, int len1, u8 *buf2, int len2);

@@ -57,7 +57,7 @@ GVAR(const char, OneUpFormat, []);  /* "1UP %ld" */
 
 GVAR(const char, HighScoreFormat, []);  /* "HI %ld" */
 
-GVAR(const char *, StatusMessages, [3]);       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
+GVAR(P32(cchar), StatusMessages, [3]);       /* "READY !!", "GAME OVER", "STAGE CLEAR" (data of the overlay) */
 
 int StarState(NostSlot *slot);
 
@@ -453,7 +453,7 @@ int PlayerShipState(NostSlot *slot)
             }
         }
         if (o->c != -1) {
-            DrawCentredLine(StatusMessages[o->c]);
+            DrawCentredLine(P32_GET(StatusMessages[o->c]));
         }
         break;
     case 5:                                             /* hit */

@@ -22,14 +22,14 @@ u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay func
 
 // 0x8003971C
 /* Stores `*arg` as entry `id` if that entry is still empty; returns 1 when it did. */
-u32 AddModelListEntry(IList *list, int id, int arg)
+u32 AddModelListEntry(IList *list, int id, uptr arg)
 {
-    void **entry = &P32_GET(list->entries)[(u16)id];
+    VoidPtr *entry = &P32_GET(list->entries)[(u16)id];
 
-    if (*entry != NULL) {
+    if (!P32_IS_NULL((*entry))) {
         return 0;
     }
-    *entry = *(void **)(uptr)(u32)arg;
+    P32_SET((*entry), *(void **)arg);
     return 1;
 }
 
@@ -37,16 +37,17 @@ u32 AddModelListEntry(IList *list, int id, int arg)
 /* Clears entry `id` of the entry pointers of a model list (the free callback of ReleaseIdListEntry). */
 void ClearModelListEntry(IList *list, int id)
 {
-    P32_GET(list->entries)[(u16)id] = NULL;
+    P32_SET(P32_GET(list->entries)[(u16)id], NULL);
 }
 
 // 0x80039768
+/* Resets the effect state and initializes the model entry list. */
 void InitEffectTable(void)
 {
     ModelGeneration = 0;
     RunningEffectCount = 0;
     P32_SET(ModelEntryPool, NULL);
-    InitIdList(ModelList, 0x260, 0xAF, ModelListIds, (void **)ModelListSlots, (IListInitFn)ClearModelListEntry);
+    InitIdList(ModelList, 0x260, 0xAF, ModelListIds, (VoidPtr *)ModelListSlots, (IListInitFn)ClearModelListEntry);
 }
 
 // 0x800397C0
@@ -62,7 +63,7 @@ void SetModelPool(struct ModelEntry *pool)
 SpawnRec *StartEffect(void *who_, int kind)
 {
     Actor *who = (Actor *)who_;
-    ModelEntry *model = ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)kind]];
+    ModelEntry *model = P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(u16)kind]]);
     u16 cost;
     u16 n;
     SpawnRec *r;
@@ -484,5 +485,5 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
 /* Entry of model number `id` in the model list. */
 struct ModelEntry *GetModelEntry(int id)
 {
-    return ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)id]];
+    return P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(u16)id]]);
 }

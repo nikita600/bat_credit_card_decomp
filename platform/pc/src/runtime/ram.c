@@ -4,18 +4,22 @@
  * - Arena: the rest of the PS1 RAM above the data (overlay areas of OVERLAY1/2/3, then the heap) as ONE host buffer. The words of the
  *   EXE's OverlayAddressTable are PS1 addresses; at start-up they become pointers into the arena, and the heap top comes from here.
  * - Ordering tables link packets with 24 bit tags, so everything a packet can live in must have an unambiguous low 24 bits: the arena is
- *   placed (VirtualAlloc, any free spot) where its low 24 bits lie above the program image; Plat_ResolveTag turns a tag into a pointer.
+ *   placed where its low 24 bits lie above the program image; Plat_ResolveTag turns a tag into a pointer.
  * No game.h here (windows.h). */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <inttypes.h>
 #include "types.h"
 #include "plat_host.h"
+#include "reloc.h"
 
 #define RAM_PS1_BASE 0x8008CC90u   /* PS1 address of arena[0]: the first overlay area */
 #define RAM_PS1_END  0x80200000u
 #define HEAP_PS1_TOP 0x801FC000u   /* = HeapAreaEnd - HeapAreaStart with bit 31 in the EXE's data */
-#define ARENA_LOW24  0xC00000u     /* the arena's low 24 bits start here (the program image ends well below) */
+#define ARENA_DEFAULT_TAG_BASE 0xC00000u
+#define TAG_SPACE_SIZE 0x1000000u
+#define TAG_MASK (TAG_SPACE_SIZE - 1)
 
 #define GDECL(M) extern const StateGuard StateGuards_##M[]; extern const int StateGuardCount_##M;
 
@@ -25,25 +29,46 @@ extern u32 OverlayAddressTable[];
 
 static u8 *Arena;
 static u32 ArenaSize;
+static u32 ArenaTagBase;
 
 int Plat_RamInit(void)
 {
+    uptr image = (uptr)GetModuleHandleA(NULL);
+    const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)image;
+    const IMAGE_NT_HEADERS *pe = (const IMAGE_NT_HEADERS *)(image + dos->e_lfanew);
+    uptr imageEnd = image + pe->OptionalHeader.SizeOfImage;
+    SYSTEM_INFO info;
+    u32 alignment;
     u32 n;
 
+    GetSystemInfo(&info);
+    alignment = info.dwAllocationGranularity;
     ArenaSize = (RAM_PS1_END - RAM_PS1_BASE + 0xFFFu) & ~0xFFFu;
+    ArenaTagBase = ARENA_DEFAULT_TAG_BASE;
+    if (imageEnd >= TAG_SPACE_SIZE) {
+        fprintf(stderr, "the game image does not fit in the 24-bit ordering table range\n");
+        return 0;
+    }
+    if (imageEnd > ArenaTagBase) {
+        ArenaTagBase = ((u32)imageEnd + alignment - 1) & ~(alignment - 1);
+    }
+    if (ArenaTagBase + ArenaSize >= TAG_SPACE_SIZE) {
+        fprintf(stderr, "the arena does not fit above the game image in the 24-bit ordering table range\n");
+        return 0;
+    }
     for (n = 1; n < 0x7E; n++) {
-        void *want = (void *)(size_t)((n << 24) | ARENA_LOW24);
+        uptr hint = (n << 24) | ArenaTagBase;
 
-        Arena = (u8 *)VirtualAlloc(want, ArenaSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        Arena = VirtualAlloc((void *)hint, ArenaSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
         if (Arena != NULL) {
-            if (((u32)(size_t)Arena & 0xFFFFFFu) == ARENA_LOW24) {
+            if ((uptr)Arena == hint && hint <= UINT32_MAX - ArenaSize) {
                 return 1;
             }
             VirtualFree(Arena, 0, MEM_RELEASE);
             Arena = NULL;
         }
     }
-    fprintf(stderr, "cannot reserve the game arena (low 24 bits at 0x%X)\n", ARENA_LOW24);
+    fprintf(stderr, "cannot reserve the game arena (low 24 bits at 0x%X)\n", ArenaTagBase);
     return 0;
 }
 
@@ -57,7 +82,7 @@ void *Plat_Ps1ToHost(u32 ps1)
 
 u32 Plat_HeapTop(void)
 {
-    return (u32)(size_t)(Arena + (HEAP_PS1_TOP - RAM_PS1_BASE));
+    return Reloc_HostWord(Arena + (HEAP_PS1_TOP - RAM_PS1_BASE));
 }
 
 /* The overlay areas in the EXE's data are PS1 addresses: make them arena pointers. */
@@ -69,7 +94,7 @@ void Plat_TranslateOverlayTable(void)
         void *p = Plat_Ps1ToHost(OverlayAddressTable[i]);
 
         if (p != NULL) {
-            OverlayAddressTable[i] = (u32)(size_t)p;
+            OverlayAddressTable[i] = Reloc_HostWord(p);
         }
     }
 }
@@ -77,10 +102,10 @@ void Plat_TranslateOverlayTable(void)
 /* 24 bit link of an ordering table / packet tag -> pointer. */
 u32 *Plat_ResolveTag(u32 tag)
 {
-    u32 a = tag & 0x00FFFFFFu;
+    u32 a = tag & TAG_MASK;
 
-    if (a >= ARENA_LOW24 && a < ARENA_LOW24 + ArenaSize) {
-        return (u32 *)(Arena + (a - ARENA_LOW24));
+    if (a >= ArenaTagBase && a - ArenaTagBase < ArenaSize) {
+        return (u32 *)(Arena + (a - ArenaTagBase));
     }
     return (u32 *)(size_t)a;   /* an object of the program image (below 16 MB) */
 }
@@ -88,6 +113,14 @@ u32 *Plat_ResolveTag(u32 tag)
 int Plat_InArena(const void *p)
 {
     return (const u8 *)p >= Arena && (const u8 *)p < Arena + ArenaSize;
+}
+
+int Plat_IsReadable(const void *p)
+{
+    MEMORY_BASIC_INFORMATION info;
+
+    return VirtualQuery(p, &info, sizeof(info)) != 0 && info.State == MEM_COMMIT &&
+           (info.Protect & (PAGE_NOACCESS | PAGE_GUARD)) == 0;
 }
 
 /* ---- debug flavour of the state objects (tools/codegen/gen_layout.py --guard): the page behind each object is unreadable, an overrun faults at once ---- */
@@ -117,7 +150,7 @@ static LONG CALLBACK GuardHandler(EXCEPTION_POINTERS *ep)
         FILE *f = fopen("build/guard.txt", "a");
 
         if (f != NULL) {
-            fprintf(f, "%s %s 0x%lX\n", name, er->ExceptionInformation[0] == 0 ? "read" : "write", (unsigned long)(size_t)er->ExceptionAddress);
+            fprintf(f, "%s %s 0x%" PRIXPTR "\n", name, er->ExceptionInformation[0] == 0 ? "read" : "write", (uptr)er->ExceptionAddress);
             fclose(f);
         }
         VirtualProtect((void *)((size_t)er->ExceptionInformation[1] & ~(size_t)0xFFF), 4096, PAGE_READWRITE, &old);

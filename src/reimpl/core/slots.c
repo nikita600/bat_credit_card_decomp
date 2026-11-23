@@ -212,7 +212,7 @@ LNode *RewindListCursor(LCursor *c)
 LNode *AdvanceListCursor(LCursor *c)
 {
     if (P32_GET(c->cur) != NULL) {
-        P32_SET(c->cur, P32_GET(c->cur)->next);
+        P32_SET(c->cur, P32_GET(P32_GET(c->cur)->next));
         return P32_GET(c->cur);
     }
     return NULL;

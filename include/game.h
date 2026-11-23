@@ -125,7 +125,7 @@ typedef struct PolyG4 {
 } PolyG4;
 
 /* Index list: `slots` is indexed by an entry number, `cursor` remembers the last id handed out. */
-typedef void *VoidPtr;   /* entry of IList.entries */
+typedef P32(void) VoidPtr;   /* entry of IList.entries */
 
 P32_DEFINE(VoidPtr);
 
@@ -138,7 +138,7 @@ typedef struct IList {
 } IList;
 
 /* Returns non-zero (low 16 bits) when `id` is acceptable. */
-typedef u32 (*ModelsTestFn)(IList *list, int id, int arg);
+typedef u32 (*ModelsTestFn)(IList *list, int id, uptr arg);
 
 /* Called by ReleaseIdListEntry with the list and the id that is being released; the result is ignored. */
 typedef void (*ModelsFreeFn)(IList *list, int id);
@@ -227,7 +227,7 @@ typedef void (*FileCb)(void);
 typedef int (*FileReqFn)(struct FileSlot *slot);        /* FileRequest.arg1c: called by ModelLoadTask */
 
 /* Returns non-zero (low 16 bits) to stop the walk. */
-typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, u32 arg);
+typedef int (*IffHandler)(const u8 *data, const char *id, u32 size, uptr arg);
 
 P32_DEFINE_F(IffHandler);
 
@@ -1522,7 +1522,7 @@ typedef struct Actor {
     u8 b5E;
     u8 b5F;
     u32 target;                   /* 0x60: Fsm of the target actor, 0 = none */
-    struct ActorDef *def;        /* 0x64 */
+    P32(struct_ActorDef) def;    /* 0x64 */
     union {
         P32(u16) f68;                /* 0x68: halfword of flags, bit 4 is cleared at reset */
         P32(struct_MocapObj) mocap;  /* the actor's mocap block (the same pointer) */
@@ -1922,7 +1922,7 @@ GVAR(u8, CurrentLevelNumber, []);          /* outside gp range, use [0] */
 /* source/core/models.c */
 GVAR(char, ModelsSourceName, []);        /* "source/core/models.c" */
 GVAR(IList, ModelList, []);       /* model list; [0].slots maps a model number to an index into ModelEntryTable (outside gp range, use [0]) */
-GVAR(struct ModelEntry **, ModelEntryTable, []);   /* entries by index, [0] */
+GVAR(P32(VoidPtr), ModelEntryTable, []);   /* entries by index, [0] */
 GVAR(P32(struct_ModelEntry), ModelEntryPool);      /* pool of preallocated entries (0x28 bytes each), NULL = allocate */
 GVAR(u16, ModelGeneration);           /* generation counter written to new entries */
 GVAR(IffChunkDef, LevelIffHandlers2, []);

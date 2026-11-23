@@ -20,10 +20,15 @@ typedef struct QueueObj {
     u32 field0C;
 } QueueObj;
 
+P32_DEFINE(QueueObj);
+#ifndef PTR32_HANDLES
+#define P32_QueueObj QueueObj *
+#endif
+
 GVAR(AssetEntry, XaFileAsset);            /* the XA file */
 
 GVAR(AssetEntry, AssetTable, []);          /* asset table, 0x14 bytes per entry */
-GVAR(QueueObj *, MapUpdateQueue, []);
+GVAR(P32(QueueObj), MapUpdateQueue, []);
 
 // 0x80042710
 /* Adds XaSectorOffset to XaSectorCurrent when `a` is 1. */
@@ -113,7 +118,7 @@ void StartXaFile(AssetEntry *entry, int a1)
     XaSectorCurrent = start;
     XaSectorEnd = start + (entry->size >> 5) / 73;
     CdIntToPos(start, loc2);
-    PrevCdReadyCallback = CdReadyCallback(AdvanceXaPosition);
+    P32_SET(PrevCdReadyCallback, CdReadyCallback(AdvanceXaPosition));
     CdCallbackInstalled = 1;
     param[0] = 0xC8;
     CdControlB(0xE, param, result);      /* CdlSetmode */
@@ -133,8 +138,8 @@ void StopXaStream(void)
         XaVolumeCurrent = 0;
         if (XaSectorCurrent != -1) {
             if (CdCallbackInstalled != 0) {
-                CdReadyCallback((void (*)(int))PrevCdReadyCallback);
-                PrevCdReadyCallback = 0;
+                CdReadyCallback((void (*)(int))P32_GET(PrevCdReadyCallback));
+                P32_SET(PrevCdReadyCallback, 0);
                 CdCallbackInstalled = 0;
             }
             PauseCdAudio();
@@ -360,7 +365,7 @@ void StartRandomXaAmbience(void)
     int r;
 
     if (kind == 0 || kind == 0x10) {
-        if (level->paused == 0 && MapUpdateQueue[0]->field0C == 0 && XaSectorCurrent == -1 &&
+        if (level->paused == 0 && P32_GET(MapUpdateQueue[0])->field0C == 0 && XaSectorCurrent == -1 &&
             (GetRandomNumber() & 0x3F) == 0) {
             idx = (u8)MapCellTypeToByte(level->cell);
             SetCdVolume(0);

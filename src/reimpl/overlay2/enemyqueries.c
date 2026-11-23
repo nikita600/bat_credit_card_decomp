@@ -370,7 +370,7 @@ void MarkObjectHitByExplosion(void *slot_)
         v = GetObjectVisibility(P32_GET(slot->obj));
     } else if (cls == 0x100) {
         s0 = (Actor *)P32_GET(slot->obj);
-        v = s0->def->activeMask & 2;
+        v = P32_GET(s0->def)->activeMask & 2;
     } else if (cls == 0x300 || cls == 0x1900 || cls == 0x1A00) {
         FsmParams *rec = P32_GET(((MapActorObj *)P32_GET(slot->obj))->params);
 

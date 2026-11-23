@@ -1,4 +1,4 @@
-/* PC backend: PS1 address words -> host pointers (32-bit host: the word holds the pointer). No libc. */
+/* PC backend: translate PS1 address words into four-byte host addresses. */
 #include "reloc.h"
 
 static void *ResolveFunc(u32 v, const FuncSpace *spaces, int nspaces)
@@ -51,7 +51,7 @@ int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const D
     int done = 0;
 
     for (i = 0; i < count; i++) {
-        u32 a = (u32)(unsigned long)table[i].var;
+        u32 a = table[i].addr;
         u32 *word;
         void *p;
 
@@ -61,7 +61,7 @@ int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const D
         word = (u32 *)(own->obj + (a - own->base));
         p = Data_ToHost(*word, targets, ntargets);
         if (p != NULL) {
-            *word = (u32)(unsigned long)p;
+            *word = Reloc_HostWord(p);
             done++;
         }
     }
@@ -75,7 +75,7 @@ int Reloc_Funcs(const RelocEntry *table, int count, const DataSpace *own, const 
     int bad = 0;
 
     for (i = 0; i < count; i++) {
-        u32 a = (u32)(unsigned long)table[i].var;
+        u32 a = table[i].addr;
         u32 *word;
         void *p;
 
@@ -89,7 +89,7 @@ int Reloc_Funcs(const RelocEntry *table, int count, const DataSpace *own, const 
             bad++;
             continue;
         }
-        *word = (u32)(unsigned long)p;
+        *word = Reloc_HostWord(p);
         done++;
     }
     if (unresolved != NULL) {

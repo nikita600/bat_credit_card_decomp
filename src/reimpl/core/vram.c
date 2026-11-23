@@ -31,7 +31,7 @@ void ResetVramMap(void)
     }
     MarkVramRecord(VramEmptyEntry);
     TextureSlotRows = 0;
-    TextureSlotTable = 0;
+    P32_SET(TextureSlotTable, 0);
     TextureSlotCursor = 0;
 }
 
@@ -46,10 +46,10 @@ int CreateVramSlotTable(u32 size)
     s16 *table;
     s16 i;
 
-    if (TextureSlotTable) {
+    if (P32_GET(TextureSlotTable)) {
         ReleaseVramEntry(VramEmptyEntry);
-        FreeMemory(TextureSlotTable);
-        TextureSlotTable = (s16 *)0x01010101;
+        FreeMemory(P32_GET(TextureSlotTable));
+        P32_SET(TextureSlotTable, (s16 *)0x01010101);
     }
     if ((u16)size != 0) {
         rows = (((size + 15) & 0xFFFF) >> 4) << 4;
@@ -58,7 +58,7 @@ int CreateVramSlotTable(u32 size)
         }
         n = rows & 0xFFFF;
         table = AllocMemory(n << 1);
-        TextureSlotTable = table;
+        P32_SET(TextureSlotTable, table);
         if (!table) {
             return 0;
         }
@@ -374,7 +374,7 @@ void FreeVramEntry(void *entryPtr)
     case 4:
     case 5:
         entry->state = 6;
-        TextureSlotTable[entry->slot] = -1;
+        P32_GET(TextureSlotTable)[entry->slot] = -1;
         break;
     default:
         break;
@@ -420,7 +420,7 @@ int AllocVramSlot(void *entryPtr)
         return 0;
     }
     for (i = 0; i < n; i++) {
-        if (TextureSlotTable[i] == -1) {
+        if (P32_GET(TextureSlotTable)[i] == -1) {
             found = i;
             break;
         }
@@ -441,6 +441,6 @@ int AllocVramSlot(void *entryPtr)
     entry->pixH = 1;
     entry->h = 1;
     entry->clut = GetClut(entry->x, entry->y);
-    TextureSlotTable[found] = found;
+    P32_GET(TextureSlotTable)[found] = found;
     return 1;
 }

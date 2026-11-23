@@ -26,7 +26,7 @@ char *GetCurrentMessageName(void)
     if (CurrentMessageId == 0xFF) {
         return NULL;
     }
-    return (char *)MessageFileNames[CurrentMessageId];
+    return (char *)P32_GET(MessageFileNames[CurrentMessageId]);
 }
 
 // 0x8002C59C
@@ -148,9 +148,9 @@ int GetMessageFileSize(int id, int kind)
 
     sub[3] = kind;
     for (i = 0; i < 7; i++) {
-        sub[0] = MessageFileNames[i][0];
-        sub[1] = MessageFileNames[i][1];
-        sub[2] = MessageFileNames[i][2];
+        sub[0] = P32_GET(MessageFileNames[i])[0];
+        sub[1] = P32_GET(MessageFileNames[i])[1];
+        sub[2] = P32_GET(MessageFileNames[i])[2];
         size = GetSubFileSize(id, sub);
         if (biggest < size) {
             biggest = size;
@@ -173,9 +173,9 @@ int LoadMessageSlot(u32 *s, void *str, int id, int kind, u16 a, u16 index, u16 c
     u32 count;
     int r;
 
-    sub[0] = MessageFileNames[index][0];
-    sub[1] = MessageFileNames[index][1];
-    sub[2] = MessageFileNames[index][2];
+    sub[0] = P32_GET(MessageFileNames[index])[0];
+    sub[1] = P32_GET(MessageFileNames[index])[1];
+    sub[2] = P32_GET(MessageFileNames[index])[2];
     sub[3] = kind;
     sub[4] = 0;
     r = LoadSubFile((AssetEntry *)(uptr)(u32)id, str, sub);
@@ -403,14 +403,13 @@ void DrawMessageBox(int flag)
         return;
     }
     {
-        u8 box1[8];
-        u8 box2[8];
+        void *box;
 
         r.x -= 4;
         r.y -= 3;
         r.h += 6;
         r.w += 8;
-        QueueFlatQuad((void **)box1, &r, MessageBoxColour, 0);
+        QueueFlatQuad(&box, &r, MessageBoxColour, 0);
         if (PauseCountdown[0] < 3) {
             s16 y = r.y - 0x20;
 
@@ -424,7 +423,7 @@ void DrawMessageBox(int flag)
             r.y -= 2;
             r.h += 4;
             r.w += 8;
-            QueueFlatQuad((void **)box2, &r, MessageBoxColour, 0);
+            QueueFlatQuad(&box, &r, MessageBoxColour, 0);
         }
     }
 }

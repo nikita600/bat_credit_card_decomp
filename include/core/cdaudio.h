@@ -10,7 +10,7 @@ GVAR(u16, XaVolumeTarget);
 GVAR(u16, XaVolumeCurrent);
 GVAR(u8, DefaultMusicMidi, []);
 GVAR(s32, CdTrackList);                   /* CDDA track list for CdPlay */
-GVAR(void *, PrevCdReadyCallback);                 /* previous CdReadyCallback */
+GVAR(P32(void), PrevCdReadyCallback);                 /* previous CdReadyCallback */
 GVAR(u16, CdCallbackInstalled);                   /* 1 while our callback is installed */
 GVAR(s32, XaSectorCurrent);
 GVAR(s32, XaSectorEnd); /* current / end sector of the XA stream, -1 = none */

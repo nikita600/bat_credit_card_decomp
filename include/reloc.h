@@ -2,16 +2,15 @@
  *
  * The data of a module lives in one host object laid out like its PS1 image (tools/codegen/gen_layout.py). The words of it that hold a PS1 address
  * (string pointers, tables ...) are replaced by the host address of the target, the words that hold a function address by the host
- * function (registry src/data/funcs_<module>.c, word lists src/data/relocfunc_<module>.c by tools/codegen/gen_reloc.py). A word is an
- * address of the object with its PS1 address as `var`. On a 32-bit host the patched word holds the pointer itself.
+ * function (registry src/data/funcs_<module>.c, word lists src/data/relocfunc_<module>.c by tools/codegen/gen_reloc.py).
+ * Patched words hold the low 32 bits of a host address.
  */
 #ifndef RELOC_H
 #define RELOC_H
 #include "types.h"
 
-typedef struct RelocEntry {      /* one word: `var` is its PS1 address (offset is always 0) */
-    void *var;
-    u32 offset;
+typedef struct RelocEntry {      /* PS1 address of one word to patch */
+    u32 addr;
 } RelocEntry;
 
 typedef struct FuncReg {         /* one function: its PS1 address and the host function (generated: src/data/funcs_<module>.c) */
@@ -45,12 +44,22 @@ typedef struct DataSpace {       /* module data object: PS1 address `base` is by
     int nstate;
 } DataSpace;
 
+/* Encode a host pointer for a four-byte word in a game image or table. */
+static inline u32 Reloc_HostWord(const void *host)
+{
+#ifdef PTR32_HANDLES
+    return Ptr32_Encode(host);
+#else
+    return (u32)(uptr)host;
+#endif
+}
+
 /* Host pointer for a PS1 address if it lies inside one of the spaces, else NULL. */
 void *Data_ToHost(u32 ps1, const DataSpace *spaces, int n);
-/* Words of table (var = the PS1 address of the word) inside `own`: PS1 address -> host pointer through `targets`. Words whose target is
+/* Translate the words listed in the table inside `own` through `targets`. Words whose target is
  * in none of the spaces (the RAM window: load areas, heap) stay as they are. Returns the number translated. */
 int Reloc_Data(const RelocEntry *table, int count, const DataSpace *own, const DataSpace *targets, int ntargets);
-/* Function words: var = PS1 address of the word inside `own`. */
+/* Translate function words inside `own`. */
 int Reloc_Funcs(const RelocEntry *table, int count, const DataSpace *own, const FuncSpace *spaces, int nspaces, int *unresolved);
 
 #endif

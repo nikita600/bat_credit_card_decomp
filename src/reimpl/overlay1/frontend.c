@@ -66,9 +66,9 @@ s8 ToUpperCase(int c)
 /* Draw the same centred text twice (title screen text, once per display buffer) and run EndFrontEndFrame after each. */
 void DrawTitleTextTwice(void)
 {
-    DrawText(0xFF, 0x80, 0x64, PauseText);
+    DrawText(0xFF, 0x80, 0x64, P32_GET(PauseText));
     EndFrontEndFrame();
-    DrawText(0xFF, 0x80, 0x64, PauseText);
+    DrawText(0xFF, 0x80, 0x64, P32_GET(PauseText));
     EndFrontEndFrame();
 }
 
@@ -866,11 +866,11 @@ void SettingsScreen(void)
                 if (ScreenState == 5) {
                     ScreenState = 4;
                     if (CurrentMenuEntry == 1) {
-                        P32_SET(PendingText, OptionEntry1Text);
+                        P32_SET(PendingText, P32_GET(OptionEntry1Text));
                     } else if (CurrentMenuEntry == 0) {
-                        P32_SET(PendingText, OptionEntry0Text);
+                        P32_SET(PendingText, P32_GET(OptionEntry0Text));
                     } else if (CurrentMenuEntry == 3) {
-                        P32_SET(PendingText, OptionEntry3Text);
+                        P32_SET(PendingText, P32_GET(OptionEntry3Text));
                     } else {
                         break;
                     }
@@ -1278,13 +1278,13 @@ void DrawOptionsScreen(int draw, int progress)
     SetGeomOffset(0xA0, 0x8C);
     SetRotMatrix(&mat);
     SetTransMatrix(&mat);
-    sprintf(buf, OptionsPageTitleFormat, OptionsPageTitleText, (s8)SelectedEntry + 1);
+    sprintf(buf, OptionsPageTitleFormat, P32_GET(OptionsPageTitleText), (s8)SelectedEntry + 1);
     MeasureText(0xFF, buf, &rect);
     rect.x = rect.x + 0x88;
     rect.y = rect.y + 0x1E - (((s16)progress * 15 * 2 + 0xA) >> 12);
     DrawMenuShade((int)(uptr)buf, 0xFF, &rect, 0);
     DrawText(0xFF, rect.x, rect.y, buf);
-    text = OptionsItemText;
+    text = P32_GET(OptionsItemText);
     for (i = 0; (s16)i < 12; i++) {
         switch (DpadDirection) {
         case 1:
@@ -1330,7 +1330,7 @@ void DrawOptionsScreen(int draw, int progress)
             DrawLeaderLine((const u16 *)&rect, (s16)sxy, (s16)(sxy >> 16), rec->mode);
         }
     }
-    DrawText(1, 0x24, 0xD4, OptionsHintText);
+    DrawText(1, 0x24, 0xD4, P32_GET(OptionsHintText));
     SetGeomOffset(0xA0, 0x78);
     PopMatrix();
 }
@@ -2531,15 +2531,15 @@ void PrintCardSlotStatus(int x, u16 kind, int a2, int a3)
 {
     char buf[0x68];
     if (kind == 0) {
-        sprintf(buf, CardAbsentFormat, a2, a3);
+        sprintf(buf, P32_GET(CardAbsentFormat), a2, a3);
     } else if (a3 & 0x8000) {
-        sprintf(buf, CardFlaggedFormat, a2, a3);
+        sprintf(buf, P32_GET(CardFlaggedFormat), a2, a3);
     } else if ((u16)a3 == 0) {
-        sprintf(buf, CardResult0Format, a2, 0);
+        sprintf(buf, P32_GET(CardResult0Format), a2, 0);
     } else if ((u16)a3 == 1) {
-        sprintf(buf, CardResult1Format, a2, 1);
+        sprintf(buf, P32_GET(CardResult1Format), a2, 1);
     } else {
-        sprintf(buf, CardResultOtherFormat, a2, (u16)a3);
+        sprintf(buf, P32_GET(CardResultOtherFormat), a2, (u16)a3);
     }
     DrawCentredText((s16)x, buf);
 }
@@ -2603,23 +2603,23 @@ void CardStatusScreen(void)
             CardSlotCooldown[1]--;
         }
         if (CardSlotCooldown[0] == 0) {
-            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)(uptr)CardSlot1StatusText, (u16)CardReadResult0);
+            PrintCardSlotStatus(0x91, CardPresenceBits & 1, (int)(uptr)P32_GET(CardSlot1StatusText), (u16)CardReadResult0);
         } else {
-            sprintf(buf, CardSlotLabelFormat, 1);
+            sprintf(buf, P32_GET(CardSlotLabelFormat), 1);
             DrawCentredText(0x91, buf);
         }
         if (CardSlotCooldown[1] == 0) {
-            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)(uptr)CardSlot2StatusText, (u16)CardReadResult1);
+            PrintCardSlotStatus(0x9B, (CardPresenceBits >> 1) & 1, (int)(uptr)P32_GET(CardSlot2StatusText), (u16)CardReadResult1);
         } else {
-            sprintf(buf, CardSlotLabelFormat, 2);
+            sprintf(buf, P32_GET(CardSlotLabelFormat), 2);
             DrawCentredText(0x9B, buf);
         }
-        DrawCentredText(0x55, CardMessageLine1);
-        DrawCentredText(0x64, CardMessageLine2);
-        DrawCentredText(0x6E, CardMessageLine3);
-        DrawCentredText(0x78, CardMessageLine4);
-        DrawCentredText(0x82, CardMessageLine5);
-        DrawCentredText(0xC3, CardPromptText);
+        DrawCentredText(0x55, P32_GET(CardMessageLine1));
+        DrawCentredText(0x64, P32_GET(CardMessageLine2));
+        DrawCentredText(0x6E, P32_GET(CardMessageLine3));
+        DrawCentredText(0x78, P32_GET(CardMessageLine4));
+        DrawCentredText(0x82, P32_GET(CardMessageLine5));
+        DrawCentredText(0xC3, P32_GET(CardPromptText));
     } else {
         BuildScreenMenu(2);
     }

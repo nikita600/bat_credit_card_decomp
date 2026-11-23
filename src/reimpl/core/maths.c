@@ -20,17 +20,17 @@ GVAR(s16, ArctanTable, []);         /* arctangent table (outside gp range) */
 
 // 0x8002DD94
 /* Chunk handler: remembers the data pointer in the second word of the request. */
-int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
+int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
-    ((const u8 **)(uptr)(u32)arg)[1] = data;
+    P32_SET(((P32(cu8) *)arg)[1], data);
     return 0;
 }
 
 // 0x8002DDA0
 /* Chunk handler: remembers the data pointer in the first word of the request. */
-int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, u32 arg)
+int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
-    ((const u8 **)(uptr)(u32)arg)[0] = data;
+    P32_SET(((P32(cu8) *)arg)[0], data);
     return 0;
 }
 

@@ -4,7 +4,8 @@
 
 #include "game.h"
 
-void InitIdList(IList *list, u32 size, u32 count, u8 *slots, void **entries, IListInitFn init);
+void AddModelEntry(IList *list, int index, uptr arg, ModelsTestFn test);
+void InitIdList(IList *list, u32 size, u32 count, u8 *slots, VoidPtr *entries, IListInitFn init);
 void ReleaseIdListEntry(IList *list, u32 index, ModelsFreeFn fn);
 
 #endif

@@ -96,7 +96,10 @@ Measured size of the problem (2026-11-20): 1424 `GVAR` declarations, ~600 `(u32)
   Handle value = the address as a 32 bit number (`platform/pc/src/runtime/ptr32.c`): game memory must lie below 4 GB on a 64 bit host, which makes handles and the remaining raw `(u32)(uptr)p` values the same numbers.
   `P32_SET_U32(x, raw)` stores a raw address word (used where the original wrote `*(u32 *)&x->p = ...`). New pointer members in game data must be written as `P32(T)` (a raw `T *` shows up as a layout assert on 64 bit).
   Regenerate / extend: `python tools/p32_convert.py member|vars|fns NAME...`, then `defines` (rewrites p32_types.h and the handle typedefs) and `fix` (removes wraps the compiler rejects).
-- [ ] Step 3c (open): the 64 bit hosted PLATFORM is not ported yet: `platform/pc/src/runtime/{lowmem,host,data_layer,reloc,overlay_host}.c` and the generated `src/data/{funcs_*,relocfunc_*,ovltab}.c` assume 32 bit pointers
-  (x86 register names in the crash window and `lowmem`, `(void *)0x8008...` address constants, function pointers stored in u32 words), and no 64 bit SDL2 is installed here (`pacman -S mingw-w64-x86_64-SDL2`).
-  The game code side needs nothing more. The arena (`ram.c`) needs a low-address hint above 4 GB checks, the image base `--image-base 0x400000 --disable-high-entropy-va`.
+- [x] Step 3c (2026-11-23): the Windows x64 hosted build is available with `BATMAN_ARCH=x64` and x64 SDL2. See [PC build instructions](README.md).
+  Generated relocation tables identify words by their original PS1 addresses. The runtime writes checked four-byte host addresses into game data and overlay entry tables.
+  The executable loads at `0x400000`, and the arena is reserved below 4 GB with its 24-bit ordering table range clear of the executable image.
+  The low-memory mirror and crash report use the host register width. The x64 movie decoder uses x87 to match the x86 decoder's rounding.
+  Verified with clean x86 and x64 builds, identical frame hashes for 3,000 frames through the front end and level start with movies omitted,
+  identical hashes for a 2,200-frame run with movies, and low-memory mirror reads and writes on both builds.
 - [ ] Step 4 (automatic checks), step 5 (systems): not started.

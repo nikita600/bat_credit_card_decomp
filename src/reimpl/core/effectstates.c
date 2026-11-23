@@ -129,7 +129,7 @@ int ReactionLevelDurationState(Fsm *f)
     PlayEffectAtPosition(&obj->x, 0x40);
     PlayEffectAtPosition(&obj->x, 0x42);
     if (level->attacker == 0) {
-        time = level->def->b26 >> 1;
+        time = P32_GET(level->def)->b26 >> 1;
         who = (u32)(uptr)P32_GET(CurrentScene[0]);
     } else {
         time = ((HpObj *)P32_GET(((FileSlot *)(uptr)(u32)level->attacker)->obj))->hp >> 1;

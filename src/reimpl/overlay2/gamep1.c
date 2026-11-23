@@ -709,8 +709,8 @@ void GameMainLoop(void)
             frames++;
             if (GameState == 0xC) {
                 if ((frames & 0x10) == 0) {
-                    MeasureText(0xFF, DemoText, &box);
-                    DrawText(0xFF, 0xA0 - (box.w >> 1), 0xD8, DemoText);
+                    MeasureText(0xFF, P32_GET(DemoText), &box);
+                    DrawText(0xFF, 0xA0 - (box.w >> 1), 0xD8, P32_GET(DemoText));
                 }
                 if ((u16)frames >= 0x12C1) {
                     GameStateFlags[0] |= 2;

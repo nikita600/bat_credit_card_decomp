@@ -216,7 +216,7 @@ int BigEnemyState(Fsm *f)
             BreakModelIntoDebris(obj, P32_GET(obj->model));
             return (s16)EffectDoneState(f);
         }
-        if (d < 0x300 && !(level->def->activeMask & 1)) {
+        if (d < 0x300 && !(P32_GET(level->def)->activeMask & 1)) {
             level->stateFlags |= 0x200000;
             goto done;
         }

@@ -11,29 +11,10 @@ typedef struct NChunkRec {
     u16 pad06;
 } NChunkRec;
 
-/* Four pointer hops from an object to a table size, see IsRecordIndexInRange. */
-typedef struct SizeTable {
-    u8 pad00[0x5C];
-    u16 count;
-} SizeTable;
-
-typedef struct SizeHolder {
-    u32 unk0;
-    SizeTable *table;
-} SizeHolder;
-
-typedef struct ObjMid {
-    u8 pad00[0x228];
-    SizeHolder *holder;
-} ObjMid;
-
-typedef struct HostObj {
-    u8 pad00[0x10];
-    ObjMid *mid;
-} HostObj;
-
 /* Singly linked list node and a cursor over it (head at +0, current at +8). */
-typedef struct LNode { struct LNode *next; } LNode;
+typedef struct LNode {
+    P32(struct_LNode) next;
+} LNode;
 
 typedef struct LCursor {
     P32(struct_LNode) head;

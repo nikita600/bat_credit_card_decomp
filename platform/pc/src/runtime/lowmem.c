@@ -3,45 +3,72 @@
  * BIOS area, usually 0, the write is harmless). Windows cannot map the pages below 0x10000, so such an access is a crash. Instead of
  * guarding every place in the code, this file makes it work like the console:
  *
- *  - the PS1 mirror 0x80000000..0x8000FFFF is mapped (zero filled), the same memory the game sees as "low RAM";
+ *  - a zero-filled mirror provides the game's "low RAM";
  *  - a vectored exception handler catches an access violation at an address below 0x10000, decodes the faulting x86 instruction just
- *    enough to find the base register of its memory operand, adds 0x80000000 to that register and single-steps the instruction (it now
- *    reads / writes the mirror), then takes the 0x80000000 away again. An absolute address (no register) is patched in the code.
+ *    enough to find the base register of its memory operand, adds the mirror base and single-steps the instruction, then restores
+ *    the register if the instruction did not overwrite it. An absolute address (no register) is patched in the code.
  *
  * Not handled (they stay a crash, with the crash window): string instructions (rep movs / stos) and anything that is not in the
  * program's own code. The first accesses are logged ("[lowmem] ...") so the places can still be found: addr2line -e build/pc/batman.exe. */
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>
+#include <inttypes.h>
 #include <windows.h>
+#include "types.h"
 
+#ifdef _WIN64
+#define LOW_MIRROR 0x20000000u   /* x64 absolute disp32 operands sign-extend the displacement */
+#define INSTR_PTR(c) ((c)->Rip)
+#define REG(r) ((c)->R##r)
+#else
 #define LOW_MIRROR 0x80000000u
+#define INSTR_PTR(c) ((c)->Eip)
+#define REG(r) ((c)->E##r)
+#endif
 #define LOW_SIZE   0x10000u
 
-static int PendingReg = -1;
-static DWORD PendingBumped;
-static DWORD PendingDelta;
-static unsigned Seen[64];
-static int SeenCount;
-static unsigned long Total;
+#ifdef _WIN64
+typedef DWORD64 ContextReg;
+#else
+typedef DWORD ContextReg;
+#endif
 
-static DWORD *RegPtr(CONTEXT *c, int r)
+static __thread int PendingReg = -1;
+static __thread ContextReg PendingBumped;
+static __thread ContextReg PendingDelta;
+static uptr CodeStart;
+static uptr CodeEnd;
+static uptr Seen[64];
+static int SeenCount;
+
+static ContextReg *RegPtr(CONTEXT *c, int r)
 {
     switch (r) {
-    case 0: return &c->Eax;
-    case 1: return &c->Ecx;
-    case 2: return &c->Edx;
-    case 3: return &c->Ebx;
-    case 4: return &c->Esp;
-    case 5: return &c->Ebp;
-    case 6: return &c->Esi;
-    default: return &c->Edi;
+    case 0: return &REG(ax);
+    case 1: return &REG(cx);
+    case 2: return &REG(dx);
+    case 3: return &REG(bx);
+    case 4: return &REG(sp);
+    case 5: return &REG(bp);
+    case 6: return &REG(si);
+    case 7: return &REG(di);
+#ifdef _WIN64
+    case 8: return &c->R8;
+    case 9: return &c->R9;
+    case 10: return &c->R10;
+    case 11: return &c->R11;
+    case 12: return &c->R12;
+    case 13: return &c->R13;
+    case 14: return &c->R14;
+    case 15: return &c->R15;
+#endif
+    default: return NULL;
     }
 }
 
 /* Finds the ModRM byte of the instruction at ip: returns its offset, -1 when the instruction has no memory operand through ModRM,
- * -2 when it is a moffs form (A0..A3: a 32 bit absolute address follows the opcode, *abs gets its offset). */
-static int FindModrm(const unsigned char *ip, int *abs)
+ * -2 for moffs (A0..A3): *abs gets the address offset. Return the effective REX and address-size prefixes. */
+static int FindModrm(const unsigned char *ip, int *abs, unsigned *rex, int *addressOverride)
 {
     int i = 0;
     unsigned char op;
@@ -49,7 +76,20 @@ static int FindModrm(const unsigned char *ip, int *abs)
     for (;; i++) {
         unsigned char b = ip[i];
 
-        if (b == 0x66 || b == 0x67 || b == 0xF0 || b == 0xF2 || b == 0xF3 || b == 0x2E || b == 0x36 || b == 0x3E || b == 0x26 || b == 0x64 || b == 0x65) {
+        if (b == 0x67) {
+            *addressOverride = 1;
+            continue;
+        }
+#ifdef _WIN64
+        if (b >= 0x40 && b <= 0x4F) {
+            *rex = b;
+            continue;
+        }
+        if (b == 0x62 || b == 0xC4 || b == 0xC5) {   /* EVEX and VEX require a different decoder */
+            return -1;
+        }
+#endif
+        if (b == 0x66 || b == 0xF0 || b == 0xF2 || b == 0xF3 || b == 0x2E || b == 0x36 || b == 0x3E || b == 0x26 || b == 0x64 || b == 0x65) {
             continue;
         }
         break;
@@ -78,26 +118,30 @@ static int FindModrm(const unsigned char *ip, int *abs)
     return -1;
 }
 
-static void PatchDisp(unsigned char *p)
+static int PatchAddress(unsigned char *p, size_t bytes)
 {
     DWORD old;
-    unsigned v;
+    uint64_t v = 0;
 
-    memcpy(&v, p, 4);
+    if (!VirtualProtect(p, bytes, PAGE_EXECUTE_READWRITE, &old)) {
+        return 0;
+    }
+    memcpy(&v, p, bytes);
     v += LOW_MIRROR;
-    VirtualProtect(p, 4, PAGE_EXECUTE_READWRITE, &old);
-    memcpy(p, &v, 4);
-    VirtualProtect(p, 4, old, &old);
-    FlushInstructionCache(GetCurrentProcess(), p, 4);
+    memcpy(p, &v, bytes);
+    VirtualProtect(p, bytes, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, bytes);
+    return 1;
 }
 
 static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
 {
     EXCEPTION_RECORD *er = ep->ExceptionRecord;
     CONTEXT *c = ep->ContextRecord;
+    uptr pc = (uptr)INSTR_PTR(c);
 
     if (er->ExceptionCode == EXCEPTION_SINGLE_STEP && PendingReg >= 0) {
-        DWORD *r = RegPtr(c, PendingReg);
+        ContextReg *r = RegPtr(c, PendingReg);
 
         if (*r == PendingBumped) {
             *r -= PendingDelta;   /* untouched by the instruction: give the pointer back (a load into the base register keeps its result) */
@@ -107,9 +151,11 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
         return EXCEPTION_CONTINUE_EXECUTION;
     }
     if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2 && er->ExceptionInformation[0] <= 1 && er->ExceptionInformation[1] < LOW_SIZE && PendingReg < 0 &&
-        c->Eip >= 0x401000 && c->Eip < 0x1000000) {   /* data accesses of the program's own code only (not an execute fault, not system DLLs) */
-        unsigned char *ip = (unsigned char *)(size_t)c->Eip;
+        pc >= CodeStart && pc < CodeEnd) {
+        unsigned char *ip = (unsigned char *)pc;
         unsigned a = (unsigned)er->ExceptionInformation[1];
+        unsigned rex = 0;
+        int addressOverride = 0;
         int abs = 0;
         int m;
         int i;
@@ -124,10 +170,14 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
         if (IsBadReadPtr(ip, 16)) {
             return EXCEPTION_CONTINUE_SEARCH;
         }
-        m = FindModrm(ip, &abs);
+        m = FindModrm(ip, &abs, &rex, &addressOverride);
+#ifndef _WIN64
+        if (addressOverride) {   /* 16-bit addresses use a different register encoding */
+            return EXCEPTION_CONTINUE_SEARCH;
+        }
+#endif
         if (m == -2) {
-            PatchDisp(ip + abs);
-            known = 1;
+            known = PatchAddress(ip + abs, addressOverride ? 4 : sizeof(uptr));
         } else if (m >= 0) {
             unsigned char mr = ip[m];
 
@@ -138,19 +188,24 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
                     unsigned char sib = ip[m + 1];
 
                     ss = sib >> 6;
-                    index = ((sib >> 3) & 7) == 4 ? -1 : (sib >> 3) & 7;
+                    index = ((sib >> 3) & 7) | ((rex & 2) << 2);
+                    if (index == 4) {
+                        index = -1;
+                    }
                     base = sib & 7;
                     if (base == 5 && mod == 0) {
                         base = -1;
                         dispOff = m + 2;
+                    } else {
+                        base |= (rex & 1) << 3;
                     }
                 } else if (rm == 5 && mod == 0) {
                     dispOff = m + 1;
                 } else {
-                    base = rm;
+                    base = rm | ((rex & 1) << 3);
                 }
                 if (base >= 0) {
-                    DWORD *r = RegPtr(c, base);
+                    ContextReg *r = RegPtr(c, base);
 
                     PendingReg = base;
                     PendingDelta = LOW_MIRROR;
@@ -159,7 +214,7 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
                     c->EFlags |= 0x100u;
                     known = 1;
                 } else if (index >= 0) {
-                    DWORD *r = RegPtr(c, index);
+                    ContextReg *r = RegPtr(c, index);
 
                     PendingReg = index;
                     PendingDelta = LOW_MIRROR >> ss;
@@ -168,24 +223,22 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
                     c->EFlags |= 0x100u;
                     known = 1;
                 } else if (dispOff >= 0) {
-                    PatchDisp(ip + dispOff);
-                    known = 1;
+                    known = PatchAddress(ip + dispOff, 4);
                 }
             }
         }
         if (!known) {
             return EXCEPTION_CONTINUE_SEARCH;
         }
-        Total++;
         for (i = 0; i < SeenCount; i++) {
-            if (Seen[i] == c->Eip) {
+            if (Seen[i] == pc) {
                 break;
             }
         }
         if (i == SeenCount && SeenCount < 64) {
-            Seen[SeenCount++] = c->Eip;
-            fprintf(stderr, "[lowmem] %s of 0x%X at 0x%08lX (served from the 0x80000000 mirror)\n",
-                    er->ExceptionInformation[0] ? "write" : "read", a, (unsigned long)c->Eip);
+            Seen[SeenCount++] = pc;
+            fprintf(stderr, "[lowmem] %s of 0x%X at 0x%" PRIXPTR " (served from the 0x%X mirror)\n",
+                    er->ExceptionInformation[0] ? "write" : "read", a, pc, LOW_MIRROR);
         }
         return EXCEPTION_CONTINUE_EXECUTION;
     }
@@ -194,11 +247,16 @@ static LONG CALLBACK LowMemHandler(EXCEPTION_POINTERS *ep)
 
 void Lowmem_Init(void)
 {
-    void *p = VirtualAlloc((void *)LOW_MIRROR, LOW_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    uptr base = (uptr)GetModuleHandleA(NULL);
+    const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)base;
+    const IMAGE_NT_HEADERS *pe = (const IMAGE_NT_HEADERS *)(base + dos->e_lfanew);
+    void *p = VirtualAlloc((void *)(uptr)LOW_MIRROR, LOW_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
 
-    if (p != (void *)LOW_MIRROR) {
-        fprintf(stderr, "[lowmem] cannot map 0x80000000 (error %lu): accesses below 0x10000 stay crashes\n", GetLastError());
+    if (p == NULL) {
+        fprintf(stderr, "[lowmem] cannot map 0x%X (error %lu): accesses below 0x10000 stay crashes\n", LOW_MIRROR, GetLastError());
         return;
     }
+    CodeStart = base + pe->OptionalHeader.BaseOfCode;
+    CodeEnd = CodeStart + pe->OptionalHeader.SizeOfCode;
     AddVectoredExceptionHandler(1, LowMemHandler);
 }

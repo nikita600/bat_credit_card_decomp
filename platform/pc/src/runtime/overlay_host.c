@@ -1,6 +1,5 @@
-/* PC backend: overlays. The overlay code is compiled into the program; the overlay file only provides its data, which the game's
- * own loader has already read to the overlay's PS1 address (the RAM is mapped there, and the game variables live at their PS1
- * addresses). What is left to do after a load: replace the function addresses in the overlay's data (and in the EXE data that
+/* PC backend: overlays. The overlay code is compiled into the program; the game's loader reads the overlay data into a host buffer.
+ * What is left to do after a load: replace the function addresses in the overlay's data (and in the EXE data that
  * points at the overlay's functions) with the host functions, and point the overlay's entry words at the host functions.
  * Kept apart from host.c because game.h and windows.h cannot be included together. */
 #include <stdio.h>
@@ -71,9 +70,9 @@ void Plat_OverlayLoaded(OverlayDesc *d)
     switch (d->id) {
     case 0:
         Data_ResetState(DATA_OVL1);
-        Data_LoadImage(DATA_OVL1, (const u8 *)d->address, 0x7FFFFFFF);
-        d->init = RememberFrontEndHeapMark;
-        d->exit = ReleaseFrontEndHeap;
+        Data_LoadImage(DATA_OVL1, (const u8 *)(uptr)d->address, 0x7FFFFFFF);
+        P32_SET(d->init, RememberFrontEndHeapMark);
+        P32_SET(d->exit, ReleaseFrontEndHeap);
         Resident.funcs = Ovl1FuncReg;
         Resident.count = Ovl1FuncRegCount;
         ApplyFuncs("overlay", 1, DATA_OVL1, Ovl1RelocFunc, Ovl1RelocFuncCount, Ovl1FuncReg, Ovl1FuncRegCount, MainRelocToOvl1Func, MainRelocToOvl1FuncCount);
@@ -81,25 +80,25 @@ void Plat_OverlayLoaded(OverlayDesc *d)
         break;
     case 1:
         Data_ResetState(DATA_OVL2);
-        Data_LoadImage(DATA_OVL2, (const u8 *)d->address, 0x7FFFFFFF);
-        d->init = SaveFrameState;
-        d->exit = EndFrameAndRestore;
+        Data_LoadImage(DATA_OVL2, (const u8 *)(uptr)d->address, 0x7FFFFFFF);
+        P32_SET(d->init, SaveFrameState);
+        P32_SET(d->exit, EndFrameAndRestore);
         Resident.funcs = Ovl2FuncReg;
         Resident.count = Ovl2FuncRegCount;
         ApplyFuncs("overlay", 2, DATA_OVL2, Ovl2RelocFunc, Ovl2RelocFuncCount, Ovl2FuncReg, Ovl2FuncRegCount, MainRelocToOvl2Func, MainRelocToOvl2FuncCount);
         Data_TranslateWords(DATA_OVL2);
         break;
     default:
-        d->init = EmptyOverlay3Handler;
-        d->exit = EmptyOverlay3Handler2;
+        P32_SET(d->init, EmptyOverlay3Handler);
+        P32_SET(d->exit, EmptyOverlay3Handler2);
         break;
     }
 }
 
 void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
 {
-    const char *p = (const char *)e->id;
-    u8 *img = (u8 *)buf;
+    const char *p = (const char *)(uptr)e->id;
+    u8 *img = (u8 *)(uptr)buf;
     int i;
     int num;
     int relfn;
@@ -126,8 +125,10 @@ void Plat_OverlayAssetLoaded(AssetEntry *e, u32 buf)
     Data_LoadImage(dmod, img, 0x7FFFFFFF);
     ApplyFuncs("overlay", num, dmod, relf, relfn, reg, regn, NULL, 0);
     for (i = 0; i < tabn; i++) {
-        *(void **)(img + tab[i].offset) = tab[i].host;   /* the game calls through the table in the load buffer ... */
-        *(void **)(Data_Space(dmod)->obj + tab[i].offset) = tab[i].host;   /* ... and the data object keeps the same words */
+        u32 word = Reloc_HostWord(tab[i].host);
+
+        *(u32 *)(img + tab[i].offset) = word;
+        *(u32 *)(Data_Space(dmod)->obj + tab[i].offset) = word;
     }
     Data_TranslateWords(dmod);
 }

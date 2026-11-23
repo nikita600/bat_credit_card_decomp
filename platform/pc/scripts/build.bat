@@ -1,13 +1,15 @@
 @echo off
-rem Builds the PC port (MSYS2 mingw32 toolchain required). Output: build\pc\batman.exe
+rem Builds the PC port with MSYS2. Set BATMAN_ARCH=x64 for build\pc64\batman.exe.
 rem Extra arguments go to make, e.g.:  platform\pc\scripts\build.bat -j8
 setlocal
-set MINGW=C:\msys64\mingw32\bin
+if not defined BATMAN_ARCH set "BATMAN_ARCH=x86"
+set "MINGW=C:\msys64\mingw32\bin"
+if /i "%BATMAN_ARCH%"=="x64" set "MINGW=C:\msys64\mingw64\bin"
 set PATH=%MINGW%;C:\msys64\usr\bin;%PATH%
 cd /d "%~dp0..\..\.." || exit /b 1
 if not exist "%MINGW%\gcc.exe" (
-    echo mingw32 toolchain not found in %MINGW%
+    echo MinGW toolchain not found in %MINGW%
     exit /b 1
 )
-mingw32-make -f platform/pc/Makefile -k -j4 CC=C:/msys64/mingw32/bin/gcc.exe %*
+mingw32-make -f platform/pc/Makefile -k -j4 ARCH=%BATMAN_ARCH% CC="%MINGW:\=/%/gcc.exe" %*
 exit /b %ERRORLEVEL%

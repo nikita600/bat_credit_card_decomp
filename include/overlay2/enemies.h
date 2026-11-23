@@ -19,7 +19,7 @@ void GetNeighbourCellOffset(s32 *x, s32 *z, s16 a, s16 b);
 int GetSquaredDistanceToNode(EnemyObj *obj, u8 idx, s16 *outA, s16 *outB, void *other);
 u32 GetBlockRecordByte1(EnemyObj *obj);
 void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 power);
-int GetDistance3DExact(const Vec3 *a, const void *obj, int c);
+int GetDistance3DExact(const Vec3 *a, const void *obj, uptr c);
 int IsNearCellEdge(const s32 *p);
 int GetFacingCosine(const s32 *a, const s32 *b);
 u32 GetAngleToTarget(EnemyObj *obj, const void *pos);

@@ -11,7 +11,7 @@
  * `table` (null-terminated list, '?' in a name matches any character) the entry's handler is called with
  * the chunk data, id, size and `arg`; a non-zero (16 bit) result stops the walk and the function returns 0.
  * Returns 1 when all chunks were visited. Chunk data is padded to an even size. */
-int ParseIffFile(const u8 *data, const IffChunkDef *table, u32 arg)
+int ParseIffFile(const u8 *data, const IffChunkDef *table, uptr arg)
 {
     char id[8];
     char buf[8];

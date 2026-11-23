@@ -20,9 +20,9 @@
 #define MODEL_FAIL(line) CORE_FAIL(ModelsSourceName, line)
 
 /* The entry of model number `n`. */
-#define MODEL(n) (ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)(n)]])
+#define MODEL(n) MODEL_ENTRY(n)
 /* Entry of the model with number `id` (the lists are outside gp range, hence [0]); NULL when it is not loaded. */
-#define MODEL_ENTRY(id) (ModelEntryTable[0][P32_GET(ModelList[0].slots)[(u16)(id)]])
+#define MODEL_ENTRY(id) ((ModelEntry *)P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(u16)(id)]]))
 
 GVAR(u32, LevelModelGeneration, []);
 
@@ -109,7 +109,7 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
 
     if (!reuse) {
         if (isNew) {
-            AddModelEntry(ModelList, (u16)num, (int)(uptr)&slot, AddModelListEntry);
+            AddModelEntry(ModelList, (u16)num, (uptr)&slot, AddModelListEntry);
         } else {
             MODEL_FAIL(0x706);
         }
@@ -181,7 +181,7 @@ void CreateEmptyModelEntries(void)
         if (MODEL(i) != NULL) {
             MODEL_FAIL(0x78C);
         }
-        AddModelEntry(ModelList, i, (int)(uptr)&entry, AddModelListEntry);
+        AddModelEntry(ModelList, i, (uptr)&entry, AddModelListEntry);
     }
 }
 
@@ -223,7 +223,7 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
     }
     SetupModel((u16)num, hdr->f12, data, verts, arrB, arr6,
                 GetTextureOffset(GetTexturePageIndex(hdr->texture)), hdr);
-    return ModelEntryTable[0][P32_GET(ModelList[0].slots)[(s16)num]];     /* signed index, unlike MODEL() */
+    return P32_GET(P32_GET(ModelEntryTable[0])[P32_GET(ModelList[0].slots)[(s16)num]]);   /* signed index */
 }
 
 // 0x8003AFD4

@@ -141,7 +141,7 @@ void DrawHintRecord(u16 id)
     r = &HintRecords[id];
     if (r->text != 0) {
         SetFontWindowColour(1, 0, 0, 0);
-        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), TextStrings[r->text]);
+        DrawText(1, (s16)(r->ent[0].x + 0x10), (s16)(r->ent[0].y + 4), P32_GET(TextStrings[r->text]));
     }
 }
 
@@ -267,15 +267,15 @@ void DrawInfoCoordinateLines(void)
         char buf[0x40];
 
         DrawModelAsPicture(0x9F, 0, s0, 2);
-        sprintf(buf, HintTriangleFormat, HintTriangleLabel);
+        sprintf(buf, HintTriangleFormat, P32_GET(HintTriangleLabel));
         s1 = s0 + 0xC2;
         DrawText(1, 0xAA, s1, buf);
-        sprintf(buf, HintCircleFormat, HintCircleLabel);
+        sprintf(buf, HintCircleFormat, P32_GET(HintCircleLabel));
         DrawText(1, 0xDC, s1, buf);
-        sprintf(buf, HintSquareFormat, HintSquareLabel);
+        sprintf(buf, HintSquareFormat, P32_GET(HintSquareLabel));
         s0 = s0 + 0xCC;
         DrawText(1, 0xAA, s0, buf);
-        sprintf(buf, HintCrossFormat, HintCrossLabel);
+        sprintf(buf, HintCrossFormat, P32_GET(HintCrossLabel));
         DrawText(1, 0xDC, s0, buf);
     }
 }

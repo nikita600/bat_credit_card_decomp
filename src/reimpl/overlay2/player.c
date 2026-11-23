@@ -118,7 +118,7 @@ static void RunRhythmCombat(Actor *a, int enabled)
 {
     MocapObj *anim = P32_GET(a->mocap);
     const AnimStep *list = P32_GET(anim->list);
-    const ComboRec *moves = P32_GET(a->def->combos);
+    const ComboRec *moves = P32_GET(P32_GET(a->def)->combos);
     u16 pressed = (u16)~PadButtons[0];
     int strong = (pressed & PadPorts[0].maskB[BTN_TRIANGLE]) != 0;
     int quick = (pressed & PadPorts[0].maskB[BTN_SQUARE]) != 0;
@@ -850,7 +850,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
         }
     }
     LiftPlatformUnderActor(p, a);
-    s = (s16)UpdateActorGroundInteraction(a, mode, p->def->b21, (int)(uptr)slot);
+    s = (s16)UpdateActorGroundInteraction(a, mode, P32_GET(p->def)->b21, (int)(uptr)slot);
     if (s > 0) {
         if (p->sinceHit >= 0x15) {
             ApplyHit(slot, NULL, (u16)s, 0xC);
@@ -1454,7 +1454,7 @@ void ResetActorMotion(Actor *a)
 /* Returns 1 when the actor behind the slot has its kind's byte 0x26 (at most 100) equal to 0. */
 int HasZeroKindLimit(FileSlot *slot)
 {
-    return ((Actor *)P32_GET(slot->request))->def->b26 == 0;
+    return P32_GET(((Actor *)P32_GET(slot->request))->def)->b26 == 0;
 }
 
 // 0x800926A0
@@ -1472,7 +1472,7 @@ void SetActorKind(u32 actor, int kind)
         ResetComboCounters();
     }
 #endif
-    a->def = d;
+    P32_SET(a->def, d);
     (a->target = 0);
     d->b1F = d->b1C;
     d->b20 = d->b1D;
@@ -1520,7 +1520,7 @@ u32 GetStickAxis(Actor *a)
     if (a->stateFlags & 4) {
         return (u16)v;
     }
-    sp = (a->def->b21 << 10) / 100 + 0xC00;
+    sp = (P32_GET(a->def)->b21 << 10) / 100 + 0xC00;
     if ((s16)v > 0) {
         if ((s16)v < 0x28) {
             v = 0x28;
@@ -1800,7 +1800,7 @@ void CountDownActorTimer(Actor *a)
 void ApplyPlayerDamageOrHeal(int amount)
 {
     Actor *p = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
-    ActorDef *def = p->def;
+    ActorDef *def = P32_GET(p->def);
     int rest = amount;
     s16 cur = p->energy;
     s16 t;
@@ -1843,7 +1843,7 @@ void ApplyPlayerDamageOrHeal(int amount)
  * entries 0 and 6, mirrors Var(0x7B) / Var(0x8E) into the kind record and finally runs CountDownActorTimer. */
 void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     u8 cur = ClockSeconds;
     u8 sel;
     int hits;
@@ -1891,7 +1891,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
             a->pushDelay--;
             go = a->pushDelay == 0;
         }
-        if (go && !(a->def->activeMask & 1)) {
+        if (go && !(P32_GET(a->def)->activeMask & 1)) {
             a->pushDelay = 10;
             PUSHW(f, f->state);
             PUSHW(f, 1);
@@ -1999,7 +1999,7 @@ void UpdatePlayerStatus(Actor *a, Fsm *f, const s32 *p)
 /* Empties the energy counter f8C of the actor and, when the kind has no reserve def->f24 left, moves the pair def->f30 to def->f34. */
 void EmptyPlayerEnergy(Actor *a)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
 
     a->energy = 0;
     if (def->boostTimer <= 0) {
@@ -2052,19 +2052,19 @@ void SetupPlayer(void *scene, int mode)
     }
     for (i = 0; i < 0x16; i++) {
         if (!((1 << i) & 0x3F00)) {
-            save1[i] = a->def->cnt38[i];
+            save1[i] = P32_GET(a->def)->cnt38[i];
         }
     }
     for (i = 0; i < 0x10; i++) {
         if (!((1 << i) & 0xE0)) {
-            save2[i] = a->def->cnt4E[i];
+            save2[i] = P32_GET(a->def)->cnt4E[i];
         }
     }
-    keepA = a->def->flagsA & ~0x3F00;
-    keepB = a->def->flagsB & ~0xE0;
-    b22 = a->def->b22;
-    b23 = a->def->b23;
-    h24 = a->def->boostTimer;
+    keepA = P32_GET(a->def)->flagsA & ~0x3F00;
+    keepB = P32_GET(a->def)->flagsB & ~0xE0;
+    b22 = P32_GET(a->def)->b22;
+    b23 = P32_GET(a->def)->b23;
+    h24 = P32_GET(a->def)->boostTimer;
     strcpy((char *)name, PlayerFileNames + (s16)ch * 0x60);
     name[3] = 0x58;
     name[4] = 0;
@@ -2108,19 +2108,19 @@ void SetupPlayer(void *scene, int mode)
     SetActorKind((u32)(uptr)a, EffectModeBits[0] & 3);
     for (i = 0; i < 0x16; i++) {
         if (!((1 << i) & 0x3F00)) {
-            a->def->cnt38[i] = save1[i];
+            P32_GET(a->def)->cnt38[i] = save1[i];
         }
     }
     for (i = 0; i < 0x10; i++) {
         if (!((1 << i) & 0xE0)) {
-            a->def->cnt4E[i] = save2[i];
+            P32_GET(a->def)->cnt4E[i] = save2[i];
         }
     }
-    a->def->flagsA |= keepA;
-    a->def->flagsB |= keepB;
-    a->def->b22 = b22;
-    a->def->b23 = b23;
-    a->def->boostTimer = h24;
+    P32_GET(a->def)->flagsA |= keepA;
+    P32_GET(a->def)->flagsB |= keepB;
+    P32_GET(a->def)->b22 = b22;
+    P32_GET(a->def)->b23 = b23;
+    P32_GET(a->def)->boostTimer = h24;
     switch (EffectModeBits[0] & 3) {
     case 0:
         anim->scaleIdx = 1;
@@ -2463,7 +2463,7 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, int c)
 void SetActorFlag20(Actor *a, int b, int c)
 {
     a->stateFlags |= 0x20;
-    InitPadPorts(P32_GET(a->def->padScript));
+    InitPadPorts(P32_GET(P32_GET(a->def)->padScript));
 }
 
 // 0x80094B74
@@ -2471,7 +2471,7 @@ void SetActorFlag20(Actor *a, int b, int c)
 void ClearActorFlag20(Actor *a, int b, int c)
 {
     a->stateFlags &= ~0x20;
-    InitPadPorts(P32_GET(a->def->padScript));
+    InitPadPorts(P32_GET(P32_GET(a->def)->padScript));
 }
 
 // 0x80094BAC
@@ -2493,7 +2493,7 @@ void ToggleActorFlag20(Actor *a, int b, int c)
  * marks the object's model (halfword 0x116 bit 0x4000). `b` is the id handed to PlaySoundAtPosition. */
 void UsePlayerSpare(Actor *a, const s32 *b)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
 
     if (a->attacker == 0) {
         if (a->energy > 0 && def->b26 >= 100) {
@@ -2559,7 +2559,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
 {
     FileSlot *s2 = 0;
     u16 used = 0;
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     u32 f58 = a->stateFlags;
     u32 k;
     u32 t;
@@ -2667,7 +2667,7 @@ void FirePlayerSpecial(Actor *a, Actor *b)
  * the pad word PadPorts[0].held. */
 void ThrowShotAtObject(Actor *a, Actor *b)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     u32 k;
 
     LastHeldButtons = PadPorts[0].held;
@@ -2756,7 +2756,7 @@ void FirePlayerSpecialThunk(Actor *a, Actor *b)
  * refills the counter to 0xFA, takes 0x3C off the reserve and plays the sound 0xE. */
 void RefillCarriedCounter(Actor *a)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     Vehicle *obj = PLAYER_VEHICLE(a);
 
     if (def->boostTimer >= 0x3C) {
@@ -3375,7 +3375,7 @@ void PlayerJumpStart(Actor *a, Actor *b)
     }
     P32_GET(a->mocap)->flags |= 8;
     d = JumpPower;
-    t = ((d / 2) * a->def->b20) / 100;
+    t = ((d / 2) * P32_GET(a->def)->b20) / 100;
     u = (3 * d) / 4;
     b->velY = (107 * (t + u)) / 100;
     a->stateFlags |= 0x200;
@@ -3669,7 +3669,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
     go = 0;
     if ((u32)(a->y - floor) < 0x28) {
         if ((k & 0xFF) == 6 || CurrentLevelNumber[0] == 0x11) {
-            if (!(a->def->activeMask & 0x10)) {
+            if (!(P32_GET(a->def)->activeMask & 0x10)) {
                 go = 1;
             }
         }
@@ -3862,8 +3862,8 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
                 skip = 1;
             }
         }
-        if (!skip && a->def->b26 != 0) {
-            if (a->def->activeMask & 1) {
+        if (!skip && P32_GET(a->def)->b26 != 0) {
+            if (P32_GET(a->def)->activeMask & 1) {
                 u8 c = ParticleSequenceCounter;
 
                 if (c == 0) {
@@ -3987,12 +3987,12 @@ u32 TryGrabObject(void *a_, void *b_, void *slot_, int flag)
 /* Lets go of the object the actor `a` carries (f4C): clears its words 0x124 / 0x20 / 0x24, flag 4, sets the handler of the
  * slot `c` to PlayerMainState and the carried entry's state to 0x1D (visible) or 0x20, puts `b` at the position `pos` (or where the
  * object was), clears the carry, runs the set-up calls (SetHudBlendValue with the kind's byte 0x26 ...) and the sound call. */
-void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
+void ReleaseCarriedObject(void *a_, void *b_, void *c_, uptr pos_)
 {
     Actor *a = a_;
     Actor *b = b_;
     FileSlot *c = c_;
-    const Vec3 *pos = (const Vec3 *)(uptr)(u32)pos_;
+    const Vec3 *pos = (const Vec3 *)pos_;
     FileSlot *held = (FileSlot *)(uptr)(u32)a->attacker;
     Vehicle *obj;
     Vec3 v;
@@ -4036,7 +4036,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     (b->z = v.z);
     a->attacker = 0;
     obj->flags &= 0xEFFF;
-    SetHudBlendValue(a->def->b26);
+    SetHudBlendValue(P32_GET(a->def)->b26);
     SetHudLeftPicture(0);
     EndMuzzleFlash(obj);
     a->spareTimer = 0;
@@ -4046,7 +4046,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, int pos_)
     if ((EffectModeBits[0] & 3) == 0) {
         AttachToParent(P32_GET(((Fsm *)(uptr)(u32)a->helper)->obj));
     }
-    InitPadPorts(P32_GET(a->def->padScript));
+    InitPadPorts(P32_GET(P32_GET(a->def)->padScript));
 }
 
 // 0x800983C0
@@ -4103,7 +4103,7 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
                 pos.x += d[0];
                 (pos.z += d[2]);
                 if ((u16)TestProbeAtPosition(&out, (Actor *)c, (const Vec3 *)b, &pos) != 0) {
-                    ReleaseCarriedObject(a, b, c, (int)(uptr)&pos);
+                    ReleaseCarriedObject(a, b, c, (uptr)&pos);
                     return;
                 }
             }
@@ -4120,7 +4120,7 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
  * of the characters 0..2: ExtraGadgetsBatman / ExtraWeaponBatman, ExtraGadgetsBatgirl / ExtraWeaponBatgirl, ExtraGadgetsRobin / ExtraWeaponRobin) and sets the byte 0x22 to 6. */
 void ResetActorKindRecord(Actor *a)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     int i;
 
     def->flagsA = 0;
@@ -4250,7 +4250,7 @@ int PlayerSlotState(FileSlot *slot)
 {
     Actor *a = (Actor *)P32_GET(slot->request);
     u8 *obj5 = P32_GET(((Fsm *)(uptr)(u32)a->helper)->obj);
-    int flag4 = a->def->b26 == 0xFE;
+    int flag4 = P32_GET(a->def)->b26 == 0xFE;
     int d = GetMessageTargetHeight(P32_GET(a->tile), a->x, a->z);
 
     if (a->stateFlags & 2) {
@@ -4717,7 +4717,7 @@ int PlayerInVehicle(FileSlot *slot)
             if (!(oldf58 & 0x80)) {
                 TakePendingCommand(a, (const s32 *)a);
                 RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, (ScriptRec *)ComboScript3);
-                RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, P32_GET(a->def->script));
+                RunComboScript(a, (int)(uptr)a, (int)(uptr)slot, P32_GET(P32_GET(a->def)->script));
                 if (a->attacker != 0) {
                     SetPlayerH54H56FromStick(a);
                 }
@@ -4973,7 +4973,7 @@ u32 StartPlayerCombo(const ScriptCmd *cmd)
         CancelRhythmCombo(p);
 #endif
         StartActorMovement(P32_GET(p->mocap));
-        n = P32_GET(p->def->combos)[v].len;
+        n = P32_GET(P32_GET(p->def)->combos)[v].len;
         ComboRepeatCounter = 0;
         if (n != 0) {
             do {
@@ -5009,7 +5009,7 @@ u32 ScriptCheckTileByte(const ScriptCmd *cmd)
 u16 GetHitStrength(Actor *a)
 {
     u32 h = a->turnSpeed;
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     int v1;
 
     v1 = (def->b21 * ((h >> 5) & 0x1F)) / 20 + (def->b1F * ((h >> 10) & 0x1F)) / 20;
@@ -5038,7 +5038,7 @@ u16 GetHitStrength(Actor *a)
 void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x, u16 mode)
 {
     Actor *obj = (Actor *)P32_GET(e->request);
-    ActorDef *def = obj->def;
+    ActorDef *def = P32_GET(obj->def);
     u32 idx;
 
     if (c == 0 || def->b26 == 0) {
@@ -5066,7 +5066,7 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
             Vec3 v;
             int k;
 
-            GetDistance3DExact((const Vec3 *)p, obj, (int)(uptr)&v);
+            GetDistance3DExact((const Vec3 *)p, obj, (uptr)&v);
             NormalizeAndClampVector(&v);
             k = (u16)(x / 10);
             if (idx == 8) {
@@ -5142,7 +5142,7 @@ void ScaleKnockBack(Actor *a)
  * Returns 1 when it acted. */
 u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
 {
-    ActorDef *def = a->def;
+    ActorDef *def = P32_GET(a->def);
     u32 dmg;
     u32 saved;
     int hit;
@@ -5514,7 +5514,7 @@ void StartComboCommand(int cmd)
     if (f58 & 0x200) {
         anim->flags &= ~8;
     }
-    rec = P32_GET(p->def->combos) + idx;
+    rec = P32_GET(P32_GET(p->def)->combos) + idx;
     if (rec->minB88 < p->b88) {
         started = 0;
     } else {
@@ -5574,7 +5574,7 @@ void AddComboInput(int cmd)
         inputLength = ComboRepeatCounter;
     }
 #endif
-    tbl = P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def->combos);
+    tbl = P32_GET(P32_GET(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->def)->combos);
     for (i = 0; (s16)i < 0xE; i++) {
         const ComboRec *e = tbl + i;
 #ifdef PLATFORM_PC

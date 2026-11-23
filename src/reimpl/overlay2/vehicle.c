@@ -3275,7 +3275,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
     if ((u8)s4 != 0) {
         if ((u8)s4 < 2 || !(((Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38)->stateFlags & 4)) {
             if (GetGroundDistanceShifted((const Vec3 *)o, (const Vec3 *)act) > 0x3C00) {
-                u32 *n = *(u32 **)P32_GET(VisibleObjectList);
+                u32 *n = (u32 *)(uptr)*(u32 *)P32_GET(VisibleObjectList);
                 int idx = 0;
 
                 if ((FileSlot *)n != slot) {
@@ -3487,7 +3487,7 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
     }
     scene = (FileSlot *)P32_GET(CurrentScene[0]);
     actor = (Actor *)(uptr)(u32)P32_GET(CurrentScene[0])->field38;
-    def = actor->def;
+    def = P32_GET(actor->def);
     if ((s32)(u16)dmg < v->hp) {
         if ((GetObjectVisibility(v) & 0xFF) != 0 ||
             ((actor->stateFlags & 4) && !(v->flags & 0x4000) && !(GameFlags & 1))) {
@@ -3515,7 +3515,7 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
         v->pushX = 0;
         v->pushY = 0;
         v->pushZ = 0;
-        ReleaseCarriedObject(actor, actor, P32_GET(CurrentScene[0]), (int)(uptr)obj);
+        ReleaseCarriedObject(actor, actor, P32_GET(CurrentScene[0]), (uptr)obj);
         ApplyHit((FileSlot *)P32_GET(CurrentScene[0]), 0, 0x200, 5);
         def->b26 = 0xFE;
         scene->state = 0xF;

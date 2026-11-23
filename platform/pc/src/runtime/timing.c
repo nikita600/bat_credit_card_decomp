@@ -38,6 +38,9 @@ static int ProfileConfigured;
 static int VBlankEnabled;
 static unsigned CriticalDepth;
 
+void EnterCriticalSection(void) PLAT_LABEL("Plat_EnterCriticalSection");
+void ExitCriticalSection(void) PLAT_LABEL("Plat_ExitCriticalSection");
+
 /* Frame cap: at most 60 fps (default, 1 vblank per game frame); the game runs as fast as it can below that.
  * BATMAN_FPS=30 gives 2 vblanks per frame, BATMAN_FPS=20 gives 3. */
 static int MinFrames(void)

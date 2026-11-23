@@ -8,7 +8,7 @@ reference build.
 A run: BATMAN_VIRTUALTIME=1 (time advances only with VSync, nothing sleeps: the same input always gives the same frames),
 BATMAN_PRESS = start, then X every 40 pad updates (the tutorial hints need several presses), BATMAN_FRAMEHASH = FNV-1a of every presented
 frame (platform/pc/src/graphics/gpu.c). The reference is the last build that still used the PS1 memory image (build/ref/batman_ref.exe, local, not in git).
-Run from the repository root; needs your own game files in disc/.
+Run from the repository root; needs your own game files in disc/. Set BATMAN_ARCH=x64 for an x64 executable.
 """
 import os, subprocess, sys
 
@@ -20,10 +20,15 @@ def press(frames):
 
 
 def run(exe, out, frames):
+    toolchain = 'mingw64' if os.environ.get('BATMAN_ARCH') == 'x64' else 'mingw32'
     env = dict(os.environ, BATMAN_PRESS=press(frames), BATMAN_VIRTUALTIME='1', BATMAN_FRAMEHASH=out, BATMAN_QUIT=str(frames),
-               PATH='C:/msys64/mingw32/bin' + os.pathsep + os.environ.get('PATH', ''))
-    subprocess.run([os.path.abspath(exe)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
-    return open(out).read().split(chr(10))[:-1]
+               PATH=f'C:/msys64/{toolchain}/bin' + os.pathsep + os.environ.get('PATH', ''))
+    subprocess.run([os.path.abspath(exe)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900, check=True)
+    with open(out) as hashes:
+        got = hashes.read().splitlines()
+    if len(got) != frames:
+        raise SystemExit(f'{exe}: expected {frames} frames, got {len(got)}')
+    return got
 
 
 def main():
@@ -35,14 +40,15 @@ def main():
         got = run(exe, ref, frames)
         print('recorded %d frames in %s' % (len(got), ref))
         return
-    want = open(ref).read().split(chr(10))[:-1]
+    with open(ref) as hashes:
+        want = hashes.read().splitlines()
+    if not want:
+        raise SystemExit(f'{ref}: reference has no frames')
     got = run(exe, ref + '.new', len(want))
-    bad = [i for i in range(min(len(want), len(got))) if want[i] != got[i]]
+    bad = [i for i, (expected, actual) in enumerate(zip(want, got)) if expected != actual]
     print('frames: reference %d, this build %d, different %d' % (len(want), len(got), len(bad)))
     if bad:
         print('first difference at frame %d (reference %s, now %s)' % (bad[0] + 1, want[bad[0]].split()[1], got[bad[0]].split()[1]))
-        raise SystemExit(1)
-    if len(got) != len(want):
         raise SystemExit(1)
     print('identical')
 

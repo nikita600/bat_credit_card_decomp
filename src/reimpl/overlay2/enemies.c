@@ -454,7 +454,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
     obj->fromY = from->y;
     obj->fromZ = from->z;
     if (src == 0) {
-        GetDistance3DExact((const Vec3 *)from, obj, (int)(uptr)&v);
+        GetDistance3DExact((const Vec3 *)from, obj, (uptr)&v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 10) + 3;
         if (k < 2) {
@@ -485,7 +485,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
             obj->knockZ = 0;
             return;
         }
-        GetDistance3DExact((const Vec3 *)P32_GET(src->request), obj, (int)(uptr)&v);
+        GetDistance3DExact((const Vec3 *)P32_GET(src->request), obj, (uptr)&v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 5);
         if (k < 2) {
@@ -563,10 +563,10 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
 // 0x800C2D54
 /* Distance between two 3D points (square root of the sum of squares of the differences); when `c` is not 0 it is the
  * address of a vector that receives the three differences. */
-int GetDistance3DExact(const Vec3 *a, const void *obj, int c)
+int GetDistance3DExact(const Vec3 *a, const void *obj, uptr c)
 {
     const Vec3 *b = (const Vec3 *)obj;
-    s32 *out = (s32 *)(uptr)(u32)c;
+    s32 *out = (s32 *)c;
     s32 dx = a->x - b->x;
     s32 dy;
     s32 dz;
@@ -2024,7 +2024,7 @@ void LoadEnemyData(u32 level)
     if (size == 0 || size > 0x2800) {
         CORE_FAIL(EnemySourceName, 0x1CBF);
     }
-    base = (u8 *)((LevelDataArea *)LevelDataBase)->minimap;
+    base = (u8 *)((LevelDataArea *)P32_GET(LevelDataBase))->minimap;
     if (LoadSubFile(AssetTable, base, NmesChunkName) != 0) {
         CORE_FAIL(EnemySourceName, 0x1CCB);
     }

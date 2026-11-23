@@ -967,7 +967,7 @@ run:
         }
         f->state = 0x1F;
     } else {
-        (*(u8 **)s2)[0x28] = 4;
+        ((u8 *)P32_GET((*(P32(struct_Particle) *)s2)))[0x28] = 4;
     }
 draw:
     DrawActorParticles((Actor *)s3, NULL, s2, (u8 *)s1);
@@ -1416,7 +1416,7 @@ start:
     s1->x = s1->x - ((sv * 3) >> 3);
     sv = SineTable[ang2 & 0xFFF];
     (s1->z = s1->z - ((sv * 3) >> 3));
-    rec = s3->def;
+    rec = P32_GET(s3->def);
     hp = rec->boostTimer;
     if (hp < 0xB) {
         if ((f->flags & 0xFF00) == 0x1200) {
@@ -1557,7 +1557,7 @@ u32 GuidedProjectileState(Fsm *f)
         ClearParticleList(s6);
         s3->timer = 1;
         GuidedHeading = 0;
-        if (s7->def->boostTimer <= 0) {
+        if (P32_GET(s7->def)->boostTimer <= 0) {
             return 2;
         }
         f->state = 0x1B;
@@ -1664,13 +1664,13 @@ run:
         s3->timer = (u16)s3->timer - 1;
     }
     if (s3->timer == 0) {
-        ActorDef *rec = s7->def;
+        ActorDef *rec = P32_GET(s7->def);
 
         rec->boostTimer = rec->boostTimer - 1;
         s3->timer = 2;
     }
     mask = PadHeldState[0] & GADGET_BUTTON_MASK(s7);
-    if (mask != 0 || s7->def->boostTimer <= 0) {
+    if (mask != 0 || P32_GET(s7->def)->boostTimer <= 0) {
         f->state = 0x1F;
     }
 draw:

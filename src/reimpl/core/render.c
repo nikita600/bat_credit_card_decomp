@@ -12,15 +12,15 @@ typedef unsigned long long u64;      /* returned in v0/v1: GetMinMaxZ hands back
 
 /* The render state of one RenderPolyCommands pass, kept in the callee-saved registers like the original does. */
 typedef struct RenderCtx {
-    u32 *tbl[7];       /* 0x00: per page tables of 16 byte uv records (page = uv ref >> 13) */
-    u32 *colors;       /* 0x1C: colour words (rgb + code), indexed by the command's colour index */
-    u32 *texRec;       /* 0x20: 12 byte texture records, only used with the alternate uv flag */
-    u32 *colIdx;       /* 0x24: packed colour indices (4 bytes per entry) of the Gouraud commands */
-    s32 *verts;        /* 0x28 (s5): x/y of the model's vertices (one word each) */
-    u16 *vertZ;        /* 0x2C (s3): z of the vertices (one halfword each) */
-    u16 *cmd;          /* 0x30 (s0): the current command (6 halfwords) */
-    u8 *prim;          /* 0x34 (s7): where the next primitive is built */
-    u8 *primEnd;       /* 0x38: end of the primitive buffer */
+    P32(u32) tbl[7];   /* 0x00: per page tables of 16 byte uv records (page = uv ref >> 13) */
+    P32(u32) colors;   /* 0x1C: colour words (rgb + code), indexed by the command's colour index */
+    P32(u32) texRec;   /* 0x20: 12 byte texture records, only used with the alternate uv flag */
+    P32(u32) colIdx;   /* 0x24: packed colour indices (4 bytes per entry) of the Gouraud commands */
+    P32(s32) verts;    /* 0x28 (s5): x/y of the model's vertices (one word each) */
+    P32(u16) vertZ;    /* 0x2C (s3): z of the vertices (one halfword each) */
+    P32(u16) cmd;      /* 0x30 (s0): the current command (6 halfwords) */
+    P32(u8) prim;      /* 0x34 (s7): where the next primitive is built */
+    P32(u8) primEnd;   /* 0x38: end of the primitive buffer */
     s16 zOff;          /* 0x3C: added to the sort key */
     s16 count;         /* 0x3E: number of primitives built */
     u16 uvOff;         /* 0x40: uv ref offset of RenderPolyHandlerUvOffset */
@@ -29,6 +29,10 @@ typedef struct RenderCtx {
     u16 pad46;
     u32 mask;          /* 0x48: render flag mask, the high half selects which flags apply */
 } RenderCtx;
+
+#ifdef PLATFORM_PC
+_Static_assert(sizeof(RenderCtx) == sizeof(RenderReq), "The renderer and its callers share the request layout");
+#endif
 
 PLAT_GLOBAL_REG(u16 *, R_cmd, "$16");        /* s0 */
 
@@ -64,7 +68,7 @@ typedef void (*RenderFn)(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 /* Words of the code area that the original uses as variables. */
 GVAR(u32, RenderCommandStats, []);            /* [0]: commands handled, [3]: last command number that was out of range */
 
-GVAR(SubdivFn, SubdivisionRoutines, []);          /* subdivision routines: FT4, FT3, GT4, FT4 (see SubdivideClosePrimitive) */
+GVAR(P32F(SubdivFn), SubdivisionRoutines, []);   /* subdivision routines: FT4, FT3, GT4, FT4 */
 
 GVAR(u32, LightFlashTable, []);
 
@@ -110,14 +114,14 @@ void RenderPolyCommands(RenderReq *req)
 {
     RenderCtx *ctx = (RenderCtx *)req;     /* same layout, see RenderReq in game.h */
     u32 stk[10];
-    u32 sv0 = (u32)(uptr)R_cmd;
-    u32 sv1 = (u32)(uptr)R_ctx;
-    u32 sv2 = (u32)(uptr)R_tbl;
-    u32 sv3 = (u32)(uptr)R_vz;
+    uptr sv0 = (uptr)R_cmd;
+    uptr sv1 = (uptr)R_ctx;
+    uptr sv2 = (uptr)R_tbl;
+    uptr sv3 = (uptr)R_vz;
     u32 sv4 = R_op;
-    u32 sv5 = (u32)(uptr)R_vtx;
-    u32 sv6 = (u32)(uptr)R_ot;
-    u32 sv7 = (u32)(uptr)R_prim;
+    uptr sv5 = (uptr)R_vtx;
+    uptr sv6 = (uptr)R_ot;
+    uptr sv7 = (uptr)R_prim;
     u32 num;
     u32 mask;
     u32 flags;
@@ -129,14 +133,14 @@ void RenderPolyCommands(RenderReq *req)
 
     RenderCommandStats[3] = 0;
     R_ctx = ctx;
-    R_cmd = ctx->cmd;
-    R_vtx = ctx->verts;
-    R_vz = ctx->vertZ;
+    R_cmd = P32_GET(ctx->cmd);
+    R_vtx = P32_GET(ctx->verts);
+    R_vz = P32_GET(ctx->vertZ);
     R_ot = (u32 *)(uptr)(u32)CurrentOrderingTable;
-    R_tbl = GpAnchor;
+    R_tbl = P32_GET(GpAnchor);
     for (;;) {
-        R_prim = ctx->prim;
-        if (!((s32)(uptr)R_prim < (s32)(uptr)ctx->primEnd)) {
+        R_prim = P32_GET(ctx->prim);
+        if (!((s32)(uptr)R_prim < (s32)(uptr)P32_GET(ctx->primEnd))) {
             break;
         }
         RenderCommandStats[0]++;
@@ -153,7 +157,7 @@ void RenderPolyCommands(RenderReq *req)
         flags |= mask;
         if (sel != 0) {
             idx = (R_op & 0x7F) << 2;
-            colors = ctx->colors;
+            colors = P32_GET(ctx->colors);
             if (R_cmd[3] & 0x8000) {
                 colors = LightFlashTable;
                 rec = (u8 *)LightFlashTable + idx;
@@ -165,14 +169,20 @@ void RenderPolyCommands(RenderReq *req)
             ((RenderFn)(uptr)(u32)entry[0])(stk, ctx, (const u32 *)((u8 *)colors + idx), flags);
         }
         R_cmd += 6;
-        ctx->cmd = R_cmd;
+        P32_SET(ctx->cmd, R_cmd);
         R_op &= 0x80;
         if (R_op != 0) {
             break;
         }
     }
-    R_cmd = (u16 *)(uptr)(u32)sv0; R_ctx = (RenderCtx *)(uptr)(u32)sv1; R_tbl = (u32 *)(uptr)(u32)sv2; R_vz = (u16 *)(uptr)(u32)sv3;
-    R_op = sv4; R_vtx = (s32 *)(uptr)(u32)sv5; R_ot = (u32 *)(uptr)(u32)sv6; R_prim = (u8 *)(uptr)(u32)sv7;
+    R_cmd = (u16 *)sv0;
+    R_ctx = (RenderCtx *)sv1;
+    R_tbl = (u32 *)sv2;
+    R_vz = (u16 *)sv3;
+    R_op = sv4;
+    R_vtx = (s32 *)sv5;
+    R_ot = (u32 *)sv6;
+    R_prim = (u8 *)sv7;
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
@@ -187,10 +197,11 @@ void LinkPrimToOt(u8 *prim, u32 *ot, u32 size)
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x800201C4
+/* Counts the emitted primitive and advances the request's buffer cursor. */
 void AdvancePrimPointer(u8 *prim, u32 *ot, u32 size)
 {
     R_ctx->count++;
-    R_ctx->prim = prim + size;
+    P32_SET(R_ctx->prim, prim + size);
 }
 
 // UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
@@ -218,7 +229,7 @@ void DispatchSubdivision(u8 *prim, u32 *ot, u32 level, u32 flags, u32 kind)
     u32 words;
 
     SubdividedPrimCount++;
-    words = SubdivisionRoutines[kind >> 2](prim, ot, level);
+    words = P32_GET(SubdivisionRoutines[kind >> 2])(prim, ot, level);
     AdvancePrimPointer(prim, ot, words << 2);
 }
 
@@ -249,7 +260,7 @@ void SubdivideClosePrimitive(u8 *prim, u32 *ot, u32 flags, u32 size, u32 kind, s
         }
     }
     SubdividedPrimCount++;
-    words = SubdivisionRoutines[kind >> 2](prim, ot, level);
+    words = P32_GET(SubdivisionRoutines[kind >> 2])(prim, ot, level);
     AdvancePrimPointer(prim, ot, words << 2);
     return;
 plain:
@@ -333,9 +344,9 @@ const u16 *GetPolyUv(u32 alt)
     u32 *tbl;
 
     if (alt != 0) {
-        ref = ((const u16 *)((u8 *)R_ctx->texRec + ref * 12))[3];
+        ref = ((const u16 *)((u8 *)P32_GET(R_ctx->texRec) + ref * 12))[3];
     }
-    tbl = ((u32 **)R_ctx)[ref >> 13];
+    tbl = P32_GET(R_ctx->tbl[ref >> 13]);
     if (tbl == NULL) {
         return NULL;
     }
@@ -665,8 +676,8 @@ void RenderPolyHandlerQuad(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flag
 void RenderPolyHandlerColourIndexed(u32 *stk, RenderCtx *ctx, const u32 *colors, u32 flags)
 {
     u32 col[4];
-    u32 packed = ctx->colIdx[R_op & 0x7F];
-    const u32 *tbl = ctx->colors;
+    u32 packed = P32_GET(ctx->colIdx)[R_op & 0x7F];
+    const u32 *tbl = P32_GET(ctx->colors);
 
     col[2] = tbl[packed & 0xFF];
     col[3] = tbl[(packed >> 8) & 0xFF];
@@ -841,7 +852,7 @@ void RenderPolyHandlerScrolling(u32 *stk, RenderCtx *ctx, const u32 *colors, u32
     end = R_prim + 0xC;
     SetDrawAreaFromRecord((const u8 *)uv);
     LinkPrimToOt(R_prim, ot, 0);
-    ctx->prim = end;
+    P32_SET(ctx->prim, end);
 }
 
 /* ---- primitive subdivision (SubdividePolyA here, the other routines in text_a2.c; helpers in render_sub.h) ---- */

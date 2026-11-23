@@ -7,15 +7,15 @@
 #define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
 #define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
 #define FLD8(p, off) (*(u8 *)((u8 *)(p) + (off)))
-#define FLDP(p, off) (*(void **)((u8 *)(p) + (off)))
+#define FLDP(p, off) P32_GET((*(P32(void) *)((u8 *)(p) + (off))))
 /* Byte table of a map object at 0x624, indexed by the block kind (kinds 0x64..0x83 are in MapObj.kindOverride). */
 #define MAP_KIND_BYTE(m, k) (((u8 *)(m))[0x624 + (k)])
 #define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
 /* Pushes a word on the state stack of an Fsm. */
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
 #define ENEMY_LEVEL_REC(i) ((EnemyLevelRec *)(P32_GET(EnemyRecordTable) + (i) * 210))
-#define PIECE_SCRIPT(p, n) (((u16 **)((u8 *)(p) + 0x25C))[n])
-#define PIECE_ANIMS(p) (*(AnimRec **)((u8 *)(p) + 0x660))
+#define PIECE_SCRIPT(p, n) ((u16 *)P32_GET(((MapObj *)(p))->recs[n]))
+#define PIECE_ANIMS(p) ((AnimRec *)P32_GET(((MapObj *)(p))->anims))
 #define PIECE_ANIM_COUNT(p) (*(u16 *)((u8 *)(p) + 0x220))
 #define EVS(f) ((EvScript *)P32_GET((f)->obj))
 
@@ -347,7 +347,7 @@ typedef struct CamStep {
 /* Object whose pointer at 0x10 names a map object (target of the map byte events). */
 typedef struct MapRefObj {
     u8 pad00[0x10];
-    MapObj *map;
+    P32(struct_MapObj) map;
 } MapRefObj;
 
 typedef struct CameraBlock {
@@ -802,7 +802,7 @@ typedef struct MapEmitterObj {
 /* Object of DebrisCloudState: texture record at 0x38, model with texture record tables at 0x50. */
 typedef struct QuadTexOwner {
     u8 pad00[0x28];
-    TexRect *sets[];
+    P32(struct_TexRect) sets[];
 } QuadTexOwner;
 
 typedef struct QuadObj {
@@ -908,7 +908,7 @@ GVAR_FAR(u8, SceneRecords, []);         /* 5 byte records per scene index: start
 GVAR_FAR(u8, SceneIndex);           /* scene index 0..11 */
 GVAR_FAR(u16, VisitedEntryCount);
 GVAR_FAR(u32, MainLoopVSyncMode);          /* VSync mode of the main loop */
-GVAR_FAR(const char *, DemoText);  /* text shown while the demo runs */
+GVAR_FAR(P32(cchar), DemoText);  /* text shown while the demo runs */
 GVAR_FAR(u32, RenderCommandStats, []);        /* word 0 of the render core: command counter */
 GVAR_FAR(u8, GlobalByteTable, []);
 GVAR_FAR(const u8, MoveActorSimpleName, []);
@@ -946,11 +946,11 @@ GVAR_FAR(s16, PictureTextY);
 GVAR_FAR(s16, PanelSlidePhase);
 GVAR_FAR(u32, StartPosX);
 GVAR_FAR(u32, StartPosZ);
-GVAR_FAR(const char *, TextStrings, []);
-GVAR_FAR(const char *, HintTriangleLabel);
-GVAR_FAR(const char *, HintCircleLabel);
-GVAR_FAR(const char *, HintSquareLabel);
-GVAR_FAR(const char *, HintCrossLabel);
+GVAR_FAR(P32(cchar), TextStrings, []);
+GVAR_FAR(P32(cchar), HintTriangleLabel);
+GVAR_FAR(P32(cchar), HintCircleLabel);
+GVAR_FAR(P32(cchar), HintSquareLabel);
+GVAR_FAR(P32(cchar), HintCrossLabel);
 GVAR_FAR(const char, HintTriangleFormat, []);
 GVAR_FAR(const char, HintCircleFormat, []);
 GVAR_FAR(const char, HintSquareFormat, []);
@@ -1157,7 +1157,7 @@ GVAR_FAR(P32(struct_PathGraph), LastNumberedGraph);   /* the path graph whose nu
 GVAR_FAR(u8, EnemyDistanceTable, []);         /* table of 40 byte records (halfword 0 = distance) */
 GVAR_FAR(u16, GraphNeighbourOffsets, []);        /* four neighbour cell offsets */
 GVAR_FAR(u16, EnemyRandomPart);
-GVAR_FAR(void *, LevelDataBase);        /* level data base (enemy file goes 0x9800 behind it) */
+GVAR_FAR(P32(void), LevelDataBase);        /* level data base (enemy file goes 0x9800 behind it) */
 GVAR_FAR(u16, WorldObjectCount);          /* number of world objects */
 GVAR_FAR(u8, NmesChunkName, []);
 GVAR_FAR(u8, IllegalDamageMoveFormat, []);
@@ -1222,9 +1222,9 @@ GVAR_FAR(Rect, PanelTitleRect);
 GVAR_FAR(u8, PanelTitleColour, []);
 GVAR_FAR(s16, PaneScrollStep);
 GVAR_FAR(HudLine, GaugeColumnLines, []);
-GVAR_FAR(const char *, PaneTitleTextA);
-GVAR_FAR(const char *, PaneTitleText1);
-GVAR_FAR(const char *, PaneTitleText0);
+GVAR_FAR(P32(cchar), PaneTitleTextA);
+GVAR_FAR(P32(cchar), PaneTitleText1);
+GVAR_FAR(P32(cchar), PaneTitleText0);
 GVAR_FAR(u16, PaneScrollStepY);
 GVAR_FAR(u32, LevelState);
 /* ---- text_8009B620 part 3: pane callbacks ---- */
@@ -1246,7 +1246,7 @@ GVAR_FAR(u32, HintTriangleText);
 GVAR_FAR(const char, HintUpDownCrossFormat, []);
 GVAR_FAR(const char, HintUpDownLeftRightFormat, []);
 GVAR_FAR(const char, HintLeftRightCrossTriangleFormat, []);
-GVAR_FAR(const char *, FooterTitleText);
+GVAR_FAR(P32(cchar), FooterTitleText);
 GVAR_FAR(P32F(GameCmdFn), ScriptHandlerTable, []);  /* handler per opcode 0x00..0x81 */
 GVAR_FAR(char, DebugTextBuffer, []);       /* debug text buffer */
 GVAR_FAR(const char, ScriptDebugFormat, []); /* "%d:%d (%d,%d,%d,%d)..." */
@@ -1264,15 +1264,15 @@ GVAR_FAR(s16, SoundMenuCursor);
 GVAR_FAR(s16, SoundMenuMode);
 GVAR_FAR(s16, SpinningModelTimer);
 GVAR_FAR(const char, PercentFormat, []);
-GVAR_FAR(const char *, GadgetMsgA);
-GVAR_FAR(const char *, GadgetMsgLine1);
-GVAR_FAR(const char *, GadgetMsgLine2);
-GVAR_FAR(const char *, GadgetMsgB);
-GVAR_FAR(const char *, GadgetMsgFooter);
+GVAR_FAR(P32(cchar), GadgetMsgA);
+GVAR_FAR(P32(cchar), GadgetMsgLine1);
+GVAR_FAR(P32(cchar), GadgetMsgLine2);
+GVAR_FAR(P32(cchar), GadgetMsgB);
+GVAR_FAR(P32(cchar), GadgetMsgFooter);
 GVAR_FAR(s16, SpinAngle0);
 GVAR_FAR(s16, SpinAngle1);
 GVAR_FAR(s16, SpinAngle2);
-GVAR_FAR(char *, PauseText);
+GVAR_FAR(P32(char), PauseText);
 GVAR_FAR(u16, ClockTicks);
 GVAR_FAR(u8, MissionsDone);
 GVAR_FAR(u8, MissionStartFlag);

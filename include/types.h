@@ -11,7 +11,7 @@ typedef __UINTPTR_TYPE__ uptr;   /* pointer-sized unsigned integer: u32 on the P
 
 /* ---- P32: a pointer stored in game data (struct member, game variable) ----
  * The PS1 data layouts have 4 byte pointers. P32(T) is `T *` where pointers are 4 bytes (PS1, 32 bit host). On a 64 bit host (PTR32_HANDLES)
- * it is a 4 byte handle: the offset of the object in the game memory window, 0 = NULL (platform/pc/src/runtime/ram.c), wrapped in a struct so that a use
+ * it is a 4 byte handle: the address of an object below 4 GB, 0 = NULL, wrapped in a struct so that a use
  * without P32_GET / P32_SET is a compile error, never a silent truncation. Every T used needs `P32_DEFINE(T);` once, after T is declared.
  *   P32_GET(x)      the pointer (rvalue)            P32_SET(x, p)   store a pointer (expression)
  *   P32_IS_NULL(x)  x is NULL                       P32_PTR(T, v)   the pointer for a raw u32 value v (an address read from a file)

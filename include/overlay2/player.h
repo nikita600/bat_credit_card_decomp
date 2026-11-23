@@ -81,7 +81,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a);
 u32 UpdateParticle(Particle *p);
 void PlayerSlideFrame(Fsm *slot, Actor *a);
 u32 TryGrabObject(void *a, void *b, void *c, int d);
-void ReleaseCarriedObject(void *a, void *b, void *c, int d);
+void ReleaseCarriedObject(void *a, void *b, void *c, uptr d);
 void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c);
 void ResetActorKindRecord(Actor *a);
 u32 ReactToPadCommand(Actor *a, int mode);

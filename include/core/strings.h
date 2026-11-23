@@ -4,7 +4,7 @@
 
 #include "game.h"
 
-GVAR(u8 *, MessageFileNames, []);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
+GVAR(P32(u8), MessageFileNames, []);         /* [7]: sub-file selectors (3 bytes each) of the message text files */
 GVAR(u8, MessageBoxColour, []);          /* [0..2]: colour of the message box */
 GVAR(u32, SecondMessageLine, []);         /* [0]: the second message line */
 

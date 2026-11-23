@@ -259,7 +259,7 @@ void CountDownSongNotes(int owner);
 
 void ResetSongChannels(int song);
 
-s16 ReadBigEndianS16(const u8 **cursor);
+s16 ReadBigEndianS16(P32(cu8) *cursor);
 
 int SetupSong(int song, int mode, int flag, u8 vol);
 

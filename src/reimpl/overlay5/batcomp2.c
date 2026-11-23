@@ -140,7 +140,7 @@ void DrawCommandIconStrip(int sel)
             CurrentOrderingTable = SavedOrderingTable + 0x180;
             QueueSpriteWithPageChange(&out[4], 0xEC | 3, (s16)(s2 + 3), tex + pad->icon[i], WhiteRgb);
             SetFontWindowColour(1, 0, 0, 0);
-            DrawText(1, 0xEC + 0x18, (s16)(s2 + 6), TextStrings[pad->lit[i]]);
+            DrawText(1, 0xEC + 0x18, (s16)(s2 + 6), P32_GET(TextStrings[pad->lit[i]]));
             SetFontWindowColour(1, 0x80, 0x80, 0x80);
             if (SavedOrderingTable == 0) {
                 CORE_FAIL(Batcomp2SourceName, 0x483);
@@ -1104,7 +1104,7 @@ void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 fl
 /* Draws the button of the record `c` (f4 = index into the command name table) at (*x, *y) with the plain button. */
 void DrawCommandButton(u16 *x, u16 *y, MenuItem *c)
 {
-    DrawButton(x, y, &c->flags, 0, (const char *)TextStrings[c->text], 0);
+    DrawButton(x, y, &c->flags, 0, (const char *)P32_GET(TextStrings[c->text]), 0);
 }
 
 // 0x800128B0
@@ -1128,7 +1128,7 @@ void DrawStretchedButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
     if (rec->arg == 0) {
         v1 = 9;
     }
-    sprintf(buf, TwoStringsFormat, TextStrings[rec->text2], TextStrings[v1]);
+    sprintf(buf, TwoStringsFormat, P32_GET(TextStrings[rec->text2]), P32_GET(TextStrings[v1]));
     DrawButton(x, y, &rec->flags, unused, buf, 1);
 }
 
@@ -1907,24 +1907,26 @@ void StartMinigame(u32 a, u32 b)
 {
     u32 tbl = LoadEntryToBuffer(&ViewerAssetEntries[0], OVERLAY_AREA_4);
 
-    P32_SET(BC->ovl4Table, (Ovl4Fn *)(uptr)(u32)tbl);
+    P32_SET(BC->ovl4Table, (u32 *)(uptr)tbl);
     if (tbl != 0) {
         PushMenu(a, b);
         SetCurrentMenu(BcMenuAlt);
-        ((void (**)(void))(uptr)(u32)tbl)[0x40 / 4]();
+        ((Ovl4Fn)(uptr)P32_GET(BC->ovl4Table)[0x40 / 4])();
     }
 }
 
 // 0x80014AAC
+/* Calls the update entry in the loaded OVERLAY4 table. */
 void CallMinigameUpdate(void)
 {
-    P32_GET(BC->ovl4Table)[0x48 / 4]();
+    ((Ovl4Fn)(uptr)P32_GET(BC->ovl4Table)[0x48 / 4])();
 }
 
 // 0x80014AEC
+/* Calls the OVERLAY4 exit entry and restores the previous menu. */
 void CallMinigameExit(u32 a, u32 b)
 {
-    P32_GET(BC->ovl4Table)[0x44 / 4]();
+    ((Ovl4Fn)(uptr)P32_GET(BC->ovl4Table)[0x44 / 4])();
     PopMenu();
 }
 
@@ -1938,7 +1940,7 @@ void ShowSlotLineMessage(void)
     if (n != -1) {
         BC->rectX = 0x36;
         BC->rectY = 0x12;
-        sprintf(buf, CardSlotLabelFormat, n + 1);
+        sprintf(buf, P32_GET(CardSlotLabelFormat), n + 1);
         ShowLine(buf, 1);
     }
 }

@@ -1,23 +1,42 @@
-# PC (hosted) build. Run from the repository root with the MSYS2 mingw32 toolchain:
-#   C:\msys64\mingw32\bin\mingw32-make.exe -f platform/pc/Makefile
-# Needs your own game files in disc/ at run time (not at build time). Output: build/pc/batman.exe
+# PC build. Run from the repository root with matching MSYS2 MinGW and SDL2.
+# ARCH=x86 outputs build/pc/batman.exe; ARCH=x64 outputs build/pc64/batman.exe.
+# The user's game files are needed at run time.
+.DELETE_ON_ERROR:
+ARCH    ?= x86
 CC      ?= gcc
 WINDRES ?= windres
-CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude $(shell sdl2-config --cflags) -fno-strict-aliasing -MMD -MP -std=gnu99 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int -Wno-error=return-mismatch
-# the game variables are symbols inside the typed data objects Data<module> (src/data/layout_<module>.c / .ld, tools/codegen/gen_layout.py);
-# the PS1 RAM window (heap, load areas) is still mapped at its address until step 2 of docs/pc_port/pc_port_plan.md
-LDFLAGS += -Wl,--disable-dynamicbase -Wl,--large-address-aware   # fixed image base: the crash window resolves addresses with addr2line; LAA only for the lowmem mirror at 0x80000000 (platform/pc/src/runtime/lowmem.c)
+SDL_CFLAGS ?= $(shell sdl2-config --cflags)
+SDL_LIBS   ?= $(shell sdl2-config --libs)
+CFLAGS  := -O1 -g -w -DPLATFORM_PC -Iinclude $(SDL_CFLAGS) -fno-strict-aliasing -MMD -MP -std=gnu99 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int -Wno-error=return-mismatch
+# Layout aliases and game pointers require a fixed, low image base.
+LDFLAGS += -Wl,--image-base,0x400000,--disable-dynamicbase
 OUT     := build/pc
 PC_SRC  := platform/pc/src
 PC_RES  := platform/pc/resources
 SRCS    := $(shell find src -name '*.c') $(sort $(shell find $(PC_SRC) -name '*.c'))
+LAYOUT_LD := $(wildcard src/data/layout_*.ld) $(wildcard src/state/*.ld)
+ifeq ($(ARCH),x64)
+OUT := build/pc64
+CFLAGS += -DPTR32_HANDLES
+LDFLAGS += -Wl,--disable-high-entropy-va
+# The checked-in linker fragments use the 32-bit MinGW C symbol prefix.
+LAYOUT_LD := $(addprefix $(OUT)/,$(LAYOUT_LD))
+else ifeq ($(ARCH),x86)
+# The x86 low-memory mirror is at 0x80000000.
+LDFLAGS += -Wl,--large-address-aware
+else
+$(error Unsupported ARCH '$(ARCH)'; use x86 or x64)
+endif
+
 OBJS    := $(patsubst %.c,$(OUT)/%.o,$(SRCS))
 RESOURCE := $(OUT)/$(PC_RES)/resources.o
-
-LAYOUT_LD := $(wildcard src/data/layout_*.ld) $(wildcard src/state/*.ld)
 EXE     ?= $(OUT)/batman.exe
-$(EXE): $(OBJS) $(RESOURCE) $(LAYOUT_LD)
-	$(CC) -o $@ $(OBJS) $(RESOURCE) $(LAYOUT_LD) -lm $(LDFLAGS) $(shell sdl2-config --libs)
+$(EXE): $(OBJS) $(RESOURCE) $(LAYOUT_LD) platform/pc/Makefile
+	$(CC) -o $@ $(OBJS) $(RESOURCE) $(LAYOUT_LD) -lm $(LDFLAGS) $(SDL_LIBS)
+
+$(OUT)/%.ld: %.ld platform/pc/Makefile
+	@mkdir -p $(dir $@)
+	sed -e 's/^_//' -e 's/= _/= /' $< > $@
 
 $(RESOURCE): $(PC_RES)/resources.rc $(PC_RES)/resources.h $(PC_RES)/bat-credit-card.ico
 	@mkdir -p $(dir $@)
@@ -30,6 +49,12 @@ $(OUT)/src/reimpl/main.o: src/reimpl/main.c
 # the software GPU / GTE are the hot spots
 $(OUT)/$(PC_SRC)/graphics/gpu.o $(OUT)/$(PC_SRC)/graphics/gte.o: CFLAGS += -O3
 $(OUT)/$(PC_SRC)/graphics/window_icon.o: CFLAGS += -I$(PC_RES)
+
+ifeq ($(ARCH),x64)
+# Use the same floating-point precision as x86 in the movie decoder.
+$(OUT)/$(PC_SRC)/media/mdec_core.o: CFLAGS += -mfpmath=387
+$(OUT)/$(PC_SRC)/media/mdec_core.o: platform/pc/Makefile
+endif
 
 $(OUT)/%.o: %.c
 	@mkdir -p $(dir $@)
