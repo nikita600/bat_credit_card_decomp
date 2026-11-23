@@ -68,3 +68,13 @@ C code lives in `src/reimpl/*.c` and only has to behave like the original, not m
   reimplemented function in an emulator on the same random inputs (arguments, stack, game data). Callees
   are stubbed and their calls compared, together with the return value, memory writes and callee-saved
   registers. A reimplementation is accepted when it passes; then verify in the emulator as usual.
+
+### PS1 disc files
+
+Run `make reimpl-files` from WSL or Linux after splitting your own disc. It builds the MIPS C reimplementation
+over the original modules and writes `build/ps1-files/SLUS_003.93` and `build/ps1-files/MISC/OVERLAY1.OVL`
+through `OVERLAY6.OVL`. Use the executable and all six overlays from the same build.
+
+The PS-X EXE loads the overflow code for every module above the reduced heap, below the original stack reserve.
+The overlay files keep their original sizes and entry offsets. To build a disc image, replace these seven files
+in your own disc layout and preserve the XA/STR sector formats and CD audio tracks.

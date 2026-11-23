@@ -1,6 +1,9 @@
-#include <stdio.h> /*TMPDBG*/
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-tree-loop-distribute-patterns -fno-jump-tables -fno-tree-switch-conversion -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
 /* OVL1 0x8008E010-0x80094C54: hypothetical source file overlay1/frontend.c (likely; extent and name are ours) */
+
+#ifdef PLATFORM_PC
+#include <stdio.h>
+#endif
 
 #include "ovl1.h"
 #include "overlay1/frontend.h"
@@ -584,7 +587,9 @@ int WrapDeviceText(int a)
     if ((u16)P32_GET(P32_GET(DeviceOps)->info)(a, buf) == 0) {
         return 2;
     }
-    /*TMPDBG*/fprintf(stderr, "[dbg] WrapDeviceText(%d) buf=[%s]\n", a, buf);
+#ifdef PLATFORM_PC
+    fprintf(stderr, "[dbg] WrapDeviceText(%d) buf=[%s]\n", a, buf);
+#endif
     src = buf;
     col = 0;
     row = 0;
@@ -2064,7 +2069,9 @@ void BuildScreenMenu(int screen)
             P32_SET(cur->text, (char *)(uptr)(u32)TextStrings[id]);
         }
         text = P32_GET(cur->text);
-        /*TMPDBG*/fprintf(stderr, "[dbg] screen %d item %d id=0x%x text=[%s]\n", screen, i, P32_GET(ScreenTable[idx].items)[i], text);
+#ifdef PLATFORM_PC
+        fprintf(stderr, "[dbg] screen %d item %d id=0x%x text=[%s]\n", screen, i, P32_GET(ScreenTable[idx].items)[i], text);
+#endif
         if (*text != 0) {
             while (*++text != 0) {
                 len++;

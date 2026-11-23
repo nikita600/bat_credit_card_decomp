@@ -47,8 +47,7 @@ def run(cmd, **kw):
     return r.stdout
 
 
-def main():
-    mod = Module(sys.argv[1] if len(sys.argv) > 1 else 'main')
+def prepare(mod, *, hardware=False):
     os.makedirs(mod.objdir, exist_ok=True)
     elf, binfile = mod.elf, mod.orig
     # stale per-function files of removed functions would be picked up by difftest
@@ -59,6 +58,14 @@ def main():
         p = line.split()
         if len(p) == 4:
             syms.setdefault(p[3], (int(p[0], 16) & 0xffffffff, int(p[1], 16)))
+    if hardware and mod.name == 'ovl3':
+        # Its first word is a header. The resident descriptor enters at byte 4.
+        name = 'EmptyOverlay3Handler'
+        if syms.get(name) == (mod.base, 12):
+            with open(binfile, 'rb') as f:
+                if f.read(4) != struct.pack('<I', 6):
+                    sys.exit('unexpected OVERLAY3 header')
+            syms[name] = (mod.base + 4, 8)
     objs = []
     funcs = {}   # name -> source object
     sizes = {}
@@ -86,6 +93,11 @@ def main():
             sys.exit('function %s is at 0x%08X, outside the image of %s (0x%08X-0x%08X): it belongs to another module' % (n, syms[n][0], mod.name, lo, hi))
         if n not in syms:
             sys.exit('function %s is not a symbol of %s (add it to config/symbols/symbol_addrs.txt)' % (n, elf))
+    return syms, objs, funcs, sizes
+
+
+def overflow_plan(prepared):
+    syms, _, funcs, sizes = prepared
     # functions that do not fit their slot go to the overflow area (16 byte aligned, in address order)
     ovf = {}                  # name -> overflow address
     pos = 0
@@ -94,10 +106,18 @@ def main():
         if sizes[n] > slot:
             if slot < 8:
                 sys.exit('%s: reimplementation is %d bytes, slot is %d (too small for a jump)' % (n, sizes[n], slot))
-            ovf[n] = OVF_BASE + pos
+            ovf[n] = pos
             pos += (sizes[n] + 15) & ~15
     if pos > OVF_MAX:
         sys.exit('overflow area is full (%d bytes)' % pos)
+    return ovf, pos
+
+
+def build(mod, prepared, overflow_base=OVF_BASE):
+    syms, objs, funcs, _ = prepared
+    elf, binfile = mod.elf, mod.orig
+    offsets, pos = overflow_plan(prepared)
+    ovf = {name: overflow_base + offset for name, offset in offsets.items()}
     ld = ['SECTIONS {']
     for n in sorted(funcs, key=lambda n: syms[n][0]):
         ld.append('  .text.%s 0xFFFFFFFF%08X : { *(.text.%s) }' % (n, ovf.get(n, syms[n][0]) & 0xffffffff, n))
@@ -124,7 +144,7 @@ def main():
         code = open(out, 'rb').read()
         off = mod.offset(addr)
         if n in ovf:
-            ovf_data[ovf[n] - OVF_BASE:ovf[n] - OVF_BASE + len(code)] = code
+            ovf_data[offsets[n]:offsets[n] + len(code)] = code
             jump = struct.pack('<II', 0x08000000 | ((ovf[n] & 0x0fffffff) >> 2), 0)
             code = jump
             ovf_info[n] = dict(slot=addr, addr=ovf[n], size=len(open(out, 'rb').read()), slot_size=slot)
@@ -134,7 +154,7 @@ def main():
         data[off:off + slot] = code + b'\x00' * (slot - len(code))
     if ovf:
         open(mod.out + '.ovf', 'wb').write(ovf_data)
-        json.dump(dict(base=OVF_BASE, funcs=ovf_info), open(mod.out + '.ovf.json', 'w'), indent=1)
+        json.dump(dict(base=overflow_base, funcs=ovf_info), open(mod.out + '.ovf.json', 'w'), indent=1)
     else:
         for f in (mod.out + '.ovf', mod.out + '.ovf.json'):
             if os.path.exists(f): os.remove(f)
@@ -143,4 +163,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    module = Module(sys.argv[1] if len(sys.argv) > 1 else 'main')
+    build(module, prepare(module))

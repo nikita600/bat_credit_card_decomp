@@ -76,3 +76,8 @@ reimpl: build/main.bin
 .PHONY: $(MODULES:%=reimpl-%)
 $(filter-out reimpl-main,$(MODULES:%=reimpl-%)): reimpl-%: build/%.bin
 	python3 tools/reimpl_build.py $*
+
+# The disc files share overflow code loaded by the main executable.
+.PHONY: reimpl-files
+reimpl-files: $(MODULES:%=build/%.bin)
+	python3 tools/build_ps1_files.py

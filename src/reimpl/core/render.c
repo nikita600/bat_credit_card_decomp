@@ -1,4 +1,3 @@
-#include <stdio.h>
 /* cflags: -fno-inline -fno-ipa-pure-const -fno-ipa-icf -fno-jump-tables -fno-reorder-functions -fno-strict-aliasing -fno-shrink-wrap -fno-ipa-cp -fno-ipa-sra */
 /* MAIN 0x80020000-0x80022500: hypothetical source file core/render.c (guess; extent and name are ours) - name is a guess */
 
