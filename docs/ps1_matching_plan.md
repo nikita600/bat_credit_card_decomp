@@ -150,6 +150,7 @@ function that switches stacks. difftest cannot see this class (`SetSp` is a stub
 **Second run (2026-12-01): both images work** (user, DuckStation), including the one with everything from C. How much of the
 game was played is not recorded here; a longer playthrough and the 51 older difftest failures are open. The next goal is the
 new control scheme (step 5).
+The 51 failures are listed in [ps1_difftest_failures.md](ps1_difftest_failures.md).
 
 ## The plan
 
