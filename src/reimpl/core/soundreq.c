@@ -57,20 +57,20 @@ void StopSound(int sound)
  * Always returns 3. */
 int HandleSoundRequest(const u8 *request, const FileSlot *holder)
 {
-    const SoundTrigger *trigger = (const SoundTrigger *)holder->obj;
+    const EvScript *script = (const EvScript *)holder->obj;
     s32 pos[3];
 
     if (request[2] == 0x45) {
         StopSound(request[1]);
         return 3;
     }
-    if (trigger->pos[0] == 0 && trigger->pos[1] == 0 && trigger->pos[2] == 0) {
+    if (script->pos[0] == 0 && script->pos[1] == 0 && script->pos[2] == 0) {
         PlaySoundFlat(request[1]);
         return 3;
     }
-    pos[0] = trigger->pos[0];
-    pos[1] = trigger->pos[1];
-    pos[2] = trigger->pos[2];
+    pos[0] = script->pos[0];
+    pos[1] = script->pos[1];
+    pos[2] = script->pos[2];
     PlaySoundAtPosition(pos, request[1]);
     return 3;
 }

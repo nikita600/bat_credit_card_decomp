@@ -306,12 +306,6 @@ typedef struct CamStep {
     u16 flags;                   /* 0x06: direction flags 0x1000 / 0x100 (x), 1 / 0x10 (z) */
 } CamStep;
 
-/* Object whose pointer at 0x10 names a map object (target of the map byte events). */
-typedef struct MapRefObj {
-    u8 pad00[0x10];
-    struct MapObj *map;
-} MapRefObj;
-
 #pragma pack(push, 4)
 typedef struct CameraBlock {
     /* 0x00 */

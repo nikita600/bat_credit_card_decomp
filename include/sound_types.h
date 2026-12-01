@@ -77,11 +77,6 @@ typedef struct SoundSource {
     const u8 *info;              /* 0x3C */
 } SoundSource;
 
-typedef struct SoundTrigger {
-    u8 unk00[0x14];
-    s32 pos[3];                  /* 0x14: position of the sound */
-} SoundTrigger;
-
 /* The parts of game objects that the sound code reads. */
 typedef struct SoundObjType {
     u8 unk00[8];

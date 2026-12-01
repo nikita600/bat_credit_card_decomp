@@ -1400,7 +1400,7 @@ int HandleSetMapObjectByteEvent(const u8 *rec, void *obj)
     u32 k = rec[1];
 
     if (k < 0x84) {
-        MapObj *t = (((MapRefObj *)((FileSlot *)obj)->obj)->map);
+        MapObj *t = ((EvScript *)((FileSlot *)obj)->obj)->piece;
 
         if (t != 0) {
             if (k >= 0x64) {
