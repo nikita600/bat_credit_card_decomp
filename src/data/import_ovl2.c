@@ -537,7 +537,7 @@ struct __attribute__((packed, aligned(4))) {
     u8 pad_800D1BA0[8];
     u16 RememberedBatcompId;
     u8 pad_800D1BAA[2];
-    HintRec HintRecords[1];
+    HintRec HintRecords[8];
 } Import_ParticleColourR;
 _Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleColourR) == 0 && sizeof(Import_ParticleColourR.ParticleColourR) == 1, "ParticleColourR layout");
 _Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleColourG) == 1 && sizeof(Import_ParticleColourR.ParticleColourG) == 1, "ParticleColourG layout");
@@ -550,30 +550,7 @@ _Static_assert(offsetof(__typeof__(Import_ParticleColourR), EventKind0Index) == 
 _Static_assert(offsetof(__typeof__(Import_ParticleColourR), EventOrder) == 24 && sizeof(Import_ParticleColourR.EventOrder) == 3, "EventOrder layout");
 _Static_assert(offsetof(__typeof__(Import_ParticleColourR), EventSubTypeMarks) == 27 && sizeof(Import_ParticleColourR.EventSubTypeMarks) == 1, "EventSubTypeMarks layout");
 _Static_assert(offsetof(__typeof__(Import_ParticleColourR), RememberedBatcompId) == 36 && sizeof(Import_ParticleColourR.RememberedBatcompId) == 2, "RememberedBatcompId layout");
-_Static_assert(offsetof(__typeof__(Import_ParticleColourR), HintRecords) == 40 && sizeof(Import_ParticleColourR.HintRecords) == 54, "HintRecords layout");
-
-u8 Import_ovl2_800D1BE2[26] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 pad_800D1BF8[2];
-    u16 PanelOriginX;
-    u16 PanelOriginY;
-} Import_PanelOriginX;
-_Static_assert(offsetof(__typeof__(Import_PanelOriginX), PanelOriginX) == 2 && sizeof(Import_PanelOriginX.PanelOriginX) == 2, "PanelOriginX layout");
-_Static_assert(offsetof(__typeof__(Import_PanelOriginX), PanelOriginY) == 4 && sizeof(Import_PanelOriginX.PanelOriginY) == 2, "PanelOriginY layout");
-
-u8 Import_ovl2_800D1BFE[282] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 pad_800D1D14[2];
-    s16 PictureTextX;
-    s16 PictureTextY;
-    u8 pad_800D1D1A[4];
-    u8 PictureMapRect[62];
-} Import_PictureTextX;
-_Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureTextX) == 2 && sizeof(Import_PictureTextX.PictureTextX) == 2, "PictureTextX layout");
-_Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureTextY) == 4 && sizeof(Import_PictureTextX.PictureTextY) == 2, "PictureTextY layout");
-_Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureMapRect) == 10 && sizeof(Import_PictureTextX.PictureMapRect) == 62, "PictureMapRect layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), HintRecords) == 40 && sizeof(Import_ParticleColourR.HintRecords) == 432, "HintRecords layout");
 
 u8 Import_ovl2_800D1EE4[140] __attribute__((aligned(4)));
 
@@ -2333,11 +2310,7 @@ static const DataImportField Fields[] = {
     { 0, 8, (u8 *)&Import_ParticleColourR + 28, DATA_IMPORT_ZERO },
     { 0x44F18u, 2, (u8 *)&Import_ParticleColourR + 36, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ParticleColourR + 38, DATA_IMPORT_ZERO },
-    { 0x44F1Cu, 54, (u8 *)&Import_ParticleColourR + 40, DATA_IMPORT_BYTES },
-    { 0x44F52u, 24, (u8 *)&Import_ovl2_800D1BE2 + 2, DATA_IMPORT_BYTES },
-    { 0x44F6Au, 4, (u8 *)&Import_PanelOriginX + 2, DATA_IMPORT_BYTES },
-    { 0x44F6Eu, 280, (u8 *)&Import_ovl2_800D1BFE + 2, DATA_IMPORT_BYTES },
-    { 0x45086u, 70, (u8 *)&Import_PictureTextX + 2, DATA_IMPORT_BYTES },
+    { 0x44F1Cu, 432, (u8 *)&Import_ParticleColourR + 40, DATA_IMPORT_BYTES },
     { 0x45254u, 140, (u8 *)&Import_ovl2_800D1EE4, DATA_IMPORT_BYTES },
     { 0x452E0u, 408, (u8 *)&Import_DefaultEnemyValues, DATA_IMPORT_BYTES },
     { 0, 16, (u8 *)&Import_DefaultEnemyValues + 408, DATA_IMPORT_ZERO },

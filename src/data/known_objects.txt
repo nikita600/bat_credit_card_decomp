@@ -19,6 +19,7 @@ SIZE SaveIconPalette 32
 SIZE SlotLabels 96
 SIZE OverlayLoadArea 511120
 SIZE MessageRecords 6
+SIZE HintRecords 8   # 54-byte button strip records ending at NostalgiaHighScore; PanelOriginX/Y and PictureText*/PictureMapRect are views into them
 SIZE ActorTable 6
 SIZE FlashRecords 10   # 20-byte HUD records ending at HudTileColour, with HudBarFlashRec at index 2
 SIZE FlatQuadColour 4  # RGB and padding at the end of OVERLAY5
