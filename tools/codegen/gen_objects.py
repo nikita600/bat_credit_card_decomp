@@ -23,8 +23,24 @@ CALLBACK_SIGNATURES = {
     'SoundCtlFn': ('int', 'int'),
     'SubdivFn': ('u32', 'u8 *, u32 *, u32'),
 }
-NATIVE_TABLE_TYPES = {'ActorDef', 'AssetEntry', 'ComboRec', 'EnvParams', 'IffChunkDef', 'OverlayDesc', 'Ovl1Screen',
-                      'PadScript', 'PauseEnt', 'RayCell', 'RenderCommand', 'ScriptFn', 'ScriptRec', *CALLBACK_SIGNATURES}
+NATIVE_TABLE_TYPES = {'ActorDef', 'AssetEntry', 'HudLine', 'LevelRec', 'Ovl1Grad', 'ComboRec', 'EnvParams', 'IffChunkDef', 'OverlayDesc', 'Ovl1Screen',
+                      'Menu', 'MenuInput', 'MenuItem', 'PadScript', 'PauseEnt', 'RayCell', 'RenderCommand', 'ScriptFn', 'ScriptRec', *CALLBACK_SIGNATURES}
+# record kind -> (file stride, scalar fields, pointer fields as (name, offset, callback signature, target record))
+MENU_RECORDS = {
+    'MenuInput': (8, (('code', 0, 2), ('pad02', 2, 2)),
+                  (('fn', 4, ('void', 'void *, void *'), None),)),
+    'MenuItem': (28, (('flags', 0, 2), ('text2', 2, 2), ('text', 4, 2), ('unused06', 6, 2), ('arg', 0x14, 2),
+                      ('value', 0x16, 2), ('frame', 0x18, 2), ('pad1A', 0x1A, 2)),
+                 (('input', 8, None, ('MenuInput', 8)),
+                  ('onEnter', 0x0C, ('void', 'struct MenuItem *, struct Menu *'), None),
+                  ('onDraw', 0x10, ('void', 's16 *, s16 *, struct MenuItem *, struct Menu *'), None))),
+    'Menu': (36, (('flags', 0, 2), ('pad02', 2, 2), ('count', 8, 2), ('cursor', 0x0A, 2), ('cursorPos', 0x14, 2),
+                  ('min', 0x16, 2), ('max', 0x18, 2), ('defX', 0x1A, 2), ('defY', 0x1C, 2), ('fired', 0x1E, 2),
+                  ('pageMode', 0x20, 2), ('action', 0x22, 2)),
+             (('items', 4, None, ('MenuItem', 28)),
+              ('onUpdate', 0x0C, ('void', 'struct Menu *'), None),
+              ('onSelect', 0x10, ('void', 'struct Menu *'), None))),
+}
 NATIVE_STRING_POINTERS = {'CreditsLines', 'DebugMenuLabels', 'LoadMessageFormat', 'MessageFileNames', 'OptionConfirmText'}
 SCRIPT_HANDLERS_WITH_SLOT = {
     'ClearActorFlag20', 'LandingPush', 'PlayerActionForward', 'PlayerInFrontOfObjectStep', 'PlayerLandingDecision',
@@ -180,6 +196,10 @@ def emit_native_tables(mod, model, objects, functions):
     def callback_name(address, value):
         owner = resident.get(address, mod)
         name = functions[owner].get(value) or functions['main'].get(value)
+        if name is None and mod == 'ovl5':
+            # a handler of the resident overlay (all overlays are linked): usable when only one of them has a function there
+            names = {functions[om][value] for om in ('ovl1', 'ovl2') if value in functions[om]}
+            name = names.pop() if len(names) == 1 else None
         if name is None:
             raise SystemExit(f'{mod}: unknown callback 0x{value:08X} in table at 0x{address:08X}')
         return name
@@ -257,6 +277,42 @@ def emit_native_tables(mod, model, objects, functions):
                     import_field(address + offset, width, f'{entry}.{field}')
                 target = byte_target(ref(address + 8))
                 assignments.append(f'    {entry}.keys = (const u8 *)({target});')
+        elif declaration.startswith(('MenuInput ', 'MenuItem ', 'Menu ')):
+            stride, scalars, pointers = MENU_RECORDS[declaration.split()[0]]
+            for index, address in enumerate(range(start, start + size, stride)):
+                entry = f'{name}[{index}]' if '[' in declaration else name
+                for field, offset, width in scalars:
+                    import_field(address + offset, width, f'{entry}.{field}')
+                for field, offset, signature, record in pointers:
+                    if record:
+                        value = ref(address + offset)
+                        target = table_target(value, *record) if value else 'NULL'
+                    else:
+                        target = callback(address + offset, *signature)
+                    assignments.append(f'    {entry}.{field} = {target};')
+        elif declaration.startswith('HudLine '):
+            for index, address in enumerate(range(start, start + size, 8)):
+                entry = f'{name}[{index}]'
+                import_field(address, 2, f'{entry}.text')
+                import_field(address + 2, 2, f'{entry}.pad')
+                assignments.append(f"    {entry}.rgb = (const u8 *)({byte_target(ref(address + 4))});")
+        elif declaration.startswith('Ovl1Grad '):
+            for index, address in enumerate(range(start, start + size, 20)):
+                entry = f'{name}[{index}]'
+                for field, offset, width in (('n', 0, 4), ('x', 12, 2), ('y', 14, 2), ('flag', 16, 2)):
+                    import_field(address + offset, width, f'{entry}.{field}')
+                assignments.append(f"    {entry}.keys = (const u8 *)({byte_target(ref(address + 4))});")
+                assignments.append(f"    {entry}.dst = (u16 *)({byte_target(ref(address + 8))});")
+        elif declaration.startswith('LevelRec '):
+            texts = symbols('main')['TextStrings'][0]
+            for index, address in enumerate(range(start, start + size, 8)):
+                entry = f'{name}[{index}]'
+                import_field(address, 2, f'{entry}.x')
+                import_field(address + 2, 2, f'{entry}.z')
+                value = ref(address + 4)
+                if not texts <= value < texts + 176 * 4 or (value - texts) % 4:
+                    raise SystemExit(f'{mod}: level name outside TextStrings at 0x{address:08X}')
+                assignments.append(f"    {entry}.name = &TextStrings[{(value - texts) // 4}];")
         elif declaration.startswith('PadScript '):
             for index, address in enumerate(range(start, start + size, 8)):
                 entry = f'{name}[{index}]'

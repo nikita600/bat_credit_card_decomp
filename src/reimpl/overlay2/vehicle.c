@@ -45,7 +45,7 @@ int GetSceneDirectionCode(void);
 int PlatformState(FileSlot *slot)
 {
     PlatObj *o = (PlatObj *)slot->obj;
-    PlatEnt *def = P32_GET(o->ent);
+    PlatEnt *def = o->ent;
     Actor *pl = (Actor *)CurrentScene[0]->obj;
     u16 st;
     int anim = 0x100;
@@ -144,7 +144,7 @@ finish:
  * in byte 0xF of the table entry). `p` is the player's file (flags 0x58). */
 void LiftPlatformUnderActor(Actor *p, Actor *a)
 {
-    TileRec *t = P32_GET(a->tile);
+    TileRec *t = a->tile;
     PlatEnt *ent;
     FileSlot *e;
     PlatObj *def;
@@ -162,8 +162,8 @@ void LiftPlatformUnderActor(Actor *p, Actor *a)
     } else {
         return;
     }
-    ent = PLAT_ENT(P32_GET(a->map), k);
-    e = P32_GET(ent->slot);
+    ent = PLAT_ENT(a->map, k);
+    e = ent->slot;
     if (e == 0) {
         return;
     }
@@ -176,7 +176,7 @@ void LiftPlatformUnderActor(Actor *p, Actor *a)
     if (def->speed >= 0) {
         return;
     }
-    if (P32_GET(a->tile)->b2 & 8) {
+    if (a->tile->b2 & 8) {
         if ((u32)def->y >= (u32)limit) {
             return;
         }
@@ -219,10 +219,10 @@ FileSlot *CreateLift(MapObj *L, int idx)
         return slot;
     }
     o = (PlatObj *)slot->obj;
-    P32_SET(o->ent, ent);
-    P32_SET(ent->slot, slot);
+    o->ent = ent;
+    ent->slot = slot;
     slot->flags = idx | 0x700;
-    P32_SET(o->map, L);
+    o->map = L;
     o->prevCell = L->cell;
     o->cell = L->cell;
     hh = L->cell;
@@ -242,7 +242,7 @@ FileSlot *CreateLift(MapObj *L, int idx)
     o->rotY = 0;
     o->rotZ = 0;
     rec = GetObjectRecordAtPos(o->x - (ent->bx << 8), o->z - (ent->bz << 8));
-    P32_SET(o->rec, rec);
+    o->rec = rec;
     if (rec == 0) {
         ReleaseFileSlot(slot);
         return 0;
@@ -250,7 +250,7 @@ FileSlot *CreateLift(MapObj *L, int idx)
     if (ent->model != 0xFF) {
         SetupModelPlacement(ent->model + 0x160, (u8 *)o);
     }
-    MarkMapCellBlock(id, (TileRec *)P32_GET(o->rec), ent->bx, ent->bz, (ent->flags >> 5) & 1);
+    MarkMapCellBlock(id, (TileRec *)o->rec, ent->bx, ent->bz, (ent->flags >> 5) & 1);
     return slot;
 }
 
@@ -347,7 +347,7 @@ int CheckPlatformAtRestEvent(const ScriptCmd *rec, void *obj)
     u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
-        FileSlot *p = P32_GET(PLAT_ENT(L, k)->slot);
+        FileSlot *p = (PLAT_ENT(L, k)->slot);
 
         if (p == 0) {
             return 2;
@@ -401,7 +401,7 @@ int HandleMovePlatformEvent(const ScriptCmd *rec, void *obj)
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
-        FileSlot *p = P32_GET(ent->slot);
+        FileSlot *p = ent->slot;
 
         if (p != 0) {
             u8 sub = rec->b;
@@ -442,7 +442,7 @@ int HandleMovePlatformFractionEvent(const ScriptCmd *rec, void *obj)
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
-        FileSlot *p = P32_GET(ent->slot);
+        FileSlot *p = ent->slot;
 
         if (p != 0) {
             int t = (int)(ent->hi - ent->lo) * rec->b;
@@ -472,7 +472,7 @@ int HandleSetPlatformModelEvent(const ScriptCmd *rec, void *obj)
 
         (ent->model = v);
         if (v != 0xFF) {
-            FileSlot *p = P32_GET(ent->slot);
+            FileSlot *p = ent->slot;
 
             if (p != 0) {
                 SetupModelPlacement(v + 0x160, p->obj);
@@ -659,9 +659,9 @@ void PlacePlayerForLevel(u32 level)
             SavedStartPositionX = (u32)obj->x;
             SavedStartPositionY = (u32)obj->y;
             SavedStartPositionZ = (u32)obj->z;
-            model = P32_GET(obj->sub);
+            model = obj->sub;
             model->link &= 0xFEFF;
-            model = P32_GET(obj->sub);
+            model = obj->sub;
             SavedStartYaw = (u16)obj->rotY;
             model->link |= 0x200;
             if ((u16)have != 0) {
@@ -930,7 +930,7 @@ void DetachCarriedObject(Fsm *s)
 int TestObjectCollisions(Fsm *slot, int stop)
 {
     Vehicle *O = (Vehicle *)slot->obj;
-    int half = P32_GET(O->sub)->bound[0] / 2;
+    int half = O->sub->bound[0] / 2;
     Fsm *s = RewindListCursor(VisibleObjectList);
 
     if (s == 0) {
@@ -944,7 +944,7 @@ int TestObjectCollisions(Fsm *slot, int stop)
                 s32 o1 = 0;
                 s32 o2 = 0;
                 s32 lim;
-                int r = half + (P32_GET(o->sub)->bound[0] >> 1);
+                int r = half + (o->sub->bound[0] >> 1);
 
                 lim = r * r;
                 TestHalvedDistance(&O->pt[6], &o->pt[6], &o1, &o2, &lim);
@@ -1022,7 +1022,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     } else {
         rec = (VehKind *)VehicleKindRecords + (GetStartVariant() & 0xFF);
     }
-    slot = AllocFileSlot((FileCb)VehicleSlotState, 0x128);
+    slot = AllocFileSlot((FileCb)VehicleSlotState, SLOT_BYTES(0x128));
     if (slot == 0) {
         return 0;
     }
@@ -1064,7 +1064,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
     } else {
         o->flags &= 0xFFFE;
     }
-    P32_SET(o->sub, GetModelEntry(rec->model));
+    o->sub = GetModelEntry(rec->model);
     o->bDC = 0;
     o->idleFrames = 0;
     o->b104 = 0;
@@ -1213,7 +1213,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
         }
     }
     SetupModelPlacement(rec->model, o);
-    if (P32_GET(o->sub)->unk == NULL && o->model == 0) {
+    if (o->sub->unk == NULL && o->model == 0) {
         ReleaseFileSlot(slot);
         return 0;
     }
@@ -1225,7 +1225,7 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             o->flags = h | 0xC0;
         }
     }
-    o->y = GetMessageVerticalOffset(P32_GET(o->tile), (u32)o->x, (u32)o->z);
+    o->y = GetMessageVerticalOffset(o->tile, (u32)o->x, (u32)o->z);
     GetObjectVisibility(o);
     return slot;
 }
@@ -1364,7 +1364,7 @@ void SteerFromContact(Vehicle *v, const s32 *p2, const s32 *p1, Vec3 *dir, int g
     px = dx * n.x;
     dz = p1[2] - p2[2];
     pz = dz * n.z;
-    den = v->weight * P32_GET(v->sub)->bound[2];
+    den = v->weight * v->sub->bound[2];
     t = (s16)((px >> 12) + (pz >> 12)) * 2;
     s = (s16)gain * t / (den + 1);
     if ((GetObjectVisibility(v) & 0xFF) == 0) {
@@ -1439,7 +1439,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
             return;
         }
     }
-    half = ((s16)P32_GET(va->sub)->bound[0] >> 1) + ((s16)P32_GET(vb->sub)->bound[0] >> 1);
+    half = ((s16)va->sub->bound[0] >> 1) + ((s16)vb->sub->bound[0] >> 1);
     lim = half * half;
     TestHalvedDistance(&va->pt[6], &vb->pt[7], (s32 *)&p, (s32 *)&q, &lim);
     TestHalvedDistance(&va->pt[6], &vb->pt[6], (s32 *)&p, (s32 *)&q, &lim);
@@ -1526,14 +1526,14 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     } else {
         HandleObjectContact(b, a, (int)(uptr)vb, vb);
     }
-    P32_SET(rec.who, 0);
+    rec.who = 0;
     if ((GetObjectVisibility(vb) & 0xFF) == 0) {
-        P32_SET(rec.who, a);
+        rec.who = a;
     }
     if ((GetObjectVisibility(va) & 0xFF) == 0) {
-        P32_SET(rec.who, b);
+        rec.who = b;
     }
-    if (P32_GET(rec.who) != 0) {
+    if (rec.who != 0) {
         rec.kind = 0xA;
         NotifyPlayerOfSlotTarget(&rec, 1);
     }
@@ -1636,7 +1636,7 @@ void PickRandomLaneChoice(u8 *obj, Vehicle *v)
     int kind = 0;
     int w;
 
-    switch (P32_GET(v->tile)->b3) {
+    switch (v->tile->b3) {
     case 0x13:
         w = 0;
         if (n < 10) {
@@ -1759,7 +1759,7 @@ int VehicleIdleState(Vehicle *v)
     v->targetSpeed = 0x133000;
     PickRandomVehicleTarget((Vehicle *)CurrentScene[0]->obj, v);
     if ((v->idleStep + 1) * 600 < v->timer) {
-        if ((u16)SpawnDeferredPickup(P32_GET(v->map), (s32 *)v) == 1) {
+        if ((u16)SpawnDeferredPickup(v->map, (s32 *)v) == 1) {
             v->idleStep = v->idleStep + 1;
         }
     }
@@ -1941,12 +1941,12 @@ void UpdateVehicleState(FileSlot *slot)
     }
     if (v->b109 != v->b10A) {
         if (v->b104 == 1) {
-            if (P32_GET(v->tile)->b3 == 0x57 && !(v->flags & 4)) {
+            if (v->tile->b3 == 0x57 && !(v->flags & 4)) {
                 v->b109 = (v->b109 != 0) ? v->b109 - 1 : 7;
                 v->flags |= 4;
             }
             if (v->b104 == 1) {
-                if (P32_GET(v->tile)->b3 == 0x77 && !(v->flags & 4)) {
+                if (v->tile->b3 == 0x77 && !(v->flags & 4)) {
                     v->b109 = (v->b109 < 7) ? v->b109 + 1 : 0;
                     v->flags |= 4;
                 }
@@ -1957,7 +1957,7 @@ void UpdateVehicleState(FileSlot *slot)
         CheckLaneChangeAtEdge(v, (const s32 *)v);
     }
     if (v->b104 == 1) {
-        if (P32_GET(v->tile)->b3 == 0x17 || v->w110 == bz || v->w10C == bx) {
+        if (v->tile->b3 == 0x17 || v->w110 == bz || v->w10C == bx) {
             u8 d = v->b109;
             u8 e = v->b10A;
 
@@ -1968,10 +1968,10 @@ void UpdateVehicleState(FileSlot *slot)
         }
     }
     if (!(v->flags & 0x20)) {
-        if (P32_GET(v->tile)->b3 == 0x37 && v->b105 != 0) {
+        if (v->tile->b3 == 0x37 && v->b105 != 0) {
             v->b105 = ((s16)s2 != 0) ? 2 : 0;
         }
-        if (P32_GET(v->tile)->b3 == 0xD7 && v->b105 != 0) {
+        if (v->tile->b3 == 0xD7 && v->b105 != 0) {
             v->b105 = ((s16)s2 == 2) ? 0 : 3;
         }
     }
@@ -2118,16 +2118,16 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     rot[0] = 0;
     rot[2] = 0;
     rot[1] = (u16)yaw;
-    s3 = (u16)P32_GET(v->sub)->bound[0];
+    s3 = (u16)v->sub->bound[0];
     if (v->flags & 0x80) {
-        t0 = P32_GET(v->sub)->bound[2] / 6;
+        t0 = v->sub->bound[2] / 6;
     }
     if ((EffectModeBits[0] & 3) == 0 && AreaVariant[0] == 2) {
-        P32_GET(v->sub)->bound[0] = (s16)s3 / 2;
+        v->sub->bound[0] = (s16)s3 / 2;
     }
-    A = (P32_GET(v->sub)->bound[0] * 2) / 5;
-    B = (P32_GET(v->sub)->bound[2] * 2) / 5;
-    C = (-P32_GET(v->sub)->bound[2]) / 6;
+    A = (v->sub->bound[0] * 2) / 5;
+    B = (v->sub->bound[2] * 2) / 5;
+    C = (-v->sub->bound[2]) / 6;
     vec[1] = 0;
     switch ((u16)mode) {
     case 0:
@@ -2171,7 +2171,7 @@ void GetVehicleSidePoint(int mode, s32 *out, Vehicle *v, const s32 *base, int ya
     out[0] = base[0] + vec[0];
     out[1] = base[1] + vec[1];
     out[2] = base[2] + vec[2];
-    P32_GET(v->sub)->bound[0] = s3;
+    v->sub->bound[0] = s3;
 }
 
 // 0x800AEADC
@@ -2222,7 +2222,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
     int b;
     int in;
 
-    ground = GetMessageVerticalOffset(P32_GET(r->tile), r->x, r->z);
+    ground = GetMessageVerticalOffset(r->tile, r->x, r->z);
     if ((GetObjectVisibility(v) & 0xFF) == 0 && ground < (u32)r->y) {
         SteeringInputMask |= 0x10;
     }
@@ -2238,7 +2238,7 @@ void FollowGround(Vehicle *v, Vehicle *r)
     if (a == b) {
         v->pitch = 0;
     } else {
-        v->pitch = catan(((a - b) << 12) / P32_GET(v->sub)->bound[2]);
+        v->pitch = catan(((a - b) << 12) / v->sub->bound[2]);
     }
     v->pitch = (u16)v->pitch & 0xFFF;
     if (v->flags & 1) {
@@ -2923,7 +2923,7 @@ void BuildVehiclePoints(Vehicle *v, Vec3 *out, int count)
         d->y = v->y;
         (d->z = v->z);
         d->y += hB;
-        Y = hA - (P32_GET(v->sub)->bound[2] / 6);
+        Y = hA - (v->sub->bound[2] / 6);
         cosv = SineTable[(v->rotY + 0x400) & 0xFFF];
         sinv = SineTable[v->rotY & 0xFFF];
         d->x = d->x - ((X * cosv - Y * sinv) >> 12);
@@ -3158,8 +3158,8 @@ int TryVehicleDirections(void *obj, void *b, void *c, s16 *vec, u16 *dir)
  * does nothing without a block record. */
 void PlaceVehicleOnGround(Vehicle *v)
 {
-    if (P32_GET(v->tile)) {
-        v->y = GetMessageVerticalOffset(P32_GET(v->tile), v->x, v->z);
+    if (v->tile) {
+        v->y = GetMessageVerticalOffset(v->tile, v->x, v->z);
         v->pushY = 0;
     }
 }
@@ -3219,8 +3219,8 @@ void RegisterVehicleInCell(Actor *a)
 
     if ((((u32 *)OverlayLoadArea)[(s16)idx] & 0xF) == 0xF) {
         a->cell = -1;
-        P32_SET(a->map, NULL);
-        P32_SET(a->tile, NULL);
+        a->map = NULL;
+        a->tile = NULL;
         return;
     }
     if ((s16)idx != a->cell) {
@@ -3229,14 +3229,14 @@ void RegisterVehicleInCell(Actor *a)
         a->cell = idx;
         obj = ((u32 *)OverlayLoadArea)[(s16)idx] & 0xF;
         if (obj < 8) {
-            P32_SET(a->map, MAP_OBJ(obj));
+            a->map = MAP_OBJ(obj);
         } else {
             a->cell = -1;
-            P32_SET(a->map, NULL);
+            a->map = NULL;
         }
     }
-    if (P32_GET(a->map) != NULL) {
-        P32_SET(a->tile, P32_GET(a->map)->table + P32_GET(a->map)->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F));
+    if (a->map != NULL) {
+        a->tile = a->map->table + a->map->width * ((z & 0x7FFF) >> 9) + (((u32)x >> 9) & 0x3F);
     }
 }
 
@@ -3372,7 +3372,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         }
     }
     RegisterVehicleInCell(act);
-    if (P32_GET(act->tile) == 0) {
+    if (act->tile == 0) {
         return 2;
     }
     ComputeVehicleSidePoints(v, act);
@@ -3487,7 +3487,7 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
     }
     scene = CurrentScene[0];
     actor = (Actor *)CurrentScene[0]->obj;
-    def = P32_GET(actor->def);
+    def = actor->def;
     if ((s32)(u16)dmg < v->hp) {
         if ((GetObjectVisibility(v) & 0xFF) != 0 ||
             ((actor->stateFlags & 4) && !(v->flags & 0x4000) && !(GameFlags & 1))) {
@@ -3504,7 +3504,7 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
     pos[0] = obj[0];
     pos[1] = obj[1];
     pos[2] = obj[2];
-    BreakModelIntoDebris(obj, P32_GET(v->sub));
+    BreakModelIntoDebris(obj, v->sub);
     pos[1] += 0x200;
     CreateEffectEmitter(obj, 0x12);
     CreateEffectEmitter(obj, 4);
@@ -3871,7 +3871,7 @@ int VehicleSlotState(FileSlot *slot)
         if (CrashSceneTimer == 0) {
             CrashSceneTimer = 0x3C;
             slot->state = 0x28;
-            StartPieceScript(P32_GET(act->map), ScriptSlotList, 0x50 | (GetRandomNumber() & 3), 0, 0);
+            StartPieceScript(act->map, ScriptSlotList, 0x50 | (GetRandomNumber() & 3), 0, 0);
             break;
         }
         /* fall through */
@@ -3916,9 +3916,9 @@ int VehicleSlotState(FileSlot *slot)
             }
         }
         UpdateVehicleState(slot);
-        tile = P32_GET(act->tile);
+        tile = act->tile;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) != 2) {
-            FireTriggerPair((u32)(uptr)slot, 4, 0, tile, P32_GET(act->tile), P32_GET(act->map));
+            FireTriggerPair((u32)(uptr)slot, 4, 0, tile, act->tile, act->map);
         } else {
             MarkedBitSet[2] = MarkedBitSet[2] | 4;
             return (s16)PlayerObjectSlotState(slot);
@@ -3931,12 +3931,12 @@ int VehicleSlotState(FileSlot *slot)
         UpdateObjectLoopSound(v);
         UpdatePlayerRelativeInfo(act);
         UpdateVehicleState(slot);
-        tile = P32_GET(act->tile);
+        tile = act->tile;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) == 2) {
             return (s16)VehicleObjectVisibleState(slot, v);
         }
         if (v->flags & 0x400) {
-            FireTriggerPair((u32)(uptr)slot, 4, 0, tile, P32_GET(act->tile), P32_GET(act->map));
+            FireTriggerPair((u32)(uptr)slot, 4, 0, tile, act->tile, act->map);
         }
         break;
     case 0x28:

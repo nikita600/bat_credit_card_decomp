@@ -14,7 +14,7 @@
 /* Tests whether the id in halfword 1 of the actor's flag block is listed in the 0xFFFF terminated table ActorIdTable. */
 u16 IsActorIdListed(Actor *a)
 {
-    u16 id = P32_GET(a->f68)[1];
+    u16 id = a->f68[1];
     u8 i = 0;
 
     if (ActorIdTable[0].id == 0xFFFF) {
@@ -822,7 +822,7 @@ void UpdatePlayerHudGauge(TexRect *pics, Actor *a)
         HudMessageTimer = 0x50;
     }
     if (HudMessageTimer != 0) {
-        ActorDef *def = P32_GET(a->def);
+        ActorDef *def = a->def;
         int cur = 0;
 
 #define GAUGE_STEP(curf, tgtf)                     cur = def->curf;                     if ((int)HudGaugeValue < cur) {                         HudGaugeValue = cur;                     }                     if (def->tgtf < HudGaugeValue) {                         HudGaugeValue -= 2;                     }                     if (HudGaugeValue < def->tgtf) {                         HudGaugeValue += 2;                     }
@@ -979,7 +979,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
     tex6 = (TexRect *)GetTextureOffset(6);
     fp = tex6 + 0x50;
     s4 = (TexRect *)GetTextureOffset(5);
-    s6 = P32_GET(a->def);
+    s6 = a->def;
     if (!(a->stateFlags & 4)) {
         DrawHudQuadRow(s6->b22, 0xDA);
     } else {
@@ -1050,7 +1050,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         EnemyObj *obj = (EnemyObj *)((FileSlot *)(uptr)(u32)(u32)NearClipDistance)->obj;
         int a1;
 
-        a1 = (P32_GET(obj->data)->hp << 8) / (s16)obj->maxHp;
+        a1 = (obj->data->hp << 8) / (s16)obj->maxHp;
         DrawHudBoxFrame(1, (s16)a1, s4, HudBarFillColour, HudBarFillColour);
         if (SharedBossHitPoints > 0) {
             a1 = (SharedBossHitPoints << 8) / (s16)obj->maxHp;

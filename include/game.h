@@ -246,7 +246,6 @@ typedef struct FileSlot {
 
 typedef FileSlot Fsm;
 
-P32_DEFINE(Fsm);
 
 typedef void (*FileCb)(void);
 
@@ -377,8 +376,6 @@ GVAR(char, MenusNestedMsg, []);        /* "Menus nested too deeply" */
 GVAR(char, MenusSourceName, []);        /* "source/core/menus.c" */
 GVAR(char, MenuStackEmptyMsg, []);        /* "Menu stack empty" */
 GVAR(s16, MenuDepth);
-GVAR(u32, CurrentMenu);
-GVAR(u32, MenuStack, []);        /* 6 entries */
 
 /* source/core/overlay.c */
 GVAR(char, OverlaySourceName, []);        /* "source/core/overlay.c" */
@@ -831,12 +828,12 @@ typedef char VramEntry_size_check[sizeof(VramEntry) == 0x24 ? 1 : -1];
 
 /* One texture set (0x4E0 bytes, ten of them at TextureSets). */
 typedef struct TexSlot {
-    P32(void) data;                  /* 0x000: loaded texture data, NULL = empty */
-    P32(void) data2;                 /* 0x004: copy of data */
+    void *data;                  /* 0x000: loaded texture data, NULL = empty */
+    void *data2;                 /* 0x004: copy of data */
     VramEntry entriesA[7];       /* 0x008: the pictures */
     VramEntry entriesB[14];      /* 0x104: the palettes */
-    P32(struct_VramEntry) curA;             /* 0x2FC: next free entry of entriesA */
-    P32(struct_VramEntry) curB;             /* 0x300: next free entry of entriesB */
+    struct VramEntry *curA;             /* 0x2FC: next free entry of entriesA */
+    struct VramEntry *curB;             /* 0x300: next free entry of entriesB */
     u16 clut[14][16];            /* 0x304: CLUT ids, 16 per palette */
     u16 mode;                    /* 0x4C4: 4 or 8 bit */
     u16 count;                   /* 0x4C6 */
@@ -910,7 +907,7 @@ typedef struct MemBlk {
     u32 flags;                   /* size in bytes (multiple of 4) | 1 = free */
     u16 age;                     /* cleared when the block is taken, see FreeAgedBlocks */
     u16 pad06;
-    P32(struct_MemBlk) next;         /* 0x08 */
+    struct MemBlk *next;         /* 0x08 */
     u8 unk0C;                    /* read by GetBlockSize */
 } MemBlk;
 
@@ -1024,13 +1021,11 @@ typedef struct MocapBone {
 /* ---- state of the transition ---- */
 typedef void (*FxCallbackFn)(u32 a, u32 b);
 
-P32_DEFINE_F(FxCallbackFn);
 
 typedef s16 (*TextDrawFn)(int x, int y, const TexRect *glyph, const u8 *colour);
 
 typedef void (*MenuInputFn)(void *item, void *menu);
 
-P32_DEFINE_F(MenuInputFn);
 
 /* ---- menus (core/menus.c): a Menu holds MenuItems of 0x1C bytes, each with a table of input handlers ---- */
 struct Menu;
@@ -1039,21 +1034,18 @@ struct MenuItem;
 
 typedef void (*MenuFn)(struct Menu *menu);
 
-P32_DEFINE_F(MenuFn);
 
 typedef void (*MenuItemFn)(struct MenuItem *item, struct Menu *menu);
 
-P32_DEFINE_F(MenuItemFn);
 
 typedef void (*MenuItemDrawFn)(s16 *x, s16 *y, struct MenuItem *item, struct Menu *menu);
 
-P32_DEFINE_F(MenuItemDrawFn);
 
 /* One entry of the input table of a menu item (8 bytes, the table ends with a NULL handler). */
 typedef struct MenuInput {
     u16 code;                    /* 0x00: kind in the high byte (0 always, 1 pressed, 3 / 4 held ..), pad button index in the low 5 bits */
     u16 pad02;
-    P32F(MenuInputFn) fn;              /* 0x04: handler (item, menu) */
+    MenuInputFn fn;              /* 0x04: handler (item, menu) */
 } MenuInput;
 
 typedef struct MenuItem {
@@ -1062,21 +1054,23 @@ typedef struct MenuItem {
     u16 text2;
     u16 text;
     u16 unused06;
-    P32(struct_MenuInput) input;            /* 0x08: input table */
-    P32F(MenuItemFn) onEnter;          /* 0x0C */
-    P32F(MenuItemDrawFn) onDraw;       /* 0x10 */
+    struct MenuInput *input;            /* 0x08: input table */
+    MenuItemFn onEnter;          /* 0x0C */
+    MenuItemDrawFn onDraw;       /* 0x10 */
     s16 arg;                     /* 0x14: argument of the item (the record number in the Batcomputer lists) */
-    u8 pad16[6];
+    s16 value;                   /* 0x16: value shown by the HUD lists */
+    u16 frame;                   /* 0x18: frame counter of the selected entry */
+    u8 pad1A[2];
 } MenuItem;
 
 typedef struct Menu {
     u16 flags;                   /* 0x00: bit 0 = list wraps the other way, bit 5 = the cursor wraps around */
     u8 pad02[2];
-    P32(struct_MenuItem) items;             /* 0x04 */
+    struct MenuItem *items;             /* 0x04 */
     u16 count;                   /* 0x08 */
     u16 cursor;                  /* 0x0A: selected item in the high byte */
-    P32F(MenuFn) onUpdate;             /* 0x0C */
-    P32F(MenuFn) onSelect;             /* 0x10 */
+    MenuFn onUpdate;             /* 0x0C */
+    MenuFn onSelect;             /* 0x10 */
     s16 cursorPos;                     /* 0x14: cursor position (counts the frames in CurrentMenu) */
     s16 min;                     /* 0x16 */
     s16 max;                     /* 0x18 */
@@ -1086,6 +1080,15 @@ typedef struct Menu {
     s16 pageMode;                     /* 0x20: page mode of the Batcomputer viewer screens */
     u16 action;                     /* 0x22 */
 } Menu;
+
+GVAR(Menu *, CurrentMenu);
+GVAR(Menu *, MenuStack, []);        /* 6 entries */
+Menu *GetCurrentMenu(void);
+Menu *SetCurrentMenu(Menu *menu);
+void SetOnlyMenu(Menu *menu);
+void PushMenu(int unused, Menu *menu);
+void SelectFirstListEntry(Menu *l);
+void DrawMenu(Menu *menu, int x, int y);
 
 typedef int (*SoundCtlFn)(int a);
 
@@ -1290,7 +1293,6 @@ struct Particle;
 
 typedef u32 (*ParticleFn)(struct Particle *);   /* particle function */
 
-P32_DEFINE_F(ParticleFn);
 
 typedef struct ProjKind {
     union {
@@ -1298,7 +1300,7 @@ typedef struct ProjKind {
         u32 w00;                 /* ProjectileKinds: state function of the projectile */
     };
     u32 f04;          /* 0x04 */
-    P32F(ParticleFn) fn; /* 0x08: particle function of the projectile's particle list */
+    ParticleFn fn; /* 0x08: particle function of the projectile's particle list */
     u16 flags;                   /* 0x0C: 0x20/0x40/0x100 = hit effects, bit 9 = no sound stop */
     u16 dmg;                     /* 0x0E: damage (players) */
     u16 id;                     /* 0x10: id / icon */
@@ -1402,8 +1404,8 @@ typedef struct FxObj {
         u32 w40;
     };   /* 0x40 */
     union {
-        P32(struct_Actor) target;    /* 0x44: the actor it homes in on / belongs to */
-        P32(struct_ProjKind) proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
+        struct Actor *target;    /* 0x44: the actor it homes in on / belongs to */
+        struct ProjKind *proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
         u32 w44;                 /* other effect objects keep a table pointer here */
     };
     u32 particles;          /* 0x48 */
@@ -1446,8 +1448,8 @@ typedef struct Actor {
     u16 pad26;
     s16 cell;                    /* 0x28: map cell index of `map`, -1 = none */
     u16 pad2A;
-    P32(struct_MapObj) map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
-    P32(struct_TileRec) tile;               /* 0x30: record of the map block under the actor */
+    struct MapObj *map;                 /* 0x2C: world object of the cell the actor stands in, NULL = none */
+    struct TileRec *tile;               /* 0x30: record of the map block under the actor */
     /* 0x34: camera look offsets (0x800 = centre), clamped by CameraClamp*; lookY is also read as the move request mode */
     s16 lookX;
     s16 lookY;
@@ -1481,10 +1483,10 @@ typedef struct Actor {
     u8 b5E;
     u8 b5F;
     u32 target;                   /* 0x60: Fsm of the target actor, 0 = none */
-    P32(struct_ActorDef) def;    /* 0x64 */
+    struct ActorDef *def;    /* 0x64 */
     union {
-        P32(u16) f68;                /* 0x68: halfword of flags, bit 4 is cleared at reset */
-        P32(struct_MocapObj) mocap;  /* the actor's mocap block (the same pointer) */
+        u16 *f68;                /* 0x68: halfword of flags, bit 4 is cleared at reset */
+        struct MocapObj *mocap;  /* the actor's mocap block (the same pointer) */
     };
     u32 particle;          /* 0x6C */
     u16 knockX;          /* 0x70 */
@@ -1564,9 +1566,9 @@ typedef struct CapeObj {
     /* 0x28: copied from the parent */
     s16 cell;
     s16 prevCell;
-    P32(struct_MapObj) map;                 /* 0x2C */
-    P32(cu8) tile;               /* 0x30 */
-    P32(struct_Actor) parent;               /* 0x34 */
+    struct MapObj *map;                 /* 0x2C */
+    const u8 *tile;               /* 0x30 */
+    struct Actor *parent;               /* 0x34 */
     CapeNode node[56];           /* 0x38 */
     CapeQuad quad[42];           /* 0x1F8 */
     u8 pad3F0[0x498 - 0x3F0];
@@ -1598,9 +1600,9 @@ typedef struct Vehicle {
     u8 pad26[0x28 - 0x26];
     s16 cell;                     /* 0x28: map cell index */
     u16 pad2A;
-    P32(void) map;                   /* 0x2C: world object of the cell */
-    P32(cstruct_TileRec) tile;          /* 0x30: map block record under the vehicle */
-    P32(struct_ModelEntry) sub;                 /* 0x34 */
+    void *map;                   /* 0x2C: world object of the cell */
+    const struct TileRec *tile;          /* 0x30: map block record under the vehicle */
+    struct ModelEntry *sub;                 /* 0x34 */
     s16 pitch;                     /* 0x38: pitch */
     u16 yaw;                     /* 0x3A */
     s16 roll;                     /* 0x3C: roll */
@@ -1674,7 +1676,7 @@ typedef struct AnimRec {
     u16 power;                   /* 0x02: >= 0x80 = running */
     u16 uvBase;                  /* 0x04: base uv reference */
     u16 uv;                      /* 0x06: current uv reference */
-    P32(Fsm) slot;                   /* 0x08: slot running the loop script, NULL = none */
+    Fsm *slot;                   /* 0x08: slot running the loop script, NULL = none */
 } AnimRec;
 
 /* Running script, the parameter block (Fsm.obj) of a script slot. */
@@ -1702,7 +1704,7 @@ typedef SlotList SlotQueue;
 typedef struct FsmParams {
     union {
         u32 w0;                  /* 0x00 */
-        P32(struct_FileSlot) slot;          /* the state machine of the record's actor, NULL = none */
+        struct FileSlot *slot;          /* the state machine of the record's actor, NULL = none */
     };
     /* 0x04: position inside the map block (low bits) */
     u16 x;
@@ -1751,12 +1753,12 @@ typedef struct MapActor {
     u16 pad26;
     s16 cell;                     /* 0x28 */
     s16 prevCell;                     /* 0x2A: index of the cell word in OverlayLoadArea */
-    P32(struct_MapObj) map;          /* 0x2C */
-    P32(cstruct_TileRec) tile;         /* 0x30: block record under the object */
-    P32(struct_FsmParams) params;           /* 0x34 */
+    struct MapObj *map;          /* 0x2C */
+    const struct TileRec *tile;         /* 0x30: block record under the object */
+    struct FsmParams *params;           /* 0x34 */
     union {
-        P32(struct_ModelEntry) model;   /* 0x38 */
-        P32(struct_MocapObj) mocap;     /* the special move object keeps the mocap block here */
+        struct ModelEntry *model;   /* 0x38 */
+        struct MocapObj *mocap;     /* the special move object keeps the mocap block here */
     };
     u16 flags;                     /* 0x3C: flag bits (PlayerRollState) */
     u16 timer;                     /* 0x3E: timer / target angle / sound slot */

@@ -73,7 +73,7 @@ u32 FillObjectVertexCache(CapeObj *o)
         BuildRotationMatrix(ang, &mat);
         for (i = 0; i < 7; i++) {
             ApplyMatrixSV(&mat, &o->node[i], &o->node[i]);
-            (o->node[i].z = o->node[i].z - P32_GET(s4->sub)->bound[2] / 6);
+            (o->node[i].z = o->node[i].z - s4->sub->bound[2] / 6);
         }
     }
     return m != NULL;
@@ -98,7 +98,7 @@ u32 GetObjectFacingAngle(CapeObj *o)
     v2[1] = o->node[5].y;
     v2[2] = o->node[5].z;
     r = GetDirectionAngleXZ2(v2, v1);
-    return (P32_GET(o->parent)->rotY + r + 0x400) & 0xFFF;
+    return (o->parent->rotY + r + 0x400) & 0xFFF;
 }
 
 // 0x800B3F18
@@ -208,7 +208,7 @@ u16 BuildCapeMesh(void *obj)
 /* Copies the placement (position, three angles) from the block at 0x34 of the object into the object. */
 void CopyParentPlacement(CapeObj *o)
 {
-    Actor *p = P32_GET(o->parent);
+    Actor *p = o->parent;
 
     o->x = p->x;
     o->y = p->y;
@@ -333,7 +333,7 @@ u32 StepRopeVertex(CapeObj *o, s16 *v)
  * halfword at p + 0x5E8 + 2k of the player block p; StepRopeVertex moves the nearest vertex of the object there. */
 void DragRopeToBodyModel(CapeObj *o, Actor *player)
 {
-    MocapObj *p = P32_GET(player->mocap);
+    MocapObj *p = player->mocap;
     ModelEntry *m = GetModelEntry(6);
     s16 *idx = (s16 *)m->arr6;
     s16 i;
@@ -407,12 +407,12 @@ void UpdateCapeSimulation(void *obj)
     if (b->attached == 0) {
         return;
     }
-    par = P32_GET(b->parent);
+    par = b->parent;
     pl = (Actor *)CurrentScene[0]->obj;
     b->cell = par->cell;
     b->prevCell = par->pad2A;
-    P32_SET(b->map, P32_GET(par->map));
-    P32_SET(b->tile, P32_GET(par->tile));
+    b->map = par->map;
+    b->tile = par->tile;
     FillObjectVertexCache(b);
     d[0] = par->x - b->x;
     d[1] = par->y - b->y;

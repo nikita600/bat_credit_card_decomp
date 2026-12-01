@@ -27,14 +27,14 @@ void CreateCameraSlots(void)
 {
     FileSlot *slot;
 
-    slot = AllocFileSlot((FileCb)PlayerCameraTask, 0x8C);
+    slot = AllocFileSlot((FileCb)PlayerCameraTask, SLOT_BYTES(0x8C));
     if (slot == 0) {
         CORE_FAIL(CameraSourceName, 0x26D);
     }
     ResetCameraBlock(slot->request, slot);
     AppendSlot(GameSlotQueue[0], slot);
     CameraObjects[0] = (u8 *)slot->request;
-    slot = AllocFileSlot((FileCb)CameraTask, 0x8C);
+    slot = AllocFileSlot((FileCb)CameraTask, SLOT_BYTES(0x8C));
     if (slot == 0) {
         CORE_FAIL(CameraSourceName, 0x277);
     }
@@ -100,7 +100,7 @@ void CopyCameraToRender(Actor *a)
  * angle `yawStep`). */
 void CellPositionToCameraPos(s32 *out, CameraBlock *c, Actor *a, const s32 *pos, u32 yawStep, int pitchStep, u16 set)
 {
-    s16 h = P32_GET(a->map)->cell;
+    s16 h = a->map->cell;
 
     out[0] = ((s16)(h - (h / 128) * 128) << 15) + (pos[0] << 7);
     out[1] = pos[1] << 5;
@@ -156,9 +156,9 @@ void SetupCameraFromActor(CameraBlock *c, Actor *src, const u16 *rot, const void
     c->rot2X = rot[0];
     c->rot2Y = rot[1];
     c->rot2Z = rot[2];
-    (c->map = (s32)(uptr)P32_GET(src->map));
+    (c->map = (s32)(uptr)src->map);
     c->cell = src->cell;
-    (c->tile = (s32)(uptr)P32_GET(src->tile));
+    (c->tile = (s32)(uptr)src->tile);
     RotateVectorByAnglesAdd(&c->rotX, m, src, out);
     c->goalX = out[0];
     c->goalY = out[1];
@@ -654,7 +654,7 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c)
                 r = 0x52;
             }
         } else {
-            r = GetBlockKindAtPosition((const TileRec *)P32_GET(a->tile), (Vec3 *)a);
+            r = GetBlockKindAtPosition((const TileRec *)a->tile, (Vec3 *)a);
         }
     }
     if (r == 0x100 || r == 0) {
@@ -874,7 +874,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         }
         break;
     case 0x55: {
-        MocapObj *q = P32_GET(p->mocap);
+        MocapObj *q = p->mocap;
         s32 qx = q->pt[6].x;
         s32 qz = q->pt[6].z;
         s32 dx = a->x - qx;
@@ -996,7 +996,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         break;
     }
     default: {
-        MapObj *map = P32_GET(a->map);
+        MapObj *map = a->map;
         CameraViewTable *tbl;
         const CameraView *rp;
         const CameraView *a2;
@@ -1014,7 +1014,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         tbl = map->views;
         cnt = ((u8 *)tbl->count)[mode];
         rp = tbl->views + ((u8 *)tbl->first)[mode];
-        a2 = P32_GET(c->view);
+        a2 = c->view;
         if (a2 == 0) {
             a2 = rp;
         }
@@ -1024,7 +1024,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
                 a2 = rp;
             }
         }
-        P32_SET(c->view, a2);
+        c->view = a2;
         hh = map->cell;
         pos[0] = ((s16)(hh - (hh / 128) * 128) << 15) + (a2->x << 7);
         pos[1] = a2->y << 5;
@@ -1228,7 +1228,7 @@ int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
     if (from == 0x100) {
         return 1;
     }
-    rec = P32_GET(c->view);
+    rec = c->view;
     if (rec != 0) {
         if (rec->flags & 0x40) {
             return 1;
@@ -1276,7 +1276,7 @@ void UpdateCameraTowardsTarget(CameraBlock *c)
     if ((s16)m != c->mode) {
         c->savedMode = c->mode;
         c->mode = m;
-        P32_SET(c->view, 0);
+        c->view = 0;
         c->flags |= 1;
     } else {
         c->flags &= ~1;
@@ -1342,7 +1342,7 @@ void UpdateCameraTowardsTarget(CameraBlock *c)
         }
     }
     GetCameraModeOffset(pos2, c->targetDist, t, c, c, m);
-    if (!(P32_GET(c->view) != 0 && !(P32_GET(c->view)->flags & 0x80))) {
+    if (!(c->view != 0 && !(c->view->flags & 0x80))) {
         s32 v[3];
 
         v[2] = GetDistanceXZ(c, pos2);
@@ -1400,7 +1400,7 @@ int HandleSetMapObjectByteEvent(const u8 *rec, void *obj)
     u32 k = rec[1];
 
     if (k < 0x84) {
-        MapObj *t = P32_GET(((MapRefObj *)((FileSlot *)obj)->obj)->map);
+        MapObj *t = (((MapRefObj *)((FileSlot *)obj)->obj)->map);
 
         if (t != 0) {
             if (k >= 0x64) {
@@ -1487,7 +1487,7 @@ int GetBlockFloorHeight(const TileRec *rec, int x, int z)
         if (o == 0) {
             return 0;
         }
-        e = P32_GET(o->plats[k].slot);
+        e = o->plats[k].slot;
         if (e == 0) {
             return 0;
         }
@@ -1513,7 +1513,7 @@ int GetBlockCeilingHeight(const TileRec *rec, int x, int z)
         if (o == 0) {
             return 0x8000;
         }
-        e = P32_GET(o->plats[k].slot);
+        e = o->plats[k].slot;
         if (e == 0) {
             return 0x8000;
         }

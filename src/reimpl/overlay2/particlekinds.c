@@ -592,17 +592,17 @@ int SmokeEmitterState(Fsm *f)
     Particle *p;
 
     if (st == 0x19) {
-        if (P32_GET(o->list) == NULL) {
+        if (o->list == NULL) {
             StopSourceSoundInSlot(&o->x, e->soundId, NULL);
             return 2;
         }
     } else {
         if (st == 3) {
-            P32_SET(o->tex, GetTextureOffset(6));
+            o->tex = GetTextureOffset(6);
             o->snd = 0;
             o->count = e->count;
             o->timer = 1;
-            P32_SET(o->list, NULL);
+            o->list = NULL;
             o->interval = e->interval;
             ClearParticleList(&o->list);
             f->state = 0x1A;
@@ -653,8 +653,8 @@ int SmokeEmitterState(Fsm *f)
             }
         }
     }
-    UpdateParticleChain(&o->list, P32_GET(e->fn));
-    DrawParticleChain((Actor *)o, P32_GET(o->tex), &o->list);
+    UpdateParticleChain(&o->list, e->fn);
+    DrawParticleChain((Actor *)o, o->tex, &o->list);
     return 0;
 }
 
@@ -820,7 +820,7 @@ u32 DebrisCloudState(Fsm *f)
     if (f->state == 3) {
         f->state = 0x19;
     }
-    UpdateParticleChain(&o->list, P32_GET(o->fn));
+    UpdateParticleChain(&o->list, o->fn);
     DrawParticleQuads((Actor *)o, o, NULL, &o->list);
     return 0;
 }
@@ -892,17 +892,17 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
         return;
     }
     obj = (QuadObj *)slot->obj;
-    owner = P32_GET(a->map);
-    P32_SET(obj->model, NULL);
-    P32_SET(obj->rec, m->unk);
+    owner = a->map;
+    obj->model = NULL;
+    obj->rec = m->unk;
     if (m->unk == NULL && owner != NULL) {
-        P32_SET(obj->model, (QuadTexOwner *)owner->unit);
+        obj->model = (QuadTexOwner *)owner->unit;
     }
     obj->x = a->x;
     obj->y = a->y;
     (obj->z = a->z);
     ClearParticleList(&obj->list);
-    P32_SET(obj->fn, (u32 (*)(Particle *))fn);
+    obj->fn = (u32 (*)(Particle *))fn;
     face = (const ModelFace *)m->data;
     PushMatrix();
     BuildRotationMatrix(&a->rotX, &mat);
@@ -941,7 +941,7 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
     Actor *a = (Actor *)a_;
     EnemyObj *o = (EnemyObj *)o_;
     u32 mode = mode_ & 0xFFFF;
-    MocapObj *blk = (MocapObj *)P32_GET(o->block);
+    MocapObj *blk = (MocapObj *)o->block;
     s32 pos[3];
     void *fn = NULL;
 
@@ -964,7 +964,7 @@ void BreakObjectIntoDebris(void *a_, void *o_, int mode_)
         return;
     }
     if (mode != 4) {
-        SpawnDebrisCloud(a, (ModelEntry *)P32_GET(o->model), blk->vxy, (u16 *)blk->vz, fn);
+        SpawnDebrisCloud(a, (ModelEntry *)o->model, blk->vxy, (u16 *)blk->vz, fn);
     }
     if (mode == 2 || mode == 4) {
         pos[0] = a->x;

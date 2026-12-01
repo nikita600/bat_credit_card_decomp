@@ -3,10 +3,6 @@
 #include "reloc.h"
 #include "ovl5.h"
 
-u16 DriverMessageDone;
-u16 LastSelectedItemId;
-u16 PadSlot0State;
-u16 PadSlot1State;
 struct BatCompState *BatCompStateBlock;
 u16 View3dSpinZ;
 u16 MessageCopyMode;
@@ -16,10 +12,6 @@ u16 MessageScanIndex;
 
 /* State storage to clear on module load. */
 const StateObj StateObjs_ovl5[] = {
-    { sizeof(DriverMessageDone), &DriverMessageDone },
-    { sizeof(LastSelectedItemId), &LastSelectedItemId },
-    { sizeof(PadSlot0State), &PadSlot0State },
-    { sizeof(PadSlot1State), &PadSlot1State },
     { sizeof(BatCompStateBlock), &BatCompStateBlock },
     { sizeof(View3dSpinZ), &View3dSpinZ },
     { sizeof(MessageCopyMode), &MessageCopyMode },
@@ -28,7 +20,7 @@ const StateObj StateObjs_ovl5[] = {
     { sizeof(MessageScanIndex), &MessageScanIndex },
     { 0, NULL }
 };
-const int StateObjCount_ovl5 = 10;
+const int StateObjCount_ovl5 = 6;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

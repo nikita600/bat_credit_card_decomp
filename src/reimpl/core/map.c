@@ -1582,17 +1582,17 @@ u16 GetCurrentLevelId(void)
 
 // 0x800321D8
 /* First word of the data of the current level, 0 when there is none. */
-u32 GetLevelDataWord(int id)
+const char *GetLevelDataWord(int id)
 {
     if (CurrentLevelId == 0xFF) {
         return 0;
     }
-    return *P32_GET(LevelTable[(u16)id].data);
+    return *LevelTable[(u16)id].name;
 }
 
 // 0x80032214
 /* Data word of the current level (its first instruction, the load of CurrentLevelId, used to show up as a separate 4 byte symbol). */
-u32 GetCurrentLevelDataWord(void)
+const char *GetCurrentLevelDataWord(void)
 {
     return GetLevelDataWord(CurrentLevelId);
 }

@@ -1124,8 +1124,8 @@ void DrawCameraModeLine(void)
     case 0x4B: name = CamNameLook; break;
     case 0x54: name = CamNameNode; break;
     default:
-        if ((s16)mode < 0x40 && P32_GET(c->view) != 0) {
-            u8 fl = P32_GET(c->view)->flags;
+        if ((s16)mode < 0x40 && c->view != 0) {
+            u8 fl = c->view->flags;
             const char *a2 = (fl & 0x80) ? CamFreeText : CamFixedText;
             const char *a3 = (fl & 0x40) ? CamJumpToText : CamMoveToText;
             const char *a4 = (fl & 0x20) ? CamClueSuffix : CamUnknownText;

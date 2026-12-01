@@ -95,6 +95,15 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       save and load, rejection and reload of the overlay data, button sequences and combo dispatch. The x64 check runs scripts and callbacks above 4 GiB.
       Actor and vehicle objects, particles and in-game menus still contain four-byte pointer fields or raw offsets.
       The pointer audit reports 94 handle declarations, 778 handle operations, 242 pointer-width casts and 18 raw field accesses.
+      2026-12-01: the `P32` handles are gone: every former handle is an ordinary pointer (the x86 disassembly of all objects was identical
+      after this mechanical step). The gadget, pause, cursor and Batcomputer menus use the core `Menu` / `MenuItem` / `MenuInput` types and are
+      imported as native tables; level names, palette gradients and gauge lines too. Heap block headers and slot sizes follow the pointer width
+      (`SLOT_BYTES`). Both replays are identical on x86. x64 builds and runs the front end up to the level load, then crashes in
+      `RegisterActorInCell`: the object views (`Actor`, `FxObj`, `MapActor`, `EnemyObj`, `Vehicle`, `CameraBlock`, emitter objects ...) still
+      declare `map` / `tile` and later pointers as `u32` or padding. Next: one shared object header for these views (checked with
+      `_Static_assert` on the offsets), then the pointer words left in untyped tables (see `src/data/bind_*.c`: function tables, particle and
+      projectile records, mission table), the records inside map files, and removal of `PTR32_HANDLES` / `P32` from `types.h`, the Makefile,
+      `ptr32.c` and the tools.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

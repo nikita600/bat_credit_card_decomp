@@ -108,10 +108,9 @@ _Static_assert(offsetof(__typeof__(Import_LetterWidths), LetterWidths) == 0 && s
 
 u8 Import_ovl1_8009657A[68] __attribute__((aligned(4)));
 
+u8 Import_ovl1_800965E4[4] __attribute__((aligned(4)));
+
 struct __attribute__((packed, aligned(4))) {
-    Ovl1Grad BackdropPaletteA[1];
-    Ovl1Grad BackdropPaletteB[1];
-    u8 pad_800965E4[4];
     u16 MenuDpadDirections[4];
     u32 SelectionColours[6];
     u16 FrontEndSoundTable[6];
@@ -138,29 +137,27 @@ struct __attribute__((packed, aligned(4))) {
     u8 MenuSelTextColourR;
     u8 MenuSelTextColourG;
     u8 MenuSelTextColourB;
-} Import_BackdropPaletteA;
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), BackdropPaletteA) == 0 && sizeof(Import_BackdropPaletteA.BackdropPaletteA) == 20, "BackdropPaletteA layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), BackdropPaletteB) == 20 && sizeof(Import_BackdropPaletteA.BackdropPaletteB) == 20, "BackdropPaletteB layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuDpadDirections) == 44 && sizeof(Import_BackdropPaletteA.MenuDpadDirections) == 8, "MenuDpadDirections layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), SelectionColours) == 52 && sizeof(Import_BackdropPaletteA.SelectionColours) == 24, "SelectionColours layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), FrontEndSoundTable) == 76 && sizeof(Import_BackdropPaletteA.FrontEndSoundTable) == 12, "FrontEndSoundTable layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), TexSetRecords7) == 88 && sizeof(Import_BackdropPaletteA.TexSetRecords7) == 32, "TexSetRecords7 layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), TexSetRecords8) == 120 && sizeof(Import_BackdropPaletteA.TexSetRecords8) == 64, "TexSetRecords8 layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), TexSetRecords6) == 184 && sizeof(Import_BackdropPaletteA.TexSetRecords6) == 32, "TexSetRecords6 layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), TexSetRecords1) == 216 && sizeof(Import_BackdropPaletteA.TexSetRecords1) == 32, "TexSetRecords1 layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), OrbitSpriteDataB) == 256 && sizeof(Import_BackdropPaletteA.OrbitSpriteDataB) == 4, "OrbitSpriteDataB layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), DebugCursorX) == 268 && sizeof(Import_BackdropPaletteA.DebugCursorX) == 2, "DebugCursorX layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), DebugCursorY) == 270 && sizeof(Import_BackdropPaletteA.DebugCursorY) == 2, "DebugCursorY layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), ScrollMinPosition) == 274 && sizeof(Import_BackdropPaletteA.ScrollMinPosition) == 2, "ScrollMinPosition layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), ScrollStepAcceleration) == 276 && sizeof(Import_BackdropPaletteA.ScrollStepAcceleration) == 2, "ScrollStepAcceleration layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), CursorBlinkColourA) == 288 && sizeof(Import_BackdropPaletteA.CursorBlinkColourA) == 4, "CursorBlinkColourA layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), CursorBlinkColourB) == 292 && sizeof(Import_BackdropPaletteA.CursorBlinkColourB) == 4, "CursorBlinkColourB layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuTextColourR) == 300 && sizeof(Import_BackdropPaletteA.MenuTextColourR) == 1, "MenuTextColourR layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuTextColourG) == 301 && sizeof(Import_BackdropPaletteA.MenuTextColourG) == 1, "MenuTextColourG layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuTextColourB) == 302 && sizeof(Import_BackdropPaletteA.MenuTextColourB) == 1, "MenuTextColourB layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuSelTextColourR) == 304 && sizeof(Import_BackdropPaletteA.MenuSelTextColourR) == 1, "MenuSelTextColourR layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuSelTextColourG) == 305 && sizeof(Import_BackdropPaletteA.MenuSelTextColourG) == 1, "MenuSelTextColourG layout");
-_Static_assert(offsetof(__typeof__(Import_BackdropPaletteA), MenuSelTextColourB) == 306 && sizeof(Import_BackdropPaletteA.MenuSelTextColourB) == 1, "MenuSelTextColourB layout");
+} Import_MenuDpadDirections;
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuDpadDirections) == 0 && sizeof(Import_MenuDpadDirections.MenuDpadDirections) == 8, "MenuDpadDirections layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), SelectionColours) == 8 && sizeof(Import_MenuDpadDirections.SelectionColours) == 24, "SelectionColours layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), FrontEndSoundTable) == 32 && sizeof(Import_MenuDpadDirections.FrontEndSoundTable) == 12, "FrontEndSoundTable layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), TexSetRecords7) == 44 && sizeof(Import_MenuDpadDirections.TexSetRecords7) == 32, "TexSetRecords7 layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), TexSetRecords8) == 76 && sizeof(Import_MenuDpadDirections.TexSetRecords8) == 64, "TexSetRecords8 layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), TexSetRecords6) == 140 && sizeof(Import_MenuDpadDirections.TexSetRecords6) == 32, "TexSetRecords6 layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), TexSetRecords1) == 172 && sizeof(Import_MenuDpadDirections.TexSetRecords1) == 32, "TexSetRecords1 layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), OrbitSpriteDataB) == 212 && sizeof(Import_MenuDpadDirections.OrbitSpriteDataB) == 4, "OrbitSpriteDataB layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), DebugCursorX) == 224 && sizeof(Import_MenuDpadDirections.DebugCursorX) == 2, "DebugCursorX layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), DebugCursorY) == 226 && sizeof(Import_MenuDpadDirections.DebugCursorY) == 2, "DebugCursorY layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), ScrollMinPosition) == 230 && sizeof(Import_MenuDpadDirections.ScrollMinPosition) == 2, "ScrollMinPosition layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), ScrollStepAcceleration) == 232 && sizeof(Import_MenuDpadDirections.ScrollStepAcceleration) == 2, "ScrollStepAcceleration layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), CursorBlinkColourA) == 244 && sizeof(Import_MenuDpadDirections.CursorBlinkColourA) == 4, "CursorBlinkColourA layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), CursorBlinkColourB) == 248 && sizeof(Import_MenuDpadDirections.CursorBlinkColourB) == 4, "CursorBlinkColourB layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuTextColourR) == 256 && sizeof(Import_MenuDpadDirections.MenuTextColourR) == 1, "MenuTextColourR layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuTextColourG) == 257 && sizeof(Import_MenuDpadDirections.MenuTextColourG) == 1, "MenuTextColourG layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuTextColourB) == 258 && sizeof(Import_MenuDpadDirections.MenuTextColourB) == 1, "MenuTextColourB layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuSelTextColourR) == 260 && sizeof(Import_MenuDpadDirections.MenuSelTextColourR) == 1, "MenuSelTextColourR layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuSelTextColourG) == 261 && sizeof(Import_MenuDpadDirections.MenuSelTextColourG) == 1, "MenuSelTextColourG layout");
+_Static_assert(offsetof(__typeof__(Import_MenuDpadDirections), MenuSelTextColourB) == 262 && sizeof(Import_MenuDpadDirections.MenuSelTextColourB) == 1, "MenuSelTextColourB layout");
 
 u8 Import_ovl1_800966EF[4] __attribute__((aligned(4)));
 
@@ -232,6 +229,8 @@ _Static_assert(offsetof(__typeof__(Import_AnimatedPalette), AnimatedPalette) == 
 PadScript PadInitTable[30];
 Ovl1Screen ScreenTable[5];
 const char *OptionConfirmText;
+Ovl1Grad BackdropPaletteA[1];
+Ovl1Grad BackdropPaletteB[1];
 const char *CreditsLines[107];
 
 static const DataImportRef References[] = {
@@ -271,6 +270,10 @@ static const DataImportRef References[] = {
     { 0x97A8u, 0x800963F0u },
     { 0x97B8u, 0x800963F8u },
     { 0x98E0u, 0x8008CC94u },
+    { 0x9930u, 0x8009657Cu },
+    { 0x9934u, 0x800969E8u },
+    { 0x9944u, 0x8009659Cu },
+    { 0x9948u, 0x80096BE8u },
     { 0x9A74u, 0x8008D5F4u },
     { 0x9A78u, 0x8008D5F0u },
     { 0x9A7Cu, 0x8008D5ECu },
@@ -393,21 +396,20 @@ static const DataImportField Fields[] = {
     { 0, 3, (u8 *)&Import_ovl1_80096465 + 1, DATA_IMPORT_ZERO },
     { 0x97E0u, 256, (u8 *)&Import_LetterWidths, DATA_IMPORT_BYTES },
     { 0x98EAu, 66, (u8 *)&Import_ovl1_8009657A + 2, DATA_IMPORT_BYTES },
-    { 0x992Cu, 40, (u8 *)&Import_BackdropPaletteA, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_BackdropPaletteA + 40, DATA_IMPORT_ZERO },
-    { 0x9958u, 204, (u8 *)&Import_BackdropPaletteA + 44, DATA_IMPORT_BYTES },
-    { 0, 8, (u8 *)&Import_BackdropPaletteA + 248, DATA_IMPORT_ZERO },
-    { 0x9A2Cu, 4, (u8 *)&Import_BackdropPaletteA + 256, DATA_IMPORT_BYTES },
-    { 0, 8, (u8 *)&Import_BackdropPaletteA + 260, DATA_IMPORT_ZERO },
-    { 0x9A38u, 4, (u8 *)&Import_BackdropPaletteA + 268, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_BackdropPaletteA + 272, DATA_IMPORT_ZERO },
-    { 0x9A3Eu, 4, (u8 *)&Import_BackdropPaletteA + 274, DATA_IMPORT_BYTES },
-    { 0, 10, (u8 *)&Import_BackdropPaletteA + 278, DATA_IMPORT_ZERO },
-    { 0x9A4Cu, 8, (u8 *)&Import_BackdropPaletteA + 288, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_BackdropPaletteA + 296, DATA_IMPORT_ZERO },
-    { 0x9A58u, 3, (u8 *)&Import_BackdropPaletteA + 300, DATA_IMPORT_BYTES },
-    { 0, 1, (u8 *)&Import_BackdropPaletteA + 303, DATA_IMPORT_ZERO },
-    { 0x9A5Cu, 3, (u8 *)&Import_BackdropPaletteA + 304, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_ovl1_800965E4, DATA_IMPORT_ZERO },
+    { 0x9958u, 204, (u8 *)&Import_MenuDpadDirections, DATA_IMPORT_BYTES },
+    { 0, 8, (u8 *)&Import_MenuDpadDirections + 204, DATA_IMPORT_ZERO },
+    { 0x9A2Cu, 4, (u8 *)&Import_MenuDpadDirections + 212, DATA_IMPORT_BYTES },
+    { 0, 8, (u8 *)&Import_MenuDpadDirections + 216, DATA_IMPORT_ZERO },
+    { 0x9A38u, 4, (u8 *)&Import_MenuDpadDirections + 224, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_MenuDpadDirections + 228, DATA_IMPORT_ZERO },
+    { 0x9A3Eu, 4, (u8 *)&Import_MenuDpadDirections + 230, DATA_IMPORT_BYTES },
+    { 0, 10, (u8 *)&Import_MenuDpadDirections + 234, DATA_IMPORT_ZERO },
+    { 0x9A4Cu, 8, (u8 *)&Import_MenuDpadDirections + 244, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_MenuDpadDirections + 252, DATA_IMPORT_ZERO },
+    { 0x9A58u, 3, (u8 *)&Import_MenuDpadDirections + 256, DATA_IMPORT_BYTES },
+    { 0, 1, (u8 *)&Import_MenuDpadDirections + 259, DATA_IMPORT_ZERO },
+    { 0x9A5Cu, 3, (u8 *)&Import_MenuDpadDirections + 260, DATA_IMPORT_BYTES },
     { 0, 1, (u8 *)&Import_ovl1_800966EF + 3, DATA_IMPORT_ZERO },
     { 0x9A70u, 2, (u8 *)&Import_CardStatusInitPending, DATA_IMPORT_BYTES },
     { 0x9A72u, 2, (u8 *)&Import_ovl1_80096702 + 2, DATA_IMPORT_BYTES },
@@ -475,6 +477,14 @@ static const DataImportField Fields[] = {
     { 0x97BCu, 2, &ScreenTable[4].count, DATA_IMPORT_BYTES },
     { 0x97BEu, 2, &ScreenTable[4].spacing, DATA_IMPORT_BYTES },
     { 0x97C0u, 2, &ScreenTable[4].xbase, DATA_IMPORT_BYTES },
+    { 0x992Cu, 4, &BackdropPaletteA[0].n, DATA_IMPORT_BYTES },
+    { 0x9938u, 2, &BackdropPaletteA[0].x, DATA_IMPORT_BYTES },
+    { 0x993Au, 2, &BackdropPaletteA[0].y, DATA_IMPORT_BYTES },
+    { 0x993Cu, 2, &BackdropPaletteA[0].flag, DATA_IMPORT_BYTES },
+    { 0x9940u, 4, &BackdropPaletteB[0].n, DATA_IMPORT_BYTES },
+    { 0x994Cu, 2, &BackdropPaletteB[0].x, DATA_IMPORT_BYTES },
+    { 0x994Eu, 2, &BackdropPaletteB[0].y, DATA_IMPORT_BYTES },
+    { 0x9950u, 2, &BackdropPaletteB[0].flag, DATA_IMPORT_BYTES },
 };
 
 int Data_ImportOvl1(const u8 *image, u32 length)
@@ -519,6 +529,10 @@ int Data_ImportOvl1(const u8 *image, u32 length)
     ScreenTable[3].items = (const u16 *)((const char *)&Import_LightBaseR + 0x64);
     ScreenTable[4].items = (const u16 *)((const char *)&Import_LightBaseR + 0x6C);
     OptionConfirmText = (const char *)&Import_ovl1_8008CC90 + 0x4;
+    BackdropPaletteA[0].keys = (const u8 *)((const char *)&Import_ovl1_8009657A + 0x4);
+    BackdropPaletteA[0].dst = (u16 *)((const char *)&Import_BackdropPrimA + 0x60);
+    BackdropPaletteB[0].keys = (const u8 *)((const char *)&Import_ovl1_8009657A + 0x24);
+    BackdropPaletteB[0].dst = (u16 *)((const char *)&Import_BackdropPrimA + 0x260);
     CreditsLines[0] = (const char *)&Import_MenuTextIdRows + 0x94C;
     CreditsLines[1] = (const char *)&Import_MenuTextIdRows + 0x948;
     CreditsLines[2] = (const char *)&Import_MenuTextIdRows + 0x944;

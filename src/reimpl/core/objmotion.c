@@ -34,7 +34,7 @@ u16 TryIncrementEffectCounter(void);
 int SwingingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
     int run = 1;
 
     if ((u32)(f->state - 3) >= 0x22) {
@@ -84,7 +84,7 @@ int SwingingObjectState(Fsm *f)
             u16 saved;
             FileSlot *spawned;
 
-            half = P32_GET(obj->model)->bound[2];
+            half = obj->model->bound[2];
             half = (half + ((u16)half >> 15)) >> 1;
             half += 1;
             vec[0] = obj->x + ((half * SineTable[obj->rotY & 0xFFF]) >> 12);
@@ -137,7 +137,7 @@ void SetRandomWaitTime(MapActor *o, FsmParams *p)
 int BigEnemyState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
     Actor *level = (Actor *)CurrentScene[0]->obj;
     int big;
     int d;
@@ -206,10 +206,10 @@ int BigEnemyState(Fsm *f)
         }
         obj->y -= 1;
         if (*t <= 0) {
-            BreakModelIntoDebris(obj, P32_GET(obj->model));
+            BreakModelIntoDebris(obj, obj->model);
             return (s16)EffectDoneState(f);
         }
-        if (d < 0x300 && !(P32_GET(level->def)->activeMask & 1)) {
+        if (d < 0x300 && !(level->def->activeMask & 1)) {
             level->stateFlags |= 0x200000;
             goto done;
         }
@@ -241,7 +241,7 @@ int BigEnemyState(Fsm *f)
             pos[2] = obj->z;
             spawned = SpawnProjectile(obj, 0, pos, 0x21);
             if (spawned != NULL) {
-                u16 *w = &P32_GET(((FxObj *)spawned->obj)->proj)->flags;
+                u16 *w = &(((FxObj *)spawned->obj)->proj)->flags;
 
                 if (p->b13 == 0xFF) {
                     *w |= 0x80;
@@ -307,8 +307,8 @@ int FallingObjectState(Fsm *f)
         return 0;
     }
     MoveActorWithCollision(f, obj, obj, out);
-    if (P32_GET(obj->tile) != NULL) {
-        ground = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
+    if (obj->tile != NULL) {
+        ground = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
         if (!(ground < obj->y)) {
             out[0] = 2;
         }
@@ -326,7 +326,7 @@ int FallingObjectState(Fsm *f)
     }
     (*timer)--;
     if ((s16)*timer <= 0) {
-        BreakModelIntoDebris(obj, P32_GET(obj->model));
+        BreakModelIntoDebris(obj, obj->model);
         PlayEffectAtPosition(&obj->x, 0x41);
         return (s16)EffectDoneState(f);
     }
@@ -448,7 +448,7 @@ int StartObjectMove(Fsm *f, const u16 *v, int timer)
 int StartRolling(Fsm *f, int turn, int wait)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
 
     obj->f40 = wait;
     obj->timer = (obj->rotY + turn) & 0xFFF;
@@ -539,7 +539,7 @@ int RollingFollowState(Fsm *f, FileSlotFn next)
         StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     }
-    obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
+    obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
     RollingObjectState(f);
     return 0;
 }
@@ -750,9 +750,9 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, FileSlotFn next)
         if (b == 1) {
             SetEffectMode(0);
         }
-        flags = &P32_GET(obj->mocap)->animId;
+        flags = &obj->mocap->animId;
         *flags |= 0x100;
-        flags = &P32_GET(obj->mocap)->animId;
+        flags = &obj->mocap->animId;
         *flags &= 0xFDFF;
         scene = (Actor *)CurrentScene[0]->obj;
         scene->stateFlags &= 0xFFEFFFFF;
@@ -770,7 +770,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, FileSlotFn next)
         }
         goto begin;
     } else if (f->state == 0x12) {
-        obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
+        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
         if ((u16)IsEffectEnabledByMode() == 1) {
             UpdateHelperObject();
         }
@@ -819,8 +819,8 @@ run:
     if (a == 0 && (s16)*timer <= 0) {
         goto finish;
     }
-    if (P32_GET(obj->tile) != NULL) {
-        obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
+    if (obj->tile != NULL) {
+        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
         goto call;
     }
 finish:

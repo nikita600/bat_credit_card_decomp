@@ -698,12 +698,12 @@ int PickupLogicState(Fsm *s)
             v = o->f40;
             if (v == -2) {
                 BreakModelIntoDebris(o, o->model);
-                P32_SET(rec->slot, NULL);
+                rec->slot = NULL;
             } else {
                 if (v != -1) {
                     CreateEffectEmitter(o, (u16)v);
                 }
-                P32_SET(rec->slot, NULL);
+                rec->slot = NULL;
             }
             return 2;
         }
@@ -820,7 +820,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     }
     o = (FxObj *)slot->obj;
     (o->rec = (u32)(uptr)e);
-    P32_SET(e->slot, slot);
+    e->slot = slot;
     slot->flags = (u16)idx | 0x200;
     (o->map = (u32)(uptr)piece);
     o->prevCell = ((MapObj *)piece)->cell;
@@ -950,7 +950,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
     e = piece->pickups + cmd->a;
     old = e->active;
     e->active = old + cmd->b;
-    slot = P32_GET(e->slot);
+    slot = e->slot;
     if (e->active < 0x80) {
         return 3;
     }
@@ -981,7 +981,7 @@ int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
     }
     e = piece->pickups + cmd->a;
     old = e->active;
-    slot = P32_GET(e->slot);
+    slot = e->slot;
     e->active = old - cmd->b;
     if (slot == 0) {
         return 3;
@@ -1013,7 +1013,7 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
     e = piece->pickups + cmd->a;
     old = e->active;
     e->active = cmd->b;
-    slot = P32_GET(e->slot);
+    slot = e->slot;
     if (e->active >= 0x80) {
         if (old < 0x80) {
             if (slot != 0) {
@@ -1043,7 +1043,7 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, GiveWorldPosnName) == 0) {
         return 3;
     }
-    slot = P32_GET((piece->pickups + cmd->a)->slot);
+    slot = ((piece->pickups + cmd->a)->slot);
     if (slot == 0) {
         return 3;
     }
@@ -1090,7 +1090,7 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     e = piece->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)P32_GET(e->slot), e) == 0) {
+    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
         return 1;
     }
     return 3;
@@ -1108,7 +1108,7 @@ int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     e = piece->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)P32_GET(e->slot), e) == 0) {
+    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
         return 3;
     }
     return 2;
@@ -1199,7 +1199,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
             EnemyObj *ao = (EnemyObj *)((FileSlot *)(uptr)(u32)rec[2])->obj;
             u32 id = att->id;
             u32 k;
-            EnemyRec *cr = P32_GET(ao->data);
+            EnemyRec *cr = ao->data;
 
             if (id == 0x78) {
                 k = 4;

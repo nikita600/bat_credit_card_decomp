@@ -8,7 +8,7 @@
 typedef struct LevelRec {
     u16 x;
     u16 z;
-    P32(u32) data;
+    const char *const *name;      /* the level name in TextStrings */
 } LevelRec;
 
 /* Position and yaw read from the scene's actor payload. */

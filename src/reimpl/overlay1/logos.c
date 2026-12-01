@@ -244,7 +244,7 @@ int SpinningLogoState(void *slotp)
     colour[0] = o->bright + 0x28;
     colour[1] = o->bright + 0x28;
     colour[2] = o->bright + 0x28;
-    DrawLogoSprite(&out, o->rot, colour, P32_GET(o->tex), 0x800, (s16)(ONE - o->pos));
+    DrawLogoSprite(&out, o->rot, colour, o->tex, 0x800, (s16)(ONE - o->pos));
     return 0;
 }
 
@@ -265,13 +265,13 @@ void RunLogoScene(void)
     list = AllocSlotList();
     a = AllocFileSlot((FileCb)SpinningLogoState, -1);
     oa = (Ovl1Spin *)a->request;
-    P32_SET(oa->tex, (u8 *)GetTextureOffset(6) + 0x10);
+    oa->tex = (u8 *)GetTextureOffset(6) + 0x10;
     oa->spin = -0x40;
     oa->wobble = 1;
     InsertSlotAtFront(list, a);
     b = AllocFileSlot((FileCb)SpinningLogoState, -1);
     ob = (Ovl1Spin *)b->request;
-    P32_SET(ob->tex, (u8 *)GetTextureOffset(6));
+    ob->tex = (u8 *)GetTextureOffset(6);
     ob->spin = 0x40;
     ob->wobble = 1;
     InsertSlotAtFront(list, b);

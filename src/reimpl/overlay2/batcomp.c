@@ -148,7 +148,7 @@ void DrawHintRecord(u16 id)
 // 0x800C0640
 /* Puts the cursor on the map position of the player (in half cells, minus 2): for some screen kinds from the saved position
  * StartPosX / StartPosZ or the position of the actor at CurrentScene[0]->obj, for the others from the scene position. */
-void PlaceCursorOnPlayer(int unused, MenuCursor *c)
+void PlaceCursorOnPlayer(int unused, Menu *c)
 {
     const s32 *obj = (const s32 *)CurrentScene[0]->obj;
     u32 t = CurrentLevelNumber[0] - 2;
@@ -157,47 +157,47 @@ void PlaceCursorOnPlayer(int unused, MenuCursor *c)
         u32 w = StartPosX;
 
         if (w != 0 || StartPosZ != 0) {
-            c->x = (w >> 6) << 1;
-            c->y = (StartPosZ >> 6) << 1;
+            c->defX = (w >> 6) << 1;
+            c->defY = (StartPosZ >> 6) << 1;
         } else {
             Vec3 v;
 
             GetLevelStartWorldPos(1, &v);
-            c->x = (v.x >> 15) << 1;
-            c->y = (v.z >> 15) << 1;
+            c->defX = (v.x >> 15) << 1;
+            c->defY = (v.z >> 15) << 1;
         }
     } else {
-        c->x = (obj[0] >> 14) | 1;
-        c->y = (obj[2] >> 14) | 1;
+        c->defX = (obj[0] >> 14) | 1;
+        c->defY = (obj[2] >> 14) | 1;
     }
-    c->x = c->x - 2;
-    c->y = c->y - 2;
+    c->defX = c->defX - 2;
+    c->defY = c->defY - 2;
 }
 
 // 0x800C075C
 /* Puts the cursor on the scene position (GetCurrentLevelStartWorldPos) in half cells, minus 2; screen kinds outside the list get 1 more. */
-void PlaceCursorOnScene(int unused, MenuCursor *c)
+void PlaceCursorOnScene(int unused, Menu *c)
 {
     Vec3 v;
     u32 t;
 
     GetCurrentLevelStartWorldPos(&v);
-    c->x = (v.x >> 15) << 1;
-    c->y = (v.z >> 15) << 1;
+    c->defX = (v.x >> 15) << 1;
+    c->defY = (v.z >> 15) << 1;
     t = CurrentLevelNumber[0] - 2;
     if (!(t < 0x1D && (t == 0 || t == 7 || t == 0x18 || t == 0x1B || t == 0x1C))) {
-        c->x = c->x + 1;
-        c->y = c->y + 1;
+        c->defX = c->defX + 1;
+        c->defY = c->defY + 1;
     }
-    c->x = c->x - 2;
-    c->y = c->y - 2;
+    c->defX = c->defX - 2;
+    c->defY = c->defY - 2;
 }
 
 // 0x800C0814
 /* Calls SetCurrentLevelId with the entry picked by the cursor, unless nothing is picked (0xFF). */
-void ApplyCursorEntry(int unused, MenuCursor *c)
+void ApplyCursorEntry(int unused, Menu *c)
 {
-    s16 v = c->sel;
+    s16 v = c->action;
 
     if (v != 0xFF) {
         SetCurrentLevelId((u16)v);
@@ -210,44 +210,44 @@ void OpenCursorMenu(int a, u32 b)
 {
     PushMenu(a, b);
     SetCurrentMenu(&CursorMenu);
-    if (CursorMenu.x == 0) {
+    if (CursorMenu.defX == 0) {
         PlaceCursorOnScene(0, &CursorMenu);
     }
 }
 
 // 0x800C0894
 /* Cursor left: moves x down by one while it is at least 9. */
-void MoveCursorLeft(int unused, MenuCursor *c)
+void MoveCursorLeft(int unused, Menu *c)
 {
-    if (c->x >= 9) {
-        c->x = c->x - 1;
+    if ((s16)c->defX >= 9) {
+        c->defX = c->defX - 1;
     }
 }
 
 // 0x800C08C0
 /* Cursor right: moves x up by one while it is below 0xD0. */
-void MoveCursorRight(int unused, MenuCursor *c)
+void MoveCursorRight(int unused, Menu *c)
 {
-    if (c->x < 0xD0) {
-        c->x = c->x + 1;
+    if ((s16)c->defX < 0xD0) {
+        c->defX = c->defX + 1;
     }
 }
 
 // 0x800C08EC
 /* Cursor up: moves y down by one while it is at least 0x61. */
-void MoveCursorUp(int unused, MenuCursor *c)
+void MoveCursorUp(int unused, Menu *c)
 {
-    if (c->y >= 0x61) {
-        c->y = c->y - 1;
+    if ((s16)c->defY >= 0x61) {
+        c->defY = c->defY - 1;
     }
 }
 
 // 0x800C0918
 /* Cursor down: moves y up by one while it is below 0xF6. */
-void MoveCursorDown(int unused, MenuCursor *c)
+void MoveCursorDown(int unused, Menu *c)
 {
-    if (c->y < 0xF6) {
-        c->y = c->y + 1;
+    if ((s16)c->defY < 0xF6) {
+        c->defY = c->defY + 1;
     }
 }
 
@@ -281,9 +281,9 @@ void DrawInfoCoordinateLines(void)
 }
 
 // 0x800C0AB8
-/* Looks up the map entry under the cursor c (hit test DrawOverviewMap against the rectangles of the screen), stores it in c->sel and,
+/* Looks up the map entry under the cursor c (hit test DrawOverviewMap against the rectangles of the screen), stores it in c->action and,
  * when there is one, draws its name (GetLevelDataWord) at the fixed text position of the screen kind. */
-void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
+void FindMapEntryUnderCursor(int a0, int a1, int a2, Menu *c)
 {
     u32 t = CurrentLevelNumber[0];
     u16 id;
@@ -291,12 +291,12 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
     if (t == 0x1A || (t - 0x1D) < 2) {
         u32 *cells = LoadMenuDataFile();
 
-        id = DrawOverviewMap((s16)(c->x - 0x16), (s16)(c->y - 0xF), (struct MapRect *)PictureMapRect, cells);
-        c->sel = id;
+        id = DrawOverviewMap((s16)(c->defX - 0x16), (s16)(c->defY - 0xF), (struct MapRect *)PictureMapRect, cells);
+        c->action = id;
         if ((s16)id != 0xFF) {
-            u32 w = GetLevelDataWord(id);
+            const char *w = GetLevelDataWord(id);
 
-            DrawText(0xFF, PictureTextX, PictureTextY, (const void *)(uptr)(u32)w);
+            DrawText(0xFF, PictureTextX, PictureTextY, w);
         }
     } else {
         s16 rect[4];
@@ -307,12 +307,12 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c)
         rect[1] = top;
         rect[2] = 0x10A;
         rect[3] = (v + 0xBA < 0xF1) ? 0x92 : 0xF0 - top;
-        id = DrawOverviewMap((s16)(c->x - 0x20), (s16)(c->y - 0x11), (struct MapRect *)rect, (u32 *)OverlayLoadArea);
-        c->sel = id;
+        id = DrawOverviewMap((s16)(c->defX - 0x20), (s16)(c->defY - 0x11), (struct MapRect *)rect, (u32 *)OverlayLoadArea);
+        c->action = id;
         if ((s16)id != 0xFF) {
-            u32 w = GetLevelDataWord(id);
+            const char *w = GetLevelDataWord(id);
 
-            DrawText(1, 0x20, (PanelSlidePhase * 250) / 4096 + 0xC8, (const void *)(uptr)(u32)w);
+            DrawText(1, 0x20, (PanelSlidePhase * 250) / 4096 + 0xC8, w);
         }
     }
 }
@@ -423,14 +423,14 @@ int GetObjectKindByte(void *obj)
     if (((EnemyObj *)obj)->stateFlags & 0x2000) {
         return 1;
     }
-    return MapObjectKindRecords[P32_GET(((EnemyObj *)obj)->data)->b08].b00;
+    return MapObjectKindRecords[(((EnemyObj *)obj)->data)->b08].b00;
 }
 
 // 0x800C0F6C
 /* Returns word 4 of the 12 byte kind record of the object's model (byte 8 of the record at +0x34). */
 int GetObjectKindWord(void *obj)
 {
-    return MapObjectKindRecords[P32_GET(((EnemyObj *)obj)->data)->b08].w04;
+    return MapObjectKindRecords[(((EnemyObj *)obj)->data)->b08].w04;
 }
 
 // 0x800C0F9C
@@ -592,7 +592,7 @@ void MarkNeighbourNodes(MapObj *g)
 u32 GetPartnerNodeStep(FileSlot *s)
 {
     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
-    MapObj *g = (MapObj *)P32_GET(obj->map);
+    MapObj *g = (MapObj *)obj->map;
 
     if (IsKnownGraph(g)) {
         if (obj->alert < 0xC9) {

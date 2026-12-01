@@ -51,7 +51,7 @@ int PlayEffectAtPosition(const s32 *pos, int a)
 /* Plays the sound that is stored in bits 2..5 of the first byte of the second object's record (+ 0x3E). */
 void PlayObjectRecordSound(const s32 *pos, const MapActor *obj)
 {
-    const ModelEntry *rec = P32_GET(obj->model);
+    const ModelEntry *rec = obj->model;
 
     if (rec != NULL) {
         PlaySoundAtPosition(pos, ((rec->flags >> 2) & 0xF) + 0x3E);
@@ -132,7 +132,7 @@ int HitReactionState(Fsm *f, void *pos, MapActor *obj, FsmParams *p)
 void ReactToHit(Fsm *f, u32 amount, u32 flags)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
     u32 s2;
 
     if (f->state == 0x19 || f->state == 0x23 || (u32)(f->state - 0xF) < 5) {
@@ -184,7 +184,7 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
 int MovingObjectProximityState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
     int e = p->bA == 0xB;
     int dist = ApproxDistance2D(RenderCameraPosition[0] - obj->x, RenderCameraPositionZ[0] - obj->z);
 

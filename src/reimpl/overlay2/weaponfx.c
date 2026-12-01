@@ -433,7 +433,7 @@ int WeaponGlowState(Fsm *f)
 {
     Actor *pl = (Actor *)CurrentScene[0]->obj;
     FxObj *obj = (FxObj *)f->obj;
-    MocapObj *rec = P32_GET(pl->mocap);
+    MocapObj *rec = pl->mocap;
     u8 *list = (u8 *)&obj->flags;
     u32 st;
     u32 i;
@@ -464,7 +464,7 @@ int WeaponGlowState(Fsm *f)
     for (i = 0; i < 6; i++) {
         u32 bit = 1u << i;
 
-        if ((P32_GET(pl->mocap)->eventBits & bit) == (bit & 0xFFFF)) {
+        if ((pl->mocap->eventBits & bit) == (bit & 0xFFFF)) {
             p = (Particle *)AllocParticle((Actor *)obj, list);
             if (p != NULL) {
                 src = &rec->pt[i];
@@ -618,7 +618,7 @@ int PlayerGlowState(Fsm *f)
     Actor *pl = (Actor *)CurrentScene[0]->obj;
     FxObj *s3 = (FxObj *)f->obj;
     u8 *s2 = (u8 *)&s3->flags;
-    MocapObj *s4 = P32_GET(pl->mocap);
+    MocapObj *s4 = pl->mocap;
     u32 st = f->state;
     Particle *p;
     s32 pos[3];

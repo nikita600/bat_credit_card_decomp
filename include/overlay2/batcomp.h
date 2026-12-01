@@ -4,16 +4,16 @@
 
 #include "ovl2.h"
 
-void PlaceCursorOnPlayer(int unused, MenuCursor *c);
-void PlaceCursorOnScene(int unused, MenuCursor *c);
-void ApplyCursorEntry(int unused, MenuCursor *c);
+void PlaceCursorOnPlayer(int unused, Menu *c);
+void PlaceCursorOnScene(int unused, Menu *c);
+void ApplyCursorEntry(int unused, Menu *c);
 void OpenCursorMenu(int a, u32 b);
-void MoveCursorLeft(int unused, MenuCursor *c);
-void MoveCursorRight(int unused, MenuCursor *c);
-void MoveCursorUp(int unused, MenuCursor *c);
-void MoveCursorDown(int unused, MenuCursor *c);
+void MoveCursorLeft(int unused, Menu *c);
+void MoveCursorRight(int unused, Menu *c);
+void MoveCursorUp(int unused, Menu *c);
+void MoveCursorDown(int unused, Menu *c);
 void DrawInfoCoordinateLines(void);
-void FindMapEntryUnderCursor(int a0, int a1, int a2, MenuCursor *c);
+void FindMapEntryUnderCursor(int a0, int a1, int a2, Menu *c);
 void RunOverlay5(u32 level);
 void ShutdownOverlay5(void);
 void TimedRunOverlay5Function(void);

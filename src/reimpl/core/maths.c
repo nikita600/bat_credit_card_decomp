@@ -23,7 +23,7 @@ GVAR(s16, ArctanTable, []);         /* arctangent table (outside gp range) */
 /* Chunk handler: remembers the data pointer in the second word of the request. */
 int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
-    P32_SET(((P32(cu8) *)arg)[1], data);
+    ((const u8 **)arg)[1] = data;
     return 0;
 }
 
@@ -31,7 +31,7 @@ int StoreSecondWordChunkHandler(const u8 *data, const char *id, u32 size, uptr a
 /* Chunk handler: remembers the data pointer in the first word of the request. */
 int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, uptr arg)
 {
-    P32_SET(((P32(cu8) *)arg)[0], data);
+    ((const u8 **)arg)[0] = data;
     return 0;
 }
 

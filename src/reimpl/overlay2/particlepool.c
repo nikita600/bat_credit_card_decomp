@@ -31,8 +31,8 @@ void InitParticlePool(void)
  * (ParticlePool .. +0x15D4) is left alone. */
 void FreeParticleChain(void *list)
 {
-    P32(struct_Particle) *head = list;
-    Particle *p = P32_GET((*head));
+    struct Particle **head = list;
+    Particle *p = (*head);
 
     if (p != NULL) {
         if ((u8 *)p < ParticlePool || (u8 *)p > ParticlePool + 0x15D4) {
@@ -47,21 +47,21 @@ void FreeParticleChain(void *list)
         ParticleFreeList = p;
         p = next;
     }
-    P32_SET((*head), NULL);
+    (*head) = NULL;
 }
 
 // 0x800CA6B0
 /* Empties a particle list: frees its chain when it points into the pool (FreeParticleChain) and clears the head. */
 void ClearParticleList(void *list)
 {
-    P32(struct_Particle) *head = list;
-    Particle *p = P32_GET((*head));
+    struct Particle **head = list;
+    Particle *p = (*head);
 
     if (p != NULL) {
         if (!((u8 *)p < ParticlePool || (u8 *)p > ParticlePool + 0x15D4)) {
             FreeParticleChain(head);
         }
-        P32_SET((*head), NULL);
+        (*head) = NULL;
     }
 }
 
@@ -71,8 +71,8 @@ void ClearParticleList(void *list)
  * halfword 0x2A = 0. Returns it, or NULL. */
 void *AllocParticle(Actor *a, void *head_)
 {
-    P32(struct_Particle) *head = head_;
-    Particle *p = P32_GET((*head));
+    struct Particle **head = head_;
+    Particle *p = (*head);
     Particle *n;
 
     if (p != NULL) {
@@ -90,8 +90,8 @@ void *AllocParticle(Actor *a, void *head_)
     ParticleFreeList = (Particle *)(uptr)(u32)n->next;
     n->b28 = 2;
     n->flags = 0;
-    (n->next = P32_RAW((*head)));
-    P32_SET((*head), n);
+    (n->next = (u32)(uptr)(*head));
+    (*head) = n;
     return n;
 }
 
@@ -181,7 +181,7 @@ void InitParticleFromEmitter(Particle *p, EmitterDesc *e, TexRect *texTable)
 void DrawParticleChain(Actor *a, void *tex_, void *list)
 {
     TexRect *tex = (TexRect *)tex_;
-    Particle *p = P32_GET((*(P32(struct_Particle) *)list));
+    Particle *p = (*(struct Particle **)list);
     s32 pos[4];
     PolyFT4 *prim = NULL;
     u32 f;
@@ -225,7 +225,7 @@ void DrawParticleChain(Actor *a, void *tex_, void *list)
  * CurrentOrderingTable at depth otz / 8. */
 void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
 {
-    Particle *p = P32_GET((*(P32(struct_Particle) *)list));
+    Particle *p = (*(struct Particle **)list);
     s32 dv[3];
     s32 rv[4];
     s16 vtx[4][4];
@@ -272,9 +272,9 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
             if (tex == NULL) {
                 u32 t = p->phase;
 
-                rec = P32_GET(o->rec);
+                rec = o->rec;
                 if (rec == NULL) {
-                    rec = P32_GET(P32_GET(o->model)->sets[t >> 13]);
+                    rec = o->model->sets[t >> 13];
                     if (rec == NULL) {
                         break;
                     }
@@ -322,7 +322,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
  * descriptor's +0x18..0x1A; a particle whose red is not above the descriptor's step gets lifetime 1. */
 void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void *list)
 {
-    Particle *p = P32_GET((*(P32(struct_Particle) *)list));
+    Particle *p = (*(struct Particle **)list);
     s32 pos[3];
     PolyFT4 *prim = NULL;
 
@@ -355,8 +355,8 @@ void DrawFadingParticleSprites(EmitterDesc *d, const s32 *a, TexRect *tex, void 
  * the four corner halfword triples, otherwise the position unless flag 0x100). A chain outside the pool is ignored. */
 void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
 {
-    P32(struct_Particle) *list = list_;
-    Particle *p = P32_GET((*list));
+    struct Particle **list = list_;
+    Particle *p = (*list);
     Particle *prev = NULL;
     Particle *next;
     u32 f;
@@ -373,12 +373,12 @@ void UpdateParticleChain(void *list_, u32 (*fn)(Particle *))
         }
         if (p->b28 == 0) {
             if (p == ParticleFreeList) {
-                P32_SET((*list), NULL);
+                (*list) = NULL;
                 return;
             }
             next = (Particle *)(uptr)(u32)p->next;
-            if (p == P32_GET((*list))) {
-                P32_SET((*list), next);
+            if (p == (*list)) {
+                (*list) = next;
             }
             if (prev != NULL) {
                 (prev->next = (u32)(uptr)next);
@@ -448,12 +448,12 @@ int ParticleEmitterState(Fsm *f)
         if (e->flags & 0x100) {
             DrawFlareAtWorldPos(&o->x, 0x2000);
         }
-        if (P32_GET(o->list) == NULL) {
+        if (o->list == NULL) {
             return 2;
         }
     } else {
         if (st < 0x1A && st == 3) {
-            P32_SET(o->tex, GetTextureOffset(6));
+            o->tex = GetTextureOffset(6);
             o->count = e->count;
             o->timer = 1;
             o->interval = e->interval;
@@ -476,12 +476,12 @@ int ParticleEmitterState(Fsm *f)
             o->timer = o->interval;
             p = AllocParticle((Actor *)o, &o->list);
             if (p != NULL) {
-                InitParticleFromEmitter(p, e, P32_GET(o->tex));
+                InitParticleFromEmitter(p, e, o->tex);
             }
         }
     }
     AgeParticleChain(&o->list);
-    DrawFadingParticleSprites(e, &o->x, P32_GET(o->tex), &o->list);
+    DrawFadingParticleSprites(e, &o->x, o->tex, &o->list);
     return 0;
 }
 
@@ -495,7 +495,7 @@ int ParticleEmitterState(Fsm *f)
 u32 MapParticleEmitterState(Fsm *f)
 {
     MapEmitterObj *o = (MapEmitterObj *)f->obj;
-    FsmParams *rec = P32_GET(o->rec);
+    FsmParams *rec = o->rec;
     EmitterDesc *e = EmitterDescriptors + (s8)rec->b10;
     TexRect *tex = (TexRect *)GetTextureOffset(6);
     u32 st;
@@ -546,7 +546,7 @@ u32 MapParticleEmitterState(Fsm *f)
         }
     }
 draw:
-    if (P32_GET(o->list) != NULL) {
+    if (o->list != NULL) {
         AgeParticleChain(&o->list);
         DrawFadingParticleSprites(e, &o->x, tex, &o->list);
     }

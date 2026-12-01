@@ -25,7 +25,7 @@ s16 GetAngleDifference(int from, int to);
 int StandingReactionState(Fsm *f, u32 ground, u32 unused)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
     u16 run = 1;
 
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
@@ -61,8 +61,8 @@ int StandingReactionState(Fsm *f, u32 ground, u32 unused)
     default:
         break;
     }
-    if ((u16)ground != 0 && P32_GET(obj->tile) != 0) {
-        obj->y = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
+    if ((u16)ground != 0 && obj->tile != 0) {
+        obj->y = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
     }
     if (run) {
         StartObjectModelEffect(f, obj, obj, 0);
@@ -108,7 +108,7 @@ int PlayerRollState(Fsm *f)
     }
     lvl = (Actor *)CurrentScene[0]->obj;
     obj = (MapActor *)f->obj;
-    p = P32_GET(obj->params);
+    p = obj->params;
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
     }
@@ -126,8 +126,8 @@ int PlayerRollState(Fsm *f)
         PUSHW(f, obj->z);
         PUSHW(f, obj->y);
         PUSHW(f, obj->x);
-        if (P32_GET(lvl->tile) != NULL) {
-            PUSHW(f, P32_GET(lvl->tile)->b0);
+        if (lvl->tile != NULL) {
+            PUSHW(f, lvl->tile->b0);
         } else {
             PUSHW(f, 0xFF);
         }
@@ -154,7 +154,7 @@ int PlayerRollState(Fsm *f)
 
             f->sp--;
             top = (u8)f->stack[f->sp].value;
-            if (P32_GET(lvl->tile) != NULL && top == P32_GET(lvl->tile)->b0) {
+            if (lvl->tile != NULL && top == lvl->tile->b0) {
                 *timer = 1;
             }
             PUSHW(f, top);
@@ -219,7 +219,7 @@ int PlayerRollState(Fsm *f)
 int HitReactionEntryState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
 
     if (f->state == 5) {
         if ((u16)HitReactionState(f, obj, obj, p) != 0) {
@@ -238,7 +238,7 @@ int HitReactionEntryState(Fsm *f)
 int HitByPlayerAttackState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    FsmParams *p = P32_GET(obj->params);
+    FsmParams *p = obj->params;
 
     if ((((u32 *)OverlayLoadArea)[obj->prevCell] & 0xF) == 0xF) {
         return 2;
@@ -303,7 +303,7 @@ void SetDeadSlotsToHitState(SlotQueue *q)
     q->cur = node;
     while (node != NULL) {
         if ((node->flags & 0xFF00) == 0x300) {
-            FsmParams *p = P32_GET(((MapActor *)node->obj)->params);
+            FsmParams *p = (((MapActor *)node->obj)->params);
 
             if ((u8)(p->b8 - 0x66) < 2 && p->b13 >= 0x80 && node->state != 0x1C) {
                 Fsm *m = (Fsm *)node;

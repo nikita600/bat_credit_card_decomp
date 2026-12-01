@@ -214,11 +214,11 @@ void main(void)
     LoadDebugConfig();
     SetDebugOutputFunc(DebugPutChar);
     InitSlotPools();
-    SetDefaultSlotBlockSizeRounded(0x5C);
-    ReserveSlotPool(0x28);
-    ReserveSlotPool(0x128);
-    ReserveSlotPool(0xC0);
-    ReserveSlotPool(0x8C);
+    SetDefaultSlotBlockSizeRounded(SLOT_BYTES(0x5C));
+    ReserveSlotPool(SLOT_BYTES(0x28));
+    ReserveSlotPool(SLOT_BYTES(0x128));
+    ReserveSlotPool(SLOT_BYTES(0xC0));
+    ReserveSlotPool(SLOT_BYTES(0x8C));
     ReserveMapSlotPools();
     ResetCdAudio();
     StartSoundSystem();

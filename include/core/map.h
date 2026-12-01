@@ -44,8 +44,8 @@ void LinkUnitContexts(void);
 void GetLevelStartPos(int type, StartPos *out);
 void RememberLevelStartPos(int type, const FileSlot *slot);
 u32 SumVisibleObjectBufferSizes(void);
-u32 GetLevelDataWord(int id);   /* first word of the data of level `id`, 0 when no level is loaded; see text_80031BF0.c */
-u32 GetCurrentLevelDataWord(void);   /* the same for the level number in CurrentLevelId */
+const char *GetLevelDataWord(int id);   /* first word of the data of level `id`, 0 when no level is loaded; see text_80031BF0.c */
+const char *GetCurrentLevelDataWord(void);   /* the same for the level number in CurrentLevelId */
 void GetLevelStartWorldPos(int id, Vec3 *out);
 void GetCurrentLevelStartWorldPos(Vec3 *out);
 u16 DrawMapMarkers(struct MapRect *r, int px, int pz);

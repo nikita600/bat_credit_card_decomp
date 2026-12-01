@@ -156,7 +156,7 @@ int GetMessageTargetHeight(const TileRec *msg, int x, int z)
                 if ((slot->flags & 0xFF00) == 0x1A00) {
                     return y;
                 }
-                y += P32_GET(((MapActor *)slot->obj)->model)->bound[1];
+                y += (((MapActor *)slot->obj)->model)->bound[1];
             }
         }
     }
@@ -328,15 +328,15 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     saved[1] = obj->pushY;
     saved[2] = obj->pushZ;
     obj->pushY = 0;
-    if (P32_GET(obj->tile) == NULL) {
+    if (obj->tile == NULL) {
         return 0;
     }
     pl = (Actor *)CurrentScene[0]->obj;
     if (plr) {
         hurt = (pl->stateFlags & 0x800002) != 0;
     }
-    tile = GetObjectTableByteForMessage(P32_GET(obj->tile), obj->x, obj->z);
-    h = GetMessageVerticalOffset(P32_GET(obj->tile), obj->x, obj->z);
+    tile = GetObjectTableByteForMessage(obj->tile, obj->x, obj->z);
+    h = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
     air = (u32)(obj->y - h) >= 0x29;
     if (!plr && (u16)IsEnemyDeadOrMissing(a3) == 1) {
         switch (tile) {
@@ -389,7 +389,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
             break;
         }
     }
-    if (plr && fp && !(P32_GET(pl->def)->activeMask & 0x10)) {
+    if (plr && fp && !(pl->def->activeMask & 0x10)) {
         obj->pushX = saved[0];
         obj->pushY = saved[1];
         obj->pushZ = saved[2];
@@ -428,7 +428,7 @@ int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
     }
     a0 = 0;
     if (plr) {
-        a0 = (P32_GET(pl->def)->activeMask & 0xA) != 0;
+        a0 = (pl->def->activeMask & 0xA) != 0;
     }
     v = air && !hurt;            /* the player does not stand on it */
     switch (tile) {
@@ -554,7 +554,7 @@ int IsOnSlopeCellKindB(const void *obj)
 int IsOnSlopeCellKind(const void *obj, int flag)
 {
     const Actor *o = (const Actor *)obj;
-    const TileRec *rec = P32_GET(o->tile);
+    const TileRec *rec = o->tile;
     u32 kind;
     u32 height;
 

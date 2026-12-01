@@ -28,14 +28,14 @@
 /* Stops the loop slot of an animation that lost its power: drops a pending wait and parks the slot in state 0x19. */
 #define ANIM_PARK(r)                                                     \
     do {                                                                 \
-        Fsm *sl_ = P32_GET((r)->slot);                                            \
+        Fsm *sl_ = ((r)->slot);                                            \
         if (sl_->state == 0x1B) {                                        \
             sl_->sp--;                                                   \
-            sl_ = P32_GET((r)->slot);                                             \
+            sl_ = ((r)->slot);                                             \
             sl_->sp--;                                                   \
             sl_->state = STK(sl_, sl_->sp);                              \
         }                                                                \
-        P32_GET((r)->slot)->state = 0x19;                                         \
+        ((r)->slot)->state = 0x19;                                         \
     } while (0)
 
 // 0x800A0BE0
@@ -469,8 +469,8 @@ int ScriptAnimPowerAdd(const ScriptCmd *cmd, Fsm *f)
 
     r->power = v;
     if (old < 0x80 && v >= 0x80) {
-        if (P32_GET(r->slot) != NULL) {
-            P32_GET(r->slot)->state = 0x1A;
+        if (r->slot != NULL) {
+            r->slot->state = 0x1A;
         } else {
             StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
         }
@@ -487,7 +487,7 @@ int ScriptAnimPowerSub(const ScriptCmd *cmd, Fsm *f)
     u16 v = old - cmd->b;
 
     r->power = v;
-    if (old >= 0x80 && v < 0x80 && P32_GET(r->slot) != NULL) {
+    if (old >= 0x80 && v < 0x80 && r->slot != NULL) {
         ANIM_PARK(r);
     }
     return 4;
@@ -531,12 +531,12 @@ int ScriptAnimPowerSet(const ScriptCmd *cmd, Fsm *f)
     v = ResolveAnimPower(cmd->b);
     r->power = v;
     if (!wasOff) {
-        if (v < 0x80 && P32_GET(r->slot) != NULL) {
+        if (v < 0x80 && r->slot != NULL) {
             ANIM_PARK(r);
         }
     } else if (v >= 0x80) {
-        if (P32_GET(r->slot) != NULL) {
-            P32_GET(r->slot)->state = 0x1A;
+        if (r->slot != NULL) {
+            r->slot->state = 0x1A;
         } else {
             StartAnimLoopScript(s->piece, ScriptSlotList, cmd->a);
         }
@@ -657,7 +657,7 @@ s16 ScriptSlotState(Fsm *f)
     }
 done:
     if (s->anim != NULL) {
-        P32_SET(s->anim->slot, NULL);
+        s->anim->slot = NULL;
     }
     return 2;
 }
@@ -708,7 +708,7 @@ s16 StartPieceScript(void *map, void *queue, int n, const void *pos, AnimRec *an
     s->anim = anim;
     s->cell = p->cell;
     if (anim != NULL) {
-        P32_SET(anim->slot, (Fsm *)slot);
+        anim->slot = (Fsm *)slot;
     }
     if (pos == NULL) {
         s->pos[0] = 0;
@@ -730,7 +730,7 @@ s16 StartAnimLoopScript(void *piece, void *queue, int idx)
 {
     AnimRec *r = &PIECE_ANIMS(piece)[(s16)idx];
 
-    if (P32_GET(r->slot) != NULL) {
+    if (r->slot != NULL) {
         return 3;
     }
     if (r->script >= 0x100) {

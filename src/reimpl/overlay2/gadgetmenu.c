@@ -25,7 +25,7 @@
  * and the scroll position (pane f22), the size and the colour blend between the two colour sets from the depth (cosine),
  * the selected item (fp == 0) is drawn white (0xE6), items with flag bit 1 red; items with flag 0x1000 are drawn through
  * DrawModelAtScreenPos, the others as a model through DrawRotatedTexturedQuad. */
-void DrawGadgetCarousel(HudPane *pane)
+void DrawGadgetCarousel(Menu *pane)
 {
     s16 rot[3] = {0x200, 0x200, 0x7CE};
     u8 colA[3] = {0x50, 0x50, 0x50};
@@ -39,21 +39,21 @@ void DrawGadgetCarousel(HudPane *pane)
     s16 step;
     int s4;
     int s3;
-    HudItem *s2;
+    MenuItem *s2;
     s16 fp;
     int v;
 
     SpinAngle1 = (SpinAngle1 + 0x14) & 0xFFF;
     SpinAngle0 = (SpinAngle0 + 0xA) & 0xFFF;
     SpinAngle2 = (SpinAngle2 + 3) & 0xFFF;
-    if (pane->repeatDelay != 0) {
-        step = 0x1000 / pane->repeatDelay;
+    if (pane->pageMode != 0) {
+        step = 0x1000 / pane->pageMode;
     } else {
         step = 0x1000;
     }
-    s4 = (((s16)step * (s16)pane->scrollPos) / 256) & 0xFFF;
-    s3 = pane->selw >> 8;
-    s2 = P32_GET(pane->items) + s3;
+    s4 = (((s16)step * (s16)pane->action) / 256) & 0xFFF;
+    s3 = pane->cursor >> 8;
+    s2 = pane->items + s3;
     BuildRotationMatrix(&SpinAngle0, &m);
     m.t[2] = 0x100;
     m.t[0] = 0;
@@ -62,14 +62,14 @@ void DrawGadgetCarousel(HudPane *pane)
     scale[1] = 0x5DC;
     scale[2] = 0x5DC;
     ScaleMatrixL(&m, scale);
-    DrawModelAtScreenPos(0xA0, (PanelSlidePhase * 250) / ONE + 0x5D, s2->f04, &m, colA, 0);
+    DrawModelAtScreenPos(0xA0, (PanelSlidePhase * 250) / ONE + 0x5D, s2->text, &m, colA, 0);
     if (pane->count == 0) {
         return;
     }
     fp = 0;
     s3 &= 0xFFFF;
     do {
-        s2 = P32_GET(pane->items) + s3;
+        s2 = pane->items + s3;
         if (s2->flags & 1) {
             int cosv = SineTable[(s4 + 0x400) & 0xFFF];
             int sinv = SineTable[s4];
@@ -112,11 +112,11 @@ void DrawGadgetCarousel(HudPane *pane)
                 colC[2] = 0;
             }
             if (s2->flags & 0x1000) {
-                DrawModelAtScreenPos((s16)(s5 + 0xA0), (s16)(s1 + 0x8E), s2->f04, &m, colC, 0);
+                DrawModelAtScreenPos((s16)(s5 + 0xA0), (s16)(s1 + 0x8E), s2->text, &m, colC, 0);
             } else {
                 SetScreenOffset((s16)(s5 + 0xA0), (s16)(s1 + 0x8E));
                 v = (int)(uptr)GetTextureOffset(6);
-                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)((TexRect *)(uptr)(u32)v + s2->f04), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
+                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)((TexRect *)(uptr)(u32)v + s2->text), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
                 SetDefaultScreenOffset();
             }
             s4 = (s4 + (u16)step) & 0xFFF;
@@ -132,7 +132,7 @@ void DrawGadgetCarousel(HudPane *pane)
 // 0x8009EA08
 /* Text line of a selected menu entry: counts the frame in the entry and prints "text, ValueLabelText, f16" with the format
  * MenuItemValueFormat, scrolling in with PanelSlidePhase at x = 96. */
-void DrawSelectedEntryText(int a, int b, HudItem *it)
+void DrawSelectedEntryText(int a, int b, MenuItem *it)
 {
     char buf[64];
 
@@ -140,14 +140,14 @@ void DrawSelectedEntryText(int a, int b, HudItem *it)
         s16 v = it->value;
 
         it->frame++;
-        sprintf(buf, MenuItemValueFormat, TextStrings[it->text], ValueLabelText, v);
+        sprintf(buf, MenuItemValueFormat, TextStrings[it->text2], ValueLabelText, v);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
 
 // 0x8009EAB4
 /* Same for the variant with an optional value: prints the text and OptionalValueText (or an empty string without bit 1). */
-void DrawSelectedEntryValueText(int a, int b, HudItem *it)
+void DrawSelectedEntryValueText(int a, int b, MenuItem *it)
 {
     char empty[1];
     char buf[64];
@@ -161,16 +161,16 @@ void DrawSelectedEntryValueText(int a, int b, HudItem *it)
         } else {
             arg = empty;
         }
-        sprintf(buf, MenuItemTextFormat, TextStrings[it->text], arg);
+        sprintf(buf, MenuItemTextFormat, TextStrings[it->text2], arg);
         DrawText(0xFF, 0x60, (PanelSlidePhase * 250) / ONE + 0x94, buf);
     }
 }
 
 // 0x8009EB78
 /* Clears the field 0x16 of every entry of the menu and drops its two low flag bits. */
-void ClearMenuEntryFields(HudMenu *m)
+void ClearMenuEntryFields(Menu *m)
 {
-    HudItem *it = P32_GET(m->items);
+    MenuItem *it = m->items;
     u16 i;
 
     for (i = 0; i < m->count; i++, it++) {
@@ -181,11 +181,11 @@ void ClearMenuEntryFields(HudMenu *m)
 
 // 0x8009EBB8
 /* Number of entries of the menu with bit 0 set. */
-int CountVisibleMenuEntries(HudMenu *m)
+int CountVisibleMenuEntries(Menu *m)
 {
     s16 n = 0;
     u16 i;
-    HudItem *it = P32_GET(m->items);
+    MenuItem *it = m->items;
 
     for (i = 0; i < m->count; i++, it++) {
         if (it->flags & 1) {
@@ -197,15 +197,15 @@ int CountVisibleMenuEntries(HudMenu *m)
 
 // 0x8009EC08
 /* Finds the entry of the menu whose flags contain all bits of `mask` and whose key (field 0x14) equals `key`; 0 when none. */
-HudItem *FindMenuEntry(HudMenu *m, u16 mask, s16 key)
+MenuItem *FindMenuEntry(Menu *m, u16 mask, s16 key)
 {
-    HudItem *it = P32_GET(m->items);
+    MenuItem *it = m->items;
     u16 n = m->count;
     u16 i;
 
     if (n != 0) {
         for (i = 0; i < n; i++, it++) {
-            if ((mask & it->flags) == mask && it->key == key) {
+            if ((mask & it->flags) == mask && it->arg == key) {
                 return it;
             }
         }
@@ -215,9 +215,9 @@ HudItem *FindMenuEntry(HudMenu *m, u16 mask, s16 key)
 
 // 0x8009EC6C
 /* Looks the entry up in menu FirstListMenu, then (when not found) in SecondListMenu. */
-HudItem *FindHudItem(u16 mask, s16 key)
+MenuItem *FindHudItem(u16 mask, s16 key)
 {
-    HudItem *r = FindMenuEntry(&FirstListMenu, mask, key);
+    MenuItem *r = FindMenuEntry(&FirstListMenu, mask, key);
 
     if (r == 0) {
         r = FindMenuEntry(&SecondListMenu, mask, key);
@@ -228,10 +228,10 @@ HudItem *FindHudItem(u16 mask, s16 key)
 // 0x8009ECCC
 /* Sets the value of an entry from the byte table `tbl[key]` and marks it shown (bit 0) when bit `key` is set in a1 and
  * selected-with-value (bit 1) when it is set in a2. */
-void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
+void SetHudItemValue(MenuItem *it, u32 a1, u32 a2, const u8 *tbl)
 {
     if (it != 0) {
-        s16 k = it->key;
+        s16 k = it->arg;
         u32 bit;
 
         it->value = tbl[k];
@@ -250,7 +250,7 @@ void SetHudItemValue(HudItem *it, u32 a1, u32 a2, const u8 *tbl)
  * kind 0x2000, flags taken from the bit masks at +0x28 / +0x2C and the values from the tables at +0x38 / +0x4E. */
 void RefreshHudItemLists(void)
 {
-    ActorDef *p = P32_GET(((Actor *)CurrentScene[0]->obj)->def);
+    ActorDef *p = (((Actor *)CurrentScene[0]->obj)->def);
     u16 i = 0;
     u32 sel = 1 << p->b27;
 
@@ -272,11 +272,11 @@ void RefreshHudItemLists(void)
 
 // 0x8009EE1C
 /* Calls SelectFirstListEntry on the pane, clears PaneScrollStep and the halfword at +0x22 of the pane. */
-void ResetPaneSelection(HudPane *a)
+void ResetPaneSelection(Menu *a)
 {
     SelectFirstListEntry(a);
     PaneScrollStep = 0;
-    a->scrollPos = 0;
+    a->action = 0;
 }
 
 // 0x8009EE50
@@ -309,7 +309,7 @@ void DrawPanelDescription(int sel_)
  * everything slides with the panel phase PanelSlidePhase. */
 void DrawGadgetSelectionScreen(void)
 {
-    ActorDef *inv = P32_GET(((Actor *)CurrentScene[0]->obj)->def);
+    ActorDef *inv = (((Actor *)CurrentScene[0]->obj)->def);
     int x = 0x28;
     int y = 0x36;
     u16 i = 0;
@@ -336,8 +336,8 @@ void DrawGadgetSelectionScreen(void)
         }
         sx = x;
         ln = &GaugeColumnLines[i];
-        DrawHudGauge((TexRect *)pics, P32_GET(ln->rgb), a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
-        DrawHudGauge((TexRect *)pics, P32_GET(ln->rgb), a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
+        DrawHudGauge((TexRect *)pics, ln->rgb, a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
+        DrawHudGauge((TexRect *)pics, ln->rgb, a, b, sx, (s16)(y + (PanelSlidePhase * 250) / ONE));
         DrawText(0xFF, (s16)(x - ((PanelSlidePhase * 250) / ONE - 0x14)), (s16)(y + 0xD), TextStrings[ln->text]);
         DrawFormattedText(1, (s16)(x - (PanelSlidePhase * 250) / ONE), (s16)(y + 0x66), 0, IntFormat, b);
         x += 0x3E;
@@ -353,14 +353,14 @@ void DrawGadgetSelectionScreen(void)
 // 0x8009F348
 /* Key repeat step of a pane: counts the delay in f20 down; at 0 the delay is reloaded with 15 and, unless bit 4 of
  * LevelState is set, AdvanceGameClock(0x3C) is called until ClockMinutes changes, then PlayEffectSound14. */
-void StepPaneKeyRepeat(void *a0, HudPane *pane)
+void StepPaneKeyRepeat(void *a0, Menu *pane)
 {
-    if (pane->repeatDelay > 0) {
-        pane->repeatDelay--;
+    if (pane->pageMode > 0) {
+        pane->pageMode--;
     } else {
         u8 old;
 
-        pane->repeatDelay = 0xF;
+        pane->pageMode = 0xF;
         old = ClockMinutes;
         if ((LevelState & 0x10) == 0) {
             do {
@@ -373,33 +373,33 @@ void StepPaneKeyRepeat(void *a0, HudPane *pane)
 
 // 0x8009F3CC
 /* Clears the repeat delay of the pane. */
-void ClearPaneKeyRepeat(void *a0, HudPane *pane)
+void ClearPaneKeyRepeat(void *a0, Menu *pane)
 {
-    pane->repeatDelay = 0;
+    pane->pageMode = 0;
 }
 
 // 0x8009F3D4
 /* Per frame update of a pane: adds the scroll steps PaneScrollStepY / PaneScrollStep to the sums, moves the scroll position and, when it
  * leaves the +-0x100 range, passes the selection to the previous / next item (SelectNextListEntry / SelectPreviousListEntry) and clears the
  * step; then draws the panel (DrawModelAsPicture at the slid position) and the pane contents. */
-void UpdatePane(HudPane *pane)
+void UpdatePane(Menu *pane)
 {
     GetTextureOffset(6);
-    pane->scrollSumY += PaneScrollStepY;
-    pane->scrollSumX += PaneScrollStep;
+    pane->defX += PaneScrollStepY;
+    pane->defY += PaneScrollStep;
     if (PaneScrollStep != 0) {
-        HudItem *it = P32_GET(pane->items) + (pane->selw >> 8);
+        MenuItem *it = pane->items + (pane->cursor >> 8);
 
-        pane->scrollPos += PaneScrollStep;
-        if ((u16)(pane->scrollPos + 0xFF) >= 0x1FF) {
-            pane->scrollPos = 0;
+        pane->action += PaneScrollStep;
+        if ((u16)(pane->action + 0xFF) >= 0x1FF) {
+            pane->action = 0;
             if (PaneScrollStep < 0) {
                 SelectNextListEntry(it, pane);
             } else {
                 SelectPreviousListEntry(it, pane);
             }
             PaneScrollStep = 0;
-            P32_GET(pane->items)[pane->selw >> 8].frame = 0;
+            pane->items[pane->cursor >> 8].frame = 0;
         }
     }
     CurrentOrderingTable += 0xA;
@@ -410,7 +410,7 @@ void UpdatePane(HudPane *pane)
 
 // 0x8009F548
 /* Pane update (the original passes on its untouched argument, the menu), panel text 1, then the title string PaneTitleText1. */
-void UpdatePaneWithText1(HudPane *pane)
+void UpdatePaneWithText1(Menu *pane)
 {
     UpdatePane(pane);
     DrawPanelDescription(1);
@@ -419,7 +419,7 @@ void UpdatePaneWithText1(HudPane *pane)
 
 // 0x8009F580
 /* Pane update, panel text 0, then the title string PaneTitleText0. */
-void UpdatePaneWithText0(HudPane *pane)
+void UpdatePaneWithText0(Menu *pane)
 {
     UpdatePane(pane);
     DrawPanelDescription(0);
@@ -428,29 +428,29 @@ void UpdatePaneWithText0(HudPane *pane)
 
 // 0x8009F5B8
 /* Asks GetCursorStep for a scroll step towards the previous item from the pane's position and stores it in PaneScrollStep. */
-void ScrollPanePrevious(void *a0, HudPane *pane)
+void ScrollPanePrevious(void *a0, Menu *pane)
 {
-    PaneScrollStep = GetCursorStep(-1, pane->scrollPos);
+    PaneScrollStep = GetCursorStep(-1, pane->action);
 }
 
 // 0x8009F5E4
 /* Same towards the next item. */
-void ScrollPaneNext(void *a0, HudPane *pane)
+void ScrollPaneNext(void *a0, Menu *pane)
 {
-    PaneScrollStep = GetCursorStep(1, pane->scrollPos);
+    PaneScrollStep = GetCursorStep(1, pane->action);
 }
 
 // 0x8009F610
 /* Drops the "selected" bit (1) from every entry of kind 0x4000 in both lists, marks the given entry selected and stores its key in
  * byte 0x27 of the inventory block. */
-void SelectGadgetItem(HudItem *it)
+void SelectGadgetItem(MenuItem *it)
 {
-    ActorDef *inv = P32_GET(((Actor *)CurrentScene[0]->obj)->def);
-    HudMenu *m = &SecondListMenu;
+    ActorDef *inv = (((Actor *)CurrentScene[0]->obj)->def);
+    Menu *m = &SecondListMenu;
     u16 k = 0;
 
     do {
-        HudItem *e = P32_GET(m->items);
+        MenuItem *e = m->items;
         u16 i;
 
         for (i = 0; i < m->count; i++, e++) {
@@ -462,20 +462,20 @@ void SelectGadgetItem(HudItem *it)
         k++;
     } while (k < 2);
     it->flags |= 2;
-    inv->b27 = it->key;
+    inv->b27 = it->arg;
 }
 
 // 0x8009F6A8
 /* Toggles the bit `key` of the entry in the selection mask of the inventory block (+0x34, or +0x30 when halfword +0x24 is not 0). */
-void ToggleGadgetSelection(HudItem *it)
+void ToggleGadgetSelection(MenuItem *it)
 {
-    ActorDef *inv = P32_GET(((Actor *)CurrentScene[0]->obj)->def);
+    ActorDef *inv = (((Actor *)CurrentScene[0]->obj)->def);
 
     ToggleMenuFlag();
     if (inv->boostTimer == 0) {
-        inv->storedMask ^= 1 << it->key;
+        inv->storedMask ^= 1 << it->arg;
     } else {
-        inv->activeMask ^= 1 << it->key;
+        inv->activeMask ^= 1 << it->arg;
     }
 }
 
@@ -689,9 +689,9 @@ void OpenGadgetScreen(void)
     ClearMenuEntryFields(&FirstListMenu);
     ClearMenuEntryFields(&SecondListMenu);
     RefreshHudItemLists();
-    /* the count lives in the pane field +0x20 of each list (the pane structs extend past HudMenu inside the data object) */
-    ((HudPane *)&FirstListMenu)->repeatDelay = CountVisibleMenuEntries(&FirstListMenu);
-    ((HudPane *)&SecondListMenu)->repeatDelay = CountVisibleMenuEntries(&SecondListMenu);
+    /* the count lives in the pane field +0x20 of each list (the pane structs extend past Menu inside the data object) */
+    FirstListMenu.pageMode = CountVisibleMenuEntries(&FirstListMenu);
+    SecondListMenu.pageMode = CountVisibleMenuEntries(&SecondListMenu);
     SetCurrentMenu(PreviousMenu);
     old = GameState;
     GameState = 9;
@@ -704,7 +704,7 @@ void OpenGadgetScreen(void)
 /* Draws the info window of the selected gadget: the panel (DrawModelAsPicture), the description line, then a text built from the
  * item kind (bits 4..5 of its halfword 4: 0, 1 or 2 pick one of three formats over the HUD values) and a shaded 240 x 120
  * box at x = 40 under it; the whole window slides with the panel phase PanelSlidePhase. */
-void DrawGadgetInfoWindow(HudPane *pane)
+void DrawGadgetInfoWindow(Menu *pane)
 {
     char buf[0x40];
     u8 col[3];
@@ -713,12 +713,12 @@ void DrawGadgetInfoWindow(HudPane *pane)
 
     DrawModelAsPicture(0x76, 0x64, (PanelSlidePhase * 250) / ONE + 0x16, 5);
     DrawPanelDescription(-1);
-    if ((pane->selw >> 8) == 1) {
+    if ((pane->cursor >> 8) == 1) {
         ResumeLevelAudio();
     } else {
         SuspendLevelAudio();
     }
-    switch ((P32_GET(pane->items)[pane->selw >> 8].f04 >> 4) & 3) {
+    switch ((pane->items[pane->cursor >> 8].text >> 4) & 3) {
     case 1:
         sprintf(buf, HintUpDownLeftRightFormat, HintUpText, HintDownText, HintLeftRightText);
         break;
@@ -765,7 +765,7 @@ void OpenPauseMenu(void)
     ClearOrderingTables();
     lv = GetMissionTableByte();
     PushMenu(0, (u32)(uptr)GetCurrentMenu());
-    SetCurrentMenu(MainPauseMenu);
+    SetCurrentMenu(&MainPauseMenu);
     EnableStickAsDpad();
     old = GameState;
     GameState = 10;
@@ -841,9 +841,9 @@ void StartSpinningModel(int v)
 // 0x800A046C
 /* Draws the name of a HUD item at (*x, *y) with a shadow: the text TextStrings[item text] in yellow (flag bit 2 = selected) or
  * grey, then advances *y by the text height + 8. The x position slides with the panel phase PanelSlidePhase. */
-void DrawHudItemName(u16 *x, u16 *y, HudItem *it)
+void DrawHudItemName(u16 *x, u16 *y, MenuItem *it)
 {
-    const char *s = TextStrings[it->text];
+    const char *s = TextStrings[it->text2];
     u8 rgb[3];
     Rect r;
 
@@ -870,7 +870,7 @@ void DrawHudItemName(u16 *x, u16 *y, HudItem *it)
 // 0x800A05B8
 /* Draws one HUD slider row: the item name (DrawHudItemName), the value (volume 0..0x1000, music or effects by the item
  * mode) as a percentage next to it and a grey bar with a dark frame behind it, all sliding with the panel phase. */
-void DrawHudSliderRow(u16 *x, u16 *y, HudItem *it)
+void DrawHudSliderRow(u16 *x, u16 *y, MenuItem *it)
 {
     int ty = *y + 4;
     int vol;
@@ -881,7 +881,7 @@ void DrawHudSliderRow(u16 *x, u16 *y, HudItem *it)
     void *o2[2];
 
     DrawHudItemName(x, y, it);
-    if ((it->f04 & 0xF) == 1) {
+    if ((it->text & 0xF) == 1) {
         vol = GetMusicVolume();
     } else {
         vol = GetMasterVolumeSetting();
@@ -910,25 +910,25 @@ void DrawHudSliderRow(u16 *x, u16 *y, HudItem *it)
 /* Activates the menu MainPauseMenu. */
 void ActivateMainPauseMenu(void)
 {
-    SetCurrentMenu(MainPauseMenu);
+    SetCurrentMenu(&MainPauseMenu);
 }
 
 // 0x800A07D4
 /* Prepares the sub menu SoundSubMenu: cursor SoundMenuCursor = 0, the mode SoundMenuMode is the mode of the HUD item (low nibble of
  * halfword 4), then activates it. */
-void ActivateSoundSubMenu(HudItem *it)
+void ActivateSoundSubMenu(MenuItem *it)
 {
     SoundMenuCursor = 0;
-    SoundMenuMode = it->f04 & 0xF;
-    SetCurrentMenu(SoundSubMenu);
+    SoundMenuMode = it->text & 0xF;
+    SetCurrentMenu(&SoundSubMenu);
 }
 
 // 0x800A0814
 /* Draws the help texts of the sound options: with the pane repeat delay 0 three lines (y = 0x5A, 0x78, 0x82), otherwise
  * one; then the common line at y = 0x98 and the item text 8 or 9 (the item key f14 decides) at y = 0xA2. */
-void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
+void DrawSoundOptionHelp(void *a0, void *a1, MenuItem *it, Menu *pane)
 {
-    if (pane->repeatDelay == 0) {
+    if (pane->pageMode == 0) {
         DrawCentredText(0x5A, GadgetMsgA);
         DrawCentredText(0x78, GadgetMsgLine1);
         DrawCentredText(0x82, GadgetMsgLine2);
@@ -936,7 +936,7 @@ void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
         DrawCentredText(0x5A, GadgetMsgB);
     }
     DrawCentredText(0x98, GadgetMsgFooter);
-    DrawCentredText(0xA2, TextStrings[it->key == 0 ? 9 : 8]);
+    DrawCentredText(0xA2, TextStrings[it->arg == 0 ? 9 : 8]);
 }
 
 // 0x800A08CC
@@ -945,7 +945,7 @@ void DrawSoundOptionHelp(void *a0, void *a1, HudItem *it, HudPane *pane)
  * ChangeSpawnKindWithFade(0x1A). With delay 0 (restart) it clears the pause flags of GameFlags, resets the player's state block,
  * clears the start position, reloads the level (ChangeSpawnKindWithFade(2)) and, unless GetScreenFxState reports 2, waits five
  * changes of ClockMinutes (AdvanceGameClock(0x3C)). Sets the main loop state to 10 on the last two paths. */
-void PauseMenuAction(HudItem *it, HudPane *pane)
+void PauseMenuAction(MenuItem *it, Menu *pane)
 {
     FileSlot *scene = CurrentScene[0];
     Actor *obj = (Actor *)((FileSlot *)scene)->obj;
@@ -953,11 +953,11 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
     int i;
     int c;
 
-    if (it->key == 0) {
-        SetCurrentMenu(MainPauseMenu);
+    if (it->arg == 0) {
+        SetCurrentMenu(&MainPauseMenu);
         return;
     }
-    if (pane->repeatDelay == 1) {
+    if (pane->pageMode == 1) {
         PopMenu(0, 0);
         SetCurrentMenu(0);
         GameStateFlags[0] |= 2;
@@ -970,7 +970,7 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
         return;
     }
     GameState = 10;
-    if (pane->repeatDelay != 0) {
+    if (pane->pageMode != 0) {
         ChangeSpawnKindWithFade(0x1A);
         return;
     }
@@ -1006,11 +1006,11 @@ void PauseMenuAction(HudItem *it, HudPane *pane)
 // 0x800A0A9C
 /* Changes the volume of a HUD slider item by delta (clamped to 0..0x1000): music volume (mode 1: GetMusicVolume /
  * SetMusicVolume) or effects volume (GetMasterVolumeSetting / SetChannelVolumeScale, with a click sound when the value is a multiple of 7). */
-void ChangeSliderVolume(HudItem *it, void *unused, int delta)
+void ChangeSliderVolume(MenuItem *it, void *unused, int delta)
 {
     int s;
 
-    if ((it->f04 & 0xF) == 1) {
+    if ((it->text & 0xF) == 1) {
         s = GetMusicVolume();
     } else {
         s = GetMasterVolumeSetting();
@@ -1022,7 +1022,7 @@ void ChangeSliderVolume(HudItem *it, void *unused, int delta)
     if ((s16)s > ONE) {
         s = ONE;
     }
-    if ((it->f04 & 0xF) == 1) {
+    if ((it->text & 0xF) == 1) {
         SetMusicVolume((u16)s);
     } else {
         if ((s16)s % 7 == 0) {
@@ -1034,14 +1034,14 @@ void ChangeSliderVolume(HudItem *it, void *unused, int delta)
 
 // 0x800A0BA0
 /* Slider step +0x10. */
-void SliderStepUp(HudItem *it, void *a1)
+void SliderStepUp(MenuItem *it, void *a1)
 {
     ChangeSliderVolume(it, a1, 0x10);
 }
 
 // 0x800A0BC0
 /* Slider step -0x10. */
-void SliderStepDown(HudItem *it, void *a1)
+void SliderStepDown(MenuItem *it, void *a1)
 {
     ChangeSliderVolume(it, a1, -0x10);
 }

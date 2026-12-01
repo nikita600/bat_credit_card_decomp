@@ -172,7 +172,7 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
             while (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && s0->state != 0x19) {
                     en = (const EnemyObj *)s0->obj;
-                    if (!(fp && (P32_GET(en->data)->flags & 0x81))) {
+                    if (!(fp && (en->data->flags & 0x81))) {
                         d = ApproxDistance2D(en->x - vo->x, en->z - vo->z);
                         if (!(radius < d)) {
                             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d);
@@ -333,7 +333,7 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             case 0x900:
                 s3 = (kind >> 12) & 0xF;
                 pr = (PropObj *)node->obj;
-                a1 = P32_GET(pr->model);
+                a1 = pr->model;
                 s1 = a1->bound[1];
                 a0 = (Actor *)pr;
                 if (kind & 0x40000000) {
@@ -347,14 +347,14 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             case 0x1A00:
                 mo = (MapActorObj *)node->obj;
                 a0 = (Actor *)mo;
-                a1 = P32_GET(mo->model);
+                a1 = mo->model;
                 s1 = a1->bound[1];
-                s3 = (P32_GET(mo->params)->b9 & 8) ? (kind & 0xF) : 4;
+                s3 = (mo->params->b9 & 8) ? (kind & 0xF) : 4;
                 break;
             case 0x100:
                 a0 = (Actor *)node->obj;
                 a1 = GetModelEntry(6);
-                a2 = P32_GET(a0->f68);
+                a2 = a0->f68;
                 if (a2 != NULL) {
                     s3 = (kind >> 8) & 0xF;
                     if (*a2 & 0x400) {
@@ -367,13 +367,13 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
             case 0x500:
                 en = (EnemyObj *)node->obj;
                 a0 = (Actor *)en;
-                a1 = (ModelEntry *)P32_GET(en->model);
+                a1 = (ModelEntry *)en->model;
                 s7 = (en->stateFlags >> 18) & 1;
                 if (en->stateFlags & 0x20000) {
                     a0 = NULL;
-                } else if (P32_GET(en->block) != NULL) {
+                } else if (en->block != NULL) {
                     s3 = (kind >> 4) & 0xF;
-                    if (*(u16 *)P32_GET(en->block) & 0x400) {
+                    if (*(u16 *)en->block & 0x400) {
                         s1 = a1->bound[1] / 2;
                     } else {
                         s1 = a1->bound[1];
@@ -430,11 +430,11 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
             u32 c = node->flags & 0xFF00;
 
             if (c == 0x100) {
-                s1 = P32_GET(((Actor *)node->obj)->mocap);
+                s1 = (((Actor *)node->obj)->mocap);
             } else if (c == 0x500) {
                 v = (EnemyObj *)node->obj;
-                s1 = (MocapObj *)P32_GET(v->block);
-                if (P32_GET(v->data)->power < 0x80) {
+                s1 = (MocapObj *)v->block;
+                if (v->data->power < 0x80) {
                     s1 = NULL;
                 }
             } else {
@@ -476,8 +476,8 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
  * (CreateEffectEmitter) and applies the hit (ApplyHit). The hit bit is cleared and the target returned. Returns NULL when nothing was hit. */
 FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
 {
-    MocapObj *rec = P32_GET(o->mocap);
-    u32 swing = (u32)(uptr)P32_GET(wpn->map);
+    MocapObj *rec = o->mocap;
+    u32 swing = (u32)(uptr)wpn->map;
     u32 pass;
     u32 s5;
     Vec3 mid;
@@ -524,7 +524,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     dmg = GetHitStrength(o);
                     if (cls == 0x300) {
-                        if (P32_GET(o->mocap)->list != 0) {
+                        if (o->mocap->list != 0) {
                             dmg = (dmg & 0xFFFF) << 1;
                         }
                     }
@@ -542,18 +542,18 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     }
                     if (hit != 0) {
                         a1 = 0xB;
-                    } else if ((P32_GET(o->def)->activeMask & 0x80) && s5 == 1) {
+                    } else if ((o->def->activeMask & 0x80) && s5 == 1) {
                         a1 = 0x4F;
-                    } else if (P32_GET(s4->data)->flags & 0x80) {
+                    } else if (s4->data->flags & 0x80) {
                         a1 = 0x54;
-                    } else if (P32_GET(s4->data)->flags & 0x1) {
+                    } else if (s4->data->flags & 0x1) {
                         a1 = 0x18;
                     } else {
                         a1 = 0x53;
                     }
                     CreateEffectEmitter(s1, a1);
                     PlayRandomSoundOfThree((u8 *)wpn);
-                    if (P32_GET(o->def)->activeMask & 0x20) {
+                    if (o->def->activeMask & 0x20) {
                         CreateEffectEmitter(s1, 0x4E);
                     }
                     ApplyHit(s3, slot, dmg & 0xFFFF, HitReactionTable[idx]);
@@ -579,7 +579,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
  * with `src`). The point bit is cleared. Returns the player slot hit, or NULL. */
 FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
 {
-    MocapObj *s4 = P32_GET(slot->mocap);
+    MocapObj *s4 = slot->mocap;
     u32 i;
     u32 bit;
     Vec3 *s3;
@@ -627,7 +627,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
  * is played, the enemy gets ApplyHit with 0 damage from `src`, the point bit is cleared and the enemy is returned. */
 FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
 {
-    MocapObj *o = P32_GET(slot->mocap);
+    MocapObj *o = slot->mocap;
     u32 i;
     u32 bit;
     Fsm *s0;

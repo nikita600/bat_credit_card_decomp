@@ -198,7 +198,7 @@ int StepPaletteAnimation(Ovl1PalStep *obj)
     if (obj->pos >= 0x100) {
         return 1;
     }
-    src = P32_GET(obj->src) + obj->pos;
+    src = obj->src + obj->pos;
     for (i = (PlasmaEnabled != 0) ? 1 : 0; i < 0x100; i++) {
         AnimatedPalette[i] = AnimatedPalette[i + obj->step];
     }
@@ -227,7 +227,7 @@ void RotatePalette(Ovl1Grad *obj, int n)
     if ((u16)(n - 1) >= 0x7F) {
         CORE_FAIL(Plasma2SourceName, 0x17E);
     }
-    pal = P32_GET(obj->dst);
+    pal = obj->dst;
     m = (u16)(0x100 - n);
     for (i = 0; (u16)i < (s16)n; i++) {
         tmp[i] = pal[i];
@@ -283,13 +283,13 @@ void BuildGradientPalette(Ovl1Grad *g)
     AnimatedPaletteY = g->y;
     AnimatedPaletteX = g->x;
     steps = 0x100 / g->n;
-    dst = P32_GET(g->dst);
+    dst = g->dst;
     if (dst == 0) {
         dst = pal;
     }
     for (k = 0; k < g->n; k++) {
-        key = P32_GET(g->keys) + k * 4;
-        next = P32_GET(g->keys) + (((k + 1) & (g->n - 1)) * 4);
+        key = g->keys + k * 4;
+        next = g->keys + (((k + 1) & (g->n - 1)) * 4);
         r0 = key[0] << 16;
         dr = ((next[0] << 16) - r0) / steps;
         g0 = key[1] << 16;
@@ -315,7 +315,7 @@ void BuildGradientPalette(Ovl1Grad *g)
         }
     }
     if (PlasmaEnabled != 0) {
-        *P32_GET(g->dst) = PlasmaRoughness;
+        *g->dst = PlasmaRoughness;
         AnimatedPalette[0] = PlasmaRoughness;
         PlasmaRoughnessLast = PlasmaRoughnessSource;
     }

@@ -109,7 +109,7 @@ void *DrawPerspectiveSprite(void **out, const s32 *pos, const u8 *rgb, const u8 
 void DrawObjectShadow(Actor *o, MocapObj *scene)
 {
     u32 kind;
-    const TileRec *tile = (const TileRec *)P32_GET(o->tile);
+    const TileRec *tile = (const TileRec *)o->tile;
     TexRect *slot;
     int height;
     s16 angles[3];
@@ -121,15 +121,15 @@ void DrawObjectShadow(Actor *o, MocapObj *scene)
     u32 c;
     const u8 *rec;
 
-    if (P32_GET(o->tile) == NULL || P32_GET(o->map) == NULL) {
+    if (o->tile == NULL || o->map == NULL) {
         return;
     }
-    kind = (u8)GetObjectTableByteForMessage(P32_GET(o->tile), o->x, o->z);
+    kind = (u8)GetObjectTableByteForMessage(o->tile, o->x, o->z);
     if (kind == 0x86 || kind == 0x2A || kind == 0x0A || kind == 0x11 || kind == 0x51 || kind == 0x4A || kind == 0x6A ||
         kind == 0xAA || kind == 0x8C || kind == 0x8A || kind == 0x91 || kind == 0xD1 || kind == 0xCA || kind == 0xEA) {
         return;
     }
-    height = GetMessageVerticalOffset(P32_GET(o->tile), o->x, o->z);
+    height = GetMessageVerticalOffset(o->tile, o->x, o->z);
     slot = (TexRect *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;
@@ -141,7 +141,7 @@ void DrawObjectShadow(Actor *o, MocapObj *scene)
     if ((s16)hw < 0x10) {
         hw = 0x10;
     }
-    rec = P32_GET(o->map)->lightCol[tile->b6];
+    rec = o->map->lightCol[tile->b6];
     m = rec[0];
     c = rec[1];
     if (m < c) {
@@ -171,10 +171,10 @@ void DrawShadowQuad(Actor *o, const s32 *pos, u32 size, const u8 *rgb)
     s32 p[3];
     PolyFT4 *prim;
 
-    if (P32_GET(o->tile) == NULL || P32_GET(o->map) == NULL) {
+    if (o->tile == NULL || o->map == NULL) {
         return;
     }
-    height = GetMessageVerticalOffset(P32_GET(o->tile), o->x, o->z);
+    height = GetMessageVerticalOffset(o->tile, o->x, o->z);
     slot = (TexRect *)GetTextureOffset(6);
     angles[0] = 0x400;
     angles[1] = 0;

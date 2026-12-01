@@ -9,7 +9,7 @@ void ExitBatComputer(void);
 void UpdateBatComputer(void);
 u32 *LoadMenuDataFile(void);
 
-void ResetEntryList(u32 v);
+void ResetEntryList(MenuInput *v);
 void SetButtonCodes(int which, int btn);
 void SetButtonMarkers(void);
 void SetCursorMarkersOn(void);

@@ -47,9 +47,9 @@ void EmptyMenuFunc(void)
 // 0x8003E5C4
 /* Runs the input table of the current item of menu `menu` (0 = the current menu): each 8 byte entry (button
  * index, kind) has a handler that is called with (item, menu) when its condition on the pad state holds. */
-void RunMenuInput(u32 menu)
+void RunMenuInput(Menu *menu)
 {
-    Menu *m = (Menu *)(uptr)(u32)menu;
+    Menu *m = menu;
     MenuItem *item;
     MenuInput *in;
     u16 code;
@@ -57,17 +57,17 @@ void RunMenuInput(u32 menu)
     int fire;
 
     if (m == NULL) {
-        m = (Menu *)(uptr)(u32)CurrentMenu;
+        m = CurrentMenu;
         if (m == NULL) {
             return;
         }
     }
-    ((Menu *)(uptr)(u32)CurrentMenu)->cursorPos++;
-    item = P32_GET(m->items) + (m->cursor >> 8);
+    CurrentMenu->cursorPos++;
+    item = m->items + (m->cursor >> 8);
     item->flags |= 4;
     m->fired = 0;
-    in = P32_GET(item->input);
-    if (P32_GET(in->fn) == NULL) {
+    in = item->input;
+    if (in->fn == NULL) {
         return;
     }
     do {
@@ -95,12 +95,12 @@ void RunMenuInput(u32 menu)
             break;
         }
         if (fire) {
-            P32_GET(in->fn)(item, m);
+            in->fn(item, m);
             m->fired++;
         }
         item->flags &= 0xFFFB;
         in++;
-    } while (P32_GET(in->fn) != NULL);
+    } while (in->fn != NULL);
 }
 
 // 0x8003E814
@@ -191,7 +191,7 @@ void SelectPreviousListEntry(int unused, Menu *l)
         ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)IsListEntrySelectable(&P32_GET(l->items)[l->cursor >> 8].flags) != 0) {
+        if ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -209,7 +209,7 @@ void SelectNextListEntry(int unused, Menu *l)
         ClampListSelection(l);
         more = left - 1;
         left = more;
-        if ((u16)IsListEntrySelectable(&P32_GET(l->items)[l->cursor >> 8].flags) != 0) {
+        if ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) != 0) {
             break;
         }
     } while ((s16)more > 0);
@@ -221,7 +221,7 @@ void SelectFirstListEntry(Menu *l)
 {
     int left = l->count;
 
-    while ((u16)IsListEntrySelectable(&P32_GET(l->items)[l->cursor >> 8].flags) == 0) {
+    while ((u16)IsListEntrySelectable(&l->items[l->cursor >> 8].flags) == 0) {
         if ((s16)left <= 0) {
             break;
         }
@@ -233,7 +233,7 @@ void SelectFirstListEntry(Menu *l)
 
 // 0x8003EB34
 /* Pushes a menu onto the menu stack. The first argument is not used by the original. */
-void PushMenu(int unused, u32 menu)
+void PushMenu(int unused, Menu *menu)
 {
     if (MenuDepth >= MENUS_MAX_DEPTH) {
         CORE_FAIL_MSG(MenusNestedMsg, MenusSourceName, 0x227);
@@ -270,7 +270,7 @@ void ToggleMenuFlag(u16 *p)
 
 // 0x8003EC80
 /* Makes `menu` the only entry of the menu stack. */
-void SetOnlyMenu(u32 menu)
+void SetOnlyMenu(Menu *menu)
 {
     CurrentMenu = menu;
     MenuStack[0] = menu;
@@ -278,24 +278,24 @@ void SetOnlyMenu(u32 menu)
 }
 
 // 0x8003EC9C
-u32 GetCurrentMenu(void)
+Menu *GetCurrentMenu(void)
 {
     return CurrentMenu;
 }
 
 // 0x8003ECA8
 /* Makes `menu` the current menu (calls its onSelect) and returns the previous one. */
-u32 SetCurrentMenu(Menu *menu)
+Menu *SetCurrentMenu(Menu *menu)
 {
-    u32 old = CurrentMenu;
+    Menu *old = CurrentMenu;
 
-    CurrentMenu = (u32)(uptr)menu;
+    CurrentMenu = menu;
     if (menu == NULL) {
         return old;
     }
     menu->cursorPos = 0;
-    if (P32_GET(menu->onSelect) != NULL) {
-        P32_GET(menu->onSelect)(menu);
+    if (menu->onSelect != NULL) {
+        menu->onSelect(menu);
     }
     return old;
 }
@@ -311,7 +311,7 @@ void DrawMenu(Menu *menu, int x, int y)
     pos[0] = x;
     pos[1] = y;
     if (menu == NULL) {
-        menu = (Menu *)(uptr)(u32)CurrentMenu;
+        menu = CurrentMenu;
         if (menu == NULL) {
             return;
         }
@@ -322,11 +322,11 @@ void DrawMenu(Menu *menu, int x, int y)
     if ((s16)y == -1) {
         pos[1] = menu->defY;
     }
-    if (P32_GET(menu->onUpdate) != NULL) {
-        P32_GET(menu->onUpdate)(menu);
+    if (menu->onUpdate != NULL) {
+        menu->onUpdate(menu);
     }
 
-    item = P32_GET(menu->items);
+    item = menu->items;
     if (menu->count == 0) {
         return;
     }
@@ -336,11 +336,11 @@ void DrawMenu(Menu *menu, int x, int y)
             item->flags |= 4;
         }
         if (item->flags & 1) {
-            if (P32_GET(item->onEnter) != NULL) {
-                P32_GET(item->onEnter)(item, menu);
+            if (item->onEnter != NULL) {
+                item->onEnter(item, menu);
             }
-            if (P32_GET(item->onDraw) != NULL) {
-                P32_GET(item->onDraw)(&pos[0], &pos[1], item, menu);
+            if (item->onDraw != NULL) {
+                item->onDraw(&pos[0], &pos[1], item, menu);
             }
         }
         item->flags &= 0xFFFB;

@@ -79,7 +79,7 @@ SpawnRec *StartEffect(void *who_, int kind)
         return NULL;
     }
     if (CurrentLevelNumber[0] == 2 || CurrentLevelNumber[0] == 9) {
-        MapObj *w = P32_GET(who->map);
+        MapObj *w = who->map;
 
         cost = w ? (u16)w->visible : 0;
     } else {
@@ -151,7 +151,7 @@ void DrawEffects(void)
     req.primitiveCount = PrimitiveCount;
     for (i = 0; i < RunningEffectCount; i++) {
         SpawnRec *rec = &RunningEffects[i];
-        MapObj *obj = P32_GET(rec->who->map);
+        MapObj *obj = rec->who->map;
         u32 a0;
         u16 h24;
         const TileRec *a2;
@@ -169,7 +169,7 @@ void DrawEffects(void)
             }
         }
         h24 = rec->h24;
-        a2 = (const TileRec *)P32_GET(rec->who->tile);
+        a2 = (const TileRec *)rec->who->tile;
         a0 = (u32)rec->h26 << 16;
         a0 |= (h24 & 0x8000) ? 0xC00 : 0x400;
         req.mode = a0;

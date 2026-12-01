@@ -569,7 +569,7 @@ u16 FireNextKind0Event(void)
 void TestCluePickup(void *unused, u8 *obj_)
 {
     Actor *obj = (Actor *)obj_;
-    MapObj *map = P32_GET(obj->map);
+    MapObj *map = obj->map;
     u16 hit = 0;
 
     if (map != 0) {

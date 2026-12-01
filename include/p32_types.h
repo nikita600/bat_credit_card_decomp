@@ -3,7 +3,6 @@
 P32_DEFINE_S(Actor);
 P32_DEFINE_S(ActorDef);
 P32_DEFINE_S(AnimRec);
-P32_DEFINE_S(BatCompEntry);
 P32_DEFINE_S(BatCompState);
 P32_DEFINE_S(BatCompVtbl);
 P32_DEFINE_S(CameraViewTable);
@@ -65,7 +64,6 @@ P32_DEFINE_SC(TileRec);
 #define P32_struct_Actor struct Actor *
 #define P32_struct_ActorDef struct ActorDef *
 #define P32_struct_AnimRec struct AnimRec *
-#define P32_struct_BatCompEntry struct BatCompEntry *
 #define P32_struct_BatCompState struct BatCompState *
 #define P32_struct_BatCompVtbl struct BatCompVtbl *
 #define P32_struct_CameraViewTable struct CameraViewTable *

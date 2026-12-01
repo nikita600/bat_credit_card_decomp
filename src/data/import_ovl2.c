@@ -335,48 +335,7 @@ _Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraWeaponBatman) == 236
 _Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraWeaponRobin) == 240 && sizeof(Import_SpeedDecay.ExtraWeaponRobin) == 4, "ExtraWeaponRobin layout");
 _Static_assert(offsetof(__typeof__(Import_SpeedDecay), ExtraWeaponBatgirl) == 244 && sizeof(Import_SpeedDecay.ExtraWeaponBatgirl) == 4, "ExtraWeaponBatgirl layout");
 
-u8 Import_ovl2_800CFFE8[592] __attribute__((aligned(4)));
-
 struct __attribute__((packed, aligned(4))) {
-    HudMenu SecondListMenu;
-} Import_SecondListMenu;
-_Static_assert(offsetof(__typeof__(Import_SecondListMenu), SecondListMenu) == 0 && sizeof(Import_SecondListMenu.SecondListMenu) == 12, "SecondListMenu layout");
-
-u8 Import_ovl2_800D0244[472] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    HudMenu FirstListMenu;
-} Import_FirstListMenu;
-_Static_assert(offsetof(__typeof__(Import_FirstListMenu), FirstListMenu) == 0 && sizeof(Import_FirstListMenu.FirstListMenu) == 12, "FirstListMenu layout");
-
-u8 Import_ovl2_800D0428[100] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    HudMenu ThirdMenu;
-} Import_ThirdMenu;
-_Static_assert(offsetof(__typeof__(Import_ThirdMenu), ThirdMenu) == 0 && sizeof(Import_ThirdMenu.ThirdMenu) == 12, "ThirdMenu layout");
-
-u8 Import_ovl2_800D0498[336] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u16 GadgetMenuFlags;
-} Import_GadgetMenuFlags;
-_Static_assert(offsetof(__typeof__(Import_GadgetMenuFlags), GadgetMenuFlags) == 0 && sizeof(Import_GadgetMenuFlags.GadgetMenuFlags) == 2, "GadgetMenuFlags layout");
-
-u8 Import_ovl2_800D05EA[112] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 MainPauseMenu[10];
-} Import_MainPauseMenu;
-_Static_assert(offsetof(__typeof__(Import_MainPauseMenu), MainPauseMenu) == 0 && sizeof(Import_MainPauseMenu.MainPauseMenu) == 10, "MainPauseMenu layout");
-
-u8 Import_ovl2_800D0664[92] __attribute__((aligned(4)));
-
-u8 Import_ovl2_800D06C2[8] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 SoundSubMenu[32];
-    u8 pad_800D06E8[4];
     u8 HudBarBackColour[4];
     u8 HudBarFlashColour[4];
     u8 HudBarFillColour[4];
@@ -387,18 +346,17 @@ struct __attribute__((packed, aligned(4))) {
     u8 HudMessageColoursSet2[4];
     u8 HudDefaultColours[4];
     u8 HudMessageColoursSet4[4];
-} Import_SoundSubMenu;
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), SoundSubMenu) == 0 && sizeof(Import_SoundSubMenu.SoundSubMenu) == 32, "SoundSubMenu layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudBarBackColour) == 36 && sizeof(Import_SoundSubMenu.HudBarBackColour) == 4, "HudBarBackColour layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudBarFlashColour) == 40 && sizeof(Import_SoundSubMenu.HudBarFlashColour) == 4, "HudBarFlashColour layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudBarFillColour) == 44 && sizeof(Import_SoundSubMenu.HudBarFillColour) == 4, "HudBarFillColour layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudBarBackColourAlt) == 48 && sizeof(Import_SoundSubMenu.HudBarBackColourAlt) == 4, "HudBarBackColourAlt layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudBarFillColourAlt) == 52 && sizeof(Import_SoundSubMenu.HudBarFillColourAlt) == 4, "HudBarFillColourAlt layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudBarSpecialColour) == 56 && sizeof(Import_SoundSubMenu.HudBarSpecialColour) == 4, "HudBarSpecialColour layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudMessageColoursSet1) == 60 && sizeof(Import_SoundSubMenu.HudMessageColoursSet1) == 4, "HudMessageColoursSet1 layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudMessageColoursSet2) == 64 && sizeof(Import_SoundSubMenu.HudMessageColoursSet2) == 4, "HudMessageColoursSet2 layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudDefaultColours) == 68 && sizeof(Import_SoundSubMenu.HudDefaultColours) == 4, "HudDefaultColours layout");
-_Static_assert(offsetof(__typeof__(Import_SoundSubMenu), HudMessageColoursSet4) == 72 && sizeof(Import_SoundSubMenu.HudMessageColoursSet4) == 4, "HudMessageColoursSet4 layout");
+} Import_HudBarBackColour;
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudBarBackColour) == 0 && sizeof(Import_HudBarBackColour.HudBarBackColour) == 4, "HudBarBackColour layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudBarFlashColour) == 4 && sizeof(Import_HudBarBackColour.HudBarFlashColour) == 4, "HudBarFlashColour layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudBarFillColour) == 8 && sizeof(Import_HudBarBackColour.HudBarFillColour) == 4, "HudBarFillColour layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudBarBackColourAlt) == 12 && sizeof(Import_HudBarBackColour.HudBarBackColourAlt) == 4, "HudBarBackColourAlt layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudBarFillColourAlt) == 16 && sizeof(Import_HudBarBackColour.HudBarFillColourAlt) == 4, "HudBarFillColourAlt layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudBarSpecialColour) == 20 && sizeof(Import_HudBarBackColour.HudBarSpecialColour) == 4, "HudBarSpecialColour layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudMessageColoursSet1) == 24 && sizeof(Import_HudBarBackColour.HudMessageColoursSet1) == 4, "HudMessageColoursSet1 layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudMessageColoursSet2) == 28 && sizeof(Import_HudBarBackColour.HudMessageColoursSet2) == 4, "HudMessageColoursSet2 layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudDefaultColours) == 32 && sizeof(Import_HudBarBackColour.HudDefaultColours) == 4, "HudDefaultColours layout");
+_Static_assert(offsetof(__typeof__(Import_HudBarBackColour), HudMessageColoursSet4) == 36 && sizeof(Import_HudBarBackColour.HudMessageColoursSet4) == 4, "HudMessageColoursSet4 layout");
 
 u8 Import_ovl2_800D071E[4] __attribute__((aligned(4)));
 
@@ -426,11 +384,6 @@ struct __attribute__((packed, aligned(4))) {
     s16 PanelTextIndices[12];
     Rect PanelTitleRect;
     u8 PanelTitleColour[4];
-    HudLine GaugeColumnLines[3];
-    s16 BackdropLightX;
-    s16 BackdropLightY;
-    u16 BackdropLightPhases[2];
-    s32 SpinningModelScale[3];
 } Import_HudBoxRows;
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudBoxRows) == 0 && sizeof(Import_HudBoxRows.HudBoxRows) == 24, "HudBoxRows layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudPictureOffsetTable) == 24 && sizeof(Import_HudBoxRows.HudPictureOffsetTable) == 60, "HudPictureOffsetTable layout");
@@ -454,11 +407,17 @@ _Static_assert(offsetof(__typeof__(Import_HudBoxRows), HudBlinkColour) == 480 &&
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), PanelTextIndices) == 484 && sizeof(Import_HudBoxRows.PanelTextIndices) == 24, "PanelTextIndices layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), PanelTitleRect) == 508 && sizeof(Import_HudBoxRows.PanelTitleRect) == 8, "PanelTitleRect layout");
 _Static_assert(offsetof(__typeof__(Import_HudBoxRows), PanelTitleColour) == 516 && sizeof(Import_HudBoxRows.PanelTitleColour) == 4, "PanelTitleColour layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), GaugeColumnLines) == 520 && sizeof(Import_HudBoxRows.GaugeColumnLines) == 24, "GaugeColumnLines layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropLightX) == 544 && sizeof(Import_HudBoxRows.BackdropLightX) == 2, "BackdropLightX layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropLightY) == 546 && sizeof(Import_HudBoxRows.BackdropLightY) == 2, "BackdropLightY layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), BackdropLightPhases) == 548 && sizeof(Import_HudBoxRows.BackdropLightPhases) == 4, "BackdropLightPhases layout");
-_Static_assert(offsetof(__typeof__(Import_HudBoxRows), SpinningModelScale) == 552 && sizeof(Import_HudBoxRows.SpinningModelScale) == 12, "SpinningModelScale layout");
+
+struct __attribute__((packed, aligned(4))) {
+    s16 BackdropLightX;
+    s16 BackdropLightY;
+    u16 BackdropLightPhases[2];
+    s32 SpinningModelScale[3];
+} Import_BackdropLightX;
+_Static_assert(offsetof(__typeof__(Import_BackdropLightX), BackdropLightX) == 0 && sizeof(Import_BackdropLightX.BackdropLightX) == 2, "BackdropLightX layout");
+_Static_assert(offsetof(__typeof__(Import_BackdropLightX), BackdropLightY) == 2 && sizeof(Import_BackdropLightX.BackdropLightY) == 2, "BackdropLightY layout");
+_Static_assert(offsetof(__typeof__(Import_BackdropLightX), BackdropLightPhases) == 4 && sizeof(Import_BackdropLightX.BackdropLightPhases) == 4, "BackdropLightPhases layout");
+_Static_assert(offsetof(__typeof__(Import_BackdropLightX), SpinningModelScale) == 8 && sizeof(Import_BackdropLightX.SpinningModelScale) == 12, "SpinningModelScale layout");
 
 u8 Import_ovl2_800D0968[4] __attribute__((aligned(4)));
 
@@ -619,33 +578,23 @@ _Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureTextX) == 2 && s
 _Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureTextY) == 4 && sizeof(Import_PictureTextX.PictureTextY) == 2, "PictureTextY layout");
 _Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureMapRect) == 10 && sizeof(Import_PictureTextX.PictureMapRect) == 62, "PictureMapRect layout");
 
-u8 Import_ovl2_800D1D60[108] __attribute__((aligned(4)));
-
 struct __attribute__((packed, aligned(4))) {
-    MenuCursor CursorMenu;
     u8 EnemyBehaviourFunctions[328];
-} Import_CursorMenu;
-_Static_assert(offsetof(__typeof__(Import_CursorMenu), CursorMenu) == 0 && sizeof(Import_CursorMenu.CursorMenu) == 36, "CursorMenu layout");
-_Static_assert(offsetof(__typeof__(Import_CursorMenu), EnemyBehaviourFunctions) == 36 && sizeof(Import_CursorMenu.EnemyBehaviourFunctions) == 328, "EnemyBehaviourFunctions layout");
+} Import_EnemyBehaviourFunctions;
+_Static_assert(offsetof(__typeof__(Import_EnemyBehaviourFunctions), EnemyBehaviourFunctions) == 0 && sizeof(Import_EnemyBehaviourFunctions.EnemyBehaviourFunctions) == 328, "EnemyBehaviourFunctions layout");
 
 struct __attribute__((packed, aligned(4))) {
     u16 DefaultEnemyValues[36];
-    KindRec MapObjectKindRecords[1];
-} Import_DefaultEnemyValues;
-_Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), DefaultEnemyValues) == 0 && sizeof(Import_DefaultEnemyValues.DefaultEnemyValues) == 72, "DefaultEnemyValues layout");
-_Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), MapObjectKindRecords) == 72 && sizeof(Import_DefaultEnemyValues.MapObjectKindRecords) == 12, "MapObjectKindRecords layout");
-
-u8 Import_ovl2_800D1FC4[324] __attribute__((aligned(4)));
-
-u8 Import_ovl2_800D2111[4] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
+    KindRec MapObjectKindRecords[28];
+    u8 pad_800D2108[16];
     u16 GraphNeighbourOffsets[5];
     u8 pad_800D2122[6];
     u16 HitReactionTable[7];
-} Import_GraphNeighbourOffsets;
-_Static_assert(offsetof(__typeof__(Import_GraphNeighbourOffsets), GraphNeighbourOffsets) == 0 && sizeof(Import_GraphNeighbourOffsets.GraphNeighbourOffsets) == 10, "GraphNeighbourOffsets layout");
-_Static_assert(offsetof(__typeof__(Import_GraphNeighbourOffsets), HitReactionTable) == 16 && sizeof(Import_GraphNeighbourOffsets.HitReactionTable) == 14, "HitReactionTable layout");
+} Import_DefaultEnemyValues;
+_Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), DefaultEnemyValues) == 0 && sizeof(Import_DefaultEnemyValues.DefaultEnemyValues) == 72, "DefaultEnemyValues layout");
+_Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), MapObjectKindRecords) == 72 && sizeof(Import_DefaultEnemyValues.MapObjectKindRecords) == 336, "MapObjectKindRecords layout");
+_Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), GraphNeighbourOffsets) == 424 && sizeof(Import_DefaultEnemyValues.GraphNeighbourOffsets) == 10, "GraphNeighbourOffsets layout");
+_Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), HitReactionTable) == 440 && sizeof(Import_DefaultEnemyValues.HitReactionTable) == 14, "HitReactionTable layout");
 
 u8 Import_ovl2_800D2138[176] __attribute__((aligned(4)));
 
@@ -803,116 +752,175 @@ ScriptRec ComboScript2[8];
 ScriptRec ComboScript3[13];
 ScriptRec ComboScript4[7];
 ScriptRec ComboScript5[9];
+MenuInput GadgetListInputs[32];
+void ImportCallback_47(void *, void *) PLAT_LABEL("StartGadgetPanelSlideOut");
+void ImportCallback_48(void *, void *) PLAT_LABEL("ToggleGadgetSelection");
+void ImportCallback_49(void *, void *) PLAT_LABEL("ScrollPaneNext");
+void ImportCallback_50(void *, void *) PLAT_LABEL("ScrollPanePrevious");
+void ImportCallback_51(void *, void *) PLAT_LABEL("StartFirstListSlide");
+void ImportCallback_52(void *, void *) PLAT_LABEL("StartThirdMenuSlide");
+void ImportCallback_53(void *, void *) PLAT_LABEL("SelectGadgetItem");
+void ImportCallback_54(void *, void *) PLAT_LABEL("StartSecondListSlide");
+void ImportCallback_55(void *, void *) PLAT_LABEL("OpenCursorMenu");
+MenuItem SecondListItems[12];
+void ImportCallback_56(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSelectedEntryValueText");
+void ImportCallback_57(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSelectedEntryText");
+Menu SecondListMenu;
+void ImportCallback_58(struct Menu *) PLAT_LABEL("UpdatePaneWithText1");
+void ImportCallback_59(struct Menu *) PLAT_LABEL("ResetPaneSelection");
+MenuItem FirstListItems[16];
+Menu FirstListMenu;
+void ImportCallback_60(struct Menu *) PLAT_LABEL("UpdatePaneWithText0");
+MenuInput ThirdMenuInputs[6];
+void ImportCallback_61(void *, void *) PLAT_LABEL("StepPaneKeyRepeat");
+void ImportCallback_62(void *, void *) PLAT_LABEL("ClearPaneKeyRepeat");
+MenuItem ThirdMenuItems[1];
+Menu ThirdMenu;
+void ImportCallback_63(struct Menu *) PLAT_LABEL("DrawGadgetSelectionScreen");
+MenuInput PauseMenuInputs[32];
+void ImportCallback_64(void *, void *) PLAT_LABEL("StartOtherPanelSlide");
+void ImportCallback_65(void *, void *) PLAT_LABEL("SelectPreviousListEntry");
+void ImportCallback_66(void *, void *) PLAT_LABEL("SelectNextListEntry");
+void ImportCallback_67(void *, void *) PLAT_LABEL("SliderStepDown");
+void ImportCallback_68(void *, void *) PLAT_LABEL("SliderStepUp");
+void ImportCallback_69(void *, void *) PLAT_LABEL("ActivateSoundSubMenu");
+MenuItem PauseMenuItems[6];
+void ImportCallback_70(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawHudSliderRow");
+void ImportCallback_71(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawHudItemName");
+Menu MainPauseMenu;
+void ImportCallback_72(struct Menu *) PLAT_LABEL("DrawGadgetInfoWindow");
+MenuInput SoundMenuInputs[6];
+void ImportCallback_73(void *, void *) PLAT_LABEL("MoveCursorBack");
+void ImportCallback_74(void *, void *) PLAT_LABEL("MoveCursorForward");
+void ImportCallback_75(void *, void *) PLAT_LABEL("PauseMenuAction");
+void ImportCallback_76(void *, void *) PLAT_LABEL("ActivateMainPauseMenu");
+MenuItem SoundMenuItems[1];
+void ImportCallback_77(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSoundOptionHelp");
+Menu SoundSubMenu;
+HudLine GaugeColumnLines[3];
 ScriptRec BatmanComboScript[4];
 ScriptRec RobinComboScript[4];
 ScriptRec BatgirlComboScript[4];
 GameCmdFn ScriptHandlerTable[130];
-int ImportCallback_47(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivityAdd");
-int ImportCallback_48(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySub");
-int ImportCallback_49(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySet");
-int ImportCallback_50(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMoveEnemyToScriptObject");
-int ImportCallback_51(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitEnemyTest");
-int ImportCallback_52(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchEnemyTest");
-int ImportCallback_53(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRemoveAllEnemies");
-int ImportCallback_54(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIllegalOpcode");
-int ImportCallback_55(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivityAdd");
-int ImportCallback_56(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySub");
-int ImportCallback_57(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySet");
-int ImportCallback_58(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMovePickupNearby");
-int ImportCallback_59(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitPickupTest");
-int ImportCallback_60(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchPickupTest");
-int ImportCallback_61(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddEnergyMessage");
-int ImportCallback_62(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubEnergyMessage");
-int ImportCallback_63(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetEnergyMessage");
-int ImportCallback_64(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleCopyPositionMessage");
-int ImportCallback_65(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleQueryRecordMessage");
-int ImportCallback_66(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleHitActorMessage");
-int ImportCallback_67(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRecordConditionMessage");
-int ImportCallback_68(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRollActorMessage");
-int ImportCallback_69(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddPlatformCounterEvent");
-int ImportCallback_70(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubPlatformCounterEvent");
-int ImportCallback_71(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformCounterEvent");
-int ImportCallback_72(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformEvent");
-int ImportCallback_73(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformCounterEvent");
-int ImportCallback_74(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformFractionEvent");
-int ImportCallback_75(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformAtRestEvent");
-int ImportCallback_76(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformModelEvent");
-int ImportCallback_77(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitVarCompare");
-int ImportCallback_78(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVar");
-int ImportCallback_79(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFlag");
-int ImportCallback_80(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfFlag");
-int ImportCallback_81(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEventIfFlag");
-int ImportCallback_82(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarEqualGoto");
-int ImportCallback_83(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarNotEqualGoto");
-int ImportCallback_84(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagSetGoto");
-int ImportCallback_85(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagClearGoto");
-int ImportCallback_86(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVarVar");
-int ImportCallback_87(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAdd");
-int ImportCallback_88(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSub");
-int ImportCallback_89(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSet");
-int ImportCallback_90(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarCopy");
-int ImportCallback_91(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarRandom");
-int ImportCallback_92(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAddVars");
-int ImportCallback_93(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptToggleFlag");
-int ImportCallback_94(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFlag");
-int ImportCallback_95(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptClearFlag");
-int ImportCallback_96(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDebugMarker");
-int ImportCallback_97(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPressKey");
-int ImportCallback_98(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptFullDebugging");
-int ImportCallback_99(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitLevelState");
-int ImportCallback_100(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetMapObjectByteEvent");
-int ImportCallback_101(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRequestMapSlotMessage");
-int ImportCallback_102(const ScriptCmd *, Fsm *) PLAT_LABEL("GetActorsActiveMode");
-int ImportCallback_103(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitTenths");
-int ImportCallback_104(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFrames");
-int ImportCallback_105(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitSeconds");
-int ImportCallback_106(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetTriggerRepeat");
-int ImportCallback_107(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetTableByteMessage");
-int ImportCallback_108(const ScriptCmd *, Fsm *) PLAT_LABEL("StartXaMusicCommand");
-int ImportCallback_109(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSoundRequest");
-int ImportCallback_110(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetRoundStateFlags");
-int ImportCallback_111(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMessageRequest");
-int ImportCallback_112(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckPlayerCell");
-int ImportCallback_113(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEvent");
-int ImportCallback_114(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartEvent");
-int ImportCallback_115(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStopEvent");
-int ImportCallback_116(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDisableEvent");
-int ImportCallback_117(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopBegin");
-int ImportCallback_118(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopEnd");
-int ImportCallback_119(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetGameFlag");
-int ImportCallback_120(const ScriptCmd *, Fsm *) PLAT_LABEL("ReturnThreeCallback");
-int ImportCallback_121(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckTileByte");
-int ImportCallback_122(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnterState7");
-int ImportCallback_123(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerAdd");
-int ImportCallback_124(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSub");
-int ImportCallback_125(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSet");
-int ImportCallback_126(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartAnim");
-int ImportCallback_127(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptForceAnim");
-int ImportCallback_128(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrame");
-int ImportCallback_129(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrameRandomWait");
-int ImportCallback_130(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptResetAnim");
-int ImportCallback_131(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerAdd");
-int ImportCallback_132(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSub");
-int ImportCallback_133(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSet");
-int ImportCallback_134(const ScriptCmd *, Fsm *) PLAT_LABEL("Teleport");
-int ImportCallback_135(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRunPlayerFunction");
-int ImportCallback_136(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPushPlayer");
-int ImportCallback_137(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptChangeSpawnKind");
-int ImportCallback_138(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetSceneState");
-int ImportCallback_139(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGivePickup");
-int ImportCallback_140(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPlayerGrab");
-int ImportCallback_141(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepForward");
-int ImportCallback_142(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepBack");
-int ImportCallback_143(const ScriptCmd *, Fsm *) PLAT_LABEL("StartPlayerCombo");
+int ImportCallback_78(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivityAdd");
+int ImportCallback_79(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySub");
+int ImportCallback_80(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySet");
+int ImportCallback_81(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMoveEnemyToScriptObject");
+int ImportCallback_82(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitEnemyTest");
+int ImportCallback_83(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchEnemyTest");
+int ImportCallback_84(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRemoveAllEnemies");
+int ImportCallback_85(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIllegalOpcode");
+int ImportCallback_86(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivityAdd");
+int ImportCallback_87(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySub");
+int ImportCallback_88(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySet");
+int ImportCallback_89(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMovePickupNearby");
+int ImportCallback_90(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitPickupTest");
+int ImportCallback_91(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchPickupTest");
+int ImportCallback_92(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddEnergyMessage");
+int ImportCallback_93(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubEnergyMessage");
+int ImportCallback_94(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetEnergyMessage");
+int ImportCallback_95(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleCopyPositionMessage");
+int ImportCallback_96(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleQueryRecordMessage");
+int ImportCallback_97(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleHitActorMessage");
+int ImportCallback_98(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRecordConditionMessage");
+int ImportCallback_99(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRollActorMessage");
+int ImportCallback_100(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddPlatformCounterEvent");
+int ImportCallback_101(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubPlatformCounterEvent");
+int ImportCallback_102(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformCounterEvent");
+int ImportCallback_103(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformEvent");
+int ImportCallback_104(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformCounterEvent");
+int ImportCallback_105(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformFractionEvent");
+int ImportCallback_106(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformAtRestEvent");
+int ImportCallback_107(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformModelEvent");
+int ImportCallback_108(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitVarCompare");
+int ImportCallback_109(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVar");
+int ImportCallback_110(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFlag");
+int ImportCallback_111(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfFlag");
+int ImportCallback_112(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEventIfFlag");
+int ImportCallback_113(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarEqualGoto");
+int ImportCallback_114(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarNotEqualGoto");
+int ImportCallback_115(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagSetGoto");
+int ImportCallback_116(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagClearGoto");
+int ImportCallback_117(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVarVar");
+int ImportCallback_118(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAdd");
+int ImportCallback_119(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSub");
+int ImportCallback_120(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSet");
+int ImportCallback_121(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarCopy");
+int ImportCallback_122(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarRandom");
+int ImportCallback_123(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAddVars");
+int ImportCallback_124(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptToggleFlag");
+int ImportCallback_125(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFlag");
+int ImportCallback_126(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptClearFlag");
+int ImportCallback_127(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDebugMarker");
+int ImportCallback_128(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPressKey");
+int ImportCallback_129(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptFullDebugging");
+int ImportCallback_130(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitLevelState");
+int ImportCallback_131(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetMapObjectByteEvent");
+int ImportCallback_132(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRequestMapSlotMessage");
+int ImportCallback_133(const ScriptCmd *, Fsm *) PLAT_LABEL("GetActorsActiveMode");
+int ImportCallback_134(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitTenths");
+int ImportCallback_135(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFrames");
+int ImportCallback_136(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitSeconds");
+int ImportCallback_137(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetTriggerRepeat");
+int ImportCallback_138(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetTableByteMessage");
+int ImportCallback_139(const ScriptCmd *, Fsm *) PLAT_LABEL("StartXaMusicCommand");
+int ImportCallback_140(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSoundRequest");
+int ImportCallback_141(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetRoundStateFlags");
+int ImportCallback_142(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMessageRequest");
+int ImportCallback_143(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckPlayerCell");
+int ImportCallback_144(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEvent");
+int ImportCallback_145(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartEvent");
+int ImportCallback_146(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStopEvent");
+int ImportCallback_147(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDisableEvent");
+int ImportCallback_148(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopBegin");
+int ImportCallback_149(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopEnd");
+int ImportCallback_150(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetGameFlag");
+int ImportCallback_151(const ScriptCmd *, Fsm *) PLAT_LABEL("ReturnThreeCallback");
+int ImportCallback_152(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckTileByte");
+int ImportCallback_153(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnterState7");
+int ImportCallback_154(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerAdd");
+int ImportCallback_155(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSub");
+int ImportCallback_156(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSet");
+int ImportCallback_157(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartAnim");
+int ImportCallback_158(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptForceAnim");
+int ImportCallback_159(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrame");
+int ImportCallback_160(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrameRandomWait");
+int ImportCallback_161(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptResetAnim");
+int ImportCallback_162(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerAdd");
+int ImportCallback_163(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSub");
+int ImportCallback_164(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSet");
+int ImportCallback_165(const ScriptCmd *, Fsm *) PLAT_LABEL("Teleport");
+int ImportCallback_166(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRunPlayerFunction");
+int ImportCallback_167(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPushPlayer");
+int ImportCallback_168(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptChangeSpawnKind");
+int ImportCallback_169(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetSceneState");
+int ImportCallback_170(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGivePickup");
+int ImportCallback_171(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPlayerGrab");
+int ImportCallback_172(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepForward");
+int ImportCallback_173(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepBack");
+int ImportCallback_174(const ScriptCmd *, Fsm *) PLAT_LABEL("StartPlayerCombo");
 const char *DebugMenuLabels[50];
 PauseEnt DebugMenuLines[4];
-void ImportCallback_144(const char *, int) PLAT_LABEL("DrawMenuLineWithValue");
-int ImportCallback_145(int) PLAT_LABEL("SetLevelFromMenu");
-void ImportCallback_146(const char *, int) PLAT_LABEL("DrawMenuLineMode");
-int ImportCallback_147(int) PLAT_LABEL("StoreMenuValue");
-void ImportCallback_148(const char *, int) PLAT_LABEL("DrawMenuText");
-int ImportCallback_149(int) PLAT_LABEL("MenuIdentityGetter2");
-int ImportCallback_150(int) PLAT_LABEL("MenuIdentityGetter");
+void ImportCallback_175(const char *, int) PLAT_LABEL("DrawMenuLineWithValue");
+int ImportCallback_176(int) PLAT_LABEL("SetLevelFromMenu");
+void ImportCallback_177(const char *, int) PLAT_LABEL("DrawMenuLineMode");
+int ImportCallback_178(int) PLAT_LABEL("StoreMenuValue");
+void ImportCallback_179(const char *, int) PLAT_LABEL("DrawMenuText");
+int ImportCallback_180(int) PLAT_LABEL("MenuIdentityGetter2");
+int ImportCallback_181(int) PLAT_LABEL("MenuIdentityGetter");
+MenuInput CursorMenuInputs[10];
+void ImportCallback_182(void *, void *) PLAT_LABEL("PopMenu");
+void ImportCallback_183(void *, void *) PLAT_LABEL("MoveCursorLeft");
+void ImportCallback_184(void *, void *) PLAT_LABEL("MoveCursorRight");
+void ImportCallback_185(void *, void *) PLAT_LABEL("MoveCursorUp");
+void ImportCallback_186(void *, void *) PLAT_LABEL("MoveCursorDown");
+void ImportCallback_187(void *, void *) PLAT_LABEL("PlaceCursorOnPlayer");
+void ImportCallback_188(void *, void *) PLAT_LABEL("PlaceCursorOnScene");
+void ImportCallback_189(void *, void *) PLAT_LABEL("ApplyCursorEntry");
+MenuItem CursorMenuItems[1];
+void ImportCallback_190(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("FindMapEntryUnderCursor");
+Menu CursorMenu;
+void ImportCallback_191(struct Menu *) PLAT_LABEL("DrawInfoCoordinateLines");
 
 static void Import_StartPlayerAnim46IfLow(Actor *actor, Actor *source, Fsm *slot)
 {
@@ -1487,6 +1495,208 @@ static const DataImportRef References[] = {
     { 0x43250u, 0x00000000u },
     { 0x43254u, 0x00000000u },
     { 0x43258u, 0x00000000u },
+    { 0x4335Cu, 0x8009F768u },
+    { 0x43364u, 0x8009F6A8u },
+    { 0x4336Cu, 0x8009F6A8u },
+    { 0x43374u, 0x8009F5E4u },
+    { 0x4337Cu, 0x8009F5B8u },
+    { 0x43384u, 0x8009F8D4u },
+    { 0x4338Cu, 0x8009F924u },
+    { 0x43394u, 0x00000000u },
+    { 0x4339Cu, 0x8009F768u },
+    { 0x433A4u, 0x8009F610u },
+    { 0x433ACu, 0x8009F610u },
+    { 0x433B4u, 0x8009F5E4u },
+    { 0x433BCu, 0x8009F5B8u },
+    { 0x433C4u, 0x8009F8D4u },
+    { 0x433CCu, 0x8009F924u },
+    { 0x433D4u, 0x00000000u },
+    { 0x433DCu, 0x8009F768u },
+    { 0x433E4u, 0x8009F610u },
+    { 0x433ECu, 0x8009F610u },
+    { 0x433F4u, 0x8009F5E4u },
+    { 0x433FCu, 0x8009F5B8u },
+    { 0x43404u, 0x8009F924u },
+    { 0x4340Cu, 0x8009F884u },
+    { 0x43414u, 0x00000000u },
+    { 0x4341Cu, 0x8009F768u },
+    { 0x43424u, 0x800C0844u },
+    { 0x4342Cu, 0x800C0844u },
+    { 0x43434u, 0x8009F5E4u },
+    { 0x4343Cu, 0x8009F5B8u },
+    { 0x43444u, 0x8009F8D4u },
+    { 0x4344Cu, 0x8009F924u },
+    { 0x43454u, 0x00000000u },
+    { 0x43460u, 0x800CFFE8u },
+    { 0x43464u, 0x00000000u },
+    { 0x43468u, 0x8009EAB4u },
+    { 0x4347Cu, 0x800CFFE8u },
+    { 0x43480u, 0x00000000u },
+    { 0x43484u, 0x8009EAB4u },
+    { 0x43498u, 0x800CFFE8u },
+    { 0x4349Cu, 0x00000000u },
+    { 0x434A0u, 0x8009EAB4u },
+    { 0x434B4u, 0x800CFFE8u },
+    { 0x434B8u, 0x00000000u },
+    { 0x434BCu, 0x8009EAB4u },
+    { 0x434D0u, 0x800CFFE8u },
+    { 0x434D4u, 0x00000000u },
+    { 0x434D8u, 0x8009EAB4u },
+    { 0x434ECu, 0x800CFFE8u },
+    { 0x434F0u, 0x00000000u },
+    { 0x434F4u, 0x8009EAB4u },
+    { 0x43508u, 0x800CFFE8u },
+    { 0x4350Cu, 0x00000000u },
+    { 0x43510u, 0x8009EAB4u },
+    { 0x43524u, 0x800D0028u },
+    { 0x43528u, 0x00000000u },
+    { 0x4352Cu, 0x8009EA08u },
+    { 0x43540u, 0x800D0028u },
+    { 0x43544u, 0x00000000u },
+    { 0x43548u, 0x8009EA08u },
+    { 0x4355Cu, 0x800D0028u },
+    { 0x43560u, 0x00000000u },
+    { 0x43564u, 0x8009EAB4u },
+    { 0x43578u, 0x800D0028u },
+    { 0x4357Cu, 0x00000000u },
+    { 0x43580u, 0x8009EA08u },
+    { 0x43594u, 0x800D00A8u },
+    { 0x43598u, 0x00000000u },
+    { 0x4359Cu, 0x8009EAB4u },
+    { 0x435ACu, 0x800D00E8u },
+    { 0x435B4u, 0x8009F548u },
+    { 0x435B8u, 0x8009EE1Cu },
+    { 0x435D4u, 0x800D0068u },
+    { 0x435D8u, 0x00000000u },
+    { 0x435DCu, 0x8009EA08u },
+    { 0x435F0u, 0x800D0068u },
+    { 0x435F4u, 0x00000000u },
+    { 0x435F8u, 0x8009EA08u },
+    { 0x4360Cu, 0x800D0068u },
+    { 0x43610u, 0x00000000u },
+    { 0x43614u, 0x8009EA08u },
+    { 0x43628u, 0x800D0068u },
+    { 0x4362Cu, 0x00000000u },
+    { 0x43630u, 0x8009EA08u },
+    { 0x43644u, 0x800D0068u },
+    { 0x43648u, 0x00000000u },
+    { 0x4364Cu, 0x8009EA08u },
+    { 0x43660u, 0x800D0068u },
+    { 0x43664u, 0x00000000u },
+    { 0x43668u, 0x8009EA08u },
+    { 0x4367Cu, 0x800D0068u },
+    { 0x43680u, 0x00000000u },
+    { 0x43684u, 0x8009EA08u },
+    { 0x43698u, 0x800D0068u },
+    { 0x4369Cu, 0x00000000u },
+    { 0x436A0u, 0x8009EA08u },
+    { 0x436B4u, 0x800D0068u },
+    { 0x436B8u, 0x00000000u },
+    { 0x436BCu, 0x8009EA08u },
+    { 0x436D0u, 0x800D0068u },
+    { 0x436D4u, 0x00000000u },
+    { 0x436D8u, 0x8009EA08u },
+    { 0x436ECu, 0x800D0068u },
+    { 0x436F0u, 0x00000000u },
+    { 0x436F4u, 0x8009EA08u },
+    { 0x43708u, 0x800D0068u },
+    { 0x4370Cu, 0x00000000u },
+    { 0x43710u, 0x8009EA08u },
+    { 0x43724u, 0x800D0068u },
+    { 0x43728u, 0x00000000u },
+    { 0x4372Cu, 0x8009EA08u },
+    { 0x43740u, 0x800D0068u },
+    { 0x43744u, 0x00000000u },
+    { 0x43748u, 0x8009EA08u },
+    { 0x4375Cu, 0x800D0068u },
+    { 0x43760u, 0x00000000u },
+    { 0x43764u, 0x8009EA08u },
+    { 0x43778u, 0x800D0068u },
+    { 0x4377Cu, 0x00000000u },
+    { 0x43780u, 0x8009EA08u },
+    { 0x43790u, 0x800D025Cu },
+    { 0x43798u, 0x8009F580u },
+    { 0x4379Cu, 0x8009EE1Cu },
+    { 0x437B4u, 0x8009F768u },
+    { 0x437BCu, 0x8009F348u },
+    { 0x437C4u, 0x8009F3CCu },
+    { 0x437CCu, 0x8009F884u },
+    { 0x437D4u, 0x8009F8D4u },
+    { 0x437DCu, 0x00000000u },
+    { 0x437E8u, 0x800D0440u },
+    { 0x437ECu, 0x00000000u },
+    { 0x437F0u, 0x00000000u },
+    { 0x43800u, 0x800D0470u },
+    { 0x43808u, 0x8009F03Cu },
+    { 0x4380Cu, 0x00000000u },
+    { 0x43824u, 0x8009F834u },
+    { 0x4382Cu, 0x8003E994u },
+    { 0x43834u, 0x8003EA20u },
+    { 0x4383Cu, 0x800A0BC0u },
+    { 0x43844u, 0x800A0BA0u },
+    { 0x4384Cu, 0x00000000u },
+    { 0x43854u, 0x8009F834u },
+    { 0x4385Cu, 0x8003E994u },
+    { 0x43864u, 0x8003EA20u },
+    { 0x4386Cu, 0x800A0BC0u },
+    { 0x43874u, 0x800A0BA0u },
+    { 0x4387Cu, 0x00000000u },
+    { 0x43884u, 0x8003E994u },
+    { 0x4388Cu, 0x8003EA20u },
+    { 0x43894u, 0x800A07D4u },
+    { 0x4389Cu, 0x8009F834u },
+    { 0x438A4u, 0x00000000u },
+    { 0x438ACu, 0x8003E994u },
+    { 0x438B4u, 0x8003EA20u },
+    { 0x438BCu, 0x800A07D4u },
+    { 0x438C4u, 0x8009F834u },
+    { 0x438CCu, 0x00000000u },
+    { 0x438D4u, 0x8003E994u },
+    { 0x438DCu, 0x8003EA20u },
+    { 0x438E4u, 0x8009F834u },
+    { 0x438ECu, 0x8009F834u },
+    { 0x438F4u, 0x00000000u },
+    { 0x438FCu, 0x8003E994u },
+    { 0x43904u, 0x8003EA20u },
+    { 0x4390Cu, 0x800A07D4u },
+    { 0x43914u, 0x8009F834u },
+    { 0x4391Cu, 0x00000000u },
+    { 0x43928u, 0x800D04B0u },
+    { 0x4392Cu, 0x00000000u },
+    { 0x43930u, 0x800A05B8u },
+    { 0x43944u, 0x800D04E0u },
+    { 0x43948u, 0x00000000u },
+    { 0x4394Cu, 0x800A05B8u },
+    { 0x43960u, 0x800D0510u },
+    { 0x43964u, 0x00000000u },
+    { 0x43968u, 0x800A046Cu },
+    { 0x4397Cu, 0x800D0588u },
+    { 0x43980u, 0x00000000u },
+    { 0x43984u, 0x800A046Cu },
+    { 0x43998u, 0x800D0538u },
+    { 0x4399Cu, 0x00000000u },
+    { 0x439A0u, 0x800A046Cu },
+    { 0x439B4u, 0x800D0560u },
+    { 0x439B8u, 0x00000000u },
+    { 0x439BCu, 0x800A046Cu },
+    { 0x439CCu, 0x800D05B0u },
+    { 0x439D4u, 0x8009FEC8u },
+    { 0x439D8u, 0x00000000u },
+    { 0x439F0u, 0x8003E838u },
+    { 0x439F8u, 0x8003E890u },
+    { 0x43A00u, 0x800A08CCu },
+    { 0x43A08u, 0x800A08CCu },
+    { 0x43A10u, 0x800A07ACu },
+    { 0x43A18u, 0x00000000u },
+    { 0x43A24u, 0x800D067Cu },
+    { 0x43A28u, 0x00000000u },
+    { 0x43A2Cu, 0x800A0814u },
+    { 0x43A3Cu, 0x800D06ACu },
+    { 0x43A44u, 0x8009FEC8u },
+    { 0x43A48u, 0x00000000u },
+    { 0x43CB0u, 0x800D0704u },
+    { 0x43CB8u, 0x800D070Cu },
+    { 0x43CC0u, 0x800D0708u },
     { 0x43CF0u, 0x00000000u },
     { 0x43CF4u, 0x00000000u },
     { 0x43CF8u, 0x00000000u },
@@ -1715,6 +1925,22 @@ static const DataImportRef References[] = {
     { 0x445E4u, 0x800D121Cu },
     { 0x445E8u, 0x800A64C4u },
     { 0x445ECu, 0x800A65E4u },
+    { 0x450D4u, 0x8009F768u },
+    { 0x450DCu, 0x8003EBCCu },
+    { 0x450E4u, 0x800C0894u },
+    { 0x450ECu, 0x800C08C0u },
+    { 0x450F4u, 0x800C08ECu },
+    { 0x450FCu, 0x800C0918u },
+    { 0x45104u, 0x800C0640u },
+    { 0x4510Cu, 0x800C075Cu },
+    { 0x45114u, 0x800C0814u },
+    { 0x4511Cu, 0x00000000u },
+    { 0x45128u, 0x800D1D60u },
+    { 0x4512Cu, 0x00000000u },
+    { 0x45130u, 0x800C0AB8u },
+    { 0x45140u, 0x800D1DB0u },
+    { 0x45148u, 0x800C0944u },
+    { 0x4514Cu, 0x00000000u },
 };
 
 static const DataImportField Fields[] = {
@@ -1743,23 +1969,10 @@ static const DataImportField Fields[] = {
     { 0x432E8u, 5, (u8 *)&Import_SpeedDecay + 140, DATA_IMPORT_BYTES },
     { 0, 1, (u8 *)&Import_SpeedDecay + 145, DATA_IMPORT_ZERO },
     { 0x432EEu, 102, (u8 *)&Import_SpeedDecay + 146, DATA_IMPORT_BYTES },
-    { 0x43358u, 592, (u8 *)&Import_ovl2_800CFFE8, DATA_IMPORT_BYTES },
-    { 0x435A8u, 12, (u8 *)&Import_SecondListMenu, DATA_IMPORT_BYTES },
-    { 0x435B4u, 472, (u8 *)&Import_ovl2_800D0244, DATA_IMPORT_BYTES },
-    { 0x4378Cu, 12, (u8 *)&Import_FirstListMenu, DATA_IMPORT_BYTES },
-    { 0x43798u, 100, (u8 *)&Import_ovl2_800D0428, DATA_IMPORT_BYTES },
-    { 0x437FCu, 12, (u8 *)&Import_ThirdMenu, DATA_IMPORT_BYTES },
-    { 0x43808u, 336, (u8 *)&Import_ovl2_800D0498, DATA_IMPORT_BYTES },
-    { 0x43958u, 2, (u8 *)&Import_GadgetMenuFlags, DATA_IMPORT_BYTES },
-    { 0x4395Au, 110, (u8 *)&Import_ovl2_800D05EA + 2, DATA_IMPORT_BYTES },
-    { 0x439C8u, 10, (u8 *)&Import_MainPauseMenu, DATA_IMPORT_BYTES },
-    { 0x439D4u, 92, (u8 *)&Import_ovl2_800D0664, DATA_IMPORT_BYTES },
-    { 0x43A32u, 6, (u8 *)&Import_ovl2_800D06C2 + 2, DATA_IMPORT_BYTES },
-    { 0x43A38u, 32, (u8 *)&Import_SoundSubMenu, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_SoundSubMenu + 32, DATA_IMPORT_ZERO },
-    { 0x43A5Cu, 40, (u8 *)&Import_SoundSubMenu + 36, DATA_IMPORT_BYTES },
+    { 0x43A5Cu, 40, (u8 *)&Import_HudBarBackColour, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_ovl2_800D071E + 2, DATA_IMPORT_ZERO },
-    { 0x43AA4u, 564, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
+    { 0x43AA4u, 520, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
+    { 0x43CC4u, 20, (u8 *)&Import_BackdropLightX, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_ovl2_800D0968, DATA_IMPORT_ZERO },
     { 0x43E5Cu, 652, (u8 *)&Import_MissionLevelTableRound0, DATA_IMPORT_BYTES },
     { 0x442F0u, 398, (u8 *)&Import_MainLoopVSyncMode, DATA_IMPORT_BYTES },
@@ -1795,14 +2008,12 @@ static const DataImportField Fields[] = {
     { 0x44F6Au, 4, (u8 *)&Import_PanelOriginX + 2, DATA_IMPORT_BYTES },
     { 0x44F6Eu, 280, (u8 *)&Import_ovl2_800D1BFE + 2, DATA_IMPORT_BYTES },
     { 0x45086u, 70, (u8 *)&Import_PictureTextX + 2, DATA_IMPORT_BYTES },
-    { 0x450D0u, 108, (u8 *)&Import_ovl2_800D1D60, DATA_IMPORT_BYTES },
-    { 0x4513Cu, 364, (u8 *)&Import_CursorMenu, DATA_IMPORT_BYTES },
-    { 0x452E0u, 84, (u8 *)&Import_DefaultEnemyValues, DATA_IMPORT_BYTES },
-    { 0x45334u, 324, (u8 *)&Import_ovl2_800D1FC4, DATA_IMPORT_BYTES },
-    { 0, 3, (u8 *)&Import_ovl2_800D2111 + 1, DATA_IMPORT_ZERO },
-    { 0x45488u, 10, (u8 *)&Import_GraphNeighbourOffsets, DATA_IMPORT_BYTES },
-    { 0, 6, (u8 *)&Import_GraphNeighbourOffsets + 10, DATA_IMPORT_ZERO },
-    { 0x45498u, 14, (u8 *)&Import_GraphNeighbourOffsets + 16, DATA_IMPORT_BYTES },
+    { 0x45160u, 328, (u8 *)&Import_EnemyBehaviourFunctions, DATA_IMPORT_BYTES },
+    { 0x452E0u, 408, (u8 *)&Import_DefaultEnemyValues, DATA_IMPORT_BYTES },
+    { 0, 16, (u8 *)&Import_DefaultEnemyValues + 408, DATA_IMPORT_ZERO },
+    { 0x45488u, 10, (u8 *)&Import_DefaultEnemyValues + 424, DATA_IMPORT_BYTES },
+    { 0, 6, (u8 *)&Import_DefaultEnemyValues + 434, DATA_IMPORT_ZERO },
+    { 0x45498u, 14, (u8 *)&Import_DefaultEnemyValues + 440, DATA_IMPORT_BYTES },
     { 0x454A8u, 176, (u8 *)&Import_ovl2_800D2138, DATA_IMPORT_BYTES },
     { 0x45558u, 1168, (u8 *)&Import_EmitterDescriptors, DATA_IMPORT_BYTES },
     { 0, 8, (u8 *)&Import_EmitterDescriptors + 1168, DATA_IMPORT_ZERO },
@@ -2251,6 +2462,512 @@ static const DataImportField Fields[] = {
     { 0x431FCu, 20, &ComboScript5[6].cmd, DATA_IMPORT_BYTES },
     { 0x4321Cu, 20, &ComboScript5[7].cmd, DATA_IMPORT_BYTES },
     { 0x4323Cu, 20, &ComboScript5[8].cmd, DATA_IMPORT_BYTES },
+    { 0x43358u, 2, &GadgetListInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x4335Au, 2, &GadgetListInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x43360u, 2, &GadgetListInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x43362u, 2, &GadgetListInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x43368u, 2, &GadgetListInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x4336Au, 2, &GadgetListInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x43370u, 2, &GadgetListInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x43372u, 2, &GadgetListInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x43378u, 2, &GadgetListInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x4337Au, 2, &GadgetListInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x43380u, 2, &GadgetListInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x43382u, 2, &GadgetListInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x43388u, 2, &GadgetListInputs[6].code, DATA_IMPORT_BYTES },
+    { 0x4338Au, 2, &GadgetListInputs[6].pad02, DATA_IMPORT_BYTES },
+    { 0x43390u, 2, &GadgetListInputs[7].code, DATA_IMPORT_BYTES },
+    { 0x43392u, 2, &GadgetListInputs[7].pad02, DATA_IMPORT_BYTES },
+    { 0x43398u, 2, &GadgetListInputs[8].code, DATA_IMPORT_BYTES },
+    { 0x4339Au, 2, &GadgetListInputs[8].pad02, DATA_IMPORT_BYTES },
+    { 0x433A0u, 2, &GadgetListInputs[9].code, DATA_IMPORT_BYTES },
+    { 0x433A2u, 2, &GadgetListInputs[9].pad02, DATA_IMPORT_BYTES },
+    { 0x433A8u, 2, &GadgetListInputs[10].code, DATA_IMPORT_BYTES },
+    { 0x433AAu, 2, &GadgetListInputs[10].pad02, DATA_IMPORT_BYTES },
+    { 0x433B0u, 2, &GadgetListInputs[11].code, DATA_IMPORT_BYTES },
+    { 0x433B2u, 2, &GadgetListInputs[11].pad02, DATA_IMPORT_BYTES },
+    { 0x433B8u, 2, &GadgetListInputs[12].code, DATA_IMPORT_BYTES },
+    { 0x433BAu, 2, &GadgetListInputs[12].pad02, DATA_IMPORT_BYTES },
+    { 0x433C0u, 2, &GadgetListInputs[13].code, DATA_IMPORT_BYTES },
+    { 0x433C2u, 2, &GadgetListInputs[13].pad02, DATA_IMPORT_BYTES },
+    { 0x433C8u, 2, &GadgetListInputs[14].code, DATA_IMPORT_BYTES },
+    { 0x433CAu, 2, &GadgetListInputs[14].pad02, DATA_IMPORT_BYTES },
+    { 0x433D0u, 2, &GadgetListInputs[15].code, DATA_IMPORT_BYTES },
+    { 0x433D2u, 2, &GadgetListInputs[15].pad02, DATA_IMPORT_BYTES },
+    { 0x433D8u, 2, &GadgetListInputs[16].code, DATA_IMPORT_BYTES },
+    { 0x433DAu, 2, &GadgetListInputs[16].pad02, DATA_IMPORT_BYTES },
+    { 0x433E0u, 2, &GadgetListInputs[17].code, DATA_IMPORT_BYTES },
+    { 0x433E2u, 2, &GadgetListInputs[17].pad02, DATA_IMPORT_BYTES },
+    { 0x433E8u, 2, &GadgetListInputs[18].code, DATA_IMPORT_BYTES },
+    { 0x433EAu, 2, &GadgetListInputs[18].pad02, DATA_IMPORT_BYTES },
+    { 0x433F0u, 2, &GadgetListInputs[19].code, DATA_IMPORT_BYTES },
+    { 0x433F2u, 2, &GadgetListInputs[19].pad02, DATA_IMPORT_BYTES },
+    { 0x433F8u, 2, &GadgetListInputs[20].code, DATA_IMPORT_BYTES },
+    { 0x433FAu, 2, &GadgetListInputs[20].pad02, DATA_IMPORT_BYTES },
+    { 0x43400u, 2, &GadgetListInputs[21].code, DATA_IMPORT_BYTES },
+    { 0x43402u, 2, &GadgetListInputs[21].pad02, DATA_IMPORT_BYTES },
+    { 0x43408u, 2, &GadgetListInputs[22].code, DATA_IMPORT_BYTES },
+    { 0x4340Au, 2, &GadgetListInputs[22].pad02, DATA_IMPORT_BYTES },
+    { 0x43410u, 2, &GadgetListInputs[23].code, DATA_IMPORT_BYTES },
+    { 0x43412u, 2, &GadgetListInputs[23].pad02, DATA_IMPORT_BYTES },
+    { 0x43418u, 2, &GadgetListInputs[24].code, DATA_IMPORT_BYTES },
+    { 0x4341Au, 2, &GadgetListInputs[24].pad02, DATA_IMPORT_BYTES },
+    { 0x43420u, 2, &GadgetListInputs[25].code, DATA_IMPORT_BYTES },
+    { 0x43422u, 2, &GadgetListInputs[25].pad02, DATA_IMPORT_BYTES },
+    { 0x43428u, 2, &GadgetListInputs[26].code, DATA_IMPORT_BYTES },
+    { 0x4342Au, 2, &GadgetListInputs[26].pad02, DATA_IMPORT_BYTES },
+    { 0x43430u, 2, &GadgetListInputs[27].code, DATA_IMPORT_BYTES },
+    { 0x43432u, 2, &GadgetListInputs[27].pad02, DATA_IMPORT_BYTES },
+    { 0x43438u, 2, &GadgetListInputs[28].code, DATA_IMPORT_BYTES },
+    { 0x4343Au, 2, &GadgetListInputs[28].pad02, DATA_IMPORT_BYTES },
+    { 0x43440u, 2, &GadgetListInputs[29].code, DATA_IMPORT_BYTES },
+    { 0x43442u, 2, &GadgetListInputs[29].pad02, DATA_IMPORT_BYTES },
+    { 0x43448u, 2, &GadgetListInputs[30].code, DATA_IMPORT_BYTES },
+    { 0x4344Au, 2, &GadgetListInputs[30].pad02, DATA_IMPORT_BYTES },
+    { 0x43450u, 2, &GadgetListInputs[31].code, DATA_IMPORT_BYTES },
+    { 0x43452u, 2, &GadgetListInputs[31].pad02, DATA_IMPORT_BYTES },
+    { 0x43458u, 2, &SecondListItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x4345Au, 2, &SecondListItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x4345Cu, 2, &SecondListItems[0].text, DATA_IMPORT_BYTES },
+    { 0x4345Eu, 2, &SecondListItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x4346Cu, 2, &SecondListItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x4346Eu, 2, &SecondListItems[0].value, DATA_IMPORT_BYTES },
+    { 0x43470u, 2, &SecondListItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x43472u, 2, &SecondListItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x43474u, 2, &SecondListItems[1].flags, DATA_IMPORT_BYTES },
+    { 0x43476u, 2, &SecondListItems[1].text2, DATA_IMPORT_BYTES },
+    { 0x43478u, 2, &SecondListItems[1].text, DATA_IMPORT_BYTES },
+    { 0x4347Au, 2, &SecondListItems[1].unused06, DATA_IMPORT_BYTES },
+    { 0x43488u, 2, &SecondListItems[1].arg, DATA_IMPORT_BYTES },
+    { 0x4348Au, 2, &SecondListItems[1].value, DATA_IMPORT_BYTES },
+    { 0x4348Cu, 2, &SecondListItems[1].frame, DATA_IMPORT_BYTES },
+    { 0x4348Eu, 2, &SecondListItems[1].pad1A, DATA_IMPORT_BYTES },
+    { 0x43490u, 2, &SecondListItems[2].flags, DATA_IMPORT_BYTES },
+    { 0x43492u, 2, &SecondListItems[2].text2, DATA_IMPORT_BYTES },
+    { 0x43494u, 2, &SecondListItems[2].text, DATA_IMPORT_BYTES },
+    { 0x43496u, 2, &SecondListItems[2].unused06, DATA_IMPORT_BYTES },
+    { 0x434A4u, 2, &SecondListItems[2].arg, DATA_IMPORT_BYTES },
+    { 0x434A6u, 2, &SecondListItems[2].value, DATA_IMPORT_BYTES },
+    { 0x434A8u, 2, &SecondListItems[2].frame, DATA_IMPORT_BYTES },
+    { 0x434AAu, 2, &SecondListItems[2].pad1A, DATA_IMPORT_BYTES },
+    { 0x434ACu, 2, &SecondListItems[3].flags, DATA_IMPORT_BYTES },
+    { 0x434AEu, 2, &SecondListItems[3].text2, DATA_IMPORT_BYTES },
+    { 0x434B0u, 2, &SecondListItems[3].text, DATA_IMPORT_BYTES },
+    { 0x434B2u, 2, &SecondListItems[3].unused06, DATA_IMPORT_BYTES },
+    { 0x434C0u, 2, &SecondListItems[3].arg, DATA_IMPORT_BYTES },
+    { 0x434C2u, 2, &SecondListItems[3].value, DATA_IMPORT_BYTES },
+    { 0x434C4u, 2, &SecondListItems[3].frame, DATA_IMPORT_BYTES },
+    { 0x434C6u, 2, &SecondListItems[3].pad1A, DATA_IMPORT_BYTES },
+    { 0x434C8u, 2, &SecondListItems[4].flags, DATA_IMPORT_BYTES },
+    { 0x434CAu, 2, &SecondListItems[4].text2, DATA_IMPORT_BYTES },
+    { 0x434CCu, 2, &SecondListItems[4].text, DATA_IMPORT_BYTES },
+    { 0x434CEu, 2, &SecondListItems[4].unused06, DATA_IMPORT_BYTES },
+    { 0x434DCu, 2, &SecondListItems[4].arg, DATA_IMPORT_BYTES },
+    { 0x434DEu, 2, &SecondListItems[4].value, DATA_IMPORT_BYTES },
+    { 0x434E0u, 2, &SecondListItems[4].frame, DATA_IMPORT_BYTES },
+    { 0x434E2u, 2, &SecondListItems[4].pad1A, DATA_IMPORT_BYTES },
+    { 0x434E4u, 2, &SecondListItems[5].flags, DATA_IMPORT_BYTES },
+    { 0x434E6u, 2, &SecondListItems[5].text2, DATA_IMPORT_BYTES },
+    { 0x434E8u, 2, &SecondListItems[5].text, DATA_IMPORT_BYTES },
+    { 0x434EAu, 2, &SecondListItems[5].unused06, DATA_IMPORT_BYTES },
+    { 0x434F8u, 2, &SecondListItems[5].arg, DATA_IMPORT_BYTES },
+    { 0x434FAu, 2, &SecondListItems[5].value, DATA_IMPORT_BYTES },
+    { 0x434FCu, 2, &SecondListItems[5].frame, DATA_IMPORT_BYTES },
+    { 0x434FEu, 2, &SecondListItems[5].pad1A, DATA_IMPORT_BYTES },
+    { 0x43500u, 2, &SecondListItems[6].flags, DATA_IMPORT_BYTES },
+    { 0x43502u, 2, &SecondListItems[6].text2, DATA_IMPORT_BYTES },
+    { 0x43504u, 2, &SecondListItems[6].text, DATA_IMPORT_BYTES },
+    { 0x43506u, 2, &SecondListItems[6].unused06, DATA_IMPORT_BYTES },
+    { 0x43514u, 2, &SecondListItems[6].arg, DATA_IMPORT_BYTES },
+    { 0x43516u, 2, &SecondListItems[6].value, DATA_IMPORT_BYTES },
+    { 0x43518u, 2, &SecondListItems[6].frame, DATA_IMPORT_BYTES },
+    { 0x4351Au, 2, &SecondListItems[6].pad1A, DATA_IMPORT_BYTES },
+    { 0x4351Cu, 2, &SecondListItems[7].flags, DATA_IMPORT_BYTES },
+    { 0x4351Eu, 2, &SecondListItems[7].text2, DATA_IMPORT_BYTES },
+    { 0x43520u, 2, &SecondListItems[7].text, DATA_IMPORT_BYTES },
+    { 0x43522u, 2, &SecondListItems[7].unused06, DATA_IMPORT_BYTES },
+    { 0x43530u, 2, &SecondListItems[7].arg, DATA_IMPORT_BYTES },
+    { 0x43532u, 2, &SecondListItems[7].value, DATA_IMPORT_BYTES },
+    { 0x43534u, 2, &SecondListItems[7].frame, DATA_IMPORT_BYTES },
+    { 0x43536u, 2, &SecondListItems[7].pad1A, DATA_IMPORT_BYTES },
+    { 0x43538u, 2, &SecondListItems[8].flags, DATA_IMPORT_BYTES },
+    { 0x4353Au, 2, &SecondListItems[8].text2, DATA_IMPORT_BYTES },
+    { 0x4353Cu, 2, &SecondListItems[8].text, DATA_IMPORT_BYTES },
+    { 0x4353Eu, 2, &SecondListItems[8].unused06, DATA_IMPORT_BYTES },
+    { 0x4354Cu, 2, &SecondListItems[8].arg, DATA_IMPORT_BYTES },
+    { 0x4354Eu, 2, &SecondListItems[8].value, DATA_IMPORT_BYTES },
+    { 0x43550u, 2, &SecondListItems[8].frame, DATA_IMPORT_BYTES },
+    { 0x43552u, 2, &SecondListItems[8].pad1A, DATA_IMPORT_BYTES },
+    { 0x43554u, 2, &SecondListItems[9].flags, DATA_IMPORT_BYTES },
+    { 0x43556u, 2, &SecondListItems[9].text2, DATA_IMPORT_BYTES },
+    { 0x43558u, 2, &SecondListItems[9].text, DATA_IMPORT_BYTES },
+    { 0x4355Au, 2, &SecondListItems[9].unused06, DATA_IMPORT_BYTES },
+    { 0x43568u, 2, &SecondListItems[9].arg, DATA_IMPORT_BYTES },
+    { 0x4356Au, 2, &SecondListItems[9].value, DATA_IMPORT_BYTES },
+    { 0x4356Cu, 2, &SecondListItems[9].frame, DATA_IMPORT_BYTES },
+    { 0x4356Eu, 2, &SecondListItems[9].pad1A, DATA_IMPORT_BYTES },
+    { 0x43570u, 2, &SecondListItems[10].flags, DATA_IMPORT_BYTES },
+    { 0x43572u, 2, &SecondListItems[10].text2, DATA_IMPORT_BYTES },
+    { 0x43574u, 2, &SecondListItems[10].text, DATA_IMPORT_BYTES },
+    { 0x43576u, 2, &SecondListItems[10].unused06, DATA_IMPORT_BYTES },
+    { 0x43584u, 2, &SecondListItems[10].arg, DATA_IMPORT_BYTES },
+    { 0x43586u, 2, &SecondListItems[10].value, DATA_IMPORT_BYTES },
+    { 0x43588u, 2, &SecondListItems[10].frame, DATA_IMPORT_BYTES },
+    { 0x4358Au, 2, &SecondListItems[10].pad1A, DATA_IMPORT_BYTES },
+    { 0x4358Cu, 2, &SecondListItems[11].flags, DATA_IMPORT_BYTES },
+    { 0x4358Eu, 2, &SecondListItems[11].text2, DATA_IMPORT_BYTES },
+    { 0x43590u, 2, &SecondListItems[11].text, DATA_IMPORT_BYTES },
+    { 0x43592u, 2, &SecondListItems[11].unused06, DATA_IMPORT_BYTES },
+    { 0x435A0u, 2, &SecondListItems[11].arg, DATA_IMPORT_BYTES },
+    { 0x435A2u, 2, &SecondListItems[11].value, DATA_IMPORT_BYTES },
+    { 0x435A4u, 2, &SecondListItems[11].frame, DATA_IMPORT_BYTES },
+    { 0x435A6u, 2, &SecondListItems[11].pad1A, DATA_IMPORT_BYTES },
+    { 0x435A8u, 2, &SecondListMenu.flags, DATA_IMPORT_BYTES },
+    { 0x435AAu, 2, &SecondListMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x435B0u, 2, &SecondListMenu.count, DATA_IMPORT_BYTES },
+    { 0x435B2u, 2, &SecondListMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x435BCu, 2, &SecondListMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x435BEu, 2, &SecondListMenu.min, DATA_IMPORT_BYTES },
+    { 0x435C0u, 2, &SecondListMenu.max, DATA_IMPORT_BYTES },
+    { 0x435C2u, 2, &SecondListMenu.defX, DATA_IMPORT_BYTES },
+    { 0x435C4u, 2, &SecondListMenu.defY, DATA_IMPORT_BYTES },
+    { 0x435C6u, 2, &SecondListMenu.fired, DATA_IMPORT_BYTES },
+    { 0x435C8u, 2, &SecondListMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x435CAu, 2, &SecondListMenu.action, DATA_IMPORT_BYTES },
+    { 0x435CCu, 2, &FirstListItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x435CEu, 2, &FirstListItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x435D0u, 2, &FirstListItems[0].text, DATA_IMPORT_BYTES },
+    { 0x435D2u, 2, &FirstListItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x435E0u, 2, &FirstListItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x435E2u, 2, &FirstListItems[0].value, DATA_IMPORT_BYTES },
+    { 0x435E4u, 2, &FirstListItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x435E6u, 2, &FirstListItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x435E8u, 2, &FirstListItems[1].flags, DATA_IMPORT_BYTES },
+    { 0x435EAu, 2, &FirstListItems[1].text2, DATA_IMPORT_BYTES },
+    { 0x435ECu, 2, &FirstListItems[1].text, DATA_IMPORT_BYTES },
+    { 0x435EEu, 2, &FirstListItems[1].unused06, DATA_IMPORT_BYTES },
+    { 0x435FCu, 2, &FirstListItems[1].arg, DATA_IMPORT_BYTES },
+    { 0x435FEu, 2, &FirstListItems[1].value, DATA_IMPORT_BYTES },
+    { 0x43600u, 2, &FirstListItems[1].frame, DATA_IMPORT_BYTES },
+    { 0x43602u, 2, &FirstListItems[1].pad1A, DATA_IMPORT_BYTES },
+    { 0x43604u, 2, &FirstListItems[2].flags, DATA_IMPORT_BYTES },
+    { 0x43606u, 2, &FirstListItems[2].text2, DATA_IMPORT_BYTES },
+    { 0x43608u, 2, &FirstListItems[2].text, DATA_IMPORT_BYTES },
+    { 0x4360Au, 2, &FirstListItems[2].unused06, DATA_IMPORT_BYTES },
+    { 0x43618u, 2, &FirstListItems[2].arg, DATA_IMPORT_BYTES },
+    { 0x4361Au, 2, &FirstListItems[2].value, DATA_IMPORT_BYTES },
+    { 0x4361Cu, 2, &FirstListItems[2].frame, DATA_IMPORT_BYTES },
+    { 0x4361Eu, 2, &FirstListItems[2].pad1A, DATA_IMPORT_BYTES },
+    { 0x43620u, 2, &FirstListItems[3].flags, DATA_IMPORT_BYTES },
+    { 0x43622u, 2, &FirstListItems[3].text2, DATA_IMPORT_BYTES },
+    { 0x43624u, 2, &FirstListItems[3].text, DATA_IMPORT_BYTES },
+    { 0x43626u, 2, &FirstListItems[3].unused06, DATA_IMPORT_BYTES },
+    { 0x43634u, 2, &FirstListItems[3].arg, DATA_IMPORT_BYTES },
+    { 0x43636u, 2, &FirstListItems[3].value, DATA_IMPORT_BYTES },
+    { 0x43638u, 2, &FirstListItems[3].frame, DATA_IMPORT_BYTES },
+    { 0x4363Au, 2, &FirstListItems[3].pad1A, DATA_IMPORT_BYTES },
+    { 0x4363Cu, 2, &FirstListItems[4].flags, DATA_IMPORT_BYTES },
+    { 0x4363Eu, 2, &FirstListItems[4].text2, DATA_IMPORT_BYTES },
+    { 0x43640u, 2, &FirstListItems[4].text, DATA_IMPORT_BYTES },
+    { 0x43642u, 2, &FirstListItems[4].unused06, DATA_IMPORT_BYTES },
+    { 0x43650u, 2, &FirstListItems[4].arg, DATA_IMPORT_BYTES },
+    { 0x43652u, 2, &FirstListItems[4].value, DATA_IMPORT_BYTES },
+    { 0x43654u, 2, &FirstListItems[4].frame, DATA_IMPORT_BYTES },
+    { 0x43656u, 2, &FirstListItems[4].pad1A, DATA_IMPORT_BYTES },
+    { 0x43658u, 2, &FirstListItems[5].flags, DATA_IMPORT_BYTES },
+    { 0x4365Au, 2, &FirstListItems[5].text2, DATA_IMPORT_BYTES },
+    { 0x4365Cu, 2, &FirstListItems[5].text, DATA_IMPORT_BYTES },
+    { 0x4365Eu, 2, &FirstListItems[5].unused06, DATA_IMPORT_BYTES },
+    { 0x4366Cu, 2, &FirstListItems[5].arg, DATA_IMPORT_BYTES },
+    { 0x4366Eu, 2, &FirstListItems[5].value, DATA_IMPORT_BYTES },
+    { 0x43670u, 2, &FirstListItems[5].frame, DATA_IMPORT_BYTES },
+    { 0x43672u, 2, &FirstListItems[5].pad1A, DATA_IMPORT_BYTES },
+    { 0x43674u, 2, &FirstListItems[6].flags, DATA_IMPORT_BYTES },
+    { 0x43676u, 2, &FirstListItems[6].text2, DATA_IMPORT_BYTES },
+    { 0x43678u, 2, &FirstListItems[6].text, DATA_IMPORT_BYTES },
+    { 0x4367Au, 2, &FirstListItems[6].unused06, DATA_IMPORT_BYTES },
+    { 0x43688u, 2, &FirstListItems[6].arg, DATA_IMPORT_BYTES },
+    { 0x4368Au, 2, &FirstListItems[6].value, DATA_IMPORT_BYTES },
+    { 0x4368Cu, 2, &FirstListItems[6].frame, DATA_IMPORT_BYTES },
+    { 0x4368Eu, 2, &FirstListItems[6].pad1A, DATA_IMPORT_BYTES },
+    { 0x43690u, 2, &FirstListItems[7].flags, DATA_IMPORT_BYTES },
+    { 0x43692u, 2, &FirstListItems[7].text2, DATA_IMPORT_BYTES },
+    { 0x43694u, 2, &FirstListItems[7].text, DATA_IMPORT_BYTES },
+    { 0x43696u, 2, &FirstListItems[7].unused06, DATA_IMPORT_BYTES },
+    { 0x436A4u, 2, &FirstListItems[7].arg, DATA_IMPORT_BYTES },
+    { 0x436A6u, 2, &FirstListItems[7].value, DATA_IMPORT_BYTES },
+    { 0x436A8u, 2, &FirstListItems[7].frame, DATA_IMPORT_BYTES },
+    { 0x436AAu, 2, &FirstListItems[7].pad1A, DATA_IMPORT_BYTES },
+    { 0x436ACu, 2, &FirstListItems[8].flags, DATA_IMPORT_BYTES },
+    { 0x436AEu, 2, &FirstListItems[8].text2, DATA_IMPORT_BYTES },
+    { 0x436B0u, 2, &FirstListItems[8].text, DATA_IMPORT_BYTES },
+    { 0x436B2u, 2, &FirstListItems[8].unused06, DATA_IMPORT_BYTES },
+    { 0x436C0u, 2, &FirstListItems[8].arg, DATA_IMPORT_BYTES },
+    { 0x436C2u, 2, &FirstListItems[8].value, DATA_IMPORT_BYTES },
+    { 0x436C4u, 2, &FirstListItems[8].frame, DATA_IMPORT_BYTES },
+    { 0x436C6u, 2, &FirstListItems[8].pad1A, DATA_IMPORT_BYTES },
+    { 0x436C8u, 2, &FirstListItems[9].flags, DATA_IMPORT_BYTES },
+    { 0x436CAu, 2, &FirstListItems[9].text2, DATA_IMPORT_BYTES },
+    { 0x436CCu, 2, &FirstListItems[9].text, DATA_IMPORT_BYTES },
+    { 0x436CEu, 2, &FirstListItems[9].unused06, DATA_IMPORT_BYTES },
+    { 0x436DCu, 2, &FirstListItems[9].arg, DATA_IMPORT_BYTES },
+    { 0x436DEu, 2, &FirstListItems[9].value, DATA_IMPORT_BYTES },
+    { 0x436E0u, 2, &FirstListItems[9].frame, DATA_IMPORT_BYTES },
+    { 0x436E2u, 2, &FirstListItems[9].pad1A, DATA_IMPORT_BYTES },
+    { 0x436E4u, 2, &FirstListItems[10].flags, DATA_IMPORT_BYTES },
+    { 0x436E6u, 2, &FirstListItems[10].text2, DATA_IMPORT_BYTES },
+    { 0x436E8u, 2, &FirstListItems[10].text, DATA_IMPORT_BYTES },
+    { 0x436EAu, 2, &FirstListItems[10].unused06, DATA_IMPORT_BYTES },
+    { 0x436F8u, 2, &FirstListItems[10].arg, DATA_IMPORT_BYTES },
+    { 0x436FAu, 2, &FirstListItems[10].value, DATA_IMPORT_BYTES },
+    { 0x436FCu, 2, &FirstListItems[10].frame, DATA_IMPORT_BYTES },
+    { 0x436FEu, 2, &FirstListItems[10].pad1A, DATA_IMPORT_BYTES },
+    { 0x43700u, 2, &FirstListItems[11].flags, DATA_IMPORT_BYTES },
+    { 0x43702u, 2, &FirstListItems[11].text2, DATA_IMPORT_BYTES },
+    { 0x43704u, 2, &FirstListItems[11].text, DATA_IMPORT_BYTES },
+    { 0x43706u, 2, &FirstListItems[11].unused06, DATA_IMPORT_BYTES },
+    { 0x43714u, 2, &FirstListItems[11].arg, DATA_IMPORT_BYTES },
+    { 0x43716u, 2, &FirstListItems[11].value, DATA_IMPORT_BYTES },
+    { 0x43718u, 2, &FirstListItems[11].frame, DATA_IMPORT_BYTES },
+    { 0x4371Au, 2, &FirstListItems[11].pad1A, DATA_IMPORT_BYTES },
+    { 0x4371Cu, 2, &FirstListItems[12].flags, DATA_IMPORT_BYTES },
+    { 0x4371Eu, 2, &FirstListItems[12].text2, DATA_IMPORT_BYTES },
+    { 0x43720u, 2, &FirstListItems[12].text, DATA_IMPORT_BYTES },
+    { 0x43722u, 2, &FirstListItems[12].unused06, DATA_IMPORT_BYTES },
+    { 0x43730u, 2, &FirstListItems[12].arg, DATA_IMPORT_BYTES },
+    { 0x43732u, 2, &FirstListItems[12].value, DATA_IMPORT_BYTES },
+    { 0x43734u, 2, &FirstListItems[12].frame, DATA_IMPORT_BYTES },
+    { 0x43736u, 2, &FirstListItems[12].pad1A, DATA_IMPORT_BYTES },
+    { 0x43738u, 2, &FirstListItems[13].flags, DATA_IMPORT_BYTES },
+    { 0x4373Au, 2, &FirstListItems[13].text2, DATA_IMPORT_BYTES },
+    { 0x4373Cu, 2, &FirstListItems[13].text, DATA_IMPORT_BYTES },
+    { 0x4373Eu, 2, &FirstListItems[13].unused06, DATA_IMPORT_BYTES },
+    { 0x4374Cu, 2, &FirstListItems[13].arg, DATA_IMPORT_BYTES },
+    { 0x4374Eu, 2, &FirstListItems[13].value, DATA_IMPORT_BYTES },
+    { 0x43750u, 2, &FirstListItems[13].frame, DATA_IMPORT_BYTES },
+    { 0x43752u, 2, &FirstListItems[13].pad1A, DATA_IMPORT_BYTES },
+    { 0x43754u, 2, &FirstListItems[14].flags, DATA_IMPORT_BYTES },
+    { 0x43756u, 2, &FirstListItems[14].text2, DATA_IMPORT_BYTES },
+    { 0x43758u, 2, &FirstListItems[14].text, DATA_IMPORT_BYTES },
+    { 0x4375Au, 2, &FirstListItems[14].unused06, DATA_IMPORT_BYTES },
+    { 0x43768u, 2, &FirstListItems[14].arg, DATA_IMPORT_BYTES },
+    { 0x4376Au, 2, &FirstListItems[14].value, DATA_IMPORT_BYTES },
+    { 0x4376Cu, 2, &FirstListItems[14].frame, DATA_IMPORT_BYTES },
+    { 0x4376Eu, 2, &FirstListItems[14].pad1A, DATA_IMPORT_BYTES },
+    { 0x43770u, 2, &FirstListItems[15].flags, DATA_IMPORT_BYTES },
+    { 0x43772u, 2, &FirstListItems[15].text2, DATA_IMPORT_BYTES },
+    { 0x43774u, 2, &FirstListItems[15].text, DATA_IMPORT_BYTES },
+    { 0x43776u, 2, &FirstListItems[15].unused06, DATA_IMPORT_BYTES },
+    { 0x43784u, 2, &FirstListItems[15].arg, DATA_IMPORT_BYTES },
+    { 0x43786u, 2, &FirstListItems[15].value, DATA_IMPORT_BYTES },
+    { 0x43788u, 2, &FirstListItems[15].frame, DATA_IMPORT_BYTES },
+    { 0x4378Au, 2, &FirstListItems[15].pad1A, DATA_IMPORT_BYTES },
+    { 0x4378Cu, 2, &FirstListMenu.flags, DATA_IMPORT_BYTES },
+    { 0x4378Eu, 2, &FirstListMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x43794u, 2, &FirstListMenu.count, DATA_IMPORT_BYTES },
+    { 0x43796u, 2, &FirstListMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x437A0u, 2, &FirstListMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x437A2u, 2, &FirstListMenu.min, DATA_IMPORT_BYTES },
+    { 0x437A4u, 2, &FirstListMenu.max, DATA_IMPORT_BYTES },
+    { 0x437A6u, 2, &FirstListMenu.defX, DATA_IMPORT_BYTES },
+    { 0x437A8u, 2, &FirstListMenu.defY, DATA_IMPORT_BYTES },
+    { 0x437AAu, 2, &FirstListMenu.fired, DATA_IMPORT_BYTES },
+    { 0x437ACu, 2, &FirstListMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x437AEu, 2, &FirstListMenu.action, DATA_IMPORT_BYTES },
+    { 0x437B0u, 2, &ThirdMenuInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x437B2u, 2, &ThirdMenuInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x437B8u, 2, &ThirdMenuInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x437BAu, 2, &ThirdMenuInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x437C0u, 2, &ThirdMenuInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x437C2u, 2, &ThirdMenuInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x437C8u, 2, &ThirdMenuInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x437CAu, 2, &ThirdMenuInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x437D0u, 2, &ThirdMenuInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x437D2u, 2, &ThirdMenuInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x437D8u, 2, &ThirdMenuInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x437DAu, 2, &ThirdMenuInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x437E0u, 2, &ThirdMenuItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x437E2u, 2, &ThirdMenuItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x437E4u, 2, &ThirdMenuItems[0].text, DATA_IMPORT_BYTES },
+    { 0x437E6u, 2, &ThirdMenuItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x437F4u, 2, &ThirdMenuItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x437F6u, 2, &ThirdMenuItems[0].value, DATA_IMPORT_BYTES },
+    { 0x437F8u, 2, &ThirdMenuItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x437FAu, 2, &ThirdMenuItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x437FCu, 2, &ThirdMenu.flags, DATA_IMPORT_BYTES },
+    { 0x437FEu, 2, &ThirdMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x43804u, 2, &ThirdMenu.count, DATA_IMPORT_BYTES },
+    { 0x43806u, 2, &ThirdMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x43810u, 2, &ThirdMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x43812u, 2, &ThirdMenu.min, DATA_IMPORT_BYTES },
+    { 0x43814u, 2, &ThirdMenu.max, DATA_IMPORT_BYTES },
+    { 0x43816u, 2, &ThirdMenu.defX, DATA_IMPORT_BYTES },
+    { 0x43818u, 2, &ThirdMenu.defY, DATA_IMPORT_BYTES },
+    { 0x4381Au, 2, &ThirdMenu.fired, DATA_IMPORT_BYTES },
+    { 0x4381Cu, 2, &ThirdMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x4381Eu, 2, &ThirdMenu.action, DATA_IMPORT_BYTES },
+    { 0x43820u, 2, &PauseMenuInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x43822u, 2, &PauseMenuInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x43828u, 2, &PauseMenuInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x4382Au, 2, &PauseMenuInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x43830u, 2, &PauseMenuInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x43832u, 2, &PauseMenuInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x43838u, 2, &PauseMenuInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x4383Au, 2, &PauseMenuInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x43840u, 2, &PauseMenuInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x43842u, 2, &PauseMenuInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x43848u, 2, &PauseMenuInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x4384Au, 2, &PauseMenuInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x43850u, 2, &PauseMenuInputs[6].code, DATA_IMPORT_BYTES },
+    { 0x43852u, 2, &PauseMenuInputs[6].pad02, DATA_IMPORT_BYTES },
+    { 0x43858u, 2, &PauseMenuInputs[7].code, DATA_IMPORT_BYTES },
+    { 0x4385Au, 2, &PauseMenuInputs[7].pad02, DATA_IMPORT_BYTES },
+    { 0x43860u, 2, &PauseMenuInputs[8].code, DATA_IMPORT_BYTES },
+    { 0x43862u, 2, &PauseMenuInputs[8].pad02, DATA_IMPORT_BYTES },
+    { 0x43868u, 2, &PauseMenuInputs[9].code, DATA_IMPORT_BYTES },
+    { 0x4386Au, 2, &PauseMenuInputs[9].pad02, DATA_IMPORT_BYTES },
+    { 0x43870u, 2, &PauseMenuInputs[10].code, DATA_IMPORT_BYTES },
+    { 0x43872u, 2, &PauseMenuInputs[10].pad02, DATA_IMPORT_BYTES },
+    { 0x43878u, 2, &PauseMenuInputs[11].code, DATA_IMPORT_BYTES },
+    { 0x4387Au, 2, &PauseMenuInputs[11].pad02, DATA_IMPORT_BYTES },
+    { 0x43880u, 2, &PauseMenuInputs[12].code, DATA_IMPORT_BYTES },
+    { 0x43882u, 2, &PauseMenuInputs[12].pad02, DATA_IMPORT_BYTES },
+    { 0x43888u, 2, &PauseMenuInputs[13].code, DATA_IMPORT_BYTES },
+    { 0x4388Au, 2, &PauseMenuInputs[13].pad02, DATA_IMPORT_BYTES },
+    { 0x43890u, 2, &PauseMenuInputs[14].code, DATA_IMPORT_BYTES },
+    { 0x43892u, 2, &PauseMenuInputs[14].pad02, DATA_IMPORT_BYTES },
+    { 0x43898u, 2, &PauseMenuInputs[15].code, DATA_IMPORT_BYTES },
+    { 0x4389Au, 2, &PauseMenuInputs[15].pad02, DATA_IMPORT_BYTES },
+    { 0x438A0u, 2, &PauseMenuInputs[16].code, DATA_IMPORT_BYTES },
+    { 0x438A2u, 2, &PauseMenuInputs[16].pad02, DATA_IMPORT_BYTES },
+    { 0x438A8u, 2, &PauseMenuInputs[17].code, DATA_IMPORT_BYTES },
+    { 0x438AAu, 2, &PauseMenuInputs[17].pad02, DATA_IMPORT_BYTES },
+    { 0x438B0u, 2, &PauseMenuInputs[18].code, DATA_IMPORT_BYTES },
+    { 0x438B2u, 2, &PauseMenuInputs[18].pad02, DATA_IMPORT_BYTES },
+    { 0x438B8u, 2, &PauseMenuInputs[19].code, DATA_IMPORT_BYTES },
+    { 0x438BAu, 2, &PauseMenuInputs[19].pad02, DATA_IMPORT_BYTES },
+    { 0x438C0u, 2, &PauseMenuInputs[20].code, DATA_IMPORT_BYTES },
+    { 0x438C2u, 2, &PauseMenuInputs[20].pad02, DATA_IMPORT_BYTES },
+    { 0x438C8u, 2, &PauseMenuInputs[21].code, DATA_IMPORT_BYTES },
+    { 0x438CAu, 2, &PauseMenuInputs[21].pad02, DATA_IMPORT_BYTES },
+    { 0x438D0u, 2, &PauseMenuInputs[22].code, DATA_IMPORT_BYTES },
+    { 0x438D2u, 2, &PauseMenuInputs[22].pad02, DATA_IMPORT_BYTES },
+    { 0x438D8u, 2, &PauseMenuInputs[23].code, DATA_IMPORT_BYTES },
+    { 0x438DAu, 2, &PauseMenuInputs[23].pad02, DATA_IMPORT_BYTES },
+    { 0x438E0u, 2, &PauseMenuInputs[24].code, DATA_IMPORT_BYTES },
+    { 0x438E2u, 2, &PauseMenuInputs[24].pad02, DATA_IMPORT_BYTES },
+    { 0x438E8u, 2, &PauseMenuInputs[25].code, DATA_IMPORT_BYTES },
+    { 0x438EAu, 2, &PauseMenuInputs[25].pad02, DATA_IMPORT_BYTES },
+    { 0x438F0u, 2, &PauseMenuInputs[26].code, DATA_IMPORT_BYTES },
+    { 0x438F2u, 2, &PauseMenuInputs[26].pad02, DATA_IMPORT_BYTES },
+    { 0x438F8u, 2, &PauseMenuInputs[27].code, DATA_IMPORT_BYTES },
+    { 0x438FAu, 2, &PauseMenuInputs[27].pad02, DATA_IMPORT_BYTES },
+    { 0x43900u, 2, &PauseMenuInputs[28].code, DATA_IMPORT_BYTES },
+    { 0x43902u, 2, &PauseMenuInputs[28].pad02, DATA_IMPORT_BYTES },
+    { 0x43908u, 2, &PauseMenuInputs[29].code, DATA_IMPORT_BYTES },
+    { 0x4390Au, 2, &PauseMenuInputs[29].pad02, DATA_IMPORT_BYTES },
+    { 0x43910u, 2, &PauseMenuInputs[30].code, DATA_IMPORT_BYTES },
+    { 0x43912u, 2, &PauseMenuInputs[30].pad02, DATA_IMPORT_BYTES },
+    { 0x43918u, 2, &PauseMenuInputs[31].code, DATA_IMPORT_BYTES },
+    { 0x4391Au, 2, &PauseMenuInputs[31].pad02, DATA_IMPORT_BYTES },
+    { 0x43920u, 2, &PauseMenuItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x43922u, 2, &PauseMenuItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x43924u, 2, &PauseMenuItems[0].text, DATA_IMPORT_BYTES },
+    { 0x43926u, 2, &PauseMenuItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x43934u, 2, &PauseMenuItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x43936u, 2, &PauseMenuItems[0].value, DATA_IMPORT_BYTES },
+    { 0x43938u, 2, &PauseMenuItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x4393Au, 2, &PauseMenuItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x4393Cu, 2, &PauseMenuItems[1].flags, DATA_IMPORT_BYTES },
+    { 0x4393Eu, 2, &PauseMenuItems[1].text2, DATA_IMPORT_BYTES },
+    { 0x43940u, 2, &PauseMenuItems[1].text, DATA_IMPORT_BYTES },
+    { 0x43942u, 2, &PauseMenuItems[1].unused06, DATA_IMPORT_BYTES },
+    { 0x43950u, 2, &PauseMenuItems[1].arg, DATA_IMPORT_BYTES },
+    { 0x43952u, 2, &PauseMenuItems[1].value, DATA_IMPORT_BYTES },
+    { 0x43954u, 2, &PauseMenuItems[1].frame, DATA_IMPORT_BYTES },
+    { 0x43956u, 2, &PauseMenuItems[1].pad1A, DATA_IMPORT_BYTES },
+    { 0x43958u, 2, &PauseMenuItems[2].flags, DATA_IMPORT_BYTES },
+    { 0x4395Au, 2, &PauseMenuItems[2].text2, DATA_IMPORT_BYTES },
+    { 0x4395Cu, 2, &PauseMenuItems[2].text, DATA_IMPORT_BYTES },
+    { 0x4395Eu, 2, &PauseMenuItems[2].unused06, DATA_IMPORT_BYTES },
+    { 0x4396Cu, 2, &PauseMenuItems[2].arg, DATA_IMPORT_BYTES },
+    { 0x4396Eu, 2, &PauseMenuItems[2].value, DATA_IMPORT_BYTES },
+    { 0x43970u, 2, &PauseMenuItems[2].frame, DATA_IMPORT_BYTES },
+    { 0x43972u, 2, &PauseMenuItems[2].pad1A, DATA_IMPORT_BYTES },
+    { 0x43974u, 2, &PauseMenuItems[3].flags, DATA_IMPORT_BYTES },
+    { 0x43976u, 2, &PauseMenuItems[3].text2, DATA_IMPORT_BYTES },
+    { 0x43978u, 2, &PauseMenuItems[3].text, DATA_IMPORT_BYTES },
+    { 0x4397Au, 2, &PauseMenuItems[3].unused06, DATA_IMPORT_BYTES },
+    { 0x43988u, 2, &PauseMenuItems[3].arg, DATA_IMPORT_BYTES },
+    { 0x4398Au, 2, &PauseMenuItems[3].value, DATA_IMPORT_BYTES },
+    { 0x4398Cu, 2, &PauseMenuItems[3].frame, DATA_IMPORT_BYTES },
+    { 0x4398Eu, 2, &PauseMenuItems[3].pad1A, DATA_IMPORT_BYTES },
+    { 0x43990u, 2, &PauseMenuItems[4].flags, DATA_IMPORT_BYTES },
+    { 0x43992u, 2, &PauseMenuItems[4].text2, DATA_IMPORT_BYTES },
+    { 0x43994u, 2, &PauseMenuItems[4].text, DATA_IMPORT_BYTES },
+    { 0x43996u, 2, &PauseMenuItems[4].unused06, DATA_IMPORT_BYTES },
+    { 0x439A4u, 2, &PauseMenuItems[4].arg, DATA_IMPORT_BYTES },
+    { 0x439A6u, 2, &PauseMenuItems[4].value, DATA_IMPORT_BYTES },
+    { 0x439A8u, 2, &PauseMenuItems[4].frame, DATA_IMPORT_BYTES },
+    { 0x439AAu, 2, &PauseMenuItems[4].pad1A, DATA_IMPORT_BYTES },
+    { 0x439ACu, 2, &PauseMenuItems[5].flags, DATA_IMPORT_BYTES },
+    { 0x439AEu, 2, &PauseMenuItems[5].text2, DATA_IMPORT_BYTES },
+    { 0x439B0u, 2, &PauseMenuItems[5].text, DATA_IMPORT_BYTES },
+    { 0x439B2u, 2, &PauseMenuItems[5].unused06, DATA_IMPORT_BYTES },
+    { 0x439C0u, 2, &PauseMenuItems[5].arg, DATA_IMPORT_BYTES },
+    { 0x439C2u, 2, &PauseMenuItems[5].value, DATA_IMPORT_BYTES },
+    { 0x439C4u, 2, &PauseMenuItems[5].frame, DATA_IMPORT_BYTES },
+    { 0x439C6u, 2, &PauseMenuItems[5].pad1A, DATA_IMPORT_BYTES },
+    { 0x439C8u, 2, &MainPauseMenu.flags, DATA_IMPORT_BYTES },
+    { 0x439CAu, 2, &MainPauseMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x439D0u, 2, &MainPauseMenu.count, DATA_IMPORT_BYTES },
+    { 0x439D2u, 2, &MainPauseMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x439DCu, 2, &MainPauseMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x439DEu, 2, &MainPauseMenu.min, DATA_IMPORT_BYTES },
+    { 0x439E0u, 2, &MainPauseMenu.max, DATA_IMPORT_BYTES },
+    { 0x439E2u, 2, &MainPauseMenu.defX, DATA_IMPORT_BYTES },
+    { 0x439E4u, 2, &MainPauseMenu.defY, DATA_IMPORT_BYTES },
+    { 0x439E6u, 2, &MainPauseMenu.fired, DATA_IMPORT_BYTES },
+    { 0x439E8u, 2, &MainPauseMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x439EAu, 2, &MainPauseMenu.action, DATA_IMPORT_BYTES },
+    { 0x439ECu, 2, &SoundMenuInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x439EEu, 2, &SoundMenuInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x439F4u, 2, &SoundMenuInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x439F6u, 2, &SoundMenuInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x439FCu, 2, &SoundMenuInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x439FEu, 2, &SoundMenuInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x43A04u, 2, &SoundMenuInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x43A06u, 2, &SoundMenuInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x43A0Cu, 2, &SoundMenuInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x43A0Eu, 2, &SoundMenuInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x43A14u, 2, &SoundMenuInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x43A16u, 2, &SoundMenuInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x43A1Cu, 2, &SoundMenuItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x43A1Eu, 2, &SoundMenuItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x43A20u, 2, &SoundMenuItems[0].text, DATA_IMPORT_BYTES },
+    { 0x43A22u, 2, &SoundMenuItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x43A30u, 2, &SoundMenuItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x43A32u, 2, &SoundMenuItems[0].value, DATA_IMPORT_BYTES },
+    { 0x43A34u, 2, &SoundMenuItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x43A36u, 2, &SoundMenuItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x43A38u, 2, &SoundSubMenu.flags, DATA_IMPORT_BYTES },
+    { 0x43A3Au, 2, &SoundSubMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x43A40u, 2, &SoundSubMenu.count, DATA_IMPORT_BYTES },
+    { 0x43A42u, 2, &SoundSubMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x43A4Cu, 2, &SoundSubMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x43A4Eu, 2, &SoundSubMenu.min, DATA_IMPORT_BYTES },
+    { 0x43A50u, 2, &SoundSubMenu.max, DATA_IMPORT_BYTES },
+    { 0x43A52u, 2, &SoundSubMenu.defX, DATA_IMPORT_BYTES },
+    { 0x43A54u, 2, &SoundSubMenu.defY, DATA_IMPORT_BYTES },
+    { 0x43A56u, 2, &SoundSubMenu.fired, DATA_IMPORT_BYTES },
+    { 0x43A58u, 2, &SoundSubMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x43A5Au, 2, &SoundSubMenu.action, DATA_IMPORT_BYTES },
+    { 0x43CACu, 2, &GaugeColumnLines[0].text, DATA_IMPORT_BYTES },
+    { 0x43CAEu, 2, &GaugeColumnLines[0].pad, DATA_IMPORT_BYTES },
+    { 0x43CB4u, 2, &GaugeColumnLines[1].text, DATA_IMPORT_BYTES },
+    { 0x43CB6u, 2, &GaugeColumnLines[1].pad, DATA_IMPORT_BYTES },
+    { 0x43CBCu, 2, &GaugeColumnLines[2].text, DATA_IMPORT_BYTES },
+    { 0x43CBEu, 2, &GaugeColumnLines[2].pad, DATA_IMPORT_BYTES },
     { 0, sizeof(BatmanComboScript), BatmanComboScript, DATA_IMPORT_ZERO },
     { 0x43CDCu, 20, &BatmanComboScript[0].cmd, DATA_IMPORT_BYTES },
     { 0x43CFCu, 20, &BatmanComboScript[1].cmd, DATA_IMPORT_BYTES },
@@ -2282,6 +2999,46 @@ static const DataImportField Fields[] = {
     { 0x445F4u, 4, &DebugMenuLines[3].prev, DATA_IMPORT_BYTES },
     { 0x445F8u, 4, &DebugMenuLines[3].min, DATA_IMPORT_BYTES },
     { 0x445FCu, 4, &DebugMenuLines[3].max, DATA_IMPORT_BYTES },
+    { 0x450D0u, 2, &CursorMenuInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x450D2u, 2, &CursorMenuInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x450D8u, 2, &CursorMenuInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x450DAu, 2, &CursorMenuInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x450E0u, 2, &CursorMenuInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x450E2u, 2, &CursorMenuInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x450E8u, 2, &CursorMenuInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x450EAu, 2, &CursorMenuInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x450F0u, 2, &CursorMenuInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x450F2u, 2, &CursorMenuInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x450F8u, 2, &CursorMenuInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x450FAu, 2, &CursorMenuInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x45100u, 2, &CursorMenuInputs[6].code, DATA_IMPORT_BYTES },
+    { 0x45102u, 2, &CursorMenuInputs[6].pad02, DATA_IMPORT_BYTES },
+    { 0x45108u, 2, &CursorMenuInputs[7].code, DATA_IMPORT_BYTES },
+    { 0x4510Au, 2, &CursorMenuInputs[7].pad02, DATA_IMPORT_BYTES },
+    { 0x45110u, 2, &CursorMenuInputs[8].code, DATA_IMPORT_BYTES },
+    { 0x45112u, 2, &CursorMenuInputs[8].pad02, DATA_IMPORT_BYTES },
+    { 0x45118u, 2, &CursorMenuInputs[9].code, DATA_IMPORT_BYTES },
+    { 0x4511Au, 2, &CursorMenuInputs[9].pad02, DATA_IMPORT_BYTES },
+    { 0x45120u, 2, &CursorMenuItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x45122u, 2, &CursorMenuItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x45124u, 2, &CursorMenuItems[0].text, DATA_IMPORT_BYTES },
+    { 0x45126u, 2, &CursorMenuItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x45134u, 2, &CursorMenuItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x45136u, 2, &CursorMenuItems[0].value, DATA_IMPORT_BYTES },
+    { 0x45138u, 2, &CursorMenuItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x4513Au, 2, &CursorMenuItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x4513Cu, 2, &CursorMenu.flags, DATA_IMPORT_BYTES },
+    { 0x4513Eu, 2, &CursorMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x45144u, 2, &CursorMenu.count, DATA_IMPORT_BYTES },
+    { 0x45146u, 2, &CursorMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x45150u, 2, &CursorMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x45152u, 2, &CursorMenu.min, DATA_IMPORT_BYTES },
+    { 0x45154u, 2, &CursorMenu.max, DATA_IMPORT_BYTES },
+    { 0x45156u, 2, &CursorMenu.defX, DATA_IMPORT_BYTES },
+    { 0x45158u, 2, &CursorMenu.defY, DATA_IMPORT_BYTES },
+    { 0x4515Au, 2, &CursorMenu.fired, DATA_IMPORT_BYTES },
+    { 0x4515Cu, 2, &CursorMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x4515Eu, 2, &CursorMenu.action, DATA_IMPORT_BYTES },
 };
 
 int Data_ImportOvl2(const u8 *image, u32 length)
@@ -2484,136 +3241,338 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     ScriptCommandHandlers[46] = ImportCallback_44;
     ScriptCommandHandlers[47] = ImportCallback_45;
     ScriptCommandHandlers[48] = Import_ClearAnimWord10E0;
-    ScriptHandlerTable[0] = ImportCallback_47;
-    ScriptHandlerTable[1] = ImportCallback_48;
-    ScriptHandlerTable[2] = ImportCallback_49;
-    ScriptHandlerTable[3] = ImportCallback_50;
-    ScriptHandlerTable[4] = ImportCallback_51;
-    ScriptHandlerTable[5] = ImportCallback_52;
-    ScriptHandlerTable[6] = ImportCallback_53;
-    ScriptHandlerTable[7] = ImportCallback_54;
-    ScriptHandlerTable[8] = ImportCallback_54;
-    ScriptHandlerTable[9] = ImportCallback_54;
-    ScriptHandlerTable[10] = ImportCallback_55;
-    ScriptHandlerTable[11] = ImportCallback_56;
-    ScriptHandlerTable[12] = ImportCallback_57;
-    ScriptHandlerTable[13] = ImportCallback_58;
-    ScriptHandlerTable[14] = ImportCallback_59;
-    ScriptHandlerTable[15] = ImportCallback_60;
-    ScriptHandlerTable[16] = ImportCallback_54;
-    ScriptHandlerTable[17] = ImportCallback_54;
-    ScriptHandlerTable[18] = ImportCallback_54;
-    ScriptHandlerTable[19] = ImportCallback_54;
-    ScriptHandlerTable[20] = ImportCallback_61;
-    ScriptHandlerTable[21] = ImportCallback_62;
-    ScriptHandlerTable[22] = ImportCallback_63;
-    ScriptHandlerTable[23] = ImportCallback_64;
-    ScriptHandlerTable[24] = ImportCallback_65;
-    ScriptHandlerTable[25] = ImportCallback_66;
-    ScriptHandlerTable[26] = ImportCallback_67;
-    ScriptHandlerTable[27] = ImportCallback_54;
-    ScriptHandlerTable[28] = ImportCallback_68;
-    ScriptHandlerTable[29] = ImportCallback_54;
-    ScriptHandlerTable[30] = ImportCallback_69;
-    ScriptHandlerTable[31] = ImportCallback_70;
-    ScriptHandlerTable[32] = ImportCallback_71;
-    ScriptHandlerTable[33] = ImportCallback_72;
-    ScriptHandlerTable[34] = ImportCallback_73;
-    ScriptHandlerTable[35] = ImportCallback_74;
-    ScriptHandlerTable[36] = ImportCallback_75;
-    ScriptHandlerTable[37] = ImportCallback_76;
-    ScriptHandlerTable[38] = ImportCallback_54;
-    ScriptHandlerTable[39] = ImportCallback_54;
-    ScriptHandlerTable[40] = ImportCallback_54;
-    ScriptHandlerTable[41] = ImportCallback_54;
-    ScriptHandlerTable[42] = ImportCallback_54;
-    ScriptHandlerTable[43] = ImportCallback_54;
-    ScriptHandlerTable[44] = ImportCallback_54;
-    ScriptHandlerTable[45] = ImportCallback_54;
-    ScriptHandlerTable[46] = ImportCallback_54;
-    ScriptHandlerTable[47] = ImportCallback_54;
-    ScriptHandlerTable[48] = ImportCallback_54;
-    ScriptHandlerTable[49] = ImportCallback_54;
-    ScriptHandlerTable[50] = ImportCallback_77;
-    ScriptHandlerTable[51] = ImportCallback_78;
-    ScriptHandlerTable[52] = ImportCallback_79;
-    ScriptHandlerTable[53] = ImportCallback_80;
-    ScriptHandlerTable[54] = ImportCallback_81;
-    ScriptHandlerTable[55] = ImportCallback_82;
-    ScriptHandlerTable[56] = ImportCallback_83;
-    ScriptHandlerTable[57] = ImportCallback_84;
-    ScriptHandlerTable[58] = ImportCallback_85;
-    ScriptHandlerTable[59] = ImportCallback_86;
-    ScriptHandlerTable[60] = ImportCallback_87;
-    ScriptHandlerTable[61] = ImportCallback_88;
-    ScriptHandlerTable[62] = ImportCallback_89;
-    ScriptHandlerTable[63] = ImportCallback_90;
-    ScriptHandlerTable[64] = ImportCallback_91;
-    ScriptHandlerTable[65] = ImportCallback_92;
-    ScriptHandlerTable[66] = ImportCallback_54;
-    ScriptHandlerTable[67] = ImportCallback_93;
-    ScriptHandlerTable[68] = ImportCallback_94;
-    ScriptHandlerTable[69] = ImportCallback_95;
-    ScriptHandlerTable[70] = ImportCallback_96;
-    ScriptHandlerTable[71] = ImportCallback_97;
-    ScriptHandlerTable[72] = ImportCallback_98;
-    ScriptHandlerTable[73] = ImportCallback_54;
-    ScriptHandlerTable[74] = ImportCallback_54;
-    ScriptHandlerTable[75] = ImportCallback_54;
-    ScriptHandlerTable[76] = ImportCallback_99;
-    ScriptHandlerTable[77] = ImportCallback_100;
-    ScriptHandlerTable[78] = ImportCallback_101;
-    ScriptHandlerTable[79] = ImportCallback_102;
-    ScriptHandlerTable[80] = ImportCallback_103;
-    ScriptHandlerTable[81] = ImportCallback_104;
-    ScriptHandlerTable[82] = ImportCallback_105;
-    ScriptHandlerTable[83] = ImportCallback_106;
-    ScriptHandlerTable[84] = ImportCallback_107;
-    ScriptHandlerTable[85] = ImportCallback_108;
-    ScriptHandlerTable[86] = ImportCallback_109;
-    ScriptHandlerTable[87] = ImportCallback_110;
-    ScriptHandlerTable[88] = ImportCallback_111;
-    ScriptHandlerTable[89] = ImportCallback_112;
-    ScriptHandlerTable[90] = ImportCallback_113;
-    ScriptHandlerTable[91] = ImportCallback_114;
-    ScriptHandlerTable[92] = ImportCallback_115;
-    ScriptHandlerTable[93] = ImportCallback_116;
-    ScriptHandlerTable[94] = ImportCallback_117;
-    ScriptHandlerTable[95] = ImportCallback_118;
-    ScriptHandlerTable[96] = ImportCallback_119;
-    ScriptHandlerTable[97] = ImportCallback_120;
-    ScriptHandlerTable[98] = ImportCallback_121;
-    ScriptHandlerTable[99] = ImportCallback_122;
-    ScriptHandlerTable[100] = ImportCallback_123;
-    ScriptHandlerTable[101] = ImportCallback_124;
-    ScriptHandlerTable[102] = ImportCallback_125;
-    ScriptHandlerTable[103] = ImportCallback_126;
-    ScriptHandlerTable[104] = ImportCallback_127;
-    ScriptHandlerTable[105] = ImportCallback_54;
-    ScriptHandlerTable[106] = ImportCallback_128;
-    ScriptHandlerTable[107] = ImportCallback_129;
-    ScriptHandlerTable[108] = ImportCallback_54;
-    ScriptHandlerTable[109] = ImportCallback_130;
-    ScriptHandlerTable[110] = ImportCallback_131;
-    ScriptHandlerTable[111] = ImportCallback_132;
-    ScriptHandlerTable[112] = ImportCallback_133;
-    ScriptHandlerTable[113] = ImportCallback_54;
-    ScriptHandlerTable[114] = ImportCallback_54;
-    ScriptHandlerTable[115] = ImportCallback_54;
-    ScriptHandlerTable[116] = ImportCallback_54;
-    ScriptHandlerTable[117] = ImportCallback_54;
-    ScriptHandlerTable[118] = ImportCallback_54;
-    ScriptHandlerTable[119] = ImportCallback_54;
-    ScriptHandlerTable[120] = ImportCallback_134;
-    ScriptHandlerTable[121] = ImportCallback_135;
-    ScriptHandlerTable[122] = ImportCallback_136;
-    ScriptHandlerTable[123] = ImportCallback_137;
-    ScriptHandlerTable[124] = ImportCallback_138;
-    ScriptHandlerTable[125] = ImportCallback_139;
-    ScriptHandlerTable[126] = ImportCallback_140;
-    ScriptHandlerTable[127] = ImportCallback_141;
-    ScriptHandlerTable[128] = ImportCallback_142;
-    ScriptHandlerTable[129] = ImportCallback_143;
+    GadgetListInputs[0].fn = ImportCallback_47;
+    GadgetListInputs[1].fn = ImportCallback_48;
+    GadgetListInputs[2].fn = ImportCallback_48;
+    GadgetListInputs[3].fn = ImportCallback_49;
+    GadgetListInputs[4].fn = ImportCallback_50;
+    GadgetListInputs[5].fn = ImportCallback_51;
+    GadgetListInputs[6].fn = ImportCallback_52;
+    GadgetListInputs[7].fn = NULL;
+    GadgetListInputs[8].fn = ImportCallback_47;
+    GadgetListInputs[9].fn = ImportCallback_53;
+    GadgetListInputs[10].fn = ImportCallback_53;
+    GadgetListInputs[11].fn = ImportCallback_49;
+    GadgetListInputs[12].fn = ImportCallback_50;
+    GadgetListInputs[13].fn = ImportCallback_51;
+    GadgetListInputs[14].fn = ImportCallback_52;
+    GadgetListInputs[15].fn = NULL;
+    GadgetListInputs[16].fn = ImportCallback_47;
+    GadgetListInputs[17].fn = ImportCallback_53;
+    GadgetListInputs[18].fn = ImportCallback_53;
+    GadgetListInputs[19].fn = ImportCallback_49;
+    GadgetListInputs[20].fn = ImportCallback_50;
+    GadgetListInputs[21].fn = ImportCallback_52;
+    GadgetListInputs[22].fn = ImportCallback_54;
+    GadgetListInputs[23].fn = NULL;
+    GadgetListInputs[24].fn = ImportCallback_47;
+    GadgetListInputs[25].fn = ImportCallback_55;
+    GadgetListInputs[26].fn = ImportCallback_55;
+    GadgetListInputs[27].fn = ImportCallback_49;
+    GadgetListInputs[28].fn = ImportCallback_50;
+    GadgetListInputs[29].fn = ImportCallback_51;
+    GadgetListInputs[30].fn = ImportCallback_52;
+    GadgetListInputs[31].fn = NULL;
+    SecondListItems[0].input = &GadgetListInputs[0];
+    SecondListItems[0].onEnter = NULL;
+    SecondListItems[0].onDraw = ImportCallback_56;
+    SecondListItems[1].input = &GadgetListInputs[0];
+    SecondListItems[1].onEnter = NULL;
+    SecondListItems[1].onDraw = ImportCallback_56;
+    SecondListItems[2].input = &GadgetListInputs[0];
+    SecondListItems[2].onEnter = NULL;
+    SecondListItems[2].onDraw = ImportCallback_56;
+    SecondListItems[3].input = &GadgetListInputs[0];
+    SecondListItems[3].onEnter = NULL;
+    SecondListItems[3].onDraw = ImportCallback_56;
+    SecondListItems[4].input = &GadgetListInputs[0];
+    SecondListItems[4].onEnter = NULL;
+    SecondListItems[4].onDraw = ImportCallback_56;
+    SecondListItems[5].input = &GadgetListInputs[0];
+    SecondListItems[5].onEnter = NULL;
+    SecondListItems[5].onDraw = ImportCallback_56;
+    SecondListItems[6].input = &GadgetListInputs[0];
+    SecondListItems[6].onEnter = NULL;
+    SecondListItems[6].onDraw = ImportCallback_56;
+    SecondListItems[7].input = &GadgetListInputs[8];
+    SecondListItems[7].onEnter = NULL;
+    SecondListItems[7].onDraw = ImportCallback_57;
+    SecondListItems[8].input = &GadgetListInputs[8];
+    SecondListItems[8].onEnter = NULL;
+    SecondListItems[8].onDraw = ImportCallback_57;
+    SecondListItems[9].input = &GadgetListInputs[8];
+    SecondListItems[9].onEnter = NULL;
+    SecondListItems[9].onDraw = ImportCallback_56;
+    SecondListItems[10].input = &GadgetListInputs[8];
+    SecondListItems[10].onEnter = NULL;
+    SecondListItems[10].onDraw = ImportCallback_57;
+    SecondListItems[11].input = &GadgetListInputs[24];
+    SecondListItems[11].onEnter = NULL;
+    SecondListItems[11].onDraw = ImportCallback_56;
+    SecondListMenu.items = &SecondListItems[0];
+    SecondListMenu.onUpdate = ImportCallback_58;
+    SecondListMenu.onSelect = ImportCallback_59;
+    FirstListItems[0].input = &GadgetListInputs[16];
+    FirstListItems[0].onEnter = NULL;
+    FirstListItems[0].onDraw = ImportCallback_57;
+    FirstListItems[1].input = &GadgetListInputs[16];
+    FirstListItems[1].onEnter = NULL;
+    FirstListItems[1].onDraw = ImportCallback_57;
+    FirstListItems[2].input = &GadgetListInputs[16];
+    FirstListItems[2].onEnter = NULL;
+    FirstListItems[2].onDraw = ImportCallback_57;
+    FirstListItems[3].input = &GadgetListInputs[16];
+    FirstListItems[3].onEnter = NULL;
+    FirstListItems[3].onDraw = ImportCallback_57;
+    FirstListItems[4].input = &GadgetListInputs[16];
+    FirstListItems[4].onEnter = NULL;
+    FirstListItems[4].onDraw = ImportCallback_57;
+    FirstListItems[5].input = &GadgetListInputs[16];
+    FirstListItems[5].onEnter = NULL;
+    FirstListItems[5].onDraw = ImportCallback_57;
+    FirstListItems[6].input = &GadgetListInputs[16];
+    FirstListItems[6].onEnter = NULL;
+    FirstListItems[6].onDraw = ImportCallback_57;
+    FirstListItems[7].input = &GadgetListInputs[16];
+    FirstListItems[7].onEnter = NULL;
+    FirstListItems[7].onDraw = ImportCallback_57;
+    FirstListItems[8].input = &GadgetListInputs[16];
+    FirstListItems[8].onEnter = NULL;
+    FirstListItems[8].onDraw = ImportCallback_57;
+    FirstListItems[9].input = &GadgetListInputs[16];
+    FirstListItems[9].onEnter = NULL;
+    FirstListItems[9].onDraw = ImportCallback_57;
+    FirstListItems[10].input = &GadgetListInputs[16];
+    FirstListItems[10].onEnter = NULL;
+    FirstListItems[10].onDraw = ImportCallback_57;
+    FirstListItems[11].input = &GadgetListInputs[16];
+    FirstListItems[11].onEnter = NULL;
+    FirstListItems[11].onDraw = ImportCallback_57;
+    FirstListItems[12].input = &GadgetListInputs[16];
+    FirstListItems[12].onEnter = NULL;
+    FirstListItems[12].onDraw = ImportCallback_57;
+    FirstListItems[13].input = &GadgetListInputs[16];
+    FirstListItems[13].onEnter = NULL;
+    FirstListItems[13].onDraw = ImportCallback_57;
+    FirstListItems[14].input = &GadgetListInputs[16];
+    FirstListItems[14].onEnter = NULL;
+    FirstListItems[14].onDraw = ImportCallback_57;
+    FirstListItems[15].input = &GadgetListInputs[16];
+    FirstListItems[15].onEnter = NULL;
+    FirstListItems[15].onDraw = ImportCallback_57;
+    FirstListMenu.items = &FirstListItems[0];
+    FirstListMenu.onUpdate = ImportCallback_60;
+    FirstListMenu.onSelect = ImportCallback_59;
+    ThirdMenuInputs[0].fn = ImportCallback_47;
+    ThirdMenuInputs[1].fn = ImportCallback_61;
+    ThirdMenuInputs[2].fn = ImportCallback_62;
+    ThirdMenuInputs[3].fn = ImportCallback_54;
+    ThirdMenuInputs[4].fn = ImportCallback_51;
+    ThirdMenuInputs[5].fn = NULL;
+    ThirdMenuItems[0].input = &ThirdMenuInputs[0];
+    ThirdMenuItems[0].onEnter = NULL;
+    ThirdMenuItems[0].onDraw = NULL;
+    ThirdMenu.items = &ThirdMenuItems[0];
+    ThirdMenu.onUpdate = ImportCallback_63;
+    ThirdMenu.onSelect = NULL;
+    PauseMenuInputs[0].fn = ImportCallback_64;
+    PauseMenuInputs[1].fn = ImportCallback_65;
+    PauseMenuInputs[2].fn = ImportCallback_66;
+    PauseMenuInputs[3].fn = ImportCallback_67;
+    PauseMenuInputs[4].fn = ImportCallback_68;
+    PauseMenuInputs[5].fn = NULL;
+    PauseMenuInputs[6].fn = ImportCallback_64;
+    PauseMenuInputs[7].fn = ImportCallback_65;
+    PauseMenuInputs[8].fn = ImportCallback_66;
+    PauseMenuInputs[9].fn = ImportCallback_67;
+    PauseMenuInputs[10].fn = ImportCallback_68;
+    PauseMenuInputs[11].fn = NULL;
+    PauseMenuInputs[12].fn = ImportCallback_65;
+    PauseMenuInputs[13].fn = ImportCallback_66;
+    PauseMenuInputs[14].fn = ImportCallback_69;
+    PauseMenuInputs[15].fn = ImportCallback_64;
+    PauseMenuInputs[16].fn = NULL;
+    PauseMenuInputs[17].fn = ImportCallback_65;
+    PauseMenuInputs[18].fn = ImportCallback_66;
+    PauseMenuInputs[19].fn = ImportCallback_69;
+    PauseMenuInputs[20].fn = ImportCallback_64;
+    PauseMenuInputs[21].fn = NULL;
+    PauseMenuInputs[22].fn = ImportCallback_65;
+    PauseMenuInputs[23].fn = ImportCallback_66;
+    PauseMenuInputs[24].fn = ImportCallback_64;
+    PauseMenuInputs[25].fn = ImportCallback_64;
+    PauseMenuInputs[26].fn = NULL;
+    PauseMenuInputs[27].fn = ImportCallback_65;
+    PauseMenuInputs[28].fn = ImportCallback_66;
+    PauseMenuInputs[29].fn = ImportCallback_69;
+    PauseMenuInputs[30].fn = ImportCallback_64;
+    PauseMenuInputs[31].fn = NULL;
+    PauseMenuItems[0].input = &PauseMenuInputs[0];
+    PauseMenuItems[0].onEnter = NULL;
+    PauseMenuItems[0].onDraw = ImportCallback_70;
+    PauseMenuItems[1].input = &PauseMenuInputs[6];
+    PauseMenuItems[1].onEnter = NULL;
+    PauseMenuItems[1].onDraw = ImportCallback_70;
+    PauseMenuItems[2].input = &PauseMenuInputs[12];
+    PauseMenuItems[2].onEnter = NULL;
+    PauseMenuItems[2].onDraw = ImportCallback_71;
+    PauseMenuItems[3].input = &PauseMenuInputs[27];
+    PauseMenuItems[3].onEnter = NULL;
+    PauseMenuItems[3].onDraw = ImportCallback_71;
+    PauseMenuItems[4].input = &PauseMenuInputs[17];
+    PauseMenuItems[4].onEnter = NULL;
+    PauseMenuItems[4].onDraw = ImportCallback_71;
+    PauseMenuItems[5].input = &PauseMenuInputs[22];
+    PauseMenuItems[5].onEnter = NULL;
+    PauseMenuItems[5].onDraw = ImportCallback_71;
+    MainPauseMenu.items = &PauseMenuItems[0];
+    MainPauseMenu.onUpdate = ImportCallback_72;
+    MainPauseMenu.onSelect = NULL;
+    SoundMenuInputs[0].fn = ImportCallback_73;
+    SoundMenuInputs[1].fn = ImportCallback_74;
+    SoundMenuInputs[2].fn = ImportCallback_75;
+    SoundMenuInputs[3].fn = ImportCallback_75;
+    SoundMenuInputs[4].fn = ImportCallback_76;
+    SoundMenuInputs[5].fn = NULL;
+    SoundMenuItems[0].input = &SoundMenuInputs[0];
+    SoundMenuItems[0].onEnter = NULL;
+    SoundMenuItems[0].onDraw = ImportCallback_77;
+    SoundSubMenu.items = &SoundMenuItems[0];
+    SoundSubMenu.onUpdate = ImportCallback_72;
+    SoundSubMenu.onSelect = NULL;
+    GaugeColumnLines[0].rgb = (const u8 *)((const char *)&Import_HudBarBackColour + 0x18);
+    GaugeColumnLines[1].rgb = (const u8 *)((const char *)&Import_HudBarBackColour + 0x20);
+    GaugeColumnLines[2].rgb = (const u8 *)((const char *)&Import_HudBarBackColour + 0x1C);
+    ScriptHandlerTable[0] = ImportCallback_78;
+    ScriptHandlerTable[1] = ImportCallback_79;
+    ScriptHandlerTable[2] = ImportCallback_80;
+    ScriptHandlerTable[3] = ImportCallback_81;
+    ScriptHandlerTable[4] = ImportCallback_82;
+    ScriptHandlerTable[5] = ImportCallback_83;
+    ScriptHandlerTable[6] = ImportCallback_84;
+    ScriptHandlerTable[7] = ImportCallback_85;
+    ScriptHandlerTable[8] = ImportCallback_85;
+    ScriptHandlerTable[9] = ImportCallback_85;
+    ScriptHandlerTable[10] = ImportCallback_86;
+    ScriptHandlerTable[11] = ImportCallback_87;
+    ScriptHandlerTable[12] = ImportCallback_88;
+    ScriptHandlerTable[13] = ImportCallback_89;
+    ScriptHandlerTable[14] = ImportCallback_90;
+    ScriptHandlerTable[15] = ImportCallback_91;
+    ScriptHandlerTable[16] = ImportCallback_85;
+    ScriptHandlerTable[17] = ImportCallback_85;
+    ScriptHandlerTable[18] = ImportCallback_85;
+    ScriptHandlerTable[19] = ImportCallback_85;
+    ScriptHandlerTable[20] = ImportCallback_92;
+    ScriptHandlerTable[21] = ImportCallback_93;
+    ScriptHandlerTable[22] = ImportCallback_94;
+    ScriptHandlerTable[23] = ImportCallback_95;
+    ScriptHandlerTable[24] = ImportCallback_96;
+    ScriptHandlerTable[25] = ImportCallback_97;
+    ScriptHandlerTable[26] = ImportCallback_98;
+    ScriptHandlerTable[27] = ImportCallback_85;
+    ScriptHandlerTable[28] = ImportCallback_99;
+    ScriptHandlerTable[29] = ImportCallback_85;
+    ScriptHandlerTable[30] = ImportCallback_100;
+    ScriptHandlerTable[31] = ImportCallback_101;
+    ScriptHandlerTable[32] = ImportCallback_102;
+    ScriptHandlerTable[33] = ImportCallback_103;
+    ScriptHandlerTable[34] = ImportCallback_104;
+    ScriptHandlerTable[35] = ImportCallback_105;
+    ScriptHandlerTable[36] = ImportCallback_106;
+    ScriptHandlerTable[37] = ImportCallback_107;
+    ScriptHandlerTable[38] = ImportCallback_85;
+    ScriptHandlerTable[39] = ImportCallback_85;
+    ScriptHandlerTable[40] = ImportCallback_85;
+    ScriptHandlerTable[41] = ImportCallback_85;
+    ScriptHandlerTable[42] = ImportCallback_85;
+    ScriptHandlerTable[43] = ImportCallback_85;
+    ScriptHandlerTable[44] = ImportCallback_85;
+    ScriptHandlerTable[45] = ImportCallback_85;
+    ScriptHandlerTable[46] = ImportCallback_85;
+    ScriptHandlerTable[47] = ImportCallback_85;
+    ScriptHandlerTable[48] = ImportCallback_85;
+    ScriptHandlerTable[49] = ImportCallback_85;
+    ScriptHandlerTable[50] = ImportCallback_108;
+    ScriptHandlerTable[51] = ImportCallback_109;
+    ScriptHandlerTable[52] = ImportCallback_110;
+    ScriptHandlerTable[53] = ImportCallback_111;
+    ScriptHandlerTable[54] = ImportCallback_112;
+    ScriptHandlerTable[55] = ImportCallback_113;
+    ScriptHandlerTable[56] = ImportCallback_114;
+    ScriptHandlerTable[57] = ImportCallback_115;
+    ScriptHandlerTable[58] = ImportCallback_116;
+    ScriptHandlerTable[59] = ImportCallback_117;
+    ScriptHandlerTable[60] = ImportCallback_118;
+    ScriptHandlerTable[61] = ImportCallback_119;
+    ScriptHandlerTable[62] = ImportCallback_120;
+    ScriptHandlerTable[63] = ImportCallback_121;
+    ScriptHandlerTable[64] = ImportCallback_122;
+    ScriptHandlerTable[65] = ImportCallback_123;
+    ScriptHandlerTable[66] = ImportCallback_85;
+    ScriptHandlerTable[67] = ImportCallback_124;
+    ScriptHandlerTable[68] = ImportCallback_125;
+    ScriptHandlerTable[69] = ImportCallback_126;
+    ScriptHandlerTable[70] = ImportCallback_127;
+    ScriptHandlerTable[71] = ImportCallback_128;
+    ScriptHandlerTable[72] = ImportCallback_129;
+    ScriptHandlerTable[73] = ImportCallback_85;
+    ScriptHandlerTable[74] = ImportCallback_85;
+    ScriptHandlerTable[75] = ImportCallback_85;
+    ScriptHandlerTable[76] = ImportCallback_130;
+    ScriptHandlerTable[77] = ImportCallback_131;
+    ScriptHandlerTable[78] = ImportCallback_132;
+    ScriptHandlerTable[79] = ImportCallback_133;
+    ScriptHandlerTable[80] = ImportCallback_134;
+    ScriptHandlerTable[81] = ImportCallback_135;
+    ScriptHandlerTable[82] = ImportCallback_136;
+    ScriptHandlerTable[83] = ImportCallback_137;
+    ScriptHandlerTable[84] = ImportCallback_138;
+    ScriptHandlerTable[85] = ImportCallback_139;
+    ScriptHandlerTable[86] = ImportCallback_140;
+    ScriptHandlerTable[87] = ImportCallback_141;
+    ScriptHandlerTable[88] = ImportCallback_142;
+    ScriptHandlerTable[89] = ImportCallback_143;
+    ScriptHandlerTable[90] = ImportCallback_144;
+    ScriptHandlerTable[91] = ImportCallback_145;
+    ScriptHandlerTable[92] = ImportCallback_146;
+    ScriptHandlerTable[93] = ImportCallback_147;
+    ScriptHandlerTable[94] = ImportCallback_148;
+    ScriptHandlerTable[95] = ImportCallback_149;
+    ScriptHandlerTable[96] = ImportCallback_150;
+    ScriptHandlerTable[97] = ImportCallback_151;
+    ScriptHandlerTable[98] = ImportCallback_152;
+    ScriptHandlerTable[99] = ImportCallback_153;
+    ScriptHandlerTable[100] = ImportCallback_154;
+    ScriptHandlerTable[101] = ImportCallback_155;
+    ScriptHandlerTable[102] = ImportCallback_156;
+    ScriptHandlerTable[103] = ImportCallback_157;
+    ScriptHandlerTable[104] = ImportCallback_158;
+    ScriptHandlerTable[105] = ImportCallback_85;
+    ScriptHandlerTable[106] = ImportCallback_159;
+    ScriptHandlerTable[107] = ImportCallback_160;
+    ScriptHandlerTable[108] = ImportCallback_85;
+    ScriptHandlerTable[109] = ImportCallback_161;
+    ScriptHandlerTable[110] = ImportCallback_162;
+    ScriptHandlerTable[111] = ImportCallback_163;
+    ScriptHandlerTable[112] = ImportCallback_164;
+    ScriptHandlerTable[113] = ImportCallback_85;
+    ScriptHandlerTable[114] = ImportCallback_85;
+    ScriptHandlerTable[115] = ImportCallback_85;
+    ScriptHandlerTable[116] = ImportCallback_85;
+    ScriptHandlerTable[117] = ImportCallback_85;
+    ScriptHandlerTable[118] = ImportCallback_85;
+    ScriptHandlerTable[119] = ImportCallback_85;
+    ScriptHandlerTable[120] = ImportCallback_165;
+    ScriptHandlerTable[121] = ImportCallback_166;
+    ScriptHandlerTable[122] = ImportCallback_167;
+    ScriptHandlerTable[123] = ImportCallback_168;
+    ScriptHandlerTable[124] = ImportCallback_169;
+    ScriptHandlerTable[125] = ImportCallback_170;
+    ScriptHandlerTable[126] = ImportCallback_171;
+    ScriptHandlerTable[127] = ImportCallback_172;
+    ScriptHandlerTable[128] = ImportCallback_173;
+    ScriptHandlerTable[129] = ImportCallback_174;
     DebugMenuLabels[0] = (const char *)&Import_MoveActorName + 0x11CC;
     DebugMenuLabels[1] = (const char *)&Import_MoveActorName + 0x11B8;
     DebugMenuLabels[2] = (const char *)&Import_MoveActorName + 0x11A4;
@@ -2665,16 +3624,32 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     DebugMenuLabels[48] = (const char *)&Import_MoveActorName + 0x11D8;
     DebugMenuLabels[49] = (const char *)&Import_MoveActorName + 0x12D4;
     DebugMenuLines[0].label = &DebugMenuLabels[30];
-    DebugMenuLines[0].draw = ImportCallback_144;
-    DebugMenuLines[0].init = ImportCallback_145;
+    DebugMenuLines[0].draw = ImportCallback_175;
+    DebugMenuLines[0].init = ImportCallback_176;
     DebugMenuLines[1].label = &DebugMenuLabels[34];
-    DebugMenuLines[1].draw = ImportCallback_146;
-    DebugMenuLines[1].init = ImportCallback_147;
+    DebugMenuLines[1].draw = ImportCallback_177;
+    DebugMenuLines[1].init = ImportCallback_178;
     DebugMenuLines[2].label = &TextStrings[1];
-    DebugMenuLines[2].draw = ImportCallback_148;
-    DebugMenuLines[2].init = ImportCallback_149;
+    DebugMenuLines[2].draw = ImportCallback_179;
+    DebugMenuLines[2].init = ImportCallback_180;
     DebugMenuLines[3].label = &DebugMenuLabels[49];
-    DebugMenuLines[3].draw = ImportCallback_148;
-    DebugMenuLines[3].init = ImportCallback_150;
+    DebugMenuLines[3].draw = ImportCallback_179;
+    DebugMenuLines[3].init = ImportCallback_181;
+    CursorMenuInputs[0].fn = ImportCallback_47;
+    CursorMenuInputs[1].fn = ImportCallback_182;
+    CursorMenuInputs[2].fn = ImportCallback_183;
+    CursorMenuInputs[3].fn = ImportCallback_184;
+    CursorMenuInputs[4].fn = ImportCallback_185;
+    CursorMenuInputs[5].fn = ImportCallback_186;
+    CursorMenuInputs[6].fn = ImportCallback_187;
+    CursorMenuInputs[7].fn = ImportCallback_188;
+    CursorMenuInputs[8].fn = ImportCallback_189;
+    CursorMenuInputs[9].fn = NULL;
+    CursorMenuItems[0].input = &CursorMenuInputs[0];
+    CursorMenuItems[0].onEnter = NULL;
+    CursorMenuItems[0].onDraw = ImportCallback_190;
+    CursorMenu.items = &CursorMenuItems[0];
+    CursorMenu.onUpdate = ImportCallback_191;
+    CursorMenu.onSelect = NULL;
     return 1;
 }

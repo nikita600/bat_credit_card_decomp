@@ -153,8 +153,8 @@ typedef struct Ovl1Obj {
 
 typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping colour gradient to a palette */
     s32 n;                       /* 0x00: number of key colours (a power of two) */
-    P32(cu8) keys;              /* 0x04: n key colours, 4 bytes each (r, g, b, unused) */
-    P32(u16) dst;                    /* 0x08: copy of the palette (NULL = none) */
+    const u8 *keys;              /* 0x04: n key colours, 4 bytes each (r, g, b, unused) */
+    u16 *dst;                    /* 0x08: copy of the palette (NULL = none) */
     /* 0x0C, 0x0E: CLUT position in VRAM */
     u16 x;
     u16 y;
@@ -163,7 +163,7 @@ typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping c
 
 /* Object of StepPaletteAnimation: a colour list fed into the animated palette. */
 typedef struct Ovl1PalStep {
-    P32(cu16) src;              /* 0x00: the colours */
+    const u16 *src;              /* 0x00: the colours */
     u16 step;                    /* 0x04: entries per step */
     u16 pos;                     /* 0x06: position in the list, 0x100 and more = finished */
 } Ovl1PalStep;
@@ -176,7 +176,7 @@ typedef struct Ovl1Spin {        /* data block of a spinning logo object (FileSl
     s32 bright;                  /* 0x40: brightness / ramp counter */
     s32 spin;                    /* 0x44: spin speed */
     s32 wobble;                  /* 0x48 */
-    P32(u8) tex;                     /* 0x4C: texture record */
+    u8 *tex;                     /* 0x4C: texture record */
 } Ovl1Spin;
 
 GVAR_FAR(u32, FrontendHeapMark);
@@ -219,10 +219,6 @@ GVAR_FAR(s32, PollFrameCounter);         /* frame counter of the device polling 
 GVAR_FAR(u16, CardPresenceBits);         /* bit 0 / 1: device in port 0 / 1 */
 GVAR_FAR(Ovl1Blit, BackdropBlitRequest);
 GVAR_FAR(u8, BackdropPrimPair, []);        /* two POLY_FT4 at +0x28-8 ... see SetupFrontEndBackdrop: prims at BackdropPrimA and BackdropPrimB */
-GVAR_FAR(u16, FrontEndImage2W);
-GVAR_FAR(u16, FrontEndImage2H);
-GVAR_FAR(u16, FrontEndImage3W);
-GVAR_FAR(u16, FrontEndImage3H);
 GVAR_FAR(u16, DpadDirection);
 GVAR_FAR(u16, BackdropActive);
 GVAR_FAR(u16, ScreenState);
@@ -353,6 +349,10 @@ GVAR_FAR(u16, AnimatedPaletteY);
 GVAR_FAR(char, Plasma2SourceName, []);
 GVAR_FAR(Ovl1Grad, BackdropPaletteA, []);
 GVAR_FAR(Ovl1Grad, BackdropPaletteB, []);
+#define FrontEndImage2W (BackdropPaletteA[0].x)
+#define FrontEndImage2H (BackdropPaletteA[0].y)
+#define FrontEndImage3W (BackdropPaletteB[0].x)
+#define FrontEndImage3H (BackdropPaletteB[0].y)
 GVAR_FAR(u16, PlasmaRoughnessLast);
 GVAR_FAR(u16, PlasmaRoughnessSource);
 GVAR_FAR(u8, ViewMatrix, []);        /* a MATRIX of the EXE (camera / view) multiplied into the logo matrix */

@@ -40,21 +40,7 @@ typedef char MessageRecord_size_check[sizeof(MessageRecord) == 0x210 ? 1 : -1];
 /* One entry of the list that BuildEntryList builds from the bat computer's data records (0x1C bytes). */
 typedef int (*IntVoidFn)(void);
 
-P32_DEFINE_F(IntVoidFn);
 
-typedef struct BatCompEntry {
-    s16 id;                      /* 0x00 */
-    s16 unused02;
-    s16 unused04;
-    s16 pad06;
-    u32 w08;                     /* 0x08 */
-    u32 w0C;
-    P32F(IntVoidFn) fn;             /* 0x10 */
-    s16 index;                   /* 0x14: index of the record */
-    s16 unused16;
-    s16 unused18;
-    s16 pad1A;
-} BatCompEntry;
 
 /* Batcomputer screen state. The offset comments identify fields in the original. */
 typedef struct BatCompState {
@@ -161,48 +147,20 @@ GVAR_FAR(u32, Ovl5HookSlot3);
 GVAR_FAR(u32, Ovl5HookSlot4);
 GVAR_FAR(u32, GameFlags);
 GVAR_FAR(struct BatCompState *, BatCompStateBlock);
-GVAR_FAR(P32(struct_BatCompEntry), BatcompEntries);
-GVAR_FAR(s16, EntryListCount);
-GVAR_FAR(u16, EntryListPosition);
 GVAR_FAR(u16, MessageCopyMode);
 GVAR_FAR(u16, MessageRecordCount);
 GVAR_FAR(u16, MessageScanIndex);
 GVAR_FAR(MessageRecord, MessageRecords, []);                /* 6 queued messages */
-GVAR_FAR(u16, EntryListMenu);                 /* first halfword of the entry list menu (a Menu at 0x800158A0) */
-GVAR_FAR(u16, ListOriginX);
-GVAR_FAR(u16, ListOriginY);
-GVAR_FAR(u16, ListScrollX);
-GVAR_FAR(u16, ListScrollY);
-GVAR_FAR(u8, EntryListMain, []);
-GVAR_FAR(u8, EntryListSub, []);
-GVAR_FAR(u8, EntryListAlt, []);
 GVAR_FAR(u16, View3dSpinX);
 GVAR_FAR(u16, View3dSpinY);
 GVAR_FAR(u16, View3dSpinZ);
-GVAR_FAR(u16, ListScrollPhase);
-GVAR_FAR(u16, LastSelectedItemId);
 GVAR_FAR(u16, PadSlot0State);
 GVAR_FAR(u16, PadSlot1State);
-GVAR_FAR(u16, ViewerPadFlags);
-GVAR_FAR(u16, ViewerFlags);
-GVAR_FAR(u16, MinigamePadFlagsA);
-GVAR_FAR(u16, MinigamePadFlagsB);
-GVAR_FAR(u16, DriverMessageId);
-GVAR_FAR(u16, DriverMessageDone);
-GVAR_FAR(u32, ViewerBufferAddr);
-GVAR_FAR(u16, ViewerBufferMode);
 GVAR_FAR(s16, RecordImageTable, []);
 GVAR_FAR(u8, FlatQuadColour, []);                /* colour triple */
 GVAR_FAR(IffChunkDef, BatcompIffHandlersA, [2]);
 GVAR_FAR(IffChunkDef, BatcompIffHandlersB, [2]); /* IFF chunk tables */
-GVAR_FAR(u8, ViewerDefaultBuffer, []);
 /* Menu records of the screens. */
-GVAR_FAR(u8, BcMenuEntryList, []);
-GVAR_FAR(u8, BcMenuTop, []);
-GVAR_FAR(u8, BcMenuChoice, []);
-GVAR_FAR(u8, BcMenuResult, []);
-GVAR_FAR(u8, BcMenuMain, []);
-GVAR_FAR(u8, BcMenuAlt, []);
 
 /* EXE / driver functions called by the screens. */
 u16 CanStartEvent(u16 pad);
@@ -223,19 +181,55 @@ void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b);
 void SetTextArea(int x, int y, int w, int h);
 u16 GetCharHeight(u32 index, int ch);
 void CopyBytes(void *dst, const void *src, u32 n);
-u32 SetCurrentMenu(void *menu);
-void DrawMenu(void *menu, int x, int y);
-u32 GetCurrentMenu(void);
-void SetOnlyMenu(u32 menu);
-void SelectFirstListEntry(void *a);
 void PlaySoundFlat(u32 a);
 void PlayXaChannel(int a);
 void StopXaStreamNow(void);
 void InitPadPort(int a);
 int IsScreenFxActive(void);
-void PushMenu(int unused, u32 menu);
 void PopMenu(void);
 
 /* Functions of the overlay itself, used before their definition or by several files. */
+
+/* ---- menus: input tables, items and menu records (imported into native objects) ---- */
+GVAR_FAR(MenuInput, BcInputs, [23]);
+GVAR_FAR(MenuItem, BcTopItems, [8]);
+GVAR_FAR(Menu, BcMenuTop);
+GVAR_FAR(MenuInput, BcChoiceInputs, [5]);
+GVAR_FAR(MenuItem, BcChoiceItems, [2]);
+GVAR_FAR(Menu, BcMenuChoice);
+GVAR_FAR(MenuInput, BcResultInputs, [5]);
+GVAR_FAR(MenuItem, BcResultItems, [3]);
+GVAR_FAR(Menu, BcMenuResult);
+GVAR_FAR(MenuInput, BcMainInputs, [4]);
+GVAR_FAR(MenuItem, BcMainItems, [1]);
+GVAR_FAR(Menu, BcMenuMain);
+GVAR_FAR(MenuInput, BcAltPreInputs, [2]);
+GVAR_FAR(MenuItem, BcAltPreItems, [1]);
+GVAR_FAR(Menu, BcMenuAlt);
+GVAR_FAR(MenuInput, BcEntryInputs, [12]);
+GVAR_FAR(MenuItem, BcEntryItems, [1]);
+GVAR_FAR(Menu, BcMenuEntryList);
+GVAR_FAR(Menu, EntryListMenu);
+GVAR_FAR(MenuInput, EntryListMain, [6]);
+GVAR_FAR(MenuInput, EntryListSub, [12]);
+GVAR_FAR(MenuInput, EntryListAlt, [7]);
+#define ViewerDefaultBuffer (BcTopItems)
+#define ViewerPadFlags (BcTopItems[5].flags)
+#define ViewerFlags (BcTopItems[6].flags)
+#define ViewerBufferAddr (BcMenuTop.items)
+#define ViewerBufferMode (BcMenuTop.count)
+#define MinigamePadFlagsA (BcChoiceItems[0].flags)
+#define MinigamePadFlagsB (BcChoiceItems[1].flags)
+#define DriverMessageId (BcMainItems[0].text2)
+#define DriverMessageDone (*(u16 *)&BcMainItems[0].arg)
+#define LastSelectedItemId (*(u16 *)&BcEntryItems[0].arg)
+#define ListScrollPhase (BcMenuEntryList.cursor)
+#define BatcompEntries (EntryListMenu.items)
+#define EntryListCount (*(s16 *)&EntryListMenu.count)
+#define EntryListPosition (EntryListMenu.cursor)
+#define ListOriginX (EntryListMenu.defX)
+#define ListOriginY (EntryListMenu.defY)
+#define ListScrollX (*(u16 *)&EntryListMenu.pageMode)
+#define ListScrollY (EntryListMenu.action)
 
 #endif

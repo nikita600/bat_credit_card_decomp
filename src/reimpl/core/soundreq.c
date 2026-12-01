@@ -23,8 +23,8 @@ void PlaySoundFromSource(SoundSource *source, int offset)
     SndCmd cmd;
     int kind = 0;
 
-    if (P32_GET(source->info) != NULL) {
-        kind = (P32_GET(source->info)[0] >> 2) & 0xF;
+    if (source->info != NULL) {
+        kind = (source->info[0] >> 2) & 0xF;
     }
     cmd.sound = (kind << 4) + 0x80 + offset;
     cmd.time = 2;
@@ -307,13 +307,13 @@ void PlayObjectSoundByKind(const void *pos, SoundThing *obj, int kind)
     int set;
     int sound;
 
-    if ((u32)(P32_GET(obj->type)->kind - 0x5A) >= 10) {
+    if ((u32)(obj->type->kind - 0x5A) >= 10) {
         return;
     }
-    if (P32_GET(obj->info) == NULL) {
+    if (obj->info == NULL) {
         return;
     }
-    set = (P32_GET(obj->info)[0] >> 2) & 0xF;
+    set = (obj->info[0] >> 2) & 0xF;
     if (set == 0) {
         return;
     }
@@ -353,7 +353,7 @@ s16 StartObjectLoopSound(SoundObj *obj, int kind)
     int sound;
 
     if (!(obj->flags & 0x40)) {
-        int set = P32_GET(obj->info) != NULL ? (P32_GET(obj->info)[0] >> 2) & 0xF : 0;
+        int set = obj->info != NULL ? (obj->info[0] >> 2) & 0xF : 0;
 
         sound = (s16)(kind + set * 4 + 0xE0);
     } else {

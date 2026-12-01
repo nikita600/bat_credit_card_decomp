@@ -74,7 +74,7 @@ typedef struct EnvParams {
 /* Plays a positioned sound for an object: sound 0x80 + a nibble from the object's info byte * 16 + offset. */
 typedef struct SoundSource {
     u8 unk00[0x3C];
-    P32(cu8) info;              /* 0x3C */
+    const u8 *info;              /* 0x3C */
 } SoundSource;
 
 typedef struct SoundTrigger {
@@ -90,14 +90,14 @@ typedef struct SoundObjType {
 
 typedef struct SoundThing {      /* what PlayObjectSoundByKind is given */
     u8 unk00[0x34];
-    P32(cstruct_SoundObjType) type;    /* 0x34 */
-    P32(cu8) info;              /* 0x38: bits 2..5 = sound set (0 = none) */
+    const struct SoundObjType *type;    /* 0x34 */
+    const u8 *info;              /* 0x38: bits 2..5 = sound set (0 = none) */
 } SoundThing;
 
 typedef struct SoundObj {        /* what StartObjectLoopSound / UpdateObjectLoopSound are given */
     s32 pos[3];                  /* 0x00 */
     u8 unk0C[0x28];
-    P32(cu8) info;              /* 0x34: bits 2..5 = sound set */
+    const u8 *info;              /* 0x34: bits 2..5 = sound set */
     u8 unk38[0x0E];
     s16 slot;                    /* 0x46: SoundChan index of its looping sound, -1 = none */
     u8 unk48[0xCE];

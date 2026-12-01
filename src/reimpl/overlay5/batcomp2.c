@@ -44,13 +44,13 @@
 
 // 0x80010214
 /* Sets the word at 0x08 of all 200 entries to `v` and resets the three cursor halfwords. */
-void ResetEntryList(u32 v)
+void ResetEntryList(MenuInput *v)
 {
-    BatCompEntry *e = P32_GET(BatcompEntries);
+    MenuItem *e = BatcompEntries;
     s16 i;
 
     for (i = 0; i < 200; i++) {
-        e->w08 = v;
+        e->input = v;
         e++;
     }
     SpinAngle0 = 0x800;
@@ -433,7 +433,7 @@ void BuildEntryList(int target)
     int s5 = 0;
     int s4 = 0;
     int i = 0;
-    BatCompEntry *e = P32_GET(BatcompEntries);
+    MenuItem *e = BatcompEntries;
     s16 t = target;
 
     do {
@@ -444,14 +444,14 @@ void BuildEntryList(int target)
                 s5 = s3;
                 s4 = 1;
             }
-            e->id = 1;
-            e->unused02 = 0;
-            e->unused04 = 0;
-            e->w0C = 0;
-            P32_SET(e->fn, (int (*)(void))DrawListItem);
-            e->index = i;
-            e->unused16 = 0;
-            e->unused18 = 0;
+            e->flags = 1;
+            e->text2 = 0;
+            e->text = 0;
+            e->onEnter = NULL;
+            e->onDraw = (MenuItemDrawFn)DrawListItem;
+            e->arg = i;
+            e->value = 0;
+            e->frame = 0;
             e++;
             s3++;
         }
@@ -467,7 +467,7 @@ void BuildEntryList(int target)
 /* Initialises the screen: allocates the 200 entry list, resets its cursors and builds it. */
 void InitScreen(void)
 {
-    BatCompEntry *b = AllocMemory(0x15E0);
+    MenuItem *b = AllocMemory(200 * sizeof(MenuItem));
     u16 h1;
     u16 h2;
 
@@ -476,8 +476,10 @@ void InitScreen(void)
     }
     h1 = PanelOriginX;
     h2 = PanelOriginY;
-    EntryListMenu = 0;
-    P32_SET(BatcompEntries, b);
+    EntryListMenu.flags = 0;
+    EntryListMenu.pad02[0] = 0;
+    EntryListMenu.pad02[1] = 0;
+    BatcompEntries = b;
     EntryListCount = 0;
     EntryListPosition = 0;
     ListScrollX = 0;
@@ -485,7 +487,7 @@ void InitScreen(void)
     ListOriginX = h1 + 8;
     ListOriginY = h2 + 8;
     BuildEntryList(0);
-    ResetEntryList((u32)(uptr)EntryListMain);
+    ResetEntryList(EntryListMain);
 }
 
 // 0x800111DC
@@ -560,7 +562,7 @@ void OpenRecord(MenuItem *a, u32 b)
         PushMenu((int)(uptr)a, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
-        SetCurrentMenu(BcMenuEntryList);
+        SetCurrentMenu(&BcMenuEntryList);
         PlaySoundFlat(0x69);
     }
     ResetMessageState();
@@ -631,7 +633,7 @@ void UpdateStripScreen(Menu *a)
         } else {
             ViewerPadFlags = (ViewerPadFlags & 0xFFFE) | 8;
         }
-        SelectFirstListEntry(BcMenuTop);
+        SelectFirstListEntry(&BcMenuTop);
         if ((old0 == 0 && PadSlot0State != 0) || (old1 == 0 && PadSlot1State != 0)) {
             ShowLine(NULL, 0);
         }
@@ -925,7 +927,7 @@ void EnterViewerPage(u32 unused, Menu *b)
 {
     BC->multiSelect = (b->pageMode == 3);
     b->pageMode = 1;
-    ResetEntryList((u32)(uptr)EntryListSub);
+    ResetEntryList(EntryListSub);
     BC->xaStarted = 0;
     Ovl5HookSlot2 = 0;
     Ovl5HookSlot3 = 0;
@@ -946,7 +948,7 @@ void EnterViewerPage(u32 unused, Menu *b)
 void EnterStripPage(u32 unused, Menu *b)
 {
     b->pageMode = 3;
-    ResetEntryList((u32)(uptr)EntryListAlt);
+    ResetEntryList(EntryListAlt);
     ClearSelectedRecordsB();
     ClearSelectedRecordsA();
     BC->unused548 = 0;
@@ -1785,11 +1787,11 @@ void InitBatComputer(u32 a0)
         ViewerFlags &= 0xFFFE;
     } else {
         BC->buf20 = NULL;
-        ViewerBufferAddr = (u32)(uptr)ViewerDefaultBuffer;
+        ViewerBufferAddr = ViewerDefaultBuffer;
         ViewerBufferMode = 2;
     }
     InitScreen();
-    SetOnlyMenu((u32)(uptr)BcMenuTop);
+    SetOnlyMenu(&BcMenuTop);
     BC->viewMaxX = 0x140;
     BC->viewMaxY = 0xF0;
     BC->unused548 = 0;
@@ -1854,13 +1856,13 @@ void UpdateBatComputer(void)
 {
     BC->drawFlags = 0;
     if (BC->slotFlag != 0) {
-        RunMenuInput((u32)(uptr)BcMenuMain);
-        DrawMenu(BcMenuMain, -1, -1);
+        RunMenuInput(&BcMenuMain);
+        DrawMenu(&BcMenuMain, -1, -1);
     } else {
         RunCurrentMenuInput();
     }
     DrawMenu(NULL, -1, -1);
-    if (GetCurrentMenu() != (u32)(uptr)BcMenuAlt) {
+    if (GetCurrentMenu() != &BcMenuAlt) {
         int t;
         int colon = 0x3A;
 
@@ -1909,7 +1911,7 @@ void StartMinigame(u32 a, u32 b)
 {
     if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY4], OVERLAY_AREA_4) != NULL) {
         PushMenu(a, b);
-        SetCurrentMenu(BcMenuAlt);
+        SetCurrentMenu(&BcMenuAlt);
         InitNostalgia();
     }
 }
@@ -1983,7 +1985,7 @@ void RunDriverAction(u32 a)
     BC->menuData = 0;
     r = SaveSlotToCard((u16)a, BC->buf20);
     if (r == 0x11) {
-        SetCurrentMenu(BcMenuTop);
+        SetCurrentMenu(&BcMenuTop);
     }
     InitPadPort(0);
     ShowDriverMessage(r);
@@ -2010,7 +2012,7 @@ void ConfirmPageHandler(Menu *page)
                 RunDriverAction(page->action);
                 page->pageMode = 0;
             } else {
-                SetCurrentMenu(BcMenuTop);
+                SetCurrentMenu(&BcMenuTop);
                 page->pageMode = 0;
             }
             break;
@@ -2026,7 +2028,7 @@ void ConfirmPageHandler(Menu *page)
     }
     s1 = 0;
     if (((u16)page->cursorPos & 0x1F) == 0) {
-        if ((u8 *)page != BcMenuChoice) {
+        if (page != &BcMenuChoice) {
             s1 = (u16)CheckCard(BC->curItem) == 0;
         } else {
             p0 = CheckCard(0);
@@ -2037,7 +2039,7 @@ void ConfirmPageHandler(Menu *page)
                 ShowLine(NoControllerText, 0);
                 PadPorts[0].heldButtons = 0xFFFF;
                 BC->lineTime = -1;
-                SetCurrentMenu(BcMenuTop);
+                SetCurrentMenu(&BcMenuTop);
                 BC->slotFlag = 0;
             } else {
                 if (p0 != 0) {
@@ -2054,11 +2056,11 @@ void ConfirmPageHandler(Menu *page)
         }
         if (s1) {
             ShowDriverMessage(1);
-            SetCurrentMenu(BcMenuTop);
+            SetCurrentMenu(&BcMenuTop);
             BC->slotFlag = 0;
         }
     }
-    SelectFirstListEntry(BcMenuChoice);
+    SelectFirstListEntry(&BcMenuChoice);
 }
 
 // 0x80014FBC
@@ -2111,10 +2113,10 @@ void GameSlotSelected(MenuItem *item)
     BC->curId = -1;
     r = LoadSaveFile((u16)item->arg, BC->buf20);
     if (r == 0 || r == 5) {
-        SetCurrentMenu(BcMenuResult);
+        SetCurrentMenu(&BcMenuResult);
     } else {
         ShowDriverMessage(r);
-        SetCurrentMenu(BcMenuTop);
+        SetCurrentMenu(&BcMenuTop);
         InitPadPort(0);
     }
 }
@@ -2141,7 +2143,7 @@ void PollControllersForMenu(void)
         MinigamePadFlagsB = v;
         BC->curItem = (p0 == 0);
         ShowLine(NULL, 0);
-        SetCurrentMenu(BcMenuChoice);
+        SetCurrentMenu(&BcMenuChoice);
     } else {
         InitPadPort(0);
         ShowDriverMessage(1);
@@ -2151,7 +2153,7 @@ void PollControllersForMenu(void)
 // 0x80015348
 void OpenControllerMenu(void)
 {
-    SetCurrentMenu(BcMenuTop);
+    SetCurrentMenu(&BcMenuTop);
 }
 
 // 0x80015370

@@ -31,7 +31,7 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
     p = world->enemies + cmd->a;
     old = p->power;
     p->power = old + cmd->b;
-    e = P32_GET(p->slot);
+    e = p->slot;
     if (p->power < 0x80) {
         return 3;
     }
@@ -61,7 +61,7 @@ int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
     }
     p = world->enemies + cmd->a;
     old = p->power;
-    e = P32_GET(p->slot);
+    e = p->slot;
     p->power = old - cmd->b;
     if (e == NULL) {
         return 3;
@@ -93,7 +93,7 @@ int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
     p = world->enemies + cmd->a;
     old = p->power;
     p->power = cmd->b;
-    e = P32_GET(p->slot);
+    e = p->slot;
     if (p->power < 0x80) {
         if (old < 0x80) {
             return 3;
@@ -126,7 +126,7 @@ int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f)
     if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    e = P32_GET(world->enemies[cmd->a].slot);
+    e = world->enemies[cmd->a].slot;
     if (e != NULL) {
         dst = (Actor *)e->obj;
         dst->x = sc->pos[0];
@@ -171,7 +171,7 @@ int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
         return 1;
     }
     p = world->enemies + cmd->a;
-    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)P32_GET(p->slot), p) != 0) {
+    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)p->slot, p) != 0) {
         return 3;
     }
     return 1;
@@ -188,7 +188,7 @@ int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     p = world->enemies + cmd->a;
-    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)P32_GET(p->slot), p) != 0) {
+    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)p->slot, p) != 0) {
         return 2;
     }
     return 3;

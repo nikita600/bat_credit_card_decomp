@@ -29,7 +29,7 @@
 /* The part of an enemy object the command queue uses (the layout of EnemyObj in ovl2.h). */
 typedef struct CmdActor {
     u8 pad00[0x38];
-    P32(struct_MocapObj) mocap;  /* 0x38 */
+    struct MocapObj *mocap;  /* 0x38 */
     u8 pad3C[0x29];
     u8 f65;                      /* 0x65: set to 0x3C after an attack */
     u8 pad66[0x20];
@@ -1096,8 +1096,8 @@ u8 ConsumeScriptFlag(void)
 /* Runs the three queued command bytes of the player's state block (obj + 0x68), clearing each one. */
 void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
 {
-    ActorDef *info = P32_GET(obj->def);
-    MocapObj *state = P32_GET(obj->mocap);
+    ActorDef *info = obj->def;
+    MocapObj *state = obj->mocap;
     u16 i;
 
     for (i = 0; i < 3; i++) {
@@ -1156,7 +1156,7 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
 void RunActorCommandQueue(int unused, void *obj_, Actor *pos)
 {
     CmdActor *obj = (CmdActor *)obj_;
-    MocapObj *state = P32_GET(obj->mocap);
+    MocapObj *state = obj->mocap;
     u16 i;
 
     for (i = 0; i < 3; i++) {

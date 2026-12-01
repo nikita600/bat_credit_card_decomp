@@ -279,7 +279,7 @@ void PlaceObjectOnSpawnPoint(Fsm *s1, Fsm *unused)
     RegisterActorInCell2((Actor *)o, 0xB);
     ComputeVehicleSidePoints(o, o);
     TestObjectCollisions(s1, 0);
-    o->y = GetMessageVerticalOffset(P32_GET(o->tile), o->x, o->z);
+    o->y = GetMessageVerticalOffset(o->tile, o->x, o->z);
 }
 
 // 0x800B36EC
@@ -308,7 +308,7 @@ void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
     if (rec->kind != 0xA) {
         return;
     }
-    target = P32_GET(rec->who);
+    target = rec->who;
     if (target == NULL) {
         return;
     }
@@ -363,7 +363,7 @@ void UpdateHelperObject(void)
  * speeds are cleared; the slot is put into the list GameSlotQueue. Returns the slot or NULL. */
 FileSlot *CreateHelperObject(Actor *a)
 {
-    Fsm *s1 = AllocFileSlot((FileCb)ClothHelperState, 0x65C);
+    Fsm *s1 = AllocFileSlot((FileCb)ClothHelperState, SLOT_BYTES(0x65C));
     CapeObj *o;
     u32 v;
 
@@ -384,11 +384,11 @@ FileSlot *CreateHelperObject(Actor *a)
         o->velZ = 0;
         o->rotZ = v;
         o->cell = a->cell;
-        P32_SET(o->map, P32_GET(a->map));
-        v = (u32)(uptr)P32_GET(a->tile);
-        P32_SET(o->parent, a);
+        o->map = a->map;
+        v = (u32)(uptr)a->tile;
+        o->parent = a;
         o->attached = 0;
-        P32_SET(o->tile, (const u8 *)(uptr)(u32)v);
+        o->tile = (const u8 *)(uptr)(u32)v;
         InsertSlotAtFront(GameSlotQueue[0], s1);
     }
     return s1;
@@ -413,7 +413,7 @@ void GetPlayerModelTables(const void *object, const u16 **xy, const u16 **z, con
         *z = m->arr5;
     } else {
         m = GetModelEntry(6);
-        const MocapObj *mocap = P32_GET(s0->mocap);
+        const MocapObj *mocap = s0->mocap;
 
         *xy = (const u16 *)mocap->vxy;
         *z = (const u16 *)mocap->vz;

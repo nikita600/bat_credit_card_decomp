@@ -35,111 +35,91 @@ _Static_assert(offsetof(__typeof__(Import_BatcompFileIds), CmapChunkName) == 504
 
 u8 Import_ovl5_8001544C[4] __attribute__((aligned(4)));
 
-u8 Import_ovl5_80015470[184] __attribute__((aligned(4)));
-
 struct __attribute__((packed, aligned(4))) {
-    u8 ViewerDefaultBuffer[140];
-    u16 ViewerPadFlags;
-} Import_ViewerDefaultBuffer;
-_Static_assert(offsetof(__typeof__(Import_ViewerDefaultBuffer), ViewerDefaultBuffer) == 0 && sizeof(Import_ViewerDefaultBuffer.ViewerDefaultBuffer) == 140, "ViewerDefaultBuffer layout");
-_Static_assert(offsetof(__typeof__(Import_ViewerDefaultBuffer), ViewerPadFlags) == 140 && sizeof(Import_ViewerDefaultBuffer.ViewerPadFlags) == 2, "ViewerPadFlags layout");
-
-u8 Import_ovl5_800155B6[28] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u16 ViewerFlags;
-} Import_ViewerFlags;
-_Static_assert(offsetof(__typeof__(Import_ViewerFlags), ViewerFlags) == 0 && sizeof(Import_ViewerFlags.ViewerFlags) == 2, "ViewerFlags layout");
-
-u8 Import_ovl5_800155D2[56] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 BcMenuTop[4];
-    u32 ViewerBufferAddr;
-    u16 ViewerBufferMode;
-} Import_BcMenuTop;
-_Static_assert(offsetof(__typeof__(Import_BcMenuTop), BcMenuTop) == 0 && sizeof(Import_BcMenuTop.BcMenuTop) == 4, "BcMenuTop layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuTop), ViewerBufferAddr) == 4 && sizeof(Import_BcMenuTop.ViewerBufferAddr) == 4, "ViewerBufferAddr layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuTop), ViewerBufferMode) == 8 && sizeof(Import_BcMenuTop.ViewerBufferMode) == 2, "ViewerBufferMode layout");
-
-u8 Import_ovl5_80015612[68] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u16 MinigamePadFlagsA;
-} Import_MinigamePadFlagsA;
-_Static_assert(offsetof(__typeof__(Import_MinigamePadFlagsA), MinigamePadFlagsA) == 0 && sizeof(Import_MinigamePadFlagsA.MinigamePadFlagsA) == 2, "MinigamePadFlagsA layout");
-
-u8 Import_ovl5_80015656[28] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u16 MinigamePadFlagsB;
-} Import_MinigamePadFlagsB;
-_Static_assert(offsetof(__typeof__(Import_MinigamePadFlagsB), MinigamePadFlagsB) == 0 && sizeof(Import_MinigamePadFlagsB.MinigamePadFlagsB) == 2, "MinigamePadFlagsB layout");
-
-u8 Import_ovl5_80015672[28] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 BcMenuChoice[160];
-    u8 BcMenuResult[70];
-    u16 DriverMessageId;
-} Import_BcMenuChoice;
-_Static_assert(offsetof(__typeof__(Import_BcMenuChoice), BcMenuChoice) == 0 && sizeof(Import_BcMenuChoice.BcMenuChoice) == 160, "BcMenuChoice layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuChoice), BcMenuResult) == 160 && sizeof(Import_BcMenuChoice.BcMenuResult) == 70, "BcMenuResult layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuChoice), DriverMessageId) == 230 && sizeof(Import_BcMenuChoice.DriverMessageId) == 2, "DriverMessageId layout");
-
-u8 Import_ovl5_80015774[16] __attribute__((aligned(4)));
-
-u8 Import_ovl5_80015786[8] __attribute__((aligned(4)));
-
-struct __attribute__((packed, aligned(4))) {
-    u8 BcMenuMain[80];
-    u8 BcMenuAlt[152];
-    u8 pad_80015874[8];
-    u8 BcMenuEntryList[36];
-    u16 EntryListMenu;
-    u8 pad_800158A2[2];
-    P32(struct_BatCompEntry) BatcompEntries;
-    s16 EntryListCount;
-    u16 EntryListPosition;
-    u8 pad_800158AC[14];
-    u16 ListOriginX;
-    u16 ListOriginY;
-    u8 pad_800158BE[2];
-    u16 ListScrollX;
-    u16 ListScrollY;
-    u8 EntryListMain[48];
-    u8 EntryListSub[96];
-    u8 EntryListAlt[56];
-    u8 pad_8001598C[4];
+    u16 PadSlot0State;
+    u16 PadSlot1State;
     s16 RecordImageTable[4];
     u8 FlatQuadColour[4];
     u8 pad_8001599C[12];
     u16 View3dSpinX;
     u16 View3dSpinY;
-} Import_BcMenuMain;
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), BcMenuMain) == 0 && sizeof(Import_BcMenuMain.BcMenuMain) == 80, "BcMenuMain layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), BcMenuAlt) == 80 && sizeof(Import_BcMenuMain.BcMenuAlt) == 152, "BcMenuAlt layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), BcMenuEntryList) == 240 && sizeof(Import_BcMenuMain.BcMenuEntryList) == 36, "BcMenuEntryList layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), EntryListMenu) == 276 && sizeof(Import_BcMenuMain.EntryListMenu) == 2, "EntryListMenu layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), BatcompEntries) == 280 && sizeof(Import_BcMenuMain.BatcompEntries) == 4, "BatcompEntries layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), EntryListCount) == 284 && sizeof(Import_BcMenuMain.EntryListCount) == 2, "EntryListCount layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), EntryListPosition) == 286 && sizeof(Import_BcMenuMain.EntryListPosition) == 2, "EntryListPosition layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), ListOriginX) == 302 && sizeof(Import_BcMenuMain.ListOriginX) == 2, "ListOriginX layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), ListOriginY) == 304 && sizeof(Import_BcMenuMain.ListOriginY) == 2, "ListOriginY layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), ListScrollX) == 308 && sizeof(Import_BcMenuMain.ListScrollX) == 2, "ListScrollX layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), ListScrollY) == 310 && sizeof(Import_BcMenuMain.ListScrollY) == 2, "ListScrollY layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), EntryListMain) == 312 && sizeof(Import_BcMenuMain.EntryListMain) == 48, "EntryListMain layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), EntryListSub) == 360 && sizeof(Import_BcMenuMain.EntryListSub) == 96, "EntryListSub layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), EntryListAlt) == 456 && sizeof(Import_BcMenuMain.EntryListAlt) == 56, "EntryListAlt layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), RecordImageTable) == 516 && sizeof(Import_BcMenuMain.RecordImageTable) == 8, "RecordImageTable layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), FlatQuadColour) == 524 && sizeof(Import_BcMenuMain.FlatQuadColour) == 4, "FlatQuadColour layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), View3dSpinX) == 540 && sizeof(Import_BcMenuMain.View3dSpinX) == 2, "View3dSpinX layout");
-_Static_assert(offsetof(__typeof__(Import_BcMenuMain), View3dSpinY) == 542 && sizeof(Import_BcMenuMain.View3dSpinY) == 2, "View3dSpinY layout");
+} Import_PadSlot0State;
+_Static_assert(offsetof(__typeof__(Import_PadSlot0State), PadSlot0State) == 0 && sizeof(Import_PadSlot0State.PadSlot0State) == 2, "PadSlot0State layout");
+_Static_assert(offsetof(__typeof__(Import_PadSlot0State), PadSlot1State) == 2 && sizeof(Import_PadSlot0State.PadSlot1State) == 2, "PadSlot1State layout");
+_Static_assert(offsetof(__typeof__(Import_PadSlot0State), RecordImageTable) == 4 && sizeof(Import_PadSlot0State.RecordImageTable) == 8, "RecordImageTable layout");
+_Static_assert(offsetof(__typeof__(Import_PadSlot0State), FlatQuadColour) == 12 && sizeof(Import_PadSlot0State.FlatQuadColour) == 4, "FlatQuadColour layout");
+_Static_assert(offsetof(__typeof__(Import_PadSlot0State), View3dSpinX) == 28 && sizeof(Import_PadSlot0State.View3dSpinX) == 2, "View3dSpinX layout");
+_Static_assert(offsetof(__typeof__(Import_PadSlot0State), View3dSpinY) == 30 && sizeof(Import_PadSlot0State.View3dSpinY) == 2, "View3dSpinY layout");
 
 IffChunkDef BatcompIffHandlersA[2];
 int ImportCallback_0(const u8 *, const char *, u32, void *) PLAT_LABEL("StoreSubPictureSlot");
 IffChunkDef BatcompIffHandlersB[2];
 int ImportCallback_1(const u8 *, const char *, u32, void *) PLAT_LABEL("StorePictureSlot");
+MenuInput BcInputs[23];
+void ImportCallback_2(void *, void *) PLAT_LABEL("OpenMenu");
+void ImportCallback_3(void *, void *) PLAT_LABEL("SelectPreviousListEntry");
+void ImportCallback_4(void *, void *) PLAT_LABEL("SelectNextListEntry");
+void ImportCallback_5(void *, void *) PLAT_LABEL("OpenCursorMenu");
+void ImportCallback_6(void *, void *) PLAT_LABEL("PollControllersForMenu");
+void ImportCallback_7(void *, void *) PLAT_LABEL("StartMinigame");
+void ImportCallback_8(void *, void *) PLAT_LABEL("ApplyPendingSpawnKind");
+MenuItem BcTopItems[8];
+void ImportCallback_9(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawCommandButton");
+Menu BcMenuTop;
+void ImportCallback_10(struct Menu *) PLAT_LABEL("UpdateStripScreen");
+MenuInput BcChoiceInputs[5];
+void ImportCallback_11(void *, void *) PLAT_LABEL("GameSlotSelected");
+void ImportCallback_12(void *, void *) PLAT_LABEL("OpenControllerMenu");
+MenuItem BcChoiceItems[2];
+Menu BcMenuChoice;
+void ImportCallback_13(struct Menu *) PLAT_LABEL("ConfirmPageHandler");
+MenuInput BcResultInputs[5];
+void ImportCallback_14(void *, void *) PLAT_LABEL("ConfirmItemChosen");
+MenuItem BcResultItems[3];
+void ImportCallback_15(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawCaptionButton");
+Menu BcMenuResult;
+MenuInput BcMainInputs[4];
+void ImportCallback_16(void *, void *) PLAT_LABEL("MoveCursorBack");
+void ImportCallback_17(void *, void *) PLAT_LABEL("MoveCursorForward");
+void ImportCallback_18(void *, void *) PLAT_LABEL("ClearSlotFlag");
+MenuItem BcMainItems[1];
+void ImportCallback_19(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawStretchedButton");
+Menu BcMenuMain;
+MenuInput BcAltPreInputs[2];
+void ImportCallback_20(void *, void *) PLAT_LABEL("CallMinigameExit");
+MenuItem BcAltPreItems[1];
+Menu BcMenuAlt;
+void ImportCallback_21(struct Menu *) PLAT_LABEL("CallMinigameUpdate");
+MenuInput BcEntryInputs[12];
+void ImportCallback_22(void *, void *) PLAT_LABEL("CloseMenuAndResetMessage");
+void ImportCallback_23(void *, void *) PLAT_LABEL("BackButtonHandler");
+void ImportCallback_24(void *, void *) PLAT_LABEL("RightButtonHandler");
+void ImportCallback_25(void *, void *) PLAT_LABEL("UpButtonHandler");
+void ImportCallback_26(void *, void *) PLAT_LABEL("DownButtonHandler");
+void ImportCallback_27(void *, void *) PLAT_LABEL("RecordTouchTest");
+void ImportCallback_28(void *, void *) PLAT_LABEL("RecordButtonHandler");
+void ImportCallback_29(void *, void *) PLAT_LABEL("ScrollMessageUp");
+void ImportCallback_30(void *, void *) PLAT_LABEL("ScrollMessageDown");
+MenuItem BcEntryItems[1];
+void ImportCallback_31(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawListItem");
+Menu BcMenuEntryList;
+void ImportCallback_32(struct Menu *) PLAT_LABEL("UpdateViewerPage");
+Menu EntryListMenu;
+MenuInput EntryListMain[6];
+void ImportCallback_33(void *, void *) PLAT_LABEL("EnterViewerPage");
+void ImportCallback_34(void *, void *) PLAT_LABEL("EnterStripPage");
+void ImportCallback_35(void *, void *) PLAT_LABEL("PageUp");
+void ImportCallback_36(void *, void *) PLAT_LABEL("PageDown");
+MenuInput EntryListSub[12];
+void ImportCallback_37(void *, void *) PLAT_LABEL("LeaveViewerPage");
+void ImportCallback_38(void *, void *) PLAT_LABEL("TiltViewDownStep");
+void ImportCallback_39(void *, void *) PLAT_LABEL("TiltViewUpStep");
+void ImportCallback_40(void *, void *) PLAT_LABEL("OpenRecord");
+void ImportCallback_41(void *, void *) PLAT_LABEL("SpinViewRightStep");
+void ImportCallback_42(void *, void *) PLAT_LABEL("SpinViewLeftStep");
+MenuInput EntryListAlt[7];
+void ImportCallback_43(void *, void *) PLAT_LABEL("ToggleSelectedRecord");
+void ImportCallback_44(void *, void *) PLAT_LABEL("ApplyStripChoice");
 
 static const DataImportRef References[] = {
     { 0x5450u, 0x8001002Cu },
@@ -150,37 +130,524 @@ static const DataImportRef References[] = {
     { 0x5464u, 0x80012A94u },
     { 0x5468u, 0x00000000u },
     { 0x546Cu, 0x00000000u },
+    { 0x5474u, 0x80011364u },
+    { 0x547Cu, 0x8003E994u },
+    { 0x5484u, 0x8003EA20u },
+    { 0x548Cu, 0x00000000u },
+    { 0x5494u, 0x800C0844u },
+    { 0x549Cu, 0x8003E994u },
+    { 0x54A4u, 0x8003EA20u },
+    { 0x54ACu, 0x00000000u },
+    { 0x54B4u, 0x8003E994u },
+    { 0x54BCu, 0x8003EA20u },
+    { 0x54C4u, 0x00000000u },
+    { 0x54CCu, 0x8003E994u },
+    { 0x54D4u, 0x8003EA20u },
+    { 0x54DCu, 0x80015250u },
+    { 0x54E4u, 0x00000000u },
+    { 0x54ECu, 0x8003E994u },
+    { 0x54F4u, 0x8003EA20u },
+    { 0x54FCu, 0x80014A18u },
+    { 0x5504u, 0x00000000u },
+    { 0x550Cu, 0x8003E994u },
+    { 0x5514u, 0x8003EA20u },
+    { 0x551Cu, 0x800149DCu },
+    { 0x5524u, 0x00000000u },
+    { 0x5530u, 0x800154E8u },
+    { 0x5534u, 0x00000000u },
+    { 0x5538u, 0x80012874u },
+    { 0x554Cu, 0x80015508u },
+    { 0x5550u, 0x00000000u },
+    { 0x5554u, 0x80012874u },
+    { 0x5568u, 0x80015470u },
+    { 0x556Cu, 0x00000000u },
+    { 0x5570u, 0x80012874u },
+    { 0x5584u, 0x80015490u },
+    { 0x5588u, 0x00000000u },
+    { 0x558Cu, 0x80012874u },
+    { 0x55A0u, 0x800154B0u },
+    { 0x55A4u, 0x00000000u },
+    { 0x55A8u, 0x80012874u },
+    { 0x55BCu, 0x800154C8u },
+    { 0x55C0u, 0x00000000u },
+    { 0x55C4u, 0x80012874u },
+    { 0x55D8u, 0x800154E8u },
+    { 0x55DCu, 0x00000000u },
+    { 0x55E0u, 0x80012874u },
+    { 0x55F4u, 0x80015508u },
+    { 0x55F8u, 0x00000000u },
+    { 0x55FCu, 0x80012874u },
+    { 0x560Cu, 0x80015560u },
+    { 0x5614u, 0x80011614u },
+    { 0x5618u, 0x00000000u },
+    { 0x5630u, 0x80015148u },
+    { 0x5638u, 0x8003E994u },
+    { 0x5640u, 0x8003EA20u },
+    { 0x5648u, 0x80015348u },
+    { 0x5650u, 0x00000000u },
+    { 0x565Cu, 0x8001562Cu },
+    { 0x5660u, 0x00000000u },
+    { 0x5664u, 0x80012874u },
+    { 0x5678u, 0x8001562Cu },
+    { 0x567Cu, 0x00000000u },
+    { 0x5680u, 0x80012874u },
+    { 0x5690u, 0x80015654u },
+    { 0x5698u, 0x80014CE8u },
+    { 0x569Cu, 0x00000000u },
+    { 0x56B4u, 0x80014FBCu },
+    { 0x56BCu, 0x8003E994u },
+    { 0x56C4u, 0x8003EA20u },
+    { 0x56CCu, 0x80015348u },
+    { 0x56D4u, 0x00000000u },
+    { 0x56E0u, 0x800156B0u },
+    { 0x56E4u, 0x00000000u },
+    { 0x56E8u, 0x800128B0u },
+    { 0x56FCu, 0x800156B0u },
+    { 0x5700u, 0x00000000u },
+    { 0x5704u, 0x800128B0u },
+    { 0x5718u, 0x800156B0u },
+    { 0x571Cu, 0x00000000u },
+    { 0x5720u, 0x800128B0u },
+    { 0x5730u, 0x800156D8u },
+    { 0x5738u, 0x80014CE8u },
+    { 0x573Cu, 0x00000000u },
+    { 0x5754u, 0x8003E838u },
+    { 0x575Cu, 0x8003E890u },
+    { 0x5764u, 0x80014C4Cu },
+    { 0x576Cu, 0x00000000u },
+    { 0x5778u, 0x80015750u },
+    { 0x577Cu, 0x00000000u },
+    { 0x5780u, 0x8001292Cu },
+    { 0x5790u, 0x80015770u },
+    { 0x5798u, 0x00000000u },
+    { 0x579Cu, 0x00000000u },
+    { 0x57B4u, 0x80014AECu },
+    { 0x57BCu, 0x00000000u },
+    { 0x57C8u, 0x800157B0u },
+    { 0x57CCu, 0x00000000u },
+    { 0x57D0u, 0x00000000u },
+    { 0x57E0u, 0x800157C0u },
+    { 0x57E8u, 0x80014AACu },
+    { 0x57ECu, 0x00000000u },
+    { 0x5804u, 0x8001133Cu },
+    { 0x580Cu, 0x80012300u },
+    { 0x5814u, 0x800123B4u },
+    { 0x581Cu, 0x80012534u },
+    { 0x5824u, 0x80012474u },
+    { 0x582Cu, 0x80011EB8u },
+    { 0x5834u, 0x80011E14u },
+    { 0x583Cu, 0x800107E4u },
+    { 0x5844u, 0x800107E4u },
+    { 0x584Cu, 0x8001086Cu },
+    { 0x5854u, 0x8001086Cu },
+    { 0x585Cu, 0x00000000u },
+    { 0x5868u, 0x80015800u },
+    { 0x586Cu, 0x00000000u },
+    { 0x5870u, 0x80013F1Cu },
+    { 0x5880u, 0x80015860u },
+    { 0x5888u, 0x800117CCu },
+    { 0x588Cu, 0x00000000u },
+    { 0x58A4u, 0x00000000u },
+    { 0x58ACu, 0x800117CCu },
+    { 0x58B0u, 0x00000000u },
+    { 0x58C8u, 0x8001133Cu },
+    { 0x58D0u, 0x800121C4u },
+    { 0x58D8u, 0x80012288u },
+    { 0x58E0u, 0x800120E8u },
+    { 0x58E8u, 0x8001209Cu },
+    { 0x58F0u, 0x00000000u },
+    { 0x58F8u, 0x8001212Cu },
+    { 0x5900u, 0x800115DCu },
+    { 0x5908u, 0x800115A4u },
+    { 0x5910u, 0x80011410u },
+    { 0x5918u, 0x8001152Cu },
+    { 0x5920u, 0x80011568u },
+    { 0x5928u, 0x80011E14u },
+    { 0x5930u, 0x800107E4u },
+    { 0x5938u, 0x800107E4u },
+    { 0x5940u, 0x8001086Cu },
+    { 0x5948u, 0x8001086Cu },
+    { 0x5950u, 0x00000000u },
+    { 0x5958u, 0x8001212Cu },
+    { 0x5960u, 0x800121C4u },
+    { 0x5968u, 0x800129E0u },
+    { 0x5970u, 0x80011FFCu },
+    { 0x5978u, 0x800120E8u },
+    { 0x5980u, 0x8001209Cu },
+    { 0x5988u, 0x00000000u },
 };
 
 static const DataImportField Fields[] = {
     { 0x0u, 20, (u8 *)&Import_ovl5_80010000, DATA_IMPORT_BYTES },
     { 0x14u, 512, (u8 *)&Import_BatcompFileIds, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_ovl5_8001544C, DATA_IMPORT_ZERO },
-    { 0x5470u, 184, (u8 *)&Import_ovl5_80015470, DATA_IMPORT_BYTES },
-    { 0x5528u, 140, (u8 *)&Import_ViewerDefaultBuffer, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_ViewerDefaultBuffer + 140, DATA_IMPORT_ZERO },
-    { 0x55B6u, 26, (u8 *)&Import_ovl5_800155B6 + 2, DATA_IMPORT_BYTES },
-    { 0x55D0u, 2, (u8 *)&Import_ViewerFlags, DATA_IMPORT_BYTES },
-    { 0x55D2u, 54, (u8 *)&Import_ovl5_800155D2 + 2, DATA_IMPORT_BYTES },
-    { 0x5608u, 10, (u8 *)&Import_BcMenuTop, DATA_IMPORT_BYTES },
-    { 0x5612u, 66, (u8 *)&Import_ovl5_80015612 + 2, DATA_IMPORT_BYTES },
-    { 0x5654u, 2, (u8 *)&Import_MinigamePadFlagsA, DATA_IMPORT_BYTES },
-    { 0x5656u, 26, (u8 *)&Import_ovl5_80015656 + 2, DATA_IMPORT_BYTES },
-    { 0x5670u, 2, (u8 *)&Import_MinigamePadFlagsB, DATA_IMPORT_BYTES },
-    { 0x5672u, 26, (u8 *)&Import_ovl5_80015672 + 2, DATA_IMPORT_BYTES },
-    { 0x568Cu, 232, (u8 *)&Import_BcMenuChoice, DATA_IMPORT_BYTES },
-    { 0x5774u, 16, (u8 *)&Import_ovl5_80015774, DATA_IMPORT_BYTES },
-    { 0x5786u, 6, (u8 *)&Import_ovl5_80015786 + 2, DATA_IMPORT_BYTES },
-    { 0x578Cu, 232, (u8 *)&Import_BcMenuMain, DATA_IMPORT_BYTES },
-    { 0, 8, (u8 *)&Import_BcMenuMain + 232, DATA_IMPORT_ZERO },
-    { 0x587Cu, 36, (u8 *)&Import_BcMenuMain + 240, DATA_IMPORT_BYTES },
-    { 0, 12, (u8 *)&Import_BcMenuMain + 276, DATA_IMPORT_ZERO },
-    { 0x58ACu, 14, (u8 *)&Import_BcMenuMain + 288, DATA_IMPORT_BYTES },
-    { 0, 10, (u8 *)&Import_BcMenuMain + 302, DATA_IMPORT_ZERO },
-    { 0x58C4u, 200, (u8 *)&Import_BcMenuMain + 312, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_BcMenuMain + 512, DATA_IMPORT_ZERO },
-    { 0x5990u, 12, (u8 *)&Import_BcMenuMain + 516, DATA_IMPORT_BYTES },
-    { 0, 16, (u8 *)&Import_BcMenuMain + 528, DATA_IMPORT_ZERO },
+    { 0, 4, (u8 *)&Import_PadSlot0State, DATA_IMPORT_ZERO },
+    { 0x5990u, 12, (u8 *)&Import_PadSlot0State + 4, DATA_IMPORT_BYTES },
+    { 0, 16, (u8 *)&Import_PadSlot0State + 16, DATA_IMPORT_ZERO },
+    { 0x5470u, 2, &BcInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x5472u, 2, &BcInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x5478u, 2, &BcInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x547Au, 2, &BcInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x5480u, 2, &BcInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x5482u, 2, &BcInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x5488u, 2, &BcInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x548Au, 2, &BcInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x5490u, 2, &BcInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x5492u, 2, &BcInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x5498u, 2, &BcInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x549Au, 2, &BcInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x54A0u, 2, &BcInputs[6].code, DATA_IMPORT_BYTES },
+    { 0x54A2u, 2, &BcInputs[6].pad02, DATA_IMPORT_BYTES },
+    { 0x54A8u, 2, &BcInputs[7].code, DATA_IMPORT_BYTES },
+    { 0x54AAu, 2, &BcInputs[7].pad02, DATA_IMPORT_BYTES },
+    { 0x54B0u, 2, &BcInputs[8].code, DATA_IMPORT_BYTES },
+    { 0x54B2u, 2, &BcInputs[8].pad02, DATA_IMPORT_BYTES },
+    { 0x54B8u, 2, &BcInputs[9].code, DATA_IMPORT_BYTES },
+    { 0x54BAu, 2, &BcInputs[9].pad02, DATA_IMPORT_BYTES },
+    { 0x54C0u, 2, &BcInputs[10].code, DATA_IMPORT_BYTES },
+    { 0x54C2u, 2, &BcInputs[10].pad02, DATA_IMPORT_BYTES },
+    { 0x54C8u, 2, &BcInputs[11].code, DATA_IMPORT_BYTES },
+    { 0x54CAu, 2, &BcInputs[11].pad02, DATA_IMPORT_BYTES },
+    { 0x54D0u, 2, &BcInputs[12].code, DATA_IMPORT_BYTES },
+    { 0x54D2u, 2, &BcInputs[12].pad02, DATA_IMPORT_BYTES },
+    { 0x54D8u, 2, &BcInputs[13].code, DATA_IMPORT_BYTES },
+    { 0x54DAu, 2, &BcInputs[13].pad02, DATA_IMPORT_BYTES },
+    { 0x54E0u, 2, &BcInputs[14].code, DATA_IMPORT_BYTES },
+    { 0x54E2u, 2, &BcInputs[14].pad02, DATA_IMPORT_BYTES },
+    { 0x54E8u, 2, &BcInputs[15].code, DATA_IMPORT_BYTES },
+    { 0x54EAu, 2, &BcInputs[15].pad02, DATA_IMPORT_BYTES },
+    { 0x54F0u, 2, &BcInputs[16].code, DATA_IMPORT_BYTES },
+    { 0x54F2u, 2, &BcInputs[16].pad02, DATA_IMPORT_BYTES },
+    { 0x54F8u, 2, &BcInputs[17].code, DATA_IMPORT_BYTES },
+    { 0x54FAu, 2, &BcInputs[17].pad02, DATA_IMPORT_BYTES },
+    { 0x5500u, 2, &BcInputs[18].code, DATA_IMPORT_BYTES },
+    { 0x5502u, 2, &BcInputs[18].pad02, DATA_IMPORT_BYTES },
+    { 0x5508u, 2, &BcInputs[19].code, DATA_IMPORT_BYTES },
+    { 0x550Au, 2, &BcInputs[19].pad02, DATA_IMPORT_BYTES },
+    { 0x5510u, 2, &BcInputs[20].code, DATA_IMPORT_BYTES },
+    { 0x5512u, 2, &BcInputs[20].pad02, DATA_IMPORT_BYTES },
+    { 0x5518u, 2, &BcInputs[21].code, DATA_IMPORT_BYTES },
+    { 0x551Au, 2, &BcInputs[21].pad02, DATA_IMPORT_BYTES },
+    { 0x5520u, 2, &BcInputs[22].code, DATA_IMPORT_BYTES },
+    { 0x5522u, 2, &BcInputs[22].pad02, DATA_IMPORT_BYTES },
+    { 0x5528u, 2, &BcTopItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x552Au, 2, &BcTopItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x552Cu, 2, &BcTopItems[0].text, DATA_IMPORT_BYTES },
+    { 0x552Eu, 2, &BcTopItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x553Cu, 2, &BcTopItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x553Eu, 2, &BcTopItems[0].value, DATA_IMPORT_BYTES },
+    { 0x5540u, 2, &BcTopItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x5542u, 2, &BcTopItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x5544u, 2, &BcTopItems[1].flags, DATA_IMPORT_BYTES },
+    { 0x5546u, 2, &BcTopItems[1].text2, DATA_IMPORT_BYTES },
+    { 0x5548u, 2, &BcTopItems[1].text, DATA_IMPORT_BYTES },
+    { 0x554Au, 2, &BcTopItems[1].unused06, DATA_IMPORT_BYTES },
+    { 0x5558u, 2, &BcTopItems[1].arg, DATA_IMPORT_BYTES },
+    { 0x555Au, 2, &BcTopItems[1].value, DATA_IMPORT_BYTES },
+    { 0x555Cu, 2, &BcTopItems[1].frame, DATA_IMPORT_BYTES },
+    { 0x555Eu, 2, &BcTopItems[1].pad1A, DATA_IMPORT_BYTES },
+    { 0x5560u, 2, &BcTopItems[2].flags, DATA_IMPORT_BYTES },
+    { 0x5562u, 2, &BcTopItems[2].text2, DATA_IMPORT_BYTES },
+    { 0x5564u, 2, &BcTopItems[2].text, DATA_IMPORT_BYTES },
+    { 0x5566u, 2, &BcTopItems[2].unused06, DATA_IMPORT_BYTES },
+    { 0x5574u, 2, &BcTopItems[2].arg, DATA_IMPORT_BYTES },
+    { 0x5576u, 2, &BcTopItems[2].value, DATA_IMPORT_BYTES },
+    { 0x5578u, 2, &BcTopItems[2].frame, DATA_IMPORT_BYTES },
+    { 0x557Au, 2, &BcTopItems[2].pad1A, DATA_IMPORT_BYTES },
+    { 0x557Cu, 2, &BcTopItems[3].flags, DATA_IMPORT_BYTES },
+    { 0x557Eu, 2, &BcTopItems[3].text2, DATA_IMPORT_BYTES },
+    { 0x5580u, 2, &BcTopItems[3].text, DATA_IMPORT_BYTES },
+    { 0x5582u, 2, &BcTopItems[3].unused06, DATA_IMPORT_BYTES },
+    { 0x5590u, 2, &BcTopItems[3].arg, DATA_IMPORT_BYTES },
+    { 0x5592u, 2, &BcTopItems[3].value, DATA_IMPORT_BYTES },
+    { 0x5594u, 2, &BcTopItems[3].frame, DATA_IMPORT_BYTES },
+    { 0x5596u, 2, &BcTopItems[3].pad1A, DATA_IMPORT_BYTES },
+    { 0x5598u, 2, &BcTopItems[4].flags, DATA_IMPORT_BYTES },
+    { 0x559Au, 2, &BcTopItems[4].text2, DATA_IMPORT_BYTES },
+    { 0x559Cu, 2, &BcTopItems[4].text, DATA_IMPORT_BYTES },
+    { 0x559Eu, 2, &BcTopItems[4].unused06, DATA_IMPORT_BYTES },
+    { 0x55ACu, 2, &BcTopItems[4].arg, DATA_IMPORT_BYTES },
+    { 0x55AEu, 2, &BcTopItems[4].value, DATA_IMPORT_BYTES },
+    { 0x55B0u, 2, &BcTopItems[4].frame, DATA_IMPORT_BYTES },
+    { 0x55B2u, 2, &BcTopItems[4].pad1A, DATA_IMPORT_BYTES },
+    { 0x55B4u, 2, &BcTopItems[5].flags, DATA_IMPORT_BYTES },
+    { 0x55B6u, 2, &BcTopItems[5].text2, DATA_IMPORT_BYTES },
+    { 0x55B8u, 2, &BcTopItems[5].text, DATA_IMPORT_BYTES },
+    { 0x55BAu, 2, &BcTopItems[5].unused06, DATA_IMPORT_BYTES },
+    { 0x55C8u, 2, &BcTopItems[5].arg, DATA_IMPORT_BYTES },
+    { 0x55CAu, 2, &BcTopItems[5].value, DATA_IMPORT_BYTES },
+    { 0x55CCu, 2, &BcTopItems[5].frame, DATA_IMPORT_BYTES },
+    { 0x55CEu, 2, &BcTopItems[5].pad1A, DATA_IMPORT_BYTES },
+    { 0x55D0u, 2, &BcTopItems[6].flags, DATA_IMPORT_BYTES },
+    { 0x55D2u, 2, &BcTopItems[6].text2, DATA_IMPORT_BYTES },
+    { 0x55D4u, 2, &BcTopItems[6].text, DATA_IMPORT_BYTES },
+    { 0x55D6u, 2, &BcTopItems[6].unused06, DATA_IMPORT_BYTES },
+    { 0x55E4u, 2, &BcTopItems[6].arg, DATA_IMPORT_BYTES },
+    { 0x55E6u, 2, &BcTopItems[6].value, DATA_IMPORT_BYTES },
+    { 0x55E8u, 2, &BcTopItems[6].frame, DATA_IMPORT_BYTES },
+    { 0x55EAu, 2, &BcTopItems[6].pad1A, DATA_IMPORT_BYTES },
+    { 0x55ECu, 2, &BcTopItems[7].flags, DATA_IMPORT_BYTES },
+    { 0x55EEu, 2, &BcTopItems[7].text2, DATA_IMPORT_BYTES },
+    { 0x55F0u, 2, &BcTopItems[7].text, DATA_IMPORT_BYTES },
+    { 0x55F2u, 2, &BcTopItems[7].unused06, DATA_IMPORT_BYTES },
+    { 0x5600u, 2, &BcTopItems[7].arg, DATA_IMPORT_BYTES },
+    { 0x5602u, 2, &BcTopItems[7].value, DATA_IMPORT_BYTES },
+    { 0x5604u, 2, &BcTopItems[7].frame, DATA_IMPORT_BYTES },
+    { 0x5606u, 2, &BcTopItems[7].pad1A, DATA_IMPORT_BYTES },
+    { 0x5608u, 2, &BcMenuTop.flags, DATA_IMPORT_BYTES },
+    { 0x560Au, 2, &BcMenuTop.pad02, DATA_IMPORT_BYTES },
+    { 0x5610u, 2, &BcMenuTop.count, DATA_IMPORT_BYTES },
+    { 0x5612u, 2, &BcMenuTop.cursor, DATA_IMPORT_BYTES },
+    { 0x561Cu, 2, &BcMenuTop.cursorPos, DATA_IMPORT_BYTES },
+    { 0x561Eu, 2, &BcMenuTop.min, DATA_IMPORT_BYTES },
+    { 0x5620u, 2, &BcMenuTop.max, DATA_IMPORT_BYTES },
+    { 0x5622u, 2, &BcMenuTop.defX, DATA_IMPORT_BYTES },
+    { 0x5624u, 2, &BcMenuTop.defY, DATA_IMPORT_BYTES },
+    { 0x5626u, 2, &BcMenuTop.fired, DATA_IMPORT_BYTES },
+    { 0x5628u, 2, &BcMenuTop.pageMode, DATA_IMPORT_BYTES },
+    { 0x562Au, 2, &BcMenuTop.action, DATA_IMPORT_BYTES },
+    { 0x562Cu, 2, &BcChoiceInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x562Eu, 2, &BcChoiceInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x5634u, 2, &BcChoiceInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x5636u, 2, &BcChoiceInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x563Cu, 2, &BcChoiceInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x563Eu, 2, &BcChoiceInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x5644u, 2, &BcChoiceInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x5646u, 2, &BcChoiceInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x564Cu, 2, &BcChoiceInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x564Eu, 2, &BcChoiceInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x5654u, 2, &BcChoiceItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x5656u, 2, &BcChoiceItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x5658u, 2, &BcChoiceItems[0].text, DATA_IMPORT_BYTES },
+    { 0x565Au, 2, &BcChoiceItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x5668u, 2, &BcChoiceItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x566Au, 2, &BcChoiceItems[0].value, DATA_IMPORT_BYTES },
+    { 0x566Cu, 2, &BcChoiceItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x566Eu, 2, &BcChoiceItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x5670u, 2, &BcChoiceItems[1].flags, DATA_IMPORT_BYTES },
+    { 0x5672u, 2, &BcChoiceItems[1].text2, DATA_IMPORT_BYTES },
+    { 0x5674u, 2, &BcChoiceItems[1].text, DATA_IMPORT_BYTES },
+    { 0x5676u, 2, &BcChoiceItems[1].unused06, DATA_IMPORT_BYTES },
+    { 0x5684u, 2, &BcChoiceItems[1].arg, DATA_IMPORT_BYTES },
+    { 0x5686u, 2, &BcChoiceItems[1].value, DATA_IMPORT_BYTES },
+    { 0x5688u, 2, &BcChoiceItems[1].frame, DATA_IMPORT_BYTES },
+    { 0x568Au, 2, &BcChoiceItems[1].pad1A, DATA_IMPORT_BYTES },
+    { 0x568Cu, 2, &BcMenuChoice.flags, DATA_IMPORT_BYTES },
+    { 0x568Eu, 2, &BcMenuChoice.pad02, DATA_IMPORT_BYTES },
+    { 0x5694u, 2, &BcMenuChoice.count, DATA_IMPORT_BYTES },
+    { 0x5696u, 2, &BcMenuChoice.cursor, DATA_IMPORT_BYTES },
+    { 0x56A0u, 2, &BcMenuChoice.cursorPos, DATA_IMPORT_BYTES },
+    { 0x56A2u, 2, &BcMenuChoice.min, DATA_IMPORT_BYTES },
+    { 0x56A4u, 2, &BcMenuChoice.max, DATA_IMPORT_BYTES },
+    { 0x56A6u, 2, &BcMenuChoice.defX, DATA_IMPORT_BYTES },
+    { 0x56A8u, 2, &BcMenuChoice.defY, DATA_IMPORT_BYTES },
+    { 0x56AAu, 2, &BcMenuChoice.fired, DATA_IMPORT_BYTES },
+    { 0x56ACu, 2, &BcMenuChoice.pageMode, DATA_IMPORT_BYTES },
+    { 0x56AEu, 2, &BcMenuChoice.action, DATA_IMPORT_BYTES },
+    { 0x56B0u, 2, &BcResultInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x56B2u, 2, &BcResultInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x56B8u, 2, &BcResultInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x56BAu, 2, &BcResultInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x56C0u, 2, &BcResultInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x56C2u, 2, &BcResultInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x56C8u, 2, &BcResultInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x56CAu, 2, &BcResultInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x56D0u, 2, &BcResultInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x56D2u, 2, &BcResultInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x56D8u, 2, &BcResultItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x56DAu, 2, &BcResultItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x56DCu, 2, &BcResultItems[0].text, DATA_IMPORT_BYTES },
+    { 0x56DEu, 2, &BcResultItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x56ECu, 2, &BcResultItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x56EEu, 2, &BcResultItems[0].value, DATA_IMPORT_BYTES },
+    { 0x56F0u, 2, &BcResultItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x56F2u, 2, &BcResultItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x56F4u, 2, &BcResultItems[1].flags, DATA_IMPORT_BYTES },
+    { 0x56F6u, 2, &BcResultItems[1].text2, DATA_IMPORT_BYTES },
+    { 0x56F8u, 2, &BcResultItems[1].text, DATA_IMPORT_BYTES },
+    { 0x56FAu, 2, &BcResultItems[1].unused06, DATA_IMPORT_BYTES },
+    { 0x5708u, 2, &BcResultItems[1].arg, DATA_IMPORT_BYTES },
+    { 0x570Au, 2, &BcResultItems[1].value, DATA_IMPORT_BYTES },
+    { 0x570Cu, 2, &BcResultItems[1].frame, DATA_IMPORT_BYTES },
+    { 0x570Eu, 2, &BcResultItems[1].pad1A, DATA_IMPORT_BYTES },
+    { 0x5710u, 2, &BcResultItems[2].flags, DATA_IMPORT_BYTES },
+    { 0x5712u, 2, &BcResultItems[2].text2, DATA_IMPORT_BYTES },
+    { 0x5714u, 2, &BcResultItems[2].text, DATA_IMPORT_BYTES },
+    { 0x5716u, 2, &BcResultItems[2].unused06, DATA_IMPORT_BYTES },
+    { 0x5724u, 2, &BcResultItems[2].arg, DATA_IMPORT_BYTES },
+    { 0x5726u, 2, &BcResultItems[2].value, DATA_IMPORT_BYTES },
+    { 0x5728u, 2, &BcResultItems[2].frame, DATA_IMPORT_BYTES },
+    { 0x572Au, 2, &BcResultItems[2].pad1A, DATA_IMPORT_BYTES },
+    { 0x572Cu, 2, &BcMenuResult.flags, DATA_IMPORT_BYTES },
+    { 0x572Eu, 2, &BcMenuResult.pad02, DATA_IMPORT_BYTES },
+    { 0x5734u, 2, &BcMenuResult.count, DATA_IMPORT_BYTES },
+    { 0x5736u, 2, &BcMenuResult.cursor, DATA_IMPORT_BYTES },
+    { 0x5740u, 2, &BcMenuResult.cursorPos, DATA_IMPORT_BYTES },
+    { 0x5742u, 2, &BcMenuResult.min, DATA_IMPORT_BYTES },
+    { 0x5744u, 2, &BcMenuResult.max, DATA_IMPORT_BYTES },
+    { 0x5746u, 2, &BcMenuResult.defX, DATA_IMPORT_BYTES },
+    { 0x5748u, 2, &BcMenuResult.defY, DATA_IMPORT_BYTES },
+    { 0x574Au, 2, &BcMenuResult.fired, DATA_IMPORT_BYTES },
+    { 0x574Cu, 2, &BcMenuResult.pageMode, DATA_IMPORT_BYTES },
+    { 0x574Eu, 2, &BcMenuResult.action, DATA_IMPORT_BYTES },
+    { 0x5750u, 2, &BcMainInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x5752u, 2, &BcMainInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x5758u, 2, &BcMainInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x575Au, 2, &BcMainInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x5760u, 2, &BcMainInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x5762u, 2, &BcMainInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x5768u, 2, &BcMainInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x576Au, 2, &BcMainInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x5770u, 2, &BcMainItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x5772u, 2, &BcMainItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x5774u, 2, &BcMainItems[0].text, DATA_IMPORT_BYTES },
+    { 0x5776u, 2, &BcMainItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x5784u, 2, &BcMainItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x5786u, 2, &BcMainItems[0].value, DATA_IMPORT_BYTES },
+    { 0x5788u, 2, &BcMainItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x578Au, 2, &BcMainItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x578Cu, 2, &BcMenuMain.flags, DATA_IMPORT_BYTES },
+    { 0x578Eu, 2, &BcMenuMain.pad02, DATA_IMPORT_BYTES },
+    { 0x5794u, 2, &BcMenuMain.count, DATA_IMPORT_BYTES },
+    { 0x5796u, 2, &BcMenuMain.cursor, DATA_IMPORT_BYTES },
+    { 0x57A0u, 2, &BcMenuMain.cursorPos, DATA_IMPORT_BYTES },
+    { 0x57A2u, 2, &BcMenuMain.min, DATA_IMPORT_BYTES },
+    { 0x57A4u, 2, &BcMenuMain.max, DATA_IMPORT_BYTES },
+    { 0x57A6u, 2, &BcMenuMain.defX, DATA_IMPORT_BYTES },
+    { 0x57A8u, 2, &BcMenuMain.defY, DATA_IMPORT_BYTES },
+    { 0x57AAu, 2, &BcMenuMain.fired, DATA_IMPORT_BYTES },
+    { 0x57ACu, 2, &BcMenuMain.pageMode, DATA_IMPORT_BYTES },
+    { 0x57AEu, 2, &BcMenuMain.action, DATA_IMPORT_BYTES },
+    { 0x57B0u, 2, &BcAltPreInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x57B2u, 2, &BcAltPreInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x57B8u, 2, &BcAltPreInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x57BAu, 2, &BcAltPreInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x57C0u, 2, &BcAltPreItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x57C2u, 2, &BcAltPreItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x57C4u, 2, &BcAltPreItems[0].text, DATA_IMPORT_BYTES },
+    { 0x57C6u, 2, &BcAltPreItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x57D4u, 2, &BcAltPreItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x57D6u, 2, &BcAltPreItems[0].value, DATA_IMPORT_BYTES },
+    { 0x57D8u, 2, &BcAltPreItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x57DAu, 2, &BcAltPreItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x57DCu, 2, &BcMenuAlt.flags, DATA_IMPORT_BYTES },
+    { 0x57DEu, 2, &BcMenuAlt.pad02, DATA_IMPORT_BYTES },
+    { 0x57E4u, 2, &BcMenuAlt.count, DATA_IMPORT_BYTES },
+    { 0x57E6u, 2, &BcMenuAlt.cursor, DATA_IMPORT_BYTES },
+    { 0x57F0u, 2, &BcMenuAlt.cursorPos, DATA_IMPORT_BYTES },
+    { 0x57F2u, 2, &BcMenuAlt.min, DATA_IMPORT_BYTES },
+    { 0x57F4u, 2, &BcMenuAlt.max, DATA_IMPORT_BYTES },
+    { 0x57F6u, 2, &BcMenuAlt.defX, DATA_IMPORT_BYTES },
+    { 0x57F8u, 2, &BcMenuAlt.defY, DATA_IMPORT_BYTES },
+    { 0x57FAu, 2, &BcMenuAlt.fired, DATA_IMPORT_BYTES },
+    { 0x57FCu, 2, &BcMenuAlt.pageMode, DATA_IMPORT_BYTES },
+    { 0x57FEu, 2, &BcMenuAlt.action, DATA_IMPORT_BYTES },
+    { 0x5800u, 2, &BcEntryInputs[0].code, DATA_IMPORT_BYTES },
+    { 0x5802u, 2, &BcEntryInputs[0].pad02, DATA_IMPORT_BYTES },
+    { 0x5808u, 2, &BcEntryInputs[1].code, DATA_IMPORT_BYTES },
+    { 0x580Au, 2, &BcEntryInputs[1].pad02, DATA_IMPORT_BYTES },
+    { 0x5810u, 2, &BcEntryInputs[2].code, DATA_IMPORT_BYTES },
+    { 0x5812u, 2, &BcEntryInputs[2].pad02, DATA_IMPORT_BYTES },
+    { 0x5818u, 2, &BcEntryInputs[3].code, DATA_IMPORT_BYTES },
+    { 0x581Au, 2, &BcEntryInputs[3].pad02, DATA_IMPORT_BYTES },
+    { 0x5820u, 2, &BcEntryInputs[4].code, DATA_IMPORT_BYTES },
+    { 0x5822u, 2, &BcEntryInputs[4].pad02, DATA_IMPORT_BYTES },
+    { 0x5828u, 2, &BcEntryInputs[5].code, DATA_IMPORT_BYTES },
+    { 0x582Au, 2, &BcEntryInputs[5].pad02, DATA_IMPORT_BYTES },
+    { 0x5830u, 2, &BcEntryInputs[6].code, DATA_IMPORT_BYTES },
+    { 0x5832u, 2, &BcEntryInputs[6].pad02, DATA_IMPORT_BYTES },
+    { 0x5838u, 2, &BcEntryInputs[7].code, DATA_IMPORT_BYTES },
+    { 0x583Au, 2, &BcEntryInputs[7].pad02, DATA_IMPORT_BYTES },
+    { 0x5840u, 2, &BcEntryInputs[8].code, DATA_IMPORT_BYTES },
+    { 0x5842u, 2, &BcEntryInputs[8].pad02, DATA_IMPORT_BYTES },
+    { 0x5848u, 2, &BcEntryInputs[9].code, DATA_IMPORT_BYTES },
+    { 0x584Au, 2, &BcEntryInputs[9].pad02, DATA_IMPORT_BYTES },
+    { 0x5850u, 2, &BcEntryInputs[10].code, DATA_IMPORT_BYTES },
+    { 0x5852u, 2, &BcEntryInputs[10].pad02, DATA_IMPORT_BYTES },
+    { 0x5858u, 2, &BcEntryInputs[11].code, DATA_IMPORT_BYTES },
+    { 0x585Au, 2, &BcEntryInputs[11].pad02, DATA_IMPORT_BYTES },
+    { 0x5860u, 2, &BcEntryItems[0].flags, DATA_IMPORT_BYTES },
+    { 0x5862u, 2, &BcEntryItems[0].text2, DATA_IMPORT_BYTES },
+    { 0x5864u, 2, &BcEntryItems[0].text, DATA_IMPORT_BYTES },
+    { 0x5866u, 2, &BcEntryItems[0].unused06, DATA_IMPORT_BYTES },
+    { 0x5874u, 2, &BcEntryItems[0].arg, DATA_IMPORT_BYTES },
+    { 0x5876u, 2, &BcEntryItems[0].value, DATA_IMPORT_BYTES },
+    { 0x5878u, 2, &BcEntryItems[0].frame, DATA_IMPORT_BYTES },
+    { 0x587Au, 2, &BcEntryItems[0].pad1A, DATA_IMPORT_BYTES },
+    { 0x587Cu, 2, &BcMenuEntryList.flags, DATA_IMPORT_BYTES },
+    { 0x587Eu, 2, &BcMenuEntryList.pad02, DATA_IMPORT_BYTES },
+    { 0x5884u, 2, &BcMenuEntryList.count, DATA_IMPORT_BYTES },
+    { 0x5886u, 2, &BcMenuEntryList.cursor, DATA_IMPORT_BYTES },
+    { 0x5890u, 2, &BcMenuEntryList.cursorPos, DATA_IMPORT_BYTES },
+    { 0x5892u, 2, &BcMenuEntryList.min, DATA_IMPORT_BYTES },
+    { 0x5894u, 2, &BcMenuEntryList.max, DATA_IMPORT_BYTES },
+    { 0x5896u, 2, &BcMenuEntryList.defX, DATA_IMPORT_BYTES },
+    { 0x5898u, 2, &BcMenuEntryList.defY, DATA_IMPORT_BYTES },
+    { 0x589Au, 2, &BcMenuEntryList.fired, DATA_IMPORT_BYTES },
+    { 0x589Cu, 2, &BcMenuEntryList.pageMode, DATA_IMPORT_BYTES },
+    { 0x589Eu, 2, &BcMenuEntryList.action, DATA_IMPORT_BYTES },
+    { 0x58A0u, 2, &EntryListMenu.flags, DATA_IMPORT_BYTES },
+    { 0x58A2u, 2, &EntryListMenu.pad02, DATA_IMPORT_BYTES },
+    { 0x58A8u, 2, &EntryListMenu.count, DATA_IMPORT_BYTES },
+    { 0x58AAu, 2, &EntryListMenu.cursor, DATA_IMPORT_BYTES },
+    { 0x58B4u, 2, &EntryListMenu.cursorPos, DATA_IMPORT_BYTES },
+    { 0x58B6u, 2, &EntryListMenu.min, DATA_IMPORT_BYTES },
+    { 0x58B8u, 2, &EntryListMenu.max, DATA_IMPORT_BYTES },
+    { 0x58BAu, 2, &EntryListMenu.defX, DATA_IMPORT_BYTES },
+    { 0x58BCu, 2, &EntryListMenu.defY, DATA_IMPORT_BYTES },
+    { 0x58BEu, 2, &EntryListMenu.fired, DATA_IMPORT_BYTES },
+    { 0x58C0u, 2, &EntryListMenu.pageMode, DATA_IMPORT_BYTES },
+    { 0x58C2u, 2, &EntryListMenu.action, DATA_IMPORT_BYTES },
+    { 0x58C4u, 2, &EntryListMain[0].code, DATA_IMPORT_BYTES },
+    { 0x58C6u, 2, &EntryListMain[0].pad02, DATA_IMPORT_BYTES },
+    { 0x58CCu, 2, &EntryListMain[1].code, DATA_IMPORT_BYTES },
+    { 0x58CEu, 2, &EntryListMain[1].pad02, DATA_IMPORT_BYTES },
+    { 0x58D4u, 2, &EntryListMain[2].code, DATA_IMPORT_BYTES },
+    { 0x58D6u, 2, &EntryListMain[2].pad02, DATA_IMPORT_BYTES },
+    { 0x58DCu, 2, &EntryListMain[3].code, DATA_IMPORT_BYTES },
+    { 0x58DEu, 2, &EntryListMain[3].pad02, DATA_IMPORT_BYTES },
+    { 0x58E4u, 2, &EntryListMain[4].code, DATA_IMPORT_BYTES },
+    { 0x58E6u, 2, &EntryListMain[4].pad02, DATA_IMPORT_BYTES },
+    { 0x58ECu, 2, &EntryListMain[5].code, DATA_IMPORT_BYTES },
+    { 0x58EEu, 2, &EntryListMain[5].pad02, DATA_IMPORT_BYTES },
+    { 0x58F4u, 2, &EntryListSub[0].code, DATA_IMPORT_BYTES },
+    { 0x58F6u, 2, &EntryListSub[0].pad02, DATA_IMPORT_BYTES },
+    { 0x58FCu, 2, &EntryListSub[1].code, DATA_IMPORT_BYTES },
+    { 0x58FEu, 2, &EntryListSub[1].pad02, DATA_IMPORT_BYTES },
+    { 0x5904u, 2, &EntryListSub[2].code, DATA_IMPORT_BYTES },
+    { 0x5906u, 2, &EntryListSub[2].pad02, DATA_IMPORT_BYTES },
+    { 0x590Cu, 2, &EntryListSub[3].code, DATA_IMPORT_BYTES },
+    { 0x590Eu, 2, &EntryListSub[3].pad02, DATA_IMPORT_BYTES },
+    { 0x5914u, 2, &EntryListSub[4].code, DATA_IMPORT_BYTES },
+    { 0x5916u, 2, &EntryListSub[4].pad02, DATA_IMPORT_BYTES },
+    { 0x591Cu, 2, &EntryListSub[5].code, DATA_IMPORT_BYTES },
+    { 0x591Eu, 2, &EntryListSub[5].pad02, DATA_IMPORT_BYTES },
+    { 0x5924u, 2, &EntryListSub[6].code, DATA_IMPORT_BYTES },
+    { 0x5926u, 2, &EntryListSub[6].pad02, DATA_IMPORT_BYTES },
+    { 0x592Cu, 2, &EntryListSub[7].code, DATA_IMPORT_BYTES },
+    { 0x592Eu, 2, &EntryListSub[7].pad02, DATA_IMPORT_BYTES },
+    { 0x5934u, 2, &EntryListSub[8].code, DATA_IMPORT_BYTES },
+    { 0x5936u, 2, &EntryListSub[8].pad02, DATA_IMPORT_BYTES },
+    { 0x593Cu, 2, &EntryListSub[9].code, DATA_IMPORT_BYTES },
+    { 0x593Eu, 2, &EntryListSub[9].pad02, DATA_IMPORT_BYTES },
+    { 0x5944u, 2, &EntryListSub[10].code, DATA_IMPORT_BYTES },
+    { 0x5946u, 2, &EntryListSub[10].pad02, DATA_IMPORT_BYTES },
+    { 0x594Cu, 2, &EntryListSub[11].code, DATA_IMPORT_BYTES },
+    { 0x594Eu, 2, &EntryListSub[11].pad02, DATA_IMPORT_BYTES },
+    { 0x5954u, 2, &EntryListAlt[0].code, DATA_IMPORT_BYTES },
+    { 0x5956u, 2, &EntryListAlt[0].pad02, DATA_IMPORT_BYTES },
+    { 0x595Cu, 2, &EntryListAlt[1].code, DATA_IMPORT_BYTES },
+    { 0x595Eu, 2, &EntryListAlt[1].pad02, DATA_IMPORT_BYTES },
+    { 0x5964u, 2, &EntryListAlt[2].code, DATA_IMPORT_BYTES },
+    { 0x5966u, 2, &EntryListAlt[2].pad02, DATA_IMPORT_BYTES },
+    { 0x596Cu, 2, &EntryListAlt[3].code, DATA_IMPORT_BYTES },
+    { 0x596Eu, 2, &EntryListAlt[3].pad02, DATA_IMPORT_BYTES },
+    { 0x5974u, 2, &EntryListAlt[4].code, DATA_IMPORT_BYTES },
+    { 0x5976u, 2, &EntryListAlt[4].pad02, DATA_IMPORT_BYTES },
+    { 0x597Cu, 2, &EntryListAlt[5].code, DATA_IMPORT_BYTES },
+    { 0x597Eu, 2, &EntryListAlt[5].pad02, DATA_IMPORT_BYTES },
+    { 0x5984u, 2, &EntryListAlt[6].code, DATA_IMPORT_BYTES },
+    { 0x5986u, 2, &EntryListAlt[6].pad02, DATA_IMPORT_BYTES },
 };
 
 int Data_ImportOvl5(const u8 *image, u32 length)
@@ -193,5 +660,150 @@ int Data_ImportOvl5(const u8 *image, u32 length)
     BatcompIffHandlersA[1] = (IffChunkDef){ NULL, NULL };
     BatcompIffHandlersB[0] = (IffChunkDef){ (const char *)&Import_BatcompFileIds + 0x20, ImportCallback_1 };
     BatcompIffHandlersB[1] = (IffChunkDef){ NULL, NULL };
+    BcInputs[0].fn = ImportCallback_2;
+    BcInputs[1].fn = ImportCallback_3;
+    BcInputs[2].fn = ImportCallback_4;
+    BcInputs[3].fn = NULL;
+    BcInputs[4].fn = ImportCallback_5;
+    BcInputs[5].fn = ImportCallback_3;
+    BcInputs[6].fn = ImportCallback_4;
+    BcInputs[7].fn = NULL;
+    BcInputs[8].fn = ImportCallback_3;
+    BcInputs[9].fn = ImportCallback_4;
+    BcInputs[10].fn = NULL;
+    BcInputs[11].fn = ImportCallback_3;
+    BcInputs[12].fn = ImportCallback_4;
+    BcInputs[13].fn = ImportCallback_6;
+    BcInputs[14].fn = NULL;
+    BcInputs[15].fn = ImportCallback_3;
+    BcInputs[16].fn = ImportCallback_4;
+    BcInputs[17].fn = ImportCallback_7;
+    BcInputs[18].fn = NULL;
+    BcInputs[19].fn = ImportCallback_3;
+    BcInputs[20].fn = ImportCallback_4;
+    BcInputs[21].fn = ImportCallback_8;
+    BcInputs[22].fn = NULL;
+    BcTopItems[0].input = &BcInputs[15];
+    BcTopItems[0].onEnter = NULL;
+    BcTopItems[0].onDraw = ImportCallback_9;
+    BcTopItems[1].input = &BcInputs[19];
+    BcTopItems[1].onEnter = NULL;
+    BcTopItems[1].onDraw = ImportCallback_9;
+    BcTopItems[2].input = &BcInputs[0];
+    BcTopItems[2].onEnter = NULL;
+    BcTopItems[2].onDraw = ImportCallback_9;
+    BcTopItems[3].input = &BcInputs[4];
+    BcTopItems[3].onEnter = NULL;
+    BcTopItems[3].onDraw = ImportCallback_9;
+    BcTopItems[4].input = &BcInputs[8];
+    BcTopItems[4].onEnter = NULL;
+    BcTopItems[4].onDraw = ImportCallback_9;
+    BcTopItems[5].input = &BcInputs[11];
+    BcTopItems[5].onEnter = NULL;
+    BcTopItems[5].onDraw = ImportCallback_9;
+    BcTopItems[6].input = &BcInputs[15];
+    BcTopItems[6].onEnter = NULL;
+    BcTopItems[6].onDraw = ImportCallback_9;
+    BcTopItems[7].input = &BcInputs[19];
+    BcTopItems[7].onEnter = NULL;
+    BcTopItems[7].onDraw = ImportCallback_9;
+    BcMenuTop.items = &BcTopItems[2];
+    BcMenuTop.onUpdate = ImportCallback_10;
+    BcMenuTop.onSelect = NULL;
+    BcChoiceInputs[0].fn = ImportCallback_11;
+    BcChoiceInputs[1].fn = ImportCallback_3;
+    BcChoiceInputs[2].fn = ImportCallback_4;
+    BcChoiceInputs[3].fn = ImportCallback_12;
+    BcChoiceInputs[4].fn = NULL;
+    BcChoiceItems[0].input = &BcChoiceInputs[0];
+    BcChoiceItems[0].onEnter = NULL;
+    BcChoiceItems[0].onDraw = ImportCallback_9;
+    BcChoiceItems[1].input = &BcChoiceInputs[0];
+    BcChoiceItems[1].onEnter = NULL;
+    BcChoiceItems[1].onDraw = ImportCallback_9;
+    BcMenuChoice.items = &BcChoiceItems[0];
+    BcMenuChoice.onUpdate = ImportCallback_13;
+    BcMenuChoice.onSelect = NULL;
+    BcResultInputs[0].fn = ImportCallback_14;
+    BcResultInputs[1].fn = ImportCallback_3;
+    BcResultInputs[2].fn = ImportCallback_4;
+    BcResultInputs[3].fn = ImportCallback_12;
+    BcResultInputs[4].fn = NULL;
+    BcResultItems[0].input = &BcResultInputs[0];
+    BcResultItems[0].onEnter = NULL;
+    BcResultItems[0].onDraw = ImportCallback_15;
+    BcResultItems[1].input = &BcResultInputs[0];
+    BcResultItems[1].onEnter = NULL;
+    BcResultItems[1].onDraw = ImportCallback_15;
+    BcResultItems[2].input = &BcResultInputs[0];
+    BcResultItems[2].onEnter = NULL;
+    BcResultItems[2].onDraw = ImportCallback_15;
+    BcMenuResult.items = &BcResultItems[0];
+    BcMenuResult.onUpdate = ImportCallback_13;
+    BcMenuResult.onSelect = NULL;
+    BcMainInputs[0].fn = ImportCallback_16;
+    BcMainInputs[1].fn = ImportCallback_17;
+    BcMainInputs[2].fn = ImportCallback_18;
+    BcMainInputs[3].fn = NULL;
+    BcMainItems[0].input = &BcMainInputs[0];
+    BcMainItems[0].onEnter = NULL;
+    BcMainItems[0].onDraw = ImportCallback_19;
+    BcMenuMain.items = &BcMainItems[0];
+    BcMenuMain.onUpdate = NULL;
+    BcMenuMain.onSelect = NULL;
+    BcAltPreInputs[0].fn = ImportCallback_20;
+    BcAltPreInputs[1].fn = NULL;
+    BcAltPreItems[0].input = &BcAltPreInputs[0];
+    BcAltPreItems[0].onEnter = NULL;
+    BcAltPreItems[0].onDraw = NULL;
+    BcMenuAlt.items = &BcAltPreItems[0];
+    BcMenuAlt.onUpdate = ImportCallback_21;
+    BcMenuAlt.onSelect = NULL;
+    BcEntryInputs[0].fn = ImportCallback_22;
+    BcEntryInputs[1].fn = ImportCallback_23;
+    BcEntryInputs[2].fn = ImportCallback_24;
+    BcEntryInputs[3].fn = ImportCallback_25;
+    BcEntryInputs[4].fn = ImportCallback_26;
+    BcEntryInputs[5].fn = ImportCallback_27;
+    BcEntryInputs[6].fn = ImportCallback_28;
+    BcEntryInputs[7].fn = ImportCallback_29;
+    BcEntryInputs[8].fn = ImportCallback_29;
+    BcEntryInputs[9].fn = ImportCallback_30;
+    BcEntryInputs[10].fn = ImportCallback_30;
+    BcEntryInputs[11].fn = NULL;
+    BcEntryItems[0].input = &BcEntryInputs[0];
+    BcEntryItems[0].onEnter = NULL;
+    BcEntryItems[0].onDraw = ImportCallback_31;
+    BcMenuEntryList.items = &BcEntryItems[0];
+    BcMenuEntryList.onUpdate = ImportCallback_32;
+    BcMenuEntryList.onSelect = NULL;
+    EntryListMenu.items = NULL;
+    EntryListMenu.onUpdate = ImportCallback_32;
+    EntryListMenu.onSelect = NULL;
+    EntryListMain[0].fn = ImportCallback_22;
+    EntryListMain[1].fn = ImportCallback_33;
+    EntryListMain[2].fn = ImportCallback_34;
+    EntryListMain[3].fn = ImportCallback_35;
+    EntryListMain[4].fn = ImportCallback_36;
+    EntryListMain[5].fn = NULL;
+    EntryListSub[0].fn = ImportCallback_37;
+    EntryListSub[1].fn = ImportCallback_38;
+    EntryListSub[2].fn = ImportCallback_39;
+    EntryListSub[3].fn = ImportCallback_40;
+    EntryListSub[4].fn = ImportCallback_41;
+    EntryListSub[5].fn = ImportCallback_42;
+    EntryListSub[6].fn = ImportCallback_28;
+    EntryListSub[7].fn = ImportCallback_29;
+    EntryListSub[8].fn = ImportCallback_29;
+    EntryListSub[9].fn = ImportCallback_30;
+    EntryListSub[10].fn = ImportCallback_30;
+    EntryListSub[11].fn = NULL;
+    EntryListAlt[0].fn = ImportCallback_37;
+    EntryListAlt[1].fn = ImportCallback_33;
+    EntryListAlt[2].fn = ImportCallback_43;
+    EntryListAlt[3].fn = ImportCallback_44;
+    EntryListAlt[4].fn = ImportCallback_35;
+    EntryListAlt[5].fn = ImportCallback_36;
+    EntryListAlt[6].fn = NULL;
     return 1;
 }

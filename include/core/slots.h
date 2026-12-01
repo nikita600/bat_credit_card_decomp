@@ -31,4 +31,8 @@ void UnlinkSlot(SlotList *list, void *slot);
 void RunSlotList(SlotList *list);
 void InitSlotPools(void);
 
+/* Size of a slot data block given as its size with four byte pointers. Scaled with the pointer width so that the object
+ * structures that hold native pointers fit; the pool reservations and the allocations must both use it. */
+#define SLOT_BYTES(n) ((int)((n) * (sizeof(void *) / 4)))
+
 #endif

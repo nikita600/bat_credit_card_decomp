@@ -68,7 +68,7 @@ void DrawSkyScenery(void)
 
         if ((lv == 0 || (u32)(lv - 0x10) < 2) && (s16)s1 == 0 && s4) {
             shade = 0x50;
-            s0 = (u8 *)P32_GET(((Actor *)CurrentScene[0]->obj)->map)->unit->ctx2[1] + 0x800;
+            s0 = (u8 *)(((Actor *)CurrentScene[0]->obj)->map)->unit->ctx2[1] + 0x800;
         } else {
             s0 = tex + ((s8)BackdropTileOffsets[(s16)s1 * 2] << 4);
             shade = (GetRandomNumber() & 0x3D) | 0x40;

@@ -15,9 +15,6 @@ u16 CameraModeTimer;
 u8 LastTickPhase;
 u16 DeathSequenceStarted;
 u16 DeathSequenceFlag;
-s16 PanelSlideRange;
-s16 SoundMenuCursor;
-s16 SoundMenuMode;
 u8 *HudMessageColours;
 s16 HudBlendValue;
 u16 HudGaugeValue;
@@ -25,7 +22,7 @@ u8 HudMessageTimer;
 u8 HudMessageId;
 s32 HudLeftPicture;
 s32 HudRightPicture;
-struct HudMenu *PreviousMenu;
+struct Menu *PreviousMenu;
 u16 SpinningModelId;
 s16 SpinningModelTimer;
 MapScrollCb MinimapScrollCallback;
@@ -189,9 +186,6 @@ const StateObj StateObjs_ovl2[] = {
     { sizeof(LastTickPhase), &LastTickPhase },
     { sizeof(DeathSequenceStarted), &DeathSequenceStarted },
     { sizeof(DeathSequenceFlag), &DeathSequenceFlag },
-    { sizeof(PanelSlideRange), &PanelSlideRange },
-    { sizeof(SoundMenuCursor), &SoundMenuCursor },
-    { sizeof(SoundMenuMode), &SoundMenuMode },
     { sizeof(HudMessageColours), &HudMessageColours },
     { sizeof(HudBlendValue), &HudBlendValue },
     { sizeof(HudGaugeValue), &HudGaugeValue },
@@ -347,7 +341,7 @@ const StateObj StateObjs_ovl2[] = {
     { sizeof(ParticleActiveCount), &ParticleActiveCount },
     { 0, NULL }
 };
-const int StateObjCount_ovl2 = 168;
+const int StateObjCount_ovl2 = 165;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

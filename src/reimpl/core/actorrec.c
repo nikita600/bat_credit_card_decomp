@@ -79,7 +79,7 @@ create:
     }
     obj = (FxObj *)slot->obj;
     (obj->rec = (u32)(uptr)rec);
-    P32_SET(rec->slot, slot);
+    rec->slot = slot;
     slot->flags = (u16)(index | 0x300);
     s0 = rec->b11 + 0xA0;
     if ((u16)IsKindInEffectRange(rec->b8)) {
@@ -210,7 +210,7 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
     rec->b13 = old + msg->b;
-    actor = P32_GET(rec->slot);
+    actor = rec->slot;
     if (rec->b13 < 0x80) {
         return 3;
     }
@@ -239,7 +239,7 @@ int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    actor = P32_GET(rec->slot);
+    actor = rec->slot;
     rec->b13 = old - msg->b;
     if (actor == NULL || rec->b13 >= 0x80 || old < 0x80) {
         return 3;
@@ -264,7 +264,7 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    actor = P32_GET(rec->slot);
+    actor = rec->slot;
     rec->b13 = msg->b;
     if (rec->b13 >= 0x80) {
         if (old >= 0x80) {
@@ -313,7 +313,7 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, GiveWorldPosName)) {
         return 3;
     }
-    actor = P32_GET(HOST_REC(host, msg->a)->slot);
+    actor = (HOST_REC(host, msg->a)->slot);
     if (actor != NULL) {
         EvScript *src = MSG_SCRIPT(holder);
         FxObj *dst = (FxObj *)actor->obj;
@@ -335,7 +335,7 @@ int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
 
     if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, WaitTillName)) {
         FsmParams *rec = HOST_REC(host, msg->a);
-        Fsm *actor = P32_GET(rec->slot);
+        Fsm *actor = rec->slot;
 
         switch (msg->b) {
         case 0: cond = actor != NULL; break;
@@ -374,7 +374,7 @@ int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     rec = HOST_REC(host, msg->a);
-    actor = P32_GET(rec->slot);
+    actor = rec->slot;
     if (actor == NULL || (u32)(actor->state - 0xF) < 0xA || rec->b13 < 0x80) {
         return 3;
     }
@@ -403,7 +403,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     rec = HOST_REC(host, msg->a);
-    actor = P32_GET(rec->slot);
+    actor = rec->slot;
     if (actor == NULL) {
         return 3;
     }

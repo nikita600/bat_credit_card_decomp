@@ -8,7 +8,7 @@
 #define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
 #define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
 #define FLD8(p, off) (*(u8 *)((u8 *)(p) + (off)))
-#define FLDP(p, off) P32_GET((*(P32(void) *)((u8 *)(p) + (off))))
+#define FLDP(p, off) (*(void **)((u8 *)(p) + (off)))
 #define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
 /* Pushes a word on the state stack of an Fsm. */
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
@@ -19,7 +19,7 @@
 
 /* Entry of the pickup table of a map piece (MapObj.pickups, 20 bytes). */
 typedef struct PickupEnt {
-    P32(struct_FileSlot) slot;       /* 0x00: the pickup's state machine, NULL = no object */
+    struct FileSlot *slot;       /* 0x00: the pickup's state machine, NULL = no object */
     /* 0x04: position inside the map block */
     u16 x;
     u16 z;
@@ -47,15 +47,15 @@ typedef struct MoveReq {
     s16 mode;
     u16 pad16;
     s32 objMask;
-    P32(void) owner;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
-    P32(cu8) tile;               /* 0x20: block record the mover itself stands on */
+    void *owner;                   /* 0x1C: the owner (ignored when an obstacle is the same) */
+    const u8 *tile;               /* 0x20: block record the mover itself stands on */
 } MoveReq;
 
 typedef struct MoveOut {
     u16 h0;
     u16 pad2;
-    P32(cstruct_TileRec) tile;          /* 0x04: block record that stopped the move */
-    P32(void) obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
+    const struct TileRec *tile;          /* 0x04: block record that stopped the move */
+    void *obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
     /* 0x0C: new position */
     s32 x;
     s32 y;
@@ -65,8 +65,8 @@ typedef struct MoveOut {
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
 typedef struct EnemyRec {
     union {
-        P32(void) f00;       /* 0x00 */
-        P32(struct_FileSlot) slot;   /* the state machine of the spawned enemy, NULL = not spawned */
+        void *f00;       /* 0x00 */
+        struct FileSlot *slot;   /* the state machine of the spawned enemy, NULL = not spawned */
     };
     u16 x;          /* 0x04 */
     u16 z;          /* 0x06 */
@@ -114,14 +114,14 @@ typedef struct EnemyObj {
     u8 pad26[2];
     u16 cell;          /* 0x28 */
     u16 prevCell;          /* 0x2A */
-    P32(void) map;       /* 0x2C */
+    void *map;       /* 0x2C */
     u32 tile;          /* 0x30 */
-    P32(struct_EnemyRec) data;             /* 0x34: kind record */
+    struct EnemyRec *data;             /* 0x34: kind record */
     union {
-        P32(void) block;       /* 0x38 */
-        P32(struct_MocapObj) mocap;   /* the enemy's mocap block (the same pointer) */
+        void *block;       /* 0x38 */
+        struct MocapObj *mocap;   /* the enemy's mocap block (the same pointer) */
     };
-    P32(void) model;       /* 0x3C */
+    void *model;       /* 0x3C */
     u8 pad40[2];
     u16 kind;          /* 0x42 */
     u8 pad44[6];
@@ -187,7 +187,7 @@ typedef struct PropObj {
     s16 velY;
     s16 velZ;
     u8 pad1E[0x16];
-    P32(struct_ModelEntry) model;    /* 0x34 */
+    struct ModelEntry *model;    /* 0x34 */
 } PropObj;
 
 /* Object of a class 0x300 / 0x1900 / 0x1A00 slot (map actor): record at 0x34, model entry at 0x38. */
@@ -197,14 +197,14 @@ typedef struct MapActorObj {
     s32 y;
     s32 z;
     u8 pad0C[0x28];
-    P32(struct_FsmParams) params;           /* 0x34: the 28 byte actor record (b9 bit 3 = ...) */
-    P32(struct_ModelEntry) model;    /* 0x38 */
+    struct FsmParams *params;           /* 0x34: the 28 byte actor record (b9 bit 3 = ...) */
+    struct ModelEntry *model;    /* 0x38 */
 } MapActorObj;
 
 /* An object with a model pointer and three hit points (enemies, vehicles); only what the hit tests read. */
 typedef struct HitObj {
     u8 pad00[0x34];
-    P32(cstruct_ModelEntry) model;     /* 0x34: model entry (bound[0] = width, bound[1] = height) */
+    const struct ModelEntry *model;     /* 0x34: model entry (bound[0] = width, bound[1] = height) */
     u8 pad38[0x48 - 0x38];
     Vec3 pts[9];                 /* 0x48: nine points (stride 0x10); the last three (0xA8) are the hit points */
     u8 padD8[0xF2 - 0xD8];
@@ -243,15 +243,6 @@ typedef struct HintRec {
     u8 pad26[0x36 - 0x26];
 } HintRec;
 
-/* A menu with a cursor (CursorMenu): only the cursor position and the picked entry are known. */
-typedef struct MenuCursor {
-    u8 pad00[0x1A];
-    /* 0x1A */
-    s16 x;
-    s16 y;
-    u8 pad1E[4];
-    s16 sel;                     /* 0x22: id of the entry under the cursor, 0xFF = none */
-} MenuCursor;
 
 
 /* 12 byte record per kind of a map object (MapObjectKindRecords). */
@@ -305,7 +296,7 @@ typedef struct CamStep {
 /* Object whose pointer at 0x10 names a map object (target of the map byte events). */
 typedef struct MapRefObj {
     u8 pad00[0x10];
-    P32(struct_MapObj) map;
+    struct MapObj *map;
 } MapRefObj;
 
 typedef struct CameraBlock {
@@ -331,7 +322,7 @@ typedef struct CameraBlock {
     s32 map;
     s32 tile;
     s32 target;
-    P32(cstruct_CameraView) view;       /* 0x38: the view in use (NULL = none) */
+    const struct CameraView *view;       /* 0x38: the view in use (NULL = none) */
     /* 0x3C: second rotation */
     u16 rot2X;
     u16 rot2Y;
@@ -387,7 +378,7 @@ typedef struct PauseEnt {
 /* ---- moving platforms / lifts (overlay2/vehicle.c) ---- */
 /* Entry of the platform table of a map object (MapObj.plats, 20 bytes). */
 typedef struct PlatEnt {
-    P32(struct_FileSlot) slot;       /* 0x00: the PlatformState slot, NULL until CreateLift made one */
+    struct FileSlot *slot;       /* 0x00: the PlatformState slot, NULL until CreateLift made one */
     /* 0x04: start position inside the map block (low bits of the world position) */
     u16 x;
     u16 z;
@@ -429,10 +420,10 @@ typedef struct PlatObj {
     /* 0x28 */
     s16 cell;
     s16 prevCell;
-    P32(struct_MapObj) map;                 /* 0x2C: the map object the platform belongs to */
+    struct MapObj *map;                 /* 0x2C: the map object the platform belongs to */
     u8 pad30[4];
-    P32(struct_PlatEnt) ent;                /* 0x34 */
-    P32(struct_TileRec) rec;                /* 0x38: map block record under the platform */
+    struct PlatEnt *ent;                /* 0x34 */
+    struct TileRec *rec;                /* 0x38: map block record under the platform */
     u8 pad3C[2];
     u8 snd[2];                   /* 0x3E: sound slot (ClearSoundSlot / PlaySoundAtSource) */
     s32 target;                  /* 0x40: target height */
@@ -491,7 +482,7 @@ typedef struct SpawnerObj {
 typedef struct ContactRec {
     u16 kind;                    /* 0x00: 0xA = contact with a target */
     u16 pad[3];
-    P32(struct_FileSlot) who;               /* 0x08: the slot that was touched */
+    struct FileSlot *who;               /* 0x08: the slot that was touched */
 } ContactRec;
 
 /* Object of the slot at the head of HitTimerSlotList: live counters of the vehicle spawner (byte 7 for kind 1, byte 6 for the rest). */
@@ -633,45 +624,11 @@ typedef struct FlashRec {
 
 typedef void (*MapScrollCb)(void);
 
-P32_DEFINE_F(MapScrollCb);
-
-/* One entry of a HUD list menu (0x1C bytes). */
-typedef struct HudItem {
-    u16 flags;                   /* 0x00: bit 0 = shown, bit 1 = has value, bit 2 = selected */
-    u16 text;                    /* 0x02: index into the text table TextStrings */
-    u16 f04;                     /* 0x04: bits 4..5 = kind */
-    u8 pad06[0xE];
-    s16 key;                     /* 0x14: key / bit index */
-    s16 value;                     /* 0x16 */
-    u16 frame;                     /* 0x18: frame counter */
-    u8 pad1A[2];
-} HudItem;
-
-typedef struct HudMenu {
-    u8 pad00[4];
-    P32(struct_HudItem) items;              /* 0x04 */
-    u16 count;                   /* 0x08 */
-} HudMenu;
-
-/* HUD pane (inventory / gadget list window): item array at +4, selection in the high byte of halfword 0x0A. */
-typedef struct HudPane {
-    u8 pad00[4];
-    P32(struct_HudItem) items;              /* 0x04 */
-    u16 count;                   /* 0x08 */
-    u16 selw;                    /* 0x0A: selected item << 8 */
-    u8 pad0C[0xE];
-    /* 0x1A, 0x1C: running sums of the scroll steps */
-    u16 scrollSumY;
-    u16 scrollSumX;
-    u8 pad1E[2];
-    s16 repeatDelay;                     /* 0x20: repeat delay; in the gadget lists the number of shown entries (the carousel step is 0x1000 / it) */
-    u16 scrollPos;                     /* 0x22: scroll position */
-} HudPane;
 
 typedef struct HudLine {
     u16 text;
     u16 pad;
-    P32(cu8) rgb;
+    const u8 *rgb;
 } HudLine;
 
 typedef int (*GameCmdFn)(const ScriptCmd *cmd, Fsm *f);
@@ -718,12 +675,12 @@ typedef struct ParticleEmitterObj {
     u8 pad0C[0x28];
     s16 desc;                    /* 0x34: index into EmitterDescriptors */
     u8 pad36[2];
-    P32(struct_TexRect) tex;                /* 0x38: texture records of page 6 */
+    struct TexRect *tex;                /* 0x38: texture records of page 6 */
     s32 count;                   /* 0x3C: remaining spawn intervals */
     s32 timer;                   /* 0x40: frames to the next particle */
     s32 interval;                /* 0x44 */
     u8 pad48[0x10];
-    P32(struct_Particle) list;              /* 0x58 */
+    struct Particle *list;              /* 0x58 */
 } ParticleEmitterObj;
 
 /* Fsm.obj of MapParticleEmitterState (its FsmParams record is at 0x34). */
@@ -735,18 +692,18 @@ typedef struct MapEmitterObj {
     u8 pad0C[0x1E];
     s16 slot;                    /* 0x2A: index into the overlay model slot words */
     u8 pad2C[8];
-    P32(struct_FsmParams) rec;              /* 0x34: b10 = descriptor index, b13 = energy, h1A = spawn interval */
+    struct FsmParams *rec;              /* 0x34: b10 = descriptor index, b13 = energy, h1A = spawn interval */
     u8 pad38[4];
     s16 snd;                     /* 0x3C: sound slot, -1 = none */
     s16 timer;                   /* 0x3E: frames to the next particle */
     u8 pad40[8];
-    P32(struct_Particle) list;              /* 0x48 */
+    struct Particle *list;              /* 0x48 */
 } MapEmitterObj;
 
 /* Object of DebrisCloudState: texture record at 0x38, model with texture record tables at 0x50. */
 typedef struct QuadTexOwner {
     u8 pad00[0x28];
-    P32(struct_TexRect) sets[];
+    struct TexRect *sets[];
 } QuadTexOwner;
 
 typedef struct QuadObj {
@@ -755,17 +712,17 @@ typedef struct QuadObj {
     s32 y;
     s32 z;
     u8 pad0C[0x2C];
-    P32(struct_TexRect) rec;                /* 0x38: texture record array, NULL = take it from `model` */
+    struct TexRect *rec;                /* 0x38: texture record array, NULL = take it from `model` */
     u8 pad3C[0x10];
-    P32F(ParticleFn) fn;       /* 0x4C: particle function of the cloud */
-    P32(struct_QuadTexOwner) model;         /* 0x50 */
+    ParticleFn fn;       /* 0x4C: particle function of the cloud */
+    struct QuadTexOwner *model;         /* 0x50 */
     u8 pad54[4];
-    P32(struct_Particle) list;              /* 0x58 */
+    struct Particle *list;              /* 0x58 */
 } QuadObj;
 
 /* Descriptor of a smoke / dust emitter (8 bytes, table SmokeEmitterDescriptors). */
 typedef struct SmokeDesc {
-    P32F(ParticleFn) fn;       /* 0x00: particle function */
+    ParticleFn fn;       /* 0x00: particle function */
     u8 count;                    /* 0x04: number of intervals the emitter runs */
     u8 interval;                 /* 0x05: frames between two bursts */
     union {
@@ -783,14 +740,14 @@ typedef struct SmokeEmitterObj {
     u8 pad0C[0x28];
     s16 desc;                    /* 0x34: index into SmokeEmitterDescriptors (0x4C.. selects the burst size) */
     u8 pad36[2];
-    P32(struct_TexRect) tex;                /* 0x38 */
+    struct TexRect *tex;                /* 0x38 */
     s32 count;                   /* 0x3C */
     s32 timer;                   /* 0x40 */
     s32 interval;                /* 0x44 */
     u8 pad48[4];
     u32 snd;                     /* 0x4C: non-zero while the ambient sound plays */
     u8 pad50[8];
-    P32(struct_Particle) list;              /* 0x58 */
+    struct Particle *list;              /* 0x58 */
 } SmokeEmitterObj;
 
 /* One segment of the weapon trail ring buffer (32 bytes, TrailBuffer): from a[] to b[], live != 0 while it is drawn. */
@@ -865,7 +822,6 @@ GVAR_FAR(u16, LastLoadedClueLevel);
 GVAR_FAR(char, ClueSourceName, []);   /* source file name of the clue loader (assert strings) */
 GVAR_FAR(char, ClueFileNameFormat, []);   /* sprintf format of the clue sub file name */
 GVAR_FAR(HintRec, HintRecords, []);
-GVAR_FAR(MenuCursor, CursorMenu);
 GVAR_FAR(u8, PictureMapRect, []);
 GVAR_FAR(s16, PictureTextX);
 GVAR_FAR(s16, PictureTextY);
@@ -1139,8 +1095,6 @@ GVAR_FAR(const char, MenuItemValueFormat, []);
 GVAR_FAR(const char, MenuItemTextFormat, []);
 
 /* ---- text_8009B620 part 2: HUD item lists ---- */
-GVAR_FAR(HudMenu, FirstListMenu);
-GVAR_FAR(HudMenu, SecondListMenu);
 GVAR_FAR(s16, PanelTextIndices, []);                         /* 3 text indices per entry */
 GVAR_FAR(Rect, PanelTitleRect);
 GVAR_FAR(u8, PanelTitleColour, []);
@@ -1151,11 +1105,10 @@ GVAR_FAR(u32, LevelState);
 /* ---- text_8009B620 part 3: pane callbacks ---- */
 GVAR_FAR(s32, GadgetSavedState);
 GVAR_FAR(s32, PauseSavedState);
-GVAR_FAR(HudMenu, ThirdMenu);
 GVAR_FAR(u16, BackdropLightPhases, [2]);
 GVAR_FAR(s16, BackdropLightX);
 GVAR_FAR(s16, BackdropLightY);
-GVAR_FAR(struct HudMenu *, PreviousMenu);
+GVAR_FAR(struct Menu *, PreviousMenu);
 GVAR(s16, SineTable, []);
 GVAR_FAR(const char, HintUpDownCrossFormat, []);
 GVAR_FAR(const char, HintUpDownLeftRightFormat, []);
@@ -1167,14 +1120,8 @@ GVAR_FAR(u32, MarkedBitSet, []);
 GVAR_FAR(u16, MissionLevelTableRound0, []);        /* 24 level entries of 4 bytes, low byte = level */
 GVAR_FAR(u8 *, CurrentLevelRecord);          /* current level record, byte 0 = level */
 /* ---- text_8009B620 part 5: pause / sound option menu (0x800A010C..0x800A0BC0) ---- */
-GVAR_FAR(u8, MainPauseMenu, []);
-GVAR_FAR(u8, SoundSubMenu, []);
 GVAR_FAR(s32, SpinningModelScale, [3]);
-GVAR_FAR(u16, GadgetMenuFlags);
 GVAR_FAR(u16, SpinningModelId);
-GVAR_FAR(s16, PanelSlideRange);
-GVAR_FAR(s16, SoundMenuCursor);
-GVAR_FAR(s16, SoundMenuMode);
 GVAR_FAR(s16, SpinningModelTimer);
 GVAR_FAR(const char, PercentFormat, []);
 GVAR_FAR(s16, SpinAngle0);
@@ -1382,8 +1329,6 @@ void ResetKind6Event1B(void);
 void SaveEventState(u8 *dst);
 void DrawModelAsPicture(int a, int b, int c, int d);
 void SetFontWindowColour(u32 index, u8 r, u8 g, u8 b);
-u32 SetCurrentMenu(void *menu);
-void PushMenu(int unused, u32 menu);
 void SetCurrentLevelId(int a);
 void DrawHintRecord(u16 id);
 int GetCursorStep(int a, u32 b);
@@ -1471,18 +1416,14 @@ u16 GetCurrentLevelId(void);
 int GetVectorAngle(int x, int y);
 void SetDefaultScreenOffset(void);
 void SetScreenOffset(int x, int y);
-void SelectFirstListEntry(void *a);
-void SelectNextListEntry(HudItem *it, HudPane *pane);
-void SelectPreviousListEntry(HudItem *it, HudPane *pane);
+void SelectNextListEntry(MenuItem *it, Menu *pane);
+void SelectPreviousListEntry(MenuItem *it, Menu *pane);
 void PlayEffectSound14(void);
 void DisableStickAsDpad(void);
 void ClearMenuStack(void);
 void ToggleMenuFlag(void);
 void PopMenu(int a, int b);
 void ResumeSound(void);
-HudMenu *GetCurrentMenu(void);
-void SetOnlyMenu(HudMenu *m);
-void DrawMenu(void *menu, int x, int y);
 void RunCurrentMenuInput(void);
 void DrawCentredText(int x, char *s);
 void SuspendLevelAudio(void);
@@ -1516,5 +1457,28 @@ u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);
 void PlayRandomSoundOfThree(u8 *p);
 void GetScrollDelta(void *obj, void *out);
 void RunActorCommandQueue(int unused, void *obj, Actor *pos);
+
+/* ---- menus: input tables, items and menu records (imported into native objects) ---- */
+GVAR_FAR(MenuInput, GadgetListInputs, [32]);
+GVAR_FAR(MenuItem, SecondListItems, [12]);
+GVAR_FAR(Menu, SecondListMenu);
+GVAR_FAR(MenuItem, FirstListItems, [16]);
+GVAR_FAR(Menu, FirstListMenu);
+GVAR_FAR(MenuInput, ThirdMenuInputs, [6]);
+GVAR_FAR(MenuItem, ThirdMenuItems, [1]);
+GVAR_FAR(Menu, ThirdMenu);
+GVAR_FAR(MenuInput, PauseMenuInputs, [32]);
+GVAR_FAR(MenuItem, PauseMenuItems, [6]);
+GVAR_FAR(Menu, MainPauseMenu);
+GVAR_FAR(MenuInput, SoundMenuInputs, [6]);
+GVAR_FAR(MenuItem, SoundMenuItems, [1]);
+GVAR_FAR(Menu, SoundSubMenu);
+GVAR_FAR(MenuInput, CursorMenuInputs, [10]);
+GVAR_FAR(MenuItem, CursorMenuItems, [1]);
+GVAR_FAR(Menu, CursorMenu);
+#define GadgetMenuFlags (PauseMenuItems[2].flags)
+#define PanelSlideRange (*(s16 *)&MainPauseMenu.cursor)
+#define SoundMenuCursor (SoundMenuItems[0].arg)
+#define SoundMenuMode (SoundSubMenu.pageMode)
 
 #endif

@@ -364,7 +364,7 @@ void SetEffectOffset(SpawnRec *rec, void *obj_)
 
     v[0] = 0;
     v[1] = 0;
-    v[2] = -P32_GET(obj->sub)->bound[2] / 6;
+    v[2] = -obj->sub->bound[2] / 6;
     RotateVectorByAngles(&obj->rotX, v, v);
     rec->sub[0] = v[0];
     rec->sub[1] = v[1];
@@ -418,7 +418,7 @@ void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
         return;
     }
     if (e->unk == NULL) {
-        MapObj *obj = P32_GET(((Actor *)CurrentScene[0]->obj)->map);
+        MapObj *obj = (((Actor *)CurrentScene[0]->obj)->map);
 
         if (obj != NULL) {
             int i;
@@ -530,7 +530,7 @@ void SpawnMovingShapeEffect(MocapObj *mo, s32 *pos, u32 kind, u32 a3, u32 a4, co
 void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *pos)
 {
     MapActor *o = (MapActor *)obj;
-    FsmParams *r = P32_GET(o->params);
+    FsmParams *r = o->params;
     SpawnRec *rec;
     u32 kind;
     u32 size;
@@ -700,7 +700,7 @@ void SetupModelPlacement(int model, void *obj_)
     if ((e->flags & 1) || obj == NULL) {
         return;
     }
-    w = P32_GET(obj->map);
+    w = obj->map;
     if (w == NULL) {
         return;
     }
