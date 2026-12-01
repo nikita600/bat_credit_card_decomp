@@ -1,5 +1,8 @@
 # Native code base: no PS1 memory image, no PS1 byte compatibility
 
+> **Update (2026-12-01):** the PS1 build from C is a constraint again, behind `BAT_ORIGINAL_LAYOUT`. The PC port stays native.
+> See [portability](../portability.md); it replaces the "PS1 build is NOT a constraint" decision below.
+
 Decision (user, 2026-11-20): the goal is a portable, relocatable C code base. The PS1 build (`make reimpl*`, byte-identical output, difftest) is
 NOT a constraint any more. It was the way to PROVE that each function is a correct decompilation; it is also what forced the PS1 memory
 image (`DataLayout_*`, offsets = PS1 addresses, `P32` handles, `(u32)(uptr)` casts). From now on the same sources do not have to build for the PS1.

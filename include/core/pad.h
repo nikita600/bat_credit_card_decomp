@@ -13,7 +13,7 @@ GVAR(u16, StickDpadDirty);
 GVAR(u16, PadPortsInitialised);
 
 /* The original key tables index the selected layout followed by the default layout. */
-static inline u16 PadMaskBySlot(const PadPort *port, unsigned slot)
+BAT_INLINE u16 PadMaskBySlot(const PadPort *port, unsigned slot)
 {
     return slot < BTN_COUNT ? port->maskA[slot] : port->maskB[slot - BTN_COUNT];
 }

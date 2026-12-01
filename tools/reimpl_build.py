@@ -30,7 +30,7 @@ from modules import Module
 
 CROSS = 'mipsel-linux-gnu-'
 CFLAGS = ['-EL', '-march=r3000', '-mabi=32', '-mfp32', '-msoft-float', '-mno-abicalls', '-fno-pic',
-          '-G8', '-Os', '-fno-move-loop-invariants', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
+          '-G8', '-Os', '-fno-move-loop-invariants', '-DPLATFORM_PS1', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
           '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-mno-check-zero-division',
           '-Wall', '-Wextra', '-Wno-unused-parameter', '-Iinclude']
 OVF_BASE = 0x80180000          # overflow area for functions larger than their slot (free RAM in the emulator test)

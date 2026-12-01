@@ -64,9 +64,14 @@ typedef struct PadPort {
     u16 released;
     u16 held;                    /* Frames since the last release. */
     u8 stick[4];
+#ifdef BAT_ORIGINAL_LAYOUT
+    u16 pad0A2;
+#endif
     u16 maskA[BTN_COUNT];
     u16 maskB[BTN_COUNT];
 } PadPort;
+ORIG_OFFSET(PadPort, maskA, 0xA4);
+ORIG_SIZE(PadPort, 0xE4);
 
 typedef struct PadRec {
     u16 value;

@@ -40,11 +40,18 @@ typedef struct Ovl1Cursor {
     s16 slideX;
     s16 posX;
     s16 depth;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad0C[2];
+#endif
     u16 angle;
     s16 rotY;
     s16 rotZ;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad14[2];
+#endif
     u16 modelIdx;
 } Ovl1Cursor;
+ORIG_OFFSET(Ovl1Cursor, modelIdx, 0x16);
 
 typedef struct Ovl1Screen {
     u16 id;
@@ -128,12 +135,22 @@ typedef struct Ovl1Face {        /* one 12 byte face of a model */
 /* Draw request for a front-end model. */
 typedef struct Ovl1Model {
     const TexRect *tex;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad04[0x18];
+#endif
     const u8 *colour;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad20[8];
+#endif
     const u16 *xy;
     const u16 *z;
     const Ovl1Face *faces;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad34[0x14];
+#endif
     u32 flags;                   /* Bit 0 brightens and bit 1 darkens. */
 } Ovl1Model;
+ORIG_SIZE(Ovl1Model, 0x4C);
 
 typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an option's box and the model vertex of its pointer line */
     u16 x0;
@@ -147,9 +164,16 @@ typedef struct Ovl1Slot16 {      /* 16 byte record of OptionBoxRecords: an optio
 
 typedef struct Ovl1Obj {
     s32 pos[3];
+#ifdef BAT_ORIGINAL_LAYOUT
+    s32 pad0C;
+#endif
     s16 rot[3];
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad16[0x1E];
+#endif
     const ModelEntry *model;
 } Ovl1Obj;
+ORIG_SIZE(Ovl1Obj, 0x38);
 
 typedef struct Ovl1Grad {        /* request of BuildGradientPalette: a looping colour gradient to a palette */
     s32 n;                       /* 0x00: number of key colours (a power of two) */

@@ -219,7 +219,11 @@ void main(void)
     ReserveSlotPool(SLOT_BYTES(0x128));
     ReserveSlotPool(SLOT_BYTES(0xC0));
     ReserveSlotPool(SLOT_BYTES(0x8C));
+#ifdef BAT_ORIGINAL_LAYOUT
+    ReserveSlotPool(0x38);
+#else
     ReserveMapSlotPools();
+#endif
     ResetCdAudio();
     StartSoundSystem();
     InitEffectTable();

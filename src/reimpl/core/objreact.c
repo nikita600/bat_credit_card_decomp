@@ -27,6 +27,9 @@ GVAR(u32, RenderCameraPosition, []);
 
 int ApproxDistance2D(int dx, int dz);
 
+#ifdef BAT_ORIGINAL_LAYOUT
+#define ReactionCallback(index) (ReactionStateTable[index])
+#else
 /* The six-bit index can also select the start of the following table in the game file. */
 static FileSlotFn ReactionCallback(u32 index)
 {
@@ -34,6 +37,7 @@ static FileSlotFn ReactionCallback(u32 index)
 
     return index < count ? ReactionStateTable[index] : RecordStateFunctions[index - count];
 }
+#endif
 
 // 0x8003513C
 /* Plays the effect at the position, raised by 0x200. */

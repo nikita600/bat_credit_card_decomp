@@ -162,11 +162,13 @@ MapCtx *FindMbxContext(u32 key);
 
 MapCtx *PickFreeMapContext(u32 flags);
 
+#ifndef BAT_ORIGINAL_LAYOUT
 void ReserveMapSlotPools(void)
 {
     ReserveSlotPool(sizeof(MapTextureRequest));
     ReserveSlotPool(sizeof(MapUnitRequest));
 }
+#endif
 
 static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, int line)
 {
@@ -546,11 +548,13 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     obj->triggers = (struct MapTrigger *)(obj->buffer + hdr->offTriggers);
     obj->lights = (struct MapLight *)(obj->buffer + hdr->offLights);
     obj->anims = obj->buffer + hdr->off660;
+#ifndef BAT_ORIGINAL_LAYOUT
     if (hdr->enemyCount > MAP_REC_MAX || hdr->numPickups > MAP_REC_MAX || hdr->numActors > MAP_REC_MAX ||
         hdr->numPlats > MAP_REC_MAX || hdr->animCount > MAP_REC_MAX) {
         MAP_FAIL(0x656);
     }
     FillBytes((u8 *)obj->recordSlots, sizeof(obj->recordSlots), 0);
+#endif
     obj->colQuads = obj->buffer + hdr->off668;
     p = obj->buffer + hdr->offRecs;
     obj->recs[0] = NULL;
@@ -568,6 +572,7 @@ void ParseMapHeader(MapUnit *a, MapObj *obj)
     }
 }
 
+#ifndef BAT_ORIGINAL_LAYOUT
 /* The run time slot pointer of the map file record `rec` of kind MAP_REC_*: the map object whose data buffer holds the
  * record keeps it. A record of a released map has none; the caller then gets an empty place (a write is dropped). */
 struct FileSlot **MapRecordSlot(int kind, const void *rec)
@@ -600,6 +605,7 @@ struct FileSlot **MapRecordSlot(int kind, const void *rec)
     none = NULL;
     return &none;
 }
+#endif
 
 // 0x8002F574
 /* Runs the per-map setup of eight overlay modules in a fixed order. */

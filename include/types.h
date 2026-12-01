@@ -13,9 +13,28 @@ typedef __UINTPTR_TYPE__ uptr;   /* pointer sized unsigned integer */
 #define NULL ((void *)0)
 #endif
 
+/* BAT_ORIGINAL_LAYOUT: the build runs on the original game data in place (the PS1 build, see docs/portability.md), so
+ * structures and tables must keep the offsets of the original. Ports that import the data (PC today) leave it unset. */
+#ifdef PLATFORM_PS1
+#define BAT_ORIGINAL_LAYOUT
+#endif
+
+#ifdef BAT_ORIGINAL_LAYOUT
+#define BAT_INLINE static inline __attribute__((always_inline))
+#define ORIG_OFFSET(type, member, off) _Static_assert(__builtin_offsetof(type, member) == (off), #type "." #member)
+#define ORIG_SIZE(type, size) _Static_assert(sizeof(type) == (size), "size of " #type)
+/* The run time slot pointer kept inside a map file record. */
+typedef struct FileSlot *__attribute__((may_alias)) FileSlotInRecord;
+#define RECORD_SLOT(rec) (*(FileSlotInRecord *)&(rec)->fileSlot)
+#else
+#define BAT_INLINE static inline
+#define ORIG_OFFSET(type, member, off) _Static_assert(1, "")
+#define ORIG_SIZE(type, size) _Static_assert(1, "")
+#endif
+
 /* The address part of an ordering table tag: the GPU packet format keeps 24 bits of the address of the next packet (the platform
  * layer maps them back). This goes away with the renderer interface (docs/pc_port/native_plan.md, N5). */
-static inline u32 OtAddress(const void *p)
+BAT_INLINE u32 OtAddress(const void *p)
 {
     return (u32)(uptr)p & 0xFFFFFF;
 }

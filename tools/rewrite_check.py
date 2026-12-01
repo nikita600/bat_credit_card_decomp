@@ -15,7 +15,7 @@ import argparse, glob, os, re, subprocess, sys, tempfile, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CROSS = 'mipsel-linux-gnu-'
 CFLAGS = ['-EL', '-march=r3000', '-mabi=32', '-mfp32', '-msoft-float', '-mno-abicalls', '-fno-pic', '-G8', '-O1', '-fno-store-merging',
-          '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections', '-fno-asynchronous-unwind-tables',
+          '-DPLATFORM_PS1', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections', '-fno-asynchronous-unwind-tables',
           '-fno-unwind-tables', '-mno-check-zero-division', '-w']
 
 

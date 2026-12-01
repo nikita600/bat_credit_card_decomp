@@ -1253,8 +1253,11 @@ typedef struct MapObj {
     SlotList slots;              /* Slots that run on this map object. */
     u8 tableBytes[8];
     u8 kindOverride[0x20];       /* Replacement block kinds for kinds 0x64..0x83. */
+#ifndef BAT_ORIGINAL_LAYOUT
     struct FileSlot *recordSlots[MAP_REC_KINDS][MAP_REC_MAX];  /* see MAP_REC_*, cleared by ParseMapHeader */
+#endif
 } MapObj;
+ORIG_SIZE(MapObj, 0x6A8);
 
 /* One trigger entry of a map object (6 bytes, MapObj.triggers). */
 typedef struct MapTrigger {
@@ -1348,15 +1351,29 @@ typedef struct ProjKind {
     u16 launchSound;                     /* 0x22: launch sound */
     u16 damageIndex;             /* 0x24: GetShotDamageIndex */
     u8 pad26[2];
+#ifndef BAT_ORIGINAL_LAYOUT
     u8 fnBits;                   /* low byte of the original address of fn: bits 3 and 4 turn homing off (SpawnProjectile) */
+#endif
 } ProjKind;
+ORIG_SIZE(ProjKind, 0x28);
+#ifdef BAT_ORIGINAL_LAYOUT
+#define PROJ_FN_BITS(kind) ((u32)(uptr)(kind)->fn)
+#else
+#define PROJ_FN_BITS(kind) ((kind)->fnBits)
+#endif
 GVAR(ProjKind, ProjectileKinds, [37]);
 
 struct Particle;
 
 typedef struct ActorDef {
     u16 kind;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u16 pad02;
+#endif
     u16 baseFlags;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad06[6];
+#endif
     struct ScriptRec *script;
     const PadScript *padScript;
     const struct ComboRec *combos;
@@ -1383,6 +1400,9 @@ typedef struct ActorDef {
     u8 cnt38[0x16];              /* 0x38: counters of the status effects 0x00..0x15 (AddStatusEffect, flags f28) */
     u8 cnt4E[0x12];              /* 0x4E: counters of the second set (flags f2C) */
 } ActorDef;
+ORIG_OFFSET(ActorDef, script, 0x0C);
+ORIG_OFFSET(ActorDef, b1C, 0x1C);
+ORIG_SIZE(ActorDef, 0x60);
 
 /* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
  * Only the fields used so far. */
@@ -1758,6 +1778,16 @@ _Static_assert(sizeof(AnimRec) == 12, "AnimRec is a file record");
 typedef struct EvScript {
     u16 *base;                   /* Count and reserved halfwords, then four-byte commands. */
     u8 *pc;
+#ifdef BAT_ORIGINAL_LAYOUT
+    s16 line;
+    s16 cell;
+    s16 num;
+    u16 pad0E;
+    MapObj *piece;
+    s32 pos[3];
+    u32 debug;
+    struct AnimRec *anim;
+#else
     MapObj *piece;
     struct AnimRec *anim;
     s16 line;
@@ -1765,7 +1795,10 @@ typedef struct EvScript {
     s16 num;
     s32 pos[3];
     u32 debug;
+#endif
 } EvScript;
+ORIG_OFFSET(EvScript, piece, 0x10);
+ORIG_OFFSET(EvScript, anim, 0x24);
 
 /* ---- source/core/map.c continued: text_80031BF0 ---- */
 typedef struct StartPos {
@@ -1800,9 +1833,14 @@ typedef struct FsmParams {
     s16 h1A;
 } FsmParams;
 _Static_assert(sizeof(FsmParams) == 28, "FsmParams is a file record");
+#ifdef BAT_ORIGINAL_LAYOUT
+#define ACTOR_SLOT(rec) RECORD_SLOT(rec)
+#define ANIM_SLOT(rec) RECORD_SLOT(rec)
+#else
 #define ACTOR_SLOT(rec) (*MapRecordSlot(MAP_REC_ACTOR, (rec)))
 #define ANIM_SLOT(rec) (*MapRecordSlot(MAP_REC_ANIM, (rec)))
 struct FileSlot **MapRecordSlot(int kind, const void *rec);
+#endif
 
 /* The object of a map actor state machine (Fsm.obj of the reaction / motion states in core/obj*.c): the first 0x30 bytes are
  * laid out like Actor; then come the actor record, the model and the state the reaction saved. */
@@ -1993,7 +2031,7 @@ GVAR(u8, DefaultCameraMatrix, []);
 GVAR(u8, CameraTranslation, []);
 GVAR(u8, CameraScaleVector, []); /* MATRIX, VECTOR (translation result), scale VECTOR */
 GVAR(ProfTimer, RootCounterSamples, []);
-GVAR(struct CameraBlock *, SecondCameraObject); /* request of the second camera slot */
+GVAR_FAR(struct CameraBlock *, SecondCameraObject); /* request of the second camera slot */
 GVAR(u8 *, CameraObjects, []);         /* [0]: object with a u16 at 0x88 */
 GVAR(MemBlk, HeapSentinel);
 /* source/mocap/mocap.c */

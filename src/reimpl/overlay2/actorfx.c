@@ -2110,7 +2110,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, Actor *tgt_, s32 *pos, int kind_)
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
-        if (tgt_slot->target != 0 && !(rec->fnBits & 0x18)) {
+        if (tgt_slot->target != 0 && !(PROJ_FN_BITS(rec) & 0x18)) {
             tobj = (Actor *)((Fsm *)tgt_slot->target)->obj;
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;

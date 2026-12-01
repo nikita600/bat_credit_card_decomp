@@ -34,7 +34,11 @@ typedef struct PickupEnt {
     u16 amount;                  /* 0x12 */
 } PickupEnt;
 _Static_assert(sizeof(PickupEnt) == 20, "PickupEnt is a file record");
+#ifdef BAT_ORIGINAL_LAYOUT
+#define PICKUP_SLOT(rec) RECORD_SLOT(rec)
+#else
 #define PICKUP_SLOT(rec) (*MapRecordSlot(MAP_REC_PICKUP, (rec)))
+#endif
 
 /* Request / result blocks of MoveActorSimpleNonRotNonCollide (0x24 and 0x18 bytes). */
 typedef struct MoveReq {
@@ -79,7 +83,11 @@ typedef struct EnemyRec {
     u8 pad21[3];
 } EnemyRec;
 _Static_assert(sizeof(EnemyRec) == 36, "EnemyRec is a file record");
+#ifdef BAT_ORIGINAL_LAYOUT
+#define ENEMY_SLOT(rec) RECORD_SLOT(rec)
+#else
 #define ENEMY_SLOT(rec) (*MapRecordSlot(MAP_REC_ENEMY, (rec)))
+#endif
 
 /* An enemy object (enemies.c): the first 0x30 bytes are laid out like Actor, but 0x34 differs (a pointer to the kind
  * record). Only the fields used so far. */
@@ -416,7 +424,11 @@ typedef struct PlatEnt {
     u8 height;                   /* 0x13: start height in units of 32 */
 } PlatEnt;
 _Static_assert(sizeof(PlatEnt) == 20, "PlatEnt is a file record");
+#ifdef BAT_ORIGINAL_LAYOUT
+#define PLAT_SLOT(rec) RECORD_SLOT(rec)
+#else
 #define PLAT_SLOT(rec) (*MapRecordSlot(MAP_REC_PLAT, (rec)))
+#endif
 
 /* The object of a platform (FileSlot.obj / request of the PlatformState slot). It starts like an Actor. */
 #pragma pack(push, 4)

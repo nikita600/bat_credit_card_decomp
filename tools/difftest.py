@@ -1126,6 +1126,14 @@ def try_symbolic(n, addr, fsize):
 
 
 def test_function(n):
+    """test_one(), where a broken setup is the failure of its function and not the end of the run."""
+    try:
+        return test_one(n)
+    except Exception as e:
+        return '%-28s HARNESS %s: %s' % (n, type(e).__name__, e), True, None
+
+
+def test_one(n):
     """Run the differential test for one function; returns (text, failed)."""
     if n in NOT_TESTABLE:
         return '%-28s SKIP (not testable: %s)' % (n, NOT_TESTABLE[n]), False, None

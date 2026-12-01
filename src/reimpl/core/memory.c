@@ -12,6 +12,7 @@
 
 GVAR(struct MemBlk *, HeapCursor);
 
+#ifndef BAT_ORIGINAL_LAYOUT
 /* Retain the original allocation address when native pointers need stronger alignment. */
 void *AllocAlignedMemory(u32 size)
 {
@@ -47,6 +48,7 @@ void FreeAlignedMemory(void *storage)
     FreeMemory(storage);
 #endif
 }
+#endif
 
 // 0x8004F190
 /* Byte copy, forwards. */

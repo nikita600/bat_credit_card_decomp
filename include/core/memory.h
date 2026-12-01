@@ -25,8 +25,13 @@ u16 SetMemoryFlags(int a);
 void InitMemoryHeap(u8 *area, int size);
 void SetMemoryLimits(int a, int b, int c);
 void *AllocMemory(u32 size);
+#ifdef BAT_ORIGINAL_LAYOUT
+#define AllocAlignedMemory(size) AllocMemory(size)
+#define FreeAlignedMemory(storage) FreeMemory(storage)
+#else
 void *AllocAlignedMemory(u32 size);
 void FreeAlignedMemory(void *storage);
+#endif
 void MergeFreeBlocks(void);
 void FreeMemory(void *ptr);
 void DumpHeap(void);

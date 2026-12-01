@@ -35,8 +35,10 @@ u8 GetStartVariant(void);                                  /* overlay function, 
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                 /* overlay function, TODO: name */
 
+#ifndef BAT_ORIGINAL_LAYOUT
 void *ModelFileA[1];     /* [0]: the two model files of the level, NULL = not loaded */
 void *ModelFileB[1];
+#endif
 
 // 0x8003A734
 /* Registers (or updates) model `num`: scales the vertex data down by 4 when the small-model flag is set,
