@@ -28,7 +28,7 @@ typedef struct MapRect {
     u16 h;
 } MapRect;
 
-GVAR(LevelRec, LevelTable, []);
+GVAR(LevelRec, LevelTable, [55]);
 
 FileSlot *FindObjectInBox(void *pos, void *list, int a, int b);
 

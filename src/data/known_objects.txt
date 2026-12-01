@@ -31,6 +31,9 @@ SIZE EffectModeBits 8
 SIZE PlasmaMap 65792
 SIZE DirectionByteTable 8
 SIZE VehicleKindRecords 640   # 0x800D2B28, VcfgChunkName file is copied here whole (0x280 bytes); the tables inside are aliases
+SIZE BatgirlPadScripts 16
+SIZE MissionTableBytes 36   # level -> mission byte; command name pointers follow
+SIZE ViewMatrix 32
 SIZE MapObjectKindRecords 28   # 12-byte records ending at EncounterSlot; EnemyHudPictureTable aliases the word at +8
 SIZE LevelModelGeneration 352   # three words and the 0x154-byte level record, ending before StartPosX
 SIZE RunningEffects 40   # StartEffect caps this table at 40 SpawnRec entries

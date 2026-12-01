@@ -1185,7 +1185,7 @@ int AttackOnSightState(EnemyObj *obj)
             idx = idx - 2;
         }
         idx = (u16)idx;
-        if (obj->dist < *(u16 *)(EnemyDistanceTable + idx * 40) + 0x200) {
+        if (obj->dist < ProjectileKinds[idx].areaRadius + 0x200) {
             return 0x29;
         }
         obj->step = obj->step + 1;

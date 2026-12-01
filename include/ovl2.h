@@ -1073,7 +1073,7 @@ GVAR_FAR(const u8, CameraTargetParams, []);
 GVAR_FAR(u32, FocusActor);
 GVAR_FAR(PadScript, PadPortInitTable, [30]);
 GVAR_FAR(PadScript, BatmanPadScripts, [13]);
-GVAR_FAR(PadScript, BatgirlPadScripts, [13]);
+GVAR_FAR(PadScript, BatgirlPadScripts, [16]);
 GVAR_FAR(PadScript, RobinPadScripts, [16]);
 GVAR_FAR(u16, PlayerWord);
 GVAR_FAR(u16, PlayerFlagWord);
@@ -1096,7 +1096,6 @@ GVAR_FAR(char, EnemySourceName, []);       /* source file name of the enemy code
 GVAR_FAR(u8 *, EnemyRecordTable);          /* table of 210 byte records (one per level / kind), halfwords at 0x8C */
 GVAR_FAR(u16, DefaultEnemyValues, []);        /* default values of the halfwords at 0x8C of a EnemyRecordTable record */
 GVAR_FAR(MapObj *, LastNumberedGraph);   /* the path graph whose numbering RebuildNodeNumbering built last */
-GVAR_FAR(u8, EnemyDistanceTable, []);         /* table of 40 byte records (halfword 0 = distance) */
 GVAR_FAR(u16, GraphNeighbourOffsets, []);        /* four neighbour cell offsets */
 GVAR_FAR(u16, EnemyRandomPart);
 GVAR_FAR(void *, LevelDataBase);        /* level data base (enemy file goes 0x9800 behind it) */
@@ -1242,7 +1241,7 @@ GVAR_FAR(FileSlot *, HelperObject);
 GVAR_FAR(u32, ObjectKindSounds, []);
 GVAR_FAR(s16, ObjectKindStartTable, []);
 GVAR_FAR(const u8, SendBatCarToPlayerName, []);
-GVAR_FAR(u32, CapeColourTables, []);
+GVAR_FAR(const char *, CapeColourTables, [6]);
 GVAR_FAR(u8, DefaultTriggerEntry, []);
 GVAR_FAR(u8, GlobalLightRecords, []);
 GVAR_FAR(u8, LightColourTable, []);
@@ -1256,7 +1255,7 @@ GVAR_FAR(u16, LastBlendAmount);
 GVAR_FAR(u32, LightFlashCursor);
 GVAR_FAR(u8, LightFlashTable, []);
 GVAR_FAR(u8, LightFlashSaved, []);
-GVAR_FAR(u32, PickupStateFunctions, []);
+GVAR_FAR(FileSlotFn, PickupStateFunctions, [4]);
 GVAR_FAR(const u8, CreatePickupName, []);
 GVAR_FAR(const u8, AddPowerPickupName, []);
 GVAR_FAR(const u8, SubPowerPickupName, []);
@@ -1265,8 +1264,6 @@ GVAR_FAR(const u8, GiveWorldPosnName, []);
 GVAR_FAR(const u8, GiveWorldPositionName, []);
 GVAR_FAR(const u8, WaitTillPickupName, []);
 GVAR_FAR(const u8, KillIfName, []);
-GVAR_FAR(u8, ShotDamageRecords, []);
-GVAR_FAR(u8, ProjectileKinds, []);
 GVAR_FAR(s32, MoveStepX);
 GVAR_FAR(s32, MoveStepY);
 GVAR_FAR(s32, MoveStepZ);
@@ -1296,7 +1293,8 @@ GVAR_FAR(struct Particle *, ParticleFreeList);
 GVAR_FAR(u32, ParticleActiveCount);
 GVAR_FAR(u8, ViewMatrix, []);
 GVAR_FAR(EmitterDesc, EmitterDescriptors, []);
-GVAR_FAR(SmokeDesc, SmokeEmitterDescriptors, []);
+/* indexed with the emitter id, 0x40 .. 0x55 */
+GVAR_FAR(SmokeDesc, SmokeEmitterDescriptors, [22]);
 GVAR_FAR(s16, FlarePhaseTable, []);
 GVAR_FAR(s16, FlareRingIndexTable, []);
 GVAR_FAR(u8, ScreenQuadTableA, []);
@@ -1307,7 +1305,8 @@ GVAR_FAR(void *, TrailBuffer);
 GVAR_FAR(s16, TrailStart);
 GVAR_FAR(s16, TrailTail);
 GVAR_FAR(u32, TrailColour);
-GVAR_FAR(u8, EnemyBehaviourFunctions, []);
+typedef u32 (*EnemyStateFn)(u8 *);
+GVAR_FAR(EnemyStateFn, EnemyBehaviourFunctions, [61]);
 GVAR_FAR(const u8, EnemyTask1Name, []);
 
 void FreeDisplayBuffers(void);

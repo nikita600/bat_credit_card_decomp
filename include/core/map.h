@@ -26,8 +26,6 @@ GVAR(u32, DefaultStartX, []);
 GVAR(u32, DefaultStartZ, []); /* default start position */
 GVAR(u16, DefaultStartRot, []);
 GVAR(char, CellDebugFormat, []);        /* debug format string */
-GVAR(char, FallbackStartCellX, []);
-GVAR(char, FallbackStartCellZ, []);
 GVAR(u32, MinimapGroupColours, []);
 
 void ReserveMapSlotPools(void);

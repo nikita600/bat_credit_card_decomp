@@ -90,10 +90,10 @@ int SwingingObjectState(Fsm *f)
             vec[0] = obj->x + ((half * SineTable[obj->rotY & 0xFFF]) >> 12);
             vec[2] = obj->z + ((half * SineTable[((s16)obj->rotY + 0x400) & 0xFFF]) >> 12);
             vec[1] = obj->y + 0x200;
-            saved = ProjectileSpawnFlags[0];
-            ProjectileSpawnFlags[0] = saved | 8;
+            saved = ProjectileKinds[27].flags;
+            ProjectileKinds[27].flags = saved | 8;
             spawned = SpawnProjectile(obj, 0, vec, 0x1D);
-            ProjectileSpawnFlags[0] = saved;
+            ProjectileKinds[27].flags = saved;
             if (spawned != NULL) {
                 InsertSlotAtFront(GameSlotList, spawned);
                 PlaySoundAtPosition(&obj->x, 0x54);

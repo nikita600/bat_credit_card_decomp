@@ -34,7 +34,7 @@ void UnloadAsset(AssetEntry *entry)
         return;
     }
     if (AssetDebugFlags & 1) {
-        DebugPrintf((u32)(uptr)AssetSizeFormat, entry->id, entry->size);
+        DebugPrintf(AssetSizeFormat, entry->id, entry->size);
     }
     if (entry->buffer) {
         FreeMemory(entry->buffer);

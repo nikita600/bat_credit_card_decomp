@@ -347,7 +347,7 @@ handler:
         if (!(k57 < 0x3D)) {
             goto remove;
         }
-        r = ((u32 (*)(u8 *))(uptr)(u32)FLD32(EnemyBehaviourFunctions, k57 * 4))((u8 *)s1);
+        r = EnemyBehaviourFunctions[k57]((u8 *)s1);
         f->state = r;
         if ((r & 0xFFFF) == 2) {
             goto destroy;

@@ -15,18 +15,38 @@ from modules import Module  # noqa: E402
 from analysis.reloc_scan import symbols  # noqa: E402
 
 MODULES = ('main', 'ovl1', 'ovl2', 'ovl5')
+# address ranges whose address-like words are never read as pointers by the game code: they get no binding
+UNUSED_WORDS = {
+    'main': ((0x80061C1C, 0x80061C48),      # file call table of the BIOS (libcard)
+             (0x80062744, 0x80062750),      # chunk handlers of the relocatable overlay loader
+             (0x80065AD0, 0x80065DA8),      # libcd names
+             (0x80067144, 0x80067DA8),      # SDK library tables
+             (0x80069D40, 0x80069D58)),     # start-up memory clear table
+    'ovl2': ((0x800D0B70, 0x800D0D78),      # script command names
+             (0x800D1584, 0x800D15B8),      # cheat names
+             (0x800D2418, 0x800D241C)),     # emitter numbers that only look like an address
+    'ovl5': ((0x80010000, 0x80010014),),    # entry table of the overlay (the game calls the functions directly)
+}
 EXTERNAL = {'MapCellFlagsWords': ('OverlayLoadArea', 2)}
 VIEWS = {'View3dSpinX': ('ovl5', 0x800159A8, 2), 'View3dSpinY': ('ovl5', 0x800159AA, 2)}
 CALLBACK_SIGNATURES = {
     'FileSlotFn': ('int', 'FileSlot *'),
     'GameCmdFn': ('int', 'const ScriptCmd *, Fsm *'),
     'SoundCtlFn': ('int', 'int'),
+    'EnemyStateFn': ('u32', 'u8 *'),
     'SubdivFn': ('u32', 'u8 *, u32 *, u32'),
 }
 NATIVE_TABLE_TYPES = {'ActorDef', 'AssetEntry', 'HudLine', 'LevelRec', 'Ovl1Grad', 'ComboRec', 'EnvParams', 'IffChunkDef', 'OverlayDesc', 'Ovl1Screen',
-                      'Menu', 'MenuInput', 'MenuItem', 'PadScript', 'PauseEnt', 'RayCell', 'RenderCommand', 'ScriptFn', 'ScriptRec', *CALLBACK_SIGNATURES}
+                      'Menu', 'MenuInput', 'MenuItem', 'ProjKind', 'SmokeDesc', 'PadScript', 'PauseEnt', 'RayCell', 'RenderCommand', 'ScriptFn', 'ScriptRec', *CALLBACK_SIGNATURES}
 # record kind -> (file stride, scalar fields, pointer fields as (name, offset, callback signature, target record))
 MENU_RECORDS = {
+    'ProjKind': (40, (('flags', 0x0C, 2), ('dmg', 0x0E, 2), ('id', 0x10, 2), ('b12', 0x12, 1), ('dmgEnemy', 0x13, 1),
+                      ('velX', 0x14, 2), ('velY', 0x16, 2), ('velZ', 0x18, 2), ('areaRadius', 0x1C, 2), ('effect', 0x1E, 2),
+                      ('sound', 0x20, 2), ('launchSound', 0x22, 2), ('damageIndex', 0x24, 2)),
+                 (('state', 0, ('int', 'FileSlot *'), None), ('nextState', 4, ('int', 'FileSlot *'), None),
+                  ('fn', 8, ('u32', 'struct Particle *'), None))),
+    'SmokeDesc': (8, (('count', 4, 1), ('interval', 5, 1), ('sound', 6, 2)),
+                  (('fn', 0, ('u32', 'struct Particle *'), None),)),
     'MenuInput': (8, (('code', 0, 2), ('pad02', 2, 2)),
                   (('fn', 4, ('void', 'void *, void *'), None),)),
     'MenuItem': (28, (('flags', 0, 2), ('text2', 2, 2), ('text', 4, 2), ('unused06', 6, 2), ('arg', 0x14, 2),
@@ -41,7 +61,8 @@ MENU_RECORDS = {
               ('onUpdate', 0x0C, ('void', 'struct Menu *'), None),
               ('onSelect', 0x10, ('void', 'struct Menu *'), None))),
 }
-NATIVE_STRING_POINTERS = {'CreditsLines', 'DebugMenuLabels', 'LoadMessageFormat', 'MessageFileNames', 'OptionConfirmText'}
+NATIVE_STRING_POINTERS = {'CapeColourTables', 'DebugAssertTitle', 'DebugFatalTitle', 'DebugFileLineFormat', 'DebugMessageFormat',
+                          'PadLayoutTable', 'CreditsLines', 'DebugMenuLabels', 'LoadMessageFormat', 'MessageFileNames', 'OptionConfirmText'}
 SCRIPT_HANDLERS_WITH_SLOT = {
     'ClearActorFlag20', 'LandingPush', 'PlayerActionForward', 'PlayerInFrontOfObjectStep', 'PlayerLandingDecision',
     'PlayerWalkHandler', 'SetActorFlag20', 'StartPlayerAnim34', 'StartPlayerAnim34Back', 'TestDropCarriedObject',
@@ -277,7 +298,7 @@ def emit_native_tables(mod, model, objects, functions):
                     import_field(address + offset, width, f'{entry}.{field}')
                 target = byte_target(ref(address + 8))
                 assignments.append(f'    {entry}.keys = (const u8 *)({target});')
-        elif declaration.startswith(('MenuInput ', 'MenuItem ', 'Menu ')):
+        elif declaration.startswith(('MenuInput ', 'MenuItem ', 'Menu ', 'ProjKind ', 'SmokeDesc ')):
             stride, scalars, pointers = MENU_RECORDS[declaration.split()[0]]
             for index, address in enumerate(range(start, start + size, stride)):
                 entry = f'{name}[{index}]' if '[' in declaration else name
@@ -310,6 +331,9 @@ def emit_native_tables(mod, model, objects, functions):
                 import_field(address, 2, f'{entry}.x')
                 import_field(address + 2, 2, f'{entry}.z')
                 value = ref(address + 4)
+                if value == 0:
+                    assignments.append(f'    {entry}.name = NULL;')
+                    continue
                 if not texts <= value < texts + 176 * 4 or (value - texts) % 4:
                     raise SystemExit(f'{mod}: level name outside TextStrings at 0x{address:08X}')
                 assignments.append(f"    {entry}.name = &TextStrings[{(value - texts) // 4}];")
@@ -570,6 +594,8 @@ def emit_bindings(mod, models, objects, functions):
 
     def add(table, source, target, is_function=False):
         slot = file_target(mod, source, 4)
+        if any(lo <= source < hi for lo, hi in UNUSED_WORDS.get(mod, ())):
+            return
         if not slot or not target:
             return
         if is_function:

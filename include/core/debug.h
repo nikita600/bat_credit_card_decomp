@@ -20,10 +20,10 @@ void SetDebugOutputFunc(ConCharFn fn);
 void SetDebugFlagWord(ConOutFn fn);
 void SetHaltFunc(HaltHookFn fn);
 void SetPauseFunc(PauseHookFn fn);
-void AddDebugMessage(u32 ctx);
-void AddDebugMessageByKind(u32 ctx, int a, const char *file, int line, int b);
+void AddDebugMessage(const char *msg);
+void AddDebugMessageByKind(const char *fmt, int a, const char *file, int line, int b);
 void HaltProgram(void);
 void DebugPause(void);
-void DebugPrintf(u32 fmt, ...);
+void DebugPrintf(const char *fmt, ...);
 
 #endif

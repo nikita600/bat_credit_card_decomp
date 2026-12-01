@@ -145,15 +145,15 @@ u16 BuildCapeMesh(void *obj)
     }
     switch (EffectModeBits[0] & 3) {
     case 0:
-        tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 3 : 0];
+        tab = (u8 *)CapeColourTables[round == 2 ? 3 : 0];
         (o->base = 100);
         break;
     case 1:
-        tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 5 : 2];
+        tab = (u8 *)CapeColourTables[round == 2 ? 5 : 2];
         (o->base = 0x37);
         break;
     case 2:
-        tab = (u8 *)(uptr)(u32)CapeColourTables[round == 2 ? 4 : 1];
+        tab = (u8 *)CapeColourTables[round == 2 ? 4 : 1];
         (o->base = 0x50);
         break;
     default:

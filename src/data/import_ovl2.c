@@ -103,28 +103,6 @@ struct __attribute__((packed, aligned(4))) {
     s16 RelativePlacementOffset[110];
     u8 VcfgChunkName[124];
     u8 SendBatCarToPlayerName[360];
-    u32 PickupStateFunctions[298];
-    u8 CreatePickupName[16];
-    u8 AddPowerPickupName[12];
-    u8 SubPowerPickupName[12];
-    u8 SetPowerPickupName[12];
-    u8 GiveWorldPosnName[16];
-    u8 GiveWorldPositionName[20];
-    u8 WaitTillPickupName[12];
-    u8 KillIfName[372];
-    char ClueSourceName[24];
-    char ClueFileNameFormat[8];
-    char BatcompPictureSourceName[268];
-    char HintTriangleFormat[8];
-    char HintCircleFormat[8];
-    char HintSquareFormat[8];
-    char HintCrossFormat[40];
-    char EnemySourceName[104];
-    u8 IllegalDamageMoveFormat[60];
-    u8 CreateEnemyFromChunkName[24];
-    u8 NmesChunkName[104];
-    u8 EnemyTask1Name[164];
-    u8 BossParticleColours[4];
 } Import_MoveActorName;
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), MoveActorName) == 0 && sizeof(Import_MoveActorName.MoveActorName) == 12, "MoveActorName layout");
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), MoveActorSimpleName) == 12 && sizeof(Import_MoveActorName.MoveActorSimpleName) == 16, "MoveActorSimpleName layout");
@@ -220,32 +198,57 @@ _Static_assert(offsetof(__typeof__(Import_MoveActorName), VehicleSourceName) == 
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), RelativePlacementOffset) == 7036 && sizeof(Import_MoveActorName.RelativePlacementOffset) == 220, "RelativePlacementOffset layout");
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), VcfgChunkName) == 7256 && sizeof(Import_MoveActorName.VcfgChunkName) == 124, "VcfgChunkName layout");
 _Static_assert(offsetof(__typeof__(Import_MoveActorName), SendBatCarToPlayerName) == 7380 && sizeof(Import_MoveActorName.SendBatCarToPlayerName) == 360, "SendBatCarToPlayerName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), PickupStateFunctions) == 7740 && sizeof(Import_MoveActorName.PickupStateFunctions) == 1192, "PickupStateFunctions layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), CreatePickupName) == 8932 && sizeof(Import_MoveActorName.CreatePickupName) == 16, "CreatePickupName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), AddPowerPickupName) == 8948 && sizeof(Import_MoveActorName.AddPowerPickupName) == 12, "AddPowerPickupName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), SubPowerPickupName) == 8960 && sizeof(Import_MoveActorName.SubPowerPickupName) == 12, "SubPowerPickupName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), SetPowerPickupName) == 8972 && sizeof(Import_MoveActorName.SetPowerPickupName) == 12, "SetPowerPickupName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), GiveWorldPosnName) == 8984 && sizeof(Import_MoveActorName.GiveWorldPosnName) == 16, "GiveWorldPosnName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), GiveWorldPositionName) == 9000 && sizeof(Import_MoveActorName.GiveWorldPositionName) == 20, "GiveWorldPositionName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), WaitTillPickupName) == 9020 && sizeof(Import_MoveActorName.WaitTillPickupName) == 12, "WaitTillPickupName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), KillIfName) == 9032 && sizeof(Import_MoveActorName.KillIfName) == 372, "KillIfName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), ClueSourceName) == 9404 && sizeof(Import_MoveActorName.ClueSourceName) == 24, "ClueSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), ClueFileNameFormat) == 9428 && sizeof(Import_MoveActorName.ClueFileNameFormat) == 8, "ClueFileNameFormat layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), BatcompPictureSourceName) == 9436 && sizeof(Import_MoveActorName.BatcompPictureSourceName) == 268, "BatcompPictureSourceName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), HintTriangleFormat) == 9704 && sizeof(Import_MoveActorName.HintTriangleFormat) == 8, "HintTriangleFormat layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), HintCircleFormat) == 9712 && sizeof(Import_MoveActorName.HintCircleFormat) == 8, "HintCircleFormat layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), HintSquareFormat) == 9720 && sizeof(Import_MoveActorName.HintSquareFormat) == 8, "HintSquareFormat layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), HintCrossFormat) == 9728 && sizeof(Import_MoveActorName.HintCrossFormat) == 40, "HintCrossFormat layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), EnemySourceName) == 9768 && sizeof(Import_MoveActorName.EnemySourceName) == 104, "EnemySourceName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), IllegalDamageMoveFormat) == 9872 && sizeof(Import_MoveActorName.IllegalDamageMoveFormat) == 60, "IllegalDamageMoveFormat layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), CreateEnemyFromChunkName) == 9932 && sizeof(Import_MoveActorName.CreateEnemyFromChunkName) == 24, "CreateEnemyFromChunkName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), NmesChunkName) == 9956 && sizeof(Import_MoveActorName.NmesChunkName) == 104, "NmesChunkName layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), EnemyTask1Name) == 10060 && sizeof(Import_MoveActorName.EnemyTask1Name) == 164, "EnemyTask1Name layout");
-_Static_assert(offsetof(__typeof__(Import_MoveActorName), BossParticleColours) == 10224 && sizeof(Import_MoveActorName.BossParticleColours) == 4, "BossParticleColours layout");
+
+u8 Import_ovl2_8008EE88[1176] __attribute__((aligned(4)));
+
+struct __attribute__((packed, aligned(4))) {
+    u8 CreatePickupName[16];
+    u8 AddPowerPickupName[12];
+    u8 SubPowerPickupName[12];
+    u8 SetPowerPickupName[12];
+    u8 GiveWorldPosnName[16];
+    u8 GiveWorldPositionName[20];
+    u8 WaitTillPickupName[12];
+    u8 KillIfName[372];
+    char ClueSourceName[24];
+    char ClueFileNameFormat[8];
+    char BatcompPictureSourceName[268];
+    char HintTriangleFormat[8];
+    char HintCircleFormat[8];
+    char HintSquareFormat[8];
+    char HintCrossFormat[40];
+    char EnemySourceName[104];
+    u8 IllegalDamageMoveFormat[60];
+    u8 CreateEnemyFromChunkName[24];
+    u8 NmesChunkName[104];
+    u8 EnemyTask1Name[164];
+    u8 BossParticleColours[4];
+} Import_CreatePickupName;
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), CreatePickupName) == 0 && sizeof(Import_CreatePickupName.CreatePickupName) == 16, "CreatePickupName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), AddPowerPickupName) == 16 && sizeof(Import_CreatePickupName.AddPowerPickupName) == 12, "AddPowerPickupName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), SubPowerPickupName) == 28 && sizeof(Import_CreatePickupName.SubPowerPickupName) == 12, "SubPowerPickupName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), SetPowerPickupName) == 40 && sizeof(Import_CreatePickupName.SetPowerPickupName) == 12, "SetPowerPickupName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), GiveWorldPosnName) == 52 && sizeof(Import_CreatePickupName.GiveWorldPosnName) == 16, "GiveWorldPosnName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), GiveWorldPositionName) == 68 && sizeof(Import_CreatePickupName.GiveWorldPositionName) == 20, "GiveWorldPositionName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), WaitTillPickupName) == 88 && sizeof(Import_CreatePickupName.WaitTillPickupName) == 12, "WaitTillPickupName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), KillIfName) == 100 && sizeof(Import_CreatePickupName.KillIfName) == 372, "KillIfName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), ClueSourceName) == 472 && sizeof(Import_CreatePickupName.ClueSourceName) == 24, "ClueSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), ClueFileNameFormat) == 496 && sizeof(Import_CreatePickupName.ClueFileNameFormat) == 8, "ClueFileNameFormat layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), BatcompPictureSourceName) == 504 && sizeof(Import_CreatePickupName.BatcompPictureSourceName) == 268, "BatcompPictureSourceName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), HintTriangleFormat) == 772 && sizeof(Import_CreatePickupName.HintTriangleFormat) == 8, "HintTriangleFormat layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), HintCircleFormat) == 780 && sizeof(Import_CreatePickupName.HintCircleFormat) == 8, "HintCircleFormat layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), HintSquareFormat) == 788 && sizeof(Import_CreatePickupName.HintSquareFormat) == 8, "HintSquareFormat layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), HintCrossFormat) == 796 && sizeof(Import_CreatePickupName.HintCrossFormat) == 40, "HintCrossFormat layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), EnemySourceName) == 836 && sizeof(Import_CreatePickupName.EnemySourceName) == 104, "EnemySourceName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), IllegalDamageMoveFormat) == 940 && sizeof(Import_CreatePickupName.IllegalDamageMoveFormat) == 60, "IllegalDamageMoveFormat layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), CreateEnemyFromChunkName) == 1000 && sizeof(Import_CreatePickupName.CreateEnemyFromChunkName) == 24, "CreateEnemyFromChunkName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), NmesChunkName) == 1024 && sizeof(Import_CreatePickupName.NmesChunkName) == 104, "NmesChunkName layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), EnemyTask1Name) == 1128 && sizeof(Import_CreatePickupName.EnemyTask1Name) == 164, "EnemyTask1Name layout");
+_Static_assert(offsetof(__typeof__(Import_CreatePickupName), BossParticleColours) == 1292 && sizeof(Import_CreatePickupName.BossParticleColours) == 4, "BossParticleColours layout");
 
 u8 Import_ovl2_8008F830[1024] __attribute__((aligned(4)));
 
-u8 Import_ovl2_8008FD80[52] __attribute__((aligned(4)));
+u8 Import_ovl2_8008FD98[28] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u16 PlayerWord;
@@ -425,12 +428,14 @@ struct __attribute__((packed, aligned(4))) {
     u16 MissionLevelTableRound0[16];
     u8 MissionLevelTableRound1[28];
     u8 MissionLevelTableRound2[36];
-    u8 MissionTableBytes[556];
+    u8 MissionTableBytes[36];
 } Import_MissionLevelTableRound0;
 _Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionLevelTableRound0) == 0 && sizeof(Import_MissionLevelTableRound0.MissionLevelTableRound0) == 32, "MissionLevelTableRound0 layout");
 _Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionLevelTableRound1) == 32 && sizeof(Import_MissionLevelTableRound0.MissionLevelTableRound1) == 28, "MissionLevelTableRound1 layout");
 _Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionLevelTableRound2) == 60 && sizeof(Import_MissionLevelTableRound0.MissionLevelTableRound2) == 36, "MissionLevelTableRound2 layout");
-_Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionTableBytes) == 96 && sizeof(Import_MissionLevelTableRound0.MissionTableBytes) == 556, "MissionTableBytes layout");
+_Static_assert(offsetof(__typeof__(Import_MissionLevelTableRound0), MissionTableBytes) == 96 && sizeof(Import_MissionLevelTableRound0.MissionTableBytes) == 36, "MissionTableBytes layout");
+
+u8 Import_ovl2_800D0B70[520] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u32 MainLoopVSyncMode;
@@ -494,32 +499,28 @@ struct __attribute__((packed, aligned(4))) {
     VehicleSpawn VehicleSpawnRows[11];
     Vec3 UpDirection;
     u32 ObjectKindSounds[6];
-    u32 CapeColourTables[6];
-    u8 pad_800D138C[4];
-    u8 DefaultTriggerEntry[8];
-    u8 pad_800D1398[4];
-    u8 GlobalLightRecords[480];
-    u8 LastBlendColour[4];
-    u16 LastBlendAmount;
 } Import_SavedStartYaw;
 _Static_assert(offsetof(__typeof__(Import_SavedStartYaw), SavedStartYaw) == 0 && sizeof(Import_SavedStartYaw.SavedStartYaw) == 2, "SavedStartYaw layout");
 _Static_assert(offsetof(__typeof__(Import_SavedStartYaw), CellDirectionCodes) == 4 && sizeof(Import_SavedStartYaw.CellDirectionCodes) == 32, "CellDirectionCodes layout");
 _Static_assert(offsetof(__typeof__(Import_SavedStartYaw), VehicleSpawnRows) == 36 && sizeof(Import_SavedStartYaw.VehicleSpawnRows) == 44, "VehicleSpawnRows layout");
 _Static_assert(offsetof(__typeof__(Import_SavedStartYaw), UpDirection) == 80 && sizeof(Import_SavedStartYaw.UpDirection) == 16, "UpDirection layout");
 _Static_assert(offsetof(__typeof__(Import_SavedStartYaw), ObjectKindSounds) == 96 && sizeof(Import_SavedStartYaw.ObjectKindSounds) == 24, "ObjectKindSounds layout");
-_Static_assert(offsetof(__typeof__(Import_SavedStartYaw), CapeColourTables) == 120 && sizeof(Import_SavedStartYaw.CapeColourTables) == 24, "CapeColourTables layout");
-_Static_assert(offsetof(__typeof__(Import_SavedStartYaw), DefaultTriggerEntry) == 148 && sizeof(Import_SavedStartYaw.DefaultTriggerEntry) == 8, "DefaultTriggerEntry layout");
-_Static_assert(offsetof(__typeof__(Import_SavedStartYaw), GlobalLightRecords) == 160 && sizeof(Import_SavedStartYaw.GlobalLightRecords) == 480, "GlobalLightRecords layout");
-_Static_assert(offsetof(__typeof__(Import_SavedStartYaw), LastBlendColour) == 640 && sizeof(Import_SavedStartYaw.LastBlendColour) == 4, "LastBlendColour layout");
-_Static_assert(offsetof(__typeof__(Import_SavedStartYaw), LastBlendAmount) == 644 && sizeof(Import_SavedStartYaw.LastBlendAmount) == 2, "LastBlendAmount layout");
+
+struct __attribute__((packed, aligned(4))) {
+    u8 DefaultTriggerEntry[8];
+    u8 pad_800D1398[4];
+    u8 GlobalLightRecords[480];
+    u8 LastBlendColour[4];
+    u16 LastBlendAmount;
+} Import_DefaultTriggerEntry;
+_Static_assert(offsetof(__typeof__(Import_DefaultTriggerEntry), DefaultTriggerEntry) == 0 && sizeof(Import_DefaultTriggerEntry.DefaultTriggerEntry) == 8, "DefaultTriggerEntry layout");
+_Static_assert(offsetof(__typeof__(Import_DefaultTriggerEntry), GlobalLightRecords) == 12 && sizeof(Import_DefaultTriggerEntry.GlobalLightRecords) == 480, "GlobalLightRecords layout");
+_Static_assert(offsetof(__typeof__(Import_DefaultTriggerEntry), LastBlendColour) == 492 && sizeof(Import_DefaultTriggerEntry.LastBlendColour) == 4, "LastBlendColour layout");
+_Static_assert(offsetof(__typeof__(Import_DefaultTriggerEntry), LastBlendAmount) == 496 && sizeof(Import_DefaultTriggerEntry.LastBlendAmount) == 2, "LastBlendAmount layout");
 
 u8 Import_ovl2_800D1582[56] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
-    u8 ProjectileKinds[28];
-    u8 EnemyDistanceTable[8];
-    u8 ShotDamageRecords[1056];
-    u16 ProjectileSpawnFlags[194];
     u8 ParticleColourR;
     u8 ParticleColourG;
     u8 ParticleColourB;
@@ -537,23 +538,19 @@ struct __attribute__((packed, aligned(4))) {
     u16 RememberedBatcompId;
     u8 pad_800D1BAA[2];
     HintRec HintRecords[1];
-} Import_ProjectileKinds;
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ProjectileKinds) == 0 && sizeof(Import_ProjectileKinds.ProjectileKinds) == 28, "ProjectileKinds layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), EnemyDistanceTable) == 28 && sizeof(Import_ProjectileKinds.EnemyDistanceTable) == 8, "EnemyDistanceTable layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ShotDamageRecords) == 36 && sizeof(Import_ProjectileKinds.ShotDamageRecords) == 1056, "ShotDamageRecords layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ProjectileSpawnFlags) == 1092 && sizeof(Import_ProjectileKinds.ProjectileSpawnFlags) == 388, "ProjectileSpawnFlags layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ParticleColourR) == 1480 && sizeof(Import_ProjectileKinds.ParticleColourR) == 1, "ParticleColourR layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ParticleColourG) == 1481 && sizeof(Import_ProjectileKinds.ParticleColourG) == 1, "ParticleColourG layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ParticleColourB) == 1482 && sizeof(Import_ProjectileKinds.ParticleColourB) == 1, "ParticleColourB layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ParticleBaseColourR) == 1484 && sizeof(Import_ProjectileKinds.ParticleBaseColourR) == 1, "ParticleBaseColourR layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ParticleBaseColourG) == 1485 && sizeof(Import_ProjectileKinds.ParticleBaseColourG) == 1, "ParticleBaseColourG layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), ParticleBaseColourB) == 1486 && sizeof(Import_ProjectileKinds.ParticleBaseColourB) == 1, "ParticleBaseColourB layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), LastLoadedClueLevel) == 1496 && sizeof(Import_ProjectileKinds.LastLoadedClueLevel) == 2, "LastLoadedClueLevel layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), EventKind0Index) == 1498 && sizeof(Import_ProjectileKinds.EventKind0Index) == 1, "EventKind0Index layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), EventOrder) == 1504 && sizeof(Import_ProjectileKinds.EventOrder) == 3, "EventOrder layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), EventSubTypeMarks) == 1507 && sizeof(Import_ProjectileKinds.EventSubTypeMarks) == 1, "EventSubTypeMarks layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), RememberedBatcompId) == 1516 && sizeof(Import_ProjectileKinds.RememberedBatcompId) == 2, "RememberedBatcompId layout");
-_Static_assert(offsetof(__typeof__(Import_ProjectileKinds), HintRecords) == 1520 && sizeof(Import_ProjectileKinds.HintRecords) == 54, "HintRecords layout");
+} Import_ParticleColourR;
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleColourR) == 0 && sizeof(Import_ParticleColourR.ParticleColourR) == 1, "ParticleColourR layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleColourG) == 1 && sizeof(Import_ParticleColourR.ParticleColourG) == 1, "ParticleColourG layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleColourB) == 2 && sizeof(Import_ParticleColourR.ParticleColourB) == 1, "ParticleColourB layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleBaseColourR) == 4 && sizeof(Import_ParticleColourR.ParticleBaseColourR) == 1, "ParticleBaseColourR layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleBaseColourG) == 5 && sizeof(Import_ParticleColourR.ParticleBaseColourG) == 1, "ParticleBaseColourG layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), ParticleBaseColourB) == 6 && sizeof(Import_ParticleColourR.ParticleBaseColourB) == 1, "ParticleBaseColourB layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), LastLoadedClueLevel) == 16 && sizeof(Import_ParticleColourR.LastLoadedClueLevel) == 2, "LastLoadedClueLevel layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), EventKind0Index) == 18 && sizeof(Import_ParticleColourR.EventKind0Index) == 1, "EventKind0Index layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), EventOrder) == 24 && sizeof(Import_ParticleColourR.EventOrder) == 3, "EventOrder layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), EventSubTypeMarks) == 27 && sizeof(Import_ParticleColourR.EventSubTypeMarks) == 1, "EventSubTypeMarks layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), RememberedBatcompId) == 36 && sizeof(Import_ParticleColourR.RememberedBatcompId) == 2, "RememberedBatcompId layout");
+_Static_assert(offsetof(__typeof__(Import_ParticleColourR), HintRecords) == 40 && sizeof(Import_ParticleColourR.HintRecords) == 54, "HintRecords layout");
 
 u8 Import_ovl2_800D1BE2[26] __attribute__((aligned(4)));
 
@@ -578,10 +575,7 @@ _Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureTextX) == 2 && s
 _Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureTextY) == 4 && sizeof(Import_PictureTextX.PictureTextY) == 2, "PictureTextY layout");
 _Static_assert(offsetof(__typeof__(Import_PictureTextX), PictureMapRect) == 10 && sizeof(Import_PictureTextX.PictureMapRect) == 62, "PictureMapRect layout");
 
-struct __attribute__((packed, aligned(4))) {
-    u8 EnemyBehaviourFunctions[328];
-} Import_EnemyBehaviourFunctions;
-_Static_assert(offsetof(__typeof__(Import_EnemyBehaviourFunctions), EnemyBehaviourFunctions) == 0 && sizeof(Import_EnemyBehaviourFunctions.EnemyBehaviourFunctions) == 328, "EnemyBehaviourFunctions layout");
+u8 Import_ovl2_800D1EE4[140] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     u16 DefaultEnemyValues[36];
@@ -595,8 +589,6 @@ _Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), DefaultEnemyValue
 _Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), MapObjectKindRecords) == 72 && sizeof(Import_DefaultEnemyValues.MapObjectKindRecords) == 336, "MapObjectKindRecords layout");
 _Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), GraphNeighbourOffsets) == 424 && sizeof(Import_DefaultEnemyValues.GraphNeighbourOffsets) == 10, "GraphNeighbourOffsets layout");
 _Static_assert(offsetof(__typeof__(Import_DefaultEnemyValues), HitReactionTable) == 440 && sizeof(Import_DefaultEnemyValues.HitReactionTable) == 14, "HitReactionTable layout");
-
-u8 Import_ovl2_800D2138[176] __attribute__((aligned(4)));
 
 struct __attribute__((packed, aligned(4))) {
     EmitterDesc EmitterDescriptors[28];
@@ -688,9 +680,13 @@ u8 Import_ovl2_800D3E3C[4] __attribute__((aligned(4)));
 
 u8 Import_ovl2_800D543C[4] __attribute__((aligned(4)));
 
+FileSlotFn PickupStateFunctions[4];
+int ImportCallback_0(FileSlot *) PLAT_LABEL("PickupLogicState");
+int ImportCallback_1(FileSlot *) PLAT_LABEL("HoveringPickupState");
+int ImportCallback_2(FileSlot *) PLAT_LABEL("FallingPickupState");
 PadScript BatmanPadScripts[13];
 PadScript RobinPadScripts[16];
-PadScript BatgirlPadScripts[13];
+PadScript BatgirlPadScripts[16];
 PadScript PadPortInitTable[30];
 const AnimStep *ComboStepTables[21];
 const AnimStep *LandAnimationList;
@@ -699,53 +695,53 @@ ComboRec BatgirlComboMoves[14];
 ComboRec RobinComboMoves[14];
 ActorDef ActorKindTable[3];
 ScriptFn ScriptCommandHandlers[49];
-void ImportCallback_0(Actor *) PLAT_LABEL("StartPlayerAnim46IfLow");
-void ImportCallback_1(Actor *) PLAT_LABEL("TurnRampRight");
-void ImportCallback_2(Actor *) PLAT_LABEL("TurnRampLeft");
-void ImportCallback_3(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerWalkHandler");
-void ImportCallback_4(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerActionForward");
-void ImportCallback_5(Actor *) PLAT_LABEL("PlayerActionCrouchLook2");
-void ImportCallback_6(Actor *) PLAT_LABEL("PlayerActionCrouchLook");
-void ImportCallback_7(Actor *) PLAT_LABEL("SubCameraPanX");
-void ImportCallback_8(Actor *) PLAT_LABEL("AddCameraPanY");
-void ImportCallback_9(Actor *) PLAT_LABEL("SubCameraPanY");
-void ImportCallback_10(Actor *) PLAT_LABEL("SetActorFlag40");
-void ImportCallback_11(Actor *) PLAT_LABEL("SetActorFlag40AndResetCamera");
-void ImportCallback_12(Actor *) PLAT_LABEL("AddCameraPanX");
-void ImportCallback_13(void) PLAT_LABEL("RunHandlerTableEntry");
-void ImportCallback_14(Actor *, Actor *) PLAT_LABEL("FirePlayerSpecial");
-void ImportCallback_15(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerInFrontOfObjectStep");
-void ImportCallback_16(Actor *) PLAT_LABEL("ToggleActorFlag400");
-void ImportCallback_17(Actor *, Actor *) PLAT_LABEL("PassObjectPositionData");
-void ImportCallback_18(Actor *, const s32 *) PLAT_LABEL("UsePlayerSpare");
-void ImportCallback_19(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerLandingDecision");
-void ImportCallback_20(Actor *, Actor *, Fsm *) PLAT_LABEL("LandingPush");
-void ImportCallback_21(Actor *, Actor *) PLAT_LABEL("BackwardsPush");
-void ImportCallback_22(Actor *, Actor *, Fsm *) PLAT_LABEL("StartPlayerAnim34");
-void ImportCallback_23(Actor *, Actor *, Fsm *) PLAT_LABEL("StartPlayerAnim34Back");
-void ImportCallback_24(Actor *, Actor *, Fsm *) PLAT_LABEL("TestDropCarriedObject");
-void ImportCallback_25(Actor *, Actor *) PLAT_LABEL("FirePlayerSpecialThunk");
-void ImportCallback_26(Actor *) PLAT_LABEL("SetPlayerH56Plus100");
-void ImportCallback_27(Actor *) PLAT_LABEL("SetPlayerH56Minus100");
-void ImportCallback_28(Actor *) PLAT_LABEL("ClearActorFlag40AndResetCamera");
-void ImportCallback_29(Actor *) PLAT_LABEL("SetPlayerH54Negative");
-void ImportCallback_30(Actor *) PLAT_LABEL("SetPlayerH54Positive");
-void ImportCallback_31(Actor *, const void *) PLAT_LABEL("PushCarriedForward");
-void ImportCallback_32(Actor *, const void *) PLAT_LABEL("PushCarriedBackward");
-void ImportCallback_33(Actor *, const void *) PLAT_LABEL("TurnCarriedObject");
-void ImportCallback_34(Actor *) PLAT_LABEL("RefillCarriedCounter");
-void ImportCallback_35(Actor *) PLAT_LABEL("SetPlayerH56Minus101");
-void ImportCallback_36(Actor *) PLAT_LABEL("StartPlayerAnim1F");
-void ImportCallback_37(Actor *) PLAT_LABEL("StartPlayerAnim20");
-void ImportCallback_38(Actor *) PLAT_LABEL("StartPlayerAnim45");
-void ImportCallback_39(Actor *) PLAT_LABEL("StartPlayerAnim46");
-void ImportCallback_40(Actor *, Actor *) PLAT_LABEL("TestGrabLedge");
-void ImportCallback_41(Actor *) PLAT_LABEL("ClearTurnRamp");
-void ImportCallback_42(Actor *, Actor *) PLAT_LABEL("ThrowShotAtObject");
-void ImportCallback_43(Actor *, Actor *, Fsm *) PLAT_LABEL("ToggleActorFlag20");
-void ImportCallback_44(Actor *, Actor *, Fsm *) PLAT_LABEL("SetActorFlag20");
-void ImportCallback_45(Actor *, Actor *, Fsm *) PLAT_LABEL("ClearActorFlag20");
-void ImportCallback_46(Actor *) PLAT_LABEL("ClearAnimWord10E0");
+void ImportCallback_3(Actor *) PLAT_LABEL("StartPlayerAnim46IfLow");
+void ImportCallback_4(Actor *) PLAT_LABEL("TurnRampRight");
+void ImportCallback_5(Actor *) PLAT_LABEL("TurnRampLeft");
+void ImportCallback_6(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerWalkHandler");
+void ImportCallback_7(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerActionForward");
+void ImportCallback_8(Actor *) PLAT_LABEL("PlayerActionCrouchLook2");
+void ImportCallback_9(Actor *) PLAT_LABEL("PlayerActionCrouchLook");
+void ImportCallback_10(Actor *) PLAT_LABEL("SubCameraPanX");
+void ImportCallback_11(Actor *) PLAT_LABEL("AddCameraPanY");
+void ImportCallback_12(Actor *) PLAT_LABEL("SubCameraPanY");
+void ImportCallback_13(Actor *) PLAT_LABEL("SetActorFlag40");
+void ImportCallback_14(Actor *) PLAT_LABEL("SetActorFlag40AndResetCamera");
+void ImportCallback_15(Actor *) PLAT_LABEL("AddCameraPanX");
+void ImportCallback_16(void) PLAT_LABEL("RunHandlerTableEntry");
+void ImportCallback_17(Actor *, Actor *) PLAT_LABEL("FirePlayerSpecial");
+void ImportCallback_18(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerInFrontOfObjectStep");
+void ImportCallback_19(Actor *) PLAT_LABEL("ToggleActorFlag400");
+void ImportCallback_20(Actor *, Actor *) PLAT_LABEL("PassObjectPositionData");
+void ImportCallback_21(Actor *, const s32 *) PLAT_LABEL("UsePlayerSpare");
+void ImportCallback_22(Actor *, Actor *, Fsm *) PLAT_LABEL("PlayerLandingDecision");
+void ImportCallback_23(Actor *, Actor *, Fsm *) PLAT_LABEL("LandingPush");
+void ImportCallback_24(Actor *, Actor *) PLAT_LABEL("BackwardsPush");
+void ImportCallback_25(Actor *, Actor *, Fsm *) PLAT_LABEL("StartPlayerAnim34");
+void ImportCallback_26(Actor *, Actor *, Fsm *) PLAT_LABEL("StartPlayerAnim34Back");
+void ImportCallback_27(Actor *, Actor *, Fsm *) PLAT_LABEL("TestDropCarriedObject");
+void ImportCallback_28(Actor *, Actor *) PLAT_LABEL("FirePlayerSpecialThunk");
+void ImportCallback_29(Actor *) PLAT_LABEL("SetPlayerH56Plus100");
+void ImportCallback_30(Actor *) PLAT_LABEL("SetPlayerH56Minus100");
+void ImportCallback_31(Actor *) PLAT_LABEL("ClearActorFlag40AndResetCamera");
+void ImportCallback_32(Actor *) PLAT_LABEL("SetPlayerH54Negative");
+void ImportCallback_33(Actor *) PLAT_LABEL("SetPlayerH54Positive");
+void ImportCallback_34(Actor *, const void *) PLAT_LABEL("PushCarriedForward");
+void ImportCallback_35(Actor *, const void *) PLAT_LABEL("PushCarriedBackward");
+void ImportCallback_36(Actor *, const void *) PLAT_LABEL("TurnCarriedObject");
+void ImportCallback_37(Actor *) PLAT_LABEL("RefillCarriedCounter");
+void ImportCallback_38(Actor *) PLAT_LABEL("SetPlayerH56Minus101");
+void ImportCallback_39(Actor *) PLAT_LABEL("StartPlayerAnim1F");
+void ImportCallback_40(Actor *) PLAT_LABEL("StartPlayerAnim20");
+void ImportCallback_41(Actor *) PLAT_LABEL("StartPlayerAnim45");
+void ImportCallback_42(Actor *) PLAT_LABEL("StartPlayerAnim46");
+void ImportCallback_43(Actor *, Actor *) PLAT_LABEL("TestGrabLedge");
+void ImportCallback_44(Actor *) PLAT_LABEL("ClearTurnRamp");
+void ImportCallback_45(Actor *, Actor *) PLAT_LABEL("ThrowShotAtObject");
+void ImportCallback_46(Actor *, Actor *, Fsm *) PLAT_LABEL("ToggleActorFlag20");
+void ImportCallback_47(Actor *, Actor *, Fsm *) PLAT_LABEL("SetActorFlag20");
+void ImportCallback_48(Actor *, Actor *, Fsm *) PLAT_LABEL("ClearActorFlag20");
+void ImportCallback_49(Actor *) PLAT_LABEL("ClearAnimWord10E0");
 ScriptRec ComboScript0[12];
 ScriptRec ComboScript1[16];
 ScriptRec ComboScript2[8];
@@ -753,356 +749,483 @@ ScriptRec ComboScript3[13];
 ScriptRec ComboScript4[7];
 ScriptRec ComboScript5[9];
 MenuInput GadgetListInputs[32];
-void ImportCallback_47(void *, void *) PLAT_LABEL("StartGadgetPanelSlideOut");
-void ImportCallback_48(void *, void *) PLAT_LABEL("ToggleGadgetSelection");
-void ImportCallback_49(void *, void *) PLAT_LABEL("ScrollPaneNext");
-void ImportCallback_50(void *, void *) PLAT_LABEL("ScrollPanePrevious");
-void ImportCallback_51(void *, void *) PLAT_LABEL("StartFirstListSlide");
-void ImportCallback_52(void *, void *) PLAT_LABEL("StartThirdMenuSlide");
-void ImportCallback_53(void *, void *) PLAT_LABEL("SelectGadgetItem");
-void ImportCallback_54(void *, void *) PLAT_LABEL("StartSecondListSlide");
-void ImportCallback_55(void *, void *) PLAT_LABEL("OpenCursorMenu");
+void ImportCallback_50(void *, void *) PLAT_LABEL("StartGadgetPanelSlideOut");
+void ImportCallback_51(void *, void *) PLAT_LABEL("ToggleGadgetSelection");
+void ImportCallback_52(void *, void *) PLAT_LABEL("ScrollPaneNext");
+void ImportCallback_53(void *, void *) PLAT_LABEL("ScrollPanePrevious");
+void ImportCallback_54(void *, void *) PLAT_LABEL("StartFirstListSlide");
+void ImportCallback_55(void *, void *) PLAT_LABEL("StartThirdMenuSlide");
+void ImportCallback_56(void *, void *) PLAT_LABEL("SelectGadgetItem");
+void ImportCallback_57(void *, void *) PLAT_LABEL("StartSecondListSlide");
+void ImportCallback_58(void *, void *) PLAT_LABEL("OpenCursorMenu");
 MenuItem SecondListItems[12];
-void ImportCallback_56(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSelectedEntryValueText");
-void ImportCallback_57(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSelectedEntryText");
+void ImportCallback_59(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSelectedEntryValueText");
+void ImportCallback_60(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSelectedEntryText");
 Menu SecondListMenu;
-void ImportCallback_58(struct Menu *) PLAT_LABEL("UpdatePaneWithText1");
-void ImportCallback_59(struct Menu *) PLAT_LABEL("ResetPaneSelection");
+void ImportCallback_61(struct Menu *) PLAT_LABEL("UpdatePaneWithText1");
+void ImportCallback_62(struct Menu *) PLAT_LABEL("ResetPaneSelection");
 MenuItem FirstListItems[16];
 Menu FirstListMenu;
-void ImportCallback_60(struct Menu *) PLAT_LABEL("UpdatePaneWithText0");
+void ImportCallback_63(struct Menu *) PLAT_LABEL("UpdatePaneWithText0");
 MenuInput ThirdMenuInputs[6];
-void ImportCallback_61(void *, void *) PLAT_LABEL("StepPaneKeyRepeat");
-void ImportCallback_62(void *, void *) PLAT_LABEL("ClearPaneKeyRepeat");
+void ImportCallback_64(void *, void *) PLAT_LABEL("StepPaneKeyRepeat");
+void ImportCallback_65(void *, void *) PLAT_LABEL("ClearPaneKeyRepeat");
 MenuItem ThirdMenuItems[1];
 Menu ThirdMenu;
-void ImportCallback_63(struct Menu *) PLAT_LABEL("DrawGadgetSelectionScreen");
+void ImportCallback_66(struct Menu *) PLAT_LABEL("DrawGadgetSelectionScreen");
 MenuInput PauseMenuInputs[32];
-void ImportCallback_64(void *, void *) PLAT_LABEL("StartOtherPanelSlide");
-void ImportCallback_65(void *, void *) PLAT_LABEL("SelectPreviousListEntry");
-void ImportCallback_66(void *, void *) PLAT_LABEL("SelectNextListEntry");
-void ImportCallback_67(void *, void *) PLAT_LABEL("SliderStepDown");
-void ImportCallback_68(void *, void *) PLAT_LABEL("SliderStepUp");
-void ImportCallback_69(void *, void *) PLAT_LABEL("ActivateSoundSubMenu");
+void ImportCallback_67(void *, void *) PLAT_LABEL("StartOtherPanelSlide");
+void ImportCallback_68(void *, void *) PLAT_LABEL("SelectPreviousListEntry");
+void ImportCallback_69(void *, void *) PLAT_LABEL("SelectNextListEntry");
+void ImportCallback_70(void *, void *) PLAT_LABEL("SliderStepDown");
+void ImportCallback_71(void *, void *) PLAT_LABEL("SliderStepUp");
+void ImportCallback_72(void *, void *) PLAT_LABEL("ActivateSoundSubMenu");
 MenuItem PauseMenuItems[6];
-void ImportCallback_70(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawHudSliderRow");
-void ImportCallback_71(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawHudItemName");
+void ImportCallback_73(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawHudSliderRow");
+void ImportCallback_74(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawHudItemName");
 Menu MainPauseMenu;
-void ImportCallback_72(struct Menu *) PLAT_LABEL("DrawGadgetInfoWindow");
+void ImportCallback_75(struct Menu *) PLAT_LABEL("DrawGadgetInfoWindow");
 MenuInput SoundMenuInputs[6];
-void ImportCallback_73(void *, void *) PLAT_LABEL("MoveCursorBack");
-void ImportCallback_74(void *, void *) PLAT_LABEL("MoveCursorForward");
-void ImportCallback_75(void *, void *) PLAT_LABEL("PauseMenuAction");
-void ImportCallback_76(void *, void *) PLAT_LABEL("ActivateMainPauseMenu");
+void ImportCallback_76(void *, void *) PLAT_LABEL("MoveCursorBack");
+void ImportCallback_77(void *, void *) PLAT_LABEL("MoveCursorForward");
+void ImportCallback_78(void *, void *) PLAT_LABEL("PauseMenuAction");
+void ImportCallback_79(void *, void *) PLAT_LABEL("ActivateMainPauseMenu");
 MenuItem SoundMenuItems[1];
-void ImportCallback_77(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSoundOptionHelp");
+void ImportCallback_80(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("DrawSoundOptionHelp");
 Menu SoundSubMenu;
 HudLine GaugeColumnLines[3];
 ScriptRec BatmanComboScript[4];
 ScriptRec RobinComboScript[4];
 ScriptRec BatgirlComboScript[4];
 GameCmdFn ScriptHandlerTable[130];
-int ImportCallback_78(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivityAdd");
-int ImportCallback_79(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySub");
-int ImportCallback_80(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySet");
-int ImportCallback_81(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMoveEnemyToScriptObject");
-int ImportCallback_82(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitEnemyTest");
-int ImportCallback_83(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchEnemyTest");
-int ImportCallback_84(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRemoveAllEnemies");
-int ImportCallback_85(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIllegalOpcode");
-int ImportCallback_86(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivityAdd");
-int ImportCallback_87(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySub");
-int ImportCallback_88(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySet");
-int ImportCallback_89(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMovePickupNearby");
-int ImportCallback_90(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitPickupTest");
-int ImportCallback_91(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchPickupTest");
-int ImportCallback_92(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddEnergyMessage");
-int ImportCallback_93(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubEnergyMessage");
-int ImportCallback_94(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetEnergyMessage");
-int ImportCallback_95(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleCopyPositionMessage");
-int ImportCallback_96(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleQueryRecordMessage");
-int ImportCallback_97(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleHitActorMessage");
-int ImportCallback_98(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRecordConditionMessage");
-int ImportCallback_99(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRollActorMessage");
-int ImportCallback_100(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddPlatformCounterEvent");
-int ImportCallback_101(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubPlatformCounterEvent");
-int ImportCallback_102(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformCounterEvent");
-int ImportCallback_103(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformEvent");
-int ImportCallback_104(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformCounterEvent");
-int ImportCallback_105(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformFractionEvent");
-int ImportCallback_106(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformAtRestEvent");
-int ImportCallback_107(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformModelEvent");
-int ImportCallback_108(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitVarCompare");
-int ImportCallback_109(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVar");
-int ImportCallback_110(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFlag");
-int ImportCallback_111(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfFlag");
-int ImportCallback_112(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEventIfFlag");
-int ImportCallback_113(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarEqualGoto");
-int ImportCallback_114(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarNotEqualGoto");
-int ImportCallback_115(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagSetGoto");
-int ImportCallback_116(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagClearGoto");
-int ImportCallback_117(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVarVar");
-int ImportCallback_118(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAdd");
-int ImportCallback_119(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSub");
-int ImportCallback_120(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSet");
-int ImportCallback_121(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarCopy");
-int ImportCallback_122(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarRandom");
-int ImportCallback_123(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAddVars");
-int ImportCallback_124(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptToggleFlag");
-int ImportCallback_125(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFlag");
-int ImportCallback_126(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptClearFlag");
-int ImportCallback_127(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDebugMarker");
-int ImportCallback_128(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPressKey");
-int ImportCallback_129(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptFullDebugging");
-int ImportCallback_130(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitLevelState");
-int ImportCallback_131(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetMapObjectByteEvent");
-int ImportCallback_132(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRequestMapSlotMessage");
-int ImportCallback_133(const ScriptCmd *, Fsm *) PLAT_LABEL("GetActorsActiveMode");
-int ImportCallback_134(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitTenths");
-int ImportCallback_135(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFrames");
-int ImportCallback_136(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitSeconds");
-int ImportCallback_137(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetTriggerRepeat");
-int ImportCallback_138(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetTableByteMessage");
-int ImportCallback_139(const ScriptCmd *, Fsm *) PLAT_LABEL("StartXaMusicCommand");
-int ImportCallback_140(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSoundRequest");
-int ImportCallback_141(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetRoundStateFlags");
-int ImportCallback_142(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMessageRequest");
-int ImportCallback_143(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckPlayerCell");
-int ImportCallback_144(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEvent");
-int ImportCallback_145(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartEvent");
-int ImportCallback_146(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStopEvent");
-int ImportCallback_147(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDisableEvent");
-int ImportCallback_148(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopBegin");
-int ImportCallback_149(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopEnd");
-int ImportCallback_150(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetGameFlag");
-int ImportCallback_151(const ScriptCmd *, Fsm *) PLAT_LABEL("ReturnThreeCallback");
-int ImportCallback_152(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckTileByte");
-int ImportCallback_153(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnterState7");
-int ImportCallback_154(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerAdd");
-int ImportCallback_155(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSub");
-int ImportCallback_156(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSet");
-int ImportCallback_157(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartAnim");
-int ImportCallback_158(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptForceAnim");
-int ImportCallback_159(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrame");
-int ImportCallback_160(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrameRandomWait");
-int ImportCallback_161(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptResetAnim");
-int ImportCallback_162(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerAdd");
-int ImportCallback_163(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSub");
-int ImportCallback_164(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSet");
-int ImportCallback_165(const ScriptCmd *, Fsm *) PLAT_LABEL("Teleport");
-int ImportCallback_166(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRunPlayerFunction");
-int ImportCallback_167(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPushPlayer");
-int ImportCallback_168(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptChangeSpawnKind");
-int ImportCallback_169(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetSceneState");
-int ImportCallback_170(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGivePickup");
-int ImportCallback_171(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPlayerGrab");
-int ImportCallback_172(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepForward");
-int ImportCallback_173(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepBack");
-int ImportCallback_174(const ScriptCmd *, Fsm *) PLAT_LABEL("StartPlayerCombo");
+int ImportCallback_81(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivityAdd");
+int ImportCallback_82(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySub");
+int ImportCallback_83(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnemyActivitySet");
+int ImportCallback_84(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMoveEnemyToScriptObject");
+int ImportCallback_85(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitEnemyTest");
+int ImportCallback_86(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchEnemyTest");
+int ImportCallback_87(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRemoveAllEnemies");
+int ImportCallback_88(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIllegalOpcode");
+int ImportCallback_89(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivityAdd");
+int ImportCallback_90(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySub");
+int ImportCallback_91(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPickupActivitySet");
+int ImportCallback_92(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMovePickupNearby");
+int ImportCallback_93(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitPickupTest");
+int ImportCallback_94(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptBranchPickupTest");
+int ImportCallback_95(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddEnergyMessage");
+int ImportCallback_96(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubEnergyMessage");
+int ImportCallback_97(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetEnergyMessage");
+int ImportCallback_98(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleCopyPositionMessage");
+int ImportCallback_99(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleQueryRecordMessage");
+int ImportCallback_100(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleHitActorMessage");
+int ImportCallback_101(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRecordConditionMessage");
+int ImportCallback_102(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRollActorMessage");
+int ImportCallback_103(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleAddPlatformCounterEvent");
+int ImportCallback_104(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSubPlatformCounterEvent");
+int ImportCallback_105(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformCounterEvent");
+int ImportCallback_106(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformEvent");
+int ImportCallback_107(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformCounterEvent");
+int ImportCallback_108(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMovePlatformFractionEvent");
+int ImportCallback_109(const ScriptCmd *, Fsm *) PLAT_LABEL("CheckPlatformAtRestEvent");
+int ImportCallback_110(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetPlatformModelEvent");
+int ImportCallback_111(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitVarCompare");
+int ImportCallback_112(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVar");
+int ImportCallback_113(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFlag");
+int ImportCallback_114(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfFlag");
+int ImportCallback_115(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEventIfFlag");
+int ImportCallback_116(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarEqualGoto");
+int ImportCallback_117(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfVarNotEqualGoto");
+int ImportCallback_118(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagSetGoto");
+int ImportCallback_119(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptIfFlagClearGoto");
+int ImportCallback_120(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptTerminateIfVarVar");
+int ImportCallback_121(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAdd");
+int ImportCallback_122(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSub");
+int ImportCallback_123(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarSet");
+int ImportCallback_124(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarCopy");
+int ImportCallback_125(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarRandom");
+int ImportCallback_126(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptVarAddVars");
+int ImportCallback_127(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptToggleFlag");
+int ImportCallback_128(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFlag");
+int ImportCallback_129(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptClearFlag");
+int ImportCallback_130(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDebugMarker");
+int ImportCallback_131(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPressKey");
+int ImportCallback_132(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptFullDebugging");
+int ImportCallback_133(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitLevelState");
+int ImportCallback_134(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetMapObjectByteEvent");
+int ImportCallback_135(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleRequestMapSlotMessage");
+int ImportCallback_136(const ScriptCmd *, Fsm *) PLAT_LABEL("GetActorsActiveMode");
+int ImportCallback_137(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitTenths");
+int ImportCallback_138(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitFrames");
+int ImportCallback_139(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptWaitSeconds");
+int ImportCallback_140(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetTriggerRepeat");
+int ImportCallback_141(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSetTableByteMessage");
+int ImportCallback_142(const ScriptCmd *, Fsm *) PLAT_LABEL("StartXaMusicCommand");
+int ImportCallback_143(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleSoundRequest");
+int ImportCallback_144(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetRoundStateFlags");
+int ImportCallback_145(const ScriptCmd *, Fsm *) PLAT_LABEL("HandleMessageRequest");
+int ImportCallback_146(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckPlayerCell");
+int ImportCallback_147(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGotoEvent");
+int ImportCallback_148(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartEvent");
+int ImportCallback_149(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStopEvent");
+int ImportCallback_150(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptDisableEvent");
+int ImportCallback_151(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopBegin");
+int ImportCallback_152(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptLoopEnd");
+int ImportCallback_153(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetGameFlag");
+int ImportCallback_154(const ScriptCmd *, Fsm *) PLAT_LABEL("ReturnThreeCallback");
+int ImportCallback_155(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptCheckTileByte");
+int ImportCallback_156(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptEnterState7");
+int ImportCallback_157(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerAdd");
+int ImportCallback_158(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSub");
+int ImportCallback_159(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptAnimPowerSet");
+int ImportCallback_160(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStartAnim");
+int ImportCallback_161(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptForceAnim");
+int ImportCallback_162(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrame");
+int ImportCallback_163(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetFrameRandomWait");
+int ImportCallback_164(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptResetAnim");
+int ImportCallback_165(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerAdd");
+int ImportCallback_166(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSub");
+int ImportCallback_167(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptMapLightPowerSet");
+int ImportCallback_168(const ScriptCmd *, Fsm *) PLAT_LABEL("Teleport");
+int ImportCallback_169(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptRunPlayerFunction");
+int ImportCallback_170(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPushPlayer");
+int ImportCallback_171(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptChangeSpawnKind");
+int ImportCallback_172(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptSetSceneState");
+int ImportCallback_173(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptGivePickup");
+int ImportCallback_174(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptPlayerGrab");
+int ImportCallback_175(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepForward");
+int ImportCallback_176(const ScriptCmd *, Fsm *) PLAT_LABEL("ScriptStepBack");
+int ImportCallback_177(const ScriptCmd *, Fsm *) PLAT_LABEL("StartPlayerCombo");
 const char *DebugMenuLabels[50];
 PauseEnt DebugMenuLines[4];
-void ImportCallback_175(const char *, int) PLAT_LABEL("DrawMenuLineWithValue");
-int ImportCallback_176(int) PLAT_LABEL("SetLevelFromMenu");
-void ImportCallback_177(const char *, int) PLAT_LABEL("DrawMenuLineMode");
-int ImportCallback_178(int) PLAT_LABEL("StoreMenuValue");
-void ImportCallback_179(const char *, int) PLAT_LABEL("DrawMenuText");
-int ImportCallback_180(int) PLAT_LABEL("MenuIdentityGetter2");
-int ImportCallback_181(int) PLAT_LABEL("MenuIdentityGetter");
+void ImportCallback_178(const char *, int) PLAT_LABEL("DrawMenuLineWithValue");
+int ImportCallback_179(int) PLAT_LABEL("SetLevelFromMenu");
+void ImportCallback_180(const char *, int) PLAT_LABEL("DrawMenuLineMode");
+int ImportCallback_181(int) PLAT_LABEL("StoreMenuValue");
+void ImportCallback_182(const char *, int) PLAT_LABEL("DrawMenuText");
+int ImportCallback_183(int) PLAT_LABEL("MenuIdentityGetter2");
+int ImportCallback_184(int) PLAT_LABEL("MenuIdentityGetter");
+const char *CapeColourTables[6];
+ProjKind ProjectileKinds[37];
+int ImportCallback_185(FileSlot *) PLAT_LABEL("BouncingThrownObjectState");
+int ImportCallback_186(FileSlot *) PLAT_LABEL("TimedExplosionState");
+u32 ImportCallback_187(struct Particle *) PLAT_LABEL("ParticleGreyPuff");
+int ImportCallback_188(FileSlot *) PLAT_LABEL("SeekingProjectileState");
+u32 ImportCallback_189(struct Particle *) PLAT_LABEL("ParticleRingFlash1");
+u32 ImportCallback_190(struct Particle *) PLAT_LABEL("ParticleRingFlash2");
+u32 ImportCallback_191(struct Particle *) PLAT_LABEL("ParticleRingFlash3");
+u32 ImportCallback_192(struct Particle *) PLAT_LABEL("ParticleRingFlash4");
+int ImportCallback_193(FileSlot *) PLAT_LABEL("SpiralSparkEmitterState");
+int ImportCallback_194(FileSlot *) PLAT_LABEL("HomingMissileState");
+u32 ImportCallback_195(struct Particle *) PLAT_LABEL("ParticleGlow");
+int ImportCallback_196(FileSlot *) PLAT_LABEL("SimpleProjectileState");
+u32 ImportCallback_197(struct Particle *) PLAT_LABEL("ParticleAnimatedSprite");
+int ImportCallback_198(FileSlot *) PLAT_LABEL("SparkBurstState");
+u32 ImportCallback_199(struct Particle *) PLAT_LABEL("ParticleFlash");
+int ImportCallback_200(FileSlot *) PLAT_LABEL("PlayerChargeAuraState");
+u32 ImportCallback_201(struct Particle *) PLAT_LABEL("ParticleShrinkingSmoke");
+int ImportCallback_202(FileSlot *) PLAT_LABEL("HeldBeamWeaponState");
+u32 ImportCallback_203(struct Particle *) PLAT_LABEL("ParticleInitOnly");
+u32 ImportCallback_204(struct Particle *) PLAT_LABEL("ParticleLargeFallingEmber");
+int ImportCallback_205(FileSlot *) PLAT_LABEL("ThrownProjectileState");
+u32 ImportCallback_206(struct Particle *) PLAT_LABEL("ParticleFallingEmber");
+int ImportCallback_207(FileSlot *) PLAT_LABEL("LightningState");
+u32 ImportCallback_208(struct Particle *) PLAT_LABEL("ParticleSparkle");
+int ImportCallback_209(FileSlot *) PLAT_LABEL("BouncingThrownObjectState2");
+u32 ImportCallback_210(struct Particle *) PLAT_LABEL("ParticleBrightSpark");
+u32 ImportCallback_211(struct Particle *) PLAT_LABEL("ParticleSparkleShortLife");
+u32 ImportCallback_212(struct Particle *) PLAT_LABEL("ParticleShrinkingSparkle");
+int ImportCallback_213(FileSlot *) PLAT_LABEL("ShortLivedProjectileState");
+u32 ImportCallback_214(struct Particle *) PLAT_LABEL("ParticleSpinningSprite");
+int ImportCallback_215(FileSlot *) PLAT_LABEL("SparkRingState");
+u32 ImportCallback_216(struct Particle *) PLAT_LABEL("ParticleSparkleSmall");
+u32 ImportCallback_217(struct Particle *) PLAT_LABEL("ParticleSparkleLarge");
+u32 ImportCallback_218(struct Particle *) PLAT_LABEL("ParticleSparkleDrift");
+int ImportCallback_219(FileSlot *) PLAT_LABEL("DrainBeamState");
+u32 ImportCallback_220(struct Particle *) PLAT_LABEL("ParticleBurstFlash");
+int ImportCallback_221(FileSlot *) PLAT_LABEL("GuidedProjectileState");
 MenuInput CursorMenuInputs[10];
-void ImportCallback_182(void *, void *) PLAT_LABEL("PopMenu");
-void ImportCallback_183(void *, void *) PLAT_LABEL("MoveCursorLeft");
-void ImportCallback_184(void *, void *) PLAT_LABEL("MoveCursorRight");
-void ImportCallback_185(void *, void *) PLAT_LABEL("MoveCursorUp");
-void ImportCallback_186(void *, void *) PLAT_LABEL("MoveCursorDown");
-void ImportCallback_187(void *, void *) PLAT_LABEL("PlaceCursorOnPlayer");
-void ImportCallback_188(void *, void *) PLAT_LABEL("PlaceCursorOnScene");
-void ImportCallback_189(void *, void *) PLAT_LABEL("ApplyCursorEntry");
+void ImportCallback_222(void *, void *) PLAT_LABEL("PopMenu");
+void ImportCallback_223(void *, void *) PLAT_LABEL("MoveCursorLeft");
+void ImportCallback_224(void *, void *) PLAT_LABEL("MoveCursorRight");
+void ImportCallback_225(void *, void *) PLAT_LABEL("MoveCursorUp");
+void ImportCallback_226(void *, void *) PLAT_LABEL("MoveCursorDown");
+void ImportCallback_227(void *, void *) PLAT_LABEL("PlaceCursorOnPlayer");
+void ImportCallback_228(void *, void *) PLAT_LABEL("PlaceCursorOnScene");
+void ImportCallback_229(void *, void *) PLAT_LABEL("ApplyCursorEntry");
 MenuItem CursorMenuItems[1];
-void ImportCallback_190(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("FindMapEntryUnderCursor");
+void ImportCallback_230(s16 *, s16 *, struct MenuItem *, struct Menu *) PLAT_LABEL("FindMapEntryUnderCursor");
 Menu CursorMenu;
-void ImportCallback_191(struct Menu *) PLAT_LABEL("DrawInfoCoordinateLines");
+void ImportCallback_231(struct Menu *) PLAT_LABEL("DrawInfoCoordinateLines");
+EnemyStateFn EnemyBehaviourFunctions[61];
+u32 ImportCallback_232(u8 *) PLAT_LABEL("EnemyTurnState");
+u32 ImportCallback_233(u8 *) PLAT_LABEL("EnemyTurnAnim5State");
+u32 ImportCallback_234(u8 *) PLAT_LABEL("EnemyTurnAnim6State");
+u32 ImportCallback_235(u8 *) PLAT_LABEL("WanderState");
+u32 ImportCallback_236(u8 *) PLAT_LABEL("EnemyAnim4State");
+u32 ImportCallback_237(u8 *) PLAT_LABEL("WalkPathSide0Mode0State");
+u32 ImportCallback_238(u8 *) PLAT_LABEL("WalkPathSide1Mode0State");
+u32 ImportCallback_239(u8 *) PLAT_LABEL("WalkPathSide2Mode0State");
+u32 ImportCallback_240(u8 *) PLAT_LABEL("WalkPathSide3Mode0State");
+u32 ImportCallback_241(u8 *) PLAT_LABEL("WalkPathSide0Mode1State");
+u32 ImportCallback_242(u8 *) PLAT_LABEL("WalkPathSide1Mode1State");
+u32 ImportCallback_243(u8 *) PLAT_LABEL("WalkPathSide2Mode1State");
+u32 ImportCallback_244(u8 *) PLAT_LABEL("WalkPathSide3Mode1State");
+u32 ImportCallback_245(u8 *) PLAT_LABEL("AttackOnSightState");
+u32 ImportCallback_246(u8 *) PLAT_LABEL("AttackAnim07State");
+u32 ImportCallback_247(u8 *) PLAT_LABEL("AttackAnim08State");
+u32 ImportCallback_248(u8 *) PLAT_LABEL("AttackAnim09State");
+u32 ImportCallback_249(u8 *) PLAT_LABEL("AttackAnim0AState");
+u32 ImportCallback_250(u8 *) PLAT_LABEL("AttackAnim0BState");
+u32 ImportCallback_251(u8 *) PLAT_LABEL("AttackAnim0CState");
+u32 ImportCallback_252(u8 *) PLAT_LABEL("AttackAnim0DState");
+u32 ImportCallback_253(u8 *) PLAT_LABEL("AttackAnim0EState");
+u32 ImportCallback_254(u8 *) PLAT_LABEL("AttackAnim0FState");
+u32 ImportCallback_255(u8 *) PLAT_LABEL("AttackAnim10State");
+u32 ImportCallback_256(u8 *) PLAT_LABEL("AttackAnim11State");
+u32 ImportCallback_257(u8 *) PLAT_LABEL("AttackAnim12State");
+u32 ImportCallback_258(u8 *) PLAT_LABEL("AttackAnim13State");
+u32 ImportCallback_259(u8 *) PLAT_LABEL("AttackAnim14State");
+u32 ImportCallback_260(u8 *) PLAT_LABEL("AttackAnim15State");
+u32 ImportCallback_261(u8 *) PLAT_LABEL("AttackAnim16State");
+u32 ImportCallback_262(u8 *) PLAT_LABEL("EnemyGetHitState");
+u32 ImportCallback_263(u8 *) PLAT_LABEL("EnemyTurnStateThunk");
+u32 ImportCallback_264(u8 *) PLAT_LABEL("EnemyStunnedState");
+u32 ImportCallback_265(u8 *) PLAT_LABEL("EnemyHitReactionState");
+u32 ImportCallback_266(u8 *) PLAT_LABEL("PlayAnim1EState");
+u32 ImportCallback_267(u8 *) PLAT_LABEL("PlayAnim1FState");
+u32 ImportCallback_268(u8 *) PLAT_LABEL("PlayAnim20State");
+u32 ImportCallback_269(u8 *) PLAT_LABEL("PlayAnim21State");
+u32 ImportCallback_270(u8 *) PLAT_LABEL("PlayAnim22State");
+u32 ImportCallback_271(u8 *) PLAT_LABEL("PlayAnim6State");
+u32 ImportCallback_272(u8 *) PLAT_LABEL("EnemyAnim15CState");
+u32 ImportCallback_273(u8 *) PLAT_LABEL("NextStateFromHalfword68");
+u32 ImportCallback_274(u8 *) PLAT_LABEL("FaceThePlayerState");
+u32 ImportCallback_275(u8 *) PLAT_LABEL("RandomAnimState");
+u32 ImportCallback_276(u8 *) PLAT_LABEL("NextStateKeepWord88");
+u32 ImportCallback_277(u8 *) PLAT_LABEL("EnemyAnim1FState");
+u32 ImportCallback_278(u8 *) PLAT_LABEL("EnemyGetHitStateVariant");
+u32 ImportCallback_279(u8 *) PLAT_LABEL("TurnThenAnim45State");
+u32 ImportCallback_280(u8 *) PLAT_LABEL("TurnThenAnim46State");
+u32 ImportCallback_281(u8 *) PLAT_LABEL("WalkToPlayerAnim0State");
+u32 ImportCallback_282(u8 *) PLAT_LABEL("WalkToPlayerAnim1State");
+u32 ImportCallback_283(u8 *) PLAT_LABEL("TurnThenAnim2State");
+u32 ImportCallback_284(u8 *) PLAT_LABEL("TurnThenStoredAnimState");
+u32 ImportCallback_285(u8 *) PLAT_LABEL("PlayAnim154OnceStateA");
+u32 ImportCallback_286(u8 *) PLAT_LABEL("PlayAnim154OnceStateB");
+u32 ImportCallback_287(u8 *) PLAT_LABEL("PlayAnim154OnceStateC");
+u32 ImportCallback_288(u8 *) PLAT_LABEL("PlayAnim154OnceStateD");
+u32 ImportCallback_289(u8 *) PLAT_LABEL("StalkPlayerState");
+u32 ImportCallback_290(u8 *) PLAT_LABEL("PlayAnim134OnceState");
+u32 ImportCallback_291(u8 *) PLAT_LABEL("PlayAnim104Or7CState");
+u32 ImportCallback_292(u8 *) PLAT_LABEL("PlayAnim105Or7DState");
+SmokeDesc SmokeEmitterDescriptors[22];
+u32 ImportCallback_293(struct Particle *) PLAT_LABEL("ParticleSmokePuff");
+u32 ImportCallback_294(struct Particle *) PLAT_LABEL("ParticleQuickPuff");
+u32 ImportCallback_295(struct Particle *) PLAT_LABEL("ParticleFirePuff");
+u32 ImportCallback_296(struct Particle *) PLAT_LABEL("ParticleRisingDust");
+u32 ImportCallback_297(struct Particle *) PLAT_LABEL("ParticleBigRingFlashTex43");
+u32 ImportCallback_298(struct Particle *) PLAT_LABEL("ParticleBigRingFlashA");
+u32 ImportCallback_299(struct Particle *) PLAT_LABEL("ParticleBigRingFlashB");
+u32 ImportCallback_300(struct Particle *) PLAT_LABEL("ParticleBigRingFlashC");
+u32 ImportCallback_301(struct Particle *) PLAT_LABEL("ParticleExpandingRingTex13");
+u32 ImportCallback_302(struct Particle *) PLAT_LABEL("ParticleExpandingRingTex15");
+u32 ImportCallback_303(struct Particle *) PLAT_LABEL("ParticleExpandingRingTex14");
+u32 ImportCallback_304(struct Particle *) PLAT_LABEL("ParticleExpandingRingTex18");
+u32 ImportCallback_305(struct Particle *) PLAT_LABEL("ParticleEmber");
+u32 ImportCallback_306(struct Particle *) PLAT_LABEL("ParticleHotEmber");
+u32 ImportCallback_307(struct Particle *) PLAT_LABEL("ParticleRingFlashTex13");
+u32 ImportCallback_308(struct Particle *) PLAT_LABEL("ParticleFlicker");
+u32 ImportCallback_309(struct Particle *) PLAT_LABEL("ParticleFallingSpark");
+u32 ImportCallback_310(struct Particle *) PLAT_LABEL("ParticleSmokeRing");
+u32 ImportCallback_311(struct Particle *) PLAT_LABEL("ParticleTumblingDebris");
+u32 ImportCallback_312(struct Particle *) PLAT_LABEL("ParticleSpinningChip");
+u32 ImportCallback_313(struct Particle *) PLAT_LABEL("ParticleGlowingEmber");
 
 static void Import_StartPlayerAnim46IfLow(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_0(actor);
+    ImportCallback_3(actor);
 }
 
 static void Import_TurnRampRight(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_1(actor);
+    ImportCallback_4(actor);
 }
 
 static void Import_TurnRampLeft(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_2(actor);
+    ImportCallback_5(actor);
 }
 
 static void Import_PlayerActionCrouchLook2(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_5(actor);
+    ImportCallback_8(actor);
 }
 
 static void Import_PlayerActionCrouchLook(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_6(actor);
+    ImportCallback_9(actor);
 }
 
 static void Import_SubCameraPanX(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_7(actor);
+    ImportCallback_10(actor);
 }
 
 static void Import_AddCameraPanY(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_8(actor);
+    ImportCallback_11(actor);
 }
 
 static void Import_SubCameraPanY(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_9(actor);
+    ImportCallback_12(actor);
 }
 
 static void Import_SetActorFlag40(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_10(actor);
+    ImportCallback_13(actor);
 }
 
 static void Import_SetActorFlag40AndResetCamera(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_11(actor);
+    ImportCallback_14(actor);
 }
 
 static void Import_AddCameraPanX(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_12(actor);
+    ImportCallback_15(actor);
 }
 
 static void Import_RunHandlerTableEntry(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_13();
+    ImportCallback_16();
 }
 
 static void Import_FirePlayerSpecial(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_14(actor, source);
+    ImportCallback_17(actor, source);
 }
 
 static void Import_ToggleActorFlag400(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_16(actor);
+    ImportCallback_19(actor);
 }
 
 static void Import_PassObjectPositionData(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_17(actor, source);
+    ImportCallback_20(actor, source);
 }
 
 static void Import_UsePlayerSpare(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_18(actor, (const s32 *)source);
+    ImportCallback_21(actor, (const s32 *)source);
 }
 
 static void Import_BackwardsPush(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_21(actor, source);
+    ImportCallback_24(actor, source);
 }
 
 static void Import_FirePlayerSpecialThunk(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_25(actor, source);
+    ImportCallback_28(actor, source);
 }
 
 static void Import_SetPlayerH56Plus100(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_26(actor);
+    ImportCallback_29(actor);
 }
 
 static void Import_SetPlayerH56Minus100(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_27(actor);
+    ImportCallback_30(actor);
 }
 
 static void Import_ClearActorFlag40AndResetCamera(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_28(actor);
+    ImportCallback_31(actor);
 }
 
 static void Import_SetPlayerH54Negative(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_29(actor);
+    ImportCallback_32(actor);
 }
 
 static void Import_SetPlayerH54Positive(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_30(actor);
+    ImportCallback_33(actor);
 }
 
 static void Import_PushCarriedForward(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_31(actor, source);
+    ImportCallback_34(actor, source);
 }
 
 static void Import_PushCarriedBackward(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_32(actor, source);
+    ImportCallback_35(actor, source);
 }
 
 static void Import_TurnCarriedObject(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_33(actor, source);
+    ImportCallback_36(actor, source);
 }
 
 static void Import_RefillCarriedCounter(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_34(actor);
+    ImportCallback_37(actor);
 }
 
 static void Import_SetPlayerH56Minus101(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_35(actor);
+    ImportCallback_38(actor);
 }
 
 static void Import_StartPlayerAnim1F(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_36(actor);
+    ImportCallback_39(actor);
 }
 
 static void Import_StartPlayerAnim20(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_37(actor);
+    ImportCallback_40(actor);
 }
 
 static void Import_StartPlayerAnim45(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_38(actor);
+    ImportCallback_41(actor);
 }
 
 static void Import_StartPlayerAnim46(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_39(actor);
+    ImportCallback_42(actor);
 }
 
 static void Import_TestGrabLedge(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_40(actor, source);
+    ImportCallback_43(actor, source);
 }
 
 static void Import_ClearTurnRamp(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_41(actor);
+    ImportCallback_44(actor);
 }
 
 static void Import_ThrowShotAtObject(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_42(actor, source);
+    ImportCallback_45(actor, source);
 }
 
 static void Import_ClearAnimWord10E0(Actor *actor, Actor *source, Fsm *slot)
 {
-    ImportCallback_46(actor);
+    ImportCallback_49(actor);
 }
 
 static const DataImportRef References[] = {
+    { 0x21E8u, 0x800B7620u },
+    { 0x21ECu, 0x800B784Cu },
+    { 0x21F0u, 0x800B7620u },
+    { 0x21F4u, 0x800B7960u },
     { 0x2FA0u, 0x8008FA94u },
     { 0x2FA8u, 0x8008FAA8u },
     { 0x2FB0u, 0x8008FAD0u },
@@ -1145,6 +1268,9 @@ static const DataImportRef References[] = {
     { 0x30D8u, 0x8008FA3Cu },
     { 0x30E0u, 0x8008FA68u },
     { 0x30E8u, 0x00000000u },
+    { 0x30F0u, 0x8008FA10u },
+    { 0x30F8u, 0x8008FA3Cu },
+    { 0x3100u, 0x8008FA68u },
     { 0x3124u, 0x8008FDA0u },
     { 0x312Cu, 0x8008FA68u },
     { 0x3134u, 0x00000000u },
@@ -1925,6 +2051,123 @@ static const DataImportRef References[] = {
     { 0x445E4u, 0x800D121Cu },
     { 0x445E8u, 0x800A64C4u },
     { 0x445ECu, 0x800A65E4u },
+    { 0x446E4u, 0x8008ED24u },
+    { 0x446E8u, 0x8008ED50u },
+    { 0x446ECu, 0x8008ED7Cu },
+    { 0x446F0u, 0x8008EDA8u },
+    { 0x446F4u, 0x8008EDD4u },
+    { 0x446F8u, 0x8008EE00u },
+    { 0x4492Cu, 0x800BD238u },
+    { 0x44930u, 0x800BBFD0u },
+    { 0x44934u, 0x800B88B8u },
+    { 0x44954u, 0x800BD238u },
+    { 0x44958u, 0x800BBFD0u },
+    { 0x4495Cu, 0x800B88B8u },
+    { 0x4497Cu, 0x800BD238u },
+    { 0x44980u, 0x800BBFD0u },
+    { 0x44984u, 0x800B88B8u },
+    { 0x449A4u, 0x800BB1A0u },
+    { 0x449A8u, 0x800BB1A0u },
+    { 0x449ACu, 0x800B8F50u },
+    { 0x449CCu, 0x800BB1A0u },
+    { 0x449D0u, 0x800BB1A0u },
+    { 0x449D4u, 0x800B8FD0u },
+    { 0x449F4u, 0x800BB1A0u },
+    { 0x449F8u, 0x800BB1A0u },
+    { 0x449FCu, 0x800B905Cu },
+    { 0x44A1Cu, 0x800BB1A0u },
+    { 0x44A20u, 0x800BB1A0u },
+    { 0x44A24u, 0x800B90ECu },
+    { 0x44A44u, 0x800BD238u },
+    { 0x44A48u, 0x800BC510u },
+    { 0x44A4Cu, 0x800B88B8u },
+    { 0x44A6Cu, 0x800BA50Cu },
+    { 0x44A70u, 0x800BA50Cu },
+    { 0x44A74u, 0x800B8C64u },
+    { 0x44A94u, 0x800BAA8Cu },
+    { 0x44A98u, 0x800BAA8Cu },
+    { 0x44A9Cu, 0x800B9B68u },
+    { 0x44ABCu, 0x800BA50Cu },
+    { 0x44AC0u, 0x800BA50Cu },
+    { 0x44AC4u, 0x800B8C64u },
+    { 0x44AE4u, 0x800BA50Cu },
+    { 0x44AE8u, 0x800BA50Cu },
+    { 0x44AECu, 0x800B8C64u },
+    { 0x44B0Cu, 0x800BAC00u },
+    { 0x44B10u, 0x800BAC00u },
+    { 0x44B14u, 0x800B8AD0u },
+    { 0x44B34u, 0x800BA50Cu },
+    { 0x44B38u, 0x800BA50Cu },
+    { 0x44B3Cu, 0x800B8C64u },
+    { 0x44B5Cu, 0x800BAE50u },
+    { 0x44B60u, 0x800BAE50u },
+    { 0x44B64u, 0x800B8B6Cu },
+    { 0x44B84u, 0x800BD78Cu },
+    { 0x44B88u, 0x800BD78Cu },
+    { 0x44B8Cu, 0x800B9C3Cu },
+    { 0x44BACu, 0x00000000u },
+    { 0x44BB0u, 0x00000000u },
+    { 0x44BB4u, 0x00000000u },
+    { 0x44BD4u, 0x00000000u },
+    { 0x44BD8u, 0x00000000u },
+    { 0x44BDCu, 0x00000000u },
+    { 0x44BFCu, 0x800BD78Cu },
+    { 0x44C00u, 0x800BD78Cu },
+    { 0x44C04u, 0x800B9C3Cu },
+    { 0x44C24u, 0x00000000u },
+    { 0x44C28u, 0x00000000u },
+    { 0x44C2Cu, 0x00000000u },
+    { 0x44C4Cu, 0x00000000u },
+    { 0x44C50u, 0x00000000u },
+    { 0x44C54u, 0x00000000u },
+    { 0x44C74u, 0x800BAA8Cu },
+    { 0x44C78u, 0x800BAA8Cu },
+    { 0x44C7Cu, 0x800B99D0u },
+    { 0x44C9Cu, 0x800BAA8Cu },
+    { 0x44CA0u, 0x800BAA8Cu },
+    { 0x44CA4u, 0x800B99D0u },
+    { 0x44CC4u, 0x800B9DFCu },
+    { 0x44CC8u, 0x800B9DFCu },
+    { 0x44CCCu, 0x800B9898u },
+    { 0x44CECu, 0x800BB554u },
+    { 0x44CF0u, 0x800BB554u },
+    { 0x44CF4u, 0x800B91D0u },
+    { 0x44D14u, 0x800BD624u },
+    { 0x44D18u, 0x800BBFD0u },
+    { 0x44D1Cu, 0x800B89B8u },
+    { 0x44D3Cu, 0x800BB554u },
+    { 0x44D40u, 0x800BB554u },
+    { 0x44D44u, 0x800B9518u },
+    { 0x44D64u, 0x800BB554u },
+    { 0x44D68u, 0x800BB554u },
+    { 0x44D6Cu, 0x800B9644u },
+    { 0x44D8Cu, 0x800BB9E4u },
+    { 0x44D90u, 0x800BB9E4u },
+    { 0x44D94u, 0x800B9C60u },
+    { 0x44DB4u, 0x800BD238u },
+    { 0x44DB8u, 0x800BC264u },
+    { 0x44DBCu, 0x800B9644u },
+    { 0x44DDCu, 0x800BB554u },
+    { 0x44DE0u, 0x800BB554u },
+    { 0x44DE4u, 0x800B95E0u },
+    { 0x44E04u, 0x800BB554u },
+    { 0x44E08u, 0x800BB554u },
+    { 0x44E0Cu, 0x800B957Cu },
+    { 0x44E2Cu, 0x800BD624u },
+    { 0x44E30u, 0x800BBFD0u },
+    { 0x44E34u, 0x00000000u },
+    { 0x44E54u, 0x800BB554u },
+    { 0x44E58u, 0x800BB554u },
+    { 0x44E5Cu, 0x800B93C8u },
+    { 0x44E7Cu, 0x800BC780u },
+    { 0x44E80u, 0x800BC780u },
+    { 0x44E84u, 0x800B933Cu },
+    { 0x44EA4u, 0x800BCC48u },
+    { 0x44EA8u, 0x800BCC48u },
+    { 0x44EACu, 0x00000000u },
+    { 0x44ECCu, 0x800BB554u },
+    { 0x44ED0u, 0x800BB554u },
+    { 0x44ED4u, 0x800B93C8u },
     { 0x450D4u, 0x8009F768u },
     { 0x450DCu, 0x8003EBCCu },
     { 0x450E4u, 0x800C0894u },
@@ -1941,6 +2184,89 @@ static const DataImportRef References[] = {
     { 0x45140u, 0x800D1DB0u },
     { 0x45148u, 0x800C0944u },
     { 0x4514Cu, 0x00000000u },
+    { 0x45160u, 0x800C3B64u },
+    { 0x45164u, 0x800C3BE0u },
+    { 0x45168u, 0x800C3C40u },
+    { 0x4516Cu, 0x800C3CA0u },
+    { 0x45170u, 0x800C3EFCu },
+    { 0x45174u, 0x800C3F84u },
+    { 0x45178u, 0x800C3FACu },
+    { 0x4517Cu, 0x800C3FD4u },
+    { 0x45180u, 0x800C3FFCu },
+    { 0x45184u, 0x800C4024u },
+    { 0x45188u, 0x800C404Cu },
+    { 0x4518Cu, 0x800C4074u },
+    { 0x45190u, 0x800C409Cu },
+    { 0x45194u, 0x800C40C4u },
+    { 0x45198u, 0x800C432Cu },
+    { 0x4519Cu, 0x800C4350u },
+    { 0x451A0u, 0x800C4374u },
+    { 0x451A4u, 0x800C4398u },
+    { 0x451A8u, 0x800C43BCu },
+    { 0x451ACu, 0x800C43E0u },
+    { 0x451B0u, 0x800C4404u },
+    { 0x451B4u, 0x800C4428u },
+    { 0x451B8u, 0x800C444Cu },
+    { 0x451BCu, 0x800C4470u },
+    { 0x451C0u, 0x800C4494u },
+    { 0x451C4u, 0x800C44B8u },
+    { 0x451C8u, 0x800C44DCu },
+    { 0x451CCu, 0x800C4500u },
+    { 0x451D0u, 0x800C4524u },
+    { 0x451D4u, 0x800C4548u },
+    { 0x451D8u, 0x800C456Cu },
+    { 0x451DCu, 0x800C468Cu },
+    { 0x451E0u, 0x800C46B0u },
+    { 0x451E4u, 0x800C47F0u },
+    { 0x451E8u, 0x800C49C0u },
+    { 0x451ECu, 0x800C49E8u },
+    { 0x451F0u, 0x800C4A10u },
+    { 0x451F4u, 0x800C4A38u },
+    { 0x451F8u, 0x800C4A60u },
+    { 0x451FCu, 0x800C4A90u },
+    { 0x45200u, 0x800C4ADCu },
+    { 0x45204u, 0x800C4B20u },
+    { 0x45208u, 0x800C4B38u },
+    { 0x4520Cu, 0x800C4C2Cu },
+    { 0x45210u, 0x800C4CC0u },
+    { 0x45214u, 0x800C4CECu },
+    { 0x45218u, 0x800C4D40u },
+    { 0x4521Cu, 0x800C4E2Cu },
+    { 0x45220u, 0x800C4E78u },
+    { 0x45224u, 0x800C4FB8u },
+    { 0x45228u, 0x800C4FDCu },
+    { 0x4522Cu, 0x800C50E0u },
+    { 0x45230u, 0x800C4EC4u },
+    { 0x45234u, 0x800C4F18u },
+    { 0x45238u, 0x800C4F40u },
+    { 0x4523Cu, 0x800C4F68u },
+    { 0x45240u, 0x800C4F90u },
+    { 0x45244u, 0x800C512Cu },
+    { 0x45248u, 0x800C530Cu },
+    { 0x4524Cu, 0x800C5334u },
+    { 0x45250u, 0x800C5374u },
+    { 0x454A8u, 0x800CB938u },
+    { 0x454B0u, 0x800CBA04u },
+    { 0x454B8u, 0x800CB828u },
+    { 0x454C0u, 0x800CBAB8u },
+    { 0x454C8u, 0x800CC2F4u },
+    { 0x454D0u, 0x800CC288u },
+    { 0x454D8u, 0x800CC2ACu },
+    { 0x454E0u, 0x800CC2D0u },
+    { 0x454E8u, 0x800CBC60u },
+    { 0x454F0u, 0x800CBC84u },
+    { 0x454F8u, 0x800CBCA8u },
+    { 0x45500u, 0x800CBCCCu },
+    { 0x45508u, 0x800CC318u },
+    { 0x45510u, 0x800CC6A4u },
+    { 0x45518u, 0x800CC158u },
+    { 0x45520u, 0x800CBCF0u },
+    { 0x45528u, 0x800CBDBCu },
+    { 0x45530u, 0x800CBF0Cu },
+    { 0x45538u, 0x800CC008u },
+    { 0x45540u, 0x800CC564u },
+    { 0x45548u, 0x800CC428u },
+    { 0x45550u, 0x800CBDBCu },
 };
 
 static const DataImportField Fields[] = {
@@ -1951,9 +2277,11 @@ static const DataImportField Fields[] = {
     { 0, 4, (u8 *)&Import_MoveActorName + 3672, DATA_IMPORT_ZERO },
     { 0x1208u, 1596, (u8 *)&Import_MoveActorName + 3676, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_MoveActorName + 5272, DATA_IMPORT_ZERO },
-    { 0x1848u, 4952, (u8 *)&Import_MoveActorName + 5276, DATA_IMPORT_BYTES },
+    { 0x1848u, 2464, (u8 *)&Import_MoveActorName + 5276, DATA_IMPORT_BYTES },
+    { 0x21F8u, 1176, (u8 *)&Import_ovl2_8008EE88, DATA_IMPORT_BYTES },
+    { 0x2690u, 1296, (u8 *)&Import_CreatePickupName, DATA_IMPORT_BYTES },
     { 0x2BA0u, 1024, (u8 *)&Import_ovl2_8008F830, DATA_IMPORT_BYTES },
-    { 0x30F0u, 52, (u8 *)&Import_ovl2_8008FD80, DATA_IMPORT_BYTES },
+    { 0x3108u, 28, (u8 *)&Import_ovl2_8008FD98, DATA_IMPORT_BYTES },
     { 0x42410u, 2, (u8 *)&Import_PlayerWord, DATA_IMPORT_BYTES },
     { 0, 6, (u8 *)&Import_PlayerWord + 2, DATA_IMPORT_ZERO },
     { 0x42418u, 484, (u8 *)&Import_PlayerWord + 8, DATA_IMPORT_BYTES },
@@ -1974,7 +2302,8 @@ static const DataImportField Fields[] = {
     { 0x43AA4u, 520, (u8 *)&Import_HudBoxRows, DATA_IMPORT_BYTES },
     { 0x43CC4u, 20, (u8 *)&Import_BackdropLightX, DATA_IMPORT_BYTES },
     { 0, 4, (u8 *)&Import_ovl2_800D0968, DATA_IMPORT_ZERO },
-    { 0x43E5Cu, 652, (u8 *)&Import_MissionLevelTableRound0, DATA_IMPORT_BYTES },
+    { 0x43E5Cu, 132, (u8 *)&Import_MissionLevelTableRound0, DATA_IMPORT_BYTES },
+    { 0x43EE0u, 520, (u8 *)&Import_ovl2_800D0B70, DATA_IMPORT_BYTES },
     { 0x442F0u, 398, (u8 *)&Import_MainLoopVSyncMode, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_MainLoopVSyncMode + 398, DATA_IMPORT_ZERO },
     { 0x44480u, 10, (u8 *)&Import_MainLoopVSyncMode + 400, DATA_IMPORT_BYTES },
@@ -1987,34 +2316,32 @@ static const DataImportField Fields[] = {
     { 0, 2, (u8 *)&Import_ovl2_800D12EA + 2, DATA_IMPORT_ZERO },
     { 0x4466Cu, 2, (u8 *)&Import_SavedStartYaw, DATA_IMPORT_BYTES },
     { 0, 2, (u8 *)&Import_SavedStartYaw + 2, DATA_IMPORT_ZERO },
-    { 0x44670u, 140, (u8 *)&Import_SavedStartYaw + 4, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_SavedStartYaw + 144, DATA_IMPORT_ZERO },
-    { 0x44700u, 8, (u8 *)&Import_SavedStartYaw + 148, DATA_IMPORT_BYTES },
-    { 0, 4, (u8 *)&Import_SavedStartYaw + 156, DATA_IMPORT_ZERO },
-    { 0x4470Cu, 486, (u8 *)&Import_SavedStartYaw + 160, DATA_IMPORT_BYTES },
+    { 0x44670u, 116, (u8 *)&Import_SavedStartYaw + 4, DATA_IMPORT_BYTES },
+    { 0x44700u, 8, (u8 *)&Import_DefaultTriggerEntry, DATA_IMPORT_BYTES },
+    { 0, 4, (u8 *)&Import_DefaultTriggerEntry + 8, DATA_IMPORT_ZERO },
+    { 0x4470Cu, 486, (u8 *)&Import_DefaultTriggerEntry + 12, DATA_IMPORT_BYTES },
     { 0x448F2u, 54, (u8 *)&Import_ovl2_800D1582 + 2, DATA_IMPORT_BYTES },
-    { 0x4492Cu, 1483, (u8 *)&Import_ProjectileKinds, DATA_IMPORT_BYTES },
-    { 0, 1, (u8 *)&Import_ProjectileKinds + 1483, DATA_IMPORT_ZERO },
-    { 0x44EF8u, 3, (u8 *)&Import_ProjectileKinds + 1484, DATA_IMPORT_BYTES },
-    { 0, 9, (u8 *)&Import_ProjectileKinds + 1487, DATA_IMPORT_ZERO },
-    { 0x44F04u, 3, (u8 *)&Import_ProjectileKinds + 1496, DATA_IMPORT_BYTES },
-    { 0, 5, (u8 *)&Import_ProjectileKinds + 1499, DATA_IMPORT_ZERO },
-    { 0x44F0Cu, 4, (u8 *)&Import_ProjectileKinds + 1504, DATA_IMPORT_BYTES },
-    { 0, 8, (u8 *)&Import_ProjectileKinds + 1508, DATA_IMPORT_ZERO },
-    { 0x44F18u, 2, (u8 *)&Import_ProjectileKinds + 1516, DATA_IMPORT_BYTES },
-    { 0, 2, (u8 *)&Import_ProjectileKinds + 1518, DATA_IMPORT_ZERO },
-    { 0x44F1Cu, 54, (u8 *)&Import_ProjectileKinds + 1520, DATA_IMPORT_BYTES },
+    { 0x44EF4u, 3, (u8 *)&Import_ParticleColourR, DATA_IMPORT_BYTES },
+    { 0, 1, (u8 *)&Import_ParticleColourR + 3, DATA_IMPORT_ZERO },
+    { 0x44EF8u, 3, (u8 *)&Import_ParticleColourR + 4, DATA_IMPORT_BYTES },
+    { 0, 9, (u8 *)&Import_ParticleColourR + 7, DATA_IMPORT_ZERO },
+    { 0x44F04u, 3, (u8 *)&Import_ParticleColourR + 16, DATA_IMPORT_BYTES },
+    { 0, 5, (u8 *)&Import_ParticleColourR + 19, DATA_IMPORT_ZERO },
+    { 0x44F0Cu, 4, (u8 *)&Import_ParticleColourR + 24, DATA_IMPORT_BYTES },
+    { 0, 8, (u8 *)&Import_ParticleColourR + 28, DATA_IMPORT_ZERO },
+    { 0x44F18u, 2, (u8 *)&Import_ParticleColourR + 36, DATA_IMPORT_BYTES },
+    { 0, 2, (u8 *)&Import_ParticleColourR + 38, DATA_IMPORT_ZERO },
+    { 0x44F1Cu, 54, (u8 *)&Import_ParticleColourR + 40, DATA_IMPORT_BYTES },
     { 0x44F52u, 24, (u8 *)&Import_ovl2_800D1BE2 + 2, DATA_IMPORT_BYTES },
     { 0x44F6Au, 4, (u8 *)&Import_PanelOriginX + 2, DATA_IMPORT_BYTES },
     { 0x44F6Eu, 280, (u8 *)&Import_ovl2_800D1BFE + 2, DATA_IMPORT_BYTES },
     { 0x45086u, 70, (u8 *)&Import_PictureTextX + 2, DATA_IMPORT_BYTES },
-    { 0x45160u, 328, (u8 *)&Import_EnemyBehaviourFunctions, DATA_IMPORT_BYTES },
+    { 0x45254u, 140, (u8 *)&Import_ovl2_800D1EE4, DATA_IMPORT_BYTES },
     { 0x452E0u, 408, (u8 *)&Import_DefaultEnemyValues, DATA_IMPORT_BYTES },
     { 0, 16, (u8 *)&Import_DefaultEnemyValues + 408, DATA_IMPORT_ZERO },
     { 0x45488u, 10, (u8 *)&Import_DefaultEnemyValues + 424, DATA_IMPORT_BYTES },
     { 0, 6, (u8 *)&Import_DefaultEnemyValues + 434, DATA_IMPORT_ZERO },
     { 0x45498u, 14, (u8 *)&Import_DefaultEnemyValues + 440, DATA_IMPORT_BYTES },
-    { 0x454A8u, 176, (u8 *)&Import_ovl2_800D2138, DATA_IMPORT_BYTES },
     { 0x45558u, 1168, (u8 *)&Import_EmitterDescriptors, DATA_IMPORT_BYTES },
     { 0, 8, (u8 *)&Import_EmitterDescriptors + 1168, DATA_IMPORT_ZERO },
     { 0x459F0u, 4, (u8 *)&Import_EmitterDescriptors + 1176, DATA_IMPORT_BYTES },
@@ -2091,6 +2418,9 @@ static const DataImportField Fields[] = {
     { 0x30DCu, 2, &BatgirlPadScripts[10].action, DATA_IMPORT_BYTES },
     { 0x30E4u, 2, &BatgirlPadScripts[11].action, DATA_IMPORT_BYTES },
     { 0x30ECu, 2, &BatgirlPadScripts[12].action, DATA_IMPORT_BYTES },
+    { 0x30F4u, 2, &BatgirlPadScripts[13].action, DATA_IMPORT_BYTES },
+    { 0x30FCu, 2, &BatgirlPadScripts[14].action, DATA_IMPORT_BYTES },
+    { 0x3104u, 2, &BatgirlPadScripts[15].action, DATA_IMPORT_BYTES },
     { 0x3128u, 2, &PadPortInitTable[0].action, DATA_IMPORT_BYTES },
     { 0x3130u, 2, &PadPortInitTable[1].action, DATA_IMPORT_BYTES },
     { 0x3138u, 2, &PadPortInitTable[2].action, DATA_IMPORT_BYTES },
@@ -2999,6 +3329,487 @@ static const DataImportField Fields[] = {
     { 0x445F4u, 4, &DebugMenuLines[3].prev, DATA_IMPORT_BYTES },
     { 0x445F8u, 4, &DebugMenuLines[3].min, DATA_IMPORT_BYTES },
     { 0x445FCu, 4, &DebugMenuLines[3].max, DATA_IMPORT_BYTES },
+    { 0x44938u, 2, &ProjectileKinds[0].flags, DATA_IMPORT_BYTES },
+    { 0x4493Au, 2, &ProjectileKinds[0].dmg, DATA_IMPORT_BYTES },
+    { 0x4493Cu, 2, &ProjectileKinds[0].id, DATA_IMPORT_BYTES },
+    { 0x4493Eu, 1, &ProjectileKinds[0].b12, DATA_IMPORT_BYTES },
+    { 0x4493Fu, 1, &ProjectileKinds[0].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44940u, 2, &ProjectileKinds[0].velX, DATA_IMPORT_BYTES },
+    { 0x44942u, 2, &ProjectileKinds[0].velY, DATA_IMPORT_BYTES },
+    { 0x44944u, 2, &ProjectileKinds[0].velZ, DATA_IMPORT_BYTES },
+    { 0x44948u, 2, &ProjectileKinds[0].areaRadius, DATA_IMPORT_BYTES },
+    { 0x4494Au, 2, &ProjectileKinds[0].effect, DATA_IMPORT_BYTES },
+    { 0x4494Cu, 2, &ProjectileKinds[0].sound, DATA_IMPORT_BYTES },
+    { 0x4494Eu, 2, &ProjectileKinds[0].launchSound, DATA_IMPORT_BYTES },
+    { 0x44950u, 2, &ProjectileKinds[0].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44960u, 2, &ProjectileKinds[1].flags, DATA_IMPORT_BYTES },
+    { 0x44962u, 2, &ProjectileKinds[1].dmg, DATA_IMPORT_BYTES },
+    { 0x44964u, 2, &ProjectileKinds[1].id, DATA_IMPORT_BYTES },
+    { 0x44966u, 1, &ProjectileKinds[1].b12, DATA_IMPORT_BYTES },
+    { 0x44967u, 1, &ProjectileKinds[1].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44968u, 2, &ProjectileKinds[1].velX, DATA_IMPORT_BYTES },
+    { 0x4496Au, 2, &ProjectileKinds[1].velY, DATA_IMPORT_BYTES },
+    { 0x4496Cu, 2, &ProjectileKinds[1].velZ, DATA_IMPORT_BYTES },
+    { 0x44970u, 2, &ProjectileKinds[1].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44972u, 2, &ProjectileKinds[1].effect, DATA_IMPORT_BYTES },
+    { 0x44974u, 2, &ProjectileKinds[1].sound, DATA_IMPORT_BYTES },
+    { 0x44976u, 2, &ProjectileKinds[1].launchSound, DATA_IMPORT_BYTES },
+    { 0x44978u, 2, &ProjectileKinds[1].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44988u, 2, &ProjectileKinds[2].flags, DATA_IMPORT_BYTES },
+    { 0x4498Au, 2, &ProjectileKinds[2].dmg, DATA_IMPORT_BYTES },
+    { 0x4498Cu, 2, &ProjectileKinds[2].id, DATA_IMPORT_BYTES },
+    { 0x4498Eu, 1, &ProjectileKinds[2].b12, DATA_IMPORT_BYTES },
+    { 0x4498Fu, 1, &ProjectileKinds[2].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44990u, 2, &ProjectileKinds[2].velX, DATA_IMPORT_BYTES },
+    { 0x44992u, 2, &ProjectileKinds[2].velY, DATA_IMPORT_BYTES },
+    { 0x44994u, 2, &ProjectileKinds[2].velZ, DATA_IMPORT_BYTES },
+    { 0x44998u, 2, &ProjectileKinds[2].areaRadius, DATA_IMPORT_BYTES },
+    { 0x4499Au, 2, &ProjectileKinds[2].effect, DATA_IMPORT_BYTES },
+    { 0x4499Cu, 2, &ProjectileKinds[2].sound, DATA_IMPORT_BYTES },
+    { 0x4499Eu, 2, &ProjectileKinds[2].launchSound, DATA_IMPORT_BYTES },
+    { 0x449A0u, 2, &ProjectileKinds[2].damageIndex, DATA_IMPORT_BYTES },
+    { 0x449B0u, 2, &ProjectileKinds[3].flags, DATA_IMPORT_BYTES },
+    { 0x449B2u, 2, &ProjectileKinds[3].dmg, DATA_IMPORT_BYTES },
+    { 0x449B4u, 2, &ProjectileKinds[3].id, DATA_IMPORT_BYTES },
+    { 0x449B6u, 1, &ProjectileKinds[3].b12, DATA_IMPORT_BYTES },
+    { 0x449B7u, 1, &ProjectileKinds[3].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x449B8u, 2, &ProjectileKinds[3].velX, DATA_IMPORT_BYTES },
+    { 0x449BAu, 2, &ProjectileKinds[3].velY, DATA_IMPORT_BYTES },
+    { 0x449BCu, 2, &ProjectileKinds[3].velZ, DATA_IMPORT_BYTES },
+    { 0x449C0u, 2, &ProjectileKinds[3].areaRadius, DATA_IMPORT_BYTES },
+    { 0x449C2u, 2, &ProjectileKinds[3].effect, DATA_IMPORT_BYTES },
+    { 0x449C4u, 2, &ProjectileKinds[3].sound, DATA_IMPORT_BYTES },
+    { 0x449C6u, 2, &ProjectileKinds[3].launchSound, DATA_IMPORT_BYTES },
+    { 0x449C8u, 2, &ProjectileKinds[3].damageIndex, DATA_IMPORT_BYTES },
+    { 0x449D8u, 2, &ProjectileKinds[4].flags, DATA_IMPORT_BYTES },
+    { 0x449DAu, 2, &ProjectileKinds[4].dmg, DATA_IMPORT_BYTES },
+    { 0x449DCu, 2, &ProjectileKinds[4].id, DATA_IMPORT_BYTES },
+    { 0x449DEu, 1, &ProjectileKinds[4].b12, DATA_IMPORT_BYTES },
+    { 0x449DFu, 1, &ProjectileKinds[4].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x449E0u, 2, &ProjectileKinds[4].velX, DATA_IMPORT_BYTES },
+    { 0x449E2u, 2, &ProjectileKinds[4].velY, DATA_IMPORT_BYTES },
+    { 0x449E4u, 2, &ProjectileKinds[4].velZ, DATA_IMPORT_BYTES },
+    { 0x449E8u, 2, &ProjectileKinds[4].areaRadius, DATA_IMPORT_BYTES },
+    { 0x449EAu, 2, &ProjectileKinds[4].effect, DATA_IMPORT_BYTES },
+    { 0x449ECu, 2, &ProjectileKinds[4].sound, DATA_IMPORT_BYTES },
+    { 0x449EEu, 2, &ProjectileKinds[4].launchSound, DATA_IMPORT_BYTES },
+    { 0x449F0u, 2, &ProjectileKinds[4].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44A00u, 2, &ProjectileKinds[5].flags, DATA_IMPORT_BYTES },
+    { 0x44A02u, 2, &ProjectileKinds[5].dmg, DATA_IMPORT_BYTES },
+    { 0x44A04u, 2, &ProjectileKinds[5].id, DATA_IMPORT_BYTES },
+    { 0x44A06u, 1, &ProjectileKinds[5].b12, DATA_IMPORT_BYTES },
+    { 0x44A07u, 1, &ProjectileKinds[5].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44A08u, 2, &ProjectileKinds[5].velX, DATA_IMPORT_BYTES },
+    { 0x44A0Au, 2, &ProjectileKinds[5].velY, DATA_IMPORT_BYTES },
+    { 0x44A0Cu, 2, &ProjectileKinds[5].velZ, DATA_IMPORT_BYTES },
+    { 0x44A10u, 2, &ProjectileKinds[5].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44A12u, 2, &ProjectileKinds[5].effect, DATA_IMPORT_BYTES },
+    { 0x44A14u, 2, &ProjectileKinds[5].sound, DATA_IMPORT_BYTES },
+    { 0x44A16u, 2, &ProjectileKinds[5].launchSound, DATA_IMPORT_BYTES },
+    { 0x44A18u, 2, &ProjectileKinds[5].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44A28u, 2, &ProjectileKinds[6].flags, DATA_IMPORT_BYTES },
+    { 0x44A2Au, 2, &ProjectileKinds[6].dmg, DATA_IMPORT_BYTES },
+    { 0x44A2Cu, 2, &ProjectileKinds[6].id, DATA_IMPORT_BYTES },
+    { 0x44A2Eu, 1, &ProjectileKinds[6].b12, DATA_IMPORT_BYTES },
+    { 0x44A2Fu, 1, &ProjectileKinds[6].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44A30u, 2, &ProjectileKinds[6].velX, DATA_IMPORT_BYTES },
+    { 0x44A32u, 2, &ProjectileKinds[6].velY, DATA_IMPORT_BYTES },
+    { 0x44A34u, 2, &ProjectileKinds[6].velZ, DATA_IMPORT_BYTES },
+    { 0x44A38u, 2, &ProjectileKinds[6].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44A3Au, 2, &ProjectileKinds[6].effect, DATA_IMPORT_BYTES },
+    { 0x44A3Cu, 2, &ProjectileKinds[6].sound, DATA_IMPORT_BYTES },
+    { 0x44A3Eu, 2, &ProjectileKinds[6].launchSound, DATA_IMPORT_BYTES },
+    { 0x44A40u, 2, &ProjectileKinds[6].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44A50u, 2, &ProjectileKinds[7].flags, DATA_IMPORT_BYTES },
+    { 0x44A52u, 2, &ProjectileKinds[7].dmg, DATA_IMPORT_BYTES },
+    { 0x44A54u, 2, &ProjectileKinds[7].id, DATA_IMPORT_BYTES },
+    { 0x44A56u, 1, &ProjectileKinds[7].b12, DATA_IMPORT_BYTES },
+    { 0x44A57u, 1, &ProjectileKinds[7].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44A58u, 2, &ProjectileKinds[7].velX, DATA_IMPORT_BYTES },
+    { 0x44A5Au, 2, &ProjectileKinds[7].velY, DATA_IMPORT_BYTES },
+    { 0x44A5Cu, 2, &ProjectileKinds[7].velZ, DATA_IMPORT_BYTES },
+    { 0x44A60u, 2, &ProjectileKinds[7].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44A62u, 2, &ProjectileKinds[7].effect, DATA_IMPORT_BYTES },
+    { 0x44A64u, 2, &ProjectileKinds[7].sound, DATA_IMPORT_BYTES },
+    { 0x44A66u, 2, &ProjectileKinds[7].launchSound, DATA_IMPORT_BYTES },
+    { 0x44A68u, 2, &ProjectileKinds[7].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44A78u, 2, &ProjectileKinds[8].flags, DATA_IMPORT_BYTES },
+    { 0x44A7Au, 2, &ProjectileKinds[8].dmg, DATA_IMPORT_BYTES },
+    { 0x44A7Cu, 2, &ProjectileKinds[8].id, DATA_IMPORT_BYTES },
+    { 0x44A7Eu, 1, &ProjectileKinds[8].b12, DATA_IMPORT_BYTES },
+    { 0x44A7Fu, 1, &ProjectileKinds[8].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44A80u, 2, &ProjectileKinds[8].velX, DATA_IMPORT_BYTES },
+    { 0x44A82u, 2, &ProjectileKinds[8].velY, DATA_IMPORT_BYTES },
+    { 0x44A84u, 2, &ProjectileKinds[8].velZ, DATA_IMPORT_BYTES },
+    { 0x44A88u, 2, &ProjectileKinds[8].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44A8Au, 2, &ProjectileKinds[8].effect, DATA_IMPORT_BYTES },
+    { 0x44A8Cu, 2, &ProjectileKinds[8].sound, DATA_IMPORT_BYTES },
+    { 0x44A8Eu, 2, &ProjectileKinds[8].launchSound, DATA_IMPORT_BYTES },
+    { 0x44A90u, 2, &ProjectileKinds[8].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44AA0u, 2, &ProjectileKinds[9].flags, DATA_IMPORT_BYTES },
+    { 0x44AA2u, 2, &ProjectileKinds[9].dmg, DATA_IMPORT_BYTES },
+    { 0x44AA4u, 2, &ProjectileKinds[9].id, DATA_IMPORT_BYTES },
+    { 0x44AA6u, 1, &ProjectileKinds[9].b12, DATA_IMPORT_BYTES },
+    { 0x44AA7u, 1, &ProjectileKinds[9].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44AA8u, 2, &ProjectileKinds[9].velX, DATA_IMPORT_BYTES },
+    { 0x44AAAu, 2, &ProjectileKinds[9].velY, DATA_IMPORT_BYTES },
+    { 0x44AACu, 2, &ProjectileKinds[9].velZ, DATA_IMPORT_BYTES },
+    { 0x44AB0u, 2, &ProjectileKinds[9].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44AB2u, 2, &ProjectileKinds[9].effect, DATA_IMPORT_BYTES },
+    { 0x44AB4u, 2, &ProjectileKinds[9].sound, DATA_IMPORT_BYTES },
+    { 0x44AB6u, 2, &ProjectileKinds[9].launchSound, DATA_IMPORT_BYTES },
+    { 0x44AB8u, 2, &ProjectileKinds[9].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44AC8u, 2, &ProjectileKinds[10].flags, DATA_IMPORT_BYTES },
+    { 0x44ACAu, 2, &ProjectileKinds[10].dmg, DATA_IMPORT_BYTES },
+    { 0x44ACCu, 2, &ProjectileKinds[10].id, DATA_IMPORT_BYTES },
+    { 0x44ACEu, 1, &ProjectileKinds[10].b12, DATA_IMPORT_BYTES },
+    { 0x44ACFu, 1, &ProjectileKinds[10].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44AD0u, 2, &ProjectileKinds[10].velX, DATA_IMPORT_BYTES },
+    { 0x44AD2u, 2, &ProjectileKinds[10].velY, DATA_IMPORT_BYTES },
+    { 0x44AD4u, 2, &ProjectileKinds[10].velZ, DATA_IMPORT_BYTES },
+    { 0x44AD8u, 2, &ProjectileKinds[10].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44ADAu, 2, &ProjectileKinds[10].effect, DATA_IMPORT_BYTES },
+    { 0x44ADCu, 2, &ProjectileKinds[10].sound, DATA_IMPORT_BYTES },
+    { 0x44ADEu, 2, &ProjectileKinds[10].launchSound, DATA_IMPORT_BYTES },
+    { 0x44AE0u, 2, &ProjectileKinds[10].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44AF0u, 2, &ProjectileKinds[11].flags, DATA_IMPORT_BYTES },
+    { 0x44AF2u, 2, &ProjectileKinds[11].dmg, DATA_IMPORT_BYTES },
+    { 0x44AF4u, 2, &ProjectileKinds[11].id, DATA_IMPORT_BYTES },
+    { 0x44AF6u, 1, &ProjectileKinds[11].b12, DATA_IMPORT_BYTES },
+    { 0x44AF7u, 1, &ProjectileKinds[11].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44AF8u, 2, &ProjectileKinds[11].velX, DATA_IMPORT_BYTES },
+    { 0x44AFAu, 2, &ProjectileKinds[11].velY, DATA_IMPORT_BYTES },
+    { 0x44AFCu, 2, &ProjectileKinds[11].velZ, DATA_IMPORT_BYTES },
+    { 0x44B00u, 2, &ProjectileKinds[11].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44B02u, 2, &ProjectileKinds[11].effect, DATA_IMPORT_BYTES },
+    { 0x44B04u, 2, &ProjectileKinds[11].sound, DATA_IMPORT_BYTES },
+    { 0x44B06u, 2, &ProjectileKinds[11].launchSound, DATA_IMPORT_BYTES },
+    { 0x44B08u, 2, &ProjectileKinds[11].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44B18u, 2, &ProjectileKinds[12].flags, DATA_IMPORT_BYTES },
+    { 0x44B1Au, 2, &ProjectileKinds[12].dmg, DATA_IMPORT_BYTES },
+    { 0x44B1Cu, 2, &ProjectileKinds[12].id, DATA_IMPORT_BYTES },
+    { 0x44B1Eu, 1, &ProjectileKinds[12].b12, DATA_IMPORT_BYTES },
+    { 0x44B1Fu, 1, &ProjectileKinds[12].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44B20u, 2, &ProjectileKinds[12].velX, DATA_IMPORT_BYTES },
+    { 0x44B22u, 2, &ProjectileKinds[12].velY, DATA_IMPORT_BYTES },
+    { 0x44B24u, 2, &ProjectileKinds[12].velZ, DATA_IMPORT_BYTES },
+    { 0x44B28u, 2, &ProjectileKinds[12].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44B2Au, 2, &ProjectileKinds[12].effect, DATA_IMPORT_BYTES },
+    { 0x44B2Cu, 2, &ProjectileKinds[12].sound, DATA_IMPORT_BYTES },
+    { 0x44B2Eu, 2, &ProjectileKinds[12].launchSound, DATA_IMPORT_BYTES },
+    { 0x44B30u, 2, &ProjectileKinds[12].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44B40u, 2, &ProjectileKinds[13].flags, DATA_IMPORT_BYTES },
+    { 0x44B42u, 2, &ProjectileKinds[13].dmg, DATA_IMPORT_BYTES },
+    { 0x44B44u, 2, &ProjectileKinds[13].id, DATA_IMPORT_BYTES },
+    { 0x44B46u, 1, &ProjectileKinds[13].b12, DATA_IMPORT_BYTES },
+    { 0x44B47u, 1, &ProjectileKinds[13].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44B48u, 2, &ProjectileKinds[13].velX, DATA_IMPORT_BYTES },
+    { 0x44B4Au, 2, &ProjectileKinds[13].velY, DATA_IMPORT_BYTES },
+    { 0x44B4Cu, 2, &ProjectileKinds[13].velZ, DATA_IMPORT_BYTES },
+    { 0x44B50u, 2, &ProjectileKinds[13].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44B52u, 2, &ProjectileKinds[13].effect, DATA_IMPORT_BYTES },
+    { 0x44B54u, 2, &ProjectileKinds[13].sound, DATA_IMPORT_BYTES },
+    { 0x44B56u, 2, &ProjectileKinds[13].launchSound, DATA_IMPORT_BYTES },
+    { 0x44B58u, 2, &ProjectileKinds[13].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44B68u, 2, &ProjectileKinds[14].flags, DATA_IMPORT_BYTES },
+    { 0x44B6Au, 2, &ProjectileKinds[14].dmg, DATA_IMPORT_BYTES },
+    { 0x44B6Cu, 2, &ProjectileKinds[14].id, DATA_IMPORT_BYTES },
+    { 0x44B6Eu, 1, &ProjectileKinds[14].b12, DATA_IMPORT_BYTES },
+    { 0x44B6Fu, 1, &ProjectileKinds[14].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44B70u, 2, &ProjectileKinds[14].velX, DATA_IMPORT_BYTES },
+    { 0x44B72u, 2, &ProjectileKinds[14].velY, DATA_IMPORT_BYTES },
+    { 0x44B74u, 2, &ProjectileKinds[14].velZ, DATA_IMPORT_BYTES },
+    { 0x44B78u, 2, &ProjectileKinds[14].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44B7Au, 2, &ProjectileKinds[14].effect, DATA_IMPORT_BYTES },
+    { 0x44B7Cu, 2, &ProjectileKinds[14].sound, DATA_IMPORT_BYTES },
+    { 0x44B7Eu, 2, &ProjectileKinds[14].launchSound, DATA_IMPORT_BYTES },
+    { 0x44B80u, 2, &ProjectileKinds[14].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44B90u, 2, &ProjectileKinds[15].flags, DATA_IMPORT_BYTES },
+    { 0x44B92u, 2, &ProjectileKinds[15].dmg, DATA_IMPORT_BYTES },
+    { 0x44B94u, 2, &ProjectileKinds[15].id, DATA_IMPORT_BYTES },
+    { 0x44B96u, 1, &ProjectileKinds[15].b12, DATA_IMPORT_BYTES },
+    { 0x44B97u, 1, &ProjectileKinds[15].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44B98u, 2, &ProjectileKinds[15].velX, DATA_IMPORT_BYTES },
+    { 0x44B9Au, 2, &ProjectileKinds[15].velY, DATA_IMPORT_BYTES },
+    { 0x44B9Cu, 2, &ProjectileKinds[15].velZ, DATA_IMPORT_BYTES },
+    { 0x44BA0u, 2, &ProjectileKinds[15].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44BA2u, 2, &ProjectileKinds[15].effect, DATA_IMPORT_BYTES },
+    { 0x44BA4u, 2, &ProjectileKinds[15].sound, DATA_IMPORT_BYTES },
+    { 0x44BA6u, 2, &ProjectileKinds[15].launchSound, DATA_IMPORT_BYTES },
+    { 0x44BA8u, 2, &ProjectileKinds[15].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44BB8u, 2, &ProjectileKinds[16].flags, DATA_IMPORT_BYTES },
+    { 0x44BBAu, 2, &ProjectileKinds[16].dmg, DATA_IMPORT_BYTES },
+    { 0x44BBCu, 2, &ProjectileKinds[16].id, DATA_IMPORT_BYTES },
+    { 0x44BBEu, 1, &ProjectileKinds[16].b12, DATA_IMPORT_BYTES },
+    { 0x44BBFu, 1, &ProjectileKinds[16].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44BC0u, 2, &ProjectileKinds[16].velX, DATA_IMPORT_BYTES },
+    { 0x44BC2u, 2, &ProjectileKinds[16].velY, DATA_IMPORT_BYTES },
+    { 0x44BC4u, 2, &ProjectileKinds[16].velZ, DATA_IMPORT_BYTES },
+    { 0x44BC8u, 2, &ProjectileKinds[16].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44BCAu, 2, &ProjectileKinds[16].effect, DATA_IMPORT_BYTES },
+    { 0x44BCCu, 2, &ProjectileKinds[16].sound, DATA_IMPORT_BYTES },
+    { 0x44BCEu, 2, &ProjectileKinds[16].launchSound, DATA_IMPORT_BYTES },
+    { 0x44BD0u, 2, &ProjectileKinds[16].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44BE0u, 2, &ProjectileKinds[17].flags, DATA_IMPORT_BYTES },
+    { 0x44BE2u, 2, &ProjectileKinds[17].dmg, DATA_IMPORT_BYTES },
+    { 0x44BE4u, 2, &ProjectileKinds[17].id, DATA_IMPORT_BYTES },
+    { 0x44BE6u, 1, &ProjectileKinds[17].b12, DATA_IMPORT_BYTES },
+    { 0x44BE7u, 1, &ProjectileKinds[17].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44BE8u, 2, &ProjectileKinds[17].velX, DATA_IMPORT_BYTES },
+    { 0x44BEAu, 2, &ProjectileKinds[17].velY, DATA_IMPORT_BYTES },
+    { 0x44BECu, 2, &ProjectileKinds[17].velZ, DATA_IMPORT_BYTES },
+    { 0x44BF0u, 2, &ProjectileKinds[17].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44BF2u, 2, &ProjectileKinds[17].effect, DATA_IMPORT_BYTES },
+    { 0x44BF4u, 2, &ProjectileKinds[17].sound, DATA_IMPORT_BYTES },
+    { 0x44BF6u, 2, &ProjectileKinds[17].launchSound, DATA_IMPORT_BYTES },
+    { 0x44BF8u, 2, &ProjectileKinds[17].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44C08u, 2, &ProjectileKinds[18].flags, DATA_IMPORT_BYTES },
+    { 0x44C0Au, 2, &ProjectileKinds[18].dmg, DATA_IMPORT_BYTES },
+    { 0x44C0Cu, 2, &ProjectileKinds[18].id, DATA_IMPORT_BYTES },
+    { 0x44C0Eu, 1, &ProjectileKinds[18].b12, DATA_IMPORT_BYTES },
+    { 0x44C0Fu, 1, &ProjectileKinds[18].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44C10u, 2, &ProjectileKinds[18].velX, DATA_IMPORT_BYTES },
+    { 0x44C12u, 2, &ProjectileKinds[18].velY, DATA_IMPORT_BYTES },
+    { 0x44C14u, 2, &ProjectileKinds[18].velZ, DATA_IMPORT_BYTES },
+    { 0x44C18u, 2, &ProjectileKinds[18].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44C1Au, 2, &ProjectileKinds[18].effect, DATA_IMPORT_BYTES },
+    { 0x44C1Cu, 2, &ProjectileKinds[18].sound, DATA_IMPORT_BYTES },
+    { 0x44C1Eu, 2, &ProjectileKinds[18].launchSound, DATA_IMPORT_BYTES },
+    { 0x44C20u, 2, &ProjectileKinds[18].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44C30u, 2, &ProjectileKinds[19].flags, DATA_IMPORT_BYTES },
+    { 0x44C32u, 2, &ProjectileKinds[19].dmg, DATA_IMPORT_BYTES },
+    { 0x44C34u, 2, &ProjectileKinds[19].id, DATA_IMPORT_BYTES },
+    { 0x44C36u, 1, &ProjectileKinds[19].b12, DATA_IMPORT_BYTES },
+    { 0x44C37u, 1, &ProjectileKinds[19].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44C38u, 2, &ProjectileKinds[19].velX, DATA_IMPORT_BYTES },
+    { 0x44C3Au, 2, &ProjectileKinds[19].velY, DATA_IMPORT_BYTES },
+    { 0x44C3Cu, 2, &ProjectileKinds[19].velZ, DATA_IMPORT_BYTES },
+    { 0x44C40u, 2, &ProjectileKinds[19].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44C42u, 2, &ProjectileKinds[19].effect, DATA_IMPORT_BYTES },
+    { 0x44C44u, 2, &ProjectileKinds[19].sound, DATA_IMPORT_BYTES },
+    { 0x44C46u, 2, &ProjectileKinds[19].launchSound, DATA_IMPORT_BYTES },
+    { 0x44C48u, 2, &ProjectileKinds[19].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44C58u, 2, &ProjectileKinds[20].flags, DATA_IMPORT_BYTES },
+    { 0x44C5Au, 2, &ProjectileKinds[20].dmg, DATA_IMPORT_BYTES },
+    { 0x44C5Cu, 2, &ProjectileKinds[20].id, DATA_IMPORT_BYTES },
+    { 0x44C5Eu, 1, &ProjectileKinds[20].b12, DATA_IMPORT_BYTES },
+    { 0x44C5Fu, 1, &ProjectileKinds[20].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44C60u, 2, &ProjectileKinds[20].velX, DATA_IMPORT_BYTES },
+    { 0x44C62u, 2, &ProjectileKinds[20].velY, DATA_IMPORT_BYTES },
+    { 0x44C64u, 2, &ProjectileKinds[20].velZ, DATA_IMPORT_BYTES },
+    { 0x44C68u, 2, &ProjectileKinds[20].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44C6Au, 2, &ProjectileKinds[20].effect, DATA_IMPORT_BYTES },
+    { 0x44C6Cu, 2, &ProjectileKinds[20].sound, DATA_IMPORT_BYTES },
+    { 0x44C6Eu, 2, &ProjectileKinds[20].launchSound, DATA_IMPORT_BYTES },
+    { 0x44C70u, 2, &ProjectileKinds[20].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44C80u, 2, &ProjectileKinds[21].flags, DATA_IMPORT_BYTES },
+    { 0x44C82u, 2, &ProjectileKinds[21].dmg, DATA_IMPORT_BYTES },
+    { 0x44C84u, 2, &ProjectileKinds[21].id, DATA_IMPORT_BYTES },
+    { 0x44C86u, 1, &ProjectileKinds[21].b12, DATA_IMPORT_BYTES },
+    { 0x44C87u, 1, &ProjectileKinds[21].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44C88u, 2, &ProjectileKinds[21].velX, DATA_IMPORT_BYTES },
+    { 0x44C8Au, 2, &ProjectileKinds[21].velY, DATA_IMPORT_BYTES },
+    { 0x44C8Cu, 2, &ProjectileKinds[21].velZ, DATA_IMPORT_BYTES },
+    { 0x44C90u, 2, &ProjectileKinds[21].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44C92u, 2, &ProjectileKinds[21].effect, DATA_IMPORT_BYTES },
+    { 0x44C94u, 2, &ProjectileKinds[21].sound, DATA_IMPORT_BYTES },
+    { 0x44C96u, 2, &ProjectileKinds[21].launchSound, DATA_IMPORT_BYTES },
+    { 0x44C98u, 2, &ProjectileKinds[21].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44CA8u, 2, &ProjectileKinds[22].flags, DATA_IMPORT_BYTES },
+    { 0x44CAAu, 2, &ProjectileKinds[22].dmg, DATA_IMPORT_BYTES },
+    { 0x44CACu, 2, &ProjectileKinds[22].id, DATA_IMPORT_BYTES },
+    { 0x44CAEu, 1, &ProjectileKinds[22].b12, DATA_IMPORT_BYTES },
+    { 0x44CAFu, 1, &ProjectileKinds[22].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44CB0u, 2, &ProjectileKinds[22].velX, DATA_IMPORT_BYTES },
+    { 0x44CB2u, 2, &ProjectileKinds[22].velY, DATA_IMPORT_BYTES },
+    { 0x44CB4u, 2, &ProjectileKinds[22].velZ, DATA_IMPORT_BYTES },
+    { 0x44CB8u, 2, &ProjectileKinds[22].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44CBAu, 2, &ProjectileKinds[22].effect, DATA_IMPORT_BYTES },
+    { 0x44CBCu, 2, &ProjectileKinds[22].sound, DATA_IMPORT_BYTES },
+    { 0x44CBEu, 2, &ProjectileKinds[22].launchSound, DATA_IMPORT_BYTES },
+    { 0x44CC0u, 2, &ProjectileKinds[22].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44CD0u, 2, &ProjectileKinds[23].flags, DATA_IMPORT_BYTES },
+    { 0x44CD2u, 2, &ProjectileKinds[23].dmg, DATA_IMPORT_BYTES },
+    { 0x44CD4u, 2, &ProjectileKinds[23].id, DATA_IMPORT_BYTES },
+    { 0x44CD6u, 1, &ProjectileKinds[23].b12, DATA_IMPORT_BYTES },
+    { 0x44CD7u, 1, &ProjectileKinds[23].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44CD8u, 2, &ProjectileKinds[23].velX, DATA_IMPORT_BYTES },
+    { 0x44CDAu, 2, &ProjectileKinds[23].velY, DATA_IMPORT_BYTES },
+    { 0x44CDCu, 2, &ProjectileKinds[23].velZ, DATA_IMPORT_BYTES },
+    { 0x44CE0u, 2, &ProjectileKinds[23].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44CE2u, 2, &ProjectileKinds[23].effect, DATA_IMPORT_BYTES },
+    { 0x44CE4u, 2, &ProjectileKinds[23].sound, DATA_IMPORT_BYTES },
+    { 0x44CE6u, 2, &ProjectileKinds[23].launchSound, DATA_IMPORT_BYTES },
+    { 0x44CE8u, 2, &ProjectileKinds[23].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44CF8u, 2, &ProjectileKinds[24].flags, DATA_IMPORT_BYTES },
+    { 0x44CFAu, 2, &ProjectileKinds[24].dmg, DATA_IMPORT_BYTES },
+    { 0x44CFCu, 2, &ProjectileKinds[24].id, DATA_IMPORT_BYTES },
+    { 0x44CFEu, 1, &ProjectileKinds[24].b12, DATA_IMPORT_BYTES },
+    { 0x44CFFu, 1, &ProjectileKinds[24].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44D00u, 2, &ProjectileKinds[24].velX, DATA_IMPORT_BYTES },
+    { 0x44D02u, 2, &ProjectileKinds[24].velY, DATA_IMPORT_BYTES },
+    { 0x44D04u, 2, &ProjectileKinds[24].velZ, DATA_IMPORT_BYTES },
+    { 0x44D08u, 2, &ProjectileKinds[24].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44D0Au, 2, &ProjectileKinds[24].effect, DATA_IMPORT_BYTES },
+    { 0x44D0Cu, 2, &ProjectileKinds[24].sound, DATA_IMPORT_BYTES },
+    { 0x44D0Eu, 2, &ProjectileKinds[24].launchSound, DATA_IMPORT_BYTES },
+    { 0x44D10u, 2, &ProjectileKinds[24].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44D20u, 2, &ProjectileKinds[25].flags, DATA_IMPORT_BYTES },
+    { 0x44D22u, 2, &ProjectileKinds[25].dmg, DATA_IMPORT_BYTES },
+    { 0x44D24u, 2, &ProjectileKinds[25].id, DATA_IMPORT_BYTES },
+    { 0x44D26u, 1, &ProjectileKinds[25].b12, DATA_IMPORT_BYTES },
+    { 0x44D27u, 1, &ProjectileKinds[25].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44D28u, 2, &ProjectileKinds[25].velX, DATA_IMPORT_BYTES },
+    { 0x44D2Au, 2, &ProjectileKinds[25].velY, DATA_IMPORT_BYTES },
+    { 0x44D2Cu, 2, &ProjectileKinds[25].velZ, DATA_IMPORT_BYTES },
+    { 0x44D30u, 2, &ProjectileKinds[25].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44D32u, 2, &ProjectileKinds[25].effect, DATA_IMPORT_BYTES },
+    { 0x44D34u, 2, &ProjectileKinds[25].sound, DATA_IMPORT_BYTES },
+    { 0x44D36u, 2, &ProjectileKinds[25].launchSound, DATA_IMPORT_BYTES },
+    { 0x44D38u, 2, &ProjectileKinds[25].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44D48u, 2, &ProjectileKinds[26].flags, DATA_IMPORT_BYTES },
+    { 0x44D4Au, 2, &ProjectileKinds[26].dmg, DATA_IMPORT_BYTES },
+    { 0x44D4Cu, 2, &ProjectileKinds[26].id, DATA_IMPORT_BYTES },
+    { 0x44D4Eu, 1, &ProjectileKinds[26].b12, DATA_IMPORT_BYTES },
+    { 0x44D4Fu, 1, &ProjectileKinds[26].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44D50u, 2, &ProjectileKinds[26].velX, DATA_IMPORT_BYTES },
+    { 0x44D52u, 2, &ProjectileKinds[26].velY, DATA_IMPORT_BYTES },
+    { 0x44D54u, 2, &ProjectileKinds[26].velZ, DATA_IMPORT_BYTES },
+    { 0x44D58u, 2, &ProjectileKinds[26].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44D5Au, 2, &ProjectileKinds[26].effect, DATA_IMPORT_BYTES },
+    { 0x44D5Cu, 2, &ProjectileKinds[26].sound, DATA_IMPORT_BYTES },
+    { 0x44D5Eu, 2, &ProjectileKinds[26].launchSound, DATA_IMPORT_BYTES },
+    { 0x44D60u, 2, &ProjectileKinds[26].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44D70u, 2, &ProjectileKinds[27].flags, DATA_IMPORT_BYTES },
+    { 0x44D72u, 2, &ProjectileKinds[27].dmg, DATA_IMPORT_BYTES },
+    { 0x44D74u, 2, &ProjectileKinds[27].id, DATA_IMPORT_BYTES },
+    { 0x44D76u, 1, &ProjectileKinds[27].b12, DATA_IMPORT_BYTES },
+    { 0x44D77u, 1, &ProjectileKinds[27].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44D78u, 2, &ProjectileKinds[27].velX, DATA_IMPORT_BYTES },
+    { 0x44D7Au, 2, &ProjectileKinds[27].velY, DATA_IMPORT_BYTES },
+    { 0x44D7Cu, 2, &ProjectileKinds[27].velZ, DATA_IMPORT_BYTES },
+    { 0x44D80u, 2, &ProjectileKinds[27].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44D82u, 2, &ProjectileKinds[27].effect, DATA_IMPORT_BYTES },
+    { 0x44D84u, 2, &ProjectileKinds[27].sound, DATA_IMPORT_BYTES },
+    { 0x44D86u, 2, &ProjectileKinds[27].launchSound, DATA_IMPORT_BYTES },
+    { 0x44D88u, 2, &ProjectileKinds[27].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44D98u, 2, &ProjectileKinds[28].flags, DATA_IMPORT_BYTES },
+    { 0x44D9Au, 2, &ProjectileKinds[28].dmg, DATA_IMPORT_BYTES },
+    { 0x44D9Cu, 2, &ProjectileKinds[28].id, DATA_IMPORT_BYTES },
+    { 0x44D9Eu, 1, &ProjectileKinds[28].b12, DATA_IMPORT_BYTES },
+    { 0x44D9Fu, 1, &ProjectileKinds[28].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44DA0u, 2, &ProjectileKinds[28].velX, DATA_IMPORT_BYTES },
+    { 0x44DA2u, 2, &ProjectileKinds[28].velY, DATA_IMPORT_BYTES },
+    { 0x44DA4u, 2, &ProjectileKinds[28].velZ, DATA_IMPORT_BYTES },
+    { 0x44DA8u, 2, &ProjectileKinds[28].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44DAAu, 2, &ProjectileKinds[28].effect, DATA_IMPORT_BYTES },
+    { 0x44DACu, 2, &ProjectileKinds[28].sound, DATA_IMPORT_BYTES },
+    { 0x44DAEu, 2, &ProjectileKinds[28].launchSound, DATA_IMPORT_BYTES },
+    { 0x44DB0u, 2, &ProjectileKinds[28].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44DC0u, 2, &ProjectileKinds[29].flags, DATA_IMPORT_BYTES },
+    { 0x44DC2u, 2, &ProjectileKinds[29].dmg, DATA_IMPORT_BYTES },
+    { 0x44DC4u, 2, &ProjectileKinds[29].id, DATA_IMPORT_BYTES },
+    { 0x44DC6u, 1, &ProjectileKinds[29].b12, DATA_IMPORT_BYTES },
+    { 0x44DC7u, 1, &ProjectileKinds[29].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44DC8u, 2, &ProjectileKinds[29].velX, DATA_IMPORT_BYTES },
+    { 0x44DCAu, 2, &ProjectileKinds[29].velY, DATA_IMPORT_BYTES },
+    { 0x44DCCu, 2, &ProjectileKinds[29].velZ, DATA_IMPORT_BYTES },
+    { 0x44DD0u, 2, &ProjectileKinds[29].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44DD2u, 2, &ProjectileKinds[29].effect, DATA_IMPORT_BYTES },
+    { 0x44DD4u, 2, &ProjectileKinds[29].sound, DATA_IMPORT_BYTES },
+    { 0x44DD6u, 2, &ProjectileKinds[29].launchSound, DATA_IMPORT_BYTES },
+    { 0x44DD8u, 2, &ProjectileKinds[29].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44DE8u, 2, &ProjectileKinds[30].flags, DATA_IMPORT_BYTES },
+    { 0x44DEAu, 2, &ProjectileKinds[30].dmg, DATA_IMPORT_BYTES },
+    { 0x44DECu, 2, &ProjectileKinds[30].id, DATA_IMPORT_BYTES },
+    { 0x44DEEu, 1, &ProjectileKinds[30].b12, DATA_IMPORT_BYTES },
+    { 0x44DEFu, 1, &ProjectileKinds[30].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44DF0u, 2, &ProjectileKinds[30].velX, DATA_IMPORT_BYTES },
+    { 0x44DF2u, 2, &ProjectileKinds[30].velY, DATA_IMPORT_BYTES },
+    { 0x44DF4u, 2, &ProjectileKinds[30].velZ, DATA_IMPORT_BYTES },
+    { 0x44DF8u, 2, &ProjectileKinds[30].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44DFAu, 2, &ProjectileKinds[30].effect, DATA_IMPORT_BYTES },
+    { 0x44DFCu, 2, &ProjectileKinds[30].sound, DATA_IMPORT_BYTES },
+    { 0x44DFEu, 2, &ProjectileKinds[30].launchSound, DATA_IMPORT_BYTES },
+    { 0x44E00u, 2, &ProjectileKinds[30].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44E10u, 2, &ProjectileKinds[31].flags, DATA_IMPORT_BYTES },
+    { 0x44E12u, 2, &ProjectileKinds[31].dmg, DATA_IMPORT_BYTES },
+    { 0x44E14u, 2, &ProjectileKinds[31].id, DATA_IMPORT_BYTES },
+    { 0x44E16u, 1, &ProjectileKinds[31].b12, DATA_IMPORT_BYTES },
+    { 0x44E17u, 1, &ProjectileKinds[31].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44E18u, 2, &ProjectileKinds[31].velX, DATA_IMPORT_BYTES },
+    { 0x44E1Au, 2, &ProjectileKinds[31].velY, DATA_IMPORT_BYTES },
+    { 0x44E1Cu, 2, &ProjectileKinds[31].velZ, DATA_IMPORT_BYTES },
+    { 0x44E20u, 2, &ProjectileKinds[31].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44E22u, 2, &ProjectileKinds[31].effect, DATA_IMPORT_BYTES },
+    { 0x44E24u, 2, &ProjectileKinds[31].sound, DATA_IMPORT_BYTES },
+    { 0x44E26u, 2, &ProjectileKinds[31].launchSound, DATA_IMPORT_BYTES },
+    { 0x44E28u, 2, &ProjectileKinds[31].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44E38u, 2, &ProjectileKinds[32].flags, DATA_IMPORT_BYTES },
+    { 0x44E3Au, 2, &ProjectileKinds[32].dmg, DATA_IMPORT_BYTES },
+    { 0x44E3Cu, 2, &ProjectileKinds[32].id, DATA_IMPORT_BYTES },
+    { 0x44E3Eu, 1, &ProjectileKinds[32].b12, DATA_IMPORT_BYTES },
+    { 0x44E3Fu, 1, &ProjectileKinds[32].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44E40u, 2, &ProjectileKinds[32].velX, DATA_IMPORT_BYTES },
+    { 0x44E42u, 2, &ProjectileKinds[32].velY, DATA_IMPORT_BYTES },
+    { 0x44E44u, 2, &ProjectileKinds[32].velZ, DATA_IMPORT_BYTES },
+    { 0x44E48u, 2, &ProjectileKinds[32].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44E4Au, 2, &ProjectileKinds[32].effect, DATA_IMPORT_BYTES },
+    { 0x44E4Cu, 2, &ProjectileKinds[32].sound, DATA_IMPORT_BYTES },
+    { 0x44E4Eu, 2, &ProjectileKinds[32].launchSound, DATA_IMPORT_BYTES },
+    { 0x44E50u, 2, &ProjectileKinds[32].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44E60u, 2, &ProjectileKinds[33].flags, DATA_IMPORT_BYTES },
+    { 0x44E62u, 2, &ProjectileKinds[33].dmg, DATA_IMPORT_BYTES },
+    { 0x44E64u, 2, &ProjectileKinds[33].id, DATA_IMPORT_BYTES },
+    { 0x44E66u, 1, &ProjectileKinds[33].b12, DATA_IMPORT_BYTES },
+    { 0x44E67u, 1, &ProjectileKinds[33].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44E68u, 2, &ProjectileKinds[33].velX, DATA_IMPORT_BYTES },
+    { 0x44E6Au, 2, &ProjectileKinds[33].velY, DATA_IMPORT_BYTES },
+    { 0x44E6Cu, 2, &ProjectileKinds[33].velZ, DATA_IMPORT_BYTES },
+    { 0x44E70u, 2, &ProjectileKinds[33].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44E72u, 2, &ProjectileKinds[33].effect, DATA_IMPORT_BYTES },
+    { 0x44E74u, 2, &ProjectileKinds[33].sound, DATA_IMPORT_BYTES },
+    { 0x44E76u, 2, &ProjectileKinds[33].launchSound, DATA_IMPORT_BYTES },
+    { 0x44E78u, 2, &ProjectileKinds[33].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44E88u, 2, &ProjectileKinds[34].flags, DATA_IMPORT_BYTES },
+    { 0x44E8Au, 2, &ProjectileKinds[34].dmg, DATA_IMPORT_BYTES },
+    { 0x44E8Cu, 2, &ProjectileKinds[34].id, DATA_IMPORT_BYTES },
+    { 0x44E8Eu, 1, &ProjectileKinds[34].b12, DATA_IMPORT_BYTES },
+    { 0x44E8Fu, 1, &ProjectileKinds[34].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44E90u, 2, &ProjectileKinds[34].velX, DATA_IMPORT_BYTES },
+    { 0x44E92u, 2, &ProjectileKinds[34].velY, DATA_IMPORT_BYTES },
+    { 0x44E94u, 2, &ProjectileKinds[34].velZ, DATA_IMPORT_BYTES },
+    { 0x44E98u, 2, &ProjectileKinds[34].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44E9Au, 2, &ProjectileKinds[34].effect, DATA_IMPORT_BYTES },
+    { 0x44E9Cu, 2, &ProjectileKinds[34].sound, DATA_IMPORT_BYTES },
+    { 0x44E9Eu, 2, &ProjectileKinds[34].launchSound, DATA_IMPORT_BYTES },
+    { 0x44EA0u, 2, &ProjectileKinds[34].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44EB0u, 2, &ProjectileKinds[35].flags, DATA_IMPORT_BYTES },
+    { 0x44EB2u, 2, &ProjectileKinds[35].dmg, DATA_IMPORT_BYTES },
+    { 0x44EB4u, 2, &ProjectileKinds[35].id, DATA_IMPORT_BYTES },
+    { 0x44EB6u, 1, &ProjectileKinds[35].b12, DATA_IMPORT_BYTES },
+    { 0x44EB7u, 1, &ProjectileKinds[35].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44EB8u, 2, &ProjectileKinds[35].velX, DATA_IMPORT_BYTES },
+    { 0x44EBAu, 2, &ProjectileKinds[35].velY, DATA_IMPORT_BYTES },
+    { 0x44EBCu, 2, &ProjectileKinds[35].velZ, DATA_IMPORT_BYTES },
+    { 0x44EC0u, 2, &ProjectileKinds[35].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44EC2u, 2, &ProjectileKinds[35].effect, DATA_IMPORT_BYTES },
+    { 0x44EC4u, 2, &ProjectileKinds[35].sound, DATA_IMPORT_BYTES },
+    { 0x44EC6u, 2, &ProjectileKinds[35].launchSound, DATA_IMPORT_BYTES },
+    { 0x44EC8u, 2, &ProjectileKinds[35].damageIndex, DATA_IMPORT_BYTES },
+    { 0x44ED8u, 2, &ProjectileKinds[36].flags, DATA_IMPORT_BYTES },
+    { 0x44EDAu, 2, &ProjectileKinds[36].dmg, DATA_IMPORT_BYTES },
+    { 0x44EDCu, 2, &ProjectileKinds[36].id, DATA_IMPORT_BYTES },
+    { 0x44EDEu, 1, &ProjectileKinds[36].b12, DATA_IMPORT_BYTES },
+    { 0x44EDFu, 1, &ProjectileKinds[36].dmgEnemy, DATA_IMPORT_BYTES },
+    { 0x44EE0u, 2, &ProjectileKinds[36].velX, DATA_IMPORT_BYTES },
+    { 0x44EE2u, 2, &ProjectileKinds[36].velY, DATA_IMPORT_BYTES },
+    { 0x44EE4u, 2, &ProjectileKinds[36].velZ, DATA_IMPORT_BYTES },
+    { 0x44EE8u, 2, &ProjectileKinds[36].areaRadius, DATA_IMPORT_BYTES },
+    { 0x44EEAu, 2, &ProjectileKinds[36].effect, DATA_IMPORT_BYTES },
+    { 0x44EECu, 2, &ProjectileKinds[36].sound, DATA_IMPORT_BYTES },
+    { 0x44EEEu, 2, &ProjectileKinds[36].launchSound, DATA_IMPORT_BYTES },
+    { 0x44EF0u, 2, &ProjectileKinds[36].damageIndex, DATA_IMPORT_BYTES },
     { 0x450D0u, 2, &CursorMenuInputs[0].code, DATA_IMPORT_BYTES },
     { 0x450D2u, 2, &CursorMenuInputs[0].pad02, DATA_IMPORT_BYTES },
     { 0x450D8u, 2, &CursorMenuInputs[1].code, DATA_IMPORT_BYTES },
@@ -3039,6 +3850,72 @@ static const DataImportField Fields[] = {
     { 0x4515Au, 2, &CursorMenu.fired, DATA_IMPORT_BYTES },
     { 0x4515Cu, 2, &CursorMenu.pageMode, DATA_IMPORT_BYTES },
     { 0x4515Eu, 2, &CursorMenu.action, DATA_IMPORT_BYTES },
+    { 0x454ACu, 1, &SmokeEmitterDescriptors[0].count, DATA_IMPORT_BYTES },
+    { 0x454ADu, 1, &SmokeEmitterDescriptors[0].interval, DATA_IMPORT_BYTES },
+    { 0x454AEu, 2, &SmokeEmitterDescriptors[0].sound, DATA_IMPORT_BYTES },
+    { 0x454B4u, 1, &SmokeEmitterDescriptors[1].count, DATA_IMPORT_BYTES },
+    { 0x454B5u, 1, &SmokeEmitterDescriptors[1].interval, DATA_IMPORT_BYTES },
+    { 0x454B6u, 2, &SmokeEmitterDescriptors[1].sound, DATA_IMPORT_BYTES },
+    { 0x454BCu, 1, &SmokeEmitterDescriptors[2].count, DATA_IMPORT_BYTES },
+    { 0x454BDu, 1, &SmokeEmitterDescriptors[2].interval, DATA_IMPORT_BYTES },
+    { 0x454BEu, 2, &SmokeEmitterDescriptors[2].sound, DATA_IMPORT_BYTES },
+    { 0x454C4u, 1, &SmokeEmitterDescriptors[3].count, DATA_IMPORT_BYTES },
+    { 0x454C5u, 1, &SmokeEmitterDescriptors[3].interval, DATA_IMPORT_BYTES },
+    { 0x454C6u, 2, &SmokeEmitterDescriptors[3].sound, DATA_IMPORT_BYTES },
+    { 0x454CCu, 1, &SmokeEmitterDescriptors[4].count, DATA_IMPORT_BYTES },
+    { 0x454CDu, 1, &SmokeEmitterDescriptors[4].interval, DATA_IMPORT_BYTES },
+    { 0x454CEu, 2, &SmokeEmitterDescriptors[4].sound, DATA_IMPORT_BYTES },
+    { 0x454D4u, 1, &SmokeEmitterDescriptors[5].count, DATA_IMPORT_BYTES },
+    { 0x454D5u, 1, &SmokeEmitterDescriptors[5].interval, DATA_IMPORT_BYTES },
+    { 0x454D6u, 2, &SmokeEmitterDescriptors[5].sound, DATA_IMPORT_BYTES },
+    { 0x454DCu, 1, &SmokeEmitterDescriptors[6].count, DATA_IMPORT_BYTES },
+    { 0x454DDu, 1, &SmokeEmitterDescriptors[6].interval, DATA_IMPORT_BYTES },
+    { 0x454DEu, 2, &SmokeEmitterDescriptors[6].sound, DATA_IMPORT_BYTES },
+    { 0x454E4u, 1, &SmokeEmitterDescriptors[7].count, DATA_IMPORT_BYTES },
+    { 0x454E5u, 1, &SmokeEmitterDescriptors[7].interval, DATA_IMPORT_BYTES },
+    { 0x454E6u, 2, &SmokeEmitterDescriptors[7].sound, DATA_IMPORT_BYTES },
+    { 0x454ECu, 1, &SmokeEmitterDescriptors[8].count, DATA_IMPORT_BYTES },
+    { 0x454EDu, 1, &SmokeEmitterDescriptors[8].interval, DATA_IMPORT_BYTES },
+    { 0x454EEu, 2, &SmokeEmitterDescriptors[8].sound, DATA_IMPORT_BYTES },
+    { 0x454F4u, 1, &SmokeEmitterDescriptors[9].count, DATA_IMPORT_BYTES },
+    { 0x454F5u, 1, &SmokeEmitterDescriptors[9].interval, DATA_IMPORT_BYTES },
+    { 0x454F6u, 2, &SmokeEmitterDescriptors[9].sound, DATA_IMPORT_BYTES },
+    { 0x454FCu, 1, &SmokeEmitterDescriptors[10].count, DATA_IMPORT_BYTES },
+    { 0x454FDu, 1, &SmokeEmitterDescriptors[10].interval, DATA_IMPORT_BYTES },
+    { 0x454FEu, 2, &SmokeEmitterDescriptors[10].sound, DATA_IMPORT_BYTES },
+    { 0x45504u, 1, &SmokeEmitterDescriptors[11].count, DATA_IMPORT_BYTES },
+    { 0x45505u, 1, &SmokeEmitterDescriptors[11].interval, DATA_IMPORT_BYTES },
+    { 0x45506u, 2, &SmokeEmitterDescriptors[11].sound, DATA_IMPORT_BYTES },
+    { 0x4550Cu, 1, &SmokeEmitterDescriptors[12].count, DATA_IMPORT_BYTES },
+    { 0x4550Du, 1, &SmokeEmitterDescriptors[12].interval, DATA_IMPORT_BYTES },
+    { 0x4550Eu, 2, &SmokeEmitterDescriptors[12].sound, DATA_IMPORT_BYTES },
+    { 0x45514u, 1, &SmokeEmitterDescriptors[13].count, DATA_IMPORT_BYTES },
+    { 0x45515u, 1, &SmokeEmitterDescriptors[13].interval, DATA_IMPORT_BYTES },
+    { 0x45516u, 2, &SmokeEmitterDescriptors[13].sound, DATA_IMPORT_BYTES },
+    { 0x4551Cu, 1, &SmokeEmitterDescriptors[14].count, DATA_IMPORT_BYTES },
+    { 0x4551Du, 1, &SmokeEmitterDescriptors[14].interval, DATA_IMPORT_BYTES },
+    { 0x4551Eu, 2, &SmokeEmitterDescriptors[14].sound, DATA_IMPORT_BYTES },
+    { 0x45524u, 1, &SmokeEmitterDescriptors[15].count, DATA_IMPORT_BYTES },
+    { 0x45525u, 1, &SmokeEmitterDescriptors[15].interval, DATA_IMPORT_BYTES },
+    { 0x45526u, 2, &SmokeEmitterDescriptors[15].sound, DATA_IMPORT_BYTES },
+    { 0x4552Cu, 1, &SmokeEmitterDescriptors[16].count, DATA_IMPORT_BYTES },
+    { 0x4552Du, 1, &SmokeEmitterDescriptors[16].interval, DATA_IMPORT_BYTES },
+    { 0x4552Eu, 2, &SmokeEmitterDescriptors[16].sound, DATA_IMPORT_BYTES },
+    { 0x45534u, 1, &SmokeEmitterDescriptors[17].count, DATA_IMPORT_BYTES },
+    { 0x45535u, 1, &SmokeEmitterDescriptors[17].interval, DATA_IMPORT_BYTES },
+    { 0x45536u, 2, &SmokeEmitterDescriptors[17].sound, DATA_IMPORT_BYTES },
+    { 0x4553Cu, 1, &SmokeEmitterDescriptors[18].count, DATA_IMPORT_BYTES },
+    { 0x4553Du, 1, &SmokeEmitterDescriptors[18].interval, DATA_IMPORT_BYTES },
+    { 0x4553Eu, 2, &SmokeEmitterDescriptors[18].sound, DATA_IMPORT_BYTES },
+    { 0x45544u, 1, &SmokeEmitterDescriptors[19].count, DATA_IMPORT_BYTES },
+    { 0x45545u, 1, &SmokeEmitterDescriptors[19].interval, DATA_IMPORT_BYTES },
+    { 0x45546u, 2, &SmokeEmitterDescriptors[19].sound, DATA_IMPORT_BYTES },
+    { 0x4554Cu, 1, &SmokeEmitterDescriptors[20].count, DATA_IMPORT_BYTES },
+    { 0x4554Du, 1, &SmokeEmitterDescriptors[20].interval, DATA_IMPORT_BYTES },
+    { 0x4554Eu, 2, &SmokeEmitterDescriptors[20].sound, DATA_IMPORT_BYTES },
+    { 0x45554u, 1, &SmokeEmitterDescriptors[21].count, DATA_IMPORT_BYTES },
+    { 0x45555u, 1, &SmokeEmitterDescriptors[21].interval, DATA_IMPORT_BYTES },
+    { 0x45556u, 2, &SmokeEmitterDescriptors[21].sound, DATA_IMPORT_BYTES },
 };
 
 int Data_ImportOvl2(const u8 *image, u32 length)
@@ -3047,6 +3924,10 @@ int Data_ImportOvl2(const u8 *image, u32 length)
         return 0;
     }
 
+    PickupStateFunctions[0] = ImportCallback_0;
+    PickupStateFunctions[1] = ImportCallback_1;
+    PickupStateFunctions[2] = ImportCallback_0;
+    PickupStateFunctions[3] = ImportCallback_2;
     BatmanPadScripts[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x264);
     BatmanPadScripts[1].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x278);
     BatmanPadScripts[2].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x2A0);
@@ -3089,7 +3970,10 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     BatgirlPadScripts[10].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x20C);
     BatgirlPadScripts[11].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
     BatgirlPadScripts[12].cmds = (const PadCmd *)(NULL);
-    PadPortInitTable[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008FD80 + 0x20);
+    BatgirlPadScripts[13].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x1E0);
+    BatgirlPadScripts[14].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x20C);
+    BatgirlPadScripts[15].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
+    PadPortInitTable[0].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008FD98 + 0x8);
     PadPortInitTable[1].cmds = (const PadCmd *)((const char *)&Import_ovl2_8008F830 + 0x238);
     PadPortInitTable[2].cmds = (const PadCmd *)(NULL);
     PadPortInitTable[3].cmds = (const PadCmd *)(NULL);
@@ -3195,8 +4079,8 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     ScriptCommandHandlers[0] = Import_StartPlayerAnim46IfLow;
     ScriptCommandHandlers[1] = Import_TurnRampRight;
     ScriptCommandHandlers[2] = Import_TurnRampLeft;
-    ScriptCommandHandlers[3] = ImportCallback_3;
-    ScriptCommandHandlers[4] = ImportCallback_4;
+    ScriptCommandHandlers[3] = ImportCallback_6;
+    ScriptCommandHandlers[4] = ImportCallback_7;
     ScriptCommandHandlers[5] = Import_PlayerActionCrouchLook2;
     ScriptCommandHandlers[6] = Import_PlayerActionCrouchLook;
     ScriptCommandHandlers[7] = Import_SubCameraPanX;
@@ -3207,16 +4091,16 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     ScriptCommandHandlers[12] = Import_AddCameraPanX;
     ScriptCommandHandlers[13] = Import_RunHandlerTableEntry;
     ScriptCommandHandlers[14] = Import_FirePlayerSpecial;
-    ScriptCommandHandlers[15] = ImportCallback_15;
+    ScriptCommandHandlers[15] = ImportCallback_18;
     ScriptCommandHandlers[16] = Import_ToggleActorFlag400;
     ScriptCommandHandlers[17] = Import_PassObjectPositionData;
     ScriptCommandHandlers[18] = Import_UsePlayerSpare;
-    ScriptCommandHandlers[19] = ImportCallback_19;
-    ScriptCommandHandlers[20] = ImportCallback_20;
+    ScriptCommandHandlers[19] = ImportCallback_22;
+    ScriptCommandHandlers[20] = ImportCallback_23;
     ScriptCommandHandlers[21] = Import_BackwardsPush;
-    ScriptCommandHandlers[22] = ImportCallback_22;
-    ScriptCommandHandlers[23] = ImportCallback_23;
-    ScriptCommandHandlers[24] = ImportCallback_24;
+    ScriptCommandHandlers[22] = ImportCallback_25;
+    ScriptCommandHandlers[23] = ImportCallback_26;
+    ScriptCommandHandlers[24] = ImportCallback_27;
     ScriptCommandHandlers[25] = Import_FirePlayerSpecialThunk;
     ScriptCommandHandlers[26] = Import_FirePlayerSpecialThunk;
     ScriptCommandHandlers[27] = Import_SetPlayerH56Plus100;
@@ -3237,342 +4121,342 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     ScriptCommandHandlers[42] = Import_TestGrabLedge;
     ScriptCommandHandlers[43] = Import_ClearTurnRamp;
     ScriptCommandHandlers[44] = Import_ThrowShotAtObject;
-    ScriptCommandHandlers[45] = ImportCallback_43;
-    ScriptCommandHandlers[46] = ImportCallback_44;
-    ScriptCommandHandlers[47] = ImportCallback_45;
+    ScriptCommandHandlers[45] = ImportCallback_46;
+    ScriptCommandHandlers[46] = ImportCallback_47;
+    ScriptCommandHandlers[47] = ImportCallback_48;
     ScriptCommandHandlers[48] = Import_ClearAnimWord10E0;
-    GadgetListInputs[0].fn = ImportCallback_47;
-    GadgetListInputs[1].fn = ImportCallback_48;
-    GadgetListInputs[2].fn = ImportCallback_48;
-    GadgetListInputs[3].fn = ImportCallback_49;
-    GadgetListInputs[4].fn = ImportCallback_50;
-    GadgetListInputs[5].fn = ImportCallback_51;
-    GadgetListInputs[6].fn = ImportCallback_52;
+    GadgetListInputs[0].fn = ImportCallback_50;
+    GadgetListInputs[1].fn = ImportCallback_51;
+    GadgetListInputs[2].fn = ImportCallback_51;
+    GadgetListInputs[3].fn = ImportCallback_52;
+    GadgetListInputs[4].fn = ImportCallback_53;
+    GadgetListInputs[5].fn = ImportCallback_54;
+    GadgetListInputs[6].fn = ImportCallback_55;
     GadgetListInputs[7].fn = NULL;
-    GadgetListInputs[8].fn = ImportCallback_47;
-    GadgetListInputs[9].fn = ImportCallback_53;
-    GadgetListInputs[10].fn = ImportCallback_53;
-    GadgetListInputs[11].fn = ImportCallback_49;
-    GadgetListInputs[12].fn = ImportCallback_50;
-    GadgetListInputs[13].fn = ImportCallback_51;
-    GadgetListInputs[14].fn = ImportCallback_52;
+    GadgetListInputs[8].fn = ImportCallback_50;
+    GadgetListInputs[9].fn = ImportCallback_56;
+    GadgetListInputs[10].fn = ImportCallback_56;
+    GadgetListInputs[11].fn = ImportCallback_52;
+    GadgetListInputs[12].fn = ImportCallback_53;
+    GadgetListInputs[13].fn = ImportCallback_54;
+    GadgetListInputs[14].fn = ImportCallback_55;
     GadgetListInputs[15].fn = NULL;
-    GadgetListInputs[16].fn = ImportCallback_47;
-    GadgetListInputs[17].fn = ImportCallback_53;
-    GadgetListInputs[18].fn = ImportCallback_53;
-    GadgetListInputs[19].fn = ImportCallback_49;
-    GadgetListInputs[20].fn = ImportCallback_50;
-    GadgetListInputs[21].fn = ImportCallback_52;
-    GadgetListInputs[22].fn = ImportCallback_54;
+    GadgetListInputs[16].fn = ImportCallback_50;
+    GadgetListInputs[17].fn = ImportCallback_56;
+    GadgetListInputs[18].fn = ImportCallback_56;
+    GadgetListInputs[19].fn = ImportCallback_52;
+    GadgetListInputs[20].fn = ImportCallback_53;
+    GadgetListInputs[21].fn = ImportCallback_55;
+    GadgetListInputs[22].fn = ImportCallback_57;
     GadgetListInputs[23].fn = NULL;
-    GadgetListInputs[24].fn = ImportCallback_47;
-    GadgetListInputs[25].fn = ImportCallback_55;
-    GadgetListInputs[26].fn = ImportCallback_55;
-    GadgetListInputs[27].fn = ImportCallback_49;
-    GadgetListInputs[28].fn = ImportCallback_50;
-    GadgetListInputs[29].fn = ImportCallback_51;
-    GadgetListInputs[30].fn = ImportCallback_52;
+    GadgetListInputs[24].fn = ImportCallback_50;
+    GadgetListInputs[25].fn = ImportCallback_58;
+    GadgetListInputs[26].fn = ImportCallback_58;
+    GadgetListInputs[27].fn = ImportCallback_52;
+    GadgetListInputs[28].fn = ImportCallback_53;
+    GadgetListInputs[29].fn = ImportCallback_54;
+    GadgetListInputs[30].fn = ImportCallback_55;
     GadgetListInputs[31].fn = NULL;
     SecondListItems[0].input = &GadgetListInputs[0];
     SecondListItems[0].onEnter = NULL;
-    SecondListItems[0].onDraw = ImportCallback_56;
+    SecondListItems[0].onDraw = ImportCallback_59;
     SecondListItems[1].input = &GadgetListInputs[0];
     SecondListItems[1].onEnter = NULL;
-    SecondListItems[1].onDraw = ImportCallback_56;
+    SecondListItems[1].onDraw = ImportCallback_59;
     SecondListItems[2].input = &GadgetListInputs[0];
     SecondListItems[2].onEnter = NULL;
-    SecondListItems[2].onDraw = ImportCallback_56;
+    SecondListItems[2].onDraw = ImportCallback_59;
     SecondListItems[3].input = &GadgetListInputs[0];
     SecondListItems[3].onEnter = NULL;
-    SecondListItems[3].onDraw = ImportCallback_56;
+    SecondListItems[3].onDraw = ImportCallback_59;
     SecondListItems[4].input = &GadgetListInputs[0];
     SecondListItems[4].onEnter = NULL;
-    SecondListItems[4].onDraw = ImportCallback_56;
+    SecondListItems[4].onDraw = ImportCallback_59;
     SecondListItems[5].input = &GadgetListInputs[0];
     SecondListItems[5].onEnter = NULL;
-    SecondListItems[5].onDraw = ImportCallback_56;
+    SecondListItems[5].onDraw = ImportCallback_59;
     SecondListItems[6].input = &GadgetListInputs[0];
     SecondListItems[6].onEnter = NULL;
-    SecondListItems[6].onDraw = ImportCallback_56;
+    SecondListItems[6].onDraw = ImportCallback_59;
     SecondListItems[7].input = &GadgetListInputs[8];
     SecondListItems[7].onEnter = NULL;
-    SecondListItems[7].onDraw = ImportCallback_57;
+    SecondListItems[7].onDraw = ImportCallback_60;
     SecondListItems[8].input = &GadgetListInputs[8];
     SecondListItems[8].onEnter = NULL;
-    SecondListItems[8].onDraw = ImportCallback_57;
+    SecondListItems[8].onDraw = ImportCallback_60;
     SecondListItems[9].input = &GadgetListInputs[8];
     SecondListItems[9].onEnter = NULL;
-    SecondListItems[9].onDraw = ImportCallback_56;
+    SecondListItems[9].onDraw = ImportCallback_59;
     SecondListItems[10].input = &GadgetListInputs[8];
     SecondListItems[10].onEnter = NULL;
-    SecondListItems[10].onDraw = ImportCallback_57;
+    SecondListItems[10].onDraw = ImportCallback_60;
     SecondListItems[11].input = &GadgetListInputs[24];
     SecondListItems[11].onEnter = NULL;
-    SecondListItems[11].onDraw = ImportCallback_56;
+    SecondListItems[11].onDraw = ImportCallback_59;
     SecondListMenu.items = &SecondListItems[0];
-    SecondListMenu.onUpdate = ImportCallback_58;
-    SecondListMenu.onSelect = ImportCallback_59;
+    SecondListMenu.onUpdate = ImportCallback_61;
+    SecondListMenu.onSelect = ImportCallback_62;
     FirstListItems[0].input = &GadgetListInputs[16];
     FirstListItems[0].onEnter = NULL;
-    FirstListItems[0].onDraw = ImportCallback_57;
+    FirstListItems[0].onDraw = ImportCallback_60;
     FirstListItems[1].input = &GadgetListInputs[16];
     FirstListItems[1].onEnter = NULL;
-    FirstListItems[1].onDraw = ImportCallback_57;
+    FirstListItems[1].onDraw = ImportCallback_60;
     FirstListItems[2].input = &GadgetListInputs[16];
     FirstListItems[2].onEnter = NULL;
-    FirstListItems[2].onDraw = ImportCallback_57;
+    FirstListItems[2].onDraw = ImportCallback_60;
     FirstListItems[3].input = &GadgetListInputs[16];
     FirstListItems[3].onEnter = NULL;
-    FirstListItems[3].onDraw = ImportCallback_57;
+    FirstListItems[3].onDraw = ImportCallback_60;
     FirstListItems[4].input = &GadgetListInputs[16];
     FirstListItems[4].onEnter = NULL;
-    FirstListItems[4].onDraw = ImportCallback_57;
+    FirstListItems[4].onDraw = ImportCallback_60;
     FirstListItems[5].input = &GadgetListInputs[16];
     FirstListItems[5].onEnter = NULL;
-    FirstListItems[5].onDraw = ImportCallback_57;
+    FirstListItems[5].onDraw = ImportCallback_60;
     FirstListItems[6].input = &GadgetListInputs[16];
     FirstListItems[6].onEnter = NULL;
-    FirstListItems[6].onDraw = ImportCallback_57;
+    FirstListItems[6].onDraw = ImportCallback_60;
     FirstListItems[7].input = &GadgetListInputs[16];
     FirstListItems[7].onEnter = NULL;
-    FirstListItems[7].onDraw = ImportCallback_57;
+    FirstListItems[7].onDraw = ImportCallback_60;
     FirstListItems[8].input = &GadgetListInputs[16];
     FirstListItems[8].onEnter = NULL;
-    FirstListItems[8].onDraw = ImportCallback_57;
+    FirstListItems[8].onDraw = ImportCallback_60;
     FirstListItems[9].input = &GadgetListInputs[16];
     FirstListItems[9].onEnter = NULL;
-    FirstListItems[9].onDraw = ImportCallback_57;
+    FirstListItems[9].onDraw = ImportCallback_60;
     FirstListItems[10].input = &GadgetListInputs[16];
     FirstListItems[10].onEnter = NULL;
-    FirstListItems[10].onDraw = ImportCallback_57;
+    FirstListItems[10].onDraw = ImportCallback_60;
     FirstListItems[11].input = &GadgetListInputs[16];
     FirstListItems[11].onEnter = NULL;
-    FirstListItems[11].onDraw = ImportCallback_57;
+    FirstListItems[11].onDraw = ImportCallback_60;
     FirstListItems[12].input = &GadgetListInputs[16];
     FirstListItems[12].onEnter = NULL;
-    FirstListItems[12].onDraw = ImportCallback_57;
+    FirstListItems[12].onDraw = ImportCallback_60;
     FirstListItems[13].input = &GadgetListInputs[16];
     FirstListItems[13].onEnter = NULL;
-    FirstListItems[13].onDraw = ImportCallback_57;
+    FirstListItems[13].onDraw = ImportCallback_60;
     FirstListItems[14].input = &GadgetListInputs[16];
     FirstListItems[14].onEnter = NULL;
-    FirstListItems[14].onDraw = ImportCallback_57;
+    FirstListItems[14].onDraw = ImportCallback_60;
     FirstListItems[15].input = &GadgetListInputs[16];
     FirstListItems[15].onEnter = NULL;
-    FirstListItems[15].onDraw = ImportCallback_57;
+    FirstListItems[15].onDraw = ImportCallback_60;
     FirstListMenu.items = &FirstListItems[0];
-    FirstListMenu.onUpdate = ImportCallback_60;
-    FirstListMenu.onSelect = ImportCallback_59;
-    ThirdMenuInputs[0].fn = ImportCallback_47;
-    ThirdMenuInputs[1].fn = ImportCallback_61;
-    ThirdMenuInputs[2].fn = ImportCallback_62;
-    ThirdMenuInputs[3].fn = ImportCallback_54;
-    ThirdMenuInputs[4].fn = ImportCallback_51;
+    FirstListMenu.onUpdate = ImportCallback_63;
+    FirstListMenu.onSelect = ImportCallback_62;
+    ThirdMenuInputs[0].fn = ImportCallback_50;
+    ThirdMenuInputs[1].fn = ImportCallback_64;
+    ThirdMenuInputs[2].fn = ImportCallback_65;
+    ThirdMenuInputs[3].fn = ImportCallback_57;
+    ThirdMenuInputs[4].fn = ImportCallback_54;
     ThirdMenuInputs[5].fn = NULL;
     ThirdMenuItems[0].input = &ThirdMenuInputs[0];
     ThirdMenuItems[0].onEnter = NULL;
     ThirdMenuItems[0].onDraw = NULL;
     ThirdMenu.items = &ThirdMenuItems[0];
-    ThirdMenu.onUpdate = ImportCallback_63;
+    ThirdMenu.onUpdate = ImportCallback_66;
     ThirdMenu.onSelect = NULL;
-    PauseMenuInputs[0].fn = ImportCallback_64;
-    PauseMenuInputs[1].fn = ImportCallback_65;
-    PauseMenuInputs[2].fn = ImportCallback_66;
-    PauseMenuInputs[3].fn = ImportCallback_67;
-    PauseMenuInputs[4].fn = ImportCallback_68;
+    PauseMenuInputs[0].fn = ImportCallback_67;
+    PauseMenuInputs[1].fn = ImportCallback_68;
+    PauseMenuInputs[2].fn = ImportCallback_69;
+    PauseMenuInputs[3].fn = ImportCallback_70;
+    PauseMenuInputs[4].fn = ImportCallback_71;
     PauseMenuInputs[5].fn = NULL;
-    PauseMenuInputs[6].fn = ImportCallback_64;
-    PauseMenuInputs[7].fn = ImportCallback_65;
-    PauseMenuInputs[8].fn = ImportCallback_66;
-    PauseMenuInputs[9].fn = ImportCallback_67;
-    PauseMenuInputs[10].fn = ImportCallback_68;
+    PauseMenuInputs[6].fn = ImportCallback_67;
+    PauseMenuInputs[7].fn = ImportCallback_68;
+    PauseMenuInputs[8].fn = ImportCallback_69;
+    PauseMenuInputs[9].fn = ImportCallback_70;
+    PauseMenuInputs[10].fn = ImportCallback_71;
     PauseMenuInputs[11].fn = NULL;
-    PauseMenuInputs[12].fn = ImportCallback_65;
-    PauseMenuInputs[13].fn = ImportCallback_66;
-    PauseMenuInputs[14].fn = ImportCallback_69;
-    PauseMenuInputs[15].fn = ImportCallback_64;
+    PauseMenuInputs[12].fn = ImportCallback_68;
+    PauseMenuInputs[13].fn = ImportCallback_69;
+    PauseMenuInputs[14].fn = ImportCallback_72;
+    PauseMenuInputs[15].fn = ImportCallback_67;
     PauseMenuInputs[16].fn = NULL;
-    PauseMenuInputs[17].fn = ImportCallback_65;
-    PauseMenuInputs[18].fn = ImportCallback_66;
-    PauseMenuInputs[19].fn = ImportCallback_69;
-    PauseMenuInputs[20].fn = ImportCallback_64;
+    PauseMenuInputs[17].fn = ImportCallback_68;
+    PauseMenuInputs[18].fn = ImportCallback_69;
+    PauseMenuInputs[19].fn = ImportCallback_72;
+    PauseMenuInputs[20].fn = ImportCallback_67;
     PauseMenuInputs[21].fn = NULL;
-    PauseMenuInputs[22].fn = ImportCallback_65;
-    PauseMenuInputs[23].fn = ImportCallback_66;
-    PauseMenuInputs[24].fn = ImportCallback_64;
-    PauseMenuInputs[25].fn = ImportCallback_64;
+    PauseMenuInputs[22].fn = ImportCallback_68;
+    PauseMenuInputs[23].fn = ImportCallback_69;
+    PauseMenuInputs[24].fn = ImportCallback_67;
+    PauseMenuInputs[25].fn = ImportCallback_67;
     PauseMenuInputs[26].fn = NULL;
-    PauseMenuInputs[27].fn = ImportCallback_65;
-    PauseMenuInputs[28].fn = ImportCallback_66;
-    PauseMenuInputs[29].fn = ImportCallback_69;
-    PauseMenuInputs[30].fn = ImportCallback_64;
+    PauseMenuInputs[27].fn = ImportCallback_68;
+    PauseMenuInputs[28].fn = ImportCallback_69;
+    PauseMenuInputs[29].fn = ImportCallback_72;
+    PauseMenuInputs[30].fn = ImportCallback_67;
     PauseMenuInputs[31].fn = NULL;
     PauseMenuItems[0].input = &PauseMenuInputs[0];
     PauseMenuItems[0].onEnter = NULL;
-    PauseMenuItems[0].onDraw = ImportCallback_70;
+    PauseMenuItems[0].onDraw = ImportCallback_73;
     PauseMenuItems[1].input = &PauseMenuInputs[6];
     PauseMenuItems[1].onEnter = NULL;
-    PauseMenuItems[1].onDraw = ImportCallback_70;
+    PauseMenuItems[1].onDraw = ImportCallback_73;
     PauseMenuItems[2].input = &PauseMenuInputs[12];
     PauseMenuItems[2].onEnter = NULL;
-    PauseMenuItems[2].onDraw = ImportCallback_71;
+    PauseMenuItems[2].onDraw = ImportCallback_74;
     PauseMenuItems[3].input = &PauseMenuInputs[27];
     PauseMenuItems[3].onEnter = NULL;
-    PauseMenuItems[3].onDraw = ImportCallback_71;
+    PauseMenuItems[3].onDraw = ImportCallback_74;
     PauseMenuItems[4].input = &PauseMenuInputs[17];
     PauseMenuItems[4].onEnter = NULL;
-    PauseMenuItems[4].onDraw = ImportCallback_71;
+    PauseMenuItems[4].onDraw = ImportCallback_74;
     PauseMenuItems[5].input = &PauseMenuInputs[22];
     PauseMenuItems[5].onEnter = NULL;
-    PauseMenuItems[5].onDraw = ImportCallback_71;
+    PauseMenuItems[5].onDraw = ImportCallback_74;
     MainPauseMenu.items = &PauseMenuItems[0];
-    MainPauseMenu.onUpdate = ImportCallback_72;
+    MainPauseMenu.onUpdate = ImportCallback_75;
     MainPauseMenu.onSelect = NULL;
-    SoundMenuInputs[0].fn = ImportCallback_73;
-    SoundMenuInputs[1].fn = ImportCallback_74;
-    SoundMenuInputs[2].fn = ImportCallback_75;
-    SoundMenuInputs[3].fn = ImportCallback_75;
-    SoundMenuInputs[4].fn = ImportCallback_76;
+    SoundMenuInputs[0].fn = ImportCallback_76;
+    SoundMenuInputs[1].fn = ImportCallback_77;
+    SoundMenuInputs[2].fn = ImportCallback_78;
+    SoundMenuInputs[3].fn = ImportCallback_78;
+    SoundMenuInputs[4].fn = ImportCallback_79;
     SoundMenuInputs[5].fn = NULL;
     SoundMenuItems[0].input = &SoundMenuInputs[0];
     SoundMenuItems[0].onEnter = NULL;
-    SoundMenuItems[0].onDraw = ImportCallback_77;
+    SoundMenuItems[0].onDraw = ImportCallback_80;
     SoundSubMenu.items = &SoundMenuItems[0];
-    SoundSubMenu.onUpdate = ImportCallback_72;
+    SoundSubMenu.onUpdate = ImportCallback_75;
     SoundSubMenu.onSelect = NULL;
     GaugeColumnLines[0].rgb = (const u8 *)((const char *)&Import_HudBarBackColour + 0x18);
     GaugeColumnLines[1].rgb = (const u8 *)((const char *)&Import_HudBarBackColour + 0x20);
     GaugeColumnLines[2].rgb = (const u8 *)((const char *)&Import_HudBarBackColour + 0x1C);
-    ScriptHandlerTable[0] = ImportCallback_78;
-    ScriptHandlerTable[1] = ImportCallback_79;
-    ScriptHandlerTable[2] = ImportCallback_80;
-    ScriptHandlerTable[3] = ImportCallback_81;
-    ScriptHandlerTable[4] = ImportCallback_82;
-    ScriptHandlerTable[5] = ImportCallback_83;
-    ScriptHandlerTable[6] = ImportCallback_84;
-    ScriptHandlerTable[7] = ImportCallback_85;
-    ScriptHandlerTable[8] = ImportCallback_85;
-    ScriptHandlerTable[9] = ImportCallback_85;
-    ScriptHandlerTable[10] = ImportCallback_86;
-    ScriptHandlerTable[11] = ImportCallback_87;
-    ScriptHandlerTable[12] = ImportCallback_88;
-    ScriptHandlerTable[13] = ImportCallback_89;
-    ScriptHandlerTable[14] = ImportCallback_90;
-    ScriptHandlerTable[15] = ImportCallback_91;
-    ScriptHandlerTable[16] = ImportCallback_85;
-    ScriptHandlerTable[17] = ImportCallback_85;
-    ScriptHandlerTable[18] = ImportCallback_85;
-    ScriptHandlerTable[19] = ImportCallback_85;
-    ScriptHandlerTable[20] = ImportCallback_92;
-    ScriptHandlerTable[21] = ImportCallback_93;
-    ScriptHandlerTable[22] = ImportCallback_94;
-    ScriptHandlerTable[23] = ImportCallback_95;
-    ScriptHandlerTable[24] = ImportCallback_96;
-    ScriptHandlerTable[25] = ImportCallback_97;
-    ScriptHandlerTable[26] = ImportCallback_98;
-    ScriptHandlerTable[27] = ImportCallback_85;
-    ScriptHandlerTable[28] = ImportCallback_99;
-    ScriptHandlerTable[29] = ImportCallback_85;
-    ScriptHandlerTable[30] = ImportCallback_100;
-    ScriptHandlerTable[31] = ImportCallback_101;
-    ScriptHandlerTable[32] = ImportCallback_102;
-    ScriptHandlerTable[33] = ImportCallback_103;
-    ScriptHandlerTable[34] = ImportCallback_104;
-    ScriptHandlerTable[35] = ImportCallback_105;
-    ScriptHandlerTable[36] = ImportCallback_106;
-    ScriptHandlerTable[37] = ImportCallback_107;
-    ScriptHandlerTable[38] = ImportCallback_85;
-    ScriptHandlerTable[39] = ImportCallback_85;
-    ScriptHandlerTable[40] = ImportCallback_85;
-    ScriptHandlerTable[41] = ImportCallback_85;
-    ScriptHandlerTable[42] = ImportCallback_85;
-    ScriptHandlerTable[43] = ImportCallback_85;
-    ScriptHandlerTable[44] = ImportCallback_85;
-    ScriptHandlerTable[45] = ImportCallback_85;
-    ScriptHandlerTable[46] = ImportCallback_85;
-    ScriptHandlerTable[47] = ImportCallback_85;
-    ScriptHandlerTable[48] = ImportCallback_85;
-    ScriptHandlerTable[49] = ImportCallback_85;
-    ScriptHandlerTable[50] = ImportCallback_108;
-    ScriptHandlerTable[51] = ImportCallback_109;
-    ScriptHandlerTable[52] = ImportCallback_110;
-    ScriptHandlerTable[53] = ImportCallback_111;
-    ScriptHandlerTable[54] = ImportCallback_112;
-    ScriptHandlerTable[55] = ImportCallback_113;
-    ScriptHandlerTable[56] = ImportCallback_114;
-    ScriptHandlerTable[57] = ImportCallback_115;
-    ScriptHandlerTable[58] = ImportCallback_116;
-    ScriptHandlerTable[59] = ImportCallback_117;
-    ScriptHandlerTable[60] = ImportCallback_118;
-    ScriptHandlerTable[61] = ImportCallback_119;
-    ScriptHandlerTable[62] = ImportCallback_120;
-    ScriptHandlerTable[63] = ImportCallback_121;
-    ScriptHandlerTable[64] = ImportCallback_122;
-    ScriptHandlerTable[65] = ImportCallback_123;
-    ScriptHandlerTable[66] = ImportCallback_85;
-    ScriptHandlerTable[67] = ImportCallback_124;
-    ScriptHandlerTable[68] = ImportCallback_125;
-    ScriptHandlerTable[69] = ImportCallback_126;
-    ScriptHandlerTable[70] = ImportCallback_127;
-    ScriptHandlerTable[71] = ImportCallback_128;
-    ScriptHandlerTable[72] = ImportCallback_129;
-    ScriptHandlerTable[73] = ImportCallback_85;
-    ScriptHandlerTable[74] = ImportCallback_85;
-    ScriptHandlerTable[75] = ImportCallback_85;
-    ScriptHandlerTable[76] = ImportCallback_130;
-    ScriptHandlerTable[77] = ImportCallback_131;
-    ScriptHandlerTable[78] = ImportCallback_132;
-    ScriptHandlerTable[79] = ImportCallback_133;
-    ScriptHandlerTable[80] = ImportCallback_134;
-    ScriptHandlerTable[81] = ImportCallback_135;
-    ScriptHandlerTable[82] = ImportCallback_136;
-    ScriptHandlerTable[83] = ImportCallback_137;
-    ScriptHandlerTable[84] = ImportCallback_138;
-    ScriptHandlerTable[85] = ImportCallback_139;
-    ScriptHandlerTable[86] = ImportCallback_140;
-    ScriptHandlerTable[87] = ImportCallback_141;
-    ScriptHandlerTable[88] = ImportCallback_142;
-    ScriptHandlerTable[89] = ImportCallback_143;
-    ScriptHandlerTable[90] = ImportCallback_144;
-    ScriptHandlerTable[91] = ImportCallback_145;
-    ScriptHandlerTable[92] = ImportCallback_146;
-    ScriptHandlerTable[93] = ImportCallback_147;
-    ScriptHandlerTable[94] = ImportCallback_148;
-    ScriptHandlerTable[95] = ImportCallback_149;
-    ScriptHandlerTable[96] = ImportCallback_150;
-    ScriptHandlerTable[97] = ImportCallback_151;
-    ScriptHandlerTable[98] = ImportCallback_152;
-    ScriptHandlerTable[99] = ImportCallback_153;
-    ScriptHandlerTable[100] = ImportCallback_154;
-    ScriptHandlerTable[101] = ImportCallback_155;
-    ScriptHandlerTable[102] = ImportCallback_156;
-    ScriptHandlerTable[103] = ImportCallback_157;
-    ScriptHandlerTable[104] = ImportCallback_158;
-    ScriptHandlerTable[105] = ImportCallback_85;
-    ScriptHandlerTable[106] = ImportCallback_159;
-    ScriptHandlerTable[107] = ImportCallback_160;
-    ScriptHandlerTable[108] = ImportCallback_85;
-    ScriptHandlerTable[109] = ImportCallback_161;
-    ScriptHandlerTable[110] = ImportCallback_162;
-    ScriptHandlerTable[111] = ImportCallback_163;
-    ScriptHandlerTable[112] = ImportCallback_164;
-    ScriptHandlerTable[113] = ImportCallback_85;
-    ScriptHandlerTable[114] = ImportCallback_85;
-    ScriptHandlerTable[115] = ImportCallback_85;
-    ScriptHandlerTable[116] = ImportCallback_85;
-    ScriptHandlerTable[117] = ImportCallback_85;
-    ScriptHandlerTable[118] = ImportCallback_85;
-    ScriptHandlerTable[119] = ImportCallback_85;
-    ScriptHandlerTable[120] = ImportCallback_165;
-    ScriptHandlerTable[121] = ImportCallback_166;
-    ScriptHandlerTable[122] = ImportCallback_167;
-    ScriptHandlerTable[123] = ImportCallback_168;
-    ScriptHandlerTable[124] = ImportCallback_169;
-    ScriptHandlerTable[125] = ImportCallback_170;
-    ScriptHandlerTable[126] = ImportCallback_171;
-    ScriptHandlerTable[127] = ImportCallback_172;
-    ScriptHandlerTable[128] = ImportCallback_173;
-    ScriptHandlerTable[129] = ImportCallback_174;
+    ScriptHandlerTable[0] = ImportCallback_81;
+    ScriptHandlerTable[1] = ImportCallback_82;
+    ScriptHandlerTable[2] = ImportCallback_83;
+    ScriptHandlerTable[3] = ImportCallback_84;
+    ScriptHandlerTable[4] = ImportCallback_85;
+    ScriptHandlerTable[5] = ImportCallback_86;
+    ScriptHandlerTable[6] = ImportCallback_87;
+    ScriptHandlerTable[7] = ImportCallback_88;
+    ScriptHandlerTable[8] = ImportCallback_88;
+    ScriptHandlerTable[9] = ImportCallback_88;
+    ScriptHandlerTable[10] = ImportCallback_89;
+    ScriptHandlerTable[11] = ImportCallback_90;
+    ScriptHandlerTable[12] = ImportCallback_91;
+    ScriptHandlerTable[13] = ImportCallback_92;
+    ScriptHandlerTable[14] = ImportCallback_93;
+    ScriptHandlerTable[15] = ImportCallback_94;
+    ScriptHandlerTable[16] = ImportCallback_88;
+    ScriptHandlerTable[17] = ImportCallback_88;
+    ScriptHandlerTable[18] = ImportCallback_88;
+    ScriptHandlerTable[19] = ImportCallback_88;
+    ScriptHandlerTable[20] = ImportCallback_95;
+    ScriptHandlerTable[21] = ImportCallback_96;
+    ScriptHandlerTable[22] = ImportCallback_97;
+    ScriptHandlerTable[23] = ImportCallback_98;
+    ScriptHandlerTable[24] = ImportCallback_99;
+    ScriptHandlerTable[25] = ImportCallback_100;
+    ScriptHandlerTable[26] = ImportCallback_101;
+    ScriptHandlerTable[27] = ImportCallback_88;
+    ScriptHandlerTable[28] = ImportCallback_102;
+    ScriptHandlerTable[29] = ImportCallback_88;
+    ScriptHandlerTable[30] = ImportCallback_103;
+    ScriptHandlerTable[31] = ImportCallback_104;
+    ScriptHandlerTable[32] = ImportCallback_105;
+    ScriptHandlerTable[33] = ImportCallback_106;
+    ScriptHandlerTable[34] = ImportCallback_107;
+    ScriptHandlerTable[35] = ImportCallback_108;
+    ScriptHandlerTable[36] = ImportCallback_109;
+    ScriptHandlerTable[37] = ImportCallback_110;
+    ScriptHandlerTable[38] = ImportCallback_88;
+    ScriptHandlerTable[39] = ImportCallback_88;
+    ScriptHandlerTable[40] = ImportCallback_88;
+    ScriptHandlerTable[41] = ImportCallback_88;
+    ScriptHandlerTable[42] = ImportCallback_88;
+    ScriptHandlerTable[43] = ImportCallback_88;
+    ScriptHandlerTable[44] = ImportCallback_88;
+    ScriptHandlerTable[45] = ImportCallback_88;
+    ScriptHandlerTable[46] = ImportCallback_88;
+    ScriptHandlerTable[47] = ImportCallback_88;
+    ScriptHandlerTable[48] = ImportCallback_88;
+    ScriptHandlerTable[49] = ImportCallback_88;
+    ScriptHandlerTable[50] = ImportCallback_111;
+    ScriptHandlerTable[51] = ImportCallback_112;
+    ScriptHandlerTable[52] = ImportCallback_113;
+    ScriptHandlerTable[53] = ImportCallback_114;
+    ScriptHandlerTable[54] = ImportCallback_115;
+    ScriptHandlerTable[55] = ImportCallback_116;
+    ScriptHandlerTable[56] = ImportCallback_117;
+    ScriptHandlerTable[57] = ImportCallback_118;
+    ScriptHandlerTable[58] = ImportCallback_119;
+    ScriptHandlerTable[59] = ImportCallback_120;
+    ScriptHandlerTable[60] = ImportCallback_121;
+    ScriptHandlerTable[61] = ImportCallback_122;
+    ScriptHandlerTable[62] = ImportCallback_123;
+    ScriptHandlerTable[63] = ImportCallback_124;
+    ScriptHandlerTable[64] = ImportCallback_125;
+    ScriptHandlerTable[65] = ImportCallback_126;
+    ScriptHandlerTable[66] = ImportCallback_88;
+    ScriptHandlerTable[67] = ImportCallback_127;
+    ScriptHandlerTable[68] = ImportCallback_128;
+    ScriptHandlerTable[69] = ImportCallback_129;
+    ScriptHandlerTable[70] = ImportCallback_130;
+    ScriptHandlerTable[71] = ImportCallback_131;
+    ScriptHandlerTable[72] = ImportCallback_132;
+    ScriptHandlerTable[73] = ImportCallback_88;
+    ScriptHandlerTable[74] = ImportCallback_88;
+    ScriptHandlerTable[75] = ImportCallback_88;
+    ScriptHandlerTable[76] = ImportCallback_133;
+    ScriptHandlerTable[77] = ImportCallback_134;
+    ScriptHandlerTable[78] = ImportCallback_135;
+    ScriptHandlerTable[79] = ImportCallback_136;
+    ScriptHandlerTable[80] = ImportCallback_137;
+    ScriptHandlerTable[81] = ImportCallback_138;
+    ScriptHandlerTable[82] = ImportCallback_139;
+    ScriptHandlerTable[83] = ImportCallback_140;
+    ScriptHandlerTable[84] = ImportCallback_141;
+    ScriptHandlerTable[85] = ImportCallback_142;
+    ScriptHandlerTable[86] = ImportCallback_143;
+    ScriptHandlerTable[87] = ImportCallback_144;
+    ScriptHandlerTable[88] = ImportCallback_145;
+    ScriptHandlerTable[89] = ImportCallback_146;
+    ScriptHandlerTable[90] = ImportCallback_147;
+    ScriptHandlerTable[91] = ImportCallback_148;
+    ScriptHandlerTable[92] = ImportCallback_149;
+    ScriptHandlerTable[93] = ImportCallback_150;
+    ScriptHandlerTable[94] = ImportCallback_151;
+    ScriptHandlerTable[95] = ImportCallback_152;
+    ScriptHandlerTable[96] = ImportCallback_153;
+    ScriptHandlerTable[97] = ImportCallback_154;
+    ScriptHandlerTable[98] = ImportCallback_155;
+    ScriptHandlerTable[99] = ImportCallback_156;
+    ScriptHandlerTable[100] = ImportCallback_157;
+    ScriptHandlerTable[101] = ImportCallback_158;
+    ScriptHandlerTable[102] = ImportCallback_159;
+    ScriptHandlerTable[103] = ImportCallback_160;
+    ScriptHandlerTable[104] = ImportCallback_161;
+    ScriptHandlerTable[105] = ImportCallback_88;
+    ScriptHandlerTable[106] = ImportCallback_162;
+    ScriptHandlerTable[107] = ImportCallback_163;
+    ScriptHandlerTable[108] = ImportCallback_88;
+    ScriptHandlerTable[109] = ImportCallback_164;
+    ScriptHandlerTable[110] = ImportCallback_165;
+    ScriptHandlerTable[111] = ImportCallback_166;
+    ScriptHandlerTable[112] = ImportCallback_167;
+    ScriptHandlerTable[113] = ImportCallback_88;
+    ScriptHandlerTable[114] = ImportCallback_88;
+    ScriptHandlerTable[115] = ImportCallback_88;
+    ScriptHandlerTable[116] = ImportCallback_88;
+    ScriptHandlerTable[117] = ImportCallback_88;
+    ScriptHandlerTable[118] = ImportCallback_88;
+    ScriptHandlerTable[119] = ImportCallback_88;
+    ScriptHandlerTable[120] = ImportCallback_168;
+    ScriptHandlerTable[121] = ImportCallback_169;
+    ScriptHandlerTable[122] = ImportCallback_170;
+    ScriptHandlerTable[123] = ImportCallback_171;
+    ScriptHandlerTable[124] = ImportCallback_172;
+    ScriptHandlerTable[125] = ImportCallback_173;
+    ScriptHandlerTable[126] = ImportCallback_174;
+    ScriptHandlerTable[127] = ImportCallback_175;
+    ScriptHandlerTable[128] = ImportCallback_176;
+    ScriptHandlerTable[129] = ImportCallback_177;
     DebugMenuLabels[0] = (const char *)&Import_MoveActorName + 0x11CC;
     DebugMenuLabels[1] = (const char *)&Import_MoveActorName + 0x11B8;
     DebugMenuLabels[2] = (const char *)&Import_MoveActorName + 0x11A4;
@@ -3624,32 +4508,232 @@ int Data_ImportOvl2(const u8 *image, u32 length)
     DebugMenuLabels[48] = (const char *)&Import_MoveActorName + 0x11D8;
     DebugMenuLabels[49] = (const char *)&Import_MoveActorName + 0x12D4;
     DebugMenuLines[0].label = &DebugMenuLabels[30];
-    DebugMenuLines[0].draw = ImportCallback_175;
-    DebugMenuLines[0].init = ImportCallback_176;
+    DebugMenuLines[0].draw = ImportCallback_178;
+    DebugMenuLines[0].init = ImportCallback_179;
     DebugMenuLines[1].label = &DebugMenuLabels[34];
-    DebugMenuLines[1].draw = ImportCallback_177;
-    DebugMenuLines[1].init = ImportCallback_178;
+    DebugMenuLines[1].draw = ImportCallback_180;
+    DebugMenuLines[1].init = ImportCallback_181;
     DebugMenuLines[2].label = &TextStrings[1];
-    DebugMenuLines[2].draw = ImportCallback_179;
-    DebugMenuLines[2].init = ImportCallback_180;
+    DebugMenuLines[2].draw = ImportCallback_182;
+    DebugMenuLines[2].init = ImportCallback_183;
     DebugMenuLines[3].label = &DebugMenuLabels[49];
-    DebugMenuLines[3].draw = ImportCallback_179;
-    DebugMenuLines[3].init = ImportCallback_181;
-    CursorMenuInputs[0].fn = ImportCallback_47;
-    CursorMenuInputs[1].fn = ImportCallback_182;
-    CursorMenuInputs[2].fn = ImportCallback_183;
-    CursorMenuInputs[3].fn = ImportCallback_184;
-    CursorMenuInputs[4].fn = ImportCallback_185;
-    CursorMenuInputs[5].fn = ImportCallback_186;
-    CursorMenuInputs[6].fn = ImportCallback_187;
-    CursorMenuInputs[7].fn = ImportCallback_188;
-    CursorMenuInputs[8].fn = ImportCallback_189;
+    DebugMenuLines[3].draw = ImportCallback_182;
+    DebugMenuLines[3].init = ImportCallback_184;
+    CapeColourTables[0] = (const char *)&Import_MoveActorName + 0x1CE8;
+    CapeColourTables[1] = (const char *)&Import_MoveActorName + 0x1D14;
+    CapeColourTables[2] = (const char *)&Import_MoveActorName + 0x1D40;
+    CapeColourTables[3] = (const char *)&Import_MoveActorName + 0x1D6C;
+    CapeColourTables[4] = (const char *)&Import_MoveActorName + 0x1D98;
+    CapeColourTables[5] = (const char *)&Import_MoveActorName + 0x1DC4;
+    ProjectileKinds[0].state = ImportCallback_185;
+    ProjectileKinds[0].nextState = ImportCallback_186;
+    ProjectileKinds[0].fn = ImportCallback_187;
+    ProjectileKinds[1].state = ImportCallback_185;
+    ProjectileKinds[1].nextState = ImportCallback_186;
+    ProjectileKinds[1].fn = ImportCallback_187;
+    ProjectileKinds[2].state = ImportCallback_185;
+    ProjectileKinds[2].nextState = ImportCallback_186;
+    ProjectileKinds[2].fn = ImportCallback_187;
+    ProjectileKinds[3].state = ImportCallback_188;
+    ProjectileKinds[3].nextState = ImportCallback_188;
+    ProjectileKinds[3].fn = ImportCallback_189;
+    ProjectileKinds[4].state = ImportCallback_188;
+    ProjectileKinds[4].nextState = ImportCallback_188;
+    ProjectileKinds[4].fn = ImportCallback_190;
+    ProjectileKinds[5].state = ImportCallback_188;
+    ProjectileKinds[5].nextState = ImportCallback_188;
+    ProjectileKinds[5].fn = ImportCallback_191;
+    ProjectileKinds[6].state = ImportCallback_188;
+    ProjectileKinds[6].nextState = ImportCallback_188;
+    ProjectileKinds[6].fn = ImportCallback_192;
+    ProjectileKinds[7].state = ImportCallback_185;
+    ProjectileKinds[7].nextState = ImportCallback_193;
+    ProjectileKinds[7].fn = ImportCallback_187;
+    ProjectileKinds[8].state = ImportCallback_194;
+    ProjectileKinds[8].nextState = ImportCallback_194;
+    ProjectileKinds[8].fn = ImportCallback_195;
+    ProjectileKinds[9].state = ImportCallback_196;
+    ProjectileKinds[9].nextState = ImportCallback_196;
+    ProjectileKinds[9].fn = ImportCallback_197;
+    ProjectileKinds[10].state = ImportCallback_194;
+    ProjectileKinds[10].nextState = ImportCallback_194;
+    ProjectileKinds[10].fn = ImportCallback_195;
+    ProjectileKinds[11].state = ImportCallback_194;
+    ProjectileKinds[11].nextState = ImportCallback_194;
+    ProjectileKinds[11].fn = ImportCallback_195;
+    ProjectileKinds[12].state = ImportCallback_198;
+    ProjectileKinds[12].nextState = ImportCallback_198;
+    ProjectileKinds[12].fn = ImportCallback_199;
+    ProjectileKinds[13].state = ImportCallback_194;
+    ProjectileKinds[13].nextState = ImportCallback_194;
+    ProjectileKinds[13].fn = ImportCallback_195;
+    ProjectileKinds[14].state = ImportCallback_200;
+    ProjectileKinds[14].nextState = ImportCallback_200;
+    ProjectileKinds[14].fn = ImportCallback_201;
+    ProjectileKinds[15].state = ImportCallback_202;
+    ProjectileKinds[15].nextState = ImportCallback_202;
+    ProjectileKinds[15].fn = ImportCallback_203;
+    ProjectileKinds[16].state = NULL;
+    ProjectileKinds[16].nextState = NULL;
+    ProjectileKinds[16].fn = NULL;
+    ProjectileKinds[17].state = NULL;
+    ProjectileKinds[17].nextState = NULL;
+    ProjectileKinds[17].fn = NULL;
+    ProjectileKinds[18].state = ImportCallback_202;
+    ProjectileKinds[18].nextState = ImportCallback_202;
+    ProjectileKinds[18].fn = ImportCallback_203;
+    ProjectileKinds[19].state = NULL;
+    ProjectileKinds[19].nextState = NULL;
+    ProjectileKinds[19].fn = NULL;
+    ProjectileKinds[20].state = NULL;
+    ProjectileKinds[20].nextState = NULL;
+    ProjectileKinds[20].fn = NULL;
+    ProjectileKinds[21].state = ImportCallback_196;
+    ProjectileKinds[21].nextState = ImportCallback_196;
+    ProjectileKinds[21].fn = ImportCallback_204;
+    ProjectileKinds[22].state = ImportCallback_196;
+    ProjectileKinds[22].nextState = ImportCallback_196;
+    ProjectileKinds[22].fn = ImportCallback_204;
+    ProjectileKinds[23].state = ImportCallback_205;
+    ProjectileKinds[23].nextState = ImportCallback_205;
+    ProjectileKinds[23].fn = ImportCallback_206;
+    ProjectileKinds[24].state = ImportCallback_207;
+    ProjectileKinds[24].nextState = ImportCallback_207;
+    ProjectileKinds[24].fn = ImportCallback_208;
+    ProjectileKinds[25].state = ImportCallback_209;
+    ProjectileKinds[25].nextState = ImportCallback_186;
+    ProjectileKinds[25].fn = ImportCallback_210;
+    ProjectileKinds[26].state = ImportCallback_207;
+    ProjectileKinds[26].nextState = ImportCallback_207;
+    ProjectileKinds[26].fn = ImportCallback_211;
+    ProjectileKinds[27].state = ImportCallback_207;
+    ProjectileKinds[27].nextState = ImportCallback_207;
+    ProjectileKinds[27].fn = ImportCallback_212;
+    ProjectileKinds[28].state = ImportCallback_213;
+    ProjectileKinds[28].nextState = ImportCallback_213;
+    ProjectileKinds[28].fn = ImportCallback_214;
+    ProjectileKinds[29].state = ImportCallback_185;
+    ProjectileKinds[29].nextState = ImportCallback_215;
+    ProjectileKinds[29].fn = ImportCallback_212;
+    ProjectileKinds[30].state = ImportCallback_207;
+    ProjectileKinds[30].nextState = ImportCallback_207;
+    ProjectileKinds[30].fn = ImportCallback_216;
+    ProjectileKinds[31].state = ImportCallback_207;
+    ProjectileKinds[31].nextState = ImportCallback_207;
+    ProjectileKinds[31].fn = ImportCallback_217;
+    ProjectileKinds[32].state = ImportCallback_209;
+    ProjectileKinds[32].nextState = ImportCallback_186;
+    ProjectileKinds[32].fn = NULL;
+    ProjectileKinds[33].state = ImportCallback_207;
+    ProjectileKinds[33].nextState = ImportCallback_207;
+    ProjectileKinds[33].fn = ImportCallback_218;
+    ProjectileKinds[34].state = ImportCallback_219;
+    ProjectileKinds[34].nextState = ImportCallback_219;
+    ProjectileKinds[34].fn = ImportCallback_220;
+    ProjectileKinds[35].state = ImportCallback_221;
+    ProjectileKinds[35].nextState = ImportCallback_221;
+    ProjectileKinds[35].fn = NULL;
+    ProjectileKinds[36].state = ImportCallback_207;
+    ProjectileKinds[36].nextState = ImportCallback_207;
+    ProjectileKinds[36].fn = ImportCallback_218;
+    CursorMenuInputs[0].fn = ImportCallback_50;
+    CursorMenuInputs[1].fn = ImportCallback_222;
+    CursorMenuInputs[2].fn = ImportCallback_223;
+    CursorMenuInputs[3].fn = ImportCallback_224;
+    CursorMenuInputs[4].fn = ImportCallback_225;
+    CursorMenuInputs[5].fn = ImportCallback_226;
+    CursorMenuInputs[6].fn = ImportCallback_227;
+    CursorMenuInputs[7].fn = ImportCallback_228;
+    CursorMenuInputs[8].fn = ImportCallback_229;
     CursorMenuInputs[9].fn = NULL;
     CursorMenuItems[0].input = &CursorMenuInputs[0];
     CursorMenuItems[0].onEnter = NULL;
-    CursorMenuItems[0].onDraw = ImportCallback_190;
+    CursorMenuItems[0].onDraw = ImportCallback_230;
     CursorMenu.items = &CursorMenuItems[0];
-    CursorMenu.onUpdate = ImportCallback_191;
+    CursorMenu.onUpdate = ImportCallback_231;
     CursorMenu.onSelect = NULL;
+    EnemyBehaviourFunctions[0] = ImportCallback_232;
+    EnemyBehaviourFunctions[1] = ImportCallback_233;
+    EnemyBehaviourFunctions[2] = ImportCallback_234;
+    EnemyBehaviourFunctions[3] = ImportCallback_235;
+    EnemyBehaviourFunctions[4] = ImportCallback_236;
+    EnemyBehaviourFunctions[5] = ImportCallback_237;
+    EnemyBehaviourFunctions[6] = ImportCallback_238;
+    EnemyBehaviourFunctions[7] = ImportCallback_239;
+    EnemyBehaviourFunctions[8] = ImportCallback_240;
+    EnemyBehaviourFunctions[9] = ImportCallback_241;
+    EnemyBehaviourFunctions[10] = ImportCallback_242;
+    EnemyBehaviourFunctions[11] = ImportCallback_243;
+    EnemyBehaviourFunctions[12] = ImportCallback_244;
+    EnemyBehaviourFunctions[13] = ImportCallback_245;
+    EnemyBehaviourFunctions[14] = ImportCallback_246;
+    EnemyBehaviourFunctions[15] = ImportCallback_247;
+    EnemyBehaviourFunctions[16] = ImportCallback_248;
+    EnemyBehaviourFunctions[17] = ImportCallback_249;
+    EnemyBehaviourFunctions[18] = ImportCallback_250;
+    EnemyBehaviourFunctions[19] = ImportCallback_251;
+    EnemyBehaviourFunctions[20] = ImportCallback_252;
+    EnemyBehaviourFunctions[21] = ImportCallback_253;
+    EnemyBehaviourFunctions[22] = ImportCallback_254;
+    EnemyBehaviourFunctions[23] = ImportCallback_255;
+    EnemyBehaviourFunctions[24] = ImportCallback_256;
+    EnemyBehaviourFunctions[25] = ImportCallback_257;
+    EnemyBehaviourFunctions[26] = ImportCallback_258;
+    EnemyBehaviourFunctions[27] = ImportCallback_259;
+    EnemyBehaviourFunctions[28] = ImportCallback_260;
+    EnemyBehaviourFunctions[29] = ImportCallback_261;
+    EnemyBehaviourFunctions[30] = ImportCallback_262;
+    EnemyBehaviourFunctions[31] = ImportCallback_263;
+    EnemyBehaviourFunctions[32] = ImportCallback_264;
+    EnemyBehaviourFunctions[33] = ImportCallback_265;
+    EnemyBehaviourFunctions[34] = ImportCallback_266;
+    EnemyBehaviourFunctions[35] = ImportCallback_267;
+    EnemyBehaviourFunctions[36] = ImportCallback_268;
+    EnemyBehaviourFunctions[37] = ImportCallback_269;
+    EnemyBehaviourFunctions[38] = ImportCallback_270;
+    EnemyBehaviourFunctions[39] = ImportCallback_271;
+    EnemyBehaviourFunctions[40] = ImportCallback_272;
+    EnemyBehaviourFunctions[41] = ImportCallback_273;
+    EnemyBehaviourFunctions[42] = ImportCallback_274;
+    EnemyBehaviourFunctions[43] = ImportCallback_275;
+    EnemyBehaviourFunctions[44] = ImportCallback_276;
+    EnemyBehaviourFunctions[45] = ImportCallback_277;
+    EnemyBehaviourFunctions[46] = ImportCallback_278;
+    EnemyBehaviourFunctions[47] = ImportCallback_279;
+    EnemyBehaviourFunctions[48] = ImportCallback_280;
+    EnemyBehaviourFunctions[49] = ImportCallback_281;
+    EnemyBehaviourFunctions[50] = ImportCallback_282;
+    EnemyBehaviourFunctions[51] = ImportCallback_283;
+    EnemyBehaviourFunctions[52] = ImportCallback_284;
+    EnemyBehaviourFunctions[53] = ImportCallback_285;
+    EnemyBehaviourFunctions[54] = ImportCallback_286;
+    EnemyBehaviourFunctions[55] = ImportCallback_287;
+    EnemyBehaviourFunctions[56] = ImportCallback_288;
+    EnemyBehaviourFunctions[57] = ImportCallback_289;
+    EnemyBehaviourFunctions[58] = ImportCallback_290;
+    EnemyBehaviourFunctions[59] = ImportCallback_291;
+    EnemyBehaviourFunctions[60] = ImportCallback_292;
+    SmokeEmitterDescriptors[0].fn = ImportCallback_293;
+    SmokeEmitterDescriptors[1].fn = ImportCallback_294;
+    SmokeEmitterDescriptors[2].fn = ImportCallback_295;
+    SmokeEmitterDescriptors[3].fn = ImportCallback_296;
+    SmokeEmitterDescriptors[4].fn = ImportCallback_297;
+    SmokeEmitterDescriptors[5].fn = ImportCallback_298;
+    SmokeEmitterDescriptors[6].fn = ImportCallback_299;
+    SmokeEmitterDescriptors[7].fn = ImportCallback_300;
+    SmokeEmitterDescriptors[8].fn = ImportCallback_301;
+    SmokeEmitterDescriptors[9].fn = ImportCallback_302;
+    SmokeEmitterDescriptors[10].fn = ImportCallback_303;
+    SmokeEmitterDescriptors[11].fn = ImportCallback_304;
+    SmokeEmitterDescriptors[12].fn = ImportCallback_305;
+    SmokeEmitterDescriptors[13].fn = ImportCallback_306;
+    SmokeEmitterDescriptors[14].fn = ImportCallback_307;
+    SmokeEmitterDescriptors[15].fn = ImportCallback_308;
+    SmokeEmitterDescriptors[16].fn = ImportCallback_309;
+    SmokeEmitterDescriptors[17].fn = ImportCallback_310;
+    SmokeEmitterDescriptors[18].fn = ImportCallback_311;
+    SmokeEmitterDescriptors[19].fn = ImportCallback_312;
+    SmokeEmitterDescriptors[20].fn = ImportCallback_313;
+    SmokeEmitterDescriptors[21].fn = ImportCallback_309;
     return 1;
 }

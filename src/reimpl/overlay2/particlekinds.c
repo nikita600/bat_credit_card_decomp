@@ -583,7 +583,7 @@ u32 ParticleHotEmber(Particle *p)
 int SmokeEmitterState(Fsm *f)
 {
     SmokeEmitterObj *o = (SmokeEmitterObj *)f->obj;
-    SmokeDesc *e = SmokeEmitterDescriptors + o->desc;
+    SmokeDesc *e = SmokeEmitterDescriptors + (o->desc - 0x40);
     u32 st = f->state;
     s32 dist;
     s32 v;

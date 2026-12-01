@@ -6,7 +6,6 @@
 
 GVAR(u16, EffectModeValue);
 GVAR(u16, ShotIntervalTable, []);
-GVAR(u16, ProjectileSpawnFlags, []);
 GVAR(u16, WaveAccum);
 GVAR(u16, WaveStep);
 

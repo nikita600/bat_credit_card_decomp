@@ -35,7 +35,7 @@
 #define CORE_ASSERT_FAIL(fmt1, fmt2, file, line) \
     do { \
         DebugPrintf(DebugAssertTitle); \
-        DebugPrintf(DebugFileLineFormat, (u32)(uptr)(file), (line)); \
+        DebugPrintf(DebugFileLineFormat, (file), (line)); \
         printf((fmt1), DebugAssertTitle); \
         printf((fmt2), DebugFileLineFormat, (file), (line)); \
         PLAT_TRAP(); \
@@ -45,8 +45,8 @@
 /* Same with a message (used by ifffile.c). */
 #define CORE_ASSERT_MSG_FAIL(fmt1, fmt2, msg, file, line) \
     do { \
-        DebugPrintf(DebugMessageFormat, (u32)(uptr)(msg)); \
-        DebugPrintf(DebugFileLineFormat, (u32)(uptr)(file), (line)); \
+        DebugPrintf(DebugMessageFormat, (msg)); \
+        DebugPrintf(DebugFileLineFormat, (file), (line)); \
         printf((fmt1), DebugAssertTitle, (msg)); \
         printf((fmt2), DebugFileLineFormat, (file), (line)); \
         PLAT_TRAP(); \
@@ -377,10 +377,10 @@ GVAR(const char *, MessageStringTable, [64]);         /* message strings by id (
 GVAR(char, IlistSourceName, []);       /* "source/core/ilist.c" */
 /* Debug text: these words hold pointers to constant strings. */
 GVAR(char, DebugLineFormat, []);     /* "%s" + newline */
-GVAR(u32, DebugAssertTitle);    /* -> "-Assert failed-" */
-GVAR(u32, DebugFatalTitle);     /* -> "-Fatal Error-" */
-GVAR(u32, DebugMessageFormat);     /* -> "Fail: %s" */
-GVAR(u32, DebugFileLineFormat);    /* -> "%s, line: %d" */
+GVAR(const char *, DebugAssertTitle);    /* -> "-Assert failed-" */
+GVAR(const char *, DebugFatalTitle);     /* -> "-Fatal Error-" */
+GVAR(const char *, DebugMessageFormat);     /* -> "Fail: %s" */
+GVAR(const char *, DebugFileLineFormat);    /* -> "%s, line: %d" */
 /* source/core/menus.c */
 GVAR(char, MenusNestedMsg, []);        /* "Menus nested too deeply" */
 GVAR(char, MenusSourceName, []);        /* "source/core/menus.c" */
@@ -1323,18 +1323,15 @@ typedef struct MoveOut {
 
 struct Particle;
 
-/* Record of the table ProjectileKinds / ShotDamageRecords (40 bytes); only the fields used so far. */
+/* Record of the table ProjectileKinds (40 bytes in the file); only the fields used so far. */
 struct Particle;
 
 typedef u32 (*ParticleFn)(struct Particle *);   /* particle function */
 
 
 typedef struct ProjKind {
-    union {
-        u16 f00;                 /* 0x00 (ShotDamageRecords: index) */
-        u32 w00;                 /* ProjectileKinds: state function of the projectile */
-    };
-    u32 f04;          /* 0x04 */
+    FileSlotFn state;            /* 0x00: state function of the projectile */
+    FileSlotFn nextState;        /* 0x04: state function it switches to */
     ParticleFn fn; /* 0x08: particle function of the projectile's particle list */
     u16 flags;                   /* 0x0C: 0x20/0x40/0x100 = hit effects, bit 9 = no sound stop */
     u16 dmg;                     /* 0x0E: damage (players) */
@@ -1349,8 +1346,10 @@ typedef struct ProjKind {
     u16 effect;                  /* 0x1E: hit effect emitter */
     u16 sound;                   /* 0x20: hit sound */
     u16 launchSound;                     /* 0x22: launch sound */
-    u8 pad24[4];
+    u16 damageIndex;             /* 0x24: GetShotDamageIndex */
+    u8 pad26[2];
 } ProjKind;
+GVAR(ProjKind, ProjectileKinds, [37]);
 
 struct Particle;
 

@@ -57,7 +57,6 @@ u8 EventKind3Index;
 u8 EventShuffleFlags[4];
 u32 *SavedOrderingTable;
 u32 NostalgiaHighScore;
-SmokeDesc SmokeEmitterDescriptors[7];
 struct FileSlot *EncounterSlot;
 void *EncounterPointer;
 u8 EnemyHitPending;
@@ -228,7 +227,6 @@ const StateObj StateObjs_ovl2[] = {
     { sizeof(EventShuffleFlags), &EventShuffleFlags },
     { sizeof(SavedOrderingTable), &SavedOrderingTable },
     { sizeof(NostalgiaHighScore), &NostalgiaHighScore },
-    { sizeof(SmokeEmitterDescriptors), &SmokeEmitterDescriptors },
     { sizeof(EncounterSlot), &EncounterSlot },
     { sizeof(EncounterPointer), &EncounterPointer },
     { sizeof(EnemyHitPending), &EnemyHitPending },
@@ -341,7 +339,7 @@ const StateObj StateObjs_ovl2[] = {
     { sizeof(ParticleActiveCount), &ParticleActiveCount },
     { 0, NULL }
 };
-const int StateObjCount_ovl2 = 165;
+const int StateObjCount_ovl2 = 164;
 
 /* debug flavour (gen_layout.py --guard): the unreadable page behind each state object */
 typedef struct {

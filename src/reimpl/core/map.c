@@ -1712,8 +1712,8 @@ u16 DrawMapMarkers(MapRect *r, int px, int pz)
                     cx = StartPosX[0] >> 6;
                     cz = StartPosZ[0] >> 6;
                 } else {
-                    int a = *(u16 *)FallbackStartCellX;
-                    int b = *(u16 *)FallbackStartCellZ;
+                    int a = LevelTable[1].x;
+                    int b = LevelTable[1].z;
 
                     cx = (u32)(a - 0x20 < 0 ? a + 0x1F : a - 0x20) >> 6;
                     cz = (u32)(b - 0x20 < 0 ? b + 0x1F : b - 0x20) >> 6;

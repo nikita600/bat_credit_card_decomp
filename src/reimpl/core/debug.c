@@ -19,7 +19,7 @@ GVAR(PauseHookFn, ConsolePauseHook);
 u32 DebugPutChar(u32 col, u32 ch);
 
 #ifdef PLATFORM_PC
-#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine((const char *)(uptr)(u32)(text))
+#define PLAT_CONSOLE_LINE(text) Plat_ConsoleLine(text)
 #define PLAT_CONSOLE_CHAR(ch) Plat_ConsoleChar(ch)
 #define CONSOLE_IS_OFF() 0
 
@@ -129,16 +129,16 @@ int GetDebugMessageIndex(void)
 // 0x8004D1AC
 /* Stores `msg` as the next console line (cut to 59 characters) and advances. Does nothing when the console is
  * off. */
-void AddDebugMessage(u32 msg)
+void AddDebugMessage(const char *msg)
 {
     PLAT_CONSOLE_LINE(msg);
     if (!(DebugConsoleFlags & 1)) {
         return;
     }
-    if (strlen((const char *)(uptr)(u32)msg) < 0x3D) {
-        strcpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)(uptr)(u32)msg);
+    if (strlen(msg) < 0x3D) {
+        strcpy((char *)ConsoleLines[(s16)ConsoleWriteLine], msg);
     } else {
-        strncpy((char *)ConsoleLines[(s16)ConsoleWriteLine], (const char *)(uptr)(u32)msg, 0x3B);
+        strncpy((char *)ConsoleLines[(s16)ConsoleWriteLine], msg, 0x3B);
         ConsoleLines[(s16)ConsoleWriteLine][0x3B] = 0;
     }
     ConsoleLastLine = ConsoleWriteLine;
@@ -148,7 +148,7 @@ void AddDebugMessage(u32 msg)
 // 0x8004D278
 /* printf-like message into the console: `kind` is the number of values that follow the format (0..2; the
  * variants differ in the values handed to sprintf), anything else gives a one character line. */
-void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
+void AddConsoleMessage(const char *fmt, int kind, u32 a, u32 b, u32 c)
 {
     char buf[0x40];
 
@@ -159,20 +159,20 @@ void AddConsoleMessage(u32 fmt, int kind, u32 a, u32 b, u32 c)
     case 0:
     case 1:
     case 2:
-        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b);
+        sprintf(buf, fmt, a, b);
         break;
     case 3:
-        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b, c);
+        sprintf(buf, fmt, a, b, c);
         break;
     default:
         buf[0] = DebugNullChar;
         break;
     }
-    AddDebugMessage((u32)(uptr)buf);
+    AddDebugMessage(buf);
 }
 
 // 0x8004D350
-void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
+void AddDebugMessageByKind(const char *fmt, int kind, const char *a, int b, int c)
 {
     char buf[0x40];
 
@@ -182,16 +182,16 @@ void AddDebugMessageByKind(u32 fmt, int kind, const char *a, int b, int c)
     switch ((s16)kind) {
     case 0:
     case 1:
-        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b);
+        sprintf(buf, fmt, a, b);
         break;
     case 2:
-        sprintf(buf, (const char *)(uptr)(u32)fmt, a, b, c);
+        sprintf(buf, fmt, a, b, c);
         break;
     default:
         buf[0] = DebugNullChar;
         break;
     }
-    AddDebugMessage((u32)(uptr)buf);
+    AddDebugMessage(buf);
 }
 
 // 0x8004D40C
@@ -212,7 +212,7 @@ void EmptyDebugFunc2(void)
 /* Prints the halt message and calls the halt hook for ever (if there is one). */
 void HaltProgram(void)
 {
-    DebugPrintf((u32)(uptr)InternalErrorText);
+    DebugPrintf(InternalErrorText);
     if (ConsoleHaltHook) {
         for (;;) {
             ConsoleHaltHook();
@@ -225,7 +225,7 @@ void HaltProgram(void)
 void DebugPause(void)
 {
     if (ConsolePauseHook) {
-        DebugPrintf((u32)(uptr)ProgramPausedText);
+        DebugPrintf(ProgramPausedText);
         ConsolePauseHook();
     }
 }
@@ -266,14 +266,14 @@ u32 ConsolePutChar(u32 col, u32 ch)
 
 // 0x8004D590
 /* printf-like output through the character hook PrintCharHook (col, ch -> new col); the hook gets a final 0 byte.
- * Conversions: %c, %s, %d / %i, %u, %x and the long forms %ld %li %lu %lx (every argument is one 32 bit word). The
+ * Conversions: %c, %s (a string pointer), %d / %i, %u, %x and the long forms %ld %li %lu %lx (one 32 bit word each). The
  * converter is simple and keeps the quirks of the original: plain %d prints a '-' when bit 15 of the value is set
  * (and then the magnitude of the 32 bit value), long forms never print a sign, the first digit is not taken from
  * the digit table and %x divides with 10000 / 16 steps. Does nothing when no hook is installed. */
-void DebugPrintf(u32 fmt, ...)
+void DebugPrintf(const char *fmt, ...)
 {
     __builtin_va_list ap;
-    const u8 *p = (const u8 *)(uptr)(u32)fmt;
+    const u8 *p = (const u8 *)fmt;
     u32 col = 0;
     u32 digit = 0;
 
@@ -298,7 +298,7 @@ void DebugPrintf(u32 fmt, ...)
             break;
         }
         case 's': {
-            const u8 *s = (const u8 *)(uptr)(u32)__builtin_va_arg(ap, u32);
+            const u8 *s = __builtin_va_arg(ap, const u8 *);
             u32 ch;
 
             p++;

@@ -19,7 +19,7 @@ GVAR(u16, ButtonLayoutTable, []);                 /* rows of 16 indices into Def
 void ResetPadMarkers(PadPort *p);
 
 // 0x800433B0
-u32 GetPadLayoutEntry(int a)
+const void *GetPadLayoutEntry(int a)
 {
     return PadLayoutTable[(s16)a];
 }

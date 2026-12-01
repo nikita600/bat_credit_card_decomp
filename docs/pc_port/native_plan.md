@@ -115,6 +115,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       Both replays (3,000 gameplay frames and 2,200 frames with movies) are identical on x86 AND x64. The replays do not cover everything:
       x64 still relies on addresses below 4 GB where a pointer is held in a 32 bit word. Left: pointer words in untyped tables
       (`src/data/bind_*.c`), the `uptr` casts (`tools/ptr_audit.py --remaining`), removal of `PTR32_HANDLES` / `P32`.
+      Untyped tables (2026-12-01): no data bindings are left; every table that held four byte pointers is a typed native table
+      (`ProjectileKinds[37]`, enemy / pickup state functions, smoke descriptors, level names, debug titles ...). Words that no code reads are
+      listed in `UNUSED_WORDS` (tools/codegen/gen_objects.py). Several arrays had estimated lengths that were too short or windows under
+      separate names (`ShotDamageRecords`, `EnemyDistanceTable`, `ProjectileSpawnFlags` were fields of `ProjectileKinds`). The debug console
+      takes string pointers. Both replays are identical on x86 and x64. Left: 105 `uptr` casts and 17 raw field accesses
+      (`tools/ptr_audit.py --remaining`), removal of `P32` / `PTR32_HANDLES` and of the now empty binding machinery.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

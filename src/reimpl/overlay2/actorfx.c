@@ -1740,7 +1740,7 @@ count:
         EndOrbitingSparks(s0);
     }
     f->state = 3;
-    f->callback = (FileSlotFn)(uptr)s3->f04;
+    f->callback = s3->nextState;
 spawn:
     if (s3->id != 0) {
         StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
@@ -1857,7 +1857,7 @@ count:
         }
     }
     f->state = 3;
-    f->callback = (FileSlotFn)(uptr)s3->f04;
+    f->callback = s3->nextState;
 spawn:
     StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
@@ -2070,8 +2070,8 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
     if ((kind & 0xFFFF) >= 0x18) {
         kind = kind_ - 2;
     }
-    rec = (ProjKind *)ProjectileKinds + (kind & 0xFFFF);
-    slot = AllocFileSlot((FileCb)(uptr)(u32)rec->w00, -1);
+    rec = ProjectileKinds + (kind & 0xFFFF);
+    slot = AllocFileSlot((FileCb)rec->state, -1);
     if (slot == NULL) {
         return NULL;
     }

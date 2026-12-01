@@ -146,7 +146,7 @@ u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
         if ((u16)s2 == 0) {
             return 0;
         }
-        s1 = ((const ProjKind *)(ProjectileKinds + (id - 0x10) * 40))->id;
+        s1 = ProjectileKinds[id - 0x10].id;
         s5 = 1;
         goto set_m2;
     case 48: case 49: case 51: case 52: case 53: case 54: case 55: case 56:
@@ -814,7 +814,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         return NULL;
     }
     RemapPickupIdByRound(e, e->id);
-    slot = AllocFileSlot((FileCb)(uptr)(u32)PickupStateFunctions[e->kind], -1);
+    slot = AllocFileSlot((FileCb)PickupStateFunctions[e->kind], -1);
     if (slot == NULL) {
         return NULL;
     }
@@ -1154,7 +1154,7 @@ int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f)
 /* Halfword 0 of the 40 byte record idx of the table ShotDamageRecords. */
 s16 GetShotDamageIndex(s16 idx)
 {
-    return ((const ProjKind *)(ShotDamageRecords + idx * 40))->f00;
+    return ProjectileKinds[idx].damageIndex;
 }
 
 // 0x800B8520
@@ -1167,7 +1167,7 @@ void InitSlotObject(Fsm *s)
     o->particles = 0;
     o->kind = 0;
     o->timer = 0;
-    o->w44 = ProjectileKinds + (u8)s->flags * 40;
+    o->proj = &ProjectileKinds[(u8)s->flags];
 }
 
 // 0x800B8558

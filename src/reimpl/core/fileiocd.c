@@ -58,7 +58,7 @@ int SearchAssetOnCd(AssetEntry *entry)
         }
     }
     if (AssetDebugFlags & 1) {
-        DebugPrintf((u32)(uptr)(found ? SearchOkFormat : SearchFailFormat), (u32)(uptr)name);
+        DebugPrintf(found ? SearchOkFormat : SearchFailFormat, name);
     }
     return found;
 }
@@ -124,7 +124,7 @@ u16 LoadAssetFromCd(void)
                 CdRetryCounter = 0;
                 busy = 0;
                 if (AssetDebugFlags & 1) {
-                    DebugPrintf((u32)(uptr)CdLoadedOkText);
+                    DebugPrintf(CdLoadedOkText);
                 }
             }
         }
@@ -239,7 +239,7 @@ int LoadAsset(AssetEntry *entry)
         entry->flags |= 1;
         if (AssetDebugFlags & 1) {
             sprintf(buf, LoadMessageFormat, entry->id);
-            DebugPrintf((u32)(uptr)AssetLoadedFormat, buf, entry->size);
+            DebugPrintf(AssetLoadedFormat, buf, entry->size);
         }
     }
     return result;
