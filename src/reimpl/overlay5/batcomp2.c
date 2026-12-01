@@ -1650,6 +1650,16 @@ void DrawRecordDetail(u32 pidx_, const void *unused1, const void *unused2, Event
     }
     SavedOrderingTable = CurrentOrderingTable;
     CurrentOrderingTable = SavedOrderingTable + 0x20;
+#ifdef PLATFORM_PC
+    /* The title and the kind 1 text are optional. On the PS1 a NULL %s prints nothing (the BIOS strlen gives 0);
+     * the host sprintf would print "(null)". */
+    if (str2 == NULL) {
+        str2 = "";
+    }
+    if (s7 == NULL) {
+        s7 = "";
+    }
+#endif
     sprintf(BC->line, ThreeStringsFormat, str2, str1, s7);
     area.x = DisplayedBuffer->clipX + (u16)e->text.x;
     area.y = DisplayedBuffer->clipY + (u16)e->text.y;
