@@ -4,7 +4,7 @@ State of 2026-12-01, commit `7563136`: **51 functions** differ from the original
 
 A failure means "the C and the original behaved differently on some random input". It can be a bug in the C, a limit of the test or a bad test setup. **None of these have been analysed yet.** Both PS1 test images (including the one with everything from C) run in DuckStation, but how many of these functions that play reached is unknown.
 
-## Progress (2026-12-01): 15 resolved, 36 left
+## Progress (2026-12-01): 27 resolved, 24 left
 
 The tables below still describe the state of `7563136`; remove nothing from them without updating this section. The resolved
 functions pass `difftest.py -m ovl2 -n 1500 --no-sym`; no mutation checks were done. Setups: `tools/difftest_cases/ovl2_misc.py`.
@@ -25,6 +25,17 @@ does not).
 
 **Test only, the C was right:** `ApplyHit`, `ComputeDamageFalloff` (division by zero), `FindByteInBuffer` (endless loop for
 counts above 127), `CopyParticleColour`, `EmptyDebugFunc3` (the asm falls through into the next symbol).
+
+**Map lights and particles (12 more):** the C was right except for one harmless value (`SmokeEmitterState` stored 1 instead of
+the object pointer in a field that is only tested against zero). The failures came from random data: `StepLightRecords`,
+`SwitchOffMapLight`, `UpdatePieceLights`, `UpdateMapLights`, `StartCellLightFlashes`, `AllocActorParticle`,
+`ParticleExpandingRing`, `InitParticleFromEmitter`, `CreateDebrisParticle`, `SpawnDebrisCloud`, `SmokeEmitterState`,
+`DrawFlareSpiral`.
+
+**Left:** the 9 graphics functions, `FinishSceneSetup`, `BigEnemyState`, `WalkRay` (main EXE) and in OVERLAY2
+`BouncingThrownObjectState`, `BouncingThrownObjectState2`, `CreateHelperObject`, `DrawGadgetCarousel`, `EnemyHitState`,
+`FillObjectVertexCache`, `InitEnemyObject`, `InitWorldAfterLoad`, `MakeNodeGraphSymmetric`, `ResetActorMotion`,
+`SpawnBossProjectileEffect`, `SpawnProjectile`.
 
 Reproduce (WSL), with 60 random cases and seed 1 as here:
 
