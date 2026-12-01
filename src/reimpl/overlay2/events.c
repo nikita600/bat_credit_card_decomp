@@ -81,7 +81,7 @@ void ShuffleEventOrder(void)
 // 0x800BEEF8
 /* Fires an event: kind 6 records run ChangeEventRecordCounter first; a record that has not fired yet gets 0x1000 / 0x80 set and bumps
  * the counter FiredEventCount. Returns 1 when it fired just now, 0 when it had fired before. */
-u16 FireEvent(u16 id)
+int FireEvent(u16 id)
 {
     EventRecord *r = &EventRecords[id];
 
@@ -318,31 +318,29 @@ u16 CollectEvents(u16 *list, u16 max, u16 b03, s16 b02, u16 kind, u16 mode)
 {
     u16 n = 0;
     u16 i;
+    EventRecord *events;
 
-    for (i = 0; i < 0xC8; i++) {
-        EventRecord *r;
-
-        if (n >= max) {
+    for (i = 0, events = EventRecords; i < 0xC8; i++) {
+        if (n >= (u16)max) {
             continue;
         }
-        r = &EventRecords[i];
-        if (r->flags == 0) {
+        if (events[i].flags == 0) {
             continue;
         }
-        if (r->flags & 0x1000) {
+        if (events[i].flags & 0x1000) {
             if (mode == 1) {
                 continue;
             }
         } else if (mode == 0) {
             continue;
         }
-        if (kind != EV_KIND(r)) {
+        if (kind != EV_KIND(&events[i])) {
             continue;
         }
-        if (b03 != 0xFF && b03 != r->b03) {
+        if (b03 != 0xFF && b03 != events[i].b03) {
             continue;
         }
-        if (b02 != -1 && b02 != r->b02) {
+        if (b02 != -1 && b02 != events[i].b02) {
             continue;
         }
         list[n] = i;
@@ -530,18 +528,20 @@ u16 FireRandomKind0Event(void)
     u16 list[0x20];
     u16 found;
     u16 n = 0;
+    u16 at = 0;
     u16 i;
 
     for (i = 0; i < 0x20; i++) {
         if (CollectUnfiredEvents(&found, 1, 0xFF, (s16)i, 0) != 0) {
-            list[n] = found;
+            list[at] = found;
+            at++;
             n++;
         }
     }
-    if (n == 0) {
-        return 0;
+    if (n != 0) {
+        return FireEvent(list[(u16)GetRandomNumber() % n]);
     }
-    return FireEvent(list[(u16)GetRandomNumber() % n]);
+    return 0;
 }
 
 // 0x800BFCEC

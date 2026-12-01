@@ -1,6 +1,6 @@
 # PS1 build with the original compiler: plan (parked)
 
-Written 2026-12-01. Status: **step 1 is done (2026-12-01); steps 2-5 are not started.**
+Written 2026-12-01. Status: **steps 1 and 2 are done (2026-12-01); steps 3-5 are not started.**
 
 ## Goal
 
@@ -51,6 +51,7 @@ with `parse_obj` from `tools/psyq_objs.py`. It is `tools/analysis/match_sdk.py`:
 pip install --target build/pylib libclang
 set PSYQ_SDK=<folder with COMPILER and PSYQ>      (PowerShell: $env:PSYQ_SDK = '...')
 python tools/analysis/match_sdk.py [--errors] [--list close] [source substring ...]
+python tools/analysis/match_sdk.py --diff <function>      (mine and the original side by side)
 ```
 
 What GCC 2.7 / ASPSX do not accept, and how it is handled:
@@ -89,11 +90,36 @@ C version of the hand written render core, which cannot match anyway: the PS1 bu
 
 "Match" masks the addresses the linker fills in, so **an access to the wrong global is not detected yet** (step 3).
 
+### Price of one function (step 2)
+
+A random sample (seed 1998) of 11 "close" functions from all similarity bands, 56-444 bytes. **7 now match, 4 do not** after
+4-10 attempts each. All 11 passed difftest (`-n 1500 --no-sym`) after the edits.
+
+| Function | Result | What it took |
+|---|---|---|
+| ParticleFadingSpark | match, 1st try | order of two statements |
+| StartMoveBy | match, 1st try | `s16` instead of `u16` for a local array |
+| GetMessageFileSize | match, 1st try | sign extended table index |
+| FreeAllPooledSlots | match, 2nd try | `u32` loop counter |
+| ResumeSound | match, 3rd try | element pointer declared inside the loop |
+| ParticleTumblingDebris | match, 2nd try | no temporary for a value stored later |
+| FireRandomKind0Event | match, 4th try | two counters; `FireEvent` returns `int`, not `u16` |
+| CollectEvents | 98%, one hoisted `andi` | |
+| StartNextDifficultyRound | 98%, instruction order | `switch`; also wants `AreaVariant` declared as a scalar |
+| DrawSelectionMarker | 94%, instruction order | order of the locals fixed the frame |
+| LoadSong | unchanged (reverted) | strength reduction picks other induction variables |
+
+Causes that repeat: signedness and width of locals, loop shape (counter type, pointer or index), statement and declaration
+order, and **declarations in headers** (array `x[]` where the original had a scalar, return types). The last kind is a
+global pass that can fix many functions at once and has not been tried.
+
+Extrapolation (rough, from 11 samples): about two thirds of the 688 "close" functions are cheap, which would take the match
+share from 31% to about 55%. Nothing was measured for the 593 "different" ones; expect them to be much more expensive.
+
 ## The plan
 
 1. **Compile everything.** Done, see the measurement above.
-2. **Price one function.** Take about ten "close" functions and edit the C until they match. Without this number the matching
-   route cannot be estimated.
+2. **Price one function.** Done, see above.
 3. **Compare addresses too.** Link at the original addresses (or check every relocation), so that a match really means identical.
 4. **Decide.** If the price is acceptable, build the PS1 version with `CC1PSX`: no surprises from a modern compiler such as the
    `$gp` one, and matched functions need no emulator test.

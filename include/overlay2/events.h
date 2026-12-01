@@ -5,7 +5,7 @@
 #include "ovl2.h"
 
 void ShuffleEventOrder(void);
-u16 FireEvent(u16 id);
+int FireEvent(u16 id);
 void ResetEvent(u16 id);
 void MarkCompletedGroups(void);
 u16 CountGroupMatches(const EventRecord *rec, const u16 *arr, u16 *out);

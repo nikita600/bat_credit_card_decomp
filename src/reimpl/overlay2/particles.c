@@ -530,8 +530,8 @@ u32 ParticleFadingSpark(Particle *p)
     }
     if (p->b28 < 0xA) {
         p->r = p->r - 0xC;
-        p->b = p->b - 0x19;
         p->g = p->g - 0x10;
+        p->b = p->b - 0x19;
     }
     p->angZ = (p->angZ + GetRandomNumber()) & 0xFFF;
     return 1;

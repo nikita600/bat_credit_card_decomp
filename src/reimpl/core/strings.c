@@ -146,9 +146,9 @@ int GetMessageFileSize(AssetEntry *asset, int kind)
 
     sub[3] = kind;
     for (i = 0; i < 7; i++) {
-        sub[0] = MessageFileNames[i][0];
-        sub[1] = MessageFileNames[i][1];
-        sub[2] = MessageFileNames[i][2];
+        sub[0] = MessageFileNames[(s16)i][0];
+        sub[1] = MessageFileNames[(s16)i][1];
+        sub[2] = MessageFileNames[(s16)i][2];
         size = GetSubFileSize(asset, sub);
         if (biggest < size) {
             biggest = size;

@@ -192,8 +192,10 @@ void ResumeSound(void)
     if (SfxFlags[0] & 2) {
         SfxFlags[0] = SfxFlags[0] & 0xFFFD;
         for (i = 0; i < 24; i++) {
-            if (SoundChannels[i].flags & 8) {
-                SoundChannels[i].flags &= 0xFFF7;
+            SoundChan *chan = &SoundChannels[i];
+
+            if (chan->flags & 8) {
+                chan->flags &= 0xFFF7;
             }
         }
     }

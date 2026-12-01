@@ -894,14 +894,16 @@ void StartNextDifficultyRound(void)
     round++;
     AreaVariant[0] = round;
     GameStateFlags[0] = (GameStateFlags[0] & ~0x88) | 0x4000;
-    if (round == 1) {
+    switch (round) {
+    case 0:
+        CurrentLevelRecord = (u8 *)MissionLevelTableRound0;
+        break;
+    case 1:
         CurrentLevelRecord = (u8 *)MissionLevelTableRound1;
-    } else if (round < 2) {
-        if (round == 0) {
-            CurrentLevelRecord = (u8 *)MissionLevelTableRound0;
-        }
-    } else if (round == 2) {
+        break;
+    case 2:
         CurrentLevelRecord = (u8 *)MissionLevelTableRound2;
+        break;
     }
     MissionsDone = 0;
     ClearScriptVars(0x58, 0x6D);

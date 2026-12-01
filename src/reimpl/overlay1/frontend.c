@@ -1137,8 +1137,8 @@ void OptionsScreen(void)
  * angle / 2 around z, colour taken from the table SelectionColours by the saved selection SelectedEntry. */
 void DrawSelectionMarker(int x, int y, int z, int angle)
 {
-    s16 rot[3];
     Matrix mat;
+    s16 rot[3];
 
     rot[0] = -ANGLE_QUARTER;
     rot[1] = 0;

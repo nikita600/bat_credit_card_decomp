@@ -327,8 +327,6 @@ u32 ParticleSmokeRing(Particle *p)
  * that speed and falls (y speed -10 down to -0x63). Returns 1. */
 u32 ParticleTumblingDebris(Particle *p)
 {
-    s32 s0;
-
     if (!(p->flags & 4)) {
         p->angX = 0;
         p->angY = 0;
@@ -338,13 +336,12 @@ u32 ParticleTumblingDebris(Particle *p)
         (p->z = 0x7F - (GetRandomNumber() & 0xFF));
         p->velX = 0x1F - (GetRandomNumber() & 0x3F);
         p->velY = GetRandomNumber() & 0x7F;
-        s0 = 0x1F - (GetRandomNumber() & 0x3F);
+        p->velZ = 0x1F - (GetRandomNumber() & 0x3F);
         p->w = 0x20;
         p->h = 0x40;
         p->b28 = 0x40;
         p->b29 = 0x52;
         p->flags = 4;
-        p->velZ = s0;
         p->r = 0x50;
         p->g = 0x50;
         p->b = 0x50;

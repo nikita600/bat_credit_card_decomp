@@ -25,7 +25,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from anon_members import name_members
 from modules import NAMES, Module
-from psyq_objs import parse_obj
+from psyq_objs import linear, parse_obj
 
 WORK = os.path.abspath(os.path.join('build', 'ms'))          # short on purpose: ASPSX fails on long paths
 CPP = os.environ.get('PSYQ_CPP', r'C:\msys64\mingw32\bin\gcc.exe')
@@ -106,9 +106,18 @@ def build(index, opt, g):
     funcs = {}
     for i, start in enumerate(starts):
         end = starts[i + 1] if i + 1 < len(starts) else len(text)
-        relocs = [(off, ty) for off, ty, _ in o['relocs'][text_id] if start <= off < end]
+        relocs = [(off, ty, target(o, e)) for off, ty, e in o['relocs'][text_id] if start <= off < end]
         funcs[labels[start]] = (text[start:end], relocs, start)
     return funcs, None
+
+
+def target(obj, expression):
+    """The symbol (+ offset) a relocation of a PsyQ object points at, for the diff listing."""
+    term, addend = linear(expression)
+    if not term:
+        return '?'
+    name = obj['syms'][term[1]][3] if term[0] == 'sym' else obj['names'][term[1]]
+    return name + ('%+d' % addend if addend else '')
 
 
 def masked(words, kinds):
@@ -129,7 +138,7 @@ def shape(word):
 
 
 def compare(code, relocs, start, orig):
-    kinds = {(off - start) // 4: ty for off, ty in relocs}
+    kinds = {(off - start) // 4: ty for off, ty, _ in relocs}
     mine = list(struct.unpack('<%dI' % (len(code) // 4), code[:len(code) // 4 * 4]))
     theirs = list(struct.unpack('<%dI' % (len(orig) // 4), orig[:len(orig) // 4 * 4]))
     while len(mine) > len(theirs) and mine[-1] == 0:
@@ -144,6 +153,69 @@ def compare(code, relocs, start, orig):
     return ('close' if ratio >= 0.85 else 'different'), ratio
 
 
+def disassemble(code):
+    path = os.path.join('build', 'ms', 'diff.bin')
+    with open(path, 'wb') as f:
+        f.write(code)
+    out = subprocess.run(['wsl', '-e', 'mipsel-linux-gnu-objdump', '-D', '-z', '-b', 'binary', '-m', 'mips:3000', '-EL',
+                          path.replace(os.sep, '/')], capture_output=True, text=True, check=True).stdout
+    return [' '.join(l.split('	')[2:]) for l in out.splitlines() if re.match(r'\s*[0-9a-f]+:	', l)]
+
+
+def annotate_original(words, names):
+    """Names behind jal targets and lui / low part pairs of the original (linear register tracking, for reading only)."""
+    high, notes = {}, {}
+    for i, w in enumerate(words):
+        op, rs, rt, imm = w >> 26, (w >> 21) & 31, (w >> 16) & 31, w & 0xFFFF
+        signed = imm - 0x10000 if imm & 0x8000 else imm
+        if op in (2, 3):
+            address = 0x80000000 | (w & 0x3FFFFFF) << 2
+            notes[i] = names.get(address, '%08X' % address)
+        elif op == 15:
+            high[rt] = imm << 16
+        elif (op == 9 or 32 <= op < 48) and (rs in high or rs == 28):
+            address = ((high[rs] if rs in high else 0x80069D58) + signed) & 0xFFFFFFFF
+            notes[i] = names.get(address, '%08X' % address)
+            if op == 9 or op < 40:
+                high.pop(rt, None)
+    return notes
+
+
+def show_diff(func, module, code, relocs, start, orig):
+    words = lambda b: list(struct.unpack('<%dI' % (len(b) // 4), b[:len(b) // 4 * 4]))
+    mine, theirs = words(code), words(orig)
+    while len(mine) > len(theirs) and mine[-1] == 0:
+        mine.pop()
+    kinds = {(off - start) // 4: ty for off, ty, _ in relocs}
+    mine_notes = {(off - start) // 4: name for off, _, name in relocs}
+    names = {}
+    for m in {module.name, 'main'}:
+        for name, (address, _) in slots(Module(m)).items():
+            names.setdefault(address, name)
+    for path in module.symbol_files:
+        for line in open(path, encoding='utf8'):
+            found = re.match(r'(\w+)\s*=\s*0x([0-9A-Fa-f]+)\s*;', line)
+            if found:
+                names[int(found[2], 16)] = found[1]
+    their_notes = annotate_original(theirs, names)
+    # branch offsets are kept: they are part of the code; only linked addresses are masked
+    a = masked(mine, kinds)
+    b = masked(theirs, {i: kinds[j] for tag, i1, i2, j1, j2 in
+                        difflib.SequenceMatcher(None, [mnemonic(w) for w in theirs], [mnemonic(w) for w in mine],
+                                                autojunk=False).get_opcodes()
+                        if tag == 'equal' for i, j in zip(range(i1, i2), range(j1, j2)) if j in kinds})
+    left, right = disassemble(code[:len(mine) * 4]), disassemble(orig[:len(theirs) * 4])
+    cell = lambda text, notes, i: (text[i] + ('  <%s>' % notes[i] if i in notes else '')) if i is not None else ''
+    print('%s: mine %d instructions, original %d' % (func, len(mine), len(theirs)))
+    print('    %-52s  %s' % ('mine', 'original'))
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        for k in range(max(i2 - i1, j2 - j1)):
+            i = i1 + k if i1 + k < i2 else None
+            j = j1 + k if j1 + k < j2 else None
+            print('%3s %s %-52s  %s' % (i if i is not None else '', ' ' if tag == 'equal' else '|',
+                                       cell(left, mine_notes, i), cell(right, their_notes, j)))
+
+
 def counts(rows):
     c = collections.Counter(v[0] for v in rows)
     return 'functions %4d  match %4d  registers %3d  close %4d  different %4d' % (
@@ -154,6 +226,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--errors', action='store_true', help='print the first errors of every file that does not compile')
     parser.add_argument('--list', metavar='CLASS', help='print the functions of one class with the best flags of their file')
+    parser.add_argument('--diff', metavar='FUNC', help='print mine and the original side by side (-O2 -G0), nothing else')
     parser.add_argument('filters', nargs='*', help='only source files whose path contains one of these')
     args = parser.parse_args()
     os.makedirs(WORK, exist_ok=True)
@@ -166,6 +239,19 @@ def main():
             if not args.filters or any(f in path for f in args.filters):
                 sources.append((name, path))
     orig = {name: originals(modules[name]) for name in {n for n, _ in sources}}
+
+    if args.diff:
+        for index, (name, source) in enumerate(sources):
+            if not re.search(r'\b%s\b' % args.diff, open(source, encoding='utf8').read()):
+                continue
+            ok, errors = preprocess(index, source)
+            funcs, errors = build(index, '-O2', '0') if ok else (None, errors)
+            if funcs is None:
+                print(source, errors[:5])
+            elif args.diff in funcs and args.diff in orig[name]:
+                show_diff(args.diff, modules[name], *funcs[args.diff], orig[name][args.diff])
+                return
+        sys.exit('%s: not found' % args.diff)
 
     failed = {}
     results = collections.defaultdict(dict)                    # source -> config -> {function: (class, ratio)}
@@ -204,8 +290,9 @@ def main():
             for func, (cls, ratio) in results[source][config].items():
                 if cls == args.list:
                     print('%-40s %-32s %.2f  %s -G%s' % (source, func, ratio, *config))
-    with open(os.path.join('build', 'match_sdk.json'), 'w') as f:
-        json.dump({s: {'%s -G%s' % c: r for c, r in v.items()} for s, v in results.items()}, f)
+    if not args.filters:                                       # a partial run must not replace the full picture
+        with open(os.path.join('build', 'match_sdk.json'), 'w') as f:
+            json.dump({s: {'%s -G%s' % c: r for c, r in v.items()} for s, v in results.items()}, f)
 
 
 SDK = os.environ.get('PSYQ_SDK')

@@ -610,12 +610,12 @@ int RiseAndSinkState(Fsm *f)
 /* Start of a move by (x, y, z) over `timer` frames. */
 int StartMoveBy(Fsm *f)
 {
-    u16 v[3];
+    s16 v[3];
 
     v[0] = 0;
     v[1] = 0;
     v[2] = -16;
-    return (s16)StartObjectMove(f, v, 0x20);
+    return (s16)StartObjectMove(f, (const u16 *)v, 0x20);
 }
 
 // 0x800374F8
