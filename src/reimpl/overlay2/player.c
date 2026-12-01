@@ -1313,10 +1313,12 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
     if (obj == NULL) {
         obj = FindEnemyNearPoint(a, &w, slot);
         if (obj != NULL) {
-            o = (Actor *)obj->request;
-            int d1 = GetDistance3DExact(&q, o, 0);
-            int d2 = GetDistance3DExact((const Vec3 *)a, o, 0);
+            int d1;
+            int d2;
 
+            o = (Actor *)obj->request;
+            d1 = GetDistance3DExact(&q, o, 0);
+            d2 = GetDistance3DExact((const Vec3 *)a, o, 0);
             if (!(d1 < d2)) {
                 out->h0 = 6;
                 out->obstacle = obj;

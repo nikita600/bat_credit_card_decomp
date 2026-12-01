@@ -24,9 +24,9 @@
 #define PLAT_STACK_LEAVE()   SetSp(SavedStackPointer)
 
 /* Debugger trap (BREAK 1, 7) that the original assertions execute. */
-#define PLAT_TRAP()          __asm__ volatile("break 1, 7")
+#define PLAT_TRAP()          __asm__ volatile(".word 0x000101CD")   /* break 1, 7: ASPSX cannot parse that form */
 /* The same trap, with 0 in v0 (the original leaves the last call's result there). */
-#define PLAT_TRAP_V0_ZERO()  do { register int zero_ __asm__("v0") = 0; __asm__ volatile("break 1, 7" : : "r"(zero_)); } while (0)
+#define PLAT_TRAP_V0_ZERO()  do { register int zero_ __asm__("v0") = 0; __asm__ volatile(".word 0x000101CD" : : "r"(zero_)); } while (0)
 
 #else /* PLATFORM_PC */
 

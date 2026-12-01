@@ -1197,14 +1197,14 @@ FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw)
             rec1 = 0;
         }
         /* the original reads byte 3 even when there is no block (address 3), so the load must stay */
-        __asm__ volatile("" : "+r"(rec1));
+        __asm__ volatile("" : "=r"(rec1) : "0"(rec1));
 #ifdef PLATFORM_PC
         /* host guard: byte 3 of address 0 reads as 0 (low RAM is zero) on the PS1, NULL cannot be read on Windows */
         b3 = rec1 != 0 ? rec1->b3 : 0;
 #else
         b3 = rec1->b3;
 #endif
-        __asm__ volatile("" : "+r"(rec1));
+        __asm__ volatile("" : "=r"(rec1) : "0"(rec1));
         if (b3 != 0xD3 && m == 1 && fp == 0) {
             rec1 = 0;
         }

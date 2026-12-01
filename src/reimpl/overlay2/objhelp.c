@@ -411,9 +411,10 @@ void GetPlayerModelTables(const void *object, const u16 **xy, const u16 **z, con
         *xy = m->verts;
         *z = m->arr5;
     } else {
-        m = GetModelEntry(6);
-        const MocapObj *mocap = s0->mocap;
+        const MocapObj *mocap;
 
+        m = GetModelEntry(6);
+        mocap = s0->mocap;
         *xy = (const u16 *)mocap->vxy;
         *z = (const u16 *)mocap->vz;
     }

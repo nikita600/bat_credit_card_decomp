@@ -1,6 +1,6 @@
 # PS1 build with the original compiler: plan (parked)
 
-Written 2026-12-01. Status: **agreed to write it down and return later; no step below is started.**
+Written 2026-12-01. Status: **step 1 is done (2026-12-01); steps 2-5 are not started.**
 
 ## Goal
 
@@ -44,33 +44,54 @@ it into the repository):
 
 Both are 32-bit Windows programs and run on 64-bit Windows 10. (The notes that say GCC 2.8.x are wrong.)
 
-Pipeline that works: modern `gcc -E` (the old cpp has no variadic macros) → `CC1PSX -quiet -O2 -G0` → `ASPSX` → PsyQ object, read
-with `parse_obj` from `tools/psyq_objs.py`.
+Pipeline: modern `gcc -E` (the old cpp has no variadic macros) -> `CC1PSX -quiet -O2 -G0` -> `ASPSX` -> PsyQ object, read
+with `parse_obj` from `tools/psyq_objs.py`. It is `tools/analysis/match_sdk.py`:
 
-Pitfalls: ASPSX fails on long paths (work in a short folder); `-G8` needs `TMPDIR` / `TMP`; GCC 2.7 has no anonymous structs or unions
-inside structures and silently drops them; size check typedefs have to be removed for now.
+```
+pip install --target build/pylib libclang
+set PSYQ_SDK=<folder with COMPILER and PSYQ>      (PowerShell: $env:PSYQ_SDK = '...')
+python tools/analysis/match_sdk.py [--errors] [--list close] [source substring ...]
+```
 
-### First measurement
+What GCC 2.7 / ASPSX do not accept, and how it is handled:
 
-C of `ef20385`, no source changes. 25 of 81 files compiled, 329 of 1912 functions; best flags almost always `-O2 -G0`.
+| Problem | Handling |
+|---|---|
+| anonymous struct / union members (silently dropped) | `tools/analysis/anon_members.py` names them in the preprocessed `.i`; the sources keep them |
+| no `__builtin_va_*`, `__builtin_offsetof`, `_Static_assert` | defined on the preprocessor command line of the tool |
+| no `always_inline` | `BAT_ALWAYS_INLINE` (`include/types.h`) |
+| no declarations after statements, no `"+r"` asm constraint | write C89 and `"=r"(x) : "0"(x)` in `src/reimpl` |
+| ASPSX cannot parse `break 1, 7` | `.word 0x000101CD` in `PLAT_TRAP` |
+| ASPSX fails on long paths | work folder `build/ms` |
+
+The structure size checks (`*_size_check`) pass with GCC 2.7.
+
+### Measurement over the whole game (step 1)
+
+80 of 81 files compile, 1889 functions. Best flags: `-O2 -G0` (one file each prefers `-O3` and `-O1`).
 
 | Class | Functions | Share |
 |---|---:|---:|
-| match (same instructions) | 78 | 24% |
-| differ in registers only | 2 | 1% |
-| close (85% or more of the instruction kinds in order) | 113 | 34% |
-| different | 136 | 41% |
+| match (same instructions) | 588 | 31% |
+| differ in registers only | 20 | 1% |
+| close (85% or more of the instruction kinds in order) | 688 | 36% |
+| different | 593 | 31% |
 
-"Match" masks the addresses the linker fills in, so **an access to the wrong global is not detected yet**.
-Most of the other 56 files fail on the anonymous structs and unions.
+| Module | main | ovl1 | ovl2 | ovl3 | ovl4 | ovl5 | ovl6 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| functions | 736 | 90 | 938 | 2 | 14 | 73 | 36 |
+| match | 27% | 24% | 35% | 50% | 0% | 25% | 42% |
 
-The experiment script is `build/ps1_check/matchsdk.py` (local, not in git; `build/` gets cleaned, so move it to `tools/analysis/`
-when the work resumes). It has hard coded paths to the SDK and to the test tree of `ef20385`.
+Of the "close" ones, 20 are at 99% or more, 142 at 95-99%, 289 at 90-95%, 237 at 85-90%.
+
+The file that does not compile is `core/render.c` (global register variables after an inline function of `types.h`). It is the
+C version of the hand written render core, which cannot match anyway: the PS1 build should keep the original code there.
+
+"Match" masks the addresses the linker fills in, so **an access to the wrong global is not detected yet** (step 3).
 
 ## The plan
 
-1. **Compile everything.** Remove what GCC 2.7 does not accept (mainly the anonymous members) for the PS1 build only, without
-   changing what the PC build compiles. Result: the share of matching functions over the whole game.
+1. **Compile everything.** Done, see the measurement above.
 2. **Price one function.** Take about ten "close" functions and edit the C until they match. Without this number the matching
    route cannot be estimated.
 3. **Compare addresses too.** Link at the original addresses (or check every relocation), so that a match really means identical.

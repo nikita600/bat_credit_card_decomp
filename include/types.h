@@ -19,8 +19,15 @@ typedef __UINTPTR_TYPE__ uptr;   /* pointer sized unsigned integer */
 #define BAT_ORIGINAL_LAYOUT
 #endif
 
+/* The original compiler (GCC 2.7) has no always_inline; it inlines these at -O2. */
+#if __GNUC__ >= 3
+#define BAT_ALWAYS_INLINE static inline __attribute__((always_inline))
+#else
+#define BAT_ALWAYS_INLINE static inline
+#endif
+
 #ifdef BAT_ORIGINAL_LAYOUT
-#define BAT_INLINE static inline __attribute__((always_inline))
+#define BAT_INLINE BAT_ALWAYS_INLINE
 #define ORIG_OFFSET(type, member, off) _Static_assert(__builtin_offsetof(type, member) == (off), #type "." #member)
 #define ORIG_SIZE(type, size) _Static_assert(sizeof(type) == (size), "size of " #type)
 /* The run time slot pointer kept inside a map file record. */

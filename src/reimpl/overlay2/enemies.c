@@ -2139,7 +2139,7 @@ void JoinBorderNodes(MapObj *g)
         u32 bit = 1 << side;
         u32 w = ((u32 *)OverlayLoadArea)[(s16)(cell + GraphNeighbourOffsets[side])];
 
-        __asm__ volatile("" : "+r"(w)); /* the original reads the cell word before testing the side bit */
+        __asm__ volatile("" : "=r"(w) : "0"(w)); /* the original reads the cell word before testing the side bit */
         if ((mask & bit) == bit && (w & 0xFFF0) != 0 && (w & 0xF) != 0xF) {
             MapObj *g2 = MAP_OBJ(w & 0xF);
 

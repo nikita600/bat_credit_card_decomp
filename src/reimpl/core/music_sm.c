@@ -25,7 +25,7 @@ void UpdateChannelVoice(SoundChan *chan);
 void SetChannelPitch(SoundChan *chan);
 
 /* Ends one tick for a channel of the music: sets pitch only (nothing changed) or volume and pitch (resume). */
-static inline __attribute__((always_inline)) void music_apply(MusicState *music, SoundChan *chan)
+BAT_ALWAYS_INLINE void music_apply(MusicState *music, SoundChan *chan)
 {
     if (music->resume == 0) {
         SetChannelPitch(chan);
@@ -36,7 +36,7 @@ static inline __attribute__((always_inline)) void music_apply(MusicState *music,
 
 /* Volume of a music sound: from the sound record, shifted left by `shift`, for the two kinds of level (2, 9) that use
  * the recorded volume; -1 (the default of the sound) otherwise. */
-static inline __attribute__((always_inline)) int music_volume(int sound, int shift)
+BAT_ALWAYS_INLINE int music_volume(int sound, int shift)
 {
     int kind = CurrentLevelNumber[0];
 
@@ -47,7 +47,7 @@ static inline __attribute__((always_inline)) int music_volume(int sound, int shi
 }
 
 /* Starts a music sound as a flat op 9 command; returns the channel it got. */
-static inline __attribute__((always_inline)) s16 music_start(int sound, int vol, int prio)
+BAT_ALWAYS_INLINE s16 music_start(int sound, int vol, int prio)
 {
     SndCmd cmd;
 

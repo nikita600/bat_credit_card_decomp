@@ -176,7 +176,7 @@ void ReserveMapSlotPools(void)
 }
 #endif
 
-static inline __attribute__((always_inline)) void map_bind_unit(MapUnit *unit, int line)
+BAT_ALWAYS_INLINE void map_bind_unit(MapUnit *unit, int line)
 {
     s16 j;
 

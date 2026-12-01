@@ -34,7 +34,7 @@ typedef struct TransTex {
 } TransTex;
 
 /* Colour of one gradient corner: a wave table entry scaled by `scale` (fixed point, 12 bits). */
-static inline __attribute__((always_inline)) u8 fx_shade(u32 phase, int scale)
+BAT_ALWAYS_INLINE u8 fx_shade(u32 phase, int scale)
 {
     int level = (SineTable[phase & 0xFFF] / 300 + 0x5A) & 0xFF;
 
