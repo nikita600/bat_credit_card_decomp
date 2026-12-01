@@ -692,7 +692,7 @@ int PlayerObjectSlotState(Fsm *slot)
 
     StopAllSourceSounds(((void*)slot->obj));
     DecrementObjectHitTimer(((void*)slot->obj));
-    if (P->attacker == (u32)(uptr)slot) {
+    if (P->attacker == slot) {
         ReleaseCarriedObject(P, P, CurrentScene[0], 0);
     }
     return 2;
@@ -914,7 +914,7 @@ u8 GetStartVariant(void)
 void DetachCarriedObject(Fsm *s)
 {
     Vehicle *o = (Vehicle *)s->obj;
-    Fsm *c = (Fsm *)(uptr)(u32)o->bumped;
+    Fsm *c = (Fsm *)o->bumped;
 
     if (c != 0) {
         ((Vehicle *)c->obj)->bumped = 0;
@@ -1296,10 +1296,10 @@ void HandleObjectContact(FileSlot *a, FileSlot *b, int unused, void *d)
     } else if ((GetObjectVisibility(d) & 0xFF) == 10) {
         strong = a;
     }
-    if ((u32)(uptr)a == scene->attacker) {
+    if (a == scene->attacker) {
         hit = a;
         other = b;
-    } else if ((u32)(uptr)b == scene->attacker) {
+    } else if (b == scene->attacker) {
         hit = b;
         other = a;
     }
@@ -1502,7 +1502,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     va->pushZ = va->pushZ - (az << 3);
     vb->pushX = vb->pushX + (bx << 3);
     vb->pushZ = vb->pushZ + (bz << 3);
-    vb->bumped = (u32)(uptr)a;
+    vb->bumped = a;
     n.x = (q[0] + p[0]) >> 1;
     (n.z = (q[2] + p[2]) >> 1);
     n.y = vb->y + 0x200;
@@ -1999,7 +1999,7 @@ void UpdateVehicleState(FileSlot *slot)
     front = FindNearestVisibleObject(slot, &other);
     if (other != 0) {
         ov = (Vehicle *)other->request;
-        if ((ov->flags & 8) || (v->flags & 8) || v->bumped == (u32)(uptr)other) {
+        if ((ov->flags & 8) || (v->flags & 8) || v->bumped == other) {
             v->bumped = 0;
         } else {
             VehicleCollisionResponse(slot, other);
@@ -3827,7 +3827,7 @@ int VehicleSlotState(FileSlot *slot)
             if (pl->stateFlags & 0x10000) {
                 s5 = pl->hitTimer << 8;
             }
-            s3s = (Fsm *)(uptr)(u32)pl->helper;
+            s3s = (Fsm *)pl->helper;
             if (s3s == 0) {
                 CORE_FAIL(VehicleSourceName, 0x20E2);
             }
@@ -3968,7 +3968,7 @@ int VehicleSlotState(FileSlot *slot)
         s7 = 0x2FFF;
     }
     if (GameFlags & 2) {
-        if ((GetObjectVisibility(v) & 0xFF) == 0 && pl->attacker == (u32)(uptr)slot) {
+        if ((GetObjectVisibility(v) & 0xFF) == 0 && pl->attacker == slot) {
             s6 = 0;
         }
     }

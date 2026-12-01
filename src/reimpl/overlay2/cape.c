@@ -61,7 +61,7 @@ u32 FillObjectVertexCache(CapeObj *o)
         o->node[6].y = PY(i5);
     }
     if (s0->stateFlags & 4) {
-        Vehicle *s4 = (Vehicle *)((Fsm *)(uptr)(u32)s0->attacker)->obj;
+        Vehicle *s4 = (Vehicle *)((Fsm *)s0->attacker)->obj;
         s16 ang[3];
         Matrix mat;
         int i;

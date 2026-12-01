@@ -156,9 +156,9 @@ void SetupCameraFromActor(CameraBlock *c, Actor *src, const u16 *rot, const void
     c->rot2X = rot[0];
     c->rot2Y = rot[1];
     c->rot2Z = rot[2];
-    (c->map = (s32)(uptr)src->map);
+    (c->map = src->map);
     c->cell = src->cell;
-    (c->tile = (s32)(uptr)src->tile);
+    (c->tile = src->tile);
     RotateVectorByAnglesAdd(&c->rotX, m, src, out);
     c->goalX = out[0];
     c->goalY = out[1];
@@ -312,7 +312,7 @@ s16 GetCameraTransitionFrames(CameraBlock *c)
         Actor *o = (Actor *)CurrentScene[0]->obj;
 
         if (o->stateFlags & 4) {
-            Vehicle *q = (Vehicle *)((FileSlot *)(uptr)(u32)o->attacker)->obj;
+            Vehicle *q = (Vehicle *)((FileSlot *)o->attacker)->obj;
 
             return (q->flags & 0x4000) ? 4 : 3;
         }
@@ -759,7 +759,7 @@ void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c,
         d[0] = 0;
         d[1] = 0;
         if (fl & 4) {
-            Vehicle *r = (Vehicle *)((FileSlot *)(uptr)(u32)p->attacker)->obj;
+            Vehicle *r = (Vehicle *)((FileSlot *)p->attacker)->obj;
 
             if (r->flags & 0x800) {
                 int sp = ((s32)r->speed >> 12) << 3;
@@ -1093,7 +1093,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
 
         pos[1] += 0x438;
         if ((p->stateFlags & 4) && c->mode != 0x4C) {
-            Vehicle *r = (Vehicle *)((FileSlot *)(uptr)(u32)p->attacker)->obj;
+            Vehicle *r = (Vehicle *)((FileSlot *)p->attacker)->obj;
             int sp = (s32)r->speed >> 12;
             int lo = r->steer * sp;
 
@@ -1206,7 +1206,7 @@ void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock 
 
 // 0x800A9D98
 /* Sets the camera target actor (0x34) of the first camera block. */
-void SetCameraTargetActor(s32 a)
+void SetCameraTargetActor(Actor *a)
 {
     (((CameraBlock *)CameraObjects[0])->target = a);
 }
@@ -1259,7 +1259,7 @@ int ShouldCameraCut(CameraBlock *c, int fromArg, int toArg)
  * (rotation 0x68 / 0x6A). The modes 0x40 / 0x54 cut when the target is close and almost straight ahead. */
 void UpdateCameraTowardsTarget(CameraBlock *c)
 {
-    Actor *t = (Actor *)(uptr)(u32)c->target;
+    Actor *t = (Actor *)c->target;
     s32 pos[3];
     s32 pos2[3];
     u16 m;

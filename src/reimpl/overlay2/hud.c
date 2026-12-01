@@ -1020,7 +1020,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             delta = s6->b26 - HudBlendValue;
         } else if (a->attacker != 0) {
             int a0 = a->spareTimer;
-            Vehicle *obj = (Vehicle *)((FileSlot *)(uptr)(u32)a->attacker)->obj;
+            Vehicle *obj = (Vehicle *)((FileSlot *)a->attacker)->obj;
             int a1;
 
             if (a0 > 0) {

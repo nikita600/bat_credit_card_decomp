@@ -62,11 +62,11 @@ void PlayObjectSoundByKind(const void *pos, void *obj, int kind);
 
 int IsKindInEffectRange(int a);
 
-void MoveActorWithoutCollision(Fsm *f, void *obj, void *obj2, u16 *out);           /* overlay function, TODO: name */
+void MoveActorWithoutCollision(Fsm *f, void *obj, void *obj2, MoveOut *out);           /* overlay function, TODO: name */
 
 int FindObjectNearPoint(void *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
 
-void MoveActorWithCollision(Fsm *f, void *obj, void *obj2, u16 *out);
+void MoveActorWithCollision(Fsm *f, void *obj, void *obj2, MoveOut *out);
 
 void SetEffectMode(int a);
 

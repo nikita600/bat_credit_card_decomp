@@ -104,6 +104,12 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       `_Static_assert` on the offsets), then the pointer words left in untyped tables (see `src/data/bind_*.c`: function tables, particle and
       projectile records, mission table), the records inside map files, and removal of `PTR32_HANDLES` / `P32` from `types.h`, the Makefile,
       `ptr32.c` and the tools.
+      Object views (2026-12-01): every structure laid over a slot data block follows one rule, so that the fields they share stay together:
+      each four byte slot where some view holds a pointer is pointer wide in all of them (`OBJ_WIDE`, include/game.h). `tools/obj_layout.py`
+      adds the padding and checks every member of the 22 views on both widths; run it after changing a view. The pointer fields of the views
+      are real pointers, `ApplyHitRecord` takes a `MoveOut *`. x86 replays are identical. x64 now stops in `LoadEnemyData`: `EnemyRec`,
+      `PickupEnt`, `PlatEnt`, `FsmParams` and `AnimRec` are records inside map files (fixed file stride) with a run time pointer field.
+      Next: move those pointers out of the file records.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

@@ -51,16 +51,6 @@ typedef struct MoveReq {
     const u8 *tile;               /* 0x20: block record the mover itself stands on */
 } MoveReq;
 
-typedef struct MoveOut {
-    u16 h0;
-    u16 pad2;
-    const struct TileRec *tile;          /* 0x04: block record that stopped the move */
-    void *obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
-    /* 0x0C: new position */
-    s32 x;
-    s32 y;
-    s32 z;
-} MoveOut;
 
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
 typedef struct EnemyRec {
@@ -94,6 +84,7 @@ typedef struct EnemyRec {
 
 /* An enemy object (enemies.c): the first 0x30 bytes are laid out like Actor, but 0x34 differs (a pointer to the kind
  * record). Only the fields used so far. */
+#pragma pack(push, 4)
 typedef struct EnemyObj {
     /* 0x00: position, as Actor */
     s32 x;
@@ -115,7 +106,7 @@ typedef struct EnemyObj {
     u16 cell;          /* 0x28 */
     u16 prevCell;          /* 0x2A */
     void *map;       /* 0x2C */
-    u32 tile;          /* 0x30 */
+    struct TileRec *tile;          /* 0x30 */
     struct EnemyRec *data;             /* 0x34: kind record */
     union {
         void *block;       /* 0x38 */
@@ -125,25 +116,34 @@ typedef struct EnemyObj {
     u8 pad40[2];
     u16 kind;          /* 0x42 */
     u8 pad44[6];
+    OBJ_WIDE(1);
     s16 turnSpeed;          /* 0x4A */
+    OBJ_WIDE(1);
     s32 dist;          /* 0x4C */
+    OBJ_WIDE(1);
     s16 goalAngle;          /* 0x50 */
     u16 targetAngle;          /* 0x52 */
+    OBJ_WIDE(1);
     u8 prevNode;           /* 0x54 */
     u8 node;           /* 0x55 */
     u8 counter;           /* 0x56 */
     u8 action;           /* 0x57 */
     u32 stateFlags;          /* 0x58 */
+    OBJ_WIDE(1);
     u16 maxHp;          /* 0x5C */
     s16 anim;          /* 0x5E */
     s16 pathCell;          /* 0x60 */
     u16 bossSavedState;          /* 0x62 */
+    OBJ_WIDE(1);
     u8 step;           /* 0x64 */
     u8 timerC;           /* 0x65 */
     u16 savedState;          /* 0x66 */
+    OBJ_WIDE(1);
     u16 savedAction;          /* 0x68 */
     u8 pad6A[2];
+    OBJ_WIDE(1);
     u32 fromX;          /* 0x6C */
+    OBJ_WIDE(1);
     u32 fromY;          /* 0x70 */
     u32 fromZ;          /* 0x74 */
     u8 pad78[4];
@@ -169,8 +169,10 @@ typedef struct EnemyObj {
     u16 timerB;          /* 0xB8 */
     u8 padBA[6];
 } EnemyObj;
+#pragma pack(pop)
 
 /* Object of a class 0x900 slot (VisibleObjectList): the first 0x30 bytes are laid out like Actor, 0x34 is its model entry. */
+#pragma pack(push, 4)
 typedef struct PropObj {
     /* 0x00 */
     s32 x;
@@ -187,29 +189,40 @@ typedef struct PropObj {
     s16 velY;
     s16 velZ;
     u8 pad1E[0x16];
+    OBJ_WIDE(2);
     struct ModelEntry *model;    /* 0x34 */
 } PropObj;
+#pragma pack(pop)
 
 /* Object of a class 0x300 / 0x1900 / 0x1A00 slot (map actor): record at 0x34, model entry at 0x38. */
+#pragma pack(push, 4)
 typedef struct MapActorObj {
     /* 0x00 */
     s32 x;
     s32 y;
     s32 z;
     u8 pad0C[0x28];
+    OBJ_WIDE(2);
     struct FsmParams *params;           /* 0x34: the 28 byte actor record (b9 bit 3 = ...) */
     struct ModelEntry *model;    /* 0x38 */
 } MapActorObj;
+#pragma pack(pop)
 
 /* An object with a model pointer and three hit points (enemies, vehicles); only what the hit tests read. */
+#pragma pack(push, 4)
 typedef struct HitObj {
     u8 pad00[0x34];
+    OBJ_WIDE(2);
     const struct ModelEntry *model;     /* 0x34: model entry (bound[0] = width, bound[1] = height) */
     u8 pad38[0x48 - 0x38];
+    OBJ_WIDE(3);
     Vec3 pts[9];                 /* 0x48: nine points (stride 0x10); the last three (0xA8) are the hit points */
+    OBJ_WIDE(10);
     u8 padD8[0xF2 - 0xD8];
+    OBJ_WIDE(1);
     u16 fF2;                     /* 0xF2 */
 } HitObj;
+#pragma pack(pop)
 
 /* One combo move of an actor kind. */
 typedef struct ComboRec {
@@ -299,6 +312,7 @@ typedef struct MapRefObj {
     struct MapObj *map;
 } MapRefObj;
 
+#pragma pack(push, 4)
 typedef struct CameraBlock {
     /* 0x00 */
     s32 x;
@@ -319,32 +333,42 @@ typedef struct CameraBlock {
     s16 cell;
     s16 prevCell;
     /* 0x2C */
-    s32 map;
-    s32 tile;
-    s32 target;
+    struct MapObj *map;
+    struct TileRec *tile;
+    struct Actor *target;
     const struct CameraView *view;       /* 0x38: the view in use (NULL = none) */
     /* 0x3C: second rotation */
     u16 rot2X;
     u16 rot2Y;
+    OBJ_WIDE(1);
     u16 rot2Z;
     u16 pad42;
     /* 0x44 */
     s32 goalX;
+    OBJ_WIDE(1);
     s32 goalY;
+    OBJ_WIDE(1);
     s32 goalZ;
+    OBJ_WIDE(1);
     u8 pad50[4];
+    OBJ_WIDE(1);
     /* 0x54 */
     s32 savedX;
     s32 savedY;
+    OBJ_WIDE(1);
     s32 savedZ;
     u32 flags;                     /* 0x60: flag bits */
+    OBJ_WIDE(1);
     u32 targetDist;                     /* 0x64 */
+    OBJ_WIDE(1);
     /* 0x68 */
     s16 aimX;
     s16 aimY;
+    OBJ_WIDE(1);
     s16 aimZ;
     /* 0x6E: rotation speed */
     s16 rotSpeedX;
+    OBJ_WIDE(1);
     s16 rotSpeedY;
     s16 rotSpeedZ;
     u8 pad74[6];
@@ -360,6 +384,7 @@ typedef struct CameraBlock {
     u16 mode;
     u16 override;
 } CameraBlock;
+#pragma pack(pop)
 
 typedef void (*PauseDrawFn)(const char *label, int value);
 typedef int (*PauseInitFn)(int value);
@@ -397,6 +422,7 @@ typedef struct PlatEnt {
 } PlatEnt;
 
 /* The object of a platform (FileSlot.obj / request of the PlatformState slot). It starts like an Actor. */
+#pragma pack(push, 4)
 typedef struct PlatObj {
     /* 0x00 */
     s32 x;
@@ -421,13 +447,15 @@ typedef struct PlatObj {
     s16 cell;
     s16 prevCell;
     struct MapObj *map;                 /* 0x2C: the map object the platform belongs to */
-    u8 pad30[4];
+    struct TileRec *tile;
     struct PlatEnt *ent;                /* 0x34 */
     struct TileRec *rec;                /* 0x38: map block record under the platform */
     u8 pad3C[2];
     u8 snd[2];                   /* 0x3E: sound slot (ClearSoundSlot / PlaySoundAtSource) */
+    OBJ_WIDE(1);
     s32 target;                  /* 0x40: target height */
 } PlatObj;
+#pragma pack(pop)
 
 /* Record of VehicleKindRecords (32 bytes, one per vehicle / passer-by kind): copied into the vehicle block at spawn. */
 typedef struct VehKind {
@@ -479,11 +507,14 @@ typedef struct SpawnerObj {
 /* ---- ovl2 cape.c: the cloth / cape object of the player ---- */
 
 /* Hit / contact record handed to NotifyPlayerOfSlotTarget (a MoveOut also starts like this: kind at 0, the obstacle at 8). */
+#pragma pack(push, 4)
 typedef struct ContactRec {
     u16 kind;                    /* 0x00: 0xA = contact with a target */
-    u16 pad[3];
+    u16 pad;
+    const struct TileRec *tile;   /* 0x04: as MoveOut.tile */
     struct FileSlot *who;               /* 0x08: the slot that was touched */
 } ContactRec;
+#pragma pack(pop)
 
 /* Object of the slot at the head of HitTimerSlotList: live counters of the vehicle spawner (byte 7 for kind 1, byte 6 for the rest). */
 typedef struct HitTimerObj {
@@ -667,23 +698,31 @@ typedef struct EmitterDesc {
 } EmitterDesc;
 
 /* Fsm.obj of ParticleEmitterState. */
+#pragma pack(push, 4)
 typedef struct ParticleEmitterObj {
     /* 0x00 */
     s32 x;
     s32 y;
     s32 z;
     u8 pad0C[0x28];
+    OBJ_WIDE(2);
     s16 desc;                    /* 0x34: index into EmitterDescriptors */
     u8 pad36[2];
+    OBJ_WIDE(1);
     struct TexRect *tex;                /* 0x38: texture records of page 6 */
     s32 count;                   /* 0x3C: remaining spawn intervals */
+    OBJ_WIDE(1);
     s32 timer;                   /* 0x40: frames to the next particle */
     s32 interval;                /* 0x44 */
+    OBJ_WIDE(1);
     u8 pad48[0x10];
+    OBJ_WIDE(3);
     struct Particle *list;              /* 0x58 */
 } ParticleEmitterObj;
+#pragma pack(pop)
 
 /* Fsm.obj of MapParticleEmitterState (its FsmParams record is at 0x34). */
+#pragma pack(push, 4)
 typedef struct MapEmitterObj {
     /* 0x00 */
     s32 x;
@@ -692,13 +731,18 @@ typedef struct MapEmitterObj {
     u8 pad0C[0x1E];
     s16 slot;                    /* 0x2A: index into the overlay model slot words */
     u8 pad2C[8];
+    OBJ_WIDE(2);
     struct FsmParams *rec;              /* 0x34: b10 = descriptor index, b13 = energy, h1A = spawn interval */
     u8 pad38[4];
+    OBJ_WIDE(1);
     s16 snd;                     /* 0x3C: sound slot, -1 = none */
     s16 timer;                   /* 0x3E: frames to the next particle */
+    OBJ_WIDE(1);
     u8 pad40[8];
+    OBJ_WIDE(1);
     struct Particle *list;              /* 0x48 */
 } MapEmitterObj;
+#pragma pack(pop)
 
 /* Object of DebrisCloudState: texture record at 0x38, model with texture record tables at 0x50. */
 typedef struct QuadTexOwner {
@@ -706,19 +750,23 @@ typedef struct QuadTexOwner {
     struct TexRect *sets[];
 } QuadTexOwner;
 
+#pragma pack(push, 4)
 typedef struct QuadObj {
     /* 0x00 */
     s32 x;
     s32 y;
     s32 z;
     u8 pad0C[0x2C];
+    OBJ_WIDE(3);
     struct TexRect *rec;                /* 0x38: texture record array, NULL = take it from `model` */
     u8 pad3C[0x10];
+    OBJ_WIDE(3);
     ParticleFn fn;       /* 0x4C: particle function of the cloud */
     struct QuadTexOwner *model;         /* 0x50 */
     u8 pad54[4];
     struct Particle *list;              /* 0x58 */
 } QuadObj;
+#pragma pack(pop)
 
 /* Descriptor of a smoke / dust emitter (8 bytes, table SmokeEmitterDescriptors). */
 typedef struct SmokeDesc {
@@ -732,23 +780,32 @@ typedef struct SmokeDesc {
 } SmokeDesc;
 
 /* Fsm.obj of SmokeEmitterState. */
+#pragma pack(push, 4)
 typedef struct SmokeEmitterObj {
     /* 0x00 */
     s32 x;
     s32 y;
     s32 z;
     u8 pad0C[0x28];
+    OBJ_WIDE(2);
     s16 desc;                    /* 0x34: index into SmokeEmitterDescriptors (0x4C.. selects the burst size) */
     u8 pad36[2];
+    OBJ_WIDE(1);
     struct TexRect *tex;                /* 0x38 */
     s32 count;                   /* 0x3C */
+    OBJ_WIDE(1);
     s32 timer;                   /* 0x40 */
     s32 interval;                /* 0x44 */
+    OBJ_WIDE(1);
     u8 pad48[4];
+    OBJ_WIDE(1);
     u32 snd;                     /* 0x4C: non-zero while the ambient sound plays */
+    OBJ_WIDE(1);
     u8 pad50[8];
+    OBJ_WIDE(1);
     struct Particle *list;              /* 0x58 */
 } SmokeEmitterObj;
+#pragma pack(pop)
 
 /* One segment of the weapon trail ring buffer (32 bytes, TrailBuffer): from a[] to b[], live != 0 while it is drawn. */
 typedef struct TrailSeg {
@@ -1394,7 +1451,7 @@ u32 GetEffectMode(void);
 void EndMuzzleFlash(void *obj);
 void UpdateParticleChain(void *list, u32 (*fn)(Particle *));
 FileSlot *CreateMuzzleFlash(void *obj, int a);
-void SetCameraTargetActor3(s32 a, s16 *b, const void *c) PLAT_LABEL("SetCameraTargetActor");
+void SetCameraTargetActor3(Actor *a, s16 *b, const void *c) PLAT_LABEL("SetCameraTargetActor");
 void StartActorMovement(MocapObj *a);
 int StepActorAnimation(MocapObj *a);
 int StartActorAnimationList(MocapObj *a, const AnimStep *list);

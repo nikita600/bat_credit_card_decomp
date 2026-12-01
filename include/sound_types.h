@@ -88,28 +88,40 @@ typedef struct SoundObjType {
     u8 kind;                     /* 0x08: 0x5A..0x63 = has object sounds */
 } SoundObjType;
 
+#pragma pack(push, 4)
 typedef struct SoundThing {      /* what PlayObjectSoundByKind is given */
     u8 unk00[0x34];
+    OBJ_WIDE(2);
     const struct SoundObjType *type;    /* 0x34 */
     const u8 *info;              /* 0x38: bits 2..5 = sound set (0 = none) */
 } SoundThing;
+#pragma pack(pop)
 
+#pragma pack(push, 4)
 typedef struct SoundObj {        /* what StartObjectLoopSound / UpdateObjectLoopSound are given */
     s32 pos[3];                  /* 0x00 */
     u8 unk0C[0x28];
+    OBJ_WIDE(2);
     const u8 *info;              /* 0x34: bits 2..5 = sound set */
     u8 unk38[0x0E];
+    OBJ_WIDE(2);
     s16 slot;                    /* 0x46: SoundChan index of its looping sound, -1 = none */
+    OBJ_WIDE(1);
     u8 unk48[0xCE];
+    OBJ_WIDE(11);
     u16 flags;                   /* 0x116: bit 6 = special sound set */
     u8 unk118[0x0C];
     s32 pitchOffset;                    /* 0x124: pitch offset in 1/4096 */
 } SoundObj;
+#pragma pack(pop)
 
+#pragma pack(push, 4)
 typedef struct SceneInfo {
     u8 unk00[0x4C];
-    u32 paused;
+    OBJ_WIDE(7);
+    void *paused;
 } SceneInfo;
+#pragma pack(pop)
 
 /* ---- CD audio layer (XA / CDDA music and the streaming state around it) ---- */
 /* Two CD audio streams: a handle (-1 = none) and the data it was created from. */

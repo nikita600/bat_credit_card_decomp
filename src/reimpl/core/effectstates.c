@@ -136,7 +136,7 @@ int ReactionLevelDurationState(Fsm *f)
         time = level->def->b26 >> 1;
         who = CurrentScene[0];
     } else {
-        time = ((HpObj *)((FileSlot *)(uptr)(u32)level->attacker)->obj)->hp >> 1;
+        time = ((HpObj *)((FileSlot *)level->attacker)->obj)->hp >> 1;
         who = (FileSlot *)(uptr)level->attacker;
     }
     if (time == 0) {
@@ -177,7 +177,7 @@ int NearFocusEffectState(Fsm *f)
         if (!(MarkedBitSet[0] & 2)) {
             ApplyHit((void *)CurrentScene[0], NULL, 5, 0xC);
         } else {
-            ApplyHit((void *)(uptr)(u32)level->attacker, NULL, 5, 5);
+            ApplyHit((void *)level->attacker, NULL, 5, 5);
         }
     }
     FSM_RESTORE(f, obj);

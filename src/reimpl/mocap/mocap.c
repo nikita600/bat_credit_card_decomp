@@ -27,14 +27,19 @@
 #define COS(angle) WAVE((angle) + ANGLE_QUARTER)
 
 /* The part of an enemy object the command queue uses (the layout of EnemyObj in ovl2.h). */
+#pragma pack(push, 4)
 typedef struct CmdActor {
     u8 pad00[0x38];
+    OBJ_WIDE(3);
     struct MocapObj *mocap;  /* 0x38 */
     u8 pad3C[0x29];
+    OBJ_WIDE(7);
     u8 f65;                      /* 0x65: set to 0x3C after an attack */
     u8 pad66[0x20];
+    OBJ_WIDE(3);
     u16 f86;                     /* 0x86: ability bit mask */
 } CmdActor;
+#pragma pack(pop)
 
 /* ---- level setup and actor control ------------------------------------------------------------------------------ */
 GVAR(MapObj *, MapSelectorObject);       /* the world object of the current map selector */

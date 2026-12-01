@@ -59,7 +59,7 @@ u32 AddStatusEffect(s32 step, u32 id, u32 *flags, u8 *cnt)
 u16 ApplyPickupToPlayer(Fsm *slot, u32 id_, u32 amount, s16 *o1, s16 *o2)
 {
     FxObj *s4 = (FxObj *)slot->obj;
-    ActorDef *s0 = (ActorDef *)(uptr)(u32)s4->def;
+    ActorDef *s0 = (ActorDef *)s4->def;
     u32 id = id_ & 0xFFFF;
     u32 s2 = 0;
     s32 s1 = -1;
@@ -627,14 +627,14 @@ u32 GivePickupRecord(FileSlot *player, u8 *unused, FxObj *o, PickupEnt *rec)
  * lowers it to the ceiling GetMessageOffset - 0x200 when it is above that. */
 void ClampObjectHeight(FxObj *o)
 {
-    int h = GetMessageVerticalOffset((const u8 *)(uptr)(u32)o->tile, o->x, o->z);
+    int h = GetMessageVerticalOffset((const u8 *)o->tile, o->x, o->z);
     int c;
 
     if (o->y < h) {
         o->y = h;
         return;
     }
-    c = MsgOffset3((const u8 *)(uptr)(u32)o->tile, o->x, o->z) - 0x200;
+    c = MsgOffset3((const u8 *)o->tile, o->x, o->z) - 0x200;
     if (c < o->y) {
         o->y = c;
     }
@@ -649,7 +649,7 @@ void ClampObjectHeight(FxObj *o)
 int PickupLogicState(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
-    PickupEnt *rec = (PickupEnt *)(uptr)(u32)o->rec;
+    PickupEnt *rec = (PickupEnt *)o->rec;
     u16 drawn = 0;
     u16 st;
     FileSlot *player;
@@ -762,7 +762,7 @@ int FallingPickupState(Fsm *s)
 {
     FxObj *o = (FxObj *)s->obj;
     s32 y0 = (u32)o->y;
-    int h = GetMessageVerticalOffset((const u8 *)(uptr)(u32)o->tile, o->x, o->z);
+    int h = GetMessageVerticalOffset((const u8 *)o->tile, o->x, o->z);
     int d = (u32)o->y - h;
     int a1;
     int r;
@@ -819,10 +819,10 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         return NULL;
     }
     o = (FxObj *)slot->obj;
-    (o->rec = (u32)(uptr)e);
+    (o->rec = e);
     e->slot = slot;
     slot->flags = (u16)idx | 0x200;
-    (o->map = (u32)(uptr)piece);
+    (o->map = (MapObj *)piece);
     o->prevCell = ((MapObj *)piece)->cell;
     o->cell = ((MapObj *)piece)->cell;
     v1 = ((MapObj *)piece)->cell;
@@ -843,7 +843,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
         y = GetMessageVerticalOffset(cell, o->x, o->z);
     }
     o->y = y;
-    (o->model = (u32)(uptr)GetModelEntry(e->model));
+    (o->model = GetModelEntry(e->model));
     SetupModelPlacement(e->model, (u8 *)o);
     LookupActorCell(NULL, (Actor *)o, CreatePickupName);
     RegisterActorInCell2((Actor *)o, o->kind);
@@ -1167,7 +1167,7 @@ void InitSlotObject(Fsm *s)
     o->particles = 0;
     o->kind = 0;
     o->timer = 0;
-    o->w44 = (u32)(uptr)ProjectileKinds + (u8)s->flags * 40;
+    o->w44 = ProjectileKinds + (u8)s->flags * 40;
 }
 
 // 0x800B8558
@@ -1177,7 +1177,7 @@ void InitSlotObject(Fsm *s)
  * match. Tells the attacker (ApplyHit, with a bonus pickup in some cases), spawns hit effects (ApplyAreaDamage,
  * CreateEffectEmitter) for enemies, plays the attack sound / sprite and script triggers (CheckEdgeModelRecords, FireTriggerPair), and
  * starts the victim's hit reaction (StopAllSourceSounds, CreateEffectEmitter, PlaySoundWithPitchSpread). */
-void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
+void ApplyHitRecord(MoveOut *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
 {
     FxObj *vo = (FxObj *)vo_;
     u16 isEnemy = (vs->flags & 0xFF00) == 0x1200;
@@ -1192,11 +1192,11 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
     if (isEnemy) {
         flag6 = (att->flags >> 9) & 1;
     }
-    if (*(u16 *)rec != 0) {
+    if (rec->h0 != 0) {
         Fsm *attacker;
 
-        if (*(u16 *)rec == 6) {
-            EnemyObj *ao = (EnemyObj *)((FileSlot *)(uptr)(u32)rec[2])->obj;
+        if (rec->h0 == 6) {
+            EnemyObj *ao = (EnemyObj *)((FileSlot *)rec->obstacle)->obj;
             u32 id = att->id;
             u32 k;
             EnemyRec *cr = ao->data;
@@ -1230,7 +1230,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
                 break;
             }
         }
-        attacker = (FileSlot *)(uptr)(u32)rec[2];
+        attacker = (FileSlot *)rec->obstacle;
         if (attacker != NULL) {
             if ((GameFlags & 0x100) && (attacker->flags & 0xFF00) == 0x500 && att->id == 4) {
                 s16 out[2];
@@ -1251,13 +1251,13 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
             CreateEffectEmitter(p, 0x42);
             CreateEffectEmitter(p, 0x42);
         }
-        if (rec[1] != 0) {
+        if (rec->tile != NULL) {
             if (att->flags & 0x40) {
-                CheckEdgeModelRecords(rec + 3, (s16)att->areaRadius);
+                CheckEdgeModelRecords((u32 *)&rec->x, (s16)att->areaRadius);
             }
             if (att->flags & 0x20) {
                 if (vo->map != 0) {
-                    FireTriggerPair((u32)(uptr)vs, 0x100, 0, NULL, (u8 *)(uptr)(u32)rec[1], (u8 *)(uptr)(u32)vo->map);
+                    FireTriggerPair((u32)(uptr)vs, 0x100, 0, NULL, (u8 *)rec->tile, (u8 *)vo->map);
                 }
             }
         }
@@ -1266,7 +1266,7 @@ void ApplyHitRecord(u32 *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
         StopAllSourceSounds(vo_);
     }
     if (att->effect != 0) {
-        CreateEffectEmitter(rec + 3, att->effect);
+        CreateEffectEmitter(&rec->x, att->effect);
     }
     if ((s16)att->sound != 0) {
         PlaySoundWithPitchSpread((const s32 *)vo_, att->sound, 0, 0x96);

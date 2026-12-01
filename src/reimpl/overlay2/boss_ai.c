@@ -416,10 +416,10 @@ next:
         }
     }
     {
-        u32 old30 = s3->tile;
+        const TileRec *old30 = s3->tile;
 
         MoveEnemyActor(f, (Actor *)s3, s1, &s1->move);
-        FireTriggerPair((u32)(uptr)f, 0xC, 0xC, (const TileRec *)(uptr)(u32)old30, (const TileRec *)(uptr)(u32)s3->tile, (MapObj *)s3->map);
+        FireTriggerPair((u32)(uptr)f, 0xC, 0xC, old30, (const TileRec *)s3->tile, (MapObj *)s3->map);
     }
     LookupActorCell(f, (Actor *)s3, EnemyTask1Name);
     RegisterActorInCell2((Actor *)s3, 0xA);
@@ -557,7 +557,7 @@ void RemoveEnemySlot(Fsm *s)
     ResetAndActivateActor(o->block);
     pl = (Actor *)CurrentScene[0]->obj;
     rec->f00 = NULL;
-    if ((FileSlot *)(uptr)(u32)pl->target == s) {
+    if ((FileSlot *)pl->target == s) {
         (pl->target = 0);
     }
     ResetNearClipIfMatches((int)(uptr)s);

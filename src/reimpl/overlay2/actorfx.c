@@ -141,7 +141,7 @@ timer:
     AllocActorParticle((Actor *)s0, s4);
     AllocActorParticle((Actor *)s0, s4);
     if (out.h0 != 0) {
-        ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s2);
+        ApplyHitRecord(&out, f, (u8 *)s0, s2);
         if ((void *)out.obstacle == (void *)CurrentScene[0]) {
             Actor *pl = (Actor *)((Fsm *)out.obstacle)->obj;
 
@@ -185,7 +185,7 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
         rec = (((Actor *)s->obj)->mocap);
         break;
     case 0x500:
-        rec = (MocapObj *)(uptr)(u32)((FxObj *)s->obj)->model;
+        rec = (MocapObj *)((FxObj *)s->obj)->model;
         break;
     default:
         return;
@@ -366,7 +366,7 @@ life:
             switch (((Fsm *)out.obstacle)->flags & 0xFF00) {
             case 0x500:
                 if (IsSlotKindListed(s2->b4C, (FileSlot *)out.obstacle) == 0) {
-                    ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
+                    ApplyHitRecord(&out, f, (u8 *)s0, s6);
                     mark = 1;
                     if (!s7 || flagB == 0) {
                         f->state = 0x1F;
@@ -375,7 +375,7 @@ life:
                 break;
             case 0x300:
             case 0x900:
-                ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
+                ApplyHitRecord(&out, f, (u8 *)s0, s6);
                 ApplyHit((FileSlot *)out.obstacle, f, 0xF, 5);
                 mark = 1;
                 bounce = 1;
@@ -384,7 +384,7 @@ life:
                 break;
             }
         } else if (out.z != 0) {
-            ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s6);
+            ApplyHitRecord(&out, f, (u8 *)s0, s6);
             mark = 1;
             bounce = 1;
         }
@@ -402,7 +402,7 @@ life:
         }
         if (out.h0 == 3) {
             cur = s0->y;
-            r = MsgOffset3((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
+            r = MsgOffset3((const u8 *)s0->tile, s0->x, s0->z);
             if (!(cur < r)) {
                 s0->y = r - 0x20;
                 s0->velY = -0x80;
@@ -410,7 +410,7 @@ life:
         }
         if (out.h0 == 2) {
             cur = s0->y;
-            r = GetMessageTargetHeight((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
+            r = GetMessageTargetHeight((const u8 *)s0->tile, s0->x, s0->z);
             if (!(r < cur)) {
                 s0->y = r + 0x20;
                 s0->velY = 0x80;
@@ -479,7 +479,7 @@ move:
     MoveActorOfSlot(f, (Actor *)s2, &out);
     AllocActorParticle((Actor *)s2, s3);
     if (out.h0 != 0) {
-        ApplyHitRecord((u32 *)&out, f, (u8 *)s2, s4);
+        ApplyHitRecord(&out, f, (u8 *)s2, s4);
         f->state = 0x1F;
     }
     id = s4->id;
@@ -557,7 +557,7 @@ run:
     }
     MoveActorOfSlot(f, (Actor *)s2, &out);
     if (out.h0 != 0) {
-        ApplyHitRecord((u32 *)&out, f, (u8 *)s2, s6);
+        ApplyHitRecord(&out, f, (u8 *)s2, s6);
         f->state = 0x1F;
         StopAllSourceSounds(s2);
     }
@@ -765,7 +765,7 @@ run:
     }
     MoveActorOfSlot(f, (Actor *)s1, &out);
     if (out.h0 != 0) {
-        ApplyHitRecord((u32 *)&out, f, (u8 *)s1, s4);
+        ApplyHitRecord(&out, f, (u8 *)s1, s4);
         f->state = 0x1F;
     }
     s1->accX = 0;
@@ -838,8 +838,8 @@ run:
     } else {
         MoveActorOfSlot(f, (Actor *)s0, &out);
     }
-    gc = GetMessageVerticalOffset((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
-    gy = MsgOffset3((const u8 *)(uptr)(u32)s0->tile, s0->x, s0->z);
+    gc = GetMessageVerticalOffset((const u8 *)s0->tile, s0->x, s0->z);
+    gy = MsgOffset3((const u8 *)s0->tile, s0->x, s0->z);
     vec[0] = s0->x;
     vec[2] = s0->z;
     t = (((gy - s0->y) * 255) / (gy - gc)) & 0xFF;
@@ -884,7 +884,7 @@ run:
         goto draw;
     }
     if (out.h0 != 0) {
-        ApplyHitRecord((u32 *)&out, f, (u8 *)s0, s3);
+        ApplyHitRecord(&out, f, (u8 *)s0, s3);
         f->state = 0x1F;
         if (out.obstacle != NULL) {
             MarkObjectHitByExplosion(out.obstacle);
@@ -899,7 +899,7 @@ finish:
     if (CurrentLevelNumber[0] == 0x11 && s3->velY != 0) {
         MoveActorOfSlot(f, (Actor *)s2, &out);
         if (out.h0 != 0) {
-            ApplyHitRecord((u32 *)&out, f, (u8 *)s2, s3);
+            ApplyHitRecord(&out, f, (u8 *)s2, s3);
             if (out.obstacle != NULL) {
                 MarkObjectHitByExplosion(out.obstacle);
             }
@@ -960,7 +960,7 @@ run:
     }
     MoveActorOfSlot(f, (Actor *)s3, &out);
     if (out.h0 != 0) {
-        ApplyHitRecord((u32 *)&out, f, (u8 *)s3, s4);
+        ApplyHitRecord(&out, f, (u8 *)s3, s4);
         if (out.h0 == 7) {
             pl = (Actor *)(u8 *)CurrentScene[0]->obj;
             pl->stateFlags = pl->stateFlags | 0x200000;
@@ -1005,8 +1005,8 @@ u32 StepBouncingObject(Fsm *f, FxObj *a, ProjKind *desc, MoveOut *out)
         a->velY = v - 0x10;
     }
     MoveActorOfSlot(f, (Actor *)a, out);
-    floor_ = GetMessageTargetHeight((const u8 *)(uptr)(u32)a->tile, a->x, a->z);
-    ceil_ = MsgOffset3((const u8 *)(uptr)(u32)a->tile, a->x, a->z);
+    floor_ = GetMessageTargetHeight((const u8 *)a->tile, a->x, a->z);
+    ceil_ = MsgOffset3((const u8 *)a->tile, a->x, a->z);
     a->accX = 0;
     a->accY = 0;
     a->accZ = 0;
@@ -1402,7 +1402,7 @@ start:
     if (!(s3->stateFlags & 4)) {
         return 2;
     }
-    s0 = (Actor *)((Fsm *)(uptr)(u32)s3->attacker)->obj;
+    s0 = (Actor *)((Fsm *)s3->attacker)->obj;
     s1->timer = (GetRandomNumber() & 0x1F) + 0x50;
     ang = s0->rotY;
     s1->velX = 0;
@@ -1523,7 +1523,7 @@ u32 GuidedProjectileState(Fsm *f)
     FxObj *s3 = (FxObj *)f->obj;
     FxObj *s0 = s3;
     Actor *s7 = (Actor *)CurrentScene[0]->obj;
-    Fsm *tslot = (Fsm *)(uptr)(u32)s7->attacker;
+    Fsm *tslot = (Fsm *)s7->attacker;
     ProjKind *fp = s3->proj;
     u8 *s1;
     u8 *s6 = (u8 *)&s3->particles;
@@ -1653,7 +1653,7 @@ run:
         }
         BeamStepCounter = BeamStepCounter + 1;
         if (out.h0 != 0) {
-            ApplyHitRecord((u32 *)&out, f, (u8 *)s0, fp);
+            ApplyHitRecord(&out, f, (u8 *)s0, fp);
             if (out.obstacle != NULL && (((Fsm *)out.obstacle)->flags & 0xFF00) == 0x900) {
                 NotifyPlayerOfSlotTarget((ContactRec *)&out, 0);
             }
@@ -2111,7 +2111,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
         if (tgt_slot->target != 0 && !(((u32)(uptr)rec->fn) & 0x18)) {
-            tobj = (Actor *)((Fsm *)(uptr)(u32)tgt_slot->target)->obj;
+            tobj = (Actor *)((Fsm *)tgt_slot->target)->obj;
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;
             (d.z = tobj->z - (u32)owner->z);
@@ -2176,8 +2176,8 @@ check:
     obj->velY = vel[1];
     obj->velZ = vel[2];
     obj->cell = (u16)owner->cell;
-    (obj->map = ((u32)(uptr)owner->map));
-    (obj->tile = ((u32)(uptr)owner->tile));
+    (obj->map = (owner->map));
+    (obj->tile = (owner->tile));
     if ((s16)rec->effect != 0) {
         PlaySoundAtPosition((const s32 *)obj, rec->effect & 0xFFFF);
     }

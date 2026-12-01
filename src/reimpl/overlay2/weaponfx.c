@@ -177,7 +177,7 @@ u32 ParticleShrinkFade(Particle *p)
 int MuzzleFlashState(Fsm *f)
 {
     FxObj *s7 = (FxObj *)f->obj;
-    FxObj *s4 = (FxObj *)(uptr)(u32)s7->w4C;
+    FxObj *s4 = (FxObj *)s7->p4C;
     u8 *s5 = (u8 *)&s7->flags;
     u32 st = f->state;
     u8 *tbl;
@@ -204,7 +204,7 @@ int MuzzleFlashState(Fsm *f)
         return 2;
     }
     if (st < 0x1A && st == 3) {
-        (s7->model = (u32)(uptr)GetTextureOffset(6));
+        (s7->model = GetTextureOffset(6));
         f->state = 0x1A;
         ClearParticleList(s5);
     }
@@ -238,7 +238,7 @@ int MuzzleFlashState(Fsm *f)
     if (s7->w3C != 0 || !(s1->stateFlags & 4)) {
         fp = 1;
     } else {
-        s6 = (Vehicle *)((Fsm *)(uptr)(u32)s1->attacker)->obj;
+        s6 = (Vehicle *)((Fsm *)s1->attacker)->obj;
         ang[0] = s6->pitch;
         ang[1] = s6->yaw;
         ang[2] = s6->roll;
@@ -253,7 +253,7 @@ int MuzzleFlashState(Fsm *f)
         sv[1] = FLD16(tbl, i * 8 + 2);
         sv[2] = FLD16(tbl, i * 8 + 4);
         if (s7->w3C != 0) {
-            z = ((ModelEntry *)(uptr)(u32)s4->model)->bound[2];
+            z = ((ModelEntry *)s4->model)->bound[2];
             sv[2] = sv[2] + z / 3;
         }
         s0 = s2;
@@ -358,7 +358,7 @@ int MuzzleFlashState(Fsm *f)
     }
 draw:
     UpdateParticleChain(s5, (u32 (*)(Particle *))ParticleShrinkFade);
-    DrawParticleChain((Actor *)s4, (void *)(uptr)(u32)s7->model, s5);
+    DrawParticleChain((Actor *)s4, (void *)s7->model, s5);
     return 0;
 }
 
@@ -383,7 +383,7 @@ FileSlot *CreateMuzzleFlash(void *owner, int param_)
     s->flags = (u8)s->flags | 0x1100;
     blk = (FxObj *)s->obj;
     blk->w3C = param & 0xFFFF;
-    blk->w4C = (u32)(uptr)owner;
+    blk->p4C = owner;
     s->state = 3;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
@@ -397,7 +397,7 @@ void EndMuzzleFlash(void *owner)
     Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
-        if ((n->flags & 0xFF00) == 0x1100 && ((FxObj *)n->obj)->w4C == (u32)(uptr)owner) {
+        if ((n->flags & 0xFF00) == 0x1100 && ((FxObj *)n->obj)->p4C == owner) {
             n->state = 0x19;
             return;
         }
@@ -453,7 +453,7 @@ int WeaponGlowState(Fsm *f)
         ClearParticleList(list);
         f->state = 0x1A;
     }
-    (obj->model = (u32)(uptr)GetTextureOffset(6));
+    (obj->model = GetTextureOffset(6));
     w = (u16 *)rec->list;
     if (w == NULL) {
         goto draw;
@@ -528,7 +528,7 @@ u32 ParticleBrightFlicker(Particle *p)
 int OrbitingSparksState(Fsm *f)
 {
     FxObj *s0 = (FxObj *)f->obj;
-    u8 *s4 = (u8 *)(uptr)(u32)s0->w4C;
+    u8 *s4 = (u8 *)s0->p4C;
     u8 *s3 = (u8 *)&s0->flags;
     u32 st = f->state;
     Particle *p;
@@ -537,7 +537,7 @@ int OrbitingSparksState(Fsm *f)
     s32 a0;
     s32 ang;
 
-    (s0->model = (u32)(uptr)GetTextureOffset(6));
+    (s0->model = GetTextureOffset(6));
     if (st == 0x19) {
         head = (u8 *)(uptr)(u32)s0->flags;
         if (head == NULL) {
@@ -569,7 +569,7 @@ int OrbitingSparksState(Fsm *f)
     }
 draw:
     UpdateParticleChain(s3, (u32 (*)(Particle *))ParticleBrightFlicker);
-    DrawParticleChain((Actor *)s4, (void *)(uptr)(u32)s0->model, s3);
+    DrawParticleChain((Actor *)s4, (void *)s0->model, s3);
     return 0;
 }
 
@@ -587,7 +587,7 @@ FileSlot *CreateOrbitingSparks(void *owner)
     s->callback = OrbitingSparksState;
     s->flags = (u8)s->flags | 0x1300;
     blk = (FxObj *)s->obj;
-    blk->w4C = (u32)(uptr)owner;
+    blk->p4C = owner;
     InsertSlotAtFront(EffectSlotList[0], s);
     return s;
 }
@@ -600,7 +600,7 @@ void EndOrbitingSparks(void *owner)
     Fsm *n = RewindListCursor(EffectSlotList[0]);
 
     while (n != NULL) {
-        if ((n->flags & 0xFF00) == 0x1300 && ((FxObj *)n->obj)->w4C == (u32)(uptr)owner) {
+        if ((n->flags & 0xFF00) == 0x1300 && ((FxObj *)n->obj)->p4C == owner) {
             n->state = 0x19;
             return;
         }
@@ -631,7 +631,7 @@ int PlayerGlowState(Fsm *f)
     }
     if (st < 0x1A && st == 3) {
         ClearParticleList(s2);
-        (s3->model = (u32)(uptr)GetTextureOffset(6));
+        (s3->model = GetTextureOffset(6));
         f->state = 0x1A;
     }
     p = AllocParticle((Actor *)pl, s2);
@@ -658,7 +658,7 @@ draw:
     pos[0] = s4->pt[6].x;
     pos[1] = s4->pt[6].y - 0x100;
     pos[2] = s4->pt[6].z;
-    DrawParticleChain((Actor *)pos, (void *)(uptr)(u32)s3->model, s2);
+    DrawParticleChain((Actor *)pos, (void *)s3->model, s2);
     return 0;
 }
 

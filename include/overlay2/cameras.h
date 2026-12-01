@@ -26,7 +26,7 @@ u16 GetCameraModeForActor(Actor *a, CameraBlock *c);
 void PlaceCameraBehindActor(Actor *a, s32 *pos, int n, const u16 *dir);
 void GetWantedCameraPosition(s32 *pos, Actor *a, const s32 *cur, CameraBlock *c, u16 mode);
 void GetCameraModeOffset(s32 *pos, u32 len, Actor *a, void *unused, CameraBlock *c, u16 mode);
-void SetCameraTargetActor(s32 a);
+void SetCameraTargetActor(Actor *a);
 int ShouldCameraCut(CameraBlock *c, int from, int to);
 void UpdateCameraTowardsTarget(CameraBlock *c);
 void SetCameraOverrideMode(CameraBlock *c, int mode);

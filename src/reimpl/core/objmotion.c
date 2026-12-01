@@ -287,7 +287,7 @@ int PlayEffect1BState(Fsm *f)
 int FallingObjectState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
+    MoveOut out;   /* filled in by the move functions */
     int ground = 0;
     u16 *speed = &obj->accY;
     u16 *timer = &obj->timer;
@@ -306,15 +306,15 @@ int FallingObjectState(Fsm *f)
         StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     }
-    MoveActorWithCollision(f, obj, obj, out);
+    MoveActorWithCollision(f, obj, obj, &out);
     if (obj->tile != NULL) {
         ground = GetMessageVerticalOffset(obj->tile, obj->x, obj->z);
         if (!(ground < obj->y)) {
-            out[0] = 2;
+            out.h0 = 2;
         }
     }
     obj->rotY = (obj->rotY + 0x5A) & 0xFFF;
-    if (out[0] == 2) {
+    if (out.h0 == 2) {
         *speed = 0;
         obj->y = ground;
         f->state = 0x12;
@@ -341,7 +341,7 @@ int FallingObjectState(Fsm *f)
 int TwoPhaseState(Fsm *f)
 {
     MapActor *obj = (MapActor *)f->obj;
-    u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
+    MoveOut out;   /* filled in by the move functions */
     u16 *timer = &obj->timer;
 
     if (f->state == 0xF) {
@@ -350,8 +350,8 @@ int TwoPhaseState(Fsm *f)
         PlayObjectSoundByKind(obj, obj, 1);
     }
     if (f->state == 0x11) {
-        MoveActorWithoutCollision(f, obj, obj, out);
-        if (out[0] == 0) {
+        MoveActorWithoutCollision(f, obj, obj, &out);
+        if (out.h0 == 0) {
             (*timer)--;
             if ((s16)*timer <= 0) {
                 f->state = obj->savedState;
@@ -733,7 +733,7 @@ int SpecialMoveState(Fsm *f, u32 flagA, u32 flagB, FileSlotFn next)
     u16 *timer = &obj->timer;
     u16 a = flagA;
     u16 b = flagB;
-    u16 out[12];   /* a MoveOut block (0x18 bytes) that the move functions fill in */
+    MoveOut out;   /* filled in by the move functions */
     int dy;
     int limit;
 
@@ -809,7 +809,7 @@ run:
         *h1C = -limit;
     }
     LastVerticalSpeed = *h1C;
-    MoveActorWithoutCollision(f, obj, obj, out);
+    MoveActorWithoutCollision(f, obj, obj, &out);
     if ((u16)IsEffectEnabledByMode() == 1) {
         UpdateHelperObject();
     }

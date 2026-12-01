@@ -78,7 +78,7 @@ create:
         return NULL;
     }
     obj = (FxObj *)slot->obj;
-    (obj->rec = (u32)(uptr)rec);
+    (obj->rec = rec);
     rec->slot = slot;
     slot->flags = (u16)(index | 0x300);
     s0 = rec->b11 + 0xA0;
@@ -88,7 +88,7 @@ create:
     } else if (rec->b8 == 0x58) {
         s0 = rec->b11;
     }
-    (obj->map = (u32)(uptr)host);
+    (obj->map = host);
     obj->prevCell = (u16)host->cell;
     obj->cell = (u16)host->cell;
     obj->x = (int)((u32)(host->cell - (row << 7)) << 16) / 2 + rec->x;
@@ -102,7 +102,7 @@ create:
     obj->rotZ = 0;
     obj->rotY = angle;
     cell = GetObjectRecordAtPos(obj->x, obj->z);
-    (obj->tile = (u32)(uptr)cell);
+    (obj->tile = (TileRec *)cell);
     if (cell == NULL) {
         ReleaseFileSlot(slot);
         return NULL;
@@ -127,7 +127,7 @@ create:
         obj->velZ = 0;
         obj->w44 = 0;
         obj->particles = 0;
-        (obj->model = 0x01010101);
+        (obj->modelColour = 0x01010101);
     } else if (rec->b8 == 0x65) {
         obj->y = rec->b11 << 5;
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkCameraName);
@@ -141,9 +141,9 @@ create:
         obj->f40 = (s8)rec->b10 - (s8)rec->b10 * 12;
     } else {
         obj->spin = 3;
-        obj->w4C = 0;
+        obj->p4C = NULL;
         obj->kind = rec->b10;
-        (obj->model = (u32)(uptr)GetModelEntry((u16)s0));
+        (obj->model = GetModelEntry((u16)s0));
         SetupModelPlacement((u16)s0, (u8 *)obj);
         LookupActorCell(NULL, (u8 *)obj, CreateObjFromChunkDefaultName);
         RegisterActorInCell((u8 *)obj, obj->kind);
@@ -153,7 +153,7 @@ create:
         obj->velX = 0;
         obj->velY = 0;
         obj->velZ = 0;
-        MarkModelCells((u16)s0, (TileRec *)(uptr)(u32)obj->tile, obj, 0);
+        MarkModelCells((u16)s0, (TileRec *)obj->tile, obj, 0);
     }
     if (queue != 0) {
         InsertSlotAtFront((rec->b9 & 2) ? &host->slots : queue, slot);

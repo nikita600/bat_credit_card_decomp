@@ -976,7 +976,7 @@ void PauseMenuAction(MenuItem *it, Menu *pane)
     }
     GameFlags &= ~0xA70;
     if (obj->stateFlags & 4) {
-        FileSlot *p = (FileSlot *)(uptr)(u32)obj->attacker;
+        FileSlot *p = (FileSlot *)obj->attacker;
         Vehicle *q = (Vehicle *)p->obj;
 
         q->speed = 0;

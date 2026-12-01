@@ -139,15 +139,15 @@ void PickLockOnTarget(Actor *a, Actor *unused)
         }
         node = ObjectQueue->cur;
     }
-    cur = (FileSlot *)(uptr)(u32)a->target;
+    cur = (FileSlot *)a->target;
     if (cur == NULL) {
-        (a->target = (u32)(uptr)best);
+        (a->target = best);
     } else if (best == NULL) {
         (a->target = 0);
     } else {
         diff = ((EnemyObj *)cur->obj)->dist - ((EnemyObj *)best->obj)->dist;
         if (diff > 0 && diff >= 0x97) {
-            (a->target = (u32)(uptr)best);
+            (a->target = best);
         }
     }
 }

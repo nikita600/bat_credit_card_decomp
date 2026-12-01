@@ -44,7 +44,7 @@
 #include "core/debug.h"
 
 /* The vehicle the actor `a` rides (the object of the slot in Actor.f4C). */
-#define PLAYER_VEHICLE(a) ((Vehicle *)((Fsm *)(uptr)(u32)(a)->attacker)->obj)
+#define PLAYER_VEHICLE(a) ((Vehicle *)((Fsm *)(a)->attacker)->obj)
 
 /* Pad test of the script commands: true when the pad word `held` has the button mask of function key `k`. */
 #define ORIGINAL_PAD_KEY(held, k) ((PadMaskBySlot(&PadPorts[0], PadMaskIndexByKey[k]) & (held)) != 0)
@@ -1654,7 +1654,7 @@ u16 CreatePlayerSlot(FileCb cb, u32 arg)
     a->mocap->flags |= 4;
     InitActor(a);
     DetachModelEntries();
-    a->helper = (u32)(uptr)CreateHelperObject(a);
+    a->helper = CreateHelperObject(a);
     if (CountPlayerSlots() == 1) {
         CurrentScene[0] = slot;
     }
@@ -1687,7 +1687,7 @@ void SetPlayerStartPoint(Actor *a, StartPos *pos)
     (a->z = pos->z);
     a->y = 0xA28;
     a->rotY = pos->rot;
-    CopyParentPlacement(((Fsm *)(uptr)(u32)a->helper)->obj);
+    CopyParentPlacement(((Fsm *)a->helper)->obj);
     a->cell = -1;
     LookupActorCell(0, a, SetPlayerStartPointName);
     RegisterActorInCell2(a, a->kind);
@@ -2016,7 +2016,7 @@ void SetupPlayer(void *scene, int mode)
 {
     Actor *a = (Actor *)((FileSlot *)scene)->obj;
     MocapObj *anim = a->mocap;
-    void *obj = ((Fsm *)(uptr)(u32)a->helper)->obj;
+    void *obj = ((Fsm *)a->helper)->obj;
     int ch = mode & ~4;
     u8 name[8];
     u8 save1[22];
@@ -2410,7 +2410,7 @@ void ControlPlayerWithStick(Actor *a, Actor *source, Fsm *slot)
 void PassObjectPositionData(Actor *a, Actor *b)
 {
     if (!(a->stateFlags & 0x1001000)) {
-        Fsm *tgt = (Fsm *)(uptr)(u32)a->target;
+        Fsm *tgt = (Fsm *)a->target;
 
         if (tgt != 0) {
             TurnObjectTowards((u16 *)&b->rotY, (s16)((EnemyObj *)tgt->obj)->targetAngle, PlayerTurnRate);
@@ -3591,7 +3591,7 @@ void PlayerCameraControl(FileSlot *slot, Actor *a, Actor *c)
     if (slot->state == 3 || slot->state == 0x1D) {
         SetupCameraFromActorAndJump((CameraBlock *)CameraObjects[0], c, (const u16 *)v1, v2);
     } else {
-        SetCameraTargetActor3((s32)(uptr)c, &a->lookX, CameraTargetParams);
+        SetCameraTargetActor3(c, &a->lookX, CameraTargetParams);
     }
 }
 
@@ -3932,7 +3932,7 @@ u32 TryGrabObject(Actor *a, Actor *b, Fsm *slot, int flag)
 #ifdef PLATFORM_PC
     CancelRhythmCombo(a);
 #endif
-    a->attacker = (u32)(uptr)e;
+    a->attacker = e;
     obj->flags |= 0x1000;
     obj->sub->link |= 0x100;
     obj->sub->link &= 0xFDFF;
@@ -3940,7 +3940,7 @@ u32 TryGrabObject(Actor *a, Actor *b, Fsm *slot, int flag)
     b->velY = 0;
     b->velZ = 0;
     if ((EffectModeBits[0] & 3) == 0) {
-        DetachFromParent(((Fsm *)(uptr)(u32)a->helper)->obj);
+        DetachFromParent(((Fsm *)a->helper)->obj);
     }
     CreateMuzzleFlash(fp, 0);
     SetHudBlendValue((u16)obj->hp);
@@ -3976,7 +3976,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, uptr pos_)
     Actor *b = b_;
     FileSlot *c = c_;
     const Vec3 *pos = (const Vec3 *)pos_;
-    FileSlot *held = (FileSlot *)(uptr)(u32)a->attacker;
+    FileSlot *held = (FileSlot *)a->attacker;
     Vehicle *obj;
     Vec3 v;
 
@@ -4027,7 +4027,7 @@ void ReleaseCarriedObject(void *a_, void *b_, void *c_, uptr pos_)
     StopSourceSound((const s32 *)b, 0x30);
     ExchangeSoundOption(0);
     if ((EffectModeBits[0] & 3) == 0) {
-        AttachToParent(((Fsm *)(uptr)(u32)a->helper)->obj);
+        AttachToParent(((Fsm *)a->helper)->obj);
     }
     InitPadPorts(a->def->padScript);
 }
@@ -4232,7 +4232,7 @@ void StartIdleAnimation(Actor *a, Actor *b)
 int PlayerSlotState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    u8 *obj5 = ((Fsm *)(uptr)(u32)a->helper)->obj;
+    u8 *obj5 = ((Fsm *)a->helper)->obj;
     int flag4 = a->def->b26 == 0xFE;
     int d = GetMessageTargetHeight(a->tile, a->x, a->z);
 
@@ -4357,7 +4357,7 @@ void StartPlayerDeathSequence(void)
 int PlayerMainState(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    Fsm *owner = (Fsm *)(uptr)(u32)a->helper;
+    Fsm *owner = (Fsm *)a->helper;
     u8 *obj5;
     u32 s4;
     int hidden;
@@ -4668,7 +4668,7 @@ tail_start:
 int PlayerInVehicle(FileSlot *slot)
 {
     Actor *a = (Actor *)slot->request;
-    FileSlot *held = (FileSlot *)(uptr)(u32)a->attacker;
+    FileSlot *held = (FileSlot *)a->attacker;
     Vehicle *hobj = (Vehicle *)held->request;
     TileRec *tile0 = a->tile;
     int idx;
@@ -5140,7 +5140,7 @@ u32 HitReactionHandler(Fsm *slot, Actor *a, u32 kind)
         return 0;
     }
     if (a->stateFlags & 4) {
-        ApplyHit((FileSlot *)(uptr)(u32)a->attacker, 0, (u16)dmg, 5);
+        ApplyHit((FileSlot *)a->attacker, 0, (u16)dmg, 5);
         slot->state = saved;
         return 1;
     }

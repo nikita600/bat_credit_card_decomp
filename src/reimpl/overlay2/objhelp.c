@@ -318,7 +318,7 @@ void NotifyPlayerOfSlotTarget(const ContactRec *rec, u32 flag)
     }
     a2 = o->model == 0x26 ? 5 : 3;
     if (MarkedBitSet[0] & 2) {
-        FileSlot *q = (FileSlot *)(uptr)(u32)((Actor *)CurrentScene[0]->obj)->attacker;
+        FileSlot *q = (FileSlot *)((Actor *)CurrentScene[0]->obj)->attacker;
 
         if (q != NULL) {
             ApplyHit(q, NULL, a2, 5);

@@ -5,6 +5,16 @@
 #include "pad_types.h"
 #include "vars.h"
 
+/* ---- object views ------------------------------------------------------------------------------------------
+ * The data block of a slot is read through several structures. To keep the shared fields at one offset, every four byte
+ * slot where some view holds a pointer is pointer wide in all of them; OBJ_WIDE(n) pads n such slots (nothing where
+ * pointers are four bytes). The views are packed to 4 so that no alignment padding moves a field. Check with
+ * tools/obj_layout.py. */
+#define OBJ_PASTE2(a, b) a##b
+#define OBJ_PASTE(a, b) OBJ_PASTE2(a, b)
+#define OBJ_WIDE(n) u8 OBJ_PASTE(widePad, __COUNTER__)[(n) * (sizeof(void *) - 4)]
+
+
 /* Report a fatal error the way the original asserts do, then halt. */
 #define CORE_FAIL(file, line) \
     do { \
@@ -697,6 +707,7 @@ typedef struct DrawBuf {
     struct DrawBuf *next;
 } DrawBuf;
 
+#pragma pack(push, 4)
 typedef struct LevelInfo {
     s32 x;                       /* 0x00 */
     u32 pad4;
@@ -704,10 +715,14 @@ typedef struct LevelInfo {
     u8 padC[0x1C];
     s16 cell;                     /* 0x28: map cell index */
     u8 pad2A[0x22];
-    u32 paused;                     /* non-zero while the level has the game paused or running a cutscene (music stays) */
+    OBJ_WIDE(7);
+    void *paused;                   /* non-zero while the level has the game paused or running a cutscene (music stays) */
     u8 pad50[8];
+    OBJ_WIDE(1);
     u32 flags;                     /* bit 1 = the gradient background effect is allowed */
+    OBJ_WIDE(1);
 } LevelInfo;
+#pragma pack(pop)
 
 /* PsyQ POLY_FT4: textured quad. */
 typedef struct PolyFT4 {
@@ -1286,6 +1301,20 @@ typedef struct TileRec {
 
 typedef char TileRec_size_check[sizeof(TileRec) == 8 ? 1 : -1];
 
+/* Result block of the actor move functions (OVERLAY2); the core object states receive it too. */
+#pragma pack(push, 4)
+typedef struct MoveOut {
+    u16 h0;
+    u16 pad2;
+    const struct TileRec *tile;          /* 0x04: block record that stopped the move */
+    void *obstacle;                   /* 0x08: obstacle (types 5, 6, 7, 10) */
+    /* 0x0C: new position */
+    s32 x;
+    s32 y;
+    s32 z;
+} MoveOut;
+#pragma pack(pop)
+
 struct Particle;
 
 /* Record of the table ProjectileKinds / ShotDamageRecords (40 bytes); only the fields used so far. */
@@ -1351,6 +1380,7 @@ typedef struct ActorDef {
 
 /* The object of an effect / projectile state function (Fsm.obj of the functions in overlay2/actorfx.c, weaponfx.c ...).
  * Only the fields used so far. */
+#pragma pack(push, 4)
 typedef struct FxObj {
     u32 x;          /* 0x00 */
     s32 y;          /* 0x04 */
@@ -1385,10 +1415,13 @@ typedef struct FxObj {
     u8 pad26[2];
     s16 cell;          /* 0x28 */
     s16 prevCell;          /* 0x2A */
-    u32 map;          /* 0x2C */
-    u32 tile;          /* 0x30 */
-    u32 rec;          /* 0x34 */
-    u32 model;          /* 0x38 */
+    struct MapObj *map;          /* 0x2C */
+    struct TileRec *tile;          /* 0x30 */
+    void *rec;          /* 0x34 */
+    union {
+        void *model;
+        u32 modelColour;
+    };          /* 0x38 */
     union {
         struct {
         u16 kind;
@@ -1396,6 +1429,7 @@ typedef struct FxObj {
     };
         u32 w3C;
     };   /* 0x3C */
+    OBJ_WIDE(1);
     union {
         struct {
         u16 f40;
@@ -1406,25 +1440,32 @@ typedef struct FxObj {
     union {
         struct Actor *target;    /* 0x44: the actor it homes in on / belongs to */
         struct ProjKind *proj;   /* projectile objects: the kind record (ProjectileKinds entry) */
-        u32 w44;                 /* other effect objects keep a table pointer here */
+        void *w44;               /* other effect objects keep a table pointer here */
     };
-    u32 particles;          /* 0x48 */
+    struct Particle *particles;          /* 0x48 */
     union {
         u8 b4C[4];
         u32 w4C;
+        void *p4C;
     };   /* 0x4C: colour bytes / slot kind list */
     u16 spin;          /* 0x50 */
     u8 pad52[6];
+    OBJ_WIDE(1);
     u32 flags;          /* 0x58 */
+    OBJ_WIDE(1);
     u8 cool0;           /* 0x5C */
     u8 cool1;           /* 0x5D */
     u8 cool2;           /* 0x5E */
     u8 pad5F[5];
-    u32 def;          /* 0x64 */
+    OBJ_WIDE(1);
+    struct ActorDef *def;          /* 0x64 */
     u8 pad68[0x18];
+    OBJ_WIDE(2);
 } FxObj;
+#pragma pack(pop)
 
 /* An object that moves on the map (the player, enemies, ...). Only the fields used so far. */
+#pragma pack(push, 4)
 typedef struct Actor {
     /* 0x00: position (bits 15.. = map cell, bits 9..14 = block inside it) */
     s32 x;
@@ -1453,10 +1494,13 @@ typedef struct Actor {
     /* 0x34: camera look offsets (0x800 = centre), clamped by CameraClamp*; lookY is also read as the move request mode */
     s16 lookX;
     s16 lookY;
+    OBJ_WIDE(1);
     s16 lookZ;
     s16 unused3A;
+    OBJ_WIDE(1);
     s16 turnRate;                     /* 0x3C */
     u16 baseFlags;                /* 0x3E: flags (ActorDef.baseFlags OR-ed in at set-up) */
+    OBJ_WIDE(1);
     u16 slotIdx;          /* 0x40 */
     union {
         u16 kind;
@@ -1464,10 +1508,12 @@ typedef struct Actor {
     };  /* 0x42: kind of the actor (ActorDef.kind) */
     u16 floor;          /* 0x44 */
     u16 sinceHit;                     /* 0x46 */
+    OBJ_WIDE(1);
     u16 pushDelay;          /* 0x48 */
     u16 turnSpeed;          /* 0x4A */
-    u32 attacker;                     /* 0x4C */
-    u32 helper;                   /* 0x50: Fsm of the helper object (CreateHelperObject) */
+    OBJ_WIDE(1);
+    struct FileSlot *attacker;                     /* 0x4C */
+    struct FileSlot *helper;                   /* 0x50: Fsm of the helper object (CreateHelperObject) */
     u16 stickX;                   /* 0x54: normalised stick input, -100..100 (probably) */
     u16 stickY;                   /* 0x56 */
     union {
@@ -1477,18 +1523,19 @@ typedef struct Actor {
             u16 stateFlagsHi;
         };
     };
+    OBJ_WIDE(1);
     /* 0x5C */
     u8 b5C;
     u8 b5D;
     u8 b5E;
     u8 b5F;
-    u32 target;                   /* 0x60: Fsm of the target actor, 0 = none */
+    struct FileSlot *target;                   /* 0x60: Fsm of the target actor, 0 = none */
     struct ActorDef *def;    /* 0x64 */
     union {
         u16 *f68;                /* 0x68: halfword of flags, bit 4 is cleared at reset */
         struct MocapObj *mocap;  /* the actor's mocap block (the same pointer) */
     };
-    u32 particle;          /* 0x6C */
+    struct Particle *particle;          /* 0x6C */
     u16 knockX;          /* 0x70 */
     u16 knockY;          /* 0x72 */
     u16 knockZ;          /* 0x74 */
@@ -1509,8 +1556,11 @@ typedef struct Actor {
     s16 cooldown;                     /* 0x92 */
     s16 spareTimer;                     /* 0x94 */
     u8 pad96[2];
+    OBJ_WIDE(1);
     Vec3 pt98[6];                /* 0x98: the weapon points of the last frame (player: copy of MocapObj.pt) */
+    OBJ_WIDE(2);
 } Actor;
+#pragma pack(pop)
 
 typedef struct CapeNode {
     s16 x;
@@ -1542,6 +1592,7 @@ typedef struct PlayerVertIdx {
 } PlayerVertIdx;
 
 /* The cloth object: an 8 x 7 grid of nodes (row 0 = anchor row) hanging from the parent actor. */
+#pragma pack(push, 4)
 typedef struct CapeObj {
     /* 0x00 */
     s32 x;
@@ -1570,6 +1621,7 @@ typedef struct CapeObj {
     const u8 *tile;               /* 0x30 */
     struct Actor *parent;               /* 0x34 */
     CapeNode node[56];           /* 0x38 */
+    OBJ_WIDE(14);
     CapeQuad quad[42];           /* 0x1F8 */
     u8 pad3F0[0x498 - 0x3F0];
     s16 weight[56];              /* 0x498: per node downward pull */
@@ -1578,8 +1630,10 @@ typedef struct CapeObj {
     u16 attached;                /* 0x658: non-zero while the cape is simulated */
     u8 base;                     /* 0x65A: rest distance of the rows */
 } CapeObj;
+#pragma pack(pop)
 
 /* ---- ovl2_vehicle: the vehicle (Batmobile / bike) state block; only the fields used so far ---- */
+#pragma pack(push, 4)
 typedef struct Vehicle {
     /* 0x00: position */
     s32 x;
@@ -1605,19 +1659,25 @@ typedef struct Vehicle {
     struct ModelEntry *sub;                 /* 0x34 */
     s16 pitch;                     /* 0x38: pitch */
     u16 yaw;                     /* 0x3A */
+    OBJ_WIDE(1);
     s16 roll;                     /* 0x3C: roll */
     s16 idleStep;                     /* 0x3E */
+    OBJ_WIDE(1);
     /* 0x40 */
     u16 bumpX;
     u16 bumpY;
     u16 bumpZ;
     s16 unused46;                     /* 0x46 */
+    OBJ_WIDE(1);
     union {
         Vec3 pt[9];              /* 0x48: nine side points of the vehicle, 16 bytes each (ComputeVehicleSidePoints) */
         struct {
             u8 pad48[0x4C - 0x48];
+            OBJ_WIDE(1);
             u32 f4C;             /* 0x4C */
+            OBJ_WIDE(1);
             u8 pad50[0x54 - 0x50];
+            OBJ_WIDE(1);
             union {
                 struct {
                 s16 stickX;
@@ -1627,7 +1687,8 @@ typedef struct Vehicle {
             };   /* 0x54 */
         };
     };
-    u32 bumped;                     /* 0xD8: the other object last bumped into */
+    OBJ_WIDE(10);
+    struct FileSlot *bumped;                   /* 0xD8: the other object last bumped into */
     s8 bDC;                      /* 0xDC: frame counter 0..5 */
     u8 bDD;                      /* 0xDD: kind (GetObjectVisibility, speed tables) */
     s16 bumpTimer;                     /* 0xDE */
@@ -1668,6 +1729,7 @@ typedef struct Vehicle {
     u16 idleFrames;                    /* 0x122 */
     s32 speed;                    /* 0x124: speed (ONE = 1.0) */
 } Vehicle;
+#pragma pack(pop)
 
 /* ---- text_8009B620 part 4: map script interpreter (see docs/file_formats/map_scripts.md) ---- */
 /* Texture animation record of a map piece (12 bytes, table at piece + 0x660, count at piece + 0x220). */
@@ -1730,6 +1792,7 @@ typedef struct FsmParams {
 
 /* The object of a map actor state machine (Fsm.obj of the reaction / motion states in core/obj*.c): the first 0x30 bytes are
  * laid out like Actor; then come the actor record, the model and the state the reaction saved. */
+#pragma pack(push, 4)
 typedef struct MapActor {
     /* 0x00 */
     s32 x;
@@ -1762,23 +1825,34 @@ typedef struct MapActor {
     };
     u16 flags;                     /* 0x3C: flag bits (PlayerRollState) */
     u16 timer;                     /* 0x3E: timer / target angle / sound slot */
+    OBJ_WIDE(1);
     u16 f40;                     /* 0x40: wait time / turn step / angle */
     u8 pad42[10];
+    OBJ_WIDE(2);
     u8 pad4C[4];
+    OBJ_WIDE(1);
     u16 savedState;                     /* 0x50: state saved by the reaction */
+    OBJ_WIDE(1);
 } MapActor;
+#pragma pack(pop)
 
 /* Tail of a vehicle block that the core reads: halfword 0xF6 (hit points?). */
+#pragma pack(push, 4)
 typedef struct HpObj {
     u8 pad00[0xF6];
+    OBJ_WIDE(17);
     u16 hp;
 } HpObj;
+#pragma pack(pop)
 
 /* Object whose halfwords at 0xAE.. are the extra angles of a moving shape effect (an EnemyObj). */
+#pragma pack(push, 4)
 typedef struct AngledObj {
     u8 pad00[0xAE];
+    OBJ_WIDE(16);
     s16 rot[3];
 } AngledObj;
+#pragma pack(pop)
 
 /* One entry in the table of running effects. */
 typedef struct SpawnRec {
